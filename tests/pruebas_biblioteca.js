@@ -124,6 +124,15 @@
         await app.espera(60);
         const c=app.leer("rp_custom").u_a;expect([c.name,c.fig]).toEqual(["Mi balanceo ruso","kettlebell-swing"]);expect(w.figuraDe("u_a")).toBe("kettlebell-swing");}
       finally{app.ev("['u_a','u_b'].forEach(id=>{delete EX[id];delete ZONAS[id];})");app.sembrar(F.dueno);}});
+    test("ningún panel se sale de lado a 320 px, tampoco con la letra al 200 % y la figura ya puesta",async app=>{
+      const w=app.w,fr=app.frame,an=fr.style.width,ids=Object.keys(app.ev("EX")),mal=[],d=app.doc.createElement("div"),raiz=app.doc.documentElement;
+      await Promise.all(ids.map(id=>w.figuraDe(id)).filter(Boolean).map(s=>w.figuraLista(s)));
+      try{fr.style.width="320px";d.style.cssText="position:absolute;left:16px;top:0;width:288px";app.doc.body.appendChild(d);
+        for(const z of ["","130%","200%"]){raiz.style.fontSize=z;d.innerHTML=ids.map(id=>w.panelZona(id)).join("");await app.espera(30);
+          [...d.children].forEach(g=>{const r=g.getBoundingClientRect().right;g.querySelectorAll(".ginfo,.gfig,.gmap,.gmlab").forEach(x=>{const f=Math.round(x.getBoundingClientRect().right-r);
+            if(f>0)mal.push([z,g.dataset.ex,x.className,f]);});});}
+      }finally{d.remove();raiz.style.fontSize="";fr.style.width=an;}
+      expect(mal).toEqual([]);});
     test.pintado("en una lista larga cada figura se pide al acercarse, no todas de golpe",async app=>{
       const w=app.w,B=await w.bibCarga(),FIG=w.FIGS||{};w.FIGS={};const d=app.doc.createElement("div");
       d.style.cssText="position:fixed;left:0;top:0;width:100px;height:300px;overflow:auto;z-index:99";

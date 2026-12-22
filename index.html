@@ -1012,7 +1012,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      .ginfo pasa a rejilla para que "Tambien:" ocupe la fila entera y no se
      parta contra el aparato: asi la fila de texto mide 39 px SIEMPRE y la de
      la figura no depende de cuantas secundarias tenga el ejercicio. */
-  .gdiag.gancha{display:grid;grid-template-columns:minmax(0,1fr) 48px;
+  .gdiag.gancha{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,auto);
     grid-template-rows:auto minmax(0,1fr);column-gap:var(--s3);row-gap:var(--s2);
     align-items:center}
   .gdiag.gancha .ginfo{grid-column:1/-1;grid-row:1;display:grid;
@@ -1033,7 +1033,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     .gdiag .gfig{max-width:38%}
     .gdiag .gmap{flex:0 0 40px}
     .gdiag .gmap svg{height:84px}
-    .gdiag.gancha{grid-template-columns:minmax(0,1fr) 40px}
+    .gdiag.gancha{grid-template-columns:minmax(0,1fr) minmax(40px,auto)}
   }
 
   /* ============ la figura en movimiento ============
@@ -2198,7 +2198,7 @@ curl_femoral:{name:"Curl femoral acostado",tag:"carga",type:"reps",sets:3,reps:1
 curl_femoral_sentado:{name:"Curl femoral sentado",tag:"carga",type:"reps",sets:4,reps:12,rest:90,load:true,unit:"kg",coach:"Pega la espalda baja al respaldo y no dejes que la cadera se levante al empujar.",
   steps:["Siéntate con la espalda apoyada, el rodillo sobre la parte baja de los muslos y las pantorrillas encima de la almohadilla.","Lleva los talones hacia abajo y atrás hasta flexionar las rodillas por completo.","Regresa lento hasta estirar las piernas casi del todo, resistiendo el peso."]},
 curl_martillo_cruzado:{name:"Curl martillo cruzado",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"12 por brazo, cruzando hacia el hombro contrario. Da grosor al brazo.",
-  steps:["De pie con mancuernas en agarre neutro a los costados","Levanta la mancuerna derecha cruzando hacia el hombro izquierdo","Alterna lados con movimiento controlado y pausa en contracción"]},
+  steps:["De pie con mancuernas en agarre neutro a los costados","Sube la derecha cruzando hacia el hombro izquierdo","Alterna lados con movimiento controlado y pausa en contracción"]},
 curl_predicador:{name:"Curl predicador con barra",tag:"carga",type:"reps",sets:3,reps:10,rest:60,load:true,unit:"kg",coach:"Estira casi del todo abajo y controla 2 s la bajada.",
   steps:["Siéntate en banco predicador con antebrazos apoyados en el pad","Flexiona codos llevando barra hacia barbilla","Baja con control manteniendo contacto constante con el pad"]},
 dead_bug:{name:"Dead bug",tag:"diario",type:"reps",sets:1,reps:10,rest:20,
