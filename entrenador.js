@@ -436,7 +436,7 @@ function entGuarda(k,D,ejs,hora,min){const t=entSello(D,hora),hoy=D===today(),lo
   try{sessionLog={};sessionLogKey=null;
     if(ok){sum=persistSession(k,D,t,min||0);ok=!!sum;}
     if(ok){sum.pr=entRecords(k,D,t,log,[],Object.keys(log));ok=!!recordSession(k,ROUTINES[k].name,sum,t);}}
-  finally{volverA(foto);[sessionLog,sessionLogKey,sessSaltados,sessRepaso,prSinGuardar]=mem;}
+  finally{if(volverA(foto).length)ok=false;[sessionLog,sessionLogKey,sessSaltados,sessRepaso,prSinGuardar]=mem;}
   if(!ok)return false;
   const L=jget("rp_logs",{}),h=jget("rp_history",[]),e=h.shift();
   sum.ids.forEach(id=>{const a=L[id]||[],i=a.findIndex(r=>r.t===t&&r.date===D);if(i>=0)entPonRegistro(a,a.splice(i,1)[0]);});
@@ -746,7 +746,7 @@ function entAd(c){const k=c.rutina,o=entHayR(k)&&sessConflict(k),l=c.ajustes;
    antes y la huella de lo que quedo. Deshacer repone justo eso, y solo si sigue
    como quedo: registrar otra sesion despues no estorba, corregir esa misma si, y
    entonces dice que cambio y no hace nada */
-const ENT_FUERA=/^rp_(weekgoal|ui_|corrupto_|lastexport|schema)/,ENT_LEVE={rp_session:["stepi","paso","lastAt"]},
+const ENT_FUERA=/^rp_(weekgoal|ui_|corrupto_|lastexport|schema)/,ENT_LEVE={rp_session:["stepi","paso","lastAt","pausas"]},
   ENT_CLAVE={rp_logs:"las series",rp_history:"el calendario",rp_session:"la sesión de hoy",rp_plan:"tu semana",rp_prefs:"los ajustes",rp_rem:"los recordatorios",rp_bw:"tu peso",rp_medidas:"tus medidas",rp_act:"las actividades",
     rp_doses:"las series de una rutina",rp_swaps:"los cambios de una rutina",rp_extras:"lo agregado a una rutina",rp_excluidos:"los que no haces",rp_deload:"la descarga",rp_theme:"el tema",rp_hoy:"lo de hoy",rp_notes:"una nota",rp_pain:"una molestia",rp_checks:"lo marcado hoy",rp_rutinas:"una rutina",rp_custom:"un ejercicio tuyo"};
 const entHuella=v=>{const t=v===undefined?"":JSON.stringify(v);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+"."+t.length;};
@@ -763,10 +763,17 @@ function entTrozo(a,b){if(a===undefined&&Array.isArray(b))a=[];
   o.i=i;o.q=a.slice(i,a.length-j);o.n=b.length-i-j;o.h=entHuella(b.slice(i,i+o.n));
   if(!b.concat(a).every(esObj))o.fijo=b.length;else{if(i)o.pre=entHuella(b[i-1]);if(j)o.sig=entHuella(b[i+o.n]);}
   return o;}
-/* donde esta ahora ese tramo, o -1 si ya no esta como quedo */
+/* dos que no pueden estar a la vez (el peso de un dia, una sesion con su hora), y cual va
+   antes en su lista: el calendario y las actividades empiezan por lo mas nuevo */
+const entMismo=(x,y)=>esObj(x)&&!!x.date&&["date","t","iso","k","key"].every(c=>x[c]===y[c]),
+  entAntes=(x,y)=>x.iso?histStamp(x)>histStamp(y):x.date===y.date?x.tipo?x.t>y.t:(+x.t||0)<(+y.t||0):x.tipo?x.date>y.date:x.date<y.date;
+/* donde esta ahora ese tramo, o -1 si ya no esta como quedo. Lo que se quito va
+   entre sus dos vecinos; lo que entro despues entre ellos, o si a uno lo toco otro cambio, por fecha */
 function entDonde1(o,v){if(v===undefined)v=[];if(!Array.isArray(v))return -1;
   if("fijo" in o)return v.length===o.fijo&&entHuella(v.slice(o.i,o.i+o.n))===o.h?o.i:-1;
-  if(!o.n)return o.sig?v.findIndex(x=>entHuella(x)===o.sig):o.pre?v.findIndex(x=>entHuella(x)===o.pre)+1||-1:v.length?-1:0;
+  if(!o.n){const es=h=>h?v.findIndex(x=>entHuella(x)===h):-1,i=es(o.sig),j=es(o.pre),fin=i<0?v.length:i;let n=Math.min(j+1,fin);if(o.q.some(y=>v.some(x=>entMismo(x,y))))return -1;
+    if(!o.q.length||!v.concat(o.q).every(x=>esObj(x)&&esTexto(x.date)))return i>=0?i:j>=0?n:v.length?-1:0;
+    while(n<fin&&entAntes(v[n],o.q[0]))n++;return n;}
   for(let i=0;i+o.n<=v.length;i++)if(entHuella(v.slice(i,i+o.n))===o.h)return i;
   return -1;}
 const entIgual=(o,v)=>"i" in o?entDonde1(o,v)>=0:entHuella(v)===o.h;
@@ -776,10 +783,11 @@ function entDif(F,G){const out=[];
     if(!esObj(b)||a!==undefined&&!esObj(a))o.t=entTrozo(a,b);
     else{const lv=ENT_LEVE[k]||[];o.s={};Object.keys(Object.assign({},a,b)).forEach(c=>{if(lv.indexOf(c)<0&&JSON.stringify((a||{})[c])!==JSON.stringify(b[c]))o.s[c]=entTrozo((a||{})[c],b[c]);});
       if(a&&Object.keys(a).some((c,i)=>Object.keys(b)[i]!==c))o.orden=Object.keys(a);
-      if(!Object.keys(o.s).length&&!o.nueva)return;}
+      if(!Object.keys(o.s).length&&!o.nueva)return;if(k==="rp_session"&&o.s.startedAt)o.f=Object.keys(b);}
     out.push(o);});
   return out;}
-const entSigue=o=>{const v=entLee(localStorage.getItem(o.k));return o.t?entIgual(o.t,v):Object.keys(o.s).every(q=>entIgual(o.s[q],(v||{})[q]));};
+/* o.f: los datos con que nacio la sesion. Si despues la adapto o le puso una nota, quitar solo aquellos la dejaria sin dueño */
+const entSigue=o=>{const v=entLee(localStorage.getItem(o.k));if(o.f&&Object.keys(v||{}).some(q=>o.f.concat(ENT_LEVE[o.k]).indexOf(q)<0))return false;return o.t?entIgual(o.t,v):Object.keys(o.s).every(q=>entIgual(o.s[q],(v||{})[q]));};
 /* que se toco despues, o "" si se puede deshacer entero. La racha sale del
    calendario: si cambio, se recuenta */
 function entPisado(c){const u=crEnUso(c);if(u)return u;const m=c.d.find(o=>o.k!=="rp_streak"&&!entSigue(o));return m?ENT_CLAVE[m.k]||"eso mismo":"";}
@@ -791,29 +799,49 @@ function entRepone(c){return c.d.every(o=>{if(o.k==="rp_streak"&&!entSigue(o))re
     if(n===undefined||o.nueva&&(Array.isArray(n)?!n.length:esObj(n)&&Object.keys(n).every(q=>lv.indexOf(q)>=0))){localStorage.removeItem(o.k);return true;}
     if(o.crudo){try{localStorage.setItem(o.k,n);return true;}catch(e){return false;}}
     return jset(o.k,n);});}
+/* la hora de lo ultimo que se hizo y los parones: con los del cambio, la sesion duraria de mas.
+   Vuelven si nada los movio despues; si fue otro cambio, los hereda el. Si el cambio cerro otra
+   sesion para empezar esta (otra), al volver aquella vuelven todos los suyos */
+function entHoras(F,G){const a=entLee(F.rp_session),b=entLee(G.rp_session),s={};if(!esObj(a)||!esObj(b)||a.lastAt===b.lastAt)return null;
+  const otra=a.startedAt!==b.startedAt;(otra?ENT_LEVE.rp_session:["lastAt","pausas"]).forEach(q=>{s[q]=a[q]==null?null:a[q];});return {b:b.lastAt,s:s,otra:otra};}
+function entHoraAntes(u,l){const s=u&&entLee(localStorage.getItem("rp_session"));if(!u)return true;
+  l.forEach(x=>{if(x.u&&x.u.s.lastAt===u.b){x.u.s.lastAt=u.s.lastAt;x.u.s.pausas=u.s.pausas;}});if(!s||!u.otra&&s.lastAt!==u.b)return true;
+  Object.keys(u.s).forEach(q=>{if(u.s[q]==null)delete s[q];else s[q]=u.s[q];});return jset("rp_session",s);}
 const entCambios=()=>jget("ia_cambios",[]).filter(c=>c&&Array.isArray(c.d)&&typeof c.id==="string");
 /* sin sitio para apuntarlo no se aplica: seria un cambio sin vuelta atras */
 function entApunta(c){let l=[c].concat(entCambios()).slice(0,ENT_CAMBIOS_MAX);while(l.length>1&&JSON.stringify(l).length>300000)l.pop();return jset("ia_cambios",l);}
 /* la memoria de la sesion se relee del telefono. sessCommitted recuerda la ultima
    guardada para no repetirla: deshecha, tiene que poder guardarse otra vez */
-function entMemoria(){const s=loadSess();sessionLog={};sessionLogKey=null;sessSaltados=[];sessRepaso=null;prSinGuardar={};if(s)joinSessionLog(s.key,s);}
+function entMemoria(s){s=s||loadSess();sessionLog={};sessionLogKey=null;sessSaltados=[];sessRepaso=null;prSinGuardar={};if(s)joinSessionLog(s.key,s);}
+/* hay series que no cupieron y solo estan en pantalla: releer la sesion las perderia. Se prueba a
+   guardarlas y, si siguen sin caber, no se toca nada. soloEnMemoria no vale: cuenta tambien la de
+   ayer, que si esta guardada */
+function entSueltas(){const k=sessionLogKey,c=curRoutine,s=loadSess(),hay=()=>{const s=loadSess(),d=s&&s.key===k?s.log:{};return enMemoria(k)&&Object.keys(sessionLog).some(id=>JSON.stringify(sessionLog[id])!==JSON.stringify(d[id]||[]));};
+  if(!hay())return "";
+  if(!s||s.key===k&&s.date===today())entCallado(()=>{try{curRoutine=k;return touchSess(null);}finally{curRoutine=c;}});
+  return hay()?"En la sesión de "+entRut(k)+" hay series que no cupieron en el teléfono y solo están en pantalla: si se cambia algo ahora, se pierden. Libera espacio sin cerrar la app y vuelve a intentarlo.":"";}
+/* todo como en la foto F, tambien lo que entonces no existia. s: la sesion de entonces, por si
+   en el telefono no vuelve a caber. Devuelve "" o, si algo no volvio, lo que hay que decir */
+function entVuelve(F,s){Object.keys(entFoto()).forEach(k=>{if(!(k in F))F[k]=null;});const m=volverA(F)[0];mergeCustom();entMemoria(m&&s);
+  return m?"No cupo en el teléfono y no se pudo dejar todo como estaba. Libera espacio sin cerrar la app y revisa "+(ENT_CLAVE[m]||"lo último que cambiaste")+".":"";}
 /* los avisos de cada funcion no salen: lo que paso lo dice la tarjeta. El de «No
    cupo» cuenta como fallo */
 function entCallado(fn){const T=toast;let lleno=false;toast=h=>{if(/^No cupo/.test(String(h)))lleno=true;};try{return fn()&&!lleno;}finally{toast=T;}}
-function entAplica(cs,txt){const F=entFoto(),com=sessCommitted;let falla="",ok=false;
+function entAplica(cs,txt){const no=entSueltas();if(no)return {e:no};
+  const F=entFoto(),com=sessCommitted,ses=loadSess();let falla="",ok=false;
   try{ok=entCallado(()=>cs.every(c=>{const T=entTipo(c),v=T?T.v(c):entE("ya no existe");entPorque="";
     if(v.e||T.h(c)!==true){falla=v.e?"Ya no se puede: "+v.e+".":entPorque;return false;}return true;}));}
   catch(e){ok=false;if(!/quota/i.test(String(e&&e.name)))falla="Algo falló en la app y no se cambió nada. Puedes hacerlo a mano.";}
-  const G=entFoto(),c={id:"c"+Date.now().toString(36),t:Date.now(),txt:txt||[],dia:fechaDe((cs.map(x=>x.a_dia||x.dia).filter(Boolean)[0])||"")||null,d:ok?entDif(F,G):[],h:entHuella(G.rp_history)};
+  const G=entFoto(),c={id:"c"+Date.now().toString(36),t:Date.now(),txt:txt||[],dia:fechaDe((cs.map(x=>x.a_dia||x.dia).filter(Boolean)[0])||"")||null,d:ok?entDif(F,G):[],u:entHoras(F,G),h:entHuella(G.rp_history)};
   if(ok&&!c.d.length){ok=false;falla="No había nada que cambiar.";}
   if(ok&&!entApunta(c)){ok=false;falla="";}
-  if(!ok){Object.keys(G).forEach(k=>{if(!(k in F))localStorage.removeItem(k);});volverA(F);mergeCustom();applyTheme(loadTheme());sessCommitted=com;entMemoria();return {e:falla||"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."};}
+  if(!ok){const m=entVuelve(F,ses);applyTheme(loadTheme());sessCommitted=com;return {e:m||falla||"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."};}
   entMemoria();entRepinta(c);return {id:c.id};}
 function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return {e:"Ese cambio ya no está en la lista."};
-  const p=entPisado(c);if(p)return {e:"Después cambió "+p+": no se puede deshacer sin perderlo. Dime qué quieres corregir."};
-  const F=entFoto(),queda=crGuarda(c);let ok=false;try{ok=entRepone(c)&&queda();}catch(e){}
+  const no=entSueltas(),p=entPisado(c);if(no||p)return {e:no||"Después cambió "+p+": no se puede deshacer sin perderlo. Dime qué quieres corregir."};
+  const F=entFoto(),ses=loadSess(),queda=crGuarda(c);let ok=false;try{ok=entRepone(c)&&entHoraAntes(c.u,l)&&queda();}catch(e){}
   if(ok){if(c.d.some(o=>o.k==="rp_history")&&entHuella(F.rp_history)!==c.h)recalcStreak();ok=jset("ia_cambios",l.filter(x=>x!==c));}
-  if(!ok){volverA(F);return {e:"No cupo en el teléfono: no se deshizo nada."};}
+  if(!ok)return {e:entVuelve(F,ses)||"No cupo en el teléfono: no se deshizo nada."};
   sessCommitted=0;entMemoria();entRepinta(c);crFuera();return {};}
 /* la pantalla de debajo, al dia y donde estaba. El guiado solo si le toca: repintarlo
    pararia un descanso en marcha */

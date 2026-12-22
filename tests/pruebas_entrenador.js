@@ -343,6 +343,113 @@
       suelta(app);const b=app.$("#entLog .entcard .acc .btn");b.click();b.click();await app.espera(30);expect(app.leer("ia_cambios").length).toBe(1);expect(app.leer("rp_theme")).toBe("light");});
   });
 
+  escenario("Entrenador · guardar con el teléfono lleno y deshacer sin perder nada (HU-93)",F.dueno,()=>{
+    /* deja m caracteres libres, como el telefono: lo que encoge cabe siempre. Devuelve como quitarlo */
+    const justo=(app,m,veto)=>{const P=app.w.Storage.prototype,o=P.setItem,usa=()=>Object.keys(localStorage).reduce((n,k)=>n+k.length+localStorage.getItem(k).length,0),tope=usa()+m;
+      P.setItem=function(k,v){k=String(k);v=String(v);const a=this.getItem(k),mas=k.length+v.length-(a==null?0:k.length+a.length);
+        if(mas>0&&usa()+mas>tope||veto&&veto(k,v,a))throw new app.w.DOMException("sin espacio","QuotaExceededError");return o.call(this,k,v);};return ()=>{P.setItem=o;};};
+    const alerta=app=>{const l=app.$$("#entLog .entcard").pop().querySelector("[role=alert]");return l?l.textContent.trim():"";};
+    const TEMA={tipo:"ajuste",cual:"tema",valor:"claro"},K="gym_empuje",CINCO=["press_banca_db","press_hombro_db","elevaciones_laterales","extension_triceps_polea","fondos_paralelas"];
+    /* la de hoy, con series en cinco ejercicios */
+    const cinco=()=>{const D=F.aMedias(),s0=D.rp_session;CINCO.forEach((id,i)=>{s0.log[id]=s0.log[id]||[0,1,2,3].map(j=>({w:20,reps:10,t:s0.startedAt+i*60000+j*1000,rir:2}));});return D;};
+    const ses=(D,k,o)=>Object.assign({tipo:"registrar_sesion",dia:D,rutina:k,ejercicios:[{ejercicio_id:"press_banca_db",series:[s(30,10),s(30,9)]},{ejercicio_id:"fondos_paralelas",series:[s(null,8)]}],hora:null,minutos:null,otra_vez:false},o||{});
+    const hoy=(k,ej,o)=>Object.assign({tipo:"series_hoy",rutina:k,ejercicios:ej,terminar:false,minutos:null},o||{}),mem=app=>app.ev("JSON.stringify([sessionLogKey,sessionLog])");
+    const entra=(app,k)=>{app.ev("curRoutine="+JSON.stringify(k));app.w.joinSessionLog(k,app.w.loadSess());};
+    const deshaz=(app,id)=>app.ev("entDeshace")(id).e||"",hazlo=async(app,...c)=>{await di(app,"x",propon(c));await aplica(app);expect([alerta(app),ultima(app).e]).toEqual(["","hecho"]);return ultima(app).cid;};
+
+    test("con el teléfono casi lleno, contar otro día entra entero o no cambia nada: la sesión de hoy no se pierde",async app=>{
+      await listo(app,cinco);entra(app,K);const D=F.fecha(libre(app,"gym_tiron",2)),antes=rp(),m0=mem(app);let si=0,no=0;
+      for(let m=0;m<=1500;m+=50){await di(app,"x",propon([ses(D,"gym_tiron")]));const quita=justo(app,m);try{await aplica(app);}finally{quita();}
+        if(ultima(app).e==="hecho"){si++;expect([m,localStorage.getItem("rp_session")===antes.rp_session,mem(app)===m0]).toEqual([m,true,true]);toca(app,"Deshacer");}
+        else{no++;expect([m,/no se cambió nada/.test(alerta(app))]).toEqual([m,true]);}
+        expect([m,cambio(antes).map(x=>x[0]),mem(app)===m0]).toEqual([m,[],true]);}
+      expect([si>0,no>3]).toEqual([true,true]);});
+
+    test("y si el sitio lo deja el cambio más viejo de la lista, tampoco: no dice «Hecho» con la de hoy perdida",async app=>{
+      const viejos=Array.from({length:20},(_,i)=>({id:"v"+i,t:1,txt:["x"],dia:null,d:[{k:"rp_otra",t:{h:"",a:"z".repeat(4000)}}],h:""}));
+      await listo(app,cinco);entra(app,K);const D=F.fecha(libre(app,"gym_tiron",2)),antes=rp();
+      for(let m=0;m<=600;m+=50){app.w.jset("ia_cambios",viejos);await di(app,"x",propon([ses(D,"gym_tiron")]));const quita=justo(app,m);try{await aplica(app);}finally{quita();}
+        expect([m,ultima(app).e,localStorage.getItem("rp_session")===antes.rp_session]).toEqual([m,ultima(app).e,true]);
+        if(ultima(app).e==="hecho")toca(app,"Deshacer");expect([m,cambio(antes).map(x=>x[0])]).toEqual([m,[]]);}});
+
+    test("si de verdad algo no puede volver, no dice que no se cambió nada: dice qué revisar, y las series siguen en pantalla",async app=>{
+      await listo(app,cinco);entra(app,K);const D=F.fecha(libre(app,"gym_tiron",2)),m0=mem(app);await di(app,"x",propon([ses(D,"gym_tiron")]));
+      /* otra pestaña se queda el sitio a mitad: la sesion ya no puede crecer */
+      const quita=justo(app,1e6,(k,v,a)=>k==="rp_session"&&a!=null&&v.length>a.length);try{await aplica(app);}finally{quita();}
+      expect(alerta(app)).not.toContain("no se cambió nada");expect(alerta(app)).toContain("Libera espacio");expect(alerta(app)).toContain("la sesión de hoy");expect(mem(app)).toBe(m0);
+      /* al deshacer, igual */
+      await listo(app);const cid=await hazlo(app,ses(D,"gym_tiron")),h1=localStorage.getItem("rp_history");let n=0;
+      const q2=justo(app,1e6,(k,v)=>k==="ia_cambios"||k==="rp_logs"&&++n>1);let e;try{e=deshaz(app,cid);}finally{q2();}
+      expect(localStorage.getItem("rp_history")).toBe(h1);expect(e).not.toContain("no se deshizo nada");expect(e).toContain("las series");});
+
+    test("deshacer que no cabe no deja nada a medias, tampoco una clave que no existía",async app=>{
+      await listo(app);app.w.jset("rp_hoy",{date:app.w.today(),key:"gym_pierna"});const cid=await hazlo(app,{tipo:"hoy_toca",rutina:null}),antes=rp();expect(antes.rp_hoy).toBe(undefined);
+      const quita=justo(app,1e6,k=>k==="ia_cambios");let e;try{e=deshaz(app,cid);}finally{quita();}expect(e).toContain("no se deshizo nada");expect(cambio(antes)).toEqual([]);expect(deshaz(app,cid)).toBe("");expect(app.leer("rp_hoy").key).toBe("gym_pierna");});
+
+    test("con series que no cupieron y solo están en pantalla, ni aplica ni deshace: dice qué hacer, y al haber sitio se guardan",async app=>{
+      await listo(app,F.aMedias);const cid=await hazlo(app,TEMA);entra(app,K);
+      const quita=justo(app,1e6,(k,v,a)=>k==="rp_session"&&v.length>(a||"").length);const n=()=>[app.ev("sessionLog").press_banca_db.length,app.leer("rp_session").log.press_banca_db.length];
+      try{app.w.apuntaSerie("press_banca_db",32,9,null,null);expect(n()).toEqual([4,3]);const antes=rp();
+        const P=F.fecha(conDe(app,"gym_pierna"));await di(app,"bórrala",propon([{tipo:"borrar_sesion",dia:P,rutina:"gym_pierna",hora:null}]));await aplica(app);
+        expect(alerta(app)).toContain("solo están en pantalla");expect(alerta(app)).toContain("Libera espacio");expect(alerta(app)).toContain("Empuje");expect(n()).toEqual([4,3]);expect(cambio(antes)).toEqual([]);
+        expect(deshaz(app,cid)).toContain("solo están en pantalla");expect(n()).toEqual([4,3]);expect(cambio(antes)).toEqual([]);
+      }finally{quita();}
+      await aplica(app);expect([alerta(app),ultima(app).e]).toEqual(["","hecho"]);expect(n()).toEqual([4,4]);});
+
+    test("la sesión de ayer que sigue en pantalla está guardada: no impide cambiar nada",async app=>{
+      const D=F.aMedias();D.rp_session.date=F.fecha(1);D.rp_session.startedAt-=864e5;D.rp_session.lastAt-=864e5;D.rp_checks={};
+      await listo(app,()=>D);entra(app,K);await hazlo(app,TEMA);expect(app.leer("rp_session").log.press_banca_db.length).toBe(3);});
+
+    test("deshacer unas series de hoy devuelve también la hora de lo último: la sesión dura lo mismo que antes",async app=>{
+      /* 32 min hechos, y un rato sin tocar nada: 80 min o, contado como paron, 200 */
+      for(const paro of [80,200]){const t=Date.now()-paro*60000,D=F.dueno();
+        D.rp_session={v:1,key:K,date:F.fecha(0),startedAt:t-30*60000,lastAt:t,stepi:0,src:"guided",log:{press_banca_db:[{w:30,reps:10,t:t-12e4},{w:30,reps:10,t:t}]}};
+        await listo(app,()=>D);const antes=rp(),dura=()=>app.w.sessStats(K).dur,d0=dura(),F3=[{ejercicio_id:"fondos_paralelas",series:[s(null,8)]}];expect(d0).toBe(32);
+        await hazlo(app,hoy(K,F3));expect(dura()===32).toBe(false);toca(app,"Deshacer");expect([paro,dura(),cambio(antes)]).toEqual([paro,32,[]]);
+        /* dos seguidos, uno de ellos sin cifras (solo mueve la hora), deshechos en el orden que sea */
+        for(const al of [false,true]){const a=await hazlo(app,hoy(K,F3));await app.espera(5);const b=await hazlo(app,hoy(K,[{ejercicio_id:"caminadora",series:[]}]));
+          (al?[b,a]:[a,b]).forEach(x=>expect(deshaz(app,x)).toBe(""));expect([paro,al,dura(),cambio(antes)]).toEqual([paro,al,32,[]]);}
+        /* si después marcó otro a mano, esa hora es la que vale */
+        await hazlo(app,hoy(K,F3));await app.espera(5);app.w.markCheck(K,"wall_angels",true);const u=app.leer("rp_session").lastAt;toca(app,"Deshacer");
+        expect(ultima(app).e).toBe("atras");expect(app.leer("rp_session").lastAt).toBe(u);expect(app.w.sessLog(K).fondos_paralelas).toBe(undefined);
+        /* y el parón sigue sin contar al seguir */
+        entra(app,K);app.w.apuntaSerie("press_hombro_db",20,10,null,null);expect([paro,dura()]).toEqual([paro,paro===200?30:110]);}});
+
+    test("quitar el peso de hoy, anotar otro y deshacer lo primero no deja dos del mismo día",async app=>{
+      await listo(app);const antes=rp(),kg0=app.w.loadBW().pop().kg,P=kg=>({tipo:"peso_corporal",dia:F.fecha(0),kg:kg}),deHoy=()=>app.leer("rp_bw").filter(x=>x.date===F.fecha(0)).map(x=>x.kg);
+      const a=await hazlo(app,P(null));await di(app,"hoy pesé 71,5",propon([P(71.5)]));await aplica(app);const b=ultima(app).cid;
+      expect(deshaz(app,a)).toContain("Después cambió tu peso");expect(deHoy()).toEqual([71.5]);
+      expect(deshaz(app,b)).toBe("");expect(deshaz(app,a)).toBe("");expect(cambio(antes)).toEqual([]);
+      /* con otro de otro dia por medio, si vuelve, y en su sitio */
+      const c=await hazlo(app,P(null));await hazlo(app,{tipo:"peso_corporal",dia:F.fecha(1),kg:72});expect(deshaz(app,c)).toBe("");const l=app.leer("rp_bw").map(x=>x.date);expect(deHoy()).toEqual([kg0]);expect(l).toEqual(l.slice().sort());});
+
+    test("la sesión que creó el entrenador y después se adaptó o lleva una nota no se deshace a medias",async app=>{
+      for(const toque of [()=>app.w.adaptaHoy(K,{a:"quitar",id:"press_hombro_db"}),()=>{const x=app.leer("rp_session");x.notes={press_banca_db:"asiento 3"};app.w.jset("rp_session",x);}]){
+        await listo(app);const cid=await hazlo(app,hoy(K,[{ejercicio_id:"press_banca_db",series:[s(30,10)]}]));toque();const antes=rp();
+        expect(deshaz(app,cid)).toContain("Después cambió la sesión de hoy");expect(cambio(antes)).toEqual([]);expect(app.leer("rp_session").key).toBe(K);}
+      /* mirar y moverse por el guiado no cuenta */
+      await listo(app);const a0=rp(),cid=await hazlo(app,hoy(K,[{ejercicio_id:"press_banca_db",series:[s(30,10)]}]));entra(app,K);app.w.touchSess(3);expect(deshaz(app,cid)).toBe("");expect(cambio(a0)).toEqual([]);});
+
+    test("deshacer un cambio no estorba para deshacer otro de la sesión de al lado, en cualquier orden",async app=>{
+      await listo(app);const D=F.fecha(1),HH=["23:05","22:05","21:05","20:05"];   /* las cuatro mas nuevas, seguidas en el calendario y en las series */
+      for(const h of HH.slice().reverse())await hazlo(app,ses(D,K,{otra_vez:true,hora:h}));
+      const antes=rp(),co=i=>({tipo:"corregir_series",dia:D,rutina:K,ejercicio_id:"press_banca_db",series:[s(12,7)],hora:HH[i]}),bo=i=>({tipo:"borrar_sesion",dia:D,rutina:K,hora:HH[i]});
+      expect(app.leer("rp_history").slice(0,4).map(x=>x.time)).toEqual(HH);
+      for(const [a,b] of [[co(1),bo(0)],[co(1),bo(2)],[bo(1),bo(2)],[bo(1),bo(0)],[co(2),bo(1)]])for(const o of [[0,1],[1,0]]){
+        const c=[await hazlo(app,a),await hazlo(app,b)],q=[a.tipo,a.hora,b.tipo,b.hora,o.join()];
+        expect([q,deshaz(app,c[o[0]]),deshaz(app,c[o[1]]),cambio(antes)]).toEqual([q,"","",[]]);}
+      /* una que se cerró tarde no está en su orden: con sus dos vecinas, vuelve entre ellas */
+      const h=n=>({key:K,date:F.fecha(n),iso:F.fecha(n)+"T18:00:00.000Z"}),l=[h(1),h(5),h(2),h(3)],sin=l.filter((_,i)=>i!==1),T=app.ev("entTrozo");expect(app.ev("entPuesto")(T(l,sin),sin)).toEqual(l);
+      expect(app.ev("entIgual")(T(undefined,[]),l)).toBe(false);});
+
+    /* sin volver a mirar, h haria lo que se propuso sobre algo que ya es otra cosa */
+    test("entre la tarjeta y «Aplicar» el dato cambió: se vuelve a comprobar y no se duplica ni se pisa",async app=>{
+      await listo(app);const D=F.fecha(libre(app,K,2)),A=F.fecha(libre(app,"gym_pierna",2)),P=F.fecha(conDe(app,"gym_pierna"));
+      for(const [c,mano] of [[ses(D,K),ses(D,K)],[{tipo:"mover_sesion",dia:P,rutina:"gym_pierna",a_dia:A,hora:null},ses(A,"gym_pierna")]]){
+        await di(app,"x",propon([c]));expect(app.ev("entAplica")([mano],["a mano"]).e||"").toBe("");const antes=rp();await aplica(app);
+        expect(alerta(app)).toMatch(/^Ya no se puede: el .* ya hay una sesión/);expect(cambio(antes)).toEqual([]);}});
+  });
+
   escenario("Entrenador · gasto (HU-89)",F.dueno,()=>{
     test("cada vuelta suma al mes, a nombre del entrenador, también si se cancela a medias, y se ve en su panel",async app=>{
       const f=await listo(app);await di(app,"x",usa(["ver_semana",{}]),usa(["ver_cuerpo",{}]),dice("Ya."));
