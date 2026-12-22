@@ -270,6 +270,8 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **Cambiar un ejercicio, solo hoy o para siempre** (HU-19). El chip «Cambiar» de la fila y el botón «Cambiar ejercicio» de la serie abren la misma hoja, en dos pasos: con cuál y hasta cuándo. En la lista, el que se hace en lugar de otro lleva «solo hoy» si es un cambio de hoy, y el que se dejó con series ya hechas sigue encima, con «cambiado hoy» y sin chips. El resto de la regla está en «Modo guiado».
 
+**Los ejercicios que no haces** (HU-18). La fila de quien ocupa el sitio de uno excluido lo dice encima del nombre: «Excluido: Remo sentado en máquina · ahora:». Los que no tienen alternativa no dejan hueco: debajo de la lista, «Oculto en esta rutina: 1 · ver» los abre con «Volver a incluir» y «Elegir otro», y una línea dice qué series por semana se van («Isquios: −2 series/semana con este cambio»). Lo que ya se hizo hoy de un excluido sigue en su sitio, hecho y con la etiqueta «excluido».
+
 **«Continuar» va a lo que falta.** «Hecho» es lo mismo en todo el detalle: con visto o con alguna serie hoy (`hechosHoy`). El anillo y el botón dicen la misma cifra («Continuar · 3 de 14 hechos», 3/14), y la fila que destaca es la que abre el botón: la primera sin hacer en el orden que se ve (`firstPending`), salvo que la sesión guardada esté a mitad de un ejercicio sin visto (con alguna serie, o pasada su primera serie), que se retoma ahí (`pasoContinuar`).
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
@@ -356,6 +358,8 @@ Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nun
 El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
 
 **Rutinas que usas** (HU-21) lleva un interruptor por grupo: Postura, Cuello y rostro, Gimnasio y Casa. Apagar uno lo quita de Inicio y de las hojas de elegir rutina, y el texto dice que no se borra nada. El último encendido no se apaga: avisa y se queda.
+
+**Ejercicios que no haces** (HU-18), en «Tu entrenamiento», es la lista de lo excluido, cada uno con «Volver a incluir». Vacía, dice cómo se excluye. En un teléfono con entrenos de Gimnasio y sin lista todavía, ofrece una vez quitar también de las demás rutinas los que las de Gimnasio no llevan: «Quitarlos» o «Dejarlos», y no vuelve a preguntar. El texto no da motivos: la app es pública.
 
 **Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo llega con la app abierta, y la sección lo dice siempre. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
 
@@ -605,6 +609,39 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
+### Cerrado en v41
+
+**No volver a proponer** (HU-18). Clave nueva, `rp_excluidos` (`{exId: {date, motivo}}`, motivo
+`gusto`, `molestia`, `material` o `perfil`), que viaja en la copia.
+  - **Una sola lista.** «No proponer» del asistente guardaba ids en `rp_prefs.evitar`; dos listas con
+    el mismo nombre confundirían. `noHaces()` lee las dos como una, y nadie más las mira. Lo que haya
+    en `evitar` no se copia ni se borra solo (una preferencia guardada no se toca sin que lo pidan);
+    «Volver a incluir» lo quita de los dos sitios. Lo nuevo se escribe solo en `rp_excluidos`.
+  - **Se aplica al leer** (`routineBuckets`): ni `rp_swaps`, ni `rp_extras`, ni las dosis, ni los
+    registros cambian, y por eso se deshace entero. El hueco lo ocupa el original o la primera
+    alternativa declarada en `swaps` que no esté excluida, ni vetada en Gimnasio, **ni sea la de otro
+    hueco, hoy o en el programa**; dos excluidos con la misma alternativa no la comparten: la toma el
+    primero. Sin ninguna, va a `ocu`: ni en la lista, ni en los minutos, ni en el total guardado, que
+    es lo que permite que la sesión siga llegando al 60 %. La vuelta al original de un cambio
+    repetido pasa por la misma regla: no resucita un excluido.
+  - **Lo hecho no se pierde.** Con series o visto de hoy, el excluido sigue en la lista, hecho, y se
+    guarda en el suyo al finalizar; si ya estaba completo hoy, no se pide sustituto. Un día pasado
+    conserva la lista que tuvo (se compara la fecha), así que ni la sesión de ayer sin cerrar ni las
+    semanas ya contadas cambian: `cuentaBase` sigue contando lo hecho aunque el ejercicio quede
+    oculto.
+  - **La sesión de hoy se pone al día hueco por hueco** (`conLista`), todo o nada: el que entra hereda
+    el sitio (también el de «Dejar para después») y el paso guardado pasa al que toque. Excluir el
+    último pendiente no cierra la sesión: vuelve a la rutina, que es donde se finaliza.
+  - **Nunca una rutina vacía.** El último ejercicio principal de una rutina no se puede excluir, y la
+    hoja dice por qué. Si una copia la trae vacía, la rutina abre los ocultos y «Empezar» avisa.
+  - **Cuesta equivocarse.** El botón está al final de «Cómo se hace», lejos de «Registrar serie»;
+    abre una hoja con lo que pasa en cada rutina que lo lleva, y el aviso trae «Deshacer».
+  - **Dictar un excluido lo registra**, porque lo hecho, hecho está, sin devolverlo a la rutina ni
+    agregarlo a otra; la confirmación lo dice.
+  - La oferta de los ejercicios que las rutinas de Gimnasio ya no llevan (`VETO_GYM`) nunca se aplica
+    sola: aceptarla o rechazarla crea la lista, y con la lista creada no vuelve a salir.
+  - Pruebas: `tests/pruebas_excluidos.js`.
+
 ### Cerrado en v40
 
 El modo guiado en un gimnasio de verdad: cambiar, posponer, copiar y anotar molestias sin salir de la serie.
@@ -795,7 +832,7 @@ ejercicios que esa persona ya puede hacer no se le pide al modelo: lo comprueba 
   consulta (`IA_CONSULTA`). Cada rechazo lleva su motivo en palabras, para enseñarlo.
 - **«No proponer»** ya no sale en Ajustes: el dictado no lo usa y la fila prometía algo que no
   hacía. Vuelve, con el filtro de las molestias repetidas, en la historia que proponga cambios
-  (`docs/ia-claude.md`). Lo que alguien guardó en `rp_prefs.evitar` se queda: las demás preferencias
+  (`docs/ia-claude.md`); desde HU-18 es la lista «Ejercicios que no haces». Lo que alguien guardó en `rp_prefs.evitar` se queda: las demás preferencias
   reescriben `rp_prefs` entero y lo conservan, y entra en la copia de seguridad. Nunca se envía.
 - **Decisión de producto:** los rangos son de lo posible, no de lo sensato: cazan un «900 kilos» mal
   oído, no juzgan a nadie. 0 kg vale, como a mano («sin peso»). La reserva se guarda como en el

@@ -19,6 +19,9 @@
    rp_plan     [7 x rutina|"rest"|null], lunes primero
    rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,zona,eq,steps}}
    rp_extras   {rutina:[exId]}   rp_swaps {rutina:{original:alterno}}   rp_doses {rutina:{exId:{sets,reps,holdSec,rest}}}
+   rp_excluidos {exId:{date,motivo:"gusto"|"molestia"|"material"|"perfil"}} (v41)
+               los que no haces. Los juegos de datos no la traen, como un
+               telefono de v40; rp_prefs.evitar:[exId] es la misma lista, de antes
    rp_checks   {fecha:{rutina:{exId:true}}}   rp_logged {fecha:{rutina:{exId:1}}}
    rp_pain     {exId:[fechas]}   rp_notes {exId:"texto"}
    rp_inc      {exId:kg} (v36) salto de placa de cada maquina. Los juegos de
