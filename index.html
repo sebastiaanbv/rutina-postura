@@ -414,11 +414,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   /* la semana pasada (HU-29): superficie de tarjeta y letra pequena, para que pese
      menos que la de hoy */
-  .recap{display:flex;align-items:flex-start;margin:var(--s3) var(--gut) 0;padding:11px 0 11px 15px;
+  .recap{display:flex;flex-wrap:wrap;align-items:flex-start;margin:var(--s3) var(--gut) 0;padding:11px 0 11px 15px;
     background:var(--card);border-radius:var(--r-md);box-shadow:var(--sh-card)}
   .recap .tx{flex:1;min-width:0;font-size:var(--t-sm);line-height:1.5;color:var(--tx2);font-variant-numeric:tabular-nums}
   .recap .tx b{color:var(--tx)}
   .recap p{margin:3px 0 0;font-size:var(--t-xs);color:var(--mut)}
+  .recap .comp{flex:1 0 100%}
   .recap .x{flex:none;width:44px;height:44px;margin:-11px 0;border:none;background:none;color:var(--mut);cursor:pointer;
     display:inline-flex;align-items:center;justify-content:center}
 
@@ -2789,10 +2790,48 @@ function recapCierre(r,meta){const m=meta+" "+plural(meta,"entreno","entrenos");
   return "Meta cumplida. Esta semana: "+m+" y "+(r.musculo?"más series de "+MUSCNAME[r.musculo].toLowerCase():"una repetición más por serie")+".";}
 function renderRecap(meta){const k=masDias(wkKey(new Date()),-7),r=prefGet("weekRecap","")===k?null:weekRecap(k);
   $("recapCard").innerHTML=r?`<div class="recap"><div class="tx"><b>Semana pasada:</b> ${recapDatos(r).join(" · ")}<p>${recapCierre(r,meta)}</p></div>
-    <button type="button" class="x" onclick="cierraRecap('${k}')" aria-label="Cerrar el resumen de la semana pasada">${ic("close","sm")}</button></div>`:"";}
+    <button type="button" class="x" onclick="cierraRecap('${k}')" aria-label="Cerrar el resumen de la semana pasada">${ic("close","sm")}</button>
+    <div class="comp"><button type="button" class="minibtn" onclick="comparteTexto(weekShareText('${k}'))">Compartir</button></div></div>`:"";}
 /* al irse la tarjeta sube el riel de la semana: el segundo toque no abre un dia */
 function cierraRecap(k){sordo();prefSet("weekRecap",k);$("recapCard").innerHTML="";
   const b=document.querySelector("#todayCard button");if(b)b.focus({preventScroll:true});}
+
+/* ==== COMPARTIR COMO TEXTO (HU-32) ========================================
+   El resumen de una sesion o de la semana pasada, en texto plano, al menu del
+   telefono; sin menu, al portapapeles; sin el, a la vista para copiarlo a mano.
+   Solo lee: no escribe ninguna clave. Lo va a leer otra gente: ni peso corporal
+   ni notas. El dato que no existe (en v35 faltaban dur y pr) no sale. */
+const enLinea=t=>String(t).replace(/\s+/g," ").trim();
+/* e: una entrada de rp_history. Los ejercicios salen de rp_logs con el sello de
+   esa sesion, como el detalle del calendario */
+function sessionShareText(e){if(!e)return "";
+  const n=(x,a,b)=>x+" "+plural(x,a,b),dia=/\//.test(e.date||"")?e.date.split("/").reverse().map(x=>x.padStart(2,"0")).join("-"):ds(new Date(e.iso)),
+    filas=dayRows(dia,e.key,Date.parse(e.iso)),ej=+e.exDone||filas.length,
+    series=e.sets!=null?+e.sets||0:filas.reduce((a,r)=>a+r.sets.length,0),rec={};
+  (Array.isArray(e.pr)?e.pr:[]).forEach(p=>{if(p)rec[p.id]=1;});
+  return [[enLinea(e.name||"Sesión"),+e.dur>0?+e.dur+" min":"",ej?n(ej,"ejercicio","ejercicios"):"",series?n(series,"serie","series"):""].filter(Boolean).join(" · ")]
+    .concat(filas.map(r=>enLinea(nombreEj(r.id))+": "+(r.sets.length?r.sets.map(s=>fmtSet(s,r.id)).join(", "):"hecho")+(rec[r.id]?" · récord":""))).join("\n");}
+/* semana: su lunes, como en weekRecap, de donde salen las cifras. Sin entrenos
+   de fuerza no dice «0 de 3» (DISENO 12) */
+function weekShareText(semana){const r=weekRecap(semana);if(!r)return "";
+  const n=(x,a,b)=>x+" "+plural(x,a,b),a=dlocal(semana),b=dlocal(masDias(semana,6)),mes=d=>d.getDate()+" de "+MONTHS[d.getMonth()],l=[];
+  if(r.hechas)l.push(r.hechas+" de "+n(r.meta,"entreno","entrenos"));
+  if(r.postura)l.push(n(r.postura,"día","días")+" de postura");
+  if(r.min>0)l.push(r.min+" min");
+  if(r.series)l.push(n(r.series,"serie","series"));
+  if(r.records)l.push(n(r.records,"récord","récords"));
+  if(!l.length)l.push(n(r.sesiones,"entreno a medias","entrenos a medias"));
+  return "Mi semana, del "+(a.getMonth()===b.getMonth()?a.getDate():mes(a))+" al "+mes(b)+"\n"+l.join(" · ");}
+/* cerrar el menu sin elegir (AbortError) no es un fallo: no dice nada. sordo():
+   el segundo toque de uno doble pediria otro menu encima del primero */
+async function comparteTexto(t){if(!t)return;sordo();
+  if(navigator.share)try{await navigator.share({text:t});return;}catch(e){if(e&&e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(t);toast(ic("checkc","sm")+" Copiado: pégalo donde quieras",4000);}
+  catch(e){textoAMano(t);}}
+function textoAMano(t){pushHist({ov:"plan"});$("planTitle").textContent="Copia el resumen";
+  $("planBody").innerHTML=`<div class="hint">Desde aquí no se puede compartir ni copiar solo. El texto ya está seleccionado: cópialo.</div>
+    <textarea id="textoComp" class="notatxt" rows="8" readonly aria-label="Resumen para copiar">${esc(t)}</textarea>`;
+  abreHoja("planov");const el=$("textoComp");el.focus({preventScroll:true});el.select();}
 
 /* ==== PRIMERA VEZ (v37, HU-58) ============================================
    Con el telefono sin nada de la app, Inicio sale tapado por dos preguntas:
@@ -5221,7 +5260,8 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
     ${prHTML}
     <div class="donest"><span class="wkring" aria-hidden="true">${ringSVG(w.goal?w.hechas/w.goal:0,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span></div>
     ${w.semanaOK&&!ya?`<div class="doneok">${ic("flame","xs")} Semana cumplida · ${w.racha} ${plural(w.racha,"seguida","seguidas")}</div>`:""}
-    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p></div>`+pie;beep();}
+    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p>
+    <button class="gbtn fin" onclick="comparteTexto(sessionShareText(loadHist()[0]))">${ic("external","sm")} Compartir</button></div>`+pie;beep();}
 /* HU-65: «Volver al inicio» lleva a Inicio de verdad. Del guiado la pila es
    Inicio > rutina > guiado, y de la hoja de la rutina, Inicio > rutina (la
    hoja ya se cerro): se vuelve hasta Inicio, para que despues el atras del

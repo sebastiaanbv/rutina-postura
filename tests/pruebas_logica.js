@@ -2943,4 +2943,50 @@
           expect(Object.keys(r[c]).sort()).toEqual(k.sort());});
         app.sembrar(F.vacio);});});
   });
+
+  /* ---------- compartir la sesion como texto (HU-32) ---------- */
+  escenario("Lógica · el texto de la sesión para compartir (HU-32)",F.vacio,()=>{
+    const K="salud_fuerza_a",T=F.momento(0,18,30),t=T.getTime(),HOY=F.fecha(0);
+    const EMOJI=/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/u;
+    const rec=(sets,o)=>[Object.assign({date:HOY,sets:sets,k:K,t:t},o||{})];
+    /* sentarse y levantarse, sin peso; press con peso de coma; dos solo con visto */
+    const datos=()=>({rp_logs:{
+      press_hombro_db:rec([{w:2.5,reps:12,t:t+9e5},{w:2.5,reps:11,t:t+1e6}],{note:"molestaba el hombro"}),
+      sentadilla_silla:rec([{w:0,reps:12,t:t+3e5},{w:0,reps:10,t:t+4e5}]),
+      marcha_sitio:rec([],{checked:true}),respiracion_diafragmatica:rec([],{checked:true})},
+      rp_bw:[{date:HOY,kg:71.3}],rp_notes:{press_hombro_db:"codos a 45 grados"}});
+    const hist=o=>Object.assign({key:K,name:"Casa — Fuerza A",iso:T.toISOString(),day:"lunes",date:HOY.split("-").reverse().join("/"),time:"18:30",
+      sets:4,vol:58,exDone:4,exTotal:12,dur:28,ids:["press_hombro_db","sentadilla_silla","marcha_sitio","respiracion_diafragmatica"],
+      pr:[{id:"press_hombro_db",w:2.5,reps:12,kind:"Peso máximo"}]},o||{});
+    const LINEAS=["Marcha en el sitio: hecho","Sentarse y levantarse: 12 reps, 10 reps",
+      "Press de hombro con mancuernas: 2,5 kg × 12, 2,5 kg × 11 · récord","Respiración diafragmática: hecho"];
+    test("sessionShareText: rutina, minutos, ejercicios y series, y una línea por ejercicio en el orden de la rutina",app=>{limpio(app,datos());
+      const N=app.ev("EX");expect([N.marcha_sitio.name,N.respiracion_diafragmatica.name].map(x=>x+": hecho")).toEqual([LINEAS[0],LINEAS[3]]);
+      expect(app.w.sessionShareText(hist()).split("\n")).toEqual(["Casa — Fuerza A · 28 min · 4 ejercicios · 4 series"].concat(LINEAS));});
+    test("es texto plano: sin HTML, emojis, notas ni peso corporal, y un nombre con saltos no parte la línea",app=>{limpio(app,datos());
+      const x=app.w.sessionShareText(hist({name:"Casa\n —\tFuerza  A"}));
+      expect(x.split("\n")[0]).toBe("Casa — Fuerza A · 28 min · 4 ejercicios · 4 series");
+      expect(x).not.toMatch(EMOJI);expect(x).not.toMatch(/[<>]|&\w+;|svg/);
+      expect(x).not.toMatch(/hombro\b(?! con mancuernas)|45 grados|71/);});
+    test("en singular y sin lo que no hay: una sesión de solo vistos, y un ejercicio",app=>{
+      limpio(app,{rp_logs:{marcha_sitio:rec([],{checked:true})}});
+      expect(app.w.sessionShareText(hist({sets:0,vol:0,exDone:1,dur:0,pr:[]}))).toBe("Casa — Fuerza A · 1 ejercicio\nMarcha en el sitio: hecho");
+      limpio(app,{rp_logs:{press_hombro_db:rec([{w:2,reps:12}])}});
+      expect(app.w.sessionShareText(hist({sets:1,exDone:1,dur:9,pr:[]}))).toBe("Casa — Fuerza A · 9 min · 1 ejercicio · 1 serie\nPress de hombro con mancuernas: 2 kg × 12");});
+    test("con sesiones de v35 o más viejas (sin dur, sin pr, sin series ni ejercicios contados) y con datos raros no sale undefined ni NaN",app=>{limpio(app,datos());
+      const sinPr=LINEAS.map(x=>x.replace(" · récord","")),quita=(...k)=>{const e=hist();k.forEach(x=>delete e[x]);return e;};
+      expect(app.w.sessionShareText(quita("dur","pr")).split("\n")).toEqual(["Casa — Fuerza A · 4 ejercicios · 4 series"].concat(sinPr));
+      expect(app.w.sessionShareText(quita("dur","pr","sets","vol","exDone","exTotal","ids")).split("\n")).toEqual(["Casa — Fuerza A · 4 ejercicios · 4 series"].concat(sinPr));
+      [hist({pr:"x",dur:"nada",sets:"muchas",exDone:null}),hist({pr:[null,{}],name:null}),hist({date:null}),hist({iso:null})].forEach(e=>
+        expect(app.w.sessionShareText(e)).not.toMatch(/undefined|NaN|null/));
+      expect(app.w.sessionShareText(null)).toBe("");});
+    [["dueno",F.dueno],["madre",F.madre]].forEach(([n,f])=>test("todo el historial de v35 de "+n+": texto limpio, con las cifras guardadas y las series de ese día",app=>{
+      const D=f();limpio(app,D);const antes=app.foto();expect(D.rp_history.length).toBeGreaterThan(10);
+      D.rp_history.forEach(e=>{const l=app.w.sessionShareText(e).split("\n");
+        expect(l[0]).toBe([e.name,e.dur+" min",e.exDone+" ejercicios",e.sets?e.sets+" series":""].filter(Boolean).join(" · "));
+        expect(l.length-1).toBe(e.exDone);
+        expect(l.slice(1).join("\n").split(/ × | reps/).length-1).toBe(e.sets);
+        expect(l.join("\n")).not.toMatch(/undefined|NaN|null|[<>]/);});
+      expect(app.foto()).toEqual(antes);limpio(app);}));
+  });
 })();
