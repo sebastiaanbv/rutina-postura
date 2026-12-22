@@ -2114,16 +2114,20 @@ salud_equilibrio:{name:"Casa — Equilibrio",group:"Casa",cls:"g",desc:"Movilida
   list:["marcha_sitio", "movilidad_cervical", "balanceo_pierna_lateral", "wall_angels", "elevacion_talones_pie", "equilibrio_unipodal", "sentadilla_silla", "flexiones_pared", "caminata_granjero", "pallof_banda", "dead_bug", "piernas_pared", "respiracion_diafragmatica"],
   warm:["marcha_sitio", "movilidad_cervical", "balanceo_pierna_lateral", "wall_angels", "elevacion_talones_pie"],
   swaps:{"flexiones_pared": ["flexiones"], "sentadilla_silla": ["sentadilla_goblet"]},
+  /* HU-40: la variante mas dificil de cada uno, siempre una de sus swaps */
+  harder:{"flexiones_pared": "flexiones", "sentadilla_silla": "sentadilla_goblet"},
   extras:["open_book", "isometricos_cervicales"]},
 salud_fuerza_a:{name:"Casa — Fuerza A",group:"Casa",cls:"g",desc:"Piernas y empuje · mancuernas y banda",
   list:["marcha_sitio", "gato_camello", "bisagra_cadera_pie", "circulos_brazos", "sentadilla_silla", "zancada_estatica", "flexiones_pared", "press_hombro_db", "abduccion_banda", "dead_bug", "flexor_cadera", "respiracion_diafragmatica"],
   warm:["marcha_sitio", "gato_camello", "bisagra_cadera_pie", "circulos_brazos"],
   swaps:{"flexiones_pared": ["flexiones"], "sentadilla_silla": ["sentadilla_goblet"], "zancada_estatica": ["zancadas_db"]},
+  harder:{"flexiones_pared": "flexiones", "sentadilla_silla": "sentadilla_goblet"},
   extras:["elevacion_pantorrilla", "pec_puerta"]},
 salud_fuerza_b:{name:"Casa — Fuerza B",group:"Casa",cls:"g",desc:"Espalda y cadera · banda y mancuernas",
   list:["marcha_sitio", "gato_camello", "extension_toracica", "banda_pull_apart", "remo_banda", "peso_muerto_rumano_db", "puente_gluteo_banda", "remo_db", "elevaciones_laterales", "bird_dog", "trapecio_superior", "respiracion_diafragmatica"],
   warm:["marcha_sitio", "gato_camello", "extension_toracica", "banda_pull_apart"],
   swaps:{"puente_gluteo_banda": ["hip_thrust_db"], "remo_banda": ["remo_inclinado"]},
+  harder:{"remo_banda": "remo_inclinado"},
   extras:["extension_triceps_db", "chin_tuck"]}
 };
 const GROUPS=[{"keys": ["postura_completa", "postura_movilidad"], "title": "Postura"}, {"keys": ["cuello_rostro"], "title": "Cuello y rostro"}, {"keys": ["gym_empuje", "gym_tiron", "gym_pierna"], "title": "Gimnasio (3 días · hipertrofia)"}, {"keys": ["salud_fuerza_a", "salud_fuerza_b", "salud_equilibrio"], "title": "Casa (3 días · 30 min)"}];
@@ -5000,6 +5004,23 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${conFicha?fichaEjercicio(s):""}</div>
     <div class="gpie">${opt.pie}</div>`;}
 
+/* HU-40: el paso que dice el porque en el techo (todayTarget, 6'), a un toque.
+   Solo antes de la primera serie de hoy (despues no hay propuesta): el cambio
+   vale para la sesion entera. Los dos primeros se deshacen en el aviso; la serie
+   de mas, en «Volver a las sugeridas» */
+function techoHTML(id,t){if(!t||!(t.alt||t.banda||t.serie))return "";
+  const b=(f,i,x)=>`<button class="exact" onclick="bajoElDedo();${f}">${ic(i,"xs")} ${x}</button>`;
+  return `<div class="exacts techo">${t.banda?b(`cambieDeBanda('${id}')`,"check","Cambié de banda"):""}${t.alt?b(`subeVariante('${id}','${t.alt}')`,"swap","Cambiar a "+esc(shortName(t.alt))):""}${t.serie?b("sumaSerie()","plus","Una serie más, si quieres"):""}</div>`;}
+function subeVariante(id,alt){const k=curRoutine,o=origenDe(k,id),antes=swapOf(k,o);
+  if(!o||!cambiaEj(k,o,alt)){toast(NO_CUPO_LISTA,7000);return;}
+  pintaLista(alt,esc(shortName(alt))+" se queda en esta rutina",()=>setSwap(k,o,antes),id);}
+/* desde la sesion de hoy (la que esta en marcha tiene su fecha, tambien pasada la
+   medianoche); si ese dia ya hay una guardada, fue con la de antes: desde el siguiente */
+function cambieDeBanda(id){const s=loadSess(),u=lastLog(id),antes=bandaDesde(id);let f=s&&s.key===curRoutine?s.date:today();
+  if(u&&u.date>=f){const d=dlocal(u.date);d.setDate(d.getDate()+1);f=ds(d);}
+  if(!ponBanda(id,f)){toast(NO_CUPO_LISTA,7000);return;}
+  pintaLista(id,"Banda nueva: empiezas otra vez en "+repRange(id)[0],()=>ponBanda(id,antes),id);}
+function sumaSerie(){gAdjSets(1);curW=null;curReps=null;renderStep();}
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
 let ejPintado=null;   /* el ejercicio del ultimo paso pintado */
 function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner,pie;
@@ -5044,7 +5065,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       <div id="gchart" class="gchart"></div>`;
       inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
       ${ll?'':linea}
-      ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}${otra?"."+otra:""}</div>`:''}
+      ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}${otra?"."+otra:""}</div>`:''}${techoHTML(s.id,sg.target)}
       ${ds.length?'':warmupHTML(s.id,curW)}
       ${setsTxt?`<div class="sets">${setsTxt}</div>`:''}
       ${ll?linea:''}`;
@@ -6621,19 +6642,42 @@ function alFallo(rec){const a=(rec&&rec.sets)||[];return a.length>0&&a.every(s=>
 function algunaAlLimite(rec,lim){return ((rec&&rec.sets)||[]).some(s=>{const r=rirDe(s);return r!=null&&r<=lim;});}
 /* la menor reserva anotada en la sesion, null si ninguna serie la trae */
 function rirMin(rec){let m=null;((rec&&rec.sets)||[]).forEach(s=>{const r=rirDe(s);if(r!=null&&(m==null||r<m))m=r;});return m;}
+/* ---- HU-40: que sigue cuando ya no se puede subir mas ----
+   rp_prefs.banda {id:fecha}: el dia desde el que se usa una banda mas dura. Las
+   sesiones de antes se hicieron con otra y no dicen nada de esta. "" sin cambio
+   o si lo guardado no es una fecha (o es de mas alla de mañana) */
+function bandaDesde(id){const f=campoSess(loadPrefs(),"banda")[id];
+  return typeof f==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(f)&&f<=dOffset(-1)?f:"";}
+/* entre la sesion a y la b, la siguiente, se cambio de banda */
+function cambioBanda(id,a,b){const f=bandaDesde(id);return !!f&&a.date<f&&b.date>=f;}
+function ponBanda(id,f){const p=loadPrefs(),b=Object.assign({},campoSess(p,"banda"));
+  if(f)b[id]=f;else delete b[id];
+  if(Object.keys(b).length)p.banda=b;else delete p.banda;return jset("rp_prefs",p);}
+/* el siguiente escalon de id en k: {alt} la variante mas dificil que declara la
+   rutina (harder), si pasa el mismo filtro que todo lo que se propone (los que no
+   haces, molestias, vetos); {banda} si se hace con banda, una mas dura; {serie}
+   en masa, una serie mas sobre las del programa, y una sola vez */
+function escalon(k,id,d){const h=((ROUTINES[k]||{}).harder||{})[id],o=h?origenDe(k,id):null,e=EX[id]||{},r={};
+  if(o&&delPrograma(k,o)===id&&sePropone(k,o)(h))r.alt=h;
+  if((ZONAS[id]||{}).eq==="banda")r.banda=true;
+  if(!r.alt&&!r.banda&&reglaObjetivo().objetivo!=="salud"&&e.tag==="carga"&&d.sets<=progDose(k,id).sets)r.serie=true;
+  return r;}
 /* Objetivo de hoy: una meta de proceso resoluble hoy, no un resultado lejano.
    Las ramas van en este orden y gana la primera: 1 primera vez · 2 molestia
    (2' molestia tras un paron, HU-15) · 3 paron (HU-15) · 4' dos fallos con
    molestia en la penultima · 4 dos fallos (HU-14) · 5 freno por reserva
-   (HU-13) · 6 regla del objetivo (HU-16) · 7c sin carga, por reps hasta
+   (HU-13) · 6 regla del objetivo (HU-16) · 6' el techo (HU-40) · 7c sin carga, por reps hasta
    tope+2 y luego mas dificil; los calentamientos y lo marcado sinPasarTope,
    solo hasta el tope (HU-79) · 7 la progresion doble de siempre,
    con la reserva como modificador (HU-13: (a) al fallo sube, (b) 3+ pide +2) */
 function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
   const R=reglaObjetivo(),logs=LOGS||loadLogs(),rng=repRange(id),d=dose(k,id),
-        ult=lastLogs(id,Math.max(2,R.llenasParaSalir,R.fallosSesiones),logs),ll=ult[0],
+        /* HU-40: con una banda nueva solo cuentan las sesiones desde ese dia */
+        banda=bandaDesde(id),
+        ult=lastLogs(id,Math.max(2,R.llenasParaSalir,R.fallosSesiones),logs).filter(r=>!banda||r.date>=banda),ll=ult[0],
         /* las reps del porque, con plural(): la vuelta y el freno pueden pedir una */
         rs=n=>n+" "+plural(n,"rep","reps"),rt=n=>n+" "+plural(n,"repetición","repeticiones");
+  if(!ll&&banda&&lastLogs(id,1,logs).length)return {w:0,reps:rng[0],why:"Banda nueva: empieza en "+rt(rng[0])+" y sube desde ahí"};
   /* 1 · primera vez */
   if(!ll||!ll.sets.length)return {w:e.load===true?0:0,reps:rng[0],why:"Primera vez: busca "+rng[0]+" repeticiones limpias",nuevo:true};
   /* 3 · paron (HU-15): mas de R.paronDias sin hacerlo (21 en masa, 14 en
@@ -6734,6 +6778,22 @@ function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==fa
   if(!(e.load===false&&r1>=rng[1]+2)&&rangoLleno(e,rng,d,ll,w0)&&!(ult.length>=N&&ult.slice(0,N).every(r=>rangoLleno(e,rng,d,r,w0))))
     return {w:w0,reps:r1,mantiene:true,
       why:"Rango completo con "+(e.load!==true||w0<=0?r1+" repeticiones":fmtW(w0)+" kg × "+r1)+": mantenerlo es un logro, repítelo"};
+  /* 6' · el techo (HU-40): sin nada mas pesado que coger (sin carga, o con la
+     mancuerna mas pesada de la lista) y con TODAS las series en el tope en las
+     dos ultimas sesiones, el porque dice que sigue y la serie trae el boton
+     (techoHTML): la variante mas dificil o una banda mas dura. En masa, mientras,
+     se sigue estirando a tope+2 como siempre. En salud no se aprieta: se repiten
+     las reps, y sin mas escalones mantenerlo ya es el objetivo. En masa sin
+     escalones siguen las reglas de abajo y se ofrece una serie mas */
+  const mancs=e.load===true?availDB(id,k):null,
+        sinMas=e.load===false?!(warmIds()[id]||e.sinPasarTope):!!mancs&&!mancs.some(x=>x>w0+1e-9),
+        pasos=sinMas&&completo&&tope&&!!ult[1]&&rangoLleno(e,rng,d,ult[1],w0)&&ult[1].sets.every(x=>repsDe(x)>=rng[1])?escalon(k,id,d):null,
+        conSerie=x=>pasos&&pasos.serie?Object.assign(x,{serie:true}):x,
+        que=!pasos?"":pasos.banda?"Usa una banda más dura":pasos.alt?"Ya dominas este: prueba "+EX[pasos.alt].name:"";
+  if(pasos&&R.objetivo==="salud")return Object.assign({w:w0,reps:r1,mantiene:true,masDificil:true},pasos,{
+    why:que?que+", o repítelo: mantenerlo es un logro":"Estás en tu techo con este material: mantenerlo ya es el objetivo"});
+  if(que){const t=rng[1]+2,r=r1>=t?r1:e.load===true?t:r1+1;
+    return Object.assign({w:w0,reps:r},r>r1?{}:{masDificil:true},pasos,{why:que+(r>r1?", o "+(e.load===true?"estira a ":"hoy ")+r:"")});}
   /* 7c · sin carga (HU-79): la progresion va por las reps de la primera serie
      y nunca baja sin motivo (los motivos tienen su fila arriba: molestia,
      paron, dos fallos y freno por reserva). Dentro del rango +1 (+R.repsSobra
@@ -6752,9 +6812,9 @@ function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==fa
       why:ya+(calent?"es calentamiento, mantenlas sin buscar cansancio":"mantén esas repeticiones y sigue la indicación")};
     if(r1>=t+2)return R.objetivo==="salud"
       ?{w:0,reps:r1,mantiene:true,masDificil:true,why:ya+"mantenerlo es un logro. Para más, hazlo más lento o más exigente"}
-      :{w:0,reps:r1,masDificil:true,why:ya+"hazlo más difícil, más lento o con la variante más exigente"};
+      :conSerie({w:0,reps:r1,masDificil:true,why:ya+"hazlo más difícil, más lento o con la variante más exigente"});
     const mas=sobra&&r1<t,o=Math.min(r1<t?t:t+2,Math.max(rng[0],(r1||rng[0])+(mas?R.repsSobra:1)));
-    return {w:0,reps:o,why:"La vez pasada "+r1+(mas?" con reserva 3+":"")+": hoy "+o};}
+    return conSerie({w:0,reps:o,why:"La vez pasada "+r1+(mas?" con reserva 3+":"")+": hoy "+o});}
   /* 7 · la progresion doble de siempre, con carga */
   /* (a) HU-13: en masa (R.rirAlFalloSube), con el rango lleno y reserva 0 en
      TODAS las series, donde se iba a estirar a tope+2 se sube ya al siguiente
@@ -6769,9 +6829,9 @@ function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==fa
      series ya ahi, se mantienen esas reps y se propone hacerlo mas dificil
      (mantiene y masDificil, en masa y en salud): estirar sin fin no tiene techo */
   const lleno=trabajo.every(x=>repsDe(x)>=rng[1]+2),
-        laMasPesada=()=>lleno
+        laMasPesada=()=>conSerie(lleno
           ?{w:w0,reps:r1,mantiene:true,masDificil:true,why:"Ya haces "+r1+" con tu mancuerna más pesada: hazlo más lento o con una pausa"}
-          :{w:w0,reps:rng[1]+2,extiende:true,why:"Ya usas tu mancuerna más pesada: estira a "+(rng[1]+2)+" reps"};
+          :{w:w0,reps:rng[1]+2,extiende:true,why:"Ya usas tu mancuerna más pesada: estira a "+(rng[1]+2)+" reps"});
   /* Con mancuernas propias (Ajustes) manda la lista real, no un salto teorico.
      Con 1-2-3 kg cualquier salto pasa del 10%: se sube cuando el rango
      ESTIRADO tambien se llena, y con la mas pesada solo se estira. Lo de
@@ -6878,6 +6938,8 @@ function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),fro
     const hoy=perfE(id,ult),antes=perfE(id,ant);
     if(hoy.m!==antes.m||(!hoy.v&&!antes.v)||(hoy.m==="reps"&&!cuentaEnReps(id)))return;
     if(diasEntre(ant.date,ult.date)>R.paronDias)return;
+    /* HU-40: con otra banda, las reps de antes no son la marca que superar */
+    if(cambioBanda(id,ant,ult))return;
     const ok=hoy.v>antes.v*1.005;
     if(!ok&&!R.estancadoEnTope&&enTope(id,ult)){sost++;return;}
     tot++;if(ok)prog++;
@@ -6893,7 +6955,7 @@ function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),fro
 function inicioTramo(id,recs,R){let i0=0;const min=repRange(id)[0],n=R.fallosSesiones,
     p=r=>{const s=r.sets[0]||{};return {w:Number(s.w)||0,reps:Number(s.reps)||0};};
   for(let i=1;i<recs.length;i++){
-    if(diasEntre(recs[i-1].date,recs[i].date)>R.paronDias){i0=i;continue;}
+    if(diasEntre(recs[i-1].date,recs[i].date)>R.paronDias||cambioBanda(id,recs[i-1],recs[i])){i0=i;continue;}
     if(i<n)continue;const a=recs.slice(i-n,i).map(p),w=a[0].w,wi=p(recs[i]).w;
     if(!a.every(x=>x.reps<min&&Math.abs(x.w-w)<1e-9))continue;
     if(wi<w-1e-9||(Math.abs(wi-w)<1e-9&&noPudoBajar(id,w,recs.slice(i-n,i),recs[i].k,R)))i0=i;}
