@@ -313,8 +313,8 @@
       expect(txt(app.$("#routine .ocultos summary"))).toBe("Ocultos en esta rutina: 2 · ver");expect(txt(app.$("#routine .ocuaviso"))).toContain("con estos cambios");
       app.$("#routine .ocultos summary").click();const b=[...app.$$('#routine .ocufila[data-ex="'+PB+'"] button')].find(x=>txt(x)==="Elegir otro");b.click();
       expect(txt(app.$("#swapBody"))).toContain(app.ev("EX."+PB+".name")+" está entre los que no haces.");
-      const o=app.$("#swapBody .planopt");expect(!!o&&[PB,FX,PH].indexOf(o.dataset.ex)<0).toBe(true);const id=o.dataset.ex;await app.espera(320);o.click();
-      await app.espera(320);boton(app,"Siempre en esta rutina","#swapBody").click();await sinHoja(app);await app.espera(60);
+      const o=app.$("#swapBody .planopt");expect(!!o&&[PB,FX,PH].indexOf(o.dataset.ex)<0).toBe(true);const id=o.dataset.ex;await app.espera(320);
+      boton(app,"Siempre en esta rutina","#swapBody").click();app.$('#swapBody .planopt[data-ex="'+id+'"]').click();await sinHoja(app);await app.espera(60);
       expect(ids(app,E)).toContain(id);expect(ocultos(app,E)).toEqual([PH]);expect(app.leer("rp_swaps")[E][PB]).toBe(id);
       expect(txt(fila(app,id))).not.toContain("Excluido");app.reiniciarMemoria();});
     test("excluir el último que faltaba no cierra la sesión: se vuelve a la rutina, con el aviso que lo deshace",async app=>{
@@ -397,7 +397,7 @@
       expect(txt(app.$("#swapBody"))).toContain("Es el último ejercicio principal que queda en Postura — Movilidad");expect(boton(app,NO,"#swapBody")).toBe(undefined);
       boton(app,"Cancelar","#swapBody").click();await sinHoja(app);
       /* con otro agregado, ya se puede */
-      app.w.agregaExtra(M,"curl_barra");app.w.openExcluir(queda);expect(!!boton(app,NO,"#swapBody")).toBe(true);app.w.closeSwap();await sinHoja(app);
+      expect(app.w.ponEnRutina(M,"curl_barra").ok).toBe(true);app.w.openExcluir(queda);expect(!!boton(app,NO,"#swapBody")).toBe(true);app.w.closeSwap();await sinHoja(app);
       app.reiniciarMemoria();});
     test("los calentamientos solos no cuentan como rutina",app=>{
       siembra(app,F.dueno);const b=app.w.routineBuckets(E),pr=b.ent.concat(b.se).map(x=>x.id),R=app.ev("ROUTINES")[E],ex=pr.concat(...pr.map(id=>R.swaps[id]||[]),["cruce_poleas"]),q="press_hombro_db";

@@ -572,6 +572,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ex.filo::before{right:auto;width:6px;animation:filo var(--dur-ring) linear}
   /* mientras la lista se recoloca (Mov.flip) cada fila lleva su fondo y el
      bloque no la recorta: el bloque ya mide lo de despues y ella aun va de camino */
+  /* la lista guarda su desplazamiento a mano: el anclaje del navegador, que cuenta
+     las filas a medio correr, la movia unos pixeles */
+  #routine,#editor{overflow-anchor:none}
   .flip .exgroup{overflow:visible}
   .flip .exgroup .blockt{border-radius:var(--r-lg) var(--r-lg) 0 0}
   .flip .exgroup .ex:last-child{border-radius:0 0 var(--r-lg) var(--r-lg)}
@@ -1602,6 +1605,44 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);border-radius:var(--r-sm);
     padding:11px 12px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
   .planopt.addnew .em{background:var(--primary);color:var(--on-primary)}
+  /* HU-87: elegir entre los de un puesto, viendo su figura */
+  .filaopc .diag{flex:0 0 46px;width:46px;height:46px}
+  .filaopc .fdat{flex:1;min-width:0} .filaopc .optck{flex:0 0 20px}
+  .cuando{margin:0 0 var(--s2)} .cuando .mchip{min-height:44px;font-family:inherit}
+  .parecidos .planopt+.planopt{margin-top:7px}
+  .addexbtn.nuevar{margin:0 var(--gut) var(--s3);width:calc(100% - 2*var(--gut))}
+  .edabre{display:flex;width:max-content;max-width:100%;margin:0 0 var(--s3)}
+  /* HU-86: lo recien agregado dice, bajo su fila, por que quedo ahi */
+  .exsitio{padding:0 13px var(--s2);animation:pop var(--dur-pop) var(--ease-enter)}
+  .exsitio p{margin:0;font-size:var(--t-sm);line-height:1.4;color:var(--tx2)}
+  .exsitio .exacts,.edops{justify-content:flex-start}
+  .exsitio .exact{padding:0 14px 0 0;text-align:left}
+  .ordena{margin:0 var(--s1) var(--s2)} .ordena .exact{padding:0 6px}
+  /* el editor: el asa, la fila que se abre y sus botones */
+  .ednom{margin:0 0 var(--s2)}
+  #editor .hint{margin:0 0 var(--s3)} #editor .hint .ic{vertical-align:-2px}
+  .edf .top{padding:0;gap:0;align-items:stretch}
+  .edasa,.edmas{flex:0 0 44px;display:flex;align-items:center;justify-content:center;color:var(--mut);background:none;border:0;padding:0}
+  .edasa{cursor:grab;touch-action:none}
+  .edt{flex:1;min-width:0;min-height:56px;padding:9px 0;display:flex;flex-direction:column;justify-content:center;gap:2px;
+    background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .edt .meta{margin:0}
+  .edmas .ic{transition:transform var(--dur-tap) var(--ease-std)} .edf.abierta .edmas .ic{transform:rotate(180deg)}
+  .edf.abierta{background:var(--card2)}
+  .edf .exsitio{padding-left:44px}
+  .edops{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.4em,1fr));gap:0;padding:0 6px var(--s1)}
+  .edops .exact{flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:0 2px}
+  .edops .exact[aria-disabled]{color:var(--mut);opacity:.55;cursor:default} .edops .quita{color:var(--danger-ink)}
+  .moviendo{user-select:none;-webkit-user-select:none} .moviendo .exgroup{overflow:visible}
+  .moviendo .ex:not(.coge){transition:transform var(--dur-tap) var(--ease-std)}
+  .edf.coge{z-index:2;background:var(--card);box-shadow:var(--sh-card);border-radius:var(--r-sm)} .coge .edasa{cursor:grabbing}
+  .ordl{margin:0 0 var(--s3);padding:0;list-style:none;counter-reset:n}
+  .ordl li{counter-increment:n;display:flex;align-items:center;gap:var(--s2);min-height:36px;padding:4px 10px;font-size:var(--t-base);color:var(--mut);border-radius:var(--r-sm)}
+  .ordl li:before{content:counter(n);min-width:1.4em;font-variant-numeric:tabular-nums;font-size:var(--t-sm)}
+  .ordl li>span:first-of-type{flex:1;min-width:0} .ordl li.mov{color:var(--tx);font-weight:var(--w-semi);background:var(--primary-tint)}
+  .ordl li.corte{margin-top:var(--s2)}
+  .ordpie{position:sticky;bottom:0;display:flex;gap:var(--s2);background:var(--card);padding:var(--s2) 0 calc(var(--s3) + env(safe-area-inset-bottom));margin-bottom:calc(-1*var(--s4) - env(safe-area-inset-bottom))}
+  .ordpie .btn{margin:0;flex:1}
   /* HU-38: «Ver» y, en los propios, «Editar»; si no caben, bajan de linea */
   #addList .planopt{flex-wrap:wrap}
   #addList .fdat{flex:1 1 min(8em,100% - 45px);min-width:0}
@@ -1839,6 +1880,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   <!-- ROUTINE DETAIL -->
   <section id="routine" class="view"></section>
+  <section id="editor" class="view"></section>
 
   <!-- GUIDED -->
   <section id="guided" class="view"></section>
@@ -2549,6 +2591,8 @@ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 
 refresh:'<path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.6 5.7L4 15.5M4 20v-4.5h4.5"/>',
 down:'<path d="M12 4v11M8 11.5l4 4 4-4M5 19.5h14"/>',
 up:'<path d="M12 20V9M8 12.5l4-4 4 4M5 4.5h14"/>',
+arriba:'<path d="M12 19V5.5M6.5 11L12 5.5 17.5 11"/>',abajo:'<path d="M12 5v13.5M6.5 13l5.5 5.5L17.5 13"/>',
+abre:'<path d="M6 9.5l6 6 6-6"/>',grip:'<path d="M5 9h14M5 15h14"/>',
 install:'<path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 17.5h2"/>',
 skip:'<path d="M5 6l8.5 6L5 18zM18 5.5v13"/>',
 next:'<path d="M5 12h13M13.5 6.5l6 5.5-6 5.5"/>',
@@ -2919,6 +2963,7 @@ function show(v){if(!$(v).classList.contains("active")){focoVista=true;cuidaFoco
   document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$(v).classList.add("active");
   /* la pantalla de primera vez solo tapa Inicio */
   if(v!=="home")verBienvenida(false);
+  if(v!=="routine"&&v!=="editor")recien=null;if(v!=="editor")cierraBorrador();
   if(v==="guided")requestWake();else{releaseWake();clearRestNotif();toastFuera();iaFinFuera();}
   document.querySelectorAll(".nav .tab").forEach(t=>{const on=t.dataset.v===v;if(on)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");});
   const main=["home","history","progress","settings"].includes(v);$("nav").classList.toggle("hide",!main);
@@ -3369,11 +3414,11 @@ function renderHome(){
     g.keys.forEach(k=>{const r=ROUTINES[k];
       h+=`<div class="rcard" onclick="openRoutine('${k}')" role="button" tabindex="0">
         <div class="em ${r.cls}">${ic(routIcon(k),"lg")}</div>
-        <div class="t"><div class="nm">${r.name}</div><div class="ds">${esc(r.desc)}</div></div>
+        <div class="t"><div class="nm">${esc(r.name)}</div><div class="ds">${esc(r.desc)}</div></div>
         <div class="rt">${estMinutes(k)}′</div>
         <div class="go">${ic("right","sm")}</div></div>`;});
     h+=`</div>`;});
-  $("routines").innerHTML=h+enlaceTodas("cambiaVerTodas()",verTodas);
+  $("routines").innerHTML=h+enlaceTodas("cambiaVerTodas()",verTodas)+`<button type="button" class="addexbtn nuevar" onclick="openNueva()">${ic("plus","sm")} Nueva rutina</button>`;
   bienvenida();
 }
 
@@ -3701,20 +3746,13 @@ function dose(k,id,normal){const b=progDose(k,id),o=(k&&doseOv(k,id))||{},
     /* el dia en que la persona volvio un escalon atras (bajaNivel) */
     ...(P&&FECHA.test(o.bajo)?{bajo:o.bajo}:{}),
     custom:o.sets!=null||o.reps!=null||(o.holdSec!=null&&!P)||o.rest!=null};}
-function toggleExtra(k,id){const all=loadExtras(),a=(all[k]||[]).slice(),i=a.indexOf(id);
-  if(i<0)a.push(id);else{a.splice(i,1);
-    /* el cambio de un agregado se va con el; el de un ejercicio de la rutina, no */
-    if(!esDeRutina(k,id)){if(swapOf(k,id))setSwap(k,id,null);
-      const s=sesionDe(k),h=campoSess(s,"swapHoy");if(h[id]){delete h[id];jset("rp_session",s);}}}
-  all[k]=a;jset("rp_extras",all);
-  /* HU-73: sube deslizandose y la lista no se va arriba */
-  Mov.flip($("routine"),()=>{const y=scrollY;openRoutine(k,true);scrollTo(0,y);});}
+
 /* ---- agregar ejercicios: del catalogo o creados por ti (v34) ----
    Los propios viven en rp_custom con id "u_...". Al arrancar se funden en EX,
    ZONAS y MUSC, asi que todo lo que ya indexa por id --dosis, series
    registradas, sugerencia de carga, series por musculo-- los trata como uno
-   mas. Cualquier ejercicio agregado entra a la rutina por rp_extras, el mismo
-   camino que un opcional: al final del entrenamiento, con su chip de Quitar.
+   mas. Cualquier ejercicio agregado, opcionales incluidos, entra a la rutina por
+   ponEnRutina, en su sitio (HU-86). rp_extras, que los ponia al final, solo se lee.
    Borrar es suave (del:true): la definicion se queda para que su historial
    siga teniendo nombre, y solo desaparece de las listas. */
 const CXZONAS=["pecho","espalda","delt_anterior","delt_lateral","delt_posterior","biceps","triceps",
@@ -3831,12 +3869,8 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
     +(cat.length?`<h2 class="blockt">Del catálogo</h2>`+cat.map(row).join("")
       :(q&&!fuera&&!otros&&!masEq?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:"")
       +(!q&&addEq!=null&&!mine.length?`<div class="optsub" style="padding:8px 4px">Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.</div>`:""));}
-/* agregar id a la rutina k: desde "Agregar ejercicio" y desde el dictado
-   (HU-06i). false si no cupo */
-function agregaExtra(k,id){const all=loadExtras(),a=(all[k]||[]).slice();if(a.indexOf(id)<0)a.push(id);
-  all[k]=a;return jset("rp_extras",all);}
-function addExTo(k,id){const ok=agregaExtra(k,id);history.back();setTimeout(()=>openRoutine(k,true),0);
-  if(!ok)toast(NO_CUPO_LISTA,7000);else toast(`${ic("check","sm")} ${esc(shortName(id))} agregado a la rutina`);}
+/* sordo(): el segundo toque de uno doble caeria en la rutina, sobre otro */
+function addExTo(k,id){alVolver=()=>agregaYPinta(k,id);sordo();history.back();}
 function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
 function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"reps",
     hold=t==="hold"||t==="hold_side",opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`,
@@ -3892,25 +3926,28 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
   if(video)c.video=video;
   if(otros.length)c.zonasS=otros;
   if(kg)c.startKg=Math.round(kg*100)/100;
-  const de=id?(loadCustom()[id]||{}).de:k;if(de)c.de=de;
+  const all=loadCustom(),isNew=!id,ya=all[id]||{},de=isNew?k:ya.de,foto=fotoRutinas();if(de)c.de=de;
   if(c.load&&$("cx_bw").checked)c.bw=true;
-  const all=loadCustom(),isNew=!id,foto=fotoClaves(["rp_custom","rp_extras"]);if(isNew)id="u_"+Date.now().toString(36);
-  /* todo o nada: creado sin entrar en la rutina no se veria en ningun sitio */
-  const cabe=()=>{if(!jset("rp_custom",all))return false;if(!isNew)return true;
-    const ex=loadExtras(),a=(ex[k]||[]).slice();a.push(id);ex[k]=a;return jset("rp_extras",ex);};
-  all[id]=c;if(!cabe()){volverA(foto);toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
+  /* el dibujo no se pide aqui; la funcion, tampoco, y con otro musculo ya no es la suya */
+  if(ya.fig)c.fig=ya.fig;if(ya.pat&&ya.zona===c.zona)c.pat=ya.pat;
+  if(isNew)id=claveNueva("u_",x=>all[x]);
+  const lleno=()=>{volverA(foto);mergeCustom();toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);};
+  all[id]=c;if(!jset("rp_custom",all)){lleno();return;}
   /* lo que dice el formulario es el programa de este ejercicio: si antes lo
      ajustaste dentro de la rutina, ese ajuste taparia lo que acabas de escribir */
   if(!isNew){const ds=loadDoses();Object.keys(ds).forEach(r=>{if(ds[r]&&ds[r][id]){delete ds[r][id];if(!Object.keys(ds[r]).length)delete ds[r];}});jset("rp_doses",ds);}
   mergeCustom();
+  /* todo o nada: creado sin entrar en la rutina no se veria en ningun sitio */
+  const r=isNew?ponEnRutina(k,id):null;
+  if(r&&!r.ok){if(r.motivo===NO_CUPO_LISTA){lleno();return;}volverA(foto);mergeCustom();toast(esc(r.motivo),7000);return;}
   /* el segundo toque de un toque doble creaba otro igual */
-  sordo();history.back();setTimeout(()=>openRoutine(k,true),0);
-  toast(`${ic("check","sm")} ${esc(name)} ${isNew?"creado y agregado":"actualizado"}`);}
-function delCustom(k,id){const all=loadCustom();if(!all[id])return;
+  alVolver=()=>{if(r)pintaAgregado(k,id,r,foto,"creado y agregado");else pintaRutina(k,`${esc(name)} actualizado`);};sordo();history.back();}
+function delCustom(k,id){const all=loadCustom(),solo=all[id]&&Object.keys(ROUTINES).find(r=>{const p=puestosFijos(r).filter(x=>!x.w);return p.length&&p.every(x=>x.id===id&&x.o===id);});if(!all[id])return;
+  if(solo){toast(esc("Es el último ejercicio de "+ROUTINES[solo].name+": agrega otro antes de borrarlo."),7000);return;}
   if(!confirm("¿Borrar «"+all[id].name+"»? Sale de todas las rutinas; las series que ya registraste se conservan."))return;
   all[id].del=true;jset("rp_custom",all);
   const ex=loadExtras();Object.keys(ex).forEach(r=>{ex[r]=(ex[r]||[]).filter(x=>x!==id);});jset("rp_extras",ex);
-  mergeCustom();history.back();setTimeout(()=>openRoutine(k,true),0);toast("Ejercicio borrado.");}
+  mergeCustom();alVolver=()=>pintaRutina(k,"Ejercicio borrado");history.back();}
 /* ==== HU-86: TUS RUTINAS ==================================================
    rp_rutinas={v:1,r:{clave:{name,desc,group,list,warm,alt,de,propia,del}}}: solo lo
    que la persona cambio. Sin entrada, la rutina es la de la app, el mismo objeto.
@@ -4092,8 +4129,8 @@ function propuestaOrden(k){const l=puestosFijos(k),a=l.map(x=>x.o),p=ordenRecome
 function puestosFijos(k){const r=ROUTINES[k],l=filasDe(k,SIEMPRE,{},null);
   return l.map(x=>{const h=huecoDe(x),otro=!x.added&&l.some(y=>y.added&&huecoDe(y)===h);
     return Object.assign({o:otro?x.id:h,id:x.id,w:!x.added&&((r.warm||[]).indexOf(h)>=0||(!r.hecha&&EX[x.id].tag==="calent"))},otro?{pasa:h}:{});});}
-/* el puesto de id en k (o si ya es un puesto), o null */
-function puestoDe(k,id){const l=puestosFijos(k),x=l.find(x=>x.id===id)||l.find(x=>x.o===id);return x?x.o:null;}
+/* el puesto de id en k (o si ya es un puesto, o lo ocupa solo hoy), o null */
+function puestoDe(k,id){const l=puestosFijos(k),h=campoSess(sesionDe(k),"swapHoy"),x=l.find(x=>x.id===id)||l.find(x=>x.o===id)||l.find(x=>h[x.o]===id);return x?x.o:null;}
 const C_RUTINAS={R:"rp_rutinas",ex:"rp_extras",sw:"rp_swaps",ds:"rp_doses",plan:"rp_plan",hoy:"rp_hoy",cu:"rp_custom"};
 /* el unico sitio que escribe rutinas. f recibe lo guardado (c: R son las entradas;
    ex, sw, ds, plan, hoy y cu, las otras claves) y lo cambia; un texto que devuelva es
@@ -4113,9 +4150,11 @@ function cambiaRutinas(f){let motivo="";
 /* la foto de antes, y la funcion que la devuelve: el Deshacer de pintaLista */
 const fotoRutinas=()=>fotoClaves(Object.values(C_RUTINAS));
 const vuelveRutinas=foto=>()=>{volverA(foto);mergeCustom();return true;};
-/* la entrada de k con su lista escrita: la que se ve. Lo que estaba agregado al final
-   (rp_extras) es ya de la lista, en su mismo sitio */
-function fija(k,c){const e=c.R[k]=c.R[k]||(borrador&&borrador.k===k?{name:borrador.name,group:borrador.group,propia:true}:{}),l=puestosFijos(k);
+/* la entrada de k; la de un borrador nace aqui, con su primer ejercicio */
+function entrada(k,c){return c.R[k]=c.R[k]||(borrador&&borrador.k===k?{name:borrador.name,group:borrador.group,propia:true}:{});}
+/* y con su lista escrita: la que se ve. Lo que estaba agregado al final (rp_extras) es
+   ya de la lista, en su mismo sitio */
+function fija(k,c){const e=entrada(k,c),l=puestosFijos(k);
   l.filter(x=>x.pasa).forEach(x=>cede(k,c,e,x.pasa,x.id));
   e.list=l.map(x=>x.o);e.warm=l.filter(x=>x.w).map(x=>x.o);delete c.ex[k];return e;}
 /* el puesto o pasa a llamarse como quien lo ocupa (id), con sus alternativas y lo que
@@ -4168,7 +4207,8 @@ function quitaDeRutina(k,id){if(!hayRutina(k))return noHay;const o=puestoDe(k,id
     if(!esDeRutina(k,o)&&extrasOn(k).indexOf(o)>=0){c.ex[k]=c.ex[k].filter(x=>x!==o);if(!c.ex[k].length)delete c.ex[k];}
     else{const e=fija(k,c);e.list=e.list.filter(x=>x!==o);e.warm=e.warm.filter(x=>x!==o);suelta(k,c);}
     if((c.R[k]||{}).alt)delete c.R[k].alt[o];
-    if(c.sw[k]){delete c.sw[k][o];if(!Object.keys(c.sw[k]).length)delete c.sw[k];}});}
+    if(c.sw[k]){delete c.sw[k][o];if(!Object.keys(c.sw[k]).length)delete c.sw[k];}
+    if(c.s&&c.s.key===k)ponSess(c.s,"swapHoy",m=>{delete m[o];});});}
 /* el orden recomendado, de una vez */
 function ordenaRutina(k){if(!hayRutina(k))return noHay;const p=propuestaOrden(k);
   return p?cambiaRutinas(c=>{const e=fija(k,c);e.list=p.list;e.warm=p.warm;suelta(k,c);}):{ok:true};}
@@ -4183,7 +4223,7 @@ function ponAlt(k,id,ids){if(!hayRutina(k))return noHay;const o=puestoDe(k,id);
     otro=puestosFijos(k).filter(x=>x.o!==o),mal=l.find(x=>!esEj(x)||no[x]||otro.some(y=>y.id===x));
   if(mal!=null)return {ok:false,motivo:!esEj(mal)?"Ese ejercicio no existe.":nombreEj(mal)+(no[mal]?" está entre los que no haces.":" ya está en otro puesto de "+ROUTINES[k].name+".")};
   if(l.length>ALTMAX)return {ok:false,motivo:"Caben "+ALTMAX+" alternativas por puesto."};
-  return cambiaRutinas(c=>{const e=c.R[k]=c.R[k]||{};e.alt=e.alt||{};if(l.length)e.alt[o]=l;else delete e.alt[o];});}
+  return cambiaRutinas(c=>{const e=entrada(k,c);e.alt=e.alt||{};if(l.length)e.alt[o]=l;else delete e.alt[o];});}
 
 /* id deja de ir aparte en k y se turna con con en su puesto */
 function comparteEn(k,id,con){const foto=fotoClaves(["rp_session","rp_history"].concat(Object.values(C_RUTINAS))),a=quitaDeRutina(k,id);if(!a.ok)return a;
@@ -4192,6 +4232,8 @@ function comparteEn(k,id,con){const foto=fotoClaves(["rp_session","rp_history"].
 /* ---- crear, copiar, cambiar entera y borrar ---- */
 const mismoNombre=(a,b)=>iaLlano(a).replace(/\s+/g," ").trim()===iaLlano(b).replace(/\s+/g," ").trim();
 const claveNueva=(p,hay)=>{let t=Date.now();while(hay(p+t.toString(36)))t++;return p+t.toString(36);};
+/* por que una rutina no se puede llamar asi, o "" */
+function nombreNo(name,k){return !name?"Ponle un nombre a la rutina.":Object.keys(ROUTINES).some(x=>x!==k&&mismoNombre(ROUTINES[x].name,name))?"Ya tienes una rutina que se llama "+name+".":"";}
 /* def {k?, name, desc?, group?, de?, list?, warm?, alt?, ordena?}: la clave, o el
    motivo. Sin k crea una: con de, copia de esa (sus cambios y sus dosis tambien). Con
    k cambia solo lo que venga. list va con los ejercicios que se hacen, en su orden, o
@@ -4201,8 +4243,8 @@ function guardaRutina(def){def=esObj(def)?def:{};const nueva=def.k==null,k=nueva
   if(def.de!=null&&!hayRutina(def.de))return mal("La rutina que quieres copiar no existe.");
   const name=esTexto(def.name)?def.name.trim().replace(/\s+/g," ").slice(0,40):"",de=nueva&&def.de?def.de:null,r=ROUTINES[k]||{},
     group=def.group!=null?def.group:r.group||(de?ROUTINES[de].group:goalPref()==="salud"?"Casa":"Gimnasio");
-  if(nueva&&!name||def.name!=null&&!name)return mal("Ponle un nombre a la rutina.");
-  if(name&&Object.keys(ROUTINES).some(x=>x!==k&&mismoNombre(ROUTINES[x].name,name)))return mal("Ya tienes una rutina que se llama "+name+".");
+  if(nueva||def.name!=null){const no=nombreNo(name,k);if(no)return mal(no);}
+  if(borrador&&borrador.k===k&&def.list==null){if(name)borrador.name=name;mergeRutinas();return k;}
   if(!GROUPS.some(g=>grupoDe(g)===group))return mal("Ese grupo no existe: elige entre "+GROUPS.map(grupoDe).join(", ")+".");
   if(FABRICA[k]&&group!==FABRICA[k].group)return mal("Una rutina de la app no cambia de grupo.");
   const src=de||(nueva?null:k),P=src?puestosFijos(src):[];let list=null,warm=null;
@@ -4220,7 +4262,7 @@ function guardaRutina(def){def=esObj(def)?def:{};const nueva=def.k==null,k=nueva
   else if(nueva&&!de)return mal("Faltan los ejercicios de la rutina.");
   const alt=esObj(def.alt)?def.alt:null;
   if(alt&&Object.keys(alt).some(o=>!Array.isArray(alt[o])||!alt[o].every(esEj)))return mal("Una de las alternativas no existe.");
-  const q=cambiaRutinas(c=>{const e=c.R[k]=c.R[k]||{};
+  const q=cambiaRutinas(c=>{const e=entrada(k,c);
     if(nueva){Object.assign(e,{group:group,propia:true});
       if(de){const raiz=FABRICA[de]?de:ROUTINES[de].de,a={};if(raiz)e.de=raiz;
         P.forEach(y=>{const l=(y.id===y.o?misAlt(de,y.o):[y.o].concat(ROUTINES[de].swaps[y.o]||[])).filter(z=>z!==y.id&&!P.some(w=>w.id===z));if(l.length)a[y.id]=l;});
@@ -4432,13 +4474,16 @@ function sePropone(k,o){const no=noHaces(),otros=deOtroHueco(k,o);
   return id=>!!EX[id]&&!EX[id].del&&!otros[id]&&!no[id]&&molestiasDe(id)<2&&!vetoGym(k,id);}
 /* los aparatos que en esa rutina no hay */
 function sinAparatos(k){return (ROUTINES[k]||{}).group==="Gimnasio"?["banda","silla","wall"]:["maquina","polea","barra","pullbar","banco"];}
+/* HU-87: delante, el que hace el mismo movimiento y, de esos, el que usa otro aparato:
+   el del original es el que suele estar ocupado */
 function candidatosCambio(k,o,LOGS){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=LOGS||loadLogs(),cal=id=>EX[id].tag==="calent",
+    igual=id=>mismaFuncion(id,o)?(ZONAS[id]||{}).eq!==(ZONAS[o]||{}).eq?2:1:0,
     sinApt=sinAparatos(k),
     se=sePropone(k,o),vale=id=>id!==o&&se(id),dec=((r.swaps||{})[o]||[]).filter(vale);
   if(!e||!zona(o))return dec;
   return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&EX[id].type===e.type&&EX[id].load===e.load
       &&cal(id)===cal(o)&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0)&&aptoEquipo(id))
-    .sort((a,b)=>(L[b]&&L[b].length?1:0)-(L[a]&&L[a].length?1:0)||EX[a].name.localeCompare(EX[b].name,"es")).slice(0,5));}
+    .sort((a,b)=>igual(b)-igual(a)||(L[b]&&L[b].length?1:0)-(L[a]&&L[a].length?1:0)||EX[a].name.localeCompare(EX[b].name,"es")).slice(0,5));}
 /* original (salvo que hoy o en el programa este en otro hueco), el de ahora si
    no es ninguno de los que se ofrecen, y candidatos. Un excluido no sale ni
    siendo el original (HU-18) */
@@ -4454,14 +4499,27 @@ function histCambio(){if(inGuided())restaura("manual");pushHist({ov:"swap"});}
 /* cambioRadar (HU-45): el ejercicio estancado que se cambia desde Progreso. La
    hoja solo ofrece «Siempre», y ninguno de los vetos, ni siendo el original */
 let cambioRadar=null;
-function openSwap(k,origin,alt,radar){cambioRadar=radar||null;histCambio();pintaCambio(k,origin);if(alt)pideCambio(k,origin,alt);abreHoja("swapov");}
-function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delPrograma(k,o)||!!(enHueco(k,o)||{}).por;
+function openSwap(k,origin,alt,radar){cambioRadar=radar||null;cambioSiempre=false;histCambio();pintaCambio(k,origin);if(alt)pideCambio(k,origin,alt);abreHoja("swapov");}
+/* HU-87: la hoja de elegir. Un toque hace el cambio, y vale por hoy: la maquina
+   ocupada se resuelve ahi mismo. «Siempre» es de esa vez, no se recuerda */
+let cambioSiempre=false;
+/* la fila de un ejercicio que se elige: su figura, con que se hace y lo ultimo que se
+   movio con el. mas: antes de eso; attrs: que hace la fila */
+function filaOpc(k,id,on,attrs,mas){const q=(ZONAS[id]||{}).eq;
+  return `<div class="planopt filaopc${on?" sel":""}" data-ex="${id}" ${attrs} tabindex="0"><div class="diag">${figuraFila(id)}</div>
+    <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(ultimaVezTxt(k,id))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
+function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delPrograma(k,o)||!!(enHueco(k,o)||{}).por,otra=sessConflict(k),n=(sessLog(k)[cur]||[]).length,
+    siempre=!!otra||cambioSiempre,l=cambioRadar?opcionesRadar(k,o,cambioRadar):opcionesCambio(k,o),
+    fila=id=>filaOpc(k,id,id===cur,`role="button" onclick="${id===cur&&(igual||!siempre)?"closeSwap()":cambioRadar?`bajoElDedo();pideCambio('${k}','${o}','${id}')`:`bajoElDedo();pickSwap('${k}','${o}','${id}',${!siempre})`}"`,id===o?"Ejercicio principal · ":""),
+    /* los del puesto, y aparte los que solo se le parecen */
+    suyos=l.filter(id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0),otros=l.filter(id=>suyos.indexOf(id)<0);
   $("swapTitle").textContent="Cambiar ejercicio";
-  $("swapBody").innerHTML=(cambioRadar?`<div class="finhead">${esc(EX[cambioRadar].name)}</div>`:"")
-    +(cambioRadar?opcionesRadar(k,o,cambioRadar):opcionesCambio(k,o)).map(id=>{const e=EX[id];
-    return `<div class="planopt ${id===cur?'sel':''}" data-ex="${id}" onclick="${id===cur&&igual?'closeSwap()':`bajoElDedo();pideCambio('${k}','${o}','${id}')`}" role="button" tabindex="0">
-      <div class="em">${ic("swap")}</div><div style="flex:1;min-width:0"><div>${esc(e.name)}</div>
-      <div class="optsub">${id===o?'Ejercicio principal · ':''}${esc(ultimaVezTxt(k,id))} · ${metaOf(e,doseHoy(k,id))}</div></div>${id===cur?`<div class="optck">${ic("check","sm")}</div>`:''}</div>`;}).join("")
+  $("swapBody").innerHTML=(cambioRadar?`<div class="finhead">${esc(EX[cambioRadar].name)}</div>`
+      :(otra?`<div class="last">Tienes ${esc(ROUTINES[otra].name)} a medias: el cambio de solo hoy se elige con esta rutina en marcha.</div>`
+        :`<div class="mchips cuando" role="group" aria-label="Hasta cuándo vale el cambio">${[[false,"Solo hoy"],[true,"Siempre en esta rutina"]].map(([v,t])=>`<button type="button" class="mchip${v===siempre?" on":""}" aria-pressed="${v===siempre}" onclick="cambioSiempre=${v};pintaCambio('${k}','${o}');document.querySelector('#swapBody .mchip.on').focus()">${t}</button>`).join("")}</div>`)
+        +(n?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc(EX[cur].name)}.</div>`:""))
+    +suyos.map(fila).join("")
+    +(otros.length?`<details class="cxz parecidos"${suyos.length<2?" open":""}><summary>Otros parecidos</summary>${otros.map(fila).join("")}</details>`:"")
     /* HU-18: el original excluido no se ofrece, pero se puede traer de vuelta */
     +(cambioRadar?"":no[o]?`<div class="last">${esc(EX[o].name)} está entre los que no haces. <button class="exact" onclick="bajoElDedo();vuelveAIncluir('${o}')">Volver a incluir</button></div>`:"")
     +(!cambioRadar&&EX[cur]&&!no[cur]?`<button class="minibtn nopro" onclick="bajoElDedo();pideExcluir('${cur}','${k}','${o}')">${ic("close","xs")} No volver a proponer ${esc(shortName(cur))}</button>`:"");}
@@ -4656,17 +4714,19 @@ function respondeVetos(si){const raw=fotoClaves(["rp_excluidos"]),l=ofertaVetos(
    se va a id o, si no esta, a lo primero que falte; sin nada que falte se vuelve
    a la rutina, que es donde se finaliza: excluir no cierra una sesion */
 let alVolver=null,listaAtras=null;
-function pintaLista(id,t,atras,vuelve){const k=curRoutine,foco=document.activeElement,suelto=!foco||foco===document.body||$("toast").contains(foco);sordo();
-  const aviso=()=>{if(!atras){toast(ic("check","sm")+" "+t);return;}
-    toast(ic("checkc","sm")+`<span class="tmsg">${t}</span><button type="button" class="tact" onclick="deshaceLista()">Deshacer</button>`,DESHACER_MS,()=>{listaAtras=null;});
-    listaAtras={fn:atras,id:vuelve};};
+function avisaLista(t,atras,vuelve){if(!atras){toast(ic("check","sm")+" "+t);return;}
+  toast(ic("checkc","sm")+`<span class="tmsg">${t}</span><button type="button" class="tact" onclick="deshaceLista()">Deshacer</button>`,DESHACER_MS,()=>{listaAtras=null;});
+  listaAtras={fn:atras,id:vuelve};}
+function pintaLista(id,t,atras,vuelve){const k=curRoutine,foco=document.activeElement,suelto=!foco||foco===document.body||$("toast").contains(foco),en=v=>$(v).classList.contains("active");sordo();
+  const aviso=()=>avisaLista(t,atras,vuelve);
   if(inGuided()){clearTimer();clearRestNotif();steps=buildSteps(k);
     let i=id?pasoDe(steps,id):-1;if(i<0)i=pasoContinuar(k,steps);
     curW=null;curReps=null;curRir=null;corrige=null;llega=null;trasCorregir=false;gInfoOpen=null;gVidOn=false;
     if(i<0){stepi=0;releaseWake();alVolver=aviso;history.back();return;}
     stepi=i;llega=serieDe(stepi);touchSess(stepi);renderStep();window.scrollTo(0,0);if(suelto)enfocarGuiado();}
   else if($("settings").classList.contains("active")){renderSettings();if(suelto||!document.contains(foco))$("setNoHago").focus({preventScroll:true});}
-  else if($("routine").classList.contains("active")){const y=window.scrollY;openRoutine(k,true);window.scrollTo(0,y);}
+  else if(en("routine")||en("editor")){const y=window.scrollY;if(en("editor"))pintaEditor();else openRoutine(k,true);window.scrollTo(0,y);}
+  else if(en("home"))renderHome();
   aviso();}
 function deshaceLista(){const a=listaAtras;if(!a)return;toastFuera();
   if(!conLista(a.fn)){toast(NO_CUPO_LISTA,7000);return;}
@@ -4674,11 +4734,24 @@ function deshaceLista(){const a=listaAtras;if(!a)return;toastFuera();
 /* el paso de id por el que se sigue: la primera serie sin hacer, o la ultima */
 function pasoDe(st,id,k){const n=(sessLog(k||curRoutine)[id]||[]).length,i=st.findIndex(x=>x.id===id&&(x.setNo||1)>n);
   return i>=0?i:st.map(x=>x.id).lastIndexOf(id);}
+/* las sesiones seguidas de k, antes de hoy, en que el puesto o se hizo con id solo ese dia */
+function seguidas(k,o,id){let n=0;const h=histIndex();
+  for(const d of Object.keys(h).filter(d=>d<today()).sort().reverse()){const l=h[d].filter(x=>x.key===k);if(!l.length)continue;
+    if(!l.some(x=>campoSess(x,"swapHoy")[o]===id))break;n++;}
+  return n;}
+const FIJAR=3;
+/* a la tercera seguida, se ofrece dejarlo; decir que no es no tocar nada */
+function ofreceFijo(k,o,id){const n=seguidas(k,o,id)+1;if(n<FIJAR)return;
+  toast(ic("swap","sm")+`<span class="tmsg">${n===3?"Tercera":n+"ª"} vez seguida con ${esc(shortName(id))}</span><button type="button" class="tact" onclick="dejaFijo('${k}','${o}','${id}')">Dejarlo fijo</button>`,DESHACER_MS);}
+function dejaFijo(k,o,id){const foto=fotoClaves(["rp_swaps","rp_session"]);toastFuera();
+  if(!cambiaEj(k,o,id)){toast(NO_CUPO_LISTA,7000);return;}
+  if(!inGuided())openRoutine(k,true);avisaLista(esc(shortName(id))+" queda en esta rutina",()=>{volverA(foto);return true;},id);}
 function pickSwap(k,origin,id,soloHoy){const guiado=inGuided();
+  if(performance.now()-hojaT<SERIE_MS)return;   /* el segundo toque del que abrio la hoja */
   if(cambioRadar){cambiaDesdeRadar(k,origin,id);return;}
   if(!cambiaEj(k,origin,id,soloHoy)){history.back();toast("No cupo en el teléfono: el ejercicio no se cambió. Libera espacio y vuelve a intentarlo.",7000);return;}
-  history.back();
-  if(!guiado){setTimeout(()=>openRoutine(k,true),0);return;}
+  alVolver=()=>{if(!guiado)openRoutine(k,true);if(soloHoy)ofreceFijo(k,origin,id);};history.back();
+  if(!guiado)return;
   /* en la serie: al ejercicio que ocupa ahora el hueco, por donde falte */
   clearTimer();steps=buildSteps(k);stepi=Math.max(0,pasoDe(steps,ocupa(k,origin)));
   curW=null;curReps=null;curRir=null;corrige=null;trasCorregir=false;gInfoOpen=null;gVidOn=false;
@@ -4788,7 +4861,7 @@ function routineHead(k,r){const rc=recorteDe(sesionDe(k));
    donde estan los pasos, la figura, el video, la curva y el ajuste de series.
    isAdded distingue al opcional que ya agregaste: se pinta como uno normal,
    con su boton de empezar, y solo se le suma un chip para poder quitarlo. */
-function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!!x.added,e=EX[id];if(!e)return "";
+function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=esAgregado(k,x),e=EX[id];if(!e)return "";
     const done=!!ctx.chk[id],n=ctx.i++,zona=zonaTexto(id);
     /* HU-19: Cambiar sale donde la rutina declara alternativas o ya hay un
        cambio (el del guiado puede ser otro); lo dejado hoy no se cambia */
@@ -4799,7 +4872,7 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!!x.added,e=EX[id]
        quedan sus acciones: Cambiar, o Quitar (y Editar en el que creaste tu,
        que ya dice que es tuyo) en un opcional agregado */
     const chips=((alts&&alts.length)?`<span class="chip" onclick="event.stopPropagation();openSwap('${k}','${origin}')" role="button" tabindex="0" aria-label="${esc(swapped?("Cambiar "+e.name+" (original: "+(EX[origin]||{}).name+")"):("Cambiar "+e.name+" por otro ejercicio"))}">${ic("swap","xs")} Cambiar</span>`:'')
-      +((isAdded&&!x.hecho)?`<span class="chip" onclick="event.stopPropagation();toggleExtra('${k}','${x.ext||id}')" role="button" tabindex="0">${ic("close","xs")} Quitar</span>`:'')
+      +((isAdded&&!x.hecho)?`<span class="chip" onclick="event.stopPropagation();quitaYPinta('${k}','${id}')" role="button" tabindex="0">${ic("close","xs")} Quitar</span>`:'')
       +((isAdded&&e.custom)?`<span class="chip" onclick="event.stopPropagation();openEditCustom('${k}','${id}')" role="button" tabindex="0">Editar</span>`:'');
     return `<div class="ex ${done?'checked':''} ${(id===ctx.next)?'next':''} ${isExtra?'off':''}" id="ex_${n}" data-ex="${id}">
       <div class="top">
@@ -4807,12 +4880,13 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!!x.added,e=EX[id]
         <div class="diag${(id===ctx.next)?' big':''}" onclick="startRoutine('${id}')">${
           figuraFila(id,id===ctx.next)}</div>
         <div style="flex:1;min-width:0" onclick="startRoutine('${id}')">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm" role="button" tabindex="0">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":x.origin||x.ext?"cambiado hoy":"solo hoy"}</span>`:''}${zona?'<span class="zn"> · '+esc(zona)+'</span>':''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
-        ${isExtra?`<div class="exadd" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0" aria-label="Agregar ${esc(e.name)}">${ic("plus")}</div>`
+        ${isExtra?`<div class="exadd" onclick="event.stopPropagation();agregaYPinta('${k}','${id}',true)" role="button" tabindex="0" aria-label="Agregar ${esc(e.name)}">${ic("plus")}</div>`
                  :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por ${esc(e.name)}" title="Empezar aquí">${ic("play","sm solid")}</div>`}
-      </div></div>`;}
-function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b.se,fin=b.fin;
+      </div>${isExtra?"":sitioHTML(k,id)}</div>`;}
+function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,fin=b.fin,cierra=x=>(r.cierra||[]).indexOf(huecoDe(x))>=0,
+    se=b.se.filter(x=>!cierra(x)),al=b.se.filter(cierra),orden=ordenPendiente(k);
   /* abajo solo quedan los opcionales que todavia no has agregado */
-  const en=cal.concat(ent,se,fin).map(x=>x.id),sueltos=ctx.extras.filter(id=>EX[id]&&!ctx.no[id]&&ctx.on.indexOf(id)<0&&en.indexOf(id)<0);
+  const en=cal.concat(ent,b.se,fin).map(x=>x.id),sueltos=ctx.extras.filter(id=>EX[id]&&!ctx.no[id]&&ctx.on.indexOf(id)<0&&en.indexOf(id)<0);
   /* el siguiente es el unico que destaca en toda la pantalla, y es el mismo
      que abre "Continuar" (HU-62) */
   ctx.next=siguienteEj(k);
@@ -4829,11 +4903,14 @@ function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b
     +bloque(cal.length?"Entrenamiento":"Ejercicios","dumbbell",ent)
     +bloque("Bloque secundario","refresh",se,false,false,
       "Un músculo de otro día. Sube su frecuencia a dos veces por semana sin alargar la rutina.")
+    +bloque("Para cerrar","mobility",al)
     +bloque("Para el final","clock",fin,false,false,"Solo hoy: lo dejaste para después.")
     +bloque("Opcionales · si tienes tiempo","plus",sueltos.map(id=>({id:id,origin:null})),false,true,
-      "Toca + y el ejercicio sube al bloque de entrenamiento, como uno más.")
+      "Toca + y el ejercicio entra en su sitio, como uno más.")
     +ocultosHTML(k,b.ocu,!en.length)+fueraHoyHTML(k)
-    +`<button class="addexbtn" onclick="openAddEx('${k}')">${ic("plus","sm")} Agregar ejercicio</button>`;}
+    +(orden?`<div class="last ordena">${esc(orden)} <button type="button" class="exact" onclick="verOrden('${k}')">Ordenar</button></div>`:"")
+    +`<button class="addexbtn" onclick="openAddEx('${k}')">${ic("plus","sm")} Agregar ejercicio</button>
+    <button type="button" class="minibtn edabre" onclick="openEditor('${k}')">${ic("list","xs")} Editar rutina</button>`;}
 /* HU-18: los excluidos sin alternativa. Siempre se ve cuantos son y que series se
    van; con «ver», cuales, y ahi mismo se devuelven o se elige otro. abre: en una
    rutina que se quedo sin nada, abiertos y diciendo que hacer */
@@ -4843,10 +4920,10 @@ function ocultosHTML(k,ocu,abre){if(!ocu.length)return "";const n=ocu.length,v=s
       <button class="exact" onclick="vuelveAIncluir('${x.id}')" aria-label="Volver a incluir ${esc(EX[x.id].name)}">Volver a incluir</button>${
       opcionesCambio(k,x.origin).length?`<button class="exact" onclick="openSwap('${k}','${x.origin}')" aria-label="Elegir otro en lugar de ${esc(EX[x.id].name)}">Elegir otro</button>`:""}</span></div>`).join("")}
     </details>${v?`<div class="last ocuaviso">${esc(v)}</div>`:""}${abre?`<div class="last">Esta rutina se quedó sin ejercicios: vuelve a incluir alguno o agrega otro.</div>`:""}`;}
-function openRoutine(k,noPush){curRoutine=k;if(!noPush)pushHist({v:"routine",k:k});
+function openRoutine(k,noPush){curRoutine=k;if(!noPush){pushHist({v:"routine",k:k});recien=null;}
   const r=ROUTINES[k];
   if(sessActive(k))joinSessionLog(k,loadSess());
-  const ctx={chk:checksFor(k),swaps:r.swaps||{},extras:r.extras||[],on:extrasOn(k),hoy:campoSess(sesionDe(k),"swapHoy"),no:noHaces(),LOGS:loadLogs(),i:0};
+  const ctx={chk:checksFor(k),swaps:r.swaps||{},extras:r.extras||[],on:extrasOn(k).concat(r.list||[]),hoy:campoSess(sesionDe(k),"swapHoy"),no:noHaces(),LOGS:loadLogs(),i:0};
   $("routine").innerHTML=routineHead(k,r)+routineList(k,r,ctx)+`</div>`+routineCTA(k);
   show("routine");zonasQueCaben();
 }
@@ -4867,6 +4944,142 @@ function zonasQueCaben(){
 let zonasAncho=0;
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);
   if(w&&w!==zonasAncho){zonasAncho=w;requestAnimationFrame(zonasQueCaben);}}).observe($("routine"));
+/* ==== HU-86: AGREGAR, ORDENAR Y EDITAR, EN PANTALLA =======================
+   Todo escribe por las de «TUS RUTINAS»; aqui solo se pinta y se avisa */
+/* lo que no venia en la rutina de la app: se quita con un toque desde su fila */
+function esAgregado(k,x){const f=FABRICA[k];return !!x.added||!!f&&!!ROUTINES[k].hecha&&f.list.indexOf(huecoDe(x))<0;}
+/* lo recien agregado {k, id, porque, con}: donde quedo y por que, bajo su fila, hasta
+   que se sale. con: el que hace lo mismo, por si es uno u otro */
+let recien=null;
+function sitioHTML(k,id){const r=recien;if(!r||r.k!==k||r.id!==id)return "";
+  return `<div class="exsitio"><p>${esc(r.porque)}</p><div class="exacts">${$("editor").classList.contains("active")?"":`<button type="button" class="exact" onclick="bajoElDedo();openEditor('${k}','${id}')">${ic("grip","xs")} Mover</button>`}${
+    r.con?`<button type="button" class="exact" onclick="bajoElDedo();turnaCon()">${ic("swap","xs")} Turnarlo con ${esc(shortName(r.con))}</button>`:""}</div></div>`;}
+/* tras cambiar la rutina k: donde se este, lo que se movio se desliza hasta su sitio.
+   t: el aviso, que se deshace volviendo a foto. id: la fila que tiene que verse */
+function pintaRutina(k,t,foto,id){const v=$("editor").classList.contains("active")?"editor":"routine";curRoutine=k;
+  Mov.flip($(v),()=>{const y=scrollY;if(v==="editor")pintaEditor();else openRoutine(k,true);scrollTo(0,y);});
+  /* despues de que el navegador reponga el suyo, si se vuelve de una hoja */
+  if(id)Mov.tras(()=>aLaVista(document.querySelector(`#${v} .ex[data-ex="${id}"]`)));
+  if(t)avisaLista(t,foto&&vuelveRutinas(foto));}
+function noSePudo(r){toast(ic("alert","sm")+" "+esc(r.motivo),7000);}
+/* desde + la lista no se va a otra parte: puede agregar mas de uno seguido */
+function pintaAgregado(k,id,r,foto,que,quieta){const g=gemeloEn(k,id);recien={k:k,id:id,porque:r.porque,con:g?g.id:null};
+  pintaRutina(k,`${esc(shortName(id))} ${que||"agregado"} · ahora ~${estMinutes(k)} min`,foto,quieta?"":id);}
+function agregaYPinta(k,id,quieta){const foto=fotoRutinas(),r=ponEnRutina(k,id);if(r.ok)pintaAgregado(k,id,r,foto,"",quieta);else noSePudo(r);}
+function quitaYPinta(k,id){const foto=fotoRutinas(),r=quitaDeRutina(k,id);if(r.ok)pintaRutina(k,`${esc(shortName(id))} fuera de la rutina`,foto);else noSePudo(r);}
+/* lo recien agregado y el que hace lo mismo, en un solo puesto */
+function turnaCon(){const {k,id,con}=recien,foto=fotoRutinas(),r=comparteEn(k,id,con);if(!r.ok){noSePudo(r);return;}
+  recien=null;pintaRutina(k,`${esc(shortName(con))} o ${esc(shortName(id))}: elige con «Cambiar»`,foto,con);}
+/* los agregados de antes (rp_extras) se quedaron al final: se dice, y nada se mueve
+   sin pedirlo. "" si estan donde deben */
+function ordenPendiente(k){const l=extrasOn(k),p=l.length?propuestaOrden(k):null,n=p?p.movidos.filter(o=>l.indexOf(o)>=0):[];
+  return !n.length?"":n.length===1?nombreEj(delPrograma(k,n[0]))+" está al final, y le va mejor otro sitio.":n.length+" ejercicios están al final, y les va mejor otro sitio.";}
+function verOrden(k){const p=propuestaOrden(k);if(!p)return;pushHist({ov:"plan"});$("planTitle").textContent="Ordenar la rutina";
+  const l=puestosFijos(k),corte=p.warm.length;
+  $("planBody").innerHTML=`<div class="finhead">Primero calentar, luego lo que pide más fuerza, y estirar al cierre.</div>
+    <ol class="ordl">${p.list.map((o,i)=>{const mov=p.movidos.indexOf(o)>=0;return `<li class="${mov?"mov":""}${i===corte&&corte?" corte":""}"><span>${esc(nombreEj(l.find(x=>x.o===o).id))}</span>${mov?`<span class="chip tiny">cambia de sitio</span>`:""}</li>`;}).join("")}</ol>
+    <div class="ordpie"><button type="button" class="btn sec" onclick="closePlan()">Dejarla así</button><button type="button" class="btn" onclick="pickOrden('${k}')">Ordenar</button></div>`;
+  abreHoja("planov");}
+function pickOrden(k){const foto=fotoRutinas(),r=ordenaRutina(k);sordo();recien=null;
+  alVolver=()=>{if(r.ok)pintaRutina(k,"Rutina ordenada",foto);else noSePudo(r);};closePlan();}
+
+/* ---- el editor: la lista en su orden, y en la fila que se toca, lo que se le hace ---- */
+let edId=null;   /* el ejercicio con sus botones a la vista */
+/* n: cuantas pantallas hay hasta Inicio (exitToHome) */
+function openEditor(k,id,noPush){curRoutine=k;edId=id||null;if(!noPush)pushHist({v:"editor",k:k,n:$("routine").classList.contains("active")?2:1});
+  show("editor");pintaEditor();const f=id&&edFila(id);
+  /* tras una hoja, el navegador aun repone el desplazamiento de la pantalla de antes */
+  if(f){f.scrollIntoView({block:"center"});edFoco(".edt");}else if(!noPush)Mov.tras(()=>scrollTo(0,0));}
+const edFila=id=>document.querySelector(`#editor .ex[data-ex="${id}"]`);
+function edFoco(q){const f=edId&&edFila(edId),b=f&&f.querySelector(q);if(b)b.focus({preventScroll:true});}
+function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.filter(x=>x.w).length,no=noHaces(),
+    fila=(x,i)=>{const ab=x.id===edId,n=altDe(k,x.id).filter(y=>!no[y]).length,b=(d,t,icono)=>`<button type="button" class="exact" data-d="${d}" onclick="edMueve(${d})"${edPaso(k,l,i,d)?"":' aria-disabled="true"'}>${ic(icono,"xs")} ${t}</button>`;
+      return `<div class="ex edf${ab?" abierta":""}" data-ex="${x.id}"><div class="top"><div class="edasa" onpointerdown="edCoge(event)" aria-hidden="true">${ic("grip")}</div>
+        <button type="button" class="edt" aria-expanded="${ab}" onclick="edToca('${x.id}')"><span class="nm">${esc(EX[x.id].name)}</span><span class="meta">${no[x.id]?"Está entre los que no haces":metaOf(EX[x.id],dose(k,x.id))}${n?" · "+n+" "+plural(n,"alternativa","alternativas"):""}</span></button>
+        <button type="button" class="edmas" tabindex="-1" aria-hidden="true" onclick="edToca('${x.id}')">${ic("abre","sm")}</button></div>${sitioHTML(k,x.id)}
+        ${ab?`<div class="exacts edops" role="group" aria-label="${esc(EX[x.id].name)}">${b(-1,"Subir","arriba")}${b(1,"Bajar","abajo")}
+          <button type="button" class="exact" onclick="openAlt('${x.id}')">${ic("swap","xs")} Alternativas</button>
+          <button type="button" class="exact quita" onclick="quitaYPinta('${k}','${x.id}')">${ic("close","xs")} Quitar</button></div>`:""}</div>`;},
+    bloque=(t,icono,a,z)=>z>a?`<div class="exgroup"><div class="blockt"><h2 class="btit">${ic(icono,"xs")} ${t}</h2></div>${l.slice(a,z).map((x,i)=>fila(x,a+i)).join("")}</div>`:"";
+  $("editor").innerHTML=`<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl" tabindex="-1">Editar rutina</h1></div>
+    <div class="exwrap"><div class="cxf ednom"><label>Nombre<input id="edNom" maxlength="40" autocomplete="off" value="${esc((borrador&&borrador.k===k?borrador:r).name)}" onchange="edNombre(this)"></label></div>
+    ${l.length?`<div class="hint">Toca un ejercicio para moverlo o cambiarlo, o arrástralo de ${ic("grip","xs")}</div>`:`<div class="finempty">Aún no tiene ejercicios. Agrega los que quieras: la app pone cada uno en su sitio.</div>`}
+    ${bloque("Calentamiento","flame",0,W)}${bloque(W?"Entrenamiento":"Ejercicios","dumbbell",W,l.length)}
+    <button class="addexbtn" onclick="openAddEx('${k}')">${ic("plus","sm")} Agregar ejercicio</button>
+    <div class="edpie">${l.length&&propuestaOrden(k)?`<button type="button" class="minibtn" onclick="verOrden('${k}')">${ic("list","xs")} Orden recomendado</button>`:""}
+    ${r.propia&&l.length?`<button type="button" class="minibtn danger" onclick="edBorra()">Borrar esta rutina</button>`:cambioDeOrigen(k)?`<button type="button" class="minibtn" onclick="edOriginal()">${ic("refresh","xs")} Volver a la original</button>`:""}</div></div>`;}
+function edToca(id){edId=edId===id?null:id;const y=scrollY;pintaEditor();scrollTo(0,y);const f=edFila(id);if(f){f.querySelector(".edt").focus({preventScroll:true});if(edId)aLaVista(f);}}
+/* a donde va el puesto i de l un paso arriba (-1) o abajo (1), {i, calienta}, o null.
+   Al calentamiento solo pasa lo que sirve para calentar */
+function edPaso(k,l,i,d){const W=l.filter(x=>x.w).length,x=l[i],j=i+d;
+  if(x.w)return d>0&&i===W-1?{i:W-1,calienta:false}:j>=0?{i:j,calienta:true}:null;
+  if(d<0&&i===W)return esDeCalentar(x.id,ROUTINES[k].group)?{i:W,calienta:true}:null;
+  return j<l.length?{i:j,calienta:false}:null;}
+function edMueve(d){const k=curRoutine,l=puestosFijos(k),i=l.findIndex(x=>x.id===edId),p=i<0?null:edPaso(k,l,i,d);if(!p)return;
+  const r=mueveEnRutina(k,edId,p.i,{calienta:p.calienta});if(!r.ok){noSePudo(r);return;}
+  recien=null;pintaRutina(k,"",null,edId);edFoco(`[data-d="${d}"]`);
+  dice(nombreEj(edId)+", "+(r.i+1)+" de "+l.length+(p.calienta!==l[i].w?p.calienta?", en el calentamiento":", en el entrenamiento":""));}
+/* con el dedo: la fila sigue al asa y las demas le abren hueco; al soltar se queda en
+   el. Cerca del borde, la pagina avanza. Con teclado o lector, Subir y Bajar */
+function edCoge(e){const asa=e.currentTarget,fila=asa.closest(".ex"),caja=$("editor"),k=curRoutine,id=fila.dataset.ex;if(e.button||caja.querySelector(".coge"))return;e.preventDefault();
+  try{asa.setPointerCapture(e.pointerId);}catch(x){}
+  /* la abierta se cierra sin repintar: el dedo ya esta sobre su asa */
+  const ab=caja.querySelector(".abierta");if(ab){const y=fila.getBoundingClientRect().top;edId=null;ab.classList.remove("abierta");ab.querySelector(".edops").remove();
+    ab.querySelector(".edt").setAttribute("aria-expanded","false");scrollBy(0,fila.getBoundingClientRect().top-y);}
+  const f=fila,l=[...caja.querySelectorAll(".ex")],m=l.map(x=>{const r=x.getBoundingClientRect();return {y:r.top+scrollY,h:r.height};}),i0=l.indexOf(f),alto=m[i0].h,y0=e.clientY+scrollY,
+    P=puestosFijos(k),W=P.filter(x=>x.w).length,x=P[i0],g=caja.querySelectorAll(".exgroup .blockt")[1],corte=W&&g?g.getBoundingClientRect().top+scrollY+g.offsetHeight/2:-1;
+  let i=i0,cy=e.clientY,cal=x.w,raf=0;
+  const pon=()=>{const d=cy+scrollY-y0,c=m[i0].y+alto/2+d;f.style.transform=`translateY(${d}px)`;
+      i=m.filter((r,j)=>j!==i0&&r.y+r.h/2<c).length;cal=c<corte&&(x.w||esDeCalentar(id,ROUTINES[k].group));
+      l.forEach((el,j)=>{if(j!==i0)el.style.transform=j>i0&&j<=i?`translateY(${-alto}px)`:j<i0&&j>=i?`translateY(${alto}px)`:"";});},
+    corre=()=>{const v=cy<90?cy-90:cy>innerHeight-90?cy-innerHeight+90:0;if(v){scrollBy(0,v/6);pon();}raf=requestAnimationFrame(corre);},
+    va=q=>{cy=q.clientY;pon();},
+    fin=q=>{cancelAnimationFrame(raf);["pointermove","pointerup","pointercancel"].forEach(n=>document.removeEventListener(n,n==="pointermove"?va:fin));
+      l.forEach(el=>{el.style.transform="";});f.classList.remove("coge");caja.classList.remove("moviendo");
+      if(q.type==="pointercancel"||i===i0&&cal===x.w)return;
+      const foto=fotoRutinas(),r=mueveEnRutina(k,id,i,{calienta:cal});if(!r.ok){noSePudo(r);return;}
+      recien=null;const y=scrollY;pintaEditor();scrollTo(0,y);avisaLista(`${esc(shortName(id))}, ahora el ${r.i+1}`,vuelveRutinas(foto));};
+  f.classList.add("coge");caja.classList.add("moviendo");["pointermove","pointerup","pointercancel"].forEach(n=>document.addEventListener(n,n==="pointermove"?va:fin));raf=requestAnimationFrame(corre);}
+function edNombre(el){const k=curRoutine,foto=fotoRutinas(),r=guardaRutina({k:k,name:el.value});
+  if(r.ok===false){noSePudo(r);el.value=(borrador&&borrador.k===k?borrador:ROUTINES[k]).name;return;}
+  el.value=ROUTINES[k].name;if(rutinasGuardadas()[k])avisaLista("Nombre cambiado",vuelveRutinas(foto));}
+function edOriginal(){const k=curRoutine,foto=fotoRutinas(),r=rutinaOriginal(k);edId=recien=null;if(r.ok)pintaRutina(k,"Como venía en la app",foto);else noSePudo(r);}
+function edBorra(){const k=curRoutine,n=ROUTINES[k].name,foto=fotoRutinas(),r=borraRutina(k);if(!r.ok){noSePudo(r);return;}
+  alVolver=()=>avisaLista(esc(n)+" borrada. Lo que hiciste con ella sigue en tu historial",vuelveRutinas(foto));exitToHome();}
+
+/* ---- HU-87: las alternativas de un puesto ----
+   Las tuyas, marcadas; debajo, las que hacen lo mismo (otro aparato, delante) o las que
+   se buscan. Lo marcado queda guardado al momento, y desmarcar lo quita */
+let altId=null;
+function openAlt(id){altId=id;pushHist({ov:"swap"});$("swapTitle").textContent="Alternativas";
+  const k=curRoutine,o=puestoDe(k,id),de=altDe(k,id).filter(x=>misAlt(k,o).indexOf(x)<0),l=(o!==id?[o]:[]).concat(de).map(x=>nombreEj(x));
+  $("swapBody").innerHTML=`<div class="hint">En lugar de ${esc(sinParentesis(id))}, con la máquina ocupada o por variar. Salen al tocar «Cambiar ejercicio».${l.length?" La app ya trae "+esc(l.join(", "))+".":""}</div>
+    <input id="altq" class="addsearch" type="search" placeholder="Buscar otro…" aria-label="Buscar otro ejercicio" oninput="pintaAlt()"><div id="altList" class="planbody" style="padding:0"></div>`;
+  pintaAlt();alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");}
+function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=iaLlano($("altq").value).trim(),se=sePropone(k,o),sinApt=sinAparatos(k),
+    ya=altDe(k,id).concat(o,id),eq=x=>(ZONAS[x]||{}).eq,ord=x=>(eq(x)!==eq(id)?2:0)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
+    mas=Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)&&(q?iaLlano(EX[x].name+" "+zonaTexto(x)).indexOf(q)>=0
+      :mismaFuncion(x,id)&&(EX[x].custom||sinApt.indexOf(eq(x))<0)&&aptoEquipo(x))).sort((a,b)=>(q?0:ord(b)-ord(a))||nom(a,b)).slice(0,q?20:8),
+    fila=on=>x=>filaOpc(k,x,on,`role="checkbox" aria-checked="${on}" onclick="marcaAlt('${x}')"`);
+  $("altList").innerHTML=mias.filter(esEj).map(fila(true)).join("")+(mas.length?mas.map(fila(false)).join(""):`<div class="optsub" style="padding:8px 4px">${q?"Nada con «"+esc($("altq").value.trim())+"». Si no está en la lista, créalo desde «Agregar ejercicio».":"No hay otro que haga lo mismo. Busca el que quieras."}</div>`);}
+function marcaAlt(x){const k=curRoutine,l=misAlt(k,puestoDe(k,altId)),r=ponAlt(k,altId,l.indexOf(x)>=0?l.filter(y=>y!==x):l.concat(x));
+  if(!r.ok){noSePudo(r);return;}pintaAlt();const f=document.querySelector(`#altList [data-ex="${x}"]`);if(f)f.focus({preventScroll:true});}
+
+/* ---- una nueva: de cero o copiando otra ---- */
+function openNueva(){pushHist({ov:"plan"});$("planTitle").textContent="Nueva rutina";
+  const casa=goalPref()==="salud"||loadPrefs().material==="casa",op=(v,l,on)=>`<option value="${v}"${on?" selected":""}>${esc(l)}</option>`;
+  $("planBody").innerHTML=`<div class="cxf"><label>Nombre<input id="nrNom" maxlength="40" autocomplete="off" placeholder="Ej. Torso en casa"></label>
+    <label>Empezar con<select id="nrDe" onchange="nuevaDesde()">${op("","Una vacía: elijo los ejercicios")+[].concat(...gruposVisibles().map(g=>g.keys)).map(k=>op(k,"Una copia de "+ROUTINES[k].name)).join("")}</select></label>
+    <label id="nrVal">Va con las de<select id="nrVa">${GROUPS.map(grupoDe).map(g=>op(g,g,g===(casa?"Casa":"Gimnasio"))).join("")}</select></label>
+    <button type="button" class="btn" onclick="creaNueva()">${ic("check","sm")} Crear</button></div>`;abreHoja("planov");}
+/* una copia va con la suya, y trae un nombre de partida; el que ya se escribio se queda */
+function nuevaDesde(){const k=$("nrDe").value,n=$("nrNom"),b=("Mi "+planShort(k)).slice(0,36);$("nrVal").style.display=k?"none":"";
+  if(n.value.trim()&&n.value!==n.dataset.auto)return;
+  let v=b;for(let i=2;k&&nombreNo(v);i++)v=b+" "+i;n.value=n.dataset.auto=k?v:"";}
+function creaNueva(){const n=$("nrNom").value.trim().replace(/\s+/g," "),no=nombreNo(n),de=$("nrDe").value,r=no?{ok:false,motivo:no}:de?guardaRutina({name:n,de:de}):abreBorrador(n,$("nrVa").value);
+  if(r.ok===false){noSePudo(r);if(no)$("nrNom").focus();return;}
+  sordo();alVolver=()=>openEditor(r);closePlan();}
+/* ==== fin AGREGAR, ORDENAR Y EDITAR ======================================= */
 /* barra inferior de la rutina: empezar/continuar + finalizar (siempre visibles) */
 function routineCTA(k){const r=ROUTINES[k];if(!r)return "";
   const st=sessStats(k),live=st.exDone>0,hv=hechosVista(k),n=hv.length,l=effList(k),falta=l.find(id=>hv.indexOf(id)<0);
@@ -6977,7 +7190,7 @@ function exitToHome(){sessionLog={};sessionLogKey=null;stepi=0;
      llegado), se vuelve cuando llegue: contar desde la hoja iria de mas */
   if(hojaCerrando){inicioPend=true;return;}
   irAInicio(history.state);}
-function irAInicio(st){const v=(st||{}).v,n=v==="guided"?2:v==="routine"?1:0;
+function irAInicio(st){const v=(st||{}).v,n=v==="guided"?2:v==="editor"?st.n||2:v==="routine"?1:0;
   if(n){aInicio=true;history.go(-n);}else{try{history.replaceState({v:"home"},"");}catch(e){}}}
 /* la hoja de finalizar o «Lo que queda» se cierran con el atras, y el final
    se pinta sin esperarlo */
@@ -7748,7 +7961,7 @@ function wipe(){const hay=loadFotos().length;
   /* en blanco pero en el esquema de hoy: sin esto, lo que se anote antes de
      recargar pasaria por las migraciones como si fuera de v35 */
   try{migrarDatos();}catch(e){}
-  sessionLog={};sessionLogKey=null;calSel=null;iaBorrador=null;iaAdAntes=null;iaPregs={};iaRevNuevo();
+  mergeCustom();sessionLog={};sessionLogKey=null;calSel=null;iaBorrador=null;iaAdAntes=null;iaPregs={};iaRevNuevo();
   const listo=()=>{renderSettings();renderHome();scheduleRem();toast("Listo, este teléfono quedó en blanco.");},fuera=borraFotos();
   /* HU-52: con fotos no se dice «en blanco» hasta que el almacen se ha borrado.
      Si no se deja, el indice vuelve: sin el, no habria como quitarlas */
@@ -8231,9 +8444,9 @@ function iaGuardar(){const d=iaD;if(!d||d.guardado||d.fase!=="confirmar"||!d.fil
   if(soloEnMemoria(k)||marca.some(id=>!isChecked(k,id)))cupo=false;
   /* lo que no esta en la rutina se agrega despues de las series, y solo si
      cupieron: un fallo de espacio no deja un ejercicio agregado sin series */
-  const sinAgregar=cupo?nuevos.filter(id=>origenHoy(k,id)?!dejaHecho(k,id):!agregaExtra(k,id)):[];
+  const sinAgregar=cupo?nuevos.filter(id=>origenHoy(k,id)?!dejaHecho(k,id):!ponEnRutina(k,id).ok):[];
   /* el original que hoy se hace con otro (HU-19) no se agrega: ya es de la rutina */
-  nuevos=nuevos.filter(id=>loadExtras()[k]&&loadExtras()[k].indexOf(id)>=0);
+  nuevos=nuevos.filter(id=>puestosFijos(k).some(x=>x.id===id));
   openRoutine(k,true);iaCerrar();
   /* sin sitio, el aviso de "No cupo" es el que queda a la vista */
   if(!cupo){avisoLleno();return;}
@@ -8765,7 +8978,9 @@ async function forceUpdate(b){const antes=b&&b.innerHTML;if(b&&b.textContent!=nu
 /* ===== boton atras del dispositivo: navegar dentro de la app ===== */
 function pushHist(st){try{history.pushState(st,"");}catch(e){}}
 function renderState(s){if(serieTO)touchSess(pasoTrasSerie());clearTimer();s=s||{v:"home"};
-  if(s.v==="routine"&&s.k&&ROUTINES[s.k]){openRoutine(s.k,true);}
+  if(s.k&&!hayRutina(s.k))s={v:"home"};   /* se borro, o se deshizo crearla */
+  if(s.v==="routine"&&s.k){openRoutine(s.k,true);}
+  else if(s.v==="editor"&&s.k)openEditor(s.k,null,true);
   else if(s.v==="guided"&&s.k&&ROUTINES[s.k]){resumeGuided(s.k);}
   else{var v=s.v||"home";show(v);if(v==="home")renderHome();if(v==="history")renderHistory();if(v==="progress")renderProgress();if(v==="settings")verAjuste(s.t);}}
 /* ---- HU-69: a lo que falta, en un toque ----
@@ -8804,10 +9019,10 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
 window.addEventListener("popstate",function(e){cuidaFoco();
   barraSorda(DOBLE_MS);   /* «Cerrar», al pie de una hoja, cae sobre el boton fijo del guiado */
   /* la entrada donde se cae pudo quedar en manual (se fue al guiado desde ella) */
-  if(aInicio){restaura("auto");try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}return;}
+  if(aInicio){restaura("auto");try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}trasVolver();return;}
   var iv=$("iaov");if(iv&&iv.classList.contains("show")){cierraHoja("iaov");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){cierraHoja("finov");finRescue=null;hojaCerrada(e.state);return;}
-  var pv=$("planov");if(pv&&pv.classList.contains("show")){cierraHoja("planov");restaura("auto");fichaCierra();hojaCerrada(e.state);return;}
+  var pv=$("planov");if(pv&&pv.classList.contains("show")){cierraHoja("planov");restaura("auto");fichaCierra();hojaCerrada(e.state);trasVolver();return;}
   var sv=$("swapov");if(sv&&sv.classList.contains("show")){cierraHoja("swapov");trasVolver();return;}
   renderState(e.state);vuelveALista();
   if(trasSalir){trasSalir=false;avisoGuardado();}trasVolver();});
@@ -10288,7 +10503,7 @@ function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10),
    sinSumar: sin las que el usuario puso por encima del programa ni lo que agrego */
 function plannedSets(m,sinSumar){const warm=warmIds();
   const de=k=>filasDe(k,SIEMPRE).reduce((n,x)=>{const f=(MUSC[x.id]||{})[m];
-    if(!f||warm[x.id]||(EX[x.id]||{}).load==null||(sinSumar&&x.added))return n;
+    if(!f||warm[x.id]||(EX[x.id]||{}).load==null||(sinSumar&&esAgregado(k,x)))return n;
     const s=dose(k,x.id,true).sets;return n+f*(sinSumar?Math.min(s,progDose(k,x.id).sets||s):s);},0);
   /* redondeado: tres tercios de 14 no pueden quedarse en 13,999 */
   return Math.round(1e3*loadPlan().reduce((n,v)=>{const g=esNext(v),ks=g?rotaKeys(g):[v];
@@ -10334,14 +10549,14 @@ function porQueDebil(o,logs){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return ""
 /* el boton que queda bajo el dedo ya es el de otro ejercicio: sordo(), para que
    un toque doble no sume dos */
 let sumaFoto=null;
-function sumaSerie(k,id,extra){const foto=fotoClaves(["rp_doses","rp_extras"]),n=dose(k,id,true).sets+1;
-  if(!(extra?agregaExtra(k,id):setDose(k,id,{sets:n}))){toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
+function sumaSerie(k,id,extra){const foto=fotoRutinas(),n=dose(k,id,true).sets+1;
+  if(!(extra?ponEnRutina(k,id).ok:setDose(k,id,{sets:n}))){toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
   pintaSuma();sordo();
   toast(ic("check","sm")+'<span class="tmsg">'+esc(nombreEj(id))+(extra?' agregado a ':': '+n+' series en ')+esc(planShort(k))
     +'</span><button type="button" class="tact" onclick="sumaDeshace()">Deshacer</button>',DESHACER_MS,()=>{sumaFoto=null;});
   sumaFoto=foto;}
 function sumaDeshace(){const foto=sumaFoto;if(!foto)return;
-  volverA(foto);pintaSuma();toast(ic("check","sm")+" Como estaba");}
+  conLista(vuelveRutinas(foto));pintaSuma();toast(ic("check","sm")+" Como estaba");}
 /* el foco no se pierde al repintar */
 function pintaSuma(){renderProgress(true);const c=$("debil"),b=c&&(c.querySelector("button")||c);if(b)b.focus({preventScroll:true});}
 
@@ -10459,7 +10674,9 @@ mergeCustom();applyTheme(loadTheme());renderHome();
 (function(){const s=document.createElement("script");s.src="anatomia.js";document.body.appendChild(s);})();
 (function(){const s=document.createElement("script");s.src="figuras.js";s.onload=figurasListas;document.body.appendChild(s);})();
 (function(){var st=history.state;
-  if(st&&st.v==="routine"&&st.k&&ROUTINES[st.k]){openRoutine(st.k,true);}
+  if(st&&st.k&&!hayRutina(st.k))st={v:"home"};
+  if(st&&st.v==="routine"&&st.k){openRoutine(st.k,true);}
+  else if(st&&st.v==="editor"&&st.k)openEditor(st.k,null,true);
   else if(st&&st.v==="guided"&&st.k&&ROUTINES[st.k]){resumeGuided(st.k);}
   else if(st&&(st.v==="history"||st.v==="progress"||st.v==="settings")){show(st.v);if(st.v==="history")renderHistory();if(st.v==="progress")renderProgress();if(st.v==="settings")verAjuste(st.t);}
   else if(!retomarDesdeAviso()){try{history.replaceState({v:"home"},"");}catch(e){}}

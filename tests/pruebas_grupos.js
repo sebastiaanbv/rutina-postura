@@ -32,7 +32,7 @@
       inicio(app,con(F.madre(),["Casa","Postura"]));
       expect(app.$$("#routines .grouptitle").map(txt)).toEqual(["Postura","Casa (3 días · 30 min)"]);
       expect(deInicio(app)).toEqual(nombres(app,["Casa","Postura"]));
-      expect(app.$$("#routines button").map(txt)).toEqual(["Ver todas las rutinas"]);
+      expect(app.$$("#routines button").map(txt)).toEqual(["Ver todas las rutinas","Nueva rutina"]);
       app.w.openPlan(2);
       expect(deHoja(app)).toEqual(delPlan(app,["Casa","Postura"]));
       /* y elegir una de ellas la pone en ese dia, como siempre */
