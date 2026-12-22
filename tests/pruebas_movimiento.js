@@ -353,13 +353,16 @@
     test("si el visto pasa por la hoja de otra rutina a medias, la siguiente se busca al cerrarla; y entrar al guiado por ella vuelve igual",async app=>{
       try{const w=app.w;
         for(const visto of [true,false]){const l=abre(app);
-          w.openRoutine("gym_tiron");w.toggleCheck(w.effList("gym_tiron")[0],0);w.openRoutine(K);
-          const v=await vistas(app,()=>cuadros(app,async pasa=>{w.scrollTo({top:900,behavior:"instant"});await app.espera(60);
+          /* la otra a medias, con los cuadros ya en la mano: si no, lo que desliza
+             ese visto se queda a medias y mueve lo que aqui se mide */
+          const v=await cuadros(app,async pasa=>{w.openRoutine("gym_tiron");w.toggleCheck(w.effList("gym_tiron")[0],0);await llega(app,pasa);await app.espera(60);
+            expect(restos(app)).toEqual([]);w.openRoutine(K);
+          return await vistas(app,async()=>{w.scrollTo({top:900,behavior:"instant"});await app.espera(60);
             if(visto)marca(app,l[0]);else w.startRoutine(l[0]);
             expect(app.$("#planov").classList.contains("show")).toBe(true);await app.espera(60);w.conflictSave();
             if(!visto){expect(app.activa()).toBe("guided");w.markCheck(K,l[0],true);w.history.back();}
             await app.hasta(()=>!app.$("#planov").classList.contains("show")&&app.activa()==="routine",3000,"volver a la rutina");
-            await app.espera(150);if(visto)expect(w.scrollY).toBe(900);pasa();await llega(app,pasa);await app.espera(60);}));
+            await app.espera(150);if(visto)expect(w.scrollY).toBe(900);pasa();await llega(app,pasa);await app.espera(60);});});
           expect(v).toEqual([[l[1],"nearest",visto&&!R?"smooth":"auto"]]);expect(restos(app)).toEqual([]);
           expect([aLaVista(app,l[1]),w.history.scrollRestoration]).toEqual([true,"auto"]);expect(fila(app,l[0]).classList.contains("checked")).toBe(true);}
       }finally{fin(app);}});
@@ -630,10 +633,15 @@
         app.ev("tEnds=Date.now();tickFn()");expect([app.ev("steps[stepi].side"),app.ev("tId")!==null]).toEqual(["der",true]);
         expect(s).toHaveLength(1);expect(FINAL.concat(TIC).indexOf(s[0].f)).toBe(-1);expect(v).toHaveLength(1);expect(JSON.stringify(v[0])).not.toBe(JSON.stringify(DESC));
         expect(rotulo()).toBe("Cambia de lado");
+        /* y se le dice a quien no mira la pantalla, una vez y sin leerle la cuenta */
+        expect([app.texto("#dice"),app.$("#dice").getAttribute("aria-live")]).toEqual(["Cambia de lado","polite"]);
         app.ev("tEnds=Date.now()+(steps[stepi].seconds-2)*1000;tickFn()");expect(rotulo()).toBe("Cambia de lado");
-        app.ev("tEnds=Date.now()+(steps[stepi].seconds-6)*1000;tickFn()");expect(rotulo()).toBe(u);
+        app.ev("tEnds=Date.now()+(steps[stepi].seconds-6)*1000;tickFn()");expect([rotulo(),app.texto("#dice")]).toEqual([u,""]);
         /* el derecho acaba como cualquier cuenta */
         s.vacia();v.length=0;app.ev("tEnds=Date.now();tickFn()");expect(notas(s)).toEqual(FINAL);expect(v).toEqual([DESC]);
+        /* salir antes de los 5 s no deja el aviso escrito para quien recorre la página con lector */
+        app.ev("stepi=steps.findIndex(x=>x.side==='izq')");app.w.renderStep();app.w.startTimer();app.ev("tEnds=Date.now();tickFn()");
+        expect(app.texto("#dice")).toBe("Cambia de lado");app.w.clearTimer();expect(app.texto("#dice")).toBe("");
         /* y empezar por el derecho a mano no manda cambiar */
         app.w.clearTimer();app.ev("stepi=steps.findIndex(x=>x.side==='der')");app.w.renderStep();app.$("#startT").click();expect(rotulo()).toBe(u);
       }finally{callado(app,s);}});

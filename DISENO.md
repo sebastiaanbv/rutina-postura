@@ -728,7 +728,7 @@ por fuera; por dentro, una serie nula o un `rp_rem` sin horas dejaban Ajustes o 
   - **Al borrar una serie, el paso vuelve a la primera que falta**, con el peso y las repeticiones que había puestas.
     Desde la última, anotar otra cerraba el ejercicio con una de menos. «Deshacer» devuelve también el paso.
 
-### En curso: v45
+### Cerrado en v45
 
 **Por qué está en tu rutina** (HU-35). El razonamiento del programa solo estaba en los comentarios del
 código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
@@ -815,6 +815,12 @@ en 10 kg aunque tus mancuernas fueran de 1 a 3, y un remo no contaba nada para e
   - **El identificador suelto no vale.** «abdominales» también tiene once letras: hace falta el enlace.
   - **Un toque doble en «Crear y agregar» creaba dos.** Al guardar, la app se queda sorda un momento.
 
+**Dos detalles de la revisión de la v44.** Salir en los 5 s de «Cambia de lado» dejaba el aviso escrito para el
+lector de pantalla, y las filas del Calendario que no se tocan ponían la mano del ratón.
+
+Publicar v45: `VERSION` pasa a «v45 · casa y lecturas» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
+
 ### Cerrado en v44
 
 **La nota de hoy, por ejercicio** (HU-33). Era el primer punto de esta lista, como «notas por serie».
@@ -828,6 +834,9 @@ pausa.
     guarda también la nota, y un registro de solo visto no se borra por no tener series.
   - **La hoja Corregir no enseñaba «142.5» entero** a 320 px con la letra al 130 %. Ya pasaba; salió al
     llevar esa hoja al recorrido de `pruebas_letra.js`.
+  - **La escrita en semana de descarga también vuelve.** «La última vez» se salta esa semana, y con ella se
+    iba la nota, aunque el campo prometía «la verás la próxima vez». Ahora sale detrás, con su fecha.
+  - **Sin sitio en el teléfono, Corregir ya no dice «guardada».** La hoja se queda abierta con lo escrito.
 
 **Compartir como texto** (HU-32). La sesión, desde la pantalla de fin; la semana, desde la tarjeta que la
 cierra en Inicio.
@@ -848,6 +857,10 @@ una semana suave. Ahora se empieza con un toque, desde «Estancado» o desde Aju
     cuentan. La sugerencia, los récords, el 1RM, las curvas, la sobrecarga, el índice de fuerza y el radar
     no lo ven (`fueraDescarga`): al terminar se sigue desde la última sesión normal. Lo que sí queda es que
     se entrenó: la semana de descarga no abre un parón.
+  - **Es descarga lo hecho en una rutina de fuerza, no todo lo de esos días** (`esDescarga`). Cuello y postura
+    van esa semana a dosis normal; al filtrar solo por fecha, sus marcas se perdían y pedía menos reps de las
+    ya hechas. Un registro de antes de v36, sin rutina, va por la fecha.
+  - **Esa semana no se ofrece copiar el peso de la última vez**: contradecía la propuesta del mismo paso.
   - **Si hoy ya hay series de fuerza, empieza mañana.** Si empezara hoy, lo recién hecho dejaría de contar
     como marca.
   - **Terminarla antes la cierra hoy**, no al momento: la sesión de hoy no cambia a mitad. Empezar y

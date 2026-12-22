@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v45 · Casa y lecturas | publicada | Ajustes → «Tu material» · Modo guiado · «Cómo se hace» · Progreso → índice de fuerza y punto débil |
 | v44 · Nota de hoy y descarga | publicada | Modo guiado · final de la sesión · Progreso → «Estancado» y series por músculo |
 | v43 · Se ve y se siente | publicada | Modo guiado · lista de ejercicios · final de la sesión · Ajustes → «Durante el entreno» |
 | v42 · Tu semana, sola | publicada | Inicio · Tu semana · Ajustes → Recordatorios · Progreso → Tus ejercicios |
@@ -14,6 +15,25 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v45 en palabras simples
+
+**Qué cambia**
+
+- **Tu material.** Se marca qué aparatos hay y la app solo ofrece ejercicios que se puedan hacer con ellos.
+- **Cuando ya no hay más peso,** la app dice qué sigue: otra banda o una variante más difícil, con un toque.
+- **Equilibrio y sostenes.** «Paré antes» anota lo que se aguantó. El equilibrio sube de 5 en 5 segundos.
+- **Mancuernas claras.** El peso es el de cada una y las repeticiones las de cada lado, y ahora lo pone.
+- **Punto débil, con solución.** Dice si faltan series o sesiones, y deja sumar una serie con un toque.
+- **Fuerza por empuje, tirón y pierna**, para ver qué zona se queda atrás.
+- **Por qué está cada ejercicio** en la rutina, en una frase. Y al agregar uno, se ve antes cómo se hace.
+- **Ejercicios propios** con varios músculos, video y peso para empezar.
+
+**Por qué:** en casa la app ofrecía máquinas, y al llegar al peso más alto se quedaba sin nada que decir.
+
+**Ojo:** si alguna vez se anotaron las dos mancuernas juntas, esa curva tendrá un salto al cambiar a una.
+
+**Sin comprobar:** los videos propios en un teléfono de verdad.
 
 ## v44 en palabras simples
 

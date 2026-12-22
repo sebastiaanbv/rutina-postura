@@ -590,6 +590,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      tenia media pantalla para encoger, y el max-width de 86 % nunca se
      alcanzaba ("Salto quitado: vuelven los de siempre" en tres lineas a
      320 px, el de record en cinco) */
+  .soloVoz{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
   .toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;box-sizing:border-box;
     bottom:calc(80px + env(safe-area-inset-bottom));
     transform:translateY(16px);background:var(--hero);color:var(--hero-tx);
@@ -1298,6 +1299,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* un nombre largo se parte dentro de su columna y no por encima de las series */
   .ddrow .dn{flex:1;font-weight:var(--w-med);min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
   .ddrow .dv{color:var(--mut);font-weight:var(--w-semi);text-align:right}
+  /* con series, debajo y a todo el ancho: al lado dejaban el nombre sin sitio */
+  .ddrow.series{flex-wrap:wrap;row-gap:0}
+  .ddrow.series .dv{order:1;flex:1 0 100%;text-align:left}
   .empty{color:var(--mut);text-align:center;font-size:var(--t-sm);padding:36px 10px;line-height:1.65}
 
   /* ========================= PROGRESO ========================= */
@@ -1353,7 +1357,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mrow .mv{flex:0 0 calc(26em/11);text-align:right;font-size:var(--t-xs);font-weight:var(--w-bold)}
   /* HU-46: la fila abre sus 12 semanas y las flechas del titulo cambian la que
      se ve. Las flechas, arriba: si el titulo baja de linea, no se mueven */
-  .mrow{min-height:44px;cursor:pointer}
+  .mrow[role="button"]{min-height:44px;cursor:pointer}
   .musdet{margin:var(--s2) 0 var(--s3)}
   .musnav{display:flex;align-items:flex-start;gap:var(--s2)}
   .musnav span{flex:1;min-width:0;align-self:center;overflow-wrap:anywhere}
@@ -1752,6 +1756,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<!-- lo que solo hace falta decirle a un lector de pantalla: no se ve y siempre
+     esta, porque una zona recien pintada no se anuncia -->
+<div id="dice" class="soloVoz" role="status" aria-live="polite"></div>
 <!-- la cifra mas larga del stepper, invisible, con su letra: la mide reservaCifra() -->
 <div id="cifraRef" class="stepper" aria-hidden="true"><div class="row"><b>142,5</b></div></div>
 
@@ -2330,7 +2337,7 @@ const SECDOSE={
 const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],carga:["Carga 3–4×/sem","b-carga"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v44 · nota de hoy y descarga";
+const VERSION="v45 · casa y lecturas";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -2573,11 +2580,12 @@ function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))retur
   c.replace("show","sale");h.inert=true;
   Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
 /* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
-   bajar el teclado, y se perderia lo escrito) ni con el segundo toque de uno
+   bajar el teclado, y se perderia lo escrito), ni en la del dictado (lo que se
+   esta revisando no tiene por que llevar campos, y se perderia igual), ni con el segundo toque de uno
    doble en lo que la abrio; y el segundo de uno doble aqui no cae en lo de
    debajo */
 document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
-  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||h.querySelector("input,textarea"))return;
+  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||iaD&&h.id==="iaov"||h.querySelector("input,textarea"))return;
   h.querySelector(".ovhead .x").click();sordo();}));
 /* record personal: una serie es record si ninguna anterior la domina en peso
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso
@@ -2587,7 +2595,7 @@ document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
    i: cuantas series de hoy cuentan como anteriores (todas si no viene) */
 function isPR(id,w,reps,i){w=w||0;reps=reps||0;if(!reps||warmIds()[id])return false;
   const recs=fueraDescarga(loadLogs()[id]||[]),hoy=sessLog(curRoutine)[id]||[],ses=i==null?hoy:hoy.slice(0,i);
-  if(!recs.length||enDescarga(today()))return false;
+  if(!recs.length||descargaHoy(curRoutine))return false;
   let dom=false;
   const rev=st=>{(st||[]).forEach(x=>{if((x.w||0)>=w&&(x.reps||0)>=reps)dom=true;});};
   recs.forEach(r=>rev(r.sets));rev(ses);
@@ -2776,7 +2784,7 @@ function cuenta321(ms){const r=Math.ceil(ms/1000);if(r<1||r>=ticR)return;ticR=r;
 let tickFn=null,tEnds=0,restEnds=0;
 /* tambien la confirmacion de 300 ms de logSet: salir, retroceder o saltar
    en esa ventana la cancela, como si se saliera durante el descanso */
-function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;
+function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;$("dice").textContent="";
   if(serieTO){clearTimeout(serieTO);serieTO=null;}}
 /* al volver del segundo plano el navegador frena los intervalos: se recalcula
    contra el reloj en vez de ir restando de uno en uno */
@@ -3254,8 +3262,12 @@ function descargas(){const d=jget("rp_deload",{});
 function enDescarga(f,l){return (l||descargas()).some(x=>f>=x.from&&f<=x.to);}
 /* solo la fuerza: en postura y cuello lo que importa es la frecuencia */
 function descargaHoy(k){return GYMKEYS.indexOf(k)>=0&&enDescarga(today());}
+/* un registro hecho en descarga: por su fecha y por su rutina. El mismo ejercicio
+   en cuello o postura va esa semana a dosis normal y cuenta como siempre. Los de
+   antes de v36 no traen k: por la fecha */
+function esDescarga(r,d){return !!r&&enDescarga(r.date,d)&&(!r.k||GYMKEYS.indexOf(r.k)>=0);}
 /* los registros de un ejercicio, o rp_logs entero, sin los de descarga */
-function fueraDescarga(l,d){d=d||descargas();return d.length?l.filter(r=>!(r&&enDescarga(r.date,d))):l;}
+function fueraDescarga(l,d){d=d||descargas();return d.length?l.filter(r=>!esDescarga(r,d)):l;}
 function sinDescarga(logs){const d=descargas();if(!d.length)return logs;
   const o={};Object.keys(logs).forEach(id=>{o[id]=fueraDescarga(logs[id],d);});return o;}
 /* las sesiones con series de las que salen la sugerencia y las curvas. Si solo
@@ -3265,7 +3277,7 @@ function marcasDe(l){const s=conSeries((Array.isArray(l)?l:[]).filter(r=>r)),f=f
 /* la ultima fecha en descarga entre a y b (o hasta hoy), y a si no hay: para
    contar dias sin hacerlo, lo de descarga si es haberlo hecho */
 function fechaCon(l,a,b){const d=descargas();if(!d.length)return a;
-  return (l||[]).reduce((f,r)=>r&&r.sets&&r.sets.length&&r.date>f&&(!b||r.date<b)&&enDescarga(r.date,d)?r.date:f,a);}
+  return (l||[]).reduce((f,r)=>r&&r.sets&&r.sets.length&&r.date>f&&(!b||r.date<b)&&esDescarga(r,d)?r.date:f,a);}
 /* la que esta en marcha o empieza mañana; null si no hay */
 function descargaViva(){const d=jget("rp_deload",{});return FECHA.test(d.from)&&FECHA.test(d.to)&&d.to>=today()?d:null;}
 /* ya hay series de fuerza de hoy, a dosis completa: la descarga empieza mañana,
@@ -4641,6 +4653,8 @@ function setValue(id,src,ri,si){let s=null;
   else{const rec=(loadLogs()[id]||[])[ri];s=(rec&&rec.sets)?rec.sets[si]:null;}
   return s?{w:s.w||0,reps:s.reps||0}:{w:0,reps:0};}
 function editSet(id,src,ri,si,n,idx){const line=$("sl_"+id+"_"+idx);if(!line||line.dataset.editing)return;
+  /* con «Serie registrada» a la vista, la pantalla cambia enseguida y se lo llevaria */
+  if(serieTO)return;
   const v=line.querySelector(".v");if(!v)return;
   line.dataset.editing="1";
   const e=EX[id]||{},loaded=e.load===true,cur=setValue(id,src,ri,si);
@@ -4845,8 +4859,10 @@ function reservaCifra(){const ref=$("cifraRef"),st=$("cifraReserva");if(!ref||!s
 reservaCifra();
 /* otra letra o el tamaño de letra del sistema cambian el ancho de "142.5" */
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(reservaCifra).observe(document.querySelector("#cifraRef b"));
-/* ---- HU-24: la misma serie de la ultima vez, y copiarla ---- */
-function previoDe(s){const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-1];return x&&repsDe(x)?x:null;}
+/* ---- HU-24: la misma serie de la ultima vez, y copiarla ----
+   En semana de descarga no se ofrece el peso de antes: hoy toca menos */
+function previoDe(s){if(s.load===true&&descargaHoy(curRoutine))return null;
+  const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-1];return x&&repsDe(x)?x:null;}
 function previoHTML(s){const x=previoDe(s);if(!x)return "";
   const k=ultimaDe(curRoutine,s.id).k,en=(k!==curRoutine&&ROUTINES[k])?" (en "+esc(ROUTINES[k].name)+")":"";
   return `<button type="button" class="previo" onclick="usaPrevio()">Serie ${s.setNo||1} la última vez: <b>${esc(fmtSet(x,s.id))}</b>${en} · <u>usar</u></button>`;}
@@ -5651,7 +5667,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
    de mas, en «Volver a las sugeridas» */
 function techoHTML(id,t){if(!t||!(t.alt||t.banda||t.serie))return "";
   const b=(f,i,x)=>`<button class="exact" onclick="bajoElDedo();${f}">${ic(i,"xs")} ${x}</button>`;
-  return `<div class="exacts techo">${t.banda?b(`cambieDeBanda('${id}')`,"check","Cambié de banda"):""}${t.alt?b(`subeVariante('${id}','${t.alt}')`,"swap","Cambiar a "+esc(shortName(t.alt))):""}${t.serie?b("sumaSerie()","plus","Una serie más, si quieres"):""}</div>`;}
+  return `<div class="exacts techo">${t.banda?b(`cambieDeBanda('${id}')`,"check","Cambié de banda"):""}${t.alt?b(`subeVariante('${id}','${t.alt}')`,"swap","Cambiar a "+esc(shortName(t.alt))):""}${t.serie?b("serieExtra()","plus","Una serie más, si quieres"):""}</div>`;}
 function subeVariante(id,alt){const k=curRoutine,o=origenDe(k,id),antes=swapOf(k,o);
   if(!o||!cambiaEj(k,o,alt)){toast(NO_CUPO_LISTA,7000);return;}
   pintaLista(alt,esc(shortName(alt))+" se queda en esta rutina",()=>setSwap(k,o,antes),id);}
@@ -5661,7 +5677,7 @@ function cambieDeBanda(id){const s=loadSess(),u=lastLog(id),antes=bandaDesde(id)
   if(u&&u.date>=f){const d=dlocal(u.date);d.setDate(d.getDate()+1);f=ds(d);}
   if(!ponBanda(id,f)){toast(NO_CUPO_LISTA,7000);return;}
   pintaLista(id,"Banda nueva: empiezas otra vez en "+repRange(id)[0],()=>ponBanda(id,antes),id);}
-function sumaSerie(){gAdjSets(1);curW=null;curReps=null;renderStep();}
+function serieExtra(){gAdjSets(1);curW=null;curReps=null;renderStep();}
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
 let ejPintado=null;   /* el ejercicio del ultimo paso pintado */
 function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner,pie;
@@ -5765,7 +5781,8 @@ function startTimer(lado){ensureSess(curRoutine,"guided");
   tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
   const upd=()=>{const ms=tEnds-Date.now(),r=Math.max(0,Math.ceil(ms/1000)),tv=$("tv");
     if(tv)tv.textContent=fmtDur(r,s.seconds);
-    if(tu&&lado){const di=r>s.seconds-LADO_S;tu.textContent=di?"Cambia de lado":unidad;tu.parentNode.classList.toggle("lado",di);}
+    if(tu&&lado){const di=r>s.seconds-LADO_S,tx=di?"Cambia de lado":unidad;
+      if(tu.textContent!==tx){tu.textContent=tx;$("dice").textContent=di?tx:"";}tu.parentNode.classList.toggle("lado",di);}
     cuenta321(ms);
     /* con el tiempo exacto y no con el segundo que se lee: a saltos de un
        segundo se paraba tres de cada cuatro pasos */
@@ -5840,12 +5857,13 @@ function holdRecien(){const s=steps[stepi],h=serieRecien&&s.kind==="timer"?holds
 /* al cerrar la sesion s de k, con dos sesiones seguidas aguantando todas las
    series al tiempo de ahora: +paso hasta el techo, y de ahi al escalon siguiente
    con el tiempo del principio. En el ultimo escalon, el techo se mantiene. Una
-   semana de descarga (HU-44) no sube nada ni corta las dos seguidas */
-function subeTiempos(k,s){const out=[],dl=descargas();if(enDescarga(s.date,dl))return out;
+   semana de descarga (HU-44) no sube nada en las de fuerza, y sus dias, a mitad
+   de series, no cortan las dos seguidas */
+function subeTiempos(k,s){const out=[],dl=descargas();if(GYMKEYS.indexOf(k)>=0&&enDescarga(s.date,dl))return out;
   Object.keys(campoSess(s,"holds")).forEach(id=>{const e=EX[id]||{},P=e.progTime;if(!P)return;
     const d=dose(k,id),a=holdsDe(id),n=d.sets*(e.type==="hold_side"?2:1),
-      dias=a.map(h=>h.date).filter((f,i,l)=>l.indexOf(f)===i&&!enDescarga(f,dl)).sort().slice(-2),
-      llena=f=>{const x=a.filter(h=>h.date===f);return x.length>=n&&x.every(h=>h.ok===true&&h.sec===d.holdSec);};
+      llena=f=>{const x=a.filter(h=>h.date===f);return x.length>=n&&x.every(h=>h.ok===true&&h.sec===d.holdSec);},
+      dias=a.map(h=>h.date).filter((f,i,l)=>l.indexOf(f)===i&&(llena(f)||!enDescarga(f,dl))).sort().slice(-2);
     if(dias.length<2||dias[1]!==s.date||!dias.every(llena))return;
     const sube=d.holdSec<P.hasta,sec=sube?Math.min(P.hasta,d.holdSec+P.paso):P.desde,niv=d.nivel+(sube?0:1);
     /* quien volvio atras se queda ahi hasta que lo pida */
@@ -6107,7 +6125,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       <div style="flex:1"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
-      <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
+      <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow${r.sets.length?" series":""}"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
       ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
         :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar sesión</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
@@ -6310,13 +6328,15 @@ function guardaNotaHoy(id,el){if(/[\r\n]/.test(el.value))el.value=el.value.repla
   else if(n)t="Tienes otra rutina a medias: la nota no está guardada.";
   el.rows=n?2:1;if(pie&&pie.textContent!==t)pie.textContent=t;}
 /* la nota de la ultima vez. ll: el registro con series que ya enseña la linea
-   de «La ultima vez». Lo ultimo pudo ser solo un visto, que no trae series: su
-   nota sale con su fecha, o sola en lo que no se anota por series */
+   de «La ultima vez». Lo ultimo pudo ser solo un visto, que no trae series, o
+   de la semana de descarga, que esa linea se salta: su nota sale con su fecha, o
+   sola en lo que no se anota por series */
 function notaVez(id,ll){const a=loadLogs()[id]||[],n=notaDe(ll),q=t=>`<span class="nh">«${esc(t)}»</span>`;
   let u=null;for(let i=a.length-1;i>=0&&!u;i--)if(a[i]&&a[i].k===curRoutine)u=a[i];
-  u=u||a[a.length-1];const v=u&&u!==ll&&!(u.sets||[]).length?notaDe(u):"";
+  u=u||a[a.length-1];const visto=!!u&&!(u.sets||[]).length,
+    v=u&&(visto||esDescarga(u))&&JSON.stringify(u)!==JSON.stringify(ll)?notaDe(u):"";
   if(ll===undefined)return notaDe(u)?`<div class="last">La última vez: ${q(notaDe(u))}</div>`:"";
-  return (n?" · "+q(n):"")+(v?` · el ${diaFicha(u.date)}, sin series: ${q(v)}`:"");}
+  return (n?" · "+q(n):"")+(v?` · el ${diaFicha(u.date)}, ${visto?"sin series":"en descarga"}: ${q(v)}`:"");}
 /* ---- repeticiones en reserva (v35) ----
    Opcional y de un toque: cuantas mas podias hacer al terminar la serie. Se
    guarda como s.rir dentro de la serie, que persistSession copia entera a
@@ -6458,7 +6478,9 @@ function saveSetEdit(id,ri,all){const logs=loadLogs(),arr=logs[id]||[],r=arr[ri]
   if(n)r.note=n;else delete r.note;
   if(sets.length)r.sets=sets;else if(all||!visto)arr.splice(ri,1);
   if(!arr.length)delete logs[id];
-  jset("rp_logs",logs);closePlan();setTimeout(renderHistory,0);
+  /* sin sitio no se guardo nada: la hoja se queda, con lo escrito */
+  if(!jset("rp_logs",logs)){toast("No cupo en el teléfono: la corrección no se guardó.",7000);return;}
+  closePlan();setTimeout(renderHistory,0);
   toast(solo||visto&&!all?(n?`${ic("check","sm")} Nota guardada`:"Nota borrada"):sets.length?`${ic("check","sm")} Series corregidas`:"Registro borrado");}
 
 /* ---------- SETTINGS / REMINDERS ---------- */
@@ -6494,7 +6516,11 @@ function noHagoHTML(){const l=Object.keys(noHaces()).filter(id=>EX[id]&&!EX[id].
       ${of.length?`<div id="ofertaVetos"><div class="fh">Las rutinas de Gimnasio no llevan ${plural(of.length,"este ejercicio","estos ejercicios")}. ¿Los quitamos también de las demás?</div>
         <ul>${of.map(id=>`<li>${esc(EX[id].name)}</li>`).join("")}</ul>
         <div class="ofbtns"><button class="minibtn" onclick="respondeVetos(true)">Quitarlos</button><button class="minibtn" onclick="respondeVetos(false)">Dejarlos</button></div></div>`:""}</div>`;}
-function renderSettings(){
+/* al volver a pintar Ajustes, el foco sigue en lo que se acaba de tocar */
+function renderSettings(){const f=document.activeElement,cual=$("setBody").contains(f)?f.id||f.getAttribute("onclick"):null;
+  pintaSettings();
+  if(cual){const x=Array.from($("setBody").querySelectorAll("[id],[onclick]")).find(e=>(e.id||e.getAttribute("onclick"))===cual);if(x)x.focus({preventScroll:true});}}
+function pintaSettings(){
   let b=`<div id="setEntreno" tabindex="-1"><div class="grouptitle" style="margin-top:2px">Tu entrenamiento</div>
     <div class="field"><div class="fl">Tu objetivo</div>
       <div class="fh">Cambia el ritmo al que te propone subir en cada ejercicio, cuántas series por semana pide cada músculo y cómo te lee Progreso la fuerza y el peso. Cada teléfono guarda el suyo.</div>
@@ -6521,7 +6547,7 @@ function renderSettings(){
       <div class="fh">Mientras haces una rutina, el teléfono no se bloquea. Al salir, vuelve a lo normal.</div></div>
       <div class="toggle ${keepAwakeOn()?'on':''}" id="wakeTog" onclick="toggleKeepAwake()" role="switch" tabindex="0" aria-checked="${keepAwakeOn()?'true':'false'}" aria-label="Mantener la pantalla encendida"><i></i></div></div></div>
     <div class="field"><div class="switch"><div><div class="fl">Avisar al terminar el descanso</div>
-      <div class="fh">Un aviso con vibración si en ese momento estás en otra app.</div></div>
+      <div class="fh">Un aviso del teléfono si en ese momento estás en otra app.</div></div>
       <div class="toggle ${restNotifyOn()?'on':''}" id="restTog" onclick="toggleRestNotify()" role="switch" tabindex="0" aria-checked="${restNotifyOn()?'true':'false'}" aria-label="Avisar al terminar el descanso"><i></i></div></div></div>
     <div class="field" id="setSonido"><div class="fl">Sonido y vibración</div>
       <div class="fh">${SONIDO[sonido()][1]}${navigator.vibrate?"":" Este teléfono no deja que la app vibre: con «Solo vibración» no notarás nada."}</div>
@@ -7159,7 +7185,8 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
   resumeGuided(s.key);return true;}
 window.addEventListener("popstate",function(e){
   barraSorda(DOBLE_MS);   /* «Cerrar», al pie de una hoja, cae sobre el boton fijo del guiado */
-  if(aInicio){try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}return;}
+  /* la entrada donde se cae pudo quedar en manual (se fue al guiado desde ella) */
+  if(aInicio){restaura("auto");try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}return;}
   var iv=$("iaov");if(iv&&iv.classList.contains("show")){cierraHoja("iaov");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){cierraHoja("finov");finRescue=null;hojaCerrada(e.state);return;}
   var pv=$("planov");if(pv&&pv.classList.contains("show")){cierraHoja("planov");restaura("auto");fichaCierra();hojaCerrada(e.state);return;}
@@ -7477,8 +7504,10 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
         ult=lastLogs(id,Math.max(2,R.llenasParaSalir,R.fallosSesiones),logs).filter(r=>!banda||r.date>=banda),ll=ult[0],
         /* las reps del porque, con plural(): la vuelta y el freno pueden pedir una */
         rs=n=>n+" "+plural(n,"rep","reps"),rt=n=>n+" "+plural(n,"repetición","repeticiones");
-  /* HU-45: la serie de mas es desde que se eligio; lo de antes estaba completo sin ella */
-  if(d.hasta&&ll&&ll.date<=masDias(d.hasta,-SALIDA_DIAS))d.sets--;
+  /* HU-45: la serie de mas es desde que se eligio; cada sesion de antes estaba
+     completa sin ella, tambien cuando ya hay otra despues */
+  const conMas=d.sets,masDesde=d.hasta?masDias(d.hasta,-SALIDA_DIAS):"",pedia=r=>masDesde&&r.date<=masDesde?conMas-1:conMas;
+  if(ll)d.sets=pedia(ll);
   if(!ll&&banda&&lastLogs(id,1,logs).length)return {w:0,reps:rng[0],why:"Banda nueva: empieza en "+rt(rng[0])+" y sube desde ahí"};
   /* 1 · primera vez */
   if(!ll||!ll.sets.length)return {w:e.load===true?0:0,reps:rng[0],why:"Primera vez: busca "+rng[0]+" repeticiones limpias",nuevo:true};
@@ -7509,7 +7538,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      quitaria mucho mas (2 kg → 1), se mantiene y solo bajan las reps. Lo que
      solo se ha hecho en descarga ya va con su peso */
   if(!vuelta&&!normal&&descargaHoy(k)){const r=rng[0],
-      real=sinPeso||enDescarga(ll.date)?null:bajarA(id,w1,w1*DESCARGA_PESO,k),
+      real=sinPeso||esDescarga(ll)?null:bajarA(id,w1,w1*DESCARGA_PESO,k),
       bajo=real!=null&&real>=(bajarA(id,w1,w1,k)||w1)*DESCARGA_PESO*(1-R.paronHolgura)-1e-9,w=sinPeso?0:bajo?real:w1;
     return {w:w,reps:r,descarga:true,dolor:duele,
       why:"Semana de descarga"+(duele?" y molestia la última vez":"")+": "+(sinPeso?"solo "+rt(r)
@@ -7593,7 +7622,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      carga en tope+2 o mas (HU-79) no se queda aqui: su «repítelo» no propone
      hacerlo mas dificil, y el techo de 7c ya mantiene esas reps como un logro */
   const N=R.llenasParaSalir;
-  if(!(e.load===false&&r1>=rng[1]+2)&&rangoLleno(e,rng,d,ll,w0)&&!(ult.length>=N&&ult.slice(0,N).every(r=>rangoLleno(e,rng,d,r,w0))))
+  if(!(e.load===false&&r1>=rng[1]+2)&&rangoLleno(e,rng,d,ll,w0)&&!(ult.length>=N&&ult.slice(0,N).every(r=>rangoLleno(e,rng,{sets:pedia(r)},r,w0))))
     return {w:w0,reps:r1,mantiene:true,
       why:"Rango completo con "+(e.load!==true||w0<=0?r1+" repeticiones":fmtW(w0)+" kg × "+r1)+": mantenerlo es un logro, repítelo"};
   /* 6' · el techo (HU-40): sin nada mas pesado que coger (sin carga, o con la
@@ -7605,7 +7634,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      escalones siguen las reglas de abajo y se ofrece una serie mas */
   const mancs=e.load===true?availDB(id,k):null,
         sinMas=e.load===false?!(warmIds()[id]||e.sinPasarTope):!!mancs&&!mancs.some(x=>x>w0+1e-9),
-        pasos=sinMas&&completo&&tope&&!!ult[1]&&rangoLleno(e,rng,d,ult[1],w0)&&ult[1].sets.every(x=>repsDe(x)>=rng[1])?escalon(k,id,d):null,
+        pasos=sinMas&&completo&&tope&&!!ult[1]&&rangoLleno(e,rng,{sets:pedia(ult[1])},ult[1],w0)&&ult[1].sets.every(x=>repsDe(x)>=rng[1])?escalon(k,id,d):null,
         conSerie=x=>pasos&&pasos.serie?Object.assign(x,{serie:true}):x,
         que=!pasos?"":pasos.banda?"Usa una banda más dura":pasos.alt?"Ya dominas este: prueba "+EX[pasos.alt].name:"";
   if(pasos&&R.objetivo==="salud")return Object.assign({w:w0,reps:r1,mantiene:true,masDificil:true},pasos,{
@@ -8164,7 +8193,7 @@ function opcionesRadar(k,o,id,LOGS){return opcionesCambio(k,o,LOGS).filter(x=>x!
 function salidasHTML(x,LOGS,rut){const id=x.id,s=salidaDe(id),n=s?diasDesde(s.date):0,u=lastLogs(id,1,LOGS)[0];let h="";
   if(s){const w=u&&bajadaPendiente(id,u,u.k),d=dmLabel(s.date);
     h='<div class="cs salida">'+(s.accion==="bajar"?"Bajaste el "+d:s.accion==="serie"?"Una serie más desde el "+d:"Lo cambiaste el "+d)
-      +(n>=SALIDA_AVISO?" y sigue estancado: prueba otra salida":w?": la próxima vez, "+fmtC(w)+" kg":"")+'.</div>';
+      +(n>=SALIDA_AVISO?" y sigue estancado: prueba otra salida":w?(descargaViva()&&GYMKEYS.indexOf(u.k)>=0?": al acabar la descarga, ":": la próxima vez, ")+fmtC(w)+" kg":"")+'.</div>';
     if(n<SALIDA_AVISO)return h;}
   const ks=rut.filter(r=>r.ids.indexOf(id)>=0).map(r=>r.k);if(!ks.length)return h;
   const k=rutinaSalida(id,ks,LOGS),o=origenDe(k,id,SIEMPRE),w1=u?Number(u.sets[0].w)||0:0,
