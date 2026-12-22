@@ -164,6 +164,11 @@
         expect([n,app.activa()]).toEqual([2,"routine"]);
         listo(app);tecla(app,"Escape");await app.espera(80);expect([n,app.activa()]).toEqual([2,"routine"]);}
       finally{H.back=atras;recoge(app);}});
+    test("«Volver a la de siempre» no manda el foco al principio de la página ni la mueve",async app=>{
+      try{expect(app.w.adaptaHoy(K,{a:"series",id:E,series:2})).toBe(true);app.w.openRoutine(K);
+        const y=app.w.scrollY;pulsa(app,app.$("#routine .adaptada button"));await app.espera(30);
+        expect([!!app.$("#routine .adaptada"),app.$("#routine").contains(foco(app)),app.w.scrollY]).toEqual([false,true,y]);}
+      finally{app.w.toastFuera();recoge(app);}});
     test("lo que se repinta dentro de una hoja no manda el foco al principio de la página",async app=>{
       const mal=[];
       try{app.w.openRoutine(K);pulsa(app,app.$$("#routine .ex .chip").find(c=>/Cambiar/.test(c.textContent)));await app.espera(30);
@@ -201,5 +206,57 @@
         if(!hs.length||uno>1)mal.push(n+": "+uno+" h1 y "+hs.length+" en total");
         raiz.querySelectorAll(".grouptitle,.blockt,.wkhead .t,.ovhead .t").forEach(x=>{if(!x.matches("h1,h2,h3")&&!x.querySelector("h2,h3"))mal.push(n+": «"+x.textContent.trim().slice(0,30)+"» no es un encabezado");});});
       expect(mal).toEqual([]);});
+  });
+
+  /* ---- lo que se dice en voz alta (#dice) ---- */
+  escenario("Accesibilidad · temporizadores y avisos que se oyen (HU-59)",F.dueno,()=>{
+    const voz=app=>app.texto("#dice"),reloj=(app,v,ms)=>app.ev(v+"=Date.now()+"+ms+";tickFn()");
+    test("el descanso no se lee segundo a segundo: se anuncia al empezar, a los 10 s y al acabar, con lo que sigue",async app=>{
+      try{app.w.openRoutine(K);app.w.startRoutine(E);app.w.renderRest(90);
+        expect(app.$("#guided .ring").querySelectorAll("[aria-live],[role=status],[role=timer]").length).toBe(0);
+        expect(app.$("#guided").closest("[aria-live]")).toBe(null);
+        expect(voz(app)).toContain("Descanso de 90 segundos");expect(voz(app)).toContain("Serie 2 de");
+        const v0=voz(app);reloj(app,"restEnds",60000);reloj(app,"restEnds",11500);expect(voz(app)).toBe(v0);
+        reloj(app,"restEnds",9900);expect(voz(app)).toBe("Quedan 10 segundos");
+        reloj(app,"restEnds",4000);expect(voz(app)).toBe("Quedan 10 segundos");
+        reloj(app,"restEnds",-10);const nom=app.texto("#guided .exname");
+        expect(voz(app)).toContain("Descanso terminado");expect(voz(app)).toContain("Serie 2 de");expect(voz(app)).toContain(nom);
+        /* uno corto no avisa a los 10: se pisaria con el del principio */
+        app.w.renderRest(12);reloj(app,"restEnds",9000);expect(voz(app)).toContain("Descanso de 12 segundos");
+        /* saltado: ya se sabe que acabo, pero no que serie toca */
+        app.w.skipRest();expect(voz(app)).toContain("Serie 3 de");
+        /* salir no deja nada escrito */
+        app.w.clearTimer();expect(voz(app)).toBe("");}
+      finally{recoge(app);}});
+    test("un sostén se anuncia al empezar y al acabar, y su botón no se lleva el foco",async app=>{
+      try{/* la primera rutina con un sosten de dos lados y algo detras */
+        const r=Object.keys(app.ev("ROUTINES")).find(k=>{app.w.openRoutine(k);app.w.startRoutine();return app.ev("stepi=steps.findIndex((x,i)=>x.side==='izq'&&!!steps[i+2])")>=0;});
+        expect(!!r).toBe(true);app.w.renderStep();
+        expect(app.$("#guided .ring").querySelectorAll("[aria-live],[role=status],[role=timer]").length).toBe(0);
+        const seg=app.ev("steps[stepi].seconds");pulsa(app,app.$("#startT"));await app.espera(30);
+        expect(voz(app)).toContain("Cuenta en marcha: "+seg+" segundos");
+        const f=foco(app);expect([app.$("#guided").contains(f),visible(app,f)]).toEqual([true,true]);
+        reloj(app,"tEnds",-10);expect(voz(app)).toBe("Cambia de lado");
+        reloj(app,"tEnds",-10);expect(voz(app)).toMatch(/Descanso de \d+ segundos|Serie \d+ de/);
+        /* una cuenta larga se dice en minutos */
+        app.ev("stepi=steps.findIndex(x=>x.kind==='timer');steps[stepi].seconds=300");app.w.renderStep();app.w.startTimer();
+        expect(voz(app)).toContain("5 minutos");}
+      finally{recoge(app);}});
+    test("al corregir una serie o escribir una cifra, el foco vuelve a esa serie o a esa cifra",async app=>{
+      try{app.w.openRoutine(K);app.w.startRoutine(E);app.w.apuntaSerie(E,20,8,null,0);app.w.apuntaSerie(E,22.5,8,null,1);app.w.renderStep();
+        const v=()=>app.$$("#guided .setline .v")[1];pulsa(app,v());expect(foco(app).id).toBe("se_w");
+        tecla(app,"Enter");await app.espera(30);expect(foco(app)===v()).toBe(true);
+        for(const id of ["lw","lr"]){pulsa(app,app.$("#"+id));expect(foco(app).id).toBe("numin");
+          tecla(app,"Enter");await app.espera(30);expect(foco(app).id).toBe(id);}}
+      finally{recoge(app);}});
+    test("un aviso se queda lo que cuesta leerlo: 4 s o más, y más cuanto más largo",async app=>{
+      const t=app.$("#toast"),T=app.w.setTimeout,ms=[];
+      try{app.w.setTimeout=function(f,n){ms.push(n);return T.apply(app.w,arguments);};
+        const dura=x=>{ms.length=0;app.w.toast(x);return Math.max(...ms);};
+        const corto=dura("Listo"),largo=dura("<b>Una</b> "+"palabra ".repeat(20)),mas=dura("palabra ".repeat(30));
+        expect(corto>=4000).toBe(true);expect(largo>corto&&mas>largo).toBe(true);
+        /* el codigo del icono no es texto: no alarga */
+        expect(dura(app.ev('ic("check","sm")')+" Listo")).toBe(corto);}
+      finally{app.w.setTimeout=T;app.w.toastFuera();t.classList.remove("show");}});
   });
 })();

@@ -2431,7 +2431,7 @@ const RICON={postura_completa:"posture",postura_movilidad:"mobility",cuello_rost
   salud_fuerza_a:"legs",salud_fuerza_b:"pull",salud_equilibrio:"mobility"};
 function routIcon(k){const r=ROUTINES[k];
   return RICON[k]||((r&&r.cls==="n")?"neck":(r&&r.cls==="g")?"dumbbell":"posture");}
-/* aviso flotante. fin (v36) es para el aviso con boton: se llama al cerrarse,
+/* aviso flotante. Sin ms, lo que cuesta leerlo: 4 s o mas (HU-59). fin (v36) es para el aviso con boton: se llama al cerrarse,
    por tiempo o porque otro aviso lo pisa, y ahi caduca lo que el boton hacia.
    pr: el de un record, con su propio gesto (HU-74) */
 let toastT=null,toastFin=null;
@@ -2444,7 +2444,7 @@ function toast(html,ms,fin,pr){const el=$("toast");if(!el)return;
   el.innerHTML=/class="tmsg"/.test(html)?html:m?m[1]+'<span class="tmsg">'+m[2]+"</span>":'<span class="tmsg">'+html+"</span>";
   el.classList.add("show");el.classList.toggle("conboton",!!el.querySelector(".tact"));el.classList.toggle("pr",!!pr);toastFin=fin||null;
   colocaAviso(el,!!fin);
-  clearTimeout(toastT);toastT=setTimeout(()=>{toastCierra();el.classList.remove("show");},ms||2600);}
+  clearTimeout(toastT);toastT=setTimeout(()=>{toastCierra();el.classList.remove("show");},ms||Math.max(4000,60*el.textContent.trim().length));}
 /* el aviso con boton, en el guiado, arriba, bajo la barra: abajo su boton
    caia sobre "Registrar serie", el + o "Nota fija", y un toque ahi deshacia.
    Si ahi tambien pisa un control (pagina desplazada hasta la ultima serie),
@@ -2631,19 +2631,26 @@ function enfocaTitulo(caja){const t=caja.querySelector(".ovhead .t,h1,h2");if(!t
    la pagina. Se llama ANTES de cambiar nada y mira al acabar el turno: si quien
    pinto ya lo puso en su sitio no hace nada; si no, va al mismo control recien
    pintado o, si ya no esta, al titulo de lo que se ve. de: a donde volver.
-   A un campo no: con el dedo abriria el teclado */
-let focoT=0,focoDe=null,focoVista=false;
-function cuidaFoco(de){const f=de||document.activeElement;
+   A un campo de escribir no: con el dedo abriria el teclado.
+   en: el bloque que se repinta. Si el control ya no esta, el foco va al que
+   queda en su sitio dentro del bloque, o al bloque, sin mover la pagina */
+let focoT=0,focoDe=null,focoVista=false,focoEn=null;
+const enfocables=b=>Array.from(b.querySelectorAll('button,a[href],select,input:not([type=file]),[tabindex="0"]')).filter(x=>!x.disabled&&x.getClientRects().length);
+function cuidaFoco(de,en){const f=de||document.activeElement,b=en&&$(en);
+  if(b&&f&&b.contains(f))focoEn={id:en,i:Math.max(0,enfocables(b).indexOf(f))};
   if(f&&f!==document.body&&(de||!focoDe))focoDe=f;
   if((focoDe||focoVista)&&!focoT)focoT=setTimeout(ponFoco,0);}
-function ponFoco(){const de=focoDe,otra=focoVista,a=hojaArriba(),caja=a?$(a.id):document.querySelector(".view.active"),f=document.activeElement;
-  focoT=0;focoDe=null;focoVista=false;
+function ponFoco(){const de=focoDe,otra=focoVista,en=focoEn,a=hojaArriba(),caja=a?$(a.id):document.querySelector(".view.active"),f=document.activeElement;
+  focoT=0;focoDe=focoEn=null;focoVista=false;
   if($("bienvenida").classList.contains("show")||caja.contains(f)||$("toast").contains(f))return;
   if(!otra&&f&&f!==document.body&&!f.closest("[inert]"))return;
-  const seVe=x=>x.getClientRects().length>0,k=x=>[x.id,x.getAttribute("onclick"),x.dataset.ex].join("|"),
-    igual=!de||otra||de.matches("input,textarea,select")?null:caja.contains(de)&&seVe(de)?de
+  const seVe=x=>x.getClientRects().length>0,k=x=>[x.id,x.getAttribute("onclick")||(x.tagName==="SELECT"?x.getAttribute("onchange"):""),x.dataset.ex].join("|"),
+    igual=!de||otra||de.matches("input:not([type=range]),textarea")?null:caja.contains(de)&&seVe(de)?de
       :k(de)==="||"?null:Array.from(caja.querySelectorAll(de.tagName)).find(x=>k(x)===k(de)&&seVe(x));
-  if(igual)igual.focus({preventScroll:true});else enfocaTitulo(caja);}
+  if(igual){igual.focus({preventScroll:true});return;}
+  const b=en&&!otra&&$(en.id),l=b&&caja.contains(b)&&seVe(b)?enfocables(b):null;
+  if(!l){enfocaTitulo(caja);return;}
+  if(!l.length)b.tabIndex=-1;(l[Math.min(en.i,l.length-1)]||b).focus({preventScroll:true});}
 document.addEventListener("click",()=>cuidaFoco(),true);
 /* Escape es la X de la hoja de encima, una vez: el segundo se iria una pantalla mas */
 document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.repeat||e.isComposing)return;
@@ -2861,9 +2868,16 @@ function cuenta321(ms){const r=Math.ceil(ms/1000);if(r<1||r>=ticR)return;ticR=r;
   if(r*1000-ms>TARDE_MS||sonido()!=="todo")return;
   prime();if(actx&&actx.state==="running")tono([[660,0,.09,.2]]);}
 let tickFn=null,tEnds=0,restEnds=0;
+/* lo que oye quien usa lector (HU-59): #dice, una frase en cada momento que
+   importa y nunca la cuenta entera. Va DESPUES de pintar: clearTimer lo vacia */
+function dice(t){$("dice").textContent=t;}
+const hablado=t=>t.replace("/"," de ").replace(/ · /g,", "),
+  durHablada=s=>s<120?s+" segundos":Math.floor(s/60)+" minutos"+(s%60?" y "+s%60+" segundos":"");
+let diezV=false;
+function quedan10(ms,total){const r=Math.ceil(ms/1000);if(diezV||total<=15||r>10||r<3)return;diezV=true;dice("Quedan "+r+" segundos");}
 /* tambien la confirmacion de 300 ms de logSet: salir, retroceder o saltar
    en esa ventana la cancela, como si se saliera durante el descanso */
-function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;$("dice").textContent="";
+function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;dice("");
   if(serieTO){clearTimeout(serieTO);serieTO=null;}}
 /* al volver del segundo plano el navegador frena los intervalos: se recalcula
    contra el reloj en vez de ir restando de uno en uno */
@@ -4856,7 +4870,8 @@ function saveSet(id,src,ri,si,n){
   if(src==="s"){const c={};if(nw!=null)c.w=nw;if(nr!=null)c.reps=nr;ponSerie(id,si,c);}
   else logsWrite(logs=>{const rec=(logs[id]||[])[ri];
     if(rec&&rec.sets&&rec.sets[si]){if(nw!=null)rec.sets[si].w=nw;if(nr!=null)rec.sets[si].reps=nr;}});
-  renderStep();}
+  renderStep();
+  const l=$("sl_"+id+"_"+si);if(l)l.querySelector(".v").focus({preventScroll:true});}
 /* Borrar una serie es un toque, y con prisa y las manos sudadas un toque
    fallido la borraba sin aviso, y con ella records, 1RM e indice de fuerza.
    No pide confirmacion (DISENO 10 guarda confirm() para lo grave): se
@@ -5156,7 +5171,7 @@ function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
     i.outerHTML=isW?`<b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b>`
                    :`<b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b>`;};
   i.addEventListener("blur",commit);
-  i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();}});}
+  i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();$(isW?"lw":"lr").focus({preventScroll:true});}});}
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]);}
 /* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----
    "next:gym" o "next:casa" en rp_plan: ese dia toca la que sigue, en el orden de
@@ -6057,17 +6072,19 @@ function fmtDur(sec,total){return (total!=null?total:sec)>=120
    LADO_S segundos (HU-31) */
 const LADO_S=5;
 function startTimer(lado){ensureSess(curRoutine,"guided");
-  const s=steps[stepi],C=2*Math.PI*90,btn=$("startT"),tu=$("tu"),unidad=tu?tu.textContent:"";ticR=4;
+  const s=steps[stepi],C=2*Math.PI*90,btn=$("startT"),tu=$("tu"),unidad=tu?tu.textContent:"",foco=btn&&document.activeElement===btn;ticR=4;diezV=false;
   /* con la cuenta en marcha no hay nada que tocar: se va la barra entera. En un
      sosten queda «Paré antes» (HU-41), en el sitio de «Iniciar» y con su guarda */
   if(btn&&esHold(s.id))btn.parentNode.innerHTML=`<button class="gbtn sec" id="pareT" onclick="bajoElDedo();pareAntes()">Paré antes</button>`;
   else if(btn)btn.style.display=btn.parentNode.style.display="none";
+  if(foco&&$("pareT"))$("pareT").focus({preventScroll:true});
+  if(!lado)dice("Cuenta en marcha: "+durHablada(s.seconds));
   tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
   const upd=()=>{const ms=tEnds-Date.now(),r=Math.max(0,Math.ceil(ms/1000)),tv=$("tv");
     if(tv)tv.textContent=fmtDur(r,s.seconds);
     if(tu&&lado){const di=r>s.seconds-LADO_S,tx=di?"Cambia de lado":unidad;
-      if(tu.textContent!==tx){tu.textContent=tx;$("dice").textContent=di?tx:"";}tu.parentNode.classList.toggle("lado",di);}
-    cuenta321(ms);
+      if(tu.textContent!==tx){tu.textContent=tx;dice(di?tx:"");}tu.parentNode.classList.toggle("lado",di);}
+    cuenta321(ms);quedan10(ms,s.seconds);
     /* con el tiempo exacto y no con el segundo que se lee: a saltos de un
        segundo se paraba tres de cada cuatro pasos */
     if(arc)arc.style.strokeDashoffset=(C*(1-Math.max(0,ms)/1000/s.seconds)).toFixed(1);
@@ -6144,7 +6161,7 @@ function nextStepLabel(){const n=steps[stepi+1];if(!n)return "Última serie";
   const mismo=n.id===steps[stepi].id;
   return (mismo?"Sigue: ":"Después: ")+n.label.replace(" · cada lado","")+
     (mismo?"":" · "+n.name);}
-function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;restR=sec;restEnds=Date.now()+sec*1000;
+function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;diezV=false;restR=sec;restEnds=Date.now()+sec*1000;
   /* mientras descansa, el paso guardado es la serie que viene: el aviso de fin
      de descanso (#retomar) abre ahi. Solo hay descanso con otra serie detras */
   touchSess(Math.min(stepi+1,steps.length-1),t);
@@ -6154,9 +6171,10 @@ function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;restR=sec;restEnds=Da
     <div class="ring rest"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="rarc" cx="100" cy="100" r="90" stroke="var(--energy-strong)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
-      <div class="val"><b id="rv" aria-live="polite">${fmtDur(restR,sec)}</b><span>${sec>=120?"minutos":"segundos"}</span></div></div>
+      <div class="val"><b id="rv">${fmtDur(restR,sec)}</b><span>${sec>=120?"minutos":"segundos"}</span></div></div>
     ${holdRecien()}<div class="nextup">${esc(nextStepLabel())}</div>`,{info:false,rest:true,
     pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
+  dice("Descanso de "+durHablada(sec)+". "+hablado(nextStepLabel()));
   const arc=$("rarc"),CC=2*Math.PI*90;
   const upd=()=>{const ms=restEnds-Date.now();restR=Math.max(0,Math.ceil(ms/1000));const el=$("rv");
     if(el)el.textContent=fmtDur(restR,sec);
@@ -6166,13 +6184,13 @@ function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;restR=sec;restEnds=Da
     if(rg){rg.classList.toggle("last",restR<=5&&restR>0);
       /* el ultimo paso antes de cero: van cada 250 ms, con margen por si uno llega antes */
       rg.classList.toggle("end",ms>0&&ms<=300);}
-    cuenta321(ms);
+    cuenta321(ms);quedan10(ms,sec);
     if(restR<=0){clearTimer();beep();restDone();barraSorda(QUIETO_MS);advance();}};
   tickFn=upd;tId=setInterval(upd,250);
   if(document.hidden)avisoVivo();}   /* un sosten que acabo con la app fuera */
 function skipRest(){clearTimer();clearRestNotif();advance();}
 /* t: la hora de lo que se acaba de hacer; el descanso que se agota solo no la trae */
-function advance(t){clearTimer();const prev=steps[stepi];stepi++;
+function advance(t){clearTimer();const prev=steps[stepi],descanso=!!$("rarc");stepi++;
   /* gVidOn es global: sin resetearlo, si dejabas un video abierto y avanzabas,
      el primer toque de "Ver video" del ejercicio siguiente no abria nada */
   if(prev&&(stepi>=steps.length||steps[stepi].id!==prev.id)){gInfoOpen=null;gVidOn=false;}
@@ -6184,7 +6202,8 @@ function advance(t){clearTimer();const prev=steps[stepi];stepi++;
   if(stepi>=steps.length){alFinal();return;}renderStep();
   /* HU-66: en un sosten de un lado, el derecho arranca solo al terminar el
      izquierdo: un toque menos por serie */
-  if(otroLado(prev,steps[stepi]))startTimer(true);}
+  if(otroLado(prev,steps[stepi]))startTimer(true);
+  else dice((descanso?"Descanso terminado. ":"")+hablado(steps[stepi].label)+", "+steps[stepi].name);}
 /* ilustracion de la pantalla de fin: fuera de la rejilla de 24, se dibuja
    sola al entrar. Con una sesion a medias (f < 1) el anillo se queda en lo
    hecho: el avance se ve sin leer */
@@ -7319,7 +7338,7 @@ function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
       +(pens?`<div class="qwhy" role="status">${ic("bulb","xs")} Pensando…</div><button class="btn sec" onclick="iaCancelarPeticion()">Cancelar</button>`
             :`<button class="btn${voz?" sec":""}" onclick="iaEnviar()">${ic("check","sm")} Entender lo dictado</button><button class="btn sec" onclick="iaCerrar()">Cancelar</button>`)
       +`<div class="fh">Se envía solo este texto, la lista de tus ejercicios y la unidad de peso.</div>`;}
-  b.innerHTML=h;
+  cuidaFoco();b.innerHTML=h;
   if(arriba){b.scrollTop=0;const c=b.closest(".ovcard");if(c)c.scrollTop=0;}}
 /* el aviso de un error al guardar puede quedar arriba, fuera de la vista */
 function iaMuestraAviso(){const a=$("iaBody").querySelector("[role=alert]");if(!a)return;
@@ -7531,7 +7550,7 @@ function iaFinHTML(){const f=iaF;if(!f)return "";
   if(f.fase==="listo")return (f.r.consulta?iaConsultaHTML():"")
     +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente${f.r.titular?": <b>"+esc(f.r.titular)+"</b>":""}${f.r.puntos.length?`<ul class="iapts">${f.r.puntos.map(p=>`<li>${ic(IA_ICONO[p.tipo],"xs")}<span>${esc(p.texto)}</span></li>`).join("")}</ul>`:""}</div>`;
   return iaErrorHTML(f)+(iaDisponible()?`<button class="minibtn" onclick="iaComentar()">${ic("bulb","sm")} Comentario del asistente</button>`:"");}
-function iaFinPinta(){const b=$("iaFinBox");if(b){const h=iaFinHTML();if(b.innerHTML!==h)b.innerHTML=h;}}
+function iaFinPinta(){const b=$("iaFinBox");if(b){const h=iaFinHTML();if(b.innerHTML!==h){cuidaFoco(null,"iaFinBox");b.innerHTML=h;}}}
 async function iaComentar(){const f=iaF;if(!f||f.fase==="pensando"||!iaDisponible()||performance.now()-f.t0<DOBLE_MS)return;
   const n=++f.n,ctrl=new AbortController(),ses=iaSesionFin(f.k,f.ids);let r=null,e=null;
   f.ctrl=ctrl;f.fase="pensando";f.error="";f.tipo=null;iaFinPinta();
@@ -7668,7 +7687,7 @@ function iaRevHTML(LOGS){if(!iaClave()||!iaConsentido()||!iaRevActiva()||enDesca
   if(!e&&!hay||!iaRevDias(sinDiasDescarga(logs)))return "";
   return caja(e+(hay?`<div class="expl">Mira tus series por músculo y, si hace falta, propone una más o una menos en algún ejercicio. Tú decides cada cambio.</div>
     <button class="minibtn" onclick="iaRevisar()">${ic("bulb","sm")} Revisar mis series</button>`:""));}
-function iaRevPinta(){const b=$("iaRevCaja");if(b){const h=iaRevHTML();if(b.innerHTML!==h)b.innerHTML=h;}}
+function iaRevPinta(){const b=$("iaRevCaja");if(b){const h=iaRevHTML();if(b.innerHTML!==h){cuidaFoco(null,"iaRevCaja");b.innerHTML=h;}}}
 async function iaRevisar(){const R=iaR;if(R.fase==="pensando"||!iaDisponible()||iaRevGuardada()||iaRevDoble())return;
   const D=iaRevDatos();
   if(!D.filas.length){R.error="No hay ejercicios que el asistente pueda usar contigo.";iaRevPinta();return;}
@@ -7930,8 +7949,8 @@ async function iaPregEnviar(){const d=iaD;if(!d||d.modo!=="pregunta"||d.fase==="
 /* los botones del asistente se muestran u ocultan solos al ir y volver la
    red, y al cambiar la clave, el permiso o el tope */
 function iaRefresca(){const e=$("iaEstado");if(e)e.textContent=iaEstadoTexto();
-  const b=$("iaDictarBox");if(b){const h=iaBotonDictar();if(b.innerHTML!==h)b.innerHTML=h;}
-  const q=$("iaPregBox");if(q){const h=iaBotonPreg(q.dataset.ex);if(q.innerHTML!==h)q.innerHTML=h;}
+  const b=$("iaDictarBox");if(b){const h=iaBotonDictar();if(b.innerHTML!==h){cuidaFoco();b.innerHTML=h;}}
+  const q=$("iaPregBox");if(q){const h=iaBotonPreg(q.dataset.ex);if(q.innerHTML!==h){cuidaFoco();q.innerHTML=h;}}
   iaFinPinta();iaRevPinta();}
 window.addEventListener("online",()=>iaRefresca());
 window.addEventListener("offline",()=>iaRefresca());
@@ -8852,7 +8871,7 @@ function pintaFotos(){const todas=loadFotos(),l=todas.filter(f=>f.pose===verF.po
       l.filter(x=>x!==otra).map(x=>`<option value="${x.id}"${x===f?" selected":""}>${diaFoto(x)}</option>`).join("")}</select></label>`,
     img=(f,c)=>`<img class="${c}" data-id="${f.id}" alt="${poseN(f.pose)}, ${diaFoto(f)}">`,
     quita=f=>`<button type="button" class="minibtn danger" onclick="quitaFoto('${f.id}')">Quitar la del ${diaFoto(f)}</button>`;
-  $("planBody").innerHTML=`<div class="fotobts" role="group" aria-label="Pose">${POSES.filter(p=>todas.some(f=>f.pose===p[0])).map(([k,n])=>
+  cuidaFoco(null,"planBody");$("planBody").innerHTML=`<div class="fotobts" role="group" aria-label="Pose">${POSES.filter(p=>todas.some(f=>f.pose===p[0])).map(([k,n])=>
       `<button type="button" class="minibtn${k===verF.pose?" on":""}" aria-pressed="${k===verF.pose}" onclick="fotosPose('${k}')">${n}</button>`).join("")}</div>
     <div class="fcmp${a?"":" una"}" id="fcmp"${a?' onpointerdown="fotoArrastra(event)" onpointermove="if(event.buttons)fotoArrastra(event)"':""}>${img(b,"fdes")}${a?img(a,"fant")+"<i></i>":""}</div>
     ${a?`<input type="range" class="fcmpr" id="fcmpR" min="0" max="100" value="50" aria-label="Deslizar entre la foto de antes y la de después" oninput="fotoRaya(+this.value)">

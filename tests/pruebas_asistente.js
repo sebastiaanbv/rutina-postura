@@ -52,6 +52,8 @@
       .concat(json===undefined?[]:[{type:"text",text:typeof json==="string"?json:JSON.stringify(json)}]),
     stop_reason:o.stop||"end_turn",stop_details:o.detalles||null,usage:o.usage||{input_tokens:1200,output_tokens:300}};};
   const tab=(app,v)=>app.$('.nav .tab[data-v="'+v+'"]').click();
+  /* como con el teclado: con el foco en el boton que se toca */
+  const enfocaYtoca=b=>{b.focus({preventScroll:true});b.click();};
   const boton=(app,txt,sel)=>app.$$((sel||"#setBody")+" button").find(b=>b.textContent.replace(/\s+/g," ").trim().indexOf(txt)>=0);
   const ultimoToast=app=>app.texto("#toast");
   async function exportar(app){const n=app.w.__descargas.length;app.w.exportData();
@@ -1110,6 +1112,12 @@
       /* sin red, lo ya dicho se queda */
       sinRed(app,true);try{expect(puntosFin(app)).toHaveLength(1);}finally{sinRed(app,false);}});
 
+    test("al pedirlo, cancelarlo y llegar, el foco se queda en su bloque (HU-59)",async app=>{
+      await hastaFin(app,conIA(F.dueno));await app.espera(30);const esta=n=>expect([n,cajaFin(app).contains(app.doc.activeElement)]).toEqual([n,true]);
+      falsa(app,()=>new Promise(()=>{}));enfocaYtoca(botonFin(app));await app.espera(30);esta("pidiendo");
+      enfocaYtoca(boton(app,"Cancelar","#iaFinBox"));await app.espera(30);esta("cancelado");
+      falsa(app,com());enfocaYtoca(botonFin(app));await app.hasta(()=>app.ev("iaF.fase")==="listo",3000,"el comentario");await app.espera(30);esta("contestado");});
+
     test("también al terminar desde la hoja «Finalizar rutina» y al cerrar la de otro día, con los datos de esa sesión",async app=>{
       await app.arrancar(conIA(F.dueno));app.w.openRoutine(K);app.ev("joinSessionLog('"+K+"',null)");app.w.apuntaSerie(PB,26,8,null,null);
       app.w.openFinish();app.w.confirmFinish();
@@ -1165,6 +1173,17 @@
       await hay(conIA(F.dueno),true);
       sinRed(app,true);try{expect(cajaRev(app).innerHTML).toBe("");}finally{sinRed(app,false);}
       expect(!!boton(app,"Revisar mis series","#iaRevCaja")).toBe(true);});
+
+    test("al pedirla, al llegar, con «Aplicar», «Ahora no» y la vuelta atrás, el foco se queda en la revisión y la página no se mueve (HU-59)",async app=>{
+      await verRev(app,conIA(F.dueno));await app.espera(30);const d=app.doc.documentElement;let y=0;
+      const toca=async(b,n)=>{suelta(app);b.focus({preventScroll:true});y=app.w.scrollY;enfocaYtoca(b);await app.espera(30);expect([n,cajaRev(app).contains(app.doc.activeElement)]).toEqual([n,true]);
+        /* abajo del todo, un bloque mas corto si puede recortar el desplazamiento */
+        expect([n,Math.abs(app.w.scrollY-Math.min(y,d.scrollHeight-d.clientHeight))<2]).toEqual([n,true]);};
+      let llega=null;falsa(app,()=>new Promise(r=>{llega=r;}));await toca(boton(app,"Revisar mis series","#iaRevCaja"),"pedida");
+      const s=app.w.dose(GP,HS).sets;llega(rev([prop(K,PB,4,5),prop(GP,HS,s,s+1)]));await app.hasta(()=>filasRev(app).length>0,3000,"las propuestas");await app.espera(30);
+      expect(cajaRev(app).contains(app.doc.activeElement)).toBe(true);
+      await toca(accion(app,0,"Aplicar"),"aplicada");await toca(accion(app,0,"Volver a las sugeridas"),"vuelta atrás");
+      await toca(accion(app,0,"Aplicar"),"aplicada otra vez");while(boton(app,"Ahora no","#iaRevCaja"))await toca(boton(app,"Ahora no","#iaRevCaja"),"ahora no");});
 
     test("una vez por semana: pedida, no se vuelve a ofrecer hasta la semana siguiente, y se conserva al cerrar la app",async app=>{
       const f=await revisa(app,conIA(F.dueno),[prop(K,PB,4,5)]);
