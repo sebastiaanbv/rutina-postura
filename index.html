@@ -527,6 +527,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      primera vez estorba la trigesima. */
   @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @keyframes ckpop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+  @keyframes prpop{from{transform:scale(.5)}}
+  @keyframes prluz{40%{opacity:.5}}
   @keyframes flash{from{background:var(--primary-tint)}to{background:transparent}}
   @keyframes drawring{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:var(--fin,0)}}
   /* la serie recien registrada, en la confirmacion (entraSerie, HU-71) */
@@ -535,6 +537,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ex.justdone{animation:flash var(--dur-ring) linear}
   .setline.pr{background:var(--energy-tint);border-color:var(--energy);flex-wrap:wrap;row-gap:2px}
   .setline.pr .n{color:var(--energy-ink)}
+  /* al registrarla se ilumina un momento (HU-74): una capa ambar entre el fondo
+     y el texto, que solo cambia de opacidad y acaba dentro de la confirmacion */
+  .setline.pop.pr{position:relative;isolation:isolate}
+  .setline.pop.pr::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+    background:var(--energy);opacity:0;pointer-events:none;animation:prluz var(--dur-pop) linear}
   /* que se supero va en su propia linea, bajo el valor: a 360 px no cabe al
      lado de "32.5 kg × 6 · reserva 2" sin partir los dos */
   /* no es un control: la X de 44 px (HU-54) baja 10 px por su linea, y sin
@@ -562,6 +569,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .toast.arriba{bottom:auto;top:calc(66px + env(safe-area-inset-top));transform:translateY(-16px)}
   .toast.arriba.show{transform:translateY(0)}
   .toast .ic{color:var(--energy-hero);flex:0 0 auto}
+  /* el del record (HU-74): el trofeo salta mientras el aviso entra */
+  .toast.pr .ic{animation:prpop var(--dur-pop) var(--ease-spring)}
   /* serie borrada (v36): la X en rojo, porque el ambar es logro, y el unico
      boton que ha tenido un aviso. Tocar el resto del aviso no hace nada (el
      Deshacer sigue ahi); el aviso sin boton se cierra al tocarlo (toastToca).
@@ -2205,16 +2214,17 @@ const RICON={postura_completa:"posture",postura_movilidad:"mobility",cuello_rost
 function routIcon(k){const r=ROUTINES[k];
   return RICON[k]||((r&&r.cls==="n")?"neck":(r&&r.cls==="g")?"dumbbell":"posture");}
 /* aviso flotante. fin (v36) es para el aviso con boton: se llama al cerrarse,
-   por tiempo o porque otro aviso lo pisa, y ahi caduca lo que el boton hacia */
+   por tiempo o porque otro aviso lo pisa, y ahi caduca lo que el boton hacia.
+   pr: el de un record, con su propio gesto (HU-74) */
 let toastT=null,toastFin=null;
-function toast(html,ms,fin){const el=$("toast");if(!el)return;
+function toast(html,ms,fin,pr){const el=$("toast");if(!el)return;
   toastCierra();
   /* el icono va aparte y el texto en UN solo hijo: suelto, cada <b> era otra
      columna del flex y con la letra grande el aviso se partia en dos. El
      aviso con boton ya llega asi (icono, .tmsg y el boton) */
   const m=/^\s*(<svg[\s\S]*?<\/svg>)\s*([\s\S]*)$/.exec(html);
   el.innerHTML=/class="tmsg"/.test(html)?html:m?m[1]+'<span class="tmsg">'+m[2]+"</span>":'<span class="tmsg">'+html+"</span>";
-  el.classList.add("show");el.classList.toggle("conboton",!!el.querySelector(".tact"));toastFin=fin||null;
+  el.classList.add("show");el.classList.toggle("conboton",!!el.querySelector(".tact"));el.classList.toggle("pr",!!pr);toastFin=fin||null;
   colocaAviso(el,!!fin);
   clearTimeout(toastT);toastT=setTimeout(()=>{toastCierra();el.classList.remove("show");},ms||2600);}
 /* el aviso con boton, en el guiado, arriba, bajo la barra: abajo su boton
@@ -2442,11 +2452,12 @@ function markPR(id,w,reps,i){const sv=sessActive(curRoutine)?loadSess():null;
   /* si no cabe, el aviso de "No cupo" no lo tapa el de record */
   if(!jset("rp_session",sv)){prSinGuardar[id]=1;avisoLleno();return;}
   const e=EX[id]||{},u=e.unit||"kg",marca=(w>0)?fmtC(w)+" "+u+" \u00d7 "+reps:reps+" reps";
-  /* nivel 1 no lanza aviso flotante ni vibra distinto: se ve en la propia serie y ya. Con
+  /* la marca ya esta guardada: lo que sigue es solo para verla y sentirla.
+     Nivel 1 no lanza aviso flotante ni vibra distinto: se ve en la propia serie y ya. Con
      un aviso con boton a la vista (Deshacer, HU-54) tampoco el de nivel 2:
      lo cerraria y la serie borrada ya no se podria recuperar */
   if(lvl>=2)Mov.vibra("record");
-  if(lvl>=2&&!toastFin)toast(ic("trophy","sm")+" R\u00e9cord en "+esc(shortName(id))+": <b>"+marca+"</b>");}
+  if(lvl>=2&&!toastFin)toast(ic("trophy","sm")+" R\u00e9cord en "+esc(shortName(id))+": <b>"+marca+"</b>",0,null,true);}
 /* borrar o corregir una serie de hoy rehace los records de ese ejercicio:
    cada serie se vuelve a medir contra el historial y las anteriores. Sin
    esto la marca seguia en una serie borrada, o en una que ya no lo es, y

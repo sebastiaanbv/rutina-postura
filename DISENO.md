@@ -622,7 +622,7 @@ Lo que se celebra, y cuánto dura. Nada pasa de medio segundo.
 | Registras una serie | El botón dice «Serie registrada» y, a la vez, la línea entra en su sitio con un gesto de 240 ms. Después avanza el contador |
 | Se acaba el descanso | El anillo late cinco veces en los últimos segundos y para; al llegar a cero destella una vez, y la serie entra sin esperarlo |
 | Completas un ejercicio | El visto rebota, la fila destella casi medio segundo, encoge, y el anillo avanza |
-| Bates un récord | La propia serie se pinta en ámbar con el trofeo y qué superaste. Si además es nuevo máximo de 1RM estimado, aviso flotante con el ejercicio y la marca |
+| Bates un récord | La propia serie se pinta en ámbar con el trofeo y qué superaste, y se ilumina un instante al registrarla. Si además es nuevo máximo de 1RM estimado, aviso flotante con el ejercicio y la marca, con el trofeo dando un salto, y su propia vibración |
 | Terminas la rutina | Ilustración que se dibuja sola, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
 | Empieza una semana | Inicio cierra la anterior con una línea de cifras y una frase, en texto normal: ni ámbar, que ya salió al cumplirla, ni rojo si no se llegó. Si no se llegó dice cuánto se hizo, y «0 de 3» no se escribe nunca |
 | Terminas con ejercicios sin hacer | Antes, el aviso con lo que falta. Si terminas así, el anillo se dibuja solo hasta lo hecho y dice «Guardada · X de Y ejercicios»: nunca «Completada» |
@@ -697,6 +697,15 @@ que la confirmación enseñara la serie y que el final del descanso se notara si
     la vibración, que en iOS no existe. Ahora «Serie registrada» se queda los mismos 300 ms, sin encoger.
   - **Cinco latidos y un destello.** El anillo latía sin fin; ahora va y vuelve cinco veces, para, y destella
     en el último paso de la cuenta, que acaba justo en cero: así el destello no retrasa nada.
+
+**Un récord se distingue de un aviso cualquiera** (HU-74). La regla de qué es récord no cambia (§12);
+cambia que se note, y sigue sin haberlo la primera vez que se hace un ejercicio.
+  - **Dos niveles, dos medidas.** El menor solo ilumina su serie; el de fuerza añade el aviso con el trofeo
+    que salta y la vibración propia. Los demás avisos quedan como estaban.
+  - **La luz es una capa ámbar que solo cambia de opacidad**, entre el fondo y el texto. La historia proponía
+    `--energy-tint`, pero ese ya es el fondo de la línea y no se veía: va con `--energy`.
+  - **Todo cabe en los 300 ms de la confirmación** y llega con el récord ya guardado: quien no mira la
+    pantalla lo encuentra en el resumen. Con menos movimiento queda la línea ámbar con su trofeo, quieta.
 
 ### Cerrado en v42
 

@@ -275,4 +275,70 @@
         expect(visto).toBeGreaterThan(0);expect(tarde>=0&&tarde<=500).toBe(true);
       }finally{w.advance=adv;limpia(app);}});
   });
+
+  /* ---- el record ---- */
+  /* lo que se ve y se siente al registrar w x reps: vibraciones, aviso y la
+     linea de la serie, con lo que anima su capa de luz */
+  const aviso=app=>{const t=app.$("#toast");return t.classList.contains("show")?t:null;};
+  const luz=(app,l)=>app.w.getComputedStyle(l,"::after");
+  /* mejor marca de 40 kg x 8, y con 20 kg solo ocho repeticiones: 20 x 9 es un record menor */
+  const dos=[{date:F.fecha(3),k:"gym_empuje",sets:[{w:40,reps:8},{w:20,reps:8}]}];
+
+  escenario("Movimiento · el récord (HU-74)",F.vacio,()=>{
+    test("la primera vez que se hace un ejercicio no hay récord: ni aviso, ni luz, ni su vibración, tampoco en la serie siguiente",async app=>{
+      const l=motor(app);
+      try{serie(app,{},20,8);
+        for(const [w,reps] of [[20,8],[60,12]]){app.ev("curW="+w+";curReps="+reps);
+          expect(app.w.isPR(PB,w,reps)).toBe(false);l.length=0;app.w.logSet();
+          expect(l).toEqual([15]);expect(aviso(app)).toBe(null);expect(app.$("#guided .setline.pr")).toBe(null);
+          const u=lineas(app).pop();expect(u.classList.contains("pop")).toBe(true);expect(luz(app,u).content).toBe("none");
+          expect(app.leer("rp_session").pr||[]).toEqual([]);
+          await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(30);app.w.skipRest();}
+        expect(app.ev("sessionLog")[PB]).toHaveLength(2);
+      }finally{delete app.w.navigator.vibrate;limpia(app);}});
+    test("el trofeo salta solo en el aviso de un récord; los demás avisos no cambian",app=>{
+      const ms=el=>animado(app.w.getComputedStyle(el)).reduce((m,a)=>Math.max(m,a.ms),0);
+      try{serie(app,{rp_logs:{[PB]:marca}},40,8);app.w.logSet();
+        const t=aviso(app),i=t.querySelector(".ic"),cs=app.w.getComputedStyle(i);
+        expect(t.classList.contains("pr")).toBe(true);expect(t.textContent).toContain("Récord en");
+        expect([cs.animationName,cs.animationIterationCount]).toEqual(["prpop","1"]);expect(mueve(app,"prpop")).toEqual(["transform"]);
+        const c=app.doc.createElement("i");c.style.animationTimingFunction="var(--ease-spring)";t.appendChild(c);
+        expect(cs.animationTimingFunction).toBe(app.w.getComputedStyle(c).animationTimingFunction);c.remove();
+        /* aviso y trofeo entran a la vez: el conjunto dura lo que el mas largo */
+        expect(Math.max(ms(t),ms(i))<=400).toBe(true);
+        if(Pruebas.reducido){expect(ms(i)).toBe(0);expect(cs.transform).toBe("none");}
+        /* un aviso cualquiera detras, con icono o sin el, no lo hereda */
+        for(const h of ["Sesión borrada",app.w.ic("check","sm")+" Datos importados"]){app.w.toast(h);
+          expect(t.classList.contains("pr")).toBe(false);t.querySelectorAll(".ic").forEach(x=>expect(app.w.getComputedStyle(x).animationName).toBe("none"));}
+      }finally{limpia(app);}});
+    test("la serie que es récord se ilumina al registrarla, sea menor o de fuerza, y solo entonces; el menor va sin aviso",async app=>{
+      try{for(const [w,reps,nivel] of [[20,9,1],[50,8,2]]){serie(app,{rp_logs:{[PB]:dos}},w,reps);
+          expect(app.w.isPR(PB,w,reps)).toBe(true);expect(app.w.prLevel(PB,w,reps)).toBe(nivel);
+          app.w.toastFuera();app.$("#toast").classList.remove("show");app.w.logSet();expect(!!aviso(app)).toBe(nivel===2);
+          const l=lineas(app).pop(),cs=luz(app,l);expect([l.classList.contains("pr"),l.classList.contains("pop")]).toEqual([true,true]);
+          expect(!!l.querySelector(".prtag svg.ic")).toBe(true);
+          expect([cs.animationName,cs.animationIterationCount,cs.pointerEvents]).toEqual(["prluz","1","none"]);
+          /* cabe en la confirmacion, y al acabar no queda nada encima */
+          expect(lista(cs.animationDuration)[0]).toBe(Pruebas.reducido?0:240);
+          l.getAnimations({subtree:true}).forEach(a=>a.finish());expect(luz(app,l).opacity).toBe("0");
+          await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();
+          const d=lineas(app)[0];expect(d.classList.contains("pr")).toBe(true);expect(luz(app,d).content).toBe("none");}
+        expect(mueve(app,"prluz")).toEqual(["opacity"]);
+      }finally{limpia(app);}});
+    test("el récord ya está guardado cuando sale su aviso, y llega al resumen aunque el aviso falle",app=>{
+      const w=app.w,av=w.toast;let en=null;
+      try{serie(app,{rp_logs:{[PB]:marca}},40,8);
+        w.toast=()=>{en=app.leer("rp_session").pr.map(p=>[p.id,p.w,p.reps]);throw new Error("sin aviso");};
+        try{w.logSet();}catch(e){expect(e.message).toBe("sin aviso");}
+        expect(en).toEqual([[PB,40,8]]);w.toast=av;
+        w.finish();if(!app.$("#guided .done svg.hero"))app.$$("#guided .gbtn").find(b=>/Terminar/.test(b.textContent)).click();
+        expect(app.leer("rp_history")[0].pr.map(p=>[p.id,p.w,p.reps])).toEqual([[PB,40,8]]);expect(app.texto("#guided .done")).toContain("40 kg");
+      }finally{w.toast=av;limpia(app);}});
+    test("registrar un récord tarda lo mismo que una serie cualquiera",app=>{
+      const w=app.w,st=w.setTimeout,tarda=[];
+      try{for(const peso of [30,20,40]){serie(app,{rp_logs:{[PB]:marca}},peso,8);
+          w.setTimeout=(f,t,...a)=>{if(/afterAction/.test(String(f)))tarda.push(t);return st.call(w,f,t,...a);};w.logSet();w.setTimeout=st;}
+        expect(tarda).toEqual([300,300,300]);
+      }finally{w.setTimeout=st;limpia(app);}});
+  });
 })();
