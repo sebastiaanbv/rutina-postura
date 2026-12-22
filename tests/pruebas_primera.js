@@ -107,7 +107,7 @@
       expect(parseFloat(app.w.getComputedStyle(app.$("#bvPesos")).fontSize)).not.toBeLessThan(16);
       toca(app,app.$("#bvPesos"));app.$("#bvPesos").value="1 2,5 3";
       toca(app,app.$("#bvGo"));
-      expect(app.leer("rp_prefs")).toEqual({goal:"salud",material:"casa",pesosDB:[1,2.5,3]});
+      expect(app.leer("rp_prefs")).toEqual({goal:"salud",material:"casa",pesosDB:[1,2.5,3],equipo:["mancuerna","banda","silla","wall"]});
       expect(app.texto("#todayCard .tt")).toBe(app.ev("ROUTINES.salud_fuerza_a.name"));
       expect(app.$("#stPost").hidden).toBe(false);
       expect(app.w.availDB("press_hombro_db","salud_fuerza_a")).toEqual([1,2.5,3]);
@@ -120,7 +120,7 @@
     test("en casa sin escribir mancuernas no guarda lista; si se escriben y luego se elige gimnasio, tampoco",async app=>{
       await app.arrancar(F.vacio);
       app.w.bvElige("goal","salud");app.w.bvElige("material","casa");app.w.bvEmpezar();
-      expect(app.leer("rp_prefs")).toEqual({goal:"salud",material:"casa"});
+      expect(app.leer("rp_prefs")).toEqual({goal:"salud",material:"casa",equipo:["mancuerna","banda","silla","wall"]});
       await app.arrancar(F.vacio);
       app.w.bvElige("goal","masa");app.w.bvElige("material","casa");app.$("#bvPesos").value="2 4";
       app.w.bvElige("material","gimnasio");
@@ -266,7 +266,7 @@
         toca(app,opcion(app,"goal","salud"));toca(app,opcion(app,"material","casa"));
         app.$("#bvPesos").value=txt;toca(app,app.$("#bvGo"));
         expect(puesta(app)).toBe(false);
-        expect({[txt]:app.leer("rp_prefs")}).toEqual({[txt]:Object.assign({goal:"salud",material:"casa"},lista?{pesosDB:lista}:{})});
+        expect({[txt]:app.leer("rp_prefs")}).toEqual({[txt]:Object.assign({goal:"salud",material:"casa",equipo:["mancuerna","banda","silla","wall"]},lista?{pesosDB:lista}:{})});
         expect({[txt]:aviso(app)}).toEqual({[txt]:!lista});
         if(txt==="2,5")expect(app.w.suggestLoad("press_hombro_db","salud_fuerza_a").w).toBe(2.5);}
       app.reiniciarMemoria();});

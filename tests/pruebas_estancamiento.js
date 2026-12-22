@@ -292,7 +292,7 @@
       const l=[Object.assign(tres(9,40,9),{note:"asiento en 4"}),Object.assign(tres(3,36,8),{note:"agarre <b>neutro</b>"})];
       const sale="«asiento en 4» · el 11/10, en descarga: «agarre <b>neutro</b>»";
       [{from:f(4),to:f(-2),hist:[]},pasada(4,1)].forEach(d=>{pon(app,masa({[PB]:l},{rp_deload:d}));guiado(app,K,PB);
-        expect(ult(app)).toContain("40 kg × 9");expect(ult(app)).toContain(sale);app.reiniciarMemoria();});
+        expect(ult(app)).toContain("40 kg c/u × 9");expect(ult(app)).toContain(sale);app.reiniciarMemoria();});
       /* con una sesion normal despues, la suya; y si solo lo hizo en descarga, una vez */
       pon(app,masa({[PB]:l.concat(tres(1,40,10))},{rp_deload:pasada(4,2)}));guiado(app,K,PB);expect(ult(app)).not.toContain("«");app.reiniciarMemoria();
       pon(app,masa({[PB]:[l[1]]},{rp_deload:pasada(4,1)}));guiado(app,K,PB);expect(ult(app).split("neutro").length).toBe(2);expect(ult(app)).not.toContain("en descarga");

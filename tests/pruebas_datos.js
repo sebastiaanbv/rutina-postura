@@ -57,6 +57,17 @@
       localStorage.removeItem("otra_app");
       expect(app.activa()).toBe("home");
       expect(app.$$(".rcard").length).toBe(9);});
+    test("un ejercicio propio vuelve entero: otros músculos, video, peso para empezar y de qué rutina salió (HU-43)",async app=>{
+      const c={u_uno:{name:"Remo <b>x</b>",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"mancuerna",steps:["uno"],zonasS:["biceps","delt_posterior"],video:"aqz-KE_bpKQ|v",startKg:2.5,de:"salud_fuerza_b"},
+        u_dos:{name:"Sin nada",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"pecho",eq:"",steps:[]}};
+      localStorage.setItem("rp_custom",JSON.stringify(c));localStorage.setItem("rp_extras",JSON.stringify({gym_empuje:["u_uno","u_dos"]}));
+      const d=await exportar(app);localStorage.clear();
+      const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect(app.leer("rp_custom")).toEqual(c);
+      expect([app.w.vidInfo("u_uno").id,app.w.vidInfo("u_uno").vert,app.w.vidInfo("u_dos")]).toEqual(["aqz-KE_bpKQ",true,null]);
+      expect(app.ev("MUSC").u_uno).toEqual({espalda:1,delt_posterior:.5,biceps:.5});
+      expect([app.w.suggestLoad("u_uno","gym_empuje").w,app.w.suggestLoad("u_dos","gym_empuje").w]).toEqual([2.5,10]);
+      localStorage.removeItem("rp_custom");localStorage.removeItem("rp_extras");});
     test("la copia incluye cualquier clave rp_* nueva y nada ajeno",async app=>{
       localStorage.setItem("rp_futura",JSON.stringify({a:1}));localStorage.setItem("ajena","x");
       const data=JSON.parse((await exportar(app)).texto);
@@ -855,7 +866,7 @@
          "Guardada · X de Y", nunca "Completada": aqui solo se hizo el pecho */
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 1 de 14 ejercicios");
       expect(app.$$("#guided .doneprs .r").length).toBe(1);
-      expect(app.texto("#guided .doneprs .r")).toContain("40 kg × 8");
+      expect(app.texto("#guided .doneprs .r")).toContain("40 kg c/u × 8");
       expect(app.$$("#guided .doneprs .k").length).toBe(0);
       expect(app.texto("#guided")).not.toMatch(TIPOS);
       /* el historial lo guarda tal cual vino: sin inventarle i ni kind */
@@ -1447,7 +1458,7 @@
       const queda=antes.log.press_banca_db.slice(1);
       expect(copia(app.ev("sessionLog"))).toEqual({press_banca_db:queda});
       expect(app.leer("rp_session").log).toEqual({press_banca_db:queda});
-      expect(filas(app)).toEqual(["Serie 1 | 22,5 kg × 8","Serie 2 | 22,5 kg × 7 · reserva 0"]);
+      expect(filas(app)).toEqual(["Serie 1 | 22,5 kg c/u × 8","Serie 2 | 22,5 kg c/u × 7 · reserva 0"]);
       const res=app.w.finishSession("gym_empuje","guided");
       expect(res.summary.sets).toBe(2);
       expect(app.leer("rp_logs").press_banca_db[0].sets).toEqual(queda);

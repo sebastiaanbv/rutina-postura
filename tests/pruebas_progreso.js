@@ -27,10 +27,11 @@
 (function(){
   const F=Fixtures;
   const tab=(app,v)=>{app.$('.nav .tab[data-v="'+v+'"]').click();};
-  /* [nombre, cuantos argumentos tenia hasta v35] */
+  /* [nombre, cuantos argumentos tenia hasta v35]: el siguiente es el rp_logs ya
+     leido, y es lo que se quita */
   const ANALISIS=[["strengthIdx",1],["strengthSpark",0],["overloadIndex",1],["stalled",0],["prFeed",1],["muscleSets",2]];
   function comoAntes(app){const w=app.w,orig={};
-    ANALISIS.forEach(([n,k])=>{const f=w[n];orig[n]=f;w[n]=function(){return f.apply(this,Array.prototype.slice.call(arguments,0,k));};});
+    ANALISIS.forEach(([n,k])=>{const f=w[n];orig[n]=f;w[n]=function(){const a=Array.from(arguments);if(a.length>k)a[k]=undefined;return f.apply(this,a);};});
     return ()=>{ANALISIS.forEach(([n])=>{w[n]=orig[n];});};}
   function conAntes(app,fn){const fin=comoAntes(app);try{return fn();}finally{fin();}}
   /* lecturas (getItem) y parseos (JSON.parse) de rp_logs mientras corre fn.
@@ -210,6 +211,14 @@
     /* la celda de los records del mes, «16 récords +5» */
     CELDA=/ \d+ récords?(?: [+−]\d+)?(?= Comparado)/;
   const DESCARGA="Siete días con la mitad de series y un 10 % menos de peso en las rutinas de fuerza, para recuperarte. Cuentan como entrenados, y después sigues desde donde ibas. Semana de descarga";
+  const HU36={dueno:"Tu programa pone 9,5 series/semana: no llega al objetivo. Sumar 1 serie a Elevaciones laterales en Empuje",
+    madre:"Tu programa pone 4 series/semana: no llega al objetivo.",
+    dosAnos:"Tu programa pone 10,5 series/semana: no llega al objetivo. Sumar 1 serie a Elevaciones laterales en Empuje"};
+  /* HU-39: tras la media, las tres zonas; y, en el veredicto, la que va por detras */
+  const HU39={dueno:[" Empuje 118 Tirón 112 ↑ +4 Pierna 117 Con su cambio en 4 semanas. Las elevaciones laterales cuentan en empuje.",""],
+    madre:["",""],
+    dosAnos:[" Empuje 172 ↑ +10 Tirón 142 ↓ −3 Pierna 165 ↑ +9 Con su cambio en 4 semanas. Las elevaciones laterales cuentan en empuje.",
+      " El tirón va por detrás de la media, hoy y hace 4 semanas."]};
   function comoHU68(app,visible){const o=bloques(visible.map(coma)),E=app.ev("PROG_EXPLICA");
     o.fuerza=o.fuerza.replace(/(\d+) pts vs\. hace 4 semanas/,"$1 puntos en 4 semanas")
       .replace(/Base 100 = tus primeras sesiones · (\d+) ejercicios/,E.fuerza+" Media de $1 ejercicios con peso.");
@@ -228,15 +237,21 @@
     /* HU-46: la pista de las 12 semanas bajo las barras */
     if(/marca es tu objetivo semanal\.$/.test(o.musculos))o.musculos+=" Toca un músculo para ver sus 12 semanas.";
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
+    /* HU-36: bajo «Tu punto débil», lo que pone el programa y qué sumar */
+    const n=Object.keys(HU36).find(x=>REFERENCIA_PROGRESO_V35[x].visible===visible);
+    o.musculos=o.musculos.replace(/(, objetivo \d+\.)/,"$1"+HU36[n]);
+    o.fuerza=o.fuerza.replace(/( ejercicios con peso\.)/,"$1"+HU39[n][0])+HU39[n][1];
     return o;}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
-     y, a 0 kg, las reps («+1 reps a 0 kg» paso a «12 reps») */
-  function mismosRecords(app,ahora,antes){const logs=app.leer("rp_logs");
+     y, a 0 kg, las reps («+1 reps a 0 kg» paso a «12 reps»). HU-42: la serie dice
+     ademas «c/u» con mancuernas y «por lado» en lo que se hace a un lado */
+  function mismosRecords(app,ahora,antes){const logs=app.leer("rp_logs"),EX=app.ev("EX"),Z=app.ev("ZONAS"),
+      serie=(id,t)=>/^\+/.test(t)?t:(Z[id].eq==="mancuerna"?t.replace(" kg ×"," kg c/u ×"):t)+(EX[id].type==="reps_side"?" por lado":"");
     expect(ahora.map(p=>[p.id,p.name,p.date])).toEqual(antes.map(p=>[p.id,p.name,p.date]));
     ahora.forEach((p,i)=>{const v=antes[i].txt;
-      if(/(^| )0 kg( |$)/.test(v)){expect(p.txt).toMatch(/^\d+ reps?$/);
+      if(/(^| )0 kg( |$)/.test(v)){expect(p.txt).toMatch(EX[p.id].type==="reps_side"?/^\d+ reps? por lado$/:/^\d+ reps?$/);
         expect(logs[p.id].find(r=>r.date===p.date).sets.some(x=>x.reps===parseInt(p.txt,10)&&!x.w)).toBe(true);}
-      else expect(p.txt).toBe(coma(v).replace(/^\+1 reps/,"+1 rep"));
+      else expect(p.txt).toBe(serie(p.id,coma(v).replace(/^\+1 reps/,"+1 rep")));
       expect([1,2]).toContain(p.lvl);});}
   /* lo que tiene que decir la lista: solo los de nivel 2 */
   const listaRecords=(c,hoy)=>{const l=c.pr30.filter(p=>p.lvl===2);
@@ -750,19 +765,19 @@
       expect(app.w.repRange(PB)).toEqual([6,10]);
       const antes=reg(9,GE,[40,8]);
       expect(nivel(app,PB,antes,reg(2,GE,[40,9]))).toEqual([["+1 rep a 40 kg",2]]);
-      expect(nivel(app,PB,antes,reg(2,GE,[42.5,8]))).toEqual([["42,5 kg × 8",2]]);
+      expect(nivel(app,PB,antes,reg(2,GE,[42.5,8]))).toEqual([["42,5 kg c/u × 8",2]]);
       /* mas reps con menos peso: 36 × 10 estima 48, y 40 × 8, 50,7 */
-      expect(nivel(app,PB,antes,reg(2,GE,[36,10]))).toEqual([["36 kg × 10",1]]);
+      expect(nivel(app,PB,antes,reg(2,GE,[36,10]))).toEqual([["36 kg c/u × 10",1]]);
       /* por debajo del minimo del rango no cuenta, aunque estime mas */
-      expect(nivel(app,PB,antes,reg(2,GE,[50,5]))).toEqual([["50 kg × 5",1]]);
+      expect(nivel(app,PB,antes,reg(2,GE,[50,5]))).toEqual([["50 kg c/u × 5",1]]);
       /* pero si es una serie de antes, si es la marca que batir: 40 × 5 estima
          46,7, y 36 × 7, 44,4 */
-      expect(nivel(app,PB,reg(9,GE,[40,5]),reg(2,GE,[36,7]))).toEqual([["36 kg × 7",1]]);
+      expect(nivel(app,PB,reg(9,GE,[40,5]),reg(2,GE,[36,7]))).toEqual([["36 kg c/u × 7",1]]);
       /* el margen: medio por ciento no es un maximo nuevo */
-      expect(nivel(app,PB,reg(9,GE,[100,8]),reg(2,GE,[100.4,8]))).toEqual([["100,4 kg × 8",1]]);
+      expect(nivel(app,PB,reg(9,GE,[100,8]),reg(2,GE,[100.4,8]))).toEqual([["100,4 kg c/u × 8",1]]);
       /* contra las de la misma sesion tambien (sale primero la ultima), y la
          primera sesion solo marca el punto de partida */
-      expect(nivel(app,PB,antes,reg(2,GE,[45,8],[42.5,9]))).toEqual([["42,5 kg × 9",1],["45 kg × 8",2]]);
+      expect(nivel(app,PB,antes,reg(2,GE,[45,8],[42.5,9]))).toEqual([["42,5 kg c/u × 9",1],["45 kg c/u × 8",2]]);
       expect(nivel(app,PB,reg(2,GE,[40,8],[45,8]))).toEqual([]);});
     test("nivel de cada récord sin peso: 2 si las reps llegan al mínimo del rango",app=>{
       expect(app.w.repRange(FP)).toEqual([8,12]);
