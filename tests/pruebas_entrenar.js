@@ -151,6 +151,8 @@
       sosten();const fin=app.ev("tEnds");app.abreMas();expect([hoja(app),app.ev("tEnds")===fin,app.ev("tId")!==null]).toEqual([true,true,true]);
       app.ev("tEnds=Date.now()-1");
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");expect(hoja(app)).toBe(false);
+      /* el atras que gasta la hoja al irse sola llega despues: abrir otra pantalla antes lo descoloca */
+      await app.hasta(()=>!app.ev("masPend"),3000,"que se gaste su atrás");
       /* con la nota a medias, ni se va ni se borra lo escrito */
       app.w.clearTimer();abre(app);app.abreMas();const t=app.$("#masBody #notaHoy");t.focus();t.value="codo a 45";t.dispatchEvent(new app.w.Event("input",{bubbles:true}));
       app.w.renderRest(60);expect([hoja(app),app.$("#masBody #notaHoy")===t,t.value]).toEqual([true,true,"codo a 45"]);
