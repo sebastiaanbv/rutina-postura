@@ -918,7 +918,8 @@ sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jer
   empezar, también repasando pendientes; el que se saltó a propósito, no. Y cada ejercicio propone
   lo suyo aunque se llegue a su tercera serie: heredaba el peso del anterior.
 - Deuda: borrar una serie estando en la última y registrar otra pasa al ejercicio siguiente con una
-  de menos; «Continuar» la recupera.
+  de menos y con su visto puesto: hay que volver desde su fila. Y con la rutina abierta pasada la
+  medianoche, la fila resaltada puede no ser la que abre «Continuar» (`aMediasEj` no mira la fecha).
 - Entrar en el guiado también lleva la guarda de toque doble (`bajoElDedo`): el segundo toque de
   «Continuar» caía en «Registrar serie» o en «Molestia».
 - Restaurar una copia avisa si hay una rutina a medias: se pierde aunque no haya entrenos guardados.
