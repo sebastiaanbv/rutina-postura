@@ -710,6 +710,18 @@ otro, cada uno 60 ms después (`--dur-step`), con un fundido y 8 px hacia arriba
   - **Con menos movimiento**, la ilustración sale completa y lo demás entra a la vez con un fundido de
     150 ms. Es una transición con `@starting-style`: donde el navegador no la entiende, está y ya.
 
+**La racha que sube se nota en Inicio** (HU-77). Era la misma cifra quieta el día que se ganaba y el día
+que no. Ahora, al volver a Inicio con una semana cumplida más, la llama late y la cifra entra desde
+abajo, en 240 ms.
+  - **Una vez, y como mucho una al día.** Si se repitiera cada vez que se abre Inicio, sería ruido.
+  - **La que baja no dice nada**: cambia la cifra y ya. Un parón no se castiga (§11).
+  - **`rp_ui_racha`** (`{v, d}`) guarda la última racha vista y el día del último gesto, no el de la última
+    visita: quien abre Inicio por la mañana y entrena por la tarde también lo ve. Es de la pantalla y no de
+    la persona: lo que empieza por `rp_ui_` no va en la copia ni entra con ella, y no cuenta como datos
+    en la primera vez. Sin ella, la racha se apunta sin gesto.
+  - **Volver del final pinta Inicio dos veces** (`exitToHome` y el atrás que llega después): la segunda no
+    corta el gesto.
+
 ### Cerrado en v42
 
 **La app lleva la rotación de tus días** (HU-27). Un día de la semana puede decir «Siguiente de

@@ -436,6 +436,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .streak .n{font-size:var(--t-title);font-weight:var(--w-bold);line-height:1;letter-spacing:-.5px;
     font-variant-numeric:tabular-nums}
   .streak .lb{font-size:var(--t-sm);color:var(--mut);font-weight:var(--w-med)}
+  /* HU-77: la racha que sube, una sola vez (gestoRacha) */
+  .streak.sube .fl .ic{animation:latido var(--dur-pop) var(--ease-spring)}
+  .streak.sube .n{animation:stageIn var(--dur-pop) var(--ease-enter)}
+  @keyframes latido{50%{transform:scale(1.25)}}
   .streak .wkring{display:inline-flex;vertical-align:-8px;margin-right:5px}
   .streak .rt b{color:var(--tx);font-variant-numeric:tabular-nums}
   /* barra de sobrecarga: la franja marca lo esperable, no el 100% */
@@ -2741,9 +2745,22 @@ let verTodas=false;   /* Inicio las enseña todas; no se guarda */
 function cambiaVerTodas(){verTodas=!verTodas;renderHome();
   const b=document.querySelector("#routines .vertodas");if(b)b.focus({preventScroll:true});}
 
+/* lo que solo es de esta pantalla, y no de la persona: ni va en la copia de
+   seguridad ni entra con ella */
+const esDePantalla=k=>k.indexOf("rp_ui_")===0;
+/* HU-77: la racha que sube se nota al volver a Inicio, una vez y como mucho una
+   al dia; la que baja cambia y ya. rp_ui_racha={v: la ultima vista, d: el dia del
+   ultimo gesto}. Sin ella (la primera vez, o una copia recien restaurada) se
+   apunta sin gesto; y si no se puede apuntar, tampoco, que saldria cada vez.
+   aInicio: del final se vuelve pintando Inicio dos veces seguidas, y la segunda
+   no corta el gesto */
+function gestoRacha(n){if(aInicio||!$("home").classList.contains("active"))return;
+  const u=jget("rp_ui_racha",{});let sube=n>u.v&&u.d!==today();
+  if(u.v!==n&&!jset("rp_ui_racha",{v:n,d:sube?today():u.d||""}))sube=false;
+  document.querySelector(".streak").classList.toggle("sube",sube);}
 function renderHome(){
   const w=weekStats();
-  $("stCount").textContent=w.racha;
+  $("stCount").textContent=w.racha;gestoRacha(w.racha);
   $("stCountL").textContent=plural(w.racha,"semana cumplida","semanas cumplidas");
   /* el anillo de la semana en curso: el gradiente de meta tira mas cuanto mas
      cerca esta el objetivo, y la semana viva nunca resta */
@@ -2832,11 +2849,11 @@ function cierraRecap(k){sordo();prefSet("weekRecap",k);$("recapCard").innerHTML=
    viaja en la copia y se cambia en Ajustes. Mirar y elegir no escribe nada:
    solo "Empezar". */
 let bvSel={};
-/* rp_schema lo pone el arranque y rp_weekgoal lo escribe Inicio al pintarse:
-   no son datos de nadie. Cualquier otra clave rp_* (aunque este rota) es un
+/* rp_schema lo pone el arranque, y rp_weekgoal y rp_ui_racha los escribe Inicio al
+   pintarse: no son datos de nadie. Cualquier otra clave rp_* (aunque este rota) es un
    telefono con datos, que no ve la pantalla y se queda con lo que tenia (sin
    goal sigue en "masa", como hasta v36). */
-function primeraVez(){try{return !Object.keys(localStorage).some(k=>k.indexOf("rp_")===0&&k!=="rp_schema"&&k!=="rp_weekgoal");}
+function primeraVez(){try{return !Object.keys(localStorage).some(k=>k.indexOf("rp_")===0&&k!=="rp_schema"&&k!=="rp_weekgoal"&&!esDePantalla(k));}
   catch(e){return false;}}
 /* inert: con la pantalla puesta, el teclado y el lector no se van a lo que
    tapa */
@@ -4547,7 +4564,7 @@ function volumeByDate(){const logs=loadLogs(),m={};
 /* ===== copia de seguridad (exportar / importar) ===== */
 /* Por prefijo, igual que importar y borrar: una lista fija dejaba fuera
    cualquier clave nueva sin avisar, y lo primero es no perder datos nunca. */
-function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0);
+function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0&&!esDePantalla(k));
   const data={_app:"rutina-postura",_v:VERSION,_date:new Date().toISOString(),store:{}};
   keys.forEach(k=>{const v=localStorage.getItem(k);if(v!=null)data.store[k]=v;});
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),name="mi-rutina-"+today()+".json";
@@ -4586,7 +4603,7 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
   input.value="";
   r.onload=()=>{try{const d=JSON.parse(r.result);const store=(d&&d.store)?d.store:d;
     if(!store||typeof store!=="object")throw 0;
-    const ks=Object.keys(store).filter(k=>k.indexOf("rp_")===0);if(!ks.length)throw 0;
+    const ks=Object.keys(store).filter(k=>k.indexOf("rp_")===0&&!esDePantalla(k));if(!ks.length)throw 0;
     /* cada valor tiene que ser texto JSON valido: un objeto crudo se guardaba
        como "[object Object]" y esa clave quedaba en blanco. Y con la forma
        de siempre (v36): un rp_history que fuera un objeto entraba y la app ya
@@ -6385,7 +6402,7 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
   resumeGuided(s.key);return true;}
 window.addEventListener("popstate",function(e){
   barraSorda(DOBLE_MS);   /* «Cerrar», al pie de una hoja, cae sobre el boton fijo del guiado */
-  if(aInicio){aInicio=false;try{history.replaceState({v:"home"},"");}catch(x){}renderState({v:"home"});return;}
+  if(aInicio){try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}return;}
   var iv=$("iaov");if(iv&&iv.classList.contains("show")){cierraHoja("iaov");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){cierraHoja("finov");finRescue=null;hojaCerrada(e.state);return;}
   var pv=$("planov");if(pv&&pv.classList.contains("show")){cierraHoja("planov");fichaCierra();hojaCerrada(e.state);return;}

@@ -166,7 +166,9 @@
     texto(sel){const el=this.$(sel);return el?el.textContent.replace(/\s+/g," ").trim():"";},
     activa(){const v=this.$(".view.active");return v?v.id:null;},
     /* claves rp_* de este origen: el arnes y la app comparten localStorage */
-    claves(){return Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0).sort();},
+    /* sin las rp_ui_*, que son de la pantalla y no de la persona (HU-77): ni van
+       en la copia ni cuentan como datos */
+    claves(){return Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0&&k.indexOf("rp_ui_")!==0).sort();},
     foto(){const o={};this.claves().forEach(k=>{o[k]=localStorage.getItem(k);});return o;},
     leer(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return undefined;}},
     /* __crudo: {clave:"texto tal cual"} para sembrar valores que no son JSON */
