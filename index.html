@@ -586,6 +586,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      tenia media pantalla para encoger, y el max-width de 86 % nunca se
      alcanzaba ("Salto quitado: vuelven los de siempre" en tres lineas a
      320 px, el de record en cinco) */
+  .soloVoz{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
   .toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;box-sizing:border-box;
     bottom:calc(80px + env(safe-area-inset-bottom));
     transform:translateY(16px);background:var(--hero);color:var(--hero-tx);
@@ -1282,8 +1283,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ddrow{display:flex;gap:var(--s3);font-size:var(--t-sm);padding:9px 0;border-top:1px solid var(--line)}
   .ddrow:first-child{border-top:none}
   /* un nombre largo se parte dentro de su columna y no por encima de las series */
-  .ddrow .dn{flex:1 0 42%;font-weight:var(--w-med);min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+  .ddrow .dn{flex:1;font-weight:var(--w-med);min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
   .ddrow .dv{color:var(--mut);font-weight:var(--w-semi);text-align:right}
+  /* con series, debajo y a todo el ancho: al lado dejaban el nombre sin sitio */
+  .ddrow.series{flex-wrap:wrap;row-gap:0}
+  .ddrow.series .dv{order:1;flex:1 0 100%;text-align:left}
   .empty{color:var(--mut);text-align:center;font-size:var(--t-sm);padding:36px 10px;line-height:1.65}
 
   /* ========================= PROGRESO ========================= */
@@ -1716,6 +1720,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<!-- lo que solo hace falta decirle a un lector de pantalla: no se ve y siempre
+     esta, porque una zona recien pintada no se anuncia -->
+<div id="dice" class="soloVoz" role="status" aria-live="polite"></div>
 <!-- la cifra mas larga del stepper, invisible, con su letra: la mide reservaCifra() -->
 <div id="cifraRef" class="stepper" aria-hidden="true"><div class="row"><b>142,5</b></div></div>
 
@@ -2474,11 +2481,12 @@ function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))retur
   c.replace("show","sale");h.inert=true;
   Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
 /* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
-   bajar el teclado, y se perderia lo escrito) ni con el segundo toque de uno
+   bajar el teclado, y se perderia lo escrito), ni en la del dictado (lo que se
+   esta revisando no tiene por que llevar campos, y se perderia igual), ni con el segundo toque de uno
    doble en lo que la abrio; y el segundo de uno doble aqui no cae en lo de
    debajo */
 document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
-  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||h.querySelector("input,textarea"))return;
+  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||iaD&&h.id==="iaov"||h.querySelector("input,textarea"))return;
   h.querySelector(".ovhead .x").click();sordo();}));
 /* record personal: una serie es record si ninguna anterior la domina en peso
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso
@@ -4370,6 +4378,8 @@ function setValue(id,src,ri,si){let s=null;
   else{const rec=(loadLogs()[id]||[])[ri];s=(rec&&rec.sets)?rec.sets[si]:null;}
   return s?{w:s.w||0,reps:s.reps||0}:{w:0,reps:0};}
 function editSet(id,src,ri,si,n,idx){const line=$("sl_"+id+"_"+idx);if(!line||line.dataset.editing)return;
+  /* con «Serie registrada» a la vista, la pantalla cambia enseguida y se lo llevaria */
+  if(serieTO)return;
   const v=line.querySelector(".v");if(!v)return;
   line.dataset.editing="1";
   const e=EX[id]||{},loaded=e.load===true,cur=setValue(id,src,ri,si);
@@ -5462,7 +5472,8 @@ function startTimer(lado){ensureSess(curRoutine,"guided");
   tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
   const upd=()=>{const ms=tEnds-Date.now(),r=Math.max(0,Math.ceil(ms/1000)),tv=$("tv");
     if(tv)tv.textContent=fmtDur(r,s.seconds);
-    if(tu&&lado){const di=r>s.seconds-LADO_S;tu.textContent=di?"Cambia de lado":unidad;tu.parentNode.classList.toggle("lado",di);}
+    if(tu&&lado){const di=r>s.seconds-LADO_S,tx=di?"Cambia de lado":unidad;
+      if(tu.textContent!==tx){tu.textContent=tx;$("dice").textContent=di?tx:"";}tu.parentNode.classList.toggle("lado",di);}
     cuenta321(ms);
     /* con el tiempo exacto y no con el segundo que se lee: a saltos de un
        segundo se paraba tres de cada cuatro pasos */
@@ -5717,7 +5728,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       <div style="flex:1"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
-      <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
+      <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow${r.sets.length?" series":""}"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
       ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
         :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar sesión</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
@@ -6107,7 +6118,11 @@ function noHagoHTML(){const l=Object.keys(noHaces()).filter(id=>EX[id]&&!EX[id].
       ${of.length?`<div id="ofertaVetos"><div class="fh">Las rutinas de Gimnasio no llevan ${plural(of.length,"este ejercicio","estos ejercicios")}. ¿Los quitamos también de las demás?</div>
         <ul>${of.map(id=>`<li>${esc(EX[id].name)}</li>`).join("")}</ul>
         <div class="ofbtns"><button class="minibtn" onclick="respondeVetos(true)">Quitarlos</button><button class="minibtn" onclick="respondeVetos(false)">Dejarlos</button></div></div>`:""}</div>`;}
-function renderSettings(){
+/* al volver a pintar Ajustes, el foco sigue en lo que se acaba de tocar */
+function renderSettings(){const f=document.activeElement,cual=$("setBody").contains(f)?f.id||f.getAttribute("onclick"):null;
+  pintaSettings();
+  if(cual){const x=Array.from($("setBody").querySelectorAll("[id],[onclick]")).find(e=>(e.id||e.getAttribute("onclick"))===cual);if(x)x.focus({preventScroll:true});}}
+function pintaSettings(){
   let b=`<div id="setEntreno" tabindex="-1"><div class="grouptitle" style="margin-top:2px">Tu entrenamiento</div>
     <div class="field"><div class="fl">Tu objetivo</div>
       <div class="fh">Cambia el ritmo al que te propone subir en cada ejercicio, cuántas series por semana pide cada músculo y cómo te lee Progreso la fuerza y el peso. Cada teléfono guarda el suyo.</div>
@@ -6133,7 +6148,7 @@ function renderSettings(){
       <div class="fh">Mientras haces una rutina, el teléfono no se bloquea. Al salir, vuelve a lo normal.</div></div>
       <div class="toggle ${keepAwakeOn()?'on':''}" id="wakeTog" onclick="toggleKeepAwake()" role="switch" tabindex="0" aria-checked="${keepAwakeOn()?'true':'false'}" aria-label="Mantener la pantalla encendida"><i></i></div></div></div>
     <div class="field"><div class="switch"><div><div class="fl">Avisar al terminar el descanso</div>
-      <div class="fh">Un aviso con vibración si en ese momento estás en otra app.</div></div>
+      <div class="fh">Un aviso del teléfono si en ese momento estás en otra app.</div></div>
       <div class="toggle ${restNotifyOn()?'on':''}" id="restTog" onclick="toggleRestNotify()" role="switch" tabindex="0" aria-checked="${restNotifyOn()?'true':'false'}" aria-label="Avisar al terminar el descanso"><i></i></div></div></div>
     <div class="field" id="setSonido"><div class="fl">Sonido y vibración</div>
       <div class="fh">${SONIDO[sonido()][1]}${navigator.vibrate?"":" Este teléfono no deja que la app vibre: con «Solo vibración» no notarás nada."}</div>
@@ -6771,7 +6786,8 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
   resumeGuided(s.key);return true;}
 window.addEventListener("popstate",function(e){
   barraSorda(DOBLE_MS);   /* «Cerrar», al pie de una hoja, cae sobre el boton fijo del guiado */
-  if(aInicio){try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}return;}
+  /* la entrada donde se cae pudo quedar en manual (se fue al guiado desde ella) */
+  if(aInicio){restaura("auto");try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}return;}
   var iv=$("iaov");if(iv&&iv.classList.contains("show")){cierraHoja("iaov");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){cierraHoja("finov");finRescue=null;hojaCerrada(e.state);return;}
   var pv=$("planov");if(pv&&pv.classList.contains("show")){cierraHoja("planov");restaura("auto");fichaCierra();hojaCerrada(e.state);return;}

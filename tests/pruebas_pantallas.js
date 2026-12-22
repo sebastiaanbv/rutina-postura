@@ -1280,6 +1280,8 @@
       /* con menos movimiento no hay confirmacion: aqui se mira la de siempre, en las dos pasadas */
       const mm=app.w.matchMedia;app.w.matchMedia=q=>/reduced-motion/.test(q)?{matches:false}:mm.call(app.w,q);
       try{app.$("#guided .gbtn.go").click();expect(app.ev("serieTO")).not.toBe(null);
+        /* y tocar la serie recien apuntada no abre un campo que el descanso se llevaria */
+        const v=app.$("#sl_press_banca_db_0 .v");expect(!!v).toBe(true);v.click();expect(app.$("#sl_press_banca_db_0 input")).toBe(null);
         app.$("#guided .gtop .icbtn").click();
         expect(app.ev("stepi")).toBe(i);await app.espera(400);
         expect(!!app.$("#guided .ring.rest")).toBe(false);expect(app.ev("stepi")).toBe(i);

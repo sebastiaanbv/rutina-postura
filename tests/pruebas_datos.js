@@ -1149,6 +1149,11 @@
       await app.hasta(()=>app.ev("curRoutine")==="gym_tiron"&&app.activa()==="routine",3000,"el detalle de Tirón");
       expect(app.foto()).toEqual(antes);
       app.reiniciarMemoria();});
+    test("tras «Volver a Empuje» y «Volver al inicio», el navegador vuelve a recordar dónde estaba Inicio",async app=>{
+      await app.arrancar(F.aMedias);app.w.openRoutine("gym_tiron");app.w.startRoutine("jalon_pecho");
+      boton(app,"Volver a Empuje").click();expect(app.ev("curRoutine")).toBe("gym_empuje");
+      app.w.exitToHome();await app.hasta(()=>!app.ev("aInicio")&&(app.w.history.state||{}).v==="home",3000,"Inicio");
+      expect(app.activa()).toBe("home");expect(app.w.history.scrollRestoration).toBe("auto");app.reiniciarMemoria();});
     test("«Guardar Empuje y empezar Tirón» guarda Empuje (1 entrada) y abre Tirón: 2 toques",async app=>{
       await app.arrancar(F.aMedias);const h0=app.leer("rp_history").length;
       app.w.openRoutine("gym_tiron");
