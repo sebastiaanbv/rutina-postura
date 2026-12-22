@@ -603,6 +603,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     letter-spacing:-1px;line-height:1.08;margin-top:6px;text-wrap:balance}
   .today .mt{color:var(--hero-mut);font-size:var(--t-sm);margin-top:5px;line-height:1.4}
   .today .alt{color:var(--hero-mut);margin-top:11px}
+  /* HU-64: un solo boton solido y, debajo, lo demas en texto. 44 px de alto
+     cada enlace; con la letra grande bajan de linea en vez de partirse */
+  .today .tlinks{display:flex;flex-wrap:wrap;justify-content:center;column-gap:var(--s4);margin:var(--s1) 0 -10px}
+  .today .tlink{min-height:44px;padding:0 var(--s1);border:none;background:none;color:var(--hero-accent);
+    font-size:var(--t-sm);font-weight:var(--w-semi);cursor:pointer}
 
   .wkhead{display:flex;align-items:baseline;justify-content:space-between;padding:var(--s5) var(--gut) 0}
   /* aqui habia una segunda declaracion de .week, de antes del rediseno, que
@@ -1024,7 +1029,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .calcell .dots{display:flex;gap:3px;height:6px;align-items:center}
   .calcell .cdot{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
   .cdot.p{background:var(--primary)} .cdot.n{background:var(--accent)} .cdot.g{background:var(--load)}
-  .callegend{display:flex;gap:14px;justify-content:center;margin:var(--s3) 0 2px;
+  .callegend{display:flex;gap:14px;justify-content:center;margin:var(--s3) 0 2px;scroll-margin-top:calc(var(--s6) + var(--s4));
     font-size:var(--t-xs);font-weight:var(--w-med);color:var(--mut)}
   .callegend span{display:flex;align-items:center;gap:5px}
   .callegend .cdot{display:inline-block;width:8px;height:8px;border-radius:50%}
@@ -1263,8 +1268,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #sefix[data-w="0"] .sefrow{grid-template-columns:22px 1fr 44px}
   .sefrow b{padding-bottom:13px;color:var(--mut)}
   .sefrow .minibtn{height:46px;display:flex;align-items:center;justify-content:center;padding:0}
-  .bknag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 var(--s3);padding:12px 14px;
-    border-radius:var(--r-lg);background:var(--danger-tint);color:var(--danger-ink);font-size:var(--t-sm);line-height:1.45}
+  .bknag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:var(--s3) var(--gut);padding:12px 14px;
+    border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:var(--t-sm);line-height:1.45}
   .bknag .minibtn{margin-top:0}
   .minibtn.on{background:var(--primary);color:#fff;border-color:var(--primary)}
   .exnote{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 0;padding:9px 12px;
@@ -1318,6 +1323,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* textos sueltos de las plantillas, sobre la misma escala */
   .subttl{margin:0 var(--gut) var(--s1);font-size:var(--t-sm);color:var(--mut)}
   .hint{margin:0 var(--gut) var(--s2);font-size:var(--t-xs);color:var(--mut);line-height:1.45}
+  .week + .hint{margin-top:var(--s2)}
+  .planbody .hint{margin:0 2px var(--s1);font-size:var(--t-sm)}
   .finhead{font-size:var(--t-sm);color:var(--mut);margin:0 0 var(--s3)}
   .donesub{font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
 
@@ -1988,7 +1995,7 @@ function toast(html,ms,fin){const el=$("toast");if(!el)return;
   const m=/^\s*(<svg[\s\S]*?<\/svg>)\s*([\s\S]*)$/.exec(html);
   el.innerHTML=/class="tmsg"/.test(html)?html:m?m[1]+'<span class="tmsg">'+m[2]+"</span>":'<span class="tmsg">'+html+"</span>";
   el.classList.add("show");el.classList.toggle("conboton",!!el.querySelector(".tact"));toastFin=fin||null;
-  colocaAviso(el,!!fin&&inGuided());
+  colocaAviso(el,!!fin);
   clearTimeout(toastT);toastT=setTimeout(()=>{toastCierra();el.classList.remove("show");},ms||2600);}
 /* el aviso con boton, en el guiado, arriba, bajo la barra: abajo su boton
    caia sobre "Registrar serie", el + o "Nota fija", y un toque ahi deshacia.
@@ -2033,12 +2040,25 @@ let avisoBajo=[];
    primer hueco bajo la barra caia a menudo justo encima del stepper de
    series, sobre su rotulo, con el sitio libre un poco mas abajo */
 const ROTULOS="#guided .gtop,#guided .stepper .lab";
-function colocaAviso(el,arriba,quieto){
-  const antes=quieto&&el.classList.contains("arriba")&&el.style.top?{x:el.offsetLeft,y:el.offsetTop,top:el.style.top,l:el.style.left,r:el.style.right}:null;
+/* fuera del guiado (HU-67, registrar en el calendario) el aviso con boton
+   parte de abajo, donde salen todos, y esquiva los controles de la pantalla y
+   de la barra igual que en el guiado */
+const CONTROLES_VISTA=["button","[role=button]","[role=switch]","[role=checkbox]","input","select","textarea","summary","a"]
+  .map(x=>".view.active "+x).join(",")+",#nav .tab";
+function colocaAviso(el,conBoton,quieto){
+  const g=inGuided(),antes=quieto&&el.classList.contains("arriba")&&el.style.top?{x:el.offsetLeft,y:el.offsetTop,top:el.style.top,l:el.style.left,r:el.style.right}:null;
   if(!antes)avisoBajo=[];
-  el.style.top="";el.style.left=el.style.right="";el.classList.toggle("arriba",arriba);if(!arriba)return;
-  const b=el.querySelector(".tact"),cs=controlesGuiado(),cr=cs.concat(controlesGuiado(ROTULOS)),y0=el.offsetTop,x0=el.offsetLeft,h=el.offsetHeight,fin=Math.floor(innerHeight-el.getBoundingClientRect().height);
-  el.style.top="calc(var(--s2) + env(safe-area-inset-top))";const tope=el.offsetTop;
+  el.style.top="";el.style.left=el.style.right="";el.classList.toggle("arriba",conBoton&&g);if(!conBoton)return;
+  const cs=g?controlesGuiado():cajasQuietas(CONTROLES_VISTA);
+  if(!colocaLibre(el,cs,g?cs.concat(controlesGuiado(ROTULOS)):cs,antes)){
+    avisoBajo=[];el.style.top="";el.classList.remove("arriba");}}
+/* pone el aviso, desde donde esta, en el sitio libre mas cercano (primero
+   hacia abajo) y devuelve si lo hay. cs: las cajas de los controles, como las
+   da cajasQuietas; cr: esas y lo que conviene no tapar si se puede; antes: el
+   sitio que tenia, para quedarse en el al desplazar */
+function colocaLibre(el,cs,cr,antes){
+  const b=el.querySelector(".tact"),y0=el.offsetTop,x0=el.offsetLeft,h=el.offsetHeight,fin=Math.floor(innerHeight-el.getBoundingClientRect().height);
+  el.classList.add("arriba");el.style.top="calc(var(--s2) + env(safe-area-inset-top))";const tope=el.offsetTop;
   const lado=Math.max(0,Math.min(x0,document.documentElement.clientWidth-x0-el.offsetWidth)-8);
   const dxs=[0];for(let d=8;d<=lado;d+=8)dxs.push(-d,d);
   const pon=(dx,y)=>{el.style.top=y+"px";if(dx){el.style.left=dx+"px";el.style.right=(-dx)+"px";}};
@@ -2053,10 +2073,10 @@ function colocaAviso(el,arriba,quieto){
   const bajan=[...new Set(ys.filter(y=>y>=y0&&y<=fin))].sort((p,q)=>p-q),
     suben=[...new Set(ys.filter(y=>y<y0&&y>=tope))].sort((p,q)=>q-p);
   const todas=bajan.concat(suben);
-  for(const c of [cr,cs])for(const dx of dxs)for(const y of todas)if(!avisoPisa(el,c,true,b,x0+dx,y)){avisoBajo=[];return pon(dx,y);}
+  for(const c of [cr,cs])for(const dx of dxs)for(const y of todas)if(!avisoPisa(el,c,true,b,x0+dx,y)){avisoBajo=[];pon(dx,y);return true;}
   const bajo=(x,y)=>cs.filter(r=>r.w>0&&r.l<x+el.offsetWidth&&r.r>x&&r.t<y+el.offsetHeight&&r.b>y).map(r=>r.el);
   if(antes&&antes.y>=tope&&antes.y<=fin&&!avisoPisa(el,cs,false,b,antes.x,antes.y)){
-    el.style.top=antes.top;el.style.left=antes.l;el.style.right=antes.r;avisoBajo=bajo(antes.x,antes.y);return;}
+    el.style.top=antes.top;el.style.left=antes.l;el.style.right=antes.r;avisoBajo=bajo(antes.x,antes.y);return true;}
   /* sin hueco para el aviso entero: de los sitios donde al menos el boton
      no cae sobre un control, el que menos superficie de controles tapa (lo
      tapado no se puede tocar en esos 7 s); a igualdad, el primero. Al
@@ -2065,8 +2085,8 @@ function colocaAviso(el,arriba,quieto){
   for(const dx of dxs)for(const y of todas)if(!avisoPisa(el,cs,false,b,x0+dx,y)){
     const t=avisoTapa(el,cs,x0+dx,y),rep=bajo(x0+dx,y).some(c=>avisoBajo.indexOf(c)>=0)?1:0;
     if(!mejor||rep<mejor.rep||rep===mejor.rep&&t<mejor.t-0.5)mejor={t:t,rep:rep,dx:dx,y:y};}
-  if(mejor){avisoBajo=bajo(x0+mejor.dx,mejor.y);return pon(mejor.dx,mejor.y);}
-  avisoBajo=[];el.style.top="";el.classList.remove("arriba");}
+  if(mejor){avisoBajo=bajo(x0+mejor.dx,mejor.y);pon(mejor.dx,mejor.y);}
+  return !!mejor;}
 /* la superficie de controles que tapa el aviso en x,y */
 function avisoTapa(el,cs,x,y){const R=x+el.offsetWidth,B=y+el.offsetHeight;
   return cs.reduce((a,r)=>a+(r.w>0?Math.max(0,Math.min(r.r,R)-Math.max(r.l,x))*Math.max(0,Math.min(r.b,B)-Math.max(r.t,y)):0),0);}
@@ -2074,19 +2094,20 @@ function avisoTapa(el,cs,x,y){const R=x+el.offsetWidth,B=y+el.offsetHeight;
    ("Registrar serie", el +) puede pasar bajo el boton. Se vuelve a colocar
    con cada desplazamiento o cambio de tamano de la ventana */
 function recolocaAviso(quieto){const el=$("toast");
-  if(el&&toastFin&&el.classList.contains("show")&&inGuided())colocaAviso(el,true,quieto===true);}
+  if(el&&toastFin&&el.classList.contains("show"))colocaAviso(el,true,quieto===true);}
 addEventListener("scroll",()=>recolocaAviso(true),{passive:true});addEventListener("resize",()=>recolocaAviso());
-/* las cajas de los controles del guiado donde se quedan quietos. El paso
+/* las cajas de lo que casa con sel, donde se quedan quietas. El paso
    recien pintado (borrar una serie) entra 8 px mas abajo (stageIn): medido a
    media entrada, el hueco que se encontraba dejaba el Deshacer sobre un
    control al terminar. Se descuenta el desplazamiento de lo que se esta
    moviendo, una vez por colocacion */
-function controlesGuiado(sel){
+function controlesGuiado(sel){return cajasQuietas(sel||"#guided button,#guided [role=button],#guided input,#guided summary,#guided a");}
+function cajasQuietas(sel){
   const mov=(document.getAnimations?document.getAnimations():[]).filter(a=>{const t=a.effect&&a.effect.target;
-      return t&&t.closest&&t.closest("#guided")&&a.playState==="running"&&isFinite(a.effect.getComputedTiming().endTime);})
+      return t&&t.closest&&t.closest(".view")&&a.playState==="running"&&isFinite(a.effect.getComputedTiming().endTime);})
     .map(a=>{const t=a.effect.target,m=getComputedStyle(t).transform,d=m&&m!=="none"?new DOMMatrix(m):null;
       return {t:t,x:d?d.m41:0,y:d?d.m42:0};});
-  return Array.prototype.map.call(document.querySelectorAll(sel||"#guided button,#guided [role=button],#guided input,#guided summary,#guided a"),c=>{
+  return Array.prototype.map.call(document.querySelectorAll(sel),c=>{
     const r=c.getBoundingClientRect();let dx=0,dy=0;
     mov.forEach(m=>{if(m.t===c||m.t.contains(c)){dx+=m.x;dy+=m.y;}});
     return {w:r.width,l:r.left-dx,r:r.right-dx,t:r.top-dy,b:r.bottom-dy,el:c};});}
@@ -2116,6 +2137,9 @@ document.getElementById("toast").addEventListener("click",toastToca);
 /* el aviso con boton es de su pantalla: al salir de ella se retira ya */
 function toastFuera(){if(!toastFin)return;clearTimeout(toastT);toastCierra();
   const el=$("toast");if(el)el.classList.remove("show");}
+/* las hojas se abren por aqui: un aviso de la pantalla de debajo taparia sus
+   opciones, y su Deshacer ya no seria de lo que se ve */
+function abreHoja(id){clearTimeout(toastT);toastCierra();$("toast").classList.remove("show");$(id).classList.add("show");}
 /* record personal: una serie es record si ninguna anterior la domina en peso
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso
    (prFeed), con sus mismas excepciones: el calentamiento no cuenta, y la
@@ -2249,7 +2273,8 @@ function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;
 document.addEventListener("visibilitychange",function(){
   if(document.hidden)return;
   if(tickFn)tickFn();
-  if(inGuided())requestWake();});
+  if(inGuided())requestWake();
+  if($("home").classList.contains("active")&&tarjetaDia!==today())renderHome();});
 
 /* theme */
 function loadTheme(){return jget("rp_theme","auto");}
@@ -2288,7 +2313,7 @@ function avisoLleno(){toast("No cupo en el teléfono: lo de esta sesión sigue e
 /* forma de cada clave conocida, para validar una copia antes de importarla */
 const FORMAS={rp_history:"lista",rp_plan:"lista",rp_bw:"lista",rp_medidas:"lista",
   rp_logs:"obj",rp_custom:"obj",rp_extras:"obj",rp_swaps:"obj",rp_doses:"obj",rp_checks:"obj",rp_logged:"obj",
-  rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",
+  rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",rp_hoy:"obj",
   rp_theme:"texto",rp_lastexport:"texto",rp_schema:"num"};
 function formaOK(k,v){const f=FORMAS[k];if(!f||v==null)return true;
   if(f==="lista")return Array.isArray(v);
@@ -2546,7 +2571,7 @@ function openAddEx(k){pushHist({ov:"swap"});$("swapTitle").textContent="Agregar 
     <div class="planopt addnew" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
       <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Uno que no esté en la lista: nombre, series y músculo</div></div></div>
     <div id="addList" class="planbody" style="padding:0"></div>`;
-  addExList(k);$("swapov").classList.add("show");}
+  addExList(k);abreHoja("swapov");}
 function addExList(k){const on=effList(k),q=(($("addq")||{}).value||"").trim().toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g,""),
   fit=id=>{const e=EX[id];if(!e||e.del||on.indexOf(id)>=0)return false;
@@ -2565,7 +2590,7 @@ function addExList(k){const on=effList(k),q=(($("addq")||{}).value||"").trim().t
 function addExTo(k,id){const all=loadExtras(),a=(all[k]||[]).slice();if(a.indexOf(id)<0)a.push(id);
   all[k]=a;jset("rp_extras",all);history.back();setTimeout(()=>openRoutine(k,true),0);
   toast(`${ic("check","sm")} ${esc(shortName(id))} agregado a la rutina`);}
-function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);$("swapov").classList.add("show");}
+function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
 function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"reps",
     hold=t==="hold"||t==="hold_side",opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`;
   $("swapTitle").textContent=id?"Editar ejercicio":"Nuevo ejercicio";
@@ -2629,7 +2654,7 @@ function openSwap(k,origin){pushHist({ov:"swap"});const alts=[origin].concat(((R
     return `<div class="planopt ${id===cur?'sel':''}" onclick="pickSwap('${k}','${origin}','${id}')" role="button" tabindex="0">
       <div class="em">${ic("swap")}</div><div style="flex:1;min-width:0"><div>${esc(e.name)}</div>
       <div class="optsub">${id===origin?'Ejercicio principal':'Alternativa'} · ${metaOf(e,dose(k,id))}</div></div>${id===cur?`<div class="optck">${ic("check","sm")}</div>`:''}</div>`;}).join("");
-  $("swapov").classList.add("show");}
+  abreHoja("swapov");}
 function pickSwap(k,origin,id){setSwap(k,origin,id===origin?null:id);history.back();setTimeout(()=>openRoutine(k,true),0);}
 function closeSwap(){history.back();}
 
@@ -3458,15 +3483,47 @@ function renderWeek(){const p=loadPlan();let h=`<div class="wkhead"><div class="
   /* DISENO 9: un estado vacio explica que hacer. Sin plan, el riel eran siete
      "+" sin decir para que servian, y de el dependen la meta semanal, la racha
      y la adherencia. La frase solo sale mientras no haya ni un dia puesto. */
-  if(!p.some(v=>v)) h+=`<div class="hint" style="margin:var(--s2) 0 0">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;
+  if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;
   const el=$("weekCard");if(el)el.innerHTML=h;}
-function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent=DOWLONG[d].charAt(0).toUpperCase()+DOWLONG[d].slice(1);
-  let h=`<div class="planopt" onclick="setPlan('rest')" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Descanso</div>`;
-  GROUPS.forEach(g=>g.keys.forEach(k=>{const r=ROUTINES[k];h+=`<div class="planopt" onclick="setPlan('${k}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic(routIcon(k))}</div>${esc(r.name)}</div>`;}));
+/* la fila de una rutina en las hojas de elegir: la del riel, la de solo hoy y
+   la de registrar en el calendario. fn: la funcion que recibe la elegida */
+function filaRutina(k,fn,sel){const r=ROUTINES[k];
+  return `<div class="planopt${sel?" sel":""}" onclick="${fn}('${k}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic(routIcon(k))}</div>${esc(r.name)}${sel?`<div class="optck">${ic("check","sm")}</div>`:""}</div>`;}
+/* el riel cambia el plan de todas las semanas: el titulo y la linea lo dicen
+   (HU-64), porque quien solo queria otra cosa hoy rehacia su semana sin querer */
+function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent="Todos los "+DOWLONG[d]+(/s$/.test(DOWLONG[d])?"":"s");
+  let h=`<div class="hint">Para cambiar solo hoy, usa «Otra rutina hoy».</div>
+    <div class="planopt" onclick="setPlan('rest')" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Descanso</div>`;
+  GROUPS.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan");}));
   h+=`<div class="planopt" onclick="setPlan(null)" role="button" tabindex="0"><div class="em none">${ic("close")}</div>Sin asignar</div>`;
-  $("planBody").innerHTML=h;$("planov").classList.add("show");}
+  $("planBody").innerHTML=h;abreHoja("planov");}
 function closePlan(){history.back();}
 function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan();renderWeek();renderTodayCard();}
+/* ---- HU-64: otra rutina solo hoy ----
+   La elegida ocupa la tarjeta de hoy hasta medianoche y rp_plan no se toca:
+   caduca sola porque lleva su fecha. */
+function rutinaHoy(){const h=jget("rp_hoy",{});return h.date===today()&&ROUTINES[h.key]?h.key:null;}
+/* tus rutinas: las de fuerza de tu material (o, sin elegirlo, de tu objetivo),
+   lo que haya en tu semana y las de postura y cuello. Las hechas hoy no salen:
+   la hoja es para hacer otra */
+function rutinasParaHoy(){const p=loadPlan(),hechas=(histIndex()[today()]||[]).map(x=>x.key),
+    m=GRUPO_MATERIAL[loadPrefs().material]||GRUPO_MATERIAL[goalPref()==="salud"?"casa":"gimnasio"],
+    ks=[].concat.apply([],GROUPS.map(g=>g.keys)).filter(k=>hechas.indexOf(k)<0),
+    fuerza=k=>GYMKEYS.indexOf(k)>=0;
+  return ks.filter(k=>fuerza(k)&&(ROUTINES[k].group===m||p.indexOf(k)>=0)).concat(ks.filter(k=>!fuerza(k)));}
+function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina hoy";
+  const act=rutinaTarjeta();
+  $("planBody").innerHTML=`<div class="hint">Cambia solo la de hoy. Tu semana se queda como está.</div>`
+    +rutinasParaHoy().map(k=>filaRutina(k,"setHoy",k===act)).join("");
+  abreHoja("planov");}
+function setHoy(k){if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
+  closePlan();renderTodayCard();}
+/* de la tarjeta al ejercicio en un toque. Pasa por el detalle para que el
+   atras del telefono vaya del guiado a la lista y de la lista a Inicio. La
+   sesion que quedo abierta otro dia se cierra antes, con su fecha: sus series
+   son de esta misma rutina muchas veces, y contarian como hechas hoy */
+function goToday(k){const s=loadSess();if(s&&s.date!==today())closeSess();
+  openRoutine(k);startRoutine();}
 function bestSet(sets){let b=null;(sets||[]).forEach(x=>{if(!b||x.w>b.w)b=x;});return b;}
 /* acepta [numero,...] (espaciado uniforme, como antes) o [{date,v},...],
    que reparte los puntos por fecha real: un parón de tres semanas se ve */
@@ -3518,21 +3575,24 @@ function volumeByDate(){const logs=loadLogs(),m={};
 function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0);
   const data={_app:"rutina-postura",_v:VERSION,_date:new Date().toISOString(),store:{}};
   keys.forEach(k=>{const v=localStorage.getItem(k);if(v!=null)data.store[k]=v;});
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),name="rutina-postura-"+today()+".json";
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),name="mi-rutina-"+today()+".json";
   const hecho=()=>{jset("rp_lastexport",today());
     if($("home").classList.contains("active"))renderHome();
-    if($("settings").classList.contains("active"))renderSettings();};
+    if($("settings").classList.contains("active"))renderSettings();
+    toast(ic("checkc","sm")+" Copia lista: "+name,5000);};
   /* En el telefono, el menu de compartir: la descarga por enlace falla a veces
      en la app instalada en iPhone, y desde el menu la copia puede ir directo a
      Drive o a un chat, fuera del telefono, que es donde sirve. Si se cancela,
      no cuenta como copia hecha. */
   let file=null;try{file=new File([blob],name,{type:"application/json"});}catch(e){}
   if(file&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:"Copia de Mi Rutina"}).then(hecho).catch(()=>{});return;}
+    navigator.share({files:[file],title:"Copia de Mi Rutina"}).then(hecho,()=>toast("No se guardó la copia",5000));return;}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);
   hecho();}catch(e){toast("No se pudo exportar la copia.");}}
+let copia=null;   /* la copia ya validada, mientras la hoja pregunta */
 function importData(input){const f=input&&input.files&&input.files[0];if(!f)return;const r=new FileReader();
+  input.value="";
   r.onload=()=>{try{const d=JSON.parse(r.result);const store=(d&&d.store)?d.store:d;
     if(!store||typeof store!=="object")throw 0;
     const ks=Object.keys(store).filter(k=>k.indexOf("rp_")===0);if(!ks.length)throw 0;
@@ -3544,29 +3604,37 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
       if(!formaOK(k,JSON.parse(v)))throw 0;vals[k]=v;});
     /* esta version no sabe leer datos de una mas nueva */
     if(vals.rp_schema!=null&&JSON.parse(vals.rp_schema)>SCHEMA){
-      toast("Esta copia es de una versión más nueva de la app. Actualízala en Ajustes y vuelve a importarla.",7000);input.value="";return;}
-    if(!confirm("Esto reemplazará tus datos actuales con los del archivo. ¿Continuar?")){input.value="";return;}
-    /* foto de lo que hay: si el telefono se queda sin espacio a mitad, se
-       vuelve atras entero en vez de dejar datos a medias */
-    const prev={};Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0).forEach(k=>prev[k]=localStorage.getItem(k));
-    try{ks.forEach(k=>localStorage.setItem(k,vals[k]));
-      /* sin rp_schema la copia es de v35 o anterior: el esquema vuelve a 0 y
-         se migra aqui mismo, dentro de la vuelta atras */
-      if(vals.rp_schema==null)localStorage.removeItem("rp_schema");
-      migrarDatos();}
-    catch(err){Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0).forEach(k=>localStorage.removeItem(k));
-      Object.keys(prev).forEach(k=>{try{localStorage.setItem(k,prev[k]);}catch(e){}});
-      toast(err&&err.name==="QuotaExceededError"?"No cupo en el teléfono: tus datos quedaron como estaban."
-        :"No se pudo importar la copia: tus datos quedaron como estaban.");input.value="";return;}
-    toast("Datos importados. Recargando…");setTimeout(()=>location.reload(),1100);
-  }catch(e){toast("Ese archivo no es una copia válida.");input.value="";}};
+      toast("Esta copia es de una versión más nueva de la app. Actualízala en Ajustes y vuelve a importarla.",7000);return;}
+    copia=vals;
+    /* en un telefono sin nada no hay nada que conservar ni que preguntar */
+    if(primeraVez())copiaReemplaza();else openImport();
+  }catch(e){toast("Ese archivo no es una copia válida.");}};
   r.readAsText(f);}
+/* HU-67: que hacer con la copia, con las dos salidas escritas */
+function openImport(){pushHist({ov:"plan"});$("planTitle").textContent="Importar una copia";
+  $("planBody").innerHTML=`<div class="finempty">Reemplazar borra lo que hay en este teléfono y pone lo de la copia: no se mezclan.</div>
+    <button class="btn" onclick="closePlan();copiaReemplaza()">${ic("up","sm")} Reemplazar con la copia</button>
+    <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;
+  abreHoja("planov");}
+function copiaConserva(){copia=null;closePlan();toast("No se importó la copia: tus datos siguen como estaban.",5000);}
+/* deja exactamente lo de la copia: tambien se van las claves que no trae. Sin
+   rp_schema la copia es de v35 o anterior y se migra aqui mismo. Si algo
+   falla a mitad (sin espacio), se vuelve atras entero */
+function copiaReemplaza(){const vals=copia;copia=null;if(!vals)return;
+  const claves=()=>Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0),quita=k=>localStorage.removeItem(k),foto=fotoClaves(claves());
+  try{claves().filter(k=>!(k in vals)).forEach(quita);
+    Object.keys(vals).forEach(k=>localStorage.setItem(k,vals[k]));
+    migrarDatos();}
+  catch(err){claves().forEach(quita);volverA(foto);
+    toast(err&&err.name==="QuotaExceededError"?"No cupo en el teléfono: tus datos quedaron como estaban."
+      :"No se pudo importar la copia: tus datos quedaron como estaban.",5000);return;}
+  toast("Datos importados. Recargando…");setTimeout(()=>location.reload(),1100);}
 
 /* ---------- HOJA DE RESUMEN / FINALIZAR ---------- */
 let finRescue=null;
 function openFinish(rescueKey){finRescue=rescueKey||null;
   if(finRescue)curRoutine=finRescue;
-  pushHist({ov:"fin"});renderFinish();$("finov").classList.add("show");}
+  pushHist({ov:"fin"});renderFinish();abreHoja("finov");}
 function closeFinish(){history.back();}
 function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   const s=loadSess(),fecha=(finRescue&&s)?s.date:today();
@@ -3671,7 +3739,7 @@ function openConflict(o,act){const k=curRoutine,st=sessStats(o),a=esc(ROUTINES[o
     <div class="finempty">Para empezar ${b}, ${a} se guarda como terminada con lo que llevas. Si solo querías mirar, vuelve: no se pierde nada.</div>
     <button class="btn" onclick="conflictBack()">${ic("left","sm")} Volver a ${a}</button>
     <button class="btn sec" onclick="conflictSave()">${ic("flag","sm")} Guardar ${a} y empezar ${b}</button>`;
-  $("planov").classList.add("show");}
+  abreHoja("planov");}
 /* vuelve a la que estaba a medias tal como estaba */
 function conflictBack(){const c=conflicto;conflicto=null;if(!c)return;
   $("planov").classList.remove("show");
@@ -3883,13 +3951,13 @@ function inGuided(){const g=$("guided");return !!(g&&g.classList.contains("activ
 function scheduleRestNotif(ms){if(!restNotifyOn())return;
   try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>{
     if(typeof Notification!=="undefined"&&"showTrigger" in Notification.prototype&&typeof TimestampTrigger!=="undefined"){
-      reg.showNotification("Descanso terminado 💪",{body:"Vuelve a la serie.",icon:"icon-192-v25.png",
+      reg.showNotification("Descanso terminado",{body:"Vuelve a la serie.",icon:"icon-192-v25.png",
         badge:"icon-192-v25.png",tag:"rp-rest",showTrigger:new TimestampTrigger(Date.now()+ms)});}}).catch(()=>{});}catch(e){}}
 function clearRestNotif(){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>
     reg.getNotifications({tag:"rp-rest",includeTriggered:true}).then(ns=>ns.forEach(n=>n.close())).catch(()=>{})).catch(()=>{});}catch(e){}}
 function restDone(){clearRestNotif();
-  if(document.hidden&&restNotifyOn()&&typeof Notification!=="undefined"&&Notification.permission==="granted")
-    showNotif("Descanso terminado 💪","Vuelve a la serie.",{tag:"rp-rest",renotify:true,vibrate:[220,90,220]});}
+  if(document.hidden&&restNotifyOn()&&remPermitido())
+    showNotif("Descanso terminado","Vuelve a la serie.",{tag:"rp-rest",renotify:true,vibrate:[220,90,220]});}
 /* ==== fin [S4] ============================================================ */
 
 let gVidOn=false;
@@ -4010,29 +4078,42 @@ function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],
   if(g){const desde=wkKey(new Date()),hechas={};histRows().forEach(r=>{if(r.date>=desde)hechas[r.key]=1;});
     const k=g.keys.find(k=>ROUTINES[k]&&!hechas[k]);if(k)return k;}
   return rutinaSuave();}
+/* la rutina que toca hoy, y null en un dia de descanso: la elegida solo para
+   hoy, la del plan o, sin plan, la que se propone */
+function rutinaTarjeta(){const pv=rutinaHoy()||loadPlan()[todayDow()];
+  return pv==="rest"?null:ROUTINES[pv]?pv:suggestion();}
+/* el dia que pinto la tarjeta: la app se queda abierta de un dia para otro, y
+   al volver a ella la de ayer (y lo elegido solo para ayer) ya no vale */
+let tarjetaDia=null;
 /* w: weekStats() si ya se calculo; la racha que se ve es la de semanas */
-function renderTodayCard(w){const idx=histIndex(),done=idx[today()]||[],p=loadPlan(),pv=p[todayDow()];
-  let sk=(pv&&pv!=="rest"&&ROUTINES[pv])?pv:suggestion(),sug=ROUTINES[sk],tc;
+function renderTodayCard(w){tarjetaDia=today();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
+  let tc;
+  /* "Empezar" es el unico boton solido; lo demas, enlaces (HU-64) */
+  const enlace=(fn,t)=>`<button type="button" class="tlink" onclick="${fn}">${t}</button>`,
+    enlaces=(k,otra)=>`<div class="tlinks">${enlace(`openRoutine('${k}')`,"Ver ejercicios")}${otra?enlace("openHoy()","Otra rutina hoy"):""}</div>`;
   /* una sesion a medias manda sobre todo lo demas: si no, queda invisible */
   const sv=loadSess();
   if(sv&&sv.date===today()&&ROUTINES[sv.key]){const st=sessStats(sv.key);
     if(st.exDone){const el0=$("todayCard");
+      /* con todo hecho no hay ejercicio al que ir: a la lista, a finalizar */
       if(el0)el0.innerHTML=`<div class="today"><div class="kick">En curso</div><div class="tt">${esc(ROUTINES[sv.key].name)}</div>
-        <div class="mt">${st.exDone} de ${st.exTotal} ejercicios sin cerrar${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>
-        <button class="today-go" onclick="openRoutine('${sv.key}')">${ic("play","sm solid")} Continuar</button></div>`;
+        <div class="mt">${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")} \u00b7 sin cerrar${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>
+        <button class="today-go" onclick="${st.exDone<st.exTotal?"goToday":"openRoutine"}('${sv.key}')">${ic("play","sm solid")} Continuar</button>${enlaces(sv.key)}</div>`;
       return;}}
   /* en un dia de descanso "algo suave" es la movilidad, no la siguiente de fuerza */
-  if(pv==="rest"&&!done.length){tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("moon","sm")} Día de descanso</div>
+  if(!sk&&!done.length){const k=rutinaSuave();tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("moon","sm")} Día de descanso</div>
     <div class="mt">Hoy toca recuperar. Si quieres, haz algo suave.</div>
-    <button class="today-go sec" onclick="openRoutine('${rutinaSuave()}')">Entrenar igual</button></div>`;}
-  else if(done.length){w=w||weekStats();
-    /* "mejor 0" al lado de "0 semanas" no dice nada: sale cuando hay alguna */
-    tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} ¡Listo por hoy!</div>
-    <div class="mt">Completaste ${esc(done[done.length-1].name)} · ${ic("flame","xs")} ${w.racha} ${plural(w.racha,"semana cumplida","semanas cumplidas")}${w.mejor?" · mejor "+w.mejor:""}</div>
-    <button class="today-go sec" onclick="openRoutine('${sk}')">Hacer otra rutina</button></div>`;}
-  else{tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${esc(sug.name)}</div>
-    <div class="mt">${esc(sug.desc)}</div>
-    <button class="today-go" onclick="openRoutine('${sk}')">${ic("play","sm solid")} Empezar</button></div>`;}
+    <button class="today-go sec" onclick="goToday('${k}')">Entrenar igual</button>${enlaces(k,true)}</div>`;}
+  /* hecha la de hoy, salvo que haya otra elegida y sin hacer */
+  else if(done.length&&(!hoy||done.some(x=>x.key===hoy))){w=w||weekStats();
+    /* "mejor 0" al lado de "0 semanas" no dice nada: sale cuando hay alguna.
+       Con dos rutinas hoy, la ultima (el historial va de nuevo a viejo) */
+    tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} Listo por hoy</div>
+    <div class="mt">Completaste ${esc(done[0].name)} · ${ic("flame","xs")} ${w.racha} ${plural(w.racha,"semana cumplida","semanas cumplidas")}${w.mejor?" · mejor "+w.mejor:""}</div>
+    <button class="today-go sec" onclick="openHoy()">Hacer otra rutina</button></div>`;}
+  else{tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${esc(ROUTINES[sk].name)}</div>
+    <div class="mt">${esc(ROUTINES[sk].desc)}</div>
+    <button class="today-go" onclick="goToday('${sk}')">${ic("play","sm solid")} Empezar</button>${enlaces(sk,true)}</div>`;}
   const el=$("todayCard");if(el)el.innerHTML=tc;}
 
 /* ---------- CALENDARIO ---------- */
@@ -4078,7 +4159,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir series de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
       ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${x.mid||0})">Quitar</button></div>`
         :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar sesión</button></div>`:"")}</div>`;}).join("");
-  $("histBody").innerHTML=b;}
+  $("histBody").innerHTML=b;recolocaAviso(true);}
 
 /* ---- registrar a mano una rutina que no se anoto ese dia ---- */
 /* el historial se guarda de mas nuevo a mas viejo y se recorta a 200: por eso
@@ -4089,21 +4170,37 @@ function histStamp(x){if(x&&x.iso){const t=Date.parse(x.iso);if(!isNaN(t))return
     if(!isNaN(t))return t;}
   return 0;}
 function openCalLog(){if(!calSel||calSel>today())return;
+  /* el aviso de despues cabe sobre la leyenda del mes: que quede a la vista. Se
+     mueve antes de pushHist porque al volver el navegador repone este sitio */
+  document.querySelector("#histBody .callegend").scrollIntoView({block:"nearest"});
   pushHist({ov:"plan"});
   const p=calSel.split("-");
   $("planTitle").textContent=(calSel===today()?"Registrar hoy":"Registrar el "+p[2]+"/"+p[1]);
   let h="";
-  GROUPS.forEach(g=>g.keys.forEach(k=>{const r=ROUTINES[k];
-    h+=`<div class="planopt" onclick="calLogPick('${k}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic(routIcon(k))}</div>${esc(r.name)}</div>`;}));
-  $("planBody").innerHTML=h;$("planov").classList.add("show");}
+  GROUPS.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"calLogPick");}));
+  $("planBody").innerHTML=h;abreHoja("planov");}
 function calLogPick(key){const r=ROUTINES[key];if(!r||!calSel){closePlan();return;}
   const p=calSel.split("-"),d=new Date(+p[0],+p[1]-1,+p[2],12,0,0),
     e={key:key,name:r.name,iso:d.toISOString(),day:DAYS[d.getDay()],
        date:p[2]+"/"+p[1]+"/"+p[0],time:"",manual:true,mid:Date.now()},
     h=loadHist(),st=histStamp(e);
   let i=0;while(i<h.length&&histStamp(h[i])>=st)i++;
-  h.splice(i,0,e);jset("rp_history",h.slice(0,HISTMAX));
-  recalcStreak();closePlan();renderHistory();}
+  const foto=fotoClaves(["rp_history","rp_streak"]);
+  h.splice(i,0,e);closePlan();
+  if(i>=HISTMAX||!jset("rp_history",h.slice(0,HISTMAX))){toast("No cupo en el teléfono: la rutina no quedó registrada.",7000);return;}
+  recalcStreak();renderHistory();
+  /* HU-67: confirma lo hecho, y deshacer vuelve a la foto de antes. En una
+     palabra: en dos lineas (320 px, letra al 130 %) no cabria sobre la
+     leyenda, que es el hueco que hay siempre */
+  toast(ic("checkc","sm")+'<span class="tmsg">Registrada</span><button type="button" class="tact" onclick="calLogDeshace()">Deshacer</button>',5000,()=>{
+    calFoto=null;calFoco();});
+  calFoto=foto;}
+let calFoto=null;
+/* el foco no se pierde con el boton del aviso: pasa a «Registrar rutina» */
+function calFoco(){const c=document.querySelector("#histBody .calladd");
+  if(c&&$("toast").contains(document.activeElement))c.focus({preventScroll:true});}
+function calLogDeshace(){const foto=calFoto;if(!foto)return;
+  volverA(foto);renderHistory();toast(ic("check","sm")+" Registro quitado");}
 /* borrar una sesion registrada entera (v35): la entrada del historial y sus
    series de ese dia. Las series se casan por el sello de inicio (r.t), el mismo
    que usa dayRows; si no hay sello, por rutina y fecha. */
@@ -4117,6 +4214,7 @@ function calSessDel(iso,key){const h=loadHist(),x=h.find(e=>e.iso===iso&&e.key==
   jset("rp_logs",logs);jset("rp_history",h.filter(e=>e!==x));recalcStreak();renderHistory();toast("Sesión borrada.");}
 function calLogDel(mid){if(!mid)return;
   if(!confirm("¿Quitar esta rutina del calendario?"))return;
+  toastFuera();
   const h=loadHist().filter(x=>!(x.manual&&x.mid===mid));
   jset("rp_history",h);recalcStreak();renderHistory();}
 /* al anadir o quitar dias sueltos la racha deja de coincidir con lo guardado:
@@ -4155,7 +4253,7 @@ function dayTotals(x,rows){if(x.sets!=null){const ne=x.exDone||rows.length;
   if(!rows.length)return "";
   let ns=0,vol=0;rows.forEach(r=>{ns+=r.sets.length;r.sets.forEach(s=>{vol+=(s.w||0)*(s.reps||0);});});
   return `${rows.length} ${plural(rows.length,"ejercicio","ejercicios")}`+(ns?` · ${ns} ${plural(ns,"serie","series")}`:"")+((vol>0)?" · "+fmtW(Math.round(vol))+" kg":"");}
-function toggleDay(i){const el=$("dd_"+i);if(el)el.classList.toggle("open");}
+function toggleDay(i){const el=$("dd_"+i);if(el)el.classList.toggle("open");recolocaAviso(true);}
 /* ---- nota fija por ejercicio (v35) ----
    Altura del asiento, agarre, "codos a 45°": lo que se olvida de una semana a
    otra en las maquinas. Una por ejercicio, no por rutina, y reaparece cada
@@ -4242,7 +4340,7 @@ function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
       <button type="button" class="minibtn danger" onclick="this.parentNode.remove()" aria-label="Quitar serie ${i+1}">${ic("close","sm")}</button></div>`).join("")}
     <button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar corrección</button>
     <button class="minibtn danger" onclick="saveSetEdit('${id}',${ri},true)">Borrar todo este registro</button></div>`;
-  $("planov").classList.add("show");}
+  abreHoja("planov");}
 function saveSetEdit(id,ri,all){const logs=loadLogs(),arr=logs[id]||[],r=arr[ri];if(!r){closePlan();return;}
   if(all){if(!confirm("¿Borrar todas las series de este ejercicio ese día?"))return;}
   const wOn=$("sefix").dataset.w==="1",sets=all?[]:[...document.querySelectorAll("#sefix .sefrow")].map((row,i)=>{
@@ -4256,7 +4354,15 @@ function saveSetEdit(id,ri,all){const logs=loadLogs(),arr=logs[id]||[],r=arr[ri]
   toast(sets.length?`${ic("check","sm")} Series corregidas`:"Registro borrado");}
 
 /* ---------- SETTINGS / REMINDERS ---------- */
-function loadRem(){return jget("rp_rem",{enabled:false,times:["07:00"]});}
+function loadRem(){return jget("rp_rem",{enabled:false,times:[]});}
+/* el permiso de avisos se quita desde el telefono sin que la app se entere:
+   se mira siempre aqui, no en lo guardado (HU-67) */
+function remPermitido(){return typeof Notification!=="undefined"&&Notification.permission==="granted";}
+/* la hora en que mas se entrena segun el historial; a igualdad, la mas
+   reciente. Las anadidas a mano no tienen hora */
+function horaHabitual(){const hs=loadHist().map(x=>x.time).filter(t=>/^\d\d:\d\d$/.test(t)).map(t=>t.slice(0,2)),
+    veces=h=>hs.filter(x=>x===h).length;
+  return hs.length?hs.reduce((a,h)=>veces(h)>veces(a)?h:a)+":00":"19:00";}
 function toggleKeepAwake(){const v=!keepAwakeOn();prefSet("keepAwake",v);
   const t=$("wakeTog");if(t)t.classList.toggle("on",v);
   if(v){if(inGuided())requestWake();}else releaseWake();}
@@ -4266,8 +4372,7 @@ function toggleRestNotify(){const v=!restNotifyOn();
   Notification.requestPermission().then(p=>{const ok=(p==="granted");prefSet("restNotify",ok);
     const t=$("restTog");if(t)t.classList.toggle("on",ok);
     if(!ok)toast("Permite las notificaciones para que pueda avisarte.");});}
-function renderSettings(){const r=loadRem();
-  const perm=(typeof Notification!=="undefined")?Notification.permission:"unsupported";
+function renderSettings(){
   let b=`<div class="grouptitle" style="margin-top:2px">Apariencia</div>
     <div class="field"><div class="switch">
       <div><div class="fl">Tema</div><div class="fh">Claro, oscuro o automático.</div></div>
@@ -4285,12 +4390,12 @@ function renderSettings(){const r=loadRem();
       <div class="toggle ${restNotifyOn()?'on':''}" id="restTog" onclick="toggleRestNotify()" role="switch" tabindex="0" aria-checked="${restNotifyOn()?'true':'false'}" aria-label="Avisar al terminar el descanso"><i></i></div></div></div>
     <div class="grouptitle">Recordatorios</div>
     <div class="field"><div class="switch"><div><div class="fl">Recordatorios diarios</div>
-      <div class="fh">Notificación a las horas que elijas.</div></div>
-      <div class="toggle ${r.enabled?'on':''}" id="remTog" onclick="toggleRem()" role="switch" tabindex="0" aria-checked="${r.enabled?'true':'false'}" aria-label="Recordatorios de entrenamiento"><i></i></div></div>
+      <div class="fh">Notificación a las horas que elijas, solo con la app abierta.</div></div>
+      <div class="toggle" id="remTog" onclick="toggleRem()" role="switch" tabindex="0" aria-label="Recordatorios de entrenamiento"><i></i></div></div>
       <div class="timelist" id="timeList"></div>
       <div class="addrow"><input type="time" id="newTime" value="19:00"><button onclick="addTime()">Añadir</button></div>
       <button class="minibtn" onclick="testNotif()">${ic("bell","sm")} Probar notificación</button>
-      <div class="fh" style="margin-top:10px">${perm==="denied"?ic("alert","xs")+' Las notificaciones están bloqueadas en el navegador; actívalas en los ajustes del sitio.':'Funcionan con la app abierta o instalada. En segundo plano dependen de tu teléfono.'}</div>
+      <div class="fh" id="remTxt" style="margin-top:10px"></div>
     </div>
     <div class="grouptitle">Entrenamiento</div>
     <div class="field"><div class="fl">Tu objetivo</div>
@@ -4327,26 +4432,40 @@ function renderSettings(){const r=loadRem();
   $("setBody").innerHTML=b;renderTimes();markThemeSeg();
   const s=loadStreak(),h=loadHist(),w=weekStats();
   $("dataInfo").textContent=`Guardado: ${s.total||0} ${plural(s.total||0,"sesión","sesiones")} · ${h.length} en historial · racha ${w.racha} ${plural(w.racha,"semana","semanas")}.`;}
-function renderTimes(){const r=loadRem();$("timeList").innerHTML=r.times.length?r.times.map((t,i)=>
-  `<div class="timepill">${t} <span class="x" onclick="delTime(${i})" role="button" tabindex="0" aria-label="Quitar la hora ${t}">${ic("close","xs")}</span></div>`).join(""):'<div class="fh">Añade una hora y te avisaré ese día a esa hora.</div>';}
+/* pinta el interruptor, las horas y la frase con lo guardado y el permiso */
+function renderTimes(){const r=loadRem(),on=r.enabled&&remPermitido(),tg=$("remTog");
+  tg.classList.toggle("on",on);tg.setAttribute("aria-checked",on?"true":"false");
+  /* las horas pueden venir de una copia importada: se escapan */
+  const hs=r.times.map(t=>(String(t).slice(0,2)==="01"?"a la ":"a las ")+esc(t)),ult=hs.pop();
+  $("remTxt").innerHTML=typeof Notification!=="undefined"&&Notification.permission==="denied"
+      ?ic("alert","xs")+" Las notificaciones están bloqueadas en el navegador; actívalas en los ajustes del sitio."
+    :!on?"Al activarlos te avisaré "+(ult?"a esas horas":"a la hora en que más entrenas")+", si tienes la app abierta."
+    :ult?"Te avisaré "+(hs.length?hs.join(", ")+" y ":"")+ult+" si tienes la app abierta. Para un aviso seguro, pon también una alarma."
+    :"Añade una hora y te avisaré si tienes la app abierta.";
+  $("timeList").innerHTML=r.times.map((t,i)=>
+  `<div class="timepill">${esc(t)} <span class="x" onclick="delTime(${i})" role="button" tabindex="0" aria-label="Quitar la hora ${esc(t)}">${ic("close","xs")}</span></div>`).join("");}
 function addTime(){const v=$("newTime").value;if(!v)return;const r=loadRem();if(!r.times.includes(v)){r.times.push(v);r.times.sort();jset("rp_rem",r);renderTimes();scheduleRem();}}
 function delTime(i){const r=loadRem();r.times.splice(i,1);jset("rp_rem",r);renderTimes();scheduleRem();}
-function toggleRem(){const r=loadRem();
-  if(!r.enabled){if(typeof Notification==="undefined"){toast("Este navegador no admite notificaciones.");return;}
-    Notification.requestPermission().then(p=>{r.enabled=(p==="granted");jset("rp_rem",r);$("remTog").classList.toggle("on",r.enabled);scheduleRem();
-      if(p!=="granted")toast("Hay que permitir las notificaciones para activar los recordatorios.");});}
-  else{r.enabled=false;jset("rp_rem",r);$("remTog").classList.remove("on");scheduleRem();}}
+/* activar pide permiso y, sin ninguna hora, pone la habitual. Sin permiso no
+   se guarda nada: el interruptor sigue apagado y la lista como estaba */
+function toggleRem(){
+  const guarda=on=>{const r=loadRem();r.enabled=on;if(on&&!r.times.length)r.times=[horaHabitual()];
+    jset("rp_rem",r);renderTimes();scheduleRem();};
+  if(loadRem().enabled&&remPermitido()){guarda(false);return;}
+  if(typeof Notification==="undefined"){toast("Este navegador no admite notificaciones.");return;}
+  Notification.requestPermission().then(()=>{if(remPermitido()){guarda(true);return;}
+    renderTimes();toast("Hay que permitir las notificaciones para activar los recordatorios.");});}
 function testNotif(){if(typeof Notification==="undefined"){toast("Este navegador no admite notificaciones.");return;}
-  Notification.requestPermission().then(p=>{if(p==="granted")showNotif("Recordatorio de prueba ✅","Así te avisaré para tu rutina.");else toast("Permite las notificaciones primero.");});}
+  Notification.requestPermission().then(p=>{if(p==="granted")showNotif("Recordatorio de prueba","Así te avisaré si tienes la app abierta.");else toast("Permite las notificaciones primero.");});}
 function showNotif(title,body,opts){const o=Object.assign({body:body,icon:"icon-192-v25.png",badge:"icon-192-v25.png"},opts||{});
   try{navigator.serviceWorker?.ready.then(reg=>reg.showNotification(title,o)).catch(()=>new Notification(title,o));}
   catch(e){try{new Notification(title,o);}catch(_){}}}
-function scheduleRem(){remTimers.forEach(t=>clearTimeout(t));remTimers=[];const r=loadRem();if(!r.enabled)return;
+function scheduleRem(){remTimers.forEach(t=>clearTimeout(t));remTimers=[];const r=loadRem();if(!r.enabled||!remPermitido())return;
   r.times.forEach(hm=>{const [h,m]=hm.split(":").map(Number);const now=new Date();const t=new Date();t.setHours(h,m,0,0);
     if(t<=now)t.setDate(t.getDate()+1);const ms=t-now;
-    if(ms<24*3600*1000)remTimers.push(setTimeout(()=>{showNotif("Hora de tu rutina 🧍","Abre la app y mantén tu racha.");scheduleRem();},ms));
+    if(ms<24*3600*1000)remTimers.push(setTimeout(()=>{showNotif("Hora de tu rutina","Abre la app y mantén tu racha.");scheduleRem();},ms));
     // best-effort background schedule
-    try{navigator.serviceWorker?.ready.then(reg=>{if("showTrigger" in Notification.prototype){reg.showNotification("Hora de tu rutina 🧍",
+    try{navigator.serviceWorker?.ready.then(reg=>{if("showTrigger" in Notification.prototype){reg.showNotification("Hora de tu rutina",
       {body:"Abre la app y mantén tu racha.",icon:"icon-192-v25.png",tag:"rp-"+hm,showTrigger:new TimestampTrigger(t.getTime())});}});}catch(e){}
   });}
 /* el boton dice "todos mis datos", asi que borra TODO: antes dejaba pesos,
