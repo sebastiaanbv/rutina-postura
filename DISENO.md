@@ -185,7 +185,7 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 ## 5. Iconografía
 
-44 iconos propios. **Cero emojis en la interfaz.**
+47 iconos propios. **Cero emojis en la interfaz.**
 
 - Rejilla `viewBox="0 0 24 24"`, sin relleno, `stroke:currentColor`, grosor 2, remates redondos.
 - Tamaños: `.ic` 20 · `.ic.xs` 15 · `.ic.sm` 17 · `.ic.lg` 26 · `.ic.hero` 34. `.ic.solid` rellena en vez de perfilar, para el triángulo de reproducir, que a tamaño pequeño se lee mejor macizo.
@@ -531,6 +531,26 @@ Si cambia uno, se repasa el otro.
   guarda sin un toque.
 - **Confianza.** Ningún texto del modelo se pinta sin `esc()`, nada sale sin el permiso y la copia
   de seguridad no lleva nada del asistente.
+- **Entrenador (HU-89, HU-91, HU-92).** Una sola conversación para todo: preguntar, contar lo que se
+  hizo y cambiar rutina, semana, calendario, progreso o ajustes. Vive en `entrenador.js`, que se baja al
+  usarlo; el porqué, en `docs/ia-claude.md` §9.5.
+  - **El botón** es el único círculo de la barra, en cobalto y en el centro, sin rótulo a la vista
+    (`aria-label`): no es una sección, abre una hoja encima de donde se está. En la rutina y en el guiado,
+    que no tienen barra, va arriba, junto a «Salir». Sin clave también sale y dice en dos líneas cómo
+    activarlo; quien no lo quiera lo oculta ahí mismo.
+  - **La hoja** ocupa casi toda la pantalla: la conversación se desplaza y el campo, el micrófono y enviar
+    se quedan abajo. Vacía, tres sugerencias según la pantalla de la que se viene. Lo que dice la persona va
+    en globo a la derecha; lo que responde, en texto suelto, sin globo ni avatar.
+  - **La tarjeta de cambios** es lo único con borde: por cada cambio, qué es y «antes › después», con × para
+    quitar uno. Un botón principal, «Aplicar», y «Ahora no». Aplicada, queda «Hecho» con «Deshacer». Borrar
+    algo va en rojo. Las que no se decidieron se cierran al llegar otra.
+  - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
+    la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
+    semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso
+    así empieza por «Ojo:». Hecho, «Ver la rutina» junto a «Deshacer».
+  - **«Cambios»** guarda los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
+    tocado, y borrar la conversación.
+  - Con dolor, la línea de consulta va antes que la respuesta. Una señal de alarma la contesta la app sola.
 - **Dictar series (HU-06i).** «Dictar series» va bajo el título de cada rutina, donde se ven las
   series del día. La hoja tiene tres pasos: el texto (un campo siempre editable y «Hablar», el botón principal, si el
   navegador reconoce voz; si no, o si falla, el micrófono del teclado), «Pensando…» con «Cancelar» y

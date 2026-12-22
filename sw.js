@@ -5,8 +5,9 @@ const CACHE = "mi-rutina-v37";
    rehacen, sube el numero: la caja anterior se va con la version vieja. */
 const FIGURAS = "figuras-mi-rutina-1";
 /* index.html es codigo y va red primero. anatomia.js (el cuerpo) y biblioteca.js (los
-   ejercicios para agregar, HU-85) se guardan al instalar y cambian con la version */
-const ASSETS = ["./", "index.html", "anatomia.js", "biblioteca.js",
+   ejercicios para agregar, HU-85) se guardan al instalar y cambian con la version.
+   entrenador.js (HU-89) se carga al usarlo, pero es codigo: red primero, como index.html */
+const ASSETS = ["./", "index.html", "anatomia.js", "biblioteca.js", "entrenador.js",
   "manifest.webmanifest", "icon-192-v25.png", "icon-512-v25.png",
   "icon-maskable-512-v25.png", "icon-mono-512-v25.png",
   "apple-touch-icon-v25.png", "favicon.ico"];
@@ -132,7 +133,7 @@ self.addEventListener("fetch", e => {
   /* el manifest tambien va por red primero: es donde vive el set de iconos,
      y con cache-first un cambio ahi tardaria en verse o no se veria */
   if (req.mode === "navigate" || url.pathname.endsWith("/") ||
-      url.pathname.endsWith("index.html") || url.pathname.endsWith(".webmanifest")) {
+      url.pathname.endsWith("index.html") || url.pathname.endsWith("/entrenador.js") || url.pathname.endsWith(".webmanifest")) {
     e.respondWith(redPrimero(e, req));
     if (req.mode === "navigate") e.waitUntil(completa(req));
   } else {

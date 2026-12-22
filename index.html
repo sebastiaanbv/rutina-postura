@@ -1802,6 +1802,71 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* «142.5» entero a 320 px con la letra al 130 % */
   .cxf .sefrow input{padding-left:6px;padding-right:4px}
   .sefrow .minibtn{height:46px;display:flex;align-items:center;justify-content:center;padding:0}
+  /* entrenador (HU-89): su boton, en la barra y arriba en rutina y guiado, y su
+     hoja: casi toda la pantalla, con la conversacion que se desplaza y el pie
+     quieto. Lo demas esta en entrenador.js, que se baja al usarlo */
+  .nav .entrb{flex:0 0 52px;width:52px;height:52px;align-self:center;margin:0 3px;padding:0;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;background:var(--primary);color:var(--on-primary);border:none;cursor:pointer}
+  .nav .entrb svg{width:25px;height:25px}
+  .nav .entrb[hidden]{display:none}
+  /* a 320 px con la letra al 130 % no caben cuatro rotulos y el circulo; y con un boton
+     mas, el nombre largo de una rutina («Casa — Fuerza B») baja un paso */
+  @container (max-width:18em){.nav .tab{margin:0 1px} .nav .entrb{flex-basis:46px;width:46px;height:46px;margin:0 1px} .bar .ttl:has(+.entr){font-size:var(--t-xl);overflow-wrap:anywhere;hyphens:auto}}
+  @container (max-width:24em){.bar .ttl.larga:has(+.entr){font-size:var(--t-title);letter-spacing:-.5px}}
+  .icbtn.entr{color:var(--primary-ink)}
+  #entov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;max-width:600px;height:92vh;height:calc(92dvh - var(--tecla,0px));margin-bottom:var(--tecla,0px);display:flex;flex-direction:column}
+  #entBody{flex:1;min-height:0;display:flex;flex-direction:column}
+  @media (min-width:640px) and (min-height:600px){#entov .ovcard{border-radius:var(--r-xl);height:min(84dvh,760px)}}
+  #entMas{margin:0;flex:0 0 auto;min-height:44px}
+  #entLog{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:var(--s4) var(--gut);display:flex;flex-direction:column;gap:var(--s3);
+    font-size:var(--t-lead);line-height:1.5;color:var(--tx);overflow-wrap:break-word}
+  #entLog>*{flex:0 0 auto}
+  #entLog p{margin:0} #entLog p+p,#entLog p+ul,#entLog ul+p{margin-top:var(--s2)}
+  #entLog .entel ul{margin:0;padding-left:1.2em} #entLog .entel li+li{margin-top:4px}
+  #entLog .caveatbox{margin:0}
+  .entyo{align-self:flex-end;max-width:86%;background:var(--primary-tint);color:var(--primary-ink);border-radius:var(--r-lg);padding:10px 14px;white-space:pre-wrap}
+  .entpiensa{color:var(--mut)}
+  .entpiensa::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:var(--s2)}
+  .entno{margin:auto 0;display:flex;flex-direction:column;gap:var(--s3)}
+  .entno .fh,.entcard .fh,.entpanel .fh{margin:0}
+  .entidea{text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:var(--r-md);color:var(--primary-ink);font:inherit;font-weight:var(--w-med);
+    font-size:var(--t-base);min-height:48px;padding:var(--s2) 14px;cursor:pointer}
+  .entcard{border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card2);padding:14px;display:flex;flex-direction:column;gap:var(--s3);font-size:var(--t-base);line-height:1.4}
+  .entcard.cerrada{border-color:var(--line)}
+  .entcam+.entcam{border-top:1px solid var(--line);padding-top:var(--s3)}
+  .entcab{display:flex;align-items:flex-start;gap:var(--s2)} .entcab>b{flex:1;min-width:0;font-size:var(--t-lead)}
+  .entcab .del{flex:0 0 44px;height:44px;margin:-12px -10px -8px 0;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--mut);cursor:pointer}
+  #entLog .entcam ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .entcam li{display:flex;flex-wrap:wrap;gap:0 var(--s2);align-items:baseline}
+  .entcam li .q{flex:1 1 7em;min-width:0;color:var(--tx2)}
+  .entcam li .v{flex:1.2 1 9em;min-width:0}
+  .entcam li .a{color:var(--mut)} .entcam li .ic{margin:0 4px;color:var(--mut)}
+  .entcam .fh{margin-top:6px}
+  /* HU-90: los ejercicios de una rutina, con sus series alineadas a la derecha; el resto, plegado */
+  #entLog .crej{gap:0} .crej li{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:var(--s3);align-items:baseline;padding:6px 0}
+  .crej li+li{border-top:1px solid var(--line)}
+  .crej li>span{flex:1;min-width:0;color:var(--tx2)} .crej b{flex:0 0 auto;max-width:55%;text-align:right} .crej .a{font-weight:var(--w-body);color:var(--mut)} .crej .ic{color:var(--mut)}
+  #entLog .crej+ul:empty{display:none} #entLog .crej+ul{margin-top:var(--s3)}
+  .crfig{float:right;width:88px;height:88px;margin:6px 0 var(--s2) var(--s3)}
+  .crfig+ul{overflow:hidden} .crfig~.fh,.crfig~details{clear:both}
+  .entcam details{margin-top:6px} .crpasos{margin:0;padding-left:1.4em} .crpasos li{display:list-item} .crpasos li+li{margin-top:4px}
+  .entcard .acc{display:flex;flex-wrap:wrap;gap:var(--s2)}
+  .entcard .acc .btn{flex:2 1 9em;width:auto;margin:0;height:auto;min-height:50px;padding:var(--s2) var(--s3)} .entcard .acc .btn.sec{flex:1 1 7em}
+  .entest{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;font-weight:var(--w-bold);color:var(--tx2)}
+  .entest .minibtn{margin:0 0 0 auto;min-height:44px;white-space:nowrap}
+  #entPie{display:flex;align-items:flex-end;gap:var(--s2);padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+  #entPie[hidden],#entMas[hidden],#entMic[hidden]{display:none}
+  #entTxt{flex:1;min-width:0;box-sizing:border-box;min-height:46px;resize:none;background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);border-radius:var(--r-lg);
+    padding:11px 14px;font:inherit;font-size:var(--t-campo);line-height:1.35}
+  #entPie .icbtn{width:46px;height:46px;border-radius:50%}
+  #entMic.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+  #entPie .entgo{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+  #entPie .entgo:disabled{background:var(--sunk);color:var(--mut);border-color:var(--line)}
+  .entpanel{display:flex;flex-direction:column;align-items:stretch;gap:var(--s3)}
+  .entpanel h3{margin:var(--s2) 0 0} .entpanel>.minibtn{align-self:flex-start;margin:0;min-height:44px}
+  .enthist{list-style:none;margin:0;padding:0}
+  .enthist li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) 0;border-bottom:1px solid var(--line);font-size:var(--t-base);line-height:1.4}
+  .enthist li>div{flex:1 1 12em;min-width:0} .enthist .minibtn{margin:0;min-height:44px}
   .bknag{display:flex;align-items:center;gap:var(--s2) 10px;margin:var(--s3) var(--gut) 0;padding:var(--s2) var(--s2) var(--s2) 14px;
     border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:var(--t-sm);line-height:1.45}
   .bknag>div{flex:1 1 0;min-width:0} .bknag .minibtn{margin-top:0;flex:0 0 auto}
@@ -2068,6 +2133,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 <nav class="nav" id="nav">
   <button type="button" class="tab on" data-v="home" aria-current="page"><span class="i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg></span>Inicio</button>
   <button type="button" class="tab" data-v="history"><span class="i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>Calendario</button>
+  <button type="button" class="entrb" onclick="entHabla()" aria-label="Entrenador"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c5 0 8.5 3.2 8.5 7.3s-3.5 7.3-8.5 7.3c-1 0-2-.1-2.9-.4L4.5 20.5l1.2-4C4.3 15.2 3.5 13.4 3.5 11.3 3.5 7.2 7 4 12 4zM8.5 11.3v.1M12 11.3v.1M15.5 11.3v.1"/></svg></button>
   <button type="button" class="tab" data-v="progress"><span class="i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l3-4 3 2 4-6"/></svg></span>Progreso</button>
   <button type="button" class="tab" data-v="settings"><span class="i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span>Ajustes</button>
 </nav>
@@ -2101,6 +2167,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 </div>
 
 <!-- dictar series (HU-06i): la pinta iaPinta() -->
+<!-- el entrenador (HU-89): lo de dentro lo pinta entrenador.js -->
+<div id="entov" class="hoja">
+  <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="entTitle">
+    <div class="ovhead"><h2 class="t" id="entTitle">Entrenador</h2><button type="button" class="minibtn" id="entMas" onclick="entPanel(true)" hidden>Cambios</button><div class="x" onclick="history.back()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div id="entBody"></div>
+  </div>
+</div>
+
 <div id="iaov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="iaTitle">
     <div class="ovhead"><h2 class="t" id="iaTitle">Dictar series</h2><div class="x" onclick="iaCerrar()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
@@ -2761,6 +2835,7 @@ info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11.5v4.5M12 8v.1"/>',
 persona:'<circle cx="12" cy="6" r="2.6"/><path d="M7 20v-6.5a5 5 0 0 1 10 0V20M10 20v-5M14 20v-5"/>',
 bell:'<path d="M6 9a6 6 0 1 1 12 0c0 4.5 2 5.5 2 5.5H4S6 13.5 6 9M10 19a2 2 0 0 0 4 0"/>',
 mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+chat:'<path d="M12 4c5 0 8.5 3.2 8.5 7.3s-3.5 7.3-8.5 7.3c-1 0-2-.1-2.9-.4L4.5 20.5l1.2-4C4.3 15.2 3.5 13.4 3.5 11.3 3.5 7.2 7 4 12 4zM8.5 11.3v.1M12 11.3v.1M15.5 11.3v.1"/>',
 refresh:'<path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.6 5.7L4 15.5M4 20v-4.5h4.5"/>',
 down:'<path d="M12 4v11M8 11.5l4 4 4-4M5 19.5h14"/>',
 up:'<path d="M12 20V9M8 12.5l4-4 4 4M5 4.5h14"/>',
@@ -5171,7 +5246,7 @@ function routineAvance(k){const N=effList(k).length,n=hechosVista(k).length;retu
 const hechosDicho=t=>t.replace("/"," de ")+" ejercicios hechos";
 function routineProgressHTML(k){const a=routineAvance(k);return ringSVG(a.p,46)+`<b>${a.t}</b>`;}
 function routineHead(k,r){const rc=recorteDe(sesionDe(k));
-  return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl" tabindex="-1">${esc(r.name)}</h1><div id="routProg" class="rring" role="img" aria-label="${hechosDicho(routineAvance(k).t)}">${routineProgressHTML(k)}</div></div>
+  return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl${r.name.length>9?" larga":""}" tabindex="-1">${esc(r.name)}</h1>${entIco()}<div id="routProg" class="rring" role="img" aria-label="${hechosDicho(routineAvance(k).t)}">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min${rc?" · Recortado hoy":""}${rc||opcionesRecorte(k).length?` <button type="button" class="chip menost" id="menosT" onclick="openRecorte('${k}')">${ic("clock","xs")} ${rc?"Cambiar el tiempo":"¿Menos tiempo?"}</button>`:""}</div>
     ${adaptHTML(k)}<div id="iaDictarBox">${iaBotonDictar()}</div>
     <div class="exwrap">`;}
@@ -7052,7 +7127,7 @@ function alFinal(){clearTimer();cierraMas();const k=curRoutine,p=pendientes(k);
   const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(nombreEj(id))}</span><span class="v">${metaOf(EX[id],doseHoy(k,id))}</span></div>`).join("");
   /* con su Salir: sin barra, solo el atras del sistema salia sin elegir, y
      una app instalada en iOS no lo tiene */
-  $("guided").innerHTML=`<div class="gtop">${barraGuiado(100)}<button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
+  $("guided").innerHTML=`<div class="gtop">${barraGuiado(100)}${entIco()}<button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
     <h2 tabindex="-1">${p.length===1?"Te falta 1 ejercicio":"Te faltan "+p.length+" ejercicios"}</h2>
     <p class="mut">Llegaste al final sin hacer ${plural(p.length,"este","estos")}. Si terminas así, se guarda lo que hiciste.</p>
     <div class="finlist">${filas}</div></div>
@@ -7180,7 +7255,7 @@ function barraGuiado(prog){const de=progPrevio==null||Mov.quieto?prog:progPrevio
 function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi/steps.length*100);
   return `<div class="gtop"><div class="icbtn" onclick="guidedBack()" role="button" tabindex="0" aria-label="Paso anterior">${ic("left")}</div>
     ${barraGuiado(prog)}
-    <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button><button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
+    <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button>${entIco()}<button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
     ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu sesión se guarda sola · la flecha vuelve un paso</div>`:""}
     <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="gcab"><div class="gserie"><span class="setlab">${s.label}</span>${zonaTexto(s.id)?`<span class="zonatag">${esc(zonaTexto(s.id))}</span>`:""}</div>
       <h1 class="exname" tabindex="-1">${esc(s.name)}</h1><div class="gnota" id="gnota">${gnotaTxt(s.id)}</div></div>${gverHTML(s)}`}
@@ -7904,7 +7979,7 @@ function exNoteHTML(id){const n=loadNotes()[id];
    nota fija. Se guarda segun se escribe en rp_session.notes[id]; al finalizar,
    persistSession la pasa a note en el registro de rp_logs de ese ejercicio y la
    proxima vez sale con «La ultima vez». Sin series ni visto no hay registro donde
-   ponerla: el campo lo dice. Nunca se envia al asistente. */
+   ponerla: el campo lo dice. Solo la ve el entrenador (HU-89), y si mira el historial. */
 const NOTAMAX=120;
 function limpiaNota(t){return typeof t==="string"?t.replace(/\s+/g," ").trim().slice(0,NOTAMAX).trim():"";}
 function notaDe(r){return limpiaNota(r&&r.note);}
@@ -8140,11 +8215,13 @@ const PON={
   recordatorios:async c=>{
     if(c.times&&!(Array.isArray(c.times)&&c.times.every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))||c.mode&&c.mode!=="plan"&&c.mode!=="diario")return false;
     if(c.enabled&&!await pidePermiso())return false;
-    const r=loadRem();if(c.times)r.times=[...new Set(c.times)].sort();if(c.mode)r.mode=c.mode;
-    if(c.enabled!=null)r.enabled=!!c.enabled;
-    if(c.enabled){if(!r.times.length)r.times=[horaHabitual()];if(!r.mode)r.mode="plan";}
-    const ok=jset("rp_rem",r);scheduleRem();return ok;}
+    const ok=jset("rp_rem",remCon(c));scheduleRem();return ok;}
 };
+/* los recordatorios con c puesto encima, sin guardar: el entrenador lo ensena antes */
+function remCon(c){const r=loadRem();if(c.times)r.times=[...new Set(c.times)].sort();if(c.mode)r.mode=c.mode;
+  if(c.enabled!=null)r.enabled=!!c.enabled;
+  if(c.enabled){if(!r.times.length)r.times=[horaHabitual()];if(!r.mode)r.mode="plan";}
+  return r;}
 /* pide el permiso de avisos si falta y dice si lo hay */
 async function pidePermiso(){if(typeof Notification==="undefined")return false;
   await Notification.requestPermission();return remPermitido();}
@@ -8370,7 +8447,7 @@ function wipe(){const hay=loadFotos().length;
   /* en blanco pero en el esquema de hoy: sin esto, lo que se anote antes de
      recargar pasaria por las migraciones como si fuera de v35 */
   try{migrarDatos();}catch(e){}
-  mergeCustom();sessionLog={};sessionLogKey=null;calSel=null;iaBorrador=null;iaAdAntes=null;iaPregs={};iaRevNuevo();
+  mergeCustom();sessionLog={};sessionLogKey=null;calSel=null;iaBorrador=null;iaAdAntes=null;iaPregs={};iaRevNuevo();if(typeof entBorra==="function")entBorra(true);
   const listo=()=>{renderSettings();renderHome();scheduleRem();toast("Listo, este teléfono quedó en blanco.");},fuera=borraFotos();
   /* HU-52: con fotos no se dice «en blanco» hasta que el almacen se ha borrado.
      Si no se deja, el indice vuelve: sin el, no habria como quitarlas */
@@ -8396,8 +8473,9 @@ const IA_MODELOS={
 const IA_DEFECTO="claude-opus-5-6",IA_TOPE=10;
 /* sube cuando cambia lo que se envia: el consentimiento anterior deja de valer.
    2: ademas de dictar (HU-06i), el comentario al terminar (HU-06c) y la
-   revision de la semana (HU-06d) */
-const IA_CONSENT=2;
+   revision de la semana (HU-06d). 3: el entrenador (HU-89), que puede mirar
+   historial, fechas, peso, medidas y notas */
+const IA_CONSENT=3;
 function iaClave(){try{return localStorage.getItem("ia_clave")||"";}catch(e){return "";}}
 function iaAjustes(){const a=jget("ia_ajustes",{});return (a&&typeof a==="object"&&!Array.isArray(a))?a:{};}
 function iaGuardaAjustes(c){return jset("ia_ajustes",Object.assign(iaAjustes(),c));}
@@ -8515,11 +8593,12 @@ function iaEstadoTexto(){
   if(!iaConsentido())return iaAjustes().consentimiento?"Apagado: cambió lo que se envía. Revísalo y acéptalo otra vez.":"Apagado: falta que aceptes lo que se envía.";
   if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
   if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
-  return "Listo. Lo encuentras como «Dictar series» y «Adaptar la sesión de hoy» en la pantalla de cada rutina, como «Preguntar una duda» en «Cómo se hace» de cada ejercicio, como «Comentario del asistente» al terminar"+(iaRevActiva()?" y como «Revisión de la semana» en Progreso, cuando hay dos semanas de registros.":".");}
+  return "Listo. Lo encuentras como «Entrenador» en la barra de abajo y en cada rutina, como «Dictar series» y «Adaptar la sesión de hoy» en la pantalla de cada rutina, como «Preguntar una duda» en «Cómo se hace» de cada ejercicio, como «Comentario del asistente» al terminar"+(iaRevActiva()?" y como «Revisión de la semana» en Progreso, cuando hay dos semanas de registros.":".");}
 /* como esta, en negrita; lo que hay que hacer o donde se encuentra, detras */
 function iaEstadoHTML(){const t=iaEstadoTexto(),i=(t+" ").indexOf(". ")+1;return `<b>${esc(t.slice(0,i))}</b>${esc(t.slice(i))}`;}
 /* lo que envia cada funcion, tal como se acepta: si aqui cambia algo, sube IA_CONSENT */
 const IA_ENVIA=[
+  ["Entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y la sesión que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
   ["Dictar series","el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso."],
   ["Adaptar la sesión de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
   ["Preguntas sobre un ejercicio","lo que preguntas (300 caracteres como mucho) y lo que ya preguntaste hoy sobre él con sus respuestas, tu objetivo, lo que la app dice de ese ejercicio (su nombre, sus pasos, su consejo, sus músculos y su equipo) y las repeticiones de tu última serie, con cuántas más podías."],
@@ -8531,7 +8610,7 @@ const IA_RASGO={"claude-opus-5-6":"El que mejor entiende","claude-sonnet-5-6":"T
 function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGasto(),tope=iaTope(),M=IA_MODELOS,si=iaConsentido();
   const usd=v=>iaUSD(v).replace(",00","");
   return `<div class="field"><div class="fh" id="iaEstado">${iaEstadoHTML()}</div>
-      <div class="fh">${k&&si?"Nunca":"Registra lo que le dictas, adapta la sesión de hoy, responde dudas y comenta cómo vas. Es opcional y nunca"} guarda nada sin que lo confirmes.</div></div>
+      <div class="fh">${k&&si?"Nunca":"Un entrenador al que preguntarle, contarle lo que hiciste o pedirle un cambio. Es opcional y nunca"} guarda nada sin que lo confirmes.</div></div>
     <div class="field"><div class="fl">Clave de la API</div>${k
       ?`<div class="fh">Guardada: <b>····${esc(k.slice(-4))}</b>. Solo vive en este teléfono: la copia no la lleva.</div>
       <div class="ofbtns"><button class="minibtn" onclick="iaProbarClave(this)">Probar clave</button>
@@ -8539,11 +8618,11 @@ function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGast
       :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
       <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
     <div class="field"><div class="fl">Qué se envía</div>
-      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. Nunca tu historial completo, las fechas, tu peso corporal, tus medidas ni tus notas. Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
+      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, si le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
       <details class="cxz" id="iaDetalle"><summary>Leer el detalle completo</summary>
       <div class="fh">Cada función envía a Anthropic, la empresa de Claude, solo lo suyo y solo cuando la usas:</div>
       ${IA_ENVIA.map(x=>`<div class="fh"><b>${x[0]}:</b> ${x[1]}</div>`).join("")}
-      <div class="fh">Nada más: ni tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas. Si usas «Hablar», la voz la pasa a texto tu navegador con su propio servicio (en Chrome, el de Google) antes de llegar aquí; el micrófono del teclado, el de tu teclado.</div>
+      <div class="fh">Nada más. Salvo el entrenador, ninguna envía tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas. Si usas «Hablar», la voz la pasa a texto tu navegador con su propio servicio (en Chrome, el de Google) antes de llegar aquí; el micrófono del teclado, el de tu teclado.</div>
       <div class="fh">Anthropic lo trata según la política de datos de su API y puede guardarlo hasta 30 días. El asistente no es un profesional de la salud ni sustituye a uno.</div></details>
       ${si?`<div class="fh"><b>Aceptado el ${esc(String(c.fecha||"").split("-").reverse().join("/"))}.</b> Puedes retirarlo cuando quieras.</div>
       <button class="minibtn" onclick="iaRetirar()">Retirar el permiso</button>`
@@ -9361,7 +9440,23 @@ async function iaPregEnviar(){const d=iaD;if(!d||d.modo!=="pregunta"||d.fase==="
 function iaRefresca(){const e=$("iaEstado");if(e)e.innerHTML=iaEstadoHTML();else pintaValor("asistente");
   const b=$("iaDictarBox");if(b){const h=iaBotonDictar();if(b.innerHTML!==h){cuidaFoco();b.innerHTML=h;}}
   const q=$("iaPregBox");if(q){const h=iaBotonPreg(q.dataset.ex);if(q.innerHTML!==h){cuidaFoco();q.innerHTML=h;}}
-  iaFinPinta();iaRevPinta();}
+  iaFinPinta();iaRevPinta();entBotones();
+  if(typeof entPinta==="function"&&$("entov").classList.contains("show"))entPinta();}
+/* ---- HU-89: el entrenador ----
+   Aqui solo esta la puerta: el boton, la hoja y la descarga de entrenador.js, una
+   vez y al usarlo. Se ve siempre, tambien sin clave (dice como activarlo), salvo
+   que lo oculten sin tenerla */
+const entSeVe=()=>!!iaClave()||!iaAjustes().sinBoton;
+function entBotones(){const v=entSeVe();document.querySelectorAll(".entrb").forEach(b=>{b.hidden=!v;});}
+const entIco=()=>entSeVe()?`<button type="button" class="icbtn entr" onclick="entHabla()" aria-label="Entrenador">${ic("chat")}</button>`:"";
+let entBaja=null;
+function entCarga(){return entBaja=entBaja||new Promise((si,no)=>{const s=document.createElement("script");s.src="entrenador.js";
+  s.onload=si;s.onerror=()=>{entBaja=null;s.remove();no();};document.head.appendChild(s);});}
+async function entHabla(){if($("entov").classList.contains("show"))return;
+  pushHist({ov:"ent"});abreHoja("entov");sordo();
+  const t=setTimeout(()=>{$("entBody").innerHTML=`<div id="entLog"><div class="entpiensa" role="status">Abriendo…</div></div>`;},250);
+  try{if(typeof entAbre!=="function")await entCarga();clearTimeout(t);if($("entov").classList.contains("show"))entAbre();}
+  catch(e){clearTimeout(t);$("entBody").innerHTML=`<div id="entLog"><div class="caveatbox" role="alert">${ic("alert","xs")} ${iaEnLinea()?"No se pudo abrir. Cierra y vuelve a intentarlo.":"La primera vez necesita internet. Vuelve a intentarlo cuando tengas conexión."}</div></div>`;}}
 window.addEventListener("online",()=>iaRefresca());
 window.addEventListener("offline",()=>iaRefresca());
 /* ==== fin [S-IA] ========================================================== */
@@ -9433,6 +9528,7 @@ window.addEventListener("popstate",function(e){cuidaFoco();
   /* la entrada donde se cae pudo quedar en manual (se fue al guiado desde ella) */
   if(aInicio){restaura("auto");try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}trasVolver();return;}
   if(masPend){masPend=false;return;}
+  if($("entov").classList.contains("show")){cierraHoja("entov");if(typeof entAlCerrar==="function")entAlCerrar();trasVolver();return;}
   if(masAbierta()){cierraHoja("masov");masFuera();return;}
   var iv=$("iaov");if(iv&&iv.classList.contains("show")){cierraHoja("iaov");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){cierraHoja("finov");finRescue=null;hojaCerrada(e.state);return;}
@@ -11106,6 +11202,7 @@ mergeCustom();applyTheme(loadTheme());renderHome();
 })();
 resumeSessionCheck();
 scheduleRem();
+entBotones();
 avisoVivo();   /* la que quedara puesta al cerrarse la app a mitad de un descanso */
 </script>
 </body>
