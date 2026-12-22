@@ -458,6 +458,10 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 
 **«Restaurar una copia» pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Antes de elegir, las cifras: los entrenos que hay aquí, los que trae la copia y su fecha si la dice. Si trae menos, la diferencia va en negrita con el icono de alerta y en tinta plena, no en rojo (§2). Con el teléfono sin datos no hay nada que conservar y no pregunta.
 
+**La copia sale aunque algo falle** (HU-60). Si el menú de compartir falla, el archivo se descarga y el aviso lo dice; cancelar sigue siendo cancelar. Lo que la app no pudo leer va dentro, apartado, y no impide restaurarla. Con el historial casi lleno (desde el 95 % de 2.000 sesiones, o de 1.000 veces de un ejercicio), Ajustes y el recordatorio de Inicio dicen que lo más antiguo se irá borrando y que esa copia hay que guardarla aparte.
+
+**«Buscar actualización» comprueba antes si hay red** (HU-60). Sin ella no toca nada y lo dice: la app sigue abriendo sin conexión.
+
 **«Pasar a hoja de cálculo»** (HU-50), bajo la copia, saca dos archivos CSV que abre Excel en español (con `;`, coma decimal y marca BOM): todas las series, una por fila, y el peso con las medidas, un día por fila. Salen por el mismo menú de compartir que la copia (`saca`). Lo que no se anotó va vacío, y la reserva 3 es «3 o más». El texto dice que no sirven para restaurar: no cuentan como copia ni cambian la fecha de la última. Un nombre que empiece por `=`, `+`, `-` o `@` lleva delante un apóstrofo, para que la hoja lo lea y no lo ejecute.
 
 **La copia es completa, también con fotos** (HU-52): «Hacer copia» las lleva dentro y restaurarla las devuelve. Con fotos, Ajustes dice cuántas van y el aviso final, cuánto pesa el archivo. Si no se pueden incluir, la copia sale igual y lo dice: «Copia lista, pero sin tus fotos». Al restaurar, la hoja cuenta las de aquí, las de la copia y las que no se pudieron leer; «Borrar todos mis datos» se las lleva también. Sin fotos, nada de esto se menciona.
@@ -518,6 +522,8 @@ mes con lo gastado.
 | Sesión de hoy sin cerrar | Tras 3 h sin hacer nada, la misma tarjeta dice «Sin cerrar desde las HH:MM» y el primario pasa a «Guardar», que abre la hoja de finalizar; «Seguir entrenando» queda debajo, en secundario. La hoja nunca se abre sola |
 | Otra rutina a medias | Registrar en otra rutina abre la hoja «Tienes X a medias»: volver a ella o guardarla y empezar. Nada se cierra solo |
 | Récord | La serie se tiñe de ámbar y lleva debajo el trofeo y qué se superó; aviso flotante solo si es nuevo máximo de 1RM estimado; listado con su tipo en la pantalla de fin |
+| Un dato que no se lee | La app abre como si no estuviera, lo aparta tal cual y lo dice una vez. Va en la copia de seguridad (HU-60) |
+| Una sesión que no se pudo guardar | Se aparta entera y se dice; la nueva empieza. Si no cabe apartarla, sigue abierta (HU-60) |
 | Vacío | Explica qué hacer para llenarlo, nunca "sin datos" a secas |
 | Primera vez | Con el teléfono sin nada de la app, Inicio sale tapado por la pantalla de objetivo y material hasta pulsar «Empezar» |
 
@@ -770,6 +776,48 @@ Decisiones:
   - **El aviso con Deshacer también se va solo**, a los 7 s. Uno que se queda tapa la pantalla en plena
     serie, y lo que deshace se puede volver a hacer a mano.
   - **«Guardado. Sigue cuando quieras» se queda en 2,6 s**: sale al salir del guiado y no pide nada.
+
+### En curso: v47 · robustez
+
+HU-60. Cada hallazgo se volvió a comprobar en el código de v46. Las pruebas están en
+`tests/pruebas_robustez.js` y `tests/pruebas_sw.js`, y se vieron rojas antes de arreglar.
+
+| Hallazgo | Qué se hizo |
+|---|---|
+| HU04-04 · `figuras.js` bloquea el arranque | **Arreglado**: se pide con Inicio ya pintado; al llegar, `figurasListas()` cambia solo los dibujos a la vista |
+| HU04-05 · `rp_logs` se analiza varias veces por serie | **Arreglado**: `jlee()` recuerda `rp_logs` y `rp_history` mientras el texto guardado sea el mismo |
+| HU04-06 · `rp_checks` crece sin tope | **Arreglado**: `podaVistos()` deja 14 días, como `rp_logged`, y el de la sesión abierta. **Descartado** leerlo una vez por lista: con 14 días ya no pesa |
+| HU04-07 · actualizar sin red deja la app sin copia | Lo de volver a bajar las figuras ya estaba (v36). **Arreglado** el resto: sin red no se borra nada y se dice |
+| HU04-08 · se borran cachés de otras apps | **Arreglado** en `sw.js` y en el botón: solo las `mi-rutina-*` |
+| HU04-09 · los topes borran en silencio | **Arreglado**: avisa desde el 95 %, en Inicio y en Ajustes. **Descartado** subir los topes o resumir lo viejo: lo que falta es guardar la copia |
+| HU04-10 · si el cierre falla, la sesión se borra | **Arreglado**: guardar es todo o nada, y la que falla se aparta en `rp_session_huerfana` |
+| HU04-11 · si falla compartir, no hay copia ni aviso | **Arreglado**: se descarga y lo dice. También la hoja de cálculo |
+| HU04-12 · un JSON dañado se pierde al escribir | **Arreglado**: `aparta()` lo copia tal cual a `rp_corrupto_<clave>`. Además, un dato dañado hacía que la copia entera no se pudiera restaurar |
+| HU04-13 · un `index.html` viejo de la caché HTTP | Al navegar ya estaba (v37). **Arreglado** en el precacheo y en lo que no es navegar |
+| HU04-14 · dos iconos huérfanos | **Arreglado**: borrados |
+
+Medido con Chromium y la CPU cuatro veces más lenta, en milisegundos, con datos inventados: postura cada
+día y gimnasio tres veces por semana. Antes → después:
+
+| | 1 año | 3 años | 5 años |
+|---|---|---|---|
+| Inicio a la vista, al abrir (mediana de 15) | 430 → 422 | 556 → 492 | 658 → 539 |
+| Volver a Inicio | 51 → 28 | 121 → 39 | 147 → 40 |
+| Abrir una rutina | 92 → 82 | 179 → 82 | 200 → 74 |
+| Marcar un visto | 5 → 3 | 26 → 6 | 39 → 5 |
+| Pintar un paso del guiado | 112 → 33 | 296 → 48 | 401 → 35 |
+| Registrar una serie | 21 → 1 | 52 → 3 | 77 → 2 |
+| Saltar el descanso | 100 → 33 | 212 → 33 | 304 → 33 |
+| Progreso | 84 → 71 | 206 → 131 | 304 → 163 |
+
+En la primera visita, con 1,6 Mb/s y sin comprimir, Inicio pasa de 14,8 a 4,2 s. Salvo esa fila y la de
+abrir, son medianas de cinco: la primera lectura tras abrir o guardar sigue pagando un análisis.
+
+Decisiones:
+  - **`loadLogs()` y `loadHist()` son solo para leer.** Dan el mismo objeto a todos. Quien vaya a cambiarlo
+    parte de `jget()` o de `logsWrite()`: así, si no cabe, la pantalla no enseña algo que no se guardó.
+  - **Se compara el texto, no un contador**: vale también lo que escriba otra pestaña o una copia.
+  - **La sesión apartada no se reintenta sola.** Volvería a fallar igual; va en la copia, entera.
 
 ### Cerrado en v46
 

@@ -47,6 +47,9 @@
                Los juegos de datos no la traen, como un telefono de v38.
    rp_streak   {count,best,last,total}   rp_weekgoal {lunes:meta}   rp_rem {enabled,times,mode}
    rp_theme    "auto"|"light"|"dark"   rp_lastexport "AAAA-MM-DD"
+   rp_corrupto_<clave>  "texto" (HU-60) lo que habia en esa clave y no se pudo leer,
+               tal cual. rp_session_huerfana [rp_session] las que no se dejaron
+               guardar. Los juegos de datos no traen ni una cosa ni la otra
    rp_hoy      {date,key} (Sprint 3) la rutina elegida solo para ese dia. Los juegos
                de datos no lo traen, como un telefono de antes.
    rp_schema   n (v36). Los juegos de datos no lo traen, como un telefono de

@@ -247,7 +247,9 @@
 
   /* ---- HU04-04: Inicio no espera a figuras.js ---- */
   escenario("Robustez · las figuras llegan después de Inicio",F.dueno,()=>{
-    test("el archivo de las figuras no bloquea la página",app=>{
+    test("se piden con Inicio ya pintado, no en el marcado, y llegan",async app=>{
+      const html=await (await fetch("../index.html")).text();expect(/<script[^>]*src=.figuras/.test(html)).toBe(false);
+      expect(html.indexOf("renderHome();\n")<html.indexOf("s.src=\"figuras.js\"")).toBe(true);
       expect(app.$('script[src="figuras.js"]').async).toBe(true);expect(typeof app.w.FIGS).toBe("object");});
     test("la rutina, el paso y la ficha abiertos antes de que lleguen acaban igual que siempre, y lo escrito no se toca",app=>{
       app.sembrar(F.dueno);app.reiniciarMemoria();const w=app.w,FIG=w.FIGS;

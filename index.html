@@ -1816,8 +1816,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   </div>
 </div>
 
-<!-- HU-60: son 2 MB. Sin async, Inicio las esperaba y no las usa -->
-<script async src="figuras.js" onload="window.figurasListas&&figurasListas()"></script>
 <script>
 /* ==== DATOS ================================================
    Fuente unica de verdad. Antes esto eran cinco literales mas
@@ -9633,6 +9631,9 @@ function renderProgress(){
    localStorage si el telefono se queda sin espacio */
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
 mergeCustom();applyTheme(loadTheme());renderHome();
+/* HU-60: figuras.js son 2 MB que Inicio no usa. Antes iba delante de este script y
+   lo paraba; pedido aqui, tampoco compite por la red con la propia pagina */
+(function(){const s=document.createElement("script");s.src="figuras.js";s.onload=figurasListas;document.body.appendChild(s);})();
 (function(){var st=history.state;
   if(st&&st.v==="routine"&&st.k&&ROUTINES[st.k]){openRoutine(st.k,true);}
   else if(st&&st.v==="guided"&&st.k&&ROUTINES[st.k]){resumeGuided(st.k);}
