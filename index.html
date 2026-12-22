@@ -4029,8 +4029,8 @@ function mergeCustom(){const all=loadCustom();fundidos.forEach(id=>{if(!all[id])
   if(typeof c.startKg==="number"&&c.startKg>=0&&c.startKg<=CXKG)EX[id].startKg=c.startKg;
   if((ROUTINES[c.de]||{}).list||PROPIA.test(c.de))EX[id].de=c.de;
   /* HU-85: el dibujo de la biblioteca que se le puso. Es el nombre de un archivo que se va a cargar */
-  if(/^[a-z][a-z0-9-]{0,60}$/.test(c.fig))EX[id].fig=c.fig;
-  if(PATRON[c.pat]!=null)EX[id].pat=c.pat;
+  if(/^[a-z][a-z0-9-]{0,60}$/.test(c.fig)&&!(c.fig in {}))EX[id].fig=c.fig;
+  if(typeof c.pat==="string"&&PATRON[c.pat]!=null&&!(c.pat in {}))EX[id].pat=c.pat;
   if(c.load&&c.bw===true)EX[id].bw=true;
   const otros=CXZONAS.filter(z=>z!==c.zona&&Array.isArray(c.zonasS)&&c.zonasS.indexOf(z)>=0),m={};
   ZONAS[id]={p:c.zona?[c.zona]:[],s:otros,eq:c.eq||""};
@@ -4478,7 +4478,14 @@ function cambiaRutinas(f){let motivo="";
   return ok?{ok:true}:{ok:false,motivo:motivo||NO_CUPO_LISTA};}
 /* la foto de antes, y la funcion que la devuelve: el Deshacer de pintaLista */
 const fotoRutinas=()=>fotoClaves(Object.values(C_RUTINAS));
-const vuelveRutinas=foto=>()=>{volverA(foto);mergeCustom();return true;};
+/* se llama recien hecho el cambio, y repone solo las claves que cambio: lo que la persona
+   haga despues en otra (las series de otro ejercicio) se queda. Un ejercicio que nacio
+   ahi y ya tiene series se borra en suave, como en delCustom: no se queda sin nombre */
+const vuelveRutinas=foto=>{const tras=fotoRutinas(),mia={};Object.keys(foto).forEach(q=>{if(foto[q]!==tras[q])mia[q]=foto[q];});
+  return ()=>{const cu=loadCustom(),s=campoSess(loadSess(),"log"),h=loadLogs();volverA(mia);
+    const ya=loadCustom(),usados=Object.keys(cu).filter(id=>!ya[id]&&((s[id]||[]).length||(h[id]||[]).length));
+    usados.forEach(id=>{ya[id]=Object.assign({},cu[id],{del:true});});if(usados.length&&!jset("rp_custom",ya))return false;
+    mergeCustom();return true;};};
 /* la entrada de k; la de un borrador nace aqui, con su primer ejercicio */
 function entrada(k,c){return c.R[k]=c.R[k]||(borrador&&borrador.k===k?{name:borrador.name,group:borrador.group,propia:true}:{});}
 /* y con su lista escrita: la que se ve. Lo que estaba agregado al final (rp_extras) es
@@ -4847,17 +4854,18 @@ const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"|
 function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),eq=(ZONAS[id]||{}).eq||"",sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
     casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+((b.eq||"")===eq?2:0)+(b.mat?1:0)+(b.dif>2?6:0)+(b.dif||1)/4;
   return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!ya[iaLlano(b.n).trim()]
-      &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1)))
+      &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
 function filaBib(b,attrs){return `<div class="planopt filaopc" data-bib="${b.s}" ${attrs} tabindex="0"><div class="diag">${figuraMini(b.s,zonaBib(b))}</div>
-    <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
+    <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${b.dif>2?"Avanzado · ":""}${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
 /* los pinta en su sitio de la hoja cuando la biblioteca llega, si la hoja sigue ahi */
 function pintaCambioBib(k,o,cur,hoy,abre){const el=$("cambioBib"),pinta=()=>{const l=el.isConnected?parecidosBib(k,EX[o]?o:cur):[];
     if(!l.length&&abre==="solo")el.innerHTML='<div class="optsub">No hay otro que haga lo mismo. En «Editar rutina» → «Alternativas» puedes poner el que quieras.</div>';
     if(l.length)el.innerHTML=`<details class="cxz parecidos"${abre?" open":""}><summary>De la biblioteca</summary>${l.map(b=>filaBib(b,`role="button" onclick="tocaCambioBib('${k}','${o}','${b.s}',${hoy})"`)).join("")}</details>`;};
   if(!el)return;if(window.BIB)pinta();else bibCarga().then(pinta);}
-function tocaCambioBib(k,o,sl,hoy){if(performance.now()-hojaT<SERIE_MS)return;const x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id;
-  if(id)tocaCambio(k,o,id,hoy);else noSePudo(x);}
+function tocaCambioBib(k,o,sl,hoy){if(performance.now()-hojaT<SERIE_MS)return;const foto=fotoRutinas(),x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id;
+  if(!id){noSePudo(x);return;}
+  tocaCambio(k,o,id,hoy);if(ocupa(k,o)!==id){volverA(foto);mergeCustom();}}
 function filaOpc(k,id,on,attrs,mas){const q=(ZONAS[id]||{}).eq;
   return `<div class="planopt filaopc${on?" sel":""}" data-ex="${id}" ${attrs} tabindex="0"><div class="diag">${figuraFila(id)}</div>
     <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(ultimaVezTxt(k,id))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
@@ -4959,7 +4967,11 @@ function adaptHTML(k){const a=adaptDe(k),l=effList(k),c=campoSess(a,"cambiar"),n
    Los unicos sitios que cambian la lista. fn escribe; la sesion de hoy que este
    en marcha se pone al dia hueco por hueco, como en un cambio. Todo o nada.
    fn recibe esa sesion: por aqui pasa tambien lo que se adapta hoy (HU-06e) */
-function conLista(fn){const foto=fotoClaves(["rp_excluidos","rp_prefs","rp_session","rp_history"].concat(Object.values(C_RUTINAS))),atras=()=>{volverA(foto);mergeCustom();return false;},
+function conLista(fn){
+  /* lo que esta en memoria puede ser de antes: otra pestana cambio las rutinas, y escribir
+     desde aqui la lista vieja borraria lo suyo */
+  mergeCustom();
+  const foto=fotoClaves(["rp_excluidos","rp_prefs","rp_session","rp_history"].concat(Object.values(C_RUTINAS))),atras=()=>{volverA(foto);mergeCustom();return false;},
     s0=loadSess(),s=s0&&s0.date===today()?s0:null,k=s&&s.key,
     huecos=()=>{const m={};filasDe(k).forEach(x=>{if(!x.hecho)m[huecoDe(x)]=x.id;});return m;},
     st0=s?buildSteps(k):[],p0=st0[pasoGuardado(s,st0)],antes=s?huecos():{},log=s?sessLog(k):{},ck=s?checksFor(k):{},

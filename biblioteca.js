@@ -135,7 +135,7 @@ ya("overhead-tricep-extension","extension_triceps_sobrecabeza_polea","copa en po
 ya("skull-crusher","press_frances","rompecráneos|extensión de tríceps acostado con barra","aisla_triceps");
 b("close-grip-bench-press","Press de banca con agarre cerrado","press cerrado|press para tríceps","triceps>pecho,delt_anterior","barra","empuje_h",
   ["Acuéstate y toma la barra al ancho de los hombros, no más junto: las muñecas sufren.","Bájala hasta la parte baja del pecho con los codos pegados al cuerpo.","Empuja hasta estirar los brazos, pensando en apretar los tríceps."],{reps:8,dif:2});
-ya("dip","fondos_paralelas","fondos|paralelas|dips","empuje_v",3);
+ya("dip","fondos_paralelas","fondos|paralelas|dips","empuje_h",3);
 b("assisted-dip","Fondos sentado en máquina","máquina de fondos|tríceps en máquina|dips en máquina","triceps>pecho,delt_anterior","maquina","aisla_triceps",
   ["Siéntate con la espalda apoyada y toma los agarres a los lados del cuerpo.","Empuja hacia abajo hasta estirar los brazos, con los hombros lejos de las orejas.","Sube despacio hasta que los codos queden a unos 90 grados."]);
 
@@ -174,7 +174,7 @@ b("landmine-press","Press con barra anclada a una mano","landmine|press landmine
   ["Con un extremo de la barra fijo en el piso, sostén el otro a la altura del hombro, con un pie adelantado.","Empuja hacia arriba y al frente hasta estirar el brazo, sin girar el tronco.","Vuelve despacio al hombro. Termina un lado y cambia."],{t:"reps_side",rest:90,mat:"Anclaje de barra",dif:2});
 b("chest-dip","Fondos para pecho","fondos inclinado al frente|paralelas para pecho","pecho>triceps,delt_anterior","pullbar","empuje_h",
   ["Súbete a las paralelas con los brazos estirados y las piernas dobladas hacia atrás.","Inclina el torso al frente y baja con los codos algo abiertos, hasta que el brazo quede paralelo al piso.","Empuja hasta estirar los brazos, sin perder la inclinación."],{reps:8,dif:3});
-b("weighted-dip","Fondos con peso","fondos lastrados|dips con lastre","triceps,pecho>delt_anterior","pullbar","empuje_v",
+b("weighted-dip","Fondos con peso","fondos lastrados|dips con lastre","triceps,pecho>delt_anterior","pullbar","empuje_h",
   ["Cuelga un disco del cinturón de lastre y súbete a las paralelas con los brazos estirados.","Baja con control hasta que el brazo quede paralelo al piso.","Empuja hasta arriba, sin que el disco se balancee."],{sets:4,reps:6,rest:150,load:true,bw:true,mat:"Cinturón de lastre",dif:3});
 b("machine-shoulder-press","Press de hombro en máquina","press militar en máquina|hombro en máquina","delt_anterior>delt_lateral,triceps","maquina","empuje_v",
   ["Ajusta el asiento para que los agarres queden a la altura de los hombros y apoya la espalda.","Empuja hacia arriba hasta casi estirar los brazos.","Baja despacio hasta los hombros, sin despegar la espalda baja."]);

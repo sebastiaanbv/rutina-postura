@@ -842,6 +842,11 @@ versión 3 y se pide otra vez, porque el entrenador envía más que las funcione
 - **«Tirón» es una lesión y también una rutina.** El aviso de dolor lo contaba siempre como lesión, y no se podía pedir
   nada para ese día. `detectarDolor` quita lo que de seguro es la rutina («el día de tirón») y lo que queda es dolor si se
   lee como tal («un tirón», «tirón en la espalda»). Lo dudoso, dolor.
+- **Dos pestañas:** cada cambio de rutinas lee antes lo guardado (`conLista`), porque la memoria puede ser de antes y
+  escribirla borraba lo de la otra.
+- **«Deshacer» repone solo lo que ese cambio tocó,** y un ejercicio creado que ya tiene series se borra en suave: su
+  historial no se queda sin nombre.
+- **Los relevos avanzados de la biblioteca lo dicen,** y fuera del gimnasio no se ofrece uno con peso por uno que no lo lleva.
 - **El código sigue dentro de `index.html`.** Separarlo (HU-94) va en su propia versión: es el cambio con más riesgo de
   dejar la app sin abrir, y así se puede volver atrás sin perder el entrenador.
 

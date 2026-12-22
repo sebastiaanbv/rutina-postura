@@ -61,6 +61,15 @@
       limpio(app,masa());await app.w.bibCarga();const crea=f=>{const id=app.w.creaEjercicio({fig:f,de:"gym_tiron"});return app.w.loadCustom()[id];};
       expect(["weighted-pull-up","weighted-dip","weighted-chin-up"].map(f=>{const c=crea(f);return [c.load,c.bw];})).toEqual([[true,true],[true,true],[true,true]]);
       expect("bw" in crea("landmine-press")).toBe(false);app.reiniciarMemoria();});
+    test("deshacer uno al que ya le registraste una serie lo saca de la rutina, pero la serie conserva su nombre",async app=>{
+      limpio(app,masa());const l0=lista(app);await abre(app);busca(app,"pendlay");app.w.addBibTo(K,bib(app)[0]);await seCierra(app,"swapov");await app.espera(30);
+      const id=Object.keys(app.leer("rp_custom"))[0],n=app.ev("EX")[id].name,s=app.w.ensureSess(K,"guided");s.log[id]=[{w:40,reps:10,t:Date.now()}];app.w.jset("rp_session",s);app.ev("sessionLog=loadSess().log");
+      app.w.deshaceLista();await app.espera(30);expect(lista(app)).toEqual(l0);expect(app.leer("rp_session").log[id]).toHaveLength(1);
+      expect([app.leer("rp_custom")[id].del,app.ev("EX")[id].name]).toEqual([true,n]);app.reiniciarMemoria();});
+    test("deshacer solo quita lo agregado: las series que cambiaste después en otro se quedan",async app=>{
+      limpio(app,masa());await abre(app);busca(app,"pendlay");app.w.addBibTo(K,bib(app)[0]);await seCierra(app,"swapov");await app.espera(30);
+      const n=app.w.dose(K,"press_banca_db",true).sets+1;app.w.jset("rp_doses",Object.assign({},app.leer("rp_doses"),{[K]:Object.assign({},(app.leer("rp_doses")||{})[K],{press_banca_db:{sets:n}})}));
+      app.w.deshaceLista();await app.espera(30);expect(app.leer("rp_custom")||{}).toEqual({});expect(app.w.dose(K,"press_banca_db",true).sets).toBe(n);app.reiniciarMemoria();});
     test("el segundo toque de uno doble no lo crea dos veces",async app=>{
       limpio(app,masa());await abre(app);busca(app,"pendlay");const f=app.$("#addBib .planopt");f.click();f.click();await seCierra(app,"swapov");await app.espera(60);
       expect(Object.keys(app.leer("rp_custom"))).toHaveLength(1);expect(app.$("#routine").classList.contains("active")).toBe(true);});
