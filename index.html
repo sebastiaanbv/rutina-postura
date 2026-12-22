@@ -138,7 +138,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     /* el halo del boton primario tenia otro verde que el propio boton
        (#0f9d76 contra #0c8163). Ahora los dos salen del primario. */
     --sh-raised:0 8px 20px -6px rgba(37,99,235,.42);
-    --sh-focus:0 0 0 3px rgba(37,99,235,.30);
+    /* el contorno del foco (seccion foco). Sobre --hero no se veria: alli cambia */
+    --foco:var(--primary-ink);
     /* --- movimiento (HU-70, DISENO 7): ninguna duracion ni curva se escribe
            fuera de aqui, salvo el ritmo de la figura (--fdur). --dur-tick es
            el paso de las cuentas atras (el setInterval de 250 ms): el anillo
@@ -174,7 +175,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     --hero:linear-gradient(155deg,#1e3a8a,#152a52); --hero-tx:#f2f6fb; --hero-mut:#a8bdd6;
     --sh-card:0 1px 2px rgba(0,0,0,.35), 0 10px 24px -16px rgba(0,0,0,.6);
     --sh-raised:0 8px 20px -6px rgba(96,165,250,.30);
-    --sh-focus:0 0 0 3px rgba(96,165,250,.34);
   }
 
   /* ============================ base ============================ */
@@ -380,8 +380,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      del campo. */
   .numin{flex:1 1 0;min-width:0;height:1.45em;font-family:inherit;font-size:var(--t-xl);letter-spacing:calc(-1em/26);
     padding:0;border:0;box-shadow:inset 0 0 0 2px var(--primary)}
-  /* con el foco, el anillo de siempre (seccion foco) sin perder el borde */
-  .numin:focus-visible{box-shadow:inset 0 0 0 2px var(--primary),var(--sh-focus)}
   /* 44 de alto: van en la misma fila que la X de borrar. La fila pierde su
      relleno vertical mientras se edita para no crecer mas que antes. El
      ancho en em, con la letra del campo (nunca menos de 16 px, ver
@@ -414,7 +412,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      queda al lado mientras quepa; con la letra grande baja a su propia linea
      en vez de recortar "07:00" o el "Peso hoy (kg)" del campo */
   .addrow input,.bwrow input{flex:1 1 10em;min-width:0;text-align:left;background:var(--sunk);
-    border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;font-size:var(--t-campo);font-weight:var(--w-med)}
+    border:1px solid var(--ctl-line);border-radius:var(--r-sm);padding:12px;font-size:var(--t-campo);font-weight:var(--w-med)}
   .addrow input{flex-basis:8em}
   .numin::-webkit-outer-spin-button,.numin::-webkit-inner-spin-button,
   .setin::-webkit-outer-spin-button,.setin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
@@ -620,7 +618,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .toast .tact{flex:0 0 auto;background:none;border:none;padding:0;margin-left:var(--s1);font:inherit;
     font-weight:var(--w-bold);color:var(--hero-accent);cursor:pointer;visibility:hidden}
   .toast.show .tact{visibility:visible;pointer-events:auto}
-  .toast .tact:focus-visible{box-shadow:0 0 0 2px var(--hero-accent)}
   /* el aviso con boton llega hasta 8 px del borde, no al 86 %: con una
      letra ancha (DejaVu Sans) «Serie borrada» y «Deshacer» piden 287 px al
      130 % y a 320 px el 86 % son 275. Partido, «Serie / borrada» dejaba un
@@ -870,7 +867,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .nohago{margin-top:var(--s2);padding-top:var(--s2)}
   .nohago .minibtn,#ofertaVetos .minibtn{margin-top:0}
   .last.ocuaviso{margin:var(--s2) 0 var(--s3)}
-  #setNoHago:focus{outline:none}
   #ofertaVetos{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
   #ofertaVetos ul{margin:var(--s2) 0 var(--s3);padding-left:1.2em;font-size:var(--t-base);font-weight:var(--w-semi)}
   .ofbtns{display:flex;flex-wrap:wrap;gap:var(--s2)}
@@ -1203,7 +1199,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .phaselab{text-align:center;color:var(--mut);font-size:var(--t-base);
     font-weight:var(--w-bold);margin-bottom:var(--s1);text-transform:uppercase;letter-spacing:1px}
   .timer{font-size:var(--t-mega);font-weight:var(--w-bold);text-align:center;margin:var(--s5) 0 var(--s1)}
-  .timer.rest{color:var(--rest)}
 
   /* pantalla final */
   .done{text-align:center;padding:46px var(--s5)}
@@ -1381,11 +1376,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .prrow .ejd .prd{flex:0 1 auto}
   .heat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:var(--s3);direction:ltr}
   .heat i{display:block;width:100%;aspect-ratio:1/1;border-radius:3px;background:var(--sunk)}
-  .heat i.h-g{background:var(--primary)} .heat i.h-c{background:var(--primary-tint)}
-  .heat i.h-b{background:var(--primary);box-shadow:inset 0 0 0 2px var(--accent)}
+  /* tres formas y no tres tonos: fuerza, lleno; postura, hueco con borde (el
+     tinte solo daba 1,1:1 contra el hueco vacio); las dos el mismo dia, mitad y mitad */
+  .heat i.h-g,.hleg.h-g{background:var(--primary)}
+  .heat i.h-c,.hleg.h-c{background:var(--primary-tint);box-shadow:inset 0 0 0 1.5px var(--primary)}
+  .heat i.h-b,.hleg.h-b{background:linear-gradient(135deg,var(--primary) 50%,var(--primary-tint) 50%);box-shadow:inset 0 0 0 1.5px var(--primary)}
   .heat i.h-a,.hleg.h-a{background:var(--move)}
   .hleg{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:-1px;margin:0 2px 0 6px}
-  .hleg.h-g{background:var(--primary)} .hleg.h-c{background:var(--primary-tint)}
 
   /* ========================== AJUSTES ========================== */
   .field{border-radius:var(--r-lg);padding:16px;margin-bottom:var(--s3)}
@@ -1397,12 +1394,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      linea, a la derecha. Un interruptor de 48 px no baja nunca. */
   .switch{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3)}
   .switch>div:first-child{flex:1 1 8em;min-width:0}
-  .toggle{width:48px;height:28px;border-radius:var(--r-pill);background:var(--line2);
+  .toggle{width:48px;height:28px;border-radius:var(--r-pill);background:var(--ctl-line);
     position:relative;cursor:pointer;flex:0 0 auto}
   .toggle.on{background:var(--primary)}
   .toggle i{position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;
     border-radius:50%;transition:transform var(--dur-tap) var(--ease-std)}
-  .toggle.on i{transform:translateX(20px)}
+  .toggle.on i{transform:translateX(20px);background:var(--on-primary)}
   /* un interruptor por grupo de rutinas: filas de 44 px para que no se pisen */
   .swfila{min-height:44px;flex-wrap:nowrap}
   .swfila span{flex:1 1 auto;min-width:0;font-size:var(--t-base);font-weight:var(--w-semi)}
@@ -1487,9 +1484,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      primera pantalla solo mostraba una de las dos respuestas */
   .bvtt{margin:var(--s5) var(--gut) var(--s2);font-size:var(--t-title);font-weight:var(--w-bold);
     letter-spacing:-.5px;line-height:1.15;text-wrap:balance}
-  /* se enfoca al abrirse para que el lector empiece aqui, pero no es un
-     control: sin anillo */
-  #bienvenida .bvtt:focus-visible{outline:none;box-shadow:none}
   .bvlead{margin:0 var(--gut);font-size:var(--t-base);color:var(--tx2);line-height:1.5}
   .bvopts{margin:0 var(--gut);display:flex;flex-direction:column;gap:7px}
   /* las opciones son botones de verdad con la forma de las de las hojas; la
@@ -1512,7 +1506,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     margin:0 0 var(--s3);border:1.5px dashed var(--line);border-radius:var(--r-lg);background:transparent;
     color:var(--primary-ink);font:inherit;font-weight:var(--w-bold);font-size:var(--t-base);cursor:pointer}
   .addsearch,.cxf input:not([type=checkbox]),.cxf select,.cxf textarea,.bvpesos input{width:100%;box-sizing:border-box;
-    background:var(--sunk);color:var(--tx);border:1px solid var(--line);border-radius:var(--r-sm);
+    background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);border-radius:var(--r-sm);
     padding:11px 12px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
   .planopt.addnew .em{background:var(--primary);color:var(--on-primary)}
   /* HU-38: «Ver» y, en los propios, «Editar»; si no caben, bajan de linea */
@@ -1609,7 +1603,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rirrow small{font-weight:var(--w-med)}
   .rirbs{display:flex;gap:6px;margin-left:auto}
   .notatxt{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:var(--t-campo);color:var(--tx);
-    background:var(--card2);border:1px solid var(--line2);border-radius:var(--r-md);padding:10px 12px;margin:0 0 var(--s3);resize:vertical}
+    background:var(--card2);border:1px solid var(--ctl-line);border-radius:var(--r-md);padding:10px 12px;margin:0 0 var(--s3);resize:vertical}
   /* HU-33: la nota de hoy, en una linea que crece con lo escrito; el rotulo
      sube encima si con la letra grande no cabe al lado. Lo que le pasa a la
      nota (guardada, o que asi no se guarda) va debajo. Detras del ajuste de
@@ -1640,7 +1634,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .medrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
   /* la ficha de un ejercicio (HU-30): cifras, tabla y sesiones. Todo en em o en
      filas que bajan de linea, para que quepa a 320 px con la letra al 200 % */
-  #planTitle:focus:not(:focus-visible){outline:none}
   .fcifras{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s2)}
   .fcifras .mscell{flex:1 1 8em}
   .fcifras .rec{color:var(--energy-ink)}
@@ -1657,7 +1650,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .fses b{flex:1 1 11em;min-width:0;font-weight:var(--w-med)}
   .medgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:12px}
   .medgrid label{display:flex;flex-direction:column;gap:4px;font-size:var(--t-xs);font-weight:var(--w-bold);color:var(--mut)}
-  .medgrid input{width:100%;box-sizing:border-box;background:var(--sunk);color:var(--tx);border:1px solid var(--line);
+  .medgrid input{width:100%;box-sizing:border-box;background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);
     border-radius:var(--r-sm);padding:10px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
   /* fotos de progreso (HU-52): la de antes va encima, recortada hasta --x. La
      altura se queda corta para que las fechas se vean sin desplazar. Las
@@ -1706,9 +1699,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .donesub{font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
 
   /* ============================ foco ============================ */
-  button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible,
-  .toggle:focus-visible,.rcard:focus-visible,.ex .top:focus-visible{
-    outline:none;box-shadow:var(--sh-focus);border-radius:10px}
+  /* un contorno y no una sombra: no cambia la forma del control ni desaparece
+     con los colores forzados del sistema. Entero de color y no al 30 %, que
+     daba 1,5:1 y no se veia */
+  :focus-visible{outline:2px solid var(--foco);outline-offset:2px}
+  .toast,.today,.heroP{--foco:var(--hero-accent)}
+  /* pegados al borde de una caja que recorta: el contorno, por dentro */
+  .week .day:focus-visible,.rlist .rcard:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
+  /* lo que enfoca la app para que el lector empiece ahi no es un control */
+  [tabindex="-1"]:focus-visible{outline:none}
 </style>
 <!-- la consulta del stepper (seccion steppers): reservaCifra() la reescribe con
      "142.5" medido en la letra real; hasta entonces, una reserva holgada -->
@@ -8898,7 +8897,11 @@ function heatCells(act){const rows=histRows(),map={};
   (act||loadAct()).forEach(x=>{if(!map[x.date])map[x.date]="a";});
   const out=[];for(let i=83;i>=0;i--){const d=dOffset(i);out.push({d:d,t:map[d]||""});}return out;}
 
-function heatmap(cells){let h='<div class="heat">';
+/* el lector oye las cuentas de una vez: los 84 cuadros no le dicen nada */
+function heatmap(cells){const n=t=>cells.filter(c=>c.t===t).length,a=n("a"),
+    de=[["g","de fuerza"],["c","de postura o cuello"],["b","de las dos cosas"]].filter(x=>n(x[0])).map(x=>n(x[0])+" "+x[1]),t=n("g")+n("c")+n("b");
+  let h='<div class="heat" role="img" aria-label="'+t+' '+plural(t,"día entrenado","días entrenados")+' en las últimas 12 semanas'+(de.length?': '+de.join(", "):'')
+    +'.'+(a?' '+a+' '+plural(a,"día","días")+' solo con actividad.':'')+'">';
   cells.forEach(c=>{h+='<i class="h-'+(c.t||"n")+'" title="'+c.d+'"></i>';});
   return h+'</div>';}
 function bars(items){let h='<div class="mbars">';
@@ -9424,6 +9427,7 @@ function progConstancia(c){const ad=adherence(),cel=heatCells(c.act),m=minutosSe
     +(de.length?'<br>'+mayus(de[0])+(de[1]?' ('+de[1]+')':''):'')+'</div>';
   b+=heatmap(cel);
   return b+'<div class="cs" style="margin-top:8px">12 semanas · <i class="hleg h-g"></i> fuerza <i class="hleg h-c"></i> postura/cuello'
+    +(cel.some(x=>x.t==="b")?' <span style="white-space:nowrap"><i class="hleg h-b"></i> fuerza y postura</span>':'')
     +(c.act.length?' <span style="white-space:nowrap"><i class="hleg h-a"></i> solo actividad</span>':'')+'</div></div>';}
 
 /* postura y cuello, y tu historial: en cero no salen (Q-20) */
