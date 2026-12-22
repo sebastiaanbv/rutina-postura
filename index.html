@@ -3250,9 +3250,11 @@ function baseCorta(r){return (r.recorte||r.adaptada)&&r.exBase||Infinity;}
    si entre todas llegan (solo las que traen exBase e ids): {rutina|dia: semana} */
 function mediasJuntas(){const medias={},ok={};
   loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||!r.exBase||!r.ids||!aMedias(r))return;
-    const g=r.key+"|"+r.date,x=medias[g]=medias[g]||{k:wkKey(new Date(r.iso)),key:r.key,t:ds(new Date(r.iso)),ids:{},n:Infinity,ratos:0,juntas:0};x.n=Math.min(x.n,baseCorta(r));idsConOriginal(r).forEach(id=>x.ids[id]=1);
+    const g=r.key+"|"+r.date,x=medias[g]=medias[g]||{k:wkKey(new Date(r.iso)),key:r.key,t:ds(new Date(r.iso)),ids:{},n:Infinity,base:0,ratos:0,juntas:0};x.n=Math.min(x.n,baseCorta(r));x.base=Math.max(x.base,r.exBase);idsConOriginal(r).forEach(id=>x.ids[id]=1);
     x.ratos++;x.juntas=r.juntas||x.juntas;});
   Object.keys(medias).forEach(g=>{const x=medias[g],b=cuentaBase(x.key,Object.keys(x.ids),x.t);
+    /* HU-86: acortar hoy la rutina no completa una sesion de antes */
+    if((ROUTINES[x.key]||{}).hecha)b.exBase=Math.max(b.exBase,x.base);
     if(b.exBase&&b.exBaseDone>=minimoSemana(Math.min(b.exBase,x.n))||x.juntas&&x.ratos>=x.juntas)ok[g]=x.k;});
   return ok;}
 /* HU-18: esa cuenta se hace con la lista de aquel dia, y al volver a incluir un
@@ -3591,6 +3593,19 @@ function marcasDe(l){const s=conSeries((Array.isArray(l)?l:[]).filter(r=>r)),f=f
    contar dias sin hacerlo, lo de descarga si es haberlo hecho */
 function fechaCon(l,a,b){const d=descargas();if(!d.length)return a;
   return (l||[]).reduce((f,r)=>r&&r.sets&&r.sets.length&&r.date>f&&(!b||r.date<b)&&esDescarga(r,d)?r.date:f,a);}
+/* HU-87: con quien se turna id en un puesto: lo que guarda el historial de «Solo
+   hoy», si hace lo mismo. Se rehace solo cuando el historial cambia */
+let turnosDe={};
+function seTurna(id){const h=loadHist();
+  if(turnosDe.h!==h){const g={},m={};
+    h.forEach(x=>{const s=campoSess(x,"swapHoy");Object.keys(s).forEach(o=>{const c=x.key+"|"+o;(g[c]=g[c]||{[o]:1,[delPrograma(x.key,o)]:1})[s[o]]=1;});});
+    Object.values(g).forEach(s=>Object.keys(s).forEach(a=>{m[a]=Object.assign(m[a]||{},s);}));turnosDe={h:h,m:m};}
+  return Object.keys(turnosDe.m[id]||{}).filter(x=>x!==id&&EX[x]&&EX[id]&&mismaFuncion(x,id));}
+/* los d dias que van de a a b sin hacer id. Si entre medias se hizo el otro de su
+   puesto no es un paron: cuenta el hueco mas largo sin ninguno de los dos */
+function sinTurnos(id,a,b,d,LOGS){const l=[a,b];
+  seTurna(id).forEach(x=>(LOGS[x]||[]).forEach(r=>{if(r&&r.date>a&&r.date<b&&(r.sets||[]).length)l.push(r.date);}));
+  return l.length<3?d:Math.max(...l.sort().slice(1).map((f,i)=>diasEntre(l[i],f)));}
 /* la que esta en marcha o empieza mañana; null si no hay */
 function descargaViva(){const d=jget("rp_deload",{});return FECHA.test(d.from)&&FECHA.test(d.to)&&d.to>=today()?d:null;}
 /* ya hay series de fuerza de hoy, a dosis completa: la descarga empieza mañana,
@@ -3915,7 +3930,7 @@ const sinRepetir=(x,i,a)=>a.indexOf(x)===i,esDeFuerza=g=>g==="Gimnasio"||g==="Ca
 /* las borradas quedan en ROUTINES sin salir en Object.keys, y en GYMKEYS: sus
    semanas siguen contando. GROUPS y GYMKEYS se cambian en su sitio, que hay quien
    se los guardo */
-let fundidas=[];
+let fundidas=[],borrador=null;   /* borrador: una tuya que aun no tiene ejercicios. No sale en ninguna lista ni se guarda */
 function mergeRutinas(){const R=rutinasGuardadas();
   fundidas.forEach(k=>{if(FABRICA[k])ROUTINES[k]=FABRICA[k];else delete ROUTINES[k];});
   GROUPS.map(g=>g.keys).concat([GYMKEYS]).forEach(l=>{for(let i=l.length;i--;)if(PROPIA.test(l[i]))l.splice(i,1);});
@@ -3924,7 +3939,12 @@ function mergeRutinas(){const R=rutinasGuardadas();
     Object.defineProperty(ROUTINES,k,{value:r,configurable:true,writable:true,enumerable:!r.del});
     if(FABRICA[k])return;
     if(!r.del)GROUPS.find(g=>grupoDe(g)===r.group).keys.push(k);
-    if(esDeFuerza(r.group))GYMKEYS.push(k);});}
+    if(esDeFuerza(r.group))GYMKEYS.push(k);});
+  if(borrador&&!R[borrador.k])Object.defineProperty(ROUTINES,borrador.k,{value:Object.assign(armaRutina(borrador.k,borrador),{del:false,desc:"Agrega el primer ejercicio"}),
+    configurable:true,writable:true,enumerable:false});}
+/* la deja lista para recibir el primero, o la olvida */
+function abreBorrador(name,group){borrador={k:claveNueva("r_",x=>rutinasGuardadas()[x]),name:name,group:group};mergeRutinas();return borrador.k;}
+function cierraBorrador(){if(!borrador)return;if(!rutinasGuardadas()[borrador.k])delete ROUTINES[borrador.k];borrador=null;}
 /* la rutina que se usa, de lo guardado (e) y la de la app (m: ella o de la que se copio) */
 function armaRutina(k,e){const f=FABRICA[k],m=f||FABRICA[e.de]||{},l=(e.list||[]).filter(esEj).filter(sinRepetir),
     hay=GROUPS.some(g=>grupoDe(g)===e.group),r=Object.assign({},m,{name:e.name||(f||{}).name||"Rutina propia",
@@ -4041,7 +4061,11 @@ function sitioDe(id,F,g){const p=patronDe(id),m=musculoDe(id),W=F.filter(x=>x.w)
 function puestosDe(k){const r=ROUTINES[k],sec=r.secondary||[];
   return puestosFijos(k).map(x=>({o:x.o,id:x.id,w:x.w,s:sec.indexOf(x.o)>=0&&(r.cierra||[]).indexOf(x.o)<0}));}
 /* donde va id en k, y por que: {i, antes, despues, porque, calienta}. No escribe */
-function colocaEn(k,id){return hayRutina(k)&&esEj(id)?sitioDe(id,puestosDe(k).filter(x=>x.o!==id),ROUTINES[k].group):null;}
+function colocaEn(k,id){return hayRutina(k)&&esEj(id)?sitioDe(id,puestosDe(k).filter(x=>x.id!==id),ROUTINES[k].group):null;}
+/* el puesto de k que hace lo mismo que id, para ofrecer que lo compartan, o null.
+   Solo entre los de fuerza: dos de abdomen, o dos estiramientos, se suman */
+function gemeloEn(k,id){const l=puestosDe(k).filter(x=>x.id!==id&&!x.w),d=colocaEn(k,id),g=x=>mismaFuncion(x.id,id)&&/^(empuje|traccion|aisla|rodilla|cadera|zancada|aductores|gemelo)/.test(patronDe(id));
+  return l.find(x=>g(x)&&d&&x.id===d.antes)||l.find(g)||null;}
 /* el orden recomendado de una lista: los de la app, en el suyo, y los demas donde
    van, primero los grandes (delante, los del musculo que mas trabaja la rutina).
    {list, warm}. k: la rutina, o ninguna; g: su grupo */
@@ -4052,6 +4076,14 @@ function ordenRecomendado(k,l,g){const r=ROUTINES[k]||{},f=FABRICA[k]||FABRICA[r
   l.filter(o=>!F.some(x=>x.o===o)).map(o=>({o:o,id:de(o)})).sort((a,b)=>tipo(a.id)-tipo(b.id)||(tipo(a.id)?0:prio(b.id)-prio(a.id)||pesoEj(b.id)-pesoEj(a.id)))
     .forEach(x=>{const c=sitioDe(x.id,F,g);F.splice(c.i,0,Object.assign(x,{w:c.calienta,s:!c.calienta&&F.slice(0,c.i).some(y=>y.s)&&CIERRA.indexOf(patronDe(x.id))<0}));});
   return {list:F.map(x=>x.o),warm:F.filter(x=>x.w).map(x=>x.o)};}
+/* lo que cambiaria en k con ese orden: {list, warm, movidos: los que dejan su sitio,
+   los menos posibles}, o null si ya esta asi */
+function propuestaOrden(k){const l=puestosFijos(k),a=l.map(x=>x.o),p=ordenRecomendado(k,a),b=p.list,w=l.filter(x=>x.w).map(x=>x.o),n=a.length;
+  if(JSON.stringify([a,w])===JSON.stringify([b,p.warm]))return null;
+  const T=Array.from({length:n+1},()=>Array(n+1).fill(0)),quedan=[];
+  for(let i=n;i--;)for(let j=n;j--;)T[i][j]=a[i]===b[j]?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
+  for(let i=0,j=0;i<n&&j<n;)a[i]===b[j]?(quedan.push(a[i]),i++,j++):T[i+1][j]>=T[i][j+1]?i++:j++;
+  return Object.assign(p,{movidos:b.filter(o=>quedan.indexOf(o)<0||(w.indexOf(o)>=0)!==(p.warm.indexOf(o)>=0))});}
 
 /* ---- cambiarlas ----
    los puestos de k tal como se ven sin lo de hoy: {o: el puesto, id: quien lo ocupa,
@@ -4070,7 +4102,7 @@ const C_RUTINAS={R:"rp_rutinas",ex:"rp_extras",sw:"rp_swaps",ds:"rp_doses",plan:
 function cambiaRutinas(f){let motivo="";
   const ok=conLista(s=>{const c={s:s},t0={},juntas=mediasJuntas();
     Object.keys(C_RUTINAS).forEach(q=>{c[q]=q==="R"?rutinasGuardadas():jget(C_RUTINAS[q],null)||{};t0[q]=JSON.stringify(c[q]);});
-    motivo=f(c)||"";if(motivo)return false;
+    const ses=JSON.stringify(s);motivo=f(c)||"";if(motivo||JSON.stringify(s)!==ses&&!jset("rp_session",s))return false;
     Object.keys(c.R).forEach(k=>{const e=c.R[k];if(e.alt&&!Object.keys(e.alt).length)delete e.alt;if(FABRICA[k]&&!Object.keys(e).length)delete c.R[k];});
     if(!Object.keys(C_RUTINAS).every(q=>{if(JSON.stringify(c[q])===t0[q])return true;
       if(Object.keys(c[q]).length)return jset(C_RUTINAS[q],q==="R"?{v:1,r:c.R}:c[q]);
@@ -4083,9 +4115,18 @@ const fotoRutinas=()=>fotoClaves(Object.values(C_RUTINAS));
 const vuelveRutinas=foto=>()=>{volverA(foto);mergeCustom();return true;};
 /* la entrada de k con su lista escrita: la que se ve. Lo que estaba agregado al final
    (rp_extras) es ya de la lista, en su mismo sitio */
-function fija(k,c){const e=c.R[k]=c.R[k]||{},l=puestosFijos(k);
-  l.filter(x=>x.pasa).forEach(x=>{const a=(ROUTINES[k].swaps[x.pasa]||[]).filter(y=>y!==x.id);if(a.length)(e.alt=e.alt||{})[x.id]=a;delete (c.sw[k]||{})[x.pasa];});
+function fija(k,c){const e=c.R[k]=c.R[k]||(borrador&&borrador.k===k?{name:borrador.name,group:borrador.group,propia:true}:{}),l=puestosFijos(k);
+  l.filter(x=>x.pasa).forEach(x=>cede(k,c,e,x.pasa,x.id));
   e.list=l.map(x=>x.o);e.warm=l.filter(x=>x.w).map(x=>x.o);delete c.ex[k];return e;}
+/* el puesto o pasa a llamarse como quien lo ocupa (id), con sus alternativas y lo que
+   hoy se le cambio; asi o queda libre para entrar aparte */
+function cede(k,c,e,o,id){const a=(ROUTINES[k].swaps[o]||[]).filter(y=>y!==id).slice(0,ALTMAX),
+    pasa=m=>{if(m[o]!=null){m[id]=m[o];delete m[o];}};
+  e.alt=e.alt||{};delete e.alt[o];if(a.length)e.alt[id]=a;if(c.sw[k])delete c.sw[k][o];
+  if(!c.s||c.s.key!==k)return;
+  ponSess(c.s,"swapHoy",m=>{pasa(m);if(m[id]===id)delete m[id];});ponSess(c.s,"cambiados",m=>Object.keys(m).forEach(x=>{if(m[x]===o)m[x]=id;}));
+  if(c.s.recorte)c.s.recorte.quitar=idsDe(c.s.recorte.quitar).map(x=>x===o?id:x);
+  if(c.s.adapt)ponSess(c.s.adapt,"cambiar",pasa);}
 /* como la de la app otra vez: que no quede escrita */
 function suelta(k,c){const e=c.R[k],f=FABRICA[k];if(!f||!e||!e.list)return;const w=f.list.filter(o=>(f.warm||[]).indexOf(o)>=0||EX[o].tag==="calent");
   if(JSON.stringify([e.list,e.warm])===JSON.stringify([w.concat(f.list.filter(o=>w.indexOf(o)<0)),w])){delete e.list;delete e.warm;}}
@@ -4101,8 +4142,9 @@ function ponEnRutina(k,id,op){if(!hayRutina(k))return noHay;const no=noCabe(k,id
   let d=colocaEn(k,id);const i=(op||{}).i;
   if(Number.isInteger(i)&&i!==d.i){const l=puestosDe(k),W=l.filter(x=>x.w).length,w=d.calienta&&(i<W||i===W&&op.calienta!==false),j=Math.min(l.length,Math.max(w?0:W,i));
     d={i:j,calienta:w,antes:j?l[j-1].id:null,despues:j<l.length?l[j].id:null,porque:""};}
-  const r=cambiaRutinas(c=>{const e=fija(k,c);e.list.splice(d.i,0,id);if(d.calienta)e.warm.push(id);suelta(k,c);
-    if(c.s&&c.s.key===k){ponSess(c.s,"swapHoy",m=>{delete m[id];});if(!jset("rp_session",c.s))return NO_CUPO_LISTA;}});
+  const r=cambiaRutinas(c=>{const y=puestosFijos(k).find(x=>x.o===id),e=fija(k,c);
+    if(y){cede(k,c,e,id,y.id);["list","warm"].forEach(q=>{e[q]=e[q].map(x=>x===id?y.id:x);});}
+    e.list.splice(d.i,0,id);if(d.calienta)e.warm.push(id);suelta(k,c);});
   return r.ok?Object.assign({ok:true,id:id},d):r;}
 /* lleva id al lugar i. Al calentamiento solo entra por su lugar el que sirve para
    calentar; op.calienta (true o false) lo dice a mano, para cualquiera */
@@ -4127,6 +4169,9 @@ function quitaDeRutina(k,id){if(!hayRutina(k))return noHay;const o=puestoDe(k,id
     else{const e=fija(k,c);e.list=e.list.filter(x=>x!==o);e.warm=e.warm.filter(x=>x!==o);suelta(k,c);}
     if((c.R[k]||{}).alt)delete c.R[k].alt[o];
     if(c.sw[k]){delete c.sw[k][o];if(!Object.keys(c.sw[k]).length)delete c.sw[k];}});}
+/* el orden recomendado, de una vez */
+function ordenaRutina(k){if(!hayRutina(k))return noHay;const p=propuestaOrden(k);
+  return p?cambiaRutinas(c=>{const e=fija(k,c);e.list=p.list;e.warm=p.warm;suelta(k,c);}):{ok:true};}
 /* ---- HU-87: las alternativas de un puesto ---- las tuyas delante, y las de la app */
 function altDe(k,id){const o=hayRutina(k)&&puestoDe(k,id);return o?(ROUTINES[k].swaps[o]||[]).slice():[];}
 function misAlt(k,o){return ((rutinasGuardadas()[k]||{}).alt||{})[o]||[];}
@@ -4139,6 +4184,10 @@ function ponAlt(k,id,ids){if(!hayRutina(k))return noHay;const o=puestoDe(k,id);
   if(mal!=null)return {ok:false,motivo:!esEj(mal)?"Ese ejercicio no existe.":nombreEj(mal)+(no[mal]?" está entre los que no haces.":" ya está en otro puesto de "+ROUTINES[k].name+".")};
   if(l.length>ALTMAX)return {ok:false,motivo:"Caben "+ALTMAX+" alternativas por puesto."};
   return cambiaRutinas(c=>{const e=c.R[k]=c.R[k]||{};e.alt=e.alt||{};if(l.length)e.alt[o]=l;else delete e.alt[o];});}
+
+/* id deja de ir aparte en k y se turna con con en su puesto */
+function comparteEn(k,id,con){const foto=fotoClaves(["rp_session","rp_history"].concat(Object.values(C_RUTINAS))),a=quitaDeRutina(k,id);if(!a.ok)return a;
+  const b=ponAlt(k,con,misAlt(k,puestoDe(k,con)).concat(id));if(!b.ok){volverA(foto);mergeCustom();}return b;}
 
 /* ---- crear, copiar, cambiar entera y borrar ---- */
 const mismoNombre=(a,b)=>iaLlano(a).replace(/\s+/g," ").trim()===iaLlano(b).replace(/\s+/g," ").trim();
@@ -4501,22 +4550,24 @@ function conLista(fn){const foto=fotoClaves(["rp_excluidos","rp_prefs","rp_sessi
     s0=loadSess(),s=s0&&s0.date===today()?s0:null,k=s&&s.key,
     huecos=()=>{const m={};filasDe(k).forEach(x=>{if(!x.hecho)m[huecoDe(x)]=x.id;});return m;},
     st0=s?buildSteps(k):[],p0=st0[pasoGuardado(s,st0)],antes=s?huecos():{},log=s?sessLog(k):{},ck=s?checksFor(k):{},
-    hechos=s?filasDe(k).filter(x=>x.hecho||ck[x.id]||(log[x.id]||[]).length).map(x=>x.id):[],fin=s?routineBuckets(k).fin.map(huecoDe):[],list=s&&ROUTINES[k].list;
+    hechos=s?filasDe(k).filter(x=>x.hecho||ck[x.id]||(log[x.id]||[]).length).map(x=>x.id):[],fin=s?routineBuckets(k).fin:[],list=s&&ROUTINES[k].list;
   /* una de antes solo trae el numero, que deja de valer en cuanto cambie la lista */
   if(p0&&!s.paso&&s.stepi)apuntaPaso(s,st0,s.stepi);
   if(!fn(s))return atras();
   if(!s)return true;
   const otra=ROUTINES[k].list!==list;
-  const ahora=huecos();
+  const ahora=huecos(),esta=(m,x)=>Object.values(m).indexOf(x)>=0;
   if(!Object.keys(Object.assign({},antes,ahora)).filter(o=>antes[o]!==ahora[o])
-    .every(o=>pasaEnSesion(s,k,o,antes[o],ahora[o],p0)))return atras();
+    .every(o=>{/* con otra lista, el que sigue en ella (su puesto se llama de otra forma) no se cambio por nadie */
+      const a=otra&&esta(ahora,antes[o])?undefined:antes[o],b=otra&&esta(antes,ahora[o])?undefined:ahora[o];
+      return !a&&!b||pasaEnSesion(s,k,o,a,b,p0);}))return atras();
   /* lo hecho hoy sigue a la vista: uno dictado que la rutina no lleva, al volver a
      incluirlo, queda como dejado por si mismo */
   const l=effList(k),suelto=hechos.filter(x=>l.indexOf(x)<0);
   if(suelto.length){ponSess(s,"cambiados",m=>suelto.forEach(x=>{m[x]=x;}));if(!jset("rp_session",s))return atras();}
   /* y lo que hoy se dejo para el final sigue al final (HU-22), con el orden nuevo */
   if(otra&&Array.isArray(s.order)){delete s.order;if(!jset("rp_session",s))return atras();
-    const f=filasDe(k),van=fin.map(o=>f.find(x=>huecoDe(x)===o&&!x.hecho)).filter(Boolean);
+    const f=filasDe(k),van=fin.map(y=>f.find(x=>(x.id===y.id||huecoDe(x)===huecoDe(y))&&!x.hecho)).filter(sinRepetir).filter(Boolean);
     if(van.length){s.order=f.filter(x=>van.indexOf(x)<0).concat(van).map(x=>x.id);if(!jset("rp_session",s))return atras();}}
   return pasoQueSigue(s,k,st0,p0)||atras();}
 /* el numero del paso guardado, al dia con la lista de ahora. Si era de uno que ya
@@ -8339,9 +8390,11 @@ function iaRevDatos(LOGS){const todos=LOGS||loadLogs(),logs=sinDiasDescarga(todo
     prox=planDias([0,1,2,3,4,5,6].map(i=>dOffset(-i))),filas=[];
   rutinasDelTelefono().forEach(k=>{const b=routineBuckets(k,SIEMPRE);b.ent.concat(b.se,b.fin).forEach(x=>{const id=x.id,sets=dose(k,id,true).sets;
     if(x.hecho||x.calienta||!MUSC[id]||enPrueba(id)||perm.indexOf(id)<0||!iaEnRango(sets,1,20,true))return;
-    const rs=(logs[id]||[]).filter(r=>r&&r.date>=d28&&r.date<=hoy&&(r.sets||[]).length),ps=rs.map(r=>perfE(id,r)).filter((p,i,a)=>p.m===a[a.length-1].m).map(p=>p.v),
+    const hechas=y=>(logs[y]||[]).filter(r=>r&&r.date>=d28&&r.date<=hoy&&(r.sets||[]).length),rs=hechas(id),
+      /* las veces que se hizo el puesto, tambien con el otro con el que se turna */
+      del=[].concat(rs,...seTurna(id).map(hechas)).map(r=>r.date).filter(sinRepetir).length,ps=rs.map(r=>perfE(id,r)).filter((p,i,a)=>p.m===a[a.length-1].m).map(p=>p.v),
       rir=[].concat(...rs.map(r=>r.sets.map(rirDe))).filter(v=>v!=null);
-    filas.push({k:k,id:id,sets:sets,veces:Math.max(1,prox.filter(v=>v===k).length),n:rs.length,
+    filas.push({k:k,id:id,sets:sets,veces:Math.max(1,prox.filter(v=>v===k).length),n:del,
       marca:ps.length<2?"sin datos":ps[ps.length-1]>ps[0]*1.005?"sube":ps[ps.length-1]<ps[0]*0.995?"baja":"igual",
       est:est.indexOf(id)>=0,dolor:molestiasDe(id)>0,rir:rir.length?rir.reduce((a,v)=>a+v,0)/rir.length:null});});});
   return {dias:dias,meta:meta,ult:ult,media:m=>(tot[m]||0)*7/utiles,filas:filas,descarga:enDl(7)?2:enDl(dias)?1:0};}
@@ -8858,7 +8911,8 @@ function cambiaGrupo(n){const antes=gruposVisibles(),on=!antes.some(g=>grupoDe(g
   if(t){t.classList.toggle("on",on);t.setAttribute("aria-checked",String(on));}}
 
 function dOffset(n){const d=new Date();d.setDate(d.getDate()-n);return ds(d);}
-function warmIds(){const s={};GYMKEYS.forEach(k=>{((ROUTINES[k]||{}).warm||[]).forEach(id=>s[id]=1);});return s;}
+/* uno que en una tuya se puso a calentar sin ser de eso no pierde por ello su historial */
+function warmIds(){const s={};GYMKEYS.forEach(k=>{const r=ROUTINES[k]||{};(r.warm||[]).forEach(id=>{if(!r.hecha||esDeCalentar(id,r.group))s[id]=1;});});return s;}
 /* cuenta: lo que suma en gymSessionsByWeek. Dos medias que juntas llegan, una vez */
 function histRows(){const juntas=mediasJuntas(),vistas={};return loadHist().map(x=>{let d=null;const g=x.key+"|"+x.date,am=aMedias(x);
    if(x.iso){try{d=ds(new Date(x.iso));}catch(e){}}
@@ -9116,9 +9170,9 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      peso real (bajarA hasta w1), no desde uno anotado fuera de la escala. Se
      calcula antes de la molestia, que tras un paron (2') toma este peso */
   const f1=ll.sets[0]||{},w1=Number(f1.w)||0,sinPeso=e.load!==true||w1<=0,
-        dias=diasDesde(ultimaVez(id,ll,logs)),paron=dias>R.paronDias;
+        vez=ultimaVez(id,ll,logs),dias=diasDesde(vez),hueco=dias>R.paronDias?sinTurnos(id,vez,today(),dias,logs):dias,paron=hueco>R.paronDias;
   let vuelta=null;
-  if(paron){const f=dias>R.paronLargo?R.paronFactor[1]:R.paronFactor[0],meta=w1*f,
+  if(paron){const f=hueco>R.paronLargo?R.paronFactor[1]:R.paronFactor[0],meta=w1*f,
       base=sinPeso?w1:(bajarA(id,w1,w1,k)||w1),
       real=sinPeso?null:bajarA(id,w1,meta,k),bajo=real!=null&&real>0&&real>=base*f*(1-R.paronHolgura)-1e-9,
       sem=Math.floor(dias/7);
@@ -9381,7 +9435,8 @@ function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),fro
     const ult=recs[recs.length-1],ant=recs[recs.length-2];if(ult.date<from)return;
     const pc=pesoEn(ult.date),hoy=perfE(id,ult,pc),antes=perfE(id,ant,pc);
     if(hoy.m!==antes.m||(!hoy.v&&!antes.v)||(hoy.m==="reps"&&!cuentaEnReps(id)))return;
-    if(diasEntre(fechaCon(logs[id],ant.date,ult.date),ult.date)>R.paronDias)return;
+    const desde=fechaCon(logs[id],ant.date,ult.date);
+    if(sinTurnos(id,desde,ult.date,diasEntre(desde,ult.date),logs)>R.paronDias)return;
     /* HU-40: con otra banda, las reps de antes no son la marca que superar */
     if(cambioBanda(id,ant,ult))return;
     const ok=hoy.v>antes.v*1.005;
@@ -9397,10 +9452,10 @@ function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),fro
    peso (noPudoBajar), seguir con el mismo tras los dos fallos tambien es
    la vuelta (revision del Sprint 2, M4). 0 si no hay ninguna vuelta. todas:
    los registros con los de descarga, que no estan en recs pero no son paron */
-function inicioTramo(id,recs,R,todas){let i0=0;const min=repRange(id)[0],n=R.fallosSesiones,
+function inicioTramo(id,recs,R,todas,LOGS){let i0=0;const hueco=(a,b)=>{const f=fechaCon(todas,a,b),d=diasEntre(f,b);return d>R.paronDias?sinTurnos(id,f,b,d,LOGS||loadLogs()):d;}, min=repRange(id)[0],n=R.fallosSesiones,
     p=r=>{const s=r.sets[0]||{};return {w:Number(s.w)||0,reps:Number(s.reps)||0};};
   for(let i=1;i<recs.length;i++){
-    if(diasEntre(fechaCon(todas,recs[i-1].date,recs[i].date),recs[i].date)>R.paronDias||cambioBanda(id,recs[i-1],recs[i])){i0=i;continue;}
+    if(hueco(recs[i-1].date,recs[i].date)>R.paronDias||cambioBanda(id,recs[i-1],recs[i])){i0=i;continue;}
     if(i<n)continue;const a=recs.slice(i-n,i).map(p),w=a[0].w,wi=p(recs[i]).w;
     if(!a.every(x=>x.reps<min&&Math.abs(x.w-w)<1e-9))continue;
     if(wi<w-1e-9||(Math.abs(wi-w)<1e-9&&noPudoBajar(id,w,recs.slice(i-n,i),recs[i].k,R)))i0=i;}
@@ -9436,7 +9491,7 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
 function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo(),marcas=sinDescarga(logs);
   Object.keys(marcas).forEach(id=>{if(warm[id])return;
     let recs=marcas[id].filter(r=>r.sets&&r.sets.length&&r.date>=from);
-    recs=recs.slice(inicioTramo(id,recs,R,logs[id]));
+    recs=recs.slice(inicioTramo(id,recs,R,logs[id],logs));
     if(!recs.length)return;
     const ultima=recs[recs.length-1];
     if(enTechoSinCarga(id,ultima))return;
