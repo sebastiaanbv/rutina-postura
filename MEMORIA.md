@@ -7,6 +7,8 @@ Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo c
 
 El dueño pausó a las 15:25 y pidió retomar. Ahora, tres frentes a la vez y no siete: con siete se agotó el límite de uso de 5 horas.
 En marcha: revisión independiente de la v48 (`sprint/v48`, completa en b831190), HU-86/87, HU-89/91/92 y HU-90 (`hu/90-crear`, desde 4e7e0f1). HU-88 hecha en `hu/88-agregar` (a25b4f4, sobre HU-85 y HU-86). La v49 se arma uniendo `hu/86-rutinas` (que une antes la v48) y `hu/88-agregar`; la v50, `hu/89-entrenador`, `hu/90-crear`, `hu/93-criterio` y HU-94.
+
+**HU-94 (optimización), en `hu/94-optimiza` 621e714:** los récords ya no comparan cada serie con todas (mismo resultado en 404 historiales, 5 veces más rápido) y el índice del historial se recuerda; Inicio pasa de 80 a 50 ms en la misma medida. **Decidido:** sacar el código de `index.html` a `app-<versión>.js` abre la app un 30 % antes en un procesador lento (974 → 676 ms, medido con `perf/codigo.js`), porque el navegador lo guarda ya compilado. En dos pasos: en la v49, `sw.js` guarda y sirve una página solo junto con el `app-*.js` que nombra; en la v50 se separan, al final, con todo unido (antes rompería las uniones).
 Tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` activa otra vez.
 Publicada: v47. Todo lo demás está subido en sus ramas:
 
