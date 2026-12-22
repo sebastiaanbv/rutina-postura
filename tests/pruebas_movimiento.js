@@ -449,16 +449,16 @@
           const cs=app.w.getComputedStyle(l[i]);expect(cs.animationName).toBe("pop");
           if(Pruebas.reducido){expect([cs.opacity,cs.transform]).toEqual(["1","none"]);expect(cs.animationDuration).toBe("0s");}
           else expect(lista(cs.animationDuration)).toEqual([240]);};
-        app.w.logSet();entra(1,0,"20 kg × 8");
+        app.w.logSet();entra(1,0,"20 kg c/u × 8");
         await alDescanso();app.w.skipRest();
         expect(lineas(app).map(x=>x.classList.contains("pop"))).toEqual([false]);
-        const primera=lineas(app)[0];app.ev("curW=22.5;curReps=6");app.w.logSet();entra(2,1,"22,5 kg × 6");
+        const primera=lineas(app)[0];app.ev("curW=22.5;curReps=6");app.w.logSet();entra(2,1,"22,5 kg c/u × 6");
         /* las que ya estaban no se vuelven a pintar */
         expect(lineas(app)[0]).toBe(primera);
         /* corregir una (HU-66): el gesto va en la suya, que sigue en su sitio */
         await alDescanso();
         app.w.guidedBack();app.w.guidedBack();expect(app.ev("corrige&&corrige.i")).toBe(0);
-        app.ev("curW=25");app.w.logSet();entra(2,0,"25 kg × 8");
+        app.ev("curW=25");app.w.logSet();entra(2,0,"25 kg c/u × 8");
         /* borrarla mientras confirma la quita, y no pasa al descanso */
         lineas(app)[0].querySelector(".del").click();await app.espera(400);
         expect(app.ev("sessionLog")[PB].map(x=>x.w)).toEqual([22.5]);expect(lineas(app)).toHaveLength(1);expect(app.$("#guided .ring.rest")).toBe(null);
@@ -639,6 +639,9 @@
         app.ev("tEnds=Date.now()+(steps[stepi].seconds-6)*1000;tickFn()");expect([rotulo(),app.texto("#dice")]).toEqual([u,""]);
         /* el derecho acaba como cualquier cuenta */
         s.vacia();v.length=0;app.ev("tEnds=Date.now();tickFn()");expect(notas(s)).toEqual(FINAL);expect(v).toEqual([DESC]);
+        /* salir antes de los 5 s no deja el aviso escrito para quien recorre la página con lector */
+        app.ev("stepi=steps.findIndex(x=>x.side==='izq')");app.w.renderStep();app.w.startTimer();app.ev("tEnds=Date.now();tickFn()");
+        expect(app.texto("#dice")).toBe("Cambia de lado");app.w.clearTimer();expect(app.texto("#dice")).toBe("");
         /* y empezar por el derecho a mano no manda cambiar */
         app.w.clearTimer();app.ev("stepi=steps.findIndex(x=>x.side==='der')");app.w.renderStep();app.$("#startT").click();expect(rotulo()).toBe(u);
       }finally{callado(app,s);}});
