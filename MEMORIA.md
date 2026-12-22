@@ -3,15 +3,15 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 17:48 (Colombia)
+## En marcha: 22-dic-2026, 18:05 (Colombia)
 
 Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
 | Versión | Rama | Estado | Qué falta |
 |---|---|---|---|
 | v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | **publicada** a las 17:46 (PR 132 y 133, `main` 5d3956d); issues e hito cerrados | nada |
-| v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` 2dc350e | suite completa verde (1892); en revisión independiente | veredicto, publicar, cerrar 121–124 |
-| v50 · tu entrenador (hito 20) | `sprint/v50` | suite completa verde (2003); textos y versión puestos | unir `hu/92-flecos` y `hu/93-casos`, ensayo del modelo, revisión, publicar, cerrar 125–129 |
+| v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | aprobada; en `desarrollo` (PR 134) y en su PR a `main` (135) | que Pages la publique, cerrar 121–124 |
+| v50 · tu entrenador (hito 20) | `sprint/v50` | suite completa verde (2009); en revisión independiente; arreglado lo que dejó anotado la revisión de la v49 y un bloqueante (registrar hoy un ejercicio de fuera de la rutina) | unir `hu/92-flecos` y `hu/93-casos`, ensayo del modelo, veredicto, publicar, cerrar 125–129 |
 | v51 · más rápida (HU-94, issue 130) | `hu/94-codigo` | tres guiones listos y probados: `trabajo/cod_pruebas.py`, `cod_extra.py`, `codigo51.py` | rehacerla sobre la v50 final, medir, revisar, publicar |
 
 **Decisiones de esta ola**
@@ -19,6 +19,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 - **Un solo acceso a la IA arriba en la rutina.** «Dictar series» y «Adaptar la sesión de hoy» van al pie: gastan unas cinco veces menos que una charla.
 - **«Tirón»** solo cuenta como dolor cuando se lee como lesión.
 - **«Cambiar ejercicio» se completa con la biblioteca** cuando la app no tiene relevos propios (`parecidosBib`).
+- **Antes de publicar, unir `desarrollo` a la rama del sprint:** el retoque final de la versión anterior choca en `RESUMEN-NOCHE.md` y detiene la publicación (pasó con la v49).
+- **Una prueba vigila los nombres que ya no existen:** quitar una función de `index.html` rompió en silencio la que `entrenador.js` aún llamaba, y 2.000 pruebas no lo vieron.
 - **Ensayo del entrenador sin clave:** un agente hace de modelo con el texto que la app enviaría y la app valida (`trabajo/ensayo/`). No mide el costo ni reemplaza la prueba con la clave del dueño.
 
 Medido antes (HU-94): récords 5 veces más rápido, Inicio de 80 a 50 ms; con el código aparte, abrir pasa de 974 a 676 ms en un procesador seis veces más lento.
