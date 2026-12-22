@@ -64,10 +64,11 @@
       f=await listo(app,F.dueno,{},{ia_gasto:{mes:mes,usd:10,llamadas:3}});
       expect(charla(app)).toContain("Llegaste al tope de gasto");await app.w.entEnvia("hola");expect(f.ll.length).toBe(0);});
 
-    test("sin conexión lo dice, no deja enviar y lo escrito se queda; al volver la red, se puede",async app=>{
+    test("sin conexión lo dice, no envía nada y lo escrito se queda; al volver la red, se puede",async app=>{
       const f=await listo(app),n=app.w.navigator,el=app.$("#entTxt");el.value="hola";el.dispatchEvent(new app.w.Event("input"));
       Object.defineProperty(n,"onLine",{configurable:true,get:()=>false});app.w.dispatchEvent(new app.w.Event("offline"));
-      expect(charla(app)).toContain("Sin conexión");expect(app.$("#entGo").disabled).toBe(true);
+      expect(charla(app)).toContain("Sin conexión");
+      suelta(app);app.$("#entGo").click();await app.hasta(()=>/necesita internet/.test(app.texto("#toast")),2000,"el aviso");expect([el.value,app.ev("entS.vista.length"),app.ev("entS.fase"),f.ll.length]).toEqual(["hola",0,"",0]);
       delete n.onLine;app.w.dispatchEvent(new app.w.Event("online"));
       expect(app.$("#entGo").disabled).toBe(false);expect(app.$("#entTxt").value).toBe("hola");expect(f.ll.length).toBe(0);});
   });
@@ -150,6 +151,20 @@
       const f=await listo(app),r=usa(["ver_cuerpo",{}],["ver_semana",{}]);r.content.splice(2,0,{type:"fallback",from:{model:"a"},to:{model:"b"}});
       await di(app,"hola",r,dice("Listo."));
       const m=f.ll[1].messages;expect(m[1].content.map(b=>b.type)).toEqual(["fallback","tool_use"]);expect(m[2].content.length).toBe(1);expect(m[2].content[0].tool_use_id).toBe(m[1].content[1].id);});
+  });
+
+  escenario("Entrenador · la charla y el teclado (HU-93)",F.dueno,()=>{
+    test("al abrir el teclado, o al crecer el campo, se sigue viendo lo último; y si leía más arriba, no salta al final",async app=>{
+      await listo(app);const log=app.$("#entLog"),hoja=app.$("#entov"),bajo=()=>Math.round(log.scrollHeight-log.clientHeight-log.scrollTop),
+        cuadro=()=>Pruebas.tiempoReal(()=>new Promise(ok=>app.w.requestAnimationFrame(()=>app.w.requestAnimationFrame(ok)))),
+        teclado=async px=>{const h=log.clientHeight;hoja.style.setProperty("--tecla",px+"px");expect(Math.abs(log.clientHeight-h)>50).toBe(true);await cuadro();};
+      for(const t of ["uno","dos","tres","cuatro","cinco","seis"])await di(app,"mensaje "+t,dice("Respuesta "+t+". Una línea más para que ocupe."));
+      await cuadro();expect(bajo()<=1).toBe(true);await teclado(300);expect([bajo()<=1,log.scrollHeight>log.clientHeight]).toEqual([true,true]);
+      const u=log.lastElementChild.getBoundingClientRect(),c=log.getBoundingClientRect();expect(u.bottom<=c.bottom+1&&u.top>=c.top-1).toBe(true);
+      await teclado(0);expect(bajo()<=1).toBe(true);
+      /* leyendo mas arriba: lo que se veia abajo se queda abajo */
+      await teclado(250);log.scrollTop=log.scrollTop-120;await cuadro();const b=bajo();expect(b>=100).toBe(true);
+      await teclado(320);expect(Math.abs(bajo()-b)<=1).toBe(true);});
   });
 
   escenario("Entrenador · respuestas que no valen (HU-89)",F.dueno,()=>{
@@ -252,6 +267,42 @@
         await di(app,t);const u=app.$$("#entLog [role=alert]").pop().textContent;expect([t,/urgencias/.test(u)&&/emergencias/.test(u)]).toEqual([t,true]);expect([t,/peso|series|rutina|infarto/.test(u)]).toEqual([t,false]);}
       expect(f.ll.length).toBe(0);
       await di(app,"ya fui al médico",dice("Me alegra que fueras."));expect(JSON.stringify(f.ll[0].messages)).toContain("presión en el pecho");});
+
+    test("una urgencia se contesta también sin red y con el tope del mes alcanzado; lo demás espera, sin perderse",async app=>{
+      const urge=async()=>{await di(app,"me duele el pecho y me falta el aire");const u=app.$$("#entLog [role=alert]").map(x=>x.textContent).join(" ");expect(u).toMatch(/médico hoy mismo, por urgencias/);expect(app.$("#entTxt").value).toBe("");},
+        otra=async re=>{suelta(app);const el=app.$("#entTxt");el.value="súbele una serie al press";el.dispatchEvent(new app.w.Event("input"));app.$("#entGo").click();await app.hasta(()=>re.test(app.texto("#toast")),2000,"el aviso");expect([el.value,app.$$("#entLog .entyo").length]).toEqual(["súbele una serie al press",1]);};
+      let f=await listo(app);const n=app.w.navigator;Object.defineProperty(n,"onLine",{configurable:true,get:()=>false});app.w.dispatchEvent(new app.w.Event("offline"));
+      await urge();await otra(/necesita internet/);expect(f.ll.length).toBe(0);
+      /* al volver la red, el modelo se entera de lo que paso */
+      delete n.onLine;app.w.dispatchEvent(new app.w.Event("online"));await di(app,"ya me vieron",dice("Me alegra."));expect(JSON.stringify(f.ll[0].messages)).toContain("me duele el pecho y me falta el aire");
+      const d=new Date(),mes=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+      f=await listo(app,F.dueno,{},{ia_gasto:{mes:mes,usd:10,llamadas:3}});expect(app.$("#entPie").hidden).toBe(false);
+      await urge();await otra(/tope/i);expect(f.ll.length).toBe(0);expect(charla(app)).toContain("Llegaste al tope de gasto");});
+
+    test("con dolor tampoco pone hoy, ni en la semana, una rutina que cargue esa zona: dice con qué; ni deja menos descanso",async app=>{
+      const plan=(k,d)=>({tipo:"plan_semana",dias:[{dia:d||"domingo",toca:k}]}),hoy=k=>({tipo:"hoy_toca",rutina:k}),dosis=(k,e,s,x)=>({tipo:"dosis",rutina:k,ejercicio_id:e,series:s,descanso_s:x});let f;
+      const v=async c=>{const n=app.$$("#entLog .entcard").length;f.cola.length=0;await di(app,"hazlo",propon([c]),dice("Mejor consulta."));return app.$$("#entLog .entcard").length>n?"":res(f,f.ll.length-1);},
+        /* la de hoy, otra que la que se pide: si no, diria que ya esta asi */
+        con=async(zona,otra)=>{f=await listo(app,F.dueno,{},{rp_hoy:{date:F.fecha(0),key:otra}});if(zona)await di(app,"me duele "+zona,dice("Consulta."));};
+      await con("el hombro","gym_tiron");
+      for(const c of [hoy("gym_empuje"),plan("gym_empuje"),plan("siguiente_gimnasio")])expect(await v(c)).toMatch(/Empuje lleva lo que carga la zona de la que se queja: [^]*Press de hombro[^]*\nSe queja de hombro/);
+      const P=/Pierna lleva .*: Elevaciones laterales y Pec deck inverso/;expect(await v(plan("gym_pierna"))).toMatch(P);expect(await v(hoy("gym_pierna"))).toMatch(P);expect(await v(plan("descanso",app.ev("DOWLONG")[app.leer("rp_plan").findIndex(app.w.esFuerza)]))).toBe("");
+      /* si hoy ya se quito lo que carga, si */
+      expect(await v({tipo:"adaptar_hoy",rutina:"gym_pierna",ajustes:["elevaciones_laterales","pec_deck_inverso"].map(e=>({ejercicio_id:e,accion:"quitar",series:null,por_id:null}))})).toBe("");await aplica(app);
+      expect(await v(hoy("gym_pierna"))).toBe("");expect(await v(plan("gym_pierna"))).toMatch(P);
+      /* los musculos que ayudan tambien cuentan: el remo en maquina solo carga el hombro con ellos */
+      const Z=app.ev("Object.keys(entMus('hombro'))"),R=app.ev("ZONAS.remo_maquina");expect([R.p.some(m=>Z.indexOf(m)>=0),R.s.some(m=>Z.indexOf(m)>=0)]).toEqual([false,true]);
+      expect(await v(dosis("gym_tiron","remo_maquina",6,null))).toContain("Remo sentado en máquina carga la zona de la que se queja");
+      /* en una rutina entera cuenta lo que se trabaja de frente: con el codo molesto hay dia de pierna */
+      await con("el codo","gym_tiron");expect(await v(hoy("gym_pierna"))).toBe("");expect(await v(hoy("gym_empuje"))).toContain("Fondos en paralelas");
+      await con("la rodilla","gym_tiron");
+      expect(await v(dosis("gym_pierna","hack_squat",null,10))).toContain("descansar menos carga más");expect(await v(hoy("gym_pierna"))).toMatch(/Pierna lleva lo que carga la zona .*hack squat/);
+      expect(await v(dosis("gym_pierna","hack_squat",null,240))).toBe("");expect(await v(dosis("gym_empuje","elevaciones_laterales",null,45))).toBe("");
+      /* al rehacer, lo que carga esa zona se queda como esta, no sube */
+      const l=app.w.puestosFijos("gym_pierna").map(x=>({ejercicio:x.id,series:null,reps:null,segundos:null,descanso_s:x.id==="hack_squat"?30:null,alternativas:null}));
+      expect(await v({tipo:"rehacer_rutina",rutina:"gym_pierna",minutos:null,aparatos:null,lista:l,nuevos:[],primero:null,a_proposito:false})).toMatch(/hack squat[^;]* carga la zona/i);
+      /* sin dolor, nada de esto estorba */
+      await con("","gym_pierna");for(const c of [hoy("gym_empuje"),plan("gym_empuje"),dosis("gym_pierna","hack_squat",null,60)])expect(await v(c)).toBe("");});
 
     test("lo que no es una alarma no la dispara",async app=>{
       const f=await listo(app),l=["hice pecho y me duele el hombro","ayer hice press de pecho 4 de 10 con 30","quiero más pecho","hoy pecho y espalda","la barra me quedó oscura"];
@@ -724,7 +775,8 @@
       await listo(app);const v=[];app.w.colocaEn=()=>({i:4,antes:"press_banca_db",despues:"fondos_paralelas",porque:"Va con los de pecho."});
       app.w.ponEnRutina=(k,id,o)=>{v.push([k,id,o]);return {ok:false,motivo:"La rutina ya está llena."};};app.ev("entHerT=null");const antes=rp();
       await di(app,"pon pec deck",propon([P]));const t=app.texto("#entLog .entcard");expect(t).toContain("después de Press de pecho con mancuernas");expect(t).toContain("Va con los de pecho.");
-      await aplica(app);expect(v).toEqual([["gym_empuje","pec_deck",{}]]);expect(app.texto("#entLog .entcard [role=alert]")).toContain("La rutina ya está llena.");expect(cambio(antes)).toEqual([]);
+      /* la cuenta de la tarjeta la ensaya: aqui se mira lo que se llama al aplicar */
+      v.length=0;await aplica(app);expect(v).toEqual([["gym_empuje","pec_deck",{}]]);expect(app.texto("#entLog .entcard [role=alert]")).toContain("La rutina ya está llena.");expect(cambio(antes)).toEqual([]);
       app.w.ponEnRutina=(k,id)=>{const e=app.leer("rp_extras")||{};(e[k]=e[k]||[]).push(id);app.w.jset("rp_extras",e);return {ok:true};};
       await aplica(app);expect(app.leer("rp_extras").gym_empuje).toEqual(["pec_deck"]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
   });
