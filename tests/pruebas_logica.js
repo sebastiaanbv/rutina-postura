@@ -367,9 +367,9 @@
       expect(app.w.warmupHTML("jalon_pecho",60)).toContain("1×10 con 30 kg · 1×5 con 40 kg");
       app.sembrar({rp_inc:{jalon_pecho:4.5}});
       expect(app.w.warmupHTML("jalon_pecho",60)).toContain("1×10 con 27 kg · 1×5 con 40,5 kg");
-      /* nunca por debajo de una placa */
+      /* a una placa o menos del peso de hoy no prepara nada: fuera (HU-23) */
       app.sembrar({rp_inc:{jalon_pecho:10}});
-      expect(app.w.warmupHTML("jalon_pecho",12)).toContain("1×10 con 10 kg · 1×5 con 10 kg");
+      expect(app.w.warmupHTML("jalon_pecho",12)).toBe("");
       /* sin salto, como en v35 */
       app.sembrar({});
       expect(app.w.warmupHTML("jalon_pecho",60)).toContain("1×10 con 30 kg · 1×5 con 42,5 kg");
@@ -379,7 +379,9 @@
       expect(app.w.warmupHTML("jalon_pecho",9)).toBe("");
       expect(app.w.warmupHTML("jalon_pecho",8)).toBe("");
       expect(app.w.warmupHTML("jalon_pecho",10)).toBe("");
-      expect(app.w.warmupHTML("jalon_pecho",15)).toContain("1×10 con 10 kg · 1×5 con 10 kg");
+      expect(app.w.warmupHTML("jalon_pecho",15)).toBe("");
+      /* y la segunda, si repite la primera o queda a una placa (HU-23) */
+      expect(app.w.warmupHTML("jalon_pecho",25)).toMatch(/: 1×10 con 10 kg<\/div>$/);
       app.reiniciarMemoria();});
     test("en casa con la lista, −/+ y aproximacion de lo que no es de mancuerna solo dan pesos de la lista",app=>{
       const k0=app.ev("curRoutine");
@@ -398,12 +400,13 @@
       /* los de mancuerna, como en v35: la mas ligera es el suelo */
       expect(ajusta(app,"press_hombro_db",2,-1)).toBe(2);
       app.sembrar({rp_prefs:{pesosDB:[3,5,8]}});
-      expect(app.w.warmupHTML("sentadilla_silla",8)).toContain("1×10 con 3 kg · 1×5 con 5 kg");
+      /* 5 kg es la mancuerna anterior a la de 8: a un salto (HU-23) */
+      expect(app.w.warmupHTML("sentadilla_silla",8)).toMatch(/: 1×10 con 3 kg<\/div>$/);
       /* si la mas ligera de la lista no queda por debajo del peso de hoy no hay
          aproximacion (saldria con el mismo peso que la serie) */
       app.sembrar({rp_prefs:{pesosDB:[8,10]}});
       expect(app.w.warmupHTML("sentadilla_silla",8)).toBe("");
-      expect(app.w.warmupHTML("sentadilla_silla",10)).toContain("1×10 con 8 kg · 1×5 con 8 kg");
+      expect(app.w.warmupHTML("sentadilla_silla",10)).toBe("");
       /* en el gimnasio los gemelos son de maquina: la lista no manda */
       app.sembrar({rp_prefs:{pesosDB:[2,4,6,8]}});app.ev("curRoutine='gym_empuje'");
       expect(ajusta(app,"elevacion_pantorrilla",6,1)).toBe(8.5);
