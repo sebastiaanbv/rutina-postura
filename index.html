@@ -1472,13 +1472,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:var(--card2);border:1px solid var(--line2);border-radius:var(--r-md);padding:10px 12px;margin:0 0 var(--s3);resize:vertical}
   /* HU-33: la nota de hoy, en una linea que crece con lo escrito; el rotulo
      sube encima si con la letra grande no cabe al lado. Lo que le pasa a la
-     nota (guardada, o que asi no se guarda) va debajo */
-  .notahoy{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);margin:8px 0 0}
+     nota (guardada, o que asi no se guarda) va debajo. Detras del ajuste de
+     series y no antes: a 360x640 el hueco sobre ese ajuste es el unico donde
+     el aviso de Deshacer no tapa ningun control */
+  .notahoy{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);margin:var(--s3) 0 0}
   .notahoy label{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut)}
   .notahoy .notatxt{flex:1 1 11em;width:auto;min-width:0;min-height:44px;margin:0;border-color:var(--ctl-line);resize:none;field-sizing:content}
   .notapie{flex:1 0 100%;font-size:var(--t-sm);line-height:1.4;color:var(--mut)}
   .notapie:not(:empty){margin-top:4px}
-  .exacts+.notahoy{margin-top:0} .notahoy+.exnote{margin-top:4px}
   .ddnota{font-size:var(--t-sm);line-height:1.4;color:var(--mut);padding:0 0 9px;overflow-wrap:anywhere}
   .last .nh{overflow-wrap:anywhere}
   /* chip "Salto" bajo el peso y sus opciones (v36) */
@@ -5009,8 +5010,9 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><div class="exname">${esc(s.name)}</div>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
     ${inner}
     ${conFicha?accionesEj(s):""}
-    ${conFicha?notaHoyHTML(s.id)+exNoteHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id):""}
+    ${conFicha?exNoteHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id):""}
     ${conFicha&&!s.hecho?seriesBox(s):""}
+    ${conFicha?notaHoyHTML(s.id):""}
     ${conFicha?fichaEjercicio(s):""}</div>
     <div class="gpie">${opt.pie}</div>`;}
 
