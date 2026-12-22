@@ -829,6 +829,139 @@
       app.reiniciarMemoria();});
   });
 
+  /* HU-47: la version corta de hoy vive en rp_session.recorte y, al terminar, en
+     rp_history[].recorte: la copia lleva las dos y la rutina sale igual */
+  escenario("Copia de seguridad · la rutina recortada hoy (HU-47)",F.dueno,()=>{
+    test("exportar → importar conserva rp_session.recorte y el recorte de rp_history",async app=>{
+      const E="gym_empuje",T="gym_tiron";app.reiniciarMemoria();
+      app.w.openRoutine(T);expect(app.w.ponRecorte(T,45)).toBe(true);app.w.effList(T).forEach(id=>app.w.markCheck(T,id,true));app.w.finishSession(T,"sheet");
+      expect(app.leer("rp_history")[0].recorte).toBe(45);
+      app.w.openRoutine(E);expect(app.w.ponRecorte(E,30)).toBe(true);
+      const rc=app.leer("rp_session").recorte,l=app.w.effList(E),m=app.w.estMinutes(E),series=l.map(id=>app.w.doseHoy(E,id).sets);
+      expect([rc.min,rc.quitar.length>0,m<=30]).toEqual([30,true,true]);
+      const antes=app.foto(),d=await exportar(app);localStorage.clear();
+      const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect(app.foto()).toEqual(antes);
+      expect(app.leer("rp_session").recorte).toEqual(rc);expect(app.leer("rp_history")[0].recorte).toBe(45);
+      expect([app.w.effList(E),app.w.estMinutes(E),l.map(id=>app.w.doseHoy(E,id).sets)]).toEqual([l,m,series]);
+      /* y quitarlo despues de restaurar devuelve la completa */
+      expect(app.w.ponRecorte(E)).toBe(true);expect(app.w.effList(E)).toEqual(app.w.listaEntera(E));
+      app.reiniciarMemoria();});
+  });
+
+  escenario("Copia de seguridad · el periodo de las curvas (HU-48)",F.dueno,()=>{
+    test("exportar → importar conserva rp_prefs.chartRange",async app=>{
+      app.w.setRango("todo");const antes=app.foto(),p=app.leer("rp_prefs");expect(p.chartRange).toBe("todo");
+      const d=await exportar(app);localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect(app.foto()).toEqual(antes);expect(app.leer("rp_prefs")).toEqual(p);expect(app.w.rangoDe().k).toBe("todo");});
+  });
+
+  /* HU-50: las series y el cuerpo en dos CSV. Solo leen */
+  escenario("Hoja de cálculo · series, peso y medidas en CSV (HU-50)",F.dueno,()=>{
+    const filas=t=>{expect(t.charCodeAt(0)).toBe(0xFEFF);expect(t.slice(-2)).toBe("\r\n");return t.slice(1,-2).split("\r\n");},f=F.fecha,
+      TIT="Fecha;Rutina;Ejercicio;Serie;Kg;Reps;Reserva;Seg",CUERPO="Fecha;Peso (kg);Cintura (cm);Brazo (cm);Pecho (cm);Muslo (cm);Cadera (cm)";
+    /* lector de CSV aparte: comillas, comillas dobladas y ; dentro */
+    const lee=l=>{const o=[];let c="",q=false;for(let i=0;i<l.length;i++){const x=l[i];
+        if(q){if(x==='"'&&l[i+1]==='"'){c+='"';i++;}else if(x==='"')q=false;else c+=x;}
+        else if(x==='"')q=true;else if(x===";"){o.push(c);c="";}else c+=x;}o.push(c);return o;};
+    function movil(app,share,puede){const w=app.w,n=w.navigator,mm=w.matchMedia;
+      w.matchMedia=function(q){return /pointer/.test(q)?{matches:true,media:q}:mm.call(w,q);};
+      Object.defineProperty(n,"canShare",{value:()=>puede!==false,configurable:true});Object.defineProperty(n,"share",{value:share,configurable:true});
+      return ()=>{w.matchMedia=mm;delete n.canShare;delete n.share;};}
+    const aviso=app=>app.texto("#toast");
+    test("series: una fila por cada una de rp_logs, en orden, con ; y coma decimal",app=>{
+      for(const D of [F.dueno(),F.madre(),F.dosAnos()]){app.sembrar(D);app.reiniciarMemoria();
+        const l=filas(app.w.seriesCSV()),L=D.rp_logs;let n=0;Object.keys(L).forEach(id=>L[id].forEach(r=>{n+=r.sets.length;}));
+        expect(l[0]).toBe(TIT);expect(l.length-1).toBe(n);
+        const c=l.slice(1).map(lee);expect(c.every(x=>x.length===8)).toBe(true);
+        expect(c.map(x=>x[0])).toEqual(c.map(x=>x[0]).sort());
+        /* los mismos kg movidos: nada se pierde ni se repite */
+        const kg=s=>+s.replace(",",".");let vol=0;Object.keys(L).forEach(id=>L[id].forEach(r=>r.sets.forEach(s=>{vol+=s.w*s.reps;})));
+        expect(Math.round(c.reduce((a,x)=>a+kg(x[4])*kg(x[5]),0))).toBe(Math.round(vol));
+        expect(l.join()).not.toMatch(/undefined|null|NaN|\d\.\d/);}});
+    test("series: cada fila dice lo que hay en su serie; sin reserva ni segundos (v35), vacías",app=>{
+      app.sembrar({rp_logs:{press_banca_db:[{date:f(1),k:"gym_empuje",t:5e3,sets:[{w:22.5,reps:8,t:9e3},{w:20,reps:10,t:99e3,rir:0}]},{date:f(3),t:1,sets:[{w:0,reps:12}]}],
+        aperturas_db:[{date:f(1),k:"gym_empuje",t:5e3,sets:[{w:7.25,reps:15,t:6e3,rir:3,seg:41}]},{date:f(2),k:"gym_empuje",t:1,sets:[],checked:true}]}});
+      const n=id=>app.ev("EX")[id].name,r=app.ev("ROUTINES").gym_empuje.name;
+      expect(filas(app.w.seriesCSV())).toEqual([TIT,f(3)+";;"+n("press_banca_db")+";1;0;12;;",f(1)+";"+r+";"+n("aperturas_db")+";1;7,25;15;3;41",
+        f(1)+";"+r+";"+n("press_banca_db")+";1;22,5;8;;",f(1)+";"+r+";"+n("press_banca_db")+";2;20;10;0;"]);});
+    test("cuerpo: el peso y las medidas del mismo día van en una fila, y lo que falta queda vacío",app=>{
+      app.sembrar({rp_bw:[{date:f(1),kg:71.4},{date:f(9),kg:70}],rp_medidas:[{date:f(1),cintura:82.5,brazo:36},{date:f(4),cadera:97}]});
+      expect(filas(app.w.cuerpoCSV())).toEqual([CUERPO,f(9)+";70;;;;;",f(4)+";;;;;;97",f(1)+";71,4;82,5;36;;;"]);});
+    test("un nombre propio no se ejecuta en la hoja ni rompe la fila",app=>{
+      const N={u_a:'=HYPERLINK("http://x";"y")',u_b:'+1; "dos"',u_c:"-press",u_d:"@SUM(A1)",u_e:"  =1+1",u_f:'Press\r\ninclinado; "mío"',u_g:"\t=2",u_h:"Remo a una mano"},D={rp_custom:{},rp_logs:{}};
+      Object.keys(N).forEach((id,i)=>{D.rp_custom[id]={name:N[id],type:"reps",sets:3,reps:10,rest:60,load:true};D.rp_logs[id]=[{date:f(20-i),k:"=raro",sets:[{w:5,reps:5}]}];});
+      app.sembrar(D);app.w.mergeCustom();const l=filas(app.w.seriesCSV()).slice(1),c=l.map(lee);
+      try{expect(l).toHaveLength(8);expect(c.map(x=>x[2])).toEqual(['\'=HYPERLINK("http://x";"y")','\'+1; "dos"',"'-press","'@SUM(A1)","'=1+1",'Press inclinado; "mío"',"'=2","Remo a una mano"]);
+        c.forEach(x=>{expect(x).toHaveLength(8);expect(x[1]).toBe("'=raro");x.forEach(v=>expect(v).not.toMatch(/^[=+\-@\s]/));});
+      }finally{app.sembrar(F.dueno);app.w.mergeCustom();}});
+    test("un registro raro no la rompe: se salta, y un dato que no es un número sale vacío",app=>{
+      app.sembrar({rp_logs:{sentadilla_goblet:[null,{date:"ayer",sets:[{w:1,reps:1}]},{date:f(2)},{date:f(2),sets:[null,7,{w:"22.5",reps:{},rir:"<b>x</b>"}]}],press_banca_db:{},ya_no_esta:[{date:f(1),k:"otra",sets:[{w:1,reps:2}]}]},
+        rp_bw:[null,{kg:70},{date:f(1),kg:"x"}],rp_medidas:[{date:f(1),cintura:null}]});
+      expect(filas(app.w.seriesCSV()).slice(1)).toEqual([f(2)+";;"+app.ev("EX").sentadilla_goblet.name+";1;22,5;;;",f(1)+";otra;Ya no esta;1;1;2;;"]);
+      expect(filas(app.w.cuerpoCSV()).slice(1)).toEqual([f(1)+";;;;;;"]);});
+    test("el botón de Ajustes baja los dos archivos sin tocar ninguna clave: no cuenta como copia",async app=>{
+      app.sembrar(F.dueno);app.$('.nav .tab[data-v="settings"]').click();const antes=app.foto(),n=app.w.__descargas.length,
+        b=app.$$("#setBody button").find(x=>/hoja de cálculo/.test(x.textContent)),caja=b.closest(".field").textContent;
+      expect(caja).toContain("No sirven para restaurar la app: para eso está la copia de seguridad.");
+      b.click();await app.hasta(()=>app.w.__descargas.length===n+2&&app.w.__descargas.slice(n).every(d=>d.texto!=null),5000,"los dos archivos");
+      const d=app.w.__descargas.slice(n),h=app.w.today();expect(d.map(x=>x.nombre)).toEqual(["mi-rutina-series-"+h+".csv","mi-rutina-cuerpo-"+h+".csv"]);
+      /* al leer el archivo como texto, la marca BOM ya no esta */
+      expect(d.map(x=>x.texto.replace(/^\ufeff/,""))).toEqual([app.w.seriesCSV(),app.w.cuerpoCSV()].map(t=>t.slice(1)));
+      expect(aviso(app)).toBe("Archivos listos: series y cuerpo");expect(app.foto()).toEqual(antes);});
+    test("en el teléfono van juntos por el menú de compartir, con la marca BOM; si se cancela, lo dice",async app=>{
+      const antes=app.foto();let van=null,no=null,si=null;const vuelve=movil(app,o=>{van=o;return new Promise((s,n)=>{si=s;no=n;});}),n=app.w.__descargas.length;
+      try{app.$("#toast").innerHTML="";app.w.aHoja();await app.espera(20);
+        expect([van.files.map(x=>[x.name.slice(0,16),x.type]),aviso(app)]).toEqual([[["mi-rutina-series","text/csv"],["mi-rutina-cuerpo","text/csv"]],""]);
+        for(const x of van.files){let b=null;x.slice(0,3).arrayBuffer().then(a=>{b=Array.from(new Uint8Array(a));});await app.hasta(()=>b,5000,"los primeros bytes");expect(b).toEqual([0xEF,0xBB,0xBF]);}
+        no(new app.w.DOMException("cancelado","AbortError"));await app.espera(20);expect(aviso(app)).toBe("No se guardaron los archivos");
+        app.w.aHoja();await app.espera(20);si();await app.espera(20);expect(aviso(app)).toBe("Archivos listos: series y cuerpo");
+        expect(app.w.__descargas).toHaveLength(n);
+      }finally{vuelve();}
+      /* un telefono que no sabe compartir estos archivos los descarga */
+      const v2=movil(app,()=>{throw new Error("no se comparte");},false);
+      try{app.w.aHoja();expect(app.w.__descargas).toHaveLength(n+2);await app.hasta(()=>app.w.__descargas.slice(n).every(d=>d.texto!=null),5000,"los dos archivos");}finally{v2();}
+      expect(app.foto()).toEqual(antes);});
+    test("sin pesajes ni medidas baja solo las series, y sin nada lo dice",async app=>{
+      const D=F.dueno();delete D.rp_bw;delete D.rp_medidas;app.sembrar(D);const n=app.w.__descargas.length;app.w.aHoja();
+      expect(app.w.__descargas.slice(n).map(d=>d.nombre)).toEqual(["mi-rutina-series-"+app.w.today()+".csv"]);expect(aviso(app)).toBe("Archivo listo: series");
+      await app.hasta(()=>app.w.__descargas[n].texto!=null,5000,"el archivo");
+      app.sembrar(F.vacio);app.w.aHoja();expect(app.w.__descargas).toHaveLength(n+1);expect(aviso(app)).toBe("Todavía no hay series, pesajes ni medidas.");app.sembrar(F.dueno);});
+  });
+
+  escenario("Ejercicio propio que cuenta el peso corporal (HU-51)",F.dueno,()=>{
+    const K="gym_tiron",marca=(app,s,on)=>{const c=app.$(s);if(c.checked!==on)c.click();},ve=app=>app.w.getComputedStyle(app.$("#cx_bwl")).display!=="none",
+      /* al guardar la app se queda sorda un momento (HU-43): aqui se guarda varias veces seguidas */
+      guarda=async app=>{app.ev("sordoT=-Infinity");app.$$("#swapBody .btn")[0].click();await app.hasta(()=>!app.$("#swapov").classList.contains("show"),3000,"cerrar el formulario");await app.calma();},
+      unico=app=>{const c=app.leer("rp_custom"),id=Object.keys(c).filter(x=>c[x].name==="Dominadas con lastre");expect(id).toHaveLength(1);return id[0];};
+    test("el formulario lo ofrece si lleva peso, y lo guarda como bw:true",async app=>{
+      app.w.openRoutine(K);app.w.openAddEx(K);app.w.openCustomForm(K);
+      expect(app.$("#cx_bwl").textContent).toContain("Cuenta mi peso corporal");expect([ve(app),app.$("#cx_bw").checked]).toEqual([true,false]);
+      /* la casilla no se encoge junto al texto largo */
+      ["#cx_load","#cx_bw"].forEach(s=>expect([app.$(s).offsetWidth,app.$(s).offsetHeight]).toEqual([22,22]));
+      marca(app,"#cx_load",false);expect(ve(app)).toBe(false);marca(app,"#cx_load",true);expect(ve(app)).toBe(true);
+      app.$("#cx_type").value="hold";app.w.cxType();expect(ve(app)).toBe(false);app.$("#cx_type").value="reps";app.w.cxType();expect(ve(app)).toBe(true);
+      app.$("#cx_name").value="Dominadas con lastre";marca(app,"#cx_bw",true);await guarda(app);
+      const id=unico(app);expect(app.leer("rp_custom")[id].bw).toBe(true);expect(app.ev("EX")[id].bw).toBe(true);
+      const kg=app.w.pesoEn(app.w.today());expect(kg).toBeGreaterThan(50);expect(app.w.cargaEf(id,5,app.w.today())).toBe(Math.round((kg+5)*100)/100);});
+    test("exportar → importar conserva bw",async app=>{
+      const id=unico(app),antes=app.foto(),d=await exportar(app);expect(JSON.parse(JSON.parse(d.texto).store.rp_custom)[id].bw).toBe(true);
+      localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect(app.foto()).toEqual(antes);expect(app.ev("EX")[id].bw).toBe(true);});
+    test("al editarlo sale marcado; quitarlo, o quitar el peso, lo borra",async app=>{
+      const id=unico(app),edita=()=>{app.ev("sordoT=-Infinity");app.w.openRoutine(K);app.w.openEditCustom(K,id);};
+      edita();expect(app.$("#cx_bw").checked).toBe(true);await guarda(app);expect(app.leer("rp_custom")[id].bw).toBe(true);
+      edita();marca(app,"#cx_load",false);await guarda(app);expect("bw" in app.leer("rp_custom")[id]).toBe(false);expect(app.ev("EX")[id].bw).toBe(undefined);
+      edita();marca(app,"#cx_load",true);marca(app,"#cx_bw",true);await guarda(app);marca(app,"#cx_bw",true);
+      edita();marca(app,"#cx_bw",false);await guarda(app);expect("bw" in app.leer("rp_custom")[id]).toBe(false);expect(app.w.cargaEf(id,5,app.w.today())).toBe(5);});
+    test("con datos de v35 (sin bw), o con un bw que no es sí, se trata como siempre",app=>{
+      const base={name:"Remo en T",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"",steps:[]};
+      app.sembrar({rp_bw:[{date:F.fecha(3),kg:70}],rp_custom:{u_a:base,u_b:Object.assign({},base,{bw:"<b>x</b>"}),u_c:Object.assign({},base,{bw:1}),u_d:Object.assign({},base,{load:false,bw:true})},
+        rp_logs:{u_a:[{date:F.fecha(2),k:K,sets:[{w:20,reps:10}]}]}});app.w.mergeCustom();
+      ["u_a","u_b","u_c","u_d"].forEach(id=>{expect(app.ev("EX")[id].bw).toBe(undefined);expect(app.w.cargaEf(id,20,app.w.today())).toBe(20);});
+      expect(app.w.exSeries("u_a","w").data).toEqual([{date:F.fecha(2),v:20}]);app.sembrar(F.dueno);});
+  });
+
   /* HU-10: los records guardan el numero de la serie (i) y que se supero
      (kind). La copia va por prefijo y como texto, asi que viajan solos; la
      prueba lo fija. */

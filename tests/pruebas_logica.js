@@ -673,6 +673,69 @@
       /* unipodal por lado a 4 series: 3 huecos de 20 s = 1 min exacto */
       expect(m({equilibrio_unipodal:{sets:4}})-m({equilibrio_unipodal:{sets:4,rest:0}})).toBe(1);});
 
+    /* ---------- HU-47: la rutina recortada a N minutos ---------- */
+    test("calculaRecorte: cabe en N en todas las rutinas, con el orden fijo y parando en cuanto cabe",app=>{
+      const R=app.ev("ROUTINES"),EX=app.ev("EX"),MUSC=app.ev("MUSC"),N=[45,30,20],suelto=id=>Object.keys(MUSC[id]||{}).length<2;
+      Object.keys(R).forEach(k=>{limpio(app);const r=R[k],M=app.w.estMinutes(k),l=app.w.effList(k),d=Object.fromEntries(l.map(id=>[id,app.w.dose(k,id).sets]));
+        const princ=l.filter(id=>(r.warm||[]).indexOf(id)<0&&EX[id].tag!=="calent"&&(r.secondary||[]).indexOf(id)<0),sec=l.filter(id=>(r.secondary||[]).indexOf(id)>=0);
+        /* se ofrece todo lo que dure menos que entera, y todo cabe */
+        expect([k,app.w.opcionesRecorte(k).map(x=>x.min)]).toEqual([k,N.filter(n=>n<M)]);
+        N.filter(n=>n<M).forEach(n=>{limpio(app);expect(app.w.ponRecorte(k,n)).toBe(true);
+          const rc=app.leer("rp_session").recorte,hay=app.w.effList(k),fuera=princ.filter(id=>hay.indexOf(id)<0),t=[k,n];
+          expect(t.concat(app.w.estMinutes(k)<=n)).toEqual(t.concat(true));
+          /* 1 · sin el bloque secundario; 2 · la caminadora a 3 min; el resto del calentamiento, entero */
+          expect(t.concat(sec.filter(id=>hay.indexOf(id)>=0))).toEqual(t);
+          if(l.indexOf("caminadora")>=0)expect(t.concat(app.w.doseHoy(k,"caminadora").holdSec)).toEqual(t.concat(180));
+          expect(l.filter(id=>princ.indexOf(id)<0&&sec.indexOf(id)<0&&hay.indexOf(id)<0)).toEqual([]);
+          /* los dos primeros se quedan siempre */
+          princ.slice(0,2).forEach(id=>expect(t.concat(hay.indexOf(id)>=0)).toEqual(t.concat(true)));
+          /* 3 · antes de quitar nada, todos los que podian van con una serie menos, nunca bajo 2 */
+          princ.slice(2).filter(id=>hay.indexOf(id)>=0&&fuera.length).forEach(id=>expect(t.concat(id,app.w.doseHoy(k,id).sets<=Math.max(Math.min(2,d[id]),d[id]-1))).toEqual(t.concat(id,true)));
+          hay.forEach(id=>expect(t.concat(id,app.w.doseHoy(k,id).sets>=Math.min(2,d[id]))).toEqual(t.concat(id,true)));
+          /* 4 · se van los aislamientos, del ultimo hacia delante; otro solo cuando no queda ninguno */
+          const libres=princ.slice(2).filter(id=>!(r.group==="Casa"&&["equilibrio_unipodal","caminata_granjero"].indexOf(id)>=0)),a=libres.filter(suelto),fa=fuera.filter(suelto);
+          expect(t.concat(fa)).toEqual(t.concat(fa.length?a.slice(-fa.length):[]));
+          if(fuera.length>fa.length)expect(t.concat(fa.length)).toEqual(t.concat(a.length));});});});
+    test("calculaRecorte: los pasos de Empuje, uno a uno, y las series desde el final",app=>{limpio(app);
+      const K="gym_empuje",pasos=n=>app.w.calculaRecorte(K,n);
+      const a=pasos(45);expect([a.quitar.sort(),a.cardioMin]).toEqual([["elevacion_pantorrilla","remo_maquina"],3]);
+      /* cabe antes de llegar al tercero: los del final van con una menos y los de delante, enteros */
+      const orden=["cruce_poleas","press_hombro_db","elevaciones_laterales","extension_triceps_sobrecabeza_polea","extension_triceps_polea"],con=orden.filter(id=>a.series[id]);
+      expect(con).toEqual(orden.slice(-con.length));con.forEach(id=>expect(a.series[id]).toBe(app.w.dose(K,id).sets-1));
+      /* con 55 de margen bastaria el secundario: el paso siguiente no se da */
+      limpio(app,{rp_doses:{[K]:Object.fromEntries(orden.map(id=>[id,{sets:2}]))}});
+      const b=pasos(45);expect([b.quitar.sort(),b.series,b.cardioMin]).toEqual([["elevacion_pantorrilla","remo_maquina"],{},app.w.estMinutes(K,{min:45,quitar:b.quitar,series:{}})>45?3:undefined]);
+      /* sin que haga falta, nada */
+      expect(app.w.calculaRecorte("postura_movilidad",20)).toEqual({min:20,quitar:[],series:{}});});
+
+    /* ---------- HU-48: el periodo de las curvas ---------- */
+    test("enRango: '3m' solo los últimos 3 meses, '1a' el último año y 'todo' todo; sin elegir o con uno que no existe, '3m'",app=>{
+      const pon=(r,otro)=>limpio(app,{rp_prefs:Object.assign({goal:"masa"},r===undefined?{}:{chartRange:r},otro)}),n=F.fecha;
+      /* el limite, contado aparte: el mismo dia del mes, hace m meses, o el ultimo de aquel mes */
+      const hace=m=>{const [a,b,c]=n(0).split("-").map(Number),t=a*12+b-1-m,y=Math.floor(t/12),mm=t%12+1,ult=new Date(Date.UTC(y,mm,0)).getUTCDate();
+          return y+"-"+String(mm).padStart(2,"0")+"-"+String(Math.min(c,ult)).padStart(2,"0");},
+        l=[];for(let i=800;i>=0;i--)l.push({date:n(i),v:i});
+      const ve=()=>app.w.enRango(l).map(x=>x.date),desde=f=>l.map(x=>x.date).filter(d=>d>=f);
+      pon("3m");expect(ve()).toEqual(desde(hace(3)));expect(ve().length<95).toBe(true);
+      pon("1a");expect(ve()).toEqual(desde(hace(12)));expect([365,366,367]).toContain(ve().length);
+      pon("todo");expect(ve()).toHaveLength(801);
+      [undefined,null,"","6m",3,{},["todo"],"<b>x</b>"].forEach(r=>{pon(r);expect([r,ve().length]).toEqual([r,desde(hace(3)).length]);});
+      /* solo filtra: la lista que recibe no cambia, y sin puntos no falla */
+      pon("3m");expect(l).toHaveLength(801);expect(app.w.enRango([])).toEqual([]);});
+    test("haceMeses: el día 31 cae en el último de un mes más corto, y cruza el año",app=>{
+      const en=(dia,m)=>{const R=app.w.today;app.w.today=()=>dia;try{return app.w.haceMeses(m);}finally{app.w.today=R;}};
+      expect([en("2026-05-31",3),en("2024-05-31",3),en("2026-01-15",3),en("2026-03-31",12),en("2024-02-29",12),en("2026-12-31",3),en("2026-10-06",3)])
+        .toEqual(["2026-02-28","2024-02-29","2025-10-15","2025-03-31","2023-02-28","2026-09-30","2026-07-06"]);});
+    test("porSemanas: hasta 60 puntos no toca nada; con más, uno por semana, el más alto y en su fecha",app=>{
+      const l=k=>{const o=[];for(let i=k-1;i>=0;i--)o.push({date:F.fecha(i),v:(i*37)%101});return o;};
+      expect(app.w.porSemanas(l(60))).toEqual(l(60));expect(app.w.porSemanas([])).toEqual([]);
+      const d=l(61),r=app.w.porSemanas(d),lunes=f=>{const x=new Date(f+"T12:00:00Z");x.setUTCDate(x.getUTCDate()-(x.getUTCDay()+6)%7);return x.toISOString().slice(0,10);},m={};
+      d.forEach(x=>{(m[lunes(x.date)]=m[lunes(x.date)]||[]).push(x);});
+      expect(r.map(x=>lunes(x.date))).toEqual(Object.keys(m).sort());
+      r.forEach(x=>{const s=m[lunes(x.date)];expect(x.v).toBe(Math.max(...s.map(y=>y.v)));expect(s.some(y=>y.date===x.date&&y.v===x.v)).toBe(true);});
+      /* con el mismo valor toda la semana, el primero; y la que recibe no cambia */
+      const igual=d.map(x=>({date:x.date,v:5}));expect(app.w.porSemanas(igual).map(x=>x.date)).toEqual(Object.keys(m).sort().map(k=>m[k][0].date));expect(d).toEqual(l(61));});
+
     /* ---------- fechas ---------- */
     test("dlocal: AAAA-MM-DD es medianoche LOCAL (no UTC)",app=>{
       const d=app.w.dlocal("2026-09-23");
@@ -3044,6 +3107,120 @@
       expect(app.w.stalled()).toEqual([]);});
   });
 
+  /* ---------- el peso corporal en los fondos con lastre (HU-51) ----------
+     Lo que mide fuerza suma al lastre el ultimo pesaje hasta ese dia; los kg
+     levantados y la propuesta de peso, no. Sin pesajes, todo como antes. */
+  escenario("Lógica · el peso corporal cuenta en los fondos (HU-51)",F.vacio,()=>{
+    const FP="fondos_paralelas",PB="press_banca_db",f=F.fecha,K="gym_empuje",
+      pesos=l=>l.map(([n,kg])=>({date:f(n),kg:kg})),e1=(kg,r)=>kg*(1+r/30),
+      pon=(app,L,bw,goal)=>{limpio(app,Object.assign({rp_logs:L,rp_prefs:{goal:goal||"masa"}},bw?{rp_bw:pesos(bw)}:{}));app.ev("curRoutine="+JSON.stringify(K));},
+      fondos=(...l)=>({[FP]:l.map(([n,...s])=>reg(n,K,s))}),
+      /* lo mismo como si los fondos no contaran el cuerpo: lo de antes */
+      sinCuerpo=(app,fn)=>{const e=app.ev("EX")[FP];expect(e.bw).toBe(true);delete e.bw;try{return fn();}finally{e.bw=true;}};
+
+    test("pesoEn: el último pesaje hasta ese día; antes del primero, el primero; sin pesajes, 0",app=>{
+      pon(app,{},[[3,74],[20,72.4],[40,70]]);const p=n=>app.w.pesoEn(f(n));
+      expect([p(41),p(90),p(40),p(39),p(21),p(20),p(4),p(3),p(0)]).toEqual([70,70,70,70,70,72.4,72.4,74,74]);
+      /* un pesaje nuevo cuenta desde ya */
+      app.w.jset("rp_bw",pesos([[3,74],[0,80]]));expect([p(1),p(0)]).toEqual([74,80]);
+      app.w.jset("rp_bw",[null,7,{date:"ayer",kg:99},{date:f(2)},{date:f(2),kg:"x"},{date:f(2),kg:-4},{kg:60},{date:f(5),kg:71}]);expect([p(9),p(0)]).toEqual([71,71]);
+      [{},"x",7,null].forEach(x=>{app.w.jset("rp_bw",x);expect(p(0)).toBe(0);});
+      localStorage.removeItem("rp_bw");expect([p(9),p(0)]).toEqual([0,0]);
+      /* solo en lo que lleva bw */
+      pon(app,{},[[3,74]]);expect([app.w.cargaEf(FP,5,f(0)),app.w.cargaEf(FP,0,f(0)),app.w.cargaEf(PB,20,f(0)),app.w.cargaEf("no_existe",5,f(0))]).toEqual([79,74,20,5]);});
+    test("exSeries y bestE1: el lastre más el pesaje de esa fecha; volumen y reps, como siempre",app=>{
+      pon(app,fondos([30,[0,8],[0,10]],[10,[5,8],[2.5,12]],[1,[5,8]]),[[40,70],[20,72.4],[3,74]]);
+      const v=m=>app.w.exSeries(FP,m).data.map(x=>x.v),r1=x=>Math.round(x*10)/10,L=app.leer("rp_logs")[FP];
+      expect(v("w")).toEqual([70,77.4,79]);
+      expect(v("e1rm")).toEqual([e1(70,10),Math.max(e1(77.4,8),e1(74.9,12)),e1(79,8)].map(r1));
+      expect(v("vol")).toEqual([0,70,40]);expect(v("reps")).toEqual([10,12,8]);
+      expect(L.map(r=>r1(app.w.bestE1(FP,r)))).toEqual(v("e1rm"));
+      /* de 0 a 5 kg no hay salto: lo que cambia es el lastre */
+      expect(v("w")[1]/v("w")[0]).toBeLessThan(1.2);
+      /* con menos reps que el minimo del rango no cuenta, como en los demas */
+      expect(app.w.bestE1(FP,{date:f(1),sets:[{w:20,reps:app.w.repRange(FP)[0]-1}]})).toBe(0);});
+    test("strengthIdx: los fondos sin lastre entran en el índice, y pasar a 5 kg no lo dispara",app=>{
+      const L=fondos([40,[0,9]],[30,[0,10]],[20,[0,11]],[2,[5,10],[0,30]]);
+      pon(app,L);expect(app.w.strengthIdx()).toBe(null);
+      pon(app,L,[[50,70],[10,72]]);const i=app.w.strengthIdx();
+      expect(i.n).toBe(1);expect(i.idx).toBeCloseTo(100*e1(77,10)/e1(70,10),6);
+      /* solo se pesó al final: las de antes, con ese pesaje, y no con cero */
+      pon(app,L,[[1,72]]);expect(app.w.strengthIdx().idx).toBeCloseTo(100*e1(77,10)/e1(72,10),6);});
+    test("isPR, prLevel y prKind miden con el lastre más el pesaje",app=>{
+      const tres=(w,r,i)=>[app.w.isPR(FP,w,r,i),app.w.prLevel(FP,w,r,i),app.w.prKind(FP,w,r,i)],min=app.w.repRange(FP)[0];
+      const L=fondos([5,[0,10]]);
+      /* 5 × 8 con 74 kg estima mas que 0 × 10 (79 × 1,267 y 74 × 1,333) */
+      pon(app,L,[[9,74]]);expect(min).toBe(8);
+      expect([tres(5,8),tres(0,11),tres(0,10),tres(5,7)]).toEqual([[true,2,"Peso máximo"],[true,2,"Más reps"],[false,1,"Más reps"],[true,1,"Peso máximo"]]);
+      /* sin pesajes, lo de siempre: a 0 kg no hay 1RM que superar */
+      pon(app,L);expect([tres(5,8),tres(0,11)]).toEqual([[true,2,"Peso máximo"],[true,1,"Más reps"]]);
+      /* con 10 kg menos, 5 kg de lastre es menos carga que sin el */
+      pon(app,L,[[5,80],[0,70]]);expect(tres(5,9)[0]).toBe(false);expect(tres(5,11)).toEqual([true,1,"Peso máximo"]);
+      sinCuerpo(app,()=>expect(tres(5,9)).toEqual([true,2,"Peso máximo"]));
+      /* «Mejor 1RM est.» tambien: 5 × 12 con 74 kg contra 20 × 8 con 60 */
+      pon(app,fondos([5,[20,8]]),[[5,60],[0,74]]);expect(tres(5,12)).toEqual([true,2,"Mejor 1RM est."]);
+      sinCuerpo(app,()=>expect(tres(5,12)).toEqual([true,1,"Más reps con 5 kg"]));});
+    test("repetir la misma serie pesando más no es un récord, ni en la serie ni en Progreso",app=>{
+      const L=fondos([20,[5,8]],[10,[5,8]],[4,[5,8]],[2,[5,9]]);pon(app,L,[[20,70],[10,73],[4,76],[2,76],[0,77]]);
+      expect([app.w.isPR(FP,5,8),app.w.isPR(FP,5,9),app.w.isPR(FP,5,10)]).toEqual([false,false,true]);
+      const p=app.w.prFeed(30).map(x=>[x.date,x.txt,x.lvl]);expect(p).toEqual([[f(2),"+1 rep a 5 kg",2]]);
+      /* y prFeed dice lo mismo que dijo la serie al registrarla */
+      pon(app,fondos([5,[0,10]],[0,[0,11]]),[[9,74]]);expect(app.w.prFeed(30).map(x=>[x.txt,x.lvl])).toEqual([["11 reps",2]]);
+      pon(app,fondos([5,[0,10]],[0,[5,9]]),[[5,80],[0,70]]);expect(app.w.prFeed(30)).toEqual([]);});
+    test("en la propia sesión: la serie de antes cuenta con el peso de hoy, y el récord queda con el lastre",app=>{
+      const t=Date.now();limpio(app,{rp_logs:fondos([5,[0,10]]),rp_bw:pesos([[9,74]]),rp_session:{v:1,key:K,date:f(0),startedAt:t,lastAt:t,stepi:0,src:"guided",
+        log:{[FP]:[{w:5,reps:8,t:t},{w:5,reps:8,t:t},{w:0,reps:11,t:t}]}}});app.ev("curRoutine="+JSON.stringify(K));app.w.prRecalc(FP);
+      expect(app.leer("rp_session").pr).toEqual([{id:FP,w:5,reps:8,lvl:2,i:0,kind:"Peso máximo"},{id:FP,w:0,reps:11,lvl:2,i:2,kind:"Más reps"}]);app.reiniciarMemoria();});
+    test("stalled: en masa cuenta el peso que mueves; en salud, bajar de peso con lo mismo no es estancarse",app=>{
+      const igual=fondos([40,[5,9]],[30,[5,9]],[20,[5,9]],[10,[5,9]],[3,[5,9]]),st=()=>app.w.stalled().map(x=>[x.id,x.m,x.sesiones]);
+      pon(app,igual);expect(st()).toEqual([[FP,"e1",5]]);
+      pon(app,igual,[[50,75]]);expect(st()).toEqual([[FP,"e1",5]]);
+      pon(app,igual,[[50,72],[15,73],[5,76]]);expect(st()).toEqual([]);
+      /* sin lastre y con lastre es la misma medida: no se parte en dos */
+      const paso=fondos([40,[0,12]],[30,[0,12]],[20,[5,9]],[10,[5,9]],[3,[5,9]]);
+      pon(app,paso);expect(st()).toEqual([]);pon(app,paso,[[50,75]]);expect(st()).toEqual([[FP,"e1",5]]);
+      pon(app,igual,[[50,80],[25,78],[5,76]],"salud");expect(st()).toEqual([]);
+      const baja=fondos([40,[5,11]],[30,[5,11]],[20,[5,9]],[10,[5,9]],[3,[5,9]]);
+      pon(app,baja,[[50,76],[5,80]],"salud");expect(st()).toEqual([[FP,"e1",5]]);
+      pon(app,baja,null,"salud");expect(st()).toEqual([[FP,"e1",5]]);});
+    test("la sobrecarga compara las dos sesiones con el mismo peso corporal",app=>{
+      const ov=()=>{const o=app.w.overloadIndex(7);return [o.prog,o.total];};
+      pon(app,fondos([5,[5,9]],[2,[5,9]]),[[5,74],[2,75]]);expect(ov()).toEqual([0,1]);
+      pon(app,fondos([5,[5,9]],[2,[5,10]]),[[5,75],[2,73]]);expect(ov()).toEqual([1,1]);
+      pon(app,fondos([5,[0,10]],[2,[5,9]]),[[5,74]]);expect(ov()).toEqual([1,1]);
+      pon(app,fondos([5,[0,10]],[2,[5,9]]));expect(ov()).toEqual([0,0]);});
+
+    /* todo lo que mide fuerza, de todos los ejercicios de un juego de datos */
+    const mide=app=>{const w=app.w,L=w.loadLogs(),o={idx:[null,7,28,60].map(n=>w.strengthIdx(n==null?null:f(n))),spark:w.strengthSpark(),st:w.stalled(),ov:w.overloadIndex(9),pr:w.prFeed(70)};
+      Object.keys(L).forEach(id=>{o[id]=[["w","e1rm","vol","reps"].map(m=>w.exSeries(id,m)),L[id].map(r=>[w.bestE1(id,r),w.perfE(id,r)]),
+        [[0,8],[0,14],[2.5,9],[5,8],[60,3]].map(([a,b])=>[w.isPR(id,a,b),w.prLevel(id,a,b),w.prKind(id,a,b)])];});return o;},
+      JUEGOS=[["dueño",F.dueno],["madre",F.madre],["dos años",F.dosAnos]];
+    JUEGOS.forEach(([nombre,juego])=>{
+      test("sin ningún pesaje, exactamente lo mismo que antes ("+nombre+")",app=>{
+        const D=juego();delete D.rp_bw;limpio(app,D);const a=mide(app);expect(Object.keys(a).length).toBeGreaterThan(8);
+        expect(a).toEqual(sinCuerpo(app,()=>mide(app)));
+        limpio(app,Object.assign(D,{rp_bw:[]}));expect(mide(app)).toEqual(a);});
+      test("con pesajes, los kg levantados y las propuestas no cambian, y de lo demás solo los fondos ("+nombre+")",app=>{
+        limpio(app,juego());const w=app.w,R=app.ev("ROUTINES"),L=w.loadLogs();
+        const fijo=()=>({mes:w.monthSummary(w.histRows(),L).match(/<b>[^<]*<\/b><span>levantado<\/span>(<i[^>]*>[^<]*<\/i>)?/)[0],suma:w.sumaSeries(L,()=>true),dias:w.volumeByDate(),
+            hoy:Object.keys(R).map(k=>w.effList(k).map(id=>[k,id,w.todayTarget(k,id),w.suggestLoad(id,k)]))}),
+          otros=o=>{const x=Object.assign({},o,{ov:o.ov.detalle.filter(d=>d.id!==FP),st:o.st.filter(d=>d.id!==FP),pr:o.pr.filter(p=>p.id!==FP)});["idx","spark",FP].forEach(k=>delete x[k]);return x;};
+        const a=fijo(),m=mide(app);let b,n;sinCuerpo(app,()=>{b=fijo();n=mide(app);});
+        expect(a).toEqual(b);expect(a.suma.vol).toBeGreaterThan(0);expect(otros(m)).toEqual(otros(n));
+        if(L[FP]){expect(JSON.stringify(m[FP])===JSON.stringify(n[FP])).toBe(false);expect(m[FP][0].slice(2)).toEqual(n[FP][0].slice(2));expect(m.idx[0].n).toBe(n.idx[0].n+1);}
+        else expect(m).toEqual(n);
+        limpio(app);});});
+
+    test("la ficha: se lee el lastre, y dice que la fuerza cuenta el peso corporal",async app=>{
+      const L=fondos([9,[0,10]],[2,[5,8]]),cs=()=>app.$("#planBody .exprog .cs").textContent,cuerpo=()=>app.$("#planBody").textContent.replace(/\s+/g," ");
+      const abre=(bw,m)=>{pon(app,L,bw);if(m)app.w.prefSet("chartMetric",m);app.$('.nav .tab[data-v="progress"]').click();
+          Array.from(app.$$("#ejHechos .prrow")).find(x=>x.dataset.ex===FP).click();},cierra=async()=>{app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"cerrar la ficha");await app.calma();};
+      abre([[20,74]]);expect(cs()).toBe("Récord 79 kg con tu peso corporal · última 5 kg × 8 · 2 sesiones");
+      expect(cuerpo()).toContain("Aquí cuenta tu peso corporal más el lastre.");expect(cuerpo()).toContain("5 kgPeso máximo");expect(app.$("#planBody .fses").textContent).toContain("5\u00a0kg\u00a0×\u00a08");await cierra();
+      abre([[20,74]],"vol");expect(cs()).toBe("Récord 40 kg · última 5 kg × 8 · 2 sesiones");await cierra();
+      abre();expect(cs()).toBe("Récord 5 kg · última 5 kg × 8 · 2 sesiones");expect(cuerpo()).not.toContain("peso corporal");await cierra();limpio(app);});
+  });
+
   /* ---------- records iguales que en v36 (HU-17) ----------
      HU-17 cambia en que se miden la sobrecarga y el estancamiento (perfE), no
      los records: isPR, prLevel y prKind no usan perfE. Que prKind y prLevel
@@ -3057,7 +3234,9 @@
      (Pruebas.conReloj y app.enZona), asi que nada depende del dia. Se genero
      una vez con el index.html de v36 (git show 85b4cbe:index.html): en una
      copia del repo con ese index.html, Pruebas.fotoRecords() desde la consola
-     del arnes servido (--servir) da el objeto que se guarda. */
+     del arnes servido (--servir) da el objeto que se guarda. Los fondos se miden
+     aqui como entonces, sin el peso corporal: lo que HU-51 les cambia lo
+     prueba su escenario, y que a los demas no les cambia nada, tambien. */
   const ZONA_R="Europe/Madrid",AHORA_R="2026-10-14T10:30:00Z";
   /* [id, peso, reps] que se miden: las series registradas y, alrededor de la
      mejor de la ultima sesion, una rep mas y una menos, un salto mas con el
@@ -3079,11 +3258,12 @@
         [w.isPR(id,kg,r,i),w.prLevel(id,kg,r,i),w.prKind(id,kg,r,i)];});});
     return o;}
   async function fotoRecords(app,juego,sesion){let r;
-    await app.enZona(ZONA_R,()=>{app.reiniciarMemoria();app.sembrar(Pruebas.conReloj(ZONA_R,AHORA_R,juego));
+    const fp=app.ev("EX").fondos_paralelas,bw=fp.bw;delete fp.bw;
+    try{await app.enZona(ZONA_R,()=>{app.reiniciarMemoria();app.sembrar(Pruebas.conReloj(ZONA_R,AHORA_R,juego));
       const w=app.w;r={hoy:w.today(),sin:tablaRecords(w,null)};
       if(sesion){app.ev("curRoutine="+JSON.stringify(sesion.k));
         r.con=Object.assign(tablaRecords(w,sesion.k),tablaRecords(w,sesion.k,sesion.ids,[0,1,2]));}
-      app.reiniciarMemoria();},AHORA_R);
+      app.reiniciarMemoria();},AHORA_R);}finally{if(bw)fp.bw=bw;}
     return r;}
   const JUEGOS_R=[["dueno",F.dueno],["madre",F.madre,{k:"salud_fuerza_b",ids:["remo_db"]}]];
   Pruebas.fotoRecords=async()=>{const o={};for(const [n,j,s] of JUEGOS_R)o[n]=await fotoRecords(Pruebas.app,j,s);return JSON.stringify(o);};
