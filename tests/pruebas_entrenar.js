@@ -174,6 +174,37 @@
       t.blur();await app.cierraMas();expect(!!app.$("#guided .ring.rest")).toBe(true);
       app.w.clearTimer();app.reiniciarMemoria();});
 
+    test("si el paso pasa a otro ejercicio se cierra sola, y su atrás no saca del guiado; si es el mismo, sigue abierta y al día",async app=>{
+      /* la ultima serie de un sosten no tiene descanso detras: la cuenta acaba y entra otro ejercicio */
+      abre(app,F.dueno,"salud_equilibrio","caminata_granjero");app.ev("while(steps[stepi+1].id===steps[stepi].id)stepi++;renderStep()");
+      const id=app.ev("steps[stepi].id");expect([id,app.ev("steps[stepi].restAfter")]).toEqual(["caminata_granjero",0]);
+      app.$("#startT").click();app.abreMas();await app.espera(30);app.ev("tEnds=Date.now()-1");
+      await app.hasta(()=>app.ev("steps[stepi].id")!==id,3000,"el ejercicio siguiente");expect(hoja(app)).toBe(false);
+      await app.hasta(()=>!app.ev("masPend"),3000,"que se gaste su atrás");await app.espera(30);expect([app.activa(),donde(app)]).toEqual(["guided","guided"]);
+      /* del lado izquierdo al derecho es el mismo: se queda, con lo de ahora */
+      app.w.clearTimer();abre(app,F.dueno,"salud_equilibrio","equilibrio_unipodal");app.$("#startT").click();app.abreMas();const cuerpo=()=>app.$("#masBody").firstElementChild,a=cuerpo();
+      app.ev("tEnds=Date.now()-1");await app.hasta(()=>app.ev("steps[stepi].side")==="der",3000,"el lado derecho");
+      expect([hoja(app),app.texto("#masTitle"),cuerpo()===a]).toEqual([true,app.ev("EX").equilibrio_unipodal.name,false]);
+      await app.cierraMas();app.w.clearTimer();app.reiniciarMemoria();});
+
+    test("mientras se escribe la nota nada la repinta: el campo es el mismo, con su texto, el cursor y el foco; al salir del campo, sí",async app=>{
+      abre(app);app.abreMas();const n=()=>app.$("#masBody #notaHoy"),t=n();t.focus();t.value="codo a 45";t.dispatchEvent(new app.w.Event("input",{bubbles:true}));
+      /* lo que el teclado aun no ha dado por escrito tampoco se pierde */
+      t.value="codo a 45, y el banco";t.setSelectionRange(4,4);
+      app.w.renderStep(true);app.w.pintaMas();
+      expect([hoja(app),n()===t,t.value,app.doc.activeElement===t,t.selectionStart]).toEqual([true,true,"codo a 45, y el banco",true,4]);
+      t.dispatchEvent(new app.w.Event("input",{bubbles:true}));t.blur();app.w.renderStep(true);
+      expect([n()===t,n().value]).toEqual([false,"codo a 45, y el banco"]);
+      await app.cierraMas();app.reiniciarMemoria();});
+
+    test("anotar una molestia, o quitarla, no borra el peso ni las reps que ya se habían puesto en ese paso",async app=>{
+      abre(app);const escribe=(q,v)=>{app.w.editNum(q);app.$("#numin").value=v;app.$("#numin").blur();},ve=()=>[app.texto("#lw"),app.texto("#lr"),app.ev("curW"),app.ev("curReps")];
+      const prop=ve();escribe("w","33.5");escribe("r","6");const mio=["33,5","6",33.5,6];expect(ve()).toEqual(mio);expect(prop[2]===33.5||prop[3]===6).toBe(false);
+      const antes=(app.leer("rp_pain")||{})[PB]||[],m=()=>app.$('#masBody [onclick*="togglePain"]');
+      app.abreMas();m().click();expect([m().getAttribute("aria-pressed"),app.leer("rp_pain")[PB]]).toEqual(["true",antes.concat(F.fecha(0))]);expect(ve()).toEqual(mio);
+      app.calma();m().click();expect(m().getAttribute("aria-pressed")).toBe("false");expect(ve()).toEqual(mio);
+      await app.cierraMas();expect(ve()).toEqual(mio);app.reiniciarMemoria();});
+
     test("sus botones cierran la hoja, y el segundo toque de uno doble no cae en la serie nueva",async app=>{
       for(const que of ["Dejar para después","Saltar ejercicio"]){abre(app);enMas(app,que).click();
         expect([que,hoja(app),app.ev("steps[stepi].id")!==PB]).toEqual([que,false,true]);

@@ -78,6 +78,17 @@
         app.ajuste("sonido");app.$("#setBar .icbtn").click();await app.hasta(()=>titular(app)==="Ajustes",3000,"volver con la flecha");expect(enFila(app,"sonido")).toBe(true);
         app.ev("sordoT=-Infinity");app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"volver a Inicio");
       }finally{deVuelta(app);}});
+    /* el navegador suele reponer el desplazamiento por su cuenta y tapaba que la app no lo
+       hiciera; en «manual», como lo deja el guiado, la coloca solo la app */
+    test("la lista vuelve a donde estaba desplazada aunque el navegador no la coloque, con el atrás y con la flecha",async app=>{
+      const H=app.w.history;await telefono(app,360,560);
+      try{for(const [t,vuelve] of [["datos",()=>H.back()],["acerca",()=>app.$("#setBar .icbtn").click()]]){
+          tab(app,"home");app.ajuste();H.scrollRestoration="manual";
+          const f=app.$('#setBody .ajfila[data-t="'+t+'"]');f.scrollIntoView({block:"center"});const y=app.w.scrollY;expect([t,y>0]).toEqual([t,true]);
+          f.click();expect([t,titular(app)!=="Ajustes",app.w.scrollY]).toEqual([t,true,0]);
+          app.ev("sordoT=-Infinity");vuelve();await app.hasta(()=>titular(app)==="Ajustes",3000,"la lista");await app.espera(30);
+          expect([t,Math.abs(app.w.scrollY-y)<=1,enFila(app,t)]).toEqual([t,true,true]);H.scrollRestoration="auto";}
+      }finally{H.scrollRestoration="auto";deVuelta(app);}});
     test("la pestaña Ajustes, con un tema abierto, vuelve a la lista sin dejar el tema detrás",async app=>{
       tab(app,"home");app.ajuste("acerca");app.ev("sordoT=-Infinity");tab(app,"settings");await app.hasta(()=>titular(app)==="Ajustes",3000,"la lista");
       expect([app.activa(),app.w.scrollY,app.$("#setBody").contains(app.doc.activeElement)]).toEqual(["settings",0,false]);
