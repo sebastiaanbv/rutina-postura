@@ -723,7 +723,7 @@ músculo, en el Sprint 13 (HU-46); y fotos de progreso (HU-52).
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
-### En curso: v46
+### Cerrado en v46
 
 **«Tengo 30 minutos»** (HU-47). Con poco tiempo se saltaban ejercicios al azar, casi siempre los del
 final, y la sesión salía «guardada a medias». Ahora la app recorta, con un orden que protege lo
@@ -850,6 +850,10 @@ pasos y el consejo de ese ejercicio. Tres preguntas por ejercicio y día.
   - **Un ejercicio creado a mano no la ofrece.** Sus pasos los escribió la persona y, como sus notas, no salen
     del teléfono.
   - **Un error, cancelar o una respuesta descartada no gastan pregunta.**
+
+Publicar v46: `VERSION` pasa a «v46 · menos tiempo, fotos y asistente» y **`CACHE` sube a `mi-rutina-v34`**: `sw.js`
+cambia, porque los botones de la notificación de descanso los atiende él. El asistente pide aceptar otra vez lo que
+se envía, y el índice de fuerza de quien hace fondos cambia, también el de fechas pasadas.
 
 ### Cerrado en v45
 
