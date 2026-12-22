@@ -1255,6 +1255,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .chartcard{margin:0 0 var(--s2);border-radius:var(--r-lg);padding:14px 12px 8px}
   .chartcard .ct{font-size:var(--t-base);font-weight:var(--w-bold);margin:0 2px 2px}
   .callout{margin:0 0 var(--s3)}
+  .callout .cmas{margin-top:var(--s1)}
+  .callout .minibtn{margin-top:var(--s2)}
   .bwrow{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
   .bwrow .minibtn{margin-top:0;flex:0 0 auto}
   .mbars{display:flex;flex-direction:column;gap:9px}
@@ -2940,7 +2942,7 @@ function setDose(k,id,patch){const all=loadDoses();all[k]=all[k]||{};
   Object.keys(cur).forEach(f=>{if(cur[f]==null)delete cur[f];});
   if(Object.keys(cur).length)all[k][id]=cur;else delete all[k][id];
   if(!Object.keys(all[k]).length)delete all[k];
-  jset("rp_doses",all);}
+  return jset("rp_doses",all);}
 /* Tres capas, de menos a mas especifica: la del programa en EX, la del bloque
    secundario en SECDOSE (el mismo ejercicio pesa menos cuando es el rescate de
    otro dia), y encima el ajuste del usuario.
@@ -7419,6 +7421,55 @@ function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10);
       +'<button type="button" class="ddfix" onclick="delBW(\''+x.date+'\')" aria-label="Quitar el pesaje del '+f[2]+'/'+f[1]+'">Quitar</button></div>';}).join("")+'</details>';
   return b+'</div>';}
 
+/* ---- HU-36: del punto debil a sumar una serie ----
+   Las series por semana que el plan le da a un musculo, con el mismo reparto que
+   muscleSets (MUSC) y lo de siempre, sin los cambios de hoy. Un dia «Siguiente»
+   suma la media de su grupo. No cuenta lo que muscleSets nunca ve: el
+   calentamiento y lo que no registra series.
+   sinSumar: sin las que el usuario puso por encima del programa ni lo que agrego */
+function plannedSets(m,sinSumar){const warm=warmIds();
+  const de=k=>filasDe(k,SIEMPRE).reduce((n,x)=>{const f=(MUSC[x.id]||{})[m];
+    if(!f||warm[x.id]||(EX[x.id]||{}).load==null||(sinSumar&&x.added))return n;
+    const s=dose(k,x.id).sets;return n+f*(sinSumar?Math.min(s,progDose(k,x.id).sets||s):s);},0);
+  /* redondeado: tres tercios de 14 no pueden quedarse en 13,999 */
+  return Math.round(1e3*loadPlan().reduce((n,v)=>{const g=esNext(v),ks=g?rotaKeys(g):[v];
+    return n+ks.reduce((a,k)=>a+de(k),0)/(ks.length||1);},0))/1e3;}
+/* a quien sumarsela: del bloque de entrenamiento, con carga y ese musculo de
+   principal, sin molestias repetidas ni mas de SUMA_MAX series sobre las del
+   programa. Primero el que menos lleva sumadas y, a igualdad, el que va antes en
+   la semana. En salud no se suben series: un opcional de la rutina que lo trabaje */
+const SUMA_MAX=2;
+function queSumar(m){const salud=goalPref()==="salud",no=noHaces(),l=[],
+    libre=id=>!!EX[id]&&!EX[id].del&&!no[id]&&molestiasDe(id)<2,parte=id=>(MUSC[id]||{})[m]||0;
+  rutinasDelPlan().filter((k,i,a)=>ROUTINES[k]&&a.indexOf(k)===i).forEach(k=>{
+    if(salud){const on=effList(k,SIEMPRE);
+      (ROUTINES[k].extras||[]).forEach(id=>{if(parte(id)&&on.indexOf(id)<0&&libre(id))l.push({k:k,id:id,extra:true,o:-parte(id)});});return;}
+    routineBuckets(k,SIEMPRE).ent.forEach(x=>{const mas=dose(k,x.id).sets-progDose(k,x.id).sets;
+      if(parte(x.id)===1&&EX[x.id].load===true&&libre(x.id)&&mas<SUMA_MAX)l.push({k:k,id:x.id,o:mas});});});
+  return l.sort((a,b)=>a.o-b.o)[0]||null;}
+/* bajo «Tu punto debil»: si lo que falta es programa o sesiones. Sin plan, nada */
+function porQueDebil(o){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return "";
+  const n=plannedSets(o.key),r=Math.round(n*10)/10;
+  if(n>=o.goal)return '<div class="cmas">Tu programa ya cubre '+o.name+'; el déficit viene de sesiones no hechas'
+    +(plannedSets(o.key,true)<o.goal?' o de antes de sumar series':'')+'.</div>';
+  const q=queSumar(o.key);
+  return '<div class="cmas">'+(n?'Tu programa pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana: no llega al objetivo.':'Tu programa no trabaja ese músculo.')+'</div>'
+    +(q?'<button class="minibtn" onclick="sumaSerie(\''+q.k+"','"+q.id+"'"+(q.extra?",true":"")+')">'+ic("plus","xs")+' '
+      +(q.extra?'Agregar ':'Sumar 1 serie a ')+esc(nombreEj(q.id))+(q.extra?' a ':' en ')+esc(planShort(q.k))+'</button>':'');}
+/* el boton que queda bajo el dedo ya es el de otro ejercicio: sordo(), para que
+   un toque doble no sume dos */
+let sumaFoto=null;
+function sumaSerie(k,id,extra){const foto=fotoClaves(["rp_doses","rp_extras"]),n=dose(k,id).sets+1;
+  if(!(extra?agregaExtra(k,id):setDose(k,id,{sets:n}))){toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
+  pintaSuma();sordo();
+  toast(ic("check","sm")+'<span class="tmsg">'+esc(nombreEj(id))+(extra?' agregado a ':': '+n+' series en ')+esc(planShort(k))
+    +'</span><button type="button" class="tact" onclick="sumaDeshace()">Deshacer</button>',DESHACER_MS,()=>{sumaFoto=null;});
+  sumaFoto=foto;}
+function sumaDeshace(){const foto=sumaFoto;if(!foto)return;
+  volverA(foto);pintaSuma();toast(ic("check","sm")+" Como estaba");}
+/* el foco no se pierde al repintar */
+function pintaSuma(){renderProgress();const c=$("debil"),b=c&&(c.querySelector("button")||c);if(b)b.focus({preventScroll:true});}
+
 /* series por musculo */
 function progMusculos(c){const logs=c.logs,wk=muscleSets(weekStart(0),today(),logs);
   const m4={};for(let w=0;w<4;w++){const st=weekStart(w),en=w===0?today():(d=>{d.setDate(d.getDate()-1);return ds(d);})(dlocal(weekStart(w-1)));
@@ -7431,7 +7482,7 @@ function progMusculos(c){const logs=c.logs,wk=muscleSets(weekStart(0),today(),lo
     .sort((x,y)=>y.def-x.def);
   const worst=items[0];
   if(worst&&worst.def>1){const m=Math.round(worst.avg*10)/10;
-    b+='<div class="callout">Tu punto débil: <b>'+worst.name+'</b> — '+fmtC(m)+' '+plural(m,"serie","series")+'/semana, objetivo '+worst.goal+'.</div>';}
+    b+='<div class="callout" id="debil" tabindex="-1">Tu punto débil: <b>'+worst.name+'</b> — '+fmtC(m)+' '+plural(m,"serie","series")+'/semana, objetivo '+worst.goal+'.'+porQueDebil(worst)+'</div>';}
   return b+'<div class="chartcard">'+bars(items)+'<div class="cs" style="margin-top:8px">Barra = series de esta semana · la marca es tu objetivo semanal.</div></div>';}
 
 /* constancia de 28 dias y mapa de 12 semanas. Los minutos de la semana salen

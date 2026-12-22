@@ -391,6 +391,8 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 
 **Cada ejercicio hecho tiene su ficha** (HU-30). «Tus ejercicios hechos» los lista del más reciente al más antiguo: su última marca (la mejor serie de la última sesión), la mini curva (`spark`), el cambio en 8 semanas y cuándo fue. Salen 6 y «Ver los N» enseña el resto ahí mismo. Tocar una fila, también en «Récords recientes» y en «Estancado», abre la ficha en la hoja `#planov`: las cifras, la curva de siempre (`exChart`), el mejor peso por cada número de repeticiones **registrado** (nada estimado), hasta 10 sesiones, la nota fija y las molestias de 28 días. En **masa** van primero el peso máximo y el 1RM, siempre llamado «estimado», en ámbar porque son récords (§2); en **salud**, primero las veces, y el 1RM al final, sin destacar. Lo que solo se marca con el visto dice «N veces», sin curva; un calentamiento (`warmIds`) no lleva récords ni tabla. **Solo lee**: no cambia ni excluye nada, y el consejo de «Estancado» dice dónde se cambia un ejercicio.
 
+**El punto débil dice de quién es la falta y qué hacer** (HU-36). Bajo «Tu punto débil: Hombro lateral — 4,5 series/semana, objetivo 12» se mira lo que pone el plan (`plannedSets`, con el mismo reparto por músculo que `muscleSets`). Si llega al objetivo, lo que falta son sesiones, y no hay nada que sumar. Si no llega, un botón: «Sumar 1 serie a Elevaciones laterales en Empuje», como mucho dos sobre las del programa. En salud no se suben series: se agrega un opcional de la rutina. Se deshace en el aviso, o con «Volver a las sugeridas». Sin plan, el aviso va solo.
+
 El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
@@ -670,6 +672,17 @@ código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
   - **Cada una se comprueba.** Una prueba mira que los músculos que nombra sean los del catálogo, que «va
     primero» sea el primero y que la otra rutina que cita trabaje ese músculo. No dan cifras de series,
     porque las series se cambian y la frase dejaría de ser verdad.
+
+**Del punto débil a sumar una serie** (HU-36). El aviso señalaba el músculo y dejaba el resto a quien lo leía.
+  - **Primero, de quién es la falta.** `plannedSets(musculo)` suma lo de siempre de cada rutina del plan; un día
+    «Siguiente» suma la media de su grupo. No cuenta el calentamiento ni lo que no registra series: Progreso
+    nunca lo vería hecho y culparía a sesiones que sí se hicieron.
+  - **A quién se le suma** (`queSumar`): del bloque de entrenamiento, con carga y ese músculo de principal, sin
+    molestias repetidas. Primero el que menos lleva sumadas, para repartir. Tope: `SUMA_MAX`, dos.
+  - Con las series ya sumadas el aviso añade «o de antes de sumar series»: las cuatro semanas que mira son
+    las de antes y sin eso acusaría en falso.
+  - Usa `rp_doses` y `rp_extras`, que ya van en la copia. `sordo()` tras sumar: bajo el dedo queda el botón
+    del siguiente, y un toque doble sumaba dos.
 
 ### En curso: v43 · movimiento
 

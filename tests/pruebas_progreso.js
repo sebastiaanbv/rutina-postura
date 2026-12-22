@@ -209,6 +209,9 @@
   const coma=t=>t.replace(/(\d)\.(\d)/g,"$1,$2"),
     /* la celda de los records del mes, «16 récords +5» */
     CELDA=/ \d+ récords?(?: [+−]\d+)?(?= Comparado)/;
+  const HU36={dueno:"Tu programa pone 9,5 series/semana: no llega al objetivo. Sumar 1 serie a Elevaciones laterales en Empuje",
+    madre:"Tu programa pone 4 series/semana: no llega al objetivo.",
+    dosAnos:"Tu programa pone 10,5 series/semana: no llega al objetivo. Sumar 1 serie a Elevaciones laterales en Empuje"};
   function comoHU68(app,visible){const o=bloques(visible.map(coma)),E=app.ev("PROG_EXPLICA");
     o.fuerza=o.fuerza.replace(/(\d+) pts vs\. hace 4 semanas/,"$1 puntos en 4 semanas")
       .replace(/Base 100 = tus primeras sesiones · (\d+) ejercicios/,E.fuerza+" Media de $1 ejercicios con peso.");
@@ -219,6 +222,9 @@
        dice ademas cuando se cambia, que es al entrenar */
     if(o.estancado)o.estancado=o.estancado.replace("cambiar al ejercicio alterno desde su ficha.","cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.");
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
+    /* HU-36: bajo «Tu punto débil», lo que pone el programa y qué sumar */
+    const n=Object.keys(HU36).find(x=>REFERENCIA_PROGRESO_V35[x].visible===visible);
+    o.musculos=o.musculos.replace(/(, objetivo \d+\.)/,"$1"+HU36[n]);
     return o;}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
      y, a 0 kg, las reps («+1 reps a 0 kg» paso a «12 reps») */
