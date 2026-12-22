@@ -3,7 +3,7 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 18:35 (Colombia)
+## En marcha: 22-dic-2026, 18:15 (Colombia)
 
 Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
@@ -21,7 +21,7 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 - **«Cambiar ejercicio» se completa con la biblioteca** cuando la app no tiene relevos propios (`parecidosBib`).
 - **Antes de publicar, unir `desarrollo` a la rama del sprint:** el retoque final de la versión anterior choca en `RESUMEN-NOCHE.md` y detiene la publicación (pasó con la v49).
 - **Una prueba vigila los nombres que ya no existen:** quitar una función de `index.html` rompió en silencio la que `entrenador.js` aún llamaba, y 2.000 pruebas no lo vieron.
-- **Negar un dolor no es tenerlo** (`iaSinNegar`): se quita solo lo negado del todo; lo que se lee de las dos formas sigue siendo dolor.
+- **Negar un dolor no es tenerlo** (`iaSinNegar`): lista cerrada de formas de negarlo del todo; ante la duda, dolor. La revisión tumbó la primera versión (lista de excepciones): se le escapaban 38 de 78 frases.
 - **Un comparador de nombres único no se nota** (medido): descartado, y la v51 es solo mover el código.
 - **Ensayo del entrenador sin clave:** un agente hace de modelo con el texto que la app enviaría y la app valida (`trabajo/ensayo/`). No mide el costo ni reemplaza la prueba con la clave del dueño.
 
