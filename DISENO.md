@@ -798,7 +798,8 @@ próximo, se limpia la única puerta por la que entran datos de fuera.
     ejercicio propio y el nombre de la rutina en el historial. Esos se pintan siempre con `esc()`, y un
     campo de texto nuevo tiene que entrar en la lista para volver igual de una copia.
   - **`logsLimpios`** deja fuera los registros sin fecha y las series vacías: no se podían enseñar y
-    dejaban Inicio o la ficha a medio pintar. Los elementos nulos de cualquier lista tampoco entran.
+    dejaban Inicio o la ficha a medio pintar. Los elementos nulos de una lista tampoco entran,
+    salvo en `rp_plan`, donde el nulo es un día sin rutina y quitarlo correría los demás.
   - **Quitar signos no basta donde el valor va sin comillas** dentro de un `onclick`: solo pasaba con el `mid` de
     una rutina añadida a mano, y ahora se convierte a número. La clave también se limpia antes de mirar su
     forma: «rp_lo<gs» entraba como `rp_logs` sin pasar por nada.
