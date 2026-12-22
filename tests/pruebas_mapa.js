@@ -238,6 +238,13 @@
       const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"");
       const n=[...s.matchAll(/^(?:async )?(?:function\*?|const|let|var|class) +([\w$]+)/gm)].map(m=>m[1]);
       expect(n.length).toBeGreaterThan(500);expect(n.filter((x,i)=>n.indexOf(x)!==i)).toEqual([]);});
+    test("en Ajustes, elegir una opción no pierde el foco, y el aviso del descanso no promete vibrar",app=>{
+      tab(app,"settings");const b=()=>app.$$("#setBody button").filter(x=>/^setSonidoPref/.test(x.getAttribute("onclick")||""));
+      expect(b().length).toBe(3);
+      for(const i of [1,2,0]){const x=b()[i],n=txt(x);x.focus();x.click();
+        expect([n,x.isConnected]).toEqual([n,false]);expect(app.doc.activeElement).toBe(b()[i]);expect(txt(app.doc.activeElement)).toBe(n);}
+      expect(txt(app.$("#restTog").parentNode)).not.toMatch(/vibra/);
+      app.doc.activeElement.blur();tab(app,"home");});
     test("la copia se llama igual en toda la app: «Hacer copia» y «Restaurar una copia»",async app=>{
       const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"");
       expect(s.match(/\b(?:[Ii]mporta(?:r|rl[ao]|d[ao]s?)|[Ee]xporta(?:r|d[ao]s?)?|[Ii]mportó|[Ee]xportó)\b/g)||[]).toEqual([]);

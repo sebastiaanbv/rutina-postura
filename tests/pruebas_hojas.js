@@ -105,6 +105,15 @@
         app.$("#routine").click();expect(n).toBe(0);app.ev("sordoT=-Infinity");app.$("#routine").click();expect(n).toBe(1);app.$("#routine").removeEventListener("click",abajo);
         expect(app.activa()).toBe("routine");expect(app.w.history.length).toBe(pila+1);
       }finally{limpia(app);app.w.exitToHome();await app.espera(60);}});
+    test("revisando un dictado, tocar el velo no lo tira, aunque la hoja no tenga ningún campo",async app=>{
+      limpia(app);const h=app.$("#iaov");
+      try{app.w.openRoutine(K);abre.iaov(app);
+        app.ev('iaD={k:"'+K+'",fase:"confirmar",texto:"plancha",error:"",filas:[{ejercicio_id:"caminadora",segundos:300}],noEnt:[],perm:["caminadora","'+E+'"],dolor:false,ctrl:null,n:0,rec:null,elige:null,guardado:false};iaPinta()');
+        for(const elige of ["null","0"]){app.ev("iaD.elige="+elige+";iaPinta()");
+          h.querySelectorAll("input,textarea").forEach(x=>x.remove());
+          oye(app);h.click();await app.espera(60);expect([elige,abierta(app,"iaov"),app.ev("iaD.filas.length")]).toEqual([elige,true,1]);}
+        oye(app);app.$("#iaov .ovhead .x").click();await app.hasta(()=>!abierta(app,"iaov"),3000,"que se cierre con la X");
+      }finally{app.ev("iaD=null");limpia(app);app.w.exitToHome();await app.espera(60);}});
     test("nadie cierra una hoja por su cuenta: todo el código pasa por cierraHoja",async()=>{
       const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"");
       expect(s.match(/\$\(["'](?:planov|swapov|finov|iaov)["']\)\.classList\.(?:add|remove|toggle)/g)).toBe(null);

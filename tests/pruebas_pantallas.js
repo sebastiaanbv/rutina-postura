@@ -1280,6 +1280,8 @@
       /* con menos movimiento no hay confirmacion: aqui se mira la de siempre, en las dos pasadas */
       const mm=app.w.matchMedia;app.w.matchMedia=q=>/reduced-motion/.test(q)?{matches:false}:mm.call(app.w,q);
       try{app.$("#guided .gbtn.go").click();expect(app.ev("serieTO")).not.toBe(null);
+        /* y tocar la serie recien apuntada no abre un campo que el descanso se llevaria */
+        const v=app.$("#sl_press_banca_db_0 .v");expect(!!v).toBe(true);v.click();expect(app.$("#sl_press_banca_db_0 input")).toBe(null);
         app.$("#guided .gtop .icbtn").click();
         expect(app.ev("stepi")).toBe(i);await app.espera(400);
         expect(!!app.$("#guided .ring.rest")).toBe(false);expect(app.ev("stepi")).toBe(i);
@@ -1895,7 +1897,7 @@
       try{for(const [w,h] of CON)for(const pct of [100,130])for(const series of [0,4]){
           const que=w+"x"+h+" al "+pct+" %, "+series+" series";pantalla(app,w,h,pct);abre(app);
           if(series){app.w.setDose(K,PB,{sets:6});for(let i=0;i<series;i++)app.w.apuntaSerie(PB,20,10,2,app.ev("stepi"));app.w.startRoutine(PB);}
-          quieta(app);const pie=()=>caja(app.$("#guided .gpie")).top,ve=c=>c.getClientRects().length;
+          quieta(app);const pie=()=>caja(app.$("#guided .gpie")).top,ve=c=>c.checkVisibility();  /* lo de un plegable cerrado tiene cajas en Chrome 159, pero no se ve */
           app.w.scrollTo(0,app.doc.documentElement.scrollHeight);
           app.$$(sel).filter(ve).forEach(c=>{if(caja(c).bottom>pie()+.5)mal.push(que+": al final, «"+nombre(c)+"» queda bajo la barra");});
           for(const c of app.$$(sel).filter(ve)){n++;

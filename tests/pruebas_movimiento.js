@@ -633,8 +633,10 @@
         app.ev("tEnds=Date.now();tickFn()");expect([app.ev("steps[stepi].side"),app.ev("tId")!==null]).toEqual(["der",true]);
         expect(s).toHaveLength(1);expect(FINAL.concat(TIC).indexOf(s[0].f)).toBe(-1);expect(v).toHaveLength(1);expect(JSON.stringify(v[0])).not.toBe(JSON.stringify(DESC));
         expect(rotulo()).toBe("Cambia de lado");
+        /* y se le dice a quien no mira la pantalla, una vez y sin leerle la cuenta */
+        expect([app.texto("#dice"),app.$("#dice").getAttribute("aria-live")]).toEqual(["Cambia de lado","polite"]);
         app.ev("tEnds=Date.now()+(steps[stepi].seconds-2)*1000;tickFn()");expect(rotulo()).toBe("Cambia de lado");
-        app.ev("tEnds=Date.now()+(steps[stepi].seconds-6)*1000;tickFn()");expect(rotulo()).toBe(u);
+        app.ev("tEnds=Date.now()+(steps[stepi].seconds-6)*1000;tickFn()");expect([rotulo(),app.texto("#dice")]).toEqual([u,""]);
         /* el derecho acaba como cualquier cuenta */
         s.vacia();v.length=0;app.ev("tEnds=Date.now();tickFn()");expect(notas(s)).toEqual(FINAL);expect(v).toEqual([DESC]);
         /* y empezar por el derecho a mano no manda cambiar */
