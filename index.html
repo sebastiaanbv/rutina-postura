@@ -1608,7 +1608,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);border-radius:var(--r-sm);
     padding:11px 12px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
   .planopt.addnew .em{background:var(--primary);color:var(--on-primary)}
-  /* HU-88: el dibujo de cada uno, y el que se le pone a uno propio */
+  /* HU-88: los aparatos, en una fila que se desliza: en varias empujaban los resultados
+     fuera de la pantalla. El margen deja sitio al aro de foco */
+  #addEq .filtros{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:var(--s1) calc(-1*var(--s3));padding:var(--s1) var(--s3)}
+  #addEq .filtros::-webkit-scrollbar{display:none} #addEq .minibtn{flex:none}
+  .planopt[hidden]{display:none}
+  /* el dibujo de cada uno, y el que se le pone a uno propio */
   .planopt>.diag{flex:0 0 46px;width:46px;height:46px;color:var(--mut)}
   .cxfig{display:flex;align-items:center;gap:var(--s3);padding:var(--s2);background:var(--sunk);border-radius:var(--r-md)}
   .cxfig .diag{flex:0 0 76px;width:76px;height:76px;padding:6px;color:var(--mut)}
@@ -3918,9 +3923,9 @@ function openAddEx(k){addSolo=true;addEq=null;pushHist({ov:"swap"});pintaAgregar
 function pintaAgregar(k){$("swapTitle").textContent="Agregar ejercicio";bibTodos=false;bibCarga().then(()=>{if($("addBib"))addExList(k);});
   $("swapBody").innerHTML=`<input id="addq" class="addsearch" type="search" placeholder="Nombre o músculo" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
     <div id="addFil"></div><div id="addEq"></div>
-    <div class="planopt addnew" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
+    <div class="planopt addnew" id="addNueva" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
       <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Con su nombre basta: lo demás viene puesto</div></div></div>
-    <div id="addList" class="planbody" style="padding:0"></div><div id="addBib" class="planbody" style="padding:0"></div>`;
+    <div id="addList" class="planbody" style="padding:0"></div><div id="addBib" class="planbody" style="padding:0"></div><div id="addFin"></div>`;
   pintaAddFil(k);pintaAddEq(k);addExList(k);}
 function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adaptDe(k),"quitar"))),no=noHaces(),q=(($("addq")||{}).value||"").trim().toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g,""),
@@ -3942,7 +3947,9 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
       <div class="optsub">${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
       <div class="fbot"><button type="button" class="chip" data-ex="${esc(id)}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(e.name)}">Ver</button>
       ${e.custom?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;};
-  const deBib=pintaAddBib(k,q,on,no);
+  const deBib=pintaAddBib(k,q),hay=!!q&&mine.length+cat.length+deBib>0;
+  /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
+  $("addNueva").hidden=hay;$("addFin").innerHTML=hay?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
   $("addList").innerHTML=(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(row).join(""):"")
     +(fuera?`<div class="optsub" style="padding:8px 4px">${fuera===1?"Hay uno más que está":"Hay "+fuera+" más que están"} en «Ejercicios que no haces», en Ajustes.</div>`:"")
     +(otros?`<div class="optsub" style="padding:8px 4px">${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».</div>`:"")
@@ -3954,7 +3961,7 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
    Solo los que faltan: los de la app (yaEs) y los que ya creaste salen arriba. Sin
    buscar ni filtrar son doscientos: se ofrecen, no se vuelcan. Devuelve cuantos hay */
 const BIB_CORTA=30;let bibTodos=false;
-function pintaAddBib(k,q,on,no){const el=$("addBib"),tuyos={};if(!window.BIB){el.innerHTML="";return 0;}
+function pintaAddBib(k,q){const el=$("addBib"),tuyos={};if(!window.BIB){el.innerHTML="";return 0;}
   Object.keys(EX).forEach(id=>{if(esEj(id))tuyos[iaLlano(EX[id].name).trim()]=1;});
   const mio=equipo(),l=buscaBib(q,addEq==null?{}:{eq:addEq}).filter(b=>!b.yaEs&&!tuyos[iaLlano(b.n).trim()]&&(!addSolo||!mio||!b.mat&&(!b.eq||mio.indexOf(b.eq)>=0))),
     n=l.length,ver=q||addEq!=null||bibTodos?bibTodos?n:Math.min(n,BIB_CORTA):0;
