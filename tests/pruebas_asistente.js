@@ -74,7 +74,7 @@
   escenario("Asistente · base: clave, permiso, modelo y gasto (HU-06a)",F.dueno,()=>{
     test("apagado de fábrica: sin clave no está disponible, Ajustes pide la clave y no se crea ninguna clave ia_",async app=>{
       expect(app.w.iaDisponible()).toBe(false);
-      tab(app,"settings");
+      app.ajuste("asistente");
       expect(!!app.$("#iaClaveIn")).toBe(true);
       expect(app.texto("#iaEstado")).toBe("Apagado: falta la clave.");
       ["Clave de la API","Qué se envía","Modelo","Tope de gasto del mes"].forEach(t=>expect(app.texto("#setBody")).toContain(t));
@@ -97,7 +97,7 @@
       expect(app.w.iaDisponible()).toBe(true);});
 
     test("la clave se guarda solo en ia_clave y después solo se ven sus 4 últimos caracteres",async app=>{
-      app.sembrar(F.dueno());tab(app,"settings");
+      app.sembrar(F.dueno());app.ajuste("asistente");
       app.$("#iaClaveIn").value="  "+CLAVE+" ";boton(app,"Guardar",".field:has(#iaClaveIn)").click();
       expect(localStorage.getItem("ia_clave")).toBe(CLAVE);
       expect(app.$("#setBody").innerHTML).not.toContain(CLAVE.slice(0,-4));
@@ -106,7 +106,7 @@
       expect(app.claves().some(k=>localStorage.getItem(k).indexOf(CLAVE)>=0)).toBe(false);});
 
     test("«Probar clave» dice si el modelo elegido está entre los de la clave, sin prometer lo que no sabe",async app=>{
-      app.sembrar(conIA(F.dueno));tab(app,"settings");const f=falsa(app,null);
+      app.sembrar(conIA(F.dueno));app.ajuste("asistente");const f=falsa(app,null);
       const prueba=async(l,txt)=>{app.$("#toast").innerHTML="";f.lista=l;boton(app,"Probar clave").click();
         await app.hasta(()=>ultimoToast(app).indexOf(txt)>=0,3000,"el aviso «"+txt+"»");return ultimoToast(app);};
       expect(await prueba({data:[{id:"claude-haiku-5-5"},{id:"claude-opus-5-6"}],has_more:false},"Opus 5.6 está entre sus modelos"))
@@ -134,13 +134,13 @@
       app.w.__iaFalsa=undefined;});
 
     test("algo que no parece una clave no se guarda",async app=>{
-      app.sembrar(F.dueno());tab(app,"settings");
+      app.sembrar(F.dueno());app.ajuste("asistente");
       app.$("#iaClaveIn").value="hola que tal";boton(app,"Guardar",".field:has(#iaClaveIn)").click();
       expect(localStorage.getItem("ia_clave")).toBe(null);
       expect(ultimoToast(app)).toContain("no parece una clave");});
 
     test("«Probar clave» usa models.list y no gasta nada; con la clave revocada lo dice",async app=>{
-      app.sembrar(conIA(F.dueno));tab(app,"settings");const f=falsa(app,resp({a:1}));
+      app.sembrar(conIA(F.dueno));app.ajuste("asistente");const f=falsa(app,resp({a:1}));
       boton(app,"Probar clave").click();
       await app.hasta(()=>ultimoToast(app).indexOf("La clave funciona")>=0,3000,"el aviso de la prueba");
       expect(f.listas).toBe(1);expect(f.llamadas).toHaveLength(0);
@@ -152,7 +152,7 @@
       delete app.w.__iaFalsa;});
 
     test("«Quitar clave» la borra de este teléfono y el asistente se apaga",async app=>{
-      app.sembrar(conIA(F.dueno));tab(app,"settings");
+      app.sembrar(conIA(F.dueno));app.ajuste("asistente");
       app.w.__respuestaConfirm=true;boton(app,"Quitar clave").click();app.w.__respuestaConfirm=false;
       expect(localStorage.getItem("ia_clave")).toBe(null);
       expect(app.w.iaDisponible()).toBe(false);
@@ -160,11 +160,19 @@
       expect(app.w.__dialogos.pop().msg).toContain("Consola");});
 
     test("el permiso: «Acepto» guarda versión y fecha, y retirarlo apaga el asistente",async app=>{
-      app.sembrar(Object.assign(F.dueno(),{__crudo:{ia_clave:CLAVE}}));tab(app,"settings");
+      app.sembrar(Object.assign(F.dueno(),{__crudo:{ia_clave:CLAVE}}));app.ajuste("asistente");
       expect(app.texto("#iaEstado")).toBe("Apagado: falta que aceptes lo que se envía.");
       /* lo que dice que se envia, en claro */
       ["el texto que dictas o escribes","la lista de ejercicios","la unidad de peso","ni tu historial","no es un profesional de la salud"]
         .forEach(t=>expect(app.texto("#setBody")).toContain(t));
+      /* HU-80: entero en la misma tarjeta que «Acepto» y antes que el; plegado, con el resumen a la vista */
+      const d=app.$("#iaDetalle"),caja=d.closest(".field"),ac=boton(app,"Acepto");
+      expect([d.open,caja.contains(ac),!!(d.compareDocumentPosition(ac)&4)]).toEqual([false,true,true]);
+      app.ev("IA_ENVIA").forEach(([n,t])=>{expect(d.textContent).toContain(n+":");expect(d.textContent).toContain(t.replace(/<[^>]*>/g,""));});
+      ["historial completo","fechas","peso corporal","medidas","notas","Anthropic","30 días","profesional de la salud"].forEach(t=>expect(caja.querySelector(".fh").textContent).toContain(t));
+      expect(app.w.iaDisponible()).toBe(false);
+      /* lo desplegado sigue asi al repintar */
+      d.open=true;app.w.renderSettings();expect(app.$("#iaDetalle").open).toBe(true);
       boton(app,"Acepto").click();
       const a=app.leer("ia_ajustes");
       expect(a.consentimiento.v).toBe(app.ev("IA_CONSENT"));expect(a.consentimiento.fecha).toBe(app.w.today());
@@ -173,9 +181,9 @@
       expect(app.w.iaDisponible()).toBe(false);expect(!!boton(app,"Acepto")).toBe(true);});
 
     test("el modelo: Opus 5.6 por defecto, los tres con su precio, y la elección se guarda por teléfono",async app=>{
-      app.sembrar(conIA(F.dueno));tab(app,"settings");
+      app.sembrar(conIA(F.dueno));app.ajuste("asistente");
       expect(app.w.iaModelo()).toBe("claude-opus-5-6");
-      ["Opus 5.6 $4 / $20","Sonnet 5.6 $2 / $10","Haiku 5.5 $0,10 / $0,50"].forEach(t=>expect(app.texto("#setBody")).toContain(t));
+      [["Opus 5.6","$4 / $20"],["Sonnet 5.6","$2 / $10"],["Haiku 5.5","$0,10 / $0,50"]].forEach(([m,p])=>expect(boton(app,m).textContent).toContain(p));
       expect(boton(app,"Opus 5.6").getAttribute("aria-pressed")).toBe("true");
       boton(app,"Haiku 5.5").click();
       expect(app.leer("ia_ajustes").modelo).toBe("claude-haiku-5-5");
@@ -185,7 +193,7 @@
       expect(app.w.iaModelo()).toBe("claude-opus-5-6");});
 
     test("el tope: se escribe con coma decimal, lo que no es un número no se guarda, y se ve lo gastado",async app=>{
-      app.sembrar(conIA(F.dueno,{},{ia_gasto:{mes:mes(0),usd:1.234,llamadas:3,por_funcion:{}}}));tab(app,"settings");
+      app.sembrar(conIA(F.dueno,{},{ia_gasto:{mes:mes(0),usd:1.234,llamadas:3,por_funcion:{}}}));app.ajuste("asistente");
       expect(app.texto("#setBody")).toContain("Este mes: $1,23 de $10,00 · 3 llamadas");
       app.$("#iaTopeIn").value="5,5";boton(app,"Guardar",".field:has(#iaTopeIn)").click();
       expect(app.leer("ia_ajustes").tope_usd).toBe(5.5);
@@ -301,11 +309,14 @@
       expect(f.llamadas).toHaveLength(1);});
 
     test("al irse y volver la conexión, el estado de Ajustes se pone al día solo",async app=>{
-      await app.arrancar(conIA(F.dueno));tab(app,"settings");
+      await app.arrancar(conIA(F.dueno));app.ajuste("asistente");
       expect(app.texto("#iaEstado")).toContain("Listo");
       sinRed(app,true);
       try{expect(app.texto("#iaEstado")).toBe("Sin conexión: vuelve solo cuando haya internet.");}finally{sinRed(app,false);}
-      expect(app.texto("#iaEstado")).toContain("Listo");});
+      expect(app.texto("#iaEstado")).toContain("Listo");
+      /* y en la lista, el valor de su fila */
+      app.ajuste();const v=()=>app.texto('#setBody [data-t="asistente"] .v');expect(v()).toBe("Listo");sinRed(app,true);
+      try{expect(v()).toBe("Sin conexión");}finally{sinRed(app,false);}expect(v()).toBe("Listo");});
 
     test("el arnés veta la red: una petición a la API o al SDK se anota como error y no sale",async app=>{
       const n=app.w.__errores.length;
@@ -445,9 +456,9 @@
 
     test("«No proponer» ya no sale en Ajustes, pero lo guardado no se pierde: entra en la copia y vuelve igual al importarla",async app=>{
       await app.arrancar(conIA(F.dueno));const id=app.w.iaCandidatos()[0];
-      app.sembrar(conIA(F.dueno,null,{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[id]})}));tab(app,"settings");
+      app.sembrar(conIA(F.dueno,null,{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[id]})}));
+      for(const t of app.ajustes().concat(null)){app.ajuste(t);expect([t,app.texto("#setBody").indexOf("No proponer")]).toEqual([t,-1]);expect(boton(app,"Elegir ejercicios")).toBe(undefined);}
       expect(app.texto("#setBody")).toContain("Asistente");
-      expect(app.texto("#setBody")).not.toContain("No proponer");expect(boton(app,"Elegir ejercicios")).toBe(undefined);
       /* otra preferencia de Ajustes reescribe rp_prefs y lo deja */
       app.$("#wakeTog").click();expect(app.leer("rp_prefs").keepAwake).toBe(false);expect(app.leer("rp_prefs").evitar).toEqual([id]);
       const d=await exportar(app);
@@ -1133,7 +1144,8 @@
       expect(de).toContain("31 kg c/u × 6");expect(de).toMatch(/\| sí$/);expect(puntosFin(app)).toEqual(["Llegaste a 31 kg."]);});
 
     test("el permiso de la versión anterior no vale: Ajustes dice que cambió, lista lo que envía cada función y pide aceptarlo de nuevo",async app=>{
-      await app.arrancar(conIA(F.dueno,{consentimiento:{v:1,fecha:"2026-12-01"}}));tab(app,"settings");
+      await app.arrancar(conIA(F.dueno,{consentimiento:{v:1,fecha:"2026-12-01"}}));
+      app.ajuste();expect(app.texto('#setBody [data-t="asistente"] .v.av')).toBe("Falta tu permiso");app.ajuste("asistente");
       expect(app.w.iaDisponible()).toBe(false);expect(app.texto("#iaEstado")).toContain("cambió lo que se envía");
       const t=app.texto("#setBody");
       ["Dictar series:","Comentario al terminar:","la primera serie de la vez anterior","si anotaste una molestia","ni tu peso o tus medidas","ni tus notas"].forEach(x=>expect(t).toContain(x));
@@ -1323,7 +1335,7 @@
     test("con objetivo salud viene apagada; encendida, solo suma donde un grupo grande no llega a su mínimo, y sin jerga",async app=>{
       const D=()=>{const d=conIA(F.madre);return d;},A="salud_fuerza_a",SS="sentadilla_silla";
       await verRev(app,D());expect(cajaRev(app).innerHTML).toBe("");
-      tab(app,"settings");expect(app.texto("#iaEstado")).not.toContain("Revisión de la semana");
+      app.ajuste("asistente");expect(app.texto("#iaEstado")).not.toContain("Revisión de la semana");
       expect(app.$("#iaRevTog").getAttribute("aria-checked")).toBe("false");app.$("#iaRevTog").click();
       expect(app.$("#iaRevTog").getAttribute("aria-checked")).toBe("true");expect(app.leer("ia_ajustes").revision_salud).toBe(true);expect(app.texto("#iaEstado")).toContain("Revisión de la semana");
       tab(app,"progress");const d=app.w.iaRevDatos();
@@ -1333,11 +1345,11 @@
         prop("salud_fuerza_b","peso_muerto_rumano_db",2,1,"Con menos basta."),prop("salud_fuerza_b","remo_banda",2,3,"Más volumen para la espalda.")]);
       expect(f.llamadas[0].b.messages[0].content[0].text).toContain("Objetivo: salud y mantenimiento.");
       expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX")[SS].name]);
-      tab(app,"settings");app.$("#iaRevTog").click();tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");
+      app.ajuste("asistente");app.$("#iaRevTog").click();tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");
       /* el dueño no tiene interruptor: la suya esta siempre */
-      await app.arrancar(conIA(F.dueno));tab(app,"settings");expect(!!app.$("#iaRevTog")).toBe(false);
+      await app.arrancar(conIA(F.dueno));app.ajuste("asistente");expect(!!app.$("#iaRevTog")).toBe(false);
       /* y sin permiso, la madre tampoco */
-      await app.arrancar(F.madre());tab(app,"settings");expect(!!app.$("#iaRevTog")).toBe(false);});
+      await app.arrancar(F.madre());app.ajuste("asistente");expect(!!app.$("#iaRevTog")).toBe(false);});
 
     test("lo que devuelve el modelo se pinta escapado, también tras guardarlo; un registro raro no rompe Progreso",async app=>{
       const malo='<img src=x onerror="window.__xss=1"> una más';

@@ -26,33 +26,140 @@
     return {l:l,fin(){w.matchMedia=mm;P.scrollIntoView=s;}};}
 
   /* ---- 1 · Ajustes ---- */
-  const SECCIONES=["Tu entrenamiento","Durante el entreno","Asistente","Recordatorios","Apariencia","Datos","Zona de borrado"];
-  const secciones=app=>app.$$("#setBody .grouptitle").map(txt);
-  /* lo que cuelga de una seccion, hasta el titulo de la siguiente */
-  function deSeccion(app,nombre){const todo=app.$$("#setBody .grouptitle,#setBody .field"),
-      i=todo.findIndex(x=>x.matches(".grouptitle")&&txt(x)===nombre),out=[];
-    for(let j=i+1;i>=0&&j<todo.length&&!todo[j].matches(".grouptitle");j++)out.push(todo[j]);
-    return out;}
+  const SECCIONES=["Tu entrenamiento","Durante el entreno","Asistente y recordatorios","Esta app"];
+  const secciones=app=>app.$$("#setBody .ajlista .grouptitle").map(txt);
+  /* las filas de un grupo: su nombre */
+  const filasDe=(app,g)=>[...app.$$("#setBody .ajlista section").find(s=>txt(s.querySelector(".grouptitle"))===g).querySelectorAll(".ajfila .n")].map(txt);
+  const valor=(app,t)=>app.texto('#setBody .ajfila[data-t="'+t+'"] .v'),alerta=(app,t)=>!!app.$('#setBody .ajfila[data-t="'+t+'"] .v.av .ic');
+  /* lo que se lee en cada tema, y en la lista (null) */
+  const porTema=(app,fn)=>{app.ajustes().concat(null).forEach(t=>{app.ajuste(t);fn(t,txt(app.$("#setBody")));});};
+  const titular=app=>txt(app.$("#setBar h1")),atras=async(app,t)=>{app.w.history.back();await app.hasta(()=>titular(app)===t,3000,"volver a "+t);};
   const MANDOS="button,a[href],input:not([type=file]),select,textarea,summary,[role=button],[role=switch],[role=checkbox]";
   [["sin datos",F.vacio],["dueño",F.dueno],["madre",F.madre]].forEach(([nombre,juego])=>{
     escenario("Mapa · Ajustes ("+nombre+")",juego,()=>{
       test("las secciones van en su orden, con el asistente apagado y encendido",app=>{
-        tab(app,"settings");expect(secciones(app)).toEqual(SECCIONES);
+        app.ajuste();expect(secciones(app)).toEqual(SECCIONES);expect(valor(app,"asistente")).toBe("Apagado");
         localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");app.w.renderSettings();
-        expect(secciones(app)).toEqual(SECCIONES);localStorage.removeItem("ia_clave");app.w.renderSettings();});
+        expect(secciones(app)).toEqual(SECCIONES);expect([valor(app,"asistente"),alerta(app,"asistente")]).toEqual(["Falta tu permiso",true]);
+        localStorage.removeItem("ia_clave");app.w.renderSettings();});
       /* HU-44: la semana de descarga cierra la seccion; con el objetivo de salud no sale */
       test("«Tu entrenamiento» abre con el objetivo, el material y las mancuernas, y sigue con las rutinas que usas",app=>{
-        tab(app,"settings");
-        expect(deSeccion(app,"Tu entrenamiento").map(f=>txt(f.querySelector(".fl")))).toEqual(["Tu objetivo","Tu material","Mancuernas que tienes","Rutinas que usas","Ejercicios que no haces"]
-          .concat(app.w.goalPref()==="salud"?[]:["Semana de descarga"]));});
+        app.ajuste();expect(filasDe(app,"Tu entrenamiento")).toEqual(["Objetivo","Material y pesos","Rutinas que usas","Ejercicios que no haces"]
+          .concat(app.w.goalPref()==="salud"?[]:["Semana de descarga"]));
+        expect(filasDe(app,"Durante el entreno")).toEqual(["Pantalla siempre encendida","Avisar al terminar el descanso","Sonido y vibración"]);
+        expect(filasDe(app,"Asistente y recordatorios")).toEqual(["Asistente con Claude","Recordatorios"]);
+        expect(filasDe(app,"Esta app")).toEqual(["Tema","Copia y datos","Acerca de"]);
+        app.ajuste("material");expect([!!app.$("#setEquipo"),!!app.$("#pesosDB")]).toEqual([true,true]);});
       test("«Borrar todos mis datos» va solo en su zona y es el último control de la página",app=>{
-        tab(app,"settings");const m=app.$("#setBody").querySelectorAll(MANDOS),ult=m[m.length-1];
+        /* en ningun otro sitio de Ajustes hay nada que borre los datos */
+        porTema(app,t=>expect([t,app.$$('#setBody [onclick*="wipe"]').length]).toEqual([t,t==="datos"?1:0]));
+        app.ajuste("datos");const m=app.$("#setBody").querySelectorAll(MANDOS),ult=m[m.length-1];
         expect(txt(ult)).toBe("Borrar todos mis datos");
-        const z=deSeccion(app,"Zona de borrado");expect(z.length).toBe(1);
-        expect(Array.from(z[0].querySelectorAll(MANDOS)).map(txt)).toEqual(["Borrar todos mis datos"]);
-        /* y en ninguna otra seccion hay nada que borre los datos */
-        expect(app.$$('#setBody [onclick*="wipe"]').length).toBe(1);});
+        const z=ult.closest(".field");expect(txt(z.previousElementSibling)).toBe("Zona de borrado");
+        expect(Array.from(z.querySelectorAll(MANDOS)).map(txt)).toEqual(["Borrar todos mis datos"]);});
+      /* HU-80 */
+      test("la lista cabe en pantalla y media de teléfono, y cada fila lleva a su tema",async app=>{
+        await telefono(app,390,844);
+        try{app.ajuste();await app.espera(20);expect(app.doc.documentElement.scrollHeight).not.toBeGreaterThan(844*1.5);
+          for(const t of app.ajustes()){app.ajuste();const n=txt(app.$('#setBody .ajfila[data-t="'+t+'"] .n'));app.ajuste(t);
+            expect([t,titular(app),app.doc.activeElement===app.$("#setBar h1"),app.doc.title,app.w.scrollY]).toEqual([t,n,true,n+" · Ajustes · Mi Rutina",0]);
+            expect([t,txt(app.$("#setBody")).length>50]).toEqual([t,true]);}
+        }finally{deVuelta(app);app.ajuste();}});
     });
+  });
+
+  escenario("Mapa · Ajustes por temas (HU-80)",F.dueno,()=>{
+    const enFila=(app,t)=>app.doc.activeElement===app.$('#setBody .ajfila[data-t="'+t+'"]');
+    test("el atrás del teléfono y la flecha vuelven a la lista por donde iba, con el foco en la fila; y de la lista, a donde se estaba",async app=>{
+      await telefono(app,360,560);
+      try{tab(app,"home");app.ajuste();const f=app.$('#setBody .ajfila[data-t="datos"]');f.scrollIntoView({block:"center"});const y=app.w.scrollY;expect(y>0).toBe(true);
+        f.click();expect(titular(app)).toBe("Copia y datos");expect(app.w.scrollY).toBe(0);
+        await atras(app,"Ajustes");expect([enFila(app,"datos"),Math.abs(app.w.scrollY-y)<=1,app.doc.title]).toEqual([true,true,"Ajustes · Mi Rutina"]);
+        app.ajuste("sonido");app.$("#setBar .icbtn").click();await app.hasta(()=>titular(app)==="Ajustes",3000,"volver con la flecha");expect(enFila(app,"sonido")).toBe(true);
+        app.ev("sordoT=-Infinity");app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"volver a Inicio");
+      }finally{deVuelta(app);}});
+    test("la pestaña Ajustes, con un tema abierto, vuelve a la lista sin dejar el tema detrás",async app=>{
+      tab(app,"home");app.ajuste("acerca");app.ev("sordoT=-Infinity");tab(app,"settings");await app.hasta(()=>titular(app)==="Ajustes",3000,"la lista");
+      expect([app.activa(),app.w.scrollY,app.$("#setBody").contains(app.doc.activeElement)]).toEqual(["settings",0,false]);
+      app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"Inicio");
+      /* abierto desde otra pantalla, la lista ocupa su sitio y el atras lleva a ella */
+      app.w.irAjuste("asistente");expect([app.activa(),titular(app)]).toEqual(["settings","Asistente con Claude"]);
+      tab(app,"settings");expect(titular(app)).toBe("Ajustes");app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"Inicio");});
+    test("al recargar dentro de un tema se sigue en él, y el atrás lleva a la lista; uno que ya no existe abre la lista",async app=>{
+      app.ajuste("recordatorios");await app.recargar();expect([app.activa(),titular(app),!!app.$("#remTog")]).toEqual(["settings","Recordatorios",true]);
+      await atras(app,"Ajustes");expect(enFila(app,"recordatorios")).toBe(true);
+      app.w.renderState({v:"settings",t:"no_existe"});expect([titular(app),secciones(app)]).toEqual(["Ajustes",SECCIONES]);
+      app.w.renderState({v:"settings",t:"constructor"});expect(titular(app)).toBe("Ajustes");});
+    test("el segundo toque de uno doble sobre una fila no cae en lo que se abre",app=>{
+      app.ajuste();const antes=app.foto();app.$('#setBody .ajfila[data-t="objetivo"]').click();
+      app.$$("#setBody .bvopt")[1].click();expect(app.foto()).toEqual(antes);app.ev("sordoT=-Infinity");
+      app.$$("#setBody .bvopt")[1].click();expect(app.leer("rp_prefs").goal).toBe("salud");app.sembrar(F.dueno);});
+    test("la lista avisa sin abrir nada: copia vieja, notificaciones bloqueadas y tope gastado; sin motivo, no",app=>{
+      const N0=app.w.Notification,pon=(D,p)=>{app.sembrar(D);const N=function(){};N.permission=p;N.requestPermission=()=>Promise.resolve(p);app.w.Notification=N;app.ajuste();};
+      const D=x=>Object.assign(F.dueno(),x),rem=on=>({rp_rem:{enabled:on,times:["18:00"],mode:"diario"}}),ve=t=>[valor(app,t),alerta(app,t)];
+      try{pon(D(Object.assign({rp_lastexport:F.fecha(20)},rem(true))),"denied");
+        expect(ve("datos")).toEqual(["Hace 20 días",true]);expect(ve("recordatorios")).toEqual(["Bloqueados",true]);
+        pon(D(Object.assign({rp_lastexport:F.fecha(1)},rem(true))),"granted");
+        expect(ve("datos")).toEqual(["Hace 1 día",false]);expect(ve("recordatorios")).toEqual(["18:00",false]);
+        pon(D(rem(true)),"default");expect(ve("recordatorios")).toEqual(["Falta el permiso",true]);
+        pon(D(rem(false)),"denied");expect(ve("recordatorios")).toEqual(["Bloqueados",false]);
+        /* el aviso del descanso, igual: guardado encendido y sin permiso, sale apagado y lo dice */
+        const desc=()=>[app.$("#restTog").getAttribute("aria-checked"),app.texto(".ajfila:has(#restTog) .x"),!!app.$(".ajfila:has(#restTog) .x .ic")];
+        const P=v=>D({rp_prefs:Object.assign(F.dueno().rp_prefs,{restNotify:v})});
+        pon(P(true),"denied");expect(desc()).toEqual(["false","Notificaciones bloqueadas en el navegador",true]);
+        pon(P(true),"granted");expect(desc()).toEqual(["true","Con otra app delante o la pantalla apagada",false]);
+        pon(P(false),"denied");expect(desc()[2]).toBe(false);
+        /* el asistente: listo, y en pausa al gastar el tope */
+        const ia={__crudo:{ia_clave:"prueba-0000-no-es-una-clave-abcd"},ia_ajustes:{consentimiento:{v:app.ev("IA_CONSENT"),fecha:F.fecha(1)}}},mes=app.w.today().slice(0,7);
+        pon(D(ia),"granted");expect(ve("asistente")).toEqual(["Listo",false]);
+        pon(D(Object.assign({ia_gasto:{mes:mes,usd:10,llamadas:9,por_funcion:{}}},ia)),"granted");expect(ve("asistente")).toEqual(["En pausa por el tope",true]);
+        /* el permiso se quita desde el telefono: al volver a la app, la lista lo dice sola */
+        pon(D(rem(true)),"granted");app.w.Notification.permission="denied";app.doc.dispatchEvent(new app.w.Event("visibilitychange"));
+        expect(ve("recordatorios")).toEqual(["Bloqueados",true]);
+      }finally{app.w.Notification=N0;app.sembrar(F.dueno);app.ajuste();}});
+    test("cada fila dice el valor guardado: material, aparatos, rutinas, los que no haces, descarga y sonido",app=>{
+      const v=(x,D)=>{app.sembrar(Object.assign(D||F.dueno(),x));app.ajuste();return ["objetivo","material","grupos","nohago","sonido"].map(t=>valor(app,t));},P=o=>({rp_prefs:o});
+      const T=Object.keys(app.ev("EQ")).length;
+      expect(v(Object.assign(P({goal:"masa",material:"gimnasio"}),{rp_excluidos:{}}))).toEqual(["Ganar músculo","Gimnasio","Todas","Ninguno","Suena y vibra"]);
+      expect(valor(app,"descarga")).toBe("No");
+      expect(v(Object.assign(P({goal:"salud",material:"casa",equipo:app.ev("EQ_CASA"),grupos:["Casa","Postura"],sound:"vibra"}),{rp_excluidos:{elevaciones_laterales:{date:F.fecha(1),motivo:"gusto"}}})))
+        .toEqual(["Salud y mantenimiento","En casa","2 de 4","1","Solo vibra"]);
+      expect(v(P({goal:"salud",material:"casa",equipo:["mancuerna"],sound:"nada"}))[1]).toBe("En casa · 1 de "+T+" aparatos");
+      expect(v({},F.vacio())[1]).toBe("Sin elegir");
+      app.sembrar(Object.assign(F.dueno(),{rp_deload:{from:F.fecha(2),to:F.fecha(-4),hist:[]}}));app.ajuste();expect(valor(app,"descarga")).toMatch(/^Hasta el \d+\/\d+$/);app.sembrar(F.dueno);});
+    test("la fila entera mueve su interruptor, y una vez: también con el toque en el propio interruptor",app=>{
+      app.sembrar(F.dueno);app.ajuste();const t=()=>app.$("#wakeTog").getAttribute("aria-checked"),n=app.$(".ajfila:has(#wakeTog) .n");
+      expect(t()).toBe("true");n.click();expect([t(),app.leer("rp_prefs").keepAwake]).toEqual(["false",false]);app.$("#wakeTog i").click();expect([t(),app.leer("rp_prefs").keepAwake]).toEqual(["true",true]);
+      app.ajuste("grupos");app.$("#setGrupos .ajfila .n").click();expect(app.$("#setGrupos .toggle").getAttribute("aria-checked")).toBe("false");app.sembrar(F.dueno);});
+    /* para el asistente (HU-92): se guarda desde cualquier pantalla */
+    test("PON guarda cada ajuste con otra pantalla delante, sin pintar Ajustes, y no acepta lo que no existe",async app=>{
+      app.sembrar({rp_prefs:{goal:"masa",material:"gimnasio"}});app.ajuste();tab(app,"home");const N0=app.w.Notification,N=function(){};N.permission="granted";N.requestPermission=()=>Promise.resolve(N.permission);
+      app.w.Notification=N;const P=()=>app.leer("rp_prefs"),html=app.$("#setBody").innerHTML,ev=c=>app.ev("PON."+c);
+      try{expect([ev("objetivo('salud')"),P().goal]).toEqual([true,"salud"]);
+        expect([ev("material('casa')"),P().material,P().equipo]).toEqual([true,"casa",app.ev("EQ_CASA")]);
+        expect([ev("aparatos(['wall','mancuerna'])"),P().equipo]).toEqual([true,["mancuerna","wall"]]);
+        expect([ev("mancuernas([3,1.25,3])"),P().pesosDB]).toEqual([true,[1.25,3]]);expect([ev("mancuernas([])"),"pesosDB" in P()]).toEqual([true,false]);
+        expect([ev("grupo('Gimnasio',false)"),P().grupos]).toEqual([true,["Postura","Cuello y rostro","Casa"]]);expect([ev("grupo('Gimnasio',true)"),"grupos" in P()]).toEqual([true,false]);
+        expect([ev("pantalla(false)"),P().keepAwake,ev("sonido('nada')"),P().sound]).toEqual([true,false,true,"nada"]);
+        expect([ev("tema('dark')"),app.leer("rp_theme"),app.doc.documentElement.getAttribute("data-theme")]).toEqual([true,"dark","dark"]);
+        expect([await ev("avisoDescanso(true)"),P().restNotify]).toEqual([true,true]);
+        expect([await ev("recordatorios({enabled:true,times:['19:30','07:00','07:00']})"),app.leer("rp_rem")]).toEqual([true,{enabled:true,times:["07:00","19:30"],mode:"plan"}]);
+        /* sin permiso no se queda encendido, y lo dice */
+        N.permission="denied";const r=app.leer("rp_rem");expect([await ev("avisoDescanso(true)"),P().restNotify,await ev("recordatorios({enabled:true})"),app.leer("rp_rem")]).toEqual([false,false,false,r]);
+        const f=app.foto();for(const c of ["objetivo('otro')","material('')","aparatos(['nave'])","aparatos('barra')","mancuernas(['3'])","mancuernas([-1])","grupo('Otro',true)","sonido('alto')","sonido('constructor')","tema('rosa')",
+          "recordatorios({times:['25:00']})","recordatorios({times:'07:00'})","recordatorios({mode:'x'})"])expect([c,await ev(c)]).toEqual([c,false]);
+        /* el ultimo grupo no se apaga */
+        expect(app.foto()).toEqual(f);app.w.prefSet("grupos",["Casa"]);expect([ev("grupo('Casa',false)"),P().grupos]).toEqual([false,["Casa"]]);
+        expect([app.activa(),app.$("#setBody").innerHTML===html]).toEqual(["home",true]);
+        /* y al entrar, la lista ya lo dice */
+        app.ajuste();expect([valor(app,"objetivo"),valor(app,"sonido")]).toEqual(["Salud y mantenimiento","Nada"]);
+      }finally{app.w.Notification=N0;app.w.applyTheme("auto");app.sembrar(F.dueno);tab(app,"home");}});
+    test("PON con el teléfono lleno devuelve false, y la pantalla lo dice y no cambia",app=>{
+      app.sembrar(F.dueno);app.ajuste("objetivo");const S=app.w.Storage.prototype,o=S.setItem,f=app.foto();
+      S.setItem=()=>{throw new app.w.DOMException("sin espacio","QuotaExceededError");};
+      try{["objetivo('salud')","material('casa')","mancuernas([2])","grupo('Casa',false)","sonido('nada')"].forEach(c=>expect([c,app.ev("PON."+c)]).toEqual([c,false]));
+        app.$$("#setBody .bvopt")[1].click();}finally{S.setItem=o;}
+      expect(app.texto("#toast")).toContain("No cupo");expect(app.foto()).toEqual(f);expect(app.$$("#setBody .bvopt").map(b=>b.getAttribute("aria-pressed"))).toEqual(["true","false"]);});
   });
 
   /* ---- 2 · enlaces a lo que falta ---- */
@@ -69,13 +176,12 @@
         expect(app.doc.activeElement===app.$("#weekCard .day.on")).toBe(true);
         expect(app.foto()).toEqual(antes);
       }finally{deVuelta(app);}});
-    test("sin día puesto hoy ni material elegido, lleva a «Tu entrenamiento» de Ajustes; el atrás vuelve a Inicio",async app=>{
+    test("sin día puesto hoy ni material elegido, abre «Material y pesos» de Ajustes; el atrás vuelve a Inicio",async app=>{
       await telefono(app,320,568);
       try{pon(app,{rp_prefs:{goal:"masa"}});expect(falta(app)).toEqual(["Elegir casa o gimnasio"]);
         app.$("#todayCard .falta").click();expect(app.activa()).toBe("settings");
-        const s=app.$("#setEntreno");expect(app.doc.activeElement===s).toBe(true);
-        const t=app.$$("#setBody .grouptitle").find(x=>txt(x)==="Tu entrenamiento");
-        expect(s.contains(t)).toBe(true);expect(seVe(app,t)).toBe(true);
+        const t=app.$("#setBar h1");expect([txt(t),app.doc.activeElement===t]).toEqual(["Material y pesos",true]);
+        expect(seVe(app,t)).toBe(true);expect(app.$$("#setBody .bvopt .bvn").map(txt)).toEqual(["Gimnasio","En casa"]);expect(app.$$("#setBody .bvopt").every(b=>seVe(app,b))).toBe(true);
         expect(app.$('#nav .tab[data-v="settings"]').getAttribute("aria-current")).toBe("page");
         app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"volver a Inicio");
       }finally{deVuelta(app);}});
@@ -114,10 +220,11 @@
         expect(app.doc.activeElement===app.$("#weekCard .day.on")).toBe(true);
       }finally{deVuelta(app);}});
     test("con menos movimiento pedido, ningún enlace desliza la página; entre pestañas el salto es seco",app=>{
-      const casos=[[{rp_prefs:GIM},true],[{rp_prefs:{goal:"masa"}},true],[{rp_prefs:{goal:"masa"}},false]];
-      casos.forEach(([d,reducido])=>{pon(app,d);const m=anota(app,reducido);
-        try{app.$("#todayCard .falta").click();}finally{m.fin();}
-        expect(m.l).toEqual(["auto"]);});
+      const pulsa=(b,reducido)=>{const m=anota(app,reducido);try{b.click();}finally{m.fin();}return m.l;};
+      pon(app,{rp_prefs:GIM});expect(pulsa(app.$("#todayCard .falta"),true)).toEqual(["auto"]);
+      [true,false].forEach(r=>{pon(app,{rp_prefs:GIM});tab(app,"progress");expect(pulsa(app.$$("#progBody button").find(b=>txt(b)==="Poner tu semana"),r)).toEqual(["auto"]);
+        /* un tema de Ajustes se abre por arriba: no hay a donde desplazarse */
+        pon(app,{rp_prefs:{goal:"masa"}});app.w.scrollTo(0,400);expect(pulsa(app.$("#todayCard .falta"),r)).toEqual([]);expect([app.activa(),app.w.scrollY]).toEqual(["settings",0]);});
       const m=anota(app,true);try{tab(app,"history");app.w.calPick(app.w.today());}finally{m.fin();}
       expect(m.l).toEqual(["auto"]);});
   });
@@ -227,11 +334,10 @@
       app.ev("stepi=steps.length-1");expect(app.w.nextStepLabel()).toBe("Última serie");
       app.reiniciarMemoria();tab(app,"home");expect(mal).toEqual([]);});
     test("Ajustes habla de «este teléfono» y no de exportar, dispositivos ni segundo plano",app=>{
-      tab(app,"settings");["Durante el entreno","Datos","Zona de borrado"].forEach(s=>{
-        const t=deSeccion(app,s).map(txt).join(" ");expect(t.length>60).toBe(true);
-        expect((t.match(/dispositivo|segundo plano|modo guiado|[Ee]xporta|[Ii]mporta/)||[""])[0]).toBe("");});
-      expect(txt(app.$("#setBody"))).toContain("se guardan en este teléfono");
-      expect(txt(app.$("#setBody"))).toContain("Versión instalada: "+app.ev("VERSION"));
+      let todo="";porTema(app,(s,t)=>{todo+=t;expect([s,t.length>60]).toEqual([s,true]);
+        expect([s,(t.match(/dispositivo|segundo plano|modo guiado|[Ee]xporta|[Ii]mporta/)||[""])[0]]).toEqual([s,""]);});
+      expect(todo).toContain("Todo se guarda en este teléfono");
+      expect(todo).toContain("Versión instalada: "+app.ev("VERSION"));
       app.w.__respuestaConfirm=false;const n=app.w.__dialogos.length;app.w.wipe();
       expect(JSON.stringify(app.w.__dialogos.slice(n))).not.toMatch(/dispositivo|[Ee]xporta/);});
     test("ningún nombre global se declara dos veces: la segunda función pisaría a la primera sin avisar",async()=>{
@@ -239,17 +345,17 @@
       const n=[...s.matchAll(/^(?:async )?(?:function\*?|const|let|var|class) +([\w$]+)/gm)].map(m=>m[1]);
       expect(n.length).toBeGreaterThan(500);expect(n.filter((x,i)=>n.indexOf(x)!==i)).toEqual([]);});
     test("en Ajustes, elegir una opción no pierde el foco, y el aviso del descanso no promete vibrar",app=>{
-      tab(app,"settings");const b=()=>app.$$("#setBody button").filter(x=>/^setSonidoPref/.test(x.getAttribute("onclick")||""));
+      app.ajuste("sonido");const b=()=>app.$$("#setBody button").filter(x=>/^setSonidoPref/.test(x.getAttribute("onclick")||""));
       expect(b().length).toBe(3);
       for(const i of [1,2,0]){const x=b()[i],n=txt(x);x.focus();x.click();
         expect([n,x.isConnected]).toEqual([n,false]);expect(app.doc.activeElement).toBe(b()[i]);expect(txt(app.doc.activeElement)).toBe(n);}
-      expect(txt(app.$("#restTog").parentNode)).not.toMatch(/vibra/);
+      app.ajuste();expect(txt(app.$("#restTog").parentNode)).not.toMatch(/vibra/);
       app.doc.activeElement.blur();tab(app,"home");});
     test("la copia se llama igual en toda la app: «Hacer copia» y «Restaurar una copia»",async app=>{
       const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"");
       expect(s.match(/\b(?:[Ii]mporta(?:r|rl[ao]|d[ao]s?)|[Ee]xporta(?:r|d[ao]s?)?|[Ii]mportó|[Ee]xportó)\b/g)||[]).toEqual([]);
       const botones=sel=>app.$$(sel+" button").map(txt).filter(t=>/copia/i.test(t));
-      tab(app,"settings");expect(botones("#setBody")).toEqual(["Hacer copia","Restaurar una copia"]);
+      app.ajuste("datos");expect(botones("#setBody")).toEqual(["Hacer copia","Restaurar una copia"]);
       app.ev('copia={rp_history:"[]"}');app.w.openImport();
       expect(txt(app.$("#planTitle"))).toBe("Restaurar una copia");
       expect(app.$$("#planBody button").map(txt)).toEqual(["Reemplazar con la copia","Conservar lo de este teléfono"]);
@@ -272,8 +378,8 @@
     const parte=n=>{const i=doc.search(new RegExp("^## "+n+"\\. ","m")),r=doc.slice(i+4),f=r.search(/^## /m);return f<0?r:r.slice(0,f);};
     const sub=(n,t)=>{const p=parte(n),i=p.indexOf("### "+t),r=p.slice(i+4),f=r.search(/^### /m);if(i<0)throw new Error("falta "+t);return f<0?r:r.slice(0,f);};
     test("§8 Ajustes nombra las secciones que se pintan, en su orden",async app=>{
-      doc=await lee("DISENO.md");tab(app,"settings");const t=sub(8,"Ajustes").toLowerCase();
-      const pos=secciones(app).map(s=>t.indexOf(s.toLowerCase()));
+      doc=await lee("DISENO.md");app.ajuste();const t=sub(8,"Ajustes").toLowerCase();
+      expect(secciones(app)).toEqual(SECCIONES);const pos=secciones(app).map(s=>t.indexOf(s.toLowerCase()));
       expect(pos.every(p=>p>=0)).toBe(true);expect(pos).toEqual(pos.slice().sort((a,b)=>a-b));});
     test("§1 a §9 hablan de cobalto, no de verde",async()=>{
       doc=await lee("DISENO.md");const l=[];for(let n=1;n<=9;n++)parte(n).split("\n").forEach(x=>{if(/\bverdes?\b/i.test(x))l.push("§"+n+": "+x.slice(0,90));});

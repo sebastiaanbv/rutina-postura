@@ -580,8 +580,8 @@
   /* todas las pantallas que leen datos, y Ajustes hasta su ultima linea */
   async function recorrerTodo(app){await recorrer(app);
     app.w.openQueda();app.w.openFinish();app.w.show("history");app.w.calPick(F.fecha(0));app.w.calPick(F.fecha(3));
-    app.w.openRoutine("gym_tiron");app.w.show("settings");app.w.renderSettings();
-    expect(app.texto("#dataInfo")).toMatch(/en historial/);}
+    app.w.openRoutine("gym_tiron");
+    app.ajustes().forEach(t=>app.ajuste(t));app.ajuste("datos");expect(app.texto("#dataInfo")).toMatch(/en historial/);}
   escenario("Registros raros",F.vacio,()=>{
     /* los casos se rehacen en cada prueba: sus fechas salen de hoy */
     RAROS().forEach(([nombre],i)=>{
@@ -976,9 +976,9 @@
       expect(filas(app.w.seriesCSV()).slice(1)).toEqual([f(2)+";;"+app.ev("EX").sentadilla_goblet.name+";1;22,5;;;",f(1)+";otra;Ya no esta;1;1;2;;"]);
       expect(filas(app.w.cuerpoCSV()).slice(1)).toEqual([f(1)+";;;;;;"]);});
     test("el botón de Ajustes baja los dos archivos sin tocar ninguna clave: no cuenta como copia",async app=>{
-      app.sembrar(F.dueno);app.$('.nav .tab[data-v="settings"]').click();const antes=app.foto(),n=app.w.__descargas.length,
+      app.sembrar(F.dueno);app.ajuste("datos");const antes=app.foto(),n=app.w.__descargas.length,
         b=app.$$("#setBody button").find(x=>/hoja de cálculo/.test(x.textContent)),caja=b.closest(".field").textContent;
-      expect(caja).toContain("No sirven para restaurar la app: para eso está la copia de seguridad.");
+      expect(caja).toContain("No sirven para restaurar la app.");
       b.click();await app.hasta(()=>app.w.__descargas.length===n+2&&app.w.__descargas.slice(n).every(d=>d.texto!=null),5000,"los dos archivos");
       const d=app.w.__descargas.slice(n),h=app.w.today();expect(d.map(x=>x.nombre)).toEqual(["mi-rutina-series-"+h+".csv","mi-rutina-cuerpo-"+h+".csv"]);
       /* al leer el archivo como texto, la marca BOM ya no esta */
@@ -1849,7 +1849,7 @@
   escenario("Pesos con centésimas (mancuernas de 1,25 y 3,75 kg)",F.madre,()=>{
     const EL="elevaciones_laterales";
     test("Ajustes, guiado y corregir la serie conservan 1.25 y 3.75",async app=>{
-      app.$('.nav .tab[data-v="settings"]').click();
+      app.ajuste("material");
       app.$("#pesosDB").value="1,25 2,5 3,75";app.w.savePesosDB();
       expect(app.leer("rp_prefs").pesosDB).toEqual([1.25,2.5,3.75]);
       expect(app.$("#pesosDB").value).toBe("1.25 2.5 3.75");
@@ -2071,6 +2071,7 @@
           expect((b.textContent.match(/[Ff]otos?/g)||[])).toEqual(["foto"]);
           expect(b.querySelectorAll(".fotosola button").length).toBe(1);
           ["home","history","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect([v,/fotos?/i.test(app.texto("#"+v).replace(VER,""))]).toEqual([v,false]);});
+          app.ajustes().forEach(v=>{app.ajuste(v);expect([v,/fotos?/i.test(app.texto("#settings").replace(VER,""))]).toEqual([v,false]);});
           app.w.migrarDatos();const antes=app.foto(),n=app.w.__descargas.length;app.w.exportData();expect(aviso(app)).toMatch(/^Copia lista: /);
           await app.hasta(()=>app.w.__descargas[n].texto!=null,9000,"el archivo");
           const d=JSON.parse(app.w.__descargas[n].texto);expect(Object.keys(d).sort()).toEqual(["_app","_date","_v","store"]);

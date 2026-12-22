@@ -416,7 +416,7 @@
       w.navigator.serviceWorker.getRegistrations=()=>Promise.resolve([]);
       /* aqui no hay recarga que se lleve el doble: lo quita la prueba */
       w.fetch=(u,o)=>{pedidas.push([String(u),(o||{}).cache]);return c[1]();};
-      app.$('.nav .tab[data-v="settings"]').click();
+      app.ajuste("acerca");
       const b=app.$$("#settings button").find(x=>x.textContent.indexOf("Buscar actualización")>=0),antes=b.innerHTML;
       w.__antes=true;
       try{await w.forceUpdate(b);}finally{w.fetch=f0;}
@@ -447,7 +447,7 @@
       /* cajas sin figuras.js: se borran enteras */
       w.caches.open=()=>Promise.resolve({keys:()=>Promise.resolve([]),delete:()=>Promise.resolve(false)});
       w.navigator.serviceWorker.getRegistrations=()=>Promise.resolve([{update:()=>{buscadas.push(1);return Promise.resolve();}}]);
-      app.$('.nav .tab[data-v="settings"]').click();
+      app.ajuste("acerca");
       const b=app.$$("#settings button").find(x=>x.textContent.indexOf("Buscar actualización")>=0);
       expect(b).toBeTruthy();
       w.__antes=true;const recarga=app.cargo();b.click();

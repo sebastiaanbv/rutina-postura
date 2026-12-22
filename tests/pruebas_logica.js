@@ -1292,8 +1292,8 @@
       expect(JSON.stringify(app.ev("REGLAS"))).toBe(guarda);});
     test("cambiar el objetivo en Ajustes cambia la sugerencia en el acto, sin recargar",app=>{
       limpio(app,con("masa",{[PB]:[ses(2,40,10)]}));
-      app.$('.nav .tab[data-v="settings"]').click();
-      const boton=g=>app.$$("button.minibtn").find(b=>(b.getAttribute("onclick")||"")==="setGoalPref('"+g+"')");
+      app.ajuste("objetivo");
+      const boton=g=>app.$$("#setBody button").find(b=>(b.getAttribute("onclick")||"")==="setGoalPref('"+g+"')");
       expect(tt(app,PB,GE)).toEqual(sube425);
       boton("salud").click();
       expect(app.leer("rp_prefs").goal).toBe("salud");
