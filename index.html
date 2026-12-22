@@ -1360,7 +1360,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mrow .mv{flex:0 0 calc(26em/11);text-align:right;font-size:var(--t-xs);font-weight:var(--w-bold)}
   /* HU-46: la fila abre sus 12 semanas y las flechas del titulo cambian la que
      se ve. Las flechas, arriba: si el titulo baja de linea, no se mueven */
-  .mrow{min-height:44px;cursor:pointer}
+  .mrow[role="button"]{min-height:44px;cursor:pointer}
   .musdet{margin:var(--s2) 0 var(--s3)}
   .musnav{display:flex;align-items:flex-start;gap:var(--s2)}
   .musnav span{flex:1;min-width:0;align-self:center;overflow-wrap:anywhere}
@@ -2376,7 +2376,7 @@ const SECDOSE={
 const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],carga:["Carga 3–4×/sem","b-carga"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v44 · nota de hoy y descarga";
+const VERSION="v45 · casa y lecturas";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -2822,7 +2822,7 @@ function cuenta321(ms){const r=Math.ceil(ms/1000);if(r<1||r>=ticR)return;ticR=r;
 let tickFn=null,tEnds=0,restEnds=0;
 /* tambien la confirmacion de 300 ms de logSet: salir, retroceder o saltar
    en esa ventana la cancela, como si se saliera durante el descanso */
-function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;
+function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;$("dice").textContent="";
   if(serieTO){clearTimeout(serieTO);serieTO=null;}}
 /* al volver del segundo plano el navegador frena los intervalos: se recalcula
    contra el reloj en vez de ir restando de uno en uno */

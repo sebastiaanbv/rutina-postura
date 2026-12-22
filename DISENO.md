@@ -851,7 +851,7 @@ pasos y el consejo de ese ejercicio. Tres preguntas por ejercicio y día.
     del teléfono.
   - **Un error, cancelar o una respuesta descartada no gastan pregunta.**
 
-### En curso: v45
+### Cerrado en v45
 
 **Por qué está en tu rutina** (HU-35). El razonamiento del programa solo estaba en los comentarios del
 código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
@@ -937,6 +937,12 @@ en 10 kg aunque tus mancuernas fueran de 1 a 3, y un remo no contaba nada para e
     no lo pasa, como en los del catálogo: 2,5 con mancuernas de 1, 2 y 3 propone 2.
   - **El identificador suelto no vale.** «abdominales» también tiene once letras: hace falta el enlace.
   - **Un toque doble en «Crear y agregar» creaba dos.** Al guardar, la app se queda sorda un momento.
+
+**Dos detalles de la revisión de la v44.** Salir en los 5 s de «Cambia de lado» dejaba el aviso escrito para el
+lector de pantalla, y las filas del Calendario que no se tocan ponían la mano del ratón.
+
+Publicar v45: `VERSION` pasa a «v45 · casa y lecturas» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
 
 ### Cerrado en v44
 

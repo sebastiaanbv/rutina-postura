@@ -639,6 +639,9 @@
         app.ev("tEnds=Date.now()+(steps[stepi].seconds-6)*1000;tickFn()");expect([rotulo(),app.texto("#dice")]).toEqual([u,""]);
         /* el derecho acaba como cualquier cuenta */
         s.vacia();v.length=0;app.ev("tEnds=Date.now();tickFn()");expect(notas(s)).toEqual(FINAL);expect(v).toEqual([DESC]);
+        /* salir antes de los 5 s no deja el aviso escrito para quien recorre la página con lector */
+        app.ev("stepi=steps.findIndex(x=>x.side==='izq')");app.w.renderStep();app.w.startTimer();app.ev("tEnds=Date.now();tickFn()");
+        expect(app.texto("#dice")).toBe("Cambia de lado");app.w.clearTimer();expect(app.texto("#dice")).toBe("");
         /* y empezar por el derecho a mano no manda cambiar */
         app.w.clearTimer();app.ev("stepi=steps.findIndex(x=>x.side==='der')");app.w.renderStep();app.$("#startT").click();expect(rotulo()).toBe(u);
       }finally{callado(app,s);}});
