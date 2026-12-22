@@ -51,9 +51,13 @@
   async function exportar(app){const n=app.w.__descargas.length;app.w.exportData();
     await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,5000,"el archivo de la copia");
     return app.w.__descargas[n];}
-  function importar(app,texto){app.w.__respuestaConfirm=true;
+  /* con datos en el telefono, la app pregunta en su hoja (HU-67): Reemplazar */
+  function importar(app,texto){
     const f=new app.w.File([texto],"copia.json",{type:"application/json"}),input={files:[f],value:"copia.json"};
-    app.w.importData(input);return input;}
+    app.w.importData(input);
+    (async()=>{await app.hasta(()=>app.texto("#planTitle")==="Importar una copia"&&app.$("#planov").classList.contains("show"),4000,"la hoja de importar");
+      app.$$("#planBody button").find(b=>b.textContent.indexOf("Reemplazar")>=0).click();})();
+    return input;}
   /* sondeo de lo que lanza iaPedir: el tipo del IaError, o "ok" */
   async function tipo(p){try{await p;return "ok";}catch(e){return e&&e.tipo||String(e);}}
   const pedido=o=>Object.assign({sistema:"Sistema fijo de prueba.",estable:"Catalogo estable.",variable:"Texto variable.",
@@ -178,8 +182,10 @@
         await app.hasta(()=>ultimoToast(app).indexOf("No cupo")>=0,5000,"el aviso de no cupo");}
       finally{S.setItem=orig;}
       expect(iaClaves().map(k=>[k,localStorage.getItem(k)])).toEqual(antes);
-      importar(app,d.texto);
+      await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"que se cierre la hoja");
+      const recarga=app.cargo();importar(app,d.texto);
       await app.hasta(()=>ultimoToast(app).indexOf("Datos importados")>=0,5000,"el aviso de importado");
+      await recarga;await app.listo();
       expect(iaClaves().map(k=>[k,localStorage.getItem(k)])).toEqual(antes);
       await app.arrancar(conIA(F.dueno,{},{ia_gasto:{mes:mes(0),usd:1,llamadas:1,por_funcion:{}}}));
       app.w.__respuestaConfirm=true;app.w.wipe();app.w.__respuestaConfirm=false;
@@ -425,8 +431,9 @@
       app.$('#planBody .planopt[data-id="'+id+'"]').click();
       expect("evitar" in app.leer("rp_prefs")).toBe(false);
       app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"que se cierre la hoja");
-      importar(app,d.texto);
+      const recarga=app.cargo();importar(app,d.texto);
       await app.hasta(()=>ultimoToast(app).indexOf("Datos importados")>=0,5000,"el aviso de importado");
+      await recarga;await app.listo();
       expect(app.leer("rp_prefs").evitar).toEqual([id]);});
   });
 
