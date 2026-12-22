@@ -184,7 +184,9 @@
     w.perfE=(id,rec)=>({m:"e1",v:w.bestE1(id,rec)});
     try{return await fn();}finally{w.perfE=orig;}}
   const quita=(o,...c)=>{const x=Object.assign({},o);c.forEach(k=>delete x[k]);return x;};
-  const sinCamposHU17=c=>Object.assign({},c,{ov:Object.assign({},c.ov,{detalle:c.ov.detalle.map(d=>quita(d,"m"))}),
+  /* y sostiene, que la revision del Sprint 2 (M5) anade a overloadIndex: lo
+     que en salud se mantiene en el tope. Midiendo como v35 vale 0 */
+  const sinCamposHU17=c=>Object.assign({},c,{ov:Object.assign(quita(c.ov,"sostiene"),{detalle:c.ov.detalle.map(d=>quita(d,"m"))}),
     st:c.st.map(x=>quita(x,"m","mejor"))});
   /* los bloques de Progreso que HU-17 cambia: la tarjeta de la sobrecarga y,
      entero, el radar de estancamiento (en casa aparece) */
@@ -204,6 +206,7 @@
         /* en e1RM, todo lo medido va en e1RM */
         expect(r.calculos.ov.detalle.filter(d=>d.m!=="e1")).toEqual([]);
         expect(r.calculos.st.filter(d=>d.m!=="e1")).toEqual([]);
+        expect(r.calculos.ov.sostiene).toBe(0);
         const c=sinCamposHU17(r.calculos);
         Object.keys(ref.calculos).forEach(k=>expect({[k]:c[k]}).toEqual({[k]:ref.calculos[k]}));
         expect(Object.keys(r.calculos).sort()).toEqual(Object.keys(ref.calculos).sort());
@@ -224,6 +227,8 @@
         expect(ovReps.length).toBeGreaterThan(0);
         ovReps.forEach(d=>expect({id:d.id,sinPeso:sinPeso(d.id,2)}).toEqual({id:d.id,sinPeso:true}));
         expect([c.ov.prog,c.ov.total]).toEqual([R.ov.prog+ovReps.filter(d=>d.ok).length,R.ov.total+ovReps.length]);
+        /* en salud (madre) las dos de banda se quedan en su tope: sostienen (M5) */
+        expect(c.ov.sostiene).toBe(nombre==="madre"?2:0);
         expect(r.visible.join(" ")).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+"%");
         /* estancado: lo de v35 sigue igual; lo nuevo, en reps y sin peso */
         const stE1=c.st.filter(x=>x.m==="e1"),stReps=c.st.filter(x=>x.m==="reps");
@@ -264,5 +269,217 @@
         expect(app.foto()).toEqual(antes);
         expect(JSON.stringify(L)).toBe(localStorage.getItem("rp_logs")||"{}");});
     });
+  });
+
+  /* ---- arreglos de la revision cruzada del Sprint 2 (paquete B) ----
+     Lo que mide Progreso: que se cuenta en reps (cuentaEnReps), el techo sin
+     carga en el radar (enTechoSinCarga), la vuelta tras dos fallos sin poder
+     bajar el peso (inicioTramo), la pausa larga y el sostener de salud en la
+     sobrecarga, su texto con cada objetivo, el veredicto que baja, el
+     consejo del radar segun la medida de sus filas y lo que la app propone
+     mantener. Fechas relativas (F.fecha): nada depende del dia */
+  escenario("Progreso · arreglos de la revisión del Sprint 2 (paquete B)",F.vacio,()=>{
+    const reg=(n,k,s)=>({date:F.fecha(n),sets:s.map((x,i)=>({w:x[0],reps:x[1],t:F.momento(n,18,i).getTime()})),
+        k:k,t:F.momento(n,18,0).getTime()}),
+      veces=(n,w,reps)=>Array.from({length:n},()=>[w,reps]),
+      con=(goal,logs,extra)=>Object.assign({rp_prefs:goal?{goal:goal}:{},rp_logs:logs},extra||{}),
+      limpio=(app,datos)=>{app.reiniciarMemoria();app.sembrar(datos||{});},
+      ids=a=>a.map(x=>x.id),
+      /* lo que sigue a un titulo de Progreso, recien pintado */
+      tarjeta=(app,tit)=>{app.w.renderProgress();
+        const t=app.$$("#progBody .grouptitle").find(x=>x.textContent.indexOf(tit)>=0);return t?t.nextElementSibling:null;},
+      texto=el=>el?el.textContent.replace(/\s+/g," ").trim():"",
+      PB="press_banca_db",GE="gym_empuje",PH="press_hombro_db",FA="salud_fuerza_a",FB="salud_fuerza_b",
+      FP="flexiones_pared",RBa="remo_banda",RD="remo_db",SS="sentadilla_silla",CF="cuello_flexion_supina",CR="cuello_rostro";
+
+    test("cuentaEnReps: en reps solo cuenta lo de carga que no es sinPasarTope (D1)",app=>{limpio(app);
+      const EX=app.ev("EX");let n=0;
+      Object.keys(EX).forEach(id=>{const e=EX[id];n++;
+        expect({id:id,cuenta:app.w.cuentaEnReps(id)}).toEqual({id:id,cuenta:e.tag==="carga"&&!e.sinPasarTope});});
+      expect(n).toBeGreaterThan(50);
+      [FP,RBa,"abduccion_banda",SS,"fondos_paralelas"].forEach(id=>expect(app.w.cuentaEnReps(id)).toBe(true));
+      [CF,"chin_tuck","cuello_extension_manual","sentadilla_aire","no_existe"].forEach(id=>expect(app.w.cuentaEnReps(id)).toBe(false));});
+    test("la sobrecarga y el radar no miden en reps lo de postura y cuello ni lo marcado sinPasarTope (D1)",app=>{
+      const sube=k=>[reg(6,k,veces(2,0,10)),reg(2,k,veces(2,0,12))],
+        cae=k=>[reg(40,k,[[0,12],[0,11]]),reg(30,k,veces(2,0,11)),reg(20,k,[[0,12],[0,10]]),reg(10,k,veces(2,0,10))];
+      /* la flexion cervical de 10 a 12 no es progreso de fuerza; las flexiones en la pared, si */
+      limpio(app,con("masa",{[CF]:sube(CR),[FP]:sube(FA)}));
+      const o=app.w.overloadIndex(9);
+      expect(ids(o.detalle)).toEqual([FP]);
+      expect([o.prog,o.total]).toEqual([1,1]);
+      /* y con la misma caida el radar marca el remo con banda y no la flexion cervical */
+      limpio(app,con("masa",{[CF]:cae(CR),[RBa]:cae(FB)}));
+      expect(ids(app.w.stalled())).toEqual([RBa]);
+      const fila=texto(tarjeta(app,"Estancado"));
+      expect(fila).toContain("Remo con banda");expect(fila).not.toContain("Flexión cervical");
+      /* sinPasarTope deja fuera de la cuenta en reps tambien lo de carga */
+      const EX=app.ev("EX");EX[FP].sinPasarTope=true;
+      try{limpio(app,con("masa",{[FP]:sube(FA)}));
+        expect(app.w.overloadIndex(9).total).toBe(0);
+        expect(app.w.cuentaEnReps(FP)).toBe(false);}
+      finally{delete EX[FP].sinPasarTope;}
+      expect(app.w.cuentaEnReps(FP)).toBe(true);
+      /* con peso se mide en e1RM, como en v36, sea lo que sea */
+      limpio(app,con("masa",{[CF]:[reg(6,CR,veces(2,2,10)),reg(2,CR,veces(2,2,12))]}));
+      expect(ids(app.w.overloadIndex(9).detalle)).toEqual([CF]);});
+
+    test("el radar se salta lo sin carga en tope+2 o mas y lo marcado sinPasarTope (M3, enTechoSinCarga)",app=>{
+      const L=(id,k,a)=>({[id]:a.map(([n,r])=>reg(n,k,veces(2,0,r)))});
+      expect(app.w.repRange(FP)).toEqual([8,12]);
+      /* flexiones en la pared: 15 y luego tres en 14. La app ya propone
+         mantener 14 y hacerlo mas dificil: seguirla no es estancarse */
+      limpio(app,con("masa",L(FP,FA,[[40,15],[30,14],[20,14],[10,14]])));
+      expect(app.w.todayTarget(FA,FP).masDificil).toBe(true);
+      expect(app.w.stalled()).toEqual([]);
+      expect(app.w.enTechoSinCarga(FP,reg(10,FA,veces(2,0,14)))).toBe(true);
+      /* por debajo del techo sigue marcando: 13 y luego tres en 12 */
+      limpio(app,con("masa",L(FP,FA,[[40,13],[30,12],[20,12],[10,12]])));
+      expect(ids(app.w.stalled())).toEqual([FP]);
+      expect(app.w.enTechoSinCarga(FP,reg(10,FA,veces(2,0,13)))).toBe(false);
+      /* lo que declara carga, aunque vaya a 0 kg, no es sin carga: marca */
+      limpio(app,con("masa",L(SS,FA,[[40,15],[30,14],[20,14],[10,14]])));
+      expect(ids(app.w.stalled())).toEqual([SS]);
+      expect(app.w.enTechoSinCarga(SS,reg(10,FA,veces(2,0,14)))).toBe(false);
+      /* sinPasarTope: la app se queda en el tope, sea cual sea la cifra */
+      [6,10,14].forEach(r=>expect(app.w.enTechoSinCarga("cuello_extension_manual",reg(10,CR,veces(2,0,r)))).toBe(true));
+      const EX=app.ev("EX");EX[FP].sinPasarTope=true;
+      try{limpio(app,con("masa",L(FP,FA,[[40,13],[30,12],[20,12],[10,12]])));expect(app.w.stalled()).toEqual([]);}
+      finally{delete EX[FP].sinPasarTope;}});
+
+    test("inicioTramo corta tras dos fallos cuando la app no pudo bajar el peso (M4)",app=>{
+      const casa=(goal,logs,extra)=>Object.assign({rp_prefs:Object.assign({pesosDB:[1,2,3]},goal?{goal:goal}:{}),rp_logs:logs},extra||{}),
+        S=(id,k,w,a)=>({[id]:a.map(([n,r])=>reg(n,k,veces(2,w,r)))}),
+        tramo=id=>app.w.inicioTramo(id,app.w.loadLogs()[id],app.w.reglaObjetivo()),
+        /* una sesion buena, dos por debajo del minimo y tres que siguen la propuesta */
+        seis=[[36,10],[29,6],[22,6],[15,8],[8,8],[1,8]],dos=[[5,6],[2,6]],
+        why=(id,k)=>app.w.todayTarget(k,id).why;
+      expect(app.w.repRange(PH)).toEqual([8,12]);
+      /* 1 kg es la mas ligera de 1-2-3; con 2 kg, bajar a 1 es demasiado; sin carga, variante mas facil */
+      [[PH,FA,1,"ya es lo más ligero"],[PH,FA,2,"bajar es demasiado"],[FP,FA,0,"prueba una variante algo más fácil"]].forEach(([id,k,w,dice])=>{
+        limpio(app,casa("masa",S(id,k,w,dos)));expect(why(id,k)).toContain(dice);
+        ["masa","salud"].forEach(g=>{limpio(app,casa(g,S(id,k,w,seis)));
+          expect({id:id,w:w,g:g,tramo:tramo(id),st:app.w.stalled()}).toEqual({id:id,w:w,g:g,tramo:3,st:[]});});});
+      /* si la app pudo bajar (40 → 37,5) y se siguio con 40, no hay vuelta: marca */
+      limpio(app,con("masa",S(PB,GE,40,[[5,5],[2,5]])));expect(why(PB,GE)).toContain("baja a 37.5 kg");
+      limpio(app,con("masa",S(PB,GE,40,[[36,8],[29,5],[22,5],[15,6],[8,6],[1,6]])));
+      expect([tramo(PB),ids(app.w.stalled())]).toEqual([0,[PB]]);
+      /* con molestia en una de las dos la app no propuso volver: tampoco corta */
+      limpio(app,casa("masa",S(PH,FA,1,seis),{rp_pain:{[PH]:[F.fecha(22)]}}));
+      expect([tramo(PH),ids(app.w.stalled())]).toEqual([0,[PH]]);
+      /* ni con reserva 3+ en la ultima de las dos: la app pidio +2, no volver */
+      const L=S(PH,FA,1,seis);L[PH][2].sets[0].rir=3;
+      limpio(app,casa("masa",L));
+      expect([tramo(PH),ids(app.w.stalled())]).toEqual([0,[PH]]);});
+
+    test("la sobrecarga no compara a través de una pausa larga (M5)",app=>{
+      const L=(a,b,dias)=>({[PB]:[reg(2+dias,GE,veces(4,a[0],a[1])),reg(2,GE,veces(4,b[0],b[1]))]}),
+        ov=()=>{const o=app.w.overloadIndex(9);return [o.prog,o.total];};
+      /* masa: con 21 dias entre las dos se comparan; con 22 (paron), no */
+      limpio(app,con("masa",L([40,8],[37.5,6],21)));expect(ov()).toEqual([0,1]);
+      limpio(app,con("masa",L([40,8],[37.5,6],22)));expect(ov()).toEqual([0,0]);
+      limpio(app,con("masa",L([40,8],[40,9],22)));expect(ov()).toEqual([0,0]);
+      limpio(app,con("masa",L([40,8],[40,9],21)));expect(ov()).toEqual([1,1]);
+      /* salud: 14 y 15 */
+      limpio(app,con("salud",L([40,8],[37.5,6],14)));expect(ov()).toEqual([0,1]);
+      limpio(app,con("salud",L([40,8],[37.5,6],15)));expect(ov()).toEqual([0,0]);});
+    test("en salud, mantenerse en el tope es sostener: ni progreso ni en el total; en masa, como siempre (M5)",app=>{
+      const L={[RBa]:[reg(8,FB,veces(2,0,12)),reg(2,FB,veces(2,0,12))],[RD]:[reg(8,FB,veces(2,2,12)),reg(2,FB,veces(2,2,12))],
+        [FP]:[reg(8,FA,veces(2,0,10)),reg(2,FA,veces(2,0,12))],[PB]:[reg(8,GE,veces(4,40,8)),reg(2,GE,veces(4,40,8))]},
+        ov=()=>{const o=app.w.overloadIndex(9);return [o.prog,o.total,o.sostiene];};
+      limpio(app,con("masa",L));expect(ov()).toEqual([1,4,0]);
+      expect(texto(tarjeta(app,"Sobrecarga"))).not.toContain("Mantienes");
+      /* las dos que se quedan en 12, su tope, salen del total; llegar al tope
+         subiendo (las flexiones, de 10 a 12) es progreso */
+      limpio(app,con("salud",L));expect(ov()).toEqual([1,2,2]);
+      expect(ids(app.w.overloadIndex(9).detalle).sort()).toEqual([FP,PB].sort());
+      const c=tarjeta(app,"Sobrecarga");
+      expect(texto(c.querySelector(".ct"))).toBe("Progresaste en 1 de 2");
+      expect(texto(c)).toContain("Mantienes 2 ejercicios en el tope del rango.");
+      /* por encima del tope tambien; y si solo hay eso, lo dice en vez de pedir mas sesiones */
+      limpio(app,con("salud",{[RBa]:[reg(8,FB,veces(2,0,14)),reg(2,FB,veces(2,0,13))]}));expect(ov()).toEqual([0,0,1]);
+      expect(texto(tarjeta(app,"Sobrecarga"))).toBe("Mantienes 1 ejercicio en el tope del rango: mantener también cuenta.");
+      limpio(app,con("masa",{[RBa]:[reg(8,FB,veces(2,0,14)),reg(2,FB,veces(2,0,13))]}));expect(ov()).toEqual([0,1,0]);});
+
+    test("con salud y menos del 40 %, «Mantener también cuenta…»; el radar, solo si tiene filas (D2)",app=>{
+      /* tres que repiten sin estar en el tope: 0 de 3 */
+      const L={[PB]:[reg(8,GE,veces(4,40,8)),reg(2,GE,veces(4,40,8))],[RD]:[reg(8,FB,veces(2,2,10)),reg(2,FB,veces(2,2,10))],
+          [FP]:[reg(8,FA,veces(2,0,10)),reg(2,FA,veces(2,0,10))]},
+        /* y una que baja del mejor tres veces (fuera de los 9 dias): fila en el radar con los dos objetivos */
+        radar=Object.assign({[RBa]:[reg(40,FB,veces(2,0,11)),reg(30,FB,veces(2,0,10)),reg(20,FB,veces(2,0,10)),reg(12,FB,veces(2,0,10))]},L),
+        frase=()=>texto(tarjeta(app,"Sobrecarga").querySelector(".cs"));
+      limpio(app,con("salud",L));
+      expect(app.w.overloadIndex(9).pct).toBe(0);expect(app.w.stalled()).toEqual([]);
+      expect(frase()).toMatch(/^Mantener también cuenta/);
+      expect(frase()).not.toMatch(/radar|Por debajo/);
+      limpio(app,con("salud",radar));
+      expect(ids(app.w.stalled())).toEqual([RBa]);
+      expect(frase()).toMatch(/^Mantener también cuenta.* Mira el radar de abajo antes de forzar\.$/);
+      /* en masa la frase es la de siempre, y tampoco remite a un radar vacio */
+      limpio(app,con("masa",L));
+      expect(app.w.stalled()).toEqual([]);
+      expect(frase()).toBe("Por debajo de lo esperable.");
+      limpio(app,con("masa",radar));
+      expect(ids(app.w.stalled())).toEqual([RBa]);
+      expect(frase()).toBe("Por debajo de lo esperable. Mira el radar de abajo antes de forzar.");
+      /* de 40 % para arriba, con los dos objetivos, las de siempre */
+      limpio(app,con("salud",{[PB]:L[PB],[FP]:[reg(8,FA,veces(2,0,10)),reg(2,FA,veces(2,0,11))]}));
+      expect(frase()).toBe("Ritmo normal. La franja marcada es lo esperable en un intermedio.");});
+
+    test("el veredicto del índice de fuerza tiene su rama de descenso (D3)",app=>{limpio(app);
+      const V=(n,p,kgw,o)=>app.w.veredictoFuerza({idx:n},p==null?null:{idx:p},kgw==null?null:{kgw:kgw},o),
+        BM="Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.",
+        BS="Tu fuerza baja: descansa bien y sigue con constancia, sin forzar.";
+      [0,0.2,null].forEach(k=>expect(V(90,100,k,"masa")).toBe(BM));
+      /* perdiendo peso en masa manda ese aviso, como antes: es la causa probable */
+      expect(V(90,100,-0.2,"masa")).toBe("Estás perdiendo peso: en fase de masa eso frena la ganancia.");
+      [0,0.2,-0.2,null].forEach(k=>expect(V(90,100,k,"salud")).toBe(BS));
+      expect(BS).not.toMatch(/masa|comida|grasa/i);
+      /* el umbral es el de subir, al reves: mas de un punto */
+      expect(V(99,100,0,"masa")).toBe("Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord.");
+      expect(V(98.9,100,0,"masa")).toBe(BM);
+      expect(V(99,100,0,"salud")).toBe("Fuerza estable: lo importante es la constancia.");
+      expect(V(98.9,100,0,"salud")).toBe(BS);
+      /* en Progreso, con un indice que baja de verdad: 45 kg hace un mes, 38 ahora */
+      limpio(app,con("masa",{[PB]:[60,50,40].map(n=>reg(n,GE,veces(4,40,8))).concat([reg(30,GE,veces(4,45,8)),reg(2,GE,veces(4,38,8))])}));
+      const now=app.w.strengthIdx(null),prev=app.w.strengthIdx(app.w.dOffset(28));
+      expect(!!prev&&now.idx<prev.idx-1).toBe(true);
+      app.w.renderProgress();
+      expect(app.texto("#progBody .hverd")).toBe(BM);
+      expect(app.texto("#progBody .heroP .delta")).toMatch(/^↓/);
+      app.sembrar(con("salud",app.leer("rp_logs")));app.w.renderProgress();
+      expect(app.texto("#progBody .hverd")).toBe(BS);});
+
+    test("el consejo del radar: variante más fácil en las filas de reps, y «(en los de peso)» si hay de las dos (D7)",app=>{
+      const n=[40,30,20,10],
+        banda=[[[0,12]],[[0,11]],[[0,12]],[[0,10]]].map((x,i)=>reg(n[i],FB,x)),
+        manc=[[[2,12]],[[2,11]],[[2,12]],[[2,10]]].map((x,i)=>reg(n[i],FB,x)),
+        consejo=()=>texto(tarjeta(app,"Estancado").querySelector(".callout")),
+        ini="Subir el descanso a 180 s · añadir una serie unas semanas · ",fin=" · o cambiar al ejercicio alterno desde su ficha.";
+      /* solo de peso: el texto de siempre, byte a byte */
+      limpio(app,{rp_logs:{[RD]:manc}});
+      expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir"+fin);
+      limpio(app,{rp_logs:{[RBa]:banda}});
+      expect(app.w.stalled().map(x=>x.m)).toEqual(["reps"]);
+      expect(consejo()).toBe(ini+"pasar a una variante más fácil"+fin);
+      limpio(app,{rp_logs:{[RBa]:banda,[RD]:manc}});
+      expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir (en los de peso) · pasar a una variante más fácil (en los sin peso)"+fin);});
+
+    test("el radar no marca lo que la app propone mantener: las marcas mantiene y masDificil (paquete A)",app=>{
+      /* el paquete A marca mantiene o masDificil donde la app ya no puede
+         subir («ya haces N con tu mancuerna más pesada»). La marca puede
+         venir en la sesion registrada o en su serie; vale la de la ultima */
+      const n=[40,30,20,10],a=[12,11,12,10],
+        L=(donde,campo,serie)=>({[RD]:a.map((r,i)=>{const x=reg(n[i],FB,veces(2,2,r));
+          if(i===donde){if(serie)x.sets[0][campo]=true;else x[campo]=true;}return x;})});
+      limpio(app,{rp_logs:L(-1)});expect(ids(app.w.stalled())).toEqual([RD]);
+      ["mantiene","masDificil"].forEach(m=>{
+        limpio(app,{rp_logs:L(3,m)});expect({m:m,st:app.w.stalled()}).toEqual({m:m,st:[]});
+        expect(tarjeta(app,"Estancado")).toBe(null);
+        limpio(app,{rp_logs:L(3,m,true)});expect({m:m,serie:true,st:app.w.stalled()}).toEqual({m:m,serie:true,st:[]});
+        /* en una sesion de antes no: manda lo que la app propone ahora */
+        limpio(app,{rp_logs:L(1,m)});expect(ids(app.w.stalled())).toEqual([RD]);});
+      /* una marca a false es no traerla */
+      const x=L(3,"mantiene");x[RD][3].mantiene=false;limpio(app,{rp_logs:x});
+      expect(ids(app.w.stalled())).toEqual([RD]);});
   });
 })();

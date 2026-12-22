@@ -55,6 +55,15 @@
         toHaveLength:n=>ok(real!=null&&real.length===n,"esperaba largo "+n+", llego "+(real==null?real:real.length)+": "+fmt(real))};};
     const o=api(false);o.not=api(true);return o;}
 
+  /* ---- reloj anclado ----
+     El arnes y la app (prelude.js toma de aqui el mismo desfase) marcan hoy a
+     las 12:00 locales y avanzan desde ahi, sea la hora que sea al correr: una
+     prueba no puede pasar de dia ni caer en ayer por la hora de la corrida.
+     La que necesita otra hora la pone ella (app.enZona, Pruebas.conReloj) */
+  const desfaseReloj=(()=>{const d=new Date(),t=d.getTime();d.setHours(12,0,0,0);return d.getTime()-t;})();
+  G.Date=(Base=>class extends Base{constructor(...a){if(a.length)super(...a);else super(Base.now()+desfaseReloj);}
+    static now(){return Base.now()+desfaseReloj;}})(G.Date);
+
   /* ---- utilidades de tiempo ---- */
   const espera=ms=>new Promise(r=>setTimeout(r,ms||0));
   async function hasta(cond,ms,que){const fin=Date.now()+(ms||5000);
@@ -196,7 +205,9 @@
   const res={terminado:false,inicio:new Date().toISOString(),agente:navigator.userAgent,pruebas:[],errores_arnes:[]};
   G.addEventListener("error",e=>{res.errores_arnes.push(String(e.message)+" @ "+(e.filename||"").split("/").pop()+":"+e.lineno);publicar();});
   G.addEventListener("unhandledrejection",e=>{const r=e.reason;res.errores_arnes.push("promesa: "+(r&&r.message||r));publicar();});
-  function publicar(){let el=document.getElementById("results");
+  /* reloj_ms: el reloj (virtual en run.py) que lleva gastado el arnes, para
+     ver si se acerca al presupuesto aunque no termine */
+  function publicar(){res.reloj_ms=Math.round(performance.now());let el=document.getElementById("results");
     if(!el){el=document.createElement("script");el.type="application/json";el.id="results";document.body.appendChild(el);}
     el.textContent=JSON.stringify(res).replace(/</g,"\\u003c");
     const ul=document.getElementById("lista");if(!ul)return;
@@ -210,9 +221,12 @@
 
   async function correr(){const t0=performance.now();
     const filtro=(new URLSearchParams(location.search).get("filtro")||"").toLowerCase();
+    const elige=e=>e.pruebas.filter(p=>!filtro||(e.nombre+" › "+p.nombre).toLowerCase().indexOf(filtro)>=0);
+    /* lo que va a correr: si el arnes no termina, run.py lista lo que falto */
+    res.plan=[];escenarios.forEach(e=>elige(e).forEach(p=>res.plan.push(e.nombre+" › "+p.nombre)));
     publicar();
     for(const e of escenarios){
-      const sel=e.pruebas.filter(p=>!filtro||(e.nombre+" › "+p.nombre).toLowerCase().indexOf(filtro)>=0);
+      const sel=elige(e);
       if(!sel.length)continue;
       let fallo=null;app.marcarErrores();const ta=performance.now();
       try{await app.arrancar(e.semilla);await espera(150);}catch(err){fallo=err;}
@@ -243,6 +257,6 @@
     res.errores_sueltos=G.__erroresApp.filter(e=>!e.visto).map(e=>e.tipo+": "+e.msg.split("\n")[0]);
     res.terminado=true;res.duracion_ms=Math.round(performance.now()-t0);publicar();}
 
-  G.Pruebas={escenario:escenario,test:test,expect:expect,app:app,correr:correr,espera:espera,hasta:hasta,tiempoReal:tiempoReal,conReloj:conReloj};
+  G.Pruebas={escenario:escenario,test:test,expect:expect,app:app,correr:correr,espera:espera,hasta:hasta,tiempoReal:tiempoReal,conReloj:conReloj,desfaseReloj:desfaseReloj};
   G.escenario=escenario;G.test=test;G.expect=expect;
 })(window);

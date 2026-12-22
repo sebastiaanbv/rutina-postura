@@ -23,6 +23,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections import Counter
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -50,8 +51,9 @@ MARCA = "__pruebas"
 PRELUDIO = b'<script src="tests/prelude.js"></script>'
 RETENER = "/__retener"            # ver Manejador.retener
 RETENER_MAX_S = 30                # tope real de una retencion, por si nadie la suelta
-PRESUPUESTO_VIRTUAL_MS = 240000   # tiempo virtual del navegador para todo el arnes
-TIEMPO_REAL_S = 240               # tope real por navegador antes de rendirse
+PRESUPUESTO_VIRTUAL_MS = 900000   # tiempo virtual del navegador para todo el arnes
+TIEMPO_REAL_S = 600               # tope real por navegador antes de rendirse (la CI da 15 min)
+AVISO_PRESUPUESTO = 0.7           # avisa al pasar esta parte del presupuesto virtual
 
 faltantes = []   # rutas que el servidor no encontro (404): una app rota por un archivo
 
@@ -117,8 +119,8 @@ def levantar_servidor():
 
 
 def correr_navegador(exe, url):
-    """Devuelve (resultados | None, detalle). Perfil temporal nuevo: sin service
-    worker ni localStorage de corridas anteriores."""
+    """Devuelve (resultados | None, detalle, agoto_el_tope). Perfil temporal
+    nuevo: sin service worker ni localStorage de corridas anteriores."""
     perfil = tempfile.mkdtemp(prefix="mirutina-pruebas-")
     cmd = [exe, "--headless=new", "--disable-gpu", "--no-first-run",
            "--no-default-browser-check", "--disable-extensions", "--disable-sync",
@@ -134,9 +136,9 @@ def correr_navegador(exe, url):
         p = subprocess.run(cmd, capture_output=True, timeout=TIEMPO_REAL_S)
         salida = p.stdout.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
-        return None, "no respondio en %d s" % TIEMPO_REAL_S
+        return None, "no respondio en %d s" % TIEMPO_REAL_S, True
     except OSError as e:
-        return None, "no arranco: %s" % e
+        return None, "no arranco: %s" % e, False
     finally:
         for _ in range(5):   # el navegador suelta el perfil con un poco de retraso
             shutil.rmtree(perfil, ignore_errors=True)
@@ -145,13 +147,13 @@ def correr_navegador(exe, url):
             time.sleep(0.5)
     m = re.search(r'<script type="application/json" id="results">(.*?)</script>', salida, re.S)
     if not m:
-        return None, "el DOM volcado no trae resultados (%d bytes de salida)" % len(salida)
+        return None, "el DOM volcado no trae resultados (%d bytes de salida)" % len(salida), False
     # el contenido de un <script> se vuelca crudo, sin entidades: el arnes ya
     # escapa "<" como < para que nada cierre la etiqueta antes de tiempo
     try:
-        return json.loads(m.group(1)), ""
+        return json.loads(m.group(1)), "", False
     except ValueError as e:
-        return None, "resultados ilegibles: %s" % e
+        return None, "resultados ilegibles: %s" % e, False
 
 
 def imprimir(res, exe, segundos):
@@ -176,6 +178,17 @@ def imprimir(res, exe, segundos):
     extra = []
     if not res.get("terminado"):
         extra.append("el arnes no termino (subir PRESUPUESTO_VIRTUAL_MS o buscar una prueba colgada)")
+        # lo planeado que no aparece; la primera es la que estaba corriendo
+        hechas = Counter("%s › %s" % (p["escenario"], p["nombre"]) for p in pruebas)
+        faltan = []
+        for x in res.get("plan", []):
+            if hechas[x]:
+                hechas[x] -= 1
+            else:
+                faltan.append(x)
+        if faltan:
+            extra.append("no llegaron a correr (%d), la primera es la que corria:\n   %s" % (
+                len(faltan), "\n   ".join(faltan)))
     for e in res.get("errores_arnes", []):
         extra.append("error del arnes: " + e)
     for e in res.get("errores_sueltos", []):
@@ -184,8 +197,16 @@ def imprimir(res, exe, segundos):
         extra.append("archivos no encontrados (404): " + ", ".join(sorted(set(faltantes))))
     for e in extra:
         print("\n!! " + e)
-    print("\n%d pruebas · %d ok · %d fallan · %d omitidas · %.1f s · %s" % (
-        len(pruebas), len(ok), len(fallas), len(omit), segundos, Path(exe).name))
+    # el reloj virtual que gasto el arnes: si se acerca al presupuesto, la
+    # siguiente prueba que se anada puede dejarlo sin terminar
+    reloj = ""
+    if res.get("reloj_ms") is not None:
+        reloj = " · reloj virtual %d de %d s" % (res["reloj_ms"] // 1000, PRESUPUESTO_VIRTUAL_MS // 1000)
+        if res["reloj_ms"] > AVISO_PRESUPUESTO * PRESUPUESTO_VIRTUAL_MS:
+            print("\n!! aviso: el arnes gasto el %d %% del reloj virtual; sube PRESUPUESTO_VIRTUAL_MS en tests/run.py" % (
+                100 * res["reloj_ms"] // PRESUPUESTO_VIRTUAL_MS))
+    print("\n%d pruebas · %d ok · %d fallan · %d omitidas · %.1f s%s · %s" % (
+        len(pruebas), len(ok), len(fallas), len(omit), segundos, reloj, Path(exe).name))
     return not fallas and not extra and len(pruebas) > 0
 
 
@@ -224,7 +245,11 @@ def main():
     t0 = time.time()
     for exe in candidatos:
         faltantes.clear()
-        res, detalle = correr_navegador(exe, url)
+        res, detalle, agoto = correr_navegador(exe, url)
+        if res is None and agoto:
+            # ese navegador ya gasto el tiempo: otro mas no cabe en el de la CI
+            print("%s: %s; no pruebo otro navegador." % (Path(exe).name, detalle))
+            break
         if res is None:
             print("%s: %s; pruebo con el siguiente navegador." % (Path(exe).name, detalle))
             continue
