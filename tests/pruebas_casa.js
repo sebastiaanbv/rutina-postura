@@ -41,6 +41,34 @@
       await app.espera(320);boton(app,CAMBIA).click();app.w.openRoutine(A);
       expect(!!app.$('#routine .ex[data-ex="'+FX+'"]')).toBe(true);expect(!!app.$('#routine .ex[data-ex="'+FP+'"]')).toBe(false);
       app.reiniciarMemoria();});
+    test("lo que llega nuevo a una rutina de casa empieza ligero, nunca en 10 kg por mancuerna, y con un consejo de casa",async app=>{
+      const W=app.w,R=app.ev("ROUTINES"),EX=app.ev("EX"),casa=Object.keys(R).filter(k=>R[k].group==="Casa");
+      const va=(k,id,prefs)=>{app.reiniciarMemoria();app.sembrar(Object.assign(F.vacio(),{rp_prefs:prefs}));return W.suggestLoad(id,k).w;};
+      expect(va(B,RIN,{goal:"salud"})).toBe(2);expect(va(B,RIN,{goal:"salud",pesosDB:[1,2,3]})).toBe(2);
+      ["salud","masa"].forEach(goal=>casa.forEach(k=>[].concat(...Object.values(R[k].swaps)).filter(id=>EX[id].load===true)
+        .forEach(id=>expect([k,id,va(k,id,{goal})<=3]).toEqual([k,id,true]))));
+      /* en el gimnasio y con masa, como siempre */
+      expect([va(GT,RIN,{goal:"masa"}),va("postura_completa",RIN,{goal:"masa"}),va("postura_completa",RIN,{goal:"salud"})]).toEqual([10,10,1]);
+      await abre(app,llenas(B,RB,2,12),B,RB);app.$$("#guided .techo .exact").find(b=>/^Cambiar a/.test(b.textContent.trim())).click();
+      expect(paso(app)).toEqual([RIN,1]);expect(app.ev("curW")).toBe(2);
+      await abre(app,llenas(A,FP,2,12),A,FP);boton(app,CAMBIA).click();
+      expect(app.texto("#guided .coachtip")).toBe(EX[FX].coachCasa);expect(EX[FX].coachCasa).not.toMatch(/press|hack/);app.reiniciarMemoria();});
+    test("la variante más difícil no pide menos peso del que ya se movía",async app=>{
+      const SS="sentadilla_silla",GO="sentadilla_goblet",va=(w,prefs)=>{app.reiniciarMemoria();
+        app.sembrar(Object.assign(F.vacio(),{rp_prefs:Object.assign({goal:"salud"},prefs),rp_logs:w==null?{}:{[SS]:[reg(2,A,[12,12],w)]}}));return app.w.suggestLoad(GO,A).w;};
+      expect([va(null),va(0),va(3),va(3,{pesosDB:[1,2,3]}),va(4,{pesosDB:[1,2,3]})]).toEqual([2,2,3,3,3]);app.reiniciarMemoria();});
+    test("con la serie temporal del radar en marcha no se ofrece otra, que la volvería fija; ni en un calentamiento",async app=>{
+      const con=until=>Object.assign({rp_swaps:{[GT]:{remo_maquina:RI}}},until?{rp_doses:{[GT]:{[RI]:{sets:4,until}}}}:{});
+      await abre(app,llenas(GT,RI,3,12,"masa",con(null)),GT,RI);expect(techo(app)).toEqual([SERIE]);
+      await abre(app,llenas(GT,RI,3,12,"masa",con(F.fecha(-20))),GT,RI);expect(techo(app)).toEqual([]);
+      expect(app.leer("rp_doses")[GT][RI]).toEqual({sets:4,until:F.fecha(-20)});
+      const R=app.ev("ROUTINES");let n=0;Object.keys(R).filter(k=>/^gym_/.test(k)).forEach(k=>R[k].warm.forEach(id=>{n++;
+        expect([k,id,!!app.w.escalon(k,id,app.w.dose(k,id)).serie]).toEqual([k,id,false]);}));expect(n).toBeGreaterThan(3);app.reiniciarMemoria();});
+    test("la variante que pide un aparato desmarcado en «Tu material» no se propone",async app=>{
+      await abre(app,llenas(B,RB,2,12,"salud"),B,RB);const p=app.leer("rp_prefs");
+      app.w.localStorage.setItem("rp_prefs",JSON.stringify(Object.assign(p,{equipo:["banda","silla","wall"]})));app.reiniciarMemoria();
+      await abre(app,()=>Object.assign(llenas(B,RB,2,12,"salud")(),{rp_prefs:p}),B,RB);
+      expect(techo(app)).toEqual([BANDA]);expect(porque(app)).toContain("Usa una banda más dura");app.reiniciarMemoria();});
     test("el toque doble en «Cambiar a…» no llega a la pantalla nueva: ni registra ni vuelve a cambiar",async app=>{
       await abre(app,llenas(A,FP,2,12),A,FP);const b=boton(app,CAMBIA),r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
       b.click();const d=app.doc.elementFromPoint(x,y);if(d)d.click();app.$("#guided .gbtn.go").click();

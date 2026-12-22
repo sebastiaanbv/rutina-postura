@@ -2123,6 +2123,7 @@ extension_triceps_sobrecabeza_polea:{name:"Extensión de tríceps sobre la cabez
 face_yoga:{name:"Face yoga (facial)",tag:"opcional",type:"reps",sets:1,reps:10,rest:0,
   steps:["Sonríe con labios cerrados y sube las mejillas.","Coloca los dedos suave sobre las mejillas como resistencia.","Mantén 5 s y relaja. Movimientos suaves."]},
 flexiones:{name:"Flexiones de pecho",tag:"carga",type:"reps",sets:2,reps:12,rest:40,load:false,unit:"kg",coach:"Calentamiento suave, sin llegar al fallo. Si sustituye al press: 4 series duras con pies elevados.",
+  coachCasa:"Es el paso que sigue a la pared. Si no salen limpias, vuelve a ella.",
   steps:["Apoya las manos bajo los hombros","Baja el pecho con los codos cerca","Empuja hasta extender sin arquear"]},
 flexiones_inclinadas:{name:"Flexiones inclinadas en barra",tag:"calent",type:"reps",sets:1,reps:12,rest:20,load:false,unit:"kg",coach:"Cuanto más alta la barra, más fácil. No busques fallar.",
   steps:["Manos en la barra a la altura de la cadera.","Cuerpo recto, baja el pecho hasta rozar la barra.","Codos a cuarenta y cinco grados; empuja alejando la barra."]},
@@ -2216,6 +2217,7 @@ sentadilla_aire:{name:"Sentadilla al aire",tag:"calent",type:"reps",sets:1,reps:
 sentadilla_bulgara:{name:"Sentadilla búlgara",tag:"opcional",type:"reps_side",sets:3,reps:10,rest:90,load:true,unit:"kg",coach:"Extra: 10 por pierna, torso algo inclinado para cargar el glúteo.",
   steps:["Coloca el pie trasero sobre un banco o paso detrás de ti; el delantero a distancia de brazo.","Baja flexionando la rodilla delantera hasta que el muslo esté paralelo al suelo.","Empuja con el talón delantero y sube; completa todas las reps antes de cambiar de pierna."]},
 sentadilla_goblet:{name:"Sentadilla goblet",tag:"carga",type:"reps",sets:2,reps:10,rest:45,load:true,unit:"kg",coach:"Calentamiento con peso ligero, solo para entrar en rango antes de la hack.",
+  coachCasa:"Como sentarte en la silla, con la mancuerna pegada al pecho. Empieza con poco peso.",
   steps:["Sujeta la mancuerna vertical contra el pecho","Baja la cadera manteniendo el pecho erguido","Empuja con los talones para volver arriba"]},
 sentadilla_silla:{name:"Sentarse y levantarse",tag:"carga",type:"reps",sets:2,reps:12,rest:45,load:true,unit:"kg",startKg:0,coach:"Sin peso hasta que las 12 salgan cómodas; luego una mancuerna al pecho.",
   steps:["De pie frente a una silla, pies al ancho de cadera y punteras algo abiertas.","Baja la cadera atrás en tres segundos hasta tocar el asiento sin sentarte del todo.","Empuja con los talones para subir, exhalando, y aprieta los glúteos arriba."]},
@@ -2371,7 +2373,7 @@ const GROUPS=[{"keys": ["postura_completa", "postura_movilidad"], "title": "Post
 const SECDOSE={
 "gym_empuje": {"remo_maquina": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_tiron": {"elevaciones_laterales": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_pierna": {"elevaciones_laterales": {"sets": 2}, "pec_deck_inverso": {"sets": 2}},
 "salud_fuerza_a": {"gato_camello": {"reps": 8}, "circulos_brazos": {"reps": 12}, "press_hombro_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "dead_bug": {"sets": 2, "rest": 25}, "flexor_cadera": {"sets": 1}, "elevacion_pantorrilla": {"sets": 2, "rest": 30, "startKg": 2}, "pec_puerta": {"sets": 1}},
-"salud_fuerza_b": {"gato_camello": {"reps": 8}, "extension_toracica": {"sets": 1}, "peso_muerto_rumano_db": {"sets": 2, "rest": 45, "startKg": 3}, "remo_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "elevaciones_laterales": {"sets": 2, "rest": 40, "startKg": 1}, "trapecio_superior": {"sets": 1}, "extension_triceps_db": {"sets": 2, "rest": 40, "startKg": 1}},
+"salud_fuerza_b": {"gato_camello": {"reps": 8}, "extension_toracica": {"sets": 1}, "peso_muerto_rumano_db": {"sets": 2, "rest": 45, "startKg": 3}, "remo_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "remo_inclinado": {"startKg": 2}, "elevaciones_laterales": {"sets": 2, "rest": 40, "startKg": 1}, "trapecio_superior": {"sets": 1}, "extension_triceps_db": {"sets": 2, "rest": 40, "startKg": 1}},
 "salud_equilibrio": {"wall_angels": {"sets": 1}, "dead_bug": {"sets": 2, "rest": 25}}
 };
 const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],carga:["Carga 3–4×/sem","b-carga"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
@@ -3436,14 +3438,17 @@ function mergeCustom(){const all=loadCustom();Object.keys(all).forEach(id=>{cons
   if(c.zona&&MUSCGOAL[c.zona]!=null)m[c.zona]=1;
   otros.forEach(z=>{if(MUSCGOAL[z]!=null)m[z]=.5;});
   if(Object.keys(m).length)MUSC[id]=m;else delete MUSC[id];});}
-/* con que peso arranca uno propio que no lo dice. El de siempre son 10 kg, y asi
-   siguen los que ya existian (sin «de», la rutina desde la que se creo). Los
+/* con que peso arranca el que no lo dice. El de siempre son 10 kg, y asi siguen
+   los propios que ya existian (sin «de», la rutina desde la que se creo). Los
    nuevos, en la mancuerna mas ligera que hay (availDB); y sin lista, los creados
    desde una rutina de casa, en el arranque mas bajo de esa rutina o, si no
-   declara ninguno, de las de casa */
-function arranquePropio(id,k){const de=(EX[id]||{}).de,l=de?availDB(id,k):null;
+   declara ninguno, de las de casa. Uno del catalogo que llega a una rutina de casa
+   (un cambio, un agregado), igual: con 10 kg en cada mano no se estrena nada. Y
+   con objetivo salud, en cualquiera que no sea del gimnasio */
+function arranquePropio(id,k){const e=EX[id]||{},deCasa=r=>(ROUTINES[r]||{}).group==="Casa",
+    de=e.custom?e.de:deCasa(k)||(ROUTINES[k]&&GYMKEYS.indexOf(k)<0&&goalPref()==="salud")?k:null,l=e.custom&&de?availDB(id,k):null;
   if(l)return Math.min.apply(null,l);
-  if(!de||ROUTINES[de].group!=="Casa")return 10;
+  if(!de||(e.custom&&!deCasa(de)))return 10;
   const kgs=r=>Object.values(SECDOSE[r]||{}).map(x=>x.startKg).filter(x=>x>0),
     casa=kgs(de).length?[de]:Object.keys(ROUTINES).filter(r=>ROUTINES[r].group==="Casa");
   return Math.min.apply(null,casa.reduce((a,r)=>a.concat(kgs(r)),[10]));}
@@ -4807,8 +4812,10 @@ function suggestLoad(id,k){const e=EX[id]||{},kk=k!=null?k:curRoutine,d=dose(kk,
   /* primera vez: con el salto declarado, el peso real que no pasa del de
      arranque, y nunca menos de una placa (startKg:0 sigue siendo sin peso).
      Con la lista de mancuernas, la mas pesada que no pasa del arranque, o la
-     mas ligera si ninguna cabe: nunca una que no hay */
-  const ini=d.startKg!=null?d.startKg:arranquePropio(id,kk),lst=availDB(id,kk);
+     mas ligera si ninguna cabe: nunca una que no hay. La variante mas dificil
+     (HU-40) no baja del peso que ya se movia en el que deja: seria un paso atras */
+  const har=(ROUTINES[kk]||{}).harder||{},deja=lastLog(Object.keys(har).find(x=>har[x]===id)),
+    ini=Math.max(d.startKg!=null?d.startKg:arranquePropio(id,kk),deja&&d.startKg!==0?Number((deja.sets[0]||{}).w)||0:0),lst=availDB(id,kk);
   if(!ll)return {w:loaded?(ini>0?(lst?(lst.filter(v=>v<=ini+1e-9).pop()||lst[0])
       :Math.max(incFor(id,kk),roundDownTo(id,ini,kk))):ini):0,reps:tgt,why:"Objetivo del programa: "+tgt+" repeticiones"};
   /* con historial solo llega aqui un ejercicio sin tipo de carga declarado
@@ -5831,7 +5838,7 @@ function fichaEjercicio(s){
     <summary>${ic("bulb","sm")} Cómo se hace</summary>
     <div class="exinfo-b">
     ${panelZona(s.id)}
-    ${(EX[s.id]&&EX[s.id].coach)?`<div class="coachtip">${ic("bulb","xs")} ${esc(EX[s.id].coach)}</div>`:``}
+    ${consejo(curRoutine,s.id)}
     ${porQue(curRoutine,s.id)}
     ${caveat}${opt}
     <ul class="glist">${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
@@ -8299,12 +8306,14 @@ function ponBanda(id,f){const p=loadPrefs(),b=Object.assign({},campoSess(p,"band
   if(Object.keys(b).length)p.banda=b;else delete p.banda;return jset("rp_prefs",p);}
 /* el siguiente escalon de id en k: {alt} la variante mas dificil que declara la
    rutina (harder), si pasa el mismo filtro que todo lo que se propone (los que no
-   haces, molestias, vetos); {banda} si se hace con banda, una mas dura; {serie}
-   en masa, una serie mas sobre las del programa, y una sola vez */
+   haces, molestias, vetos) y hay con que hacerla (Tu material): aqui la propone la
+   app; {banda} si se hace con banda, una mas dura; {serie} en masa, una serie mas
+   sobre las del programa, y una sola vez: ni en un calentamiento ni con la del
+   radar en marcha (HU-45), que ya es esa y tiene fecha de fin */
 function escalon(k,id,d){const h=((ROUTINES[k]||{}).harder||{})[id],o=h?origenDe(k,id):null,e=EX[id]||{},r={};
-  if(o&&delPrograma(k,o)===id&&sePropone(k,o)(h))r.alt=h;
+  if(o&&delPrograma(k,o)===id&&sePropone(k,o)(h)&&aptoEquipo(h))r.alt=h;
   if((ZONAS[id]||{}).eq==="banda")r.banda=true;
-  if(!r.alt&&!r.banda&&reglaObjetivo().objetivo!=="salud"&&e.tag==="carga"&&d.sets<=progDose(k,id).sets)r.serie=true;
+  if(!r.alt&&!r.banda&&reglaObjetivo().objetivo!=="salud"&&e.tag==="carga"&&!d.hasta&&!warmIds()[id]&&d.sets<=progDose(k,id).sets)r.serie=true;
   return r;}
 /* Objetivo de hoy: una meta de proceso resoluble hoy, no un resultado lejano.
    Las ramas van en este orden y gana la primera: 1 primera vez · 2 molestia
@@ -9272,8 +9281,12 @@ function fichaCierra(){const f=ficha;if(!f)return;ficha=null;
 /* ---- HU-38: la ficha desde «Agregar ejercicio», sobre su lista ----
    Como se hace y, si ya lo has hecho, lo mismo que en Progreso. Abrirla no
    guarda nada: agrega el boton, que la cierra a ella y a la lista */
+/* la frase de entrenador; en una rutina de casa, la suya si la tiene: la otra
+   habla del gimnasio */
+function consejo(k,id){const e=EX[id]||{},t=((ROUTINES[k]||{}).group==="Casa"&&e.coachCasa)||e.coach;
+  return t?`<div class="coachtip">${ic("bulb","xs")} ${esc(t)}</div>`:"";}
 function fichaAgregar(k,id,LOGS){const e=EX[id]||{},v=vidInfo(id),n=porFecha(LOGS[id]).length;
-  return panelZona(id)+(e.coach?`<div class="coachtip">${ic("bulb","xs")} ${esc(e.coach)}</div>`:"")+(e.caveat?avisoFlojo():"")
+  return panelZona(id)+consejo(k,id)+(e.caveat?avisoFlojo():"")
     +`<ul class="glist">${(e.steps||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`
     +(v?`<div><button type="button" class="vbtn" onclick="fichaVideo(true)">${ic("play","sm solid")} Ver video</button></div>
       <div id="fvid" class="videobox${v.vert?" vert":""}"></div>
@@ -9381,10 +9394,15 @@ function queSumar(m){const salud=goalPref()==="salud",no=noHaces(),l=[],
     routineBuckets(k,SIEMPRE).ent.forEach(x=>{const mas=dose(k,x.id,true).sets-progDose(k,x.id).sets;
       if(parte(x.id)===1&&EX[x.id].load===true&&libre(x.id)&&mas<SUMA_MAX)l.push({k:k,id:x.id,o:mas});});});
   return l.sort((a,b)=>a.o-b.o)[0]||null;}
-/* bajo «Tu punto debil»: si lo que falta es programa o sesiones. Sin plan, nada */
-function porQueDebil(o){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return "";
+/* la media es de cuatro semanas con la de hoy a medias. Antes de culpar a las
+   sesiones: si se empezo hace menos, o si las cuatro de antes, enteras, llegaban */
+function faltaPorque(o,logs){const l=Object.values(logs).reduce((a,x)=>a.concat((x||[]).map(r=>r.date)),[]).filter(d=>FECHA.test(d)).sort();
+  if(l[0]>weekStart(4))return "de que aún no hay cuatro semanas completas";
+  return [1,2,3,4].reduce((s,n)=>s+(seriesSemana(n,logs)[o.key]||0),0)/4>=o.goal-1e-9?"de que esta semana va a medias":"de sesiones no hechas";}
+/* bajo «Tu punto debil»: si lo que falta es programa, semanas o sesiones. Sin plan, nada */
+function porQueDebil(o,logs){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return "";
   const n=plannedSets(o.key),r=Math.round(n*10)/10;
-  if(n>=o.goal){const por=["de sesiones no hechas"];
+  if(n>=o.goal){const por=[faltaPorque(o,logs)];
     if(plannedSets(o.key,true)<o.goal)por.push("de antes de sumar series");
     if(descargas().some(d=>d.from<=today()&&d.to>=weekStart(3)))por.push("de la semana de descarga");
     const u=por.pop();return '<div class="cmas">Tu programa ya cubre '+o.name+'; el déficit viene '+(por.length?por.join(", ")+" o ":"")+u+'.</div>';}
@@ -9428,7 +9446,7 @@ function progMusculos(c){const logs=c.logs,MG=muscGoal(),
     +(musSem?'semana del '+(+lun.slice(8,10))+' '+MESES[+lun.slice(5,7)-1].slice(0,3):'esta semana')+'</h2>'
     +fl(1,"left","Semana anterior")+fl(-1,"right","Semana siguiente")+'</div>';
   if(worst&&falta(worst)>1){const m=Math.round(hoy(worst).avg*10)/10;
-    b+='<div class="callout" id="debil" tabindex="-1">Tu punto débil: <b>'+(MUSCNAME[worst]||worst)+'</b> — '+fmtC(m)+' '+plural(m,"serie","series")+'/semana, objetivo '+MG[worst]+'.'+porQueDebil({key:worst,name:MUSCNAME[worst]||worst,goal:MG[worst]})+'</div>';}
+    b+='<div class="callout" id="debil" tabindex="-1">Tu punto débil: <b>'+(MUSCNAME[worst]||worst)+'</b> — '+fmtC(m)+' '+plural(m,"serie","series")+'/semana, objetivo '+MG[worst]+'.'+porQueDebil({key:worst,name:MUSCNAME[worst]||worst,goal:MG[worst]},logs)+'</div>';}
   muscles=muscles.concat(con(ver).filter(k=>muscles.indexOf(k)<0));
   if(!muscles.length)return b+tarjetaVacia('Sin series de fuerza '+(musSem?'esa semana':'esta semana')+' ni en las tres anteriores.',musSem?'':botonLlenar())+'</div>';
   const doce=muscles.some(k=>musAbiertos[k])?Array.from({length:MUS_SEMANAS},(x,i)=>MUS_SEMANAS-1-i).map(n=>({date:weekStart(n),m:seriesSemana(n,logs)})):[];
