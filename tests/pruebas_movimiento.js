@@ -353,13 +353,16 @@
     test("si el visto pasa por la hoja de otra rutina a medias, la siguiente se busca al cerrarla; y entrar al guiado por ella vuelve igual",async app=>{
       try{const w=app.w;
         for(const visto of [true,false]){const l=abre(app);
-          w.openRoutine("gym_tiron");w.toggleCheck(w.effList("gym_tiron")[0],0);w.openRoutine(K);
-          const v=await vistas(app,()=>cuadros(app,async pasa=>{w.scrollTo({top:900,behavior:"instant"});await app.espera(60);
+          /* la otra a medias, con los cuadros ya en la mano: si no, lo que desliza
+             ese visto se queda a medias y mueve lo que aqui se mide */
+          const v=await cuadros(app,async pasa=>{w.openRoutine("gym_tiron");w.toggleCheck(w.effList("gym_tiron")[0],0);await llega(app,pasa);await app.espera(60);
+            expect(restos(app)).toEqual([]);w.openRoutine(K);
+          return await vistas(app,async()=>{w.scrollTo({top:900,behavior:"instant"});await app.espera(60);
             if(visto)marca(app,l[0]);else w.startRoutine(l[0]);
             expect(app.$("#planov").classList.contains("show")).toBe(true);await app.espera(60);w.conflictSave();
             if(!visto){expect(app.activa()).toBe("guided");w.markCheck(K,l[0],true);w.history.back();}
             await app.hasta(()=>!app.$("#planov").classList.contains("show")&&app.activa()==="routine",3000,"volver a la rutina");
-            await app.espera(150);if(visto)expect(w.scrollY).toBe(900);pasa();await llega(app,pasa);await app.espera(60);}));
+            await app.espera(150);if(visto)expect(w.scrollY).toBe(900);pasa();await llega(app,pasa);await app.espera(60);});});
           expect(v).toEqual([[l[1],"nearest",visto&&!R?"smooth":"auto"]]);expect(restos(app)).toEqual([]);
           expect([aLaVista(app,l[1]),w.history.scrollRestoration]).toEqual([true,"auto"]);expect(fila(app,l[0]).classList.contains("checked")).toBe(true);}
       }finally{fin(app);}});
