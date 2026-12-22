@@ -52,6 +52,8 @@
       .concat(json===undefined?[]:[{type:"text",text:typeof json==="string"?json:JSON.stringify(json)}]),
     stop_reason:o.stop||"end_turn",stop_details:o.detalles||null,usage:o.usage||{input_tokens:1200,output_tokens:300}};};
   const tab=(app,v)=>app.$('.nav .tab[data-v="'+v+'"]').click();
+  /* como con el teclado: con el foco en el boton que se toca */
+  const enfocaYtoca=b=>{b.focus({preventScroll:true});b.click();};
   const boton=(app,txt,sel)=>app.$$((sel||"#setBody")+" button").find(b=>b.textContent.replace(/\s+/g," ").trim().indexOf(txt)>=0);
   const ultimoToast=app=>app.texto("#toast");
   async function exportar(app){const n=app.w.__descargas.length;app.w.exportData();
@@ -1110,6 +1112,12 @@
       /* sin red, lo ya dicho se queda */
       sinRed(app,true);try{expect(puntosFin(app)).toHaveLength(1);}finally{sinRed(app,false);}});
 
+    test("al pedirlo, cancelarlo y llegar, el foco se queda en su bloque (HU-59)",async app=>{
+      await hastaFin(app,conIA(F.dueno));await app.espera(30);const esta=n=>expect([n,cajaFin(app).contains(app.doc.activeElement)]).toEqual([n,true]);
+      falsa(app,()=>new Promise(()=>{}));enfocaYtoca(botonFin(app));await app.espera(30);esta("pidiendo");
+      enfocaYtoca(boton(app,"Cancelar","#iaFinBox"));await app.espera(30);esta("cancelado");
+      falsa(app,com());enfocaYtoca(botonFin(app));await app.hasta(()=>app.ev("iaF.fase")==="listo",3000,"el comentario");await app.espera(30);esta("contestado");});
+
     test("también al terminar desde la hoja «Finalizar rutina» y al cerrar la de otro día, con los datos de esa sesión",async app=>{
       await app.arrancar(conIA(F.dueno));app.w.openRoutine(K);app.ev("joinSessionLog('"+K+"',null)");app.w.apuntaSerie(PB,26,8,null,null);
       app.w.openFinish();app.w.confirmFinish();
@@ -1165,6 +1173,17 @@
       await hay(conIA(F.dueno),true);
       sinRed(app,true);try{expect(cajaRev(app).innerHTML).toBe("");}finally{sinRed(app,false);}
       expect(!!boton(app,"Revisar mis series","#iaRevCaja")).toBe(true);});
+
+    test("al pedirla, al llegar, con «Aplicar», «Ahora no» y la vuelta atrás, el foco se queda en la revisión y la página no se mueve (HU-59)",async app=>{
+      await verRev(app,conIA(F.dueno));await app.espera(30);const d=app.doc.documentElement;let y=0;
+      const toca=async(b,n)=>{suelta(app);b.focus({preventScroll:true});y=app.w.scrollY;enfocaYtoca(b);await app.espera(30);expect([n,cajaRev(app).contains(app.doc.activeElement)]).toEqual([n,true]);
+        /* abajo del todo, un bloque mas corto si puede recortar el desplazamiento */
+        expect([n,Math.abs(app.w.scrollY-Math.min(y,d.scrollHeight-d.clientHeight))<2]).toEqual([n,true]);};
+      let llega=null;falsa(app,()=>new Promise(r=>{llega=r;}));await toca(boton(app,"Revisar mis series","#iaRevCaja"),"pedida");
+      const s=app.w.dose(GP,HS).sets;llega(rev([prop(K,PB,4,5),prop(GP,HS,s,s+1)]));await app.hasta(()=>filasRev(app).length>0,3000,"las propuestas");await app.espera(30);
+      expect(cajaRev(app).contains(app.doc.activeElement)).toBe(true);
+      await toca(accion(app,0,"Aplicar"),"aplicada");await toca(accion(app,0,"Volver a las sugeridas"),"vuelta atrás");
+      await toca(accion(app,0,"Aplicar"),"aplicada otra vez");while(boton(app,"Ahora no","#iaRevCaja"))await toca(boton(app,"Ahora no","#iaRevCaja"),"ahora no");});
 
     test("una vez por semana: pedida, no se vuelve a ofrecer hasta la semana siguiente, y se conserva al cerrar la app",async app=>{
       const f=await revisa(app,conIA(F.dueno),[prop(K,PB,4,5)]);
@@ -1713,6 +1732,19 @@
       app.ev("iaCierreT=-Infinity");libre(app);boton(app,"Volver a la de siempre","#routine").click();
       expect(app.w.ponRecorte(K,0)).toBe(true);expect(ejes(app)).toContain(x.id);expect(ejes(app)).not.toContain(por);expect(app.$("#routine .adaptada")).toBe(null);});
 
+    test("cambiado y luego quitado el nuevo, «Volver a la de siempre» trae el original; si no cabe, todo sigue como estaba",async app=>{
+      await enSesion(app);const antes=ejes(app);
+      expect(app.w.adaptaHoy(K,{a:"cambiar",id:TS,o:TS,por:TD,series:3})).toBe(true);expect(app.w.adaptaHoy(K,{a:"quitar",id:TD,o:TS})).toBe(true);
+      expect(ejes(app)).not.toContain(TD);expect(ejes(app)).not.toContain(TS);app.w.openRoutine(K,true);
+      const vuelve=()=>{app.ev("iaCierreT=-Infinity");libre(app);boton(app,"Volver a la de siempre","#routine").click();},foto=app.foto();
+      const P=app.w.Storage.prototype,orig=P.setItem;let n=0;
+      /* falla a mitad: la segunda vez que se guarda la sesion */
+      P.setItem=function(k,x){if(k==="rp_session"&&++n===2)throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,x);};
+      try{vuelve();}finally{P.setItem=orig;}
+      expect(n).toBeGreaterThan(1);expect(app.texto("#toast")).toContain("la sesión sigue adaptada");expect(app.foto().rp_session).toEqual(foto.rp_session);
+      vuelve();expect(app.texto("#toast")).toBe("Hoy, tu rutina de siempre.");
+      expect(ejes(app)).toEqual(antes);const s=app.leer("rp_session");expect([s.adapt,s.swapHoy]).toEqual([undefined,undefined]);expect(app.$("#routine .adaptada")).toBe(null);});
+
     test("con molestia y las series ya subidas, bajar a la cifra de siempre queda en esa cifra",async app=>{
       await enSesion(app,conIA(F.dueno,null,{rp_pain:{[PB]:[f(1)]}}));const base=app.w.dose(K,PB).sets;app.w.ensureSess(K,"guided");
       const s=app.leer("rp_session");s.dosis={[PB]:base+1};localStorage.setItem("rp_session",JSON.stringify(s));expect(dosis(app,PB).sets).toBe(base+1);
@@ -1942,6 +1974,81 @@
       const f=await pregunta(app,"¿Cómo bajo?",tec("Deja dos repeticiones en reserva."));expect(turnos(app)).toHaveLength(0);
       expect(f.llamadas[0].b.messages[0].content[1].text).toContain("Objetivo: salud y mantenimiento.");
       await pregunta(app,"¿Cómo bajo?",tec("Despacio y sin prisa."));expect(turnos(app)).toHaveLength(1);});
+  });
+
+  /* ==== la politica de contenido (CSP) del index.html ====
+     Que nada de lo que la app usa choca con ella lo mira toda la suite: el
+     preludio anota cada choque como error. Aqui, lo que tiene que chocar */
+  escenario("Seguridad · la página solo habla con la API de Claude",F.dueno,()=>{
+    const FUERA="https://fuera.invalid/robo";
+    /* las directivas del meta de un documento, {nombre:[valores]} */
+    const politica=html=>{const d=new DOMParser().parseFromString(html,"text/html"),m=d.querySelectorAll('meta[http-equiv="Content-Security-Policy"]');
+      expect(m).toHaveLength(1);const o={};
+      m[0].content.split(";").map(x=>x.trim().split(/\s+/)).filter(x=>x[0]).forEach(x=>{o[x[0]]=x.slice(1);});
+      return {o:o,antes:!Array.from(d.querySelectorAll("script,link,style")).some(e=>e.compareDocumentPosition(m[0])&4)};};
+    /* lo que la politica corta mientras corre fn: [[directiva, origen]] */
+    const choques=async(app,fn)=>{const l=[],v=e=>l.push([e.effectiveDirective,/^\w+:/.test(e.blockedURI)?new URL(e.blockedURI).origin:e.blockedURI]);
+      app.doc.addEventListener("securitypolicyviolation",v);
+      try{await fn();await app.espera(60);}finally{app.doc.removeEventListener("securitypolicyviolation",v);}return l;};
+    const vistos=app=>{const l=app.erroresNuevos().map(e=>e.tipo);app.marcarErrores();return l;};
+
+    test("la política va en el archivo, por delante de todo, sin comodines ni eval; la servida a las pruebas solo añade eval",async app=>{
+      const disco=await fetch("../index.html",{cache:"no-store"}).then(r=>r.text()),p=politica(disco),o=p.o;
+      expect(p.antes).toBe(true);
+      expect(o["default-src"]).toEqual(["'self'"]);
+      expect(o["connect-src"]).toEqual(["'self'","https://api.anthropic.com"]);
+      ["form-action","base-uri","object-src"].forEach(d=>expect([d,o[d]]).toEqual([d,["'none'"]]));
+      const video=new URL(app.w.embed(app.w.vidInfo("press_banca_db"))).origin;
+      expect(o["frame-src"]).toEqual([video]);expect(video).toBe("https://www.youtube-nocookie.com");
+      expect(o["img-src"].slice().sort()).toEqual(["'self'","blob:","data:"]);
+      expect(o["script-src"].slice().sort()).toEqual(["'self'","'unsafe-inline'"]);
+      Object.keys(o).forEach(d=>o[d].forEach(v=>expect([d,v,/\*|^https?:$|unsafe-eval/.test(v)]).toEqual([d,v,false])));
+      const servida=politica(await fetch("../index.html?__pruebas=1",{cache:"no-store"}).then(r=>r.text())).o;
+      expect(servida["script-src"].filter(v=>v!=="'unsafe-eval'")).toEqual(o["script-src"]);
+      delete servida["script-src"];delete o["script-src"];expect(servida).toEqual(o);});
+
+    test("una petición a otro dominio no sale, se haga como se haga",async app=>{
+      const w=app.w,d=app.doc,pon=(t,o)=>{const e=Object.assign(d.createElement(t),o);d.body.appendChild(e);return e;};
+      const casos=[
+        ["fetch","connect-src",()=>w.fetch(FUERA,{method:"POST",mode:"no-cors",body:"x"}).then(()=>{throw new Error("salio");},()=>{})],
+        ["XHR","connect-src",()=>{const x=new w.XMLHttpRequest();x.open("POST",FUERA);x.send("x");}],
+        ["sendBeacon","connect-src",()=>w.navigator.sendBeacon(FUERA,"x")],
+        ["WebSocket","connect-src",()=>{try{new w.WebSocket("wss://fuera.invalid/robo");}catch(e){}}],
+        ["imagen","img-src",()=>{new w.Image().src=FUERA+"?x";}],
+        ["script","script-src-elem",()=>pon("script",{src:FUERA})],
+        ["hoja de estilo","style-src-elem",()=>pon("link",{rel:"stylesheet",href:FUERA})],
+        ["marco","frame-src",()=>pon("iframe",{src:FUERA})],
+        /* en la misma pagina: una ventana nueva sin toque la para antes el navegador */
+        ["formulario","form-action",()=>pon("form",{action:FUERA,method:"post"}).submit()]];
+      const n=d.body.childElementCount;
+      for(const [que,directiva,fn] of casos){const l=await choques(app,fn);
+        expect([que,l]).toEqual([que,[[directiva,directiva==="connect-src"&&que==="WebSocket"?"wss://fuera.invalid":"https://fuera.invalid"]]]);}
+      while(d.body.childElementCount>n)d.body.lastElementChild.remove();
+      /* y cada choque lo anota el preludio: si la app chocara, su prueba falla */
+      const l=vistos(app);expect(l.filter(t=>t==="csp")).toHaveLength(casos.length);
+      expect(l.filter(t=>t!=="csp"&&t!=="recurso")).toEqual([]);});
+
+    test("el asistente sigue llegando a su dirección, y las fotos y la copia no chocan",async app=>{
+      /* la direccion que pide el SDK de verdad, con un fetch de mentira */
+      const Anthropic=(await import("../vendor/anthropic-sdk-1.24.0.js")).default;let url=null;
+      const c=new Anthropic({apiKey:CLAVE,dangerouslyAllowBrowser:true,maxRetries:0,fetch:async u=>{url=String(u);
+        return new Response(JSON.stringify(resp({a:5})),{status:200,headers:{"content-type":"application/json"}});}});
+      await c.messages.create({model:"claude-opus-5-6",max_tokens:1,messages:[{role:"user",content:"x"}]});
+      expect(new URL(url).origin).toBe("https://api.anthropic.com");
+      /* same-origin: a otro origen el navegador la corta el, sin salir a la red,
+         pero despues de mirar la politica */
+      const pide=u=>()=>app.w.__fetchReal(u,{mode:"same-origin"}).then(()=>{throw new Error("salio");},()=>{});
+      expect(await choques(app,pide(url))).toEqual([]);
+      expect(await choques(app,pide(FUERA))).toEqual([["connect-src","https://fuera.invalid"]]);
+      expect(vistos(app)).toEqual(["csp"]);
+      const cv=app.doc.createElement("canvas");cv.width=cv.height=2;
+      const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg")),u=app.w.URL.createObjectURL(blob);
+      for(const src of [u,cv.toDataURL(),"icon-192-v25.png"])
+        expect(await choques(app,()=>new Promise((si,no)=>{const im=new app.w.Image();im.onload=si;im.onerror=()=>no(new Error("no se ve "+src.slice(0,20)));im.src=src;}))).toEqual([]);
+      app.w.URL.revokeObjectURL(u);
+      const n=app.w.__descargas.length;app.w.exportData();
+      await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,5000,"el archivo de la copia");
+      expect(!!JSON.parse(app.w.__descargas[n].texto).store.rp_logs).toBe(true);});
   });
 
   escenario("Asistente · la app sin asistente funciona igual (HU-06a)",F.dueno,()=>{

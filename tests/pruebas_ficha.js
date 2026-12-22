@@ -32,7 +32,7 @@
   /* mas peso y, con el mismo, mas repeticiones */
   const mejor=ss=>ss.slice().sort((a,b)=>b.w-a.w||b.reps-a.reps)[0];
   /* HU-42: con mancuernas, el peso de cada una; en lo de un lado, las reps de cada lado */
-  const serie=(app,id,s)=>(s.w>0?num(s.w)+(app.ev("ZONAS")[id].eq==="mancuerna"?" kg c/u × ":" kg × ")+s.reps:s.reps+(s.reps===1?" rep":" reps"))+(app.ev("EX")[id].type==="reps_side"?" por lado":"");
+  const serie=(app,id,s)=>(s.w>0?num(s.w)+(app.w.porMancuerna(id)?" kg c/u × ":" kg × ")+s.reps:s.reps+(s.reps===1?" rep":" reps"))+(app.ev("EX")[id].type==="reps_side"?" por lado":"");
   const reg=(n,...s)=>({date:F.fecha(n),k:"gym_empuje",t:F.momento(n,18,30).getTime(),sets:s.map(x=>({w:x[0],reps:x[1]}))});
   const visto=n=>({date:F.fecha(n),k:"gym_empuje",sets:[],checked:true});
   const masa=(L,x)=>Object.assign({rp_logs:L,rp_prefs:{goal:"masa"}},x),salud=(L,x)=>masa(L,Object.assign({rp_prefs:{goal:"salud"}},x));
@@ -261,11 +261,11 @@
         /* la ficha apilo una pagina y su cierre la quito */
         expect(n).toEqual({mas:1,menos:1});});}finally{app.w.history.scrollRestoration="auto";}});
 
-    test("Escape sin la ficha abierta no hace nada, y en otra hoja tampoco",async app=>{
+    /* hasta v46 Escape solo cerraba la ficha; desde HU-59, cualquier hoja (las demas, en pruebas_accesibilidad.js) */
+    test("Escape sin ninguna hoja abierta no hace nada, y en otra hoja la cierra a ella sola",async app=>{
       ir(app,F.dueno());const esc=()=>app.doc.body.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
       esc();await app.espera(80);expect(app.activa()).toBe("progress");
-      tab(app,"home");app.w.openPlan(0);esc();await app.espera(80);expect(hoja(app)).toBe(true);
-      app.w.closePlan();await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja del plan");expect(app.activa()).toBe("home");});
+      tab(app,"home");app.w.openPlan(0);oye(app);esc();await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja del plan");expect(app.activa()).toBe("home");});
 
     test("un toque doble en la fila abre una ficha, y en «Cerrar» no vuelve una pantalla más ni abre la de debajo",async app=>{
       ir(app,F.dueno());const f=filas(app)[0];await pasos(app,async n=>{
@@ -279,6 +279,30 @@
       /* y pasado ese momento, la ficha se vuelve a abrir */
       oye(app);filas(app)[1].click();expect(hoja(app)).toBe(true);});});
 
+    /* deudas: por encima de 12 repeticiones no se estima, y la curva las pintaba como 0 kg */
+    test("«Fuerza est.»: una sesión de más de 12 repeticiones no baja la curva a cero, y se dice cuántas no salen",app=>{
+      const L=[reg(20,[20,8]),reg(15,[16,15],[16,14]),reg(10,[20,10]),reg(2,[20,12])],e=(w,r)=>Math.round(w*(1+r/30)*10)/10,
+        x=()=>txt(app.$("#planBody .exprog")),ve=l=>{ir(app,masa({press_banca_db:l},{rp_prefs:{goal:"masa",chartMetric:"e1rm"}}));abre(app,"press_banca_db");};
+      ve(L);
+      expect(app.w.exSeries("press_banca_db","e1rm").data).toEqual([{date:F.fecha(20),v:e(20,8)},{date:F.fecha(10),v:e(20,10)},{date:F.fecha(2),v:e(20,12)}]);
+      expect(app.$$("#planBody .exprog svg text").map(txt)).not.toContain("0 kg");
+      expect(x()).toContain("1 sesión no sale aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.");
+      expect(x()).toContain("4 sesiones");
+      /* en las otras medidas salen todas y no hay nada que explicar */
+      app.w.setMetric("press_banca_db","w");expect(app.w.exSeries("press_banca_db","w").data).toHaveLength(4);expect(x()).not.toContain("no sale");
+      /* todas se estiman: sin aviso */
+      ve([L[0],L[2]]);expect(x()).not.toContain("no sale");expect(!!app.$("#planBody .exprog svg")).toBe(true);
+      /* con una sola estimada no hay curva, y con ninguna se dice por que */
+      ve([L[0],L[1]]);expect(app.$("#planBody .exprog svg")).toBe(null);expect(x()).toContain("Registra otra sesión y aparecerá la curva.");expect(x()).toContain("1 sesión no sale aquí");
+      ve([L[1],reg(5,[16,20])]);expect(app.$("#planBody .exprog svg")).toBe(null);
+      expect(x()).toContain("Ninguna sesión sale aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.");
+      expect(x()).not.toMatch(/Infinity|NaN|undefined|Récord/);expect(app.$$("#planBody .mchip")).toHaveLength(4);});
+    test("una sola repetición se dice «1 rep», también en la curva",app=>{
+      ir(app,masa({fondos_paralelas:[reg(20,[0,1]),reg(2,[0,3])]}));abre(app,"fondos_paralelas");
+      expect(app.w.fmtSet({w:0,reps:1},"fondos_paralelas")).toBe("1 rep");
+      expect(app.$$("#planBody .exprog svg text").map(txt).filter(t=>/rep/.test(t))).toEqual(["3 reps","1 rep"]);
+      ir(app,masa({fondos_paralelas:[reg(20,[0,1])]}));abre(app,"fondos_paralelas");
+      expect(txt(app.$("#planBody .exprog"))).toContain("Récord 1 rep ·");expect(cuerpo(app)).not.toMatch(/\b1 reps/);});
     test("otra medida en la curva: el foco sigue en su chip y, al cerrar, las mini curvas van con ella",async app=>{
       ir(app,masa({press_banca_db:[reg(20,[20,8]),reg(10,[20,10]),reg(2,[20,12])]}));
       const mini=()=>fila(app,"press_banca_db").querySelector(".spk").innerHTML,antes=mini();
@@ -294,7 +318,7 @@
   escenario("Curvas · 3 meses, 1 año o todo (HU-48)",F.dueno,()=>{
     const PB="press_banca_db",NOM=["3 m","1 año","Todo"],caja=(app,s)=>app.$(s),
       bot=(app,s)=>app.$$(s+" .rango .mchip"),marcado=(app,s)=>bot(app,s).map(b=>b.getAttribute("aria-pressed")).join(),
-      puntos=(app,s)=>app.$$(s+' svg[aria-label="Curva de evolución"] polyline').map(p=>p.getAttribute("points").trim().split(/\s+/).length)[0]||0,
+      puntos=(app,s)=>app.$$(s+' svg[aria-label^="Curva de evolución"] polyline').map(p=>p.getAttribute("points").trim().split(/\s+/).length)[0]||0,
       fechas=(app,s)=>app.$$(s+" svg text").slice(-2).map(txt),dia=n=>{const p=F.fecha(n).split("-");return +p[2]+"/"+(+p[1])+(p[0]===F.fecha(0).slice(0,4)?"":"/"+p[0].slice(2));},
       L=()=>({[PB]:[reg(500,[14,10]),reg(200,[16,10]),reg(150,[18,10]),reg(40,[20,10]),reg(20,[21,10]),reg(2,[22,10])]});
     const pesos=l=>l.map(([n,kg])=>({date:F.fecha(n),kg:kg}));

@@ -32,11 +32,15 @@
   const ANALISIS=[["strengthIdx",1],["strengthSpark",0],["overloadIndex",1],["stalled",0],["prFeed",1],["muscleSets",2]];
   function comoAntes(app){const w=app.w,orig={};
     ANALISIS.forEach(([n,k])=>{const f=w[n];orig[n]=f;w[n]=function(){const a=Array.from(arguments);if(a.length>k)a[k]=undefined;return f.apply(this,a);};});
-    return ()=>{ANALISIS.forEach(([n])=>{w[n]=orig[n];});};}
+    /* ni recordaba lo leido (HU-60): cada loadLogs() lo analizaba entero */
+    const jl=w.jlee;w.jlee=w.jget;
+    return ()=>{w.jlee=jl;ANALISIS.forEach(([n])=>{w[n]=orig[n];});};}
   function conAntes(app,fn){const fin=comoAntes(app);try{return fn();}finally{fin();}}
   /* lecturas (getItem) y parseos (JSON.parse) de rp_logs mientras corre fn.
-     Se parchea el Storage y el JSON del iframe: los del arnes siguen normales */
-  function contar(app,fn){const w=app.w,S=w.Storage.prototype,og=S.getItem,J=w.JSON,op=J.parse,
+     Se parchea el Storage y el JSON del iframe: los del arnes siguen normales.
+     Se empieza sin nada recordado, como tras guardar una serie (HU-60): es el
+     peor caso, y sin el no se veria si un analisis vuelve a leer el suyo */
+  function contar(app,fn,recordado){if(!recordado)app.ev("delete leido.rp_logs");const w=app.w,S=w.Storage.prototype,og=S.getItem,J=w.JSON,op=J.parse,
       txt=w.localStorage.getItem("rp_logs"),n={lee:0,parsea:0,kb:0};
     S.getItem=function(k){if(String(k)==="rp_logs")n.lee++;return og.apply(this,arguments);};
     J.parse=function(t){if(txt!=null&&t===txt){n.parsea++;n.kb+=t.length/1024;}return op.apply(this,arguments);};
@@ -86,7 +90,7 @@
       w.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(t);}static now(){return t;}};
       try{expect(w.today()).toBe(F.ds(uno));html=w.monthSummary(w.histRows(),w.loadLogs());}finally{w.Date=RD;}
       expect(html).toContain("hasta hoy");
-      expect(html).toContain("Comparado con el 1-1 de");});
+      expect(html).toContain("Comparado con el 1 de ");});
 
     test("abrir Progreso lee y parsea rp_logs una sola vez",app=>{
       tab(app,"home");
@@ -98,7 +102,10 @@
     test("redibujar Progreso (al guardar un pesaje o una medida) tambien lo lee una vez",app=>{
       const n=contar(app,()=>app.w.renderProgress());
       expect(n.lee).toBe(1);
-      expect(n.parsea).toBe(1);});
+      expect(n.parsea).toBe(1);
+      /* y si rp_logs sigue igual, que es el caso de un pesaje, ni se analiza */
+      const otra=contar(app,()=>app.w.renderProgress(),true);
+      expect([otra.lee,otra.parsea]).toEqual([1,0]);});
 
     test("los analisis no modifican el rp_logs que reciben",app=>{
       const logs=app.w.loadLogs(),foto=JSON.stringify(logs);
@@ -239,16 +246,31 @@
     /* HU-46: la pista de las 12 semanas bajo las barras */
     if(/marca es tu objetivo semanal\.$/.test(o.musculos))o.musculos+=" Toca un músculo para ver sus 12 semanas.";
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
+    /* HU-61: el % va separado, el mes dice sus dias y un ritmo de 0 no lleva signo */
+    Object.keys(o).forEach(k=>{o[k]=o[k].replace(/(\d)%/g,"$1 %");});
+    o.mes=o.mes.replace(/Comparado con el 1-(\d+) de/,"Comparado con los días 1 al $1 de");
+    o.peso=o.peso.replace("+0 kg/sem","0 kg/sem");
+    /* v47: en Medidas, el signo menos de verdad, como en el resto */
+    if(o.medidas)o.medidas=o.medidas.replace(/ -(\d)/g," −$1");
     /* HU-36: bajo «Tu punto débil», lo que pone el programa y qué sumar */
     const n=Object.keys(HU36).find(x=>REFERENCIA_PROGRESO_V35[x].visible===visible);
     o.musculos=o.musculos.replace(/(, objetivo \d+\.)/,"$1"+HU36[n]);
     o.fuerza=o.fuerza.replace(/( ejercicios con peso\.)/,"$1"+HU39[n][0])+HU39[n][1];
+    /* v47: Constancia deja de contar las sesiones a medias, como Inicio. La cifra
+       nueva es la de v35 menos esas, contadas aqui sobre el historial del juego */
+    o.constancia=o.constancia.replace(/^(\d+) de (\d+) (.*?) \d+ % (Según tu plan semanal\.)/,(_,v,p,q,s)=>{const {total,med}=deFuerza28(app);
+      expect(total).toBe(+v);expect(med).toBeGreaterThan(0);
+      return (v-med)+" de "+p+" "+q+" "+Math.round(100*(v-med)/p)+" % "+s+" "+med+" sesiones a medias se pintan abajo, pero no cuentan.";});
     return o;}
+  /* las de fuerza de los 28 dias hasta AHORA, y las que se quedaron por debajo del 60 % */
+  function deFuerza28(app){const desde=new Date(Date.parse(AHORA)-27*864e5).toISOString().slice(0,10),
+      l=app.leer("rp_history").filter(h=>app.ev("GYMKEYS").indexOf(h.key)>=0&&h.iso.slice(0,10)>=desde);
+    return {total:l.length,med:l.filter(h=>h.exDone/h.exTotal<0.6).length};}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
      y, a 0 kg, las reps («+1 reps a 0 kg» paso a «12 reps»). HU-42: la serie dice
      ademas «c/u» con mancuernas y «por lado» en lo que se hace a un lado */
-  function mismosRecords(app,ahora,antes){const logs=app.leer("rp_logs"),EX=app.ev("EX"),Z=app.ev("ZONAS"),
-      serie=(id,t)=>/^\+/.test(t)?t:(Z[id].eq==="mancuerna"?t.replace(" kg ×"," kg c/u ×"):t)+(EX[id].type==="reps_side"?" por lado":"");
+  function mismosRecords(app,ahora,antes){const logs=app.leer("rp_logs"),EX=app.ev("EX"),
+      serie=(id,t)=>/^\+/.test(t)?t:(app.w.porMancuerna(id)?t.replace(" kg ×"," kg c/u ×"):t)+(EX[id].type==="reps_side"?" por lado":"");
     expect(ahora.map(p=>[p.id,p.name,p.date])).toEqual(antes.map(p=>[p.id,p.name,p.date]));
     ahora.forEach((p,i)=>{const v=antes[i].txt;
       if(/(^| )0 kg( |$)/.test(v)){expect(p.txt).toMatch(EX[p.id].type==="reps_side"?/^\d+ reps? por lado$/:/^\d+ reps?$/);
@@ -326,7 +348,7 @@
         expect([c.ov.prog,c.ov.total]).toEqual([R.ov.prog+ovReps.filter(d=>d.ok).length,R.ov.total+ovReps.length]);
         /* en salud (madre) las dos de banda se quedan en su tope: sostienen (M5) */
         expect(c.ov.sostiene).toBe(nombre==="madre"?2:0);
-        expect(r.visible.join(" ")).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+"%");
+        expect(r.visible.join(" ")).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+" %");
         /* estancado: lo de v35 sigue igual; lo nuevo, en reps y sin peso */
         const stE1=c.st.filter(x=>x.m==="e1"),stReps=c.st.filter(x=>x.m==="reps");
         expect(stE1.map(x=>quita(x,"m","mejor"))).toEqual(R.st);
@@ -556,12 +578,12 @@
         ini="Añadir una serie unas semanas · ",fin=" · o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.";
       /* HU-45: sin el descanso, que no se puede cambiar en la app */
       limpio(app,{rp_logs:{[RD]:manc}});
-      expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir"+fin);
+      expect(consejo()).toBe(ini+"bajar el peso un 10 % y reconstruir"+fin);
       limpio(app,{rp_logs:{[RBa]:banda}});
       expect(app.w.stalled().map(x=>x.m)).toEqual(["reps"]);
       expect(consejo()).toBe(ini+"pasar a una variante más fácil"+fin);
       limpio(app,{rp_logs:{[RBa]:banda,[RD]:manc}});
-      expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir (en los de peso) · pasar a una variante más fácil (en los sin peso)"+fin);});
+      expect(consejo()).toBe(ini+"bajar el peso un 10 % y reconstruir (en los de peso) · pasar a una variante más fácil (en los sin peso)"+fin);});
 
     test("el radar no marca lo que la app manda mantener o no forzar, con registros como los que guarda la app",app=>{
       /* la propuesta no se guarda en rp_logs: con las sesiones tal cual quedan
@@ -734,6 +756,26 @@
         limpio(app,salud([mitad("2026-10-12","08:00",ids.slice(0,m)),mitad("2026-10-13","18:00",ids.slice(0,m))]));app.w.renderProgress();
         expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 24 de 150 minutos");
         expect(s()).toContain("2 sesiones a medias suman minutos, pero no para la meta.");},MIE);
+      app.reiniciarMemoria();});
+    test("Medidas: menos con su signo, y sin cambio dice «igual»",app=>{
+      limpio(app,{rp_medidas:[{date:"2026-09-14",cintura:92,cadera:100,brazo:30},{date:"2026-10-12",cintura:91.5,cadera:100,brazo:31}]});app.w.renderProgress();
+      expect(app.$$("#progBody .medrow .cs").map(texto).sort()).toEqual(["+1 cm desde el 14/09","igual que el 14/09","−0,5 cm desde el 14/09"]);
+      app.reiniciarMemoria();});
+    test("Constancia no cuenta como entreno una sesión a medias, igual que Inicio, y dice por qué sale en el mapa",async app=>{
+      await app.enZona(ZONA,()=>{
+        const corta=dia=>sesion(FA,dia,"08:00",{exDone:2,exTotal:12,dur:9}),ct=()=>texto(app.$("#progBody .heat").closest(".chartcard"));
+        limpio(app,salud([corta("2026-10-13"),sesion(FA,"2026-10-12","08:00",{dur:30})]));app.w.renderProgress();
+        expect(app.w.adherence().done).toBe(1);
+        expect(ct()).toContain("1 sesión a medias se pinta abajo, pero no cuenta.");
+        limpio(app,salud([sesion(FA,"2026-10-12","08:00",{dur:30})]));app.w.renderProgress();
+        expect(app.w.adherence().done).toBe(1);expect(ct()).not.toContain("a medias");
+        const b=app.w.routineBuckets(FA),ids=b.ent.concat(b.se).map(x=>x.id),m=Math.floor(ids.length/2);
+        const mitad=(hora,l)=>sesion(FA,"2026-10-13",hora,{exDone:l.length,exTotal:ids.length,exBase:ids.length,exBaseDone:l.length,ids:l,dur:12});
+        limpio(app,salud([mitad("08:00",ids.slice(0,m)),mitad("18:00",ids.slice(m))]));app.w.renderProgress();
+        expect(app.w.adherence().done).toBe(1);expect(ct()).not.toContain("a medias");
+        /* dos enteras el mismo dia son dos, como en Inicio; y la de hace mas de 28 dias no se nombra */
+        limpio(app,salud([sesion(FA,"2026-10-13","08:00"),sesion(FA,"2026-10-13","18:00"),corta("2026-09-01")]));app.w.renderProgress();
+        expect([app.w.adherence().done,app.w.weekStats().hechas]).toEqual([2,2]);expect(ct()).not.toContain("a medias");},MIE);
       app.reiniciarMemoria();});
     test("con «Otra rutina hoy» elegida, «Empezar la de hoy» de Progreso abre esa y no la del plan",async app=>{
       const hoy=app.w.today();

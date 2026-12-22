@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v47 · Más firme y accesible | publicada | En toda la app: letra, contraste, foco y avisos · Ajustes → copia y actualización · Equilibrio |
 | v46 · Menos tiempo, fotos y asistente | publicada | Rutina → «¿Menos tiempo?» y «Adaptar la sesión de hoy» · Progreso → curvas, fotos y revisión de la semana · Ajustes → exportar |
 | v45 · Casa y lecturas | publicada | Ajustes → «Tu material» · Modo guiado · «Cómo se hace» · Progreso → índice de fuerza y punto débil |
 | v44 · Nota de hoy y descarga | publicada | Modo guiado · final de la sesión · Progreso → «Estancado» y series por músculo |
@@ -16,6 +17,24 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v47 en palabras simples
+
+**Qué cambia**
+
+- **Se usa mejor con letra grande, lector de pantalla o teclado:** botones más grandes, mejor contraste y avisos que duran lo que se tarda en leerlos.
+- **Un color, un significado:** el rojo solo borra y el ámbar solo celebra, avisa de la racha o descansa. No llegar a un objetivo ya no se pinta como un error.
+- **Más rápida con mucho historial:** con tres años de datos, registrar una serie o pasar al siguiente ejercicio ya no se nota.
+- **Más difícil de romper:** un dato dañado se aparta sin llevarse la pantalla ni la copia, y actualizar no deja la app a medias.
+- **La clave del asistente, más protegida:** las conexiones de la app solo pueden ir a la API de Claude. Es una barrera más, no una garantía.
+- **Las cifras cuadran:** una sesión a medias ya no cuenta como entreno en Progreso (en Inicio no contaba), así que ese porcentaje puede bajar. El final dice cuántos ejercicios se saltaron.
+- **Equilibrio:** si con los ojos cerrados no hay firmeza, se vuelve a los ojos abiertos con un toque, y la app no lo vuelve a subir sola.
+
+**Por qué:** son los detalles que sacaron las auditorías de calidad y las revisiones de las tres últimas versiones.
+
+**Cómo actualizar esta vez:** abre la app con internet y espera un momento; si no aparece la v47, ciérrala y ábrela otra vez. No uses «Buscar actualización»: el botón de la v46 podía dejar el teléfono sin copia si la red se cortaba. Desde la v47 ya es seguro.
+
+**Sin comprobar:** un lector de pantalla de verdad en un teléfono, y la app en un iPhone.
 
 ## v46 en palabras simples
 
