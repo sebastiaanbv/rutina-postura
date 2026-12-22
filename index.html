@@ -3645,7 +3645,7 @@ function seTurna(id){const h=loadHist();
   if(turnosDe.h!==h){const g={},m={};
     h.forEach(x=>{const s=campoSess(x,"swapHoy");Object.keys(s).forEach(o=>{const c=x.key+"|"+o;(g[c]=g[c]||{[o]:1,[delPrograma(x.key,o)]:1})[s[o]]=1;});});
     Object.values(g).forEach(s=>Object.keys(s).forEach(a=>{m[a]=Object.assign(m[a]||{},s);}));turnosDe={h:h,m:m};}
-  return Object.keys(turnosDe.m[id]||{}).filter(x=>x!==id&&EX[x]&&EX[id]&&mismaFuncion(x,id));}
+  return Object.keys(turnosDe.m[id]||{}).filter(x=>x!==id&&EX[x]&&EX[id]&&mismaFuncion(x,id,true));}
 /* los d dias que van de a a b sin hacer id. Si entre medias se hizo el otro de su
    puesto no es un paron: cuenta el hueco mas largo sin ninguno de los dos */
 function sinTurnos(id,a,b,d,LOGS){const l=[a,b];
@@ -4034,9 +4034,9 @@ function patronDeducido(id){const e=EX[id]||{},s=(ZONAS[id]||{}).s||[],t=iaLlano
 const zonasEj=id=>{const z=ZONAS[id]||{};return (z.p||[]).concat(z.s||[]);};
 /* los musculos que son lo suyo: el principal y los que cuentan una serie entera */
 const loSuyo=id=>Object.keys(MUSC[id]||{}).filter(z=>MUSC[id][z]>=1).concat(musculoDe(id)||[]).filter(sinRepetir);
-/* la misma funcion: el mismo gesto para el mismo musculo. Una zancada y una
-   sentadilla lo son casi: la rodilla empuja igual, de a una pierna */
-function mismaFuncion(a,b){const f=x=>patronDe(x)==="zancada"?"rodilla":patronDe(x);
+/* la misma funcion: el mismo gesto para el mismo musculo. casi: tambien una zancada
+   por una sentadilla; en una rutina se suman, pero hacer una por la otra no es un paron */
+function mismaFuncion(a,b,casi){const f=x=>casi&&patronDe(x)==="zancada"?"rodilla":patronDe(x);
   return !!f(a)&&f(a)===f(b)&&loSuyo(a).some(z=>loSuyo(b).indexOf(z)>=0);}
 
 /* ---- donde va ----
@@ -4966,14 +4966,15 @@ function noSePudo(r){toast(ic("alert","sm")+" "+esc(r.motivo),7000);}
 function pintaAgregado(k,id,r,foto,que,quieta){const g=gemeloEn(k,id);recien={k:k,id:id,porque:r.porque,con:g?g.id:null};
   pintaRutina(k,`${esc(shortName(id))} ${que||"agregado"} · ahora ~${estMinutes(k)} min`,foto,quieta?"":id);}
 function agregaYPinta(k,id,quieta){const foto=fotoRutinas(),r=ponEnRutina(k,id);if(r.ok)pintaAgregado(k,id,r,foto,"",quieta);else noSePudo(r);}
-function quitaYPinta(k,id){const foto=fotoRutinas(),r=quitaDeRutina(k,id);if(r.ok)pintaRutina(k,`${esc(shortName(id))} fuera de la rutina`,foto);else noSePudo(r);}
+function quitaYPinta(k,id){const foto=fotoRutinas(),r=quitaDeRutina(k,id);if(!r.ok){noSePudo(r);return;}
+  edId=null;pintaRutina(k,`${esc(shortName(id))} fuera de la rutina`,foto);}
 /* lo recien agregado y el que hace lo mismo, en un solo puesto */
 function turnaCon(){const {k,id,con}=recien,foto=fotoRutinas(),r=comparteEn(k,id,con);if(!r.ok){noSePudo(r);return;}
   recien=null;pintaRutina(k,`${esc(shortName(con))} o ${esc(shortName(id))}: elige con «Cambiar»`,foto,con);}
 /* los agregados de antes (rp_extras) se quedaron al final: se dice, y nada se mueve
    sin pedirlo. "" si estan donde deben */
 function ordenPendiente(k){const l=extrasOn(k),p=l.length?propuestaOrden(k):null,n=p?p.movidos.filter(o=>l.indexOf(o)>=0):[];
-  return !n.length?"":n.length===1?nombreEj(delPrograma(k,n[0]))+" está al final, y le va mejor otro sitio.":n.length+" ejercicios están al final, y les va mejor otro sitio.";}
+  return !n.length?"":n.length===1?nombreEj(delPrograma(k,n[0]))+" iría mejor en otro sitio.":n.length+" ejercicios irían mejor en otro sitio.";}
 function verOrden(k){const p=propuestaOrden(k);if(!p)return;pushHist({ov:"plan"});$("planTitle").textContent="Ordenar la rutina";
   const l=puestosFijos(k),corte=p.warm.length;
   $("planBody").innerHTML=`<div class="finhead">Primero calentar, luego lo que pide más fuerza, y estirar al cierre.</div>
