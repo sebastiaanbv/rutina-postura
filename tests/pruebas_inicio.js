@@ -363,6 +363,48 @@
         expect(app.leer("rp_lastexport")).toBe(app.w.today());
         await app.espera(4000);expect(aviso(app)).toBe("Copia lista: "+archivo(app));
       }finally{vuelve();}});
+    /* abre la hoja con una copia de n entrenos; fecha: la del archivo, si la trae */
+    async function hojaCopia(app,aqui,n,fecha){const D=F.dueno(),h=D.rp_history;
+      D.rp_history=h.slice(0,aqui);pon(app,D);
+      const data={_app:"rutina-postura",store:{rp_history:JSON.stringify(h.slice(0,n))}};if(fecha!=null)data._date=fecha;
+      app.w.importData({files:[new app.w.File([JSON.stringify(data)],"c.json")],value:"c.json"});
+      await app.hasta(()=>hoja(app)&&app.texto("#planTitle")==="Importar una copia",3000,"la hoja de importar");
+      const m=app.$("#planBody .copiamenos");
+      return {t:app.texto("#planBody"),menos:m?m.textContent.trim():"",m:m,
+        cifras:app.$$("#planBody .fs").map(x=>Array.from(x.children).map(c=>c.textContent).join(" "))};}
+    /* history.back() lo resuelve el navegador, en tiempo real */
+    const cierraCopia=app=>Pruebas.tiempoReal(async()=>{app.w.closePlan();await cierra(app);});
+    test("la hoja de importar dice con cifras qué se pierde y qué entra, y que solo toca los datos de esta app",async app=>{
+      expect(F.dueno().rp_history.length>15).toBe(true);
+      let r=await hojaCopia(app,15,3,"2019-10-28T12:00:00.000Z");
+      expect(r.t).toContain("Se borran los 15 entrenos que tiene esta app aquí y quedan los 3 de la copia del 28 de octubre de 2019. No se puede deshacer.");
+      expect(r.t).toContain("Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.");
+      expect(r.cifras).toEqual(["15 entrenos aquí","3 en la copia"]);
+      expect(app.$$("#planBody button").map(b=>b.textContent.trim())).toEqual(["Reemplazar con la copia","Conservar lo de este teléfono"]);
+      expect(app.leer("rp_history")).toHaveLength(15);await cierraCopia(app);
+      /* de este año, sin el año */
+      const d=F.momento(0,12,0);r=await hojaCopia(app,15,3,d.toISOString());
+      expect(r.t).toContain("de la copia del "+d.getDate()+" de "+app.ev("MONTHS")[d.getMonth()]+". No se puede");await cierraCopia(app);
+      /* sin fecha, o con una que no se entiende, no se inventa */
+      for(const x of [null,"ayer",0,{}]){r=await hojaCopia(app,15,3,x);
+        expect(r.t).toContain("quedan los 3 de la copia. No se puede deshacer.");await cierraCopia(app);}});
+    test("si la copia trae menos entrenos se nota: la diferencia va destacada, sin rojo; si trae igual o más, no sale",async app=>{
+      let r=await hojaCopia(app,15,3);
+      expect(r.menos).toBe("La copia trae 12 entrenos menos");
+      const c=app.w.getComputedStyle(r.m),p=app.doc.createElement("i");app.$("#planBody").appendChild(p);
+      const tono=v=>{p.style.color="var("+v+")";return app.w.getComputedStyle(p).color;};
+      expect(c.color).toBe(tono("--tx"));
+      expect(Number(c.fontWeight)>=600).toBe(true);
+      ["--danger","--danger-ink","--danger-tint"].forEach(v=>{expect(c.color).not.toBe(tono(v));expect(c.backgroundColor).not.toBe(tono(v));});
+      await cierraCopia(app);
+      for(const n of [15,16]){r=await hojaCopia(app,15,n);expect(r.menos).toBe("");await cierraCopia(app);}});
+    test("la frase de importar también se lee bien con uno o con ninguno",async app=>{
+      const frase=async(a,n)=>{const r=await hojaCopia(app,a,n);await cierraCopia(app);return r.t;};
+      expect(await frase(1,3)).toContain("Se borra el entreno que tiene esta app aquí y quedan los 3 de la copia. No se");
+      expect(await frase(3,1)).toContain("Se borran los 3 entrenos que tiene esta app aquí y queda el de la copia. No se");
+      expect(await frase(2,0)).toContain("Se borran los 2 entrenos que tiene esta app aquí y la copia no trae ninguno. No se");
+      expect(await frase(2,1)).toContain("La copia trae 1 entreno menos");
+      expect(await frase(0,3)).toContain("Esta app no tiene entrenos aquí y quedan los 3 de la copia. No se");});
     test("el aviso de copia en Inicio va en tinta neutra con su icono, sin rojo, en los dos temas",app=>{
       ["light","dark"].forEach(t=>{pon(app,Object.assign(F.dueno(),{rp_theme:t}));app.doc.documentElement.setAttribute("data-theme",t);
         const n=app.$("#routines .bknag"),c=app.w.getComputedStyle(n);

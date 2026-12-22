@@ -305,7 +305,7 @@ Cinco secciones con título: apariencia · durante el entreno · recordatorios �
 
 **Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo llega con la app abierta, y la sección lo dice siempre. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
 
-**Importar pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Con el teléfono sin datos no hay nada que conservar y no pregunta.
+**Importar pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Antes de elegir, las cifras: los entrenos que hay aquí, los que trae la copia y su fecha si la dice. Si trae menos, la diferencia va en negrita con el icono de alerta y en tinta plena, no en rojo (§2). Con el teléfono sin datos no hay nada que conservar y no pregunta.
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
 
