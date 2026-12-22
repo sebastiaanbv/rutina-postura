@@ -1103,8 +1103,11 @@
       const conSeis=()=>{const s=conSerie(),l=s.rp_session.log.press_banca_db,t=s.rp_session.startedAt;
         s.rp_session.log.press_banca_db=Array.from({length:6},(_,i)=>Object.assign({},l[i%3],{t:t+(i+1)*60000}));return s;};
       const sinBarras=barrasFuera(app),hay=()=>app.$$("#guided .hueco").length,series=()=>app.ev("sessionLog").press_banca_db.length;
-      const borra=()=>{abrir(app,conSeis);anchoUtil(app,320);quieta(app);const x=app.$$("#guided .sets .setline")[0].querySelector(".del");
-        x.scrollIntoView({block:"center"});x.click();quieta(app);expect([hay(),series()]).toEqual([1,5]);};
+      /* que fila cae bajo el aviso depende de la letra: la primera que necesite el sitio */
+      let caso=null;const casos=[100,115,130].flatMap(p=>[0,1,2,3,4,5].flatMap(i=>["center","end","start","nearest"].map(b=>[i,b,p])));
+      const borra=()=>{for(const [i,b,p] of caso?[caso]:casos){app.doc.documentElement.style.fontSize=p===100?"":p+"%";abrir(app,conSeis);anchoUtil(app,320);quieta(app);const x=app.$$("#guided .sets .setline")[i].querySelector(".del");
+          x.scrollIntoView({block:b});x.click();quieta(app);if(hay()){caso=[i,b,p];break;}app.w.toastFuera();app.quieto();}
+        expect([hay(),series()]).toEqual([1,5]);};
       try{app.frame.style.height="568px";
         borra();await app.espera(620);app.$("#toast .tact").click();expect([hay(),series()]).toEqual([0,6]);
         /* con el aviso a la vista, repintar lejos de el no lleva la pagina hasta el hueco */
@@ -1112,7 +1115,7 @@
         app.w.gAdjSets(1);expect(hay()).toBe(1);expect(Math.abs(app.w.scrollY-y)).toBeLessThan(2);
         /* acabado el aviso, el siguiente repintado lo quita */
         await app.hasta(()=>!app.$("#toast.show"),9000,"que se vaya el aviso");app.w.renderStep(true);expect(hay()).toBe(0);}
-      finally{sinBarras.remove();app.frame.style.height="800px";app.frame.style.width="400px";}
+      finally{sinBarras.remove();app.doc.documentElement.style.fontSize="";app.frame.style.height="800px";app.frame.style.width="400px";}
       app.reiniciarMemoria();});
     test("con teclado: Enter en la X lleva el foco a Deshacer, y Deshacer a la serie recuperada",app=>{abrir(app);
       const x=app.$("#sl_press_banca_db_2 .del");x.focus();

@@ -961,7 +961,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gserie .zonatag{margin:0}
   .gnota{display:flex;gap:6px;margin-top:var(--s1);font-size:var(--t-sm);line-height:1.35;color:var(--tx2);overflow-wrap:anywhere}
   .gnota:empty{display:none} .gnota .ic{margin-top:3px;color:var(--mut)}
-  .gver{position:relative;display:block;width:100%;flex:1 1 0;min-height:max(72px,calc(228px - 8rem));max-height:56vh;max-height:56dvh;padding:0;overflow:hidden;container-type:size;
+  .gver{position:relative;display:block;width:100%;flex:1 1 0;min-height:max(60px,calc(228px - 8rem));max-height:56vh;max-height:56dvh;padding:0;overflow:hidden;container-type:size;
     background:var(--diagram-bg);border:1px solid var(--line);border-radius:var(--r-md);color:var(--mut);font:inherit}
   .gver[onclick]{cursor:pointer}
   /* absoluta: el alto de la figura lo pone la caja y no al reves. Con la caja
@@ -975,7 +975,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gvl b{font-weight:var(--w-semi)}
   .gctl{display:flex;flex-direction:column;gap:var(--s2)}
   /* la linea de ayuda: texto y nada mas; lo que hay detras, en «Más» */
-  .gayuda,#guided .previo{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:44px;margin:0;padding:var(--s1) 2px;
+  .gayuda,#guided .previo{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:44px;margin:0;padding:3px 2px;
     background:none;border:none;border-radius:var(--r-sm);color:var(--tx2);font:inherit;font-size:var(--t-base);font-weight:var(--w-med);
     line-height:1.35;text-align:left;cursor:pointer}
   .gayuda span{flex:1;min-width:0} .gayuda .ic{color:var(--primary-ink);flex:0 0 auto} .gayuda .ic:last-child{color:var(--mut)}
@@ -1285,7 +1285,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .done .big{font-size:var(--t-mega);font-weight:var(--w-bold);color:var(--primary-ink);margin:var(--s4) 0 0}
   /* HU-65: «Volver al inicio» siempre a la vista, con records o sin ellos */
   .donepie{position:sticky;bottom:0;padding:var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom));
-    background:linear-gradient(0deg,var(--bg) 62%,transparent)}
+    background:linear-gradient(0deg,var(--bg) calc(100% - var(--s3)),transparent)}
   .done+.donepie{margin-top:calc(-1*var(--s6))}
   .donepie.dos{display:flex;flex-wrap:wrap;gap:var(--s2)} .donepie.dos .gbtn{width:auto;margin:0;flex:1 1 auto} .donepie.dos .go{flex-grow:2}
   .gbtn.fin.rojo{color:var(--danger-ink)}
@@ -1836,8 +1836,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided>.stage{display:contents}
     #guided .stage>*{animation:stageIn var(--dur-tap) var(--ease-enter)}
     #guided .gcab{grid-area:3/1}
-    #guided .gctl{grid-area:3/2/5/3;align-self:end;padding-bottom:var(--s3)}
-    #guided .stage>.gver{grid-area:4/1/6/2;position:sticky;top:var(--s2);max-height:calc(100dvh - 10rem);min-height:0;
+    #guided .gctl{grid-area:3/2/5/3;align-self:end}
+    #guided .stage>.gver{grid-area:4/1/6/2;position:sticky;top:var(--s2);max-height:calc(100dvh - 10rem);min-height:112px;
       margin:var(--s2) 0 calc(var(--s3) + env(safe-area-inset-bottom))}
     #guided .gsig{grid-area:3/1/6/2;margin:0 0 calc(var(--s3) + env(safe-area-inset-bottom))}
     #guided .gsig .gver{max-height:none}
@@ -1850,7 +1850,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   @media (min-width:640px) and (orientation:landscape) and (min-height:600px){
     #guided.active:has(>.stage){grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s5);padding-block:max(0px,(100dvh - 50rem)/2)}
     #guided .gcab{grid-area:3/2;padding-top:var(--s2)}
-    #guided .gctl{grid-area:4/2}
+    #guided .gctl{grid-area:4/2;padding-bottom:var(--s3)}
     #guided .stage>.gver{grid-area:3/1/6/2;max-height:none}
     .exname{font-size:var(--t-display)}
   }
@@ -2837,12 +2837,13 @@ function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))retur
   c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();
   Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
 /* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
-   bajar el teclado, y se perderia lo escrito), ni en la del dictado (lo que se
+   bajar el teclado, y se perderia lo escrito; la nota de hoy no cuenta, que se
+   guarda al escribirla), ni en la del dictado (lo que se
    esta revisando no tiene por que llevar campos, y se perderia igual), ni con el segundo toque de uno
    doble en lo que la abrio; y el segundo de uno doble aqui no cae en lo de
    debajo */
 document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
-  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||iaD&&h.id==="iaov"||h.querySelector("input:not([type=file]),textarea"))return;
+  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||iaD&&h.id==="iaov"||h.querySelector("input:not([type=file]),textarea:not(#notaHoy)"))return;
   h.querySelector(".ovhead .x").click();sordo();}));
 /* record personal: una serie es record si ninguna anterior la domina en peso
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso

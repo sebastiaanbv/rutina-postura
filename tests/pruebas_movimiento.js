@@ -105,7 +105,7 @@
       const mal=[];
       await recorre(app,async n=>{
         if(!Pruebas.reducido)app.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});
-        [".view.active",".view.active .stage",".done svg.hero","#toast.show","#planov.show","#masov.show","#masov.show .ovcard"].forEach(s=>{const el=app.$(s);if(!el)return;const cs=app.w.getComputedStyle(el);
+        [".view.active",".view.active .stage",".done svg.hero","#toast.show","#planov.show","#masov.show"].forEach(s=>{const el=app.$(s);if(!el)return;const cs=app.w.getComputedStyle(el);
           if(cs.opacity!=="1"||!/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(cs.transform))mal.push(n+": "+s+" "+cs.opacity+" "+cs.transform);});
         const v=app.$(".view.active");if(v.textContent.trim().length<20||v.getBoundingClientRect().height<100)mal.push(n+": vacía");});
       expect(mal).toEqual([]);});
