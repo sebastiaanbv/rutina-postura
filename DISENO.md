@@ -297,9 +297,30 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 **Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
-Cinco secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
+Seis secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · asistente · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
+
+### Asistente
+Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
+ni huecos. Se activa en su sección de Ajustes, entre «Entrenamiento» y «Datos»: el estado en una
+línea, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
+que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
+mes con lo gastado.
+
+- **Cuándo se ve.** Sus botones solo salen con clave, permiso de la versión vigente, tope sin gastar
+  y conexión, y aparecen o desaparecen solos al irse y volver la red.
+- **Color.** Lo que dice el asistente va en el azul de información (la nota `.qwhy`: `--primary-tint`
+  con `--primary-ink`, §2) y con su rótulo. No hay color nuevo.
+- **Voz (§11).** Cada error dice qué pasó y qué hacer, nunca con el contenido del error: sin red,
+  clave que no funciona, sin saldo, demasiadas peticiones, servicio caído, rechazo, respuesta no
+  válida o cortada, tope del mes y cancelado. Lo que la persona escribió no se pierde nunca.
+- **Estados.** Apagado (falta la clave o el permiso), en pausa (tope del mes), sin conexión y listo.
+  Durante una llamada, «Pensando…» con «Cancelar». Lo que propone se confirma siempre: nada se
+  guarda sin un toque.
+- **Confianza.** Ningún texto del modelo se pinta sin `esc()`, nada sale sin el permiso y la copia
+  de seguridad no lleva nada del asistente.
+
 
 ---
 
@@ -866,6 +887,50 @@ volver a 12. El `test.skip` que lo fijaba pasa a prueba normal.
   de los que llevan carga a 0 kg por las ramas nuevas, sin «peso», «kg» ni «pesad…»; `suggestLoad`
   igual que `todayTarget` con historial; los cambios de la referencia, solo sin carga; datos de v36
   con reps como texto; los porqués del peor caso en 80 caracteres (también los del tope fijo).
+
+El asistente con Claude: la base (HU-06a). Va aparte de las siete historias de arriba, con su
+estudio de factibilidad en `docs/ia-claude.md`. Es la parte que no se ve: dónde vive la clave, qué se
+acepta, cuánto se gasta y cómo se llama a la API, para que cada función del asistente solo tenga que
+pedir y validar. Cómo se ve, en §8 «Asistente».
+
+- **La clave, en el teléfono y fuera de la copia.** `ia_clave`, `ia_ajustes` (`{modelo, tope_usd,
+  consentimiento:{v, fecha}}`) e `ia_gasto` (`{mes, usd, llamadas, por_funcion}`) no empiezan por
+  `rp_`: `exportData()` no las lleva e `importData()` no las toca, tampoco al volver atrás tras un
+  error, sin cambiar ese código. «Borrar todos mis datos» sí las borra, y su confirmación lo dice.
+  Ninguna clave `rp_` nueva.
+- **El SDK oficial, en `vendor/`.** `@anthropic-ai/sdk` 1.24.0 empaquetado fuera del repo en un
+  módulo ESM (versión, huella y tamaño en `docs/ia-claude.md` §8.2), con sus licencias al lado, y
+  cargado con `import()` solo la primera vez que se usa. `sw.js` no lo mete en `ASSETS` (su fallo
+  dejaría sin instalar el service worker) y lo guarda en su primera descarga buena, como
+  `figuras.js`; su nombre lleva la versión, así que `CACHE` no sube.
+- **Una sola función llama a Claude.** `iaPedir()` comprueba clave, permiso, red y que el peor caso
+  de la llamada quepa en el tope; manda el sistema fijo, el bloque estable con `cache_control` y lo
+  que cambia al final; `output_config` con el esfuerzo explícito y `json_schema`; con Opus 5.6 y
+  Sonnet 5.6, el respaldo del servidor (`fallbacks: "default"` con la beta
+  `server-side-fallback-2026-07-01`), y con Haiku 5.5, sin él. Mira `stop_reason` antes que el
+  contenido (`refusal`, `max_tokens` y `schema_enforcement_failed`), lee el último bloque de texto y
+  cobra el `usage` aunque la respuesta se descarte. Los errores del SDK pasan, de la clase más
+  concreta a la más general, a un mensaje fijo sin su contenido. Nada se escribe en la consola.
+- **Decisión de producto:** Opus 5.6 por defecto, con Sonnet 5.6 y Haiku 5.5 en el selector y su
+  precio a la vista (los 5.6 cuestan lo mismo que los 5.5; la tabla del estudio está al día), y un
+  tope de $10 al mes. El permiso solo vale en la versión vigente (`IA_CONSENT`): si cambia lo que se
+  envía, se vuelve a pedir. No hay interruptor aparte: se apaga retirando el permiso o quitando la
+  clave. Una clave se acepta con 20 caracteres o más y sin espacios, sin exigir su prefijo, para que
+  pasar a un intermediario (la opción b del estudio) no obligue a tocar esto.
+- **Pruebas** en `tests/pruebas_asistente.js` (nuevo), escenario «Asistente · base»: apagado de
+  fábrica; disponible solo con las cuatro condiciones (permiso de otra versión, tope gastado o a 0,
+  gasto de otro mes, sin red); la clave solo en `ia_clave` y a la vista solo sus 4 últimos
+  caracteres; «Probar clave» por `models.list`, sin gasto, también con la clave revocada; quitarla;
+  el permiso con versión y fecha, y retirarlo; el modelo por defecto, los precios y la elección; el
+  tope con coma decimal; el contador con y sin caché, por función y por mes; exportar, importar
+  (también cuando la restauración falla a mitad) y borrar; `iaPedir` con cada modelo, cada
+  `stop_reason`, un bloque de respaldo antes del texto, cada error y el tope; el estado al irse y
+  volver la red; el SDK de verdad, cargado en el arnés con un `fetch` de mentira, para ver la petición
+  que sale; y que ningún archivo del repositorio tenga algo con forma de clave. En «la app sin
+  asistente funciona igual», recorrer y entrenar no crea claves `ia_` ni pide el SDK. En
+  `pruebas_sw.js`, el SDK fuera de `ASSETS`, guardado en su primera descarga buena y servido sin
+  red. El preludio veta `api.anthropic.com` y `vendor/anthropic-sdk-*`: si algo se escapa, la prueba
+  falla.
 
 ### Cerrado en v36
 

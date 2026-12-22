@@ -4253,6 +4253,7 @@ function renderSettings(){const r=loadRem();
     <div class="field"><div class="fl">Mancuernas que tienes</div>
       <div class="fh">Si entrenas en casa, escribe sus pesos en kg (por ejemplo: 1 2 3) y la app solo te sugerirá esos. Déjalo vacío si usas las del gimnasio.</div>
       <div class="bwrow"><input id="pesosDB" inputmode="decimal" placeholder="Ej. 1 2 3" value="${esc((loadPrefs().pesosDB||[]).map(fmtW).join(" "))}" aria-label="Pesos de tus mancuernas en kg"><button class="minibtn" onclick="savePesosDB()">Guardar</button></div></div>
+    ${iaAjustesHTML()}
     <div class="grouptitle">Datos</div>
     <div class="field"><div class="fl">Copia de seguridad</div>
       <div class="fh">Guarda un archivo con todo tu progreso (racha, historial, pesos y plan) y restáuralo cuando quieras. Hazlo de vez en cuando para no perder nada.
@@ -4297,16 +4298,188 @@ function scheduleRem(){remTimers.forEach(t=>clearTimeout(t));remTimers=[];const 
       {body:"Abre la app y mantén tu racha.",icon:"icon-192-v25.png",tag:"rp-"+hm,showTrigger:new TimestampTrigger(t.getTime())});}});}catch(e){}
   });}
 /* el boton dice "todos mis datos", asi que borra TODO: antes dejaba pesos,
-   vistos, plan y peso corporal intactos */
+   vistos, plan y peso corporal intactos. Y el asistente (HU-06a): quien deja
+   el telefono en blanco espera que la clave se vaya con todo */
 function wipe(){
-  if(!confirm("Esto borra TODO de este dispositivo: racha, historial, pesos registrados, vistos, plan semanal, peso corporal y recordatorios.\n\n¿Seguro? Exporta antes tu copia de seguridad si no quieres perderlo."))return;
+  if(!confirm("Esto borra TODO de este dispositivo: racha, historial, pesos registrados, vistos, plan semanal, peso corporal, recordatorios y la clave del asistente.\n\n¿Seguro? Exporta antes tu copia de seguridad si no quieres perderlo."))return;
   if(!confirm("Última confirmación: no hay vuelta atrás."))return;
-  Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0).forEach(k=>localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0||k.indexOf("ia_")===0).forEach(k=>localStorage.removeItem(k));
   /* en blanco pero en el esquema de hoy: sin esto, lo que se anote antes de
      recargar pasaria por las migraciones como si fuera de v35 */
   try{migrarDatos();}catch(e){}
   sessionLog={};sessionLogKey=null;calSel=null;
   renderSettings();renderHome();toast("Listo, este dispositivo quedó en blanco.");}
+
+/* ==== [S-IA] ASISTENTE (HU-06a) ============================================
+   Opcional y apagado de fabrica. Sin clave, sin consentimiento vigente, con el
+   tope del mes gastado o sin red no aparece ningun boton, y la app funciona
+   igual que sin el: ningun guardado espera nunca a la IA. La clave es de quien
+   usa el telefono y vive solo en el (ia_clave). Las claves ia_* no empiezan
+   por rp_: la copia de seguridad no las lleva e importar no las toca; "Borrar
+   todos mis datos" si las borra. Nada de lo que se envia o se recibe se
+   escribe en la consola. Detalle y cuentas: docs/ia-claude.md */
+const IA_SDK="vendor/anthropic-sdk-1.24.0.js";
+/* $ por millon de tokens (los 5.6 cuestan lo mismo que los 5.5). respaldo: si
+   el modelo rechaza, el servidor reintenta con otro (Haiku 5.5 no lo tiene) */
+const IA_MODELOS={
+  "claude-opus-5-6":{nombre:"Opus 5.6",in:4,out:20,lee:0.20,escribe:5,respaldo:true},
+  "claude-sonnet-5-6":{nombre:"Sonnet 5.6",in:2,out:10,lee:0.10,escribe:2.5,respaldo:true},
+  "claude-haiku-5-5":{nombre:"Haiku 5.5",in:0.10,out:0.50,lee:0.01,escribe:0.125,respaldo:false}};
+const IA_DEFECTO="claude-opus-5-6",IA_TOPE=10;
+/* sube cuando cambia lo que se envia: el consentimiento anterior deja de valer */
+const IA_CONSENT=1;
+function iaClave(){try{return localStorage.getItem("ia_clave")||"";}catch(e){return "";}}
+function iaAjustes(){const a=jget("ia_ajustes",{});return (a&&typeof a==="object"&&!Array.isArray(a))?a:{};}
+function iaGuardaAjustes(c){return jset("ia_ajustes",Object.assign(iaAjustes(),c));}
+function iaModelo(){const m=iaAjustes().modelo;return IA_MODELOS[m]?m:IA_DEFECTO;}
+function iaTope(){const t=iaAjustes().tope_usd;return (typeof t==="number"&&isFinite(t)&&t>=0)?t:IA_TOPE;}
+function iaConsentido(){const c=iaAjustes().consentimiento;return !!(c&&c.v===IA_CONSENT);}
+/* el contador es del mes en curso: al cambiar de mes empieza de cero */
+function iaMes(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function iaGasto(){const g=jget("ia_gasto",null);
+  return (g&&g.mes===iaMes()&&typeof g.usd==="number")?g:{mes:iaMes(),usd:0,llamadas:0,por_funcion:{}};}
+function iaCostoUSD(modelo,u){const M=IA_MODELOS[modelo]||IA_MODELOS[IA_DEFECTO];u=u||{};
+  return ((u.input_tokens||0)*M.in+(u.output_tokens||0)*M.out
+    +(u.cache_creation_input_tokens||0)*M.escribe+(u.cache_read_input_tokens||0)*M.lee)/1e6;}
+/* solo importes y numero de llamadas: nada de lo que se dijo */
+function iaSumarGasto(fn,modelo,u){const g=iaGasto(),c=iaCostoUSD(modelo,u),pf=g.por_funcion||{},f=pf[fn]||{usd:0,llamadas:0};
+  g.usd+=c;g.llamadas=(g.llamadas||0)+1;f.usd+=c;f.llamadas++;pf[fn]=f;g.por_funcion=pf;jset("ia_gasto",g);}
+/* el peor caso de la llamada (entrada por caracteres / 3 y la respuesta
+   entera) tiene que caber en lo que queda del tope */
+function iaCabeEnTope(modelo,texto,maxTokens){const M=IA_MODELOS[modelo]||IA_MODELOS[IA_DEFECTO];
+  return iaGasto().usd+(String(texto).length/3*M.in+maxTokens*M.out)/1e6<=iaTope();}
+function iaEnLinea(){return navigator.onLine!==false;}
+function iaDisponible(){return !!iaClave()&&iaConsentido()&&iaGasto().usd<iaTope()&&iaEnLinea();}
+function iaUSD(v){return "$"+(Math.round((+v||0)*100)/100).toFixed(2).replace(".",",");}
+class IaError extends Error{constructor(tipo){super(tipo);this.name="IaError";this.tipo=tipo;}}
+/* en la voz de la app (DISENO 11): que paso y que hacer. Ninguno lleva el
+   contenido del error, que podria traer lo enviado */
+const IA_MSG={
+  sinred:"El asistente necesita internet. Lo que escribiste sigue aquí: inténtalo cuando tengas conexión.",
+  sdk:"No se pudo cargar el asistente. Comprueba la conexión e inténtalo de nuevo.",
+  clave:"La clave no funciona: puede que la hayan revocado. Revísala en Ajustes, en Asistente.",
+  saldo:"La cuenta de la clave se quedó sin saldo o llegó a su límite de gasto. Revísalo en la Consola de Anthropic.",
+  limite:"Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.",
+  servicio:"El servicio de Claude no responde ahora. Inténtalo en un rato.",
+  rechazo:"El asistente no procesó este texto. Escríbelo de otra forma o registra las series a mano.",
+  esquema:"El asistente no devolvió una respuesta válida. Vuelve a intentarlo.",
+  cortada:"La respuesta quedó a medias. Prueba con menos series cada vez.",
+  tope:"Llegaste al tope de gasto de este mes. Súbelo en Ajustes, en Asistente, o espera al mes que viene.",
+  apagado:"El asistente está apagado. Actívalo en Ajustes, en Asistente.",
+  cancelado:"Cancelado. Lo que escribiste sigue aquí."};
+function iaMensaje(e){return IA_MSG[e&&e.tipo]||IA_MSG.servicio;}
+/* de la clase mas concreta a la mas general: en el SDK, la conexion caida y
+   la cancelacion tambien son APIError */
+function iaTraduce(e,A){if(e instanceof IaError)return e;
+  const es=n=>!!(A&&typeof A[n]==="function"&&e instanceof A[n]);
+  if(es("APIUserAbortError")||(e&&e.name==="AbortError"))return new IaError("cancelado");
+  if(es("APIConnectionError"))return new IaError("sinred");
+  if(es("AuthenticationError")||es("PermissionDeniedError"))return new IaError("clave");
+  if(es("RateLimitError"))return new IaError("limite");
+  if(es("APIError"))return new IaError(e.status===402?"saldo":"servicio");
+  return new IaError(iaEnLinea()?"servicio":"sinred");}
+/* el SDK se baja solo la primera vez que se usa, y sw.js lo guarda. Las
+   pruebas dejan su cliente falso en __iaFalsa: nunca hay red en el arnes */
+let iaSDKp=null;
+async function iaCliente(){if(window.__iaFalsa)return window.__iaFalsa;
+  iaSDKp=iaSDKp||import("./"+IA_SDK).catch(e=>{iaSDKp=null;throw e;});
+  const Anthropic=(await iaSDKp).default;
+  return {Anthropic:Anthropic,cliente:new Anthropic({apiKey:iaClave(),
+    dangerouslyAllowBrowser:true,     /* la clave es de quien usa el telefono */
+    maxRetries:2,timeout:90000})};}
+/* la unica funcion que llama a Claude. o: {sistema, estable, variable,
+   esquema, esfuerzo, maxTokens, senal}. Orden para la cache: sistema fijo,
+   bloque estable con cache_control y, al final, lo que cambia. Devuelve el
+   JSON tal cual: todavia NO es de fiar, cada funcion lo valida en codigo */
+async function iaPedir(fn,o){
+  if(!iaClave()||!iaConsentido())throw new IaError("apagado");
+  if(!iaEnLinea())throw new IaError("sinred");
+  const modelo=iaModelo(),M=IA_MODELOS[modelo];
+  if(!iaCabeEnTope(modelo,o.sistema+(o.estable||"")+o.variable,o.maxTokens))throw new IaError("tope");
+  const contenido=[];
+  if(o.estable)contenido.push({type:"text",text:o.estable,cache_control:{type:"ephemeral"}});
+  contenido.push({type:"text",text:o.variable});
+  const cuerpo={model:modelo,max_tokens:o.maxTokens,system:[{type:"text",text:o.sistema}],
+    messages:[{role:"user",content:contenido}],
+    output_config:{effort:o.esfuerzo,format:{type:"json_schema",schema:o.esquema}}};
+  let c=null,r;
+  try{c=await iaCliente();}catch(e){throw new IaError(iaEnLinea()?"sdk":"sinred");}
+  try{r=M.respaldo
+      ?await c.cliente.beta.messages.create(Object.assign({},cuerpo,{betas:["server-side-fallback-2026-07-01"],fallbacks:"default"}),{signal:o.senal})
+      :await c.cliente.messages.create(cuerpo,{signal:o.senal});}
+  catch(e){throw iaTraduce(e,c.Anthropic);}
+  if(!r||typeof r!=="object")throw new IaError("esquema");
+  /* se cobra aunque luego se descarte */
+  if(r.usage)iaSumarGasto(fn,modelo,r.usage);
+  if(r.stop_reason==="refusal")throw new IaError("rechazo");
+  if(r.stop_reason==="max_tokens")throw new IaError("cortada");   /* el JSON vendria a medias */
+  if(r.stop_reason!=="end_turn")throw new IaError("esquema");     /* schema_enforcement_failed y lo raro */
+  /* el ultimo bloque de texto: antes puede haber de razonamiento o de respaldo */
+  const ts=(r.content||[]).filter(b=>b&&b.type==="text");
+  if(!ts.length)throw new IaError("esquema");
+  try{return JSON.parse(ts[ts.length-1].text);}catch(e){throw new IaError("esquema");}}
+function iaEstadoTexto(){
+  if(!iaClave())return "Apagado: falta la clave.";
+  if(!iaConsentido())return "Apagado: falta que aceptes lo que se envía.";
+  if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
+  if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
+  return "Listo. Lo encuentras como «Dictar» en la pantalla de cada rutina.";}
+function iaAjustesHTML(){const k=iaClave(),a=iaAjustes(),g=iaGasto(),tope=iaTope(),M=IA_MODELOS,mod=iaModelo();
+  const c=a.consentimiento;
+  const precio=id=>M[id].nombre+" "+iaUSD(M[id].in).replace(",00","")+" / "+iaUSD(M[id].out).replace(",00","");
+  return `<div class="grouptitle">Asistente</div>
+    <div class="field"><div class="fl">Asistente con Claude</div>
+      <div class="fh">Te ayuda a registrar las series dictándolas cuando no puedes hacerlo a mano. Es opcional: sin él, la app funciona igual. Usa tu propia clave de la API de Claude y nunca guarda nada sin que lo confirmes.</div>
+      <div class="fh" style="margin-top:8px"><b id="iaEstado">${esc(iaEstadoTexto())}</b></div></div>
+    <div class="field"><div class="fl">Clave de la API</div>${k
+      ?`<div class="fh">Guardada: <b>····${esc(k.slice(-4))}</b>. Solo vive en este teléfono: la copia de seguridad no la lleva.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="minibtn" onclick="iaProbarClave(this)">Probar clave</button>
+        <button class="minibtn danger" onclick="iaQuitarClave()">Quitar clave</button></div>`
+      :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
+      <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
+    <div class="field"><div class="fl">Qué se envía</div>
+      <div class="fh">Al dictar series se envía a Anthropic, la empresa de Claude, solo esto: el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso. Nada más: ni tu historial, ni los pesos de otros días, ni tus molestias, ni tu peso o tus medidas.</div>
+      <div class="fh" style="margin-top:6px">Anthropic lo trata según la política de datos de su API y puede guardarlo hasta 30 días. El asistente no es un profesional de la salud ni sustituye a uno.</div>
+      ${iaConsentido()?`<div class="fh" style="margin-top:6px"><b>Aceptado el ${esc(String(c.fecha||"").split("-").reverse().join("/"))}.</b> Puedes retirarlo cuando quieras.</div>
+      <button class="minibtn" onclick="iaRetirar()">Retirar el permiso</button>`
+      :`<button class="minibtn" onclick="iaAceptar()">${ic("check","sm")} Acepto</button>`}</div>
+    <div class="field"><div class="fl">Modelo</div>
+      <div class="fh">Opus 5.6 entiende mejor; Haiku 5.5 responde antes y cuesta menos. Precio por millón de tokens, entrada / salida: ${Object.keys(M).map(precio).join(" · ")}.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${Object.keys(M).map(id=>
+        `<button class="minibtn${id===mod?" on":""}" onclick="iaElegirModelo('${id}')" aria-pressed="${id===mod}">${M[id].nombre}</button>`).join("")}</div></div>
+    <div class="field"><div class="fl">Tope de gasto del mes</div>
+      <div class="fh">Este mes: ${iaUSD(g.usd)} de ${iaUSD(tope)} · ${g.llamadas||0} ${plural(g.llamadas||0,"llamada","llamadas")}. Al llegar al tope, el asistente se apaga hasta el mes que viene. Es orientativo: la cifra que vale es la de la Consola.</div>
+      <div class="bwrow"><input id="iaTopeIn" inputmode="decimal" value="${esc(String(tope).replace(".",","))}" aria-label="Tope de gasto del mes en dólares"><button class="minibtn" onclick="iaGuardarTope()">Guardar</button></div></div>`;}
+function iaGuardarClave(){const el=$("iaClaveIn"),v=el?el.value.trim():"";
+  if(!/^\S{20,}$/.test(v)){toast("Eso no parece una clave de API: pégala entera.");return;}
+  try{localStorage.setItem("ia_clave",v);}catch(e){avisoLleno();return;}
+  renderSettings();iaRefresca();toast(ic("check","sm")+" Clave guardada. Pulsa «Probar clave» para comprobarla.");}
+function iaQuitarClave(){
+  if(!confirm("¿Quitar la clave de este teléfono? El asistente se apaga. Para que no funcione en ningún sitio, revócala también en la Consola de Anthropic."))return;
+  try{localStorage.removeItem("ia_clave");}catch(e){}
+  renderSettings();iaRefresca();toast("Clave quitada de este teléfono.");}
+/* models.list no consume tokens: probar no gasta */
+async function iaProbarClave(b){if(!iaClave())return;
+  if(!iaEnLinea()){toast(IA_MSG.sinred);return;}
+  if(b)b.disabled=true;let c=null;
+  try{c=await iaCliente();await c.cliente.models.list({limit:1});
+    toast(ic("check","sm")+" La clave funciona. Probarla no gasta nada.");}
+  catch(e){toast(iaMensaje(c?iaTraduce(e,c.Anthropic):new IaError(iaEnLinea()?"sdk":"sinred")),6000);}
+  finally{if(b)b.disabled=false;}}
+function iaAceptar(){iaGuardaAjustes({consentimiento:{v:IA_CONSENT,fecha:today()}});renderSettings();iaRefresca();}
+function iaRetirar(){iaGuardaAjustes({consentimiento:null});renderSettings();iaRefresca();toast("Permiso retirado: el asistente queda apagado.");}
+function iaElegirModelo(id){if(!IA_MODELOS[id])return;iaGuardaAjustes({modelo:id});renderSettings();}
+function iaGuardarTope(){const el=$("iaTopeIn"),t=String(el?el.value:"").trim().replace(",",".");
+  const v=Number(t);
+  if(!/^\d+(\.\d+)?$/.test(t)||!(v<=1000)){toast("Escribe el tope en dólares, por ejemplo 10.");return;}
+  iaGuardaAjustes({tope_usd:Math.round(v*100)/100});renderSettings();iaRefresca();
+  toast(ic("check","sm")+" Tope del mes: "+iaUSD(v)+".");}
+/* los botones del asistente se muestran u ocultan solos al ir y volver la
+   red, y al cambiar la clave, el permiso o el tope */
+function iaRefresca(){const e=$("iaEstado");if(e)e.textContent=iaEstadoTexto();}
+window.addEventListener("online",()=>iaRefresca());
+window.addEventListener("offline",()=>iaRefresca());
+/* ==== fin [S-IA] ========================================================== */
 
 /* "Buscar actualizacion" vacia las caches para que la app se vuelva a pedir,
    salvo figuras.js: no cambia nunca (si cambia, cambia de nombre; ver sw.js) y

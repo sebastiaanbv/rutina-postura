@@ -104,11 +104,15 @@ self.addEventListener("fetch", e => {
   } else {
     /* si figuras.js fallo en install, se guarda en la primera descarga buena;
        antes se bajaban 2 MB en cada visita hasta la siguiente version.
+       Lo mismo el SDK del asistente (vendor/, HU-06a), que no entra en ASSETS:
+       quien no usa el asistente no lo descarga, y si su descarga fallara en
+       install el service worker no se instalaria. Su nombre lleva la version,
+       asi que no hace falta subir CACHE.
        Sin copia y sin red, un error de red limpio: la promesa rechazada
        salia como "Uncaught (in promise) TypeError: Failed to fetch" */
     let guarda = null;
     const resp = caches.match(req).then(r => r || fetch(req).then(res => {
-      if (res.ok && url.pathname.endsWith("figuras.js")) {
+      if (res.ok && (url.pathname.endsWith("figuras.js") || url.pathname.indexOf("/vendor/") >= 0)) {
         const cp = res.clone();
         guarda = caches.open(CACHE).then(c => c.put(req, cp));
       }

@@ -273,6 +273,26 @@
         expect([a,ev.r&&ev.r.type]).toEqual([a,"error"]);
         await fin(ev);}});
 
+    /* HU-06a: el SDK del asistente va como figuras.js, fuera de ASSETS (si su
+       descarga fallara en install, el worker no se instalaria) y guardado en
+       su primera descarga buena; despues sale de la cache, tambien sin red */
+    test("el SDK del asistente (vendor/) no está en ASSETS, se guarda en su primera descarga buena y luego sale sin red",async()=>{
+      const sdk="vendor/anthropic-sdk-1.24.0.js",s=await montar();
+      expect(s.assets.some(a=>a.indexOf("vendor/")>=0)).toBe(false);
+      expect(await s.cs.lee(sdk)).toBe(null);
+      s.net.modo=d=>d.ok(new Response("sdk "+new URL(d.url).pathname));
+      const ev=s.pedir(sdk,"cors");
+      expect(await texto(ev)).toBe("sdk /rutina/"+sdk);await fin(ev);
+      expect(await s.cs.lee(sdk)).toBe("sdk /rutina/"+sdk);
+      s.net.modo=d=>d.no(new TypeError("Failed to fetch"));s.net.pedidas.length=0;
+      const ev2=s.pedir(sdk,"cors");
+      expect(await texto(ev2)).toBe("sdk /rutina/"+sdk);await fin(ev2);
+      expect(s.net.pedidas).toHaveLength(0);
+      /* una descarga mala (404) no se guarda */
+      const s2=await montar({sinCopia:true});s2.net.modo=d=>d.ok(new Response("no",{status:404}));
+      const ev3=s2.pedir(sdk,"cors");await llega(ev3);await fin(ev3);
+      expect(await s2.cs.lee(sdk)).toBe(null);});
+
     test("si guardar las figuras falla (teléfono lleno), se entregan igual y no queda una promesa rechazada sin capturar",async()=>{
       const rech=[],h=e=>{rech.push(String(e.reason));e.preventDefault();};
       addEventListener("unhandledrejection",h);
