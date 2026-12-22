@@ -887,14 +887,15 @@
         g.querySelectorAll(".val b,.val span").forEach(e=>{const c=app.w.getComputedStyle(e),n=e.firstChild;cv.font=c.fontWeight+" "+c.fontSize+" "+c.fontFamily;if(e.tagName==="B")alto=parseFloat(c.fontSize);
           for(let i=0;i<n.data.length;i++){const r=app.doc.createRange();r.setStart(n,i);r.setEnd(n,i+1);const b=r.getBoundingClientRect(),m=cv.measureText(n.data[i]),base=b.top+m.fontBoundingBoxAscent;
             for(const x of [b.left-m.actualBoundingBoxLeft,b.left+m.actualBoundingBoxRight])for(const y of [base-m.actualBoundingBoxAscent,base+m.actualBoundingBoxDescent])lejos=Math.max(lejos,Math.hypot(x-X,y-Y));}});
-        if(lejos>libre)mal.push(que+": llega a "+lejos.toFixed(1)+" de "+libre.toFixed(1));return alto;};
-      try{for(const ancho of [320,390]){const base={};for(const pct of [100,130,160,200]){await telefono(app,ancho,pct);
+        if(lejos>libre)mal.push(que+": llega a "+lejos.toFixed(1)+" de "+libre.toFixed(1));if(R.left<0||R.right>app.w.innerWidth)mal.push(que+": el anillo se sale de la pantalla");return alto;};
+      try{for(const [ancho,altura] of [[320,568],[390,844]]){const base={};for(const pct of [100,130,160,200]){app.frame.style.height=altura+"px";await telefono(app,ancho,pct);
             app.w.clearTimer();app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine("gym_pierna");app.w.startRoutine("prensa_inclinada");
-            const cifra=(q,seg,alto)=>{const c=q+" "+seg;if(pct===100)base[c]=alto;else if(alto<base[c])mal.push(c+" al "+pct+" %: la cifra encoge");};
+            /* con la letra de serie, el anillo de siempre; en segundos, pedir mas letra nunca da una cifra menor */
+            const cifra=(q,seg,alto)=>{const c=q+" "+seg;if(pct===100){base[c]=alto;expect([c,alto,app.$("#guided .ring").offsetWidth]).toEqual([c,50,200]);}else if(seg<100&&alto<base[c])mal.push(c+" al "+pct+" %: la cifra encoge");};
             for(const seg of [8,60,110,180,600]){app.w.renderRest(seg);app.w.clearTimer();expect(app.texto("#rv")).toBe(app.w.fmtDur(seg));cifra("descanso",seg,mide(ancho+" px al "+pct+" %, descanso de "+seg+" s"));}
             app.reiniciarMemoria();app.w.openRoutine("salud_equilibrio");app.w.startRoutine("caminata_granjero");
             for(const seg of [30,300]){app.ev("steps[stepi].seconds="+seg);app.w.renderStep();cifra("sostén",seg,mide(ancho+" px al "+pct+" %, sostén de "+seg+" s"));}}}}
-      finally{deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}
+      finally{app.frame.style.height="800px";deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}
       expect(mal).toEqual([]);});
     humoLetra({semilla:F.dueno,rutina:"gym_pierna",cargado:"prensa_inclinada"});
   });
