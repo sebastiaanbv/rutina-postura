@@ -532,12 +532,12 @@
       app.w.openRoutine(A);app.w.startRoutine(id);await app.espera(320);app.calma();
       expect(app.ev("steps[stepi].id")).toBe(id);expect(app.ev("curW")).toBe(2.5);
       /* se apunta lo que pide el reproductor sin salir a la red */
-      let pide=null;app.abreMas().querySelector(".exinfo").open=true;Object.defineProperty(app.$("#gvframe"),"src",{get:()=>pide,set:x=>{pide=x;}});
-      app.$("#masBody .exinfo .vbtn").click();
+      const embed=app.w.embed;let pide=null;app.abreMas().querySelector(".exinfo").open=true;app.w.embed=v=>{pide=embed(v);return "about:blank";};
+      app.$("#masBody .exinfo .vbtn").click();app.w.embed=embed;
       const u=new URL(pide);expect([u.protocol,u.host,u.pathname]).toEqual(["https:","www.youtube-nocookie.com","/embed/"+ID]);
       expect(app.$("#gvid").classList.contains("show")).toBe(true);expect(app.$("#gvid").classList.contains("vert")).toBe(false);
       expect(app.$("#masBody .exinfo .ytlink").getAttribute("href")).toBe("https://www.youtube.com/watch?v="+ID);
-      app.$("#masBody .exinfo .vbtn").click();expect(pide).toBe("");
+      expect(app.$$("#gvid iframe")).toHaveLength(1);app.$("#masBody .exinfo .vbtn").click();expect(app.$$("#gvid iframe")).toHaveLength(0);
       await limpia(app);});
     test("de un enlace de YouTube solo queda el identificador; de lo demás, nada",app=>{
       const f=app.w.idVideo;
@@ -616,7 +616,7 @@
         expect([id,app.w.vidInfo(id),app.ev("ZONAS")[id].s.filter(z=>z!=="biceps"),app.w.suggestLoad(id,GE).w]).toEqual([id,null,[],10]);}
       app.w.openRoutine(GE);
       for(const id of ["u_0","u_1","u_3","u_6","u_z"]){app.w.startRoutine(id);expect(app.ev("steps[stepi].id")).toBe(id);
-        const m=app.mas();expect([id,m.querySelectorAll(".exinfo").length,m.querySelectorAll(".vbtn,.ytlink,#gvframe,b b").length+app.$$("#guided b b").length]).toEqual([id,1,0]);
+        const m=app.mas();expect([id,m.querySelectorAll(".exinfo").length,m.querySelectorAll(".vbtn,.ytlink,#gvid,b b").length+app.$$("#guided b b").length]).toEqual([id,1,0]);
         app.w.openRoutine(GE);app.w.openEditCustom(GE,id);await app.espera(60);expect([id,v(app,"cx_video").value]).toEqual([id,""]);app.w.history.back();await app.espera(320);}
       await limpia(app);});
     test("a 320 px y con la letra al 200 %, el formulario cabe y las pastillas se pulsan bien",async app=>{
