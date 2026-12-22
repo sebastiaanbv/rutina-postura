@@ -462,7 +462,7 @@ function entSerieHoy(k,ejs,fin,min){const c=curRoutine;let ok=true;
     const no=noHaces(),quita=campoSess(adaptDe(k),"quitar"),nuevos=ejs.map(x=>x.id).filter(id=>!no[id]&&!quita[id]&&listaEntera(k).indexOf(id)<0);
     ejs.forEach(x=>x.l.forEach(s=>apuntaSerie(x.id,s.w,s.reps,s.rir,null)));
     ejs.forEach(x=>{if(!x.l.length||(sessLog(k)[x.id]||[]).length>=(doseHoy(k,x.id).sets||1)){markCheck(k,x.id,true);ok=ok&&isChecked(k,x.id);}});
-    ok=ok&&!soloEnMemoria(k)&&nuevos.every(id=>origenHoy(k,id)?dejaHecho(k,id):agregaExtra(k,id));
+    ok=ok&&!soloEnMemoria(k)&&nuevos.every(id=>origenHoy(k,id)?dejaHecho(k,id):ponEnRutina(k,id).ok);
     if(ok&&fin){const r=finishSession(k,"entrenador");ok=!!r&&!r.lleno;
       if(ok&&min){const h=jget("rp_history",[]);h[0].dur=min;ok=jset("rp_history",h);}}
   }finally{curRoutine=c;}
@@ -803,7 +803,7 @@ function entCallado(fn){const T=toast;let lleno=false;toast=h=>{if(/^No cupo/.te
 function entAplica(cs,txt){const F=entFoto(),com=sessCommitted;let falla="",ok=false;
   try{ok=entCallado(()=>cs.every(c=>{const T=entTipo(c),v=T?T.v(c):entE("ya no existe");entPorque="";
     if(v.e||T.h(c)!==true){falla=v.e?"Ya no se puede: "+v.e+".":entPorque;return false;}return true;}));}
-  catch(e){ok=false;}
+  catch(e){ok=false;if(!/quota/i.test(String(e&&e.name)))falla="Algo falló en la app y no se cambió nada. Puedes hacerlo a mano.";}
   const G=entFoto(),c={id:"c"+Date.now().toString(36),t:Date.now(),txt:txt||[],dia:fechaDe((cs.map(x=>x.a_dia||x.dia).filter(Boolean)[0])||"")||null,d:ok?entDif(F,G):[],h:entHuella(G.rp_history)};
   if(ok&&!c.d.length){ok=false;falla="No había nada que cambiar.";}
   if(ok&&!entApunta(c)){ok=false;falla="";}

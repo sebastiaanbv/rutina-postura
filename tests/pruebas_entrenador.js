@@ -389,6 +389,27 @@
       await listo(app);await di(app,"hoy hice press 4 de 10 con 35, me quedaba una; fondos 3 de 12",propon([ses(F.fecha(0),[{ejercicio_id:"press_banca_db",series:veces(3,s(35,10)).concat(s(35,10,1))},EMP[1]])]));await aplica(app);
       expect(mira()).toEqual(mano);});
 
+    test("hoy también hice uno que no está en la rutina: se agrega con sus series, con sesión abierta y sin ella, y se deshace",async app=>{
+      for(const D of [F.aMedias,F.dueno]){await listo(app,D);const k="gym_empuje",antes=rp();expect(app.w.effList(k).indexOf("hack_squat")).toBe(-1);
+        await di(app,"hoy en empuje también hice hack, una de 10 con 80",propon([{tipo:"series_hoy",rutina:k,terminar:false,minutos:null,ejercicios:[{ejercicio_id:"hack_squat",series:[s(80,10)]}]}]));await aplica(app);
+        expect([(app.$("#entov .entcard [role=alert]")||{textContent:""}).textContent,ultima(app).e]).toEqual(["","hecho"]);
+        expect(app.w.effList(k).indexOf("hack_squat")>=0).toBe(true);expect(app.w.sessLog(k).hack_squat.map(x=>[x.w,x.reps])).toEqual([[80,10]]);
+        toca(app,"Deshacer");expect(cambio(antes).filter(x=>x[0]!=="rp_session")).toEqual([]);
+        /* de la sesion abierta solo queda la hora del ultimo movimiento y por que paso va */
+        const lo=x=>x&&[x.key,x.date,x.startedAt,x.log,x.pr];expect(lo(app.leer("rp_session"))).toEqual(lo(JSON.parse(antes.rp_session||"null")));}});
+    test("un error de la app al aplicar no se cuenta como falta de espacio, y no deja nada a medias",async app=>{
+      await listo(app,F.dueno);const antes=rp(),o=app.ev("apuntaSerie");
+      await di(app,"hice press",propon([{tipo:"series_hoy",rutina:"gym_empuje",terminar:false,minutos:null,ejercicios:[{ejercicio_id:"press_banca_db",series:[s(35,10)]}]}]));
+      app.w.apuntaSerie=()=>{throw new Error("roto");};try{await aplica(app);}finally{app.w.apuntaSerie=o;}
+      const m=app.$("#entov .entcard [role=alert]").textContent;expect(m).toContain("no se cambió nada");expect(/No cupo|espacio/.test(m)).toBe(false);expect(cambio(antes)).toEqual([]);});
+    test("no se llama a ninguna función que ya no exista",async app=>{
+      const lee=u=>app.w.fetch(u).then(r=>r.text()),h=await lee("index.html"),C={"index.html":(h.match(/<script>[\s\S]*?<\/script>/g)||[]).join("\n")};
+      for(const a of ["entrenador.js","biblioteca.js","anatomia.js"])C[a]=await lee(a);
+      /* un nombre que solo sale llamado, nunca declarado ni recibido, y que tampoco es del navegador */
+      const todo=Object.keys(C).map(a=>C[a]).join("\n"),mal=[];expect(todo.length).toBeGreaterThan(500000);
+      new Set(C["entrenador.js"].concat(C["index.html"],C["biblioteca.js"]).match(/(^|[^.\\\w$«áéíóúñ])[a-z][\w$]{3,}(?=\()/gm).map(x=>x.replace(/^[^\w$]/,""))).forEach(n=>{
+        if(!/^(catch|while|switch|return|typeof|function|await|super|void|else|throw|yield|case|delete|import|translate|rotate|scale)$/.test(n)&&app.ev("typeof "+n)==="undefined"&&!new RegExp("function "+n+"\\b|\\b"+n+"\\b(?!\\()").test(todo))mal.push(n);});
+      expect(mal).toEqual([]);});
     test("la sesión de hoy a medias: añade series sin cerrarla, y luego la termina",async app=>{
       await listo(app,F.aMedias);const k=app.leer("rp_session").key,id=app.w.effList(k).find(x=>app.w.iaRegistrable(x)&&!(app.w.sessLog(k)[x]||[]).length),h0=app.leer("rp_history").length;
       const ej=[{ejercicio_id:id,series:veces(2,s(app.ev("EX")[id].bw?null:10,10))}];
