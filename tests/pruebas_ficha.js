@@ -31,7 +31,8 @@
   const orden=l=>l.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
   /* mas peso y, con el mismo, mas repeticiones */
   const mejor=ss=>ss.slice().sort((a,b)=>b.w-a.w||b.reps-a.reps)[0];
-  const serie=s=>s.w>0?num(s.w)+" kg × "+s.reps:s.reps+" reps";
+  /* HU-42: con mancuernas, el peso de cada una; en lo de un lado, las reps de cada lado */
+  const serie=(app,id,s)=>(s.w>0?num(s.w)+(app.ev("ZONAS")[id].eq==="mancuerna"?" kg c/u × ":" kg × ")+s.reps:s.reps+(s.reps===1?" rep":" reps"))+(app.ev("EX")[id].type==="reps_side"?" por lado":"");
   const reg=(n,...s)=>({date:F.fecha(n),k:"gym_empuje",t:F.momento(n,18,30).getTime(),sets:s.map(x=>({w:x[0],reps:x[1]}))});
   const visto=n=>({date:F.fecha(n),k:"gym_empuje",sets:[],checked:true});
   const masa=(L,x)=>Object.assign({rp_logs:L,rp_prefs:{goal:"masa"}},x),salud=(L,x)=>masa(L,Object.assign({rp_prefs:{goal:"salud"}},x));
@@ -49,7 +50,7 @@
       let vistos=0,curvas=0;
       filas(app).forEach(f=>{const l=orden(L[f.dataset.ex]),s=conSeries(l);
         expect(txt(f.querySelector(".prn"))).toBe(app.ev("EX")[f.dataset.ex].name);
-        expect(txt(f.querySelector(".ejd b"))).toBe(s.length?serie(mejor(s[s.length-1].sets)):l.length+(l.length===1?" vez":" veces"));
+        expect(txt(f.querySelector(".ejd b"))).toBe(s.length?serie(app,f.dataset.ex,mejor(s[s.length-1].sets)):l.length+(l.length===1?" vez":" veces"));
         expect(!!f.querySelector("svg.spk, .spk")).toBe(s.length>1);
         if(!s.length)vistos++;if(s.length>1)curvas++;});
       expect(vistos).toBeGreaterThan(1);expect(curvas).toBeGreaterThan(5);
@@ -57,7 +58,7 @@
 
     test("con las sesiones guardadas en otro orden, manda la fecha",app=>{
       ir(app,masa({press_banca_db:[reg(2,[22,10]),reg(9,[20,10])],prensa_inclinada:[reg(1,[100,10]),reg(30,[90,10])]}));
-      expect(filas(app).map(f=>[f.dataset.ex,txt(f.querySelector(".ejd b"))])).toEqual([["prensa_inclinada","100 kg × 10"],["press_banca_db","22 kg × 10"]]);
+      expect(filas(app).map(f=>[f.dataset.ex,txt(f.querySelector(".ejd b"))])).toEqual([["prensa_inclinada","100 kg × 10"],["press_banca_db","22 kg c/u × 10"]]);
       abre(app,"press_banca_db");
       expect(app.$$("#planBody .fses li span").map(txt)).toEqual([dm(F.fecha(2)),dm(F.fecha(9))]);});
 
@@ -90,8 +91,8 @@
 
     test("con dos series del mismo peso cuenta la de más repeticiones, en la lista, en la curva y en la ficha",app=>{
       ir(app,masa({press_banca_db:[reg(9,[20,8],[20,11],[20,9]),reg(2,[20,8],[20,12],[18,15])]}));
-      expect(txt(fila(app,"press_banca_db").querySelector(".ejd b"))).toBe("20 kg × 12");
-      abre(app,"press_banca_db");expect(txt(app.$("#planBody .exprog"))).toContain("última 20 kg × 12");});
+      expect(txt(fila(app,"press_banca_db").querySelector(".ejd b"))).toBe("20 kg c/u × 12");
+      abre(app,"press_banca_db");expect(txt(app.$("#planBody .exprog"))).toContain("última 20 kg c/u × 12");});
   });
 
   escenario("Ficha · lo que enseña (HU-30)",F.dueno,()=>{
@@ -112,7 +113,7 @@
       expect(tabla(app)).toEqual([["6","30 kg",dm(F.fecha(9))],["8","28 kg",dm(F.fecha(9))],["9","20 kg",dm(F.fecha(49))],
         ["10","20 kg",dm(F.fecha(49))],["12","26 kg",dm(F.fecha(33))]]);
       const s=app.$$("#planBody .fses li").map(txt);
-      expect(s).toHaveLength(10);expect(s[0]).toBe(dm(F.fecha(5))+" 20 kg × 10, 20 kg × 9");expect(s[9]).toBe(dm(F.fecha(41))+" 20 kg × 10, 20 kg × 9");
+      expect(s).toHaveLength(10);expect(s[0]).toBe(dm(F.fecha(5))+" 20 kg c/u × 10, 20 kg c/u × 9");expect(s[9]).toBe(dm(F.fecha(41))+" 20 kg c/u × 10, 20 kg c/u × 9");
       expect(cuerpo(app)).toContain("Últimas 10 sesiones");});
 
     test("la tabla lleva título y encabezados para el lector, y la hoja el nombre del ejercicio",app=>{
