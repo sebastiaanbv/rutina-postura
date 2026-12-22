@@ -47,6 +47,12 @@ FOTOS = {
     "heel-tap": "13", "towel-pull-up": "13", "torso-twist-stretch": "13", "deficit-reverse-lunge": "23", "shrimp-squat": "23",
     "inchworm": "23", "v-up": "23", "reverse-snow-angel": "12", "mountain-climber": "12", "bicycle-crunch": "12:2",
     "glute-bridge-march": "12", "lying-hamstring-walkout": "12", "wrist-curl": "12",
+    # uno viene a otro tamaño (o en espejo): la figura daba un salto a mitad de ciclo
+    "bench-press": "13", "scapular-push-up": "13", "squat-thrust": "13", "sprawl": "13", "swimming": "13", "crab-walk": "12",
+    "plank-shoulder-tap": "23:3", "push-up-shoulder-tap": "12",
+    # quieta, la postura del medio no dice que ejercicio es
+    "bird-dog": "123:1", "cossack-squat": "123:1", "lateral-lunge": "123:1", "leg-swings-stretch": "123:1",
+    "arm-circles": "123:1", "banded-dead-bug": "123:1", "skater-hop": "123:1",
     # en el orden del recorrido
     "seated-knee-tuck": "231:1", "stability-ball-hamstring-curl": "132:2",
     # sostenes: no se mueven, y basta la postura buena
