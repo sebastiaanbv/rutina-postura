@@ -342,6 +342,8 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **Sin carga se progresa en repeticiones, y nunca se habla de peso.** En un ejercicio sin carga (`load:false`: flexiones en la pared, remo con banda, sentadilla al aire…) la propuesta va por las reps de la primera serie: por debajo del mínimo, el mínimo («La vez pasada 3: hoy 8»); dentro del rango, una más («La vez pasada 10: hoy 11»; con reserva 3+ en la primera, dos, sin pasar del tope); con el rango lleno, una más hasta tope+2, como la doble progresión con carga; y en tope+2 o más **se mantienen esas reps** (`masDificil`) y el porqué propone hacerlo más difícil: «Ya haces 14: hazlo más difícil, más lento o con la variante más exigente» (en salud, «mantenerlo es un logro. Para más, hazlo más lento o más exigente»). La variante más exigente es la de la indicación del ejercicio; el porqué no la nombra. Con la primera serie en el tope pero series de menos, primero completarlas: «Ya haces 14: hoy completa las 3 series antes de ir a más». Las reps solo bajan por un motivo con su propia regla, y esos van antes: el parón vuelve al mínimo del rango; la molestia («mismas repeticiones y sin forzar»), la reserva 0-1 en salud y la regla del objetivo repiten las de la última vez, y dos sesiones por debajo del mínimo piden el mínimo. En salud, la primera sesión con el rango lleno se mantiene con el logro de la regla del objetivo y a la siguiente manda esta regla; si llega de golpe en tope+2 o por encima (2×10 y luego 2×14, o 2×15 el primer día de un ejercicio nuevo), ya es el techo: esas reps y «mantenerlo es un logro. Para más…». **Los calentamientos y lo que pide no subir repeticiones se quedan en el tope.** La indicación del ejercicio se ve en la misma pantalla que el porqué y no se pueden contradecir: los calentamientos sin carga (los de las listas de calentamiento de las rutinas, como en el radar: flexiones inclinadas «No busques fallar», sentadilla al aire «Busca rango, no cansancio», colgado escapular) y lo marcado `sinPasarTope` en `EX` porque su indicación pide no subir repeticiones (la extensión de cuello: «Sube la presión de las manos, no las repeticiones») suben una hasta el tope, como en v36, y ahí se mantienen sin «más difícil»: «Ya haces 12: es calentamiento, mantenlas sin buscar cansancio» o «Ya haces 12: mantén esas repeticiones y sigue la indicación»; con series de menos, «hoy completa las 2 series», sin «antes de ir a más». Si hicieron más del tope por su cuenta, se mantiene lo hecho: tampoco bajan sin motivo. La marca es explícita, no se deduce del texto de la indicación; una prueba vigila que una indicación nueva que pida no subir repeticiones o no cansarse lleve su marca. Lo que lleva carga, también a 0 kg (sentarse sin mancuerna todavía), sigue la progresión con carga y sus textos de siempre.
 
+**Por qué en tu rutina** (HU-35). En la ficha, bajo el consejo del entrenador, una línea sin caja: «Por qué en tu Empuje: llega a la parte alta del pecho, que el press plano trabaja menos». Sale en todo lo de fuerza que no es calentamiento; lo demás no deja hueco. Si el ejercicio ocupa el sitio de otro, hoy o siempre, dice «Sustituye a …»: la frase es del original y ya no sería cierta. La ficha de Progreso dice además «Está en: Empuje, Tirón», con las rutinas donde está de siempre.
+
 **Aproximación donde entra un músculo nuevo** (HU-23). Antes de la primera serie, y solo con 8 kg o más: en el primer ejercicio con carga, dos (50 % × 10 y 70 % × 5); en el primero de un músculo que hoy no ha trabajado, ni como principal ni como secundario, una (60 % × 6); en los demás, nada. Cuenta lo hecho de verdad, así que lo saltado o pospuesto no calienta a nadie. Se redondea a pesos que existen y se calla la que repite la anterior o queda a un salto o menos del peso de hoy. No se registra nunca. Un ejercicio propio sin zona solo la lleva si es el primero.
 
 **Una molestia se anota en cualquier ejercicio de repeticiones, y sirve de algo** (HU-20). Sale con carga y sin ella, no en los de tiempo. La sesión siguiente de ese ejercicio pide **una serie menos** (nunca menos de una) y no sube ni peso ni repeticiones; la otra, si no se vuelve a anotar, es la de siempre. La dosis no se toca: debajo del ajuste de series dice «Hoy, una serie menos por la molestia de la última vez», y con − y + se cambia solo por hoy. La lista de la rutina dice las mismas series. Con dos molestias en 28 días, debajo de la nota aparece «Cambiar por …» con la alternativa que la rutina declara, y abre la hoja de cambio ya en ella; si la rutina no declara ninguna, no sale. El texto dice lo que hará la app, nunca qué le pasa a nadie.
@@ -609,6 +611,7 @@ otro aviso —el recordatorio— abre Inicio.
 - **El número primero, la unidad después**: "22,5 kg × 8", "3 de 10".
 - **Los estados vacíos invitan**, no se disculpan: "Registra tus series y aquí verás cómo evolucionas".
 - **Explicar el porqué cuando se propone algo**: "Completaste las 4 series: toca subir a 12 kg" en vez de solo el número.
+- **El porqué de un ejercicio, en una frase que se pueda comprobar** (HU-35): qué músculo trabaja y qué le falta sin él, o, en Casa, para qué sirve en el día a día («para levantarte de la silla sin ayuda»). Nunca un motivo de salud ni de quien la usa.
 
 ---
 
@@ -658,6 +661,15 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### En curso: Sprint 11 · lecturas que deciden
+
+**Por qué está en tu rutina** (HU-35). El razonamiento del programa solo estaba en los comentarios del
+código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
+  - **53 frases en `ROUTINES[k].why`**, en el código y no en los datos: nada que exportar ni migrar.
+  - **Cada una se comprueba.** Una prueba mira que los músculos que nombra sean los del catálogo, que «va
+    primero» sea el primero y que la otra rutina que cita trabaje ese músculo. No dan cifras de series,
+    porque las series se cambian y la frase dejaría de ser verdad.
 
 ### En curso: v43 · movimiento
 

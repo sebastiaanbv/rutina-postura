@@ -245,6 +245,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      estaba escrita en 80 de los 91 ejercicios y no se mostraba en ningun
      sitio. --accent es "informacion" en esta paleta, que es justo lo que es. */
   .coachtip{background:var(--accent-tint);color:var(--accent-ink)}
+  .porque{margin:var(--s2) 2px 0;font-size:var(--t-sm);line-height:1.45;color:var(--tx2)}
 
   /* etiquetas de sección: una sola voz */
   .grouptitle,.blockt,.wkhead .t,.stepper .lab,.finsum .fs span,.heroP .hkick,.today .kick{
@@ -2062,6 +2063,10 @@ zancada_estatica:{name:"Zancada estática con apoyo",tag:"carga",type:"reps_side
 zancadas_db:{name:"Zancadas con mancuernas",tag:"carga",type:"reps_side",sets:3,reps:10,rest:90,load:true,unit:"kg",coach:"Extra: 10 por pierna, paso largo y bajada controlada.",
   steps:["Da un paso largo al frente","Baja hasta que la rodilla trasera casi toque","Empuja con el talón delantero para volver"]}
 };
+/* why (HU-35): por que esta cada ejercicio en esa rutina, en una frase corta que se
+   puede comprobar con el catalogo y la propia rutina; en Casa, para que sirve en el
+   dia a dia. Todos menos los de calentamiento. Va a la pantalla: nunca un motivo
+   de salud ni de quien la use */
 const ROUTINES={
 cuello_rostro:{name:"Cuello y rostro",group:"Cuello y rostro",cls:"n",desc:"Fuerza de cuello y estética facial",
   list:["movilidad_cervical", "cuello_flexion_supina", "cuello_extension_manual", "cuello_lateral_manual", "encogimientos_db", "reverse_fly", "mewing_lengua", "mandibula_platisma"]},
@@ -2079,7 +2084,16 @@ gym_empuje:{name:"Empuje",group:"Gimnasio",cls:"g",desc:"Pecho, hombro y trícep
   warm:["caminadora", "circulos_brazos", "wall_angels", "rotacion_externa_db", "flexiones_inclinadas"],
   secondary:["remo_maquina", "elevacion_pantorrilla"],
   swaps:{"extension_triceps_sobrecabeza_polea": ["extension_triceps_db"], "fondos_paralelas": ["fondos_banco"], "cruce_poleas": ["aperturas_db"], "press_banca_db": ["flexiones"], "remo_maquina": ["remo_polea"]},
-  extras:["reverse_fly", "press_frances"]},
+  extras:["reverse_fly", "press_frances"],
+  why:{press_banca_db:"el más pesado del día para el pecho, por eso va primero",
+    fondos_paralelas:"pecho y tríceps a la vez, con más trabajo en la parte baja del pecho",
+    cruce_poleas:"llega a la parte alta del pecho, que el press plano trabaja menos",
+    press_hombro_db:"el principal para el hombro, empujando hacia arriba",
+    elevaciones_laterales:"trabaja el lateral del hombro, que en el press de hombro solo acompaña",
+    extension_triceps_sobrecabeza_polea:"el tríceps con el brazo arriba, que es donde más se estira",
+    extension_triceps_polea:"el tríceps con el brazo abajo: completa el de brazo arriba",
+    remo_maquina:"algo de espalda en un día de empuje, para no dejarla toda en Tirón",
+    elevacion_pantorrilla:"unas series de gemelo también hoy, para no dejarlas todas en Pierna"}},
 /* Fuera el peso muerto rumano, que no lo hace. Sin el, los isquios se quedaban
    en 3 series contra 11 del cuadriceps: los dos curl femorales, sentado y
    acostado, los devuelven a 7 sin repetir estimulo.
@@ -2092,7 +2106,17 @@ gym_pierna:{name:"Pierna",group:"Gimnasio",cls:"g",desc:"Pierna completa",
   warm:["caminadora", "sentadilla_aire", "balanceo_pierna_frontal", "balanceo_pierna_lateral", "bisagra_cadera_pie", "elevacion_talones_pie"],
   secondary:["elevaciones_laterales", "pec_deck_inverso"],
   swaps:{"hack_squat": ["sentadilla_smith"], "maquina_gluteo": ["hip_thrust_db"]},
-  extras:["sentadilla_bulgara", "aductores_maquina", "abductores_maquina"]},
+  extras:["sentadilla_bulgara", "aductores_maquina", "abductores_maquina"],
+  why:{hack_squat:"tu sentadilla pesada: va primero, con las piernas descansadas",
+    prensa_inclinada:"más cuádriceps y glúteo, con más repeticiones que la primera",
+    maquina_gluteo:"aquí manda el glúteo, que en la sentadilla y la prensa solo acompaña",
+    hiperextension_banco:"extiende la cadera con la pierna estirada, lo que no hacen los dos curl",
+    curl_femoral_sentado:"los isquios doblando la rodilla sentado, que es como más se estiran",
+    extension_cuadriceps:"el cuádriceps solo, sin ayuda del glúteo",
+    curl_femoral:"los isquios otra vez, ahora con la cadera recta: completa el curl sentado",
+    elevacion_pantorrilla:"el gemelo tiene aquí su día principal: en Empuje y en Tirón es un complemento",
+    elevaciones_laterales:"unas series de hombro también hoy, para repartirlas en la semana",
+    pec_deck_inverso:"la parte de atrás del hombro, para no dejarla toda en Tirón"}},
 /* Fuera el remo con mancuerna (no lo hace y se pisaba con el remo sentado) y
    los encogimientos. Para que la semana no quedara en 11 series de tiron
    vertical contra 4 de horizontal, el remo sentado sube a 5 y entra el
@@ -2105,7 +2129,17 @@ gym_tiron:{name:"Tirón",group:"Gimnasio",cls:"g",desc:"Espalda y bíceps",
   warm:["caminadora", "gato_camello_pie", "apertura_toracica_rack", "colgado_escapular", "vuelos_posteriores_ligeros"],
   secondary:["pec_deck", "elevaciones_laterales", "elevacion_pantorrilla"],
   swaps:{"curl_barra": ["curl_biceps_db"], "pec_deck_inverso": ["reverse_fly"], "remo_maquina": ["remo_polea", "remo_invertido"]},
-  extras:["curl_concentrado"]},
+  extras:["curl_concentrado"],
+  why:{jalon_pecho:"tirar desde arriba, para la espalda: de lo más pesado, por eso va primero",
+    remo_maquina:"tirar hacia ti: completa el jalón, que tira desde arriba",
+    pullover_polea:"espalda sin ayuda del bíceps: no repite ni el jalón ni el remo",
+    pec_deck_inverso:"aquí manda la parte de atrás del hombro, que en el remo solo acompaña",
+    curl_barra:"ahora manda el bíceps, que en el jalón y el remo solo ayudó",
+    curl_predicador:"bíceps con el brazo apoyado: sin balanceo que ayude",
+    curl_martillo_cruzado:"con el agarre neutro, el antebrazo ayuda más al bíceps",
+    pec_deck:"el pecho otra vez en la semana, además de Empuje",
+    elevaciones_laterales:"unas series de hombro también hoy, para no dejarlas todas en Empuje",
+    elevacion_pantorrilla:"unas series de gemelo también hoy, para no dejarlas todas en Pierna"}},
 postura_completa:{name:"Postura — Completa",group:"Postura",cls:"p",desc:"Toda la espalda + cuello (fuerza) y rostro · con mancuernas",
   list:["gato_camello", "wall_angels", "extension_toracica", "open_book", "remo_inclinado", "reverse_fly", "glute_bridge", "bird_dog", "dead_bug", "chin_tuck", "isometricos_cervicales", "tmj_mandibula", "face_yoga"]},
 postura_movilidad:{name:"Postura — Movilidad",group:"Postura",cls:"p",desc:"Movilidad de espalda y cuello para postura · peso corporal",
@@ -2114,17 +2148,41 @@ salud_equilibrio:{name:"Casa — Equilibrio",group:"Casa",cls:"g",desc:"Movilida
   list:["marcha_sitio", "movilidad_cervical", "balanceo_pierna_lateral", "wall_angels", "elevacion_talones_pie", "equilibrio_unipodal", "sentadilla_silla", "flexiones_pared", "caminata_granjero", "pallof_banda", "dead_bug", "piernas_pared", "respiracion_diafragmatica"],
   warm:["marcha_sitio", "movilidad_cervical", "balanceo_pierna_lateral", "wall_angels", "elevacion_talones_pie"],
   swaps:{"flexiones_pared": ["flexiones"], "sentadilla_silla": ["sentadilla_goblet"]},
-  extras:["open_book", "isometricos_cervicales"]},
+  extras:["open_book", "isometricos_cervicales"],
+  why:{equilibrio_unipodal:"para sostenerte sobre una pierna, como al ponerte un zapato",
+    sentadilla_silla:"para levantarte de la silla sin ayuda",
+    flexiones_pared:"para empujar una puerta pesada",
+    caminata_granjero:"para llevar las bolsas del mercado con paso firme",
+    pallof_banda:"para seguir derecho cuando algo tira de ti hacia un lado",
+    dead_bug:"para mover brazos y piernas sin que el tronco se mueva",
+    piernas_pared:"para bajar el ritmo antes de terminar",
+    respiracion_diafragmatica:"para terminar en calma y seguir con el día"}},
 salud_fuerza_a:{name:"Casa — Fuerza A",group:"Casa",cls:"g",desc:"Piernas y empuje · mancuernas y banda",
   list:["marcha_sitio", "gato_camello", "bisagra_cadera_pie", "circulos_brazos", "sentadilla_silla", "zancada_estatica", "flexiones_pared", "press_hombro_db", "abduccion_banda", "dead_bug", "flexor_cadera", "respiracion_diafragmatica"],
   warm:["marcha_sitio", "gato_camello", "bisagra_cadera_pie", "circulos_brazos"],
   swaps:{"flexiones_pared": ["flexiones"], "sentadilla_silla": ["sentadilla_goblet"], "zancada_estatica": ["zancadas_db"]},
-  extras:["elevacion_pantorrilla", "pec_puerta"]},
+  extras:["elevacion_pantorrilla", "pec_puerta"],
+  why:{sentadilla_silla:"para levantarte de la silla sin ayuda",
+    zancada_estatica:"para subir escaleras y agacharte a recoger algo",
+    flexiones_pared:"para empujar una puerta pesada o mover un mueble",
+    press_hombro_db:"para subir cosas a una repisa alta",
+    abduccion_banda:"para dar pasos hacia los lados con firmeza",
+    dead_bug:"para mover brazos y piernas sin que el tronco se mueva",
+    flexor_cadera:"para dar pasos largos después de un rato sentado",
+    respiracion_diafragmatica:"para terminar en calma y seguir con el día"}},
 salud_fuerza_b:{name:"Casa — Fuerza B",group:"Casa",cls:"g",desc:"Espalda y cadera · banda y mancuernas",
   list:["marcha_sitio", "gato_camello", "extension_toracica", "banda_pull_apart", "remo_banda", "peso_muerto_rumano_db", "puente_gluteo_banda", "remo_db", "elevaciones_laterales", "bird_dog", "trapecio_superior", "respiracion_diafragmatica"],
   warm:["marcha_sitio", "gato_camello", "extension_toracica", "banda_pull_apart"],
   swaps:{"puente_gluteo_banda": ["hip_thrust_db"], "remo_banda": ["remo_inclinado"]},
-  extras:["extension_triceps_db", "chin_tuck"]}
+  extras:["extension_triceps_db", "chin_tuck"],
+  why:{remo_banda:"para tirar de una puerta o acercar algo pesado",
+    peso_muerto_rumano_db:"para levantar una caja del suelo",
+    puente_gluteo_banda:"para levantarte de la cama o de un sofá bajo",
+    remo_db:"para levantar una bolsa pesada con un solo brazo",
+    elevaciones_laterales:"para separar los brazos con algo en las manos, como al tender la ropa",
+    bird_dog:"para estirar un brazo y la pierna contraria sin perder el equilibrio",
+    trapecio_superior:"para girar la cabeza con soltura, como al cruzar la calle",
+    respiracion_diafragmatica:"para terminar en calma y seguir con el día"}}
 };
 const GROUPS=[{"keys": ["postura_completa", "postura_movilidad"], "title": "Postura"}, {"keys": ["cuello_rostro"], "title": "Cuello y rostro"}, {"keys": ["gym_empuje", "gym_tiron", "gym_pierna"], "title": "Gimnasio (3 días · hipertrofia)"}, {"keys": ["salud_fuerza_a", "salud_fuerza_b", "salud_equilibrio"], "title": "Casa (3 días · 30 min)"}];
 /* Dosificacion del programa por rutina. Va aparte de EX porque el mismo
@@ -3097,6 +3155,15 @@ function effList(k,t,no){return filasDe(k,t,no).map(x=>x.id);}
    El hueco es el original de la rutina (o el opcional agregado): el cambio
    cuelga de el, se haga lo que se haga despues. */
 function huecoDe(x){return x.origin||x.ext||x.id;}
+/* HU-35: por que esta id en la rutina k o, si ocupa el sitio de otro, a quien
+   sustituye. Sin frase (un calentamiento, uno agregado) no sale nada */
+function porQue(k,id){const x=filasDe(k).find(f=>f.id===id),o=x&&huecoDe(x),w=((ROUTINES[k]||{}).why||{})[id];
+  return !x||(o===id&&!w)?"":`<div class="porque">${o===id?`<b>Por qué en tu ${esc(planShort(k))}:</b> ${esc(w)}`:"Sustituye a "+esc(nombreEj(o))}</div>`;}
+/* las rutinas donde esta de siempre (lo de solo hoy no cuenta), y a quien sustituye */
+function dondeEsta(id){const l=[],s=[];
+  Object.keys(ROUTINES).forEach(k=>{const x=filasDe(k,SIEMPRE).find(f=>f.id===id),n=esc(ROUTINES[k].name);if(!x)return;
+    l.push(n);if(huecoDe(x)!==id)s.push("Sustituye a "+esc(nombreEj(huecoDe(x)))+" en "+n);});
+  return l.length?`<div class="hint">Está en: ${[l.join(", ")].concat(s).join("<br>")}</div>`:"";}
 /* el original del hueco donde esta hoy id, o null; lo dejado ya no lo ocupa */
 function origenDe(k,id){const x=filasDe(k).find(f=>f.id===id&&!f.hecho);return x&&!(x.added&&esDeRutina(k,huecoDe(x)))?huecoDe(x):null;}
 /* el que ocupa hoy el hueco o */
@@ -4922,6 +4989,7 @@ function fichaEjercicio(s){
     <div class="exinfo-b">
     ${panelZona(s.id)}
     ${(EX[s.id]&&EX[s.id].coach)?`<div class="coachtip">${ic("bulb","xs")} ${esc(EX[s.id].coach)}</div>`:``}
+    ${porQue(curRoutine,s.id)}
     ${caveat}${opt}
     <ul class="glist">${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
     ${vid?`<div class="vbtn" onclick="toggleGVid()" role="button" tabindex="0">${ic("play","sm solid")} Ver video</div>
@@ -7322,6 +7390,7 @@ function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS
   const ses=todas.slice(-10).reverse();
   if(ses.length)hoja.push(titulo(ses.length<n?'Últimas '+ses.length+' sesiones':'Tus sesiones')+'<ul class="fses">'+ses.map(r=>'<li><span>'+diaFicha(r.date)+'</span> <b>'
     +((r.sets||[]).length?r.sets.map(s=>fmtSet(s).replace(/ /g,"\u00a0")).join(", "):'hecho, sin series')+'</b></li>').join("")+'</ul>');
+  hoja.push(dondeEsta(id));
   const nota=loadNotes()[id],mol=molestiasDe(id);
   if(nota)hoja.push(titulo('Tu nota fija')+'<div class="last">'+esc(nota)+'</div>');
   if(mol)hoja.push(titulo('Molestias')+'<div class="last">La anotaste '+veces(mol)+' en los últimos 28 días.</div>');
