@@ -357,11 +357,11 @@
 
     test("ningún archivo del repositorio contiene una cadena con forma de clave de Anthropic",async()=>{
       const re=new RegExp("sk-"+"ant-[A-Za-z0-9_-]{20,}");
-      const archivos=["index.html","sw.js","figuras.js","manifest.webmanifest","DISENO.md","LICENSE","docs/ia-claude.md","docs/benchmark.md",
+      const archivos=["index.html","sw.js","figs/dip.js","biblioteca.js","anatomia.js","tools/figuras.py","manifest.webmanifest","DISENO.md","LICENSE","docs/ia-claude.md","docs/benchmark.md",
         "vendor/anthropic-sdk-1.24.0.js","vendor/LICENCIAS-anthropic-sdk-1.24.0.txt",".github/workflows/pruebas.yml",".gitignore",
         "tests/README.md","tests/run.py","tests/harness.html","tests/lib.js","tests/prelude.js","tests/fixtures.js",
         "tests/pruebas_logica.js","tests/pruebas_datos.js","tests/pruebas_pantallas.js","tests/pruebas_sw.js","tests/pruebas_avisos.js",
-        "tests/pruebas_progreso.js","tests/pruebas_letra.js","tests/pruebas_primera.js","tests/pruebas_asistente.js","tests/pruebas_guiado.js",
+        "tests/pruebas_progreso.js","tests/pruebas_letra.js","tests/pruebas_primera.js","tests/pruebas_asistente.js","tests/pruebas_guiado.js","tests/pruebas_biblioteca.js","tests/pruebas_agregar.js",
         "tests/referencia_objetivos_v36.js","tests/referencia_progreso_v35.js","tests/referencia_records_v36.js"];
       for(const a of archivos){const r=await fetch("../"+a,{cache:"no-store"});
         expect([a,r.ok]).toEqual([a,true]);
@@ -753,7 +753,7 @@
       app.w.openRoutine(K);await dicta(app,"una de otra");
       expect(app.texto("#iaBody .iafila")).toContain("No está en esta rutina: al guardar se agrega.");
       enIA(app,"Guardar 1 serie").click();await cerrada(app);
-      expect(app.w.extrasOn(K)).toContain(fuera);expect(app.w.effList(K)).toContain(fuera);
+      expect(app.w.puestosFijos(K).some(x=>x.id===fuera)).toBe(true);expect(app.w.effList(K)).toContain(fuera);
       expect(ultimoToast(app)).toContain("agregado a la rutina");
       /* la fila lleva el nombre entero (HU-62) */
       expect(app.texto("#routine")).toContain(app.ev("EX."+fuera+".name"));
@@ -782,10 +782,10 @@
         P.setItem=function(k,v){if(k===falla)throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
         try{enIA(app,"Guardar 1 serie").click();await cerrada(app);}finally{P.setItem=orig;}
         return fuera;}
-      const agregados=()=>(app.leer("rp_extras")||{})[K]||[];
+      const agregados=()=>app.w.puestosFijos(K).map(x=>x.id);
       let fuera=await guarda("rp_session");
       expect(ultimoToast(app)).toContain("No cupo");expect(agregados()).not.toContain(fuera);expect(app.w.effList(K)).not.toContain(fuera);
-      fuera=await guarda("rp_extras");
+      fuera=await guarda("rp_rutinas");
       expect(ultimoToast(app)).toContain("Las series se guardaron");expect(ultimoToast(app)).toContain(app.w.shortName(fuera));
       expect(ultimoToast(app)).not.toContain("No cupo en el teléfono");
       expect(sinHora(app.leer("rp_session").log[fuera])).toEqual([{w:20,reps:10}]);expect(agregados()).not.toContain(fuera);});
@@ -1407,7 +1407,7 @@
   /* una sesion en marcha hoy, con lo que lleva hecho */
   const marcha=(log,o)=>({rp_session:Object.assign({v:1,key:K,date:F.fecha(0),startedAt:Date.now()-6e5,lastAt:Date.now()-6e4,stepi:0,src:"guided",log:log},o)});
   const ser=n=>Array.from({length:n},(_,i)=>({w:20,reps:10-i,t:Date.now()-5e5+i*1e4}));
-  const intactos=app=>JSON.stringify(["rp_swaps","rp_doses","rp_logs","rp_extras","rp_excluidos","rp_order"].map(k=>app.leer(k)));
+  const intactos=app=>JSON.stringify(["rp_swaps","rp_doses","rp_logs","rp_extras","rp_rutinas","rp_excluidos","rp_order"].map(k=>app.leer(k)));
 
   escenario("Asistente · adaptar la sesión de hoy (HU-06e)",F.dueno,()=>{
     test("sale en la rutina con el asistente disponible y algo por hacer; si no, no hay nada",async app=>{
@@ -1608,13 +1608,14 @@
       expect(app.w.filasDe(K).find(x=>x.id===TD).hecho).toBe(true);expect((app.leer("rp_session")||{}).adapt).toBe(undefined);});
 
     test("si se registra uno que se quitó, vuelve a la lista y no se agrega como de más",async app=>{
-      await enSesion(app);await pideAd(app,"Tengo menos tiempo",adapta([quitar(EP)]));accAd(app,0,"Aplicar");await cierraAdTexto(app);
+      await enSesion(app);const suya=()=>[app.leer("rp_rutinas"),app.leer("rp_extras"),app.w.puestosFijos(K).map(x=>x.id)],antes=suya();
+      await pideAd(app,"Tengo menos tiempo",adapta([quitar(EP)]));accAd(app,0,"Aplicar");await cierraAdTexto(app);
       expect(ejes(app)).not.toContain(EP);
       app.w.openAddEx(K);app.$("#addq").value=N(app,EP);app.w.addExList(K);expect(app.texto("#addList")).toContain("Nada con");
       app.w.closeSwap();await app.hasta(()=>!app.$("#swapov").classList.contains("show"),3000,"que se cierre la hoja");
       app.w.__iaFalsa.resp=dictado([S(EP,{peso_kg:40,reps:12})]);await dicta(app,"gemelos 40 por 12");
       expect(app.texto("#iaBody")).not.toContain("al guardar se agrega");libre(app);enIA(app,"Guardar").click();await cerrada(app);
-      expect(ejes(app)).toContain(EP);expect(app.w.sessLog(K)[EP]).toHaveLength(1);expect((app.leer("rp_extras")||{})[K]||[]).not.toContain(EP);});
+      expect(ejes(app)).toContain(EP);expect(app.w.sessLog(K)[EP]).toHaveLength(1);expect(suya()).toEqual(antes);});
 
     test("con el teléfono lleno no queda a medias; de otro día o con otra rutina en marcha, tampoco se aplica",async app=>{
       await enSesion(app);await pideAd(app,"No hay polea",adapta([cambiar(TS,TD),quitar(EP)]));

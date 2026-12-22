@@ -149,6 +149,18 @@
   });
 
   const Q="salud_equilibrio",EQ="equilibrio_unipodal",CUELLO="cuello_rostro";
+  /* HU-93: lo que pide el criterio de entrenador. Los sostenes no registran
+     series, asi que no suman en Progreso (HU-46) */
+  escenario("Casa · equilibrio las tres veces, y lo que cuenta en Progreso",F.madre,()=>{
+    test("las tres rutinas de Casa llevan equilibrio, con su porqué, al acabar de calentar y sin pasar de 30 minutos",app=>{
+      app.sembrar(F.vacio());app.reiniciarMemoria();const R=app.ev("ROUTINES");["salud_fuerza_a","salud_fuerza_b",Q].forEach(k=>{
+        const r=R[k],i=r.list.indexOf(EQ);expect([k,i===r.warm.length,!!r.why[EQ],app.w.estMinutes(k)<=30]).toEqual([k,true,true,true]);});});
+    test("ningún ejercicio de fuerza del programa ni de sus cambios se queda sin músculo en Progreso",app=>{
+      const R=app.ev("ROUTINES"),E=app.ev("EX"),M=app.ev("MUSC"),faltan={};
+      ["gym_empuje","gym_tiron","gym_pierna","salud_fuerza_a","salud_fuerza_b",Q].forEach(k=>{const r=R[k];
+        r.list.concat([].concat.apply([],Object.values(r.swaps||{})),r.extras||[]).forEach(id=>{if(E[id].load&&E[id].type.indexOf("hold")<0&&(r.warm||[]).indexOf(id)<0&&!M[id])faltan[id]=1;});});
+      expect(Object.keys(faltan)).toEqual([]);});
+  });
   const holds=(app,id)=>(app.leer("rp_holds")||{})[id];
   const inicia=app=>{app.calma();app.$("#startT").click();expect(app.ev("tId")).not.toBe(null);};
   /* quedan ms de cuenta */
@@ -525,7 +537,7 @@
       pon1(app,"cx_kg","2,5");pon1(app,"cx_video","Mira: https://www.youtube.com/watch?app=desktop&v="+ID+"&t=30s");
       await guarda(app);
       const id=Object.keys(propios(app))[0],c=propios(app)[id];
-      expect(Object.keys(propios(app))).toHaveLength(1);expect(app.leer("rp_extras")[A]).toEqual([id]);
+      expect(Object.keys(propios(app))).toHaveLength(1);expect(app.w.puestosFijos(A).filter(x=>x.id===id)).toHaveLength(1);
       expect([c.zona,c.zonasS,c.video,c.startKg]).toEqual(["espalda",["biceps"],ID,2.5]);
       expect(JSON.stringify(c)).not.toContain("youtube");
       expect(app.ev("MUSC")[id]).toEqual({espalda:1,biceps:.5});
@@ -563,15 +575,15 @@
     test("sin nada opcional, el registro no lleva los campos; un toque doble no crea dos ni se sale de la rutina",async app=>{
       app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");
       const b=app.$("#swapBody .cxf .btn");b.click();await app.espera(90);b.click();await app.espera(700);
-      const c=Object.values(propios(app));expect(c).toHaveLength(1);expect(app.leer("rp_extras")[GE]).toHaveLength(1);expect(app.activa()).toBe("routine");
+      const c=Object.values(propios(app));expect(c).toHaveLength(1);expect(app.w.puestosFijos(GE).filter(x=>/^u_/.test(x.id))).toHaveLength(1);expect(app.activa()).toBe("routine");
       expect(Object.keys(c[0]).filter(x=>["zonasS","video","startKg"].indexOf(x)>=0)).toEqual([]);await limpia(app);});
     test("si no cabe en la rutina no se crea a medias: lo dice, la hoja sigue y al hacer sitio entra una vez",async app=>{
       app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");const antes=app.foto();
-      const P=app.w.Storage.prototype,orig=P.setItem;P.setItem=function(k,v){if(k==="rp_extras")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+      const P=app.w.Storage.prototype,orig=P.setItem;P.setItem=function(k,v){if(k==="rp_rutinas")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
       try{await guarda(app);}finally{P.setItem=orig;}
       expect(app.texto("#toast")).toBe("No cupo en el teléfono: libera espacio y vuelve a intentarlo.");expect(app.foto()).toEqual(antes);
       expect(app.$("#swapov").classList.contains("show")).toBe(true);expect(v(app,"cx_name").value).toBe("Uno mío");expect(Object.keys(app.ev("EX")).filter(i=>/^u_/.test(i))).toEqual([]);
-      await guarda(app);expect(app.leer("rp_extras")[GE]).toEqual(Object.keys(propios(app)));expect(Object.keys(propios(app))).toHaveLength(1);
+      await guarda(app);expect(app.w.puestosFijos(GE).map(x=>x.id).filter(x=>/^u_/.test(x))).toEqual(Object.keys(propios(app)));expect(Object.keys(propios(app))).toHaveLength(1);
       expect(app.texto("#toast")).toContain("creado y agregado");await limpia(app);});
     test("el peso para empezar solo se pide si lleva peso",async app=>{
       app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);const ve=()=>v(app,"cx_kgl").getClientRects().length>0;

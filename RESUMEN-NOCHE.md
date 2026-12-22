@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v49 · Tus rutinas, a tu medida | publicada | Agregar ejercicio (busca «landmine») · Editar rutina · Nueva rutina · «Cambiar ejercicio» en la serie |
 | v48 · Más simple y más clara | publicada | Inicio · Modo guiado · Progreso (tres vistas) · Ajustes · el cuerpo con los músculos |
 | v47 · Más firme y accesible | publicada | En toda la app: letra, contraste, foco y avisos · Ajustes → copia y actualización · Equilibrio |
 | v46 · Menos tiempo, fotos y asistente | publicada | Rutina → «¿Menos tiempo?» y «Adaptar la sesión de hoy» · Progreso → curvas, fotos y revisión de la semana · Ajustes → exportar |
@@ -18,6 +19,22 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v49 en palabras simples
+
+**Qué cambia**
+
+- **302 ejercicios con su animación.** Para agregar uno se busca, se toca y entra completo: series, músculos, pasos y dibujo.
+- **Entra en su sitio, no al final.** La app dice por qué lo puso ahí; se mueve o se deshace con un toque.
+- **Si no existe, basta con el nombre:** la app busca su dibujo y llena lo demás. También se puede elegir la animación a mano.
+- **Varios ejercicios para el mismo puesto.** Si la máquina está ocupada, «Cambiar ejercicio» enseña los que hacen lo mismo, con tu último peso en cada uno, y completa con los de la biblioteca (el press de hombro pasa de no tener ninguno a seis). Cada uno conserva su historial.
+- **«Editar rutina»:** subir, bajar, arrastrar, quitar, cambiar el nombre u ordenarla como se recomienda. **«Nueva rutina»**, vacía o copia de otra.
+- **Casa trabaja el equilibrio en sus tres rutinas,** porque se recomienda tres días por semana o más.
+- **Abre bajando menos:** los dibujos llegan uno a uno, cuando se van a ver, y quedan guardados para usarlos sin conexión.
+
+**Tus datos** no cambian de forma: las copias anteriores entran igual, y tus rutinas de siempre se ven igual mientras no las edites.
+
+**Sin comprobar:** arrastrar con el dedo en un iPhone y un lector de pantalla de verdad.
 
 ## v48 en palabras simples
 

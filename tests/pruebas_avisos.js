@@ -54,7 +54,7 @@
     const self={addEventListener:(t,f)=>{oyentes[t]=f;},skipWaiting:()=>{d.saltos++;return Promise.resolve();},
       clients:clients,registration:{scope:BASE}};
     d.expone=new Function("self","caches","clients","location","fetch",
-      (await codigoSW())+"\n;return {CACHE:CACHE,ASSETS:ASSETS};")(self,caches,clients,new URL(BASE),red);
+      (await codigoSW())+"\n;return {CACHE:CACHE,ASSETS:ASSETS,FIGURAS:FIGURAS};")(self,caches,clients,new URL(BASE),red);
     /* lo guardado en una cache, como {ruta:texto} */
     d.en=n=>{const m=almacen.get(n),out={};if(m)m.forEach((v,k)=>{out[ruta(k)]=v.texto;});return out;};
     d.nombres=()=>[...almacen.keys()];
@@ -67,44 +67,47 @@
     return d;}
 
   escenario("Service worker · install con dobles",F.vacio,()=>{
-    test("figuras.js ya guardada por la version anterior: se copia y no se vuelve a descargar",async app=>{
-      const s=await sw({caches:{"mi-rutina-v1":{"figuras.js":"figuras de antes"}}});
-      const CACHE=s.expone.CACHE;
-      expect(CACHE).not.toBe("mi-rutina-v1");
+    /* HU-85: las figuras van sueltas y en una caja suya. Las baja la app, en
+       marcha, con un mensaje: ni install ni un cambio de version las tocan */
+    const pide=(s,l)=>s.disparar("message",{data:{tipo:"figuras",lista:l}});
+    test("las figuras guardadas sobreviven a una versión nueva y no se vuelven a descargar",async app=>{
+      const F1=(await sw()).expone.FIGURAS;
+      const s=await sw({caches:{"mi-rutina-v1":{"index.html":"antes"},[F1]:{"figs/dip.js":"figura de antes"},"figuras-mi-rutina-0":{"figs/dip.js":"otra"}}});
+      const CACHE=s.expone.CACHE;expect(CACHE).not.toBe("mi-rutina-v1");
       await s.disparar("install");
-      expect(s.pedidos).not.toContain("figuras.js");
       expect(s.pedidos.slice().sort()).toEqual(rutas(s.expone.ASSETS).sort());
-      expect(s.en(CACHE)["figuras.js"]).toBe("figuras de antes");
       expect(s.saltos).toBe(1);
-      /* activate borra la cache vieja y las figuras siguen en la nueva */
+      /* activate borra la app vieja, y unas figuras rehechas (otro numero), las viejas */
       await s.disparar("activate");
-      expect(s.nombres()).toEqual([CACHE]);
-      expect(s.en(CACHE)["figuras.js"]).toBe("figuras de antes");});
-    test("reinstalar sin subir CACHE tampoco la descarga (un cambio en sw.js no cuesta 2 MB)",async app=>{
-      const CACHE=(await sw()).expone.CACHE;
-      const s=await sw({caches:{[CACHE]:{"figuras.js":"figuras ya guardadas"}}});
-      await s.disparar("install");
-      expect(s.pedidos).not.toContain("figuras.js");
-      expect(s.en(CACHE)["figuras.js"]).toBe("figuras ya guardadas");});
-    test("figuras.js en ninguna cache: se descarga aparte, despues de ASSETS",async app=>{
+      expect(s.nombres().sort()).toEqual([F1,CACHE].sort());
+      s.pedidos.length=0;await pide(s,["dip","squat"]);
+      expect(s.pedidos).toEqual(["figs/squat.js"]);
+      expect(s.en(F1)).toEqual({"figs/dip.js":"figura de antes","figs/squat.js":"red:figs/squat.js"});});
+    test("reinstalar sin subir CACHE tampoco las descarga",async app=>{
+      const {CACHE,FIGURAS}=(await sw()).expone;
+      const s=await sw({caches:{[CACHE]:{"index.html":"ya"},[FIGURAS]:{"figs/dip.js":"ya guardada"}}});
+      await s.disparar("install");await s.disparar("activate");await pide(s,["dip"]);
+      expect(s.pedidos.filter(r=>/^figs/.test(r))).toEqual([]);
+      expect(s.en(FIGURAS)["figs/dip.js"]).toBe("ya guardada");});
+    test("instalar no baja figuras; al pedirlas la app, cada una una vez, y solo nombres de figura",async app=>{
       const s=await sw();await s.disparar("install");
-      const A=rutas(s.expone.ASSETS);
-      expect(A).not.toContain("figuras.js");
-      expect(s.pedidos.filter(r=>r==="figuras.js")).toHaveLength(1);
-      expect(s.pedidos.slice(-1)[0]).toBe("figuras.js");
-      expect(s.en(s.expone.CACHE)["figuras.js"]).toBe("red:figuras.js");
-      A.forEach(r=>expect(s.en(s.expone.CACHE)[r]).toBe("red:"+r));
-      expect(s.saltos).toBe(1);});
-    test("instalacion nueva sin red para figuras.js: el service worker se instala igual",async app=>{
-      for(const o of [{sinRed:["figuras.js"]},{error404:["figuras.js"]}]){
-        const s=await sw(o);await s.disparar("install");
-        expect(s.pedidos).toContain("figuras.js");
-        expect(s.saltos).toBe(1);
-        const g=s.en(s.expone.CACHE);
-        expect(g["figuras.js"]).toBe(undefined);
-        /* el resto entra entero: el modo sin conexion no se pierde */
-        rutas(s.expone.ASSETS).forEach(r=>expect(g[r]).toBe("red:"+r));}});
-    test("el catch es solo de figuras.js: si falta index.html la instalacion falla",async app=>{
+      expect(s.pedidos.slice().sort()).toEqual(rutas(s.expone.ASSETS).sort());
+      s.pedidos.length=0;
+      await Promise.all([pide(s,["dip","squat","plank","push-up"]),pide(s,["squat","crunch"]),pide(s,null),pide(s,["../index","https://x.y/z",7,""])]);
+      expect(s.pedidos).toEqual(["figs/dip.js","figs/squat.js","figs/plank.js","figs/push-up.js","figs/crunch.js"]);
+      expect(Object.keys(s.en(s.expone.FIGURAS))).toHaveLength(5);
+      /* un mensaje que no es de esto no hace nada */
+      await s.disparar("message",{data:{tipo:"otro"}});await s.disparar("message",{data:null});expect(s.pedidos).toHaveLength(5);});
+    test("si una figura no llega, el service worker se instala igual y las demás se guardan",async app=>{
+      for(const o of [{sinRed:["figs/dip.js"]},{error404:["figs/dip.js"]}]){
+        const s=await sw(o);await s.disparar("install");expect(s.saltos).toBe(1);
+        rutas(s.expone.ASSETS).forEach(r=>expect(s.en(s.expone.CACHE)[r]).toBe("red:"+r));
+        await pide(s,["dip","squat","plank","push-up","crunch"]);
+        expect(Object.keys(s.en(s.expone.FIGURAS)).sort()).toEqual(["figs/crunch.js","figs/plank.js","figs/push-up.js","figs/squat.js"]);
+        /* y la siguiente vez se intenta solo la que falta */
+        s.pedidos.length=0;o.sinRed=o.error404=[];await pide(s,["dip","squat"]);
+        expect(s.pedidos).toEqual(["figs/dip.js"]);expect(s.en(s.expone.FIGURAS)["figs/dip.js"]).toBe("red:figs/dip.js");}});
+    test("si falta index.html la instalacion falla",async app=>{
       const s=await sw({sinRed:["index.html"]});let fallo=null;
       try{await s.disparar("install");}catch(e){fallo=e;}
       expect(!!fallo).toBe(true);
@@ -165,11 +168,13 @@
   /* ---- el otro extremo: index.html abierto con #retomar ---- */
   escenario("Volver desde el aviso · sesión de hoy a medias",F.madre,()=>{
     test("abre el guiado en el paso guardado (rp_session.stepi) sin escribir nada",async app=>{
-      const antes=app.foto(),s=app.leer("rp_session");
+      const s=app.leer("rp_session"),st=app.w.buildSteps(s.key);
       expect(app.activa()).toBe("home");
       expect(s.date).toBe(app.w.today());
-      expect(s.stepi).toBe(6);
-      expect(app.w.buildSteps(s.key).length).toBeGreaterThan(s.stepi);
+      /* guardado como lo hace la app desde v49, con su ejercicio y su serie: el numero solo
+         era de antes de que Casa B llevara el equilibrio (HU-93) */
+      expect(st.length).toBeGreaterThan(s.stepi);s.stepi=st.findIndex(x=>x.id==="peso_muerto_rumano_db");expect(s.stepi).toBe(10);
+      s.paso={id:st[s.stepi].id,setNo:1};app.w.localStorage.setItem("rp_session",JSON.stringify(s));const antes=app.foto();
       await app.arrancar({__crudo:antes},"#retomar");
       expect(app.activa()).toBe("guided");
       expect(app.ev("curRoutine")).toBe(s.key);

@@ -509,6 +509,25 @@
       expect(app.w.isPR("rotacion_externa_db",3,12)).toBe(false);
       app.sembrar({rp_logs:{rotacion_externa_db:guardada(),press_hombro_db:guardada()}});
       expect(app.w.prFeed(30).map(p=>p.id)).toEqual(["press_hombro_db"]);});
+    /* HU-94: prFeed ya no compara cada serie con todas las anteriores, solo con las que nadie
+       iguala. Aqui la cuenta larga, de comparar con todas, sobre historiales con mezcla de kg y reps */
+    test("prFeed da los mismos récords que comparar cada serie con todas las anteriores",app=>{
+      let z=7;const w=app.w,az=k=>{z=(z*1103515245+12345)%2147483648;return z%k;},ids=["press_banca_db","press_hombro_db","sentadilla_goblet","flexiones"].filter(id=>w.eval("!!EX['"+id+"']&&!warmIds()['"+id+"']"));
+      let hay=0;expect(ids.length>1).toBe(true);
+      for(let c=0;c<40;c++){const id=ids[az(ids.length)],l=[];for(let n=3+az(20);n>0;n--)l.push({date:w.dOffset(n*2),t:0,sets:[0,0,0].slice(0,1+az(3)).map(()=>({w:az(6)?az(10)*2.5:0,reps:1+az(15)}))});
+        const con=w.eval("EX['"+id+"'].load===true"),prev=[],debe=[];
+        l.forEach((r,ri)=>r.sets.forEach(s=>{const e=w.cargaEf(id,s.w,r.date);
+          if(ri&&!prev.some(p=>(!con||p.w>=s.w||p.e>=e)&&p.reps>=s.reps))debe.push(r.date+" "+(con&&s.w>0?(m=>m?"+"+(s.reps-m)+" "+(s.reps-m===1?"rep":"reps")+" a "+w.fmtC(s.w)+" kg":w.fmtSet(s,id))(Math.max(0,...prev.filter(p=>p.w===s.w).map(p=>p.reps))):w.fmtSet({reps:s.reps},id)));
+          prev.push({w:s.w,e:e,reps:s.reps});}));
+        const da=w.prFeed(200,{[id]:l}).map(p=>p.date+" "+p.txt);hay+=debe.length;expect(da.sort()).toEqual(debe.sort());}
+      expect(hay>40).toBe(true);});
+    test("el índice del historial no se puede cambiar, y al guardar otra sesión se rehace",app=>{
+      const w=app.w,mas=()=>app.ev("jset('rp_history',[{iso:new Date().toISOString(),key:'gym_tiron',name:'x',dur:1}].concat(jget('rp_history',[])))"),hoy=()=>(w.histIndex()[w.today()]||[]).length;
+      mas();const n=hoy();expect(n>0).toBe(true);expect(w.histIndex()===w.histIndex()).toBe(true);
+      let falla=false;try{w.histIndex()[w.today()].push({});}catch(e){falla=true;}expect([falla,hoy()]).toEqual([true,n]);
+      mas();expect(hoy()).toBe(n+1);
+      /* rotaCtx le suma la sesión abierta: a su copia, no a la de todos */
+      app.ev("jset('rp_session',{key:'gym_tiron',date:today(),steps:1,stepi:0,exDone:3,exBase:10});rotaCtx();rotaCtx()");expect(hoy()).toBe(n+1);});
     test("isPR y prFeed coinciden serie a serie con los mismos datos",app=>{const t=Date.now();
       const casos={
         press_banca_db:{hist:[reg(10,"gym_empuje",[[30,8],[30,8]]),reg(3,"gym_empuje",[[32.5,6],[30,9]])],
@@ -608,7 +627,7 @@
     test("buildSteps: numero de pasos de cada rutina (linea base)",app=>{limpio(app);
       const n={};Object.keys(app.ev("ROUTINES")).forEach(k=>n[k]=app.w.buildSteps(k).length);
       expect(n).toEqual({cuello_rostro:16,gym_empuje:35,gym_pierna:37,gym_tiron:38,postura_completa:22,postura_movilidad:15,
-        salud_equilibrio:21,salud_fuerza_a:19,salud_fuerza_b:19});});
+        salud_equilibrio:21,salud_fuerza_a:23,salud_fuerza_b:23});});
     test("buildSteps: cardio es un solo paso cronometrado sin descanso",app=>{limpio(app);
       const s=app.w.buildSteps("gym_empuje")[0];
       expect({id:s.id,kind:s.kind,seconds:s.seconds,restAfter:s.restAfter,label:s.label}).toEqual(
@@ -655,7 +674,7 @@
     test("estMinutes: minutos estimados de cada rutina (linea base)",app=>{limpio(app);
       const m={};Object.keys(app.ev("ROUTINES")).forEach(k=>m[k]=app.w.estMinutes(k));
       expect(m).toEqual({cuello_rostro:19,gym_empuje:62,gym_pierna:68,gym_tiron:64,postura_completa:21,postura_movilidad:14,
-        salud_equilibrio:25,salud_fuerza_a:24,salud_fuerza_b:24});
+        salud_equilibrio:25,salud_fuerza_a:26,salud_fuerza_b:26});
       expect(app.w.estMinutes("no_existe")).toBe(0);});
     test("estMinutes: sube si el usuario anade series",app=>{
       limpio(app,{rp_doses:{gym_empuje:{press_banca_db:{sets:6}}}});
@@ -1139,12 +1158,15 @@
       "salud_fuerza_a press_hombro_db":mantenido(2,12,"2 kg × 12"),
       "salud_fuerza_b peso_muerto_rumano_db":mantenido(3,12,"3 kg × 12"),
       "salud_fuerza_b remo_db":mantenido(2,12,"2 kg × 12")},CAMBIOS_HU40.madre)};
+  /* HU-93: pasos que el programa ganó después de v36 */
+  const PASOS_NUEVOS=["salud_fuerza_a equilibrio_unipodal","salud_fuerza_b equilibrio_unipodal"];
   escenario("Lógica · objetivos de hoy igual que v36 salvo lo previsto (referencia guardada)",F.vacio,()=>{
     JUEGOS_OBJ.forEach(([nombre,juego])=>{
       test("todayTarget de todas las rutinas coincide con v36 ("+nombre+")",async app=>{
         const ref=REFERENCIA_OBJETIVOS_V36[nombre],r=await fotoObjetivos(app,juego),cambios=CAMBIOS_OBJETIVOS[nombre]||{};
         expect(r.hoy).toBe("2026-10-14");
-        expect(Object.keys(r.objetivos)).toEqual(Object.keys(ref.objetivos));
+        expect(Object.keys(r.objetivos).filter(c=>PASOS_NUEVOS.indexOf(c)<0)).toEqual(Object.keys(ref.objetivos));
+        expect(PASOS_NUEVOS.filter(c=>!(c in r.objetivos))).toEqual([]);
         /* que la comparacion no sea entre vacios */
         expect(Object.keys(ref.objetivos).filter(c=>ref.objetivos[c]&&!ref.objetivos[c].nuevo).length).toBeGreaterThan(10);
         Object.keys(ref.objetivos).forEach(c=>{const esperado=c in cambios?cambios[c]:ref.objetivos[c];

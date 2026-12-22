@@ -22,7 +22,7 @@
   const sinSitio=async(app,fn)=>{const S=app.w.Storage.prototype,orig=S.setItem;S.setItem=function(){throw new app.w.DOMException("sin espacio","QuotaExceededError");};
     try{await fn();}finally{S.setItem=orig;}};
   const claves=(app,l)=>l.map(k=>localStorage.getItem(k));
-  const PROGRAMA=["rp_doses","rp_swaps","rp_extras","rp_excluidos"];
+  const PROGRAMA=["rp_doses","rp_swaps","rp_extras","rp_rutinas","rp_excluidos"];
 
   escenario("¿Menos tiempo? · con lo que ya cambia la lista de hoy (HU-47)",F.dueno,()=>{
     test("en Casa nunca se quitan el equilibrio a una pierna ni la caminata del granjero, ni con su sitio ocupado hoy por otro",app=>{
@@ -122,7 +122,9 @@
       siembra(app,()=>Object.assign(sinHoy(F.dueno()),{rp_extras:{[E]:["curl_martillo_cruzado"]}}));
       const rc=app.w.calculaRecorte(E,30);expect(rc.quitar).toContain("curl_martillo_cruzado");
       app.w.openRoutine(E);app.w.ponRecorte(E,45);const l=ids(app,E);
-      app.w.toggleExtra(E,"curl_concentrado");expect(ids(app,E)).toEqual(l.concat("curl_concentrado"));expect(rec(app).min).toBe(45);
+      app.w.agregaYPinta(E,"curl_concentrado");const q=ids(app,E);expect(q).toContain("curl_concentrado");
+      /* lo demas sigue igual y en el mismo orden */
+      expect(q.filter(x=>x!=="curl_concentrado")).toEqual(l);expect(rec(app).min).toBe(45);
       /* en «Agregar ejercicio» no sale lo que hoy quedo fuera: ya es de la rutina */
       const f=app.w.listaEntera(E).filter(id=>ids(app,E).indexOf(id)<0);expect(f.length).toBeGreaterThan(0);
       app.w.openAddEx(E);f.forEach(id=>expect(app.$$("#addList .planopt").some(x=>(x.getAttribute("onclick")||"").indexOf("'"+id+"'")>=0)).toBe(false));
@@ -162,7 +164,7 @@
       app.ev("iaD={k:'"+E+"',fase:'confirmar',filas:[{ejercicio_id:'"+id+"',peso_kg:20,reps:12,rir:null}],perm:iaCandidatos('"+E+"'),noEnt:[],texto:'',error:''}");
       expect(app.w.iaFilaHTML(app.ev("iaD.filas[0]"),0).indexOf("se agrega")).toBe(-1);
       app.w.iaGuardar();expect((app.leer("rp_session").log[id]||[]).length).toBe(1);
-      expect(ids(app,E)).toContain(id);expect((app.leer("rp_extras")||{})[E]).toBe(undefined);
+      expect(ids(app,E)).toContain(id);expect((app.leer("rp_extras")||{})[E]).toBe(undefined);expect(app.leer("rp_rutinas")).toBe(null);
       app.reiniciarMemoria();});
     test("hecha entera, la recortada cumple el 60 %: rp_history guarda recorte y exTotal de la lista recortada",app=>{
       siembra(app,()=>sinHoy(F.dueno()));app.w.openRoutine(E);const M=ids(app,E).length;app.w.ponRecorte(E,30);

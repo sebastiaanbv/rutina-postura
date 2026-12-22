@@ -6,7 +6,7 @@
   const F=Fixtures;
   const K="gym_empuje",PB="press_banca_db",PD="pec_deck",HOY=F.fecha(0),AYER=F.fecha(1);
   /* el guiado de la rutina k abierto en el ejercicio id, con esa semilla */
-  const abre=(app,semilla,k,id)=>{app.reiniciarMemoria();app.sembrar(semilla||F.dueno);
+  const abre=(app,semilla,k,id)=>{app.reiniciarMemoria();app.sembrar(semilla||F.dueno);app.w.mergeCustom();
     app.w.openRoutine(k||K);app.w.startRoutine(id||PB);};
   /* registra la serie de ahora (con w kg y r reps, si llegan) y salta el descanso */
   const registra=async(app,w,r)=>{if(w!=null)app.ev("curW="+w);if(r!=null)app.ev("curReps="+r);
@@ -21,11 +21,12 @@
     hay=(app,txt)=>[...app.mas().querySelectorAll("button")].some(b=>rot(b)===txt),
     enMas=(app,txt)=>{app.abreMas();return boton(app,txt,"#masBody");};
   const sinHoja=app=>app.hasta(()=>!app.$("#swapov.show"),3000,"que se cierre la hoja");
-  /* «Cambiar ejercicio» en la serie: elige alt y como (el texto del boton) */
+  /* en la hoja de cambiar: hasta cuando vale (como) y, de un toque, el ejercicio */
+  const elige=async(app,alt,como)=>{await app.espera(320);const b=boton(app,como,"#swapBody");if(!b)throw new Error("no está el botón "+como);b.click();
+    const f=app.$('#swapBody .planopt[data-ex="'+alt+'"]');if(!f)throw new Error("no se ofrece "+alt);f.click();await sinHoja(app);};
+  /* «Cambiar ejercicio» en la serie: elige alt */
   const cambia=async(app,alt,como)=>{await app.espera(320);boton(app,"Cambiar ejercicio").click();
-    expect(app.$("#swapov").classList.contains("show")).toBe(true);await app.espera(320);
-    const f=app.$('#swapBody .planopt[data-ex="'+alt+'"]');if(!f)throw new Error("no se ofrece "+alt);f.click();
-    await app.espera(320);const b=boton(app,como,"#swapBody");if(!b)throw new Error("no está el botón "+como);b.click();await sinHoja(app);};
+    expect(app.$("#swapov").classList.contains("show")).toBe(true);await elige(app,alt,como);};
   const SOLO="Solo hoy",SIEMPRE="Siempre en esta rutina";
   const ids=(app,k,t)=>app.ev("effList("+JSON.stringify(k)+(t?","+JSON.stringify(t):"")+")");
   const reps=(app,id)=>((app.leer("rp_session")||{log:{}}).log[id]||[]).map(x=>x.w+"x"+x.reps);
@@ -228,8 +229,8 @@
       expect(fila.textContent).not.toContain("solo hoy");
       /* desde la lista, la misma hoja: el original primero */
       [...fila.querySelectorAll(".chip")].find(c=>c.textContent.indexOf("Cambiar")>=0).click();await app.espera(320);
-      const o=app.$('#swapBody .planopt[data-ex="'+PB+'"]');expect(o.textContent).toContain("Ejercicio principal");o.click();await app.espera(320);
-      boton(app,SIEMPRE,"#swapBody").click();await sinHoja(app);
+      const o=app.$('#swapBody .planopt[data-ex="'+PB+'"]');expect(o.textContent).toContain("Ejercicio principal");
+      expect(app.$("#swapBody .planopt")).toBe(o);await elige(app,PB,SIEMPRE);
       expect((app.leer("rp_swaps")[K]||{})[PB]).toBe(undefined);
       await app.hasta(()=>app.$('#routine .ex[data-ex="'+PB+'"]'),3000,"la lista repintada");
       expect(ids(app,K)).toEqual(antes);
@@ -244,6 +245,8 @@
           /* primero los de la rutina, y como mucho cinco mas: mismo musculo, conteo y carga */
           const d=decl.filter(id=>c.indexOf(id)>=0),resto=c.slice(d.length);
           expect(c.slice(0,d.length)).toEqual(d);expect(resto.length).toBeLessThan(6);
+          /* y de esos, delante los que hacen el mismo movimiento (HU-87) */
+          const mf=resto.map(id=>!!app.w.mismaFuncion(id,o)),no=mf.indexOf(false);expect([k,o,no>=0&&mf.lastIndexOf(true)>no]).toEqual([k,o,false]);
           resto.forEach(id=>expect([id,Z[id].p[0],EX[id].type,EX[id].load]).toEqual([id,Z[o].p[0],EX[o].type,EX[o].load]));}));});
       expect(vistos).toBeGreaterThan(20);
       app.reiniciarMemoria();});
@@ -255,9 +258,13 @@
     test("la hoja ofrece primero los de la rutina y cada uno dice su última vez o «Nuevo para ti»",async app=>{
       abre(app,()=>{const D=F.dueno();D.rp_logs[PD]=[{date:F.fecha(6),k:"gym_tiron",t:1,sets:[{w:42.5,reps:12},{w:45,reps:10}]}];return D;});
       await app.espera(320);boton(app,"Cambiar ejercicio").click();
-      const filas=app.$$("#swapBody .planopt");
+      const filas=app.$$("#swapBody .planopt[data-ex]");
       expect(filas.map(f=>f.dataset.ex)).toEqual([PB].concat(app.w.candidatosCambio(K,PB)));
       expect(filas[1].dataset.ex).toBe("flexiones");
+      /* los que solo se le parecen, aparte y plegados; cada fila, con su figura y su aparato */
+      expect(filas.filter(f=>f.closest("details")).map(f=>f.dataset.ex)).toEqual(filas.slice(2).map(f=>f.dataset.ex));expect(app.$("#swapBody details").open).toBe(false);
+      filas.forEach(f=>expect(!!f.querySelector(".diag").firstElementChild).toBe(true));
+      expect(app.texto('#swapBody .planopt[data-ex="'+PD+'"] .optsub')).toContain("Máquina");
       const sub=id=>app.texto('#swapBody .planopt[data-ex="'+id+'"] .optsub');
       expect(sub(PD)).toContain("Última vez 45 kg × 10");
       filas.slice(1).forEach(f=>expect(sub(f.dataset.ex)).toMatch(/Última vez \d|Nuevo para ti/));
@@ -268,10 +275,9 @@
       app.reiniciarMemoria();});
     test("con series hechas, la hoja avisa de que se quedan en el original y el guiado queda en la serie 1 del nuevo",async app=>{
       abre(app);await registra(app,30,8);await registra(app,30,7);expect(paso(app)).toEqual([PB,3]);
-      await app.espera(320);boton(app,"Cambiar ejercicio").click();await app.espera(320);
-      app.$('#swapBody .planopt[data-ex="'+PD+'"]').click();
+      await app.espera(320);boton(app,"Cambiar ejercicio").click();
       expect(app.texto("#swapBody")).toContain("Las 2 series ya hechas se quedan en "+app.ev("EX."+PB+".name"));
-      await app.espera(320);boton(app,SOLO,"#swapBody").click();await sinHoja(app);
+      await elige(app,PD,SOLO);
       expect(paso(app)).toEqual([PD,1]);
       expect([reps(app,PB),reps(app,PD)]).toEqual([["30x8","30x7"],[]]);
       expect([app.texto("#lw"),app.texto("#lr")]).toEqual([app.w.fmtC(app.w.suggestLoad(PD).w),String(app.w.suggestLoad(PD).reps)]);
@@ -368,8 +374,7 @@
     test("cambiado desde la lista a mitad del ejercicio, «Continuar» abre la serie 1 del nuevo",async app=>{
       abre(app);await registra(app,30,8);await registra(app,30,8);
       app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
-      [...app.$$('#routine .ex[data-ex="'+PB+'"] .chip')].find(c=>c.textContent.indexOf("Cambiar")>=0).click();await app.espera(320);
-      app.$('#swapBody .planopt[data-ex="'+PD+'"]').click();await app.espera(320);boton(app,SOLO,"#swapBody").click();await sinHoja(app);
+      [...app.$$('#routine .ex[data-ex="'+PB+'"] .chip')].find(c=>c.textContent.indexOf("Cambiar")>=0).click();await elige(app,PD,SOLO);
       await app.hasta(()=>app.$('#routine .ex[data-ex="'+PD+'"]'),3000,"la lista repintada");
       app.$("#routCta .btn").click();expect(paso(app)).toEqual([PD,1]);
       expect(reps(app,PB)).toEqual(["30x8","30x8"]);
@@ -422,8 +427,7 @@
     test("«Siempre» con el ejercicio ya terminado hoy vale desde la próxima vez",async app=>{
       abre(app);const n=app.w.dose(K,PB).sets;for(let i=0;i<n;i++)await registra(app,30,8);
       app.w.openRoutine(K);const total=ids(app,K).length;
-      app.w.openSwap(K,PB);app.$('#swapBody .planopt[data-ex="flexiones"]').click();await app.espera(320);
-      boton(app,SIEMPRE,"#swapBody").click();await sinHoja(app);
+      app.w.openSwap(K,PB);await elige(app,"flexiones",SIEMPRE);
       expect(app.leer("rp_swaps")[K][PB]).toBe("flexiones");
       expect(ids(app,K)).toHaveLength(total);expect(ids(app,K)).toContain(PB);
       app.w.clearSess();expect(ids(app,K)).toContain("flexiones");
@@ -434,22 +438,23 @@
       expect(paso(app)).toEqual([alt,1]);expect(app.leer("rp_extras")[T]).toContain(U);expect(ids(app,T)).not.toContain(U);
       app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
       [...app.$$('#routine .ex[data-ex="'+alt+'"] .chip')].find(c=>c.textContent.indexOf("Quitar")>=0).click();
-      expect(app.leer("rp_extras")[T]).not.toContain(U);expect(ids(app,T)).not.toContain(alt);
+      expect(app.w.puestosFijos(T).some(x=>x.o===U||x.id===U)).toBe(false);expect(ids(app,T)).not.toContain(alt);expect(ids(app,T)).not.toContain(U);
       app.reiniciarMemoria();});
     test("un original cambiado para siempre que se vuelve a agregar es él mismo, y quitarlo no deshace el cambio",async app=>{
-      const CP="cruce_poleas",AP="aperturas_db";app.reiniciarMemoria();app.sembrar(F.dueno);
-      expect(app.leer("rp_swaps")[K][CP]).toBe(AP);app.w.openRoutine(K);app.w.toggleExtra(K,CP);
-      expect(ids(app,K).filter(x=>x===CP||x===AP)).toEqual([AP,CP]);
-      app.w.startRoutine(CP);expect(paso(app)[0]).toBe(CP);expect(boton(app,"Cambiar ejercicio")).toBeFalsy();
-      app.w.startRoutine(AP);expect(!!boton(app,"Cambiar ejercicio")).toBe(true);
-      app.w.openRoutine(K);app.w.toggleExtra(K,CP);
-      expect(ids(app,K).filter(x=>x===CP||x===AP)).toEqual([AP]);expect(app.leer("rp_swaps")[K][CP]).toBe(AP);
+      const CP="cruce_poleas",AP="aperturas_db",dos=()=>ids(app,K).filter(x=>x===CP||x===AP).sort();app.reiniciarMemoria();app.sembrar(F.dueno);
+      const l=(app.w.mergeCustom(),ids(app,K));expect(app.leer("rp_swaps")[K][CP]).toBe(AP);app.w.openRoutine(K);app.w.agregaYPinta(K,CP);
+      expect(dos()).toEqual([AP,CP]);
+      app.w.startRoutine(CP);expect(paso(app)[0]).toBe(CP);
+      /* cada uno en su puesto: cambiar uno no toca al otro */
+      await cambia(app,"pec_deck",SOLO);expect(ids(app,K)).toContain(AP);expect(ids(app,K)).not.toContain(CP);
+      app.w.openRoutine(K);app.w.quitaYPinta(K,CP);
+      expect(dos()).toEqual([AP]);expect(app.$('#routine .ex[data-ex="pec_deck"]')).toBe(null);expect(ids(app,K)).toEqual(l);
       app.reiniciarMemoria();});
     test("el asistente ve el sustituto: lo permite, no lo agrega otra vez, y lo dictado del original de hoy se queda en el original",async app=>{
       const D=F.dueno();D.__crudo={ia_clave:"prueba-0000-no-es-una-clave-abcd"};D.ia_ajustes={consentimiento:{v:2,fecha:"2026-12-01"}};
       abre(app,D);await cambia(app,PD,SOLO);
       app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
-      const extras=app.leer("rp_extras"),dicta=async f=>{app.w.iaDictarAbrir();
+      const extras=[app.leer("rp_extras"),app.leer("rp_rutinas")],dicta=async f=>{app.w.iaDictarAbrir();
         app.ev("Object.assign(iaD,{fase:'confirmar',perm:iaCandidatos(iaD.k),filas:"+JSON.stringify(f)+"});iaPinta()");
         const t=app.texto("#iaBody");app.w.iaGuardar();await app.hasta(()=>!app.$("#iaov.show"),3000,"que se cierre la hoja");await app.espera(320);return t;};
       expect(app.w.iaCandidatos(K)).toContain(PD);
@@ -459,7 +464,7 @@
       const t2=await dicta([{ejercicio_id:PB,peso_kg:30,reps:8,segundos:null,rir:null}]);
       expect(t2).not.toContain("al guardar se agrega");
       expect([reps(app,PD),reps(app,PB)]).toEqual([["40x12"],["30x8"]]);
-      expect(app.leer("rp_extras")).toEqual(extras);
+      expect([app.leer("rp_extras"),app.leer("rp_rutinas")]).toEqual(extras);
       const l=ids(app,K);expect(l.filter(x=>x===PB||x===PD)).toEqual([PB,PD]);
       const st=app.w.sessStats(K);expect([st.exDone,st.sets,st.exTotal]).toEqual([2,2,l.length]);
       app.reiniciarMemoria();});
@@ -470,19 +475,24 @@
         await cambia(app,"flexiones",SIEMPRE);}finally{S.setItem=orig;}
       expect(app.foto()).toEqual(antes);expect(ids(app,K)).toEqual(l);expect(paso(app)[0]).toBe(PB);
       app.reiniciarMemoria();});
-    test("un toque doble en «Cambiar ejercicio», en la opción o en «Solo hoy» no hace nada más",async app=>{
-      abre(app);await app.espera(320);const b=boton(app,"Cambiar ejercicio");b.click();
+    test("un toque doble en «Cambiar ejercicio» o en la opción no hace nada más",async app=>{
+      const abierta=()=>app.$("#swapov").classList.contains("show");
+      abre(app);await app.espera(320);boton(app,"Cambiar ejercicio").click();
       const f=app.$('#swapBody .planopt[data-ex="'+PD+'"]');f.click();
-      expect(!!app.$('#swapBody .planopt[data-ex="'+PD+'"]')).toBe(true);
-      await app.espera(320);f.click();boton(app,SOLO,"#swapBody").click();expect(app.leer("rp_session")).toBe(null);
-      await app.espera(320);boton(app,SOLO,"#swapBody").click();app.$("#guided .gbtn.go").click();
+      expect(abierta()).toBe(true);expect(app.leer("rp_session")).toBe(null);expect(ids(app,K)).toContain(PB);
+      await app.espera(320);f.click();f.click();app.$("#guided .gbtn.go").click();
       await sinHoja(app);expect(paso(app)).toEqual([PD,1]);expect(reps(app,PD)).toEqual([]);
+      app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");await app.espera(620);
+      /* y en la lista, igual */
+      [...app.$$('#routine .ex[data-ex="'+PD+'"] .chip')].find(c=>c.textContent.indexOf("Cambiar")>=0).click();
+      app.$('#swapBody .planopt[data-ex="flexiones"]').click();expect(ids(app,K)).toContain(PD);expect(abierta()).toBe(true);
+      app.w.closeSwap();await sinHoja(app);
       app.reiniciarMemoria();});
     test("con otra rutina a medias, desde la lista se cambia para siempre pero no solo hoy: la otra sigue entera",async app=>{
       abre(app,F.dueno,"gym_tiron","jalon_pecho");await registra(app,50,10);const s=app.leer("rp_session");
-      app.w.openRoutine(K);app.w.openSwap(K,PB);app.$('#swapBody .planopt[data-ex="flexiones"]').click();
-      expect(boton(app,SOLO,"#swapBody")).toBeFalsy();
-      await app.espera(320);boton(app,SIEMPRE,"#swapBody").click();await sinHoja(app);
+      app.w.openRoutine(K);app.w.openSwap(K,PB);
+      expect(boton(app,SOLO,"#swapBody")).toBeFalsy();expect(app.texto("#swapBody")).toContain("a medias");
+      await app.espera(320);app.$('#swapBody .planopt[data-ex="flexiones"]').click();await sinHoja(app);
       expect(app.leer("rp_swaps")[K][PB]).toBe("flexiones");expect(app.leer("rp_session")).toEqual(s);
       app.reiniciarMemoria();});
     test("exportar e importar con la sesión en curso conserva el cambio de hoy, y se sigue en él",async app=>{
@@ -619,7 +629,7 @@
       app.w.iaDictarAbrir();app.ev("Object.assign(iaD,{fase:'confirmar',perm:iaCandidatos(iaD.k),filas:"+JSON.stringify([{ejercicio_id:PB,peso_kg:30,reps:8,segundos:null,rir:null}])+"});iaPinta()");
       expect(app.texto("#iaBody")).not.toContain("al guardar se agrega");
       app.w.iaGuardar();await app.hasta(()=>!app.$("#iaov.show"),3000,"que se cierre la hoja");await app.espera(320);
-      expect(reps(app,PB)).toEqual(["30x8"]);expect(ids(app,K)).toEqual(l);expect(app.leer("rp_extras")).toEqual(ex);
+      expect(reps(app,PB)).toEqual(["30x8"]);expect(ids(app,K)).toEqual(l);expect(app.leer("rp_extras")).toEqual(ex);expect(app.leer("rp_rutinas")).toBe(null);
       app.w.startRoutine(PB);expect(paso(app)).toEqual([PB,2]);
       app.reiniciarMemoria();});
     test("un toque doble no deja también el siguiente, y con el teléfono lleno no cambia nada",app=>conSeis(app,async()=>{
