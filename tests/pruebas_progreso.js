@@ -32,11 +32,15 @@
   const ANALISIS=[["strengthIdx",1],["strengthSpark",0],["overloadIndex",1],["stalled",0],["prFeed",1],["muscleSets",2]];
   function comoAntes(app){const w=app.w,orig={};
     ANALISIS.forEach(([n,k])=>{const f=w[n];orig[n]=f;w[n]=function(){const a=Array.from(arguments);if(a.length>k)a[k]=undefined;return f.apply(this,a);};});
-    return ()=>{ANALISIS.forEach(([n])=>{w[n]=orig[n];});};}
+    /* ni recordaba lo leido (HU-60): cada loadLogs() lo analizaba entero */
+    const jl=w.jlee;w.jlee=w.jget;
+    return ()=>{w.jlee=jl;ANALISIS.forEach(([n])=>{w[n]=orig[n];});};}
   function conAntes(app,fn){const fin=comoAntes(app);try{return fn();}finally{fin();}}
   /* lecturas (getItem) y parseos (JSON.parse) de rp_logs mientras corre fn.
-     Se parchea el Storage y el JSON del iframe: los del arnes siguen normales */
-  function contar(app,fn){const w=app.w,S=w.Storage.prototype,og=S.getItem,J=w.JSON,op=J.parse,
+     Se parchea el Storage y el JSON del iframe: los del arnes siguen normales.
+     Se empieza sin nada recordado, como tras guardar una serie (HU-60): es el
+     peor caso, y sin el no se veria si un analisis vuelve a leer el suyo */
+  function contar(app,fn,recordado){if(!recordado)app.ev("delete leido.rp_logs");const w=app.w,S=w.Storage.prototype,og=S.getItem,J=w.JSON,op=J.parse,
       txt=w.localStorage.getItem("rp_logs"),n={lee:0,parsea:0,kb:0};
     S.getItem=function(k){if(String(k)==="rp_logs")n.lee++;return og.apply(this,arguments);};
     J.parse=function(t){if(txt!=null&&t===txt){n.parsea++;n.kb+=t.length/1024;}return op.apply(this,arguments);};
@@ -98,7 +102,10 @@
     test("redibujar Progreso (al guardar un pesaje o una medida) tambien lo lee una vez",app=>{
       const n=contar(app,()=>app.w.renderProgress());
       expect(n.lee).toBe(1);
-      expect(n.parsea).toBe(1);});
+      expect(n.parsea).toBe(1);
+      /* y si rp_logs sigue igual, que es el caso de un pesaje, ni se analiza */
+      const otra=contar(app,()=>app.w.renderProgress(),true);
+      expect([otra.lee,otra.parsea]).toEqual([1,0]);});
 
     test("los analisis no modifican el rp_logs que reciben",app=>{
       const logs=app.w.loadLogs(),foto=JSON.stringify(logs);

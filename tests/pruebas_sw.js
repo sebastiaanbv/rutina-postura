@@ -76,7 +76,10 @@
     const dentro=new Function("self","caches","fetch","location","setTimeout","clearTimeout",fuente+"\n;return {assets:ASSETS};")
       (self,cs,net.fetch,{origin:ORIGEN,href:SW},rel.setTimeout,rel.clearTimeout);
     net.modo=d=>d.ok(new Response("v35 "+new URL(d.url).pathname));
-    const esp=[];h.install({waitUntil:p=>{esp.push(p);}});await Promise.all(esp);
+    const corre=async q=>{const esp=[];h[q]({waitUntil:p=>{esp.push(p);}});await Promise.all(esp);};
+    await corre("install");
+    /* lo que pidio la instalacion, y con que cache HTTP */
+    const alInstalar=net.pedidas.map(d=>({url:d.url,cache:d.init.cache||d.req.cache||"default"}));
     net.modo=null;net.pedidas.length=0;
     if(o.sinCopia)for(const k of await cs.keys())await cs.delete(k);
     /* una peticion como la del navegador; respondWith y waitUntil solo valen
@@ -91,7 +94,7 @@
         Promise.resolve(p).then(r=>{ev.r=r;ev.listo=true;},e=>{ev.err=e;ev.listo=true;});};
       ev.waitUntil=p=>{if(!vivo)throw fuera("waitUntil");ev.esperas.push(Promise.resolve(p));};
       h.fetch(ev);vivo=false;return ev;}
-    return {rel:rel,net:net,cs:cs,pedir:pedir,assets:dentro.assets};}
+    return {rel:rel,net:net,cs:cs,pedir:pedir,assets:dentro.assets,alInstalar:alInstalar,activar:()=>corre("activate")};}
   /* lo que recibe el navegador; para lo que NO debe haber llegado se mira ev.listo */
   const llega=ev=>Pruebas.hasta(()=>ev.listo,2000,"la respuesta del service worker");
   const texto=async ev=>{await llega(ev);return ev.r?ev.r.text():null;};
@@ -306,6 +309,29 @@
         expect([a,ev.r&&ev.r.type]).toEqual([a,"error"]);
         await fin(ev);}});
 
+    /* HU-60: GitHub Pages da por bueno cada archivo 10 minutos. Recien publicada
+       una version, la instalacion guardaba en la caja nueva el index.html de
+       antes. figuras.js no cambia nunca: esa si puede salir de la cache HTTP */
+    test("instalar, completar la caché y pedir la app o el manifest no se fían de la caché HTTP",async()=>{
+      const s=await montar(),con=d=>d.init.cache||d.req.cache;
+      s.assets.forEach(a=>expect([a,(s.alInstalar.find(d=>d.url===dir(a))||{}).cache]).toEqual([a,"reload"]));
+      expect(s.alInstalar.find(d=>d.url===dir("figuras.js")).cache).toBe("default");
+      for(const a of ["index.html","manifest.webmanifest"]){
+        const ev=s.pedir(a,"cors"),d=s.net.ultima();
+        expect([a,d.init.cache]).toEqual([a,"no-cache"]);
+        d.ok(new Response("v36"));expect(await texto(ev)).toBe("v36");await fin(ev);}
+      const t=await montar({sinCopia:true});t.net.modo=d=>d.ok(new Response("v36"));
+      const ev=t.pedir("./");await texto(ev);await fin(ev);
+      expect(t.net.pedidas).toHaveLength(t.assets.length);
+      t.net.pedidas.filter(d=>d.url!==dir("./")).forEach(d=>expect([d.url,con(d)]).toEqual([d.url,"reload"]));});
+
+    /* HU-60: en github.io el origen lo comparten todos los repos del usuario */
+    test("al activarse quita las cajas viejas de la app y ninguna de otra app del mismo origen",async()=>{
+      const s=await montar(),mia=(await s.cs.keys())[0];
+      for(const k of ["mi-rutina-v1","otra-app-v3"])await (await s.cs.open(k)).put("x",new Response("x"));
+      await s.activar();
+      expect(await s.cs.keys()).toEqual([mia,"otra-app-v3"]);});
+
     /* HU-06a: el SDK del asistente va como figuras.js, fuera de ASSETS (si su
        descarga fallara en install, el worker no se instalaria) y guardado en
        su primera descarga buena; despues sale de la cache, tambien sin red */
@@ -375,6 +401,42 @@
         expect([a,await texto(e)]).toEqual([a,"v36 "+new URL(dir(a)).pathname]);}
       const ef=s.pedir("figuras.js","no-cors");
       expect(await texto(ef)).toBe(fig);});
+
+    /* HU-60: sin red, el boton vaciaba las cajas y la recarga no encontraba ni
+       red ni copia: la app no abria hasta que volviera la conexion */
+    [["sin red",()=>Promise.reject(new TypeError("Failed to fetch"))],
+     ["con el servidor caído",()=>Promise.resolve(new Response("caido",{status:503}))],
+     ["con una wifi que responde su propia página",()=>Promise.resolve(new Response("<html>Acepta las condiciones</html>"))]]
+    .forEach(c=>test("«Buscar actualización» "+c[0]+" no quita nada, no recarga y lo dice",async app=>{
+      const w=app.w,quitadas=[],pedidas=[],f0=w.fetch;
+      w.caches.keys=()=>Promise.resolve(["mi-rutina-v34"]);
+      w.caches.delete=k=>{quitadas.push(k);return Promise.resolve(true);};
+      w.caches.open=()=>Promise.resolve({keys:()=>Promise.resolve([{url:"x"}]),
+        delete:r=>{quitadas.push(r);return Promise.resolve(true);}});
+      w.navigator.serviceWorker.getRegistrations=()=>Promise.resolve([]);
+      /* aqui no hay recarga que se lleve el doble: lo quita la prueba */
+      w.fetch=(u,o)=>{pedidas.push([String(u),(o||{}).cache]);return c[1]();};
+      app.$('.nav .tab[data-v="settings"]').click();
+      const b=app.$$("#settings button").find(x=>x.textContent.indexOf("Buscar actualización")>=0),antes=b.innerHTML;
+      w.__antes=true;
+      try{await w.forceUpdate(b);}finally{w.fetch=f0;}
+      expect(app.$("#toast").classList.contains("show")).toBe(true);
+      expect(app.$("#toast").textContent).toContain("Sin conexión");
+      expect(b.innerHTML).toBe(antes);
+      /* la recarga del boton tarda 300 ms */
+      await new Promise(r=>setTimeout(r,500));
+      expect(app.w.__antes).toBe(true);
+      expect(quitadas).toEqual([]);
+      /* sw.js no se guarda en ninguna caja: si llega, llego de la red */
+      expect(pedidas).toEqual([["sw.js","no-store"]]);}));
+
+    test("«Buscar actualización» no toca las cajas de otra app del mismo origen",async app=>{
+      const w=app.w,cajas=new Set(["mi-rutina-v33","otra-app-v3"]);
+      w.caches.keys=()=>Promise.resolve(Array.from(cajas));
+      w.caches.delete=k=>Promise.resolve(cajas.delete(k));
+      w.caches.open=()=>Promise.resolve({keys:()=>Promise.resolve([]),delete:()=>Promise.resolve(false)});
+      await w.vaciarCaches();
+      expect(Array.from(cajas)).toEqual(["otra-app-v3"]);});
 
     test("«Buscar actualización» vacía la caché y recarga la app",async app=>{
       /* CacheStorage y los registros son dobles dentro de la app (ver arriba

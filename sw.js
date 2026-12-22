@@ -25,10 +25,13 @@ function figuras(c) {
     .then(r => r ? c.put("figuras.js", r) : c.add("figuras.js"))
     .catch(() => {});
 }
+/* sin la cache HTTP: GitHub Pages da por bueno cada archivo 10 minutos, y
+   recien publicada una version se guardaba aqui el index.html de antes */
+const nueva = a => new Request(new URL(a, location.href).href, { cache: "reload" });
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(ASSETS).then(() => figuras(c)))
+      .then(c => c.addAll(ASSETS.map(nueva)).then(() => figuras(c)))
       .then(() => self.skipWaiting())
   );
 });
@@ -46,12 +49,14 @@ self.addEventListener("install", e => {
 function completa(req) {
   return caches.open(CACHE).then(c => Promise.all(ASSETS.map(a => {
     if (new URL(a, location.href).href === req.url) return;
-    return caches.match(a).then(r => r || c.add(a)).catch(() => {});
+    return caches.match(a).then(r => r || c.add(nueva(a))).catch(() => {});
   }))).catch(() => {});
 }
+/* solo las cajas de esta app: en github.io el origen lo comparten todos los
+   repos del usuario */
 self.addEventListener("activate", e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("mi-rutina-") && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -71,7 +76,7 @@ function redPrimero(e, req) {
      puede soltarla y cortar la descarga, y la version nueva no llegaba a la
      cache. no-cache: que la cache HTTP (10 min en GitHub Pages) no devuelva
      la de antes. Las redirecciones, como en la navegacion: las sigue ella */
-  const pide = req.mode === "navigate" ? fetch(req.url, { cache: "no-cache", redirect: req.redirect }) : fetch(req);
+  const pide = req.mode === "navigate" ? fetch(req.url, { cache: "no-cache", redirect: req.redirect }) : fetch(req, { cache: "no-cache" });
   const red = pide.then(r => r.ok ? r.clone().arrayBuffer().then(() => r) : r);
   /* solo se guarda una respuesta buena: un 404 o 500 de GitHub Pages no
      puede pisar la copia sana que sostiene el modo sin conexion */
