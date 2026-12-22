@@ -323,6 +323,10 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
 
+**La hoja «Agregar ejercicio»** abre con lo que puedes hacer con tu material (HU-37), y «Ver todos» enseña el resto esa vez, sin guardar nada. Buscar uno que pide otro aparato dice dónde está, en vez de «Nada con …», que invitaba a crearlo otra vez. Sin material puesto, los dos botones no salen.
+
+Debajo, un botón por aparato y «Sin material» (HU-38): uno a la vez, se suma a la búsqueda, y tocar el mismo otra vez lo quita. Con «Solo mi material» solo salen los que tienes. Si lo que buscas queda fuera por el aparato elegido, la hoja dice cuál quitar. Tocar la fila agrega, como siempre; **«Ver» enseña antes la ficha** (la de Progreso, encima de la lista): figura y mapa, consejo, pasos, vídeo y en qué rutinas está; luego «Agregar a esta rutina» y «No volver a proponer», y, si ya lo has hecho, lo que llevas. Cerrarla deja la lista como estaba: búsqueda, aparato, posición y foco en su «Ver».
+
 Abajo, barra fija con dos acciones: continuar y finalizar.
 
 ### Modo guiado
@@ -349,6 +353,8 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 **Sin carga se progresa en repeticiones, y nunca se habla de peso.** En un ejercicio sin carga (`load:false`: flexiones en la pared, remo con banda, sentadilla al aire…) la propuesta va por las reps de la primera serie: por debajo del mínimo, el mínimo («La vez pasada 3: hoy 8»); dentro del rango, una más («La vez pasada 10: hoy 11»; con reserva 3+ en la primera, dos, sin pasar del tope); con el rango lleno, una más hasta tope+2, como la doble progresión con carga; y en tope+2 o más **se mantienen esas reps** (`masDificil`) y el porqué propone hacerlo más difícil: «Ya haces 14: hazlo más difícil, más lento o con la variante más exigente» (en salud, «mantenerlo es un logro. Para más, hazlo más lento o más exigente»). La variante más exigente es la de la indicación del ejercicio; el porqué solo la nombra con dos sesiones llenas y si la rutina la declara (el techo, HU-40, abajo). Con la primera serie en el tope pero series de menos, primero completarlas: «Ya haces 14: hoy completa las 3 series antes de ir a más». Las reps solo bajan por un motivo con su propia regla, y esos van antes: el parón vuelve al mínimo del rango; la molestia («mismas repeticiones y sin forzar»), la reserva 0-1 en salud y la regla del objetivo repiten las de la última vez, y dos sesiones por debajo del mínimo piden el mínimo. En salud, la primera sesión con el rango lleno se mantiene con el logro de la regla del objetivo y a la segunda manda el techo (HU-40), que no pide ni una rep más; si llega de golpe en tope+2 o por encima (2×10 y luego 2×14, o 2×15 el primer día de un ejercicio nuevo), ya es el techo: esas reps y «mantenerlo es un logro. Para más…». **Los calentamientos y lo que pide no subir repeticiones se quedan en el tope.** La indicación del ejercicio se ve en la misma pantalla que el porqué y no se pueden contradecir: los calentamientos sin carga (los de las listas de calentamiento de las rutinas, como en el radar: flexiones inclinadas «No busques fallar», sentadilla al aire «Busca rango, no cansancio», colgado escapular) y lo marcado `sinPasarTope` en `EX` porque su indicación pide no subir repeticiones (la extensión de cuello: «Sube la presión de las manos, no las repeticiones») suben una hasta el tope, como en v36, y ahí se mantienen sin «más difícil»: «Ya haces 12: es calentamiento, mantenlas sin buscar cansancio» o «Ya haces 12: mantén esas repeticiones y sigue la indicación»; con series de menos, «hoy completa las 2 series», sin «antes de ir a más». Si hicieron más del tope por su cuenta, se mantiene lo hecho: tampoco bajan sin motivo. La marca es explícita, no se deduce del texto de la indicación; una prueba vigila que una indicación nueva que pida no subir repeticiones o no cansarse lleve su marca. Lo que lleva carga, también a 0 kg (sentarse sin mancuerna todavía), sigue la progresión con carga y sus textos de siempre.
 
 **Cuando ya no se puede subir más, la app dice qué sigue** (HU-40). Es el techo si no hay nada más pesado que coger (sin carga, o con la mancuerna más pesada de la lista) y **todas** las series llegaron al tope en las **dos** últimas sesiones; con una, no. Los calentamientos y lo `sinPasarTope` no entran. Los escalones, en orden: con banda, «Usa una banda más dura» y el botón «Cambié de banda»; la variante que la rutina declara en `harder` (siempre una de sus `swaps`), «Ya dominas este: prueba Flexiones de pecho» y el botón «Cambiar a…», que la deja en esa rutina con `setSwap`; y si no hay más, en salud «Estás en tu techo con este material: mantenerlo ya es el objetivo» y en masa «Una serie más, si quieres», opcional y una sola vez. Una variante en la lista de los que no haces, o que `sePropone` no deja pasar, no sale ni en el porqué ni en el botón. **En salud nada empuja**: se repiten las repeticiones y el paso es una opción («…, o repítelo: mantenerlo es un logro»); en masa se sigue estirando hasta tope+2 mientras tanto («…, o hoy 13»). Los botones solo están antes de la primera serie de hoy, y los dos cambios se deshacen en su aviso. «Cambié de banda» guarda el día en `rp_prefs.banda[id]`: la propuesta vuelve al mínimo del rango y ni ella, ni la sobrecarga, ni el radar comparan con lo que se hizo con la banda de antes.
+
+**Por qué en tu rutina** (HU-35). En la ficha, bajo el consejo del entrenador, una línea sin caja: «Por qué en tu Empuje: llega a la parte alta del pecho, que el press plano trabaja menos». Sale en todo lo de fuerza que no es calentamiento; lo demás no deja hueco. Si el ejercicio ocupa el sitio de otro, hoy o siempre, dice «Sustituye a …»: la frase es del original y ya no sería cierta. La ficha de Progreso dice además «Está en: Empuje, Tirón», con las rutinas donde está de siempre.
 
 **Aproximación donde entra un músculo nuevo** (HU-23). Antes de la primera serie, y solo con 8 kg o más: en el primer ejercicio con carga, dos (50 % × 10 y 70 % × 5); en el primero de un músculo que hoy no ha trabajado, ni como principal ni como secundario, una (60 % × 6); en los demás, nada. Cuenta lo hecho de verdad, así que lo saltado o pospuesto no calienta a nadie. Se redondea a pesos que existen y se calla la que repite la anterior o queda a un salto o menos del peso de hoy. No se registra nunca. Un ejercicio propio sin zona solo la lleva si es el primero.
 
@@ -402,9 +408,13 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 
 **Cada término técnico lleva una frase** de 12 palabras o menos bajo su título (`PROG_EXPLICA`): índice de fuerza, sobrecarga y estancado. En pantalla nunca se dice «radar», y el veredicto no manda a mirar algo que no se ve.
 
+**El índice de fuerza, por zonas** (HU-39). Bajo el número grande, tres cifras pequeñas, «Empuje 172 · Tirón 142 · Pierna 165», cada una con su cambio en 4 semanas. Es el mismo cálculo (`strengthIdx` con una zona de `FUERZA_ZONAS`) solo con los ejercicios cuyo **músculo principal** es de esa zona; el hombro lateral cuenta en empuje, y una línea lo dice. Una zona con menos de dos ejercicios (`FUERZA_MIN_EJ`) sale «—», y si ninguna llega no sale ninguna: es lo normal en Casa. El veredicto nombra la zona rezagada («La pierna va por detrás de la media, hoy y hace 4 semanas») solo si está 8 puntos o más por debajo (`FUERZA_DETRAS`) **las dos veces**: una mala semana no la señala. Los 8 puntos son una decisión de diseño, no el dato de un estudio.
+
 **Los récords son los de verdad**: la lista y la cifra del mes cuentan solo los de nivel 2 (`prReales`, §12). **Un vacío va en su tarjeta** (`tarjetaVacia`), con una frase y un botón que lleva a llenarlo: la rutina de fuerza que toca («Empezar la de hoy», o «Empezar Pierna» si hoy es descanso, toca postura o ya se hizo) o «Poner tu semana». «Tu historial» y «Postura y cuello» no salen en cero. Las cifras para leer van con `fmtC` (coma decimal); los campos siguen con `fmtW`, porque un `input` numérico solo entiende el punto. El pesaje se acepta entre 30 y 250 kg.
 
 **Cada ejercicio hecho tiene su ficha** (HU-30). «Tus ejercicios hechos» los lista del más reciente al más antiguo: su última marca (la mejor serie de la última sesión), la mini curva (`spark`), el cambio en 8 semanas y cuándo fue. Salen 6 y «Ver los N» enseña el resto ahí mismo. Tocar una fila, también en «Récords recientes» y en «Estancado», abre la ficha en la hoja `#planov`: las cifras, la curva de siempre (`exChart`), el mejor peso por cada número de repeticiones **registrado** (nada estimado), hasta 10 sesiones, la nota fija y las molestias de 28 días. En **masa** van primero el peso máximo y el 1RM, siempre llamado «estimado», en ámbar porque son récords (§2); en **salud**, primero las veces, y el 1RM al final, sin destacar. Lo que solo se marca con el visto dice «N veces», sin curva; un calentamiento (`warmIds`) no lleva récords ni tabla. **Solo lee**: no cambia ni excluye nada, y el consejo de «Estancado» dice dónde se cambia un ejercicio.
+
+**El punto débil dice de quién es la falta y qué hacer** (HU-36). Bajo «Tu punto débil: Hombro lateral — 4,5 series/semana, objetivo 12» se mira lo que pone el plan (`plannedSets`, con el mismo reparto por músculo que `muscleSets`). Si llega al objetivo, lo que falta son sesiones, y no hay nada que sumar. Si no llega, un botón: «Sumar 1 serie a Elevaciones laterales en Empuje», como mucho dos sobre las del programa. En salud no se suben series: se agrega un opcional de la rutina. Se deshace en el aviso, o con «Volver a las sugeridas». Sin plan, el aviso va solo.
 
 El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo** (o de un cambio de banda, HU-40): el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada por cuenta propia, que no viene de un parón ni de dos fallos, no corta. Las sesiones de una **semana de descarga** (HU-44) no entran en la cuenta, ni para marcar ni para cortar. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
@@ -422,6 +432,8 @@ Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nun
 **Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
 
 El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
+
+**Tu material** (HU-37) dice dos cosas. «Gimnasio» o «En casa» decide qué rutina propone Inicio y es el atajo de las casillas: todos los aparatos, o mancuerna, banda, silla y pared. Las casillas, una por aparato de `EQ`, deciden qué se ofrece para agregar o cambiar. Sin nada guardado están todas marcadas y no se filtra nada.
 
 **Rutinas que usas** (HU-21) lleva un interruptor por grupo: Postura, Cuello y rostro, Gimnasio y Casa. Apagar uno lo quita de Inicio y de las hojas de elegir rutina, y el texto dice que no se borra nada. El último encendido no se apaga: avisa y se queda.
 
@@ -634,6 +646,7 @@ otro aviso —el recordatorio— abre Inicio.
 - **"1 rep"**, como cualquier otro plural.
 - **Los estados vacíos invitan**, no se disculpan: "Registra tus series y aquí verás cómo evolucionas".
 - **Explicar el porqué cuando se propone algo**: "Completaste las 4 series: toca subir a 12 kg" en vez de solo el número.
+- **El porqué de un ejercicio, en una frase que se pueda comprobar** (HU-35): qué músculo trabaja y qué le falta sin él, o, en Casa, para qué sirve en el día a día («para levantarte de la silla sin ayuda»). Nunca un motivo de salud ni de quien la usa.
 
 ---
 
@@ -686,6 +699,52 @@ Descartado tras la comparación: calculadora de discos (no usan barra), mapa de 
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
 ### En curso: v45
+
+**Por qué está en tu rutina** (HU-35). El razonamiento del programa solo estaba en los comentarios del
+código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
+  - **53 frases en `ROUTINES[k].why`**, en el código y no en los datos: nada que exportar ni migrar.
+  - **Cada una se comprueba.** Una prueba mira que los músculos que nombra sean los del catálogo, que «va
+    primero» sea el primero y que la otra rutina que cita trabaje ese músculo. No dan cifras de series,
+    porque las series se cambian y la frase dejaría de ser verdad.
+
+**Del punto débil a sumar una serie** (HU-36). El aviso señalaba el músculo y dejaba el resto a quien lo leía.
+  - **Primero, de quién es la falta.** `plannedSets(musculo)` suma lo de siempre de cada rutina del plan; un día
+    «Siguiente» suma la media de su grupo. No cuenta el calentamiento ni lo que no registra series: Progreso
+    nunca lo vería hecho y culparía a sesiones que sí se hicieron.
+  - **A quién se le suma** (`queSumar`): del bloque de entrenamiento, con carga y ese músculo de principal, sin
+    molestias repetidas. Primero el que menos lleva sumadas, para repartir. Tope: `SUMA_MAX`, dos.
+  - **Se lleva con la descarga y con las salidas del radar.** El plan se cuenta con las series de siempre, no
+    con la mitad; durante la descarga no se ofrece sumar, y después el aviso dice que parte del déficit es
+    suyo. Al que está probando una salida de «Estancado» no se le suma: su serie temporal se volvería fija.
+  - Con las series ya sumadas el aviso añade «o de antes de sumar series»: las cuatro semanas que mira son
+    las de antes y sin eso acusaría en falso.
+  - Usa `rp_doses` y `rp_extras`, que ya van en la copia. `sordo()` tras sumar: bajo el dedo queda el botón
+    del siguiente, y un toque doble sumaba dos.
+
+**Tu material** (HU-37). En casa, la hoja de agregar ofrecía hack squat y poleas.
+  - **`rp_prefs.equipo`**, las claves de `EQ` que se tienen. Con todas, el campo se quita: un aparato que se
+    añada al catálogo mañana no saldría apagado. Quien elige «En casa» la primera vez ya queda con lo de casa;
+    los teléfonos de antes siguen viéndolo todo hasta que lo toquen.
+  - **Filtra lo que la app ofrece, nunca lo que ya hay**: la hoja de agregar, los candidatos automáticos de
+    «Cambiar ejercicio» y el opcional que propone Progreso. Las rutinas, sus alternativas declaradas, sus
+    opcionales y el historial no lo miran.
+
+**Ver antes de agregar, y por aparato** (HU-38). Tocar una fila agregaba sin haber visto cómo se hace.
+  - **La ficha es la de HU-30**, con `openFicha(fila, rutina)`: mismo sitio, mismo foco y mismo cierre, por
+    encima de `#swapov`. Los botones van antes del historial, para no tener que pasar por él.
+  - **Lo elegido en ella espera a que se cierre** (`fichaElige`): cada atrás cierra una hoja, y así solo se
+    toca una vez aunque se pulse dos. «Volver», desde «No volver a proponer», deja la lista otra vez.
+  - **El vídeo pone y quita su marco entero.** Vaciarle el `src` deja una entrada en el historial y el atrás
+    ya no cerraba la ficha.
+  - Los botones de aparato van en varias líneas y no en una tira que se desliza: con letra grande no se
+    vería que hay más. No se guarda nada.
+  - De paso: si no cabía en el teléfono, la app decía «agregado a la rutina» sin haberlo agregado.
+
+**La fuerza por empuje, tirón y pierna** (HU-39). Un solo número diluye la zona que se queda atrás.
+  - **Un tercer argumento en `strengthIdx`**, no otro cálculo: el número grande no cambia. Lo que no es de
+    ninguna zona (antebrazo, core, uno propio sin músculo) sigue contando solo en la media.
+  - **Sin inventar el cambio**: si hace 28 días la zona no llegaba a dos ejercicios, sale la cifra sola.
+  - Con dos zonas por detrás se nombra la que más: es la que se puede trabajar primero.
 
 **En el techo, la app dice qué sigue** (HU-40). Con flexiones en la pared, remo con banda o la mancuerna
 más pesada se llegaba a 14 y ahí se quedaba: «hazlo más difícil», sin decir cómo. Ahora el porqué nombra el
