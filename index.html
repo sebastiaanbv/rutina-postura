@@ -3472,9 +3472,13 @@ function rutinasParaHoy(){const p=loadPlan(),hechas=(histIndex()[today()]||[]).m
 function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina hoy";
   const act=rutinaTarjeta();
   $("planBody").innerHTML=`<div class="hint">Cambia solo la de hoy. Tu semana se queda como está.</div>`
+    /* el descanso no es una rutina de la lista: sin esta fila, elegida otra,
+       no habia forma de volver a el */
+    +(rutinaHoy()&&loadPlan()[todayDow()]==="rest"?`<div class="planopt" onclick="setHoy(null)" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Volver a mi plan</div>`:"")
     +rutinasParaHoy().map(k=>filaRutina(k,"setHoy",k===act)).join("");
   abreHoja("planov");}
-function setHoy(k){if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
+function setHoy(k){if(!k)localStorage.removeItem("rp_hoy");
+  else if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
   closePlan();renderTodayCard();}
 /* de la tarjeta al ejercicio en un toque. Pasa por el detalle para que el
    atras del telefono vaya del guiado a la lista y de la lista a Inicio. La

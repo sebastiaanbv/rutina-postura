@@ -159,6 +159,23 @@
         expect(localStorage.getItem("rp_plan")).toBe(plan);
         app.reiniciarMemoria();});
 
+      test("día de descanso con otra elegida: «Volver a mi plan» devuelve el descanso y no deja rastro; si no hay otra elegida, no sale",async app=>{
+        pon(app,con({plan:"rest"}));const antes=app.foto(),vuelta=()=>app.$$("#planBody .planopt").find(o=>o.textContent.trim()==="Volver a mi plan");
+        boton(app,"#todayCard","Otra rutina hoy").click();
+        expect(!!vuelta()).toBe(false);
+        opcion(app,otra).click();await cierra(app);
+        expect(titulo(app)).toBe(nombre(app,otra));
+        /* dos toques, y la primera de la hoja */
+        boton(app,"#todayCard","Otra rutina hoy").click();
+        expect(app.$("#planBody .planopt")).toBe(vuelta());
+        vuelta().click();await cierra(app);
+        expect(titulo(app)).toBe("Día de descanso");
+        expect(app.foto()).toEqual(antes);
+        /* con una rutina en el plan basta con tocarla en la lista */
+        pon(app,Object.assign(con({plan:k})(),{rp_hoy:{date:F.fecha(0),key:otra}}));app.w.openHoy();
+        expect(!!vuelta()).toBe(false);expect(opciones(app)).toContain(k);
+        app.$("#planov").classList.remove("show");app.reiniciarMemoria();});
+
       test("tras entrenar: «Listo por hoy» sin exclamación y «Hacer otra rutina» abre la misma hoja, sin la que ya se hizo",async app=>{
         pon(app,con({plan:k,hecha:[k,"La de hoy"]}));
         expect(titulo(app)).toBe("Listo por hoy");
