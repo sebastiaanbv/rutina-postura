@@ -345,18 +345,24 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      pseudo-elemento se pone por encima y se tragaria el clic del hijo. */
   .exck,.chip,.mchip,.sets .v,.calnav,
   .sq,.exstart,.exadd,.ovhead .x,.minibtn,.vbtn,.setok,.calladd,.skip,
-  .themeseg button,.install button,.toggle,.mdel,.timepill .x,.toast .tact{position:relative}
+  .themeseg button,.install button,.toggle,.mdel,.timepill .x,.toast .tact,
+  .rirb,.ddfix,.ytlink,.stepper .row b,.ex .nm{position:relative}
   .exck:after,.chip:after,.mchip:after,.sets .v:after,.calnav:after,
   .sq:after,.exstart:after,.exadd:after,.ovhead .x:after,.minibtn:after,
   .vbtn:after,.setok:after,.calladd:after,.skip:after,
   .themeseg button:after,.install button:after,.toggle:after,.mdel:after,
-  .timepill .x:after,.toast .tact:after{content:"";
+  .timepill .x:after,.toast .tact:after,
+  .rirb:after,.ddfix:after,.ytlink:after,.stepper .row b:after,.ex .nm:after{content:"";
     position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
     min-width:44px;min-height:44px;width:100%;height:100%}
   /* .sets: solo la cifra del guiado, que se toca para editar; la del resumen
      de finalizar no es un control. Editando deja de ser hoja: dentro van los
      campos y el visto. */
   .setline[data-editing] .v:after{display:none}
+  /* un enlace dentro de una frase no: taparia el del renglon de al lado */
+  .fh .ytlink:after{display:none}
+  /* los de ancho completo ganan alto de verdad: van uno debajo de otro */
+  .exnote,.exinfo>summary,.last.tap{min-height:44px;box-sizing:border-box}
   /* Desde que el viewport deja ampliar, dos toques rapidos en - o + (o en
      "Registrar serie") pueden leerse en iOS como doble toque para ampliar.
      manipulation quita solo ese gesto y solo en los controles: el pellizco
@@ -1620,7 +1626,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mscell span{font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-semi)}
   .mscell .delta{align-self:flex-start;font-style:normal}
   .bwlist{margin-top:8px;font-size:var(--t-sm)}
-  .bwlist summary{cursor:pointer;color:var(--primary-ink);font-weight:var(--w-bold);padding:6px 0}
+  .bwlist summary{cursor:pointer;color:var(--primary-ink);font-weight:var(--w-bold);padding:6px 0;line-height:32px}
+  .bwlist .medrow{padding:9px 0}
   .medrow{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--t-sm)}
   .medrow>span:first-child{flex:1;font-weight:var(--w-semi)}
   .medrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -2888,7 +2895,7 @@ function applyTheme(pref){const root=document.documentElement;
 try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",function(){
   if(loadTheme()==="auto")applyTheme("auto");});}catch(e){}
 function setTheme(pref){jset("rp_theme",pref);applyTheme(pref);markThemeSeg();}
-function markThemeSeg(){const p=loadTheme();document.querySelectorAll("#themeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.th===p));}
+function markThemeSeg(){const p=loadTheme();document.querySelectorAll("#themeSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.th===p);b.setAttribute("aria-pressed",b.dataset.th===p);});}
 try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{if(loadTheme()==="auto")applyTheme("auto");});}catch(e){}
 
 /* storage */
@@ -4080,11 +4087,12 @@ function fueraHoyHTML(k){const l=recorteDe(sesionDe(k))?effList(k):null,q=l?list
 /* anillo de avance: el mismo motivo geometrico del temporizador */
 function ringGeo(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r;return {r:r,C:C,off:C*(1-Math.max(0,Math.min(1,pct)))};}
 function ringSVG(pct,size,w){const {r,C,off}=ringGeo(pct,size,w);
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" class="arc" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>`;}
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" class="arc" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>`;}
 function routineAvance(k){const N=effList(k).length,n=hechosVista(k).length;return {p:N?n/N:0,t:n+"/"+N};}
+const hechosDicho=t=>t.replace("/"," de ")+" ejercicios hechos";
 function routineProgressHTML(k){const a=routineAvance(k);return ringSVG(a.p,46)+`<b>${a.t}</b>`;}
 function routineHead(k,r){const rc=recorteDe(sesionDe(k));
-  return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl">${esc(r.name)}</h1><div id="routProg" class="rring" aria-live="polite" aria-label="Avance de la rutina">${routineProgressHTML(k)}</div></div>
+  return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl" tabindex="-1">${esc(r.name)}</h1><div id="routProg" class="rring" role="img" aria-label="${hechosDicho(routineAvance(k).t)}">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min${rc?" · Recortado hoy":""}${rc||opcionesRecorte(k).length?` <button type="button" class="chip menost" id="menosT" onclick="openRecorte('${k}')">${ic("clock","xs")} ${rc?"Cambiar el tiempo":"¿Menos tiempo?"}</button>`:""}</div>
     ${adaptHTML(k)}<div id="iaDictarBox">${iaBotonDictar()}</div>
     <div class="exwrap">`;}
@@ -4107,12 +4115,12 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!!x.added,e=EX[id]
       +((isAdded&&e.custom)?`<span class="chip" onclick="event.stopPropagation();openEditCustom('${k}','${id}')" role="button" tabindex="0">Editar</span>`:'');
     return `<div class="ex ${done?'checked':''} ${(id===ctx.next)?'next':''} ${isExtra?'off':''}" id="ex_${n}" data-ex="${id}">
       <div class="top">
-        <div class="exck" onclick="event.stopPropagation();toggleCheck('${id}',${n})" role="checkbox" tabindex="0" aria-checked="${done?'true':'false'}" aria-label="Marcar como hecho">${ic("check")}</div>
+        <div class="exck" onclick="event.stopPropagation();toggleCheck('${id}',${n})" role="checkbox" tabindex="0" aria-checked="${done?'true':'false'}" aria-label="Hecho: ${esc(e.name)}">${ic("check")}</div>
         <div class="diag${(id===ctx.next)?' big':''}" onclick="startRoutine('${id}')">${
           figuraFila(id,id===ctx.next)}</div>
-        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')" role="button" tabindex="0">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":"cambiado hoy"}</span>`:''}${zona?'<span class="zn"> · '+esc(zona)+'</span>':''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
-        ${isExtra?`<div class="exadd" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0" aria-label="Agregar a la rutina">${ic("plus")}</div>`
-                 :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por este ejercicio" title="Empezar aquí">${ic("play","sm solid")}</div>`}
+        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm" role="button" tabindex="0">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":"cambiado hoy"}</span>`:''}${zona?'<span class="zn"> · '+esc(zona)+'</span>':''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
+        ${isExtra?`<div class="exadd" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0" aria-label="Agregar ${esc(e.name)}">${ic("plus")}</div>`
+                 :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por ${esc(e.name)}" title="Empezar aquí">${ic("play","sm solid")}</div>`}
       </div></div>`;}
 function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b.se,fin=b.fin;
   /* abajo solo quedan los opcionales que todavia no has agregado */
@@ -4228,7 +4236,8 @@ function routineProgressText(k){const l=effList(k),n=hechosHoy(k).length;
 /* HU-72: el anillo ya pintado gira hasta su nuevo punto. Pintarlo de nuevo le
    quitaba el de partida, y saltaba */
 function updateRoutineProgress(){const el=$("routProg");if(!el)return;const a=routineAvance(curRoutine);
-  el.querySelector(".arc").style.strokeDashoffset=ringGeo(a.p,46).off.toFixed(1);el.querySelector("b").textContent=a.t;}
+  el.querySelector(".arc").style.strokeDashoffset=ringGeo(a.p,46).off.toFixed(1);const b=el.querySelector("b");
+  if(b.textContent!==a.t){b.textContent=a.t;const d=hechosDicho(a.t);el.setAttribute("aria-label",d);dice(d);}}
 /* el resalte del siguiente ejercicio se recalcula sobre el orden que se ve,
    no sobre el orden de los datos: los bloques reordenan la lista. HU-62: la
    figura grande y animada se va con el resalte; solo se repintan las dos
@@ -4357,7 +4366,8 @@ function spark(id,LOGS){const m=exMetric(id,LOGS),s=exSeries(id,m,LOGS),v=s.data
   const pts=px.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
   const l=px[px.length-1];
   return `<svg class="spk" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--primary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${l[0].toFixed(1)}" cy="${l[1].toFixed(1)}" r="2.2" fill="var(--primary)"/></svg>`;}
-function toggleGChart(id){const g=$("gchart");if(!g)return;
+function toggleGChart(id){const g=$("gchart"),b=document.querySelector("#guided .last.tap");if(!g)return;
+  if(b)b.setAttribute("aria-expanded",!g.classList.contains("show"));
   if(g.classList.contains("show")){g.classList.remove("show");g.innerHTML="";}
   else{g.innerHTML=exChart(id,null);g.classList.add("show");}}
 /* ==== fin [S3] ============================================================ */
@@ -4849,10 +4859,12 @@ function editSet(id,src,ri,si,n,idx){const line=$("sl_"+id+"_"+idx);if(!line||li
   if(serieTO)return;
   const v=line.querySelector(".v");if(!v)return;
   line.dataset.editing="1";
+  /* deja de ser un boton: lleva los campos dentro */
+  ["role","tabindex","aria-label"].forEach(a=>v.removeAttribute(a));
   const e=EX[id]||{},loaded=e.load===true,cur=setValue(id,src,ri,si);
-  v.innerHTML=(loaded?`<input class="setin" id="se_w" type="number" inputmode="decimal" step="any" min="0" value="${fmtW(cur.w)}"> × `:"")
-    +`<input class="setin" id="se_r" type="number" inputmode="numeric" step="1" min="1" value="${cur.reps}">`
-    +`<button class="setok" onclick="event.stopPropagation();saveSet('${id}','${src}',${ri},${si},${n})">${ic("check","xs")}</button>`;
+  v.innerHTML=(loaded?`<input class="setin" id="se_w" aria-label="Kilos" type="number" inputmode="decimal" step="any" min="0" value="${fmtW(cur.w)}"> × `:"")
+    +`<input class="setin" id="se_r" aria-label="Repeticiones" type="number" inputmode="numeric" step="1" min="1" value="${cur.reps}">`
+    +`<button class="setok" aria-label="Guardar la serie" onclick="event.stopPropagation();saveSet('${id}','${src}',${ri},${si},${n})">${ic("check","xs")}</button>`;
   const f=$(loaded?"se_w":"se_r");if(f){f.focus();try{f.select();}catch(x){}
     f.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();saveSet(id,src,ri,si,n);}});}}
 /* el unico sitio que cambia una serie ya anotada de hoy: corregirla en su
@@ -5025,13 +5037,20 @@ function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s
   const c=Number(curW)||0;
   if(l){const n=d>0?l.filter(x=>x>c+1e-9)[0]:l.filter(x=>x<c-1e-9).pop();curW=n!=null?n:c;}
   else if(incFor(s.id,curRoutine))curW=nextW(s.id,c,d,curRoutine);
-  else curW=Math.max(0,Math.round((c+(d>0?2.5:-2.5))*100)/100);pintaW();}
+  else curW=Math.max(0,Math.round((c+(d>0?2.5:-2.5))*100)/100);pintaW();dice(dichoW());}
 /* el peso del guiado se ve igual al pintar la serie, al tocar −/+, al
    escribirlo y al cambiar las series: solo el numero, como renderStep. Con
    la unidad, "102.5 kg" parte la fila en dos lineas en un movil de 390 px.
    La forma de la fila no depende de la cifra (DISENO 10): cambiarla no
    mueve nada */
-function pintaW(){const el=$("lw");if(el)el.textContent=fmtC(curW);}
+function pintaW(){const el=$("lw");if(el){el.textContent=fmtC(curW);el.setAttribute("aria-label",etiqW());}}
+function pintaR(){const el=$("lr");if(el){el.textContent=curReps;el.setAttribute("aria-label",etiqR());}}
+/* HU-59: la etiqueta sustituye a la cifra para el lector, asi que la lleva; y
+   al cambiarla con − o +, que no tienen el foco en ella, se dice */
+function dichoW(){const s=steps[stepi]||{};return fmtC(curW)+" "+(s.unit||"kg")+(porMancuerna(s.id)?" por mancuerna":"");}
+function dichoR(){return curReps+" "+plural(curReps,"repetición","repeticiones")+((steps[stepi]||{}).perSide?" por lado":"");}
+function etiqW(){return "Peso: "+dichoW()+". Escribir otro";}
+function etiqR(){return "Repeticiones: "+dichoR()+". Escribir otras";}
 /* La reserva de la cifra del stepper (CSS, seccion steppers): "142.5" medido
    en #cifraRef con la letra del telefono, en em del stepper. Asi apilar o no
    lo deciden el ancho, la letra y su tamaño, como antes, pero con la letra que
@@ -5059,8 +5078,8 @@ function previoHTML(s){const x=previoDe(s);if(!x)return "";
 /* solo cambia lo que se ve en los dos controles: ni registra ni repinta */
 function usaPrevio(){const s=steps[stepi],x=s&&previoDe(s);if(!x)return;
   if(s.load===true){curW=Number(x.w)||0;pintaW();}
-  curReps=repsDe(x);const el=$("lr");if(el)el.textContent=curReps;}
-function adjR(d){curReps=Math.max(1,curReps+d);const el=$("lr");if(el)el.textContent=curReps;}
+  curReps=repsDe(x);pintaR();dice((s.load===true?dichoW()+", ":"")+dichoR());}
+function adjR(d){curReps=Math.max(1,curReps+d);pintaR();dice(dichoR());}
 /* ---- HU-25: mantener pulsado − o + del peso y de las reps ----
    A los 400 ms repite cada 120, por el mismo camino que un toque (adjW, adjR):
    salta entre los pesos que existen. Para al soltar, al salir el dedo del
@@ -5145,7 +5164,7 @@ function entraSerie(s,i){const x=(sessionLog[s.id]||[])[i],caja=document.querySe
 function prsHoy(){const sv=sessActive(curRoutine)?loadSess():null;return (sv&&sv.pr)||[];}
 function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),
     valor=esc(fmtSet(x,s.id)).replace(" c/u",' <small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
-  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}
+  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}
 /* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
    dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
    del guiado, o null fuera de el */
@@ -5159,14 +5178,14 @@ function apuntaSerie(id,w,reps,rir,st){useSessionLog(curRoutine);
   if(pr&&(sessionLog[id]||[])[i]===rec)markPR(id,w,reps,i);}
 function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   const val=isW?curW:curReps;
-  el.outerHTML=`<input id="numin" class="numin" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val}">`;
+  el.outerHTML=`<input id="numin" class="numin" aria-label="${isW?"Peso en "+esc((steps[stepi]||{}).unit||"kg"):"Repeticiones"}" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val}">`;
   const i=$("numin");if(!i)return;i.focus();try{i.select();}catch(e){}
   let done=false;
   const commit=()=>{if(done)return;done=true;const v=parseFloat(i.value);
     if(!isNaN(v)&&v>=0){if(isW)curW=Math.round(v*100)/100;else curReps=Math.max(1,Math.round(v));}
     const s=steps[stepi];
-    i.outerHTML=isW?`<b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b>`
-                   :`<b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b>`;};
+    i.outerHTML=isW?`<b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${fmtC(curW)}</b>`
+                   :`<b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b>`;};
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();$(isW?"lw":"lr").focus({preventScroll:true});}});}
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]);}
@@ -5217,7 +5236,8 @@ function planShort(v){if(v==="rest")return "Descanso";if(esNext(v))return "Sigui
 function renderWeek(){const p=planDias([0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)));let h=`<div class="wkhead"><h2 class="t">Tu semana</h2></div><div class="week">`;
   for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v]||esNext(v))cls.push("d-"+routColor(v));
     const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):esNext(v)?"refresh":"plus";
-    h+=`<div class="${cls.join(' ')}" onclick="openPlan(${d})" role="button" tabindex="0" aria-label="Editar ${DOWLONG[d]}"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}
+    const q=planShort(v);
+    h+=`<div class="${cls.join(' ')}" onclick="openPlan(${d})" role="button" tabindex="0"${d===todayDow()?' aria-current="date"':""} aria-label="${mayus(DOWLONG[d])}: ${q==="+"?"sin asignar":esc(esNext(v)?"Siguiente de "+ROTA[esNext(v)]:q)}. Cambiar"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}
   h+=`</div>`;
   /* DISENO 9: un estado vacio explica que hacer. Sin plan, el riel eran siete
      "+" sin decir para que servian, y de el dependen la meta semanal, la racha
@@ -5323,7 +5343,10 @@ function chart(data,unit,opt){opt=opt||{};   /* opt.goal: linea de objetivo (HU-
   let dl="";
   if(dated&&n>1)dl=`<text x="${padL}" y="${yd}" font-size="${f2}" font-weight="700" fill="var(--mut)">${diaFicha(String(data[0].date))}</text>`
     +`<text x="${w-padR}" y="${yd}" text-anchor="end" font-size="${f2}" font-weight="700" fill="var(--mut)">${diaFicha(String(data[n-1].date))}</text>`;
-  return `<svg viewBox="0 0 ${w} ${h.toFixed(1)}" width="100%" height="${h.toFixed(1)}" role="img" aria-label="Curva de evolución">${grid}${area}${base}${meta}${line}${rec}${dots}
+  /* HU-59: lo que se ve de un vistazo, dicho: de donde a donde, y lo mas alto */
+  const di=v=>((opt.fmt||fmtW)(v)+" "+unit).trim(),el=i=>di(vals[i])+(dated?" el "+diaFicha(String(data[i].date)):""),
+    dicho="Curva de evolución: "+(n>1?"de "+el(0)+" a "+el(n-1)+"; lo más alto, "+el(iMax):el(0))+(goal===null?"":"; objetivo, "+di(goal));
+  return `<svg viewBox="0 0 ${w} ${h.toFixed(1)}" width="100%" height="${h.toFixed(1)}" role="img" aria-label="${esc(dicho)}">${grid}${area}${base}${meta}${line}${rec}${dots}
     ${lab(hi,padT-4*k)}${lab(lo,h-padB+11*k)}${dl}</svg>`;}
 function volumeByDate(){const logs=loadLogs(),m={};
   Object.keys(logs).forEach(id=>logs[id].forEach(r=>{let v=0;(r.sets||[]).forEach(x=>{v+=(x.w||0)*(x.reps||0);});if(v>0)m[r.date]=(m[r.date]||0)+v;}));
@@ -5855,7 +5878,7 @@ function fichaEjercicio(s){
     ${caveat}${opt}
     <ul class="glist">${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
     ${vid?`<div class="vbtn" onclick="toggleGVid()" role="button" tabindex="0">${ic("play","sm solid")} Ver video</div>
-    <div id="gvid" class="videobox${vid.vert?" vert":""}"><div class="ratio"><iframe id="gvframe" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
+    <div id="gvid" class="videobox${vid.vert?" vert":""}"><div class="ratio"><iframe id="gvframe" title="Video del ejercicio" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
     <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(vid)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:``}
     <div id="iaPregBox" data-ex="${s.id}">${iaBotonPreg(s.id)}</div>
     ${noHaces()[s.id]?"":`<button type="button" class="minibtn nopro" onclick="bajoElDedo();openExcluir('${s.id}')">${ic("close","xs")} No volver a proponer</button>`}
@@ -5890,7 +5913,7 @@ function gAdjSets(delta){const s=steps[stepi];if(!s)return;
     if(h){h.dosis=Object.assign({},campoSess(h,"dosis"));h.dosis[s.id]=v;}
     if(!h||!jset("rp_session",h)){toast("No cupo en el teléfono: las series de hoy siguen igual.");return;}
   }else setDose(k,s.id,{sets:v});
-  reanclar(s);}
+  reanclar(s);dice(v+" "+plural(v,"serie","series"));}
 function gResetSets(){const s=steps[stepi];if(!s)return;
   setDose(curRoutine,s.id,{sets:null});reanclar(s);}
 /* cambiar las series rehace la lista de pasos entera, asi que hay que volver a
@@ -5906,7 +5929,7 @@ function reanclar(prev){const w=curW,r=curReps;
   const ahora=steps[stepi];
   if(ahora&&ahora.id===prev.id){
     if(w!=null){curW=w;pintaW();}
-    if(r!=null){curReps=r;const lr=$("lr");if(lr)lr.textContent=curReps;}}}
+    if(r!=null){curReps=r;pintaR();}}}
 /* HU-72: la barra se pinta donde estaba y avanza hasta el paso de ahora, ya
    en pantalla y sin que nadie la espere; lo que lee un lector es lo de ahora
    desde el principio. Al entrar en el guiado (progPrevio null) no hay antes */
@@ -5920,7 +5943,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${barraGuiado(prog)}
     <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button><button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
     ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu sesión se guarda sola · la flecha vuelve un paso</div>`:""}
-    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><h1 class="exname">${esc(s.name)}</h1>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
+    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><h1 class="exname" tabindex="-1">${esc(s.name)}</h1>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
     ${inner}
     ${conFicha?accionesEj(s):""}
     ${conFicha?exNoteHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id):""}
@@ -5976,11 +5999,11 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
                      :(cargado?'Primera vez — registra tu peso':'Primera vez — registra tus repeticiones');
       const prs=prsHoy(),setsTxt=ds.map((x,i)=>lineaSerie(s,x,i,prs)).join("");
       const manc=cargado&&porMancuerna(s.id);
-      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
-      const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
+      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
+      const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       /* HU-24: la serie de la ultima vez va bajo los controles; la linea con
          todas, detras de las series de hoy */
-      const linea=`<div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${notaVez(s.id,ll)}${spark(s.id)}</div>
+      const linea=`<div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-expanded="false" title="Ver la curva de este ejercicio">${lastTxt}${notaVez(s.id,ll)}${spark(s.id)}</div>
       <div id="gchart" class="gchart"></div>`;
       inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
       ${ll?'':linea}
@@ -6164,7 +6187,7 @@ function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;diezV=false;restR=sec
   touchSess(Math.min(stepi+1,steps.length-1),t);
   clearRestNotif();scheduleRestNotif(sec*1000);
   const C=(2*Math.PI*90).toFixed(1);
-  $("guided").innerHTML=frame(`<h1 class="phaselab">Descanso</h1>
+  $("guided").innerHTML=frame(`<h1 class="phaselab" tabindex="-1">Descanso</h1>
     <div class="ring rest"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="rarc" cx="100" cy="100" r="90" stroke="var(--energy-strong)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
@@ -6390,7 +6413,8 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
     const cols=[];sess.forEach(x=>{const c=routColor(x.key)==="g"?"g":"p";if(cols.indexOf(c)<0)cols.push(c);});
     if(aIdx[key])cols.push("a");
     const dots=cols.map(c=>`<span class="cdot ${c}"></span>`).join("");
-    b+=`<div class="${cls.join(" ")}" onclick="calPick('${key}')" role="button" tabindex="0" aria-label="Día ${d}"><span class="dnum">${d}</span><span class="dots">${dots}</span></div>`;}
+    const nA=(aIdx[key]||[]).length,hubo=(sess.length?", "+sess.length+" "+plural(sess.length,"sesión","sesiones"):"")+(nA?", "+nA+" "+plural(nA,"actividad","actividades"):"");
+    b+=`<div class="${cls.join(" ")}" onclick="calPick('${key}')" role="button" tabindex="0"${key===today()?' aria-current="date"':""} aria-pressed="${key===calSel}" aria-label="${mayus(diaLargo(key))}${hubo}"><span class="dnum">${d}</span><span class="dots">${dots}</span></div>`;}
   b+=`</div></div>`;
   b+=`<div class="callegend"><span><i class="cdot p"></i>Postura y cuello</span><span><i class="cdot g"></i>Fuerza</span>${acts.length?'<span><i class="cdot a"></i>Actividad</span>':""}</div>`;
   const sel=idx[calSel]||[],selA=aIdx[calSel]||[],futuro=calSel>today();
@@ -6400,7 +6424,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
   if(!sel.length&&!selA.length)b+=`<div class="empty" style="padding:16px 10px">Sin actividad este día.<br>${futuro?"Todavía no ha llegado.":"Si hiciste una rutina y no quedó anotada, añádela con «Registrar rutina». Un paseo o la bici, con «Registrar actividad»."}</div>`;
   else b+=sel.map((x,i)=>{const rows=dayRows(calSel,x.key,x.iso?Date.parse(x.iso):0),tot=dayTotals(x,rows);
     const meta=[x.day||"",x.manual?"":(x.time||"")].filter(Boolean).join(" · ");
-    return `<div class="dayblock"><div class="hitem" onclick="toggleDay(${i})" role="button" tabindex="0" aria-label="Ver detalle">
+    return `<div class="dayblock"><div class="hitem" onclick="toggleDay(${i})" role="button" tabindex="0" aria-expanded="false">
       <div class="dot ${routColor(x.key)}">${ic(routIcon(x.key),"sm")}</div>
       <div style="flex:1"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
@@ -6569,7 +6593,7 @@ function dayTotals(x,rows){if(x.sets!=null){const ne=x.exDone||rows.length;
   if(!rows.length)return "";
   let ns=0,vol=0;rows.forEach(r=>{ns+=r.sets.length;r.sets.forEach(s=>{vol+=(s.w||0)*(s.reps||0);});});
   return `${rows.length} ${plural(rows.length,"ejercicio","ejercicios")}`+(ns?` · ${ns} ${plural(ns,"serie","series")}`:"")+((vol>0)?" · "+fmtW(Math.round(vol))+" kg":"");}
-function toggleDay(i){const el=$("dd_"+i);if(el)el.classList.toggle("open");recolocaAviso(true);}
+function toggleDay(i){const el=$("dd_"+i);if(el)el.previousElementSibling.setAttribute("aria-expanded",el.classList.toggle("open"));recolocaAviso(true);}
 /* ---- nota fija por ejercicio (v35) ----
    Altura del asiento, agarre, "codos a 45°": lo que se olvida de una semana a
    otra en las maquinas. Una por ejercicio, no por rutina, y reaparece cada
@@ -6850,14 +6874,14 @@ function pintaSettings(){
         <button class="minibtn" data-m="plan" onclick="setRemModo('plan')">Solo días de entreno</button></div>
       <div class="fh" style="margin-top:8px">«Solo días de entreno» sigue tu semana: no suena en descanso, sin rutina puesta ni si ya entrenaste.</div>
       <div class="timelist" id="timeList"></div>
-      <div class="addrow"><input type="time" id="newTime" value="19:00"><button onclick="addTime()">Añadir</button></div>
+      <div class="addrow"><input type="time" id="newTime" aria-label="Hora del recordatorio" value="19:00"><button onclick="addTime()">Añadir</button></div>
       <button class="minibtn" onclick="testNotif()">${ic("bell","sm")} Probar notificación</button>
       <div class="fh" id="remTxt" style="margin-top:10px"></div>
     </div>
     <h2 class="grouptitle">Apariencia</h2>
     <div class="field"><div class="switch">
       <div><div class="fl">Tema</div><div class="fh">Claro, oscuro o automático.</div></div>
-      <div class="themeseg" id="themeSeg">
+      <div class="themeseg" id="themeSeg" role="group" aria-label="Tema">
         <button data-th="light" onclick="setTheme('light')" title="Claro" aria-label="Tema claro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg></button>
         <button data-th="dark" onclick="setTheme('dark')" title="Oscuro" aria-label="Tema oscuro"><svg viewBox="0 0 24 24"><path d="M17.5 15.5A6.5 6.5 0 0 1 9 6.9a6.8 6.8 0 1 0 8.5 8.6Z"/></svg></button>
         <button data-th="auto" onclick="setTheme('auto')" title="Automático" aria-label="Tema automático">Auto</button>
@@ -9380,7 +9404,7 @@ function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10),
       +(kgw>0?"+":kgw<0?"−":"")+una(Math.abs(kgw)/10)+' kg/sem</span></div><div class="cs">'+txt+'</div>';
     b+='<div id="bwcurva">'+curvaPeso(bw)+'</div>';
   }else b+='<div class="cs">Pésate en ayunas casi todos los días. Con 2 semanas te digo tu ritmo real (el día a día oscila ±1 kg por agua y sal).</div>';
-  b+='<div class="bwrow"><input id="bwin" type="number" inputmode="decimal" step="0.1" placeholder="Peso hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
+  b+='<div class="bwrow"><input id="bwin" aria-label="Peso de hoy en kg" type="number" inputmode="decimal" step="0.1" placeholder="Peso hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
   if(bw.length)b+='<div class="cs" style="margin-top:6px">'+bw.length+' '+plural(bw.length,"pesaje registrado","pesajes registrados")+' · último '+fmtC(bw[bw.length-1].kg)+' kg</div>';
   /* un 800 tecleado en vez de 80 descuadra la media de 7 dias: se puede quitar */
   if(bw.length)b+='<details class="bwlist"><summary>Ver y corregir pesajes</summary>'

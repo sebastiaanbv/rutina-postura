@@ -71,6 +71,11 @@ en botones ni en avisos.
   —el círculo hueco del ejercicio pendiente— y necesita 3:1, no el 1,5:1 que daba `--line2`.
   Va aparte porque un separador no necesita ese contraste y engrosarlo ensuciaría la lista.
   Es también el relleno de la barra de un músculo que no llega a su objetivo (§8 Progreso).
+  Desde v47 también es el borde de **todo campo de escribir** y el carril del interruptor apagado.
+
+**El foco es `--foco`**: un contorno de 2 px, entero de color (`--primary-ink`, y `--hero-accent` sobre las
+tarjetas oscuras). Solo sale con teclado, y por dentro donde la caja recorta. En el mapa de 12 semanas cada
+clase de día tiene **forma** además de tono: fuerza, lleno; postura, hueco con borde; las dos, mitad y mitad.
 
 Y `--hairline`, el filo de 1 px de las tarjetas, **en los dos temas**: en claro el fondo contra la
 tarjeta solo da 1,13:1 y en exterior con sol la sombra se lava, así que el filo es lo que de verdad
@@ -534,12 +539,14 @@ apunta una serie**: lo que se registra, se registra mirando.
 
 ## 10. Accesibilidad
 
-- **Contraste mínimo 4,5:1** para texto normal y 3:1 para texto grande, verificado **elemento a elemento** en las cinco pantallas y los dos temas. La verificación se repite en cada cambio visual y ninguno puede empeorarla.
+- **Contraste mínimo 4,5:1** para texto normal y 3:1 para texto grande, y 3:1 para el borde de un campo, un interruptor o el foco. Lo comprueba `tests/pruebas_accesibilidad.js` en los dos temas, en cada subida: los colores por parejas de token y fondo, y los campos y el foco pantalla a pantalla. El par más justo es `--mut` sobre `--primary-tint` (4,51:1): tocar `--mut` lo rompe.
 - **Áreas táctiles de 44 px.** Los controles pequeños conservan su tamaño visual y amplían la zona
-  pulsable con un pseudo-elemento. Cubre **20 familias de control**: hasta v32 cubría cinco, y la
+  pulsable con un pseudo-elemento. Cubre **25 familias de control**: hasta v32 cubría cinco, y la
   mitad de los botones se quedaba fuera —los `+`/`−` del guiado medían 42 px (48 desde HU-25), los interruptores 28
   y el de confirmar una serie 30—. Solo se amplían controles **hoja**: el pseudo-elemento se pinta
-  por encima y se tragaría el clic de un hijo pulsable.
+  por encima y se tragaría el clic de un hijo pulsable. Los de ancho completo que van uno bajo otro (las
+  notas, «Cómo se hace», la última vez, los pesajes) miden 44 de verdad. Un enlace dentro de una
+  frase se queda como está: su zona taparía el del renglón de al lado.
   **Lo que va junto a algo destructivo no puede pisarse con ello.** El pseudo-elemento crece hacia
   los dos lados y puede quedar encima del vecino: la X de borrar una serie, de 23 px, se metía 10 px
   a la izquierda, y a 320 px de ancho se comía el borde del visto de guardar. Desde v36 esa X mide
@@ -554,9 +561,17 @@ apunta una serie**: lo que se registra, se registra mirando.
   `onclick` y ni `role` ni `tabindex`** —entre ellos la lista entera de rutinas de Inicio, el
   planificador semanal y todas las celdas del calendario—, y el manejador global solo atendía a lo
   que llevara `role`. Se cerró: hoy solo queda fuera la figura de la fila de ejercicio, **a
-  propósito**, porque sería un segundo tabulador para la misma acción que ya hace el cuerpo de la
-  fila. Las filas de Progreso que abren la ficha de un ejercicio (HU-30) siguen la misma regla, y la
+  propósito**, porque sería un segundo tabulador para la misma acción que ya hace el nombre de la
+  fila. Tocar cualquier parte de la fila la empieza, pero el **botón es el nombre**: con la fila
+  entera de botón, el lector no llegaba a «Cambiar» ni a «Quitar», que van dentro. Las filas de Progreso que abren la ficha de un ejercicio (HU-30) siguen la misma regla, y la
   ficha se cierra también con Escape; al cambiar la medida de su curva el foco sigue en el chip.
+- **El foco nunca se pierde** (HU-59). Una hoja abierta se lo queda: entra en su título, lo de debajo
+  es `inert`, Escape cierra la de encima y al cerrarla vuelve a donde estaba. Al cambiar de pantalla va
+  al encabezado. Todo lo que se repinta con `innerHTML` llama antes a `cuidaFoco()`: el foco vuelve al
+  mismo control o, si ya no está, al que queda en su sitio, sin mover la página. A un campo de escribir
+  no vuelve solo, porque abriría el teclado.
+- **Encabezados y título**: cada pantalla y cada hoja tiene su `h1` o `h2`, las secciones también, y
+  `document.title` dice la pantalla. Cómo se ven lo dice la clase, no la etiqueta.
 - **Lector de pantalla**: el visto es `role="checkbox"` con `aria-checked`; los tres interruptores
   son `role="switch"` con `aria-checked`; el selector de métrica y las opciones del salto llevan
   `aria-pressed`, y el chip que las abre, `aria-expanded`; las tres
@@ -565,8 +580,13 @@ apunta una serie**: lo que se registra, se registra mirando.
   `aria-pressed`), se lleva el foco a su título al abrirse y, tras «Empezar», lo devuelve a la
   acción de la tarjeta de hoy. La ficha de un ejercicio (HU-30) hace lo mismo: `inert` debajo, foco en
   el título y, al cerrar, de vuelta a su fila; su tabla lleva `caption` y encabezados con `scope`, y
-  la fila que la abre, `aria-haspopup="dialog"`; el progreso de la
-  rutina y el descanso son `aria-live`; los iconos decorativos van con `aria-hidden`.
+  la fila que la abre, `aria-haspopup="dialog"`; los iconos decorativos van con `aria-hidden`.
+  - **Una etiqueta no tapa el dato.** `aria-label` sustituye a lo que se ve, así que si hay una cifra la
+    lleva: «Peso: 22,5 kg. Escribir otro», «Lunes: Empuje. Cambiar», «Martes 6 de octubre, 2
+    sesiones», «3 de 14 ejercicios hechos». Una curva dice de cuánto a cuánto, lo más alto y las fechas.
+  - **Lo que cambia solo se dice en `#dice`, y una vez** (`dice()`): el descanso al empezar, a los 10 s y
+    al acabar, con lo que sigue; el sostén igual; y el peso, las reps o las series al tocar − y +. El
+    reloj no es `aria-live`: se leía segundo a segundo.
 - **Avisos**: los mensajes no destructivos salen por el `toast()` propio, no por `alert()`. Los
   **10** `confirm()` que quedan son todos de quitar algo que no vuelve —borrar
   una sesión del calendario, quitar una rutina o una actividad anotadas a mano, borrar todas las series de un
@@ -581,7 +601,8 @@ apunta una serie**: lo que se registra, se registra mirando.
   con teclado, el foco pasa a «Deshacer», y al caducar vuelve a la acción del guiado (en Calendario,
   al botón que registró). A la vista, el aviso entero recibe los toques: ninguno lo atraviesa hasta
   un control que tape. Tocar el de Deshacer fuera del botón no hace nada; el aviso sin botón se
-  cierra. Escondido no se enfoca ni se pulsa.
+  cierra. Escondido no se enfoca ni se pulsa. Dura lo que cuesta leerlo: 60 ms por letra y 4 s como
+  poco; con Deshacer, 7 s.
 - **Movimiento**: `prefers-reduced-motion` respetado, también en los pseudo-elementos (§7). Las pruebas corren enteras dos veces, la segunda con él activado.
 - **Zoom y letra del sistema.** El viewport deja **ampliar con pellizco**: sin `maximum-scale` ni
   `user-scalable=no`, que lo bloqueaban en Android. Y la letra del sistema entra por `1rem` (§3).
@@ -764,6 +785,33 @@ coherencia, mirados otra vez en pantalla, en claro y en oscuro, a 320, 360 y 390
     color que no existía.
   - **Pruebas:** `pruebas_coherencia.js` lee las reglas del CSS y falla si el ámbar o el rojo salen en un
     sitio que no esté en su lista, si una variable no existe o si un radio va en px.
+
+### En curso: v47 · accesibilidad
+
+HU-59. Los hallazgos eran de octubre; cada uno se volvió a mirar en el navegador. Las pruebas están en
+`tests/pruebas_accesibilidad.js`, y se vieron rojas antes de arreglar.
+
+| Hallazgo | Qué se hizo |
+|---|---|
+| A11Y-03 · blanco fijo sobre `--primary` | Los tres textos ya usaban `--on-primary`. **Arreglada** la bola del interruptor encendido, que seguía en blanco |
+| A11Y-04 · interruptor, bordes de campo y foco sin 3:1 | **Arreglado**: `--ctl-line` en campos y carril; el foco, un contorno `--foco` |
+| A11Y-05 · mapa de 12 semanas solo por el tono | **Arreglado**: tres formas, y el mapa se lee en una frase. La leyenda del calendario ya estaba (HU-69) |
+| A11Y-06 · hojas que no se quedan el foco | **Arreglado** en todas: título, `inert`, Escape y vuelta |
+| A11Y-07 · el foco se pierde y el reloj se lee entero | **Arreglado**: `cuidaFoco()` y `dice()` |
+| A11Y-08 · etiquetas que tapan el valor | **Arreglado** en peso, reps, series, semana, calendario y tema |
+| A11Y-09 · controles de menos de 44 px | **Arreglado**: cinco familias más y cuatro con alto de verdad. **Descartados** los dos enlaces de los créditos: van dentro de una frase |
+| A11Y-10 · botones dentro de un botón | **Arreglado**: el botón es el nombre. También al corregir una serie, que metía los campos en uno |
+| A11Y-11 · curvas y anillos sin texto | **Arreglado**. La barra del guiado y su «4/14» ya estaban; la letra de los ejes va en otra rama |
+| A11Y-12 · campos sin etiqueta | **Arreglado**: los cinco, y el video |
+| A11Y-13 · sin encabezados ni título | **Arreglado** |
+| A11Y-14 · avisos de 2,6 s y figuras sin fin | **Arreglados** los avisos. El trazo final y el destello ya duraban menos de medio segundo (HU-70). **Descartado** parar las figuras: §15 las quiere en bucle y con menos movimiento no se mueven |
+| A11Y-15 · DISENO desfasado y `.timer.rest` | §9 ya estaba bien. **Arreglados** §10 y la regla muerta, borrada |
+| De la revisión de la v46 · el foco cae al principio en el asistente y en las fotos | **Arreglado**: al pedir, recibir, aplicar o cambiar de pose, de fecha o quitar una foto se queda en su bloque |
+
+Decisiones:
+  - **El aviso con Deshacer también se va solo**, a los 7 s. Uno que se queda tapa la pantalla en plena
+    serie, y lo que deshace se puede volver a hacer a mano.
+  - **«Guardado. Sigue cuando quieras» se queda en 2,6 s**: sale al salir del guiado y no pide nada.
 
 ### Cerrado en v46
 

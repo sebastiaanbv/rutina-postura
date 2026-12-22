@@ -199,6 +199,13 @@
         app.w.startRoutine();await app.espera(30);ok("guiado");expect(foco(app).tagName).toBe("H1");
         app.w.finish();await app.espera(30);tab(app,"home");await app.espera(30);ok("inicio","Mi Rutina");}
       finally{recoge(app);}});
+    test("llevar el foco al título no cambia lo pintado: enfocado o recién pintado, el encabezado es el mismo",app=>{
+      const mal=[],mira=(n,q,pinta)=>{pinta();const h=app.$(q),antes=h.outerHTML;app.w.enfocaTitulo(h.parentElement);
+        if(foco(app)!==h||h.outerHTML!==antes)mal.push(n+": "+antes+" -> "+h.outerHTML);};
+      try{mira("rutina","#routine h1",()=>app.w.openRoutine(K));
+        mira("guiado","#guided h1",()=>app.w.startRoutine(E));mira("descanso","#guided h1",()=>app.w.renderRest(90));}
+      finally{recoge(app);}
+      expect(mal).toEqual([]);});
     test("en cada pantalla y cada hoja hay un encabezado y las secciones lo son; los iconos de la barra no se leen",async app=>{
       const mal=[];
       await pantallas(app,(n,raiz)=>{if(raiz.id==="nav"){raiz.querySelectorAll("svg").forEach(s=>{if(s.getAttribute("aria-hidden")!=="true")mal.push("icono de la barra");});return;}
@@ -258,5 +265,111 @@
         /* el codigo del icono no es texto: no alarga */
         expect(dura(app.ev('ic("check","sm")')+" Listo")).toBe(corto);}
       finally{app.w.setTimeout=T;app.w.toastFuera();t.classList.remove("show");}});
+  });
+
+  /* ---- nombres: lo que se lee dice lo mismo que lo que se ve ---- */
+  /* la lista entera de lo que falla, y no los 400 primeros caracteres */
+  const nada=mal=>{if([...mal].length)throw new Error([...mal].length+" fallos: "+[...mal].join(" | "));};
+  /* el nombre de un control, sin contar el placeholder: se borra al escribir */
+  function nombre(app,el){const l=el.getAttribute("aria-label"),por=el.getAttribute("aria-labelledby");
+    if(l&&l.trim())return l.trim();if(por)return por.split(" ").map(i=>app.texto("#"+i)).join(" ").trim();
+    if(el.labels&&el.labels.length)return [...el.labels].map(x=>x.textContent).join(" ").trim();
+    return el.matches("input,select,textarea,iframe")?(el.title||"").trim():el.textContent.trim();}
+  escenario("Accesibilidad · nombres que no tapan el dato (HU-59)",F.dueno,()=>{
+    const cifras=t=>(String(t).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>x.replace(".",","));
+    test("todo control y campo tiene nombre, y ninguna etiqueta tapa una cifra que se ve",async app=>{
+      const mal=new Set();
+      await pantallas(app,(n,raiz)=>{raiz.querySelectorAll("button,a[href],input:not([type=file]),select,textarea,iframe,summary,[role=button],[role=img],[role=progressbar]").forEach(el=>{
+          if(!visible(app,el)&&el.tagName!=="IFRAME")return;const q=n+" · "+(el.id||el.className.baseVal||el.className||el.tagName);
+          if(!nombre(app,el))mal.add(q+": sin nombre");});
+        raiz.querySelectorAll("[aria-label]").forEach(el=>{if(!visible(app,el)||el.closest("svg"))return;const l=el.getAttribute("aria-label"),q=n+" · "+(el.id||el.className)+" «"+l+"»";
+          /* en un div o un span sin papel, la etiqueta no la lee nadie */
+          if(/^(DIV|SPAN|B|P|I)$/.test(el.tagName)&&!el.getAttribute("role")){mal.add(q+": sin papel");return;}
+          /* solo estos papeles cambian lo de dentro por la etiqueta; un grupo no */
+          if(!el.matches("button,a,[role=button],[role=img],[role=checkbox],[role=switch]"))return;
+          const faltan=cifras(el.textContent).filter(x=>cifras(l).indexOf(x)<0);if(faltan.length)mal.add(q+": no dice "+faltan.join(", "));});});
+      nada(mal);});
+    test("los campos que se abren también: corregir una serie, escribir el peso, registrar una actividad y corregir otro día",async app=>{
+      const mal=[],mira=(q,raiz)=>{const l=[...raiz.querySelectorAll("input:not([type=file]),select,textarea,button")].filter(x=>visible(app,x));expect([q,l.length>0]).toEqual([q,true]);
+        l.forEach(x=>{if(!nombre(app,x))mal.push(q+": "+(x.id||x.className));});};
+      try{app.w.openRoutine(K);app.w.startRoutine(E);app.w.apuntaSerie(E,20,8,null,0);app.w.renderStep();
+        app.$("#guided .setline .v").click();mira("corregir una serie",app.$("#guided .setline"));app.w.renderStep();
+        for(const id of ["lw","lr"]){app.$("#"+id).click();mira("escribir #"+id,app.$("#guided .logrow"));app.w.renderStep();}
+        tab(app,"history");app.w.openActLog();mira("actividad",app.$("#planov"));app.w.cierraHoja("planov");app.quieto();
+        const id=Object.keys(app.leer("rp_logs"))[0];app.w.openSetEdit(id,0);mira("corregir otro día",app.$("#planov"));app.w.cierraHoja("planov");app.quieto();
+        nada(mal);}
+      finally{recoge(app);}});
+    test("el peso y las repeticiones se leen con su valor, y cambiarlos con − y + se oye",async app=>{
+      try{app.w.openRoutine(K);app.w.startRoutine(E);const l=id=>app.$("#"+id).getAttribute("aria-label"),pon=(id,q)=>app.$$("#guided .stepper .sq").find(b=>b.getAttribute("aria-label")===q).click(),
+          cifra=id=>app.texto("#"+id);
+        const ok=()=>{expect(l("lw")).toContain(cifra("lw")+" kg");expect(l("lr")).toContain(cifra("lr"));};ok();
+        const w=cifra("lw"),r=cifra("lr");pon("lw","Subir peso");expect(cifra("lw")===w).toBe(false);ok();expect(app.texto("#dice")).toContain(cifra("lw")+" kg");
+        pon("lr","Más reps");expect(cifra("lr")===r).toBe(false);ok();expect(app.texto("#dice")).toContain(cifra("lr")+" rep");
+        app.$("#lw").click();app.$("#numin").value="37.5";tecla(app,"Enter");expect(cifra("lw")).toBe("37,5");ok();
+        const p=app.$("#guided .previo");if(p){p.click();ok();}}
+      finally{recoge(app);}});
+    test("la semana dice qué toca cada día y cuál es hoy; el calendario, la fecha y lo que hubo; el tema, cuál está puesto",async app=>{
+      try{tab(app,"home");const d=app.$$("#weekCard .day"),D=app.ev("DOWLONG"),p=app.w.planDias([0,1,2,3,4,5,6].map(i=>app.w.dOffset(app.w.todayDow()-i)));
+        d.forEach((x,i)=>{const l=x.getAttribute("aria-label").toLowerCase(),v=p[i];expect(l).toContain(D[i]);
+          expect(l).toContain(v==="rest"?"descanso":v?app.w.planShort(v).toLowerCase():"sin asignar");});
+        expect(d.map(x=>x.getAttribute("aria-current"))).toEqual(d.map((x,i)=>i===app.w.todayDow()?"date":null));
+        tab(app,"history");app.w.calPick(app.w.today());const cel=app.$$("#histBody .calcell:not(.empty)");
+        expect(cel.filter(c=>c.getAttribute("aria-current")==="date").map(c=>c.className.indexOf("istoday")>=0)).toEqual([true]);
+        expect(cel.filter(c=>c.getAttribute("aria-pressed")==="true").map(c=>c.className.indexOf("sel")>=0)).toEqual([true]);
+        cel.forEach(c=>{const l=c.getAttribute("aria-label");expect([l,/\d+ de [a-z]+/.test(l),/sesi|actividad/.test(l)]).toEqual([l,true,c.classList.contains("has")]);});
+        tab(app,"settings");const T=()=>app.$$("#themeSeg button").map(b=>[b.dataset.th,b.getAttribute("aria-pressed")]);
+        for(const t of ["dark","auto"]){app.$('#themeSeg [data-th="'+t+'"]').click();expect(T().filter(x=>x[1]==="true").map(x=>x[0])).toEqual([t]);}}
+      finally{recoge(app);}});
+    test("lo que se despliega dice si está abierto, y una sesión del calendario se lee entera",async app=>{
+      const S=app.leer("rp_history")[0],k=app.w.ds(new Date(S.iso));tab(app,"history");
+      app.w.calPick(k);const h=()=>app.$("#calDay .hitem");
+      expect(nombre(app,h())).toContain(app.$("#calDay .hitem .nm").textContent.trim());
+      expect(h().getAttribute("aria-expanded")).toBe("false");h().click();expect(h().getAttribute("aria-expanded")).toBe("true");h().click();expect(h().getAttribute("aria-expanded")).toBe("false");
+      tab(app,"home");});
+    test("una curva se lee con su primer valor, el último, el más alto y sus fechas; el anillo de la rutina, con sus dos cifras",async app=>{
+      const c=(l,u,o)=>{const d=app.doc.createElement("div");d.innerHTML=app.w.chart(l,u,o);return d.querySelector("svg").getAttribute("aria-label");};
+      const a=c([{date:"2026-01-03",v:20},{date:"2026-01-10",v:27.5},{date:"2026-02-05",v:25}],"kg",{fmt:app.ev("fmtC")});
+      ["20 kg","25 kg","27,5 kg","3/1","5/2"].forEach(x=>expect(a).toContain(x));
+      expect(c([4,6],"cm")).toMatch(/4 cm.*6 cm/);expect(c([5],"kg")).toContain("5 kg");expect(c([3,5],"",{goal:10})).toContain("10");
+      expect(c([1,2],"kg")).not.toMatch(/undefined|NaN|null/);
+      try{app.w.openRoutine(K);const r=app.$("#routProg"),n=()=>app.texto("#routProg").split("/");
+        expect(r.getAttribute("role")).toBe("img");expect(r.getAttribute("aria-label")).toContain(n()[0]+" de "+n()[1]);
+        app.w.toggleCheck(E,0);expect(n()[0]).toBe("1");expect(r.getAttribute("aria-label")).toContain("1 de "+n()[1]);expect(app.texto("#dice")).toContain("1 de "+n()[1]);}
+      finally{recoge(app);}});
+  });
+
+  escenario("Accesibilidad · tamaño de toque y controles anidados (HU-59)",F.dueno,()=>{
+    test("ningún control lleva otro dentro: el lector puede llegar a todos",async app=>{
+      const mal=new Set(),C="button,a[href],input,select,textarea,summary,[role=button]";
+      await pantallas(app,(n,raiz)=>{raiz.querySelectorAll(C).forEach(el=>{const d=el.querySelector(C+',[tabindex="0"]');
+        if(d&&visible(app,d))mal.add(n+" · "+(el.className||el.id||el.tagName)+" lleva dentro "+(d.className||d.id||d.tagName));});});
+      nada(mal);});
+    test("la fila de un ejercicio se empieza tocando en cualquier sitio, y su nombre es el botón",async app=>{
+      try{app.w.openRoutine(K);const f=()=>app.$('#routine .ex[data-ex="'+E+'"]')||app.$$("#routine .ex").find(x=>x.innerHTML.indexOf("startRoutine('"+E+"')")>=0),b=f().querySelector(".nm");
+        expect([b.getAttribute("role")||b.tagName,b.tabIndex]).toEqual(["button",0]);
+        pulsa(app,b);expect([app.activa(),app.ev("steps[stepi].id")]).toEqual(["guided",E]);
+        app.w.openRoutine(K);listo(app);const m=f().querySelector(".meta");m.click();expect([app.activa(),app.ev("steps[stepi].id")]).toEqual(["guided",E]);}
+      finally{recoge(app);}});
+    test("todo lo que se toca mide 44 px o los gana con su zona, sin pisar la del de al lado",async app=>{
+      const mal=new Set(),C='button,a[href],input:not([type=file]):not([type=checkbox]),select,textarea,summary,[role=button]';
+      /* el sitio de toque: la caja de lo que atiende el toque y, si la tiene, la
+         zona que añade :after */
+      const zona=el=>{const c=(el.closest("[onclick]")||el).getBoundingClientRect(),s=app.w.getComputedStyle(el,":after");let w=c.width,h=c.height;
+        if(s.content!=="none"&&s.position==="absolute"){w=Math.max(w,parseFloat(s.width)||0);h=Math.max(h,parseFloat(s.height)||0);}return [w,h];};
+      await pantallas(app,(n,raiz)=>{raiz.querySelectorAll(C).forEach(el=>{if(!visible(app,el)||el.disabled)return;
+        const [w,h]=zona(el);if(w<43.5||h<43.5)mal.add(n+" · "+(el.className||el.id||el.tagName)+": "+Math.round(w)+"×"+Math.round(h));});});
+      nada(mal);});
+    test("la zona de 44 px es suya: arriba y abajo de cada control pequeño contesta él, no el vecino",async app=>{
+      const mal=new Set(),y0=app.w.scrollY,C=".rirb,.ddfix,.ytlink,.stepper .row b,.setline .v,.chip[role],.exnote,.last.tap,.mdel,.minibtn";
+      const mira=(n,raiz)=>raiz.querySelectorAll(C).forEach(el=>{if(!visible(app,el)||el.closest(".fh")||!nombre(app,el))return;
+        const suyo=x=>x.closest("[onclick],a[href]");el.scrollIntoView({block:"center",behavior:"instant"});const c=el.getBoundingClientRect(),x=c.left+c.width/2,y=c.top+c.height/2;
+        [-20,20].forEach(d=>{const q=app.doc.elementFromPoint(x,y+d);if(!q||suyo(q)!==suyo(el))mal.add(n+" · "+el.className+" «"+nombre(app,el).slice(0,40)+"» a "+d+": "+(q?q.id||q.className||q.tagName:"nada"));});});
+      await pantallas(app,mira);
+      /* lo que pantallas() no abre: los pesajes, el video y su enlace en la ficha */
+      try{tab(app,"progress");const b=app.$(".bwlist");if(b)b.open=true;mira("Pesajes",app.$(".view.active"));
+        const v=Object.keys(app.ev("EX")).find(i=>app.w.vidInfo(i)),e=app.doc.createElement("div");e.dataset.ex=v;app.w.openFicha(e,K);app.quieto();
+        expect(!!app.$("#planBody .ytlink")).toBe(true);mira("Ficha con video",app.$("#planov"));app.w.cierraHoja("planov");app.quieto();}
+      finally{app.w.scrollTo(0,y0);recoge(app);}
+      nada(mal);});
   });
 })();
