@@ -262,7 +262,10 @@
       const n=Math.round((Date.parse(hoy)-Date.parse(p.date))/864e5);
       return p.name+" "+p.txt+" "+(n?"hace "+n+(n===1?" día":" días"):"hoy");})).join(" ");};
   /* compara la pantalla con la referencia, salvo los bloques que se digan */
-  function mismaPantalla(app,r,ref,salvo){const a=bloques(r.visible),b=comoHU68(app,ref.visible);
+  function mismaPantalla(app,r,ref,salvo){
+    /* sin fotos, HU-52 solo suma su boton, sin titulo */
+    const boton=t=>t==="Añadir foto";expect(r.visible.filter(boton)).toHaveLength(1);
+    const a=bloques(r.visible.filter(t=>!boton(t))),b=comoHU68(app,ref.visible);
     /* la semana solo sale en salud, y es nueva */
     expect("semana" in a).toBe(app.w.goalPref()==="salud");delete a.semana;
     /* la lista de ejercicios (HU-30) sale en los dos objetivos, y es nueva */
