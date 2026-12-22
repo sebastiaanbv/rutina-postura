@@ -423,11 +423,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   /* la semana pasada (HU-29): superficie de tarjeta y letra pequena, para que pese
      menos que la de hoy */
-  .recap{display:flex;align-items:flex-start;margin:var(--s3) var(--gut) 0;padding:11px 0 11px 15px;
+  .recap{display:flex;flex-wrap:wrap;align-items:flex-start;margin:var(--s3) var(--gut) 0;padding:11px 0 11px 15px;
     background:var(--card);border-radius:var(--r-md);box-shadow:var(--sh-card)}
   .recap .tx{flex:1;min-width:0;font-size:var(--t-sm);line-height:1.5;color:var(--tx2);font-variant-numeric:tabular-nums}
   .recap .tx b{color:var(--tx)}
   .recap p{margin:3px 0 0;font-size:var(--t-xs);color:var(--mut)}
+  .recap .comp{flex:1 0 100%}
   .recap .x{flex:none;width:44px;height:44px;margin:-11px 0;border:none;background:none;color:var(--mut);cursor:pointer;
     display:inline-flex;align-items:center;justify-content:center}
 
@@ -901,7 +902,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gpie .gbtn{margin-top:0}
   /* con el teclado, el control que recibe el foco (y el campo del peso) sube
      por encima de la barra en vez de quedar detras */
-  #guided .stage :is(button,[role=button],input,summary,a){scroll-margin-bottom:calc(8.5rem + env(safe-area-inset-bottom))}
+  #guided .stage :is(button,[role=button],input,textarea,summary,a){scroll-margin-bottom:calc(8.5rem + env(safe-area-inset-bottom))}
   .gtop{display:flex;align-items:center;gap:var(--s2);
     padding:calc(14px + env(safe-area-inset-top)) var(--gut) 6px}
   .pbar{flex:1;height:8px;background:var(--sunk);border-radius:var(--r-pill);overflow:hidden}
@@ -1512,6 +1513,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .sefrow{display:grid;grid-template-columns:22px 1fr 1fr 44px;gap:var(--s2);align-items:end}
   #sefix[data-w="0"] .sefrow{grid-template-columns:22px 1fr 44px}
   .sefrow b{padding-bottom:13px;color:var(--mut)}
+  /* «142.5» entero a 320 px con la letra al 130 % */
+  .cxf .sefrow input{padding-left:6px;padding-right:4px}
   .sefrow .minibtn{height:46px;display:flex;align-items:center;justify-content:center;padding:0}
   .bknag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:var(--s3) var(--gut);padding:12px 14px;
     border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:var(--t-sm);line-height:1.45}
@@ -1534,6 +1537,18 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rirbs{display:flex;gap:6px;margin-left:auto}
   .notatxt{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:var(--t-campo);color:var(--tx);
     background:var(--card2);border:1px solid var(--line2);border-radius:var(--r-md);padding:10px 12px;margin:0 0 var(--s3);resize:vertical}
+  /* HU-33: la nota de hoy, en una linea que crece con lo escrito; el rotulo
+     sube encima si con la letra grande no cabe al lado. Lo que le pasa a la
+     nota (guardada, o que asi no se guarda) va debajo. Detras del ajuste de
+     series y no antes: a 360x640 el hueco sobre ese ajuste es el unico donde
+     el aviso de Deshacer no tapa ningun control */
+  .notahoy{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);margin:var(--s3) 0 0}
+  .notahoy label{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut)}
+  .notahoy .notatxt{flex:1 1 11em;width:auto;min-width:0;min-height:44px;margin:0;border-color:var(--ctl-line);resize:none;field-sizing:content}
+  .notapie{flex:1 0 100%;font-size:var(--t-sm);line-height:1.4;color:var(--mut)}
+  .notapie:not(:empty){margin-top:4px}
+  .ddnota{font-size:var(--t-sm);line-height:1.4;color:var(--mut);padding:0 0 9px;overflow-wrap:anywhere}
+  .last .nh{overflow-wrap:anywhere}
   /* chip "Salto" bajo el peso y sus opciones (v36) */
   .incchip{display:block;margin:8px auto 0;font-family:inherit}
   .incchip.add{border-style:dashed;background:transparent;color:var(--mut)}
@@ -2381,8 +2396,8 @@ function recolocaAviso(quieto){const el=$("toast");
   if(el&&toastFin&&el.classList.contains("show"))colocaAviso(el,true,quieto===true);}
 addEventListener("scroll",()=>recolocaAviso(true),{passive:true});addEventListener("resize",()=>recolocaAviso());
 /* donde el teclado encoge la pagina, la barra fija sube con el: el campo del
-   peso o de las reps se queda por encima (su margen, en el CSS) */
-addEventListener("resize",()=>{const i=$("numin");if(i)i.scrollIntoView({block:"nearest"});});
+   peso, de las reps o de la nota se queda por encima (su margen, en el CSS) */
+addEventListener("resize",()=>{const n=$("notaHoy"),i=$("numin")||(n&&n===document.activeElement?n:null);if(i)i.scrollIntoView({block:"nearest"});});
 /* las cajas de lo que casa con sel, donde se quedan quietas. El paso
    recien pintado (borrar una serie) entra 8 px mas abajo (stageIn): medido a
    media entrada, el hueco que se encontraba dejaba el Deshacer sobre un
@@ -2390,7 +2405,7 @@ addEventListener("resize",()=>{const i=$("numin");if(i)i.scrollIntoView({block:"
    moviendo, una vez por colocacion. Al restarlo quedan milesimas de ruido, que
    al redondear hacia arriba movian el aviso 1 px: se vuelve al 1/64 de px en
    que maqueta el navegador */
-function controlesGuiado(sel){return cajasQuietas(sel||"#guided button,#guided [role=button],#guided input,#guided summary,#guided a");}
+function controlesGuiado(sel){return cajasQuietas(sel||"#guided button,#guided [role=button],#guided input,#guided textarea,#guided summary,#guided a");}
 function cajasQuietas(sel){
   const mov=(document.getAnimations?document.getAnimations():[]).filter(a=>{const t=a.effect&&a.effect.target;
       return t&&t.closest&&t.closest(".view")&&a.playState==="running"&&isFinite(a.effect.getComputedTiming().endTime);})
@@ -2920,10 +2935,48 @@ function recapCierre(r,meta){const m=meta+" "+plural(meta,"entreno","entrenos");
   return "Meta cumplida. Esta semana: "+m+" y "+(r.musculo?"más series de "+MUSCNAME[r.musculo].toLowerCase():"una repetición más por serie")+".";}
 function renderRecap(meta){const k=masDias(wkKey(new Date()),-7),r=prefGet("weekRecap","")===k?null:weekRecap(k);
   $("recapCard").innerHTML=r?`<div class="recap"><div class="tx"><b>Semana pasada:</b> ${recapDatos(r).join(" · ")}<p>${recapCierre(r,meta)}</p></div>
-    <button type="button" class="x" onclick="cierraRecap('${k}')" aria-label="Cerrar el resumen de la semana pasada">${ic("close","sm")}</button></div>`:"";}
+    <button type="button" class="x" onclick="cierraRecap('${k}')" aria-label="Cerrar el resumen de la semana pasada">${ic("close","sm")}</button>
+    <div class="comp"><button type="button" class="minibtn" onclick="comparteTexto(weekShareText('${k}'))">Compartir</button></div></div>`:"";}
 /* al irse la tarjeta sube el riel de la semana: el segundo toque no abre un dia */
 function cierraRecap(k){sordo();prefSet("weekRecap",k);$("recapCard").innerHTML="";
   const b=document.querySelector("#todayCard button");if(b)b.focus({preventScroll:true});}
+
+/* ==== COMPARTIR COMO TEXTO (HU-32) ========================================
+   El resumen de una sesion o de la semana pasada, en texto plano, al menu del
+   telefono; sin menu, al portapapeles; sin el, a la vista para copiarlo a mano.
+   Solo lee: no escribe ninguna clave. Lo va a leer otra gente: ni peso corporal
+   ni notas. El dato que no existe (en v35 faltaban dur y pr) no sale. */
+const enLinea=t=>String(t).replace(/\s+/g," ").trim();
+/* e: una entrada de rp_history. Los ejercicios salen de rp_logs con el sello de
+   esa sesion, como el detalle del calendario */
+function sessionShareText(e){if(!e)return "";
+  const n=(x,a,b)=>x+" "+plural(x,a,b),dia=/\//.test(e.date||"")?e.date.split("/").reverse().map(x=>x.padStart(2,"0")).join("-"):ds(new Date(e.iso)),
+    filas=dayRows(dia,e.key,Date.parse(e.iso)),ej=+e.exDone||filas.length,
+    series=e.sets!=null?+e.sets||0:filas.reduce((a,r)=>a+r.sets.length,0),rec={};
+  (Array.isArray(e.pr)?e.pr:[]).forEach(p=>{if(p)rec[p.id]=1;});
+  return [[enLinea(e.name||"Sesión"),+e.dur>0?+e.dur+" min":"",ej?n(ej,"ejercicio","ejercicios"):"",series?n(series,"serie","series"):""].filter(Boolean).join(" · ")]
+    .concat(filas.map(r=>enLinea(nombreEj(r.id))+": "+(r.sets.length?r.sets.map(s=>fmtSet(s,r.id)).join(", "):"hecho")+(rec[r.id]?" · récord":""))).join("\n");}
+/* semana: su lunes, como en weekRecap, de donde salen las cifras. Sin entrenos
+   de fuerza no dice «0 de 3» (DISENO 12) */
+function weekShareText(semana){const r=weekRecap(semana);if(!r)return "";
+  const n=(x,a,b)=>x+" "+plural(x,a,b),a=dlocal(semana),b=dlocal(masDias(semana,6)),mes=d=>d.getDate()+" de "+MONTHS[d.getMonth()],l=[];
+  if(r.hechas)l.push(r.hechas+" de "+n(r.meta,"entreno","entrenos"));
+  if(r.postura)l.push(n(r.postura,"día","días")+" de postura");
+  if(r.min>0)l.push(r.min+" min");
+  if(r.series)l.push(n(r.series,"serie","series"));
+  if(r.records)l.push(n(r.records,"récord","récords"));
+  if(!l.length)l.push(n(r.sesiones,"entreno a medias","entrenos a medias"));
+  return "Mi semana, del "+(a.getMonth()===b.getMonth()?a.getDate():mes(a))+" al "+mes(b)+"\n"+l.join(" · ");}
+/* cerrar el menu sin elegir (AbortError) no es un fallo: no dice nada. sordo():
+   el segundo toque de uno doble pediria otro menu encima del primero */
+async function comparteTexto(t){if(!t)return;sordo();
+  if(navigator.share)try{await navigator.share({text:t});return;}catch(e){if(e&&e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(t);toast(ic("checkc","sm")+" Copiado: pégalo donde quieras",4000);}
+  catch(e){textoAMano(t);}}
+function textoAMano(t){pushHist({ov:"plan"});$("planTitle").textContent="Copia el resumen";
+  $("planBody").innerHTML=`<div class="hint">Desde aquí no se puede compartir ni copiar solo. El texto ya está seleccionado: cópialo.</div>
+    <textarea id="textoComp" class="notatxt" rows="8" readonly aria-label="Resumen para copiar">${esc(t)}</textarea>`;
+  abreHoja("planov");const el=$("textoComp");el.focus({preventScroll:true});el.select();}
 
 /* ==== PRIMERA VEZ (v37, HU-58) ============================================
    Con el telefono sin nada de la app, Inicio sale tapado por dos preguntas:
@@ -4002,7 +4055,8 @@ let sessionLog={}, curW=null, curReps=null, restR=0, planDay=0;
 /* ==== [S1] SESION PERSISTIDA =================================================
    rp_session = {v,key,date,startedAt,lastAt,stepi,src,log:{exId:[{w,reps,t}]},
                  saltados?:[exId],repaso?:[exId],
-                 pr:[{id,w,reps,lvl,i,kind}]}   (i y kind desde v36; ver markPR)
+                 pr:[{id,w,reps,lvl,i,kind}],   (i y kind desde v36; ver markPR)
+                 notes?:{exId:"texto"}}   (HU-33; al finalizar pasa a rp_logs)
    Su ausencia significa "sin sesion activa": los datos antiguos migran solos.
    saltados y repaso (v36) son opcionales: sin ellos, lista vacia, asi que una
    sesion de v35 sirve tal cual y no hace falta migracion. saltados = los que
@@ -4314,9 +4368,9 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
   if(foco){const l=$("sl_"+u0.id+"_"+u0.si),v=l&&l.querySelector(".v");if(v)v.focus();else enfocarGuiado();}}
 /* ==== fin [S2] ============================================================ */
 function persistSession(k,dateOverride,startedAt,dur){
-  const logs=loadLogs(),t=dateOverride||today(),merged=sessLog(k),list=effList(k,t),sw=campoSess(sesionDe(k,t),"swapHoy");
+  const logs=loadLogs(),t=dateOverride||today(),merged=sessLog(k),list=effList(k,t),ss=sesionDe(k,t),sw=campoSess(ss,"swapHoy"),notas=campoSess(ss,"notes");
   const ck=checksOn(t,k),done=loggedOn(t,k),stamp=startedAt||Date.now();
-  let sets=0,vol=0;const ids={},push=(id,rec)=>{logs[id]=logs[id]||[];logs[id].push(rec);
+  let sets=0,vol=0;const ids={},push=(id,rec)=>{const n=limpiaNota(notas[id]);if(n)rec.note=n;logs[id]=logs[id]||[];logs[id].push(rec);
     if(logs[id].length>LOGMAX)logs[id]=logs[id].slice(-LOGMAX);};
   Object.keys(merged).forEach(id=>{const st=merged[id];if(st&&st.length){
     push(id,{date:t,sets:st,k:k,t:stamp});
@@ -4709,7 +4763,7 @@ function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.index
    persona (nombres, pasos y notas) se pintan escapados y entran tal cual. El
    resto (numeros, fechas, ids) se pinta directamente en muchos sitios: fuera
    los signos con los que un valor manipulado seria codigo */
-const TEXTO_LIBRE=/^(rp_notes\.[^.]+|rp_custom\.[^.]+\.(name|steps\.\d+)|rp_history\.\d+\.name)$/,FECHA=/^\d{4}-\d\d-\d\d$/;
+const TEXTO_LIBRE=/^(rp_notes\.[^.]+|rp_custom\.[^.]+\.(name|steps\.\d+)|rp_history\.\d+\.name|rp_logs\.[^.]+\.\d+\.note|rp_session\.notes\.[^.]+)$/,FECHA=/^\d{4}-\d\d-\d\d$/;
 function sinCodigo(v,ruta){
   if(typeof v==="string")return TEXTO_LIBRE.test(ruta)?v:v.replace(/[<>"'`&\\]/g,"");
   if(!v||typeof v!=="object")return v;
@@ -5198,6 +5252,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${conFicha?accionesEj(s):""}
     ${conFicha?exNoteHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id):""}
     ${conFicha&&!s.hecho?seriesBox(s):""}
+    ${conFicha?notaHoyHTML(s.id):""}
     ${conFicha?fichaEjercicio(s):""}</div>
     <div class="gpie">${opt.pie}</div>`;}
 
@@ -5234,7 +5289,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       /* HU-24: la serie de la ultima vez va bajo los controles; la linea con
          todas, detras de las series de hoy */
-      const linea=`<div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${spark(s.id)}</div>
+      const linea=`<div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${notaVez(s.id,ll)}${spark(s.id)}</div>
       <div id="gchart" class="gchart"></div>`;
       inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
       ${ll?'':linea}
@@ -5244,14 +5299,14 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       ${ll?linea:''}`;
       pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
       <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>`;
-    }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>`;
+    }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>${notaVez(s.id)}`;
       pie=`<button class="gbtn go" onclick="bajoElDedo();afterAction()">${ic("check","sm")} Serie completada</button>`;}
   }
   else{const C=(2*Math.PI*90).toFixed(1);
     inner=`<div class="ring"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
-      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`;
+      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>${notaVez(s.id)}`;
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
   $("guided").innerHTML=frame(inner,{pie:pie});}
 
@@ -5412,7 +5467,8 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
     ${prHTML}
     <div class="finin" style="--i:${prs.length?4:3}"><div class="donest"><span class="wkring" aria-hidden="true">${ringSVG(w.goal?w.hechas/w.goal:0,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span></div>
     ${w.semanaOK&&!ya?`<div class="doneok">${ic("flame","xs")} Semana cumplida · ${w.racha} ${plural(w.racha,"seguida","seguidas")}</div>`:""}
-    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p></div></div>`+pie;beep("fin");}
+    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p></div>
+    <button class="gbtn fin" onclick="comparteTexto(sessionShareText(loadHist()[0]))">${ic("external","sm")} Compartir</button></div>`+pie;beep("fin");}
 /* HU-65: «Volver al inicio» lleva a Inicio de verdad. Del guiado la pila es
    Inicio > rutina > guiado, y de la hoja de la rutina, Inicio > rutina (la
    hoja ya se cerro): se vuelve hasta Inicio, para que despues el atras del
@@ -5555,7 +5611,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       <div style="flex:1"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
-      <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir series de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
+      <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
       ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
         :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar sesión</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
@@ -5706,7 +5762,7 @@ function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),
       if(useStamp){if(r.t!==stamp)return;}
       else{if(r.k){if(r.k!==routineKey)return;}else if(order.indexOf(id)<0)return;}
       const sets=r.sets||[];
-      out.push({id:id,ri:ri,sets:sets,pos:order.indexOf(id),
+      out.push({id:id,ri:ri,sets:sets,nota:notaDe(r),pos:order.indexOf(id),
         txt:sets.length?sets.map(s=>fmtSet(s,id)).join("  ·  "):`${ic("check","xs")} hecho`});});});
     return out;};
   let rows=stamp?pick(true):[];
@@ -5728,6 +5784,43 @@ function loadNotes(){return jget("rp_notes",{});}
 function exNoteHTML(id){const n=loadNotes()[id];
   return n?`<div class="exnote" onclick="editExNote('${id}')" role="button" tabindex="0">${ic("flag","xs")} <span style="flex:1">${esc(n)}</span><u>Editar</u></div>`
     :`<button type="button" class="exnote add" onclick="editExNote('${id}')">${ic("plus","xs")} Nota fija: ajuste de máquina, agarre…</button>`;}
+/* ---- nota de hoy por ejercicio (HU-33) ----
+   Lo que paso hoy («asiento en 4», «con la polea de la izquierda»), aparte de la
+   nota fija. Se guarda segun se escribe en rp_session.notes[id]; al finalizar,
+   persistSession la pasa a note en el registro de rp_logs de ese ejercicio y la
+   proxima vez sale con «La ultima vez». Sin series ni visto no hay registro donde
+   ponerla: el campo lo dice. Nunca se envia al asistente. */
+const NOTAMAX=120;
+function limpiaNota(t){return typeof t==="string"?t.replace(/\s+/g," ").trim().slice(0,NOTAMAX).trim():"";}
+function notaDe(r){return limpiaNota(r&&r.note);}
+/* las de la sesion abierta de k, tambien la de ayer si la medianoche pillo
+   entrenando: la serie que viene se guarda con ella (touchSess) */
+function sesionNotas(k){const s=loadSess();return s&&s.key===k?s:null;}
+function notaHoyHTML(id){const n=limpiaNota(campoSess(sesionNotas(curRoutine),"notes")[id]);
+  return `<div class="notahoy"><label for="notaHoy">Nota de hoy</label>
+    <textarea id="notaHoy" class="notatxt" rows="${n?2:1}" maxlength="${NOTAMAX}" placeholder="Ej. asiento en 4" enterkeyhint="done" autocomplete="off" aria-describedby="notaPie" oninput="guardaNotaHoy('${id}',this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(n)}</textarea>
+    <div class="notapie" id="notaPie" role="status">${notaPie(id,n)}</div></div>`;}
+function notaPie(id,n){if(!n)return "";const k=curRoutine,s=sesionNotas(k),t=s?s.date:today(),ya=loggedOn(t,k)[id];
+  if((sessLog(k)[id]||[]).length||(checksOn(t,k)[id]&&!ya))return "Guardada: la verás la próxima vez.";
+  return ya?"Lo de hoy ya se guardó: sin una serie nueva, esta nota no se guarda."
+    :"Aún sin series ni visto: si finalizas así, esta nota no se guarda.";}
+/* sin repintar el paso: pararia el reloj de un sosten y cerraria el teclado.
+   Tampoco mueve lastAt: escribir no es entrenar (HU-34) */
+function guardaNotaHoy(id,el){if(/[\r\n]/.test(el.value))el.value=el.value.replace(/[\r\n]+/g," ");
+  const k=curRoutine,n=limpiaNota(el.value),s=sesionNotas(k)||(n?ensureSess(k,"guided"):null),pie=$("notaPie");
+  let t="";
+  if(s){ponSess(s,"notes",m=>{if(n)m[id]=n;else delete m[id];});
+    t=jset("rp_session",s)?notaPie(id,n):"No cupo en el teléfono: la nota no está guardada.";}
+  else if(n)t="Tienes otra rutina a medias: la nota no está guardada.";
+  el.rows=n?2:1;if(pie&&pie.textContent!==t)pie.textContent=t;}
+/* la nota de la ultima vez. ll: el registro con series que ya enseña la linea
+   de «La ultima vez». Lo ultimo pudo ser solo un visto, que no trae series: su
+   nota sale con su fecha, o sola en lo que no se anota por series */
+function notaVez(id,ll){const a=loadLogs()[id]||[],n=notaDe(ll),q=t=>`<span class="nh">«${esc(t)}»</span>`;
+  let u=null;for(let i=a.length-1;i>=0&&!u;i--)if(a[i]&&a[i].k===curRoutine)u=a[i];
+  u=u||a[a.length-1];const v=u&&u!==ll&&!(u.sets||[]).length?notaDe(u):"";
+  if(ll===undefined)return notaDe(u)?`<div class="last">La última vez: ${q(notaDe(u))}</div>`:"";
+  return (n?" · "+q(n):"")+(v?` · el ${diaFicha(u.date)}, sin series: ${q(v)}`:"");}
 /* ---- repeticiones en reserva (v35) ----
    Opcional y de un toque: cuantas mas podias hacer al terminar la serie. Se
    guarda como s.rir dentro de la serie, que persistSession copia entera a
@@ -5845,20 +5938,27 @@ function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
       ${conPeso?`<label>kg<input type="number" inputmode="decimal" step="any" min="0" value="${fmtW(s.w||0)}"></label>`:""}
       <label>${e.type&&e.type.indexOf("hold")===0?"seg":"reps"}<input type="number" inputmode="numeric" step="1" min="0" value="${s.reps||0}"></label>
       <button type="button" class="minibtn danger" onclick="this.parentNode.remove()" aria-label="Quitar serie ${i+1}">${ic("close","sm")}</button></div>`).join("")}
+    <label>Nota de ese día<textarea id="sefNota" maxlength="${NOTAMAX}" rows="2" placeholder="Sin nota">${esc(notaDe(r))}</textarea></label>
+    ${(r.sets||[]).length?`<div class="hint">Si quitas todas las series se borra el registro entero, también la nota.</div>
     <button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar corrección</button>
-    <button class="minibtn danger" onclick="saveSetEdit('${id}',${ri},true)">Borrar todo este registro</button></div>`;
+    <button class="minibtn danger" onclick="saveSetEdit('${id}',${ri},true)">Borrar todo este registro</button>`
+    :`<button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar nota</button>`}</div>`;
   abreHoja("planov");}
 function saveSetEdit(id,ri,all){const logs=loadLogs(),arr=logs[id]||[],r=arr[ri];if(!r){closePlan();return;}
-  if(all){if(!confirm("¿Borrar todas las series de este ejercicio ese día?"))return;}
+  const n0=notaDe(r),visto=!(r.sets||[]).length;
+  if(all){if(!confirm("¿Borrar todas las series de este ejercicio ese día?"+(n0?" También se borra su nota.":"")))return;}
   const wOn=$("sefix").dataset.w==="1",sets=all?[]:[...document.querySelectorAll("#sefix .sefrow")].map((row,i)=>{
     const ins=row.querySelectorAll("input"),old=(r.sets||[])[+row.querySelector("b").textContent-1]||{},
       w=wOn?Math.max(0,Math.round(parseFloat(ins[0].value)*100)/100||0):(old.w||0),
       reps=Math.max(0,Math.round(parseFloat(ins[wOn?1:0].value))||0);
     return Object.assign({},old,{w:w,reps:reps});}).filter(s=>s.reps>0);
-  if(sets.length)r.sets=sets;else arr.splice(ri,1);
+  /* HU-33: un registro de solo visto sigue ahi aunque se quede sin nota */
+  const n=limpiaNota($("sefNota").value),solo=!all&&n!==n0&&JSON.stringify(sets)===JSON.stringify(r.sets||[]);
+  if(n)r.note=n;else delete r.note;
+  if(sets.length)r.sets=sets;else if(all||!visto)arr.splice(ri,1);
   if(!arr.length)delete logs[id];
   jset("rp_logs",logs);closePlan();setTimeout(renderHistory,0);
-  toast(sets.length?`${ic("check","sm")} Series corregidas`:"Registro borrado");}
+  toast(solo||visto&&!all?(n?`${ic("check","sm")} Nota guardada`:"Nota borrada"):sets.length?`${ic("check","sm")} Series corregidas`:"Registro borrado");}
 
 /* ---------- SETTINGS / REMINDERS ---------- */
 function loadRem(){return jget("rp_rem",{enabled:false,times:[]});}

@@ -3,9 +3,9 @@
    tengan siempre datos vivos, y todo es determinista (sin Math.random).
 
    Formas (ver index.html):
-   rp_logs     {exId:[{date:"AAAA-MM-DD",sets:[{w,reps,t,rir?}],k:rutina,t:selloInicio,checked?}]}
+   rp_logs     {exId:[{date:"AAAA-MM-DD",sets:[{w,reps,t,rir?}],k:rutina,t:selloInicio,checked?,note?}]}
    rp_history  [{key,name,iso,day,date:"dd/mm/aaaa",time:"HH:MM",sets,vol,exDone,exTotal,dur,ids,pr?}] (nuevo primero)
-   rp_session  {v:1,key,date,startedAt,lastAt,stepi,src,log:{exId:[{w,reps,t}]},pr?,
+   rp_session  {v:1,key,date,startedAt,lastAt,stepi,src,log:{exId:[{w,reps,t}]},pr?,notes?:{exId:texto},
                saltados?:[exId],repaso?:[exId]} (las dos listas, v36; los juegos
                de datos no las traen, como una sesion de v35)
                swapHoy?:{original:el de hoy},cambiados?:{exId:original},
