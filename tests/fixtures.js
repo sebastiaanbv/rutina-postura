@@ -20,6 +20,8 @@
    rp_inc      {exId:kg} (v36) salto de placa de cada maquina. Los juegos de
                datos no lo traen, como un telefono de v35.
    rp_bw       [{date,kg}]   rp_medidas [{date,cintura,brazo,pecho,muslo,cadera}]
+   rp_act      [{date,tipo,min,int?:"intensa",t}] (v39) actividades fuera de la app.
+               Los juegos de datos no la traen, como un telefono de v38.
    rp_streak   {count,best,last,total}   rp_weekgoal {lunes:meta}   rp_rem {enabled,times}
    rp_theme    "auto"|"light"|"dark"   rp_lastexport "AAAA-MM-DD"
    rp_hoy      {date,key} (Sprint 3) la rutina elegida solo para ese dia. Los juegos

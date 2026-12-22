@@ -44,6 +44,7 @@ Con un solo tono siempre falla uno de los dos lados. El cobalto de los botones p
 | Energía | `--energy` #e07b1a | `--energy-ink` #8a4b06 | `--energy-tint` | Racha, récord, subir peso, descanso |
 | Carga | `--load` #6d5bc9 | `--load-ink` #3a2f6b | `--load-tint` | Gimnasio, peso |
 | Destructivo | `--danger` #c4443f | `--danger-ink` #a3322e | `--danger-tint` | Borrar |
+| Actividad | `--move` #0d9488 | `--move-ink` #115e59 | `--move-tint` | Lo hecho fuera de la app |
 
 **Cuatro familias, no seis.** En v25 se fusionaron dos pares que estaban declarados
 por separado pero no se distinguían. `--rest` y `--energy` eran el mismo naranja: 1,13:1
@@ -52,6 +53,11 @@ aprender como código. Y el azul de «información» hacía el mismo papel que e
 otro tono; ahora es la misma familia con los dos roles que la regla de arriba ya define
 —relleno para botones, tinte+tinta para notas—. Los tokens `--accent*` y `--rest*` siguen
 existiendo como alias para no tocar cincuenta consumidores, pero apuntan a su familia.
+
+**La quinta, el turquesa de `--move`, entró en v39 y tiene un solo sitio**: el punto, la leyenda, el
+azulejo y la casilla del mapa de 12 semanas de una actividad anotada (HU-26). Necesita color propio
+porque un paseo no es una sesión, y en cobalto o morado el calendario diría que se entrenó. No se usa
+en botones ni en avisos.
 
 ### Dos casos que la regla de los dos tonos no cubría
 
@@ -77,7 +83,7 @@ la estructura de bloques.
 
 ### Familias de rutina
 
-Cada rutina tiene `cls` (`p` postura · `n` cuello · `g` fuerza) y de ahí sale su color: `p` y `n` son el mismo cobalto y `g` es el morado `--load`. **Son tres clases y dos colores**, así que la leyenda del calendario tiene dos entradas, «Postura y cuello · Fuerza», y un día con postura y cuello lleva un solo punto (HU-69). El color sale en el azulejo del icono de Inicio, el calendario y la hoja del plan. **El color de familia nunca tiñe la pantalla entera**: es una marca de identidad, no un tema.
+Cada rutina tiene `cls` (`p` postura · `n` cuello · `g` fuerza) y de ahí sale su color: `p` y `n` son el mismo cobalto y `g` es el morado `--load`. **Son tres clases y dos colores**, así que la leyenda del calendario tiene dos entradas, «Postura y cuello · Fuerza» (y una tercera, «Actividad», solo si hay alguna anotada), y un día con postura y cuello lleva un solo punto (HU-69). El color sale en el azulejo del icono de Inicio, el calendario y la hoja del plan. **El color de familia nunca tiñe la pantalla entera**: es una marca de identidad, no un tema.
 
 Hay **cuatro grupos en `GROUPS` pero dos colores**, y es a propósito. En v26 entró un cuarto grupo —«Casa (3 días · 30 min)», tres sesiones de treinta minutos con mancuernas, banda y tapete— y reutiliza `cls:"g"`: lo que marca el morado `--load` es **que la sesión lleva carga**, no el edificio donde se hace. Por eso el mismo v26 renombró las siete cadenas que decían «gimnasio» en el calendario, el resumen del mes, el mapa de calor y Ajustes: ahora dicen «fuerza». Inventar otro color habría costado tres tokens por dos temas, seis reglas CSS, otro ítem en una leyenda que ya va a 11 px, y volver a verificar contraste (§10) sobre el único hueco libre del palette, que es `--energy` y está reservado a racha y récord.
 
@@ -171,14 +177,14 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 ## 5. Iconografía
 
-36 iconos propios. **Cero emojis en la interfaz.**
+38 iconos propios. **Cero emojis en la interfaz.**
 
 - Rejilla `viewBox="0 0 24 24"`, sin relleno, `stroke:currentColor`, grosor 2, remates redondos.
 - Tamaños: `.ic` 20 · `.ic.xs` 15 · `.ic.sm` 17 · `.ic.lg` 26 · `.ic.hero` 34. `.ic.solid` rellena en vez de perfilar, para el triángulo de reproducir, que a tamaño pequeño se lee mejor macizo.
 - Heredan el color del texto, así que se tiñen solos en cada contexto y en los dos temas.
 - Se declaran en `ICON` y se pintan con `ic(nombre, clases)`. Uno nuevo se añade al mapa, no se escribe suelto en una plantilla.
 - El icono de cada rutina sale de `RICON`, no de los datos de `ROUTINES`.
-- Siete de los 36 son **glifos de equipamiento** (`dumbbell barbell machine cable band
+- Siete de los 38 son **glifos de equipamiento** (`dumbbell barbell machine cable band
   pullbar bench wall`): los usa el mapa corporal de §15 para decir con qué se hace el
   ejercicio. Son iconos normales del mapa `ICON`, no un set aparte.
 
@@ -306,14 +312,15 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 **Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
 
 ### Calendario
-Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión. La leyenda tiene dos entradas para dos colores, «Postura y cuello · Fuerza» (§2). Los meses empiezan en mayúscula.
+Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión. La leyenda tiene dos entradas para dos colores, «Postura y cuello · Fuerza» (§2), y «Actividad» cuando hay alguna anotada. Los meses empiezan en mayúscula.
 **Tocar un día lleva a su detalle** (HU-69): el título dice el día de la semana («Martes 28 de octubre»; de otro año, también el año) y la página baja sola hasta él, porque a 320×568 queda bajo el mes, tapado por la barra. Solo se mueve al tocar un día, no al abrir ni al cambiar de mes.
 La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo. Al añadirla sale «Registrada · Deshacer» cinco segundos (HU-67).
+A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: caminar, bici, natación, baile, yoga u otra, sus minutos (de 5 a 300) y si costaba hablar, que es lo que la hace intensa. Lleva su propio punto y su tarjeta, «Fuera de la app», con «Quitar», que pregunta. **Una actividad no es una sesión**: el mes la cuenta aparte y no suma a la meta de la semana, la racha, la adherencia, las series ni los récords. Sin ninguna anotada, el Calendario es el de siempre.
 
 ### Progreso
 **Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), resumen del mes, sobrecarga, estancado, peso, medidas, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, constancia de 28 días, resumen del mes, récords, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
 
-**La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, contra los 150 de actividad moderada que recomienda la OMS. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión (solo si tiene duración), las de postura y cuello también suman solo minutos, y una sin duración (anotada a mano u olvidada abierta) no suma minutos.
+**La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, más los de las actividades anotadas, contra los 150 de actividad moderada que recomienda la OMS. Un minuto de actividad intensa cuenta por dos, y si hay actividades la tarjeta dice cuántos minutos son suyos; si no hay, dónde se anotan. La suma se hace en un solo sitio, `minutosSemana`. En **masa** esa misma cifra sale en Constancia («Actividad: 135 de 150 min esta semana»), y solo si hay actividades anotadas; en salud no se repite abajo. En el mapa de 12 semanas, un día con solo actividad va en turquesa; si también hubo rutina, manda la rutina. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión (solo si tiene duración), las de postura y cuello también suman solo minutos, y una sin duración (anotada a mano u olvidada abierta) no suma minutos.
 
 **Cada término técnico lleva una frase** de 12 palabras o menos bajo su título (`PROG_EXPLICA`): índice de fuerza, sobrecarga y estancado. En pantalla nunca se dice «radar», y el veredicto no manda a mirar algo que no se ve.
 
@@ -427,8 +434,8 @@ otro aviso —el recordatorio— abre Inicio.
   acción de la tarjeta de hoy; el progreso de la
   rutina y el descanso son `aria-live`; los iconos decorativos van con `aria-hidden`.
 - **Avisos**: los mensajes no destructivos salen por el `toast()` propio, no por `alert()`. Los
-  **8** `confirm()` que quedan son todos de quitar algo que no vuelve —borrar
-  una sesión del calendario, quitar una rutina anotada a mano, borrar todas las series de un
+  **9** `confirm()` que quedan son todos de quitar algo que no vuelve —borrar
+  una sesión del calendario, quitar una rutina o una actividad anotadas a mano, borrar todas las series de un
   ejercicio en un día, un ejercicio propio, un pesaje, la clave del asistente y los dos de borrarlo
   todo— y ahí el diálogo del sistema es una ventaja: cuesta más pulsarlo por accidente
   (`tests/pruebas_mapa.js` compara este número con el código). Restaurar una copia no usa
@@ -438,7 +445,7 @@ otro aviso —el recordatorio— abre Inicio.
   deshacen**. Son los únicos avisos con botón, y el aviso sigue siendo la región viva
   (`role="status"`) que ya existía, así que «Serie borrada» se lee sin mover el foco; si se borró
   con teclado, el foco pasa a «Deshacer», y al caducar vuelve a la acción del guiado (en Calendario,
-  a «Registrar rutina»). A la vista, el aviso entero recibe los toques: ninguno lo atraviesa hasta
+  al botón que registró). A la vista, el aviso entero recibe los toques: ninguno lo atraviesa hasta
   un control que tape. Tocar el de Deshacer fuera del botón no hace nada; el aviso sin botón se
   cierra. Escondido no se enfoca ni se pulsa.
 - **Movimiento**: `prefers-reduced-motion` respetado.
@@ -579,6 +586,26 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### Cerrado en v39
+
+Anotar paseos y otras actividades hechas fuera de la app (HU-26). Caminar es lo que más hace quien
+sigue el objetivo salud, y la app decía que sumaba «aunque aquí no se anote».
+
+- **Clave propia, `rp_act`** (`[{date, tipo, min, int?, t}]`, la más nueva primero, tope `ACTMAX`).
+  `rp_history` solo lleva rutinas y de él salen la meta, la racha, la adherencia y los récords: con
+  los paseos dentro, cada una de esas cuentas tendría que aprender a saltárselos.
+- **No cuenta para la racha.** La racha son semanas con la meta de fuerza cumplida; la historia no
+  pide otra cosa y un paseo la volvería otra promesa.
+- **Los minutos se suman una vez**, en `minutosSemana`: rutinas más actividades, con lo intenso por
+  dos, que es la equivalencia de la OMS. La intensidad se pregunta como «¿Podías hablar mientras
+  tanto?», que se contesta sin pulsómetro.
+- **Lo que no se entiende no se cuenta ni se borra**: una fecha que no existe o unos minutos fuera de
+  5 a 300 no salen en ninguna pantalla, pero siguen en la clave y en la copia.
+- **Copia**: viaja con las demás `rp_`. Restaurar una copia anterior a v39 dice cuántas actividades
+  se pierden. Una copia de v39 en v38 se acepta: v38 no la enseña, pero la conserva y la exporta.
+- El error de los minutos sale junto al campo y no en un aviso flotante, que tapaba «Guardar».
+- Pruebas: `tests/pruebas_actividad.js`, una o más por criterio.
 
 ### Cerrado en v38
 

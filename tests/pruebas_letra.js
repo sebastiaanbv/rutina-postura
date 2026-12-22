@@ -193,6 +193,10 @@
       await mira("Calendario");
       app.w.calPick(app.w.today());app.w.openCalLog();await mira("Hoja de registrar rutina","#planov .ovcard");
       app.w.calLogPick("cuello_rostro");await mira("Aviso de rutina registrada","#toast");app.w.calLogDeshace();
+      /* HU-26: la hoja de actividad, con su error, y el dia con una intensa */
+      app.w.openActLog();app.w.actGuarda();expect(app.texto("#actErr").length).toBeGreaterThan(0);await mira("Hoja de registrar actividad","#planov .ovcard");
+      app.w.actElige("tipo","otra");app.w.actElige("int","intensa");app.$("#actMin").value="300";app.w.actGuarda();
+      app.$("#planov").classList.remove("show");expect(app.$$("#histBody .actblock").length).toBe(1);await mira("Calendario, con una actividad");
       tab(app,"progress");const pes=app.$("#progBody details.bwlist");if(pes)pes.open=true;await mira("Progreso");
       tab(app,"settings");await mira("Ajustes");
       await asistente(app,o,mira);
