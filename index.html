@@ -1770,6 +1770,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcam li .v{flex:1.2 1 9em;min-width:0}
   .entcam li .a{color:var(--mut)} .entcam li .ic{margin:0 4px;color:var(--mut)}
   .entcam .fh{margin-top:6px}
+  /* HU-90: los ejercicios de una rutina, con sus series alineadas a la derecha; el resto, plegado */
+  #entLog .crej{gap:0} .crej li{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:var(--s3);align-items:baseline;padding:6px 0}
+  .crej li+li{border-top:1px solid var(--line)}
+  .crej span{flex:1;min-width:0;color:var(--tx2)} .crej b{flex:0 0 auto;max-width:45%;text-align:right}
+  #entLog .crej+ul:empty{display:none} #entLog .crej+ul{margin-top:var(--s3)}
+  .crfig{float:right;width:88px;height:88px;margin:6px 0 var(--s2) var(--s3)}
+  .crfig+ul{overflow:hidden} .crfig~.fh,.crfig~details{clear:both}
+  .entcam details{margin-top:6px} .crpasos{margin:0;padding-left:1.4em} .crpasos li{display:list-item} .crpasos li+li{margin-top:4px}
   .entcam.peligro .entcab>b{color:var(--danger-ink)}
   .entcard .acc{display:flex;flex-wrap:wrap;gap:var(--s2)}
   .entcard .acc .btn{flex:2 1 9em;width:auto;margin:0;height:auto;min-height:50px;padding:var(--s2) var(--s3)} .entcard .acc .btn.sec{flex:1 1 7em}
