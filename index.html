@@ -2961,10 +2961,17 @@ function aMedias(r){const tot=r.exBase||r.exTotal,hecho=r.exBase?r.exBaseDone:r.
    si entre todas llegan (solo las que traen exBase e ids): {rutina|dia: semana} */
 function mediasJuntas(){const medias={},ok={};
   loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||!r.exBase||!r.ids||!aMedias(r))return;
-    const g=r.key+"|"+r.date,x=medias[g]=medias[g]||{k:wkKey(new Date(r.iso)),key:r.key,t:ds(new Date(r.iso)),ids:{}};idsConOriginal(r).forEach(id=>x.ids[id]=1);});
+    const g=r.key+"|"+r.date,x=medias[g]=medias[g]||{k:wkKey(new Date(r.iso)),key:r.key,t:ds(new Date(r.iso)),ids:{},n:0,juntas:0};idsConOriginal(r).forEach(id=>x.ids[id]=1);
+    x.n++;x.juntas=r.juntas||x.juntas;});
   Object.keys(medias).forEach(g=>{const x=medias[g],b=cuentaBase(x.key,Object.keys(x.ids),x.t);
-    if(b.exBase&&b.exBaseDone>=minimoSemana(b.exBase))ok[g]=x.k;});
+    if(b.exBase&&b.exBaseDone>=minimoSemana(b.exBase)||x.juntas&&x.n>=x.juntas)ok[g]=x.k;});
   return ok;}
+/* HU-18: esa cuenta se hace con la lista de aquel dia, y al volver a incluir un
+   ejercicio se olvida desde cuando estuvo fuera. Las que ya contaban (antes) y
+   dejarian de llegar guardan cuantas lo hicieron juntas: si se borra una, no */
+function guardaJuntas(antes){const d=mediasJuntas(),l=Object.keys(antes).filter(g=>!d[g]);if(!l.length)return true;
+  const h=loadHist();l.forEach(g=>{const m=h.filter(r=>r.key+"|"+r.date===g&&r.exBase&&r.ids&&aMedias(r));m.forEach(r=>{r.juntas=m.length;});});
+  return jset("rp_history",h);}
 function gymSessionsByWeek(){const m={},j=mediasJuntas();
   loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||aMedias(r))return;const k=wkKey(new Date(r.iso));m[k]=(m[k]||0)+1;});
   Object.keys(j).forEach(g=>{m[j[g]]=(m[j[g]]||0)+1;});
@@ -3654,8 +3661,9 @@ function routineBuckets(k,t,no){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],
     dest.push(Object.assign(extra?Object.assign({id:id,origin:null,added:true},id!==o?{ext:o}:{}):{id:id,origin:o},por?{por:por}:{}));};
   (r.list||[]).forEach(o=>pon(o));
   extrasOn(k).forEach(o=>pon(o,true));
-  /* un excluido que no es de la rutina y se registro hoy (dictado) */
-  if(vivo)Object.keys(no).forEach(x=>{if(EX[x]&&!vistos[x]&&hizo(x))ent.push({id:x,origin:null,hecho:true});});
+  /* un excluido que no es de la rutina y se registro hoy (dictado), tambien si
+     despues se volvio a incluir (conLista) */
+  (vivo?Object.keys(no):[]).concat(dejados.filter(x=>antes[x]===x)).forEach(x=>{if(!EX[x]||vistos[x]||!hizo(x))return;vistos[x]=1;ent.push({id:x,origin:null,hecho:true});});
   const b={cal:cal,ent:ent,se:se,fin:[],ocu:ocu};
   if(s&&Array.isArray(s.order))dejaAlFinal(b,s.order);
   return b;}
@@ -3795,15 +3803,19 @@ function pasaEnSesion(s,k,o,act,nuevo,p0){const n=(sessLog(k)[act]||[]).length,c
 /* ---- HU-18: excluir y volver a incluir ----
    Los unicos sitios que cambian la lista. fn escribe; la sesion de hoy que este
    en marcha se pone al dia hueco por hueco, como en un cambio. Todo o nada */
-function conLista(fn){const foto=fotoClaves(["rp_excluidos","rp_prefs","rp_session"]),atras=()=>{volverA(foto);return false;},
+function conLista(fn){const foto=fotoClaves(["rp_excluidos","rp_prefs","rp_session","rp_history"]),atras=()=>{volverA(foto);return false;},
     s0=loadSess(),s=s0&&s0.date===today()?s0:null,k=s&&s.key,
     huecos=()=>{const m={};filasDe(k).forEach(x=>{if(!x.hecho)m[huecoDe(x)]=x.id;});return m;},
-    st0=s?buildSteps(k):[],p0=st0[pasoGuardado(s,st0)],antes=s?huecos():{};
+    st0=s?buildSteps(k):[],p0=st0[pasoGuardado(s,st0)],antes=s?huecos():{},hechos=s?filasDe(k).filter(x=>x.hecho).map(x=>x.id):[];
   if(!fn())return atras();
   if(!s)return true;
   const ahora=huecos();
   if(!Object.keys(Object.assign({},antes,ahora)).filter(o=>antes[o]!==ahora[o])
     .every(o=>pasaEnSesion(s,k,o,antes[o],ahora[o],p0)))return atras();
+  /* lo hecho hoy sigue a la vista: uno dictado que la rutina no lleva, al volver a
+     incluirlo, queda como dejado por si mismo */
+  const l=effList(k),suelto=hechos.filter(x=>l.indexOf(x)<0);
+  if(suelto.length){ponSess(s,"cambiados",m=>suelto.forEach(x=>{m[x]=x;}));if(!jset("rp_session",s))return atras();}
   /* si el paso guardado era de uno que ya no se pide, el que iba detras: el
      numero de paso solo, con menos pasos, se saltaria series */
   const st=buildSteps(k),q=st[pasoGuardado(s,st)];
@@ -3812,10 +3824,10 @@ function conLista(fn){const foto=fotoClaves(["rp_excluidos","rp_prefs","rp_sessi
   return true;}
 function excluir(ids,motivo){return conLista(()=>{const g=Object.assign({},excluidosGuardados());
   ids.forEach(id=>{g[id]={date:today(),motivo:motivo};});return jset("rp_excluidos",g);});}
-function incluir(id){return conLista(()=>{const g=Object.assign({},excluidosGuardados()),p=loadPrefs(),ev=idsDe(p.evitar);
+function incluir(id){return conLista(()=>{const g=Object.assign({},excluidosGuardados()),p=loadPrefs(),ev=idsDe(p.evitar),juntas=mediasJuntas();
   if(ev.indexOf(id)>=0){p.evitar=ev.filter(x=>x!==id);if(!jset("rp_prefs",p))return false;}
-  if(!g[id])return true;
-  delete g[id];return jset("rp_excluidos",g);});}
+  if(g[id]){delete g[id];if(!jset("rp_excluidos",g))return false;}
+  return guardaJuntas(juntas);});}
 /* la primera rutina que sin los de no se quedaria sin ningun ejercicio
    principal, o null: esa es la que no deja excluir */
 function dejaVacia(no){const n=(k,x)=>{const b=routineBuckets(k,SIEMPRE,x);return b.ent.concat(b.se).length;};
@@ -3912,8 +3924,8 @@ function dejaHecho(k,id){const o=origenHoy(k,id),s=sesionDe(k);if(!o||!s)return 
 function accionesEj(s){const k=curRoutine;
   /* borradas sus series, su fila ya no esta, pero su hueco sigue apuntado */
   if(s.hecho){const f=filasDe(k),x=f.find(y=>y.id===s.id),o=x?huecoDe(x):campoSess(sesionDe(k),"cambiados")[s.id]||huecoDe(f.find(y=>y.por===s.id)||{}),a=o?ocupa(k,o):null;
-    return `<div class="hechonota">${noHaces()[s.id]?"Está entre los que no haces":"Hoy lo cambiaste por otro"}: estas series se quedan aquí.</div>`
-      +(a?`<div class="exacts"><button class="exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button></div>`:"");}
+    return `<div class="hechonota">${noHaces()[s.id]?"Está entre los que no haces":a===s.id?"Hoy lo hiciste aparte de la rutina":"Hoy lo cambiaste por otro"}: estas series se quedan aquí.</div>`
+      +(a&&a!==s.id?`<div class="exacts"><button class="exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button></div>`:"");}
   const o=origenDe(k,s.id);
   return `<div class="exacts">${o&&opcionesCambio(k,o).length>1?`<button class="exact" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","xs")} Cambiar ejercicio</button>`:""}
     ${trasDejar(k,s.id)?`<button class="exact" onclick="bajoElDedo();guidedDejar()">${ic("clock","xs")} Dejar para después</button>`:""}
@@ -3954,7 +3966,7 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!!x.added,e=EX[id]
         <div class="exck" onclick="event.stopPropagation();toggleCheck('${id}',${n})" role="checkbox" tabindex="0" aria-checked="${done?'true':'false'}" aria-label="Marcar como hecho">${ic("check")}</div>
         <div class="diag${(id===ctx.next)?' big':''}" onclick="startRoutine('${id}')">${
           figuraFila(id,id===ctx.next)}</div>
-        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')" role="button" tabindex="0">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":"cambiado hoy"}</span>`:''}${zona?'<span class="zn"> · '+esc(zona)+'</span>':''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
+        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')" role="button" tabindex="0">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":x.origin||x.ext?"cambiado hoy":"solo hoy"}</span>`:''}${zona?'<span class="zn"> · '+esc(zona)+'</span>':''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
         ${isExtra?`<div class="exadd" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0" aria-label="Agregar a la rutina">${ic("plus")}</div>`
                  :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por este ejercicio" title="Empezar aquí">${ic("play","sm solid")}</div>`}
       </div></div>`;}

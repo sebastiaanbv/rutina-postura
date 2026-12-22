@@ -743,6 +743,13 @@ al 130 %. Si entre los controles no cabe, el sitio de la fila borrada se queda a
 nadie la toca. Queda abierto lo de siempre al desplazar mientras dura: puede pasar algún control por debajo, y sale
 al seguir desplazando.
 
+**«Volver a incluir» no quita nada de lo hecho** (HU-18).
+  - **Una semana cerrada en dos medias sesiones sigue cerrada.** Se mide con la lista de aquel día, y al volver a
+    incluir se olvidaba desde cuándo faltaba el ejercicio. Las sesiones que iban a dejar de llegar guardan en el
+    historial cuántas lo hicieron juntas (`juntas`, `guardaJuntas`); si se borra una de ellas, ya no cuentan.
+  - **Lo dictado de un excluido se ve ese día aunque se vuelva a incluir**: en la rutina («solo hoy»), en el
+    guiado y en la hoja de fin. No se agrega a la rutina: mañana no está.
+
 ### Cerrado en v45
 
 **Por qué está en tu rutina** (HU-35). El razonamiento del programa solo estaba en los comentarios del
@@ -1211,10 +1218,7 @@ archivos que guarda no cambian.
     y lo hecho de un excluido podía salir en el hueco de otro que también lo declara.
   - Un sustituto con molestias repetidas entra igual, y el guiado ofrece cambiarlo con un botón: la
     lista de molestias nunca cambia la rutina sola (HU-20).
-  - Deuda: «Volver a incluir» borra desde cuándo estuvo excluido, así que una semana cerrada en dos
-    medias sesiones mientras lo estaba puede dejar de contar. Y con el original cambiado para siempre
-    y vuelto a agregar, «Deshacer» puede dejarlo como hecho. Un excluido que se dicta y luego se vuelve a
-    incluir guarda y cuenta su serie, pero no sale en la rutina de ese día ni en la hoja de fin.
+  - Deuda: con el original cambiado para siempre y vuelto a agregar, «Deshacer» puede dejarlo como hecho.
   - Pruebas: `tests/pruebas_excluidos.js`.
 
 **«Registrar serie» siempre en el mismo sitio, y − + más cómodos** (HU-25). A 320×568 el botón

@@ -174,6 +174,29 @@
         app.w.jset("rp_excluidos",{[id]:{date:HOY,motivo:"gusto"}});expect(ids(app,k)).not.toContain(id);
         expect([k,app.w.gymSessionsByWeek()[wk]]).toEqual([k,1]);});
       app.reiniciarMemoria();});
+    /* al reves: cerrada en dos medias sesiones con uno excluido (y otro en su
+       sitio, o sin nadie), volver a incluirlo borraba desde cuando lo estuvo y la
+       semana, medida con la lista de siempre, dejaba de llegar */
+    test("volver a incluir uno no descuenta una semana ya cerrada en dos medias sesiones, ni al ir y volver la copia; si se borra una mitad, sí",async app=>{
+      const ayer=F.momento(1,18,0),wk=app.w.wkKey(ayer),sem=()=>app.w.gymSessionsByWeek()[wk]||0,G=x=>x.key+"|"+x.date;
+      for(const [k,id,donde] of [[T,RM,"rp_excluidos"],[E,"press_hombro_db","rp_excluidos"],[T,RM,"evitar"]]){
+        const quita=D=>{if(donde==="evitar")D.rp_prefs=Object.assign({},D.rp_prefs,{evitar:[id]});else D.rp_excluidos={[id]:{date:F.fecha(9),motivo:"gusto"}};return D;};
+        siembra(app,()=>quita(F.vacio()));
+        const b=app.w.routineBuckets(k,AYER),base=b.ent.concat(b.se),otro=(base.find(x=>x.por===id)||{}).id,min=app.w.minimoSemana(base.length),
+          hechos=(otro?[otro]:[]).concat(base.map(x=>x.id).filter(x=>x!==otro)).slice(0,min);
+        const h=(l,i)=>({key:k,name:k,iso:new app.w.Date(ayer.getTime()-i*60000).toISOString(),date:AYER.split("-").reverse().join("/"),time:"12:00",
+          sets:1,vol:1,exDone:l.length,exTotal:base.length,exBase:base.length,exBaseDone:l.length,ids:l});
+        app.w.jset("rp_history",[h(hechos.slice(0,1),0),h(hechos.slice(1),90)]);
+        expect([k,donde,sem()]).toEqual([k,donde,1]);
+        expect(app.w.incluir(id)).toBe(true);expect(app.w.noHaces()[id]).toBe(undefined);
+        expect([k,donde,sem()]).toEqual([k,donde,1]);
+        const antes=app.leer("rp_history");await importar(app,await exportar(app));
+        expect(app.leer("rp_history")).toEqual(antes);expect([k,donde,sem()]).toEqual([k,donde,1]);
+        /* sin una de las dos ya no llega */
+        app.w.jset("rp_history",antes.slice(1));expect([k,donde,sem()]).toEqual([k,donde,0]);}
+      /* sin nada que se pierda, el historial no se toca */
+      siembra(app,F.dueno,lista(RM));const h0=JSON.stringify(app.leer("rp_history"));app.w.incluir(RM);expect(JSON.stringify(app.leer("rp_history"))).toBe(h0);
+      app.reiniciarMemoria();});
     test("un día ya pasado conserva la lista que tuvo: excluir hoy no toca la sesión de ayer sin cerrar",app=>{
       const D=madre();D.rp_session={v:1,key:B,date:AYER,startedAt:F.momento(1,18,0).getTime(),lastAt:1,stepi:0,src:"guided",log:{[RDB]:[{w:2,reps:12,t:1}]}};
       D.rp_checks={[AYER]:{[B]:{[RMR]:true}}};siembra(app,D);const antes=ids(app,B,AYER),st=app.w.sessStats(B,AYER);
@@ -474,5 +497,24 @@
       siembra(app,IA(madre),lista("bird_dog","respiracion_diafragmatica"));const id=app.w.iaMedida("respiracion_diafragmatica")==="tiempo"?"respiracion_diafragmatica":"bird_dog";
       await dicta(B,[{ejercicio_id:id,peso_kg:null,reps:null,segundos:60,rir:null}]);expect(ids(app,B)).toContain(id);
       app.w.finishSession(B,"sheet");expect(app.leer("rp_logs")[id].slice(-1)[0].checked).toBe(true);app.reiniciarMemoria();});
+    /* dictado y vuelto a incluir el mismo dia: su rutina no lo lleva, y sin estar
+       ya entre los excluidos no salia ni en la lista ni en la hoja de fin */
+    test("lo dictado de uno excluido sigue a la vista ese día al volver a incluirlo, y al deshacerlo; mañana no",app=>{
+      const X="press_hombro_db",D=F.dueno();
+      D.rp_session={v:1,key:T,date:HOY,startedAt:F.inicio(20),lastAt:F.inicio(5),stepi:0,src:"guided",log:{[X]:[{w:16,reps:10,t:F.inicio(5)}]}};delete D.rp_checks;
+      siembra(app,D,lista(X));expect(ids(app,T)).toContain(X);
+      const ve=que=>{app.w.openRoutine(T);expect([que,ids(app,T).filter(x=>x===X).length,!!fila(app,X)]).toEqual([que,1,true]);
+        expect([que,app.w.sessStats(T).exDone]).toEqual([que,1]);
+        app.w.openFinish(T);expect([que,txt(app.$("#finov")).indexOf(app.w.esc(app.w.shortName(X)))>=0]).toEqual([que,true]);app.$("#finov").classList.remove("show");
+        app.w.startRoutine(X);const g=txt(app.$("#guided"));expect([que,app.ev("steps[stepi].id")]).toEqual([que,X]);
+        expect([que,/Seguir con/.test(g)]).toEqual([que,false]);return g;};
+      expect(ve("excluido")).toContain("Está entre los que no haces");
+      app.w.openRoutine(T);app.w.vuelveAIncluir(X);expect(app.w.noHaces()[X]).toBe(undefined);
+      expect(ve("incluido")).toContain("Hoy lo hiciste aparte de la rutina");
+      expect(app.leer("rp_extras")).toEqual(F.dueno().rp_extras||null);
+      expect(ids(app,T,"9999-12-31")).not.toContain(X);
+      app.w.excluir([X],"gusto");expect(ve("excluido otra vez")).toContain("Está entre los que no haces");
+      app.w.incluir(X);app.w.finishSession(T,"sheet");expect(app.leer("rp_logs")[X].slice(-1)[0].sets).toHaveLength(1);
+      expect(app.leer("rp_history")[0].ids).toEqual([X]);app.reiniciarMemoria();});
   });
 })();
