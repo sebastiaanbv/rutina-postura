@@ -3,7 +3,7 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 18:15 (Colombia)
+## En marcha: 22-dic-2026, 18:30 (Colombia)
 
 Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
@@ -11,8 +11,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 |---|---|---|---|
 | v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | **publicada** a las 17:46 (PR 132 y 133, `main` 5d3956d); issues e hito cerrados | nada |
 | v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | **publicada** a las 18:03 (PR 134 y 135, `main` e5c4cad); issues e hito cerrados | nada |
-| v50 · tu entrenador (hito 20) | `sprint/v50` ee419ff | en revisión independiente; ensayo hecho (25 casos y 5 charlas, acta en `trabajo/ensayo/acta.md`); arreglados un bloqueante, el dolor negado y el texto de sistema | unir `hu/93-casos` (validaciones y tarjetas) y el final de `hu/92-flecos`, veredicto, publicar, cerrar 125–129 |
-| v51 · más rápida (HU-94, issue 130) | `hu/94-codigo` | tres guiones listos y probados: `trabajo/cod_pruebas.py`, `cod_extra.py`, `codigo51.py` | rehacerla sobre la v50 final, medir, revisar, publicar |
+| v50 · tu entrenador (hito 20) | `sprint/v50` 9fe8461, suite VERDE (2025) | **revisión independiente: RECHAZADA** por I1 (sesión perdida con el teléfono casi lleno), I2 (series solo en memoria), I3 (alarmas) e I5 («tirón»). I3, I4 e I5 arreglados; `hu/92-flecos` unida | `hu/93-guarda` (I1, I2 y deshacer) y `hu/93-casos` (casos, tarjetas y 4 puntos de la revisión), en marcha con un agente cada una; aceptación contra los 12 puntos, en marcha; unir, suite, veredicto, publicar, cerrar 125–129 |
+| v51 · más rápida (HU-94, issue 130) | ensayo en `hu/94-codigo` edf22b9; la definitiva irá en `sprint/v51` | un solo guion la rehace: `trabajo/monta51.sh "<medidas>" [rama]` (con `cod_pruebas.py`, `cod_extra.py`, `textos51.py`, `codigo51.py`) | rehacerla sobre la v50 final, medir, revisar, publicar |
 
 **Decisiones de esta ola**
 - **Separar el código de `index.html` (v51) sale solo,** después de la v50: es el cambio con más riesgo de dejar la app sin abrir. La v49 lleva antes el `sw.js` que guarda juntos la página y su código. Si falta el archivo, la página lo dice y deja reintentar.
@@ -21,7 +21,7 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 - **«Cambiar ejercicio» se completa con la biblioteca** cuando la app no tiene relevos propios (`parecidosBib`).
 - **Antes de publicar, unir `desarrollo` a la rama del sprint:** el retoque final de la versión anterior choca en `RESUMEN-NOCHE.md` y detiene la publicación (pasó con la v49).
 - **Una prueba vigila los nombres que ya no existen:** quitar una función de `index.html` rompió en silencio la que `entrenador.js` aún llamaba, y 2.000 pruebas no lo vieron.
-- **Negar un dolor no es tenerlo** (`iaSinNegar`): lista cerrada de formas de negarlo del todo; ante la duda, dolor. La revisión tumbó la primera versión (lista de excepciones): se le escapaban 38 de 78 frases.
+- **Negar un dolor no es tenerlo** (`iaSinNegar`): lista cerrada de formas de negarlo del todo; ante la duda, dolor. La revisión tumbó la primera versión (lista de excepciones): se le escapaban 38 de 78 frases. Las frases viven en `tests/pruebas_dolor.js` (600): la que falle en el uso se añade ahí.
 - **Un comparador de nombres único no se nota** (medido): descartado, y la v51 es solo mover el código.
 - **Ensayo del entrenador sin clave:** un agente hace de modelo con el texto que la app enviaría y la app valida (`trabajo/ensayo/`). No mide el costo ni reemplaza la prueba con la clave del dueño.
 
