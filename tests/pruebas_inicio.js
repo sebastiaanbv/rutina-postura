@@ -50,6 +50,19 @@
         expect(app.foto()).toEqual(antes);
         app.reiniciarMemoria();});
 
+      /* lo resuelve HU-62 (pasoContinuar, en el grupo del guiado). Mientras no
+         este en esta rama sale omitida; al unirlas, exige sola */
+      test("con los tres primeros marcados en la lista, «Continuar» abre el primero sin hacer, no uno ya hecho",async app=>{
+        if(typeof app.w.pasoContinuar!=="function")test.omitir("depende de HU-62 (pasoContinuar): se exige al unir hu/s3-guiado");
+        pon(app,con({plan:k}));const ids=app.w.effList(k);
+        boton(app,"#todayCard","Ver ejercicios").click();
+        ids.slice(0,3).forEach(id=>app.$('#routine .ex[data-ex="'+id+'"] .exck').click());
+        await atras(app,"home");
+        expect(app.texto("#todayCard")).toContain("3 de "+ids.length+" hechos");
+        app.$("#todayCard .today-go").click();
+        expect([app.activa(),app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")]).toEqual(["guided",ids[3],1]);
+        await atras(app,"routine");await atras(app,"home");app.reiniciarMemoria();});
+
       test("«Ver ejercicios» abre la lista sin empezar nada",async app=>{
         const antes=app.foto();
         boton(app,"#todayCard","Ver ejercicios").click();
@@ -87,6 +100,23 @@
           expect(app.w.rutinaHoy()).toBe(null);},F.momento(-1,12,0).toISOString());
         expect(localStorage.getItem("rp_plan")).toBe(plan);
         app.reiniciarMemoria();});
+
+      test("con Inicio a la vista a medianoche, la elegida ayer deja paso al plan sin tocar nada",async app=>{
+        const D=con({plan:k})();D.rp_plan=[k,k,k,k,k,k,k];D.rp_hoy={date:F.fecha(0),key:otra};
+        const w=app.w,orig=w.setTimeout,puestos=[];
+        /* 23:59:50 de hoy, y se apunta lo que la app deja programado */
+        const noche=F.momento(0,23,59);noche.setSeconds(50);
+        w.setTimeout=(f,ms)=>{puestos.push({f:f,ms:ms});return 0;};
+        try{await app.enZona(ZONA,()=>{pon(app,D);expect(titulo(app)).toBe(nombre(app,otra));},noche.toISOString());
+          /* nada lo repinta antes de tiempo, y salta al poco de cambiar el dia */
+          const m=puestos.filter(t=>t.ms>=10000&&t.ms<=15000);
+          expect(m).toHaveLength(1);
+          await app.enZona(ZONA,()=>{m[0].f();expect(titulo(app)).toBe(nombre(app,k));
+            /* y queda puesto para la medianoche siguiente */
+            const sig=puestos[puestos.length-1].ms;
+            expect(sig>22*3600e3&&sig<=25*3600e3+5000).toBe(true);},new Date(noche.getTime()+m[0].ms).toISOString());
+        }finally{w.setTimeout=orig;}
+        app.reiniciarMemoria();app.w.renderHome();});
 
       test("la hoja trae tus rutinas, marca la de la tarjeta y no ofrece las de otro material",app=>{
         pon(app,con({plan:k}));app.w.openHoy();const ks=opciones(app);
@@ -128,6 +158,23 @@
         expect(app.texto("#todayCard .today-go")).toBe("Empezar");
         expect(localStorage.getItem("rp_plan")).toBe(plan);
         app.reiniciarMemoria();});
+
+      test("día de descanso con otra elegida: «Volver a mi plan» devuelve el descanso y no deja rastro; si no hay otra elegida, no sale",async app=>{
+        pon(app,con({plan:"rest"}));const antes=app.foto(),vuelta=()=>app.$$("#planBody .planopt").find(o=>o.textContent.trim()==="Volver a mi plan");
+        boton(app,"#todayCard","Otra rutina hoy").click();
+        expect(!!vuelta()).toBe(false);
+        opcion(app,otra).click();await cierra(app);
+        expect(titulo(app)).toBe(nombre(app,otra));
+        /* dos toques, y la primera de la hoja */
+        boton(app,"#todayCard","Otra rutina hoy").click();
+        expect(app.$("#planBody .planopt")).toBe(vuelta());
+        vuelta().click();await cierra(app);
+        expect(titulo(app)).toBe("Día de descanso");
+        expect(app.foto()).toEqual(antes);
+        /* con una rutina en el plan basta con tocarla en la lista */
+        pon(app,Object.assign(con({plan:k})(),{rp_hoy:{date:F.fecha(0),key:otra}}));app.w.openHoy();
+        expect(!!vuelta()).toBe(false);expect(opciones(app)).toContain(k);
+        app.$("#planov").classList.remove("show");app.reiniciarMemoria();});
 
       test("tras entrenar: «Listo por hoy» sin exclamación y «Hacer otra rutina» abre la misma hoja, sin la que ya se hizo",async app=>{
         pon(app,con({plan:k,hecha:[k,"La de hoy"]}));
@@ -350,6 +397,48 @@
         expect(app.leer("rp_lastexport")).toBe(app.w.today());
         await app.espera(4000);expect(aviso(app)).toBe("Copia lista: "+archivo(app));
       }finally{vuelve();}});
+    /* abre la hoja con una copia de n entrenos; fecha: la del archivo, si la trae */
+    async function hojaCopia(app,aqui,n,fecha){const D=F.dueno(),h=D.rp_history;
+      D.rp_history=h.slice(0,aqui);pon(app,D);
+      const data={_app:"rutina-postura",store:{rp_history:JSON.stringify(h.slice(0,n))}};if(fecha!=null)data._date=fecha;
+      app.w.importData({files:[new app.w.File([JSON.stringify(data)],"c.json")],value:"c.json"});
+      await app.hasta(()=>hoja(app)&&app.texto("#planTitle")==="Importar una copia",3000,"la hoja de importar");
+      const m=app.$("#planBody .copiamenos");
+      return {t:app.texto("#planBody"),menos:m?m.textContent.trim():"",m:m,
+        cifras:app.$$("#planBody .fs").map(x=>Array.from(x.children).map(c=>c.textContent).join(" "))};}
+    /* history.back() lo resuelve el navegador, en tiempo real */
+    const cierraCopia=app=>Pruebas.tiempoReal(async()=>{app.w.closePlan();await cierra(app);});
+    test("la hoja de importar dice con cifras qué se pierde y qué entra, y que solo toca los datos de esta app",async app=>{
+      expect(F.dueno().rp_history.length>15).toBe(true);
+      let r=await hojaCopia(app,15,3,"2019-10-28T12:00:00.000Z");
+      expect(r.t).toContain("Se borran los 15 entrenos que tiene esta app aquí y quedan los 3 de la copia del 28 de octubre de 2019. No se puede deshacer.");
+      expect(r.t).toContain("Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.");
+      expect(r.cifras).toEqual(["15 entrenos aquí","3 en la copia"]);
+      expect(app.$$("#planBody button").map(b=>b.textContent.trim())).toEqual(["Reemplazar con la copia","Conservar lo de este teléfono"]);
+      expect(app.leer("rp_history")).toHaveLength(15);await cierraCopia(app);
+      /* de este año, sin el año */
+      const d=F.momento(0,12,0);r=await hojaCopia(app,15,3,d.toISOString());
+      expect(r.t).toContain("de la copia del "+d.getDate()+" de "+app.ev("MONTHS")[d.getMonth()]+". No se puede");await cierraCopia(app);
+      /* sin fecha, o con una que no se entiende, no se inventa */
+      for(const x of [null,"ayer",0,{}]){r=await hojaCopia(app,15,3,x);
+        expect(r.t).toContain("quedan los 3 de la copia. No se puede deshacer.");await cierraCopia(app);}});
+    test("si la copia trae menos entrenos se nota: la diferencia va destacada, sin rojo; si trae igual o más, no sale",async app=>{
+      let r=await hojaCopia(app,15,3);
+      expect(r.menos).toBe("La copia trae 12 entrenos menos");
+      const c=app.w.getComputedStyle(r.m),p=app.doc.createElement("i");app.$("#planBody").appendChild(p);
+      const tono=v=>{p.style.color="var("+v+")";return app.w.getComputedStyle(p).color;};
+      expect(c.color).toBe(tono("--tx"));
+      expect(Number(c.fontWeight)>=600).toBe(true);
+      ["--danger","--danger-ink","--danger-tint"].forEach(v=>{expect(c.color).not.toBe(tono(v));expect(c.backgroundColor).not.toBe(tono(v));});
+      await cierraCopia(app);
+      for(const n of [15,16]){r=await hojaCopia(app,15,n);expect(r.menos).toBe("");await cierraCopia(app);}});
+    test("la frase de importar también se lee bien con uno o con ninguno",async app=>{
+      const frase=async(a,n)=>{const r=await hojaCopia(app,a,n);await cierraCopia(app);return r.t;};
+      expect(await frase(1,3)).toContain("Se borra el entreno que tiene esta app aquí y quedan los 3 de la copia. No se");
+      expect(await frase(3,1)).toContain("Se borran los 3 entrenos que tiene esta app aquí y queda el de la copia. No se");
+      expect(await frase(2,0)).toContain("Se borran los 2 entrenos que tiene esta app aquí y la copia no trae ninguno. No se");
+      expect(await frase(2,1)).toContain("La copia trae 1 entreno menos");
+      expect(await frase(0,3)).toContain("Esta app no tiene entrenos aquí y quedan los 3 de la copia. No se");});
     test("el aviso de copia en Inicio va en tinta neutra con su icono, sin rojo, en los dos temas",app=>{
       ["light","dark"].forEach(t=>{pon(app,Object.assign(F.dueno(),{rp_theme:t}));app.doc.documentElement.setAttribute("data-theme",t);
         const n=app.$("#routines .bknag"),c=app.w.getComputedStyle(n);

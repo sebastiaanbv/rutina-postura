@@ -1311,6 +1311,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .planopt .optck{margin-left:auto;color:var(--primary-ink);display:flex;align-items:center}
   /* hoja de resumen */
   .finsum{display:flex;gap:var(--s2);margin:0 0 var(--s3)}
+  /* la copia trae menos que el telefono (HU-67): peso y tinta plena, sin rojo */
+  .copiamenos{display:flex;align-items:center;justify-content:center;gap:var(--s2);margin:0 0 var(--s3);
+    font-size:var(--t-md);font-weight:var(--w-bold);color:var(--tx);line-height:1.35}
   .finsum .fs{flex:1;padding:10px 4px;text-align:center}
   .finsum .fs b{display:block;font-size:var(--t-lg);font-weight:var(--w-bold);line-height:1.2}
   .finsum .fs span{font-size:var(--t-2xs);letter-spacing:.6px}
@@ -2274,7 +2277,7 @@ document.addEventListener("visibilitychange",function(){
   if(document.hidden)return;
   if(tickFn)tickFn();
   if(inGuided())requestWake();
-  if($("home").classList.contains("active")&&tarjetaDia!==today())renderHome();});
+  miraDia();});
 
 /* theme */
 function loadTheme(){return jget("rp_theme","auto");}
@@ -3517,9 +3520,13 @@ function rutinasParaHoy(){const p=loadPlan(),hechas=(histIndex()[today()]||[]).m
 function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina hoy";
   const act=rutinaTarjeta();
   $("planBody").innerHTML=`<div class="hint">Cambia solo la de hoy. Tu semana se queda como está.</div>`
+    /* el descanso no es una rutina de la lista: sin esta fila, elegida otra,
+       no habia forma de volver a el */
+    +(rutinaHoy()&&loadPlan()[todayDow()]==="rest"?`<div class="planopt" onclick="setHoy(null)" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Volver a mi plan</div>`:"")
     +rutinasParaHoy().map(k=>filaRutina(k,"setHoy",k===act)).join("");
   abreHoja("planov");}
-function setHoy(k){if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
+function setHoy(k){if(!k)localStorage.removeItem("rp_hoy");
+  else if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
   closePlan();renderTodayCard();}
 /* de la tarjeta al ejercicio en un toque. Pasa por el detalle para que el
    atras del telefono vaya del guiado a la lista y de la lista a Inicio. La
@@ -3610,12 +3617,22 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
       toast("Esta copia es de una versión más nueva de la app. Actualízala en Ajustes y vuelve a importarla.",7000);return;}
     copia=vals;
     /* en un telefono sin nada no hay nada que conservar ni que preguntar */
-    if(primeraVez())copiaReemplaza();else openImport();
+    if(primeraVez())copiaReemplaza();else openImport(d._date);
   }catch(e){toast("Ese archivo no es una copia válida.");}};
   r.readAsText(f);}
-/* HU-67: que hacer con la copia, con las dos salidas escritas */
-function openImport(){pushHist({ov:"plan"});$("planTitle").textContent="Importar una copia";
-  $("planBody").innerHTML=`<div class="finempty">Reemplazar borra lo que hay en este teléfono y pone lo de la copia: no se mezclan.</div>
+/* HU-67: que hacer con la copia, con las dos salidas escritas y que se pierde
+   y que entra, en entrenos. fecha: el _date del archivo, si lo trae y se
+   entiende */
+function openImport(fecha){pushHist({ov:"plan"});$("planTitle").textContent="Importar una copia";
+  const aqui=loadHist().length,trae=(JSON.parse(copia.rp_history||"[]")||[]).length,
+    f=new Date(typeof fecha==="string"?fecha:NaN),
+    del=isNaN(f)?"":" del "+f.getDate()+" de "+MONTHS[f.getMonth()]+(f.getFullYear()===new Date().getFullYear()?"":" de "+f.getFullYear()),
+    sale=aqui?plural(aqui,"Se borra el entreno","Se borran los "+aqui+" entrenos")+" que tiene esta app aquí":"Esta app no tiene entrenos aquí",
+    entra=trae?plural(trae,"queda el","quedan los "+trae)+" de la copia"+del:"la copia"+del+" no trae ninguno";
+  $("planBody").innerHTML=`<div class="finsum"><div class="fs"><b>${aqui}</b><span>${plural(aqui,"entreno","entrenos")} aquí</span></div>
+      <div class="fs"><b>${trae}</b><span>en la copia</span></div></div>
+    ${trae<aqui?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${aqui-trae} ${plural(aqui-trae,"entreno","entrenos")} menos</div>`:""}
+    <div class="finempty">${sale} y ${entra}. No se puede deshacer.<br>Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.</div>
     <button class="btn" onclick="closePlan();copiaReemplaza()">${ic("up","sm")} Reemplazar con la copia</button>
     <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;
   abreHoja("planov");}
@@ -4086,10 +4103,13 @@ function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],
 function rutinaTarjeta(){const pv=rutinaHoy()||loadPlan()[todayDow()];
   return pv==="rest"?null:ROUTINES[pv]?pv:suggestion();}
 /* el dia que pinto la tarjeta: la app se queda abierta de un dia para otro, y
-   al volver a ella la de ayer (y lo elegido solo para ayer) ya no vale */
-let tarjetaDia=null;
+   la de ayer (y lo elegido solo para ayer) ya no vale. Se mira al volver a la
+   app y, con Inicio a la vista, al pasar la medianoche (1 s de margen) */
+let tarjetaDia=null,diaT=null;
+function miraDia(){if($("home").classList.contains("active")&&tarjetaDia!==today())renderHome();else esperaDia();}
+function esperaDia(){clearTimeout(diaT);const a=new Date(),m=new Date(a);m.setHours(24,0,1,0);diaT=setTimeout(miraDia,m-a);}
 /* w: weekStats() si ya se calculo; la racha que se ve es la de semanas */
-function renderTodayCard(w){tarjetaDia=today();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
+function renderTodayCard(w){tarjetaDia=today();esperaDia();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
   let tc;
   /* "Empezar" es el unico boton solido; lo demas, enlaces (HU-64) */
   const enlace=(fn,t)=>`<button type="button" class="tlink" onclick="${fn}">${t}</button>`,
