@@ -984,9 +984,11 @@ Decisiones:
   - **«Buscar actualización» podía dejar el teléfono sin ninguna copia**, y sin red la app no abría. Vaciaba todas las
     cajas mientras se instalaba la versión nueva, también la nueva, y al activarse se borraba la última. Ya no quita
     nada (la app se pide siempre a la red primero, sin la caché HTTP) y espera hasta 20 s a que la nueva se instale.
-    En `sw.js`, **la caja vieja solo se borra cuando la nueva está entera** (`jubila`, al activarse y en cada apertura):
-    eso protege también a quien venga de v46, cuyo botón sí vacía. Probado con un service worker de verdad de v46 a v47
-    y de v47 a una siguiente, a 30, 10, 5 y 1,6 Mb/s, y cortando la red a mitad: siempre abre sin conexión.
+    En `sw.js`, **la caja vieja solo se borra cuando la nueva está entera** (`jubila`, al activarse y en cada apertura).
+    Probado con un service worker de verdad, de v47 a una siguiente, a varias velocidades y cortando la red a mitad:
+    siempre abre sin conexión. **De v46 a v47 con el botón aún puede pasar** si la red se corta justo después de
+    pulsarlo: el que vacía es el botón de v46, que ya está en los teléfonos, y se cura al volver la red. Abriendo la
+    app con red, sin el botón, no pasa.
   - **Un segundo daño en la misma clave se aparta al lado** (`rp_corrupto_<clave>_2`…): se perdía sin aviso.
   - **Restaurar una copia ya no borra lo apartado en el teléfono**: se queda, junto a lo que traiga ella.
   - **Una sesión apartada lleva sus vistos** (`checks`): viven en otra clave que se poda a los 14 días.
