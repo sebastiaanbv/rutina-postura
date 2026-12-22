@@ -807,7 +807,7 @@ function entAplica(cs,txt){const F=entFoto(),com=sessCommitted;let falla="",ok=f
   const G=entFoto(),c={id:"c"+Date.now().toString(36),t:Date.now(),txt:txt||[],dia:fechaDe((cs.map(x=>x.a_dia||x.dia).filter(Boolean)[0])||"")||null,d:ok?entDif(F,G):[],h:entHuella(G.rp_history)};
   if(ok&&!c.d.length){ok=false;falla="No había nada que cambiar.";}
   if(ok&&!entApunta(c)){ok=false;falla="";}
-  if(!ok){Object.keys(G).forEach(k=>{if(!(k in F))localStorage.removeItem(k);});volverA(F);applyTheme(loadTheme());sessCommitted=com;entMemoria();return {e:falla||"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."};}
+  if(!ok){Object.keys(G).forEach(k=>{if(!(k in F))localStorage.removeItem(k);});volverA(F);mergeCustom();applyTheme(loadTheme());sessCommitted=com;entMemoria();return {e:falla||"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."};}
   entMemoria();entRepinta(c);return {id:c.id};}
 function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return {e:"Ese cambio ya no está en la lista."};
   const p=entPisado(c);if(p)return {e:"Después cambió "+p+": no se puede deshacer sin perderlo. Dime qué quieres corregir."};
@@ -1164,7 +1164,7 @@ function crNuevo(d,z,x){const n=entPlano(d&&d.nombre),ya=n&&Object.keys(EX).find
   const P=Array.isArray(d.pasos)?d.pasos.filter(esTexto).map(entPlano).filter(Boolean):[],m=d.musculo,p=d.funcion,c=CR_CUADRA[p],t=crMalTexto([n].concat(P));
   if(CXZONAS.indexOf(m)<0)mal.push("el músculo principal");if(!esTexto(p)||PATRON[p]==null)mal.push("la función");if(!CR_MIDE[d.medida])mal.push("cómo se mide");
   if(P.length<2||P.length>6||P.some(y=>y.length>200))mal.push("de 2 a 6 pasos cortos");if(d.aparato!=null&&!EQ[d.aparato])mal.push("un aparato que exista");
-  if(mal.length)return entE("«"+n+"» no está en la app ni en la biblioteca, y para crearlo falta "+mal.join(", "));
+  if(mal.length)return entE("«"+n+"» no está en la app ni en la biblioteca, y para crearlo falta "+mal.join(", ")+", con los valores de crear_ejercicio");
   if(t)return entE(t);
   if(c&&c.split(" ").indexOf(m)<0)return entE("«"+n+"»: con la función "+p+" el músculo principal es "+c.split(" ").join(" o "));
   /* lo que no diga de la dosis, como uno parecido de la app */
@@ -1264,7 +1264,7 @@ const crDias=(p,q)=>[0,1,2,3,4,5,6].filter(i=>(p[i]||null)!==(q[i]||null)).map(i
 const crMeta=(p,q)=>{const n=x=>x.filter(esFuerza).length;return n(p)!==n(q)&&n(q)?["La meta pasa a "+n(q)+" "+plural(n(q),"día","días")+" de fuerza por semana."]:[];};
 const crVio=(p,g)=>Array.isArray(p.grupos)&&p.grupos.indexOf(g)<0?["En Inicio vuelve a salir el grupo "+g+"."]:[];
 /* los pliegues de una tarjeta, y la figura de un ejercicio nuevo */
-const crEjs=l=>`<ul class="crej">${l.map(x=>`<li><span>${esc(x[0])}</span>${x[2]?`<b>${esc(x[2])}</b>`:""}</li>`).join("")}</ul>`;
+const crEjs=l=>`<ul class="crej">${l.map(x=>`<li><span>${esc(x[0])}</span>${x[2]?`<b>${x[1]?`<span class="a"><span class="soloVoz">antes </span>${esc(x[1])}</span> ${ic("right","xs")} <span class="soloVoz">después </span>`:""}${esc(x[2])}</b>`:""}</li>`).join("")}</ul>`;
 const crPliega=v=>(v.det||[]).map(d=>`<details class="cxmas"><summary>${esc(d.t)}</summary>${d.l?crEjs(d.l):""}${d.p?`<ol class="crpasos">${d.p.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}</details>`).join("");
 const crDibujo=v=>(v.fig?`<div class="diag crfig">${figuraMini(v.fig.s,v.fig.z)}</div>`:"")+(v.ej?crEjs(v.ej):"");
 
@@ -1283,7 +1283,8 @@ const crS=(t,n)=>ENT_J.nul(ENT_J.s(t)),crI=t=>ENT_J.nul(ENT_J.i(t)),
     pasos:ENT_J.nul(ENT_J.l(ENT_J.s(""),"De 2 a 6 frases: colocarse, moverse, qué cuidar."))},
   CR_LISTA=ENT_J.l(ENT_J.o(Object.assign({ejercicio:ENT_J.s("Id, clave de la biblioteca o nombre de uno de nuevos.")},CR_DOSIS,{alternativas:ENT_J.nul(ENT_J.l(ENT_J.s(""),"Hasta 3 que hagan lo mismo con otro aparato."))})),"Todos, con el calentamiento. Lo que vaya en null queda como lo tiene la app."),
   CR_MINUTOS=crI("Los que tiene. null si no lo dijo."),CR_APARATOS=ENT_J.nul(ENT_J.l(ENT_J.e(Object.keys(EQ),""),"Solo si para esto cuenta con otros. Vacía: sin aparatos.")),
-  CR_NUEVOS=ENT_J.l(ENT_J.o(CR_DEF),"Los que no están en la app ni en la biblioteca. Casi siempre, vacía."),CR_PRIMERO=crS("Solo si pidió empezar por ese."),
+  /* sin repetir en cada uno los valores, que ya van en crear_ejercicio: la lista fija se paga en cada vuelta */
+  CR_NUEVOS=ENT_J.l(ENT_J.o(Object.fromEntries(Object.keys(CR_DEF).map(k=>[k,Object.assign({type:CR_DEF[k].type},CR_DEF[k].items?{items:{type:"string"}}:{})]))),"Los que no están en la app ni en la biblioteca, con los campos y los valores de crear_ejercicio. Casi siempre, vacía."),CR_PRIMERO=crS("Solo si pidió empezar por ese."),
   CR_ADREDE=ENT_J.b("true solo si ya viste un «ojo» y la persona lo quiere así.");
 Object.assign(ENT_TIPOS,{
   crear_ejercicio:crTipo("Crea un ejercicio que no está en la app, o trae uno de la biblioteca, y lo pone en una rutina. De la biblioteca basta el nombre y la clave.",
@@ -1317,8 +1318,8 @@ Object.assign(ENT_TIPOS,{
       if(c.hoy===true&&!jset("rp_hoy",{date:today(),key:a.k}))return {e:[NO_CUPO_LISTA]};
       return Object.assign(a,{p0:p0,pr:pr,s0:s0,q:q});},
     (c,a)=>{const k=a.k,r=crMira(k,c,a.q,c.z),p=loadPlan(),d=crDias(a.p0,p);
-      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(crSemana(a.s0)),t:"Rutina nueva: "+entRut(k),ej:crFilas(k),l:d,
-        n:["Unos "+r.M+" min."+(c.minutos&&r.M>c.minutos*.85?" Va justo: esperar máquina no entra en la cuenta.":""),c.hoy===true?"Queda como la de hoy.":d.length?"":"No va en tu semana. Si la quieres ahí, dime qué días."].filter(Boolean).concat(crMeta(a.p0,p),crVio(a.pr,a.g)),
+      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(crSemana(a.s0)),t:"Rutina nueva: "+entRut(k)+", "+r.M+" min",ej:crFilas(k),l:d,
+        n:[c.minutos&&r.M>c.minutos*.85?"Va justo de tiempo: esperar máquina no entra en la cuenta.":"",c.hoy===true?"Queda como la de hoy.":d.length?"":"No va en tu semana. Si la quieres ahí, dime qué días."].filter(Boolean).concat(crMeta(a.p0,p),crVio(a.pr,a.g)),
         det:[crMas(k)]};}),
   crear_semana:crTipo("Arma varias rutinas de una vez y las reparte en los días. Las que ya tiene se quedan guardadas, y los días que no estén en el reparto, igual.",{
       rutinas:ENT_J.l(ENT_J.o({nombre:ENT_J.s("Corto, distinto en cada una."),minutos:CR_MINUTOS,lista:CR_LISTA,primero:CR_PRIMERO}),"De 1 a 6."),grupo:ENT_J.nul(ENT_J.e(GROUPS.map(grupoDe),"Con cuáles salen.")),aparatos:CR_APARATOS,nuevos:CR_NUEVOS,
@@ -1345,7 +1346,8 @@ Object.assign(ENT_TIPOS,{
     (c,a)=>{const k=a.k,r=crMira(k,c,a.q,c.z,a),ids=puestosFijos(k).map(x=>x.id),en=ids.filter(id=>a.ids.indexOf(id)<0),sa=a.ids.filter(id=>ids.indexOf(id)<0),
         se=ids.filter(id=>a.d[id]&&a.d[id]!==crCuanto(id,dose(k,id,true))).map(id=>[sinParentesis(id),a.d[id],crCuanto(id,dose(k,id,true))]);
       if(!en.length&&!sa.length&&!se.length&&a.o===JSON.stringify(ids))r.e.push("queda igual que ahora");
-      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(crSemana(a.s0)),t:"Rehacer "+entRut(k),l:[["Dura",a.M+" min",r.M+" min"],sa.length?["Sale","",sa.map(sinParentesis).join(", ")]:0,en.length?["Entra","",en.map(sinParentesis).join(", ")]:0].filter(Boolean).concat(se),
+      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(crSemana(a.s0)),t:"Rehacer "+entRut(k),l:[],
+        ej:[["Dura",a.M+" min",r.M+" min"],sa.length?["Sale: "+crLista(sa.map(sinParentesis)),"",""]:0,en.length?["Entra: "+crLista(en.map(sinParentesis)),"",""]:0].filter(Boolean).concat(se),
         n:["Para siempre. Lo que ya registraste se queda."],det:[{t:"Cómo queda",l:crFilas(k)},crMas(k)]};})});
 
 /* ---- despues de aplicar ---- */
