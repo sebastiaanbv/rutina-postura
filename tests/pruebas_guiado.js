@@ -431,7 +431,7 @@
       expect(ids(app,K).filter(x=>x===CP||x===AP)).toEqual([AP]);expect(app.leer("rp_swaps")[K][CP]).toBe(AP);
       app.reiniciarMemoria();});
     test("el asistente ve el sustituto: lo permite, no lo agrega otra vez, y lo dictado del original de hoy se queda en el original",async app=>{
-      const D=F.dueno();D.__crudo={ia_clave:"prueba-0000-no-es-una-clave-abcd"};D.ia_ajustes={consentimiento:{v:2,fecha:"2026-12-01"}};
+      const D=F.dueno();D.__crudo={ia_clave:"prueba-0000-no-es-una-clave-abcd"};D.ia_ajustes={consentimiento:{v:3,fecha:"2026-12-01"}};
       abre(app,D);await cambia(app,PD,SOLO);
       app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
       const extras=app.leer("rp_extras"),dicta=async f=>{app.w.iaDictarAbrir();
@@ -598,7 +598,7 @@
       app.w.startRoutine(PD);expect(paso(app)).toEqual([PD,2]);
       app.reiniciarMemoria();});
     test("lo dictado de un pospuesto se apunta en él, sin agregarlo ni moverlo",async app=>{
-      const D=F.dueno();D.__crudo={ia_clave:"prueba-0000-no-es-una-clave-abcd"};D.ia_ajustes={consentimiento:{v:2,fecha:"2026-12-01"}};
+      const D=F.dueno();D.__crudo={ia_clave:"prueba-0000-no-es-una-clave-abcd"};D.ia_ajustes={consentimiento:{v:3,fecha:"2026-12-01"}};
       abre(app,D);await deja(app);app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
       const l=ids(app,K),ex=app.leer("rp_extras");expect(app.w.iaCandidatos(K)).toContain(PB);
       app.w.iaDictarAbrir();app.ev("Object.assign(iaD,{fase:'confirmar',perm:iaCandidatos(iaD.k),filas:"+JSON.stringify([{ejercicio_id:PB,peso_kg:30,reps:8,segundos:null,rir:null}])+"});iaPinta()");
@@ -699,7 +699,7 @@
     test("la lista dice las mismas series que el guiado, y lo dictado completa con ellas",async app=>{
       app.reiniciarMemoria();app.sembrar(con(K,{[PB]:[2]},{[PB]:[2]})());app.w.openRoutine(K);
       const d=app.w.doseHoy(K,PB);expect(app.$('#routine .ex[data-ex="'+PB+'"] .meta').textContent).toContain(d.sets+" × "+d.reps);
-      app.sembrar(Object.assign(con(K,{[PB]:[2]},{[PB]:[2]})(),{__crudo:{ia_clave:"prueba-0000-no-es-una-clave-abcd"},ia_ajustes:{consentimiento:{v:2,fecha:"2026-12-01"}}}));
+      app.sembrar(Object.assign(con(K,{[PB]:[2]},{[PB]:[2]})(),{__crudo:{ia_clave:"prueba-0000-no-es-una-clave-abcd"},ia_ajustes:{consentimiento:{v:3,fecha:"2026-12-01"}}}));
       app.w.openRoutine(K);app.w.iaDictarAbrir();
       app.ev("Object.assign(iaD,{fase:'confirmar',perm:iaCandidatos(iaD.k),filas:"+JSON.stringify(Array.from({length:d.sets},()=>({ejercicio_id:PB,peso_kg:30,reps:8,segundos:null,rir:null})))+"});iaPinta()");
       app.w.iaGuardar();await app.hasta(()=>!app.$("#iaov.show"),3000,"que se cierre la hoja");await app.espera(320);

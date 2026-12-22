@@ -9,7 +9,7 @@
   const F=Fixtures;
   /* clave de mentira, sin la forma de una de verdad (ver la prueba del repo) */
   const CLAVE="prueba-0000-no-es-una-clave-abcd";
-  const HOY_CONSENT={v:2,fecha:"2026-12-01"};
+  const HOY_CONSENT={v:3,fecha:"2026-12-01"};
   /* un juego de datos con el asistente listo: clave, permiso vigente y lo demas */
   function conIA(base,aj,extra){const d=typeof base==="function"?base():Object.assign({},base||{});
     d.__crudo=Object.assign({},d.__crudo||{},{ia_clave:CLAVE});
@@ -163,13 +163,14 @@
       app.sembrar(Object.assign(F.dueno(),{__crudo:{ia_clave:CLAVE}}));app.ajuste("asistente");
       expect(app.texto("#iaEstado")).toBe("Apagado: falta que aceptes lo que se envía.");
       /* lo que dice que se envia, en claro */
-      ["el texto que dictas o escribes","la lista de ejercicios","la unidad de peso","ni tu historial","no es un profesional de la salud"]
+      ["el texto que dictas o escribes","la lista de ejercicios","la unidad de peso","Salvo el entrenador, ninguna envía tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas","no es un profesional de la salud"]
         .forEach(t=>expect(app.texto("#setBody")).toContain(t));
       /* HU-80: entero en la misma tarjeta que «Acepto» y antes que el; plegado, con el resumen a la vista */
       const d=app.$("#iaDetalle"),caja=d.closest(".field"),ac=boton(app,"Acepto");
       expect([d.open,caja.contains(ac),!!(d.compareDocumentPosition(ac)&4)]).toEqual([false,true,true]);
       app.ev("IA_ENVIA").forEach(([n,t])=>{expect(d.textContent).toContain(n+":");expect(d.textContent).toContain(t.replace(/<[^>]*>/g,""));});
-      ["historial completo","fechas","peso corporal","medidas","notas","Anthropic","30 días","profesional de la salud"].forEach(t=>expect(caja.querySelector(".fh").textContent).toContain(t));
+      /* HU-89: el entrenador puede mirar mas, y el resumen a la vista lo dice */
+      ["El entrenador","tu historial","tu calendario","tu peso","tus medidas","tus notas","tus ajustes","Nunca tus fotos","Anthropic","30 días","profesional de la salud"].forEach(t=>expect(caja.querySelector(".fh").textContent).toContain(t));
       expect(app.w.iaDisponible()).toBe(false);
       /* lo desplegado sigue asi al repintar */
       d.open=true;app.w.renderSettings();expect(app.$("#iaDetalle").open).toBe(true);
@@ -1145,11 +1146,12 @@
       expect(de).toContain("31 kg c/u × 6");expect(de).toMatch(/\| sí$/);expect(puntosFin(app)).toEqual(["Llegaste a 31 kg."]);});
 
     test("el permiso de la versión anterior no vale: Ajustes dice que cambió, lista lo que envía cada función y pide aceptarlo de nuevo",async app=>{
-      await app.arrancar(conIA(F.dueno,{consentimiento:{v:1,fecha:"2026-12-01"}}));
+      /* la 2 es la de antes del entrenador (HU-89) */
+      for(const v of [1,2]){await app.arrancar(conIA(F.dueno,{consentimiento:{v:v,fecha:"2026-12-01"}}));expect(app.w.iaDisponible()).toBe(false);}
       app.ajuste();expect(app.texto('#setBody [data-t="asistente"] .v.av')).toBe("Falta tu permiso");app.ajuste("asistente");
       expect(app.w.iaDisponible()).toBe(false);expect(app.texto("#iaEstado")).toContain("cambió lo que se envía");
       const t=app.texto("#setBody");
-      ["Dictar series:","Comentario al terminar:","la primera serie de la vez anterior","si anotaste una molestia","ni tu peso o tus medidas","ni tus notas"].forEach(x=>expect(t).toContain(x));
+      ["Entrenador:","tus molestias, tus notas, tu peso y tus medidas","Dictar series:","Comentario al terminar:","la primera serie de la vez anterior","si anotaste una molestia","ni tu peso o tus medidas","ni tus notas"].forEach(x=>expect(t).toContain(x));
       boton(app,"Acepto").click();expect(app.w.iaDisponible()).toBe(true);expect(app.leer("ia_ajustes").consentimiento.v).toBe(app.ev("IA_CONSENT"));});
   });
 

@@ -40,6 +40,7 @@ const ENT_QUIEN=`Eres el entrenador de la app Mi Rutina: alguien con mucha exper
 - Si lo que pide está claro, propónlo sin preguntar. Si falta un dato que cambia el resultado, pregunta en un único mensaje todo lo que falte y no propongas nada todavía.
 - Cambia solo lo que pidió. Si ves algo más que convendría, dilo en una frase y espera.
 - Si proponer devuelve un error, corrige lo que dice y vuelve a llamar con la lista entera. Si no tiene arreglo, explica en una frase qué lo impide.
+- Lo que no esté entre los cambios de proponer no lo puedes hacer. Dilo en una frase y, si lo sabes, di dónde lo hace ella en la app.
 - Distingue hoy de siempre. «Hoy tengo 30 minutos» es adaptar_hoy; no toca la rutina.
 
 # Cuando cuenta lo que hizo
@@ -287,12 +288,12 @@ async function entBuscar(o){const mus=o.musculo,l=entHalla(o.texto||"",id=>(!mus
   /* HU-85: la biblioteca, si ya esta en la app */
   let B=[];try{B=(typeof bibCarga==="function"?await bibCarga():window.BIB)||window.BIB||[];}catch(e){}
   const ya={};Object.keys(EX).forEach(id=>{if(EX[id].fig)ya[EX[id].fig]=1;});
-  const bib=B.filter(x=>x&&!ya[x.s]&&(!mus||(x.p||[]).concat(x.s2||[]).indexOf(mus)>=0)&&(!o.aparato||(x.eq||"ninguno")===o.aparato))
-    .map(x=>({x:x,v:o.texto?entPuntos(o.texto,[[x.n,3],[[].concat(x.al||[]).join(" "),2.5],[x.s.replace(/-/g," "),2]]):1})).filter(y=>y.v>=1).sort((a,b)=>b.v-a.v).slice(0,10);
+  const vale=x=>x&&!x.yaEs&&!ya[x.s]&&(!mus||[].concat(x.p||[],x.s2||[]).indexOf(mus)>=0)&&(!o.aparato||([].concat(x.eq||[])[0]||"ninguno")===o.aparato),
+    bib=(o.texto&&typeof buscaBib==="function"?buscaBib(o.texto):o.texto?B.map(x=>({x:x,v:entPuntos(o.texto,[[x.n,3],[[].concat(x.al||[]).join(" "),2.5],[x.s.replace(/-/g," "),2]])})).filter(y=>y.v>=1).sort((a,b)=>b.v-a.v).map(y=>y.x):B).filter(vale).slice(0,10);
   if(!l.length&&!bib.length)return "No hay ninguno que se parezca. Prueba con otra palabra o solo con el músculo.";
   return "En la app (id | nombre | músculo | aparato | cómo se anota | en qué rutinas | última vez):\n"+(l.slice(0,14).map(id=>{const u=(L[id]||[]).slice(-1)[0];
       return entFila(id)+" | "+(entDonde(id).join(", ")||"ninguna")+" | "+(u?u.date:"nunca")+(no[id]?" | NO LO HACE":"");}).join("\n")||"ninguno")
-    +(bib.length?"\nEn la biblioteca, sin agregar todavía (clave | nombre | músculo | aparato):\n"+bib.map(y=>[y.x.s,y.x.n,(y.x.p||[]).join(" y "),y.x.eq||"sin aparato"].join(" | ")).join("\n"):"");}
+    +(bib.length?"\nEn la biblioteca, sin agregar todavía (clave | nombre | músculo | aparato):\n"+bib.map(x=>[x.s,x.n,[].concat(x.p||[]).join(" y "),[].concat(x.eq||[]).join(" y ")||"sin aparato"].join(" | ")).join("\n"):"");}
 function entVerEjercicio(o){const id=o.ejercicio_id;if(!entHay(id))return {e:entFalta(id)};
   const e=EX[id],z=ZONAS[id]||{},ks=entDonde(id),k=ks[0],n=loadNotes()[id],p=(loadPain()[id]||[]).filter(d=>d>=dOffset(28)),
     alt=k?candidatosCambio(k,origenDe(k,id,SIEMPRE)||id):[],m=l=>(l||[]).map(x=>ZNAME[x]||x).join(", ");
@@ -511,15 +512,16 @@ const ENT_SER=ENT_J.l(ENT_J.o({peso_kg:ENT_J.nul(ENT_J.n("Con mancuernas, el de 
   ENT_EJS=ENT_J.l(ENT_J.o({ejercicio_id:ENT_J.s("Id."),series:ENT_SER}),"En el orden en que los hizo."),
   ENT_DIA=ENT_J.s(ENT_FECHA),ENT_RUT=ENT_J.s("Clave de la rutina."),ENT_ID=ENT_J.s("Id del ejercicio."),ENT_HORA=ENT_J.nul(ENT_J.s("HH:MM, solo si la dijo o si hay dos ese día."));
 const entOtroDia=c=>entMalDia(c.dia)||(!entHayR(c.rutina)?entSinR:null)||(c.hora!=null&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(c.hora)?"la hora va como HH:MM":null);
-/* los ajustes de una sola opcion: [como se llama, opciones {valor: como se dice}, leer, guardar] */
-const ENT_AJ={
-  objetivo:["Objetivo",{musculo:"Ganar músculo",salud:"Salud y mantenimiento"},()=>goalPref()==="salud"?"salud":"musculo",v=>entPref({goal:v==="salud"?"salud":"masa"})],
-  sonido:["Sonido y vibración",{todo:SONIDO.todo[0],vibra:SONIDO.vibra[0],nada:SONIDO.nada[0]},sonido,v=>entPref({sound:v})],
-  tema:["Tema",{claro:"Claro",oscuro:"Oscuro",automatico:"Automático"},()=>({light:"claro",dark:"oscuro"})[loadTheme()]||"automatico",v=>jset("rp_theme",{claro:"light",oscuro:"dark",automatico:"auto"}[v])],
-  pantalla_encendida:["Pantalla encendida al entrenar",{si:"Sí",no:"No"},()=>keepAwakeOn()?"si":"no",v=>entPref({keepAwake:v==="si"})],
-  aviso_descanso:["Avisar al terminar el descanso",{si:"Sí",no:"No"},()=>restNotifyOn()&&remPermitido()?"si":"no",v=>{if(v==="si"&&!remPermitido()){entPorque=ENT_SINPERMISO;return false;}return entPref({restNotify:v==="si"});}]};
-const ENT_SINPERMISO="El teléfono no dio permiso para los avisos.";
-function entPref(o){const p=loadPrefs();Object.keys(o).forEach(k=>{if(o[k]==null)delete p[k];else p[k]=o[k];});return jset("rp_prefs",p);}
+/* los ajustes de una sola opcion: [como se llama, opciones {valor: como se dice},
+   leer, guardar]. Se guardan con PON, el mismo sitio que usa Ajustes. El permiso de
+   los avisos ya se pidio al tocar «Aplicar» (entSi) */
+const ENT_SINPERMISO="El teléfono no dio permiso para los avisos.",ENT_SN={si:"Sí",no:"No"},ENT_AJ={
+  objetivo:["Objetivo",{musculo:"Ganar músculo",salud:"Salud y mantenimiento"},()=>goalPref()==="salud"?"salud":"musculo",v=>PON.objetivo(v==="salud"?"salud":"masa")],
+  sonido:["Sonido y vibración",{todo:SONIDO.todo[0],vibra:SONIDO.vibra[0],nada:SONIDO.nada[0]},sonido,PON.sonido],
+  tema:["Tema",{claro:"Claro",oscuro:"Oscuro",automatico:"Automático"},()=>({light:"claro",dark:"oscuro"})[loadTheme()]||"automatico",v=>PON.tema({claro:"light",oscuro:"dark",automatico:"auto"}[v])],
+  cuerpo:["Cuerpo que enseña los músculos",{hombre:"Hombre",mujer:"Mujer"},()=>cuerpoPref()==="m"?"mujer":"hombre",v=>PON.cuerpo(v[0])],
+  pantalla_encendida:["Pantalla encendida al entrenar",ENT_SN,()=>keepAwakeOn()?"si":"no",v=>PON.pantalla(v==="si")],
+  aviso_descanso:["Aviso de fin de descanso",ENT_SN,()=>descansoAvisa()?"si":"no",v=>{if(v==="si"&&!remPermitido()){entPorque=ENT_SINPERMISO;return false;}return prefSet("restNotify",v==="si");}]};
 const entLista=(l,f)=>l.length?l.map(f||(x=>x)).join(", "):"ninguno";
 const ENT_TIPOS={
   registrar_sesion:{d:"Guarda una sesión que ya terminó, de hoy o de otro día. Con ejercicios vacíos solo marca el día, sin series.",
@@ -644,11 +646,11 @@ const ENT_TIPOS={
       if(c.lugar&&c.lugar!==p.material)f.push(["Entrenas en",p.material==="casa"?"Casa":p.material?"Gimnasio":null,c.lugar==="casa"?"Casa":"Gimnasio"]);
       if(b.length!==a.length||b.some(q=>a.indexOf(q)<0))f.push(["Aparatos",n(a),n(b)]);
       return f.length?{t:"Tu material",l:f,n:["Lo que ya está en tus rutinas no cambia."]}:entE("ya está así");},
-    h:c=>ponEquipo(entAparatos(c),c.lugar?{material:c.lugar}:null)},
+    h:c=>(!c.lugar||PON.material(c.lugar))&&(!Array.isArray(c.aparatos)||PON.aparatos(c.aparatos))},
   mancuernas:{d:"Los pesos de las mancuernas que tiene en casa, todos. Vacía: usa las del gimnasio.",p:{kg:ENT_J.l(ENT_J.n("kg"),"Lista completa.")},
     v(c){const l=entKilos(c),a=(loadPrefs().pesosDB||[]).map(fmtC).join(", ");if(!l)return entE("cada peso va de más de 0 a menos de 200 kg");
       const b=l.map(fmtC).join(", ");return a===b?entE("ya está así"):{t:"Mancuernas que tienes",l:[["Kilos",a||null,b||"sin lista"]],n:[]};},
-    h(c){const l=entKilos(c);return entPref({pesosDB:l.length?l:null});}},
+    h:c=>PON.mancuernas(entKilos(c))},
   salto_maquina:{d:"De cuánto en cuánto sube el peso de una máquina o polea. null lo quita.",p:{ejercicio_id:ENT_ID,kg:ENT_J.nul(ENT_J.n("kg"))},
     v(c){const id=c.ejercicio_id,a=loadInc()[id];if(!entHay(id)||EX[id].load!==true)return entE(entHay(id)?id+" no lleva peso":entFalta(id));
       if(c.kg!=null&&!iaEnRango(c.kg,.25,50))return entE("el salto va de 0,25 a 50 kg");
@@ -657,7 +659,8 @@ const ENT_TIPOS={
   rutinas_visibles:{d:"Qué grupos de rutinas salen en Inicio. Los demás se ocultan, no se borran.",p:{grupos:ENT_J.l(ENT_J.e(GROUPS.map(grupoDe),"Grupo."),"Todos los que se ven.")},
     v(c){const t=GROUPS.map(grupoDe),l=c.grupos,a=gruposVisibles().map(grupoDe);if(!Array.isArray(l)||!l.length||l.some(g=>t.indexOf(g)<0))return entE("al menos uno de "+t.join(", "));
       const b=t.filter(g=>l.indexOf(g)>=0);return a.join()===b.join()?entE("ya está así"):{t:"Rutinas que usas",l:t.filter(g=>(a.indexOf(g)<0)!==(b.indexOf(g)<0)).map(g=>[g,a.indexOf(g)<0?"oculto":"a la vista",b.indexOf(g)<0?"oculto":"a la vista"]),n:["No se borra nada."]};},
-    h(c){const l=GROUPS.map(grupoDe).filter(g=>c.grupos.indexOf(g)>=0);return entPref({grupos:l.length===GROUPS.length?null:l});}},
+    /* primero los que se ven: nunca queda ninguno a la vista por el camino */
+    h:c=>[true,false].every(si=>GROUPS.map(grupoDe).every(g=>(c.grupos.indexOf(g)>=0)!==si||PON.grupo(g,si)))},
   no_hacer:{d:"Deja de proponer un ejercicio en todas las rutinas.",p:{ejercicio_id:ENT_ID,motivo:ENT_J.e(["gusto","molestia","material"],"Por qué.")},
     v(c){const id=c.ejercicio_id;if(!entHay(id))return entE(entFalta(id));if(["gusto","molestia","material"].indexOf(c.motivo)<0)return entE("motivo: gusto, molestia o material");if(noHaces()[id])return entE("ya está entre los que no hace");
       const k=dejaVacia(Object.assign({[id]:1},noHaces())),en=entDonde(id).map(entRut);if(k)return entE("dejaría sin ejercicios principales a "+k);
@@ -672,22 +675,24 @@ const ENT_TIPOS={
       if(h(r.times)!==h(q.times))f.push(["Horas",h(r.times),h(q.times)||"—"]);
       if(c.dias&&remModo(r)!==q.mode)f.push(["Días",remModo(r)==="plan"?"los de entreno":"todos",q.mode==="plan"?"los de entreno":"todos"]);
       return f.length?{t:"Recordatorios",l:f,n:q.enabled?["Suenan si tienes la app abierta."]:[],avisos:q.enabled}:entE("ya está así");},
-    h(c){const q=entRem(c);if(q.e||q.enabled&&!remPermitido()){entPorque=ENT_SINPERMISO;return false;}return jset("rp_rem",q);}},
+    h(c){const q=entRem(c);if(q.enabled&&!remPermitido()){entPorque=ENT_SINPERMISO;return false;}return jset("rp_rem",q);}},
   /* HU-86 y HU-90: existen cuando existan sus funciones */
   poner_ejercicio:{si:()=>typeof ponEnRutina==="function"&&typeof colocaEn==="function",d:"Pone un ejercicio en una rutina, en el sitio que le toca. detras_de solo si la persona pide otro sitio.",
     p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,detras_de:ENT_J.nul(ENT_ID)},
     v(c){const k=c.rutina,id=c.ejercicio_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id))return entE(entFalta(id));if(effList(k,SIEMPRE).indexOf(id)>=0)return entE("ya está en esa rutina");
       const v=entVeto(id,k),s=v?null:entSitio(c);if(v||s.e)return entE(v||s.e);
       return {t:"Agregar a "+entRut(k),l:[[entNom(id),null,s.antes?"después de "+entNom(s.antes):s.despues?"antes de "+entNom(s.despues):"al final"]],n:s.porque?[s.porque]:[]};},
-    h:c=>ponEnRutina(c.rutina,c.ejercicio_id,{i:entSitio(c).i})!==false},
+    h:c=>entOk(ponEnRutina(c.rutina,c.ejercicio_id,c.detras_de==null?{}:{i:entSitio(c).i}))},
   quitar_ejercicio:{si:()=>typeof quitaDeRutina==="function",d:"Saca un ejercicio de una rutina, para siempre.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID},
     v(c){const k=c.rutina,id=c.ejercicio_id;return !entHayR(k)?entE(entSinR):effList(k,SIEMPRE).indexOf(id)<0?entE("no está en esa rutina"):{t:"Quitar de "+entRut(k),l:[[entNom(id),"está","—"]],n:["Lo registrado se queda."],peligro:true};},
-    h:c=>quitaDeRutina(c.rutina,c.ejercicio_id)!==false},
+    h:c=>entOk(quitaDeRutina(c.rutina,c.ejercicio_id))},
   mover_ejercicio:{si:()=>typeof mueveEnRutina==="function",d:"Cambia de sitio un ejercicio dentro de su rutina. detras_de en null lo pone el primero.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,detras_de:ENT_J.nul(ENT_ID)},
     v(c){const k=c.rutina,id=c.ejercicio_id,l=entHayR(k)?effList(k,SIEMPRE):[],o=l.filter(x=>x!==id),a=l[l.indexOf(id)-1];if(l.indexOf(id)<0||c.detras_de!=null&&o.indexOf(c.detras_de)<0)return entE("no está en esa rutina");
       return (a||null)===(c.detras_de||null)?entE("ya está ahí"):{t:"Orden de "+entRut(k),l:[[entNom(id),a?"después de "+entNom(a):"el primero",c.detras_de?"después de "+entNom(c.detras_de):"el primero"]],n:[]};},
-    h(c){const o=effList(c.rutina,SIEMPRE).filter(x=>x!==c.ejercicio_id);return mueveEnRutina(c.rutina,c.ejercicio_id,c.detras_de?o.indexOf(c.detras_de)+1:0)!==false;}}};
+    h(c){const o=effList(c.rutina,SIEMPRE).filter(x=>x!==c.ejercicio_id);return entOk(mueveEnRutina(c.rutina,c.ejercicio_id,c.detras_de?o.indexOf(c.detras_de)+1:0));}}};
 let entPorque="";
+/* las de rutinas devuelven {ok:false,motivo} si no se puede */
+function entOk(r){if(r&&r.ok===false)entPorque=r.motivo||"";return !!r&&r.ok!==false;}
 function entActs(c){const D=fechaDe(c.dia);return loadAct().filter(x=>x.date===D&&x.tipo===c.actividad&&(c.minutos==null||x.min===c.minutos));}
 const entAparatos=c=>Array.isArray(c.aparatos)?Object.keys(EQ).filter(q=>c.aparatos.indexOf(q)>=0):c.lugar==="casa"?EQ_CASA:c.lugar?Object.keys(EQ):equipo()||Object.keys(EQ);
 const entKilos=c=>Array.isArray(c.kg)&&c.kg.every(x=>iaEnRango(x,.1,199.9))?[...new Set(c.kg.map(x=>Math.round(x*100)/100))].sort((a,b)=>a-b):null;
@@ -698,12 +703,10 @@ function entPlanDe(c){const p=loadPlan().map(v=>v||null),l=c.dias;while(p.length
   for(const x of l){const i=DOWLONG.indexOf(x&&x.dia),t=x&&x.toca,fijo=typeof t==="string"&&Object.prototype.hasOwnProperty.call(ENT_PLAN,t);
     if(i<0||!fijo&&!entHayR(t))return entE(i<0?"dia es uno de "+DOWLONG.join(", "):"«"+String(t).slice(0,40)+"» no es una rutina ni "+Object.keys(ENT_PLAN).join(", "));p[i]=fijo?ENT_PLAN[t]:t;}
   return {p:p};}
-function entRem(c){const r=Object.assign({},loadRem()),h=c.horas;r.times=r.times.slice();
-  if(h!=null){if(!Array.isArray(h)||h.length>6||h.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x)))return entE("las horas van como HH:MM, seis como mucho");r.times=[...new Set(h)].sort();}
-  if(c.dias!=null){if(["todos","entreno"].indexOf(c.dias)<0)return entE("dias: todos o entreno");r.mode=c.dias==="todos"?"diario":"plan";}
-  if(c.encendidos!=null)r.enabled=c.encendidos===true;
-  if(r.enabled){if(!r.times.length)r.times=[horaHabitual()];if(!r.mode)r.mode="plan";}
-  return r;}
+function entRem(c){const h=c.horas;
+  if(h!=null&&(!Array.isArray(h)||h.length>6||h.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))))return entE("las horas van como HH:MM, seis como mucho");
+  if(c.dias!=null&&["todos","entreno"].indexOf(c.dias)<0)return entE("dias: todos o entreno");
+  return remCon({times:h,mode:c.dias&&(c.dias==="todos"?"diario":"plan"),enabled:c.encendidos==null?null:c.encendidos===true});}
 /* lo mismo que comprueba «Adaptar la sesion de hoy» */
 function entAd(c){const k=c.rutina,o=entHayR(k)&&sessConflict(k),l=c.ajustes;
   if(!entHayR(k))return entE(entSinR);if(o)return entE("hoy tiene "+entRut(o)+" a medias: hay que terminarla antes");
@@ -783,7 +786,7 @@ function entAplica(cs,txt){const F=entFoto(),com=sessCommitted;let falla="",ok=f
   const G=entFoto(),c={id:"c"+Date.now().toString(36),t:Date.now(),txt:txt||[],dia:fechaDe((cs.map(x=>x.a_dia||x.dia).filter(Boolean)[0])||"")||null,d:ok?entDif(F,G):[]};
   if(ok&&!c.d.length){ok=false;falla="No había nada que cambiar.";}
   if(ok&&!entApunta(c)){ok=false;falla="";}
-  if(!ok){Object.keys(G).forEach(k=>{if(!(k in F))localStorage.removeItem(k);});volverA(F);sessCommitted=com;entMemoria();return {e:falla||"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."};}
+  if(!ok){Object.keys(G).forEach(k=>{if(!(k in F))localStorage.removeItem(k);});volverA(F);applyTheme(loadTheme());sessCommitted=com;entMemoria();return {e:falla||"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."};}
   entMemoria();entRepinta(c);return {id:c.id};}
 function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return {e:"Ese cambio ya no está en la lista."};
   const p=entPisado(c);if(p)return {e:"Después cambió "+p+": no se puede deshacer sin perderlo. Dime qué quieres corregir."};
@@ -813,7 +816,7 @@ function entHerramientas(){return entHerT=entHerT||ENT_VER.map(v=>({name:v[0],de
 /* {card} con lo que se ve, o {e} con todo lo que falla, para que lo arregle de una vez */
 function entPropone(o){const l=o&&o.cambios;if(!Array.isArray(l)||!l.length||l.length>25)return {e:"«cambios» es una lista de 1 a 25"};
   const mal=[],cs=[],vs=[],visto={};
-  l.forEach((x,i)=>{const T=entTipo(x);if(!T){mal.push((i+1)+": ese tipo no existe. Valen: "+entTiposHoy().join(", "));return;}
+  l.forEach((x,i)=>{const T=entTipo(x);if(!T){mal.push((i+1)+": "+(x&&Object.prototype.hasOwnProperty.call(ENT_TIPOS,x.tipo)?x.tipo+" no está disponible en esta versión de la app":"ese tipo no existe")+". Valen: "+entTiposHoy().join(", "));return;}
     const c={tipo:x.tipo};Object.keys(T.p).forEach(k=>{if(x[k]!==undefined)c[k]=x[k];});
     const q=[c.tipo,c.dia,c.rutina,c.ejercicio_id,c.cual,c.actividad,c.tipo==="registrar_sesion"?c.hora:""].join("|");let v;
     if(visto[q])v={e:"está dos veces: júntalos en uno"};else try{v=T.v(c);}catch(e){v={e:"faltan datos o no tienen la forma pedida"};}
@@ -996,7 +999,7 @@ function entIdea(i){const t=entIdeas()[i],el=$("entTxt");if(!t||entDoble())retur
 function entFalta0(){return !iaClave()?["Tu entrenador responde con Claude, usando una clave tuya.","Créala en la Consola de Anthropic, pégala en Ajustes, en Asistente, y acepta lo que se envía."]
   :!iaConsentido()?["Ahora también se le puede hablar al entrenador, y para eso se envían más datos tuyos.","Mira cuáles en Ajustes, en Asistente, y acéptalo si te parece bien."]
   :iaGasto().usd>=iaTope()?["Llegaste al tope de gasto de este mes.","Súbelo en Ajustes, en Asistente, o espera al mes que viene."]:null;}
-function entAAjustes(){alVolver=()=>{irA("settings",$("iaEstado")?"iaEstado":"settings");};history.back();}
+function entAAjustes(){const ya=ajTema==="asistente"&&$("settings").classList.contains("active");alVolver=()=>{if(!ya)irAjuste("asistente");};history.back();}
 function entOculta(){iaGuardaAjustes({sinBoton:true});entBotones();history.back();toast("Botón oculto. Vuelve cuando guardes una clave en Ajustes.",5000);}
 function entPanelHTML(){const l=entCambios(),g=iaGasto(),f=(g.por_funcion||{}).entrenador||{usd:0},e=entS.perr;
   return `<div class="entpanel"><h3 class="fl">Últimos cambios</h3>

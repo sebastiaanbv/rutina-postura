@@ -126,7 +126,7 @@
      otro ejercicio. Los datos vuelven como estaban con el finally de recorrido */
   async function asistente(app,o,mira){
     localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
-    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:2,fecha:"2026-12-01"}}));
+    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:3,fecha:"2026-12-01"}}));
     const perm=app.w.iaCandidatos(o.rutina),med=id=>app.w.iaMedida(id);
     const S=(id,x)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},x);
     const series=[perm.find(id=>med(id)==="peso"),perm.find(id=>med(id)==="reps"),perm.find(id=>med(id)==="tiempo")].filter(Boolean)
