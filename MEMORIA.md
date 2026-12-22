@@ -6,7 +6,7 @@ Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo c
 ## Encargo vigente (2026-12-22)
 - Trabajar sin parar hasta el **2026-12-23 a las 15:00 de Colombia (20:00 UTC)**, en paralelo en todos los sprints y con autonomía en decisiones y publicaciones.
 - Avisar cuando haya algo que probar y cuando haga falta la clave de la API. La clave se pone solo en el teléfono: Ajustes → Asistente.
-- Reglas del repositorio de multiagentes: Construcción continua (no parar por etapa), verificador independiente sobre el diff completo antes de publicar, un commit por unidad, textos que abren con «En palabras simples», máximo 300.000 tokens de contexto. Se para solo ante una falla sin resolver tras 2 intentos o algo difícil de revertir.
+- Reglas, ya copiadas aquí (el repositorio de multiagentes está apagado y no se usa más): Construcción continua (no parar por etapa), verificador independiente sobre el diff completo antes de publicar, un commit por unidad, textos que abren con «En palabras simples», máximo 300.000 tokens de contexto. Se para solo ante una falla sin resolver tras 2 intentos o algo difícil de revertir.
 
 ## Cómo se publica
 Rama de versión `sprint/vNN` → PR a `desarrollo` → CI verde → PR a `main` → CI verde → Pages. `VERSION` cambia en el cierre; `CACHE` de `sw.js` solo si cambian los archivos que guarda.
@@ -14,20 +14,26 @@ Rama de versión `sprint/vNN` → PR a `desarrollo` → CI verde → PR a `main`
 ## Estado
 | Versión | Contenido | Estado |
 |---|---|---|
-| v42 | Sprint 8 y HU-34 | aprobada, publicándose |
-| v43 | Sprint 4 · animaciones (HU-70 a 77) | base `sprint/v43` lista; HU-71+74+31, HU-72+73, HU-75+76+77 en curso |
-| v44 | Sprint 9 · día a día (HU-31, 32, 33) | en curso |
+| v42 | Sprint 8 y HU-34 | PR #105 verde; falta el verificador de lo último y publicar |
+| v43 | Sprint 4 · animaciones (HU-70 a 77) y HU-31 | las tres ramas ya integradas en `sprint/v43`; falta revisión |
+| v44 | Sprint 9 · día a día (HU-32, 33) | `hu/33-nota` terminada y verde |
 | v45 | Sprint 10 · asistente (HU-06c a 06f) | en curso, con respuestas simuladas |
 | v46 | Sprint 11 · lecturas (HU-35 a 39) | en curso |
-| v47 | Sprint 12 · casa (HU-40 a 43) | siguiente ola |
-| v48 | Sprint 13 · estancamiento (HU-44 a 46) | siguiente ola |
-| v49 | Sprint 14 · pulido (HU-47, 48, 59, 60, 61) | siguiente ola |
-| v50 | Sprint 15 · backlog (HU-49 a 52) | siguiente ola |
+| v47 | Sprint 12 · casa (HU-40 a 43) | en curso |
+| v48 | Sprint 13 · estancamiento (HU-44 a 46) | `hu/s13-estancamiento` terminada y verde |
+| v49 | Sprint 14 · tiempo (HU-47, 48, 50, 51) | en curso |
+| v50 | Sprint 15 · avisos y fotos (HU-49, 52) | en curso |
+| última | HU-59, 60, 61 y las deudas de abajo | sin lanzar: va cuando lo demás esté integrado |
 
 Fuera de la máquina: HU-06g (consola y teléfono, lo hace el dueño) y HU-06h (intermediario; solo si se suma gente o se filtra una clave).
 
 ## Ramas de esta ola
-`hu/71-serie`, `hu/72-progreso`, `hu/75-hojas`, `hu/33-nota`, `hu/06c-asistente`, `hu/s11-lecturas`. Todas salen de `sprint/v43`.
+`hu/06c-asistente`, `hu/s11-lecturas`, `hu/s12-casa`, `hu/s13-estancamiento`, `hu/s14-tiempo`, `hu/s15-avisos-fotos`, `hu/33-nota`. Todas salen de `sprint/v43`.
+`hu/diag-marcos` era de diagnóstico y sobra: la sesión no tiene permiso para borrarla en GitHub.
+
+## Pruebas: lo aprendido
+- La suite completa corre en GitHub al subir a `sprint/**` o `hu/**`; en local, solo con filtro.
+- Con el reloj virtual Chrome puede no pintar ni un fotograma (28 s seguidos en GitHub). Lo que necesita pintar va con `test.pintado`, que corre con el reloj de verdad. Subir la espera no arregla nada.
 
 ## Pendiente de arreglar (no olvidar)
 - Una sesión partida en dos ratos (mañana y noche) guarda 240 minutos. Decidido: sumar solo los tramos con huecos de menos de 90 min. Va en la v43.
