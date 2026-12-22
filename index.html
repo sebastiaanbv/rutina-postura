@@ -7896,12 +7896,22 @@ window.addEventListener("offline",()=>iaRefresca());
    no hay quien la vuelva a guardar. En la recarga, Chromium la saca de la
    memoria de la pestana sin pasar por el service worker, y si sw.js no cambio
    no hay install: la siguiente apertura sin red se quedaba sin figuras. La
-   caja que la tiene se queda solo con ella; las demas se borran enteras */
+   caja que la tiene se queda solo con ella; las demas se borran enteras. Solo
+   las de esta app: en github.io el origen lo comparten otros repos (HU-60) */
 async function vaciarCaches(){const fig=new URL("figuras.js",location.href).href;
-  await Promise.all((await caches.keys()).map(async k=>{const c=await caches.open(k),rs=await c.keys();
+  await Promise.all((await caches.keys()).filter(k=>k.startsWith("mi-rutina-")).map(async k=>{const c=await caches.open(k),rs=await c.keys();
     if(!rs.some(r=>r.url===fig))return caches.delete(k);
     return Promise.all(rs.filter(r=>r.url!==fig).map(r=>c.delete(r)));}));}
-async function forceUpdate(b){if(b&&b.textContent!=null)b.textContent="Actualizando…";try{if("serviceWorker" in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}if(window.caches)await vaciarCaches();}catch(e){}setTimeout(()=>location.reload(),300);}
+/* HU-60: sin red, vaciar y recargar dejaba el telefono sin app hasta volver a
+   tener conexion. Se mira antes con sw.js, que no se guarda en ninguna caja: si
+   llega entero, llego de la red (index.html podria ser la copia guardada) */
+const RED_MS=10000;
+async function hayRed(){const c=new AbortController(),t=setTimeout(()=>c.abort(),RED_MS);
+  try{const r=await fetch("sw.js",{cache:"no-store",signal:c.signal});return r.ok&&(await r.text()).indexOf("mi-rutina-")>=0;}
+  catch(e){return false;}finally{clearTimeout(t);}}
+async function forceUpdate(b){const antes=b&&b.innerHTML;if(b&&b.textContent!=null)b.textContent="Actualizando…";
+  if(!await hayRed()){if(b)b.innerHTML=antes;toast("Sin conexión: la app sigue como estaba. Inténtalo cuando tengas red.",7000);return;}
+  try{if("serviceWorker" in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}if(window.caches)await vaciarCaches();}catch(e){}setTimeout(()=>location.reload(),300);}
 /* ---------- NAV / PWA ---------- */
 /* ===== boton atras del dispositivo: navegar dentro de la app ===== */
 function pushHist(st){try{history.pushState(st,"");}catch(e){}}
