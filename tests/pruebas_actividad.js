@@ -164,18 +164,24 @@
     mus:w.muscleSets(w.weekStart(3),w.today()),racha:w.recalcStreak(),pr:w.prFeed(70),postura:w.posturaSemana(),mes:w.monthSummary(w.histRows(),w.loadLogs()),
     hora:w.horaHabitual(),sug:w.suggestion(),llenar:w.rutinaParaLlenar(),idx:w.strengthIdx(null),est:w.stalled(),rutinas:w.rutinasDelTelefono(),
     objetivos:["gym_empuje","gym_tiron","salud_fuerza_a","salud_fuerza_b"].map(k=>w.effList(k).map(id=>w.todayTarget(id,k)))};};
+  /* el resumen de la semana pasada (HU-29): sus minutos si las suman, como los de
+     Progreso; todo lo demas sale igual. Sin nada hecho, el resumen es a ceros */
+  const lunesPasado=app=>app.w.masDias(app.w.wkKey(new app.w.Date()),-7);
+  const recapSinMin=app=>{const r=app.w.weekRecap(lunesPasado(app))||{hechas:0,sesiones:0,postura:0,kg:0,series:0,records:0,musculo:null};
+    return ["hechas","sesiones","postura","kg","series","dSeries","records","dRecords","musculo","peso"].map(k=>[k,r[k]==null?null:r[k]]);};
   escenario("Actividad · no es una sesión (HU-26)",F.vacio,()=>{
     [["dueño",F.dueno],["madre",F.madre],["dos años",F.dosAnos],["sin datos",F.vacio]].forEach(([nombre,juego])=>{
       test("semana, racha, adherencia, series por músculo, récords y propuesta dan lo mismo con y sin actividades ("+nombre+")",app=>{
         /* con la copia al dia: ese aviso si cuenta las actividades */
         const base=()=>Object.assign(juego(),{rp_lastexport:F.fecha(0)});
-        app.sembrar(base);const a=calculos(app),fa=app.foto();
+        app.sembrar(base);const a=calculos(app),fa=app.foto(),ra=recapSinMin(app);
         const D=base();D.rp_act=[];for(let i=0;i<60;i++)D.rp_act.push(act(i,i%2?"caminar":"bici",60,i%3?{}:{int:"intensa"}));
         app.sembrar(D);const b=calculos(app);
         Object.keys(a).forEach(k=>expect({[k]:b[k]}).toEqual({[k]:a[k]}));
         expect(sin(app.foto(),"rp_act")).toEqual(fa);
-        /* y las demas pantallas, letra por letra */
-        const pinta=()=>{tab(app,"home");const h=app.texto("#home");tab(app,"settings");return h+app.texto("#dataInfo");};
+        expect(recapSinMin(app)).toEqual(ra);
+        /* y las demas pantallas, letra por letra, con ese resumen ya cerrado */
+        const pinta=()=>{app.w.prefSet("weekRecap",lunesPasado(app));tab(app,"home");expect(app.texto("#recapCard")).toBe("");const h=app.texto("#home");tab(app,"settings");return h+app.texto("#dataInfo");};
         const con=pinta();app.sembrar(base);expect(pinta()).toBe(con);});});
   });
 

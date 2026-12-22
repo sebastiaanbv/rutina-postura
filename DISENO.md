@@ -245,6 +245,8 @@ segundo toque de uno doble cae siempre en el de la pantalla siguiente: ese botó
 ### Inicio
 Manda la **tarjeta de hoy**: superficie oscura, título a 30 px, icono de la familia y una sola acción a ancho completo, con lo demás en enlaces de texto. Debajo, en tono descendente: la racha en **una línea** con la llama en ámbar y el anillo de la semana, la semana como **riel continuo** con hoy resaltado (con la letra grande en un teléfono estrecho, cada día lleva el icono de su rutina; §10), y las rutinas en **una tarjeta por familia** con filas, azulejo de color y duración a la derecha.
 
+**La semana pasada, en una tarjeta que se cierra** (HU-29, `weekRecap`). Bajo la de hoy y con menos peso: superficie de tarjeta, letra pequeña, sin botón de acción, solo una X. «Semana pasada: 3 de 3 entrenos · 42 series (+6), 17,4 t en total · 2 récords · Isquios se quedó corto · peso medio +0,2 kg», y debajo una frase que acaba en qué hacer esta semana. Cinco datos como mucho, y el que no existe no sale. Con salud van los minutos en vez de los kg (los de Progreso: rutinas más actividades, con lo intenso por dos), y ningún músculo. Está hasta que se toca la X y vuelve el lunes siguiente; sin actividad la semana anterior no aparece, tampoco a quien empieza.
+
 Con objetivo salud la tarjeta de la racha lleva una segunda fila, separada por línea fina: «Postura: N de 7 días esta semana», los días desde el lunes con alguna rutina que no está en `GYMKEYS`. La postura no cuenta para la meta de fuerza, y en ella lo que importa es la frecuencia, no la carga.
 
 Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cerrar desde (la misma sesión, tras 3 h sin hacer nada: §9) · ya entrenaste · día de descanso. Un día sin plan, «hoy toca» es la siguiente rutina del grupo del material elegido que aún no se hizo esta semana y, hechas todas o sin material, la movilidad; en un día de descanso, «Entrenar igual» empieza la movilidad.
@@ -580,6 +582,7 @@ Lo que se celebra, y cuánto dura. Nada pasa de medio segundo.
 | Completas un ejercicio | El visto rebota, la fila destella medio segundo, encoge, y el anillo avanza |
 | Bates un récord | La propia serie se pinta en ámbar con el trofeo y qué superaste. Si además es nuevo máximo de 1RM estimado, aviso flotante con el ejercicio y la marca |
 | Terminas la rutina | Ilustración que se dibuja sola, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
+| Empieza una semana | Inicio cierra la anterior con una línea de cifras y una frase, en texto normal: ni ámbar, que ya salió al cumplirla, ni rojo si no se llegó. Si no se llegó dice cuánto se hizo, y «0 de 3» no se escribe nunca |
 | Terminas con ejercicios sin hacer | Antes, el aviso con lo que falta. Si terminas así, el anillo se dibuja solo hasta lo hecho y dice «Guardada · X de Y ejercicios»: nunca «Completada» |
 
 Un récord es una serie que **ninguna anterior domina en peso y repeticiones a la vez**. Es la misma regla del panel de progreso (`prFeed`), con sus mismas excepciones —el calentamiento no cuenta, y la primera vez que se registra un ejercicio solo marca el punto de partida—. **Progreso enseña solo los de nivel 2** (HU-68): un nuevo máximo de 1RM estimado frente a todas las series anteriores o, si el ejercicio nunca llevó peso, más reps que nunca llegando al mínimo del rango. Una repetición más con ese peso se sigue viendo en su serie y en la pantalla de fin, pero no infla la cifra del mes.
@@ -622,7 +625,25 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 
 **Recordatorios solo los días de entreno** (HU-28). Pendiente.
 
-**La semana anterior, al empezar la nueva** (HU-29). Pendiente.
+**La semana anterior, al empezar la nueva** (HU-29). Nada cerraba la semana: Inicio enseña la que
+va y Progreso compara meses.
+  - **Ninguna cuenta nueva.** `weekRecap(lunes)` junta las que ya hay: `gymSessionsByWeek` contra la
+    meta congelada en `rp_weekgoal` (sin ella, la de ahora), `muscleSets` contra `muscGoal()`, los
+    récords de Progreso (`prReales`), `ma7` para el peso y `minutosSemana`, que ahora acepta desde y
+    hasta. La suma de series y kg del resumen del mes sale a `sumaSeries` y la usan los dos.
+  - **Lo único que se guarda es la X**: `rp_prefs.weekRecap` = el lunes de la semana resumida. Viaja
+    en la copia; sin el campo (v35) la tarjeta sale y ya está.
+  - **Cinco datos.** Con masa serían seis, así que los kg van con las series, que son el mismo
+    trabajo. El peso medio pide tres pesajes en cada una de las dos semanas.
+  - **Es un cierre, no un regaño.** Menos series que la semana de antes se dice, en el mismo color;
+    menos récords no, porque un récord no se resta. Sin entrenos completos dice lo que se hizo (días
+    de postura, minutos, «1 entreno a medias») y no «0 de 3».
+  - **El músculo, de tus rutinas**: las del plan y las hechas en las cuatro últimas semanas, y solo si
+    le faltó más de una serie, como el punto débil de Progreso. Con salud no sale.
+  - La frase sigue las reglas del veredicto de Progreso: lee el objetivo y acaba en qué hacer. La meta
+    que propone es la de la semana que empieza, no la de la que acaba.
+  - **La X no deja pasar el segundo toque** (`sordo`): al irse la tarjeta, el riel de la semana sube a
+    su sitio y abría el plan de un día. El foco pasa a la tarjeta de hoy.
 
 **Ficha de cada ejercicio desde Progreso** (HU-30). Pendiente.
 

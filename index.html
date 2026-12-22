@@ -396,6 +396,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      suelta con la misma sombra: doce seguidas y ninguna destacaba. Ahora
      hay una superficie por BLOQUE y filas separadas por linea fina. */
 
+  /* la semana pasada (HU-29): superficie de tarjeta y letra pequena, para que pese
+     menos que la de hoy */
+  .recap{display:flex;align-items:flex-start;margin:var(--s3) var(--gut) 0;padding:11px 0 11px 15px;
+    background:var(--card);border-radius:var(--r-md);box-shadow:var(--sh-card)}
+  .recap .tx{flex:1;min-width:0;font-size:var(--t-sm);line-height:1.5;color:var(--tx2);font-variant-numeric:tabular-nums}
+  .recap .tx b{color:var(--tx)}
+  .recap p{margin:3px 0 0;font-size:var(--t-xs);color:var(--mut)}
+  .recap .x{flex:none;width:44px;height:44px;margin:-11px 0;border:none;background:none;color:var(--mut);cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center}
+
   /* racha: una linea en vez de tres tarjetones */
   .streak{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:var(--s3) var(--gut) 0;
     padding:13px 15px;background:var(--card);border-radius:var(--r-md);box-shadow:var(--sh-card)}
@@ -1498,6 +1508,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     </div>
     <div id="install" class="install"><span><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 17.5h2"/></svg> Instálala en tu pantalla de inicio</span><button id="installBtn">Instalar</button></div>
     <div id="todayCard"></div>
+    <div id="recapCard"></div>
     <div class="streak">
       <span class="fl"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.7 2.8 3.7 3.9 3.7 7.6a3.7 3.7 0 1 1-7.4 0c0-1.8.9-2.9 1.9-3.7.2 1.9 1 2.1 1.8 1.9 0-2.8-.9-3.7 0-5.8z"/></svg></span>
       <span class="n" id="stCount">0</span><span class="lb" id="stCountL">semanas cumplidas</span>
@@ -2633,7 +2644,7 @@ function renderHome(){
      fuerza, y en ella lo que importa es la frecuencia */
   const sp=$("stPost"),salud=goalPref()==="salud";sp.hidden=!salud;
   sp.innerHTML=salud?`Postura: <b>${posturaSemana()} de 7</b> días esta semana`:"";
-  renderTodayCard(w);renderWeek();
+  renderTodayCard(w);renderRecap(w.goal);renderWeek();
   let h=backupNag();
   (verTodas?GROUPS:gruposVisibles()).forEach(g=>{
     h+=`<div class="grouptitle">${g.title}</div><div class="rlist">`;
@@ -2647,6 +2658,61 @@ function renderHome(){
   $("routines").innerHTML=h+enlaceTodas("cambiaVerTodas()",verTodas);
   bienvenida();
 }
+
+/* ==== LA SEMANA PASADA (HU-29) ============================================
+   Al empezar una semana, Inicio cierra la anterior en una tarjeta que se va con
+   su X hasta la siguiente (rp_prefs.weekRecap = el lunes de la semana resumida).
+   Las cifras salen de lo guardado y de las mismas cuentas que Inicio y Progreso.
+   semana: su lunes, como lo da wkKey. null si esa semana no se hizo nada. */
+function masDias(f,n){const d=dlocal(f);d.setDate(d.getDate()+n);return ds(d);}
+function weekRecap(semana){const fin=masDias(semana,6),antes=masDias(semana,-7),finAntes=masDias(semana,-1),
+    en=(l,a,b)=>l.filter(x=>x.date>=a&&x.date<=b),hist=histRows(),rows=en(hist,semana,fin),act=loadAct(),
+    logs=loadLogs(),s=sumaSeries(logs,d=>d>=semana&&d<=fin);
+  if(!rows.length&&!s.sets&&!en(act,semana,fin).length)return null;
+  const salud=goalPref()==="salud",gs=jget("rp_weekgoal",{}),hechas=gymSessionsByWeek()[semana]||0,
+    s0=sumaSeries(logs,d=>d>=antes&&d<=finAntes),prs=prReales(diasDesde(antes),logs),
+    bw=loadBW(),p=ma7(bw,fin),p0=ma7(bw,finAntes),dif=(a,b)=>s0.sets?a-b:null,post={};
+  rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)<0)post[r.date]=1;});
+  const pr=en(prs,semana,fin).length;
+  return {salud:salud,hechas:hechas,meta:+gs[semana]||weekGoal(),sesiones:rows.length,postura:Object.keys(post).length,
+    min:minutosSemana(hist,act,semana,fin).total,kg:Math.round(s.vol),
+    /* contra la semana de antes; si en ella no hubo series no hay con que comparar */
+    series:s.sets,dSeries:dif(s.sets,s0.sets),records:pr,dRecords:dif(pr,en(prs,antes,finAntes).length),
+    musculo:salud||!hechas?null:musculoCorto(semana,fin,logs,en(hist,masDias(semana,-21),fin)),
+    peso:p!=null&&p0!=null?Math.round((p-p0)*10)/10:null};}
+/* el musculo al que le faltaron mas series (mas de una, como en Progreso), de los
+   que trabajan las rutinas que se usan: las del plan y las hechas en rows */
+function musculoCorto(desde,hasta,logs,rows){const v=muscleSets(desde,hasta,logs),g=muscGoal(),usa={},ks={};
+  loadPlan().concat(rows.map(r=>r.key)).forEach(k=>{if(ROUTINES[k])ks[k]=1;});
+  Object.keys(ks).forEach(k=>effList(k).forEach(id=>Object.keys(MUSC[id]||{}).forEach(m=>{usa[m]=1;})));
+  let peor=null,falta=1;
+  Object.keys(g).forEach(m=>{const f=g[m]-(v[m]||0);if(usa[m]&&f>falta){falta=f;peor=m;}});
+  return peor;}
+/* como mucho cinco datos, y el que no existe no sale. Menos series que la semana
+   de antes se dice; menos records no: un record no se resta */
+function recapDatos(r){const n=(x,a,b)=>x+" "+plural(x,a,b),dif=d=>d?" ("+(d>0?"+":"−")+Math.abs(d)+")":"",
+    minutos=n(r.min,"minuto","minutos"),l=[];
+  if(r.hechas)l.push(r.hechas+" de "+n(r.meta,"entreno","entrenos"));
+  else if(r.postura)l.push(n(r.postura,"día","días")+" de postura");
+  if(r.salud&&r.min)l.push(minutos);
+  if(r.series)l.push(n(r.series,"serie","series")+dif(r.dSeries)+(!r.salud&&r.kg?", "+tonKg(r.kg)+" en total":""));
+  if(!l.length)l.push(r.min?minutos:n(r.sesiones,"entreno a medias","entrenos a medias"));
+  if(r.records)l.push(n(r.records,"récord","récords")+dif(Math.max(0,r.dRecords)));
+  if(r.musculo)l.push(MUSCNAME[r.musculo]+" se quedó "+(r.musculo==="espalda"?"corta":"corto"));
+  if(r.peso!=null)l.push("peso medio "+(r.peso?(r.peso>0?"+":"−")+fmtC(Math.abs(r.peso))+" kg":"igual"));
+  return l;}
+/* la frase que cierra, con las reglas de veredictoFuerza: lee el objetivo, no
+   culpa y acaba en que hacer. meta: la de la semana que empieza */
+function recapCierre(r,meta){const m=meta+" "+plural(meta,"entreno","entrenos");
+  if(r.hechas<r.meta)return (r.hechas||r.series?"Lo hecho cuenta":"Moverte también cuenta")+". Esta semana: "+m+(r.salud?", sin forzar.":".");
+  if(r.salud)return "Meta cumplida. Esta semana: "+m+", que lo importante es la constancia.";
+  return "Meta cumplida. Esta semana: "+m+" y "+(r.musculo?"más series de "+MUSCNAME[r.musculo].toLowerCase():"una repetición más por serie")+".";}
+function renderRecap(meta){const k=masDias(wkKey(new Date()),-7),r=prefGet("weekRecap","")===k?null:weekRecap(k);
+  $("recapCard").innerHTML=r?`<div class="recap"><div class="tx"><b>Semana pasada:</b> ${recapDatos(r).join(" · ")}<p>${recapCierre(r,meta)}</p></div>
+    <button type="button" class="x" onclick="cierraRecap('${k}')" aria-label="Cerrar el resumen de la semana pasada">${ic("close","sm")}</button></div>`:"";}
+/* al irse la tarjeta sube el riel de la semana: el segundo toque no abre un dia */
+function cierraRecap(k){sordo();prefSet("weekRecap",k);$("recapCard").innerHTML="";
+  const b=document.querySelector("#todayCard button");if(b)b.focus({preventScroll:true});}
 
 /* ==== PRIMERA VEZ (v37, HU-58) ============================================
    Con el telefono sin nada de la app, Inicio sale tapado por dos preguntas:
@@ -6806,21 +6872,24 @@ function bars(items){let h='<div class="mbars">';
    El mes en curso contra los MISMOS dias del mes anterior (1-23 contra 1-23):
    comparar un mes a medias con uno entero siempre saldria en rojo. */
 const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+/* series y kg de los dias que cumplen dentro(fecha) */
+function sumaSeries(logs,dentro){let sets=0,vol=0;
+  Object.keys(logs).forEach(id=>(logs[id]||[]).forEach(r=>{if(!dentro(r.date))return;
+    (r.sets||[]).forEach(s=>{sets++;vol+=(s.w||0)*(s.reps||0);});}));
+  return {sets:sets,vol:vol};}
+const tonKg=x=>x>=1000?fmtC(Math.round(x/100)/10)+" t":Math.round(x)+" kg";
 function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
     cur=ds(t).slice(0,7),pd=new Date(t.getFullYear(),t.getMonth()-1,1),prev=ds(pd).slice(0,7),
     inM=(d,m)=>d&&d.slice(0,7)===m&&+d.slice(8,10)<=dia,feed=prReales(70,logs);
-  const calc=m=>{let ses=0,fz=0,sets=0,vol=0;
+  const calc=m=>{let ses=0,fz=0;
     rows.forEach(r=>{if(inM(r.date,m)){ses++;if(GYMKEYS.indexOf(r.key)>=0)fz++;}});
-    Object.keys(logs).forEach(id=>(logs[id]||[]).forEach(r=>{if(!inM(r.date,m))return;
-      (r.sets||[]).forEach(s=>{sets++;vol+=(s.w||0)*(s.reps||0);});}));
     const prs=feed.filter(p=>inM(p.date,m)).length;
-    return {ses:ses,fz:fz,sets:sets,vol:vol,prs:prs};};
+    return {ses:ses,fz:fz,prs:prs,...sumaSeries(logs,d=>inM(d,m))};};
   const a=calc(cur),p=calc(prev);if(!a.ses&&!p.ses)return "";
   const cell=(v,pv,lab,fmt)=>{const d=v-pv,f=fmt||(x=>String(x));
     return `<div class="mscell"><b>${f(v)}</b><span>${lab}</span>${pv||v?`<i class="delta ${d>=0?"up":"down"}">${d>=0?"+":"−"}${f(Math.abs(d))}</i>`:""}</div>`;};
-  const ton=x=>x>=1000?fmtC(Math.round(x/100)/10)+" t":Math.round(x)+" kg";
   return `<div class="grouptitle">${MESES[t.getMonth()][0].toUpperCase()+MESES[t.getMonth()].slice(1)} hasta hoy</div><div class="chartcard">
-    <div class="msum">${cell(a.ses,p.ses,plural(a.ses,"sesión","sesiones"))}${cell(a.sets,p.sets,plural(a.sets,"serie","series"))}${cell(a.vol,p.vol,"levantado",ton)}${cell(a.prs,p.prs,plural(a.prs,"récord","récords"))}</div>
+    <div class="msum">${cell(a.ses,p.ses,plural(a.ses,"sesión","sesiones"))}${cell(a.sets,p.sets,plural(a.sets,"serie","series"))}${cell(a.vol,p.vol,"levantado",tonKg)}${cell(a.prs,p.prs,plural(a.prs,"récord","récords"))}</div>
     <div class="cs" style="margin-top:8px">Comparado con el 1-${dia} de ${MESES[pd.getMonth()]}${a.fz?" · "+a.fz+" "+plural(a.fz,"sesión","sesiones")+" de fuerza":""}.</div></div>`;}
 /* la frase bajo el indice de fuerza. Hasta v36 hablaba siempre de masa, y con
    objetivo salud, la fuerza subiendo y el peso estable decia "sube un poco la
@@ -6884,11 +6953,12 @@ function ponerSemana(){irA("home","weekCard",".day.on");}
 function tarjetaVacia(txt,boton,antes){return '<div class="chartcard">'+(antes||'')+'<div class="cs">'+txt+'</div>'+boton+'</div>';}
 function explica(k){return '<div class="expl">'+PROG_EXPLICA[k]+'</div>';}
 
-/* HU-26: los minutos de la semana en curso, de lunes a hoy, y el unico sitio
-   donde se suman: lo que duraron las rutinas (todas, tambien postura y cuello)
-   mas las actividades anotadas, que nunca estan en el historial */
-function minutosSemana(rows,act){const desde=weekStart(0),hoy=today(),l=act.filter(x=>x.date>=desde&&x.date<=hoy),
-    ses=rows.filter(r=>r.date>=desde).reduce((a,r)=>a+r.dur,0),fuera=l.reduce((a,x)=>a+actMin(x),0);
+/* HU-26: los minutos de la semana en curso, de lunes a hoy (o de desde a hasta),
+   y el unico sitio donde se suman: lo que duraron las rutinas (todas, tambien
+   postura y cuello) mas las actividades anotadas, que nunca estan en el historial */
+function minutosSemana(rows,act,desde,hasta){desde=desde||weekStart(0);hasta=hasta||today();
+  const en=x=>x.date>=desde&&x.date<=hasta,l=act.filter(en),
+    ses=rows.filter(en).reduce((a,r)=>a+r.dur,0),fuera=l.reduce((a,x)=>a+actMin(x),0);
   return {ses:ses,fuera:fuera,total:ses+fuera,intensas:l.some(x=>x.int==="intensa")};}
 
 /* la semana en curso, de lunes a hoy: las sesiones son las de Inicio
