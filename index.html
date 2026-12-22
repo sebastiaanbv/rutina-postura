@@ -3731,20 +3731,12 @@ function delSet(id,src,ri,si,n){
   if(x)ofrecerDeshacer({id:id,src:src,ri:ri,si:si,x:x,rec:rec,k:curRoutine,orden:orden,pr:pr},foco);
   /* se guarda despues del aviso, como en deshacerSerie: si no cabe, el de
      "No cupo" queda encima. La fila se pinta ya con los records rehechos */
-  if(src==="s"){touchSess();prRecalc(id);pasoTrasBorrar(id);}
+  if(src==="s"){touchSess();prRecalc(id);}
   renderStep();
   /* el aviso se coloco con la pagina de antes de borrar: sin la fila (y,
      si era la ultima, sin el ejercicio) lo de debajo sube, y el Deshacer
      podia quedar sobre el + de "Series". Se vuelve a colocar sobre la de ahora */
   recolocaAviso();}
-/* borrada una serie del ejercicio que se ve, el paso vuelve a la primera que
-   falta: quedarse en la 4 con dos anotadas lo daba por hecho con una de menos.
-   Se apunta en el Deshacer (movio), que devuelve tambien el paso. En la sesion
-   no se escribe: al volver, primeraQueFalta llega al mismo sitio */
-function pasoTrasBorrar(id){const s=steps[stepi],n=(sessionLog[id]||[]).length;
-  if(inGuided()&&s&&s.id===id&&s.kind==="count"&&(s.setNo||1)>n+1&&deshacer.length&&vaALaSerie(id,n+1))deshacer[deshacer.length-1].movio=true;}
-function vaALaSerie(id,n){const i=steps.findIndex(x=>x.id===id&&!x.hecho&&(x.setNo||1)===n);
-  if(i<0||i===stepi)return false;stepi=i;return true;}
 /* los records de la sesion antes de borrar (HU-10), tal cual estan en
    rp_session: null si no tenia clave pr */
 function prFoto(){const sv=sessActive(curRoutine)?loadSess():null;return sv&&sv.pr?JSON.stringify(sv.pr):null;}
@@ -3791,8 +3783,6 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
      Los records siguen a sus series (HU-10): se rehacen los de cada
      ejercicio devuelto, y la serie se pinta despues, ya con su marca */
   if(ids.length){touchSess();ids.forEach(prRecalc);prComoAntes(pila);}
-  const movida=pila.find(u=>u.movio),a0=steps[stepi];
-  if(movida&&inGuided()&&a0&&a0.id===movida.id&&!vaALaSerie(a0.id,sessionLog[a0.id].length+1))llega=serieDe(stepi);
   const s=steps[stepi],u0=pila[0];
   if(inGuided()&&s&&document.querySelector("#guided .logrow")&&pila.some(u=>u.id===s.id))renderStep();
   if(foco){const l=$("sl_"+u0.id+"_"+u0.si),v=l&&l.querySelector(".v");if(v)v.focus();else enfocarGuiado();}}

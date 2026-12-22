@@ -34,20 +34,15 @@
     const desp=app.foto();return Object.keys(antes).filter(k=>k!=="rp_lastexport"&&k!=="rp_weekgoal"&&antes[k]!==desp[k]);}
 
   /* ==== borrar una serie, el repaso y la medianoche ==== */
-  escenario("Guiado · borrar una serie no deja el ejercicio a medias (v39)",F.dueno,()=>{
+  escenario("Guiado · borrar una serie, el repaso y la medianoche (v39)",F.dueno,()=>{
     const quita=(app,i)=>app.w.delSet(PB,"s",-1,i,-1),n=app=>reps(app,PB).length;
     const hasta=async(app,k)=>{abre(app);for(let i=0;i<k;i++)await registra(app);};
-    test("borrada una en la última serie, se vuelve a la que falta y el ejercicio no se da por hecho con una de menos",async app=>{
-      const D=app.w.dose(K,PB).sets;await hasta(app,D-1);expect(paso(app)).toEqual([PB,D]);
-      quita(app,0);expect(paso(app)).toEqual([PB,D-1]);
-      await registra(app);expect(paso(app)).toEqual([PB,D]);expect(app.w.isChecked(K,PB)).toBe(false);
-      await registra(app);expect(n(app)).toBe(D);expect(app.w.isChecked(K,PB)).toBe(true);
-      app.reiniciarMemoria();});
-    test("deshacer devuelve la serie y el paso donde estaba",async app=>{
-      const D=app.w.dose(K,PB).sets;await hasta(app,D-1);const antes=reps(app,PB);
-      quita(app,0);app.w.deshacerSerie();expect(reps(app,PB)).toEqual(antes);expect(paso(app)).toEqual([PB,D]);
-      quita(app,0);quita(app,0);expect(paso(app)).toEqual([PB,D-2]);
-      app.w.deshacerSerie();expect(reps(app,PB)).toEqual(antes);expect(paso(app)).toEqual([PB,D]);
+    test("borrar una, registrar otra y deshacer en el descanso no salta la serie que falta ni da el ejercicio por hecho",async app=>{
+      const D=app.w.dose(K,PB).sets;await hasta(app,D-2);quita(app,0);
+      await app.espera(320);app.$("#guided .gbtn.go").click();
+      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+      app.w.deshacerSerie();expect(n(app)).toBe(D-1);app.w.skipRest();
+      expect(paso(app)).toEqual([PB,D]);expect(app.w.isChecked(K,PB)).toBe(false);
       app.reiniciarMemoria();});
     test("borrada una, salir y «Continuar» abre esa misma serie",async app=>{
       const D=app.w.dose(K,PB).sets;await hasta(app,D-1);quita(app,0);quita(app,0);

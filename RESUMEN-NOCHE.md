@@ -6,7 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v39 · El gimnasio real y tus paseos | publicada | Modo guiado, debajo de «Registrar serie» · Calendario → «Registrar actividad» · Ajustes |
+| v39 · El gimnasio real y tus paseos | **lista, espera tu decisión** | Modo guiado, debajo de «Registrar serie» · Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
 
@@ -26,7 +26,9 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 **Cómo se comprobó:** pruebas en dos entornos y auditoría independiente de cada parte. La de los paseos frenó un fallo real: un toque doble en «Guardar» borraba lo recién guardado, también en «Registrar rutina» de la v38.
 
-**Por decidir:** cuando un ejercicio está en dos rutinas, el peso propuesto sale de la última vez en cualquiera de las dos. Ahora la pantalla lo dice. Queda pendiente si debe salir solo de la misma rutina.
+**Por qué no está publicada:** la revisión independiente la rechazó dos veces, y la regla dice que entonces se pregunta. Los fallos de la primera están corregidos y comprobados. El de la segunda venía de un arreglo añadido a última hora, y se retiró.
+
+**Por decidir también:** cuando un ejercicio está en dos rutinas, el peso propuesto sale de la última vez en cualquiera de las dos. Ahora la pantalla lo dice. Queda pendiente si debe salir solo de la misma rutina.
 
 ## v38 en palabras simples
 

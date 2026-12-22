@@ -691,10 +691,10 @@ carga en esta sesión o, sin nada hecho, lo que va delante en el orden de hoy, c
 `ZONAS` (`p` y `s`). Sin datos nuevos. El remo en máquina ya no pide dos aproximaciones en su
 indicación: va detrás del jalón, que ya calentó la espalda, y donde entra nuevo lo dice la pastilla.
 
-**Borrar una serie no deja el ejercicio a medias.** Al borrarla, el paso vuelve a la primera que falta
-(`pasoTrasBorrar`), «Deshacer» lo devuelve, y «Continuar» y la recarga llegan al mismo
+**Lo que se ve es lo que se abre.** Borrada una serie, «Continuar» y la recarga abren la primera que falta
 (`primeraQueFalta`). La fila resaltada es la que se abre también en el repaso y tras la medianoche
-(`siguienteEj`, `pasoContinuar`).
+(`siguienteEj`, `pasoContinuar`). Mover además el paso al borrar, sin salir del guiado, se probó y se
+retiró: con «Deshacer» durante el descanso saltaba la serie que faltaba. La deuda de v38 sigue abierta.
 
 **Lo que encontró la última revisión** (antes de publicar la v39).
 - Un hueco de la rutina nunca desaparece. Cambiar el curl con barra solo hoy y poner la barra «Siempre»
@@ -1056,8 +1056,9 @@ sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jer
 - «Continuar» vuelve antes al ejercicio que quedó con series de menos (`aMediasEj`) que a uno sin
   empezar, también repasando pendientes; el que se saltó a propósito, no. Y cada ejercicio propone
   lo suyo aunque se llegue a su tercera serie: heredaba el peso del anterior.
-- Quedó como deuda, cerrada en v39: borrar una serie estando en la última y registrar otra pasaba al
-  ejercicio siguiente con una de menos, y la fila resaltada podía no ser la que abre «Continuar».
+- Deuda: borrar una serie estando en la última y registrar otra pasa al ejercicio siguiente con una
+  de menos y con su visto puesto: hay que volver desde su fila. (La fila resaltada que podía no ser la
+  que abre «Continuar» se arregló en v39.)
 - Entrar en el guiado también lleva la guarda de toque doble (`bajoElDedo`): el segundo toque de
   «Continuar» caía en «Registrar serie» o en «Molestia».
 - Restaurar una copia avisa si hay una rutina a medias: se pierde aunque no haya entrenos guardados.
