@@ -560,7 +560,8 @@
       await listo(app);const v=[];app.w.colocaEn=()=>({i:4,antes:"press_banca_db",despues:"fondos_paralelas",porque:"Va con los de pecho."});
       app.w.ponEnRutina=(k,id,o)=>{v.push([k,id,o]);return {ok:false,motivo:"La rutina ya está llena."};};app.ev("entHerT=null");const antes=rp();
       await di(app,"pon pec deck",propon([P]));const t=app.texto("#entLog .entcard");expect(t).toContain("después de Press de pecho con mancuernas");expect(t).toContain("Va con los de pecho.");
-      await aplica(app);expect(v).toEqual([["gym_empuje","pec_deck",{}]]);expect(app.texto("#entLog .entcard [role=alert]")).toContain("La rutina ya está llena.");expect(cambio(antes)).toEqual([]);
+      /* la cuenta de la tarjeta la ensaya: aqui se mira lo que se llama al aplicar */
+      v.length=0;await aplica(app);expect(v).toEqual([["gym_empuje","pec_deck",{}]]);expect(app.texto("#entLog .entcard [role=alert]")).toContain("La rutina ya está llena.");expect(cambio(antes)).toEqual([]);
       app.w.ponEnRutina=(k,id)=>{const e=app.leer("rp_extras")||{};(e[k]=e[k]||[]).push(id);app.w.jset("rp_extras",e);return {ok:true};};
       await aplica(app);expect(app.leer("rp_extras").gym_empuje).toEqual(["pec_deck"]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
   });
