@@ -3369,10 +3369,12 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   const s=steps[stepi];useSessionLog(curRoutine);
   const w=(s.load===true?curW:0),pr=isPR(s.id,w,curReps);
   const rec={w:w,reps:curReps,t:Date.now()};if(curRir!=null)rec.rir=curRir;curRir=null;
-  (sessionLog[s.id]=sessionLog[s.id]||[]).push(rec);
+  const lista=(sessionLog[s.id]=sessionLog[s.id]||[]),i=lista.push(rec)-1;
   touchSess(stepi);
   try{if(navigator.vibrate)navigator.vibrate(18);}catch(x){}
-  if(pr)markPR(s.id,w,curReps,sessionLog[s.id].length-1);
+  /* pasada la medianoche, touchSess cierra la sesion de ayer con esta serie
+     dentro y vacia la memoria: el record no se marca en la de hoy, que no la tiene */
+  if(pr&&(sessionLog[s.id]||[])[i]===rec)markPR(s.id,w,curReps,i);
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
      que habia pasado algo era una vibracion de 18 ms, que con el movil apoyado
      en el banco no se nota. El boton se convierte en visto y solo entonces

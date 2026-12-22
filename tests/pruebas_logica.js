@@ -633,6 +633,51 @@
       ["2026-01-01","2026-03-08","2026-11-01","2026-12-31","2024-02-29","2027-01-01"].forEach(s=>
         expect(app.w.ds(app.w.dlocal(s))).toBe(s));
       expect(app.w.ds(app.w.dlocal(app.w.today()))).toBe(F.fecha(0));});
+    /* el reloj de las pruebas (lib.js y prelude.js): hoy a las 12:00 locales
+       sea la hora que sea al correrlas, el mismo en el arnes y en la app, y
+       avanzando. La prueba que necesita otra hora la pone ella */
+    test("reloj de las pruebas: el arnés y la app marcan hoy a las 12:00, no la hora de la corrida, salvo que la prueba ponga la suya",async app=>{
+      expect([new Date().getHours(),new app.w.Date().getHours()]).toEqual([12,12]);
+      expect(Math.abs(app.w.Date.now()-Date.now())).toBeLessThan(1000);
+      expect(app.w.today()).toBe(F.fecha(0));
+      const t0=Date.now(),a0=app.w.Date.now();await app.espera(50);
+      expect([Date.now()>t0,app.w.Date.now()>a0]).toEqual([true,true]);
+      await app.enZona("UTC",()=>{expect([new app.w.Date().getHours(),app.w.today()]).toEqual([23,"2026-11-04"]);},"2026-11-04T23:59:30Z");
+      expect(Pruebas.conReloj("UTC","2026-10-01T00:05:00Z",()=>[new Date().getHours(),F.fecha(0)])).toEqual([0,"2026-10-01"]);
+      expect(new Date().getHours()).toBe(12);});
+    /* dias de calendario con cambio de hora: de medianoche local a medianoche
+       local hay 23 o 25 h, y un dia sin medianoche (Santiago, 6 de septiembre
+       de 2026) empieza a la 01:00. Math.floor cuenta un dia de menos en los
+       de 23 h; Math.round, no. La verdad, con las fechas leidas en UTC */
+    test("diasEntre con cambio de hora (Madrid, Santiago de Chile, Nueva York): días de calendario, donde Math.floor fallaría",async app=>{
+      const utc=s=>{const p=s.split("-").map(Number);return Date.UTC(p[0],p[1]-1,p[2]);};
+      const casos={
+        "Europe/Madrid":[["2026-03-28","2026-03-29"],["2026-03-29","2026-03-30"],["2026-03-28","2026-04-04"],
+          ["2026-10-24","2026-10-25"],["2026-10-25","2026-10-26"],["2026-10-20","2026-11-03"],["2026-01-01","2027-01-01"]],
+        "America/Santiago":[["2026-04-04","2026-04-05"],["2026-04-01","2026-04-08"],["2026-09-05","2026-09-06"],
+          ["2026-09-06","2026-09-07"],["2026-09-05","2026-09-07"],["2026-08-31","2026-09-14"]],
+        "America/New_York":[["2026-03-07","2026-03-08"],["2026-03-08","2026-03-09"],["2026-03-01","2026-03-15"],
+          ["2026-10-31","2026-11-01"],["2026-11-01","2026-11-02"],["2026-10-26","2026-11-09"]]};
+      /* los pares de horas justas (24 h por dia): el resto cruza un dia de 23 o 25 h */
+      const justos={
+        "Europe/Madrid":["2026-03-28>2026-03-29","2026-10-24>2026-10-25","2026-01-01>2027-01-01"],
+        "America/Santiago":["2026-09-05>2026-09-06"],
+        "America/New_York":["2026-03-07>2026-03-08","2026-10-31>2026-11-01"]};
+      /* y en los que floor se queda corto: los que cruzan el dia de 23 h */
+      const cortos={
+        "Europe/Madrid":["2026-03-29>2026-03-30","2026-03-28>2026-04-04"],
+        "America/Santiago":["2026-09-06>2026-09-07","2026-09-05>2026-09-07","2026-08-31>2026-09-14"],
+        "America/New_York":["2026-03-08>2026-03-09","2026-03-01>2026-03-15"]};
+      for(const z of Object.keys(casos))await app.enZona(z,()=>{
+        const floor=[],enteros=[];
+        casos[z].forEach(([a,b])=>{const cal=(utc(b)-utc(a))/864e5,crudo=(app.w.dlocal(b)-app.w.dlocal(a))/864e5;
+          expect([z,a,b,app.w.diasEntre(a,b)]).toEqual([z,a,b,cal]);
+          expect([z,a,b,app.w.diasEntre(b,a)]).toEqual([z,a,b,-cal]);
+          if(Math.floor(crudo)!==cal)floor.push(a+">"+b);
+          if(crudo===cal)enteros.push(a+">"+b);});
+        /* la zona emulada tiene de verdad sus cambios de hora */
+        expect([z,enteros]).toEqual([z,justos[z]]);
+        expect([z,floor]).toEqual([z,cortos[z]]);});});
     test("wkKey: la semana empieza el lunes, el domingo es del lunes anterior",app=>{
       const k=s=>app.w.wkKey(app.w.dlocal(s));
       expect([k("2026-09-21"),k("2026-09-23"),k("2026-09-27"),k("2026-09-28")]).toEqual(["2026-09-21","2026-09-21","2026-09-21","2026-09-28"]);});

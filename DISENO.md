@@ -906,6 +906,29 @@ volver a 12. El `test.skip` que lo fijaba pasa a prueba normal.
   mantener esas reps y hacerlo más difícil, y seguirla marcaba «Estancado» en masa (15 y luego
   tres veces 14 en las flexiones en la pared). Lo que declara carga, aunque vaya a 0 kg, no entra.
 
+Plataforma, de la revisión cruzada (sin historia propia; nada cambia en los datos ni en las claves):
+
+- **La versión nueva llega también con mala señal.** `redPrimero` (`sw.js`) descargaba la
+  navegación con la petición del navegador, que va atada a la página: servida la copia a los 3 s,
+  el navegador puede soltarla y la descarga se cortaba, así que con mala señal la caché no se
+  renovaba nunca. Ahora la navegación se pide por su URL, con `cache:"no-cache"` (que la caché HTTP
+  de GitHub Pages, 10 min, no devuelva la de antes) y el `redirect` de la navegación; el manifest
+  sigue igual. Prueba en `tests/pruebas_sw.js` con la petición del navegador que se suelta.
+- **Registrar justo pasada la medianoche** cerraba la sesión de ayer dentro de `touchSess` y vaciaba
+  la memoria; `logSet` leía después el número de la serie de una lista que ya no estaba y un récord
+  daba `TypeError`. Ahora lo toma antes y marca el récord solo si la serie sigue en la sesión; la
+  serie se queda en la de ayer, como antes. Prueba en `tests/pruebas_datos.js`.
+- **El reloj de las pruebas marca las 12:00.** El arnés (`lib.js`) y la app (`prelude.js`, con el
+  mismo desfase) marcan hoy a las 12:00 locales y avanzan desde ahí; la prueba que necesita otra
+  hora la pone ella. Anclado a las 00:00:30 y a las 23:59 solo falla la prueba del propio reloj.
+- **`run.py`:** 900 s de reloj virtual (antes 240; el arnés gasta unos 132) y 600 s reales por
+  navegador (la CI da 15 min). El resumen dice «reloj virtual X de Y s», avisa al pasar el 70 %,
+  lista lo que no llegó a correr si el arnés no termina y, tras agotar el tiempo real, no prueba
+  otro navegador. Pruebas sin navegador en `tests/pruebas_run.py`, que la CI corre antes.
+- **`diasEntre` con cambio de hora:** ya usaba `Math.round`. Una prueba en Madrid, Santiago de Chile
+  y Nueva York lo fija con los días de 23 h, donde `Math.floor` contaría uno de menos (cambiado a
+  `floor`, falla).
+
 ### Cerrado en v36
 
 Sprint 1, «Datos honestos»: que lo que la app propone, guarda y cuenta sea verdad —la carga que
