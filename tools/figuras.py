@@ -52,7 +52,9 @@ FOTOS = {
     "plank-shoulder-tap": "23:3", "push-up-shoulder-tap": "12",
     # quieta, la postura del medio no dice que ejercicio es
     "bird-dog": "123:1", "cossack-squat": "123:1", "lateral-lunge": "123:1", "leg-swings-stretch": "123:1",
-    "arm-circles": "123:1", "banded-dead-bug": "123:1", "skater-hop": "123:1",
+    "banded-dead-bug": "123:1", "skater-hop": "123:1",
+    # el primero lleva flechas que en pequeño parecen una barra con discos
+    "arm-circles": "123:2",
     # en el orden del recorrido
     "seated-knee-tuck": "231:1", "stability-ball-hamstring-curl": "132:2",
     # sostenes: no se mueven, y basta la postura buena

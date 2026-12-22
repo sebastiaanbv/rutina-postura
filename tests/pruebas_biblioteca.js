@@ -108,6 +108,8 @@
       Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{const s=app.w.figuraPara({nombre:EX[id].name,p:Z[id].p,eq:Z[id].eq});if(s)n++;
         /* «Remo con banda» a secas es el de pie; el de la app se hace sentado */
         if(s&&id!=="remo_banda"&&!igual(s,FS[id]))mal.push([id,s]);});
+      /* su unico dibujo va en otro sentido: antes el mapa que enseñarlo mal */
+      ["cruce_poleas","pec_deck_inverso","balanceo_pierna_lateral"].forEach(id=>expect([id,FS[id],/<svg/.test(app.w.zonaSVG(id,"mini")),app.w.figuraFila(id)===app.w.zonaSVG(id,"mini")]).toEqual([id,undefined,true,true]));
       expect(mal).toEqual([]);expect(n).toBeGreaterThan(55);});
   });
 

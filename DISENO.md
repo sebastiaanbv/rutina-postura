@@ -3778,11 +3778,11 @@ funcionaba.
 
 **La cuarta no fue dibujar mejor: fue dejar de dibujar.** Las figuras son de
 [workout-guide](https://github.com/bryllim/workout-guide) (Bryl Lim, derivadas de Everkinetic),
-CC BY-SA 4.0, con crédito en Ajustes y en `LICENSE`. Cubren 68 de los 91: los de cuello y cara y
+CC BY-SA 4.0, con crédito en Ajustes y en `LICENSE`. Cubren 67 de los 91: los de cuello y cara y
 los drills propios de esta rutina no existen en ningún catálogo, y ahí el panel cae al mapa.
 **El dibujo manda sobre el nombre** (HU-85): el catálogo trae unos cuantos que no son lo que dicen.
-Por eso el cruce de poleas de abajo hacia arriba y el pec deck inverso se quedan con el mapa: su
-dibujo iba en el sentido contrario, y una animación equivocada enseña mal.
+Por eso el cruce de poleas de abajo hacia arriba, el pec deck inverso y el balanceo lateral de
+pierna se quedan con el mapa: su dibujo iba en otro sentido, y una animación equivocada enseña mal.
 
 El mapa cubre los 91 sin excepción, porque es geometría plana: no tiene forma de quedar mal. Por
 eso es el suplente en la lista y el acompañante en la ficha, y por eso los que no tienen ilustración no
