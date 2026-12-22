@@ -631,6 +631,9 @@ en Inicio y en cada hoja, y al revés.
 app sin recibir toques 600 ms después de guardar desde una hoja. El aviso de hacer una copia cuenta
 también las actividades.
 
+Publicar v39: `VERSION` pasa a «v39 · tus paseos y solo tus rutinas» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
+
 ### Cerrado en v38
 
 El asistente con Claude, con su estudio de factibilidad en `docs/ia-claude.md`: tres historias que
