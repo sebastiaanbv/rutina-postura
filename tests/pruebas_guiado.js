@@ -304,6 +304,14 @@
       app.w.delSet(PB,"s",-1,0,-1);
       const b=app.$$("#guided .exact").find(x=>x.textContent.indexOf("Seguir con")>=0);expect(!!b).toBe(true);
       await app.espera(320);b.click();expect(paso(app)[0]).toBe(PD);app.reiniciarMemoria();});
+    test("si la versión corta deja fuera al nuevo, no se ofrece «Seguir con» él; al volver a la completa, sí",async app=>{
+      const sigue=()=>app.$$("#guided .exact").find(x=>x.textContent.indexOf("Seguir con")>=0),
+        corrige=()=>{app.w.startRoutine(PB);expect([paso(app)[0],app.texto("#guided .hechonota")]).toEqual([PB,"Hoy lo cambiaste por otro: estas series se quedan aquí."]);};
+      abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);
+      const s=app.leer("rp_session");s.recorte={min:30,quitar:[PB],series:{}};localStorage.setItem("rp_session",JSON.stringify(s));
+      expect(ids(app,K)).not.toContain(PD);corrige();expect(!!sigue()).toBe(false);
+      expect(app.w.ponRecorte(K,0)).toBe(true);corrige();const b=sigue();expect(!!b).toBe(true);
+      await app.espera(320);b.click();expect(paso(app)[0]).toBe(PD);app.reiniciarMemoria();});
     test("cambiar dos veces y volver al original: cada serie sigue en el suyo y se sigue donde se iba",async app=>{
       abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);await registra(app,40,12);
       await cambia(app,"flexiones",SOLO);expect(paso(app)).toEqual(["flexiones",1]);

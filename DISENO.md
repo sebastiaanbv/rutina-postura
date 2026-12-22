@@ -791,6 +791,11 @@ algo inyectado llegara a correr, que no la pueda mandar a cualquier sitio.
   - **Las pruebas la llevan puesta**: cualquier choque es un error de la prueba. `run.py` solo añade
     `'unsafe-eval'` a la copia que sirve, porque el arnés lee la app con `eval`.
 
+**Dos detalles de la v46.** «Volver a la de siempre» trae el original también si se cambió A por B y luego se quitó
+B: primero vuelve lo quitado y después se deshacen los cambios; antes dejaba B y decía que era la de siempre. Y en
+lo que hoy se cambió por otro, «Seguir con B» solo sale si B está en los pasos de hoy: con la versión corta podía
+haber quedado fuera, y el botón no hacía nada.
+
 ### Cerrado en v46
 
 **«Tengo 30 minutos»** (HU-47). Con poco tiempo se saltaban ejercicios al azar, casi siempre los del

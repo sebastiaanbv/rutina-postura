@@ -3899,9 +3899,12 @@ function adaptaHoy(k,p){const foto=fotoClaves(["rp_session","rp_swaps"]),
       mete(a,"series",p.por,p.series<dose(k,p.por).sets?p.series:null);});}
   else if(ok)ok=pon(a=>mete(a,p.a,p.id,p.a==="quitar"?1:p.series));
   if(!ok)volverA(foto);return ok;}
-/* «Volver a la de siempre»: lo ya hecho se queda, tambien lo de un cambiado */
+/* «Volver a la de siempre»: lo ya hecho se queda, tambien lo de un cambiado.
+   Primero vuelve lo quitado: un sustituto que tambien se quito no esta en su
+   hueco, y su cambio no se deshacia */
 function sinAdaptar(k){const a=adaptDe(k),c=campoSess(a,"cambiar"),foto=fotoClaves(["rp_session","rp_swaps"]),
-    ok=Object.keys(c).every(o=>!(Array.isArray(c[o])&&EX[c[o][0]]&&ocupa(k,o)===c[o][1])||cambiaEj(k,o,c[o][0],true))
+    ok=conLista(s=>{if(s)ponSess(s,"adapt",m=>{delete m.quitar;});return !s||jset("rp_session",s);})
+      &&Object.keys(c).every(o=>!(Array.isArray(c[o])&&EX[c[o][0]]&&ocupa(k,o)===c[o][1])||cambiaEj(k,o,c[o][0],true))
       &&conLista(s=>{if(s){if(a.otra)s.adapt={otra:1};else delete s.adapt;return jset("rp_session",s);}return true;});
   if(!ok){volverA(foto);toast("No cupo en el teléfono: la sesión sigue adaptada. Libera espacio y vuelve a intentarlo.",7000);return;}
   /* lo propuesto se puede volver a aplicar sin pedirlo otra vez */
@@ -4045,7 +4048,8 @@ function accionesEj(s){const k=curRoutine;
   /* borradas sus series, su fila ya no esta, pero su hueco sigue apuntado */
   if(s.hecho){const f=filasDe(k),x=f.find(y=>y.id===s.id),o=x?huecoDe(x):campoSess(sesionDe(k),"cambiados")[s.id]||huecoDe(f.find(y=>y.por===s.id)||{}),a=o?ocupa(k,o):null;
     return `<div class="hechonota">${noHaces()[s.id]?"Está entre los que no haces":a===s.id?"Hoy lo hiciste aparte de la rutina":"Hoy lo cambiaste por otro"}: estas series se quedan aquí.</div>`
-      +(a&&a!==s.id?`<div class="exacts"><button class="exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button></div>`:"");}
+      /* si la version corta dejo fuera al nuevo, no hay adonde ir */
+      +(a&&a!==s.id&&pasoDe(steps,a)>=0?`<div class="exacts"><button class="exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button></div>`:"");}
   const o=origenDe(k,s.id);
   return `<div class="exacts">${o&&opcionesCambio(k,o).length>1?`<button class="exact" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","xs")} Cambiar ejercicio</button>`:""}
     ${trasDejar(k,s.id)?`<button class="exact" onclick="bajoElDedo();guidedDejar()">${ic("clock","xs")} Dejar para después</button>`:""}

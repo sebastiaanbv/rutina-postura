@@ -1713,6 +1713,19 @@
       app.ev("iaCierreT=-Infinity");libre(app);boton(app,"Volver a la de siempre","#routine").click();
       expect(app.w.ponRecorte(K,0)).toBe(true);expect(ejes(app)).toContain(x.id);expect(ejes(app)).not.toContain(por);expect(app.$("#routine .adaptada")).toBe(null);});
 
+    test("cambiado y luego quitado el nuevo, «Volver a la de siempre» trae el original; si no cabe, todo sigue como estaba",async app=>{
+      await enSesion(app);const antes=ejes(app);
+      expect(app.w.adaptaHoy(K,{a:"cambiar",id:TS,o:TS,por:TD,series:3})).toBe(true);expect(app.w.adaptaHoy(K,{a:"quitar",id:TD,o:TS})).toBe(true);
+      expect(ejes(app)).not.toContain(TD);expect(ejes(app)).not.toContain(TS);app.w.openRoutine(K,true);
+      const vuelve=()=>{app.ev("iaCierreT=-Infinity");libre(app);boton(app,"Volver a la de siempre","#routine").click();},foto=app.foto();
+      const P=app.w.Storage.prototype,orig=P.setItem;let n=0;
+      /* falla a mitad: la segunda vez que se guarda la sesion */
+      P.setItem=function(k,x){if(k==="rp_session"&&++n===2)throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,x);};
+      try{vuelve();}finally{P.setItem=orig;}
+      expect(n).toBeGreaterThan(1);expect(app.texto("#toast")).toContain("la sesión sigue adaptada");expect(app.foto().rp_session).toEqual(foto.rp_session);
+      vuelve();expect(app.texto("#toast")).toBe("Hoy, tu rutina de siempre.");
+      expect(ejes(app)).toEqual(antes);const s=app.leer("rp_session");expect([s.adapt,s.swapHoy]).toEqual([undefined,undefined]);expect(app.$("#routine .adaptada")).toBe(null);});
+
     test("con molestia y las series ya subidas, bajar a la cifra de siempre queda en esa cifra",async app=>{
       await enSesion(app,conIA(F.dueno,null,{rp_pain:{[PB]:[f(1)]}}));const base=app.w.dose(K,PB).sets;app.w.ensureSess(K,"guided");
       const s=app.leer("rp_session");s.dosis={[PB]:base+1};localStorage.setItem("rp_session",JSON.stringify(s));expect(dosis(app,PB).sets).toBe(base+1);
