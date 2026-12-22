@@ -26,7 +26,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **Un color, un significado:** el rojo solo borra y el ámbar solo celebra, avisa de la racha o descansa. No llegar a un objetivo ya no se pinta como un error.
 - **Más rápida con mucho historial:** con tres años de datos, registrar una serie o pasar al siguiente ejercicio ya no se nota.
 - **Más difícil de romper:** un dato dañado se aparta sin llevarse la pantalla ni la copia, y actualizar no deja la app a medias.
-- **La clave del asistente, mejor guardada:** la app solo puede hablar con la API de Claude, con nadie más.
+- **La clave del asistente, más protegida:** las conexiones de la app solo pueden ir a la API de Claude. Es una barrera más, no una garantía.
 - **Las cifras cuadran:** una sesión a medias ya no cuenta como entreno en Progreso (en Inicio no contaba), así que ese porcentaje puede bajar. El final dice cuántos ejercicios se saltaron.
 - **Equilibrio:** si con los ojos cerrados no hay firmeza, se vuelve a los ojos abiertos con un toque, y la app no lo vuelve a subir sola.
 
