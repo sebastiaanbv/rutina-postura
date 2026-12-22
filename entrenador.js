@@ -1089,7 +1089,8 @@ function entPinta(abajo){const S=entS,log=$("entLog");if(!S||!log)return;
     if(red)h+=`<div class="caveatbox" role="status">${ic("alert","xs")} Sin conexión. Podrás escribirle cuando vuelva internet; lo ya aplicado se puede deshacer igual.</div>`;}
   if(log._h!==h){const y=log.scrollTop;cuidaFoco(null,"entLog");log.innerHTML=log._h=h;log.scrollTop=y;}
   $("entPie").hidden=S.panel||!!no;entBoton();
-  if(abajo){const u=S.vista[S.vista.length-1],c=!S.fase&&u&&(u.q==="prop"||u.q==="ent")?log.children[log.children.length-(u.q==="prop"&&u.m?2:1)]:null;
+  if(abajo&&!S.vista.length)log.scrollTop=0;
+  else if(abajo){const u=S.vista[S.vista.length-1],c=!S.fase&&u&&(u.q==="prop"||u.q==="ent")?log.children[log.children.length-(u.q==="prop"&&u.m?2:1)]:null;
     /* una respuesta larga se lee desde su principio, no desde el final */
     log.scrollTop=c&&log.scrollHeight-c.offsetTop>log.clientHeight?c.offsetTop-log.offsetTop-8:log.scrollHeight;}}
 function entPintaPaso(){const p=$("entPaso");if(p)p.textContent=entS.paso;}

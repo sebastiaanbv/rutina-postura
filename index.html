@@ -1762,7 +1762,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      en dos filas (ejercicio y sus cifras) que se parten antes de pisarse. El
      ejercicio se cambia con una lista y no con un <select>: los nombres
      largos no caben en uno a 320 px con la letra grande */
-  #iaDictarBox{margin:0 var(--gut);display:flex;flex-wrap:wrap;gap:0 var(--s2)}
+  #iaDictarBox{break-inside:avoid;display:flex;flex-wrap:wrap;gap:0 var(--s2)}
   #iaDictarBox:empty{display:none}
   /* sesion adaptada solo por hoy (HU-06e) */
   .adaptada{margin:var(--s2) var(--gut) 0;font-size:var(--t-sm);line-height:1.4;color:var(--tx2);overflow-wrap:break-word}
@@ -5248,7 +5248,7 @@ function routineProgressHTML(k){const a=routineAvance(k);return ringSVG(a.p,46)+
 function routineHead(k,r){const rc=recorteDe(sesionDe(k));
   return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl${r.name.length>9?" larga":""}" tabindex="-1">${esc(r.name)}</h1>${entIco()}<div id="routProg" class="rring" role="img" aria-label="${hechosDicho(routineAvance(k).t)}">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min${rc?" · Recortado hoy":""}${rc||opcionesRecorte(k).length?` <button type="button" class="chip menost" id="menosT" onclick="openRecorte('${k}')">${ic("clock","xs")} ${rc?"Cambiar el tiempo":"¿Menos tiempo?"}</button>`:""}</div>
-    ${adaptHTML(k)}<div id="iaDictarBox">${iaBotonDictar()}</div>
+    ${adaptHTML(k)}
     <div class="exwrap">`;}
 /* La tarjeta ya no despliega nada: tocarla mete DENTRO del ejercicio, que es
    donde estan los pasos, la figura, el video, la curva y el ajuste de series.
@@ -5302,7 +5302,8 @@ function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,fin=
     +ocultosHTML(k,b.ocu,!en.length)+fueraHoyHTML(k)
     +(orden?`<div class="last ordena"><span>${esc(orden)}</span><button type="button" class="exact" onclick="verOrden('${k}')">Ordenar</button></div>`:"")
     +`<button class="addexbtn" onclick="openAddEx('${k}')">${ic("plus","sm")} Agregar ejercicio</button>
-    <button type="button" class="minibtn edabre" onclick="openEditor('${k}')">${ic("list","xs")}<span>Editar rutina</span></button>`;}
+    <button type="button" class="minibtn edabre" onclick="openEditor('${k}')">${ic("list","xs")}<span>Editar rutina</span></button>
+    <div id="iaDictarBox">${iaBotonDictar()}</div>`;}
 /* HU-18: los excluidos sin alternativa. Siempre se ve cuantos son y que series se
    van; con «ver», cuales, y ahi mismo se devuelven o se elige otro. abre: en una
    rutina que se quedo sin nada, abiertos y diciendo que hacer */
@@ -8593,7 +8594,7 @@ function iaEstadoTexto(){
   if(!iaConsentido())return iaAjustes().consentimiento?"Apagado: cambió lo que se envía. Revísalo y acéptalo otra vez.":"Apagado: falta que aceptes lo que se envía.";
   if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
   if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
-  return "Listo. Lo encuentras como «Entrenador» en la barra de abajo y en cada rutina, como «Dictar series» y «Adaptar la sesión de hoy» en la pantalla de cada rutina, como «Preguntar una duda» en «Cómo se hace» de cada ejercicio, como «Comentario del asistente» al terminar"+(iaRevActiva()?" y como «Revisión de la semana» en Progreso, cuando hay dos semanas de registros.":".");}
+  return "Listo. Lo encuentras como «Entrenador» en la barra de abajo y en cada rutina, como «Dictar series» y «Adaptar la sesión de hoy» al final de cada rutina, como «Preguntar una duda» en «Cómo se hace» de cada ejercicio, como «Comentario del asistente» al terminar"+(iaRevActiva()?" y como «Revisión de la semana» en Progreso, cuando hay dos semanas de registros.":".");}
 /* como esta, en negrita; lo que hay que hacer o donde se encuentra, detras */
 function iaEstadoHTML(){const t=iaEstadoTexto(),i=(t+" ").indexOf(". ")+1;return `<b>${esc(t.slice(0,i))}</b>${esc(t.slice(i))}`;}
 /* lo que envia cada funcion, tal como se acepta: si aqui cambia algo, sube IA_CONSENT */
@@ -8764,6 +8765,9 @@ function iaEsquemaDictar(perm){const nul=t=>({type:[t,"null"]});
    lo da por hecho sin guardar cifras, y aqui igual: se marca como hecho */
 function iaRegistrable(id){const e=EX[id]||{};return (e.type==="reps"||e.type==="reps_side")&&(e.load===true||e.load===false);}
 function iaVozCtor(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
+/* al pie de la rutina, con lo de editarla: arriba el unico acceso es el entrenador, que
+   tambien sabe hacer las dos. Se quedan porque gastan unas cinco veces menos que una
+   charla y tienen su rejilla para corregir */
 function iaBotonDictar(){return (iaDisponible()&&ROUTINES[curRoutine])
   ?`<button class="minibtn" onclick="iaDictarAbrir()">${ic("mic","sm")} Dictar series</button>${
     iaPuedeAdaptar(curRoutine)?`<button class="minibtn" onclick="iaAdAbrir()">${ic("swap","sm")} Adaptar la sesión de hoy</button>`:""}`:"";}
