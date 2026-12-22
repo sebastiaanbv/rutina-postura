@@ -373,10 +373,20 @@
       for(const id of t){const k=Object.keys(R).find(k=>R[k].list.indexOf(id)>=0),D=F.madre();if(!k&&!Object.keys(R).some(k=>(R[k].extras||[]).indexOf(id)>=0))continue;
         const kk=k||Object.keys(R).find(k=>(R[k].extras||[]).indexOf(id)>=0);if(!k)D.rp_extras={[kk]:[id]};delete D.rp_session;delete D.rp_doses;
         await abre(app,()=>D,kk,id);expect({[id]:app.ev("steps[stepi].seconds")}).toEqual({[id]:app.w.progDose(kk,id).holdSec});
-        inicia(app);expect({[id]:!!app.$("#pareT")}).toEqual({[id]:EX[id].type!=="cardio"});
-        if(EX[id].type==="cardio")expect(app.w.getComputedStyle(app.$("#guided .gpie")).display).toBe("none");
+        inicia(app);expect({[id]:app.texto("#guided .gpie")}).toEqual({[id]:"Paré antes"});
         await acaba(app);expect({[id]:(holds(app,id)||[]).length}).toEqual({[id]:EX[id].type==="cardio"?0:1});app.w.clearTimer();}
       expect(errores(app)).toBe(n0);app.reiniciarMemoria();});
+    /* la caminadora abre cada dia de gimnasio: con la cuenta en marcha no habia forma de darla por hecha */
+    test("la caminadora también se para antes: queda hecha y se pasa al siguiente, sin anotar nada; un toque sin querer vuelve a «Iniciar»",async app=>{
+      for(const [k,id] of [["gym_empuje","caminadora"],["salud_fuerza_a","marcha_sitio"]]){await abre(app,F.vacio,k,id);const l=app.w.effList(k),sig=l[l.indexOf(id)+1];
+        inicia(app);app.calma();quedan(app,app.ev("steps[stepi].seconds")*1000-300);app.$("#pareT").click();
+        expect([id,app.ev("steps[stepi].id"),app.ev("tId"),!!app.$("#startT"),app.w.isChecked(k,id)]).toEqual([id,id,null,true,false]);
+        /* el segundo toque de «Iniciar» no la para */
+        await app.espera(800);inicia(app);app.$("#pareT").click();expect([id,app.ev("tId")!==null]).toEqual([id,true]);
+        await para(app,130>app.ev("steps[stepi].seconds")?60:130);
+        expect([id,app.ev("steps[stepi].id"),app.w.isChecked(k,id),holds(app,id)]).toEqual([id,sig,true,undefined]);
+        expect(!!app.$("#guided .ring.rest")).toBe(false);app.w.clearTimer();}
+      app.reiniciarMemoria();});
     test("a 320 px y con la letra al 200 %, «Paré antes» y lo de la última vez caben",async app=>{
       const fr=app.frame,w=fr.style.width;
       try{fr.style.width="320px";await abre(app,conHolds({[EQ]:eq(2,20)},{rp_doses:{[Q]:{[EQ]:{nivel:1}}}}),Q,EQ);inicia(app);

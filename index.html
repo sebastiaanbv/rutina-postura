@@ -7455,10 +7455,10 @@ function fmtDur(sec,total){return (total!=null?total:sec)>=120
 const LADO_S=5;
 function startTimer(lado){ensureSess(curRoutine,"guided");
   const s=steps[stepi],C=2*Math.PI*90,btn=$("startT"),tu=$("tu"),unidad=tu?tu.textContent:"",foco=btn&&document.activeElement===btn;ticR=4;diezV=false;
-  /* con la cuenta en marcha no hay nada que tocar: se va la barra entera. En un
-     sosten queda «Paré antes» (HU-41), en el sitio de «Iniciar» y con su guarda */
-  if(btn&&esHold(s.id))btn.parentNode.innerHTML=`<button class="gbtn sec" id="pareT" onclick="bajoElDedo();pareAntes()">Paré antes</button>`;
-  else if(btn)btn.style.display=btn.parentNode.style.display="none";
+  /* con la cuenta en marcha queda «Paré antes» (HU-41), en el sitio de «Iniciar» y con su
+     guarda. Tambien en el cardio (HU-95): sin el, cinco minutos de caminadora no se podian
+     dar por hechos a los tres */
+  if(btn)btn.parentNode.innerHTML=`<button class="gbtn sec" id="pareT" onclick="bajoElDedo();pareAntes()">Paré antes</button>`;
   if(foco&&$("pareT"))$("pareT").focus({preventScroll:true});
   if(!lado)dice("Cuenta en marcha: "+durHablada(s.seconds));
   tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
