@@ -1897,7 +1897,7 @@
       try{for(const [w,h] of CON)for(const pct of [100,130])for(const series of [0,4]){
           const que=w+"x"+h+" al "+pct+" %, "+series+" series";pantalla(app,w,h,pct);abre(app);
           if(series){app.w.setDose(K,PB,{sets:6});for(let i=0;i<series;i++)app.w.apuntaSerie(PB,20,10,2,app.ev("stepi"));app.w.startRoutine(PB);}
-          quieta(app);const pie=()=>caja(app.$("#guided .gpie")).top,ve=c=>c.getClientRects().length;
+          quieta(app);const pie=()=>caja(app.$("#guided .gpie")).top,ve=c=>c.checkVisibility();  /* lo de un plegable cerrado tiene cajas en Chrome 159, pero no se ve */
           app.w.scrollTo(0,app.doc.documentElement.scrollHeight);
           app.$$(sel).filter(ve).forEach(c=>{if(caja(c).bottom>pie()+.5)mal.push(que+": al final, «"+nombre(c)+"» queda bajo la barra");});
           for(const c of app.$$(sel).filter(ve)){n++;
