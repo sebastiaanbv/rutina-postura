@@ -265,7 +265,11 @@
       try{for(const c of [uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"}),rutina("Cuerpo completo del sábado",CUERPO(),{dias:["sábado"],a_proposito:true}),rehace("gym_empuje",todos("caminadora","press_banca_db","press_hombro_db","elevaciones_laterales"),{minutos:null})]){
         await di(app,"x",propon(c));app.$$("#entLog .entcard details").forEach(d=>{d.open=true;});await app.espera(30);const L=app.$("#entLog"),t=app.$$("#entLog .entcard").pop();
         expect([c.tipo,L.scrollWidth<=L.clientWidth]).toEqual([c.tipo,true]);[...t.querySelectorAll("li,summary,.fh,b")].forEach(x=>{const r=x.getBoundingClientRect(),z=t.getBoundingClientRect();expect([x.textContent,r.right<=z.right+.5&&r.left>=z.left-.5]).toEqual([x.textContent,true]);});
-        [...t.querySelectorAll("summary")].forEach(x=>expect([x.textContent,x.getBoundingClientRect().height>=43.5]).toEqual([x.textContent,true]));}}finally{app.frame.style.width="400px";app.doc.documentElement.style.fontSize="";}});
+        [...t.querySelectorAll("summary")].forEach(x=>expect([x.textContent,x.getBoundingClientRect().height>=43.5]).toEqual([x.textContent,true]));}
+        /* la ultima, ya aplicada, con sus dos botones */
+        await aplica(app);const z=app.$$("#entLog .entcard").pop().getBoundingClientRect(),B=app.$$("#entLog .entest .minibtn");expect(B.length).toBe(2);
+        B.forEach(b=>{const r=b.getBoundingClientRect();expect([b.textContent,r.right<=z.right-8,r.height>=43.5]).toEqual([b.textContent,true,true]);});
+      }finally{app.frame.style.width="400px";app.doc.documentElement.style.fontSize="";}});
 
     test("todo lo que sale se pinta como texto, también un nombre con etiquetas",async app=>{
       await listo(app);await di(app,"x",propon(rutina("<img src=x onerror=window.__mal=1>",CUERPO())));expect(tarjeta(app)).toContain("<img src=x");await aplica(app);await app.espera(50);expect(app.w.__mal).toBe(undefined);expect(app.$$("#entLog img").length).toBe(0);});
