@@ -296,6 +296,9 @@
        vacia del todo (y la app pidiendo sus figuras al worker): lo que pasa
        en la primera visita o si el navegador desaloja la cache */
     const modoDe=a=>a==="./"||a==="index.html"?"navigate":a.endsWith(".webmanifest")?"cors":"no-cors";
+    test("todo guion propio que carga la página está en ASSETS: sin conexión no puede faltar el cuerpo ni la biblioteca",async()=>{
+      const s=await montar({sinCopia:true}),h=await (await fetch("../index.html",{cache:"no-store"})).text(),l=[...h.matchAll(/\.src="([\w-]+\.js)"/g)].map(x=>x[1]);
+      expect(l).toContain("anatomia.js");expect(l).toContain("biblioteca.js");expect(l.filter(x=>s.assets.indexOf(x)<0)).toEqual([]);});
     test("con la caché vacía, la primera apertura con red vuelve a guardar todo ASSETS, y la siguiente sin red lo tiene",async()=>{
       const s=await montar({sinCopia:true});
       expect(s.assets).toContain("manifest.webmanifest");expect(s.assets).toContain("icon-192-v25.png");
