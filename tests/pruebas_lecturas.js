@@ -159,18 +159,23 @@
     test("no culpa a las sesiones si se hicieron todas: o faltan semanas, o la de hoy va a medias",app=>{
       const dice=x=>["Tu programa ya cubre Espalda; el déficit viene "+x+"."],W=app.w;
       /* todo lo del plan, cada dia de Tiron de las semanas ds (0 es esta) */
-      const todo=(ns,falta)=>{limpio(app,()=>espalda(TIR,null,TIR));const logs={};
+      const todo=(ns,falta,hist)=>{limpio(app,()=>espalda(TIR,null,TIR));const logs={};
         ns.forEach(n=>[0,2].forEach(d=>{const f=W.masDias(W.weekStart(n),d);if(f>W.today()||(falta||[]).indexOf(n)>=0)return;
           W.effList(TIR).forEach(id=>{if(W.dose(TIR,id).sets&&app.ev("EX")[id].load===true)(logs[id]=logs[id]||[]).push({date:f,k:TIR,t:F.inicio(1),sets:Array(W.dose(TIR,id).sets).fill({w:20,reps:10})});});}));
         Object.values(logs).forEach(l=>l.sort((a,b)=>a.date<b.date?-1:1));
         app.w.localStorage.setItem("rp_logs",JSON.stringify(logs));app.reiniciarMemoria();
+        if(hist)app.w.localStorage.setItem("rp_history",JSON.stringify([].concat(...ns.map(n=>[0,2].map(d=>Object.assign({key:TIR,name:"Tirón",iso:W.dlocal(W.masDias(W.weekStart(n),d)).toISOString()},hist))))));
         return W.porQueDebil({key:"espalda",name:"Espalda",goal:app.ev("MUSCGOAL").espalda},W.loadLogs()).replace(/<[^>]+>/g,"");};
       expect([todo([0])]).toEqual(dice("de que aún no hay cuatro semanas completas"));
       expect([todo([1,2])]).toEqual(dice("de que aún no hay cuatro semanas completas"));
       /* tres semanas enteras y la de hoy por empezar siguen sin ser cuatro */
       expect([todo([1,2,3])]).toEqual(dice("de que aún no hay cuatro semanas completas"));
       expect([todo([1,2,3,4,5,6])]).toEqual(dice("de que esta semana va a medias"));
-      expect([todo([1,2,3,4,5,6],[2,3])]).toEqual(dice("de sesiones no hechas"));});
+      expect([todo([1,2,3,4,5,6],[2,3])]).toEqual(dice("de sesiones no hechas"));
+      /* con todas las sesiones en el historial y menos series: la causa no son las sesiones */
+      expect([todo([1,2,3,4,5,6],[2,3],{recorte:30})]).toEqual(dice("de sesiones cortas o adaptadas"));
+      expect([todo([1,2,3,4,5,6],[2,3],{adaptada:true})]).toEqual(dice("de sesiones cortas o adaptadas"));
+      expect([todo([1,2,3,4,5,6],[2,3],{})]).toEqual(dice("de series que quedaron sin hacer"));});
 
     test("con un plan por debajo, el botón suma una serie a uno de ese músculo, con carga y del entrenamiento; un toque doble suma una sola",app=>{
       const M=app.ev("MUSC"),EX=app.ev("EX");

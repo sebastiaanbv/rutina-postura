@@ -1688,6 +1688,51 @@
       expect(app.leer("rp_session").recorte.min).toBe(n);expect(app.w.seriesAdapt(K,PB)).toBe(0);
       expect(dosis(app,PB).sets).toBe(rc.series[PB]||4);expect(app.w.listaEntera(K)).toContain(EP);});
 
+    test("una revisión pintada antes de la descarga no se aplica ya dentro de ella: ni cambia las series ni dice que no cupo",async app=>{
+      app.sembrar(conIA(F.dueno));const D=app.w.iaRevDatos(),x=D.filas.find(y=>app.w.iaRevVale({k:y.k,id:y.id,de:y.sets,a:y.sets+1},D));
+      await revisa(app,conIA(F.dueno),[prop(x.k,x.id,x.sets,x.sets+1)]);expect(!!boton(app,"Aplicar","#iaRevCaja")).toBe(true);const d=JSON.stringify(app.leer("rp_doses"));
+      /* la pantalla sigue abierta y empieza la descarga */
+      localStorage.setItem("rp_deload",JSON.stringify({from:f(0),to:f(-6)}));app.$("#toast").innerHTML="";boton(app,"Aplicar","#iaRevCaja").click();
+      expect(JSON.stringify(app.leer("rp_doses"))).toBe(d);expect(cajaRev(app).innerHTML).toBe("");expect(app.texto("#toast")).toBe("");
+      /* terminada, sigue ahi y se aplica */
+      localStorage.removeItem("rp_deload");app.w.iaRevPinta();suelta(app);boton(app,"Aplicar","#iaRevCaja").click();expect(app.w.dose(x.k,x.id).sets).toBe(x.sets+1);});
+
+    test("«Volver a la de siempre» deja la propuesta lista para aplicarla otra vez, sin volver a pedirla",async app=>{
+      await enSesion(app);await pideAd(app,"Estoy cansado",adapta([quitar(EP)]));accAd(app,0,"Aplicar");await cierraAdTexto(app);
+      app.ev("iaCierreT=-Infinity");libre(app);boton(app,"Volver a la de siempre","#routine").click();expect(ejes(app)).toContain(EP);
+      abreAd(app);expect(app.texto("#iaBody")).not.toContain("Hecho:");accAd(app,0,"Aplicar");expect(ejes(app)).not.toContain(EP);
+      expect(app.w.__iaFalsa.llamadas).toHaveLength(1);});
+
+    test("el cambiado que la versión corta deja fuera también se avisa y se deshace",async app=>{
+      await enSesion(app);const n=Math.min(...app.w.opcionesRecorte(K).map(x=>x.min)),fuera=app.w.calculaRecorte(K,n).quitar,D=app.w.iaAdDatos(K);
+      const x=D.filas.find(y=>fuera.indexOf(y.id)>=0&&!y.cal&&D.perm.some(y.sirve)),por=D.perm.find(x.sirve);expect([!!x,!!por]).toEqual([true,true]);
+      expect(app.w.adaptaHoy(K,{a:"cambiar",id:x.id,o:x.id,por:por,series:1})).toBe(true);expect(app.w.ponRecorte(K,n)).toBe(true);
+      /* si el sustituto cupiera, se fuerza que quede fuera */
+      const s=app.leer("rp_session");if(s.recorte.quitar.indexOf(x.id)<0)s.recorte.quitar.push(x.id);localStorage.setItem("rp_session",JSON.stringify(s));
+      expect(ejes(app)).not.toContain(por);app.w.openRoutine(K,true);expect(app.texto("#routine .adaptada")).toContain(N(app,x.id)+" por "+N(app,por));
+      app.ev("iaCierreT=-Infinity");libre(app);boton(app,"Volver a la de siempre","#routine").click();
+      expect(app.w.ponRecorte(K,0)).toBe(true);expect(ejes(app)).toContain(x.id);expect(ejes(app)).not.toContain(por);expect(app.$("#routine .adaptada")).toBe(null);});
+
+    test("con molestia y las series ya subidas, bajar a la cifra de siempre queda en esa cifra",async app=>{
+      await enSesion(app,conIA(F.dueno,null,{rp_pain:{[PB]:[f(1)]}}));const base=app.w.dose(K,PB).sets;app.w.ensureSess(K,"guided");
+      const s=app.leer("rp_session");s.dosis={[PB]:base+1};localStorage.setItem("rp_session",JSON.stringify(s));expect(dosis(app,PB).sets).toBe(base+1);
+      expect(app.w.adaptaHoy(K,{a:"series",id:PB,series:base})).toBe(true);expect(dosis(app,PB).sets).toBe(base);app.reiniciarMemoria();});
+
+    test("la adaptada en dos ratos del mismo día cuenta en la semana, como la corta",async app=>{
+      const E="gym_empuje";app.sembrar(F.vacio());app.reiniciarMemoria();app.w.openRoutine(E);
+      const ent=()=>{const b=app.w.routineBuckets(E);return b.ent.concat(b.se,b.fin.filter(x=>!x.calienta)).map(x=>x.id);},k=app.w.wkKey(new app.w.Date()),todos=ent();
+      todos.slice(3).forEach(id=>expect(app.w.adaptaHoy(E,{a:"quitar",id:id})).toBe(true));const l=ent();expect(l).toHaveLength(3);
+      app.w.markCheck(E,l[0],true);app.w.finishSession(E,"sheet");expect(app.w.gymSessionsByWeek()[k]||0).toBe(0);
+      /* la segunda, ya sin adaptar */
+      const b=app.w.cuentaBase(E,l.slice(0,2)).exBase;expect(app.w.minimoSemana(b)).toBeGreaterThan(2);
+      app.w.markCheck(E,l[1],true);app.w.finishSession(E,"sheet");
+      expect(app.leer("rp_history").map(x=>x.adaptada)).toEqual([undefined,true]);expect(app.w.gymSessionsByWeek()[k]).toBe(1);app.reiniciarMemoria();});
+
+    test("en casa, a la pregunta le acompaña el consejo de casa, el mismo que se ve",app=>{
+      const EX=app.ev("EX"),A="salud_fuerza_a",G="sentadilla_goblet";
+      expect(app.w.iaPregFicha(A,G)).toContain("Su consejo: "+EX[G].coachCasa);expect(app.w.iaPregFicha("gym_pierna",G)).toContain("Su consejo: "+EX[G].coach);
+      const x=app.ev("IA_ENVIA").find(y=>y[0]==="Revisión de la semana")[1];expect(x).toContain("su meta");expect(x).toContain("cuántas veces por semana toca");});
+
     test("lo que la versión corta dejó fuera no se ofrece como sustituto",async app=>{
       await enSesion(app);const n=Math.min(...app.w.opcionesRecorte(K).map(x=>x.min));app.w.ponRecorte(K,n);
       const fuera=app.w.listaEntera(K).filter(id=>ejes(app).indexOf(id)<0);expect(fuera.length).toBeGreaterThan(0);
@@ -1724,7 +1769,9 @@
       expect(await linea(conIA(F.dueno,null,deload(0,-6)))).toBe("Hoy hizo menos series a propósito: es semana de descarga.");
       expect(await linea(conIA(F.dueno),()=>app.w.ponRecorte(K,Math.min(...app.w.opcionesRecorte(K).map(x=>x.min))))).toBe("Hoy hizo menos series a propósito: eligió la versión corta.");
       expect(await linea(conIA(F.dueno,null,marcha({},{adapt:{series:{[PB]:3}}})))).toBe("Hoy hizo menos series a propósito: adaptó la sesión.");
-      expect(app.leer("rp_history").some(h=>"adaptada" in h)).toBe(false);});
+      /* solo el hecho, sin decir que se cambio: con el, la adaptada en dos ratos cuenta en la semana */
+      const hoy=app.leer("rp_history").filter(h=>app.w.ds(new Date(h.iso))===f(0));expect(hoy.map(h=>h.adaptada)).toEqual([true]);
+      await linea(conIA(F.dueno));expect(app.leer("rp_history").some(h=>"adaptada" in h)).toBe(false);});
   });
 
   /* ---- HU-06f: preguntas de tecnica, desde la ficha del guiado ---- */
@@ -1851,7 +1898,7 @@
       expect(app.$("#iaTexto").value).toBe("</textarea><img src=x>");expect(app.$("#iaBody img")).toBe(null);});
 
     test("lo que la app ya dice de cada ejercicio vale como respuesta: la comprobación no tira lo correcto",async app=>{
-      const EX=app.ev("EX"),mal=[];Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{const f=app.w.iaPregFicha(id);
+      const EX=app.ev("EX"),mal=[];Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{const f=app.w.iaPregFicha(K,id);
         if(/undefined|null|NaN|\[object/.test(f))mal.push([id,"ficha"]);
         EX[id].steps.forEach(x=>{const r=app.w.iaValidaPreg({respuesta:x,puntos_clave:[],consultar_profesional:false},id,f,false);if(!r||!r.r)mal.push([id,x]);});});
       expect(mal).toEqual([]);});

@@ -62,6 +62,11 @@
       await abre(app,llenas(GT,RI,3,12,"masa",con(null)),GT,RI);expect(techo(app)).toEqual([SERIE]);
       await abre(app,llenas(GT,RI,3,12,"masa",con(F.fecha(-20))),GT,RI);expect(techo(app)).toEqual([]);
       expect(app.leer("rp_doses")[GT][RI]).toEqual({sets:4,until:F.fecha(-20)});
+      /* ni si hoy se hacen menos a proposito: en la version corta se repetia sin fin */
+      const D=llenas(GT,RI,3,12,"masa",con(null))();app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(GT);
+      const m=Math.max(...app.w.opcionesRecorte(GT).map(x=>x.min));expect(app.w.ponRecorte(GT,m)).toBe(true);
+      const s=app.leer("rp_session");s.recorte.series[RI]=2;s.recorte.quitar=s.recorte.quitar.filter(x=>x!=="remo_maquina");localStorage.setItem("rp_session",JSON.stringify(s));
+      app.w.startRoutine(RI);expect(paso(app)).toEqual([RI,1]);expect(app.w.doseHoy(GT,RI).sets).toBe(2);expect(techo(app)).toEqual([]);
       const R=app.ev("ROUTINES");let n=0;Object.keys(R).filter(k=>/^gym_/.test(k)).forEach(k=>R[k].warm.forEach(id=>{n++;
         expect([k,id,!!app.w.escalon(k,id,app.w.dose(k,id)).serie]).toEqual([k,id,false]);}));expect(n).toBeGreaterThan(3);app.reiniciarMemoria();});
     test("la variante que pide un aparato desmarcado en «Tu material» no se propone",async app=>{
