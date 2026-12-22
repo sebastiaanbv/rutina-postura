@@ -226,8 +226,9 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
 
 | Token | Dura | Para qué |
 |---|---|---|
+| `--dur-step` | 60 ms | Lo que espera cada pieza a la anterior cuando entran una tras otra |
 | `--dur-tap` | 150 ms | La respuesta a un toque: pulsar una tarjeta, el visto, el interruptor, la flecha de «Cómo se hace»; y la entrada de cada paso del guiado |
-| `--dur-sheet-out` | 180 ms | Una hoja que se cierra |
+| `--dur-sheet-out` | 180 ms | Una hoja que se cierra, con su velo, y el aviso flotante que se va |
 | `--dur-screen` | 220 ms | Cambio de pantalla, y la lista que se recoloca |
 | `--dur-pop` | 240 ms | Lo que aparece: la serie registrada, el rebote del visto, el aviso flotante |
 | `--dur-sheet-in` | 240 ms | Una hoja que se abre |
@@ -256,9 +257,9 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
   animaciones. Así que `transitionend` no llega nunca: lo que haya que hacer al acabar no puede
   esperarlo. En JS se pregunta con `Mov.quieto`.
 - **Una vibración por significado** (`Mov.vibra`, tabla `VIB`): la serie, un toque de 15 ms; el récord
-  que lleva aviso (§12), 30-40-30; el fin de un descanso o de un sostén, 120-60-120. `fin` está apuntada
-  para la pantalla de fin, que hoy suena y vibra como un descanso. No se apaga con menos movimiento,
-  porque es justo lo que lo sustituye, y nunca es el único aviso: en iOS no hace nada.
+  que lleva aviso (§12), 30-40-30; el fin de un descanso o de un sostén, 120-60-120; y la
+  pantalla de fin, 40-60-80. No se apaga con menos movimiento, porque es justo lo que lo sustituye, y
+  nunca es el único aviso: en iOS no hace nada.
 - **Lo recién pintado no se anima solo.** Si se escribe ya con su valor final no hay de dónde partir: se
   pinta con el de antes y se cambia dentro de `Mov.tras`, que espera a que esté en pantalla.
 
@@ -621,7 +622,7 @@ Lo que se celebra, y cuánto dura. Nada pasa de medio segundo.
 | Registras una serie | La línea entra con un gesto de 240 ms y avanza el contador |
 | Completas un ejercicio | El visto rebota, la fila destella casi medio segundo y encoge, las de abajo se deslizan a su sitio y el anillo avanza. La siguiente queda a la vista, con su filo más ancho un momento |
 | Bates un récord | La propia serie se pinta en ámbar con el trofeo y qué superaste. Si además es nuevo máximo de 1RM estimado, aviso flotante con el ejercicio y la marca |
-| Terminas la rutina | Ilustración que se dibuja sola, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
+| Terminas la rutina | Una vibración propia y la ilustración, que se dibuja sola; y mientras, una tras otra y todo en menos de medio segundo, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
 | Empieza una semana | Inicio cierra la anterior con una línea de cifras y una frase, en texto normal: ni ámbar, que ya salió al cumplirla, ni rojo si no se llegó. Si no se llegó dice cuánto se hizo, y «0 de 3» no se escribe nunca |
 | Terminas con ejercicios sin hacer | Antes, el aviso con lo que falta. Si terminas así, el anillo se dibuja solo hasta lo hecho y dice «Guardada · X de Y ejercicios»: nunca «Completada» |
 
@@ -714,6 +715,43 @@ con ella y la siguiente podía quedar fuera de la pantalla.
     `auto` enseguida, porque elegir otro y agregar cuentan con el navegador.
   - **Lo que limpia espera a que acabe lo suyo** (`animationend`, `finished`), no a un reloj aparte. Con menos
     movimiento no hay nada que esperar: ni se ponen las clases.
+
+**Las hojas suben y bajan** (HU-75). Aparecían y desaparecían de golpe, sin decir de dónde venían ni
+que la pantalla de debajo seguía ahí. Ahora el velo se funde y la hoja sube desde el borde en 240 ms;
+al cerrar baja en 180. Las cuatro igual, también la del asistente.
+  - **Una sola puerta de salida**, `cierraHoja`, como `abreHoja` es la de entrada: el atrás, la X,
+    «Cerrar», un botón de dentro o el velo dan la misma bajada. `.show` sigue significando «abierta» y se
+    quita en el acto; mientras baja, la hoja lleva `.sale` y no recibe toques ni foco.
+  - **Transiciones y no `@keyframes`**: si se reabre a mitad de la bajada, sube desde donde va.
+  - **Tocar el velo cierra**, que antes no hacía nada. No donde se escribe —se toca fuera para bajar el
+    teclado, y se perdería lo escrito— ni con el segundo toque de uno doble en lo que abrió la hoja; y el
+    segundo de uno doble en el velo no cae en lo de debajo.
+  - **Con menos movimiento**, un fundido de 150 ms sin desplazamiento: que una lista entera cambie de
+    golpe desorienta más que verla llegar.
+  - **El aviso flotante también sale más rápido de lo que entra**: iba igual en los dos sentidos.
+
+**El final llega en orden** (HU-76). La ilustración se dibujaba mientras las cifras, los récords y la
+racha ya estaban puestos de golpe, y el teléfono vibraba como en un descanso más. Ahora entran uno tras
+otro, cada uno 60 ms después (`--dur-step`), con un fundido y 8 px hacia arriba: el último acaba a los
+480 ms, con la ilustración ya dibujada.
+  - **Va en la pantalla de fin**, no en la hoja «Finalizar rutina»: esa es la pregunta de antes, sin
+    ilustración ni récords, y ya sube con las demás (HU-75). El orden de §12 no cambia.
+  - **No hay que esperarlo.** «Volver al inicio» no se anima y responde desde el primer fotograma.
+  - **La vibración de cierre**, `VIB.fin`, una vez por sesión y solo si hubo algo que guardar.
+  - **Con menos movimiento**, la ilustración sale completa y lo demás entra a la vez con un fundido de
+    150 ms. Es una transición con `@starting-style`: donde el navegador no la entiende, está y ya.
+
+**La racha que sube se nota en Inicio** (HU-77). Era la misma cifra quieta el día que se ganaba y el día
+que no. Ahora, al volver a Inicio con una semana cumplida más, la llama late y la cifra entra desde
+abajo, en 240 ms.
+  - **Una vez, y como mucho una al día.** Si se repitiera cada vez que se abre Inicio, sería ruido.
+  - **La que baja no dice nada**: cambia la cifra y ya. Un parón no se castiga (§11).
+  - **`rp_ui_racha`** (`{v, d}`) guarda la última racha vista y el día del último gesto, no el de la última
+    visita: quien abre Inicio por la mañana y entrena por la tarde también lo ve. Es de la pantalla y no de
+    la persona: lo que empieza por `rp_ui_` no va en la copia ni entra con ella, y no cuenta como datos
+    en la primera vez. Sin ella, la racha se apunta sin gesto.
+  - **Volver del final pinta Inicio dos veces** (`exitToHome` y el atrás que llega después): la segunda no
+    corta el gesto.
 
 ### Cerrado en v42
 

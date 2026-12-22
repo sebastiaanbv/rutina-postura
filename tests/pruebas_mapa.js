@@ -177,7 +177,7 @@
     HOJAS.forEach(([nombre,abre,ov])=>{
       test("hoja de "+nombre+": un «Cerrar» de 48 px o más, siempre a la vista abajo y sin tapar la última opción",async app=>{
         for(const [an,pct] of [[320,100],[320,130],[390,100]]){await telefono(app,an,568,pct);
-          try{pon(app,{rp_prefs:GIM});if(ov==="#swapov")app.w.openRoutine("gym_empuje");abre(app);
+          try{pon(app,{rp_prefs:GIM});if(ov==="#swapov")app.w.openRoutine("gym_empuje");abre(app);app.quieto();
             const card=app.$(ov+" .ovcard"),c=salida(app,ov);expect(c.length).toBe(1);
             const mide=()=>c[0].getBoundingClientRect();
             [0,1e5].forEach(y=>{card.scrollTop=y;const r=mide();
