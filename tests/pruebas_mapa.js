@@ -40,9 +40,11 @@
         tab(app,"settings");expect(secciones(app)).toEqual(SECCIONES);
         localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");app.w.renderSettings();
         expect(secciones(app)).toEqual(SECCIONES);localStorage.removeItem("ia_clave");app.w.renderSettings();});
+      /* HU-44: la semana de descarga cierra la seccion; con el objetivo de salud no sale */
       test("«Tu entrenamiento» abre con el objetivo, el material y las mancuernas, y sigue con las rutinas que usas",app=>{
         tab(app,"settings");
-        expect(deSeccion(app,"Tu entrenamiento").map(f=>txt(f.querySelector(".fl")))).toEqual(["Tu objetivo","Tu material","Mancuernas que tienes","Rutinas que usas","Ejercicios que no haces"]);});
+        expect(deSeccion(app,"Tu entrenamiento").map(f=>txt(f.querySelector(".fl")))).toEqual(["Tu objetivo","Tu material","Mancuernas que tienes","Rutinas que usas","Ejercicios que no haces"]
+          .concat(app.w.goalPref()==="salud"?[]:["Semana de descarga"]));});
       test("«Borrar todos mis datos» va solo en su zona y es el último control de la página",app=>{
         tab(app,"settings");const m=app.$("#setBody").querySelectorAll(MANDOS),ult=m[m.length-1];
         expect(txt(ult)).toBe("Borrar todos mis datos");

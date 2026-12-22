@@ -2132,4 +2132,135 @@
         expect(JSON.stringify(app.leer("rp_logs"))).toBe(logs);}
       finally{deVuelta(app);}});
   });
+
+  /* ==== HU-46 · series por musculo de semanas pasadas y del mes ====
+     Dias fijos con el reloj puesto (app.enZona): miercoles 14 de octubre */
+  (function(){
+    const HOY="2026-10-14",PB="press_banca_db",CF="curl_femoral",HS="hack_squat";
+    const mas=(d,n)=>new Date(Date.parse(d+"T12:00:00Z")+n*864e5).toISOString().slice(0,10);
+    const dia=(app,fn,d,zona)=>app.enZona(zona||"Europe/Madrid",fn,(d||HOY)+"T10:00:00Z");
+    const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+    /* n series de 40 kg x 10 ese dia */
+    const reg=(d,n)=>({date:d,k:"gym_empuje",t:Date.parse(d+"T17:00:00Z"),sets:Array.from({length:n},()=>({w:40,reps:10}))});
+    const LUN="2026-10-12",lunes=n=>mas(LUN,-7*n);
+    const datos=(L,x)=>Object.assign({rp_prefs:{goal:"masa"},rp_logs:L,rp_history:[
+      {key:"gym_empuje",name:"Empuje",iso:"2026-10-02T17:00:00.000Z",date:"2/10/2026",exDone:3,exTotal:3,sets:9}]},x);
+    /* cada semana distinta, con series en su lunes y en su domingo: un corrimiento de un dia se nota */
+    const semanas=()=>{const a=[],b=[];for(let n=13;n>=0;n--){a.push(reg(lunes(n),n+1));if(n)a.push(reg(mas(lunes(n),6),2));if(n%3===0)b.push(reg(lunes(n),4));}return {[PB]:a,[CF]:b};};
+    const pon=(app,D)=>{app.sembrar(D);app.reiniciarMemoria();app.ev("musSem=0;Object.keys(musAbiertos).forEach(k=>delete musAbiertos[k])");
+      app.$('#nav .tab[data-v="progress"]').click();app.ev("sordoT=-Infinity");};
+    const tit=app=>txt(app.$("#musTit")),fl=(app,t)=>app.$$("#musBloque .icbtn").find(b=>b.getAttribute("aria-label")===t),
+      antes=app=>fl(app,"Semana anterior"),luego=app=>fl(app,"Semana siguiente"),quieta=b=>b.getAttribute("aria-disabled")==="true",
+      barras=app=>{const o={};app.$$("#musBloque .mrow").forEach(r=>{o[r.dataset.mus]=Number(txt(r.querySelector(".mv")).replace(",","."));});return o;},
+      fila=(app,k)=>app.$('#musBloque [data-mus="'+k+'"]'),toca=(app,k)=>{fila(app,k).click();app.ev("sordoT=-Infinity");},
+      mes=app=>txt(app.$$("#progBody .cs").find(x=>/^Bajo objetivo este mes/.test(txt(x))));
+
+    escenario("Series por músculo · semanas pasadas (HU-46)",F.vacio,()=>{
+      test("las flechas van de la semana actual a 11 atrás, y las barras son muscleSets de lunes a domingo",app=>dia(app,()=>{
+        pon(app,datos(semanas()));const w=app.w,de=(n,fin)=>w.muscleSets(w.weekStart(n),fin);
+        expect(tit(app)).toBe("Series por músculo · esta semana");expect([quieta(antes(app)),quieta(luego(app))]).toEqual([false,true]);
+        luego(app).click();expect(tit(app)).toBe("Series por músculo · esta semana");
+        const orden=Object.keys(barras(app)),vistos=[];
+        for(let n=0;n<=11;n++){if(n)antes(app).click();
+          const m=de(n,n?mas(lunes(n),6):HOY),b=barras(app);vistos.push(tit(app));
+          expect(w.weekStart(n)).toBe(lunes(n));
+          Object.keys(b).forEach(k=>expect([n,k,b[k]]).toEqual([n,k,m[k]||0]));Object.keys(m).forEach(k=>expect([n,k in b]).toEqual([n,true]));
+          expect(b.pecho).toBe(n?n+3:1);
+          /* las filas de hoy, en el mismo sitio en todas */
+          expect(Object.keys(b).slice(0,orden.length)).toEqual(orden);}
+        expect(vistos.slice(1,3)).toEqual(["Series por músculo · semana del 5 oct","Series por músculo · semana del 28 sep"]);
+        expect(vistos[11]).toBe("Series por músculo · semana del 27 jul");
+        expect([quieta(antes(app)),quieta(luego(app))]).toEqual([true,false]);
+        antes(app).click();expect(tit(app)).toBe(vistos[11]);
+        for(let n=10;n>=0;n--){luego(app).click();expect(tit(app)).toBe(vistos[n]);}}));
+
+      test("la semana es la misma en cualquier zona y al cruzar el cambio de hora y de año",async app=>{
+        const casos=[["2026-10-26","Europe/Madrid","19 oct"],["2027-01-03","America/Bogota","21 dic"],["2026-04-06","Europe/Madrid","30 mar"],["2026-11-02","America/New_York","26 oct"]];
+        for(const [d,z,t] of casos)await dia(app,()=>{const l=app.w.weekStart(1);pon(app,datos({[PB]:[reg(mas(l,-1),5),reg(l,1),reg(mas(l,6),2),reg(mas(l,7),7)]}));
+          antes(app).click();expect(tit(app)).toBe("Series por músculo · semana del "+t);expect(barras(app).pecho).toBe(3);},d,z);});
+
+      test("las flechas miden 44 px, llevan role y nombre, no se mueven entre semanas y conservan el foco; también a 320 px y al 200 %",app=>dia(app,async()=>{
+        pon(app,datos(semanas()));const fr=app.frame,an=fr.style.width;
+        try{for(const [w,z] of [["390px","100%"],["320px","200%"]]){fr.style.width=w;app.doc.documentElement.style.fontSize=z;await app.espera(50);
+            let x0=null;for(let n=0;n<4;n++){const r=[antes(app),luego(app)].map(b=>{expect([b.getAttribute("role"),b.tabIndex]).toEqual(["button",0]);return b.getBoundingClientRect();});
+              r.forEach(c=>expect(c.width>=43.9&&c.height>=43.9&&c.left>=0&&c.right<=app.w.innerWidth+.5).toBe(true));expect(r[0].right<=r[1].left+.5).toBe(true);
+              const x=[r[0].left,r[0].top+app.w.scrollY,r[1].left].map(Math.round);if(x0)expect(x).toEqual(x0);x0=x;
+              antes(app).focus();app.doc.activeElement.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+              expect(app.doc.activeElement===antes(app)).toBe(true);}
+            app.$$("#musBloque .mrow").forEach(r=>expect(r.getBoundingClientRect().height>=43.9).toBe(true));
+            expect(app.doc.documentElement.scrollWidth<=app.w.innerWidth).toBe(true);for(let n=0;n<4;n++)luego(app).click();}
+        }finally{fr.style.width=an;app.doc.documentElement.style.fontSize="";}}));
+
+      test("mirar otras semanas y abrir curvas no escribe nada, y repinta solo su bloque",app=>dia(app,()=>{
+        pon(app,datos(semanas()));const a=app.foto(),mesEl=app.$("#progBody .msum");let n=0;const S=app.w.Storage.prototype,o=S.setItem;
+        S.setItem=function(){n++;return o.apply(this,arguments);};
+        try{for(let i=0;i<11;i++)antes(app).click();toca(app,"pecho");luego(app).click();toca(app,"pecho");}finally{S.setItem=o;}
+        expect(n).toBe(0);expect(app.foto()).toEqual(a);expect(mesEl.isConnected).toBe(true);}));
+
+      test("con pocas semanas de historial, o con un parón, las vacías salen vacías y sin errores",app=>dia(app,()=>{
+        pon(app,datos({[PB]:[reg(LUN,3)]}));for(let n=1;n<=11;n++){antes(app).click();expect(Object.values(barras(app)).every(v=>v===0)).toBe(true);}
+        expect(tit(app)).toContain("27 jul");toca(app,"pecho");expect(txt(app.$("#musBloque .musdet .cs"))).toBe("Media 0,3 · objetivo 14 · 0 de 12 semanas cumplidas");
+        /* lo ultimo, hace 6 semanas: esta no tiene filas y aquella si */
+        pon(app,datos({[PB]:[reg(lunes(6),3)]}));expect(txt(app.$("#musBloque"))).toContain("Sin series de fuerza esta semana ni en las tres anteriores.");
+        for(let n=0;n<6;n++)antes(app).click();expect(barras(app).pecho).toBe(3);for(let n=0;n<4;n++)antes(app).click();
+        expect(txt(app.$("#musBloque"))).toContain("Sin series de fuerza esa semana");
+        /* sin nada en las 12, lo de siempre, sin flechas */
+        [{},{[PB]:[reg(lunes(12),3)]}].forEach(L=>{pon(app,datos(L));expect(txt(app.$("#musBloque"))).toContain("Registra tus series de fuerza");expect(app.$("#musBloque .icbtn")).toBe(null);});}));
+
+      test("con datos de v35 se recorre entero sin errores",async app=>{
+        for(const D of [F.dueno(),F.madre()]){pon(app,D);
+          for(let n=0;n<11;n++)antes(app).click();expect(quieta(antes(app))).toBe(true);app.$$("#musBloque .mrow").map(r=>r.dataset.mus).forEach(k=>toca(app,k));
+          expect(app.$$("#musBloque .musdet svg").length).toBe(app.$$("#musBloque .mrow").length);}});
+    });
+
+    escenario("Series por músculo · la curva de 12 semanas (HU-46)",F.vacio,()=>{
+      test("tocar una barra abre su curva con el objetivo, la media y las semanas cumplidas; otra vez, la cierra",app=>dia(app,()=>{
+        /* pecho: 1 esta semana y n+3 las de antes. 14 o mas: la 11 */
+        pon(app,datos(semanas()));expect(fila(app,"pecho").getAttribute("aria-expanded")).toBe("false");
+        expect(fila(app,"pecho").getAttribute("aria-label")).toBe("Pecho: 1 serie, objetivo 14");toca(app,"pecho");
+        const v=[1];for(let n=1;n<=11;n++)v.push(n+3);const media=Math.round(v.reduce((a,b)=>a+b,0)/12*10)/10;
+        const d=fila(app,"pecho").nextElementSibling;expect(d.classList.contains("musdet")).toBe(true);
+        expect(txt(d.querySelector(".cs"))).toBe("Media "+String(media).replace(".",",")+" · objetivo 14 · "+v.filter(x=>x>=14).length+" de 12 semanas cumplidas");
+        expect(d.querySelectorAll("circle[r='2.6'],circle[r='4']").length).toBe(12);expect(d.querySelectorAll(".cgoal line").length).toBe(1);
+        expect(fila(app,"pecho").getAttribute("aria-expanded")).toBe("true");expect(app.doc.activeElement===fila(app,"pecho")).toBe(true);
+        /* cambiar de semana no la cierra ni la cambia */
+        const c=d.innerHTML;antes(app).click();expect(fila(app,"pecho").nextElementSibling.innerHTML).toBe(c);
+        toca(app,"pecho");expect(app.$("#musBloque .musdet")).toBe(null);}));
+      test("un toque doble la abre y no la cierra",app=>dia(app,()=>{
+        pon(app,datos(semanas()));fila(app,"pecho").click();fila(app,"pecho").click();expect(app.$$("#musBloque .musdet").length).toBe(1);app.ev("sordoT=-Infinity");}));
+      test("chart(): el objetivo es una línea más y ensancha la escala solo si hace falta; sin él, la curva de siempre",app=>{
+        const c=(d,o)=>app.w.chart(d,"kg",o),quita=h=>h.replace(/<g class="cgoal">.*?<\/g>/,""),y=(h,s)=>Number(new RegExp(s).exec(h)[1]);
+        const F1=[{date:"2026-09-07",v:20},{date:"2026-09-14",v:30},{date:"2026-09-21",v:25}];
+        [F1,[20,30,25]].forEach(D=>{const sin=c(D);expect(sin).not.toContain("cgoal");
+          [undefined,null,0,"",NaN].forEach(g=>expect(c(D,{goal:g})).toBe(sin));
+          /* dentro del rango de los datos solo se añade la linea, a su altura */
+          const con=c(D,{goal:25});expect(con).toContain('stroke-dasharray="6 4"');expect(quita(con)).toBe(sin);
+          const ult=/cy="([\d.]+)" r="4"/.exec(con)[1];expect(con).toContain('<g class="cgoal"><line x1="6" y1="'+ult+'"');});
+        /* por encima y por debajo: la linea en el borde y ningun punto fuera */
+        [[40,">40 kg<"],[10,">10 kg<"]].forEach(([g,t])=>{const h=c(F1,{goal:g}),l=y(h,'cgoal"><line x1="6" y1="([\\d.]+)"');expect(h).toContain(t);expect(h).not.toContain("NaN");
+          const p=h.match(/cy="[\d.]+"/g).map(s=>Number(s.slice(4,-1)));p.forEach(v=>expect(g===40?v>l:v<l).toBe(true));});});
+    });
+
+    escenario("Resumen del mes · músculos bajo objetivo (HU-46)",F.vacio,()=>{
+      const esperado=(app,d)=>{const n=+d.slice(8),m=app.w.muscleSets(d.slice(0,8)+"01",d),G=app.w.muscGoal(),N=app.ev("MUSCNAME");
+        return Object.keys(G).map(k=>[N[k],Math.round((m[k]||0)*7/n),G[k]]).filter(x=>x[1]<x[2]);};
+      const leidos=app=>mes(app).replace(/^Bajo objetivo este mes: |\.$/g,"").split(", ").map(t=>{const x=/^(.+) \((\d+)\/sem\)$/.exec(t);return [x[1],Number(x[2])];});
+      test("lista los que no llegan, con la media por semana redondeada y el más corto primero",app=>dia(app,()=>{
+        /* 14 dias = dos semanas. Isquios: 12 series, 6 por semana de 8. Pecho: 28, justo 14 */
+        const L={[PB]:[reg("2026-09-30",9),reg("2026-10-01",10),reg("2026-10-06",10),reg("2026-10-13",8)],[CF]:[reg("2026-09-29",20),reg("2026-10-05",6),reg("2026-10-12",6)]};
+        ["masa","salud"].forEach(g=>{pon(app,datos(L,{rp_prefs:{goal:g}}));const e=esperado(app,HOY),l=leidos(app);
+          expect(l.slice().sort()).toEqual(e.map(x=>x.slice(0,2)).sort());
+          const falta=l.map(x=>{const y=e.find(z=>z[0]===x[0]);return y[2]-y[1];});expect(falta).toEqual(falta.slice().sort((a,b)=>b-a));});
+        pon(app,datos(L));expect(mes(app)).toContain("Isquios (6/sem)");expect(mes(app)).not.toContain("Pecho");}));
+      test("compara la media que se lee: 7,5 redondea a 8 y con objetivo 8 no sale",app=>dia(app,()=>{
+        pon(app,datos({[CF]:[reg("2026-10-05",15)]}));expect(mes(app)).not.toContain("Isquios");
+        pon(app,datos({[CF]:[reg("2026-10-05",14)]}));expect(mes(app)).toContain("Isquios (7/sem)");}));
+      test("no dice nada antes del día 7, sin series de fuerza en el mes ni con todo cumplido",async app=>{
+        const L={[PB]:[reg("2026-10-01",3)]};
+        for(const [d,si] of [["2026-10-06",false],["2026-10-07",true]])await dia(app,()=>{pon(app,datos(L));expect([d,mes(app)!==""]).toEqual([d,si]);},d);
+        await dia(app,()=>{pon(app,datos({[PB]:[reg("2026-09-28",3)]}));expect(txt(app.$("#progBody .msum"))).toContain("sesión");expect(mes(app)).toBe("");
+          pon(app,datos(L));const G=app.w.muscGoal,o={};Object.keys(G()).forEach(k=>{o[k]=0;});app.w.muscGoal=()=>o;
+          try{expect(app.w.monthSummary(app.w.histRows(),app.w.loadLogs())).not.toContain("Bajo objetivo");}finally{app.w.muscGoal=G;}});});
+    });
+  })();
 })();

@@ -492,8 +492,8 @@
   });
 
   /* almacenamiento dañado: la app tiene que seguir abriendo */
-  const CLAVES=["rp_bw","rp_checks","rp_custom","rp_doses","rp_extras","rp_history","rp_hoy","rp_inc","rp_lastexport","rp_logged","rp_logs",
-    "rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_session","rp_streak","rp_swaps","rp_theme","rp_weekgoal"];
+  const CLAVES=["rp_bw","rp_checks","rp_custom","rp_deload","rp_doses","rp_extras","rp_history","rp_hoy","rp_inc","rp_lastexport","rp_logged","rp_logs",
+    "rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_reset","rp_session","rp_streak","rp_swaps","rp_theme","rp_weekgoal"];
   async function recorrer(app){["history","progress","settings","home"].forEach(v=>{
       app.$('.nav .tab[data-v="'+v+'"]').click();expect(app.activa()).toBe(v);});
     app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");expect(app.activa()).toBe("guided");}
@@ -509,7 +509,7 @@
       await app.arrancar(F.dueno);const antes=app.foto(),n=app.w.__dialogos.length;
       /* de una en una: FileReader va a su ritmo y el aviso dice que esa ya se leyo */
       for(const t of ['{"store":{"rp_history":"{}"}}','{"store":{"rp_plan":{},"rp_bw":[]}}','{"store":{"rp_logs":[]}}',
-        '{"store":{"rp_rem":[1]}}','{"store":{"rp_hoy":[]}}','{"store":{"rp_theme":5}}','{"store":{"rp_schema":"\\"1\\""}}',
+        '{"store":{"rp_rem":[1]}}','{"store":{"rp_deload":[1]}}','{"store":{"rp_reset":[1]}}','{"store":{"rp_hoy":[]}}','{"store":{"rp_theme":5}}','{"store":{"rp_schema":"\\"1\\""}}',
         '{"store":{"rp_schema":-1}}']){sinAviso(app);importar(app,t);
         await app.hasta(()=>app.texto("#toast").indexOf("no es una copia válida")>=0,3000,"el rechazo de "+t);
         expect(app.foto()).toEqual(antes);}
@@ -517,7 +517,7 @@
     test("claves ya guardadas con otra forma: arranca y recorre las pantallas",async app=>{
       const c={rp_history:"{}",rp_plan:"{}",rp_bw:"{}",rp_medidas:"{}",rp_logs:"[]",rp_custom:"[]",rp_extras:"[]",
         rp_swaps:"[]",rp_doses:"[]",rp_checks:"[]",rp_logged:"[]",rp_pain:"[]",rp_notes:"[]",rp_inc:"[]",rp_prefs:"[]",
-        rp_streak:"[]",rp_weekgoal:"[]",rp_rem:"[]",rp_hoy:"[]",rp_session:"[]",rp_theme:"5",rp_lastexport:"[]",rp_schema:"[]"};
+        rp_streak:"[]",rp_weekgoal:"[]",rp_rem:"[]",rp_hoy:"[]",rp_deload:"[]",rp_reset:"[]",rp_session:"[]",rp_theme:"5",rp_lastexport:"[]",rp_schema:"[]"};
       await app.arrancar({__crudo:c});
       expect(app.$$("#routines .rcard").length).toBe(9);await recorrer(app);
       /* leer con otra forma no reescribe nada: la copia lo exportaria tal cual */
