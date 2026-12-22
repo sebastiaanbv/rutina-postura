@@ -1568,7 +1568,8 @@
       deshacer(app);
       expect(app.texto("#toast")).toContain("Serie recuperada");
       expect(app.$("#toast").classList.contains("show")).toBe(true);
-      await app.espera(2000);
+      /* un aviso corto dura 4 s (HU-59) */
+      await app.espera(3500);
       expect(app.$("#toast").classList.contains("show")).toBe(true);
       expect(app.texto("#toast")).toContain("Serie recuperada");
       await app.espera(900);
@@ -2101,6 +2102,14 @@
       await app.hasta(()=>!hoja(app),5000,"que se cierre la hoja");
       expect([app.activa(),app.leer("rp_fotos"),Object.keys(await almacen()).length]).toEqual(["progress",[],0]);
       expect(app.$$("#progBody .fotosola button")).toHaveLength(1);});
+    real("al cambiar de pose o de fecha y al quitar una, el foco se queda en la hoja (HU-59)",async app=>{
+      await conFotos(app,F.dueno,TRES().concat(foto("p1",20,"perfil"),foto("f9",9,"frente")));progreso(app);app.w.openFotos();await llegan(app);
+      const f=()=>app.doc.activeElement,toca=b=>{b.focus({preventScroll:true});b.click();},pose=n=>btn(app,n);
+      toca(pose("Perfil"));await app.espera(30);expect(f()===pose("Perfil")).toBe(true);toca(pose("Frente"));await app.espera(30);expect(f()===pose("Frente")).toBe(true);
+      const s=app.$$("#planBody select")[1];s.focus();s.selectedIndex=(s.selectedIndex+1)%s.options.length;s.dispatchEvent(new app.w.Event("change",{bubbles:true}));await app.espera(30);
+      expect(f()===app.$$("#planBody select")[1]).toBe(true);
+      app.w.__respuestaConfirm=true;sinAviso(app);toca(btn(app,"Quitar la del"));await avisa(app,"Foto quitada");await app.espera(30);
+      expect([app.$("#planBody").contains(f()),f().tagName]).toEqual([true,"BUTTON"]);await cierra(app);});
     real("una foto sin su imagen, o un índice con cosas raras, no rompen la pantalla",async app=>{
       const malo='"><img src=x onerror=window.__colado=1>';
       await conFotos(app,F.dueno,TRES());

@@ -170,7 +170,7 @@
         expect(off()).toBeCloseTo(C,0);
         app.$('#routine .ex[data-ex="'+l[0]+'"] .exck').click();
         expect(caja.querySelector(".arc")===arc&&caja.querySelector("b")===b&&caja===app.$("#routProg")).toBe(true);
-        expect(caja.getAttribute("aria-live")).toBe("polite");expect(b.textContent).toBe("1/"+l.length);
+        expect(app.texto("#dice")).toBe("1 de "+l.length+" ejercicios hechos");expect(b.textContent).toBe("1/"+l.length);
         /* con movimiento parte de donde estaba; sin el, ya esta en su sitio */
         const meta=C*(1-1/l.length),ya=off();
         expect(mueve(arc)).toEqual(Pruebas.reducido?{}:{"stroke-dashoffset":450});

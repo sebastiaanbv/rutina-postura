@@ -299,7 +299,8 @@
           dato=k=>k in crudo?crudo[k]:(k in v35?JSON.stringify(v35[k]):null);
         await app.arrancar(v35);
         expect(puesta(app)).toBe(false);
-        expect(app.$(".app").inert).toBe(false);
+        /* la de ayer abre su hoja, y la hoja si deja inerte lo de debajo (HU-59) */
+        expect(app.$(".app").inert).toBe(!!app.$(".hoja.show"));
         expect(app.claves().filter(k=>dato(k)==null&&k!=="rp_schema"&&k!=="rp_weekgoal")).toEqual([]);
         expect(localStorage.getItem("rp_prefs")).toBe(dato("rp_prefs"));
         const p=v35.rp_prefs||{};
