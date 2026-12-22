@@ -677,7 +677,7 @@ músculo, en el Sprint 13 (HU-46).
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
-### En curso: v44
+### Cerrado en v44
 
 **La nota de hoy, por ejercicio** (HU-33). Era el primer punto de esta lista, como «notas por serie».
 Quedó en una por ejercicio y día: es lo que se quiere releer, y una por serie sería otro campo en cada
@@ -740,6 +740,9 @@ no se distingue un punto débil de una semana mala (§8, Progreso).
     objetivo cae fuera de los datos; sin él, la curva sale idéntica a la de antes.
   - **Las filas pasan a 44 px** porque ahora se tocan (§10). El bloque crece, y las flechas repintan solo
     ese bloque para no mover el resto de la página.
+
+Publicar v44: `VERSION` pasa a «v44 · nota de hoy y descarga» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
 
 ### Cerrado en v43
 
