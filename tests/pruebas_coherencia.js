@@ -1,0 +1,147 @@
+/* La app cumple su sistema de diseno (HU-61): el ambar y el rojo solo donde
+   significan algo, radios y letra de los tokens, cada tarjeta con su filo en los
+   dos temas, un solo margen lateral y los textos escritos igual en todas partes.
+   Se miran reglas (que token, que se alinea con que), nunca px de una letra. */
+(function(){
+  const F=Fixtures,TEMAS=["light","dark"];
+  const css=(app,el,seudo)=>app.w.getComputedStyle(el,seudo||null);
+  /* pone el tema, corre fn y deja el oscuro, que es el de las demas pruebas */
+  const enTema=(app,t,fn)=>{app.doc.documentElement.setAttribute("data-theme",t);
+    try{return fn();}finally{app.doc.documentElement.setAttribute("data-theme","dark");}};
+  /* lo que vale un token en el tema puesto, como lo devuelve getComputedStyle */
+  function tono(app,v){const i=app.doc.createElement("i");i.style.color="var("+v+")";app.doc.body.appendChild(i);
+    const c=css(app,i).color;i.remove();return c;}
+  /* una pieza suelta con las clases que se pidan, dentro de una tarjeta */
+  function pieza(app,html,fn){const c=app.doc.createElement("div");c.className="chartcard";c.innerHTML=html;app.$("#progress").appendChild(c);
+    try{return fn(c.firstElementChild);}finally{c.remove();}}
+  const rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number);
+  const luz=c=>{const [r,g,b]=rgb(c).map(x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);});return .2126*r+.7152*g+.0722*b;};
+  const contraste=(a,b)=>{const x=luz(a),y=luz(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+  /* todas las reglas de la hoja de la app, tambien las de dentro de @media,
+     @supports y @container */
+  function reglas(app){const l=[];
+    const baja=rs=>Array.from(rs).forEach(r=>{if(r.selectorText&&r.style)l.push({sel:r.selectorText.replace(/\s+/g," "),txt:r.style.cssText});
+      if(r.cssRules&&r.cssRules.length)baja(r.cssRules);});
+    Array.from(app.doc.styleSheets).forEach(h=>{let rs=null;try{rs=h.cssRules;}catch(e){}if(rs)baja(rs);});
+    return l;}
+  const abre=(app,v)=>{app.$('.nav .tab[data-v="'+v+'"]').click();};
+  const fuente=()=>fetch("../index.html",{cache:"no-store"}).then(r=>r.text());
+
+  escenario("Coherencia · el color significa algo (HU-61)",F.dueno,()=>{
+    /* los sitios del ambar y del rojo: uno nuevo tiene que entrar aqui y en
+       DISENO 1.3, o usar otro color */
+    const AMBAR=/^(\.gbtn\.rest|\.streak \.fl|\.setline(\.pop)?\.pr|\.prtag|\.toast\.pr \.ic|\.doneprs|\.doneok|\.ring\.rest|\.prrow \.prv|\.planopt \.em\.rest|\.fcifras \.rec)/,
+      ROJO=/^(\.minibtn\.danger|\.danger|\.toast \.ic\.borrado|\.gbtn\.fin\.rojo)$/;
+    const malos=(app,token,si)=>[...new Set(reglas(app).filter(r=>token.test(r.txt)&&!/^:root/.test(r.sel))
+      .flatMap(r=>r.sel.split(",").map(s=>s.trim())).filter(s=>!si.test(s)))];
+    test("el ámbar solo sale en racha, récord y descanso",app=>{
+      expect(malos(app,/var\(--(energy|rest)/,AMBAR)).toEqual([]);});
+    test("el rojo solo sale en lo que borra o descarta",app=>{
+      expect(malos(app,/var\(--danger/,ROJO)).toEqual([]);});
+    test("los avisos, los cambios a la baja y lo opcional van en neutro y se leen en los dos temas",app=>{
+      TEMAS.forEach(t=>enTema(app,t,()=>{
+        [["callout"],["caveatbox"],["optbox warm"],["delta down"],["delta"],["badge b-opcional"]].forEach(([c])=>
+          pieza(app,'<span class="'+c+'">Texto</span>',e=>{const s=css(app,e),que=t+" ."+c;
+            expect([que,s.color===tono(app,"--tx2")||s.color===tono(app,"--mut")]).toEqual([que,true]);
+            expect([que,contraste(s.color,s.backgroundColor)>=4.5]).toEqual([que,true]);}));
+        pieza(app,'<button class="exnote pain">Molestia</button>',e=>{
+          expect([t,css(app,e).color,css(app,e).backgroundColor]).toEqual([t,tono(app,"--primary-ink"),tono(app,"--primary-tint")]);});
+        pieza(app,'<div class="acterr">Escribe los minutos</div>',e=>expect([t,css(app,e).color]).toEqual([t,tono(app,"--tx")]));}));});
+    test("una pastilla neutra se distingue de la caja hundida del resumen del mes",app=>{
+      TEMAS.forEach(t=>enTema(app,t,()=>pieza(app,'<div class="mscell"><i class="delta down">−2</i></div>',e=>{
+        expect([t,css(app,e.firstElementChild).backgroundColor!==css(app,e).backgroundColor]).toEqual([t,true]);})));});
+    test("en las barras por músculo, cobalto es cumplido y lo demás un neutro",app=>{
+      TEMAS.forEach(t=>enTema(app,t,()=>{
+        const de=c=>pieza(app,'<div class="mrow"><span class="mtrack"><i class="mfill '+c+'"></i></span></div>',e=>css(app,e.querySelector("i")).backgroundColor);
+        expect([t,de("ok"),de("mid"),de("low")]).toEqual([t,tono(app,"--primary"),tono(app,"--ctl-line"),tono(app,"--ctl-line")]);}));});
+    test("el icono del aviso flotante es ámbar solo con un récord, y rojo solo al borrar",app=>{
+      const de=(cls,ico)=>{const c=app.doc.createElement("div");c.className="toast"+cls;c.innerHTML='<i class="ic'+ico+'"></i>';app.doc.body.appendChild(c);
+        const r=css(app,c.firstElementChild).color;c.remove();return r;};
+      TEMAS.forEach(t=>enTema(app,t,()=>expect([t,de("",""),de(" pr",""),de(""," borrado")]).toEqual(
+        [t,tono(app,"--hero-accent"),tono(app,"--energy-hero"),tono(app,"--danger-hero")])));});
+    test("en Ajustes, añadir una hora no compite con el primario",app=>{
+      abre(app,"settings");const b=app.$("#settings .addrow button");
+      expect(css(app,b).backgroundColor).not.toBe(tono(app,"--primary"));});
+    test("el icono de una opción sin familia va en su tinta, no en la del texto",app=>{
+      TEMAS.forEach(t=>enTema(app,t,()=>pieza(app,'<div class="planopt"><span class="em"></span></div>',e=>
+        expect([t,css(app,e.firstElementChild).color]).toEqual([t,tono(app,"--primary-ink")]))));});
+  });
+
+  escenario("Coherencia · tokens, filos y márgenes (HU-61)",F.dueno,()=>{
+    test("ninguna variable de color, tamaño o tiempo se usa sin existir",async()=>{
+      const s=(await fuente()).replace(/\/\*[\s\S]*?\*\//g,""),hay=new Set();
+      for(const m of s.matchAll(/(--[a-z][\w-]*)\s*:/g))hay.add(m[1]);
+      for(const m of s.matchAll(/setProperty\("(--[\w-]+)"/g))hay.add(m[1]);
+      expect([...new Set([...s.matchAll(/var\((--[\w-]+)\)/g)].map(m=>m[1]).filter(v=>!hay.has(v)))]).toEqual([]);});
+    test("ningún tamaño de letra ni radio escrito a mano",app=>{
+      /* 2 y 3 px son los cuadritos del mapa de 12 semanas, menores que cualquier
+         token */
+      const rs=reglas(app);
+      expect(rs.length).toBeGreaterThan(400);
+      expect(rs.filter(r=>/(^|[ ;])font-size:\s*[\d.]+px/.test(r.txt)).map(r=>r.sel)).toEqual([]);
+      const radio=r=>[...r.txt.matchAll(/border(?:-(?:top|bottom)-(?:left|right))?-radius:\s*([^;]+)/g)].map(m=>m[1]).join(" ");
+      expect(rs.filter(r=>(radio(r).match(/[\d.]+px/g)||[]).some(x=>[0,2,3].indexOf(parseFloat(x))<0)).map(r=>r.sel+" "+radio(r))).toEqual([]);});
+    test("cada tarjeta tiene su filo en los dos temas, y las filas de dentro solo la línea que las separa",app=>{
+      abre(app,"home");
+      const lados=el=>{const s=css(app,el);return ["Top","Right","Bottom","Left"].map(l=>s["border"+l+"Width"]).join(" ");};
+      TEMAS.forEach(t=>enTema(app,t,()=>{
+        const filo=tono(app,"--hairline");if(t==="dark")expect(filo).toBe(tono(app,"--line"));
+        ["rcard","recap","streak","week","rlist","exgroup","dayblock","chartcard","cal"].forEach(c=>pieza(app,'<div class="'+c+'"></div>',e=>
+          expect([t,c,lados(e),css(app,e).borderLeftColor]).toEqual([t,c,"1px 1px 1px 1px",filo])));
+        const filas=(html,...bordes)=>pieza(app,html,e=>expect([t,html,...[...e.children].map(lados)]).toEqual([t,html,...bordes]));
+        filas('<div class="rlist"><button class="rcard"></button><button class="rcard"></button></div>',"0px 0px 0px 0px","1px 0px 0px 0px");
+        filas('<div class="week"><div class="day"></div><div class="day"></div></div>',"0px 0px 0px 0px","0px 0px 0px 1px");
+        filas('<div class="exgroup"><div class="blockt"></div><div class="ex"></div></div>',"0px 0px 1px 0px","1px 0px 0px 0px");
+        filas('<div class="dayblock"><div class="hitem"></div><div class="daydet"></div></div>',"0px 0px 0px 0px","1px 0px 0px 0px");}));});
+    test("los títulos de sección empiezan donde empieza su tarjeta: un solo margen lateral",app=>{
+      [["home","#routines .grouptitle"],["progress","#progBody .grouptitle"],["settings","#settings .grouptitle"]].forEach(([v,s])=>{abre(app,v);
+        const l=app.$$(s).filter(x=>x.offsetParent&&x.nextElementSibling);expect([v,l.length>0]).toEqual([v,true]);
+        l.forEach(g=>{const n=g.nextElementSibling.getBoundingClientRect();if(!n.width)return;
+          const d=Math.abs(g.getBoundingClientRect().left-n.left);
+          expect([v,g.textContent.trim(),d<=1]).toEqual([v,g.textContent.trim(),true]);});});});
+    test("todas las semanas del calendario miden lo mismo, también la que empieza con huecos",app=>{
+      abre(app,"history");
+      try{[[2026,10],[2026,11],[2027,7]].forEach(([y,m])=>{app.ev("calY="+y+";calM="+m);app.w.renderHistory();
+        const c=app.$$("#history .calcell"),filas=[];
+        expect(c.some(x=>x.classList.contains("empty"))).toBe(true);
+        c.forEach(x=>{const r=x.getBoundingClientRect(),f=filas.find(z=>Math.abs(z.y-r.top)<2);if(f)f.h=Math.max(f.h,r.height);else filas.push({y:r.top,h:r.height});});
+        expect(filas.length).toBeGreaterThan(3);
+        expect([y,m,Math.max(...filas.map(f=>f.h))-Math.min(...filas.map(f=>f.h))<=1]).toEqual([y,m,true]);});
+      }finally{app.ev("calY=calM=calSel=null");}});
+    test("la nota de un bloque no se pega a su cabecera",app=>{
+      app.w.openRoutine("gym_empuje");
+      const l=app.$$("#routine .exgroup > .last");expect(l.length).toBeGreaterThan(0);
+      l.forEach(n=>{const s=css(app,n);expect(n.getBoundingClientRect().top-n.previousElementSibling.getBoundingClientRect().bottom>=parseFloat(s.marginBottom)).toBe(true);
+        expect(parseFloat(s.marginTop)).toBeGreaterThan(0);});});
+  });
+
+  escenario("Coherencia · las cifras se escriben igual en todas partes (HU-61)",F.dueno,()=>{
+    /* «10 %», con espacio: en la app habia de las dos */
+    const PEGADO=/.{0,25}\d%.{0,10}/;
+    test("los consejos y los pasos de los ejercicios llevan el % separado",app=>{
+      const EX=app.ev("EX"),mal=[];
+      Object.keys(EX).forEach(id=>{const m=JSON.stringify(EX[id]).match(PEGADO);if(m)mal.push(id+": "+m[0]);});
+      expect(mal).toEqual([]);});
+    test("en pantalla la cifra y su % no se separan de línea; en el dato el espacio es normal",app=>{
+      const id="hack_squat",c=app.ev("EX")[id].coach;expect(c).toContain("70 %");
+      const h=app.w.consejo("gym_pierna",id);expect(h).toContain("70\u00a0%");expect(h).not.toContain("70 %");});
+    ["dueno","madre","dosAnos"].forEach(j=>test("Progreso, con los datos de «"+j+"»: ningún % pegado a su cifra",app=>{
+      app.reiniciarMemoria();app.sembrar(F[j]);abre(app,"progress");
+      const t=app.texto("#progBody");if(j!=="madre")expect(t).toMatch(/\d %/);
+      expect((t.match(PEGADO)||[""])[0]).toBe("");}));
+    test("los textos escritos en el código, también (los porqués de la propuesta, Estancado)",async()=>{
+      const s=(await fuente()).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<style>[\s\S]*?<\/style>/,"");
+      expect(s.match(/[^\n]{0,20}[a-záéíóúñ] \d+%[^\n]{0,15}/g)||[]).toEqual([]);});
+    test("el resumen del mes dice hasta qué día compara, y nunca uno que ese mes no tuvo",app=>{
+      const w=app.w,RD=w.Date,con=(y,m,d)=>{const t=new RD(y,m,d,10).getTime();
+        w.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(t);}static now(){return t;}};
+        try{const p=new RD(y,m-1,1);
+          return (w.monthSummary([{date:F.ds(p),key:"gym_empuje"}],{}).match(/Comparado con [^.·]+/)||[""])[0].trim();}finally{w.Date=RD;}};
+      expect(con(2026,10,22)).toBe("Comparado con los días 1 al 22 de octubre");
+      expect(con(2026,10,1)).toBe("Comparado con el 1 de octubre");
+      expect(con(2026,2,31)).toBe("Comparado con los días 1 al 28 de febrero");});
+    test("el ritmo del peso lleva su signo, y sin cambio, ninguno",app=>{
+      const de=kgw=>{const d=app.doc.createElement("div");d.innerHTML=app.w.progPeso({bw:[],rate:{cur:70,kgw:kgw,pct:kgw/.7},salud:false});return d.querySelector(".delta").textContent;};
+      expect([de(.24),de(.01),de(-.01),de(0),de(-.31)]).toEqual(["+0,2 kg/sem","0 kg/sem","0 kg/sem","0 kg/sem","−0,3 kg/sem"]);});
+  });
+})();

@@ -154,7 +154,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   :root[data-theme="dark"]{
     --bg:#0a1020; --bg2:#0e1626; --card:#141d2e; --card2:#1b263a; --sunk:#101827;
     --line:#243349; --line2:#38485f;
-    --ctl-line:#64748b; --hairline:transparent;
+    --ctl-line:#64748b; --hairline:var(--line);
     --tx:#f1f5fb; --tx2:#c4d1de; --mut:#92a4b8;
     --primary:#60a5fa; --primary2:#3b82f6; --primary-tint:#132a4a; --on-primary:#0b1a33;
     --primary-ink:#93c5fd; --hero-accent:#7dd3fc;
@@ -232,13 +232,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      Una sola definición de "tarjeta", "caja hundida" y "nota de color". */
   /* el filo de 1 px es lo que de verdad hace visible la tarjeta en exterior:
      el fondo contra la tarjeta solo da 1,13:1 y con sol la sombra se lava */
-  .rcard,.stat,.hitem,.field,.cal,.chartcard,.ex,.day,.stepper,.daydet,.ovcard{
+  .rcard,.stat,.hitem,.field,.cal,.chartcard,.ex,.day,.stepper,.daydet,.ovcard,
+  .recap,.streak,.week,.rlist,.exgroup,.dayblock{
     background:var(--card);box-shadow:var(--sh-card);border:1px solid var(--hairline);
     border-radius:var(--r-lg)}
-  :root[data-theme="dark"] .rcard,:root[data-theme="dark"] .stat,:root[data-theme="dark"] .hitem,
-  :root[data-theme="dark"] .field,:root[data-theme="dark"] .cal,:root[data-theme="dark"] .chartcard,
-  :root[data-theme="dark"] .ex,:root[data-theme="dark"] .day,:root[data-theme="dark"] .stepper,
-  :root[data-theme="dark"] .daydet,:root[data-theme="dark"] .ovcard{border:1px solid var(--line)}
 
   .exprog,.finempty,.finsum .fs,.setline,.planopt,.timepill{
     background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm)}
@@ -248,9 +245,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     border-radius:var(--r-sm);padding:10px 12px;font-size:var(--t-sm);
     font-weight:var(--w-med);line-height:1.45;border:1px solid transparent}
   .qwhy{background:var(--primary-tint);color:var(--primary-ink)}
-  .last{background:var(--sunk);color:var(--tx2);border-color:var(--line)}
+  /* avisos, consejos y advertencias, en neutro: el ambar es logro y descanso (HU-61) */
+  .last,.optbox.warm,.caveatbox,.callout{background:var(--sunk);color:var(--tx2);border-color:var(--line)}
   .optbox{background:var(--load-tint);color:var(--load-ink)}
-  .optbox.warm,.caveatbox,.callout{background:var(--rest-tint);color:var(--rest-ink)}
   /* .coachtip estaba en DISENO 6 desde hace versiones y nunca existio en el
      CSS. Ahora tiene contenido: la frase de entrenador de EX[id].coach, que
      estaba escrita en 80 de los 91 ejercicios y no se mostraba en ningun
@@ -263,6 +260,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     font-size:var(--t-2xs);font-weight:var(--w-bold);letter-spacing:1.3px;
     text-transform:uppercase;color:var(--mut)}
   .grouptitle{margin:var(--s5) var(--gut) var(--s2)}
+  .sect .grouptitle{margin-inline:0} /* .sect ya pone el margen lateral */
   .blockt{margin:var(--s5) 2px var(--s2)}
 
   /* ========================== botones ==========================
@@ -321,7 +319,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exstart{background:var(--primary-tint);color:var(--primary-ink);border:none}
   .exadd{background:var(--sunk);color:var(--mut);border:1px solid var(--line);font-size:var(--t-lg);font-weight:var(--w-bold)}
   .setok{background:var(--primary);color:var(--on-primary);font-size:var(--t-sm);
-    border-radius:10px;padding:6px 8px;margin-left:6px}
+    border-radius:var(--r-sm);padding:6px 8px;margin-left:6px}
 
   /* pastillas */
   .badge,.chip,.mchip,.delta,.zonatag{font-size:var(--t-2xs);font-weight:var(--w-bold);
@@ -330,13 +328,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .chip,.mchip{padding:5px 11px;background:var(--sunk);color:var(--tx2);
     border:1px solid var(--line);cursor:pointer}
   .mchip.on{background:var(--primary-tint);color:var(--primary-ink);border-color:var(--primary)}
-  .delta{padding:3px 9px;font-size:var(--t-xs);flex:0 0 auto}
+  /* bajar no es un fallo ni un logro: neutro. En --line y no en --sunk, que es
+     el fondo de .mscell y ahi no se veria */
+  .delta{padding:3px 9px;font-size:var(--t-xs);flex:0 0 auto;background:var(--line);color:var(--tx2)}
   .delta.up{background:var(--primary-tint);color:var(--primary-ink)}
-  .delta.down{background:var(--rest-tint);color:var(--rest-ink)}
   .b-diario{background:var(--accent-tint);color:var(--accent-ink)}
   .b-carga{background:var(--load-tint);color:var(--load-ink)}
-  .b-calent{background:var(--sunk);color:var(--mut)}
-  .b-opcional{background:var(--rest-tint);color:var(--rest-ink)}
+  .b-calent,.b-opcional{background:var(--sunk);color:var(--mut)}
   .zonatag{color:var(--accent-ink);border-radius:0;font-size:var(--t-xs);margin:0 0 var(--s2)}
   /* área de toque cómoda sin agrandar el control */
   /* DISENO 10 pide 44 px de zona pulsable. El truco es un pseudo-elemento que
@@ -373,7 +371,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   /* entradas numéricas */
   .numin,.setin,.addrow input,.bwrow input{background:var(--card);color:var(--tx);
-    border:2px solid var(--primary);border-radius:10px;text-align:center;
+    border:2px solid var(--primary);border-radius:var(--r-sm);text-align:center;
     font-weight:var(--w-bold);font-variant-numeric:tabular-nums;-moz-appearance:textfield}
   /* la cifra del stepper al escribirla ocupa el sitio del <b> al que
      sustituye, con su letra y su alto (la letra por el 1.45 de interlinea de
@@ -488,10 +486,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rlist{margin:0 var(--gut) var(--s4);background:var(--card);border-radius:var(--r-lg);
     box-shadow:var(--sh-card);overflow:hidden}
   .rlist .rcard{margin:0;border-radius:0;box-shadow:none;background:none;
-    border-top:1px solid var(--line);padding:13px 14px}
+    border:none;border-top:1px solid var(--line);padding:13px 14px}
   .rlist .rcard:first-child{border-top:none}
-  :root[data-theme="dark"] .rlist .rcard{border:none;border-top:1px solid var(--line)}
-  :root[data-theme="dark"] .rlist .rcard:first-child{border-top:none}
 
   /* anillo de avance de la rutina */
   /* 46/14 em son los 46 px de siempre con la letra de serie; con la letra
@@ -515,16 +511,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      - Con poco ancho PARA la letra que hay (por debajo de 20 em: 320 a 390 px
        con la letra al 130 %) las figuras se van y el nombre gana 57 px. Con la
        letra de serie no salta nunca: haria falta una pantalla de 312 px o menos. */
-  @container (max-width:calc(205px + 7em)){.ex .diag.big{width:46px;height:46px;padding:5px;border-radius:12px}}
+  @container (max-width:calc(205px + 7em)){.ex .diag.big{width:46px;height:46px;padding:5px;border-radius:var(--r-sm)}}
   @container (max-width:20em){.ex .diag{display:none}}
-  :root[data-theme="dark"] .exgroup{border:1px solid var(--line)}
   .exgroup .blockt{margin:0;padding:10px 14px;background:var(--sunk);
     border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
   .exgroup .ex{margin:0;border-radius:0;box-shadow:none;background:none;border:none;
     overflow:visible;border-top:1px solid var(--line);position:relative;
     scroll-margin:calc(var(--s2) + env(safe-area-inset-top)) 0 calc(var(--pie,0px) + var(--s2))}
   .exgroup .ex:first-of-type{border-top:none}
-  :root[data-theme="dark"] .exgroup .ex{border:none;border-top:1px solid var(--line)}
   /* solo destaca uno: el siguiente que toca */
   .exgroup .ex.next{background:var(--card2);box-shadow:inset 3px 0 0 var(--primary)}
   /* HU-62: su play va en tinte como los demas. El unico primario solido de
@@ -612,9 +606,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      anterior, Salir), sobre el nombre y la figura, que no son controles */
   .toast.arriba{bottom:auto;top:calc(66px + env(safe-area-inset-top));transform:translateY(-16px)}
   .toast.arriba.show{transform:translateY(0)}
-  .toast .ic{color:var(--energy-hero);flex:0 0 auto}
+  .toast .ic{color:var(--hero-accent);flex:0 0 auto}
   /* el del record (HU-74): el trofeo salta mientras el aviso entra */
-  .toast.pr .ic{animation:prpop var(--dur-pop) var(--ease-spring)}
+  .toast.pr .ic{color:var(--energy-hero);animation:prpop var(--dur-pop) var(--ease-spring)}
   /* serie borrada (v36): la X en rojo, porque el ambar es logro, y el unico
      boton que ha tenido un aviso. Tocar el resto del aviso no hace nada (el
      Deshacer sigue ahi); el aviso sin boton se cierra al tocarlo (toastToca).
@@ -644,8 +638,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* tres cajas iguales mientras quepan; si "12450" o "EJERCICIOS" no caben
      (letra grande a 320 px), la tercera baja a su linea en vez de desbordar */
   .donesum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s5) 0 0}
-  .donesum div{flex:1 1 0;min-width:max-content;background:var(--card);border-radius:var(--r-md);padding:12px 6px;box-shadow:var(--sh-card)}
-  :root[data-theme="dark"] .donesum div{border:1px solid var(--line)}
+  .donesum div{flex:1 1 0;min-width:max-content;background:var(--card);border-radius:var(--r-md);padding:12px 6px;box-shadow:var(--sh-card);border:1px solid var(--hairline)}
   .donesum b{display:block;font-size:var(--t-title);font-weight:var(--w-bold);
     font-variant-numeric:tabular-nums;line-height:1.15}
   .donesum span{font-size:var(--t-2xs);font-weight:var(--w-bold);color:var(--mut);
@@ -707,13 +700,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   /* =========================== INICIO =========================== */
   .head{padding:calc(20px + env(safe-area-inset-top)) var(--gut) 2px;display:flex;align-items:center;gap:var(--s3)}
-  .head img{width:42px;height:42px;border-radius:13px}
+  .head img{width:42px;height:42px;border-radius:var(--r-sm)}
   .head .sub{color:var(--mut);font-size:var(--t-sm);margin-top:2px}
   .install{display:none;margin:var(--s3) var(--gut) 0;background:var(--accent-tint);
     border-radius:var(--r-md);padding:12px 14px;font-size:var(--t-sm);align-items:center;gap:var(--s2);
     color:var(--accent-ink);font-weight:var(--w-med)}
   .install button{margin-left:auto;background:var(--primary);color:var(--on-primary);
-    border-radius:10px;padding:9px 13px;font-size:var(--t-sm)}
+    border-radius:var(--r-sm);padding:9px 13px;font-size:var(--t-sm)}
 
   /* tarjeta HOY: invertida, ancla visual de la pantalla */
   .today{margin:var(--s4) var(--gut) var(--s1);background:var(--hero);border:none;
@@ -767,7 +760,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rcard{margin:0 var(--gut) var(--s2);padding:14px;display:flex;gap:13px;
     align-items:center;cursor:pointer;transition:transform var(--dur-tap) var(--ease-std);border-radius:var(--r-lg)}
   .rcard:active{transform:scale(.99)}
-  .rcard .em{width:48px;height:48px;border-radius:15px;display:flex;align-items:center;
+  .rcard .em{width:48px;height:48px;border-radius:var(--r-md);display:flex;align-items:center;
     justify-content:center;font-size:var(--t-title);flex:0 0 auto;background:var(--primary-tint);color:var(--primary-ink)}
   .rcard .em.n{background:var(--accent-tint);color:var(--accent-ink)}
   .rcard .em.g{background:var(--load-tint);color:var(--load-ink)}
@@ -799,7 +792,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      4 px y el ojo por debajo de un pixel. Se paga ese ancho en catorce filas
      para mostrar algo que nadie puede descifrar. Ahora solo la fila
      "siguiente" -- la unica que debe destacar -- la lleva grande y animada. */
-  .diag{width:46px;height:46px;border-radius:12px;background:var(--diagram-bg);
+  .diag{width:46px;height:46px;border-radius:var(--r-sm);background:var(--diagram-bg);
     flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:5px}
   .diag svg{height:100%;width:auto;max-width:100%}
   .diag.big{width:76px;height:76px;border-radius:var(--r-sm);padding:6px}
@@ -1235,7 +1228,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .calgrid .wd{text-align:center;font-size:var(--t-2xs);font-weight:var(--w-bold);color:var(--mut);padding:2px 0 4px}
   .calcell{min-width:0;min-height:44px;padding:3px 0;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:2px;cursor:pointer}
-  .calcell.empty{visibility:hidden}
+  .calcell.empty{visibility:hidden;padding:0} /* .empty trae 36 px y estiraba la primera semana */
   .calcell .dnum{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;
     justify-content:center;font-size:var(--t-sm);font-weight:var(--w-med);color:var(--tx2)}
   .calcell.has .dnum{color:var(--tx);font-weight:var(--w-semi)}
@@ -1258,7 +1251,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hitem .dot.n{background:var(--accent-tint);color:var(--accent-ink)}
   .hitem .dot.g{background:var(--load-tint);color:var(--load-ink)}
   .hitem .dot.a{background:var(--move-tint);color:var(--move-ink)}
-  .hitem .dot{width:38px;height:38px;border-radius:12px;background:var(--primary-tint);
+  .hitem .dot{width:38px;height:38px;border-radius:var(--r-sm);background:var(--primary-tint);
     color:var(--primary-ink);display:flex;align-items:center;justify-content:center;
     font-size:var(--t-lg);flex:0 0 auto}
   .hitem .nm{font-weight:var(--w-semi);font-size:var(--t-base)}
@@ -1290,15 +1283,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      hermano y al desplegarlo se separaba visualmente */
   .dayblock{margin-bottom:var(--s2);background:var(--card);border-radius:var(--r-md);
     box-shadow:var(--sh-card);overflow:hidden}
-  :root[data-theme="dark"] .dayblock{border:1px solid var(--line)}
-  .dayblock .hitem{margin:0;border-radius:0;box-shadow:none;background:none}
-  :root[data-theme="dark"] .dayblock .hitem{border:none}
+  .dayblock .hitem{margin:0;border:none;border-radius:0;box-shadow:none;background:none}
   /* la actividad no se despliega: sin mano ni mayuscula en «min» */
   .actblock .hitem{cursor:default}
   .actblock .hitem .dt{text-transform:none}
   .daydet{display:none;margin:0;border-radius:0;background:var(--sunk);
-    box-shadow:none;padding:2px 14px 8px;border-top:1px solid var(--line)}
-  :root[data-theme="dark"] .daydet{border:none;border-top:1px solid var(--line)}
+    box-shadow:none;padding:2px 14px 8px;border:none;border-top:1px solid var(--line)}
   .daydet.open{display:block}
   .ddrow{display:flex;gap:var(--s3);font-size:var(--t-sm);padding:9px 0;border-top:1px solid var(--line)}
   .ddrow:first-child{border-top:none}
@@ -1359,7 +1349,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mrow .mtrack{flex:1;height:10px;background:var(--sunk);border-radius:var(--r-pill);
     position:relative;overflow:hidden;min-width:0}
   .mrow .mfill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-pill);background:var(--primary)}
-  .mrow .mfill.mid{background:var(--rest)} .mrow .mfill.low{background:var(--danger)}
+  .mrow .mfill.mid,.mrow .mfill.low{background:var(--ctl-line)}
   .mrow .mgoal{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--line2);z-index:2}
   .mrow .mv{flex:0 0 calc(26em/11);text-align:right;font-size:var(--t-xs);font-weight:var(--w-bold)}
   /* HU-46: la fila abre sus 12 semanas y las flechas del titulo cambian la que
@@ -1427,7 +1417,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     font-weight:var(--w-semi);display:flex;align-items:center;gap:var(--s2)}
   .timepill span.x{color:var(--mut);cursor:pointer;font-weight:var(--w-bold)}
   .addrow{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
-  .addrow button{background:var(--primary);color:var(--on-primary);border-radius:var(--r-sm);
+  .addrow button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:var(--r-sm);
     padding:0 18px;font-size:var(--t-base);min-height:44px}
 
   /* ========================== OVERLAYS ========================== */
@@ -1475,8 +1465,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
   .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;
     font-weight:var(--w-med);font-size:var(--t-base);color:var(--tx);background:var(--card2)}
-  .planopt .em{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;
-    justify-content:center;background:var(--primary-tint);flex:0 0 auto}
+  .planopt .em{width:34px;height:34px;border-radius:var(--r-sm);display:flex;align-items:center;
+    justify-content:center;background:var(--primary-tint);color:var(--primary-ink);flex:0 0 auto}
   .planopt.sel{border-color:var(--primary);background:var(--primary-tint)}
   .planopt .em.n{background:var(--accent-tint);color:var(--accent-ink)}
   .planopt .em.g{background:var(--load-tint);color:var(--load-ink)}
@@ -1545,7 +1535,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .actops{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:var(--s2)}
   .actops.min{grid-template-columns:repeat(4,1fr);margin-top:var(--s2)}
   /* el error va junto al campo y no en un aviso flotante, que taparia Guardar */
-  .acterr{font-size:var(--t-sm);font-weight:var(--w-semi);color:var(--danger-ink);line-height:1.4;margin-top:6px}
+  .acterr{font-size:var(--t-sm);font-weight:var(--w-semi);color:var(--tx);line-height:1.4;margin-top:6px}
   .acterr:empty{display:none}
   .actops .minibtn{min-height:44px;padding:8px 6px;font-size:var(--t-base)}
   /* dictar series (HU-06i): la hoja reutiliza los campos de .cxf; cada serie
@@ -1555,7 +1545,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #iaDictarBox{margin:0 var(--gut);display:flex;flex-wrap:wrap;gap:0 var(--s2)}
   #iaDictarBox:empty{display:none}
   /* sesion adaptada solo por hoy (HU-06e) */
-  .adaptada{margin:var(--s2) var(--gut) 0;font-size:var(--t-sm);line-height:1.4;color:var(--ink-2);overflow-wrap:break-word}
+  .adaptada{margin:var(--s2) var(--gut) 0;font-size:var(--t-sm);line-height:1.4;color:var(--tx2);overflow-wrap:break-word}
   .adaptada .exact{display:block;padding-left:0}
   /* comentario al terminar (HU-06c): debajo de todo lo de la sesion */
   #iaFinBox{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s5);text-align:left;scroll-margin:var(--s3) 0 110px}
@@ -1676,7 +1666,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .fcmp i{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:var(--card);
     box-shadow:0 0 0 1px var(--tx);pointer-events:none}
   .fcmpr{width:100%;height:44px;margin:0;accent-color:var(--primary)}
-  .exnote.pain{background:var(--danger-tint);color:var(--danger-ink);border-color:var(--danger)}
+  .exnote.pain{background:var(--primary-tint);color:var(--primary-ink);border-color:var(--primary)}
   .exnote.pain u{color:inherit;text-decoration:underline}
   .ddfix{border:1px solid var(--line);background:var(--card);color:var(--primary-ink);border-radius:var(--r-sm);
     font:inherit;font-size:var(--t-xs);font-weight:var(--w-bold);padding:4px 9px;cursor:pointer;flex:0 0 auto}
@@ -2149,7 +2139,7 @@ gato_camello_pie:{name:"Gato–camello de pie",tag:"calent",type:"reps",sets:1,r
   steps:["De pie, rodillas semiflexionadas, manos en los muslos.","Redondea la espalda y lleva el mentón al pecho.","Invierte: saca el pecho y arquea suave la espalda."]},
 glute_bridge:{name:"Puente de glúteo",tag:"diario",type:"reps",sets:2,reps:12,rest:20,coach:"Calentamiento: aprieta el glúteo 2 s arriba antes de cargar.",
   steps:["Boca arriba, rodillas flexionadas, pies plantados al ancho de cadera.","Empuja con los talones y sube la cadera hasta alinear rodilla-cadera-hombro.","Aprieta glúteos 2 s arriba y baja. No arquees la lumbar. (Puedes cargar una mancuerna.)"]},
-hack_squat:{name:"Sentadilla en máquina inclinada (hack squat)",tag:"carga",type:"reps",sets:4,reps:8,rest:180,load:true,unit:"kg",coach:"Tu sentadilla principal: baja controlado pasando la paralela y empuja con todo el pie. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70%.",
+hack_squat:{name:"Sentadilla en máquina inclinada (hack squat)",tag:"carga",type:"reps",sets:4,reps:8,rest:180,load:true,unit:"kg",coach:"Tu sentadilla principal: baja controlado pasando la paralela y empuja con todo el pie. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
   steps:["Apoya espalda y hombros en la máquina, pies al ancho de hombros en el centro de la plataforma.","Baja controlado en 2-3 segundos hasta pasar la paralela, con las rodillas siguiendo la punta del pie.","Empuja con todo el pie hasta arriba sin bloquear las rodillas ni despegar la cadera del respaldo."]},
 hip_thrust_db:{name:"Hip thrust con mancuerna",tag:"carga",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Alternativa: espalda alta en el banco, barbilla al pecho y aprieta el glúteo 1 s arriba.",
   steps:["Apoya la espalda alta en el banco","Coloca la mancuerna sobre la cadera y sujétala","Empuja la cadera arriba apretando los glúteos"]},
@@ -2157,7 +2147,7 @@ hiperextension_banco:{name:"Hiperextensión en banco romano",tag:"carga",type:"r
   steps:["Colócate en el banco con las caderas justo por delante del apoyo y los tobillos asegurados.","Baja el torso doblando la cadera hasta sentir el estiramiento en isquios y glúteo.","Sube hasta alinear el torso con las piernas, sin pasarte de la línea recta."]},
 isometricos_cervicales:{name:"Isométricos cervicales",tag:"diario",type:"hold",sets:3,reps:8,holdSec:8,rest:15,
   steps:["Palma en la frente: empuja la cabeza contra la mano sin que se mueva.","Repite con la mano en cada lado de la cabeza.","Termina con la mano en la nuca. Fuerza suave-media, respira."]},
-jalon_pecho:{name:"Jalón al pecho",tag:"carga",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Primer pesado: baja los omóplatos y lleva la barra al pecho alto, subida controlada. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70%.",
+jalon_pecho:{name:"Jalón al pecho",tag:"carga",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Primer pesado: baja los omóplatos y lleva la barra al pecho alto, subida controlada. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
   steps:["Siéntate con la espalda recta en la máquina, agarra la barra con los brazos extendidos.","Jala la barra hacia tu pecho, contrayendo los músculos de la espalda.","Controla el descenso y regresa a la posición inicial sin bloquear los codos."]},
 mandibula_platisma:{name:"Tensión de platisma y mandíbula",tag:"diario",type:"reps",sets:2,reps:8,rest:15,load:false,unit:"kg",coach:"8 contracciones de 5–8 s. Cierra la rutina. Efecto estético modesto (ver notas).",
   steps:["Sentado erguido, mirada al frente, hombros bajos y relajados.","Baja las comisuras de los labios enseñando los dientes de abajo hasta marcar los cordones del cuello (platisma).","Sostén la tensión 5–8 s y relaja del todo. No subas los hombros ni eches la cabeza hacia atrás."]},
@@ -2185,7 +2175,7 @@ piernas_pared:{name:"Piernas en la pared",tag:"diario",type:"hold",sets:1,holdSe
   steps:["Túmbate en el tapete con la cadera cerca de la pared.","Sube las piernas apoyadas en la pared, rodillas algo blandas.","Dos minutos respirando lento por la nariz, brazos abiertos."]},
 prensa_inclinada:{name:"Prensa inclinada",tag:"carga",type:"reps",sets:3,reps:11,rest:120,load:true,unit:"kg",coach:"Rango completo sin despegar la lumbar; no bloquees la rodilla arriba.",
   steps:["Ajusta el asiento y apoya la espalda contra el respaldo","Baja las plataformas flexionando rodillas hasta formar ángulo de 90 grados","Empuja hacia arriba extendiendo piernas sin bloquear las rodillas"]},
-press_banca_db:{name:"Press de pecho con mancuernas",tag:"carga",type:"reps",sets:4,reps:8,rest:120,load:true,unit:"kg",coach:"Lo más pesado del día: baja en 2-3 s y deja 1-2 repeticiones en reserva. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70%.",
+press_banca_db:{name:"Press de pecho con mancuernas",tag:"carga",type:"reps",sets:4,reps:8,rest:120,load:true,unit:"kg",coach:"Lo más pesado del día: baja en 2-3 s y deja 1-2 repeticiones en reserva. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
   steps:["Acuéstate en el banco con los pies firmes en el piso","Baja los mancuernas controladamente hasta tocar el pecho","Empuja explosivamente hacia arriba hasta extender los brazos"]},
 press_frances:{name:"Press francés con barra Z",tag:"opcional",type:"reps",sets:3,reps:10,rest:75,load:true,unit:"kg",coach:"Baja la barra hacia la frente o un poco por detrás de la cabeza, nunca hacia el pecho.",
   steps:["Acuéstate en un banco plano con la barra Z sostenida y los brazos estirados sobre los hombros.","Flexiona los codos para bajar la barra hasta la frente, manteniendo los brazos apuntando al techo.","Estira los codos para volver al inicio, sin llevar la barra hacia adelante."]},
@@ -4146,7 +4136,7 @@ function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b
     .map(t=>`<span class="badge ${TAG[t][1]}">${TAG[t][0]}</span>`).join("");
   const bloque=(titulo,icono,arr,isW,isExtra,nota)=>arr.length?
     `<div class="exgroup"><div class="blockt"><h2 class="btit">${ic(icono,"xs")} ${titulo}</h2>${(isW||isExtra)?"":familias(arr)}</div>`
-    +(nota?`<div class="last" style="margin:0 12px 4px">${nota}</div>`:"")
+    +(nota?`<div class="last" style="margin:var(--s2) var(--s3) var(--s1)">${nota}</div>`:"")
     +arr.map(x=>routineExCard(k,ctx,x,!!isExtra)).join("")+`</div>`:"";
   return bloque("Calentamiento","flame",cal,true)
     +bloque(cal.length?"Entrenamiento":"Ejercicios","dumbbell",ent)
@@ -5027,6 +5017,8 @@ function fmtC(w){return fmtW(w).replace(".",",");}
 /* los textos guardados o calculados con punto (el porque de la propuesta, el
    tipo de record en rp_session.pr) se quedan asi: solo se pintan con coma */
 function conComa(t){return String(t).replace(/(\d)\.(\d)/g,"$1,$2");}
+/* al pintar, el % no se queda solo al principio de una linea; el dato lleva espacio normal */
+function pegaPct(t){return String(t).replace(/ %/g,"\u00a0%");}
 /* HU-42: con mancuernas el peso es el de cada una («9 kg c/u × 10») y en lo que
    se hace a un lado las reps son las de cada lado («10 reps por lado»). Solo el
    texto: los kg movidos se cuentan igual que siempre. conPeso: el peso anotado se
@@ -6016,7 +6008,7 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
       <div id="gchart" class="gchart"></div>`;
       inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
       ${ll?'':linea}
-      ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}${otra?"."+otra:""}</div>`:''}${techoHTML(s.id,sg.target)}
+      ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(pegaPct(conComa(sg.why)))}${otra?"."+otra:""}</div>`:''}${techoHTML(s.id,sg.target)}
       ${ds.length?'':warmupHTML(s.id,curW)}
       <div class="sets">${setsTxt}</div>
       ${ll?linea:''}`;
@@ -8599,7 +8591,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
       return {w:w,reps:rng[0],subeCarga:true,
         why:(suave?"Llenaste el rango entero":"Llegaste a "+(rng[1]+2)+" reps")+": sube a "+fmtW(w)+" kg y vuelve a "+rng[0]};}
     return estiraOSube(l?sig:Math.round((w0+inc)*100)/100,!!l,{w:w0,reps:rng[1]+2,extiende:true,
-      why:"El salto de peso sería más del 10%: estira el rango a "+(rng[1]+2)+" reps"});}
+      why:"El salto de peso sería más del 10 %: estira el rango a "+(rng[1]+2)+" reps"});}
   /* (b) HU-13: con reserva 3+ en la primera serie y el rango sin llenar,
      +R.repsSobra (2) en vez de +1, sin pasar del tope. Sin reserva anotada,
      la regla de siempre tal cual */
@@ -9039,9 +9031,11 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
   const a=calc(cur),p=calc(prev);if(!a.ses&&!p.ses)return "";
   const cell=(v,pv,lab,fmt)=>{const d=v-pv,f=fmt||(x=>String(x));
     return `<div class="mscell"><b>${f(v)}</b><span>${lab}</span>${pv||v?`<i class="delta ${d>=0?"up":"down"}">${d>=0?"+":"−"}${f(Math.abs(d))}</i>`:""}</div>`;};
+  /* el mes anterior puede ser mas corto: el 31 de marzo se compara hasta el 28 */
+  const ult=Math.min(dia,new Date(t.getFullYear(),t.getMonth(),0).getDate());
   return `<h2 class="grouptitle">${MESES[t.getMonth()][0].toUpperCase()+MESES[t.getMonth()].slice(1)} hasta hoy</h2><div class="chartcard">
     <div class="msum">${cell(a.ses,p.ses,plural(a.ses,"sesión","sesiones"))}${cell(a.sets,p.sets,plural(a.sets,"serie","series"))}${cell(a.vol,p.vol,"levantado",tonKg)}${cell(a.prs,p.prs,plural(a.prs,"récord","récords"))}</div>
-    <div class="cs" style="margin-top:8px">Comparado con el 1-${dia} de ${MESES[pd.getMonth()]}${a.fz?" · "+a.fz+" "+plural(a.fz,"sesión","sesiones")+" de fuerza":""}.</div>${bajoObjetivoMes(logs)}</div>`;}
+    <div class="cs" style="margin-top:8px">Comparado con ${ult>1?"los días 1 al "+ult:"el 1"} de ${MESES[pd.getMonth()]}${a.fz?" · "+a.fz+" "+plural(a.fz,"sesión","sesiones")+" de fuerza":""}.</div>${bajoObjetivoMes(logs)}</div>`;}
 /* la frase bajo el indice de fuerza. Hasta v36 hablaba siempre de masa, y con
    objetivo salud, la fuerza subiendo y el peso estable decia "sube un poco la
    comida". En salud el peso estable es justo lo que se busca (como en Peso
@@ -9172,7 +9166,7 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs),
     :tarjetaVacia('Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.',botonLlenar(),explica("sobrecarga")));
   b+='<div class="chartcard">'+explica("sobrecarga");
   b+='<div class="cthead"><div class="ct">Progresaste en '+ov.prog+' de '+ov.total+'</div>'
-    +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+'%</span></div>';
+    +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+' %</span></div>';
   b+='<div class="ovbar"><i style="--p:'+Math.min(100,ov.pct)/100+'"></i>'
     +'<u style="left:40%;width:20%"></u></div>';
   b+='<div class="cs" style="margin-top:7px">'+(ov.pct>=40&&ov.pct<=70
@@ -9256,7 +9250,7 @@ function progEstancado(c){if(!c.st.length)return '';
     +salidasHTML(x,c.logs,rut);});
   b+='<div class="cs" style="margin-top:8px">Elige tú:</div>'
     +'<div class="callout">Añadir una serie unas semanas · '
-    +(conPeso?'bajar el peso un 10% y reconstruir'+(enReps?' (en los de peso)':'')+' · ':'')
+    +(conPeso?'bajar el peso un 10\u00a0% y reconstruir'+(enReps?' (en los de peso)':'')+' · ':'')
     +(enReps?'pasar a una variante más fácil'+(conPeso?' (en los sin peso)':'')+' · ':'')
     +'o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.</div>';
   const u=descargaUI("Semana de descarga");if(u)b+='<div class="cs">'+u.t+'</div>'+u.b;
@@ -9336,7 +9330,7 @@ function fichaCierra(){const f=ficha;if(!f)return;ficha=null;
    habla del gimnasio */
 function consejoDe(k,id){const e=EX[id]||{};return ((ROUTINES[k]||{}).group==="Casa"&&e.coachCasa)||e.coach||"";}
 function consejo(k,id){const t=consejoDe(k,id);
-  return t?`<div class="coachtip">${ic("bulb","xs")} ${esc(t)}</div>`:"";}
+  return t?`<div class="coachtip">${ic("bulb","xs")} ${esc(pegaPct(t))}</div>`:"";}
 function fichaAgregar(k,id,LOGS){const e=EX[id]||{},v=vidInfo(id),n=porFecha(LOGS[id]).length;
   return panelZona(id)+consejo(k,id)+(e.caveat?avisoFlojo():"")
     +`<ul class="glist">${(e.steps||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`
@@ -9398,7 +9392,7 @@ function curvaPeso(bw){const l=bw.map((x,i)=>({date:x.date,v:ma7(bw.slice(Math.m
     .map(x=>({date:x.date,v:Math.round(x.v*10)/10}));
   return l.length>1?curvaRango(l,"kg","un pesaje"):"";}
 /* peso corporal */
-function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10);
+function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10),kgw=rate?Math.round(rate.kgw*10):0;
   let b='<h2 class="grouptitle">Peso corporal</h2><div class="chartcard">';
   if(rate){
     /* con objetivo de salud el peso estable es el exito, no "vas lento para ganar masa" */
@@ -9408,7 +9402,7 @@ function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10);
         :(ideal?"Ritmo ideal para ganar masa limpia.":
           (rate.pct>0.75?"Vas muy rápido: buena parte será grasa.":(rate.pct<0?"Estás bajando de peso.":"Vas lento para ganar masa.")));
     b+='<div class="cthead"><div class="ct">'+una(rate.cur)+' kg</div><span class="delta '+cls+'">'
-      +(rate.kgw>=0?"+":"")+una(rate.kgw)+' kg/sem</span></div><div class="cs">'+txt+'</div>';
+      +(kgw>0?"+":kgw<0?"−":"")+una(Math.abs(kgw)/10)+' kg/sem</span></div><div class="cs">'+txt+'</div>';
     b+='<div id="bwcurva">'+curvaPeso(bw)+'</div>';
   }else b+='<div class="cs">Pésate en ayunas casi todos los días. Con 2 semanas te digo tu ritmo real (el día a día oscila ±1 kg por agua y sal).</div>';
   b+='<div class="bwrow"><input id="bwin" aria-label="Peso de hoy en kg" type="number" inputmode="decimal" step="0.1" placeholder="Peso hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
@@ -9536,7 +9530,7 @@ function progConstancia(c){const ad=adherence(),cel=heatCells(c.act),m=minutosSe
   if(!cel.some(x=>x.t))return b+tarjetaVacia(ad.planned?'Cada día que entrenes se pinta aquí.':'Pon tus días de entreno y aquí verás cuántos cumples.',
     ad.planned?botonLlenar():semana);
   b+='<div class="chartcard"><div class="cthead"><div class="ct">'+ad.done+(ad.planned?' de '+ad.planned:'')+' '+plural(ad.planned||ad.done,"entreno","entrenos")+' de fuerza</div>'
-    +(ad.pct!==null?'<span class="delta '+(ad.pct>=85?"up":(ad.pct>=60?"":"down"))+'">'+ad.pct+'%</span>':'')+'</div>';
+    +(ad.pct!==null?'<span class="delta '+(ad.pct>=85?"up":(ad.pct>=60?"":"down"))+'">'+ad.pct+' %</span>':'')+'</div>';
   b+=ad.planned?'<div class="cs">Según tu plan semanal.</div>':'<div class="cs">Pon tus días de entreno y aquí verás cuántos cumples.</div>'+semana;
   if(!c.salud&&c.act.length)b+='<div class="cs" style="margin-top:8px">Actividad: <b>'+m.total+' de '+MIN_SEMANA+'</b> min esta semana (referencia OMS: '+MIN_SEMANA+' min moderados)'
     +(de.length?'<br>'+mayus(de[0])+(de[1]?' ('+de[1]+')':''):'')+'</div>';

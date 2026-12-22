@@ -86,7 +86,7 @@
       w.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(t);}static now(){return t;}};
       try{expect(w.today()).toBe(F.ds(uno));html=w.monthSummary(w.histRows(),w.loadLogs());}finally{w.Date=RD;}
       expect(html).toContain("hasta hoy");
-      expect(html).toContain("Comparado con el 1-1 de");});
+      expect(html).toContain("Comparado con el 1 de ");});
 
     test("abrir Progreso lee y parsea rp_logs una sola vez",app=>{
       tab(app,"home");
@@ -239,6 +239,10 @@
     /* HU-46: la pista de las 12 semanas bajo las barras */
     if(/marca es tu objetivo semanal\.$/.test(o.musculos))o.musculos+=" Toca un músculo para ver sus 12 semanas.";
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
+    /* HU-61: el % va separado, el mes dice sus dias y un ritmo de 0 no lleva signo */
+    Object.keys(o).forEach(k=>{o[k]=o[k].replace(/(\d)%/g,"$1 %");});
+    o.mes=o.mes.replace(/Comparado con el 1-(\d+) de/,"Comparado con los días 1 al $1 de");
+    o.peso=o.peso.replace("+0 kg/sem","0 kg/sem");
     /* HU-36: bajo «Tu punto débil», lo que pone el programa y qué sumar */
     const n=Object.keys(HU36).find(x=>REFERENCIA_PROGRESO_V35[x].visible===visible);
     o.musculos=o.musculos.replace(/(, objetivo \d+\.)/,"$1"+HU36[n]);
@@ -326,7 +330,7 @@
         expect([c.ov.prog,c.ov.total]).toEqual([R.ov.prog+ovReps.filter(d=>d.ok).length,R.ov.total+ovReps.length]);
         /* en salud (madre) las dos de banda se quedan en su tope: sostienen (M5) */
         expect(c.ov.sostiene).toBe(nombre==="madre"?2:0);
-        expect(r.visible.join(" ")).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+"%");
+        expect(r.visible.join(" ")).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+" %");
         /* estancado: lo de v35 sigue igual; lo nuevo, en reps y sin peso */
         const stE1=c.st.filter(x=>x.m==="e1"),stReps=c.st.filter(x=>x.m==="reps");
         expect(stE1.map(x=>quita(x,"m","mejor"))).toEqual(R.st);
@@ -556,12 +560,12 @@
         ini="Añadir una serie unas semanas · ",fin=" · o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.";
       /* HU-45: sin el descanso, que no se puede cambiar en la app */
       limpio(app,{rp_logs:{[RD]:manc}});
-      expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir"+fin);
+      expect(consejo()).toBe(ini+"bajar el peso un 10 % y reconstruir"+fin);
       limpio(app,{rp_logs:{[RBa]:banda}});
       expect(app.w.stalled().map(x=>x.m)).toEqual(["reps"]);
       expect(consejo()).toBe(ini+"pasar a una variante más fácil"+fin);
       limpio(app,{rp_logs:{[RBa]:banda,[RD]:manc}});
-      expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir (en los de peso) · pasar a una variante más fácil (en los sin peso)"+fin);});
+      expect(consejo()).toBe(ini+"bajar el peso un 10 % y reconstruir (en los de peso) · pasar a una variante más fácil (en los sin peso)"+fin);});
 
     test("el radar no marca lo que la app manda mantener o no forzar, con registros como los que guarda la app",app=>{
       /* la propuesta no se guarda en rp_logs: con las sesiones tal cual quedan
