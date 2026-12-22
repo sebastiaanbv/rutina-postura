@@ -681,6 +681,8 @@ apunta una serie**: lo que se registra, se registra mirando.
     pasa a dos líneas dentro de sí mismo en vez de salirse por abajo.
   - **Lo que acompaña al texto se mide en `em`**: el anillo de la cabecera, la columna de nombres
     de las series por músculo, el campo de una serie. Con la letra de serie miden los mismos px.
+  - **El anillo del descanso y de los sostenes no crece** (200 px): su cifra crece con la letra solo hasta
+    donde cabe dentro del trazo, con la unidad debajo.
   - **El nombre de un ejercicio no se recorta nunca**: se parte con guion (`hyphens:auto`) si una
     palabra no cabe, y también el de la rutina en el riel de la semana. «…» solo donde el diseño
     lo decide: el título de una hoja.
