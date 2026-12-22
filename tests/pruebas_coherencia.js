@@ -101,10 +101,12 @@
     test("los títulos de sección empiezan donde empieza su tarjeta: un solo margen lateral",app=>{
       [["home","#routines .grouptitle"],["progress","#progBody .grouptitle"],["settings","#settings .grouptitle"],["material","#settings .grouptitle"],["asistente","#settings .grouptitle"]].forEach(([v,s])=>{
         if(app.$("#"+v))abre(app,v);else app.ajuste(v);
-        const l=app.$$(s).filter(x=>x.offsetParent&&x.nextElementSibling);expect([v,l.length>0]).toEqual([v,true]);
+        (v==="progress"?["resumen","ejercicios","cuerpo"]:[v]).forEach(q=>{if(q!==v)app.progreso(q);
+        /* dentro de una tarjeta el rotulo es de su fila, no de una seccion */
+        const l=app.$$(s).filter(x=>x.offsetParent&&x.nextElementSibling&&!(v==="progress"&&x.closest(".chartcard")));expect([q,l.length>0]).toEqual([q,true]);
         l.forEach(g=>{const n=g.nextElementSibling.getBoundingClientRect();if(!n.width)return;
           const d=Math.abs(g.getBoundingClientRect().left-n.left);
-          expect([v,g.textContent.trim(),d<=1]).toEqual([v,g.textContent.trim(),true]);});});});
+          expect([q,g.textContent.trim(),d<=1]).toEqual([q,g.textContent.trim(),true]);});});});});
     test("todas las semanas del calendario miden lo mismo, también la que empieza con huecos",app=>{
       abre(app,"history");
       try{[[2026,10],[2026,11],[2027,7]].forEach(([y,m])=>{app.ev("calY="+y+";calM="+m);app.w.renderHistory();
@@ -133,7 +135,7 @@
       const h=app.w.consejo("gym_pierna",id);expect(h).toContain("70\u00a0%");expect(h).not.toContain("70 %");});
     ["dueno","madre","dosAnos"].forEach(j=>test("Progreso, con los datos de «"+j+"»: ningún % pegado a su cifra",app=>{
       app.reiniciarMemoria();app.sembrar(F[j]);abre(app,"progress");
-      const t=app.texto("#progBody");if(j!=="madre")expect(t).toMatch(/\d %/);
+      const t=app.progresoEntero().textContent.replace(/\s+/g," ");if(j!=="madre")expect(t).toMatch(/\d %/);
       expect((t.match(PEGADO)||[""])[0]).toBe("");}));
     test("los textos escritos en el código, también (los porqués de la propuesta, Estancado)",async()=>{
       const s=(await fuente()).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<style>[\s\S]*?<\/style>/,"");

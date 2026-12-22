@@ -389,7 +389,7 @@
       app.$("#finov").classList.remove("show");app.w.finish();o.done=app.$$("#guided .doneprs .r b").map(txt);
       tab(app,"history");const d=app.leer("rp_history")[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
       app.$$("#histBody .dayblock .hitem").forEach(h=>h.click());o.dia=app.texto("#histBody");
-      tab(app,"progress");o.lista=app.texto('#ejHechos .prrow[data-ex="'+id+'"] .ejd b');
+      tab(app,"progress");app.progreso("ejercicios");o.lista=app.texto('#ejHechos .prrow[data-ex="'+id+'"] .ejd b');
       const f=app.doc.createElement("div");f.innerHTML=app.w.fichaHTML(id,app.w.loadLogs());o.ficha=Array.from(f.querySelectorAll(".fses li b")).map(txt);
       o.curva=txt(f.querySelector(".exprog .cs"));
       app.reiniciarMemoria();tab(app,"home");return o;}

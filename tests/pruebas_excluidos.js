@@ -209,7 +209,7 @@
       [F.dueno,madre,F.sinCerrar,F.vacio].forEach((f,i)=>{siembra(app,f);
         TODAS(app).forEach(k=>{expect([i,k,ids(app,k)]).toEqual([i,k,deV35(app,k)]);expect(ocultos(app,k)).toEqual([]);
           app.w.openRoutine(k);expect(app.$("#routine .ocultos")).toBe(null);expect(app.$("#routine .expor")).toBe(null);});
-        ["home","history","progress","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect(app.activa()).toBe(v);});
+        ["home","history","progress","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();if(v==="progress")app.progresoEntero();expect(app.activa()).toBe(v);});
         expect(app.leer("rp_excluidos")).toBe(null);});
       app.reiniciarMemoria();});
     test("una lista dañada o con ids que no existen no rompe nada y no se pierde",app=>{
@@ -464,7 +464,7 @@
       const D=siembra(app,F.dueno);const antes=app.foto();
       app.w.excluir(["press_hombro_db"],"material");app.w.excluir([RM],"gusto");const f=app.foto();
       ["rp_logs","rp_history","rp_doses","rp_swaps","rp_extras","rp_logged","rp_prefs"].forEach(k=>expect([k,f[k]]).toEqual([k,antes[k]]));
-      app.$('.nav .tab[data-v="progress"]').click();expect(txt(app.$("#progBody"))).toContain(app.ev("EX.press_hombro_db.name"));
+      app.$('.nav .tab[data-v="progress"]').click();expect(txt(app.progreso("ejercicios"))).toContain(app.ev("EX.press_hombro_db.name"));
       expect(app.w.exSeries("press_hombro_db","w")).toBeTruthy();
       const t=await exportar(app);expect(JSON.parse(JSON.parse(t).store.rp_excluidos)).toEqual({press_hombro_db:{date:HOY,motivo:"material"},[RM]:{date:HOY,motivo:"gusto"}});
       await importar(app,t);expect(localStorage.getItem("rp_excluidos")).toBe(f.rp_excluidos);expect(app.leer("rp_logs")).toEqual(D.rp_logs);

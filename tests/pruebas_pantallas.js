@@ -87,9 +87,10 @@
       test("Progreso: indice de fuerza, peso, musculos y constancia",app=>{
         tab(app,"progress");
         expect(app.activa()).toBe("progress");
-        const t=app.texto("#progBody");
-        ["Índice de fuerza","Peso corporal","Medidas","Constancia"].forEach(x=>expect(t).toContain(x));
-        expect(app.$("#progBody .hbig")&&/^\d+$/.test(app.texto("#progBody .hbig"))).toBe(o.conIndice);
+        const t=app.progresoEntero().textContent.replace(/\s+/g," ");
+        ["Índice de fuerza","Peso corporal","Medidas","Tus ejercicios hechos","Récords recientes"].filter(x=>o.conIndice||x!=="Tus ejercicios hechos").concat("Poner tu semana,28 días".split(",").find(x=>t.indexOf(x)>=0)||"la constancia").forEach(x=>expect(t).toContain(x));
+        const i=app.w.goalPref()==="salud"?"#pgFuerza .pgv b":"#pgFuerza .hbig";
+        expect(!!app.$(i)&&/^\d+$/.test(app.texto(i))).toBe(o.conIndice);
         if(o.progreso)o.progreso.forEach(x=>expect(t).toContain(x));});
       test("Ajustes: version, objetivo y mancuernas guardadas",app=>{
         app.ajuste();expect(app.activa()).toBe("settings");
@@ -272,12 +273,11 @@
      Santiago de Chile, el 6 de septiembre de 2026) quedaba a la 01:00 y
      setDate llevaba esa hora al lunes, dejando fuera su primera hora */
   const lunes=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));d.setHours(0,0,0,0);return d;};
-  /* el bloque que sigue a un titulo de Progreso */
-  const bloque=(app,titulo)=>{const g=app.$$("#progBody .grouptitle").find(x=>x.textContent.trim()===titulo);
-    return g?g.nextElementSibling.textContent.replace(/\s+/g," ").trim():"";};
+  /* «Tu historial», con la constancia (HU-81) */
+  const bloque=(app,titulo)=>{expect(titulo).toBe("Tu historial");return app.texto("#pgHistorial");};
   /* las lineas de «Tu historial», partidas por sus <br> */
-  const historial=app=>{const g=app.$$("#progBody .grouptitle").find(x=>x.textContent.trim()==="Tu historial");
-    return g?g.nextElementSibling.querySelector(".cs").innerHTML.split(/<br\s*\/?>/).map(x=>x.replace(/<[^>]*>/g,"").trim()):[];};
+  const historial=app=>{const g=app.$("#pgHistorial");
+    return g?g.innerHTML.split(/<br\s*\/?>/).map(x=>x.replace(/<[^>]*>/g,"").trim()):[];};
   /* cuenta aparte de la linea de postura: dias distintos desde el lunes con
      alguna rutina que no esta en GYMKEYS */
   function diasPostura(app){const G=app.ev("GYMKEYS"),desde=lunes(),dias={};
@@ -304,7 +304,7 @@
         expect(app.texto("#todayCard")).toContain("Listo por hoy");
         expect(app.texto("#home")).not.toMatch(DIAS_SEGUIDOS);
         tab(app,"progress");
-        expect(app.texto("#progBody")).not.toMatch(DIAS_SEGUIDOS);});
+        expect(app.progresoEntero().textContent).not.toMatch(DIAS_SEGUIDOS);});
       test("pantalla de fin: «Esta semana: N de M» con N y M de weekStats()",app=>{
         terminar(app,o.rutina);const w=app.w.weekStats(),s=app.leer("rp_streak");
         /* la rutina terminada entera cuenta para la semana */
@@ -2241,18 +2241,20 @@
     /* cada semana distinta, con series en su lunes y en su domingo: un corrimiento de un dia se nota */
     const semanas=()=>{const a=[],b=[];for(let n=13;n>=0;n--){a.push(reg(lunes(n),n+1));if(n)a.push(reg(mas(lunes(n),6),2));if(n%3===0)b.push(reg(lunes(n),4));}return {[PB]:a,[CF]:b};};
     const pon=(app,D)=>{app.sembrar(D);app.reiniciarMemoria();app.ev("musSem=0;Object.keys(musAbiertos).forEach(k=>delete musAbiertos[k])");
-      app.$('#nav .tab[data-v="progress"]').click();app.ev("sordoT=-Infinity");};
+      app.$('#nav .tab[data-v="progress"]').click();app.ev("sordoT=-Infinity");
+      /* las semanas van tras «Ver los N músculos» (HU-81) */
+      const t=app.$("#musTodos");if(t)t.open=true;};
     const tit=app=>txt(app.$("#musTit")),fl=(app,t)=>app.$$("#musBloque .icbtn").find(b=>b.getAttribute("aria-label")===t),
       antes=app=>fl(app,"Semana anterior"),luego=app=>fl(app,"Semana siguiente"),quieta=b=>b.getAttribute("aria-disabled")==="true",
-      barras=app=>{const o={};app.$$("#musBloque .mrow").forEach(r=>{o[r.dataset.mus]=Number(txt(r.querySelector(".mv")).replace(",","."));});return o;},
+      barras=app=>{const o={};app.$$("#musTodos .mrow").forEach(r=>{o[r.dataset.mus]=Number(txt(r.querySelector(".mv")).replace(",","."));});return o;},
       fila=(app,k)=>app.$('#musBloque [data-mus="'+k+'"]'),toca=(app,k)=>{fila(app,k).click();app.ev("sordoT=-Infinity");},
       mes=app=>txt(app.$$("#progBody .cs").find(x=>/^Bajo objetivo este mes/.test(txt(x))));
 
     escenario("Series por músculo · semanas pasadas (HU-46)",F.vacio,()=>{
       test("las flechas van de la semana actual a 11 atrás, y las barras son muscleSets de lunes a domingo",app=>dia(app,()=>{
         pon(app,datos(semanas()));const w=app.w,de=(n,fin)=>w.muscleSets(w.weekStart(n),fin);
-        expect(tit(app)).toBe("Series por músculo · esta semana");expect([quieta(antes(app)),quieta(luego(app))]).toEqual([false,true]);
-        luego(app).click();expect(tit(app)).toBe("Series por músculo · esta semana");
+        expect(tit(app)).toBe("Esta semana");expect([quieta(antes(app)),quieta(luego(app))]).toEqual([false,true]);
+        luego(app).click();expect(tit(app)).toBe("Esta semana");
         const orden=Object.keys(barras(app)),vistos=[];
         for(let n=0;n<=11;n++){if(n)antes(app).click();
           const m=de(n,n?mas(lunes(n),6):HOY),b=barras(app);vistos.push(tit(app));
@@ -2261,8 +2263,8 @@
           expect(b.pecho).toBe(n?n+3:1);
           /* las filas de hoy, en el mismo sitio en todas */
           expect(Object.keys(b).slice(0,orden.length)).toEqual(orden);}
-        expect(vistos.slice(1,3)).toEqual(["Series por músculo · semana del 5 oct","Series por músculo · semana del 28 sep"]);
-        expect(vistos[11]).toBe("Series por músculo · semana del 27 jul");
+        expect(vistos.slice(1,3)).toEqual(["Semana del 5 oct","Semana del 28 sep"]);
+        expect(vistos[11]).toBe("Semana del 27 jul");
         expect([quieta(antes(app)),quieta(luego(app))]).toEqual([true,false]);
         antes(app).click();expect(tit(app)).toBe(vistos[11]);
         for(let n=10;n>=0;n--){luego(app).click();expect(tit(app)).toBe(vistos[n]);}}));
@@ -2270,7 +2272,7 @@
       test("la semana es la misma en cualquier zona y al cruzar el cambio de hora y de año",async app=>{
         const casos=[["2026-10-26","Europe/Madrid","19 oct"],["2027-01-03","America/Bogota","21 dic"],["2026-04-06","Europe/Madrid","30 mar"],["2026-11-02","America/New_York","26 oct"]];
         for(const [d,z,t] of casos)await dia(app,()=>{const l=app.w.weekStart(1);pon(app,datos({[PB]:[reg(mas(l,-1),5),reg(l,1),reg(mas(l,6),2),reg(mas(l,7),7)]}));
-          antes(app).click();expect(tit(app)).toBe("Series por músculo · semana del "+t);expect(barras(app).pecho).toBe(3);},d,z);});
+          antes(app).click();expect(tit(app)).toBe("Semana del "+t);expect(barras(app).pecho).toBe(3);},d,z);});
 
       test("las flechas miden 44 px, llevan role y nombre, no se mueven entre semanas y conservan el foco; también a 320 px y al 200 %",app=>dia(app,async()=>{
         pon(app,datos(semanas()));const fr=app.frame,an=fr.style.width;
@@ -2280,7 +2282,7 @@
               const x=[r[0].left,r[0].top+app.w.scrollY,r[1].left].map(Math.round);if(x0)expect(x).toEqual(x0);x0=x;
               antes(app).focus();app.doc.activeElement.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
               expect(app.doc.activeElement===antes(app)).toBe(true);}
-            app.$$("#musBloque .mrow").forEach(r=>expect(r.getBoundingClientRect().height>=43.9).toBe(true));
+            app.$$("#musTodos .mrow").forEach(r=>expect(r.getBoundingClientRect().height>=43.9).toBe(true));
             expect(app.doc.documentElement.scrollWidth<=app.w.innerWidth).toBe(true);for(let n=0;n<4;n++)luego(app).click();}
         }finally{fr.style.width=an;app.doc.documentElement.style.fontSize="";}}));
 
@@ -2302,8 +2304,8 @@
 
       test("con datos de v35 se recorre entero sin errores",async app=>{
         for(const D of [F.dueno(),F.madre()]){pon(app,D);
-          for(let n=0;n<11;n++)antes(app).click();expect(quieta(antes(app))).toBe(true);app.$$("#musBloque .mrow").map(r=>r.dataset.mus).forEach(k=>toca(app,k));
-          expect(app.$$("#musBloque .musdet svg").length).toBe(app.$$("#musBloque .mrow").length);}});
+          for(let n=0;n<11;n++)antes(app).click();expect(quieta(antes(app))).toBe(true);app.$$("#musTodos .mrow").map(r=>r.dataset.mus).forEach(k=>toca(app,k));
+          expect(app.$$("#musBloque .musdet svg").length).toBe(app.$$("#musTodos .mrow").length);}});
     });
 
     escenario("Series por músculo · la curva de 12 semanas (HU-46)",F.vacio,()=>{

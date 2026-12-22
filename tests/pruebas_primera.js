@@ -343,7 +343,7 @@
     function historial(app){const D=F.dueno();D.rp_bw=D.rp_bw.map(x=>({date:x.date,kg:72}));
       ["rp_prefs","rp_plan"].forEach(k=>delete D[k]);
       Object.keys(D).forEach(k=>localStorage.setItem(k,JSON.stringify(D[k])));}
-    const noOk=app=>app.$$("#progBody .mfill").filter(i=>!i.classList.contains("ok")).length;
+    const noOk=app=>app.$$("#musTodos .mfill").filter(i=>!i.classList.contains("ok")).length;
     test("salud elegida al empezar: Progreso mide con las metas de salud y no habla de masa; cambiada a masa en Ajustes, al revés",async app=>{
       await app.arrancar(F.vacio);
       toca(app,opcion(app,"goal","salud"));toca(app,opcion(app,"material","gimnasio"));toca(app,app.$("#bvGo"));
@@ -354,8 +354,8 @@
       expect(Math.abs(app.w.bwRate(app.w.loadBW()).kgw)<=0.05).toBe(true);
       tab(app,"progress");
       expect(app.texto("#progBody .hverd")).toBe("Tu fuerza sube con el peso estable: justo lo que buscas.");
-      expect(app.texto("#progBody")).not.toMatch(/masa|comida/i);
-      expect(app.texto("#progBody")).toContain("Peso estable: justo lo que busca el mantenimiento.");
+      const todo=app.progresoEntero().textContent;expect(todo).not.toMatch(/masa|comida/i);
+      expect(todo).toContain("Peso estable: justo lo que busca el mantenimiento.");
       expect(app.w.muscGoal()).toEqual(app.ev("MUSCGOAL_SALUD"));
       const conSalud=noOk(app);
       tab(app,"home");expect(app.$("#stPost").hidden).toBe(false);

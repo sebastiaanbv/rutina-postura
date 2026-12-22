@@ -152,7 +152,7 @@
       expect(app.leer("rp_plan")).toEqual(plan);
       expect(app.leer("rp_logs")).toEqual({press_banca_db:[]});
       app.w.__colado=undefined;app.w.__respuestaConfirm=false;
-      ["home","progress","history"].forEach(v=>app.$$(".tab").find(b=>b.dataset.v===v).click());
+      ["home","progress","history"].forEach(v=>{app.$$(".tab").find(b=>b.dataset.v===v).click();if(v==="progress")app.progresoEntero();});
       app.$(".mdel").click();expect(app.w.__colado).toBe(undefined);
       app.reiniciarMemoria();app.sembrar(F.dueno());app.w.show("home");app.w.renderHome();});
     test("importar una copia con valores crudos (objetos, no texto) los guarda como JSON",async app=>{
@@ -709,7 +709,7 @@
     /* HU-17: lo que va sin peso se mide en reps sin cambiar la forma de nada,
        asi que una copia de v35 (sin rp_schema) entra y cuenta igual */
     test("una copia de v35 importada cuenta las reps sin peso igual que antes de exportar",async app=>{
-      const mide=()=>{app.w.renderProgress();return {ov:app.w.overloadIndex(9),st:app.w.stalled(),txt:app.texto("#progBody")};};
+      const mide=()=>({ov:app.w.overloadIndex(9),st:app.w.stalled(),txt:app.progresoEntero().textContent.replace(/\s+/g," ").trim()});
       /* con los dos objetivos: en salud (el de este juego) mantenerse en el
          tope no es estancarse (HU-16), y las dos de banda se quedan en 12,
          su tope; el radar en reps sale con masa. rp_prefs vuelve tal cual */
@@ -837,7 +837,7 @@
         expect(w.racha).toBe(cerradas);
         expect(w.racha).toBeGreaterThan(3);
         /* y nada se rompe: las pantallas pintan la misma cifra */
-        ["progress","settings","history","home"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect(app.activa()).toBe(v);});
+        ["progress","settings","history","home"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();if(v==="progress")app.progresoEntero();expect(app.activa()).toBe(v);});
         expect(app.texto("#stCount")).toBe(String(w.racha));
         expect(app.texto("#stWeek")).toContain(" de 4 esta semana");
       }finally{localStorage.setItem("rp_plan",plan);localStorage.setItem("rp_weekgoal",JSON.stringify({}));app.w.weekStats();}});
@@ -1929,7 +1929,8 @@
   const TRES=()=>[foto("uno",60,"frente"),foto("dos",4,"frente"),foto("tres",4,"perfil")];
   const restaura=async(app,texto)=>{const recarga=app.cargo();importar(app,texto);await recarga;await app.listo();};
   const cierra=async app=>{if(!hoja(app))return;app.w.closePlan();await app.hasta(()=>!hoja(app),5000,"que se cierre la hoja");};
-  const progreso=app=>{app.$('.nav .tab[data-v="progress"]').click();return app.$("#progBody");};
+  /* las fotos van en la vista Cuerpo (HU-81) */
+  const progreso=app=>{app.$('.nav .tab[data-v="progress"]').click();return app.progreso("cuerpo");};
 
   escenario("Fotos de progreso · la copia y el borrado (HU-52)",F.dueno,()=>{
     real("exportar → importar en un teléfono nuevo devuelve el índice rp_fotos y cada foto",async app=>{
@@ -2068,7 +2069,7 @@
           /* solo el boton: ni titulo, ni explicacion, ni aviso en ninguna pantalla
              (el nombre de la version, que sale en Ajustes, puede llevar la palabra) */
           const VER=app.ev("VERSION");
-          expect((b.textContent.match(/[Ff]otos?/g)||[])).toEqual(["foto"]);
+          expect((app.progresoEntero().textContent.match(/[Ff]otos?/g)||[])).toEqual(["foto"]);progreso(app);
           expect(b.querySelectorAll(".fotosola button").length).toBe(1);
           ["home","history","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect([v,/fotos?/i.test(app.texto("#"+v).replace(VER,""))]).toEqual([v,false]);});
           app.ajustes().forEach(v=>{app.ajuste(v);expect([v,/fotos?/i.test(app.texto("#settings").replace(VER,""))]).toEqual([v,false]);});
@@ -2195,7 +2196,7 @@
       expect(app.texto("#planBody")).toContain("No se encuentra la imagen: Perfil, "+dia(30));
       expect([app.$$('img[src="x"]').length,app.w.__colado]).toEqual([0,undefined]);await cierra(app);
       for(const v of ["{}","null","5",'"x"',"{roto"]){localStorage.setItem("rp_fotos",v);
-        ["progress","settings","home"].forEach(q=>{app.$('.nav .tab[data-v="'+q+'"]').click();expect(app.activa()).toBe(q);});}});
+        ["progress","settings","home"].forEach(q=>{app.$('.nav .tab[data-v="'+q+'"]').click();if(q==="progress")app.progresoEntero();expect(app.activa()).toBe(q);});}});
     real("a 320 px y con la letra al 200 % caben el bloque y las dos hojas, y cada control mide 44 px",async app=>{
       await conFotos(app,F.madre,[foto("a1",90,"frente"),foto("a2",5,"frente"),foto("b1",5,"perfil"),foto("c1",5,"espalda")]);
       const sale=(caja,raiz)=>Array.from(raiz.querySelectorAll("*")).filter(e=>!e.closest("svg")&&e.getClientRects().length).filter(e=>{
