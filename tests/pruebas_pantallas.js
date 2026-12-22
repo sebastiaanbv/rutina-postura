@@ -517,18 +517,19 @@
   escenario("Pantallas · pendientes con la sesión de v35 del juego madre",F.madre,()=>{
     const K="salud_fuerza_b";
     /* HU-62: el paso guardado (la primera serie del peso muerto, sin series)
-       no esta a mitad de un ejercicio: "Continuar" va al primero sin hacer */
-    test("Continuar lleva al primero sin hacer y conserva las series de la sesión de v35",app=>{
+       no esta a mitad de un ejercicio; el remo si, con una serie de las suyas y
+       sin visto: "Continuar" lo termina antes que empezar otro */
+    test("Continuar sigue por el que quedó con una serie de dos y conserva las series de la sesión de v35",app=>{
       const s=app.leer("rp_session");
       expect([s.key,s.stepi,s.saltados,s.repaso]).toEqual([K,6,undefined,undefined]);
       app.w.openRoutine(K);app.$("#routCta .btn:not(.sec)").click();
       expect(app.activa()).toBe("guided");
-      expect([app.ev("stepi"),paso(app)]).toEqual([2,"extension_toracica"]);
+      expect([paso(app),app.ev("steps[stepi].setNo")]).toEqual(["remo_db",2]);
       expect(app.ev("sessionLog").remo_db.length).toBe(1);});
     test("recargar en el guiado retoma el mismo paso",async app=>{
       await app.recargar();
       expect(app.activa()).toBe("guided");
-      expect([app.ev("stepi"),paso(app)]).toEqual([2,"extension_toracica"]);
+      expect([paso(app),app.ev("steps[stepi].setNo")]).toEqual(["remo_db",2]);
       expect(app.ev("sessionLog").remo_db.length).toBe(1);});
     test("empezando por el peso muerto, al final avisa de los que faltan; 'Hacerlos ahora' los recorre y cierra con todo",app=>{
       app.w.startRoutine("peso_muerto_rumano_db");expect(app.ev("stepi")).toBe(6);
