@@ -151,10 +151,14 @@
       if(h&&h.length){const d=h[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
         const s=app.$("#histBody .dayblock .hitem");if(s)s.click();}
       await mira("Calendario");
+      app.w.calPick(app.w.today());app.w.openCalLog();await mira("Hoja de registrar rutina","#planov .ovcard");
+      app.w.calLogPick("cuello_rostro");await mira("Aviso de rutina registrada","#toast");app.w.calLogDeshace();
       tab(app,"progress");const pes=app.$("#progBody details.bwlist");if(pes)pes.open=true;await mira("Progreso");
       tab(app,"settings");await mira("Ajustes");
       tab(app,"home");app.w.openPlan(0);await mira("Hoja del plan","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openHoy();await mira("Hoja de otra rutina hoy","#planov .ovcard");app.$("#planov").classList.remove("show");
+      app.w.openImport();await mira("Hoja de importar","#planov .ovcard");app.$("#planov").classList.remove("show");
+      app.w.toast(app.w.ic("checkc","sm")+" Copia lista: mi-rutina-2026-10-28.json");await mira("Aviso de copia lista","#toast");
       app.w.openRoutine(o.rutina);app.w.openAddEx(o.rutina);await mira("Hoja de agregar ejercicio","#swapov .ovcard");
       app.w.openCustomForm(o.rutina);await mira("Ejercicio propio","#swapov .ovcard");app.$("#swapov").classList.remove("show");
     }finally{app.sembrar(o.semilla);app.reiniciarMemoria();tab(app,"home");}

@@ -1,7 +1,8 @@
 /* Sprint 3 · Inicio y confirmaciones.
    HU-64: «Empezar» empieza (de la tarjeta de hoy al primer ejercicio en un
    toque) y «Otra rutina hoy» cambia la tarjeta solo hoy (rp_hoy), sin tocar
-   el plan de la semana. */
+   el plan de la semana.
+   HU-67: recordatorio, copia y registro a mano que confirman lo hecho. */
 (function(){
   const F=Fixtures;
   const tab=(app,v)=>{app.$('.nav .tab[data-v="'+v+'"]').click();};
@@ -223,5 +224,213 @@
       await cierra(app);
       expect(titulo(app)).toBe("Tirón");
       expect(app.texto("#toast")).toContain("No cupo en el teléfono");});
+  });
+
+  /* ---- HU-67 ---- */
+  const aviso=app=>app.$("#toast").classList.contains("show")?app.texto("#toast"):"";
+  /* el permiso de avisos: el del navegador sin interfaz esta denegado y no se
+     puede conceder. alPedir: lo que contesta la persona */
+  function permiso(app,p,alPedir){const N=function(){};N.permission=p;N.pedidos=0;
+    N.requestPermission=()=>{N.pedidos++;if(alPedir)N.permission=alPedir;return Promise.resolve(N.permission);};
+    app.w.Notification=N;return N;}
+  const encendido=app=>{const t=app.$("#remTog"),on=t.classList.contains("on");
+    expect(t.getAttribute("aria-checked")).toBe(on?"true":"false");return on;};
+  const horas=app=>app.$$("#timeList .timepill").map(p=>p.textContent.trim());
+  const EMOJI=/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/u;
+
+  escenario("Recordatorios que dicen lo que hacen (HU-67)",()=>{const D=F.dueno();delete D.rp_rem;return D;},()=>{
+    test("activar y conceder deja una hora en la lista, la habitual, sin «Añadir»; y dice que hace falta la app abierta",async app=>{
+      const N=permiso(app,"default","granted");
+      tab(app,"settings");
+      expect([encendido(app),horas(app)]).toEqual([false,[]]);
+      expect(app.texto("#setBody")).toContain("solo con la app abierta");
+      expect(app.texto("#remTxt")).toBe("Al activarlos te avisaré a la hora en que más entrenas, si tienes la app abierta.");
+      app.$("#remTog").click();
+      await app.hasta(()=>horas(app).length,3000,"la hora puesta");
+      /* todas las sesiones de este juego son de las 18:30 */
+      expect([encendido(app),horas(app),N.pedidos]).toEqual([true,["18:00"],1]);
+      expect(app.leer("rp_rem")).toEqual({enabled:true,times:["18:00"]});
+      expect(app.texto("#remTxt")).toBe("Te avisaré a las 18:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");
+      expect(app.ev("remTimers.length")).toBe(1);
+      /* sigue asi al volver a Ajustes; apagarlo no borra la hora ni pregunta */
+      tab(app,"home");tab(app,"settings");
+      expect([encendido(app),horas(app)]).toEqual([true,["18:00"]]);
+      app.$("#remTog").click();
+      expect([encendido(app),horas(app),N.pedidos]).toEqual([false,["18:00"],1]);
+      expect(app.ev("remTimers.length")).toBe(0);});
+    test("sin historial, a las 19:00",async app=>{
+      const D=F.dueno();delete D.rp_rem;D.rp_history=[];pon(app,D);permiso(app,"default","granted");
+      tab(app,"settings");app.$("#remTog").click();
+      await app.hasta(()=>horas(app).length,3000,"la hora puesta");
+      expect(horas(app)).toEqual(["19:00"]);
+      expect(app.texto("#remTxt")).toBe("Te avisaré a las 19:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");});
+    test("la hora habitual: la que más se repite, la más reciente si empatan, sin contar lo añadido a mano",app=>{
+      const h=ts=>{localStorage.setItem("rp_history",JSON.stringify(ts.map(t=>({key:"gym_tiron",name:"Tirón",time:t}))));return app.w.horaHabitual();};
+      expect(h(["20:05","07:10","07:50"])).toBe("07:00");
+      expect(h(["20:05","07:10","20:59","07:50"])).toBe("20:00");
+      expect(h(["07:10","20:05","20:59","07:50"])).toBe("07:00");
+      expect(h(["","",undefined,"","06:15"])).toBe("06:00");
+      expect(h(["",undefined])).toBe("19:00");});
+    test("si se deniega: interruptor apagado, lista vacía y nada guardado",async app=>{
+      const D=F.dueno();delete D.rp_rem;pon(app,D);permiso(app,"default","denied");
+      tab(app,"settings");const antes=app.foto();app.$("#remTog").click();
+      await app.hasta(()=>aviso(app).indexOf("Hay que permitir")>=0,3000,"el aviso");
+      expect([encendido(app),horas(app)]).toEqual([false,[]]);
+      expect(app.foto()).toEqual(antes);
+      expect(app.texto("#remTxt")).toContain("bloqueadas");});
+    test("las horas que ya había se respetan, y la frase las dice todas",async app=>{
+      const con=async ts=>{const D=F.dueno();D.rp_rem={enabled:false,times:ts};pon(app,D);permiso(app,"granted");
+        tab(app,"settings");expect(app.texto("#remTxt")).toBe("Al activarlos te avisaré a esas horas, si tienes la app abierta.");
+        app.$("#remTog").click();await app.hasta(()=>encendido(app),3000,"encendido");
+        expect(app.leer("rp_rem")).toEqual({enabled:true,times:ts});return app.texto("#remTxt").split(" si tienes")[0];};
+      expect(await con(["07:00","19:00"])).toBe("Te avisaré a las 07:00 y a las 19:00");
+      expect(await con(["01:30","07:00","19:00"])).toBe("Te avisaré a la 01:30, a las 07:00 y a las 19:00");
+      /* quitadas todas, no promete ninguna */
+      while(horas(app).length)app.$("#timeList .x").click();
+      expect(app.texto("#remTxt")).toBe("Añade una hora y te avisaré si tienes la app abierta.");
+      /* una copia editada a mano no mete etiquetas por aqui */
+      const mala=F.dueno();mala.rp_rem={enabled:true,times:["<img src=x>"]};pon(app,mala);permiso(app,"granted");tab(app,"settings");
+      expect(horas(app)).toEqual(["<img src=x>"]);
+      expect(app.$$("#timeList img,#remTxt img")).toHaveLength(0);});
+    test("guardado como activo pero sin permiso: sale apagado y no programa nada",app=>{
+      const D=F.dueno();D.rp_rem={enabled:true,times:["08:00"]};
+      ["denied","default"].forEach(p=>{pon(app,D);permiso(app,p);app.w.scheduleRem();
+        expect(app.ev("remTimers.length")).toBe(0);
+        tab(app,"settings");expect(encendido(app)).toBe(false);
+        expect(app.texto("#remTxt")).not.toContain("Te avisaré a las");});
+      delete app.w.Notification;app.w.scheduleRem();
+      expect(app.w.remPermitido()).toBe(false);
+      permiso(app,"granted");app.w.scheduleRem();expect(app.ev("remTimers.length")).toBe(1);
+      D.rp_rem.enabled=false;pon(app,D);app.w.scheduleRem();tab(app,"home");});
+    test("ningún aviso lleva emojis, ni en el título ni en el texto",async app=>{
+      const w=app.w,vistos=[],o=[w.showNotif,w.setTimeout],D=F.dueno();
+      D.rp_rem={enabled:true,times:["08:00"]};D.rp_prefs.restNotify=true;pon(app,D);permiso(app,"granted");
+      let alarma=null;w.showNotif=(t,b)=>{vistos.push(t+" · "+b);};
+      Object.defineProperty(app.doc,"hidden",{value:true,configurable:true});
+      try{w.setTimeout=f=>{alarma=f;return 0;};w.scheduleRem();alarma();
+        w.testNotif();await app.espera(20);w.restDone();
+      }finally{w.showNotif=o[0];w.setTimeout=o[1];delete app.doc.hidden;}
+      expect(vistos.map(x=>x.split(" · ")[0])).toEqual(["Hora de tu rutina","Recordatorio de prueba","Descanso terminado"]);
+      vistos.forEach(x=>expect(x).not.toMatch(EMOJI));
+      /* y los que programa el navegador, que aqui no se disparan */
+      [w.scheduleRem,w.scheduleRestNotif].forEach(f=>expect(String(f)).not.toMatch(EMOJI));
+      expect(EMOJI.test("Hora \u{1F9CD}")).toBe(true);
+      app.sembrar(F.dueno);w.scheduleRem();});
+  });
+
+  escenario("Copia que confirma (HU-67)",F.dueno,()=>{
+    const archivo=app=>"mi-rutina-"+app.w.today()+".json";
+    /* un telefono con menu de compartir; share contesta lo que diga la prueba */
+    function compartir(app,share){const w=app.w,n=w.navigator,mm=w.matchMedia;
+      w.matchMedia=function(q){return /pointer/.test(q)?{matches:true,media:q}:mm.call(w,q);};
+      Object.defineProperty(n,"canShare",{value:()=>true,configurable:true});
+      Object.defineProperty(n,"share",{value:share,configurable:true});
+      return ()=>{w.matchMedia=mm;delete n.canShare;delete n.share;};}
+    test("al descargarla dice el nombre del archivo, a la vista al menos 4 s",async app=>{
+      const n=app.w.__descargas.length;app.w.exportData();
+      expect(aviso(app)).toBe("Copia lista: "+archivo(app));
+      expect(archivo(app)).toMatch(/^mi-rutina-\d{4}-\d\d-\d\d\.json$/);
+      await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,5000,"el archivo");
+      expect(app.w.__descargas[n].nombre).toBe(archivo(app));
+      expect(JSON.parse(app.w.__descargas[n].texto)._app).toBe("rutina-postura");
+      await app.espera(4000);
+      expect(aviso(app)).toBe("Copia lista: "+archivo(app));});
+    test("al compartirla, el aviso espera a que termine; si se cancela lo dice y no cuenta como copia hecha",async app=>{
+      pon(app,F.dueno);const antes=app.leer("rp_lastexport");let acaba=null,no=null,mandado=null;
+      const vuelve=compartir(app,o=>{mandado=o.files[0].name;return new Promise((s,n)=>{acaba=s;no=n;});});
+      try{app.$("#toast").classList.remove("show");
+        app.w.exportData();await app.espera(20);
+        expect([mandado,aviso(app)]).toEqual([archivo(app),""]);
+        no(new app.w.DOMException("cancelado","AbortError"));await app.espera(20);
+        expect(aviso(app)).toBe("No se guardó la copia");
+        expect(app.leer("rp_lastexport")).toBe(antes);
+        await app.espera(4000);expect(aviso(app)).toBe("No se guardó la copia");
+        app.w.exportData();await app.espera(20);acaba();await app.espera(20);
+        expect(aviso(app)).toBe("Copia lista: "+archivo(app));
+        expect(app.leer("rp_lastexport")).toBe(app.w.today());
+        await app.espera(4000);expect(aviso(app)).toBe("Copia lista: "+archivo(app));
+      }finally{vuelve();}});
+    test("el aviso de copia en Inicio va en tinta neutra con su icono, sin rojo, en los dos temas",app=>{
+      ["light","dark"].forEach(t=>{pon(app,Object.assign(F.dueno(),{rp_theme:t}));app.doc.documentElement.setAttribute("data-theme",t);
+        const n=app.$("#routines .bknag"),c=app.w.getComputedStyle(n);
+        const p=app.doc.createElement("i");n.appendChild(p);
+        const tono=v=>{p.style.color="var("+v+")";return app.w.getComputedStyle(p).color;};
+        expect(c.color).toBe(tono("--tx"));expect(c.backgroundColor).toBe(tono("--card"));
+        [c.color,c.backgroundColor,app.w.getComputedStyle(n.querySelector("svg")).color].forEach(x=>
+          ["--danger","--danger-ink","--danger-tint"].forEach(v=>expect(x).not.toBe(tono(v))));
+        expect(n.querySelector("svg").innerHTML).toBe(app.ev('(()=>{const d=document.createElement("div");d.innerHTML=ic("alert","sm");return d.firstChild.innerHTML;})()'));
+        p.remove();});
+      app.sembrar(F.dueno);app.doc.documentElement.setAttribute("data-theme","dark");});
+  });
+
+  escenario("Registrar en el calendario se confirma y se deshace (HU-67)",()=>F.conHoy(F.dueno(),{}),()=>{
+    const CONTROLES=".view.active button,.view.active [role=button],.view.active input,.view.active a,#nav .tab";
+    const registra=(app,dia,k)=>{app.w.calPick(dia);app.$("#histBody .calladd").click();opcion(app,k||"gym_pierna").click();};
+    const deshacer=app=>app.$("#toast.show .tact");
+    /* ayer: las rutinas de mas que ya habia ayer, anadidas a mano */
+    const enCal=(app,ayer)=>{const D=F.conHoy(F.dueno(),{}),d=F.momento(1,12,0);
+      (ayer||[]).forEach((k,i)=>D.rp_history.unshift({key:k,name:nombre(app,k),iso:d.toISOString(),day:"",
+        date:F.fecha(1).split("-").reverse().join("/"),time:"",manual:true,mid:i+1}));
+      pon(app,D);app.ev("calY=null;calSel=null");tab(app,"history");};
+    test("dice «Registrada» 5 s con «Deshacer», que la quita sin preguntar y deja todo byte a byte",async app=>{
+      enCal(app);const antes=app.foto(),n=app.w.__dialogos.length;
+      for(const d of [0,1,9]){registra(app,F.fecha(d));await cierra(app);
+        expect(aviso(app)).toBe("RegistradaDeshacer");
+        expect(app.leer("rp_history").filter(x=>x.manual)).toHaveLength(1);
+        expect(app.texto("#histBody")).toContain("Añadida a mano");
+        deshacer(app).click();
+        expect(app.foto()).toEqual(antes);
+        expect(app.texto("#histBody")).not.toContain("Añadida a mano");
+        expect(aviso(app)).toBe("Registro quitado");}
+      expect(app.w.__dialogos.length).toBe(n);
+      /* sin tocarlo se queda registrada, y el aviso se va solo */
+      registra(app,F.fecha(1));await cierra(app);await app.espera(4000);
+      expect(!!deshacer(app)).toBe(true);
+      await app.hasta(()=>!deshacer(app),3000,"que se vaya el aviso");
+      app.w.calLogDeshace();
+      expect(app.leer("rp_history").filter(x=>x.manual)).toHaveLength(1);});
+    test("si no cupo no lo confirma: avisa y no queda nada a medias",async app=>{
+      enCal(app);const antes=app.foto(),S=app.w.Storage.prototype,orig=S.setItem;
+      S.setItem=function(k,v){if(k==="rp_history")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+      try{registra(app,F.fecha(1));}finally{S.setItem=orig;}
+      await cierra(app);
+      expect(aviso(app)).toContain("no quedó registrada");expect(aviso(app)).not.toContain("Deshacer");
+      expect(app.foto()).toEqual(antes);});
+    test("abrir una hoja, cambiar de pestaña o quitarla a mano retira el aviso, y su Deshacer ya no hace nada",async app=>{
+      const salidas=[async a=>{a.$("#histBody .calladd").click();expect(hoja(a)).toBe(true);expect(aviso(a)).toBe("");a.w.closePlan();await cierra(a);},
+        async a=>{tab(a,"progress");},
+        async a=>{a.w.__respuestaConfirm=true;a.$$("#histBody .mdel").find(b=>b.textContent==="Quitar").click();a.w.__respuestaConfirm=false;}];
+      for(const sal of salidas){enCal(app);registra(app,F.fecha(1));await cierra(app);
+        await sal(app);expect(!!deshacer(app)).toBe(false);
+        const f=app.foto();app.w.calLogDeshace();expect(app.foto()).toEqual(f);}});
+    test("con teclado, al deshacer el foco pasa a «Registrar rutina»",async app=>{
+      enCal(app);registra(app,F.fecha(1));await cierra(app);
+      deshacer(app).focus();deshacer(app).click();
+      expect(app.doc.activeElement.classList.contains("calladd")).toBe(true);});
+    /* el bloqueante: abajo, el aviso caia sobre «Registrar rutina» */
+    [100,130].forEach(pct=>test("el aviso no tapa ningún control, de 320x568 a 412x915, con la letra al "+pct+" %",async app=>{
+      const st=sinBarras(app),mal=[];let n=0;
+      /* donde queda todo ya quieto: las vistas entran con una animacion */
+      const tapa=()=>{app.doc.getAnimations().forEach(a=>{try{a.finish();}catch(e){/* las que no acaban */}});
+        const t=app.$("#toast").getBoundingClientRect(),y0=app.$("#toast").offsetTop;
+        return app.$$(CONTROLES).filter(c=>{const q=c.getBoundingClientRect();
+          return q.width>0&&q.left<t.right&&q.right>t.left&&q.top<y0+t.height&&q.bottom>y0;}).map(c=>c.className);};
+      /* history.back() lo resuelve el navegador, en tiempo real */
+      try{app.doc.documentElement.style.fontSize=pct===100?"":pct+"%";
+        await Pruebas.tiempoReal(async()=>{for(const [w,h] of [[320,568],[375,667],[412,915]]){app.frame.style.width=w+"px";app.frame.style.height=h+"px";
+          /* hoy vacio, y ayer con cuatro sesiones: la lista llena la pantalla */
+          for(const dia of [0,1])for(const pos of ["start","center","end"]){
+            enCal(app,["gym_tiron","gym_empuje","cuello_rostro","postura_completa"]);
+            app.w.calPick(F.fecha(dia));
+            app.$("#histBody .calladd").scrollIntoView({block:pos});
+            app.w.openCalLog();app.w.calLogPick("gym_pierna");n++;
+            expect(!!deshacer(app)).toBe(true);
+            const t=tapa();if(t.length)mal.push([w,h,dia,pos,t.join("|")].join(" "));
+            /* y al desplegar una sesion, que mueve lo de debajo */
+            app.$("#histBody .hitem").click();
+            const t2=tapa();if(t2.length)mal.push([w,h,dia,pos,"desplegada",t2.join("|")].join(" "));
+            await cierra(app);app.w.calLogDeshace();}}});
+      }finally{st.remove();app.frame.style.width="400px";app.frame.style.height="800px";app.doc.documentElement.style.fontSize="";}
+      expect(n).toBe(18);expect(mal).toEqual([]);}));
   });
 })();

@@ -25,7 +25,7 @@
        <svg>, que no tiene .click()) */
     app.toques=(app.toques||0)+1;h.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,view:app.w}));}
   /* importa por el campo de archivo de la propia pantalla, como el selector */
-  function importarPor(app,input,texto){app.w.__respuestaConfirm=true;
+  function importarPor(app,input,texto){
     const dt=new app.w.DataTransfer();dt.items.add(new app.w.File([texto],"copia.json",{type:"application/json"}));
     input.files=dt.files;input.dispatchEvent(new app.w.Event("change"));}
   async function exportar(app){const n=app.w.__descargas.length;app.w.exportData();

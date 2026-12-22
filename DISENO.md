@@ -289,7 +289,7 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 ### Calendario
 Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión.
-La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo.
+La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo. Al añadirla sale «Registrada · Deshacer» cinco segundos (HU-67).
 
 ### Progreso
 Un dato hero (índice de fuerza) y seis bloques con el mismo ritmo. Los récords van justo detrás del hero, porque son la recompensa, y en ámbar.
@@ -302,6 +302,10 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 
 ### Ajustes
 Cinco secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
+
+**Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo llega con la app abierta, y la sección lo dice siempre. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
+
+**Importar pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Con el teléfono sin datos no hay nada que conservar y no pregunta.
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
 
@@ -361,13 +365,14 @@ otro aviso —el recordatorio— abre Inicio.
   acción de la tarjeta de hoy; el progreso de la
   rutina y el descanso son `aria-live`; los iconos decorativos van con `aria-hidden`.
 - **Avisos**: los mensajes no destructivos salen por el `toast()` propio, no por `alert()`. Los
-  cinco `confirm()` que quedan son todos destructivos —reemplazar datos al importar, descartar la
-  sesión, quitar una rutina del calendario y las dos de borrarlo todo— y ahí el diálogo del
-  sistema es una ventaja: cuesta más pulsarlo por accidente.
-  Borrar una serie no pide confirmación: **se deshace** (v36). Es el único aviso con botón, y el
-  aviso sigue siendo la región viva (`role="status"`) que ya existía, así que «Serie borrada» se
-  lee sin mover el foco; si se borró con teclado, el foco pasa a «Deshacer», y al caducar vuelve a
-  la acción del guiado. A la vista, el aviso entero recibe los toques: ninguno lo atraviesa hasta
+  `confirm()` que quedan son todos destructivos —descartar la sesión, quitar o borrar algo ya
+  guardado y las dos de borrarlo todo— y ahí el diálogo del sistema es una ventaja: cuesta más
+  pulsarlo por accidente. Importar no usa `confirm()`: su hoja dice qué hace cada salida (HU-67).
+  Borrar una serie (v36) y registrar en el calendario (HU-67) no piden confirmación: **se
+  deshacen**. Son los únicos avisos con botón, y el aviso sigue siendo la región viva
+  (`role="status"`) que ya existía, así que «Serie borrada» se lee sin mover el foco; si se borró
+  con teclado, el foco pasa a «Deshacer», y al caducar vuelve a la acción del guiado (en Calendario,
+  a «Registrar rutina»). A la vista, el aviso entero recibe los toques: ninguno lo atraviesa hasta
   un control que tape. Tocar el de Deshacer fuera del botón no hace nada; el aviso sin botón se
   cierra. Escondido no se enfoca ni se pulsa.
 - **Movimiento**: `prefers-reduced-motion` respetado.
@@ -529,6 +534,30 @@ mano era el riel, que cambia el plan de todas las semanas.
   teléfono de 375 px, 358 en uno de 390). El aviso, además, deja de ir pegado al riel.
 - Decisión: «Continuar» de la tarjeta también entra directo al guiado; con «Empezar» a un toque, que
   retomar costara dos era la misma pantalla de más.
+
+**Recordatorio, copia y registro que confirman lo hecho** (HU-67). Activar el recordatorio dejaba una
+hora que nadie había elegido, compartir la copia no decía si se había guardado, importar mezclaba las
+claves de la copia con las del teléfono y registrar a mano no tenía vuelta atrás.
+- **Recordatorio.** `horaHabitual()` es la moda de la hora de `rp_history`, en punto; si empatan, la
+  más reciente; las añadidas a mano no tienen hora. Por defecto la lista está vacía. Denegar no guarda
+  nada. El permiso se mira en un solo sitio, `remPermitido()`, también al programar: quien lo quitaba
+  desde el teléfono seguía viendo el interruptor encendido. Los avisos, sin emojis.
+- **Copia.** El archivo es `mi-rutina-AAAA-MM-DD.json` (`_app` sigue siendo `rutina-postura`, y las de
+  antes se importan igual). «Copia lista: …» o «No se guardó la copia», cinco segundos y solo cuando
+  el menú de compartir termina.
+- **Importar.** `copiaReemplaza()` quita las `rp_*` que la copia no trae y escribe las suyas en el
+  mismo `try`; si algo falla vuelve la foto entera. Antes, la rutina propia o el salto de placa de
+  este teléfono sobrevivían a «reemplazar».
+- **Registrar en el calendario.** Deshacer vuelve a la foto de `rp_history` y `rp_streak`, byte a
+  byte. Si no cupo, se dice y no se confirma. Quitarla con «Quitar» retira antes el aviso.
+- **Un aviso con botón se coloca en cualquier vista sin tapar controles.** `colocaAviso` lo hacía solo
+  en el guiado; la búsqueda sale a `colocaLibre(el, cs, cr, antes)` y las cajas de los controles a
+  `cajasQuietas(sel)`. En el guiado parte de debajo de la barra, como antes; en las demás vistas, de
+  su sitio de abajo, donde caía sobre «Registrar rutina» o la barra. En Calendario el hueco que hay
+  siempre es la leyenda: al abrir la hoja de registrar queda a la vista, y el texto es una palabra
+  para que quepa en una línea a 320 px con la letra al 130 %.
+- `abreHoja(id)` abre todas las hojas y retira el aviso que hubiera: taparía sus opciones.
+- El aviso de copia de Inicio va en tinta neutra: el rojo es para lo que duele o se borra (§2).
 
 ### Cerrado en v37
 
