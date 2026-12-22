@@ -285,6 +285,8 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **El final avisa de lo que falta.** Si al acabar el último paso queda algún ejercicio **sin series ni visto** —por haber empezado a mitad de la lista, por ejemplo—, el guiado no cierra: sale «Te faltan N ejercicios», la lista de cuáles con su dosis y dos botones. **Hacerlos ahora** (el primario) va al primer paso del primero que falta y, al acabar cada uno, salta al siguiente que falte sin volver a pasar por lo hecho. **Terminar así** guarda igual que siempre y la pantalla final dice «Guardada · X de Y ejercicios», con el anillo parado en lo hecho. «Completada» queda para cuando no falta nada; sin pendientes, el final es el de siempre. Salir del aviso sin elegir (con su «Salir» o con el atrás del sistema) deja la sesión abierta, y «Continuar» lleva a lo que falta, no al último paso, que ya está hecho.
 
+**Terminar desde el guiado, y un solo final** (HU-65). El contador de arriba («4/14») es un botón: abre «Lo que queda», con los pendientes (tocar uno lleva a su primera serie) y «Terminar y guardar». Terminar cuesta dos toques desde cualquier paso, también en el descanso o en un sostén. El guiado, «Lo que queda» y la hoja «Finalizar rutina» del detalle acaban en la misma pantalla de fin (`doneScreen`), con el anillo, tres cifras y los récords; su «Volver al inicio» va fijo abajo y lleva a Inicio de verdad: vuelve en la pila hasta Inicio, para que el atrás del teléfono no reabra la rutina ni el guiado. La tercera cifra son los kg movidos («—» si hoy no hubo carga) o, en una rutina sin nada con carga, los minutos; nunca «sin carga». «Descartar sin guardar» va en rojo y pregunta en la misma hoja con botones que dicen lo que pasa: «Descartar sesión» o «Conservar». Por debajo del 60 % de los ejercicios principales, la hoja avisa: «Para que cuente en tu semana, registra al menos N ejercicios más».
+
 **Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
 
 ### Calendario
@@ -536,6 +538,29 @@ su manera (el anillo solo vistos, el botón «4 de 14» con tres hechos).
   (`serieRecien`, que pone quien registra y quita pintar otro paso), en vez de mirar si el
   descanso está en pantalla. La flecha durante la confirmación de «Registrar serie» vuelve un paso
   y el descanso ya no salta después.
+
+**Terminar desde el guiado, con un solo final** (HU-65). Terminar desde el guiado eran tres
+toques (salir, «Finalizar rutina», «Finalizar y guardar») y la hoja cerraba sin resumen: volvía a
+Inicio sin récords ni cifras. «Volver al inicio» hacía `history.back()` y caía en la rutina.
+- `.gcount` pasa a botón (44 px) y abre «Lo que queda» en la hoja de siempre (`#planov`): los
+  pendientes de `pendientes()`, el sitio del aviso de HU-09 (`#quedaAviso`, vacío) y «Terminar y
+  guardar». `finish()` se parte en `cierraSesion` (la semana y los pendientes de antes, y el
+  guardado) y `doneScreen`, que también usa `confirmFinish`: la hoja se cierra con el atrás y el
+  final se pinta sin esperarlo. Rescatando la sesión de otro día, «Guardada · X de Y» sale si a
+  ella le faltó algo, no por los pendientes de hoy.
+- `exitToHome` vuelve 2 entradas desde el guiado (Inicio > rutina > guiado) y 1 desde la hoja de
+  la rutina; donde caiga, esa entrada pasa a ser Inicio. Si el atrás que cierra la hoja aún no ha
+  llegado, espera a él (`hojaCerrando`): contar desde la hoja iría de más.
+- Pie `.donepie` fijo (sticky) con «Volver al inicio», también en «Nada nuevo que guardar».
+- Tres cifras siempre (`terceraCifra`). Descartar sin `confirm()`: `pideDescartar` pregunta en la
+  hoja y `discardSession` hace lo de siempre.
+- **La regla del 60 % cuenta solo los ejercicios principales** (`cuentaBase`: entrenamiento y
+  bloque secundario, sin calentamientos ni opcionales sin agregar). Cada sesión guarda en
+  `rp_history` `exBase` y `exBaseDone`, y `gymSessionsByWeek` los usa; las sesiones de antes, sin
+  ellos, siguen con `exDone/exTotal`, así que ninguna semana ya contada cambia. Decisión de
+  producto: con el total, cinco calentamientos y tres principales eran el 60 % de 13 en
+  «Equilibrio»; ahora hacen falta 5 de sus 8 principales (en Empuje, 6 de 9). `minimoSemana(n)`
+  es `ceil(6n/10)`, sin el error de coma flotante de `0,6·n`.
 
 ### Cerrado en v37
 

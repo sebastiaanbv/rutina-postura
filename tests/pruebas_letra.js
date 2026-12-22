@@ -144,7 +144,10 @@
       app.w.skipRest();await mira("Guiado, segunda serie");
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();
       expect(app.$$("#guided .setin").length).toBeGreaterThan(0);await mira("Guiado, corrigiendo una serie");
-      app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");app.$("#finov").classList.remove("show");
+      /* HU-65: «Lo que queda» desde el contador, y descartar con su confirmacion */
+      app.$("#guided .gcount").click();await mira("Lo que queda","#planov .ovcard");app.$("#planov").classList.remove("show");
+      app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");
+      app.w.pideDescartar();await mira("Hoja de finalizar, descartar","#finov .ovcard");app.$("#finov").classList.remove("show");
       app.w.finish();await mira("Fin de la rutina");
       tab(app,"history");
       const h=app.leer("rp_history");

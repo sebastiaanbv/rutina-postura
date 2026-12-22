@@ -1273,4 +1273,133 @@
       app.w.guidedExit();expect(app.leer("rp_session").stepi).toBe(i+1);
       app.reiniciarMemoria();});
   });
+
+  /* ==== HU-65: terminar desde el guiado, con un solo final ==== */
+  escenario("Pantallas · terminar desde el guiado, con un solo final (HU-65)",F.dueno,()=>{
+    const K="gym_empuje";
+    const fila=(app,id)=>app.$('#routine .exgroup .ex[data-ex="'+id+'"]');
+    const boton=(app,sel,txt)=>app.$$(sel).find(b=>b.textContent.indexOf(txt)>=0);
+    /* la pantalla de fin, con sus tres cifras y su pie */
+    const esFinal=app=>{expect(app.activa()).toBe("guided");expect(!!app.$("#guided .done h2")).toBe(true);
+      const c=app.$$("#guided .donesum>div");expect(c.length).toBe(3);
+      expect(app.texto("#guided .done")).not.toContain("sin carga");
+      expect(!!boton(app,"#guided .donepie button","Volver al inicio")).toBe(true);return c;};
+    /* la hoja se cierra con el atras, que con el reloj virtual llega cuando
+       llega: antes de rehacer el iframe, que llegue (si no, el atras cae en
+       el iframe nuevo) */
+    const asienta=async app=>{await app.hasta(()=>!app.$("#finov.show,#planov.show"),3000,"que se cierre la hoja");await app.espera(30);};
+    test("desde una serie, el descanso, un sostén o el primer paso: 2 toques (el contador y «Terminar y guardar») hasta la pantalla de fin",async app=>{
+      const P="postura_completa",casos=[["en el descanso, con récord",K,a=>{a.w.startRoutine("press_banca_db");a.ev("curW=200");a.$("#guided .gbtn.go").click();}],
+        ["en una serie, con algo hecho",K,a=>{a.w.startRoutine("press_banca_db");a.ev("curW=30");a.w.logSet();a.ev("clearTimer()");a.w.skipRest();}],
+        ["en el primer paso, con un visto",K,a=>{a.w.markCheck(K,"wall_angels",true);a.w.startRoutine();}],
+        ["en un sostén",P,a=>{a.w.markCheck(P,"gato_camello",true);const h=a.w.buildSteps(P).find(x=>x.kind==="timer");a.w.startRoutine(h.id);
+          expect(!!a.$("#guided #startT")).toBe(true);}]];
+      for(const [nombre,k,prepara] of casos){await app.arrancar(F.dueno);app.w.openRoutine(k);prepara(app);
+        if(nombre.indexOf("descanso")>=0)await app.hasta(()=>app.$("#guided .ring.rest"),2000,"el descanso");
+        const n0=app.leer("rp_history").length;
+        app.$("#guided .gtop .gcount").click();                              /* toque 1 */
+        expect(app.$("#planov").classList.contains("show")).toBe(true);
+        expect(app.texto("#planTitle")).toBe("Lo que queda");
+        boton(app,"#planBody button","Terminar y guardar").click();          /* toque 2 */
+        esFinal(app);await asienta(app);
+        expect([nombre,app.$("#planov").classList.contains("show")]).toEqual([nombre,false]);
+        expect([nombre,app.leer("rp_history").length]).toEqual([nombre,n0+1]);
+        expect(app.leer("rp_session")).toBe(null);
+        if(nombre.indexOf("récord")>=0)expect(!!app.$("#guided .doneprs")).toBe(true);
+        app.reiniciarMemoria();}});
+    test("«Lo que queda» lista los pendientes y tocar uno lleva a su primera serie",async app=>{
+      await app.arrancar(F.dueno);app.w.openRoutine(K);const l=app.w.effList(K);
+      l.slice(0,2).forEach(id=>app.w.markCheck(K,id,true));app.w.startRoutine("press_banca_db");
+      app.$("#guided .gcount").click();
+      const ids=app.$$("#planBody .quedalist [role=button]").map(b=>b.getAttribute("onclick").match(/'([^']+)'/)[1]);
+      expect(ids).toEqual(app.w.pendientes(K));expect(ids.indexOf(l[0])).toBe(-1);expect(ids[0]).toBe(l[2]);
+      app.$$("#planBody .quedalist [role=button]")[1].click();
+      expect([app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")]).toEqual([ids[1],1]);
+      await asienta(app);expect(app.$("#planov").classList.contains("show")).toBe(false);
+      expect(app.activa()).toBe("guided");app.reiniciarMemoria();});
+    test("cerrar desde la hoja «Finalizar rutina» acaba en la misma pantalla de fin",async app=>{
+      await app.arrancar(F.dueno);app.w.openRoutine(K);fila(app,"wall_angels").querySelector(".exck").click();
+      app.$("#routCta .btn.sec").click();expect(app.$("#finov").classList.contains("show")).toBe(true);
+      boton(app,"#finBody .btn","Finalizar y guardar").click();
+      const c=esFinal(app);await asienta(app);
+      expect(app.$("#finov").classList.contains("show")).toBe(false);expect(app.activa()).toBe("guided");
+      expect(c[0].textContent).toContain("1");expect(app.leer("rp_history")[0].key).toBe(K);
+      app.reiniciarMemoria();});
+    test("el rescate de otro día al abrir la app tambien acaba en la pantalla de fin",async app=>{
+      await app.arrancar(F.sinCerrar);expect(app.texto("#finTitle")).toBe("Entrenamiento sin cerrar");
+      boton(app,"#finBody .btn","Finalizar y guardar").click();esFinal(app);await asienta(app);
+      expect(app.leer("rp_session")).toBe(null);
+      boton(app,"#guided .donepie button","Volver al inicio").click();await app.espera(60);
+      expect([app.activa(),(app.w.history.state||{}).v]).toEqual(["home","home"]);app.reiniciarMemoria();});
+    for(const camino of ["guiado","hoja"])
+      test("«Volver al inicio» deja Inicio activa (v:'home') y el atrás del teléfono no reabre la rutina ni el guiado (desde "+camino+")",async app=>{
+        /* dos entradas de Inicio detras, de este documento: el atras desde la
+           primera saldria de la app (en el telefono) o del arnes */
+        await app.arrancar(F.dueno);app.w.history.pushState({v:"home"},"");app.w.history.pushState({v:"home"},"");app.w.openRoutine(K);
+        if(camino==="guiado"){app.w.startRoutine("press_banca_db");app.w.logSet();app.ev("clearTimer()");
+          app.$("#guided .gcount").click();boton(app,"#planBody button","Terminar y guardar").click();}
+        else{fila(app,"wall_angels").querySelector(".exck").click();app.w.openFinish();boton(app,"#finBody .btn","Finalizar y guardar").click();}
+        esFinal(app);
+        /* con el reloj virtual el atras de la app puede llegar despues: se espera
+           a la entrada de Inicio, no un tiempo */
+        boton(app,"#guided .donepie button","Volver al inicio").click();
+        await app.hasta(()=>(app.w.history.state||{}).v==="home"&&!app.$("#finov.show,#planov.show"),3000,"la entrada de Inicio");
+        await app.espera(50);
+        expect([app.activa(),(app.w.history.state||{}).v]).toEqual(["home","home"]);
+        expect(app.$('.nav .tab[data-v="home"]').classList.contains("on")).toBe(true);
+        const vistos=[];const oye=e=>vistos.push((e.state||{}).v||"home");app.w.addEventListener("popstate",oye);
+        app.w.history.back();await app.hasta(()=>vistos.length,3000,"el atras");await app.espera(50);app.w.removeEventListener("popstate",oye);
+        expect(app.activa()).toBe("home");expect(vistos).toEqual(["home"]);
+        app.reiniciarMemoria();});
+    test("la hoja y la pantalla de fin: tres cifras; sin series, «—» y «kg movidos»; en una rutina sin carga, los minutos",async app=>{
+      for(const [k,et] of [[K,"kg movidos"],["postura_movilidad","minutos"]]){
+        await app.arrancar(F.vacio);app.w.openRoutine(k);app.$$("#routine .ex .exck")[0].click();app.w.openFinish();
+        const fs=app.$$("#finBody .finsum .fs");expect(fs.length).toBe(3);
+        expect([k,fs[2].querySelector("span").textContent]).toEqual([k,et]);
+        if(et==="kg movidos")expect(fs[2].querySelector("b").textContent).toBe("—");
+        expect(app.texto("#finBody")).not.toContain("sin carga");
+        boton(app,"#finBody .btn","Finalizar y guardar").click();const c=esFinal(app);
+        expect([k,c[2].querySelector("span").textContent]).toEqual([k,et]);
+        await asienta(app);app.reiniciarMemoria();}});
+    test("«Descartar sin guardar» va en rojo y su confirmación dice «Descartar sesión» o «Conservar»",async app=>{
+      await app.arrancar(F.dueno);app.w.openRoutine(K);fila(app,"wall_angels").querySelector(".exck").click();app.w.openFinish();
+      ["dark","light"].forEach(tema=>{app.doc.documentElement.setAttribute("data-theme",tema);
+        const b=boton(app,"#finBody button","Descartar sin guardar"),ref=app.doc.createElement("span");
+        ref.style.color="var(--danger-ink)";app.doc.body.appendChild(ref);
+        expect(app.w.getComputedStyle(b).color).toBe(app.w.getComputedStyle(ref).color);ref.remove();
+        expect(contraste(app.w.getComputedStyle(b).color,app.w.getComputedStyle(b).backgroundColor)).toBeGreaterThan(4.5);});
+      app.doc.documentElement.setAttribute("data-theme","dark");
+      const n=app.w.__dialogos.length;boton(app,"#finBody button","Descartar sin guardar").click();
+      expect(app.$$("#finBody button").map(b=>b.textContent.trim())).toEqual(["Descartar sesión","Conservar"]);
+      expect(app.w.__dialogos.length).toBe(n);
+      boton(app,"#finBody button","Conservar").click();
+      expect(!!boton(app,"#finBody .btn","Finalizar y guardar")).toBe(true);expect(app.w.isChecked(K,"wall_angels")).toBe(true);
+      boton(app,"#finBody button","Descartar sin guardar").click();boton(app,"#finBody button","Descartar sesión").click();
+      await asienta(app);expect(app.w.isChecked(K,"wall_angels")).toBe(false);expect(app.leer("rp_session")).toBe(null);
+      app.reiniciarMemoria();});
+    test("por debajo del 60 % la hoja dice cuántos faltan, sin contar calentamientos; «Equilibrio» pide 5 de 8",async app=>{
+      const prueba=async(k,hechosPrincipales,falta,cuenta)=>{await app.arrancar(F.vacio);app.w.openRoutine(k);
+        const b=app.w.routineBuckets(k),cal=b.cal.map(x=>x.id),base=b.ent.concat(b.se).map(x=>x.id);
+        cal.concat(base.slice(0,hechosPrincipales)).forEach(id=>app.w.markCheck(k,id,true));
+        app.w.openFinish();const t=app.texto("#finBody .semaviso");
+        expect([k,hechosPrincipales,t]).toEqual([k,hechosPrincipales,falta?"Para que cuente en tu semana, registra al menos "+falta+" "+(falta===1?"ejercicio":"ejercicios")+" más":""]);
+        app.$("#finov").classList.remove("show");
+        app.w.startRoutine(base[0]);app.$("#guided .gcount").click();
+        expect(app.texto("#planBody .semaviso")).toBe(t);
+        boton(app,"#planBody button","Terminar y guardar").click();await asienta(app);
+        const h=app.leer("rp_history")[0];expect([h.exBase,h.exBaseDone]).toEqual([base.length,hechosPrincipales]);
+        expect([k,hechosPrincipales,app.w.weekStats().hechas]).toEqual([k,hechosPrincipales,cuenta]);
+        app.reiniciarMemoria();};
+      const eq=app.w.routineBuckets("salud_equilibrio");expect([eq.cal.length,eq.ent.length+eq.se.length]).toEqual([5,8]);
+      /* con el total de antes, 5 calentamientos y 3 principales ya eran el 60 % de 13 */
+      await prueba("salud_equilibrio",3,2,0);await prueba("salud_equilibrio",4,1,0);await prueba("salud_equilibrio",5,0,1);
+      /* Empuje: 7 principales y 2 del bloque secundario, el 60 % de 9 son 6 */
+      await prueba(K,2,4,0);await prueba(K,6,0,1);});
+    test("las sesiones de antes, sin exBase, siguen contando con el total",app=>{
+      const h=[{key:"gym_empuje",name:"Empuje",iso:new Date().toISOString(),date:"x",exDone:8,exTotal:13}];
+      app.sembrar({rp_history:h});expect(app.w.weekStats().hechas).toBe(1);
+      h[0].exDone=7;app.sembrar({rp_history:h});expect(app.w.weekStats().hechas).toBe(0);
+      h[0].exBase=8;h[0].exBaseDone=5;app.sembrar({rp_history:h});expect(app.w.weekStats().hechas).toBe(1);
+      app.sembrar(F.dueno);});
+  });
 })();

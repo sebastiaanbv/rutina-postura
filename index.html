@@ -768,7 +768,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     padding:calc(14px + env(safe-area-inset-top)) var(--gut) 6px}
   .pbar{flex:1;height:8px;background:var(--sunk);border-radius:var(--r-pill);overflow:hidden}
   .pbar>i{display:block;height:100%;width:0;background:var(--primary);transition:width .35s}
-  .gcount{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-bold)}
+  /* HU-65: el contador abre «Lo que queda»; zona de 44 px */
+  .gcount{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-bold);font-family:inherit;
+    background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;
+    border-radius:var(--r-sm);text-decoration:underline dotted;text-underline-offset:3px}
   .stage{padding:var(--s2) var(--gut) var(--s6)}
   /* la serie manda: pastilla en vez de linea de texto */
   .setlab{display:inline-flex;align-items:center;gap:6px;background:var(--primary-tint);
@@ -1012,6 +1015,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gtop+.done{padding-top:var(--s3)}
   .done h2{font-size:var(--t-xl);margin:var(--s3) 0 var(--s1);font-weight:var(--w-bold);letter-spacing:-.6px}
   .done .big{font-size:var(--t-mega);font-weight:var(--w-bold);color:var(--primary-ink);margin:var(--s4) 0 0}
+  /* HU-65: «Volver al inicio» siempre a la vista, con records o sin ellos */
+  .donepie{position:sticky;bottom:0;padding:var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom));
+    background:linear-gradient(0deg,var(--bg) 62%,transparent)}
+  .done+.donepie{margin-top:calc(-1*var(--s6))}
+  .gbtn.fin.rojo{color:var(--danger-ink)}
+  .quedalist{display:flex;flex-direction:column;gap:var(--s2);margin:0 0 var(--s3)}
+  .semaviso{margin:var(--s3) 0}
   /* aviso de pendientes: la misma lista que la hoja de finalizar */
   .done .finlist{text-align:left;margin:var(--s5) 0 var(--s2)}
 
@@ -2292,10 +2302,23 @@ function completeDay(){const s=loadStreak(),t=today();if(s.last!==t){s.count=(s.
 function wkMonday(d){const x=new Date(d);x.setHours(0,0,0,0);
   x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
 function wkKey(d){return ds(wkMonday(d));}
+/* el 60 % de n, hacia arriba y sin decimales de coma flotante: 3 de 5, 5 de 8 */
+function minimoSemana(n){return Math.ceil(n*6/10);}
+/* HU-65: la regla del 60 % cuenta solo los ejercicios principales: sin los
+   calentamientos (y sin los opcionales sin agregar, que effList ya deja fuera) */
+function cuentaBase(k,ids){const b=routineBuckets(k),base=b.ent.concat(b.se).map(x=>x.id);
+  return {exBase:base.length,exBaseDone:base.filter(id=>ids.indexOf(id)>=0).length};}
+/* el aviso de la hoja: cuantos principales faltan para que la sesion cuente
+   en la semana. Solo en las rutinas de fuerza, que son las que cuentan */
+function avisoSemana(k,ids){if(GYMKEYS.indexOf(k)<0)return "";const b=cuentaBase(k,ids),falta=minimoSemana(b.exBase)-b.exBaseDone;
+  return (b.exBase&&falta>0)?`<div class="last semaviso">${ic("bulb","xs")} Para que cuente en tu semana, registra al menos ${falta} ${plural(falta,"ejercicio","ejercicios")} más</div>`:"";}
 function gymSessionsByWeek(){const m={};
   loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0)return;
-    /* cuenta como sesion si se registro la mayoria del trabajo, no por abrirla */
-    if(r.exTotal&&r.exDone/r.exTotal<0.6)return;
+    /* cuenta como sesion si se registro la mayoria del trabajo, no por abrirla.
+       HU-65: de los ejercicios principales (exBase), sin calentamientos; las
+       sesiones de antes de v38 no lo traen y siguen con el total */
+    const tot=r.exBase||r.exTotal,hecho=r.exBase?r.exBaseDone:r.exDone;
+    if(tot&&hecho<minimoSemana(tot))return;
     const k=wkKey(new Date(r.iso));m[k]=(m[k]||0)+1;});
   return m;}
 /* dias de esta semana (lunes a hoy) con alguna rutina que no es de fuerza:
@@ -2338,6 +2361,7 @@ function recordSession(key,name,sum,when){const h=loadHist(),d=when?new Date(whe
     date:String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(),
     time:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
   if(sum){e.sets=sum.sets;e.vol=sum.vol;e.exDone=sum.exDone;e.exTotal=sum.exTotal;e.dur=sum.dur;e.ids=sum.ids;
+    if(sum.exBase!=null){e.exBase=sum.exBase;e.exBaseDone=sum.exBaseDone;}
     if(sum.pr&&sum.pr.length)e.pr=sum.pr;}
   h.unshift(e);return jset("rp_history",h.slice(0,HISTMAX))?e:null;}
 
@@ -3367,7 +3391,8 @@ function persistSession(k,dateOverride,startedAt){
   const all=Object.keys(ids);
   /* null = no cupo: finishSession deshace y la memoria (sessionLog) no se toca */
   if(all.length&&!(jset("rp_logs",logs)&&markLogged(t,k,all)))return null;
-  return {sets:sets,vol:Math.round(vol),exDone:all.length,exTotal:list.length,
+  const base=cuentaBase(k,all);
+  return {sets:sets,vol:Math.round(vol),exDone:all.length,exTotal:list.length,exBase:base.exBase,exBaseDone:base.exBaseDone,
     dur:dateOverride?0:durSince(startedAt),ids:all};}
 /* una sesion de mas de 4 h es una que se quedó abierta: mejor no dar duracion */
 function durSince(t){if(!t)return 0;const m=Math.round((Date.now()-t)/60000);return (m>0&&m<=240)?m:0;}
@@ -3589,7 +3614,7 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   h+=`<div class="finsum">
     <div class="fs"><b>${st.exDone}<span class="mut" style="font-size:var(--t-sm)">/${st.exTotal}</span></b><span>ejercicios</span></div>
     <div class="fs"><b>${st.sets}</b><span>${plural(st.sets,"serie","series")}</span></div>
-    <div class="fs"><b>${st.vol>0?fmtW(st.vol):"—"}</b><span>${st.vol>0?"kg movidos":"sin carga"}</span></div></div>`;
+    <div class="fs">${terceraCifra(k,st.vol,st.dur)}</div></div>`+avisoSemana(k,st.ids);
   let rows="";
   effList(k).forEach(id=>{const a=log[id]||[],e=EX[id];if(!e)return;
     const marcado=ck[id]&&!done[id];
@@ -3599,15 +3624,27 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   if(rows)h+=`<div class="finlist">${rows}</div>`;
   h+=`<button class="btn" onclick="confirmFinish()">${ic("flag","sm")} Finalizar y guardar</button>
     <button class="btn sec" onclick="closeFinish()">${finRescue?"Ahora no":"Seguir entrenando"}</button>
-    <button class="gbtn fin" onclick="discardSession()">Descartar sin guardar</button>`;
+    <button class="gbtn fin rojo" onclick="pideDescartar()">Descartar sin guardar</button>`;
   $("finBody").innerHTML=h;}
-function confirmFinish(){const k=curRoutine,res=finishSession(k,"sheet");
+/* HU-65: siempre tres cifras. La tercera, los kg movidos (— si hoy no hubo
+   carga); en una rutina sin nada con carga, los minutos. Nunca "sin carga" */
+function terceraCifra(k,vol,dur){const carga=effList(k).some(id=>(EX[id]||{}).load===true);
+  return carga?`<b>${vol>0?fmtW(vol):"—"}</b><span>kg movidos</span>`:`<b>${dur?dur:"—"}</b><span>minutos</span>`;}
+/* descartar pregunta en la misma hoja, con botones que dicen lo que pasa: un
+   confirm() solo sabe decir Aceptar y Cancelar */
+function pideDescartar(){$("finBody").innerHTML=`<div class="finempty">Se borrará lo registrado en esta sesión sin guardarlo.</div>
+    <button class="btn danger" onclick="discardSession()">Descartar sesión</button>
+    <button class="btn sec" onclick="renderFinish()">Conservar</button>`;
+  const b=document.querySelector("#finBody .btn.sec");if(b)b.focus({preventScroll:true});}
+function confirmFinish(){const k=curRoutine,o=cierraSesion(k,"sheet",!!finRescue);
   /* no cupo: la hoja se queda abierta con la sesion intacta para reintentar */
-  if(res&&res.lleno){toast("No cupo en el teléfono: la sesión sigue abierta con tus series. Libera espacio y vuelve a finalizar.",7000);return;}
+  if(o.res&&o.res.lleno){toast("No cupo en el teléfono: la sesión sigue abierta con tus series. Libera espacio y vuelve a finalizar.",7000);return;}
   finRescue=null;
-  $("finov").classList.remove("show");history.back();
-  if(res){renderHome();if($("routine").classList.contains("active"))openRoutine(k,true);}}
-function discardSession(){if(!confirm("Se borrará lo registrado en esta sesión sin guardarlo. ¿Seguro?"))return;
+  /* HU-65: el mismo final que el guiado. La hoja se cierra con el atras (el
+     popstate solo la esconde, no repinta la rutina) y el final se pinta ya */
+  if(o.res){cierraHojaFin();doneScreen(o,k);show("guided");return;}
+  $("finov").classList.remove("show");history.back();}
+function discardSession(){
   /* la sesion se lee ANTES de borrarla: si no, un rescate de ayer limpiaba los vistos de hoy */
   const k=curRoutine,s=loadSess();
   /* solo lo de esta rutina: la sesion abierta de otra (la que no cupo al
@@ -3764,6 +3801,29 @@ function hacerPendientes(){const p=pendientes(curRoutine),i=p.length?steps.findI
   useSessionLog(curRoutine);sessRepaso=p;stepi=i;gInfoOpen=null;gVidOn=false;
   touchSess(stepi);renderStep();}
 /* ==== fin pendientes ===================================================== */
+/* ---- HU-65: «Lo que queda», desde el contador del guiado ----
+   Terminar desde el guiado eran tres toques (salir, Finalizar rutina y
+   Finalizar y guardar); ahora dos: el contador y «Terminar y guardar». Los
+   pendientes son los del aviso del final (sin series, sin visto y sin
+   saltar); tocar uno lleva a su primera serie. */
+function openQueda(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
+  const p=pendientes(k),st=sessStats(k),n=hechosHoy(k).length,M=effList(k).length;
+  pushHist({ov:"plan"});$("planTitle").textContent="Lo que queda";
+  const filas=p.map(id=>`<div class="planopt" onclick="quedaIr('${id}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic("play","sm solid")}</div>
+      <div style="flex:1;min-width:0"><div>${esc(EX[id].name)}</div><div class="optsub">${metaOf(EX[id],dose(k,id))}</div></div></div>`).join("");
+  $("planBody").innerHTML=`<div class="finhead">${ic(routIcon(k),"sm")} ${esc(r.name)} · ${n} de ${M} ${plural(n,"hecho","hechos")}</div>`
+    +(p.length?`<div class="quedalist">${filas}</div>`:`<div class="finempty">No te falta ningún ejercicio.</div>`)
+    /* el sitio del aviso de pendientes de HU-09 */
+    +`<div id="quedaAviso"></div>`+avisoSemana(k,st.ids)
+    +`<button class="btn" onclick="quedaTerminar()">${ic("flag","sm")} Terminar y guardar</button>
+    <button class="btn sec" onclick="closePlan()">Seguir entrenando</button>`;
+  $("planov").classList.add("show");}
+/* la hoja se cierra con el atras (el popstate solo la esconde) y el salto se
+   pinta ya. Ir a uno a proposito deja el repaso, como empezar por otro */
+function quedaIr(id){const i=steps.findIndex(x=>x.id===id);history.back();if(i<0)return;
+  if(sessRepaso&&sessRepaso.indexOf(id)<0)sessRepaso=null;
+  stepi=i;gInfoOpen=null;gVidOn=false;touchSess(stepi);renderStep();}
+function quedaTerminar(){cierraHojaFin();finish();}
 
 /* ficha de "como se hace": figura, avisos, pasos y video. Va DEBAJO de la
    accion y plegada si ya has hecho el ejercicio tres veces o mas. */
@@ -3833,7 +3893,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
   const conFicha=(opt.info!==false);
   return `<div class="gtop"><div class="icbtn" onclick="guidedBack()" role="button" tabindex="0" aria-label="Paso anterior">${ic("left")}</div>
     <div class="pbar"><i style="width:${prog}%"></i></div>
-    <div class="gcount">${s.exI}/${s.exN}</div><div class="icbtn" onclick="guidedExit()" role="button" tabindex="0" aria-label="Salir" title="Salir (se guarda solo)">${ic("close")}</div></div>
+    <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button><div class="icbtn" onclick="guidedExit()" role="button" tabindex="0" aria-label="Salir" title="Salir (se guarda solo)">${ic("close")}</div></div>
     <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><div class="exname">${s.name}</div>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
     ${inner}
     ${conFicha?exNoteHTML(s.id)+painHTML(s.id):""}
@@ -3977,22 +4037,30 @@ function doneHero(f){const r=44,C=(2*Math.PI*r).toFixed(1),fin=(f!=null&&f<1)?(C
     <path d="M34 53l12 12 24-26" fill="none" stroke="var(--primary)" stroke-width="7"
       stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
 function finish(){clearTimer();toastFuera();
-  /* la semana de antes de guardar: "Semana cumplida" sale en la sesion que
-     la cumple, no en las que vienen despues esa misma semana. Los pendientes
-     tambien se cuentan ANTES de cerrar: con pendientes (el aviso dijo
-     "Terminar asi") nunca sale "Completada" */
-  const ya=weekStats().semanaOK,pend=pendientes(curRoutine).length,res=finishSession(curRoutine,"guided");
+  const o=cierraSesion(curRoutine,"guided");
   /* no cupo: nada de "Completada". Las series siguen en memoria y en
      rp_session hasta que se pueda guardar */
-  if(res&&res.lleno){$("guided").innerHTML=`<div class="done"><h2>No cupo en el teléfono</h2>
+  if(o.res&&o.res.lleno){$("guided").innerHTML=`<div class="done"><h2>No cupo en el teléfono</h2>
     <p class="mut">Tus series siguen aquí, sin guardar. Libera espacio en el teléfono y vuelve a intentarlo; no cierres la app mientras tanto.</p>
     <button class="gbtn go" style="margin-top:22px" onclick="finish()">Intentar de nuevo</button></div>`;return;}
-  const s=(res&&res.streak)||loadStreak(),w=weekStats(),sum=res&&res.summary,nom=ROUTINES[curRoutine].name;
+  doneScreen(o,curRoutine);}
+/* HU-65: un solo final. Lo que se cuenta ANTES de guardar y el guardado: la
+   semana de antes ("Semana cumplida" sale en la sesion que la cumple, no en
+   las que vienen despues esa misma semana) y los pendientes (con pendientes,
+   el aviso dijo "Terminar asi", nunca sale "Completada"). Lo usan el guiado,
+   «Lo que queda» y la hoja «Finalizar rutina». Rescatando la de otro dia, los
+   pendientes de hoy no son los suyos: cuenta lo que le falto a ella */
+function cierraSesion(k,from,rescate){const ya=weekStats().semanaOK,pend=rescate?-1:pendientes(k).length;
+  return {ya:ya,pend:pend,res:finishSession(k,from)};}
+/* la pantalla de fin, en #guided, venga de donde venga */
+function doneScreen(o,k){const res=o.res,ya=o.ya,
+    s=(res&&res.streak)||loadStreak(),w=weekStats(),sum=res&&res.summary,nom=ROUTINES[k].name,
+    pend=o.pend<0?(sum&&sum.exDone<sum.exTotal):o.pend>0;
+  const pie=`<div class="donepie"><button class="gbtn go" onclick="exitToHome()">Volver al inicio</button></div>`;
   /* sin nada guardado (pendientes tras "Terminar asi", o todo saltado)
      nunca sale "Completada": no se hizo nada */
   if(!sum){$("guided").innerHTML=`<div class="done"><h2>${esc(nom)}</h2>
-    <p class="mut">Nada nuevo que guardar: en esta sesión no hay series ni ejercicios marcados.</p>
-    <button class="gbtn go" style="margin-top:22px" onclick="exitToHome()">Volver al inicio</button></div>`;return;}
+    <p class="mut">Nada nuevo que guardar: en esta sesión no hay series ni ejercicios marcados.</p></div>`+pie;return;}
   /* sin ninguna semana cumplida "Mejor racha: 0 semanas" no dice nada: solo
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];
@@ -4005,13 +4073,31 @@ function finish(){clearTimer();toastFuera();
     ${sum?`<div class="donesum">
       <div><b>${sum.exDone}</b><span>${plural(sum.exDone,"ejercicio","ejercicios")}</span></div>
       <div><b>${sum.sets}</b><span>${plural(sum.sets,"serie","series")}</span></div>
-      ${sum.vol>0?`<div><b>${fmtW(sum.vol)}</b><span>kg movidos</span></div>`:""}</div>`:""}
+      <div>${terceraCifra(k,sum.vol,sum.dur)}</div></div>`:""}
     ${prHTML}
     <div class="donest"><span class="wkring" aria-hidden="true">${ringSVG(w.goal?w.hechas/w.goal:0,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span></div>
     ${w.semanaOK&&!ya?`<div class="doneok">${ic("flame","xs")} Semana cumplida · ${w.racha} ${plural(w.racha,"seguida","seguidas")}</div>`:""}
-    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p>
-    <button class="gbtn go" style="margin-top:22px" onclick="exitToHome()">Volver al inicio</button></div>`;beep();}
-function exitToHome(){sessionLog={};sessionLogKey=null;stepi=0;history.back();}
+    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p></div>`+pie;beep();}
+/* HU-65: «Volver al inicio» lleva a Inicio de verdad. Del guiado la pila es
+   Inicio > rutina > guiado, y de la hoja de la rutina, Inicio > rutina (la
+   hoja ya se cerro): se vuelve hasta Inicio, para que despues el atras del
+   telefono no reabra la rutina ni el guiado. Donde se caiga, esa entrada
+   pasa a ser Inicio (aInicio, en el popstate). El rescate al abrir la app ya
+   esta en Inicio */
+let aInicio=false,hojaCerrando=false,inicioPend=false;
+function exitToHome(){sessionLog={};sessionLogKey=null;stepi=0;
+  renderState({v:"home"});
+  /* si la hoja que llevo al final aun se esta cerrando (el atras no ha
+     llegado), se vuelve cuando llegue: contar desde la hoja iria de mas */
+  if(hojaCerrando){inicioPend=true;return;}
+  irAInicio(history.state);}
+function irAInicio(st){const v=(st||{}).v,n=v==="guided"?2:v==="routine"?1:0;
+  if(n){aInicio=true;history.go(-n);}else{try{history.replaceState({v:"home"},"");}catch(e){}}}
+/* la hoja de finalizar o «Lo que queda» se cierran con el atras, y el final
+   se pinta sin esperarlo */
+function cierraHojaFin(){hojaCerrando=true;history.back();}
+function hojaCerrada(st){if(!hojaCerrando)return;hojaCerrando=false;
+  if(inicioPend){inicioPend=false;irAInicio(st);}}
 
 /* ---------- HISTORY ---------- */
 /* tarjeta Hoy */
@@ -4411,8 +4497,9 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
   pushHist({v:"routine",k:s.key});pushHist({v:"guided",k:s.key});
   resumeGuided(s.key);return true;}
 window.addEventListener("popstate",function(e){
-  var fv=$("finov");if(fv&&fv.classList.contains("show")){fv.classList.remove("show");finRescue=null;return;}
-  var pv=$("planov");if(pv&&pv.classList.contains("show")){pv.classList.remove("show");return;}
+  if(aInicio){aInicio=false;try{history.replaceState({v:"home"},"");}catch(x){}renderState({v:"home"});return;}
+  var fv=$("finov");if(fv&&fv.classList.contains("show")){fv.classList.remove("show");finRescue=null;hojaCerrada(e.state);return;}
+  var pv=$("planov");if(pv&&pv.classList.contains("show")){pv.classList.remove("show");hojaCerrada(e.state);return;}
   var sv=$("swapov");if(sv&&sv.classList.contains("show")){sv.classList.remove("show");return;}
   renderState(e.state);});
 function estMinutes(key){var r=ROUTINES[key];if(!r)return 0;var sec=0;
