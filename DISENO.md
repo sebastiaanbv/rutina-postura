@@ -752,7 +752,7 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 
 ### En curso: v47 · accesibilidad
 
-HU-59. Los hallazgos eran de octubre; cada uno se volvió a mirar en el navegador. Las pruebas están en
+HU-59. Los hallazgos eran de octubre; cada uno se volvió a mirar en el navegador o en el código. Las pruebas están en
 `tests/pruebas_accesibilidad.js`, y se vieron rojas antes de arreglar.
 
 | Hallazgo | Qué se hizo |
@@ -771,6 +771,7 @@ HU-59. Los hallazgos eran de octubre; cada uno se volvió a mirar en el navegado
 | A11Y-14 · avisos de 2,6 s y figuras sin fin | **Arreglados** los avisos. El trazo final y el destello ya duraban menos de medio segundo (HU-70). **Descartado** parar las figuras: §15 las quiere en bucle y con menos movimiento no se mueven |
 | A11Y-15 · DISENO desfasado y `.timer.rest` | §9 ya estaba bien. **Arreglados** §10 y la regla muerta, borrada |
 | De la revisión de la v46 · el foco cae al principio en el asistente y en las fotos | **Arreglado**: al pedir, recibir, aplicar o cambiar de pose, de fecha o quitar una foto se queda en su bloque |
+| Visto de paso · las cifras de la curva sobre la tarjeta oscura de Progreso, a 2,98:1 en claro | **Arreglado** con `--hero-mut`; la prueba de contraste ya mira también las letras de los dibujos |
 
 Decisiones:
   - **El aviso con Deshacer también se va solo**, a los 7 s. Uno que se queda tapa la pantalla en plena

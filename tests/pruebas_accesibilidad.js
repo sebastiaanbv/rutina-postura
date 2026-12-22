@@ -65,6 +65,13 @@
           r=Math.min(...fondos(app,el).map(b=>razon(sobre(rgba(s.color),b),b)));
         if(r<min)mal.add(t+" · "+n+" · "+(el.className||el.tagName)+" «"+el.textContent.trim().slice(0,24)+"»: "+red(r));});});});
       expect([...mal]).toEqual([]);});
+    test("tampoco las letras de dentro de un dibujo: los ejes de las curvas, tambien sobre la tarjeta oscura",async app=>{
+      const mal=new Set();let vistos=0,oscura=0;
+      await temas(app,async t=>{await pantallas(app,(n,raiz)=>{raiz.querySelectorAll("svg text").forEach(el=>{
+        if(!visible(app,el))return;vistos++;if(el.closest(".heroP"))oscura++;
+        const c=rgba(app.w.getComputedStyle(el).fill),r=Math.min(...fondos(app,el).map(b=>razon(sobre(c,b),b)));
+        if(r<4.5)mal.add(t+" · "+n+" «"+el.textContent.trim().slice(0,24)+"»: "+red(r));});});});
+      expect([vistos>0,oscura>0]).toEqual([true,true]);expect([...mal]).toEqual([]);});
     test("el interruptor se distingue de la tarjeta y su bola del carril, encendido y apagado",async app=>{
       const mal=[];tab(app,"settings");
       await temas(app,t=>{app.$$("#setBody .toggle").forEach(b=>{b.style.transition=b.firstElementChild.style.transition="none";
