@@ -195,7 +195,7 @@
       expect(mal).toEqual([]);});
     test("los grupos de rutinas van plegados, dicen lo que tienen y se quedan como se dejaron mientras la app está abierta",async app=>{
       inicio(app,F.dueno);const g=()=>app.$$("#routines .rgrupo"),abiertos=()=>g().map(x=>x.open);
-      expect(g().length).toBeGreaterThan(1);expect(abiertos().some(Boolean)).toBe(false);
+      expect(g().length).toBeGreaterThan(1);expect(abiertos().some(Boolean)).toBe(false);app.quieto();
       g().forEach(d=>{const n=Array.from(d.querySelectorAll(".rcard .nm")).map(txt);expect(n.length).toBeGreaterThan(1);expect(txt(d.querySelector("summary")).length).toBeGreaterThan(10);
         expect(caja(d.querySelector("summary")).height>=44).toBe(true);});
       g()[0].querySelector("summary").click();await app.espera(30);expect(abiertos()[0]).toBe(true);

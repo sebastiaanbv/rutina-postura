@@ -37,7 +37,8 @@
         expect(app.$$("#todayCard .today-go.sec")).toHaveLength(0);
         const en=app.$$("#todayCard .tlink");
         expect(en.map(b=>b.textContent)).toEqual(["Ver ejercicios","Otra rutina hoy"]);
-        en.forEach(b=>{expect(b.getBoundingClientRect().height>=44).toBe(true);
+        /* a mitad de la entrada, una caja de 44 mide 43,99998 */
+        app.quieto();en.forEach(b=>{expect(b.getBoundingClientRect().height>=44).toBe(true);
           expect(app.w.getComputedStyle(b).backgroundColor).toBe("rgba(0, 0, 0, 0)");});});
 
       test("un toque en «Empezar» abre el guiado en el primer ejercicio; atrás, a la lista, y otro atrás, a Inicio",async app=>{

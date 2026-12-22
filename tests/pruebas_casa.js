@@ -368,7 +368,7 @@
     test("a 320 px y con la letra al 200 %, «Paré antes» y lo de la última vez caben",async app=>{
       const fr=app.frame,w=fr.style.width;
       try{fr.style.width="320px";await abre(app,conHolds({[EQ]:eq(2,20)},{rp_doses:{[Q]:{[EQ]:{nivel:1}}}}),Q,EQ);inicia(app);
-        for(const z of ["","200%"]){app.doc.documentElement.style.fontSize=z;await app.espera(60);const r=app.$("#pareT").getBoundingClientRect();
+        for(const z of ["","200%"]){app.doc.documentElement.style.fontSize=z;await app.espera(60);app.quieto();const r=app.$("#pareT").getBoundingClientRect();
           expect(r.height>=44&&r.left>=0&&r.right<=320.5&&r.bottom<=app.w.innerHeight+.5).toBe(true);
           app.$$("#guided .stage .last,#guided .stage .qwhy,#guided .setlab").forEach(e=>expect(e.scrollWidth<=e.clientWidth+1).toBe(true));
           expect(app.doc.documentElement.scrollWidth<=320).toBe(true);}

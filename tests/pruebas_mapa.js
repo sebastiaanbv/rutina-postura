@@ -209,7 +209,7 @@
         expect(new Set(b.map(x=>x.getAttribute("onclick"))).size).toBe(b.length);});});
     test("el enlace de la tarjeta mide 44 px o más y no pisa «Empezar»",async app=>{
       for(const pct of [100,130]){await telefono(app,320,568,pct);
-        try{pon(app,{rp_prefs:{goal:"masa"}});const b=app.$("#todayCard .falta").getBoundingClientRect(),
+        try{pon(app,{rp_prefs:{goal:"masa"}});app.quieto();const b=app.$("#todayCard .falta").getBoundingClientRect(),
             go=app.$("#todayCard .today-go").getBoundingClientRect(),c=app.$("#todayCard .today").getBoundingClientRect();
           expect(b.height>=44).toBe(true);expect(b.top>=go.bottom).toBe(true);expect(b.bottom<=c.bottom+1).toBe(true);
         }finally{deVuelta(app);}}});

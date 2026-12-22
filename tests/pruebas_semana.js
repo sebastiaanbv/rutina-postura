@@ -313,7 +313,7 @@
         for(const t of ["","200%"]){html.style.fontSize=t;
           await pinta(app,D(),"22:30",()=>{const c=app.$("#todayCard .today");
             expect([t,c.scrollWidth<=c.clientWidth,html.scrollWidth<=320]).toEqual([t,true,true]);
-            app.$$("#todayCard button").forEach(b=>expect([b.textContent.trim(),b.getBoundingClientRect().height>=44,b.scrollWidth<=b.clientWidth+1]).toEqual([b.textContent.trim(),true,true]));});}}
+            app.quieto();app.$$("#todayCard button").forEach(b=>expect([b.textContent.trim(),b.getBoundingClientRect().height>=44,b.scrollWidth<=b.clientWidth+1]).toEqual([b.textContent.trim(),true,true]));});}}
       finally{html.style.fontSize="";app.frame.style.width=ancho;app.reiniciarMemoria();app.sembrar({});app.w.renderHome();}});
   });
 
@@ -584,7 +584,7 @@
       try{app.frame.style.width="320px";
         for(const D of [semanas(),enSalud()])for(const t of ["","200%"]){html.style.fontSize=t;
           await pon(app,D,"09:00",LUNES,()=>{const c=tarjetaSem(app);c.open=true;
-            const l=app.$("#recapCard summary").getBoundingClientRect();expect([t,l.height>=44]).toEqual([t,true]);
+            app.quieto();const l=app.$("#recapCard summary").getBoundingClientRect();expect([t,l.height>=44]).toEqual([t,true]);
             const x=equis(app).getBoundingClientRect(),r=app.w.document.createRange();r.selectNodeContents(app.$("#recapCard .tx"));
             const b=r.getBoundingClientRect(),caja=c.getBoundingClientRect();
             expect([t,html.scrollWidth<=320,c.scrollWidth<=c.clientWidth]).toEqual([t,true,true]);
