@@ -35,7 +35,7 @@
         expect(app.texto("#stCount")).toMatch(/^\d+$/);
         expect(app.texto("#stWeek")).toMatch(/\d+ de \d+ esta semana/);
         expect(app.doc.documentElement.getAttribute("data-theme")).toBe(o.tema);
-        expect(!!app.$("#routines .bknag")).toBe(o.avisoCopia);
+        expect(!!app.$("#copiaCard .bknag")).toBe(o.avisoCopia);
         if(o.hoy)expect(app.texto("#todayCard")).toContain(o.hoy);});
       test("detalle de rutina: un ejercicio por entrada de effList",app=>{
         app.$$("#routines .rcard").find(c=>c.getAttribute("onclick").indexOf("'"+o.rutina+"'")>=0).click();

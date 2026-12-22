@@ -212,10 +212,10 @@
       while(D.rp_history.length<ses)D.rp_history.push(Object.assign({},e,{iso:new Date(Date.parse(e.iso)-D.rp_history.length*864e5).toISOString()}));
       if(veces)D.rp_logs.wall_angels=Array.from({length:veces},(_,i)=>({date:F.fecha(veces-i),sets:[],k:"postura_movilidad",t:i+1,checked:true}));
       delete D.rp_lastexport;return D;};
-    const cinta=app=>app.texto("#routines .bknag"),tope=app=>[app.ev("HISTMAX"),app.ev("LOGMAX")];
+    const cinta=app=>app.texto("#copiaCard .bknag"),tope=app=>[app.ev("HISTMAX"),app.ev("LOGMAX")];
     test("lejos del tope, el recordatorio de siempre",app=>{
       app.sembrar(con(300,300));app.w.renderHome();
-      expect(cinta(app)).toContain("Aún no tienes copia de seguridad.");expect(cinta(app)).not.toContain("más antiguo");});
+      expect(cinta(app)).toContain("Aún no tienes copia de seguridad");expect(cinta(app)).not.toContain("más antiguo");});
     test("cerca del tope de sesiones o de veces de un ejercicio, dice que lo más antiguo se va y que guarde la copia",app=>{
       const [H,L]=tope(app);
       [[H-60,0],[H,0],[60,L-30],[60,L]].forEach(([a,b])=>{app.sembrar(con(a,b));app.w.renderHome();
@@ -325,7 +325,7 @@
       const lugares=[["la lista","#routine",()=>w.openRoutine(K)],["el paso","#guided",()=>{w.openRoutine(K);w.startRoutine(PB);}],
         ["la ficha","#planBody",()=>{w.renderState({v:"progress"});w.openFicha(app.$$("#ejHechos .prrow").find(x=>app.ev("FIGSLUG")[x.dataset.ex]),K);}]];
       /* mzN: el id del recorte de cada mapa, un contador */
-      lugares.forEach(([donde,sel,abre])=>{const dib=()=>app.$$(sel+" .diag,"+sel+" .gdiag").map(x=>x.outerHTML.replace(/mz\d+/g,"mz"));
+      lugares.forEach(([donde,sel,abre])=>{const dib=()=>app.$$(sel+" .diag,"+sel+" .gdiag,"+sel+" .gver").map(x=>x.outerHTML.replace(/mz\d+/g,"mz"));
         abre();const con=dib();expect([donde,con.length>0,/figmov/.test(con.join())]).toEqual([donde,true,true]);
         if(donde==="la ficha")w.closePlan();
         try{w.FIGS=undefined;abre();expect([donde,/figmov/.test(dib().join())]).toEqual([donde,false]);}finally{w.FIGS=FIG;}

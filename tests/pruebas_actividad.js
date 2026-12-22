@@ -342,7 +342,7 @@
     test("la actividad cuenta para el aviso de hacer una copia",app=>{
       const l=[0,1,2,3,4].map(d=>act(d,"caminar",30));
       app.sembrar({rp_act:l.slice(0,4)});expect(app.w.backupNag()).toBe("");
-      app.sembrar({rp_act:l});expect(app.w.backupNag()).toContain("Aún no tienes copia de seguridad.");
+      app.sembrar({rp_act:l});expect(app.w.backupNag()).toContain("Aún no tienes copia de seguridad");
       app.sembrar({});});
     test("con el día vacío se dice cómo anotarlo, y quitar o cambiar de pestaña retira el «Deshacer»",async app=>{
       enCal(app,{});expect(app.texto("#calDay")).toContain("Sin actividad este día.");

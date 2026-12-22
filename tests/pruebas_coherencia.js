@@ -91,10 +91,12 @@
       const lados=el=>{const s=css(app,el);return ["Top","Right","Bottom","Left"].map(l=>s["border"+l+"Width"]).join(" ");};
       TEMAS.forEach(t=>enTema(app,t,()=>{
         const filo=tono(app,"--hairline");if(t==="dark")expect(filo).toBe(tono(app,"--line"));
-        ["rcard","recap","streak","week","rlist","exgroup","dayblock","chartcard","cal"].forEach(c=>pieza(app,'<div class="'+c+'"></div>',e=>
+        ["rcard","semcard","rlist","exgroup","dayblock","chartcard","cal"].forEach(c=>pieza(app,'<div class="'+c+'"></div>',e=>
           expect([t,c,lados(e),css(app,e).borderLeftColor]).toEqual([t,c,"1px 1px 1px 1px",filo])));
         const filas=(html,...bordes)=>pieza(app,html,e=>expect([t,html,...[...e.children].map(lados)]).toEqual([t,html,...bordes]));
         filas('<div class="rlist"><button class="rcard"></button><button class="rcard"></button></div>',"0px 0px 0px 0px","1px 0px 0px 0px");
+        /* la racha, el riel y el resumen son filas de la tarjeta de la semana (HU-84) */
+        filas('<div class="semcard"><div class="streak"></div><div class="week"></div><div class="recap"></div></div>',"0px 0px 0px 0px","1px 0px 0px 0px","1px 0px 0px 0px");
         filas('<div class="week"><div class="day"></div><div class="day"></div></div>',"0px 0px 0px 0px","0px 0px 0px 1px");
         filas('<div class="exgroup"><div class="blockt"></div><div class="ex"></div></div>',"0px 0px 1px 0px","1px 0px 0px 0px");
         filas('<div class="dayblock"><div class="hitem"></div><div class="daydet"></div></div>',"0px 0px 0px 0px","1px 0px 0px 0px");}));});
@@ -115,9 +117,11 @@
       }finally{app.ev("calY=calM=calSel=null");}});
     test("la nota de un bloque no se pega a su cabecera",app=>{
       app.w.openRoutine("gym_empuje");
-      const l=app.$$("#routine .exgroup > .last");expect(l.length).toBeGreaterThan(0);
-      l.forEach(n=>{const s=css(app,n);expect(n.getBoundingClientRect().top-n.previousElementSibling.getBoundingClientRect().bottom>=parseFloat(s.marginBottom)).toBe(true);
-        expect(parseFloat(s.marginTop)).toBeGreaterThan(0);});});
+      const l=app.$$("#routine .exgroup > .bnota");expect(l.length).toBeGreaterThan(0);
+      l.forEach(n=>{const s=css(app,n),t=app.doc.createRange();t.selectNodeContents(n);
+        /* del texto a la cabecera, al menos lo mismo que al filo de abajo */
+        expect(t.getBoundingClientRect().top-n.previousElementSibling.getBoundingClientRect().bottom>=parseFloat(s.paddingBottom)).toBe(true);
+        expect(parseFloat(s.paddingTop)).toBeGreaterThan(0);});});
   });
 
   escenario("Coherencia · las cifras se escriben igual en todas partes (HU-61)",F.dueno,()=>{
