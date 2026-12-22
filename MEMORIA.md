@@ -15,10 +15,10 @@ Rama de versión `sprint/vNN` → PR a `desarrollo` → CI verde → PR a `main`
 | Versión | Contenido | Estado |
 |---|---|---|
 | v42 | Sprint 8 y HU-34 | **publicada** el 22-dic, PR #106 |
-| v43 | Sprint 4 · animaciones (HU-70 a 77) y HU-31 | cerrada en `sprint/v43` (4523a41), PR #107 abierto a desarrollo; revisión independiente en marcha |
-| v44 | Sprint 9 (HU-32, 33) y Sprint 13 (HU-44 a 46) | cerrada en `sprint/v44`; suite verde (1256); revisión independiente en marcha |
-| v45 | Sprint 11 · lecturas (HU-35 a 39) y Sprint 12 · casa (HU-40 a 43) | juntas en `sprint/v45`; suite en GitHub |
-| v46 | Sprint 10 · asistente (HU-06c a 06f), Sprint 14 · tiempo (HU-47, 48, 50, 51) y Sprint 15 (HU-49, 52) | tres ramas en curso |
+| v43 | Sprint 4 · animaciones (HU-70 a 77) y HU-31 | **publicada** (main 9ca151d) |
+| v44 | Sprint 9 (HU-32, 33) y Sprint 13 (HU-44 a 46) | `sprint/v44` f0facf3, con los menores de la revisión de la v43; suite en GitHub y luego revisión independiente |
+| v45 | Sprint 11 · lecturas (HU-35 a 39) y Sprint 12 · casa (HU-40 a 43) | juntas en `sprint/v45` (e46f93c); falta fusionar `sprint/v44`, suite, cerrar versión y revisión |
+| v46 | Sprint 10 · asistente (HU-06c a 06f), Sprint 14 · tiempo (HU-47, 48, 50, 51) y Sprint 15 (HU-49, 52) | `hu/s14-tiempo` y `hu/s15-avisos-fotos` terminadas; se fusionan en `sprint/v46`. `hu/06c-asistente` en curso. Subir CACHE de `sw.js` al cerrar |
 | v47 | `hu/deudas`: lo de «Pendiente de arreglar», volver de ojos cerrados y CSP | en curso, sale de `sprint/v45` |
 | última | HU-59, 60, 61 y las deudas de abajo | sin lanzar: va cuando lo demás esté integrado |
 
