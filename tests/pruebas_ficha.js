@@ -290,6 +290,76 @@
       expect(app.leer("rp_prefs")).toEqual({goal:"masa",chartMetric:"reps"});});
   });
 
+  /* HU-48: un periodo para todas las curvas, en rp_prefs.chartRange */
+  escenario("Curvas · 3 meses, 1 año o todo (HU-48)",F.dueno,()=>{
+    const PB="press_banca_db",NOM=["3 m","1 año","Todo"],caja=(app,s)=>app.$(s),
+      bot=(app,s)=>app.$$(s+" .rango .mchip"),marcado=(app,s)=>bot(app,s).map(b=>b.getAttribute("aria-pressed")).join(),
+      puntos=(app,s)=>app.$$(s+' svg[aria-label="Curva de evolución"] polyline').map(p=>p.getAttribute("points").trim().split(/\s+/).length)[0]||0,
+      fechas=(app,s)=>app.$$(s+" svg text").slice(-2).map(txt),dia=n=>{const p=F.fecha(n).split("-");return +p[2]+"/"+(+p[1])+(p[0]===F.fecha(0).slice(0,4)?"":"/"+p[0].slice(2));},
+      L=()=>({[PB]:[reg(500,[14,10]),reg(200,[16,10]),reg(150,[18,10]),reg(40,[20,10]),reg(20,[21,10]),reg(2,[22,10])]});
+    const pesos=l=>l.map(([n,kg])=>({date:F.fecha(n),kg:kg}));
+    /* tres pesajes seguidos cada vez: la media de 7 dias sale del tercero */
+    const BW=()=>pesos([].concat(...[420,300,200,120,60,50,40,30,20,10,0].map((n,i)=>[[n+2,70+i],[n+1,70+i],[n,70+i]])));
+
+    test("la ficha: por defecto 3 m, y con cada uno se ve lo suyo; el récord no cambia y el cambio es el de lo que se ve",async app=>{
+      ir(app,masa(L()));abre(app,PB);const s="#planBody";
+      expect(bot(app,s).map(txt)).toEqual(NOM);expect(marcado(app,s)).toBe("true,false,false");expect(caja(app,s+" .rango").getAttribute("role")).toBe("group");
+      const ve=()=>[puntos(app,s),fechas(app,s),txt(app.$(s+" .delta"))],rec=()=>txt(app.$(s+" .exprog .cs"));
+      expect(ve()).toEqual([3,[dia(40),dia(2)],"↑ +2"]);const r=rec();expect(r).toContain("Récord 22 kg");expect(r).toContain("6 sesiones");
+      bot(app,s)[1].click();expect(ve()).toEqual([5,[dia(200),dia(2)],"↑ +6"]);expect(marcado(app,s)).toBe("false,true,false");expect(app.leer("rp_prefs").chartRange).toBe("1a");
+      bot(app,s)[2].click();expect(ve()).toEqual([6,[dia(500),dia(2)],"↑ +8"]);expect(marcado(app,s)).toBe("false,false,true");expect(app.leer("rp_prefs").chartRange).toBe("todo");
+      expect(rec()).toBe(r);
+      /* lo de fuera no se pinta, pero sigue ahi */
+      bot(app,s)[0].click();expect(app.leer("rp_logs")[PB]).toHaveLength(6);await cierra(app);});
+    test("sin nada en el periodo, o con una sola sesión, lo dice y deja elegir otro",async app=>{
+      const s="#planBody",aviso=()=>txt(app.$(s+" .exprog .exempty"));
+      ir(app,masa({[PB]:[reg(300,[20,10]),reg(200,[22,10])]}));abre(app,PB);
+      expect([aviso(),puntos(app,s),!!app.$(s+" .delta")]).toEqual(["Nada en los últimos 3 meses. Elige un periodo más largo para ver lo anterior.",0,false]);
+      bot(app,s)[1].click();expect([aviso(),puntos(app,s)]).toEqual(["",2]);await cierra(app);
+      ir(app,masa({[PB]:[reg(500,[20,10]),reg(2,[22,10])]},{rp_prefs:{goal:"masa",chartRange:"1a"}}));abre(app,PB);
+      expect(aviso()).toBe("Solo una sesión en el último año. Elige un periodo más largo para ver lo anterior.");await cierra(app);
+      /* con una sesion en total no hay curva que elegir */
+      ir(app,masa({[PB]:[reg(2,[22,10])]}));abre(app,PB);expect(bot(app,s)).toHaveLength(0);expect(aviso()).toBe("Registra otra sesión y aparecerá la curva.");await cierra(app);});
+    test("la ficha y el peso corporal comparten el periodo: elegir en una cambia la otra, y lo tecleado en el peso no se pierde",async app=>{
+      ir(app,masa(L(),{rp_bw:BW()}));const p="#bwcurva";
+      expect([marcado(app,p),puntos(app,p),fechas(app,p)]).toEqual(["true,false,false",7,[dia(60),dia(0)]]);
+      app.$("#bwin").value="71.5";bot(app,p)[1].focus();bot(app,p)[1].click();
+      expect([marcado(app,p),puntos(app,p)]).toEqual(["false,true,false",10]);expect(app.doc.activeElement===bot(app,p)[1]).toBe(true);expect(app.$("#bwin").value).toBe("71.5");
+      abre(app,PB);expect(marcado(app,"#planBody")).toBe("false,true,false");
+      const c=bot(app,"#planBody")[2];c.focus();c.click();
+      expect(app.doc.activeElement===bot(app,"#planBody")[2]).toBe(true);
+      expect([marcado(app,p),puntos(app,p),fechas(app,p)]).toEqual(["false,false,true",11,[dia(420),dia(0)]]);await cierra(app);
+      expect(app.leer("rp_bw")).toEqual(BW());});
+    test("el peso: la media de 7 días de cada pesaje, y con más de 60 puntos uno por semana",app=>{
+      const l=[];for(let n=80;n>=0;n--)l.push([n,70+((n*7)%10)/10]);ir(app,masa({},{rp_bw:pesos(l)}));
+      const n=puntos(app,"#bwcurva");expect(n>=11&&n<=13).toBe(true);expect(txt(app.$("#bwcurva"))).toContain("Un punto por semana: el más alto.");
+      ir(app,masa({},{rp_bw:pesos(l.slice(-50))}));expect(puntos(app,"#bwcurva")).toBe(48);expect(txt(app.$("#bwcurva"))).not.toContain("por semana");
+      /* todas las medias de estos diez dias son la misma cifra: 70 y 73 a partes iguales no salen nunca sueltas */
+      const y=app.w.curvaPeso(pesos([[3,70],[2,71],[1,72],[0,73]]).map(x=>x));expect(y).toContain("71,5 kg");expect(y).toContain("71 kg");expect(y).not.toContain("73 kg");
+      /* con pocos pesajes no hay curva, ni botones */
+      ir(app,masa({},{rp_bw:pesos([[1,70],[0,71]])}));expect(!!app.$("#bwcurva")).toBe(false);});
+    test("en el guiado es la misma curva, y el foco sigue en su botón",app=>{
+      ir(app,masa(L()));app.w.openRoutine("gym_empuje");app.w.startRoutine(PB);app.w.toggleGChart(PB);const s="#gchart";
+      expect([marcado(app,s),puntos(app,s)]).toEqual(["true,false,false",3]);bot(app,s)[2].focus();bot(app,s)[2].click();
+      expect([marcado(app,s),puntos(app,s)]).toEqual(["false,false,true",6]);expect(app.doc.activeElement===bot(app,s)[2]).toBe(true);
+      const m=app.$(s+" .mchip");m.focus();m.click();expect(app.doc.activeElement===app.$(s+" .mchip.on")).toBe(true);app.reiniciarMemoria();});
+    test("cada botón tiene 44 px para el dedo, sin pisar los de la medida",async app=>{
+      ir(app,masa(L()));app.frame.style.width="320px";
+      try{await app.espera(40);abre(app,PB);app.$("#planov .ovcard").getAnimations().forEach(a=>a.finish());const f=app.$("#planBody .rango");f.scrollIntoView({block:"center",behavior:"instant"});
+        const toca=(b,dy)=>{const r=b.getBoundingClientRect();return app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2+dy)===b;};
+        const met=app.$$("#planBody .mchips:not(.rango) .mchip"),abajo=Math.max(...met.map(b=>b.getBoundingClientRect().bottom));
+        bot(app,"#planBody").forEach(b=>{expect([txt(b),toca(b,-21),toca(b,21),b.getBoundingClientRect().width>=43.9]).toEqual([txt(b),true,true,true]);});
+        met.filter(b=>b.getBoundingClientRect().bottom===abajo).forEach(b=>expect([txt(b),toca(b,21)]).toEqual([txt(b),true]));
+      }finally{app.frame.style.width="";}
+      await cierra(app);});
+    test("con datos de v35, sin chartRange, no se escribe nada al mirar; la copia lo conserva, y uno raro no rompe la curva",async app=>{
+      for(const juego of [F.dueno,F.madre]){const D=juego();expect("chartRange" in D.rp_prefs).toBe(false);ir(app,D);const antes=app.foto();
+        const id=Object.keys(D.rp_logs).find(x=>conSeries(D.rp_logs[x]).length>2);abre(app,id);
+        expect(marcado(app,"#planBody")).toBe("true,false,false");expect(cuerpo(app)).not.toMatch(/undefined|NaN|null|Infinity/);expect(app.foto()).toEqual(antes);await cierra(app);}
+      for(const r of [7,"<img src=x>",{a:1}]){ir(app,masa(L(),{rp_prefs:{goal:"masa",chartRange:r},rp_bw:BW()}));abre(app,PB);
+        expect([marcado(app,"#planBody"),marcado(app,"#bwcurva"),app.$$("#planBody img").length]).toEqual(["true,false,false","true,false,false",0]);await cierra(app);}});
+  });
+
   escenario("Ficha · 320 px con la letra al 200 % (HU-30)",F.dueno,()=>{
     /* nada de dentro sale de su caja ni queda recortado: vale con cualquier fuente */
     const sale=(caja,raiz)=>Array.from(raiz.querySelectorAll("*")).filter(e=>!e.closest("svg")&&e.getClientRects().length).filter(e=>{

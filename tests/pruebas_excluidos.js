@@ -454,7 +454,7 @@
       app.w.importData({files:[new app.w.File([JSON.stringify(c)],"copia.json",{type:"application/json"})],value:"copia.json"});
       await app.hasta(()=>txt(app.$("#toast")).indexOf("no es una copia válida")>=0,3000,"el aviso");expect(app.foto()).toEqual(f);app.reiniciarMemoria();});
     test("dictar uno excluido lo registra y no lo devuelve a la rutina: ni ese día en otra, ni el siguiente",async app=>{
-      const IA=D=>{const d=D();d.__crudo={ia_clave:"prueba-0000-no-es-una-clave-abcd"};d.ia_ajustes={consentimiento:{v:1,fecha:"2026-12-01"}};return d;};
+      const IA=D=>{const d=D();d.__crudo={ia_clave:"prueba-0000-no-es-una-clave-abcd"};d.ia_ajustes={consentimiento:{v:2,fecha:"2026-12-01"}};return d;};
       const dicta=async(k,f)=>{app.w.openRoutine(k);app.w.iaDictarAbrir();app.ev("Object.assign(iaD,{fase:'confirmar',perm:iaCandidatos(iaD.k),filas:"+JSON.stringify(f)+"});iaPinta()");
         const t=txt(app.$("#iaBody"));app.w.iaGuardar();await app.hasta(()=>!app.$("#iaov.show"),3000,"que se cierre la hoja");await app.espera(320);return t;};
       const S=(id,w,r)=>({ejercicio_id:id,peso_kg:w,reps:r,segundos:null,rir:null});
