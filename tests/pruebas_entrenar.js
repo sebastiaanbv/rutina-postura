@@ -36,6 +36,8 @@
         const mal=[];let pasos=0;
         try{await pantalla(app,390,844);
           for(const k of rutinas){abre(app,juego,k,app.w.effList(k)[0]);const n=app.ev("steps.length");
+            /* los dibujos bajan uno a uno (HU-85): aqui se mide con ellos puestos */
+            await Promise.all([...new Set(app.ev("steps").map(x=>app.w.figuraDe(x.id)))].filter(Boolean).map(x=>app.w.figuraLista(x)));
             for(let i=0;i<n;i++){app.ev("stepi="+i+";curW=curReps=curRir=null");app.w.renderStep();app.quieto();pasos++;
               const s=app.ev("steps[stepi]"),que=s.id+" "+s.label;
               if(sobra(app)>0)mal.push(que+": se desplaza "+sobra(app)+" px");
