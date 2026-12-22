@@ -3434,8 +3434,11 @@ function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}ca
 /* foto cruda de unas claves y vuelta atras, para escrituras que van juntas:
    o entran todas o el almacenamiento queda como estaba */
 function fotoClaves(ks){const o={};ks.forEach(k=>{try{o[k]=localStorage.getItem(k);}catch(e){o[k]=null;}});return o;}
-function volverA(foto){Object.keys(foto).forEach(k=>{try{if(localStorage.getItem(k)===foto[k])return;
-  if(foto[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,foto[k]);}catch(e){}});}
+/* en dos pasadas: con el telefono casi lleno, lo que tiene que crecer no cabe hasta que lo
+   demas encoge, y en una sola se perdia. Devuelve las claves que no volvieron */
+function volverA(foto){const mal=()=>Object.keys(foto).filter(k=>{try{return localStorage.getItem(k)!==foto[k];}catch(e){return false;}});
+  for(let i=0;i<2;i++)mal().forEach(k=>{try{if(foto[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,foto[k]);}catch(e){}});
+  return mal();}
 /* jset ya devolvia false con el telefono lleno, pero nadie lo miraba: la
    serie se veia anotada y al cerrar la app desaparecia */
 function avisoLleno(){toast("No cupo en el teléfono: lo de esta sesión sigue en pantalla, pero no quedó guardado. Libera espacio antes de cerrar la app.",7000);}

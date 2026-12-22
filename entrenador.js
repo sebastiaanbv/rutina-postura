@@ -399,7 +399,8 @@ function entUna(D,k,hora){const l=entSesiones(D,k,hora);
 function entEjs(a){const out=[];
   if(!Array.isArray(a)||a.length>30)return entE("«ejercicios» es una lista de 30 como mucho");
   for(const x of a){const id=x&&x.ejercicio_id;if(!entHay(id))return entE(entFalta(id));
-    const l=[],ss=Array.isArray(x.series)?x.series:[];
+    if(x.series!=null&&!Array.isArray(x.series))return entE("«series» de "+id+" es una lista, con peso_kg, reps y podia_mas de cada una");
+    const l=[],ss=x.series||[];
     if(ss.length>20)return entE("más de 20 series de "+id+" no puede ser");
     if(iaRegistrable(id))for(let i=0;i<ss.length;i++){const s=ss[i]||{},v=iaValidaSerie({ejercicio_id:id,peso_kg:s.peso_kg==null&&EX[id].bw?0:s.peso_kg,reps:s.reps,rir:s.podia_mas},[id]),
         do_="en "+entNom(id)+" ("+id+"), serie "+(i+1)+": ";
@@ -436,7 +437,7 @@ function entGuarda(k,D,ejs,hora,min){const t=entSello(D,hora),hoy=D===today(),lo
   try{sessionLog={};sessionLogKey=null;
     if(ok){sum=persistSession(k,D,t,min||0);ok=!!sum;}
     if(ok){sum.pr=entRecords(k,D,t,log,[],Object.keys(log));ok=!!recordSession(k,ROUTINES[k].name,sum,t);}}
-  finally{volverA(foto);[sessionLog,sessionLogKey,sessSaltados,sessRepaso,prSinGuardar]=mem;}
+  finally{if(volverA(foto).length)ok=false;[sessionLog,sessionLogKey,sessSaltados,sessRepaso,prSinGuardar]=mem;}
   if(!ok)return false;
   const L=jget("rp_logs",{}),h=jget("rp_history",[]),e=h.shift();
   sum.ids.forEach(id=>{const a=L[id]||[],i=a.findIndex(r=>r.t===t&&r.date===D);if(i>=0)entPonRegistro(a,a.splice(i,1)[0]);});
@@ -455,6 +456,10 @@ function entRehaz(x,D,k,id){const h=jget("rp_history",[]),e=h.find(y=>y.iso===x.
   if(e.exBase!=null)Object.assign(e,cuentaBase(k,ids,D));
   const pr=entRecords(k,D,t,log,(e.pr||[]).filter(p=>p.id!==id),[id]);if(pr.length)e.pr=pr;else delete e.pr;
   return jset("rp_history",h);}
+/* la que quedo abierta otro dia: al empezar la de hoy se cierra con su fecha, y hay que decirlo.
+   sessConflict tambien da esa si sigue en pantalla, pero la que estorba es solo la de hoy */
+const entVieja=()=>{const s=loadSess();return s&&s.date!==today()?s:null;},entOcupa=k=>{const o=sessConflict(k),s=entVieja();return o&&!(s&&s.key===o)?o:null;};
+function entCierra(){const s=entVieja();return s&&sessStats(s.key,s.date).exDone?"La de "+entRut(s.key)+" quedó abierta "+entCual(s.date)+": se cierra y se guarda con lo que tiene.":"";}
 /* lo que va a la sesion de hoy a medias: el camino de guardar lo dictado (iaGuardar) */
 function entSerieHoy(k,ejs,fin,min){const c=curRoutine;let ok=true;
   try{const s0=loadSess();if(s0&&s0.date!==today()&&!closeSess())return false;
@@ -619,13 +624,13 @@ const ENT_TIPOS={
       if(i>=HISTMAX||!jset("rp_history",h.slice(0,HISTMAX)))return false;recalcStreak();return true;}},
   series_hoy:{d:"Añade series a la sesión de hoy a medias (o la empieza). terminar: true si además ya acabó.",
     p:{rutina:ENT_RUT,ejercicios:ENT_EJS,terminar:ENT_J.b("Guardar y cerrar la sesión."),minutos:ENT_J.nul(ENT_J.i("Lo que duró, solo si lo dijo."))},
-    v(c){const k=c.rutina;if(!entHayR(k))return entE(entSinR);const x=entEjs(c.ejercicios),o=sessConflict(k);if(x.e)return x;
+    v(c){const k=c.rutina;if(!entHayR(k))return entE(entSinR);const x=entEjs(c.ejercicios),o=entOcupa(k);if(x.e)return x;
       if(o)return entE("hoy tiene "+entRut(o)+" ("+o+") a medias: hay que terminarla antes. Pregúntale");
       if(c.minutos!=null&&!iaEnRango(c.minutos,1,DURMAX,true))return entE("los minutos van de 1 a "+DURMAX);
       if(!x.l.length&&!(c.terminar&&sessActive(k)&&sessStats(k).exDone))return entE(c.terminar?"no hay ninguna sesión de "+k+" a medias hoy":"faltan los ejercicios");
-      const log=sessLog(k),n=x.l.filter(y=>!noHaces()[y.id]&&listaEntera(k).indexOf(y.id)<0&&!origenHoy(k,y.id)).map(y=>entNom(y.id));
+      const log=entVieja()?{}:sessLog(k),n=x.l.filter(y=>!noHaces()[y.id]&&listaEntera(k).indexOf(y.id)<0&&!origenHoy(k,y.id)).map(y=>entNom(y.id));
       return {t:"Sesión de hoy, "+entRut(k),l:x.l.map(y=>{const a=(log[y.id]||[]).length;return [entNom(y.id),a?a+" "+plural(a,"serie hecha","series hechas"):null,(a&&y.l.length?"más ":"")+entSerT(y.id,y.l)];}),
-        n:[n.length?n.join(" y ")+" se "+plural(n.length,"agrega","agregan")+" a la rutina.":"",c.terminar?"Y termina la sesión"+(c.minutos?", de "+c.minutos+" min":"")+".":""].filter(Boolean)};},
+        n:[entCierra(),n.length?n.join(" y ")+" se "+plural(n.length,"agrega","agregan")+" a la rutina.":"",c.terminar?"Y termina la sesión"+(c.minutos?", de "+c.minutos+" min":"")+".":""].filter(Boolean)};},
     h:c=>entSerieHoy(c.rutina,entEjs(c.ejercicios).l,c.terminar,c.minutos)},
   corregir_series:{d:"Deja las series de un ejercicio de un día (también hoy) tal como se dan: corrige, añade o quita. Vacía lo borra de ese día.",
     p:{dia:ENT_DIA,rutina:ENT_RUT,ejercicio_id:ENT_ID,series:ENT_SER,hora:ENT_HORA},
@@ -670,14 +675,14 @@ const ENT_TIPOS={
     h(c){const p=loadPain(),id=c.ejercicio_id,D=fechaDe(c.dia),l=(p[id]||[]).filter(d=>d!==D);if(c.molesto!==false)l.push(D);
       if(l.length)p[id]=l.sort().slice(-30);else delete p[id];return jset("rp_pain",p);}},
   nota_fija:{d:"La nota que sale cada vez que hace un ejercicio (asiento, agarre). Vacía la borra.",p:{ejercicio_id:ENT_ID,texto:ENT_J.s("Hasta 200 letras.")},
-    v(c){const id=c.ejercicio_id,a=loadNotes()[id]||"",b=String(c.texto||"").trim();if(!entHay(id))return entE(entFalta(id));
+    v(c){const id=c.ejercicio_id,a=loadNotes()[id]||"",b=String(c.texto||"").trim();if(!entHay(id))return entE(entFalta(id));if(!esTexto(c.texto))return entE("«texto» es la nota, escrita; vacío la borra");
       return b.length>200?entE("la nota pasa de 200 letras"):a===b?entE("ya está así"):{t:"Nota de "+entNom(id),l:[["Nota",a||null,b||"—"]],n:[]};},
     h(c){const n=loadNotes(),t=String(c.texto||"").trim();if(t)n[c.ejercicio_id]=t;else delete n[c.ejercicio_id];return jset("rp_notes",n);}},
   adaptar_hoy:{d:"Cambia solo la sesión de hoy: quitar un ejercicio, hacerlo con menos series o hacer otro en su lugar. Para poco tiempo o un aparato ocupado.",
     p:{rutina:ENT_RUT,ajustes:ENT_J.l(ENT_J.o({ejercicio_id:ENT_ID,accion:ENT_J.e(["quitar","series","cambiar"],"Qué."),series:ENT_J.nul(ENT_J.i("Para series: cuántas, menos que ahora.")),por_id:ENT_J.nul(ENT_J.s("Para cambiar: el otro."))}),"Uno por ejercicio.")},
     v(c){const a=entAd(c);if(a.e)return a;const D=a.D,A=iaAdMinutos(D,[]),B=iaAdMinutos(D,a.p);
       return {t:"Solo hoy, "+entRut(c.rutina),l:a.p.map(p=>p.a==="quitar"?[entNom(p.id),p.de+" "+plural(p.de,"serie","series"),"hoy no"]:p.a==="series"?[entNom(p.id),p.de+" series",p.series+" "+plural(p.series,"serie","series")]
-        :["Cambio",entNom(p.id),entNom(p.por)]),n:[A===B?"Sigue en unos "+A+" min.":"Pasa de unos "+A+" min a "+B+"."]};},
+        :["Cambio",entNom(p.id),entNom(p.por)]),n:[entCierra(),A===B?"Sigue en unos "+A+" min.":"Pasa de unos "+A+" min a "+B+"."].filter(Boolean)};},
     h(c){const a=entAd(c);return !a.e&&a.p.every(p=>adaptaHoy(c.rutina,p));}},
   hoy_toca:{d:"Qué rutina le toca hoy, sin cambiar su semana. null vuelve a su plan.",p:{rutina:ENT_J.nul(ENT_RUT)},
     v(c){const a=rutinaTarjeta(),k=c.rutina;if(k!=null&&!entHayR(k))return entE(entSinR);if(k!=null?a===k:!rutinaHoy())return entE("ya está así");
@@ -764,7 +769,9 @@ const ENT_TIPOS={
     h:c=>entOk(quitaDeRutina(c.rutina,c.ejercicio_id))},
   mover_ejercicio:{si:()=>typeof mueveEnRutina==="function",d:"Cambia de sitio un ejercicio dentro de su rutina. detras_de en null lo pone el primero.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,detras_de:ENT_J.nul(ENT_ID)},
     v(c){const k=c.rutina,id=c.ejercicio_id,l=entHayR(k)?effList(k,SIEMPRE):[],o=l.filter(x=>x!==id),a=l[l.indexOf(id)-1];if(l.indexOf(id)<0||c.detras_de!=null&&o.indexOf(c.detras_de)<0)return entE("no está en esa rutina");
-      return (a||null)===(c.detras_de||null)?entE("ya está ahí"):{t:"Orden de "+entRut(k),l:[[entNom(id),a?"después de "+entNom(a):"el primero",c.detras_de?"después de "+entNom(c.detras_de):"el primero"]],n:[]};},
+      /* delante del primero va el calentamiento: solo moviendolo se sabe si cambia algo */
+      const p=()=>JSON.stringify(puestosDe(k)),A=p(),r=crEnsaya(()=>ENT_TIPOS.mover_ejercicio.h(c)?p():"");
+      return r===A?entE("ya está ahí"):!r?entE(entPorque||"no se puede mover ahí"):{t:"Orden de "+entRut(k),l:[[entNom(id),a?"después de "+entNom(a):"el primero",c.detras_de?"después de "+entNom(c.detras_de):"el primero"]],n:[]};},
     h(c){const o=effList(c.rutina,SIEMPRE).filter(x=>x!==c.ejercicio_id);return entOk(mueveEnRutina(c.rutina,c.ejercicio_id,c.detras_de?o.indexOf(c.detras_de)+1:0));}}};
 let entPorque="";
 /* con cuantas series entra un ejercicio */
@@ -788,7 +795,7 @@ function entRem(c){const h=c.horas;
   if(c.dias!=null&&["todos","entreno"].indexOf(c.dias)<0)return entE("dias: todos o entreno");
   return remCon({times:h,mode:c.dias&&(c.dias==="todos"?"diario":"plan"),enabled:c.encendidos==null?null:c.encendidos===true});}
 /* lo mismo que comprueba «Adaptar la sesion de hoy» */
-function entAd(c){const k=c.rutina,o=entHayR(k)&&sessConflict(k),l=c.ajustes;
+function entAd(c){const k=c.rutina,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
   if(!entHayR(k))return entE(entSinR);if(o)return entE("hoy tiene "+entRut(o)+" a medias: hay que terminarla antes");
   if(!Array.isArray(l)||!l.length)return entE("faltan los ajustes");
   const D=iaAdDatos(k),x={dolor:!!(entS&&entS.duele),sinEq:[]},p=[];
@@ -805,7 +812,7 @@ function entAd(c){const k=c.rutina,o=entHayR(k)&&sessConflict(k),l=c.ajustes;
    antes y la huella de lo que quedo. Deshacer repone justo eso, y solo si sigue
    como quedo: registrar otra sesion despues no estorba, corregir esa misma si, y
    entonces dice que cambio y no hace nada */
-const ENT_FUERA=/^rp_(weekgoal|ui_|corrupto_|lastexport|schema)/,ENT_LEVE={rp_session:["stepi","paso","lastAt"]},
+const ENT_FUERA=/^rp_(weekgoal|ui_|corrupto_|lastexport|schema)/,ENT_LEVE={rp_session:["stepi","paso","lastAt","pausas"]},
   ENT_CLAVE={rp_logs:"las series",rp_history:"el calendario",rp_session:"la sesión de hoy",rp_plan:"tu semana",rp_prefs:"los ajustes",rp_rem:"los recordatorios",rp_bw:"tu peso",rp_medidas:"tus medidas",rp_act:"las actividades",
     rp_doses:"las series de una rutina",rp_swaps:"los cambios de una rutina",rp_extras:"lo agregado a una rutina",rp_excluidos:"los que no haces",rp_deload:"la descarga",rp_theme:"el tema",rp_hoy:"lo de hoy",rp_notes:"una nota",rp_pain:"una molestia",rp_checks:"lo marcado hoy",rp_rutinas:"una rutina",rp_custom:"un ejercicio tuyo"};
 const entHuella=v=>{const t=v===undefined?"":JSON.stringify(v);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+"."+t.length;};
@@ -819,26 +826,38 @@ function entTrozo(a,b){if(a===undefined&&Array.isArray(b))a=[];
   if(!Array.isArray(a)||!Array.isArray(b))return a===undefined?{h:entHuella(b)}:{h:entHuella(b),a:a};
   const A=a.map(x=>JSON.stringify(x)),B=b.map(x=>JSON.stringify(x)),o={};let i=0,j=0;
   while(i<A.length&&i<B.length&&A[i]===B[i])i++;while(j<A.length-i&&j<B.length-i&&A[A.length-1-j]===B[B.length-1-j])j++;
+  /* llevar una a otro dia es quitarla y ponerla: las de en medio no son del cambio, y si no hay
+     ninguna, tampoco esta ya en su sitio de antes */
+  const hay=new Set(B),d=a.filter((x,n)=>hay.has(A[n])),p=b.slice(i,b.length-j);
+  if(d.length<a.length&&d.length<b.length&&b.concat(a).every(esObj)&&(d.length>i+j||!a.slice(i,a.length-j).some(x=>p.some(y=>x.date===y.date))))return {m:[entTrozo(a,d),entTrozo(d,b)]};
   o.i=i;o.q=a.slice(i,a.length-j);o.n=b.length-i-j;o.h=entHuella(b.slice(i,i+o.n));
   if(!b.concat(a).every(esObj))o.fijo=b.length;else{if(i)o.pre=entHuella(b[i-1]);if(j)o.sig=entHuella(b[i+o.n]);}
   return o;}
-/* donde esta ahora ese tramo, o -1 si ya no esta como quedo */
+/* dos que no pueden estar a la vez (el peso de un dia, una sesion con su hora), y cual va
+   antes en su lista: el calendario y las actividades empiezan por lo mas nuevo */
+const entMismo=(x,y)=>esObj(x)&&!!x.date&&["date","t","iso","k","key"].every(c=>x[c]===y[c]),
+  entAntes=(x,y)=>x.iso?histStamp(x)>histStamp(y):x.date===y.date?x.tipo?x.t>y.t:(+x.t||0)<(+y.t||0):x.tipo?x.date>y.date:x.date<y.date;
+/* donde esta ahora ese tramo, o -1 si ya no esta como quedo. Lo que se quito va
+   entre sus dos vecinos; lo que entro despues entre ellos, o si a uno lo toco otro cambio, por fecha */
 function entDonde1(o,v){if(v===undefined)v=[];if(!Array.isArray(v))return -1;
   if("fijo" in o)return v.length===o.fijo&&entHuella(v.slice(o.i,o.i+o.n))===o.h?o.i:-1;
-  if(!o.n)return o.sig?v.findIndex(x=>entHuella(x)===o.sig):o.pre?v.findIndex(x=>entHuella(x)===o.pre)+1||-1:v.length?-1:0;
+  if(!o.n){const es=h=>h?v.findIndex(x=>entHuella(x)===h):-1,i=es(o.sig),j=es(o.pre),fin=i<0?v.length:i;let n=Math.min(j+1,fin);if(o.q.some(y=>v.some(x=>entMismo(x,y))))return -1;
+    if(!o.q.length||!v.concat(o.q).every(x=>esObj(x)&&esTexto(x.date)))return i>=0?i:j>=0?n:v.length?-1:0;
+    while(n<fin&&entAntes(v[n],o.q[0]))n++;return n;}
   for(let i=0;i+o.n<=v.length;i++)if(entHuella(v.slice(i,i+o.n))===o.h)return i;
   return -1;}
-const entIgual=(o,v)=>"i" in o?entDonde1(o,v)>=0:entHuella(v)===o.h;
-function entPuesto(o,v){if(!("i" in o))return o.a;const i=entDonde1(o,v);return (v||[]).slice(0,i).concat(o.q,(v||[]).slice(i+o.n));}
+const entIgual=(o,v)=>o.m?entIgual(o.m[1],v)&&entIgual(o.m[0],entPuesto(o.m[1],v)):"i" in o?entDonde1(o,v)>=0:entHuella(v)===o.h;
+function entPuesto(o,v){if(o.m)return entPuesto(o.m[0],entPuesto(o.m[1],v));if(!("i" in o))return o.a;const i=entDonde1(o,v);return (v||[]).slice(0,i).concat(o.q,(v||[]).slice(i+o.n));}
 function entDif(F,G){const out=[];
   Object.keys(Object.assign({},F,G)).forEach(k=>{if(F[k]===G[k])return;const a=entLee(F[k]),b=entLee(G[k]),o={k:k};if(a===undefined)o.nueva=1;else if(a===F[k])o.crudo=1;
     if(!esObj(b)||a!==undefined&&!esObj(a))o.t=entTrozo(a,b);
     else{const lv=ENT_LEVE[k]||[];o.s={};Object.keys(Object.assign({},a,b)).forEach(c=>{if(lv.indexOf(c)<0&&JSON.stringify((a||{})[c])!==JSON.stringify(b[c]))o.s[c]=entTrozo((a||{})[c],b[c]);});
       if(a&&Object.keys(a).some((c,i)=>Object.keys(b)[i]!==c))o.orden=Object.keys(a);
-      if(!Object.keys(o.s).length&&!o.nueva)return;}
+      if(!Object.keys(o.s).length&&!o.nueva)return;if(k==="rp_session"&&o.s.startedAt)o.f=Object.keys(b);}
     out.push(o);});
   return out;}
-const entSigue=o=>{const v=entLee(localStorage.getItem(o.k));return o.t?entIgual(o.t,v):Object.keys(o.s).every(q=>entIgual(o.s[q],(v||{})[q]));};
+/* o.f: los datos con que nacio la sesion. Si despues la adapto o le puso una nota, quitar solo aquellos la dejaria sin dueño */
+const entSigue=o=>{const v=entLee(localStorage.getItem(o.k));if(o.f&&Object.keys(v||{}).some(q=>o.f.concat(ENT_LEVE[o.k]).indexOf(q)<0))return false;return o.t?entIgual(o.t,v):Object.keys(o.s).every(q=>entIgual(o.s[q],(v||{})[q]));};
 /* que se toco despues, o "" si se puede deshacer entero. La racha sale del
    calendario: si cambio, se recuenta */
 function entPisado(c){const u=crEnUso(c);if(u)return u;const m=c.d.find(o=>o.k!=="rp_streak"&&!entSigue(o));return m?ENT_CLAVE[m.k]||"eso mismo":"";}
@@ -850,29 +869,50 @@ function entRepone(c){return c.d.every(o=>{if(o.k==="rp_streak"&&!entSigue(o))re
     if(n===undefined||o.nueva&&(Array.isArray(n)?!n.length:esObj(n)&&Object.keys(n).every(q=>lv.indexOf(q)>=0))){localStorage.removeItem(o.k);return true;}
     if(o.crudo){try{localStorage.setItem(o.k,n);return true;}catch(e){return false;}}
     return jset(o.k,n);});}
+/* la hora de lo ultimo que se hizo y los parones: con los del cambio, la sesion duraria de mas.
+   Vuelven si nada los movio despues; si fue otro cambio, los hereda el. Si el cambio cerro otra
+   sesion para empezar esta (otra), al volver aquella vuelven todos los suyos */
+function entHoras(F,G){const a=entLee(F.rp_session),b=entLee(G.rp_session),s={};if(!esObj(a)||!esObj(b)||a.lastAt===b.lastAt)return null;
+  const otra=a.startedAt!==b.startedAt;(otra?ENT_LEVE.rp_session:["lastAt","pausas"]).forEach(q=>{s[q]=a[q]==null?null:a[q];});return {b:b.lastAt,s:s,otra:otra};}
+function entHoraAntes(u,l){const s=u&&entLee(localStorage.getItem("rp_session"));if(!u)return true;
+  l.forEach(x=>{if(x.u&&x.u.s.lastAt===u.b){x.u.s.lastAt=u.s.lastAt;x.u.s.pausas=u.s.pausas;}});if(!s||!u.otra&&s.lastAt!==u.b)return true;
+  Object.keys(u.s).forEach(q=>{if(u.s[q]==null)delete s[q];else s[q]=u.s[q];});return jset("rp_session",s);}
 const entCambios=()=>jget("ia_cambios",[]).filter(c=>c&&Array.isArray(c.d)&&typeof c.id==="string");
 /* sin sitio para apuntarlo no se aplica: seria un cambio sin vuelta atras */
 function entApunta(c){let l=[c].concat(entCambios()).slice(0,ENT_CAMBIOS_MAX);while(l.length>1&&JSON.stringify(l).length>300000)l.pop();return jset("ia_cambios",l);}
 /* la memoria de la sesion se relee del telefono. sessCommitted recuerda la ultima
    guardada para no repetirla: deshecha, tiene que poder guardarse otra vez */
-function entMemoria(){const s=loadSess();sessionLog={};sessionLogKey=null;sessSaltados=[];sessRepaso=null;prSinGuardar={};if(s)joinSessionLog(s.key,s);}
+function entMemoria(s){s=s||loadSess();sessionLog={};sessionLogKey=null;sessSaltados=[];sessRepaso=null;prSinGuardar={};if(s)joinSessionLog(s.key,s);}
+/* hay series que no cupieron y solo estan en pantalla: releer la sesion las perderia. Se prueba a
+   guardarlas y, si siguen sin caber, no se toca nada. soloEnMemoria no vale: cuenta tambien la de
+   ayer, que si esta guardada */
+function entSueltas(){const k=sessionLogKey,c=curRoutine,s=loadSess(),hay=()=>{const s=loadSess(),d=s&&s.key===k?s.log:{};return enMemoria(k)&&Object.keys(sessionLog).some(id=>JSON.stringify(sessionLog[id])!==JSON.stringify(d[id]||[]));};
+  if(!hay())return "";
+  if(!s||s.key===k&&s.date===today())entCallado(()=>{try{curRoutine=k;return touchSess(null);}finally{curRoutine=c;}});
+  return hay()?"En la sesión de "+entRut(k)+" hay series que no cupieron en el teléfono y solo están en pantalla: si se cambia algo ahora, se pierden. Libera espacio sin cerrar la app y vuelve a intentarlo.":"";}
+/* todo como en la foto F, tambien lo que entonces no existia. s: la sesion de entonces, por si
+   en el telefono no vuelve a caber. Devuelve "" o, si algo no volvio, lo que hay que decir */
+function entVuelve(F,s){Object.keys(entFoto()).forEach(k=>{if(!(k in F))F[k]=null;});const m=volverA(F)[0];mergeCustom();entMemoria(m&&s);
+  return m?"No cupo en el teléfono y no se pudo dejar todo como estaba. Libera espacio sin cerrar la app y revisa "+(ENT_CLAVE[m]||"lo último que cambiaste")+".":"";}
 /* los avisos de cada funcion no salen: lo que paso lo dice la tarjeta. El de «No
    cupo» cuenta como fallo */
 function entCallado(fn){const T=toast;let lleno=false;toast=h=>{if(/^No cupo/.test(String(h)))lleno=true;};try{return fn()&&!lleno;}finally{toast=T;}}
-function entAplica(cs,txt){const F=entFoto(),com=sessCommitted;let falla="",ok=false;
+function entAplica(cs,txt){const no=entSueltas();if(no)return {e:no};
+  const F=entFoto(),com=sessCommitted,ses=loadSess();let falla="",ok=false;
   try{ok=entCallado(()=>cs.every(c=>{const T=entTipo(c),v=T?T.v(c):entE("ya no existe");entPorque="";
     if(v.e||T.h(c)!==true){falla=v.e?"Ya no se puede: "+v.e+".":entPorque;return false;}return true;}));}
   catch(e){ok=false;if(!/quota/i.test(String(e&&e.name)))falla="Algo falló en la app y no se cambió nada. Puedes hacerlo a mano.";}
-  const G=entFoto(),c={id:"c"+Date.now().toString(36),t:Date.now(),txt:txt||[],dia:fechaDe((cs.map(x=>x.a_dia||x.dia).filter(Boolean)[0])||"")||null,d:ok?entDif(F,G):[],h:entHuella(G.rp_history)};
+  const G=entFoto(),c={id:"c"+Date.now().toString(36),t:Date.now(),txt:txt||[],dia:fechaDe((cs.map(x=>x.a_dia||x.dia).filter(Boolean)[0])||"")||null,d:ok?entDif(F,G):[],u:entHoras(F,G),h:entHuella(G.rp_history)};
   if(ok&&!c.d.length){ok=false;falla="No había nada que cambiar.";}
   if(ok&&!entApunta(c)){ok=false;falla="";}
-  if(!ok){Object.keys(G).forEach(k=>{if(!(k in F))localStorage.removeItem(k);});volverA(F);mergeCustom();applyTheme(loadTheme());sessCommitted=com;entMemoria();return {e:falla||"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."};}
+  /* un motivo puede traer ya su punto y ser el de «No cupo» */
+  if(!ok){const m=entVuelve(F,ses);applyTheme(loadTheme());sessCommitted=com;return {e:m||falla.replace(/^Ya no se puede: (?=No cupo)/,"").replace(/\.\.$/,".")||"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."};}
   entMemoria();entRepinta(c);return {id:c.id};}
 function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return {e:"Ese cambio ya no está en la lista."};
-  const p=entPisado(c);if(p)return {e:"Después cambió "+p+": no se puede deshacer sin perderlo. Dime qué quieres corregir."};
-  const F=entFoto(),queda=crGuarda(c);let ok=false;try{ok=entRepone(c)&&queda();}catch(e){}
+  const no=entSueltas(),p=entPisado(c);if(no||p)return {e:no||"Después cambió "+p+": no se puede deshacer sin perderlo. Dime qué quieres corregir."};
+  const F=entFoto(),ses=loadSess(),queda=crGuarda(c);let ok=false;try{ok=entRepone(c)&&entHoraAntes(c.u,l)&&queda();}catch(e){}
   if(ok){if(c.d.some(o=>o.k==="rp_history")&&entHuella(F.rp_history)!==c.h)recalcStreak();ok=jset("ia_cambios",l.filter(x=>x!==c));}
-  if(!ok){volverA(F);return {e:"No cupo en el teléfono: no se deshizo nada."};}
+  if(!ok)return {e:entVuelve(F,ses)||"No cupo en el teléfono: no se deshizo nada."};
   sessCommitted=0;entMemoria();entRepinta(c);crFuera();return {};}
 /* la pantalla de debajo, al dia y donde estaba. El guiado solo si le toca: repintarlo
    pararia un descanso en marcha */
@@ -956,7 +996,7 @@ function entPropone(o,oidas){const l=o&&o.cambios;if(!Array.isArray(l)||!l.lengt
     /* cuantas mas podia mueve el peso de la proxima vez: si la persona no hablo del
        esfuerzo, no se apunta. Al corregir puede venir de lo ya guardado */
     if(!oidas.esf&&c.tipo!=="corregir_series"&&Array.isArray(c.ejercicios))c.ejercicios=c.ejercicios.map(e=>e&&Array.isArray(e.series)?Object.assign({},e,{series:e.series.map(s=>s?Object.assign({},s,{podia_mas:null}):s)}):e);
-    const q=[c.tipo,c.dia,c.rutina,c.nombre,c.ejercicio_id,c.cual,c.actividad,c.tipo==="registrar_sesion"?c.hora:""].join("|");let v;
+    const q=[c.tipo,c.dia,c.rutina,c.nombre,c.ejercicio_id,c.cual,c.actividad,c.hora,c.tipo==="borrar_actividad"?c.minutos:""].join("|");let v;
     if(visto[q])v={e:"está dos veces: júntalos en uno"};else try{v=T.v(c);}catch(e){v={e:"faltan datos o no tienen la forma pedida"};}
     visto[q]=1;if(v.e)mal.push((i+1)+" ("+c.tipo+"): "+v.e);else{const r=entRaras(c,oidas);if(r)v.n.unshift(r);cs.push(c);vs.push(v);}});
   return mal.length?{e:"No se enseñó nada. Falla:\n- "+mal.join("\n- ")+(mal.some(x=>/ carga la zona /.test(x))?"\n"+entQueja():"")}
