@@ -50,6 +50,19 @@
         expect(app.foto()).toEqual(antes);
         app.reiniciarMemoria();});
 
+      /* lo resuelve HU-62 (pasoContinuar, en el grupo del guiado). Mientras no
+         este en esta rama sale omitida; al unirlas, exige sola */
+      test("con los tres primeros marcados en la lista, «Continuar» abre el primero sin hacer, no uno ya hecho",async app=>{
+        if(typeof app.w.pasoContinuar!=="function")test.omitir("depende de HU-62 (pasoContinuar): se exige al unir hu/s3-guiado");
+        pon(app,con({plan:k}));const ids=app.w.effList(k);
+        boton(app,"#todayCard","Ver ejercicios").click();
+        ids.slice(0,3).forEach(id=>app.$('#routine .ex[data-ex="'+id+'"] .exck').click());
+        await atras(app,"home");
+        expect(app.texto("#todayCard")).toContain("3 de "+ids.length+" hechos");
+        app.$("#todayCard .today-go").click();
+        expect([app.activa(),app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")]).toEqual(["guided",ids[3],1]);
+        await atras(app,"routine");await atras(app,"home");app.reiniciarMemoria();});
+
       test("«Ver ejercicios» abre la lista sin empezar nada",async app=>{
         const antes=app.foto();
         boton(app,"#todayCard","Ver ejercicios").click();
