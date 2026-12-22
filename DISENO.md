@@ -389,14 +389,14 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 
 **Cada ejercicio hecho tiene su ficha** (HU-30). «Tus ejercicios hechos» los lista del más reciente al más antiguo: su última marca (la mejor serie de la última sesión), la mini curva (`spark`), el cambio en 8 semanas y cuándo fue. Salen 6 y «Ver los N» enseña el resto ahí mismo. Tocar una fila, también en «Récords recientes» y en «Estancado», abre la ficha en la hoja `#planov`: las cifras, la curva de siempre (`exChart`), el mejor peso por cada número de repeticiones **registrado** (nada estimado), hasta 10 sesiones, la nota fija y las molestias de 28 días. En **masa** van primero el peso máximo y el 1RM, siempre llamado «estimado», en ámbar porque son récords (§2); en **salud**, primero las veces, y el 1RM al final, sin destacar. Lo que solo se marca con el visto dice «N veces», sin curva; un calentamiento (`warmIds`) no lleva récords ni tabla. **Solo lee**: no cambia ni excluye nada, y el consejo de «Estancado» dice dónde se cambia un ejercicio.
 
-El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
+El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada por cuenta propia, que no viene de un parón ni de dos fallos, no corta. Las sesiones de una **semana de descarga** (HU-44) no entran en la cuenta, ni para marcar ni para cortar. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
 **Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite a «Estancado» solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
-Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material, las mancuernas que tienes y las rutinas que usas) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
+Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material, las mancuernas que tienes, las rutinas que usas y, en masa, la semana de descarga) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
 
 **Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
 
@@ -648,16 +648,34 @@ Qué se superó, en este orden: **Peso máximo** (más kilos que nunca en ese ej
 
 **De la comparación con apps líderes (2026-09-23)** — Strong, Hevy, Alpha Progression, RP
 Hypertrophy, Boostcamp, JEFIT. Ordenado por valor para estos dos usuarios, queda:
-1. **Descarga de una semana** (Alpha Progression, RP, Boostcamp): salida al radar de estancamiento. M.
-2. **Fotos de progreso** (Hevy, JEFIT). M: van en IndexedDB, no en localStorage ni en el JSON.
+1. **Fotos de progreso** (Hevy, JEFIT). M: van en IndexedDB, no en localStorage ni en el JSON.
 
-Ya cerrado de esa lista: pesos disponibles (v35 para mancuernas; v36 para máquinas, con el salto
+Ya cerrado de esa lista: la descarga de una semana (Sprint 13, HU-44), pesos disponibles (v35 para mancuernas; v36 para máquinas, con el salto
 de placa de cada una y el chip «Salto» del guiado), aviso de molestia articular, series de
 aproximación, medidas corporales (con curva de la medida principal desde 3 medidas: cintura en
 salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), todo en v35.
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### En curso: Sprint 13 · estancamiento
+
+**Semana de descarga** (HU-44). El radar señalaba el estancamiento y no ofrecía la salida más habitual:
+una semana suave. Ahora se empieza con un toque, desde «Estancado» o desde Ajustes, y dura siete días.
+  - **La mitad de series y un 10 % menos.** Las series, hacia arriba (3 → 2); el peso, hacia abajo hasta
+    uno que exista, con las reps mínimas del rango. Si el salto real quitaría mucho más del 10 % (de 2 kg
+    a 1), se queda el peso y bajan las reps, como al volver de un parón. Solo en las rutinas de fuerza:
+    en postura y cuello cuenta la frecuencia. Una molestia no quita otra serie: la mitad ya es menos.
+  - **Lo hecho esos días es trabajo, no una marca.** Series por músculo, kilos, sesiones y semanas lo
+    cuentan. La sugerencia, los récords, el 1RM, las curvas, la sobrecarga, el índice de fuerza y el radar
+    no lo ven (`fueraDescarga`): al terminar se sigue desde la última sesión normal. Lo que sí queda es que
+    se entrenó: la semana de descarga no abre un parón.
+  - **Si hoy ya hay series de fuerza, empieza mañana.** Si empezara hoy, lo recién hecho dejaría de contar
+    como marca.
+  - **Terminarla antes la cierra hoy**, no al momento: la sesión de hoy no cambia a mitad. Empezar y
+    terminar se deshacen. En `rp_deload` queda la última (`from`, `to`) y las anteriores en `hist`.
+  - **En salud no se ofrece**: mantener ya es el objetivo. Una en marcha al cambiar de objetivo se puede
+    terminar.
 
 ### En curso: v43 · movimiento
 

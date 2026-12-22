@@ -25,6 +25,8 @@
    rp_excluidos {exId:{date,motivo:"gusto"|"molestia"|"material"|"perfil"}} (v41)
                los que no haces. Los juegos de datos no la traen, como un
                telefono de v40; rp_prefs.evitar:[exId] es la misma lista, de antes
+   rp_deload   {from:fecha,to:fecha,hist:[{from,to}]} (v43) la semana de descarga: la
+               de ahora o la ultima, y las anteriores. Los juegos de datos no la traen
    rp_checks   {fecha:{rutina:{exId:true}}}   rp_logged {fecha:{rutina:{exId:1}}}
    rp_pain     {exId:[fechas]}   rp_notes {exId:"texto"}
    rp_inc      {exId:kg} (v36) salto de placa de cada maquina. Los juegos de

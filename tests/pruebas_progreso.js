@@ -209,6 +209,7 @@
   const coma=t=>t.replace(/(\d)\.(\d)/g,"$1,$2"),
     /* la celda de los records del mes, «16 récords +5» */
     CELDA=/ \d+ récords?(?: [+−]\d+)?(?= Comparado)/;
+  const DESCARGA="Siete días con la mitad de series y un 10 % menos de peso en las rutinas de fuerza, para recuperarte. Cuentan como entrenados, y después sigues desde donde ibas. Semana de descarga";
   function comoHU68(app,visible){const o=bloques(visible.map(coma)),E=app.ev("PROG_EXPLICA");
     o.fuerza=o.fuerza.replace(/(\d+) pts vs\. hace 4 semanas/,"$1 puntos en 4 semanas")
       .replace(/Base 100 = tus primeras sesiones · (\d+) ejercicios/,E.fuerza+" Media de $1 ejercicios con peso.");
@@ -218,6 +219,8 @@
     /* HU-19: el radar remitia a una opcion que no existe en la ficha. HU-30:
        dice ademas cuando se cambia, que es al entrenar */
     if(o.estancado)o.estancado=o.estancado.replace("cambiar al ejercicio alterno desde su ficha.","cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.");
+    /* HU-44: al final, la semana de descarga; en salud no se ofrece */
+    if(o.estancado&&app.w.goalPref()==="masa")o.estancado+=" "+DESCARGA;
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
     return o;}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
