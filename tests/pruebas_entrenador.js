@@ -587,6 +587,15 @@
         pon("granted");await aplica(app);const r=app.leer("rp_rem");expect([r.enabled,r.times.join(),app.w.remModo(r)]).toEqual([true,"06:30","plan"]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);
       }finally{app.w.Notification=N;}});
 
+    test("sin permiso de avisos, lo demás de la tarjeta sí se aplica, y dice qué quedó fuera",async app=>{
+      const f=await listo(app),N=app.w.Notification,C=function(){};C.permission="denied";C.requestPermission=async()=>"denied";app.w.Notification=C;const antes=rp();
+      try{await di(app,"avísame a las 6:30, peso 71,5 y tema claro",propon([{tipo:"recordatorios",encendidos:true,horas:["06:30"],dias:"entreno"},{tipo:"peso_corporal",dia:F.fecha(0),kg:71.5},{tipo:"ajuste",cual:"tema",valor:"claro"}]));await aplica(app);
+        const t=app.$$("#entLog .entcard").pop(),r=app.leer("rp_rem");expect(!!(r&&r.enabled)).toBe(false);expect(app.leer("rp_bw").some(x=>x.kg===71.5)).toBe(true);
+        expect(t.textContent).toContain("Hecho");expect(t.querySelector("[role=alert]").textContent).toMatch(/Recordatorios.*no.*permiso/);expect([...t.querySelectorAll(".entcab")].length).toBe(2);
+        await di(app,"gracias",dice("De nada."));expect(JSON.stringify(f.ll[f.ll.length-1].messages)).toMatch(/quedó fuera: Recordatorios/);
+        toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);
+      }finally{app.w.Notification=N;}});
+
     test("valores que no existen, listas vacías y lo que dejaría una rutina sin nada no pasan",async app=>{
       await listo(app);const T=app.ev("ENT_TIPOS"),mal=(t,c)=>expect([t,JSON.stringify(c),typeof (T[t].v(c)||{}).e]).toEqual([t,JSON.stringify(c),"string"]);
       mal("ajuste",{cual:"tema",valor:"rosa"});mal("ajuste",{cual:"tema",valor:"constructor"});mal("material",{lugar:"parque",aparatos:null});mal("material",{lugar:null,aparatos:["cohete"]});mal("mancuernas",{kg:[-5]});mal("mancuernas",{kg:[500]});

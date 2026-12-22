@@ -589,7 +589,7 @@ const entOtroDia=c=>entMalDia(c.dia)||(!entHayR(c.rutina)?entSinR:null)||(c.hora
 /* los ajustes de una sola opcion: [como se llama, opciones {valor: como se dice},
    leer, guardar]. Se guardan con PON, el mismo sitio que usa Ajustes. El permiso de
    los avisos ya se pidio al tocar «Aplicar» (entSi) */
-const ENT_SINPERMISO="El teléfono no dio permiso para los avisos.",ENT_SN={si:"Sí",no:"No"},ENT_AJ={
+const ENT_SINPERMISO="El teléfono no dio permiso para los avisos. Actívalo en sus ajustes, en las notificaciones de la app.",ENT_SN={si:"Sí",no:"No"},ENT_AJ={
   objetivo:["Objetivo",{musculo:"Ganar músculo",salud:"Salud y mantenimiento"},()=>goalPref()==="salud"?"salud":"musculo",v=>PON.objetivo(v==="salud"?"salud":"masa")],
   sonido:["Sonido y vibración",{todo:SONIDO.todo[0],vibra:SONIDO.vibra[0],nada:SONIDO.nada[0]},sonido,PON.sonido],
   tema:["Tema",{claro:"Claro",oscuro:"Oscuro",automatico:"Automático"},()=>({light:"claro",dark:"oscuro"})[loadTheme()]||"automatico",v=>PON.tema({claro:"light",oscuro:"dark",automatico:"auto"}[v])],
@@ -1108,8 +1108,12 @@ async function entSi(id){const x=entCard(id);if(!x||x.e!=="pend"||entDoble())ret
   /* el permiso de avisos solo se puede pedir con el toque */
   if(x.v.some(v=>v.avisos)&&typeof Notification!=="undefined"&&Notification.permission==="default")try{await Notification.requestPermission();}catch(e){}
   if(x.e!=="pend")return;
+  /* sin permiso, los avisos se quedan fuera y lo demas sigue: por uno no se pierde todo */
+  const sin=remPermitido()?[]:x.v.filter(v=>v.avisos).map(v=>v.t),fuera=sin.length&&sin.length<x.v.length;
+  if(fuera){x.c=x.c.filter((c,i)=>!x.v[i].avisos);x.v=x.v.filter(v=>!v.avisos);x.cu=entCuentas(x.c);}
   const r=entAplica(x.c,x.v.map(v=>v.t+(v.l.length===1?": "+v.l[0].filter(Boolean).join(" → "):"")));
-  x.err=r.e||"";if(!r.e){x.e="hecho";x.cid=r.id;entNovedad(x,"aplicó"+crClaves(x));Mov.vibra("serie");if("serviceWorker" in navigator)figurasSinRed();}
+  x.err=[fuera?"Quedó fuera: "+crLista(sin)+". "+ENT_SINPERMISO:"",r.e||""].filter(Boolean).join(" ");if(fuera)entS.nov=(entS.nov||[]).concat("[Al aplicar quedó fuera: "+sin.join("; ")+". El teléfono no dio permiso para los avisos]");
+  if(!r.e){x.e="hecho";x.cid=r.id;entNovedad(x,"aplicó"+crClaves(x));Mov.vibra("serie");if("serviceWorker" in navigator)figurasSinRed();}
   entPinta();entFoco(id);}
 function entAtras(cid,id){if(entDoble())return;const r=entDeshace(cid),x=entS.vista.find(y=>y.cid===cid);
   if(x){x.err=r.e||"";if(!r.e){x.e="atras";entNovedad(x,"deshizo");}else entGuardaCharla();}
