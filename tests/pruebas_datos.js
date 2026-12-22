@@ -353,7 +353,9 @@
       expect(anotadas(app,sig)).toEqual([]);
       /* pasado el doble toque, los controles responden */
       await app.espera(350);
-      app.$$("#guided .exnote").find(b=>/Molestia/.test(b.textContent)).click();
+      expect(app.$("#masov").classList.contains("show")).toBe(false);
+      app.$("#masBtn").click();expect(app.$("#masov").classList.contains("show")).toBe(true);
+      await app.espera(750);app.$$("#masBody .exnote").find(b=>/Molestia/.test(b.textContent)).click();
       expect(app.leer("rp_pain")[sig]).toEqual([app.w.today()]);
       app.w.togglePain(sig);
       app.reiniciarMemoria();});
@@ -395,7 +397,7 @@
     test("saltar ejercicio mientras confirma: el siguiente empieza en su serie 1, sin descanso",async app=>{
       const i0=await aLaSerie(app,{reducido:false});
       app.w.logSet();
-      app.$("#guided .skip").click();
+      app.abreMas().querySelector('[onclick*="guidedSkipExercise"]').click();
       const i1=app.ev("stepi");
       expect(app.ev("steps[stepi].id")).toBe("fondos_paralelas");
       expect(app.ev("steps[stepi].setNo")).toBe(1);

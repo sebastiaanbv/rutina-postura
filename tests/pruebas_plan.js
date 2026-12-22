@@ -252,7 +252,7 @@
      mira el plan: adherence lleva ademas la regla de v47 (lo hecho a medias no cuenta) ---- */
   const V41={
     planShort:'function(v){if(v==="rest")return "Descanso";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\\s+/i,"");}return "+";}',
-    renderWeek:'function(planShort){const p=loadPlan();let h=`<div class="wkhead"><h2 class="t">Tu semana</h2></div><div class="week">`;'
+    renderWeek:'function(planShort){const p=loadPlan();let h=`<div class="week">`;'
       +'for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v])cls.push("d-"+routColor(v));'
       +'const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):"plus";'
       +'h+=`<div class="${cls.join(" ")}" onclick="openPlan(${d})" role="button" tabindex="0"${d===todayDow()?\' aria-current="date"\':""} aria-label="${mayus(DOWLONG[d])}: ${planShort(v)==="+"?"sin asignar":esc(planShort(v))}. Cambiar"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}'
@@ -270,6 +270,8 @@
       const planes=[F.dueno().rp_plan,F.madre().rp_plan,Array(7).fill(null),Array(7).fill("rest"),null,
         [GE,GT,GP,FA,FB,EQ,PM],[null,"rest","no_existe",GE,"next:yoga",undefined,"next:"]];
       [F.dueno,F.madre,F.aMedias,F.vacio].forEach(base=>planes.forEach(p=>{const E=base();delete E.rp_plan;if(p)E.rp_plan=p;pon(app,E);
+        /* el titulo va fuera del riel desde HU-84, con la racha en medio */
+        expect(app.texto("#home .hlado>h2")).toBe("Tu semana");
         expect([p,app.$("#weekCard").innerHTML===v41.renderWeek(v41.planShort)]).toEqual([p,true]);
         expect([p,app.w.weekGoal(),app.w.adherence()]).toEqual([p,v41.weekGoal(),v41.adherence()]);}));});
     test("un next: que no se conoce sale como «+» y la tarjeta propone lo de siempre, sin errores; así vería next:gym una versión anterior",app=>{
