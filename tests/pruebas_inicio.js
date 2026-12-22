@@ -254,11 +254,14 @@
       app.$$("#weekCard .day")[2].click();opcion(app,"cuello_rostro").click();await cierra(app);
       expect(app.leer("rp_plan")[2]).toBe("cuello_rostro");
       expect(localStorage.getItem("rp_hoy")).toBe(null);});
-    test("el aviso de copia y la pista del riel vacío: 16 px de margen a cada lado, de 320 a 430 px",async app=>{
+    /* la pista vive dentro de la tarjeta de la semana (HU-84), de filo a filo */
+    test("el aviso de copia y la tarjeta de la pista del riel vacío: 16 px de margen a cada lado, de 320 a 430 px",async app=>{
       const st=sinBarras(app),mal=[];let vistos=0;
       try{const D=F.dueno();delete D.rp_plan;D.rp_plan=[null,null,null,null,null,null,null];pon(app,D);
         for(const w of [320,375,390,430]){app.frame.style.width=w+"px";
-          ["#routines .bknag","#weekCard .hint"].forEach(sel=>{const r=app.$(sel).getBoundingClientRect(),g=[r.left,w-r.right,r.width];vistos++;
+          const p=app.$("#weekCard .hint").getBoundingClientRect(),t=app.$("#home .semcard").getBoundingClientRect();
+          if(p.left-t.left!==1||t.right-p.right!==1||app.$("#weekCard .hint").getAttribute("style"))mal.push("la pista en su tarjeta a "+w+" px: "+[p.left-t.left,t.right-p.right]);
+          ["#copiaCard .bknag","#home .semcard"].forEach(sel=>{const r=app.$(sel).getBoundingClientRect(),g=[r.left,w-r.right,r.width];vistos++;
             if(JSON.stringify(g)!==JSON.stringify([16,16,w-32]))mal.push(sel+" a "+w+" px: "+g);
             if(app.$(sel).getAttribute("style"))mal.push(sel+" con estilo en linea");});}}
       finally{st.remove();app.frame.style.width="400px";}
@@ -467,7 +470,7 @@
       expect(await frase(0,3)).toContain("Esta app no tiene entrenos aquí y quedan los 3 de la copia. No se");});
     test("el aviso de copia en Inicio va en tinta neutra con su icono, sin rojo, en los dos temas",app=>{
       ["light","dark"].forEach(t=>{pon(app,Object.assign(F.dueno(),{rp_theme:t}));app.doc.documentElement.setAttribute("data-theme",t);
-        const n=app.$("#routines .bknag"),c=app.w.getComputedStyle(n);
+        const n=app.$("#copiaCard .bknag"),c=app.w.getComputedStyle(n);
         const p=app.doc.createElement("i");n.appendChild(p);
         const tono=v=>{p.style.color="var("+v+")";return app.w.getComputedStyle(p).color;};
         expect(c.color).toBe(tono("--tx"));expect(c.backgroundColor).toBe(tono("--card"));

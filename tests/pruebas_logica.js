@@ -866,7 +866,8 @@
       expect(app.ev("steps[stepi].id")).toBe("elevaciones_laterales");
       expect(app.texto("#lw")).toBe("9");
       expect(app.texto("#lr")).toBe("12");
-      expect(app.texto("#guided .qwhy")).toContain("Llegaste a 22 reps: sube a 9 kg y vuelve a 12");
+      expect(app.texto("#guided .gayuda")).toContain("Llegaste a 22 reps: sube a 9 kg y vuelve a 12");
+      expect(app.masTexto(".qwhy")).toContain("Llegaste a 22 reps: sube a 9 kg y vuelve a 12");
       expect(nuevas(app)).toEqual([]);
       app.reiniciarMemoria();});
   });
@@ -2789,7 +2790,7 @@
       app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(R);const l=app.w.effList(R);app.w.startRoutine("press_banca_db");
       app.w.apuntaSerie("press_banca_db",26,8,null,null);app.w.guidedSkipExercise();
       l.filter(id=>["press_banca_db",l[0],l[1]].indexOf(id)<0).forEach(id=>app.w.markCheck(R,id,true));
-      const fin=()=>{for(let n=0;n<50&&app.$("#guided .skip");n++)app.w.guidedSkipExercise();return app.texto("#guided .done .mut");};
+      const fin=()=>{for(let n=0;n<50&&app.$("#guided #masBtn");n++)app.w.guidedSkipExercise();return app.texto("#guided .done .mut");};
       fin();if(app.$("#guided .finlist")){app.$("#guided .gbtn.go").click();fin();}
       expect(app.texto("#guided .done .mut")).toMatch(/^Completada.* · 2 ejercicios saltados$/);
       app.reiniciarMemoria();});
@@ -2797,7 +2798,7 @@
       app.reiniciarMemoria();app.sembrar(F.dueno);
       const antes=app.leer("rp_history").length,racha=app.leer("rp_streak"),logs=JSON.stringify(app.leer("rp_logs"));
       app.w.openRoutine(R);app.w.startRoutine();
-      for(let n=0;n<50&&app.$("#guided .skip");n++)app.w.guidedSkipExercise();
+      for(let n=0;n<50&&app.$("#guided #masBtn");n++)app.w.guidedSkipExercise();
       expect(app.$("#guided .finlist")).toBe(null);
       expect(app.texto("#guided .done .mut")).toContain("Nada nuevo que guardar");
       expect(app.texto("#guided")).not.toContain("Completada");
@@ -2833,13 +2834,14 @@
       app.reiniciarMemoria();});
     test("un ejercicio saltado con 'Saltar ejercicio' no sale como pendiente ni cuenta como hecho",async app=>{
       const l=empezarPorElCuarto(app);avanzarHasta(app,"press_banca_db");
-      app.$("#guided .skip").click();
+      app.abreMas().querySelector('[onclick*="guidedSkipExercise"]').click();
       expect(app.ev("steps[stepi].id")).not.toBe("press_banca_db");
       expect(app.leer("rp_session").saltados).toEqual(["press_banca_db"]);
       hastaElFinal(app);
       expect(enAviso(app)).toEqual(l.slice(0,3));
-      /* el toque siguiente, ya fuera de la guarda de toque doble (HU-66) */
-      await app.espera(350);
+      /* el toque siguiente, ya fuera de la guarda de toque doble (HU-66): la del boton fijo
+         al irse una hoja (DOBLE_MS), porque «Saltar» esta en «Más» */
+      await app.espera(750);
       app.$("#guided .gbtn.sec").click();
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 10 de 14 ejercicios");
       const h=app.leer("rp_history")[0];

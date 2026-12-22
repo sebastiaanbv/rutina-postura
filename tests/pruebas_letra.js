@@ -172,7 +172,7 @@
   async function tecnica(app,o,mira){const hoja="#iaov .ovcard",EX=app.ev("EX"),antes=Object.fromEntries(Object.keys(localStorage).map(c=>[c,localStorage.getItem(c)]));
     app.w.clearSess();app.reiniciarMemoria();app.w.openRoutine(o.rutina);
     const id=app.w.effList(o.rutina).filter(i=>!EX[i].custom).sort((a,b)=>EX[b].name.length-EX[a].name.length)[0];
-    app.w.startRoutine(id);app.ev("gInfoOpen=true;renderStep()");expect(!!app.$("#guided #iaPregBox button")).toBe(true);await mira("Guiado, con la pregunta");
+    app.w.startRoutine(id);app.ev("gInfoOpen=true");app.abreMas();expect(!!app.$("#masBody .exinfo[open] #iaPregBox button")).toBe(true);await mira("Más, con la pregunta","#masov .ovcard");
     app.w.iaPregAbrir(id);expect(app.ev("iaD.modo")).toBe("pregunta");await mira("Preguntar, vacía",hoja);
     app.ev("iaD.texto='Me molesta el hombro al bajar, ¿lo hago bien?';iaD.dolor=true;iaD.fase='pensando';iaPinta()");await mira("Preguntar, pensando",hoja);
     app.ev("iaD.fase='texto';iaD.error=IA_MSG.retencion;iaD.tipo='retencion';iaPinta()");await mira("Preguntar, con un aviso",hoja);
@@ -180,7 +180,7 @@
       {q:"Me molesta el hombro al bajar, ¿lo hago bien?",r:"Para este ejercicio por hoy o haz menos series, y consulta si sigue.",puntos:["Descansa antes de probar otra vez."],dolor:true}];
     app.ev("iaD.x.turnos=__tur.slice();iaD.texto='';iaD.dolor=false;iaD.error='';iaD.tipo=null;iaD.fase='ver';iaPinta()");expect(app.$$("#iaBody .iaprop").length).toBe(2);await mira("Preguntar, con las respuestas",hoja);
     app.ev("iaD.x.turnos.push({q:'¿Y mañana?',r:'',puntos:[],dolor:true});iaPinta()");expect(app.$("#iaTexto")).toBe(null);await mira("Preguntar, sin más por hoy",hoja);
-    app.w.__tur=undefined;app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await mira("Guiado, con las preguntas hechas");
+    app.w.__tur=undefined;app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.abreMas();await mira("Más, con las preguntas hechas","#masov .ovcard");await app.cierraMas();
     app.ev("iaPregs={};gInfoOpen=null");app.w.clearSess();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
 
   /* HU-06d: la tarjeta de Progreso con el boton, pensando, con dos propuestas y
@@ -211,7 +211,8 @@
      sustituido y dos ocultos, la hoja de cambio con el original excluido y
      Ajustes con la lista y con la oferta. Al acabar, los datos de antes */
   async function excluidos(app,o,mira){
-    app.$("#guided .exinfo").open=true;expect(app.texto("#guided .exinfo")).toContain("No volver a proponer");await mira("Ficha del ejercicio");
+    app.abreMas();app.$("#masBody .exinfo").open=true;expect(app.texto("#masBody .exinfo")).toContain("No volver a proponer");await mira("Ficha del ejercicio","#masov .ovcard");await app.cierraMas();
+    app.$("#guided .gver").click();expect(app.texto("#masTitle")).toBe("Cómo se hace");await mira("Cómo se hace, desde la figura","#masov .ovcard");await app.cierraMas();
     app.w.openExcluir("elevaciones_laterales");expect(app.$$("#swapBody .finlist .setline").length).toBeGreaterThan(2);await mira("No volver a proponer","#swapov .ovcard");
     app.$("#swapov").classList.remove("show");app.w.clearTimer();
     const datos=app.foto(),R=app.ev("ROUTINES")[o.rutina],sin=JSON.parse(JSON.stringify(datos));["rp_session","rp_checks","rp_excluidos"].forEach(k=>{delete sin[k];});
@@ -232,6 +233,8 @@
       if(!r)throw new Error("no se ve "+que);revisar(app,r).forEach(x=>p.push(que+" · "+x));};
     try{
       tab(app,"home");await mira("Inicio");await mira("Barra inferior","#nav");
+      /* HU-84: lo plegado de Inicio (la semana pasada, los grupos), abierto */
+      app.$$("#home details").forEach(d=>{d.open=true;});expect(app.$$("#routines details").length).toBeGreaterThan(1);await mira("Inicio, desplegado");
       /* la pantalla de primera vez (HU-58) sale con el telefono vacio: tal
          cual sale y con las dos respuestas, que en casa abren el campo de
          las mancuernas. Despues, los datos de este juego como estaban */
@@ -249,12 +252,15 @@
       tab(app,"home");app.w.openRoutine(o.rutina);await mira("Rutina");
       app.w.startRoutine(o.cargado);expect(app.ev("steps[stepi].id")).toBe(o.cargado);await mira("Guiado");
       /* HU-33: la nota de hoy con sus 120 caracteres, y lo que dice debajo antes de la primera serie */
-      const nh=app.$("#notaHoy");nh.value=("Asiento en 4, respaldo en la segunda muesca, agarre neutro y "+"codos".repeat(12)).slice(0,120);nh.dispatchEvent(new app.w.Event("input"));
-      expect(app.texto("#notaPie")).toContain("no se guarda");await mira("Guiado, con la nota de hoy");
+      const nh=app.abreMas().querySelector("#notaHoy");nh.value=("Asiento en 4, respaldo en la segunda muesca, agarre neutro y "+"codos".repeat(12)).slice(0,120);nh.dispatchEvent(new app.w.Event("input"));
+      expect(app.texto("#notaPie")).toContain("no se guarda");await mira("Más, con la nota de hoy","#masov .ovcard");
+      /* HU-83: la hoja con todo abierto */
+      app.$("#masBody .exinfo").open=true;const ci=app.$("#incchip");if(ci)ci.click();const gc=app.$("#masBody .last.tap");if(gc)gc.click();await mira("Más, con todo abierto","#masov .ovcard");await app.cierraMas();
       /* HU-24: la pastilla de la ultima vez en su caso mas largo, con el nombre de otra rutina */
-      const lg=app.leer("rp_logs"),otra=Object.assign({},lg);otra[o.cargado]=[{date:"2019-01-07",k:"postura_movilidad",sets:[{w:142.5,reps:12}]}];
-      app.w.jset("rp_logs",otra);app.w.renderStep();expect(app.texto("#guided .previo")).toContain("(en ");await mira("Guiado, la última vez en otra rutina");
-      app.w.jset("rp_logs",lg||{});app.w.renderStep();
+      const lg=app.leer("rp_logs"),otra=Object.assign({},lg);otra[o.cargado]=[{date:"2019-01-07",k:"postura_movilidad",sets:[{w:142.5,reps:12},{w:142.5,reps:12}]}];
+      const conOtra=async(raiz,que,sel)=>{app.w.jset("rp_logs",otra);app.w.renderStep();if(sel)app.abreMas();expect(app.texto(raiz+" .previo")).toContain("(en ");await mira(que,sel);
+        if(sel)await app.cierraMas();app.w.jset("rp_logs",lg||{});app.w.renderStep();};
+      await conOtra("#masBody","Más, la última vez en otra rutina","#masov .ovcard");
       /* el campo ocupa el sitio de la cifra: la mas larga que puede tener
          el peso cabe entera; una mas larga se desplaza dentro (lo mira el
          stepper) */
@@ -266,7 +272,7 @@
       app.w.guidedBack();expect(!!app.$("#guided .last.corrige")).toBe(true);await mira("Guiado, corrigiendo con la flecha");
       await app.espera(320);app.calma();app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       app.w.toast(app.w.ic("trophy","sm")+" Récord en Prensa inclinada: <b>142.5 kg × 12</b>");await mira("Aviso flotante","#toast");
-      app.w.skipRest();app.calma();await mira("Guiado, segunda serie");
+      app.w.skipRest();app.calma();await mira("Guiado, segunda serie");await conOtra("#guided","Guiado, la última vez en otra rutina");
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();
       expect(app.$$("#guided .setin").length).toBeGreaterThan(0);await mira("Guiado, corrigiendo una serie");
       app.w.renderStep(true);app.w.editExNote(o.cargado);await mira("Nota fija","#planov .ovcard");app.$("#planov").classList.remove("show");
@@ -280,6 +286,8 @@
       app.$("#guided .gcount").click();await mira("Lo que queda","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");
       app.w.pideDescartar();await mira("Hoja de finalizar, descartar","#finov .ovcard");app.$("#finov").classList.remove("show");
+      /* al final con pendientes (HU-65), con sus nombres enteros */
+      app.w.alFinal();expect(app.$$("#guided .finlist .setline").length).toBeGreaterThan(1);await mira("Lo que falta, al final");
       app.w.finish();await mira("Fin de la rutina");await comentarioFin(app,mira);
       tab(app,"history");
       const h=app.leer("rp_history");
@@ -788,7 +796,7 @@
         try{for(const ancho of [360,375,390,412])for(const pct of [100,115,130]){
             await telefono(app,ancho,pct);
             app.sembrar(F.dueno);app.reiniciarMemoria();app.w.openRoutine("gym_pierna");app.w.startRoutine("prensa_inclinada");
-            app.doc.getAnimations().forEach(a=>a.finish());
+            app.quieto();
             for(const [k,ini,cual,fin] of CASOS){const que=ancho+" px al "+pct+" %, "+(k==="w"?"peso":"reps")+" desde "+ini+" con "+(cual?"+":"−")+" "+(cual?"+":"−");
               app.w.editNum(k);const i=app.$("#numin");i.value=ini;i.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Enter"}));
               const boton=()=>app.$("#l"+k).parentElement.querySelectorAll(".sq")[cual];

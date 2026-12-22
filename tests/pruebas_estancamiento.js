@@ -259,7 +259,8 @@
 
     test("en el guiado: la mitad de series, y − y + valen solo por hoy",app=>dia(app,0,()=>{
       pon(app,D({rp_deload:enMarcha}));const dosis=app.leer("rp_doses");app.w.openRoutine(K);app.w.startRoutine(PB);
-      const fila=()=>app.$("#guided .stepper.sunk").closest(".logrow"),pie=()=>txt(fila().nextElementSibling),n=()=>txt(fila().querySelector("b"));
+      /* las series se cambian en «Más», con la hoja abierta */
+      const fila=()=>app.abreMas().querySelector(".stepper.sunk"),pie=()=>txt(fila().querySelector(".serpie")),n=()=>txt(fila().querySelector("b"));
       expect(n()).toBe("2");expect(pie()).toBe("Semana de descarga: la mitad de series. Siempre: 4 series");
       app.w.gAdjSets(1);expect(n()).toBe("3");expect(pie()).toBe("Solo por hoy. Siempre: 4 series");
       app.w.gAdjSets(-1);app.w.gAdjSets(-1);expect(n()).toBe("1");
@@ -288,7 +289,7 @@
     await app.hasta(()=>app.texto("#toast").indexOf("no es una copia válida")>=0,3000,"el rechazo");
     expect(app.foto()).toEqual(antes);}
   escenario("Descarga · las notas y las rutinas que siguen igual (HU-44)",F.vacio,()=>{
-    const ult=app=>app.$$("#guided .last").map(txt).find(x=>/^La última vez/.test(x))||"";
+    const ult=app=>[...app.mas().querySelectorAll(".last")].map(txt).find(x=>/^La última vez/.test(x))||"";
     const guiado=(app,k,id)=>{app.w.openRoutine(k);app.w.startRoutine(id);};
     test("la nota escrita en descarga sale la próxima vez con su fecha, en esa semana y después; la de antes no se pierde",app=>dia(app,0,()=>{
       const l=[Object.assign(tres(9,40,9),{note:"asiento en 4"}),Object.assign(tres(3,36,8),{note:"agarre <b>neutro</b>"})];
@@ -313,8 +314,9 @@
 
     test("en descarga no se ofrece copiar el peso de la última vez, y lo elegido en el radar espera a que acabe",app=>dia(app,0,()=>{
       const L={[PB]:[tres(3,50,9)]};
-      pon(app,masa(L));guiado(app,K,PB);expect(app.$("#guided .previo")!==null).toBe(true);app.reiniciarMemoria();
-      pon(app,masa(L,{rp_deload:enMarcha}));guiado(app,K,PB);expect(app.$("#guided .previo")).toBe(null);app.reiniciarMemoria();
+      pon(app,masa(L));guiado(app,K,PB);expect(app.mas(".previo")!==null).toBe(true);app.reiniciarMemoria();
+      pon(app,masa(L,{rp_deload:enMarcha}));guiado(app,K,PB);expect(app.mas(".previo")).toBe(null);
+      app.ev("sessionLog["+JSON.stringify(PB)+"]=[{w:40,reps:9}]");app.w.renderStep(true);expect(app.$("#guided .previo")).toBe(null);app.reiniciarMemoria();
       const e=[tres(40,50,12),tres(33,50,9),tres(26,50,9),tres(16,50,9),tres(3,50,9)],r={rp_reset:{[PB]:{accion:"bajar",date:f(1),w:45,t:1}}};
       const dice=x=>{pon(app,masa({[PB]:e},Object.assign({},r,x)));tab(app,"progress");return app.$$("#progBody .salida").map(txt).join("|");};
       expect(dice({})).toContain("la próxima vez, 45 kg");expect(dice({rp_deload:enMarcha})).toContain("al acabar la descarga, 45 kg");}));
@@ -418,9 +420,9 @@
     test("tocar las series en el guiado las deja para siempre, y ahí se lee hasta cuándo dura",app=>dia(app,0,()=>{
       prog(app,D({rp_plan:plan}));elige(app,PB,TRES[1]);const n=app.w.dose(K,PB).sets;
       tab(app,"home");app.w.openRoutine(K);app.w.startRoutine(PB);
-      expect(txt(app.$("#guided"))).toContain("Una serie más hasta el 4/11");
+      expect(app.masTexto()).toContain("Una serie más hasta el 4/11");
       app.w.gAdjSets(1);expect(app.leer("rp_doses")[K]).toEqual({[PB]:{sets:n+1}});
-      expect(txt(app.$("#guided"))).not.toContain("Una serie más hasta");app.w.gResetSets();
+      expect(app.masTexto()).not.toContain("Una serie más hasta");app.w.gResetSets();
       expect((app.leer("rp_doses")||{})[K]).toBe(undefined);app.reiniciarMemoria();}));
 
     test("lo hecho antes de elegirla sigue completo: no se frena la subida por una serie que no se pidió",app=>dia(app,0,async()=>{

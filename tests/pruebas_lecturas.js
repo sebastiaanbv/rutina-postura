@@ -17,7 +17,8 @@
   /* ==== HU-35: por que esta en tu rutina ==== */
   const principales=(app,k)=>{const r=app.ev("ROUTINES")[k];return r.list.filter(id=>(r.warm||[]).indexOf(id)<0);};
   const guiado=(app,k,id)=>{app.w.openRoutine(k);app.w.startRoutine(id);};
-  const linea=app=>app.$$("#guided .porque");
+  /* va con «Cómo se hace», en «Más» (HU-83) */
+  const linea=app=>Array.from(app.mas().querySelectorAll(".porque"));
 
   escenario("Lecturas · por qué está en tu rutina (HU-35)",F.dueno,()=>{
     test("cada ejercicio de fuerza que no es calentamiento tiene su frase, y ninguna frase es de otro",app=>{
@@ -257,7 +258,7 @@
       limpio(app,lateral());app.w.renderProgress();pulsa(app);const n=app.w.progDose(EMP,EL).sets+1;
       expect(await idaYVuelta(app)).toEqual([]);expect(app.leer("rp_doses")).toEqual({gym_empuje:{elevaciones_laterales:{sets:n}}});
       app.reiniciarMemoria();oye(app);app.w.openRoutine(EMP);app.w.startRoutine(EL);
-      const v=app.$$("#guided button").find(b=>/^Volver a las sugeridas/.test(txt(b)));expect(txt(v)).toBe("Volver a las sugeridas · "+(n-1));
+      const v=Array.from(app.abreMas().querySelectorAll("button")).find(b=>/^Volver a las sugeridas/.test(txt(b)));expect(txt(v)).toBe("Volver a las sugeridas · "+(n-1));
       oye(app);app.calma();v.click();expect(app.leer("rp_doses")).toEqual({});expect(app.w.dose(EMP,EL).sets).toBe(n-1);app.reiniciarMemoria();
       limpio(app,{rp_prefs:{goal:"salud"},rp_plan:plan("salud_fuerza_b"),rp_logs:serie(8,"extension_triceps_db","salud_fuerza_b")});
       app.w.renderProgress();pulsa(app);expect(await idaYVuelta(app)).toEqual([]);

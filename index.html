@@ -117,7 +117,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     --nav-bg:rgba(255,255,255,.94); --page-grad:#ffffff;
     /* la superficie invertida. Degradado para que tenga materia y no parezca un
        agujero, y azul profundo para que el boton primario se separe de ella. */
-    --hero:linear-gradient(155deg,#141f36,#0b111d); --hero-tx:#ffffff; --hero-mut:#a8bdd6;
+    --estado:#0b111d; --hero:linear-gradient(155deg,#141f36,#0b111d); --hero-tx:#ffffff; --hero-mut:#a8bdd6;
 
     /* --- tipografía: 11 pasos, ni uno más. En rem y no en px: 1rem es la
            letra que pide el telefono (16 px de serie), asi que con la letra
@@ -181,15 +181,17 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     --nav-bg:rgba(10,16,32,.94); --page-grad:#132038;
     /* el fallo mas grande de la auditoria: el hero tenia 1,02:1 contra una
        tarjeta normal, asi que "una sola cosa manda" solo existia en tema claro */
-    --hero:linear-gradient(155deg,#1e3a8a,#152a52); --hero-tx:#f2f6fb; --hero-mut:#a8bdd6;
+    --estado:var(--bg); --hero:linear-gradient(155deg,#1e3a8a,#152a52); --hero-tx:#f2f6fb; --hero-mut:#a8bdd6;
     --sh-card:0 1px 2px rgba(0,0,0,.35), 0 10px 24px -16px rgba(0,0,0,.6);
     --sh-raised:0 8px 20px -6px rgba(96,165,250,.30);
   }
 
   /* ============================ base ============================ */
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  /* el color va ademas del degradado: es lo que enseña el rebote al pasarse del
+     borde y la franja que en iOS queda por debajo de lo pintado */
+  html{background:radial-gradient(1100px 460px at 50% -12%, var(--page-grad) 0%, var(--bg) 60%) fixed var(--bg)}
   html,body{margin:0;padding:0;color:var(--tx);
-    background:radial-gradient(1100px 460px at 50% -12%, var(--page-grad) 0%, var(--bg) 60%) fixed;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
     font-weight:var(--w-body);line-height:1.45;letter-spacing:-.01em;
     -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -206,9 +208,18 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     html{font:-apple-system-body}
     :root{--fk:.9412}
   }
-  .app{padding:0 0 calc(92px + env(safe-area-inset-bottom))}
+  /* --barra: el sitio de la navegacion al final de la pagina */
+  :root{--barra:92px}
+  .app{padding:0 0 calc(var(--barra) + env(safe-area-inset-bottom))}
+  /* instalada en un iPhone, la hora y la bateria van en blanco encima de la pagina:
+     una franja oscura del alto de esa zona, para que se lean tambien con el tema
+     claro y para que lo que se desplaza no les pase por debajo. En el resto mide 0 */
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);z-index:50;background:var(--estado)}
   .view{display:none;animation:fade var(--dur-screen) var(--ease-enter)} .view.active{display:block}
-  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0;transform:translateY(var(--sube,6px))}to{opacity:1;transform:none}}
+  /* el guiado mide justo la pantalla: entrar 6 px mas abajo la hacia desplazable
+     mientras duraba, con el boton del pulgar moviendose. Ya entra el paso */
+  #guided{--sube:0px}
   @media (prefers-reduced-motion:reduce){
     .view{animation:none}
     /* sin animation-duration, las celebraciones se colarian igual; sin los
@@ -242,7 +253,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* el filo de 1 px es lo que de verdad hace visible la tarjeta en exterior:
      el fondo contra la tarjeta solo da 1,13:1 y con sol la sombra se lava */
   .rcard,.stat,.hitem,.field,.ajgrupo,.cal,.chartcard,.ex,.day,.stepper,.daydet,.ovcard,
-  .recap,.streak,.week,.rlist,.exgroup,.dayblock{
+  .semcard,.rlist,.exgroup,.dayblock{
     background:var(--card);box-shadow:var(--sh-card);border:1px solid var(--hairline);
     border-radius:var(--r-lg)}
 
@@ -326,7 +337,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     align-items:center;justify-content:center;cursor:pointer}
   .exstart,.exadd{width:42px;height:42px;border-radius:var(--r-sm);display:flex;align-items:center;
     justify-content:center;flex:0 0 auto;cursor:pointer;font-size:var(--t-sm)}
-  .exstart{background:var(--primary-tint);color:var(--primary-ink);border:none}
+  /* toda la fila entra al ejercicio: la flecha solo lo dice, como en Inicio */
+  .exstart{width:24px;color:var(--mut);background:none;border:none}
   .exadd{background:var(--sunk);color:var(--mut);border:1px solid var(--line);font-size:var(--t-lg);font-weight:var(--w-bold)}
   .setok{background:var(--primary);color:var(--on-primary);font-size:var(--t-sm);
     border-radius:var(--r-sm);padding:6px 8px;margin-left:6px}
@@ -438,20 +450,24 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      suelta con la misma sombra: doce seguidas y ninguna destacaba. Ahora
      hay una superficie por BLOQUE y filas separadas por linea fina. */
 
-  /* la semana pasada (HU-29): superficie de tarjeta y letra pequena, para que pese
-     menos que la de hoy */
-  .recap{display:flex;flex-wrap:wrap;align-items:flex-start;margin:var(--s3) var(--gut) 0;padding:11px 0 11px 15px;
-    background:var(--card);border-radius:var(--r-md);box-shadow:var(--sh-card)}
-  .recap .tx{flex:1;min-width:0;font-size:var(--t-sm);line-height:1.5;color:var(--tx2);font-variant-numeric:tabular-nums}
-  .recap .tx b{color:var(--tx)}
+  /* HU-84: la semana entera en una tarjeta: como va, el riel de los dias y, plegada,
+     la semana pasada */
+  .semcard{margin:0 var(--gut);background:var(--card);border:1px solid var(--hairline);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
+  .semcard .hint{margin:0;padding:10px 14px;border-top:1px solid var(--line)}
+  /* lo que se abre: la fila entera, 44 px, con su flecha */
+  .recap>summary,.rgrupo>summary{list-style:none;display:flex;align-items:center;gap:var(--s3);min-height:44px;cursor:pointer}
+  .recap>summary::-webkit-details-marker,.rgrupo>summary::-webkit-details-marker{display:none}
+  .recap>summary:after,.rgrupo>summary:after{content:"";flex:0 0 auto;margin:0 4px 0 auto;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);
+    transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--dur-tap) var(--ease-std)}
+  .recap[open]>summary:after,.rgrupo[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}
+  .recap{border-top:1px solid var(--line);padding:0 14px;font-size:var(--t-sm);line-height:1.5;color:var(--tx2);font-variant-numeric:tabular-nums}
+  .recap summary b{font-weight:var(--w-semi);color:var(--tx)}
   .recap p{margin:3px 0 0;font-size:var(--t-xs);color:var(--mut)}
-  .recap .comp{flex:1 0 100%}
-  .recap .x{flex:none;width:44px;height:44px;margin:-11px 0;border:none;background:none;color:var(--mut);cursor:pointer;
-    display:inline-flex;align-items:center;justify-content:center}
+  .recap .comp{display:flex;flex-wrap:wrap;gap:var(--s2);padding:var(--s2) 0 var(--s3)} .recap .comp .minibtn{margin:0;min-height:44px}
 
   /* racha: una linea en vez de tres tarjetones */
-  .streak{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:var(--s3) var(--gut) 0;
-    padding:13px 15px;background:var(--card);border-radius:var(--r-md);box-shadow:var(--sh-card)}
+  .streak{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;padding:11px 14px}
+  .streak .rch{display:inline-flex;align-items:center;gap:6px}
   .streak .fl{color:var(--energy);display:flex;align-items:center}
   .streak .n{font-size:var(--t-title);font-weight:var(--w-bold);line-height:1;letter-spacing:-.5px;
     font-variant-numeric:tabular-nums}
@@ -460,8 +476,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .streak.sube .fl .ic{animation:latido var(--dur-pop) var(--ease-spring)}
   .streak.sube .n{animation:stageIn var(--dur-pop) var(--ease-enter)}
   @keyframes latido{50%{transform:scale(1.25)}}
-  .streak .wkring{display:inline-flex;vertical-align:-8px;margin-right:5px}
-  .streak .rt b{color:var(--tx);font-variant-numeric:tabular-nums}
+  .streak .wkring{display:inline-flex}
   /* barra de sobrecarga: la franja marca lo esperable, no el 100% */
   .ovbar{position:relative;height:8px;border-radius:var(--r-pill);background:var(--sunk);
     margin-top:9px;overflow:hidden}
@@ -472,20 +487,17 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     transition:transform var(--dur-bar) var(--ease-std)}
   .ovbar u{position:absolute;top:0;height:100%;border-left:1px dashed var(--line2);
     border-right:1px dashed var(--line2);text-decoration:none}
-  .streak .rt{margin-left:auto;font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-med);text-align:right;line-height:1.35}
-  .streak .rt b{color:var(--tx2);font-weight:var(--w-bold);font-variant-numeric:tabular-nums}
+  /* esta semana primero, que es la pregunta; la racha, al otro lado */
+  .streak .rt{display:inline-flex;align-items:center;gap:var(--s2);margin-right:auto;font-size:var(--t-sm);color:var(--tx2);font-weight:var(--w-med);line-height:1.35}
+  .streak .rt b{color:var(--tx);font-weight:var(--w-bold);font-variant-numeric:tabular-nums}
   /* v36: con objetivo salud, segunda fila de la misma tarjeta con los dias de
-     postura. rt crece desde 0 para que la fila de arriba no salte a dos
-     lineas por culpa de la de abajo */
-  .streak .rt{flex:1 1 0}
-  .streak .stpost{flex:1 0 100%;border-top:1px solid var(--line);padding-top:9px;
+     postura */
+  .streak .stpost{flex:1 0 100%;
     font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-med)}
   .streak .stpost b{color:var(--tx2);font-weight:var(--w-bold);font-variant-numeric:tabular-nums}
 
   /* la semana pasa de siete tarjetas a un riel */
-  .week{display:flex;margin:var(--s3) var(--gut) 0;background:var(--card);
-    border-radius:var(--r-md);box-shadow:var(--sh-card);overflow:hidden;padding:0;gap:0;
-    container-type:inline-size}
+  .week{display:flex;border-top:1px solid var(--line);container-type:inline-size}
   .week .day{flex:1;min-width:0;border-radius:0;box-shadow:none;background:none;border:none;
     border-left:1px solid var(--line);padding:10px 2px 9px}
   .week .day:first-child{border-left:none}
@@ -496,8 +508,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rlist{margin:0 var(--gut) var(--s4);background:var(--card);border-radius:var(--r-lg);
     box-shadow:var(--sh-card);overflow:hidden}
   .rlist .rcard{margin:0;border-radius:0;box-shadow:none;background:none;
-    border:none;border-top:1px solid var(--line);padding:13px 14px}
+    border:none;border-top:1px solid var(--line)}
   .rlist .rcard:first-child{border-top:none}
+  .rlist>*+*{border-top:1px solid var(--line)}
+  .rgrupo>summary,.rlist .rcard{padding:9px 14px;gap:var(--s3)}
+  .rgrupo>summary .t{flex:1;min-width:0}
+  .rgrupo .rcard{background:var(--sunk)}
 
   /* anillo de avance de la rutina */
   /* 46/14 em son los 46 px de siempre con la letra de serie; con la letra
@@ -511,8 +527,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* ejercicios: una superficie por bloque y filas dentro */
   .exgroup{margin:0 0 var(--s3);background:var(--card);border-radius:var(--r-lg);
     box-shadow:var(--sh-card);overflow:hidden;container-type:inline-size}
-  /* La columna del nombre es lo que sobra de la fila: 175 px fijos (circulo,
-     miniatura, boton, huecos y relleno), 205 en la fila "siguiente" con su
+  /* La columna del nombre es lo que sobra de la fila: 157 px fijos (circulo,
+     miniatura, flecha, huecos y relleno), 187 en la fila "siguiente" con su
      figura de 76. Las consultas van en em del propio bloque, asi que miden
      ancho y tamaño de letra a la vez.
      - La figura grande vuelve a 46 px cuando no deja ni los 7 em de
@@ -521,7 +537,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      - Con poco ancho PARA la letra que hay (por debajo de 20 em: 320 a 390 px
        con la letra al 130 %) las figuras se van y el nombre gana 57 px. Con la
        letra de serie no salta nunca: haria falta una pantalla de 312 px o menos. */
-  @container (max-width:calc(205px + 7em)){.ex .diag.big{width:46px;height:46px;padding:5px;border-radius:var(--r-sm)}}
+  @container (max-width:calc(187px + 7em)){.ex .diag.big{width:46px;height:46px;padding:5px;border-radius:var(--r-sm)}}
   @container (max-width:20em){.ex .diag{display:none}}
   .exgroup .blockt{margin:0;padding:10px 14px;background:var(--sunk);
     border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
@@ -538,16 +554,17 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .blockt .btit{display:inline-flex;align-items:center;gap:6px;margin-right:auto}
   .blockt .badge{text-transform:none;letter-spacing:.2px}
   /* la fila: nombre, objetivo de hoy y como mucho una etiqueta. La etiqueta
-     va en la linea del objetivo si caben las dos; si no, debajo. La zona solo
-     si cabe en la linea del objetivo (zonasQueCaben) */
+     va en la linea del objetivo si caben las dos; si no, debajo. El musculo no
+     sale aqui (HU-83): lo dice la figura y, dentro, la serie */
   .ex .exl{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s2);row-gap:4px;margin-top:3px}
   .ex .exl .meta{margin-top:0;min-width:0}
   .ex .exl .badges{margin-top:0}
-  .ex .zn.fuera{display:none}
+  .ex .chip[role=button]{padding:2px 0;border:none;background:none;color:var(--primary-ink)}
+  .bnota{padding:var(--s2) 14px;font-size:var(--t-sm);line-height:1.35;color:var(--mut);border-bottom:1px solid var(--line)}
   /* lo hecho encoge: la pantalla se acorta segun avanzas */
   .ex.checked .exl{display:none}
   .ex.checked .diag{opacity:.4}
-  .ex .top{padding:11px 13px}
+  .ex .top{padding:9px 13px}
 
   /* ======================= momentos =======================
      Nada dura mas de medio segundo: una celebracion que se disfruta la
@@ -656,9 +673,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .doneprs{margin:var(--s4) 0 0;text-align:left}
   .doneprs .h{font-size:var(--t-2xs);font-weight:var(--w-bold);color:var(--energy-ink);
     text-transform:uppercase;letter-spacing:1.1px;display:flex;align-items:center;gap:6px;margin-bottom:var(--s2)}
-  .doneprs .r{display:flex;align-items:center;gap:10px;font-size:var(--t-sm);padding:9px 12px;background:var(--energy-tint);
+  .doneprs .r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:var(--t-sm);padding:9px 12px;background:var(--energy-tint);
     border-radius:var(--r-sm);margin-bottom:6px;color:var(--energy-ink);font-weight:var(--w-semi)}
-  .doneprs .r b{margin-left:auto;font-variant-numeric:tabular-nums}
+  .doneprs .r b{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
   /* que se supero (v36): mismo rotulo que la etiqueta de la serie */
   .doneprs .r .k{display:block;margin-top:2px;font-size:var(--t-2xs);font-weight:var(--w-bold);
     text-transform:uppercase;letter-spacing:.6px}
@@ -709,8 +726,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
 
   /* =========================== INICIO =========================== */
-  .head{padding:calc(20px + env(safe-area-inset-top)) var(--gut) 2px;display:flex;align-items:center;gap:var(--s3)}
-  .head img{width:42px;height:42px;border-radius:var(--r-sm)}
+  .head{padding:calc(14px + env(safe-area-inset-top)) var(--gut) 0;display:flex;align-items:center;gap:var(--s3)}
+  .head img{width:38px;height:38px;border-radius:var(--r-sm)}
   .head .sub{color:var(--mut);font-size:var(--t-sm);margin-top:2px}
   .install{display:none;margin:var(--s3) var(--gut) 0;background:var(--accent-tint);
     border-radius:var(--r-md);padding:12px 14px;font-size:var(--t-sm);align-items:center;gap:var(--s2);
@@ -719,7 +736,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     border-radius:var(--r-sm);padding:9px 13px;font-size:var(--t-sm)}
 
   /* tarjeta HOY: invertida, ancla visual de la pantalla */
-  .today{margin:var(--s4) var(--gut) var(--s1);background:var(--hero);border:none;
+  .today{margin:var(--s3) var(--gut) 0;background:var(--hero);border:none;
     border-radius:var(--r-xl);padding:18px;box-shadow:var(--sh-card);container-type:inline-size}
   .today .kick{color:var(--hero-accent)}
   .today .tt{color:var(--hero-tx);font-size:var(--t-display);font-weight:var(--w-bold);
@@ -735,9 +752,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .today>.tlink{display:block;width:100%;margin:var(--s1) 0 -10px}   /* sin mas enlaces al lado («Listo por hoy») */
   /* HU-69: a donde llevan los enlaces y el dia del calendario. Al ponerse a la
      vista dejan sitio a la barra de abajo, que va fija encima de la pagina */
-  #weekCard,#calDay{scroll-margin:var(--s4) 0 calc(92px + env(safe-area-inset-bottom))}
+  #weekCard,#calDay{scroll-margin:var(--s4) 0 calc(var(--barra) + env(safe-area-inset-bottom))}
 
-  .wkhead{display:flex;align-items:baseline;justify-content:space-between;padding:var(--s5) var(--gut) 0}
   /* aqui habia una segunda declaracion de .week, de antes del rediseno, que
      ganaba en gap y padding y dejaba el riel con 32 px de inset lateral: 16 de
      margen mas 16 de padding. Eso rompia la regla del margen unico, que dice
@@ -770,13 +786,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rcard{margin:0 var(--gut) var(--s2);padding:14px;display:flex;gap:13px;
     align-items:center;cursor:pointer;transition:transform var(--dur-tap) var(--ease-std);border-radius:var(--r-lg)}
   .rcard:active{transform:scale(.99)}
-  .rcard .em{width:48px;height:48px;border-radius:var(--r-md);display:flex;align-items:center;
+  .rcard .em,.rgrupo .em{width:40px;height:40px;border-radius:var(--r-sm);display:flex;align-items:center;
     justify-content:center;font-size:var(--t-title);flex:0 0 auto;background:var(--primary-tint);color:var(--primary-ink)}
-  .rcard .em.n{background:var(--accent-tint);color:var(--accent-ink)}
-  .rcard .em.g{background:var(--load-tint);color:var(--load-ink)}
+  .rcard .em.n,.rgrupo .em.n{background:var(--accent-tint);color:var(--accent-ink)}
+  .rcard .em.g,.rgrupo .em.g{background:var(--load-tint);color:var(--load-ink)}
   .rcard .t{flex:1;min-width:0}
-  .rcard .nm{font-weight:var(--w-semi);font-size:var(--t-lead);letter-spacing:-.2px}
-  .rcard .ds{color:var(--mut);font-size:var(--t-sm);margin-top:3px;line-height:1.35}
+  .rcard .nm,.rgrupo .nm{margin:0;font-weight:var(--w-semi);font-size:var(--t-lead);letter-spacing:-.2px}
+  .rcard .ds,.rgrupo .ds{color:var(--mut);font-size:var(--t-sm);margin-top:3px;line-height:1.35}
   .rcard .go{color:var(--line2);font-size:var(--t-lg);display:flex;align-items:center}
   .rcard .rt{font-size:var(--t-sm);color:var(--mut);font-weight:var(--w-semi);
     font-variant-numeric:tabular-nums;flex:0 0 auto;margin-right:2px}
@@ -796,7 +812,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      320 px, dejaba "Colgado con…" y partia "Caminadora" sin aviso. Una palabra
      que no cabe se parte con guion donde el idioma lo permite. */
   .ex .nm{font-weight:var(--w-semi);font-size:var(--t-lead);line-height:1.2;letter-spacing:-.2px;
-    overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+    overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:10}
   .ex .meta{color:var(--mut);font-size:var(--t-sm);margin-top:3px}
   .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
   /* la miniatura de 46 px era ilegible por aritmetica: el SVG mide ~255
@@ -892,8 +908,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* barra inferior de acción */
   .cta{position:sticky;bottom:0;padding:var(--s3) var(--gut) calc(var(--s3) + env(safe-area-inset-bottom));
     background:linear-gradient(0deg,var(--bg) 62%,transparent)}
-  .cta2{display:flex;flex-direction:column;gap:var(--s2)}
-  .ctanote{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--primary-ink);text-align:center}
+  /* en una fila mientras quepan: la segunda no roba 60 px a la lista */
+  .cta2{display:flex;flex-wrap:wrap;gap:var(--s2)}
+  .cta2 .btn{width:auto;flex:3 1 auto} .cta2 .btn.sec{flex:1 1 auto}
+  .ctanote{flex:1 0 100%;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--primary-ink);text-align:center}
 
   /* ========================= MODO GUIADO ========================= */
   /* HU-25: la pantalla ocupa al menos todo el alto y la accion va al final, en
@@ -902,11 +920,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      de navegacion (.app), que aqui no esta: al llegar al final del
      desplazamiento subia el boton 92 px */
   #guided.active{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
-    margin-bottom:calc(-92px - env(safe-area-inset-bottom))}
+    margin-bottom:calc(-1*var(--barra) - env(safe-area-inset-bottom))}
   #guided>.stage,#guided>.done{flex:1 0 auto}
   .gpie{position:sticky;bottom:0;z-index:5;background:var(--bg);
     padding:var(--s2) var(--gut) calc(var(--s3) + env(safe-area-inset-bottom))}
-  .gpie:before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--s3);
+  .gpie:before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--s2);
     background:linear-gradient(0deg,var(--bg),transparent);pointer-events:none}
   .gpie .gbtn{margin-top:0}
   /* con el teclado, el control que recibe el foco (y el campo del peso) sube
@@ -927,14 +945,44 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gcount{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-bold);font-family:inherit;
     background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;
     border-radius:var(--r-sm);text-decoration:underline dotted;text-underline-offset:3px}
-  .stage{padding:var(--s2) var(--gut) var(--s6)}
+  /* HU-83: la serie entera en una pantalla de telefono, sin desplazar. La figura
+     se queda con el alto que sobra (nunca menos de 100 px, o 60 con letra grande):
+     con mas letra, mas series o menos pantalla cede ella, y solo despues se desplaza
+     la pagina */
+  #guided>.stage{display:flex;flex-direction:column}
+  .stage{padding:var(--s1) var(--gut) var(--s2);gap:var(--s2)}
+  .gserie{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) 10px}
+  .gserie .zonatag{margin:0}
+  .gnota{display:flex;gap:6px;margin-top:var(--s1);font-size:var(--t-sm);line-height:1.35;color:var(--tx2);overflow-wrap:anywhere}
+  .gnota:empty{display:none} .gnota .ic{margin-top:3px;color:var(--mut)}
+  .gver{position:relative;display:block;width:100%;flex:1 1 0;min-height:max(60px,calc(228px - 8rem));max-height:56vh;max-height:56dvh;padding:0;overflow:hidden;container-type:size;
+    background:var(--diagram-bg);border:1px solid var(--line);border-radius:var(--r-md);color:var(--mut);font:inherit}
+  .gver[onclick]{cursor:pointer}
+  /* absoluta: el alto de la figura lo pone la caja y no al reves. Con la caja
+     baja, el rotulo se queda en su icono y la figura usa todo el alto */
+  .gvf{position:absolute;inset:var(--s3) var(--s4) 30px;display:flex;align-items:center;justify-content:center}
+  .gver:not([onclick]) .gvf{bottom:var(--s3)}
+  @container (max-height:190px){.gvf{inset:var(--s2) var(--s4)} .gvl b{display:none}}
+  .gvf svg{height:100%;width:auto;max-width:100%}
+  .gvl{position:absolute;right:0;bottom:0;display:inline-flex;align-items:flex-end;justify-content:flex-end;gap:4px;min-width:44px;min-height:44px;
+    padding:0 10px 7px;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-xs);cursor:pointer}
+  .gvl b{font-weight:var(--w-semi)}
+  .gctl{display:flex;flex-direction:column;gap:var(--s2)}
+  /* la linea de ayuda: texto y nada mas; lo que hay detras, en «Más» */
+  .gayuda,#guided .previo{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:44px;margin:0;padding:3px 2px;
+    background:none;border:none;border-radius:var(--r-sm);color:var(--tx2);font:inherit;font-size:var(--t-base);font-weight:var(--w-med);
+    line-height:1.35;text-align:left;cursor:pointer}
+  .gayuda span{flex:1;min-width:0} .gayuda .ic{color:var(--primary-ink);flex:0 0 auto} .gayuda .ic:last-child{color:var(--mut)}
+  .gacc{display:flex;flex-wrap:wrap;gap:var(--s2)}
+  .gacc .minibtn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin:0;padding:6px 12px}
+  .gacc .exact{color:var(--primary-ink)}
+  .ghoy{text-align:center;margin:0}
   /* la serie manda: pastilla en vez de linea de texto */
   .setlab{display:inline-flex;align-items:center;gap:6px;background:var(--primary-tint);
     color:var(--primary-ink);padding:6px 13px;border-radius:var(--r-pill);
     font-size:var(--t-xs);font-weight:var(--w-bold);letter-spacing:1.1px;
-    text-transform:uppercase;margin-top:var(--s2)}
-  /* la ficha de como se hace baja al final y se pliega: durante la serie
-     estorba, y a partir de la tercera vez ya no hace falta leerla */
+    text-transform:uppercase}
+  /* la ficha de como se hace cierra «Más», plegada desde la tercera vez */
   .exinfo{margin-top:var(--s5);border-top:1px solid var(--line)}
   .exinfo>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;
     font-size:var(--t-xs);font-weight:var(--w-bold);color:var(--mut);padding:14px 0 10px;
@@ -946,7 +994,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exinfo[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}
   .exinfo-b{padding-bottom:var(--s2)}
   .exname{font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.9px;
-    margin:10px 0 var(--s4);line-height:1.1;text-wrap:balance}
+    margin:6px 0 0;line-height:1.1;text-wrap:balance}
   /* ============ la ficha: texto · figura · mapa ============
      Tres piezas en 307 px utiles (343 menos 2x18 de relleno). El reparto esta
      calculado, no tanteado, y suma exacto:
@@ -1075,7 +1123,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      hacian crecer el boton 60; anclado abajo (HU-25) saltaba hacia arriba */
   .gbtn.go.done{background:var(--primary2);transform:scale(.985);pointer-events:none;padding:var(--s2) var(--s3)}
   /* el descanso: pantalla propia, con el mismo anillo que el sosten */
-  .stage.isrest{padding-top:var(--s5)}
+  .stage.isrest{padding-top:var(--s2)}
+  .gsig{flex:1 1 auto;display:flex;flex-direction:column}
   .ring #arc,.ring #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
   .ring.rest .val b{font-size:var(--t-mega);letter-spacing:-2px;color:var(--energy-ink)}
   .ring.rest.last .val b{color:var(--energy-strong)}
@@ -1087,7 +1136,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ring.rest.end svg{animation:destello var(--dur-tick) linear}
   @keyframes destello{50%{opacity:.35}}
   .nextup{text-align:center;font-size:var(--t-sm);font-weight:var(--w-semi);
-    color:var(--mut);margin:var(--s3) 0 var(--s1)}
+    color:var(--mut);margin:var(--s1) 0 var(--s2)}
+  .gsig .nextup{font-size:var(--t-md);color:var(--tx2)} .gsig .nextup b{color:var(--tx);font-weight:var(--w-bold);display:inline-block}
   /* cada paso del guiado entra con un gesto corto en vez de aparecer de golpe */
   .stage{animation:stageIn var(--dur-tap) var(--ease-enter)}
   @keyframes stageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -1102,11 +1152,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .videobox.vert .ratio{padding-top:177.78%}
   .ytlink{display:inline-block;color:var(--accent-ink);font-size:var(--t-sm);
     margin:var(--s2) 2px 0;text-decoration:none;font-weight:var(--w-med)}
-  .target{text-align:center;font-size:var(--t-lg);font-weight:var(--w-bold);margin:var(--s5) 0 var(--s1)}
+  .target{text-align:center;font-size:var(--t-xl);font-weight:var(--w-bold);margin:var(--s3) 0}
   .target small{display:block;color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-med);margin-top:var(--s1)}
 
   /* steppers: el ancla visual de la pantalla */
-  .logrow{display:flex;gap:var(--s2);margin-top:var(--s1)}
+  .logrow{display:flex;gap:var(--s2)}
   /* los botones miden 48 (HU-25) y no 42: los 6 px salen del relleno de los
      lados y de abajo, y ni la fila crece ni la cifra pierde sitio. Mantener
      pulsado no selecciona la cifra ni abre el menu del telefono */
@@ -1154,6 +1204,20 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #cifraRef{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;
     container-type:normal;padding:0;width:max-content}
   #cifraRef .row b{flex:none}
+  .massec{display:flex;flex-direction:column;gap:var(--s2);padding-bottom:var(--s3)}
+  #masBody .massec>*{margin:0} #masBody .massec>.blockt{margin:var(--s2) 2px 0}
+  #masBody .exinfo{margin-top:0} #masBody .exname{white-space:normal}
+  /* las series, en una fila: que se ajusta y de donde sale a la izquierda, − 4 + a la derecha */
+  #masBody .stepper.sunk{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--s3);padding:var(--s2) var(--s2) var(--s2) var(--s3);border-radius:var(--r-sm)}
+  #masBody .stepper.sunk .lab{text-align:left;align-self:end}
+  #masBody .stepper.sunk .row{grid-column:2;grid-row:1/3;margin:0;width:10rem}
+  .serpie{align-self:start;font-size:var(--t-sm);line-height:1.35;color:var(--mut)}
+  #masBody .stepper.sunk .minibtn{grid-column:1/-1;margin:var(--s2) 0 0}
+  /* sin sitio para las dos columnas (320 px, letra grande), los botones debajo */
+  #masBody{container-type:inline-size} #masBody .stepper.sunk{container-type:normal}
+  @container (max-width:19em){#masBody .stepper.sunk{grid-template-columns:1fr}
+    #masBody .stepper.sunk .row{grid-column:1;grid-row:auto;order:1;width:auto;max-width:14rem} #masBody .stepper.sunk .minibtn{order:2}}
+  #masBody .incchip{width:100%;min-height:44px;padding:9px 12px;border-radius:var(--r-sm);font-size:var(--t-sm);text-align:left}
   .last{margin:var(--s3) 0 var(--s1)}
   .last.tap{cursor:pointer}
   .last b{color:var(--tx);font-weight:var(--w-bold)}
@@ -1163,11 +1227,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     font-size:var(--t-sm);font-weight:var(--w-med);line-height:1.35;text-wrap:balance;cursor:pointer}
   .previo b{color:var(--tx);font-weight:var(--w-bold);display:inline-block;max-width:100%}
   .previo u{color:var(--primary-ink);font-weight:var(--w-bold);text-decoration:none}
-  .rirrow+.qwhy,.qwhy+.warmup{margin-top:var(--s2)}
   .gchart{margin:var(--s2) 0 0;display:none}
   .gchart.show{display:block}
-  .sets{margin:var(--s3) 0 var(--s2);display:flex;flex-direction:column;gap:6px}
+  /* las de hoy, de dos en dos si caben: con el numero basta para saber cual es. La
+     que se corrige y la del record, enteras */
+  .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.6rem),1fr));gap:6px}
   .sets:empty{display:none}
+  .sets>.hueco,.sets>.pr,.sets>[data-editing]{grid-column:1/-1}
+  #guided .sets .np{display:none} #guided .sets .n{min-width:0}
   /* 8 px del borde y los 8 que el paso recien pintado aun baja (stageIn) */
   .hueco{flex:0 0 auto;scroll-margin-top:calc(2*var(--s2) + env(safe-area-inset-top))}
   .setline{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);padding:9px 11px}
@@ -1190,7 +1257,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .setline .ck~.del{margin-left:var(--s2)}
 
   /* temporizadores */
-  .ring{position:relative;width:200px;height:200px;margin:var(--s4) auto 0}
+  .ring{position:relative;width:200px;height:200px;margin:var(--s1) auto 0}
   .ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
   .ring .val b{font-size:var(--t-mega);font-weight:var(--w-bold)}
   .ring .val span{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-med);margin-top:2px}
@@ -1203,14 +1270,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .timer{font-size:var(--t-mega);font-weight:var(--w-bold);text-align:center;margin:var(--s5) 0 var(--s1)}
 
   /* pantalla final */
-  .done{text-align:center;padding:46px var(--s5)}
+  .done{text-align:center;padding:calc(var(--s6) + env(safe-area-inset-top)) var(--s5) 46px}
   .gtop+.done{padding-top:var(--s3)}
   .done h2{font-size:var(--t-xl);margin:var(--s3) 0 var(--s1);font-weight:var(--w-bold);letter-spacing:-.6px}
   .done .big{font-size:var(--t-mega);font-weight:var(--w-bold);color:var(--primary-ink);margin:var(--s4) 0 0}
   /* HU-65: «Volver al inicio» siempre a la vista, con records o sin ellos */
   .donepie{position:sticky;bottom:0;padding:var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom));
-    background:linear-gradient(0deg,var(--bg) 62%,transparent)}
+    background:linear-gradient(0deg,var(--bg) calc(100% - var(--s3)),transparent)}
   .done+.donepie{margin-top:calc(-1*var(--s6))}
+  .donepie.dos{display:flex;flex-wrap:wrap;gap:var(--s2)} .donepie.dos .gbtn{width:auto;margin:0;flex:1 1 auto} .donepie.dos .go{flex-grow:2}
   .gbtn.fin.rojo{color:var(--danger-ink)}
   .quedalist{display:flex;flex-direction:column;gap:var(--s2);margin:0 0 var(--s3)}
   .semaviso{margin:var(--s3) 0}
@@ -1532,16 +1600,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hoja.show::before{opacity:1;transition:opacity var(--dur-sheet-in) var(--ease-enter)}
   .hoja.show .ovcard{transform:none;transition:transform var(--dur-sheet-in) var(--ease-enter)}
   .ovcard{width:100%;max-width:540px;overflow:hidden;border-radius:var(--r-md)}
-  #planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
-    max-width:600px;max-height:84vh;overflow:auto}
-  #finov .ovcard{max-height:88vh}
+  #masov .ovcard,#planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
+    max-width:600px;max-height:84vh;max-height:84dvh;overflow:auto}
+  #finov .ovcard{max-height:88vh;max-height:88dvh}
   .ovhead{display:flex;align-items:center;gap:var(--s3);padding:14px;border-bottom:1px solid var(--line)}
   .ovhead .t{font-weight:var(--w-bold);font-size:var(--t-md);flex:1;overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap}
   /* la hoja de conflicto (HU-63) pone ahi "Tienes <rutina> a medias": cortado,
      se perdia justo "a medias". Los demas titulos de esta hoja son cortos.
      «No volver a proponer» (HU-18) no cabia a 320 px con la letra grande */
-  #planTitle,#swapTitle{white-space:normal}
+  #planTitle,#swapTitle,#masTitle{white-space:normal}
   .ovhead .x{cursor:pointer;font-size:var(--t-lg);color:var(--mut);width:40px;height:40px;
     display:flex;align-items:center;justify-content:center}
   .planbody{padding:var(--s3) var(--s3) calc(var(--s4) + env(safe-area-inset-bottom));
@@ -1553,7 +1621,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ovpie{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);
     margin-top:calc(-1*env(safe-area-inset-bottom));padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom))}
   .planbody:has(.btn.sec:not(.hace))+.ovpie{display:none}
-  #planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   /* la hoja de conflicto nombra dos rutinas en un boton: puede ir a dos lineas */
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
   .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;
@@ -1676,16 +1744,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* «142.5» entero a 320 px con la letra al 130 % */
   .cxf .sefrow input{padding-left:6px;padding-right:4px}
   .sefrow .minibtn{height:46px;display:flex;align-items:center;justify-content:center;padding:0}
-  .bknag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:var(--s3) var(--gut);padding:12px 14px;
+  .bknag{display:flex;align-items:center;gap:var(--s2) 10px;margin:var(--s3) var(--gut) 0;padding:var(--s2) var(--s2) var(--s2) 14px;
     border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:var(--t-sm);line-height:1.45}
-  .bknag .minibtn{margin-top:0}
+  .bknag>div{flex:1 1 0;min-width:0} .bknag .minibtn{margin-top:0;flex:0 0 auto}
   .minibtn.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
   .exnote{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 0;padding:9px 12px;
     border-radius:var(--r-sm);background:var(--sunk);color:var(--tx);font:inherit;font-size:var(--t-sm);
     border:1px solid var(--line);cursor:pointer;text-align:left}
   .exnote u{color:var(--primary-ink);font-weight:var(--w-bold);text-decoration:none;font-size:var(--t-xs)}
   .exnote.add{color:var(--mut);border-style:dashed;background:transparent}
-  .rirrow{display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-size:var(--t-sm);color:var(--mut);font-weight:var(--w-semi)}
+  .rirrow{display:flex;align-items:center;gap:6px;min-height:44px;font-size:var(--t-sm);color:var(--mut);font-weight:var(--w-semi)}
   .rirrow span{flex:1}
   .rirb{min-width:44px;height:36px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card2);
     color:var(--tx);font:inherit;font-weight:var(--w-bold);cursor:pointer}
@@ -1693,7 +1761,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* HU-66: la pregunta en su linea si no cabe al lado de los cuatro botones */
   .rirrow{flex-wrap:wrap;row-gap:6px}
   .rirrow span{flex:1 1 9em}
-  .rirrow small{font-weight:var(--w-med)}
+  .rirrow small{font-weight:var(--w-med);white-space:nowrap}
   .rirbs{display:flex;gap:6px;margin-left:auto}
   .notatxt{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:var(--t-campo);color:var(--tx);
     background:var(--card2);border:1px solid var(--ctl-line);border-radius:var(--r-md);padding:10px 12px;margin:0 0 var(--s3);resize:vertical}
@@ -1795,7 +1863,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .subttl{margin:0 var(--gut) var(--s1);font-size:var(--t-sm);color:var(--mut)}
   .menost{margin:var(--s1) 0}
   .hint{margin:0 var(--gut) var(--s2);font-size:var(--t-xs);color:var(--mut);line-height:1.45}
-  .week + .hint{margin-top:var(--s2)}
   .planbody .hint{margin:0 2px var(--s1);font-size:var(--t-sm)}
   .finhead{font-size:var(--t-sm);color:var(--mut);margin:0 0 var(--s3)}
   .donesub{font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
@@ -1807,9 +1874,76 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   :focus-visible{outline:2px solid var(--foco);outline-offset:2px}
   .toast,.today,.heroP{--foco:var(--hero-accent)}
   /* pegados al borde de una caja que recorta: el contorno, por dentro */
-  .week .day:focus-visible,.rlist .rcard:focus-visible,.ajfila:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
+  .week .day:focus-visible,.rlist :is(.rcard,summary):focus-visible,.recap summary:focus-visible,.gvl:focus-visible,.ajfila:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
   /* lo que enfoca la app para que el lector empiece ahi no es un control */
   [tabindex="-1"]:not([role="tab"]):focus-visible{outline:none}
+  /* ==================== PANTALLA ANCHA (HU-84) ====================
+     Tableta, ordenador y telefono tumbado. La barra de abajo pasa a riel a la
+     izquierda; Inicio, la rutina y el guiado usan el ancho en dos columnas, y lo que
+     se lee de corrido (Calendario, Progreso, Ajustes) sigue en una de 600 px. Va al
+     final para ganar a las reglas de telefono sin subir de peso */
+  @media (min-width:640px){
+    :root{--barra:var(--s5);--riel:calc(5.5rem + env(safe-area-inset-left))}
+    body{max-width:none}
+    .view{max-width:600px;margin-inline:auto}
+    #home,#routine,#guided{max-width:1040px}
+    .app{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+    .app:has(+.nav:not(.hide)){padding-left:var(--riel)}
+    /* Inicio: hoy y, a su lado, la semana */
+    #home.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto 1fr;align-items:start}
+    #home>.head,#home>.install{grid-column:1/-1}
+    #todayCard{grid-area:3/1} #home>.hlado{grid-area:3/2/5/3} #routines{grid-area:4/1}
+    #home .today,#home .semcard{margin-top:0} #home>.hlado>.grouptitle{margin-top:var(--s3)} #todayCard{padding-top:var(--s3)}
+    .nav{right:auto;top:0;width:var(--riel);max-width:none;margin:0;flex-direction:column;justify-content:center;gap:var(--s2);
+      border-top:none;border-right:1px solid var(--line);
+      padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom) calc(6px + env(safe-area-inset-left))}
+    .nav .tab{flex:0 0 auto;margin:0;padding:10px 2px}
+    .toast{bottom:calc(var(--s5) + env(safe-area-inset-bottom))}
+    /* las hojas, en medio de la pantalla: abajo del todo quedan lejos de lo que se
+       acaba de tocar. En un telefono tumbado siguen abajo, con todo el alto */
+    #masov .ovcard,#planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{max-height:calc(100dvh - var(--s4))}
+  }
+  @media (min-width:640px) and (min-height:600px){
+    .hoja{align-items:center}
+    .hoja .ovcard{transform:translateY(100dvh)}
+    #masov .ovcard,#planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl);max-height:84dvh}
+  }
+  /* la lista, en dos columnas de bloques enteros */
+  @media (min-width:800px){
+    .exwrap{columns:2;column-gap:var(--s4)}
+    .exwrap>*{break-inside:avoid}
+  }
+  /* el guiado: la figura a la izquierda, entera, y lo que se toca a la derecha, con
+     la accion debajo. De pie, una tableta se queda en una columna, que la figura ya
+     sale grande */
+  @media (min-width:640px) and (orientation:landscape){
+    #guided.active:has(>.stage){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);column-gap:var(--s4);
+      grid-template-rows:auto auto auto minmax(auto,1fr) auto;padding-inline:var(--gut)}
+    /* el aviso, sobre la figura: a la derecha esta todo lo que se toca */
+    body:has(#guided.active>.stage) .toast{left:max(env(safe-area-inset-left),(100vw - 1040px)/2);right:50%;max-width:min(44vw,31rem)}
+    #guided>.gtop,#guided>.gpista{grid-column:1/-1;margin-inline:0;padding-inline:0}
+    #guided>.gtop{margin-bottom:calc(-1*var(--s1))}
+    #guided>.stage{display:contents}
+    #guided .stage>*{animation:stageIn var(--dur-tap) var(--ease-enter)}
+    #guided .gcab{grid-area:3/1}
+    #guided .gctl{grid-area:3/2/5/3;align-self:end;padding-bottom:var(--s2)}
+    #guided .stage>.gver{grid-area:4/1/6/2;position:sticky;top:var(--s2);max-height:calc(100dvh - 10rem);min-height:112px;
+      margin:var(--s2) 0 calc(var(--s3) + env(safe-area-inset-bottom))}
+    #guided .gsig{grid-area:3/1/6/2;margin:0 0 calc(var(--s3) + env(safe-area-inset-bottom))}
+    #guided .gsig .gver{max-height:none}
+    #guided .stage.isrest .gctl{align-self:center}
+    #guided>.gpie{grid-area:5/2;padding:var(--s1) 0 max(var(--s2),env(safe-area-inset-bottom))}
+  }
+  @media (min-width:640px){#guided>:is(.done,.donepie){width:100%;max-width:600px;margin-inline:auto}}
+  /* con alto de sobra, nombre y serie tambien a la derecha, y la figura se queda con
+     toda su columna. El conjunto no pasa de 50rem de alto: mas seria hueco */
+  @media (min-width:640px) and (orientation:landscape) and (min-height:600px){
+    #guided.active:has(>.stage){grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s5);padding-block:max(0px,(100dvh - 50rem)/2)}
+    #guided .gcab{grid-area:3/2;padding-top:var(--s2)}
+    #guided .gctl{grid-area:4/2}
+    #guided .stage>.gver{grid-area:3/1/6/2;max-height:none}
+    .exname{font-size:var(--t-display)}
+  }
 </style>
 <!-- la consulta del stepper (seccion steppers): reservaCifra() la reescribe con
      "142.5" medido en la letra real; hasta entonces, una reserva holgada -->
@@ -1822,18 +1956,23 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   <section id="home" class="view active">
     <div class="head">
       <img src="icon-192-v25.png" alt="">
-      <div><h1>Mi Rutina</h1><div class="sub">Postura, cuello y fuerza</div></div>
+      <div><h1>Mi Rutina</h1><div class="sub" id="hoyEs"></div></div>
     </div>
     <div id="install" class="install"><span><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 17.5h2"/></svg> Instálala en tu pantalla de inicio</span><button id="installBtn">Instalar</button></div>
     <div id="todayCard"></div>
-    <div id="recapCard"></div>
-    <div class="streak">
-      <span class="fl"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.7 2.8 3.7 3.9 3.7 7.6a3.7 3.7 0 1 1-7.4 0c0-1.8.9-2.9 1.9-3.7.2 1.9 1 2.1 1.8 1.9 0-2.8-.9-3.7 0-5.8z"/></svg></span>
-      <span class="n" id="stCount">0</span><span class="lb" id="stCountL">semanas cumplidas</span>
-      <span class="rt" id="stWeek"></span>
-      <div class="stpost" id="stPost" hidden></div>
+    <div class="hlado">
+      <h2 class="grouptitle">Tu semana</h2>
+      <div class="semcard">
+        <div class="streak">
+          <span class="rt" id="stWeek"></span>
+          <span class="rch"><span class="fl"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.7 2.8 3.7 3.9 3.7 7.6a3.7 3.7 0 1 1-7.4 0c0-1.8.9-2.9 1.9-3.7.2 1.9 1 2.1 1.8 1.9 0-2.8-.9-3.7 0-5.8z"/></svg></span><span class="n" id="stCount">0</span><span class="lb" id="stCountL">semanas cumplidas</span></span>
+          <div class="stpost" id="stPost" hidden></div>
+        </div>
+        <div id="weekCard"></div>
+        <div id="recapCard"></div>
+      </div>
+      <div id="copiaCard"></div>
     </div>
-    <div id="weekCard"></div>
     <div id="routines"></div>
   </section>
 
@@ -1875,6 +2014,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
 <!-- primera vez (v37): objetivo y material antes de Inicio; lo pinta pintaBienvenida() -->
 <div id="bienvenida" role="dialog" aria-modal="true" aria-labelledby="bvTitle"><div class="bvbody" id="bvBody"></div></div>
+
+<!-- HU-83: lo que no hace falta a la vista en la serie; la pinta pintaMas() -->
+<div id="masov" class="hoja">
+  <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="masTitle">
+    <div class="ovhead"><h2 class="t" id="masTitle">Más</h2><div class="x" onclick="closeMas()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div id="masBody" class="planbody"></div>
+    <div class="ovpie"><button type="button" class="btn sec" onclick="closeMas()">Volver a la serie</button></div>
+  </div>
+</div>
 
 <div id="planov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="planTitle">
@@ -2526,6 +2674,7 @@ skip:'<path d="M5 6l8.5 6L5 18zM18 5.5v13"/>',
 next:'<path d="M5 12h13M13.5 6.5l6 5.5-6 5.5"/>',
 external:'<path d="M14 4h6v6M20 4l-8.5 8.5M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5H10"/>',
 left:'<path d="M15 5.5L8.5 12l6.5 6.5"/>',
+more:'<circle cx="5" cy="12" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="19" cy="12" r=".8"/>',
 right:'<path d="M9 5.5L15.5 12 9 18.5"/>',
 clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.4 2"/>',
 dumbbell:'<path d="M5 9v6M19 9v6M8.5 6.5v11M15.5 6.5v11M8.5 12h7M2.5 10.5v3M21.5 10.5v3"/>',
@@ -2595,11 +2744,10 @@ function toast(html,ms,fin,pr){const el=$("toast");if(!el)return;
    donde cabe Deshacer es junto a la cifra corta y volvia a ella. */
 let avisoBajo=[];
 /* lo que no es control pero el aviso no debe tapar si hay donde ponerlo: la
-   barra del guiado (cuanto llevas) y los rotulos PESO, REPS y SERIES. Sin
-   el suyo, «− 2 +» no dice que cuenta: buscando solo entre controles, el
-   primer hueco bajo la barra caia a menudo justo encima del stepper de
-   series, sobre su rotulo, con el sitio libre un poco mas abajo */
-const ROTULOS="#guided .gtop,#guided .stepper .lab,#guided .gpie .corrige";
+   barra del guiado (cuanto llevas), que serie de que ejercicio es y los rotulos
+   PESO y REPS. Al reves, la figura es un boton y el aviso si puede ir encima
+   (HU-83): es grande, se toca por donde asoma y lo que abre esta en «Más» */
+const ROTULOS="#guided .gtop,#guided .gcab,#guided .stepper .lab,#guided .gpie .corrige";
 /* fuera del guiado (HU-67, registrar en el calendario) el aviso con boton
    parte de abajo, donde salen todos, y esquiva los controles de la pantalla y
    de la barra igual que en el guiado */
@@ -2614,7 +2762,7 @@ function colocaAviso(el,conBoton,quieto){
     avisoBajo=[];el.style.top="";el.classList.remove("arriba");sobreBarra(el);}}
 /* HU-66: el aviso sin boton, sobre la barra fija de la vista (la de la
    rutina, con «Continuar», o la del guiado), no encima de ella */
-function sobreBarra(el){const c=document.querySelector(".view.active .cta,.view.active .gpie");if(!c)return;
+function sobreBarra(el){const c=document.querySelector("#masov.show .ovpie")||document.querySelector(".view.active .cta,.view.active .gpie");if(!c)return;
   const r=c.getBoundingClientRect(),b=parseFloat(getComputedStyle(el).bottom)||0;
   if(r.height&&r.top<innerHeight&&innerHeight-b>r.top-8)el.style.bottom=Math.ceil(innerHeight-r.top+8)+"px";}
 /* pone el aviso, desde donde esta, en el sitio libre mas cercano (primero
@@ -2737,7 +2885,8 @@ let hojaT=-Infinity;
 function abreHoja(id){clearTimeout(toastT);toastCierra();$("toast").classList.remove("show");
   const h=$(id),c=h.classList;if(c.contains("show"))return;
   const e=window.event,b=e&&e.type==="click"&&e.target.closest&&e.target.closest("button,a,summary,[tabindex]");
-  hojasAb=hojasAb.filter(x=>x.id!==id).concat({id:id,de:b||document.activeElement});
+  /* lo que se abre desde «Más» la sustituye (pushHist): al cerrarlo se vuelve a su boton */
+  hojasAb=hojasAb.filter(x=>x.id!==id).concat({id:id,de:b&&b.closest("#masov")?$("masBtn"):b||document.activeElement});
   c.add("sale");h.offsetWidth;c.replace("sale","show");fondoHojas();enfocaTitulo(h);hojaT=performance.now();}
 /* ---- HU-59: el foco ----
    hojasAb: las hojas abiertas, en orden, y el control que abrio cada una. Solo
@@ -2791,12 +2940,13 @@ function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))retur
   c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();
   Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
 /* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
-   bajar el teclado, y se perderia lo escrito), ni en la del dictado (lo que se
+   bajar el teclado, y se perderia lo escrito; la nota de hoy no cuenta, que se
+   guarda al escribirla), ni en la del dictado (lo que se
    esta revisando no tiene por que llevar campos, y se perderia igual), ni con el segundo toque de uno
    doble en lo que la abrio; y el segundo de uno doble aqui no cae en lo de
    debajo */
 document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
-  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||iaD&&h.id==="iaov"||h.querySelector("input:not([type=file]),textarea"))return;
+  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||iaD&&h.id==="iaov"||h.querySelector("input:not([type=file]),textarea:not(#notaHoy)"))return;
   h.querySelector(".ovhead .x").click();sordo();}));
 /* record personal: una serie es record si ninguna anterior la domina en peso
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso
@@ -3313,6 +3463,20 @@ function gestoRacha(n){if(aInicio||!$("home").classList.contains("active"))retur
   const u=jget("rp_ui_racha",{});let sube=n>u.v&&u.d!==today();
   if(u.v!==n&&!jset("rp_ui_racha",{v:n,d:sube?today():u.d||""}))sube=false;
   document.querySelector(".streak").classList.toggle("sube",sube);}
+/* HU-84: la de hoy ya esta arriba, asi que las demas van plegadas, una fila por
+   grupo con el nombre de sus rutinas. Con un solo grupo no hay nada que plegar.
+   grAbiertos: los que se abrieron, hasta cerrar la app */
+let grAbiertos={};
+function listaRutinas(l){const filas=g=>g.keys.map(k=>{const r=ROUTINES[k];
+    return `<div class="rcard" onclick="openRoutine('${k}')" role="button" tabindex="0">
+        <div class="em ${r.cls}">${ic(routIcon(k))}</div>
+        <div class="t"><div class="nm">${esc(r.name)}</div><div class="ds">${esc(r.desc)}</div></div>
+        <div class="rt">${estMinutes(k)}′</div>
+        <div class="go">${ic("right","sm")}</div></div>`;}).join("");
+  if(l.length===1)return `<h2 class="grouptitle">${esc(l[0].title)}</h2><div class="rlist">${filas(l[0])}</div>`;
+  return `<h2 class="grouptitle">Rutinas</h2><div class="rlist">`+l.map(g=>{const id=grupoDe(g),k=g.keys[0];
+    return g.keys.length===1?filas(g):`<details class="rgrupo"${grAbiertos[id]?" open":""} ontoggle="grAbiertos['${id}']=this.open"><summary><div class="em ${ROUTINES[k].cls}">${ic(routIcon(k))}</div>
+      <div class="t"><h3 class="nm">${esc(g.title.split(" (")[0])}</h3><div class="ds">${g.keys.map(planShort).map(esc).join(" · ")}</div></div></summary>${filas(g)}</details>`;}).join("")+`</div>`;}
 function renderHome(){
   const w=weekStats();
   $("stCount").textContent=w.racha;gestoRacha(w.racha);
@@ -3320,29 +3484,20 @@ function renderHome(){
   /* el anillo de la semana en curso: el gradiente de meta tira mas cuanto mas
      cerca esta el objetivo, y la semana viva nunca resta */
   $("stWeek").innerHTML=`<span class="wkring">${ringSVG(w.goal?w.hechas/w.goal:0,26,3.5)}</span>`
-    +`<b>${w.hechas} de ${w.goal}</b> esta semana`;
+    +`<span><b>${w.hechas} de ${w.goal}</b> esta semana</span>`;
   /* con objetivo salud la postura va aparte: no cuenta para la meta de
      fuerza, y en ella lo que importa es la frecuencia */
   const sp=$("stPost"),salud=goalPref()==="salud";sp.hidden=!salud;
   sp.innerHTML=salud?`Postura: <b>${posturaSemana()} de 7</b> días esta semana`:"";
   renderTodayCard(w);renderRecap(w.goal);renderWeek();
-  let h=backupNag();
-  (verTodas?GROUPS:gruposVisibles()).forEach(g=>{
-    h+=`<h2 class="grouptitle">${g.title}</h2><div class="rlist">`;
-    g.keys.forEach(k=>{const r=ROUTINES[k];
-      h+=`<div class="rcard" onclick="openRoutine('${k}')" role="button" tabindex="0">
-        <div class="em ${r.cls}">${ic(routIcon(k),"lg")}</div>
-        <div class="t"><div class="nm">${r.name}</div><div class="ds">${esc(r.desc)}</div></div>
-        <div class="rt">${estMinutes(k)}′</div>
-        <div class="go">${ic("right","sm")}</div></div>`;});
-    h+=`</div>`;});
-  $("routines").innerHTML=h+enlaceTodas("cambiaVerTodas()",verTodas);
+  $("hoyEs").textContent=mayus(diaLargo(today()));$("copiaCard").innerHTML=backupNag();
+  $("routines").innerHTML=listaRutinas(verTodas?GROUPS:gruposVisibles())+enlaceTodas("cambiaVerTodas()",verTodas);
   bienvenida();
 }
 
 /* ==== LA SEMANA PASADA (HU-29) ============================================
-   Al empezar una semana, Inicio cierra la anterior en una tarjeta que se va con
-   su X hasta la siguiente (rp_prefs.weekRecap = el lunes de la semana resumida).
+   Al empezar una semana, Inicio cierra la anterior en una linea que se abre (HU-84)
+   y se va con «Quitar» hasta la siguiente (rp_prefs.weekRecap = el lunes de la semana resumida).
    Las cifras salen de lo guardado y de las mismas cuentas que Inicio y Progreso.
    semana: su lunes, como lo da wkKey. null si esa semana no se hizo nada. */
 function masDias(f,n){const d=dlocal(f);d.setDate(d.getDate()+n);return ds(d);}
@@ -3389,10 +3544,12 @@ function recapCierre(r,meta){const m=meta+" "+plural(meta,"entreno","entrenos");
   if(r.salud)return "Meta cumplida. Esta semana: "+m+", que lo importante es la constancia.";
   return "Meta cumplida. Esta semana: "+m+" y "+(r.musculo?"más series de "+MUSCNAME[r.musculo].toLowerCase():"una repetición más por serie")+".";}
 function renderRecap(meta){const k=masDias(wkKey(new Date()),-7),r=prefGet("weekRecap","")===k?null:weekRecap(k);
-  $("recapCard").innerHTML=r?`<div class="recap"><div class="tx"><b>Semana pasada:</b> ${recapDatos(r).join(" · ")}<p>${recapCierre(r,meta)}</p></div>
-    <button type="button" class="x" onclick="cierraRecap('${k}')" aria-label="Cerrar el resumen de la semana pasada">${ic("close","sm")}</button>
-    <div class="comp"><button type="button" class="minibtn" onclick="comparteTexto(weekShareText('${k}'))">Compartir</button></div></div>`:"";}
-/* al irse la tarjeta sube el riel de la semana: el segundo toque no abre un dia */
+  const l=r?recapDatos(r):[];
+  $("recapCard").innerHTML=r?`<details class="recap"><summary><span><b>Semana pasada:</b> ${l[0]}</span></summary>
+    <div class="tx">${l.slice(1).join(" · ")}<p>${recapCierre(r,meta)}</p></div>
+    <div class="comp"><button type="button" class="minibtn" onclick="comparteTexto(weekShareText('${k}'))">Compartir</button>
+      <button type="button" class="minibtn" onclick="cierraRecap('${k}')" aria-label="Quitar el resumen de la semana pasada">Quitar</button></div></details>`:"";}
+/* al irse sube lo de debajo: el segundo toque no cae en ello */
 function cierraRecap(k){sordo();prefSet("weekRecap",k);$("recapCard").innerHTML="";
   const b=document.querySelector("#todayCard button");if(b)b.focus({preventScroll:true});}
 
@@ -3505,10 +3662,9 @@ function daysSinceExport(){const l=jget("rp_lastexport",null);
   return l?Math.round((dlocal(today())-dlocal(l))/86400000):null;}
 function backupNag(){if(loadHist().length+loadAct().length<5)return "";const d=daysSinceExport();
   if(d!=null&&d<14)return "";
-  /* el texto pide 12 em: con menos, el boton baja a su linea y el aviso no se
-     queda en una columna de dos palabras por renglon */
-  return `<div class="bknag">${ic("alert","sm")}<div style="flex:1 1 12em">${d==null?"Aún no tienes copia de seguridad.":"Tu última copia es de hace "+d+" días."}
-    ${avisoLlenandose()||"Si pierdes o cambias el teléfono, sin ella se pierde tu progreso."}</div>
+  /* una linea (HU-84). Solo si el historial esta casi lleno dice por que corre prisa */
+  return `<div class="bknag">${ic("alert","sm")}<div>${d==null?"Aún no tienes copia de seguridad":"Sin copia desde hace "+d+" días"}${
+    avisoLlenandose()?`. ${avisoLlenandose()}`:""}</div>
     <button class="minibtn" onclick="exportData()">${ic("down","sm")} Hacer copia</button></div>`;}
 
 /* ---------- ROUTINE DETAIL ---------- */
@@ -4246,18 +4402,54 @@ function closeSwap(){history.back();}
 /* lo dictado de un original que hoy se hace con otro: hecho en el suyo */
 function dejaHecho(k,id){const o=origenHoy(k,id),s=sesionDe(k);if(!o||!s)return false;
   s.cambiados=Object.assign({},campoSess(s,"cambiados"));s.cambiados[id]=o;return jset("rp_session",s);}
-/* las acciones del ejercicio en la serie, debajo de lo que se anota en ella.
-   En lo que ya se cambio hoy solo se corrige: se vuelve al nuevo */
+/* bajo la serie, solo «Cambiar ejercicio» (la maquina ocupada es lo de cada dia)
+   y «Más»; lo demas del ejercicio, en esa hoja (HU-83). En lo que ya se cambio hoy
+   solo se corrige: se vuelve al nuevo */
+const MASBTN=()=>`<button type="button" class="minibtn" id="masBtn" onclick="openMas()">${ic("more","sm")} Más</button>`;
 function accionesEj(s){const k=curRoutine;
   /* borradas sus series, su fila ya no esta, pero su hueco sigue apuntado */
   if(s.hecho){const f=filasDe(k),x=f.find(y=>y.id===s.id),o=x?huecoDe(x):campoSess(sesionDe(k),"cambiados")[s.id]||huecoDe(f.find(y=>y.por===s.id)||{}),a=o?ocupa(k,o):null;
     return `<div class="hechonota">${noHaces()[s.id]?"Está entre los que no haces":a===s.id?"Hoy lo hiciste aparte de la rutina":"Hoy lo cambiaste por otro"}: estas series se quedan aquí.</div>`
       /* si la version corta dejo fuera al nuevo, no hay adonde ir */
-      +(a&&a!==s.id&&pasoDe(steps,a)>=0?`<div class="exacts"><button class="exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button></div>`:"");}
+      +`<div class="gacc">${a&&a!==s.id&&pasoDe(steps,a)>=0?`<button class="minibtn exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button>`:""}${MASBTN()}</div>`;}
   const o=origenDe(k,s.id);
-  return `<div class="exacts">${o&&opcionesCambio(k,o).length>1?`<button class="exact" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","xs")} Cambiar ejercicio</button>`:""}
-    ${trasDejar(k,s.id)?`<button class="exact" onclick="bajoElDedo();guidedDejar()">${ic("clock","xs")} Dejar para después</button>`:""}
-    <button class="skip" onclick="bajoElDedo();guidedSkipExercise()">Saltar ejercicio ${ic("skip","xs")}</button></div>`;}
+  return `<div class="gacc">${o&&opcionesCambio(k,o).length>1?`<button type="button" class="minibtn" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","sm")} Cambiar ejercicio</button>`:""}${MASBTN()}</div>`;}
+/* ==== [HU-83] «Más»: la hoja de la serie ====================================
+   La serie se queda con lo que se toca o se mira en cada una; el resto esta aqui,
+   en orden: el ejercicio de hoy, el porque y la ultima vez, notas y molestias, y
+   como se hace. Desde la figura, solo «Cómo se hace». Es de UN ejercicio: si el
+   paso pasa a otro (una cuenta que acaba, un cambio) o empieza el descanso, la hoja
+   se va; en el mismo se repinta, salvo que se este escribiendo en ella. Abrirla no para ninguna cuenta */
+let mas=null,masPend=false;
+function masAbierta(){return $("masov").classList.contains("show");}
+function openMas(que){const s=steps[stepi];if(!s||masAbierta())return;bajoElDedo();restaura("manual");pushHist({ov:"mas"});
+  mas={id:s.id,como:que==="como"};pintaMas();abreHoja("masov");$("masov").querySelector(".ovcard").scrollTop=0;}
+function closeMas(){history.back();}
+/* lo que se hace desde ella y sigue en la serie: la hoja se va ya, y el atras que
+   gasta su entrada del historial no hace nada mas (popstate) */
+function cierraMas(){if(!masAbierta())return;cierraHoja("masov");masFuera();masPend=true;history.back();}
+/* escribiendo la nota de hoy, ni se repinta ni se va bajo el teclado */
+function masEscribe(){const a=document.activeElement;return $("masBody").contains(a)&&a.matches("textarea,input");}
+/* un video no sigue sonando con la hoja cerrada */
+function masFuera(){gVidOn=false;const f=$("gvframe");if(f)f.src="";}
+function pintaMas(){const s=steps[stepi];if(!s||!mas||masEscribe())return;
+  $("masTitle").textContent=mas.como?"Cómo se hace":s.name;$("masBody").innerHTML=mas.como?`<div class="finhead">${esc(s.name)}</div>${fichaCuerpo(s)}`:masHTML(s);}
+function masHTML(s){const k=curRoutine,h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
+    b=(f,i,t)=>`<button type="button" class="minibtn" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${t}</button>`;
+  return h("Este ejercicio",s.hecho?"":`<div class="gacc">${trasDejar(k,s.id)?b("guidedDejar()","clock","Dejar para después"):""}${b("guidedSkipExercise()","skip","Saltar ejercicio")}</div>`
+      +seriesBox(s)+(s.load===true?incChipHTML(s.id)+incPickHTML(s.id):""))
+    +h("El porqué y la última vez",serieMas(s))
+    +h("Notas y molestias",exNoteHTML(s.id)+notaHoyHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id))
+    +fichaEjercicio(s);}
+/* todo lo que se sabe de la serie de ahora; en la pantalla solo sale una linea */
+function serieMas(s){if(s.kind!=="count")return holdsMas(s)+notaVez(s.id);
+  if(s.load!==true&&s.load!==false)return notaVez(s.id);
+  const d=datosSerie(s);
+  return (d.why?`<div class="qwhy">${ic("bulb","xs")} ${d.why}${d.otra?"."+d.otra:""}</div>`:"")+techoHTML(s.id,d.sg.target)
+    +(d.ds.length?"":warmupHTML(s.id,curW))
+    +`<div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-expanded="false" title="Ver la curva de este ejercicio">${d.lastTxt}${notaVez(s.id,d.ll)}${spark(s.id)}</div>
+      <div id="gchart" class="gchart"></div>`+(d.ds.length?"":previoHTML(s,true));}
+/* ==== fin [HU-83] ========================================================= */
 
 /* ---- HU-47: «¿Menos tiempo?», la rutina recortada solo para hoy ----
    rp_session.recorte {min:N, quitar:[huecos], series:{exId:n}, cardioMin:3}. Se
@@ -4347,7 +4539,7 @@ function routineHead(k,r){const rc=recorteDe(sesionDe(k));
    isAdded distingue al opcional que ya agregaste: se pinta como uno normal,
    con su boton de empezar, y solo se le suma un chip para poder quitarlo. */
 function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!!x.added,e=EX[id];if(!e)return "";
-    const done=!!ctx.chk[id],n=ctx.i++,zona=zonaTexto(id);
+    const done=!!ctx.chk[id],n=ctx.i++;
     /* HU-19: Cambiar sale donde la rutina declara alternativas o ya hay un
        cambio (el del guiado puede ser otro); lo dejado hoy no se cambia */
     const origin=isExtra?null:x.origin||x.ext,swapped=!!origin&&origin!==id&&!x.hecho,
@@ -4364,9 +4556,9 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!!x.added,e=EX[id]
         <div class="exck" onclick="event.stopPropagation();toggleCheck('${id}',${n})" role="checkbox" tabindex="0" aria-checked="${done?'true':'false'}" aria-label="Hecho: ${esc(e.name)}">${ic("check")}</div>
         <div class="diag${(id===ctx.next)?' big':''}" onclick="startRoutine('${id}')">${
           figuraFila(id,id===ctx.next)}</div>
-        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm" role="button" tabindex="0">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":x.origin||x.ext?"cambiado hoy":"solo hoy"}</span>`:''}${zona?'<span class="zn"> · '+esc(zona)+'</span>':''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
+        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm" role="button" tabindex="0">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":x.origin||x.ext?"cambiado hoy":"solo hoy"}</span>`:''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
         ${isExtra?`<div class="exadd" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0" aria-label="Agregar ${esc(e.name)}">${ic("plus")}</div>`
-                 :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por ${esc(e.name)}" title="Empezar aquí">${ic("play","sm solid")}</div>`}
+                 :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por ${esc(e.name)}">${ic("right","sm")}</div>`}
       </div></div>`;}
 function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b.se,fin=b.fin;
   /* abajo solo quedan los opcionales que todavia no has agregado */
@@ -4381,15 +4573,14 @@ function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b
     .map(t=>`<span class="badge ${TAG[t][1]}">${TAG[t][0]}</span>`).join("");
   const bloque=(titulo,icono,arr,isW,isExtra,nota)=>arr.length?
     `<div class="exgroup"><div class="blockt"><h2 class="btit">${ic(icono,"xs")} ${titulo}</h2>${(isW||isExtra)?"":familias(arr)}</div>`
-    +(nota?`<div class="last" style="margin:var(--s2) var(--s3) var(--s1)">${nota}</div>`:"")
+    +(nota?`<div class="bnota">${nota}</div>`:"")
     +arr.map(x=>routineExCard(k,ctx,x,!!isExtra)).join("")+`</div>`:"";
   return bloque("Calentamiento","flame",cal,true)
     +bloque(cal.length?"Entrenamiento":"Ejercicios","dumbbell",ent)
     +bloque("Bloque secundario","refresh",se,false,false,
-      "Un músculo de otro día. Sube su frecuencia a dos veces por semana sin alargar la rutina.")
+      "Un músculo de otro día: así lo trabajas dos veces por semana.")
     +bloque("Para el final","clock",fin,false,false,"Solo hoy: lo dejaste para después.")
-    +bloque("Opcionales · si tienes tiempo","plus",sueltos.map(id=>({id:id,origin:null})),false,true,
-      "Toca + y el ejercicio sube al bloque de entrenamiento, como uno más.")
+    +bloque("Opcionales · si tienes tiempo","plus",sueltos.map(id=>({id:id,origin:null})),false,true)
     +ocultosHTML(k,b.ocu,!en.length)+fueraHoyHTML(k)
     +`<button class="addexbtn" onclick="openAddEx('${k}')">${ic("plus","sm")} Agregar ejercicio</button>`;}
 /* HU-18: los excluidos sin alternativa. Siempre se ve cuantos son y que series se
@@ -4406,25 +4597,8 @@ function openRoutine(k,noPush){curRoutine=k;if(!noPush)pushHist({v:"routine",k:k
   if(sessActive(k))joinSessionLog(k,loadSess());
   const ctx={chk:checksFor(k),swaps:r.swaps||{},extras:r.extras||[],on:extrasOn(k),hoy:campoSess(sesionDe(k),"swapHoy"),no:noHaces(),LOGS:loadLogs(),i:0};
   $("routine").innerHTML=routineHead(k,r)+routineList(k,r,ctx)+`</div>`+routineCTA(k);
-  show("routine");zonasQueCaben();
+  show("routine");
 }
-/* HU-62: la zona del musculo va en la linea del objetivo solo si cabe en
-   ella, medida con la letra que pinta: sin empujar la etiqueta a otra linea
-   si caben juntas, y si la etiqueta ya va debajo, en la linea del objetivo
-   sola. Si no cabe no sale: la fila no crece por ella. Dos pasadas de
-   medida para todas las filas, no una por fila */
-function zonasQueCaben(){
-  const ls=[...document.querySelectorAll("#routine .ex .exl")].filter(l=>l.querySelector(".zn")&&l.offsetHeight);
-  const mide=()=>ls.map(l=>{const m=l.querySelector(".meta"),b=l.querySelector(".badges");
-    return {h:m.offsetHeight,baja:!!b&&b.offsetTop>m.offsetTop+2};});
-  ls.forEach(l=>l.querySelector(".zn").classList.add("fuera"));const sin=mide();
-  ls.forEach(l=>l.querySelector(".zn").classList.remove("fuera"));const con=mide();
-  ls.forEach((l,i)=>{if(con[i].h>sin[i].h+1||con[i].baja!==sin[i].baja)l.querySelector(".zn").classList.add("fuera");});}
-/* otro ancho (girar el telefono) cambia lo que cabe. En el cuadro siguiente:
-   medir dentro del aviso del observador, que cambia el alto, es un bucle */
-let zonasAncho=0;
-if(typeof ResizeObserver!=="undefined")new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);
-  if(w&&w!==zonasAncho){zonasAncho=w;requestAnimationFrame(zonasQueCaben);}}).observe($("routine"));
 /* barra inferior de la rutina: empezar/continuar + finalizar (siempre visibles) */
 function routineCTA(k){const r=ROUTINES[k];if(!r)return "";
   const st=sessStats(k),live=st.exDone>0,hv=hechosVista(k),n=hv.length,l=effList(k),falta=l.find(id=>hv.indexOf(id)<0);
@@ -4436,10 +4610,10 @@ function routineCTA(k){const r=ROUTINES[k];if(!r)return "";
   const sigue=!live&&n>0&&falta;
   const prim=live?`${ic("play","sm solid")} Continuar · ${n} de ${st.exTotal} ${plural(n,"hecho","hechos")}`
                  :sigue?`${ic("play","sm solid")} Seguir · ${n} de ${l.length} ${plural(n,"hecho","hechos")}`
-                 :`${ic("play","sm solid")} Empezar ${esc(r.name)}`;
+                 :`${ic("play","sm solid")} Empezar ${esc(planShort(k))}`;
   return `<div class="cta cta2" id="routCta">${note}
     <button class="btn" onclick="startRoutine(${sigue?`'${falta}'`:""})">${prim}</button>
-    <button class="btn sec" onclick="openFinish()">${ic("flag","sm")} Finalizar rutina</button></div>`;}
+    <button class="btn sec" onclick="openFinish()">${ic("flag","sm")} Finalizar</button></div>`;}
 function updateRoutineCTA(){const el=$("routCta");if(el)el.outerHTML=routineCTA(curRoutine);}
 
 /* checklist diaria + figuras multi-paso + empezar en cualquier ejercicio */
@@ -4470,7 +4644,7 @@ function marcarFila(id,i,val,hoja){markCheck(curRoutine,id,val);
     const el=$("ex_"+i);if(el){el.classList.toggle("checked",val);const ck=el.querySelector(".exck");
       if(ck)ck.setAttribute("aria-checked",val?"true":"false");
       el.classList.toggle("justdone",val&&!Mov.quieto);}
-    const otra=updateNextEx(val);updateRoutineCTA();zonasQueCaben();
+    const otra=updateNextEx(val);updateRoutineCTA();
     if(!val||!otra)return;
     if(hoja)addEventListener("popstate",()=>Mov.tras(()=>siguienteALaVista()),{once:true});
     else siguienteALaVista();};
@@ -4621,7 +4795,7 @@ function spark(id,LOGS){const m=exMetric(id,LOGS),de=m=>exSeries(id,m,LOGS).data
   const pts=px.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
   const l=px[px.length-1];
   return `<svg class="spk" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--primary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${l[0].toFixed(1)}" cy="${l[1].toFixed(1)}" r="2.2" fill="var(--primary)"/></svg>`;}
-function toggleGChart(id){const g=$("gchart"),b=document.querySelector("#guided .last.tap");if(!g)return;
+function toggleGChart(id){const g=$("gchart"),b=document.querySelector("#masBody .last.tap");if(!g)return;
   if(b)b.setAttribute("aria-expanded",!g.classList.contains("show"));
   if(g.classList.contains("show")){g.classList.remove("show");g.innerHTML="";}
   else{g.innerHTML=exChart(id,null);g.classList.add("show");}}
@@ -4730,7 +4904,17 @@ function figuraFila(id,esSiguiente){
 function figurasListas(){
   document.querySelectorAll("#routine .ex .diag").forEach(d=>{d.innerHTML=figuraFila(d.closest(".ex").dataset.ex,d.classList.contains("big"));});
   document.querySelectorAll(".gdiag").forEach(g=>{g.outerHTML=panelZona(g.dataset.ex);});
+  document.querySelectorAll(".gver").forEach(g=>{g.querySelector(".gvf").innerHTML=figuraGuiado(g.dataset.ex);});
 }
+
+/* HU-83: la figura del guiado, a la vista desde el principio y tan grande como
+   deje la pantalla. Tocarla abre «Cómo se hace»; el boton es solo su rotulo, y asi
+   el aviso de Deshacer puede ponerse sobre el dibujo sin tapar ningun control. En
+   el descanso es la de lo que viene, sin nada que tocar */
+function figuraGuiado(id){return figuraAnim(id)||zonaSVG(id,"guiado");}
+function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
+  return quieta?`<div class="gver" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
+    :`<div class="gver" data-ex="${esc(s.id)}" onclick="openMas('como')"><span class="gvf">${f}</span><button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}">${ic("bulb","sm")}<b>Cómo se hace</b></button></div>`;}
 
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
@@ -5242,9 +5426,9 @@ if(typeof ResizeObserver!=="undefined")new ResizeObserver(reservaCifra).observe(
    En semana de descarga no se ofrece el peso de antes: hoy toca menos */
 function previoDe(s){if(s.load===true&&descargaHoy(curRoutine))return null;
   const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-1];return x&&repsDe(x)?x:null;}
-function previoHTML(s){const x=previoDe(s);if(!x)return "";
+function previoHTML(s,enMas){const x=previoDe(s);if(!x)return "";
   const k=ultimaDe(curRoutine,s.id).k,en=(k!==curRoutine&&ROUTINES[k])?" (en "+esc(ROUTINES[k].name)+")":"";
-  return `<button type="button" class="previo" onclick="usaPrevio()">Serie ${s.setNo||1} la última vez: <b>${esc(fmtSet(x,s.id))}</b>${en} · <u>usar</u></button>`;}
+  return `<button type="button" class="previo" onclick="${enMas?"cierraMas();":""}usaPrevio()"><span>Serie ${s.setNo||1} la última vez: <b>${esc(fmtSet(x,s.id))}</b>${en} · <u>usar</u></span></button>`;}
 /* solo cambia lo que se ve en los dos controles: ni registra ni repinta */
 function usaPrevio(){const s=steps[stepi],x=s&&previoDe(s);if(!x)return;
   if(s.load===true){curW=Number(x.w)||0;pintaW();}
@@ -5270,7 +5454,7 @@ function empiezaRep(e){paraRep();repHubo=false;
   repTO=setTimeout(otra,REP_MS);}
 $("guided").addEventListener("pointerdown",empiezaRep);
 $("guided").addEventListener("click",e=>{if(repHubo&&e.detail&&e.target.closest(".sq.rep")){e.stopPropagation();e.preventDefault();}},true);
-$("guided").addEventListener("contextmenu",e=>{if(e.target.closest(".sq"))e.preventDefault();});
+["guided","masov"].forEach(v=>$(v).addEventListener("contextmenu",e=>{if(e.target.closest(".sq"))e.preventDefault();}));
 document.addEventListener("visibilitychange",paraRep);
 /* Doble toque (v36): un segundo toque durante la confirmacion volvia a entrar
    aqui y metia otra serie y otro afterAction. Una serie por paso pintado
@@ -5295,13 +5479,13 @@ const SERIE_MS=300,DOBLE_MS=700,QUIETO_MS=530;let serieAbierta=true,serieT=-Infi
    o insiste justo cuando se acaba el descanso, no apunta una serie hasta que
    para. Vale tambien para los botones del aviso de pendientes y del resumen,
    que caen en el mismo punto: «Volver al inicio» cerraba el resumen.
-   dolorT, lo mismo solo para «Molestia»: queda justo donde estaban «Saltar
-   ejercicio» y «Continuar», y un toque doble lento o uno triple anotaba un
+   dolorT, lo mismo solo para «Molestia»: en la hoja «Más» puede quedar justo
+   bajo el dedo que la abrio, y un toque doble lento o uno triple anotaba un
    dolor que cambia el peso de la proxima vez. El resto vuelve a oir a los
    SERIE_MS de siempre */
 let barraT=-Infinity,dolorT=-Infinity;
 function barraSorda(ms){barraT=performance.now()+ms;}
-["guided","swapov"].forEach(v=>$(v).addEventListener("click",e=>{const t=performance.now(),enBarra=e.target.closest(".gpie .gbtn,.done .gbtn,.donepie .gbtn");
+["guided","masov","swapov"].forEach(v=>$(v).addEventListener("click",e=>{const t=performance.now(),enBarra=e.target.closest(".gpie .gbtn,.done .gbtn,.donepie .gbtn");
   if(t-pintadoT<SERIE_MS||enBarra&&t<barraT||t<dolorT&&e.target.closest('[onclick*="togglePain"]')){e.stopPropagation();e.preventDefault();
     if(enBarra)barraT=Math.max(barraT,t+QUIETO_MS);else if(t<dolorT)dolorT=Math.max(dolorT,t+QUIETO_MS);}
   else if(enBarra)barraSorda(DOBLE_MS);},true));
@@ -5330,7 +5514,10 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
    descanso: la que se corrige, donde estaba. Pasada la medianoche puede no
    estar: se fue con la sesion de ayer */
 function entraSerie(s,i){const x=(sessionLog[s.id]||[])[i],caja=document.querySelector("#guided .sets");if(!x||!caja)return;
-  const h=lineaSerie(s,x,i,prsHoy(),true),ya=$("sl_"+s.id+"_"+i);
+  const h=lineaSerie(s,x,i,prsHoy(),true),ya=$("sl_"+s.id+"_"+i),g=document.querySelector("#guided .gver");
+  /* la figura cede el sitio de la linea nueva en la pantalla siguiente, no ahora:
+     nada se mueve bajo el dedo que acaba de registrar */
+  if(g)g.style.flex="0 0 "+g.offsetHeight+"px";
   if(ya)ya.outerHTML=h;else caja.insertAdjacentHTML("beforeend",h);}
 /* la linea de una serie de hoy en el guiado. El record se ve en su propia
    serie, por su numero (i): dos series iguales que baten la marca solo cuentan
@@ -5408,7 +5595,7 @@ function resolveNext(g,f,c){c=c||rotaCtx();f=f||c.hoy;
 function planDe(f,c){const v=loadPlan()[(dlocal(f).getDay()+6)%7],g=esNext(v);return g&&resolveNext(g,f,c)||v;}
 function planDias(fs){const c=loadPlan().some(esNext)?rotaCtx():null;return fs.map(f=>planDe(f,c));}
 function planShort(v){if(v==="rest")return "Descanso";if(esNext(v))return "Siguiente";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\s+/i,"");}return "+";}
-function renderWeek(){const p=planDias([0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)));let h=`<div class="wkhead"><h2 class="t">Tu semana</h2></div><div class="week">`;
+function renderWeek(){const p=planDias([0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)));let h=`<div class="week">`;
   for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v]||esNext(v))cls.push("d-"+routColor(v));
     const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):esNext(v)?"refresh":"plus";
     const q=planShort(v);
@@ -5990,21 +6177,21 @@ function sigPendiente(){const p=pendientes(curRoutine),
     id=(sessRepaso||[]).filter(x=>p.indexOf(x)>=0&&steps.some(st=>st.id===x))[0];
   if(!id){sessRepaso=null;return steps.length;}
   return pasoDe(steps,id);}
-function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
+function alFinal(){clearTimer();cierraMas();const k=curRoutine,p=pendientes(k);
   if(!p.length){finish();return;}
   /* si sale del aviso sin elegir, "Continuar" lleva a lo que falta y no al
      ultimo paso, que ya esta hecho */
   const i=pasoDe(steps,p[0]);
   if(i>=0){useSessionLog(k);sessRepaso=p;touchSess(i);}
-  const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(shortName(id))}</span><span class="v">${metaOf(EX[id],doseHoy(k,id))}</span></div>`).join("");
+  const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(nombreEj(id))}</span><span class="v">${metaOf(EX[id],doseHoy(k,id))}</span></div>`).join("");
   /* con su Salir: sin barra, solo el atras del sistema salia sin elegir, y
      una app instalada en iOS no lo tiene */
   $("guided").innerHTML=`<div class="gtop">${barraGuiado(100)}<button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
     <h2 tabindex="-1">${p.length===1?"Te falta 1 ejercicio":"Te faltan "+p.length+" ejercicios"}</h2>
     <p class="mut">Llegaste al final sin hacer ${plural(p.length,"este","estos")}. Si terminas así, se guarda lo que hiciste.</p>
-    <div class="finlist">${filas}</div>
-    <button class="gbtn go" onclick="bajoElDedo();hacerPendientes()">${ic("play","sm solid")} ${plural(p.length,"Hacerlo ahora","Hacerlos ahora")}</button>
-    <button class="gbtn sec" onclick="finish()">${ic("flag","sm")} Terminar así</button></div>`;
+    <div class="finlist">${filas}</div></div>
+    <div class="donepie dos"><button class="gbtn go" onclick="bajoElDedo();hacerPendientes()">${ic("play","sm solid")} ${plural(p.length,"Hacerlo ahora","Hacerlos ahora")}</button>
+    <button class="gbtn sec" onclick="finish()">Terminar así</button></div>`;
   /* el foco no se queda en BODY: el lector lee el aviso */
   const h=document.querySelector("#guided h2");if(h)h.focus({preventScroll:true});}
 /* salir del aviso sin elegir: la sesion queda abierta en el primer pendiente,
@@ -6044,25 +6231,24 @@ function quedaIr(id,sinHoja){const i=pasoDe(steps,id);bajoElDedo();if(!sinHoja)h
   stepi=i;gInfoOpen=null;gVidOn=false;touchSess(stepi);renderStep();}
 function quedaTerminar(){cierraHojaFin();finish();}
 
-/* ficha de "como se hace": figura, avisos, pasos y video. Va DEBAJO de la
-   accion y plegada si ya has hecho el ejercicio tres veces o mas. */
+/* ficha de "como se hace": figura, avisos, pasos y video. Cierra la hoja «Más»,
+   plegada si ya has hecho el ejercicio tres veces o mas; desde la figura, sola. */
 let gInfoOpen=null;
 function avisoFlojo(){return '<div class="caveatbox">'+ic("alert","sm")+' Evidencia floja: los ejercicios faciales muestran, en el mejor caso, mejoras modestas tras meses. Hazlo sin grandes expectativas.</div>';}
-function fichaEjercicio(s){
+function fichaEjercicio(s){const veces=(loadLogs()[s.id]||[]).length,abierta=(gInfoOpen===null)?(veces<3):gInfoOpen;
+  return `<details class="exinfo"${abierta?" open":""} ontoggle="gInfoOpen=this.open">
+    <summary>${ic("bulb","sm")} Cómo se hace</summary>
+    <div class="exinfo-b">${fichaCuerpo(s)}</div></details>`;}
+function fichaCuerpo(s){
   /* no todos los ejercicios tienen video: sin esta guarda el enlace sale como
      watch?v=undefined y el iframe carga un embed vacio */
   const vid=vidInfo(s.id);
-  const veces=(loadLogs()[s.id]||[]).length;
-  const abierta=(gInfoOpen===null)?(veces<3):gInfoOpen;
   const caveat=s.caveat?avisoFlojo():'';
   /* un opcional que esta en la lista (agregado, o puesto en lugar de otro) dejo
      de serlo: sin aviso */
   const opt=(ROUTINES[curRoutine]&&(ROUTINES[curRoutine].warm||[]).indexOf(s.id)>=0)
         ?'<div class="optbox warm">'+ic("flame","xs")+' Calentamiento — peso ligero, sin llegar al fallo.</div>':'';
-  return `<details class="exinfo"${abierta?" open":""} ontoggle="gInfoOpen=this.open">
-    <summary>${ic("bulb","sm")} Cómo se hace</summary>
-    <div class="exinfo-b">
-    ${panelZona(s.id)}
+  return `${panelZona(s.id)}
     ${consejo(curRoutine,s.id)}
     ${porQue(curRoutine,s.id)}
     ${caveat}${opt}
@@ -6071,24 +6257,22 @@ function fichaEjercicio(s){
     <div id="gvid" class="videobox${vid.vert?" vert":""}"><div class="ratio"><iframe id="gvframe" title="Video del ejercicio" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
     <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(vid)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:``}
     <div id="iaPregBox" data-ex="${s.id}">${iaBotonPreg(s.id)}</div>
-    ${noHaces()[s.id]?"":`<button type="button" class="minibtn nopro" onclick="bajoElDedo();openExcluir('${s.id}')">${ic("close","xs")} No volver a proponer</button>`}
-    </div></details>`;}
+    ${noHaces()[s.id]?"":`<button type="button" class="minibtn nopro" onclick="bajoElDedo();openExcluir('${s.id}')">${ic("close","xs")} No volver a proponer</button>`}`;}
 /* ---- lo unico ajustable a mano: cuantas series haces ----
    El descanso y los sostenes los fija el programa, asi que aqui no hay mas
-   control que este. Vive dentro del ejercicio porque es justo ahi, a mitad de
-   la cuarta serie, donde te das cuenta de que te sobra o te falta una. */
+   control que este. Vive en «Más», dentro del ejercicio, porque es justo ahi, a
+   mitad de la cuarta serie, donde te das cuenta de que te sobra o te falta una. */
 function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
   const k=curRoutine,d=doseHoy(k,s.id),base=progDose(k,s.id),ov=(doseOv(k,s.id)||{});
   const ajustada=ov.sets!=null&&ov.sets!==base.sets,causa=d.adapt?": adaptaste la sesión":d.por?" por "+d.por:"";
-  return `<div class="logrow" style="max-width:250px;margin:var(--s4) auto 0">
-    <div class="stepper sunk"><div class="lab">Series</div><div class="row">
+  return `<div class="stepper sunk"><div class="lab">Series</div><div class="row">
       <button class="sq" onclick="gAdjSets(-1)" aria-label="Una serie menos">−</button>
       <b style="cursor:default" aria-live="polite">${d.sets}</b>
-      <button class="sq" onclick="gAdjSets(1)" aria-label="Una serie más">+</button></div></div></div>
-    ${d.descarga?`<div class="last" style="text-align:center">${d.ajustada?"Solo por hoy":causa?"Hoy, menos series"+causa:"Semana de descarga: la mitad de series"}. Siempre: ${d.siempre} ${plural(d.siempre,"serie","series")}</div>`
-      :d.siempre?`<div class="last" style="text-align:center">${causa&&d.sets<d.siempre?`Hoy, ${d.siempre-d.sets===1?"una serie menos":d.siempre-d.sets+" series menos"}${causa}`:`Solo por hoy. Siempre: ${d.siempre} ${plural(d.siempre,"serie","series")}`}</div>`
-      :(d.hasta?`<div class="last" style="text-align:center">Una serie más hasta el ${dmLabel(d.hasta)}</div>`:"")+(ajustada?`<button class="minibtn" style="display:block;margin:var(--s2) auto 0" onclick="gResetSets()">Volver a las sugeridas · ${base.sets}</button>`
-              :`<div class="last" style="text-align:center">Sugeridas por el programa: ${base.sets} ${plural(base.sets,"serie","series")}</div>`)}`;}
+      <button class="sq" onclick="gAdjSets(1)" aria-label="Una serie más">+</button></div>
+    ${d.descarga?`<div class="serpie">${d.ajustada?"Solo por hoy":causa?"Hoy, menos series"+causa:"Semana de descarga: la mitad de series"}. Siempre: ${d.siempre}\u00a0${plural(d.siempre,"serie","series")}</div>`
+      :d.siempre?`<div class="serpie">${causa&&d.sets<d.siempre?`Hoy, ${d.siempre-d.sets===1?"una serie menos":d.siempre-d.sets+" series menos"}${causa}`:`Solo por hoy. Siempre: ${d.siempre}\u00a0${plural(d.siempre,"serie","series")}`}</div>`
+      :(d.hasta?`<div class="serpie">Una serie más hasta el ${dmLabel(d.hasta)}</div>`:"")+(ajustada?`<button class="minibtn" onclick="gResetSets()">Volver a las sugeridas · ${base.sets}</button>`
+              :`<div class="serpie">Sugeridas por el programa: ${base.sets}\u00a0${plural(base.sets,"serie","series")}</div>`)}</div>`;}
 function gAdjSets(delta){const s=steps[stepi];if(!s)return;
   const k=curRoutine,d=doseHoy(k,s.id);
   /* suelo doble: ni por debajo de lo ya registrado hoy, ni por debajo de la
@@ -6128,27 +6312,25 @@ function barraGuiado(prog){const de=progPrevio==null||Mov.quieto?prog:progPrevio
   if(de!==prog)Mov.tras(()=>{const i=document.querySelector("#guided .pbar>i");if(i)i.style.setProperty("--p",prog/100);});
   return `<div class="pbar" role="progressbar" aria-label="Avance de la sesión" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog}"><i style="--p:${de/100}"></i></div>`;}
 function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi/steps.length*100);
-  const conFicha=(opt.info!==false);
   return `<div class="gtop"><div class="icbtn" onclick="guidedBack()" role="button" tabindex="0" aria-label="Paso anterior">${ic("left")}</div>
     ${barraGuiado(prog)}
     <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button><button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
     ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu sesión se guarda sola · la flecha vuelve un paso</div>`:""}
-    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><h1 class="exname" tabindex="-1">${esc(s.name)}</h1>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
-    ${inner}
-    ${conFicha?accionesEj(s):""}
-    ${conFicha?exNoteHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id):""}
-    ${conFicha&&!s.hecho?seriesBox(s):""}
-    ${conFicha?notaHoyHTML(s.id):""}
-    ${conFicha?fichaEjercicio(s):""}</div>
+    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="gcab"><div class="gserie"><span class="setlab">${s.label}</span>${zonaTexto(s.id)?`<span class="zonatag">${esc(zonaTexto(s.id))}</span>`:""}</div>
+      <h1 class="exname" tabindex="-1">${esc(s.name)}</h1><div class="gnota" id="gnota">${gnotaTxt(s.id)}</div></div>${gverHTML(s)}`}
+    <div class="gctl">${inner}${opt.rest?"":accionesEj(s)}</div>${opt.rest?opt.sigue:""}</div>
     <div class="gpie">${opt.pie}</div>`;}
+/* la nota fija se escribio para verla en cada serie (HU-66): es lo unico de «Más»
+   que se queda arriba, y solo si la hay. Si no, la que se dejo la ultima vez */
+function gnotaTxt(id){const n=loadNotes()[id]||notaDe(ultimaDe(curRoutine,id));return n?ic("flag","xs")+" <span>"+esc(n)+"</span>":"";}
 
 /* HU-40: el paso que dice el porque en el techo (todayTarget, 6'), a un toque.
    Solo antes de la primera serie de hoy (despues no hay propuesta): el cambio
    vale para la sesion entera. Los dos primeros se deshacen en el aviso; la serie
    de mas, en «Volver a las sugeridas» */
 function techoHTML(id,t){if(!t||!(t.alt||t.banda||t.serie))return "";
-  const b=(f,i,x)=>`<button class="exact" onclick="bajoElDedo();${f}">${ic(i,"xs")} ${x}</button>`;
-  return `<div class="exacts techo">${t.banda?b(`cambieDeBanda('${id}')`,"check","Cambié de banda"):""}${t.alt?b(`subeVariante('${id}','${t.alt}')`,"swap","Cambiar a "+esc(shortName(t.alt))):""}${t.serie?b("serieExtra()","plus","Una serie más, si quieres"):""}</div>`;}
+  const b=(f,i,x)=>`<button type="button" class="minibtn exact" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${x}</button>`;
+  return `<div class="gacc techo">${t.banda?b(`cambieDeBanda('${id}')`,"check","Cambié de banda"):""}${t.alt?b(`subeVariante('${id}','${t.alt}')`,"swap","Cambiar a "+esc(shortName(t.alt))):""}${t.serie?b("serieExtra()","plus","Una serie más, si quieres"):""}</div>`;}
 function subeVariante(id,alt){const k=curRoutine,o=origenDe(k,id),antes=swapOf(k,o);
   if(!o||!cambiaEj(k,o,alt)){toast(NO_CUPO_LISTA,7000);return;}
   pintaLista(alt,esc(shortName(alt))+" se queda en esta rutina",()=>setSwap(k,o,antes),id);}
@@ -6178,41 +6360,48 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
     if(s.load===true||s.load===false){
       /* una sola rama para con carga y sin carga: antes eran dos casi
          identicas y cada arreglo habia que hacerlo dos veces */
-      const cargado=(s.load===true),ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id);
+      const cargado=(s.load===true),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id);
       if(cargado&&curW==null)curW=sg.w;
       if(curReps==null)curReps=sg.reps;
-      /* lo propuesto sale de lo ultimo que se hizo, en la rutina que fuera, y «La
-         ultima vez» es la de esta: si no son la misma, se dice cual manda */
-      const de=(ds.length||!ll)?null:lastLog(s.id),otra=(de&&de.k!==ll.k)
-        ?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"";
-      const lastTxt=ll?('La última vez: '+ll.sets.map((x,i)=>i===s.setNo-1?'<b>'+esc(fmtSet(x,s.id))+'</b>':esc(fmtSet(x,s.id))).join(', '))
-                     :(cargado?'Primera vez — registra tu peso':'Primera vez — registra tus repeticiones');
       const prs=prsHoy(),setsTxt=ds.map((x,i)=>lineaSerie(s,x,i,prs)).join("");
       const manc=cargado&&porMancuerna(s.id);
-      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
-      const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
-      /* HU-24: la serie de la ultima vez va bajo los controles; la linea con
-         todas, detras de las series de hoy */
-      const linea=`<div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-expanded="false" title="Ver la curva de este ejercicio">${lastTxt}${notaVez(s.id,ll)}${spark(s.id)}</div>
-      <div id="gchart" class="gchart"></div>`;
-      inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
-      ${ll?'':linea}
-      ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(pegaPct(conComa(sg.why)))}${otra?"."+otra:""}</div>`:''}${techoHTML(s.id,sg.target)}
-      ${ds.length?'':warmupHTML(s.id,curW)}
-      <div class="sets">${setsTxt}</div>
-      ${ll?linea:''}`;
+      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div></div>`:'';
+      const repsStep=`<div class="stepper"${cargado?'':' style="max-width:260px;margin:0 auto"'}><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
+      inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${ayudaHTML(s)}${rirHTML()}
+      <div class="sets">${setsTxt}</div>`;
       pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
       <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>`;
-    }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>${notaVez(s.id)}`;
+    }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>`;
       pie=`<button class="gbtn go" onclick="bajoElDedo();afterAction()">${ic("check","sm")} Serie completada</button>`;}
   }
   else{const C=(2*Math.PI*90).toFixed(1);
     inner=`<div class="ring"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
-      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s)+notaVez(s.id);
+      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
-  $("guided").innerHTML=frame(inner,{pie:pie});abreHueco();}
+  $("guided").innerHTML=frame(inner,{pie:pie});abreHueco();
+  if(masAbierta()){if(mas.id!==s.id)cierraMas();else pintaMas();}}
+/* lo que se dice de la serie de ahora: la propuesta (sg), su porque y lo de la
+   ultima vez en esta rutina (ll). Lo propuesto sale de lo ultimo que se hizo, en
+   la rutina que fuera: si no es ll, se dice cual manda (otra) */
+function datosSerie(s){const ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id),de=(ds.length||!ll)?null:lastLog(s.id),
+    f=(x,i)=>i===s.setNo-1?"<b>"+esc(fmtSet(x,s.id))+"</b>":esc(fmtSet(x,s.id));
+  return {ll:ll,ds:ds,sg:sg,why:sg.why?esc(pegaPct(conComa(sg.why))):"",
+    otra:(de&&de.k!==ll.k)?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"",
+    lastTxt:ll?"La última vez: "+ll.sets.map(f).join(", "):s.load===true?"Primera vez — registra tu peso":"Primera vez — registra tus repeticiones"};}
+/* HU-83: UNA linea de ayuda en la serie, la que mas importa en ese momento; las
+   demas estan en «Más». Corrigiendo, la del pie. Con una serie ya hecha, la misma de
+   la ultima vez, para copiarla. Antes de la primera: que es la primera vez; lo que
+   cambia el plan de hoy (molestia, paron, descarga, dos fallos, el techo); la
+   aproximacion, que es lo que toca hacer ya; y si no, el porque de lo propuesto */
+function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${x}</span>${ic("right","xs")}</button>`;}
+function ayudaHTML(s){if(corrige)return "";const d=datosSerie(s),t=d.sg.target||{};
+  if(d.ds.length)return previoHTML(s);
+  if(!d.ll)return lineaAyuda("bulb",s.load===true?"Primera vez: elige un peso cómodo":"Primera vez: haz las que salgan limpias","como");
+  const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.alt||t.banda?[]:aproxDe(s.id,curW);
+  if(a.length)return lineaAyuda("flame","Calienta antes: "+a.map(p=>fmtC(p[0])+"\u00a0kg\u00a0×\u00a0"+p[1]).join(" y "));
+  return d.why?lineaAyuda(t.dolor?"alert":"bulb",d.why+(d.otra?"."+d.otra:"")):previoHTML(s);}
 
 /* ==== [S4] PANTALLA DESPIERTA Y AVISO DE DESCANSO =========================
    Entrenando, el movil se bloquea entre series: el pitido no suena y el
@@ -6259,9 +6448,9 @@ function avisoVivo(){const pon=document.hidden&&descansando()&&restNotifyOn()&&r
 /* la serie que viene con lo que propondra al abrirla: lo de la que se acaba de
    hacer o, corrigiendo (HU-66), lo que ya tiene anotado */
 function sigueTexto(){const n=steps[stepi+1];if(!n)return "";
-  const j=trasCorregir?serieDe(stepi+1):null,x=j!=null?sessionLog[n.id][j]:{w:curW,reps:curReps!=null?curReps:n.reps},
-    q=n.kind==="timer"?fmtDur(n.seconds)+(n.seconds>=120?" min":" s"):fmtSet(x,n.id);
-  return "Sigue: "+n.label.replace(" · cada lado","")+" · "+shortName(n.id)+" "+q;}
+  return "Sigue: "+n.label.replace(" · cada lado","")+" · "+shortName(n.id)+" "+sigueCarga(n);}
+function sigueCarga(n){const j=trasCorregir?serieDe(stepi+1):null,x=j!=null?sessionLog[n.id][j]:{w:curW,reps:curReps!=null?curReps:n.reps};
+  return n.kind==="timer"?fmtDur(n.seconds)+(n.seconds>=120?" min":" s"):fmtSet(x,n.id);}
 /* «Saltar descanso» desde la notificacion (sw.js). Salta y nada mas: nunca apunta
    una serie. fin dice que descanso era: con la app congelada el mensaje llega al
    volver, y sin mirarlo saltaria el descanso siguiente. Es un cambio que nadie toco
@@ -6333,22 +6522,25 @@ function pareAntes(){if(!tId||!tickFn)return;const s=steps[stepi],r=Math.ceil((t
   if(r<=0){tickFn();return;}
   clearTimer();if(s.seconds-r<1){renderStep(true);return;}
   tEnds=Date.now();Mov.vibra("serie");guardaHold(false,s.seconds-r);afterAction();}
-/* bajo el anillo: por que ese tiempo, lo de hoy y lo de la ultima sesion */
-function holdsHTML(s){if(!esHold(s.id))return "";
+/* bajo el anillo: una linea (por que ese tiempo o, si no hay nada que decir, lo de la
+   ultima sesion), el escalon del equilibrio y lo de hoy. En «Más», las dos */
+function holdsDatos(s){
   const e=EX[s.id],d=dose(curRoutine,s.id),a=holdsDe(s.id),hoy=holdsSesion(sesionAbierta(),s.id),antes=a.slice(0,a.length-hoy.length),
     f=antes.length?antes[antes.length-1].date:"",l=x=>x.map(h=>Math.round(h.sec)+" s").join(" · "),
     pq=!e.progTime?"":d.nivel?mayus(e.progTime.niveles[d.nivel])+": ten la mano cerca de la pared"
       :d.bajo?"Con los ojos abiertos: "+s.seconds+" s, y no sube solo"
       :subioSolo(antes,e,d)?"Aguantaste todo dos sesiones: ahora "+s.seconds+" s":"";
-  return (pq?`<div class="qwhy">${ic("bulb","xs")} ${esc(pq)}</div>`:"")+nivelHTML(s.id,e.progTime,d)
-    +(f?`<div class="last">La última vez: <b>${l(antes.filter(h=>h.date===f))}</b></div>`:"")
-    +(hoy.length?`<div class="last">Hoy: <b>${l(hoy)}</b></div>`:"");}
+  return {pq:esc(pq),nivel:nivelHTML(s.id,e.progTime,d),ult:f?`La última vez: <b>${l(antes.filter(h=>h.date===f))}</b>`:"",hoy:hoy.length?l(hoy):""};}
+function holdsHTML(s){if(!esHold(s.id))return "";const h=holdsDatos(s);
+  return (h.pq?lineaAyuda("bulb",h.pq):h.ult?lineaAyuda("clock",h.ult):"")+h.nivel+(h.hoy?`<div class="last ghoy">Hoy: <b>${h.hoy}</b></div>`:"");}
+function holdsMas(s){if(!esHold(s.id))return "";const h=holdsDatos(s);
+  return (h.pq?`<div class="qwhy">${ic("bulb","xs")} ${h.pq}</div>`:"")+(h.ult?`<div class="last">${h.ult}</div>`:"");}
 /* con los ojos cerrados lo que esta en juego es una caida: se vuelve atras en la
    misma serie, tambien con la cuenta en marcha (que se para sin anotar nada). La
    app no lo vuelve a subir sola: desde el dia siguiente esta el boton para
    probarlo, y no antes, que saldria bajo el dedo que acaba de bajarlo */
 function nivelHTML(id,P,d){if(!P)return "";
-  const b=(f,i,t)=>`<div class="exacts techo"><button class="exact" onclick="bajoElDedo();${f}('${id}')">${ic(i,"xs")} ${t}</button></div>`;
+  const b=(f,i,t)=>`<div class="gacc techo"><button type="button" class="minibtn exact" onclick="bajoElDedo();${f}('${id}')">${ic(i,"sm")} ${t}</button></div>`;
   return d.nivel?b("bajaNivel","left",P.baja):d.bajo&&d.bajo<today()?b("pruebaNivel","up",P.sube):"";}
 /* un escalon menos con el tiempo tope, en todas las rutinas que lo tengan subido */
 function bajaNivel(id){const P=EX[id].progTime,all=loadDoses();
@@ -6405,10 +6597,14 @@ function nextStepLabel(){const n=steps[stepi+1];if(!n)return "Última serie";
   const mismo=n.id===steps[stepi].id;
   return (mismo?"Sigue: ":"Después: ")+n.label.replace(" · cada lado","")+
     (mismo?"":" · "+n.name);}
+/* HU-83: lo que viene, con su figura: con la misma maquina, la carga de la serie
+   siguiente; si es otra, su nombre, para ir preparandola */
+function sigueHTML(){const n=steps[stepi+1],mismo=n&&n.id===steps[stepi].id;
+  return `<div class="gsig"><div class="nextup">${esc(nextStepLabel())}${mismo?` · <b>${esc(sigueCarga(n))}</b>`:""}</div>${n?gverHTML(n,true):""}</div>`;}
 function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;diezV=false;restR=sec;restEnds=Date.now()+sec*1000;
   /* mientras descansa, el paso guardado es la serie que viene: el aviso de fin
      de descanso (#retomar) abre ahi. Solo hay descanso con otra serie detras */
-  touchSess(Math.min(stepi+1,steps.length-1),t);
+  touchSess(Math.min(stepi+1,steps.length-1),t);if(!masEscribe())cierraMas();
   clearRestNotif();scheduleRestNotif(sec*1000);
   const C=(2*Math.PI*90).toFixed(1);
   $("guided").innerHTML=frame(`<h1 class="phaselab" tabindex="-1">Descanso</h1>
@@ -6416,7 +6612,7 @@ function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;diezV=false;restR=sec
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="rarc" cx="100" cy="100" r="90" stroke="var(--energy-strong)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
       <div class="val"><b id="rv">${fmtDur(restR,sec)}</b><span>${sec>=120?"minutos":"segundos"}</span></div></div>
-    ${holdRecien()}<div class="nextup">${esc(nextStepLabel())}</div>`,{info:false,rest:true,
+    ${holdRecien()}`,{rest:true,sigue:sigueHTML(),
     pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
   dice("Descanso de "+durHablada(sec)+". "+hablado(nextStepLabel()));
   const arc=$("rarc"),CC=2*Math.PI*90;
@@ -6489,7 +6685,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];iaFinNuevo(k,sum);
   const prHTML=prs.length?`<div class="doneprs finin" style="--i:3"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
-    +prs.map(p=>`<div class="r"><span>${esc(shortName(p.id))}${p.kind?`<small class="k">${esc(conComa(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
+    +prs.map(p=>`<div class="r"><span>${esc(nombreEj(p.id))}${p.kind?`<small class="k">${esc(conComa(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
   /* los sostenes (HU-41), a la vez que los records: van justo encima */
   const ho=finHolds(res),hoHTML=ho?`<div class="finin" style="--i:3">${ho}</div>`:"";
   $("guided").innerHTML=`<div class="done">${doneHero(pend?sum.exDone/sum.exTotal:1)}
@@ -6939,7 +7135,8 @@ function doseHoy(k,id,LOGS,rec){const d=dose(k,id),s=sesionDe(k),rc=rec===undefi
 /* su propio boton no se mueve de sitio: quitarla no espera */
 function togglePain(id){dolorT=-Infinity;const all=loadPain(),a=(all[id]||[]).slice(),i=a.indexOf(today());
   if(i<0)a.push(today());else a.splice(i,1);if(a.length)all[id]=a.slice(-30);else delete all[id];
-  jset("rp_pain",all);renderStep();}
+  /* con lo que ya se habia puesto: anotarla hoy no cambia la propuesta de hoy */
+  jset("rp_pain",all);renderStep(true);}
 /* ---- series de aproximacion (v35; por musculo desde HU-23) ----
    En el primer ejercicio con carga, que es el pesado y el que calienta la
    articulacion, 50 % × 10 y 70 % × 5. En el primero de un musculo que hoy no ha
@@ -6948,17 +7145,19 @@ function togglePain(id){dolorT=-Infinity;const all=loadPain(),a=(all[id]||[]).sl
    maquina declarado, su multiplo de abajo (v36). Fuera la que repite la
    anterior y la que queda a un salto o menos del peso de hoy: no preparan nada.
    No se registran: son preparacion, no trabajo. */
-function warmupHTML(id,w){const e=EX[id]||{},k=curRoutine;if(e.load!==true||!(w>=8)||!llevaAprox(k,id))return "";
+function warmupHTML(id,w){const s=aproxDe(id,w);
+  return s.length?`<div class="qwhy warmup">${ic("flame","xs")} Antes de la primera serie, aproximación (no se registra): ${s.map(p=>"1×"+p[1]+" con "+fmtC(p[0])+" kg").join(" · ")}</div>`:"";}
+/* [[kg,reps]], o nada si no toca */
+function aproxDe(id,w){const e=EX[id]||{},k=curRoutine;if(e.load!==true||!(w>=8)||!llevaAprox(k,id))return [];
   const t=yaTrabajado(k,id),m=musculosDe(id);
   /* sin zona (un ejercicio propio) no se sabe que musculo es: solo si es el primero */
-  if(t.n&&(!m.length||m.some(z=>t.m[z])))return "";
+  if(t.n&&(!m.length||m.some(z=>t.m[z])))return [];
   const l=availDB(id,k),inc=incFor(id,k),st=w>=20?2.5:1,menos=unSaltoMenos(id,w,k),
     rd=x=>l?(l.filter(v=>v<=x+1e-9).pop()||l[0])
       :inc?Math.max(inc,roundDownTo(id,x,k)):Math.max(st,Math.round(x/st)*st);
   let antes=0;
-  const s=(t.n?[[.6,6]]:[[.5,10],[.7,5]]).map(p=>[rd(w*p[0]),p[1]]).filter(p=>{
-    if(menos==null||p[0]>=menos-1e-9||p[0]<=antes)return false;antes=p[0];return true;});
-  return s.length?`<div class="qwhy warmup">${ic("flame","xs")} Antes de la primera serie, aproximación (no se registra): ${s.map(p=>"1×"+p[1]+" con "+fmtC(p[0])+" kg").join(" · ")}</div>`:"";}
+  return (t.n?[[.6,6]]:[[.5,10],[.7,5]]).map(p=>[rd(w*p[0]),p[1]]).filter(p=>{
+    if(menos==null||p[0]>=menos-1e-9||p[0]<=antes)return false;antes=p[0];return true;});}
 function musculosDe(id){const z=ZONAS[id]||{};return (z.p||[]).concat(z.s||[]);}
 /* de carga y en la rutina, sin los calentamientos */
 function llevaAprox(k,id){const x=filasDe(k).find(f=>f.id===id);
@@ -6983,7 +7182,7 @@ function editExNote(id){const n=loadNotes()[id]||"";pushHist({ov:"plan"});
 function guardaNota(id,borrar){const all=loadNotes(),t=borrar?"":(($("notaTxt")||{}).value||"").trim().slice(0,200);
   if(t)all[id]=t;else delete all[id];jset("rp_notes",all);closePlan();
   /* solo la nota: repintar el paso pararia el reloj de un sosten */
-  const el=document.querySelector('#guided .exnote[onclick^="editExNote"]');if(el)el.outerHTML=exNoteHTML(id);}
+  const el=$("gnota");if(el)el.innerHTML=gnotaTxt(id);}
 /* ---- corregir series pasadas (v35) ----
    Un "100" tecleado en vez de "10" inflaba para siempre records, fuerza
    estimada e indice de fuerza, porque todo eso se calcula de rp_logs. Se
@@ -8308,7 +8507,10 @@ async function forceUpdate(b){const antes=b&&b.innerHTML;if(b&&b.textContent!=nu
   try{if("serviceWorker" in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().then(()=>instalada(r));}}catch(e){}setTimeout(()=>location.reload(),300);}
 /* ---------- NAV / PWA ---------- */
 /* ===== boton atras del dispositivo: navegar dentro de la app ===== */
-function pushHist(st){try{history.pushState(st,"");}catch(e){}}
+/* una hoja que se abre desde «Más» la sustituye, y su sitio en el historial: al
+   cerrarla se vuelve a la serie */
+function pushHist(st){const m=!!st.ov&&masAbierta();if(m){cierraHoja("masov");masFuera();}
+  try{history[m?"replaceState":"pushState"](st,"");}catch(e){}}
 function renderState(s){if(serieTO)touchSess(pasoTrasSerie());clearTimer();s=s||{v:"home"};
   if(s.v==="routine"&&s.k&&ROUTINES[s.k]){openRoutine(s.k,true);}
   else if(s.v==="guided"&&s.k&&ROUTINES[s.k]){resumeGuided(s.k);}
@@ -8350,6 +8552,8 @@ window.addEventListener("popstate",function(e){cuidaFoco();
   barraSorda(DOBLE_MS);   /* «Cerrar», al pie de una hoja, cae sobre el boton fijo del guiado */
   /* la entrada donde se cae pudo quedar en manual (se fue al guiado desde ella) */
   if(aInicio){restaura("auto");try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}return;}
+  if(masPend){masPend=false;return;}
+  if(masAbierta()){cierraHoja("masov");masFuera();return;}
   var iv=$("iaov");if(iv&&iv.classList.contains("show")){cierraHoja("iaov");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){cierraHoja("finov");finRescue=null;hojaCerrada(e.state);return;}
   var pv=$("planov");if(pv&&pv.classList.contains("show")){cierraHoja("planov");restaura("auto");fichaCierra();hojaCerrada(e.state);return;}
