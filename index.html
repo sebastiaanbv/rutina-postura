@@ -1422,6 +1422,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ajfila .x{flex:1 0 100%;font-size:var(--t-sm);color:var(--mut)}
   .ajfila:has(.themeseg){flex-wrap:wrap} .ajfila:has(.themeseg) .ajt{flex-basis:4em}
   .ajnota{margin:var(--s3) 0;font-size:var(--t-sm);line-height:1.5;color:var(--mut)}
+  #iaEstado b{color:var(--tx);font-size:var(--t-base)} .junto{white-space:nowrap}
   .ajtema .bvopts{margin-inline:0} .ajtema .optsub{font-size:var(--t-sm)}
   .ajtema>.ajgrupo{margin-bottom:var(--s3)}
   .ajtema .field>.timelist:first-child{margin-top:0} .ajtema .field>.timelist:empty+.addrow{margin-top:0}
@@ -7067,7 +7068,7 @@ const PON={
   objetivo:v=>(v==="masa"||v==="salud")&&prefSet("goal",v),
   material:v=>(v==="casa"||v==="gimnasio")&&ponEquipo(v==="casa"?EQ_CASA:Object.keys(EQ),{material:v}),
   /* l: claves de EQ */
-  aparatos:l=>Array.isArray(l)&&l.every(q=>!!EQ[q])&&ponEquipo(Object.keys(EQ).filter(q=>l.indexOf(q)>=0)),
+  aparatos:l=>Array.isArray(l)&&l.every(q=>Object.keys(EQ).indexOf(q)>=0)&&ponEquipo(Object.keys(EQ).filter(q=>l.indexOf(q)>=0)),
   /* l: kg; vacia, sin lista */
   mancuernas:l=>{if(!Array.isArray(l)||!l.every(x=>typeof x==="number"&&x>0&&x<200))return false;
     const p=loadPrefs();if(l.length)p.pesosDB=[...new Set(l)].sort((a,b)=>a-b);else delete p.pesosDB;return jset("rp_prefs",p);},
@@ -7172,9 +7173,9 @@ function pintaValor(t){const v=document.querySelector(`#setBody .ajfila[data-t="
 function listaHTML(){const g=(n,h)=>`<section>${ajTitulo(n)}<div class="ajgrupo">${h}</div></section>`,f=l=>l.map(filaAj).join(""),
     sinPermiso=restNotifyOn()&&!remPermitido();
   return `<div class="ajlista">`+g("Tu entrenamiento",f(["objetivo","material","grupos","nohago","descarga"]))
-    +g("Durante el entreno",ajFilaTog("install","Pantalla siempre encendida","Solo mientras haces una rutina",ajTog("wakeTog","toggleKeepAwake()",keepAwakeOn(),"Mantener la pantalla encendida"))
-      +ajFilaTog("clock","Avisar al terminar el descanso",sinPermiso?ic("alert","xs")+(avisosNegados()?" Notificaciones bloqueadas en el navegador":" Falta el permiso de notificaciones"):"Con otra app delante o la pantalla apagada",
-        ajTog("restTog","toggleRestNotify()",descansoAvisa(),"Avisar al terminar el descanso"))+f(["sonido"]))
+    +g("Durante el entreno",ajFilaTog("install","Pantalla encendida","Solo mientras haces una rutina",ajTog("wakeTog","toggleKeepAwake()",keepAwakeOn(),"Mantener la pantalla encendida"))
+      +ajFilaTog("clock","Aviso de fin de descanso",sinPermiso?ic("alert","xs")+(avisosNegados()?" Notificaciones bloqueadas en el navegador":" Falta el permiso de notificaciones"):"En otra app o con la pantalla apagada",
+        ajTog("restTog","toggleRestNotify()",descansoAvisa(),"Aviso de fin de descanso"))+f(["sonido"]))
     +g("Asistente y recordatorios",f(["asistente","recordatorios"]))
     +g("Esta app",`<div class="ajfila"><span class="aji">${ic("contrast")}</span><span class="ajt"><span class="n">Tema</span></span>
       <div class="themeseg" id="themeSeg" role="group" aria-label="Tema">
@@ -7458,6 +7459,8 @@ function iaEstadoTexto(){
   if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
   if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
   return "Listo. Lo encuentras como «Dictar series» y «Adaptar la sesión de hoy» en la pantalla de cada rutina, como «Preguntar una duda» en «Cómo se hace» de cada ejercicio, como «Comentario del asistente» al terminar"+(iaRevActiva()?" y como «Revisión de la semana» en Progreso, cuando hay dos semanas de registros.":".");}
+/* como esta, en negrita; lo que hay que hacer o donde se encuentra, detras */
+function iaEstadoHTML(){const t=iaEstadoTexto(),i=(t+" ").indexOf(". ")+1;return `<b>${esc(t.slice(0,i))}</b>${esc(t.slice(i))}`;}
 /* lo que envia cada funcion, tal como se acepta: si aqui cambia algo, sube IA_CONSENT */
 const IA_ENVIA=[
   ["Dictar series","el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso."],
@@ -7470,8 +7473,8 @@ const IA_ENVIA=[
 const IA_RASGO={"claude-opus-5-6":"El que mejor entiende","claude-sonnet-5-6":"Término medio","claude-haiku-5-5":"El más rápido y barato"};
 function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGasto(),tope=iaTope(),M=IA_MODELOS,si=iaConsentido();
   const usd=v=>iaUSD(v).replace(",00","");
-  return `<div class="field"><div class="fl" id="iaEstado">${esc(iaEstadoTexto())}</div>
-      <div class="fh">Registra lo que le dictas, adapta la sesión de hoy, responde dudas y comenta cómo vas. Es opcional y nunca guarda nada sin que lo confirmes.</div></div>
+  return `<div class="field"><div class="fh" id="iaEstado">${iaEstadoHTML()}</div>
+      <div class="fh">${k&&si?"Nunca":"Registra lo que le dictas, adapta la sesión de hoy, responde dudas y comenta cómo vas. Es opcional y nunca"} guarda nada sin que lo confirmes.</div></div>
     <div class="field"><div class="fl">Clave de la API</div>${k
       ?`<div class="fh">Guardada: <b>····${esc(k.slice(-4))}</b>. Solo vive en este teléfono: la copia no la lleva.</div>
       <div class="ofbtns"><button class="minibtn" onclick="iaProbarClave(this)">Probar clave</button>
@@ -7490,7 +7493,7 @@ function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGast
       :`<button class="minibtn" onclick="iaAceptar()">${ic("check","sm")} Acepto</button>`}</div>
     ${k&&si&&goalPref()==="salud"?`<div class="ajgrupo">${ajFilaTog("","Revisión de la semana","En Progreso, una vez por semana, puede proponerte una serie más donde un grupo grande de músculos no llega a lo recomendado. Tú decides cada cambio.",
       ajTog("iaRevTog","iaRevCambia()",iaRevActiva(),"Revisión de la semana"))}</div>`:""}
-    ${ajTitulo("Modelo")}${ajOpciones("Modelo",iaModelo(),"iaElegirModelo",Object.keys(M).map(id=>[id,"",M[id].nombre,(IA_RASGO[id]?IA_RASGO[id]+" · ":"")+usd(M[id].in)+" / "+usd(M[id].out)]))}
+    ${ajTitulo("Modelo")}${ajOpciones("Modelo",iaModelo(),"iaElegirModelo",Object.keys(M).map(id=>[id,"",M[id].nombre,(IA_RASGO[id]?IA_RASGO[id]+" · ":"")+'<span class="junto">'+usd(M[id].in)+" / "+usd(M[id].out)+"</span>"]))}
     ${ajNota("El precio es por cada millón de trozos de texto: lo que se envía / lo que responde.")}
     ${ajTitulo("Tope de gasto del mes")}<div class="field">
       <div class="fh">Este mes: ${iaUSD(g.usd)} de ${iaUSD(tope)} · ${g.llamadas||0} ${plural(g.llamadas||0,"llamada","llamadas")}. Al llegar, se apaga hasta el mes que viene. Es orientativo: la cifra que vale es la de la Consola.</div>
@@ -8296,7 +8299,7 @@ async function iaPregEnviar(){const d=iaD;if(!d||d.modo!=="pregunta"||d.fase==="
   iaPinta();iaRefresca();}
 /* los botones del asistente se muestran u ocultan solos al ir y volver la
    red, y al cambiar la clave, el permiso o el tope */
-function iaRefresca(){const e=$("iaEstado");if(e)e.textContent=iaEstadoTexto();else pintaValor("asistente");
+function iaRefresca(){const e=$("iaEstado");if(e)e.innerHTML=iaEstadoHTML();else pintaValor("asistente");
   const b=$("iaDictarBox");if(b){const h=iaBotonDictar();if(b.innerHTML!==h){cuidaFoco();b.innerHTML=h;}}
   const q=$("iaPregBox");if(q){const h=iaBotonPreg(q.dataset.ex);if(q.innerHTML!==h){cuidaFoco();q.innerHTML=h;}}
   iaFinPinta();iaRevPinta();}

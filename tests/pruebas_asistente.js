@@ -313,7 +313,8 @@
       expect(app.texto("#iaEstado")).toContain("Listo");
       sinRed(app,true);
       try{expect(app.texto("#iaEstado")).toBe("Sin conexión: vuelve solo cuando haya internet.");}finally{sinRed(app,false);}
-      expect(app.texto("#iaEstado")).toContain("Listo");
+      /* en negrita, solo como esta: lo demas es donde encontrarlo */
+      expect([app.texto("#iaEstado b"),app.texto("#iaEstado")===app.w.iaEstadoTexto()]).toEqual(["Listo.",true]);
       /* y en la lista, el valor de su fila */
       app.ajuste();const v=()=>app.texto('#setBody [data-t="asistente"] .v');expect(v()).toBe("Listo");sinRed(app,true);
       try{expect(v()).toBe("Sin conexión");}finally{sinRed(app,false);}expect(v()).toBe("Listo");});

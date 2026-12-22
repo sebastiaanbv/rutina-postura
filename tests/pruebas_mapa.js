@@ -46,7 +46,7 @@
       test("«Tu entrenamiento» abre con el objetivo, el material y las mancuernas, y sigue con las rutinas que usas",app=>{
         app.ajuste();expect(filasDe(app,"Tu entrenamiento")).toEqual(["Objetivo","Material y pesos","Rutinas que usas","Ejercicios que no haces"]
           .concat(app.w.goalPref()==="salud"?[]:["Semana de descarga"]));
-        expect(filasDe(app,"Durante el entreno")).toEqual(["Pantalla siempre encendida","Avisar al terminar el descanso","Sonido y vibración"]);
+        expect(filasDe(app,"Durante el entreno")).toEqual(["Pantalla encendida","Aviso de fin de descanso","Sonido y vibración"]);
         expect(filasDe(app,"Asistente y recordatorios")).toEqual(["Asistente con Claude","Recordatorios"]);
         expect(filasDe(app,"Esta app")).toEqual(["Tema","Copia y datos","Acerca de"]);
         app.ajuste("material");expect([!!app.$("#setEquipo"),!!app.$("#pesosDB")]).toEqual([true,true]);});
@@ -107,7 +107,7 @@
         const desc=()=>[app.$("#restTog").getAttribute("aria-checked"),app.texto(".ajfila:has(#restTog) .x"),!!app.$(".ajfila:has(#restTog) .x .ic")];
         const P=v=>D({rp_prefs:Object.assign(F.dueno().rp_prefs,{restNotify:v})});
         pon(P(true),"denied");expect(desc()).toEqual(["false","Notificaciones bloqueadas en el navegador",true]);
-        pon(P(true),"granted");expect(desc()).toEqual(["true","Con otra app delante o la pantalla apagada",false]);
+        pon(P(true),"granted");expect(desc()).toEqual(["true","En otra app o con la pantalla apagada",false]);
         pon(P(false),"denied");expect(desc()[2]).toBe(false);
         /* el asistente: listo, y en pausa al gastar el tope */
         const ia={__crudo:{ia_clave:"prueba-0000-no-es-una-clave-abcd"},ia_ajustes:{consentimiento:{v:app.ev("IA_CONSENT"),fecha:F.fecha(1)}}},mes=app.w.today().slice(0,7);
@@ -146,7 +146,7 @@
         expect([await ev("recordatorios({enabled:true,times:['19:30','07:00','07:00']})"),app.leer("rp_rem")]).toEqual([true,{enabled:true,times:["07:00","19:30"],mode:"plan"}]);
         /* sin permiso no se queda encendido, y lo dice */
         N.permission="denied";const r=app.leer("rp_rem");expect([await ev("avisoDescanso(true)"),P().restNotify,await ev("recordatorios({enabled:true})"),app.leer("rp_rem")]).toEqual([false,false,false,r]);
-        const f=app.foto();for(const c of ["objetivo('otro')","material('')","aparatos(['nave'])","aparatos('barra')","mancuernas(['3'])","mancuernas([-1])","grupo('Otro',true)","sonido('alto')","sonido('constructor')","tema('rosa')",
+        const f=app.foto();for(const c of ["objetivo('otro')","material('')","aparatos(['nave'])","aparatos(['constructor'])","aparatos('barra')","mancuernas(['3'])","mancuernas([-1])","grupo('Otro',true)","sonido('alto')","sonido('constructor')","tema('rosa')",
           "recordatorios({times:['25:00']})","recordatorios({times:'07:00'})","recordatorios({mode:'x'})"])expect([c,await ev(c)]).toEqual([c,false]);
         /* el ultimo grupo no se apaga */
         expect(app.foto()).toEqual(f);app.w.prefSet("grupos",["Casa"]);expect([ev("grupo('Casa',false)"),P().grupos]).toEqual([false,["Casa"]]);

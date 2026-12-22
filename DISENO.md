@@ -766,7 +766,7 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 
 ### Cerrado en v48 · Ajustes en una pantalla
 
-**De 7 pantallas de teléfono a 1,2** (HU-80): 5.971 px y 1.265 palabras pasan a 1.015 px y 78 en la lista (§8), a
+**De 7 pantallas de teléfono a 1,2** (HU-80): 5.971 px y 1.265 palabras pasan a 1.001 px y 76 en la lista (§8), a
 390 × 844. Cada tema cabe en una pantalla, menos el asistente, que pide pantalla y media. Ninguna clave guardada cambia y
 no se quita ningún ajuste. **Descartado** abrir los temas en una hoja: tapa la lista, choca con las hojas que
 ya salen desde ellos y no deja recargar en el sitio.
