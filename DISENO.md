@@ -878,6 +878,27 @@ sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jer
   fila de − y +; el aviso de «Guardado» solo sale si hay algo guardado; la pista solo la ve quien no
   tiene ninguna sesión, y se recuerda en `rp_prefs.pistaGuiado` (el issue decía `rp_tips`: no se
   crea una clave nueva).
+- Revisión (ciclo 1). Con el teléfono lleno, salir repite «No cupo» y no dice «Guardado»; el aviso
+  sale ya con la rutina pintada y sobre su barra (`sobreBarra`), sin tapar «Continuar».
+- Volver con la flecha a un paso cuya serie ya está anotada la abre para corregirla, con sus valores
+  (`serieDe`), y avanzar tras una corrección sigue corrigiendo si la siguiente ya está: la flecha
+  tras la última serie de un ejercicio, dos flechas en el descanso o saltarlo y volver ya no añaden
+  series ni récords falsos. Entrar por la ficha no cambia: se anota detrás. Borrar la serie que se
+  corrige deja de corregir, y salir retoma en ella.
+- `bajoElDedo` pone la guarda de `SERIE_MS` de `#guided` tras «Lo que queda», «Saltar descanso»,
+  «Saltar ejercicio» y «Hacerlos ahora»: un toque doble caía en la pantalla nueva.
+- `rp_session` guarda también `paso` (`{id, setNo}`) junto a `stepi`: con las series de otro
+  ejercicio cambiadas, «Continuar» vuelve a la misma serie; las sesiones de antes, sin `paso`,
+  siguen por el índice (`pasoGuardado`).
+- Guardar la nota cambia solo la nota: el reloj de un sostén sigue.
+- El aviso del 60 % suma lo guardado hoy a medias en la misma rutina (`mediasHoy`), y la semana
+  cuenta igual esas sesiones juntas (`gymSessionsByWeek`); las que llegan solas siguen contando
+  cada una.
+- Tras cerrar con pendientes, el anillo y el botón cuentan lo hecho hoy (`hechosVista`): «Seguir ·
+  N de M hechos» empieza por lo que falta, en vez de «Empezar».
+- Deuda: los botones de la reserva siguen en 36 px de alto y los de la barra del guiado en 44; a 48
+  no caben a 320 px sin mover la fila. Volver a un ejercicio saltado no tiene camino propio más
+  que «Lo que queda».
 
 **Mapa y textos** (HU-69). El material y el objetivo estaban en la cuarta sección de Ajustes, el
 borrado total junto a la copia, el detalle del día quedaba bajo la barra y la × de las hojas, lejos

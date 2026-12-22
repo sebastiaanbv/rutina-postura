@@ -2599,13 +2599,15 @@
       /* el anillo se queda en lo hecho */
       expect(app.$("#guided .hero").getAttribute("style")).toContain("--fin:");
       app.reiniciarMemoria();});
-    test("un ejercicio saltado con 'Saltar ejercicio' no sale como pendiente ni cuenta como hecho",app=>{
+    test("un ejercicio saltado con 'Saltar ejercicio' no sale como pendiente ni cuenta como hecho",async app=>{
       const l=empezarPorElCuarto(app);avanzarHasta(app,"press_banca_db");
       app.$("#guided .skip").click();
       expect(app.ev("steps[stepi].id")).not.toBe("press_banca_db");
       expect(app.leer("rp_session").saltados).toEqual(["press_banca_db"]);
       hastaElFinal(app);
       expect(enAviso(app)).toEqual(l.slice(0,3));
+      /* el toque siguiente, ya fuera de la guarda de toque doble (HU-66) */
+      await app.espera(350);
       app.$("#guided .gbtn.sec").click();
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 10 de 14 ejercicios");
       const h=app.leer("rp_history")[0];
