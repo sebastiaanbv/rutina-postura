@@ -6,8 +6,8 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v41 · Lo que no haces y el botón fijo | **aprobada y probada, sale detrás de la v40** | «Cómo se hace» → «No volver a proponer» · Ajustes · Modo guiado |
-| v40 · El gimnasio real | **lista, espera tu decisión** | Modo guiado, debajo de «Registrar serie» |
+| v41 · Lo que no haces y el botón fijo | publicada | «Cómo se hace» → «No volver a proponer» · Ajustes · Modo guiado |
+| v40 · El gimnasio real | publicada | Modo guiado, debajo de «Registrar serie» |
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
@@ -35,9 +35,9 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 **Cómo se comprobó:** pruebas en dos entornos y dos rondas de revisión independiente, con cientos de sesiones al azar sin perder ninguna serie.
 
-**Por qué no está publicada:** la revisión independiente la rechazó dos veces, y la regla dice que entonces se pregunta. Los fallos de la primera están corregidos y comprobados. El de la segunda venía de un arreglo añadido a última hora, y se retiró.
+**Por qué se preguntó antes de publicarla:** la revisión independiente la rechazó dos veces, y la regla dice que entonces se pregunta. Los fallos de la primera se corrigieron y se comprobaron. El de la segunda venía de un arreglo añadido a última hora, y se retiró. El dueño aprobó publicarla sin una tercera revisión.
 
-**Por decidir también:** cuando un ejercicio está en dos rutinas, el peso propuesto sale de la última vez en cualquiera de las dos. Ahora la pantalla lo dice. Queda pendiente si debe salir solo de la misma rutina.
+**Por decidir:** cuando un ejercicio está en dos rutinas, el peso propuesto sale de la última vez en cualquiera de las dos. Ahora la pantalla lo dice. Queda pendiente si debe salir solo de la misma rutina.
 
 ## v39 en palabras simples
 
