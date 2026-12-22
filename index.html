@@ -2241,7 +2241,7 @@ document.addEventListener("visibilitychange",function(){
   if(document.hidden)return;
   if(tickFn)tickFn();
   if(inGuided())requestWake();
-  if($("home").classList.contains("active")&&tarjetaDia!==today())renderHome();});
+  miraDia();});
 
 /* theme */
 function loadTheme(){return jget("rp_theme","auto");}
@@ -4051,10 +4051,13 @@ function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],
 function rutinaTarjeta(){const pv=rutinaHoy()||loadPlan()[todayDow()];
   return pv==="rest"?null:ROUTINES[pv]?pv:suggestion();}
 /* el dia que pinto la tarjeta: la app se queda abierta de un dia para otro, y
-   al volver a ella la de ayer (y lo elegido solo para ayer) ya no vale */
-let tarjetaDia=null;
+   la de ayer (y lo elegido solo para ayer) ya no vale. Se mira al volver a la
+   app y, con Inicio a la vista, al pasar la medianoche (1 s de margen) */
+let tarjetaDia=null,diaT=null;
+function miraDia(){if($("home").classList.contains("active")&&tarjetaDia!==today())renderHome();else esperaDia();}
+function esperaDia(){clearTimeout(diaT);const a=new Date(),m=new Date(a);m.setHours(24,0,1,0);diaT=setTimeout(miraDia,m-a);}
 /* w: weekStats() si ya se calculo; la racha que se ve es la de semanas */
-function renderTodayCard(w){tarjetaDia=today();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
+function renderTodayCard(w){tarjetaDia=today();esperaDia();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
   let tc;
   /* "Empezar" es el unico boton solido; lo demas, enlaces (HU-64) */
   const enlace=(fn,t)=>`<button type="button" class="tlink" onclick="${fn}">${t}</button>`,

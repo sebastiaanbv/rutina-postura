@@ -525,7 +525,8 @@ mano era el riel, que cambia el plan de todas las semanas.
   lista de detrás. Con otra rutina a medias sale la hoja de conflicto de siempre (HU-63).
 - **`rp_hoy`** `{date, key}`: la elegida para hoy. Se lee antes que el plan y solo si la fecha es la
   de hoy y la rutina existe; `rp_plan` no se escribe. Va en la copia como cualquier `rp_*`. Si la app
-  se queda abierta de un día para otro, al volver a ella Inicio se repinta (`tarjetaDia`).
+  se queda abierta de un día para otro, Inicio se repinta al volver a ella y, si está a la vista, al
+  pasar la medianoche (`miraDia`, `esperaDia`).
 - La hoja trae las rutinas de fuerza de tu material (sin elegirlo, las de tu objetivo), lo que haya
   en tu semana y las de postura y cuello; marca la de la tarjeta y no ofrece las hechas hoy. Las de
   otro material siguen en la lista de Inicio.

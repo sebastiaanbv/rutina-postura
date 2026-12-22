@@ -101,6 +101,23 @@
         expect(localStorage.getItem("rp_plan")).toBe(plan);
         app.reiniciarMemoria();});
 
+      test("con Inicio a la vista a medianoche, la elegida ayer deja paso al plan sin tocar nada",async app=>{
+        const D=con({plan:k})();D.rp_plan=[k,k,k,k,k,k,k];D.rp_hoy={date:F.fecha(0),key:otra};
+        const w=app.w,orig=w.setTimeout,puestos=[];
+        /* 23:59:50 de hoy, y se apunta lo que la app deja programado */
+        const noche=F.momento(0,23,59);noche.setSeconds(50);
+        w.setTimeout=(f,ms)=>{puestos.push({f:f,ms:ms});return 0;};
+        try{await app.enZona(ZONA,()=>{pon(app,D);expect(titulo(app)).toBe(nombre(app,otra));},noche.toISOString());
+          /* nada lo repinta antes de tiempo, y salta al poco de cambiar el dia */
+          const m=puestos.filter(t=>t.ms>=10000&&t.ms<=15000);
+          expect(m).toHaveLength(1);
+          await app.enZona(ZONA,()=>{m[0].f();expect(titulo(app)).toBe(nombre(app,k));
+            /* y queda puesto para la medianoche siguiente */
+            const sig=puestos[puestos.length-1].ms;
+            expect(sig>22*3600e3&&sig<=25*3600e3+5000).toBe(true);},new Date(noche.getTime()+m[0].ms).toISOString());
+        }finally{w.setTimeout=orig;}
+        app.reiniciarMemoria();app.w.renderHome();});
+
       test("la hoja trae tus rutinas, marca la de la tarjeta y no ofrece las de otro material",app=>{
         pon(app,con({plan:k}));app.w.openHoy();const ks=opciones(app);
         expect(ks).toContain(k);expect(ks).toContain(otra);expect(ks).toContain("postura_movilidad");expect(ks).toContain("cuello_rostro");
