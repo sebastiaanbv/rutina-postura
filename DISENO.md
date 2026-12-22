@@ -802,6 +802,13 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 no se quita ningún ajuste. **Descartado** abrir los temas en una hoja: tapa la lista, choca con las hojas que
 ya salen desde ellos y no deja recargar en el sitio.
 
+### Publicar v49
+
+`VERSION` pasa a «v49 · tus rutinas, a tu medida» y **`CACHE` sube a `mi-rutina-v37`**: `figuras.js` desaparece, entran
+`biblioteca.js` y `figs/`, que va en su propia caja (`figuras-mi-rutina-1`). Los datos ganan `rp_rutinas`, que solo existe
+si se edita o se crea una rutina. `sw.js` ya sabe guardar juntos una página y su `app-<versión>.js` (HU-94), aunque esta
+versión todavía no lo usa: tiene que llegar a los teléfonos antes que la que separa el código.
+
 ### Publicar v48
 
 `VERSION` pasa a «v48 · más simple y más clara» y **`CACHE` sube a `mi-rutina-v36`**, porque cambian `sw.js` y

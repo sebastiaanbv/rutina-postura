@@ -534,16 +534,17 @@
       expect(app.activa()).toBe("guided");
       expect([paso(app),app.ev("steps[stepi].setNo")]).toEqual(["remo_db",2]);
       expect(app.ev("sessionLog").remo_db.length).toBe(1);});
+    /* HU-93: Casa B lleva el equilibrio desde v49; la sesión de v35 se empezó sin él */
     test("empezando por el peso muerto, al final avisa de los que faltan; 'Hacerlos ahora' los recorre y cierra con todo",app=>{
-      app.w.startRoutine("peso_muerto_rumano_db");expect(app.ev("stepi")).toBe(6);
+      app.w.startRoutine("peso_muerto_rumano_db");expect(app.ev("stepi")).toBe(10);
       hastaElFinal(app);
-      expect(enAviso(app)).toEqual(["extension_toracica","banda_pull_apart","remo_banda"]);
-      expect(app.texto("#guided h2")).toBe("Te faltan 3 ejercicios");
+      expect(enAviso(app)).toEqual(["extension_toracica","banda_pull_apart","equilibrio_unipodal","remo_banda"]);
+      expect(app.texto("#guided h2")).toBe("Te faltan 4 ejercicios");
       app.$("#guided .gbtn.go").click();
-      expect(hastaElFinal(app)).toEqual(["extension_toracica","banda_pull_apart","remo_banda"]);
+      expect(hastaElFinal(app)).toEqual(["extension_toracica","banda_pull_apart","equilibrio_unipodal","remo_banda"]);
       expect(app.texto("#guided .done .mut")).toMatch(/^Completada/);
       const h=app.leer("rp_history")[0];
-      expect([h.key,h.exDone,h.exTotal]).toEqual([K,12,12]);
+      expect([h.key,h.exDone,h.exTotal]).toEqual([K,13,13]);
       const r=app.leer("rp_logs").remo_db.slice(-1)[0];
       expect([r.date,r.sets.length]).toEqual([F.fecha(0),1]);
       expect(app.leer("rp_session")).toBe(null);
