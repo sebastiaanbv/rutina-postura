@@ -6,12 +6,31 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v43 · Se ve y se siente | publicada | Modo guiado · lista de ejercicios · final de la sesión · Ajustes → «Durante el entreno» |
 | v42 · Tu semana, sola | publicada | Inicio · Tu semana · Ajustes → Recordatorios · Progreso → Tus ejercicios |
 | v41 · Lo que no haces y el botón fijo | publicada | «Cómo se hace» → «No volver a proponer» · Ajustes · Modo guiado |
 | v40 · El gimnasio real | publicada | Modo guiado, debajo de «Registrar serie» |
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v43 en palabras simples
+
+**Qué cambia**
+
+- **Registrar se nota.** La serie entra en su sitio al tocar, y un récord de fuerza se ilumina y vibra distinto.
+- **Marcar un ejercicio no hace perder el sitio.** La lista se recoloca suave y la siguiente queda a la vista.
+- **Los anillos y las barras avanzan** desde donde estaban, en vez de saltar.
+- **Las hojas suben y bajan**, y se cierran también tocando fuera (menos donde se escribe).
+- **El final llega en orden**, y la racha se nota en Inicio el día que sube.
+- **Se elige cómo avisa el descanso**: sonido y vibración, solo vibración o nada. Cuenta 3-2-1 al acabar y dice cuándo cambiar de lado.
+- **Entrenar en dos ratos** el mismo día ya no suma el tiempo de en medio.
+
+**Por qué:** la app respondía bien, pero de golpe: costaba saber qué había cambiado.
+
+**Si el teléfono pide «reducir movimiento»**, nada se desplaza; todo sigue confirmándose.
+
+**Sin comprobar:** el sonido y la vibración en un teléfono de verdad. En iPhone el navegador no deja vibrar.
 
 ## v42 en palabras simples
 
