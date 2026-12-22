@@ -191,7 +191,7 @@
     quieto(){this.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});},
     reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");
       /* Progreso: la vista elegida y lo que se desplego (HU-81) */
-      this.ev("progV=null;ejTodos=false;Object.keys(progAb).forEach(k=>delete progAb[k])");},
+      this.ev("progV=null;ejTodos=false;document.querySelectorAll('#progBody details').forEach(d=>{d.open=false;});Object.keys(progAb).forEach(k=>delete progAb[k])");},
     /* Progreso son tres vistas y solo se pinta la elegida (HU-81). Pinta esa y
        da su #progBody */
     progreso(v){this.ev('progV="'+v+'"');this.w.renderProgress();return this.$("#progBody");},

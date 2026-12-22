@@ -1085,4 +1085,188 @@
       limpio(app,{rp_bw:[{date:F.fecha(3),kg:380}]});
       expect(texto(tras(app,"Peso corporal"))).toContain("último 380 kg");expect(app.$$("#progBody .bwlist .ddfix")).toHaveLength(1);});
   });
+
+  /* ==== HU-81: las tres vistas ==== */
+  escenario("Progreso · tres vistas (HU-81)",F.dueno,()=>{
+    const texto=el=>el?el.textContent.replace(/\s+/g," ").trim():"",
+      oye=app=>app.ev("sordoT=-Infinity"),
+      abre=(app,D)=>{app.reiniciarMemoria();app.sembrar(D||F.dueno);tab(app,"home");tab(app,"progress");},
+      pest=(app,v)=>app.$("#pv-"+v),elegida=app=>app.$$("#progVistas [role=tab]").filter(b=>b.getAttribute("aria-selected")==="true").map(b=>b.id.slice(3)).join(),
+      tecla=(app,k)=>app.doc.activeElement.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:k,bubbles:true,cancelable:true})),
+      seVe=(app,el)=>!!el&&el.getClientRects().length>0,
+      /* lo que solo tiene cada una */
+      SUYO={resumen:"#pgFuerza",ejercicios:"#ejHechos",cuerpo:"#pgPeso"},
+      cual=app=>VISTAS.filter(v=>app.$("#progBody "+SUYO[v])).join();
+
+    test("se abre en Resumen; la que se elige se pinta sola, se recuerda al volver a abrir la app y no toca otra preferencia",async app=>{
+      abre(app);expect([elegida(app),cual(app)]).toEqual(["resumen","resumen"]);
+      const antes=app.leer("rp_prefs");
+      for(const v of ["cuerpo","ejercicios"]){pest(app,v).click();
+        expect([elegida(app),cual(app),app.$("#progBody").getAttribute("aria-labelledby")]).toEqual([v,v,"pv-"+v]);
+        expect(app.leer("rp_prefs")).toEqual(Object.assign({},antes,{progVista:v}));}
+      await app.recargar();tab(app,"progress");expect([elegida(app),cual(app)]).toEqual(["ejercicios","ejercicios"]);
+      /* una que no existe, de una copia retocada, es Resumen */
+      ["otra",{a:1},7].forEach(x=>{abre(app,Object.assign(F.dueno(),{rp_prefs:{goal:"masa",progVista:x}}));expect(cual(app)).toBe("resumen");});});
+
+    test("mirar no escribe: tocar la vista en la que ya se está tampoco guarda ni repinta",app=>{
+      abre(app);const f=app.foto(),el=app.$("#progBody").firstElementChild;pest(app,"resumen").click();
+      expect(app.foto()).toEqual(f);expect(app.$("#progBody").firstElementChild===el).toBe(true);});
+
+    test("con el teléfono lleno se cambia de vista igual, aunque no se pueda recordar",app=>{
+      abre(app);const S=app.w.Storage.prototype,o=S.setItem;
+      S.setItem=()=>{throw new app.w.DOMException("sin espacio","QuotaExceededError");};
+      try{pest(app,"cuerpo").click();}finally{S.setItem=o;}
+      expect([elegida(app),cual(app)]).toEqual(["cuerpo","cuerpo"]);app.reiniciarMemoria();});
+
+    test("con el teclado: una sola parada de tabulador, flechas, Inicio y Fin, y el foco va con la elegida",app=>{
+      abre(app);pest(app,"resumen").focus();
+      const estado=()=>[elegida(app),app.doc.activeElement.id,app.$$("#progVistas [role=tab]").filter(b=>b.tabIndex===0).map(b=>b.id).join()],
+        es=v=>[v,"pv-"+v,"pv-"+v];
+      [["ArrowRight","ejercicios"],["ArrowRight","cuerpo"],["ArrowRight","resumen"],["ArrowLeft","cuerpo"],["Home","resumen"],["End","cuerpo"]]
+        .forEach(([k,v])=>{tecla(app,k);expect([k,estado()]).toEqual([k,es(v)]);});
+      /* otra tecla no hace nada */
+      tecla(app,"a");expect(estado()).toEqual(es("cuerpo"));
+      expect(app.$("#progVistas").getAttribute("role")).toBe("tablist");
+      app.$$("#progVistas [role=tab]").forEach(b=>{expect(b.getAttribute("aria-controls")).toBe("progBody");expect(b.getBoundingClientRect().height).toBeGreaterThan(43.9);});
+      app.reiniciarMemoria();});
+
+    test("un botón que lleva a una sección abre su vista y su plegado, la deja a la vista con el foco y no cambia la vista recordada",app=>{
+      const casos=[["pgPeso","cuerpo"],["bwin","cuerpo"],["pgMedidas","cuerpo"],["medForm","cuerpo"],["pgFotos","cuerpo"],["pgRecords","ejercicios"],["pgSobrecarga","ejercicios"],
+        ["ejHechos","ejercicios"],["ejq","ejercicios"],["pgConstancia","resumen"],["pgAhora","resumen"],["musBloque","resumen"],["debil","resumen"],["musTodos","resumen"],["pgMes","resumen"]];
+      for(const de of ["resumen","cuerpo"])for(const [id,v] of casos){
+        abre(app,()=>{const D=F.dueno();D.rp_prefs.progVista=de;return D;});tab(app,"home");const f=app.leer("rp_prefs");
+        app.w.irA("progress",id);
+        const el=app.$("#"+id),a=app.doc.activeElement;expect([de,id,app.activa(),cual(app)]).toEqual([de,id,"progress",v]);
+        expect([id,seVe(app,el),a===el||el.contains(a)]).toEqual([id,true,true]);
+        for(let d=el.closest("details");d;d=d.parentElement.closest("details"))expect([id,d.open]).toEqual([id,true]);
+        const r=a.getBoundingClientRect();expect([id,r.top>=0&&r.top<app.w.innerHeight]).toEqual([id,true]);
+        expect(app.leer("rp_prefs")).toEqual(f);}
+      /* y estando ya en Progreso, en otra vista */
+      abre(app);app.w.irA("progress","bwin");expect([cual(app),app.doc.activeElement.id]).toEqual(["cuerpo","bwin"]);app.reiniciarMemoria();});
+
+    test("a 390 x 844, ninguna vista pasa de dos pantallas, ni con el gimnasio ni con casa",async app=>{
+      const fr=app.frame,an=fr.style.width,al=fr.style.height,altos={};
+      try{fr.style.width="390px";fr.style.height="844px";
+        for(const [n,D] of [["dueno",F.dueno],["madre",F.madre]]){abre(app,D);await app.espera(40);
+          VISTAS.forEach(v=>{app.progreso(v);altos[n+" "+v]=Math.round(app.doc.documentElement.scrollHeight);});}
+      }finally{fr.style.width=an;fr.style.height=al;app.reiniciarMemoria();}
+      expect(Object.keys(altos).filter(k=>altos[k]>1688).map(k=>k+": "+altos[k])).toEqual([]);});
+
+    test("un plegado abierto sigue abierto al repintar y al volver de otra vista; al abrir la app, cerrados",async app=>{
+      abre(app);const m=()=>app.$("#pgMes");expect(m().open).toBe(false);m().open=true;
+      app.w.renderProgress();expect(m().open).toBe(true);
+      pest(app,"cuerpo").click();pest(app,"resumen").click();expect(m().open).toBe(true);
+      await app.recargar();tab(app,"progress");expect(m().open).toBe(false);});
+
+    /* ---- que hacer ahora ---- */
+    const PB="press_banca_db",JP="jalon_pecho",PI="prensa_inclinada",
+      quieto=(id,k)=>[40,33,26,16,5].map((n,i)=>({date:F.fecha(n),k:k,t:F.momento(n,18,0).getTime(),sets:Array.from({length:10},()=>({w:50,reps:i?9:12}))})),
+      TRES=()=>({rp_prefs:{goal:"masa"},rp_plan:["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],
+        rp_logs:{[PB]:quieto(PB,"gym_empuje"),[JP]:quieto(JP,"gym_tiron"),[PI]:quieto(PI,"gym_pierna"),
+          /* el hombro lateral, el mas corto y con algo que sumarle */
+          elevaciones_laterales:[{date:F.fecha(8),k:"gym_empuje",t:F.momento(8,18,0).getTime(),sets:[{w:8,reps:12}]}]}}),
+      actos=(app,todos)=>app.$$("#pgAhora .acc").filter(x=>todos||!x.closest("#ahoraMas")).map(x=>x.id==="debil"?"debil":(x.querySelector(".prrow")||{dataset:{}}).dataset.ex||(x.querySelector(".callout")?"consejo":""));
+
+    test("«Qué hacer ahora»: dos a la vista, un estancado y el punto débil; los demás, en «Ver más (N)», y ningún rótulo se repite seguido",app=>{
+      abre(app,TRES);const st=app.w.stalled().map(x=>x.id);expect(st.length).toBe(3);
+      expect(actos(app).filter(Boolean)).toEqual([st[0],"debil"]);
+      expect(actos(app,true).filter(Boolean)).toEqual([st[0],"debil",st[1],st[2],"consejo"]);
+      expect(texto(app.$("#ahoraMas>summary"))).toBe("Ver más (2)");expect(app.$("#ahoraMas").open).toBe(false);
+      expect(app.$$("#pgAhora .acc .grouptitle").map(texto)).toEqual(["Estancado","Tu punto débil","Estancado"]);
+      /* sin nada que pedir, ni el titulo */
+      abre(app,{rp_prefs:{goal:"masa"}});expect(app.$("#pgAhora")).toBe(null);expect(texto(app.$("#progBody"))).not.toContain("Qué hacer ahora");});
+
+    test("elegir una salida no cambia nada de sitio bajo el dedo; al volver a entrar, lo resuelto va detrás",app=>{
+      abre(app,TRES);const orden=actos(app,true),id=orden.find(x=>x&&x!=="debil");
+      const b=app.$$("#pgAhora .prrow").find(x=>x.dataset.ex===id).closest(".acc").querySelectorAll(".salidas button")[0];b.click();
+      expect(actos(app,true)).toEqual(orden);oye(app);
+      tab(app,"home");tab(app,"progress");
+      const v=actos(app).filter(Boolean);expect(v).toHaveLength(2);expect(v).not.toContain(id);
+      expect(actos(app,true).filter(x=>x&&x!=="consejo").pop()).toBe(id);});
+
+    test("la propuesta del asistente que espera respuesta va la primera; si solo se ofrece, detrás de lo que pide acción",app=>{
+      const w=app.w,o=w.iaRevHTML,donde=()=>{const c=app.$("#iaRevCaja"),l=app.$$("#pgAhora .acc").filter(x=>x.children.length);return [l.indexOf(c),!!c.closest("#ahoraMas")];};
+      try{w.iaRevHTML=()=>'<h3 class="grouptitle">Revisión</h3><button onclick="iaRevAplica(0)">Aplicar</button>';
+        abre(app,TRES);expect(donde()).toEqual([0,false]);
+        w.iaRevHTML=()=>'<h3 class="grouptitle">Revisión</h3><button onclick="iaRevPide()">Revisar</button>';
+        abre(app,TRES);expect(donde()[1]).toBe(true);
+        /* sola, a la vista y sin otra tarjeta alrededor */
+        abre(app,{rp_prefs:{goal:"masa"}});expect([!!app.$("#iaRevCaja button"),app.$("#pgAhora")]).toEqual([true,null]);
+      }finally{w.iaRevHTML=o;}});
+
+    /* ---- el cuerpo coloreado (HU-82) ---- */
+    test("#calor: con quien lo dibuje recibe cada músculo de 0 a 1; sin él, o sin datos, no ocupa sitio",app=>{
+      const w=app.w,o=w.cuerpoCalor;let m=null,n=0;
+      try{w.cuerpoCalor=undefined;abre(app);expect([app.$("#calor").innerHTML,app.$("#calor").getClientRects().length]).toEqual(["",0]);
+        w.cuerpoCalor=x=>{m=x;n++;return '<svg viewBox="0 0 10 10"></svg>';};
+        abre(app);expect(!!app.$("#calor svg")).toBe(true);expect(app.$("#calor svg").getBoundingClientRect().width).toBeGreaterThan(100);
+        expect(Object.keys(m).sort()).toEqual(Object.keys(w.muscGoal()).sort());
+        Object.keys(m).forEach(k=>expect([k,m[k]>=0&&m[k]<=1]).toEqual([k,true]));
+        w.musculosHoy(w.loadLogs()).forEach(x=>expect(m[x.key]).toBeCloseTo(Math.min(1,x.avg/x.goal),6));
+        n=0;abre(app,{});expect(n).toBe(0);
+        const r=app.$("#calor");expect(r?r.getClientRects().length:0).toBe(0);
+      }finally{w.cuerpoCalor=o;app.reiniciarMemoria();}});
+    test("series por músculo dice cuántos cumplen y enseña los tres más cortos; el resto, a un toque",app=>{
+      abre(app);const l=app.w.musculosHoy(app.w.loadLogs()),no=l.filter(x=>x.avg<x.goal);expect(no.length).toBeGreaterThan(3);
+      expect(texto(app.$("#musBloque .ct"))).toBe((l.length-no.length)+" de "+l.length+" en su objetivo");
+      expect(app.$$("#musBloque .mrow.corta .mn").map(texto)).toEqual(no.slice(0,3).map(x=>x.name));
+      expect([app.$("#musTodos").open,app.$$("#musTodos .mrow").length]).toEqual([false,l.length]);});
+
+    /* ---- los ejercicios hechos ---- */
+    test("buscar entre los hechos: sin tildes ni mayúsculas, por zona, las dos cosas y sin resultados; al salir se quita",app=>{
+      abre(app,F.dosAnos);pest(app,"ejercicios").click();
+      const filas=()=>app.$$("#ejFilas .prrow").map(x=>x.dataset.ex),todos=app.w.ejLista(app.w.loadLogs()),
+        busca=t=>{const q=app.$("#ejq");q.value=t;q.dispatchEvent(new app.w.Event("input",{bubbles:true}));},zona=z=>{app.$('#ejHechos [data-z="'+z+'"]').click();},de=f=>todos.filter(f).map(x=>x.id);
+      expect(filas()).toHaveLength(app.ev("EJ_CORTA"));expect(texto(app.$("#ejHechos .vertodas"))).toBe("Ver los "+todos.length);
+      const campo=app.$("#ejq");campo.focus();
+      busca("JALON");const jal=de(x=>/jalón/i.test(x.n));expect(jal.length).toBeGreaterThan(0);expect(filas()).toEqual(jal);
+      /* escribir no repinta el campo: el foco y lo escrito siguen */
+      expect(app.$("#ejq")===campo&&app.doc.activeElement===campo).toBe(true);
+      busca("<b>x");expect(filas()).toEqual([]);expect(texto(app.$("#ejFilas"))).toBe("Ninguno con «<b>x».");expect(app.$("#ejFilas b")).toBe(null);
+      busca("");expect(filas()).toHaveLength(app.ev("EJ_CORTA"));
+      const zs=app.$$("#ejHechos [data-z]").map(b=>b.dataset.z);expect(zs.length).toBeGreaterThan(1);
+      /* entre todas, cada ejercicio una vez */
+      const l=[];zs.forEach(z=>{zona(z);expect(app.$('#ejHechos [data-z="'+z+'"]').getAttribute("aria-pressed")).toBe("true");expect(app.doc.activeElement.dataset.z).toBe(z);
+        expect(filas()).toEqual(de(x=>x.z===z));l.push(...filas());});
+      expect(l.slice().sort()).toEqual(todos.map(x=>x.id).sort());
+      zona(zs[0]);busca("press");expect(filas()).toEqual(de(x=>x.z===zs[0]&&/press/i.test(x.n)));
+      zona(zs[0]);expect([app.$("#ejq").value,filas()]).toEqual(["press",de(x=>/press/i.test(x.n))]);
+      pest(app,"resumen").click();pest(app,"ejercicios").click();expect([app.$("#ejq").value,filas().length]).toEqual(["",app.ev("EJ_CORTA")]);
+      app.reiniciarMemoria();});
+    test("cada fila de Ejercicios lleva su tendencia y abre la ficha de siempre; con pocos hechos no hay buscador",async app=>{
+      abre(app);app.progreso("ejercicios");app.$$("#progBody details").forEach(d=>{d.open=true;});
+      for(const b of ["pgRecords","pgSobrecarga","ejHechos"]){const f=app.$("#"+b+" .prrow");oye(app);f.click();
+        expect([b,app.$("#planov").classList.contains("show"),app.texto("#planTitle")]).toEqual([b,true,app.w.nombreEj(f.dataset.ex)]);
+        oye(app);app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"cerrar la ficha");expect(app.doc.activeElement===f).toBe(true);}
+      expect(app.$$("#pgRecords .prrow svg.spk, #ejHechos .prrow svg.spk").length).toBeGreaterThan(3);
+      abre(app,{rp_prefs:{goal:"masa"},rp_logs:{[PB]:quieto(PB,"gym_empuje")}});app.progreso("ejercicios");expect([app.$("#ejq"),app.$$("#ejHechos .prrow").length]).toEqual([null,1]);});
+
+    /* ---- registrar, lo primero y en un toque ---- */
+    test("Cuerpo empieza por el campo del peso, a la vista sin abrir nada; guardar se deshace y «Corregir» cambia el de hoy",app=>{
+      abre(app);pest(app,"cuerpo").click();
+      const c=app.$("#pgPeso");expect(c.firstElementChild.contains(app.$("#bwin"))).toBe(true);
+      const b=()=>app.$("#pgPeso .bwrow button"),antes=app.foto(),hoy=()=>app.leer("rp_bw").filter(x=>x.date===F.fecha(0)).map(x=>x.kg);
+      const pone=v=>{oye(app);app.$("#bwin").value=v;b().click();};
+      pone("71.4");expect(hoy()).toEqual([71.4]);expect(texto(b())).toBe("Corregir");
+      /* el segundo toque de uno doble no avisa de un campo vacio */
+      b().click();expect(app.texto("#toast .tmsg")).toBe("Peso de hoy: 71,4 kg");
+      oye(app);app.$("#toast .tact").click();expect(app.foto()).toEqual(antes);
+      pone("71.4");pone("71.9");expect(hoy()).toEqual([71.9]);oye(app);app.$("#toast .tact").click();expect(hoy()).toEqual([71.4]);app.reiniciarMemoria();});
+    test("las medidas: el formulario a un toque; guardar lo cierra, deja el foco en él y se deshace; cada una abre su curva",app=>{
+      abre(app);pest(app,"cuerpo").click();const f=()=>app.$("#medForm"),antes=app.foto();expect(f().open).toBe(false);f().open=true;
+      app.$("#med_cintura").value="80.5";app.$("#medForm .minibtn").click();
+      expect(app.leer("rp_medidas").filter(x=>x.date===F.fecha(0))).toEqual([{date:F.fecha(0),cintura:80.5}]);
+      expect([f().open,app.doc.activeElement===f().querySelector("summary")]).toEqual([false,true]);
+      oye(app);app.$("#toast .tact").click();expect(app.foto()).toEqual(antes);
+      app.sembrar(Object.assign(F.dueno(),{rp_medidas:[{date:F.fecha(40),brazo:35},{date:F.fecha(5),brazo:36,cintura:80}]}));app.progreso("cuerpo");
+      const cu=app.$("#medC_brazo");expect([cu.tagName,cu.open,!!cu.querySelector("svg")]).toEqual(["DETAILS",false,true]);
+      expect(texto(cu.querySelector("summary"))).toMatch(/^Brazo ?36 cm ?\+1 cm desde el /);expect(app.$("#medC_cintura")).toBe(null);app.reiniciarMemoria();});
+    test("guardaPeso y guardaMedidas: guardan solo lo que vale, también de otro día, y si no, no tocan nada",app=>{
+      abre(app,{rp_prefs:{goal:"masa"}});const w=app.w,f=app.foto(),d=F.fecha(3);
+      expect([w.guardaPeso(800),w.guardaPeso(NaN),w.guardaPeso(29.9),w.guardaMedidas({}),w.guardaMedidas({brazo:-1,cintura:"x",otra:40})]).toEqual([false,false,false,false,false]);
+      expect(app.foto()).toEqual(f);
+      expect([!!w.guardaPeso(71.26,d),!!w.guardaPeso(70)]).toEqual([true,true]);expect(w.loadBW()).toEqual([{date:d,kg:71.3},{date:F.fecha(0),kg:70}]);
+      expect([!!w.guardaMedidas({brazo:36,otra:4},d),!!w.guardaMedidas({cintura:80.04},d)]).toEqual([true,true]);
+      expect(app.leer("rp_medidas")).toEqual([{date:d,brazo:36,cintura:80}]);});
+  });
 })();

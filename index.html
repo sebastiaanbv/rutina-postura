@@ -1431,13 +1431,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .musdet{margin:var(--s2) 0 var(--s3)}
   .musnav{display:flex;align-items:flex-start;gap:var(--s2);margin-bottom:var(--s2)}
   .musnav h3{flex:1;min-width:0;align-self:center;margin:0;font-size:var(--t-sm);font-weight:var(--w-bold);overflow-wrap:anywhere}
-  /* los que van cortos: el final de la pista es su objetivo */
-  .mrow.corta{flex-wrap:wrap;min-height:34px} .mrow.corta .mtrack{flex-basis:6em} .mrow.corta .mv{flex-basis:calc(64em/11);font-weight:var(--w-semi);color:var(--tx2)}
+  /* los que van cortos: el final de la pista es su objetivo. El nombre y la
+     cifra encima, para caber al lado del cuerpo */
+  .mrow.corta{flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px var(--s2);padding:6px 0}
+  .mrow.corta .mn{flex:0 1 auto;font-size:var(--t-sm)} .mrow.corta .mv{flex:0 0 auto;font-size:var(--t-sm);font-weight:var(--w-semi);color:var(--mut)}
+  .mrow.corta .mtrack{order:1;flex:1 0 100%;height:8px}
   .mrow.corta .mfill{background:var(--primary)}
   /* el cuerpo coloreado, si lo hay, y a su lado los cortos */
-  .mcuerpo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin:var(--s2) 0}
-  .mcuerpo .mbars{flex:1 1 15em;min-width:0}
-  #calor{flex:0 1 auto;margin:0 auto} #calor:empty{display:none}
+  .mcuerpo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);margin:var(--s2) 0}
+  .mcuerpo .mbars{flex:1 1 9.5em;min-width:0}
+  #calor{flex:0 0 clamp(7.5rem,39%,9rem);margin:0 auto} #calor:empty{display:none} #calor svg{display:block;width:100%;height:auto}
   .musnav .icbtn[aria-disabled="true"]{opacity:.45;cursor:default}
   /* el nombre del ejercicio es el dato: en vez de recortarlo con "…", la marca
      y la fecha bajan a una segunda linea cuando no caben al lado */
@@ -1736,7 +1739,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .fses li{display:flex;flex-wrap:wrap;gap:2px var(--s3);padding:8px 2px;border-top:1px solid var(--line)}
   .fses span{flex:0 0 4.6em;color:var(--mut)}
   .fses b{flex:1 1 11em;min-width:0;font-weight:var(--w-med)}
-  .medgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:12px}
+  .medgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));gap:8px;margin-top:12px}
   .medgrid label{display:flex;flex-direction:column;gap:4px;font-size:var(--t-xs);font-weight:var(--w-bold);color:var(--mut)}
   .medgrid input{width:100%;box-sizing:border-box;background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);
     border-radius:var(--r-sm);padding:10px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
@@ -9184,7 +9187,7 @@ async function fotosDeCopia(l,textos){const o={lista:[],imgs:{},malas:0};
     catch(e){o.malas++;}}
   return o;}
 function progFotos(){const a=loadFotos(),mas=`<button type="button" class="minibtn" onclick="openFoto()">${ic("plus","sm")} Añadir foto</button>`;
-  if(!a.length)return '<div class="fotobts fotosola" id="pgFotos">'+mas+'</div>';
+  if(!a.length)return '<div class="fotobts fotosola" id="pgFotos" tabindex="-1">'+mas+'</div>';
   return '<h2 class="grouptitle">Fotos</h2><div class="chartcard" id="pgFotos" tabindex="-1">'+POSES.map(([k,n])=>{const l=a.filter(f=>f.pose===k);
       return l.length?'<div class="medrow fotorow"><span>'+n+'</span><b>'+l.length+' '+plural(l.length,"foto","fotos")+'</b><span class="cs">'
         +(l.length>1?'última, el ':'el ')+diaFoto(l[l.length-1])+'</span></div>':"";}).join("")
@@ -9914,10 +9917,11 @@ function progMusculos(c){const l=c.mus,logs=c.logs,d=c.debil,cortos=l.filter(x=>
   if(!l.length&&!Object.keys(muscleSets(weekStart(MUS_SEMANAS-1),today(),logs)).length){musSem=0;
     return b+tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar())+'</div>';}
   Object.keys(muscGoal()).forEach(k=>{de[k]=0;});l.forEach(x=>{de[x.key]=Math.min(1,x.avg/x.goal);});
+  const calor=l.length&&typeof cuerpoCalor==="function"?cuerpoCalor(de):'';
   b+='<div class="chartcard">'+(l.length?'<div class="ct cifra"><b>'+l.filter(x=>x.avg>=x.goal).length+' de '+l.length+'</b> en su objetivo</div>'
-      +'<div class="cs">Media por semana de las últimas cuatro.</div>'
+      +'<div class="cs">Media de las últimas 4 semanas.'+(calor?' Más color, más cerca.':'')+'</div>'
       :'<div class="cs">Sin series de fuerza esta semana ni en las tres anteriores.</div>'+botonLlenar())
-    +'<div class="mcuerpo"><div id="calor">'+(l.length&&typeof cuerpoCalor==="function"?cuerpoCalor(de):'')+'</div>'
+    +'<div class="mcuerpo"><div id="calor">'+calor+'</div>'
     +(cortos.length?'<div class="mbars">'+cortos.map(x=>'<div class="mrow corta"><span class="mn">'+x.name+'</span> <span class="mtrack"><i class="mfill" style="width:'+Math.round(100*x.avg/x.goal)+'%"></i></span> <span class="mv">'
       +fmtC(Math.round(x.avg*10)/10)+' de '+x.goal+'</span></div>').join("")+'</div>':'')+'</div>'
     +(d&&!d.arriba?'<div class="cs" id="debil" tabindex="-1">Tu punto débil: <b>'+d.name+'</b> '+deSeries(d)+'.'+d.por+'</div>':'');

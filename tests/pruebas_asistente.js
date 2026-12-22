@@ -1149,7 +1149,8 @@
     accion=(app,i,txt)=>Array.from(filasRev(app)[i].querySelectorAll("button")).find(b=>b.textContent.trim().indexOf(txt)===0);
   const prop=(k,id,de,a,motivo)=>({rutina:k,ejercicio_id:id,series_actuales:de,series_nuevas:a,motivo:motivo==null?"Tu marca sube y va por debajo de su meta.":motivo});
   const rev=(l,resumen)=>resp({resumen:resumen||"La semana va cerca de tu meta.",propuestas:l});
-  const verRev=async(app,D)=>{await app.arrancar(D);tab(app,"progress");};
+  /* si solo se ofrece, va en «Ver más» de «Qué hacer ahora» (HU-81) */
+  const verRev=async(app,D)=>{await app.arrancar(D);tab(app,"progress");const m=app.$("#ahoraMas");if(m&&m.contains(cajaRev(app)))m.open=true;};
   async function revisa(app,D,l,resumen){if(D)await verRev(app,D);const f=falsa(app,rev(l,resumen));boton(app,"Revisar mis series","#iaRevCaja").click();
     await app.hasta(()=>app.ev("iaR.fase")!=="pensando",3000,"la revisión");suelta(app);return f;}
   /* todo el almacen, tambien lo del asistente */
