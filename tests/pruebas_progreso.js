@@ -684,7 +684,7 @@
       /* el primer kilo es un maximo nuevo */
       expect(nivel(app,SS,reg(9,FA,[0,12]),reg(2,FA,[1,10]))).toEqual([["1 kg × 10",2]]);});
     test("el nivel de prFeed es el de prLevel serie a serie, con peso",app=>{
-      const L=[[40,8],[40,9],[36,10],[42.5,6],[50,8],[45,10],[50.2,8]],prev=[reg(9,GE,[38,8])],vistos=[];
+      const L=[[40,8],[40,9],[36,10],[42.5,6],[50,8],[45,10],[50.2,8],[60,4],[51,8]],prev=[reg(9,GE,[38,8])],vistos=[];
       let n=0;
       L.forEach(([w,reps],i)=>{limpio(app,{rp_logs:{[PB]:prev.concat(i?[reg(0,GE,...L.slice(0,i))]:[])}});
         if(!app.w.isPR(PB,w,reps))return;
@@ -693,8 +693,9 @@
         /* una entrada nueva por cada serie que es record, y sale la primera */
         const f=app.w.prFeed(1);n++;expect(f).toHaveLength(n);vistos.push(lvl);
         expect({w:w,reps:reps,lvl:f[0].lvl}).toEqual({w:w,reps:reps,lvl:lvl});});
-      /* las hay de los dos niveles */
-      expect(vistos).toEqual([2,2,1,1,2,1,1]);});
+      /* las hay de los dos niveles. El 60 × 4 no llega al minimo del rango, pero
+         estima mas que el 51 × 8 que viene despues: tampoco es un maximo */
+      expect(vistos).toEqual([2,2,1,1,2,1,1,1,1]);});
     test("la lista y el resumen del mes cuentan solo los de nivel 2: con el perfil del gimnasio la cifra baja",async app=>{
       await app.enZona(ZONA,()=>{
         const D=Pruebas.conReloj(ZONA,MIE,F.dueno);
