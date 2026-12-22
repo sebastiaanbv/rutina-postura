@@ -4687,6 +4687,15 @@ function figuraBib(sl){
   requestAnimationFrame(()=>document.querySelectorAll('.fighueco[data-fig="'+sl+'"]:not([data-ex])').forEach(h=>figOjo.observe(h)));
   return figHueco(sl,"",false,"");
 }
+/* La biblioteca entera (biblioteca.js: BIB, buscaBib y figuraPara) son 110 KB que
+   solo hacen falta para agregar un ejercicio: se piden la primera vez. Da la lista,
+   o vacia si no llego, y entonces la siguiente llamada lo vuelve a intentar */
+let bibPide=null;
+function bibCarga(){
+  return bibPide||(bibPide=new Promise(ok=>{const s=document.createElement("script");
+    s.onload=s.onerror=()=>{s.remove();if(!window.BIB)bibPide=null;ok(window.BIB||[]);};
+    s.src="biblioteca.js";document.head.appendChild(s);}));
+}
 /* Con la app ya en marcha, sw.js guarda las que harian falta sin conexion: las de
    las rutinas de fabrica y las de los ejercicios propios. Solo baja las que no
    tenga. Tambien al cambiar de sw.js: el de antes no entiende el mensaje */
