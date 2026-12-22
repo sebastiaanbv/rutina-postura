@@ -19,8 +19,8 @@ Rama de versión `sprint/vNN` → PR a `desarrollo` → CI verde → PR a `main`
 | v44 | Sprint 9 (HU-32, 33) y Sprint 13 (HU-44 a 46) | **publicada** (main 0ecfa68, PR #110) |
 | v45 | Sprint 11 · lecturas (HU-35 a 39) y Sprint 12 · casa (HU-40 a 43) | **publicada** el 22-dic 12:23 (main 6de3f37, PR #112) |
 | v46 | Sprint 10 · asistente (HU-06c a 06f), Sprint 14 · tiempo (HU-47, 48) y Sprint 15 (HU-49 a 52) | **publicada** el 22-dic 12:55 (main 31e09e9, PR #114) |
-| v47 | HU-59 accesibilidad, HU-61 coherencia y `hu/deudas` (CSP, pendientes, detalles de v45 y v46) | juntas en `sprint/v47` (2f6375d, sin subir la última); faltan 3 pruebas rojas de `hu/deudas` (CSP del formulario y dos de recordatorios) y su 35229d6 |
-| v47 (también) | HU-60 `hu/60-robustez` | en curso; al llegar se une a `sprint/v47`, suite, cierre de versión, verificador independiente y publicar |
+| v47 | HU-59 accesibilidad, HU-61 coherencia, `hu/deudas` (0b41318) y cuatro arreglos del recorrido con los dos perfiles (saltados en el final, Constancia sin sesiones a medias, signos en Medidas, punto de miles) | juntas en `sprint/v47` (a22aac8); 119dada verde en GitHub con 1660 pruebas; revisión independiente en marcha sobre a22aac8 |
+| v47 (también) | HU-60 `hu/60-robustez` (f8a25e2, con 119dada dentro) | verde en GitHub; falta unirla a `sprint/v47`, segunda ronda del revisor, cierre de versión (`S/c47.py`) y publicar |
 
 Fuera de la máquina: HU-06g (consola y teléfono, lo hace el dueño) y HU-06h (intermediario; solo si se suma gente o se filtra una clave).
 
