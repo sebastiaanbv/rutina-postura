@@ -243,6 +243,8 @@
     Object.keys(o).forEach(k=>{o[k]=o[k].replace(/(\d)%/g,"$1 %");});
     o.mes=o.mes.replace(/Comparado con el 1-(\d+) de/,"Comparado con los días 1 al $1 de");
     o.peso=o.peso.replace("+0 kg/sem","0 kg/sem");
+    /* v47: en Medidas, el signo menos de verdad, como en el resto */
+    if(o.medidas)o.medidas=o.medidas.replace(/ -(\d)/g," −$1");
     /* HU-36: bajo «Tu punto débil», lo que pone el programa y qué sumar */
     const n=Object.keys(HU36).find(x=>REFERENCIA_PROGRESO_V35[x].visible===visible);
     o.musculos=o.musculos.replace(/(, objetivo \d+\.)/,"$1"+HU36[n]);
@@ -747,6 +749,10 @@
         limpio(app,salud([mitad("2026-10-12","08:00",ids.slice(0,m)),mitad("2026-10-13","18:00",ids.slice(0,m))]));app.w.renderProgress();
         expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 24 de 150 minutos");
         expect(s()).toContain("2 sesiones a medias suman minutos, pero no para la meta.");},MIE);
+      app.reiniciarMemoria();});
+    test("Medidas: menos con su signo, y sin cambio dice «igual»",app=>{
+      limpio(app,{rp_medidas:[{date:"2026-09-14",cintura:92,cadera:100,brazo:30},{date:"2026-10-12",cintura:91.5,cadera:100,brazo:31}]});app.w.renderProgress();
+      expect(app.$$("#progBody .medrow .cs").map(texto).sort()).toEqual(["+1 cm desde el 14/09","igual que el 14/09","−0,5 cm desde el 14/09"]);
       app.reiniciarMemoria();});
     test("Constancia no cuenta como entreno una sesión a medias, igual que Inicio, y dice por qué sale en el mapa",async app=>{
       await app.enZona(ZONA,()=>{

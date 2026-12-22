@@ -8924,7 +8924,7 @@ function medidasHTML(){const a=loadMed(),salud=goalPref()==="salud";
   else MEDIDAS.forEach(([k,n])=>{const v=a.filter(x=>x[k]>0);if(!v.length)return;
     const u=v[v.length-1],p=v[0],d=Math.round((u[k]-p[k])*10)/10,f=p.date.split("-");
     b+='<div class="medrow"><span>'+n+'</span><b>'+fmtC(u[k])+' cm</b><span class="cs">'
-      +(v.length>1?((d>=0?"+":"")+fmtC(d)+" cm desde el "+f[2]+"/"+f[1]):"primera medida")+'</span></div>';});
+      +(v.length>1?(d?(d>0?"+":"−")+fmtC(Math.abs(d))+" cm desde el ":"igual que el ")+f[2]+"/"+f[1]:"primera medida")+'</span></div>';});
   /* una sola curva, la que importa para el objetivo: cintura en salud, brazo en
      masa. Con cinco a la vez la tarjeta se volveria ilegible */
   const pri=[salud?"cintura":"brazo",salud?"brazo":"cintura"].concat(MEDIDAS.map(m=>m[0]))
