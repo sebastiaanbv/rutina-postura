@@ -86,12 +86,14 @@ function redPrimero(e, req) {
     .then(r => r || (req.mode === "navigate" ? caches.match("./").then(r => r || caches.match("index.html")) : r))
     .catch(() => undefined);
   /* gana lo primero que llegue: la red entera, o la copia al vencer el plazo.
-     Si la red falla, la copia; sin copia, el error de siempre */
+     Si la red falla o el servidor esta caido (500 o mas), la copia; sin copia,
+     el error de siempre */
   return new Promise((sirve, falla) => {
     let hecho = false;
     const fin = (f, x) => { if (!hecho) { hecho = true; clearTimeout(t); f(x); } };
     const t = setTimeout(() => copia().then(r => r && fin(sirve, r)), ESPERA_RED);
-    red.then(r => fin(sirve, r), err => copia().then(r => r ? fin(sirve, r) : fin(falla, err)));
+    red.then(r => r.status >= 500 ? copia().then(c => fin(sirve, c || r)) : fin(sirve, r),
+      err => copia().then(r => r ? fin(sirve, r) : fin(falla, err)));
   });
 }
 
@@ -109,11 +111,15 @@ self.addEventListener("fetch", e => {
   } else {
     /* si figuras.js fallo en install, se guarda en la primera descarga buena;
        antes se bajaban 2 MB en cada visita hasta la siguiente version.
+       Lo mismo el SDK del asistente (vendor/, HU-06a), que no entra en ASSETS:
+       quien no usa el asistente no lo descarga, y si su descarga fallara en
+       install el service worker no se instalaria. Su nombre lleva la version,
+       asi que no hace falta subir CACHE.
        Sin copia y sin red, un error de red limpio: la promesa rechazada
        salia como "Uncaught (in promise) TypeError: Failed to fetch" */
     let guarda = null;
     const resp = caches.match(req).then(r => r || fetch(req).then(res => {
-      if (res.ok && url.pathname.endsWith("figuras.js")) {
+      if (res.ok && (url.pathname.endsWith("figuras.js") || url.pathname.indexOf("/vendor/") >= 0)) {
         const cp = res.clone();
         guarda = caches.open(CACHE).then(c => c.put(req, cp));
       }

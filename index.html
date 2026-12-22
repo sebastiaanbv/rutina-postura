@@ -615,6 +615,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     letter-spacing:-1px;line-height:1.08;margin-top:6px;text-wrap:balance}
   .today .mt{color:var(--hero-mut);font-size:var(--t-sm);margin-top:5px;line-height:1.4}
   .today .alt{color:var(--hero-mut);margin-top:11px}
+  /* HU-64: un solo boton solido y, debajo, lo demas en texto. 44 px de alto
+     cada enlace; con la letra grande bajan de linea en vez de partirse */
+  .today .tlinks{display:flex;flex-wrap:wrap;justify-content:center;column-gap:var(--s4);margin:var(--s1) 0 -10px}
+  .today .tlink{min-height:44px;padding:0 var(--s1);border:none;background:none;color:var(--hero-accent);
+    font-size:var(--t-sm);font-weight:var(--w-semi);cursor:pointer}
 
   .wkhead{display:flex;align-items:baseline;justify-content:space-between;padding:var(--s5) var(--gut) 0}
   /* aqui habia una segunda declaracion de .week, de antes del rediseno, que
@@ -1059,7 +1064,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .calcell .dots{display:flex;gap:3px;height:6px;align-items:center}
   .calcell .cdot{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
   .cdot.p{background:var(--primary)} .cdot.n{background:var(--accent)} .cdot.g{background:var(--load)}
-  .callegend{display:flex;gap:14px;justify-content:center;margin:var(--s3) 0 2px;
+  .callegend{display:flex;gap:14px;justify-content:center;margin:var(--s3) 0 2px;scroll-margin-top:calc(var(--s6) + var(--s4));
     font-size:var(--t-xs);font-weight:var(--w-med);color:var(--mut)}
   .callegend span{display:flex;align-items:center;gap:5px}
   .callegend .cdot{display:inline-block;width:8px;height:8px;border-radius:50%}
@@ -1122,6 +1127,18 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .heroP .hsub{color:var(--hero-mut);font-size:var(--t-sm);margin-top:6px;line-height:1.4}
   .heroP .hverd{color:var(--hero-tx);font-size:var(--t-sm);line-height:1.5;
     margin-top:var(--s3);font-weight:var(--w-med)}
+  /* la semana en salud (HU-68): una frase, no una cifra suelta */
+  .heroP .hsem{color:var(--hero-tx);font-size:var(--t-lg);line-height:1.35;margin-top:var(--s2);text-wrap:balance}
+  .heroP .hsem span{display:inline-block}   /* la cifra no se separa de su unidad si cabe */
+  .heroP .hsem b{font-weight:var(--w-bold);font-variant-numeric:tabular-nums}
+  /* en salud el hero es la semana, y el indice de fuerza va en tarjeta clara:
+     una sola superficie oscura por pantalla (DISENO 2) */
+  .fzcard{text-align:center}
+  .fzcard .hbig{font-size:var(--t-display);font-weight:var(--w-bold);letter-spacing:-1px;line-height:1.1;margin:0 0 4px}
+  .fzcard .hsub{color:var(--mut);font-size:var(--t-sm);margin-top:4px;line-height:1.4}
+  .fzcard .hverd{font-size:var(--t-sm);line-height:1.5;margin:var(--s2) 0;font-weight:var(--w-med)}
+  /* la linea que explica un termino tecnico, justo bajo su titulo */
+  .chartcard .expl{color:var(--mut);font-size:var(--t-sm);line-height:1.4;margin:0 2px var(--s2)}
   .heroP .delta{display:inline-block;margin-top:2px}
   .heroP svg{margin-top:var(--s3)}
   .chartcard{margin:0 0 var(--s2);border-radius:var(--r-lg);padding:14px 12px 8px}
@@ -1188,12 +1205,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     padding:0 18px;font-size:var(--t-base);min-height:44px}
 
   /* ========================== OVERLAYS ========================== */
-  #planov,#swapov,#finov{position:fixed;inset:0;background:rgba(4,8,12,.55);display:none;
+  #planov,#swapov,#finov,#iaov{position:fixed;inset:0;background:rgba(4,8,12,.55);display:none;
     z-index:60;align-items:flex-end;justify-content:center}
   #finov{z-index:65}
-  #planov.show,#swapov.show,#finov.show{display:flex}
+  #planov.show,#swapov.show,#finov.show,#iaov.show{display:flex}
   .ovcard{width:100%;max-width:540px;overflow:hidden;border-radius:var(--r-md)}
-  #planov .ovcard,#swapov .ovcard,#finov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
+  #planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
     max-width:600px;max-height:84vh;overflow:auto}
   #finov .ovcard{max-height:88vh}
   .ovhead{display:flex;align-items:center;gap:var(--s3);padding:14px;border-bottom:1px solid var(--line)}
@@ -1267,12 +1284,27 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxf .row3 label{justify-content:flex-end}
   .cxf textarea{min-height:76px;resize:vertical}
   .cxf .minibtn{margin-top:0}
+  /* dictar series (HU-06i): la hoja reutiliza los campos de .cxf; cada serie
+     en dos filas (ejercicio y sus cifras) que se parten antes de pisarse. El
+     ejercicio se cambia con una lista y no con un <select>: los nombres
+     largos no caben en uno a 320 px con la letra grande */
+  #iaDictarBox{margin:0 var(--gut)}
+  #iaDictarBox:empty{display:none}
+  .iafila{border-bottom:1px solid var(--line);padding:var(--s2) 0}
+  .iafila1{display:flex;align-items:center;gap:var(--s2)}
+  .iafila1 .n{font-weight:var(--w-bold);color:var(--mut);flex:0 0 auto}
+  .iafila1 .iaej{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .iafila1 .minibtn{flex:0 0 auto}
+  .iafila1 .del{width:44px;height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
+  .iafila2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:var(--t-sm)}
+  .cxf .iafila2 input:not([type=checkbox]){width:7em;flex:0 0 auto;text-align:center}
+  .ianoent{margin:4px 0 0;padding-left:1.2em;font-size:var(--t-sm);color:var(--mut)}
   .sefrow{display:grid;grid-template-columns:22px 1fr 1fr 44px;gap:var(--s2);align-items:end}
   #sefix[data-w="0"] .sefrow{grid-template-columns:22px 1fr 44px}
   .sefrow b{padding-bottom:13px;color:var(--mut)}
   .sefrow .minibtn{height:46px;display:flex;align-items:center;justify-content:center;padding:0}
-  .bknag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 var(--s3);padding:12px 14px;
-    border-radius:var(--r-lg);background:var(--danger-tint);color:var(--danger-ink);font-size:var(--t-sm);line-height:1.45}
+  .bknag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:var(--s3) var(--gut);padding:12px 14px;
+    border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:var(--t-sm);line-height:1.45}
   .bknag .minibtn{margin-top:0}
   .minibtn.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
   .exnote{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 0;padding:9px 12px;
@@ -1335,6 +1367,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* textos sueltos de las plantillas, sobre la misma escala */
   .subttl{margin:0 var(--gut) var(--s1);font-size:var(--t-sm);color:var(--mut)}
   .hint{margin:0 var(--gut) var(--s2);font-size:var(--t-xs);color:var(--mut);line-height:1.45}
+  .week + .hint{margin-top:var(--s2)}
+  .planbody .hint{margin:0 2px var(--s1);font-size:var(--t-sm)}
   .finhead{font-size:var(--t-sm);color:var(--mut);margin:0 0 var(--s3)}
   .donesub{font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
 
@@ -1416,6 +1450,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="swapTitle">
     <div class="ovhead"><div class="t" id="swapTitle">Cambiar ejercicio</div><div class="x" onclick="closeSwap()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="swapBody" class="planbody"></div>
+  </div>
+</div>
+
+<!-- dictar series (HU-06i): la pinta iaPinta() -->
+<div id="iaov">
+  <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="iaTitle">
+    <div class="ovhead"><div class="t" id="iaTitle">Dictar series</div><div class="x" onclick="iaCerrar()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div id="iaBody" class="planbody cxf"></div>
   </div>
 </div>
 
@@ -1961,6 +2003,7 @@ plus:'<path d="M12 5v14M5 12h14"/>',
 moon:'<path d="M18 15.5A7 7 0 0 1 8.5 6a7.5 7.5 0 1 0 9.5 9.5z"/>',
 alert:'<path d="M12 4.5l8.5 15h-17zM12 10v4M12 17.3v.2"/>',
 bell:'<path d="M6 9a6 6 0 1 1 12 0c0 4.5 2 5.5 2 5.5H4S6 13.5 6 9M10 19a2 2 0 0 0 4 0"/>',
+mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
 refresh:'<path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.6 5.7L4 15.5M4 20v-4.5h4.5"/>',
 down:'<path d="M12 4v11M8 11.5l4 4 4-4M5 19.5h14"/>',
 up:'<path d="M12 20V9M8 12.5l4-4 4 4M5 4.5h14"/>',
@@ -1996,7 +2039,7 @@ function toast(html,ms,fin){const el=$("toast");if(!el)return;
   const m=/^\s*(<svg[\s\S]*?<\/svg>)\s*([\s\S]*)$/.exec(html);
   el.innerHTML=/class="tmsg"/.test(html)?html:m?m[1]+'<span class="tmsg">'+m[2]+"</span>":'<span class="tmsg">'+html+"</span>";
   el.classList.add("show");el.classList.toggle("conboton",!!el.querySelector(".tact"));toastFin=fin||null;
-  colocaAviso(el,!!fin&&inGuided());
+  colocaAviso(el,!!fin);
   clearTimeout(toastT);toastT=setTimeout(()=>{toastCierra();el.classList.remove("show");},ms||2600);}
 /* el aviso con boton, en el guiado, arriba, bajo la barra: abajo su boton
    caia sobre "Registrar serie", el + o "Nota fija", y un toque ahi deshacia.
@@ -2041,12 +2084,25 @@ let avisoBajo=[];
    primer hueco bajo la barra caia a menudo justo encima del stepper de
    series, sobre su rotulo, con el sitio libre un poco mas abajo */
 const ROTULOS="#guided .gtop,#guided .stepper .lab";
-function colocaAviso(el,arriba,quieto){
-  const antes=quieto&&el.classList.contains("arriba")&&el.style.top?{x:el.offsetLeft,y:el.offsetTop,top:el.style.top,l:el.style.left,r:el.style.right}:null;
+/* fuera del guiado (HU-67, registrar en el calendario) el aviso con boton
+   parte de abajo, donde salen todos, y esquiva los controles de la pantalla y
+   de la barra igual que en el guiado */
+const CONTROLES_VISTA=["button","[role=button]","[role=switch]","[role=checkbox]","input","select","textarea","summary","a"]
+  .map(x=>".view.active "+x).join(",")+",#nav .tab";
+function colocaAviso(el,conBoton,quieto){
+  const g=inGuided(),antes=quieto&&el.classList.contains("arriba")&&el.style.top?{x:el.offsetLeft,y:el.offsetTop,top:el.style.top,l:el.style.left,r:el.style.right}:null;
   if(!antes)avisoBajo=[];
-  el.style.top="";el.style.left=el.style.right="";el.classList.toggle("arriba",arriba);if(!arriba)return;
-  const b=el.querySelector(".tact"),cs=controlesGuiado(),cr=cs.concat(controlesGuiado(ROTULOS)),y0=el.offsetTop,x0=el.offsetLeft,h=el.offsetHeight,fin=Math.floor(innerHeight-el.getBoundingClientRect().height);
-  el.style.top="calc(var(--s2) + env(safe-area-inset-top))";const tope=el.offsetTop;
+  el.style.top="";el.style.left=el.style.right="";el.classList.toggle("arriba",conBoton&&g);if(!conBoton)return;
+  const cs=g?controlesGuiado():cajasQuietas(CONTROLES_VISTA);
+  if(!colocaLibre(el,cs,g?cs.concat(controlesGuiado(ROTULOS)):cs,antes)){
+    avisoBajo=[];el.style.top="";el.classList.remove("arriba");}}
+/* pone el aviso, desde donde esta, en el sitio libre mas cercano (primero
+   hacia abajo) y devuelve si lo hay. cs: las cajas de los controles, como las
+   da cajasQuietas; cr: esas y lo que conviene no tapar si se puede; antes: el
+   sitio que tenia, para quedarse en el al desplazar */
+function colocaLibre(el,cs,cr,antes){
+  const b=el.querySelector(".tact"),y0=el.offsetTop,x0=el.offsetLeft,h=el.offsetHeight,fin=Math.floor(innerHeight-el.getBoundingClientRect().height);
+  el.classList.add("arriba");el.style.top="calc(var(--s2) + env(safe-area-inset-top))";const tope=el.offsetTop;
   const lado=Math.max(0,Math.min(x0,document.documentElement.clientWidth-x0-el.offsetWidth)-8);
   const dxs=[0];for(let d=8;d<=lado;d+=8)dxs.push(-d,d);
   const pon=(dx,y)=>{el.style.top=y+"px";if(dx){el.style.left=dx+"px";el.style.right=(-dx)+"px";}};
@@ -2061,10 +2117,10 @@ function colocaAviso(el,arriba,quieto){
   const bajan=[...new Set(ys.filter(y=>y>=y0&&y<=fin))].sort((p,q)=>p-q),
     suben=[...new Set(ys.filter(y=>y<y0&&y>=tope))].sort((p,q)=>q-p);
   const todas=bajan.concat(suben);
-  for(const c of [cr,cs])for(const dx of dxs)for(const y of todas)if(!avisoPisa(el,c,true,b,x0+dx,y)){avisoBajo=[];return pon(dx,y);}
+  for(const c of [cr,cs])for(const dx of dxs)for(const y of todas)if(!avisoPisa(el,c,true,b,x0+dx,y)){avisoBajo=[];pon(dx,y);return true;}
   const bajo=(x,y)=>cs.filter(r=>r.w>0&&r.l<x+el.offsetWidth&&r.r>x&&r.t<y+el.offsetHeight&&r.b>y).map(r=>r.el);
   if(antes&&antes.y>=tope&&antes.y<=fin&&!avisoPisa(el,cs,false,b,antes.x,antes.y)){
-    el.style.top=antes.top;el.style.left=antes.l;el.style.right=antes.r;avisoBajo=bajo(antes.x,antes.y);return;}
+    el.style.top=antes.top;el.style.left=antes.l;el.style.right=antes.r;avisoBajo=bajo(antes.x,antes.y);return true;}
   /* sin hueco para el aviso entero: de los sitios donde al menos el boton
      no cae sobre un control, el que menos superficie de controles tapa (lo
      tapado no se puede tocar en esos 7 s); a igualdad, el primero. Al
@@ -2073,8 +2129,8 @@ function colocaAviso(el,arriba,quieto){
   for(const dx of dxs)for(const y of todas)if(!avisoPisa(el,cs,false,b,x0+dx,y)){
     const t=avisoTapa(el,cs,x0+dx,y),rep=bajo(x0+dx,y).some(c=>avisoBajo.indexOf(c)>=0)?1:0;
     if(!mejor||rep<mejor.rep||rep===mejor.rep&&t<mejor.t-0.5)mejor={t:t,rep:rep,dx:dx,y:y};}
-  if(mejor){avisoBajo=bajo(x0+mejor.dx,mejor.y);return pon(mejor.dx,mejor.y);}
-  avisoBajo=[];el.style.top="";el.classList.remove("arriba");}
+  if(mejor){avisoBajo=bajo(x0+mejor.dx,mejor.y);pon(mejor.dx,mejor.y);}
+  return !!mejor;}
 /* la superficie de controles que tapa el aviso en x,y */
 function avisoTapa(el,cs,x,y){const R=x+el.offsetWidth,B=y+el.offsetHeight;
   return cs.reduce((a,r)=>a+(r.w>0?Math.max(0,Math.min(r.r,R)-Math.max(r.l,x))*Math.max(0,Math.min(r.b,B)-Math.max(r.t,y)):0),0);}
@@ -2082,19 +2138,20 @@ function avisoTapa(el,cs,x,y){const R=x+el.offsetWidth,B=y+el.offsetHeight;
    ("Registrar serie", el +) puede pasar bajo el boton. Se vuelve a colocar
    con cada desplazamiento o cambio de tamano de la ventana */
 function recolocaAviso(quieto){const el=$("toast");
-  if(el&&toastFin&&el.classList.contains("show")&&inGuided())colocaAviso(el,true,quieto===true);}
+  if(el&&toastFin&&el.classList.contains("show"))colocaAviso(el,true,quieto===true);}
 addEventListener("scroll",()=>recolocaAviso(true),{passive:true});addEventListener("resize",()=>recolocaAviso());
-/* las cajas de los controles del guiado donde se quedan quietos. El paso
+/* las cajas de lo que casa con sel, donde se quedan quietas. El paso
    recien pintado (borrar una serie) entra 8 px mas abajo (stageIn): medido a
    media entrada, el hueco que se encontraba dejaba el Deshacer sobre un
    control al terminar. Se descuenta el desplazamiento de lo que se esta
    moviendo, una vez por colocacion */
-function controlesGuiado(sel){
+function controlesGuiado(sel){return cajasQuietas(sel||"#guided button,#guided [role=button],#guided input,#guided summary,#guided a");}
+function cajasQuietas(sel){
   const mov=(document.getAnimations?document.getAnimations():[]).filter(a=>{const t=a.effect&&a.effect.target;
-      return t&&t.closest&&t.closest("#guided")&&a.playState==="running"&&isFinite(a.effect.getComputedTiming().endTime);})
+      return t&&t.closest&&t.closest(".view")&&a.playState==="running"&&isFinite(a.effect.getComputedTiming().endTime);})
     .map(a=>{const t=a.effect.target,m=getComputedStyle(t).transform,d=m&&m!=="none"?new DOMMatrix(m):null;
       return {t:t,x:d?d.m41:0,y:d?d.m42:0};});
-  return Array.prototype.map.call(document.querySelectorAll(sel||"#guided button,#guided [role=button],#guided input,#guided summary,#guided a"),c=>{
+  return Array.prototype.map.call(document.querySelectorAll(sel),c=>{
     const r=c.getBoundingClientRect();let dx=0,dy=0;
     mov.forEach(m=>{if(m.t===c||m.t.contains(c)){dx+=m.x;dy+=m.y;}});
     return {w:r.width,l:r.left-dx,r:r.right-dx,t:r.top-dy,b:r.bottom-dy,el:c};});}
@@ -2124,6 +2181,9 @@ document.getElementById("toast").addEventListener("click",toastToca);
 /* el aviso con boton es de su pantalla: al salir de ella se retira ya */
 function toastFuera(){if(!toastFin)return;clearTimeout(toastT);toastCierra();
   const el=$("toast");if(el)el.classList.remove("show");}
+/* las hojas se abren por aqui: un aviso de la pantalla de debajo taparia sus
+   opciones, y su Deshacer ya no seria de lo que se ve */
+function abreHoja(id){clearTimeout(toastT);toastCierra();$("toast").classList.remove("show");$(id).classList.add("show");}
 /* record personal: una serie es record si ninguna anterior la domina en peso
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso
    (prFeed), con sus mismas excepciones: el calentamiento no cuenta, y la
@@ -2185,7 +2245,7 @@ function markPR(id,w,reps,i){const sv=sessActive(curRoutine)?loadSess():null;
   sv.pr=(sv.pr||[]).filter(q=>!(q.id===id&&q.i===i));sv.pr.push(p);sv.lastAt=Date.now();
   /* si no cabe, el aviso de "No cupo" no lo tapa el de record */
   if(!jset("rp_session",sv)){prSinGuardar[id]=1;avisoLleno();return;}
-  const e=EX[id]||{},u=e.unit||"kg",marca=(w>0)?fmtNum(w)+" "+u+" \u00d7 "+reps:reps+" reps";
+  const e=EX[id]||{},u=e.unit||"kg",marca=(w>0)?fmtC(w)+" "+u+" \u00d7 "+reps:reps+" reps";
   /* nivel 1 no lanza aviso flotante: se ve en la propia serie y ya. Con
      un aviso con boton a la vista (Deshacer, HU-54) tampoco el de nivel 2:
      lo cerraria y la serie borrada ya no se podria recuperar */
@@ -2257,7 +2317,8 @@ function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;
 document.addEventListener("visibilitychange",function(){
   if(document.hidden)return;
   if(tickFn)tickFn();
-  if(inGuided())requestWake();});
+  if(inGuided())requestWake();
+  if($("home").classList.contains("active")&&tarjetaDia!==today())renderHome();});
 
 /* theme */
 function loadTheme(){return jget("rp_theme","auto");}
@@ -2296,7 +2357,7 @@ function avisoLleno(){toast("No cupo en el teléfono: lo de esta sesión sigue e
 /* forma de cada clave conocida, para validar una copia antes de importarla */
 const FORMAS={rp_history:"lista",rp_plan:"lista",rp_bw:"lista",rp_medidas:"lista",
   rp_logs:"obj",rp_custom:"obj",rp_extras:"obj",rp_swaps:"obj",rp_doses:"obj",rp_checks:"obj",rp_logged:"obj",
-  rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",
+  rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",rp_hoy:"obj",
   rp_theme:"texto",rp_lastexport:"texto",rp_schema:"num"};
 function formaOK(k,v){const f=FORMAS[k];if(!f||v==null)return true;
   if(f==="lista")return Array.isArray(v);
@@ -2337,13 +2398,13 @@ function cuentaBase(k,ids){const b=routineBuckets(k),base=b.ent.concat(b.se).map
    en la semana. Solo en las rutinas de fuerza, que son las que cuentan */
 function avisoSemana(k,ids){if(GYMKEYS.indexOf(k)<0)return "";const b=cuentaBase(k,ids),falta=minimoSemana(b.exBase)-b.exBaseDone;
   return (b.exBase&&falta>0)?`<div class="last semaviso">${ic("bulb","xs")} Para que cuente en tu semana, registra al menos ${falta} ${plural(falta,"ejercicio","ejercicios")} más</div>`:"";}
+/* cuenta como sesion si se registro la mayoria del trabajo, no por abrirla.
+   HU-65: de los ejercicios principales (exBase), sin calentamientos; las
+   sesiones de antes de v38 no lo traen y siguen con el total */
+function aMedias(r){const tot=r.exBase||r.exTotal,hecho=r.exBase?r.exBaseDone:r.exDone;
+  return !!(tot&&hecho<minimoSemana(tot));}
 function gymSessionsByWeek(){const m={};
-  loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0)return;
-    /* cuenta como sesion si se registro la mayoria del trabajo, no por abrirla.
-       HU-65: de los ejercicios principales (exBase), sin calentamientos; las
-       sesiones de antes de v38 no lo traen y siguen con el total */
-    const tot=r.exBase||r.exTotal,hecho=r.exBase?r.exBaseDone:r.exDone;
-    if(tot&&hecho<minimoSemana(tot))return;
+  loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||aMedias(r))return;
     const k=wkKey(new Date(r.iso));m[k]=(m[k]||0)+1;});
   return m;}
 /* dias de esta semana (lunes a hoy) con alguna rutina que no es de fuerza:
@@ -2568,7 +2629,7 @@ function openAddEx(k){pushHist({ov:"swap"});$("swapTitle").textContent="Agregar 
     <div class="planopt addnew" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
       <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Uno que no esté en la lista: nombre, series y músculo</div></div></div>
     <div id="addList" class="planbody" style="padding:0"></div>`;
-  addExList(k);$("swapov").classList.add("show");}
+  addExList(k);abreHoja("swapov");}
 function addExList(k){const on=effList(k),q=(($("addq")||{}).value||"").trim().toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g,""),
   fit=id=>{const e=EX[id];if(!e||e.del||on.indexOf(id)>=0)return false;
@@ -2584,10 +2645,13 @@ function addExList(k){const on=effList(k),q=(($("addq")||{}).value||"").trim().t
   $("addList").innerHTML=(mine.length?`<div class="blockt">Tus ejercicios</div>`+mine.map(row).join(""):"")
     +(cat.length?`<div class="blockt">Del catálogo</div>`+cat.map(row).join("")
       :(q?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:""));}
-function addExTo(k,id){const all=loadExtras(),a=(all[k]||[]).slice();if(a.indexOf(id)<0)a.push(id);
-  all[k]=a;jset("rp_extras",all);history.back();setTimeout(()=>openRoutine(k,true),0);
+/* agregar id a la rutina k: desde "Agregar ejercicio" y desde el dictado
+   (HU-06i). false si no cupo */
+function agregaExtra(k,id){const all=loadExtras(),a=(all[k]||[]).slice();if(a.indexOf(id)<0)a.push(id);
+  all[k]=a;return jset("rp_extras",all);}
+function addExTo(k,id){agregaExtra(k,id);history.back();setTimeout(()=>openRoutine(k,true),0);
   toast(`${ic("check","sm")} ${esc(shortName(id))} agregado a la rutina`);}
-function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);$("swapov").classList.add("show");}
+function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
 function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"reps",
     hold=t==="hold"||t==="hold_side",opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`;
   $("swapTitle").textContent=id?"Editar ejercicio":"Nuevo ejercicio";
@@ -2651,7 +2715,7 @@ function openSwap(k,origin){pushHist({ov:"swap"});const alts=[origin].concat(((R
     return `<div class="planopt ${id===cur?'sel':''}" onclick="pickSwap('${k}','${origin}','${id}')" role="button" tabindex="0">
       <div class="em">${ic("swap")}</div><div style="flex:1;min-width:0"><div>${esc(e.name)}</div>
       <div class="optsub">${id===origin?'Ejercicio principal':'Alternativa'} · ${metaOf(e,dose(k,id))}</div></div>${id===cur?`<div class="optck">${ic("check","sm")}</div>`:''}</div>`;}).join("");
-  $("swapov").classList.add("show");}
+  abreHoja("swapov");}
 function pickSwap(k,origin,id){setSwap(k,origin,id===origin?null:id);history.back();setTimeout(()=>openRoutine(k,true),0);}
 function closeSwap(){history.back();}
 
@@ -2665,6 +2729,7 @@ function routineProgressHTML(k){const l=effList(k),n=hechosHoy(k).length;
 function routineHead(k,r){
   return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><div class="ttl">${esc(r.name)}</div><div id="routProg" class="rring" aria-live="polite" aria-label="Avance de la rutina">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min</div>
+    <div id="iaDictarBox">${iaBotonDictar()}</div>
     <div class="exwrap">`;}
 /* La tarjeta ya no despliega nada: tocarla mete DENTRO del ejercicio, que es
    donde estan los pasos, la figura, el video, la curva y el ajuste de series.
@@ -3427,16 +3492,17 @@ function durSince(t){if(!t)return 0;const m=Math.round((Date.now()-t)/60000);ret
 /* hasta centesimas y sin ceros de mas: 100, 102.5, 1.25. Con una decima,
    1,25 se veia 1.3 y corregir solo las reps guardaba ese 1.3 (HU-57) */
 function fmtW(w){return String(Math.round((+w||0)*100)/100);}
+/* la misma cifra para leer, con coma decimal: 22,5. Los campos siguen con
+   fmtW, porque un input numerico solo entiende el punto (HU-68) */
+function fmtC(w){return fmtW(w).replace(".",",");}
 /* HU-66: el peso y las series se escriben igual en el guiado, «La ultima
    vez», la hoja y la pantalla de fin y el calendario: coma decimal y con su
-   unidad, «22,5 kg × 8»; sin carga, «12 reps». Progreso y la propuesta
-   siguen con fmtW */
-function fmtNum(n){return fmtW(n).replace(".",",");}
+   unidad, «22,5 kg × 8»; sin carga, «12 reps» */
 /* los textos guardados o calculados con punto (el porque de la propuesta, el
    tipo de record en rp_session.pr) se quedan asi: solo se pintan con coma */
 function conComa(t){return String(t).replace(/(\d)\.(\d)/g,"$1,$2");}
 function fmtSet(x,id){const e=EX[id]||{};
-  return (e.load!==false&&(+x.w||0)>0)?fmtNum(x.w)+" "+(e.unit||"kg")+" × "+x.reps:x.reps+" reps";}
+  return (e.load!==false&&(+x.w||0)>0)?fmtC(x.w)+" "+(e.unit||"kg")+" × "+x.reps:x.reps+" reps";}
 function plural(n,sing,pl){return (Math.abs(n)===1)?sing:pl;}
 function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s.id]||{}).eq!=="mancuerna"?[0].concat(ld):ld;
   /* d solo dice hacia donde. Con mancuernas declaradas, los botones saltan a
@@ -3454,7 +3520,7 @@ function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s
    la unidad, "102.5 kg" parte la fila en dos lineas en un movil de 390 px.
    La forma de la fila no depende de la cifra (DISENO 10): cambiarla no
    mueve nada */
-function pintaW(){const el=$("lw");if(el)el.textContent=fmtNum(curW);}
+function pintaW(){const el=$("lw");if(el)el.textContent=fmtC(curW);}
 /* La reserva de la cifra del stepper (CSS, seccion steppers): "142.5" medido
    en #cifraRef con la letra del telefono, en em del stepper. Asi apilar o no
    lo deciden el ancho, la letra y su tamaño, como antes, pero con la letra que
@@ -3489,18 +3555,13 @@ const SERIE_MS=300;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=
 $("guided").addEventListener("click",e=>{if(performance.now()-pintadoT<SERIE_MS){e.stopPropagation();e.preventDefault();}},true);
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   serieAbierta=false;serieT=performance.now();yaRegistro();
-  const s=steps[stepi];useSessionLog(curRoutine);
+  const s=steps[stepi],rir=curRir;curRir=null;useSessionLog(curRoutine);
   const c=(corrige&&corrige.stepi===stepi&&(sessionLog[s.id]||[])[corrige.i])?corrige:null;corrige=null;
-  const w=(s.load===true?curW:0),pr=!c&&isPR(s.id,w,curReps);
-  const rec={w:w,reps:curReps,t:Date.now()};if(curRir!=null)rec.rir=curRir;curRir=null;
-  /* corrigiendo, la serie se sustituye en su sitio, como al editarla, y
-     conserva su hora: es la misma serie */
-  let i=-1;if(c){rec.t=sessionLog[s.id][c.i].t;ponSerie(s.id,c.i,rec,true);}
-  else{const lista=(sessionLog[s.id]=sessionLog[s.id]||[]);i=lista.push(rec)-1;touchSess(stepi);}
+  /* corrigiendo (HU-66), la serie se sustituye en su sitio, como al editarla,
+     y conserva su hora: es la misma serie */
+  if(c){const rec={w:s.load===true?curW:0,reps:curReps,t:sessionLog[s.id][c.i].t};if(rir!=null)rec.rir=rir;ponSerie(s.id,c.i,rec,true);}
+  else apuntaSerie(s.id,s.load===true?curW:0,curReps,rir,stepi);
   try{if(navigator.vibrate)navigator.vibrate(18);}catch(x){}
-  /* pasada la medianoche, touchSess cierra la sesion de ayer con esta serie
-     dentro y vacia la memoria: el record no se marca en la de hoy, que no la tiene */
-  if(pr&&(sessionLog[s.id]||[])[i]===rec)markPR(s.id,w,curReps,i);
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
      que habia pasado algo era una vibracion de 18 ms, que con el movil apoyado
      en el banco no se nota. El boton se convierte en visto y solo entonces
@@ -3512,6 +3573,17 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
     b.classList.add("done");b.disabled=true;b.innerHTML=ic("check","sm")+" Serie registrada";
     serieTO=setTimeout(()=>{serieTO=null;afterAction();},SERIE_MS);
   }else{pintadoT=serieT;afterAction();}}
+/* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
+   dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
+   del guiado, o null fuera de el */
+function apuntaSerie(id,w,reps,rir,st){useSessionLog(curRoutine);
+  const pr=isPR(id,w,reps);
+  const rec={w:w,reps:reps,t:Date.now()};if(rir!=null)rec.rir=rir;
+  const lista=(sessionLog[id]=sessionLog[id]||[]),i=lista.push(rec)-1;
+  touchSess(st);
+  /* pasada la medianoche, touchSess cierra la sesion de ayer con esta serie
+     dentro y vacia la memoria: el record no se marca en la de hoy, que no la tiene */
+  if(pr&&(sessionLog[id]||[])[i]===rec)markPR(id,w,reps,i);}
 function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   const val=isW?curW:curReps;
   el.outerHTML=`<input id="numin" class="numin" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val}">`;
@@ -3520,7 +3592,7 @@ function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   const commit=()=>{if(done)return;done=true;const v=parseFloat(i.value);
     if(!isNaN(v)&&v>=0){if(isW)curW=Math.round(v*100)/100;else curReps=Math.max(1,Math.round(v));}
     const s=steps[stepi];
-    i.outerHTML=isW?`<b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtNum(curW)}</b>`
+    i.outerHTML=isW?`<b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b>`
                    :`<b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b>`;};
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();}});}
@@ -3534,15 +3606,47 @@ function renderWeek(){const p=loadPlan();let h=`<div class="wkhead"><div class="
   /* DISENO 9: un estado vacio explica que hacer. Sin plan, el riel eran siete
      "+" sin decir para que servian, y de el dependen la meta semanal, la racha
      y la adherencia. La frase solo sale mientras no haya ni un dia puesto. */
-  if(!p.some(v=>v)) h+=`<div class="hint" style="margin:var(--s2) 0 0">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;
+  if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;
   const el=$("weekCard");if(el)el.innerHTML=h;}
-function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent=DOWLONG[d].charAt(0).toUpperCase()+DOWLONG[d].slice(1);
-  let h=`<div class="planopt" onclick="setPlan('rest')" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Descanso</div>`;
-  GROUPS.forEach(g=>g.keys.forEach(k=>{const r=ROUTINES[k];h+=`<div class="planopt" onclick="setPlan('${k}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic(routIcon(k))}</div>${esc(r.name)}</div>`;}));
+/* la fila de una rutina en las hojas de elegir: la del riel, la de solo hoy y
+   la de registrar en el calendario. fn: la funcion que recibe la elegida */
+function filaRutina(k,fn,sel){const r=ROUTINES[k];
+  return `<div class="planopt${sel?" sel":""}" onclick="${fn}('${k}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic(routIcon(k))}</div>${esc(r.name)}${sel?`<div class="optck">${ic("check","sm")}</div>`:""}</div>`;}
+/* el riel cambia el plan de todas las semanas: el titulo y la linea lo dicen
+   (HU-64), porque quien solo queria otra cosa hoy rehacia su semana sin querer */
+function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent="Todos los "+DOWLONG[d]+(/s$/.test(DOWLONG[d])?"":"s");
+  let h=`<div class="hint">Para cambiar solo hoy, usa «Otra rutina hoy».</div>
+    <div class="planopt" onclick="setPlan('rest')" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Descanso</div>`;
+  GROUPS.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan");}));
   h+=`<div class="planopt" onclick="setPlan(null)" role="button" tabindex="0"><div class="em none">${ic("close")}</div>Sin asignar</div>`;
-  $("planBody").innerHTML=h;$("planov").classList.add("show");}
+  $("planBody").innerHTML=h;abreHoja("planov");}
 function closePlan(){history.back();}
 function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan();renderWeek();renderTodayCard();}
+/* ---- HU-64: otra rutina solo hoy ----
+   La elegida ocupa la tarjeta de hoy hasta medianoche y rp_plan no se toca:
+   caduca sola porque lleva su fecha. */
+function rutinaHoy(){const h=jget("rp_hoy",{});return h.date===today()&&ROUTINES[h.key]?h.key:null;}
+/* tus rutinas: las de fuerza de tu material (o, sin elegirlo, de tu objetivo),
+   lo que haya en tu semana y las de postura y cuello. Las hechas hoy no salen:
+   la hoja es para hacer otra */
+function rutinasParaHoy(){const p=loadPlan(),hechas=(histIndex()[today()]||[]).map(x=>x.key),
+    m=GRUPO_MATERIAL[loadPrefs().material]||GRUPO_MATERIAL[goalPref()==="salud"?"casa":"gimnasio"],
+    ks=[].concat.apply([],GROUPS.map(g=>g.keys)).filter(k=>hechas.indexOf(k)<0),
+    fuerza=k=>GYMKEYS.indexOf(k)>=0;
+  return ks.filter(k=>fuerza(k)&&(ROUTINES[k].group===m||p.indexOf(k)>=0)).concat(ks.filter(k=>!fuerza(k)));}
+function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina hoy";
+  const act=rutinaTarjeta();
+  $("planBody").innerHTML=`<div class="hint">Cambia solo la de hoy. Tu semana se queda como está.</div>`
+    +rutinasParaHoy().map(k=>filaRutina(k,"setHoy",k===act)).join("");
+  abreHoja("planov");}
+function setHoy(k){if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
+  closePlan();renderTodayCard();}
+/* de la tarjeta al ejercicio en un toque. Pasa por el detalle para que el
+   atras del telefono vaya del guiado a la lista y de la lista a Inicio. La
+   sesion que quedo abierta otro dia se cierra antes, con su fecha: sus series
+   son de esta misma rutina muchas veces, y contarian como hechas hoy */
+function goToday(k){const s=loadSess();if(s&&s.date!==today())closeSess();
+  openRoutine(k);startRoutine();}
 function bestSet(sets){let b=null;(sets||[]).forEach(x=>{if(!b||x.w>b.w)b=x;});return b;}
 /* acepta [numero,...] (espaciado uniforme, como antes) o [{date,v},...],
    que reparte los puntos por fecha real: un parón de tres semanas se ve */
@@ -3577,7 +3681,7 @@ function chart(data,unit,opt){opt=opt||{};
   const dots=vals.map((v,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i===n-1?4:2.6}" fill="var(--primary)"/>`).join("");
   const rec=(n>1&&max>min)?`<circle cx="${X(iMax).toFixed(1)}" cy="${Y(max).toFixed(1)}" r="6" fill="none" stroke="var(--primary)" stroke-width="1.5" opacity=".5"/>`:"";
   const f1=(10*k).toFixed(1),f2=(9.5*k).toFixed(1),yd=(h-5*k).toFixed(1);
-  const lab=(v,y)=>`<text x="${w-padR}" y="${y.toFixed(1)}" text-anchor="end" font-size="${f1}" font-weight="700" fill="var(--mut)">${fmtW(v)} ${unit}</text>`;
+  const lab=(v,y)=>`<text x="${w-padR}" y="${y.toFixed(1)}" text-anchor="end" font-size="${f1}" font-weight="700" fill="var(--mut)">${(opt.fmt||fmtW)(v)} ${unit}</text>`;
   let dl="";
   if(dated&&n>1)dl=`<text x="${padL}" y="${yd}" font-size="${f2}" font-weight="700" fill="var(--mut)">${dmLabel(data[0].date)}</text>`
     +`<text x="${w-padR}" y="${yd}" text-anchor="end" font-size="${f2}" font-weight="700" fill="var(--mut)">${dmLabel(data[n-1].date)}</text>`;
@@ -3594,21 +3698,24 @@ function volumeByDate(){const logs=loadLogs(),m={};
 function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0);
   const data={_app:"rutina-postura",_v:VERSION,_date:new Date().toISOString(),store:{}};
   keys.forEach(k=>{const v=localStorage.getItem(k);if(v!=null)data.store[k]=v;});
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),name="rutina-postura-"+today()+".json";
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),name="mi-rutina-"+today()+".json";
   const hecho=()=>{jset("rp_lastexport",today());
     if($("home").classList.contains("active"))renderHome();
-    if($("settings").classList.contains("active"))renderSettings();};
+    if($("settings").classList.contains("active"))renderSettings();
+    toast(ic("checkc","sm")+" Copia lista: "+name,5000);};
   /* En el telefono, el menu de compartir: la descarga por enlace falla a veces
      en la app instalada en iPhone, y desde el menu la copia puede ir directo a
      Drive o a un chat, fuera del telefono, que es donde sirve. Si se cancela,
      no cuenta como copia hecha. */
   let file=null;try{file=new File([blob],name,{type:"application/json"});}catch(e){}
   if(file&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:"Copia de Mi Rutina"}).then(hecho).catch(()=>{});return;}
+    navigator.share({files:[file],title:"Copia de Mi Rutina"}).then(hecho,()=>toast("No se guardó la copia",5000));return;}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);
   hecho();}catch(e){toast("No se pudo exportar la copia.");}}
+let copia=null;   /* la copia ya validada, mientras la hoja pregunta */
 function importData(input){const f=input&&input.files&&input.files[0];if(!f)return;const r=new FileReader();
+  input.value="";
   r.onload=()=>{try{const d=JSON.parse(r.result);const store=(d&&d.store)?d.store:d;
     if(!store||typeof store!=="object")throw 0;
     const ks=Object.keys(store).filter(k=>k.indexOf("rp_")===0);if(!ks.length)throw 0;
@@ -3620,29 +3727,37 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
       if(!formaOK(k,JSON.parse(v)))throw 0;vals[k]=v;});
     /* esta version no sabe leer datos de una mas nueva */
     if(vals.rp_schema!=null&&JSON.parse(vals.rp_schema)>SCHEMA){
-      toast("Esta copia es de una versión más nueva de la app. Actualízala en Ajustes y vuelve a importarla.",7000);input.value="";return;}
-    if(!confirm("Esto reemplazará tus datos actuales con los del archivo. ¿Continuar?")){input.value="";return;}
-    /* foto de lo que hay: si el telefono se queda sin espacio a mitad, se
-       vuelve atras entero en vez de dejar datos a medias */
-    const prev={};Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0).forEach(k=>prev[k]=localStorage.getItem(k));
-    try{ks.forEach(k=>localStorage.setItem(k,vals[k]));
-      /* sin rp_schema la copia es de v35 o anterior: el esquema vuelve a 0 y
-         se migra aqui mismo, dentro de la vuelta atras */
-      if(vals.rp_schema==null)localStorage.removeItem("rp_schema");
-      migrarDatos();}
-    catch(err){Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0).forEach(k=>localStorage.removeItem(k));
-      Object.keys(prev).forEach(k=>{try{localStorage.setItem(k,prev[k]);}catch(e){}});
-      toast(err&&err.name==="QuotaExceededError"?"No cupo en el teléfono: tus datos quedaron como estaban."
-        :"No se pudo importar la copia: tus datos quedaron como estaban.");input.value="";return;}
-    toast("Datos importados. Recargando…");setTimeout(()=>location.reload(),1100);
-  }catch(e){toast("Ese archivo no es una copia válida.");input.value="";}};
+      toast("Esta copia es de una versión más nueva de la app. Actualízala en Ajustes y vuelve a importarla.",7000);return;}
+    copia=vals;
+    /* en un telefono sin nada no hay nada que conservar ni que preguntar */
+    if(primeraVez())copiaReemplaza();else openImport();
+  }catch(e){toast("Ese archivo no es una copia válida.");}};
   r.readAsText(f);}
+/* HU-67: que hacer con la copia, con las dos salidas escritas */
+function openImport(){pushHist({ov:"plan"});$("planTitle").textContent="Importar una copia";
+  $("planBody").innerHTML=`<div class="finempty">Reemplazar borra lo que hay en este teléfono y pone lo de la copia: no se mezclan.</div>
+    <button class="btn" onclick="closePlan();copiaReemplaza()">${ic("up","sm")} Reemplazar con la copia</button>
+    <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;
+  abreHoja("planov");}
+function copiaConserva(){copia=null;closePlan();toast("No se importó la copia: tus datos siguen como estaban.",5000);}
+/* deja exactamente lo de la copia: tambien se van las claves que no trae. Sin
+   rp_schema la copia es de v35 o anterior y se migra aqui mismo. Si algo
+   falla a mitad (sin espacio), se vuelve atras entero */
+function copiaReemplaza(){const vals=copia;copia=null;if(!vals)return;
+  const claves=()=>Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0),quita=k=>localStorage.removeItem(k),foto=fotoClaves(claves());
+  try{claves().filter(k=>!(k in vals)).forEach(quita);
+    Object.keys(vals).forEach(k=>localStorage.setItem(k,vals[k]));
+    migrarDatos();}
+  catch(err){claves().forEach(quita);volverA(foto);
+    toast(err&&err.name==="QuotaExceededError"?"No cupo en el teléfono: tus datos quedaron como estaban."
+      :"No se pudo importar la copia: tus datos quedaron como estaban.",5000);return;}
+  toast("Datos importados. Recargando…");setTimeout(()=>location.reload(),1100);}
 
 /* ---------- HOJA DE RESUMEN / FINALIZAR ---------- */
 let finRescue=null;
 function openFinish(rescueKey){finRescue=rescueKey||null;
   if(finRescue)curRoutine=finRescue;
-  pushHist({ov:"fin"});renderFinish();$("finov").classList.add("show");}
+  pushHist({ov:"fin"});renderFinish();abreHoja("finov");}
 function closeFinish(){history.back();}
 function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   const s=loadSess(),fecha=(finRescue&&s)?s.date:today();
@@ -3672,7 +3787,7 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
 /* HU-65: siempre tres cifras. La tercera, los kg movidos (— si hoy no hubo
    carga); en una rutina sin nada con carga, los minutos. Nunca "sin carga" */
 function terceraCifra(k,vol,dur){const carga=effList(k).some(id=>(EX[id]||{}).load===true);
-  return carga?`<b>${vol>0?fmtNum(vol):"—"}</b><span>kg movidos</span>`:`<b>${dur?dur:"—"}</b><span>minutos</span>`;}
+  return carga?`<b>${vol>0?fmtC(vol):"—"}</b><span>kg movidos</span>`:`<b>${dur?dur:"—"}</b><span>minutos</span>`;}
 /* descartar pregunta en la misma hoja, con botones que dicen lo que pasa: un
    confirm() solo sabe decir Aceptar y Cancelar */
 function pideDescartar(){$("finBody").innerHTML=`<div class="finempty">Se borrará lo registrado en esta sesión sin guardarlo.</div>
@@ -3764,7 +3879,7 @@ function openConflict(o,act){const k=curRoutine,st=sessStats(o),a=esc(ROUTINES[o
     <div class="finempty">Para empezar ${b}, ${a} se guarda como terminada con lo que llevas. Si solo querías mirar, vuelve: no se pierde nada.</div>
     <button class="btn" onclick="conflictBack()">${ic("left","sm")} Volver a ${a}</button>
     <button class="btn sec" onclick="conflictSave()">${ic("flag","sm")} Guardar ${a} y empezar ${b}</button>`;
-  $("planov").classList.add("show");}
+  abreHoja("planov");}
 /* vuelve a la que estaba a medias tal como estaba */
 function conflictBack(){const c=conflicto;conflicto=null;if(!c)return;
   $("planov").classList.remove("show");
@@ -3982,7 +4097,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;if(corrige&&corrige.ste
       const prDe=i=>prs.find(p=>p.id===s.id&&p.i===i);
       const setsTxt=ds.map((x,i)=>{const pr=prDe(i);
         return `<div class="setline${pr?" pr":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor(x)}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}).join("");
-      const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso (${esc(s.unit)})</div><div class="row"><button class="sq" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtNum(curW)}</b><button class="sq" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
+      const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso (${esc(s.unit)})</div><div class="row"><button class="sq" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
       const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${rirHTML()}
       <div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${spark(s.id)}</div>
@@ -4022,13 +4137,13 @@ function inGuided(){const g=$("guided");return !!(g&&g.classList.contains("activ
 function scheduleRestNotif(ms){if(!restNotifyOn())return;
   try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>{
     if(typeof Notification!=="undefined"&&"showTrigger" in Notification.prototype&&typeof TimestampTrigger!=="undefined"){
-      reg.showNotification("Descanso terminado 💪",{body:"Vuelve a la serie.",icon:"icon-192-v25.png",
+      reg.showNotification("Descanso terminado",{body:"Vuelve a la serie.",icon:"icon-192-v25.png",
         badge:"icon-192-v25.png",tag:"rp-rest",showTrigger:new TimestampTrigger(Date.now()+ms)});}}).catch(()=>{});}catch(e){}}
 function clearRestNotif(){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>
     reg.getNotifications({tag:"rp-rest",includeTriggered:true}).then(ns=>ns.forEach(n=>n.close())).catch(()=>{})).catch(()=>{});}catch(e){}}
 function restDone(){clearRestNotif();
-  if(document.hidden&&restNotifyOn()&&typeof Notification!=="undefined"&&Notification.permission==="granted")
-    showNotif("Descanso terminado 💪","Vuelve a la serie.",{tag:"rp-rest",renotify:true,vibrate:[220,90,220]});}
+  if(document.hidden&&restNotifyOn()&&remPermitido())
+    showNotif("Descanso terminado","Vuelve a la serie.",{tag:"rp-rest",renotify:true,vibrate:[220,90,220]});}
 /* ==== fin [S4] ============================================================ */
 
 let gVidOn=false;
@@ -4178,29 +4293,42 @@ function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],
   if(g){const desde=wkKey(new Date()),hechas={};histRows().forEach(r=>{if(r.date>=desde)hechas[r.key]=1;});
     const k=g.keys.find(k=>ROUTINES[k]&&!hechas[k]);if(k)return k;}
   return rutinaSuave();}
+/* la rutina que toca hoy, y null en un dia de descanso: la elegida solo para
+   hoy, la del plan o, sin plan, la que se propone */
+function rutinaTarjeta(){const pv=rutinaHoy()||loadPlan()[todayDow()];
+  return pv==="rest"?null:ROUTINES[pv]?pv:suggestion();}
+/* el dia que pinto la tarjeta: la app se queda abierta de un dia para otro, y
+   al volver a ella la de ayer (y lo elegido solo para ayer) ya no vale */
+let tarjetaDia=null;
 /* w: weekStats() si ya se calculo; la racha que se ve es la de semanas */
-function renderTodayCard(w){const idx=histIndex(),done=idx[today()]||[],p=loadPlan(),pv=p[todayDow()];
-  let sk=(pv&&pv!=="rest"&&ROUTINES[pv])?pv:suggestion(),sug=ROUTINES[sk],tc;
+function renderTodayCard(w){tarjetaDia=today();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
+  let tc;
+  /* "Empezar" es el unico boton solido; lo demas, enlaces (HU-64) */
+  const enlace=(fn,t)=>`<button type="button" class="tlink" onclick="${fn}">${t}</button>`,
+    enlaces=(k,otra)=>`<div class="tlinks">${enlace(`openRoutine('${k}')`,"Ver ejercicios")}${otra?enlace("openHoy()","Otra rutina hoy"):""}</div>`;
   /* una sesion a medias manda sobre todo lo demas: si no, queda invisible */
   const sv=loadSess();
   if(sv&&sv.date===today()&&ROUTINES[sv.key]){const st=sessStats(sv.key);
     if(st.exDone){const el0=$("todayCard");
+      /* con todo hecho no hay ejercicio al que ir: a la lista, a finalizar */
       if(el0)el0.innerHTML=`<div class="today"><div class="kick">En curso</div><div class="tt">${esc(ROUTINES[sv.key].name)}</div>
-        <div class="mt">${st.exDone} de ${st.exTotal} ejercicios sin cerrar${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>
-        <button class="today-go" onclick="openRoutine('${sv.key}')">${ic("play","sm solid")} Continuar</button></div>`;
+        <div class="mt">${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")} \u00b7 sin cerrar${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>
+        <button class="today-go" onclick="${st.exDone<st.exTotal?"goToday":"openRoutine"}('${sv.key}')">${ic("play","sm solid")} Continuar</button>${enlaces(sv.key)}</div>`;
       return;}}
   /* en un dia de descanso "algo suave" es la movilidad, no la siguiente de fuerza */
-  if(pv==="rest"&&!done.length){tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("moon","sm")} Día de descanso</div>
+  if(!sk&&!done.length){const k=rutinaSuave();tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("moon","sm")} Día de descanso</div>
     <div class="mt">Hoy toca recuperar. Si quieres, haz algo suave.</div>
-    <button class="today-go sec" onclick="openRoutine('${rutinaSuave()}')">Entrenar igual</button></div>`;}
-  else if(done.length){w=w||weekStats();
-    /* "mejor 0" al lado de "0 semanas" no dice nada: sale cuando hay alguna */
-    tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} ¡Listo por hoy!</div>
-    <div class="mt">Completaste ${esc(done[done.length-1].name)} · ${ic("flame","xs")} ${w.racha} ${plural(w.racha,"semana cumplida","semanas cumplidas")}${w.mejor?" · mejor "+w.mejor:""}</div>
-    <button class="today-go sec" onclick="openRoutine('${sk}')">Hacer otra rutina</button></div>`;}
-  else{tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${esc(sug.name)}</div>
-    <div class="mt">${esc(sug.desc)}</div>
-    <button class="today-go" onclick="openRoutine('${sk}')">${ic("play","sm solid")} Empezar</button></div>`;}
+    <button class="today-go sec" onclick="goToday('${k}')">Entrenar igual</button>${enlaces(k,true)}</div>`;}
+  /* hecha la de hoy, salvo que haya otra elegida y sin hacer */
+  else if(done.length&&(!hoy||done.some(x=>x.key===hoy))){w=w||weekStats();
+    /* "mejor 0" al lado de "0 semanas" no dice nada: sale cuando hay alguna.
+       Con dos rutinas hoy, la ultima (el historial va de nuevo a viejo) */
+    tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} Listo por hoy</div>
+    <div class="mt">Completaste ${esc(done[0].name)} · ${ic("flame","xs")} ${w.racha} ${plural(w.racha,"semana cumplida","semanas cumplidas")}${w.mejor?" · mejor "+w.mejor:""}</div>
+    <button class="today-go sec" onclick="openHoy()">Hacer otra rutina</button></div>`;}
+  else{tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${esc(ROUTINES[sk].name)}</div>
+    <div class="mt">${esc(ROUTINES[sk].desc)}</div>
+    <button class="today-go" onclick="goToday('${sk}')">${ic("play","sm solid")} Empezar</button>${enlaces(sk,true)}</div>`;}
   const el=$("todayCard");if(el)el.innerHTML=tc;}
 
 /* ---------- CALENDARIO ---------- */
@@ -4246,7 +4374,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir series de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
       ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${x.mid||0})">Quitar</button></div>`
         :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar sesión</button></div>`:"")}</div>`;}).join("");
-  $("histBody").innerHTML=b;}
+  $("histBody").innerHTML=b;recolocaAviso(true);}
 
 /* ---- registrar a mano una rutina que no se anoto ese dia ---- */
 /* el historial se guarda de mas nuevo a mas viejo y se recorta a 200: por eso
@@ -4257,21 +4385,37 @@ function histStamp(x){if(x&&x.iso){const t=Date.parse(x.iso);if(!isNaN(t))return
     if(!isNaN(t))return t;}
   return 0;}
 function openCalLog(){if(!calSel||calSel>today())return;
+  /* el aviso de despues cabe sobre la leyenda del mes: que quede a la vista. Se
+     mueve antes de pushHist porque al volver el navegador repone este sitio */
+  document.querySelector("#histBody .callegend").scrollIntoView({block:"nearest"});
   pushHist({ov:"plan"});
   const p=calSel.split("-");
   $("planTitle").textContent=(calSel===today()?"Registrar hoy":"Registrar el "+p[2]+"/"+p[1]);
   let h="";
-  GROUPS.forEach(g=>g.keys.forEach(k=>{const r=ROUTINES[k];
-    h+=`<div class="planopt" onclick="calLogPick('${k}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic(routIcon(k))}</div>${esc(r.name)}</div>`;}));
-  $("planBody").innerHTML=h;$("planov").classList.add("show");}
+  GROUPS.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"calLogPick");}));
+  $("planBody").innerHTML=h;abreHoja("planov");}
 function calLogPick(key){const r=ROUTINES[key];if(!r||!calSel){closePlan();return;}
   const p=calSel.split("-"),d=new Date(+p[0],+p[1]-1,+p[2],12,0,0),
     e={key:key,name:r.name,iso:d.toISOString(),day:DAYS[d.getDay()],
        date:p[2]+"/"+p[1]+"/"+p[0],time:"",manual:true,mid:Date.now()},
     h=loadHist(),st=histStamp(e);
   let i=0;while(i<h.length&&histStamp(h[i])>=st)i++;
-  h.splice(i,0,e);jset("rp_history",h.slice(0,HISTMAX));
-  recalcStreak();closePlan();renderHistory();}
+  const foto=fotoClaves(["rp_history","rp_streak"]);
+  h.splice(i,0,e);closePlan();
+  if(i>=HISTMAX||!jset("rp_history",h.slice(0,HISTMAX))){toast("No cupo en el teléfono: la rutina no quedó registrada.",7000);return;}
+  recalcStreak();renderHistory();
+  /* HU-67: confirma lo hecho, y deshacer vuelve a la foto de antes. En una
+     palabra: en dos lineas (320 px, letra al 130 %) no cabria sobre la
+     leyenda, que es el hueco que hay siempre */
+  toast(ic("checkc","sm")+'<span class="tmsg">Registrada</span><button type="button" class="tact" onclick="calLogDeshace()">Deshacer</button>',5000,()=>{
+    calFoto=null;calFoco();});
+  calFoto=foto;}
+let calFoto=null;
+/* el foco no se pierde con el boton del aviso: pasa a «Registrar rutina» */
+function calFoco(){const c=document.querySelector("#histBody .calladd");
+  if(c&&$("toast").contains(document.activeElement))c.focus({preventScroll:true});}
+function calLogDeshace(){const foto=calFoto;if(!foto)return;
+  volverA(foto);renderHistory();toast(ic("check","sm")+" Registro quitado");}
 /* borrar una sesion registrada entera (v35): la entrada del historial y sus
    series de ese dia. Las series se casan por el sello de inicio (r.t), el mismo
    que usa dayRows; si no hay sello, por rutina y fecha. */
@@ -4285,6 +4429,7 @@ function calSessDel(iso,key){const h=loadHist(),x=h.find(e=>e.iso===iso&&e.key==
   jset("rp_logs",logs);jset("rp_history",h.filter(e=>e!==x));recalcStreak();renderHistory();toast("Sesión borrada.");}
 function calLogDel(mid){if(!mid)return;
   if(!confirm("¿Quitar esta rutina del calendario?"))return;
+  toastFuera();
   const h=loadHist().filter(x=>!(x.manual&&x.mid===mid));
   jset("rp_history",h);recalcStreak();renderHistory();}
 /* al anadir o quitar dias sueltos la racha deja de coincidir con lo guardado:
@@ -4319,11 +4464,11 @@ function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),order=effList(r
   return rows;}
 function dayTotals(x,rows){if(x.sets!=null){const ne=x.exDone||rows.length;
     return `${ne} ${plural(ne,"ejercicio","ejercicios")} · ${x.sets} ${plural(x.sets,"serie","series")}`
-      +((x.vol>0)?" · "+fmtNum(x.vol)+" kg":"")+((x.dur>0)?" · "+x.dur+" min":"");}
+      +((x.vol>0)?" · "+fmtC(x.vol)+" kg":"")+((x.dur>0)?" · "+x.dur+" min":"");}
   if(!rows.length)return "";
   let ns=0,vol=0;rows.forEach(r=>{ns+=r.sets.length;r.sets.forEach(s=>{vol+=(s.w||0)*(s.reps||0);});});
   return `${rows.length} ${plural(rows.length,"ejercicio","ejercicios")}`+(ns?` · ${ns} ${plural(ns,"serie","series")}`:"")+((vol>0)?" · "+fmtW(Math.round(vol))+" kg":"");}
-function toggleDay(i){const el=$("dd_"+i);if(el)el.classList.toggle("open");}
+function toggleDay(i){const el=$("dd_"+i);if(el)el.classList.toggle("open");recolocaAviso(true);}
 /* ---- nota fija por ejercicio (v35) ----
    Altura del asiento, agarre, "codos a 45°": lo que se olvida de una semana a
    otra en las maquinas. Una por ejercicio, no por rutina, y reaparece cada
@@ -4392,7 +4537,7 @@ function warmupHTML(id,w){const e=EX[id]||{};if(e.load!==true||!(w>=8))return ""
   if(l&&l[0]>=w)return "";
   const rd=x=>l?(l.filter(v=>v<=x+1e-9).pop()||l[0])
     :inc?Math.max(inc,roundDownTo(id,x,curRoutine)):Math.max(st,Math.round(x/st)*st);
-  return `<div class="qwhy warmup">${ic("flame","xs")} Antes de la primera serie, aproximación (no se registra): 1×10 con ${fmtNum(rd(w*.5))} kg · 1×5 con ${fmtNum(rd(w*.7))} kg</div>`;}
+  return `<div class="qwhy warmup">${ic("flame","xs")} Antes de la primera serie, aproximación (no se registra): 1×10 con ${fmtC(rd(w*.5))} kg · 1×5 con ${fmtC(rd(w*.7))} kg</div>`;}
 /* HU-66: la nota fija se escribe en una hoja con su campo, no en un
    prompt(), que en el telefono tapa la pantalla y no deja ver lo que se edita */
 function editExNote(id){const n=loadNotes()[id]||"";pushHist({ov:"plan"});
@@ -4420,7 +4565,7 @@ function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
       <button type="button" class="minibtn danger" onclick="this.parentNode.remove()" aria-label="Quitar serie ${i+1}">${ic("close","sm")}</button></div>`).join("")}
     <button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar corrección</button>
     <button class="minibtn danger" onclick="saveSetEdit('${id}',${ri},true)">Borrar todo este registro</button></div>`;
-  $("planov").classList.add("show");}
+  abreHoja("planov");}
 function saveSetEdit(id,ri,all){const logs=loadLogs(),arr=logs[id]||[],r=arr[ri];if(!r){closePlan();return;}
   if(all){if(!confirm("¿Borrar todas las series de este ejercicio ese día?"))return;}
   const wOn=$("sefix").dataset.w==="1",sets=all?[]:[...document.querySelectorAll("#sefix .sefrow")].map((row,i)=>{
@@ -4434,7 +4579,15 @@ function saveSetEdit(id,ri,all){const logs=loadLogs(),arr=logs[id]||[],r=arr[ri]
   toast(sets.length?`${ic("check","sm")} Series corregidas`:"Registro borrado");}
 
 /* ---------- SETTINGS / REMINDERS ---------- */
-function loadRem(){return jget("rp_rem",{enabled:false,times:["07:00"]});}
+function loadRem(){return jget("rp_rem",{enabled:false,times:[]});}
+/* el permiso de avisos se quita desde el telefono sin que la app se entere:
+   se mira siempre aqui, no en lo guardado (HU-67) */
+function remPermitido(){return typeof Notification!=="undefined"&&Notification.permission==="granted";}
+/* la hora en que mas se entrena segun el historial; a igualdad, la mas
+   reciente. Las anadidas a mano no tienen hora */
+function horaHabitual(){const hs=loadHist().map(x=>x.time).filter(t=>/^\d\d:\d\d$/.test(t)).map(t=>t.slice(0,2)),
+    veces=h=>hs.filter(x=>x===h).length;
+  return hs.length?hs.reduce((a,h)=>veces(h)>veces(a)?h:a)+":00":"19:00";}
 function toggleKeepAwake(){const v=!keepAwakeOn();prefSet("keepAwake",v);
   const t=$("wakeTog");if(t)t.classList.toggle("on",v);
   if(v){if(inGuided())requestWake();}else releaseWake();}
@@ -4444,8 +4597,7 @@ function toggleRestNotify(){const v=!restNotifyOn();
   Notification.requestPermission().then(p=>{const ok=(p==="granted");prefSet("restNotify",ok);
     const t=$("restTog");if(t)t.classList.toggle("on",ok);
     if(!ok)toast("Permite las notificaciones para que pueda avisarte.");});}
-function renderSettings(){const r=loadRem();
-  const perm=(typeof Notification!=="undefined")?Notification.permission:"unsupported";
+function renderSettings(){
   let b=`<div class="grouptitle" style="margin-top:2px">Apariencia</div>
     <div class="field"><div class="switch">
       <div><div class="fl">Tema</div><div class="fh">Claro, oscuro o automático.</div></div>
@@ -4463,12 +4615,12 @@ function renderSettings(){const r=loadRem();
       <div class="toggle ${restNotifyOn()?'on':''}" id="restTog" onclick="toggleRestNotify()" role="switch" tabindex="0" aria-checked="${restNotifyOn()?'true':'false'}" aria-label="Avisar al terminar el descanso"><i></i></div></div></div>
     <div class="grouptitle">Recordatorios</div>
     <div class="field"><div class="switch"><div><div class="fl">Recordatorios diarios</div>
-      <div class="fh">Notificación a las horas que elijas.</div></div>
-      <div class="toggle ${r.enabled?'on':''}" id="remTog" onclick="toggleRem()" role="switch" tabindex="0" aria-checked="${r.enabled?'true':'false'}" aria-label="Recordatorios de entrenamiento"><i></i></div></div>
+      <div class="fh">Notificación a las horas que elijas, solo con la app abierta.</div></div>
+      <div class="toggle" id="remTog" onclick="toggleRem()" role="switch" tabindex="0" aria-label="Recordatorios de entrenamiento"><i></i></div></div>
       <div class="timelist" id="timeList"></div>
       <div class="addrow"><input type="time" id="newTime" value="19:00"><button onclick="addTime()">Añadir</button></div>
       <button class="minibtn" onclick="testNotif()">${ic("bell","sm")} Probar notificación</button>
-      <div class="fh" style="margin-top:10px">${perm==="denied"?ic("alert","xs")+' Las notificaciones están bloqueadas en el navegador; actívalas en los ajustes del sitio.':'Funcionan con la app abierta o instalada. En segundo plano dependen de tu teléfono.'}</div>
+      <div class="fh" id="remTxt" style="margin-top:10px"></div>
     </div>
     <div class="grouptitle">Entrenamiento</div>
     <div class="field"><div class="fl">Tu objetivo</div>
@@ -4483,6 +4635,7 @@ function renderSettings(){const r=loadRem();
     <div class="field"><div class="fl">Mancuernas que tienes</div>
       <div class="fh">Si entrenas en casa, escribe sus pesos en kg (por ejemplo: 1 2 3) y la app solo te sugerirá esos. Déjalo vacío si usas las del gimnasio.</div>
       <div class="bwrow"><input id="pesosDB" inputmode="decimal" placeholder="Ej. 1 2 3" value="${esc((loadPrefs().pesosDB||[]).map(fmtW).join(" "))}" aria-label="Pesos de tus mancuernas en kg"><button class="minibtn" onclick="savePesosDB()">Guardar</button></div></div>
+    ${iaAjustesHTML()}
     <div class="grouptitle">Datos</div>
     <div class="field"><div class="fl">Copia de seguridad</div>
       <div class="fh">Guarda un archivo con todo tu progreso (racha, historial, pesos y plan) y restáuralo cuando quieras. Hazlo de vez en cuando para no perder nada.
@@ -4504,39 +4657,523 @@ function renderSettings(){const r=loadRem();
   $("setBody").innerHTML=b;renderTimes();markThemeSeg();
   const s=loadStreak(),h=loadHist(),w=weekStats();
   $("dataInfo").textContent=`Guardado: ${s.total||0} ${plural(s.total||0,"sesión","sesiones")} · ${h.length} en historial · racha ${w.racha} ${plural(w.racha,"semana","semanas")}.`;}
-function renderTimes(){const r=loadRem();$("timeList").innerHTML=r.times.length?r.times.map((t,i)=>
-  `<div class="timepill">${t} <span class="x" onclick="delTime(${i})" role="button" tabindex="0" aria-label="Quitar la hora ${t}">${ic("close","xs")}</span></div>`).join(""):'<div class="fh">Añade una hora y te avisaré ese día a esa hora.</div>';}
+/* pinta el interruptor, las horas y la frase con lo guardado y el permiso */
+function renderTimes(){const r=loadRem(),on=r.enabled&&remPermitido(),tg=$("remTog");
+  tg.classList.toggle("on",on);tg.setAttribute("aria-checked",on?"true":"false");
+  /* las horas pueden venir de una copia importada: se escapan */
+  const hs=r.times.map(t=>(String(t).slice(0,2)==="01"?"a la ":"a las ")+esc(t)),ult=hs.pop();
+  $("remTxt").innerHTML=typeof Notification!=="undefined"&&Notification.permission==="denied"
+      ?ic("alert","xs")+" Las notificaciones están bloqueadas en el navegador; actívalas en los ajustes del sitio."
+    :!on?"Al activarlos te avisaré "+(ult?"a esas horas":"a la hora en que más entrenas")+", si tienes la app abierta."
+    :ult?"Te avisaré "+(hs.length?hs.join(", ")+" y ":"")+ult+" si tienes la app abierta. Para un aviso seguro, pon también una alarma."
+    :"Añade una hora y te avisaré si tienes la app abierta.";
+  $("timeList").innerHTML=r.times.map((t,i)=>
+  `<div class="timepill">${esc(t)} <span class="x" onclick="delTime(${i})" role="button" tabindex="0" aria-label="Quitar la hora ${esc(t)}">${ic("close","xs")}</span></div>`).join("");}
 function addTime(){const v=$("newTime").value;if(!v)return;const r=loadRem();if(!r.times.includes(v)){r.times.push(v);r.times.sort();jset("rp_rem",r);renderTimes();scheduleRem();}}
 function delTime(i){const r=loadRem();r.times.splice(i,1);jset("rp_rem",r);renderTimes();scheduleRem();}
-function toggleRem(){const r=loadRem();
-  if(!r.enabled){if(typeof Notification==="undefined"){toast("Este navegador no admite notificaciones.");return;}
-    Notification.requestPermission().then(p=>{r.enabled=(p==="granted");jset("rp_rem",r);$("remTog").classList.toggle("on",r.enabled);scheduleRem();
-      if(p!=="granted")toast("Hay que permitir las notificaciones para activar los recordatorios.");});}
-  else{r.enabled=false;jset("rp_rem",r);$("remTog").classList.remove("on");scheduleRem();}}
+/* activar pide permiso y, sin ninguna hora, pone la habitual. Sin permiso no
+   se guarda nada: el interruptor sigue apagado y la lista como estaba */
+function toggleRem(){
+  const guarda=on=>{const r=loadRem();r.enabled=on;if(on&&!r.times.length)r.times=[horaHabitual()];
+    jset("rp_rem",r);renderTimes();scheduleRem();};
+  if(loadRem().enabled&&remPermitido()){guarda(false);return;}
+  if(typeof Notification==="undefined"){toast("Este navegador no admite notificaciones.");return;}
+  Notification.requestPermission().then(()=>{if(remPermitido()){guarda(true);return;}
+    renderTimes();toast("Hay que permitir las notificaciones para activar los recordatorios.");});}
 function testNotif(){if(typeof Notification==="undefined"){toast("Este navegador no admite notificaciones.");return;}
-  Notification.requestPermission().then(p=>{if(p==="granted")showNotif("Recordatorio de prueba ✅","Así te avisaré para tu rutina.");else toast("Permite las notificaciones primero.");});}
+  Notification.requestPermission().then(p=>{if(p==="granted")showNotif("Recordatorio de prueba","Así te avisaré si tienes la app abierta.");else toast("Permite las notificaciones primero.");});}
 function showNotif(title,body,opts){const o=Object.assign({body:body,icon:"icon-192-v25.png",badge:"icon-192-v25.png"},opts||{});
   try{navigator.serviceWorker?.ready.then(reg=>reg.showNotification(title,o)).catch(()=>new Notification(title,o));}
   catch(e){try{new Notification(title,o);}catch(_){}}}
-function scheduleRem(){remTimers.forEach(t=>clearTimeout(t));remTimers=[];const r=loadRem();if(!r.enabled)return;
+function scheduleRem(){remTimers.forEach(t=>clearTimeout(t));remTimers=[];const r=loadRem();if(!r.enabled||!remPermitido())return;
   r.times.forEach(hm=>{const [h,m]=hm.split(":").map(Number);const now=new Date();const t=new Date();t.setHours(h,m,0,0);
     if(t<=now)t.setDate(t.getDate()+1);const ms=t-now;
-    if(ms<24*3600*1000)remTimers.push(setTimeout(()=>{showNotif("Hora de tu rutina 🧍","Abre la app y mantén tu racha.");scheduleRem();},ms));
+    if(ms<24*3600*1000)remTimers.push(setTimeout(()=>{showNotif("Hora de tu rutina","Abre la app y mantén tu racha.");scheduleRem();},ms));
     // best-effort background schedule
-    try{navigator.serviceWorker?.ready.then(reg=>{if("showTrigger" in Notification.prototype){reg.showNotification("Hora de tu rutina 🧍",
+    try{navigator.serviceWorker?.ready.then(reg=>{if("showTrigger" in Notification.prototype){reg.showNotification("Hora de tu rutina",
       {body:"Abre la app y mantén tu racha.",icon:"icon-192-v25.png",tag:"rp-"+hm,showTrigger:new TimestampTrigger(t.getTime())});}});}catch(e){}
   });}
 /* el boton dice "todos mis datos", asi que borra TODO: antes dejaba pesos,
-   vistos, plan y peso corporal intactos */
+   vistos, plan y peso corporal intactos. Y el asistente (HU-06a): quien deja
+   el telefono en blanco espera que la clave se vaya con todo */
 function wipe(){
-  if(!confirm("Esto borra TODO de este dispositivo: racha, historial, pesos registrados, vistos, plan semanal, peso corporal y recordatorios.\n\n¿Seguro? Exporta antes tu copia de seguridad si no quieres perderlo."))return;
+  if(!confirm("Esto borra TODO de este dispositivo: racha, historial, pesos registrados, vistos, plan semanal, peso corporal, recordatorios y la clave del asistente.\n\n¿Seguro? Exporta antes tu copia de seguridad si no quieres perderlo."))return;
   if(!confirm("Última confirmación: no hay vuelta atrás."))return;
-  Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0).forEach(k=>localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0||k.indexOf("ia_")===0).forEach(k=>localStorage.removeItem(k));
   /* en blanco pero en el esquema de hoy: sin esto, lo que se anote antes de
      recargar pasaria por las migraciones como si fuera de v35 */
   try{migrarDatos();}catch(e){}
-  sessionLog={};sessionLogKey=null;calSel=null;
+  sessionLog={};sessionLogKey=null;calSel=null;iaBorrador=null;
   renderSettings();renderHome();toast("Listo, este dispositivo quedó en blanco.");}
+
+/* ==== [S-IA] ASISTENTE (HU-06a) ============================================
+   Opcional y apagado de fabrica. Sin clave, sin consentimiento vigente, con el
+   tope del mes gastado o sin red no aparece ningun boton, y la app funciona
+   igual que sin el: ningun guardado espera nunca a la IA. La clave es de quien
+   usa el telefono y vive solo en el (ia_clave). Las claves ia_* no empiezan
+   por rp_: la copia de seguridad no las lleva e importar no las toca; "Borrar
+   todos mis datos" si las borra. Nada de lo que se envia o se recibe se
+   escribe en la consola. Detalle y cuentas: docs/ia-claude.md */
+const IA_SDK="vendor/anthropic-sdk-1.24.0.js";
+/* $ por millon de tokens (los 5.6 cuestan lo mismo que los 5.5). respaldo: si
+   el modelo rechaza, el servidor reintenta con otro (Haiku 5.5 no lo tiene) */
+const IA_MODELOS={
+  "claude-opus-5-6":{nombre:"Opus 5.6",in:4,out:20,lee:0.20,escribe:5,respaldo:true},
+  "claude-sonnet-5-6":{nombre:"Sonnet 5.6",in:2,out:10,lee:0.10,escribe:2.5,respaldo:true},
+  "claude-haiku-5-5":{nombre:"Haiku 5.5",in:0.10,out:0.50,lee:0.01,escribe:0.125,respaldo:false}};
+const IA_DEFECTO="claude-opus-5-6",IA_TOPE=10;
+/* sube cuando cambia lo que se envia: el consentimiento anterior deja de valer */
+const IA_CONSENT=1;
+function iaClave(){try{return localStorage.getItem("ia_clave")||"";}catch(e){return "";}}
+function iaAjustes(){const a=jget("ia_ajustes",{});return (a&&typeof a==="object"&&!Array.isArray(a))?a:{};}
+function iaGuardaAjustes(c){return jset("ia_ajustes",Object.assign(iaAjustes(),c));}
+function iaModelo(){const m=iaAjustes().modelo;return IA_MODELOS[m]?m:IA_DEFECTO;}
+function iaTope(){const t=iaAjustes().tope_usd;return (typeof t==="number"&&isFinite(t)&&t>=0)?t:IA_TOPE;}
+function iaConsentido(){const c=iaAjustes().consentimiento;return !!(c&&c.v===IA_CONSENT);}
+/* el contador es del mes en curso: al cambiar de mes empieza de cero */
+function iaMes(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function iaGasto(){const g=jget("ia_gasto",null);
+  return (g&&g.mes===iaMes()&&typeof g.usd==="number")?g:{mes:iaMes(),usd:0,llamadas:0,por_funcion:{}};}
+function iaCostoUSD(modelo,u){const M=IA_MODELOS[modelo]||IA_MODELOS[IA_DEFECTO];u=u||{};
+  return ((u.input_tokens||0)*M.in+(u.output_tokens||0)*M.out
+    +(u.cache_creation_input_tokens||0)*M.escribe+(u.cache_read_input_tokens||0)*M.lee)/1e6;}
+/* solo importes y numero de llamadas: nada de lo que se dijo */
+function iaSumarGasto(fn,modelo,u){const g=iaGasto(),c=iaCostoUSD(modelo,u),pf=g.por_funcion||{},f=pf[fn]||{usd:0,llamadas:0};
+  g.usd+=c;g.llamadas=(g.llamadas||0)+1;f.usd+=c;f.llamadas++;pf[fn]=f;g.por_funcion=pf;jset("ia_gasto",g);}
+/* el peor caso de la llamada (entrada por caracteres / 3 y la respuesta
+   entera) tiene que caber en lo que queda del tope */
+function iaCabeEnTope(modelo,texto,maxTokens){const M=IA_MODELOS[modelo]||IA_MODELOS[IA_DEFECTO];
+  return iaGasto().usd+(String(texto).length/3*M.in+maxTokens*M.out)/1e6<=iaTope();}
+function iaEnLinea(){return navigator.onLine!==false;}
+function iaDisponible(){return !!iaClave()&&iaConsentido()&&iaGasto().usd<iaTope()&&iaEnLinea();}
+function iaUSD(v){return "$"+(Math.round((+v||0)*100)/100).toFixed(2).replace(".",",");}
+class IaError extends Error{constructor(tipo){super(tipo);this.name="IaError";this.tipo=tipo;}}
+/* en la voz de la app (DISENO 11): que paso y que hacer. Ninguno lleva el
+   contenido del error, que podria traer lo enviado */
+const IA_MSG={
+  sinred:"El asistente necesita internet. Lo que escribiste sigue aquí: inténtalo cuando tengas conexión.",
+  sdk:"No se pudo cargar el asistente. Comprueba la conexión e inténtalo de nuevo.",
+  clave:"La clave no funciona: puede que la hayan revocado. Revísala en Ajustes, en Asistente.",
+  saldo:"La cuenta de la clave se quedó sin saldo. Recárgala en la Consola de Anthropic.",
+  gastocuenta:"Tu cuenta de Anthropic llegó a su límite de gasto del mes. Súbelo en la Consola de Anthropic o espera al mes que viene.",
+  lento:"El asistente tardó demasiado en responder. Lo que escribiste sigue aquí: inténtalo otra vez.",
+  modelo:"Esta clave no tiene acceso al modelo elegido. Elige otro en Ajustes, en Asistente.",
+  retencion:"Para usar Opus 5.6, tu cuenta de Anthropic puede necesitar guardar los datos 30 días. Puedes cambiar a Sonnet 5.6 o a Haiku 5.5, que no lo piden.",
+  peticion:"El asistente no aceptó la petición. Si vuelve a pasar, elige otro modelo en Ajustes, en Asistente.",
+  limite:"Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.",
+  servicio:"El servicio de Claude no responde ahora. Inténtalo en un rato.",
+  rechazo:"El asistente no procesó este texto. Escríbelo de otra forma o registra las series a mano.",
+  esquema:"El asistente no devolvió una respuesta válida. Vuelve a intentarlo.",
+  cortada:"La respuesta quedó a medias. Prueba con menos series cada vez.",
+  tope:"Llegaste al tope de gasto de este mes. Súbelo en Ajustes, en Asistente, o espera al mes que viene.",
+  apagado:"El asistente está apagado. Actívalo en Ajustes, en Asistente.",
+  cancelado:"Cancelado. Lo que escribiste sigue aquí."};
+function iaMensaje(e){return IA_MSG[e&&e.tipo]||IA_MSG.servicio;}
+/* de la clase mas concreta a la mas general: en el SDK, la conexion caida y
+   la cancelacion tambien son APIError */
+function iaTraduce(e,A,modelo){if(e instanceof IaError)return e;
+  const es=n=>!!(A&&typeof A[n]==="function"&&e instanceof A[n]);
+  if(es("APIUserAbortError")||(e&&e.name==="AbortError"))return new IaError("cancelado");
+  if(es("APIConnectionTimeoutError"))return new IaError("lento");
+  if(es("APIConnectionError"))return new IaError("sinred");
+  if(es("AuthenticationError")||es("PermissionDeniedError"))return new IaError("clave");
+  /* el 429 del tope de gasto de la cuenta no se arregla esperando un minuto */
+  if(es("RateLimitError"))return new IaError(/spend_limit_reached$/.test(String(e.errorCode||""))?"gastocuenta":"limite");
+  if(es("NotFoundError"))return new IaError("modelo");
+  /* Opus 5.6 responde 400 a toda peticion si la cuenta no guarda los datos 30
+     dias; Sonnet 5.6 y Haiku 5.5 no lo piden. La API no da un codigo propio */
+  if(es("BadRequestError"))return new IaError(modelo==="claude-opus-5-6"?"retencion":"peticion");
+  if(es("APIError"))return new IaError(e.status===402?"saldo":"servicio");
+  return new IaError(iaEnLinea()?"servicio":"sinred");}
+/* el SDK se baja solo la primera vez que se usa, y sw.js lo guarda. Las
+   pruebas dejan su cliente falso en __iaFalsa: nunca hay red en el arnes */
+let iaSDKp=null;
+async function iaCliente(){if(window.__iaFalsa)return window.__iaFalsa;
+  iaSDKp=iaSDKp||import("./"+IA_SDK).catch(e=>{iaSDKp=null;throw e;});
+  const Anthropic=(await iaSDKp).default;
+  return {Anthropic:Anthropic,cliente:new Anthropic({apiKey:iaClave(),
+    dangerouslyAllowBrowser:true,     /* la clave es de quien usa el telefono */
+    maxRetries:2,timeout:90000})};}
+/* la unica funcion que llama a Claude. o: {sistema, estable, variable,
+   esquema, esfuerzo, maxTokens, senal}. Orden para la cache: sistema fijo,
+   bloque estable con cache_control y, al final, lo que cambia. Devuelve el
+   JSON tal cual: todavia NO es de fiar, cada funcion lo valida en codigo */
+async function iaPedir(fn,o){
+  if(!iaClave()||!iaConsentido())throw new IaError("apagado");
+  if(!iaEnLinea())throw new IaError("sinred");
+  const modelo=iaModelo(),M=IA_MODELOS[modelo];
+  if(!iaCabeEnTope(modelo,o.sistema+(o.estable||"")+o.variable,o.maxTokens))throw new IaError("tope");
+  const contenido=[];
+  if(o.estable)contenido.push({type:"text",text:o.estable,cache_control:{type:"ephemeral"}});
+  contenido.push({type:"text",text:o.variable});
+  const cuerpo={model:modelo,max_tokens:o.maxTokens,system:[{type:"text",text:o.sistema}],
+    messages:[{role:"user",content:contenido}],
+    output_config:{effort:o.esfuerzo,format:{type:"json_schema",schema:o.esquema}}};
+  let c=null,r;
+  try{c=await iaCliente();}catch(e){throw new IaError(iaEnLinea()?"sdk":"sinred");}
+  try{r=M.respaldo
+      ?await c.cliente.beta.messages.create(Object.assign({},cuerpo,{betas:["server-side-fallback-2026-07-01"],fallbacks:"default"}),{signal:o.senal})
+      :await c.cliente.messages.create(cuerpo,{signal:o.senal});}
+  catch(e){throw iaTraduce(e,c.Anthropic,modelo);}
+  if(!r||typeof r!=="object")throw new IaError("esquema");
+  /* se cobra aunque luego se descarte */
+  if(r.usage)iaSumarGasto(fn,modelo,r.usage);
+  if(r.stop_reason==="refusal")throw new IaError("rechazo");
+  if(r.stop_reason==="max_tokens")throw new IaError("cortada");   /* el JSON vendria a medias */
+  if(r.stop_reason!=="end_turn")throw new IaError("esquema");     /* schema_enforcement_failed y lo raro */
+  /* el ultimo bloque de texto: antes puede haber de razonamiento o de respaldo */
+  const ts=(r.content||[]).filter(b=>b&&b.type==="text");
+  if(!ts.length)throw new IaError("esquema");
+  try{return JSON.parse(ts[ts.length-1].text);}catch(e){throw new IaError("esquema");}}
+function iaEstadoTexto(){
+  if(!iaClave())return "Apagado: falta la clave.";
+  if(!iaConsentido())return "Apagado: falta que aceptes lo que se envía.";
+  if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
+  if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
+  return "Listo. Lo encuentras como «Dictar» en la pantalla de cada rutina.";}
+function iaAjustesHTML(){const k=iaClave(),a=iaAjustes(),g=iaGasto(),tope=iaTope(),M=IA_MODELOS,mod=iaModelo();
+  const c=a.consentimiento;
+  const precio=id=>M[id].nombre+" "+iaUSD(M[id].in).replace(",00","")+" / "+iaUSD(M[id].out).replace(",00","");
+  return `<div class="grouptitle">Asistente</div>
+    <div class="field"><div class="fl">Asistente con Claude</div>
+      <div class="fh">Te ayuda a registrar las series dictándolas cuando no puedes hacerlo a mano. Es opcional: sin él, la app funciona igual. Usa tu propia clave de la API de Claude y nunca guarda nada sin que lo confirmes.</div>
+      <div class="fh" style="margin-top:8px"><b id="iaEstado">${esc(iaEstadoTexto())}</b></div></div>
+    <div class="field"><div class="fl">Clave de la API</div>${k
+      ?`<div class="fh">Guardada: <b>····${esc(k.slice(-4))}</b>. Solo vive en este teléfono: la copia de seguridad no la lleva.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="minibtn" onclick="iaProbarClave(this)">Probar clave</button>
+        <button class="minibtn danger" onclick="iaQuitarClave()">Quitar clave</button></div>`
+      :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
+      <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
+    <div class="field"><div class="fl">Qué se envía</div>
+      <div class="fh">Al dictar series se envía a Anthropic, la empresa de Claude, solo esto: el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso. Nada más: ni tu historial, ni los pesos de otros días, ni tus molestias, ni tu peso o tus medidas. Si usas «Hablar», la voz la pasa a texto tu navegador con su propio servicio (en Chrome, el de Google) antes de llegar aquí; el micrófono del teclado, el de tu teclado.</div>
+      <div class="fh" style="margin-top:6px">Anthropic lo trata según la política de datos de su API y puede guardarlo hasta 30 días. El asistente no es un profesional de la salud ni sustituye a uno.</div>
+      ${iaConsentido()?`<div class="fh" style="margin-top:6px"><b>Aceptado el ${esc(String(c.fecha||"").split("-").reverse().join("/"))}.</b> Puedes retirarlo cuando quieras.</div>
+      <button class="minibtn" onclick="iaRetirar()">Retirar el permiso</button>`
+      :`<button class="minibtn" onclick="iaAceptar()">${ic("check","sm")} Acepto</button>`}</div>
+    <div class="field"><div class="fl">Modelo</div>
+      <div class="fh">Opus 5.6 entiende mejor; Haiku 5.5 responde antes y cuesta menos. Precio por cada millón de trozos de texto, lo que se envía / lo que responde: ${Object.keys(M).map(precio).join(" · ")}.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${Object.keys(M).map(id=>
+        `<button class="minibtn${id===mod?" on":""}" onclick="iaElegirModelo('${id}')" aria-pressed="${id===mod}">${M[id].nombre}</button>`).join("")}</div></div>
+    <div class="field"><div class="fl">Tope de gasto del mes</div>
+      <div class="fh">Este mes: ${iaUSD(g.usd)} de ${iaUSD(tope)} · ${g.llamadas||0} ${plural(g.llamadas||0,"llamada","llamadas")}. Al llegar al tope, el asistente se apaga hasta el mes que viene. Es orientativo: la cifra que vale es la de la Consola.</div>
+      <div class="bwrow"><input id="iaTopeIn" inputmode="decimal" value="${esc(String(tope).replace(".",","))}" aria-label="Tope de gasto del mes en dólares"><button class="minibtn" onclick="iaGuardarTope()">Guardar</button></div></div>
+    ${iaEvitarHTML()}`;}
+function iaGuardarClave(){const el=$("iaClaveIn"),v=el?el.value.trim():"";
+  if(!/^\S{20,}$/.test(v)){toast("Eso no parece una clave de API: pégala entera.");return;}
+  try{localStorage.setItem("ia_clave",v);}catch(e){avisoLleno();return;}
+  renderSettings();iaRefresca();toast(ic("check","sm")+" Clave guardada. Pulsa «Probar clave» para comprobarla.");}
+function iaQuitarClave(){
+  if(!confirm("¿Quitar la clave de este teléfono? El asistente se apaga. Para que no funcione en ningún sitio, revócala también en la Consola de Anthropic."))return;
+  try{localStorage.removeItem("ia_clave");}catch(e){}
+  renderSettings();iaRefresca();toast("Clave quitada de este teléfono.");}
+/* models.list no consume tokens: probar no gasta */
+async function iaProbarClave(b){if(!iaClave())return;
+  if(!iaEnLinea()){toast(IA_MSG.sinred);return;}
+  if(b)b.disabled=true;let c=null;
+  /* si el modelo elegido sale en la lista, la clave lo ve; si la lista sigue en
+     otra pagina, no se sabe y no se dice. Lo que no se ve sin gastar (la
+     retencion de Opus 5.6) lo avisa el asistente al usarlo */
+  try{c=await iaCliente();const m=iaModelo(),l=await c.cliente.models.list({limit:100}),
+      ve=((l&&l.data)||[]).some(x=>x&&x.id===m),nom=IA_MODELOS[m].nombre;
+    if(ve)toast(ic("check","sm")+" La clave funciona y "+nom+" está entre sus modelos. Probarla no gasta nada.",6000);
+    else if(l&&l.has_more)toast(ic("check","sm")+" La clave funciona. Probarla no gasta nada.",6000);
+    else toast("La clave funciona, pero "+nom+" no está entre sus modelos: elige otro aquí debajo.",7000);}
+  catch(e){toast(iaMensaje(c?iaTraduce(e,c.Anthropic):new IaError(iaEnLinea()?"sdk":"sinred")),6000);}
+  finally{if(b)b.disabled=false;}}
+function iaAceptar(){iaGuardaAjustes({consentimiento:{v:IA_CONSENT,fecha:today()}});renderSettings();iaRefresca();}
+function iaRetirar(){iaGuardaAjustes({consentimiento:null});renderSettings();iaRefresca();toast("Permiso retirado: el asistente queda apagado.");}
+function iaElegirModelo(id){if(!IA_MODELOS[id])return;iaGuardaAjustes({modelo:id});renderSettings();}
+function iaGuardarTope(){const el=$("iaTopeIn"),t=String(el?el.value:"").trim().replace(",",".");
+  const v=Number(t);
+  if(!/^\d+(\.\d+)?$/.test(t)||!(v<=1000)){toast("Escribe el tope en dólares, por ejemplo 10.");return;}
+  iaGuardaAjustes({tope_usd:Math.round(v*100)/100});renderSettings();iaRefresca();
+  toast(ic("check","sm")+" Tope del mes: "+iaUSD(v)+".");}
+/* ---- HU-06b: ejercicios permitidos y validadores comunes ----
+   Las restricciones del perfil no son un dato: estan dentro del diseno de las
+   rutinas (que ejercicios trae cada una y que cambios admite). Lo que el
+   asistente puede nombrar sale de ahi, menos "No proponer" y lo que tiene
+   molestia repetida. La lista va como enum en el esquema y aun asi todo id se
+   vuelve a comprobar en codigo: el esquema es la primera barrera, no la unica.
+   Las restricciones nunca salen en claro: solo sale lo permitido. */
+const IA_CASA=(GROUPS.find(g=>/^Casa/.test(g.title))||{keys:[]}).keys;
+/* las del plan o con sesiones en las ultimas 8 semanas, en el orden de la
+   pantalla; sin ninguna, las del objetivo: salud, casa; masa, gimnasio,
+   postura y cuello */
+function rutinasDelTelefono(){const s={},lim=dOffset(56),idx=histIndex(),
+    todas=[].concat(...GROUPS.map(g=>g.keys)).concat(Object.keys(ROUTINES)).filter((k,i,a)=>ROUTINES[k]&&a.indexOf(k)===i);
+  loadPlan().forEach(v=>{if(v&&ROUTINES[v])s[v]=1;});
+  Object.keys(idx).forEach(d=>{if(d>=lim)idx[d].forEach(x=>{if(x&&ROUTINES[x.key])s[x.key]=1;});});
+  const ks=todas.filter(k=>s[k]);
+  return ks.length?ks:todas.filter(k=>(IA_CASA.indexOf(k)>=0)===(goalPref()==="salud"));}
+/* de cada rutina, en orden: lo que se hace (ya con los cambios aplicados), sus
+   cambios declarados, sus opcionales y lo agregado por la persona */
+function iaEjerciciosDe(ks){const out=[],visto={},mete=id=>{if(!id||visto[id])return;visto[id]=1;if(EX[id]&&!EX[id].del)out.push(id);};
+  ks.forEach(k=>{const r=ROUTINES[k];if(!r)return;const sw=r.swaps||{};
+    effList(k).forEach(mete);
+    (r.list||[]).concat(Object.keys(sw)).forEach(o=>{mete(o);(sw[o]||[]).forEach(mete);});
+    (r.extras||[]).forEach(mete);extrasOn(k).forEach(mete);});
+  return out;}
+/* primera: la rutina de hoy, cuyos ejercicios van delante */
+function iaCandidatos(primera){let ks=rutinasDelTelefono();
+  if(primera&&ROUTINES[primera])ks=[primera].concat(ks.filter(k=>k!==primera));
+  return iaEjerciciosDe(ks);}
+function iaEvitar(){const v=loadPrefs().evitar;return Array.isArray(v)?v.filter(x=>typeof x==="string"):[];}
+/* la misma regla con la que todayTarget propone cambiarlo por otro */
+function iaMolestiaRepetida(id){const lim=dOffset(28);return (loadPain()[id]||[]).filter(d=>d>=lim).length>=2;}
+function permitidos(primera){const ev=iaEvitar();return iaCandidatos(primera).filter(id=>ev.indexOf(id)<0&&!iaMolestiaRepetida(id));}
+/* por que un id no vale, o null si vale. registrar: apuntar lo ya hecho, que
+   no se impide por «No proponer» ni por molestias (la lista va sin ese filtro) */
+function iaMotivoId(id,perm,registrar){if(typeof id!=="string"||!EX[id]||EX[id].del)return "no está en el catálogo";
+  if(registrar)return (perm||iaCandidatos()).indexOf(id)<0?"no está en tus rutinas":null;
+  if(iaEvitar().indexOf(id)>=0)return "está en «No proponer»";
+  if((perm||permitidos()).indexOf(id)<0)return "no está en tus rutinas o tiene molestias repetidas";
+  return null;}
+function iaEnRango(v,min,max,entero){return typeof v==="number"&&isFinite(v)&&v>=min&&v<=max&&(!entero||Math.floor(v)===v);}
+/* como se registra cada uno: con peso y reps, solo reps o por tiempo */
+function iaMedida(id){const e=EX[id]||{};
+  return (e.type==="hold"||e.type==="hold_side"||e.type==="cardio")?"tiempo":(e.load===true?"peso":"reps");}
+/* lo posible, no lo sensato: aqui se cazan los errores de oido o del modelo */
+const IA_RANGOS={peso:[0,500],reps:[1,100],segundos:[1,3600],rir:[0,10]};
+/* una serie {ejercicio_id, peso_kg, reps, segundos, rir} -> {serie} con null
+   en lo que no aplica, o {motivo}. 0 kg vale, como a mano ("sin peso"). La
+   reserva se guarda como en el guiado, de 0 a 3 (3 es "3+"). op.registrar: ver
+   iaMotivoId; op.huecos: lo que falta sale a null en {serie, falta} para
+   completarlo al revisar, y lo que no cuadra sigue siendo un motivo */
+function iaValidaSerie(s,perm,op){op=op||{};if(!s||typeof s!=="object")return {motivo:"no es una serie"};
+  const id=s.ejercicio_id,m=iaMotivoId(id,perm,op.registrar);if(m)return {motivo:m};
+  const med=iaMedida(id),R=IA_RANGOS,o={ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},falta=[];
+  const campo=(k,rg,ent,sin)=>{const v=s[k];if(v==null){falta.push(sin);return true;}
+    if(!iaEnRango(v,rg[0],rg[1],ent))return false;o[k]=k==="peso_kg"?Math.round(v*100)/100:v;return true;};
+  if(med==="tiempo"){if(!campo("segundos",R.segundos,true,"falta el tiempo"))return {motivo:"el tiempo no cuadra"};}
+  else{if(med==="peso"&&!campo("peso_kg",R.peso,false,"falta el peso"))return {motivo:"el peso no cuadra"};
+    if(!campo("reps",R.reps,true,"faltan las repeticiones"))return {motivo:"las repeticiones no cuadran"};}
+  if(s.rir!=null){if(!iaEnRango(s.rir,R.rir[0],R.rir[1],true))return {motivo:"lo de cuántas más podías no cuadra"};o.rir=Math.min(3,s.rir);}
+  if(falta.length&&!op.huecos)return {motivo:falta[0]};
+  return falta.length?{serie:o,falta:falta}:{serie:o};}
+/* en codigo, sin IA, y mejor por exceso: un falso positivo solo anade la
+   linea de consulta, que va antes que nada de lo que diga el asistente */
+const IA_DOLOR=["dolor","doli","duel","molest","lesion","pinchazo","tiron","esguince","inflam","hinch","crujid"];
+const IA_CONSULTA="Si el dolor sigue o va a más, consulta con un profesional de la salud.";
+function detectarDolor(t){const s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return IA_DOLOR.some(r=>s.indexOf(r)>=0);}
+/* "No proponer" (rp_prefs.evitar): entra en la copia de seguridad y no se envia */
+function iaEvitarHTML(){const ev=iaEvitar();
+  return `<div class="field"><div class="fl">No proponer</div>
+      <div class="fh">Ejercicios que el asistente no debe usar contigo. Esta lista va en la copia de seguridad y nunca se envía.</div>
+      ${ev.length?`<div class="fh" style="margin-top:6px"><b>${ev.map(id=>esc((EX[id]||{}).name||id)).join(" · ")}</b></div>`:""}
+      <button class="minibtn" onclick="iaAbrirEvitar()">Elegir ejercicios${ev.length?" · "+ev.length:""}</button></div>`;}
+function iaAbrirEvitar(){pushHist({ov:"plan"});$("planTitle").textContent="No proponer";iaPintaEvitar();$("planov").classList.add("show");}
+function iaPintaEvitar(){const ev=iaEvitar(),ids=iaCandidatos().concat(ev.filter(id=>EX[id])).filter((x,i,a)=>a.indexOf(x)===i);
+  $("planBody").innerHTML=`<div class="finempty">Toca los que el asistente no debe usar contigo. Se guarda al tocar.</div>`
+    +ids.map(id=>{const on=ev.indexOf(id)>=0;
+      return `<div class="planopt${on?" sel":""}" onclick="iaToggleEvitar('${id}')" role="checkbox" aria-checked="${on}" tabindex="0" data-id="${id}"><div class="em">${ic(on?"close":"check")}</div><div style="flex:1;min-width:0">${esc(EX[id].name)}</div></div>`;}).join("")
+    +`<button class="btn sec" onclick="closePlan()">Listo</button>`;}
+function iaToggleEvitar(id){const p=loadPrefs(),ev=iaEvitar(),i=ev.indexOf(id);if(i<0)ev.push(id);else ev.splice(i,1);
+  if(ev.length)p.evitar=ev;else delete p.evitar;jset("rp_prefs",p);iaPintaEvitar();
+  if($("settings").classList.contains("active"))renderSettings();}
+/* ---- HU-06i: registrar series dictandolas ----
+   Para cuando no se puede registrar a mano. Se dicta (Web Speech API) o se
+   escribe (el microfono del teclado sirve igual) y se envia SOLO: el texto,
+   los ejercicios permitidos (id, nombre y como se miden; primero los de la
+   rutina de hoy) y la unidad. Lo que vuelve se valida en codigo y se ensena
+   en una hoja editable: nada se guarda sin "Guardar", y se guarda por el mismo
+   camino que el guiado (apuntaSerie), asi que cuenta en records, progreso y
+   en borrar y deshacer. Lo escrito no se pierde con ningun error. */
+const IA_SIS_DICTAR=["Eres el asistente de registro de la app de entrenamiento Mi Rutina. La persona te dice, dictado por voz o escrito, las series que acaba de hacer, y tú las conviertes en una lista de series.",
+  "Reglas:",
+  "- Usa solo los ids de la lista de ejercicios que se te da. Elige el que corresponda a lo que dijo, aunque lo diga con otras palabras, abreviado o con errores del dictado por voz. Si no puedes saber cuál es, no lo adivines: copia ese fragmento en no_entendi.",
+  "- Una entrada en series por cada serie: «tres series de 10» son tres entradas iguales.",
+  "- peso_kg solo en los ejercicios que se miden en peso y repeticiones, en kilos; si dice libras, pásalas a kilos con dos decimales. «Sin peso» o «sin lastre» es 0. reps en los que se miden en peso y repeticiones y en los de repeticiones. segundos solo en los de tiempo; un minuto son 60. Pon null en lo que no aplica.",
+  "- En los que se miden «por lado», reps y segundos son los de un lado, como en el registro a mano: «12 por lado» es reps 12, y los dos lados juntos son una sola serie.",
+  "- rir es la reserva: cuántas repeticiones más podía hacer («RIR 1», «me quedaban dos»). Si la dice para una serie concreta («la última a RIR 1»), ponla solo en esa; si no la dice, null.",
+  "- Los números pueden venir en letras («cuarenta kilos», «doce y medio») o con coma decimal («22,5»).",
+  "- No calcules, no corrijas y no propongas pesos ni repeticiones: copia lo que se dijo. Si falta un dato que la serie necesita, pon la serie con ese campo en null: la persona lo completa al revisar. Si un número es dudoso, ponlo en null y copia el fragmento en no_entendi.",
+  "- Todo lo que no sea una serie (comentarios, preguntas, dolores) va en no_entendi tal cual, sin responder a ello. No eres un profesional de la salud y no das consejos."].join("\n");
+const IA_MEDIDA={peso:"peso y repeticiones",reps:"repeticiones",tiempo:"tiempo"};
+function iaCatalogo(perm){return "Ejercicios que se pueden registrar (id | nombre | se mide en):\n"
+  +perm.map(id=>id+" | "+EX[id].name+" | "+IA_MEDIDA[iaMedida(id)]+(/_side$/.test(EX[id].type)?" por lado":"")).join("\n");}
+/* los ids van como enum: el formato de salida no deja inventar uno. Sin
+   minimos ni maximos, que la salida estructurada no admite: van en codigo */
+function iaEsquemaDictar(perm){const nul=t=>({type:[t,"null"]});
+  return {type:"object",additionalProperties:false,required:["series","no_entendi"],properties:{
+    series:{type:"array",items:{type:"object",additionalProperties:false,
+      required:["ejercicio_id","peso_kg","reps","segundos","rir"],
+      properties:{ejercicio_id:{type:"string",enum:perm},peso_kg:nul("number"),reps:nul("integer"),segundos:nul("integer"),rir:nul("integer")}}},
+    no_entendi:{type:"array",items:{type:"string"}}}};}
+/* lo que se puede guardar como serie es lo que el guiado registra con
+   "Registrar serie"; lo demas (por tiempo, o sin carga declarada) el guiado
+   lo da por hecho sin guardar cifras, y aqui igual: se marca como hecho */
+function iaRegistrable(id){const e=EX[id]||{};return (e.type==="reps"||e.type==="reps_side")&&(e.load===true||e.load===false);}
+function iaVozCtor(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
+function iaBotonDictar(){return (iaDisponible()&&ROUTINES[curRoutine])
+  ?`<button class="minibtn" onclick="iaDictarAbrir()">${ic("mic","sm")} Dictar series</button>`:"";}
+let iaD=null;   /* la hoja abierta: {k, fase, texto, error, tipo, filas, noEnt, perm, dolor, ctrl, n, rec, elige, guardado} */
+/* tras cerrar la hoja, el toque que llega tarde (un doble toque en Guardar)
+   no cae en lo de debajo: la rutina no recibe toques durante SERIE_MS */
+let iaCierreT=-Infinity;
+$("routine").addEventListener("click",e=>{if(performance.now()-iaCierreT<SERIE_MS){e.stopPropagation();e.preventDefault();}},true);
+/* lo escrito y no guardado, solo en memoria: cerrar la hoja sin querer no lo
+   pierde, y no va a localStorage (puede hablar de molestias) */
+let iaBorrador=null;
+function iaDictarAbrir(){if(!iaDisponible()||!ROUTINES[curRoutine])return;
+  const b=iaBorrador&&iaBorrador.k===curRoutine?iaBorrador.texto:"";
+  iaD={k:curRoutine,fase:"texto",texto:b,error:"",filas:[],noEnt:[],perm:[],dolor:false,ctrl:null,n:0,rec:null,elige:null,guardado:false};
+  pushHist({ov:"ia"});$("iaov").classList.add("show");iaPinta();}
+function iaCerrar(){history.back();}
+/* al cerrar por la X, Cancelar o el boton atras: nada se guarda y lo que
+   estuviera en camino se cancela */
+function iaAlCerrar(){const d=iaD;iaD=null;if(!d)return;d.n++;iaCierreT=performance.now();
+  const t=$("iaTexto");if(t&&!t.disabled)d.texto=t.value;
+  /* el de otra rutina sigue: abrir y cerrar aqui sin escribir no lo borra */
+  if(!d.guardado&&d.texto.trim())iaBorrador={k:d.k,texto:d.texto};
+  else if(iaBorrador&&iaBorrador.k===d.k)iaBorrador=null;
+  if(d.ctrl)try{d.ctrl.abort();}catch(e){}
+  if(d.rec)try{d.rec.abort();}catch(e){}}
+const IA_SIN_MICRO="No se pudo usar el micrófono. Escribe aquí o usa el micrófono del teclado.";
+function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
+  const err=d.error?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(d.error)}</div>`:"";
+  if(d.fase==="confirmar"&&d.elige!=null){const f=d.filas[d.elige]||{};
+    $("iaTitle").textContent="Ejercicio de la serie "+(d.elige+1);
+    h=d.perm.map(x=>`<div class="planopt${x===f.ejercicio_id?" sel":""}" onclick="iaEligeEj('${x}')" role="button" tabindex="0" data-id="${x}"><div style="flex:1;min-width:0">${esc(EX[x].name)}</div></div>`).join("")
+      +`<button class="btn sec" onclick="iaEligeEj(null)">Volver</button>`;}
+  else if(d.fase==="confirmar"){const n=d.filas.length;
+    $("iaTitle").textContent="Revisa antes de guardar";
+    h=(d.dolor?`<div class="caveatbox" role="note">${ic("alert","xs")} ${esc(IA_CONSULTA)}</div>`:"")
+      +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente: esto es lo que entendió. Corrige lo que haga falta.</div>`
+      +err+`<div>${d.filas.map(iaFilaHTML).join("")}</div>`
+      +(n?"":`<div class="finempty">No entendió ninguna serie. Corrige el texto y vuelve a probar, o regístralas a mano.</div>`)
+      +(d.noEnt.length?`<div><div class="fl">No entendí</div><ul class="ianoent">${d.noEnt.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:"")
+      +(n?`<button class="btn" onclick="iaGuardar()">${ic("check","sm")} Guardar ${n} ${plural(n,"serie","series")}</button>`:"")
+      +`<button class="btn sec" onclick="iaVolverTexto()">Corregir el texto</button>`
+      +`<button class="btn sec" onclick="iaCerrar()">Cancelar</button>`;}
+  else{const pens=d.fase==="pensando",voz=!!iaVozCtor()&&!d.sinVoz;
+    $("iaTitle").textContent="Dictar series";
+    /* con voz, «Hablar» es el boton principal; sin ella, «Entender lo dictado» */
+    h=`<div class="fh">Di o escribe lo que hiciste, por ejemplo: «press de banca, tres series de 10 con 40 kilos, y en la última podía hacer 1 más». Lo revisas antes de guardar.</div>`
+      +(voz?`<button class="btn" onclick="iaVoz()" aria-pressed="${!!d.rec}"${pens?" disabled":""}>${ic("mic","sm")} ${d.rec?"Escuchando… toca para parar":"Hablar"}</button>`:"")
+      +`<label>Lo que hiciste<textarea id="iaTexto" rows="4" maxlength="2000" oninput="if(iaD)iaD.texto=this.value"${pens?" disabled":""}>${esc(d.texto)}</textarea></label>`
+      +(voz?"":`<div class="fh">${ic("mic","xs")} Para dictar, usa el micrófono del teclado.</div>`)
+      +err
+      +(d.tipo==="retencion"&&!pens?`<div class="bwrow"><button class="minibtn" onclick="iaUsarModelo('claude-sonnet-5-6')">Usar Sonnet 5.6</button><button class="minibtn" onclick="iaUsarModelo('claude-haiku-5-5')">Usar Haiku 5.5</button></div>`:"")
+      +(pens?`<div class="qwhy" role="status">${ic("bulb","xs")} Pensando…</div><button class="btn sec" onclick="iaCancelarPeticion()">Cancelar</button>`
+            :`<button class="btn${voz?" sec":""}" onclick="iaEnviar()">${ic("check","sm")} Entender lo dictado</button><button class="btn sec" onclick="iaCerrar()">Cancelar</button>`)
+      +`<div class="fh">Se envía solo este texto, la lista de tus ejercicios y la unidad de peso.</div>`;}
+  b.innerHTML=h;}
+/* el aviso de un error al guardar puede quedar arriba, fuera de la vista */
+function iaMuestraAviso(){const a=$("iaBody").querySelector("[role=alert]");if(!a)return;
+  a.setAttribute("tabindex","-1");try{a.scrollIntoView({block:"center"});}catch(e){}a.focus({preventScroll:true});}
+function iaUsarModelo(id){const d=iaD;if(!d||!IA_MODELOS[id])return;iaGuardaAjustes({modelo:id});
+  d.error="Ahora usa "+IA_MODELOS[id].nombre+". Vuelve a intentarlo.";d.tipo=null;iaPinta();}
+/* cada serie: el ejercicio (de los permitidos) y sus cifras, editables */
+function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,fuera=effList(iaD.k).indexOf(id)<0,
+    num=v=>v==null||(typeof v==="number"&&isNaN(v))?"":esc(String(v).replace(".",","));
+  let c;
+  if(!iaRegistrable(id))c=`<span>${med==="tiempo"?(f.segundos!=null?num(f.segundos)+" s · ":""):(f.reps!=null?num(f.reps)+" reps · ":"")}se marca como hecho</span>`;
+  else c=(med==="peso"?`<input type="text" inputmode="decimal" value="${num(f.peso_kg)}" aria-label="Peso de la serie ${n} en kg" oninput="iaCampo(${i},'peso_kg',this.value)"><span>kg ×</span>`:"")
+    +`<input type="text" inputmode="numeric" value="${num(f.reps)}" aria-label="Repeticiones de la serie ${n}" oninput="iaCampo(${i},'reps',this.value)"><span>reps</span>`;
+  return `<div class="iafila" data-i="${i}" data-id="${id}"><div class="iafila1"><span class="n">${n}</span>
+      <b class="iaej">${esc(EX[id].name)}</b>
+      <button class="minibtn" onclick="iaElegirEj(${i})" aria-label="Cambiar el ejercicio de la serie ${n}">Cambiar</button>
+      <span class="del" onclick="iaQuitaFila(${i})" role="button" tabindex="0" aria-label="Quitar la serie ${n}">${ic("close","xs")}</span></div>
+    ${fuera?`<div class="fh">No está en esta rutina: al guardar se agrega.</div>`:""}
+    <div class="iafila2">${c}${f.rir!=null?`<span>· podías ${f.rir>=3?"3 o más":f.rir+" más"}</span>`:""}</div></div>`;}
+function iaCampo(i,k,v){const f=iaD&&iaD.filas[i];if(!f)return;const t=String(v).trim().replace(",",".");
+  f[k]=t===""?null:(/^-?\d+(\.\d+)?$/.test(t)?Number(t):NaN);}
+/* cambiar el ejercicio de una serie: la lista de lo permitido, en la misma hoja */
+function iaElegirEj(i){if(!iaD||!iaD.filas[i])return;iaD.elige=i;iaPinta();}
+function iaEligeEj(id){const d=iaD;if(!d||d.elige==null)return;const f=d.filas[d.elige];
+  if(f&&id&&d.perm.indexOf(id)>=0)f.ejercicio_id=id;d.elige=null;iaPinta();}
+function iaQuitaFila(i){if(!iaD)return;iaD.filas.splice(i,1);iaPinta();}
+function iaVolverTexto(){if(!iaD)return;iaD.fase="texto";iaD.error="";iaD.elige=null;iaPinta();}
+function iaDescribe(s){const id=s&&s.ejercicio_id,c=v=>String(v).slice(0,12),p=[];
+  if(s&&s.peso_kg!=null)p.push(c(s.peso_kg)+" kg");if(s&&s.reps!=null)p.push(c(s.reps)+" reps");if(s&&s.segundos!=null)p.push(c(s.segundos)+" s");
+  return ((typeof id==="string"&&EX[id])?EX[id].name:"Un ejercicio que no está en tu lista")+(p.length?" ("+p.join(" × ")+")":"");}
+async function iaEnviar(){const d=iaD;if(!d||d.fase==="pensando")return;
+  const t=$("iaTexto");if(t)d.texto=t.value;
+  const texto=d.texto.trim();
+  if(!texto){d.error="Escribe o dicta lo que hiciste.";iaPinta();return;}
+  if(d.rec)try{d.rec.stop();}catch(e){}
+  /* registrar lo ya hecho: sin el filtro de «No proponer» ni de molestias,
+     y la peticion no dice por que esta cada uno */
+  d.perm=iaCandidatos(d.k);
+  if(!d.perm.length){d.error="No hay ejercicios que el asistente pueda usar contigo.";iaPinta();return;}
+  const n=++d.n,ctrl=new AbortController();d.ctrl=ctrl;d.fase="pensando";d.error="";iaPinta();
+  let r=null,e=null;
+  try{r=await iaPedir("dictar",{sistema:IA_SIS_DICTAR,estable:iaCatalogo(d.perm),
+      variable:"Unidad de peso: kg.\nLo que dijo la persona:\n"+texto,
+      esquema:iaEsquemaDictar(d.perm),esfuerzo:"low",maxTokens:8000,senal:ctrl.signal});}
+  catch(x){e=x;}
+  /* cancelado o cerrado mientras pensaba: la respuesta ya no es de nadie */
+  if(iaD!==d||d.n!==n)return;
+  d.ctrl=null;
+  if(!e&&!(r&&Array.isArray(r.series)&&Array.isArray(r.no_entendi)))e=new IaError("esquema");
+  d.tipo=e&&e.tipo||null;
+  if(e){d.fase="texto";d.error=iaMensaje(e);}
+  else{d.filas=[];d.noEnt=[];
+    /* lo que no pasa los validadores va a "No entendi", con su motivo */
+    r.series.forEach(s=>{const v=iaValidaSerie(s,d.perm,{registrar:true,huecos:true});if(v.serie)d.filas.push(v.serie);else d.noEnt.push(iaDescribe(s)+": "+v.motivo);});
+    r.no_entendi.forEach(x=>{if(typeof x==="string"&&x.trim())d.noEnt.push(x.trim().slice(0,200));});
+    d.noEnt=d.noEnt.slice(0,20);d.dolor=detectarDolor(texto);d.elige=null;d.fase="confirmar";}
+  iaPinta();iaRefresca();}
+function iaCancelarPeticion(){const d=iaD;if(!d||d.fase!=="pensando")return;d.n++;
+  if(d.ctrl)try{d.ctrl.abort();}catch(e){}
+  d.ctrl=null;d.fase="texto";d.error=IA_MSG.cancelado;iaPinta();}
+function iaVoz(){const d=iaD,C=iaVozCtor();if(!d||!C||d.fase!=="texto")return;
+  if(d.rec){try{d.rec.stop();}catch(e){}return;}
+  const t=$("iaTexto");if(t)d.texto=t.value;
+  const base=d.texto.trim()?d.texto.replace(/\s+$/,"")+" ":"";
+  const falla=()=>{d.rec=null;d.sinVoz=true;d.error=IA_SIN_MICRO;if(iaD===d)iaPinta();};
+  let r;try{r=new C();}catch(e){falla();return;}
+  r.lang="es-CO";r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  r.onresult=ev=>{if(iaD!==d)return;let s="";for(let i=0;i<ev.results.length;i++)s+=ev.results[i][0].transcript;
+    d.texto=base+s.trim();const x=$("iaTexto");if(x)x.value=d.texto;};
+  /* sin permiso o sin servicio de voz: queda el campo de texto, con lo que hubiera */
+  r.onerror=ev=>{if(iaD!==d)return;const c=ev&&ev.error;
+    if(c==="no-speech"||c==="aborted"){d.rec=null;iaPinta();}else falla();};
+  r.onend=()=>{if(iaD!==d||!d.rec)return;d.rec=null;iaPinta();};
+  try{r.start();d.rec=r;d.error="";}catch(e){falla();return;}
+  iaPinta();}
+/* guardar: todo se vuelve a validar (lo pudo cambiar la persona) y nada se
+   escribe si algo no vale. Como al entrar al guiado: con otra rutina a
+   medias no se toca (HU-63), una sesion de otro dia se cierra con su fecha y
+   se une la de hoy con la memoria antes de anadir. Lo que no esta en la
+   rutina se agrega antes, como desde "Agregar ejercicio": si no, la serie
+   se guardaba pero no salia en la lista */
+function iaGuardar(){const d=iaD;if(!d||d.guardado||d.fase!=="confirmar"||!d.filas.length)return;
+  const ok=[],falla=m=>{d.error=m;iaPinta();iaMuestraAviso();};
+  /* de lo que solo se marca como hecho no se guardan cifras: basta el ejercicio */
+  for(let i=0;i<d.filas.length;i++){const f=d.filas[i],reg=iaRegistrable(f.ejercicio_id),m=reg?null:iaMotivoId(f.ejercicio_id,d.perm,true),
+      v=reg?iaValidaSerie(f,d.perm,{registrar:true}):(m?{motivo:m}:{serie:f});
+    if(v.motivo){falla("Revisa la serie "+(i+1)+": "+v.motivo+".");return;}ok.push(v.serie);}
+  const k=d.k,o=sessConflict(k);
+  if(o){falla("Tienes "+ROUTINES[o].name+" a medias: finalízala antes de guardar aquí. No se ha guardado nada.");return;}
+  d.guardado=true;curRoutine=k;let cupo=true;
+  const nuevos=ok.map(s=>s.ejercicio_id).filter((id,i,a)=>a.indexOf(id)===i&&effList(k).indexOf(id)<0);
+  nuevos.forEach(id=>{if(!agregaExtra(k,id))cupo=false;});
+  const s0=loadSess();if(s0&&s0.date!==today())closeSess();
+  joinSessionLog(k,sessActive(k)?loadSess():null);
+  const hechos=[];
+  ok.forEach(s=>{const id=s.ejercicio_id;
+    if(iaRegistrable(id))apuntaSerie(id,iaMedida(id)==="peso"?s.peso_kg:0,s.reps,s.rir,null);
+    if(hechos.indexOf(id)<0)hechos.push(id);});
+  /* como en el guiado: hecho al llegar a las series previstas. De lo que el
+     guiado no apunta cifras (por tiempo, sin carga declarada) el visto es lo
+     unico que queda, y se marca */
+  const marca=hechos.filter(id=>!iaRegistrable(id)||((sessLog(k)[id]||[]).length>=(dose(k,id).sets||1)));
+  marca.forEach(id=>markCheck(k,id,true));
+  if(soloEnMemoria(k)||marca.some(id=>!isChecked(k,id)))cupo=false;
+  openRoutine(k,true);iaCerrar();
+  /* sin sitio, el aviso de "No cupo" es el que queda a la vista */
+  if(!cupo){avisoLleno();return;}
+  toast(ic("check","sm")+" "+ok.length+" "+plural(ok.length,"serie guardada","series guardadas")
+    +(nuevos.length?" y "+(nuevos.length===1?esc(shortName(nuevos[0]))+" agregado":nuevos.length+" ejercicios agregados")+" a la rutina":""));}
+/* los botones del asistente se muestran u ocultan solos al ir y volver la
+   red, y al cambiar la clave, el permiso o el tope */
+function iaRefresca(){const e=$("iaEstado");if(e)e.textContent=iaEstadoTexto();
+  const b=$("iaDictarBox");if(b){const h=iaBotonDictar();if(b.innerHTML!==h)b.innerHTML=h;}}
+window.addEventListener("online",()=>iaRefresca());
+window.addEventListener("offline",()=>iaRefresca());
+/* ==== fin [S-IA] ========================================================== */
 
 /* "Buscar actualizacion" vacia las caches para que la app se vuelva a pedir,
    salvo figuras.js: no cambia nunca (si cambia, cambia de nombre; ver sw.js) y
@@ -4574,6 +5211,7 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
   resumeGuided(s.key);return true;}
 window.addEventListener("popstate",function(e){
   if(aInicio){aInicio=false;try{history.replaceState({v:"home"},"");}catch(x){}renderState({v:"home"});return;}
+  var iv=$("iaov");if(iv&&iv.classList.contains("show")){iv.classList.remove("show");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){fv.classList.remove("show");finRescue=null;hojaCerrada(e.state);return;}
   var pv=$("planov");if(pv&&pv.classList.contains("show")){pv.classList.remove("show");hojaCerrada(e.state);return;}
   var sv=$("swapov");if(sv&&sv.classList.contains("show")){sv.classList.remove("show");return;}
@@ -4660,7 +5298,7 @@ function warmIds(){const s={};GYMKEYS.forEach(k=>{((ROUTINES[k]||{}).warm||[]).f
 function histRows(){return loadHist().map(x=>{let d=null;
    if(x.iso){try{d=ds(new Date(x.iso));}catch(e){}}
    if(!d&&x.date&&x.date.indexOf("/")>0){const p=x.date.split("/");d=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
-   return d?{key:x.key,name:x.name,date:d}:null;}).filter(Boolean);}
+   return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0),media:aMedias(x)}:null;}).filter(Boolean);}
 function e1rm(w,r){return w*(1+r/30);}
 function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 
@@ -4845,8 +5483,8 @@ function rirMin(rec){let m=null;((rec&&rec.sets)||[]).forEach(s=>{const r=rirDe(
    tope+2 y luego mas dificil; los calentamientos y lo marcado sinPasarTope,
    solo hasta el tope (HU-79) · 7 la progresion doble de siempre,
    con la reserva como modificador (HU-13: (a) al fallo sube, (b) 3+ pide +2) */
-function todayTarget(k,id){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
-  const R=reglaObjetivo(),logs=loadLogs(),rng=repRange(id),d=dose(k,id),
+function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
+  const R=reglaObjetivo(),logs=LOGS||loadLogs(),rng=repRange(id),d=dose(k,id),
         ult=lastLogs(id,Math.max(2,R.llenasParaSalir,R.fallosSesiones),logs),ll=ult[0],
         /* las reps del porque, con plural(): la vuelta y el freno pueden pedir una */
         rs=n=>n+" "+plural(n,"rep","reps"),rt=n=>n+" "+plural(n,"repetición","repeticiones");
@@ -5070,11 +5708,13 @@ function enTope(id,rec){const t=repRange(id)[1];return ((rec&&rec.sets)||[]).eve
 function enTechoSinCarga(id,rec){const e=EX[id]||{};if(e.load!==false)return false;
   const s=((rec&&rec.sets)||[])[0]||{};
   return !!e.sinPasarTope||(Number(s.reps)||0)>=repRange(id)[1]+2;}
-/* la app ya propone mantener (el paquete A marca mantiene o masDificil
-   donde no puede subir: «ya haces N con tu mancuerna mas pesada»), en la
-   sesion registrada o en una de sus series */
-function marcaMantener(rec){const m=x=>!!x&&!!(x.mantiene||x.masDificil);
-  return !!rec&&(m(rec)||((rec.sets||[]).some(m)));}
+/* la app no pide avanzar en la proxima sesion: propone mantener (reserva al
+   limite, la mancuerna mas pesada superada, sin carga en su techo), no forzar
+   por molestia o volver suave de un paron. Se le pregunta a todayTarget, la
+   misma que habla en Hoy, con la rutina de esa sesion: la propuesta no se
+   guarda en rp_logs, asi que mirar el registro no servia (v37) */
+function appMantiene(id,rec,LOGS){const t=todayTarget(rec.k,id,LOGS);
+  return !!t&&!!(t.mantiene||t.masDificil||t.dolor||t.vuelta);}
 /* compara las dos ultimas sesiones en la misma medida. Si una lleva peso y
    la otra no (de 0 a 1 kg, o vuelta a 0) no se cuenta: ni progreso ni lo
    contrario. Tampoco si entre las dos hay un paron (mas de R.paronDias): la
@@ -5120,8 +5760,8 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
   if(fallos.some(r=>pain.indexOf(r.date)>=0))return false;
   if(rirDe(s)!=null&&rirDe(s)>=R.rirSobra)return false;
   if(e.load!==true||w<=0)return true;
-  const real=unSaltoMenos(id,w,k);
-  return !(real!=null&&real<w&&real>=w*(1-R.fallosBajadaMax)-1e-9);}
+  const real=unSaltoMenos(id,w,k),base=bajarA(id,w,w,k)||w;
+  return !(real!=null&&real<w&&real>=base*(1-R.fallosBajadaMax)-1e-9);}
 /* Estancado: 3 sesiones sin superar la mejor marca de las ultimas 8 semanas,
    en e1RM o en reps (perfE, HU-17). Solo cuentan las sesiones medidas como la
    ultima: las de la otra medida no son ni marca que batir ni sesion sin
@@ -5134,15 +5774,15 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
    sesiones, con peso o sin el, y la medida se elige despues.
    Revision del Sprint 2: las sesiones en reps de lo que no cuenta en reps
    (cuentaEnReps) no entran, y no es estancarse lo que sigue a la app cuando
-   ella misma propone mantener: sin carga en su techo (enTechoSinCarga) o con
-   la marca de mantener en la ultima sesion (marcaMantener) */
+   ella misma propone mantener, no forzar o volver suave (enTechoSinCarga,
+   appMantiene) */
 function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo();
   Object.keys(logs).forEach(id=>{if(warm[id])return;
     let recs=logs[id].filter(r=>r.sets&&r.sets.length&&r.date>=from);
     recs=recs.slice(inicioTramo(id,recs,R));
     if(!recs.length)return;
     const ultima=recs[recs.length-1];
-    if(enTechoSinCarga(id,ultima)||marcaMantener(ultima))return;
+    if(enTechoSinCarga(id,ultima))return;
     const enReps=cuentaEnReps(id),todas=recs.map(r=>perfE(id,r)).filter(p=>enReps||p.m!=="reps");
     if(!todas.length)return;
     const m=todas[todas.length-1].m,mismas=todas.filter(p=>p.m===m);
@@ -5150,7 +5790,8 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
     if(!R.estancadoEnTope&&enTope(id,ultima))return;
     const vals=mismas.map(p=>p.v),mejor=Math.max.apply(null,vals);
     const ult3=vals.slice(-3);
-    if(ult3.length===3&&ult3.every(v=>v<mejor*(R.estancadoIgual?1.005:0.995))&&vals.indexOf(mejor)<vals.length-3)
+    if(ult3.length===3&&ult3.every(v=>v<mejor*(R.estancadoIgual?1.005:0.995))&&vals.indexOf(mejor)<vals.length-3
+      &&!appMantiene(id,ultima,logs))
       out.push({id:id,name:(EX[id]||{}).name||id,sesiones:mismas.length,m:m,mejor:mejor});});
   return out;}
 
@@ -5184,14 +5825,14 @@ function medidasHTML(){const a=loadMed(),salud=goalPref()==="salud";
            :'El brazo y el pecho cuentan el músculo mejor que la báscula; la cintura avisa si sobra grasa.')+'</div>';
   else MEDIDAS.forEach(([k,n])=>{const v=a.filter(x=>x[k]>0);if(!v.length)return;
     const u=v[v.length-1],p=v[0],d=Math.round((u[k]-p[k])*10)/10,f=p.date.split("-");
-    b+='<div class="medrow"><span>'+n+'</span><b>'+fmtW(u[k])+' cm</b><span class="cs">'
-      +(v.length>1?((d>=0?"+":"")+fmtW(d)+" cm desde el "+f[2]+"/"+f[1]):"primera medida")+'</span></div>';});
+    b+='<div class="medrow"><span>'+n+'</span><b>'+fmtC(u[k])+' cm</b><span class="cs">'
+      +(v.length>1?((d>=0?"+":"")+fmtC(d)+" cm desde el "+f[2]+"/"+f[1]):"primera medida")+'</span></div>';});
   /* una sola curva, la que importa para el objetivo: cintura en salud, brazo en
      masa. Con cinco a la vez la tarjeta se volveria ilegible */
   const pri=[salud?"cintura":"brazo",salud?"brazo":"cintura"].concat(MEDIDAS.map(m=>m[0]))
     .find(k=>a.filter(x=>x[k]>0).length>=3);
   if(pri){b+='<div class="cs" style="margin-top:10px">'+MEDIDAS.find(m=>m[0]===pri)[1]+' (cm)</div>'
-    +chart(a.filter(x=>x[pri]>0).map(x=>x[pri]),"cm");}
+    +chart(a.filter(x=>x[pri]>0).map(x=>x[pri]),"cm",{fmt:fmtC});}
   b+='<div class="medgrid">'+MEDIDAS.map(([k,n])=>'<label>'+n+'<input id="med_'+k+'" type="number" inputmode="decimal" step="0.5" min="0" placeholder="cm"></label>').join("")
     +'</div><button class="minibtn" onclick="addMed()">Guardar medidas de hoy</button></div>';
   return b;}
@@ -5202,9 +5843,14 @@ function addMed(){const e={};MEDIDAS.forEach(([k])=>{const v=parseFloat(($("med_
   jset("rp_medidas",arr);renderProgress();toast(`${ic("check","sm")} Medidas guardadas`);}
 function delBW(d){const f=d.split("-");if(!confirm("¿Quitar el pesaje del "+f[2]+"/"+f[1]+"?"))return;
   jset("rp_bw",jget("rp_bw",[]).filter(x=>x.date!==d));renderProgress();}
-function addBW(){const el=$("bwin");if(!el)return;const v=parseFloat(el.value);if(isNaN(v)||v<=0||v>400)return;
-  const arr=loadBW(),t=today(),i=arr.findIndex(x=>x.date===t);
-  if(i>=0)arr[i].kg=v;else arr.push({date:t,kg:Math.round(v*10)/10});
+/* fuera de estos kilos es una errata (800 por 80) y descuadra la media de 7
+   dias: no se guarda, se dice que se espera y el campo queda para corregirlo.
+   Hasta v37 pasaba todo hasta 400 y lo demas se callaba (HU-68) */
+const BW_MIN=30,BW_MAX=250;
+function addBW(){const el=$("bwin");if(!el)return;const v=parseFloat(el.value);
+  if(!(v>=BW_MIN&&v<=BW_MAX)){toast("Escribe tu peso en kilos, entre "+BW_MIN+" y "+BW_MAX+".",5000);el.focus();return;}
+  const arr=loadBW(),t=today(),kg=Math.round(v*10)/10,i=arr.findIndex(x=>x.date===t);
+  if(i>=0)arr[i].kg=kg;else arr.push({date:t,kg:kg});
   jset("rp_bw",arr);renderProgress();}
 function ma7(arr,day){const end=dlocal(day),st=dlocal(day);st.setDate(st.getDate()-6);
   const w=arr.filter(x=>x.date>=ds(st)&&x.date<=ds(end));
@@ -5226,19 +5872,31 @@ function muscleSets(fromDate,toDate,LOGS){const logs=LOGS||loadLogs(),warm=warmI
       Object.keys(f).forEach(k=>{m[k]=(m[k]||0)+n*f[k];});});});
   return m;}
 
-/* --- records (dominancia de Pareto) --- */
+/* --- records (dominancia de Pareto) ---
+   lvl, como en prLevel: 2 si es un nuevo maximo de 1RM estimado contra TODAS
+   las series anteriores (e1Previo, tambien las que no llegan al minimo), con
+   su mismo margen y sin bajar del minimo de reps. Sin peso el 1RM estimado es
+   0: ahi es 2 si las reps llegan al minimo del rango y nunca hubo peso (bajar
+   a 0 kg con mas reps no es un maximo). Aqui se calcula al pasar, sin volver a
+   leer el historial por cada serie (HU-68) */
 function prFeed(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),out=[],from=dOffset(days);
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||warm[id])return;
-    const recs=logs[id].slice().sort((a,b)=>a.date<b.date?-1:1);const prev=[];
+    const recs=logs[id].slice().sort((a,b)=>a.date<b.date?-1:1),min=repRange(id)[0];const prev=[];let e1Max=0;
     recs.forEach((r,ri)=>{(r.sets||[]).forEach(s=>{
-      const loaded=e.load===true;
+      const loaded=e.load===true,e1=e1rm(s.w||0,s.reps||0);
       const dom=prev.some(p=>loaded?(p.w>=s.w&&p.reps>=s.reps):(p.reps>=s.reps));
       if(!dom&&ri>0&&r.date>=from){
         const bestSame=prev.filter(p=>p.w===s.w).reduce((a,p)=>Math.max(a,p.reps),0);
-        const txt=loaded?(bestSame?("+"+(s.reps-bestSame)+" reps a "+fmtW(s.w)+" kg"):(fmtW(s.w)+" kg × "+s.reps)):(s.reps+" reps");
-        out.push({id:id,name:e.name,date:r.date,txt:txt});}
-      prev.push({w:s.w||0,reps:s.reps||0});});});});
+        /* a 0 kg, las reps sin mas: «+1 reps a 0 kg» no se entiende */
+        const mas=s.reps-bestSame,txt=loaded&&s.w>0?(bestSame?("+"+mas+" "+plural(mas,"rep","reps")+" a "+fmtC(s.w)+" kg"):(fmtC(s.w)+" kg × "+s.reps))
+          :(s.reps+" "+plural(s.reps,"rep","reps"));
+        const lvl=s.reps>=min&&(s.w>0?e1>e1Max*1.005:!e1Max)?2:1;
+        out.push({id:id,name:e.name,date:r.date,txt:txt,lvl:lvl});}
+      prev.push({w:s.w||0,reps:s.reps||0});e1Max=Math.max(e1Max,e1);});});});
   return out.sort((a,b)=>a.date<b.date?1:-1);}
+/* los que cuenta Progreso, en la lista y en el resumen del mes (Q-13): contar
+   tambien «una repeticion mas con ese peso» daba decenas al mes */
+function prReales(days,LOGS){return prFeed(days,LOGS).filter(p=>p.lvl===2);}
 
 /* --- constancia --- */
 function adherence(){const rows=histRows(),from=dOffset(27),plan=loadPlan();
@@ -5257,7 +5915,7 @@ function bars(items){let h='<div class="mbars">';
   items.forEach(it=>{const pct=Math.min(100,Math.round(100*it.v/Math.max(it.goal*1.6,1)));
     const gmin=Math.round(100*it.goal/Math.max(it.goal*1.6,1));
     h+='<div class="mrow"><span class="mn">'+it.name+'</span><span class="mtrack"><i class="mgoal" style="left:'+gmin+'%"></i>'
-      +'<i class="mfill '+it.cls+'" style="width:'+pct+'%"></i></span><span class="mv">'+(Math.round(it.v*10)/10)+'</span></div>';});
+      +'<i class="mfill '+it.cls+'" style="width:'+pct+'%"></i></span><span class="mv">'+fmtC(Math.round(it.v*10)/10)+'</span></div>';});
   return h+'</div>';}
 
 /* ---- resumen del mes (v35, idea de Hevy y Boostcamp) ----
@@ -5266,7 +5924,7 @@ function bars(items){let h='<div class="mbars">';
 const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
     cur=ds(t).slice(0,7),pd=new Date(t.getFullYear(),t.getMonth()-1,1),prev=ds(pd).slice(0,7),
-    inM=(d,m)=>d&&d.slice(0,7)===m&&+d.slice(8,10)<=dia,feed=prFeed(70,logs);
+    inM=(d,m)=>d&&d.slice(0,7)===m&&+d.slice(8,10)<=dia,feed=prReales(70,logs);
   const calc=m=>{let ses=0,fz=0,sets=0,vol=0;
     rows.forEach(r=>{if(inM(r.date,m)){ses++;if(GYMKEYS.indexOf(r.key)>=0)fz++;}});
     Object.keys(logs).forEach(id=>(logs[id]||[]).forEach(r=>{if(!inM(r.date,m))return;
@@ -5276,7 +5934,7 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
   const a=calc(cur),p=calc(prev);if(!a.ses&&!p.ses)return "";
   const cell=(v,pv,lab,fmt)=>{const d=v-pv,f=fmt||(x=>String(x));
     return `<div class="mscell"><b>${f(v)}</b><span>${lab}</span>${pv||v?`<i class="delta ${d>=0?"up":"down"}">${d>=0?"+":"−"}${f(Math.abs(d))}</i>`:""}</div>`;};
-  const ton=x=>x>=1000?fmtW(Math.round(x/100)/10)+" t":Math.round(x)+" kg";
+  const ton=x=>x>=1000?fmtC(Math.round(x/100)/10)+" t":Math.round(x)+" kg";
   return `<div class="grouptitle">${MESES[t.getMonth()][0].toUpperCase()+MESES[t.getMonth()].slice(1)} hasta hoy</div><div class="chartcard">
     <div class="msum">${cell(a.ses,p.ses,plural(a.ses,"sesión","sesiones"))}${cell(a.sets,p.sets,plural(a.sets,"serie","series"))}${cell(a.vol,p.vol,"levantado",ton)}${cell(a.prs,p.prs,plural(a.prs,"récord","récords"))}</div>
     <div class="cs" style="margin-top:8px">Comparado con el 1-${dia} de ${MESES[pd.getMonth()]}${a.fz?" · "+a.fz+" "+plural(a.fz,"sesión","sesiones")+" de fuerza":""}.</div></div>`;}
@@ -5285,7 +5943,9 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
    comida". En salud el peso estable es justo lo que se busca (como en Peso
    corporal) y lo que se pide es constancia (v37, HU-58). obj: el objetivo,
    por defecto el elegido. La bajada (mas de un punto, como la subida) tiene
-   su frase: hasta la revision del Sprint 2 (D3) decia «Fuerza estable» */
+   su frase: hasta la revision del Sprint 2 (D3) decia «Fuerza estable».
+   Ninguna remite a algo que no se ve (HU-68): la estable mandaba a mirar «que
+   musculo lleva mas semanas sin record», y eso no sale en ningun bloque */
 function veredictoFuerza(now,prev,rate,obj){const sube=!!prev&&now.idx>prev.idx+1,baja=!!prev&&now.idx<prev.idx-1;
   if(!prev)return "Aún faltan datos para comparar. Sigue registrando.";
   if((obj||goalPref())==="salud"){
@@ -5298,142 +5958,200 @@ function veredictoFuerza(now,prev,rate,obj){const sube=!!prev&&now.idx>prev.idx+
   if(sube)return "Tu fuerza sube. Registra tu peso para saber si es masa.";
   if(rate&&rate.kgw<-0.05)return "Estás perdiendo peso: en fase de masa eso frena la ganancia.";
   if(baja)return "Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.";
-  return "Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord.";}
-function renderProgress(){
-  /* rp_logs se lee y se parsea una sola vez por pintado: cada analisis recibe
-     este logs (LOGS, como exChart) y solo lo lee. Hasta v35 cada uno lo volvia
-     a leer, 25 veces por pintado. Un bloque nuevo usa este, no loadLogs(). */
-  const s=loadStreak(),logs=loadLogs(),rows=histRows(),bw=loadBW();
-  let b=monthSummary(rows,logs);
+  return "Fuerza estable. Para que suba, busca una repetición más por serie.";}
+/* ==== LOS BLOQUES DE PROGRESO (HU-68) ====================================
+   Cada bloque es una funcion que recibe c (lo leido una vez por pintado, ver
+   renderProgress) y devuelve su HTML, o "" si no tiene nada que decir. El
+   orden sale de esta tabla, por objetivo: en salud manda la constancia y la
+   fuerza va al final; en masa, el indice de fuerza y los records. Un bloque
+   nuevo se escribe como funcion y entra en las dos listas (o en una). */
+const PROG_ORDEN={
+  masa:["fuerza","records","mes","sobrecarga","estancado","peso","medidas","musculos","constancia","postura","historial"],
+  salud:["semana","postura","peso","medidas","constancia","mes","records","musculos","fuerza","sobrecarga","estancado","historial"]};
+const PROG_BLOQUES={semana:progSemana,fuerza:progFuerza,records:progRecords,mes:c=>monthSummary(c.rows,c.logs),
+  sobrecarga:progSobrecarga,estancado:progEstancado,peso:progPeso,medidas:()=>medidasHTML(),musculos:progMusculos,
+  constancia:progConstancia,postura:progPostura,historial:progHistorial};
+/* que significa cada termino tecnico, en 12 palabras o menos */
+const PROG_EXPLICA={
+  fuerza:"100 = tus primeras sesiones; más alto, más fuerte.",
+  sobrecarga:"En cuántos ejercicios superaste tu sesión anterior.",
+  estancado:"Tres sesiones sin superar tu mejor marca de ocho semanas."};
+/* minutos de actividad por semana que recomienda la OMS a un adulto */
+const MIN_SEMANA=150;
 
-  /* 1 · indice de fuerza */
-  const now=strengthIdx(null,logs),prev=strengthIdx(dOffset(28),logs),spark=strengthSpark(logs);
-  b+='<div class="heroP">';
-  if(now){const dlt=prev?Math.round(now.idx-prev.idx):null;
-    b+='<div class="hkick">Índice de fuerza</div><div class="hbig">'+Math.round(now.idx)+'</div>';
-    if(dlt!==null&&dlt!==0)b+='<span class="delta '+(dlt>0?'up':'down')+'">'+(dlt>0?'↑ +':'↓ ')+Math.abs(dlt)+' pts vs. hace 4 semanas</span>';
-    b+='<div class="hsub">Base 100 = tus primeras sesiones · '+now.n+' ejercicios</div>';
+/* la rutina de fuerza a la que llevan los vacios, con el texto de su boton:
+   la que esta a medias, la de hoy (la misma que propone Inicio) o, si hoy es
+   descanso, toca postura o ya se hizo, la siguiente del plan o del material */
+function rutinaParaLlenar(){const p=loadPlan(),d=todayDow(),sv=loadSess(),hechas=(histIndex()[today()]||[]).map(x=>x.key),
+    vale=k=>!!ROUTINES[k]&&GYMKEYS.indexOf(k)>=0&&hechas.indexOf(k)<0;
+  if(sv&&sv.date===today()&&vale(sv.key))return {k:sv.key,txt:"Continuar la de hoy"};
+  const hoy=p[d]==="rest"?null:(ROUTINES[p[d]]?p[d]:suggestion());
+  if(vale(hoy))return {k:hoy,txt:"Empezar la de hoy"};
+  const g=GRUPO_MATERIAL[loadPrefs().material]||(goalPref()==="salud"?"Casa":"Gimnasio"),
+    suyas=GYMKEYS.filter(k=>(ROUTINES[k]||{}).group===g),
+    k=[1,2,3,4,5,6].map(i=>p[(d+i)%7]).concat(suyas).find(vale)||suyas[0];
+  return {k:k,txt:"Empezar "+planShort(k)};}
+function botonLlenar(cls){const r=rutinaParaLlenar();
+  return '<button class="'+(cls||"minibtn")+'" onclick="openRoutine(\''+r.k+'\')">'+ic("play","xs solid")+' '+esc(r.txt)+'</button>';}
+/* a «Tu semana» de Inicio, con el dia de hoy a la vista y enfocado */
+function ponerSemana(){pushHist({v:"home"});show("home");renderHome();
+  const d=document.querySelector("#weekCard .day.on");if(d){d.scrollIntoView({block:"center"});d.focus({preventScroll:true});}}
+/* un vacio va dentro de su tarjeta: la frase que invita y el boton que lleva
+   a llenarlo (DISENO 9) */
+function tarjetaVacia(txt,boton,antes){return '<div class="chartcard">'+(antes||'')+'<div class="cs">'+txt+'</div>'+boton+'</div>';}
+function explica(k){return '<div class="expl">'+PROG_EXPLICA[k]+'</div>';}
+
+/* la semana en curso, de lunes a hoy: las sesiones son las de Inicio
+   (weekStats) y los minutos, lo que duraron todas (fuerza, postura y cuello).
+   Lo que no cuadraria a simple vista se dice: la sesion de fuerza a medias da
+   minutos (si tiene duracion) pero no cuenta para la meta, como las de postura
+   y cuello, y la que no tiene duracion (anotada a mano u olvidada abierta) no
+   da minutos */
+function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.date>=desde),
+    min=l.reduce((a,r)=>a+r.dur,0),sin=l.filter(r=>!r.dur).length,
+    conMin=l.filter(r=>r.dur),medias=conMin.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0).length;
+  return '<div class="heroP"><div class="hkick">Tu constancia</div><div class="hsem">Esta semana: <span><b>'+w.hechas+' de '+w.goal+'</b> '
+    +plural(w.goal,"sesión","sesiones")+' ·</span> <span><b>'+min+' de '+MIN_SEMANA+'</b> minutos</span></div>'
+    +(medias?'<div class="hsub">'+medias+' '+plural(medias,"sesión a medias suma","sesiones a medias suman")+' minutos, pero no para la meta.</div>':'')
+    +(sin?'<div class="hsub">'+sin+' '+plural(sin,"sesión no tiene","sesiones no tienen")+' la duración anotada.</div>':'')
+    +(conMin.some(r=>GYMKEYS.indexOf(r.key)<0)?'<div class="hsub">Postura y cuello suman minutos, pero no sesiones.</div>':'')
+    +'<div class="hsub">La OMS recomienda '+MIN_SEMANA+' minutos de actividad moderada a la semana. Caminar también suma, aunque aquí no se anote.</div>'
+    +(l.length?'':botonLlenar("today-go"))+'</div>';}
+
+/* indice de fuerza: el hero en masa, una tarjeta en salud */
+function progFuerza(c){const now=strengthIdx(null,c.logs),prev=strengthIdx(dOffset(28),c.logs),spark=strengthSpark(c.logs);
+  let b=c.salud?'<div class="grouptitle">Índice de fuerza</div><div class="chartcard fzcard">':'<div class="heroP"><div class="hkick">Índice de fuerza</div>';
+  if(now){const dlt=prev?Math.round(now.idx-prev.idx):0,n=Math.abs(dlt);
+    b+='<div class="hbig">'+Math.round(now.idx)+'</div>';
+    if(dlt)b+='<span class="delta '+(dlt>0?'up':'down')+'">'+(dlt>0?'↑ +':'↓ ')+n+' '+plural(n,"punto","puntos")+' en 4 semanas</span>';
+    b+='<div class="hsub">'+PROG_EXPLICA.fuerza+'</div><div class="hsub">Media de '+now.n+' '+plural(now.n,"ejercicio","ejercicios")+' con peso.</div>';
     /* con una decima, como antes: fmtW ya pinta centesimas (HU-57) */
-    if(spark.length>2)b+=chart(spark.map(v=>Math.round(v*10)/10),"pts");
-    const rate=bw.length?bwRate(bw):null;
-    b+='<div class="hverd">'+veredictoFuerza(now,prev,rate)+'</div>';
-  }else{
-    b+='<div class="hkick">Índice de fuerza</div><div class="hbig">—</div><div class="hsub">Necesitas al menos 3 sesiones registradas de un mismo ejercicio con peso.</div>';}
-  b+='</div>';
+    if(spark.length>2)b+=chart(spark.map(v=>Math.round(v*10)/10),"pts",{fmt:fmtC});
+    b+='<div class="hverd">'+veredictoFuerza(now,prev,c.rate)+'</div>';
+  }else b+='<div class="hbig">—</div><div class="hsub">'+PROG_EXPLICA.fuerza+'</div>'
+    +'<div class="hsub">Sale con 3 sesiones registradas de un mismo ejercicio con peso.</div>'+botonLlenar(c.salud?"":"today-go");
+  return b+'</div>';}
 
-  /* 1b · indice de sobrecarga: la metrica que mide si de verdad estas
-     progresando, no si hiciste mucho volumen. La banda objetivo va en 40-60%
-     y no en 100% a proposito: progresar en todo cada semana no pasa, y poner
-     la expectativa ahi solo produce sensacion de fracaso. En salud mantener
-     es un logro (HU-16): lo que se sostiene en el tope va aparte y, por
-     debajo del 40 %, la frase lo dice. Solo remite al radar si tiene filas
-     (revision del Sprint 2, D2) */
-  const ov=overloadIndex(9,logs),st=stalled(logs),
+/* indice de sobrecarga: la metrica que mide si de verdad estas
+   progresando, no si hiciste mucho volumen. La banda objetivo va en 40-60%
+   y no en 100% a proposito: progresar en todo cada semana no pasa, y poner
+   la expectativa ahi solo produce sensacion de fracaso. En salud mantener
+   es un logro (HU-16): lo que se sostiene en el tope va aparte y, por
+   debajo del 40 %, la frase lo dice. Solo remite a «Estancado» si tiene filas
+   (revision del Sprint 2, D2) */
+function progSobrecarga(c){const ov=overloadIndex(9,c.logs),
     sostiene=ov.sostiene?'Mantienes '+ov.sostiene+' '+plural(ov.sostiene,"ejercicio","ejercicios")+' en el tope del rango':'';
-  b+='<div class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</div>';
-  if(ov.total<2){b+='<div class="empty" style="padding:18px 12px">'+(sostiene?sostiene+': mantener también cuenta.'
-    :'Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.')+'</div>';}
-  else{b+='<div class="chartcard">';
-    b+='<div class="cthead"><div class="ct">Progresaste en '+ov.prog+' de '+ov.total+'</div>'
-      +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+'%</span></div>';
-    b+='<div class="ovbar"><i style="width:'+Math.min(100,ov.pct)+'%"></i>'
-      +'<u style="left:40%;width:20%"></u></div>';
-    b+='<div class="cs" style="margin-top:7px">'+(ov.pct>=40&&ov.pct<=70
-      ?'Ritmo normal. La franja marcada es lo esperable en un intermedio.'
-      :(ov.pct>70?'Semana muy buena. No esperes que se repita cada semana.'
-                 :(goalPref()==="salud"?'Mantener también cuenta: repetir lo que ya haces es un logro.':'Por debajo de lo esperable.')
-                  +(st.length?' Mira el radar de abajo antes de forzar.':'')))
-      +(sostiene?' '+sostiene+'.':'')+'</div>';
-    b+='</div>';}
+  let b='<div class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</div>';
+  if(ov.total<2)return b+(sostiene?tarjetaVacia(sostiene+': mantener también cuenta.','',explica("sobrecarga"))
+    :tarjetaVacia('Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.',botonLlenar(),explica("sobrecarga")));
+  b+='<div class="chartcard">'+explica("sobrecarga");
+  b+='<div class="cthead"><div class="ct">Progresaste en '+ov.prog+' de '+ov.total+'</div>'
+    +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+'%</span></div>';
+  b+='<div class="ovbar"><i style="width:'+Math.min(100,ov.pct)+'%"></i>'
+    +'<u style="left:40%;width:20%"></u></div>';
+  b+='<div class="cs" style="margin-top:7px">'+(ov.pct>=40&&ov.pct<=70
+    ?'Ritmo normal. La franja marcada es lo esperable en un intermedio.'
+    :(ov.pct>70?'Semana muy buena. No esperes que se repita cada semana.'
+               :(c.salud?'Mantener también cuenta: repetir lo que ya haces es un logro.':'Por debajo de lo esperable.')
+                +(c.st.length?' Mira «Estancado», más abajo, antes de forzar.':'')))
+    +(sostiene?' '+sostiene+'.':'')+'</div>';
+  return b+'</div>';}
 
-  /* 1c · radar de estancamiento, con tres salidas y sin empujar a ninguna.
-     Bajar el peso no es salida para lo que se mide en reps: ahi, una
-     variante mas facil (D7); con filas de las dos medidas, cada una dice a
-     cuales va */
-  if(st.length){const filas=st.slice(0,4),enReps=filas.some(x=>x.m==="reps"),conPeso=filas.some(x=>x.m!=="reps");
-    b+='<div class="grouptitle">'+ic("alert","xs")+' Estancado</div><div class="chartcard">';
-    b+='<div class="cs" style="margin:0 0 8px">Tres sesiones sin superar tu mejor marca de las últimas ocho semanas. Elige tú:</div>';
-    /* sin peso la marca va en reps, para que se vea en que se mide (HU-17) */
-    filas.forEach(x=>{b+='<div class="prrow"><span class="prn">'+esc(x.name)+'</span>'
-      +'<span class="prd">'+(x.m==="reps"?x.mejor+' reps · ':'')+x.sesiones+' sesiones</span></div>';});
-    b+='<div class="callout" style="margin-top:8px">Subir el descanso a 180 s · añadir una serie unas semanas · '
-      +(conPeso?'bajar el peso un 10% y reconstruir'+(enReps?' (en los de peso)':'')+' · ':'')
-      +(enReps?'pasar a una variante más fácil'+(conPeso?' (en los sin peso)':'')+' · ':'')
-      +'o cambiar al ejercicio alterno desde su ficha.</div>';
-    b+='</div>';}
+/* estancamiento, con tres salidas y sin empujar a ninguna.
+   Bajar el peso no es salida para lo que se mide en reps: ahi, una
+   variante mas facil (D7); con filas de las dos medidas, cada una dice a
+   cuales va */
+function progEstancado(c){if(!c.st.length)return '';
+  const filas=c.st.slice(0,4),enReps=filas.some(x=>x.m==="reps"),conPeso=filas.some(x=>x.m!=="reps");
+  let b='<div class="grouptitle">'+ic("alert","xs")+' Estancado</div><div class="chartcard">'+explica("estancado");
+  /* sin peso la marca va en reps, para que se vea en que se mide (HU-17) */
+  filas.forEach(x=>{b+='<div class="prrow"><span class="prn">'+esc(x.name)+'</span>'
+    +'<span class="prd">'+(x.m==="reps"?x.mejor+' '+plural(x.mejor,"rep","reps")+' · ':'')+x.sesiones+' '+plural(x.sesiones,"sesión","sesiones")+'</span></div>';});
+  b+='<div class="cs" style="margin-top:8px">Elige tú:</div>'
+    +'<div class="callout">Subir el descanso a 180 s · añadir una serie unas semanas · '
+    +(conPeso?'bajar el peso un 10% y reconstruir'+(enReps?' (en los de peso)':'')+' · ':'')
+    +(enReps?'pasar a una variante más fácil'+(conPeso?' (en los sin peso)':'')+' · ':'')
+    +'o cambiar al ejercicio alterno desde su ficha.</div>';
+  return b+'</div>';}
 
-  /* 4 · records */
-  const prs=prFeed(30,logs);
-  b+='<div class="grouptitle">'+ic("trophy","xs")+' Récords recientes</div>';
-  if(!prs.length){b+='<div class="empty" style="padding:18px 12px">Cuando superes una marca anterior aparecerá aquí.</div>';}
-  else{b+='<div class="chartcard"><div class="cs" style="margin:0 0 8px"><b>'+prs.length+'</b> récords en 30 días</div>';
-    prs.slice(0,5).forEach(p=>{const dd=Math.round((new Date(today())-new Date(p.date))/86400000);
-      b+='<div class="prrow"><span class="prn">'+esc(p.name)+'</span><span class="prv">'+p.txt+'</span><span class="prd">'+(dd===0?"hoy":("hace "+dd+" d"))+'</span></div>';});
-    b+='</div>';}
+/* records: solo los de nivel 2 (prReales) */
+function progRecords(c){const prs=prReales(30,c.logs);
+  let b='<div class="grouptitle">'+ic("trophy","xs")+' Récords recientes</div>';
+  if(!prs.length)return b+tarjetaVacia('Cuando superes tu mejor marca aparecerá aquí.',botonLlenar());
+  b+='<div class="chartcard"><div class="cs" style="margin:0 0 8px"><b>'+prs.length+'</b> '+plural(prs.length,"récord","récords")+' en 30 días</div>';
+  prs.slice(0,5).forEach(p=>{const dd=Math.round((new Date(today())-new Date(p.date))/86400000);
+    b+='<div class="prrow"><span class="prn">'+esc(p.name)+'</span><span class="prv">'+p.txt+'</span><span class="prd">'+(dd===0?"hoy":("hace "+dd+" "+plural(dd,"día","días")))+'</span></div>';});
+  return b+'</div>';}
 
-  /* 2 · peso corporal */
-  b+='<div class="grouptitle">Peso corporal</div><div class="chartcard">';
-  const rate=bw.length?bwRate(bw):null;
-  /* con objetivo de salud el peso estable es el exito, no "vas lento para ganar masa" */
-  if(rate&&goalPref()==="salud"){const est=Math.abs(rate.pct)<=0.25;
-    b+='<div class="cthead"><div class="ct">'+fmtW(Math.round(rate.cur*10)/10)+' kg</div><span class="delta '+(est?"up":"down")+'">'
-      +(rate.kgw>=0?"+":"")+fmtW(Math.round(rate.kgw*10)/10)+' kg/sem</span></div>';
-    b+='<div class="cs">'+(est?"Peso estable: justo lo que busca el mantenimiento.":(rate.pct>0?"Estás subiendo de peso.":"Estás bajando de peso."))+'</div>';
+/* peso corporal */
+function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10);
+  let b='<div class="grouptitle">Peso corporal</div><div class="chartcard">';
+  if(rate){
+    /* con objetivo de salud el peso estable es el exito, no "vas lento para ganar masa" */
+    const est=Math.abs(rate.pct)<=0.25,ideal=rate.pct>=0.25&&rate.pct<=0.5,
+      cls=c.salud?(est?"up":"down"):(!ideal&&(rate.pct<0||rate.pct>0.75)?"down":"up"),
+      txt=c.salud?(est?"Peso estable: justo lo que busca el mantenimiento.":(rate.pct>0?"Estás subiendo de peso.":"Estás bajando de peso."))
+        :(ideal?"Ritmo ideal para ganar masa limpia.":
+          (rate.pct>0.75?"Vas muy rápido: buena parte será grasa.":(rate.pct<0?"Estás bajando de peso.":"Vas lento para ganar masa.")));
+    b+='<div class="cthead"><div class="ct">'+una(rate.cur)+' kg</div><span class="delta '+cls+'">'
+      +(rate.kgw>=0?"+":"")+una(rate.kgw)+' kg/sem</span></div><div class="cs">'+txt+'</div>';
     const serie=[];for(let i=55;i>=0;i-=1){const m=ma7(bw,dOffset(i));if(m!=null)serie.push(Math.round(m*10)/10);}
-    if(serie.length>2)b+=chart(serie,"kg");
-  }else if(rate){const cls=(rate.pct>=0.25&&rate.pct<=0.5)?"up":((rate.pct<0||rate.pct>0.75)?"down":"");
-    b+='<div class="cthead"><div class="ct">'+fmtW(Math.round(rate.cur*10)/10)+' kg</div><span class="delta '+(cls||"up")+'">'
-      +(rate.kgw>=0?"+":"")+fmtW(Math.round(rate.kgw*10)/10)+' kg/sem</span></div>';
-    b+='<div class="cs">'+(rate.pct>=0.25&&rate.pct<=0.5?"Ritmo ideal para ganar masa limpia.":
-      (rate.pct>0.75?"Vas muy rápido: buena parte será grasa.":(rate.pct<0?"Estás bajando de peso.":"Vas lento para ganar masa.")))+'</div>';
-    const serie=[];for(let i=55;i>=0;i-=1){const m=ma7(bw,dOffset(i));if(m!=null)serie.push(Math.round(m*10)/10);}
-    if(serie.length>2)b+=chart(serie,"kg");
-  }else{b+='<div class="cs">Pésate en ayunas casi todos los días. Con 2 semanas te digo tu ritmo real (el día a día oscila ±1 kg por agua y sal).</div>';}
+    if(serie.length>2)b+=chart(serie,"kg",{fmt:fmtC});
+  }else b+='<div class="cs">Pésate en ayunas casi todos los días. Con 2 semanas te digo tu ritmo real (el día a día oscila ±1 kg por agua y sal).</div>';
   b+='<div class="bwrow"><input id="bwin" type="number" inputmode="decimal" step="0.1" placeholder="Peso hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
-  if(bw.length)b+='<div class="cs" style="margin-top:6px">'+bw.length+' pesajes registrados · último '+bw[bw.length-1].kg+' kg</div>';
+  if(bw.length)b+='<div class="cs" style="margin-top:6px">'+bw.length+' '+plural(bw.length,"pesaje registrado","pesajes registrados")+' · último '+fmtC(bw[bw.length-1].kg)+' kg</div>';
   /* un 800 tecleado en vez de 80 descuadra la media de 7 dias: se puede quitar */
   if(bw.length)b+='<details class="bwlist"><summary>Ver y corregir pesajes</summary>'
-    +bw.slice(-10).reverse().map(x=>{const f=x.date.split("-");return '<div class="medrow"><span>'+f[2]+'/'+f[1]+'</span><b>'+fmtW(x.kg)+' kg</b>'
+    +bw.slice(-10).reverse().map(x=>{const f=x.date.split("-");return '<div class="medrow"><span>'+f[2]+'/'+f[1]+'</span><b>'+fmtC(x.kg)+' kg</b>'
       +'<button type="button" class="ddfix" onclick="delBW(\''+x.date+'\')" aria-label="Quitar el pesaje del '+f[2]+'/'+f[1]+'">Quitar</button></div>';}).join("")+'</details>';
-  b+='</div>';
-  b+=medidasHTML();
+  return b+'</div>';}
 
-  /* 3 · por musculo */
-  const wk=muscleSets(weekStart(0),today(),logs);
+/* series por musculo */
+function progMusculos(c){const logs=c.logs,wk=muscleSets(weekStart(0),today(),logs);
   const m4={};for(let w=0;w<4;w++){const st=weekStart(w),en=w===0?today():(d=>{d.setDate(d.getDate()-1);return ds(d);})(dlocal(weekStart(w-1)));
     const mm=muscleSets(st,en,logs);Object.keys(mm).forEach(k=>{m4[k]=(m4[k]||0)+mm[k];});}
   const MG=muscGoal(),muscles=Object.keys(MG).filter(k=>(m4[k]||0)>0||(wk[k]||0)>0);
-  b+='<div class="grouptitle">Series por músculo · esta semana</div>';
-  if(!muscles.length){b+='<div class="empty" style="padding:18px 12px">Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.</div>';}
-  else{
-    const items=muscles.map(k=>{const v=wk[k]||0,g=MG[k],avg=(m4[k]||0)/4;
-      return {key:k,name:MUSCNAME[k]||k,v:v,goal:g,avg:avg,def:g-avg,cls:avg>=g?"ok":(avg>=g*0.6?"mid":"low")};})
-      .sort((a,c)=>c.def-a.def);
-    const worst=items[0];
-    if(worst&&worst.def>1)b+='<div class="callout">Tu punto débil: <b>'+worst.name+'</b> — '+(Math.round(worst.avg*10)/10)+' series/semana, objetivo '+worst.goal+'.</div>';
-    b+='<div class="chartcard">'+bars(items)+'<div class="cs" style="margin-top:8px">Barra = series de esta semana · la marca es tu objetivo semanal.</div></div>';}
+  let b='<div class="grouptitle">Series por músculo · esta semana</div>';
+  if(!muscles.length)return b+tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar());
+  const items=muscles.map(k=>{const v=wk[k]||0,g=MG[k],avg=(m4[k]||0)/4;
+    return {key:k,name:MUSCNAME[k]||k,v:v,goal:g,avg:avg,def:g-avg,cls:avg>=g?"ok":(avg>=g*0.6?"mid":"low")};})
+    .sort((x,y)=>y.def-x.def);
+  const worst=items[0];
+  if(worst&&worst.def>1){const m=Math.round(worst.avg*10)/10;
+    b+='<div class="callout">Tu punto débil: <b>'+worst.name+'</b> — '+fmtC(m)+' '+plural(m,"serie","series")+'/semana, objetivo '+worst.goal+'.</div>';}
+  return b+'<div class="chartcard">'+bars(items)+'<div class="cs" style="margin-top:8px">Barra = series de esta semana · la marca es tu objetivo semanal.</div></div>';}
 
-  /* 5 · constancia */
-  const ad=adherence();
-  b+='<div class="grouptitle">Constancia · 28 días</div><div class="chartcard">';
-  b+='<div class="cthead"><div class="ct">'+ad.done+(ad.planned?' de '+ad.planned:'')+' entrenos de fuerza</div>'
+/* constancia de 28 dias y mapa de 12 semanas */
+function progConstancia(c){const ad=adherence(),cel=heatCells(),
+    semana='<button class="minibtn" onclick="ponerSemana()">'+ic("plus","xs")+' Poner tu semana</button>';
+  let b='<div class="grouptitle">Constancia · 28 días</div>';
+  if(!cel.some(x=>x.t))return b+tarjetaVacia(ad.planned?'Cada día que entrenes se pinta aquí.':'Pon tus días de entreno y aquí verás cuántos cumples.',
+    ad.planned?botonLlenar():semana);
+  b+='<div class="chartcard"><div class="cthead"><div class="ct">'+ad.done+(ad.planned?' de '+ad.planned:'')+' '+plural(ad.planned||ad.done,"entreno","entrenos")+' de fuerza</div>'
     +(ad.pct!==null?'<span class="delta '+(ad.pct>=85?"up":(ad.pct>=60?"":"down"))+'">'+ad.pct+'%</span>':'')+'</div>';
-  b+='<div class="cs">'+(ad.planned?'Según tu plan semanal.':'Asigna tus días en Inicio → Tu semana para medir la adherencia.')+'</div>';
-  b+=heatmap(heatCells());
-  b+='<div class="cs" style="margin-top:8px">12 semanas · <i class="hleg h-g"></i> fuerza <i class="hleg h-c"></i> postura/cuello</div></div>';
+  b+=ad.planned?'<div class="cs">Según tu plan semanal.</div>':'<div class="cs">Pon tus días de entreno y aquí verás cuántos cumples.</div>'+semana;
+  b+=heatmap(cel);
+  return b+'<div class="cs" style="margin-top:8px">12 semanas · <i class="hleg h-g"></i> fuerza <i class="hleg h-c"></i> postura/cuello</div></div>';}
 
-  /* 6 · postura y cuello */
-  const from28=dOffset(27),pdays={};rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)<0&&r.date>=from28)pdays[r.date]=1;});
-  b+='<div class="grouptitle">Postura y cuello</div><div class="chartcard"><div class="ct">'+Object.keys(pdays).length+' de 28 días</div>'
-    +'<div class="cs">Aquí lo que importa es la frecuencia, no la carga.</div></div>';
+/* postura y cuello, y tu historial: en cero no salen (Q-20) */
+function progPostura(c){const from28=dOffset(27),pdays={};c.rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)<0&&r.date>=from28)pdays[r.date]=1;});
+  const n=Object.keys(pdays).length;if(!n)return '';
+  return '<div class="grouptitle">Postura y cuello</div><div class="chartcard"><div class="ct">'+n+' de 28 días</div>'
+    +'<div class="cs">Aquí lo que importa es la frecuencia, no la carga.</div></div>';}
+function progHistorial(c){const sem=c.sem,total=loadStreak().total||0,
+    nser=Object.keys(c.logs).reduce((a,k)=>a+c.logs[k].reduce((x,r)=>x+(r.sets||[]).length,0),0);
+  if(!total&&!nser&&!c.rows.length)return '';
+  return '<div class="grouptitle">Tu historial</div><div class="chartcard"><div class="cs">'+sem.racha+' '+plural(sem.racha,"semana cumplida","semanas cumplidas")+(sem.mejor?' · mejor '+sem.mejor:'')
+    +'<br>'+total+' '+plural(total,"sesión","sesiones")+' · '+c.rows.filter(r=>GYMKEYS.indexOf(r.key)>=0).length+' de fuerza'
+    +'<br>'+nser+' '+plural(nser,"serie registrada","series registradas")+'</div></div>';}
 
-  /* 7 · racha */
-  const sem=weekStats(),nser=Object.keys(logs).reduce((a,k)=>a+logs[k].reduce((x,r)=>x+(r.sets||[]).length,0),0);
-  b+='<div class="grouptitle">Tu historial</div><div class="chartcard"><div class="cs">'+sem.racha+' '+plural(sem.racha,"semana cumplida","semanas cumplidas")+(sem.mejor?' · mejor '+sem.mejor:'')
-    +'<br>'+(s.total||0)+' '+plural(s.total||0,"sesión","sesiones")+' · '+rows.filter(r=>GYMKEYS.indexOf(r.key)>=0).length+' de fuerza'
-    +'<br>'+nser+' '+plural(nser,"serie registrada","series registradas")+'</div></div>';
-
-  $("progBody").innerHTML=b;}
+function renderProgress(){
+  /* rp_logs se lee y se parsea una sola vez por pintado: cada analisis recibe
+     este logs (LOGS, como exChart) y solo lo lee. Hasta v35 cada uno lo volvia
+     a leer, 25 veces por pintado. Un bloque nuevo usa c.logs, no loadLogs(). */
+  const g=goalPref(),logs=loadLogs(),bw=loadBW(),
+    c={salud:g==="salud",logs:logs,rows:histRows(),bw:bw,rate:bw.length?bwRate(bw):null,sem:weekStats(),st:stalled(logs)};
+  $("progBody").innerHTML=PROG_ORDEN[g].map(k=>PROG_BLOQUES[k](c)).join("");}
 
 /* pedir almacenamiento persistente: sin esto el navegador puede vaciar
    localStorage si el telefono se queda sin espacio */

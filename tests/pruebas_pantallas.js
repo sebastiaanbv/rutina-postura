@@ -56,7 +56,7 @@
         app.w.startRoutine(o.cargado);
         expect(app.ev("steps[stepi].id")).toBe(o.cargado);
         const s=app.w.suggestLoad(o.cargado);
-        expect(app.texto("#lw")).toBe(app.w.fmtNum(s.w));
+        expect(app.texto("#lw")).toBe(app.w.fmtC(s.w));
         expect(app.texto("#lr")).toBe(String(s.reps));
         if(s.why)expect(app.texto("#guided .qwhy")).toContain(app.w.conComa(s.why));
         /* chip "Salto" (v36): con carga sale, salvo mancuernas con lista en
@@ -73,7 +73,7 @@
          decimal (HU-66; la unidad va en el rotulo) */
       test("modo guiado: el peso tiene el mismo formato al pintar, con − y +, al escribirlo y al cambiar las series",app=>{
         app.w.startRoutine(o.cargado);
-        const igual=()=>{const el=app.$("#lw");expect(el.innerHTML).toBe(app.w.fmtNum(app.ev("curW")));};
+        const igual=()=>{const el=app.$("#lw");expect(el.innerHTML).toBe(app.w.fmtC(app.ev("curW")));};
         igual();
         app.w.adjW(2.5);igual();
         app.w.adjW(-2.5);igual();
@@ -301,7 +301,7 @@
         terminar(app,o.rutina);
         expect(app.texto("#guided")).not.toMatch(DIAS_SEGUIDOS);
         tab(app,"home");
-        expect(app.texto("#todayCard")).toContain("¡Listo por hoy!");
+        expect(app.texto("#todayCard")).toContain("Listo por hoy");
         expect(app.texto("#home")).not.toMatch(DIAS_SEGUIDOS);
         tab(app,"progress");
         expect(app.texto("#progBody")).not.toMatch(DIAS_SEGUIDOS);});
@@ -459,7 +459,7 @@
           tab(app,"home");
           expect(app.texto("#stCount")).toBe("3");
           expect(app.texto("#stWeek")).toBe("2 de 3 esta semana");
-          expect(app.texto("#todayCard")).toContain("¡Listo por hoy!");
+          expect(app.texto("#todayCard")).toContain("Listo por hoy");
           expect(app.texto("#todayCard")).toContain("3 semanas cumplidas · mejor 8");
           tab(app,"progress");
           expect(bloque(app,"Tu historial")).toContain("3 semanas cumplidas · mejor 8");
