@@ -345,6 +345,7 @@ sitio, que se explica bajo su fila.
 - **Tres listas, en este orden:** tus ejercicios, los de la app y los de la biblioteca. La biblioteca no se vuelca: sin
   buscar ni filtrar solo dice cuántos hay más; buscando enseña 30 y un «Ver los N». Lo que la app ya trae y lo que ya
   creaste no se repite en ella. Con «Solo mi material», tampoco sale lo que pide otro aparato u otro material (`mat`).
+- **Buscando manda lo encontrado:** los aparatos van en una fila que se desliza y «Crear ejercicio propio» baja al final.
 - **Cada fila enseña su dibujo**, que se pide al acercarse. Mientras llega se ve el icono del aparato, no el mapa: cien
   mapas pesan más que la lista entera.
 - **El formulario propio cabe en una pantalla.** Al escribir el nombre busca su dibujo (`figuraPara`) y, con él, viene

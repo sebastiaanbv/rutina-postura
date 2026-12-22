@@ -33,6 +33,11 @@
       expect(bib(app).every(s=>app.w.BIB.find(b=>b.s===s).eq==="banda")).toBe(true);
       app.$('#addEq [data-q="banda"]').click();busca(app,"zzzz");expect(app.texto("#addList")).toBe("Nada con «zzzz». Créalo con el botón de arriba.");expect(app.texto("#addBib")).toBe("");});
 
+    test("buscando, los resultados van primero y crear uno propio, al final; sin ninguno, vuelve arriba",async app=>{
+      limpio(app,masa());await abre(app);const arriba=()=>app.$("#addNueva").getClientRects().length>0,fin=()=>app.$("#addFin button");
+      expect([arriba(),!!fin()]).toEqual([true,false]);busca(app,"remo");expect([arriba(),!!fin()]).toEqual([false,true]);
+      busca(app,"zzzz");expect([arriba(),!!fin()]).toEqual([true,false]);busca(app,"pendlay");fin().click();expect(app.texto("#swapTitle")).toBe("Nuevo ejercicio");expect(v(app,"cx_name")).toBe("pendlay");});
+
     test("si solo está en la biblioteca, no invita a crearlo",async app=>{
       limpio(app,masa());await abre(app);busca(app,"pendlay");expect(bib(app).length).toBeGreaterThan(0);expect(app.texto("#addList")).toBe("");});
 
