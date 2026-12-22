@@ -110,6 +110,12 @@
     test("si el ejercicio falta sin que la sesión se entere (una rutina que cambia con la app), va a lo primero que falte y no al número",app=>{
       enPaso(app,E,FP,2);const s=app.leer("rp_session");s.log={};s.paso={id:"no_esta",setNo:2};app.w.jset("rp_session",s);
       expect(sigue(app,E)).toEqual(dos([app.w.effList(E)[0],1,""]));app.reiniciarMemoria();});
+    test("en una sesión de antes, el que quedó con series de menos manda sobre un número que cae a mitad de otro sin rastro",app=>{
+      const K="salud_equilibrio";siembra(app,{});const st=app.w.buildSteps(K),i=st.findIndex(x=>x.setNo===2&&x.kind!=="count");expect(i>0).toBe(true);
+      const s=(n,log)=>app.w.jset("rp_session",{v:1,key:K,date:HOY,startedAt:Date.now()-6e5,lastAt:Date.now()-6e4,stepi:n,src:"guided",log});
+      s(i,{sentadilla_silla:[{w:0,reps:12,t:Date.now()-6e4}]});expect(sigue(app,K)).toEqual(dos(["sentadilla_silla",2,""]));
+      /* sin otro a medias, el numero es lo unico que hay */
+      s(i,{});expect(sigue(app,K)).toEqual(dos([st[i].id,2,st[i].side||""]));app.reiniciarMemoria();});
     test("cambiar por hoy, para siempre, excluir otro y poner alternativas: sigue en el suyo",app=>{
       const casos={hoy:()=>app.w.cambiaEj(E,PB,"flexiones",true),siempre:()=>app.w.cambiaEj(E,PB,"flexiones"),excluir:()=>app.w.excluir([PB,EL],"gusto"),
         alternativas:()=>app.w.ponAlt(E,PB,["press_pecho_maquina","flexiones"].filter(x=>app.ev("EX")[x])).ok};
