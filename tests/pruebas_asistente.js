@@ -556,6 +556,9 @@
         else{app.w.openRoutine(K);app.w.startRoutine(E.peso);await app.hasta(()=>app.activa()==="guided",2000,"el guiado");
           app.ev("curW=150;curReps=10");app.w.logSet();
           await app.hasta(()=>app.$("#guided .gbtn.rest"),3000,"el descanso");app.w.skipRest();
+          /* el descanso entra a los SERIE_MS justos y a veces el reloj marca 299,9:
+             sin esperar al candado del doble toque, esta serie no entraba */
+          await app.hasta(()=>app.ev("performance.now()-serieT>=SERIE_MS"),3000,"el candado del doble toque");
           app.ev("curW=150;curReps=9");app.w.setRir(1);app.w.logSet();
           await app.hasta(()=>app.$("#guided .gbtn.rest"),3000,"el descanso");
           /* como al pasar al siguiente: el ejercicio queda hecho */

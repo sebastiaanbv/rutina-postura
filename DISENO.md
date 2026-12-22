@@ -17,13 +17,13 @@ Antes cada rutina, cada ejercicio y cada estadística era su propia tarjeta con 
 En Inicio manda la tarjeta de hoy. En una rutina, el siguiente ejercicio sin hacer. Durante la serie, los controles de peso y reps. Todo lo demás baja de tono deliberadamente. Si dos cosas destacan, ninguna destaca.
 
 **3 · El color significa algo o no se usa.**
-Verde es acción y progreso confirmado. Ámbar es logro y energía. Azul es información. Naranja es descanso. Morado es carga. Rojo es destructivo. Un color que aparece "porque queda bien" rompe el sistema entero: en cuanto el ámbar sale en cinco sitios, deja de querer decir "récord".
+Cobalto es acción, progreso confirmado e información. Ámbar es logro, energía y descanso. Morado es carga. Rojo es destructivo. Un color que aparece "porque queda bien" rompe el sistema entero: en cuanto el ámbar sale en cinco sitios, deja de querer decir "récord".
 
 **4 · La densidad es una función, no un defecto.**
 En el gimnasio hace falta ver muchos ejercicios sin desplazar. La respuesta a "está muy cargado" es agrupar y jerarquizar, no añadir aire. Lo que sí se puede hacer es que lo terminado ocupe menos.
 
 **5 · El avance se ve sin leer.**
-Un anillo que se rellena, una fila que encoge, un carril que se pone verde. Si para saber cómo vas hay que leer un número, el diseño no está haciendo su trabajo.
+Un anillo que se rellena, una fila que encoge, un carril que se pone cobalto. Si para saber cómo vas hay que leer un número, el diseño no está haciendo su trabajo.
 
 ---
 
@@ -36,7 +36,7 @@ Cada color con significado tiene **dos tonos que no son intercambiables**:
 - `--x` es el **relleno**: lleva texto claro encima.
 - `--x-ink` es el **texto**: va sobre fondo claro o sobre `--x-tint`.
 
-Con un solo tono siempre falla uno de los dos lados. El verde de marca sobre blanco da 3,4:1 (insuficiente); oscurecerlo hasta que el texto pase deja el botón demasiado apagado. Por eso son dos.
+Con un solo tono siempre falla uno de los dos lados. El cobalto de los botones pasa sobre blanco (5,2:1) pero no sobre su propio tinte (4,2:1), y el ámbar no pasa ni sobre blanco (3,0:1); oscurecerlos hasta que el texto pase deja el botón demasiado apagado. Por eso son dos.
 
 | Rol | Relleno | Texto | Tinte | Significado |
 |---|---|---|---|---|
@@ -73,13 +73,15 @@ la estructura de bloques.
 
 `--bg` página · `--card` tarjeta · `--card2` tarjeta destacada · `--sunk` caja hundida (dentro de una tarjeta) · `--line` separador · `--line2` separador fuerte.
 
-`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio y, en Progreso, el primer bloque (el índice de fuerza en masa, la semana en salud). Su acento es `--hero-accent`, un verde claro que solo existe para ir sobre ella. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
+`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio y, en Progreso, el primer bloque (el índice de fuerza en masa, la semana en salud). Su acento es `--hero-accent`, un celeste que solo existe para ir sobre ella. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
 
 ### Familias de rutina
 
-Cada rutina tiene `cls` (`p` postura · `n` cuello · `g` fuerza) y de ahí sale su color, en el azulejo del icono de Inicio, el calendario y la hoja del plan. **El color de familia nunca tiñe la pantalla entera**: es una marca de identidad, no un tema.
+Cada rutina tiene `cls` (`p` postura · `n` cuello · `g` fuerza) y de ahí sale su color: `p` y `n` son el mismo cobalto y `g` es el morado `--load`. **Son tres clases y dos colores**, así que la leyenda del calendario tiene dos entradas, «Postura y cuello · Fuerza», y un día con postura y cuello lleva un solo punto (HU-69). El color sale en el azulejo del icono de Inicio, el calendario y la hoja del plan. **El color de familia nunca tiñe la pantalla entera**: es una marca de identidad, no un tema.
 
-Hay **cuatro grupos en `GROUPS` pero tres colores**, y es a propósito. En v26 entró un cuarto grupo —«Casa (3 días · 30 min)», tres sesiones de treinta minutos con mancuernas, banda y tapete— y reutiliza `cls:"g"`: lo que marca el morado `--load` es **que la sesión lleva carga**, no el edificio donde se hace. Por eso el mismo v26 renombró las siete cadenas que decían «gimnasio» en el calendario, el resumen del mes, el mapa de calor y Ajustes: ahora dicen «fuerza». Inventar un cuarto color habría costado tres tokens por dos temas, seis reglas CSS, un cuarto ítem en una leyenda que ya va a 11 px, y volver a verificar contraste (§10) sobre el único hueco libre del palette, que es `--energy` y está reservado a racha y récord.
+Hay **cuatro grupos en `GROUPS` pero dos colores**, y es a propósito. En v26 entró un cuarto grupo —«Casa (3 días · 30 min)», tres sesiones de treinta minutos con mancuernas, banda y tapete— y reutiliza `cls:"g"`: lo que marca el morado `--load` es **que la sesión lleva carga**, no el edificio donde se hace. Por eso el mismo v26 renombró las siete cadenas que decían «gimnasio» en el calendario, el resumen del mes, el mapa de calor y Ajustes: ahora dicen «fuerza». Inventar otro color habría costado tres tokens por dos temas, seis reglas CSS, otro ítem en una leyenda que ya va a 11 px, y volver a verificar contraste (§10) sobre el único hueco libre del palette, que es `--energy` y está reservado a racha y récord.
+
+**La excepción es «Casa — Equilibrio»**: lleva `cls:"g"` y sale en morado aunque casi todo en ella va sin carga. Es la tercera sesión del programa de fuerza de casa y cuenta para la meta de la semana (`GYMKEYS`), y ahí el color tiene que decir lo mismo que la cuenta: en cobalto, una semana de casa completa parecería tener dos sesiones de fuerza y no tres.
 
 ### Tema oscuro
 
@@ -163,7 +165,7 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 **Radios:** `--r-sm` 12 · `--r-md` 16 · `--r-lg` 20 · `--r-xl` 24 · `--r-pill` 999. Las tarjetas van a `--r-lg`, las cajas internas a `--r-sm`, las superficies protagonistas a `--r-xl`.
 
-**Elevación:** una sola sombra, `--sh-card`. Los botones primarios llevan `--sh-raised`, que es verde y solo ellos. En tema oscuro las tarjetas cambian la sombra por un borde de 1 px, porque una sombra sobre fondo oscuro no se ve.
+**Elevación:** una sola sombra, `--sh-card`. Los botones primarios llevan `--sh-raised`, que es cobalto y solo ellos. En tema oscuro las tarjetas cambian la sombra por un borde de 1 px, porque una sombra sobre fondo oscuro no se ve.
 
 ---
 
@@ -195,6 +197,8 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 **Botones.** Como máximo **uno primario por pantalla**. El resto son secundarios (`.sec`, fondo de tarjeta con borde) o apagados (`.gbtn.fin`, `.skip`). Todas las clases de botón comparten base; las variantes solo cambian color y altura.
 
 **Listas.** Filas dentro de una tarjeta, separadas por `border-top:1px solid var(--line)`, sin separador en la primera. Nunca N tarjetas seguidas.
+
+**Hojas** (`#planov`, `#swapov`) — suben desde abajo y se cierran con la × de arriba, con atrás y con **«Cerrar»** al final (HU-69): un botón secundario de 54 px pegado al borde de abajo (`.ovpie`), a alcance del pulgar aunque la lista sea larga. Está en la hoja, no en cada lista, así que lo lleva todo lo que se abre en ellas; la que ya trae un botón secundario de salida («Volver», «Listo») no lleva otro. No hay gestos ocultos: ninguna se cierra deslizando sin que un botón lo diga.
 
 **Anillo de avance** (`ringSVG`) — el motivo geométrico de la app. Se usa en el temporizador, en la cabecera de la rutina y podrá usarse en Progreso. Transición de 0,45 s sobre `stroke-dashoffset`.
 
@@ -235,6 +239,10 @@ Con objetivo salud la tarjeta de la racha lleva una segunda fila, separada por l
 
 Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · ya entrenaste · día de descanso. Un día sin plan, «hoy toca» es la siguiente rutina del grupo del material elegido que aún no se hizo esta semana y, hechas todas o sin material, la movilidad; en un día de descanso, «Entrenar igual» abre la movilidad.
 
+**Lo que falta se dice en la tarjeta de hoy, con un enlace** (HU-69, `faltaHoy`). Como mucho uno, bajo la acción: «Elegir casa o gimnasio» si hoy no tiene nada puesto y no hay material elegido, porque entonces la propuesta sale a ciegas; si no, «Poner tu semana» cuando no hay ningún día puesto. Es texto en `--hero-accent` de 44 px, no un segundo botón. Con una rutina en curso no sale: esa manda.
+
+**Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace.
+
 **La primera vez, Inicio pregunta antes.** Con el teléfono sin nada de la app, una pantalla tapa Inicio y la barra con dos preguntas, objetivo (ganar músculo o salud y mantenimiento) y material (gimnasio o en casa, con los pesos de las mancuernas), y un solo primario, «Empezar»: tres toques. Lo elegido va a `rp_prefs` y se cambia en Ajustes. Un teléfono con cualquier dato no la ve y se queda como estaba. Su título va por debajo del nombre de la app (`--t-title`), para que en el teléfono más estrecho con la letra grande se lean las dos respuestas de la primera pregunta sin desplazar. Los pesos se leen como en Ajustes (abajo). Si se restauró una copia desde ella, «Empezar» ya no escribe nada: la copia manda.
 
 ### Detalle de rutina
@@ -244,7 +252,7 @@ La fila **no despliega nada**: tocarla entra al ejercicio. Hasta v26 abría un p
 
 Un opcional que agregas con el `+` **sube al bloque de entrenamiento** y pasa a ser una fila normal, con su botón de empezar y contando en el anillo; abajo solo quedan los que aún no has agregado. Para que el orden que se ve y el que se ejecuta no puedan divergir, los dos salen de `routineBuckets(k)`.
 
-Estados de la fila: pendiente · **siguiente** (filo verde y su botón de empezar en verde sólido; es lo único que destaca) · hecha (encoge: se ocultan meta y etiquetas, el mapa se atenúa, de 108 a 71 px).
+Estados de la fila: pendiente · **siguiente** (filo cobalto y su botón de empezar en cobalto sólido; es lo único que destaca) · hecha (encoge: se ocultan meta y etiquetas, el mapa se atenúa, de 108 a 71 px).
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
 
@@ -284,7 +292,8 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 **Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
 
 ### Calendario
-Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión.
+Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión. La leyenda tiene dos entradas para dos colores, «Postura y cuello · Fuerza» (§2). Los meses empiezan en mayúscula.
+**Tocar un día lleva a su detalle** (HU-69): el título dice el día de la semana («Martes 28 de octubre»; de otro año, también el año) y la página baja sola hasta él, porque a 320×568 queda bajo el mes, tapado por la barra. Solo se mueve al tocar un día, no al abrir ni al cambiar de mes.
 La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo.
 
 ### Progreso
@@ -303,13 +312,17 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 **Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite a «Estancado» solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
-Seis secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · asistente · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
+Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material y las mancuernas que tienes) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
+
+**Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
+
+El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
 
 ### Asistente
 Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
-ni huecos. Se activa en su sección de Ajustes, entre «Entrenamiento» y «Datos»: el estado en una
+ni huecos. Se activa en su sección de Ajustes, entre «Durante el entreno» y «Recordatorios»: el estado en una
 línea, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
 que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
 mes con lo gastado.
@@ -344,9 +357,9 @@ mes con lo gastado.
 
 | Estado | Cómo se ve |
 |---|---|
-| Pendiente | Círculo hueco con borde `--line2` |
-| Siguiente | Filo verde en la fila + botón de empezar en verde sólido |
-| Hecho | Círculo relleno verde con visto blanco; la fila encoge |
+| Pendiente | Círculo hueco con borde `--ctl-line` |
+| Siguiente | Filo cobalto en la fila + botón de empezar en cobalto sólido |
+| Hecho | Círculo relleno cobalto con visto encima (`--on-primary`); la fila encoge |
 | Sesión en curso | Manda en la tarjeta de hoy; el CTA de la rutina dice "Continuar" |
 | Otra rutina a medias | Registrar en otra rutina abre la hoja «Tienes X a medias»: volver a ella o guardarla y empezar. Nada se cierra solo |
 | Récord | La serie se tiñe de ámbar y lleva debajo el trofeo y qué se superó; aviso flotante solo si es nuevo máximo de 1RM estimado; listado con su tipo en la pantalla de fin |
@@ -394,9 +407,11 @@ otro aviso —el recordatorio— abre Inicio.
   acción de la tarjeta de hoy; el progreso de la
   rutina y el descanso son `aria-live`; los iconos decorativos van con `aria-hidden`.
 - **Avisos**: los mensajes no destructivos salen por el `toast()` propio, no por `alert()`. Los
-  cinco `confirm()` que quedan son todos destructivos —reemplazar datos al importar, descartar la
-  sesión, quitar una rutina del calendario y las dos de borrarlo todo— y ahí el diálogo del
-  sistema es una ventaja: cuesta más pulsarlo por accidente.
+  **10** `confirm()` que quedan son todos de quitar algo que no vuelve —reemplazar los datos con una
+  copia, descartar la sesión, borrar una sesión del calendario, quitar una rutina anotada a mano,
+  borrar todas las series de un ejercicio en un día, un ejercicio propio, un pesaje, la clave del
+  asistente y los dos de borrarlo todo— y ahí el diálogo del sistema es una ventaja: cuesta más
+  pulsarlo por accidente. `tests/pruebas_mapa.js` compara este número con el código.
   Borrar una serie no pide confirmación: **se deshace** (v36). Es el único aviso con botón, y el
   aviso sigue siendo la región viva (`role="status"`) que ya existía, así que «Serie borrada» se
   lee sin mover el foco; si se borró con teclado, el foco pasa a «Deshacer», y al caducar vuelve a
@@ -693,6 +708,21 @@ el resumen del mes y el «Índice de fuerza», y la constancia quedaba al fondo;
 - El pesaje fuera de 30-250 kg no se guarda, dice qué se espera y deja la cifra para corregirla
   (antes, hasta 400 pasaba y lo demás se callaba). Corregir el de hoy también redondea a una decima.
   Un pesaje viejo fuera de esos límites se sigue leyendo y se puede quitar.
+
+**Mapa y textos** (HU-69). El material y el objetivo estaban en la cuarta sección de Ajustes, el
+borrado total junto a la copia, el detalle del día quedaba bajo la barra y la × de las hojas, lejos
+del pulgar; y había textos con «GitHub», «localStorage» y «Ultima serie».
+- Ajustes se reordena y nace «Zona de borrado» (§8). Ninguna clave ni función de guardado cambia.
+- `irA` y `aLaVista` son el único camino a un bloque; `ponerSemana` (HU-68) pasa por ahí. `block` es
+  `nearest`: lo que ya se ve entero no se mueve.
+- La tarjeta de hoy añade su enlace al final, sin tocar ninguno de sus estados.
+- «Cerrar» va en el HTML de las dos hojas y no en cada función que las llena (§6).
+- El calendario junta postura y cuello en un punto: eran dos puntos del mismo azul (§2).
+- Los nombres de músculos y aparatos llevan su tilde («Tríceps», «Máquina», «Banda elástica»).
+- Este documento decía «verde» donde la app es cobalto desde v25, cinco `confirm()` donde había diez
+  y no contaba por qué Equilibrio va en morado.
+- Pruebas: `tests/pruebas_mapa.js`, un escenario por criterio; el último lee este archivo y lo compara
+  con las secciones y los `confirm()` que tiene la app.
 
 ### Cerrado en v37
 
