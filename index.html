@@ -1002,6 +1002,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #cifraRef .row b{flex:none}
   .last{margin:var(--s3) 0 var(--s1)}
   .last.tap{cursor:pointer}
+  .last b{color:var(--tx);font-weight:var(--w-bold)}
+  /* HU-24: lo de esta misma serie la ultima vez; toda la fila lo copia */
+  .previo{display:block;width:100%;min-height:44px;box-sizing:border-box;margin:var(--s2) 0 0;padding:6px 12px;
+    border:1px dashed var(--line2);border-radius:var(--r-sm);background:transparent;color:var(--tx2);font:inherit;
+    font-size:var(--t-sm);font-weight:var(--w-med);line-height:1.35;text-wrap:balance;cursor:pointer}
+  .previo b{color:var(--tx);font-weight:var(--w-bold);white-space:nowrap}
+  .previo u{color:var(--primary-ink);font-weight:var(--w-bold);text-decoration:none}
+  .rirrow+.qwhy{margin-top:var(--s2)}
   .gchart{margin:var(--s2) 0 0;display:none}
   .gchart.show{display:block}
   .sets{margin:var(--s3) 0 0;display:flex;flex-direction:column;gap:6px}
@@ -3377,6 +3385,12 @@ function logsWrite(fn){const logs=loadLogs();fn(logs);jset("rp_logs",logs);retur
 function lastLogs(exId,n,LOGS){const a=(LOGS||loadLogs())[exId],out=[];if(!a)return out;
   for(let i=a.length-1;i>=0&&out.length<n;i--){const r=a[i];if(r&&r.sets&&r.sets.length)out.push(r);}return out;}
 function lastLog(exId){return lastLogs(exId,1)[0]||null;}
+/* HU-24: la ultima vez con series EN la rutina k (el mismo ejercicio lleva otra
+   dosis en otra). Sin ninguna, tambien con los registros de v35 sin k, la
+   ultima de cualquiera */
+function ultimaDe(k,id){const a=loadLogs()[id]||[];
+  for(let i=a.length-1;i>=0;i--){const r=a[i];if(r&&r.k===k&&r.sets&&r.sets.length)return r;}
+  return lastLog(id);}
 
 /* ==== [S2] REGISTRO RAPIDO + PESO SUGERIDO ================================ */
 /* salto de progresion proporcional al peso: subir 2,5 kg en un ejercicio de
@@ -3580,6 +3594,15 @@ function reservaCifra(){const ref=$("cifraRef"),st=$("cifraReserva");if(!ref||!s
 reservaCifra();
 /* otra letra o el tamaño de letra del sistema cambian el ancho de "142.5" */
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(reservaCifra).observe(document.querySelector("#cifraRef b"));
+/* ---- HU-24: la misma serie de la ultima vez, y copiarla ---- */
+function previoDe(s){const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-1];return x&&repsDe(x)?x:null;}
+function previoHTML(s){const x=previoDe(s);if(!x)return "";
+  const k=ultimaDe(curRoutine,s.id).k,en=(k!==curRoutine&&ROUTINES[k])?" (en "+esc(ROUTINES[k].name)+")":"";
+  return `<button type="button" class="previo" onclick="usaPrevio()">Serie ${s.setNo||1} la última vez: <b>${esc(fmtSet(x,s.id))}</b>${en} · <u>usar</u></button>`;}
+/* solo cambia lo que se ve en los dos controles: ni registra ni repinta */
+function usaPrevio(){const s=steps[stepi],x=s&&previoDe(s);if(!x)return;
+  if(s.load===true){curW=Number(x.w)||0;pintaW();}
+  curReps=repsDe(x);const el=$("lr");if(el)el.textContent=curReps;}
 function adjR(d){curReps=Math.max(1,curReps+d);const el=$("lr");if(el)el.textContent=curReps;}
 /* Doble toque (v36): un segundo toque durante la confirmacion volvia a entrar
    aqui y metia otra serie y otro afterAction. Una serie por paso pintado
@@ -4162,11 +4185,11 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
     if(s.load===true||s.load===false){
       /* una sola rama para con carga y sin carga: antes eran dos casi
          identicas y cada arreglo habia que hacerlo dos veces */
-      const cargado=(s.load===true),ll=lastLog(s.id),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id);
+      const cargado=(s.load===true),ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id);
       if(cargado&&curW==null)curW=sg.w;
       if(curReps==null)curReps=sg.reps;
       const valor=x=>esc(fmtSet(x,s.id))+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
-      const lastTxt=ll?('La última vez: '+ll.sets.map(x=>esc(fmtSet(x,s.id))).join(', '))
+      const lastTxt=ll?('La última vez: '+ll.sets.map((x,i)=>i===s.setNo-1?'<b>'+esc(fmtSet(x,s.id))+'</b>':esc(fmtSet(x,s.id))).join(', '))
                      :(cargado?'Primera vez — registra tu peso':'Primera vez — registra tus repeticiones');
       /* el record se ve en su propia serie, por su numero (i): dos series
          iguales que baten la marca solo cuentan la primera. Solo de la
@@ -4177,14 +4200,18 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
         return `<div class="setline${pr?" pr":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor(x)}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}).join("");
       const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso (${esc(s.unit)})</div><div class="row"><button class="sq" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
       const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
-      inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${rirHTML()}
-      <div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${spark(s.id)}</div>
-      <div id="gchart" class="gchart"></div>
+      /* HU-24: la serie de la ultima vez va bajo los controles; la linea con
+         todas baja detras del boton, que asi no se aleja del dedo */
+      const linea=`<div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${spark(s.id)}</div>
+      <div id="gchart" class="gchart"></div>`;
+      inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
+      ${ll?'':linea}
       ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}</div>`:''}
       ${ds.length?'':warmupHTML(s.id,curW)}
       ${setsTxt?`<div class="sets">${setsTxt}</div>`:''}
       ${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
-      <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>`;
+      <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>
+      ${ll?linea:''}`;
     }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>
     <button class="gbtn go" onclick="afterAction()">${ic("check","sm")} Serie completada</button>`;}
   }

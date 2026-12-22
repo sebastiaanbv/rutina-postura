@@ -273,6 +273,8 @@ Bajo el peso, el chip **Salto**: de cuánto en cuánto sube esa máquina (1 · 2
 
 El peso del control es **solo el número**, con coma decimal, y es el mismo al entrar en la serie, al tocar − o +, al escribirlo a mano y al cambiar las series: los cuatro caminos pintan con `fmtC(curW)` (`pintaW()` los que no rehacen la serie). Con la unidad, «102,5 kg» parte la fila en dos líneas en un móvil de 390 px: la unidad va en el rótulo, «Peso (kg)», que no cambia con − y + ni mientras se escribe, y en la línea de cada serie registrada.
 
+**La misma serie de la última vez, a un toque** (HU-24). Bajo el peso y las repeticiones, una fila dice lo de esta serie en la última sesión con series **de esta rutina** y toda ella es el botón: «Serie 3 la última vez: 37,5 kg × 8 · usar» copia el peso y las reps a los controles, sin registrar (sin carga, solo las reps). Si en esta rutina no hay registros (o son de v35, sin rutina), vale el último de cualquiera y se dice de cuál: «(en Tirón)». En las series de más que la última vez no sale. «La última vez», con todas las series y la curva, va **debajo** de «Registrar serie», con la serie en curso en negrita y de esa misma sesión: así la pastilla no aleja el botón (a 320 px queda unos 15 px más arriba que en v38). La primera vez no hay pastilla y la línea sigue encima del botón. La propuesta de los controles no cambia: sigue siendo la de `suggestLoad`.
+
 **Las series se escriben igual en todas partes** (HU-66): «22,5 kg × 8», o «12 reps» sin carga ni peso (`fmtSet`), en las series del guiado, «La última vez», la hoja «Finalizar rutina», los récords de la pantalla de fin y el detalle del día en el calendario. Lo que se guarda o se calcula con punto (el porqué de la propuesta, el tipo de récord de `rp_session.pr`) se queda así y solo se pinta con coma (`conComa`). Los campos numéricos siguen con punto: es lo que lee un `input type=number`.
 
 **La flecha corrige, no añade** (HU-66). Con la serie recién registrada (en la confirmación o en el descanso), la flecha vuelve a **esa** serie con sus valores (peso, reps y reserva) y un aviso, «Corrigiendo la serie 2: «Registrar serie» la sustituye»; registrar la sustituye en su sitio y el ejercicio sigue con las mismas series. Ya corrigiendo, o en un paso sin peso ni reps (un sostén, un paso de «hecho»), la flecha va al paso anterior, como siempre. La X dice «Salir», con la palabra a la vista, y al salir con algo guardado sale «Guardado. Sigue cuando quieras» (2,6 s); mirar y salir no deja sesión ni dice nada. La primera sesión guiada (sin ninguna sesión guardada) lleva una línea bajo la barra, «Tu sesión se guarda sola · la flecha vuelve un paso», que se va con el primer registro y no vuelve (`rp_prefs.pistaGuiado`); no hay tutorial de tarjetas. En un sostén de un lado el derecho arranca solo al acabar el izquierdo. La reserva se pregunta sin jerga, «¿Cuántas más podías hacer? 0 = ninguna más», con los cuatro botones a la derecha, debajo si no caben al lado. La nota fija se escribe en una hoja con su campo («Guardar nota», «Borrar la nota», «Cancelar»), no en un `prompt()`.
@@ -579,6 +581,16 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### Cerrado en v39
+
+El Sprint 4, «El gimnasio real», en el modo guiado.
+
+**La misma serie de la última vez, a un toque** (HU-24). `ultimaDe(k, id)` da el último registro de
+`rp_logs` con series y `k` de la rutina en curso, y si no hay, `lastLog`; de ahí salen la pastilla
+(`previoHTML`) y la línea «La última vez», para que las dos hablen de la misma sesión. Solo lee: sin
+datos nuevos. El peso se escribe con su unidad (`fmtSet`), como en todas partes desde HU-66. Pruebas
+en `tests/pruebas_guiado.js`.
 
 ### Cerrado en v38
 

@@ -166,6 +166,10 @@
       app.sembrar({__crudo:datos});app.reiniciarMemoria();tab(app,"home");
       app.w.openRoutine(o.rutina);await mira("Rutina");
       app.w.startRoutine(o.cargado);expect(app.ev("steps[stepi].id")).toBe(o.cargado);await mira("Guiado");
+      /* HU-24: la pastilla de la ultima vez en su caso mas largo, con el nombre de otra rutina */
+      const lg=app.leer("rp_logs"),otra=Object.assign({},lg);otra[o.cargado]=[{date:"2019-01-07",k:"postura_movilidad",sets:[{w:142.5,reps:12}]}];
+      app.w.jset("rp_logs",otra);app.w.renderStep();expect(app.texto("#guided .previo")).toContain("(en ");await mira("Guiado, la última vez en otra rutina");
+      app.w.jset("rp_logs",lg||{});app.w.renderStep();
       /* el campo ocupa el sitio de la cifra: la mas larga que puede tener
          el peso cabe entera; una mas larga se desplaza dentro (lo mira el
          stepper) */
