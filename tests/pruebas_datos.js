@@ -1410,6 +1410,8 @@
       app.reiniciarMemoria();});
     test("borrar, anotar otra y deshacer en el descanso: no se pierde ninguna",async app=>{
       const antes=abrir(app);
+      /* se entra en la 4 de 4, sin descanso detras: aqui se mira desde la 3 */
+      app.ev("stepi--");app.w.renderStep();
       borrar(app,1);
       app.w.logSet();
       await app.hasta(()=>app.$("#guided .isrest"),3000,"el descanso");
@@ -1427,6 +1429,8 @@
       /* con historial (30x8, e1RM 38): 35x8 es nuevo maximo de e1RM */
       const s=conSerie();s.rp_logs={press_banca_db:[{date:F.fecha(3),sets:[{w:30,reps:8}],k:"gym_empuje",t:1}]};
       const antes=abrir(app,s);
+      /* se entra en la 4 de 4, sin descanso detras: aqui se mira desde la 3 */
+      app.ev("stepi--");app.w.renderStep();
       borrar(app,1);
       app.ev("curW=35;curReps=8");
       app.w.logSet();

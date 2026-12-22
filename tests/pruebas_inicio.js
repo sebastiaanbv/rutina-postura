@@ -422,6 +422,21 @@
       /* sin fecha, o con una que no se entiende, no se inventa */
       for(const x of [null,"ayer",0,{}]){r=await hojaCopia(app,15,3,x);
         expect(r.t).toContain("quedan los 3 de la copia. No se puede deshacer.");await cierraCopia(app);}});
+    test("restaurar con una rutina a medias dice que también se pierde, aunque aquí no haya entrenos",async app=>{
+      const D={rp_prefs:{goal:"salud",material:"casa"}};pon(app,D);
+      app.w.openRoutine("salud_fuerza_a");const id=app.w.effList("salud_fuerza_a").find(x=>app.ev("EX."+x+".load")===true);
+      app.w.apuntaSerie(id,5,10,null,null);app.w.apuntaSerie(id,5,10,null,null);
+      const abreCopia=async()=>{const data={_app:"rutina-postura",store:{rp_history:"[]"}};
+        app.w.importData({files:[new app.w.File([JSON.stringify(data)],"c.json")],value:"c.json"});
+        await app.hasta(()=>hoja(app)&&app.texto("#planTitle")==="Restaurar una copia",3000,"la hoja de importar");
+        const m=app.$("#planBody .copiamedias");return m?m.textContent.trim():"";};
+      const n=app.w.effList("salud_fuerza_a").length;
+      expect(await abreCopia()).toBe("También se pierde "+app.ev("ROUTINES").salud_fuerza_a.name+", que tienes a medias (1 de "+n+" hecho)");
+      await cierraCopia(app);
+      expect(app.leer("rp_session").log[id]).toHaveLength(2);
+      /* sin nada a medias no se dice */
+      app.reiniciarMemoria();pon(app,Object.assign({rp_history:F.dueno().rp_history.slice(0,2)},D));
+      expect(await abreCopia()).toBe("");await cierraCopia(app);app.reiniciarMemoria();});
     test("si la copia trae menos entrenos se nota: la diferencia va destacada, sin rojo; si trae igual o más, no sale",async app=>{
       let r=await hojaCopia(app,15,3);
       expect(r.menos).toBe("La copia trae 12 entrenos menos");

@@ -195,10 +195,12 @@
         const antes=app.foto();abre(app);salida(app,ov)[0].click();
         await app.hasta(()=>!app.$(ov).classList.contains("show"),3000,"la hoja cerrada");
         expect(app.foto()).toEqual(antes);});});
-    test("una hoja con su propia salida no lleva otra: conflicto y restaurar una copia",async app=>{
-      pon(app,F.aMedias());app.w.openRoutine("gym_tiron");app.w.startRoutine();
-      expect(app.texto("#planTitle")).toContain("a medias");expect(salida(app,"#planov").length).toBe(0);
-      app.$("#planov").classList.remove("show");
+    test("la de conflicto lleva «Cerrar» (sus dos botones hacen algo) y no cambia nada; restaurar una copia ya trae su salida",async app=>{
+      pon(app,F.aMedias());app.w.openRoutine("gym_tiron");const antes=app.foto();app.w.startRoutine();
+      expect(app.texto("#planTitle")).toContain("a medias");expect(salida(app,"#planov").length).toBe(1);
+      await Pruebas.tiempoReal(async()=>{salida(app,"#planov")[0].click();
+        await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"la hoja cerrada");});
+      expect([app.activa(),app.ev("curRoutine")]).toEqual(["routine","gym_tiron"]);expect(app.foto()).toEqual(antes);
       app.ev('copia={rp_history:"[]"}');app.w.openImport();expect(salida(app,"#planov").length).toBe(0);
       expect(app.$$("#planBody .btn.sec").map(txt)).toEqual(["Conservar lo de este teléfono"]);
       app.ev("copia=null");app.$("#planov").classList.remove("show");
