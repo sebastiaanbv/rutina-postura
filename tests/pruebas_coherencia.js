@@ -30,7 +30,7 @@
   escenario("Coherencia · el color significa algo (HU-61)",F.dueno,()=>{
     /* los sitios del ambar y del rojo: uno nuevo tiene que entrar aqui y en
        DISENO 1.3, o usar otro color */
-    const AMBAR=/^(\.gbtn\.rest|\.streak \.fl|\.setline(\.pop)?\.pr|\.prtag|\.toast\.pr \.ic|\.doneprs|\.doneok|\.ring\.rest|\.timer\.rest|\.prrow \.prv|\.planopt \.em\.rest|\.fcifras \.rec)/,
+    const AMBAR=/^(\.gbtn\.rest|\.streak \.fl|\.setline(\.pop)?\.pr|\.prtag|\.toast\.pr \.ic|\.doneprs|\.doneok|\.ring\.rest|\.prrow \.prv|\.planopt \.em\.rest|\.fcifras \.rec)/,
       ROJO=/^(\.minibtn\.danger|\.danger|\.toast \.ic\.borrado|\.gbtn\.fin\.rojo)$/;
     const malos=(app,token,si)=>[...new Set(reglas(app).filter(r=>token.test(r.txt)&&!/^:root/.test(r.sel))
       .flatMap(r=>r.sel.split(",").map(s=>s.trim())).filter(s=>!si.test(s)))];
@@ -75,8 +75,8 @@
       expect([...new Set([...s.matchAll(/var\((--[\w-]+)\)/g)].map(m=>m[1]).filter(v=>!hay.has(v)))]).toEqual([]);});
     test("ningún tamaño de letra ni radio escrito a mano",app=>{
       /* 2 y 3 px son los cuadritos del mapa de 12 semanas, menores que cualquier
-         token. El radio del foco es de su seccion (HU-59) */
-      const rs=reglas(app).filter(r=>!/:focus-visible/.test(r.sel));
+         token */
+      const rs=reglas(app);
       expect(rs.length).toBeGreaterThan(400);
       expect(rs.filter(r=>/(^|[ ;])font-size:\s*[\d.]+px/.test(r.txt)).map(r=>r.sel)).toEqual([]);
       const radio=r=>[...r.txt.matchAll(/border(?:-(?:top|bottom)-(?:left|right))?-radius:\s*([^;]+)/g)].map(m=>m[1]).join(" ");

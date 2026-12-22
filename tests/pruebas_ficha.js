@@ -261,11 +261,11 @@
         /* la ficha apilo una pagina y su cierre la quito */
         expect(n).toEqual({mas:1,menos:1});});}finally{app.w.history.scrollRestoration="auto";}});
 
-    test("Escape sin la ficha abierta no hace nada, y en otra hoja tampoco",async app=>{
+    /* hasta v46 Escape solo cerraba la ficha; desde HU-59, cualquier hoja (las demas, en pruebas_accesibilidad.js) */
+    test("Escape sin ninguna hoja abierta no hace nada, y en otra hoja la cierra a ella sola",async app=>{
       ir(app,F.dueno());const esc=()=>app.doc.body.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
       esc();await app.espera(80);expect(app.activa()).toBe("progress");
-      tab(app,"home");app.w.openPlan(0);esc();await app.espera(80);expect(hoja(app)).toBe(true);
-      app.w.closePlan();await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja del plan");expect(app.activa()).toBe("home");});
+      tab(app,"home");app.w.openPlan(0);oye(app);esc();await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja del plan");expect(app.activa()).toBe("home");});
 
     test("un toque doble en la fila abre una ficha, y en «Cerrar» no vuelve una pantalla más ni abre la de debajo",async app=>{
       ir(app,F.dueno());const f=filas(app)[0];await pasos(app,async n=>{

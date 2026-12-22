@@ -251,7 +251,7 @@
   /* ---- como era en v41: las cuatro funciones que leian el plan, tal cual ---- */
   const V41={
     planShort:'function(v){if(v==="rest")return "Descanso";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\\s+/i,"");}return "+";}',
-    renderWeek:'function(planShort){const p=loadPlan();let h=`<div class="wkhead"><div class="t">Tu semana</div></div><div class="week">`;'
+    renderWeek:'function(planShort){const p=loadPlan();let h=`<div class="wkhead"><h2 class="t">Tu semana</h2></div><div class="week">`;'
       +'for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v])cls.push("d-"+routColor(v));'
       +'const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):"plus";'
       +'h+=`<div class="${cls.join(" ")}" onclick="openPlan(${d})" role="button" tabindex="0" aria-label="Editar ${DOWLONG[d]}"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}'
