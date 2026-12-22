@@ -136,7 +136,7 @@
         stop_reason:"end_turn",usage:{input_tokens:1,output_tokens:1}};
     app.w.__iaFalsa={Anthropic:{},cliente:{messages:{create:crea},beta:{messages:{create:crea}}}};
     try{
-      tab(app,"settings");await mira("Ajustes, con el asistente");
+      app.ajuste();await mira("Ajustes, con el asistente");app.ajuste("asistente");app.$("#iaDetalle").open=true;await mira("Ajustes · asistente, con el detalle");
       app.w.openRoutine(o.rutina);expect(!!app.$("#iaDictarBox button")).toBe(true);await mira("Rutina, con el asistente");
       app.w.iaDictarAbrir();const t=app.$("#iaTexto");
       t.value="press de banca, tres series de 10 con 40 kilos, en la última podía hacer 1 más, y me molesta un poco el hombro derecho";
@@ -172,7 +172,7 @@
   async function tecnica(app,o,mira){const hoja="#iaov .ovcard",EX=app.ev("EX"),antes=Object.fromEntries(Object.keys(localStorage).map(c=>[c,localStorage.getItem(c)]));
     app.w.clearSess();app.reiniciarMemoria();app.w.openRoutine(o.rutina);
     const id=app.w.effList(o.rutina).filter(i=>!EX[i].custom).sort((a,b)=>EX[b].name.length-EX[a].name.length)[0];
-    app.w.startRoutine(id);app.ev("gInfoOpen=true;renderStep()");expect(!!app.$("#guided #iaPregBox button")).toBe(true);await mira("Guiado, con la pregunta");
+    app.w.startRoutine(id);app.ev("gInfoOpen=true");app.abreMas();expect(!!app.$("#masBody .exinfo[open] #iaPregBox button")).toBe(true);await mira("Más, con la pregunta","#masov .ovcard");
     app.w.iaPregAbrir(id);expect(app.ev("iaD.modo")).toBe("pregunta");await mira("Preguntar, vacía",hoja);
     app.ev("iaD.texto='Me molesta el hombro al bajar, ¿lo hago bien?';iaD.dolor=true;iaD.fase='pensando';iaPinta()");await mira("Preguntar, pensando",hoja);
     app.ev("iaD.fase='texto';iaD.error=IA_MSG.retencion;iaD.tipo='retencion';iaPinta()");await mira("Preguntar, con un aviso",hoja);
@@ -180,13 +180,13 @@
       {q:"Me molesta el hombro al bajar, ¿lo hago bien?",r:"Para este ejercicio por hoy o haz menos series, y consulta si sigue.",puntos:["Descansa antes de probar otra vez."],dolor:true}];
     app.ev("iaD.x.turnos=__tur.slice();iaD.texto='';iaD.dolor=false;iaD.error='';iaD.tipo=null;iaD.fase='ver';iaPinta()");expect(app.$$("#iaBody .iaprop").length).toBe(2);await mira("Preguntar, con las respuestas",hoja);
     app.ev("iaD.x.turnos.push({q:'¿Y mañana?',r:'',puntos:[],dolor:true});iaPinta()");expect(app.$("#iaTexto")).toBe(null);await mira("Preguntar, sin más por hoy",hoja);
-    app.w.__tur=undefined;app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await mira("Guiado, con las preguntas hechas");
+    app.w.__tur=undefined;app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.abreMas();await mira("Más, con las preguntas hechas","#masov .ovcard");await app.cierraMas();
     app.ev("iaPregs={};gInfoOpen=null");app.w.clearSess();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
 
   /* HU-06d: la tarjeta de Progreso con el boton, pensando, con dos propuestas y
      con una ya aplicada, si los datos dan para dos semanas de registros */
   async function revision(app,mira){
-    if(app.w.goalPref()==="salud"){tab(app,"settings");expect(!!app.$("#iaRevTog")).toBe(true);app.w.iaRevCambia();}
+    if(app.w.goalPref()==="salud"){app.ajuste("asistente");expect(!!app.$("#iaRevTog")).toBe(true);app.w.iaRevCambia();}
     if(!app.w.iaRevDias(app.w.loadLogs()))return;
     tab(app,"progress");expect(!!app.$("#iaRevCaja button")).toBe(true);await mira("Progreso, con la revisión");
     app.ev("iaR.fase='pensando';iaRevPinta()");await mira("Progreso, revisando");app.ev("iaR.fase='boton'");
@@ -211,7 +211,8 @@
      sustituido y dos ocultos, la hoja de cambio con el original excluido y
      Ajustes con la lista y con la oferta. Al acabar, los datos de antes */
   async function excluidos(app,o,mira){
-    app.$("#guided .exinfo").open=true;expect(app.texto("#guided .exinfo")).toContain("No volver a proponer");await mira("Ficha del ejercicio");
+    app.abreMas();app.$("#masBody .exinfo").open=true;expect(app.texto("#masBody .exinfo")).toContain("No volver a proponer");await mira("Ficha del ejercicio","#masov .ovcard");await app.cierraMas();
+    app.$("#guided .gver").click();expect(app.texto("#masTitle")).toBe("Cómo se hace");await mira("Cómo se hace, desde la figura","#masov .ovcard");await app.cierraMas();
     app.w.openExcluir("elevaciones_laterales");expect(app.$$("#swapBody .finlist .setline").length).toBeGreaterThan(2);await mira("No volver a proponer","#swapov .ovcard");
     app.$("#swapov").classList.remove("show");app.w.clearTimer();
     const datos=app.foto(),R=app.ev("ROUTINES")[o.rutina],sin=JSON.parse(JSON.stringify(datos));["rp_session","rp_checks","rp_excluidos"].forEach(k=>{delete sin[k];});
@@ -222,16 +223,18 @@
     expect([app.$$("#routine .expor").length,app.$$("#routine .ocufila").length]).toEqual([1,2]);await mira("Rutina, con excluidos");
     app.w.openSwap(o.rutina,cs.origin);expect(app.texto("#swapBody")).toContain("entre los que no haces");await mira("Cambiar ejercicio, con el original excluido","#swapov .ovcard");
     app.$("#swapov").classList.remove("show");
-    tab(app,"settings");expect(app.$$("#setNoHago .nohago").length).toBe(3);await mira("Ajustes, con ejercicios que no haces");
+    app.ajuste("nohago");expect(app.$$("#setNoHago .nohago").length).toBe(3);await mira("Ajustes, con ejercicios que no haces");
     app.$("#setNoHago .nohago button").click();await mira("Aviso de vuelve a tus rutinas","#toast");
     delete sin.rp_excluidos;sin.rp_history=JSON.stringify([{key:"gym_tiron",name:"Tirón",iso:"2026-01-05T12:00:00.000Z",date:"05/01/2026",time:"12:00"}]);
-    app.reiniciarMemoria();app.sembrar({__crudo:sin});app.w.renderSettings();expect(!!app.$("#ofertaVetos")).toBe(true);await mira("Ajustes, con la oferta");
+    app.reiniciarMemoria();app.sembrar({__crudo:sin});app.ajuste("nohago");expect(!!app.$("#ofertaVetos")).toBe(true);await mira("Ajustes, con la oferta");
     app.reiniciarMemoria();app.sembrar({__crudo:datos});app.w.openRoutine(o.rutina);app.w.startRoutine(o.cargado);}
   async function recorrido(app,o){
     const p=[],mira=async(que,sel)=>{await app.espera(40);const r=sel?app.$(sel):app.$(".view.active");
       if(!r)throw new Error("no se ve "+que);revisar(app,r).forEach(x=>p.push(que+" · "+x));};
     try{
       tab(app,"home");await mira("Inicio");await mira("Barra inferior","#nav");
+      /* HU-84: lo plegado de Inicio (la semana pasada, los grupos), abierto */
+      app.$$("#home details").forEach(d=>{d.open=true;});expect(app.$$("#routines details").length).toBeGreaterThan(1);await mira("Inicio, desplegado");
       /* la pantalla de primera vez (HU-58) sale con el telefono vacio: tal
          cual sale y con las dos respuestas, que en casa abren el campo de
          las mancuernas. Despues, los datos de este juego como estaban */
@@ -249,12 +252,15 @@
       tab(app,"home");app.w.openRoutine(o.rutina);await mira("Rutina");
       app.w.startRoutine(o.cargado);expect(app.ev("steps[stepi].id")).toBe(o.cargado);await mira("Guiado");
       /* HU-33: la nota de hoy con sus 120 caracteres, y lo que dice debajo antes de la primera serie */
-      const nh=app.$("#notaHoy");nh.value=("Asiento en 4, respaldo en la segunda muesca, agarre neutro y "+"codos".repeat(12)).slice(0,120);nh.dispatchEvent(new app.w.Event("input"));
-      expect(app.texto("#notaPie")).toContain("no se guarda");await mira("Guiado, con la nota de hoy");
+      const nh=app.abreMas().querySelector("#notaHoy");nh.value=("Asiento en 4, respaldo en la segunda muesca, agarre neutro y "+"codos".repeat(12)).slice(0,120);nh.dispatchEvent(new app.w.Event("input"));
+      expect(app.texto("#notaPie")).toContain("no se guarda");await mira("Más, con la nota de hoy","#masov .ovcard");
+      /* HU-83: la hoja con todo abierto */
+      app.$("#masBody .exinfo").open=true;const ci=app.$("#incchip");if(ci)ci.click();const gc=app.$("#masBody .last.tap");if(gc)gc.click();await mira("Más, con todo abierto","#masov .ovcard");await app.cierraMas();
       /* HU-24: la pastilla de la ultima vez en su caso mas largo, con el nombre de otra rutina */
-      const lg=app.leer("rp_logs"),otra=Object.assign({},lg);otra[o.cargado]=[{date:"2019-01-07",k:"postura_movilidad",sets:[{w:142.5,reps:12}]}];
-      app.w.jset("rp_logs",otra);app.w.renderStep();expect(app.texto("#guided .previo")).toContain("(en ");await mira("Guiado, la última vez en otra rutina");
-      app.w.jset("rp_logs",lg||{});app.w.renderStep();
+      const lg=app.leer("rp_logs"),otra=Object.assign({},lg);otra[o.cargado]=[{date:"2019-01-07",k:"postura_movilidad",sets:[{w:142.5,reps:12},{w:142.5,reps:12}]}];
+      const conOtra=async(raiz,que,sel)=>{app.w.jset("rp_logs",otra);app.w.renderStep();if(sel)app.abreMas();expect(app.texto(raiz+" .previo")).toContain("(en ");await mira(que,sel);
+        if(sel)await app.cierraMas();app.w.jset("rp_logs",lg||{});app.w.renderStep();};
+      await conOtra("#masBody","Más, la última vez en otra rutina","#masov .ovcard");
       /* el campo ocupa el sitio de la cifra: la mas larga que puede tener
          el peso cabe entera; una mas larga se desplaza dentro (lo mira el
          stepper) */
@@ -266,7 +272,7 @@
       app.w.guidedBack();expect(!!app.$("#guided .last.corrige")).toBe(true);await mira("Guiado, corrigiendo con la flecha");
       await app.espera(320);app.calma();app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       app.w.toast(app.w.ic("trophy","sm")+" Récord en Prensa inclinada: <b>142.5 kg × 12</b>");await mira("Aviso flotante","#toast");
-      app.w.skipRest();app.calma();await mira("Guiado, segunda serie");
+      app.w.skipRest();app.calma();await mira("Guiado, segunda serie");await conOtra("#guided","Guiado, la última vez en otra rutina");
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();
       expect(app.$$("#guided .setin").length).toBeGreaterThan(0);await mira("Guiado, corrigiendo una serie");
       app.w.renderStep(true);app.w.editExNote(o.cargado);await mira("Nota fija","#planov .ovcard");app.$("#planov").classList.remove("show");
@@ -280,6 +286,8 @@
       app.$("#guided .gcount").click();await mira("Lo que queda","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");
       app.w.pideDescartar();await mira("Hoja de finalizar, descartar","#finov .ovcard");app.$("#finov").classList.remove("show");
+      /* al final con pendientes (HU-65), con sus nombres enteros */
+      app.w.alFinal();expect(app.$$("#guided .finlist .setline").length).toBeGreaterThan(1);await mira("Lo que falta, al final");
       app.w.finish();await mira("Fin de la rutina");await comentarioFin(app,mira);
       tab(app,"history");
       const h=app.leer("rp_history");
@@ -297,7 +305,11 @@
       app.w.actElige("tipo","otra");app.w.actElige("int","intensa");app.$("#actMin").value="300";app.w.actGuarda();
       app.$("#planov").classList.remove("show");expect(app.$$("#histBody .actblock").length).toBe(1);await mira("Calendario, con una actividad");
       /* sin soltar la guarda de guardar la actividad, la pestaña no recibe el toque y se miraba Calendario */
-      app.ev("sordoT=-Infinity");tab(app,"progress");expect(app.activa()).toBe("progress");const pes=app.$("#progBody details.bwlist");if(pes)pes.open=true;await mira("Progreso");
+      app.ev("sordoT=-Infinity");tab(app,"progress");expect(app.activa()).toBe("progress");
+      /* cada vista, como sale y con todo desplegado (HU-81) */
+      for(const v of ["resumen","cuerpo","ejercicios"]){app.progreso(v);await mira("Progreso, "+v);
+        app.$$("#progBody details").forEach(d=>{d.open=true;});await mira("Progreso, "+v+", desplegado");}
+      app.reiniciarMemoria();app.progreso("ejercicios");
       /* HU-30: la lista entera, y la ficha de uno con peso y la de uno solo con visto */
       const mas=app.$("#ejHechos .vertodas");if(mas){mas.click();await mira("Progreso, con todos los ejercicios");}
       const LG=app.leer("rp_logs")||{},ids=Object.keys(LG).filter(id=>LG[id].length),series=id=>LG[id].filter(r=>(r.sets||[]).length);
@@ -305,7 +317,7 @@
         app.w.openFicha(app.$$("#ejHechos .prrow").find(f=>f.dataset.ex===id));await mira("Ficha de "+id,"#planov .ovcard");
         app.$("#planov").classList.remove("show");app.ev("fichaCierra()");}
       app.ev("ejTodos=false;sordoT=-Infinity");
-      tab(app,"settings");await mira("Ajustes");
+      for(const t of app.ajustes()){app.ajuste(t);await mira("Ajustes · "+t);}app.ajuste();await mira("Ajustes");
       await asistente(app,o,mira);
       tab(app,"home");app.w.openPlan(0);await mira("Hoja del plan","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openHoy();await mira("Hoja de otra rutina hoy","#planov .ovcard");app.$("#planov").classList.remove("show");
@@ -386,7 +398,7 @@
         app.w.openRoutine("gym_empuje");mira("Rutina");
         app.w.startRoutine("press_banca_db");mira("Guiado");
         expect(app.$$("#guided .sq").length).toBeGreaterThan(3);
-        tab(app,"settings");mira("Ajustes");}
+        app.ajustes().concat(null).forEach(t=>{app.ajuste(t);mira("Ajustes · "+(t||"lista"));});}
       finally{app.sembrar({});app.reiniciarMemoria();tab(app,"home");}
       expect(vistos).toBeGreaterThan(30);
       expect(malos).toEqual([]);
@@ -415,8 +427,8 @@
       try{
         const mide=que=>app.$$("input,select,textarea").filter(i=>i.getClientRects().length&&!/checkbox|file/.test(i.type))
           .forEach(i=>vistos.push([que+" "+(i.id||i.className||i.type),px(app,i)]));
-        tab(app,"settings");mide("Ajustes");
-        tab(app,"progress");mide("Progreso");
+        ["material","asistente","recordatorios"].forEach(t=>{app.ajuste(t);mide("Ajustes");});
+        tab(app,"progress");["resumen","ejercicios","cuerpo"].forEach(v=>{app.progreso(v).querySelectorAll("details").forEach(d=>{d.open=true;});mide("Progreso, "+v);});
         app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");app.w.editNum("w");mide("Guiado");app.w.renderStep();
         app.w.logSet();await app.espera(400);app.w.skipRest();app.$("#guided .setline .v").click();mide("Serie");
         app.w.openAddEx("gym_empuje");mide("Agregar");
@@ -434,7 +446,8 @@
          boton con la letra del navegador (13,33 px), se quedaria igual */
       const pantallas=[["Inicio",()=>tab(app,"home")],["Rutina",()=>app.w.openRoutine("gym_pierna")],
         ["Guiado",()=>app.w.startRoutine("prensa_inclinada")],["Calendario",()=>tab(app,"history")],
-        ["Progreso",()=>tab(app,"progress")],["Ajustes",()=>tab(app,"settings")]];
+        ["Progreso",()=>{tab(app,"progress");app.progreso("resumen");}],["Progreso, ejercicios",()=>app.progreso("ejercicios")],["Progreso, cuerpo",()=>app.progreso("cuerpo")],
+        ["Ajustes",()=>app.ajuste()]].concat(app.ajustes().map(t=>["Ajustes · "+t,()=>app.ajuste(t)]));
       const tamanos=()=>{const v=app.$(".view.active");return [...v.querySelectorAll("*"),...app.$$("#nav *")]
         .filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim()))
         .map(e=>[e.tagName.toLowerCase()+"."+[...e.classList].join(".")+" «"+e.textContent.trim().slice(0,20)+"»",px(app,e)]);};
@@ -453,7 +466,13 @@
           /* la letra es la del sistema, y cada equipo tiene la suya: se mide el exceso, y no el ancho exacto */
           const fin=Math.max.apply(null,app.$$("#nav .tab").map(b=>b.getBoundingClientRect().right)),
             t=app.$("#"+v+" .bar .ttl"),ttl=t?t.scrollWidth-t.clientWidth:0;
-          expect({v,barra:Math.max(0,Math.round(fin-320)),titulo:ttl}).toEqual({v,barra:0,titulo:0});}}
+          expect({v,barra:Math.max(0,Math.round(fin-320)),titulo:ttl}).toEqual({v,barra:0,titulo:0});}
+        /* con la letra del equipo y con una mas ancha: en unos cabia y en otros no */
+        for(const ls of ["","*{letter-spacing:.1em!important}","*{letter-spacing:.2em!important}"]){const st=app.doc.createElement("style");st.textContent=ls;app.doc.head.appendChild(st);
+          /* en la lista la tarjeta recorta lo que se sale: se mira cada nombre y cada valor */
+          try{app.ajuste();expect([ls,app.$$("#setBody .ajfila :is(.n,.v,.x)").filter(e=>e.getBoundingClientRect().right>e.closest(".ajfila").getBoundingClientRect().right-14).map(e=>e.textContent)]).toEqual([ls,[]]);
+            for(const t of app.ajustes()){app.ajuste(t);const h=app.$("#setBar h1"),d=app.doc.documentElement;
+            expect([ls,t,h.scrollWidth<=h.clientWidth,d.scrollWidth<=d.clientWidth]).toEqual([ls,t,true,true]);}}finally{st.remove();}}}
       finally{deVuelta(app);}});
     test("a 320 px y 200 % el título de la tarjeta de hoy cabe en ella, con cualquier rutina y en descanso",async app=>{
       const plan=app.w.loadPlan();
@@ -462,7 +481,7 @@
           const t=app.$("#todayCard .tt");if(t)expect({v,sale:Math.max(0,t.scrollWidth-t.clientWidth)}).toEqual({v,sale:0});}}
       finally{app.w.jset("rp_plan",plan);deVuelta(app);app.w.renderHome();}});
     test("las etiquetas de las curvas (SVG) crecen con la letra y su margen tambien",async app=>{
-      const curva=()=>{tab(app,"progress");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
+      const curva=()=>{tab(app,"progress");app.progreso("cuerpo");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
         return {h:parseFloat(s.getAttribute("height")),f:[...s.querySelectorAll("text")].map(t=>parseFloat(t.getAttribute("font-size")))};};
       const a=curva();
       await telefono(app,400,130);
@@ -777,7 +796,7 @@
         try{for(const ancho of [360,375,390,412])for(const pct of [100,115,130]){
             await telefono(app,ancho,pct);
             app.sembrar(F.dueno);app.reiniciarMemoria();app.w.openRoutine("gym_pierna");app.w.startRoutine("prensa_inclinada");
-            app.doc.getAnimations().forEach(a=>a.finish());
+            app.quieto();
             for(const [k,ini,cual,fin] of CASOS){const que=ancho+" px al "+pct+" %, "+(k==="w"?"peso":"reps")+" desde "+ini+" con "+(cual?"+":"−")+" "+(cual?"+":"−");
               app.w.editNum(k);const i=app.$("#numin");i.value=ini;i.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Enter"}));
               const boton=()=>app.$("#l"+k).parentElement.querySelectorAll(".sq")[cual];

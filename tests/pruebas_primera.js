@@ -11,7 +11,7 @@
   const tab=(app,v)=>{app.$('.nav .tab[data-v="'+v+'"]').click();};
   const puesta=app=>app.$("#bienvenida").classList.contains("show");
   const opcion=(app,c,v)=>app.$('#bienvenida .bvopt[data-c="'+c+'"][data-v="'+v+'"]');
-  const boton=(app,raiz,txt)=>app.$$(raiz+" button").find(b=>b.textContent.trim()===txt);
+  const boton=(app,raiz,txt)=>app.$$(raiz+" button").find(b=>(b.querySelector(".bvn")||b).textContent.trim()===txt);
   /* lo que hay bajo el dedo en el centro de el, despues de traerlo a la vista */
   function bajoElDedo(app,el){el.scrollIntoView({block:"center"});const r=el.getBoundingClientRect();
     return app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);}
@@ -92,8 +92,9 @@
       /* y el dedo ya llega a la barra */
       toca(app,app.$('#nav .tab[data-v="settings"]'));
       expect(app.activa()).toBe("settings");
-      expect(boton(app,"#setBody","Ganar músculo").getAttribute("aria-pressed")).toBe("true");
-      expect(boton(app,"#setBody","Gimnasio").getAttribute("aria-pressed")).toBe("true");
+      expect(["objetivo","material"].map(t=>app.texto('#setBody [data-t="'+t+'"] .v'))).toEqual(["Ganar músculo","Gimnasio"]);
+      app.ajuste("objetivo");expect(boton(app,"#setBody","Ganar músculo").getAttribute("aria-pressed")).toBe("true");
+      app.ajuste("material");expect(boton(app,"#setBody","Gimnasio").getAttribute("aria-pressed")).toBe("true");
       expect(boton(app,"#setBody","En casa").getAttribute("aria-pressed")).toBe("false");
       expect(app.$("#pesosDB").value).toBe("");
       tab(app,"home");});
@@ -111,9 +112,8 @@
       expect(app.texto("#todayCard .tt")).toBe(app.ev("ROUTINES.salud_fuerza_a.name"));
       expect(app.$("#stPost").hidden).toBe(false);
       expect(app.w.availDB("press_hombro_db","salud_fuerza_a")).toEqual([1,2.5,3]);
-      tab(app,"settings");
-      expect(app.$("#pesosDB").value).toBe("1 2.5 3");
-      expect(boton(app,"#setBody","Salud y mantenimiento").getAttribute("aria-pressed")).toBe("true");
+      app.ajuste("objetivo");expect(boton(app,"#setBody","Salud y mantenimiento").getAttribute("aria-pressed")).toBe("true");
+      app.ajuste("material");expect(app.$("#pesosDB").value).toBe("1 2.5 3");
       expect(boton(app,"#setBody","En casa").getAttribute("aria-pressed")).toBe("true");
       tab(app,"home");});
 
@@ -272,7 +272,7 @@
       app.reiniciarMemoria();});
     test("en Ajustes: lo que no se entiende no toca la lista, avisa y se queda en el campo; «2,5» guarda 2,5 kg; vacío quita la lista",async app=>{
       await app.arrancar({rp_prefs:{goal:"salud",material:"casa",pesosDB:[1,2,3]}});
-      tab(app,"settings");
+      app.ajuste("material");
       for(const txt of ["abc","1-2-3","1,5,2,5"]){app.$("#pesosDB").value=txt;app.w.savePesosDB();
         expect({[txt]:app.leer("rp_prefs").pesosDB}).toEqual({[txt]:[1,2,3]});
         expect({[txt]:aviso(app)}).toEqual({[txt]:true});
@@ -343,7 +343,7 @@
     function historial(app){const D=F.dueno();D.rp_bw=D.rp_bw.map(x=>({date:x.date,kg:72}));
       ["rp_prefs","rp_plan"].forEach(k=>delete D[k]);
       Object.keys(D).forEach(k=>localStorage.setItem(k,JSON.stringify(D[k])));}
-    const noOk=app=>app.$$("#progBody .mfill").filter(i=>!i.classList.contains("ok")).length;
+    const noOk=app=>app.$$("#musTodos .mfill").filter(i=>!i.classList.contains("ok")).length;
     test("salud elegida al empezar: Progreso mide con las metas de salud y no habla de masa; cambiada a masa en Ajustes, al revés",async app=>{
       await app.arrancar(F.vacio);
       toca(app,opcion(app,"goal","salud"));toca(app,opcion(app,"material","gimnasio"));toca(app,app.$("#bvGo"));
@@ -354,15 +354,14 @@
       expect(Math.abs(app.w.bwRate(app.w.loadBW()).kgw)<=0.05).toBe(true);
       tab(app,"progress");
       expect(app.texto("#progBody .hverd")).toBe("Tu fuerza sube con el peso estable: justo lo que buscas.");
-      expect(app.texto("#progBody")).not.toMatch(/masa|comida/i);
-      expect(app.texto("#progBody")).toContain("Peso estable: justo lo que busca el mantenimiento.");
+      const todo=app.progresoEntero().textContent;expect(todo).not.toMatch(/masa|comida/i);
+      expect(todo).toContain("Peso estable: justo lo que busca el mantenimiento.");
       expect(app.w.muscGoal()).toEqual(app.ev("MUSCGOAL_SALUD"));
       const conSalud=noOk(app);
       tab(app,"home");expect(app.$("#stPost").hidden).toBe(false);
       /* cambiar despues en Ajustes, cuya ayuda dice tambien que cambia la
          propuesta de cada ejercicio (HU-16: subir mas despacio, freno, paron) */
-      tab(app,"settings");
-      const ayuda=app.$$("#setBody .field").find(f=>(f.querySelector(".fl")||{}).textContent==="Tu objetivo").querySelector(".fh").textContent;
+      app.ajuste("objetivo");const ayuda=app.texto("#setBody .ajnota");
       expect(ayuda).toMatch(/propone subir/);
       toca(app,boton(app,"#setBody","Ganar músculo"));
       expect(app.leer("rp_prefs")).toEqual({goal:"masa",material:"gimnasio"});
@@ -404,7 +403,7 @@
       toca(app,opcion(app,"goal","salud"));toca(app,opcion(app,"material","casa"));
       app.$("#bvPesos").value="1 2 3";toca(app,app.$("#bvGo"));
       /* y cambiado despues en Ajustes */
-      tab(app,"settings");toca(app,boton(app,"#setBody","Gimnasio"));
+      app.ajuste("material");toca(app,boton(app,"#setBody","Gimnasio"));
       const elegido={goal:"salud",material:"gimnasio",pesosDB:[1,2,3]};
       expect(app.leer("rp_prefs")).toEqual(elegido);
       const texto=await exportar(app),data=JSON.parse(texto);
@@ -417,9 +416,8 @@
       expect(puesta(app)).toBe(false);
       expect(app.foto()).toEqual(data.store);
       expect(app.leer("rp_prefs")).toEqual(elegido);
-      tab(app,"settings");
-      expect(boton(app,"#setBody","Salud y mantenimiento").getAttribute("aria-pressed")).toBe("true");
-      expect(boton(app,"#setBody","Gimnasio").getAttribute("aria-pressed")).toBe("true");
+      app.ajuste("objetivo");expect(boton(app,"#setBody","Salud y mantenimiento").getAttribute("aria-pressed")).toBe("true");
+      app.ajuste("material");expect(boton(app,"#setBody","Gimnasio").getAttribute("aria-pressed")).toBe("true");
       expect(app.$("#pesosDB").value).toBe("1 2 3");
       tab(app,"home");
       expect(app.texto("#todayCard .tt")).toBe(app.ev("ROUTINES.gym_empuje.name"));

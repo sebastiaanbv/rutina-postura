@@ -65,7 +65,7 @@
       TEMAS.forEach(t=>enTema(app,t,()=>expect([t,de("",""),de(" pr",""),de(""," borrado")]).toEqual(
         [t,tono(app,"--hero-accent"),tono(app,"--energy-hero"),tono(app,"--danger-hero")])));});
     test("en Ajustes, añadir una hora no compite con el primario",app=>{
-      abre(app,"settings");const b=app.$("#settings .addrow button");
+      app.ajuste("recordatorios");const b=app.$("#settings .addrow button");
       expect(css(app,b).backgroundColor).not.toBe(tono(app,"--primary"));});
     test("el icono de una opción sin familia va en su tinta, no en la del texto",app=>{
       TEMAS.forEach(t=>enTema(app,t,()=>pieza(app,'<div class="planopt"><span class="em"></span></div>',e=>
@@ -91,19 +91,24 @@
       const lados=el=>{const s=css(app,el);return ["Top","Right","Bottom","Left"].map(l=>s["border"+l+"Width"]).join(" ");};
       TEMAS.forEach(t=>enTema(app,t,()=>{
         const filo=tono(app,"--hairline");if(t==="dark")expect(filo).toBe(tono(app,"--line"));
-        ["rcard","recap","streak","week","rlist","exgroup","dayblock","chartcard","cal"].forEach(c=>pieza(app,'<div class="'+c+'"></div>',e=>
+        ["rcard","semcard","rlist","exgroup","dayblock","chartcard","cal"].forEach(c=>pieza(app,'<div class="'+c+'"></div>',e=>
           expect([t,c,lados(e),css(app,e).borderLeftColor]).toEqual([t,c,"1px 1px 1px 1px",filo])));
         const filas=(html,...bordes)=>pieza(app,html,e=>expect([t,html,...[...e.children].map(lados)]).toEqual([t,html,...bordes]));
         filas('<div class="rlist"><button class="rcard"></button><button class="rcard"></button></div>',"0px 0px 0px 0px","1px 0px 0px 0px");
+        /* la racha, el riel y el resumen son filas de la tarjeta de la semana (HU-84) */
+        filas('<div class="semcard"><div class="streak"></div><div class="week"></div><div class="recap"></div></div>',"0px 0px 0px 0px","1px 0px 0px 0px","1px 0px 0px 0px");
         filas('<div class="week"><div class="day"></div><div class="day"></div></div>',"0px 0px 0px 0px","0px 0px 0px 1px");
         filas('<div class="exgroup"><div class="blockt"></div><div class="ex"></div></div>',"0px 0px 1px 0px","1px 0px 0px 0px");
         filas('<div class="dayblock"><div class="hitem"></div><div class="daydet"></div></div>',"0px 0px 0px 0px","1px 0px 0px 0px");}));});
     test("los títulos de sección empiezan donde empieza su tarjeta: un solo margen lateral",app=>{
-      [["home","#routines .grouptitle"],["progress","#progBody .grouptitle"],["settings","#settings .grouptitle"]].forEach(([v,s])=>{abre(app,v);
-        const l=app.$$(s).filter(x=>x.offsetParent&&x.nextElementSibling);expect([v,l.length>0]).toEqual([v,true]);
+      [["home","#routines .grouptitle"],["progress","#progBody .grouptitle"],["settings","#settings .grouptitle"],["material","#settings .grouptitle"],["asistente","#settings .grouptitle"]].forEach(([v,s])=>{
+        if(app.$("#"+v))abre(app,v);else app.ajuste(v);
+        (v==="progress"?["resumen","ejercicios","cuerpo"]:[v]).forEach(q=>{if(q!==v)app.progreso(q);
+        /* dentro de una tarjeta el rotulo es de su fila, no de una seccion */
+        const l=app.$$(s).filter(x=>x.offsetParent&&x.nextElementSibling&&!(v==="progress"&&x.closest(".chartcard")));expect([q,l.length>0]).toEqual([q,true]);
         l.forEach(g=>{const n=g.nextElementSibling.getBoundingClientRect();if(!n.width)return;
           const d=Math.abs(g.getBoundingClientRect().left-n.left);
-          expect([v,g.textContent.trim(),d<=1]).toEqual([v,g.textContent.trim(),true]);});});});
+          expect([q,g.textContent.trim(),d<=1]).toEqual([q,g.textContent.trim(),true]);});});});});
     test("todas las semanas del calendario miden lo mismo, también la que empieza con huecos",app=>{
       abre(app,"history");
       try{[[2026,10],[2026,11],[2027,7]].forEach(([y,m])=>{app.ev("calY="+y+";calM="+m);app.w.renderHistory();
@@ -115,9 +120,11 @@
       }finally{app.ev("calY=calM=calSel=null");}});
     test("la nota de un bloque no se pega a su cabecera",app=>{
       app.w.openRoutine("gym_empuje");
-      const l=app.$$("#routine .exgroup > .last");expect(l.length).toBeGreaterThan(0);
-      l.forEach(n=>{const s=css(app,n);expect(n.getBoundingClientRect().top-n.previousElementSibling.getBoundingClientRect().bottom>=parseFloat(s.marginBottom)).toBe(true);
-        expect(parseFloat(s.marginTop)).toBeGreaterThan(0);});});
+      const l=app.$$("#routine .exgroup > .bnota");expect(l.length).toBeGreaterThan(0);
+      l.forEach(n=>{const s=css(app,n),t=app.doc.createRange();t.selectNodeContents(n);
+        /* del texto a la cabecera, al menos lo mismo que al filo de abajo */
+        expect(t.getBoundingClientRect().top-n.previousElementSibling.getBoundingClientRect().bottom>=parseFloat(s.paddingBottom)).toBe(true);
+        expect(parseFloat(s.paddingTop)).toBeGreaterThan(0);});});
   });
 
   escenario("Coherencia · las cifras se escriben igual en todas partes (HU-61)",F.dueno,()=>{
@@ -132,7 +139,7 @@
       const h=app.w.consejo("gym_pierna",id);expect(h).toContain("70\u00a0%");expect(h).not.toContain("70 %");});
     ["dueno","madre","dosAnos"].forEach(j=>test("Progreso, con los datos de «"+j+"»: ningún % pegado a su cifra",app=>{
       app.reiniciarMemoria();app.sembrar(F[j]);abre(app,"progress");
-      const t=app.texto("#progBody");if(j!=="madre")expect(t).toMatch(/\d %/);
+      const t=app.progresoEntero().textContent.replace(/\s+/g," ");if(j!=="madre")expect(t).toMatch(/\d %/);
       expect((t.match(PEGADO)||[""])[0]).toBe("");}));
     test("los textos escritos en el código, también (los porqués de la propuesta, Estancado)",async()=>{
       const s=(await fuente()).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<style>[\s\S]*?<\/style>/,"");

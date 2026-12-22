@@ -17,10 +17,10 @@
     h.pushState=function(){n.mas++;return app.w.History.prototype.pushState.apply(h,arguments);};
     h.back=function(){n.menos++;return app.w.History.prototype.back.call(h);};
     try{await fn(n);}finally{delete h.pushState;delete h.back;}}
-  /* Progreso recien pintado con estos datos */
-  function ir(app,D){if(hoja(app)){app.$("#planov").classList.remove("show");app.ev("fichaCierra()");}
+  /* Progreso recien pintado con estos datos, en Ejercicios si no se dice otra vista (HU-81) */
+  function ir(app,D,v){if(hoja(app)){app.$("#planov").classList.remove("show");app.ev("fichaCierra()");}
     app.reiniciarMemoria();oye(app);app.ev("ejTodos=false");app.sembrar(D);app.ev("mergeCustom()");
-    tab(app,"settings");tab(app,"progress");}
+    tab(app,"settings");tab(app,"progress");app.progreso(v||"ejercicios");}
   /* la lista entera y la ficha de ese ejercicio, tocando como la persona */
   function abre(app,id){if(!fila(app,id)){app.$("#ejHechos .vertodas").click();oye(app);}
     fila(app,id).click();oye(app);expect(hoja(app)).toBe(true);}
@@ -203,9 +203,10 @@
   escenario("Ficha · abrir y cerrar (HU-30)",F.dueno,()=>{
     test("las filas de la lista, de «Récords recientes» y de «Estancado» abren la ficha con el dedo, Enter y Espacio",async app=>{
       ir(app,F.dueno());
-      const bloque=t=>{const g=app.$$("#progBody .grouptitle").find(x=>txt(x)===t);return Array.from(g.nextElementSibling.querySelectorAll(".prrow"));};
+      const bloque=t=>Array.from(app.$("#"+t).querySelectorAll(".prrow"));
       const EX=app.ev("EX");
-      for(const t of ["Récords recientes","Estancado","Tus ejercicios hechos"]){
+      for(const [t,v] of [["pgRecords","ejercicios"],["pgAhora","resumen"],["pgSobrecarga","ejercicios"],["ejHechos","ejercicios"]]){app.progreso(v);
+        app.$$("#progBody details").forEach(d=>{d.open=true;});
         expect(bloque(t).length).toBeGreaterThan(0);
         bloque(t).forEach(f=>{expect([f.getAttribute("role"),f.getAttribute("tabindex"),f.getAttribute("aria-haspopup")]).toEqual(["button","0","dialog"]);});
         for(const como of ["toque","Enter"," "]){const f=bloque(t)[0],nom=EX[f.dataset.ex].name;
@@ -216,8 +217,8 @@
 
     test("el consejo de «Estancado» no remite a la ficha: dice dónde se cambia el ejercicio, y la ficha no lleva controles que cambien nada",app=>{
       ir(app,F.dueno());
-      const g=app.$$("#progBody .grouptitle").find(x=>txt(x)==="Estancado"),c=txt(g.nextElementSibling.querySelector(".callout"));
-      expect(c).not.toContain("ficha");expect(c).toContain("al entrenar, con «Cambiar ejercicio» en su serie");
+      const c=txt(app.progreso("resumen").querySelector("#pgAhora .callout"));
+      expect(c).not.toContain("ficha");expect(c).toContain("al entrenar, con «Cambiar ejercicio» en su serie");app.progreso("ejercicios");
       abre(app,"press_banca_db");
       expect(app.$$("#planov button, #planov [role=button], #planov input").filter(b=>!b.classList.contains("mchip")).map(b=>txt(b)||b.getAttribute("aria-label"))).toEqual(["Cerrar","Cerrar"]);});
 
@@ -345,25 +346,25 @@
       /* con una sesion en total no hay curva que elegir */
       ir(app,masa({[PB]:[reg(2,[22,10])]}));abre(app,PB);expect(bot(app,s)).toHaveLength(0);expect(aviso()).toBe("Registra otra sesión y aparecerá la curva.");await cierra(app);});
     test("la ficha y el peso corporal comparten el periodo: elegir en una cambia la otra, y lo tecleado en el peso no se pierde",async app=>{
-      ir(app,masa(L(),{rp_bw:BW()}));const p="#bwcurva";
+      ir(app,masa(L(),{rp_bw:BW()}),"cuerpo");const p="#bwcurva";
       expect([marcado(app,p),puntos(app,p),fechas(app,p)]).toEqual(["true,false,false",7,[dia(60),dia(0)]]);
       app.$("#bwin").value="71.5";bot(app,p)[1].focus();bot(app,p)[1].click();
       expect([marcado(app,p),puntos(app,p)]).toEqual(["false,true,false",10]);expect(app.doc.activeElement===bot(app,p)[1]).toBe(true);expect(app.$("#bwin").value).toBe("71.5");
-      abre(app,PB);expect(marcado(app,"#planBody")).toBe("false,true,false");
+      app.progreso("ejercicios");abre(app,PB);expect(marcado(app,"#planBody")).toBe("false,true,false");
       const c=bot(app,"#planBody")[2];c.focus();c.click();
-      expect(app.doc.activeElement===bot(app,"#planBody")[2]).toBe(true);
-      expect([marcado(app,p),puntos(app,p),fechas(app,p)]).toEqual(["false,false,true",11,[dia(420),dia(0)]]);await cierra(app);
+      expect(app.doc.activeElement===bot(app,"#planBody")[2]).toBe(true);await cierra(app);
+      app.progreso("cuerpo");expect([marcado(app,p),puntos(app,p),fechas(app,p)]).toEqual(["false,false,true",11,[dia(420),dia(0)]]);
       expect(app.leer("rp_bw")).toEqual(BW());});
     test("el peso: la media de 7 días de cada pesaje, y con más de 60 puntos uno por semana",app=>{
-      const l=[];for(let n=80;n>=0;n--)l.push([n,70+((n*7)%10)/10]);ir(app,masa({},{rp_bw:pesos(l)}));
+      const l=[];for(let n=80;n>=0;n--)l.push([n,70+((n*7)%10)/10]);ir(app,masa({},{rp_bw:pesos(l)}),"cuerpo");
       const n=puntos(app,"#bwcurva");expect(n>=11&&n<=13).toBe(true);expect(txt(app.$("#bwcurva"))).toContain("Un punto por semana: el más alto.");
-      ir(app,masa({},{rp_bw:pesos(l.slice(-50))}));expect(puntos(app,"#bwcurva")).toBe(48);expect(txt(app.$("#bwcurva"))).not.toContain("por semana");
+      ir(app,masa({},{rp_bw:pesos(l.slice(-50))}),"cuerpo");expect(puntos(app,"#bwcurva")).toBe(48);expect(txt(app.$("#bwcurva"))).not.toContain("por semana");
       /* todas las medias de estos diez dias son la misma cifra: 70 y 73 a partes iguales no salen nunca sueltas */
       const y=app.w.curvaPeso(pesos([[3,70],[2,71],[1,72],[0,73]]).map(x=>x));expect(y).toContain("71,5 kg");expect(y).toContain("71 kg");expect(y).not.toContain("73 kg");
       /* con pocos pesajes no hay curva, ni botones */
-      ir(app,masa({},{rp_bw:pesos([[1,70],[0,71]])}));expect(!!app.$("#bwcurva")).toBe(false);});
+      ir(app,masa({},{rp_bw:pesos([[1,70],[0,71]])}),"cuerpo");expect(!!app.$("#bwcurva")).toBe(false);});
     test("en el guiado es la misma curva, y el foco sigue en su botón",app=>{
-      ir(app,masa(L()));app.w.openRoutine("gym_empuje");app.w.startRoutine(PB);app.w.toggleGChart(PB);const s="#gchart";
+      ir(app,masa(L()));app.w.openRoutine("gym_empuje");app.w.startRoutine(PB);app.abreMas().querySelector(".last.tap").click();const s="#masBody #gchart";
       expect([marcado(app,s),puntos(app,s)]).toEqual(["true,false,false",3]);bot(app,s)[2].focus();bot(app,s)[2].click();
       expect([marcado(app,s),puntos(app,s)]).toEqual(["false,false,true",6]);expect(app.doc.activeElement===bot(app,s)[2]).toBe(true);
       const m=app.$(s+" .mchip");m.focus();m.click();expect(app.doc.activeElement===app.$(s+" .mchip.on")).toBe(true);app.reiniciarMemoria();});
@@ -381,7 +382,8 @@
         const id=Object.keys(D.rp_logs).find(x=>conSeries(D.rp_logs[x]).length>2);abre(app,id);
         expect(marcado(app,"#planBody")).toBe("true,false,false");expect(cuerpo(app)).not.toMatch(/undefined|NaN|null|Infinity/);expect(app.foto()).toEqual(antes);await cierra(app);}
       for(const r of [7,"<img src=x>",{a:1}]){ir(app,masa(L(),{rp_prefs:{goal:"masa",chartRange:r},rp_bw:BW()}));abre(app,PB);
-        expect([marcado(app,"#planBody"),marcado(app,"#bwcurva"),app.$$("#planBody img").length]).toEqual(["true,false,false","true,false,false",0]);await cierra(app);}});
+        expect([marcado(app,"#planBody"),app.$$("#planBody img").length]).toEqual(["true,false,false",0]);await cierra(app);
+        app.progreso("cuerpo");expect(marcado(app,"#bwcurva")).toBe("true,false,false");}});
   });
 
   escenario("Ficha · 320 px con la letra al 200 % (HU-30)",F.dueno,()=>{

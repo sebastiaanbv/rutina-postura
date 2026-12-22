@@ -23,7 +23,8 @@
     await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("stepi")!==i,3000,"el descanso o el paso siguiente");if(app.$("#guided .ring.rest"))app.w.skipRest();};
   const hoja=app=>app.$("#swapov").classList.contains("show"),sinHoja=app=>app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
   /* desde la ficha del ejercicio de ahora: abre la hoja y acepta; devuelve lo que decia */
-  const excluye=async app=>{await app.espera(320);const d=app.$("#guided .exinfo");d.open=true;boton(app,NO,"#guided .exinfo").click();
+  const ficha=app=>{app.abreMas();app.$("#masBody .exinfo").open=true;return boton(app,NO,"#masBody .exinfo");};
+  const excluye=async app=>{await app.espera(320);ficha(app).click();expect(app.$("#masov.show")).toBe(null);
     expect(hoja(app)).toBe(true);await app.espera(320);const t=txt(app.$("#swapBody")),b=boton(app,NO,"#swapBody");if(!b)throw new Error("no se puede excluir: "+t);
     b.click();await sinHoja(app);await app.hasta(()=>app.$("#toast .tact"),3000,"el aviso con Deshacer");await app.espera(620);return t;};
   const deshaz=async app=>{await app.espera(620);expect(!!app.$("#toast.show .tact")).toBe(true);app.$("#toast .tact").click();await app.espera(620);};
@@ -209,7 +210,7 @@
       [F.dueno,madre,F.sinCerrar,F.vacio].forEach((f,i)=>{siembra(app,f);
         TODAS(app).forEach(k=>{expect([i,k,ids(app,k)]).toEqual([i,k,deV35(app,k)]);expect(ocultos(app,k)).toEqual([]);
           app.w.openRoutine(k);expect(app.$("#routine .ocultos")).toBe(null);expect(app.$("#routine .expor")).toBe(null);});
-        ["home","history","progress","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect(app.activa()).toBe(v);});
+        ["home","history","progress","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();if(v==="progress")app.progresoEntero();expect(app.activa()).toBe(v);});
         expect(app.leer("rp_excluidos")).toBe(null);});
       app.reiniciarMemoria();});
     test("una lista dañada o con ids que no existen no rompe nada y no se pierde",app=>{
@@ -221,7 +222,7 @@
     test("lo guardado en «No proponer» es la misma lista: se aplica igual, sale en Ajustes y volver a incluirlo lo quita de los dos sitios",app=>{
       const D=F.dueno();D.rp_prefs.evitar=[RM,"no_existe",7];siembra(app,D,lista("curl_barra"));
       expect(ids(app,T)).toContain(RP);expect(ids(app,T)).not.toContain(RM);expect(ids(app,T)).not.toContain("curl_barra");
-      app.w.renderSettings();expect(app.$$("#setNoHago .nohago").map(f=>f.dataset.ex).sort()).toEqual(["curl_barra",RM]);
+      app.ajuste("nohago");expect(app.$$("#setNoHago .nohago").map(f=>f.dataset.ex).sort()).toEqual(["curl_barra",RM]);
       app.w.jset("rp_excluidos",Object.assign(app.leer("rp_excluidos"),lista(RM)));
       app.w.incluir(RM);expect(ids(app,T)).toContain(RM);
       expect(app.leer("rp_prefs")).toEqual(Object.assign({},D.rp_prefs,{evitar:["no_existe"]}));expect(Object.keys(app.leer("rp_excluidos"))).toEqual(["curl_barra"]);
@@ -252,10 +253,10 @@
       const d=app.foto(),s=JSON.parse(d.rp_session),a=JSON.parse(f.rp_session);[s,a].forEach(x=>{delete x.lastAt;});expect(s).toEqual(a);
       delete d.rp_session;delete f.rp_session;expect(d).toEqual(f);app.reiniciarMemoria();});
     test("un toque doble en el botón, en la hoja o en aceptar no hace nada más, y cancelar no cambia nada",async app=>{
-      abre(app,F.dueno,T,RM);const f=app.foto();await app.espera(320);app.$("#guided .exinfo").open=true;boton(app,NO,"#guided .exinfo").click();
+      abre(app,F.dueno,T,RM);const f=app.foto();await app.espera(320);ficha(app).click();
       boton(app,NO,"#swapBody").click();expect(app.foto()).toEqual(f);
       await app.espera(320);boton(app,"Cancelar","#swapBody").click();await sinHoja(app);expect(app.foto()).toEqual(f);expect(paso(app)).toEqual([RM,1]);
-      await app.espera(320);boton(app,NO,"#guided .exinfo").click();await app.espera(320);const b=boton(app,NO,"#swapBody");b.click();b.click();
+      await app.espera(320);ficha(app).click();await app.espera(320);const b=boton(app,NO,"#swapBody");b.click();b.click();
       await sinHoja(app);await app.hasta(()=>app.$("#toast .tact"),3000,"el aviso");app.$("#toast .tact").click();app.$("#guided .gbtn.go").click();
       expect(Object.keys(app.leer("rp_excluidos"))).toEqual([RM]);expect(app.leer("rp_session")).toBe(null);expect(paso(app)).toEqual([RP,1]);app.reiniciarMemoria();});
     test("con series ya hechas hoy: se quedan a la vista, hechas, y se guardan en su ejercicio; el que ocupa su sitio se pide aparte",async app=>{
@@ -268,7 +269,7 @@
       expect(txt(fila(app,RM))).toContain("excluido");expect(fila(app,RM).querySelector(".chip:not(.tiny)")).toBe(null);
       /* recargar no cambia nada; en su paso solo se corrigen */
       app.reiniciarMemoria();app.w.resumeGuided(T);expect(paso(app)).toEqual([RP,2]);app.w.openRoutine(T);
-      app.w.startRoutine(RM);expect(paso(app)[0]).toBe(RM);expect(txt(app.$("#guided"))).toContain("estas series se quedan aquí");expect(boton(app,NO,"#guided .exinfo")).toBe(undefined);
+      app.w.startRoutine(RM);expect(paso(app)[0]).toBe(RM);expect(txt(app.$("#guided"))).toContain("estas series se quedan aquí");expect(!!app.mas(".exinfo")).toBe(true);expect(app.mas(".nopro")).toBe(null);
       app.w.finish();const L=app.leer("rp_logs");
       expect(L[RM]).toHaveLength(n0+1);expect(L[RM].slice(-1)[0].sets.map(x=>x.reps)).toEqual([10,9]);expect(L[RP].slice(-1)[0].sets).toHaveLength(1);
       expect(app.leer("rp_history")[0].ids.slice().sort()).toEqual([RM,RP].sort());app.reiniciarMemoria();});
@@ -342,7 +343,7 @@
       const l=ids(app,E);expect(l.filter(x=>x===PB||x==="pec_deck").sort()).toEqual(["pec_deck",PB].sort());expect(new Set(l).size).toBe(l.length);
       app.w.finish();const L=app.leer("rp_logs");expect([L[PB].slice(-1)[0].sets.length,L.pec_deck.slice(-1)[0].sets.length]).toEqual([1,1]);app.reiniciarMemoria();});
     test("convive con dejarlo para el final (HU-22): el que ocupa su sitio sigue al final, y al deshacer vuelve el suyo",async app=>{
-      abre(app,F.dueno,T,"jalon_pecho");await registra(app,50,10);app.w.startRoutine(RM);await app.espera(320);boton(app,"Dejar para después").click();
+      abre(app,F.dueno,T,"jalon_pecho");await registra(app,50,10);app.w.startRoutine(RM);await app.espera(320);app.abreMas();boton(app,"Dejar para después","#masBody").click();await app.espera(60);
       const l=ids(app,T);expect(l[l.length-1]).toBe(RM);
       app.w.startRoutine(RM);await excluye(app);expect(ids(app,T)).toEqual(l.map(x=>x===RM?RP:x));
       await deshaz(app);expect(ids(app,T)).toEqual(l);app.reiniciarMemoria();});
@@ -385,8 +386,11 @@
         expect([hechas,v35,paso(app)]).toEqual([hechas,v35,[sig,1]]);expect(reps(app,RDB)).toHaveLength(hechas);}
       app.reiniciarMemoria();});
     test("al aceptar, el ejercicio nuevo sale desde arriba, aunque la página estuviera desplazada",async app=>{
-      abre(app,F.dueno,T,RM);await app.espera(320);app.$("#guided .exinfo").open=true;app.w.scrollTo(0,app.doc.documentElement.scrollHeight);
-      await app.espera(60);expect(app.w.scrollY).toBeGreaterThan(100);await excluye(app);expect(paso(app)[0]).toBe(RP);expect(app.w.scrollY).toBe(0);app.reiniciarMemoria();});
+      /* la serie cabe entera en un telefono normal (HU-83): solo se desplaza en uno bajo */
+      const fr=app.frame.style,alto=fr.height;
+      try{fr.height="420px";abre(app,F.dueno,T,RM);await app.espera(320);app.w.scrollTo(0,app.doc.documentElement.scrollHeight);
+        await app.espera(60);expect(app.w.scrollY).toBeGreaterThan(100);await excluye(app);expect(paso(app)[0]).toBe(RP);expect(app.w.scrollY).toBe(0);}
+      finally{fr.height=alto;}app.reiniciarMemoria();});
   });
 
   escenario("Ejercicios que no haces · nunca una rutina vacía (HU-18)",F.dueno,()=>{
@@ -413,11 +417,11 @@
   });
 
   escenario("Ejercicios que no haces · Ajustes, oferta, copia y asistente (HU-18)",F.dueno,()=>{
-    const ajustes=app=>{app.$('.nav .tab[data-v="settings"]').click();return app.$("#setNoHago");};
+    const ajustes=app=>{app.ajuste("nohago");return app.$("#setNoHago");};
     test("Ajustes lista los que no haces y cada uno se vuelve a incluir; sin ninguno, dice cómo se excluye",async app=>{
       siembra(app,F.dueno,{});expect(txt(ajustes(app))).toContain("Ninguno. Para quitar uno");expect(app.$$("#setNoHago button")).toHaveLength(0);
       siembra(app,F.dueno,lista(RM,"curl_barra","no_existe"));ajustes(app);expect(app.$$("#setNoHago .nohago")).toHaveLength(2);
-      app.$('#setNoHago .nohago[data-ex="'+RM+'"] button').click();
+      const b=app.$('#setNoHago .nohago[data-ex="'+RM+'"] button');b.focus();b.click();
       expect(Object.keys(app.leer("rp_excluidos"))).toEqual(["curl_barra","no_existe"]);expect(app.$$("#setNoHago .nohago").map(f=>f.dataset.ex)).toEqual(["curl_barra"]);
       expect(ids(app,T)).toContain(RM);expect(app.doc.activeElement.id).toBe("setNoHago");
       /* el segundo toque de un toque doble cae en el de debajo, y no lo incluye */
@@ -464,7 +468,7 @@
       const D=siembra(app,F.dueno);const antes=app.foto();
       app.w.excluir(["press_hombro_db"],"material");app.w.excluir([RM],"gusto");const f=app.foto();
       ["rp_logs","rp_history","rp_doses","rp_swaps","rp_extras","rp_logged","rp_prefs"].forEach(k=>expect([k,f[k]]).toEqual([k,antes[k]]));
-      app.$('.nav .tab[data-v="progress"]').click();expect(txt(app.$("#progBody"))).toContain(app.ev("EX.press_hombro_db.name"));
+      app.$('.nav .tab[data-v="progress"]').click();expect(txt(app.progreso("ejercicios"))).toContain(app.ev("EX.press_hombro_db.name"));
       expect(app.w.exSeries("press_hombro_db","w")).toBeTruthy();
       const t=await exportar(app);expect(JSON.parse(JSON.parse(t).store.rp_excluidos)).toEqual({press_hombro_db:{date:HOY,motivo:"material"},[RM]:{date:HOY,motivo:"gusto"}});
       await importar(app,t);expect(localStorage.getItem("rp_excluidos")).toBe(f.rp_excluidos);expect(app.leer("rp_logs")).toEqual(D.rp_logs);

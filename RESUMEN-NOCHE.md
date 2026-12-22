@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v48 · Más simple y más clara | publicada | Inicio · Modo guiado · Progreso (tres vistas) · Ajustes · el cuerpo con los músculos |
 | v47 · Más firme y accesible | publicada | En toda la app: letra, contraste, foco y avisos · Ajustes → copia y actualización · Equilibrio |
 | v46 · Menos tiempo, fotos y asistente | publicada | Rutina → «¿Menos tiempo?» y «Adaptar la sesión de hoy» · Progreso → curvas, fotos y revisión de la semana · Ajustes → exportar |
 | v45 · Casa y lecturas | publicada | Ajustes → «Tu material» · Modo guiado · «Cómo se hace» · Progreso → índice de fuerza y punto débil |
@@ -17,6 +18,23 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v48 en palabras simples
+
+**Qué cambia**
+
+- **Ajustes** es una lista corta: cada tema dice cómo está puesto y se abre al tocarlo.
+- **Progreso** se reparte en tres vistas: Resumen, Ejercicios y Cuerpo. La app recuerda la última que miraste.
+- **El muñeco de los músculos es nuevo:** un cuerpo anatómico, de hombre o de mujer (se elige en Ajustes). En Progreso se colorea según lo que has entrenado.
+- **Entrenar:** la serie cabe en una pantalla. Lo que se usa menos está en «Más».
+- **Inicio** es más corto: lo de hoy, primero, y las rutinas por grupos que se abren al tocarlos.
+- **En computador o con la tableta o el teléfono acostados**, Inicio, la rutina y el entreno van en dos columnas. Con la tableta de pie, el entreno va en una. Progreso y Ajustes siguen en una, que se leen mejor así.
+
+**Por qué:** la app tenía demasiadas cosas a la vista y Ajustes y Progreso eran muy largos. No se quitó nada: lo que se usa menos queda a un toque.
+
+**Tus datos** no cambian de forma: una copia de la v47 entra igual.
+
+**Sin comprobar:** un teléfono de verdad y un lector de pantalla.
 
 ## v47 en palabras simples
 
