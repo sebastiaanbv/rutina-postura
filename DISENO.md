@@ -585,8 +585,8 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 El asistente con Claude, con su estudio de factibilidad en `docs/ia-claude.md`: tres historias que
 van en cadena. HU-06a pone la clave, el permiso, el modelo, el tope y la única función que llama a
 la API; HU-06b, lo que el asistente puede nombrar y los validadores; HU-06i, registrar series
-dictándolas. Sin publicar: `VERSION` sigue en v37 y `CACHE` no cambia (el SDK lleva su versión en el
-nombre del archivo).
+dictándolas. Con él va el Sprint 3, «Experiencia de uso» (abajo): Inicio, modo guiado, Progreso,
+avisos y Ajustes.
 
 El asistente con Claude: la base (HU-06a). Es la parte que no se ve: dónde vive la clave, qué se
 acepta, cuánto se gasta y cómo se llama a la API, para que cada función del asistente solo tenga que
@@ -925,6 +925,18 @@ del pulgar; y había textos con «GitHub», «localStorage» y «Ultima serie».
   y no contaba por qué Equilibrio va en morado.
 - Pruebas: `tests/pruebas_mapa.js`, un escenario por criterio; el último lee este archivo y lo compara
   con las secciones y los `confirm()` que tiene la app.
+
+Publicar v38: `VERSION` pasa a «v38 · asistente por voz y experiencia de uso», y **`CACHE` se queda
+en `mi-rutina-v33`**, por lo mismo que en v37: `figuras.js`, el manifest y los iconos son byte a byte
+los de antes, e `index.html` va por red primero. El SDK del asistente lleva su versión en el nombre
+y se guarda la primera vez que se usa: quien no active el asistente no lo descarga.
+
+- **Datos.** Claves nuevas y opcionales: `rp_hoy` (la rutina elegida solo para hoy) e `ia_clave`,
+  `ia_ajustes` e `ia_gasto` (fuera de la copia). La sesión a medias guarda además el ejercicio y la
+  serie; sin ellos, como en v35 a v37, se sigue leyendo el índice. Una copia de esas versiones se
+  restaura en v38.
+- **Sin probar:** una llamada real a la API, porque el entorno no tiene clave. La petición se revisó
+  contra la documentación, los tipos del SDK y un servidor simulado, con los tres modelos.
 
 ### Cerrado en v37
 
