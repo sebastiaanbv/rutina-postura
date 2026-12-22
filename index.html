@@ -2934,8 +2934,9 @@ function jlee(k,d){let t=null;try{t=localStorage.getItem(k);}catch(e){}
   if(t!=null&&leido[k]&&leido[k].t===t)return leido[k].v;
   const v=jget(k,d);if(v===d)delete leido[k];else leido[k]={t:t,v:v};return v;}
 /* HU-60: lo que jget no puede leer se perdia al escribir encima. Se copia tal
-   cual a rp_corrupto_<clave>, una vez, antes de que nada lo pise: va en la copia de seguridad y de ahi se puede recuperar. Si no cabe, se pide
-   la copia ya, que lo lleva igual (exportData) */
+   cual a rp_corrupto_<clave>, una vez, antes de que nada lo pise: va en la
+   copia de seguridad y de ahi se puede recuperar. Si no cabe, se pide la copia
+   ya, que lo lleva igual (exportData) */
 const APARTE="rp_corrupto_";let apartado=false;
 function aparta(k,t){try{
   if(!t||t==="{}"||t==="[]"||k.indexOf("rp_")||k.indexOf("rp_ui_")===0||k.indexOf(APARTE)===0||localStorage.getItem(APARTE+k)!=null)return;
