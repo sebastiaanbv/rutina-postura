@@ -341,4 +341,118 @@
         expect(tarda).toEqual([300,300,300]);
       }finally{w.setTimeout=st;limpia(app);}});
   });
+
+  /* ---- sonido y vibracion a eleccion ---- */
+  /* un AudioContext de mentira: cada oscilador que arranca {f, en, r}, con su
+     frecuencia, cuando suena y lo que faltaba de la cuenta en marcha */
+  function altavoz(app,estado){const w=app.w,l=[],de=[w.AudioContext,w.webkitAudioContext];
+    const curva=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){}});l.creados=l.despierta=0;
+    w.AudioContext=w.webkitAudioContext=class{constructor(){l.creados++;l.ctx=this;this.state=estado||"running";this.destination={};}
+      get currentTime(){return w.performance.now()/1000;}
+      resume(){l.despierta++;return Promise.resolve();}
+      createGain(){return {gain:curva(),connect(){}};}
+      createOscillator(){const o={frequency:curva(),connect(){},stop(){},start:t=>{l.push({f:o.frequency.value,en:t-this.currentTime,r:app.ev("(steps[stepi]&&steps[stepi].kind==='timer'&&!document.querySelector('#guided .ring.rest')?tEnds:restEnds)-Date.now()")});}};return o;}};
+    app.ev("actx=null");l.fin=()=>{[w.AudioContext,w.webkitAudioContext]=de;app.ev("actx=null");};
+    l.vacia=()=>{l.length=0;l.despierta=0;};return l;}
+  const TIC=660,FINAL=[880,1175],tics=l=>l.filter(x=>x.f===TIC),notas=l=>l.map(x=>x.f);
+  /* un sosten de un lado, en su izquierdo */
+  function sosten(app,datos){app.w.toastFuera();app.reiniciarMemoria();app.sembrar(datos||{});
+    app.w.openRoutine("postura_movilidad");app.w.startRoutine("elevador_escapula");expect(app.ev("steps[stepi].side")).toBe("izq");}
+  const con=(sound,mas)=>Object.assign({rp_prefs:Object.assign({goal:"masa"},sound===undefined?{}:{sound:sound})},mas);
+  function callado(app,s,v){s.fin();delete app.w.navigator.vibrate;limpia(app);}
+
+  escenario("Sonido y vibración · a elección (HU-31)",F.vacio,()=>{
+    test("sin elegir nada (datos de v35), o con un valor raro, suena y vibra como siempre",app=>{
+      const s=altavoz(app),v=motor(app);
+      try{expect("sound" in F.dueno().rp_prefs).toBe(false);
+        for(const x of [undefined,"todo","otra cosa",null,7,{a:1},"toString"]){app.sembrar(con(x));s.vacia();v.length=0;
+          app.w.beep();expect(notas(s)).toEqual(FINAL);expect(s[0].en).toBeCloseTo(0,1);expect(s[1].en).toBeCloseTo(.42,1);expect(v).toEqual([DESC]);}
+        /* tambien sin rp_prefs */
+        app.sembrar({});s.vacia();app.w.beep();expect(notas(s)).toEqual(FINAL);
+      }finally{callado(app,s);}});
+    test("con «Nada» no se crea audio ni se llama al motor en toda la sesión; con «Solo vibración», vibra sin sonar",async app=>{
+      for(const x of ["nada","vibra"]){const s=altavoz(app),v=motor(app);
+        try{/* una serie que es record, su descanso y el final */
+          serie(app,con(x,{rp_logs:{press_banca_db:marca}}),40,8);app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+          for(const ms of [2900,1900,900,0])app.ev("restEnds=Date.now()+"+ms+";tickFn()");
+          /* un sosten: sus tics y el cambio de lado */
+          sosten(app,con(x));app.$("#startT").click();for(const ms of [2900,0])app.ev("tEnds=Date.now()+"+ms+";tickFn()");
+          expect(app.ev("steps[stepi].side")).toBe("der");app.w.beep();app.w.prime();
+          expect([x,s.length,s.creados]).toEqual([x,0,0]);expect(v).toEqual(x==="nada"?[]:[15,REC,DESC,200,DESC]);
+        }finally{callado(app,s);}}});
+    test("un descanso de 10 s da tres tics, a los 3, 2 y 1 s, y el final; el siguiente, otros tres",async app=>{
+      const s=altavoz(app);
+      try{serie(app,con(),20,8);
+        for(const seg of [10,4]){s.vacia();const i=app.ev("stepi");app.w.renderRest(seg);await app.hasta(()=>app.ev("stepi")===i+1,14000,"que acabe el descanso");
+          expect(notas(s)).toEqual([TIC,TIC,TIC].concat(FINAL));
+          /* cada uno en su segundo, y no mas tarde de un paso de la cuenta (con margen) */
+          tics(s).forEach((t,j)=>{const debe=(3-j)*1000;expect(t.r<=debe&&t.r>=debe-400).toBe(true);});}
+      }finally{callado(app,s);}});
+    test("los sostenes también cuentan: tres tics antes de acabar",async app=>{
+      const s=altavoz(app);
+      try{sosten(app,con());app.$("#startT").click();expect(tics(s)).toEqual([]);app.ev("tEnds=Date.now()+4100");
+        await app.hasta(()=>app.ev("steps[stepi].side")==="der",8000,"el lado derecho");
+        expect(tics(s)).toHaveLength(3);tics(s).forEach((t,j)=>{const debe=(3-j)*1000;expect(t.r<=debe&&t.r>=debe-400).toBe(true);});
+      }finally{callado(app,s);}});
+    test("si el teléfono duerme la página, la cuenta no suena doble ni atrasada",async app=>{
+      const s=altavoz(app),pon=ms=>app.ev("restEnds=Date.now()+"+ms+";tickFn()");
+      try{serie(app,con(),20,8);app.w.renderRest(60);
+        /* despierta a segundo y medio del final: el 3 y el 2 ya pasaron, y no suenan */
+        pon(1500);expect(s).toHaveLength(0);
+        /* al volver se recalcula varias veces seguidas: el 1 suena una */
+        pon(990);pon(985);app.doc.dispatchEvent(new app.w.Event("visibilitychange"));pon(700);expect(notas(s)).toEqual([TIC]);
+        /* despierta con el descanso acabado: el final, y ningun tic */
+        s.vacia();app.w.renderRest(60);const i=app.ev("stepi");pon(-5000);expect(notas(s)).toEqual(FINAL);expect(app.ev("stepi")).toBe(i+1);
+        /* el audio dormido no se guarda los tics para luego: se despierta, y suena el siguiente */
+        s.vacia();app.w.renderRest(60);s.ctx.state="suspended";pon(2950);expect(s).toHaveLength(0);expect(s.despierta).toBeGreaterThan(0);
+        s.ctx.state="running";pon(2800);expect(s).toHaveLength(0);pon(1950);expect(notas(s)).toEqual([TIC]);
+      }finally{callado(app,s);}});
+    test("al acabar el lado izquierdo suena el cambio, distinto del final, y el anillo dice «Cambia de lado» unos segundos",async app=>{
+      const s=altavoz(app),v=motor(app),rotulo=()=>app.texto("#guided .ring .val span");
+      try{sosten(app,con());const u=rotulo();expect(u).toBe("segundos");app.$("#startT").click();expect(rotulo()).toBe(u);
+        app.ev("tEnds=Date.now();tickFn()");expect([app.ev("steps[stepi].side"),app.ev("tId")!==null]).toEqual(["der",true]);
+        expect(s).toHaveLength(1);expect(FINAL.concat(TIC).indexOf(s[0].f)).toBe(-1);expect(v).toHaveLength(1);expect(JSON.stringify(v[0])).not.toBe(JSON.stringify(DESC));
+        expect(rotulo()).toBe("Cambia de lado");
+        app.ev("tEnds=Date.now()+(steps[stepi].seconds-2)*1000;tickFn()");expect(rotulo()).toBe("Cambia de lado");
+        app.ev("tEnds=Date.now()+(steps[stepi].seconds-6)*1000;tickFn()");expect(rotulo()).toBe(u);
+        /* el derecho acaba como cualquier cuenta */
+        s.vacia();v.length=0;app.ev("tEnds=Date.now();tickFn()");expect(notas(s)).toEqual(FINAL);expect(v).toEqual([DESC]);
+        /* y empezar por el derecho a mano no manda cambiar */
+        app.w.clearTimer();app.ev("stepi=steps.findIndex(x=>x.side==='der')");app.w.renderStep();app.$("#startT").click();expect(rotulo()).toBe(u);
+      }finally{callado(app,s);}});
+    test("«Cambia de lado» cabe dentro del anillo a 320 px y con la letra al 200 %",async app=>{
+      const s=altavoz(app),raiz=app.doc.documentElement.style;
+      try{for(const [ancho,pct] of [[400,100],[320,130],[320,145],[320,160],[320,200]]){app.frame.style.width=ancho+"px";raiz.fontSize=pct===100?"":pct+"%";
+          sosten(app,con());app.$("#startT").click();app.ev("tEnds=Date.now();tickFn()");await app.espera(30);
+          const t=app.$("#guided .ring .val span"),n=app.$("#guided .ring .val b"),a=app.$("#guided .ring svg").getBoundingClientRect(),g=app.doc.createRange();g.selectNodeContents(t);
+          expect(t.textContent).toBe("Cambia de lado");const cx=a.left+a.width/2,cy=a.top+a.height/2,R=a.width/2*(90-6.5)/100;
+          /* cada esquina de cada linea, dentro del trazo */
+          [...g.getClientRects()].forEach(r=>[r.left,r.right].forEach(x=>{const y=Math.max(Math.abs(r.top-cy),Math.abs(r.bottom-cy));
+            expect([ancho,pct,Math.hypot(x-cx,y)<=R+1]).toEqual([ancho,pct,true]);}));
+          expect(n.getBoundingClientRect().bottom<=t.getBoundingClientRect().top+1).toBe(true);}
+      }finally{app.frame.style.width="400px";raiz.fontSize="";callado(app,s);}});
+    test("en Ajustes, «Sonido y vibración» sale marcado sin haber elegido; lo que se elige queda guardado y no toca el resto",app=>{
+      const s=altavoz(app),v=motor(app),ops=()=>app.$$("#setSonido button"),marcado=()=>ops().filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent);
+      try{app.reiniciarMemoria();app.sembrar(F.dueno);const antes=app.leer("rp_prefs");tab(app,"settings");
+        expect(ops().map(b=>b.textContent)).toEqual(["Sonido y vibración","Solo vibración","Nada"]);expect(marcado()).toEqual(["Sonido y vibración"]);
+        expect(app.leer("rp_prefs")).toEqual(antes);
+        /* va en «Durante el entreno» */
+        const t=app.$$("#settings .grouptitle, #setSonido"),i=t.findIndex(e=>e.id==="setSonido");expect(t[i-1].textContent).toBe("Durante el entreno");
+        for(const [n,val] of [["Nada","nada"],["Solo vibración","vibra"],["Sonido y vibración","todo"]]){s.vacia();v.length=0;
+          ops().find(b=>b.textContent===n).click();expect(marcado()).toEqual([n]);expect(ops().filter(b=>b.classList.contains("on"))).toHaveLength(1);
+          expect(app.leer("rp_prefs")).toEqual(Object.assign({},antes,{sound:val}));
+          /* lo elegido se nota al momento */
+          expect([n,s.length>0,v.length>0]).toEqual([n,val==="todo",val!=="nada"]);}
+        /* sin motor de vibracion se dice */
+        expect(app.texto("#setSonido")).not.toContain("no deja que la app vibre");
+        Object.defineProperty(app.w.navigator,"vibrate",{configurable:true,value:undefined});app.w.renderSettings();expect(app.texto("#setSonido")).toContain("no deja que la app vibre");
+      }finally{callado(app,s);}});
+    test("con «Nada», el aviso de fin de descanso en otra app sale callado; si no, vibra como siempre",app=>{
+      const w=app.w,sn=w.showNotif,rp=w.remPermitido,l=[];
+      try{w.showNotif=(t,b,o)=>l.push([t,o]);w.remPermitido=()=>true;Object.defineProperty(app.doc,"hidden",{configurable:true,value:true});
+        for(const x of ["nada","vibra",undefined]){l.length=0;const d=con(x);d.rp_prefs.restNotify=true;app.sembrar(d);w.restDone();
+          expect(l).toHaveLength(1);expect(l[0][0]).toBe("Descanso terminado");expect(l[0][1].tag).toBe("rp-rest");
+          expect([x,!!l[0][1].silent,"vibrate" in l[0][1]]).toEqual([x,x==="nada",x!=="nada"]);}
+      }finally{delete app.doc.hidden;w.showNotif=sn;w.remPermitido=rp;limpia(app);}});
+  });
 })();

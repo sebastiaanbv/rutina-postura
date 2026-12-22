@@ -218,6 +218,13 @@
     expect(app.w.prFeed(1).filter(p=>p.id==="press_banca_db"&&p.date===app.w.today())).toHaveLength(1);
     app.reiniciarMemoria();}
 
+  escenario("Copia · el sonido elegido (HU-31)",F.dueno,()=>{
+    test("exportar e importar conserva rp_prefs.sound, y sin él no se inventa",async app=>{
+      for(const v of ["nada","vibra","todo",undefined]){await app.arrancar(F.dueno);if(v)app.w.prefSet("sound",v);
+        const antes=app.foto(),d=await exportar(app);localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+        expect(app.foto()).toEqual(antes);expect(app.leer("rp_prefs").sound).toBe(v);expect(app.w.sonido()).toBe(v||"todo");}});
+  });
+
   escenario("Doble toque en «Registrar serie»",F.vacio,()=>{
     test("mientras confirma, el botón está deshabilitado y sin pointer-events",async app=>{
       await aLaSerie(app,{reducido:false});

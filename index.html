@@ -1141,6 +1141,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
   .ring .val b{font-size:var(--t-mega);font-weight:var(--w-bold)}
   .ring .val span{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-med);margin-top:2px}
+  /* «Cambia de lado» (HU-31): unos segundos manda el aviso y la cifra le hace
+     sitio, para que con la letra al 200 % quepa en dos lineas dentro del trazo */
+  .ring .val.lado b{font-size:var(--t-display);line-height:1}
+  .ring .val.lado span{color:var(--tx);max-width:134px;text-align:center;line-height:1.1}
   .phaselab{text-align:center;color:var(--mut);font-size:var(--t-base);
     font-weight:var(--w-bold);margin-bottom:var(--s1);text-transform:uppercase;letter-spacing:1px}
   .timer{font-size:var(--t-mega);font-weight:var(--w-bold);text-align:center;margin:var(--s5) 0 var(--s1)}
@@ -2514,20 +2518,39 @@ document.addEventListener("keydown",function(e){
    no dejaria punto de partida a la transicion. Mov.vibra: un patron por
    significado (VIB), sincrono y sin fallar nunca. No se apaga con menos
    movimiento, porque es lo que lo sustituye, ni es el unico aviso de nada: en
-   iOS no hace nada */
-const VIB={serie:15,record:[30,40,30],descanso:[120,60,120],fin:[40,60,80]};
+   iOS no hace nada. Con «Nada» en Ajustes (HU-31), calla */
+const VIB={serie:15,record:[30,40,30],descanso:[120,60,120],lado:200,fin:[40,60,80]};
 const Mov={
   get quieto(){return matchMedia("(prefers-reduced-motion:reduce)").matches;},
   tras(fn){requestAnimationFrame(()=>requestAnimationFrame(fn));},
-  vibra(t){try{if(navigator.vibrate)navigator.vibrate(VIB[t]);}catch(e){}}};
+  vibra(t){try{if(navigator.vibrate&&sonido()!=="nada")navigator.vibrate(VIB[t]);}catch(e){}}};
 
 /* audio + haptics */
-function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
-  const t=actx.currentTime;[[880,t],[1175,t+.42]].forEach(([f,st])=>{const o=actx.createOscillator(),g=actx.createGain();
+/* HU-31: rp_prefs.sound. Sin el (datos de antes) o con un valor raro, lo de
+   siempre: suena y vibra */
+const SONIDO={todo:["Sonido y vibración","Suena en los tres últimos segundos de cada cuenta, al cambiar de lado y al terminar. Vibra también al registrar una serie."],
+  vibra:["Solo vibración","Vibra al registrar una serie, al cambiar de lado y al terminar cada cuenta."],
+  nada:["Nada","Mientras entrenas, el teléfono ni suena ni vibra."]};
+function sonido(){const v=prefGet("sound","todo");return Object.keys(SONIDO).indexOf(v)<0?"todo":v;}
+/* sin sonido elegido no se crea ni el contexto de audio */
+function prime(){if(sonido()!=="todo")return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}}
+/* notas: [frecuencia, cuando entra, cuanto dura, volumen] */
+function tono(notas){if(sonido()!=="todo")return;prime();
+  try{const t=actx.currentTime;notas.forEach(([f,en,dura,vol])=>{const st=t+en,o=actx.createOscillator(),g=actx.createGain();
   o.connect(g);g.connect(actx.destination);o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,st);
-  g.gain.exponentialRampToValueAtTime(.3,st+.02);g.gain.exponentialRampToValueAtTime(.0001,st+.34);o.start(st);o.stop(st+.36);});}catch(e){}
-  Mov.vibra("descanso");}
-function prime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}}
+  g.gain.exponentialRampToValueAtTime(vol,st+.02);g.gain.exponentialRampToValueAtTime(.0001,st+dura);o.start(st);o.stop(st+dura+.02);});}catch(e){}}
+function beep(){tono([[880,0,.34,.3],[1175,.42,.34,.3]]);Mov.vibra("descanso");}
+/* cambio de lado: una sola nota, larga y grave, que no se confunde con el final */
+function tonoLado(){tono([[523,0,.6,.3]]);Mov.vibra("lado");}
+/* 3, 2, 1 antes de acabar una cuenta. El paso es de 250 ms, asi que ticR guarda
+   el ultimo segundo que sono y cada cuenta lo repone. Un tic tarde engana mas
+   que uno que falta: si el telefono durmio la pagina o el audio esta parado,
+   ese segundo se pierde (el audio se despierta para el siguiente) */
+const TARDE_MS=400;let ticR=4;
+function cuenta321(ms){const r=Math.ceil(ms/1000);if(r<1||r>=ticR)return;ticR=r;
+  if(r*1000-ms>TARDE_MS||sonido()!=="todo")return;
+  prime();if(actx&&actx.state==="running")tono([[660,0,.09,.2]]);}
 let tickFn=null,tEnds=0,restEnds=0;
 /* tambien la confirmacion de 300 ms de logSet: salir, retroceder o saltar
    en esa ventana la cancela, como si se saliera durante el descanso */
@@ -5071,7 +5094,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
     inner=`<div class="ring"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
       <circle cx="100" cy="100" r="90" stroke="#22303c" stroke-width="13" fill="none"/>
       <circle id="arc" cx="100" cy="100" r="90" stroke="#34d399" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
-      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span>${s.seconds>=120?"minutos":"segundos"}</span></div></div>`;
+      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`;
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
   $("guided").innerHTML=frame(inner,{pie:pie});}
 
@@ -5095,12 +5118,13 @@ function scheduleRestNotif(ms){if(!restNotifyOn())return;
   try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>{
     if(typeof Notification!=="undefined"&&"showTrigger" in Notification.prototype&&typeof TimestampTrigger!=="undefined"){
       reg.showNotification("Descanso terminado",{body:"Vuelve a la serie.",icon:"icon-192-v25.png",
-        badge:"icon-192-v25.png",tag:"rp-rest",showTrigger:new TimestampTrigger(Date.now()+ms)});}}).catch(()=>{});}catch(e){}}
+        badge:"icon-192-v25.png",tag:"rp-rest",silent:sonido()==="nada",showTrigger:new TimestampTrigger(Date.now()+ms)});}}).catch(()=>{});}catch(e){}}
 function clearRestNotif(){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>
     reg.getNotifications({tag:"rp-rest",includeTriggered:true}).then(ns=>ns.forEach(n=>n.close())).catch(()=>{})).catch(()=>{});}catch(e){}}
 function restDone(){clearRestNotif();
   if(document.hidden&&restNotifyOn()&&remPermitido())
-    showNotif("Descanso terminado","Vuelve a la serie.",{tag:"rp-rest",renotify:true,vibrate:[220,90,220]});}
+    /* con «Nada», el aviso sale callado: silent no admite vibrate */
+    showNotif("Descanso terminado","Vuelve a la serie.",Object.assign({tag:"rp-rest",renotify:true},sonido()==="nada"?{silent:true}:{vibrate:[220,90,220]}));}
 /* ==== fin [S4] ============================================================ */
 
 let gVidOn=false;
@@ -5110,16 +5134,23 @@ function toggleGVid(){const b=$("gvid");if(!b)return;gVidOn=!gVidOn;if(gVidOn){$
    cambie a mitad de cuenta cuando baja de 120. */
 function fmtDur(sec,total){return (total!=null?total:sec)>=120
   ? Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0") : String(sec);}
-function startTimer(){ensureSess(curRoutine,"guided");
-  const s=steps[stepi],C=2*Math.PI*90,btn=$("startT");
+/* lado: viene del otro lado del mismo sosten, y el anillo lo dice los primeros
+   LADO_S segundos (HU-31) */
+const LADO_S=5;
+function startTimer(lado){ensureSess(curRoutine,"guided");
+  const s=steps[stepi],C=2*Math.PI*90,btn=$("startT"),tu=$("tu"),unidad=tu?tu.textContent:"";ticR=4;
   /* con la cuenta en marcha no hay nada que tocar: se va la barra entera */
   if(btn)btn.style.display=btn.parentNode.style.display="none";
   tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
-  const upd=()=>{const r=Math.max(0,Math.ceil((tEnds-Date.now())/1000)),tv=$("tv");
+  const upd=()=>{const ms=tEnds-Date.now(),r=Math.max(0,Math.ceil(ms/1000)),tv=$("tv");
     if(tv)tv.textContent=fmtDur(r,s.seconds);
+    if(tu&&lado){const di=r>s.seconds-LADO_S;tu.textContent=di?"Cambia de lado":unidad;tu.parentNode.classList.toggle("lado",di);}
+    cuenta321(ms);
     if(arc)arc.style.strokeDashoffset=(C*(1-r/s.seconds)).toFixed(1);
-    if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();barraSorda(QUIETO_MS);afterAction();}};
+    if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;if(otroLado(s,steps[stepi+1]))tonoLado();else beep();barraSorda(QUIETO_MS);afterAction();}};
   upd();if(tId)return;tickFn=upd;tId=setInterval(upd,250);}
+/* b es el lado derecho del sosten cuyo izquierdo es a */
+function otroLado(a,b){return !!(a&&b&&a.id===b.id&&a.side==="izq"&&b.side==="der");}
 function afterAction(){const s=steps[stepi],t=s.kind==="timer"?tEnds:Date.now();yaRegistro();if(s.restAfter>0)renderRest(s.restAfter,t);else advance(t);}
 /* El descanso es la pantalla que mas segundos acumula en una sesion y era la
    unica sin el anillo, que DISENO.md declara el motivo geometrico de la app.
@@ -5130,7 +5161,7 @@ function nextStepLabel(){const n=steps[stepi+1];if(!n)return "Última serie";
   const mismo=n.id===steps[stepi].id;
   return (mismo?"Sigue: ":"Después: ")+n.label.replace(" · cada lado","")+
     (mismo?"":" · "+n.name);}
-function renderRest(sec,t){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
+function renderRest(sec,t){clearTimer();ticR=4;restR=sec;restEnds=Date.now()+sec*1000;
   /* mientras descansa, el paso guardado es la serie que viene: el aviso de fin
      de descanso (#retomar) abre ahi. Solo hay descanso con otra serie detras */
   touchSess(Math.min(stepi+1,steps.length-1),t);
@@ -5152,6 +5183,7 @@ function renderRest(sec,t){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
     if(rg){rg.classList.toggle("last",restR<=5&&restR>0);
       /* el ultimo paso antes de cero: van cada 250 ms, con margen por si uno llega antes */
       rg.classList.toggle("end",ms>0&&ms<=300);}
+    cuenta321(ms);
     if(restR<=0){clearTimer();beep();restDone();barraSorda(QUIETO_MS);advance();}};
   tickFn=upd;tId=setInterval(upd,250);}
 function skipRest(){clearTimer();clearRestNotif();advance();}
@@ -5168,7 +5200,7 @@ function advance(t){clearTimer();const prev=steps[stepi];stepi++;
   if(stepi>=steps.length){alFinal();return;}renderStep();
   /* HU-66: en un sosten de un lado, el derecho arranca solo al terminar el
      izquierdo: un toque menos por serie */
-  const n=steps[stepi];if(prev&&n.id===prev.id&&n.side==="der"&&prev.side==="izq")startTimer();}
+  if(otroLado(prev,steps[stepi]))startTimer(true);}
 /* ilustracion de la pantalla de fin: fuera de la rejilla de 24, se dibuja
    sola al entrar. Con una sesion a medias (f < 1) el anillo se queda en lo
    hecho: el avance se ve sin leer */
@@ -5685,6 +5717,8 @@ function horaHabitual(){const hs=loadHist().map(x=>x.time).filter(t=>/^\d\d:\d\d
 function toggleKeepAwake(){const v=!keepAwakeOn();prefSet("keepAwake",v);
   const t=$("wakeTog");if(t)t.classList.toggle("on",v);
   if(v){if(inGuided())requestWake();}else releaseWake();}
+/* se oye y se siente lo que se acaba de elegir: es la forma de saber que suena */
+function setSonidoPref(v){prefSet("sound",v);renderSettings();if(v!=="nada")beep();}
 function toggleRestNotify(){const v=!restNotifyOn();
   if(!v){prefSet("restNotify",false);const t=$("restTog");if(t)t.classList.remove("on");return;}
   if(typeof Notification==="undefined"){toast("Este navegador no admite notificaciones.");return;}
@@ -5726,6 +5760,10 @@ function renderSettings(){
     <div class="field"><div class="switch"><div><div class="fl">Avisar al terminar el descanso</div>
       <div class="fh">Un aviso con vibración si en ese momento estás en otra app.</div></div>
       <div class="toggle ${restNotifyOn()?'on':''}" id="restTog" onclick="toggleRestNotify()" role="switch" tabindex="0" aria-checked="${restNotifyOn()?'true':'false'}" aria-label="Avisar al terminar el descanso"><i></i></div></div></div>
+    <div class="field" id="setSonido"><div class="fl">Sonido y vibración</div>
+      <div class="fh">${SONIDO[sonido()][1]}${navigator.vibrate?"":" Este teléfono no deja que la app vibre: con «Solo vibración» no notarás nada."}</div>
+      <div role="group" aria-label="Sonido y vibración" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        ${Object.keys(SONIDO).map(v=>`<button class="minibtn${sonido()===v?" on":""}" onclick="setSonidoPref('${v}')" aria-pressed="${sonido()===v}">${SONIDO[v][0]}</button>`).join("")}</div></div>
     ${iaAjustesHTML()}
     <div class="grouptitle">Recordatorios</div>
     <div class="field"><div class="switch"><div><div class="fl">Recordatorios de entreno</div>
