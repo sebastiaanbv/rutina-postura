@@ -71,7 +71,7 @@
   async function montar(o){o=o||{};
     if(fuente==null)fuente=await fetch("../sw.js",{cache:"no-store"}).then(r=>r.text());
     const h={},rel=reloj(),net=red(),cs=almacen(net);
-    const self={addEventListener:(t,f)=>{h[t]=f;},skipWaiting:()=>Promise.resolve(),clients:{claim:()=>Promise.resolve()}};
+    const self={addEventListener:(t,f)=>{h[t]=f;},skipWaiting:()=>Promise.resolve(),clients:{claim:()=>Promise.resolve()},registration:{installing:null,waiting:null}};
     /* devuelve tambien su ASSETS, para no copiar la lista aqui */
     const dentro=new Function("self","caches","fetch","location","setTimeout","clearTimeout",fuente+"\n;return {assets:ASSETS,figuras:FIGURAS};")
       (self,cs,net.fetch,{origin:ORIGEN,href:SW},rel.setTimeout,rel.clearTimeout);
@@ -94,7 +94,7 @@
         Promise.resolve(p).then(r=>{ev.r=r;ev.listo=true;},e=>{ev.err=e;ev.listo=true;});};
       ev.waitUntil=p=>{if(!vivo)throw fuera("waitUntil");ev.esperas.push(Promise.resolve(p));};
       h.fetch(ev);vivo=false;return ev;}
-    return {rel:rel,net:net,cs:cs,pedir:pedir,assets:dentro.assets,figuras:dentro.figuras,alInstalar:alInstalar,activar:()=>corre("activate")};}
+    return {rel:rel,net:net,cs:cs,pedir:pedir,assets:dentro.assets,figuras:dentro.figuras,alInstalar:alInstalar,reg:self.registration,activar:()=>corre("activate")};}
   /* lo que recibe el navegador; para lo que NO debe haber llegado se mira ev.listo */
   const llega=ev=>Pruebas.hasta(()=>ev.listo,2000,"la respuesta del service worker");
   const texto=async ev=>{await llega(ev);return ev.r?ev.r.text():null;};
@@ -351,6 +351,18 @@
       s.net.pedidas.length=0;const ef=s.pedir("figs/dip.js","no-cors");expect(await texto(ef)).toBe("figura");await fin(ef);
       expect(s.net.pedidas).toHaveLength(0);
       s.net.modo=sin;const e2=s.pedir("./");expect(await texto(e2)).toBe("v35 /rutina/");await fin(e2);});
+    test("mientras se instala otra versión no se quita ninguna caja, tampoco la suya",async()=>{
+      const s=await montar(),mia=(await s.cs.keys())[0],pon=async k=>(await s.cs.open(k)).put("x",new Response("x"));
+      await pon("mi-rutina-v1");await pon("mi-rutina-v99");s.net.modo=d=>d.ok(new Response("v35 "+new URL(d.url).pathname));
+      for(const q of ["installing","waiting"]){s.reg[q]={};await fin(s.pedir("./"));expect([q,(await s.cs.keys()).length]).toEqual([q,3]);s.reg[q]=null;}
+      await fin(s.pedir("./"));expect(await s.cs.keys()).toEqual([mia]);});
+    test("las figuras guardadas no se van con la caja vieja, esté la nueva entera o a medias; las de una numeración anterior, sí",async()=>{
+      const s=await montar(),mia=(await s.cs.keys())[0],pon=async(k,a)=>(await s.cs.open(k)).put(a,new Response(k+" "+a));
+      await pon(s.figuras,"figs/dip.js");await pon("mi-rutina-v1","index.html");await pon("figuras-mi-rutina-0","figs/dip.js");
+      await (await s.cs.open(mia)).delete("favicon.ico");await s.activar();
+      expect((await s.cs.keys()).sort()).toEqual(["figuras-mi-rutina-0",s.figuras,"mi-rutina-v1",mia].sort());
+      s.net.modo=d=>d.ok(new Response("v35 "+new URL(d.url).pathname));await fin(s.pedir("./"));
+      expect((await s.cs.keys()).sort()).toEqual([s.figuras,mia].sort());expect(await s.cs.lee("figs/dip.js")).toBe(s.figuras+" figs/dip.js");});
     test("con dos cajas, la copia que sale es la de esta versión",async()=>{
       const s=await montar(),mia=(await s.cs.keys())[0],guardado={};
       for(const a of s.assets)guardado[a]=await s.cs.lee(a);
@@ -404,10 +416,10 @@
       w.caches.delete=k=>{quitadas.push(k);return Promise.resolve(true);};
       w.caches.open=()=>Promise.resolve({keys:()=>Promise.resolve([{url:"x"}]),
         delete:r=>{quitadas.push(r);return Promise.resolve(true);}});
-      w.navigator.serviceWorker.getRegistrations=()=>Promise.resolve([]);
+      w.navigator.serviceWorker.getRegistration=()=>Promise.resolve(undefined);
       /* aqui no hay recarga que se lleve el doble: lo quita la prueba */
       w.fetch=(u,o)=>{pedidas.push([String(u),(o||{}).cache]);return c[1]();};
-      app.$('.nav .tab[data-v="settings"]').click();
+      app.ajuste("acerca");
       const b=app.$$("#settings button").find(x=>x.textContent.indexOf("Buscar actualización")>=0),antes=b.innerHTML;
       w.__antes=true;
       try{await w.forceUpdate(b);}finally{w.fetch=f0;}
@@ -429,8 +441,10 @@
       w.caches.delete=()=>{quitadas++;return Promise.resolve(true);};
       w.caches.open=()=>Promise.resolve({keys:()=>Promise.resolve([{url:"x"}]),delete:()=>{quitadas++;return Promise.resolve(true);}});
       const sw=new EventTarget();sw.state="installing";
-      w.navigator.serviceWorker.getRegistrations=()=>Promise.resolve([{installing:sw,update:()=>{buscadas.push(1);return Promise.resolve();}}]);
-      app.$('.nav .tab[data-v="settings"]').click();
+      w.navigator.serviceWorker.getRegistration=()=>Promise.resolve({installing:sw,update:()=>{buscadas.push(1);return Promise.resolve();}});
+      /* otra app del mismo origen, con una version esperando: ni se mira */
+      w.navigator.serviceWorker.getRegistrations=()=>Promise.resolve([{waiting:Object.assign(new EventTarget(),{state:"installed"}),update:()=>{buscadas.push("ajena");return Promise.resolve();}}]);
+      app.ajuste("acerca");
       const b=app.$$("#settings button").find(x=>x.textContent.indexOf("Buscar actualización")>=0);
       expect(b).toBeTruthy();
       w.__antes=true;const recarga=app.cargo();b.click();
@@ -441,5 +455,16 @@
       /* tambien pidio al navegador que mire si hay un sw.js nuevo */
       expect(buscadas).toHaveLength(1);
       expect(app.w.__antes).toBe(undefined);});
+
+    test("esperar a la versión nueva acaba también si no se puede instalar, y nunca pasa de 20 s",async app=>{
+      const w=app.w,st=w.setTimeout,plazos=[],sigue=async p=>{let ya=false;p.then(()=>{ya=true;});await asentar();return ya;};
+      const sw=()=>Object.assign(new EventTarget(),{state:"installing"}),falla=sw(),colgada=sw();
+      w.setTimeout=(f,ms)=>{plazos.push({f:f,ms:ms});return 0;};
+      try{expect(w.instalada({})).toBe(null);
+        const a=w.instalada({installing:falla});expect(await sigue(a)).toBe(false);
+        falla.state="redundant";falla.dispatchEvent(new Event("statechange"));expect(await sigue(a)).toBe(true);
+        const b=w.instalada({waiting:colgada});expect(await sigue(b)).toBe(false);
+        expect(plazos.map(x=>x.ms)).toEqual([20000,20000]);plazos[1].f();expect(await sigue(b)).toBe(true);
+      }finally{w.setTimeout=st;}});
   });
 })();

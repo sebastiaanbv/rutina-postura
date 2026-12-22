@@ -92,12 +92,12 @@
         expect(app.$("#progBody .hbig")&&/^\d+$/.test(app.texto("#progBody .hbig"))).toBe(o.conIndice);
         if(o.progreso)o.progreso.forEach(x=>expect(t).toContain(x));});
       test("Ajustes: version, objetivo y mancuernas guardadas",app=>{
-        tab(app,"settings");
-        expect(app.activa()).toBe("settings");
-        expect(app.texto("#setBody")).toContain(app.ev("VERSION"));
-        expect(app.$("#pesosDB").value).toBe(o.pesos);
-        expect(app.texto("#setBody button.minibtn.on")).toBe(o.objetivo);
-        expect(app.texto("#dataInfo")).toMatch(/Guardado: \d+ sesiones/);});
+        app.ajuste();expect(app.activa()).toBe("settings");
+        expect(app.texto('#setBody [data-t="objetivo"] .v')).toBe(o.objetivo);
+        app.ajuste("acerca");expect(app.texto("#setBody")).toContain(app.ev("VERSION"));
+        app.ajuste("material");expect(app.$("#pesosDB").value).toBe(o.pesos);
+        app.ajuste("objetivo");expect(app.texto('#setBody [aria-pressed="true"] .bvn')).toBe(o.objetivo);
+        app.ajuste("datos");expect(app.texto("#dataInfo")).toMatch(/Guardado: \d+ sesiones/);});
       test("volver a Inicio desde la barra",app=>{
         tab(app,"home");
         expect(app.activa()).toBe("home");
@@ -345,7 +345,7 @@
         expect(h).toContain(conMejor(w));
         if(!w.mejor)expect(h).not.toContain("mejor");
         expect(h).toContain(sesiones(app.leer("rp_streak").total));
-        tab(app,"settings");
+        app.ajuste("datos");
         expect(app.texto("#dataInfo")).toContain("racha "+w.racha+" "+(w.racha===1?"semana":"semanas"));});
       test(o.salud?"objetivo salud: sale «Postura: N de 7 días esta semana»":"objetivo masa: no sale la línea de postura",app=>{
         tab(app,"home");
@@ -401,7 +401,7 @@
       expect(app.texto("#todayCard")).toContain(semanas(w.racha)+" · mejor "+w.mejor);
       tab(app,"progress");
       expect(bloque(app,"Tu historial")).toContain(semanas(w.racha)+" · mejor "+w.mejor);
-      tab(app,"settings");
+      app.ajuste("datos");
       expect(app.texto("#dataInfo")).toContain("racha "+w.racha+" "+(w.racha===1?"semana":"semanas"));
       expect(w.mejor).not.toBeLessThan(w.racha);
       app.reiniciarMemoria();});
@@ -439,7 +439,7 @@
       const h=historial(app);
       expect(h.slice(0,2)).toEqual(["0 semanas cumplidas","1 sesión · 1 de fuerza"]);
       expect(h[2]).toMatch(/^\d+ series registradas$/);
-      tab(app,"settings");
+      app.ajuste("datos");
       expect(app.texto("#dataInfo")).toBe("Guardado: 1 sesión · 1 en historial · racha 0 semanas.");});
     test("«Tu historial» con una sola serie registrada: «1 serie registrada»",app=>{
       app.sembrar({rp_logs:{press_banca_db:[{date:F.fecha(0),sets:[{w:30,reps:8}],k:"gym_empuje",t:1}]}});
@@ -473,7 +473,7 @@
           expect(app.texto("#todayCard")).toContain("4 semanas cumplidas · mejor 8");
           tab(app,"progress");
           expect(bloque(app,"Tu historial")).toContain("4 semanas cumplidas · mejor 8");
-          tab(app,"settings");
+          app.ajuste("datos");
           expect(app.texto("#dataInfo")).toContain("racha 4 semanas");
         },"2026-11-04T12:30:00Z");
         app.reiniciarMemoria();});
@@ -1601,7 +1601,7 @@
       try{raiz.setAttribute("data-theme","dark");
         const mira=(que,el)=>{const cs=app.w.getComputedStyle(el),c=contraste(cs.color,cs.backgroundColor);if(!(c>=4.5))mal.push(que+" "+c.toFixed(2));};
         abre(app);app.w.setRir(1);mira("rirb.on",app.$("#guided .rirb.on"));
-        tab(app,"settings");const m=app.$("#settings .minibtn.on");expect(!!m).toBe(true);mira("minibtn.on",m);
+        app.ajuste("material");const m=app.$("#settings .minibtn.on");expect(!!m).toBe(true);mira("minibtn.on",m);
         tab(app,"home");app.w.openRoutine(K);app.w.openAddEx(K);
         const em=app.$("#swapov .planopt.addnew .em");expect(!!em).toBe(true);mira("addnew .em",em);
         app.$("#swapov").classList.remove("show");}

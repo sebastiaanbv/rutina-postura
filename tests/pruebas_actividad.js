@@ -181,7 +181,7 @@
         expect(sin(app.foto(),"rp_act")).toEqual(fa);
         expect(recapSinMin(app)).toEqual(ra);
         /* y las demas pantallas, letra por letra, con ese resumen ya cerrado */
-        const pinta=()=>{app.w.prefSet("weekRecap",lunesPasado(app));tab(app,"home");expect(app.texto("#recapCard")).toBe("");const h=app.texto("#home");tab(app,"settings");return h+app.texto("#dataInfo");};
+        const pinta=()=>{app.w.prefSet("weekRecap",lunesPasado(app));tab(app,"home");expect(app.texto("#recapCard")).toBe("");const h=app.texto("#home");app.ajuste("datos");return h+app.texto("#dataInfo");};
         const con=pinta();app.sembrar(base);expect(pinta()).toBe(con);});});
   });
 

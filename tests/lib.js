@@ -209,6 +209,14 @@
     sinGuardaAlEntrar(){const w=this.w;if(w.__sinGuarda||typeof w.enterGuided!=="function")return;w.__sinGuarda=true;
       const entra=w.enterGuided,ev=c=>this.ev(c);
       w.enterGuided=function(from){const r=entra(from);if(!w.event)ev("pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");return r;};},
+    /* Ajustes por la lista y, con t, por la fila de ese tema (HU-80), como con el
+       dedo. ajustes(): los temas que la lista ofrece ahora */
+    ajuste(t){this.ev("sordoT=hojaT=-Infinity");
+      if(this.activa()==="settings"&&this.ev("ajTema"))this.ev("history.replaceState({v:'settings'},'');verAjuste(null,true)");
+      else this.$('#nav .tab[data-v="settings"]').click();
+      if(!t)return;const f=this.$('#setBody .ajfila[data-t="'+t+'"]');if(!f)throw new Error("Ajustes no ofrece «"+t+"»");
+      f.click();this.ev("sordoT=-Infinity");},
+    ajustes(){this.ajuste();return this.$$("#setBody .ajfila[data-t]").map(f=>f.dataset.t);},
     destruir(){if(this.frame){try{this.ev("clearTimer()");}catch(e){}this.frame.remove();this.frame=null;}},
     /* corre fn con la app en otra zona horaria (y el reloj en ahora, si se da:
        "2026-11-04T12:30:00Z"); al terminar vuelve el Date de siempre */

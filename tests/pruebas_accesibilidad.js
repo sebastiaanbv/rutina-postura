@@ -24,7 +24,7 @@
       tab(app,"history");app.w.calPick(app.w.today());app.$$("#histBody .hitem").slice(0,1).forEach(h=>h.click());await ve("Calendario");
       tab(app,"progress");await ve("Progreso");
       const f=app.$("#ejHechos .prrow");if(f){app.w.openFicha(f);await ve("Ficha de un ejercicio","#planov");cierra("planov");}
-      tab(app,"settings");await ve("Ajustes");
+      for(const t of app.ajustes()){app.ajuste(t);await ve("Ajustes · "+t);}app.ajuste();await ve("Ajustes");
     }finally{["planov","swapov","finov","iaov"].forEach(i=>app.$("#"+i).classList.remove("show","sale"));
       app.w.toastFuera();app.reiniciarMemoria();app.sembrar({__crudo:D});tab(app,"home");}}
   async function temas(app,fn){const r=app.doc.documentElement,t0=r.getAttribute("data-theme");
@@ -73,11 +73,12 @@
         if(r<4.5)mal.add(t+" · "+n+" «"+el.textContent.trim().slice(0,24)+"»: "+red(r));});});});
       expect([vistos>0,oscura>0]).toEqual([true,true]);expect([...mal]).toEqual([]);});
     test("el interruptor se distingue de la tarjeta y su bola del carril, encendido y apagado",async app=>{
-      const mal=[];tab(app,"settings");
+      const mal=[];let si=0,no=0;for(const a of [null,"grupos"]){app.ajuste(a);if(a)app.$("#setGrupos .toggle").click();
       await temas(app,t=>{app.$$("#setBody .toggle").forEach(b=>{b.style.transition=b.firstElementChild.style.transition="none";
         const c=rgba(app.w.getComputedStyle(b).backgroundColor),bola=rgba(app.w.getComputedStyle(b.querySelector("i")).backgroundColor),
           r=[razon(c,fondos(app,b.parentElement)[0]),razon(bola,c)];if(Math.min(...r)<3)mal.push(t+" · "+(b.className)+": "+r.map(red).join(" y "));});});
-      expect(app.$$("#setBody .toggle.on").length>0&&app.$$("#setBody .toggle:not(.on)").length>0).toBe(true);
+      si+=app.$$("#setBody .toggle.on").length;no+=app.$$("#setBody .toggle:not(.on)").length;if(a)app.$("#setGrupos .toggle").click();}
+      expect(si>0&&no>0).toBe(true);
       expect(mal).toEqual([]);});
     test("el borde de todo campo de escribir se ve: 3:1 contra lo que tiene detras",async app=>{
       const mal=new Set();
@@ -336,7 +337,7 @@
         expect(cel.filter(c=>c.getAttribute("aria-current")==="date").map(c=>c.className.indexOf("istoday")>=0)).toEqual([true]);
         expect(cel.filter(c=>c.getAttribute("aria-pressed")==="true").map(c=>c.className.indexOf("sel")>=0)).toEqual([true]);
         cel.forEach(c=>{const l=c.getAttribute("aria-label");expect([l,/\d+ de [a-z]+/.test(l),/sesi|actividad/.test(l)]).toEqual([l,true,c.classList.contains("has")]);});
-        tab(app,"settings");const T=()=>app.$$("#themeSeg button").map(b=>[b.dataset.th,b.getAttribute("aria-pressed")]);
+        app.ajuste();const T=()=>app.$$("#themeSeg button").map(b=>[b.dataset.th,b.getAttribute("aria-pressed")]);
         for(const t of ["dark","auto"]){app.$('#themeSeg [data-th="'+t+'"]').click();expect(T().filter(x=>x[1]==="true").map(x=>x[0])).toEqual([t]);}}
       finally{recoge(app);}});
     test("lo que se despliega dice si está abierto, y una sesión del calendario se lee entera",async app=>{

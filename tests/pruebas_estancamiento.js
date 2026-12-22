@@ -215,9 +215,9 @@
       expect(txt(app.$("#todayCard"))).not.toContain("descarga");}));
 
     test("desde Ajustes, y terminarla antes: hoy sigue, mañana lo de siempre; y se deshace",async app=>{
-      await dia(app,2,()=>{pon(app,D());tab(app,"settings");toca(app,"Empezar semana de descarga");
+      await dia(app,2,()=>{pon(app,D());app.ajuste("descarga");toca(app,"Empezar semana de descarga");
         expect(app.leer("rp_deload")).toEqual({from:f(2),to:f(-4),hist:[]});});
-      await dia(app,0,()=>{tab(app,"home");tab(app,"settings");expect(txt(app.$("#setDescarga"))).toContain("hasta el 18/10");
+      await dia(app,0,()=>{tab(app,"home");app.ajuste("descarga");expect(txt(app.$("#setDescarga"))).toContain("hasta el 18/10");
         const antes=app.foto();toca(app,"Terminar la descarga");
         expect(app.leer("rp_deload")).toEqual({from:f(2),to:f(0),hist:[]});
         expect(txt(app.$("#setDescarga"))).toContain("termina hoy: mañana");expect(app.$$("#setDescarga button").length).toBe(0);
@@ -226,31 +226,31 @@
       await dia(app,-1,()=>{app.reiniciarMemoria();expect(app.w.dose(K,PB).sets).toBe(4);expect(app.w.todayTarget(K,PB).w).toBe(50);
         tab(app,"home");expect(txt(app.$("#todayCard"))).not.toContain("descarga");
         /* otra: la anterior pasa a hist */
-        tab(app,"settings");toca(app,"Empezar semana de descarga");
+        app.ajuste("descarga");toca(app,"Empezar semana de descarga");
         expect(app.leer("rp_deload")).toEqual({from:f(-1),to:f(-7),hist:[{from:f(2),to:f(0)}]});});});
 
     test("si hoy ya entrenaste fuerza, empieza mañana: lo de hoy sigue siendo una marca",app=>dia(app,0,()=>{
       const s={v:1,key:K,date:f(0),startedAt:Date.parse(f(0)+"T09:00:00Z"),lastAt:Date.parse(f(0)+"T09:10:00Z"),stepi:0,src:"guided",log:{[PB]:[{w:52.5,reps:9}]}};
       [{rp_session:s},{rp_logs:{[PB]:est.concat(tres(0,52.5,9))}}].forEach(x=>{
-        pon(app,D(x));tab(app,"home");tab(app,"settings");const antes=app.foto();toca(app,"Empezar semana de descarga");
+        pon(app,D(x));tab(app,"home");app.ajuste("descarga");const antes=app.foto();toca(app,"Empezar semana de descarga");
         expect(app.leer("rp_deload")).toEqual({from:f(-1),to:f(-7),hist:[]});
         expect(app.w.dose(K,PB).sets).toBe(4);expect(txt(app.$("#setDescarga"))).toContain("empieza mañana");
         oye(app);toca(app,"Quitar la descarga");expect(app.foto()).toEqual(antes);
         deshacer(app);expect(app.leer("rp_deload").from).toBe(f(-1));});
       /* con algo de postura hoy, empieza hoy */
-      pon(app,D({rp_logs:{[PB]:est,chin_tuck:[Object.assign(tres(0,0,10),{k:"postura_movilidad"})]}}));tab(app,"home");tab(app,"settings");
+      pon(app,D({rp_logs:{[PB]:est,chin_tuck:[Object.assign(tres(0,0,10),{k:"postura_movilidad"})]}}));tab(app,"home");app.ajuste("descarga");
       toca(app,"Empezar semana de descarga");expect(app.leer("rp_deload").from).toBe(f(0));}));
 
     test("con el objetivo de salud no hay botón; una ya en marcha se puede terminar",app=>dia(app,0,()=>{
       pon(app,salud({[PB]:[tres(40,50,12),tres(33,50,9),tres(26,50,8),tres(16,50,8),tres(5,50,8)]},{rp_plan:plan}));
-      tab(app,"settings");expect(app.$("#setDescarga")).toBe(null);
+      expect(app.ajustes()).not.toContain("descarga");
       tab(app,"progress");expect(app.$("#progBody").textContent).toContain("Estancado");expect(app.$$("#progress .bdesc").length).toBe(0);
       app.w.empiezaDescarga();expect(app.leer("rp_deload")).toBe(null);
-      pon(app,salud({[PB]:est},{rp_deload:{from:f(1),to:f(-5),hist:[]}}));tab(app,"settings");
+      pon(app,salud({[PB]:est},{rp_deload:{from:f(1),to:f(-5),hist:[]}}));app.ajuste("descarga");
       toca(app,"Terminar la descarga");expect(app.leer("rp_deload").to).toBe(f(0));}));
 
     test("con el teléfono lleno se dice y no cambia nada",app=>dia(app,0,()=>{
-      pon(app,D());tab(app,"settings");const antes=app.foto(),S=app.w.Storage.prototype,o=S.setItem;
+      pon(app,D());app.ajuste("descarga");const antes=app.foto(),S=app.w.Storage.prototype,o=S.setItem;
       S.setItem=()=>{throw new app.w.DOMException("sin espacio","QuotaExceededError");};
       try{toca(app,"Empezar semana de descarga");}finally{S.setItem=o;}
       expect(txt(app.$("#toast"))).toContain("No cupo");expect(app.foto()).toEqual(antes);}));
@@ -267,7 +267,7 @@
     test("a 320 px con la letra al 200 % el botón cabe y no hay desplazamiento a lo ancho",app=>dia(app,0,async()=>{
       pon(app,D());const fr=app.frame,w=fr.style.width;
       try{fr.style.width="320px";app.doc.documentElement.style.fontSize="200%";
-        for(const v of ["progress","settings"]){tab(app,v);await app.espera(50);const r=app.$(".view.active .bdesc").getBoundingClientRect();
+        for(const v of ["progress","settings"]){if(v==="settings")app.ajuste("descarga");else tab(app,v);await app.espera(50);const r=app.$(".view.active .bdesc").getBoundingClientRect();
           expect(r.left>=0&&r.right<=app.w.innerWidth+.5).toBe(true);
           expect(app.doc.documentElement.scrollWidth<=app.w.innerWidth).toBe(true);}
       }finally{fr.style.width=w;app.doc.documentElement.style.fontSize="";}}));

@@ -32,7 +32,9 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 **Por qué:** son los detalles que sacaron las auditorías de calidad y las revisiones de las tres últimas versiones.
 
-**Sin comprobar:** un lector de pantalla de verdad en un teléfono.
+**Cómo actualizar esta vez:** abre la app con internet y espera un momento; si no aparece la v47, ciérrala y ábrela otra vez. No uses «Buscar actualización»: el botón de la v46 podía dejar el teléfono sin copia si la red se cortaba. Desde la v47 ya es seguro.
+
+**Sin comprobar:** un lector de pantalla de verdad en un teléfono, y la app en un iPhone.
 
 ## v46 en palabras simples
 

@@ -46,3 +46,17 @@ tecnicos: extraer la ruta del SVG, redondear las coordenadas a entero para que
 pesen menos, quitar motas del calcado, dejar fuera los fotogramas que no encajan
 con los demas (y tres dibujos que eran de otro ejercicio), recortar el aire y
 emparejar el grosor del trazo.
+
+---
+
+EL CUERPO CON LOS MUSCULOS
+
+Los cuerpos de frente y de espalda de anatomia.js vienen de
+react-native-body-highlighter 3.2.0 y van bajo su propia licencia MIT:
+
+  Copyright (c) 2022 ELABBASSI Hicham
+  https://github.com/HichamELBSI/react-native-body-highlighter
+
+El texto de la licencia es el mismo MIT de arriba. Se han agrupado los trazos
+por zona, partido el hombro en frontal y lateral y redondeado las coordenadas.
+La cabeza de perfil es obra propia.

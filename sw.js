@@ -4,8 +4,9 @@ const CACHE = "mi-rutina-v35";
    una actualizacion no las vuelve a bajar, y jubila no la borra. Si algun dia se
    rehacen, sube el numero: la caja anterior se va con la version vieja. */
 const FIGURAS = "figuras-mi-rutina-1";
-/* La app es index.html y nada mas. Es codigo y cambia en cada version: va red primero */
-const ASSETS = ["./", "index.html",
+/* index.html es codigo y va red primero. anatomia.js (el cuerpo) y biblioteca.js (los
+   ejercicios para agregar, HU-85) se guardan al instalar y cambian con la version */
+const ASSETS = ["./", "index.html", "anatomia.js", "biblioteca.js",
   "manifest.webmanifest", "icon-192-v25.png", "icon-512-v25.png",
   "icon-maskable-512-v25.png", "icon-mono-512-v25.png",
   "apple-touch-icon-v25.png", "favicon.ico"];
@@ -27,8 +28,11 @@ const busca = req => caches.open(CACHE).then(c => c.match(req)).catch(() => {}).
    el boton "Buscar actualizacion" las vaciaba todas, tambien la que se estaba
    instalando, y al activarse se borraba la ultima que quedaba: el telefono se
    quedaba sin ninguna copia y sin red la app no abria. Solo las de esta app: en
-   github.io el origen lo comparten todos los repos del usuario */
+   github.io el origen lo comparten todos los repos del usuario. Con otra version
+   instalandose no se toca ninguna: la suya aun no esta entera, y ya jubilara ella */
 function jubila(c) {
+  const r = self.registration;
+  if (r.installing || r.waiting) return;
   return Promise.all(ASSETS.map(a => c.match(a)))
     .then(l => l.every(Boolean) && caches.keys().then(ks =>
       Promise.all(ks.filter(k => /^(figuras-)?mi-rutina-/.test(k) && k !== CACHE && k !== FIGURAS).map(k => caches.delete(k)))));
