@@ -9,7 +9,9 @@
   const hoja=app=>app.$("#planov").classList.contains("show");
   const boton=(app,raiz,txt)=>app.$$(raiz+" button").find(b=>b.textContent.trim()===txt);
   const opciones=app=>app.$$("#planBody .planopt").map(o=>(/'([^']+)'/.exec(o.getAttribute("onclick"))||[])[1]);
-  const opcion=(app,k)=>app.$$("#planBody .planopt").find(o=>o.getAttribute("onclick").indexOf("'"+k+"'")>=0);
+  /* como tras mirar la hoja: el segundo toque de un toque doble no elige (sordo) */
+  const opcion=(app,k)=>{app.ev("sordoT=-Infinity");return laOpcion(app,k);};
+  const laOpcion=(app,k)=>app.$$("#planBody .planopt").find(o=>o.getAttribute("onclick").indexOf("'"+k+"'")>=0);
   const nombre=(app,k)=>app.ev("ROUTINES")[k].name;
   const titulo=app=>app.texto("#todayCard .tt");
   const cierra=async app=>{await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
@@ -170,7 +172,7 @@
         /* dos toques, y la primera de la hoja */
         boton(app,"#todayCard","Otra rutina hoy").click();
         expect(app.$("#planBody .planopt")).toBe(vuelta());
-        vuelta().click();await cierra(app);
+        app.ev("sordoT=-Infinity");vuelta().click();await cierra(app);
         expect(titulo(app)).toBe("Día de descanso");
         expect(app.foto()).toEqual(antes);
         /* con una rutina en el plan basta con tocarla en la lista */
@@ -247,7 +249,7 @@
       for(let d=0;d<7;d++){app.$$("#weekCard .day")[d].click();
         expect(app.texto("#planTitle")).toBe("Todos los "+dias[d]);
         expect(app.texto("#planBody")).toContain("Para cambiar solo hoy, usa «Otra rutina hoy»");
-        expect(app.$$("#planBody .planopt").length).toBe(11);
+        expect(app.$$("#planBody .planopt").length).toBe(13);   /* las 9, descanso, sin asignar y los dos «Siguiente de…» (HU-27) */
         app.w.closePlan();await cierra(app);}
       app.$$("#weekCard .day")[2].click();opcion(app,"cuello_rostro").click();await cierra(app);
       expect(app.leer("rp_plan")[2]).toBe("cuello_rostro");
@@ -265,6 +267,13 @@
       ["{\"date\":\""+F.fecha(1)+"\",\"key\":\"gym_pierna\"}","{\"date\":\""+F.fecha(0)+"\",\"key\":\"no_existe\"}","[]","{roto","{}","5"].forEach(v=>{
         pon(app,Object.assign(F.conHoy(F.dueno(),{plan:"gym_tiron"}),{__crudo:{rp_hoy:v}}));
         expect({[v]:titulo(app)}).toEqual({[v]:"Tirón"});});});
+    test("un toque doble al abrir el riel o «Otra rutina hoy» no elige una opción: la hoja espera al siguiente",async app=>{
+      for(const abre of [()=>app.$("#weekCard .day").click(),()=>app.w.openPlan(3),()=>app.w.openHoy()]){
+        pon(app,F.conHoy(F.dueno(),{plan:"gym_tiron"}));const antes=app.foto();abre();
+        laOpcion(app,"gym_pierna").click();
+        expect(app.foto()).toEqual(antes);expect(app.$("#planov").classList.contains("show")).toBe(true);
+        opcion(app,"gym_pierna").click();await cierra(app);
+        expect(JSON.stringify(app.foto())===JSON.stringify(antes)).toBe(false);}});
     test("con el teléfono lleno «Otra rutina hoy» avisa y la tarjeta se queda como estaba",async app=>{
       pon(app,F.conHoy(F.dueno(),{plan:"gym_tiron"}));const S=app.w.Storage.prototype,orig=S.setItem;
       app.w.openHoy();
@@ -298,8 +307,8 @@
       await app.hasta(()=>horas(app).length,3000,"la hora puesta");
       /* todas las sesiones de este juego son de las 18:30 */
       expect([encendido(app),horas(app),N.pedidos]).toEqual([true,["18:00"],1]);
-      expect(app.leer("rp_rem")).toEqual({enabled:true,times:["18:00"]});
-      expect(app.texto("#remTxt")).toBe("Te avisaré a las 18:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");
+      expect(app.leer("rp_rem")).toEqual({enabled:true,times:["18:00"],mode:"plan"});
+      expect(app.texto("#remTxt")).toBe("Los días de entreno te avisaré a las 18:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");
       expect(app.ev("remTimers.length")).toBe(1);
       /* sigue asi al volver a Ajustes; apagarlo no borra la hora ni pregunta */
       tab(app,"home");tab(app,"settings");
@@ -312,7 +321,7 @@
       tab(app,"settings");app.$("#remTog").click();
       await app.hasta(()=>horas(app).length,3000,"la hora puesta");
       expect(horas(app)).toEqual(["19:00"]);
-      expect(app.texto("#remTxt")).toBe("Te avisaré a las 19:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");});
+      expect(app.texto("#remTxt")).toBe("Los días de entreno te avisaré a las 19:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");});
     test("la hora habitual: la que más se repite, la más reciente si empatan, sin contar lo añadido a mano",app=>{
       const h=ts=>{localStorage.setItem("rp_history",JSON.stringify(ts.map(t=>({key:"gym_tiron",name:"Tirón",time:t}))));return app.w.horaHabitual();};
       expect(h(["20:05","07:10","07:50"])).toBe("07:00");
@@ -331,9 +340,9 @@
       const con=async ts=>{const D=F.dueno();D.rp_rem={enabled:false,times:ts};pon(app,D);permiso(app,"granted");
         tab(app,"settings");expect(app.texto("#remTxt")).toBe("Al activarlos te avisaré a esas horas, si tienes la app abierta.");
         app.$("#remTog").click();await app.hasta(()=>encendido(app),3000,"encendido");
-        expect(app.leer("rp_rem")).toEqual({enabled:true,times:ts});return app.texto("#remTxt").split(" si tienes")[0];};
-      expect(await con(["07:00","19:00"])).toBe("Te avisaré a las 07:00 y a las 19:00");
-      expect(await con(["01:30","07:00","19:00"])).toBe("Te avisaré a la 01:30, a las 07:00 y a las 19:00");
+        expect(app.leer("rp_rem")).toEqual({enabled:true,times:ts,mode:"plan"});return app.texto("#remTxt").split(" si tienes")[0];};
+      expect(await con(["07:00","19:00"])).toBe("Los días de entreno te avisaré a las 07:00 y a las 19:00");
+      expect(await con(["01:30","07:00","19:00"])).toBe("Los días de entreno te avisaré a la 01:30, a las 07:00 y a las 19:00");
       /* quitadas todas, no promete ninguna */
       while(horas(app).length)app.$("#timeList .x").click();
       expect(app.texto("#remTxt")).toBe("Añade una hora y te avisaré si tienes la app abierta.");
@@ -346,23 +355,23 @@
       ["denied","default"].forEach(p=>{pon(app,D);permiso(app,p);app.w.scheduleRem();
         expect(app.ev("remTimers.length")).toBe(0);
         tab(app,"settings");expect(encendido(app)).toBe(false);
-        expect(app.texto("#remTxt")).not.toContain("Te avisaré a las");});
+        expect(app.texto("#remTxt")).not.toMatch(/te avisaré a las/i);});
       delete app.w.Notification;app.w.scheduleRem();
       expect(app.w.remPermitido()).toBe(false);
       permiso(app,"granted");app.w.scheduleRem();expect(app.ev("remTimers.length")).toBe(1);
       D.rp_rem.enabled=false;pon(app,D);app.w.scheduleRem();tab(app,"home");});
     test("ningún aviso lleva emojis, ni en el título ni en el texto",async app=>{
-      const w=app.w,vistos=[],o=[w.showNotif,w.setTimeout],D=F.dueno();
+      const w=app.w,vistos=[],o=[w.showNotif,w.setTimeout],D=F.conHoy(F.dueno(),{plan:"gym_tiron"});
       D.rp_rem={enabled:true,times:["08:00"]};D.rp_prefs.restNotify=true;pon(app,D);permiso(app,"granted");
       let alarma=null;w.showNotif=(t,b)=>{vistos.push(t+" · "+b);};
       Object.defineProperty(app.doc,"hidden",{value:true,configurable:true});
       try{w.setTimeout=f=>{alarma=f;return 0;};w.scheduleRem();alarma();
         w.testNotif();await app.espera(20);w.restDone();
       }finally{w.showNotif=o[0];w.setTimeout=o[1];delete app.doc.hidden;}
-      expect(vistos.map(x=>x.split(" · ")[0])).toEqual(["Hora de tu rutina","Recordatorio de prueba","Descanso terminado"]);
+      expect(vistos.map(x=>x.split(" · ")[0])).toEqual(["Hoy toca Tirón","Recordatorio de prueba","Descanso terminado"]);
       vistos.forEach(x=>expect(x).not.toMatch(EMOJI));
       /* y los que programa el navegador, que aqui no se disparan */
-      [w.scheduleRem,w.scheduleRestNotif].forEach(f=>expect(String(f)).not.toMatch(EMOJI));
+      [w.scheduleRem,w.remText,w.scheduleRestNotif].forEach(f=>expect(String(f)).not.toMatch(EMOJI));
       expect(EMOJI.test("Hora \u{1F9CD}")).toBe(true);
       app.sembrar(F.dueno);w.scheduleRem();});
   });
