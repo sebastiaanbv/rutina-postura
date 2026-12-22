@@ -246,4 +246,90 @@
           expect(app.doc.documentElement.scrollWidth<=320).toBe(true);}
       }finally{app.w.clearTimer();app.doc.documentElement.style.fontSize="";fr.style.width=w;app.reiniciarMemoria();}});
   });
+
+  escenario("Casa · el peso de cada mancuerna y las reps de cada lado (HU-42)",F.vacio,()=>{
+    const labs=app=>app.$$("#guided .stepper:not(.sunk) .lab").map(txt),PB="press_banca_db",JP="jalon_pecho",GE="gym_empuje",GI="gym_tiron";
+    const propio=x=>Object.assign({name:"Uno mío",type:"reps",sets:2,reps:10,rest:60,load:true,zona:"pecho",eq:"mancuerna",steps:[]},x);
+    /* una sesion de ayer de id en k, con estas series */
+    const con=(k,id,w,r,extra)=>()=>Object.assign(F.vacio(),{rp_logs:{[id]:[reg(1,k,r,w)]}},extra||{});
+    const tab=(app,v)=>app.$('.nav .tab[data-v="'+v+'"]').click();
+    /* todo lo que pinta una serie: el guiado antes y despues de registrarla, la
+       hoja de fin, los records, el calendario, Progreso y la ficha */
+    async function recorre(app,D,k,id,w,r){await abre(app,D,k,id);
+      const o={labs:labs(app),previo:app.texto("#guided .previo b"),ultima:app.texto("#guided .last.tap")};
+      if(w!=null)app.ev("curW="+w);
+      await registra(app,r);o.hoy=app.texto("#sl_"+id+"_0 .v");
+      app.w.openFinish();
+      o.fin=app.$$("#finov .setline.fin").filter(f=>txt(f.querySelector(".n"))===app.w.shortName(id)).map(f=>txt(f.querySelector(".v")));
+      app.$("#finov").classList.remove("show");app.w.finish();o.done=app.$$("#guided .doneprs .r b").map(txt);
+      tab(app,"history");const d=app.leer("rp_history")[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
+      app.$$("#histBody .dayblock .hitem").forEach(h=>h.click());o.dia=app.texto("#histBody");
+      tab(app,"progress");o.lista=app.texto('#ejHechos .prrow[data-ex="'+id+'"] .ejd b');
+      const f=app.doc.createElement("div");f.innerHTML=app.w.fichaHTML(id,app.w.loadLogs());o.ficha=Array.from(f.querySelectorAll(".fses li b")).map(txt);
+      o.curva=txt(f.querySelector(".exprog .cs"));
+      app.reiniciarMemoria();tab(app,"home");return o;}
+
+    test("con mancuernas, «Peso · por mancuerna» y «N kg c/u × R» en todo lo que pinta una serie",async app=>{
+      const o=await recorre(app,con(GE,PB,20,[8,7]),GE,PB,22.5,8);
+      expect(o.labs).toEqual(["Peso · por mancuerna","Reps"]);expect(o.previo).toBe("20 kg c/u × 8");
+      expect(o.ultima).toBe("La última vez: 20 kg c/u × 8, 20 kg c/u × 7");
+      expect([o.hoy,o.fin,o.done,o.lista]).toEqual(["22,5 kg c/u × 8",["22,5 kg c/u × 8"],["22,5 kg c/u × 8"],"22,5 kg c/u × 8"]);
+      expect(o.dia).toContain("22,5 kg c/u × 8");expect(o.curva).toContain("última 22,5 kg c/u × 8");
+      expect(o.ficha).toEqual(["22,5 kg c/u × 8","20 kg c/u × 8, 20 kg c/u × 7"]);});
+    test("un ejercicio propio con aparato mancuerna, igual; con otro aparato o sin él, «Peso (kg)»",async app=>{
+      const ex=x=>({rp_custom:{u_a:propio(x)},rp_extras:{[A]:["u_a"]}}),va=x=>recorre(app,con(A,"u_a",9,[10,10],ex(x)),A,"u_a",9,11);
+      let o=await va({});
+      expect([o.labs,o.previo,o.hoy,o.lista,o.ficha[0]]).toEqual([["Peso · por mancuerna","Reps"],"9 kg c/u × 10","9 kg c/u × 11","9 kg c/u × 11","9 kg c/u × 11"]);
+      o=await va({type:"reps_side"});
+      expect([o.labs,o.previo,o.hoy]).toEqual([["Peso · por mancuerna","Reps por lado"],"9 kg c/u × 10 por lado","9 kg c/u × 11 por lado"]);
+      for(const eq of ["maquina",""]){o=await va({eq:eq});
+        expect([eq,o.labs,o.previo,o.hoy]).toEqual([eq,["Peso (kg)","Reps"],"9 kg × 10","9 kg × 11"]);}});
+    test("a un lado, «Reps por lado» y «por lado» en cada serie, con carga y sin ella",async app=>{
+      const EX=app.ev("EX"),R=app.ev("ROUTINES"),Z=app.ev("ZONAS"),l=Object.keys(EX).filter(id=>EX[id].type==="reps_side"&&!EX[id].custom);
+      expect(l.some(id=>EX[id].load===true)&&l.some(id=>EX[id].load!==true)).toBe(true);
+      for(const id of l){const k=Object.keys(R).find(k=>R[k].list.indexOf(id)>=0)||A,c=EX[id].load===true,m=Z[id].eq==="mancuerna";
+        await abre(app,con(k,id,c?6:0,[10],R[k].list.indexOf(id)<0?{rp_extras:{[k]:[id]}}:{}),k,id);
+        /* los de calentar no registran series: ya lo decian debajo de la cifra */
+        if(!labs(app).length){expect(app.texto("#guided .target")).toContain("por cada lado");continue;}
+        expect([id,labs(app),app.texto("#guided .previo b")]).toEqual([id,(c?[m?"Peso · por mancuerna":"Peso (kg)"]:[]).concat("Reps por lado"),
+          (c?"6 kg"+(m?" c/u":"")+" × 10":"10 reps")+" por lado"]);
+        app.w.clearTimer();}
+      const o=await recorre(app,con(B,"zancadas_db",6,[10],{rp_extras:{[B]:["zancadas_db"]}}),B,"zancadas_db",6,1);
+      expect([o.hoy,o.fin,o.lista]).toEqual(["6 kg c/u × 1 por lado",["6 kg c/u × 1 por lado"],"6 kg c/u × 1 por lado"]);
+      expect(app.w.fmtSet({w:0,reps:1},"bird_dog")).toBe("1 rep por lado");app.reiniciarMemoria();});
+    test("en máquinas y con el peso del cuerpo, los textos de siempre; y una sola repetición es «1 rep»",async app=>{
+      const o=await recorre(app,con(GI,JP,50,[12,11]),GI,JP,52.5,12);
+      expect([o.labs,o.previo,o.ultima,o.hoy,o.done,o.lista]).toEqual([["Peso (kg)","Reps"],"50 kg × 12","La última vez: 50 kg × 12, 50 kg × 11","52,5 kg × 12",["52,5 kg × 12"],"52,5 kg × 12"]);
+      const p=await recorre(app,con(A,FP,0,[8,1]),A,FP,null,9);
+      expect([p.labs,p.previo,p.ultima,p.hoy,p.lista,p.ficha[1]]).toEqual([["Repeticiones"],"8 reps","La última vez: 8 reps, 1 rep","9 reps","9 reps","8 reps, 1 rep"]);
+      /* y el catalogo entero: lo que no es de mancuerna ni de un lado se escribe como antes */
+      const EX=app.ev("EX"),Z=app.ev("ZONAS"),antes=(x,e)=>(e.load!==false&&x.w>0)?app.w.fmtC(x.w)+" kg × "+x.reps:x.reps+" reps";let n=0;
+      Object.keys(EX).filter(id=>(Z[id]||{}).eq!=="mancuerna"&&EX[id].type!=="reps_side").forEach(id=>{n++;
+        [{w:22.5,reps:8},{w:0,reps:12}].forEach(x=>expect([id,app.w.fmtSet(x,id)]).toEqual([id,antes(x,EX[id])]));});
+      expect(n).toBeGreaterThan(40);});
+    test("los kg movidos se cuentan igual: lo anotado por las repeticiones, sin doblar por mancuerna ni por lado",app=>{
+      app.reiniciarMemoria();app.sembrar(F.dueno);const L=app.leer("rp_logs"),Z=app.ev("ZONAS"),m={};let db=0;
+      Object.keys(L).forEach(id=>L[id].forEach(r=>(r.sets||[]).forEach(x=>{const v=(x.w||0)*(x.reps||0);
+        if(v){m[r.date]=(m[r.date]||0)+v;if(Z[id]&&Z[id].eq==="mancuerna")db++;}})));
+      expect(db).toBeGreaterThan(0);
+      expect(app.w.volumeByDate().map(x=>[x.date,Math.round(x.v*100)])).toEqual(Object.keys(m).sort().map(d=>[d,Math.round(m[d]*100)]));
+      /* y en la sesion de hoy: 20 × 10 con dos mancuernas y 6 × 10 a cada lado son 260 */
+      const D=F.vacio(),t=Date.now();D.rp_session={v:1,key:B,date:HOY,startedAt:t-6e4,lastAt:t,stepi:0,src:"guided",
+        log:{peso_muerto_rumano_db:[{w:20,reps:10,t:t}],remo_db:[{w:6,reps:10,t:t}]}};
+      app.reiniciarMemoria();app.sembrar(D);expect(app.w.sessStats(B).vol).toBe(260);app.reiniciarMemoria();});
+    test("a 320 px y con la letra al 200 %, las etiquetas y las series caben sin salirse de su caja",async app=>{
+      const fr=app.frame,w=fr.style.width,id="zancadas_db";
+      try{fr.style.width="320px";await abre(app,con(B,id,122.5,[12,12,12],{rp_extras:{[B]:[id]}}),B,id);
+        app.ev("curW=122.5");await registra(app,12);expect(paso(app)).toEqual([id,2]);
+        for(const z of ["","130%","200%"]){app.doc.documentElement.style.fontSize=z;await app.espera(60);
+          expect(app.doc.documentElement.scrollWidth<=320).toBe(true);
+          const mal=app.$$("#guided .stepper .lab,#guided .stepper .lab span,#guided .setline .v,#guided .previo,#guided .previo b,#guided .last.tap").filter(e=>{
+            const r=e.getBoundingClientRect(),c=(e.closest(".stepper,.setline,.previo")||e).getBoundingClientRect();
+            return r.left<c.left-.5||r.right>c.right+.5||r.right>320.5||(e.clientWidth>0&&e.scrollWidth>e.clientWidth+1);}).map(e=>z+" "+e.className+" «"+txt(e)+"»");
+          expect(mal).toEqual([]);
+          /* y las dos cifras, a la misma altura aunque una etiqueta parta */
+          const y=app.$$("#guided .stepper:not(.sunk) .row").map(e=>e.getBoundingClientRect().top);expect(y).toHaveLength(2);
+          if(z!=="200%")expect(Math.abs(y[0]-y[1])).toBeLessThan(2);}
+      }finally{app.doc.documentElement.style.fontSize="";fr.style.width=w;app.reiniciarMemoria();}});
+  });
 })();

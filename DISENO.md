@@ -328,7 +328,7 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **La misma serie de la última vez, a un toque** (HU-24). Bajo el peso y las repeticiones, una fila dice lo de esta serie en la última sesión con series **de esta rutina** y toda ella es el botón: «Serie 3 la última vez: 37,5 kg × 8 · usar» copia el peso y las reps a los controles, sin registrar (sin carga, solo las reps). Si en esta rutina no hay registros (o son de v35, sin rutina), vale el último de cualquiera y se dice de cuál: «(en Tirón)». En las series de más que la última vez no sale. «La última vez», con todas las series y la curva, va **después** de las series de hoy, con la serie en curso en negrita y de esa misma sesión. La primera vez no hay pastilla y la línea va antes. La propuesta de los controles no cambia: sigue siendo la de `suggestLoad`.
 
-**Las series se escriben igual en todas partes** (HU-66): «22,5 kg × 8», o «12 reps» sin carga ni peso (`fmtSet`), en las series del guiado, «La última vez», la hoja «Finalizar rutina», los récords de la pantalla de fin y el detalle del día en el calendario. Lo que se guarda o se calcula con punto (el porqué de la propuesta, el tipo de récord de `rp_session.pr`) se queda así y solo se pinta con coma (`conComa`). Los campos numéricos siguen con punto: es lo que lee un `input type=number`.
+**Las series se escriben igual en todas partes** (HU-66): «22,5 kg × 8», o «12 reps» sin carga ni peso (`fmtSet`; con mancuernas y a un lado, §11), en las series del guiado, «La última vez», la hoja «Finalizar rutina», los récords de la pantalla de fin y el detalle del día en el calendario. Lo que se guarda o se calcula con punto (el porqué de la propuesta, el tipo de récord de `rp_session.pr`) se queda así y solo se pinta con coma (`conComa`). Los campos numéricos siguen con punto: es lo que lee un `input type=number`.
 
 **La flecha corrige, no añade** (HU-66). Con la serie recién registrada (en la confirmación o en el descanso), la flecha vuelve a **esa** serie con sus valores (peso, reps y reserva) y un aviso, «Corrigiendo la serie 2: «Registrar serie» la sustituye», en la barra y junto al botón (HU-25); registrar la sustituye en su sitio y el ejercicio sigue con las mismas series. Ya corrigiendo, o en un paso sin peso ni reps (un sostén, un paso de «hecho»), la flecha va al paso anterior, como siempre. La X dice «Salir», con la palabra a la vista, y al salir con algo guardado sale «Guardado. Sigue cuando quieras» (2,6 s); mirar y salir no deja sesión ni dice nada. La primera sesión guiada (sin ninguna sesión guardada) lleva una línea bajo la barra, «Tu sesión se guarda sola · la flecha vuelve un paso», que se va con el primer registro y no vuelve (`rp_prefs.pistaGuiado`); no hay tutorial de tarjetas. En un sostén de un lado el derecho arranca solo al acabar el izquierdo. La reserva se pregunta sin jerga, «¿Cuántas más podías hacer? 0 = ninguna más», con los cuatro botones a la derecha, debajo si no caben al lado. La nota fija se escribe en una hoja con su campo («Guardar nota», «Borrar la nota», «Cancelar»), no en un `prompt()`.
 
@@ -611,6 +611,8 @@ otro aviso —el recordatorio— abre Inicio.
 - **Sin signos de exclamación** en texto de sistema. Se reservan para el momento de terminar una rutina.
 - **Plurales siempre correctos**: "1 semana cumplida", no "1 semanas cumplidas". Hay un helper `plural()`; usarlo.
 - **El número primero, la unidad después**: "22,5 kg × 8", "3 de 10".
+- **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10"; en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
+- **"1 rep"**, como cualquier otro plural.
 - **Los estados vacíos invitan**, no se disculpan: "Registra tus series y aquí verás cómo evolucionas".
 - **Explicar el porqué cuando se propone algo**: "Completaste las 4 series: toca subir a 12 kg" en vez de solo el número.
 
@@ -684,6 +686,16 @@ terminar; y el equilibrio a una pierna sube de 5 en 5 s hasta 45 y de ahí pasa 
     mismo día cuentan como una.
   - **La indicación del equilibrio cambió.** Pedía cerrar los ojos a los 20 s, y ahora eso llega tras los 45.
   - **`rp_holds` es una clave nueva y opcional.** Sin ella todo funciona como antes; entra y sale en la copia.
+
+**El peso es por mancuerna y las reps por lado, y lo pone** (HU-42). La etiqueta decía «Peso (kg)» y «Reps»:
+quien un día anotaba las dos mancuernas y otro una veía la curva partirse por la mitad (§11).
+  - **También en el récord, el calendario, Progreso y la ficha**, no solo en el guiado: es el mismo `fmtSet`.
+    El porqué de la propuesta se queda como estaba, que ya dice «tu mancuerna de 3 kg».
+  - **La etiqueta va en minúsculas y fina** cuando es una frase: en versales no cabía en media pantalla. Con
+    la letra grande guarda dos líneas, para que las dos cifras sigan a la misma altura.
+  - **«c/u», pequeño en las series de hoy.** A 320 px el aviso de borrar busca sitio entre la cifra y la X, y
+    con «c/u» a tamaño normal Deshacer ya no cabía ahí.
+  - **Los kg movidos no cambian**, así que un mes se sigue comparando con otro.
 
 ### En curso: v43 · movimiento
 

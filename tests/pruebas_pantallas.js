@@ -1509,20 +1509,20 @@
       const conPunto=t=>/\d\.\d/.test(t);
       abre(app);
       const lab=()=>app.$$("#guided .stepper .lab").map(l=>l.textContent)[0];
-      expect(lab()).toBe("Peso (kg)");
+      expect(lab()).toBe("Peso · por mancuerna");
       expect(conPunto(app.texto("#guided .last"))).toBe(false);
-      expect(app.texto("#guided .last")).toMatch(/^La última vez: [\d,]+ kg × \d+/);
+      expect(app.texto("#guided .last")).toMatch(/^La última vez: [\d,]+ kg c\/u × \d+/);
       app.ev("curW=22.5");app.w.renderStep(true);expect(app.texto("#lw")).toBe("22,5");
       /* la unidad no se va con − y + ni al teclear */
-      app.w.adjW(1);expect(lab()).toBe("Peso (kg)");app.w.adjW(-1);expect(lab()).toBe("Peso (kg)");
-      app.w.editNum("w");expect(!!app.$("#numin")).toBe(true);expect(lab()).toBe("Peso (kg)");
+      app.w.adjW(1);expect(lab()).toBe("Peso · por mancuerna");app.w.adjW(-1);expect(lab()).toBe("Peso · por mancuerna");
+      app.w.editNum("w");expect(!!app.$("#numin")).toBe(true);expect(lab()).toBe("Peso · por mancuerna");
       const i=app.$("#numin");i.value="22.5";i.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Enter"}));
-      expect([app.texto("#lw"),lab()]).toEqual(["22,5","Peso (kg)"]);
+      expect([app.texto("#lw"),lab()]).toEqual(["22,5","Peso · por mancuerna"]);
       await registra(app,22.5,8);app.w.skipRest();
-      expect(app.texto("#sl_"+PB+"_0 .v")).toBe("22,5 kg × 8");
+      expect(app.texto("#sl_"+PB+"_0 .v")).toBe("22,5 kg c/u × 8");
       app.w.openFinish();
       const fila=app.$$("#finov .setline.fin").find(f=>f.querySelector(".n").textContent===app.w.shortName(PB));
-      expect(fila.querySelector(".v").textContent).toBe("22,5 kg × 8");
+      expect(fila.querySelector(".v").textContent).toBe("22,5 kg c/u × 8");
       expect(conPunto(app.texto("#finov .ovcard"))).toBe(false);
       app.$("#finov").classList.remove("show");
       app.w.finish();
@@ -1530,7 +1530,7 @@
       tab(app,"history");
       const d=app.leer("rp_history")[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
       app.$$("#histBody .dayblock .hitem").forEach(h=>h.click());
-      expect(app.texto("#histBody")).toContain("22,5 kg × 8");
+      expect(app.texto("#histBody")).toContain("22,5 kg c/u × 8");
       app.$$("#histBody .daydet").forEach(x=>expect(conPunto(x.textContent)).toBe(false));
       app.reiniciarMemoria();tab(app,"home");});
     test("en un sostén de un lado el derecho arranca solo al acabar el izquierdo, y la reserva se pregunta sin jerga",async app=>{

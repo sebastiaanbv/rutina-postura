@@ -2827,7 +2827,7 @@
          "Guardada · X de Y", nunca "Completada": aqui solo se hizo el pecho */
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 1 de 14 ejercicios");
       expect(app.$$("#guided .doneprs .r .k").map(k=>k.textContent)).toEqual(tipos);
-      expect(app.texto("#guided .doneprs")).toContain("32,5 kg × 6");
+      expect(app.texto("#guided .doneprs")).toContain("32,5 kg c/u × 6");
       expect(app.leer("rp_history")[0].pr.map(p=>[p.i,p.kind])).toEqual([[0,tipos[0]],[1,tipos[1]],[2,tipos[2]]]);
       app.reiniciarMemoria();});
     test("borrar la serie record (delSet) quita su record de la sesión y de la pantalla de fin",async app=>{limpio(app,base());
@@ -2876,7 +2876,7 @@
       /* 32.5 x 8: nuevo maximo de e1RM */
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
       expect(app.leer("rp_session").pr.map(p=>p.lvl)).toEqual([1,2]);
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg × 8");
+      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg c/u × 8");
       await app.espera(400);
       app.reiniciarMemoria();});
     /* el nivel se mide contra lo mismo que la etiqueta: historial y las
@@ -2885,7 +2885,7 @@
     test("una serie ligera tras otra fuerte que bate el historial es nivel 1, sin aviso flotante",async app=>{limpio(app,base());
       app.w.openRoutine("gym_empuje");app.w.startRoutine(PECHO);
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg × 8");
+      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg c/u × 8");
       await app.espera(400);app.w.skipRest();
       sinAviso(app);app.ev("curW=30;curReps=10");app.w.logSet();
       const lvls=()=>app.leer("rp_session").pr.map(p=>[p.w,p.reps,p.i,p.lvl,p.kind]);

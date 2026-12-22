@@ -532,6 +532,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ex.justdone{animation:flash var(--dur-ring) linear}
   .setline.pr{background:var(--energy-tint);border-color:var(--energy);flex-wrap:wrap;row-gap:2px}
   .setline.pr .n{color:var(--energy-ink)}
+  /* parte dentro de su hueco: con «c/u» y la reserva no cabe a 320 px, y entera
+     mandaba la X a la linea de la marca */
+  .setline.pr .v{flex:1 1 0;min-width:0}
   /* que se supero va en su propia linea, bajo el valor: a 360 px no cabe al
      lado de "32.5 kg × 6 · reserva 2" sin partir los dos */
   /* no es un control: la X de 44 px (HU-54) baja 10 px por su linea, y sin
@@ -1059,6 +1062,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* el de las series es un ajuste, no un dato de la serie: caja hundida */
   .stepper.sunk{background:var(--sunk);border:1px solid var(--line);box-shadow:none}
   .stepper .lab{text-align:center}
+  /* HU-42: «Peso · por mancuerna» es una frase y en versales y negrita no cabe
+     en media pantalla de 320 px: la fila entera va en minusculas y mas fina.
+     Con la letra grande parte por el punto; desde ahi las dos etiquetas guardan
+     dos lineas, parta o no, y las dos cifras quedan a la misma altura */
+  .logrow.frase .lab{text-transform:none;letter-spacing:0;font-weight:var(--w-body)}
+  .logrow.frase .lab span{display:inline-block;max-width:100%}
+  @container (max-width:7.2em){.logrow.frase .lab{min-height:2.9em;align-content:end}}
   .stepper .row{display:flex;align-items:center;justify-content:space-between;gap:var(--s2) var(--s1);margin-top:6px}
   /* los botones miden 48 px siempre: si la cifra no cabe, no son ellos los
      que encogen (un "142.5" los dejaba en 37 y pegados a la cifra) */
@@ -1097,7 +1107,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .previo{display:block;width:100%;min-height:44px;box-sizing:border-box;margin:var(--s2) 0 0;padding:6px 12px;
     border:1px dashed var(--line2);border-radius:var(--r-sm);background:transparent;color:var(--tx2);font:inherit;
     font-size:var(--t-sm);font-weight:var(--w-med);line-height:1.35;text-wrap:balance;cursor:pointer}
-  .previo b{color:var(--tx);font-weight:var(--w-bold);white-space:nowrap}
+  .previo b{color:var(--tx);font-weight:var(--w-bold);display:inline-block;max-width:100%}
   .previo u{color:var(--primary-ink);font-weight:var(--w-bold);text-decoration:none}
   .rirrow+.qwhy,.qwhy+.warmup{margin-top:var(--s2)}
   .gchart{margin:var(--s2) 0 0;display:none}
@@ -1109,6 +1119,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      115 %: «Serie / 1» en dos lineas) */
   .setline .n{color:var(--mut);font-weight:var(--w-bold);min-width:calc(52em/12.5);white-space:nowrap;flex:0 0 auto}
   .setline .v{font-weight:var(--w-semi);cursor:pointer}
+  /* pequeno y fino (HU-42): a 320 px, el hueco entre la cifra y la X es donde
+     cabe Deshacer */
+  .setline .cu{font-size:var(--t-2xs);font-weight:var(--w-body)}
   .setline .ck{margin-left:auto;color:var(--primary-ink);font-weight:var(--w-bold)}
   /* La X mide 44 de caja, no de pseudo-elemento: la zona ampliada de 23 px
      se metia 10 px a la izquierda, por encima del hueco, y a 320 px de ancho
@@ -2439,7 +2452,7 @@ function markPR(id,w,reps,i){const sv=sessActive(curRoutine)?loadSess():null;
   sv.pr=(sv.pr||[]).filter(q=>!(q.id===id&&q.i===i));sv.pr.push(p);
   /* si no cabe, el aviso de "No cupo" no lo tapa el de record */
   if(!jset("rp_session",sv)){prSinGuardar[id]=1;avisoLleno();return;}
-  const e=EX[id]||{},u=e.unit||"kg",marca=(w>0)?fmtC(w)+" "+u+" \u00d7 "+reps:reps+" reps";
+  const marca=fmtSet({w:w,reps:reps},id,true);
   /* nivel 1 no lanza aviso flotante ni vibra distinto: se ve en la propia serie y ya. Con
      un aviso con boton a la vista (Deshacer, HU-54) tampoco el de nivel 2:
      lo cerraria y la serie borrada ya no se podria recuperar */
@@ -3559,7 +3572,7 @@ function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
   const bs=bestSet(recs[recs.length-1].sets);
   const chips=loaded?`<div class="mchips">`+METRICS.map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
   return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vals.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${fmtC(Math.abs(delta))}</span>`:""}</div>
-    <div class="cs">Récord ${fmtC(best)} ${s.unit}${(bs&&loaded)?" · última "+fmtC(bs.w||0)+" "+(e.unit||"kg")+" × "+bs.reps:""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
+    <div class="cs">Récord ${fmtC(best)} ${s.unit}${(bs&&loaded)?" · última "+(bs.w>0?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
     ${chips}
     ${vals.length>1?chart(s.data,s.unit,{fmt:fmtC}):'<div class="exempty">Registra otra sesión y aparecerá la curva.</div>'}</div>`;}
 function setMetric(id,m){prefSet("chartMetric",m);
@@ -4217,8 +4230,14 @@ function fmtC(w){return fmtW(w).replace(".",",");}
 /* los textos guardados o calculados con punto (el porque de la propuesta, el
    tipo de record en rp_session.pr) se quedan asi: solo se pintan con coma */
 function conComa(t){return String(t).replace(/(\d)\.(\d)/g,"$1,$2");}
-function fmtSet(x,id){const e=EX[id]||{};
-  return (e.load!==false&&(+x.w||0)>0)?fmtC(x.w)+" "+(e.unit||"kg")+" × "+(+x.reps||0):(+x.reps||0)+" reps";}
+/* HU-42: con mancuernas el peso es el de cada una («9 kg c/u × 10») y en lo que
+   se hace a un lado las reps son las de cada lado («10 reps por lado»). Solo el
+   texto: los kg movidos se cuentan igual que siempre. conPeso: el peso anotado se
+   dice aunque hoy el ejercicio vaya sin carga (Progreso y la ficha) */
+function porMancuerna(id){return (ZONAS[id]||{}).eq==="mancuerna";}
+function fmtSet(x,id,conPeso){const e=EX[id]||{},n=+x.reps||0,lado=e.type==="reps_side"?" por lado":"";
+  return ((conPeso||e.load!==false)&&(+x.w||0)>0)?fmtC(x.w)+" "+(e.unit||"kg")+(porMancuerna(id)?" c/u":"")+" × "+n+lado
+    :n+" "+plural(n,"rep","reps")+lado;}
 function plural(n,sing,pl){return (Math.abs(n)===1)?sing:pl;}
 function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s.id]||{}).eq!=="mancuerna"?[0].concat(ld):ld;
   /* d solo dice hacia donde. Con mancuernas declaradas, los botones saltan a
@@ -5056,7 +5075,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
          ultima vez» es la de esta: si no son la misma, se dice cual manda */
       const de=(ds.length||!ll)?null:lastLog(s.id),otra=(de&&de.k!==ll.k)
         ?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"";
-      const valor=x=>esc(fmtSet(x,s.id))+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
+      const valor=x=>esc(fmtSet(x,s.id)).replace(" c/u",' <small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
       const lastTxt=ll?('La última vez: '+ll.sets.map((x,i)=>i===s.setNo-1?'<b>'+esc(fmtSet(x,s.id))+'</b>':esc(fmtSet(x,s.id))).join(', '))
                      :(cargado?'Primera vez — registra tu peso':'Primera vez — registra tus repeticiones');
       /* el record se ve en su propia serie, por su numero (i): dos series
@@ -5066,13 +5085,14 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       const prDe=i=>prs.find(p=>p.id===s.id&&p.i===i);
       const setsTxt=ds.map((x,i)=>{const pr=prDe(i);
         return `<div class="setline${pr?" pr":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor(x)}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}).join("");
-      const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso (${esc(s.unit)})</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
-      const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
+      const manc=cargado&&porMancuerna(s.id);
+      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
+      const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       /* HU-24: la serie de la ultima vez va bajo los controles; la linea con
          todas, detras de las series de hoy */
       const linea=`<div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${spark(s.id)}</div>
       <div id="gchart" class="gchart"></div>`;
-      inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
+      inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
       ${ll?'':linea}
       ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}${otra?"."+otra:""}</div>`:''}${techoHTML(s.id,sg.target)}
       ${ds.length?'':warmupHTML(s.id,curW)}
@@ -7169,8 +7189,8 @@ function prFeed(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),out=[],fro
       if(!dom&&ri>0&&r.date>=from){
         const bestSame=prev.filter(p=>p.w===s.w).reduce((a,p)=>Math.max(a,p.reps),0);
         /* a 0 kg, las reps sin mas: «+1 reps a 0 kg» no se entiende */
-        const mas=s.reps-bestSame,txt=loaded&&s.w>0?(bestSame?("+"+mas+" "+plural(mas,"rep","reps")+" a "+fmtC(s.w)+" kg"):(fmtC(s.w)+" kg × "+s.reps))
-          :(s.reps+" "+plural(s.reps,"rep","reps"));
+        const mas=s.reps-bestSame,txt=loaded&&s.w>0?(bestSame?("+"+mas+" "+plural(mas,"rep","reps")+" a "+fmtC(s.w)+" kg"):fmtSet(s,id))
+          :fmtSet({reps:s.reps},id);
         const lvl=s.reps>=min&&(s.w>0?e1>e1Max*1.005:!e1Max)?2:1;
         out.push({id:id,name:e.name,date:r.date,txt:txt,lvl:lvl});}
       prev.push({w:s.w||0,reps:s.reps||0});e1Max=Math.max(e1Max,e1);});});});
@@ -7402,7 +7422,7 @@ function progEjercicios(c){const l=Object.keys(c.logs).map(id=>({id:id,l:porFech
     +'<div class="cs">Del más reciente al más antiguo. Toca uno para ver su ficha.</div>'
     +l.slice(0,ejTodos?l.length:EJ_CORTA).map(x=>{const s=conSeries(x.l),d=cambio8(s);
       return '<div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(x.n)+'</span>'+spark(x.id,c.logs)
-        +'<span class="ejd"><b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets)):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
+        +'<span class="ejd"><b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets),x.id,true):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
         +(d?'<span>'+d+'</span>':'')+'<span class="prd">'+haceDias(x.u.date)+'</span></span>'+ic("right","xs ir")+'</div>';}).join("")
     +(l.length>EJ_CORTA?'<button type="button" class="minibtn vertodas" onclick="verEjercicios()">'
       +(ejTodos?'Ver solo los '+EJ_CORTA+' últimos':'Ver los '+l.length)+'</button>':'')+'</div>';}
@@ -7467,7 +7487,7 @@ function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS
   if(uno&&salud)hoja.push('<div class="hint">1RM estimado: '+uno+'. E'+que+'</div>');
   const ses=todas.slice(-10).reverse();
   if(ses.length)hoja.push(titulo(ses.length<n?'Últimas '+ses.length+' sesiones':'Tus sesiones')+'<ul class="fses">'+ses.map(r=>'<li><span>'+diaFicha(r.date)+'</span> <b>'
-    +((r.sets||[]).length?r.sets.map(s=>fmtSet(s).replace(/ /g,"\u00a0")).join(", "):'hecho, sin series')+'</b></li>').join("")+'</ul>');
+    +((r.sets||[]).length?r.sets.map(s=>fmtSet(s,id,true).replace(/ (?!por lado)/g,"\u00a0")).join(", "):'hecho, sin series')+'</b></li>').join("")+'</ul>');
   const nota=loadNotes()[id],mol=molestiasDe(id);
   if(nota)hoja.push(titulo('Tu nota fija')+'<div class="last">'+esc(nota)+'</div>');
   if(mol)hoja.push(titulo('Molestias')+'<div class="last">La anotaste '+veces(mol)+' en los últimos 28 días.</div>');

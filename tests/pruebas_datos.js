@@ -836,7 +836,7 @@
          "Guardada · X de Y", nunca "Completada": aqui solo se hizo el pecho */
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 1 de 14 ejercicios");
       expect(app.$$("#guided .doneprs .r").length).toBe(1);
-      expect(app.texto("#guided .doneprs .r")).toContain("40 kg × 8");
+      expect(app.texto("#guided .doneprs .r")).toContain("40 kg c/u × 8");
       expect(app.$$("#guided .doneprs .k").length).toBe(0);
       expect(app.texto("#guided")).not.toMatch(TIPOS);
       /* el historial lo guarda tal cual vino: sin inventarle i ni kind */
@@ -1423,7 +1423,7 @@
       const queda=antes.log.press_banca_db.slice(1);
       expect(copia(app.ev("sessionLog"))).toEqual({press_banca_db:queda});
       expect(app.leer("rp_session").log).toEqual({press_banca_db:queda});
-      expect(filas(app)).toEqual(["Serie 1 | 22,5 kg × 8","Serie 2 | 22,5 kg × 7 · reserva 0"]);
+      expect(filas(app)).toEqual(["Serie 1 | 22,5 kg c/u × 8","Serie 2 | 22,5 kg c/u × 7 · reserva 0"]);
       const res=app.w.finishSession("gym_empuje","guided");
       expect(res.summary.sets).toBe(2);
       expect(app.leer("rp_logs").press_banca_db[0].sets).toEqual(queda);
