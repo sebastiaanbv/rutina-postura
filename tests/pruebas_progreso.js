@@ -209,6 +209,7 @@
   const coma=t=>t.replace(/(\d)\.(\d)/g,"$1,$2"),
     /* la celda de los records del mes, «16 récords +5» */
     CELDA=/ \d+ récords?(?: [+−]\d+)?(?= Comparado)/;
+  const DESCARGA="Siete días con la mitad de series y un 10 % menos de peso en las rutinas de fuerza, para recuperarte. Cuentan como entrenados, y después sigues desde donde ibas. Semana de descarga";
   function comoHU68(app,visible){const o=bloques(visible.map(coma)),E=app.ev("PROG_EXPLICA");
     o.fuerza=o.fuerza.replace(/(\d+) pts vs\. hace 4 semanas/,"$1 puntos en 4 semanas")
       .replace(/Base 100 = tus primeras sesiones · (\d+) ejercicios/,E.fuerza+" Media de $1 ejercicios con peso.");
@@ -218,6 +219,14 @@
     /* HU-19: el radar remitia a una opcion que no existe en la ficha. HU-30:
        dice ademas cuando se cambia, que es al entrenar */
     if(o.estancado)o.estancado=o.estancado.replace("cambiar al ejercicio alterno desde su ficha.","cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.");
+    /* HU-45: fuera el descanso, y en cada fila sus salidas. Las elevaciones
+       laterales no tienen otro parecido que ofrecer en su rutina: sin «Cambiar» */
+    if(o.estancado)o.estancado=o.estancado.replace("Subir el descanso a 180 s · añadir","Añadir")
+      .replace(/(\d sesiones) /g,"$1 Bajar 10 % Una serie más (3 semanas) Cambiar ").replace(/(Elevaciones laterales [^)]*\)) Cambiar/,"$1");
+    /* HU-44: al final, la semana de descarga; en salud no se ofrece */
+    if(o.estancado&&app.w.goalPref()==="masa")o.estancado+=" "+DESCARGA;
+    /* HU-46: la pista de las 12 semanas bajo las barras */
+    if(/marca es tu objetivo semanal\.$/.test(o.musculos))o.musculos+=" Toca un músculo para ver sus 12 semanas.";
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
     return o;}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
@@ -245,7 +254,9 @@
     expect(cuentan(a)).toEqual(cuentan(b));
     expect(cuentan(a).length+salvo.length).toBeGreaterThan(8);
     cuentan(a).filter(k=>k!=="records"&&k!=="mes").forEach(k=>expect(k+": "+a[k]).toBe(k+": "+b[k]));
-    /* el resumen del mes, igual salvo la celda de los records */
+    /* el resumen del mes, igual salvo la celda de los records y, detras, los
+       musculos bajo objetivo (HU-46), que tienen su prueba */
+    a.mes=a.mes.replace(/ Bajo objetivo este mes: .*$/,"");
     expect(b.mes).toMatch(CELDA);expect(a.mes.replace(CELDA,"")).toBe(b.mes.replace(CELDA,""));
     /* y esa celda, la cifra y su diferencia con los mismos dias del mes anterior */
     const [y,m,dia]=r.hoy.split("-").map(Number),previo=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7),
@@ -518,8 +529,8 @@
         banda=[[[0,12]],[[0,11]],[[0,12]],[[0,10]]].map((x,i)=>reg(n[i],FB,x)),
         manc=[[[2,12]],[[2,11]],[[2,12]],[[2,10]]].map((x,i)=>reg(n[i],FB,x)),
         consejo=()=>texto(tarjeta(app,"Estancado").querySelector(".callout")),
-        ini="Subir el descanso a 180 s · añadir una serie unas semanas · ",fin=" · o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.";
-      /* solo de peso: el texto de siempre, byte a byte */
+        ini="Añadir una serie unas semanas · ",fin=" · o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.";
+      /* HU-45: sin el descanso, que no se puede cambiar en la app */
       limpio(app,{rp_logs:{[RD]:manc}});
       expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir"+fin);
       limpio(app,{rp_logs:{[RBa]:banda}});

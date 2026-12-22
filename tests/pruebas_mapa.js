@@ -40,9 +40,11 @@
         tab(app,"settings");expect(secciones(app)).toEqual(SECCIONES);
         localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");app.w.renderSettings();
         expect(secciones(app)).toEqual(SECCIONES);localStorage.removeItem("ia_clave");app.w.renderSettings();});
+      /* HU-44: la semana de descarga cierra la seccion; con el objetivo de salud no sale */
       test("«Tu entrenamiento» abre con el objetivo, el material y las mancuernas, y sigue con las rutinas que usas",app=>{
         tab(app,"settings");
-        expect(deSeccion(app,"Tu entrenamiento").map(f=>txt(f.querySelector(".fl")))).toEqual(["Tu objetivo","Tu material","Mancuernas que tienes","Rutinas que usas","Ejercicios que no haces"]);});
+        expect(deSeccion(app,"Tu entrenamiento").map(f=>txt(f.querySelector(".fl")))).toEqual(["Tu objetivo","Tu material","Mancuernas que tienes","Rutinas que usas","Ejercicios que no haces"]
+          .concat(app.w.goalPref()==="salud"?[]:["Semana de descarga"]));});
       test("«Borrar todos mis datos» va solo en su zona y es el último control de la página",app=>{
         tab(app,"settings");const m=app.$("#setBody").querySelectorAll(MANDOS),ult=m[m.length-1];
         expect(txt(ult)).toBe("Borrar todos mis datos");
@@ -232,6 +234,13 @@
       expect(txt(app.$("#setBody"))).toContain("Versión instalada: "+app.ev("VERSION"));
       app.w.__respuestaConfirm=false;const n=app.w.__dialogos.length;app.w.wipe();
       expect(JSON.stringify(app.w.__dialogos.slice(n))).not.toMatch(/dispositivo|[Ee]xporta/);});
+    test("en Ajustes, elegir una opción no pierde el foco, y el aviso del descanso no promete vibrar",app=>{
+      tab(app,"settings");const b=()=>app.$$("#setBody button").filter(x=>/^setSonidoPref/.test(x.getAttribute("onclick")||""));
+      expect(b().length).toBe(3);
+      for(const i of [1,2,0]){const x=b()[i],n=txt(x);x.focus();x.click();
+        expect([n,x.isConnected]).toEqual([n,false]);expect(app.doc.activeElement).toBe(b()[i]);expect(txt(app.doc.activeElement)).toBe(n);}
+      expect(txt(app.$("#restTog").parentNode)).not.toMatch(/vibra/);
+      app.doc.activeElement.blur();tab(app,"home");});
     test("la copia se llama igual en toda la app: «Hacer copia» y «Restaurar una copia»",async app=>{
       const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"");
       expect(s.match(/\b(?:[Ii]mporta(?:r|rl[ao]|d[ao]s?)|[Ee]xporta(?:r|d[ao]s?)?|[Ii]mportó|[Ee]xportó)\b/g)||[]).toEqual([]);
