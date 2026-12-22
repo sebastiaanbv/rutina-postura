@@ -20,5 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Pruebas del corredor
+        run: python tests/pruebas_run.py
       - name: Pruebas automáticas
         run: python tests/run.py

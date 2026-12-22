@@ -370,7 +370,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .setline[data-editing] .v{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) 2px}
   /* el campo pide su sitio (10 em el de texto, 8 el de la hora) y el boton se
      queda al lado mientras quepa; con la letra grande baja a su propia linea
-     en vez de recortar "07:00" o el "Peso de hoy (kg)" del campo */
+     en vez de recortar "07:00" o el "Peso hoy (kg)" del campo */
   .addrow input,.bwrow input{flex:1 1 10em;min-width:0;text-align:left;background:var(--sunk);
     border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;font-size:var(--t-campo);font-weight:var(--w-med)}
   .addrow input{flex-basis:8em}
@@ -1181,11 +1181,43 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .planopt .em.n{background:var(--accent-tint);color:var(--accent-ink)}
   .planopt .em.g{background:var(--load-tint);color:var(--load-ink)}
   .planopt .em.rest{background:var(--rest-tint);color:var(--rest-ink)}
+  /* primera vez (v37, HU-58): tapa Inicio y la barra hasta elegir objetivo y
+     material. Va por debajo de las hojas y del aviso flotante: restaurar una
+     copia desde aqui avisa por el aviso */
+  #bienvenida{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;
+    overscroll-behavior:contain;display:none}
+  #bienvenida.show{display:block}
+  .bvbody{max-width:600px;margin:0 auto;padding:0 0 calc(var(--s5) + env(safe-area-inset-bottom))}
+  /* el titulo va por debajo del nombre de la app (h1, --t-xl), no por encima:
+     a --t-display, con la letra al 130 % en 320 px ocupaba cuatro lineas y la
+     primera pantalla solo mostraba una de las dos respuestas */
+  .bvtt{margin:var(--s5) var(--gut) var(--s2);font-size:var(--t-title);font-weight:var(--w-bold);
+    letter-spacing:-.5px;line-height:1.15;text-wrap:balance}
+  /* se enfoca al abrirse para que el lector empiece aqui, pero no es un
+     control: sin anillo */
+  #bienvenida .bvtt:focus-visible{outline:none;box-shadow:none}
+  .bvlead{margin:0 var(--gut);font-size:var(--t-base);color:var(--tx2);line-height:1.5}
+  .bvopts{margin:0 var(--gut);display:flex;flex-direction:column;gap:7px}
+  /* las opciones son botones de verdad con la forma de las de las hojas; la
+     elegida lleva el filo, el azulejo en solido y el visto, sin cambiar el
+     fondo: el texto conserva el contraste de siempre */
+  .bvopt{width:100%;text-align:left;line-height:1.3}
+  .bvopt .em{color:var(--primary-ink)}
+  .bvopt .bvt{flex:1;min-width:0;display:flex;flex-direction:column}
+  .bvopt .bvn{font-weight:var(--w-bold);font-size:var(--t-lead)}
+  .bvopt .optck{visibility:hidden}
+  .bvopt.on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+  .bvopt.on .em{background:var(--primary);color:var(--on-primary)}
+  .bvopt.on .optck{visibility:visible}
+  .bvpesos{display:flex;flex-direction:column;gap:5px;margin:var(--s3) var(--gut) 0;
+    font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut)}
+  .bvpesos[hidden]{display:none}
+  .bvgo{margin:var(--s5) var(--gut) 0}
   /* agregar ejercicio (v34): boton al pie de la rutina, buscador y formulario */
   .addexbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;
     margin:0 0 var(--s3);border:1.5px dashed var(--line);border-radius:var(--r-lg);background:transparent;
     color:var(--primary-ink);font:inherit;font-weight:var(--w-bold);font-size:var(--t-base);cursor:pointer}
-  .addsearch,.cxf input:not([type=checkbox]),.cxf select,.cxf textarea{width:100%;box-sizing:border-box;
+  .addsearch,.cxf input:not([type=checkbox]),.cxf select,.cxf textarea,.bvpesos input{width:100%;box-sizing:border-box;
     background:var(--sunk);color:var(--tx);border:1px solid var(--line);border-radius:var(--r-sm);
     padding:11px 12px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
   .planopt.addnew .em{background:var(--primary);color:#fff}
@@ -1325,6 +1357,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   <button type="button" class="tab" data-v="progress"><span class="i"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16l3-4 3 2 4-6"/></svg></span>Progreso</button>
   <button type="button" class="tab" data-v="settings"><span class="i"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span>Ajustes</button>
 </nav>
+
+<!-- primera vez (v37): objetivo y material antes de Inicio; lo pinta pintaBienvenida() -->
+<div id="bienvenida" role="dialog" aria-modal="true" aria-labelledby="bvTitle"><div class="bvbody" id="bvBody"></div></div>
 
 <div id="planov">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="planTitle">
@@ -1574,6 +1609,9 @@ sentadilla_smith:"smith-machine-squat",
 vuelos_posteriores_ligeros:"bent-over-rear-delt-raise",zancada_estatica:"split-squat",
 zancadas_db:"walking-lunge"};
 
+/* sinPasarTope (HU-79): un ejercicio sin carga cuya indicacion pide no subir
+   repeticiones; como los calentamientos, su propuesta no pasa del tope del
+   rango ni propone hacerlo mas dificil (todayTarget, fila 7c) */
 const EX={
 abduccion_banda:{name:"Abducción de cadera con banda",tag:"carga",type:"reps_side",sets:2,reps:12,rest:30,load:false,unit:"kg",coach:"Tronco quieto: si te inclinas, la banda es demasiado dura.",
   steps:["De pie, banda alrededor de los tobillos y una mano en la pared.","Lleva una pierna al lado sin girar la cadera ni doblar la rodilla.","Vuelve despacio sin dejar que el pie descanse. Cambia de lado."]},
@@ -1607,7 +1645,7 @@ colgado_escapular:{name:"Colgado con retracción escapular",tag:"carga",type:"re
   steps:["Cuélgate de la barra con agarre prono al ancho de hombros y los brazos extendidos.","Sin doblar los codos, hunde los hombros bajando las escápulas y elevando el pecho.","Mantén 2 segundos y suelta lento hasta quedar colgado relajado."]},
 cruce_poleas:{name:"Cruce de poleas de abajo hacia arriba",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"Sube las manos hasta la altura de los ojos y júntalas como si abrazaras a alguien, con los hombros abajo. Si no hay dos poleas libres, hazlo a un brazo por vez en una sola: mismo vector y más rango.",
   steps:["Pon las dos poleas en la posición más baja, toma un agarre en cada mano y da un paso al frente con el torso algo inclinado y los codos apenas flexionados.","Lleva las manos hacia arriba y hacia el centro en diagonal, hasta juntarlas frente al rostro, y aprieta el pecho un segundo.","Regresa controlado por la misma diagonal hasta sentir el estiramiento, sin dejar que los hombros roten hacia adelante."]},
-cuello_extension_manual:{name:"Extensión cervical con resistencia manual",tag:"diario",type:"reps",sets:2,reps:10,rest:30,load:false,unit:"kg",coach:"Extensores y esplenio: es lo que da grosor a la parte de atrás del cuello. Sube la presión de las manos, no las repeticiones.",
+cuello_extension_manual:{name:"Extensión cervical con resistencia manual",tag:"diario",type:"reps",sets:2,reps:10,rest:30,load:false,unit:"kg",sinPasarTope:true,coach:"Extensores y esplenio: es lo que da grosor a la parte de atrás del cuello. Sube la presión de las manos, no las repeticiones.",
   steps:["Sentado erguido, entrelaza las manos detrás de la cabeza (sobre el hueso occipital), codos abiertos.","Empuja la cabeza hacia atrás contra las manos y deja que ellas cedan lento hasta mirar ligeramente arriba.","Vuelve al inicio resistiendo con las manos durante 3 s. Fuerza media, respira, nunca hasta el dolor."]},
 cuello_flexion_supina:{name:"Flexión cervical tumbado",tag:"diario",type:"reps",sets:2,reps:12,rest:40,load:false,unit:"kg",coach:"Flexores profundos + esternocleidomastoideo (el músculo que marca el frente del cuello). Semana 1–2 empieza con 8 reps si aparece temblor.",
   steps:["Boca arriba en la esterilla, rodillas flexionadas, hombros y lumbar pegados al suelo.","Primero mete la barbilla (doble papada) y solo entonces despega la cabeza 3–4 cm, sin sacar el mentón al frente.","Aguanta 1–2 s arriba y baja en 3 s sin llegar a apoyar del todo. Si la mandíbula se aprieta o tiembla, corta la serie."]},
@@ -1853,7 +1891,7 @@ const SECDOSE={
 const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],carga:["Carga 3–4×/sem","b-carga"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v36 · pesos reales, récords, racha y deshacer";
+const VERSION="v37 · objetivo, reserva, parones y primera vez";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -2055,16 +2093,21 @@ function isPR(id,w,reps,i){w=w||0;reps=reps||0;if(!reps||warmIds()[id])return fa
   const rev=st=>{(st||[]).forEach(x=>{if((x.w||0)>=w&&(x.reps||0)>=reps)dom=true;});};
   recs.forEach(r=>rev(r.sets));rev(ses);
   return !dom;}
+/* el e1RM mas alto de unas series, todas: sin el guardarrail del rango de
+   bestE1, que es para la serie nueva. Un 40 x 4 de antes estima mas que un
+   36 x 7 de hoy, y con bestE1 no contaba: el 36 x 7 salia mejor 1RM */
+function e1Previo(sets){let b=0;(sets||[]).forEach(s=>{b=Math.max(b,e1rm(s.w||0,s.reps||0));});return b;}
 /* que se supero, para nombrarlo en la propia serie y en la pantalla de fin.
    Contra las mismas series anteriores que isPR, y en este orden: el peso
    nuevo se entiende sin explicar nada; el e1RM, con el guardarrail del rango
-   (bestE1) y el margen de prLevel; si no, son mas reps con ese peso. */
+   en la serie nueva, contra el de todas las anteriores (e1Previo) y con el
+   margen de prLevel; si no, son mas reps con ese peso. */
 function prKind(id,w,reps,i){w=w||0;reps=reps||0;
   const hoy=sessLog(curRoutine)[id]||[],prev=[];
   (loadLogs()[id]||[]).forEach(r=>(r.sets||[]).forEach(x=>prev.push(x)));
   (i==null?hoy:hoy.slice(0,i)).forEach(x=>prev.push(x));
   if(w>0&&prev.every(x=>(x.w||0)<w))return "Peso máximo";
-  if(w>0&&reps>=repRange(id)[0]&&e1rm(w,reps)>bestE1(id,{sets:prev})*1.005)return "Mejor 1RM est.";
+  if(w>0&&reps>=repRange(id)[0]&&e1rm(w,reps)>e1Previo(prev)*1.005)return "Mejor 1RM est.";
   return w>0?"Más reps con "+fmtW(w)+" "+((EX[id]||{}).unit||"kg"):"Más reps";}
 /* Tres niveles, porque celebrar todo igual devalua la senal: un logro trivial
    no construye nada. El de rango es el fuerte, porque es el que dispara la
@@ -2075,7 +2118,7 @@ function prKind(id,w,reps,i){w=w||0;reps=reps||0;
 function prLevel(id,w,reps,i){const rng=repRange(id),hoy=sessLog(curRoutine)[id]||[],prev=[];
   (loadLogs()[id]||[]).forEach(r=>(r.sets||[]).forEach(x=>prev.push(x)));
   (i==null?hoy:hoy.slice(0,i)).forEach(x=>prev.push(x));
-  const mejorE1=bestE1(id,{sets:prev});
+  const mejorE1=e1Previo(prev);
   const e1=(reps>=rng[0])?e1rm(w||0,reps):0;
   if(e1>0&&e1>mejorE1*1.005)return 2;                    /* nuevo maximo de e1RM */
   return 1;}                                             /* mejor para esas reps */
@@ -2126,6 +2169,8 @@ function prDeHoy(pr,id){const out=(pr||[]).filter(p=>p.id!==id);
 let curRoutine=null, steps=[], stepi=0, tId=null, actx=null, remTimers=[];
 const $=id=>document.getElementById(id);
 function show(v){document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$(v).classList.add("active");
+  /* la pantalla de primera vez solo tapa Inicio */
+  if(v!=="home")verBienvenida(false);
   if(v==="guided")requestWake();else{releaseWake();clearRestNotif();toastFuera();}
   document.querySelectorAll(".nav .tab").forEach(t=>{const on=t.dataset.v===v;if(on)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");});
   const main=["home","history","progress","settings"].includes(v);$("nav").classList.toggle("hide",!main);
@@ -2312,7 +2357,72 @@ function renderHome(){
         <div class="go">${ic("right","sm")}</div></div>`;});
     h+=`</div>`;});
   $("routines").innerHTML=h;
+  bienvenida();
 }
+
+/* ==== PRIMERA VEZ (v37, HU-58) ============================================
+   Con el telefono sin nada de la app, Inicio sale tapado por dos preguntas:
+   objetivo (masa o salud) y material (gimnasio o casa, y en casa las
+   mancuernas). Hasta v36 un telefono nuevo arrancaba en "masa", Inicio
+   proponia la movilidad de postura a cualquiera y el objetivo vivia al fondo
+   de Ajustes. Lo elegido va a rp_prefs (goal, material, pesosDB), asi que
+   viaja en la copia y se cambia en Ajustes. Mirar y elegir no escribe nada:
+   solo "Empezar". */
+let bvSel={};
+/* rp_schema lo pone el arranque y rp_weekgoal lo escribe Inicio al pintarse:
+   no son datos de nadie. Cualquier otra clave rp_* (aunque este rota) es un
+   telefono con datos, que no ve la pantalla y se queda con lo que tenia (sin
+   goal sigue en "masa", como hasta v36). */
+function primeraVez(){try{return !Object.keys(localStorage).some(k=>k.indexOf("rp_")===0&&k!=="rp_schema"&&k!=="rp_weekgoal");}
+  catch(e){return false;}}
+/* inert: con la pantalla puesta, el teclado y el lector no se van a lo que
+   tapa */
+function verBienvenida(on){const el=$("bienvenida");if(!el)return;el.classList.toggle("show",on);
+  document.querySelector(".app").inert=on;$("nav").inert=on;}
+function bienvenida(){const el=$("bienvenida");if(!el)return;
+  const ver=primeraVez()&&$("home").classList.contains("active"),nueva=ver&&!el.classList.contains("show");
+  if(nueva){bvSel={};pintaBienvenida();}
+  verBienvenida(ver);
+  /* el foco entra en la pantalla: en BODY, el teclado y el lector empezaban
+     por lo que tapa */
+  if(nueva)$("bvTitle").focus({preventScroll:true});}
+const BVOPC={goal:[["masa","up","Ganar músculo","Más series por semana y más carga con el tiempo"],
+    ["salud","mobility","Salud y mantenimiento","Fuerza para el día a día, con menos series"]],
+  material:[["gimnasio","machine","Gimnasio","Máquinas, poleas y mancuernas"],
+    ["casa","dumbbell","En casa","Mancuernas ligeras, banda y tapete"]]};
+function pintaBienvenida(){
+  const opc=(c,q)=>`<div class="grouptitle" id="bvQ-${c}">${q}</div><div class="bvopts" role="group" aria-labelledby="bvQ-${c}">`
+    +BVOPC[c].map(([v,i,t,s])=>`<button type="button" class="planopt bvopt" data-c="${c}" data-v="${v}" aria-pressed="false" onclick="bvElige('${c}','${v}')">
+      <span class="em">${ic(i)}</span><span class="bvt"><span class="bvn">${t}</span><span class="optsub">${s}</span></span>
+      <span class="optck">${ic("check","sm")}</span></button>`).join("")+`</div>`;
+  $("bvBody").innerHTML=`<div class="head"><img src="icon-192-v25.png" alt=""><div><h1>Mi Rutina</h1><div class="sub">Postura, cuello y fuerza</div></div></div>
+    <h2 class="bvtt" id="bvTitle" tabindex="-1">Dos preguntas para empezar</h2>
+    <p class="bvlead">Con ellas, Inicio te propone tus rutinas y Progreso te mide con tus metas. Puedes cambiarlas cuando quieras en Ajustes.</p>
+    ${opc("goal","Qué buscas")}${opc("material","Tu material")}
+    <label class="bvpesos" id="bvPesosL" hidden>Pesos de tus mancuernas, en kg
+      <input id="bvPesos" inputmode="decimal" placeholder="Ej. 1 2 3" autocomplete="off">
+      <span class="optsub">Así solo te propone esos. Si ahora no lo sabes, déjalo para Ajustes.</span></label>
+    <div class="bvgo"><button type="button" class="btn" id="bvGo" onclick="bvEmpezar()" disabled>Empezar</button>
+      <button type="button" class="skip" onclick="document.getElementById('bvFile').click()">Restaurar una copia de seguridad</button></div>
+    <input type="file" id="bvFile" accept="application/json,.json" style="display:none" onchange="importData(this)">`;}
+function bvElige(c,v){bvSel[c]=v;
+  document.querySelectorAll('#bvBody .bvopt[data-c="'+c+'"]').forEach(b=>{const on=b.dataset.v===v;
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");});
+  $("bvPesosL").hidden=bvSel.material!=="casa";
+  $("bvGo").disabled=!(bvSel.goal&&bvSel.material);}
+function bvEmpezar(){if(!bvSel.goal||!bvSel.material)return;
+  /* una copia restaurada desde aqui ya escribio sus datos y recarga en 1,1 s:
+     Empezar en ese rato pisaba su objetivo y su material con lo elegido */
+  if(!primeraVez()){verBienvenida(false);return;}
+  const p=loadPrefs();p.goal=bvSel.goal;p.material=bvSel.material;
+  /* pesos que no se entienden no se adivinan: sin lista, y se dice */
+  const txt=bvSel.material==="casa"?($("bvPesos")||{}).value:"",dudosos=pesosDudosos(txt),l=dudosos?[]:leePesos(txt);
+  if(l.length)p.pesosDB=l;
+  if(!jset("rp_prefs",p)){toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
+  bvSel={};renderHome();window.scrollTo(0,0);
+  /* el foco vuelve a Inicio, a su accion principal */
+  const go=document.querySelector("#todayCard .today-go");if(go)go.focus({preventScroll:true});
+  if(dudosos)toast("No entendí esos pesos: escríbelos en Ajustes, por ejemplo 1 2 3",7000);}
 
 /* Aviso de copia (v35): sin servidor, la copia es lo unico que salva el
    progreso si el telefono se pierde. Sale en Inicio cuando ya hay algo que
@@ -3050,9 +3160,12 @@ const DOW=["L","M","X","J","V","S","D"], DOWLONG=["lunes","martes","miércoles",
 function todayDow(){return (new Date().getDay()+6)%7;}
 function loadLogs(){return jget("rp_logs",{});}
 function logsWrite(fn){const logs=loadLogs();fn(logs);jset("rp_logs",logs);return logs;}
-/* ultima sesion CON series: los registros de solo visto no traen pesos */
-function lastLog(exId){const a=loadLogs()[exId];if(!a)return null;
-  for(let i=a.length-1;i>=0;i--){const r=a[i];if(r&&r.sets&&r.sets.length)return r;}return null;}
+/* las n ultimas sesiones CON series, la mas nueva primero: los registros de
+   solo visto no traen pesos. El orden es el del array, no la fecha. LOGS, si
+   llega, es rp_logs ya leido (todayTarget lo lee una sola vez) */
+function lastLogs(exId,n,LOGS){const a=(LOGS||loadLogs())[exId],out=[];if(!a)return out;
+  for(let i=a.length-1;i>=0&&out.length<n;i--){const r=a[i];if(r&&r.sets&&r.sets.length)out.push(r);}return out;}
+function lastLog(exId){return lastLogs(exId,1)[0]||null;}
 
 /* ==== [S2] REGISTRO RAPIDO + PESO SUGERIDO ================================ */
 /* salto de progresion proporcional al peso: subir 2,5 kg en un ejercicio de
@@ -3061,7 +3174,7 @@ function progStep(w){return w<10?1:(w<20?2:2.5);}
 /* que peso y cuantas reps proponer: nunca la serie mas cansada de la vez
    pasada, sino la primera, y si completaste todo el objetivo, un poco mas */
 function suggestLoad(id,k){const e=EX[id]||{},kk=k!=null?k:curRoutine,d=dose(kk,id),
-  tgt=d.reps||10,loaded=e.load===true,u=e.unit||"kg";
+  tgt=d.reps||10,loaded=e.load===true;
   const ds=sessLog(curRoutine)[id]||[];
   if(ds.length){const l=ds[ds.length-1];return {w:l.w,reps:l.reps,why:""};}
   /* la progresion doble manda cuando hay historial: dice el objetivo de hoy,
@@ -3076,13 +3189,11 @@ function suggestLoad(id,k){const e=EX[id]||{},kk=k!=null?k:curRoutine,d=dose(kk,
   const ini=d.startKg!=null?d.startKg:10,lst=availDB(id,kk);
   if(!ll)return {w:loaded?(ini>0?(lst?(lst.filter(v=>v<=ini+1e-9).pop()||lst[0])
       :Math.max(incFor(id,kk),roundDownTo(id,ini,kk))):ini):0,reps:tgt,why:"Objetivo del programa: "+tgt+" repeticiones"};
-  const first=ll.sets[0],sets=d.sets||ll.sets.length;
-  const todas=ll.sets.length>=sets&&ll.sets.every(x=>(x.reps||0)>=tgt);
-  if(loaded&&todas){const w=nextW(id,first.w||0,1,kk);
-    return {w:w,reps:tgt,why:"Completaste las "+sets+" series: toca subir a "+fmtW(w)+" "+u};}
-  if(loaded)return {w:first.w,reps:first.reps,why:"Mismo peso que la vez pasada · apunta a "+tgt+" reps"};
-  const r=(first.reps>=tgt)?first.reps+1:tgt;
-  return {w:0,reps:r,why:(first.reps>=tgt)?("La vez pasada llegaste a "+first.reps+": prueba con "+r):("Apunta a "+tgt+" repeticiones")};}
+  /* con historial solo llega aqui un ejercicio sin tipo de carga declarado
+     (wall_angels...): con carga o sin ella ya ha respondido todayTarget */
+  const r0=repsDe(ll.sets[0]);
+  const r=(r0>=tgt)?r0+1:tgt;
+  return {w:0,reps:r,why:(r0>=tgt)?("La vez pasada llegaste a "+r0+": prueba con "+r):("Apunta a "+tgt+" repeticiones")};}
 /* series de hoy = las de la sesion en curso + las ya registradas hoy */
 function todaySets(k,id){const out=[],t=today(),logs=loadLogs()[id]||[];
   logs.forEach((r,ri)=>{if(r.date===t&&(!r.k||r.k===k)&&r.sets&&r.sets.length)
@@ -3209,7 +3320,7 @@ function durSince(t){if(!t)return 0;const m=Math.round((Date.now()-t)/60000);ret
    1,25 se veia 1.3 y corregir solo las reps guardaba ese 1.3 (HU-57) */
 function fmtW(w){return String(Math.round((+w||0)*100)/100);}
 function plural(n,sing,pl){return (Math.abs(n)===1)?sing:pl;}
-function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&!availDB(s.id)?[0].concat(ld):ld;
+function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s.id]||{}).eq!=="mancuerna"?[0].concat(ld):ld;
   /* d solo dice hacia donde. Con mancuernas declaradas, los botones saltan a
      la siguiente que existe (en casa, tambien en la silla, la zancada y los
      gemelos, que pueden ir sin peso: 0 es su suelo); con el salto de la
@@ -3263,10 +3374,12 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   const s=steps[stepi];useSessionLog(curRoutine);
   const w=(s.load===true?curW:0),pr=isPR(s.id,w,curReps);
   const rec={w:w,reps:curReps,t:Date.now()};if(curRir!=null)rec.rir=curRir;curRir=null;
-  (sessionLog[s.id]=sessionLog[s.id]||[]).push(rec);
+  const lista=(sessionLog[s.id]=sessionLog[s.id]||[]),i=lista.push(rec)-1;
   touchSess(stepi);
   try{if(navigator.vibrate)navigator.vibrate(18);}catch(x){}
-  if(pr)markPR(s.id,w,curReps,sessionLog[s.id].length-1);
+  /* pasada la medianoche, touchSess cierra la sesion de ayer con esta serie
+     dentro y vacia la memoria: el record no se marca en la de hoy, que no la tiene */
+  if(pr&&(sessionLog[s.id]||[])[i]===rec)markPR(s.id,w,curReps,i);
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
      que habia pasado algo era una vibracion de 18 ms, que con el movil apoyado
      en el banco no se nota. El boton se convierte en visto y solo entonces
@@ -3688,7 +3801,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;const s=steps[stepi];le
         return `<div class="setline${pr?" pr":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor(x)}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(pr.kind||"Récord")}</span>`:""}</div>`;}).join("");
       const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso</div><div class="row"><button class="sq" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtW(curW)}</b><button class="sq" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
       const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
-      inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${cargado?rirHTML():""}
+      inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${rirHTML()}
       <div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${spark(s.id)}</div>
       <div id="gchart" class="gchart"></div>
       ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(sg.why)}</div>`:''}
@@ -3841,7 +3954,17 @@ function exitToHome(){sessionLog={};sessionLogKey=null;stepi=0;history.back();}
 
 /* ---------- HISTORY ---------- */
 /* tarjeta Hoy */
-function suggestion(){return ROUTINES["postura_movilidad"]?"postura_movilidad":GROUPS[0].keys[0];}
+function rutinaSuave(){return ROUTINES["postura_movilidad"]?"postura_movilidad":GROUPS[0].keys[0];}
+/* lo que toca un dia sin plan. Con material elegido (v37) es la siguiente
+   rutina de su grupo, en su orden, que aun no se hizo esta semana; hechas
+   todas, la movilidad. Sin material (los telefonos de antes de v37) es la
+   movilidad, como siempre. */
+const GRUPO_MATERIAL={gimnasio:"Gimnasio",casa:"Casa"};
+function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],
+    g=m&&GROUPS.find(x=>x.keys.length&&(ROUTINES[x.keys[0]]||{}).group===m);
+  if(g){const desde=wkKey(new Date()),hechas={};histRows().forEach(r=>{if(r.date>=desde)hechas[r.key]=1;});
+    const k=g.keys.find(k=>ROUTINES[k]&&!hechas[k]);if(k)return k;}
+  return rutinaSuave();}
 /* w: weekStats() si ya se calculo; la racha que se ve es la de semanas */
 function renderTodayCard(w){const idx=histIndex(),done=idx[today()]||[],p=loadPlan(),pv=p[todayDow()];
   let sk=(pv&&pv!=="rest"&&ROUTINES[pv])?pv:suggestion(),sug=ROUTINES[sk],tc;
@@ -3853,9 +3976,10 @@ function renderTodayCard(w){const idx=histIndex(),done=idx[today()]||[],p=loadPl
         <div class="mt">${st.exDone} de ${st.exTotal} ejercicios sin cerrar${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>
         <button class="today-go" onclick="openRoutine('${sv.key}')">${ic("play","sm solid")} Continuar</button></div>`;
       return;}}
+  /* en un dia de descanso "algo suave" es la movilidad, no la siguiente de fuerza */
   if(pv==="rest"&&!done.length){tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("moon","sm")} Día de descanso</div>
     <div class="mt">Hoy toca recuperar. Si quieres, haz algo suave.</div>
-    <button class="today-go sec" onclick="openRoutine('${suggestion()}')">Entrenar igual</button></div>`;}
+    <button class="today-go sec" onclick="openRoutine('${rutinaSuave()}')">Entrenar igual</button></div>`;}
   else if(done.length){w=w||weekStats();
     /* "mejor 0" al lado de "0 semanas" no dice nada: sale cuando hay alguna */
     tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} ¡Listo por hoy!</div>
@@ -3957,8 +4081,8 @@ function recalcStreak(){const s=loadStreak(),idx=histIndex(),keys=Object.keys(id
   if(!idx[ds(d)])d.setDate(d.getDate()-1);
   while(idx[ds(d)]&&n<1000){n++;d.setDate(d.getDate()-1);}
   let run=0,best=0,prev=null;
-  keys.forEach(k=>{const cur=Date.parse(k+"T00:00:00");
-    run=(prev&&(cur-prev)===86400000)?run+1:1;prev=cur;if(run>best)best=run;});
+  /* dias de calendario: el de un cambio de hora dura 23 o 25 h */
+  keys.forEach(k=>{run=(prev&&diasEntre(prev,k)===1)?run+1:1;prev=k;if(run>best)best=run;});
   let tot=0;keys.forEach(k=>{tot+=idx[k].length;});
   s.count=n;s.last=keys.length?keys[keys.length-1]:null;
   s.best=Math.max(s.best||0,best,n);s.total=Math.max(s.total||0,tot);
@@ -3998,7 +4122,9 @@ function exNoteHTML(id){const n=loadNotes()[id];
 /* ---- repeticiones en reserva (v35) ----
    Opcional y de un toque: cuantas mas podias hacer al terminar la serie. Se
    guarda como s.rir dentro de la serie, que persistSession copia entera a
-   rp_logs. De momento solo se registra y se muestra; no mueve la progresion. */
+   rp_logs. Sale con carga y sin carga (HU-13), y mueve la progresion: en masa
+   el rango lleno con reserva 0 en todas sube, 3+ en la primera pide +2 reps,
+   y en salud una reserva <= 1 mantiene peso y reps (todayTarget). */
 let curRir=null;
 function rirHTML(){return `<div class="rirrow" role="group" aria-label="Repeticiones en reserva"><span>¿Cuántas más podías?</span>`
   +[0,1,2,3].map(n=>`<button type="button" class="rirb${curRir===n?" on":""}" onclick="setRir(${n})" aria-pressed="${curRir===n}">${n===3?"3+":n}</button>`).join("")+`</div>`;}
@@ -4123,10 +4249,14 @@ function renderSettings(){const r=loadRem();
     </div>
     <div class="grouptitle">Entrenamiento</div>
     <div class="field"><div class="fl">Tu objetivo</div>
-      <div class="fh">Cambia cuántas series por semana pide cada músculo en Progreso. Cada teléfono guarda el suyo.</div>
+      <div class="fh">Cambia el ritmo al que te propone subir en cada ejercicio, cuántas series por semana pide cada músculo y cómo te lee Progreso la fuerza y el peso. Cada teléfono guarda el suyo.</div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
         <button class="minibtn${goalPref()==="masa"?" on":""}" onclick="setGoalPref('masa')" aria-pressed="${goalPref()==="masa"}">Ganar músculo</button>
         <button class="minibtn${goalPref()==="salud"?" on":""}" onclick="setGoalPref('salud')" aria-pressed="${goalPref()==="salud"}">Salud y mantenimiento</button></div></div>
+    <div class="field"><div class="fl">Tu material</div>
+      <div class="fh">Decide qué rutina te propone Inicio los días que no tienen una asignada en tu semana.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${["gimnasio","casa"].map(v=>{const on=loadPrefs().material===v;
+        return `<button class="minibtn${on?" on":""}" onclick="setMaterialPref('${v}')" aria-pressed="${on}">${v==="casa"?"En casa":"Gimnasio"}</button>`;}).join("")}</div></div>
     <div class="field"><div class="fl">Mancuernas que tienes</div>
       <div class="fh">Si entrenas en casa, escribe sus pesos en kg (por ejemplo: 1 2 3) y la app solo te sugerirá esos. Déjalo vacío si usas las del gimnasio.</div>
       <div class="bwrow"><input id="pesosDB" inputmode="decimal" placeholder="Ej. 1 2 3" value="${esc((loadPrefs().pesosDB||[]).map(fmtW).join(" "))}" aria-label="Pesos de tus mancuernas en kg"><button class="minibtn" onclick="savePesosDB()">Guardar</button></div></div>
@@ -4296,6 +4426,10 @@ function goalPref(){return loadPrefs().goal==="salud"?"salud":"masa";}
 function muscGoal(){return goalPref()==="salud"?MUSCGOAL_SALUD:MUSCGOAL;}
 function setGoalPref(v){const p=loadPrefs();p.goal=v;jset("rp_prefs",p);renderSettings();
   toast(`${ic("check","sm")} Objetivo: ${v==="salud"?"salud y mantenimiento":"ganar músculo"}`);}
+/* material (v37): gimnasio o casa. Lo elige la primera vez y se cambia aqui;
+   sin el (telefonos de antes) Inicio propone lo de siempre */
+function setMaterialPref(v){prefSet("material",v);renderSettings();
+  toast(`${ic("check","sm")} Material: ${v==="casa"?"en casa":"gimnasio"}`);}
 
 function dOffset(n){const d=new Date();d.setDate(d.getDate()-n);return ds(d);}
 function warmIds(){const s={};GYMKEYS.forEach(k=>{((ROUTINES[k]||{}).warm||[]).forEach(id=>s[id]=1);});return s;}
@@ -4326,17 +4460,35 @@ function loadStep(w){return progStep(w);}
    Se hacen con ellas los de mancuerna y, si se pasa una rutina de casa (k),
    todo lo que en ella lleva carga: sentarse con una al pecho, la zancada, los
    gemelos. Sin k solo los de mancuerna. Los botones −/+, la aproximacion y
-   el chip del salto del guiado pasan la rutina (curRoutine) */
+   el chip del salto del guiado pasan la rutina (curRoutine).
+   Con el material "gimnasio" (v37) la lista es la de casa: solo cuenta en
+   las rutinas de casa, y el gimnasio sigue con su rack completo. Sin
+   material (datos de v36 o anteriores), como siempre */
 function availDB(id,k){const z=ZONAS[id]||{},
     casa=!!k&&(ROUTINES[k]||{}).group==="Casa"&&(EX[id]||{}).load===true;
   if(z.eq!=="mancuerna"&&!casa)return null;
+  if(!casa&&loadPrefs().material==="gimnasio")return null;
   const l=loadPrefs().pesosDB;return (l&&l.length)?l:null;}
-/* "1 2 3", "1, 2, 3", "1,2,3" y "1,5 2 3": con espacios la coma es decimal;
-   sin espacios, la coma separa */
-function savePesosDB(){const raw=(($("pesosDB")||{}).value||"").trim(),
-    parts=/[\s;]/.test(raw)?raw.split(/[\s;]+/).map(x=>x.replace(",",".")):raw.split(",");
-  const l=[...new Set(parts.map(x=>parseFloat(x)).filter(x=>isFinite(x)&&x>0&&x<200))].sort((a,b)=>a-b);
-  const p=loadPrefs();if(l.length)p.pesosDB=l;else delete p.pesosDB;jset("rp_prefs",p);renderSettings();
+/* "1 2 3", "1, 2, 3", "1,2,3", "1,5 2 3", "1, 2 y 3" y "2,5": con espacios
+   la coma es decimal; sin espacios, la coma separa, salvo una sola entre dos
+   cifras ("2,5" son 2,5 kg, como se escribe en espanol). "kg" y las palabras
+   sueltas ("y") sobran. La primera vez (v37) los lee igual */
+function partesPesos(txt){const raw=String(txt||"").replace(/\s*kg\b/gi,"").trim().replace(/^,+|,+$/g,"");
+  if(/[\s;]/.test(raw))return raw.split(/[\s;]+/).map(x=>x.replace(/^,+|,+$/g,"").replace(",","."));
+  return /^\d+,\d+$/.test(raw)?[raw.replace(",",".")]:raw.split(",");}
+function leePesos(txt){
+  return [...new Set(partesPesos(txt).map(x=>parseFloat(x)).filter(x=>isFinite(x)&&x>0&&x<200))].sort((a,b)=>a-b);}
+/* lo que no se entiende no se adivina: nada que sea un numero ("abc"),
+   cifras con guiones o barras ("1-2-3", que se leia 1), 0 o mas de 200 kg,
+   y "1,5,2,5", que repite una cifra y seguramente son 1,5 y 2,5. Quien llama
+   no guarda la lista y lo dice */
+function pesosDudosos(txt){const t=String(txt||"").trim(),c=partesPesos(t).filter(x=>/\d/.test(x)),
+    n=c.map(x=>/^(\d+\.?\d*|\.\d+)$/.test(x)?+x:0);
+  return (!!t&&!c.length)||n.some(x=>!(x>0&&x<200))||(!/[\s;]/.test(t)&&new Set(n).size<n.length);}
+function savePesosDB(){const txt=($("pesosDB")||{}).value;
+  /* sin tocar lo guardado ni el campo, para corregirlo ahi mismo */
+  if(pesosDudosos(txt)){toast("No entendí esos pesos: escríbelos así, 1 2 3",7000);return;}
+  const l=leePesos(txt),p=loadPrefs();if(l.length)p.pesosDB=l;else delete p.pesosDB;jset("rp_prefs",p);renderSettings();
   toast(l.length?`${ic("check","sm")} Mancuernas: ${l.map(fmtW).join(", ")} kg`:"Sin lista: se usan los saltos normales de gimnasio");}
 /* ---- salto de placa por maquina (v36, rp_inc) ----
    {exId: kg}. Cada maquina sube de lo que sube su placa (5 kg una polea, 4,5
@@ -4362,44 +4514,278 @@ function roundDownTo(id,w,k){const s=incFor(id,k);if(!s)return w;
    tecleado fuera de la escala (42,5 en saltos de 5) sube a 45 y baja a 40 */
 function nextW(id,w,dir,k){const b=roundDownTo(id,w,k),s=stepFor(id,w,k);
   return Math.max(0,Math.round((dir>0?b+s:(b<w-1e-6?b:b-s))*100)/100);}
-/* Objetivo de hoy: una meta de proceso resoluble hoy, no un resultado lejano. */
-function todayTarget(k,id){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
-  const rng=repRange(id),d=dose(k,id),ll=lastLog(id);
+/* ---- umbrales de la progresion por objetivo (Sprint 2, HU-16) ----
+   UN solo sitio: todo umbral de la progresion que cambia con el objetivo sale
+   de aqui y ninguna rama escribe un numero propio. Cambiar un numero aqui
+   cambia la sugerencia, y cambiar el objetivo en Ajustes la cambia en el acto:
+   reglaObjetivo lee goalPref en cada llamada, sin cache. No es una clave rp_*:
+   sin goal (datos de v35) es masa, como goalPref. Los campos de paron, fallos
+   y reserva los leen HU-15, HU-14 y HU-13; hasta entonces no tienen efecto. El
+   tope+2 y el 10 % de HU-07 no dependen del objetivo y no estan aqui. */
+const REGLAS={
+  comun:{
+    rirSobra:3,            /* primera serie con reserva 3+ ... */
+    repsSobra:2,           /* ... pide +2 reps en vez de +1 (sin pasar del tope) */
+    paronFactor:[0.9,0.8], /* paron: x0,9 pasado paronDias; x0,8 pasado paronLargo */
+    paronHolgura:0.20,     /* paron: el redondeo a un peso real no quita mas del 20 % al objetivo */
+    fallosSesiones:2,      /* dos sesiones seguidas con la primera serie por debajo del minimo */
+    fallosBajadaMax:0.25   /* bajar a un peso real no quita mas del 25 % del peso de trabajo */
+  },
+  masa:{
+    llenasParaSalir:1,     /* sesiones seguidas con el rango lleno AL MISMO PESO antes de estirar o subir */
+    frenoRir:null,         /* freno por reserva: apagado */
+    rirAlFalloSube:true,   /* rango lleno con reserva 0 en todas las series: sube aunque el salto pase del 10 % */
+    paronDias:21,paronLargo:42,
+    estancadoEnTope:true,  /* el radar cuenta tambien lo que esta en el tope */
+    estancadoIgual:true    /* y lo que se queda igual (no supera el mejor) */
+  },
+  salud:{
+    llenasParaSalir:2,
+    frenoRir:1,            /* alguna serie con reserva <= 1: mismo peso y mismas reps */
+    rirAlFalloSube:false,
+    paronDias:14,paronLargo:28,
+    estancadoEnTope:false, /* en salud, mantenerse en el tope no es estancarse */
+    estancadoIgual:false   /* solo es estancarse si las 3 ultimas BAJAN del mejor */
+  }};
+function reglaObjetivo(g){g=g||goalPref();
+  return Object.assign({objetivo:g},REGLAS.comun,REGLAS[g]||REGLAS.masa);}
+/* rango lleno en una sesion: con todas las series que pide la dosis y todas
+   en el tope, con la primera al peso w0 (una sesion llena con otro peso no
+   dice nada del de hoy). Sin carga basta la primera serie en el tope: la
+   progresion sin carga va por ella */
+function rangoLleno(e,rng,d,rec,w0){if(!rec||!rec.sets||!rec.sets.length||rec.sets.length<(d.sets||rec.sets.length))return false;
+  if(e.load!==true)return repsDe(rec.sets[0])>=rng[1];
+  return Math.abs((Number(rec.sets[0].w)||0)-w0)<1e-9&&rec.sets.every(x=>repsDe(x)>=rng[1]);}
+/* las reps de una serie, enteras: guardadas como texto ("8") o con decimales
+   (14,7), de una copia editada a mano, son el entero de debajo. "8" + 1 se
+   sumaba como texto ("81") y la propuesta saltaba al tope */
+function repsDe(s){return Math.max(0,Math.floor(Number((s||{}).reps)||0));}
+/* ---- paron (HU-15): dias desde la ultima vez y pesos reales por debajo ----
+   dias entre dos fechas "AAAA-MM-DD", de medianoche local a medianoche local:
+   el round absorbe las 23/25 h de un cambio de hora. Una fecha que no se lee, 0 */
+function diasEntre(a,b){const x=dlocal(a),y=dlocal(b);if(isNaN(x)||isNaN(y))return 0;return Math.round((y-x)/864e5);}
+/* dias desde f hasta hoy; nula, rota o futura es 0: nunca es paron */
+function diasDesde(f){return f?Math.max(0,diasEntre(f,today())):0;}
+/* la ultima vez que se hizo el ejercicio, partiendo de ref (la ultima sesion
+   con series). Cuentan todas las sesiones con series y los registros de solo
+   visto que son el mismo estimulo: sin carga, todos; con carga, solo los de la
+   misma rutina que ref (sentarse visto en Equilibrio sin mancuerna no dice que
+   se hiciera con 2 kg en Fuerza A). Un visto sin rutina no cuenta con carga.
+   Con la primera serie de ref a 0 kg es lo mismo que sin carga: todos */
+function ultimaVez(id,ref,LOGS){const e=EX[id]||{},a=(LOGS||loadLogs())[id]||[],s0=ref&&ref.sets&&ref.sets[0],
+    sinPeso=e.load===false||(!!s0&&!((Number(s0.w)||0)>0));let f=ref&&ref.date||null;
+  a.forEach(r=>{if(!r||!r.date)return;
+    const cuenta=(r.sets&&r.sets.length)||sinPeso||(!!r.k&&!!(ref&&ref.k)&&r.k===ref.k);
+    if(cuenta&&(!f||r.date>f))f=r.date;});
+  return f;}
+/* el escalon de bajada de la escala de progStep: el peso desde el que el +
+   de siempre vuelve a w (40 → 37,5, 20 → 18, 10 → 9). Con un peso fuera de la
+   escala, el mas alto cuyo + no pasa de w. 0 si no hay nada por encima de 0.
+   No es nextW(-1): en las fronteras de progStep (10 y 20 kg) bajar y volver a
+   subir no daba el peso de partida (20 → 17,5 → 19,5) */
+function pasoAbajo(w){let b=0;[1,2,2.5].forEach(p=>{const c=Math.round((w-p)*100)/100;
+    if(c>0&&c+progStep(c)<=w+1e-9&&c>b)b=c;});return b;}
+/* el peso real mas alto que no pasa de meta, bajando desde w0, en el orden de
+   stepFor: la lista de mancuernas, los multiplos del salto declarado o la
+   escala de pasoAbajo. null si no hay ningun peso real por encima de 0 */
+function bajarA(id,w0,meta,k){const l=availDB(id,k);
+  if(l){const v=l.filter(x=>x<=meta+1e-9).pop();return v==null?null:v;}
+  if(incFor(id,k)){const v=roundDownTo(id,meta,k);return v>0?v:null;}
+  let w=w0;for(let i=0;i<200&&w>meta+1e-9;i++){w=pasoAbajo(w);if(w<=0)return null;}
+  return w>meta+1e-9?null:Math.round(w*100)/100;}
+/* el peso real inmediatamente por debajo de w0 (HU-14), en el orden de
+   stepFor: la mancuerna anterior de la lista, el boton − con el salto
+   declarado (40 → 35 con 5) o pasoAbajo. No es bajarA(w0-algo): roundDownTo
+   vuelve a sumar su tolerancia y con salto devolvia el mismo w0. null si no
+   hay nada mas ligero por encima de 0 */
+function unSaltoMenos(id,w0,k){const l=availDB(id,k);
+  if(l){const v=l.filter(x=>x<w0-1e-9).pop();return v==null?null:v;}
+  const v=incFor(id,k)?nextW(id,w0,-1,k):pasoAbajo(w0);return v>0?v:null;}
+/* ---- reserva anotada (HU-13): «¿Cuántas más podías?» = s.rir ----
+   0..3 (3 es «3+»), o null si la serie no la trae. Una serie sin reserva no
+   cuenta ni como 0 ni como 3+: se ignora. Lo que no escribe la app (una copia
+   editada a mano): texto o negativo es no traerla, mas de 3 es «3+» y con
+   decimales es el entero de debajo (0,5 no es una rep mas: es 0) */
+function rirDe(s){if(!s||s.rir==null||s.rir==="")return null;const n=Number(s.rir);return isFinite(n)&&n>=0?Math.min(3,Math.floor(n)):null;}
+/* al fallo: TODAS las series traen reserva y es 0 (una sin anotar lo deja fuera) */
+function alFallo(rec){const a=(rec&&rec.sets)||[];return a.length>0&&a.every(s=>rirDe(s)===0);}
+/* alguna serie trae reserva <= lim */
+function algunaAlLimite(rec,lim){return ((rec&&rec.sets)||[]).some(s=>{const r=rirDe(s);return r!=null&&r<=lim;});}
+/* la menor reserva anotada en la sesion, null si ninguna serie la trae */
+function rirMin(rec){let m=null;((rec&&rec.sets)||[]).forEach(s=>{const r=rirDe(s);if(r!=null&&(m==null||r<m))m=r;});return m;}
+/* Objetivo de hoy: una meta de proceso resoluble hoy, no un resultado lejano.
+   Las ramas van en este orden y gana la primera: 1 primera vez · 2 molestia
+   (2' molestia tras un paron, HU-15) · 3 paron (HU-15) · 4' dos fallos con
+   molestia en la penultima · 4 dos fallos (HU-14) · 5 freno por reserva
+   (HU-13) · 6 regla del objetivo (HU-16) · 7c sin carga, por reps hasta
+   tope+2 y luego mas dificil; los calentamientos y lo marcado sinPasarTope,
+   solo hasta el tope (HU-79) · 7 la progresion doble de siempre,
+   con la reserva como modificador (HU-13: (a) al fallo sube, (b) 3+ pide +2) */
+function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
+  const R=reglaObjetivo(),logs=LOGS||loadLogs(),rng=repRange(id),d=dose(k,id),
+        ult=lastLogs(id,Math.max(2,R.llenasParaSalir,R.fallosSesiones),logs),ll=ult[0],
+        /* las reps del porque, con plural(): la vuelta y el freno pueden pedir una */
+        rs=n=>n+" "+plural(n,"rep","reps"),rt=n=>n+" "+plural(n,"repetición","repeticiones");
+  /* 1 · primera vez */
   if(!ll||!ll.sets.length)return {w:e.load===true?0:0,reps:rng[0],why:"Primera vez: busca "+rng[0]+" repeticiones limpias",nuevo:true};
-  /* molestia anotada la ultima vez: la progresion se congela. Subir carga
-     sobre una articulacion que avisa es justo lo que no hay que hacer */
+  /* 3 · paron (HU-15): mas de R.paronDias sin hacerlo (21 en masa, 14 en
+     salud), la ultima sesion ya no dice lo que hay hoy. Se vuelve con el peso
+     x0,9 (x0,8 pasado R.paronLargo) bajado a un peso real y el minimo del
+     rango, o las de la ultima vez si fueron menos, sin subir. Si el redondeo
+     quitaria mas de R.paronHolgura al objetivo (1-2-3 kg: 2 x 0,9 = 1,8 → 1),
+     se mantiene el peso y solo bajan las reps; la holgura se mide desde el
+     peso real (bajarA hasta w1), no desde uno anotado fuera de la escala. Se
+     calcula antes de la molestia, que tras un paron (2') toma este peso */
+  const f1=ll.sets[0]||{},w1=Number(f1.w)||0,sinPeso=e.load!==true||w1<=0,
+        dias=diasDesde(ultimaVez(id,ll,logs)),paron=dias>R.paronDias;
+  let vuelta=null;
+  if(paron){const f=dias>R.paronLargo?R.paronFactor[1]:R.paronFactor[0],meta=w1*f,
+      base=sinPeso?w1:(bajarA(id,w1,w1,k)||w1),
+      real=sinPeso?null:bajarA(id,w1,meta,k),bajo=real!=null&&real>0&&real>=base*f*(1-R.paronHolgura)-1e-9,
+      sem=Math.floor(dias/7);
+    vuelta={w:sinPeso?0:(bajo?real:w1),bajo:bajo,sem:sem+" "+plural(sem,"semana","semanas"),
+      reps:Math.min(rng[0],repsDe(f1)||rng[0])};}
+  /* 2 · molestia anotada la ultima vez: la progresion se congela. Subir carga
+     sobre una articulacion que avisa es justo lo que no hay que hacer. Tras un
+     paron (2'), el peso y las reps de la vuelta: lo de antes seria la
+     propuesta mas agresiva de las dos */
   const pain=loadPain()[id]||[];
   if(pain.indexOf(ll.date)>=0){const f0=ll.sets[0]||{},rep=pain.filter(d=>d>=dOffset(28)).length>=2;
-    return {w:Number(f0.w)||0,reps:Number(f0.reps)||rng[0],dolor:true,
+    if(vuelta){const r=vuelta.reps,pre="Molestia la última vez y "+vuelta.sem+" sin hacerlo: ";
+      return {w:vuelta.w,reps:r,dolor:true,vuelta:true,
+        why:rep?"Molestia repetida y "+vuelta.sem+" sin hacerlo: vuelve suave o cámbialo por otro"
+          :sinPeso?pre+"vuelve con "+rt(r)
+          :pre+(vuelta.bajo?"vuelve con ":"sigue con ")+fmtW(vuelta.w)+" kg y "+rs(r)};}
+    return {w:Number(f0.w)||0,reps:repsDe(f0)||rng[0],dolor:true,
       why:rep?"Molestia repetida en este ejercicio: no subas y plantéate cambiarlo por otro"
-             :"La vez pasada anotaste molestia: mismo peso y sin forzar"};}
+             :"La vez pasada anotaste molestia: "+(e.load===false?"mismas repeticiones":"mismo peso")+" y sin forzar"};}
+  /* 3 · paron, sin molestia: el peso y las reps de la vuelta */
+  if(vuelta){const pre="Llevas "+vuelta.sem+" sin hacerlo: ",r=vuelta.reps;
+    return {w:vuelta.w,reps:r,vuelta:true,
+      why:sinPeso?pre+"vuelve con "+rt(r)+", sin forzar"
+        :vuelta.bajo?pre+"vuelve con "+fmtW(vuelta.w)+" kg y "+rs(r)+", sin forzar"
+        :pre+"sigue con "+fmtW(vuelta.w)+" kg, solo "+rs(r)+" y sin forzar"};}
   /* w0 en numero: un peso guardado como texto (una copia editada a mano) se
-     sumaba como texto, "30"+2.5 = 302,5 kg, y con la lista "8" proponia bajar */
-  const trabajo=ll.sets,tope=trabajo.every(x=>(x.reps||0)>=rng[1]),
-        completo=trabajo.length>=(d.sets||trabajo.length),first=trabajo[0],w0=Number(first.w)||0;
+     sumaba como texto, "30"+2.5 = 302,5 kg, y con la lista "8" proponia bajar.
+     Las reps, enteras (repsDe) */
+  const trabajo=ll.sets,tope=trabajo.every(x=>repsDe(x)>=rng[1]),
+        completo=trabajo.length>=(d.sets||trabajo.length),first=trabajo[0],w0=Number(first.w)||0,r1=repsDe(first);
+  /* 4 · dos fallos (HU-14): las R.fallosSesiones ultimas sesiones con la
+     primera serie por debajo del minimo y al mismo peso. Quedarse corto dos
+     veces seguidas no se arregla repitiendo: se baja un peso real (unSaltoMenos)
+     y se pide el minimo + 1. Si eso quitaria mas de R.fallosBajadaMax (25 %
+     del peso real: bajarA hasta w0) o ya no hay nada mas ligero, mismo peso y
+     el minimo. «Ya es lo mas ligero» solo con la mancuerna mas ligera de la
+     lista; si lo de abajo es 0 kg, «bajar es demasiado»: nunca se propone 0.
+     Igual en masa y en salud, salvo que en salud, sin poder bajar y con la
+     ultima al limite, manda el freno (fila 5). Sin carga o a 0 kg, una
+     variante algo mas facil. 4' · si alguna de esas sesiones tiene molestia,
+     no se baja: manda la molestia. Con reserva 3+ en la primera serie de la
+     ultima (HU-13) tampoco se baja: la persona dice que el peso no le
+     pesaba, y sigue la regla normal con +2 */
+  const fallos=ult.slice(0,R.fallosSesiones),
+        dosFallos=fallos.length>=R.fallosSesiones&&fallos.every(r=>{const s=r.sets[0]||{};
+          return repsDe(s)<rng[0]&&Math.abs((Number(s.w)||0)-w0)<1e-9;});
+  if(dosFallos&&fallos.some(r=>pain.indexOf(r.date)>=0))
+    return {w:w0,reps:r1||rng[0],dolor:true,
+      why:"Hace dos sesiones anotaste molestia: "+(sinPeso?"mismas repeticiones":"mismo peso")+" y sin forzar"};
+  const sobra=rirDe(first)!=null&&rirDe(first)>=R.rirSobra;
+  /* 5 · freno por reserva (HU-13 c): con R.frenoRir (solo salud), alguna serie
+     con reserva <= 1 pide mismo peso y mismas reps, en cada sesion: no se
+     aprieta de mas a quien acaba de llegar al limite. Se sale cuando anota 2 o
+     mas en las series que traen reserva, o deja de anotarla, y (decision del
+     dueno) al repetir la misma reserva sin llegar al fallo con el mismo peso
+     y las mismas reps que la sesion anterior: con 1 dos veces sigue la regla
+     normal. Con 0 se queda congelado */
+  const m=rirMin(ll),pen=ult[1],p1=(pen&&pen.sets[0])||{},
+        repite=m!=null&&m>0&&!!pen&&rirMin(pen)===m&&Math.abs((Number(p1.w)||0)-w0)<1e-9&&repsDe(p1)===r1,
+        frena=R.frenoRir!=null&&algunaAlLimite(ll,R.frenoRir)&&!repite;
+  if(dosFallos&&!sobra){const real=sinPeso?null:unSaltoMenos(id,w0,k),
+      base=sinPeso?w0:(bajarA(id,w0,w0,k)||w0),
+      bajo=real!=null&&real<w0&&real>=base*(1-R.fallosBajadaMax)-1e-9,
+      ligera=real==null&&!!availDB(id,k)&&(ZONAS[id]||{}).eq==="mancuerna",
+      r=bajo?Math.min(rng[1],rng[0]+1):rng[0],pre="Dos veces por debajo de "+rng[0]+": ";
+    if(sinPeso||bajo||!frena)return {w:bajo?real:w0,reps:r,fallos:true,
+      why:sinPeso?pre+"prueba una variante algo más fácil y busca "+r
+        :bajo?pre+"baja a "+fmtW(real)+" kg y busca "+r
+        :pre+(ligera?"ya es lo más ligero":"bajar es demasiado")+", sigue con "+fmtW(w0)+" kg y busca "+r};}
+  if(frena){const r=r1||rng[0],
+      pre=m===0?"Llegaste al fallo: ":"Te quedó solo "+m+": ",fin=", busca dejar 1 en reserva";
+    return {w:w0,reps:r,mantiene:true,
+      why:m===0?pre+(sinPeso?plural(r,"misma ","mismas ")+rt(r):"mismo peso y "+rs(r))+fin
+        :pre+"repite "+(sinPeso?rt(r):rs(r)+" con el mismo peso")+fin};}
+  /* 6 · regla del objetivo (HU-16): con el rango lleno, salir de el (estirar
+     o subir) pide R.llenasParaSalir sesiones seguidas llenas al mismo peso.
+     En masa es una, como siempre; en salud dos, y la primera se mantiene y se
+     dice como un logro. Con menos sesiones que N tambien se mantiene. Sin
+     carga en tope+2 o mas (HU-79) no se queda aqui: su «repítelo» no propone
+     hacerlo mas dificil, y el techo de 7c ya mantiene esas reps como un logro */
+  const N=R.llenasParaSalir;
+  if(!(e.load===false&&r1>=rng[1]+2)&&rangoLleno(e,rng,d,ll,w0)&&!(ult.length>=N&&ult.slice(0,N).every(r=>rangoLleno(e,rng,d,r,w0))))
+    return {w:w0,reps:r1,mantiene:true,
+      why:"Rango completo con "+(e.load!==true||w0<=0?r1+" repeticiones":fmtW(w0)+" kg × "+r1)+": mantenerlo es un logro, repítelo"};
+  /* 7c · sin carga (HU-79): la progresion va por las reps de la primera serie
+     y nunca baja sin motivo (los motivos tienen su fila arriba: molestia,
+     paron, dos fallos y freno por reserva). Dentro del rango +1 (+R.repsSobra
+     con reserva 3+, sin pasar del tope); con el rango lleno +1 hasta tope+2; y
+     en tope+2 o mas se mantienen esas reps y se propone hacerlo mas dificil
+     (mas lento o la variante mas exigente de su indicacion). En el tope sin
+     todas las series, primero completarlas. El porque nunca habla de peso.
+     Los calentamientos (las listas warm de las rutinas, como en stalled) y
+     lo marcado sinPasarTope en EX no pasan del tope ni reciben «mas dificil»,
+     que contradiria su indicacion («No busques fallar», «no las
+     repeticiones»): suben hasta el tope, como en v36, y ahi (o por encima, si
+     lo hicieron por su cuenta) se mantiene lo hecho, sin bajar */
+  if(e.load===false){const t=rng[1],ya="Ya haces "+r1+": ",calent=!!warmIds()[id],fijo=calent||!!e.sinPasarTope;
+    if(r1>=t&&!completo)return {w:0,reps:r1,mantiene:true,why:ya+"hoy completa las "+d.sets+" series"+(fijo?"":" antes de ir a más")};
+    if(fijo&&r1>=t)return {w:0,reps:r1,mantiene:true,
+      why:ya+(calent?"es calentamiento, mantenlas sin buscar cansancio":"mantén esas repeticiones y sigue la indicación")};
+    if(r1>=t+2)return R.objetivo==="salud"
+      ?{w:0,reps:r1,mantiene:true,masDificil:true,why:ya+"mantenerlo es un logro. Para más, hazlo más lento o más exigente"}
+      :{w:0,reps:r1,masDificil:true,why:ya+"hazlo más difícil, más lento o con la variante más exigente"};
+    const mas=sobra&&r1<t,o=Math.min(r1<t?t:t+2,Math.max(rng[0],(r1||rng[0])+(mas?R.repsSobra:1)));
+    return {w:0,reps:o,why:"La vez pasada "+r1+(mas?" con reserva 3+":"")+": hoy "+o};}
+  /* 7 · la progresion doble de siempre, con carga */
+  /* (a) HU-13: en masa (R.rirAlFalloSube), con el rango lleno y reserva 0 en
+     TODAS las series, donde se iba a estirar a tope+2 se sube ya al siguiente
+     peso real: llenar el rango al fallo ya es el estimulo, y estirar dos reps
+     mas al fallo no es realista. Sin eso, el estirado de siempre tal cual. Con
+     la mancuerna mas pesada no hay siguiente: no pasa por aqui */
+  const estiraOSube=(next,lista,estira)=>R.rirAlFalloSube&&alFallo(ll)&&next!=null
+    ?{w:next,reps:rng[0],subeCarga:true,
+      why:"Llenaste el rango con reserva 0: sube a "+(lista?"tu mancuerna de ":"")+fmtW(next)+" kg y vuelve a "+rng[0]}
+    :estira;
+  /* con la mas pesada no hay siguiente: se estira a tope+2 y, con todas las
+     series ya ahi, se mantienen esas reps y se propone hacerlo mas dificil
+     (mantiene y masDificil, en masa y en salud): estirar sin fin no tiene techo */
+  const lleno=trabajo.every(x=>repsDe(x)>=rng[1]+2),
+        laMasPesada=()=>lleno
+          ?{w:w0,reps:r1,mantiene:true,masDificil:true,why:"Ya haces "+r1+" con tu mancuerna más pesada: hazlo más lento o con una pausa"}
+          :{w:w0,reps:rng[1]+2,extiende:true,why:"Ya usas tu mancuerna más pesada: estira a "+(rng[1]+2)+" reps"};
   /* Con mancuernas propias (Ajustes) manda la lista real, no un salto teorico.
      Con 1-2-3 kg cualquier salto pasa del 10%: se sube cuando el rango
-     ESTIRADO tambien se llena, y con la mas pesada solo se estira. */
-  const disp=availDB(id);
+     ESTIRADO tambien se llena, y con la mas pesada solo se estira. Lo de
+     mancuerna mira la lista con la rutina: con el material «Gimnasio», en
+     casa manda la lista y su texto, y en el gimnasio ninguna de las dos */
+  const disp=(ZONAS[id]||{}).eq==="mancuerna"?availDB(id,k):null;
   if(e.load===true&&disp&&completo&&tope){const next=disp.filter(x=>x>w0+1e-9)[0];
-    if(next==null)return {w:w0,reps:rng[1]+2,extiende:true,
-      why:"Ya usas tu mancuerna más pesada: estira a "+(rng[1]+2)+" reps"};
-    const suave=w0>0&&(next-w0)/w0<=0.10,lleno=trabajo.every(x=>(x.reps||0)>=rng[1]+2);
+    if(next==null)return laMasPesada();
+    const suave=w0>0&&(next-w0)/w0<=0.10;
     if(suave||lleno)return {w:next,reps:rng[0],subeCarga:true,
       why:"Sube a tu mancuerna de "+fmtW(next)+" kg y vuelve a "+rng[0]+" reps"};
-    return {w:w0,reps:rng[1]+2,extiende:true,
-      why:"Tu siguiente mancuerna ("+fmtW(next)+" kg) es un salto grande: antes llega a "+(rng[1]+2)+" reps"};}
+    return estiraOSube(next,true,{w:w0,reps:rng[1]+2,extiende:true,
+      why:"Tu siguiente mancuerna ("+fmtW(next)+" kg) es un salto grande: antes llega a "+(rng[1]+2)+" reps"});}
   /* Con el salto de la maquina declarado (v36), la misma regla sobre sus
      multiplos: salto suave (<=10%) se sube al llenar el rango; salto grande,
      al llenar tambien el estirado. Nunca un peso que no se puede poner. En
      casa con la lista manda la lista (abajo), aunque haya salto guardado. */
   const salto=incFor(id,k);
   if(e.load===true&&salto&&completo&&tope){const next=nextW(id,w0,1,k),
-      suave=w0>0&&(next-w0)/w0<=0.10,lleno=trabajo.every(x=>(x.reps||0)>=rng[1]+2);
+      suave=w0>0&&(next-w0)/w0<=0.10;
     if(suave||lleno)return {w:next,reps:rng[0],subeCarga:true,
       why:(suave?"Llenaste el rango entero":"Llegaste a "+(rng[1]+2)+" reps")+": sube a "+fmtW(next)+" kg y vuelve a "+rng[0]};
-    return {w:w0,reps:rng[1]+2,extiende:true,
-      why:"El siguiente peso que existe ("+fmtW(next)+" kg) es un salto grande: antes llega a "+(rng[1]+2)+" reps"};}
+    return estiraOSube(next,false,{w:w0,reps:rng[1]+2,extiende:true,
+      why:"El siguiente peso que existe ("+fmtW(next)+" kg) es un salto grande: antes llega a "+(rng[1]+2)+" reps"});}
   /* Sin lista, el salto teorico. Si es de hasta el 10% se sube al llenar el
      rango; si es mayor (todo lo que pesa menos de 25 kg) primero se estira a
      tope+2 y se sube cuando ese tambien se llena: la misma regla que con la
@@ -4410,43 +4796,141 @@ function todayTarget(k,id){const e=EX[id]||{};if(e.load!==true&&e.load!==false)r
      la lista, nunca a una que no hay, y con la mas pesada solo se estira. */
   if(e.load===true&&tope&&completo){const l=availDB(id,k),
         sig=l?l.filter(x=>x>w0+1e-9)[0]:null,inc=l?sig-w0:loadStep(w0);
-    if(l&&sig==null)return {w:w0,reps:rng[1]+2,extiende:true,
-      why:"Ya usas tu mancuerna más pesada: estira a "+(rng[1]+2)+" reps"};
-    const suave=w0<=0||inc/w0<=0.10,lleno=trabajo.every(x=>(x.reps||0)>=rng[1]+2);
+    if(l&&sig==null)return laMasPesada();
+    const suave=w0<=0||inc/w0<=0.10;
     if(suave||lleno){const w=l?sig:Math.round((w0+inc)*100)/100;
       return {w:w,reps:rng[0],subeCarga:true,
         why:(suave?"Llenaste el rango entero":"Llegaste a "+(rng[1]+2)+" reps")+": sube a "+fmtW(w)+" kg y vuelve a "+rng[0]};}
-    return {w:w0,reps:rng[1]+2,extiende:true,
-      why:"El salto de peso sería más del 10%: estira el rango a "+(rng[1]+2)+" reps"};}
-  const objetivo=Math.min(rng[1],Math.max(rng[0],(first.reps||rng[0])+1));
+    return estiraOSube(l?sig:Math.round((w0+inc)*100)/100,!!l,{w:w0,reps:rng[1]+2,extiende:true,
+      why:"El salto de peso sería más del 10%: estira el rango a "+(rng[1]+2)+" reps"});}
+  /* (b) HU-13: con reserva 3+ en la primera serie y el rango sin llenar,
+     +R.repsSobra (2) en vez de +1, sin pasar del tope. Sin reserva anotada,
+     la regla de siempre tal cual */
+  if(sobra&&r1<rng[1]){const o=Math.min(rng[1],Math.max(rng[0],(r1||rng[0])+R.repsSobra));
+    return {w:w0,reps:o,why:"La vez pasada "+r1+" con reserva 3+: hoy "+o+(sinPeso?"":" con el mismo peso")};}
+  const objetivo=Math.min(rng[1],Math.max(rng[0],(r1||rng[0])+1));
   return {w:w0,reps:objetivo,
-    why:"La vez pasada "+(first.reps||0)+": hoy "+objetivo+" con el mismo peso"};}
+    why:"La vez pasada "+r1+": hoy "+objetivo+" con el mismo peso"};}
 /* Mejor serie de una sesion, en e1RM. Guardarrail: si las reps caen por debajo
    del minimo del rango no cuenta como progreso, aunque el e1RM salga mayor.
    Sin eso, la mecanica premiaria subir peso a costa del rango. */
 function bestE1(id,rec){const rng=repRange(id);let b=0;
   (rec.sets||[]).forEach(s=>{if((s.reps||0)<rng[0])return;
     b=Math.max(b,e1rm(s.w||0,s.reps||0));});return b;}
-function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(days||7);
-  let prog=0,tot=0;const detalle=[];
+/* Marca de una sesion para sobrecarga y estancamiento (HU-17). Si alguna
+   serie lleva peso, el e1RM de la mejor (bestE1); si ninguna, las reps de la
+   mejor: con bandas y con el propio cuerpo el progreso son las repeticiones,
+   y el e1RM de 0 kg es 0, asi que esos ejercicios no contaban nunca. El mismo
+   guardarrail en las dos: una serie por debajo del minimo del rango no
+   cuenta. m dice en que se mide; un e1RM y unas reps no se comparan.
+   Los records no usan esta marca: isPR compara peso y reps, y prKind y
+   prLevel el e1rm de la serie (con el guardarrail) contra el de todas las
+   anteriores (e1Previo, sin el) */
+function perfE(id,rec){const sets=(rec&&rec.sets)||[];
+  if(sets.some(s=>(s.w||0)>0))return {m:"e1",v:bestE1(id,rec)};
+  const min=repRange(id)[0];let b=0;
+  sets.forEach(s=>{if((s.reps||0)>=min)b=Math.max(b,s.reps);});
+  return {m:"reps",v:b};}
+/* una sesion medida en reps solo cuenta en sobrecarga y radar si el
+   ejercicio es de fuerza (tag carga) y su indicacion deja subir reps (no
+   sinPasarTope). La postura y el cuello tambien se registran en reps, pero
+   ahi lo que importa es la frecuencia, no la carga (revision del Sprint 2,
+   D1): con HU-17 entraban y en v36 no (su e1RM es 0). Con peso se mide en
+   e1RM, como siempre */
+function cuentaEnReps(id){const e=EX[id]||{};return e.tag==="carga"&&!e.sinPasarTope;}
+/* todas las series en el tope del rango o por encima */
+function enTope(id,rec){const t=repRange(id)[1];return ((rec&&rec.sets)||[]).every(x=>(Number(x.reps)||0)>=t);}
+/* sin carga en el techo de la app (todayTarget, fila 7c): en tope+2 o mas
+   la app propone mantener esas reps y hacerlo mas dificil, y lo marcado
+   sinPasarTope se queda en el tope. Seguirla no es estancarse (M3) */
+function enTechoSinCarga(id,rec){const e=EX[id]||{};if(e.load!==false)return false;
+  const s=((rec&&rec.sets)||[])[0]||{};
+  return !!e.sinPasarTope||(Number(s.reps)||0)>=repRange(id)[1]+2;}
+/* la app no pide avanzar en la proxima sesion: propone mantener (reserva al
+   limite, la mancuerna mas pesada superada, sin carga en su techo), no forzar
+   por molestia o volver suave de un paron. Se le pregunta a todayTarget, la
+   misma que habla en Hoy, con la rutina de esa sesion: la propuesta no se
+   guarda en rp_logs, asi que mirar el registro no servia (v37) */
+function appMantiene(id,rec,LOGS){const t=todayTarget(rec.k,id,LOGS);
+  return !!t&&!!(t.mantiene||t.masDificil||t.dolor||t.vuelta);}
+/* compara las dos ultimas sesiones en la misma medida. Si una lleva peso y
+   la otra no (de 0 a 1 kg, o vuelta a 0) no se cuenta: ni progreso ni lo
+   contrario. Tampoco si entre las dos hay un paron (mas de R.paronDias): la
+   vuelta empieza mas suave a proposito (HU-15). En salud, quedarse en el
+   tope o por encima sin superar la anterior es sostener: ni progreso ni en
+   el total, y se cuenta aparte (sostiene) */
+function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(days||7),R=reglaObjetivo();
+  let prog=0,tot=0,sost=0;const detalle=[];
   Object.keys(logs).forEach(id=>{if(warm[id])return;
     const recs=logs[id].filter(r=>r.sets&&r.sets.length);
     if(recs.length<2)return;
-    const ult=recs[recs.length-1];if(ult.date<from)return;
-    const hoy=bestE1(id,ult),antes=bestE1(id,recs[recs.length-2]);
-    if(!hoy&&!antes)return;
-    tot++;const ok=hoy>antes*1.005;if(ok)prog++;
-    detalle.push({id:id,ok:ok,hoy:hoy,antes:antes});});
-  return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle};}
-/* Estancado: 3 sesiones sin superar el mejor e1RM de las ultimas 8 semanas. */
-function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[];
+    const ult=recs[recs.length-1],ant=recs[recs.length-2];if(ult.date<from)return;
+    const hoy=perfE(id,ult),antes=perfE(id,ant);
+    if(hoy.m!==antes.m||(!hoy.v&&!antes.v)||(hoy.m==="reps"&&!cuentaEnReps(id)))return;
+    if(diasEntre(ant.date,ult.date)>R.paronDias)return;
+    const ok=hoy.v>antes.v*1.005;
+    if(!ok&&!R.estancadoEnTope&&enTope(id,ult)){sost++;return;}
+    tot++;if(ok)prog++;
+    detalle.push({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m});});
+  return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle,sostiene:sost};}
+/* el primer registro de recs (sesiones con series, en orden) despues de la
+   ultima vuelta: un hueco de mas de R.paronDias entre dos sesiones (HU-15), o
+   una bajada de peso tras R.fallosSesiones sesiones al mismo peso con la
+   primera serie por debajo del minimo (HU-14). Solo cuenta lo que hace la
+   propia app: una descarga cualquiera no corta. Si la app no pudo bajar el
+   peso (noPudoBajar), seguir con el mismo tras los dos fallos tambien es
+   la vuelta (revision del Sprint 2, M4). 0 si no hay ninguna vuelta */
+function inicioTramo(id,recs,R){let i0=0;const min=repRange(id)[0],n=R.fallosSesiones,
+    p=r=>{const s=r.sets[0]||{};return {w:Number(s.w)||0,reps:Number(s.reps)||0};};
+  for(let i=1;i<recs.length;i++){
+    if(diasEntre(recs[i-1].date,recs[i].date)>R.paronDias){i0=i;continue;}
+    if(i<n)continue;const a=recs.slice(i-n,i).map(p),w=a[0].w,wi=p(recs[i]).w;
+    if(!a.every(x=>x.reps<min&&Math.abs(x.w-w)<1e-9))continue;
+    if(wi<w-1e-9||(Math.abs(wi-w)<1e-9&&noPudoBajar(id,w,recs.slice(i-n,i),recs[i].k,R)))i0=i;}
+  return i0;}
+/* tras dos fallos al peso w (fallos, en orden), la app propuso volver sin
+   bajarlo: la fila 4 de todayTarget con «ya es lo mas ligero», «bajar es
+   demasiado» o, sin carga o a 0 kg, la variante mas facil, todas con el
+   mismo peso y el minimo. Con molestia en alguna (4') o reserva 3+ en la
+   ultima (HU-13) la app no propuso volver: no es una vuelta */
+function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[],
+    s=(fallos[fallos.length-1].sets||[])[0];
+  if(fallos.some(r=>pain.indexOf(r.date)>=0))return false;
+  if(rirDe(s)!=null&&rirDe(s)>=R.rirSobra)return false;
+  if(e.load!==true||w<=0)return true;
+  const real=unSaltoMenos(id,w,k),base=bajarA(id,w,w,k)||w;
+  return !(real!=null&&real<w&&real>=base*(1-R.fallosBajadaMax)-1e-9);}
+/* Estancado: 3 sesiones sin superar la mejor marca de las ultimas 8 semanas,
+   en e1RM o en reps (perfE, HU-17). Solo cuentan las sesiones medidas como la
+   ultima: las de la otra medida no son ni marca que batir ni sesion sin
+   batirla. mejor: la marca, que la fila pinta si va en reps.
+   En salud (HU-16, REGLAS) mantener es un logro: no cuenta lo que se mantiene
+   en el tope del rango o por encima, y solo es estancarse si las 3 ultimas
+   BAJAN del mejor, no si se quedan igual. La ventana empieza tras la ultima
+   vuelta de un paron (inicioTramo): el peso de antes no es el mejor que batir
+   cuando la app acaba de proponer bajarlo. La vuelta se busca en todas las
+   sesiones, con peso o sin el, y la medida se elige despues.
+   Revision del Sprint 2: las sesiones en reps de lo que no cuenta en reps
+   (cuentaEnReps) no entran, y no es estancarse lo que sigue a la app cuando
+   ella misma propone mantener, no forzar o volver suave (enTechoSinCarga,
+   appMantiene) */
+function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo();
   Object.keys(logs).forEach(id=>{if(warm[id])return;
-    const recs=logs[id].filter(r=>r.sets&&r.sets.length&&r.date>=from);
-    if(recs.length<4)return;
-    const vals=recs.map(r=>bestE1(id,r)),mejor=Math.max.apply(null,vals);
+    let recs=logs[id].filter(r=>r.sets&&r.sets.length&&r.date>=from);
+    recs=recs.slice(inicioTramo(id,recs,R));
+    if(!recs.length)return;
+    const ultima=recs[recs.length-1];
+    if(enTechoSinCarga(id,ultima))return;
+    const enReps=cuentaEnReps(id),todas=recs.map(r=>perfE(id,r)).filter(p=>enReps||p.m!=="reps");
+    if(!todas.length)return;
+    const m=todas[todas.length-1].m,mismas=todas.filter(p=>p.m===m);
+    if(mismas.length<4)return;
+    if(!R.estancadoEnTope&&enTope(id,ultima))return;
+    const vals=mismas.map(p=>p.v),mejor=Math.max.apply(null,vals);
     const ult3=vals.slice(-3);
-    if(ult3.length===3&&ult3.every(v=>v<mejor*1.005)&&vals.indexOf(mejor)<vals.length-3)
-      out.push({id:id,name:(EX[id]||{}).name||id,sesiones:recs.length});});
+    if(ult3.length===3&&ult3.every(v=>v<mejor*(R.estancadoIgual?1.005:0.995))&&vals.indexOf(mejor)<vals.length-3
+      &&!appMantiene(id,ultima,logs))
+      out.push({id:id,name:(EX[id]||{}).name||id,sesiones:mismas.length,m:m,mejor:mejor});});
   return out;}
 
 /* --- indice de fuerza (e1RM normalizado, base 100) --- */
@@ -4575,6 +5059,25 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
   return `<div class="grouptitle">${MESES[t.getMonth()][0].toUpperCase()+MESES[t.getMonth()].slice(1)} hasta hoy</div><div class="chartcard">
     <div class="msum">${cell(a.ses,p.ses,plural(a.ses,"sesión","sesiones"))}${cell(a.sets,p.sets,plural(a.sets,"serie","series"))}${cell(a.vol,p.vol,"levantado",ton)}${cell(a.prs,p.prs,plural(a.prs,"récord","récords"))}</div>
     <div class="cs" style="margin-top:8px">Comparado con el 1-${dia} de ${MESES[pd.getMonth()]}${a.fz?" · "+a.fz+" "+plural(a.fz,"sesión","sesiones")+" de fuerza":""}.</div></div>`;}
+/* la frase bajo el indice de fuerza. Hasta v36 hablaba siempre de masa, y con
+   objetivo salud, la fuerza subiendo y el peso estable decia "sube un poco la
+   comida". En salud el peso estable es justo lo que se busca (como en Peso
+   corporal) y lo que se pide es constancia (v37, HU-58). obj: el objetivo,
+   por defecto el elegido. La bajada (mas de un punto, como la subida) tiene
+   su frase: hasta la revision del Sprint 2 (D3) decia «Fuerza estable» */
+function veredictoFuerza(now,prev,rate,obj){const sube=!!prev&&now.idx>prev.idx+1,baja=!!prev&&now.idx<prev.idx-1;
+  if(!prev)return "Aún faltan datos para comparar. Sigue registrando.";
+  if((obj||goalPref())==="salud"){
+    if(sube&&rate&&Math.abs(rate.kgw)<=0.05)return "Tu fuerza sube con el peso estable: justo lo que buscas.";
+    if(sube)return "Tu fuerza sube: vas por buen camino.";
+    if(baja)return "Tu fuerza baja: descansa bien y sigue con constancia, sin forzar.";
+    return "Fuerza estable: lo importante es la constancia.";}
+  if(sube&&rate&&rate.kgw>0.05)return "Fuerza y peso suben a la vez: estás ganando masa.";
+  if(sube&&rate&&Math.abs(rate.kgw)<=0.05)return "Levantas más pero no pesas más: sube un poco la comida.";
+  if(sube)return "Tu fuerza sube. Registra tu peso para saber si es masa.";
+  if(rate&&rate.kgw<-0.05)return "Estás perdiendo peso: en fase de masa eso frena la ganancia.";
+  if(baja)return "Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.";
+  return "Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord.";}
 function renderProgress(){
   /* rp_logs se lee y se parsea una sola vez por pintado: cada analisis recibe
      este logs (LOGS, como exChart) y solo lo lee. Hasta v35 cada uno lo volvia
@@ -4592,14 +5095,7 @@ function renderProgress(){
     /* con una decima, como antes: fmtW ya pinta centesimas (HU-57) */
     if(spark.length>2)b+=chart(spark.map(v=>Math.round(v*10)/10),"pts");
     const rate=bw.length?bwRate(bw):null;
-    let verd="";
-    if(!prev)verd="Aún faltan datos para comparar. Sigue registrando.";
-    else if(now.idx>prev.idx+1&&rate&&rate.kgw>0.05)verd="Fuerza y peso suben a la vez: estás ganando masa.";
-    else if(now.idx>prev.idx+1&&rate&&Math.abs(rate.kgw)<=0.05)verd="Levantas más pero no pesas más: sube un poco la comida.";
-    else if(now.idx>prev.idx+1)verd="Tu fuerza sube. Registra tu peso para saber si es masa.";
-    else if(rate&&rate.kgw<-0.05)verd="Estás perdiendo peso: en fase de masa eso frena la ganancia.";
-    else verd="Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord.";
-    b+='<div class="hverd">'+verd+'</div>';
+    b+='<div class="hverd">'+veredictoFuerza(now,prev,rate)+'</div>';
   }else{
     b+='<div class="hkick">Índice de fuerza</div><div class="hbig">—</div><div class="hsub">Necesitas al menos 3 sesiones registradas de un mismo ejercicio con peso.</div>';}
   b+='</div>';
@@ -4607,10 +5103,15 @@ function renderProgress(){
   /* 1b · indice de sobrecarga: la metrica que mide si de verdad estas
      progresando, no si hiciste mucho volumen. La banda objetivo va en 40-60%
      y no en 100% a proposito: progresar en todo cada semana no pasa, y poner
-     la expectativa ahi solo produce sensacion de fracaso. */
-  const ov=overloadIndex(9,logs);
+     la expectativa ahi solo produce sensacion de fracaso. En salud mantener
+     es un logro (HU-16): lo que se sostiene en el tope va aparte y, por
+     debajo del 40 %, la frase lo dice. Solo remite al radar si tiene filas
+     (revision del Sprint 2, D2) */
+  const ov=overloadIndex(9,logs),st=stalled(logs),
+    sostiene=ov.sostiene?'Mantienes '+ov.sostiene+' '+plural(ov.sostiene,"ejercicio","ejercicios")+' en el tope del rango':'';
   b+='<div class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</div>';
-  if(ov.total<2){b+='<div class="empty" style="padding:18px 12px">Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.</div>';}
+  if(ov.total<2){b+='<div class="empty" style="padding:18px 12px">'+(sostiene?sostiene+': mantener también cuenta.'
+    :'Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.')+'</div>';}
   else{b+='<div class="chartcard">';
     b+='<div class="cthead"><div class="ct">Progresaste en '+ov.prog+' de '+ov.total+'</div>'
       +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+'%</span></div>';
@@ -4619,18 +5120,25 @@ function renderProgress(){
     b+='<div class="cs" style="margin-top:7px">'+(ov.pct>=40&&ov.pct<=70
       ?'Ritmo normal. La franja marcada es lo esperable en un intermedio.'
       :(ov.pct>70?'Semana muy buena. No esperes que se repita cada semana.'
-                 :'Por debajo de lo esperable. Mira el radar de abajo antes de forzar.'))+'</div>';
+                 :(goalPref()==="salud"?'Mantener también cuenta: repetir lo que ya haces es un logro.':'Por debajo de lo esperable.')
+                  +(st.length?' Mira el radar de abajo antes de forzar.':'')))
+      +(sostiene?' '+sostiene+'.':'')+'</div>';
     b+='</div>';}
 
-  /* 1c · radar de estancamiento, con tres salidas y sin empujar a ninguna */
-  const st=stalled(logs);
-  if(st.length){
+  /* 1c · radar de estancamiento, con tres salidas y sin empujar a ninguna.
+     Bajar el peso no es salida para lo que se mide en reps: ahi, una
+     variante mas facil (D7); con filas de las dos medidas, cada una dice a
+     cuales va */
+  if(st.length){const filas=st.slice(0,4),enReps=filas.some(x=>x.m==="reps"),conPeso=filas.some(x=>x.m!=="reps");
     b+='<div class="grouptitle">'+ic("alert","xs")+' Estancado</div><div class="chartcard">';
     b+='<div class="cs" style="margin:0 0 8px">Tres sesiones sin superar tu mejor marca de las últimas ocho semanas. Elige tú:</div>';
-    st.slice(0,4).forEach(x=>{b+='<div class="prrow"><span class="prn">'+esc(x.name)+'</span>'
-      +'<span class="prd">'+x.sesiones+' sesiones</span></div>';});
+    /* sin peso la marca va en reps, para que se vea en que se mide (HU-17) */
+    filas.forEach(x=>{b+='<div class="prrow"><span class="prn">'+esc(x.name)+'</span>'
+      +'<span class="prd">'+(x.m==="reps"?x.mejor+' reps · ':'')+x.sesiones+' sesiones</span></div>';});
     b+='<div class="callout" style="margin-top:8px">Subir el descanso a 180 s · añadir una serie unas semanas · '
-      +'bajar el peso un 10% y reconstruir · o cambiar al ejercicio alterno desde su ficha.</div>';
+      +(conPeso?'bajar el peso un 10% y reconstruir'+(enReps?' (en los de peso)':'')+' · ':'')
+      +(enReps?'pasar a una variante más fácil'+(conPeso?' (en los sin peso)':'')+' · ':'')
+      +'o cambiar al ejercicio alterno desde su ficha.</div>';
     b+='</div>';}
 
   /* 4 · records */
@@ -4660,7 +5168,7 @@ function renderProgress(){
     const serie=[];for(let i=55;i>=0;i-=1){const m=ma7(bw,dOffset(i));if(m!=null)serie.push(Math.round(m*10)/10);}
     if(serie.length>2)b+=chart(serie,"kg");
   }else{b+='<div class="cs">Pésate en ayunas casi todos los días. Con 2 semanas te digo tu ritmo real (el día a día oscila ±1 kg por agua y sal).</div>';}
-  b+='<div class="bwrow"><input id="bwin" type="number" inputmode="decimal" step="0.1" placeholder="Peso de hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
+  b+='<div class="bwrow"><input id="bwin" type="number" inputmode="decimal" step="0.1" placeholder="Peso hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
   if(bw.length)b+='<div class="cs" style="margin-top:6px">'+bw.length+' pesajes registrados · último '+bw[bw.length-1].kg+' kg</div>';
   /* un 800 tecleado en vez de 80 descuadra la media de 7 dias: se puede quitar */
   if(bw.length)b+='<details class="bwlist"><summary>Ver y corregir pesajes</summary>'
