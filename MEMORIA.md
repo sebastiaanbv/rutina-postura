@@ -14,13 +14,12 @@ Rama de versión `sprint/vNN` → PR a `desarrollo` → CI verde → PR a `main`
 ## Estado
 | Versión | Contenido | Estado |
 |---|---|---|
-| v42 | Sprint 8 y HU-34 | PR #105 verde; falta el verificador de lo último y publicar |
-| v43 | Sprint 4 · animaciones (HU-70 a 77) y HU-31 | las tres ramas ya integradas en `sprint/v43`; falta revisión |
-| v44 | Sprint 9 · día a día (HU-32, 33) | `hu/33-nota` terminada y verde |
+| v42 | Sprint 8 y HU-34 | **publicada** el 22-dic, PR #106 |
+| v43 | Sprint 4 · animaciones (HU-70 a 77) y HU-31 | cerrada en `sprint/v43` (4523a41); revisión independiente en marcha |
+| v44 | Sprint 9 · día a día (HU-32, 33) y Sprint 13 · estancamiento (HU-44 a 46) | las dos ramas juntas en `sprint/v44`; suite en GitHub |
 | v45 | Sprint 10 · asistente (HU-06c a 06f) | en curso, con respuestas simuladas |
 | v46 | Sprint 11 · lecturas (HU-35 a 39) | en curso |
 | v47 | Sprint 12 · casa (HU-40 a 43) | en curso |
-| v48 | Sprint 13 · estancamiento (HU-44 a 46) | `hu/s13-estancamiento` terminada y verde |
 | v49 | Sprint 14 · tiempo (HU-47, 48, 50, 51) | en curso |
 | v50 | Sprint 15 · avisos y fotos (HU-49, 52) | en curso |
 | última | HU-59, 60, 61 y las deudas de abajo | sin lanzar: va cuando lo demás esté integrado |
@@ -36,7 +35,7 @@ Fuera de la máquina: HU-06g (consola y teléfono, lo hace el dueño) y HU-06h (
 - Con el reloj virtual Chrome puede no pintar ni un fotograma (28 s seguidos en GitHub). Lo que necesita pintar va con `test.pintado`, que corre con el reloj de verdad. Subir la espera no arregla nada.
 
 ## Pendiente de arreglar (no olvidar)
-- Una sesión partida en dos ratos (mañana y noche) guarda 240 minutos. Decidido: sumar solo los tramos con huecos de menos de 90 min. Va en la v43.
+- Una sesión partida en dos ratos (mañana y noche): resuelta en la v43 (`pausas` en la sesión).
 - Un texto en `rp_custom.X.steps`, `rp_rem.times` como objeto o `rp_session.log` con nulos rompe su pantalla: solo con copias alteradas. Va con HU-60.
 - Toques lentos: doble en «Saltar ejercicio» o triple en «Continuar» pueden anotar «Molestia». Borrar una serie estando en la última cierra el ejercicio con una menos. Va con HU-60.
 - «Fuerza est.» de la curva ignora series de más de 12 repeticiones; «Descan…» cortado en el riel; `fmtSet` dice «1 reps». Va con HU-61.
