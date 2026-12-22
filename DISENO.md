@@ -3888,10 +3888,10 @@ El panel subió de 172 a 196 px porque esos 60 px del mapa no podían salir solo
 de ahí, `bird-dog` caía a 97 px de alto, **menos de los 109 que tenía sin mapa**. Y hay dos
 excepciones, las dos decididas con datos que ya existían:
 
-- **`gancha`** — las 17 cajas más anchas que altas (tumbados, cuadrupedia, prensa): el texto sube a
+- **`gancha`** — las 18 cajas más anchas que altas (tumbados, cuadrupedia, prensa): el texto sube a
   su propia fila y la figura cobra el ancho entero. `glute-bridge` gana un 44 %. El corte en
   «más ancha que alta» no es redondo por gusto: es donde las dos maquetas empatan.
-- **`solomapa`** — los 21 sin ilustración: el mapa **es** la figura, sale a dos vistas y se queda
+- **`solomapa`** — los 24 sin ilustración: el mapa **es** la figura, sale a dos vistas y se queda
   el hueco entero. Añadirle además un mapa chico sí sería decir dos veces lo mismo.
 
 El precio asumido: diez ejercicios casi cuadrados pierden entre un 7 y un 16 % de alto de figura.
