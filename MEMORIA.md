@@ -3,29 +3,25 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: retomado el 22-dic-2026, 16:02 (Colombia)
+## En marcha: 22-dic-2026, 18:30 (Colombia)
 
-El dueño pausó a las 15:25 y pidió retomar. Ahora, tres frentes a la vez y no siete: con siete se agotó el límite de uso de 5 horas.
-En marcha: revisión independiente de la v48 (`sprint/v48`, completa en b831190), HU-86/87, HU-89/91/92 y HU-90 (`hu/90-crear`, desde 4e7e0f1). HU-88 hecha en `hu/88-agregar` (a25b4f4, sobre HU-85 y HU-86). La v49 se arma uniendo `hu/86-rutinas` (que une antes la v48) y `hu/88-agregar`; la v50, `hu/89-entrenador`, `hu/90-crear`, `hu/93-criterio` y HU-94.
+Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
-**HU-94 (optimización), en `hu/94-optimiza` 621e714:** los récords ya no comparan cada serie con todas (mismo resultado en 404 historiales, 5 veces más rápido) y el índice del historial se recuerda; Inicio pasa de 80 a 50 ms en la misma medida. **Decidido:** sacar el código de `index.html` a `app-<versión>.js` abre la app un 30 % antes en un procesador lento (974 → 676 ms, medido con `perf/codigo.js`), porque el navegador lo guarda ya compilado. En dos pasos: en la v49, `sw.js` guarda y sirve una página solo junto con el `app-*.js` que nombra; en la v50 se separan, al final, con todo unido (antes rompería las uniones).
-Tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` activa otra vez.
-Publicada: v47. Todo lo demás está subido en sus ramas:
+| Versión | Rama | Estado | Qué falta |
+|---|---|---|---|
+| v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | aprobada; PR 132 y 133; en `main` 5d3956d | confirmar Pages, cerrar issues 116–120 |
+| v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` 2dc350e | suite completa verde (1892); en revisión independiente | veredicto, publicar, cerrar 121–124 |
+| v50 · tu entrenador (hito 20) | `sprint/v50` | suite completa verde (2003); textos y versión puestos | unir `hu/92-flecos` y `hu/93-casos`, ensayo del modelo, revisión, publicar, cerrar 125–129 |
+| v51 · más rápida (HU-94, issue 130) | `hu/94-codigo` | tres guiones listos y probados: `trabajo/cod_pruebas.py`, `cod_extra.py`, `codigo51.py` | rehacerla sobre la v50 final, medir, revisar, publicar |
 
-| Rama | Estado | Qué falta |
-|---|---|---|
-| `sprint/v47` 0268560 | publicada el 22-dic a las 16:30 (main 53aec5b, PR 131); hito 13 e issues cerrados | nada |
-| `hu/82-cuerpo` 02ae922 | terminada, verde (1729) | unir a la v48 |
-| `hu/80-ajustes` 8a90626 | verde en GitHub, unida en `sprint/v48` | nada |
-| `hu/81-progreso` 9871570 | verde, unida en `sprint/v48` (dc145fd) | nada |
-| `hu/83-entrenar` 2d1c5b7 | verde, unida en `sprint/v48` (557ef82) | nada |
-| `hu/85-biblioteca` c87330e | verde (1781) | entra con la v49 |
-| `hu/86-rutinas` 3f41855 | a medias (86 y 87) | revisar `colocaEn`, pruebas, y que la sesión abierta sobreviva a insertar en medio |
-| `hu/89-entrenador` 57f9ed2 | a medias | enganchar `entrenador.js`, pruebas |
-| `hu/93-criterio` 612b4d8 | 3 pruebas en rojo | unir después de HU-86 |
+**Decisiones de esta ola**
+- **Separar el código de `index.html` (v51) sale solo,** después de la v50: es el cambio con más riesgo de dejar la app sin abrir. La v49 lleva antes el `sw.js` que guarda juntos la página y su código. Si falta el archivo, la página lo dice y deja reintentar.
+- **Un solo acceso a la IA arriba en la rutina.** «Dictar series» y «Adaptar la sesión de hoy» van al pie: gastan unas cinco veces menos que una charla.
+- **«Tirón»** solo cuenta como dolor cuando se lee como lesión.
+- **«Cambiar ejercicio» se completa con la biblioteca** cuando la app no tiene relevos propios (`parecidosBib`).
+- **Ensayo del entrenador sin clave:** un agente hace de modelo con el texto que la app enviaría y la app valida (`trabajo/ensayo/`). No mide el costo ni reemplaza la prueba con la clave del dueño.
 
-Sin empezar: HU-88, HU-90, HU-91, HU-92, HU-94. Los commits «a medias» no están revisados.
-Para retomar: en la carpeta `trabajo/` están el encargo común (`brief48.md`), el criterio y sus casos, los guiones de publicar y los de comprobar. Orden: v47, v48 (80 a 84), v49 (85 a 88), v50 (89 a 94).
+Medido antes (HU-94): récords 5 veces más rápido, Inicio de 80 a 50 ms; con el código aparte, abrir pasa de 974 a 676 ms en un procesador seis veces más lento.
 
 ## Encargo vigente (2026-12-22)
 - Trabajar sin parar hasta el **2026-12-23 a las 15:00 de Colombia (20:00 UTC)**, en paralelo en todos los sprints y con autonomía en decisiones y publicaciones.
