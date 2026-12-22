@@ -38,6 +38,11 @@
       expect(malos(app,/var\(--(energy|rest)/,AMBAR)).toEqual([]);});
     test("el rojo solo sale en lo que borra o descarta",app=>{
       expect(malos(app,/var\(--danger/,ROJO)).toEqual([]);});
+    test("la curva sobre la tarjeta oscura usa los colores de esa tarjeta en los dos temas: relleno translúcido y línea celeste",app=>{
+      abre(app,"progress");const v=app.$(".heroP svg"),alfa=c=>{const n=c.match(/[\d.]+/g);return n.length>3?+n[3]:1;};
+      TEMAS.forEach(t=>enTema(app,t,()=>{const cel=tono(app,"--hero-accent");
+        expect([t,css(app,v.querySelector("polyline")).stroke]).toEqual([t,cel]);
+        [["path","fill",.25],["line","stroke",.35]].forEach(([s,q,max])=>{const c=css(app,v.querySelector(s))[q];expect([t,s,c,alfa(c)<=max]).toEqual([t,s,c,true]);});}));});
     test("los avisos, los cambios a la baja y lo opcional van en neutro y se leen en los dos temas",app=>{
       TEMAS.forEach(t=>enTema(app,t,()=>{
         [["callout"],["caveatbox"],["optbox warm"],["delta down"],["delta"],["badge b-opcional"]].forEach(([c])=>

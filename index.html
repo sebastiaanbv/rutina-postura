@@ -1317,6 +1317,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .heroP .hbig{color:var(--hero-tx);font-size:var(--t-mega);font-weight:var(--w-bold);
     letter-spacing:-2px;line-height:1.05;margin:6px 0 4px}
   .heroP .hsub{color:var(--hero-mut);font-size:var(--t-sm);margin-top:6px;line-height:1.4}
+  /* la tarjeta es oscura en los dos temas: la curva y sus lineas, con sus colores
+     y no con los de fondo claro (el relleno salia casi blanco) */
+  .heroP svg{--primary:var(--hero-accent);--primary-tint:rgba(125,211,252,.16);--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.3)}
   .heroP svg text{fill:var(--hero-mut)}   /* los ejes: --mut es para fondo claro y aqui daba 3:1 */
   .heroP .hverd{color:var(--hero-tx);font-size:var(--t-sm);line-height:1.5;
     margin-top:var(--s3);font-weight:var(--w-med)}

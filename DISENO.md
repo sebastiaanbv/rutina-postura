@@ -808,6 +808,7 @@ HU-59. Los hallazgos eran de octubre; cada uno se volvió a mirar en el navegado
 | A11Y-15 · DISENO desfasado y `.timer.rest` | §9 ya estaba bien. **Arreglados** §10 y la regla muerta, borrada |
 | De la revisión de la v46 · el foco cae al principio en el asistente y en las fotos | **Arreglado**: al pedir, recibir, aplicar o cambiar de pose, de fecha o quitar una foto se queda en su bloque |
 | Visto de paso · las cifras de la curva sobre la tarjeta oscura de Progreso, a 2,98:1 en claro | **Arreglado** con `--hero-mut`; la prueba de contraste ya mira también las letras de los dibujos |
+| Visto de paso · el relleno de esa curva, casi blanco en claro, y sus líneas de fondo, blancas | **Arreglado**: `.heroP svg` usa celeste translúcido; la tarjeta es oscura en los dos temas |
 
 Decisiones:
   - **El aviso con Deshacer también se va solo**, a los 7 s. Uno que se queda tapa la pantalla en plena
