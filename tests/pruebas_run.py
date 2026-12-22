@@ -119,6 +119,64 @@ class Partes(unittest.TestCase):
         self.assertIn("parte 2: no respondio", detalle)
 
 
+class Pintado(unittest.TestCase):
+    """Las test.pintado: en un navegador aparte, con el reloj de verdad."""
+
+    def corre(self, pintado):
+        pedidas = []
+
+        def falso(exe, url, virtual=True):
+            pedidas.append((url, virtual))
+            if "pintado=solo" in url:
+                return pintado
+            return {"terminado": True, "reloj_ms": 9000, "total": 1, "plan": ["A › uno"],
+                    "pruebas": [prueba("A", "uno")]}, "", False
+
+        guarda, run.correr_navegador = run.correr_navegador, falso
+        try:
+            return run.correr_todo("chrome", "http://x/h", 1), pedidas
+        finally:
+            run.correr_navegador = guarda
+
+    def test_corren_aparte_sin_reloj_virtual_y_cuentan_en_el_mismo_resumen(self):
+        otra = {"terminado": True, "reloj_ms": 99000, "total": 1, "plan": ["A › dos"], "pruebas": [prueba("A", "dos")]}
+        (res, _, _), pedidas = self.corre((otra, "", False))
+        self.assertEqual(pedidas, [("http://x/h?pintado=no", True), ("http://x/h?pintado=solo", False)])
+        verde, txt = resumen(res)
+        self.assertTrue(verde, txt)
+        self.assertIn("2 pruebas · 2 ok", txt)
+        self.assertIn("reloj virtual 9 de", txt)
+
+    def test_si_una_falla_no_da_verde(self):
+        mala = {"terminado": True, "total": 1, "plan": ["A › dos"], "pruebas": [prueba("A", "dos", "falla")]}
+        self.assertFalse(resumen(self.corre((mala, "", False))[0][0])[0])
+
+    def test_si_no_responden_sale_rojo_con_lo_que_dieron_las_demas(self):
+        (res, _, _), _ = self.corre((None, "no respondio", True))
+        verde, txt = resumen(res)
+        self.assertFalse(verde)
+        self.assertIn("pintado: no respondio", txt)
+        self.assertIn("1 pruebas · 1 ok", txt)
+
+    def test_el_reloj_virtual_solo_se_pide_para_las_demas(self):
+        ordenes, topes = [], []
+
+        def falso(cmd, **kw):
+            ordenes.append(cmd)
+            topes.append(kw["timeout"])
+            raise OSError("no existe")
+
+        guarda, run.subprocess.run = run.subprocess.run, falso
+        try:
+            run.correr_navegador("chrome", "http://x/h")
+            run.correr_navegador("chrome", "http://x/h", virtual=False)
+        finally:
+            run.subprocess.run = guarda
+        self.assertEqual([any("virtual-time" in x for x in c) for c in ordenes], [True, False])
+        self.assertEqual([c[-2:] for c in ordenes], [["--dump-dom", "http://x/h"]] * 2)
+        self.assertEqual(topes, [run.TIEMPO_REAL_S, run.TIEMPO_PINTADO_S])
+
+
 class Navegadores(unittest.TestCase):
     """main() con dos navegadores y subprocess.run de mentira."""
 
@@ -159,7 +217,7 @@ class Navegadores(unittest.TestCase):
     def test_el_tope_real_cabe_en_el_de_la_ci_de_github(self):
         flujo = (run.RAIZ / ".github" / "workflows" / "pruebas.yml").read_text(encoding="utf-8")
         minutos = int(re.search(r"timeout-minutes:\s*(\d+)", flujo).group(1))
-        self.assertLess(run.TIEMPO_REAL_S, minutos * 60)
+        self.assertLess(run.TIEMPO_REAL_S + run.TIEMPO_PINTADO_S, minutos * 60)
         # ese tope es el de una pasada: la CI corre las dos, cada una en su trabajo
         self.assertEqual(sorted(re.findall(r"pasada:\s*(--solo-\w+)", flujo)), ["--solo-normal", "--solo-reducido"])
         self.assertRegex(flujo, r"tests/run\.py .*\$\{\{ matrix\.pasada \}\}")
@@ -173,14 +231,18 @@ class Pasadas(unittest.TestCase):
         warnings.simplefilter("ignore", ResourceWarning)
 
     def corre(self, *opciones, roja=None):
-        """roja: "normal" o "reducida", la pasada con una prueba que falla."""
-        cmds = []
+        """roja: "normal" o "reducida", la pasada con una prueba que falla. Los
+        navegadores de las test.pintado, vacios, quedan aparte en self.pintado."""
+        cmds, self.pintado = [], []
 
         def falso(cmd, **kw):
-            cmds.append(cmd)
+            pinta = "pintado=solo" in cmd[-1]
+            (self.pintado if pinta else cmds).append(cmd)
             cual = "reducida" if "--force-prefers-reduced-motion" in cmd else "normal"
             res = {"terminado": True, "reloj_ms": 1000, "total": 1, "plan": ["A › " + cual],
                    "pruebas": [prueba("A", cual, "falla" if cual == roja else "ok")]}
+            if pinta:
+                res = {"terminado": True, "total": 0, "plan": [], "pruebas": []}
             dom = '<script type="application/json" id="results">%s</script>' % json.dumps(res)
             return subprocess.CompletedProcess(cmd, 0, dom.encode("utf-8"), b"")
 
@@ -204,6 +266,7 @@ class Pasadas(unittest.TestCase):
         codigo, cmds, txt = self.corre()
         self.assertEqual(codigo, 0, txt)
         self.assertEqual(self.reducidas(cmds), [False, True])
+        self.assertEqual(self.reducidas(self.pintado), [False, True])
         self.assertIn("normal: 1 pruebas, 0 fallan · con menos movimiento: 1 pruebas, 0 fallan", txt)
 
     def test_las_dos_con_el_mismo_filtro_y_las_mismas_partes(self):

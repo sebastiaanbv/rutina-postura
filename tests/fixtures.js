@@ -16,6 +16,7 @@
                los juegos de datos no lo traen, como un telefono de v36),
                grupos:["Postura"|"Cuello y rostro"|"Gimnasio"|"Casa"] (v39) los que
                se ven; sin el campo, todos, como en los juegos de datos;
+               sound:"todo"|"vibra"|"nada" (HU-31); sin el campo, suena y vibra;
                weekRecap:"AAAA-MM-DD" (v42) el lunes de la ultima semana cuyo
                resumen se cerro con la X. Los juegos de datos no lo traen
    rp_plan     [7 x rutina|"rest"|null], lunes primero; desde v42 tambien

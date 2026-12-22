@@ -159,12 +159,12 @@
       const m=anota(app,false);try{app.w.renderHistory();app.w.calShift(-1);app.w.calShift(1);expect(m.l).toEqual([]);}finally{m.fin();}}));
   });
   /* con la animacion de verdad: el recorrido acaba en el detalle. Con el reloj
-     virtual de run.py el navegador no llega a pintarla: va en tiempoReal */
+     virtual de run.py el navegador puede no pintarla: va con el de verdad */
   escenario("Mapa · el desplazamiento de verdad",F.dueno,()=>{
-    test("el detalle acaba a la vista al soltar el dedo y esperar",async app=>{
+    test.pintado("el detalle acaba a la vista al soltar el dedo y esperar",async app=>{
       await telefono(app,320,568);
       try{tab(app,"history");const c=app.$("#histBody .calcell.istoday");c.click();
-        await Pruebas.tiempoReal(()=>app.hasta(()=>seVe(app,app.$("#calDay")),12000,"el detalle a la vista"));
+        await app.hasta(()=>seVe(app,app.$("#calDay")),12000,"el detalle a la vista");
       }finally{deVuelta(app);}});
   });
 
@@ -177,7 +177,7 @@
     HOJAS.forEach(([nombre,abre,ov])=>{
       test("hoja de "+nombre+": un «Cerrar» de 48 px o más, siempre a la vista abajo y sin tapar la última opción",async app=>{
         for(const [an,pct] of [[320,100],[320,130],[390,100]]){await telefono(app,an,568,pct);
-          try{pon(app,{rp_prefs:GIM});if(ov==="#swapov")app.w.openRoutine("gym_empuje");abre(app);
+          try{pon(app,{rp_prefs:GIM});if(ov==="#swapov")app.w.openRoutine("gym_empuje");abre(app);app.quieto();
             const card=app.$(ov+" .ovcard"),c=salida(app,ov);expect(c.length).toBe(1);
             const mide=()=>c[0].getBoundingClientRect();
             [0,1e5].forEach(y=>{card.scrollTop=y;const r=mide();
