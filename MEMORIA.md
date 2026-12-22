@@ -65,3 +65,16 @@ Pedido por quien usa la app, para no tener que repetirlo. Va por delante de cual
 12. **Optimizar a fondo y que se vea muy bien.**
 
 Reglas que siguen valiendo: nada cambia sin que se vea antes y se pueda deshacer; clave propia y consentimiento; las copias viejas se leen igual.
+
+### Plan del encargo (hasta el 2026-12-23, 20:00 UTC)
+
+Encargo común de los agentes: `S/brief48.md` (reglas y contratos entre piezas). Copias en `S/wt/h80…h89`, ramas `hu/…` desde ac145d3.
+
+| Versión | Historias (issue) | Quién |
+|---|---|---|
+| v48 · sprint 17 (hito 18) | HU-80 Ajustes (116), HU-81 Progreso (117), HU-82 cuerpo anatómico (118), HU-83 entrenar y HU-84 Inicio y pantalla completa (119, 120) | un agente por HU (83 y 84 juntas); HU-82, la sesión principal en `S/wt/h82` |
+| v49 · sprint 18 (hito 19) | HU-85 biblioteca de 302 con animación (121), HU-86 rutinas propias y orden (122), HU-87 alternativas (123), HU-88 agregar en dos toques (124, después de 85 y 86) | agentes en `h85` y `h86` |
+| v50 · sprint 19 (hito 20) | HU-89 entrenador, HU-91 contarle lo hecho, HU-92 ajustes (125, 127, 128), HU-90 crear rutinas (126, después), HU-93 criterio (129), HU-94 optimizar (130, al final) | agentes en `h89` y en la investigación (`S/criterio.md`, `S/criterio_casos.md`) |
+
+Fuentes: animaciones en `/home/user/bryllim/workout-guide` (clon público, CC BY-SA 4.0); anatomía de `react-native-body-highlighter` 3.2.0 (npm, MIT) en `S/anat`.
+Al cerrar cada versión: unir, suite en GitHub, revisión independiente del cambio completo, publicar, tablero y aviso.
