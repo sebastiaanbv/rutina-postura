@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v46 · Menos tiempo, fotos y asistente | publicada | Rutina → «¿Menos tiempo?» y «Adaptar la sesión de hoy» · Progreso → curvas, fotos y revisión de la semana · Ajustes → exportar |
 | v45 · Casa y lecturas | publicada | Ajustes → «Tu material» · Modo guiado · «Cómo se hace» · Progreso → índice de fuerza y punto débil |
 | v44 · Nota de hoy y descarga | publicada | Modo guiado · final de la sesión · Progreso → «Estancado» y series por músculo |
 | v43 · Se ve y se siente | publicada | Modo guiado · lista de ejercicios · final de la sesión · Ajustes → «Durante el entreno» |
@@ -15,6 +16,30 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v46 en palabras simples
+
+**Qué cambia**
+
+- **¿Menos tiempo?** La rutina se recorta a 45, 30 o 20 minutos, solo por hoy, y se queda con lo importante.
+- **Descanso en la notificación.** Dice la serie que sigue y, en Android, deja saltar el descanso sin abrir la app.
+- **Fotos de progreso.** Se guardan solo en el teléfono, se comparan dos fechas y van dentro de la copia.
+- **Curvas por periodo:** 3 meses, 1 año o todo.
+- **Hoja de cálculo.** Series, peso y medidas se exportan para abrirlas en Excel.
+- **Los fondos cuentan el peso corporal,** así que ya se ve si mejoran.
+
+**Con el asistente** (necesita la clave de Claude y volver a aceptar qué se envía)
+
+- **Comentario al terminar** la sesión, si se pide.
+- **Revisión de la semana:** propone sumar o quitar series, una a una. Nada cambia sin un toque.
+- **Adaptar la sesión de hoy:** «no hay polea», «estoy cansado». Solo por hoy.
+- **Preguntar una duda** de técnica de un ejercicio.
+
+**Por qué:** con poco tiempo o sin una máquina se saltaban ejercicios al azar.
+
+**Ojo:** el índice de fuerza cambia un poco, también hacia atrás, porque los fondos ahora cuentan el peso corporal.
+
+**Sin comprobar:** el asistente con una clave de verdad, la cámara y los botones de la notificación en un teléfono.
 
 ## v45 en palabras simples
 

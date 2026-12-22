@@ -10,6 +10,9 @@
                de datos no las traen, como una sesion de v35)
                swapHoy?:{original:el de hoy},cambiados?:{exId:original},
                order?:[exId] el orden de hoy,dosis?:{exId:series} las de hoy (v40)
+               recorte?:{min:45|30|20,quitar:[original],series:{exId:n},cardioMin?:3}
+               la version corta de hoy (HU-47); en rp_history, recorte:min. Los
+               juegos de datos no la traen, como un telefono de v35
                pr = [{id,w,reps,lvl,i,kind}]; los de v35 no traen i ni kind
    rp_prefs    {goal:"masa"|"salud",pesosDB:[kg],chartMetric,keepAwake,restNotify,
                material:"gimnasio"|"casa"} (material, v37: lo elige la primera vez;
@@ -21,9 +24,11 @@
                sound:"todo"|"vibra"|"nada" (HU-31); sin el campo, suena y vibra;
                weekRecap:"AAAA-MM-DD" (v42) el lunes de la ultima semana cuyo
                resumen se cerro con la X. Los juegos de datos no lo traen
+               chartRange:"3m"|"1a"|"todo" (HU-48) el periodo de las curvas; sin el
+               campo, 3m. Los juegos de datos no lo traen
    rp_plan     [7 x rutina|"rest"|null], lunes primero; desde v42 tambien
                "next:gym"|"next:casa" (los juegos de datos no lo traen)
-   rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,zona,eq,steps}}
+   rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,bw?:true,zona,eq,steps}}
    rp_extras   {rutina:[exId]}   rp_swaps {rutina:{original:alterno}}   rp_doses {rutina:{exId:{sets,reps,holdSec,rest}}}
    rp_excluidos {exId:{date,motivo:"gusto"|"molestia"|"material"|"perfil"}} (v41)
                los que no haces. Los juegos de datos no la traen, como un

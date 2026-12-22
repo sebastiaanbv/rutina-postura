@@ -1,4 +1,4 @@
-const CACHE = "mi-rutina-v33";
+const CACHE = "mi-rutina-v34";
 /* La app es index.html y nada mas, salvo figuras.js: los 201 fotogramas de las
    ilustraciones. Va aparte a proposito. index.html es codigo y cambia en cada
    version, asi que va network-first; figuras.js son datos que no cambian nunca,
@@ -132,21 +132,28 @@ self.addEventListener("fetch", e => {
   }
 });
 /* Tocar un aviso devuelve a la app: si ya hay una ventana abierta se enfoca
-   (conserva la serie y el descanso tal como estaban); si no, se abre una. La
-   del fin de descanso (tag rp-rest) abre con #retomar y el arranque vuelve al
-   guiado en el paso guardado; el recordatorio abre Inicio. Va en el fragmento
-   y no en ?retomar=1 a proposito: la cache casa las URL sin fragmento, asi que
+   (conserva la serie y el descanso tal como estaban); si no, se abre una. Los
+   del descanso (rp-rest al acabar, rp-live mientras dura) abren con #retomar y
+   el arranque vuelve al guiado en el paso guardado; el recordatorio abre
+   Inicio. Va en el fragmento y no en ?retomar=1 a proposito: la cache casa las URL sin fragmento, asi que
    sin red sale la misma copia de la app que al abrirla a mano; con ?, el
    network-first guardaria otra copia aparte que, sin red, podria ser de una
    version vieja. Solo cuentan las ventanas de este scope: en github.io el
-   origen lo comparten otros repos. */
+   origen lo comparten otros repos.
+   El boton "Saltar descanso" de rp-live (HU-49; iOS no pinta botones) no trae
+   la app al frente: le manda un mensaje, y es ella quien salta, sin apuntar
+   nada. fin dice que descanso era: solo hace caso la ventana que esta en el.
+   Si el telefono cerro la app no hay a quien avisar, y se abre: el paso
+   guardado ya es la serie que viene. */
 self.addEventListener("notificationclick", e => {
-  e.notification.close();
-  const url = e.notification.tag === "rp-rest" ? "./#retomar" : "./";
+  const n = e.notification;
+  n.close();
+  const url = n.tag === "rp-rest" || n.tag === "rp-live" ? "./#retomar" : "./";
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
-      const w = cs.find(c => c.url.indexOf(self.registration.scope) === 0);
-      return w ? w.focus() : self.clients.openWindow(url);
+      const ws = cs.filter(c => c.url.indexOf(self.registration.scope) === 0);
+      if (e.action === "saltar" && ws.length) return ws.forEach(w => w.postMessage({ tipo: "saltar-descanso", fin: (n.data || {}).fin }));
+      return ws.length ? ws[0].focus() : self.clients.openWindow(url);
     }).catch(() => {})
   );
 });
