@@ -188,6 +188,9 @@
       const ses=app.leer("rp_session");if(ses&&ses.log&&ses.log[o.cargado]){delete ses.log[o.cargado];localStorage.setItem("rp_session",JSON.stringify(ses));}
       tab(app,"home");app.w.openRoutine(o.rutina);await mira("Rutina");
       app.w.startRoutine(o.cargado);expect(app.ev("steps[stepi].id")).toBe(o.cargado);await mira("Guiado");
+      /* HU-33: la nota de hoy con sus 120 caracteres, y lo que dice debajo antes de la primera serie */
+      const nh=app.$("#notaHoy");nh.value=("Asiento en 4, respaldo en la segunda muesca, agarre neutro y "+"codos".repeat(12)).slice(0,120);nh.dispatchEvent(new app.w.Event("input"));
+      expect(app.texto("#notaPie")).toContain("no se guarda");await mira("Guiado, con la nota de hoy");
       /* HU-24: la pastilla de la ultima vez en su caso mas largo, con el nombre de otra rutina */
       const lg=app.leer("rp_logs"),otra=Object.assign({},lg);otra[o.cargado]=[{date:"2019-01-07",k:"postura_movilidad",sets:[{w:142.5,reps:12}]}];
       app.w.jset("rp_logs",otra);app.w.renderStep();expect(app.texto("#guided .previo")).toContain("(en ");await mira("Guiado, la última vez en otra rutina");
@@ -223,6 +226,10 @@
       if(h&&h.length){const d=h[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
         const s=app.$("#histBody .dayblock .hitem");if(s)s.click();}
       await mira("Calendario");
+      /* HU-33: el dia con la nota de hoy, y su correccion */
+      app.w.calPick(app.w.today());app.$$("#histBody .daydet").forEach(d=>d.classList.add("open"));
+      expect(!!app.$("#histBody .ddnota")).toBe(true);await mira("Calendario, con una nota");
+      app.$("#histBody .ddrow:has(+.ddnota) .ddfix").click();await mira("Corregir series, con nota","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.calPick(app.w.today());app.w.openCalLog();await mira("Hoja de registrar rutina","#planov .ovcard");
       app.w.calLogPick("cuello_rostro");await mira("Aviso de rutina registrada","#toast");app.w.calLogDeshace();
       /* HU-26: la hoja de actividad, con su error, y el dia con una intensa */

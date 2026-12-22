@@ -3,9 +3,9 @@
    tengan siempre datos vivos, y todo es determinista (sin Math.random).
 
    Formas (ver index.html):
-   rp_logs     {exId:[{date:"AAAA-MM-DD",sets:[{w,reps,t,rir?}],k:rutina,t:selloInicio,checked?}]}
+   rp_logs     {exId:[{date:"AAAA-MM-DD",sets:[{w,reps,t,rir?}],k:rutina,t:selloInicio,checked?,note?}]}
    rp_history  [{key,name,iso,day,date:"dd/mm/aaaa",time:"HH:MM",sets,vol,exDone,exTotal,dur,ids,pr?}] (nuevo primero)
-   rp_session  {v:1,key,date,startedAt,lastAt,stepi,src,log:{exId:[{w,reps,t}]},pr?,
+   rp_session  {v:1,key,date,startedAt,lastAt,stepi,src,log:{exId:[{w,reps,t}]},pr?,notes?:{exId:texto},
                saltados?:[exId],repaso?:[exId]} (las dos listas, v36; los juegos
                de datos no las traen, como una sesion de v35)
                swapHoy?:{original:el de hoy},cambiados?:{exId:original},
@@ -26,6 +26,11 @@
    rp_excluidos {exId:{date,motivo:"gusto"|"molestia"|"material"|"perfil"}} (v41)
                los que no haces. Los juegos de datos no la traen, como un
                telefono de v40; rp_prefs.evitar:[exId] es la misma lista, de antes
+   rp_deload   {from:fecha,to:fecha,hist:[{from,to}]} (v43) la semana de descarga: la
+               de ahora o la ultima, y las anteriores. Los juegos de datos no la traen
+   rp_reset    {exId:{accion:"bajar"|"serie"|"cambiar",date,w?,t?}} (v43) lo elegido en
+               «Estancado». «serie» deja en rp_doses until (fecha) y antes (series
+               que habia). Los juegos de datos no traen ni una cosa ni la otra
    rp_checks   {fecha:{rutina:{exId:true}}}   rp_logged {fecha:{rutina:{exId:1}}}
    rp_pain     {exId:[fechas]}   rp_notes {exId:"texto"}
    rp_inc      {exId:kg} (v36) salto de placa de cada maquina. Los juegos de

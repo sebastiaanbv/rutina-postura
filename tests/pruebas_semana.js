@@ -518,11 +518,12 @@
         expect(app.doc.activeElement===app.$("#todayCard button")).toBe(true);});
       suelta(app);limpia(app);});
 
-    test("va debajo de la tarjeta de hoy y pesa menos: sin botón de acción, sin rojo, sin emojis ni exclamaciones y cinco datos como mucho",async app=>{
+    test("va debajo de la tarjeta de hoy y pesa menos: sin botón principal, sin rojo, sin emojis ni exclamaciones y cinco datos como mucho",async app=>{
       const flojas=semanas();flojas.rp_history.splice(0,2);["press_banca_db","remo_maquina"].forEach(id=>flojas.rp_logs[id].pop());
       for(const D of [semanas(),enSalud(),flojas,enSalud({rp_history:flojas.rp_history,rp_logs:flojas.rp_logs})])await pon(app,D,"09:00",LUNES,()=>{
         expect(app.$("#recapCard").previousElementSibling.id).toBe("todayCard");
-        expect(app.$$("#recapCard button")).toHaveLength(1);
+        /* cerrar y, desde HU-32, compartir: ninguno es el boton grande de la de hoy */
+        expect(app.$$("#recapCard button").map(b=>b.className+": "+b.textContent.trim())).toEqual(["x: ","minibtn: Compartir"]);
         expect(equis(app).getAttribute("aria-label")).toBe("Cerrar el resumen de la semana pasada");
         const t=app.texto("#recapCard"),tam=el=>parseFloat(app.w.getComputedStyle(el).fontSize);
         expect(datos(app).split(" · ").length<=5).toBe(true);
@@ -583,5 +584,29 @@
             expect([t,html.scrollWidth<=320,c.scrollWidth<=c.clientWidth]).toEqual([t,true,true]);
             expect([t,x.width>=44&&x.height>=44,b.right<=x.left+1,x.right<=caja.right+.5&&x.top>=caja.top-.5&&x.bottom<=caja.bottom+.5]).toEqual([t,true,true,true]);});}}
       finally{html.style.fontSize="";app.frame.style.width=ancho;limpia(app);}});
+  });
+
+  /* ================= HU-32 ================= */
+  escenario("HU-32 · el texto de la semana para compartir",F.vacio,()=>{
+    const txt=(app,k)=>app.w.weekShareText(k||SEM);
+    test("entrenos de la meta, minutos, series y récords, sin el peso corporal, y con las fechas de la semana",async app=>{
+      for(const D of [semanas(),enSalud()])await pon(app,D,"09:00",LUNES,()=>{
+        /* la tarjeta si dice el peso: es de quien la mira */
+        expect(datos(app)).toContain("peso medio");
+        expect(txt(app)).toBe("Mi semana, del 5 al 11 de octubre\n3 de 3 entrenos · 180 min · 42 series · 2 récords");
+        /* dos meses en la misma semana */
+        expect(txt(app,ANTES).split("\n")[0]).toBe("Mi semana, del 28 de septiembre al 4 de octubre");});
+      limpia(app);});
+    test("lo que no hubo no sale: ni «0 de 3», ni récords de más, ni undefined",async app=>{
+      const solo=o=>Object.assign({rp_plan:["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null]},o),cab="Mi semana, del 5 al 11 de octubre\n";
+      const casos=[
+        [{rp_history:[ses("postura_movilidad",SEM,{dur:15}),ses("postura_movilidad",suma(SEM,1),{dur:15})]},"2 días de postura · 30 min"],
+        [{rp_act:[{date:suma(SEM,1),tipo:"caminar",min:30,t:1}]},"30 min"],
+        /* un tercio de la rutina no cuenta para la meta, y sin dur (v35) no hay minutos */
+        [{rp_history:[ses("gym_empuje",SEM,{exDone:2,dur:undefined})]},"1 entreno a medias"],
+        [{rp_logs:{press_banca_db:[reg(SEM,1,30,8)]}},"1 serie"]];
+      for(const [o,t] of casos)await pon(app,solo(o),"09:00",LUNES,()=>expect(txt(app)).toBe(cab+t));
+      await pon(app,solo({}),"09:00",LUNES,()=>expect(txt(app)).toBe(""));
+      limpia(app);});
   });
 })();
