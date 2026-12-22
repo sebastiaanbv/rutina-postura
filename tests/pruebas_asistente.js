@@ -458,6 +458,16 @@
       ["me duele el hombro","Molestia en la rodilla","me dolió la espalda","noté un pinchazo","un tirón","esguince","está hinchado","DOLOR"]
         .forEach(t=>expect([t,app.w.detectarDolor(t)]).toEqual([t,true]));
       ["press de banca, tres series de 10 con 40 kilos","sentadilla 5x5","",null].forEach(t=>expect([t,app.w.detectarDolor(t)]).toEqual([t,false]));});
+    /* «Tirón» es una rutina de la app; y también lo que se siente en la espalda */
+    test("«tirón» es dolor cuando se lee como lesión, y no cuando es el nombre de la rutina",app=>{
+      const mal=[],mira=(l,v)=>l.forEach(t=>{if(app.w.detectarDolor(t)!==v)mal.push(t);});
+      mira(["un tirón","me dio un tirón","sentí un tirón en la espalda","siento tirón en el hombro","tengo tirones en el cuello","me dio tirón","el tirón del hombro sigue ahí","me quedó el tirón de ayer",
+        "tirón muscular","noté un pequeño tirón","me pegó un tirón haciendo remo","me dio un tirón el día de tirón","tirón en la espalda","ayer, en tirón, me dio un tirón","se me hizo un tirón","el tirón no se me quita","hice tirón en el hombro",
+        "tuve un tirón","con un tirón en el gemelo","el día de tirón me duele el codo"],true);
+      mira(["agrega face pull al día de tirón","hoy hice tirón: jalón 4 de 10 con 50","ayer tirón","cambia tirón al martes","pasa tirón para el jueves","me toca tirón","en tirón pon remo en T","tirón en la mañana","pon tirón en el jueves",
+        "empuje, tirón y pierna","hazme la de tirón más corta","una rutina de tirón de espalda y bíceps","el tirón del jueves","quiero dos días de tirón","me salté tirón","me salté el tirón","hice el tirón completo","quita el curl de tirón",
+        "la rutina Tirón está muy larga","ayer hice tirón y el jalón fue 4 de 10 con 55","mueve la rutina de tirón al viernes","sube el peso en el día de tirón","¿por qué el día de tirón lleva tanto bíceps?"],false);
+      expect(mal).toEqual([]);});
 
     test("«No proponer» ya no sale en Ajustes, pero lo guardado no se pierde: entra en la copia y vuelve igual al importarla",async app=>{
       await app.arrancar(conIA(F.dueno));const id=app.w.iaCandidatos()[0];

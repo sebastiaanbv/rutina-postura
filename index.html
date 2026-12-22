@@ -8727,10 +8727,18 @@ function iaValidaSerie(s,perm,op){op=op||{};if(!s||typeof s!=="object")return {m
   return falta.length?{serie:o,falta:falta}:{serie:o};}
 /* en codigo, sin IA, y mejor por exceso: un falso positivo solo anade la
    linea de consulta, que va antes que nada de lo que diga el asistente */
-const IA_DOLOR=["dolor","doli","duel","molest","lesion","pinchazo","tiron","esguince","inflam","hinch","crujid"];
+const IA_DOLOR=["dolor","doli","duel","molest","lesion","pinchazo","esguince","inflam","hinch","crujid"];
 const IA_CONSULTA="Si el dolor sigue o va a más, consulta con un profesional de la salud.";
+/* «tirón» es una lesion y tambien una de las rutinas: contarlo siempre como dolor dejaba
+   sin poder pedir nada para ese dia. Se quita lo que de seguro es la rutina («el día de
+   tirón», «tirón en la mañana») y lo que queda es lesion si se lee como tal: «un tirón»,
+   «siento tirón», «tirón muscular», «tirón en el hombro». Lo dudoso, lesion */
+const IA_ZONA_TIRON="(?:espalda|hombros?|cuello|nuca|piernas?|muslos?|gemelos?|pantorrillas?|isquio\\w*|ingle|lumbar\\w*|cintura|brazos?|codos?|biceps|pecho|gluteos?|cadera|rodillas?|costado|dorsal\\w*|trapecio)",
+  IA_TIRON_ES=new RegExp("\\b((?:dias?|rutinas?|sesion(?:es)?|entrenos?|entrenamientos?|ejercicios?|series|la|las)(?: \\w+){0,2}? de|(?:hice|toca|empuje,?|pierna,?|empuje y|pierna y|dia))(?: el)? tiron\\b(?: de "+IA_ZONA_TIRON+"(?: y "+IA_ZONA_TIRON+")?)?(?! (?:en (?:el|la|mi) "+IA_ZONA_TIRON+"|muscular))","g"),
+  IA_TIRON=new RegExp("\\btiron(?:es|cito|azo)\\b|\\b(?:un|algun|otro|ese|este|aquel)(?: \\w+)? tiron\\b|\\b(?:siento|senti|sentia|sintiendo|noto|note|tengo|tenia|tuve|sufri|hubo|da|dio|dan|pego|hizo)(?: \\w+){0,2} tiron\\b"
+    +"|\\bme (?!toca|tocaba|salt|gusta|falt|cambi|pon|pas|hag|hac|arm|agreg|quit|organi|dej)(?:\\w+ ){1,2}el tiron\\b|\\btiron(?: \\w+)? muscular|\\btiron (?:en|del?|de la|por) (?:(?:el|la|mi|los|las|un|una) )?"+IA_ZONA_TIRON+"|\\bel tiron (?:que|sigue|no se|todavia|aun)\\b");
 function detectarDolor(t){const s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  return IA_DOLOR.some(r=>s.indexOf(r)>=0);}
+  return IA_DOLOR.some(r=>s.indexOf(r)>=0)||IA_TIRON.test(s.replace(IA_TIRON_ES,"$1"));}
 /* ---- HU-06i: registrar series dictandolas ----
    Para cuando no se puede registrar a mano. Se dicta (Web Speech API) o se
    escribe (el microfono del teclado sirve igual) y se envia SOLO: el texto,

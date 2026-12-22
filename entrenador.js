@@ -286,7 +286,7 @@ const ENT_FECHA="Fecha AAAA-MM-DD.",ENT_J={
   o:(p,no)=>({type:"object",additionalProperties:false,properties:p,required:Object.keys(p).filter(k=>(no||[]).indexOf(k)<0)})};
 const entFalta=id=>{const l=typeof id==="string"?entHalla(id.replace(/_/g," ")).slice(0,4):[];
   return "el ejercicio «"+String(id).slice(0,60)+"» no existe"+(l.length?". Se parecen: "+l.map(x=>x+" ("+entNom(x)+")").join(", "):"")+". Usa un id de la lista o buscar_ejercicio";};
-const entHay=id=>typeof id==="string"&&!!EX[id]&&!EX[id].del,entHayR=k=>typeof k==="string"&&!!ROUTINES[k]&&!ROUTINES[k].del,
+const entHay=id=>esEj(id),entHayR=k=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(ROUTINES,k)&&!ROUTINES[k].del,
   entSinR="esa rutina no existe: usa una clave de la ficha";
 /* por palabras sueltas y sin tildes, en el nombre, el id, el musculo y el aparato */
 function entPuntos(t,campos){const no=/^(de|del|con|en|el|la|los|las|un|una|al|a|y|para|por|mi)$/,

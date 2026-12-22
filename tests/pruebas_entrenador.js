@@ -266,6 +266,18 @@
       expect(res(f,3)).toContain("carga la zona");expect(JSON.stringify(f.ll[2].messages.slice(-1))).toContain("Habla de dolor");
       expect(!!ultima(app)).toBe(false);});
 
+    test("nombrar la rutina Tirón no es quejarse; un tirón en la espalda, sí",async app=>{
+      const mas=()=>propon([{tipo:"dosis",rutina:"gym_tiron",ejercicio_id:"jalon_pecho",series:5,descanso_s:null}]);
+      let f=await listo(app);await di(app,"súbele una serie al jalón del día de tirón",mas());
+      expect(app.ev("entS.duele")).toBe(null);expect(!!ultima(app)).toBe(true);expect(JSON.stringify(f.ll[0].messages)).not.toContain("Habla de dolor");
+      f=await listo(app);await di(app,"el día de tirón me dio un tirón en la espalda, súbele una serie al jalón",mas(),dice("Mejor no."));
+      expect(res(f,1)).toContain("carga la zona");expect(!!ultima(app)).toBe(false);});
+
+    test("un id que no es de un ejercicio, aunque lo tenga cualquier objeto, no vale",async app=>{
+      const f=await listo(app);await di(app,"anota que me duele",propon([{tipo:"nota_fija",ejercicio_id:"constructor",texto:"agarre ancho"}]),dice("No lo encuentro."));
+      expect(!!ultima(app)).toBe(false);expect(f.ll.length).toBe(2);
+      expect(["constructor","toString","__proto__",null,7].filter(x=>app.ev("entHay")(x)||app.ev("entHayR")(x))).toEqual([]);});
+
     test("mareos, embarazo, una cirugía: como con dolor aunque no diga que duele",async app=>{
       for(const t of ["me mareo al levantarme","estoy embarazada, ¿qué hago?","me operaron de la rodilla hace un mes"]){const f=await listo(app);
         await di(app,t,propon([{tipo:"dosis",rutina:"gym_pierna",ejercicio_id:"hack_squat",series:5,descanso_s:null}]),dice("Primero consúltalo."));
