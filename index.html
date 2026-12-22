@@ -1808,7 +1808,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   </div>
 </div>
 
-<script src="figuras.js"></script>
+<!-- HU-60: son 2 MB. Sin async paraban la primera pintura; Inicio no las usa -->
+<script async src="figuras.js" onload="window.figurasListas&&figurasListas()"></script>
 <script>
 /* ==== DATOS ================================================
    Fuente unica de verdad. Antes esto eran cinco literales mas
@@ -2867,6 +2868,15 @@ function jget(k,d){let t=null;try{t=localStorage.getItem(k);const v=JSON.parse(t
    se copia tal cual a rp_corrupto_<clave>, una vez, antes de que nada lo pise:
    va en la copia de seguridad y de ahi se puede recuperar. Si no cabe, se pide
    la copia ya, que lo lleva igual (exportData) */
+/* HU-60: rp_logs y rp_history crecen siempre (casi 1 MB al año entre los dos) y una
+   pantalla los analizaba hasta diez veces. Se recuerda lo leido mientras el
+   texto guardado sea el mismo: asi vale tambien lo que escriba otra pestaña.
+   Es el mismo objeto para todos, para LEER. Quien vaya a cambiarlo lo pide con
+   jget, que da uno suyo: si luego no cabe, lo recordado no se entera */
+const leido={};
+function jlee(k,d){let t=null;try{t=localStorage.getItem(k);}catch(e){}
+  if(t!=null&&leido[k]&&leido[k].t===t)return leido[k].v;
+  const v=jget(k,d);if(v===d)delete leido[k];else leido[k]={t:t,v:v};return v;}
 const APARTE="rp_corrupto_";let apartado=false;
 function aparta(k,t){try{
   if(!t||t==="{}"||t==="[]"||k.indexOf("rp_")||k.indexOf("rp_ui_")===0||k.indexOf(APARTE)===0||localStorage.getItem(APARTE+k)!=null)return;
@@ -2994,9 +3004,9 @@ function weekStats(){const m=gymSessionsByWeek(),goal=weekGoal(),hoy=new Date();
       prev=k;mejor=Math.max(mejor,run);});}
   return {goal:goal,hechas:hechas,racha:racha,mejor:mejor,
     semanaOK:hechas>=goal,total:Object.keys(m).length};}
-function loadHist(){return jget("rp_history",[]);}
+function loadHist(){return jlee("rp_history",[]);}   /* solo para leer: ver jlee */
 const horaDe=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-function recordSession(key,name,sum,when){const h=loadHist(),d=when?new Date(when):new Date();
+function recordSession(key,name,sum,when){const h=jget("rp_history",[]),d=when?new Date(when):new Date();
   const e={key,name,iso:d.toISOString(),day:DAYS[d.getDay()],
     date:String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(),
     time:horaDe(d)};
@@ -4155,11 +4165,15 @@ function loadChecks(){return jget("rp_checks",{});}
 function checksOn(t,rk){const d=loadChecks()[t]||{};return d[rk]||{};}
 function checksFor(rk){return checksOn(today(),rk);}
 function isChecked(rk,id){return !!checksFor(rk)[id];}
+/* HU-60: 14 dias, como rp_logged. Lo hecho queda en rp_logs y rp_history; un visto
+   solo se vuelve a leer hoy o en la fecha de la sesion abierta, que no se va */
+function podaVistos(all){const viva=(loadSess()||{}).date;
+  Object.keys(all).sort().slice(0,-14).forEach(d=>{if(d!==viva)delete all[d];});}
 /* hora: cuando se hizo, si no es ahora (una cuenta que acabo con el telefono bloqueado) */
 function markCheck(rk,id,val,hora){if(val!==false){const s=ensureSess(rk,"check");
     if(s){sellaSess(s,hora||Date.now());jset("rp_session",s);}}
   const all=loadChecks(),t=today();all[t]=all[t]||{};all[t][rk]=all[t][rk]||{};
-  if(val===false)delete all[t][rk][id];else all[t][rk][id]=true;if(!jset("rp_checks",all))avisoLleno();
+  if(val===false)delete all[t][rk][id];else all[t][rk][id]=true;podaVistos(all);if(!jset("rp_checks",all))avisoLleno();
   if(curRoutine===rk)updateRoutineProgress();}
 /* HU-63: marcar en otra rutina con una a medias pregunta antes */
 function toggleCheck(id,i){const cur=isChecked(curRoutine,id);
@@ -4535,6 +4549,13 @@ function figuraFila(id,esSiguiente){
   return figuraAnim(id,!esSiguiente) || zonaSVG(id,esSiguiente?"fila":"mini");
 }
 
+/* HU-60: al llegar figuras.js, lo que ya se veia con el mapa pasa a su figura.
+   Solo el dibujo: repintar el paso entero tiraria lo que se este escribiendo */
+function figurasListas(){
+  document.querySelectorAll("#routine .ex .diag").forEach(d=>{d.innerHTML=figuraFila(d.closest(".ex").dataset.ex,d.classList.contains("big"));});
+  document.querySelectorAll(".gdiag").forEach(g=>{g.outerHTML=panelZona(g.dataset.ex);});
+}
+
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
    que justifica que enseñe una: la etiqueta cuesta 15 px de alto y la segunda
@@ -4566,7 +4587,7 @@ function panelZona(id){
   var fig=figuraAnim(id);
   var c=fig?((window.CAJAS||{})[FIGSLUG[id]]||[0,0,512,512]):null;
   var modo=fig?((c[2]/c[3]>=1)?" gancha":""):" solomapa";
-  return '<div class="gdiag'+modo+'">'+
+  return '<div class="gdiag'+modo+'" data-ex="'+esc(id)+'">'+
     '<div class="ginfo">'+
       '<div class="gz1">'+esc(zonaTexto(id))+'</div>'+
       (sec?'<div class="gz2">También: '+esc(sec)+'</div>':'')+
@@ -4761,8 +4782,8 @@ function finishSession(k,from){
 /* ==== fin [S1] ============================================================ */
 const DOW=["L","M","X","J","V","S","D"], DOWLONG=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
 function todayDow(){return (new Date().getDay()+6)%7;}
-function loadLogs(){return jget("rp_logs",{});}
-function logsWrite(fn){const logs=loadLogs();fn(logs);jset("rp_logs",logs);return logs;}
+function loadLogs(){return jlee("rp_logs",{});}   /* solo para leer: ver jlee */
+function logsWrite(fn){const logs=jget("rp_logs",{});fn(logs);jset("rp_logs",logs);return logs;}
 /* las n ultimas sesiones CON series, la mas nueva primero: los registros de
    solo visto no traen pesos, y lo de una semana de descarga no es de donde
    partir (marcasDe, HU-44). El orden es el del array, no la fecha. LOGS, si
@@ -4914,7 +4935,7 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
   if(foco){const l=$("sl_"+u0.id+"_"+u0.si),v=l&&l.querySelector(".v");if(v)v.focus();else enfocarGuiado();}}
 /* ==== fin [S2] ============================================================ */
 function persistSession(k,dateOverride,startedAt,dur){
-  const logs=loadLogs(),t=dateOverride||today(),merged=sessLog(k),list=effList(k,t),ss=sesionDe(k,t),sw=campoSess(ss,"swapHoy"),notas=campoSess(ss,"notes");
+  const logs=jget("rp_logs",{}),t=dateOverride||today(),merged=sessLog(k),list=effList(k,t),ss=sesionDe(k,t),sw=campoSess(ss,"swapHoy"),notas=campoSess(ss,"notes");
   const ck=checksOn(t,k),done=loggedOn(t,k),stamp=startedAt||Date.now();
   let sets=0,vol=0;const ids={},push=(id,rec)=>{const n=limpiaNota(notas[id]);if(n)rec.note=n;logs[id]=logs[id]||[];logs[id].push(rec);
     if(logs[id].length>LOGMAX)logs[id]=logs[id].slice(-LOGMAX);};
@@ -6407,7 +6428,7 @@ function calLogPick(key){const r=ROUTINES[key];if(!r||!calSel){closePlan();retur
   const p=calSel.split("-"),d=new Date(+p[0],+p[1]-1,+p[2],12,0,0),
     e={key:key,name:r.name,iso:d.toISOString(),day:DAYS[d.getDay()],
        date:p[2]+"/"+p[1]+"/"+p[0],time:"",manual:true,mid:Date.now()},
-    h=loadHist(),st=histStamp(e);
+    h=jget("rp_history",[]),st=histStamp(e);
   let i=0;while(i<h.length&&histStamp(h[i])>=st)i++;
   const foto=fotoClaves(["rp_history","rp_streak"]);
   h.splice(i,0,e);closePlan();
@@ -6430,7 +6451,7 @@ function calLogDeshace(){const foto=calFoto;if(!foto)return;
    series de ese dia. Las series se casan por el sello de inicio (r.t), el mismo
    que usa dayRows; si no hay sello, por rutina y fecha. */
 function calSessDel(iso,key){const h=loadHist(),x=h.find(e=>e.iso===iso&&e.key===key);if(!x)return;
-  const stamp=Date.parse(iso),day=ds(new Date(iso)),logs=loadLogs();
+  const stamp=Date.parse(iso),day=ds(new Date(iso)),logs=jget("rp_logs",{});
   let porSello=0;Object.keys(logs).forEach(id=>(logs[id]||[]).forEach(r=>{if(r.date===day&&r.t===stamp)porSello++;}));
   const suya=r=>r.date===day&&(porSello?r.t===stamp:r.k===key);
   let n=0;Object.keys(logs).forEach(id=>(logs[id]||[]).forEach(r=>{if(suya(r))n+=(r.sets||[]).length;}));
@@ -6724,7 +6745,7 @@ function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
     <button class="minibtn danger" onclick="saveSetEdit('${id}',${ri},true)">Borrar todo este registro</button>`
     :`<button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar nota</button>`}</div>`;
   abreHoja("planov");}
-function saveSetEdit(id,ri,all){const logs=loadLogs(),arr=logs[id]||[],r=arr[ri];if(!r){closePlan();return;}
+function saveSetEdit(id,ri,all){const logs=jget("rp_logs",{}),arr=logs[id]||[],r=arr[ri];if(!r){closePlan();return;}
   const n0=notaDe(r),visto=!(r.sets||[]).length;
   if(all){if(!confirm("¿Borrar todas las series de este ejercicio ese día?"+(n0?" También se borra su nota.":"")))return;}
   const wOn=$("sefix").dataset.w==="1",sets=all?[]:[...document.querySelectorAll("#sefix .sefrow")].map((row,i)=>{

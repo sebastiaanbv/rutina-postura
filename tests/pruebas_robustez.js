@@ -173,4 +173,98 @@
       const [H,L]=tope(app);app.sembrar(con(H,L));const antes=app.foto(),copia=await exportar(app);await restaurar(app,copia);
       ["rp_history","rp_logs"].forEach(k=>expect(guardado(k)===antes[k]).toBe(true));});
   });
+
+  /* ---- HU04-05: rp_logs y rp_history se leen una vez ----
+     Lo recordado tiene que ser siempre lo guardado, letra por letra: si una
+     pantalla lo cambiara sin guardarlo, o un guardado fallara, se veria aqui */
+  const GRANDES=["rp_logs","rp_history"];
+  escenario("Robustez · lo guardado se lee una vez y es lo que se ve",F.dosAnos,()=>{
+    const igual=(app,donde)=>{const v={rp_logs:app.w.loadLogs(),rp_history:app.w.loadHist()};
+      GRANDES.forEach(k=>expect([donde,k,JSON.stringify(v[k])===(guardado(k)||(k==="rp_logs"?"{}":"[]"))]).toEqual([donde,k,true]));};
+    /* cuantas veces se analiza el texto de cada una mientras corre fn */
+    const lecturas=(app,fn)=>{const J=app.w.JSON,jp=J.parse,n=[0,0],t=GRANDES.map(guardado);
+      J.parse=function(x){t.forEach((y,i)=>{if(x===y)n[i]++;});return jp.apply(this,arguments);};
+      try{fn();}finally{J.parse=jp;}return n;};
+    const pasos=app=>{const w=app.w,ver=v=>()=>w.renderState({v:v});return [["Inicio",ver("home")],["abrir la rutina",()=>w.openRoutine(K)],
+      ["marcar un visto",()=>w.markCheck(K,"caminadora",true)],["entrar a un paso",()=>w.startRoutine(PB)],["pintar el paso",()=>w.renderStep()],
+      ["registrar una serie",()=>{app.calma();w.logSet();}],["saltar el descanso",()=>{app.calma();w.skipRest();}],
+      ["Historial",ver("history")],["Progreso",ver("progress")],["Ajustes",ver("settings")],["otro día",()=>w.calPick(F.fecha(9))],
+      ["corregir una serie",()=>w.openSetEdit(PB,0)],["la hoja de cierre",()=>w.openFinish(K)]];};
+    test("cada pantalla y cada toque del guiado leen cada una como mucho una vez",app=>{
+      app.sembrar(F.dosAnos);app.reiniciarMemoria();
+      pasos(app).forEach(([donde,fn])=>{const n=lecturas(app,fn);expect([donde,n[0]<=1,n[1]<=1]).toEqual([donde,true,true]);});
+      /* y sin nada nuevo guardado, ninguna mas */
+      app.w.renderProgress();expect(lecturas(app,()=>{app.w.renderStep();app.w.renderHome();app.w.renderProgress();})).toEqual([0,0]);
+      app.reiniciarMemoria();});
+    [["dueno",F.dueno],["madre",F.madre],["dosAnos",F.dosAnos],["sinCerrar",F.sinCerrar]].forEach(([nombre,D])=>
+      test("recorrer la app no cambia lo recordado ("+nombre+")",app=>{
+        app.sembrar(D);app.reiniciarMemoria();igual(app,"al empezar");
+        pasos(app).forEach(([donde,fn])=>{fn();igual(app,donde);});
+        const antes=guardado("rp_history");app.w.finishSession(K,"check");igual(app,"cerrada");
+        expect(guardado("rp_history")===antes).toBe(false);
+        ["home","history","progress"].forEach(v=>{app.w.renderState({v:v});igual(app,v);});app.reiniciarMemoria();}));
+    test("lo que escribe otra pestaña se ve en la siguiente lectura",app=>{
+      app.sembrar(F.dueno);app.w.loadLogs();app.w.loadHist();
+      const L=app.leer("rp_logs");L[PB].push({date:app.w.today(),sets:[{w:99,reps:1}],k:K,t:1});
+      localStorage.setItem("rp_logs",JSON.stringify(L));localStorage.setItem("rp_history","[]");
+      expect(app.w.loadLogs()).toEqual(L);expect(app.w.loadHist()).toEqual([]);
+      localStorage.removeItem("rp_logs");expect(app.w.loadLogs()).toEqual({});igual(app,"sin rp_logs");});
+    test("si un guardado no cabe, lo recordado sigue siendo lo guardado",app=>{
+      const casos=[["cerrar la rutina","rp_logs",()=>app.w.finishSession(K,"check")],["cerrar la rutina","rp_history",()=>app.w.finishSession(K,"check")],
+        ["registrar un día","rp_history",()=>{app.w.calPick(F.fecha(9));app.w.calLogPick(K);}],
+        ["quitar un registro","rp_logs",()=>app.w.logsWrite(l=>{delete l[PB];})],
+        ["corregir una serie","rp_logs",()=>{app.w.openSetEdit(PB,0);app.$("#sefix input").value="1";app.$("#sefNota").value="nota";app.w.saveSetEdit(PB,0);}]];
+      casos.forEach(([donde,k,fn])=>{app.sembrar(F.dueno);app.reiniciarMemoria();app.w.openRoutine(K);app.w.apuntaSerie(PB,20,8,null,null);
+        const antes=guardado(k);igual(app,donde);const libera=sinSitio(app,[k]);try{fn();}finally{libera();}
+        expect([donde,k,guardado(k)===antes]).toEqual([donde,k,true]);igual(app,donde+" sin sitio en "+k);
+        app.$$(".hoja.show").forEach(x=>x.classList.remove("show"));});
+      app.reiniciarMemoria();});
+  });
+
+  /* ---- HU04-06: los vistos de hace meses ---- */
+  const VISTOS=n=>()=>{const D=F.dueno();D.rp_checks={};
+    for(let i=1;i<=n;i++)D.rp_checks[F.fecha(i)]={gym_empuje:{caminadora:true,press_banca_db:true}};return D;};
+  escenario("Robustez · los vistos viejos no se arrastran",F.dueno,()=>{
+    test("al marcar quedan los últimos 14 días, enteros, contando hoy",app=>{
+      app.sembrar(VISTOS(200));app.reiniciarMemoria();const antes=app.leer("rp_checks");
+      app.w.markCheck(K,"caminadora",true);const c=app.leer("rp_checks"),d=Object.keys(c).sort();
+      expect(d).toEqual(Object.keys(antes).concat(app.w.today()).sort().slice(-14));
+      d.slice(0,-1).forEach(x=>expect(c[x]).toEqual(antes[x]));expect(c[app.w.today()]).toEqual({gym_empuje:{caminadora:true}});});
+    test("los de una sesión sin cerrar no se van, tenga los días que tenga",app=>{
+      const viejo=F.fecha(60),D=VISTOS(200)(),t=F.momento(60,18,0).getTime();
+      D.rp_session={v:1,key:K,date:viejo,startedAt:t,lastAt:t,stepi:0,src:"check",log:{}};
+      app.sembrar(D);app.reiniciarMemoria();app.w.podaVistos(D.rp_checks);
+      expect(Object.keys(D.rp_checks)).toHaveLength(15);expect(D.rp_checks[viejo]).toEqual({gym_empuje:{caminadora:true,press_banca_db:true}});});
+    test("los días de antes se ven igual sin sus vistos: salen de los registros",app=>{
+      const D=F.dueno(),dias=[3,9,20,40].map(n=>F.fecha(n));D.rp_checks=VISTOS(200)().rp_checks;
+      const pinta=()=>dias.map(d=>{app.w.calPick(d);return app.$("#history").innerHTML;})
+        .concat(["home","progress"].map(v=>{app.w.renderState({v:v});return app.$("#"+v).innerHTML;}));
+      app.sembrar(D);app.reiniciarMemoria();const con=pinta();
+      const c=app.leer("rp_checks");app.w.podaVistos(c);localStorage.setItem("rp_checks",JSON.stringify(c));
+      expect(Object.keys(c)).toHaveLength(14);pinta().forEach((h,i)=>expect([i,h===con[i]]).toEqual([i,true]));});
+  });
+
+  /* ---- HU04-04: figuras.js no para la primera pintura ---- */
+  escenario("Robustez · las figuras llegan después de Inicio",F.dueno,()=>{
+    test("el archivo de las figuras no bloquea la página",app=>{
+      expect(app.$('script[src="figuras.js"]').async).toBe(true);expect(typeof app.w.FIGS).toBe("object");});
+    test("la rutina, el paso y la ficha abiertos antes de que lleguen acaban igual que siempre, y lo escrito no se toca",app=>{
+      app.sembrar(F.dueno);app.reiniciarMemoria();const w=app.w,FIG=w.FIGS;
+      const lugares=[["la lista","#routine",()=>w.openRoutine(K)],["el paso","#guided",()=>{w.openRoutine(K);w.startRoutine(PB);}],
+        ["la ficha","#planBody",()=>{w.renderState({v:"progress"});w.openFicha(app.$$("#ejHechos .prrow").find(x=>app.ev("FIGSLUG")[x.dataset.ex]),K);}]];
+      /* mzN: el id del recorte de cada mapa, un contador */
+      lugares.forEach(([donde,sel,abre])=>{const dib=()=>app.$$(sel+" .diag,"+sel+" .gdiag").map(x=>x.outerHTML.replace(/mz\d+/g,"mz"));
+        abre();const con=dib();expect([donde,con.length>0,/figmov/.test(con.join())]).toEqual([donde,true,true]);
+        if(donde==="la ficha")w.closePlan();
+        try{w.FIGS=undefined;abre();expect([donde,/figmov/.test(dib().join())]).toEqual([donde,false]);}finally{w.FIGS=FIG;}
+        const campo=app.doc.createElement("input");campo.value="a medias";app.$(sel).appendChild(campo);
+        w.figurasListas();expect(dib()).toEqual(con);
+        expect(app.$(sel).lastElementChild===campo).toBe(true);expect(campo.value).toBe("a medias");campo.remove();
+        if(donde==="la ficha")w.closePlan();});
+      app.reiniciarMemoria();});
+    test("sin figuras en pantalla no hace nada, y sin el archivo se queda el mapa",app=>{
+      app.w.renderState({v:"home"});const h=app.$("#home").innerHTML;app.w.figurasListas();expect(app.$("#home").innerHTML===h).toBe(true);
+      const FIG=app.w.FIGS;try{app.w.FIGS=undefined;app.w.openRoutine(K);app.w.figurasListas();
+        expect(app.$$("#routine .diag svg").length).toBe(app.$$("#routine .diag").length);}finally{app.w.FIGS=FIG;}});
+  });
 })();
