@@ -247,7 +247,16 @@
     const n=Object.keys(HU36).find(x=>REFERENCIA_PROGRESO_V35[x].visible===visible);
     o.musculos=o.musculos.replace(/(, objetivo \d+\.)/,"$1"+HU36[n]);
     o.fuerza=o.fuerza.replace(/( ejercicios con peso\.)/,"$1"+HU39[n][0])+HU39[n][1];
+    /* v47: Constancia deja de contar las sesiones a medias, como Inicio. La cifra
+       nueva es la de v35 menos esas, contadas aqui sobre el historial del juego */
+    o.constancia=o.constancia.replace(/^(\d+) de (\d+) (.*?) \d+ % (Según tu plan semanal\.)/,(_,v,p,q,s)=>{const {total,med}=deFuerza28(app);
+      expect(total).toBe(+v);expect(med).toBeGreaterThan(0);
+      return (v-med)+" de "+p+" "+q+" "+Math.round(100*(v-med)/p)+" % "+s+" "+med+" sesiones a medias se pintan abajo, pero no cuentan.";});
     return o;}
+  /* las de fuerza de los 28 dias hasta AHORA, y las que se quedaron por debajo del 60 % */
+  function deFuerza28(app){const desde=new Date(Date.parse(AHORA)-27*864e5).toISOString().slice(0,10),
+      l=app.leer("rp_history").filter(h=>app.ev("GYMKEYS").indexOf(h.key)>=0&&h.iso.slice(0,10)>=desde);
+    return {total:l.length,med:l.filter(h=>h.exDone/h.exTotal<0.6).length};}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
      y, a 0 kg, las reps («+1 reps a 0 kg» paso a «12 reps»). HU-42: la serie dice
      ademas «c/u» con mancuernas y «por lado» en lo que se hace a un lado */
@@ -738,6 +747,19 @@
         limpio(app,salud([mitad("2026-10-12","08:00",ids.slice(0,m)),mitad("2026-10-13","18:00",ids.slice(0,m))]));app.w.renderProgress();
         expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 24 de 150 minutos");
         expect(s()).toContain("2 sesiones a medias suman minutos, pero no para la meta.");},MIE);
+      app.reiniciarMemoria();});
+    test("Constancia no cuenta como entreno una sesión a medias, igual que Inicio, y dice por qué sale en el mapa",async app=>{
+      await app.enZona(ZONA,()=>{
+        const corta=dia=>sesion(FA,dia,"08:00",{exDone:2,exTotal:12,dur:9}),ct=()=>texto(app.$("#progBody .heat").closest(".chartcard"));
+        limpio(app,salud([corta("2026-10-13"),sesion(FA,"2026-10-12","08:00",{dur:30})]));app.w.renderProgress();
+        expect(app.w.adherence().done).toBe(1);
+        expect(ct()).toContain("1 sesión a medias se pinta abajo, pero no cuenta.");
+        limpio(app,salud([sesion(FA,"2026-10-12","08:00",{dur:30})]));app.w.renderProgress();
+        expect(app.w.adherence().done).toBe(1);expect(ct()).not.toContain("a medias");
+        const b=app.w.routineBuckets(FA),ids=b.ent.concat(b.se).map(x=>x.id),m=Math.floor(ids.length/2);
+        const mitad=(hora,l)=>sesion(FA,"2026-10-13",hora,{exDone:l.length,exTotal:ids.length,exBase:ids.length,exBaseDone:l.length,ids:l,dur:12});
+        limpio(app,salud([mitad("08:00",ids.slice(0,m)),mitad("18:00",ids.slice(m))]));app.w.renderProgress();
+        expect(app.w.adherence().done).toBe(1);expect(ct()).not.toContain("a medias");},MIE);
       app.reiniciarMemoria();});
     test("con «Otra rutina hoy» elegida, «Empezar la de hoy» de Progreso abre esa y no la del plan",async app=>{
       const hoy=app.w.today();

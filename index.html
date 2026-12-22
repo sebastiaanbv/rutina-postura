@@ -9128,7 +9128,7 @@ function prReales(days,LOGS){return prFeed(days,LOGS).filter(p=>p.lvl===2);}
 /* --- constancia --- */
 function adherence(){const rows=histRows(),from=dOffset(27),plan=loadPlan();
   const planned=plan.filter(esFuerza).length*4;
-  const seen={};rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)>=0&&r.date>=from)seen[r.key+"|"+r.date]=1;});
+  const seen={};rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)>=0&&r.date>=from&&!r.media)seen[r.key+"|"+r.date]=1;});
   const done=Object.keys(seen).length;
   return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}
 /* a: solo actividad fuera de la app. Si ese dia tambien hubo rutina, manda ella */
@@ -9671,7 +9671,7 @@ function abreMusculo(k){sordo();musAbiertos[k]=!musAbiertos[k];pintaMusculos('[d
 /* constancia de 28 dias y mapa de 12 semanas. Los minutos de la semana salen
    aqui en masa, y solo si hay actividades anotadas; en salud ya mandan arriba,
    en progSemana, con la misma cuenta */
-function progConstancia(c){const ad=adherence(),cel=heatCells(c.act),m=minutosSemana(c.rows,c.act),
+function progConstancia(c){const ad=adherence(),med=c.rows.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0&&r.date>=dOffset(27)).length,cel=heatCells(c.act),m=minutosSemana(c.rows,c.act),
     de=[m.ses&&m.fuera?m.ses+' de tus rutinas y '+m.fuera+' de lo que anotaste':'',m.intensas?'lo intenso cuenta doble':''].filter(Boolean),
     semana='<button class="minibtn" onclick="ponerSemana()">'+ic("plus","xs")+' Poner tu semana</button>';
   let b='<h2 class="grouptitle">Constancia · 28 días</h2>';
@@ -9680,6 +9680,7 @@ function progConstancia(c){const ad=adherence(),cel=heatCells(c.act),m=minutosSe
   b+='<div class="chartcard"><div class="cthead"><div class="ct">'+ad.done+(ad.planned?' de '+ad.planned:'')+' '+plural(ad.planned||ad.done,"entreno","entrenos")+' de fuerza</div>'
     +(ad.pct!==null?'<span class="delta '+(ad.pct>=85?"up":(ad.pct>=60?"":"down"))+'">'+ad.pct+' %</span>':'')+'</div>';
   b+=ad.planned?'<div class="cs">Según tu plan semanal.</div>':'<div class="cs">Pon tus días de entreno y aquí verás cuántos cumples.</div>'+semana;
+  if(med)b+='<div class="cs">'+med+' '+plural(med,"sesión a medias se pinta","sesiones a medias se pintan")+' abajo, pero no '+plural(med,"cuenta","cuentan")+'.</div>';
   if(!c.salud&&c.act.length)b+='<div class="cs" style="margin-top:8px">Actividad: <b>'+m.total+' de '+MIN_SEMANA+'</b> min esta semana (referencia OMS: '+MIN_SEMANA+' min moderados)'
     +(de.length?'<br>'+mayus(de[0])+(de[1]?' ('+de[1]+')':''):'')+'</div>';
   b+=heatmap(cel);
