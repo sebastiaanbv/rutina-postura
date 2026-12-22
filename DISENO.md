@@ -227,7 +227,7 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
 | Token | Dura | Para qué |
 |---|---|---|
 | `--dur-tap` | 150 ms | La respuesta a un toque: pulsar una tarjeta, el visto, el interruptor, la flecha de «Cómo se hace»; y la entrada de cada paso del guiado |
-| `--dur-sheet-out` | 180 ms | Una hoja que se cierra |
+| `--dur-sheet-out` | 180 ms | Una hoja que se cierra, con su velo, y el aviso flotante que se va |
 | `--dur-screen` | 220 ms | Cambio de pantalla |
 | `--dur-pop` | 240 ms | Lo que aparece: la serie registrada, el rebote del visto, el aviso flotante |
 | `--dur-sheet-in` | 240 ms | Una hoja que se abre |
@@ -683,6 +683,20 @@ los tokens de `:root`, de `Mov` y de `VIB`, y las historias siguientes parten de
     desde el toque siguiente, sin nada que escuchar.
   - **`run.py` corre la suite dos veces**, la segunda con menos movimiento (`--solo-normal` y
     `--solo-reducido` para una sola). En la CI van a la vez, en dos trabajos.
+
+**Las hojas suben y bajan** (HU-75). Aparecían y desaparecían de golpe, sin decir de dónde venían ni
+que la pantalla de debajo seguía ahí. Ahora el velo se funde y la hoja sube desde el borde en 240 ms;
+al cerrar baja en 180. Las cuatro igual, también la del asistente.
+  - **Una sola puerta de salida**, `cierraHoja`, como `abreHoja` es la de entrada: el atrás, la X,
+    «Cerrar», un botón de dentro o el velo dan la misma bajada. `.show` sigue significando «abierta» y se
+    quita en el acto; mientras baja, la hoja lleva `.sale` y no recibe toques ni foco.
+  - **Transiciones y no `@keyframes`**: si se reabre a mitad de la bajada, sube desde donde va.
+  - **Tocar el velo cierra**, que antes no hacía nada. No donde se escribe —se toca fuera para bajar el
+    teclado, y se perdería lo escrito— ni con el segundo toque de uno doble en lo que abrió la hoja; y el
+    segundo de uno doble en el velo no cae en lo de debajo.
+  - **Con menos movimiento**, un fundido de 150 ms sin desplazamiento: que una lista entera cambie de
+    golpe desorienta más que verla llegar.
+  - **El aviso flotante también sale más rápido de lo que entra**: iba igual en los dos sentidos.
 
 ### Cerrado en v42
 

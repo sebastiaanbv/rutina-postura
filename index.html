@@ -208,6 +208,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
        CUALQUIER cambio de estilo de cualquier elemento era una transicion, y
        lo que se mide en el mismo turno (donde cabe el aviso de Deshacer) salia
        con el tamano de antes. Con 0s no hay transitionend: nada lo espera */
+    /* HU-75: en las hojas, un fundido corto y sin desplazamiento */
+    .hoja .ovcard{transform:none !important;opacity:0}
+    .hoja.show .ovcard{opacity:1}
+    .hoja::before,.hoja .ovcard{transition-property:opacity !important;transition-duration:var(--dur-tap) !important}
     *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;
       animation-duration:0s !important;animation-delay:0s !important;
       animation-iteration-count:1 !important}}
@@ -550,10 +554,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     border-radius:var(--r-pill);padding:12px 20px;font-size:var(--t-sm);font-weight:var(--w-semi);
     z-index:70;display:flex;align-items:center;gap:9px;max-width:86vw;opacity:0;pointer-events:none;
     box-shadow:0 10px 30px -10px rgba(0,0,0,.5);
-    transition:opacity var(--dur-pop) var(--ease-enter),transform var(--dur-pop) var(--ease-enter)}
+    transition:opacity var(--dur-sheet-out) var(--ease-exit),transform var(--dur-sheet-out) var(--ease-exit)}
   /* a la vista, el aviso entero recibe los toques: si no, tocar su texto o
      su icono activaba el control que tapa sin que se viera (v36, HU-54) */
-  .toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+  .toast.show{opacity:1;transform:translateY(0);pointer-events:auto;
+    transition:opacity var(--dur-pop) var(--ease-enter),transform var(--dur-pop) var(--ease-enter)}
   /* el aviso con Deshacer en el guiado: bajo la barra del guiado (Paso
      anterior, Salir), sobre el nombre y la figura, que no son controles */
   .toast.arriba{bottom:auto;top:calc(66px + env(safe-area-inset-top));transform:translateY(-16px)}
@@ -1329,10 +1334,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     padding:0 18px;font-size:var(--t-base);min-height:44px}
 
   /* ========================== OVERLAYS ========================== */
-  #planov,#swapov,#finov,#iaov{position:fixed;inset:0;background:rgba(4,8,12,.55);display:none;
+  /* HU-75: .show es abierta y .sale cerrandose (abreHoja, cierraHoja); sin
+     ninguna, no esta. El velo va en ::before para que se funda solo y la hoja
+     suba opaca. Al salir no recibe toques desde el primer fotograma. Se anima
+     con transiciones y no con @keyframes: abrir mientras baja sigue desde
+     donde va, sin salto */
+  .hoja{position:fixed;inset:0;display:none;pointer-events:none;
     z-index:60;align-items:flex-end;justify-content:center}
   #finov{z-index:65}
-  #planov.show,#swapov.show,#finov.show,#iaov.show{display:flex}
+  .hoja.show,.hoja.sale{display:flex}
+  .hoja.show{pointer-events:auto}
+  .hoja::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(4,8,12,.55);opacity:0;
+    transition:opacity var(--dur-sheet-out) var(--ease-exit)}
+  .hoja .ovcard{transform:translateY(100%);transition:transform var(--dur-sheet-out) var(--ease-exit)}
+  .hoja.show::before{opacity:1;transition:opacity var(--dur-sheet-in) var(--ease-enter)}
+  .hoja.show .ovcard{transform:none;transition:transform var(--dur-sheet-in) var(--ease-enter)}
   .ovcard{width:100%;max-width:540px;overflow:hidden;border-radius:var(--r-md)}
   #planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
     max-width:600px;max-height:84vh;overflow:auto}
@@ -1604,7 +1620,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 <!-- primera vez (v37): objetivo y material antes de Inicio; lo pinta pintaBienvenida() -->
 <div id="bienvenida" role="dialog" aria-modal="true" aria-labelledby="bvTitle"><div class="bvbody" id="bvBody"></div></div>
 
-<div id="planov">
+<div id="planov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="planTitle">
     <div class="ovhead"><div class="t" id="planTitle">Asignar rutina</div><div class="x" onclick="closePlan()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="planBody" class="planbody"></div>
@@ -1612,7 +1628,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   </div>
 </div>
 
-<div id="swapov">
+<div id="swapov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="swapTitle">
     <div class="ovhead"><div class="t" id="swapTitle">Cambiar ejercicio</div><div class="x" onclick="closeSwap()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="swapBody" class="planbody"></div>
@@ -1621,7 +1637,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 </div>
 
 <!-- dictar series (HU-06i): la pinta iaPinta() -->
-<div id="iaov">
+<div id="iaov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="iaTitle">
     <div class="ovhead"><div class="t" id="iaTitle">Dictar series</div><div class="x" onclick="iaCerrar()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="iaBody" class="planbody cxf"></div>
@@ -1632,7 +1648,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 <!-- la cifra mas larga del stepper, invisible, con su letra: la mide reservaCifra() -->
 <div id="cifraRef" class="stepper" aria-hidden="true"><div class="row"><b>142,5</b></div></div>
 
-<div id="finov">
+<div id="finov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="finTitle">
     <div class="ovhead"><div class="t" id="finTitle">Resumen de la sesión</div><div class="x" onclick="closeFinish()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="finBody" class="planbody"></div>
@@ -2370,8 +2386,28 @@ document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS){e.st
 function toastFuera(){if(!toastFin)return;clearTimeout(toastT);toastCierra();
   const el=$("toast");if(el)el.classList.remove("show");}
 /* las hojas se abren por aqui: un aviso de la pantalla de debajo taparia sus
-   opciones, y su Deshacer ya no seria de lo que se ve */
-function abreHoja(id){clearTimeout(toastT);toastCierra();$("toast").classList.remove("show");$(id).classList.add("show");}
+   opciones, y su Deshacer ya no seria de lo que se ve. Sube desde abajo
+   (HU-75): offsetWidth deja pintado el punto de partida, y si aun estaba
+   bajando sigue desde ahi */
+let hojaT=-Infinity;
+function abreHoja(id){clearTimeout(toastT);toastCierra();$("toast").classList.remove("show");
+  const h=$(id),c=h.classList;if(c.contains("show"))return;
+  c.add("sale");h.offsetWidth;h.inert=false;c.replace("sale","show");hojaT=performance.now();}
+/* y se cierran por aqui, vengan del atras, de un boton o del velo. Deja de
+   estar abierta (.show) en el acto, sin toques ni foco (inert); .sale la tiene
+   a la vista mientras baja y se quita al acabar. Se espera a las transiciones
+   que haya, no a transitionend: sin ninguna, sale ya. Si se reabre a medias, se
+   cancelan y no quita nada */
+function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))return;
+  c.replace("show","sale");h.inert=true;
+  Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
+/* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
+   bajar el teclado, y se perderia lo escrito) ni con el segundo toque de uno
+   doble en lo que la abrio; y el segundo de uno doble aqui no cae en lo de
+   debajo */
+document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
+  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||h.querySelector("input,textarea"))return;
+  h.querySelector(".ovhead .x").click();sordo();}));
 /* record personal: una serie es record si ninguna anterior la domina en peso
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso
    (prFeed), con sus mismas excepciones: el calentamiento no cuenta, y la
@@ -4640,10 +4676,10 @@ function confirmFinish(){const k=curRoutine,o=cierraSesion(k,"sheet",!!finRescue
     /* desde Inicio no hay rutina debajo: con la hoja cerrada, el siguiente atras
        saldria de la app con el final a la vista. La entrada de la hoja pasa a
        ser la del final, y de el se vuelve a Inicio */
-    if(enInicio()){$("finov").classList.remove("show");try{history.replaceState({v:"routine",k:k},"");}catch(e){}}
+    if(enInicio()){cierraHoja("finov");try{history.replaceState({v:"routine",k:k},"");}catch(e){}}
     else cierraHojaFin();
     doneScreen(o,k);show("guided");return;}
-  $("finov").classList.remove("show");history.back();}
+  cierraHoja("finov");history.back();}
 function discardSession(){
   /* la sesion se lee ANTES de borrarla: si no, un rescate de ayer limpiaba los vistos de hoy */
   const k=curRoutine,s=loadSess();
@@ -4653,7 +4689,7 @@ function discardSession(){
   if(s&&s.key===k)clearSess();
   const all=loadChecks(),t=s&&s.key===k?s.date:today();
   if(all[t]&&all[t][k]){delete all[t][k];jset("rp_checks",all);}
-  finRescue=null;$("finov").classList.remove("show");history.back();
+  finRescue=null;cierraHoja("finov");history.back();
   if($("routine").classList.contains("active"))openRoutine(k,true);else if(enInicio())renderHome();}
 function resumeSessionCheck(){try{const s=loadSess();if(!s||s.date===today())return;
   if(!sessStats(s.key,s.date).exDone){clearSess();return;}
@@ -4734,7 +4770,7 @@ function openConflict(o,act){const k=curRoutine,st=sessStats(o),a=esc(ROUTINES[o
   abreHoja("planov");}
 /* vuelve a la que estaba a medias tal como estaba */
 function conflictBack(){const c=conflicto;conflicto=null;if(!c)return;
-  $("planov").classList.remove("show");
+  cierraHoja("planov");
   try{history.replaceState({v:"routine",k:c.o},"");}catch(e){}
   openRoutine(c.o,true);}
 /* el unico sitio que cierra una sesion a medias de hoy para empezar otra.
@@ -4748,7 +4784,7 @@ function conflictSave(){const c=conflicto;if(!c)return;
   if(res&&res.lleno){avisoAbierta(c.o);if(c.act.id!=null||soloEnMemoria(c.o))return;}
   conflicto=null;curRoutine=c.k;
   if(c.act.id!=null){marcarFila(c.act.id,c.act.i,true);closePlan();return;}
-  $("planov").classList.remove("show");
+  cierraHoja("planov");
   try{history.replaceState({v:"guided",k:c.k},"");}catch(e){}
   enterGuided(c.act.from);}
 /* salir ya no destruye nada: la sesion vive en localStorage y se cierra
@@ -6330,10 +6366,10 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
 window.addEventListener("popstate",function(e){
   barraSorda(DOBLE_MS);   /* «Cerrar», al pie de una hoja, cae sobre el boton fijo del guiado */
   if(aInicio){aInicio=false;try{history.replaceState({v:"home"},"");}catch(x){}renderState({v:"home"});return;}
-  var iv=$("iaov");if(iv&&iv.classList.contains("show")){iv.classList.remove("show");iaAlCerrar();return;}
-  var fv=$("finov");if(fv&&fv.classList.contains("show")){fv.classList.remove("show");finRescue=null;hojaCerrada(e.state);return;}
-  var pv=$("planov");if(pv&&pv.classList.contains("show")){pv.classList.remove("show");fichaCierra();hojaCerrada(e.state);return;}
-  var sv=$("swapov");if(sv&&sv.classList.contains("show")){sv.classList.remove("show");trasVolver();return;}
+  var iv=$("iaov");if(iv&&iv.classList.contains("show")){cierraHoja("iaov");iaAlCerrar();return;}
+  var fv=$("finov");if(fv&&fv.classList.contains("show")){cierraHoja("finov");finRescue=null;hojaCerrada(e.state);return;}
+  var pv=$("planov");if(pv&&pv.classList.contains("show")){cierraHoja("planov");fichaCierra();hojaCerrada(e.state);return;}
+  var sv=$("swapov");if(sv&&sv.classList.contains("show")){cierraHoja("swapov");trasVolver();return;}
   renderState(e.state);
   if(trasSalir){trasSalir=false;avisoGuardado();}trasVolver();});
 /* lo que espera a que la hoja de cambio o el guiado se hayan cerrado (HU-18) */
