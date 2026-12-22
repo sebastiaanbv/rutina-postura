@@ -1682,13 +1682,18 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* entrenador (HU-89): su boton, en la barra y arriba en rutina y guiado, y su
      hoja: casi toda la pantalla, con la conversacion que se desplaza y el pie
      quieto. Lo demas esta en entrenador.js, que se baja al usarlo */
-  .nav .entrb{flex:0 0 52px;height:52px;align-self:center;margin:0 3px;padding:0;border-radius:50%;display:flex;align-items:center;
+  .nav .entrb{flex:0 0 52px;width:52px;height:52px;align-self:center;margin:0 3px;padding:0;border-radius:50%;display:flex;align-items:center;
     justify-content:center;background:var(--primary);color:var(--on-primary);border:none;cursor:pointer}
   .nav .entrb svg{width:25px;height:25px}
   .nav .entrb[hidden]{display:none}
+  /* a 320 px con la letra al 130 % no caben cuatro rotulos y el circulo; y con un boton
+     mas, el nombre largo de una rutina («Casa — Fuerza B») baja un paso */
+  @container (max-width:18em){.nav .tab{margin:0 1px} .nav .entrb{flex-basis:46px;width:46px;height:46px;margin:0 1px} .bar .ttl:has(+.entr){font-size:var(--t-xl);overflow-wrap:anywhere;hyphens:auto}}
+  @container (max-width:24em){.bar .ttl.larga:has(+.entr){font-size:var(--t-title);letter-spacing:-.5px}}
   .icbtn.entr{color:var(--primary-ink)}
   #entov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;max-width:600px;height:92vh;height:calc(92dvh - var(--tecla,0px));margin-bottom:var(--tecla,0px);display:flex;flex-direction:column}
   #entBody{flex:1;min-height:0;display:flex;flex-direction:column}
+  @media (min-width:640px) and (min-height:600px){#entov .ovcard{border-radius:var(--r-xl);height:min(84dvh,760px)}}
   #entMas{margin:0;flex:0 0 auto;min-height:44px}
   #entLog{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:var(--s4) var(--gut);display:flex;flex-direction:column;gap:var(--s3);
     font-size:var(--t-lead);line-height:1.5;color:var(--tx);overflow-wrap:break-word}
@@ -1696,10 +1701,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #entLog p{margin:0} #entLog p+p,#entLog p+ul,#entLog ul+p{margin-top:var(--s2)}
   #entLog .entel ul{margin:0;padding-left:1.2em} #entLog .entel li+li{margin-top:4px}
   #entLog .caveatbox{margin:0}
-  .entyo{align-self:flex-end;max-width:86%;background:var(--primary-tint);color:var(--primary-ink);border-radius:var(--r-lg) var(--r-lg) 4px var(--r-lg);padding:10px 14px;white-space:pre-wrap}
+  .entyo{align-self:flex-end;max-width:86%;background:var(--primary-tint);color:var(--primary-ink);border-radius:var(--r-lg);padding:10px 14px;white-space:pre-wrap}
   .entpiensa{color:var(--mut)}
-  .entpiensa::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:var(--s2);animation:entlate 1.2s var(--ease-std) infinite alternate}
-  @keyframes entlate{from{opacity:.25}}
+  .entpiensa::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:var(--s2)}
   .entno{margin:auto 0;display:flex;flex-direction:column;gap:var(--s3)}
   .entno .fh,.entcard .fh,.entpanel .fh{margin:0}
   .entidea{text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:var(--r-md);color:var(--primary-ink);font:inherit;font-weight:var(--w-med);
@@ -1715,7 +1719,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcam li .v{flex:1.2 1 9em;min-width:0}
   .entcam li .a{color:var(--mut)} .entcam li .ic{margin:0 4px;color:var(--mut)}
   .entcam .fh{margin-top:6px}
-  .entcam.peligro .entcab>b{color:var(--danger-ink)}
   .entcard .acc{display:flex;flex-wrap:wrap;gap:var(--s2)}
   .entcard .acc .btn{flex:2 1 9em;width:auto;margin:0;height:auto;min-height:50px;padding:var(--s2) var(--s3)} .entcard .acc .btn.sec{flex:1 1 7em}
   .entest{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:var(--w-bold);color:var(--tx2)}
@@ -1725,7 +1728,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #entTxt{flex:1;min-width:0;box-sizing:border-box;min-height:46px;resize:none;background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);border-radius:var(--r-lg);
     padding:11px 14px;font:inherit;font-size:var(--t-campo);line-height:1.35}
   #entPie .icbtn{width:46px;height:46px;border-radius:50%}
-  #entMic.on{background:var(--danger-tint);color:var(--danger-ink);border-color:var(--danger)}
+  #entMic.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
   #entPie .entgo{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
   #entPie .entgo:disabled{background:var(--sunk);color:var(--mut);border-color:var(--line)}
   .entpanel{display:flex;flex-direction:column;align-items:stretch;gap:var(--s3)}
@@ -4412,7 +4415,7 @@ function routineAvance(k){const N=effList(k).length,n=hechosVista(k).length;retu
 const hechosDicho=t=>t.replace("/"," de ")+" ejercicios hechos";
 function routineProgressHTML(k){const a=routineAvance(k);return ringSVG(a.p,46)+`<b>${a.t}</b>`;}
 function routineHead(k,r){const rc=recorteDe(sesionDe(k));
-  return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl" tabindex="-1">${esc(r.name)}</h1>${entIco()}<div id="routProg" class="rring" role="img" aria-label="${hechosDicho(routineAvance(k).t)}">${routineProgressHTML(k)}</div></div>
+  return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl${r.name.length>9?" larga":""}" tabindex="-1">${esc(r.name)}</h1>${entIco()}<div id="routProg" class="rring" role="img" aria-label="${hechosDicho(routineAvance(k).t)}">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min${rc?" · Recortado hoy":""}${rc||opcionesRecorte(k).length?` <button type="button" class="chip menost" id="menosT" onclick="openRecorte('${k}')">${ic("clock","xs")} ${rc?"Cambiar el tiempo":"¿Menos tiempo?"}</button>`:""}</div>
     ${adaptHTML(k)}<div id="iaDictarBox">${iaBotonDictar()}</div>
     <div class="exwrap">`;}
@@ -7568,7 +7571,7 @@ function iaEstadoTexto(){
 function iaEstadoHTML(){const t=iaEstadoTexto(),i=(t+" ").indexOf(". ")+1;return `<b>${esc(t.slice(0,i))}</b>${esc(t.slice(i))}`;}
 /* lo que envia cada funcion, tal como se acepta: si aqui cambia algo, sube IA_CONSENT */
 const IA_ENVIA=[
-  ["Entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y la sesión que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes. Nunca tus fotos."],
+  ["Entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y la sesión que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
   ["Dictar series","el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso."],
   ["Adaptar la sesión de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
   ["Preguntas sobre un ejercicio","lo que preguntas (300 caracteres como mucho) y lo que ya preguntaste hoy sobre él con sus respuestas, tu objetivo, lo que la app dice de ese ejercicio (su nombre, sus pasos, su consejo, sus músculos y su equipo) y las repeticiones de tu última serie, con cuántas más podías."],
@@ -7588,7 +7591,7 @@ function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGast
       :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
       <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
     <div class="field"><div class="fl">Qué se envía</div>
-      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, si le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes. Nunca tus fotos. Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
+      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, si le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
       <details class="cxz" id="iaDetalle"><summary>Leer el detalle completo</summary>
       <div class="fh">Cada función envía a Anthropic, la empresa de Claude, solo lo suyo y solo cuando la usas:</div>
       ${IA_ENVIA.map(x=>`<div class="fh"><b>${x[0]}:</b> ${x[1]}</div>`).join("")}

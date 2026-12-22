@@ -1012,8 +1012,10 @@ function entAtras(cid,id){if(entDoble())return;const r=entDeshace(cid),x=entS.vi
   if(entS.panel)entS.perr=r.e?{id:cid,t:r.e}:null;
   entPinta();if(!entS.panel&&id)entFoco(id);}
 function entFoco(id){const c=$("ent_"+id);if(c)c.focus({preventScroll:true});}
+/* una cifra no se separa de su unidad al cambiar de linea */
+const entJunto=t=>esc(t).replace(/ (?=(×|kg|c\/u|reps|min|cm|s)(?![\wáéíóúñ]))/g,"\u00a0").replace(/× (?=\d)/g,"×\u00a0");
 function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),
-    fila=l=>`<li><span class="q">${esc(l[0])}</span><span class="v">${l[1]?`<span class="a"><span class="soloVoz">antes </span>${esc(l[1])}</span> ${ic("right","xs")} `:""}<b>${l[1]?'<span class="soloVoz">después </span>':""}${esc(l[2])}</b></span></li>`,
+    fila=l=>`<li><span class="q">${esc(l[0])}</span><span class="v">${l[1]?`<span class="a">${entJunto(l[1])}</span> <span role="img" aria-label="pasa a">${ic("right","xs")}</span> `:""}<b>${entJunto(l[2])}</b></span></li>`,
     est={hecho:ic("checkc","sm")+" Hecho",no:"No se cambió nada",atras:ic("refresh","sm")+" Deshecho"}[x.e],vivo=x.e==="hecho"&&entCambios().some(c=>c.id===x.cid);
   return `<div class="entcard${p?"":" cerrada"}" id="ent_${x.id}" tabindex="-1" role="group" aria-label="Cambios propuestos">
     ${x.v.map((v,i)=>`<div class="entcam${v.peligro?" peligro":""}"><div class="entcab"><b>${esc(v.t)}</b>${p&&n>1?`<button type="button" class="del" onclick="entQuita('${x.id}',${i})" aria-label="Quitar: ${esc(v.t)}">${ic("close","xs")}</button>`:""}</div>
@@ -1028,7 +1030,7 @@ const entHTML=t=>{const out=[];let ul=null;
   t.split("\n").forEach(x=>{if(/^- /.test(x)){if(!ul)out.push(ul=[]);ul.push("<li>"+esc(x.slice(2))+"</li>");}else{ul=null;out.push("<p>"+esc(x)+"</p>");}});
   return out.map(x=>Array.isArray(x)?"<ul>"+x.join("")+"</ul>":x).join("");};
 function entItem(x){
-  if(x.q==="yo")return `<div class="entyo"><span class="soloVoz">Tú: </span>${esc(x.t)}</div>`;
+  if(x.q==="yo")return `<div class="entyo" role="group" aria-label="Escribiste">${esc(x.t)}</div>`;
   if(x.q==="ent")return `<div class="entel">${entHTML(x.t)}</div>`;
   if(x.q==="dolor")return iaConsultaHTML();
   if(x.q==="urge")return `<div class="caveatbox" role="alert">${ic("alert","xs")} <b>${ENT_URGE_T}</b> ${ENT_URGE_N}</div>`;
@@ -1077,8 +1079,7 @@ function entPinta(abajo){const S=entS,log=$("entLog");if(!S||!log)return;
     log.scrollTop=c&&log.scrollHeight-c.offsetTop>log.clientHeight?c.offsetTop-log.offsetTop-8:log.scrollHeight;}}
 function entPintaPaso(){const p=$("entPaso");if(p)p.textContent=entS.paso;}
 /* el pie no se repinta: lo que se esta escribiendo y el foco se quedan */
-function entPieHTML(){return `<label class="soloVoz" for="entTxt">Escribe a tu entrenador</label>
-  <textarea id="entTxt" rows="1" maxlength="${ENT_LARGO}" placeholder="Escribe o habla" autocomplete="off" enterkeyhint="send"></textarea>
+function entPieHTML(){return `<textarea id="entTxt" rows="1" aria-label="Escribe a tu entrenador" maxlength="${ENT_LARGO}" placeholder="Escribe o habla" autocomplete="off" enterkeyhint="send"></textarea>
   <button type="button" class="icbtn" id="entMic" onclick="entVoz()" aria-label="Hablar" aria-pressed="false">${ic("mic")}</button>
   <button type="button" class="icbtn entgo" id="entGo" onclick="entPulsa()" aria-label="Enviar">${ic("next")}</button>`;}
 function entBoton(){const S=entS,g=$("entGo"),m=$("entMic"),t=$("entTxt");if(!g||!S)return;const p=!!S.fase;

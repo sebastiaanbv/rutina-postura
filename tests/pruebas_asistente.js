@@ -170,10 +170,13 @@
       expect([d.open,caja.contains(ac),!!(d.compareDocumentPosition(ac)&4)]).toEqual([false,true,true]);
       app.ev("IA_ENVIA").forEach(([n,t])=>{expect(d.textContent).toContain(n+":");expect(d.textContent).toContain(t.replace(/<[^>]*>/g,""));});
       /* HU-89: el entrenador puede mirar mas, y el resumen a la vista lo dice */
-      ["El entrenador","tu historial","tu calendario","tu peso","tus medidas","tus notas","tus ajustes","Nunca tus fotos","Anthropic","30 días","profesional de la salud"].forEach(t=>expect(caja.querySelector(".fh").textContent).toContain(t));
+      ["El entrenador","tu historial","tu calendario","tu peso","tus medidas","tus notas","tus ajustes","Anthropic","30 días","profesional de la salud"].forEach(t=>expect(caja.querySelector(".fh").textContent).toContain(t));
+      /* las fotos, solo si las usa (HU-52) */
+      expect(app.texto("#setBody")).not.toContain("fotos");app.w.jset("rp_fotos",[{id:"uno",date:F.fecha(3),pose:app.ev("POSES[0][0]")}]);app.w.renderSettings();
+      expect(app.texto("#setBody")).toContain("Nunca tus fotos.");localStorage.removeItem("rp_fotos");app.w.renderSettings();
       expect(app.w.iaDisponible()).toBe(false);
       /* lo desplegado sigue asi al repintar */
-      d.open=true;app.w.renderSettings();expect(app.$("#iaDetalle").open).toBe(true);
+      app.$("#iaDetalle").open=true;app.w.renderSettings();expect(app.$("#iaDetalle").open).toBe(true);
       boton(app,"Acepto").click();
       const a=app.leer("ia_ajustes");
       expect(a.consentimiento.v).toBe(app.ev("IA_CONSENT"));expect(a.consentimiento.fecha).toBe(app.w.today());

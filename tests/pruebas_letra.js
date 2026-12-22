@@ -145,8 +145,27 @@
       await responde();expect(app.texto("#iaBody .caveatbox")).toContain("no procesó");await mira("Hoja de dictar, con un aviso","#iaov .ovcard");
       await responde();expect(app.$$("#iaBody .iafila").length).toBe(series.length);await mira("Hoja de dictar, revisando","#iaov .ovcard");
       app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
-      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await adaptar(app,o,mira);await tecnica(app,o,mira);await revision(app,mira);
+      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await adaptar(app,o,mira);await tecnica(app,o,mira);await revision(app,mira);await entrenador(app,o,mira);
     }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
+
+  /* HU-89: vacia, con todo lo que puede salir en una conversacion (la tarjeta, con los
+     nombres mas largos), «Cambios» y sin clave */
+  async function entrenador(app,o,mira){const hoja="#entov .ovcard",EX=app.ev("EX"),antes=Object.fromEntries(Object.keys(localStorage).map(c=>[c,localStorage.getItem(c)]));
+    app.ev("sordoT=-Infinity");await app.w.entHabla();
+    /* la conversacion se desplaza dentro de la hoja: se mira entera, sin lo que tapa el titulo */
+    const caja=app.$(hoja),log=app.$("#entLog");caja.style.cssText="height:auto;max-height:none";log.style.overflow="visible";
+    await mira("Entrenador, vacío",hoja);
+    const largo=app.w.effList(o.rutina).filter(app.w.iaRegistrable).sort((a,b)=>EX[b].name.length-EX[a].name.length).slice(0,2),ses=x=>({ejercicio_id:x,series:[12,12,10].map(r=>({peso_kg:app.w.iaMedida(x)==="peso"?142.5:null,reps:r,podia_mas:2}))});
+    const c=[{tipo:"plan_semana",dias:[{dia:"miércoles",toca:"postura_movilidad"},{dia:"jueves",toca:"gym_empuje"}]},{tipo:"ajuste",cual:"pantalla_encendida",valor:app.w.keepAwakeOn()?"no":"si"}];
+    if(largo.length)c.unshift({tipo:"registrar_sesion",dia:app.w.dOffset(40),rutina:o.rutina,ejercicios:largo.map(ses),hora:null,minutos:75,otra_vez:false});
+    const card=app.ev("entPropone")({mensaje:"Te dejo lista la sesión de ese día y el cambio de semana, para que los descansos queden repartidos.",cambios:c},{kg:new Set(),reps:new Set()}).card;expect(card.c.length).toBe(c.length);
+    app.w.__card=card;app.ev("entS.vista=[{q:'yo',t:'el otro día hice esto con 142,5 y quiero cambiar mi semana'},{q:'dolor'},{q:'ent',t:'Mira lo que hay:\\n- Hiciste 3 de 12 con 142,5 kg.\\n- Te falta espalda esta semana.'},{q:'urge'},__card];entPinta(true)");
+    await mira("Entrenador, con una propuesta",hoja);
+    app.ev("entToque=-Infinity");await app.w.entSi(card.id);expect(app.ev("entS.vista.slice(-1)[0].e")).toBe("hecho");await mira("Entrenador, aplicada",hoja);
+    app.ev("entS.vista.push({q:'err',t:IA_MSG.retencion,tipo:'retencion'});entPinta(true)");await mira("Entrenador, con un aviso",hoja);
+    app.w.entPanel(true);await mira("Entrenador, cambios",hoja);app.w.entPanel(false);
+    localStorage.removeItem("ia_clave");app.w.entPinta();await mira("Entrenador, sin clave",hoja);
+    app.$("#entov").classList.remove("show");caja.style.cssText=log.style.overflow="";app.w.__card=undefined;app.w.entBorra(true);localStorage.clear();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
 
   /* HU-06e: la hoja vacia, con un aviso y con las tres clases de propuesta (la
      de nombre mas largo de cada una), con la consulta, y la rutina ya adaptada */
