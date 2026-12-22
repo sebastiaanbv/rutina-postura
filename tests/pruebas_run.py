@@ -147,18 +147,23 @@ class Pintado(unittest.TestCase):
         self.assertIn("2 pruebas · 2 ok", txt)
         self.assertIn("reloj virtual 9 de", txt)
 
-    def test_si_una_falla_o_no_responden_no_da_verde(self):
+    def test_si_una_falla_no_da_verde(self):
         mala = {"terminado": True, "total": 1, "plan": ["A › dos"], "pruebas": [prueba("A", "dos", "falla")]}
         self.assertFalse(resumen(self.corre((mala, "", False))[0][0])[0])
-        (res, detalle, _), _ = self.corre((None, "no respondio", True))
-        self.assertIsNone(res)
-        self.assertIn("pintado: no respondio", detalle)
+
+    def test_si_no_responden_sale_rojo_con_lo_que_dieron_las_demas(self):
+        (res, _, _), _ = self.corre((None, "no respondio", True))
+        verde, txt = resumen(res)
+        self.assertFalse(verde)
+        self.assertIn("pintado: no respondio", txt)
+        self.assertIn("1 pruebas · 1 ok", txt)
 
     def test_el_reloj_virtual_solo_se_pide_para_las_demas(self):
-        ordenes = []
+        ordenes, topes = [], []
 
         def falso(cmd, **kw):
             ordenes.append(cmd)
+            topes.append(kw["timeout"])
             raise OSError("no existe")
 
         guarda, run.subprocess.run = run.subprocess.run, falso
@@ -169,6 +174,7 @@ class Pintado(unittest.TestCase):
             run.subprocess.run = guarda
         self.assertEqual([any("virtual-time" in x for x in c) for c in ordenes], [True, False])
         self.assertEqual([c[-2:] for c in ordenes], [["--dump-dom", "http://x/h"]] * 2)
+        self.assertEqual(topes, [run.TIEMPO_REAL_S, run.TIEMPO_PINTADO_S])
 
 
 class Navegadores(unittest.TestCase):
@@ -211,7 +217,7 @@ class Navegadores(unittest.TestCase):
     def test_el_tope_real_cabe_en_el_de_la_ci_de_github(self):
         flujo = (run.RAIZ / ".github" / "workflows" / "pruebas.yml").read_text(encoding="utf-8")
         minutos = int(re.search(r"timeout-minutes:\s*(\d+)", flujo).group(1))
-        self.assertLess(run.TIEMPO_REAL_S, minutos * 60)
+        self.assertLess(run.TIEMPO_REAL_S + run.TIEMPO_PINTADO_S, minutos * 60)
         # ese tope es el de una pasada: la CI corre las dos, cada una en su trabajo
         self.assertEqual(sorted(re.findall(r"pasada:\s*(--solo-\w+)", flujo)), ["--solo-normal", "--solo-reducido"])
         self.assertRegex(flujo, r"tests/run\.py .*\$\{\{ matrix\.pasada \}\}")

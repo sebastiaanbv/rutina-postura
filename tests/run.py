@@ -63,6 +63,7 @@ RETENER = "/__retener"            # ver Manejador.retener
 RETENER_MAX_S = 30                # tope real de una retencion, por si nadie la suelta
 PRESUPUESTO_VIRTUAL_MS = 900000   # tiempo virtual del navegador para todo el arnes
 TIEMPO_REAL_S = 600               # tope real por navegador antes de rendirse (la CI da 15 min)
+TIEMPO_PINTADO_S = 120            # el de las test.pintado, que corren despues: los dos caben en la CI
 AVISO_PRESUPUESTO = 0.7           # avisa al pasar esta parte del presupuesto virtual
 
 faltantes = []   # rutas que el servidor no encontro (404): una app rota por un archivo
@@ -132,6 +133,7 @@ def correr_navegador(exe, url, virtual=True):
     """Devuelve (resultados | None, detalle, agoto_el_tope). Perfil temporal
     nuevo: sin service worker ni localStorage de corridas anteriores.
     virtual=False: con el reloj de verdad (ver correr_todo)."""
+    tope = TIEMPO_REAL_S if virtual else TIEMPO_PINTADO_S
     perfil = tempfile.mkdtemp(prefix="mirutina-pruebas-")
     cmd = [exe, "--headless=new", "--disable-gpu", "--no-first-run",
            "--no-default-browser-check", "--disable-extensions", "--disable-sync",
@@ -147,10 +149,10 @@ def correr_navegador(exe, url, virtual=True):
         # los contenedores de CI no traen el sandbox de Chrome; en un equipo propio no se quita
         cmd.insert(1, "--no-sandbox")
     try:
-        p = subprocess.run(cmd, capture_output=True, timeout=TIEMPO_REAL_S)
+        p = subprocess.run(cmd, capture_output=True, timeout=tope)
         salida = p.stdout.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
-        return None, "no respondio en %d s" % TIEMPO_REAL_S, True
+        return None, "no respondio en %d s" % tope, True
     except OSError as e:
         return None, "no arranco: %s" % e, False
     finally:
@@ -191,13 +193,15 @@ def correr_partes(exe, url, partes):
 def correr_todo(exe, url, partes):
     """Las pruebas con el reloj virtual y, despues, las test.pintado en un
     navegador con el de verdad: con el virtual Chrome puede no pintar un solo
-    fotograma (en GitHub, 28 s seguidos), y ninguna espera lo arregla."""
+    fotograma (en GitHub, 28 s seguidos), y ninguna espera lo arregla. Si las
+    de pintado no responden sale rojo, con lo que dieron las demas."""
     res, detalle, agoto = correr_partes(exe, con_param(url, "pintado=no"), partes)
     if res is None:
         return None, detalle, agoto
-    pintado, detalle, agoto = correr_navegador(exe, con_param(url, "pintado=solo"), virtual=False)
+    pintado, detalle, _ = correr_navegador(exe, con_param(url, "pintado=solo"), virtual=False)
     if pintado is None:
-        return None, "las de pintado: " + detalle, agoto
+        res.setdefault("errores_arnes", []).append("las de pintado: " + detalle)
+        return res, "", False
     reloj = res["reloj_ms"]
     todo = juntar([res, pintado])
     todo["reloj_ms"] = reloj

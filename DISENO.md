@@ -678,18 +678,6 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
-### En curso: Sprint 9 · Día a día
-
-**Elegir cómo avisa, y saber qué toca sin mirar** (HU-31). La app sonaba siempre, y el final de un lado
-sonaba igual que el final del ejercicio.
-  - **Tres opciones y no dos interruptores.** «Sonido sin vibración» no la pidió nadie y sería una
-    combinación más que explicar. Se guarda en `rp_prefs.sound`; sin el campo, o con un valor que no se
-    conoce, suena y vibra como antes.
-  - **Los tics solo suenan.** Tres vibraciones más por descanso gastarían la que de verdad importa, la del
-    final.
-  - **«Cambia de lado» no pide un toque.** La historia contaba con que el derecho esperase a «Iniciar»;
-    desde HU-66 arranca solo, así que el aviso va en sus primeros 5 s, que es cuando se está cambiando.
-
 ### En curso: Sprint 12 · casa y material ligero
 
 **En el techo, la app dice qué sigue** (HU-40). Con flexiones en la pared, remo con banda o la mancuerna
@@ -731,7 +719,17 @@ en 10 kg aunque tus mancuernas fueran de 1 a 3, y un remo no contaba nada para e
   - **El identificador suelto no vale.** «abdominales» también tiene once letras: hace falta el enlace.
   - **Un toque doble en «Crear y agregar» creaba dos.** Al guardar, la app se queda sorda un momento.
 
-### En curso: v43 · movimiento
+### Cerrado en v43
+
+**Elegir cómo avisa, y saber qué toca sin mirar** (HU-31). La app sonaba siempre, y el final de un lado
+sonaba igual que el final del ejercicio.
+  - **Tres opciones y no dos interruptores.** «Sonido sin vibración» no la pidió nadie y sería una
+    combinación más que explicar. Se guarda en `rp_prefs.sound`; sin el campo, o con un valor que no se
+    conoce, suena y vibra como antes.
+  - **Los tics solo suenan.** Tres vibraciones más por descanso gastarían la que de verdad importa, la del
+    final.
+  - **«Cambia de lado» no pide un toque.** La historia contaba con que el derecho esperase a «Iniciar»;
+    desde HU-66 arranca solo, así que el aviso va en sus primeros 5 s, que es cuando se está cambiando.
 
 **Un sistema de movimiento** (HU-70). Había doce duraciones y seis curvas escritas a mano, dos piezas
 por encima del medio segundo que pide §7 y las vibraciones sueltas por el código. Ahora todo sale de
@@ -844,6 +842,9 @@ cambia que se note, y sigue sin haberlo la primera vez que se hace un ejercicio.
     `--energy-tint`, pero ese ya es el fondo de la línea y no se veía: va con `--energy`.
   - **Todo cabe en los 300 ms de la confirmación** y llega con el récord ya guardado: quien no mira la
     pantalla lo encuentra en el resumen. Con menos movimiento queda la línea ámbar con su trofeo, quieta.
+
+Publicar v43: `VERSION` pasa a «v43 · se ve y se siente» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
 
 ### Cerrado en v42
 
