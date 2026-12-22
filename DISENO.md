@@ -247,7 +247,7 @@ Manda la **tarjeta de hoy**: superficie oscura, título a 30 px, icono de la fam
 
 Con objetivo salud la tarjeta de la racha lleva una segunda fila, separada por línea fina: «Postura: N de 7 días esta semana», los días desde el lunes con alguna rutina que no está en `GYMKEYS`. La postura no cuenta para la meta de fuerza, y en ella lo que importa es la frecuencia, no la carga.
 
-Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · ya entrenaste · día de descanso. Un día sin plan, «hoy toca» es la siguiente rutina del grupo del material elegido que aún no se hizo esta semana y, hechas todas o sin material, la movilidad; en un día de descanso, «Entrenar igual» empieza la movilidad.
+Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cerrar desde (la misma sesión, tras 3 h sin hacer nada: §9) · ya entrenaste · día de descanso. Un día sin plan, «hoy toca» es la siguiente rutina del grupo del material elegido que aún no se hizo esta semana y, hechas todas o sin material, la movilidad; en un día de descanso, «Entrenar igual» empieza la movilidad.
 
 **«Empezar» empieza** (HU-64): un toque de la tarjeta al primer ejercicio, y el atrás del teléfono va del guiado a la lista y de la lista a Inicio. «Continuar» y «Entrenar igual», lo mismo; con todo marcado y sin cerrar, «Continuar» va a la lista, donde se finaliza. «Ver ejercicios» abre la lista sin empezar.
 
@@ -321,6 +321,8 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **Entrar no crea la sesión.** `rp_session` nace con lo primero que se registra —una serie, un visto o un temporizador—, así que abrir un ejercicio para mirarlo y salir no deja rastro ni pone la tarjeta de hoy «En curso».
 
+**La duración acaba en la última serie, no en «Finalizar»** (HU-34, `durReal`). Se suman 2 minutos para recoger; si se cierra a los 30 minutos o menos de esa serie, acaba ahora. Sin ninguna serie, manda lo último que se hizo (`lastAt`: un visto o una cuenta terminada; mirar, moverse por el guiado, corregir o quitar un visto no cuentan). Nunca es negativa ni pasa de 240 minutos, vaya como vaya el reloj del teléfono. La misma cifra sale en la hoja de finalizar, en la pantalla de fin, en el historial y en los minutos de la semana, y una sesión de otro día guarda la suya. Lo dictado al asistente todo de una vez y lo anotado en el calendario no dicen cuánto se entrenó: siguen sin duración.
+
 **El final avisa de lo que falta.** Si al acabar el último paso queda algún ejercicio **sin series ni visto** —por haber empezado a mitad de la lista, por ejemplo—, el guiado no cierra: sale «Te faltan N ejercicios», la lista de cuáles con su dosis y dos botones. **Hacerlos ahora** (el primario) va al primer paso del primero que falta y, al acabar cada uno, salta al siguiente que falte sin volver a pasar por lo hecho. **Terminar así** guarda igual que siempre y la pantalla final dice «Guardada · X de Y ejercicios», con el anillo parado en lo hecho. «Completada» queda para cuando no falta nada; sin pendientes, el final es el de siempre. Salir del aviso sin elegir (con su «Salir» o con el atrás del sistema) deja la sesión abierta, y «Continuar» lleva a lo que falta, no al último paso, que ya está hecho.
 
 **Terminar desde el guiado, y un solo final** (HU-65). El contador de arriba («4/14») es un botón: abre «Lo que queda», con los pendientes (tocar uno lleva a su primera serie) y «Terminar y guardar». Terminar cuesta dos toques desde cualquier paso, también en el descanso o en un sostén. El guiado, «Lo que queda» y la hoja «Finalizar rutina» del detalle acaban en la misma pantalla de fin (`doneScreen`), con el anillo, tres cifras y los récords; su «Volver al inicio» va fijo abajo y lleva a Inicio de verdad: vuelve en la pila hasta Inicio, para que el atrás del teléfono no reabra la rutina ni el guiado. La tercera cifra son los kg movidos («—» si hoy no hubo carga) o, en una rutina sin nada con carga, los minutos; nunca «sin carga». «Descartar sin guardar» va en rojo y pregunta en la misma hoja con botones que dicen lo que pasa: «Descartar sesión» o «Conservar». Por debajo del 60 % de los ejercicios principales, la hoja avisa: «Para que cuente en tu semana, registra al menos N ejercicios más».
@@ -342,7 +344,7 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 ### Progreso
 **Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), resumen del mes, sobrecarga, estancado, peso, medidas, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, constancia de 28 días, resumen del mes, récords, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
 
-**La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, más los de las actividades anotadas, contra los 150 de actividad moderada que recomienda la OMS. Un minuto de actividad intensa cuenta por dos, y si hay actividades la tarjeta dice cuántos minutos son suyos; si no hay, dónde se anotan. La suma se hace en un solo sitio, `minutosSemana`. En **masa** esa misma cifra sale en Constancia («Actividad: 135 de 150 min esta semana»), y solo si hay actividades anotadas; en salud no se repite abajo. En el mapa de 12 semanas, un día con solo actividad va en turquesa; si también hubo rutina, manda la rutina. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión (solo si tiene duración), las de postura y cuello también suman solo minutos, y una sin duración (anotada a mano u olvidada abierta) no suma minutos.
+**La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, más los de las actividades anotadas, contra los 150 de actividad moderada que recomienda la OMS. Un minuto de actividad intensa cuenta por dos, y si hay actividades la tarjeta dice cuántos minutos son suyos; si no hay, dónde se anotan. La suma se hace en un solo sitio, `minutosSemana`. En **masa** esa misma cifra sale en Constancia («Actividad: 135 de 150 min esta semana»), y solo si hay actividades anotadas; en salud no se repite abajo. En el mapa de 12 semanas, un día con solo actividad va en turquesa; si también hubo rutina, manda la rutina. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión (solo si tiene duración), las de postura y cuello también suman solo minutos, y una sin duración (anotada a mano, dictada de una vez u olvidada abierta antes de la v42) no suma minutos.
 
 **Cada término técnico lleva una frase** de 12 palabras o menos bajo su título (`PROG_EXPLICA`): índice de fuerza, sobrecarga y estancado. En pantalla nunca se dice «radar», y el veredicto no manda a mirar algo que no se ve.
 
@@ -414,6 +416,7 @@ mes con lo gastado.
 | Siguiente | Filo cobalto en la fila + botón de empezar en tinte (el sólido es el de abajo) |
 | Hecho | Círculo relleno cobalto con visto encima (`--on-primary`); la fila encoge |
 | Sesión en curso | Manda en la tarjeta de hoy; el CTA de la rutina dice "Continuar" |
+| Sesión de hoy sin cerrar | Tras 3 h sin hacer nada, la misma tarjeta dice «Sin cerrar desde las HH:MM» y el primario pasa a «Guardar», que abre la hoja de finalizar; «Seguir entrenando» queda debajo, en secundario. La hoja nunca se abre sola |
 | Otra rutina a medias | Registrar en otra rutina abre la hoja «Tienes X a medias»: volver a ella o guardarla y empezar. Nada se cierra solo |
 | Récord | La serie se tiñe de ámbar y lleva debajo el trofeo y qué se superó; aviso flotante solo si es nuevo máximo de 1RM estimado; listado con su tipo en la pantalla de fin |
 | Vacío | Explica qué hacer para llenarlo, nunca "sin datos" a secas |
@@ -623,7 +626,25 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 
 **Ficha de cada ejercicio desde Progreso** (HU-30). Pendiente.
 
-**La duración guardada es la real** (HU-34). Pendiente.
+**La duración guardada es la real** (HU-34). Cerrar la sesión horas después de la última serie
+guardaba esas horas, o 0 si pasaban de cuatro, y la rescatada de otro día siempre 0. Los minutos de
+la semana (salud) salían mal por los dos lados.
+  - **Una sola función**, `durReal`, sin clave ni campo nuevos: sale de `startedAt`, de la hora `t` de
+    cada serie y de `lastAt`. La usan la hoja, el guardado, el rescate y, por `dur`, los minutos de la
+    semana. Las sesiones ya guardadas no se tocan.
+  - **`lastAt` pasa a decir lo que su nombre dice.** Se movía al abrir el guiado, al cambiar de paso o
+    al corregir, y nadie lo leía: reabrir la rutina por la noche habría alargado la sesión hasta
+    entonces. Ahora lo ponen solo una serie, un visto y una cuenta terminada, y esta con la hora a la
+    que acabó, aunque el teléfono se desbloquee después.
+  - **Más de 4 h son 240**, no «sin duración»: con la última serie como final ya no es una olvidada.
+  - **Lo dictado de una vez no tiene duración.** El asistente apunta la sesión entera en el mismo
+    instante: con dos series o más, todas en los 5 s siguientes al inicio, y nada después, no hay de
+    dónde sacarla. Dictada por partes mientras se entrena, sí.
+  - **La tarjeta sustituye a «En curso»**, no se suma. «Seguir entrenando» lleva a donde iba
+    «Continuar», y la hoja abierta desde Inicio dice «Ahora no», porque al cerrarla se vuelve a
+    Inicio y no al entreno.
+  - Con series con hora, lo hecho después solo con vistos o con temporizador no alarga la duración si
+    se cierra tarde: manda la última serie. Editar la duración a mano queda fuera.
 
 ### Cerrado en v41
 

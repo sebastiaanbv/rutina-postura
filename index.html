@@ -2368,7 +2368,7 @@ function markPR(id,w,reps,i){const sv=sessActive(curRoutine)?loadSess():null;
   /* con las series de memoria, como prRecalc: el pr va numerado sobre ellas.
      Sin duplicar el que ya hubiera rehecho touchSess para esta serie */
   if(sessionLogKey===curRoutine)sv.log=logSinVacios();
-  sv.pr=(sv.pr||[]).filter(q=>!(q.id===id&&q.i===i));sv.pr.push(p);sv.lastAt=Date.now();
+  sv.pr=(sv.pr||[]).filter(q=>!(q.id===id&&q.i===i));sv.pr.push(p);
   /* si no cabe, el aviso de "No cupo" no lo tapa el de record */
   if(!jset("rp_session",sv)){prSinGuardar[id]=1;avisoLleno();return;}
   const e=EX[id]||{},u=e.unit||"kg",marca=(w>0)?fmtC(w)+" "+u+" \u00d7 "+reps:reps+" reps";
@@ -2389,7 +2389,6 @@ function prRecalc(id){const sv=sessActive(curRoutine)?loadSess():null;if(!sv)ret
   /* sin records ni antes ni ahora la sesion sigue sin clave pr, como la deja
      markPR: borrar una serie y deshacerlo (HU-54) la deja identica */
   if(pr.length||sv.pr)sv.pr=pr;
-  sv.lastAt=Date.now();
   if(jset("rp_session",sv))delete prSinGuardar[id];else{prSinGuardar[id]=1;avisoLleno();}}
 /* los records de pr con los de id rehechos desde sus series de hoy */
 function prDeHoy(pr,id){const out=(pr||[]).filter(p=>p.id!==id);
@@ -2589,10 +2588,11 @@ function weekStats(){const m=gymSessionsByWeek(),goal=weekGoal(),hoy=new Date();
   return {goal:goal,hechas:hechas,racha:racha,mejor:mejor,
     semanaOK:hechas>=goal,total:Object.keys(m).length};}
 function loadHist(){return jget("rp_history",[]);}
+const horaDe=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
 function recordSession(key,name,sum,when){const h=loadHist(),d=when?new Date(when):new Date();
   const e={key,name,iso:d.toISOString(),day:DAYS[d.getDay()],
     date:String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(),
-    time:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+    time:horaDe(d)};
   if(sum){e.sets=sum.sets;e.vol=sum.vol;e.exDone=sum.exDone;e.exTotal=sum.exTotal;e.dur=sum.dur;e.ids=sum.ids;
     if(sum.exBase!=null){e.exBase=sum.exBase;e.exBaseDone=sum.exBaseDone;}
     if(sum.swapHoy)e.swapHoy=sum.swapHoy;
@@ -3062,7 +3062,6 @@ function pasaEnSesion(s,k,o,act,nuevo,p0){const n=(sessLog(k)[act]||[]).length,c
   if(s.repaso)s.repaso=rep(idsDe(s.repaso));
   /* HU-22: el nuevo ocupa el sitio del que cambia, tambien al final */
   if(Array.isArray(s.order)&&act&&nuevo&&act!==nuevo)s.order=s.order.filter(x=>x!==nuevo).map(x=>x===act?nuevo:x);
-  s.lastAt=Date.now();
   if(!jset("rp_session",s))return false;
   /* el paso guardado: el mismo, o el primero sin hacer del nuevo */
   if(p0){const st=buildSteps(k),i=(p0.id===act&&act!==nuevo)?pasoDe(st,nuevo,k):st.findIndex(x=>x.id===p0.id&&x.setNo===p0.setNo&&x.side===p0.side);
@@ -3310,7 +3309,9 @@ function loadChecks(){return jget("rp_checks",{});}
 function checksOn(t,rk){const d=loadChecks()[t]||{};return d[rk]||{};}
 function checksFor(rk){return checksOn(today(),rk);}
 function isChecked(rk,id){return !!checksFor(rk)[id];}
-function markCheck(rk,id,val){if(val!==false)ensureSess(rk,"check");
+/* hora: cuando se hizo, si no es ahora (una cuenta que acabo con el telefono bloqueado) */
+function markCheck(rk,id,val,hora){if(val!==false){const s=ensureSess(rk,"check");
+    if(s){s.lastAt=hora||Date.now();jset("rp_session",s);}}
   const all=loadChecks(),t=today();all[t]=all[t]||{};all[t][rk]=all[t][rk]||{};
   if(val===false)delete all[t][rk][id];else all[t][rk][id]=true;if(!jset("rp_checks",all))avisoLleno();
   if(curRoutine===rk)updateRoutineProgress();}
@@ -3700,6 +3701,9 @@ let sessionLog={}, curW=null, curReps=null, restR=0, planDay=0;
    sesion de v35 sirve tal cual y no hace falta migracion. saltados = los que
    se saltaron a proposito en el guiado ("hoy no lo hago"); repaso = los
    pendientes que se estan haciendo tras el aviso del final.
+   lastAt = la hora de lo ultimo que se hizo: serie, visto o cuenta terminada
+   (HU-34). Mirar, moverse por el guiado o corregir no la cambian; hasta v41 si,
+   pero nadie la leia.
    rp_logged  = {fecha:{rutina:{exId:1}}} ejercicios ya volcados a rp_logs hoy,
    para que cerrar dos veces el mismo dia no duplique los marcados con visto. */
 let sessCommitted=0, sessionLogKey=null, sessSaltados=[], sessRepaso=null;
@@ -3722,7 +3726,7 @@ function loadSess(){try{const s=jget("rp_session",null);
   return s;}catch(e){return null;}}
 /* si no cabe, la serie sigue en memoria (sessionLog) y en pantalla: se avisa
    para que no cierre la app creyendo que quedo guardada */
-function saveSess(s){if(!s)return null;s.lastAt=Date.now();if(!jset("rp_session",s))avisoLleno();return s;}
+function saveSess(s){if(!s)return null;if(!jset("rp_session",s))avisoLleno();return s;}
 function clearSess(){try{localStorage.removeItem("rp_session");}catch(e){}}
 function sessActive(k){const s=loadSess();return !!(s&&s.key===k&&s.date===today());}
 /* hay series de k en memoria; con el telefono lleno pueden no estar en disco */
@@ -3763,8 +3767,9 @@ function ensureSess(key,src){const s=loadSess();
     if(ab)return null;}
   return startSess(key,src);}
 /* sin series en memoria no crea nada, solo pone al dia la que ya hubiera:
-   abrir el guiado y salir no deja rastro */
-function touchSess(st){if(!curRoutine||!ROUTINES[curRoutine])return null;
+   abrir el guiado y salir no deja rastro. t: la hora de lo que se acaba de
+   hacer; sin ella, lastAt se queda como estaba */
+function touchSess(st,t){if(!curRoutine||!ROUTINES[curRoutine])return null;
   const s=enMemoria(curRoutine)?ensureSess(curRoutine,st==null?"check":"guided")
          :(sessActive(curRoutine)?loadSess():null);
   if(!s)return null;
@@ -3774,7 +3779,8 @@ function touchSess(st){if(!curRoutine||!ROUTINES[curRoutine])return null;
     if(sessRepaso)s.repaso=sessRepaso;else delete s.repaso;}
   /* HU-66: el indice cambia si cambian las series de otro ejercicio: se
      guarda tambien que ejercicio y que serie (pasoGuardado) */
-  if(st!=null){s.stepi=st;const p=steps[st];if(p&&p.id&&p.kind)s.paso={id:p.id,setNo:p.setNo||1};else delete s.paso;}saveSess(s);
+  if(st!=null){s.stepi=st;const p=steps[st];if(p&&p.id&&p.kind)s.paso={id:p.id,setNo:p.setNo||1};else delete s.paso;}
+  if(t)s.lastAt=t;saveSess(s);
   /* records que no cupieron: con las series ya en disco se rehacen de ellas */
   const pend=Object.keys(prSinGuardar);
   if(pend.length&&sessionLogKey===curRoutine&&!soloEnMemoria(curRoutine))pend.forEach(prRecalc);
@@ -3810,9 +3816,9 @@ function sessStats(k,date){const t=date||today(),s=loadSess();
   Object.keys(log).forEach(id=>{const a=log[id]||[];if(a.length){ids[id]=1;sets+=a.length;
     a.forEach(x=>{vol+=(x.w||0)*(x.reps||0);});}});
   list.forEach(id=>{if(ck[id]&&!done[id])ids[id]=1;});
-  const st=(s&&s.key===k)?s.startedAt:0;
+  const mia=(s&&s.key===k)?s:null,st=mia?mia.startedAt:0;
   return {sets:sets,vol:Math.round(vol),exDone:Object.keys(ids).length,exTotal:list.length,
-    dur:durSince(st),ids:Object.keys(ids),startedAt:st,pr:(s&&s.key===k&&s.pr)?s.pr:[]};}
+    dur:durReal(mia,log),ids:Object.keys(ids),startedAt:st,pr:(mia&&mia.pr)?mia.pr:[]};}
 /* unico punto de escritura de una sesion terminada */
 function finishSession(k,from){
   if(!k||!ROUTINES[k])return null;
@@ -3831,7 +3837,7 @@ function finishSession(k,from){
   const pend=(k===curRoutine&&sessionLogKey===k)?Object.keys(prSinGuardar):[];
   let prMem=null;if(pend.length){prMem=(mine&&mine.pr)||[];pend.forEach(id=>{prMem=prDeHoy(prMem,id);});}
   const foto=fotoClaves(["rp_logs","rp_logged","rp_streak","rp_history"]);
-  const sum=persistSession(k,dOver,startedAt);
+  const sum=persistSession(k,dOver,startedAt,st.dur);
   if(!sum){volverA(foto);return {lleno:true};}
   sum.pr=prMem||((mine&&mine.pr)?mine.pr:[]);
   let streak=dOver?null:completeDay();
@@ -3997,7 +4003,7 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
   if(inGuided()&&s&&document.querySelector("#guided .logrow")&&pila.some(u=>u.id===s.id))renderStep();
   if(foco){const l=$("sl_"+u0.id+"_"+u0.si),v=l&&l.querySelector(".v");if(v)v.focus();else enfocarGuiado();}}
 /* ==== fin [S2] ============================================================ */
-function persistSession(k,dateOverride,startedAt){
+function persistSession(k,dateOverride,startedAt,dur){
   const logs=loadLogs(),t=dateOverride||today(),merged=sessLog(k),list=effList(k,t),sw=campoSess(sesionDe(k,t),"swapHoy");
   const ck=checksOn(t,k),done=loggedOn(t,k),stamp=startedAt||Date.now();
   let sets=0,vol=0;const ids={},push=(id,rec)=>{logs[id]=logs[id]||[];logs[id].push(rec);
@@ -4012,11 +4018,28 @@ function persistSession(k,dateOverride,startedAt){
   /* null = no cupo: finishSession deshace y la memoria (sessionLog) no se toca */
   if(all.length&&!(jset("rp_logs",logs)&&markLogged(t,k,all)))return null;
   const base=cuentaBase(k,all,t),sum={sets:sets,vol:Math.round(vol),exDone:all.length,exTotal:list.length,exBase:base.exBase,exBaseDone:base.exBaseDone,
-    dur:dateOverride?0:durSince(startedAt),ids:all};
+    dur:dur||0,ids:all};
   if(Object.keys(sw).length)sum.swapHoy=sw;
   return sum;}
-/* una sesion de mas de 4 h es una que se quedó abierta: mejor no dar duracion */
-function durSince(t){if(!t)return 0;const m=Math.round((Date.now()-t)/60000);return (m>0&&m<=240)?m:0;}
+/* HU-34: lo que duro una sesion, y el unico sitio donde se calcula: la hoja de
+   finalizar, el final, el historial, la de otro dia y los minutos de la semana.
+   Acaba en la ultima serie (sin ninguna con hora, en lastAt) y 2 min para
+   recoger, no cuando alguien se acuerda de cerrarla. A media hora o menos de esa
+   serie, acaba ahora. Aunque el reloj del telefono vaya hacia atras, ni negativa
+   ni de mas de 4 h. Lo apuntado todo de golpe (lo dictado al terminar) no dice
+   cuanto se entreno: sin duracion. log: las series, tambien las de memoria */
+const CIERRE_MS=30*60000,RECOGER_MS=2*60000,GOLPE_MS=5000,DURMAX=240;
+const horasDe=log=>[].concat(...Object.keys(log).map(id=>log[id])).map(x=>+x.t).filter(t=>t>0);
+function durReal(s,log){const ini=s?+s.startedAt:0;if(!ini)return 0;
+  const ts=horasDe(log),last=+s.lastAt||0,ult=ts.length?Math.max(...ts):last,ahora=Date.now();
+  if(ts.length>1&&Math.max(ult,last)-ini<GOLPE_MS)return 0;
+  const fin=ahora-ult<=CIERRE_MS?Math.max(ahora,ult):ult+RECOGER_MS;
+  return Math.max(0,Math.min(DURMAX,Math.round((fin-ini)/60000)));}
+/* la hora de lo ultimo que se hizo en la sesion de hoy si fue hace mas de 3 h, o 0 */
+const QUIETA_MS=3*3600000;
+function sinCerrarDesde(){const s=loadSess();if(!s||s.date!==today())return 0;
+  const t=Math.max(+s.startedAt||0,+s.lastAt||0,...horasDe(sessLog(s.key)));
+  return Date.now()-t>QUIETA_MS?t:0;}
 /* hasta centesimas y sin ceros de mas: 100, 102.5, 1.25. Con una decima,
    1,25 se veia 1.3 y corregir solo las reps guardaba ese 1.3 (HU-57) */
 function fmtW(w){return String(Math.round((+w||0)*100)/100);}
@@ -4152,7 +4175,7 @@ function apuntaSerie(id,w,reps,rir,st){useSessionLog(curRoutine);
   const pr=isPR(id,w,reps);
   const rec={w:w,reps:reps,t:Date.now()};if(rir!=null)rec.rir=rir;
   const lista=(sessionLog[id]=sessionLog[id]||[]),i=lista.push(rec)-1;
-  touchSess(st);
+  touchSess(st,rec.t);
   /* pasada la medianoche, touchSess cierra la sesion de ayer con esta serie
      dentro y vacia la memoria: el record no se marca en la de hoy, que no la tiene */
   if(pr&&(sessionLog[id]||[])[i]===rec)markPR(id,w,reps,i);}
@@ -4358,12 +4381,14 @@ function openFinish(rescueKey){finRescue=rescueKey||null;
   if(finRescue)curRoutine=finRescue;
   pushHist({ov:"fin"});renderFinish();abreHoja("finov");}
 function closeFinish(){history.back();}
+/* la hoja tambien se abre desde la tarjeta de hoy (HU-34), y ahi se vuelve */
+function enInicio(){return $("home").classList.contains("active");}
 function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   const s=loadSess(),fecha=(finRescue&&s)?s.date:today();
   const st=sessStats(k,fecha),log=sessLog(k),ck=checksOn(fecha,k),done=loggedOn(fecha,k);
   $("finTitle").textContent=finRescue?"Entrenamiento sin cerrar":"Resumen de la sesión";
   let h=`<div class="finhead">${ic(routIcon(k),"sm")} ${esc(r.name)}`
-    +(finRescue?` · del ${fecha.split("-").reverse().join("/")}`:(st.dur?` · ${st.dur} min`:""))+`</div>`;
+    +(finRescue?` · del ${fecha.split("-").reverse().join("/")}`:"")+(st.dur?` · ${st.dur} min`:"")+`</div>`;
   if(!st.exDone){
     h+=`<div class="finempty">Todavía no has registrado nada en esta rutina.<br>Marca un ejercicio con ${ic("check","xs")} o registra una serie.</div>
       <button class="btn sec" onclick="closeFinish()">Volver</button>`;
@@ -4380,7 +4405,7 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
     rows+=`<div class="setline fin"><span class="n">${esc(shortName(id))}</span><span class="v">${v}</span></div>`;});
   if(rows)h+=`<div class="finlist">${rows}</div>`;
   h+=`<button class="btn" onclick="confirmFinish()">${ic("flag","sm")} Finalizar y guardar</button>
-    <button class="btn sec" onclick="closeFinish()">${finRescue?"Ahora no":"Seguir entrenando"}</button>
+    <button class="btn sec" onclick="closeFinish()">${finRescue||enInicio()?"Ahora no":"Seguir entrenando"}</button>
     <button class="gbtn fin rojo" onclick="pideDescartar()">Descartar sin guardar</button>`;
   $("finBody").innerHTML=h;}
 /* HU-65: siempre tres cifras. La tercera, los kg movidos (— si hoy no hubo
@@ -4411,7 +4436,7 @@ function discardSession(){
   const all=loadChecks();const t=(finRescue&&s&&s.date)?s.date:today();
   if(all[t]&&all[t][k]){delete all[t][k];jset("rp_checks",all);}
   finRescue=null;$("finov").classList.remove("show");history.back();
-  if($("routine").classList.contains("active"))openRoutine(k,true);}
+  if($("routine").classList.contains("active"))openRoutine(k,true);else if(enInicio())renderHome();}
 function resumeSessionCheck(){try{const s=loadSess();if(!s||s.date===today())return;
   if(!sessStats(s.key,s.date).exDone){clearSess();return;}
   openFinish(s.key);}catch(e){}}
@@ -4850,7 +4875,7 @@ function startTimer(){ensureSess(curRoutine,"guided");
     if(arc)arc.style.strokeDashoffset=(C*(1-r/s.seconds)).toFixed(1);
     if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();barraSorda(QUIETO_MS);afterAction();}};
   upd();if(tId)return;tickFn=upd;tId=setInterval(upd,250);}
-function afterAction(){const s=steps[stepi];yaRegistro();if(s.restAfter>0)renderRest(s.restAfter);else advance();}
+function afterAction(){const s=steps[stepi],t=s.kind==="timer"?tEnds:Date.now();yaRegistro();if(s.restAfter>0)renderRest(s.restAfter,t);else advance(t);}
 /* El descanso es la pantalla que mas segundos acumula en una sesion y era la
    unica sin el anillo, que DISENO.md declara el motivo geometrico de la app.
    Y como reutilizaba frame(), mostraba el nombre del paso que acababas de
@@ -4860,10 +4885,10 @@ function nextStepLabel(){const n=steps[stepi+1];if(!n)return "Última serie";
   const mismo=n.id===steps[stepi].id;
   return (mismo?"Sigue: ":"Después: ")+n.label.replace(" · cada lado","")+
     (mismo?"":" · "+n.name);}
-function renderRest(sec){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
+function renderRest(sec,t){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
   /* mientras descansa, el paso guardado es la serie que viene: el aviso de fin
      de descanso (#retomar) abre ahi. Solo hay descanso con otra serie detras */
-  touchSess(Math.min(stepi+1,steps.length-1));
+  touchSess(Math.min(stepi+1,steps.length-1),t);
   clearRestNotif();scheduleRestNotif(sec*1000);
   const C=(2*Math.PI*90).toFixed(1);
   $("guided").innerHTML=frame(`<div class="phaselab">Descanso</div>
@@ -4883,11 +4908,12 @@ function renderRest(sec){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
     if(restR<=0){clearTimer();beep();restDone();barraSorda(QUIETO_MS);advance();}};
   tickFn=upd;tId=setInterval(upd,250);}
 function skipRest(){clearTimer();clearRestNotif();advance();}
-function advance(){clearTimer();const prev=steps[stepi];stepi++;
+/* t: la hora de lo que se acaba de hacer; el descanso que se agota solo no la trae */
+function advance(t){clearTimer();const prev=steps[stepi];stepi++;
   /* gVidOn es global: sin resetearlo, si dejabas un video abierto y avanzabas,
      el primer toque de "Ver video" del ejercicio siguiente no abria nada */
   if(prev&&(stepi>=steps.length||steps[stepi].id!==prev.id)){gInfoOpen=null;gVidOn=false;}
-  if(prev&&(stepi>=steps.length||steps[stepi].id!==prev.id))markCheck(curRoutine,prev.id,true);
+  if(prev&&(stepi>=steps.length||steps[stepi].id!==prev.id))markCheck(curRoutine,prev.id,true,t);
   /* repasando pendientes: del que acabas al primer paso del siguiente que falte */
   if(sessRepaso&&prev&&(stepi>=steps.length||steps[stepi].id!==prev.id))stepi=sigPendiente();
   if(trasCorregir)llega=serieDe(stepi);else stepi=pasoLibre(stepi,steps,sessionLog);trasCorregir=false;
@@ -4994,11 +5020,11 @@ function rutinaTarjeta(){const pv=rutinaHoy()||loadPlan()[todayDow()];
 /* el dia que pinto la tarjeta: la app se queda abierta de un dia para otro, y
    la de ayer (y lo elegido solo para ayer) ya no vale. Se mira al volver a la
    app y, con Inicio a la vista, al pasar la medianoche (1 s de margen) */
-let tarjetaDia=null,diaT=null;
-function miraDia(){if($("home").classList.contains("active")&&tarjetaDia!==today())renderHome();else esperaDia();}
+let tarjetaDia=null,tarjetaDesde=0,diaT=null;
+function miraDia(){if($("home").classList.contains("active")&&(tarjetaDia!==today()||tarjetaDesde!==sinCerrarDesde()))renderHome();else esperaDia();}
 function esperaDia(){clearTimeout(diaT);const a=new Date(),m=new Date(a);m.setHours(24,0,1,0);diaT=setTimeout(miraDia,m-a);}
 /* w: weekStats() si ya se calculo; la racha que se ve es la de semanas */
-function renderTodayCard(w){tarjetaDia=today();esperaDia();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
+function renderTodayCard(w){tarjetaDia=today();tarjetaDesde=sinCerrarDesde();esperaDia();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
   let tc;
   /* "Empezar" es el unico boton solido; lo demas, enlaces (HU-64) */
   const enlace=(fn,t)=>`<button type="button" class="tlink" onclick="${fn}">${t}</button>`,
@@ -5006,11 +5032,15 @@ function renderTodayCard(w){tarjetaDia=today();esperaDia();const done=histIndex(
   /* una sesion a medias manda sobre todo lo demas: si no, queda invisible */
   const sv=loadSess();
   if(sv&&sv.date===today()&&ROUTINES[sv.key]){const st=sessStats(sv.key);
-    if(st.exDone){const el0=$("todayCard");
-      /* con todo hecho no hay ejercicio al que ir: a la lista, a finalizar */
-      if(el0)el0.innerHTML=`<div class="today"><div class="kick">En curso</div><div class="tt">${esc(ROUTINES[sv.key].name)}</div>
-        <div class="mt">${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")} \u00b7 sin cerrar${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>
-        <button class="today-go" onclick="${st.exDone<st.exTotal?"goToday":"openRoutine"}('${sv.key}')">${ic("play","sm solid")} Continuar</button>${enlaces(sv.key)}</div>`;
+    if(st.exDone){const el0=$("todayCard"),h=tarjetaDesde?new Date(tarjetaDesde):null,
+        /* con todo hecho no hay ejercicio al que ir: a la lista, a finalizar */
+        sigue=(cls,t)=>`<button class="today-go${cls}" onclick="${st.exDone<st.exTotal?"goToday":"openRoutine"}('${sv.key}')">${t}</button>`;
+      /* HU-34: mas de 3 h sin hacer nada es que se olvido cerrarla. Guardar pasa a
+         ser lo primero y seguir queda debajo; la hoja no se abre sola */
+      if(el0)el0.innerHTML=`<div class="today"><div class="kick">${h?`Sin cerrar desde la${h.getHours()===1?"":"s"} ${horaDe(h)}`:"En curso"}</div><div class="tt">${esc(ROUTINES[sv.key].name)}</div>
+        <div class="mt">${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")}${h?"":" \u00b7 sin cerrar"}${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>
+        ${h?`<button class="today-go" onclick="sordo();curRoutine='${sv.key}';openFinish()">Guardar</button>`+sigue(" sec","Seguir entrenando")
+          :sigue("",ic("play","sm solid")+" Continuar")}${enlaces(sv.key)}</div>`;
       return;}}
   /* en un dia de descanso "algo suave" es la movilidad, no la siguiente de fuerza */
   if(!sk&&!done.length){const k=rutinaSuave();tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("moon","sm")} Día de descanso</div>
@@ -6865,8 +6895,8 @@ function minutosSemana(rows,act){const desde=weekStart(0),hoy=today(),l=act.filt
    (weekStats) y los minutos, los de minutosSemana.
    Lo que no cuadraria a simple vista se dice: la sesion de fuerza a medias da
    minutos (si tiene duracion) pero no cuenta para la meta, como las de postura
-   y cuello, y la que no tiene duracion (anotada a mano u olvidada abierta) no
-   da minutos */
+   y cuello, y la que no tiene duracion (a mano, dictada de golpe o de antes
+   de HU-34) no da minutos */
 function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.date>=desde),
     m=minutosSemana(c.rows,c.act),sin=l.filter(r=>!r.dur).length,
     conMin=l.filter(r=>r.dur),medias=conMin.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0).length;
