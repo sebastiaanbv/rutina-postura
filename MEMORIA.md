@@ -3,7 +3,7 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 18:05 (Colombia)
+## En marcha: 22-dic-2026, 18:35 (Colombia)
 
 Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
@@ -11,7 +11,7 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 |---|---|---|---|
 | v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | **publicada** a las 17:46 (PR 132 y 133, `main` 5d3956d); issues e hito cerrados | nada |
 | v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | **publicada** a las 18:03 (PR 134 y 135, `main` e5c4cad); issues e hito cerrados | nada |
-| v50 · tu entrenador (hito 20) | `sprint/v50` | suite completa verde (2009); en revisión independiente; arreglado lo que dejó anotado la revisión de la v49 y un bloqueante (registrar hoy un ejercicio de fuera de la rutina) | unir `hu/92-flecos` y `hu/93-casos`, ensayo del modelo, veredicto, publicar, cerrar 125–129 |
+| v50 · tu entrenador (hito 20) | `sprint/v50` ee419ff | en revisión independiente; ensayo hecho (25 casos y 5 charlas, acta en `trabajo/ensayo/acta.md`); arreglados un bloqueante, el dolor negado y el texto de sistema | unir `hu/93-casos` (validaciones y tarjetas) y el final de `hu/92-flecos`, veredicto, publicar, cerrar 125–129 |
 | v51 · más rápida (HU-94, issue 130) | `hu/94-codigo` | tres guiones listos y probados: `trabajo/cod_pruebas.py`, `cod_extra.py`, `codigo51.py` | rehacerla sobre la v50 final, medir, revisar, publicar |
 
 **Decisiones de esta ola**
@@ -21,6 +21,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 - **«Cambiar ejercicio» se completa con la biblioteca** cuando la app no tiene relevos propios (`parecidosBib`).
 - **Antes de publicar, unir `desarrollo` a la rama del sprint:** el retoque final de la versión anterior choca en `RESUMEN-NOCHE.md` y detiene la publicación (pasó con la v49).
 - **Una prueba vigila los nombres que ya no existen:** quitar una función de `index.html` rompió en silencio la que `entrenador.js` aún llamaba, y 2.000 pruebas no lo vieron.
+- **Negar un dolor no es tenerlo** (`iaSinNegar`): se quita solo lo negado del todo; lo que se lee de las dos formas sigue siendo dolor.
+- **Un comparador de nombres único no se nota** (medido): descartado, y la v51 es solo mover el código.
 - **Ensayo del entrenador sin clave:** un agente hace de modelo con el texto que la app enviaría y la app valida (`trabajo/ensayo/`). No mide el costo ni reemplaza la prueba con la clave del dueño.
 
 Medido antes (HU-94): récords 5 veces más rápido, Inicio de 80 a 50 ms; con el código aparte, abrir pasa de 974 a 676 ms en un procesador seis veces más lento.
