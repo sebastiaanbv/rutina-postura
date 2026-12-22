@@ -317,7 +317,7 @@
   const prog=(app,D)=>{pon(app,D);tab(app,"home");tab(app,"progress");};
 
   escenario("Radar · bajar un 10 % (HU-45)",F.vacio,()=>{
-    test("guarda el peso y la fecha, y la siguiente sugerencia lo usa una sola vez",app=>dia(app,0,()=>{
+    test("guarda el peso y la fecha, y la siguiente sugerencia lo usa una sola vez",app=>dia(app,0,async()=>{
       prog(app,masa({[PB]:est}));const antes=app.w.suggestLoad(PB,K);expect(antes.w).toBe(50);
       expect(nombres(app,PB)).toEqual(TRES);elige(app,PB,"Bajar 10 %");
       const r=app.leer("rp_reset");expect(Object.keys(r)).toEqual([PB]);
@@ -326,7 +326,7 @@
       expect([s.w,s.reps]).toEqual([45,min+1]);expect(s.why).toBe("Elegiste bajar un 10 %: 45 kg y busca "+(min+1));
       /* hecha una sesion despues, manda ella: igual que sin lo elegido */
       const L={[PB]:est.concat(tres(-2,45,9))};
-      dia(app,-3,()=>{pon(app,masa(L));const sin=app.w.todayTarget(K,PB);pon(app,masa(L,{rp_reset:r}));
+      await dia(app,-3,()=>{pon(app,masa(L));const sin=app.w.todayTarget(K,PB);pon(app,masa(L,{rp_reset:r}));
         expect(app.w.todayTarget(K,PB)).toEqual(sin);});}));
 
     test("una sesión del mismo día lo gasta solo si empezó después",app=>dia(app,0,()=>{
@@ -335,14 +335,14 @@
       [[-18e5,45],[18e5,50]].forEach(([d,w])=>{pon(app,masa({[PB]:est.concat(s(d))},{rp_reset:R}));
         expect(app.w.todayTarget(K,PB).w).toBe(w);});}));
 
-    test("con molestia, el peso elegido; en descarga, el de la descarga y después el elegido; tras un parón, el de la vuelta",app=>dia(app,0,()=>{
+    test("con molestia, el peso elegido; en descarga, el de la descarga y después el elegido; tras un parón, el de la vuelta",app=>dia(app,0,async()=>{
       const R={[PB]:{accion:"bajar",w:45,date:f(3),t:1}},v=x=>{pon(app,masa({[PB]:est},Object.assign({rp_reset:R},x)));return app.w.todayTarget(K,PB);};
       expect(v({}).w).toBe(45);
       const m=v({rp_pain:{[PB]:[f(5)]}});expect([m.w,m.dolor]).toEqual([45,true]);
       expect(v({rp_deload:enMarcha}).descarga).toBe(true);
       pon(app,masa({[PB]:est.concat(tres(1,45,8))},{rp_reset:R,rp_deload:pasada(2,1)}));
       expect(app.w.todayTarget(K,PB).why).toContain("Elegiste bajar");
-      dia(app,-30,()=>{pon(app,masa({[PB]:est},{rp_reset:{[PB]:{accion:"bajar",w:45,date:f(3),t:1}}}));expect(app.w.todayTarget(K,PB).vuelta).toBe(true);});}));
+      await dia(app,-30,()=>{pon(app,masa({[PB]:est},{rp_reset:{[PB]:{accion:"bajar",w:45,date:f(3),t:1}}}));expect(app.w.todayTarget(K,PB).vuelta).toBe(true);});}));
 
     test("no se ofrece en lo que va en reps ni si bajaría más de un cuarto",app=>dia(app,0,()=>{
       const CA="salud_fuerza_a",HP="press_hombro_db",hist=w=>est.map(r=>({date:r.date,k:CA,t:r.t,sets:r.sets.map(x=>({w:w,reps:x.reps}))}));
@@ -384,13 +384,13 @@
       expect(txt(app.$("#guided"))).not.toContain("Una serie más hasta");app.w.gResetSets();
       expect((app.leer("rp_doses")||{})[K]).toBe(undefined);app.reiniciarMemoria();}));
 
-    test("lo hecho antes de elegirla sigue completo: no se frena la subida por una serie que no se pidió",app=>dia(app,0,()=>{
+    test("lo hecho antes de elegirla sigue completo: no se frena la subida por una serie que no se pidió",app=>dia(app,0,async()=>{
       const n=app.w.progDose(K,PB).sets,max=app.w.repRange(PB)[1],l=[reg(3,...Array.from({length:n},()=>[50,max]))];
       pon(app,masa({[PB]:l}));const sin=app.w.todayTarget(K,PB);expect(sin.w).toBeGreaterThan(50);
       const d={rp_doses:{[K]:{[PB]:{sets:n+1,until:f(-21)}}}};
       pon(app,masa({[PB]:l},d));expect(app.w.todayTarget(K,PB)).toEqual(sin);
       /* y despues si hay que hacerla */
-      dia(app,-3,()=>{pon(app,masa({[PB]:[reg(-1,...Array.from({length:n},()=>[50,max]))]},d));expect(app.w.todayTarget(K,PB).w).toBe(50);});}));
+      await dia(app,-3,()=>{pon(app,masa({[PB]:[reg(-1,...Array.from({length:n},()=>[50,max]))]},d));expect(app.w.todayTarget(K,PB).w).toBe(50);});}));
   });
 
   escenario("Radar · cambiarlo por otro (HU-45)",F.vacio,()=>{
