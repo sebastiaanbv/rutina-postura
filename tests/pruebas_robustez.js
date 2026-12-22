@@ -34,7 +34,7 @@
       /* leer no toca el original */
       expect(guardado("rp_logs")).toBe(roto);
       expect(aviso(app)).toContain("no se pudo leer");expect(aviso(app)).toContain("copia de seguridad");
-      sinAviso(app);app.w.renderHome();app.w.renderProgress();expect(aviso(app)).toBe("");
+      sinAviso(app);app.w.renderHome();app.progresoEntero();expect(aviso(app)).toBe("");
       app.w.openRoutine(K);app.w.apuntaSerie(PB,20,8,null,null);expect(!!app.w.finishSession(K,"check").summary).toBe(true);
       expect(app.leer("rp_logs")[PB]).toHaveLength(1);
       expect(app.leer("rp_corrupto_rp_logs")).toBe(roto);
@@ -45,6 +45,32 @@
       await app.arrancar(()=>{const D=F.dueno();delete D.rp_history;D.rp_plan={};D.rp_notes=[];D.__crudo={rp_history:h};return D;});
       expect(app.leer("rp_corrupto_rp_history")).toBe(h);expect(guardado("rp_history")).toBe(h);
       ["rp_plan","rp_notes"].forEach(k=>expect([k,guardado("rp_corrupto_"+k)]).toEqual([k,null]));});
+    test("un segundo daño en la misma clave no se pierde: se aparta al lado, se avisa y va en la copia",async app=>{
+      const uno=TROCEADO().__crudo.rp_logs,dos='{"press_banca_db":[{"date":"2026';await app.arrancar(TROCEADO);
+      localStorage.setItem("rp_logs",dos);
+      await app.recargar();expect(aviso(app)).toContain("no se pudo leer");
+      expect([app.leer("rp_corrupto_rp_logs"),app.leer("rp_corrupto_rp_logs_2")]).toEqual([uno,dos]);
+      await app.recargar();expect([aviso(app),guardado("rp_corrupto_rp_logs_3")]).toEqual(["",null]);
+      /* y uno que aun no se ha leido tambien va en la copia */
+      localStorage.setItem("rp_logs","[tres");const c=await exportar(app),l=["","_2","_3"].map(n=>c.store["rp_corrupto_rp_logs"+n]);
+      expect(l.map(x=>x&&JSON.parse(x))).toEqual([uno,dos,"[tres"]);});
+    test("restaurar una copia no borra lo que este teléfono tenía apartado, ni pisa lo que trae ella",async app=>{
+      const roto=TROCEADO().__crudo.rp_logs,h=n=>[{v:1,key:"gym_tiron",date:F.fecha(n),startedAt:n,lastAt:n,log:{}}];
+      await app.arrancar(()=>{const D=F.dueno();D.rp_corrupto_rp_logs="de la copia";D.rp_session_huerfana=h(9);return D;});
+      const copia=await exportar(app);
+      await app.arrancar(()=>{const D=TROCEADO();D.rp_session_huerfana=h(1);return D;});
+      await restaurar(app,copia);
+      expect(app.leer("rp_corrupto_rp_logs")).toBe("de la copia");expect(app.leer("rp_corrupto_rp_logs_2")).toBe(roto);
+      expect(app.leer("rp_session_huerfana").map(x=>x.startedAt)).toEqual([9,1]);
+      expect(Object.keys(app.leer("rp_logs")).length).toBeGreaterThan(5);});
+    test("restaurar aparta antes lo que aquí estaba dañado y nadie había leído, y si no cabe lo dice",async app=>{
+      await app.arrancar(F.dueno);const copia=await exportar(app),R={rp_notes:'{"remo_db":"asiento 4',rp_holds:"[roto",rp_session_huerfana:'[{"v":1,'};
+      await app.arrancar(F.dueno);Object.keys(R).forEach(k=>localStorage.setItem(k,R[k]));
+      await restaurar(app,copia);Object.keys(R).forEach(k=>expect([k,app.leer("rp_corrupto_"+k)]).toEqual([k,R[k]]));
+      expect(app.w.loadHist().length).toBeGreaterThan(5);
+      await app.arrancar(F.dueno);localStorage.setItem("rp_notes",R.rp_notes);sinSitio(app,["rp_corrupto_rp_notes"]);sinAviso(app);
+      const p=restaurar(app,copia);await app.hasta(()=>/Copia restaurada/.test(aviso(app)),5000,"el aviso de restaurar");
+      const dicho=aviso(app);await p;expect(dicho).toContain("No cupo lo que estaba apartado");});
     test("sin sitio para apartarlo, la app abre igual, el original sigue ahí y se pide una copia",async app=>{
       await app.arrancar(F.dueno);const roto='{"press_banca_db":[{"da';localStorage.setItem("rp_logs",roto);
       const libera=sinSitio(app,["rp_corrupto_rp_logs"]);
@@ -62,7 +88,7 @@
       expect(app.leer("rp_corrupto_rp_logs")).toBe(roto);
       delete antes.rp_logs;const ahora=app.foto();["rp_lastexport"].forEach(k=>{delete antes[k];delete ahora[k];});
       expect(ahora).toEqual(antes);
-      ["history","progress","settings","home"].forEach(v=>app.w.renderState({v:v}));
+      ["history","progress","settings","home"].forEach(v=>{app.w.renderState({v:v});if(v==="progress")app.progresoEntero();});
       expect(app.$$("b").some(b=>b.textContent==="x")).toBe(false);});
     test("un dato dañado que no cupo apartar va igual en la copia",async app=>{
       await app.arrancar(F.dueno);const roto='{"a":1';localStorage.setItem("rp_notes",roto);
@@ -70,7 +96,7 @@
       expect(c.store.rp_notes).toBe(undefined);expect(JSON.parse(c.store.rp_corrupto_rp_notes)).toBe(roto);});
     test("con todo sano, recorrer la app y cerrar una rutina no aparta nada",async app=>{
       for(const D of [F.vacio,F.dueno,F.madre,F.sinCerrar,F.aMedias,F.dosAnos]){await app.arrancar(D);
-        ["history","progress","settings","home"].forEach(v=>app.w.renderState({v:v}));
+        ["history","progress","settings","home"].forEach(v=>{app.w.renderState({v:v});if(v==="progress")app.progresoEntero();});
         app.w.openRoutine(K);app.w.apuntaSerie(PB,20,8,null,null);app.w.finishSession(K,"check");
         expect(app.claves().filter(k=>/corrupto|huerfana/.test(k))).toEqual([]);}});
   });
@@ -95,7 +121,7 @@
         expect(app.claves().filter(x=>/corrupto/.test(x))).toEqual(["rp_corrupto_"+k]);}});
     test("lo que solo se arregla no se aparta ni se avisa",async app=>{
       for(const [n,k,v] of ARREGLA){await app.arrancar(con(k,v));app.w.jget(k,Array.isArray(v)?[]:{});
-        ["history","progress","settings","home"].forEach(x=>app.w.renderState({v:x}));
+        ["history","progress","settings","home"].forEach(x=>{app.w.renderState({v:x});if(x==="progress")app.progresoEntero();});
         expect([n,app.claves().filter(x=>/corrupto/.test(x)),/no se pudo leer/.test(aviso(app))]).toEqual([n,[],false]);}});
     test("va en la copia, y al volver no se limpia ni se aparta otra vez",async app=>{
       const [,k,v]=QUITA[0];await app.arrancar(con(k,v));app.w.loadLogs();const copia=await exportar(app);
@@ -121,6 +147,12 @@
       expect(app.leer("rp_session_huerfana")).toEqual([s]);
       expect(app.leer("rp_session").key).toBe(K);expect(app.leer("rp_session").log[PB]).toHaveLength(1);
       expect(aviso(app)).toContain("Tirón");expect(aviso(app)).toContain("copia de seguridad");});
+    test("una rutina hecha solo con vistos se aparta con ellos",async app=>{
+      const ck={jalon_pecho:true};
+      await app.arrancar(()=>{const D=AYER();D.rp_session.log={};D.rp_checks={[F.fecha(1)]:{gym_tiron:ck}};return D;});
+      cierra(app);app.reiniciarMemoria();const suelta=falla(app,"recordSession");
+      try{expect(app.w.closeSess()).toBe(true);}finally{suelta();}
+      expect(app.leer("rp_session_huerfana")[0].checks).toEqual(ck);});
     test("una segunda no pisa la primera",async app=>{
       const s=await entra(app),suelta=falla(app,"recordSession");
       try{expect(app.w.closeSess()).toBe(true);
@@ -196,8 +228,9 @@
       const [H,L]=tope(app);
       [[H-60,0],[H,0],[60,L-30],[60,L]].forEach(([a,b])=>{app.sembrar(con(a,b));app.w.renderHome();
         expect([a,b,/lo más antiguo/.test(cinta(app)),/guarda aparte la copia/i.test(cinta(app))]).toEqual([a,b,true,true]);
-        app.w.renderSettings();expect(app.texto("#setBody")).toContain("lo más antiguo");});
-      app.sembrar(con(300,300));app.w.renderSettings();expect(app.texto("#setBody")).not.toContain("lo más antiguo");});
+        app.ajuste();expect(app.texto('#setBody [data-t="datos"] .v.av')).toBe("Historial casi lleno");
+        app.ajuste("datos");expect(app.texto("#setBody")).toContain("lo más antiguo");});
+      app.sembrar(con(300,300));app.ajuste("datos");expect(app.texto("#setBody")).not.toContain("lo más antiguo");});
     test("con una copia reciente no insiste en Inicio",app=>{
       app.sembrar(Object.assign(con(tope(app)[0],0)(),{rp_lastexport:F.fecha(2)}));app.w.renderHome();expect(cinta(app)).toBe("");});
     test("una copia con todo lleno vuelve entera",async app=>{
@@ -219,7 +252,7 @@
     const pasos=app=>{const w=app.w,ver=v=>()=>w.renderState({v:v});return [["Inicio",ver("home")],["abrir la rutina",()=>w.openRoutine(K)],
       ["marcar un visto",()=>w.markCheck(K,"caminadora",true)],["entrar a un paso",()=>w.startRoutine(PB)],["pintar el paso",()=>w.renderStep()],
       ["registrar una serie",()=>{app.calma();w.logSet();}],["saltar el descanso",()=>{app.calma();w.skipRest();}],
-      ["Historial",ver("history")],["Progreso",ver("progress")],["Ajustes",ver("settings")],["otro día",()=>w.calPick(F.fecha(9))],
+      ["Historial",ver("history")],["Progreso",ver("progress")],["Progreso, ejercicios",()=>app.progreso("ejercicios")],["Progreso, cuerpo",()=>app.progreso("cuerpo")],["Ajustes",ver("settings")],["otro día",()=>w.calPick(F.fecha(9))],
       ["corregir una serie",()=>w.openSetEdit(PB,0)],["la hoja de cierre",()=>w.openFinish(K)]];};
     test("cada pantalla y cada toque del guiado leen cada una como mucho una vez",app=>{
       app.sembrar(F.dosAnos);app.reiniciarMemoria();
@@ -280,7 +313,7 @@
     test("los días de antes se ven igual sin sus vistos: salen de los registros",app=>{
       const D=F.dueno(),dias=[3,9,20,40].map(n=>F.fecha(n));D.rp_checks=VISTOS(200)().rp_checks;
       const pinta=()=>dias.map(d=>{app.w.calPick(d);return app.$("#history").innerHTML;})
-        .concat(["home","progress"].map(v=>{app.w.renderState({v:v});return app.$("#"+v).innerHTML;}));
+        .concat(["home","progress"].map(v=>{app.w.renderState({v:v});return v==="progress"?app.progresoEntero().innerHTML:app.$("#"+v).innerHTML;}));
       app.sembrar(D);app.reiniciarMemoria();const con=pinta();
       const c=app.leer("rp_checks");app.w.podaVistos(c);localStorage.setItem("rp_checks",JSON.stringify(c));
       expect(Object.keys(c)).toHaveLength(14);pinta().forEach((h,i)=>expect([i,h===con[i]]).toEqual([i,true]));});
@@ -290,12 +323,16 @@
   escenario("Robustez · las figuras llegan después de Inicio",F.dueno,()=>{
     test("se piden con Inicio ya pintado, no en el marcado, y llegan",async app=>{
       const html=await (await fetch("../index.html")).text();expect(/<script[^>]*src=.figuras/.test(html)).toBe(false);
-      expect(html.indexOf("renderHome();\n")<html.indexOf("s.src=\"figuras.js\"")).toBe(true);
-      expect(app.$('script[src="figuras.js"]').async).toBe(true);expect(typeof app.w.FIGS).toBe("object");});
+      /* el arranque, y no otra funcion que tambien pinte Inicio */
+      const ini=html.split("applyTheme(loadTheme());renderHome();");expect(ini).toHaveLength(2);
+      expect(ini.map(t=>t.split('s.src="figuras.js"').length-1)).toEqual([0,1]);
+      const s=app.$('script[src="figuras.js"]');expect(s.async).toBe(true);expect(typeof app.w.FIGS).toBe("object");
+      /* al llegar, repinta lo que ya se veia con el mapa */
+      expect(s.onload===app.w.figurasListas).toBe(true);});
     test("la rutina, el paso y la ficha abiertos antes de que lleguen acaban igual que siempre, y lo escrito no se toca",app=>{
       app.sembrar(F.dueno);app.reiniciarMemoria();const w=app.w,FIG=w.FIGS;
       const lugares=[["la lista","#routine",()=>w.openRoutine(K)],["el paso","#guided",()=>{w.openRoutine(K);w.startRoutine(PB);}],
-        ["la ficha","#planBody",()=>{w.renderState({v:"progress"});w.openFicha(app.$$("#ejHechos .prrow").find(x=>app.ev("FIGSLUG")[x.dataset.ex]),K);}]];
+        ["la ficha","#planBody",()=>{w.renderState({v:"progress"});app.progreso("ejercicios");w.openFicha(app.$$("#ejHechos .prrow").find(x=>app.ev("FIGSLUG")[x.dataset.ex]),K);}]];
       /* mzN: el id del recorte de cada mapa, un contador */
       lugares.forEach(([donde,sel,abre])=>{const dib=()=>app.$$(sel+" .diag,"+sel+" .gdiag").map(x=>x.outerHTML.replace(/mz\d+/g,"mz"));
         abre();const con=dib();expect([donde,con.length>0,/figmov/.test(con.join())]).toEqual([donde,true,true]);

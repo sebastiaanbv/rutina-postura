@@ -1292,8 +1292,8 @@
       expect(JSON.stringify(app.ev("REGLAS"))).toBe(guarda);});
     test("cambiar el objetivo en Ajustes cambia la sugerencia en el acto, sin recargar",app=>{
       limpio(app,con("masa",{[PB]:[ses(2,40,10)]}));
-      app.$('.nav .tab[data-v="settings"]').click();
-      const boton=g=>app.$$("button.minibtn").find(b=>(b.getAttribute("onclick")||"")==="setGoalPref('"+g+"')");
+      app.ajuste("objetivo");
+      const boton=g=>app.$$("#setBody button").find(b=>(b.getAttribute("onclick")||"")==="setGoalPref('"+g+"')");
       expect(tt(app,PB,GE)).toEqual(sube425);
       boton("salud").click();
       expect(app.leer("rp_prefs").goal).toBe("salud");
@@ -2986,9 +2986,8 @@
      perfE mide en e1RM si alguna serie lleva peso y, si ninguna, en reps */
   const det=(o,id)=>o.detalle.find(d=>d.id===id);
   /* las filas del radar de Progreso: [nombre, lo que dice a la derecha] */
-  function radar(app){app.w.renderProgress();
-    const t=app.$$("#progBody .grouptitle").find(x=>x.textContent.trim()==="Estancado");
-    return t?Array.from(t.nextElementSibling.querySelectorAll(".prrow")).map(r=>[r.querySelector(".prn").textContent,r.querySelector(".prd").textContent]):[];}
+  function radar(app){const t=app.bloqueProg("pgAhora");
+    return t?Array.from(t.querySelectorAll(".prrow")).map(r=>[r.querySelector(".prn").textContent,r.querySelector(".prd").textContent]):[];}
   const series=a=>({sets:a.map(([w,reps])=>({w:w,reps:reps}))});
 
   escenario("Lógica · progreso en reps cuando no hay peso",F.vacio,()=>{
@@ -3039,7 +3038,7 @@
       /* hasta v35 solo contaba el de mancuerna: en e1RM las de 0 kg son 0 */
       expect(app.w.bestE1("flexiones_pared",reg(2,"salud_fuerza_a",veces(2,0,12)))).toBe(0);
       /* y Progreso dice la misma cifra */
-      app.w.renderProgress();
+      app.progreso("ejercicios");
       const ct=app.$$("#progBody .cthead").find(x=>x.textContent.indexOf("Progresaste")>=0);
       expect(ct&&[ct.querySelector(".ct").textContent,ct.querySelector(".delta").textContent]).toEqual(["Progresaste en 2 de 3","67 %"]);});
     test("con los datos de casa el total suma bandas y peso corporal a las mancuernas: 7 de 9 en masa, 7 de 7 en salud",app=>{
@@ -3051,7 +3050,7 @@
       expect(m).toEqual({sentadilla_silla:"reps",zancada_estatica:"reps",flexiones_pared:"reps",press_hombro_db:"e1",
         abduccion_banda:"reps",remo_banda:"reps",peso_muerto_rumano_db:"e1",remo_db:"e1",elevaciones_laterales:"e1"});
       expect([o.prog,o.total,o.sostiene]).toEqual([7,9,0]);
-      app.w.renderProgress();
+      app.progreso("ejercicios");
       expect(app.texto("#progBody")).toContain("Progresaste en 7 de 9");
       expect(app.texto("#progBody")).not.toContain("Mantienes");
       /* con su objetivo, salud: mantenerse en el tope es sostener, ni progreso
@@ -3060,7 +3059,7 @@
       o=app.w.overloadIndex(9);
       expect([o.prog,o.total,o.sostiene]).toEqual([7,7,2]);
       expect(o.detalle.filter(d=>d.m==="reps").map(d=>d.id).sort()).toEqual(["flexiones_pared","sentadilla_silla","zancada_estatica"]);
-      app.w.renderProgress();
+      app.progreso("ejercicios");
       expect(app.texto("#progBody")).toContain("Progresaste en 7 de 7");
       expect(app.texto("#progBody")).toContain("Mantienes 2 ejercicios en el tope del rango.");});
 
@@ -3221,7 +3220,7 @@
 
     test("la ficha: se lee el lastre, y dice que la fuerza cuenta el peso corporal",async app=>{
       const L=fondos([9,[0,10]],[2,[5,8]]),cs=()=>app.$("#planBody .exprog .cs").textContent,cuerpo=()=>app.$("#planBody").textContent.replace(/\s+/g," ");
-      const abre=(bw,m)=>{pon(app,L,bw);if(m)app.w.prefSet("chartMetric",m);app.$('.nav .tab[data-v="progress"]').click();
+      const abre=(bw,m)=>{pon(app,L,bw);if(m)app.w.prefSet("chartMetric",m);app.$('.nav .tab[data-v="progress"]').click();app.progreso("ejercicios");
           Array.from(app.$$("#ejHechos .prrow")).find(x=>x.dataset.ex===FP).click();},cierra=async()=>{app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"cerrar la ficha");await app.calma();};
       abre([[20,74]]);expect(cs()).toBe("Récord 79 kg con tu peso corporal · última 5 kg × 8 · 2 sesiones");
       expect(cuerpo()).toContain("Aquí cuenta tu peso corporal más el lastre.");expect(cuerpo()).toContain("5 kgPeso máximo");expect(app.$("#planBody .fses").textContent).toContain("5\u00a0kg\u00a0×\u00a08");await cierra();

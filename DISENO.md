@@ -85,7 +85,7 @@ sostiene la estructura de bloques; en oscuro es `--line`, porque ahí la sombra 
 
 `--bg` página · `--card` tarjeta · `--card2` tarjeta destacada · `--sunk` caja hundida (dentro de una tarjeta) · `--line` separador · `--line2` separador fuerte.
 
-`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio y, en Progreso, el primer bloque (el índice de fuerza en masa, la semana en salud). Su acento es `--hero-accent`, un celeste que solo existe para ir sobre ella. El aviso flotante usa la misma superficie, y su icono el mismo celeste; en ámbar (`--energy-hero`) solo va el del récord. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
+`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio y, en Progreso, el primer bloque de Resumen (el índice de fuerza en masa, la semana en salud). Su acento es `--hero-accent`, un celeste que solo existe para ir sobre ella. El aviso flotante usa la misma superficie, y su icono el mismo celeste; en ámbar (`--energy-hero`) solo va el del récord. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
 
 ### Familias de rutina
 
@@ -183,7 +183,7 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 ## 5. Iconografía
 
-38 iconos propios. **Cero emojis en la interfaz.**
+44 iconos propios. **Cero emojis en la interfaz.**
 
 - Rejilla `viewBox="0 0 24 24"`, sin relleno, `stroke:currentColor`, grosor 2, remates redondos.
 - Tamaños: `.ic` 20 · `.ic.xs` 15 · `.ic.sm` 17 · `.ic.lg` 26 · `.ic.hero` 34. `.ic.solid` rellena en vez de perfilar, para el triángulo de reproducir, que a tamaño pequeño se lee mejor macizo.
@@ -304,7 +304,7 @@ Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cer
 
 **Lo que falta se dice en la tarjeta de hoy, con un enlace** (HU-69, `faltaHoy`). Como mucho uno, el último de los de debajo de la acción: «Elegir casa o gimnasio» si hoy no tiene nada puesto ni elegido y no hay material, porque entonces la propuesta sale a ciegas; si no, «Poner tu semana» cuando no hay ningún día puesto. Ninguno repite a otro: «Otra rutina hoy» cambia solo la de hoy y «Poner tu semana» lleva al riel. Con una rutina en curso no sale: esa manda.
 
-**Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace.
+**Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace. Un ajuste se abre con `irAjuste(tema)`, que muestra ese tema y no la lista (§8).
 
 **Solo las rutinas que usas** (HU-21). Con algún grupo apagado en Ajustes, la lista de Inicio, la hoja del plan y «Otra rutina hoy» enseñan el resto y terminan en «Ver todas las rutinas», que las muestra sin cambiar el ajuste. La tarjeta de hoy no se recorta: lo del plan, lo empezado y lo elegido para hoy salen aunque su grupo esté apagado, y lo que se propone un día sin plan sale de los grupos que se ven.
 
@@ -410,7 +410,11 @@ La nota de cada ejercicio (HU-33) sale bajo sus series, y «Corregir» la cambia
 A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: caminar, bici, natación, baile, yoga u otra, sus minutos (de 5 a 300) y si costaba hablar, que es lo que la hace intensa. Lleva su propio punto y su tarjeta, «Fuera de la app», con «Quitar», que pregunta. **Una actividad no es una sesión**: el mes la cuenta aparte y no suma a la meta de la semana, la racha, la adherencia, las series ni los récords. Sin ninguna anotada, el Calendario es el de siempre.
 
 ### Progreso
-**Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), tus ejercicios hechos, resumen del mes, sobrecarga, estancado, peso, medidas, fotos, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, fotos, constancia de 28 días, resumen del mes, récords, tus ejercicios hechos, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
+**Tres vistas, cada una con una pregunta** (HU-81): **Resumen**, si vas bien y qué hacer ahora; **Ejercicios**, cómo va cada uno; **Cuerpo**, peso, medidas y fotos, con registrar lo primero. El selector (`#progVistas`, pestañas con flechas del teclado) recuerda la última en `rp_prefs.progVista`. Solo se pinta la que se ve, y ninguna pasa de dos pantallas a 390 × 844. Lo que explica o se mira poco va en un plegado (`plega`, `filaPlega`): su fila ya da la cifra, y al repintar sigue como estaba. `irA("progress", id)` abre la vista y el plegado de ese bloque sin cambiar la recordada: un bloque nuevo fuera de Resumen se apunta en `PROG_DONDE`.
+
+**Qué hacer ahora enseña dos cosas como mucho**, la más importante primero, y el resto en «Ver más (N)»: la propuesta del asistente que espera respuesta, un ejercicio estancado, el punto débil si hay algo que sumar, y la revisión si solo se ofrece. Al tocar una, nada cambia de sitio bajo el dedo; lo resuelto baja la próxima vez que se entra.
+
+**Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, por objetivo, vista y columna, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**, Resumen abre con el índice de fuerza y Ejercicios con la sobrecarga y los récords. En **salud** manda la constancia: Resumen abre con la semana, y el índice de fuerza es la última fila, plegada; Ejercicios empieza por la lista. El hero oscuro es siempre el primer bloque de Resumen y solo hay uno (§2).
 
 **Constancia cuenta como Inicio**: una sesión de fuerza a medias no suma en «N de 12 entrenos», igual que no suma para la meta de la semana (dos mitades del mismo día sí). El mapa la pinta, porque ese día se entrenó, y la tarjeta lo dice.
 
@@ -424,17 +428,17 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 
 **Los récords son los de verdad**: la lista y la cifra del mes cuentan solo los de nivel 2 (`prReales`, §12). **Un vacío va en su tarjeta** (`tarjetaVacia`), con una frase y un botón que lleva a llenarlo: la rutina de fuerza que toca («Empezar la de hoy», o «Empezar Pierna» si hoy es descanso, toca postura o ya se hizo) o «Poner tu semana». «Tu historial» y «Postura y cuello» no salen en cero. Las cifras para leer van con `fmtC` (coma decimal); los campos siguen con `fmtW`, porque un `input` numérico solo entiende el punto. El pesaje se acepta entre 30 y 250 kg.
 
-**Cada ejercicio hecho tiene su ficha** (HU-30). «Tus ejercicios hechos» los lista del más reciente al más antiguo: su última marca (la mejor serie de la última sesión), la mini curva (`spark`), el cambio en 8 semanas y cuándo fue. Salen 6 y «Ver los N» enseña el resto ahí mismo. Tocar una fila, también en «Récords recientes» y en «Estancado», abre la ficha en la hoja `#planov`: las cifras, la curva de siempre (`exChart`), el mejor peso por cada número de repeticiones **registrado** (nada estimado), hasta 10 sesiones, la nota fija y las molestias de 28 días. En **masa** van primero el peso máximo y el 1RM, siempre llamado «estimado», en ámbar porque son récords (§2); en **salud**, primero las veces, y el 1RM al final, sin destacar. Lo que solo se marca con el visto dice «N veces», sin curva; un calentamiento (`warmIds`) no lleva récords ni tabla. **Solo lee**: no cambia ni excluye nada, y el consejo de «Estancado» dice dónde se cambia un ejercicio.
+**Cada ejercicio hecho tiene su ficha** (HU-30). «Tus ejercicios hechos» los lista del más reciente al más antiguo: su última marca (la mejor serie de la última sesión), la mini curva (`spark`), el cambio en 8 semanas y cuándo fue. Salen 6 y «Ver los N» enseña el resto ahí mismo; con más de 6 se buscan por nombre o por zona, y buscando salen todos. De «Récords recientes», tres y el resto plegado. Tocar una fila, también en «Récords recientes» y en «Estancado», abre la ficha en la hoja `#planov`: las cifras, la curva de siempre (`exChart`), el mejor peso por cada número de repeticiones **registrado** (nada estimado), hasta 10 sesiones, la nota fija y las molestias de 28 días. En **masa** van primero el peso máximo y el 1RM, siempre llamado «estimado», en ámbar porque son récords (§2); en **salud**, primero las veces, y el 1RM al final, sin destacar. Lo que solo se marca con el visto dice «N veces», sin curva; un calentamiento (`warmIds`) no lleva récords ni tabla. **Solo lee**: no cambia ni excluye nada, y el consejo de «Estancado» dice dónde se cambia un ejercicio.
 
 **Las curvas tienen periodo** (HU-48): «3 m», «1 año» o «Todo», el mismo para la ficha, el guiado y el peso corporal, en `rp_prefs.chartRange`; sin elegir, 3 m. Una fecha de otro año lleva el año («22/12/25»). El cambio que acompaña a la curva es el de lo que se ve; el récord, el de siempre. Lo de fuera del periodo no se borra: si no hay nada dentro, la tarjeta lo dice y remite a uno más largo. Con más de 60 puntos sale uno por semana, el más alto, y lo dice al pie. La del peso es la media de 7 días de cada pesaje.
 
-**El punto débil dice de quién es la falta y qué hacer** (HU-36). Bajo «Tu punto débil: Hombro lateral — 4,5 series/semana, objetivo 12» se mira lo que pone el plan (`plannedSets`, con el mismo reparto por músculo que `muscleSets`). Si llega al objetivo, no hay nada que sumar y se dice qué falta: cuatro semanas completas (se empezó hace menos), que acabe esta (las cuatro de antes sí llegaban), sesiones, si de verdad faltan, o que se hicieron cortas o adaptadas. Si no llega, un botón: «Sumar 1 serie a Elevaciones laterales en Empuje», como mucho dos sobre las del programa. En salud no se suben series: se agrega un opcional de la rutina. Se deshace en el aviso, o con «Volver a las sugeridas». Sin plan, el aviso va solo.
+**El punto débil dice de quién es la falta y qué hacer** (HU-36). Bajo «Tu punto débil: Hombro lateral, 4,5 de 12 series/semana» se mira lo que pone el plan (`plannedSets`, con el mismo reparto por músculo que `muscleSets`). Si llega al objetivo, no hay nada que sumar y se dice qué falta: cuatro semanas completas (se empezó hace menos), que acabe esta (las cuatro de antes sí llegaban), sesiones, si de verdad faltan, o que se hicieron cortas o adaptadas. Si no llega, un botón: «Sumar 1 serie a Elevaciones laterales en Empuje», como mucho dos sobre las del programa. En salud no se suben series: se agrega un opcional de la rutina. Se deshace en el aviso, o con «Volver a las sugeridas». Con botón va en «Qué hacer ahora»; sin él, al pie de Series por músculo.
 
 El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo** (o de un cambio de banda, HU-40): el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada por cuenta propia, que no viene de un parón ni de dos fallos, no corta. Las sesiones de una **semana de descarga** (HU-44) no entran en la cuenta, ni para marcar ni para cortar. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
-**Cada fila de «Estancado» aplica su salida con un toque** (HU-45): «Bajar 10 %» (solo con peso, y si hay uno que no quite más de un cuarto), «Una serie más (3 semanas)» y «Cambiar», que abre la hoja de siempre con una sola pregunta, «Siempre en Empuje», y sin ninguno de los que las rutinas de Gimnasio no llevan. Todas se deshacen. Elegida una, la fila la dice con su fecha («Bajaste el 14/10: la próxima vez, 45 kg») y no ofrece otra hasta las 4 semanas: si entonces sigue en el radar, avisa y vuelve a ofrecer.
+**Cada fila de «Estancado» aplica su salida con un toque** (HU-45): «Bajar 10 %» (solo con peso, y si hay uno que no quite más de un cuarto), «Una serie más» (tres semanas) y «Cambiar», que abre la hoja de siempre con una sola pregunta, «Siempre en Empuje», y sin ninguno de los que las rutinas de Gimnasio no llevan. Todas se deshacen. Elegida una, la fila la dice con su fecha («Bajaste el 14/10: la próxima vez, 45 kg») y no ofrece otra hasta las 4 semanas: si entonces sigue en el radar, avisa y vuelve a ofrecer.
 
-**Series por músculo mira también hacia atrás** (HU-46). Las flechas del título llevan hasta 11 semanas atrás («semana del 6 oct»); en los extremos se quedan apagadas, sin moverse de sitio. Las filas y su orden son los de esta semana en todas, para comparar sin buscar. El color de cada barra es la media de esa semana y las tres de antes: cobalto si llega al objetivo y neutro (`--ctl-line`) si no; lo largo que es ya dice cuánto falta, y un rojo por no llegar regañaría; «Tu punto débil» habla siempre de hoy. Tocar un músculo abre sus 12 semanas ahí mismo, con la línea del objetivo y «Media 6,8 · objetivo 16 · 3 de 12 semanas cumplidas». La semana en curso y las que no tienen series cuentan: es la media de lo que se ve dibujado. La semana y las curvas abiertas viven en memoria y no se guardan. En el resumen del mes, «Bajo objetivo este mes: Isquios (6/sem)» lista los que no llegan, el más corto primero, desde el día 7 y si hubo alguna serie de fuerza.
+**Series por músculo dice cuántos cumplen y enseña los tres más cortos** (HU-81), junto al cuerpo coloreado (`cuerpoCalor`); los demás, en «Ver los N músculos, por semanas». **Ahí se mira también hacia atrás** (HU-46): las flechas llevan hasta 11 semanas atrás («semana del 6 oct»); en los extremos se quedan apagadas, sin moverse de sitio. Las filas y su orden son los de esta semana en todas, para comparar sin buscar. El color de cada barra es la media de esa semana y las tres de antes: cobalto si llega al objetivo y neutro (`--ctl-line`) si no; lo largo que es ya dice cuánto falta, y un rojo por no llegar regañaría; «Tu punto débil» habla siempre de hoy. Tocar un músculo abre sus 12 semanas ahí mismo, con la línea del objetivo y «Media 6,8 · objetivo 16 · 3 de 12 semanas cumplidas». La semana en curso y las que no tienen series cuentan: es la media de lo que se ve dibujado. La semana y las curvas abiertas viven en memoria y no se guardan. En el resumen del mes, «Bajo objetivo este mes: Isquios (6/sem)» lista los que no llegan, el más corto primero, desde el día 7 y si hubo alguna serie de fuerza.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
@@ -443,21 +447,27 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 **Donde trabaja el cuerpo, la fuerza cuenta el cuerpo** (HU-51). En los fondos, y en un ejercicio propio con «Cuenta mi peso corporal» (`bw:true`), la carga que mide fuerza es el lastre más el último pesaje hasta ese día (`cargaEf`, `pesoEn`): el índice, la curva de peso y de 1RM, los récords, Estancado y la sobrecarga. **Los kg levantados, la propuesta de peso y lo que se lee de cada serie siguen siendo el lastre** («5 kg × 8»); la curva dice «con tu peso corporal». Las sesiones de antes de pesarse usan el primer pesaje, y sin ninguno todo queda como sin esta regla. La sobrecarga compara sus dos sesiones con el mismo peso corporal, y en salud Estancado también: ni engordar es progresar ni adelgazar es perder fuerza.
 
 ### Ajustes
-Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material, las mancuernas que tienes, las rutinas que usas y, en masa, la semana de descarga) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, hoja de cálculo, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
+**Una lista de temas, no una página** (HU-80). Cabe en pantalla y media de teléfono, y contesta una sola pregunta: cómo está puesto cada ajuste. Cuatro grupos: **tu entrenamiento** (objetivo, material y pesos, rutinas que usas, ejercicios que no haces y, en masa, semana de descarga) · **durante el entreno** (pantalla encendida, aviso del descanso, sonido y vibración) · **asistente y recordatorios** · **esta app** (tema, copia y datos, acerca de).
+
+- **La fila** (`.ajfila`, 52 px): icono, nombre y, a la derecha, el valor de ahora; el que no cabe baja bajo el nombre. Tocarla abre su tema. Lo que es un solo interruptor, y el tema claro u oscuro, se cambian en la propia fila.
+- **Lo que pide atención se ve sin abrir nada**: el valor pasa a tinta plena con el icono de alerta, en neutro (§2). Son la copia vieja o que falta (la misma regla que Inicio, `backupNag`), el historial casi lleno, los avisos encendidos sin permiso, los recordatorios sin hora o sin días, y el asistente sin tu permiso o con el tope gastado.
+- **El tema** ocupa la pantalla con su título y «Volver». Va en el historial (`{v:"settings",t:tema}`): el atrás vuelve a la lista por donde iba, con el foco en su fila, o a la pantalla que lo abrió. Tocar la pestaña vuelve a la lista. Las opciones son las tarjetas de la primera vez (`ajOpciones`), con una línea de qué hace cada una.
+- **Añadir un ajuste** es una entrada en `TEMAS`, su fila en `listaHTML` y su función en `PON`, que comprueba, guarda y dice si quedó sin mirar la pantalla. `renderSettings` no hace nada con otra pestaña delante.
+- La **zona de borrado** cierra «Copia y datos»: «Borrar todos mis datos» es el último control de ese tema y no está en ningún otro sitio.
 
 **Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
 
 El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
 
-**Tu material** (HU-37) dice dos cosas. «Gimnasio» o «En casa» decide qué rutina propone Inicio y es el atajo de las casillas: todos los aparatos, o mancuerna, banda, silla y pared. Las casillas, una por aparato de `EQ`, deciden qué se ofrece para agregar o cambiar. Sin nada guardado están todas marcadas y no se filtra nada.
+**Material y pesos** (HU-37) dice dos cosas. «Gimnasio» o «En casa» decide qué rutina propone Inicio y es el atajo de las casillas: todos los aparatos, o mancuerna, banda, silla y pared. Las casillas, una por aparato de `EQ`, deciden qué se ofrece para agregar o cambiar. Sin nada guardado están todas marcadas y no se filtra nada.
 
 **Rutinas que usas** (HU-21) lleva un interruptor por grupo: Postura, Cuello y rostro, Gimnasio y Casa. Apagar uno lo quita de Inicio y de las hojas de elegir rutina, y el texto dice que no se borra nada. El último encendido no se apaga: avisa y se queda.
 
-**Ejercicios que no haces** (HU-18), en «Tu entrenamiento», es la lista de lo excluido, cada uno con «Volver a incluir». Vacía, dice cómo se excluye. En un teléfono con entrenos de Gimnasio y sin lista todavía, ofrece una vez quitar también de las demás rutinas los que las de Gimnasio no llevan: «Quitarlos» o «Dejarlos», y no vuelve a preguntar. El texto no da motivos: la app es pública.
+**Ejercicios que no haces** (HU-18) es la lista de lo excluido, cada uno con «Volver a incluir». Vacía, dice cómo se excluye. En un teléfono con entrenos de Gimnasio y sin lista todavía, ofrece una vez quitar también de las demás rutinas los que las de Gimnasio no llevan: «Quitarlos» o «Dejarlos», y no vuelve a preguntar; mientras tanto, la fila dice «4 por decidir». El texto no da motivos: la app es pública.
 
-**Sonido y vibración** (HU-31), en «Durante el entreno»: «Sonido y vibración», «Solo vibración» o «Nada». Sin haber elegido, lo de siempre. Al tocar una se oye o se siente la muestra, y si el teléfono no sabe vibrar lo dice. «Nada» calla también el aviso de fin de descanso con otra app delante; el aviso sale igual, porque para eso tiene su propio interruptor.
+**Sonido y vibración** (HU-31): «Sonido y vibración», «Solo vibración» o «Nada». Sin haber elegido, lo de siempre. Al tocar una se oye o se siente la muestra, y si el teléfono no sabe vibrar lo dice. «Nada» calla también el aviso de fin de descanso con otra app delante; el aviso sale igual, porque para eso tiene su propio interruptor.
 
-**Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo es seguro con la app abierta, y la sección lo dice siempre: en segundo plano puede no llegar, y funciona mejor con la app instalada y abierta hace poco. Dos botones eligen los días, «Todos los días» o «Solo días de entreno» (HU-28); con lo segundo y una semana sin entrenos, la frase dice que no sonará y dónde ponerlos. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
+**Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo es seguro con la app abierta, y el tema lo dice siempre: con ella cerrada puede no llegar, y funciona mejor si está instalada y se abrió hace poco. Dos opciones eligen los días, «Todos los días» o «Solo días de entreno» (HU-28); con lo segundo y una semana sin entrenos, la frase dice que no sonará y dónde ponerlos. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado. El del aviso del descanso, igual (HU-80).
 
 **«Restaurar una copia» pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Antes de elegir, las cifras: los entrenos que hay aquí, los que trae la copia y su fecha si la dice. Si trae menos, la diferencia va en negrita con el icono de alerta y en tinta plena, no en rojo (§2). Con el teléfono sin datos no hay nada que conservar y no pregunta.
 
@@ -473,10 +483,12 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 
 ### Asistente
 Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
-ni huecos. Se activa en su sección de Ajustes, entre «Durante el entreno» y «Recordatorios»: el estado en una
+ni huecos. Se activa en su tema de Ajustes, «Asistente con Claude»: el estado en una
 línea, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
 que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
-mes con lo gastado.
+mes con lo gastado. «Qué se envía» es un resumen (HU-80: cuándo, qué, qué nunca, quién lo recibe) y,
+plegado en la misma tarjeta y encima de «Acepto», el detalle entero función por función (`IA_ENVIA`).
+Si cambia uno, se repasa el otro.
 
 - **Cuándo se ve.** Sus botones solo salen con clave, permiso de la versión vigente, tope sin gastar
   y conexión, y aparecen o desaparecen solos al irse y volver la red.
@@ -506,8 +518,8 @@ mes con lo gastado.
   todo lo de la sesión y pequeño: «Volver al inicio» sigue siendo el botón principal. El comentario
   se pinta en ese mismo sitio, sin hoja: la nota azul con su rótulo y como mucho tres puntos con su icono
   (trofeo, alerta, bombilla). La línea fija de consulta, si toca, va antes que la nota.
-- **Revisión de la semana (HU-06d).** Una tarjeta en Progreso, detrás del índice de fuerza (en salud, antes de
-  las series por músculo), solo la semana que toca. Cada propuesta es una fila: el ejercicio, la
+- **Revisión de la semana (HU-06d).** Va en «Qué hacer ahora», en el Resumen de Progreso (§8), solo la semana
+  que toca. Cada propuesta es una fila: el ejercicio, la
   rutina con las series de antes y de después, el motivo, la duración calculada por la app y dos botones
   del mismo tamaño, «Aplicar» y «Ahora no». Aplicada, dice «Hecho» y deja «Volver a las sugeridas».
 
@@ -756,6 +768,27 @@ músculo, en el Sprint 13 (HU-46); y fotos de progreso (HU-52).
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
+### Cerrado en v48 · Ajustes en una pantalla
+
+**De 7 pantallas de teléfono a 1,2** (HU-80): 5.971 px y 1.265 palabras pasan a 1.001 px y 76 en la lista (§8), a
+390 × 844. Cada tema cabe en una pantalla, menos el asistente, que pide pantalla y media. Ninguna clave guardada cambia y
+no se quita ningún ajuste. **Descartado** abrir los temas en una hoja: tapa la lista, choca con las hojas que
+ya salen desde ellos y no deja recargar en el sitio.
+
+### Publicar v48
+
+`VERSION` pasa a «v48 · más simple y más clara» y **`CACHE` sube a `mi-rutina-v36`**, porque cambian `sw.js` y
+`ASSETS` (entra `anatomia.js`). Los datos no cambian de forma; en `rp_prefs` se añade `cuerpo` (`"h"` o `"m"`).
+
+### Cerrado en v48 · lo menor de la revisión de v47
+
+  - **Restaurar aparta antes lo dañado que nadie había leído aún.** Unas notas o unos vistos ilegibles se iban sin aviso
+    al restaurar; lo que la app lee al abrir ya se apartaba.
+  - **Con otra versión instalándose no se borra ninguna caja**: la que estaba en uso borraba la nueva a medio llenar y
+    había que bajarla dos veces.
+  - **«Buscar actualización» mira solo el registro de esta app.** Si otra del mismo origen tenía una versión en espera,
+    cada pulsación tardaba 20 s.
+
 ### Cerrado en v47 · coherencia
 
 **Lo que decía este documento y lo que hacía la app** (HU-61). Los veinte hallazgos de la auditoría de
@@ -966,8 +999,21 @@ Decisiones:
   - **Un sostén con algo hecho y luego saltado no se cuenta como saltado**, y dos sesiones enteras de la misma rutina
     el mismo día cuentan dos en Constancia, como en Inicio.
   - **El punto de miles, también en la curva de volumen y en el calendario.**
+  - **«Buscar actualización» podía dejar el teléfono sin ninguna copia**, y sin red la app no abría. Vaciaba todas las
+    cajas mientras se instalaba la versión nueva, también la nueva, y al activarse se borraba la última. Ya no quita
+    nada (la app se pide siempre a la red primero, sin la caché HTTP) y espera hasta 20 s a que la nueva se instale.
+    En `sw.js`, **la caja vieja solo se borra cuando la nueva está entera** (`jubila`, al activarse y en cada apertura).
+    Probado con un service worker de verdad, de v47 a una siguiente, a varias velocidades y cortando la red a mitad:
+    siempre abre sin conexión. **De v46 a v47 con el botón aún puede pasar** si la red se corta justo después de
+    pulsarlo: el que vacía es el botón de v46, que ya está en los teléfonos, y se cura al volver la red. Abriendo la
+    app con red, sin el botón, no pasa.
+  - **Un segundo daño en la misma clave se aparta al lado** (`rp_corrupto_<clave>_2`…): se perdía sin aviso.
+  - **Restaurar una copia ya no borra lo apartado en el teléfono**: se queda, junto a lo que traiga ella.
+  - **Una sesión apartada lleva sus vistos** (`checks`): viven en otra clave que se poda a los 14 días.
 
-Publicar v47: `VERSION` pasa a «v47 · más firme y accesible» y **`CACHE` sube a `mi-rutina-v35`**, porque cambia
+### Publicar v47
+
+`VERSION` pasa a «v47 · más firme y accesible» y **`CACHE` sube a `mi-rutina-v35`**, porque cambia
 `sw.js`. Los datos de siempre no cambian de forma: una copia de v46 entra igual. Solo se añaden lo apartado
 (`rp_corrupto_<clave>`, `rp_session_huerfana`), `bajo` en las dosis y `juntas` en el historial.
 
@@ -3078,30 +3124,13 @@ pantalla se quedaba en blanco hasta que el navegador se rendía (en Chromium, m�
   porque con señal mala también se atasca el cuerpo, y la app es un solo archivo que no pinta nada
   hasta tenerlo completo. Con buena red no cambia nada: llega la versión nueva y se guarda. Con la
   red caída del todo la copia sigue saliendo en el acto, sin esperar el plazo.
-- **Sin copia se espera a la red**, como antes: en la primera visita y justo después de «Buscar
-  actualización», que vacía la caché (todo menos `figuras.js`). Por eso ese botón sigue trayendo la última versión aunque la
-  red tarde.
-- **Tras «Buscar actualización» la caché vuelve a tener todo** (arreglado al cerrar v36; ya pasaba
-  en v35). El botón vacía todas las cachés y recarga; si `sw.js` no cambió no hay install que las
-  llene, así que solo se volvía a guardar lo que se pedía: `./` y `figuras.js`. El manifest, los
-  iconos e `index.html` se quedaban sin copia hasta que algo los pedía, y la siguiente apertura
-  sin red los echaba en falta.
-  Ahora cada apertura (`completa`, en el `waitUntil` de la navegación) mira que `ASSETS` siga
-  entero y trae solo lo que falte, cada archivo por su lado y con su `catch`: lo que no llega se
-  intenta en la apertura siguiente. Con la caché entera no pide nada. No trae lo que esa misma
-  apertura ya va a guardar ni `figuras.js`: pedirla también ahí serían 2 MB dos veces. Sirve
-  igual si el navegador desaloja parte de la caché.
-- **«Buscar actualización» conserva `figuras.js`** (arreglado al cerrar v36). Se contaba con que
-  la app la pidiera al recargar y el service worker la guardara en su primera descarga buena,
-  pero en Chromium de verdad no pasa: en esa recarga el `<script src=figuras.js>` sale de la
-  memoria de la pestaña y no llega al service worker, así que se quedaba sin copia y una apertura
-  posterior sin red se quedaba sin ilustraciones (`FIGS` sin definir, «falla figuras.js»). Como
-  `figuras.js` no cambia nunca (si cambia, cambia de nombre), `vaciarCaches` la deja donde está:
-  la caché que la tiene se queda solo con ella y las demás se borran enteras. Así tampoco se
-  vuelven a bajar sus 2 MB. Si falta por otra causa (falló en install, el navegador la desalojó),
-  la rama *cache-first* la guarda en su primera descarga buena, que en una apertura nueva sí pasa
-  por el service worker. Un teléfono que pulse el botón con el `index.html` de v35 aún la borra;
-  la recupera la primera apertura en frío con red.
+- **Sin copia se espera a la red**, como antes: en la primera visita o si el navegador la desalojó.
+- **Cada apertura completa la caché** (v36). `completa`, en el `waitUntil` de la navegación, mira que
+  `ASSETS` siga entero y trae solo lo que falte, cada archivo por su lado y con su `catch`: lo que no
+  llega se intenta en la apertura siguiente. Con la caché entera no pide nada, ni trae lo que esa misma
+  apertura ya va a guardar. `figuras.js` la copia de otra caja si está; no la vuelve a bajar (2 MB).
+- **«Buscar actualización» ya no vacía la caché** (v47; antes sí, todo menos `figuras.js`). Ver «Cerrado
+  en v47 · de la revisión independiente».
 - **Sin copia y sin red, un error de red limpio.** En la rama *cache-first* (iconos, `figuras.js`)
   la descarga fallida llegaba a `respondWith` como promesa rechazada y salía «Uncaught (in
   promise) TypeError: Failed to fetch»; ahora responde `Response.error()`. Y guardar las figuras
@@ -3122,7 +3151,7 @@ pantalla se quedaba en blanco hasta que el navegador se rendía (en Chromium, m�
 - **Pruebas** en `tests/pruebas_sw.js`: `sw.js` se evalúa tal cual con red, caché y reloj de
   mentira —red buena, buena pero sin prisa, lenta, cuerpo atascado, caída, error del servidor, sin
   copia, dirección sin copia propia, manifest y figuras—, y «Buscar actualización» se prueba en la
-  app: vacía la caché, pide buscar un `sw.js` nuevo y recarga. Las dos tienen en cuenta el tiempo
+  app: no quita nada, pide buscar un `sw.js` nuevo, espera a que se instale y recarga. Las dos tienen en cuenta el tiempo
   virtual de la CI: el cuerpo atascado se comprueba solo con microtareas, porque mientras sigue
   abierto Chrome congela los temporizadores y la corrida no terminaba, y en la app la caché y los
   registros son dobles, porque los de verdad tardan tiempo real y perdían contra el tope de 20 s.
@@ -3767,43 +3796,33 @@ se quedan nunca con un hueco.
 
 ### Cómo está construido el mapa
 
-- **La silueta son primitivas sueltas** —elipses, rectángulos, dos rutas— que se funden solas al
-  compartir relleno. Corregir la postura de un brazo es mover un rectángulo, no reescribir una
-  ruta de 400 caracteres.
-- **Las mismas primitivas forman el `<clipPath>`**, así que una región **no puede** desbordar el
-  cuerpo por mucho que se equivoque su rectángulo. Es geométricamente imposible, no una
-  precaución. Por eso las regiones se dibujan burdas: el recorte les da el borde exacto.
-- **Solo se escribe el lado derecho**; `refleja()` genera el izquierdo. Ninguna región puede
-  quedarse coja de un lado por descuido.
-- **Dos pasadas para el contorno.** La primera dibuja las piezas con un trazo grueso del color del
-  borde —eso da la unión dilatada—, la segunda las rellena encima y tapa el interior. Sin esto se
-  veía la costura de cada primitiva y el cuerpo parecía un muñeco articulado de juguete.
-- **El trazo no escala** (`vector-effect:non-scaling-stroke`). Así un mismo grosor sirve para el
-  cuerpo (viewBox 46×100) y para el busto (50×64), y el reborde pesa proporcionalmente más a 46 px,
-  que es justo donde hace falta.
+Desde v48 (HU-82) el cuerpo va **músculo a músculo**, de hombre o de mujer (Ajustes → Cuerpo). El de antes
+eran elipses y rectángulos, y el usuario lo dijo sin rodeos: «ese muñequito es feísimo».
 
-**Dos trampas que costaron una tarde cada una, y que no se ven mirando:**
-
-1. **`<clipPath>` ignora los `<g>` en silencio.** Solo admite formas, `<text>` y `<use>`. El espejo
-   estaba envuelto en un grupo, así que el recorte se quedaba sin medio cuerpo y **todas** las
-   regiones simétricas salían cojas de un lado. En el DOM se veía perfecto —los dos rectángulos
-   ahí, azules, en su sitio— y solo lo cazó muestrear los píxeles del render. El espejo va forma a
-   forma, componiendo el `transform`.
-2. **Un `id` de recorte fijo colisiona.** Con catorce mapas en una lista, todos los `url(#…)`
-   resolvían al primer `clipPath` del documento. Lleva contador.
+- **Tampoco lo dibujamos nosotros.** Los dos cuerpos, de frente y de espalda, son de
+  [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT, crédito en Ajustes
+  y en `LICENSE`). Solo se agruparon los trazos por zona de la app, se partió el hombro en frontal y lateral y se
+  redondeó a entero arrastrando el resto (redondear cada tramo por su cuenta deforma el contorno).
+- **Los trazos viven en `anatomia.js`** (59 KB, 23 comprimidos), que se pide después de pintar Inicio y va en
+  `ASSETS`. Cada músculo es una ruta con su `id`, una sola vez en la página, y cada mapa la trae con `<use>`: un mapa
+  pintado antes de que lleguen aparece solo al llegar, sin repintar nada. Si cambia una ruta, cambia el nombre del archivo.
+- **`MAPA` solo decide qué se enciende**, con una clase; el color es del CSS.
+- **De cerca en la lista.** A 46 px el cuerpo entero deja el músculo en 3 px: se recorta al torso, al muslo, a la
+  pierna, a la cara o al cuello, si todo lo encendido cabe en el mismo recorte. Si no, cuerpo entero.
+- **`cuerpoCalor({musculo: 0..1})`** pinta frente y espalda con cuatro tonos, para Progreso.
 
 ### Las regiones
 
-22 en el cuerpo y 9 en el busto. El vocabulario es **a propósito más grueso que el de `MUSC`**,
+25 en el cuerpo (contando las que se ven por los dos lados) y 9 en el busto. El vocabulario es **a propósito más grueso que el de `MUSC`**,
 que separa las tres cabezas del deltoides: `MUSC` alimenta el gráfico de series por músculo y
 cubre solo el trabajo con carga; `ZONAS` alimenta un dibujo de 46 px y cubre los 91. **Ninguno se
 deriva del otro**, y si algún día se intenta fundirlos el que se corrompe es el gráfico. Viven a
 1.500 líneas de distancia justamente por eso.
 
-- *Frente:* `cuello trapecio_cuello delt_lateral delt_anterior pecho biceps antebrazo core
+- *Frente:* `cuello trapecio_cuello delt_lateral delt_anterior pecho biceps triceps antebrazo core
   flexor_cadera cuadriceps aductores gemelo`
 - *Espalda:* `cuello trapecio_cuello delt_posterior espalda triceps antebrazo lumbar gluteo
-  isquios gemelo`
+  aductores isquios gemelo`
 - *Busto:* `cervical_post cervical_ant cervical_lat trapecio_sup elevador mandibula platisma
   lengua rostro`
 
@@ -3812,17 +3831,11 @@ Un mapa de zona no distingue «lo fortalece» de «lo estira», y no le hace fal
 
 ### El busto, de perfil
 
-Los 12 ejercicios de cuello y cara usan una segunda silueta: cabeza, cuello y hombros **de
-perfil**. La primera versión estaba mal y se rehízo en v33: la cabeza se comía el 48 % del dibujo
-y los hombros, de 45 unidades en un marco de 64, leían como una colina. Ahora la cabeza es el 42 %
-y los hombros llegan de borde a borde, que es lo que los hace leer como hombros. Con ellos se
-rehicieron cuatro regiones que estaban mal apoyadas: el trapecio era una cúpula que tapaba el
-busto y pasó a ser una banda por el filo del hombro; el elevador bajaba por fuera y ahora va por
-dentro; la mandíbula flotaba y ahora se apoya en el filo real de la cara; y el rostro desbordaba
-el perfil. Las tres bandas del cuello se ensancharon a 7 unidades porque con 6 quedaban en
-astillas de un píxel a 46 px. No es un capricho. Es la única vista donde se leen a la vez la nuca, la garganta, la
-mandíbula y —para `mewing_lengua`— la lengua contra el paladar, que de frente sencillamente no
-existe. Sin ojos: la mandíbula no inquieta, los ojos sí.
+Los 12 ejercicios de cuello y cara usan una cabeza **de perfil**. Es la única vista donde se leen a la vez la nuca,
+la garganta, la mandíbula y —para `mewing_lengua`— la lengua contra el paladar, que de frente no existe. Esta sí es
+dibujo propio, porque ningún paquete la trae; en v48 se rehízo con el mismo estilo que el cuerpo: esternocleidomastoideo,
+esplenio, elevador, trapecio, masetero y temporal, y los de la cara, cada uno con su forma. El platisma y la lengua
+están encima o dentro de otros, así que solo se dibujan cuando son lo que se trabaja.
 
 Esto resuelve además lo que el sistema anterior admitía por escrito como irresoluble («son gestos
 DENTRO de la cara, que este maniquí no tiene»): un mapa **sí** puede señalar la zona de un gesto
@@ -3830,23 +3843,23 @@ que no puede representar.
 
 ### La tinta
 
-Tres tonos y ni uno más, en cuatro reglas de CSS:
-
 | | Color |
 |---|---|
-| Silueta | relleno `--diagram-line`, contorno `--diagram-ink-far` |
-| Zona **primaria** | `--diagram-hi` |
-| Zona **secundaria** | `--diagram-hi` al 45 % |
+| Piel (la silueta) | `--map-piel` |
+| Músculo en reposo | `--map-musculo` |
+| Zona **primaria** | `--diagram-hi`, a 3:1 o más del reposo |
+| Zona **secundaria** | `--map-ayuda` |
+| Intensidad, de menos a más | `--map-c1` … `--map-c4` |
 
-**Qué región se enciende lo decide el JS** —solo emite las encendidas—; el CSS solo pone color.
-Por eso cambiar de tema no toca una línea de JavaScript.
+**Qué región se enciende lo decide el JS**; el CSS solo pone color. Por eso cambiar de tema no toca una línea de
+JavaScript.
 
 ### Los tres tamaños
 
 | Sitio | Qué se pinta |
 |---|---|
-| **46 px**, filas | Una sola vista, sin secundarias: dos tonos en 36 px útiles no se distinguen |
-| **76 px**, fila «siguiente» | Una sola vista, con secundarias |
+| **46 px**, filas | Una sola vista, de cerca, sin secundarias: dos tonos en 36 px útiles no se distinguen |
+| **76 px**, fila «siguiente» | Una sola vista, de cerca si todo cabe, con secundarias |
 | **172 px**, «Cómo se hace» | **Las dos vistas**, con la zona, las secundarias y el aparato a la izquierda |
 
 Las dos vistas solo caben a 172 px: en una caja de 76 con su relleno, un viewBox de 102 de ancho
@@ -3954,6 +3967,8 @@ Las coordenadas van redondeadas a entero: con `viewBox` de 512 pintado a 150 px,
 No hay taller ni validador aparte: no hay posturas que validar, porque no las escribimos nosotros.
 Lo que sí se comprueba, y se hizo:
 
+0. **Desde v48, en `tests/pruebas_cuerpo.js`:** midiendo lo que pinta el navegador, que cada zona exista y sea simétrica en
+   los dos cuerpos y que cada ejercicio enseñe su músculo dentro del encuadre en los cuatro tamaños.
 1. **Cobertura del mapa**, por consola: que los 91 ids de `EX` tengan registro en `ZONAS`, que toda
    región citada exista, que toda región tenga nombre en `ZNAME`, que todo `eq` tenga icono, y que
    los 273 SVG (91 × tres tamaños) se generen sin lanzar. Salió 91/91.
