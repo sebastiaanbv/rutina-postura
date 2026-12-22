@@ -294,7 +294,7 @@
   escenario("Curvas · 3 meses, 1 año o todo (HU-48)",F.dueno,()=>{
     const PB="press_banca_db",NOM=["3 m","1 año","Todo"],caja=(app,s)=>app.$(s),
       bot=(app,s)=>app.$$(s+" .rango .mchip"),marcado=(app,s)=>bot(app,s).map(b=>b.getAttribute("aria-pressed")).join(),
-      puntos=(app,s)=>app.$$(s+' svg[aria-label="Curva de evolución"] polyline').map(p=>p.getAttribute("points").trim().split(/\s+/).length)[0]||0,
+      puntos=(app,s)=>app.$$(s+' svg[aria-label^="Curva de evolución"] polyline').map(p=>p.getAttribute("points").trim().split(/\s+/).length)[0]||0,
       fechas=(app,s)=>app.$$(s+" svg text").slice(-2).map(txt),dia=n=>{const p=F.fecha(n).split("-");return +p[2]+"/"+(+p[1])+(p[0]===F.fecha(0).slice(0,4)?"":"/"+p[0].slice(2));},
       L=()=>({[PB]:[reg(500,[14,10]),reg(200,[16,10]),reg(150,[18,10]),reg(40,[20,10]),reg(20,[21,10]),reg(2,[22,10])]});
     const pesos=l=>l.map(([n,kg])=>({date:F.fecha(n),kg:kg}));
