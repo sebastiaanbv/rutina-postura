@@ -108,7 +108,7 @@
       /* y si el excluido es el jalon, el remo sigue en el suyo y no se repite nada */
       siembra(app,D,lista("jalon_pecho"));const d=ids(app,T);expect(d.filter(x=>x===RM)).toHaveLength(1);expect(d).not.toContain("jalon_pecho");expect(new Set(d).size).toBe(d.length);
       /* un ejercicio propio borrado: vuelve el original, y si esta excluido, no */
-      const P=()=>Object.assign(F.dueno(),{rp_custom:{c_uno:{name:"Remo de prueba",type:"reps",load:true,sets:3,reps:10,del:true}},rp_swaps:{[T]:{[RM]:"c_uno"}}});
+      const P=()=>Object.assign(F.dueno(),{rp_custom:Object.assign(F.dueno().rp_custom,{c_uno:{name:"Remo de prueba",type:"reps",load:true,sets:3,reps:10,del:true}}),rp_swaps:{[T]:{[RM]:"c_uno"}}});
       siembra(app,P);expect(ids(app,T)).toContain(RM);siembra(app,P,lista(RM));expect(ids(app,T)).toEqual(l.map(x=>x===RM?RP:x));app.reiniciarMemoria();});
     test("la alternativa de un excluido nunca es la de otro hueco, ni hoy ni en el programa: se mire como se mire, cada hueco sale o queda oculto",app=>{
       siembra(app,F.dueno);const R=app.ev("ROUTINES");let n=0;
