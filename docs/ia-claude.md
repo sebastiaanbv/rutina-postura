@@ -96,7 +96,10 @@ documento dice Opus 5.5 o Sonnet 5.5, vale igual para los 5.6. El dictado de ser
 con Opus 5.6 a esfuerzo `low`, del orden de un céntimo por dictado; su peor caso (8.000 de salida,
 unos 2.500 de entrada con la lista y el esquema) es de unos $0,17. Los validadores de mismo músculo,
 equipo disponible y número de series no tienen uso en el dictado: se escriben con la primera
-historia que proponga cambios de ejercicio o de series.
+historia que proponga cambios de ejercicio o de series. Con ella vuelven también «No proponer»
+(la fila de Ajustes que elegía ejercicios a evitar) y el filtro de lo que tiene molestias
+repetidas, que se quitaron porque registrar lo ya hecho no debe impedirlo. Lo que alguien hubiera
+guardado en `rp_prefs.evitar` sigue en sus datos y en la copia: nada lo borra.
 
 Para gastar los $100 con Opus 5.5 habría que usar el asistente unas **31 veces más** de lo previsto.
 Aun así, el gasto se limita por tres lados: un tope por llamada (tamaño máximo de respuesta), un

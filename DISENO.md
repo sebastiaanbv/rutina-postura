@@ -341,8 +341,8 @@ mes con lo gastado.
   con `--primary-ink`, §2) y con su rótulo. No hay color nuevo.
 - **Voz (§11).** Cada error dice qué pasó y qué hacer, nunca con el contenido del error: sin red,
   tiempo agotado, clave que no funciona, sin saldo, límite de gasto de la cuenta, demasiadas
-  peticiones, modelo que la clave no ve, petición no aceptada (con Opus 5.6, la retención de datos y
-  el cambio de modelo a mano), servicio caído, rechazo, respuesta no válida o cortada, tope del mes y
+  peticiones, modelo que la clave no ve, petición no aceptada (con Opus 5.6 y si el error lo dice, la
+  retención de datos y el cambio de modelo a mano), servicio caído, rechazo, respuesta no válida o cortada, tope del mes y
   cancelado. Lo que la persona escribió no se pierde nunca.
 - **Estados.** Apagado (falta la clave o el permiso), en pausa (tope del mes), sin conexión y listo.
   Durante una llamada, «Pensando…» con «Cancelar». Lo que propone se confirma siempre: nada se
@@ -623,36 +623,35 @@ pedir y validar. Cómo se ve, en §8 «Asistente».
 Lo que el asistente puede nombrar, y los validadores comunes (HU-06b). Que el asistente solo use
 ejercicios que esa persona ya puede hacer no se le pide al modelo: lo comprueba el código.
 
-- **`permitidos(primera)`.** Las rutinas del teléfono son las del plan o con sesiones en las últimas
+- **`iaCandidatos(primera)`.** Las rutinas del teléfono son las del plan o con sesiones en las últimas
   8 semanas, en el orden de la pantalla; sin ninguna, las del objetivo (salud: las de casa; masa: las
   demás). De cada una entra lo que se hace, ya con los cambios aplicados, sus cambios declarados, sus
   opcionales y lo agregado por la persona (`rp_extras`, también sus ejercicios propios no borrados).
-  Salen los de «No proponer» y los que tienen 2 molestias o más en 28 días, la misma regla con la que
-  `todayTarget` dice «plantéate cambiarlo por otro». Con `primera`, los de esa rutina van delante.
+  Con `primera`, los de esa rutina van delante. Para apuntar lo ya hecho no se quita nada: ni
+  «No proponer» ni las molestias lo impiden.
   Las restricciones del perfil nunca salen en claro: solo sale lo permitido.
-- **Validadores en código.** `iaMotivoId` (en el catálogo, en las rutinas, fuera de «No proponer»),
+- **Validadores en código.** `iaMotivoId` (en el catálogo y en las rutinas),
   `iaValidaSerie` (peso de 0 a 500 kg, reps enteras de 1 a 100, segundos de 1 a 3600 y reserva de 0
   a 10, cada uno solo donde aplica según `iaMedida`: peso, reps o tiempo; lo que no aplica sale a
-  `null`). Con `registrar`, para apuntar lo ya hecho, ni «No proponer» ni las molestias lo impiden;
-  con `huecos`, lo que falta sale a `null` para completarlo y lo que no cuadra sigue fuera. Los de
+  `null`). Con `huecos`, lo que falta sale a `null` para completarlo y lo que no cuadra sigue fuera. Los de
   mismo músculo, equipo y número de series se escriben con la historia que proponga cambios: hoy
   nada los usaría (`docs/ia-claude.md`).
   `detectarDolor` busca raíces de dolor sin tildes, en código y por exceso, y trae su línea fija de
   consulta (`IA_CONSULTA`). Cada rechazo lleva su motivo en palabras, para enseñarlo.
-- **«No proponer»** en Ajustes → Asistente: «Elegir ejercicios» abre la hoja de siempre con los de las
-  rutinas del teléfono, y cada toque guarda. Vive en `rp_prefs.evitar`, un campo de una clave que ya
-  existía, así que entra en la copia de seguridad sin tocar exportar ni importar; sin ninguno, el
-  campo desaparece. Nunca se envía.
+- **«No proponer»** ya no sale en Ajustes: el dictado no lo usa y la fila prometía algo que no
+  hacía. Vuelve, con el filtro de las molestias repetidas, en la historia que proponga cambios
+  (`docs/ia-claude.md`). Lo que alguien guardó en `rp_prefs.evitar` se queda: las demás preferencias
+  reescriben `rp_prefs` entero y lo conservan, y entra en la copia de seguridad. Nunca se envía.
 - **Decisión de producto:** los rangos son de lo posible, no de lo sensato: cazan un «900 kilos» mal
   oído, no juzgan a nadie. 0 kg vale, como a mano («sin peso»). La reserva se guarda como en el
   guiado, de 0 a 3 (3 es «3+»), y en pantalla se dice como allí: «cuántas más podías».
 - **Pruebas** en `tests/pruebas_asistente.js`, escenario «ejercicios permitidos y validadores»: los
   ids salen del catálogo y de las rutinas del teléfono, con sus cambios, opcionales y agregados, y no
-  los de casa en el teléfono del gimnasio; «No proponer» y 2 molestias en 28 días los quitan, una sola
-  o viejas no; las rutinas del objetivo sin plan; la rutina de hoy delante; un id inventado, de otra
-  rutina o en «No proponer», con su motivo; cada rango por arriba y por abajo, con decimales y como
-  texto, y 0 kg; registrar sin el filtro y con huecos; `detectarDolor`; y
-  «No proponer» editado en Ajustes, en la copia y de vuelta al importarla.
+  los de casa en el teléfono del gimnasio; «No proponer» y 2 molestias en 28 días no quitan nada; las
+  rutinas del objetivo sin plan; la rutina de hoy delante; un id inventado o de otra rutina, con su
+  motivo, y el de «No proponer» válido; cada rango por arriba y por abajo, con decimales y como
+  texto, y 0 kg; con huecos; `detectarDolor`; y «No proponer» fuera de Ajustes, conservado al cambiar
+  otra preferencia, en la copia y de vuelta al importarla.
 
 Registrar series dictándolas (HU-06i). Para cuando no se puede apuntar a mano: se dice «press de
 banca, tres series de 10 con 40 kilos, y en la última podía hacer 1 más» y queda registrado como si se hubiera hecho
@@ -675,9 +674,13 @@ desde el guiado.
   marcada como guardada y, al cerrarse, la rutina no recibe toques durante `SERIE_MS`, como el
   guiado tras «Registrar serie». Todo se vuelve a validar, porque la persona pudo cambiarlo; si algo
   no vale, ninguna serie se guarda, la fila se nombra y el aviso se desplaza a la vista con el foco.
-  Lo que no está en la rutina lo dice su fila («al guardar se agrega») y se agrega antes, por
-  `agregaExtra`, el mismo camino de «Agregar ejercicio»: sale en la lista y, al finalizar, en
-  `rp_logs` y en el historial. Con otra rutina a medias
+  La revisión se titula «Revisa y guarda», que cabe a 320 px, y cada cambio de fase (escribir,
+  revisar, elegir ejercicio) abre la hoja desde arriba: tras un error, la revisión abría desplazada y
+  tapaba la serie 1. Lo que no está en la rutina lo dice su fila («al guardar se agrega») y se agrega
+  por `agregaExtra`, el mismo camino de «Agregar ejercicio»: sale en la lista y, al finalizar, en
+  `rp_logs` y en el historial. Se agrega después de las series y solo si cupieron, para que un
+  teléfono lleno no deje un ejercicio agregado sin series; si lo único que no cabe es agregarlo, el
+  aviso dice que las series sí se guardaron. Con otra rutina a medias
   hoy no se toca nada (HU-63); una sesión de otro día se cierra con su fecha y la de hoy se une con la
   memoria, como al entrar al guiado. Cada serie va por `apuntaSerie`, el núcleo que ahora comparte con
   `logSet`: memoria, `rp_session`, récords y, con ellos, progreso, historial y «Deshacer». Un
@@ -688,9 +691,10 @@ desde el guiado.
 - **Errores.** Sin red, tiempo agotado, clave, saldo, límite de gasto de la cuenta (el 429
   `enforced_spend_limit_reached`), demasiadas peticiones, modelo que la clave no ve (404), petición
   no aceptada (400), servicio, rechazo, salida no válida o cortada y tope: cada uno con su mensaje, y
-  el texto sigue en el campo para reintentar. El 400 de Opus 5.6 dice que la cuenta puede necesitar
-  guardar los datos 30 días y ofrece, en la misma hoja, «Usar Sonnet 5.6» o «Usar Haiku 5.5», que no
-  lo piden. «Probar clave» dice si el modelo elegido está entre los de la clave, y nada si la lista
+  el texto sigue en el campo para reintentar. El 400 no trae código propio: se mira lo que dice, sin
+  enseñarlo. Si habla de saldo, el de saldo; si es de Opus 5.6 y habla de retención, que la cuenta
+  puede necesitar guardar los datos 30 días, con «Usar Sonnet 5.6» o «Usar Haiku 5.5», que no lo
+  piden, en la misma hoja; cualquier otro, petición no aceptada. «Probar clave» dice si el modelo elegido está entre los de la clave, y nada si la lista
   sigue en otra página. «Cancelar»
   mientras piensa corta la petición, y una respuesta que llega tarde, o con la hoja ya cerrada, no
   cuenta. Lo gastado se cobra aunque se descarte. Cerrar la hoja sin guardar tampoco pierde lo
@@ -699,7 +703,8 @@ desde el guiado.
 - **Decisión de producto:** el botón va en la pantalla de la rutina y no en el guiado: allí ya se
   ven las series del día, y el guiado sigue igual para quien registra a mano. Con voz, «Hablar» es
   el botón principal; sin ella, «Entender lo dictado», y el micrófono del teclado hace lo mismo en el
-  campo. En pantalla, ni «RIR» ni «tokens»: «cuántas más podías», como el resto de la app.
+  campo. En pantalla, ni «RIR» ni «tokens»: «podías 1 más», como el resto de la app, y sin un punto
+  delante que, a 320 px, quedaba suelto al principio de la línea.
 - **Pruebas** en `tests/pruebas_asistente.js`, escenario «dictar series»: el botón solo con el
   asistente disponible, y con la red; lo que se envía, entero (sistema, lista exacta y en su orden,
   enum, texto y unidad, 8000 de tope), con lo vetado y lo que tiene molestias pero sin decirlo, sin
@@ -709,14 +714,18 @@ desde el guiado.
   series de antes se conservan; lo corregido manda y lo que no vale no deja guardar; otra rutina a
   medias; ids inventados o de fuera y cifras imposibles a «No entendí», y lo vetado registrado; lo que
   falta, en blanco y con el aviso enfocado; 0 kg; el doble toque; uno de otra rutina agregado y en
-  `rp_logs` e historial al finalizar; el teléfono lleno; el 400 de Opus 5.6 con el cambio de modelo;
+  `rp_logs` e historial al finalizar; el teléfono lleno, sin agregar nada sin sus series y con el aviso
+  de series guardadas si solo falla agregar; el 400 de retención con el cambio de modelo, y el de
+  saldo u otro sin culpar a la retención ni enseñar el texto; la hoja arriba al cambiar de fase;
   «Borrar todo» y lo escrito; el texto del
   modelo escapado; sin ninguna serie; cada `stop_reason`, la red y el servicio con el texto intacto;
   cancelar y cerrar mientras piensa; lo escrito vuelve tras cerrar sin guardar y no se escribe en
   ningún sitio; el gasto y el tope; la línea de dolor; la voz (`es-CO`, el texto
   corregible y sin reconocimiento o con error). En `pruebas_letra.js`, el recorrido a 320, 375 y
-  430 px y al 100 y 130 % pasa también por Ajustes con el asistente, «No proponer» y la hoja de
-  dictar con un aviso, revisando y eligiendo ejercicio.
+  430 px y al 100 y 130 % pasa también por Ajustes con el asistente y la hoja de dictar con un
+  aviso, revisando y eligiendo ejercicio. La prueba de «lo mismo que a mano» espera a que pase el
+  candado de `SERIE_MS` antes de la segunda serie: el descanso entra a los 300 ms justos, el reloj a
+  veces marca 299,9 y la app la descartaba con razón una de cada tres veces en CI.
 
 #### Sprint 3 · Experiencia de uso
 

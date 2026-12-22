@@ -4606,9 +4606,13 @@ function iaTraduce(e,A,modelo){if(e instanceof IaError)return e;
   /* el 429 del tope de gasto de la cuenta no se arregla esperando un minuto */
   if(es("RateLimitError"))return new IaError(/spend_limit_reached$/.test(String(e.errorCode||""))?"gastocuenta":"limite");
   if(es("NotFoundError"))return new IaError("modelo");
-  /* Opus 5.6 responde 400 a toda peticion si la cuenta no guarda los datos 30
-     dias; Sonnet 5.6 y Haiku 5.5 no lo piden. La API no da un codigo propio */
-  if(es("BadRequestError"))return new IaError(modelo==="claude-opus-5-6"?"retencion":"peticion");
+  /* el 400 no trae codigo propio: se mira lo que dice, sin ensenarlo. Opus
+     5.6 lo da si la cuenta no guarda los datos 30 dias (Sonnet 5.6 y Haiku
+     5.5 no lo piden), y la API, con el saldo agotado */
+  if(es("BadRequestError")){const t=String(e.apiMessage||e.message||"");
+    if(/credit balance/i.test(t))return new IaError("saldo");
+    if(modelo==="claude-opus-5-6"&&/retention/i.test(t))return new IaError("retencion");
+    return new IaError("peticion");}
   if(es("APIError"))return new IaError(e.status===402?"saldo":"servicio");
   return new IaError(iaEnLinea()?"servicio":"sinred");}
 /* el SDK se baja solo la primera vez que se usa, y sw.js lo guarda. Las
@@ -4682,8 +4686,7 @@ function iaAjustesHTML(){const k=iaClave(),a=iaAjustes(),g=iaGasto(),tope=iaTope
         `<button class="minibtn${id===mod?" on":""}" onclick="iaElegirModelo('${id}')" aria-pressed="${id===mod}">${M[id].nombre}</button>`).join("")}</div></div>
     <div class="field"><div class="fl">Tope de gasto del mes</div>
       <div class="fh">Este mes: ${iaUSD(g.usd)} de ${iaUSD(tope)} · ${g.llamadas||0} ${plural(g.llamadas||0,"llamada","llamadas")}. Al llegar al tope, el asistente se apaga hasta el mes que viene. Es orientativo: la cifra que vale es la de la Consola.</div>
-      <div class="bwrow"><input id="iaTopeIn" inputmode="decimal" value="${esc(String(tope).replace(".",","))}" aria-label="Tope de gasto del mes en dólares"><button class="minibtn" onclick="iaGuardarTope()">Guardar</button></div></div>
-    ${iaEvitarHTML()}`;}
+      <div class="bwrow"><input id="iaTopeIn" inputmode="decimal" value="${esc(String(tope).replace(".",","))}" aria-label="Tope de gasto del mes en dólares"><button class="minibtn" onclick="iaGuardarTope()">Guardar</button></div></div>`;}
 function iaGuardarClave(){const el=$("iaClaveIn"),v=el?el.value.trim():"";
   if(!/^\S{20,}$/.test(v)){toast("Eso no parece una clave de API: pégala entera.");return;}
   try{localStorage.setItem("ia_clave",v);}catch(e){avisoLleno();return;}
@@ -4717,9 +4720,9 @@ function iaGuardarTope(){const el=$("iaTopeIn"),t=String(el?el.value:"").trim().
 /* ---- HU-06b: ejercicios permitidos y validadores comunes ----
    Las restricciones del perfil no son un dato: estan dentro del diseno de las
    rutinas (que ejercicios trae cada una y que cambios admite). Lo que el
-   asistente puede nombrar sale de ahi, menos "No proponer" y lo que tiene
-   molestia repetida. La lista va como enum en el esquema y aun asi todo id se
-   vuelve a comprobar en codigo: el esquema es la primera barrera, no la unica.
+   asistente puede nombrar sale de ahi. La lista va como enum en el esquema y
+   aun asi todo id se vuelve a comprobar en codigo: el esquema es la primera
+   barrera, no la unica.
    Las restricciones nunca salen en claro: solo sale lo permitido. */
 const IA_CASA=(GROUPS.find(g=>/^Casa/.test(g.title))||{keys:[]}).keys;
 /* las del plan o con sesiones en las ultimas 8 semanas, en el orden de la
@@ -4743,17 +4746,10 @@ function iaEjerciciosDe(ks){const out=[],visto={},mete=id=>{if(!id||visto[id])re
 function iaCandidatos(primera){let ks=rutinasDelTelefono();
   if(primera&&ROUTINES[primera])ks=[primera].concat(ks.filter(k=>k!==primera));
   return iaEjerciciosDe(ks);}
-function iaEvitar(){const v=loadPrefs().evitar;return Array.isArray(v)?v.filter(x=>typeof x==="string"):[];}
-/* la misma regla con la que todayTarget propone cambiarlo por otro */
-function iaMolestiaRepetida(id){const lim=dOffset(28);return (loadPain()[id]||[]).filter(d=>d>=lim).length>=2;}
-function permitidos(primera){const ev=iaEvitar();return iaCandidatos(primera).filter(id=>ev.indexOf(id)<0&&!iaMolestiaRepetida(id));}
-/* por que un id no vale, o null si vale. registrar: apuntar lo ya hecho, que
-   no se impide por «No proponer» ni por molestias (la lista va sin ese filtro) */
-function iaMotivoId(id,perm,registrar){if(typeof id!=="string"||!EX[id]||EX[id].del)return "no está en el catálogo";
-  if(registrar)return (perm||iaCandidatos()).indexOf(id)<0?"no está en tus rutinas":null;
-  if(iaEvitar().indexOf(id)>=0)return "está en «No proponer»";
-  if((perm||permitidos()).indexOf(id)<0)return "no está en tus rutinas o tiene molestias repetidas";
-  return null;}
+/* por que un id no vale, o null si vale. Apuntar lo ya hecho no lo impiden
+   las molestias: la advertencia de dolor va aparte (detectarDolor) */
+function iaMotivoId(id,perm){if(typeof id!=="string"||!EX[id]||EX[id].del)return "no está en el catálogo";
+  return (perm||iaCandidatos()).indexOf(id)<0?"no está en tus rutinas":null;}
 function iaEnRango(v,min,max,entero){return typeof v==="number"&&isFinite(v)&&v>=min&&v<=max&&(!entero||Math.floor(v)===v);}
 /* como se registra cada uno: con peso y reps, solo reps o por tiempo */
 function iaMedida(id){const e=EX[id]||{};
@@ -4762,11 +4758,11 @@ function iaMedida(id){const e=EX[id]||{};
 const IA_RANGOS={peso:[0,500],reps:[1,100],segundos:[1,3600],rir:[0,10]};
 /* una serie {ejercicio_id, peso_kg, reps, segundos, rir} -> {serie} con null
    en lo que no aplica, o {motivo}. 0 kg vale, como a mano ("sin peso"). La
-   reserva se guarda como en el guiado, de 0 a 3 (3 es "3+"). op.registrar: ver
-   iaMotivoId; op.huecos: lo que falta sale a null en {serie, falta} para
+   reserva se guarda como en el guiado, de 0 a 3 (3 es "3+"). op.huecos: lo
+   que falta sale a null en {serie, falta} para
    completarlo al revisar, y lo que no cuadra sigue siendo un motivo */
 function iaValidaSerie(s,perm,op){op=op||{};if(!s||typeof s!=="object")return {motivo:"no es una serie"};
-  const id=s.ejercicio_id,m=iaMotivoId(id,perm,op.registrar);if(m)return {motivo:m};
+  const id=s.ejercicio_id,m=iaMotivoId(id,perm);if(m)return {motivo:m};
   const med=iaMedida(id),R=IA_RANGOS,o={ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},falta=[];
   const campo=(k,rg,ent,sin)=>{const v=s[k];if(v==null){falta.push(sin);return true;}
     if(!iaEnRango(v,rg[0],rg[1],ent))return false;o[k]=k==="peso_kg"?Math.round(v*100)/100:v;return true;};
@@ -4782,21 +4778,6 @@ const IA_DOLOR=["dolor","doli","duel","molest","lesion","pinchazo","tiron","esgu
 const IA_CONSULTA="Si el dolor sigue o va a más, consulta con un profesional de la salud.";
 function detectarDolor(t){const s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   return IA_DOLOR.some(r=>s.indexOf(r)>=0);}
-/* "No proponer" (rp_prefs.evitar): entra en la copia de seguridad y no se envia */
-function iaEvitarHTML(){const ev=iaEvitar();
-  return `<div class="field"><div class="fl">No proponer</div>
-      <div class="fh">Ejercicios que el asistente no debe usar contigo. Esta lista va en la copia de seguridad y nunca se envía.</div>
-      ${ev.length?`<div class="fh" style="margin-top:6px"><b>${ev.map(id=>esc((EX[id]||{}).name||id)).join(" · ")}</b></div>`:""}
-      <button class="minibtn" onclick="iaAbrirEvitar()">Elegir ejercicios${ev.length?" · "+ev.length:""}</button></div>`;}
-function iaAbrirEvitar(){pushHist({ov:"plan"});$("planTitle").textContent="No proponer";iaPintaEvitar();$("planov").classList.add("show");}
-function iaPintaEvitar(){const ev=iaEvitar(),ids=iaCandidatos().concat(ev.filter(id=>EX[id])).filter((x,i,a)=>a.indexOf(x)===i);
-  $("planBody").innerHTML=`<div class="finempty">Toca los que el asistente no debe usar contigo. Se guarda al tocar.</div>`
-    +ids.map(id=>{const on=ev.indexOf(id)>=0;
-      return `<div class="planopt${on?" sel":""}" onclick="iaToggleEvitar('${id}')" role="checkbox" aria-checked="${on}" tabindex="0" data-id="${id}"><div class="em">${ic(on?"close":"check")}</div><div style="flex:1;min-width:0">${esc(EX[id].name)}</div></div>`;}).join("")
-    +`<button class="btn sec" onclick="closePlan()">Listo</button>`;}
-function iaToggleEvitar(id){const p=loadPrefs(),ev=iaEvitar(),i=ev.indexOf(id);if(i<0)ev.push(id);else ev.splice(i,1);
-  if(ev.length)p.evitar=ev;else delete p.evitar;jset("rp_prefs",p);iaPintaEvitar();
-  if($("settings").classList.contains("active"))renderSettings();}
 /* ---- HU-06i: registrar series dictandolas ----
    Para cuando no se puede registrar a mano. Se dicta (Web Speech API) o se
    escribe (el microfono del teclado sirve igual) y se envia SOLO: el texto,
@@ -4857,13 +4838,16 @@ function iaAlCerrar(){const d=iaD;iaD=null;if(!d)return;d.n++;iaCierreT=performa
   if(d.rec)try{d.rec.abort();}catch(e){}}
 const IA_SIN_MICRO="No se pudo usar el micrófono. Escribe aquí o usa el micrófono del teclado.";
 function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
+  /* otra fase, desde arriba: tras un error, la revision abria desplazada y
+     tapaba la serie 1 */
+  const vista=d.fase+"|"+d.elige,arriba=d.vista!==vista;d.vista=vista;
   const err=d.error?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(d.error)}</div>`:"";
   if(d.fase==="confirmar"&&d.elige!=null){const f=d.filas[d.elige]||{};
     $("iaTitle").textContent="Ejercicio de la serie "+(d.elige+1);
     h=d.perm.map(x=>`<div class="planopt${x===f.ejercicio_id?" sel":""}" onclick="iaEligeEj('${x}')" role="button" tabindex="0" data-id="${x}"><div style="flex:1;min-width:0">${esc(EX[x].name)}</div></div>`).join("")
       +`<button class="btn sec" onclick="iaEligeEj(null)">Volver</button>`;}
   else if(d.fase==="confirmar"){const n=d.filas.length;
-    $("iaTitle").textContent="Revisa antes de guardar";
+    $("iaTitle").textContent="Revisa y guarda";
     h=(d.dolor?`<div class="caveatbox" role="note">${ic("alert","xs")} ${esc(IA_CONSULTA)}</div>`:"")
       +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente: esto es lo que entendió. Corrige lo que haga falta.</div>`
       +err+`<div>${d.filas.map(iaFilaHTML).join("")}</div>`
@@ -4884,7 +4868,8 @@ function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
       +(pens?`<div class="qwhy" role="status">${ic("bulb","xs")} Pensando…</div><button class="btn sec" onclick="iaCancelarPeticion()">Cancelar</button>`
             :`<button class="btn${voz?" sec":""}" onclick="iaEnviar()">${ic("check","sm")} Entender lo dictado</button><button class="btn sec" onclick="iaCerrar()">Cancelar</button>`)
       +`<div class="fh">Se envía solo este texto, la lista de tus ejercicios y la unidad de peso.</div>`;}
-  b.innerHTML=h;}
+  b.innerHTML=h;
+  if(arriba){b.scrollTop=0;const c=b.closest(".ovcard");if(c)c.scrollTop=0;}}
 /* el aviso de un error al guardar puede quedar arriba, fuera de la vista */
 function iaMuestraAviso(){const a=$("iaBody").querySelector("[role=alert]");if(!a)return;
   a.setAttribute("tabindex","-1");try{a.scrollIntoView({block:"center"});}catch(e){}a.focus({preventScroll:true});}
@@ -4902,7 +4887,7 @@ function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,fuera=ef
       <button class="minibtn" onclick="iaElegirEj(${i})" aria-label="Cambiar el ejercicio de la serie ${n}">Cambiar</button>
       <span class="del" onclick="iaQuitaFila(${i})" role="button" tabindex="0" aria-label="Quitar la serie ${n}">${ic("close","xs")}</span></div>
     ${fuera?`<div class="fh">No está en esta rutina: al guardar se agrega.</div>`:""}
-    <div class="iafila2">${c}${f.rir!=null?`<span>· podías ${f.rir>=3?"3 o más":f.rir+" más"}</span>`:""}</div></div>`;}
+    <div class="iafila2">${c}${f.rir!=null?`<span>podías ${f.rir>=3?"3 o más":f.rir+" más"}</span>`:""}</div></div>`;}
 function iaCampo(i,k,v){const f=iaD&&iaD.filas[i];if(!f)return;const t=String(v).trim().replace(",",".");
   f[k]=t===""?null:(/^-?\d+(\.\d+)?$/.test(t)?Number(t):NaN);}
 /* cambiar el ejercicio de una serie: la lista de lo permitido, en la misma hoja */
@@ -4919,8 +4904,6 @@ async function iaEnviar(){const d=iaD;if(!d||d.fase==="pensando")return;
   const texto=d.texto.trim();
   if(!texto){d.error="Escribe o dicta lo que hiciste.";iaPinta();return;}
   if(d.rec)try{d.rec.stop();}catch(e){}
-  /* registrar lo ya hecho: sin el filtro de «No proponer» ni de molestias,
-     y la peticion no dice por que esta cada uno */
   d.perm=iaCandidatos(d.k);
   if(!d.perm.length){d.error="No hay ejercicios que el asistente pueda usar contigo.";iaPinta();return;}
   const n=++d.n,ctrl=new AbortController();d.ctrl=ctrl;d.fase="pensando";d.error="";iaPinta();
@@ -4937,7 +4920,7 @@ async function iaEnviar(){const d=iaD;if(!d||d.fase==="pensando")return;
   if(e){d.fase="texto";d.error=iaMensaje(e);}
   else{d.filas=[];d.noEnt=[];
     /* lo que no pasa los validadores va a "No entendi", con su motivo */
-    r.series.forEach(s=>{const v=iaValidaSerie(s,d.perm,{registrar:true,huecos:true});if(v.serie)d.filas.push(v.serie);else d.noEnt.push(iaDescribe(s)+": "+v.motivo);});
+    r.series.forEach(s=>{const v=iaValidaSerie(s,d.perm,{huecos:true});if(v.serie)d.filas.push(v.serie);else d.noEnt.push(iaDescribe(s)+": "+v.motivo);});
     r.no_entendi.forEach(x=>{if(typeof x==="string"&&x.trim())d.noEnt.push(x.trim().slice(0,200));});
     d.noEnt=d.noEnt.slice(0,20);d.dolor=detectarDolor(texto);d.elige=null;d.fase="confirmar";}
   iaPinta();iaRefresca();}
@@ -4963,19 +4946,18 @@ function iaVoz(){const d=iaD,C=iaVozCtor();if(!d||!C||d.fase!=="texto")return;
    escribe si algo no vale. Como al entrar al guiado: con otra rutina a
    medias no se toca (HU-63), una sesion de otro dia se cierra con su fecha y
    se une la de hoy con la memoria antes de anadir. Lo que no esta en la
-   rutina se agrega antes, como desde "Agregar ejercicio": si no, la serie
-   se guardaba pero no salia en la lista */
+   rutina se agrega como desde "Agregar ejercicio" (si no, la serie se
+   guardaba pero no salia en la lista), despues de las series */
 function iaGuardar(){const d=iaD;if(!d||d.guardado||d.fase!=="confirmar"||!d.filas.length)return;
   const ok=[],falla=m=>{d.error=m;iaPinta();iaMuestraAviso();};
   /* de lo que solo se marca como hecho no se guardan cifras: basta el ejercicio */
-  for(let i=0;i<d.filas.length;i++){const f=d.filas[i],reg=iaRegistrable(f.ejercicio_id),m=reg?null:iaMotivoId(f.ejercicio_id,d.perm,true),
-      v=reg?iaValidaSerie(f,d.perm,{registrar:true}):(m?{motivo:m}:{serie:f});
+  for(let i=0;i<d.filas.length;i++){const f=d.filas[i],reg=iaRegistrable(f.ejercicio_id),m=reg?null:iaMotivoId(f.ejercicio_id,d.perm),
+      v=reg?iaValidaSerie(f,d.perm):(m?{motivo:m}:{serie:f});
     if(v.motivo){falla("Revisa la serie "+(i+1)+": "+v.motivo+".");return;}ok.push(v.serie);}
   const k=d.k,o=sessConflict(k);
   if(o){falla("Tienes "+ROUTINES[o].name+" a medias: finalízala antes de guardar aquí. No se ha guardado nada.");return;}
   d.guardado=true;curRoutine=k;let cupo=true;
   const nuevos=ok.map(s=>s.ejercicio_id).filter((id,i,a)=>a.indexOf(id)===i&&effList(k).indexOf(id)<0);
-  nuevos.forEach(id=>{if(!agregaExtra(k,id))cupo=false;});
   const s0=loadSess();if(s0&&s0.date!==today())closeSess();
   joinSessionLog(k,sessActive(k)?loadSess():null);
   const hechos=[];
@@ -4988,9 +4970,14 @@ function iaGuardar(){const d=iaD;if(!d||d.guardado||d.fase!=="confirmar"||!d.fil
   const marca=hechos.filter(id=>!iaRegistrable(id)||((sessLog(k)[id]||[]).length>=(dose(k,id).sets||1)));
   marca.forEach(id=>markCheck(k,id,true));
   if(soloEnMemoria(k)||marca.some(id=>!isChecked(k,id)))cupo=false;
+  /* lo que no esta en la rutina se agrega despues de las series, y solo si
+     cupieron: un fallo de espacio no deja un ejercicio agregado sin series */
+  const sinAgregar=cupo?nuevos.filter(id=>!agregaExtra(k,id)):[];
   openRoutine(k,true);iaCerrar();
   /* sin sitio, el aviso de "No cupo" es el que queda a la vista */
   if(!cupo){avisoLleno();return;}
+  if(sinAgregar.length){toast("Las series se guardaron, pero no cupo agregar "+sinAgregar.map(id=>esc(shortName(id))).join(", ")
+    +" a la rutina. Libera espacio y agrégalo desde «Agregar ejercicio».",7000);return;}
   toast(ic("check","sm")+" "+ok.length+" "+plural(ok.length,"serie guardada","series guardadas")
     +(nuevos.length?" y "+(nuevos.length===1?esc(shortName(nuevos[0]))+" agregado":nuevos.length+" ejercicios agregados")+" a la rutina":""));}
 /* los botones del asistente se muestran u ocultan solos al ir y volver la
