@@ -6,7 +6,7 @@
   const F=Fixtures;
   const K="gym_empuje",PB="press_banca_db",PD="pec_deck",HOY=F.fecha(0),AYER=F.fecha(1);
   /* el guiado de la rutina k abierto en el ejercicio id, con esa semilla */
-  const abre=(app,semilla,k,id)=>{app.reiniciarMemoria();app.sembrar(semilla||F.dueno);
+  const abre=(app,semilla,k,id)=>{app.reiniciarMemoria();app.sembrar(semilla||F.dueno);app.w.mergeCustom();
     app.w.openRoutine(k||K);app.w.startRoutine(id||PB);};
   /* registra la serie de ahora (con w kg y r reps, si llegan) y salta el descanso */
   const registra=async(app,w,r)=>{if(w!=null)app.ev("curW="+w);if(r!=null)app.ev("curReps="+r);

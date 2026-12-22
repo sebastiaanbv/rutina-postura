@@ -46,7 +46,8 @@
       app.w.finish();expect(!!app.$("#guided .done svg.hero")).toBe(true);await ver("Fin de la rutina");
       tab(app,"history");await ver("Calendario");
       app.ev("sordoT=-Infinity");tab(app,"progress");expect(app.activa()).toBe("progress");await ver("Progreso");
-      tab(app,"settings");await ver("Ajustes");
+      for(const q of ["ejercicios","cuerpo"]){app.progreso("resumen");app.$("#pv-"+q).click();await ver("Progreso, "+q);}
+      for(const t of app.ajustes()){app.ajuste(t);await ver("Ajustes · "+t);}app.ajuste();await ver("Ajustes");
       tab(app,"home");app.w.openPlan(0);await ver("Hoja del plan");app.$("#planov").classList.remove("show");
     }finally{app.$("#planov").classList.remove("show");app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"home");}}
 
@@ -87,7 +88,7 @@
             if(a.ms>TOPE||a.que==="all")mal.push(n+": "+q);
             /* lo unico que se admite es un fundido, y corto */
             if(Pruebas.reducido&&!(a.que==="opacity"&&a.ms<=150))mal.push(n+", con menos movimiento: "+q);});});});});
-      expect(mal.slice(0,12)).toEqual([]);expect(pantallas).toBe(10);
+      expect(mal.slice(0,12)).toEqual([]);expect(pantallas).toBe(12+app.ajustes().length);
       if(!Pruebas.reducido)["transform","opacity","stroke-dashoffset","@fade","@stageIn","@pulso","@drawring"].forEach(q=>expect([...vistos]).toContain(q));});
   });
 
@@ -150,7 +151,7 @@
         const a=c.getBoundingClientRect(),b=i.getBoundingClientRect();expect(b.left).toBeCloseTo(a.left,1);return b.width/a.width;};
       try{app.w.openRoutine("gym_tiron");app.w.startRoutine("jalon_pecho");await app.espera(20);
         const p=app.ev("stepi/steps.length");expect(p).toBeGreaterThan(0);expect(Math.abs(llena("#guided .pbar")-p)).toBeLessThan(.006);
-        app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"progress");await app.espera(20);
+        app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"progress");app.progreso("ejercicios");await app.espera(20);
         const ov=app.w.overloadIndex(9);expect(ov.pct).toBeGreaterThan(0);expect(llena("#progBody .ovbar")).toBeCloseTo(Math.min(100,ov.pct)/100,2);
       }finally{app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"home");}});
   });
@@ -657,14 +658,14 @@
           expect(n.getBoundingClientRect().bottom<=t.getBoundingClientRect().top+1).toBe(true);}
       }finally{app.frame.style.width="400px";raiz.fontSize="";callado(app,s);}});
     test("en Ajustes, «Sonido y vibración» sale marcado sin haber elegido; lo que se elige queda guardado y no toca el resto",app=>{
-      const s=altavoz(app),v=motor(app),ops=()=>app.$$("#setSonido button"),marcado=()=>ops().filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent);
-      try{app.reiniciarMemoria();app.sembrar(F.dueno);const antes=app.leer("rp_prefs");tab(app,"settings");
-        expect(ops().map(b=>b.textContent)).toEqual(["Sonido y vibración","Solo vibración","Nada"]);expect(marcado()).toEqual(["Sonido y vibración"]);
-        expect(app.leer("rp_prefs")).toEqual(antes);
+      const s=altavoz(app),v=motor(app),ops=()=>app.$$("#setSonido button"),nom=b=>b.querySelector(".bvn").textContent,marcado=()=>ops().filter(b=>b.getAttribute("aria-pressed")==="true").map(nom);
+      try{app.reiniciarMemoria();app.sembrar(F.dueno);const antes=app.leer("rp_prefs");
         /* va en «Durante el entreno» */
-        const t=app.$$("#settings .grouptitle, #setSonido"),i=t.findIndex(e=>e.id==="setSonido");expect(t[i-1].textContent).toBe("Durante el entreno");
+        app.ajuste();const s0=app.$('#setBody [data-t="sonido"]').closest("section");expect(s0.querySelector(".grouptitle").textContent).toBe("Durante el entreno");
+        app.ajuste("sonido");expect(ops().map(nom)).toEqual(["Sonido y vibración","Solo vibración","Nada"]);expect(marcado()).toEqual(["Sonido y vibración"]);
+        expect(app.leer("rp_prefs")).toEqual(antes);
         for(const [n,val] of [["Nada","nada"],["Solo vibración","vibra"],["Sonido y vibración","todo"]]){s.vacia();v.length=0;
-          ops().find(b=>b.textContent===n).click();expect(marcado()).toEqual([n]);expect(ops().filter(b=>b.classList.contains("on"))).toHaveLength(1);
+          ops().find(b=>nom(b)===n).click();expect(marcado()).toEqual([n]);expect(ops().filter(b=>b.classList.contains("on"))).toHaveLength(1);
           expect(app.leer("rp_prefs")).toEqual(Object.assign({},antes,{sound:val}));
           /* lo elegido se nota al momento */
           expect([n,s.length>0,v.length>0]).toEqual([n,val==="todo",val!=="nada"]);}

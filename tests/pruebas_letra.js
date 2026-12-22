@@ -136,7 +136,7 @@
         stop_reason:"end_turn",usage:{input_tokens:1,output_tokens:1}};
     app.w.__iaFalsa={Anthropic:{},cliente:{messages:{create:crea},beta:{messages:{create:crea}}}};
     try{
-      tab(app,"settings");await mira("Ajustes, con el asistente");
+      app.ajuste();await mira("Ajustes, con el asistente");app.ajuste("asistente");app.$("#iaDetalle").open=true;await mira("Ajustes · asistente, con el detalle");
       app.w.openRoutine(o.rutina);expect(!!app.$("#iaDictarBox button")).toBe(true);await mira("Rutina, con el asistente");
       app.w.iaDictarAbrir();const t=app.$("#iaTexto");
       t.value="press de banca, tres series de 10 con 40 kilos, en la última podía hacer 1 más, y me molesta un poco el hombro derecho";
@@ -186,7 +186,7 @@
   /* HU-06d: la tarjeta de Progreso con el boton, pensando, con dos propuestas y
      con una ya aplicada, si los datos dan para dos semanas de registros */
   async function revision(app,mira){
-    if(app.w.goalPref()==="salud"){tab(app,"settings");expect(!!app.$("#iaRevTog")).toBe(true);app.w.iaRevCambia();}
+    if(app.w.goalPref()==="salud"){app.ajuste("asistente");expect(!!app.$("#iaRevTog")).toBe(true);app.w.iaRevCambia();}
     if(!app.w.iaRevDias(app.w.loadLogs()))return;
     tab(app,"progress");expect(!!app.$("#iaRevCaja button")).toBe(true);await mira("Progreso, con la revisión");
     app.ev("iaR.fase='pensando';iaRevPinta()");await mira("Progreso, revisando");app.ev("iaR.fase='boton'");
@@ -222,10 +222,10 @@
     expect([app.$$("#routine .expor").length,app.$$("#routine .ocufila").length]).toEqual([1,2]);await mira("Rutina, con excluidos");
     app.w.openSwap(o.rutina,cs.origin);expect(app.texto("#swapBody")).toContain("entre los que no haces");await mira("Cambiar ejercicio, con el original excluido","#swapov .ovcard");
     app.$("#swapov").classList.remove("show");
-    tab(app,"settings");expect(app.$$("#setNoHago .nohago").length).toBe(3);await mira("Ajustes, con ejercicios que no haces");
+    app.ajuste("nohago");expect(app.$$("#setNoHago .nohago").length).toBe(3);await mira("Ajustes, con ejercicios que no haces");
     app.$("#setNoHago .nohago button").click();await mira("Aviso de vuelve a tus rutinas","#toast");
     delete sin.rp_excluidos;sin.rp_history=JSON.stringify([{key:"gym_tiron",name:"Tirón",iso:"2026-01-05T12:00:00.000Z",date:"05/01/2026",time:"12:00"}]);
-    app.reiniciarMemoria();app.sembrar({__crudo:sin});app.w.renderSettings();expect(!!app.$("#ofertaVetos")).toBe(true);await mira("Ajustes, con la oferta");
+    app.reiniciarMemoria();app.sembrar({__crudo:sin});app.ajuste("nohago");expect(!!app.$("#ofertaVetos")).toBe(true);await mira("Ajustes, con la oferta");
     app.reiniciarMemoria();app.sembrar({__crudo:datos});app.w.openRoutine(o.rutina);app.w.startRoutine(o.cargado);}
   async function recorrido(app,o){
     const p=[],mira=async(que,sel)=>{await app.espera(40);const r=sel?app.$(sel):app.$(".view.active");
@@ -297,7 +297,11 @@
       app.w.actElige("tipo","otra");app.w.actElige("int","intensa");app.$("#actMin").value="300";app.w.actGuarda();
       app.$("#planov").classList.remove("show");expect(app.$$("#histBody .actblock").length).toBe(1);await mira("Calendario, con una actividad");
       /* sin soltar la guarda de guardar la actividad, la pestaña no recibe el toque y se miraba Calendario */
-      app.ev("sordoT=-Infinity");tab(app,"progress");expect(app.activa()).toBe("progress");const pes=app.$("#progBody details.bwlist");if(pes)pes.open=true;await mira("Progreso");
+      app.ev("sordoT=-Infinity");tab(app,"progress");expect(app.activa()).toBe("progress");
+      /* cada vista, como sale y con todo desplegado (HU-81) */
+      for(const v of ["resumen","cuerpo","ejercicios"]){app.progreso(v);await mira("Progreso, "+v);
+        app.$$("#progBody details").forEach(d=>{d.open=true;});await mira("Progreso, "+v+", desplegado");}
+      app.reiniciarMemoria();app.progreso("ejercicios");
       /* HU-30: la lista entera, y la ficha de uno con peso y la de uno solo con visto */
       const mas=app.$("#ejHechos .vertodas");if(mas){mas.click();await mira("Progreso, con todos los ejercicios");}
       const LG=app.leer("rp_logs")||{},ids=Object.keys(LG).filter(id=>LG[id].length),series=id=>LG[id].filter(r=>(r.sets||[]).length);
@@ -305,7 +309,7 @@
         app.w.openFicha(app.$$("#ejHechos .prrow").find(f=>f.dataset.ex===id));await mira("Ficha de "+id,"#planov .ovcard");
         app.$("#planov").classList.remove("show");app.ev("fichaCierra()");}
       app.ev("ejTodos=false;sordoT=-Infinity");
-      tab(app,"settings");await mira("Ajustes");
+      for(const t of app.ajustes()){app.ajuste(t);await mira("Ajustes · "+t);}app.ajuste();await mira("Ajustes");
       await asistente(app,o,mira);
       tab(app,"home");app.w.openPlan(0);await mira("Hoja del plan","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openHoy();await mira("Hoja de otra rutina hoy","#planov .ovcard");app.$("#planov").classList.remove("show");
@@ -386,7 +390,7 @@
         app.w.openRoutine("gym_empuje");mira("Rutina");
         app.w.startRoutine("press_banca_db");mira("Guiado");
         expect(app.$$("#guided .sq").length).toBeGreaterThan(3);
-        tab(app,"settings");mira("Ajustes");}
+        app.ajustes().concat(null).forEach(t=>{app.ajuste(t);mira("Ajustes · "+(t||"lista"));});}
       finally{app.sembrar({});app.reiniciarMemoria();tab(app,"home");}
       expect(vistos).toBeGreaterThan(30);
       expect(malos).toEqual([]);
@@ -415,8 +419,8 @@
       try{
         const mide=que=>app.$$("input,select,textarea").filter(i=>i.getClientRects().length&&!/checkbox|file/.test(i.type))
           .forEach(i=>vistos.push([que+" "+(i.id||i.className||i.type),px(app,i)]));
-        tab(app,"settings");mide("Ajustes");
-        tab(app,"progress");mide("Progreso");
+        ["material","asistente","recordatorios"].forEach(t=>{app.ajuste(t);mide("Ajustes");});
+        tab(app,"progress");["resumen","ejercicios","cuerpo"].forEach(v=>{app.progreso(v).querySelectorAll("details").forEach(d=>{d.open=true;});mide("Progreso, "+v);});
         app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");app.w.editNum("w");mide("Guiado");app.w.renderStep();
         app.w.logSet();await app.espera(400);app.w.skipRest();app.$("#guided .setline .v").click();mide("Serie");
         app.w.openAddEx("gym_empuje");mide("Agregar");
@@ -434,7 +438,8 @@
          boton con la letra del navegador (13,33 px), se quedaria igual */
       const pantallas=[["Inicio",()=>tab(app,"home")],["Rutina",()=>app.w.openRoutine("gym_pierna")],
         ["Guiado",()=>app.w.startRoutine("prensa_inclinada")],["Calendario",()=>tab(app,"history")],
-        ["Progreso",()=>tab(app,"progress")],["Ajustes",()=>tab(app,"settings")]];
+        ["Progreso",()=>{tab(app,"progress");app.progreso("resumen");}],["Progreso, ejercicios",()=>app.progreso("ejercicios")],["Progreso, cuerpo",()=>app.progreso("cuerpo")],
+        ["Ajustes",()=>app.ajuste()]].concat(app.ajustes().map(t=>["Ajustes · "+t,()=>app.ajuste(t)]));
       const tamanos=()=>{const v=app.$(".view.active");return [...v.querySelectorAll("*"),...app.$$("#nav *")]
         .filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim()))
         .map(e=>[e.tagName.toLowerCase()+"."+[...e.classList].join(".")+" «"+e.textContent.trim().slice(0,20)+"»",px(app,e)]);};
@@ -453,7 +458,13 @@
           /* la letra es la del sistema, y cada equipo tiene la suya: se mide el exceso, y no el ancho exacto */
           const fin=Math.max.apply(null,app.$$("#nav .tab").map(b=>b.getBoundingClientRect().right)),
             t=app.$("#"+v+" .bar .ttl"),ttl=t?t.scrollWidth-t.clientWidth:0;
-          expect({v,barra:Math.max(0,Math.round(fin-320)),titulo:ttl}).toEqual({v,barra:0,titulo:0});}}
+          expect({v,barra:Math.max(0,Math.round(fin-320)),titulo:ttl}).toEqual({v,barra:0,titulo:0});}
+        /* con la letra del equipo y con una mas ancha: en unos cabia y en otros no */
+        for(const ls of ["","*{letter-spacing:.1em!important}","*{letter-spacing:.2em!important}"]){const st=app.doc.createElement("style");st.textContent=ls;app.doc.head.appendChild(st);
+          /* en la lista la tarjeta recorta lo que se sale: se mira cada nombre y cada valor */
+          try{app.ajuste();expect([ls,app.$$("#setBody .ajfila :is(.n,.v,.x)").filter(e=>e.getBoundingClientRect().right>e.closest(".ajfila").getBoundingClientRect().right-14).map(e=>e.textContent)]).toEqual([ls,[]]);
+            for(const t of app.ajustes()){app.ajuste(t);const h=app.$("#setBar h1"),d=app.doc.documentElement;
+            expect([ls,t,h.scrollWidth<=h.clientWidth,d.scrollWidth<=d.clientWidth]).toEqual([ls,t,true,true]);}}finally{st.remove();}}}
       finally{deVuelta(app);}});
     test("a 320 px y 200 % el título de la tarjeta de hoy cabe en ella, con cualquier rutina y en descanso",async app=>{
       const plan=app.w.loadPlan();
@@ -462,7 +473,7 @@
           const t=app.$("#todayCard .tt");if(t)expect({v,sale:Math.max(0,t.scrollWidth-t.clientWidth)}).toEqual({v,sale:0});}}
       finally{app.w.jset("rp_plan",plan);deVuelta(app);app.w.renderHome();}});
     test("las etiquetas de las curvas (SVG) crecen con la letra y su margen tambien",async app=>{
-      const curva=()=>{tab(app,"progress");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
+      const curva=()=>{tab(app,"progress");app.progreso("cuerpo");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
         return {h:parseFloat(s.getAttribute("height")),f:[...s.querySelectorAll("text")].map(t=>parseFloat(t.getAttribute("font-size")))};};
       const a=curva();
       await telefono(app,400,130);

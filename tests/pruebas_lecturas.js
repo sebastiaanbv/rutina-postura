@@ -153,7 +153,7 @@
     test("con un plan que ya cumple, el déficit es de sesiones no hechas y no hay botón",app=>{
       limpio(app,()=>espalda(TIR,null,TIR));app.w.renderProgress();
       expect(app.w.plannedSets("espalda")>=app.ev("MUSCGOAL").espalda).toBe(true);
-      expect(txt(debil(app))).toMatch(/^Tu punto débil: Espalda — 0,3 series\/semana, objetivo 16\./);
+      expect(txt(debil(app))).toMatch(/^Tu punto débil: Espalda 0,3 de 16 series\/semana\./);
       expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; el déficit viene de sesiones no hechas."]);expect(boton(app)).toBe(null);});
 
     test("no culpa a las sesiones si se hicieron todas: o faltan semanas, o la de hoy va a medias",app=>{
@@ -241,7 +241,7 @@
       const EX=app.ev("EX"),M=app.ev("MUSC"),R=app.ev("ROUTINES"),K="salud_fuerza_b",X="extension_triceps_db",
         S=()=>({rp_prefs:{goal:"salud"},rp_plan:plan("salud_fuerza_a",null,K,null,"salud_equilibrio"),rp_logs:serie(8,X,K)});
       limpio(app,S);app.w.renderProgress();
-      expect(txt(debil(app))).toContain("Tu punto débil: Tríceps");expect(txt(boton(app))).toBe("Agregar "+EX[X].name+" a Fuerza B");
+      expect(txt(debil(app))).toContain("Tu punto débil Tríceps");expect(txt(boton(app))).toBe("Agregar "+EX[X].name+" a Fuerza B");
       expect(R[K].extras).toContain(X);expect(app.w.effList(K)).not.toContain(X);
       oye(app);boton(app).click();if(boton(app))boton(app).click();
       expect(app.leer("rp_extras")).toEqual({[K]:[X]});expect(app.leer("rp_doses")).toBe(null);expect(app.w.effList(K)).toContain(X);
@@ -265,9 +265,9 @@
 
     test("sin plan el aviso se queda como estaba, sin botón; con los datos de v35 Progreso se pinta entero",app=>{
       [null,[],plan(),plan("rest","rest"),plan("no_existe")].forEach(p=>{limpio(app,()=>{const D=lateral()();if(p)D.rp_plan=p;else delete D.rp_plan;return D;});
-        app.w.renderProgress();expect(txt(debil(app))).toBe("Tu punto débil: Hombro lateral — 0,3 series/semana, objetivo 12.");expect(boton(app)).toBe(null);});
+        app.w.renderProgress();expect(txt(debil(app))).toBe("Tu punto débil: Hombro lateral 0,3 de 12 series/semana.");expect(boton(app)).toBe(null);});
       [F.dueno,F.madre,F.dosAnos].forEach(j=>["masa","salud"].forEach(g=>{limpio(app,()=>{const D=j();D.rp_prefs=Object.assign({},D.rp_prefs,{goal:g});return D;});
-        const antes=app.foto();app.w.renderProgress();expect(app.$$("#progBody .grouptitle").length).toBeGreaterThan(8);
+        const antes=app.foto(),t=app.progresoEntero();expect(t.querySelectorAll("h1,h2,.pgfila").length).toBeGreaterThan(8);
         expect(txt(app.$("#progBody"))).not.toMatch(/undefined|NaN|null/);
         ["rp_doses","rp_extras","rp_plan"].forEach(k=>expect(app.foto()[k]).toBe(antes[k]));}));});
 
@@ -345,12 +345,11 @@
 
     test("Ajustes: dos atajos y una casilla por aparato, que se guardan al tocarlos",app=>{
       const E=app.ev("EQ"),casillas=()=>app.$$("#setEquipo [role=checkbox]"),puestas=()=>casillas().filter(b=>b.getAttribute("aria-checked")==="true").map(b=>b.dataset.q);
-      limpio(app,F.dueno);app.w.renderSettings();
-      const campo=()=>app.$$("#setBody .field").find(f=>txt(f.querySelector(".fl"))==="Tu material");
+      limpio(app,F.dueno);app.ajuste("material");const campo=()=>app.$("#setBody");
       expect(casillas().map(txt)).toEqual(Object.keys(E).map(q=>E[q][1]));expect(campo().contains(app.$("#setEquipo"))).toBe(true);
       /* sin nada guardado, todo; y mirarlo no escribe */
       expect(puestas()).toEqual(Object.keys(E));expect("equipo" in app.leer("rp_prefs")).toBe(false);
-      const pulsa=t=>{Array.from(campo().querySelectorAll("button")).find(b=>txt(b)===t).click();};
+      const pulsa=t=>{Array.from(campo().querySelectorAll("button")).find(b=>txt(b.querySelector(".bvn")||b)===t).click();};
       pulsa("En casa");expect(app.leer("rp_prefs").equipo).toEqual(CASA);expect(app.leer("rp_prefs").material).toBe("casa");expect(puestas()).toEqual(CASA);
       pulsa("Banco");expect(app.leer("rp_prefs").equipo).toEqual(["mancuerna","banda","banco","silla","wall"]);expect(puestas()).toContain("banco");
       pulsa("Banda elástica");expect(puestas()).not.toContain("banda");expect(app.leer("rp_prefs").equipo).toEqual(["mancuerna","banco","silla","wall"]);
@@ -363,7 +362,7 @@
       expect(app.leer("rp_prefs")).toEqual(Object.assign(F.dueno().rp_prefs,{material:"gimnasio"}));});
 
     test("si no cupo, lo dice y las casillas siguen como estaban",app=>{
-      limpio(app,conEquipo(F.dueno,CASA));app.w.renderSettings();const S=app.w.Storage.prototype,orig=S.setItem,antes=app.$("#setEquipo").innerHTML;
+      limpio(app,conEquipo(F.dueno,CASA));app.ajuste("material");const S=app.w.Storage.prototype,orig=S.setItem,antes=app.$("#setEquipo").innerHTML;
       S.setItem=function(k,v){if(k==="rp_prefs")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
       try{app.$('#setEquipo [data-q="barra"]').click();}finally{S.setItem=orig;}
       expect(txt(app.$("#toast"))).toContain("No cupo en el teléfono");expect(app.$("#setEquipo").innerHTML).toBe(antes);expect(app.leer("rp_prefs").equipo).toEqual(CASA);});
@@ -451,7 +450,7 @@
       const K="gym_empuje",swap=app.$("#swapov"),cerrada=()=>[swap.inert,swap.classList.contains("show"),swap.classList.contains("sale")];
       limpio(app,F.dueno);agregar(app,K);expect(swap.inert).toBe(false);app.w.closeSwap();await seCierra(app,"swapov");
       app.quieto();await null;await app.espera(0);expect(cerrada()).toEqual([true,false,false]);
-      app.w.renderProgress();app.w.openFicha(app.$("#ejHechos .prrow"));expect(visible(app,"planov")).toBe(true);expect(cerrada()).toEqual([true,false,false]);
+      app.progreso("ejercicios");app.w.openFicha(app.$("#ejHechos .prrow"));expect(visible(app,"planov")).toBe(true);expect(cerrada()).toEqual([true,false,false]);
       app.w.closePlan();await seCierra(app,"planov");expect(cerrada()).toEqual([true,false,false]);
       agregar(app,K);expect(cerrada()).toEqual([false,true,false]);app.w.closeSwap();await seCierra(app,"swapov");});
 
@@ -530,7 +529,9 @@
   const va=(a,b)=>[[70,100],[63,100],[35,a],[2,b]].map(([d,v])=>({date:F.fecha(d),routine:"gym_empuje",sets:[{w:v/2,reps:8}]}));
   /* {empuje:[[a,b],…]}: un ejercicio distinto por cada par */
   const porZonas=(app,m)=>{const L={};Object.keys(m).forEach(z=>m[z].forEach((p,i)=>{L[conPeso(app,z)[i]]=va(p[0],p[1]);}));return L;};
-  const tarjeta=app=>app.$$("#progBody .heroP,#progBody .fzcard").find(x=>x.querySelector(".hbig"));
+  const tarjeta=app=>app.$("#pgFuerza");
+  /* con salud va plegada, con la cifra en su fila (HU-81) */
+  const numero=el=>el.querySelector(".hbig,.pgv b");
   const fuerzaDe=(app,L,g,mas)=>{limpio(app,()=>Object.assign({rp_prefs:{goal:g||"masa"},rp_logs:L},mas||{}));app.w.renderProgress();return tarjeta(app);};
   const cifras=el=>Array.from(el.querySelectorAll(".fzonas>div")).map(txt);
   const detras=el=>(/La (\S+) va por detrás de la media, hoy y hace 4 semanas\./.exec(txt(el.querySelector(".hverd")))||[])[1]||null;
@@ -539,7 +540,7 @@
     test("cada zona es la media de los suyos, con su cambio en 4 semanas, y el número grande no cambia",app=>{
       const L=porZonas(app,{empuje:[[104,110],[106,114]],tiron:[[108,104],[106,102]],pierna:[[100,99],[101,102],[102,102]]});
       ["masa","salud"].forEach(g=>{const el=fuerzaDe(app,L,g);expect(cifras(el)).toEqual(["Empuje 112 ↑ +7","Tirón 103 ↓ −4","Pierna 101 igual"]);
-        expect(txt(el.querySelector(".hbig"))).toBe(String(Math.round((110+114+104+102+99+102+102)/7)));
+        expect(txt(numero(el))).toBe(String(Math.round((110+114+104+102+99+102+102)/7)));
         expect(txt(el)).toContain("Media de 7 ejercicios con peso.");expect(txt(el)).toContain("Con su cambio en 4 semanas. Las elevaciones laterales cuentan en empuje.");
         expect(txt(el)).not.toContain("Donde sale «—»");});});
 
@@ -577,7 +578,7 @@
       [[F.dueno,3],[F.madre,0],[F.dosAnos,3]].forEach(([j,n])=>["masa","salud"].forEach(g=>{
         limpio(app,()=>{const d=j();d.rp_prefs=Object.assign({},d.rp_prefs,{goal:g});return d;});
         const antes=app.foto(),i=app.w.strengthIdx(null),z=["empuje","tiron","pierna"].map(x=>app.w.strengthIdx(null,undefined,x)).filter(Boolean);app.w.renderProgress();
-        const el=tarjeta(app);expect(txt(el.querySelector(".hbig"))).toBe(String(Math.round(i.idx)));expect(cifras(el)).toHaveLength(n);expect(txt(el)).not.toMatch(/undefined|NaN|null/);
+        const el=tarjeta(app);expect(txt(numero(el))).toBe(String(Math.round(i.idx)));expect(cifras(el)).toHaveLength(n);expect(txt(el)).not.toMatch(/undefined|NaN|null/);
         /* las tres juntas dan la media: ninguno se pierde ni cuenta dos veces */
         expect(z.reduce((a,x)=>a+x.n,0)).toBe(i.n);expect(z.reduce((a,x)=>a+x.idx*x.n,0)/i.n).toBeCloseTo(i.idx,6);
         /* rp_weekgoal la escribe la app al pintarse, desde siempre */

@@ -299,7 +299,7 @@
   escenario("Recordatorios que dicen lo que hacen (HU-67)",()=>{const D=F.dueno();delete D.rp_rem;return D;},()=>{
     test("activar y conceder deja una hora en la lista, la habitual, sin «Añadir»; y dice que hace falta la app abierta",async app=>{
       const N=permiso(app,"default","granted");
-      tab(app,"settings");
+      app.ajuste("recordatorios");
       expect([encendido(app),horas(app)]).toEqual([false,[]]);
       expect(app.texto("#setBody")).toContain("solo con la app abierta");
       expect(app.texto("#remTxt")).toBe("Al activarlos te avisaré a la hora en que más entrenas, si tienes la app abierta.");
@@ -311,14 +311,14 @@
       expect(app.texto("#remTxt")).toBe("Los días de entreno te avisaré a las 18:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");
       expect(app.ev("remTimers.length")).toBe(1);
       /* sigue asi al volver a Ajustes; apagarlo no borra la hora ni pregunta */
-      tab(app,"home");tab(app,"settings");
+      tab(app,"home");app.ajuste("recordatorios");
       expect([encendido(app),horas(app)]).toEqual([true,["18:00"]]);
       app.$("#remTog").click();
       expect([encendido(app),horas(app),N.pedidos]).toEqual([false,["18:00"],1]);
       expect(app.ev("remTimers.length")).toBe(0);});
     test("sin historial, a las 19:00",async app=>{
       const D=F.dueno();delete D.rp_rem;D.rp_history=[];pon(app,D);permiso(app,"default","granted");
-      tab(app,"settings");app.$("#remTog").click();
+      app.ajuste("recordatorios");app.$("#remTog").click();
       await app.hasta(()=>horas(app).length,3000,"la hora puesta");
       expect(horas(app)).toEqual(["19:00"]);
       expect(app.texto("#remTxt")).toBe("Los días de entreno te avisaré a las 19:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");});
@@ -331,14 +331,14 @@
       expect(h(["",undefined])).toBe("19:00");});
     test("si se deniega: interruptor apagado, lista vacía y nada guardado",async app=>{
       const D=F.dueno();delete D.rp_rem;pon(app,D);permiso(app,"default","denied");
-      tab(app,"settings");const antes=app.foto();app.$("#remTog").click();
+      app.ajuste("recordatorios");const antes=app.foto();app.$("#remTog").click();
       await app.hasta(()=>aviso(app).indexOf("Hay que permitir")>=0,3000,"el aviso");
       expect([encendido(app),horas(app)]).toEqual([false,[]]);
       expect(app.foto()).toEqual(antes);
       expect(app.texto("#remTxt")).toContain("bloqueadas");});
     test("las horas que ya había se respetan, y la frase las dice todas",async app=>{
       const con=async ts=>{const D=F.dueno();D.rp_rem={enabled:false,times:ts};pon(app,D);permiso(app,"granted");
-        tab(app,"settings");expect(app.texto("#remTxt")).toBe("Al activarlos te avisaré a esas horas, si tienes la app abierta.");
+        app.ajuste("recordatorios");expect(app.texto("#remTxt")).toBe("Al activarlos te avisaré a esas horas, si tienes la app abierta.");
         app.$("#remTog").click();await app.hasta(()=>encendido(app),3000,"encendido");
         expect(app.leer("rp_rem")).toEqual({enabled:true,times:ts,mode:"plan"});return app.texto("#remTxt").split(" si tienes")[0];};
       expect(await con(["07:00","19:00"])).toBe("Los días de entreno te avisaré a las 07:00 y a las 19:00");
@@ -347,14 +347,14 @@
       while(horas(app).length)app.$("#timeList .x").click();
       expect(app.texto("#remTxt")).toBe("Añade una hora y te avisaré si tienes la app abierta.");
       /* una copia editada a mano no mete etiquetas por aqui */
-      const mala=F.dueno();mala.rp_rem={enabled:true,times:["<img src=x>"]};pon(app,mala);permiso(app,"granted");tab(app,"settings");
+      const mala=F.dueno();mala.rp_rem={enabled:true,times:["<img src=x>"]};pon(app,mala);permiso(app,"granted");app.ajuste("recordatorios");
       expect(horas(app)).toEqual(["<img src=x>"]);
       expect(app.$$("#timeList img,#remTxt img")).toHaveLength(0);});
     test("guardado como activo pero sin permiso: sale apagado y no programa nada",app=>{
       const D=F.dueno();D.rp_rem={enabled:true,times:["08:00"]};
       ["denied","default"].forEach(p=>{pon(app,D);permiso(app,p);app.w.scheduleRem();
         expect(app.ev("remTimers.length")).toBe(0);
-        tab(app,"settings");expect(encendido(app)).toBe(false);
+        app.ajuste("recordatorios");expect(encendido(app)).toBe(false);
         expect(app.texto("#remTxt")).not.toMatch(/te avisaré a las/i);});
       delete app.w.Notification;app.w.scheduleRem();
       expect(app.w.remPermitido()).toBe(false);

@@ -22,9 +22,9 @@
       app.w.openFinish();await ve("Hoja de finalizar","#finov");cierra("finov");
       app.w.finish();await ve("Fin de la rutina");
       tab(app,"history");app.w.calPick(app.w.today());app.$$("#histBody .hitem").slice(0,1).forEach(h=>h.click());await ve("Calendario");
-      tab(app,"progress");await ve("Progreso");
+      tab(app,"progress");for(const v of ["resumen","cuerpo","ejercicios"]){app.progreso(v);await ve("Progreso, "+v);}
       const f=app.$("#ejHechos .prrow");if(f){app.w.openFicha(f);await ve("Ficha de un ejercicio","#planov");cierra("planov");}
-      tab(app,"settings");await ve("Ajustes");
+      for(const t of app.ajustes()){app.ajuste(t);await ve("Ajustes · "+t);}app.ajuste();await ve("Ajustes");
     }finally{["planov","swapov","finov","iaov"].forEach(i=>app.$("#"+i).classList.remove("show","sale"));
       app.w.toastFuera();app.reiniciarMemoria();app.sembrar({__crudo:D});tab(app,"home");}}
   async function temas(app,fn){const r=app.doc.documentElement,t0=r.getAttribute("data-theme");
@@ -73,11 +73,12 @@
         if(r<4.5)mal.add(t+" · "+n+" «"+el.textContent.trim().slice(0,24)+"»: "+red(r));});});});
       expect([vistos>0,oscura>0]).toEqual([true,true]);expect([...mal]).toEqual([]);});
     test("el interruptor se distingue de la tarjeta y su bola del carril, encendido y apagado",async app=>{
-      const mal=[];tab(app,"settings");
+      const mal=[];let si=0,no=0;for(const a of [null,"grupos"]){app.ajuste(a);if(a)app.$("#setGrupos .toggle").click();
       await temas(app,t=>{app.$$("#setBody .toggle").forEach(b=>{b.style.transition=b.firstElementChild.style.transition="none";
         const c=rgba(app.w.getComputedStyle(b).backgroundColor),bola=rgba(app.w.getComputedStyle(b.querySelector("i")).backgroundColor),
           r=[razon(c,fondos(app,b.parentElement)[0]),razon(bola,c)];if(Math.min(...r)<3)mal.push(t+" · "+(b.className)+": "+r.map(red).join(" y "));});});
-      expect(app.$$("#setBody .toggle.on").length>0&&app.$$("#setBody .toggle:not(.on)").length>0).toBe(true);
+      si+=app.$$("#setBody .toggle.on").length;no+=app.$$("#setBody .toggle:not(.on)").length;if(a)app.$("#setGrupos .toggle").click();}
+      expect(si>0&&no>0).toBe(true);
       expect(mal).toEqual([]);});
     test("el borde de todo campo de escribir se ve: 3:1 contra lo que tiene detras",async app=>{
       const mal=new Set();
@@ -143,7 +144,7 @@
     "finalizar":[app=>{app.w.openRoutine(K);app.w.toggleCheck(E,0);},app=>app.$('#routine [onclick="openFinish()"]'),"finov"],
     "registrar en el calendario":[app=>tab(app,"history"),app=>app.$('#histBody [onclick^="openCalLog"]'),"planov"],
     "lo que queda":[app=>{app.w.openRoutine(K);app.w.startRoutine(E);},app=>app.$("#guided .gcount"),"planov"],
-    "la ficha":[app=>tab(app,"progress"),app=>app.$("#ejHechos .prrow"),"planov"]};
+    "la ficha":[app=>{tab(app,"progress");app.progreso("ejercicios");},app=>app.$("#ejHechos .prrow"),"planov"]};
 
   escenario("Accesibilidad · las hojas se quedan el foco (HU-59)",F.dueno,()=>{
     Object.keys(ABRE).forEach(q=>test(q+": el foco entra en el título, lo de debajo no se alcanza y al cerrar vuelve a donde estaba",async app=>{
@@ -336,7 +337,7 @@
         expect(cel.filter(c=>c.getAttribute("aria-current")==="date").map(c=>c.className.indexOf("istoday")>=0)).toEqual([true]);
         expect(cel.filter(c=>c.getAttribute("aria-pressed")==="true").map(c=>c.className.indexOf("sel")>=0)).toEqual([true]);
         cel.forEach(c=>{const l=c.getAttribute("aria-label");expect([l,/\d+ de [a-z]+/.test(l),/sesi|actividad/.test(l)]).toEqual([l,true,c.classList.contains("has")]);});
-        tab(app,"settings");const T=()=>app.$$("#themeSeg button").map(b=>[b.dataset.th,b.getAttribute("aria-pressed")]);
+        app.ajuste();const T=()=>app.$$("#themeSeg button").map(b=>[b.dataset.th,b.getAttribute("aria-pressed")]);
         for(const t of ["dark","auto"]){app.$('#themeSeg [data-th="'+t+'"]').click();expect(T().filter(x=>x[1]==="true").map(x=>x[0])).toEqual([t]);}}
       finally{recoge(app);}});
     test("lo que se despliega dice si está abierto, y una sesión del calendario se lee entera",async app=>{
@@ -385,7 +386,9 @@
         [-20,20].forEach(d=>{const q=app.doc.elementFromPoint(x,y+d);if(!q||suyo(q)!==suyo(el))mal.add(n+" · "+el.className+" «"+nombre(app,el).slice(0,40)+"» a "+d+": "+(q?q.id||q.className||q.tagName:"nada"));});});
       await pantallas(app,mira);
       /* lo que pantallas() no abre: los pesajes, el video y su enlace en la ficha */
-      try{tab(app,"progress");const b=app.$(".bwlist");if(b)b.open=true;mira("Pesajes",app.$(".view.active"));
+      try{tab(app,"progress");app.progreso("cuerpo");const b=app.$(".bwlist");b.open=true;mira("Pesajes",app.$(".view.active"));
+        /* y los plegados de cada vista, abiertos (HU-81) */
+        ["resumen","ejercicios","cuerpo"].forEach(v=>{app.progreso(v).querySelectorAll("details").forEach(d=>{d.open=true;});mira("Progreso abierto, "+v,app.$(".view.active"));});
         const v=Object.keys(app.ev("EX")).find(i=>app.w.vidInfo(i)),e=app.doc.createElement("div");e.dataset.ex=v;app.w.openFicha(e,K);app.quieto();
         expect(!!app.$("#planBody .ytlink")).toBe(true);mira("Ficha con video",app.$("#planov"));app.w.cierraHoja("planov");app.quieto();}
       finally{app.w.scrollTo(0,y0);recoge(app);}

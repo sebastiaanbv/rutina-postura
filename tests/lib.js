@@ -177,10 +177,7 @@
     /* __crudo: {clave:"texto tal cual"} para sembrar valores que no son JSON */
     sembrar(datos){localStorage.clear();const d=typeof datos==="function"?datos():(datos||{});
       Object.keys(d).forEach(k=>{if(k==="__crudo")Object.keys(d[k]).forEach(c=>localStorage.setItem(c,d[k][c]));
-        else localStorage.setItem(k,JSON.stringify(d[k]));});
-      /* con la app ya abierta, sus ejercicios propios y sus rutinas son los de estos
-         datos, como al arrancar con ellos (HU-86) */
-      if(this.frame&&this.w&&this.w.mergeCustom)this.w.mergeCustom();},
+        else localStorage.setItem(k,JSON.stringify(d[k]));});},
     /* deja la memoria de la app como recien arrancada sin recargar. Tambien
        el candado de "Registrar serie" (HU-78): sin esto, el primer toque tras
        reiniciar caia en los 300 ms de la serie de antes y no contaba */
@@ -192,7 +189,21 @@
        las pruebas que miden donde queda, en el mismo turno. Lo que no tiene
        fin se deja como esta */
     quieto(){this.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});},
-    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
+    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");
+      /* Progreso: la vista elegida y lo que se desplego (HU-81) */
+      this.ev("progV=null;ejTodos=false;document.querySelectorAll('#progBody details').forEach(d=>{d.open=false;});Object.keys(progAb).forEach(k=>delete progAb[k])");},
+    /* Progreso son tres vistas y solo se pinta la elegida (HU-81). Pinta esa y
+       da su #progBody */
+    progreso(v){this.ev('progV="'+v+'"');this.w.renderProgress();return this.$("#progBody");},
+    /* un bloque, en la vista que lo lleve, o null si no sale: quien prueba lo
+       que dice no tiene que saber donde esta. Lo de donde va cada uno tiene su
+       prueba en pruebas_progreso.js */
+    bloqueProg(id){for(const v of ["resumen","ejercicios","cuerpo"]){const e=this.progreso(v).querySelector("#"+id);if(e)return e;}
+      this.progreso("resumen");return null;},
+    /* las tres, una tras otra, en una copia suelta: para lo que vale en toda la
+       pantalla. Deja pintada Resumen */
+    progresoEntero(){const d=this.doc.createElement("div");
+      ["cuerpo","ejercicios","resumen"].forEach(v=>{const c=this.progreso(v).cloneNode(true);c.removeAttribute("id");d.prepend(c);});return d;},
     cargo(){const f=this.frame;return new Promise(r=>f.addEventListener("load",r,{once:true}));},
     /* extra: lo que se anade a la URL, p. ej. "#retomar" (con lo que sw.js
        abre la app al tocar el aviso de fin de descanso) */
@@ -212,6 +223,14 @@
     sinGuardaAlEntrar(){const w=this.w;if(w.__sinGuarda||typeof w.enterGuided!=="function")return;w.__sinGuarda=true;
       const entra=w.enterGuided,ev=c=>this.ev(c);
       w.enterGuided=function(from){const r=entra(from);if(!w.event)ev("pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");return r;};},
+    /* Ajustes por la lista y, con t, por la fila de ese tema (HU-80), como con el
+       dedo. ajustes(): los temas que la lista ofrece ahora */
+    ajuste(t){this.ev("sordoT=hojaT=-Infinity");
+      if(this.activa()==="settings"&&this.ev("ajTema"))this.ev("history.replaceState({v:'settings'},'');verAjuste(null,true)");
+      else this.$('#nav .tab[data-v="settings"]').click();
+      if(!t)return;const f=this.$('#setBody .ajfila[data-t="'+t+'"]');if(!f)throw new Error("Ajustes no ofrece «"+t+"»");
+      f.click();this.ev("sordoT=-Infinity");},
+    ajustes(){this.ajuste();return this.$$("#setBody .ajfila[data-t]").map(f=>f.dataset.t);},
     destruir(){if(this.frame){try{this.ev("clearTimer()");}catch(e){}this.frame.remove();this.frame=null;}},
     /* corre fn con la app en otra zona horaria (y el reloj en ahora, si se da:
        "2026-11-04T12:30:00Z"); al terminar vuelve el Date de siempre */
