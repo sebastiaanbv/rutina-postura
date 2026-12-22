@@ -57,7 +57,7 @@
   function importar(app,texto){
     const f=new app.w.File([texto],"copia.json",{type:"application/json"}),input={files:[f],value:"copia.json"};
     app.w.importData(input);
-    (async()=>{await app.hasta(()=>app.texto("#planTitle")==="Importar una copia"&&app.$("#planov").classList.contains("show"),4000,"la hoja de importar");
+    (async()=>{await app.hasta(()=>app.texto("#planTitle")==="Restaurar una copia"&&app.$("#planov").classList.contains("show"),4000,"la hoja de importar");
       app.$$("#planBody button").find(b=>b.textContent.indexOf("Reemplazar")>=0).click();})();
     return input;}
   /* sondeo de lo que lanza iaPedir: el tipo del IaError, o "ok" */
@@ -213,7 +213,7 @@
       expect(iaClaves().map(k=>[k,localStorage.getItem(k)])).toEqual(antes);
       await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"que se cierre la hoja");
       const recarga=app.cargo();importar(app,d.texto);
-      await app.hasta(()=>ultimoToast(app).indexOf("Datos importados")>=0,5000,"el aviso de importado");
+      await app.hasta(()=>ultimoToast(app).indexOf("Copia restaurada")>=0,5000,"el aviso de restaurada");
       await recarga;await app.listo();
       expect(iaClaves().map(k=>[k,localStorage.getItem(k)])).toEqual(antes);
       await app.arrancar(conIA(F.dueno,{},{ia_gasto:{mes:mes(0),usd:1,llamadas:1,por_funcion:{}}}));
@@ -458,7 +458,7 @@
       expect("evitar" in app.leer("rp_prefs")).toBe(false);
       app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"que se cierre la hoja");
       const recarga=app.cargo();importar(app,d.texto);
-      await app.hasta(()=>ultimoToast(app).indexOf("Datos importados")>=0,5000,"el aviso de importado");
+      await app.hasta(()=>ultimoToast(app).indexOf("Copia restaurada")>=0,5000,"el aviso de restaurada");
       await recarga;await app.listo();
       expect(app.leer("rp_prefs").evitar).toEqual([id]);});
   });
@@ -601,6 +601,9 @@
         else{app.w.openRoutine(K);app.w.startRoutine(E.peso);await app.hasta(()=>app.activa()==="guided",2000,"el guiado");
           app.ev("curW=150;curReps=10");app.w.logSet();
           await app.hasta(()=>app.$("#guided .gbtn.rest"),3000,"el descanso");app.w.skipRest();
+          /* el descanso entra a los SERIE_MS justos y a veces el reloj marca 299,9:
+             sin esperar al candado del doble toque, esta serie no entraba */
+          await app.hasta(()=>app.ev("performance.now()-serieT>=SERIE_MS"),3000,"el candado del doble toque");
           app.ev("curW=150;curReps=9");app.w.setRir(1);app.w.logSet();
           await app.hasta(()=>app.$("#guided .gbtn.rest"),3000,"el descanso");
           /* el guiado lo da por hecho al pasar al siguiente tras la ultima serie prevista */

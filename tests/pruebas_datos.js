@@ -32,7 +32,7 @@
   function sinAviso(app){app.$("#toast").innerHTML="";}
   /* HU-63: la hoja de conflicto vive en #planov; la de importar (HU-67), tambien */
   const hoja=app=>app.$("#planov").classList.contains("show");
-  const preguntando=app=>!!app.doc&&!!app.$("#planov")&&hoja(app)&&app.texto("#planTitle")==="Importar una copia";
+  const preguntando=app=>!!app.doc&&!!app.$("#planov")&&hoja(app)&&app.texto("#planTitle")==="Restaurar una copia";
   const pregunto=(app,n)=>app.w.__dialogos.slice(n).filter(x=>x.tipo==="confirm").length+(preguntando(app)?1:0);
   const boton=(app,txt)=>app.$$("#planBody button").find(b=>b.textContent.indexOf(txt)>=0);
 
@@ -504,7 +504,7 @@
       app.w.MIGRACIONES.push(()=>{localStorage.setItem("rp_prueba_migrada","true");});
       localStorage.clear();sinAviso(app);
       const recarga=app.cargo();importar(app,JSON.stringify(data));
-      await app.hasta(()=>app.texto("#toast").indexOf("Datos importados")>=0,3000,"el aviso de importado");
+      await app.hasta(()=>app.texto("#toast").indexOf("Copia restaurada")>=0,3000,"el aviso de restaurada");
       expect(app.leer("rp_schema")).toBe(n+1);
       expect(app.leer("rp_prueba_migrada")).toBe(true);
       await recarga;await app.listo();
