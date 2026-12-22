@@ -1,1 +1,294 @@
-/* Pruebas de la ficha de cada ejercicio desde Progreso (HU-30). */
+/* Pruebas de la ficha de cada ejercicio desde Progreso (HU-30): la lista «Tus
+   ejercicios hechos», la hoja que abre cada fila (tambien desde «Récords
+   recientes» y «Estancado») y que nada de eso escriba. Lo que se espera se
+   calcula aqui desde rp_logs, no con las funciones de la app. */
+(function(){
+  const F=Fixtures;
+  const tab=(app,v)=>{app.$('.nav .tab[data-v="'+v+'"]').click();};
+  const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+  const oye=app=>app.ev("sordoT=-Infinity");
+  const hoja=app=>app.$("#planov").classList.contains("show");
+  const cerrada=app=>app.hasta(()=>!hoja(app)&&!app.ev("ficha"),3000,"que se cierre la ficha");
+  const filas=app=>app.$$("#ejHechos .prrow");
+  const fila=(app,id)=>filas(app).find(f=>f.dataset.ex===id);
+  const cuerpo=app=>txt(app.$("#planBody"));
+  /* paginas apiladas y atras pedidos mientras corre fn (history.length tiene un tope de 50) */
+  async function pasos(app,fn){const h=app.w.history,n={mas:0,menos:0};
+    h.pushState=function(){n.mas++;return app.w.History.prototype.pushState.apply(h,arguments);};
+    h.back=function(){n.menos++;return app.w.History.prototype.back.call(h);};
+    try{await fn(n);}finally{delete h.pushState;delete h.back;}}
+  /* Progreso recien pintado con estos datos */
+  function ir(app,D){if(hoja(app)){app.$("#planov").classList.remove("show");app.ev("fichaCierra()");}
+    app.reiniciarMemoria();oye(app);app.ev("ejTodos=false");app.sembrar(D);app.ev("mergeCustom()");
+    tab(app,"settings");tab(app,"progress");}
+  /* la lista entera y la ficha de ese ejercicio, tocando como la persona */
+  function abre(app,id){if(!fila(app,id)){app.$("#ejHechos .vertodas").click();oye(app);}
+    fila(app,id).click();oye(app);expect(hoja(app)).toBe(true);}
+  async function cierra(app){oye(app);app.$("#planov .ovpie button").click();await cerrada(app);oye(app);}
+  const dm=f=>{const p=f.split("-");return +p[2]+"/"+(+p[1])+(p[0]===F.fecha(0).slice(0,4)?"":"/"+p[0].slice(2));};
+  const num=x=>String(Math.round(x*10)/10).replace(".",",");
+  const conSeries=l=>l.filter(r=>(r.sets||[]).length);
+  const orden=l=>l.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  /* mas peso y, con el mismo, mas repeticiones */
+  const mejor=ss=>ss.slice().sort((a,b)=>b.w-a.w||b.reps-a.reps)[0];
+  const serie=s=>s.w>0?num(s.w)+" kg × "+s.reps:s.reps+" reps";
+  const reg=(n,...s)=>({date:F.fecha(n),k:"gym_empuje",t:F.momento(n,18,30).getTime(),sets:s.map(x=>({w:x[0],reps:x[1]}))});
+  const visto=n=>({date:F.fecha(n),k:"gym_empuje",sets:[],checked:true});
+  const masa=(L,x)=>Object.assign({rp_logs:L,rp_prefs:{goal:"masa"}},x),salud=(L,x)=>masa(L,Object.assign({rp_prefs:{goal:"salud"}},x));
+  const tabla=app=>app.$$("#planBody .ftabla tbody tr").map(r=>Array.from(r.children).map(txt));
+  const cifras=app=>app.$$("#planBody .fcifras .mscell").map(txt);
+
+  escenario("Ficha · la lista en Progreso (HU-30)",F.dueno,()=>{
+    test("todos los que tienen historial, del más reciente al más antiguo, con su última marca y su mini curva",app=>{
+      ir(app,F.dueno());app.$("#ejHechos .vertodas").click();
+      const L=app.leer("rp_logs"),ids=Object.keys(L).filter(id=>L[id].length),ult=id=>orden(L[id]).pop().date;
+      expect(filas(app).map(f=>f.dataset.ex).sort()).toEqual(ids.slice().sort());
+      const fechas=filas(app).map(f=>ult(f.dataset.ex));
+      expect(fechas).toEqual(fechas.slice().sort().reverse());
+      expect(new Set(fechas).size).toBeGreaterThan(2);
+      let vistos=0,curvas=0;
+      filas(app).forEach(f=>{const l=orden(L[f.dataset.ex]),s=conSeries(l);
+        expect(txt(f.querySelector(".prn"))).toBe(app.ev("EX")[f.dataset.ex].name);
+        expect(txt(f.querySelector(".ejd b"))).toBe(s.length?serie(mejor(s[s.length-1].sets)):l.length+(l.length===1?" vez":" veces"));
+        expect(!!f.querySelector("svg.spk, .spk")).toBe(s.length>1);
+        if(!s.length)vistos++;if(s.length>1)curvas++;});
+      expect(vistos).toBeGreaterThan(1);expect(curvas).toBeGreaterThan(5);
+      expect(txt(app.$("#ejHechos").previousElementSibling)).toBe("Tus ejercicios hechos");});
+
+    test("con las sesiones guardadas en otro orden, manda la fecha",app=>{
+      ir(app,masa({press_banca_db:[reg(2,[22,10]),reg(9,[20,10])],prensa_inclinada:[reg(1,[100,10]),reg(30,[90,10])]}));
+      expect(filas(app).map(f=>[f.dataset.ex,txt(f.querySelector(".ejd b"))])).toEqual([["prensa_inclinada","100 kg × 10"],["press_banca_db","22 kg × 10"]]);
+      abre(app,"press_banca_db");
+      expect(app.$$("#planBody .fses li span").map(txt)).toEqual([dm(F.fecha(2)),dm(F.fecha(9))]);});
+
+    test("el cambio en 8 semanas: en peso, en repeticiones con el mismo peso, a menos, igual, y nada si no hay con qué comparar",app=>{
+      ir(app,masa({press_banca_db:[reg(70,[10,10]),reg(50,[20,10]),reg(3,[22.5,8])],
+        prensa_inclinada:[reg(40,[100,10]),reg(4,[100,12])],hack_squat:[reg(40,[60,8]),reg(5,[55,8])],
+        curl_barra:[reg(40,[20,10]),reg(6,[20,10])],pec_deck:[reg(80,[30,10]),reg(7,[40,10])],caminadora:[visto(9),visto(1)]}));
+      const cambio=id=>{const s=fila(app,id).querySelector(".ejd span:not(.prd)");return txt(s);};
+      expect(["press_banca_db","prensa_inclinada","hack_squat","curl_barra","pec_deck","caminadora"].map(cambio))
+        .toEqual(["+2,5 kg en 8 semanas","+2 reps en 8 semanas","−5 kg en 8 semanas","igual en 8 semanas","",""]);});
+
+    test("salen 6 y «Ver los N» enseña el resto; al volver, los 6, y nada se guarda",app=>{
+      ir(app,F.dueno());const antes=app.foto(),n=Object.keys(app.leer("rp_logs")).length,b=()=>app.$("#ejHechos .vertodas");
+      expect(n).toBeGreaterThan(6);
+      expect(filas(app)).toHaveLength(6);expect(txt(b())).toBe("Ver los "+n);
+      const seis=filas(app).map(f=>f.dataset.ex);
+      b().focus();b().click();
+      expect(filas(app)).toHaveLength(n);expect(filas(app).slice(0,6).map(f=>f.dataset.ex)).toEqual(seis);
+      expect(app.doc.activeElement===filas(app)[6]).toBe(true);
+      /* el segundo toque de uno doble no abre la fila que sale debajo del dedo */
+      filas(app)[6].click();expect(hoja(app)).toBe(false);
+      oye(app);b().click();expect(filas(app)).toHaveLength(6);expect(app.doc.activeElement===b()).toBe(true);
+      expect(app.foto()).toEqual(antes);});
+
+    test("con 6 o menos no hay botón, y sin historial no hay lista",app=>{
+      ir(app,masa({press_banca_db:[reg(2,[20,10])]}));
+      expect(filas(app)).toHaveLength(1);expect(app.$("#ejHechos .vertodas")).toBe(null);
+      ir(app,F.vacio);expect(app.$("#ejHechos")).toBe(null);
+      ir(app,masa({press_banca_db:[]}));expect(app.$("#ejHechos")).toBe(null);});
+
+    test("con dos series del mismo peso cuenta la de más repeticiones, en la lista, en la curva y en la ficha",app=>{
+      ir(app,masa({press_banca_db:[reg(9,[20,8],[20,11],[20,9]),reg(2,[20,8],[20,12],[18,15])]}));
+      expect(txt(fila(app,"press_banca_db").querySelector(".ejd b"))).toBe("20 kg × 12");
+      abre(app,"press_banca_db");expect(txt(app.$("#planBody .exprog"))).toContain("última 20 kg × 12");});
+  });
+
+  escenario("Ficha · lo que enseña (HU-30)",F.dueno,()=>{
+    /* 12 sesiones: el peso maximo en la segunda, el mejor 1RM en otra */
+    const doce=()=>{const l=[];for(let i=0;i<12;i++)l.push(reg(5+i*4,[20,10],[20,9]));
+      l[1]=reg(9,[30,6],[28,8]);l[4]=reg(21,[26,12],[26,12]);l[7]=reg(33,[24,12],[26,12]);return l;};
+
+    test("en masa: peso máximo, mejor 1RM estimado, la curva, el mejor peso por repeticiones y 10 sesiones como mucho",app=>{
+      const l=doce();ir(app,masa({press_banca_db:l}));abre(app,"press_banca_db");
+      expect(txt(app.$("#planTitle"))).toBe(app.ev("EX").press_banca_db.name);
+      /* el 1RM, con bestE1: solo las series dentro del rango. 26 × 12 es el
+         mejor y cuenta la primera vez que se hizo */
+      const e1=Math.max(...l.map(r=>app.w.bestE1("press_banca_db",r)));expect(e1).toBeCloseTo(26*(1+12/30),5);
+      expect(cifras(app)).toEqual(["30 kgPeso máximo"+dm(F.fecha(9)),num(e1)+" kg1RM estimado"+dm(F.fecha(33)),"12 vecesEn totalúltima hace 5 días"]);
+      expect(app.$$("#planBody .fcifras .rec")).toHaveLength(2);
+      expect(txt(app.$("#planBody .exprog .ct"))).toBe("Tu progreso");expect(!!app.$("#planBody .exprog svg")).toBe(true);
+      /* solo repeticiones registradas, con el peso mas alto de cada una y la primera fecha en que se hizo */
+      expect(tabla(app)).toEqual([["6","30 kg",dm(F.fecha(9))],["8","28 kg",dm(F.fecha(9))],["9","20 kg",dm(F.fecha(49))],
+        ["10","20 kg",dm(F.fecha(49))],["12","26 kg",dm(F.fecha(33))]]);
+      const s=app.$$("#planBody .fses li").map(txt);
+      expect(s).toHaveLength(10);expect(s[0]).toBe(dm(F.fecha(5))+" 20 kg × 10, 20 kg × 9");expect(s[9]).toBe(dm(F.fecha(41))+" 20 kg × 10, 20 kg × 9");
+      expect(cuerpo(app)).toContain("Últimas 10 sesiones");});
+
+    test("la tabla lleva título y encabezados para el lector, y la hoja el nombre del ejercicio",app=>{
+      ir(app,masa({press_banca_db:doce()}));abre(app,"press_banca_db");
+      const t=app.$("#planBody table");
+      expect(txt(t.caption)).toBe("Tu mejor peso por repeticiones");
+      expect(Array.from(t.querySelectorAll("thead th")).map(h=>[txt(h),h.getAttribute("scope")])).toEqual([["Reps","col"],["Peso","col"],["Fecha","col"]]);
+      expect(Array.from(t.querySelectorAll("tbody tr")).every(r=>r.firstElementChild.getAttribute("scope")==="row")).toBe(true);
+      const c=app.$("#planov .ovcard");expect(c.getAttribute("role")).toBe("dialog");
+      expect(txt(app.doc.getElementById(c.getAttribute("aria-labelledby")))).toBe(app.ev("EX").press_banca_db.name);});
+
+    test("en salud van primero las veces, sin ámbar, y el 1RM estimado al final como un dato más",app=>{
+      const L={press_banca_db:[reg(40,[4,10]),reg(20,[4,12]),reg(3,[5,10])]};
+      ir(app,salud(L));abre(app,"press_banca_db");
+      expect(cifras(app)).toEqual(["2 vecesEn los últimos 28 días","3 vecesEn totalúltima hace 3 días","5 kgPeso máximo"+dm(F.fecha(3))]);
+      expect(app.$$("#planBody .rec")).toHaveLength(0);
+      const t=cuerpo(app);expect(t.indexOf("1RM estimado")).toBeGreaterThan(t.indexOf("Tu mejor peso por repeticiones"));
+      expect(t).toContain("1RM estimado: 6,7 kg.");});
+
+    test("sin peso: «Más repeticiones», la curva en reps, y ni 1RM ni tabla",app=>{
+      ir(app,masa({fondos_paralelas:[reg(20,[0,8],[0,7]),reg(6,[0,11],[0,9]),reg(2,[0,10])]}));abre(app,"fondos_paralelas");
+      expect(cifras(app)[0]).toBe("11 repsMás repeticiones"+dm(F.fecha(6)));
+      expect(cuerpo(app)).not.toContain("1RM");expect(app.$("#planBody table")).toBe(null);
+      expect(txt(app.$("#planBody .exprog"))).toContain("Récord 11 reps");});
+
+    test("solo con visto: «N veces», sin curva, sin récords y sin tabla",app=>{
+      ir(app,F.dueno());const n=app.leer("rp_logs").caminadora.length;
+      abre(app,"caminadora");
+      expect(cifras(app).join(" · ")).toContain(n+" vecesEn total");
+      expect(app.$("#planBody .exprog")).toBe(null);expect(app.$("#planBody svg")).toBe(null);expect(app.$("#planBody table")).toBe(null);
+      expect(cuerpo(app)).not.toContain("máximo");
+      expect(app.$$("#planBody .fses li").length).toBe(Math.min(10,n));expect(cuerpo(app)).toContain("hecho, sin series");});
+
+    test("un calentamiento con series no presume de récords ni lleva tabla",app=>{
+      const id=Object.keys(app.w.warmIds()).find(x=>app.ev("EX")[x].type==="reps");expect(!!id).toBe(true);
+      ir(app,masa({[id]:[reg(20,[5,10]),reg(3,[6,10])]}));abre(app,id);
+      expect(app.$("#planBody table")).toBe(null);expect(app.$$("#planBody .rec")).toHaveLength(0);
+      expect(cuerpo(app)).not.toContain("1RM");expect(app.$$("#planBody .fses li")).toHaveLength(2);});
+
+    test("un ejercicio propio borrado conserva su nombre, su lista y su ficha",app=>{
+      const D=F.dueno(),l=D.rp_logs.u_l8k2x1;D.rp_custom.u_l8k2x1.del=true;D.rp_extras={};ir(app,D);
+      abre(app,"u_l8k2x1");expect(txt(app.$("#planTitle"))).toBe("Remo en T");
+      expect(txt(fila(app,"u_l8k2x1").querySelector(".prn"))).toBe("Remo en T");
+      expect(cuerpo(app)).toContain(num(Math.max(...l.map(r=>mejor(r.sets).w)))+" kgPeso máximo");});
+
+    test("un id que la app no conoce sale con un nombre legible, y uno con comillas o etiquetas no ejecuta nada",async app=>{
+      const raro="x');window.__colado=1;('<img src=x onerror=window.__colado=1>\"";
+      const L={remo_antiguo_polea:[reg(9,[20,10]),reg(2,[25,10])],u_perdido:[reg(3,[10,10])],[raro]:[reg(9,[20,10]),reg(4,[22,10])]};
+      ir(app,masa(L));
+      expect(filas(app).slice(0,2).map(f=>txt(f.querySelector(".prn")))).toEqual(["Remo antiguo polea","Ejercicio propio"]);
+      abre(app,"remo_antiguo_polea");expect(txt(app.$("#planTitle"))).toBe("Remo antiguo polea");expect(!!app.$("#planBody .exprog svg")).toBe(true);await cierra(app);
+      abre(app,raro);app.$$("#planBody .mchip")[1].click();app.$$("#planBody .mchip")[3].click();
+      expect(txt(app.$("#planBody .mchip.on"))).toBe("Reps");
+      expect(app.$$("#planov img, #ejHechos img")).toHaveLength(0);expect(app.w.__colado).toBe(undefined);await cierra(app);});
+
+    test("la nota fija y las molestias de los últimos 28 días, solo si las hay",async app=>{
+      const D=masa({press_banca_db:[reg(2,[20,10])],prensa_inclinada:[reg(2,[90,10])]},
+        {rp_notes:{press_banca_db:"Banco <b>3</b>"},rp_pain:{press_banca_db:[F.fecha(60),F.fecha(9),F.fecha(2)]}});
+      ir(app,D);abre(app,"press_banca_db");
+      expect(cuerpo(app)).toContain("Tu nota fija");expect(cuerpo(app)).toContain("Banco <b>3</b>");
+      expect(cuerpo(app)).toContain("La anotaste 2 veces en los últimos 28 días.");await cierra(app);
+      abre(app,"prensa_inclinada");expect(cuerpo(app)).not.toContain("Tu nota fija");expect(cuerpo(app)).not.toContain("Molestias");});
+
+    test("las fechas de otro año dicen el año",app=>{
+      ir(app,masa({press_banca_db:[reg(800,[40,10]),reg(2,[20,10])]}));abre(app,"press_banca_db");
+      const f=F.fecha(800).split("-");
+      expect(cifras(app)[0]).toBe("40 kgPeso máximo"+(+f[2])+"/"+(+f[1])+"/"+f[0].slice(2));});
+  });
+
+  escenario("Ficha · abrir y cerrar (HU-30)",F.dueno,()=>{
+    test("las filas de la lista, de «Récords recientes» y de «Estancado» abren la ficha con el dedo, Enter y Espacio",async app=>{
+      ir(app,F.dueno());
+      const bloque=t=>{const g=app.$$("#progBody .grouptitle").find(x=>txt(x)===t);return Array.from(g.nextElementSibling.querySelectorAll(".prrow"));};
+      const EX=app.ev("EX");
+      for(const t of ["Récords recientes","Estancado","Tus ejercicios hechos"]){
+        expect(bloque(t).length).toBeGreaterThan(0);
+        bloque(t).forEach(f=>{expect([f.getAttribute("role"),f.getAttribute("tabindex"),f.getAttribute("aria-haspopup")]).toEqual(["button","0","dialog"]);});
+        for(const como of ["toque","Enter"," "]){const f=bloque(t)[0],nom=EX[f.dataset.ex].name;
+          expect(txt(f)).toContain(nom);f.focus();
+          if(como==="toque")f.click();else f.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:como,bubbles:true,cancelable:true}));
+          expect(hoja(app)).toBe(true);expect(txt(app.$("#planTitle"))).toBe(nom);
+          await cierra(app);expect(app.doc.activeElement===f).toBe(true);}}});
+
+    test("el consejo de «Estancado» no remite a la ficha: dice dónde se cambia el ejercicio, y la ficha no lleva controles que cambien nada",app=>{
+      ir(app,F.dueno());
+      const g=app.$$("#progBody .grouptitle").find(x=>txt(x)==="Estancado"),c=txt(g.nextElementSibling.querySelector(".callout"));
+      expect(c).not.toContain("ficha");expect(c).toContain("al entrenar, con «Cambiar ejercicio» en su serie");
+      abre(app,"press_banca_db");
+      expect(app.$$("#planov button, #planov [role=button], #planov input").filter(b=>!b.classList.contains("mchip")).map(b=>txt(b)||b.getAttribute("aria-label"))).toEqual(["Cerrar","Cerrar"]);});
+
+    test("abrir y cerrar la ficha de todos los ejercicios no escribe ninguna clave, también con datos de v35 y sin rp_pain ni rp_notes",async app=>{
+      for(const juego of [F.dueno,F.madre])for(const falta of ["","sin","vacias"]){
+        const D=juego();["rp_pain","rp_notes"].forEach(k=>{if(falta)D[k]=falta==="sin"?undefined:{};if(D[k]===undefined)delete D[k];});
+        ir(app,D);const antes=app.foto(),n=Object.keys(D.rp_logs).length;
+        if(app.$("#ejHechos .vertodas"))app.$("#ejHechos .vertodas").click();oye(app);
+        expect(filas(app)).toHaveLength(n);
+        for(const id of Object.keys(D.rp_logs)){fila(app,id).click();
+          expect(txt(app.$("#planTitle"))).toBe(app.ev("EX")[id].name);
+          expect(cuerpo(app)).toContain(D.rp_logs[id].length===1?"1 vez":D.rp_logs[id].length+" veces");
+          expect(cuerpo(app)).not.toMatch(/undefined|NaN|null|Infinity/);
+          app.$("#planov").classList.remove("show");app.ev("fichaCierra()");oye(app);}
+        expect(app.foto()).toEqual(antes);}});
+
+    test("la ficha y «Ver los N» leen rp_logs una sola vez",app=>{
+      ir(app,F.dueno());const S=app.w.Storage.prototype,og=S.getItem;let n=0;
+      const cuenta=fn=>{n=0;S.getItem=function(k){if(k==="rp_logs")n++;return og.apply(this,arguments);};try{fn();}finally{S.getItem=og;}return n;};
+      expect(cuenta(()=>app.$("#ejHechos .vertodas").click())).toBe(1);oye(app);
+      expect(cuenta(()=>fila(app,"press_banca_db").click())).toBe(1);expect(hoja(app)).toBe(true);});
+
+    test("se cierra con «Cerrar», la X, Escape y el atrás: el foco vuelve a la fila y Progreso sigue donde estaba",async app=>{
+      ir(app,F.dueno());app.$("#ejHechos .vertodas").click();oye(app);
+      const f=fila(app,"press_banca_db");f.scrollIntoView({block:"center",behavior:"instant"});await app.espera(60);
+      const y=app.w.scrollY;expect(y).toBeGreaterThan(200);
+      const formas={cerrar:()=>app.$("#planov .ovpie button").click(),x:()=>app.$("#planov .ovhead .x").click(),
+        escape:()=>app.doc.activeElement.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true})),
+        atras:()=>app.w.history.back()};
+      app.w.history.scrollRestoration="manual";
+      try{for(const k of Object.keys(formas))await pasos(app,async n=>{f.click();oye(app);
+        expect(app.doc.activeElement===app.$("#planTitle")).toBe(true);
+        /* lo de debajo no se alcanza mientras tanto */
+        expect([app.$(".app").inert,app.$("#nav").inert]).toEqual([true,true]);
+        /* y si un arrastre mueve Progreso por debajo de la hoja, se deshace al
+           cerrar, tambien donde el navegador no lo recuerda al volver atras */
+        app.w.scrollTo({top:y-150,behavior:"instant"});expect(Math.abs(app.w.scrollY-y)).toBeGreaterThan(100);
+        formas[k]();await cerrada(app);
+        expect(app.activa()).toBe("progress");expect([app.$(".app").inert,app.$("#nav").inert]).toEqual([false,false]);
+        expect(app.doc.activeElement===f).toBe(true);expect(Math.abs(app.w.scrollY-y)).toBeLessThan(2);oye(app);
+        /* la ficha apilo una pagina y su cierre la quito */
+        expect(n).toEqual({mas:1,menos:1});});}finally{app.w.history.scrollRestoration="auto";}});
+
+    test("Escape sin la ficha abierta no hace nada, y en otra hoja tampoco",async app=>{
+      ir(app,F.dueno());const esc=()=>app.doc.body.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+      esc();await app.espera(80);expect(app.activa()).toBe("progress");
+      tab(app,"home");app.w.openPlan(0);esc();await app.espera(80);expect(hoja(app)).toBe(true);
+      app.w.closePlan();await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja del plan");expect(app.activa()).toBe("home");});
+
+    test("un toque doble en la fila abre una ficha, y en «Cerrar» no vuelve una pantalla más ni abre la de debajo",async app=>{
+      ir(app,F.dueno());const f=filas(app)[0];await pasos(app,async n=>{
+      f.click();f.click();expect(n.mas).toBe(1);
+      app.$("#planov .ovpie button").click();expect(hoja(app)).toBe(true);   /* el segundo toque, que cae en la hoja recien abierta */
+      oye(app);const b=app.$("#planov .ovpie button");
+      b.click();b.click();app.w.closePlan();await cerrada(app);
+      expect(n).toEqual({mas:1,menos:1});
+      filas(app)[1].click();await app.espera(120);
+      expect(app.activa()).toBe("progress");expect(hoja(app)).toBe(false);
+      /* y pasado ese momento, la ficha se vuelve a abrir */
+      oye(app);filas(app)[1].click();expect(hoja(app)).toBe(true);});});
+
+    test("otra medida en la curva: el foco sigue en su chip y, al cerrar, las mini curvas van con ella",async app=>{
+      ir(app,masa({press_banca_db:[reg(20,[20,8]),reg(10,[20,10]),reg(2,[20,12])]}));
+      const mini=()=>fila(app,"press_banca_db").querySelector(".spk").innerHTML,antes=mini();
+      abre(app,"press_banca_db");const c=app.$$("#planBody .mchip").find(x=>txt(x)==="Reps");c.focus();c.click();
+      const on=app.$("#planBody .mchip.on");expect(txt(on)).toBe("Reps");expect(app.doc.activeElement===on).toBe(true);
+      expect(txt(app.$("#planBody .exprog"))).toContain("Récord 12 reps");
+      await cierra(app);expect(mini()===antes).toBe(false);
+      expect(app.doc.activeElement===fila(app,"press_banca_db")).toBe(true);
+      expect(app.leer("rp_prefs")).toEqual({goal:"masa",chartMetric:"reps"});});
+  });
+
+  escenario("Ficha · 320 px con la letra al 200 % (HU-30)",F.dueno,()=>{
+    /* nada de dentro sale de su caja ni queda recortado: vale con cualquier fuente */
+    const sale=(caja,raiz)=>Array.from(raiz.querySelectorAll("*")).filter(e=>!e.closest("svg")&&e.getClientRects().length).filter(e=>{
+      const r=e.getBoundingClientRect(),c=caja.getBoundingClientRect();
+      return r.right>c.right+1||r.left<c.left-1||(e.scrollWidth>e.clientWidth+1&&e.clientWidth>0);}).map(e=>e.className+": "+txt(e).slice(0,40));
+    ["masa","salud"].forEach(g=>test("la lista y la ficha caben enteras ("+g+")",async app=>{
+      const D=F.dueno();D.rp_prefs=Object.assign({},D.rp_prefs,{goal:g});ir(app,D);
+      app.frame.style.width="320px";app.doc.documentElement.style.fontSize="200%";
+      try{await app.espera(40);app.$("#ejHechos .vertodas").click();oye(app);
+        expect(sale(app.$("#ejHechos"),app.$("#ejHechos"))).toEqual([]);
+        filas(app).forEach(f=>{expect(f.getBoundingClientRect().height).toBeGreaterThan(43.9);
+          /* la flecha no pisa el texto */
+          const x=f.querySelector(".ir").getBoundingClientRect().left;
+          Array.from(f.children).filter(h=>!h.classList.contains("ir")).forEach(h=>expect(h.getBoundingClientRect().right).toBeLessThan(x+1));});
+        for(const id of ["press_banca_db","caminadora","u_l8k2x1"]){fila(app,id).click();
+          expect(sale(app.$("#planov .ovcard"),app.$("#planBody"))).toEqual([]);
+          expect(app.$("#planov .ovcard").scrollWidth).toBeLessThan(app.$("#planov .ovcard").clientWidth+1);await cierra(app);}
+      }finally{app.frame.style.width="400px";app.doc.documentElement.style.fontSize="";}}));
+  });
+})();

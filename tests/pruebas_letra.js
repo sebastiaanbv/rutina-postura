@@ -229,7 +229,15 @@
       app.w.openActLog();app.w.actGuarda();expect(app.texto("#actErr").length).toBeGreaterThan(0);await mira("Hoja de registrar actividad","#planov .ovcard");
       app.w.actElige("tipo","otra");app.w.actElige("int","intensa");app.$("#actMin").value="300";app.w.actGuarda();
       app.$("#planov").classList.remove("show");expect(app.$$("#histBody .actblock").length).toBe(1);await mira("Calendario, con una actividad");
-      tab(app,"progress");const pes=app.$("#progBody details.bwlist");if(pes)pes.open=true;await mira("Progreso");
+      /* sin soltar la guarda de guardar la actividad, la pestaña no recibe el toque y se miraba Calendario */
+      app.ev("sordoT=-Infinity");tab(app,"progress");expect(app.activa()).toBe("progress");const pes=app.$("#progBody details.bwlist");if(pes)pes.open=true;await mira("Progreso");
+      /* HU-30: la lista entera, y la ficha de uno con peso y la de uno solo con visto */
+      const mas=app.$("#ejHechos .vertodas");if(mas){mas.click();await mira("Progreso, con todos los ejercicios");}
+      const LG=app.leer("rp_logs")||{},ids=Object.keys(LG).filter(id=>LG[id].length),series=id=>LG[id].filter(r=>(r.sets||[]).length);
+      for(const id of [ids.find(id=>series(id).some(r=>r.sets.some(s=>s.w>0))),ids.find(id=>!series(id).length)].filter(Boolean)){
+        app.w.openFicha(app.$$("#ejHechos .prrow").find(f=>f.dataset.ex===id));await mira("Ficha de "+id,"#planov .ovcard");
+        app.$("#planov").classList.remove("show");app.ev("fichaCierra()");}
+      app.ev("ejTodos=false;sordoT=-Infinity");
       tab(app,"settings");await mira("Ajustes");
       await asistente(app,o,mira);
       tab(app,"home");app.w.openPlan(0);await mira("Hoja del plan","#planov .ovcard");app.$("#planov").classList.remove("show");
@@ -372,7 +380,7 @@
       expect(total).toBeGreaterThan(300);
       expect(fallos).toEqual([]);});
     test("las etiquetas de las curvas (SVG) crecen con la letra y su margen tambien",async app=>{
-      const curva=()=>{tab(app,"progress");const s=app.$("#progBody .chartcard svg");
+      const curva=()=>{tab(app,"progress");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
         return {h:parseFloat(s.getAttribute("height")),f:[...s.querySelectorAll("text")].map(t=>parseFloat(t.getAttribute("font-size")))};};
       const a=curva();
       await telefono(app,400,130);

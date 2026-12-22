@@ -1239,6 +1239,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .prrow .prn{flex:1 1 10em;min-width:0;font-size:var(--t-sm);font-weight:var(--w-med);overflow-wrap:anywhere}
   .prrow .prv{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--energy-ink)}
   .prrow .prd{font-size:var(--t-xs);color:var(--mut);flex:0 0 auto;margin-left:auto}
+  /* HU-30: la fila que abre la ficha de su ejercicio. La flecha va fuera del
+     flujo: con la letra grande, lo de dentro baja de linea y ella no se mueve */
+  .prrow[role="button"]{position:relative;min-height:44px;align-content:center;padding-right:22px;cursor:pointer}
+  .prrow .ir{position:absolute;right:0;top:0;bottom:0;margin:auto 0;color:var(--mut)}
+  .prrow .spk{margin-left:0;align-self:center}
+  .prrow .ejd{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--s2);font-size:var(--t-xs);color:var(--mut)}
+  .prrow .ejd b{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--tx);font-variant-numeric:tabular-nums}
+  .prrow .ejd .prd{flex:0 1 auto}
   .heat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:var(--s3);direction:ltr}
   .heat i{display:block;width:100%;aspect-ratio:1/1;border-radius:3px;background:var(--sunk)}
   .heat i.h-g{background:var(--primary)} .heat i.h-c{background:var(--primary-tint)}
@@ -1440,6 +1448,23 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .medrow{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--t-sm)}
   .medrow>span:first-child{flex:1;font-weight:var(--w-semi)}
   .medrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  /* la ficha de un ejercicio (HU-30): cifras, tabla y sesiones. Todo en em o en
+     filas que bajan de linea, para que quepa a 320 px con la letra al 200 % */
+  #planTitle:focus:not(:focus-visible){outline:none}
+  .fcifras{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s2)}
+  .fcifras .mscell{flex:1 1 8em}
+  .fcifras .rec{color:var(--energy-ink)}
+  .planbody .ftit{margin:var(--s2) 2px 0;font-size:var(--t-sm);font-weight:var(--w-bold);text-align:left}
+  .ftabla{width:100%;border-collapse:collapse;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+  .ftabla caption{padding:0 0 var(--s2);text-align:left;font-weight:var(--w-bold)}
+  .ftabla th,.ftabla td{padding:8px 2px;border-top:1px solid var(--line);text-align:left;font-weight:var(--w-med)}
+  .ftabla thead th{font-size:var(--t-xs);font-weight:var(--w-semi);color:var(--mut);border-top:none}
+  .ftabla tbody th,.ftabla tbody td:nth-child(2){font-weight:var(--w-semi)}
+  .ftabla tr>:last-child{text-align:right;color:var(--mut)}
+  .fses{list-style:none;margin:0;padding:0;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+  .fses li{display:flex;flex-wrap:wrap;gap:2px var(--s3);padding:8px 2px;border-top:1px solid var(--line)}
+  .fses span{flex:0 0 4.6em;color:var(--mut)}
+  .fses b{flex:1 1 11em;min-width:0;font-weight:var(--w-med)}
   .medgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:12px}
   .medgrid label{display:flex;flex-direction:column;gap:4px;font-size:var(--t-xs);font-weight:var(--w-bold);color:var(--mut)}
   .medgrid input{width:100%;box-sizing:border-box;background:var(--sunk);color:var(--tx);border:1px solid var(--line);
@@ -3404,24 +3429,29 @@ function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
   const head=`<div class="cthead"><div class="ct">Tu progreso</div>`;
   if(!recs.length){
     const hechas=all.length;
-    return `<div class="exprog" id="exprog_${id}">${head}</div>
+    return `<div class="exprog" id="exprog_${esc(id)}">${head}</div>
       <div class="exempty">${hechas?("Lo has hecho "+hechas+" "+plural(hechas,"vez","veces")+" sin anotar series. "):""}Registra tus series y aquí verás cómo evolucionas.</div></div>`;}
   const loaded=recs.some(r=>r.sets.some(x=>(x.w||0)>0)),metric=exMetric(id,LOGS);
   const s=exSeries(id,metric,LOGS),vals=s.data.map(d=>d.v);
   const best=Math.max.apply(null,vals),last=vals[vals.length-1],first=vals[0];
   const delta=Math.round((last-first)*10)/10;
   const bs=bestSet(recs[recs.length-1].sets);
-  const chips=loaded?`<div class="mchips">`+METRICS.map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric('${id}','${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
-  return `<div class="exprog" id="exprog_${id}">${head}${(vals.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${fmtW(Math.abs(delta))}</span>`:""}</div>
-    <div class="cs">Récord ${fmtW(best)} ${s.unit}${(bs&&loaded)?" · última "+fmtW(bs.w||0)+" "+(e.unit||"kg")+" × "+bs.reps:""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
+  const chips=loaded?`<div class="mchips">`+METRICS.map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
+  return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vals.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${fmtC(Math.abs(delta))}</span>`:""}</div>
+    <div class="cs">Récord ${fmtC(best)} ${s.unit}${(bs&&loaded)?" · última "+fmtC(bs.w||0)+" "+(e.unit||"kg")+" × "+bs.reps:""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
     ${chips}
-    ${vals.length>1?chart(s.data,s.unit):'<div class="exempty">Registra otra sesión y aparecerá la curva.</div>'}</div>`;}
+    ${vals.length>1?chart(s.data,s.unit,{fmt:fmtC}):'<div class="exempty">Registra otra sesión y aparecerá la curva.</div>'}</div>`;}
 function setMetric(id,m){prefSet("chartMetric",m);
-  document.querySelectorAll(".exprog").forEach(el=>{const k=el.id.replace("exprog_","");
-    if(k&&EX[k])el.outerHTML=exChart(k);});
+  /* al repintar, el foco sigue en el chip marcado de su curva (HU-30). Un id sin
+     EX tambien se repinta: la ficha enseña los que ya no estan en la app */
+  const f=document.activeElement&&document.activeElement.closest(".exprog");
+  document.querySelectorAll(".exprog").forEach(el=>{const k=el.id.replace("exprog_",""),caja=el.parentElement,foco=el===f;
+    if(k)el.outerHTML=exChart(k);
+    if(foco){const c=caja.querySelector(".mchip.on");if(c)c.focus({preventScroll:true});}});
   const g=$("gchart");if(g&&g.classList.contains("show"))g.innerHTML=exChart(id,null);}
-/* mini curva para el flujo guiado */
-function spark(id){const m=exMetric(id),s=exSeries(id,m),v=s.data.slice(-8).map(d=>d.v);
+/* mini curva para el flujo guiado y la lista de Progreso. LOGS: rp_logs ya
+   leido, como en exChart */
+function spark(id,LOGS){const m=exMetric(id,LOGS),s=exSeries(id,m,LOGS),v=s.data.slice(-8).map(d=>d.v);
   if(v.length<2)return "";
   const w=64,h=18,min=Math.min.apply(null,v),max=Math.max.apply(null,v),rng=(max-min)||1;
   const px=v.map((x,i)=>[2+(w-4)*i/(v.length-1),2+(h-4)*(1-(x-min)/rng)]);
@@ -4196,7 +4226,9 @@ function pintaPlan(todas){
   (todas?GROUPS:gruposVisibles()).forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan");}));
   h+=`<div class="planopt" onclick="setPlan(null)" role="button" tabindex="0"><div class="em none">${ic("close")}</div>Sin asignar</div>`;
   $("planBody").innerHTML=h+(todas?"":enlaceTodas("pintaPlan(true);focoHoja()"));}
-function closePlan(){history.back();}
+/* la ficha (HU-30) se cierra una vez por toque: el segundo de uno doble daria
+   otro atras, o caeria en la fila o la pestaña que queda debajo */
+function closePlan(){if(ficha){if(ficha.fin)return;ficha.fin=true;sordo();}history.back();}
 function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan();renderWeek();renderTodayCard();}
 /* ---- HU-64: otra rutina solo hoy ----
    La elegida ocupa la tarjeta de hoy hasta medianoche y rp_plan no se toca:
@@ -4230,7 +4262,8 @@ function setHoy(k){if(!k)localStorage.removeItem("rp_hoy");
    son de esta misma rutina muchas veces, y contarian como hechas hoy */
 function goToday(k){const s=loadSess();if(s&&s.date!==today())closeSess();
   openRoutine(k);startRoutine();}
-function bestSet(sets){let b=null;(sets||[]).forEach(x=>{if(!b||x.w>b.w)b=x;});return b;}
+/* la mejor serie: la de mas peso y, con el mismo, la de mas repeticiones */
+function bestSet(sets){let b=null;(sets||[]).forEach(x=>{const d=b?(x.w||0)-(b.w||0):1;if(d>0||(!d&&(x.reps||0)>(b.reps||0)))b=x;});return b;}
 /* acepta [numero,...] (espaciado uniforme, como antes) o [{date,v},...],
    que reparte los puntos por fecha real: un parón de tres semanas se ve */
 function dmLabel(d){const p=String(d).split("-");return p.length>2?(+p[2])+"/"+(+p[1]):String(d);}
@@ -6050,7 +6083,7 @@ window.addEventListener("popstate",function(e){
   if(aInicio){aInicio=false;try{history.replaceState({v:"home"},"");}catch(x){}renderState({v:"home"});return;}
   var iv=$("iaov");if(iv&&iv.classList.contains("show")){iv.classList.remove("show");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){fv.classList.remove("show");finRescue=null;hojaCerrada(e.state);return;}
-  var pv=$("planov");if(pv&&pv.classList.contains("show")){pv.classList.remove("show");hojaCerrada(e.state);return;}
+  var pv=$("planov");if(pv&&pv.classList.contains("show")){pv.classList.remove("show");fichaCierra();hojaCerrada(e.state);return;}
   var sv=$("swapov");if(sv&&sv.classList.contains("show")){sv.classList.remove("show");trasVolver();return;}
   renderState(e.state);
   if(trasSalir){trasSalir=false;avisoGuardado();}trasVolver();});
@@ -6820,9 +6853,9 @@ function veredictoFuerza(now,prev,rate,obj){const sube=!!prev&&now.idx>prev.idx+
    fuerza va al final; en masa, el indice de fuerza y los records. Un bloque
    nuevo se escribe como funcion y entra en las dos listas (o en una). */
 const PROG_ORDEN={
-  masa:["fuerza","records","mes","sobrecarga","estancado","peso","medidas","musculos","constancia","postura","historial"],
-  salud:["semana","postura","peso","medidas","constancia","mes","records","musculos","fuerza","sobrecarga","estancado","historial"]};
-const PROG_BLOQUES={semana:progSemana,fuerza:progFuerza,records:progRecords,mes:c=>monthSummary(c.rows,c.logs),
+  masa:["fuerza","records","ejercicios","mes","sobrecarga","estancado","peso","medidas","musculos","constancia","postura","historial"],
+  salud:["semana","postura","peso","medidas","constancia","mes","records","ejercicios","musculos","fuerza","sobrecarga","estancado","historial"]};
+const PROG_BLOQUES={semana:progSemana,fuerza:progFuerza,records:progRecords,ejercicios:progEjercicios,mes:c=>monthSummary(c.rows,c.logs),
   sobrecarga:progSobrecarga,estancado:progEstancado,peso:progPeso,medidas:()=>medidasHTML(),musculos:progMusculos,
   constancia:progConstancia,postura:progPostura,historial:progHistorial};
 /* que significa cada termino tecnico, en 12 palabras o menos */
@@ -6927,13 +6960,13 @@ function progEstancado(c){if(!c.st.length)return '';
   const filas=c.st.slice(0,4),enReps=filas.some(x=>x.m==="reps"),conPeso=filas.some(x=>x.m!=="reps");
   let b='<div class="grouptitle">'+ic("alert","xs")+' Estancado</div><div class="chartcard">'+explica("estancado");
   /* sin peso la marca va en reps, para que se vea en que se mide (HU-17) */
-  filas.forEach(x=>{b+='<div class="prrow"><span class="prn">'+esc(x.name)+'</span>'
-    +'<span class="prd">'+(x.m==="reps"?x.mejor+' '+plural(x.mejor,"rep","reps")+' · ':'')+x.sesiones+' '+plural(x.sesiones,"sesión","sesiones")+'</span></div>';});
+  filas.forEach(x=>{b+='<div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(nombreEj(x.id))+'</span>'
+    +'<span class="prd">'+(x.m==="reps"?x.mejor+' '+plural(x.mejor,"rep","reps")+' · ':'')+x.sesiones+' '+plural(x.sesiones,"sesión","sesiones")+'</span>'+ic("right","xs ir")+'</div>';});
   b+='<div class="cs" style="margin-top:8px">Elige tú:</div>'
     +'<div class="callout">Subir el descanso a 180 s · añadir una serie unas semanas · '
     +(conPeso?'bajar el peso un 10% y reconstruir'+(enReps?' (en los de peso)':'')+' · ':'')
     +(enReps?'pasar a una variante más fácil'+(conPeso?' (en los sin peso)':'')+' · ':'')
-    +'o cambiarlo por otro con «Cambiar ejercicio», en su serie.</div>';
+    +'o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.</div>';
   return b+'</div>';}
 
 /* records: solo los de nivel 2 (prReales) */
@@ -6941,9 +6974,103 @@ function progRecords(c){const prs=prReales(30,c.logs);
   let b='<div class="grouptitle">'+ic("trophy","xs")+' Récords recientes</div>';
   if(!prs.length)return b+tarjetaVacia('Cuando superes tu mejor marca aparecerá aquí.',botonLlenar());
   b+='<div class="chartcard"><div class="cs" style="margin:0 0 8px"><b>'+prs.length+'</b> '+plural(prs.length,"récord","récords")+' en 30 días</div>';
-  prs.slice(0,5).forEach(p=>{const dd=Math.round((new Date(today())-new Date(p.date))/86400000);
-    b+='<div class="prrow"><span class="prn">'+esc(p.name)+'</span><span class="prv">'+p.txt+'</span><span class="prd">'+(dd===0?"hoy":("hace "+dd+" "+plural(dd,"día","días")))+'</span></div>';});
+  prs.slice(0,5).forEach(p=>{
+    b+='<div class="prrow"'+abreFicha(p.id)+'><span class="prn">'+esc(p.name)+'</span><span class="prv">'+p.txt+'</span><span class="prd">'+haceDias(p.date)+'</span>'+ic("right","xs ir")+'</div>';});
   return b+'</div>';}
+function haceDias(f){const n=diasDesde(f);return n?"hace "+n+" "+plural(n,"día","días"):"hoy";}
+
+/* ==== LOS EJERCICIOS HECHOS Y SU FICHA (HU-30) ============================
+   La lista de Progreso y la hoja que abre cada fila, tambien desde «Récords
+   recientes» y «Estancado». Solo leen: abrir y cerrar no escribe nada. La
+   lista usa el rp_logs del pintado (c.logs) y la ficha lo lee una vez. */
+/* el nombre de lo que tiene historial aunque la app ya no lo tenga (EX): un
+   propio borrado conserva el suyo (mergeCustom); si no, el id legible */
+function nombreEj(id){const e=EX[id];return (e&&e.name)||(/^u_/.test(id)?"Ejercicio propio":mayus(id.replace(/_/g," ").trim()));}
+/* los atributos de una fila que abre la ficha. El id va en data-ex y no dentro
+   del onclick: en una copia restaurada puede venir cualquier texto */
+function abreFicha(id){return ' role="button" tabindex="0" aria-haspopup="dialog" data-ex="'+esc(id)+'" onclick="openFicha(this)"';}
+/* de vieja a nueva por fecha: el orden de rp_logs es el de guardado */
+function porFecha(l){return (l||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);}
+function conSeries(l){return l.filter(r=>r.sets&&r.sets.length);}
+const EJ_CORTA=6;let ejTodos=false;   /* «Ver los N»; no se guarda */
+function progEjercicios(c){const l=Object.keys(c.logs).map(id=>({id:id,l:porFecha(c.logs[id])})).filter(x=>x.l.length);
+  if(!l.length)return "";
+  l.forEach(x=>{x.u=x.l[x.l.length-1];x.n=nombreEj(x.id);});
+  l.sort((a,b)=>a.u.date<b.u.date?1:a.u.date>b.u.date?-1:(b.u.t||0)-(a.u.t||0)||a.n.localeCompare(b.n,"es"));
+  return '<div class="grouptitle">Tus ejercicios hechos</div><div class="chartcard" id="ejHechos">'
+    +'<div class="cs">Del más reciente al más antiguo. Toca uno para ver su ficha.</div>'
+    +l.slice(0,ejTodos?l.length:EJ_CORTA).map(x=>{const s=conSeries(x.l),d=cambio8(s);
+      return '<div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(x.n)+'</span>'+spark(x.id,c.logs)
+        +'<span class="ejd"><b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets)):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
+        +(d?'<span>'+d+'</span>':'')+'<span class="prd">'+haceDias(x.u.date)+'</span></span>'+ic("right","xs ir")+'</div>';}).join("")
+    +(l.length>EJ_CORTA?'<button type="button" class="minibtn vertodas" onclick="verEjercicios()">'
+      +(ejTodos?'Ver solo los '+EJ_CORTA+' últimos':'Ver los '+l.length)+'</button>':'')+'</div>';}
+/* de la mejor serie de la primera sesion de las ultimas 8 semanas (la ventana
+   del radar) a la de la ultima: en peso o, con el mismo, en repeticiones */
+function cambio8(recs){const l=recs.filter(r=>r.date>=dOffset(56));if(l.length<2)return "";
+  const a=bestSet(l[0].sets),b=bestSet(l[l.length-1].sets),w=(b.w||0)-(a.w||0),r=(b.reps||0)-(a.reps||0),d=w||r,n=Math.abs(d);
+  return (d?(d>0?"+":"−")+(w?fmtC(n)+" kg":n+" "+plural(n,"rep","reps")):"igual")+" en 8 semanas";}
+/* solo la tarjeta: el resto de Progreso no cambia */
+function pintaEjercicios(){const el=$("ejHechos");if(!el)return;
+  const t=document.createElement("div");t.innerHTML=progEjercicios({logs:loadLogs()});if(t.lastElementChild)el.replaceWith(t.lastElementChild);}
+/* al abrir, el foco en la primera fila nueva; el segundo toque de uno doble
+   caeria en ella, que sale donde estaba el boton: no se recibe */
+function verEjercicios(){sordo();ejTodos=!ejTodos;pintaEjercicios();const el=$("ejHechos");
+  if(ejTodos)el.querySelectorAll(".prrow")[EJ_CORTA].focus({preventScroll:true});else el.querySelector(".vertodas").focus();}
+
+/* la ficha abierta: {id, el: la fila, y: el desplazamiento, m: la medida de
+   las curvas}. Lo de debajo queda inert, el foco entra en el titulo y al
+   cerrar (X, «Cerrar», Escape o el atras) vuelve a la fila */
+let ficha=null;
+function openFicha(el){const id=el.dataset.ex;pushHist({ov:"plan"});
+  ficha={id:id,el:el,y:window.scrollY,m:prefGet("chartMetric","w")};
+  const t=$("planTitle");t.textContent=nombreEj(id);t.tabIndex=-1;
+  $("planBody").innerHTML=fichaHTML(id,loadLogs());abreHoja("planov");sordo();
+  $("planBody").parentElement.scrollTop=0;fichaTapa(true);t.focus({preventScroll:true});}
+function fichaTapa(on){document.querySelector(".app").inert=on;$("nav").inert=on;}
+function fichaCierra(){const f=ficha;if(!f)return;ficha=null;fichaTapa(false);
+  /* otra medida elegida en la ficha: las mini curvas de la lista, tambien */
+  if(prefGet("chartMetric","w")!==f.m)pintaEjercicios();
+  const el=f.el.isConnected?f.el:Array.from(document.querySelectorAll("#ejHechos .prrow")).find(x=>x.dataset.ex===f.id);
+  if(el)el.focus({preventScroll:true});
+  if(window.scrollY!==f.y)window.scrollTo(0,f.y);}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ficha){e.preventDefault();closePlan();}});
+function diaFicha(d){return dmLabel(d)+(d.slice(0,4)===today().slice(0,4)?"":"/"+d.slice(2,4));}
+/* En masa, primero las marcas, en ambar porque son records (§2). En salud
+   manda la constancia, como en Progreso: primero las veces, y el 1RM estimado
+   va al final, sin destacar. Un calentamiento no tiene records ni tabla
+   (warmIds, como prFeed), y lo hecho solo con visto, ni curva */
+function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS[id]),recs=conSeries(todas),n=todas.length,
+    ult=todas[n-1],mes=todas.filter(r=>r.date>=dOffset(27)).length,cal=!!warmIds()[id],hoja=[];
+  const cifra=(v,t,sub,rec)=>'<div class="mscell"><b'+(rec&&!salud?' class="rec"':'')+'>'+v+'</b><span>'+t+'</span>'+(sub?'<span>'+sub+'</span>':'')+'</div>',
+    veces=x=>x+' '+plural(x,"vez","veces"),titulo=t=>'<h3 class="ftit">'+t+'</h3>';
+  /* lo mejor de lo registrado; con la misma marca, la primera vez */
+  let top=null,e1={v:0};const porReps={};
+  recs.forEach(r=>{const b=bestSet(r.sets),v=bestE1(id,r);
+    if(!top||(b.w||0)>top.w||(!top.w&&!b.w&&b.reps>top.reps))top={w:b.w||0,reps:b.reps,date:r.date};
+    if(v>e1.v)e1={v:v,date:r.date};
+    r.sets.forEach(s=>{if(s.w>0&&s.reps>0&&!(porReps[s.reps]&&porReps[s.reps].w>=s.w))porReps[s.reps]={w:s.w,date:r.date};});});
+  const uno=e1.v&&!cal?fmtC(Math.round(e1.v*10)/10)+' kg':'',
+    marca=top&&!cal?(top.w?cifra(fmtC(top.w)+' kg','Peso máximo',diaFicha(top.date),true)
+      :cifra(top.reps+' '+plural(top.reps,"rep","reps"),'Más repeticiones',diaFicha(top.date),true)):'',
+    total=n?cifra(veces(n),'En total','última '+haceDias(ult.date)):'',reciente=cifra(veces(mes),'En los últimos 28 días'),
+    que='s lo que podrías levantar una sola vez, calculado con tus series: no hace falta probarlo.';
+  hoja.push('<div class="fcifras">'+(salud||!marca?reciente+total+marca:marca+(uno?cifra(uno,'1RM estimado',diaFicha(e1.date),true):'')+total)+'</div>');
+  if(uno&&!salud)hoja.push('<div class="hint">El 1RM estimado e'+que+'</div>');
+  hoja.push(recs.length?exChart(id,LOGS):'<div class="exempty">'+(/^reps/.test((EX[id]||{type:"reps"}).type)
+    ?'Lo has marcado como hecho sin anotar series. Anótalas al entrenar y aquí verás cómo evolucionas.'
+    :'Se marca como hecho, sin peso ni repeticiones: lo que cuenta es repetirlo.')+'</div>');
+  const reps=cal?[]:Object.keys(porReps).map(Number).sort((a,b)=>a-b);
+  if(reps.length)hoja.push('<table class="ftabla"><caption>Tu mejor peso por repeticiones</caption><thead><tr><th scope="col">Reps</th><th scope="col">Peso</th><th scope="col">Fecha</th></tr></thead><tbody>'
+    +reps.map(r=>'<tr><th scope="row">'+r+'</th><td>'+fmtC(porReps[r].w)+' kg</td><td>'+diaFicha(porReps[r].date)+'</td></tr>').join("")+'</tbody></table>');
+  if(uno&&salud)hoja.push('<div class="hint">1RM estimado: '+uno+'. E'+que+'</div>');
+  const ses=todas.slice(-10).reverse();
+  if(ses.length)hoja.push(titulo(ses.length<n?'Últimas '+ses.length+' sesiones':'Tus sesiones')+'<ul class="fses">'+ses.map(r=>'<li><span>'+diaFicha(r.date)+'</span> <b>'
+    +((r.sets||[]).length?r.sets.map(s=>fmtSet(s).replace(/ /g,"\u00a0")).join(", "):'hecho, sin series')+'</b></li>').join("")+'</ul>');
+  const nota=loadNotes()[id],mol=molestiasDe(id);
+  if(nota)hoja.push(titulo('Tu nota fija')+'<div class="last">'+esc(nota)+'</div>');
+  if(mol)hoja.push(titulo('Molestias')+'<div class="last">La anotaste '+veces(mol)+' en los últimos 28 días.</div>');
+  return hoja.join("");}
 
 /* peso corporal */
 function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10);

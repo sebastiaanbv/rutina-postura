@@ -196,7 +196,8 @@
      mas: coma decimal, la frase que explica cada termino, «N puntos» por «N
      pts vs.», «hace N dias» y los bloques en cero, que no salen. Los records
      (la lista y la cifra del mes, ahora solo de nivel 2) se miran aparte */
-  const CLAVES={"Tu constancia":"semana","Índice de fuerza":"fuerza","Récords recientes":"records","Sobrecarga de la semana":"sobrecarga",
+  const CLAVES={"Tu constancia":"semana","Índice de fuerza":"fuerza","Récords recientes":"records",
+    "Tus ejercicios hechos":"ejercicios","Sobrecarga de la semana":"sobrecarga",
     "Estancado":"estancado","Peso corporal":"peso","Medidas":"medidas","Series por músculo · esta semana":"musculos",
     "Constancia · 28 días":"constancia","Postura y cuello":"postura","Tu historial":"historial"};
   function bloques(v){const o={};let k=null;
@@ -214,8 +215,9 @@
     o.sobrecarga=E.sobrecarga+" "+o.sobrecarga;
     if(o.estancado)o.estancado=o.estancado.replace("Tres sesiones sin superar tu mejor marca de las últimas ocho semanas. Elige tú:",E.estancado)
       .replace(" Subir el descanso"," Elige tú: Subir el descanso");
-    /* HU-19: el radar remitia a una opcion que no existe en la ficha */
-    if(o.estancado)o.estancado=o.estancado.replace("cambiar al ejercicio alterno desde su ficha.","cambiarlo por otro con «Cambiar ejercicio», en su serie.");
+    /* HU-19: el radar remitia a una opcion que no existe en la ficha. HU-30:
+       dice ademas cuando se cambia, que es al entrenar */
+    if(o.estancado)o.estancado=o.estancado.replace("cambiar al ejercicio alterno desde su ficha.","cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.");
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
     return o;}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
@@ -237,6 +239,8 @@
   function mismaPantalla(app,r,ref,salvo){const a=bloques(r.visible),b=comoHU68(app,ref.visible);
     /* la semana solo sale en salud, y es nueva */
     expect("semana" in a).toBe(app.w.goalPref()==="salud");delete a.semana;
+    /* la lista de ejercicios (HU-30) sale en los dos objetivos, y es nueva */
+    expect("ejercicios" in a).toBe(true);delete a.ejercicios;
     const cuentan=o=>Object.keys(o).filter(k=>salvo.indexOf(k)<0).sort();
     expect(cuentan(a)).toEqual(cuentan(b));
     expect(cuentan(a).length+salvo.length).toBeGreaterThan(8);
@@ -514,7 +518,7 @@
         banda=[[[0,12]],[[0,11]],[[0,12]],[[0,10]]].map((x,i)=>reg(n[i],FB,x)),
         manc=[[[2,12]],[[2,11]],[[2,12]],[[2,10]]].map((x,i)=>reg(n[i],FB,x)),
         consejo=()=>texto(tarjeta(app,"Estancado").querySelector(".callout")),
-        ini="Subir el descanso a 180 s · añadir una serie unas semanas · ",fin=" · o cambiarlo por otro con «Cambiar ejercicio», en su serie.";
+        ini="Subir el descanso a 180 s · añadir una serie unas semanas · ",fin=" · o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.";
       /* solo de peso: el texto de siempre, byte a byte */
       limpio(app,{rp_logs:{[RD]:manc}});
       expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir"+fin);
@@ -591,7 +595,7 @@
     test("en masa: índice de fuerza → récords → resumen del mes → sobrecarga y estancado → peso",app=>{
       limpio(app,conObjetivo(F.dosAnos,"masa"));
       const t=titulos(app).map(x=>/ hasta hoy$/.test(x)?"el mes":x);
-      expect(t).toEqual(["Índice de fuerza","Récords recientes","el mes","Sobrecarga de la semana","Estancado","Peso corporal","Medidas",
+      expect(t).toEqual(["Índice de fuerza","Récords recientes","Tus ejercicios hechos","el mes","Sobrecarga de la semana","Estancado","Peso corporal","Medidas",
         "Series por músculo · esta semana","Constancia · 28 días","Postura y cuello","Tu historial"]);
       /* sin objetivo elegido (telefonos de antes de v35), el de masa */
       const D=F.dosAnos();delete D.rp_prefs;limpio(app,D);
