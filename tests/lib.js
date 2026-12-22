@@ -193,9 +193,9 @@
        sin abrirla, para lo que solo se lee; mas(sel), eso dentro. abreMas(): la
        abre como la persona y devuelve su cuerpo, para tocar o escribir en ella */
     mas(sel){const d=this.doc.createElement("div");d.innerHTML=this.ev("masHTML(steps[stepi])");return sel?d.querySelector(sel):d;},
-    masTexto(sel){const el=this.mas(sel);return el?el.textContent.replace(/\s+/g," ").trim():"";},
-    abreMas(){if(!this.$("#masov.show")){this.calma();this.$("#masBtn").click();}return this.$("#masBody");},
-    async cierraMas(){this.ev("sordoT=-Infinity");this.$("#masov .ovpie button").click();
+    masTexto(sel){const el=this.mas(sel||"");return el?el.textContent.replace(/\s+/g," ").trim():"";},
+    abreMas(){if(!this.$("#masov.show")){this.calma();this.ev("sordoT=-Infinity");this.$("#masBtn").click();this.calma();}return this.$("#masBody");},
+    async cierraMas(){this.calma();this.ev("sordoT=-Infinity");this.$("#masov .ovpie button").click();
       await hasta(()=>!this.$("#masov.show"),3000,"que se cierre «Más»");this.calma();this.ev("sordoT=-Infinity");},
     reiniciarMemoria(){if(this.$("#masov.show"))this.w.cierraHoja("masov");
       this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},

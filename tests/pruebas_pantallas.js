@@ -730,9 +730,11 @@
           if(app.doc.documentElement.scrollWidth>app.doc.documentElement.clientWidth)mal.push(caso+": la pagina desborda");
           ["#se_w","#se_r",".setok",".del"].forEach(sel=>{const z=zona(app,fila.querySelector(sel));
             if(JSON.stringify(z)!==JSON.stringify(z44))mal.push(caso+": "+sel+" "+JSON.stringify(z));});
-          /* y al guardar vuelve a decir «Serie 1» */
+          /* en el guiado las series van en dos columnas (HU-83): el numero solo, tambien
+             al guardar; «Serie 1» entera la dice el control */
           fila.querySelector(".setok").click();
-          expect(app.$("#sl_press_banca_db_0 .n").innerText.trim()).toBe("Serie 1");}}
+          expect(app.$("#sl_press_banca_db_0 .n").innerText.trim()).toBe("1");
+          expect(app.$("#sl_press_banca_db_0 .v").getAttribute("aria-label")).toMatch(/^Serie 1: /);}}
       finally{sinBarras.remove();raiz.style.fontSize="";app.frame.style.width="400px";}
       expect(mal).toEqual([]);
       app.reiniciarMemoria();});
@@ -843,7 +845,9 @@
     /* el caso encontrado: los datos del dueno en la prensa, con letra normal.
        El aviso salia arriba y su texto caia sobre el chip «¿De cuánto sube?»
        (en el arnes, sobre el peso: tocarlo abria el campo). Ahora busca un
-       hueco donde no tape ningun control y, si lo tapa, se queda el toque */
+       hueco donde no tape ningun control y, si lo tapa, se queda el toque. El
+       chip vive en «Más» (HU-83): lo que hay bajo el aviso es la figura, que
+       tampoco se abre */
     test("con los datos del dueño en la prensa, tocar el aviso no abre ni cambia nada, a 320, 360 y 375 px",app=>{
       const conPrensa=()=>{const d=F.dueno(),ini=F.inicio(20);delete d.rp_inc;
         d.rp_session={v:1,key:"gym_pierna",date:F.fecha(0),startedAt:ini,lastAt:ini,stepi:0,src:"guided",
@@ -851,13 +855,14 @@
       try{for(const ancho of [320,360,375]){app.frame.style.width=ancho+"px";
           app.w.toastFuera();app.reiniciarMemoria();app.sembrar(conPrensa);
           app.w.openRoutine("gym_pierna");app.w.startRoutine("prensa_inclinada");anchoUtil(app,ancho);
-          const chip=app.$("#incchip");expect(chip.textContent).toBe("¿De cuánto sube?");
+          expect(app.mas("#incchip").textContent).toBe("¿De cuánto sube?");
           app.$("#guided .setline .del").scrollIntoView({block:"center"});
           app.$("#guided .setline .del").click();quieta(app);
           expect(app.texto("#toast .tmsg")).toBe("Serie borrada");
           const antes=JSON.stringify(app.ev("sessionLog"));
           expect([ancho,tocaAviso(app)]).toEqual([ancho,[]]);
-          expect(chip.getAttribute("aria-expanded")).toBe("false");
+          expect(app.$("#masov").classList.contains("show")).toBe(false);
+          expect(app.mas("#incchip").getAttribute("aria-expanded")).toBe("false");
           expect(app.$("#numin")).toBe(null);
           expect(JSON.stringify(app.ev("sessionLog"))).toBe(antes);
           expect(app.leer("rp_inc")).toBe(null);
@@ -1095,8 +1100,8 @@
       const conSeis=()=>{const s=conSerie(),l=s.rp_session.log.press_banca_db,t=s.rp_session.startedAt;
         s.rp_session.log.press_banca_db=Array.from({length:6},(_,i)=>Object.assign({},l[i%3],{t:t+(i+1)*60000}));return s;};
       const sinBarras=barrasFuera(app),hay=()=>app.$$("#guided .hueco").length,series=()=>app.ev("sessionLog").press_banca_db.length;
-      const borra=()=>{abrir(app,conSeis);anchoUtil(app,320);quieta(app);const x=app.$$("#guided .sets .setline")[5].querySelector(".del");
-        x.scrollIntoView({block:"nearest"});x.click();quieta(app);expect([hay(),series()]).toEqual([1,5]);};
+      const borra=()=>{abrir(app,conSeis);anchoUtil(app,320);quieta(app);const x=app.$$("#guided .sets .setline")[0].querySelector(".del");
+        x.scrollIntoView({block:"center"});x.click();quieta(app);expect([hay(),series()]).toEqual([1,5]);};
       try{app.frame.style.height="568px";
         borra();await app.espera(620);app.$("#toast .tact").click();expect([hay(),series()]).toEqual([0,6]);
         /* con el aviso a la vista, repintar lejos de el no lleva la pagina hasta el hueco */

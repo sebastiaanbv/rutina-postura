@@ -214,7 +214,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      claro y para que lo que se desplaza no les pase por debajo. En el resto mide 0 */
   body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);z-index:50;background:var(--estado)}
   .view{display:none;animation:fade var(--dur-screen) var(--ease-enter)} .view.active{display:block}
-  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0;transform:translateY(var(--sube,6px))}to{opacity:1;transform:none}}
+  /* el guiado mide justo la pantalla: entrar 6 px mas abajo la hacia desplazable
+     mientras duraba, con el boton del pulgar moviendose. Ya entra el paso */
+  #guided{--sube:0px}
   @media (prefers-reduced-motion:reduce){
     .view{animation:none}
     /* sin animation-duration, las celebraciones se colarian igual; sin los
@@ -667,7 +670,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .doneprs{margin:var(--s4) 0 0;text-align:left}
   .doneprs .h{font-size:var(--t-2xs);font-weight:var(--w-bold);color:var(--energy-ink);
     text-transform:uppercase;letter-spacing:1.1px;display:flex;align-items:center;gap:6px;margin-bottom:var(--s2)}
-  .doneprs .r{display:flex;align-items:center;gap:10px;font-size:var(--t-sm);padding:9px 12px;background:var(--energy-tint);
+  .doneprs .r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:var(--t-sm);padding:9px 12px;background:var(--energy-tint);
     border-radius:var(--r-sm);margin-bottom:6px;color:var(--energy-ink);font-weight:var(--w-semi)}
   .doneprs .r b{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
   /* que se supero (v36): mismo rotulo que la etiqueta de la serie */
@@ -959,14 +962,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gnota:empty{display:none} .gnota .ic{margin-top:3px;color:var(--mut)}
   .gver{position:relative;display:block;width:100%;flex:1 1 0;min-height:112px;max-height:56vh;max-height:56dvh;padding:0;overflow:hidden;container-type:size;
     background:var(--diagram-bg);border:1px solid var(--line);border-radius:var(--r-md);color:var(--mut);font:inherit}
-  button.gver{cursor:pointer}
+  .gver[onclick]{cursor:pointer}
   /* absoluta: el alto de la figura lo pone la caja y no al reves. Con la caja
      baja, el rotulo se queda en su icono y la figura usa todo el alto */
   .gvf{position:absolute;inset:var(--s3) var(--s4) 30px;display:flex;align-items:center;justify-content:center}
-  div.gver .gvf{bottom:var(--s3)}
+  .gver:not([onclick]) .gvf{bottom:var(--s3)}
   @container (max-height:190px){.gvf{inset:var(--s2) var(--s4)} .gvl b{display:none}}
   .gvf svg{height:100%;width:auto;max-width:100%}
-  .gvl{position:absolute;right:10px;bottom:7px;display:inline-flex;align-items:center;gap:4px;font-size:var(--t-xs)}
+  .gvl{position:absolute;right:0;bottom:0;display:inline-flex;align-items:flex-end;justify-content:flex-end;gap:4px;min-width:44px;min-height:44px;
+    padding:0 10px 7px;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-xs);cursor:pointer}
   .gvl b{font-weight:var(--w-semi)}
   .gctl{display:flex;flex-direction:column;gap:var(--s2)}
   /* la linea de ayuda: texto y nada mas; lo que hay detras, en «Más» */
@@ -1217,6 +1221,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #masBody .stepper.sunk .row{grid-column:2;grid-row:1/3;margin:0;width:10rem}
   .serpie{align-self:start;font-size:var(--t-sm);line-height:1.35;color:var(--mut)}
   #masBody .stepper.sunk .minibtn{grid-column:1/-1;margin:var(--s2) 0 0}
+  /* sin sitio para las dos columnas (320 px, letra grande), los botones debajo */
+  #masBody{container-type:inline-size} #masBody .stepper.sunk{container-type:normal}
+  @container (max-width:19em){#masBody .stepper.sunk{grid-template-columns:1fr}
+    #masBody .stepper.sunk .row{grid-column:1;grid-row:auto;order:1;width:auto;max-width:14rem} #masBody .stepper.sunk .minibtn{order:2}}
   #masBody .incchip{width:100%;min-height:44px;padding:9px 12px;border-radius:var(--r-sm);font-size:var(--t-sm);text-align:left}
   .last{margin:var(--s3) 0 var(--s1)}
   .last.tap{cursor:pointer}
@@ -1671,7 +1679,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* HU-66: la pregunta en su linea si no cabe al lado de los cuatro botones */
   .rirrow{flex-wrap:wrap;row-gap:6px}
   .rirrow span{flex:1 1 9em}
-  .rirrow small{font-weight:var(--w-med)}
+  .rirrow small{font-weight:var(--w-med);white-space:nowrap}
   .rirbs{display:flex;gap:6px;margin-left:auto}
   .notatxt{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:var(--t-campo);color:var(--tx);
     background:var(--card2);border:1px solid var(--ctl-line);border-radius:var(--r-md);padding:10px 12px;margin:0 0 var(--s3);resize:vertical}
@@ -1776,7 +1784,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   :focus-visible{outline:2px solid var(--foco);outline-offset:2px}
   .toast,.today,.heroP{--foco:var(--hero-accent)}
   /* pegados al borde de una caja que recorta: el contorno, por dentro */
-  .week .day:focus-visible,.rlist .rcard:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
+  .week .day:focus-visible,.rlist :is(.rcard,summary):focus-visible,.recap summary:focus-visible,.gvl:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
   /* lo que enfoca la app para que el lector empiece ahi no es un control */
   [tabindex="-1"]:focus-visible{outline:none}
   /* ==================== PANTALLA ANCHA (HU-84) ====================
@@ -2710,7 +2718,7 @@ addEventListener("resize",()=>{const n=$("notaHoy"),i=$("numin")||(n&&n===docume
    moviendo, una vez por colocacion. Al restarlo quedan milesimas de ruido, que
    al redondear hacia arriba movian el aviso 1 px: se vuelve al 1/64 de px en
    que maqueta el navegador */
-function controlesGuiado(sel){return cajasQuietas(sel||"#guided button:not(.gver),#guided [role=button],#guided input,#guided textarea,#guided summary,#guided a");}
+function controlesGuiado(sel){return cajasQuietas(sel||"#guided button,#guided [role=button],#guided input,#guided textarea,#guided summary,#guided a");}
 function cajasQuietas(sel){
   const mov=(document.getAnimations?document.getAnimations():[]).filter(a=>{const t=a.effect&&a.effect.target;
       return t&&t.closest&&t.closest(".view")&&a.playState==="running"&&isFinite(a.effect.getComputedTiming().endTime);})
@@ -4302,8 +4310,8 @@ function accionesEj(s){const k=curRoutine;
    La serie se queda con lo que se toca o se mira en cada una; el resto esta aqui,
    en orden: el ejercicio de hoy, el porque y la ultima vez, notas y molestias, y
    como se hace. Desde la figura, solo «Cómo se hace». Es de UN ejercicio: si el
-   paso pasa a otro (una cuenta que acaba, un cambio), la hoja se va; en el mismo se
-   repinta, salvo que se este escribiendo en ella. Abrirla no para ninguna cuenta */
+   paso pasa a otro (una cuenta que acaba, un cambio) o empieza el descanso, la hoja
+   se va; en el mismo se repinta, salvo que se este escribiendo en ella. Abrirla no para ninguna cuenta */
 let mas=null,masPend=false;
 function masAbierta(){return $("masov").classList.contains("show");}
 function openMas(que){const s=steps[stepi];if(!s||masAbierta())return;bajoElDedo();restaura("manual");pushHist({ov:"mas"});
@@ -4312,10 +4320,11 @@ function closeMas(){history.back();}
 /* lo que se hace desde ella y sigue en la serie: la hoja se va ya, y el atras que
    gasta su entrada del historial no hace nada mas (popstate) */
 function cierraMas(){if(!masAbierta())return;cierraHoja("masov");masFuera();masPend=true;history.back();}
+/* escribiendo la nota de hoy, ni se repinta ni se va bajo el teclado */
+function masEscribe(){const a=document.activeElement;return $("masBody").contains(a)&&a.matches("textarea,input");}
 /* un video no sigue sonando con la hoja cerrada */
 function masFuera(){gVidOn=false;const f=$("gvframe");if(f)f.src="";}
-function pintaMas(){const s=steps[stepi],ae=document.activeElement;if(!s||!mas)return;
-  if($("masBody").contains(ae)&&ae.matches("textarea,input"))return;
+function pintaMas(){const s=steps[stepi];if(!s||!mas||masEscribe())return;
   $("masTitle").textContent=mas.como?"Cómo se hace":s.name;$("masBody").innerHTML=mas.como?`<div class="finhead">${esc(s.name)}</div>${fichaCuerpo(s)}`:masHTML(s);}
 function masHTML(s){const k=curRoutine,h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
     b=(f,i,t)=>`<button type="button" class="minibtn" onclick="bajoElDedo();cierraMas();${f}">${ic(i,"sm")} ${t}</button>`;
@@ -4904,12 +4913,13 @@ function figurasListas(){
 }
 
 /* HU-83: la figura del guiado, a la vista desde el principio y tan grande como
-   deje la pantalla. Tocarla abre «Cómo se hace». En el descanso es la de lo que
-   viene, sin nada que tocar */
+   deje la pantalla. Tocarla abre «Cómo se hace»; el boton es solo su rotulo, y asi
+   el aviso de Deshacer puede ponerse sobre el dibujo sin tapar ningun control. En
+   el descanso es la de lo que viene, sin nada que tocar */
 function figuraGuiado(id){return figuraAnim(id)||zonaSVG(id,"guiado");}
 function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
   return quieta?`<div class="gver" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
-    :`<button type="button" class="gver" data-ex="${esc(s.id)}" onclick="openMas('como')" aria-label="Cómo se hace: ${esc(s.name)}"><span class="gvf">${f}</span><span class="gvl">${ic("bulb","sm")}<b>Cómo se hace</b></span></button>`;}
+    :`<div class="gver" data-ex="${esc(s.id)}" onclick="openMas('como')"><span class="gvf">${f}</span><button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}">${ic("bulb","sm")}<b>Cómo se hace</b></button></div>`;}
 
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
@@ -6171,7 +6181,7 @@ function sigPendiente(){const p=pendientes(curRoutine),
     id=(sessRepaso||[]).filter(x=>p.indexOf(x)>=0&&steps.some(st=>st.id===x))[0];
   if(!id){sessRepaso=null;return steps.length;}
   return pasoDe(steps,id);}
-function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
+function alFinal(){clearTimer();cierraMas();const k=curRoutine,p=pendientes(k);
   if(!p.length){finish();return;}
   /* si sale del aviso sin elegir, "Continuar" lleva a lo que falta y no al
      ultimo paso, que ya esta hecho */
@@ -6263,10 +6273,10 @@ function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
       <button class="sq" onclick="gAdjSets(-1)" aria-label="Una serie menos">−</button>
       <b style="cursor:default" aria-live="polite">${d.sets}</b>
       <button class="sq" onclick="gAdjSets(1)" aria-label="Una serie más">+</button></div>
-    ${d.descarga?`<div class="serpie">${d.ajustada?"Solo por hoy":causa?"Hoy, menos series"+causa:"Semana de descarga: la mitad de series"}. Siempre: ${d.siempre} ${plural(d.siempre,"serie","series")}</div>`
-      :d.siempre?`<div class="serpie">${causa&&d.sets<d.siempre?`Hoy, ${d.siempre-d.sets===1?"una serie menos":d.siempre-d.sets+" series menos"}${causa}`:`Solo por hoy. Siempre: ${d.siempre} ${plural(d.siempre,"serie","series")}`}</div>`
+    ${d.descarga?`<div class="serpie">${d.ajustada?"Solo por hoy":causa?"Hoy, menos series"+causa:"Semana de descarga: la mitad de series"}. Siempre: ${d.siempre}\u00a0${plural(d.siempre,"serie","series")}</div>`
+      :d.siempre?`<div class="serpie">${causa&&d.sets<d.siempre?`Hoy, ${d.siempre-d.sets===1?"una serie menos":d.siempre-d.sets+" series menos"}${causa}`:`Solo por hoy. Siempre: ${d.siempre}\u00a0${plural(d.siempre,"serie","series")}`}</div>`
       :(d.hasta?`<div class="serpie">Una serie más hasta el ${dmLabel(d.hasta)}</div>`:"")+(ajustada?`<button class="minibtn" onclick="gResetSets()">Volver a las sugeridas · ${base.sets}</button>`
-              :`<div class="serpie">Sugeridas por el programa: ${base.sets} ${plural(base.sets,"serie","series")}</div>`)}</div>`;}
+              :`<div class="serpie">Sugeridas por el programa: ${base.sets}\u00a0${plural(base.sets,"serie","series")}</div>`)}</div>`;}
 function gAdjSets(delta){const s=steps[stepi];if(!s)return;
   const k=curRoutine,d=doseHoy(k,s.id);
   /* suelo doble: ni por debajo de lo ya registrado hoy, ni por debajo de la
@@ -6598,7 +6608,7 @@ function sigueHTML(){const n=steps[stepi+1],mismo=n&&n.id===steps[stepi].id;
 function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;diezV=false;restR=sec;restEnds=Date.now()+sec*1000;
   /* mientras descansa, el paso guardado es la serie que viene: el aviso de fin
      de descanso (#retomar) abre ahi. Solo hay descanso con otra serie detras */
-  touchSess(Math.min(stepi+1,steps.length-1),t);
+  touchSess(Math.min(stepi+1,steps.length-1),t);if(!masEscribe())cierraMas();
   clearRestNotif();scheduleRestNotif(sec*1000);
   const C=(2*Math.PI*90).toFixed(1);
   $("guided").innerHTML=frame(`<h1 class="phaselab" tabindex="-1">Descanso</h1>
