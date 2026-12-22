@@ -176,6 +176,10 @@
     /* deja la memoria de la app como recien arrancada sin recargar. Tambien
        el candado de "Registrar serie" (HU-78): sin esto, el primer toque tras
        reiniciar caia en los 300 ms de la serie de antes y no contaba */
+    /* como si la persona hubiera esperado a que el boton fijo vuelva a oir
+       (DOBLE_MS, HU-25): para las pruebas que registran series seguidas y no
+       tratan de toques repetidos. Las que si, esperan de verdad */
+    calma(){this.ev("barraT=-Infinity");},
     reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
     cargo(){const f=this.frame;return new Promise(r=>f.addEventListener("load",r,{once:true}));},
     /* extra: lo que se anade a la URL, p. ej. "#retomar" (con lo que sw.js

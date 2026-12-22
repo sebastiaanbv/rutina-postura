@@ -19,7 +19,7 @@
   const abre=(app,D,k,id,ex)=>{siembra(app,D,ex);app.w.openRoutine(k);app.w.startRoutine(id);expect(app.ev("steps[stepi].id")).toBe(id);};
   const paso=app=>[app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")];
   const reps=(app,id)=>((app.leer("rp_session")||{log:{}}).log[id]||[]).map(x=>x.w+"x"+x.reps);
-  const registra=async(app,w,r)=>{app.ev("curW="+w+";curReps="+r);app.w.renderStep(true);await app.espera(320);const i=app.ev("stepi");app.$("#guided .gbtn.go").click();
+  const registra=async(app,w,r)=>{app.ev("curW="+w+";curReps="+r);app.w.renderStep(true);await app.espera(320);app.calma();const i=app.ev("stepi");app.$("#guided .gbtn.go").click();
     await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("stepi")!==i,3000,"el descanso o el paso siguiente");if(app.$("#guided .ring.rest"))app.w.skipRest();};
   const hoja=app=>app.$("#swapov").classList.contains("show"),sinHoja=app=>app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
   /* desde la ficha del ejercicio de ahora: abre la hoja y acepta; devuelve lo que decia */

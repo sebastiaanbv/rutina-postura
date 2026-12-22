@@ -1343,7 +1343,7 @@
       app.reiniciarMemoria();});
     test("el rescate de otro día al abrir la app tambien acaba en la pantalla de fin",async app=>{
       await app.arrancar(F.sinCerrar);expect(app.texto("#finTitle")).toBe("Entrenamiento sin cerrar");
-      boton(app,"#finBody .btn","Finalizar y guardar").click();esFinal(app);await asienta(app);
+      boton(app,"#finBody .btn","Finalizar y guardar").click();esFinal(app);await asienta(app);app.calma();
       expect(app.leer("rp_session")).toBe(null);
       boton(app,"#guided .donepie button","Volver al inicio").click();await app.espera(60);
       expect([app.activa(),(app.w.history.state||{}).v]).toEqual(["home","home"]);app.reiniciarMemoria();});
@@ -1425,7 +1425,7 @@
     const abre=(app,semilla)=>{app.reiniciarMemoria();app.sembrar(semilla||F.dueno);app.w.openRoutine(K);app.w.startRoutine(PB);};
     /* la serie de ahora con w kg y r reps, y al descanso */
     const registra=async(app,w,r)=>{app.ev("curW="+w+";curReps="+r);app.w.renderStep(true);
-      await app.espera(350);app.$("#guided .gbtn.go").click();
+      await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");};
     const anotadas=app=>((app.leer("rp_session")||{log:{}}).log[PB]||[]).map(x=>x.w+"x"+x.reps+(x.rir!=null?" r"+x.rir:""));
     const flecha=app=>app.$('#guided .gtop .icbtn[aria-label="Paso anterior"]');
@@ -1443,7 +1443,7 @@
       expect(app.$$("#guided .rirb").map(b=>b.getAttribute("aria-pressed"))).toEqual(["false","true","false","false"]);
       expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
       /* corregir no es otra serie: se sustituye en su sitio, tambien en disco */
-      app.w.adjR(1);await app.espera(350);app.$("#guided .gbtn.go").click();
+      app.w.adjR(1);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       expect(anotadas(app)).toEqual(["20x10","22.5x9 r1"]);
       expect(app.ev("sessionLog")[PB]).toHaveLength(2);
@@ -1624,7 +1624,7 @@
       abre(app);const n=app.ev("steps[stepi].sets")||app.ev("steps.filter(x=>x.id==='"+PB+"').length");
       for(let i=1;i<n;i++){await registra(app,30+i,8);app.w.skipRest();}
       /* la ultima: puede no llevar descanso detras */
-      app.ev("curW="+(30+n)+";curReps=8");app.w.renderStep(true);await app.espera(350);app.$("#guided .gbtn.go").click();
+      app.ev("curW="+(30+n)+";curReps=8");app.w.renderStep(true);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("steps[stepi].id")!==PB,3000,"el paso siguiente");
       if(app.$("#guided .ring.rest"))app.w.skipRest();
       expect(app.ev("steps[stepi].id")).not.toBe(PB);
@@ -1633,7 +1633,7 @@
       expect([app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")]).toEqual([PB,n]);
       expect([app.texto("#lw"),app.texto("#lr")]).toEqual([String(30+n),"8"]);
       expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie "+n);
-      await app.espera(350);app.$("#guided .gbtn.go").click();
+      await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.ev("serieTO")===null,3000,"la confirmacion");
       expect(app.leer("rp_session").log[PB]).toHaveLength(n);
       expect(JSON.stringify(app.leer("rp_session").pr||[])).toBe(prs);
@@ -1644,13 +1644,13 @@
       expect(app.ev("steps[stepi].setNo")).toBe(1);
       expect([app.texto("#lw"),app.texto("#lr")]).toEqual(["20","10"]);
       expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 1");
-      await app.espera(350);app.$("#guided .gbtn.go").click();
+      await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       expect(anotadas(app)).toEqual(["20x10","22.5x8"]);
       /* saltar el descanso y volver: la serie 2 ya esta, se corrige */
       app.w.skipRest();expect(app.ev("steps[stepi].setNo")).toBe(2);
       expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
-      app.ev("curReps=9");app.w.renderStep(true);await app.espera(350);app.$("#guided .gbtn.go").click();
+      app.ev("curReps=9");app.w.renderStep(true);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       expect(anotadas(app)).toEqual(["20x10","22.5x9"]);
       app.w.clearTimer();app.reiniciarMemoria();});
@@ -1664,7 +1664,7 @@
       expect(app.ev("sessionLog")[otro]||[]).toHaveLength(0);
       /* pasado el tiempo de la guarda (700 ms en el boton fijo, HU-25), el toque cuenta */
       await app.espera(750);app.$("#guided .gbtn.go").click();
-      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(320);
+      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(450);
       app.$('#guided .gbtn.rest').click();app.$("#guided .gbtn.go").click();
       expect(app.ev("sessionLog")[otro]).toHaveLength(1);
       await app.espera(350);
@@ -1805,11 +1805,11 @@
       /* y terminandolo */
       app.w.clearTimer();abre(app);anota(app,PB,3,31);anota(app,dos,2,8);app.w.startRoutine(PB);
       expect(enPaso(app)).toEqual([PB,4]);const prs=(app.leer("rp_session").pr||[]).filter(p=>p.id===dos).length;
-      app.ev("curW=31;curReps=10");app.w.renderStep(true);await app.espera(350);app.$("#guided .gbtn.go").click();
+      app.ev("curW=31;curReps=10");app.w.renderStep(true);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.ev("serieTO")===null&&app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
       expect(enPaso(app)).toEqual([dos,3]);
       expect([app.ev("curW"),app.ev("curReps")]).toEqual(propuesta(dos));
-      await app.espera(350);app.$("#guided .gbtn.go").click();await app.hasta(()=>app.ev("serieTO")===null,3000,"la confirmación");
+      await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();await app.hasta(()=>app.ev("serieTO")===null,3000,"la confirmación");
       expect(app.leer("rp_session").log[dos][2].w).toBe(propuesta(dos)[0]);
       expect((app.leer("rp_session").pr||[]).filter(p=>p.id===dos).length).toBe(prs);
       app.w.clearTimer();app.reiniciarMemoria();});

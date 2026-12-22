@@ -10,7 +10,7 @@
     app.w.openRoutine(k||K);app.w.startRoutine(id||PB);};
   /* registra la serie de ahora (con w kg y r reps, si llegan) y salta el descanso */
   const registra=async(app,w,r)=>{if(w!=null)app.ev("curW="+w);if(r!=null)app.ev("curReps="+r);
-    app.w.renderStep(true);await app.espera(720);const i=app.ev("stepi");app.$("#guided .gbtn.go").click();
+    app.w.renderStep(true);await app.espera(320);app.calma();const i=app.ev("stepi");app.$("#guided .gbtn.go").click();
     await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("stepi")!==i,3000,"el descanso o el paso siguiente");
     if(app.$("#guided .ring.rest"))app.w.skipRest();};
   const paso=app=>[app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")];
@@ -39,7 +39,7 @@
     const hasta=async(app,k)=>{abre(app);for(let i=0;i<k;i++)await registra(app);};
     test("borrar una, registrar otra y deshacer en el descanso no salta la serie que falta ni da el ejercicio por hecho",async app=>{
       const D=app.w.dose(K,PB).sets;await hasta(app,D-2);quita(app,0);
-      await app.espera(320);app.$("#guided .gbtn.go").click();
+      await app.espera(320);app.calma();app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       app.w.deshacerSerie();expect(n(app)).toBe(D-1);app.w.skipRest();
       expect(paso(app)).toEqual([PB,D]);expect(app.w.isChecked(K,PB)).toBe(false);
@@ -559,7 +559,7 @@
       app.w.finishSession(SEIS,"sheet");expect(ids(app,SEIS)).toEqual(L);}));
     test("en el repaso de lo que faltó también se puede dejar para el final, y vuelve a salir",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[3]);for(let i=3;i<6;i++)await todas(app,20,10);
-      expect(app.texto("#guided")).toContain("Te faltan 3 ejercicios");await app.espera(320);boton(app,"Hacerlos ahora").click();
+      expect(app.texto("#guided")).toContain("Te faltan 3 ejercicios");await app.espera(320);app.calma();boton(app,"Hacerlos ahora").click();
       expect(paso(app)).toEqual([L[0],1]);await registra(app,30,8);await deja(app);
       expect(paso(app)).toEqual([L[1],1]);await todas(app,20,10);expect(paso(app)).toEqual([L[2],1]);await todas(app,20,10);
       expect(paso(app)).toEqual([L[0],2]);expect(boton(app,DEJAR)).toBeFalsy();await todas(app,30,8);
