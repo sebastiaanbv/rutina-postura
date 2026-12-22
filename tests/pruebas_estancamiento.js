@@ -1,6 +1,7 @@
 /* Sprint 13 · Salir de un estancamiento.
    HU-44: la semana de descarga. Una prueba por cada lector de rp_logs: los que
    miden marcas no ven esos dias y los que cuentan trabajo, si.
+   HU-45: las salidas de cada fila de «Estancado».
    Dias fijos con el reloj puesto (app.enZona): nada depende de cuando se corra. */
 (function(){
   const F=Fixtures,ZONA="Europe/Madrid",K="gym_empuje",PB="press_banca_db";
@@ -300,5 +301,200 @@
       expect(localStorage.getItem("rp_deload")).toBe(null);
       const L=app.w.loadLogs();expect(app.w.sinDescarga(L)===L).toBe(true);
       expect(app.w.fueraDescarga(L[PB])===L[PB]).toBe(true);});
+  });
+
+  /* ==== HU-45 · las salidas de cada fila de «Estancado» ==== */
+  const KP="gym_pierna",EP="extension_cuadriceps",RB="remo_banda";
+  const fila=(app,id)=>app.$$("#progBody .prrow").find(x=>x.dataset.ex===id&&x.closest(".chartcard").querySelector(".callout"));
+  /* lo que hay entre esta fila y la siguiente: lo elegido y los botones */
+  const bajo=(app,id)=>{const o=[];let e=fila(app,id).nextElementSibling;while(e&&!e.classList.contains("prrow")&&(e.classList.contains("salida")||e.classList.contains("salidas"))){o.push(e);e=e.nextElementSibling;}return o;};
+  const dicho=(app,id)=>bajo(app,id).filter(e=>e.classList.contains("salida")).map(txt).join("");
+  const botones=(app,id)=>[].concat(...bajo(app,id).map(e=>Array.from(e.querySelectorAll("button"))));
+  const nombres=(app,id)=>botones(app,id).map(txt);
+  const elige=(app,id,t)=>{const b=botones(app,id).find(x=>txt(x)===t);expect([id,t,!!b]).toEqual([id,t,true]);b.click();};
+  const deshaz=app=>{oye(app);app.$("#toast .tact").click();oye(app);};
+  const TRES=["Bajar 10 %","Una serie más (3 semanas)","Cambiar"];
+  const prog=(app,D)=>{pon(app,D);tab(app,"home");tab(app,"progress");};
+
+  escenario("Radar · bajar un 10 % (HU-45)",F.vacio,()=>{
+    test("guarda el peso y la fecha, y la siguiente sugerencia lo usa una sola vez",app=>dia(app,0,()=>{
+      prog(app,masa({[PB]:est}));const antes=app.w.suggestLoad(PB,K);expect(antes.w).toBe(50);
+      expect(nombres(app,PB)).toEqual(TRES);elige(app,PB,"Bajar 10 %");
+      const r=app.leer("rp_reset");expect(Object.keys(r)).toEqual([PB]);
+      expect([r[PB].accion,r[PB].w,r[PB].date]).toEqual(["bajar",45,f(0)]);
+      const s=app.w.suggestLoad(PB,K),min=app.w.repRange(PB)[0];
+      expect([s.w,s.reps]).toEqual([45,min+1]);expect(s.why).toBe("Elegiste bajar un 10 %: 45 kg y busca "+(min+1));
+      /* hecha una sesion despues, manda ella: igual que sin lo elegido */
+      const L={[PB]:est.concat(tres(-2,45,9))};
+      dia(app,-3,()=>{pon(app,masa(L));const sin=app.w.todayTarget(K,PB);pon(app,masa(L,{rp_reset:r}));
+        expect(app.w.todayTarget(K,PB)).toEqual(sin);});}));
+
+    test("una sesión del mismo día lo gasta solo si empezó después",app=>dia(app,0,()=>{
+      const t=Date.parse(f(0)+"T09:00:00Z"),R={[PB]:{accion:"bajar",w:45,date:f(0),t:t}};
+      const s=d=>({date:f(0),k:K,t:t-36e5,sets:[1,2,3].map(i=>({w:50,reps:9,t:t+d+i*6e4}))});
+      [[-18e5,45],[18e5,50]].forEach(([d,w])=>{pon(app,masa({[PB]:est.concat(s(d))},{rp_reset:R}));
+        expect(app.w.todayTarget(K,PB).w).toBe(w);});}));
+
+    test("con molestia, el peso elegido; en descarga, el de la descarga y después el elegido; tras un parón, el de la vuelta",app=>dia(app,0,()=>{
+      const R={[PB]:{accion:"bajar",w:45,date:f(3),t:1}},v=x=>{pon(app,masa({[PB]:est},Object.assign({rp_reset:R},x)));return app.w.todayTarget(K,PB);};
+      expect(v({}).w).toBe(45);
+      const m=v({rp_pain:{[PB]:[f(5)]}});expect([m.w,m.dolor]).toEqual([45,true]);
+      expect(v({rp_deload:enMarcha}).descarga).toBe(true);
+      pon(app,masa({[PB]:est.concat(tres(1,45,8))},{rp_reset:R,rp_deload:pasada(2,1)}));
+      expect(app.w.todayTarget(K,PB).why).toContain("Elegiste bajar");
+      dia(app,-30,()=>{pon(app,masa({[PB]:est},{rp_reset:{[PB]:{accion:"bajar",w:45,date:f(3),t:1}}}));expect(app.w.todayTarget(K,PB).vuelta).toBe(true);});}));
+
+    test("no se ofrece en lo que va en reps ni si bajaría más de un cuarto",app=>dia(app,0,()=>{
+      const CA="salud_fuerza_a",HP="press_hombro_db",hist=w=>est.map(r=>({date:r.date,k:CA,t:r.t,sets:r.sets.map(x=>({w:w,reps:x.reps}))}));
+      prog(app,masa({[HP]:hist(2)},{rp_prefs:{goal:"masa",pesosDB:[1,2,3]}}));
+      expect(nombres(app,HP)).not.toContain(TRES[0]);expect(nombres(app,HP)).toContain(TRES[1]);
+      prog(app,masa({[RB]:hist(0)}));expect(app.w.stalled().map(x=>x.m)).toEqual(["reps"]);
+      expect(nombres(app,RB)).not.toContain(TRES[0]);expect(nombres(app,RB)).toContain(TRES[1]);
+      prog(app,masa({[HP]:hist(20)},{rp_prefs:{goal:"masa",pesosDB:[16,18,20]}}));elige(app,HP,TRES[0]);
+      expect(app.leer("rp_reset")[HP].w).toBe(18);}));
+  });
+
+  escenario("Radar · una serie más, tres semanas (HU-45)",F.vacio,()=>{
+    /* el mismo ejercicio en dos rutinas: en una, agregado */
+    const D=x=>masa({[PB]:est},Object.assign({rp_extras:{gym_pierna:[PB]}},x));
+    test("sube una en cada rutina que lo lleva, hasta el día 21, y al vencer vuelve lo de antes sin dejar rastro",async app=>{
+      let n=0,m=0;const otro={[KP]:{[PB]:{sets:5,reps:9,holdSec:7,loquesea:"x"}},gym_tiron:{jalon_pecho:{sets:2}}};
+      await dia(app,0,()=>{prog(app,D({rp_doses:otro}));n=app.w.dose(K,PB).sets;m=app.w.dose(KP,PB).sets;expect(m).toBe(5);
+        elige(app,PB,TRES[1]);
+        expect(app.leer("rp_doses")).toEqual({[K]:{[PB]:{sets:n+1,until:f(-21)}},
+          [KP]:{[PB]:{sets:6,reps:9,holdSec:7,loquesea:"x",until:f(-21),antes:5}},gym_tiron:{jalon_pecho:{sets:2}}});
+        const r=app.leer("rp_reset")[PB];expect([r.accion,r.date]).toEqual(["serie",f(0)]);
+        expect([app.w.dose(K,PB).sets,app.w.dose(KP,PB).sets]).toEqual([n+1,6]);});
+      await dia(app,-21,()=>{const a=app.foto();expect([app.w.dose(K,PB).sets,app.w.dose(KP,PB).sets]).toEqual([n+1,6]);expect(app.foto()).toEqual(a);});
+      await dia(app,-22,()=>{expect([app.w.dose(K,PB).sets,app.w.dose(KP,PB).sets]).toEqual([n,5]);
+        /* leerla la limpia: queda lo que habia, tambien lo que no conozco */
+        expect(app.leer("rp_doses")).toEqual(otro);});});
+
+    test("sin sitio para limpiarla, deja de contar igual; una fecha que no lo es se ignora",app=>dia(app,0,()=>{
+      pon(app,masa({},{rp_doses:{[K]:{[PB]:{sets:5,until:f(1)}}}}));const base=app.w.progDose(K,PB).sets,S=app.w.Storage.prototype,o=S.setItem;
+      S.setItem=()=>{throw new app.w.DOMException("x","QuotaExceededError");};
+      try{expect(app.w.dose(K,PB).sets).toBe(base);}finally{S.setItem=o;}
+      ["ayer",5,null,"<b>x</b>"].forEach(u=>{pon(app,masa({},{rp_doses:{[K]:{[PB]:{sets:5,until:u}}}}));expect(app.w.dose(K,PB).sets).toBe(5);});}));
+
+    test("tocar las series en el guiado las deja para siempre, y ahí se lee hasta cuándo dura",app=>dia(app,0,()=>{
+      prog(app,D({rp_plan:plan}));elige(app,PB,TRES[1]);const n=app.w.dose(K,PB).sets;
+      tab(app,"home");app.w.openRoutine(K);app.w.startRoutine(PB);
+      expect(txt(app.$("#guided"))).toContain("Una serie más hasta el 4/11");
+      app.w.gAdjSets(1);expect(app.leer("rp_doses")[K]).toEqual({[PB]:{sets:n+1}});
+      expect(txt(app.$("#guided"))).not.toContain("Una serie más hasta");app.w.gResetSets();
+      expect((app.leer("rp_doses")||{})[K]).toBe(undefined);app.reiniciarMemoria();}));
+
+    test("lo hecho antes de elegirla sigue completo: no se frena la subida por una serie que no se pidió",app=>dia(app,0,()=>{
+      const n=app.w.progDose(K,PB).sets,max=app.w.repRange(PB)[1],l=[reg(3,...Array.from({length:n},()=>[50,max]))];
+      pon(app,masa({[PB]:l}));const sin=app.w.todayTarget(K,PB);expect(sin.w).toBeGreaterThan(50);
+      const d={rp_doses:{[K]:{[PB]:{sets:n+1,until:f(-21)}}}};
+      pon(app,masa({[PB]:l},d));expect(app.w.todayTarget(K,PB)).toEqual(sin);
+      /* y despues si hay que hacerla */
+      dia(app,-3,()=>{pon(app,masa({[PB]:[reg(-1,...Array.from({length:n},()=>[50,max]))]},d));expect(app.w.todayTarget(K,PB).w).toBe(50);});}));
+  });
+
+  escenario("Radar · cambiarlo por otro (HU-45)",F.vacio,()=>{
+    const abierta=app=>app.$("#swapov").classList.contains("show");
+    const opciones=app=>app.$$("#swapBody .planopt").map(x=>x.dataset.ex);
+    const cerrada=(app)=>app.hasta(()=>!abierta(app),3000,"cerrar la hoja");
+    const TI="gym_tiron";
+    test("abre la hoja solo con «Siempre», sin vetos aunque uno sea el original o el de ahora",app=>dia(app,0,async()=>{
+      const EX=app.ev("EX"),V=app.ev("VETO_GYM"),R=app.ev("ROUTINES");expect(V).toContain("remo_inclinado");
+      /* todos los de las rutinas de gimnasio, uno a uno, tambien con un veto puesto para siempre */
+      let vistos=0;for(const k of ["gym_empuje",TI,KP])for(const id of app.w.effList(k,app.ev("SIEMPRE"))){
+        const o=app.w.origenDe(k,id,app.ev("SIEMPRE"));if(!o||EX[id].tag==="calent")continue;
+        for(const v of [null,"remo_inclinado"]){pon(app,masa({},v&&v!==id&&app.w.musculoDe(id)==="espalda"?{rp_swaps:{[k]:{[o]:v}}}:{}));
+          const l=app.w.opcionesRadar(k,o,id);vistos+=l.length;
+          expect(l.filter(x=>x===id||app.w.vetoGym(k,x))).toEqual([]);}}
+      expect(vistos).toBeGreaterThan(5);
+      prog(app,masa({[PB]:est}));const antes=app.foto();elige(app,PB,"Cambiar");expect(abierta(app)).toBe(true);
+      expect(txt(app.$("#swapBody .finhead"))).toBe(EX[PB].name);
+      expect(app.$("#swapBody .nopro")).toBe(null);const l=opciones(app);expect(l.length).toBeGreaterThan(0);expect(l).not.toContain(PB);
+      app.ev("pintadoT=-Infinity");app.$("#swapBody .planopt").click();
+      expect(app.$$("#swapBody button").map(txt)).toEqual(["Siempre en "+R[K].name,"Elegir otro"]);
+      /* cerrar sin elegir no cambia nada */
+      app.w.closeSwap();await cerrada(app);expect(app.activa()).toBe("progress");expect(app.foto()).toEqual(antes);}));
+
+    test("elegir otro lo cambia para siempre, vuelve a Progreso con lo elegido, y Deshacer lo quita todo",app=>dia(app,0,async()=>{
+      const s={v:1,key:K,date:f(0),startedAt:Date.parse(f(0)+"T09:00:00Z"),lastAt:Date.parse(f(0)+"T09:50:00Z"),stepi:0,src:"guided",log:{},saltados:[PB]};
+      for(const x of [{},{rp_session:s}]){
+        prog(app,masa({[PB]:est},Object.assign({rp_plan:plan},x)));const antes=app.foto();elige(app,PB,"Cambiar");
+        const a=opciones(app)[0];app.ev("pintadoT=-Infinity");app.$("#swapBody .planopt").click();app.ev("pintadoT=-Infinity");
+        const b=app.$("#swapBody .btn");b.click();b.click();await cerrada(app);await app.hasta(()=>app.$("#toast .tact"),3000,"el aviso");
+        expect(app.activa()).toBe("progress");
+        expect(app.leer("rp_swaps")).toEqual({[K]:{[PB]:a}});expect(app.leer("rp_reset")).toEqual({[PB]:{accion:"cambiar",date:f(0)}});
+        expect(app.w.effList(K)).toContain(a);expect(app.w.effList(K)).not.toContain(PB);
+        expect(dicho(app,PB)).toBe("Lo cambiaste el 14/10.");expect(nombres(app,PB)).toEqual([]);
+        expect(app.doc.activeElement===fila(app,PB)).toBe(true);
+        deshaz(app);expect(app.foto()).toEqual(antes);expect(nombres(app,PB)).toEqual(TRES);}}));
+
+    test("después, la hoja del entreno vuelve a ofrecer «Solo hoy»",app=>dia(app,0,async()=>{
+      prog(app,masa({[PB]:est},{rp_plan:plan}));elige(app,PB,"Cambiar");app.w.closeSwap();await cerrada(app);
+      tab(app,"home");app.w.openRoutine(K);app.w.startRoutine(PB);app.w.openSwap(K,PB);
+      expect(app.$("#swapBody .nopro")!==null).toBe(true);expect(opciones(app)).toContain(PB);
+      app.w.pideCambio(K,PB,opciones(app).find(x=>x!==PB));expect(app.$$("#swapBody .btn").map(txt)).toEqual(["Solo hoy","Siempre en esta rutina"]);
+      app.w.closeSwap();await cerrada(app);app.reiniciarMemoria();}));
+  });
+
+  escenario("Radar · lo elegido, el aviso y Deshacer (HU-45)",F.vacio,()=>{
+    /* sigue sin superar la marca: con lo elegido hace n dias, sesiones hasta ayer */
+    const sigue=[tres(50,50,12),tres(43,50,9),tres(36,50,9),tres(20,50,9),tres(8,50,9),tres(1,50,9)];
+    test("la fila dice qué elegiste y cuándo; a las 4 semanas avisa y vuelve a ofrecer; a las 8 se olvida",app=>dia(app,0,()=>{
+      const v=(a,n,x)=>{prog(app,masa({[PB]:sigue},{rp_reset:{[PB]:Object.assign({accion:a,date:f(n)},x)}}));expect(app.w.stalled().length).toBe(1);return [dicho(app,PB),nombres(app,PB).length];};
+      expect(v("bajar",0,{w:45,t:1})).toEqual(["Bajaste el 14/10: la próxima vez, 45 kg.",0]);
+      expect(v("bajar",27,{w:45,t:1})).toEqual(["Bajaste el 17/9.",0]);
+      expect(v("serie",10)).toEqual(["Una serie más desde el 4/10.",0]);expect(v("cambiar",10)).toEqual(["Lo cambiaste el 4/10.",0]);
+      expect(v("bajar",28,{w:45,t:1})).toEqual(["Bajaste el 16/9 y sigue estancado: prueba otra salida.",3]);
+      expect(v("serie",40)).toEqual(["Una serie más desde el 4/9 y sigue estancado: prueba otra salida.",3]);
+      expect(v("bajar",57,{w:45,t:1})).toEqual(["",3]);}));
+
+    test("el texto ya no manda a la ficha ni a subir el descanso, y sigue la semana de descarga",app=>dia(app,0,()=>{
+      prog(app,masa({[PB]:est}));const t=txt(fila(app,PB).closest(".chartcard"));
+      expect(t).not.toMatch(/ficha|180|descanso/i);expect(!!boton(app,"#progBody","Semana de descarga")).toBe(true);}));
+
+    test("un toque doble aplica una sola vez y ninguna otra; y cada salida se deshace entera",app=>dia(app,0,()=>{
+      for(const t of TRES.slice(0,2)){prog(app,masa({[PB]:est,[EP]:est.map(r=>Object.assign({},r,{k:KP}))}));const antes=app.foto();
+        const b=botones(app,PB).find(x=>txt(x)===t),r=b.getBoundingClientRect();b.click();const una=app.foto();expect(app.doc.activeElement===fila(app,PB)).toBe(true);
+        /* el segundo toque: en el mismo boton, ya fuera de la pagina, y en todo lo que ahora hay */
+        b.click();app.$$("#progBody button, #progBody [role=button], #toast .tact").forEach(x=>x.click());
+        expect(app.foto()).toEqual(una);expect(app.$("#planov").classList.contains("show")).toBe(false);expect(Object.keys(app.leer("rp_reset"))).toEqual([PB]);
+        expect(nombres(app,EP).length).toBeGreaterThan(1);expect(r.height).toBeGreaterThan(43.9);
+        deshaz(app);expect(app.foto()).toEqual(antes);expect(nombres(app,PB)).toEqual(TRES);expect(app.doc.activeElement===fila(app,PB)).toBe(true);}}));
+
+    test("con el teléfono lleno se dice y no cambia nada, ni a medias",app=>dia(app,0,()=>{
+      for(const t of TRES.slice(0,2))for(const cabe of [0,1]){prog(app,masa({[PB]:est},{rp_extras:{gym_pierna:[PB]}}));
+        const antes=app.foto(),S=app.w.Storage.prototype,o=S.setItem;let n=0;
+        if(t===TRES[0]&&cabe)continue;
+        const b=botones(app,PB).find(x=>txt(x)===t);
+        S.setItem=function(k,v){if(n++>=cabe&&(k==="rp_reset"||v.indexOf("until")>=0))throw new app.w.DOMException("x","QuotaExceededError");return o.call(this,k,v);};
+        try{b.click();}finally{S.setItem=o;}
+        expect(txt(app.$("#toast"))).toContain("No cupo");expect(app.foto()).toEqual(antes);oye(app);}}));
+
+    test("lo que ya no está en ninguna rutina no ofrece nada, y un registro raro no rompe la fila",app=>dia(app,0,()=>{
+      const fuera="remo_db";prog(app,masa({[fuera]:est.map(r=>Object.assign({},r,{k:undefined}))}));
+      if(!app.ev("Object.keys(ROUTINES)").some(k=>app.w.effList(k).indexOf(fuera)>=0))expect(nombres(app,fuera)).toEqual([]);
+      [[],"x",{[PB]:3},{[PB]:[]},{[PB]:{accion:"<b>x</b>",date:f(1)}},{[PB]:{accion:"bajar",date:"<b>x</b>",w:"<b>x</b>"}},{[PB]:{accion:"bajar",date:f(1),w:"<b>x</b>"}}].forEach(r=>{
+        prog(app,masa({[PB]:est},{rp_reset:r}));expect(app.$$("#progBody b").some(x=>txt(x)==="x")).toBe(false);
+        expect(app.w.todayTarget(K,PB).w).toBe(50);expect(!!fila(app,PB)).toBe(true);});}));
+
+    test("a 320 px con la letra al 200 % los botones caben enteros y miden 44 px",app=>dia(app,0,async()=>{
+      prog(app,masa({[PB]:est}));const fr=app.frame,w=fr.style.width;
+      try{fr.style.width="320px";app.doc.documentElement.style.fontSize="200%";await app.espera(50);
+        botones(app,PB).forEach(b=>{const r=b.getBoundingClientRect();expect(r.left>=0&&r.right<=app.w.innerWidth+.5&&r.height>=43.9).toBe(true);});
+        expect(app.doc.documentElement.scrollWidth<=app.w.innerWidth).toBe(true);
+      }finally{fr.style.width=w;app.doc.documentElement.style.fontSize="";}}));
+  });
+
+  escenario("Radar · la copia y los datos de antes (HU-45)",F.dueno,()=>{
+    test("la copia lleva lo elegido y la fecha de fin de la serie de más",async app=>{
+      const h=F.fecha(-20),D=F.dueno();D.rp_doses=Object.assign({},D.rp_doses,{gym_tiron:Object.assign({},(D.rp_doses||{}).gym_tiron,{jalon_pecho:{sets:4,until:h,antes:3}})});
+      D.rp_reset={press_banca_db:{accion:"bajar",w:20,date:F.fecha(1),t:5},jalon_pecho:{accion:"serie",date:F.fecha(1)}};
+      await app.arrancar(D);await idaYVuelta(app);
+      expect(app.leer("rp_reset")).toEqual(D.rp_reset);expect(app.leer("rp_doses").gym_tiron.jalon_pecho).toEqual({sets:4,until:h,antes:3});
+      await rechaza(app,"rp_reset","[]");});
+    test("con datos de v35, mirar no escribe nada y cada fila del radar ofrece sus salidas",async app=>{
+      await app.arrancar(F.dueno());const antes=app.foto();["progress","settings","home","progress"].forEach(v=>tab(app,v));
+      expect(app.foto()).toEqual(antes);expect(localStorage.getItem("rp_reset")).toBe(null);
+      const st=app.w.stalled();expect(st.length).toBeGreaterThan(0);st.slice(0,4).forEach(x=>{expect(dicho(app,x.id)).toBe("");expect(nombres(app,x.id)).toContain("Una serie más (3 semanas)");});});
   });
 })();

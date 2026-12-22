@@ -391,6 +391,8 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 
 El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada por cuenta propia, que no viene de un parón ni de dos fallos, no corta. Las sesiones de una **semana de descarga** (HU-44) no entran en la cuenta, ni para marcar ni para cortar. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
+**Cada fila de «Estancado» aplica su salida con un toque** (HU-45): «Bajar 10 %» (solo con peso, y si hay uno que no quite más de un cuarto), «Una serie más (3 semanas)» y «Cambiar», que abre la hoja de siempre con una sola pregunta, «Siempre en Empuje», y sin ninguno de los que las rutinas de Gimnasio no llevan. Todas se deshacen. Elegida una, la fila la dice con su fecha («Bajaste el 14/10: la próxima vez, 45 kg») y no ofrece otra hasta las 4 semanas: si entonces sigue en el radar, avisa y vuelve a ofrecer.
+
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
 **Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite a «Estancado» solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
@@ -676,6 +678,21 @@ una semana suave. Ahora se empieza con un toque, desde «Estancado» o desde Aju
     terminar se deshacen. En `rp_deload` queda la última (`from`, `to`) y las anteriores en `hist`.
   - **En salud no se ofrece**: mantener ya es el objetivo. Una en marcha al cambiar de objetivo se puede
     terminar.
+
+**Las salidas del radar, con un toque** (HU-45). «Estancado» daba consejos que había que ir a aplicar a
+otro sitio, y uno no se podía aplicar en ninguno. Ahora cada fila lleva sus botones (§8, Progreso).
+  - **«Bajar 10 %» vale una vez.** `rp_reset[id]` guarda el peso, la fecha y la hora; lo propone la
+    siguiente sesión, con las reps de la bajada tras dos fallos, y la que venga después manda. La hora
+    distingue la sesión de esta mañana de la de esta tarde. Un parón o una semana de descarga van antes.
+  - **«Una serie más» caduca sola.** Va en `rp_doses` con `until` (21 días, el último incluido) en todas
+    las rutinas que llevan el ejercicio. Al vencer vuelve lo que había (`antes`), y tocar las series a
+    mano la deja para siempre. Lo hecho antes de elegirla cuenta como completo: si no, la serie nueva
+    frenaría una subida ya ganada.
+  - **Una elegida, cuatro semanas de prueba.** Los botones se esconden ese tiempo: con dos salidas a la
+    vez no se sabría cuál funcionó.
+  - **El descanso no se toca** (opción B). El texto proponía subirlo a 180 s y el descanso no se edita en
+    ninguna pantalla, así que esa frase se fue. Queda para el dueño la opción A: `rest:180` solo en los
+    compuestos estancados.
 
 ### En curso: v43 · movimiento
 

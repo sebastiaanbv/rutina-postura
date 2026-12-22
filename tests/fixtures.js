@@ -27,6 +27,9 @@
                telefono de v40; rp_prefs.evitar:[exId] es la misma lista, de antes
    rp_deload   {from:fecha,to:fecha,hist:[{from,to}]} (v43) la semana de descarga: la
                de ahora o la ultima, y las anteriores. Los juegos de datos no la traen
+   rp_reset    {exId:{accion:"bajar"|"serie"|"cambiar",date,w?,t?}} (v43) lo elegido en
+               «Estancado». «serie» deja en rp_doses until (fecha) y antes (series
+               que habia). Los juegos de datos no traen ni una cosa ni la otra
    rp_checks   {fecha:{rutina:{exId:true}}}   rp_logged {fecha:{rutina:{exId:1}}}
    rp_pain     {exId:[fechas]}   rp_notes {exId:"texto"}
    rp_inc      {exId:kg} (v36) salto de placa de cada maquina. Los juegos de

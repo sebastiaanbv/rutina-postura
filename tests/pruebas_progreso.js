@@ -219,6 +219,10 @@
     /* HU-19: el radar remitia a una opcion que no existe en la ficha. HU-30:
        dice ademas cuando se cambia, que es al entrenar */
     if(o.estancado)o.estancado=o.estancado.replace("cambiar al ejercicio alterno desde su ficha.","cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.");
+    /* HU-45: fuera el descanso, y en cada fila sus salidas. Las elevaciones
+       laterales no tienen otro parecido que ofrecer en su rutina: sin «Cambiar» */
+    if(o.estancado)o.estancado=o.estancado.replace("Subir el descanso a 180 s · añadir","Añadir")
+      .replace(/(\d sesiones) /g,"$1 Bajar 10 % Una serie más (3 semanas) Cambiar ").replace(/(Elevaciones laterales [^)]*\)) Cambiar/,"$1");
     /* HU-44: al final, la semana de descarga; en salud no se ofrece */
     if(o.estancado&&app.w.goalPref()==="masa")o.estancado+=" "+DESCARGA;
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
@@ -521,8 +525,8 @@
         banda=[[[0,12]],[[0,11]],[[0,12]],[[0,10]]].map((x,i)=>reg(n[i],FB,x)),
         manc=[[[2,12]],[[2,11]],[[2,12]],[[2,10]]].map((x,i)=>reg(n[i],FB,x)),
         consejo=()=>texto(tarjeta(app,"Estancado").querySelector(".callout")),
-        ini="Subir el descanso a 180 s · añadir una serie unas semanas · ",fin=" · o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.";
-      /* solo de peso: el texto de siempre, byte a byte */
+        ini="Añadir una serie unas semanas · ",fin=" · o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.";
+      /* HU-45: sin el descanso, que no se puede cambiar en la app */
       limpio(app,{rp_logs:{[RD]:manc}});
       expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir"+fin);
       limpio(app,{rp_logs:{[RBa]:banda}});
