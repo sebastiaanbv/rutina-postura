@@ -847,7 +847,8 @@ function entOidas(S,l,texto){const dijo=S.vista.filter(x=>x.q==="yo").map(x=>x.t
     lb=/\blibras?\b|\blbs?\b/.test(dijo)?n.map(x=>r2(x*.45359237)):[],D=[];
   l.forEach(m=>{if(m.role==="user")m.content.forEach(b=>{const t=b.type==="tool_result"?b.content:b.text;if(typeof t==="string"&&t.indexOf("[Mensaje de la persona]")!==0&&t.indexOf("[Lo que llevan")!==0)D.push(t.replace(/«[^»]*»/g," "));});});
   const d=D.join("\n");
-  return {kg:new Set(n.concat(lb,lb.map(x=>Math.round(x*10)/10),entKgs(d),entKgs(ENT_CRITERIO))),reps:new Set(n.concat(entNums((d.match(/[×x] ?\d+|\d+ reps?\b/g)||[]).join(" "))))};}
+  return {esf:/\b(podia|podria|pude|qued\w+|sobr\w+|reserva|fallo|rir|facil\w*|dificil\w*|limite|just[oa]s?|cost\w+|suave|dur[oa]s?|aguant\w+|tanque)\b/.test(dijo),
+    kg:new Set(n.concat(lb,lb.map(x=>Math.round(x*10)/10),entKgs(d),entKgs(ENT_CRITERIO))),reps:new Set(n.concat(entNums((d.match(/[×x] ?\d+|\d+ reps?\b/g)||[]).join(" "))))};}
 /* que cifras de un cambio no salen en ningun sitio, para que las mire */
 function entRaras(c,o){const f=[],mira=(id,l)=>{const k=[...new Set((l||[]).map(s=>s&&s.peso_kg).filter(x=>x>0&&!o.kg.has(x)))].map(entKg),r=[...new Set((l||[]).map(s=>s&&s.reps).filter(x=>x>0&&!o.reps.has(x)))].map(x=>x+" reps");
     if(EX[id]&&(k.length||r.length)&&iaRegistrable(id))f.push(entNom(id)+" ("+k.concat(r).join(", ")+")");};
@@ -876,6 +877,9 @@ function entPropone(o,oidas){const l=o&&o.cambios;if(!Array.isArray(l)||!l.lengt
   const mal=[],cs=[],vs=[],visto={};
   l.forEach((x,i)=>{const T=entTipo(x);if(!T){mal.push((i+1)+": "+(x&&Object.prototype.hasOwnProperty.call(ENT_TIPOS,x.tipo)?x.tipo+" no está disponible en esta versión de la app":"ese tipo no existe")+". Valen: "+entTiposHoy().join(", "));return;}
     const c={tipo:x.tipo};Object.keys(T.p).forEach(k=>{if(x[k]!==undefined)c[k]=x[k];});
+    /* cuantas mas podia mueve el peso de la proxima vez: si la persona no hablo del
+       esfuerzo, no se apunta. Al corregir puede venir de lo ya guardado */
+    if(!oidas.esf&&c.tipo!=="corregir_series"&&Array.isArray(c.ejercicios))c.ejercicios=c.ejercicios.map(e=>e&&Array.isArray(e.series)?Object.assign({},e,{series:e.series.map(s=>s?Object.assign({},s,{podia_mas:null}):s)}):e);
     const q=[c.tipo,c.dia,c.rutina,c.nombre,c.ejercicio_id,c.cual,c.actividad,c.tipo==="registrar_sesion"?c.hora:""].join("|");let v;
     if(visto[q])v={e:"está dos veces: júntalos en uno"};else try{v=T.v(c);}catch(e){v={e:"faltan datos o no tienen la forma pedida"};}
     visto[q]=1;if(v.e)mal.push((i+1)+" ("+c.tipo+"): "+v.e);else{const r=entRaras(c,oidas);if(r)v.n.unshift(r);cs.push(c);vs.push(v);}});
@@ -1023,8 +1027,10 @@ function entAtras(cid,id){if(entDoble())return;const r=entDeshace(cid),x=entS.vi
   if(entS.panel)entS.perr=r.e?{id:cid,t:r.e}:null;
   entPinta();if(!entS.panel&&id)entFoco(id);}
 function entFoco(id){const c=$("ent_"+id);if(c)c.focus({preventScroll:true});}
+/* una cifra no se separa de su unidad al cambiar de linea */
+const entJunto=t=>esc(t).replace(/ (?=(×|kg|c\/u|reps|min|cm|s)(?![\wáéíóúñ]))/g,"\u00a0").replace(/× (?=\d)/g,"×\u00a0");
 function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),
-    fila=l=>`<li><span class="q">${esc(l[0])}</span><span class="v">${l[1]?`<span class="a"><span class="soloVoz">antes </span>${esc(l[1])}</span> ${ic("right","xs")} `:""}<b>${l[1]?'<span class="soloVoz">después </span>':""}${esc(l[2])}</b></span></li>`,
+    fila=l=>`<li><span class="q">${esc(l[0])}</span><span class="v">${l[1]?`<span class="a">${entJunto(l[1])}</span> <span role="img" aria-label="pasa a">${ic("right","xs")}</span> `:""}<b>${entJunto(l[2])}</b></span></li>`,
     est={hecho:ic("checkc","sm")+" Hecho",no:"No se cambió nada",atras:ic("refresh","sm")+" Deshecho"}[x.e],vivo=x.e==="hecho"&&entCambios().some(c=>c.id===x.cid);
   return `<div class="entcard${p?"":" cerrada"}" id="ent_${x.id}" tabindex="-1" role="group" aria-label="Cambios propuestos">
     ${x.v.map((v,i)=>`<div class="entcam${v.peligro?" peligro":""}"><div class="entcab"><b>${esc(v.t)}</b>${p&&n>1?`<button type="button" class="del" onclick="entQuita('${x.id}',${i})" aria-label="Quitar: ${esc(v.t)}">${ic("close","xs")}</button>`:""}</div>
@@ -1039,7 +1045,7 @@ const entHTML=t=>{const out=[];let ul=null;
   t.split("\n").forEach(x=>{if(/^- /.test(x)){if(!ul)out.push(ul=[]);ul.push("<li>"+esc(x.slice(2))+"</li>");}else{ul=null;out.push("<p>"+esc(x)+"</p>");}});
   return out.map(x=>Array.isArray(x)?"<ul>"+x.join("")+"</ul>":x).join("");};
 function entItem(x){
-  if(x.q==="yo")return `<div class="entyo"><span class="soloVoz">Tú: </span>${esc(x.t)}</div>`;
+  if(x.q==="yo")return `<div class="entyo" role="group" aria-label="Escribiste">${esc(x.t)}</div>`;
   if(x.q==="ent")return `<div class="entel">${entHTML(x.t)}</div>`;
   if(x.q==="dolor")return iaConsultaHTML();
   if(x.q==="urge")return `<div class="caveatbox" role="alert">${ic("alert","xs")} <b>${ENT_URGE_T}</b> ${ENT_URGE_N}</div>`;
@@ -1088,8 +1094,7 @@ function entPinta(abajo){const S=entS,log=$("entLog");if(!S||!log)return;
     log.scrollTop=c&&log.scrollHeight-c.offsetTop>log.clientHeight?c.offsetTop-log.offsetTop-8:log.scrollHeight;}}
 function entPintaPaso(){const p=$("entPaso");if(p)p.textContent=entS.paso;}
 /* el pie no se repinta: lo que se esta escribiendo y el foco se quedan */
-function entPieHTML(){return `<label class="soloVoz" for="entTxt">Escribe a tu entrenador</label>
-  <textarea id="entTxt" rows="1" maxlength="${ENT_LARGO}" placeholder="Escribe o habla" autocomplete="off" enterkeyhint="send"></textarea>
+function entPieHTML(){return `<textarea id="entTxt" rows="1" aria-label="Escribe a tu entrenador" maxlength="${ENT_LARGO}" placeholder="Escribe o habla" autocomplete="off" enterkeyhint="send"></textarea>
   <button type="button" class="icbtn" id="entMic" onclick="entVoz()" aria-label="Hablar" aria-pressed="false">${ic("mic")}</button>
   <button type="button" class="icbtn entgo" id="entGo" onclick="entPulsa()" aria-label="Enviar">${ic("next")}</button>`;}
 function entBoton(){const S=entS,g=$("entGo"),m=$("entMic"),t=$("entTxt");if(!g||!S)return;const p=!!S.fase;
@@ -1236,7 +1241,7 @@ function crMira(k,r,q,z,a){const e=[],ojo=[],l=puestosFijos(k),T=l.filter(x=>!x.
   if(fu&&T.length>14)e.push(n+" tiene "+T.length+" ejercicios: catorce como mucho");
   if(!fu)return {e:e,ojo:ojo,M:M};
   if(M>=25&&!l.some(x=>x.w))ojo.push("no trae calentamiento");
-  Object.keys(su).forEach(m=>{if(su[m]>CR_DIA&&!(a&&su[m]<=(a.su[m]||0)))ojo.push(fmtC(su[m])+" series de "+crMus(m)+" en un día, y pasadas unas 11 ya casi no suman");});
+  Object.keys(su).forEach(m=>{if(su[m]>CR_DIA&&!(a&&su[m]<=(a.su[m]||0)+1))ojo.push(fmtC(su[m])+" series de "+crMus(m)+" en un día, y pasadas unas 11 ya casi no suman");});
   const visto={};T.forEach(x=>{const g=T.filter(y=>mismaFuncion(x.id,y.id)&&/^(empuje|traccion|aisla|rodilla|cadera|zancada)/.test(patronDe(x.id)));
     if(g.length>2&&!visto[x.id]&&!(a&&g.every(y=>a.ids.indexOf(y.id)>=0))){g.forEach(y=>{visto[y.id]=1;});ojo.push(g.length+" hacen lo mismo: "+g.map(y=>sinParentesis(y.id)).join(", "));}});
   l.forEach(x=>{const b=de(x.id);if(a&&a.ids.indexOf(x.id)>=0)return;if(salud&&b.dif>2)ojo.push(sinParentesis(x.id)+" es de los avanzados");
@@ -1264,7 +1269,7 @@ const crDias=(p,q)=>[0,1,2,3,4,5,6].filter(i=>(p[i]||null)!==(q[i]||null)).map(i
 const crMeta=(p,q)=>{const n=x=>x.filter(esFuerza).length;return n(p)!==n(q)&&n(q)?["La meta pasa a "+n(q)+" "+plural(n(q),"día","días")+" de fuerza por semana."]:[];};
 const crVio=(p,g)=>Array.isArray(p.grupos)&&p.grupos.indexOf(g)<0?["En Inicio vuelve a salir el grupo "+g+"."]:[];
 /* los pliegues de una tarjeta, y la figura de un ejercicio nuevo */
-const crEjs=l=>`<ul class="crej">${l.map(x=>`<li><span>${esc(x[0])}</span>${x[2]?`<b>${x[1]?`<span class="a"><span class="soloVoz">antes </span>${esc(x[1])}</span> ${ic("right","xs")} <span class="soloVoz">después </span>`:""}${esc(x[2])}</b>`:""}</li>`).join("")}</ul>`;
+const crEjs=l=>`<ul class="crej">${l.map(x=>`<li><span>${esc(x[0])}</span>${x[2]?`<b>${x[1]?`<span class="a">${entJunto(x[1])}</span> <span role="img" aria-label="pasa a">${ic("right","xs")}</span> `:""}${entJunto(x[2])}</b>`:""}</li>`).join("")}</ul>`;
 const crPliega=v=>(v.det||[]).map(d=>`<details class="cxmas"><summary>${esc(d.t)}</summary>${d.l?crEjs(d.l):""}${d.p?`<ol class="crpasos">${d.p.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}</details>`).join("");
 const crDibujo=v=>(v.fig?`<div class="diag crfig">${figuraMini(v.fig.s,v.fig.z)}</div>`:"")+(v.ej?crEjs(v.ej):"");
 
