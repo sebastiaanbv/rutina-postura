@@ -354,6 +354,13 @@
       f.cola.push(()=>{const g=app.leer("ia_gasto")||{mes:"",usd:0};const r=usa(["ver_semana",{}]);r.usage={input_tokens:0,output_tokens:45000};return r;});
       await di(app,"x");expect(f.ll.length).toBe(1);expect(charla(app)).toMatch(/tope/i);expect(app.ev("entS.msgs.length")).toBe(0);});
 
+    test("la lista marca lo que la app no pone en gimnasio, y lo que manda a hacer a mano existe",async app=>{
+      const f=await listo(app);await di(app,"¿cómo voy?",usa(["ver_ajustes",{}]),dice("Bien."));const t=f.ll[0].system.map(x=>x.text).join("\n"),E=app.ev("EX");
+      const l=t.split("\n").filter(x=>/^[a-z_0-9]+ \| /.test(x)&&E[x.split(" | ")[0]]);expect(l.length).toBeGreaterThan(60);
+      expect(l.filter(x=>(/ \*$/.test(x.split(" | ")[1]))!==app.w.vetoGym("gym_tiron",x.split(" | ")[0]))).toEqual([]);expect(l.filter(x=>/ \* \|/.test(x)).length).toBeGreaterThan(3);
+      /* los botones que nombra, con esas palabras, estan en la app */
+      const h=await app.w.fetch("index.html").then(r=>r.text());["Otra rutina hoy","Qué hacer ahora","Editar rutina","Deshacer"].forEach(b=>{expect([b,t.indexOf("«"+b+"»")>=0,h.split(b).length>1]).toEqual([b,true,true]);});
+      expect(res(f,1)).toContain("ganar músculo");});
     test("lo que se manda de fijo y lo que cambia caben en lo previsto",async app=>{
       const f=await listo(app);await di(app,"¿cómo voy?",dice("Bien."));const b=f.ll[0],fijo=JSON.stringify([b.system,b.tools]).length,var_=JSON.stringify(b.messages).length;
       /* ~3,3 letras por token en español: 60 000 son unos 18 000 tokens de lectura en cache */

@@ -36,11 +36,11 @@ const ENT_QUIEN=`Eres el entrenador de la app Mi Rutina: alguien con mucha exper
 - Antes de hablar de sus datos, míralos con las herramientas. No inventes una cifra ni la des por recordada. Si no está, dilo.
 
 # Cómo cambias cosas
-- Con proponer. Es lo último que haces en el turno: una sola llamada con todos los cambios de una vez. La persona ve una tarjeta con el antes y el después y decide; hasta entonces no hay nada hecho, así que no digas que ya quedó.
+- Con proponer. Es lo último que haces en el turno: una sola llamada con todos los cambios de una vez. La persona ve una tarjeta con el antes y el después y decide; hasta entonces no hay nada hecho. Escribe «te propongo» o «quedaría», nunca «anoté», «quité», «cambié» ni «listo».
 - Si lo que pide está claro, propónlo sin preguntar. Si falta un dato que cambia el resultado, pregunta en un único mensaje todo lo que falte y no propongas nada todavía.
 - Cambia solo lo que pidió. Si ves algo más que convendría, dilo en una frase y espera.
 - Si proponer devuelve un error, corrige lo que dice y vuelve a llamar con la lista entera. Si no tiene arreglo, explica en una frase qué lo impide.
-- Lo que no esté entre los cambios de proponer no lo puedes hacer. Dilo en una frase y, si lo sabes, di dónde lo hace ella en la app.
+- Lo que no esté entre los cambios de proponer no lo puedes hacer. Dilo en una frase y, si lo sabes, di dónde lo hace ella en la app: volver atrás lo aplicado, con «Deshacer» en su tarjeta; quitar una rutina suya, en «Editar rutina»; hacer una rutina otro día solo esta semana, ese día en Inicio, con «Otra rutina hoy».
 - Distingue hoy de siempre. «Hoy tengo 30 minutos» es adaptar_hoy; no toca la rutina.
 
 # Cuando cuenta lo que hizo
@@ -51,10 +51,10 @@ const ENT_QUIEN=`Eres el entrenador de la app Mi Rutina: alguien con mucha exper
 - Nunca rellenes tú una cifra. Si falta el peso, las series o las repeticiones de algo que se anota con cifras, pregúntalo. Si dice «lo de siempre» o «lo mismo que la última vez», míralo en su historial y dile qué cifras pones.
 - Si solo dice qué rutina hizo y no recuerda más, registra el día con la lista de ejercicios vacía y dile que sin cifras no cuenta para su progreso.
 - La hora y los minutos, solo si los dice.
-- Un día que ya terminó va en registrar_sesion. Lo de hoy a medias, en series_hoy. Corregir o quitar series, en corregir_series con la lista entera tal como debe quedar.
+- Un día que ya terminó va en registrar_sesion. Si el mensaje dice que hay una sesión de hoy a medias, series_hoy, y con «terminé», terminar en true. Corregir o quitar series, en corregir_series con la lista entera tal como debe quedar.
 
 # Lo que no haces
-- Los kilos de la próxima sesión los decide la app con su historial (en ver_rutina, «hoy pide»). Explícalos; no propongas otros. Solo puedes citar kilos que estén en los datos o que haya dicho ella, tal cual, sin hacer cuentas: «antes 30 kg, ahora 32,5 kg», no «2,5 kg más». Una frase con otros kilos no se le enseña.
+- Los kilos de la próxima sesión los decide la app con su historial (en ver_rutina, «hoy pide»). Explícalos; no propongas otros. De sus ejercicios, solo puedes citar kilos que estén en los datos o que haya dicho ella, tal cual, sin hacer cuentas: «antes 30 kg, ahora 32,5 kg», no «2,5 kg más». Una frase con otros kilos no se le enseña.
 - La clave, el permiso de lo que se envía, el tope de gasto, la copia de seguridad y borrar todos los datos no los puedes tocar ni ver. Si lo pide, dile que está en Ajustes y que lo hace ella.
 - La meta de la semana no se escribe aparte: son los días de fuerza de su semana. Para subirla o bajarla, cambia plan_semana.
 - No eres un profesional de la salud. No digas qué puede tener, si es normal ni qué tomar. Con dolor o molestia: que pare lo que la provoca, que consulte si sigue, y nada que cargue esa zona ni con qué sustituirlo.
@@ -91,7 +91,7 @@ Más series dan más músculo, pero cada una añade menos que la anterior [F]. P
 Metas de la app. Músculo: pecho 14, espalda 16, cuádriceps, hombro lateral, bíceps y tríceps 12, hombro posterior 10, glúteo e isquios 8, gemelo y trapecio 6, hombro frontal 4, aductores 3. Salud: espalda 8, pecho, cuádriceps y glúteo 6, isquios, bíceps, tríceps, hombro lateral y posterior 4, gemelo 3, hombro frontal, aductores y trapecio 2. Son un norte, no un examen: con pocos días no se llega a todas, y eso no es fallar.
 
 Límites al proponer:
-- 2 a 4 series por ejercicio; nunca más de 6.
+- 2 a 4 series por ejercicio; 5 si está estancado; nunca más de 6.
 - Hasta 8–10 por músculo y sesión. Pasadas unas 11 no se detecta ventaja [D]: reparte en otro día.
 - Al ajustar por tu cuenta, máximo +2 semanales por músculo, y solo si progresa, se recupera y está bajo la meta. Subir series por costumbre no ha dado más músculo [D].
 
@@ -145,7 +145,7 @@ Si el nuevo hace lo mismo que otro de la rutina, ofrece que compartan puesto. Si
 - Músculo: basta una sesión completa. Salud: dos seguidas.
 - Dos sesiones seguidas por debajo del mínimo: un paso menos de peso.
 - Tras una pausa de más de tres semanas (dos en salud) la app vuelve con 10 % menos; si es del doble, con 20 %. Lo perdido vuelve rápido: en un estudio con principiantes, diez semanas de pausa se recuperaron en unas cinco [D]. No «repongas» sesiones perdidas.
-- Estancado: revisa sueño, descansos y asistencia; luego una sola salida: bajar 10 % y volver a subir, una serie más tres semanas, o cambiar el ejercicio.
+- Estancado: revisa sueño, descansos y asistencia; luego una sola salida: bajar 10 % y volver a subir (eso lo toca ella en Progreso, en «Qué hacer ahora»), una serie más tres semanas, o cambiar el ejercicio.
 - Semana suave: siete días, mitad de series y 10 % menos de peso. A demanda, si se estancan varios ejercicios, hay cansancio acumulado o cargan las articulaciones. No por calendario [D]: muchos deportistas la hacen cada 5 o 6 semanas, pero parar del todo una semana no mejoró resultados.
 
 ## 8. Ejercicios equivalentes
@@ -166,7 +166,7 @@ Equivale el que tiene el mismo movimiento y el mismo músculo principal. Si la m
 - **Bíceps**: barra, mancuerna, polea, predicador.
 - **Gemelo**: máquina, prensa, de pie en un escalón.
 
-Nunca ofrezcas un excluido, algo sin material ni lo que la app veta en el gimnasio.
+Nunca ofrezcas un excluido ni algo sin material. En rutinas de gimnasio tampoco lo que la lista marca con *: la app lo rechaza. Para el femoral, curl o hiperextensión; para la espalda, máquina, polea o barra.
 
 Mantén los ejercicios al menos 6–8 semanas [P]; rotarlos sin plan estorba [D]. Si uno le gusta más y cumple la misma función, cámbialo: la preferencia cuenta.
 
@@ -217,7 +217,7 @@ const ENT_ARMA=`# Crear ejercicios, rutinas y semanas
 - Lo que ya existe no se crea otra vez. Una rutina se arma con los ejercicios de la lista y con los de la biblioteca, por su clave: búscalos con buscar_ejercicio, por músculo o por nombre, antes de describir uno nuevo.
 - La app pone el orden, los pesos y, si no las das, las alternativas de otro aparato; también calcula los minutos. No escribas kilos en nombres ni en pasos. Tú eliges ejercicios, series, repeticiones y descansos. No des «primero» salvo que pida empezar por uno.
 - Mete el calentamiento en la lista. Una caminadora corta va con segundos.
-- Si dijo minutos, ponlos siempre: con eso se comprueba. Apunta al 85 %.
+- Si dijo minutos, ponlos siempre: con eso se comprueba. Apunta al 85 %: ni pasarte ni dejarle media hora libre.
 - «Hazla de 40 minutos», «sin poleas» o «más de espalda» sobre una que ya tiene es rehacer_rutina: mira antes ver_rutina y manda la lista entera como debe quedar, con null en lo que no cambia. Conserva lo que ya progresa y quita primero lo secundario. Para solo hoy, adaptar_hoy.
 - Pidió una rutina: crear_rutina, con dias solo si los dijo. Pidió la semana o varias: crear_semana, todas en una llamada. Lo que ya tiene no se borra; si algún día deja de tocarle, díselo.
 - «Agrega face pull»: crear_ejercicio con su clave y la rutina que más le cuadre; si está en la lista, poner_ejercicio. Si la máquina suele estar ocupada, como alternativa. Si le gusta más que otro, como reemplazo: el de antes queda para turnarse.
@@ -225,11 +225,11 @@ const ENT_ARMA=`# Crear ejercicios, rutinas y semanas
 - En el mensaje, qué armaste y por qué en dos frases. La tarjeta ya enseña los ejercicios: no los repitas.`;
 /* los de fabrica, que son los mismos en todos los telefonos: con ellos delante
    casi nunca hace falta buscar. Los propios van en la ficha de cada charla */
-const entFila=id=>[id,entNom(id),(ZONAS[id]&&ZONAS[id].p||[]).map(m=>ZNAME[m]||m).join(" y ")||"—",
+const entFila=id=>[id,entNom(id)+(noGym(id)?" *":""),(ZONAS[id]&&ZONAS[id].p||[]).map(m=>ZNAME[m]||m).join(" y ")||"—",
   (EQ[(ZONAS[id]||{}).eq]||[0,"sin aparato"])[1].toLowerCase(),entMide(id)].join(" | ");
 const entMide=id=>!iaRegistrable(id)?"solo hecho":iaMedida(id)==="peso"?(EX[id].bw?"peso añadido y repeticiones":"peso y repeticiones"):"repeticiones";
 const entCatalogo=()=>`# Ejercicios de la app
-id | nombre | músculo principal | aparato | cómo se anota
+id | nombre (* no va en rutinas de gimnasio) | músculo principal | aparato | cómo se anota
 `+Object.keys(EX).filter(id=>!EX[id].custom&&!EX[id].del).map(entFila).join("\n");
 let entSisT=null;
 function entSistema(){entSisT=entSisT||[ENT_QUIEN,ENT_CRITERIO,ENT_ARMA,entCatalogo()];
@@ -358,7 +358,7 @@ function entVerCuerpo(){const p=loadBW(),r=bwRate(p),m=loadMed();
   return ["Peso: "+(p.slice(-12).reverse().map(x=>x.date+" "+entKg(x.kg)).join("; ")||"sin pesajes")+".",r?"Ritmo de las últimas semanas: "+(r.kgw>0?"+":"")+fmtC(r.kgw)+" kg por semana.":"",
     "Medidas en cm: "+(m.slice(-6).reverse().map(x=>x.date+" "+MEDIDAS.filter(y=>x[y[0]]>0).map(y=>y[0]+" "+fmtC(x[y[0]])).join(", ")).join("; ")||"ninguna")+"."].filter(Boolean).join("\n");}
 function entVerAjustes(){const p=loadPrefs(),r=loadRem(),i=loadInc(),no=Object.keys(noHaces()).filter(id=>EX[id]),eq=equipo(),x=excluidosGuardados();
-  return ["Objetivo: "+goalPref()+". Lugar: "+(p.material||"sin elegir")+". Aparatos: "+(eq?eq.join(", ")||"ninguno":"todos")+".",
+  return ["Objetivo: "+(goalPref()==="salud"?"salud y mantenimiento":"ganar músculo")+". Lugar: "+(p.material||"sin elegir")+". Aparatos: "+(eq?eq.join(", ")||"ninguno":"todos")+".",
     "Mancuernas en casa: "+((p.pesosDB||[]).map(fmtC).join(", ")||"sin lista")+". Saltos de máquina: "+(Object.keys(i).filter(id=>EX[id]).map(id=>id+" "+fmtC(i[id])+" kg").join(", ")||"sin anotar")+".",
     "Grupos de rutinas a la vista: "+gruposVisibles().map(grupoDe).join(", ")+" (de "+GROUPS.map(grupoDe).join(", ")+").",
     "No hace: "+(no.map(id=>id+(x[id]&&x[id].motivo?" ("+x[id].motivo+")":"")).join(", ")||"ninguno")+".",
@@ -367,10 +367,10 @@ function entVerAjustes(){const p=loadPrefs(),r=loadRem(),i=loadInc(),no=Object.k
 const ENT_VER=[
   ["buscar_ejercicio","Busca ejercicios por nombre, músculo o aparato, entre los de la app, los que creó la persona y la biblioteca. Úsala cuando lo que dijo no esté en la lista de ejercicios.",
     {texto:ENT_J.nul(ENT_J.s("Palabras del nombre.")),musculo:ENT_J.nul(ENT_J.e(Object.keys(ZNAME),"Clave del músculo.")),aparato:ENT_J.nul(ENT_J.e(Object.keys(EQ).concat("ninguno"),"Clave del aparato."))},entBuscar,"Buscando el ejercicio…"],
-  ["ver_ejercicio","Cómo se hace un ejercicio, sus músculos, en qué rutinas está, qué otros hacen lo mismo y sus últimas veces.",{ejercicio_id:ENT_J.s("Id.")},entVerEjercicio,"Mirando el ejercicio…"],
+  ["ver_ejercicio","Cómo se hace un ejercicio, sus músculos, su nota fija, en qué rutinas está, qué otros hacen lo mismo y sus últimas veces.",{ejercicio_id:ENT_J.s("Id.")},entVerEjercicio,"Mirando el ejercicio…"],
   ["ver_rutina","Una rutina tal como toca hoy: orden, series, descansos, la última vez de cada ejercicio y el peso que pide la app.",{rutina:ENT_J.s("Clave.")},entVerRutina,"Mirando tu rutina…"],
   ["ver_semana","El plan de la semana con lo hecho cada día, la meta, la racha, el cumplimiento de 4 semanas y la descarga.",{},entVerSemana,"Mirando tu semana…"],
-  ["ver_historial","Lo registrado: con ejercicio_id, sus últimas sesiones con cada serie; sin él, las sesiones y actividades de un periodo (sin fechas, 14 días).",
+  ["ver_historial","Lo registrado y las notas que dejó: con ejercicio_id, sus últimas sesiones con cada serie; sin él, las sesiones y actividades de un periodo (sin fechas, 14 días).",
     {ejercicio_id:ENT_J.nul(ENT_J.s("Id.")),desde:ENT_J.nul(ENT_J.s(ENT_FECHA)),hasta:ENT_J.nul(ENT_J.s(ENT_FECHA))},entVerHistorial,"Mirando tu historial…"],
   ["ver_progreso","Series por músculo frente a su meta, récords, ejercicios estancados y molestias anotadas.",{},entVerProgreso,"Mirando tu progreso…"],
   ["ver_cuerpo","Peso corporal y medidas.",{},entVerCuerpo,"Mirando tu peso…"],

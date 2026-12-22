@@ -4801,8 +4801,8 @@ function origenHoy(k,id){const h=campoSess(sesionDe(k),"swapHoy");
 /* lo que nunca se propone por su cuenta en las rutinas de gimnasio, ademas de
    la espalda con mancuernas */
 const VETO_GYM=["remo_db","remo_inclinado","peso_muerto_rumano_db","encogimientos_db"];
-function vetoGym(k,id){return (ROUTINES[k]||{}).group==="Gimnasio"
-  &&(VETO_GYM.indexOf(id)>=0||((ZONAS[id]||{}).eq==="mancuerna"&&musculoDe(id)==="espalda"));}
+const noGym=id=>VETO_GYM.indexOf(id)>=0||((ZONAS[id]||{}).eq==="mancuerna"&&musculoDe(id)==="espalda");
+function vetoGym(k,id){return (ROUTINES[k]||{}).group==="Gimnasio"&&noGym(id);}
 function molestiasDe(id){const a=loadPain()[id];return Array.isArray(a)?a.filter(d=>d>=dOffset(28)).length:0;}
 /* por que cambiarlo: primero lo que la rutina ya declara y despues, como mucho,
    cinco con el mismo musculo principal, el mismo conteo y la misma carga, los
