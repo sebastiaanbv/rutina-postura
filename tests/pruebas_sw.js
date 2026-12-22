@@ -332,6 +332,31 @@
       await s.activar();
       expect(await s.cs.keys()).toEqual([mia,"otra-app-v3"]);});
 
+    /* v47: el boton de v46 vaciaba tambien la caja que se estaba instalando; al
+       activarse se iba la ultima y sin red la app no abria */
+    test("si la caja de la versión nueva no está entera, la vieja se queda y la app abre sin red; al completarse, se va",async()=>{
+      const s=await montar(),mia=(await s.cs.keys())[0],vieja=await s.cs.open("mi-rutina-v1"),sin=d=>d.no(new TypeError("Failed to fetch"));
+      for(const a of s.assets.concat("figuras.js"))await vieja.put(a,new Response("v34 "+a));
+      await s.cs.delete(mia);await s.activar();
+      expect(await s.cs.keys()).toContain("mi-rutina-v1");
+      s.net.modo=sin;const ev=s.pedir("./");expect(await texto(ev)).toBe("v34 ./");await fin(ev);
+      expect(await s.cs.keys()).toContain("mi-rutina-v1");
+      /* con red se completa la nueva, con las figuras que ya habia, y sobra la vieja */
+      s.net.modo=d=>d.ok(new Response("v35 "+new URL(d.url).pathname));s.net.pedidas.length=0;
+      await fin(s.pedir("./"));await fin(s.pedir("./"));
+      expect(await s.cs.keys()).toEqual([mia]);expect(await s.cs.lee("figuras.js")).toBe("v34 figuras.js");
+      expect(s.net.pedidas.map(d=>d.url)).not.toContain(dir("figuras.js"));
+      s.net.modo=sin;const e2=s.pedir("./");expect(await texto(e2)).toBe("v35 /rutina/");await fin(e2);});
+    test("con dos cajas, la copia que sale es la de esta versión",async()=>{
+      const s=await montar(),mia=(await s.cs.keys())[0],guardado={};
+      for(const a of s.assets)guardado[a]=await s.cs.lee(a);
+      /* la vieja, la primera de la lista */
+      await s.cs.delete(mia);const vieja=await s.cs.open("mi-rutina-v1");for(const a of s.assets)await vieja.put(a,new Response("v34"));
+      const nueva=await s.cs.open(mia);for(const a of s.assets)await nueva.put(a,new Response(guardado[a]));
+      s.net.modo=d=>d.no(new TypeError("Failed to fetch"));
+      const ev=s.pedir("./");expect(await texto(ev)).toBe("v35 /rutina/");await fin(ev);
+      const ic=s.pedir("favicon.ico","no-cors");expect(await texto(ic)).toBe("v35 /rutina/favicon.ico");});
+
     /* HU-06a: el SDK del asistente va como figuras.js, fuera de ASSETS (si su
        descarga fallara en install, el worker no se instalaria) y guardado en
        su primera descarga buena; despues sale de la cache, tambien sin red */
@@ -365,45 +390,7 @@
       finally{removeEventListener("unhandledrejection",h);}
       expect(rech).toEqual([]);});
 
-    /* el caso de Chromium de verdad: en la recarga que hace el boton, el
-       <script src=figuras.js> sale de la memoria de la pestana y NO pasa por
-       el service worker, asi que nadie lo volvia a guardar y la siguiente
-       apertura sin red se quedaba sin ilustraciones (FIGS sin definir). Por
-       eso aqui la app no pide figuras.js al worker: el boton la conserva.
-       Es la forceUpdate de la app sobre la cache del worker en su caja */
-    test("«Buscar actualización» conserva figuras.js: la siguiente apertura sin red tiene las ilustraciones aunque la app no las pida al worker",async app=>{
-      const s=await montar(),w=app.w;
-      const fig=await s.cs.lee("figuras.js");
-      expect(fig).toBe("v35 /rutina/figuras.js");
-      /* las direcciones de la caja (https://app.prueba/rutina/...) pasan a las
-         de la app (su carpeta en el arnes) y vuelven */
-      const raizSW=new URL(".",SW).href,raizApp=new URL(".",w.location.href).href;
-      const aApp=u=>raizApp+u.slice(raizSW.length),aSW=u=>raizSW+u.slice(raizApp.length);
-      w.caches.keys=()=>s.cs.keys();
-      w.caches.delete=k=>s.cs.delete(k);
-      w.caches.open=async k=>{const c=await s.cs.open(k);
-        return {keys:async()=>(await c.keys()).map(r=>({url:aApp(r.url)})),
-          delete:r=>c.delete(aSW(typeof r==="string"?new URL(r,w.location.href).href:r.url))};};
-      w.navigator.serviceWorker.getRegistrations=()=>Promise.resolve([{update:()=>Promise.resolve()}]);
-      const recarga=app.cargo();await w.forceUpdate(null);await recarga;await app.listo();
-      /* se fue todo lo demas: la app se vuelve a pedir a la red */
-      for(const a of s.assets)expect([a,await s.cs.lee(a)]).toEqual([a,null]);
-      expect(await s.cs.lee("figuras.js")).toBe(fig);
-      /* la recarga, con red: la navegacion y lo que completa() eche en falta */
-      s.net.modo=d=>d.ok(new Response("v36 "+new URL(d.url).pathname));
-      const ev=s.pedir("./");expect(await texto(ev)).toBe("v36 /rutina/");await fin(ev);
-      /* sin volver a bajar los 2 MB */
-      expect(s.net.pedidas.map(d=>d.url)).not.toContain(dir("figuras.js"));
-      /* la siguiente apertura, sin red: todo, figuras incluidas */
-      s.net.modo=d=>d.no(new TypeError("Failed to fetch"));
-      const ev2=s.pedir("./");expect(await texto(ev2)).toBe("v36 /rutina/");await fin(ev2);
-      for(const a of s.assets){const e=s.pedir(a,modoDe(a));
-        expect([a,await texto(e)]).toEqual([a,"v36 "+new URL(dir(a)).pathname]);}
-      const ef=s.pedir("figuras.js","no-cors");
-      expect(await texto(ef)).toBe(fig);});
-
-    /* HU-60: sin red, el boton vaciaba las cajas y la recarga no encontraba ni
-       red ni copia: la app no abria hasta que volviera la conexion */
+    /* HU-60: sin red no hay nada que buscar: se dice y no se recarga */
     [["sin red",()=>Promise.reject(new TypeError("Failed to fetch"))],
      ["con el servidor caído",()=>Promise.resolve(new Response("caido",{status:503}))],
      ["con una wifi que responde su propia página",()=>Promise.resolve(new Response("<html>Acepta las condiciones</html>"))]]
@@ -430,32 +417,25 @@
       /* sw.js no se guarda en ninguna caja: si llega, llego de la red */
       expect(pedidas).toEqual([["sw.js","no-store"]]);}));
 
-    test("«Buscar actualización» no toca las cajas de otra app del mismo origen",async app=>{
-      const w=app.w,cajas=new Set(["mi-rutina-v33","otra-app-v3"]);
-      w.caches.keys=()=>Promise.resolve(Array.from(cajas));
-      w.caches.delete=k=>Promise.resolve(cajas.delete(k));
-      w.caches.open=()=>Promise.resolve({keys:()=>Promise.resolve([]),delete:()=>Promise.resolve(false)});
-      await w.vaciarCaches();
-      expect(Array.from(cajas)).toEqual(["otra-app-v3"]);});
-
-    test("«Buscar actualización» vacía la caché y recarga la app",async app=>{
+    test("«Buscar actualización» no quita ninguna copia, espera a que la versión nueva termine de instalarse y recarga",async app=>{
       /* CacheStorage y los registros son dobles dentro de la app (ver arriba
          el tiempo virtual); se van solos con la recarga */
-      const w=app.w,cajas=new Set(["mi-rutina-v33","mi-rutina-vieja"]),buscadas=[];
+      const w=app.w,cajas=new Set(["mi-rutina-v33","otra-app-v3"]),buscadas=[];let quitadas=0;
       w.caches.keys=()=>Promise.resolve(Array.from(cajas));
-      w.caches.delete=k=>Promise.resolve(cajas.delete(k));
-      /* cajas sin figuras.js: se borran enteras */
-      w.caches.open=()=>Promise.resolve({keys:()=>Promise.resolve([]),delete:()=>Promise.resolve(false)});
-      w.navigator.serviceWorker.getRegistrations=()=>Promise.resolve([{update:()=>{buscadas.push(1);return Promise.resolve();}}]);
+      w.caches.delete=()=>{quitadas++;return Promise.resolve(true);};
+      w.caches.open=()=>Promise.resolve({keys:()=>Promise.resolve([{url:"x"}]),delete:()=>{quitadas++;return Promise.resolve(true);}});
+      const sw=new EventTarget();sw.state="installing";
+      w.navigator.serviceWorker.getRegistrations=()=>Promise.resolve([{installing:sw,update:()=>{buscadas.push(1);return Promise.resolve();}}]);
       app.$('.nav .tab[data-v="settings"]').click();
       const b=app.$$("#settings button").find(x=>x.textContent.indexOf("Buscar actualización")>=0);
       expect(b).toBeTruthy();
       w.__antes=true;const recarga=app.cargo();b.click();
+      await app.espera(1500);expect(app.w.__antes).toBe(true);expect(b.textContent).toBe("Actualizando…");
+      sw.state="activated";sw.dispatchEvent(new Event("statechange"));
       await recarga;await app.listo();
-      expect(Array.from(cajas)).toEqual([]);
+      expect(quitadas).toBe(0);
       /* tambien pidio al navegador que mire si hay un sw.js nuevo */
       expect(buscadas).toHaveLength(1);
-      /* ventana nueva: la app se volvio a pedir, y sin copia el service worker va a la red */
       expect(app.w.__antes).toBe(undefined);});
   });
 })();
