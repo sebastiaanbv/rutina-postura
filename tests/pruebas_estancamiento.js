@@ -285,6 +285,39 @@
     app.w.importData({files:[new app.w.File([JSON.stringify({store:{[k]:v}})],"c.json",{type:"application/json"})],value:"c.json"});
     await app.hasta(()=>app.texto("#toast").indexOf("no es una copia válida")>=0,3000,"el rechazo");
     expect(app.foto()).toEqual(antes);}
+  escenario("Descarga · las notas y las rutinas que siguen igual (HU-44)",F.vacio,()=>{
+    const ult=app=>app.$$("#guided .last").map(txt).find(x=>/^La última vez/.test(x))||"";
+    const guiado=(app,k,id)=>{app.w.openRoutine(k);app.w.startRoutine(id);};
+    test("la nota escrita en descarga sale la próxima vez con su fecha, en esa semana y después; la de antes no se pierde",app=>dia(app,0,()=>{
+      const l=[Object.assign(tres(9,40,9),{note:"asiento en 4"}),Object.assign(tres(3,36,8),{note:"agarre <b>neutro</b>"})];
+      const sale="«asiento en 4» · el 11/10, en descarga: «agarre <b>neutro</b>»";
+      [{from:f(4),to:f(-2),hist:[]},pasada(4,1)].forEach(d=>{pon(app,masa({[PB]:l},{rp_deload:d}));guiado(app,K,PB);
+        expect(ult(app)).toContain("40 kg c/u × 9");expect(ult(app)).toContain(sale);app.reiniciarMemoria();});
+      /* con una sesion normal despues, la suya; y si solo lo hizo en descarga, una vez */
+      pon(app,masa({[PB]:l.concat(tres(1,40,10))},{rp_deload:pasada(4,2)}));guiado(app,K,PB);expect(ult(app)).not.toContain("«");app.reiniciarMemoria();
+      pon(app,masa({[PB]:[l[1]]},{rp_deload:pasada(4,1)}));guiado(app,K,PB);expect(ult(app).split("neutro").length).toBe(2);expect(ult(app)).not.toContain("en descarga");
+      app.reiniciarMemoria();}));
+
+    test("en cuello y postura esa semana va a dosis normal y cuenta: última vez, objetivo y récord",app=>dia(app,0,()=>{
+      const C="cuello_rostro",E="encogimientos_db",de=(n,r)=>Object.assign(reg(n,[20,r],[20,r],[20,r],[20,r]),{k:C});
+      const L={[E]:[de(12,10),de(3,12)]},mira=()=>[app.w.ultimaDe(C,E),app.w.todayTarget(C,E),app.w.prFeed(60),app.w.exSeries(E,"w")];
+      pon(app,masa(L));const sin=mira();expect(sin[0].sets[0].reps).toBe(12);
+      [{from:f(4),to:f(-2),hist:[]},pasada(4,1),enHist(4,1)].forEach(d=>{pon(app,masa(L,{rp_deload:d}));expect(mira()).toEqual(sin);});
+      pon(app,masa(L,{rp_deload:{from:f(4),to:f(-2),hist:[]}}));
+      app.ev("curRoutine='"+C+"'");expect([app.w.isPR(E,20,12),app.w.isPR(E,20,13)]).toEqual([false,true]);
+      /* el mismo registro, hecho en una de fuerza o sin rutina (v35), si es descarga */
+      [K,undefined].forEach(k=>{pon(app,masa({[E]:[de(12,10),Object.assign(de(3,12),{k:k})]},{rp_deload:pasada(4,1)}));
+        expect(app.w.lastLog(E).sets[0].reps).toBe(10);});}));
+
+    test("en descarga no se ofrece copiar el peso de la última vez, y lo elegido en el radar espera a que acabe",app=>dia(app,0,()=>{
+      const L={[PB]:[tres(3,50,9)]};
+      pon(app,masa(L));guiado(app,K,PB);expect(app.$("#guided .previo")!==null).toBe(true);app.reiniciarMemoria();
+      pon(app,masa(L,{rp_deload:enMarcha}));guiado(app,K,PB);expect(app.$("#guided .previo")).toBe(null);app.reiniciarMemoria();
+      const e=[tres(40,50,12),tres(33,50,9),tres(26,50,9),tres(16,50,9),tres(3,50,9)],r={rp_reset:{[PB]:{accion:"bajar",date:f(1),w:45,t:1}}};
+      const dice=x=>{pon(app,masa({[PB]:e},Object.assign({},r,x)));tab(app,"progress");return app.$$("#progBody .salida").map(txt).join("|");};
+      expect(dice({})).toContain("la próxima vez, 45 kg");expect(dice({rp_deload:enMarcha})).toContain("al acabar la descarga, 45 kg");}));
+  });
+
   escenario("Descarga · la copia y los datos de antes (HU-44)",F.dueno,()=>{
     test("la copia la lleva con su historia; con otra forma, no se importa",async app=>{
       const d={from:F.fecha(1),to:F.fecha(-5),hist:[{from:F.fecha(90),to:F.fecha(84)}]};
@@ -391,6 +424,14 @@
       pon(app,masa({[PB]:l},d));expect(app.w.todayTarget(K,PB)).toEqual(sin);
       /* y despues si hay que hacerla */
       await dia(app,-3,()=>{pon(app,masa({[PB]:[reg(-1,...Array.from({length:n},()=>[50,max]))]},d));expect(app.w.todayTarget(K,PB).w).toBe(50);});}));
+
+    test("en salud, la sesión de antes de elegirla sigue contando como completa cuando ya hay otra",app=>dia(app,0,()=>{
+      const n=app.w.progDose(K,PB).sets,max=app.w.repRange(PB)[1],llena=(d,s)=>reg(d,...Array.from({length:s},()=>[20,max]));
+      /* dos llenas seguidas salen del rango: la de antes con sus series y la de despues con la de mas */
+      pon(app,salud({[PB]:[llena(5,n),llena(1,n+1)]},{rp_doses:{[K]:{[PB]:{sets:n+1,until:f(-18)}}}}));
+      expect([app.w.todayTarget(K,PB).reps>max,!!app.w.todayTarget(K,PB).mantiene]).toEqual([true,false]);
+      pon(app,salud({[PB]:[llena(5,n-1),llena(1,n+1)]},{rp_doses:{[K]:{[PB]:{sets:n+1,until:f(-18)}}}}));
+      expect([app.w.todayTarget(K,PB).reps,app.w.todayTarget(K,PB).mantiene]).toEqual([max,true]);}));
   });
 
   escenario("Radar · cambiarlo por otro (HU-45)",F.vacio,()=>{

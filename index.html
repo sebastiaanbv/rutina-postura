@@ -1296,7 +1296,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ddrow{display:flex;gap:var(--s3);font-size:var(--t-sm);padding:9px 0;border-top:1px solid var(--line)}
   .ddrow:first-child{border-top:none}
   /* un nombre largo se parte dentro de su columna y no por encima de las series */
-  .ddrow .dn{flex:1;font-weight:var(--w-med);min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+  .ddrow .dn{flex:1 0 42%;font-weight:var(--w-med);min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
   .ddrow .dv{color:var(--mut);font-weight:var(--w-semi);text-align:right}
   .empty{color:var(--mut);text-align:center;font-size:var(--t-sm);padding:36px 10px;line-height:1.65}
 
@@ -2587,7 +2587,7 @@ document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
    i: cuantas series de hoy cuentan como anteriores (todas si no viene) */
 function isPR(id,w,reps,i){w=w||0;reps=reps||0;if(!reps||warmIds()[id])return false;
   const recs=fueraDescarga(loadLogs()[id]||[]),hoy=sessLog(curRoutine)[id]||[],ses=i==null?hoy:hoy.slice(0,i);
-  if(!recs.length||enDescarga(today()))return false;
+  if(!recs.length||descargaHoy(curRoutine))return false;
   let dom=false;
   const rev=st=>{(st||[]).forEach(x=>{if((x.w||0)>=w&&(x.reps||0)>=reps)dom=true;});};
   recs.forEach(r=>rev(r.sets));rev(ses);
@@ -3202,8 +3202,12 @@ function descargas(){const d=jget("rp_deload",{});
 function enDescarga(f,l){return (l||descargas()).some(x=>f>=x.from&&f<=x.to);}
 /* solo la fuerza: en postura y cuello lo que importa es la frecuencia */
 function descargaHoy(k){return GYMKEYS.indexOf(k)>=0&&enDescarga(today());}
+/* un registro hecho en descarga: por su fecha y por su rutina. El mismo ejercicio
+   en cuello o postura va esa semana a dosis normal y cuenta como siempre. Los de
+   antes de v36 no traen k: por la fecha */
+function esDescarga(r,d){return !!r&&enDescarga(r.date,d)&&(!r.k||GYMKEYS.indexOf(r.k)>=0);}
 /* los registros de un ejercicio, o rp_logs entero, sin los de descarga */
-function fueraDescarga(l,d){d=d||descargas();return d.length?l.filter(r=>!(r&&enDescarga(r.date,d))):l;}
+function fueraDescarga(l,d){d=d||descargas();return d.length?l.filter(r=>!esDescarga(r,d)):l;}
 function sinDescarga(logs){const d=descargas();if(!d.length)return logs;
   const o={};Object.keys(logs).forEach(id=>{o[id]=fueraDescarga(logs[id],d);});return o;}
 /* las sesiones con series de las que salen la sugerencia y las curvas. Si solo
@@ -3213,7 +3217,7 @@ function marcasDe(l){const s=conSeries((Array.isArray(l)?l:[]).filter(r=>r)),f=f
 /* la ultima fecha en descarga entre a y b (o hasta hoy), y a si no hay: para
    contar dias sin hacerlo, lo de descarga si es haberlo hecho */
 function fechaCon(l,a,b){const d=descargas();if(!d.length)return a;
-  return (l||[]).reduce((f,r)=>r&&r.sets&&r.sets.length&&r.date>f&&(!b||r.date<b)&&enDescarga(r.date,d)?r.date:f,a);}
+  return (l||[]).reduce((f,r)=>r&&r.sets&&r.sets.length&&r.date>f&&(!b||r.date<b)&&esDescarga(r,d)?r.date:f,a);}
 /* la que esta en marcha o empieza mañana; null si no hay */
 function descargaViva(){const d=jget("rp_deload",{});return FECHA.test(d.from)&&FECHA.test(d.to)&&d.to>=today()?d:null;}
 /* ya hay series de fuerza de hoy, a dosis completa: la descarga empieza mañana,
@@ -4784,8 +4788,10 @@ function reservaCifra(){const ref=$("cifraRef"),st=$("cifraReserva");if(!ref||!s
 reservaCifra();
 /* otra letra o el tamaño de letra del sistema cambian el ancho de "142.5" */
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(reservaCifra).observe(document.querySelector("#cifraRef b"));
-/* ---- HU-24: la misma serie de la ultima vez, y copiarla ---- */
-function previoDe(s){const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-1];return x&&repsDe(x)?x:null;}
+/* ---- HU-24: la misma serie de la ultima vez, y copiarla ----
+   En semana de descarga no se ofrece el peso de antes: hoy toca menos */
+function previoDe(s){if(s.load===true&&descargaHoy(curRoutine))return null;
+  const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-1];return x&&repsDe(x)?x:null;}
 function previoHTML(s){const x=previoDe(s);if(!x)return "";
   const k=ultimaDe(curRoutine,s.id).k,en=(k!==curRoutine&&ROUTINES[k])?" (en "+esc(ROUTINES[k].name)+")":"";
   return `<button type="button" class="previo" onclick="usaPrevio()">Serie ${s.setNo||1} la última vez: <b>${esc(fmtSet(x,s.id))}</b>${en} · <u>usar</u></button>`;}
@@ -5758,12 +5764,13 @@ function holdRecien(){const s=steps[stepi],h=serieRecien&&s.kind==="timer"?holds
 /* al cerrar la sesion s de k, con dos sesiones seguidas aguantando todas las
    series al tiempo de ahora: +paso hasta el techo, y de ahi al escalon siguiente
    con el tiempo del principio. En el ultimo escalon, el techo se mantiene. Una
-   semana de descarga (HU-44) no sube nada ni corta las dos seguidas */
-function subeTiempos(k,s){const out=[],dl=descargas();if(enDescarga(s.date,dl))return out;
+   semana de descarga (HU-44) no sube nada en las de fuerza, y sus dias, a mitad
+   de series, no cortan las dos seguidas */
+function subeTiempos(k,s){const out=[],dl=descargas();if(GYMKEYS.indexOf(k)>=0&&enDescarga(s.date,dl))return out;
   Object.keys(campoSess(s,"holds")).forEach(id=>{const e=EX[id]||{},P=e.progTime;if(!P)return;
     const d=dose(k,id),a=holdsDe(id),n=d.sets*(e.type==="hold_side"?2:1),
-      dias=a.map(h=>h.date).filter((f,i,l)=>l.indexOf(f)===i&&!enDescarga(f,dl)).sort().slice(-2),
-      llena=f=>{const x=a.filter(h=>h.date===f);return x.length>=n&&x.every(h=>h.ok===true&&h.sec===d.holdSec);};
+      llena=f=>{const x=a.filter(h=>h.date===f);return x.length>=n&&x.every(h=>h.ok===true&&h.sec===d.holdSec);},
+      dias=a.map(h=>h.date).filter((f,i,l)=>l.indexOf(f)===i&&(llena(f)||!enDescarga(f,dl))).sort().slice(-2);
     if(dias.length<2||dias[1]!==s.date||!dias.every(llena))return;
     const sube=d.holdSec<P.hasta,sec=sube?Math.min(P.hasta,d.holdSec+P.paso):P.desde,niv=d.nivel+(sube?0:1);
     if(niv<P.niveles.length&&setDose(k,id,{holdSec:sec,nivel:niv||null}))out.push({id:id,sec:sec,nivel:niv});});
@@ -6227,13 +6234,15 @@ function guardaNotaHoy(id,el){if(/[\r\n]/.test(el.value))el.value=el.value.repla
   else if(n)t="Tienes otra rutina a medias: la nota no está guardada.";
   el.rows=n?2:1;if(pie&&pie.textContent!==t)pie.textContent=t;}
 /* la nota de la ultima vez. ll: el registro con series que ya enseña la linea
-   de «La ultima vez». Lo ultimo pudo ser solo un visto, que no trae series: su
-   nota sale con su fecha, o sola en lo que no se anota por series */
+   de «La ultima vez». Lo ultimo pudo ser solo un visto, que no trae series, o
+   de la semana de descarga, que esa linea se salta: su nota sale con su fecha, o
+   sola en lo que no se anota por series */
 function notaVez(id,ll){const a=loadLogs()[id]||[],n=notaDe(ll),q=t=>`<span class="nh">«${esc(t)}»</span>`;
   let u=null;for(let i=a.length-1;i>=0&&!u;i--)if(a[i]&&a[i].k===curRoutine)u=a[i];
-  u=u||a[a.length-1];const v=u&&u!==ll&&!(u.sets||[]).length?notaDe(u):"";
+  u=u||a[a.length-1];const visto=!!u&&!(u.sets||[]).length,
+    v=u&&(visto||esDescarga(u))&&JSON.stringify(u)!==JSON.stringify(ll)?notaDe(u):"";
   if(ll===undefined)return notaDe(u)?`<div class="last">La última vez: ${q(notaDe(u))}</div>`:"";
-  return (n?" · "+q(n):"")+(v?` · el ${diaFicha(u.date)}, sin series: ${q(v)}`:"");}
+  return (n?" · "+q(n):"")+(v?` · el ${diaFicha(u.date)}, ${visto?"sin series":"en descarga"}: ${q(v)}`:"");}
 /* ---- repeticiones en reserva (v35) ----
    Opcional y de un toque: cuantas mas podias hacer al terminar la serie. Se
    guarda como s.rir dentro de la serie, que persistSession copia entera a
@@ -6374,7 +6383,9 @@ function saveSetEdit(id,ri,all){const logs=loadLogs(),arr=logs[id]||[],r=arr[ri]
   if(n)r.note=n;else delete r.note;
   if(sets.length)r.sets=sets;else if(all||!visto)arr.splice(ri,1);
   if(!arr.length)delete logs[id];
-  jset("rp_logs",logs);closePlan();setTimeout(renderHistory,0);
+  /* sin sitio no se guardo nada: la hoja se queda, con lo escrito */
+  if(!jset("rp_logs",logs)){toast("No cupo en el teléfono: la corrección no se guardó.",7000);return;}
+  closePlan();setTimeout(renderHistory,0);
   toast(solo||visto&&!all?(n?`${ic("check","sm")} Nota guardada`:"Nota borrada"):sets.length?`${ic("check","sm")} Series corregidas`:"Registro borrado");}
 
 /* ---------- SETTINGS / REMINDERS ---------- */
@@ -7393,8 +7404,10 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
         ult=lastLogs(id,Math.max(2,R.llenasParaSalir,R.fallosSesiones),logs).filter(r=>!banda||r.date>=banda),ll=ult[0],
         /* las reps del porque, con plural(): la vuelta y el freno pueden pedir una */
         rs=n=>n+" "+plural(n,"rep","reps"),rt=n=>n+" "+plural(n,"repetición","repeticiones");
-  /* HU-45: la serie de mas es desde que se eligio; lo de antes estaba completo sin ella */
-  if(d.hasta&&ll&&ll.date<=masDias(d.hasta,-SALIDA_DIAS))d.sets--;
+  /* HU-45: la serie de mas es desde que se eligio; cada sesion de antes estaba
+     completa sin ella, tambien cuando ya hay otra despues */
+  const conMas=d.sets,masDesde=d.hasta?masDias(d.hasta,-SALIDA_DIAS):"",pedia=r=>masDesde&&r.date<=masDesde?conMas-1:conMas;
+  if(ll)d.sets=pedia(ll);
   if(!ll&&banda&&lastLogs(id,1,logs).length)return {w:0,reps:rng[0],why:"Banda nueva: empieza en "+rt(rng[0])+" y sube desde ahí"};
   /* 1 · primera vez */
   if(!ll||!ll.sets.length)return {w:e.load===true?0:0,reps:rng[0],why:"Primera vez: busca "+rng[0]+" repeticiones limpias",nuevo:true};
@@ -7425,7 +7438,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      quitaria mucho mas (2 kg → 1), se mantiene y solo bajan las reps. Lo que
      solo se ha hecho en descarga ya va con su peso */
   if(!vuelta&&!normal&&descargaHoy(k)){const r=rng[0],
-      real=sinPeso||enDescarga(ll.date)?null:bajarA(id,w1,w1*DESCARGA_PESO,k),
+      real=sinPeso||esDescarga(ll)?null:bajarA(id,w1,w1*DESCARGA_PESO,k),
       bajo=real!=null&&real>=(bajarA(id,w1,w1,k)||w1)*DESCARGA_PESO*(1-R.paronHolgura)-1e-9,w=sinPeso?0:bajo?real:w1;
     return {w:w,reps:r,descarga:true,dolor:duele,
       why:"Semana de descarga"+(duele?" y molestia la última vez":"")+": "+(sinPeso?"solo "+rt(r)
@@ -7509,7 +7522,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      carga en tope+2 o mas (HU-79) no se queda aqui: su «repítelo» no propone
      hacerlo mas dificil, y el techo de 7c ya mantiene esas reps como un logro */
   const N=R.llenasParaSalir;
-  if(!(e.load===false&&r1>=rng[1]+2)&&rangoLleno(e,rng,d,ll,w0)&&!(ult.length>=N&&ult.slice(0,N).every(r=>rangoLleno(e,rng,d,r,w0))))
+  if(!(e.load===false&&r1>=rng[1]+2)&&rangoLleno(e,rng,d,ll,w0)&&!(ult.length>=N&&ult.slice(0,N).every(r=>rangoLleno(e,rng,{sets:pedia(r)},r,w0))))
     return {w:w0,reps:r1,mantiene:true,
       why:"Rango completo con "+(e.load!==true||w0<=0?r1+" repeticiones":fmtW(w0)+" kg × "+r1)+": mantenerlo es un logro, repítelo"};
   /* 6' · el techo (HU-40): sin nada mas pesado que coger (sin carga, o con la
@@ -7521,7 +7534,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      escalones siguen las reglas de abajo y se ofrece una serie mas */
   const mancs=e.load===true?availDB(id,k):null,
         sinMas=e.load===false?!(warmIds()[id]||e.sinPasarTope):!!mancs&&!mancs.some(x=>x>w0+1e-9),
-        pasos=sinMas&&completo&&tope&&!!ult[1]&&rangoLleno(e,rng,d,ult[1],w0)&&ult[1].sets.every(x=>repsDe(x)>=rng[1])?escalon(k,id,d):null,
+        pasos=sinMas&&completo&&tope&&!!ult[1]&&rangoLleno(e,rng,{sets:pedia(ult[1])},ult[1],w0)&&ult[1].sets.every(x=>repsDe(x)>=rng[1])?escalon(k,id,d):null,
         conSerie=x=>pasos&&pasos.serie?Object.assign(x,{serie:true}):x,
         que=!pasos?"":pasos.banda?"Usa una banda más dura":pasos.alt?"Ya dominas este: prueba "+EX[pasos.alt].name:"";
   if(pasos&&R.objetivo==="salud")return Object.assign({w:w0,reps:r1,mantiene:true,masDificil:true},pasos,{
@@ -8080,7 +8093,7 @@ function opcionesRadar(k,o,id,LOGS){return opcionesCambio(k,o,LOGS).filter(x=>x!
 function salidasHTML(x,LOGS,rut){const id=x.id,s=salidaDe(id),n=s?diasDesde(s.date):0,u=lastLogs(id,1,LOGS)[0];let h="";
   if(s){const w=u&&bajadaPendiente(id,u,u.k),d=dmLabel(s.date);
     h='<div class="cs salida">'+(s.accion==="bajar"?"Bajaste el "+d:s.accion==="serie"?"Una serie más desde el "+d:"Lo cambiaste el "+d)
-      +(n>=SALIDA_AVISO?" y sigue estancado: prueba otra salida":w?": la próxima vez, "+fmtC(w)+" kg":"")+'.</div>';
+      +(n>=SALIDA_AVISO?" y sigue estancado: prueba otra salida":w?(descargaViva()&&GYMKEYS.indexOf(u.k)>=0?": al acabar la descarga, ":": la próxima vez, ")+fmtC(w)+" kg":"")+'.</div>';
     if(n<SALIDA_AVISO)return h;}
   const ks=rut.filter(r=>r.ids.indexOf(id)>=0).map(r=>r.k);if(!ks.length)return h;
   const k=rutinaSalida(id,ks,LOGS),o=origenDe(k,id,SIEMPRE),w1=u?Number(u.sets[0].w)||0:0,
