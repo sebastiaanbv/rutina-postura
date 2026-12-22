@@ -25,7 +25,7 @@
        <svg>, que no tiene .click()) */
     app.toques=(app.toques||0)+1;h.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,view:app.w}));}
   /* importa por el campo de archivo de la propia pantalla, como el selector */
-  function importarPor(app,input,texto){app.w.__respuestaConfirm=true;
+  function importarPor(app,input,texto){
     const dt=new app.w.DataTransfer();dt.items.add(new app.w.File([texto],"copia.json",{type:"application/json"}));
     input.files=dt.files;input.dispatchEvent(new app.w.Event("change"));}
   async function exportar(app){const n=app.w.__descargas.length;app.w.exportData();
@@ -155,7 +155,7 @@
       const malos=[];
       try{for(const [px,alto] of [[320,568],[375,667],[430,932]])for(const pct of [100,130]){
           await telefono(app,px,alto,pct);
-          app.$$("#bienvenida .bvopt").concat([app.$("#bvPesos"),app.$("#bvGo"),boton(app,"#bienvenida","Restaurar una copia de seguridad")])
+          app.$$("#bienvenida .bvopt").concat([app.$("#bvPesos"),app.$("#bvGo"),boton(app,"#bienvenida","Restaurar una copia")])
             .forEach(el=>{const h=bajoElDedo(app,el);
               if(!h||!(h===el||el.contains(h)))malos.push(px+" px al "+pct+" %: «"+(el.textContent||el.placeholder).trim().slice(0,24)+"» lo tapa "+(h&&h.className));});
           /* nada se sale por los lados */
@@ -200,7 +200,7 @@
     test("«Restaurar una copia» abre el selector, y la copia que entra deja de preguntar",async app=>{
       await app.arrancar(F.vacio);
       const input=app.$("#bvFile");let abierto=0;input.click=()=>{abierto++;};
-      toca(app,boton(app,"#bienvenida","Restaurar una copia de seguridad"));
+      toca(app,boton(app,"#bienvenida","Restaurar una copia"));
       expect(abierto).toBe(1);
       /* una copia de v35 (sin rp_schema ni material): la de casa */
       const store={};Object.entries(F.madre()).forEach(([k,v])=>{store[k]=JSON.stringify(v);});
@@ -383,7 +383,9 @@
         app.sembrar({rp_prefs:{goal:"masa",material:m}});app.w.renderHome();
         expect(app.texto("#todayCard .tt")).toBe(app.ev("ROUTINES")[ks[0]].name);
         toca(app,app.$("#todayCard .today-go"));
-        expect([app.activa(),app.ev("curRoutine")]).toEqual(["routine",ks[0]]);
+        /* HU-64: Empezar empieza; atras, a la lista, y otro atras, a Inicio */
+        expect([app.activa(),app.ev("curRoutine")]).toEqual(["guided",ks[0]]);
+        app.w.history.back();await app.hasta(()=>app.activa()==="routine",3000,"la lista");
         app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"Inicio");}
       /* un dia de descanso, "algo suave" es la movilidad aunque haya material */
       app.sembrar({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:["rest","rest","rest","rest","rest","rest","rest"]});

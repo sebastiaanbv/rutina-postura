@@ -227,7 +227,7 @@
       expect([1,2]).toContain(p.lvl);});}
   /* lo que tiene que decir la lista: solo los de nivel 2 */
   const listaRecords=(c,hoy)=>{const l=c.pr30.filter(p=>p.lvl===2);
-    if(!l.length)return "Cuando superes una marca anterior aparecerá aquí. Empezar la de hoy";
+    if(!l.length)return "Cuando superes tu mejor marca aparecerá aquí. Empezar la de hoy";
     return [l.length+(l.length===1?" récord":" récords")+" en 30 días"].concat(l.slice(0,5).map(p=>{
       const n=Math.round((Date.parse(hoy)-Date.parse(p.date))/864e5);
       return p.name+" "+p.txt+" "+(n?"hace "+n+(n===1?" día":" días"):"hoy");})).join(" ");};
@@ -241,8 +241,11 @@
     cuentan(a).filter(k=>k!=="records"&&k!=="mes").forEach(k=>expect(k+": "+a[k]).toBe(k+": "+b[k]));
     /* el resumen del mes, igual salvo la celda de los records */
     expect(b.mes).toMatch(CELDA);expect(a.mes.replace(CELDA,"")).toBe(b.mes.replace(CELDA,""));
-    const n=r.calculos.pr70.filter(p=>p.lvl===2&&p.date.slice(0,7)===r.hoy.slice(0,7)).length;
-    expect(a.mes).toContain(" "+n+(n===1?" récord":" récords"));
+    /* y esa celda, la cifra y su diferencia con los mismos dias del mes anterior */
+    const [y,m,dia]=r.hoy.split("-").map(Number),previo=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7),
+      del=mes=>r.calculos.pr70.filter(p=>p.lvl===2&&p.date.slice(0,7)===mes&&+p.date.slice(8,10)<=dia).length,
+      n=del(r.hoy.slice(0,7)),d=n-del(previo);
+    expect(a.mes).toContain(" "+n+(n===1?" récord":" récords")+(n||del(previo)?" "+(d<0?"−":"+")+Math.abs(d):"")+" Comparado");
     expect(a.records).toBe(listaRecords(r.calculos,r.hoy));}
   escenario("Progreso · igual que v35 (referencia guardada)",F.vacio,()=>{
     JUEGOS.forEach(([nombre,juego])=>{
@@ -545,6 +548,11 @@
       /* molestia la ultima vez: sin forzar */
       caso("molestia",gym("masa",S(PB,GE,40,igual(8)),{rp_pain:{[PB]:[F.fecha(2)]}}),GE,PB,"dolor");
       marca("sin molestia",gym("masa",S(PB,GE,40,igual(8))),PB);
+      /* de vuelta de un paron: Hoy pide menos reps y sin forzar */
+      const paron=(a,mas)=>a.map(([n,r,rir])=>[n+mas,r,rir]);
+      caso("parón en salud, más de 14 días",casa("salud",S(PH,FA,2,paron(fallo,14))),FA,PH,"vuelta");
+      caso("parón en masa, más de 21 días",gym("masa",S(PB,GE,40,paron(igual(8),21))),GE,PB,"vuelta");
+      marca("en masa, 16 días aún no es parón",gym("masa",S(PB,GE,40,paron(igual(8),14))),PB);
       /* preguntar no escribe ni cambia los registros que recibe */
       limpio(app,casa("salud",S(PH,FA,2,fallo)));const antes=app.foto(),L=app.w.loadLogs(),copia=JSON.stringify(L);
       app.w.stalled(L);expect(JSON.stringify(L)).toBe(copia);expect(app.foto()).toEqual(antes);});
@@ -626,10 +634,17 @@
         app.w.renderProgress();
         expect(hero(app)).toBe("Esta semana: 2 de 3 sesiones · 95 de 150 minutos");
         const w=app.w.weekStats();expect([w.hechas,w.goal]).toEqual([2,3]);
-        /* todo cuadra: ni aclaraciones ni boton */
-        expect(app.$$("#progBody .heroP .hsub")).toHaveLength(1);
-        expect(texto(app.$("#progBody .heroP .hsub"))).toContain("150 minutos");
-        expect(app.$("#progBody .heroP button")).toBeFalsy();},MIE);
+        /* la de postura da 20 minutos y ninguna sesion: se dice. No hay boton */
+        const s=()=>app.$$("#progBody .heroP .hsub").map(texto);
+        expect(s()).toHaveLength(2);
+        expect(s()[0]).toBe("Postura y cuello suman minutos, pero no sesiones.");
+        expect(s()[1]).toContain("150 minutos de actividad moderada a la semana");
+        expect(app.$("#progBody .heroP button")).toBeFalsy();
+        /* todo cuadra (solo fuerza, o la de postura sin duracion): ni esa aclaracion */
+        limpio(app,salud([sesion(FA,"2026-10-12","08:00",{dur:40})]));app.w.renderProgress();
+        expect(s()).toHaveLength(1);
+        limpio(app,salud([sesion("cuello_rostro","2026-10-13","08:00",{dur:0})]));app.w.renderProgress();
+        expect(s().join(" ")).not.toContain("suman");},MIE);
       app.reiniciarMemoria();});
     test("la semana, el lunes a las 00:05: la sesión del domingo por la noche es de la anterior",async app=>{
       /* las 00:05 del lunes 12 en Madrid son las 22:05 del domingo en UTC */
@@ -651,6 +666,16 @@
         app.w.renderProgress();
         expect(hero(app)).toBe("Esta semana: 2 de 3 sesiones · 0 de 150 minutos");
         expect(s()[0]).toBe("3 sesiones no tienen la duración anotada.");
+        /* a medias y ademas sin duracion (2 de 12 series y «Finalizar y guardar»):
+           no suma minutos, asi que no se dice que los sume */
+        const corta=(dia,dur)=>sesion(FA,dia,"08:00",{exDone:2,exTotal:12,dur:dur});
+        limpio(app,salud([corta("2026-10-13",0)]));app.w.renderProgress();
+        expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 0 de 150 minutos");
+        expect(s().slice(0,-1)).toEqual(["1 sesión no tiene la duración anotada."]);
+        /* de dos a medias, solo se cuenta la que tiene duracion */
+        limpio(app,salud([corta("2026-10-14",9),corta("2026-10-13",0)]));app.w.renderProgress();
+        expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 9 de 150 minutos");
+        expect(s().slice(0,-1)).toEqual(["1 sesión a medias suma minutos, pero no para la meta.","1 sesión no tiene la duración anotada."]);
         /* un plan de un dia: en singular */
         limpio(app,Object.assign(salud([]),{rp_plan:plan(FA,null,null,null,null,null,null)}));app.w.renderProgress();
         expect(hero(app)).toBe("Esta semana: 0 de 1 sesión · 0 de 150 minutos");},MIE);
@@ -705,6 +730,23 @@
       expect(nivel(app,SS,reg(9,FA,[0,5]),reg(2,FA,[0,7]))).toEqual([["7 reps",1]]);
       /* el primer kilo es un maximo nuevo */
       expect(nivel(app,SS,reg(9,FA,[0,12]),reg(2,FA,[1,10]))).toEqual([["1 kg × 10",2]]);});
+    test("bajar a 0 kg con más reps no es un récord de verdad: ni en la lista ni en el mes",async app=>{
+      const antes=[reg(9,FA,[3,10]),reg(6,FA,[3,10])];
+      expect(nivel(app,SS,...antes,reg(2,FA,[0,12]))).toEqual([["12 reps",1]]);
+      expect(app.w.prReales(30)).toEqual([]);
+      /* lo mismo que dice prLevel al anotarla */
+      limpio(app,{rp_logs:{[SS]:antes}});expect(app.w.prLevel(SS,0,12)).toBe(1);
+      /* tambien si el peso vino antes en la misma sesion, y aunque despues suba mas */
+      expect(nivel(app,SS,reg(9,FA,[0,10]),reg(2,FA,[3,10],[0,12],[0,15])).map(x=>x[1]).sort()).toEqual([1,1,2]);
+      await app.enZona(ZONA,()=>{
+        const r=(d,w,reps)=>({date:d,sets:[serie(w,reps)],k:FA,t:Date.parse(d+"T08:00:00Z")});
+        limpio(app,Object.assign(salud([sesion(FA,"2026-10-13","08:00")]),
+          {rp_logs:{[SS]:[r("2026-10-06",3,10),r("2026-10-08",3,10),r("2026-10-13",0,12)]}}));
+        app.w.renderProgress();
+        const celda=[...tras(app,"Octubre hasta hoy").querySelectorAll(".mscell")].find(x=>/récord/.test(x.textContent));
+        expect(texto(celda.querySelector("b"))).toBe("0");
+        expect(texto(tras(app,"Récords recientes"))).toContain("Cuando superes tu mejor marca aparecerá aquí.");},MIE);
+      app.reiniciarMemoria();});
     test("el nivel de prFeed es el de prLevel serie a serie, con peso",app=>{
       const L=[[40,8],[40,9],[36,10],[42.5,6],[50,8],[45,10],[50.2,8],[60,4],[51,8]],prev=[reg(9,GE,[38,8])],vistos=[];
       let n=0;

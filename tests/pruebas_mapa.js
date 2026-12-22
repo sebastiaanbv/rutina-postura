@@ -86,6 +86,18 @@
       pon(app,{rp_plan:plan("gym_empuje")});expect(falta(app)).toEqual([]);
       pon(app,{rp_plan:plan("rest")});expect(falta(app)).toEqual([]);
       pon(app,F.aMedias());expect(app.texto("#todayCard .kick")).toBe("En curso");expect(falta(app)).toEqual([]);});
+    test("ningún enlace de la tarjeta repite a otro, en ninguno de sus estados",app=>{
+      const plan=v=>{const p=[null,null,null,null,null,null,null];p[app.w.todayDow()]=v;return p;},hecha=()=>{
+        const d=F.momento(0,9,0);return [{key:"gym_empuje",name:"Empuje",iso:d.toISOString(),day:"",date:F.fecha(0).split("-").reverse().join("/"),time:"09:00"}];};
+      const esp=[[{rp_prefs:GIM},["Empezar","Ver ejercicios","Otra rutina hoy","Poner tu semana"]],
+        [{rp_prefs:{goal:"masa"}},["Empezar","Ver ejercicios","Otra rutina hoy","Elegir casa o gimnasio"]],
+        [{rp_prefs:{goal:"masa"},rp_hoy:{date:app.w.today(),key:"gym_tiron"}},["Empezar","Ver ejercicios","Otra rutina hoy","Poner tu semana"]],
+        [{rp_plan:plan("gym_empuje")},["Empezar","Ver ejercicios","Otra rutina hoy"]],
+        [{rp_plan:plan("rest")},["Entrenar igual","Ver ejercicios","Otra rutina hoy"]],
+        [{rp_prefs:GIM,rp_history:hecha()},["Hacer otra rutina","Poner tu semana"]]];
+      esp.forEach(([d,textos])=>{pon(app,d);const b=app.$$("#todayCard button");
+        expect(b.map(txt)).toEqual(textos);
+        expect(new Set(b.map(x=>x.getAttribute("onclick"))).size).toBe(b.length);});});
     test("el enlace de la tarjeta mide 44 px o más y no pisa «Empezar»",async app=>{
       for(const pct of [100,130]){await telefono(app,320,568,pct);
         try{pon(app,{rp_prefs:{goal:"masa"}});const b=app.$("#todayCard .falta").getBoundingClientRect(),
@@ -159,7 +171,7 @@
   /* ---- 4 · «Cerrar» al final de las hojas ---- */
   escenario("Mapa · «Cerrar» al final de las hojas",()=>({rp_prefs:GIM}),()=>{
     const HOJAS=[["plan",app=>app.w.openPlan(2),"#planov"],["cambio de ejercicio",app=>app.w.openSwap("gym_empuje","cruce_poleas"),"#swapov"],
-      ["registro del calendario",app=>{app.ev("calSel=today()");app.w.openCalLog();},"#planov"],
+      ["registro del calendario",app=>{tab(app,"history");app.w.calPick(app.w.today());app.w.openCalLog();},"#planov"],
       ["agregar ejercicio",app=>app.w.openAddEx("gym_empuje"),"#swapov"]];
     const salida=(app,ov)=>app.$$(ov+" .ovcard button").filter(b=>b.getClientRects().length&&txt(b)==="Cerrar");
     HOJAS.forEach(([nombre,abre,ov])=>{
@@ -217,6 +229,15 @@
       expect(txt(app.$("#setBody"))).toContain("Versión instalada: "+app.ev("VERSION"));
       app.w.__respuestaConfirm=false;const n=app.w.__dialogos.length;app.w.wipe();
       expect(JSON.stringify(app.w.__dialogos.slice(n))).not.toMatch(/dispositivo|[Ee]xporta/);});
+    test("la copia se llama igual en toda la app: «Hacer copia» y «Restaurar una copia»",async app=>{
+      const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"");
+      expect(s.match(/\b(?:[Ii]mporta(?:r|rl[ao]|d[ao]s?)|[Ee]xporta(?:r|d[ao]s?)?|[Ii]mportó|[Ee]xportó)\b/g)||[]).toEqual([]);
+      const botones=sel=>app.$$(sel+" button").map(txt).filter(t=>/copia/i.test(t));
+      tab(app,"settings");expect(botones("#setBody")).toEqual(["Hacer copia","Restaurar una copia"]);
+      app.ev('copia={rp_history:"[]"}');app.w.openImport();
+      expect(txt(app.$("#planTitle"))).toBe("Restaurar una copia");
+      expect(app.$$("#planBody button").map(txt)).toEqual(["Reemplazar con la copia","Conservar lo de este teléfono"]);
+      app.ev("copia=null");app.$("#planov").classList.remove("show");});
     test("la leyenda tiene dos entradas de dos colores, y los puntos de los días usan solo esos",app=>{
       const h=[],d=F.momento(0,9,0);[["postura_completa",0],["cuello_rostro",1],["gym_empuje",2]].forEach(([k,n])=>
         h.push({key:k,name:app.ev("ROUTINES")[k].name,iso:new Date(d.getTime()+n*36e5).toISOString(),day:"",date:F.fecha(0).split("-").reverse().join("/"),time:"09:00"}));
