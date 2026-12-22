@@ -448,6 +448,59 @@
       for(const [c,mano] of [[ses(D,K),ses(D,K)],[{tipo:"mover_sesion",dia:P,rutina:"gym_pierna",a_dia:A,hora:null},ses(A,"gym_pierna")]]){
         await di(app,"x",propon([c]));expect(app.ev("entAplica")([mano],["a mano"]).e||"").toBe("");const antes=rp();await aplica(app);
         expect(alerta(app)).toMatch(/^Ya no se puede: el .* ya hay una sesión/);expect(cambio(antes)).toEqual([]);}});
+
+    test("una sesión de otro día que quedó abierta: la tarjeta dice cuál se cierra, y «hoy tiene…» solo se dice de la de hoy",async app=>{
+      const ab=(k,n)=>{const D=F.dueno(),t=F.inicio(60)-n*864e5;D.rp_session={v:1,key:k,date:F.fecha(n),startedAt:t,lastAt:t+12e5,stepi:0,src:"guided",log:{press_banca_db:[{w:30,reps:8,t:t+6e5},{w:30,reps:8,t:t+8e5}]}};D.rp_checks={};return D;};
+      const PR=[{ejercicio_id:"press_banca_db",series:[s(30,10)]}],AD={tipo:"adaptar_hoy",rutina:K,ajustes:[{ejercicio_id:"press_hombro_db",accion:"quitar",series:null,por_id:null}]};
+      /* de la misma rutina o de otra, y con la pantalla todavía en ella o no */
+      for(const k of [K,"gym_tiron"])for(const n of [1,3])for(const pant of [false,true])for(const c of [hoy(K,PR),AD]){
+        await listo(app,()=>ab(k,n));if(pant)entra(app,k);const antes=rp(),q=[k,n,pant,c.tipo],f=app.w.__iaFalsa,h=app.leer("rp_history").length;
+        f.cola.length=0;await di(app,"x",propon([c]),dice("No."));f.cola.length=0;expect([q,!!ultima(app),f.ll.length]).toEqual([q,true,1]);const t=app.texto("#entLog .entcard").replace(/\s+/g," ");
+        expect(t).toContain("La de "+(k===K?"Empuje":"Tirón")+" quedó abierta "+(n===1?"ayer":"el "+app.w.diaLargo(F.fecha(3)))+": se cierra");expect(t).not.toMatch(/series? hechas?/);
+        await aplica(app);expect([q,alerta(app)]).toEqual([q,""]);expect(app.leer("rp_history").length).toBe(h+1);expect(app.w.histIndex()[F.fecha(n)].some(x=>x.key===k)).toBe(true);expect([app.leer("rp_session").key,app.leer("rp_session").date]).toEqual([K,F.fecha(0)]);
+        toca(app,"Deshacer");expect([q,cambio(antes)]).toEqual([q,[]]);}
+      /* la de hoy de otra rutina sigue sin dejar, y se dice de hoy; sin nada abierto, no hay aviso */
+      const f=await listo(app,F.aMedias);await di(app,"x",propon([hoy("gym_tiron",PR)]),dice("¿La terminamos?"));expect(res(f,1)).toContain("hoy tiene Empuje");
+      await listo(app);await di(app,"x",propon([hoy(K,PR)]));expect(app.texto("#entLog .entcard")).not.toContain("quedó abierta");});
+
+    test("dos sesiones del mismo día y rutina, a horas distintas, se borran juntas; la misma dos veces, no",async app=>{
+      await listo(app);const D=F.fecha(libre(app,K,2)),bo=h=>({tipo:"borrar_sesion",dia:D,rutina:K,hora:h}),hay=()=>(app.w.histIndex()[D]||[]).filter(x=>x.key===K).length,f=app.w.__iaFalsa;
+      for(const h of ["08:00","19:30"])await hazlo(app,ses(D,K,{otra_vez:true,hora:h}));const antes=rp();expect(hay()).toBe(2);
+      await hazlo(app,bo("08:00"),bo("19:30"));expect(hay()).toBe(0);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);
+      await di(app,"x",propon([bo("08:00"),bo("08:00")]),dice("Una sola."));expect(res(f,f.ll.length-1)).toContain("está dos veces");
+      /* y dos caminatas del mismo día, por los minutos */
+      const T=app.ev("ACTIVIDADES[0][0]"),a0=rp();for(const m of [20,45])app.w.addAct(D,T,m,"");await hazlo(app,...[20,45].map(m=>({tipo:"borrar_actividad",dia:D,actividad:T,minutos:m})));expect(cambio(a0).filter(x=>JSON.stringify(app.leer(x[0]))!=="[]")).toEqual([]);});
+
+    test("«series» que no es una lista vuelve al modelo como un error que se entiende, no como un fallo del servicio",async app=>{
+      const f=await listo(app),D=F.fecha(libre(app,K,2)),P=F.fecha(conDe(app,K)),antes=rp();
+      for(const x of ["30",30,{peso_kg:30,reps:10}])for(const c of [ses(D,K,{ejercicios:[{ejercicio_id:"press_banca_db",series:x}]}),hoy(K,[{ejercicio_id:"caminadora",series:x}]),{tipo:"corregir_series",dia:P,rutina:K,ejercicio_id:"press_banca_db",series:x,hora:null}]){
+        f.cola.length=0;await di(app,"x",propon([c]),dice("Lo miro."));const r=f.ll[f.ll.length-1].messages.slice(-1)[0].content.map(b=>b.content||"").join(" ");expect([c.tipo,/«series».*lista/.test(r)]).toEqual([c.tipo,true]);expect(charla(app)).toContain("Lo miro.");}
+      expect(!!ultima(app)).toBe(false);expect(cambio(antes)).toEqual([]);});
+
+    test("mover un ejercicio al puesto que ya ocupa se contesta sin tarjeta, también si delante solo va el calentamiento",async app=>{
+      const f=await listo(app),l=app.w.puestosDe(K),W=l.filter(x=>x.w).length,m=(id,d)=>({tipo:"mover_ejercicio",rutina:K,ejercicio_id:id,detras_de:d});expect(W>1).toBe(true);
+      for(const c of [m(l[W].id,null),m(l[W].id,l[W-1].id),m(l[W].id,l[0].id),m(l[0].id,null),m(l[W+2].id,l[W+1].id)]){f.cola.length=0;await di(app,"x",propon([c]),dice("Ya está ahí."));expect([c,!!ultima(app)]).toEqual([c,false]);expect(res(f,f.ll.length-1)).toContain("ya está ahí");}
+      const antes=rp();await hazlo(app,m(l[W+2].id,null));expect(app.w.puestosDe(K)[W].id).toBe(l[W+2].id);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
+
+    const FOCA=p=>({tipo:"crear_ejercicio",nombre:"Remo de foca en caja",biblioteca:null,musculo:"espalda",ayudan:["biceps"],aparato:"polea",funcion:"traccion_h",medida:"reps",lleva_peso:true,pasos:[p,"Codos a la cadera."],series:null,reps:null,segundos:null,descanso_s:null,rutina:"gym_tiron",como:"sumar",con:null});
+    test("sin sitio para crear, el mensaje es uno solo y está bien puntuado",async app=>{
+      await listo(app);const antes=rp();await di(app,"x",propon([FOCA("Boca abajo sobre la caja.")]));const quita=justo(app,10);try{await aplica(app);}finally{quita();}
+      expect(alerta(app)).toBe("No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo.");expect(cambio(antes)).toEqual([]);});
+
+    test("una nota fija solo es texto: ni objetos ni listas ni números",async app=>{
+      const f=await listo(app),antes=rp(),N=t=>({tipo:"nota_fija",ejercicio_id:"press_banca_db",texto:t});
+      for(const t of [{a:1},["x"],7,true,null]){f.cola.length=0;await di(app,"x",propon([N(t)]),dice("Lo miro."));expect([t,!!ultima(app)]).toEqual([t,false]);expect(res(f,f.ll.length-1)).toContain("«texto»");}
+      await hazlo(app,N(""));expect(app.leer("rp_notes").press_banca_db).toBe(undefined);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
+
+    test("lo que escribe la persona, una nota y los pasos de un ejercicio nuevo salen como texto en su globo, en la tarjeta y en «Cambios»",async app=>{
+      const H="<img src=x onerror=\"window.__x=1\"><i>z</i>",limpio=donde=>{const e=app.$$(donde).pop();expect([donde,e.querySelectorAll("img,i").length,e.textContent.indexOf(H)>=0]).toEqual([donde,0,true]);};
+      await listo(app);app.ev("window.__x=0");await di(app,"hola "+H,propon([{tipo:"nota_fija",ejercicio_id:"press_banca_db",texto:H}]));
+      limpio("#entLog .entyo");limpio("#entLog .entcard .v b");await aplica(app);
+      /* y como lo de antes, al cambiarla */
+      await di(app,"x",propon([{tipo:"nota_fija",ejercicio_id:"press_banca_db",texto:"otra"}]));limpio("#entLog .entcard .v .a");
+      await di(app,"x",propon([FOCA("Boca abajo "+H)]));limpio("#entLog .crpasos");
+      app.$("#entMas").click();limpio("#entov .enthist");const b=app.$("#entov .enthist .minibtn");expect(b.getAttribute("aria-label")).toContain(H);expect(b.getAttribute("onerror")).toBe(null);
+      await app.espera(30);expect(app.ev("window.__x")).toBe(0);});
   });
 
   escenario("Entrenador · gasto (HU-89)",F.dueno,()=>{
