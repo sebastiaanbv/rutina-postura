@@ -21,8 +21,10 @@
   const sobra=app=>app.doc.documentElement.scrollHeight-app.w.innerHeight;
   const hoja=app=>!!app.$("#masov.show");
   const enMas=(app,t)=>Array.from(app.abreMas().querySelectorAll("button")).find(b=>txt(b).indexOf(t)===0);
+  /* el toque siguiente de verdad: fuera de todas las guardas de toque doble, tambien la de la serie */
+  const listo=app=>{app.calma();app.ev("serieT=-Infinity");};
   /* registra por el boton y deja puesto el descanso, o el paso siguiente si no lo hay */
-  const registra=async app=>{app.calma();const i=app.ev("stepi");app.$("#guided .gbtn.go").click();
+  const registra=async app=>{listo(app);const i=app.ev("stepi");app.$("#guided .gbtn.go").click();
     await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("stepi")!==i,3000,"el descanso");app.calma();};
   const con=o=>()=>Object.assign(F.dueno(),o);
 
@@ -48,7 +50,7 @@
       const mal=[];
       try{await pantalla(app,390,844);abre(app);app.quieto();const alto=[];
         for(let n=0;n<3;n++){alto.push(caja(app.$("#guided .gver")).height);
-          const y=caja(app.$("#guided .logrow")).top;app.calma();app.$("#guided .gbtn.go").click();app.quieto();
+          const y=caja(app.$("#guided .logrow")).top;listo(app);app.$("#guided .gbtn.go").click();app.quieto();
           if(Math.abs(caja(app.$("#guided .logrow")).top-y)>.5)mal.push("serie "+(n+1)+": los controles se mueven al registrar");
           await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.calma();app.w.skipRest();app.quieto();
           if(sobra(app)>0)mal.push("con "+(n+1)+" series se desplaza "+sobra(app));}
