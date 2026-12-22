@@ -1345,7 +1345,7 @@
       expect(filasRev(app)).toHaveLength(1);expect(app.$$("#iaRevCaja img").length).toBe(0);expect(app.texto("#iaRevCaja")).toContain("<img src=x");expect(app.texto("#iaRevCaja .qwhy")).toContain("<b>x</b> va bien");
       const sem=app.leer("ia_ajustes").revision.semana;
       for(const r of [7,"x",[],{semana:sem,obj:"masa",p:7},{semana:sem,obj:"masa",resumen:{},p:[null,7,{k:K},{k:"no",id:PB,de:4,a:5},{k:K,id:PB,de:4,a:5,motivo:{}}]}]){
-        const a=app.leer("ia_ajustes");a.revision=r;localStorage.setItem("ia_ajustes",JSON.stringify(a));app.w.renderProgress();expect(app.$$("#progBody .grouptitle").length>3).toBe(true);}
+        const a=app.leer("ia_ajustes");a.revision=r;localStorage.setItem("ia_ajustes",JSON.stringify(a));expect(app.progresoEntero().querySelectorAll(".grouptitle").length>5).toBe(true);}
       expect(app.w.__xss).toBe(undefined);expect(app.w.__errores).toHaveLength(0);});
 
     test("cancelar, un error y salir de Progreso: nada cambia, se dice qué pasó y se puede repetir",async app=>{
@@ -2053,7 +2053,7 @@
 
   escenario("Asistente · la app sin asistente funciona igual (HU-06a)",F.dueno,()=>{
     test("recorrer las pantallas y entrenar no crea claves ia_ ni pide el SDK",async app=>{
-      ["home","history","progress","settings","home"].forEach(v=>tab(app,v));
+      ["home","history","progress","settings","home"].forEach(v=>{tab(app,v);if(v==="progress")app.progresoEntero();});
       app.w.openRoutine("gym_empuje");app.w.startRoutine();
       await app.hasta(()=>app.activa()==="guided",2000,"el guiado");
       app.w.logSet();

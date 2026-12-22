@@ -297,7 +297,11 @@
       app.w.actElige("tipo","otra");app.w.actElige("int","intensa");app.$("#actMin").value="300";app.w.actGuarda();
       app.$("#planov").classList.remove("show");expect(app.$$("#histBody .actblock").length).toBe(1);await mira("Calendario, con una actividad");
       /* sin soltar la guarda de guardar la actividad, la pestaña no recibe el toque y se miraba Calendario */
-      app.ev("sordoT=-Infinity");tab(app,"progress");expect(app.activa()).toBe("progress");const pes=app.$("#progBody details.bwlist");if(pes)pes.open=true;await mira("Progreso");
+      app.ev("sordoT=-Infinity");tab(app,"progress");expect(app.activa()).toBe("progress");
+      /* cada vista, como sale y con todo desplegado (HU-81) */
+      for(const v of ["resumen","cuerpo","ejercicios"]){app.progreso(v);await mira("Progreso, "+v);
+        app.$$("#progBody details").forEach(d=>{d.open=true;});await mira("Progreso, "+v+", desplegado");}
+      app.reiniciarMemoria();app.progreso("ejercicios");
       /* HU-30: la lista entera, y la ficha de uno con peso y la de uno solo con visto */
       const mas=app.$("#ejHechos .vertodas");if(mas){mas.click();await mira("Progreso, con todos los ejercicios");}
       const LG=app.leer("rp_logs")||{},ids=Object.keys(LG).filter(id=>LG[id].length),series=id=>LG[id].filter(r=>(r.sets||[]).length);
@@ -416,7 +420,7 @@
         const mide=que=>app.$$("input,select,textarea").filter(i=>i.getClientRects().length&&!/checkbox|file/.test(i.type))
           .forEach(i=>vistos.push([que+" "+(i.id||i.className||i.type),px(app,i)]));
         tab(app,"settings");mide("Ajustes");
-        tab(app,"progress");mide("Progreso");
+        tab(app,"progress");["resumen","ejercicios","cuerpo"].forEach(v=>{app.progreso(v).querySelectorAll("details").forEach(d=>{d.open=true;});mide("Progreso, "+v);});
         app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");app.w.editNum("w");mide("Guiado");app.w.renderStep();
         app.w.logSet();await app.espera(400);app.w.skipRest();app.$("#guided .setline .v").click();mide("Serie");
         app.w.openAddEx("gym_empuje");mide("Agregar");
@@ -434,7 +438,8 @@
          boton con la letra del navegador (13,33 px), se quedaria igual */
       const pantallas=[["Inicio",()=>tab(app,"home")],["Rutina",()=>app.w.openRoutine("gym_pierna")],
         ["Guiado",()=>app.w.startRoutine("prensa_inclinada")],["Calendario",()=>tab(app,"history")],
-        ["Progreso",()=>tab(app,"progress")],["Ajustes",()=>tab(app,"settings")]];
+        ["Progreso",()=>{tab(app,"progress");app.progreso("resumen");}],["Progreso, ejercicios",()=>app.progreso("ejercicios")],["Progreso, cuerpo",()=>app.progreso("cuerpo")],
+        ["Ajustes",()=>tab(app,"settings")]];
       const tamanos=()=>{const v=app.$(".view.active");return [...v.querySelectorAll("*"),...app.$$("#nav *")]
         .filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim()))
         .map(e=>[e.tagName.toLowerCase()+"."+[...e.classList].join(".")+" «"+e.textContent.trim().slice(0,20)+"»",px(app,e)]);};
@@ -462,7 +467,7 @@
           const t=app.$("#todayCard .tt");if(t)expect({v,sale:Math.max(0,t.scrollWidth-t.clientWidth)}).toEqual({v,sale:0});}}
       finally{app.w.jset("rp_plan",plan);deVuelta(app);app.w.renderHome();}});
     test("las etiquetas de las curvas (SVG) crecen con la letra y su margen tambien",async app=>{
-      const curva=()=>{tab(app,"progress");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
+      const curva=()=>{tab(app,"progress");app.progreso("cuerpo");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
         return {h:parseFloat(s.getAttribute("height")),f:[...s.querySelectorAll("text")].map(t=>parseFloat(t.getAttribute("font-size")))};};
       const a=curva();
       await telefono(app,400,130);

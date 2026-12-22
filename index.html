@@ -1315,7 +1315,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* las tres vistas (HU-81): el selector es de la pantalla, no de la vista, y no
      se repinta con ella. A lo ancho, las dos columnas van juntas */
   .pgtabs{display:flex;flex-wrap:wrap;gap:2px;max-width:30rem;margin:0 var(--gut) var(--s3);padding:3px;background:var(--sunk);
-    border:1px solid var(--line);border-radius:calc(22px + 3px)}
+    border:1px solid var(--line);border-radius:var(--r-xl)}
   .pgtabs button{flex:1 1 auto;min-height:44px;padding:0 6px;border:none;border-radius:var(--r-pill);background:none;
     color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-bold);cursor:pointer}
   .pgtabs [aria-selected="true"]{background:var(--card);color:var(--primary-ink);box-shadow:var(--sh-card)}
@@ -1451,9 +1451,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .prrow .ir{position:absolute;right:0;top:0;bottom:0;margin:auto 0;color:var(--mut)}
   .prrow .spk{margin-left:0;align-self:center}
   .prrow .ejd{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--s2);font-size:var(--t-xs);color:var(--mut)}
-  .prrow .ejd b{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--tx);font-variant-numeric:tabular-nums}
+  .prrow .ejd b:not(.prv){font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--tx);font-variant-numeric:tabular-nums}
   .prrow .ejd .prd{flex:0 1 auto}
-  .prrow .ejd .prv{color:var(--energy-ink)}
   .heat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:var(--s3);direction:ltr}
   .heat i{display:block;width:100%;aspect-ratio:1/1;border-radius:3px;background:var(--sunk)}
   /* tres formas y no tres tonos: fuerza, lleno; postura, hueco con borde (el
@@ -1796,7 +1795,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* pegados al borde de una caja que recorta: el contorno, por dentro */
   .week .day:focus-visible,.rlist .rcard:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
   /* lo que enfoca la app para que el lector empiece ahi no es un control */
-  [tabindex="-1"]:focus-visible{outline:none}
+  [tabindex="-1"]:not([role="tab"]):focus-visible{outline:none}
 </style>
 <!-- la consulta del stepper (seccion steppers): reservaCifra() la reescribe con
      "142.5" medido en la letra real; hasta entonces, una reserva holgada -->
@@ -9476,8 +9475,8 @@ function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.dat
     m=minutosSemana(c.rows,c.act),sin=l.filter(r=>!r.dur).length,
     conMin=l.filter(r=>r.dur),medias=conMin.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0).length;
   const nota=t=>'<div class="hsub">'+t+'</div>',barra=x=>'<span class="ovbar" aria-hidden="true"><i style="--p:'+Math.min(1,x||0)+'"></i></span>';
-  return '<div class="heroP" id="pgSemana"><div class="hkick">Tu constancia</div><div class="hsem"><div>Esta semana<span class="soloVoz">:</span></div> <span><b>'+w.hechas+' de '+w.goal+'</b> '
-    +plural(w.goal,"sesión","sesiones")+barra(w.hechas/w.goal)+'</span><span class="soloVoz"> · </span><span><b>'+m.total+' de '+MIN_SEMANA+'</b> minutos'+barra(m.total/MIN_SEMANA)+'</span></div>'
+  return '<div class="heroP" id="pgSemana"><div class="hkick">Tu constancia</div><div class="hsem"><div>Esta semana</div> <span><b>'+w.hechas+' de '+w.goal+'</b> '
+    +plural(w.goal,"sesión","sesiones")+barra(w.hechas/w.goal)+'</span> <span><b>'+m.total+' de '+MIN_SEMANA+'</b> minutos'+barra(m.total/MIN_SEMANA)+'</span></div>'
     +(l.length?'':botonLlenar("today-go"))
     +plega("pgSemanaMas","Cómo se cuenta",
       (medias?nota(medias+' '+plural(medias,"sesión a medias suma","sesiones a medias suman")+' minutos, pero no para la meta.'):'')
@@ -9613,7 +9612,7 @@ function cambiaDesdeRadar(k,o,id){const de=cambioRadar,foto=fotoClaves(["rp_sess
    cuales va */
 function filasEstancado(c){const rut=Object.keys(ROUTINES).map(k=>({k:k,ids:effList(k,SIEMPRE)}));
   /* sin peso la marca va en reps, para que se vea en que se mide (HU-17) */
-  return c.st.map((x,i)=>'<h3 class="grouptitle">Estancado</h3><div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(nombreEj(x.id))+'</span>'
+  return c.st.map((x,i)=>'<div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(nombreEj(x.id))+'</span>'
     +'<span class="prd">'+(x.m==="reps"?x.mejor+' '+plural(x.mejor,"rep","reps")+' · ':'')+x.sesiones+' '+plural(x.sesiones,"sesión","sesiones")+'</span>'+ic("right","xs ir")+'</div>'
     +(i?'':explica("estancado"))+salidasHTML(x,c.logs,rut));}
 function consejoEstancado(c){const enReps=c.st.some(x=>x.m==="reps"),conPeso=c.st.some(x=>x.m!=="reps"),u=descargaUI("Semana de descarga");
@@ -9636,16 +9635,18 @@ function consejoEstancado(c){const enReps=c.st.some(x=>x.m==="reps"),conPeso=c.s
 let ahoraOrden=[];
 function progAhora(c){const rev=iaRevHTML(c.logs),l=[],d=c.debil,caja=(h,cls)=>'<div id="iaRevCaja"'+(cls?' class="'+cls+'"':'')+' aria-live="polite">'+h+'</div>';let uno=0;
   if(rev)l.push({k:"rev",p:iaR.fase==="pensando"||iaR.error||rev.indexOf("iaRevAplica(")>=0?1:iaRevGuardada()?6:4,h:caja(rev,"acc")});
-  filasEstancado(c).forEach((h,i)=>{const id=c.st[i].id;l.push({k:"st "+id,p:enPrueba(id)?6:uno++?5:2,h:'<div class="acc">'+h+'</div>'});});
+  filasEstancado(c).forEach((h,i)=>{const id=c.st[i].id;l.push({k:"st "+id,p:enPrueba(id)?6:uno++?5:2,t:"Estancado",h:h});});
   if(d&&(d.accion||c.quieto&&ahoraOrden.indexOf("debil")>=0)){d.arriba=true;
-    l.push({k:"debil",p:3,h:'<div class="acc" id="debil" tabindex="-1"><h3 class="grouptitle">Tu punto débil</h3> <div class="accn"><b>'+d.name+'</b> <span>'+deSeries(d)+'</span></div>'+d.por+'</div>'});}
+    l.push({k:"debil",p:3,t:"Tu punto débil",h:'<div class="accn"><b>'+d.name+'</b> <span>'+deSeries(d)+'</span></div>'+d.por});}
   const sitio=x=>{const i=ahoraOrden.indexOf(x.k);return i<0?99:i;};
   l.sort((a,b)=>c.quieto?sitio(a)-sitio(b):a.p-b.p);ahoraOrden=l.map(x=>x.k);
   /* sola, la revision va como siempre, con su titulo; y vacia, para cuando llegue */
   if(!l.length||l.length===1&&rev)return caja(rev);
-  const n=l.length-2,resto=l.slice(2).map(x=>x.h).join("")+(c.st.length?consejoEstancado(c):'');
+  /* el rotulo no se repite si el de encima es el mismo */
+  const pon=(x,i)=>!x.t?x.h:'<div class="acc"'+(x.k==="debil"?' id="debil" tabindex="-1"':'')+'>'+(i&&i!==2&&l[i-1].t===x.t?'':'<h3 class="grouptitle">'+x.t+'</h3> ')+x.h+'</div>',
+    h=l.map(pon),n=l.length-2,resto=h.slice(2).join("")+(c.st.length?consejoEstancado(c):'');
   return '<h2 class="grouptitle">Qué hacer ahora</h2><div class="chartcard" id="pgAhora" tabindex="-1">'+(rev?'':caja('',"acc"))
-    +l.slice(0,2).map(x=>x.h).join("")+(resto?plega("ahoraMas",n>0?'Ver más ('+n+')':'Más opciones',resto):'')+'</div>';}
+    +h.slice(0,2).join("")+(resto?plega("ahoraMas",n>0?'Ver más ('+n+')':'Más opciones',resto):'')+'</div>';}
 const deSeries=x=>fmtC(Math.round(x.avg*10)/10)+' de '+x.goal+' series/semana';
 
 /* una fila que abre la ficha: el nombre y su tendencia; debajo, la marca y cuando */
@@ -9948,8 +9949,8 @@ function progConstancia(c){const ad=adherence(),med=c.rows.filter(r=>r.media&&GY
     /* en salud la semana ya va arriba, en el hero */
     fila=c.salud?{n:"Constancia",s:"Últimos 28 días",v:'<b>'+dias+'</b> '+ent}
       :{n:"Esta semana",s:"28 días: "+(ad.planned?ad.pct+" % de tu plan":dias+" "+ent),v:'<b>'+sem.hechas+' de '+sem.goal+'</b> '+plural(sem.goal,"entreno","entrenos")};
-  if(!cel.some(x=>x.t)){if(!ad.planned)return '<div class="pgfila vacia" id="pgConstancia">'+semana+'</div>';
-    fila.s="Cada día que entrenes se pinta aquí";return filaPlega("pgConstancia",fila);}
+  if(!cel.some(x=>x.t)){if(!ad.planned)return '<div class="pgfila vacia" id="pgConstancia">'+semana+progHistorial(c)+'</div>';
+    fila.s="Cada día que entrenes se pinta aquí";return filaPlega("pgConstancia",fila,progHistorial(c));}
   let b='<div class="cthead"><div class="ct">'+dias+' '+ent+' de fuerza</div>'
     +(ad.pct!==null?'<span class="delta '+(ad.pct>=85?"up":(ad.pct>=60?"":"down"))+'">'+ad.pct+' %</span>':'')+'</div>';
   b+=ad.planned?'<div class="cs">En 28 días, según tu plan semanal.</div>':semana;

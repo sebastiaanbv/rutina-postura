@@ -46,6 +46,7 @@
       app.w.finish();expect(!!app.$("#guided .done svg.hero")).toBe(true);await ver("Fin de la rutina");
       tab(app,"history");await ver("Calendario");
       app.ev("sordoT=-Infinity");tab(app,"progress");expect(app.activa()).toBe("progress");await ver("Progreso");
+      for(const q of ["ejercicios","cuerpo"]){app.progreso("resumen");app.$("#pv-"+q).click();await ver("Progreso, "+q);}
       tab(app,"settings");await ver("Ajustes");
       tab(app,"home");app.w.openPlan(0);await ver("Hoja del plan");app.$("#planov").classList.remove("show");
     }finally{app.$("#planov").classList.remove("show");app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"home");}}
@@ -87,7 +88,7 @@
             if(a.ms>TOPE||a.que==="all")mal.push(n+": "+q);
             /* lo unico que se admite es un fundido, y corto */
             if(Pruebas.reducido&&!(a.que==="opacity"&&a.ms<=150))mal.push(n+", con menos movimiento: "+q);});});});});
-      expect(mal.slice(0,12)).toEqual([]);expect(pantallas).toBe(10);
+      expect(mal.slice(0,12)).toEqual([]);expect(pantallas).toBe(12);
       if(!Pruebas.reducido)["transform","opacity","stroke-dashoffset","@fade","@stageIn","@pulso","@drawring"].forEach(q=>expect([...vistos]).toContain(q));});
   });
 
@@ -150,7 +151,7 @@
         const a=c.getBoundingClientRect(),b=i.getBoundingClientRect();expect(b.left).toBeCloseTo(a.left,1);return b.width/a.width;};
       try{app.w.openRoutine("gym_tiron");app.w.startRoutine("jalon_pecho");await app.espera(20);
         const p=app.ev("stepi/steps.length");expect(p).toBeGreaterThan(0);expect(Math.abs(llena("#guided .pbar")-p)).toBeLessThan(.006);
-        app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"progress");await app.espera(20);
+        app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"progress");app.progreso("ejercicios");await app.espera(20);
         const ov=app.w.overloadIndex(9);expect(ov.pct).toBeGreaterThan(0);expect(llena("#progBody .ovbar")).toBeCloseTo(Math.min(100,ov.pct)/100,2);
       }finally{app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"home");}});
   });

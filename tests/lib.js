@@ -189,7 +189,21 @@
        las pruebas que miden donde queda, en el mismo turno. Lo que no tiene
        fin se deja como esta */
     quieto(){this.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});},
-    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
+    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");
+      /* Progreso: la vista elegida y lo que se desplego (HU-81) */
+      this.ev("progV=null;ejTodos=false;Object.keys(progAb).forEach(k=>delete progAb[k])");},
+    /* Progreso son tres vistas y solo se pinta la elegida (HU-81). Pinta esa y
+       da su #progBody */
+    progreso(v){this.ev('progV="'+v+'"');this.w.renderProgress();return this.$("#progBody");},
+    /* un bloque, en la vista que lo lleve, o null si no sale: quien prueba lo
+       que dice no tiene que saber donde esta. Lo de donde va cada uno tiene su
+       prueba en pruebas_progreso.js */
+    bloqueProg(id){for(const v of ["resumen","ejercicios","cuerpo"]){const e=this.progreso(v).querySelector("#"+id);if(e)return e;}
+      this.progreso("resumen");return null;},
+    /* las tres, una tras otra, en una copia suelta: para lo que vale en toda la
+       pantalla. Deja pintada Resumen */
+    progresoEntero(){const d=this.doc.createElement("div");
+      ["cuerpo","ejercicios","resumen"].forEach(v=>{const c=this.progreso(v).cloneNode(true);c.removeAttribute("id");d.prepend(c);});return d;},
     cargo(){const f=this.frame;return new Promise(r=>f.addEventListener("load",r,{once:true}));},
     /* extra: lo que se anade a la URL, p. ej. "#retomar" (con lo que sw.js
        abre la app al tocar el aviso de fin de descanso) */

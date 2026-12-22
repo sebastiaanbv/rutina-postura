@@ -22,7 +22,7 @@
       app.w.openFinish();await ve("Hoja de finalizar","#finov");cierra("finov");
       app.w.finish();await ve("Fin de la rutina");
       tab(app,"history");app.w.calPick(app.w.today());app.$$("#histBody .hitem").slice(0,1).forEach(h=>h.click());await ve("Calendario");
-      tab(app,"progress");await ve("Progreso");
+      tab(app,"progress");for(const v of ["resumen","cuerpo","ejercicios"]){app.progreso(v);await ve("Progreso, "+v);}
       const f=app.$("#ejHechos .prrow");if(f){app.w.openFicha(f);await ve("Ficha de un ejercicio","#planov");cierra("planov");}
       tab(app,"settings");await ve("Ajustes");
     }finally{["planov","swapov","finov","iaov"].forEach(i=>app.$("#"+i).classList.remove("show","sale"));
@@ -143,7 +143,7 @@
     "finalizar":[app=>{app.w.openRoutine(K);app.w.toggleCheck(E,0);},app=>app.$('#routine [onclick="openFinish()"]'),"finov"],
     "registrar en el calendario":[app=>tab(app,"history"),app=>app.$('#histBody [onclick^="openCalLog"]'),"planov"],
     "lo que queda":[app=>{app.w.openRoutine(K);app.w.startRoutine(E);},app=>app.$("#guided .gcount"),"planov"],
-    "la ficha":[app=>tab(app,"progress"),app=>app.$("#ejHechos .prrow"),"planov"]};
+    "la ficha":[app=>{tab(app,"progress");app.progreso("ejercicios");},app=>app.$("#ejHechos .prrow"),"planov"]};
 
   escenario("Accesibilidad · las hojas se quedan el foco (HU-59)",F.dueno,()=>{
     Object.keys(ABRE).forEach(q=>test(q+": el foco entra en el título, lo de debajo no se alcanza y al cerrar vuelve a donde estaba",async app=>{
@@ -385,7 +385,9 @@
         [-20,20].forEach(d=>{const q=app.doc.elementFromPoint(x,y+d);if(!q||suyo(q)!==suyo(el))mal.add(n+" · "+el.className+" «"+nombre(app,el).slice(0,40)+"» a "+d+": "+(q?q.id||q.className||q.tagName:"nada"));});});
       await pantallas(app,mira);
       /* lo que pantallas() no abre: los pesajes, el video y su enlace en la ficha */
-      try{tab(app,"progress");const b=app.$(".bwlist");if(b)b.open=true;mira("Pesajes",app.$(".view.active"));
+      try{tab(app,"progress");app.progreso("cuerpo");const b=app.$(".bwlist");b.open=true;mira("Pesajes",app.$(".view.active"));
+        /* y los plegados de cada vista, abiertos (HU-81) */
+        ["resumen","ejercicios","cuerpo"].forEach(v=>{app.progreso(v).querySelectorAll("details").forEach(d=>{d.open=true;});mira("Progreso abierto, "+v,app.$(".view.active"));});
         const v=Object.keys(app.ev("EX")).find(i=>app.w.vidInfo(i)),e=app.doc.createElement("div");e.dataset.ex=v;app.w.openFicha(e,K);app.quieto();
         expect(!!app.$("#planBody .ytlink")).toBe(true);mira("Ficha con video",app.$("#planov"));app.w.cierraHoja("planov");app.quieto();}
       finally{app.w.scrollTo(0,y0);recoge(app);}

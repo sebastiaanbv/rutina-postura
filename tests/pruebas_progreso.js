@@ -27,11 +27,12 @@
 (function(){
   const F=Fixtures;
   const tab=(app,v)=>{app.$('.nav .tab[data-v="'+v+'"]').click();};
-  /* [nombre, cuantos argumentos tenia hasta v35]: el siguiente es el rp_logs ya
-     leido, y es lo que se quita */
-  const ANALISIS=[["strengthIdx",1],["strengthSpark",0],["overloadIndex",1],["stalled",0],["prFeed",1],["muscleSets",2]];
+  const VISTAS=["resumen","ejercicios","cuerpo"];
+  /* [nombre, cuantos argumentos tenia hasta v35, y el de los puntos ya sacados
+     (HU-81)]: el siguiente es el rp_logs ya leido, y es lo que se quita */
+  const ANALISIS=[["strengthIdx",1,3],["strengthSpark",0,1],["overloadIndex",1],["stalled",0],["prFeed",1],["muscleSets",2]];
   function comoAntes(app){const w=app.w,orig={};
-    ANALISIS.forEach(([n,k])=>{const f=w[n];orig[n]=f;w[n]=function(){const a=Array.from(arguments);if(a.length>k)a[k]=undefined;return f.apply(this,a);};});
+    ANALISIS.forEach(([n,k,p])=>{const f=w[n];orig[n]=f;w[n]=function(){const a=Array.from(arguments);[k,p].forEach(i=>{if(a.length>i)a[i]=undefined;});return f.apply(this,a);};});
     /* ni recordaba lo leido (HU-60): cada loadLogs() lo analizaba entero */
     const jl=w.jlee;w.jlee=w.jget;
     return ()=>{w.jlee=jl;ANALISIS.forEach(([n])=>{w[n]=orig[n];});};}
@@ -46,7 +47,8 @@
     J.parse=function(t){if(txt!=null&&t===txt){n.parsea++;n.kb+=t.length/1024;}return op.apply(this,arguments);};
     try{fn();}finally{S.getItem=og;J.parse=op;}
     n.kb=Math.round(n.kb);return n;}
-  const pintar=app=>{app.w.renderProgress();return app.$("#progBody").innerHTML;};
+  /* las tres vistas (HU-81) */
+  const pintar=app=>app.progresoEntero().innerHTML,cada=(app,fn)=>VISTAS.forEach(v=>{app.progreso(v);fn(v);});
   /* dos pintados identicos; si no, dice donde empiezan a diferir */
   function igual(ahora,antes){if(ahora===antes)return;let i=0;while(i<ahora.length&&ahora[i]===antes[i])i++;
     throw new Error("difieren en el caracter "+i+":\n  ahora "+JSON.stringify(ahora.slice(Math.max(0,i-80),i+80))
@@ -68,11 +70,11 @@
       expect(localStorage.getItem("rp_logs").length).toBeGreaterThan(300000);
       tab(app,"progress");
       expect(app.activa()).toBe("progress");
-      const t=app.texto("#progBody");
+      const todo=app.progresoEntero(),t=todo.textContent;
       ["hasta hoy","Índice de fuerza","Sobrecarga de la semana","Estancado","Récords recientes","Peso corporal",
-       "Series por músculo","Constancia","Postura y cuello","Tu historial"].forEach(x=>expect(t).toContain(x));
-      expect(app.texto("#progBody .hbig")).toMatch(/^\d+$/);
-      expect(app.$$("#progBody .prrow").length).toBeGreaterThan(3);});
+       "Series por músculo","Esta semana","Postura y cuello","Tu historial"].forEach(x=>expect(t).toContain(x));
+      expect(todo.querySelector(".hbig").textContent).toMatch(/^\d+$/);
+      expect(todo.querySelectorAll(".prrow").length).toBeGreaterThan(3);});
 
     test("el resumen del mes sale cualquier dia que corran las pruebas, tambien el dia 1",app=>{
       /* monthSummary compara el 1-hoy de este mes con el del anterior y no pinta
@@ -99,13 +101,19 @@
       expect(n.lee).toBe(1);
       expect(n.parsea).toBe(1);});
 
-    test("redibujar Progreso (al guardar un pesaje o una medida) tambien lo lee una vez",app=>{
-      const n=contar(app,()=>app.w.renderProgress());
-      expect(n.lee).toBe(1);
-      expect(n.parsea).toBe(1);
-      /* y si rp_logs sigue igual, que es el caso de un pesaje, ni se analiza */
-      const otra=contar(app,()=>app.w.renderProgress(),true);
-      expect([otra.lee,otra.parsea]).toEqual([1,0]);});
+    test("redibujar Progreso (al guardar un pesaje o una medida) tambien lo lee una vez, en cualquiera de sus vistas",app=>{
+      cada(app,v=>{const n=contar(app,()=>app.w.renderProgress());
+        expect([v,n.lee,n.parsea]).toEqual([v,1,1]);
+        /* y si rp_logs sigue igual, que es el caso de un pesaje, ni se analiza */
+        const otra=contar(app,()=>app.w.renderProgress(),true);
+        expect([v,otra.lee,otra.parsea]).toEqual([v,1,0]);});});
+
+    test("solo se pinta la vista elegida: Cuerpo no calcula nada de fuerza, y Resumen no saca la lista de ejercicios",app=>{
+      const w=app.w,llama=(v,n)=>{const f=w[n];let k=0;w[n]=function(){k++;return f.apply(this,arguments);};
+        try{app.progreso(v);}finally{w[n]=f;}return k;};
+      ANALISIS.concat([["histRows"],["musculosHoy"],["ejLista"]]).forEach(([n])=>expect([n,llama("cuerpo",n)]).toEqual([n,0]));
+      ["ejLista","overloadIndex"].forEach(n=>{expect([n,llama("resumen",n)]).toEqual([n,0]);expect([n,llama("ejercicios",n)]).toEqual([n,1]);});
+      ["puntosFuerza","stalled"].forEach(n=>expect([n,llama("resumen",n)]).toEqual([n,1]));});
 
     test("los analisis no modifican el rp_logs que reciben",app=>{
       const logs=app.w.loadLogs(),foto=JSON.stringify(logs);
@@ -131,6 +139,7 @@
       tab(app,"progress");
       /* «antes» leia y parseaba el historial entero en cada analisis. No depende
          del reloj: es la medida que se comprueba en run.py y en la CI */
+      app.progreso("resumen");
       const pinta=()=>app.w.renderProgress(),nAntes=contar(app,()=>conAntes(app,pinta)),nAhora=contar(app,pinta);
       expect(nAntes.lee).toBeGreaterThan(20);
       expect(nAntes.parsea).toBeGreaterThan(20);
@@ -140,7 +149,7 @@
       expect(nAhora.kb*20).toBeLessThan(nAntes.kb);});
 
     test("con dos años el pintado baja de forma medible en ms (con reloj real)",app=>{
-      tab(app,"progress");
+      tab(app,"progress");app.progreso("resumen");
       const w=app.w,vez=()=>{const t=w.performance.now();w.renderProgress();return w.performance.now()-t;};
       /* mediana de 9 pintados de cada, alternados para repartir el ruido. Con el
          arnes servido (--servir) en Chromium, en un escritorio, antes ~55 ms y
@@ -158,8 +167,8 @@
      Cada juego de datos se genera como si hoy fuera el miercoles 14 de
      octubre de 2026 en Madrid, y la app pinta Progreso con su reloj parado en
      ese instante: asi las cifras son siempre las mismas. foto() recoge lo que
-     calculan los analisis y lo que se ve, bloque a bloque: de las graficas,
-     sus etiquetas (no las coordenadas). La linea de la racha de «Tu
+     calculan los analisis y lo que se ve, bloque a bloque (HU-81: cada uno en su
+     vista): de las graficas, sus etiquetas (no las coordenadas). La linea de la racha de «Tu
      historial» se quita: HU-11 la cambia a proposito («Racha de N dias» paso
      a «N semanas cumplidas»).
      referencia_progreso_v35.js se genero con esta misma foto() sobre el
@@ -170,17 +179,22 @@
      demas no les cambia nada, lo prueba su escenario en pruebas_logica.js. */
   const ZONA="Europe/Madrid",AHORA="2026-10-14T10:30:00Z",
     JUEGOS=[["dueno",F.dueno],["madre",F.madre],["dosAnos",F.dosAnos]];
-  function visible(app){const c=app.$("#progBody").cloneNode(true);
+  /* HU-81: tres vistas. Cada bloque se busca por su id, este donde este, y se
+     compara su texto: {bloque: lo que se lee} */
+  const IDS={semana:"pgSemana",fuerza:"pgFuerza",records:"pgRecords",ejercicios:"ejHechos",mes:"pgMes",sobrecarga:"pgSobrecarga",
+    ahora:"pgAhora",peso:"pgPeso",medidas:"pgMedidas",fotos:"pgFotos",musculos:"musBloque",constancia:"pgConstancia",postura:"pgPostura",historial:"pgHistorial"};
+  function plano(el){const c=el.cloneNode(true);
     c.querySelectorAll("svg").forEach(g=>{const t=Array.from(g.querySelectorAll("text")).map(x=>x.textContent).join(" | ");
       g.replaceWith(t?" ["+t+"] ":" ");});
-    const tit=Array.from(c.querySelectorAll(".grouptitle")).find(x=>x.textContent.trim()==="Tu historial"),
-      cs=tit&&tit.nextElementSibling&&tit.nextElementSibling.querySelector(".cs");
-    if(cs&&cs.firstChild&&cs.firstChild.nodeType===3)cs.firstChild.remove();
+    /* la racha, el primer renglon de «Tu historial», cambio en HU-11 */
+    if(c.id==="pgHistorial")c.firstChild.textContent="";
+    const h=c.querySelector("#pgHistorial");if(h){h.previousElementSibling.textContent="";h.textContent="";}
     c.querySelectorAll("*").forEach(e=>e.after(" "));
-    return Array.from(c.children).map(x=>x.textContent.replace(/\s+/g," ").trim());}
+    return c.textContent.replace(/\s+/g," ").trim();}
+  function visible(app){const o={},d=app.progresoEntero();
+    Object.keys(IDS).forEach(k=>{const e=d.querySelector("#"+IDS[k]);if(e)o[k]=plano(e);});return o;}
   async function foto(app,juego){let r;const fp=app.ev("EX").fondos_paralelas,bw=fp.bw;delete fp.bw;
     try{await app.enZona(ZONA,()=>{app.sembrar(Pruebas.conReloj(ZONA,AHORA,juego));
-      app.w.renderProgress();
       r={hoy:app.w.today(),calculos:calculos(app,app.w.loadLogs()),visible:visible(app)};},AHORA);}finally{if(bw)fp.bw=bw;}
     return r;}
   Pruebas.fotoProgreso=async()=>{const o={};for(const [n,j] of JUEGOS)o[n]=await foto(Pruebas.app,j);return JSON.stringify(o);};
@@ -277,46 +291,86 @@
         expect(logs[p.id].find(r=>r.date===p.date).sets.some(x=>x.reps===parseInt(p.txt,10)&&!x.w)).toBe(true);}
       else expect(p.txt).toBe(serie(p.id,coma(v).replace(/^\+1 reps/,"+1 rep")));
       expect([1,2]).toContain(p.lvl);});}
-  /* lo que tiene que decir la lista: solo los de nivel 2 */
+  /* lo que tiene que decir la lista: solo los de nivel 2; tres a la vista y el
+     resto plegado (HU-81) */
   const listaRecords=(c,hoy)=>{const l=c.pr30.filter(p=>p.lvl===2);
     if(!l.length)return "Cuando superes tu mejor marca aparecerá aquí. Empezar la de hoy";
-    return [l.length+(l.length===1?" récord":" récords")+" en 30 días"].concat(l.slice(0,5).map(p=>{
-      const n=Math.round((Date.parse(hoy)-Date.parse(p.date))/864e5);
-      return p.name+" "+p.txt+" "+(n?"hace "+n+(n===1?" día":" días"):"hoy");})).join(" ");};
+    const f=l.map(p=>{const n=Math.round((Date.parse(hoy)-Date.parse(p.date))/864e5);
+      return p.name+" "+p.txt+" "+(n?"hace "+n+(n===1?" día":" días"):"hoy");});
+    return [l.length+(l.length===1?" récord":" récords")+" en 30 días"].concat(f.slice(0,3),l.length>3?["Ver los "+l.length]:[],f.slice(3)).join(" ");};
+  /* HU-81 mueve lo de cada bloque dentro de su tarjeta, sin tocar una cifra: lo
+     de arriba, a la vista, y lo que explica, plegado. Cada bloque de v35, en su
+     forma de ahora; lo que se parte entre dos tarjetas (el estancado y el punto
+     debil) se mira aparte en mismaPantalla */
+  function comoHU81(o,salud){const E=Pruebas.app.ev("PROG_EXPLICA"),x={},cae=(k,re,f)=>{if(o[k]==null)return;expect(o[k]).toMatch(re);x[k]=o[k].replace(re,f);};
+    cae("fuerza",/^(\d+)( .*?)? (100 = .*? fuerte\.) (Media de .*? con peso\.)( Empuje .*?)?((?: Con su cambio.*?)? Las elevaciones .*?empuje\.)? (\[.*?\]) (.*)$/,
+      (_,n,d,e,m,z,nota,curva,v)=>"Índice de fuerza "+(salud?(d?d.trim()+" ":"")+n:n+(d||""))+" "+[e,v,curva].join(" ")+(z||"")+(salud?" ":" Cómo se calcula ")+m+(nota||""));
+    cae("sobrecarga",new RegExp("^"+E.sobrecarga.replace(".","\\.")+" "),"");x.sobrecarga+=" Ver cada ejercicio "+E.sobrecarga;
+    cae("peso",/^(\S+ kg) (.*? kg\/sem) (.*?) \[.*?\] Guardar (.*? kg) Ver y corregir pesajes (.*)$/,"Corregir $1 de media en 7 días $2 $3 Ver y corregir pesajes $4 $5");
+    cae("medidas",/ \S+ \(cm\) \[.*$/,"");
+    cae("constancia",/ Según tu plan semanal\./," En 28 días, según tu plan semanal.");
+    cae("postura",/^(\d+ de 28 días) Aquí .*$/,"Postura y cuello Cuenta la frecuencia, no la carga $1");
+    cae("mes",/^(\S+ hasta hoy) (\d+ sesi\S+) ([+−]\d+)/,(_,t,n,d)=>t+" "+(d==="+0"?"igual que":d+" que")+" en septiembre "+n+" "+n+" "+d);
+    x.historial=o.historial;x.records=o.records;
+    return x;}
   /* compara la pantalla con la referencia, salvo los bloques que se digan */
-  function mismaPantalla(app,r,ref,salvo){
-    /* sin fotos, HU-52 solo suma su boton, sin titulo */
-    const boton=t=>t==="Añadir foto";expect(r.visible.filter(boton)).toHaveLength(1);
-    const a=bloques(r.visible.filter(t=>!boton(t))),b=comoHU68(app,ref.visible);
-    /* la semana solo sale en salud, y es nueva */
-    expect("semana" in a).toBe(app.w.goalPref()==="salud");delete a.semana;
-    /* la lista de ejercicios (HU-30) sale en los dos objetivos, y es nueva */
-    expect("ejercicios" in a).toBe(true);delete a.ejercicios;
+  function mismaPantalla(app,r,ref,salvo){const salud=app.w.goalPref()==="salud",v=Object.assign({},r.visible),viejo=comoHU68(app,ref.visible),b=comoHU81(viejo,salud),
+      saca=k=>{const t=v[k];expect(k+" "+(t!=null)).toBe(k+" true");delete v[k];return t;};
+    /* sin fotos, HU-52 solo suma su boton, sin titulo; la lista de ejercicios
+       (HU-30) es nueva, y la semana, solo de salud */
+    expect(saca("fotos")).toBe("Añadir foto");saca("ejercicios");if(salud)saca("semana");
     /* la curva del peso es otra desde HU-48: con periodo y con fechas (se prueba
        en pruebas_ficha.js). El resto de la tarjeta, igual */
-    const CURVA=/ 3 m 1 año Todo \[[^\]]+\](?: Un punto por semana: el más alto\.)?/,VIEJA=/ \[[^\]]+\]/;
-    expect(a.peso).toMatch(CURVA);expect(b.peso).toMatch(VIEJA);a.peso=a.peso.replace(CURVA,"");b.peso=b.peso.replace(VIEJA,"");
+    const CURVA=/ 3 m 1 año Todo \[[^\]]+\](?: Un punto por semana: el más alto\.)?/;
+    expect(v.peso).toMatch(CURVA);v.peso=v.peso.replace(CURVA,"");
+    /* las curvas de las medidas, ahora cada una en la suya y con fechas: la que
+       habia da los mismos extremos. Antes, el formulario */
+    const FORM=/^(Registrar medidas|Corregir las medidas de hoy)( \S+ \(cm\)){5} Guardar medidas de hoy /,curva=/\[([^\]]+)\]/.exec(viejo.medidas)[1];
+    expect(v.medidas).toMatch(FORM);expect(v.medidas).toContain("["+curva+" |");v.medidas=v.medidas.replace(FORM,"").replace(/ \[[^\]]+\]/g,"");
+    /* la constancia va en una fila que se abre: su cifra, y dentro lo de siempre */
+    const [,hechos,de,pct]=/^(\d+) de (\d+) .*? (\d+ %)/.exec(b.constancia),fila=salud?"Constancia Últimos 28 días "+hechos+" de "+de+" entrenos "
+      :new RegExp("^Esta semana 28 días: "+pct+" de tu plan \\d de \\d entrenos ").exec(v.constancia)[0];
+    expect(v.constancia.indexOf(fila)).toBe(0);v.constancia=v.constancia.slice(fila.length);
+    /* la sobrecarga dice ademas el cambio de cada uno de los que cuenta */
+    if(salvo.indexOf("sobrecarga")<0){const l=v.sobrecarga.slice(b.sobrecarga.length);v.sobrecarga=v.sobrecarga.slice(0,b.sobrecarga.length);
+      r.calculos.ov.detalle.forEach(d=>expect(l).toContain(" "+app.w.nombreEj(d.id)+" "));}
+    /* el punto debil y su porque: con boton, en «Qué hacer ahora»; sin el, en su tarjeta */
+    const m=/^Tu punto débil: (.*?) — (\S+) series\/semana, objetivo (\d+)\.(.*?(?:no llega al objetivo\.)(?: Sumar 1 serie a .*? en (?:Empuje|Tirón|Pierna))?) (.*)$/.exec(viejo.musculos),
+      sumar=/ Sumar 1 serie/.test(m[4]),debil=m[1]+" "+m[2]+" de "+m[3]+" series/semana",mus=saca("musculos"),ah=v.ahora||"";delete v.ahora;
+    expect(sumar?ah:mus).toContain("Tu punto débil"+(sumar?" "+debil+" ":": "+debil+".")+m[4]);
+    expect((sumar?mus:ah).indexOf("Tu punto débil")).toBe(-1);
+    expect(mus).toContain(" "+m[1]+" "+m[2]+" de "+m[3]+" ");
+    /* y las barras de esta semana, las mismas y en el mismo orden */
+    expect(mus.slice(mus.indexOf(" por semanas Esta semana ")+25)).toBe(m[5]);
+    /* cada estancado, con lo que decia; ahora salen todos, no solo cuatro */
+    if(salvo.indexOf("estancado")<0){const e=viejo.estancado;expect(!!e).toBe(!!r.calculos.st.length);
+      if(e){const [,exp,filas,cons]=/^(.*? ocho semanas\.) (.*) (Elige tú: .*)$/.exec(e);
+        expect(ah).toContain(exp);expect(ah).toContain("En los estancados, elige tú: "+cons.slice(10));
+        filas.replace(/ \(3 semanas\)/g,"").split(/(?<=Una serie más(?: Cambiar)?) (?!Cambiar)/).forEach(f=>{const n=/^(.*? \d+ sesiones) (.*)$/.exec(f);
+          expect(ah.replace(" "+exp,"")).toContain(n[1]+" "+n[2]);});
+        const sitio=r.calculos.st.map(x=>ah.indexOf(x.name+" "+x.sesiones+" sesi"));expect(sitio.indexOf(-1)).toBe(-1);expect(sitio).toEqual(sitio.slice().sort((x,y)=>x-y));}}
     const cuentan=o=>Object.keys(o).filter(k=>salvo.indexOf(k)<0).sort();
-    expect(cuentan(a)).toEqual(cuentan(b));
-    expect(cuentan(a).length+salvo.length).toBeGreaterThan(8);
-    cuentan(a).filter(k=>k!=="records"&&k!=="mes").forEach(k=>expect(k+": "+a[k]).toBe(k+": "+b[k]));
+    expect(cuentan(v)).toEqual(cuentan(b));
+    /* con lo mirado aparte: los musculos y, si lo hay, el estancado */
+    expect(cuentan(v).length+salvo.length).toBeGreaterThan(7);
+    cuentan(v).filter(k=>k!=="records"&&k!=="mes").forEach(k=>expect(k+": "+v[k]).toBe(k+": "+b[k]));
     /* el resumen del mes, igual salvo la celda de los records y, detras, los
        musculos bajo objetivo (HU-46), que tienen su prueba */
-    a.mes=a.mes.replace(/ Bajo objetivo este mes: .*$/,"");
-    expect(b.mes).toMatch(CELDA);expect(a.mes.replace(CELDA,"")).toBe(b.mes.replace(CELDA,""));
+    v.mes=v.mes.replace(/ Bajo objetivo este mes: .*$/,"");
+    expect(b.mes).toMatch(CELDA);expect(v.mes.replace(CELDA,"")).toBe(b.mes.replace(CELDA,""));
     /* y esa celda, la cifra y su diferencia con los mismos dias del mes anterior */
-    const [y,m,dia]=r.hoy.split("-").map(Number),previo=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7),
+    const [y,mm,dia]=r.hoy.split("-").map(Number),previo=new Date(Date.UTC(y,mm-2,1)).toISOString().slice(0,7),
       del=mes=>r.calculos.pr70.filter(p=>p.lvl===2&&p.date.slice(0,7)===mes&&+p.date.slice(8,10)<=dia).length,
       n=del(r.hoy.slice(0,7)),d=n-del(previo);
-    expect(a.mes).toContain(" "+n+(n===1?" récord":" récords")+(n||del(previo)?" "+(d<0?"−":"+")+Math.abs(d):"")+" Comparado");
-    expect(a.records).toBe(listaRecords(r.calculos,r.hoy));}
+    expect(v.mes).toContain(" "+n+(n===1?" récord":" récords")+(n||del(previo)?" "+(d<0?"−":"+")+Math.abs(d):"")+" Comparado");
+    expect(v.records).toBe(listaRecords(r.calculos,r.hoy));}
   escenario("Progreso · igual que v35 (referencia guardada)",F.vacio,()=>{
     JUEGOS.forEach(([nombre,juego])=>{
       test("las cifras de Progreso coinciden con las de v35 midiendo como v35, en e1RM ("+nombre+")",async app=>{
         const ref=REFERENCIA_PROGRESO_V35[nombre],r=await midiendoComoV35(app,()=>foto(app,juego));
         expect(r.hoy).toBe("2026-10-14");
         /* que la comparacion no sea entre vacios */
-        expect(r.visible.join(" ")).toContain("Series por músculo");
+        expect(r.visible.musculos).toContain("Series por músculo");
         expect(r.calculos.idx.n).toBeGreaterThan(0);
         /* bloque a bloque, para que el fallo diga cual cambio */
         mismaPantalla(app,r,ref,[]);
@@ -348,15 +402,15 @@
         expect([c.ov.prog,c.ov.total]).toEqual([R.ov.prog+ovReps.filter(d=>d.ok).length,R.ov.total+ovReps.length]);
         /* en salud (madre) las dos de banda se quedan en su tope: sostienen (M5) */
         expect(c.ov.sostiene).toBe(nombre==="madre"?2:0);
-        expect(r.visible.join(" ")).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+" %");
+        expect(r.visible.sobrecarga).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+" %");
         /* estancado: lo de v35 sigue igual; lo nuevo, en reps y sin peso */
         const stE1=c.st.filter(x=>x.m==="e1"),stReps=c.st.filter(x=>x.m==="reps");
         expect(stE1.map(x=>quita(x,"m","mejor"))).toEqual(R.st);
         expect(stE1.length+stReps.length).toBe(c.st.length);
         stReps.forEach(x=>expect({id:x.id,sinPeso:sinPeso(x.id,3)}).toEqual({id:x.id,sinPeso:true}));
         /* y su fila dice la marca en reps; las de e1RM, como antes */
-        const radar=bloques(r.visible).estancado||"";
-        c.st.slice(0,4).forEach(x=>expect(radar).toContain(x.name+" "+(x.m==="reps"?x.mejor+" reps · ":"")+x.sesiones+" sesiones"));
+        const radar=r.visible.ahora||"";
+        c.st.forEach(x=>expect(radar).toContain(x.name+" "+(x.m==="reps"?x.mejor+" reps · ":"")+x.sesiones+" sesiones"));
         app.sembrar(F.vacio);});});
   });
 
@@ -404,9 +458,10 @@
       con=(goal,logs,extra)=>Object.assign({rp_prefs:goal?{goal:goal}:{},rp_logs:logs},extra||{}),
       limpio=(app,datos)=>{app.reiniciarMemoria();app.sembrar(datos||{});},
       ids=a=>a.map(x=>x.id),
-      /* lo que sigue a un titulo de Progreso, recien pintado */
-      tarjeta=(app,tit)=>{app.w.renderProgress();
-        const t=app.$$("#progBody .grouptitle").find(x=>x.textContent.indexOf(tit)>=0);return t?t.nextElementSibling:null;},
+      /* un bloque de Progreso recien pintado, en la vista que lo lleve. El
+         estancado va en «Qué hacer ahora», y sin ninguno no hay (HU-81) */
+      tarjeta=(app,tit)=>{const c=app.bloqueProg({Sobrecarga:"pgSobrecarga",Estancado:"pgAhora"}[tit]);
+        return tit==="Estancado"&&c&&!c.querySelector(".prrow")?null:c;},
       texto=el=>el?el.textContent.replace(/\s+/g," ").trim():"",
       PB="press_banca_db",GE="gym_empuje",PH="press_hombro_db",FA="salud_fuerza_a",FB="salud_fuerza_b",
       FP="flexiones_pared",RBa="remo_banda",RD="remo_db",SS="sentadilla_silla",CF="cuello_flexion_supina",CR="cuello_rostro";
@@ -513,6 +568,8 @@
       expect(ids(app.w.overloadIndex(9).detalle).sort()).toEqual([FP,PB].sort());
       const c=tarjeta(app,"Sobrecarga");
       expect(texto(c.querySelector(".ct"))).toBe("Progresaste en 1 de 2");
+      /* y dentro, el cambio de cada uno: primero el que no subio */
+      expect(Array.from(c.querySelectorAll("#pgSobreMas .prrow")).map(f=>[f.dataset.ex,texto(f.querySelector(".ejd"))])).toEqual([[PB,"Igual"],[FP,"↑ +2 reps"]]);
       expect(texto(c)).toContain("Mantienes 2 ejercicios en el tope del rango.");
       /* por encima del tope tambien; y si solo hay eso, lo dice en vez de pedir mas sesiones */
       limpio(app,con("salud",{[RBa]:[reg(8,FB,veces(2,0,14)),reg(2,FB,veces(2,0,13))]}));expect(ov()).toEqual([0,0,1]);
@@ -534,14 +591,14 @@
       expect(frase()).not.toMatch(/radar|Estancado|Por debajo/);
       limpio(app,con("salud",radar));
       expect(ids(app.w.stalled())).toEqual([RBa]);
-      expect(frase()).toMatch(/^Mantener también cuenta.* Mira «Estancado», más abajo, antes de forzar\.$/);
+      expect(frase()).toMatch(/^Mantener también cuenta.* Mira «Estancado», en Resumen, antes de forzar\.$/);
       /* en masa la frase es la de siempre, y tampoco remite a un radar vacio */
       limpio(app,con("masa",L));
       expect(app.w.stalled()).toEqual([]);
       expect(frase()).toBe("Por debajo de lo esperable.");
       limpio(app,con("masa",radar));
       expect(ids(app.w.stalled())).toEqual([RBa]);
-      expect(frase()).toBe("Por debajo de lo esperable. Mira «Estancado», más abajo, antes de forzar.");
+      expect(frase()).toBe("Por debajo de lo esperable. Mira «Estancado», en Resumen, antes de forzar.");
       /* de 40 % para arriba, con los dos objetivos, las de siempre */
       limpio(app,con("salud",{[PB]:L[PB],[FP]:[reg(8,FA,veces(2,0,10)),reg(2,FA,veces(2,0,11))]}));
       expect(frase()).toBe("Ritmo normal. La franja marcada es lo esperable en un intermedio.");});
@@ -642,45 +699,55 @@
       serie=(w,reps)=>({w:w,reps:reps}),
       reg=(n,k,...sets)=>({date:F.fecha(n),sets:sets.map(x=>serie(x[0],x[1])),k:k,t:n}),
       texto=el=>el?el.textContent.replace(/\s+/g," ").trim():"",
-      pinta=app=>{app.w.renderProgress();return texto(app.$("#progBody"));},
-      /* los titulos en el orden en que se ven: el del hero (.hkick) y los demas */
-      titulos=app=>{app.w.renderProgress();return app.$$("#progBody .hkick, #progBody .grouptitle").map(texto);},
-      tras=(app,tit)=>{const t=app.$$("#progBody .grouptitle").find(x=>texto(x)===tit);return t?t.nextElementSibling:null;},
+      pinta=app=>texto(app.progresoEntero()),
+      /* lo que se ve de una vista sin abrir nada, en su orden: titulos y filas */
+      titulos=(app,v)=>Array.from(app.progreso(v).querySelectorAll(".hkick, .grouptitle, .pgn, .pgfila.vacia .cs, .minibtn"))
+        .filter(x=>!x.closest("details>.pgc")&&!(x.closest(".acc")&&x.parentElement.id!=="progBody")&&(!x.classList.contains("minibtn")||/Añadir foto/.test(x.textContent)))
+        .map(x=>texto(x.firstChild.nodeType===3&&x.matches(".pgn")?{textContent:x.firstChild.data}:x)).map(x=>/ hasta hoy$/.test(x)?"el mes":x),
+      BLOQUE={"Índice de fuerza":"pgFuerza","Récords recientes":"pgRecords","Sobrecarga de la semana":"pgSobrecarga","Estancado":"pgAhora","Peso corporal":"pgPeso",
+        "Medidas":"pgMedidas","Series por músculo":"musBloque","Constancia":"pgConstancia","Postura y cuello":"pgPostura","Tu historial":"pgHistorial","El mes":"pgMes"},
+      /* el bloque de ese nombre, en la vista que lo lleve */
+      tras=(app,tit)=>app.bloqueProg(BLOQUE[tit]),
       plan=(...v)=>v,
       conObjetivo=(juego,g)=>{const D=juego();D.rp_prefs=Object.assign({},D.rp_prefs,{goal:g});return D;};
 
-    test("en masa: índice de fuerza → récords → resumen del mes → sobrecarga y estancado → peso",app=>{
+    test("en masa: Resumen abre con el índice de fuerza y la semana; Ejercicios y Cuerpo, con lo suyo",app=>{
+      const ver=()=>["resumen","ejercicios","cuerpo"].map(v=>titulos(app,v));
       limpio(app,conObjetivo(F.dosAnos,"masa"));
-      const t=titulos(app).map(x=>/ hasta hoy$/.test(x)?"el mes":x);
-      expect(t).toEqual(["Índice de fuerza","Récords recientes","Tus ejercicios hechos","el mes","Sobrecarga de la semana","Estancado","Peso corporal","Medidas",
-        "Series por músculo · esta semana","Constancia · 28 días","Postura y cuello","Tu historial"]);
+      const t=ver();
+      expect(t).toEqual([["Índice de fuerza","Esta semana","Qué hacer ahora","Series por músculo","el mes","Postura y cuello"],
+        ["Sobrecarga de la semana","Récords recientes","Tus ejercicios hechos"],["Peso corporal","Medidas","Añadir foto"]]);
       /* sin objetivo elegido (telefonos de antes de v35), el de masa */
       const D=F.dosAnos();delete D.rp_prefs;limpio(app,D);
-      expect(titulos(app).map(x=>/ hasta hoy$/.test(x)?"el mes":x)).toEqual(t);});
+      expect(ver()).toEqual(t);});
 
-    test("en salud: primero la semana, luego postura y peso; fuerza, sobrecarga y estancado, al final",app=>{
+    test("en salud: primero la semana, luego la constancia y la postura; la fuerza, al final y sin destacar",app=>{
       limpio(app,conObjetivo(F.dosAnos,"salud"));
       /* algo que baje del mejor, para que haya estancado tambien en salud */
       const L=app.leer("rp_logs");L.remo_banda=[40,30,20,12].map((n,i)=>reg(n,"salud_fuerza_b",[0,i?10:11]));
       localStorage.setItem("rp_logs",JSON.stringify(L));
-      const t=titulos(app),i=x=>t.indexOf(x);
-      expect(t.slice(0,3)).toEqual(["Tu constancia","Postura y cuello","Peso corporal"]);
-      expect(app.$("#progBody").firstElementChild===app.$("#progBody .heroP")).toBe(true);
-      expect(t.slice(-4)).toEqual(["Índice de fuerza","Sobrecarga de la semana","Estancado","Tu historial"]);
-      expect(i("Récords recientes")).toBeGreaterThan(i("Constancia · 28 días"));
-      /* una sola superficie oscura: la de la semana. El indice sigue entero, en tarjeta */
+      expect(titulos(app,"resumen")).toEqual(["Tu constancia","Constancia","Postura y cuello","Qué hacer ahora","Series por músculo","el mes","Índice de fuerza"]);
+      expect(app.$("#progBody .pgcols>div").firstElementChild===app.$("#progBody .heroP")).toBe(true);
+      expect(!!app.$("#pgAhora .prrow")).toBe(true);
+      expect(titulos(app,"ejercicios")).toEqual(["Tus ejercicios hechos","Récords recientes","Sobrecarga de la semana"]);
+      expect(titulos(app,"cuerpo")).toEqual(["Peso corporal","Medidas","Añadir foto"]);
+      /* una sola superficie oscura: la de la semana. El indice sigue entero, en su fila */
+      app.progreso("resumen");
       expect(app.$$("#progBody .heroP")).toHaveLength(1);
-      expect(texto(tras(app,"Índice de fuerza").querySelector(".hbig"))).toMatch(/^\d+$/);
+      expect(texto(app.$("#pgFuerza .pgv b"))).toMatch(/^\d+$/);expect(app.$$("#pgFuerza svg text").length).toBeGreaterThan(1);
       /* cambiar el objetivo cambia el orden en el acto */
       app.w.setGoalPref("masa");
-      expect(titulos(app)[0]).toBe("Índice de fuerza");
+      expect(titulos(app,"resumen")[0]).toBe("Índice de fuerza");
       expect(app.$$("#progBody .heroP")).toHaveLength(1);});
 
-    test("las dos listas de PROG_ORDEN llevan los mismos bloques (salud, además, la semana) y todos existen",app=>{limpio(app);
-      const O=app.ev("PROG_ORDEN"),B=Object.keys(app.ev("PROG_BLOQUES"));
+    test("PROG_ORDEN: cada objetivo reparte los mismos bloques en las mismas vistas (salud cambia la fuerza por la semana), sin repetir, y todos existen",app=>{limpio(app);
+      const O=app.ev("PROG_ORDEN"),B=Object.keys(app.ev("PROG_BLOQUES")),V=app.ev("PROG_VISTAS"),
+        de=(g,v)=>[].concat(...O[g][v]),todos=g=>[].concat(...V.map(v=>de(g,v)));
+      expect(Array.from(V)).toEqual(["resumen","ejercicios","cuerpo"]);
       expect(Object.keys(O).sort()).toEqual(["masa","salud"]);
-      expect(O.salud.filter(k=>k!=="semana").sort()).toEqual(O.masa.slice().sort());
-      expect(O.salud.slice().sort()).toEqual(B.slice().sort());});
+      ["masa","salud"].forEach(g=>{expect(Object.keys(O[g])).toEqual(Array.from(V));expect(new Set(todos(g)).size).toBe(todos(g).length);});
+      V.forEach(v=>expect(de("salud",v).map(k=>k==="semana"?"fuerza":k).sort()).toEqual(de("masa",v).slice().sort()));
+      expect(Array.from(new Set(todos("masa").concat(todos("salud")))).sort()).toEqual(B.slice().sort());});
 
     /* ---- la semana ---- */
     /* miercoles 14 de octubre de 2026, 12:30 en Madrid; la semana empezo el 12 */
@@ -689,7 +756,7 @@
         return Object.assign({key:key,name:key,iso:dia+"T"+hora+":00Z",day:"",date:d[2]+"/"+d[1]+"/"+d[0],time:hora,
           sets:10,vol:100,exDone:8,exTotal:10,dur:30,ids:[]},o||{});},
       salud=h=>({rp_prefs:{goal:"salud"},rp_plan:plan(FA,null,"salud_fuerza_b",null,"salud_equilibrio",null,"rest"),rp_history:h}),
-      hero=app=>texto(app.$("#progBody .heroP .hsem"));
+      hero=app=>{const [t,...l]=[...app.$("#progBody .heroP .hsem").children].map(texto);return t+": "+l.join(" · ");};
     test("«Esta semana: 2 de 3 sesiones · 95 de 150 minutos»: cuenta de lunes a hoy, con los minutos de todas",async app=>{
       await app.enZona(ZONA,()=>{
         limpio(app,salud([sesion("salud_fuerza_b","2026-10-14","08:00",{dur:35}),sesion("postura_movilidad","2026-10-13","08:00",{dur:20}),
@@ -702,6 +769,8 @@
         expect(s()).toHaveLength(2);
         expect(s()[0]).toBe("Postura y cuello suman minutos, pero no sesiones.");
         expect(s()[1]).toContain("150 minutos de actividad moderada a la semana");
+        /* estas aclaraciones van plegadas; las cifras, no */
+        expect(app.$("#progBody .heroP details .hsub").closest("details").open).toBe(false);expect(app.$("#progBody .hsem").closest("details")).toBe(null);
         expect(app.$("#progBody .heroP button")).toBeFalsy();
         /* todo cuadra (solo fuerza, o la de postura sin duracion): ni esa aclaracion */
         limpio(app,salud([sesion(FA,"2026-10-12","08:00",{dur:40})]));app.w.renderProgress();
@@ -758,12 +827,12 @@
         expect(s()).toContain("2 sesiones a medias suman minutos, pero no para la meta.");},MIE);
       app.reiniciarMemoria();});
     test("Medidas: menos con su signo, y sin cambio dice «igual»",app=>{
-      limpio(app,{rp_medidas:[{date:"2026-09-14",cintura:92,cadera:100,brazo:30},{date:"2026-10-12",cintura:91.5,cadera:100,brazo:31}]});app.w.renderProgress();
-      expect(app.$$("#progBody .medrow .cs").map(texto).sort()).toEqual(["+1 cm desde el 14/09","igual que el 14/09","−0,5 cm desde el 14/09"]);
+      limpio(app,{rp_medidas:[{date:"2026-09-14",cintura:92,cadera:100,brazo:30},{date:"2026-10-12",cintura:91.5,cadera:100,brazo:31}]});app.progreso("cuerpo");
+      expect(app.$$("#pgMedidas .medrow .cs").map(texto).sort()).toEqual(["+1 cm desde el 14/09","igual que el 14/09","−0,5 cm desde el 14/09"]);
       app.reiniciarMemoria();});
     test("Constancia no cuenta como entreno una sesión a medias, igual que Inicio, y dice por qué sale en el mapa",async app=>{
       await app.enZona(ZONA,()=>{
-        const corta=dia=>sesion(FA,dia,"08:00",{exDone:2,exTotal:12,dur:9}),ct=()=>texto(app.$("#progBody .heat").closest(".chartcard"));
+        const corta=dia=>sesion(FA,dia,"08:00",{exDone:2,exTotal:12,dur:9}),ct=()=>texto(app.$("#progBody .heat").closest(".pgfila"));
         limpio(app,salud([corta("2026-10-13"),sesion(FA,"2026-10-12","08:00",{dur:30})]));app.w.renderProgress();
         expect(app.w.adherence().done).toBe(1);
         expect(ct()).toContain("1 sesión a medias se pinta abajo, pero no cuenta.");
@@ -798,11 +867,10 @@
       expect(Object.keys(E).sort()).toEqual(["estancado","fuerza","sobrecarga"]);
       [["masa",F.dosAnos],["salud",F.dosAnos],["masa",F.vacio],["salud",F.vacio]].forEach(([g,juego])=>{
         limpio(app,conObjetivo(juego,g));app.w.renderProgress();
-        const f=tras(app,"Índice de fuerza")||app.$("#progBody .heroP"),st=tras(app,"Estancado");
-        expect(texto(f)).toContain(E.fuerza);
-        expect(texto(tras(app,"Sobrecarga de la semana"))).toContain(E.sobrecarga);
-        if(st)expect(texto(st)).toContain(E.estancado);
-        if(g==="masa"&&juego===F.dosAnos)expect(!!st).toBe(true);});});
+        expect(texto(tras(app,"Índice de fuerza"))).toContain(E.fuerza);
+        const hay=app.$("#pgAhora .prrow");if(hay)expect(texto(app.$("#pgAhora"))).toContain(E.estancado);
+        if(g==="masa"&&juego===F.dosAnos)expect(!!hay).toBe(true);
+        expect(texto(tras(app,"Sobrecarga de la semana"))).toContain(E.sobrecarga);});});
     test("ningún texto de Progreso dice «radar», y el veredicto no remite a datos que no se ven",app=>{
       ["masa","salud"].forEach(g=>[F.dosAnos,F.dueno,F.madre,F.vacio].forEach(j=>{
         limpio(app,conObjetivo(j,g));expect(pinta(app)).not.toMatch(/radar/i);}));
@@ -852,8 +920,7 @@
         const r=(d,w,reps)=>({date:d,sets:[serie(w,reps)],k:FA,t:Date.parse(d+"T08:00:00Z")});
         limpio(app,Object.assign(salud([sesion(FA,"2026-10-13","08:00")]),
           {rp_logs:{[SS]:[r("2026-10-06",3,10),r("2026-10-08",3,10),r("2026-10-13",0,12)]}}));
-        app.w.renderProgress();
-        const celda=[...tras(app,"Octubre hasta hoy").querySelectorAll(".mscell")].find(x=>/récord/.test(x.textContent));
+        const celda=[...tras(app,"El mes").querySelectorAll(".mscell")].find(x=>/récord/.test(x.textContent));
         expect(texto(celda.querySelector("b"))).toBe("0");
         expect(texto(tras(app,"Récords recientes"))).toContain("Cuando superes tu mejor marca aparecerá aquí.");},MIE);
       app.reiniciarMemoria();});
@@ -882,44 +949,47 @@
         expect(reales).toEqual(todos.filter(p=>p.lvl===2));
         expect(mes(reales)).toBeLessThan(mes(todos)-5);
         expect(mes(reales)).toBeGreaterThan(5);
-        app.w.renderProgress();
-        const celda=[...tras(app,"Octubre hasta hoy").querySelectorAll(".mscell")].find(x=>/récord/.test(x.textContent));
+        const celda=[...tras(app,"El mes").querySelectorAll(".mscell")].find(x=>/récord/.test(x.textContent));
         expect(texto(celda.querySelector("b"))).toBe(String(mes(reales)));
         const lista=tras(app,"Récords recientes");
-        expect(texto(lista.querySelector(".cs"))).toBe(app.w.prReales(30).length+" récords en 30 días");
+        const N=app.w.prReales(30).length;
+        expect(texto(lista.querySelector(".ct"))).toBe(N+" récords en 30 días");
         /* las ligeras son las mas nuevas y no salen en la lista */
         expect([todos[0].id,todos[0].date,todos[0].lvl]).toEqual(["jalon_pecho","2026-10-14",1]);
-        expect(texto(lista)).not.toMatch(/hoy|Jalón al pecho/);
-        expect(lista.querySelectorAll(".prrow")).toHaveLength(5);},MIE);
+        const jalon=[...lista.querySelectorAll(".prrow")].filter(x=>x.dataset.ex==="jalon_pecho").map(texto);
+        expect(texto(lista)).not.toMatch(/\bhoy\b/);expect(jalon.filter(x=>/ (20|25|30) kg|hace 7 días/.test(x))).toEqual([]);
+        /* tres a la vista; el resto, todos, tras «Ver los N» (HU-81) */
+        const mas=lista.querySelector("#pgRecMas"),filas=Array.from(lista.querySelectorAll(".prrow"));
+        expect(filas.filter(f=>!mas.contains(f))).toHaveLength(3);expect(filas).toHaveLength(N);
+        expect([mas.open,texto(mas.querySelector("summary"))]).toEqual([false,"Ver los "+N]);},MIE);
       app.reiniciarMemoria();});
 
     /* ---- vacios ---- */
     const botones=app=>app.$$("#progBody button").filter(b=>/openRoutine|ponerSemana/.test(b.getAttribute("onclick")));
     test("sin datos, cada vacío va en su tarjeta con una frase y un botón; «Tu historial» y «Postura y cuello» no salen",app=>{
-      [["masa","gimnasio"],["salud","casa"]].forEach(([g,m])=>{limpio(app,{rp_prefs:{goal:g,material:m}});app.w.renderProgress();
-        expect(app.$$("#progBody .empty")).toEqual([]);
-        const t=titulos(app);
-        expect(t).not.toContain("Tu historial");expect(t).not.toContain("Postura y cuello");
-        expect(t.some(x=>/hasta hoy/.test(x))).toBe(false);
-        const vacios=["Récords recientes","Sobrecarga de la semana","Series por músculo · esta semana","Constancia · 28 días"]
-          .concat(g==="salud"?["Índice de fuerza"]:[]).map(x=>[x,tras(app,x)]).concat([["hero",app.$("#progBody .heroP")]]);
-        vacios.forEach(([x,c])=>{
-          expect({x:x,tarjeta:!!c&&(c.classList.contains("chartcard")||c.classList.contains("heroP"))}).toEqual({x:x,tarjeta:true});
-          const b=c.querySelectorAll("button");
+      [["masa","gimnasio"],["salud","casa"]].forEach(([g,m])=>{limpio(app,{rp_prefs:{goal:g,material:m}});
+        const todo=app.progresoEntero(),t=texto(todo);
+        expect(todo.querySelector(".empty")).toBe(null);
+        ["Tu historial","Postura y cuello","hasta hoy","Tus ejercicios hechos","Qué hacer ahora"].forEach(x=>expect(t).not.toContain(x));
+        ["Récords recientes","Sobrecarga de la semana","Series por músculo","Constancia","Índice de fuerza"].forEach(x=>{
+          const c=tras(app,x),b=c.querySelectorAll("button");
+          expect({x:x,tarjeta:!!c.closest(".chartcard, .heroP")||!!c.querySelector(".chartcard")}).toEqual({x:x,tarjeta:true});
           expect({x:x,botones:b.length}).toEqual({x:x,botones:1});
-          expect(texto(b[0])).toBe(x==="Constancia · 28 días"?"Poner tu semana":"Empezar la de hoy");
+          expect(texto(b[0])).toBe(x==="Constancia"?"Poner tu semana":"Empezar la de hoy");
           expect(texto(c).length).toBeGreaterThan(40);});
+        /* y en salud, la semana, que es lo primero */
+        if(g==="salud"){const h=app.progreso("resumen").querySelector("#pgSemana").querySelectorAll("button");expect(h).toHaveLength(1);expect(texto(h[0])).toBe("Empezar la de hoy");}
         /* ni un porcentaje ni una cifra en rojo sin haber empezado */
-        expect(texto(app.$("#progBody"))).not.toMatch(/\d %|\d%/);
+        expect(t).not.toMatch(/\d %|\d%/);
         /* el peso y las medidas se llenan ahi mismo */
         expect(tras(app,"Peso corporal").querySelector("#bwin + button")).toBeTruthy();
         expect(tras(app,"Medidas").querySelector("button")).toBeTruthy();});});
     test("con un solo día de postura o una sola serie, sus bloques ya salen",app=>{
       const d=F.momento(1,12,0);
-      limpio(app,{rp_history:[F_entrada(d)]});app.w.renderProgress();
-      expect(texto(tras(app,"Postura y cuello").querySelector(".ct"))).toBe("1 de 28 días");
+      limpio(app,{rp_history:[F_entrada(d)]});
+      expect(texto(tras(app,"Postura y cuello").querySelector(".pgv"))).toBe("1 de 28 días");
       expect(texto(tras(app,"Tu historial"))).toContain("0 semanas cumplidas");
-      limpio(app,{rp_logs:{[PB]:[reg(0,GE,[30,8])]}});app.w.renderProgress();
+      limpio(app,{rp_logs:{[PB]:[reg(0,GE,[30,8])]}});
       expect(tras(app,"Postura y cuello")).toBe(null);
       expect(texto(tras(app,"Tu historial"))).toContain("1 serie registrada");});
     function F_entrada(d){const p=n=>String(n).padStart(2,"0");
@@ -960,7 +1030,7 @@
       /* con historial y sin plan tambien esta; con plan no */
       const D=F.dueno();delete D.rp_plan;limpio(app,D);app.w.renderProgress();
       expect(botones(app).map(texto)).toEqual(["Poner tu semana"]);
-      expect(tras(app,"Constancia · 28 días").querySelector(".heat")).toBeTruthy();
+      expect(tras(app,"Constancia").querySelector(".heat")).toBeTruthy();
       limpio(app,F.dueno());app.w.renderProgress();expect(botones(app)).toEqual([]);});
     test("pintar los vacíos no escribe nada más que la meta de la semana, como siempre",app=>{
       limpio(app,{rp_prefs:{goal:"salud"}});app.w.weekStats();const antes=app.foto();
@@ -972,7 +1042,7 @@
       expect(app.w.fmtW(22.5)).toBe("22.5");
       [F.dueno,F.madre,F.dosAnos].forEach(j=>["masa","salud"].forEach(g=>{limpio(app,conObjetivo(j,g));
         const t=pinta(app);expect(t).not.toMatch(/\d\.\d/);expect(t).toMatch(/\d,\d/);}));
-      const curvas=app.$$("#progBody svg text").map(x=>x.textContent);
+      const curvas=Array.from(app.progresoEntero().querySelectorAll("svg text")).map(x=>x.textContent);
       expect(curvas.length).toBeGreaterThan(3);expect(curvas.some(x=>/\d,\d/.test(x))).toBe(true);
       /* la curva de la ficha del ejercicio no es de esta historia: como estaba */
       expect(app.w.chart([22.5,25],"kg")).toContain(">22.5 kg<");});
@@ -982,11 +1052,12 @@
         rp_logs:{[PB]:[reg(20,GE,[40,8]),reg(15,GE,[40,8]),reg(10,GE,[40,8]),reg(1,GE,[40,9])]}});
       const t=pinta(app);
       expect(texto(tras(app,"Récords recientes"))).toBe("1 récord en 30 díasPress de pecho con mancuernas+1 rep a 40 kghace 1 día");
+      expect(app.$("#pgRecMas")).toBe(null);
       expect(t).toContain("Media de 1 ejercicio con peso.");
       expect(t).toContain("1 pesaje registrado · último 72,5 kg");
       /* una serie en cada una de las cuatro sesiones, todas en las cuatro
          semanas que cuenta la media (la mas vieja, hace 20 dias) */
-      expect(t).toContain("Tu punto débil: Pecho — 1 serie/semana, objetivo 14.");
+      expect(t).toContain("Tu punto débil: Pecho 1 de 14 series/semana.");
       expect(t).not.toMatch(/(^|[^\d,])1 (récords|días|pesajes|ejercicios|series|sesiones|semanas|puntos|reps|entrenos)(?! de)/);
       /* un punto de subida: 100 → 101 */
       const w=app.w,orig=w.strengthIdx;let n=0;
@@ -994,8 +1065,8 @@
       try{expect(pinta(app)).toContain("↑ +1 punto en 4 semanas");}finally{w.strengthIdx=orig;}
       expect(n).toBeGreaterThan(1);});
     test("el pesaje se acepta entre 30 y 250 kg; fuera, no guarda, lo dice sin culpar y deja el campo para corregir",app=>{
-      const pesa=v=>{app.w.renderProgress();app.$("#toast").innerHTML="";app.$("#bwin").value=v;
-          tras(app,"Peso corporal").querySelector(".bwrow button").click();
+      const pesa=v=>{app.progreso("cuerpo");app.reiniciarMemoria();app.progreso("cuerpo");app.$("#toast").innerHTML="";app.$("#bwin").value=v;
+          app.$("#pgPeso .bwrow button").click();
           return {bw:(app.leer("rp_bw")||[]).map(x=>x.kg),aviso:texto(app.$("#toast"))};},
         MSG="Escribe tu peso en kilos, entre 30 y 250.";
       limpio(app);tab(app,"progress");
@@ -1004,13 +1075,14 @@
         expect(app.$("#bwin").value).toBe(v);expect(app.doc.activeElement===app.$("#bwin")).toBe(true);});
       expect(app.leer("rp_bw")).toBe(null);
       expect(MSG).not.toMatch(/error|mal|inv[aá]lid|incorrect|no puede/i);
-      expect(pesa("30")).toEqual({bw:[30],aviso:""});
-      expect(pesa("250")).toEqual({bw:[250],aviso:""});
+      /* guardado se dice, y se puede deshacer (HU-81) */
+      expect(pesa("30")).toEqual({bw:[30],aviso:"Peso de hoy: 30 kgDeshacer"});
+      expect(pesa("250")).toEqual({bw:[250],aviso:"Peso de hoy: 250 kgDeshacer"});
       /* el de hoy se corrige, con una decima como el primero */
-      expect(pesa("64.26")).toEqual({bw:[64.3],aviso:""});
+      expect(pesa("64.26")).toEqual({bw:[64.3],aviso:"Peso de hoy: 64,3 kgDeshacer"});
       expect(texto(tras(app,"Peso corporal"))).toContain("1 pesaje registrado · último 64,3 kg");
       /* uno de antes fuera de los limites se sigue leyendo y se puede quitar */
       limpio(app,{rp_bw:[{date:F.fecha(3),kg:380}]});
-      expect(pinta(app)).toContain("último 380 kg");expect(app.$$("#progBody .bwlist .ddfix")).toHaveLength(1);});
+      expect(texto(tras(app,"Peso corporal"))).toContain("último 380 kg");expect(app.$$("#progBody .bwlist .ddfix")).toHaveLength(1);});
   });
 })();
