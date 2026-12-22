@@ -2,6 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<!-- lo que la pagina puede cargar y a donde puede hablar: a si misma y a la API
+     de Claude, para que lo que llegara a colarse no mande la clave fuera. Va
+     antes que nada: solo vale para lo que sigue. 'unsafe-inline' hace falta por
+     los scripts, onclick y estilos escritos en la pagina, asi que no impide que
+     algo inyectado corra, solo a donde llega (DISENO 13). Un dominio nuevo hay
+     que anadirlo aqui o el navegador lo corta -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.anthropic.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <!-- sin maximum-scale ni user-scalable=no: la persona puede ampliar con los dedos.
      text-scale: la letra del sistema entra por la raiz (1rem) en vez de que el
      navegador la aplique por su cuenta; por eso la escala de DISENO 3 va en rem. -->

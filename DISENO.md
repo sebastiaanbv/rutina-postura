@@ -779,6 +779,18 @@ al seguir desplazando.
 además la suya de 700 ms, y pasaba igual sin `pintadoT`. Ahora toca también el + de las repeticiones y, tras «Saltar
 ejercicio», espera a que la del botón se acabe.
 
+**La página solo puede hablar con la API de Claude** (política de contenido, CSP). La clave vive en el teléfono: si
+algo inyectado llegara a correr, que no la pueda mandar a cualquier sitio.
+  - **Qué deja**: conexiones a la propia app y a `api.anthropic.com`; imágenes propias, `blob:` y `data:` (las
+    fotos); un marco, el de `www.youtube-nocookie.com`. Ni formularios, ni `<base>`, ni `<object>`, ni `eval`.
+    Usar otro dominio obliga a añadirlo al `<meta>` de `index.html`, o el navegador lo corta.
+  - **Qué no hace.** La página lleva scripts y `onclick` escritos en ella, así que necesita `'unsafe-inline'`: no
+    impide que algo inyectado corra ni que lea lo guardado, solo le cierra las salidas corrientes. No corta que la
+    página navegue a otra dirección con el dato detrás, ni algo que use la propia API. La primera defensa sigue
+    siendo `esc()` y `sinCodigo()`.
+  - **Las pruebas la llevan puesta**: cualquier choque es un error de la prueba. `run.py` solo añade
+    `'unsafe-eval'` a la copia que sirve, porque el arnés lee la app con `eval`.
+
 ### Cerrado en v46
 
 **«Tengo 30 minutos»** (HU-47). Con poco tiempo se saltaban ejercicios al azar, casi siempre los del
