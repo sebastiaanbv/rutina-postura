@@ -261,6 +261,22 @@
           if(s.right>d.left)mal.push(que+": lo que viene no queda al lado del descanso");if(sobra(app)>0)mal.push(que+", descanso: se desplaza "+sobra(app));app.w.clearTimer();}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
+    test("con el teléfono tumbado y poco alto (667×375), «Cambiar ejercicio» y «Más» se ven sin desplazar, también con tres series hechas y al 130 %, y no tapan nada; con más alto siguen sobre el botón",async app=>{
+      const mal=[],pisa=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
+      try{for(const [w,h,pct] of [[667,375,100],[667,375,130],[780,360,100],[812,375,100],[844,390,100]])for(const n of [0,3]){await pantalla(app,w,h,pct);abre(app);
+          if(n)app.ev("sessionLog[steps[stepi].id]=[1,2,3].map(t=>({w:20,reps:8,t:t}));stepi+=3;renderStep()");app.w.scrollTo(0,0);app.quieto();
+          const que=w+"x"+h+" al "+pct+" %, "+n+" series",b=app.$$("#guided .stage .gacc .minibtn"),fig=caja(app.$("#guided .gver")),pie=caja(app.$("#guided .gpie"));
+          expect(b.map(txt)).toEqual(["Cambiar ejercicio","Más"]);
+          if(h===390){/* aqui no cambia nada: a la derecha, sobre la accion (con series hechas ya se desplazaba) */
+            b.forEach(x=>{const r=caja(x);if(r.left<fig.right||!n&&r.bottom>pie.top+.5)mal.push(que+": «"+txt(x)+"» se movió");});continue;}
+          b.forEach(x=>{const r=caja(x),d=que+": «"+txt(x)+"»";
+            if(r.top<0||r.bottom>h)mal.push(d+" en "+Math.round(r.top)+"-"+Math.round(r.bottom)+" de "+h);if(r.height<44)mal.push(d+" mide "+r.height);
+            /* se toca de verdad, en el medio y en los bordes */
+            [[r.left+r.width/2,r.top+r.height/2],[r.left+r.width/2,r.top+3],[r.left+r.width/2,r.bottom-3]].forEach(([X,Y])=>{const e=app.doc.elementFromPoint(X,Y);if(!e||!x.contains(e))mal.push(d+" tapado");});
+            [".gver",".gcab",".logrow",".gayuda",".previo",".rirrow",".gpie",".gtop"].forEach(q=>{const c=app.$("#guided "+q);if(c&&pisa(r,caja(c)))mal.push(d+" pisa "+q);});});
+          if(fig.height<60)mal.push(que+": la figura mide "+fig.height);}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
     test("de pie, una tableta sigue en una columna, con la figura grande",async app=>{
       try{await pantalla(app,768,1024);abre(app);app.quieto();const g=caja(app.$("#guided .gver")),l=caja(app.$("#guided .logrow"));
         expect(g.bottom<=l.top).toBe(true);expect(g.height).toBeGreaterThan(300);expect(sobra(app)).toBe(0);}
