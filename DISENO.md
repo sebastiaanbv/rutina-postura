@@ -364,7 +364,7 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **El tiempo no se edita.** Descansos y sostenes los fija el programa: el criterio para ponerlos ya está tomado y ofrecer un stepper solo invita a deshacerlo sin datos. Cambiar las series, en cambio, responde a algo que solo sabes tú — cómo te sientes hoy y cuánto tiempo tienes. **La excepción la mueve la app, no un control** (HU-41): el equilibrio a una pierna, el único con `progTime` en `EX`, sube solo cuando ya se domina. Los estiramientos, la respiración, las piernas en la pared, el cuello y el cardio no se alargan: más tiempo ahí no es más progreso.
 
-**Un sostén guarda lo que aguantaste** (HU-41). Mientras corre la cuenta, donde estaba «Iniciar» queda «Paré antes»: guarda los segundos de verdad y sigue. Si no se toca, cuenta como aguantado, y el descanso lo dice («Aguanté todo · 30 s»). Bajo el anillo salen lo de hoy y «La última vez: 30 s · 30 s · 22 s», nada si no la hay. Van en `rp_holds` (`{exId:[{date,sec,ok,side?}]}`, 60 por ejercicio), **aparte de `rp_logs`**: sin repeticiones ni peso, ahí contarían como serie, volumen o récord. La pantalla de fin los dice en su propia línea («3 sostenes · 2 completos»). Repetir uno con la flecha lo sustituye, y descartar la sesión se los lleva. El cardio no se anota. **El equilibrio a una pierna se alarga**: al cerrar la segunda sesión seguida con todas las series y lados aguantados al tiempo de ahora, +5 s, hasta 45 s; de ahí, «ojos cerrados» otra vez con 20 s (`rp_doses[k][id].holdSec` y `nivel`). El paso siguiente se avisa en la pantalla de fin, y con los ojos cerrados el temporizador recuerda tener la mano cerca de la pared. No sale como «ajustado»: no lo cambió la persona.
+**Un sostén guarda lo que aguantaste** (HU-41). Mientras corre la cuenta, donde estaba «Iniciar» queda «Paré antes»: guarda los segundos de verdad y sigue. Si no se toca, cuenta como aguantado, y el descanso lo dice («Aguanté todo · 30 s»). Bajo el anillo salen lo de hoy y «La última vez: 30 s · 30 s · 22 s», nada si no la hay. Van en `rp_holds` (`{exId:[{date,sec,ok,side?}]}`, 60 por ejercicio), **aparte de `rp_logs`**: sin repeticiones ni peso, ahí contarían como serie, volumen o récord. La pantalla de fin los dice en su propia línea («3 sostenes · 2 completos»). Repetir uno con la flecha lo sustituye, y descartar la sesión se los lleva. El cardio no se anota. **El equilibrio a una pierna se alarga**: al cerrar la segunda sesión seguida con todas las series y lados aguantados al tiempo de ahora, +5 s, hasta 45 s; de ahí, «ojos cerrados» otra vez con 20 s (`rp_doses[k][id].holdSec` y `nivel`). El paso siguiente se avisa en la pantalla de fin, y con los ojos cerrados el temporizador recuerda tener la mano cerca de la pared. No sale como «ajustado»: no lo cambió la persona. **Y se vuelve atrás con un toque**: con los ojos cerrados, bajo el anillo está «Volver a ojos abiertos», también con la cuenta en marcha. Deja 45 s con los ojos abiertos desde esa misma serie, se deshace en su aviso, y la app no los vuelve a cerrar sola: desde el día siguiente hay un «Probar con ojos cerrados» para quien lo quiera.
 
 **Un descanso de 0 s es 0 s.** Lo traen los calentamientos encadenados y lo puede elegir la persona al crear un ejercicio propio: la serie siguiente entra directa, sin pantalla de descanso, y la duración estimada de la rutina no le suma nada. `dose()` ya pone el descanso por defecto cuando nadie lo declara, así que `buildSteps` y `estMinutes` lo usan tal cual, nunca con `||`.
 
@@ -697,6 +697,17 @@ músculo, en el Sprint 13 (HU-46).
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### En curso: deudas y seguridad
+
+**Del equilibrio con ojos cerrados se vuelve** (HU-41). La app lo subía sola y no había forma de bajarlo: es el
+único sitio donde una propuesta que no encaja puede acabar en una caída.
+  - **No vuelve a subir sola, nunca.** Cualquier plazo sería un número inventado, y la app no sabe cómo fue: solo
+    sabe que alguien dijo que no. `rp_doses[k][id].bajo` guarda el día en que se bajó; con él, `subeTiempos` se
+    para en los ojos abiertos. «Probar con ojos cerrados» lo quita, y no sale ese mismo día: quedaría bajo el
+    dedo que acaba de bajarlo, y para arrepentirse está Deshacer.
+  - **Vale en todas las rutinas que lo tuvieran así**: quien no se siente firme en una, tampoco en otra.
+  - **Con la cuenta en marcha la para y no anota nada.** Esa serie se empieza otra vez, ya con los ojos abiertos.
 
 ### En curso: v45
 

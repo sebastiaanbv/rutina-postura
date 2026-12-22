@@ -2056,9 +2056,9 @@ elevador_escapula:{name:"Estiramiento elevador de la escápula",tag:"diario",typ
   steps:["Baja el hombro del lado a estirar (sujeta la silla).","Gira la cabeza ~45° al lado contrario (mira a la axila) y baja la barbilla.","Con la otra mano guía suave hacia abajo. Mantén sin rebotes."]},
 encogimientos_db:{name:"Encogimientos de hombros con mancuernas",tag:"diario",type:"reps",sets:4,reps:12,rest:60,load:true,unit:"kg",coach:"Las mancuernas más pesadas que tengas. Es el ejercicio que más cambia la silueta hombro-cuello. Sube peso cuando llegues a 15 reps limpias.",
   steps:["De pie, una mancuerna pesada en cada mano a los costados, brazos rectos y barbilla metida.","Sube los hombros recto hacia las orejas lo más alto que puedas, sin rotarlos ni tirar del cuello.","Aprieta arriba 2 s y baja en 3 s hasta el estiramiento completo del trapecio."]},
-equilibrio_unipodal:{name:"Equilibrio a una pierna",tag:"diario",type:"hold_side",sets:2,holdSec:20,rest:20,coach:"Con dos sesiones aguantando todo, el tiempo sube 5 s. Después de los 45 s, repites con los ojos cerrados.",
+equilibrio_unipodal:{name:"Equilibrio a una pierna",tag:"diario",type:"hold_side",sets:2,holdSec:20,rest:20,coach:"Con dos sesiones aguantando todo, el tiempo sube 5 s. Después de los 45 s, repites con los ojos cerrados; si no te sientes firme, vuelve a abrirlos.",
   /* HU-41: el unico al que la app le alarga el tiempo (subeTiempos) */
-  progTime:{desde:20,paso:5,hasta:45,niveles:["","ojos cerrados"]},
+  progTime:{desde:20,paso:5,hasta:45,niveles:["","ojos cerrados"],baja:"Volver a ojos abiertos",sube:"Probar con ojos cerrados"},
   steps:["De pie junto a una pared, con la mano cerca por si acaso.","Levanta un pie hasta la altura del tobillo contrario y mira un punto fijo.","Aguanta el tiempo marcado respirando normal. Cambia de lado."]},
 extension_cuadriceps:{name:"Extensión de cuádriceps",tag:"carga",type:"reps",sets:3,reps:12,rest:75,load:true,unit:"kg",coach:"Pausa 1 s arriba; la última serie al fallo técnico.",
   steps:["Siéntate con la espalda contra el respaldo y los muslos apoyados","Levanta la plataforma extendiendo las rodillas de forma controlada","Baja la plataforma hasta la posición inicial sin bloquear los muslos"]},
@@ -3303,6 +3303,8 @@ function dose(k,id,normal){const b=progDose(k,id),o=(k&&doseOv(k,id))||{},
     /* el ultimo dia de «Una serie más» (HU-45), si la hay */
     ...(FECHA.test(o.until)?{hasta:o.until}:{}),
     nivel:P?(Number.isInteger(o.nivel)&&P.niveles[o.nivel]?o.nivel:0):undefined,
+    /* el dia en que la persona volvio un escalon atras (bajaNivel) */
+    ...(P&&FECHA.test(o.bajo)?{bajo:o.bajo}:{}),
     custom:o.sets!=null||o.reps!=null||(o.holdSec!=null&&!P)||o.rest!=null};}
 function toggleExtra(k,id){const all=loadExtras(),a=(all[k]||[]).slice(),i=a.indexOf(id);
   if(i<0)a.push(id);else{a.splice(i,1);
@@ -5748,10 +5750,32 @@ function holdsHTML(s){if(!esHold(s.id))return "";
   const e=EX[s.id],d=dose(curRoutine,s.id),a=holdsDe(s.id),hoy=holdsSesion(sesionAbierta(),s.id),antes=a.slice(0,a.length-hoy.length),
     f=antes.length?antes[antes.length-1].date:"",l=x=>x.map(h=>Math.round(h.sec)+" s").join(" · "),
     pq=!e.progTime?"":d.nivel?mayus(e.progTime.niveles[d.nivel])+": ten la mano cerca de la pared"
+      :d.bajo?"Con los ojos abiertos: "+s.seconds+" s, y no sube solo"
       :d.holdSec>progDose(curRoutine,s.id).holdSec?"Aguantaste todo dos sesiones: ahora "+s.seconds+" s":"";
-  return (pq?`<div class="qwhy">${ic("bulb","xs")} ${esc(pq)}</div>`:"")
+  return (pq?`<div class="qwhy">${ic("bulb","xs")} ${esc(pq)}</div>`:"")+nivelHTML(s.id,e.progTime,d)
     +(f?`<div class="last">La última vez: <b>${l(antes.filter(h=>h.date===f))}</b></div>`:"")
     +(hoy.length?`<div class="last">Hoy: <b>${l(hoy)}</b></div>`:"");}
+/* con los ojos cerrados lo que esta en juego es una caida: se vuelve atras en la
+   misma serie, tambien con la cuenta en marcha (que se para sin anotar nada). La
+   app no lo vuelve a subir sola: desde el dia siguiente esta el boton para
+   probarlo, y no antes, que saldria bajo el dedo que acaba de bajarlo */
+function nivelHTML(id,P,d){if(!P)return "";
+  const b=(f,i,t)=>`<div class="exacts techo"><button class="exact" onclick="bajoElDedo();${f}('${id}')">${ic(i,"xs")} ${t}</button></div>`;
+  return d.nivel?b("bajaNivel","left",P.baja):d.bajo&&d.bajo<today()?b("pruebaNivel","up",P.sube):"";}
+/* un escalon menos con el tiempo tope, en todas las rutinas que lo tengan subido */
+function bajaNivel(id){const P=EX[id].progTime,all=loadDoses();
+  cambiaNivel(id,P.niveles[dose(curRoutine,id).nivel-1]||"ojos abiertos",()=>Object.keys(all).every(k=>{const n=dose(k,id).nivel;
+    return !n||setDose(k,id,{holdSec:P.hasta,nivel:n-1||null,bajo:today()});}));}
+function pruebaNivel(id){const P=EX[id].progTime,n=dose(curRoutine,id).nivel+1;
+  cambiaNivel(id,P.niveles[n],()=>setDose(curRoutine,id,{holdSec:P.desde,nivel:n,bajo:null}));}
+function cambiaNivel(id,t,fn){const foto=fotoClaves(["rp_doses"]);sordo();
+  if(!fn()){volverA(foto);toast(NO_CUPO_LISTA,7000);return;}
+  pintaNivel(id);avisoFoto(mayus(t)+" · "+dose(curRoutine,id).holdSec+" s",foto,"Como estaba",()=>pintaNivel(id));}
+/* la misma serie con su tiempo nuevo; en el descanso o en otro ejercicio solo se
+   rehacen los pasos, que son los mismos */
+function pintaNivel(id){if(inGuided()){const s=steps[stepi];
+    if(s&&s.id===id&&!serieRecien)reanclar(s);else steps=buildSteps(curRoutine);}
+  else if($("routine").classList.contains("active")){const y=window.scrollY;openRoutine(curRoutine,true);window.scrollTo(0,y);}}
 /* en el descanso, lo que se acaba de anotar */
 function holdRecien(){const s=steps[stepi],h=serieRecien&&s.kind==="timer"?holdsSesion(sesionAbierta(),s.id).pop():null;
   return h?`<div class="nextup">${h.ok?"Aguanté todo":"Paré antes"} · ${Math.round(h.sec)} s</div>`:"";}
@@ -5766,7 +5790,8 @@ function subeTiempos(k,s){const out=[],dl=descargas();if(enDescarga(s.date,dl))r
       llena=f=>{const x=a.filter(h=>h.date===f);return x.length>=n&&x.every(h=>h.ok===true&&h.sec===d.holdSec);};
     if(dias.length<2||dias[1]!==s.date||!dias.every(llena))return;
     const sube=d.holdSec<P.hasta,sec=sube?Math.min(P.hasta,d.holdSec+P.paso):P.desde,niv=d.nivel+(sube?0:1);
-    if(niv<P.niveles.length&&setDose(k,id,{holdSec:sec,nivel:niv||null}))out.push({id:id,sec:sec,nivel:niv});});
+    /* quien volvio atras se queda ahi hasta que lo pida */
+    if(niv<P.niveles.length&&!(d.bajo&&niv>d.nivel)&&setDose(k,id,{holdSec:sec,nivel:niv||null}))out.push({id:id,sec:sec,nivel:niv});});
   return out;}
 /* descartar la sesion se lleva tambien sus sostenes */
 function quitaHolds(s){const all=loadHolds();let n=0;Object.keys(campoSess(s,"holds")).forEach(id=>{const a=holdsDe(id),q=a.slice(0,a.length-holdsSesion(s,id).length);
