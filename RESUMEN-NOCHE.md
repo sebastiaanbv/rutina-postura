@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v44 · Nota de hoy y descarga | publicada | Modo guiado · final de la sesión · Progreso → «Estancado» y series por músculo |
 | v43 · Se ve y se siente | publicada | Modo guiado · lista de ejercicios · final de la sesión · Ajustes → «Durante el entreno» |
 | v42 · Tu semana, sola | publicada | Inicio · Tu semana · Ajustes → Recordatorios · Progreso → Tus ejercicios |
 | v41 · Lo que no haces y el botón fijo | publicada | «Cómo se hace» → «No volver a proponer» · Ajustes · Modo guiado |
@@ -13,6 +14,22 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v44 en palabras simples
+
+**Qué cambia**
+
+- **Nota de hoy.** En cada ejercicio, una línea para lo que pasó («asiento en 4»). Reaparece la próxima vez, junto a lo último que se hizo.
+- **Compartir como texto** la sesión al terminar, o la semana desde su tarjeta en Inicio. Sin peso corporal ni notas.
+- **Semana de descarga.** Siete días con la mitad de series y un 10 % menos de peso, desde Progreso o Ajustes. Esos días cuentan como entreno, pero no como marca: al terminar se sigue donde se estaba.
+- **«Estancado» ya ofrece salidas** con un toque: bajar un 10 %, una serie más durante tres semanas o cambiar el ejercicio. Todas se deshacen.
+- **Series por músculo de otras semanas y del mes**, para distinguir un punto débil de una semana mala.
+
+**Por qué:** la app avisaba de un estancamiento y dejaba el resto por cuenta de cada uno.
+
+**Con objetivo salud** no se ofrece la descarga, porque mantener ya es el objetivo. «Estancado» sale solo si una marca baja, con las mismas salidas.
+
+**Sin comprobar:** el menú de compartir de un teléfono de verdad.
 
 ## v43 en palabras simples
 

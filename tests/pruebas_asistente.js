@@ -618,6 +618,17 @@
       expect(voz.ses).toEqual(mano.ses);expect(voz.logs).toEqual(mano.logs);expect(voz.prs).toEqual(mano.prs);
       expect(mano.ses.log[Object.keys(mano.ses.log)[0]]).toHaveLength(2);});
 
+    test("las notas de los ejercicios no se envían nunca, y dictar conserva la de hoy hasta el historial (HU-33)",async app=>{
+      const D=conIA(F.dueno);Object.keys(D.rp_logs).forEach(id=>D.rp_logs[id].forEach(r=>{r.note="nota secreta de otro día";}));
+      await app.arrancar(D);const E=ejercicios(app),f=falsa(app,dictado([S(E.peso,{peso_kg:40,reps:10})]));
+      app.w.openRoutine(K);app.w.startRoutine(E.peso);await app.hasta(()=>app.activa()==="guided",2000,"el guiado");
+      const c=app.$("#notaHoy");c.value="nota secreta de hoy";c.dispatchEvent(new app.w.Event("input"));
+      app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
+      await dicta(app,"una de diez con cuarenta");enIA(app,"Guardar 1 serie").click();await cerrada(app);
+      expect(f.llamadas).toHaveLength(1);expect(JSON.stringify(f.llamadas[0].b)).not.toContain("secreta");
+      const s=app.leer("rp_session");expect(s.log[E.peso]).toHaveLength(1);expect(s.notes).toEqual({[E.peso]:"nota secreta de hoy"});
+      app.w.finishSession(K,"check");expect(app.leer("rp_logs")[E.peso].slice(-1)[0].note).toBe("nota secreta de hoy");});
+
     test("una serie dictada se borra y se deshace en el guiado como una a mano",async app=>{
       await app.arrancar(conIA(F.dueno));const E=ejercicios(app);
       falsa(app,dictado([S(E.peso,{peso_kg:40,reps:10}),S(E.peso,{peso_kg:42.5,reps:8})]));
