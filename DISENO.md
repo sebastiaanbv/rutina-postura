@@ -3787,7 +3787,7 @@ se quedan nunca con un hueco.
 
 ### Cómo está construido el mapa
 
-Desde v48 (HU-82) el cuerpo va **músculo a músculo**, de hombre o de mujer (Ajustes → Apariencia). El de antes
+Desde v48 (HU-82) el cuerpo va **músculo a músculo**, de hombre o de mujer (Ajustes → Cuerpo). El de antes
 eran elipses y rectángulos, y el usuario lo dijo sin rodeos: «ese muñequito es feísimo».
 
 - **Tampoco lo dibujamos nosotros.** Los dos cuerpos, de frente y de espalda, son de
