@@ -58,7 +58,7 @@
       expect(lista(app)).toEqual(l0);expect(app.leer("rp_custom")||{}).toEqual(antes.rp_custom?JSON.parse(antes.rp_custom):{});});
 
     test("dominadas y fondos con peso cuentan también el cuerpo; un press, no",async app=>{
-      limpio(app,masa());await app.w.bibCarga();const crea=f=>app.w.loadCustom()[app.w.creaEjercicio({fig:f,de:"gym_tiron"})];
+      limpio(app,masa());await app.w.bibCarga();const crea=f=>{const id=app.w.creaEjercicio({fig:f,de:"gym_tiron"});return app.w.loadCustom()[id];};
       expect(["weighted-pull-up","weighted-dip","weighted-chin-up"].map(f=>{const c=crea(f);return [c.load,c.bw];})).toEqual([[true,true],[true,true],[true,true]]);
       expect("bw" in crea("landmine-press")).toBe(false);app.reiniciarMemoria();});
     test("el segundo toque de uno doble no lo crea dos veces",async app=>{
