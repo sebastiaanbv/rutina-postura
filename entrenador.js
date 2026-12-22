@@ -562,11 +562,14 @@ function entVeto(id,k,tiene){const Z=entS&&entS.duele,z=ZONAS[id]||{},m=(z.p||[]
   return Z&&(!Z.length||!m.length||m.some(x=>Z.indexOf(x)>=0))?entNom(id)+" carga la zona de la que se queja"
     :entS&&entS.hueso&&entDobla(id)?entNom(id)+" dobla o gira la espalda, o salta: con osteoporosis no lo propongas"
     :noHaces()[id]?entNom(id)+" está entre los que no hace":molestiasDe(id)>=2?entNom(id)+" le ha molestado varias veces en 4 semanas"
-    :!(tiene||aptoEquipo)(id)?"no tiene el aparato que pide "+entNom(id):k&&vetoGym(k,id)?"la app no pone "+entNom(id)+" en rutinas de gimnasio":null;}
+    :!(tiene||aptoEquipo)(id)?"no tiene el aparato que pide "+entNom(id):k&&vetoGym(k,id)?"la app no pone "+entNom(id)+" en rutinas de gimnasio, donde hay máquinas y poleas para eso. Usa "+entLista(entEnGym(id))+"; y si entrena sin ellas, que la rutina vaya en el grupo Casa":null;}
+/* los de gimnasio con el mismo musculo principal, primero los del mismo gesto */
+const entEnGym=id=>Object.keys(EX).filter(x=>entHay(x)&&!EX[x].custom&&EX[x].tag!=="calent"&&musculoDe(x)===musculoDe(id)&&!vetoGym("gym_empuje",x)&&!noHaces()[x]&&["maquina","polea","barra","pullbar","banco"].indexOf((ZONAS[x]||{}).eq)>=0&&(EX[x].load===true||mismaFuncion(x,id,true)))
+  .sort((a,b)=>mismaFuncion(b,id,true)-mismaFuncion(a,id,true)||(EX[b].load===true)-(EX[a].load===true)).slice(0,4);
 
 const ENT_SER=ENT_J.l(ENT_J.o({peso_kg:ENT_J.nul(ENT_J.n("Con mancuernas, el de cada una. 0 es sin peso.")),reps:ENT_J.nul(ENT_J.i("Repeticiones.")),podia_mas:ENT_J.nul(ENT_J.i("Cuántas más podía hacer, si lo dijo."))}),"Una por serie. Vacía: lo hizo pero no se anota con cifras."),
   ENT_EJS=ENT_J.l(ENT_J.o({ejercicio_id:ENT_J.s("Id."),series:ENT_SER}),"En el orden en que los hizo."),
-  ENT_DIA=ENT_J.s(ENT_FECHA),ENT_RUT=ENT_J.s("Clave de la rutina."),ENT_ID=ENT_J.s("Id del ejercicio."),ENT_HORA=ENT_J.nul(ENT_J.s("HH:MM, solo si la dijo o si hay dos ese día."));
+  ENT_DIA=ENT_J.s(ENT_FECHA),ENT_RUT=ENT_J.s("Clave de la rutina."),ENT_ID=ENT_J.s("Id del ejercicio."),ENT_NSER=ENT_J.nul(ENT_J.i("De 1 a 6. null, las de la app.")),ENT_HORA=ENT_J.nul(ENT_J.s("HH:MM, solo si la dijo o si hay dos ese día."));
 const entOtroDia=c=>entMalDia(c.dia)||(!entHayR(c.rutina)?entSinR:null)||(c.hora!=null&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(c.hora)?"la hora va como HH:MM":null);
 /* los ajustes de una sola opcion: [como se llama, opciones {valor: como se dice},
    leer, guardar]. Se guardan con PON, el mismo sitio que usa Ajustes. El permiso de
@@ -665,13 +668,14 @@ const ENT_TIPOS={
     v(c){const a=rutinaTarjeta(),k=c.rutina;if(k!=null&&!entHayR(k))return entE(entSinR);if(k!=null?a===k:!rutinaHoy())return entE("ya está así");
       return {t:"Solo hoy",l:[["Hoy toca",a?entRut(a):"Descanso",k?entRut(k):entPlanTxt(planDe(today()))]],n:["Tu semana se queda como está."]};},
     h(c){if(c.rutina==null){localStorage.removeItem("rp_hoy");return true;}return jset("rp_hoy",{date:today(),key:c.rutina});}},
-  cambiar_ejercicio:{d:"Para siempre: en esa rutina, otro ejercicio ocupa el puesto de uno. por_id puede ser el original, para volver.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,por_id:ENT_ID},
+  cambiar_ejercicio:{d:"Para siempre: en esa rutina, otro ejercicio ocupa el puesto de uno. por_id puede ser el original, para volver.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,por_id:ENT_ID,series:ENT_NSER},
     v(c){const k=c.rutina,id=c.ejercicio_id,por=c.por_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id))return entE(entFalta(id));if(!entHay(por))return entE(entFalta(por));
-      const o=origenDe(k,id,SIEMPRE);if(!o)return entE(id+" no está en esa rutina");if(id===por)return entE("es el mismo");
+      const o=origenDe(k,id,SIEMPRE);if(!o)return entE(id+" no está en esa rutina");if(id===por)return entE("es el mismo");if(!entSerOk(c))return entE("las series van de 1 a 6");
       const v=entVeto(por,k),l=candidatosCambio(k,o);if(v)return entE(v);
       if(por!==o&&l.indexOf(por)<0&&!(sePropone(k,o)(por)&&musculoDe(por)===musculoDe(o)&&(EX[por].custom||sinAparatos(k).indexOf((ZONAS[por]||{}).eq)<0)))return entE(por+" no puede ocupar ese puesto (ya está en la rutina, trabaja otro músculo o pide otro aparato). Valen: "+entLista(l));
-      return {t:"Cambio en "+entRut(k),l:[["Ejercicio",entNom(id),entNom(por)]],n:["Para siempre. Lo que ya registraste se queda."]};},
-    h:c=>cambiaEj(c.rutina,origenDe(c.rutina,c.ejercicio_id,SIEMPRE),c.por_id)},
+      const a=dose(k,id,true).sets,b=c.series==null?dose(k,por,true).sets:c.series;
+      return {t:"Cambio en "+entRut(k),l:[["Ejercicio",entNom(id),entNom(por)]].concat(a!==b?[["Series",String(a),String(b)]]:[]),n:["Para siempre. Lo que ya registraste se queda."]};},
+    h:c=>cambiaEj(c.rutina,origenDe(c.rutina,c.ejercicio_id,SIEMPRE),c.por_id)&&entPonSer(c.rutina,c.por_id,c.series)},
   dosis:{d:"Para siempre: series y descanso de un ejercicio en una rutina. Lo que no cambie, null.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,series:ENT_J.nul(ENT_J.i("De 1 a 6.")),descanso_s:ENT_J.nul(ENT_J.i("Segundos, de 0 a 300."))},
     v(c){const k=c.rutina,id=c.ejercicio_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id)||effList(k,SIEMPRE).indexOf(id)<0)return entE(id+" no está en esa rutina");
       const d=dose(k,id,true),s=c.series,r=c.descanso_s,l=[];
@@ -734,11 +738,11 @@ const ENT_TIPOS={
     h(c){const q=entRem(c);if(q.enabled&&!remPermitido()){entPorque=ENT_SINPERMISO;return false;}return jset("rp_rem",q);}},
   /* HU-86 y HU-90: existen cuando existan sus funciones */
   poner_ejercicio:{si:()=>typeof ponEnRutina==="function"&&typeof colocaEn==="function",d:"Pone un ejercicio en una rutina, en el sitio que le toca. detras_de solo si la persona pide otro sitio.",
-    p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,detras_de:ENT_J.nul(ENT_ID)},
-    v(c){const k=c.rutina,id=c.ejercicio_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id))return entE(entFalta(id));if(effList(k,SIEMPRE).indexOf(id)>=0)return entE("ya está en esa rutina");
+    p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,detras_de:ENT_J.nul(ENT_ID),series:ENT_NSER},
+    v(c){const k=c.rutina,id=c.ejercicio_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id))return entE(entFalta(id));if(!entSerOk(c))return entE("las series van de 1 a 6");if(effList(k,SIEMPRE).indexOf(id)>=0)return entE("ya está en esa rutina");
       const v=entVeto(id,k),s=v?null:entSitio(c);if(v||s.e)return entE(v||s.e);const w=c.detras_de!=null&&colocaEn(k,id);
-      return {t:"Agregar a "+entRut(k),l:[[entNom(id),null,s.antes?"después de "+entNom(s.antes):s.despues?"antes de "+entNom(s.despues):"al final"]],n:w&&w.i!==s.i?["La app lo pondría "+(w.antes?"después de "+entNom(w.antes):"el primero")+". "+w.porque]:s.porque?[s.porque]:[]};},
-    h:c=>entOk(ponEnRutina(c.rutina,c.ejercicio_id,c.detras_de==null?{}:{i:entSitio(c).i}))},
+      return {t:"Agregar a "+entRut(k),l:[[entNom(id),null,s.antes?"después de "+entNom(s.antes):s.despues?"antes de "+entNom(s.despues):"al final"],entEntra(k,id,c.series)],n:w&&w.i!==s.i?["La app lo pondría "+(w.antes?"después de "+entNom(w.antes):"el primero")+". "+w.porque]:s.porque?[s.porque]:[]};},
+    h:c=>entOk(ponEnRutina(c.rutina,c.ejercicio_id,c.detras_de==null?{}:{i:entSitio(c).i}))&&entPonSer(c.rutina,c.ejercicio_id,c.series)},
   quitar_ejercicio:{si:()=>typeof quitaDeRutina==="function",d:"Saca un ejercicio de una rutina, para siempre.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID},
     v(c){const k=c.rutina,id=c.ejercicio_id;return !entHayR(k)?entE(entSinR):effList(k,SIEMPRE).indexOf(id)<0?entE("no está en esa rutina"):{t:"Quitar de "+entRut(k),l:[[entNom(id),"está","—"]],n:["Lo registrado se queda."],peligro:true};},
     h:c=>entOk(quitaDeRutina(c.rutina,c.ejercicio_id))},
@@ -747,6 +751,9 @@ const ENT_TIPOS={
       return (a||null)===(c.detras_de||null)?entE("ya está ahí"):{t:"Orden de "+entRut(k),l:[[entNom(id),a?"después de "+entNom(a):"el primero",c.detras_de?"después de "+entNom(c.detras_de):"el primero"]],n:[]};},
     h(c){const o=effList(c.rutina,SIEMPRE).filter(x=>x!==c.ejercicio_id);return entOk(mueveEnRutina(c.rutina,c.ejercicio_id,c.detras_de?o.indexOf(c.detras_de)+1:0));}}};
 let entPorque="";
+/* con cuantas series entra un ejercicio */
+const entSerOk=c=>c.series==null||iaEnRango(c.series,1,6,true),entPonSer=(k,id,n)=>n==null||n===dose(k,id,true).sets||setDose(k,id,{sets:n});
+function entEntra(k,id,n){const d=Object.assign({},dose(k,id,true),n==null?{}:{sets:n});return ["Se hace","",crCuanto(id,d)+(d.rest?", descansa "+crSeg(d.rest):"")];}
 /* las de rutinas devuelven {ok:false,motivo} si no se puede */
 function entOk(r){if(r&&r.ok===false)entPorque=r.motivo||"";return !!r&&r.ok!==false;}
 function entActs(c){const D=fechaDe(c.dia);return loadAct().filter(x=>x.date===D&&x.tipo===c.actividad&&(c.minutos==null||x.min===c.minutos));}
@@ -940,13 +947,13 @@ function entPropone(o,oidas){const l=o&&o.cambios;if(!Array.isArray(l)||!l.lengt
 let entCuenta=0;
 /* lo que suman juntos los cambios a mano: cuanto dura ahora cada rutina, y si la semana se pasa.
    Los de crear ya lo dicen. Se ensaya entero, y otra vez si la persona quita uno */
-const ENT_SUMA=/^(dosis|(poner|quitar|cambiar)_ejercicio|plan_semana)$/;
+const ENT_SUMA=/^(dosis|(poner|quitar|cambiar|crear)_ejercicio|plan_semana)$/;
 function entCuentas(cs){const l=cs.filter(c=>ENT_SUMA.test(c.tipo));if(!l.length)return [];
   try{return crEnsaya(()=>{const ks=l.map(c=>c.rutina).filter(entHayR).filter(sinRepetir),M=ks.map(crMin),s0=crSemana0(),p0=loadPlan();
     cs.forEach(c=>{if(ENT_SUMA.test(c.tipo)||/^(crear|rehacer)_/.test(c.tipo))entTipo(c).h(c);});
-    const f=crFlojo(p0,loadPlan());
-    return ks.map((k,i)=>[k,M[i],crMin(k)]).filter(x=>x[1]!==x[2]).map(x=>entRut(x[0])+" pasa de "+x[1]+" a "+x[2]+" min.")
-      .concat(crSemana(s0).concat(crSemana(s0,true),f||[]).map(t=>"Ojo: "+t+"."));});}catch(e){return [];}}
+    const f=crFlojo(p0,loadPlan()),b=cs.some(c=>/^(plan|crear)_(semana|rutina)$/.test(c.tipo))?"":crBaja(s0);
+    return ks.map((k,i)=>[k,M[i],crMin(k)]).filter(x=>x[1]!==x[2]).map(x=>entRut(x[0])+" pasa de "+x[1]+" min a "+x[2]+" min.")
+      .concat(b||[],crSemana(s0).concat(crSemana(s0,true),f||[]).map(t=>"Ojo: "+t+"."));});}catch(e){return [];}}
 /* lo que dice el modelo, como texto llano: sin marcas, con las lineas que traiga */
 const entTexto=t=>typeof t==="string"?t.split(/\n+/).map(x=>iaLimpia(x.replace(/^\s*(#+|>)\s*/,"").replace(/^\s*[*•–]\s+/,"- "))).filter(Boolean).join("\n").slice(0,4000):"";
 
@@ -1225,7 +1232,7 @@ function crDeBib(sl,z,x){const b=!z[sl]&&(window.BIB||[]).find(y=>y.s===sl),f=z[
     id=[f.ya].concat(Object.keys(EX).filter(i=>EX[i].fig===sl||mismoNombre(EX[i].name,f.n))).find(esEj);
   return id?{id:id,ya:true}:{sl:sl,def:crCon(f.d,x)};}
 /* uno descrito: si ya existe es ese, y si no, tiene que venir entero */
-function crNuevo(d,z,x){const n=entPlano(d&&d.nombre),ya=n&&Object.keys(EX).find(i=>esEj(i)&&mismoNombre(EX[i].name,n)),mal=[];
+function crNuevo(d,z,x){const n=entPlano(d&&d.nombre),ya=n&&(esEj(d.nombre)?d.nombre:Object.keys(EX).find(i=>esEj(i)&&mismoNombre(EX[i].name,n))),mal=[];
   if(!n||n.length>60)return entE("falta el nombre del ejercicio, de hasta 60 letras");
   if(ya)return {id:ya,ya:true};
   const sl=crClave(n,d,z);if(sl)return crDeBib(sl,z,x);
@@ -1304,19 +1311,22 @@ function crMira(k,r,q,z,a){const e=[],ojo=[],l=puestosFijos(k),T=l.filter(x=>!x.
     e.push(n+" dura "+M+" min y "+(t?"pidió "+t:"sin que diga cuánto tiempo tiene no pasa de "+CR_LIBRE)+": quita ejercicios o series. Lo que más ocupa: "+c.map(x=>entNom(x[1])+" "+x[0]).join(", "));}
   else if(t&&M<t*.6)e.push(n+" se queda en "+M+" min de los "+t+" que pidió: agrega series o ejercicios");
   if(fu&&T.length>14)e.push(n+" tiene "+T.length+" ejercicios: catorce como mucho");
-  if(!fu)return {e:e,ojo:ojo,M:M};
+  if(!fu)return {e:e,ojo:ojo,M:M,co:[]};
   if(M>=25&&!l.some(x=>x.w))ojo.push("no trae calentamiento");
   Object.keys(su).forEach(m=>{if(su[m]>CR_DIA&&!(a&&su[m]<=(a.su[m]||0)+1))ojo.push(fmtC(su[m])+" series de "+crMus(m)+" en un día, y pasadas unas 11 ya casi no suman");});
   const visto={};T.forEach(x=>{const g=T.filter(y=>mismaFuncion(x.id,y.id)&&/^(empuje|traccion|aisla|rodilla|cadera|zancada)/.test(patronDe(x.id)));
     if(g.length>2&&!visto[x.id]&&!(a&&g.every(y=>a.ids.indexOf(y.id)>=0))){g.forEach(y=>{visto[y.id]=1;});ojo.push(g.length+" hacen lo mismo: "+g.map(y=>sinParentesis(y.id)).join(", "));}});
   l.forEach(x=>{const b=de(x.id);if(a&&a.ids.indexOf(x.id)>=0)return;if(salud&&b.dif>2)ojo.push(sinParentesis(x.id)+" es de los avanzados");
     if(b.mat&&(Array.isArray(q.ap)||ROUTINES[k].group==="Casa")&&!/silla|toalla|apoyo|soporte/i.test(b.mat))ojo.push(sinParentesis(x.id)+" pide algo más: "+b.mat.toLowerCase());});
-  return {e:e,ojo:ojo,M:M};}
+  return {e:e,ojo:ojo,M:M,co:ROUTINES[k].group==="Gimnasio"&&t&&M>=t*.6&&(M<t*.75||a&&M<t*.8&&crBaja(a.s0))?[n+" dura "+M+" min de los "+t+" que tiene"]:[]};}
 /* las series de la semana, si pasan de las que rinden y suben con el cambio. alto: las que
    ya no pueden ser */
 const crSemana0=()=>Object.fromEntries(Object.keys(MUSCGOAL).map(m=>[m,plannedSets(m)]));
 const crSemana=(s0,alto)=>Object.keys(MUSCGOAL).map(m=>[m,plannedSets(m)]).filter(([m,n])=>n>s0[m]&&n>CR_SEMANA[0]&&n>CR_SEMANA[1]===!!alto)
   .map(([m,n])=>"la semana suma "+fmtC(n)+" series de "+crMus(m)+(alto?": "+CR_SEMANA[1]+" como mucho":", y pasadas unas 20 ya casi no suman"));
+/* los musculos que pierden series y quedan por debajo de su meta de la semana, o "" */
+function crBaja(s0){const G=muscGoal(),l=Object.keys(G).map(m=>[m,s0[m],plannedSets(m)]).filter(([m,a,b])=>b<=a-1&&b<G[m]);
+  return l.length?"Bajan sus series de la semana y no llegan a su meta: "+l.map(([m,a,b])=>crMus(m)+" de "+fmtC(a)+" a "+fmtC(b)+" (meta "+G[m]+")").join(", ")+".":"";}
 const crEquil=l=>l.some(k=>hayRutina(k)&&effList(k,SIEMPRE).some(id=>patronDe(id)==="equilibrio"));
 /* mas dias de fuerza de los que viene completando, con un mes de historia: lo que hizo, o "". Si no hizo
    ninguna es que vuelve, y eso es otra cosa */
@@ -1335,6 +1345,8 @@ function crCuanto(id,d){const e=EX[id],s=d.sets||1,l=/side$/.test(e.type)?" por 
 function crFilas(k){const l=puestosFijos(k),w=l.filter(x=>x.w);return (w.length?[["Calentar: "+crLista(w.map(x=>sinParentesis(x.id))),"",""]]:[]).concat(l.filter(x=>!x.w).map(x=>[sinParentesis(x.id),"",crCuanto(x.id,dose(k,x.id,true))]));}
 /* lo que no cabe a la vista: cuanto se descansa y con que se cambia si esta ocupado */
 const crMas=k=>({t:"Descansos y alternativas",l:puestosFijos(k).filter(x=>!x.w).map(x=>{const a=altDe(k,x.id).filter(y=>!noHaces()[y]).slice(0,3),d=dose(k,x.id,true);return [sinParentesis(x.id)+(a.length?", o "+a.map(sinParentesis).join(", o "):""),"",d.rest?crSeg(d.rest):"sin descanso"];})});
+/* con cuales se turna cada uno */
+const crTurnos=k=>Object.fromEntries(puestosFijos(k).map(x=>[x.id,altDe(k,x.id).map(sinParentesis).join(", o ")]));
 const crDias=(p,q)=>[0,1,2,3,4,5,6].filter(i=>(p[i]||null)!==(q[i]||null)).map(i=>[mayus(DOWLONG[i]),entPlanTxt(p[i]),entPlanTxt(q[i])]);
 const crMeta=(p,q)=>{const n=x=>x.filter(esFuerza).length;return n(p)!==n(q)&&n(q)?["La meta pasa a "+n(q)+" "+plural(n(q),"día","días")+" de fuerza por semana."]:[];};
 const crVio=(p,g)=>Array.isArray(p.grupos)&&p.grupos.indexOf(g)<0?["En Inicio vuelve a salir el grupo "+g+"."]:[];
@@ -1347,9 +1359,12 @@ const crDibujo=v=>(v.fig?`<div class="diag crfig">${figuraMini(v.fig.s,v.fig.z)}
    haz lo guarda y da lo que hace falta para enseñarlo, o {e}; mira, sobre lo ya
    guardado, da la tarjeta con lo que falla (e) y lo que conviene pensar (ojo) */
 const crTipo=(d,p,haz,mira)=>({d:d,p:p,
-  v(c){if(!esObj(c.z))c.z={};return crEnsaya(()=>{const a=haz(c),v=a.e?a:mira(c,a),o=v.ojo||[],m=(v.e||[]).concat(c.a_proposito===true?[]:o.map(t=>"ojo: "+t)).filter(sinRepetir);delete v.e;delete v.ojo;
+  v(c){if(!esObj(c.z))c.z={};return crEnsaya(()=>{const a=haz(c),v=a.e?a:mira(c,a),o=v.ojo||[],m=(v.e||[]).concat(c.a_proposito===true?[]:o.map(t=>"ojo: "+t)).filter(sinRepetir),co=v.co||[];delete v.e;delete v.ojo;delete v.co;
+    /* lo que se queda corto de tiempo vuelve una vez por mensaje, para que lo piense; si insiste, vale y se dice */
+    if(co.length&&!c.corto&&c.a_proposito!==true&&entS&&entS.corto!==entS.n){entS.corto=entS.n;m.push(co.join("; ")+": sobra tiempo. Cabe algo más: una serie grande cuesta unos 2 min y una suelta, 1,5. Si así está bien, mándalo igual");}
+    c.corto=true;
     if(m.length)return entE(m.join("; ")+(o.length&&c.a_proposito!==true?". Los «ojo» se arreglan o, si la persona lo quiere así, se dejan con a_proposito en true":""));
-    v.n=v.n.concat(o.filter(sinRepetir).map(t=>"Ojo: "+t+"."));return v;});},
+    v.n=v.n.concat(co.map(t=>t+"."),o.filter(sinRepetir).map(t=>"Ojo: "+t+"."));return v;});},
   h(c){const a=haz(c);if(a.e)entPorque="Ya no se puede: "+a.e[0]+".";return !a.e;}});
 const crS=(t,n)=>ENT_J.nul(ENT_J.s(t)),crI=t=>ENT_J.nul(ENT_J.i(t)),
   CR_DOSIS={series:crI("1 a 6."),reps:crI("Las de cada lado, si va por lados."),segundos:crI("Solo si va por tiempo."),descanso_s:crI("Descanso.")},
@@ -1362,12 +1377,12 @@ const crS=(t,n)=>ENT_J.nul(ENT_J.s(t)),crI=t=>ENT_J.nul(ENT_J.i(t)),
   CR_NUEVOS=ENT_J.l(ENT_J.o(Object.fromEntries(Object.keys(CR_DEF).map(k=>[k,Object.assign({type:CR_DEF[k].type},CR_DEF[k].items?{items:{type:"string"}}:{})]))),"Los que no están en la app ni en la biblioteca, con los campos y los valores de crear_ejercicio. Casi siempre, vacía."),CR_PRIMERO=crS("Solo si pidió empezar por ese."),
   CR_ADREDE=ENT_J.b("true solo si ya viste un «ojo» y la persona lo quiere así.");
 Object.assign(ENT_TIPOS,{
-  crear_ejercicio:crTipo("Crea un ejercicio que no está en la app, o trae uno de la biblioteca, y lo pone en una rutina. De la biblioteca basta el nombre y la clave.",
+  crear_ejercicio:crTipo("Crea un ejercicio que no está en la app, o trae uno de la biblioteca, y lo pone en una rutina. De la biblioteca basta el nombre y la clave. También sirve para que uno que ya está en la app sea alternativa o reemplazo de otro: nombre es su id, y lo demás null.",
     Object.assign({},CR_DEF,CR_DOSIS,{rutina:ENT_J.nul(ENT_RUT),como:ENT_J.nul(ENT_J.e(["sumar","alternativa","reemplazo"],"sumar: en el sitio que toque. alternativa: se turna con otro. reemplazo: ocupa su puesto.")),con:crS("Para alternativa o reemplazo: id del otro.")}),
     c=>{const z=c.z,k=c.rutina,x=crNuevo(c,z,c),q=c.como||"sumar",mal=t=>({e:[t]});
       if(x.e)return mal(x.e);if(k!=null&&!entHayR(k))return mal(entSinR);
       if(k==null&&(x.id||q!=="sumar"))return mal(x.id?entNom(x.id)+" ("+x.id+") ya está en la app: no hace falta crearlo. Si lo quiere en una rutina, di en cuál":"di en qué rutina");
-      const o=q==="sumar"||k==null?null:puestoDe(k,c.con),a={k:k,o:o,con:c.con,ya:!!x.id,M0:k?crMin(k):0,swap:o&&EX[c.con]?c.con:null};
+      const o=q==="sumar"||k==null?null:puestoDe(k,c.con),a={k:k,o:o,con:c.con,ya:!!x.id,swap:o&&EX[c.con]?c.con:null,d0:o?dose(k,c.con,true).sets:0};
       if(q!=="sumar"&&!o)return mal(entNom(String(c.con))+" no está en esa rutina");
       const id=a.id=x.id||crCrea(x,k||undefined,z);if(!esTexto(id))return mal(id.motivo);
       const v=entVeto(id,k,k?null:()=>true)||crRango(c,id),no=k&&noCabe(k,id);if(v||no)return mal(v||no);
@@ -1377,11 +1392,11 @@ Object.assign(ENT_TIPOS,{
       else if(k){const r=a.r=ponEnRutina(k,id);if(!r.ok)return mal(r.motivo);}
       if(k&&q!=="alternativa"&&!crDosis(k,id,c))return mal(NO_CUPO_LISTA);
       return a;},
-    (c,a)=>{const {id,k}=a,z=ZONAS[id]||{},f=a.r,al=c.como==="alternativa",d=k&&!al?dose(k,id,true):EX[id],b=c.z[EX[id].fig]||{},M=k?crMin(k):0,g=f&&gemeloEn(k,id);
+    (c,a)=>{const {id,k}=a,z=ZONAS[id]||{},f=a.r,al=c.como==="alternativa",d=k&&!al?dose(k,id,true):EX[id],b=c.z[EX[id].fig]||{},g=f&&gemeloEn(k,id);
       return {t:(a.ya?"Agregar ":"Ejercicio nuevo: ")+entNom(id),fig:{s:figuraDe(id),z:{p:z.p||[],s:z.s||[],v:z.v,eq:z.eq||""}},
         l:[!k?0:al?["En "+entRut(k),"","se turna con "+sinParentesis(a.con)]:a.o?["En "+entRut(k),sinParentesis(a.con),sinParentesis(id)]:["En "+entRut(k),"",f.antes?"después de "+sinParentesis(f.antes):"el primero"],
           ["Se hace","",crCuanto(id,d)+(d.rest?", descansa "+crSeg(d.rest):"")],["Trabaja","",mayus(crLista((z.p||[]).map(crMus)))+(z.s&&z.s.length?"; "+plural(z.s.length,"ayuda ","ayudan ")+crLista(z.s.slice(0,3).map(crMus)):"")],
-          k&&M!==a.M0?["Dura",a.M0+" min",M+" min"]:0].filter(Boolean),
+          a.o&&!al&&a.d0!==d.sets?["Series",String(a.d0),String(d.sets)]:0].filter(Boolean),
         n:[f&&f.porque||"",a.ya?"Ya lo tenías en la app: es ese, sin duplicarlo.":!EX[id].fig?"Sin dibujo todavía: enseña los músculos.":"",g?"Hace lo mismo que "+sinParentesis(g.id)+": si prefieres que se turnen, dímelo.":"",al&&crMismo(a.con,id)?crMismo(a.con,id)+".":"",
           b.mat?"Pide además: "+b.mat.toLowerCase()+".":""].filter(Boolean),det:[{t:"Cómo se hace",p:EX[id].steps.slice()}]};}),
   crear_rutina:crTipo("Arma una rutina nueva. Las que ya tiene no se tocan.",{nombre:ENT_J.s("Corto, hasta 40 letras."),grupo:ENT_J.nul(ENT_J.e(GROUPS.map(grupoDe),"Con cuáles sale.")),minutos:CR_MINUTOS,aparatos:CR_APARATOS,lista:CR_LISTA,nuevos:CR_NUEVOS,
@@ -1393,7 +1408,7 @@ Object.assign(ENT_TIPOS,{
       if(c.hoy===true&&!jset("rp_hoy",{date:today(),key:a.k}))return {e:[NO_CUPO_LISTA]};
       return Object.assign(a,{p0:p0,pr:pr,s0:s0,q:q});},
     (c,a)=>{const k=a.k,r=crMira(k,c,a.q,c.z),p=loadPlan(),d=crDias(a.p0,p);
-      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0),crFlojo(a.p0,p)||[],goalPref()==="salud"&&a.g==="Casa"&&!crEquil([k].concat(rutinasDelPlan()))?"ni esta rutina ni su semana traen equilibrio":[]),t:"Rutina nueva: "+entRut(k)+", "+r.M+" min",ej:crFilas(k),l:d,
+      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0),crFlojo(a.p0,p)||[],goalPref()==="salud"&&a.g==="Casa"&&!crEquil([k].concat(rutinasDelPlan()))?"ni esta rutina ni su semana traen equilibrio":[]),co:r.co,t:"Rutina nueva: "+entRut(k)+", "+r.M+" min",ej:crFilas(k),l:d,
         n:[c.minutos&&r.M>c.minutos*.85?"Va justo de tiempo: esperar máquina no entra en la cuenta.":"",c.hoy===true?"Queda como la de hoy.":d.length?"":"No va en tu semana. Si la quieres ahí, dime qué días."].filter(Boolean).concat(crMeta(a.p0,p),crVio(a.pr,a.g)),
         det:[crMas(k)]};}),
   crear_semana:crTipo("Arma varias rutinas de una vez y las reparte en los días. Las que ya tiene se quedan guardadas, y los días que no estén en el reparto, igual.",{
@@ -1410,20 +1425,21 @@ Object.assign(ENT_TIPOS,{
         fu=p.filter(esFuerza),falta=esDeFuerza(a.g)&&fu.length&&fu.every(v=>a.ks.indexOf(v)>=0)?[["pecho"],["espalda"],["cuadriceps"],["isquios","gluteo"]].filter(l=>!l.some(m=>plannedSets(m)>=2)):[];
       if(falta.length)ojo.push("la semana no trabaja "+crLista(falta.map(l=>elMusculo(l[0]))));
       if(goalPref()==="salud"&&a.g==="Casa"&&!crEquil(a.ks))ojo.push("la semana no trae equilibrio");
-      return {e:e,ojo:ojo,t:"Tu semana, con "+a.ks.length+" "+plural(a.ks.length,"rutina nueva","rutinas nuevas"),l:crDias(a.p0,p),
+      return {e:e,ojo:ojo,co:[].concat(...M.map(x=>x.co)),t:"Tu semana, con "+a.ks.length+" "+plural(a.ks.length,"rutina nueva","rutinas nuevas"),l:crDias(a.p0,p),
         n:crMeta(a.p0,p).concat("Las rutinas que ya tenías siguen guardadas.",crVio(a.pr,a.g)),
         det:a.ks.map((k,i)=>({t:entRut(k)+" · "+puestosFijos(k).filter(x=>!x.w).length+" ejercicios, "+M[i].M+" min",l:crFilas(k)}))};}),
   rehacer_rutina:crTipo("Cambia de una vez una rutina que ya tiene: más corta, sin un aparato, con otro enfoque. Conserva lo que sirva.",{rutina:ENT_RUT,minutos:CR_MINUTOS,aparatos:CR_APARATOS,lista:CR_LISTA,nuevos:CR_NUEVOS,primero:CR_PRIMERO,a_proposito:CR_ADREDE},
     c=>{const k=c.rutina,m=crNo(c,[c]),s=loadSess();if(!entHayR(k))return {e:[entSinR]};
       if(s&&s.key===k&&sessStats(k,s.date).exDone)m.push("la tiene a medias: que la termine antes, o usa adaptar_hoy para lo de hoy");if(m.length)return {e:m};
-      const a={ids:puestosFijos(k).map(x=>x.id),su:crSuma(k),M:crMin(k),d:{},s0:crSemana0(),q:{ap:c.aparatos}};a.ids.forEach(id=>{a.d[id]=crCuanto(id,dose(k,id,true));});a.o=JSON.stringify(a.ids);
+      const a={ids:puestosFijos(k).map(x=>x.id),su:crSuma(k),M:crMin(k),d:{},s0:crSemana0(),q:{ap:c.aparatos}};a.ids.forEach(id=>{a.d[id]=crCuanto(id,dose(k,id,true));});a.o=JSON.stringify(a.ids);a.al=crTurnos(k);
       return Object.assign(a,crArma(c,Array.isArray(c.nuevos)?c.nuevos:[],c.z,k,a.q));},
     (c,a)=>{const k=a.k,r=crMira(k,c,a.q,c.z,a),ids=puestosFijos(k).map(x=>x.id),en=ids.filter(id=>a.ids.indexOf(id)<0),sa=a.ids.filter(id=>ids.indexOf(id)<0),
         se=ids.filter(id=>a.d[id]&&a.d[id]!==crCuanto(id,dose(k,id,true))).map(id=>[sinParentesis(id),a.d[id],crCuanto(id,dose(k,id,true))]);
-      if(!en.length&&!sa.length&&!se.length&&a.o===JSON.stringify(ids))r.e.push("queda igual que ahora");
-      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0)),t:"Rehacer "+entRut(k),l:[],
-        ej:[["Dura",a.M+" min",r.M+" min"],sa.length?["Sale: "+crLista(sa.map(sinParentesis)),"",""]:0,en.length?["Entra: "+crLista(en.map(sinParentesis)),"",""]:0].filter(Boolean).concat(se),
-        n:["Para siempre. Lo que ya registraste se queda."],det:[{t:"Cómo queda",l:crFilas(k)},crMas(k)]};})});
+      const al=crTurnos(k),tu=ids.filter(id=>a.ids.indexOf(id)>=0&&al[id]!==a.al[id]).map(id=>[sinParentesis(id)+", o "+al[id],"",""]);
+      if(!en.length&&!sa.length&&!se.length&&!tu.length&&a.o===JSON.stringify(ids))r.e.push("queda igual que ahora: ni ejercicios, ni series, ni orden, ni alternativas"+((c.lista||[]).some(x=>x&&(x.alternativas||[]).length)?", porque las que mandaste ya las tiene. Para que otro ocupe el puesto, cambiar_ejercicio":". Manda la lista con lo que tiene que cambiar"));
+      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0)),co:r.co,t:"Rehacer "+entRut(k),l:[],
+        ej:[["Dura",a.M+" min",r.M+" min"],sa.length?["Sale: "+crLista(sa.map(sinParentesis)),"",""]:0,en.length?["Entra: "+crLista(en.map(sinParentesis)),"",""]:0].filter(Boolean).concat(se,tu.length?[["Para turnarse:","",""]].concat(tu):[]),
+        n:["Para siempre. Lo que ya registraste se queda.",crBaja(a.s0)].filter(Boolean),det:[{t:"Cómo queda",l:crFilas(k)},crMas(k)]};})});
 
 /* ---- despues de aplicar ---- */
 /* lo que nacio con un cambio: {r: rutinas, e: ejercicios}, mientras siga ahi */
