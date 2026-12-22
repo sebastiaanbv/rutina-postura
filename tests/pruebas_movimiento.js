@@ -400,13 +400,276 @@
         w.setTimeout=(f,t,...a)=>{pedidos.push({f:String(f),t:t});return st.call(w,f,t,...a);};w.afterAction=()=>{pasos++;return af();};
         w.logSet();w.setTimeout=st;expect(l.length).toBe(2);
         const espera=pedidos.filter(p=>/afterAction/.test(p.f));
-        if(Pruebas.reducido){expect(pasos).toBe(1);expect(espera).toEqual([]);}
-        else{expect(pasos).toBe(0);expect(espera).toHaveLength(1);expect(espera[0].t<=300).toBe(true);await app.hasta(()=>pasos,3000,"afterAction");expect(pasos).toBe(1);}
+        /* igual en las dos pasadas (HU-71): con menos movimiento tambien se confirma */
+        expect(pasos).toBe(0);expect(espera).toHaveLength(1);expect(espera[0].t<=300).toBe(true);await app.hasta(()=>pasos,3000,"afterAction");expect(pasos).toBe(1);
         expect(app.ev("sessionLog").press_banca_db).toHaveLength(1);expect(!!app.$("#guided .ring.rest")).toBe(true);
       }finally{w.setTimeout=st;w.afterAction=af;delete w.navigator.vibrate;app.reiniciarMemoria();app.sembrar({});tab(app,"home");}});
     test("la vibración y el menos movimiento se preguntan en un solo sitio",async()=>{
       const s=await fuente();expect(s.match(/navigator\.vibrate\(/g)).toHaveLength(1);
       expect(s.match(/matchMedia\(["'`]\(prefers-reduced-motion/g)).toHaveLength(1);
       expect(s.match(/@media \(prefers-reduced-motion/g)).toHaveLength(1);});
+  });
+
+  /* ---- registrar una serie y volver del descanso ---- */
+  /* los fotogramas de una @keyframes: las propiedades que mueve */
+  function mueve(app,nombre){const l=new Set();let hay=false;
+    const mira=rs=>{for(const r of rs){if(r instanceof app.w.CSSKeyframesRule&&r.name===nombre){hay=true;for(const f of r.cssRules)for(const p of f.style)l.add(p);}
+      else if(r.cssRules)mira(r.cssRules);}};
+    for(const h of app.doc.styleSheets)mira(h.cssRules);expect(nombre+" "+hay).toBe(nombre+" true");return [...l].sort();}
+  const PB="press_banca_db",limpia=app=>{app.w.toastFuera();app.reiniciarMemoria();app.sembrar({});tab(app,"home");};
+  const lineas=app=>app.$$("#guided .sets .setline");
+
+  escenario("Movimiento · registrar una serie y volver del descanso (HU-71)",F.vacio,()=>{
+    test("dos toques seguidos: una serie, un solo paso, y el siguiente toque de verdad sí cuenta",async app=>{
+      const w=app.w,af=w.afterAction;let pasos=0;
+      try{serie(app,{},20,8);const i=app.ev("stepi");w.afterAction=()=>{pasos++;return af();};
+        w.logSet();w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+        w.logSet();await app.espera(400);
+        expect([pasos,app.ev("sessionLog")[PB].length,app.ev("stepi")]).toEqual([1,1,i]);
+        w.afterAction=af;w.skipRest();w.logSet();expect(app.ev("sessionLog")[PB]).toHaveLength(2);
+      }finally{w.afterAction=af;limpia(app);}});
+    test("«Serie registrada» se ve igual en las dos pasadas; con menos movimiento el botón no encoge",app=>{
+      try{serie(app,{},20,8);const b=app.$("#guided .gbtn.go"),r=b.getBoundingClientRect();b.click();
+        expect(app.$("#guided .gbtn.go")).toBe(b);expect(app.texto("#guided .gbtn.go")).toBe("Serie registrada");expect(!!b.querySelector("svg.ic")).toBe(true);
+        expect(b.disabled).toBe(true);expect(app.w.getComputedStyle(b).pointerEvents).toBe("none");
+        b.getAnimations().forEach(a=>a.finish());
+        expect(app.w.getComputedStyle(b).transform).toBe(Pruebas.reducido?"none":"matrix(0.985, 0, 0, 0.985, 0, 0)");
+        /* ni se mueve de sitio al entrar la linea de la serie */
+        const c=b.getBoundingClientRect();expect(Math.abs((c.top+c.bottom)-(r.top+r.bottom))/2).toBeLessThan(1);
+      }finally{limpia(app);}});
+    test("la línea de la serie entra con su gesto al registrarla, y solo ella; al volver del descanso ya no",async app=>{
+      /* el descanso llega justo a los 300 ms, el mismo tope que separa dos series: un momento mas */
+      const alDescanso=async()=>{await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(30);};
+      try{serie(app,{},20,8);expect(lineas(app)).toHaveLength(0);
+        const entra=(n,i,txt)=>{const l=lineas(app);expect(l).toHaveLength(n);
+          expect(l.map(x=>x.classList.contains("pop"))).toEqual(l.map((x,j)=>j===i));expect(l[i].textContent).toContain(txt);
+          const cs=app.w.getComputedStyle(l[i]);expect(cs.animationName).toBe("pop");
+          if(Pruebas.reducido){expect([cs.opacity,cs.transform]).toEqual(["1","none"]);expect(cs.animationDuration).toBe("0s");}
+          else expect(lista(cs.animationDuration)).toEqual([240]);};
+        app.w.logSet();entra(1,0,"20 kg × 8");
+        await alDescanso();app.w.skipRest();
+        expect(lineas(app).map(x=>x.classList.contains("pop"))).toEqual([false]);
+        const primera=lineas(app)[0];app.ev("curW=22.5;curReps=6");app.w.logSet();entra(2,1,"22,5 kg × 6");
+        /* las que ya estaban no se vuelven a pintar */
+        expect(lineas(app)[0]).toBe(primera);
+        /* corregir una (HU-66): el gesto va en la suya, que sigue en su sitio */
+        await alDescanso();
+        app.w.guidedBack();app.w.guidedBack();expect(app.ev("corrige&&corrige.i")).toBe(0);
+        app.ev("curW=25");app.w.logSet();entra(2,0,"25 kg × 8");
+        /* borrarla mientras confirma la quita, y no pasa al descanso */
+        lineas(app)[0].querySelector(".del").click();await app.espera(400);
+        expect(app.ev("sessionLog")[PB].map(x=>x.w)).toEqual([22.5]);expect(lineas(app)).toHaveLength(1);expect(app.$("#guided .ring.rest")).toBe(null);
+        expect(mueve(app,"pop")).toEqual(["opacity","transform"]);
+      }finally{limpia(app);}});
+    test("el anillo late cinco veces como mucho y para, y solo cambia de opacidad",async app=>{
+      try{serie(app,{},20,8);app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+        const an=app.$("#guided .ring.rest"),svg=an.querySelector("svg"),cs=()=>app.w.getComputedStyle(svg),a=s=>app.ev("restEnds=Date.now()+"+s+";tickFn()");
+        a(5600);expect([an.classList.contains("last"),cs().animationName]).toEqual([false,"none"]);
+        a(4900);expect([an.classList.contains("last"),cs().animationName]).toEqual([true,"pulso"]);
+        const n=+cs().animationIterationCount;expect(n>=1&&n<=5).toBe(true);
+        /* cada latido va y vuelve: al parar no queda a medias */
+        expect(cs().animationDirection).toBe("normal");
+        expect(mueve(app,"pulso")).toEqual(["opacity"]);
+        if(!Pruebas.reducido){expect(n*lista(cs().animationDuration)[0]).toBeLessThan(5000);svg.getAnimations().forEach(x=>x.finish());}
+        expect(cs().opacity).toBe("1");
+        /* y no vuelve a empezar en cada paso de la cuenta */
+        a(3900);a(900);if(!Pruebas.reducido)expect(svg.getAnimations().filter(x=>x.playState==="running")).toEqual([]);
+      }finally{limpia(app);}});
+    test("al llegar a cero el anillo destella una vez, en 300 ms como mucho, y la serie entra a su hora",async app=>{
+      const w=app.w,adv=w.advance;
+      try{serie(app,{},20,8);app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+        const i=app.ev("stepi");let an=app.$("#guided .ring.rest");const cs=()=>app.w.getComputedStyle(an.querySelector("svg"));
+        app.ev("restEnds=Date.now()+500;tickFn()");expect(an.classList.contains("end")).toBe(false);
+        app.ev("restEnds=Date.now()+250;tickFn()");expect(an.classList.contains("end")).toBe(true);
+        expect([cs().animationName,cs().animationIterationCount]).toEqual(["destello","1"]);expect(mueve(app,"destello")).toEqual(["opacity"]);
+        expect(lista(cs().animationDuration)[0]).toBe(Pruebas.reducido?0:250);
+        /* a cero, la serie: sin esperar a que acabe nada */
+        app.ev("restEnds=Date.now();tickFn()");expect(app.ev("stepi")).toBe(i+1);expect(app.$("#guided .ring.rest")).toBe(null);
+        /* y contando sola: destella antes de pasar, y pasa en el primer paso de la cuenta tras cero */
+        let visto=0,tarde=null;w.renderRest(1);an=app.$("#guided .ring.rest");const ob=new w.MutationObserver(()=>{if(an.classList.contains("end"))visto++;});
+        ob.observe(an,{attributes:true});w.advance=t=>{tarde=w.Date.now()-app.ev("restEnds");return adv(t);};
+        await app.hasta(()=>tarde!==null,4000,"que acabe el descanso");await app.espera(0);ob.disconnect();
+        expect(visto).toBeGreaterThan(0);expect(tarde>=0&&tarde<=500).toBe(true);
+      }finally{w.advance=adv;limpia(app);}});
+  });
+
+  /* ---- el record ---- */
+  /* lo que se ve y se siente al registrar w x reps: vibraciones, aviso y la
+     linea de la serie, con lo que anima su capa de luz */
+  const aviso=app=>{const t=app.$("#toast");return t.classList.contains("show")?t:null;};
+  const luz=(app,l)=>app.w.getComputedStyle(l,"::after");
+  /* mejor marca de 40 kg x 8, y con 20 kg solo ocho repeticiones: 20 x 9 es un record menor */
+  const dos=[{date:F.fecha(3),k:"gym_empuje",sets:[{w:40,reps:8},{w:20,reps:8}]}];
+
+  escenario("Movimiento · el récord (HU-74)",F.vacio,()=>{
+    test("la primera vez que se hace un ejercicio no hay récord: ni aviso, ni luz, ni su vibración, tampoco en la serie siguiente",async app=>{
+      const l=motor(app);
+      try{serie(app,{},20,8);
+        for(const [w,reps] of [[20,8],[60,12]]){app.ev("curW="+w+";curReps="+reps);
+          expect(app.w.isPR(PB,w,reps)).toBe(false);l.length=0;app.w.logSet();
+          expect(l).toEqual([15]);expect(aviso(app)).toBe(null);expect(app.$("#guided .setline.pr")).toBe(null);
+          const u=lineas(app).pop();expect(u.classList.contains("pop")).toBe(true);expect(luz(app,u).content).toBe("none");
+          expect(app.leer("rp_session").pr||[]).toEqual([]);
+          await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(30);app.w.skipRest();}
+        expect(app.ev("sessionLog")[PB]).toHaveLength(2);
+      }finally{delete app.w.navigator.vibrate;limpia(app);}});
+    test("el trofeo salta solo en el aviso de un récord; los demás avisos no cambian",app=>{
+      const ms=el=>animado(app.w.getComputedStyle(el)).reduce((m,a)=>Math.max(m,a.ms),0);
+      try{serie(app,{rp_logs:{[PB]:marca}},40,8);app.w.logSet();
+        const t=aviso(app),i=t.querySelector(".ic"),cs=app.w.getComputedStyle(i);
+        expect(t.classList.contains("pr")).toBe(true);expect(t.textContent).toContain("Récord en");
+        expect([cs.animationName,cs.animationIterationCount]).toEqual(["prpop","1"]);expect(mueve(app,"prpop")).toEqual(["transform"]);
+        const c=app.doc.createElement("i");c.style.animationTimingFunction="var(--ease-spring)";t.appendChild(c);
+        expect(cs.animationTimingFunction).toBe(app.w.getComputedStyle(c).animationTimingFunction);c.remove();
+        /* aviso y trofeo entran a la vez: el conjunto dura lo que el mas largo */
+        expect(Math.max(ms(t),ms(i))<=400).toBe(true);
+        if(Pruebas.reducido){expect(ms(i)).toBe(0);expect(cs.transform).toBe("none");}
+        /* un aviso cualquiera detras, con icono o sin el, no lo hereda */
+        for(const h of ["Sesión borrada",app.w.ic("check","sm")+" Datos importados"]){app.w.toast(h);
+          expect(t.classList.contains("pr")).toBe(false);t.querySelectorAll(".ic").forEach(x=>expect(app.w.getComputedStyle(x).animationName).toBe("none"));}
+      }finally{limpia(app);}});
+    test("la serie que es récord se ilumina al registrarla, sea menor o de fuerza, y solo entonces; el menor va sin aviso",async app=>{
+      try{for(const [w,reps,nivel] of [[20,9,1],[50,8,2]]){serie(app,{rp_logs:{[PB]:dos}},w,reps);
+          expect(app.w.isPR(PB,w,reps)).toBe(true);expect(app.w.prLevel(PB,w,reps)).toBe(nivel);
+          app.w.toastFuera();app.$("#toast").classList.remove("show");app.w.logSet();expect(!!aviso(app)).toBe(nivel===2);
+          const l=lineas(app).pop(),cs=luz(app,l);expect([l.classList.contains("pr"),l.classList.contains("pop")]).toEqual([true,true]);
+          expect(!!l.querySelector(".prtag svg.ic")).toBe(true);
+          expect([cs.animationName,cs.animationIterationCount,cs.pointerEvents]).toEqual(["prluz","1","none"]);
+          /* cabe en la confirmacion, y al acabar no queda nada encima */
+          expect(lista(cs.animationDuration)[0]).toBe(Pruebas.reducido?0:240);
+          l.getAnimations({subtree:true}).forEach(a=>a.finish());expect(luz(app,l).opacity).toBe("0");
+          await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();
+          const d=lineas(app)[0];expect(d.classList.contains("pr")).toBe(true);expect(luz(app,d).content).toBe("none");}
+        expect(mueve(app,"prluz")).toEqual(["opacity"]);
+      }finally{limpia(app);}});
+    test("el récord ya está guardado cuando sale su aviso, y llega al resumen aunque el aviso falle",app=>{
+      const w=app.w,av=w.toast;let en=null;
+      try{serie(app,{rp_logs:{[PB]:marca}},40,8);
+        w.toast=()=>{en=app.leer("rp_session").pr.map(p=>[p.id,p.w,p.reps]);throw new Error("sin aviso");};
+        try{w.logSet();}catch(e){expect(e.message).toBe("sin aviso");}
+        expect(en).toEqual([[PB,40,8]]);w.toast=av;
+        w.finish();if(!app.$("#guided .done svg.hero"))app.$$("#guided .gbtn").find(b=>/Terminar/.test(b.textContent)).click();
+        expect(app.leer("rp_history")[0].pr.map(p=>[p.id,p.w,p.reps])).toEqual([[PB,40,8]]);expect(app.texto("#guided .done")).toContain("40 kg");
+      }finally{w.toast=av;limpia(app);}});
+    test("registrar un récord tarda lo mismo que una serie cualquiera",app=>{
+      const w=app.w,st=w.setTimeout,tarda=[];
+      try{for(const peso of [30,20,40]){serie(app,{rp_logs:{[PB]:marca}},peso,8);
+          w.setTimeout=(f,t,...a)=>{if(/afterAction/.test(String(f)))tarda.push(t);return st.call(w,f,t,...a);};w.logSet();w.setTimeout=st;}
+        expect(tarda).toEqual([300,300,300]);
+      }finally{w.setTimeout=st;limpia(app);}});
+  });
+
+  /* ---- sonido y vibracion a eleccion ---- */
+  /* un AudioContext de mentira: cada oscilador que arranca {f, en, r}, con su
+     frecuencia, cuando suena y lo que faltaba de la cuenta en marcha */
+  function altavoz(app,estado){const w=app.w,l=[],de=[w.AudioContext,w.webkitAudioContext];
+    const curva=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){}});l.creados=l.despierta=0;
+    w.AudioContext=w.webkitAudioContext=class{constructor(){l.creados++;l.ctx=this;this.state=estado||"running";this.destination={};}
+      get currentTime(){return w.performance.now()/1000;}
+      resume(){l.despierta++;return Promise.resolve();}
+      createGain(){return {gain:curva(),connect(){}};}
+      createOscillator(){const o={frequency:curva(),connect(){},stop(){},start:t=>{l.push({f:o.frequency.value,en:t-this.currentTime,r:app.ev("(steps[stepi]&&steps[stepi].kind==='timer'&&!document.querySelector('#guided .ring.rest')?tEnds:restEnds)-Date.now()")});}};return o;}};
+    app.ev("actx=null");l.fin=()=>{[w.AudioContext,w.webkitAudioContext]=de;app.ev("actx=null");};
+    l.vacia=()=>{l.length=0;l.despierta=0;};return l;}
+  const TIC=660,FINAL=[880,1175],tics=l=>l.filter(x=>x.f===TIC),notas=l=>l.map(x=>x.f);
+  /* un sosten de un lado, en su izquierdo */
+  function sosten(app,datos){app.w.toastFuera();app.reiniciarMemoria();app.sembrar(datos||{});
+    app.w.openRoutine("postura_movilidad");app.w.startRoutine("elevador_escapula");expect(app.ev("steps[stepi].side")).toBe("izq");}
+  const con=(sound,mas)=>Object.assign({rp_prefs:Object.assign({goal:"masa"},sound===undefined?{}:{sound:sound})},mas);
+  function callado(app,s,v){s.fin();delete app.w.navigator.vibrate;limpia(app);}
+
+  escenario("Sonido y vibración · a elección (HU-31)",F.vacio,()=>{
+    test("sin elegir nada (datos de v35), o con un valor raro, suena y vibra como siempre",app=>{
+      const s=altavoz(app),v=motor(app);
+      try{expect("sound" in F.dueno().rp_prefs).toBe(false);
+        for(const x of [undefined,"todo","otra cosa",null,7,{a:1},"toString"]){app.sembrar(con(x));s.vacia();v.length=0;
+          app.w.beep();expect(notas(s)).toEqual(FINAL);expect(s[0].en).toBeCloseTo(0,1);expect(s[1].en).toBeCloseTo(.42,1);expect(v).toEqual([DESC]);}
+        /* tambien sin rp_prefs */
+        app.sembrar({});s.vacia();app.w.beep();expect(notas(s)).toEqual(FINAL);
+      }finally{callado(app,s);}});
+    test("con «Nada» no se crea audio ni se llama al motor en toda la sesión; con «Solo vibración», vibra sin sonar",async app=>{
+      for(const x of ["nada","vibra"]){const s=altavoz(app),v=motor(app);
+        try{/* una serie que es record, su descanso y el final */
+          serie(app,con(x,{rp_logs:{press_banca_db:marca}}),40,8);app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+          for(const ms of [2900,1900,900,0])app.ev("restEnds=Date.now()+"+ms+";tickFn()");
+          /* un sosten: sus tics y el cambio de lado */
+          sosten(app,con(x));app.$("#startT").click();for(const ms of [2900,0])app.ev("tEnds=Date.now()+"+ms+";tickFn()");
+          expect(app.ev("steps[stepi].side")).toBe("der");app.w.beep();app.w.prime();
+          expect([x,s.length,s.creados]).toEqual([x,0,0]);expect(v).toEqual(x==="nada"?[]:[15,REC,DESC,200,DESC]);
+        }finally{callado(app,s);}}});
+    test("un descanso de 10 s da tres tics, a los 3, 2 y 1 s, y el final; el siguiente, otros tres",async app=>{
+      const s=altavoz(app);
+      try{serie(app,con(),20,8);
+        for(const seg of [10,4]){s.vacia();const i=app.ev("stepi");app.w.renderRest(seg);await app.hasta(()=>app.ev("stepi")===i+1,14000,"que acabe el descanso");
+          expect(notas(s)).toEqual([TIC,TIC,TIC].concat(FINAL));
+          /* cada uno en su segundo, y no mas tarde de un paso de la cuenta (con margen) */
+          tics(s).forEach((t,j)=>{const debe=(3-j)*1000;expect(t.r<=debe&&t.r>=debe-400).toBe(true);});}
+      }finally{callado(app,s);}});
+    test("los sostenes también cuentan: tres tics antes de acabar",async app=>{
+      const s=altavoz(app);
+      try{sosten(app,con());app.$("#startT").click();expect(tics(s)).toEqual([]);app.ev("tEnds=Date.now()+4100");
+        await app.hasta(()=>app.ev("steps[stepi].side")==="der",8000,"el lado derecho");
+        expect(tics(s)).toHaveLength(3);tics(s).forEach((t,j)=>{const debe=(3-j)*1000;expect(t.r<=debe&&t.r>=debe-400).toBe(true);});
+      }finally{callado(app,s);}});
+    test("si el teléfono duerme la página, la cuenta no suena doble ni atrasada",async app=>{
+      const s=altavoz(app),pon=ms=>app.ev("restEnds=Date.now()+"+ms+";tickFn()");
+      try{serie(app,con(),20,8);app.w.renderRest(60);
+        /* despierta a segundo y medio del final: el 3 y el 2 ya pasaron, y no suenan */
+        pon(1500);expect(s).toHaveLength(0);
+        /* al volver se recalcula varias veces seguidas: el 1 suena una */
+        pon(990);pon(985);app.doc.dispatchEvent(new app.w.Event("visibilitychange"));pon(700);expect(notas(s)).toEqual([TIC]);
+        /* despierta con el descanso acabado: el final, y ningun tic */
+        s.vacia();app.w.renderRest(60);const i=app.ev("stepi");pon(-5000);expect(notas(s)).toEqual(FINAL);expect(app.ev("stepi")).toBe(i+1);
+        /* el audio dormido no se guarda los tics para luego: se despierta, y suena el siguiente */
+        s.vacia();app.w.renderRest(60);s.ctx.state="suspended";pon(2950);expect(s).toHaveLength(0);expect(s.despierta).toBeGreaterThan(0);
+        s.ctx.state="running";pon(2800);expect(s).toHaveLength(0);pon(1950);expect(notas(s)).toEqual([TIC]);
+      }finally{callado(app,s);}});
+    test("al acabar el lado izquierdo suena el cambio, distinto del final, y el anillo dice «Cambia de lado» unos segundos",async app=>{
+      const s=altavoz(app),v=motor(app),rotulo=()=>app.texto("#guided .ring .val span");
+      try{sosten(app,con());const u=rotulo();expect(u).toBe("segundos");app.$("#startT").click();expect(rotulo()).toBe(u);
+        app.ev("tEnds=Date.now();tickFn()");expect([app.ev("steps[stepi].side"),app.ev("tId")!==null]).toEqual(["der",true]);
+        expect(s).toHaveLength(1);expect(FINAL.concat(TIC).indexOf(s[0].f)).toBe(-1);expect(v).toHaveLength(1);expect(JSON.stringify(v[0])).not.toBe(JSON.stringify(DESC));
+        expect(rotulo()).toBe("Cambia de lado");
+        app.ev("tEnds=Date.now()+(steps[stepi].seconds-2)*1000;tickFn()");expect(rotulo()).toBe("Cambia de lado");
+        app.ev("tEnds=Date.now()+(steps[stepi].seconds-6)*1000;tickFn()");expect(rotulo()).toBe(u);
+        /* el derecho acaba como cualquier cuenta */
+        s.vacia();v.length=0;app.ev("tEnds=Date.now();tickFn()");expect(notas(s)).toEqual(FINAL);expect(v).toEqual([DESC]);
+        /* y empezar por el derecho a mano no manda cambiar */
+        app.w.clearTimer();app.ev("stepi=steps.findIndex(x=>x.side==='der')");app.w.renderStep();app.$("#startT").click();expect(rotulo()).toBe(u);
+      }finally{callado(app,s);}});
+    test("«Cambia de lado» cabe dentro del anillo a 320 px y con la letra al 200 %",async app=>{
+      const s=altavoz(app),raiz=app.doc.documentElement.style;
+      try{for(const [ancho,pct] of [[400,100],[320,130],[320,145],[320,160],[320,200]]){app.frame.style.width=ancho+"px";raiz.fontSize=pct===100?"":pct+"%";
+          sosten(app,con());app.$("#startT").click();app.ev("tEnds=Date.now();tickFn()");await app.espera(30);
+          const t=app.$("#guided .ring .val span"),n=app.$("#guided .ring .val b"),a=app.$("#guided .ring svg").getBoundingClientRect(),g=app.doc.createRange();g.selectNodeContents(t);
+          expect(t.textContent).toBe("Cambia de lado");const cx=a.left+a.width/2,cy=a.top+a.height/2,R=a.width/2*(90-6.5)/100;
+          /* cada esquina de cada linea, dentro del trazo */
+          [...g.getClientRects()].forEach(r=>[r.left,r.right].forEach(x=>{const y=Math.max(Math.abs(r.top-cy),Math.abs(r.bottom-cy));
+            expect([ancho,pct,Math.hypot(x-cx,y)<=R+1]).toEqual([ancho,pct,true]);}));
+          expect(n.getBoundingClientRect().bottom<=t.getBoundingClientRect().top+1).toBe(true);}
+      }finally{app.frame.style.width="400px";raiz.fontSize="";callado(app,s);}});
+    test("en Ajustes, «Sonido y vibración» sale marcado sin haber elegido; lo que se elige queda guardado y no toca el resto",app=>{
+      const s=altavoz(app),v=motor(app),ops=()=>app.$$("#setSonido button"),marcado=()=>ops().filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent);
+      try{app.reiniciarMemoria();app.sembrar(F.dueno);const antes=app.leer("rp_prefs");tab(app,"settings");
+        expect(ops().map(b=>b.textContent)).toEqual(["Sonido y vibración","Solo vibración","Nada"]);expect(marcado()).toEqual(["Sonido y vibración"]);
+        expect(app.leer("rp_prefs")).toEqual(antes);
+        /* va en «Durante el entreno» */
+        const t=app.$$("#settings .grouptitle, #setSonido"),i=t.findIndex(e=>e.id==="setSonido");expect(t[i-1].textContent).toBe("Durante el entreno");
+        for(const [n,val] of [["Nada","nada"],["Solo vibración","vibra"],["Sonido y vibración","todo"]]){s.vacia();v.length=0;
+          ops().find(b=>b.textContent===n).click();expect(marcado()).toEqual([n]);expect(ops().filter(b=>b.classList.contains("on"))).toHaveLength(1);
+          expect(app.leer("rp_prefs")).toEqual(Object.assign({},antes,{sound:val}));
+          /* lo elegido se nota al momento */
+          expect([n,s.length>0,v.length>0]).toEqual([n,val==="todo",val!=="nada"]);}
+        /* sin motor de vibracion se dice */
+        expect(app.texto("#setSonido")).not.toContain("no deja que la app vibre");
+        Object.defineProperty(app.w.navigator,"vibrate",{configurable:true,value:undefined});app.w.renderSettings();expect(app.texto("#setSonido")).toContain("no deja que la app vibre");
+      }finally{callado(app,s);}});
+    test("con «Nada», el aviso de fin de descanso en otra app sale callado; si no, vibra como siempre",app=>{
+      const w=app.w,sn=w.showNotif,rp=w.remPermitido,l=[];
+      try{w.showNotif=(t,b,o)=>l.push([t,o]);w.remPermitido=()=>true;Object.defineProperty(app.doc,"hidden",{configurable:true,value:true});
+        for(const x of ["nada","vibra",undefined]){l.length=0;const d=con(x);d.rp_prefs.restNotify=true;app.sembrar(d);w.restDone();
+          expect(l).toHaveLength(1);expect(l[0][0]).toBe("Descanso terminado");expect(l[0][1].tag).toBe("rp-rest");
+          expect([x,!!l[0][1].silent,"vibrate" in l[0][1]]).toEqual([x,x==="nada",x!=="nada"]);}
+      }finally{delete app.doc.hidden;w.showNotif=sn;w.remPermitido=rp;limpia(app);}});
   });
 })();
