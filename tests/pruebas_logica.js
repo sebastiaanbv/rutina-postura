@@ -366,13 +366,13 @@
       limpio(app,{rp_inc:{jalon_pecho:5}});app.ev("curRoutine='gym_tiron'");
       expect(app.w.warmupHTML("jalon_pecho",60)).toContain("1×10 con 30 kg · 1×5 con 40 kg");
       app.sembrar({rp_inc:{jalon_pecho:4.5}});
-      expect(app.w.warmupHTML("jalon_pecho",60)).toContain("1×10 con 27 kg · 1×5 con 40.5 kg");
+      expect(app.w.warmupHTML("jalon_pecho",60)).toContain("1×10 con 27 kg · 1×5 con 40,5 kg");
       /* nunca por debajo de una placa */
       app.sembrar({rp_inc:{jalon_pecho:10}});
       expect(app.w.warmupHTML("jalon_pecho",12)).toContain("1×10 con 10 kg · 1×5 con 10 kg");
       /* sin salto, como en v35 */
       app.sembrar({});
-      expect(app.w.warmupHTML("jalon_pecho",60)).toContain("1×10 con 30 kg · 1×5 con 42.5 kg");
+      expect(app.w.warmupHTML("jalon_pecho",60)).toContain("1×10 con 30 kg · 1×5 con 42,5 kg");
       app.reiniciarMemoria();});
     test("warmupHTML: si el peso de hoy no pasa de una placa no hay aproximacion (nunca mas pesada que la serie)",app=>{
       limpio(app,{rp_inc:{jalon_pecho:10}});app.ev("curRoutine='gym_tiron'");
@@ -2523,9 +2523,10 @@
        propio Salir; y el foco va al aviso, no se queda en BODY */
     test("el aviso tiene su Salir: deja la sesión abierta y 'Continuar' lleva a lo que falta",async app=>{
       const l=empezarPorElCuarto(app);hastaElFinal(app);
-      const antes=app.leer("rp_history").length,x=app.$('#guided .icbtn[aria-label="Salir"]');
+      /* HU-66: con la palabra «Salir» a la vista, y un boton de verdad */
+      const antes=app.leer("rp_history").length,x=app.$('#guided .gtop .gsalir');
       expect(!!x).toBe(true);
-      expect([x.getAttribute("role"),x.getAttribute("tabindex")]).toEqual(["button","0"]);
+      expect([x.tagName,x.textContent.trim()]).toEqual(["BUTTON","Salir"]);
       expect(app.doc.activeElement).toBe(app.$("#guided h2"));
       x.click();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
       expect(app.leer("rp_history").length).toBe(antes);
@@ -2598,13 +2599,15 @@
       /* el anillo se queda en lo hecho */
       expect(app.$("#guided .hero").getAttribute("style")).toContain("--fin:");
       app.reiniciarMemoria();});
-    test("un ejercicio saltado con 'Saltar ejercicio' no sale como pendiente ni cuenta como hecho",app=>{
+    test("un ejercicio saltado con 'Saltar ejercicio' no sale como pendiente ni cuenta como hecho",async app=>{
       const l=empezarPorElCuarto(app);avanzarHasta(app,"press_banca_db");
       app.$("#guided .skip").click();
       expect(app.ev("steps[stepi].id")).not.toBe("press_banca_db");
       expect(app.leer("rp_session").saltados).toEqual(["press_banca_db"]);
       hastaElFinal(app);
       expect(enAviso(app)).toEqual(l.slice(0,3));
+      /* el toque siguiente, ya fuera de la guarda de toque doble (HU-66) */
+      await app.espera(350);
       app.$("#guided .gbtn.sec").click();
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 10 de 14 ejercicios");
       const h=app.leer("rp_history")[0];
@@ -2674,7 +2677,7 @@
          "Guardada · X de Y", nunca "Completada": aqui solo se hizo el pecho */
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 1 de 14 ejercicios");
       expect(app.$$("#guided .doneprs .r .k").map(k=>k.textContent)).toEqual(tipos);
-      expect(app.texto("#guided .doneprs")).toContain("32.5 kg × 6");
+      expect(app.texto("#guided .doneprs")).toContain("32,5 kg × 6");
       expect(app.leer("rp_history")[0].pr.map(p=>[p.i,p.kind])).toEqual([[0,tipos[0]],[1,tipos[1]],[2,tipos[2]]]);
       app.reiniciarMemoria();});
     test("borrar la serie record (delSet) quita su record de la sesión y de la pantalla de fin",async app=>{limpio(app,base());
@@ -2723,7 +2726,7 @@
       /* 32.5 x 8: nuevo maximo de e1RM */
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
       expect(app.leer("rp_session").pr.map(p=>p.lvl)).toEqual([1,2]);
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32.5 kg × 8");
+      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg × 8");
       await app.espera(400);
       app.reiniciarMemoria();});
     /* el nivel se mide contra lo mismo que la etiqueta: historial y las
@@ -2732,7 +2735,7 @@
     test("una serie ligera tras otra fuerte que bate el historial es nivel 1, sin aviso flotante",async app=>{limpio(app,base());
       app.w.openRoutine("gym_empuje");app.w.startRoutine(PECHO);
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32.5 kg × 8");
+      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg × 8");
       await app.espera(400);app.w.skipRest();
       sinAviso(app);app.ev("curW=30;curReps=10");app.w.logSet();
       const lvls=()=>app.leer("rp_session").pr.map(p=>[p.w,p.reps,p.i,p.lvl,p.kind]);

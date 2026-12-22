@@ -86,9 +86,20 @@ semanales, 10 adaptaciones de sesión y 10 conversaciones de técnica.
 
 | Modelo | Costo al mes (uso previsto) | Peor caso (todas las respuestas al máximo) | % de los $100 |
 |---|---:|---:|---:|
-| **Opus 5.5** (por defecto) | **$3,19** | ≈ $9,50 | 3,2 % |
-| Sonnet 5.5 | $1,60 | ≈ $4,75 | 1,6 % |
+| **Opus 5.6** (por defecto) | **$3,19** | ≈ $9,50 | 3,2 % |
+| Sonnet 5.6 | $1,60 | ≈ $4,75 | 1,6 % |
 | Haiku 5.5 | $0,08 | $0,24 | 0,1 % |
+
+*Actualizado en HU-06a (diciembre de 2026):* la app usa Opus 5.6 y Sonnet 5.6, que sucedieron a los
+5.5 con el mismo precio, así que estas cuentas no cambian. Haiku sigue en 5.5. Donde el resto del
+documento dice Opus 5.5 o Sonnet 5.5, vale igual para los 5.6. El dictado de series (HU-06i) cuesta,
+con Opus 5.6 a esfuerzo `low`, del orden de un céntimo por dictado; su peor caso (8.000 de salida,
+unos 2.500 de entrada con la lista y el esquema) es de unos $0,17. Los validadores de mismo músculo,
+equipo disponible y número de series no tienen uso en el dictado: se escriben con la primera
+historia que proponga cambios de ejercicio o de series. Con ella vuelven también «No proponer»
+(la fila de Ajustes que elegía ejercicios a evitar) y el filtro de lo que tiene molestias
+repetidas, que se quitaron porque registrar lo ya hecho no debe impedirlo. Lo que alguien hubiera
+guardado en `rp_prefs.evitar` sigue en sus datos y en la copia: nada lo borra.
 
 Para gastar los $100 con Opus 5.5 habría que usar el asistente unas **31 veces más** de lo previsto.
 Aun así, el gasto se limita por tres lados: un tope por llamada (tamaño máximo de respuesta), un
@@ -310,10 +321,29 @@ sha256sum anthropic-sdk-X.Y.Z.js
 
 - Se copia a `vendor/anthropic-sdk-X.Y.Z.js` (extensión `.js`, que GitHub Pages sirve como
   JavaScript; un módulo con tipo MIME equivocado no carga).
-- El comentario de licencia (MIT) queda dentro del archivo.
+- El comentario de licencia queda dentro del archivo. *Corrección de HU-06a:* desde la 1.0.0 el
+  SDK es Apache-2.0, no MIT, y esbuild no conservó ningún comentario de licencia del paquete; el
+  archivo abre con una cabecera que nombra el SDK y lo que lleva dentro, y los textos completos van
+  en `vendor/LICENCIAS-anthropic-sdk-1.24.0.txt`.
 - La versión, la huella SHA-256 y el tamaño se anotan en este documento al implementarlo
   (HU-06a). Actualizar es crear un archivo con la versión nueva en el nombre y borrar el viejo.
 - Se revisa una vez por trimestre si hay versión nueva con correcciones de seguridad.
+
+**Empaquetado en HU-06a (22 de diciembre de 2026).** `@anthropic-ai/sdk` **1.24.0** (la más reciente
+ese día), con esbuild 0.28.2 y los mismos parámetros de arriba:
+
+| | |
+|---|---|
+| Archivo | `vendor/anthropic-sdk-1.24.0.js` |
+| Tamaño | 460.661 bytes (≈ 99 KB comprimido con gzip) |
+| SHA-256 | `7a3bdacd4f1616bed5195cb7a2921611322c5df54195ab737548da9fb2a4bed8` |
+| Dentro | el SDK (Apache-2.0), `@opentelemetry/api` 1.10.0 (Apache-2.0), `standardwebhooks` 1.3.0 (MIT), `@stablelib/base64` 1.0.1 (MIT) y `fast-sha256` 1.3.0 (Unlicense) |
+
+Comprobado sin red: el SDK 1.24.0 manda la clave como `Authorization: Bearer` (no en `x-api-key`),
+añade `anthropic-dangerous-direct-browser-access: true` con `dangerouslyAllowBrowser`, pone
+`fallbacks` en el cuerpo y `betas` en la cabecera `anthropic-beta`, y sus clases de error son las de
+la sección 8.4 (`APIConnectionError` y `APIUserAbortError` heredan de `APIError`). Lo fija la prueba
+«con el SDK de verdad y un fetch de mentira» de `tests/pruebas_asistente.js`.
 
 ### 8.3 Sin conexión
 
@@ -336,14 +366,14 @@ Una sola función hace todas las llamadas. Así los detalles de la API (modelo, 
 
 ```js
 /* ==== [S-IA] ASISTENTE ==================================================== */
-const IA_SDK = "vendor/anthropic-sdk-X.Y.Z.js";
+const IA_SDK = "vendor/anthropic-sdk-1.24.0.js";
 /* precios en $ por millón de tokens (referencia oficial, octubre de 2026) */
 const IA_MODELOS = {
-  "claude-opus-5-5":   {nombre:"Opus 5.5",   in:4,    out:20,   lee:0.20, escribe:5,     respaldo:true},
-  "claude-sonnet-5-5": {nombre:"Sonnet 5.5", in:2,    out:10,   lee:0.20, escribe:2.5,   respaldo:true},
+  "claude-opus-5-6":   {nombre:"Opus 5.6",   in:4,    out:20,   lee:0.20, escribe:5,     respaldo:true},
+  "claude-sonnet-5-6": {nombre:"Sonnet 5.6", in:2,    out:10,   lee:0.10, escribe:2.5,   respaldo:true},
   "claude-haiku-5-5":  {nombre:"Haiku 5.5",  in:0.10, out:0.50, lee:0.01, escribe:0.125, respaldo:false}
 };
-const IA_DEFECTO = "claude-opus-5-5";
+const IA_DEFECTO = "claude-opus-5-6";
 
 let iaSDK = null;
 async function iaCliente(){
@@ -1032,12 +1062,14 @@ Tareas:
 
 ## Apéndice A · Datos de la API usados
 
-Referencia oficial, octubre de 2026.
+Referencia oficial, octubre de 2026; modelos 5.6 añadidos en HU-06a (diciembre de 2026).
 
 | Modelo | Id | Entrada / salida por millón | Notas |
 |---|---|---|---|
 | Claude Opus 5.5 | `claude-opus-5-5` | $4 / $20 | Lectura de caché $0,20; escritura de caché (5 min) $5. Razonamiento siempre activo, controlado con `output_config.effort` (`low`, `medium`, `high`, `xhigh`, `max`; por defecto `medium`). Respaldo del servidor recomendado. |
-| Claude Sonnet 5.5 | `claude-sonnet-5-5` | $2 / $10 | Lectura de caché $0,20. Esfuerzo por defecto `high`. Respaldo del servidor disponible. |
+| Claude Sonnet 5.5 | `claude-sonnet-5-5` | $2 / $10 | Lectura de caché $0,10 (0,05 × entrada; aquí decía $0,20 por error). Esfuerzo por defecto `high`. Respaldo del servidor disponible. |
+| **Claude Opus 5.6** (el de la app) | `claude-opus-5-6` | $4 / $20 | Lo mismo que Opus 5.5. Exige guardar los datos 30 días (lo dice el consentimiento). Con salida estructurada puede terminar en `stop_reason: "schema_enforcement_failed"`, que se trata como respuesta no válida. |
+| **Claude Sonnet 5.6** | `claude-sonnet-5-6` | $2 / $10 | Lectura de caché $0,10. Esfuerzo por defecto `medium`. Mismo `schema_enforcement_failed` que Opus 5.6. |
 | Claude Haiku 5.5 | `claude-haiku-5-5` | $0,10 / $0,50 | Con prompts de hasta 100.000 tokens. Lectura de caché 0,1 × entrada. Sin respaldo del servidor. |
 
 - Los tres con 1 millón de tokens de contexto, salidas estructuradas (`output_config.format`) y un

@@ -29,6 +29,9 @@
   /* La cifra mas larga que puede tener el peso: la que la fila de steppers
      deja caber siempre, sea cual sea el peso de ahora, tambien en el campo */
   const LARGA="142.5";
+  /* lo que se teclea va con punto (un campo numerico); la cifra se pinta con
+     coma decimal (HU-66) */
+  const coma=v=>String(v).replace(".",",");
 
   /* Recortes con "…" que el diseño decide: el riel de la semana (el nombre
      entero esta a un toque, en la hoja del plan) y el titulo de una hoja.
@@ -117,6 +120,33 @@
 
   /* Recorre las pantallas principales como lo haria la persona y devuelve los
      problemas de cada una. Deja los datos y la memoria como estaban. */
+  /* el asistente (HU-06a, HU-06b, HU-06i) encendido con una clave de mentira y
+     un cliente falso, sin red: Ajustes y la hoja de dictar con
+     un aviso, revisando (con la linea de consulta y "No entendi") y eligiendo
+     otro ejercicio. Los datos vuelven como estaban con el finally de recorrido */
+  async function asistente(app,o,mira){
+    localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
+    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:1,fecha:"2026-12-01"}}));
+    const perm=app.w.iaCandidatos(o.rutina),med=id=>app.w.iaMedida(id);
+    const S=(id,x)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},x);
+    const series=[perm.find(id=>med(id)==="peso"),perm.find(id=>med(id)==="reps"),perm.find(id=>med(id)==="tiempo")].filter(Boolean)
+      .map(id=>S(id,med(id)==="peso"?{peso_kg:142.5,reps:12,rir:3}:med(id)==="reps"?{reps:15}:{segundos:45}));
+    let n=0;const crea=async()=>(++n===1)?{content:[],stop_reason:"refusal",usage:{input_tokens:1,output_tokens:1}}
+      :{content:[{type:"text",text:JSON.stringify({series:series,no_entendi:["y después unos estiramientos largos de espalda y de cuello"]})}],
+        stop_reason:"end_turn",usage:{input_tokens:1,output_tokens:1}};
+    app.w.__iaFalsa={Anthropic:{},cliente:{messages:{create:crea},beta:{messages:{create:crea}}}};
+    try{
+      tab(app,"settings");await mira("Ajustes, con el asistente");
+      app.w.openRoutine(o.rutina);expect(!!app.$("#iaDictarBox button")).toBe(true);await mira("Rutina, con el asistente");
+      app.w.iaDictarAbrir();const t=app.$("#iaTexto");
+      t.value="press de banca, tres series de 10 con 40 kilos, en la última podía hacer 1 más, y me molesta un poco el hombro derecho";
+      t.dispatchEvent(new app.w.Event("input"));await mira("Hoja de dictar","#iaov .ovcard");
+      const responde=async()=>{app.w.iaEnviar();await app.hasta(()=>app.ev("iaD&&iaD.fase")!=="pensando",3000,"la respuesta");};
+      await responde();expect(app.texto("#iaBody .caveatbox")).toContain("no procesó");await mira("Hoja de dictar, con un aviso","#iaov .ovcard");
+      await responde();expect(app.$$("#iaBody .iafila").length).toBe(series.length);await mira("Hoja de dictar, revisando","#iaov .ovcard");
+      app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
+    }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
+
   async function recorrido(app,o){
     const p=[],mira=async(que,sel)=>{await app.espera(40);const r=sel?app.$(sel):app.$(".view.active");
       if(!r)throw new Error("no se ve "+que);revisar(app,r).forEach(x=>p.push(que+" · "+x));};
@@ -130,8 +160,13 @@
       await mira("Primera vez","#bienvenida");
       app.w.bvElige("goal","salud");app.w.bvElige("material","casa");app.$("#bvPesos").value="1.25 2.5 3.75 5";
       await mira("Primera vez, en casa","#bienvenida");
-      app.sembrar({__crudo:datos});tab(app,"home");
-      app.w.openRoutine(o.rutina);await mira("Rutina");
+      /* HU-66: la pista de la primera sesion guiada, bajo la barra */
+      app.$("#bienvenida").classList.remove("show");app.w.openRoutine(o.rutina);app.w.startRoutine(o.cargado);
+      expect(!!app.$("#guided .gpista")).toBe(true);await mira("Guiado, primera vez");
+      app.sembrar({__crudo:datos});app.reiniciarMemoria();
+      /* el recorrido entra en la serie 1: sin las que el juego trae hechas hoy de ese ejercicio */
+      const ses=app.leer("rp_session");if(ses&&ses.log&&ses.log[o.cargado]){delete ses.log[o.cargado];localStorage.setItem("rp_session",JSON.stringify(ses));}
+      tab(app,"home");app.w.openRoutine(o.rutina);await mira("Rutina");
       app.w.startRoutine(o.cargado);expect(app.ev("steps[stepi].id")).toBe(o.cargado);await mira("Guiado");
       /* el campo ocupa el sitio de la cifra: la mas larga que puede tener
          el peso cabe entera; una mas larga se desplaza dentro (lo mira el
@@ -140,20 +175,33 @@
       await mira("Guiado, escribiendo el peso");app.w.renderStep();
       app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await mira("Descanso");
+      /* HU-66: la flecha en el descanso vuelve a esa serie, para corregirla */
+      app.w.guidedBack();expect(!!app.$("#guided .last.corrige")).toBe(true);await mira("Guiado, corrigiendo con la flecha");
+      app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       app.w.toast(app.w.ic("trophy","sm")+" Récord en Prensa inclinada: <b>142.5 kg × 12</b>");await mira("Aviso flotante","#toast");
       app.w.skipRest();await mira("Guiado, segunda serie");
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();
       expect(app.$$("#guided .setin").length).toBeGreaterThan(0);await mira("Guiado, corrigiendo una serie");
-      app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");app.$("#finov").classList.remove("show");
+      app.w.renderStep(true);app.w.editExNote(o.cargado);await mira("Nota fija","#planov .ovcard");app.$("#planov").classList.remove("show");
+      /* HU-65: «Lo que queda» desde el contador, y descartar con su confirmacion */
+      app.$("#guided .gcount").click();await mira("Lo que queda","#planov .ovcard");app.$("#planov").classList.remove("show");
+      app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");
+      app.w.pideDescartar();await mira("Hoja de finalizar, descartar","#finov .ovcard");app.$("#finov").classList.remove("show");
       app.w.finish();await mira("Fin de la rutina");
       tab(app,"history");
       const h=app.leer("rp_history");
       if(h&&h.length){const d=h[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
         const s=app.$("#histBody .dayblock .hitem");if(s)s.click();}
       await mira("Calendario");
+      app.w.calPick(app.w.today());app.w.openCalLog();await mira("Hoja de registrar rutina","#planov .ovcard");
+      app.w.calLogPick("cuello_rostro");await mira("Aviso de rutina registrada","#toast");app.w.calLogDeshace();
       tab(app,"progress");const pes=app.$("#progBody details.bwlist");if(pes)pes.open=true;await mira("Progreso");
       tab(app,"settings");await mira("Ajustes");
+      await asistente(app,o,mira);
       tab(app,"home");app.w.openPlan(0);await mira("Hoja del plan","#planov .ovcard");app.$("#planov").classList.remove("show");
+      app.w.openHoy();await mira("Hoja de otra rutina hoy","#planov .ovcard");app.$("#planov").classList.remove("show");
+      app.ev('copia={rp_history:"[]"}');app.w.openImport("2019-09-28T12:00:00.000Z");await mira("Hoja de importar","#planov .ovcard");app.$("#planov").classList.remove("show");
+      app.w.toast(app.w.ic("checkc","sm")+" Copia lista: mi-rutina-2026-10-28.json");await mira("Aviso de copia lista","#toast");
       app.w.openRoutine(o.rutina);app.w.openAddEx(o.rutina);await mira("Hoja de agregar ejercicio","#swapov .ovcard");
       app.w.openCustomForm(o.rutina);await mira("Ejercicio propio","#swapov .ovcard");app.$("#swapov").classList.remove("show");
     }finally{app.sembrar(o.semilla);app.reiniciarMemoria();tab(app,"home");}
@@ -352,7 +400,7 @@
       try{for(const ancho of [320,360,375,390,412,430])for(const pct of [100,115,130]){
           await telefono(app,ancho,pct);let primera=null;
           for(const v of ["7.5","57.5","142.5"]){const que=ancho+" px al "+pct+" % con «"+v+"»";
-            escribePeso(app,v);expect(app.texto("#lw")).toBe(v);
+            escribePeso(app,v);expect(app.texto("#lw")).toBe(coma(v));
             const c=steppers(app,que);fallos.push(...c.out);vistas++;
             if(!primera)primera=forma(app);
             else if(!misma(forma(app),primera))fallos.push(que+": la fila no tiene la misma forma que con «7.5»");
@@ -392,7 +440,7 @@
           if(!misma(forma(app),antes))fallos.push(que+": la fila cambia de forma al escribir «"+v+"»");
           if(!(i.scrollWidth>i.clientWidth))fallos.push(que+": «"+v+"» no se desplaza dentro del campo");
           i.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Enter"}));
-          expect(app.texto("#lw")).toBe(v);
+          expect(app.texto("#lw")).toBe(coma(v));
           if(!misma(forma(app),antes))fallos.push(que+": la fila cambia de forma con «"+v+"»");}}
       finally{deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}
       expect(formas).toContain("430/100:entre");
@@ -461,7 +509,7 @@
             if(s.length!==1||s[0].reps!==11)fallos.push(que+": 11 reps y «Registrar serie»: "+(s.length?"registro "+s[0].reps+" reps":"no se registro"));
             empieza();escribePeso(app,"97.5");let b=mas("w");app.w.editNum("w");app.$("#numin").value="100";
             await toca(app,b,modo);toques++;
-            if(app.ev("curW")!==102.5||app.texto("#lw")!=="102.5")fallos.push(que+": de 97.5 a 100 y +: queda en "+app.texto("#lw"));
+            if(app.ev("curW")!==102.5||app.texto("#lw")!=="102,5")fallos.push(que+": de 97.5 a 100 y +: queda en "+app.texto("#lw"));
             empieza();b=mas("r");app.w.editNum("r");app.$("#numin").value="11";
             await toca(app,b,modo);toques++;
             if(app.ev("curReps")!==12)fallos.push(que+": 11 reps y +: quedan "+app.texto("#lr"));}}
@@ -504,7 +552,7 @@
       try{expect(app.texto("#lw")).toBe("140");
         for(const [ancho,pct] of [[375,100],[412,115],[430,130]]){
           await telefono(app,ancho,pct);const que=ancho+" px al "+pct+" %",antes=mas();
-          app.w.adjW(2.5);expect(app.texto("#lw")).toBe("142.5");
+          app.w.adjW(2.5);expect(app.texto("#lw")).toBe("142,5");
           const r=steppers(app,que);expect(r.out).toEqual([]);expect(r.encima).toBe(true);
           expect(mas()).toEqual(antes);
           app.w.adjW(2.5);expect(app.texto("#lw")).toBe("145");expect(mas()).toEqual(antes);
@@ -549,7 +597,7 @@
           await telefono(app,ancho,pct);const que=ancho+" px al "+pct+" %";
           escribePeso(app,"0");reps("1");const base=forma(app);
           const mira=(como,esperado)=>{vistas++;
-            if(esperado!=null&&app.texto(como[0]==="r"?"#lr":"#lw")!==esperado)fallos.push(que+", "+como+": la cifra es «"+app.texto(como[0]==="r"?"#lr":"#lw")+"» y no «"+esperado+"»");
+            if(esperado!=null&&app.texto(como[0]==="r"?"#lr":"#lw")!==coma(esperado))fallos.push(que+", "+como+": la cifra es «"+app.texto(como[0]==="r"?"#lr":"#lw")+"» y no «"+coma(esperado)+"»");
             if(!misma(forma(app),base))fallos.push(que+", "+como+": la fila cambia de forma");};
           for(const v of ["0","5","7.5","10","57.5","97.5","100","142.5","999.5"]){escribePeso(app,v);mira("peso "+v,v);}
           for(const v of ["1","9","10","99","100"]){reps(v);mira("reps "+v,v);}
@@ -593,7 +641,7 @@
               if(Math.abs(d.left-b.left)>.5||Math.abs(d.top-b.top)>.5)fallos.push(que+": el boton se mueve "+(d.left-b.left).toFixed(1)+", "+(d.top-b.top).toFixed(1)+" px tras el primer toque");
               await tocaEn(app,x,y,modo);toques++;
               if(app.$("#numin"))fallos.push(que+": el segundo toque abre el campo");
-              if(app.texto("#l"+k)!==fin)fallos.push(que+": queda en «"+app.texto("#l"+k)+"» y no en «"+fin+"»");}}}
+              if(app.texto("#l"+k)!==coma(fin))fallos.push(que+": queda en «"+app.texto("#l"+k)+"» y no en «"+coma(fin)+"»");}}}
         finally{deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}
         expect(toques).toBe(12*7*2);
         expect(fallos).toEqual([]);});}

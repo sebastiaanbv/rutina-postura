@@ -22,6 +22,8 @@
    rp_bw       [{date,kg}]   rp_medidas [{date,cintura,brazo,pecho,muslo,cadera}]
    rp_streak   {count,best,last,total}   rp_weekgoal {lunes:meta}   rp_rem {enabled,times}
    rp_theme    "auto"|"light"|"dark"   rp_lastexport "AAAA-MM-DD"
+   rp_hoy      {date,key} (Sprint 3) la rutina elegida solo para ese dia. Los juegos
+               de datos no lo traen, como un telefono de antes.
    rp_schema   n (v36). Los juegos de datos no lo traen, como un telefono de
                v35: la app lo escribe al arrancar. */
 var Fixtures=(function(){
@@ -212,6 +214,14 @@ var Fixtures=(function(){
     D.rp_checks={[fecha(0)]:{gym_empuje:{caminadora:true,circulos_brazos:true,press_banca_db:true}}};
     return D;}
 
-  return {vacio:()=>({}),dueno:dueno,madre:madre,dosAnos:dosAnos,sinCerrar:sinCerrar,cambioHora:cambioHora,
+  /* cualquier juego con lo de hoy puesto, caiga en el dia de la semana que
+     caiga (HU-64): sin sesion abierta, plan (rutina, "rest" o null) en el dia
+     de hoy del riel y, con hecha:[key,nombre], una rutina ya terminada hoy */
+  function conHoy(D,o){delete D.rp_session;delete D.rp_checks;
+    if("plan" in o){D.rp_plan=(D.rp_plan||[null,null,null,null,null,null,null]).slice();D.rp_plan[(new Date().getDay()+6)%7]=o.plan;}
+    if(o.hecha)D.rp_history.unshift(entrada(o.hecha[0],o.hecha[1],new Date(inicio(40)),{sets:0,vol:0,exDone:5,exTotal:5,dur:30,ids:[]}));
+    return D;}
+
+  return {vacio:()=>({}),conHoy:conHoy,dueno:dueno,madre:madre,dosAnos:dosAnos,sinCerrar:sinCerrar,cambioHora:cambioHora,
     aMedias:aMedias,fecha:fecha,momento:momento,inicio:inicio,ds:ds};
 })();

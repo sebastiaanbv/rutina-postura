@@ -17,13 +17,13 @@ Antes cada rutina, cada ejercicio y cada estadística era su propia tarjeta con 
 En Inicio manda la tarjeta de hoy. En una rutina, el siguiente ejercicio sin hacer. Durante la serie, los controles de peso y reps. Todo lo demás baja de tono deliberadamente. Si dos cosas destacan, ninguna destaca.
 
 **3 · El color significa algo o no se usa.**
-Verde es acción y progreso confirmado. Ámbar es logro y energía. Azul es información. Naranja es descanso. Morado es carga. Rojo es destructivo. Un color que aparece "porque queda bien" rompe el sistema entero: en cuanto el ámbar sale en cinco sitios, deja de querer decir "récord".
+Cobalto es acción, progreso confirmado e información. Ámbar es logro, energía y descanso. Morado es carga. Rojo es destructivo. Un color que aparece "porque queda bien" rompe el sistema entero: en cuanto el ámbar sale en cinco sitios, deja de querer decir "récord".
 
 **4 · La densidad es una función, no un defecto.**
 En el gimnasio hace falta ver muchos ejercicios sin desplazar. La respuesta a "está muy cargado" es agrupar y jerarquizar, no añadir aire. Lo que sí se puede hacer es que lo terminado ocupe menos.
 
 **5 · El avance se ve sin leer.**
-Un anillo que se rellena, una fila que encoge, un carril que se pone verde. Si para saber cómo vas hay que leer un número, el diseño no está haciendo su trabajo.
+Un anillo que se rellena, una fila que encoge, un carril que se pone cobalto. Si para saber cómo vas hay que leer un número, el diseño no está haciendo su trabajo.
 
 ---
 
@@ -36,7 +36,7 @@ Cada color con significado tiene **dos tonos que no son intercambiables**:
 - `--x` es el **relleno**: lleva texto claro encima.
 - `--x-ink` es el **texto**: va sobre fondo claro o sobre `--x-tint`.
 
-Con un solo tono siempre falla uno de los dos lados. El verde de marca sobre blanco da 3,4:1 (insuficiente); oscurecerlo hasta que el texto pase deja el botón demasiado apagado. Por eso son dos.
+Con un solo tono siempre falla uno de los dos lados. El cobalto de los botones pasa sobre blanco (5,2:1) pero no sobre su propio tinte (4,2:1), y el ámbar no pasa ni sobre blanco (3,0:1); oscurecerlos hasta que el texto pase deja el botón demasiado apagado. Por eso son dos.
 
 | Rol | Relleno | Texto | Tinte | Significado |
 |---|---|---|---|---|
@@ -73,13 +73,15 @@ la estructura de bloques.
 
 `--bg` página · `--card` tarjeta · `--card2` tarjeta destacada · `--sunk` caja hundida (dentro de una tarjeta) · `--line` separador · `--line2` separador fuerte.
 
-`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio, el índice de fuerza en Progreso. Su acento es `--hero-accent`, un verde claro que solo existe para ir sobre ella. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
+`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio y, en Progreso, el primer bloque (el índice de fuerza en masa, la semana en salud). Su acento es `--hero-accent`, un celeste que solo existe para ir sobre ella. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
 
 ### Familias de rutina
 
-Cada rutina tiene `cls` (`p` postura · `n` cuello · `g` fuerza) y de ahí sale su color, en el azulejo del icono de Inicio, el calendario y la hoja del plan. **El color de familia nunca tiñe la pantalla entera**: es una marca de identidad, no un tema.
+Cada rutina tiene `cls` (`p` postura · `n` cuello · `g` fuerza) y de ahí sale su color: `p` y `n` son el mismo cobalto y `g` es el morado `--load`. **Son tres clases y dos colores**, así que la leyenda del calendario tiene dos entradas, «Postura y cuello · Fuerza», y un día con postura y cuello lleva un solo punto (HU-69). El color sale en el azulejo del icono de Inicio, el calendario y la hoja del plan. **El color de familia nunca tiñe la pantalla entera**: es una marca de identidad, no un tema.
 
-Hay **cuatro grupos en `GROUPS` pero tres colores**, y es a propósito. En v26 entró un cuarto grupo —«Casa (3 días · 30 min)», tres sesiones de treinta minutos con mancuernas, banda y tapete— y reutiliza `cls:"g"`: lo que marca el morado `--load` es **que la sesión lleva carga**, no el edificio donde se hace. Por eso el mismo v26 renombró las siete cadenas que decían «gimnasio» en el calendario, el resumen del mes, el mapa de calor y Ajustes: ahora dicen «fuerza». Inventar un cuarto color habría costado tres tokens por dos temas, seis reglas CSS, un cuarto ítem en una leyenda que ya va a 11 px, y volver a verificar contraste (§10) sobre el único hueco libre del palette, que es `--energy` y está reservado a racha y récord.
+Hay **cuatro grupos en `GROUPS` pero dos colores**, y es a propósito. En v26 entró un cuarto grupo —«Casa (3 días · 30 min)», tres sesiones de treinta minutos con mancuernas, banda y tapete— y reutiliza `cls:"g"`: lo que marca el morado `--load` es **que la sesión lleva carga**, no el edificio donde se hace. Por eso el mismo v26 renombró las siete cadenas que decían «gimnasio» en el calendario, el resumen del mes, el mapa de calor y Ajustes: ahora dicen «fuerza». Inventar otro color habría costado tres tokens por dos temas, seis reglas CSS, otro ítem en una leyenda que ya va a 11 px, y volver a verificar contraste (§10) sobre el único hueco libre del palette, que es `--energy` y está reservado a racha y récord.
+
+**La excepción es «Casa — Equilibrio»**: lleva `cls:"g"` y sale en morado aunque casi todo en ella va sin carga. Es la tercera sesión del programa de fuerza de casa y cuenta para la meta de la semana (`GYMKEYS`), y ahí el color tiene que decir lo mismo que la cuenta: en cobalto, una semana de casa completa parecería tener dos sesiones de fuerza y no tres.
 
 ### Tema oscuro
 
@@ -163,7 +165,7 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 **Radios:** `--r-sm` 12 · `--r-md` 16 · `--r-lg` 20 · `--r-xl` 24 · `--r-pill` 999. Las tarjetas van a `--r-lg`, las cajas internas a `--r-sm`, las superficies protagonistas a `--r-xl`.
 
-**Elevación:** una sola sombra, `--sh-card`. Los botones primarios llevan `--sh-raised`, que es verde y solo ellos. En tema oscuro las tarjetas cambian la sombra por un borde de 1 px, porque una sombra sobre fondo oscuro no se ve.
+**Elevación:** una sola sombra, `--sh-card`. Los botones primarios llevan `--sh-raised`, que es cobalto y solo ellos. En tema oscuro las tarjetas cambian la sombra por un borde de 1 px, porque una sombra sobre fondo oscuro no se ve.
 
 ---
 
@@ -195,6 +197,8 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 **Botones.** Como máximo **uno primario por pantalla**. El resto son secundarios (`.sec`, fondo de tarjeta con borde) o apagados (`.gbtn.fin`, `.skip`). Todas las clases de botón comparten base; las variantes solo cambian color y altura.
 
 **Listas.** Filas dentro de una tarjeta, separadas por `border-top:1px solid var(--line)`, sin separador en la primera. Nunca N tarjetas seguidas.
+
+**Hojas** (`#planov`, `#swapov`) — suben desde abajo y se cierran con la × de arriba, con atrás y con **«Cerrar»** al final (HU-69): un botón secundario de 54 px pegado al borde de abajo (`.ovpie`), a alcance del pulgar aunque la lista sea larga. Está en la hoja, no en cada lista, así que lo lleva todo lo que se abre en ellas; la que ya trae un botón secundario de salida («Volver», «Listo») no lleva otro; la de conflicto sí, porque su secundario guarda (`.hace`). No hay gestos ocultos: ninguna se cierra deslizando sin que un botón lo diga.
 
 **Anillo de avance** (`ringSVG`) — el motivo geométrico de la app. Se usa en el temporizador, en la cabecera de la rutina y podrá usarse en Progreso. Transición de 0,45 s sobre `stroke-dashoffset`.
 
@@ -229,11 +233,19 @@ guardia no depende de la animación.
 ## 8. Pantallas
 
 ### Inicio
-Manda la **tarjeta de hoy**: superficie oscura, título a 30 px, icono de la familia y una sola acción a ancho completo. Debajo, en tono descendente: la racha en **una línea** con la llama en ámbar y el anillo de la semana, la semana como **riel continuo** con hoy resaltado (con la letra grande en un teléfono estrecho, cada día lleva el icono de su rutina; §10), y las rutinas en **una tarjeta por familia** con filas, azulejo de color y duración a la derecha.
+Manda la **tarjeta de hoy**: superficie oscura, título a 30 px, icono de la familia y una sola acción a ancho completo, con lo demás en enlaces de texto. Debajo, en tono descendente: la racha en **una línea** con la llama en ámbar y el anillo de la semana, la semana como **riel continuo** con hoy resaltado (con la letra grande en un teléfono estrecho, cada día lleva el icono de su rutina; §10), y las rutinas en **una tarjeta por familia** con filas, azulejo de color y duración a la derecha.
 
 Con objetivo salud la tarjeta de la racha lleva una segunda fila, separada por línea fina: «Postura: N de 7 días esta semana», los días desde el lunes con alguna rutina que no está en `GYMKEYS`. La postura no cuenta para la meta de fuerza, y en ella lo que importa es la frecuencia, no la carga.
 
-Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · ya entrenaste · día de descanso. Un día sin plan, «hoy toca» es la siguiente rutina del grupo del material elegido que aún no se hizo esta semana y, hechas todas o sin material, la movilidad; en un día de descanso, «Entrenar igual» abre la movilidad.
+Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · ya entrenaste · día de descanso. Un día sin plan, «hoy toca» es la siguiente rutina del grupo del material elegido que aún no se hizo esta semana y, hechas todas o sin material, la movilidad; en un día de descanso, «Entrenar igual» empieza la movilidad.
+
+**«Empezar» empieza** (HU-64): un toque de la tarjeta al primer ejercicio, y el atrás del teléfono va del guiado a la lista y de la lista a Inicio. «Continuar» y «Entrenar igual», lo mismo; con todo marcado y sin cerrar, «Continuar» va a la lista, donde se finaliza. «Ver ejercicios» abre la lista sin empezar.
+
+**Cambiar hoy no es cambiar la semana.** «Otra rutina hoy» abre una hoja con tus rutinas y la elegida ocupa la tarjeta hasta medianoche, sin tocar el plan; tras entrenar, «Hacer otra rutina» abre la misma hoja, sin las que ya se hicieron. En un día de descanso con otra elegida, la hoja empieza por «Volver a mi plan». Tocar un día del riel sí cambia el plan de todas las semanas, y su hoja lo dice: «Todos los jueves», con la línea «Para cambiar solo hoy, usa «Otra rutina hoy»».
+
+**Lo que falta se dice en la tarjeta de hoy, con un enlace** (HU-69, `faltaHoy`). Como mucho uno, el último de los de debajo de la acción: «Elegir casa o gimnasio» si hoy no tiene nada puesto ni elegido y no hay material, porque entonces la propuesta sale a ciegas; si no, «Poner tu semana» cuando no hay ningún día puesto. Ninguno repite a otro: «Otra rutina hoy» cambia solo la de hoy y «Poner tu semana» lleva al riel. Con una rutina en curso no sale: esa manda.
+
+**Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace.
 
 **La primera vez, Inicio pregunta antes.** Con el teléfono sin nada de la app, una pantalla tapa Inicio y la barra con dos preguntas, objetivo (ganar músculo o salud y mantenimiento) y material (gimnasio o en casa, con los pesos de las mancuernas), y un solo primario, «Empezar»: tres toques. Lo elegido va a `rp_prefs` y se cambia en Ajustes. Un teléfono con cualquier dato no la ve y se queda como estaba. Su título va por debajo del nombre de la app (`--t-title`), para que en el teléfono más estrecho con la letra grande se lean las dos respuestas de la primera pregunta sin desplazar. Los pesos se leen como en Ajustes (abajo). Si se restauró una copia desde ella, «Empezar» ya no escribe nada: la copia manda.
 
@@ -244,18 +256,26 @@ La fila **no despliega nada**: tocarla entra al ejercicio. Hasta v26 abría un p
 
 Un opcional que agregas con el `+` **sube al bloque de entrenamiento** y pasa a ser una fila normal, con su botón de empezar y contando en el anillo; abajo solo quedan los que aún no has agregado. Para que el orden que se ve y el que se ejecuta no puedan divergir, los dos salen de `routineBuckets(k)`.
 
-Estados de la fila: pendiente · **siguiente** (filo verde y su botón de empezar en verde sólido; es lo único que destaca) · hecha (encoge: se ocultan meta y etiquetas, el mapa se atenúa, de 108 a 71 px).
+Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande y animada; su botón de empezar va en tinte como los demás) · hecha (encoge: se ocultan objetivo y etiquetas, el mapa se atenúa, a 71 px). **En el detalle hay un solo primario sólido, el botón fijo de abajo** (§6): hasta v37 el play de la fila siguiente también lo era.
+
+**La fila se lee de un vistazo** (HU-62): el nombre entero, el objetivo de hoy y como mucho una etiqueta (Cambiar, o Quitar y Editar en lo agregado). La familia («Carga 3–4×/sem», «Diario») sale una vez en la cabecera de su bloque, no en cada fila. La zona del músculo va en la línea del objetivo solo si cabe en ella (`zonasQueCaben`, medido con la letra que pinta); la etiqueta, en esa misma línea si caben las dos y, si no, debajo. Los opcionales sin agregar se distinguen por su `+` y un gris de 4,5:1, no por `opacity`.
+
+**«Continuar» va a lo que falta.** «Hecho» es lo mismo en todo el detalle: con visto o con alguna serie hoy (`hechosHoy`). El anillo y el botón dicen la misma cifra («Continuar · 3 de 14 hechos», 3/14), y la fila que destaca es la que abre el botón: la primera sin hacer en el orden que se ve (`firstPending`), salvo que la sesión guardada esté a mitad de un ejercicio sin visto (con alguna serie, o pasada su primera serie), que se retoma ahí (`pasoContinuar`).
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
 
 Abajo, barra fija con dos acciones: continuar y finalizar.
 
 ### Modo guiado
-Manda **la serie**: pastilla con "Serie 2 de 4", nombre del ejercicio, y los controles de peso y reps inmediatamente debajo; si entre − y + no cabe la cifra más larga posible («142.5»), la cifra sube encima de ellos sea cual sea el peso (§10). Bajo la acción, el **único ajuste de la sesión que se edita a mano**: cuántas series. Arranca en la del programa, con "Sugeridas: N" debajo, y si la cambias ese texto se convierte en el botón para volver. La ficha de cómo se hace —mapa corporal, consejo, avisos, pasos y vídeo— va **después**, plegada, y viene cerrada si ya has hecho ese ejercicio tres veces o más.
+Manda **la serie**: pastilla con "Serie 2 de 4", nombre del ejercicio, y los controles de peso y reps inmediatamente debajo; si entre − y + no cabe la cifra más larga posible («142,5»), la cifra sube encima de ellos sea cual sea el peso (§10). Bajo la acción, el **único ajuste de la sesión que se edita a mano**: cuántas series. Arranca en la del programa, con "Sugeridas: N" debajo, y si la cambias ese texto se convierte en el botón para volver. La ficha de cómo se hace —mapa corporal, consejo, avisos, pasos y vídeo— va **después**, plegada, y viene cerrada si ya has hecho ese ejercicio tres veces o más.
 
 Bajo el peso, el chip **Salto**: de cuánto en cuánto sube esa máquina (1 · 2 · 2,5 · 4,5 · 5 · 7 · 10 kg). No es un ajuste de la sesión sino un dato de la máquina: se dice una vez por ejercicio, queda en `rp_inc`, y desde entonces la propuesta, los −/+ y la aproximación solo dan múltiplos de ese salto. Sin decirlo, el chip invita («¿De cuánto sube?», con borde discontinuo) y todo sigue como antes; las opciones se despliegan debajo de los dos controles y tocar la marcada la quita. Cambiarlo rehace la propuesta que nadie tocó, no lo movido con −/+ ni lo tecleado. No sale en ejercicios sin carga ni en mancuernas con lista en Ajustes: ahí la lista ya dice qué pesos existen. Tampoco en casa con esa lista en lo que allí se hace con mancuernas (los gemelos, que en el gimnasio son de máquina): el salto guardado en el gimnasio no cuenta en casa. **Lo que se teclea en el peso no se redondea nunca**: si la máquina lleva una placa suelta de 2,5, se escribe a mano.
 
-El peso del control es **solo el número**, y es el mismo al entrar en la serie, al tocar − o +, al escribirlo a mano y al cambiar las series: los cuatro caminos pintan con `fmtW(curW)` (`pintaW()` los que no rehacen la serie). Con la unidad, «102.5 kg» parte la fila en dos líneas en un móvil de 390 px; la unidad sigue en la línea de cada serie registrada.
+El peso del control es **solo el número**, con coma decimal, y es el mismo al entrar en la serie, al tocar − o +, al escribirlo a mano y al cambiar las series: los cuatro caminos pintan con `fmtC(curW)` (`pintaW()` los que no rehacen la serie). Con la unidad, «102,5 kg» parte la fila en dos líneas en un móvil de 390 px: la unidad va en el rótulo, «Peso (kg)», que no cambia con − y + ni mientras se escribe, y en la línea de cada serie registrada.
+
+**Las series se escriben igual en todas partes** (HU-66): «22,5 kg × 8», o «12 reps» sin carga ni peso (`fmtSet`), en las series del guiado, «La última vez», la hoja «Finalizar rutina», los récords de la pantalla de fin y el detalle del día en el calendario. Lo que se guarda o se calcula con punto (el porqué de la propuesta, el tipo de récord de `rp_session.pr`) se queda así y solo se pinta con coma (`conComa`). Los campos numéricos siguen con punto: es lo que lee un `input type=number`.
+
+**La flecha corrige, no añade** (HU-66). Con la serie recién registrada (en la confirmación o en el descanso), la flecha vuelve a **esa** serie con sus valores (peso, reps y reserva) y un aviso, «Corrigiendo la serie 2: «Registrar serie» la sustituye»; registrar la sustituye en su sitio y el ejercicio sigue con las mismas series. Ya corrigiendo, o en un paso sin peso ni reps (un sostén, un paso de «hecho»), la flecha va al paso anterior, como siempre. La X dice «Salir», con la palabra a la vista, y al salir con algo guardado sale «Guardado. Sigue cuando quieras» (2,6 s); mirar y salir no deja sesión ni dice nada. La primera sesión guiada (sin ninguna sesión guardada) lleva una línea bajo la barra, «Tu sesión se guarda sola · la flecha vuelve un paso», que se va con el primer registro y no vuelve (`rp_prefs.pistaGuiado`); no hay tutorial de tarjetas. En un sostén de un lado el derecho arranca solo al acabar el izquierdo. La reserva se pregunta sin jerga, «¿Cuántas más podías hacer? 0 = ninguna más», con los cuatro botones a la derecha, debajo si no caben al lado. La nota fija se escribe en una hoja con su campo («Guardar nota», «Borrar la nota», «Cancelar»), no en un `prompt()`.
 
 **La propuesta sigue el objetivo** (Ajustes, «Ganar músculo» o «Salud y mantenimiento»). Con el rango lleno, en masa se sale de él a la primera, estirando o subiendo como siempre; en salud hacen falta **dos sesiones seguidas con el rango lleno al mismo peso**, y la primera se mantiene y se dice como un logro: «Rango completo con 2 kg × 12: mantenerlo es un logro, repítelo» (sin carga o a 0 kg, «con 12 repeticiones», sin hablar de peso). No promete lo que viene después. Lo que no es el rango lleno —primera vez, molestia, series de menos, una rep más dentro del rango— es igual en los dos objetivos, salvo lo que cambia la reserva anotada (abajo). Todos los umbrales que cambian con el objetivo (sesiones para salir del rango, freno por reserva, días de parón, qué cuenta el radar de estancamiento) viven en un solo bloque, `REGLAS`, y `reglaObjetivo()` los lee en cada llamada: cambiar el objetivo en Ajustes cambia la propuesta en el acto. Sin objetivo guardado (datos de v35) es masa. El tope+2 y el 10 % de HU-07 no dependen del objetivo.
 
@@ -281,25 +301,75 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **El final avisa de lo que falta.** Si al acabar el último paso queda algún ejercicio **sin series ni visto** —por haber empezado a mitad de la lista, por ejemplo—, el guiado no cierra: sale «Te faltan N ejercicios», la lista de cuáles con su dosis y dos botones. **Hacerlos ahora** (el primario) va al primer paso del primero que falta y, al acabar cada uno, salta al siguiente que falte sin volver a pasar por lo hecho. **Terminar así** guarda igual que siempre y la pantalla final dice «Guardada · X de Y ejercicios», con el anillo parado en lo hecho. «Completada» queda para cuando no falta nada; sin pendientes, el final es el de siempre. Salir del aviso sin elegir (con su «Salir» o con el atrás del sistema) deja la sesión abierta, y «Continuar» lleva a lo que falta, no al último paso, que ya está hecho.
 
+**Terminar desde el guiado, y un solo final** (HU-65). El contador de arriba («4/14») es un botón: abre «Lo que queda», con los pendientes (tocar uno lleva a su primera serie) y «Terminar y guardar». Terminar cuesta dos toques desde cualquier paso, también en el descanso o en un sostén. El guiado, «Lo que queda» y la hoja «Finalizar rutina» del detalle acaban en la misma pantalla de fin (`doneScreen`), con el anillo, tres cifras y los récords; su «Volver al inicio» va fijo abajo y lleva a Inicio de verdad: vuelve en la pila hasta Inicio, para que el atrás del teléfono no reabra la rutina ni el guiado. La tercera cifra son los kg movidos («—» si hoy no hubo carga) o, en una rutina sin nada con carga, los minutos; nunca «sin carga». «Descartar sin guardar» va en rojo y pregunta en la misma hoja con botones que dicen lo que pasa: «Descartar sesión» o «Conservar». Por debajo del 60 % de los ejercicios principales, la hoja avisa: «Para que cuente en tu semana, registra al menos N ejercicios más».
+
 **Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
 
 ### Calendario
-Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión.
-La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo.
+Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión. La leyenda tiene dos entradas para dos colores, «Postura y cuello · Fuerza» (§2). Los meses empiezan en mayúscula.
+**Tocar un día lleva a su detalle** (HU-69): el título dice el día de la semana («Martes 28 de octubre»; de otro año, también el año) y la página baja sola hasta él, porque a 320×568 queda bajo el mes, tapado por la barra. Solo se mueve al tocar un día, no al abrir ni al cambiar de mes.
+La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo. Al añadirla sale «Registrada · Deshacer» cinco segundos (HU-67).
 
 ### Progreso
-Un dato hero (índice de fuerza) y seis bloques con el mismo ritmo. Los récords van justo detrás del hero, porque son la recompensa, y en ámbar.
+**Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), resumen del mes, sobrecarga, estancado, peso, medidas, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, constancia de 28 días, resumen del mes, récords, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
+
+**La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, contra los 150 de actividad moderada que recomienda la OMS. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión (solo si tiene duración), las de postura y cuello también suman solo minutos, y una sin duración (anotada a mano u olvidada abierta) no suma minutos.
+
+**Cada término técnico lleva una frase** de 12 palabras o menos bajo su título (`PROG_EXPLICA`): índice de fuerza, sobrecarga y estancado. En pantalla nunca se dice «radar», y el veredicto no manda a mirar algo que no se ve.
+
+**Los récords son los de verdad**: la lista y la cifra del mes cuentan solo los de nivel 2 (`prReales`, §12). **Un vacío va en su tarjeta** (`tarjetaVacia`), con una frase y un botón que lleva a llenarlo: la rutina de fuerza que toca («Empezar la de hoy», o «Empezar Pierna» si hoy es descanso, toca postura o ya se hizo) o «Poner tu semana». «Tu historial» y «Postura y cuello» no salen en cero. Las cifras para leer van con `fmtC` (coma decimal); los campos siguen con `fmtW`, porque un `input` numérico solo entiende el punto. El pesaje se acepta entre 30 y 250 kg.
 
 El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
-**Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite al radar solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
+**Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite a «Estancado» solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
-Cinco secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
+Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material y las mancuernas que tienes) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
+
+**Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
+
+El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
+
+**Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo llega con la app abierta, y la sección lo dice siempre. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
+
+**«Restaurar una copia» pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Antes de elegir, las cifras: los entrenos que hay aquí, los que trae la copia y su fecha si la dice. Si trae menos, la diferencia va en negrita con el icono de alerta y en tinta plena, no en rojo (§2). Con el teléfono sin datos no hay nada que conservar y no pregunta.
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
+
+### Asistente
+Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
+ni huecos. Se activa en su sección de Ajustes, entre «Durante el entreno» y «Recordatorios»: el estado en una
+línea, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
+que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
+mes con lo gastado.
+
+- **Cuándo se ve.** Sus botones solo salen con clave, permiso de la versión vigente, tope sin gastar
+  y conexión, y aparecen o desaparecen solos al irse y volver la red.
+- **Color.** Lo que dice el asistente va en el azul de información (la nota `.qwhy`: `--primary-tint`
+  con `--primary-ink`, §2) y con su rótulo. No hay color nuevo.
+- **Voz (§11).** Cada error dice qué pasó y qué hacer, nunca con el contenido del error: sin red,
+  tiempo agotado, clave que no funciona, sin saldo, límite de gasto de la cuenta, demasiadas
+  peticiones, modelo que la clave no ve, petición no aceptada (con Opus 5.6 y si el error lo dice, la
+  retención de datos y el cambio de modelo a mano), servicio caído, rechazo, respuesta no válida o cortada, tope del mes y
+  cancelado. Lo que la persona escribió no se pierde nunca.
+- **Estados.** Apagado (falta la clave o el permiso), en pausa (tope del mes), sin conexión y listo.
+  Durante una llamada, «Pensando…» con «Cancelar». Lo que propone se confirma siempre: nada se
+  guarda sin un toque.
+- **Confianza.** Ningún texto del modelo se pinta sin `esc()`, nada sale sin el permiso y la copia
+  de seguridad no lleva nada del asistente.
+- **Dictar series (HU-06i).** «Dictar series» va bajo el título de cada rutina, donde se ven las
+  series del día. La hoja tiene tres pasos: el texto (un campo siempre editable y «Hablar», el botón principal, si el
+  navegador reconoce voz; si no, o si falla, el micrófono del teclado), «Pensando…» con «Cancelar» y
+  la revisión. Revisando, cada serie es una fila con su número, el ejercicio (se cambia con
+  «Cambiar», que abre la lista de lo permitido en la misma hoja: un `<select>` no cabe a 320 px con
+  la letra grande), sus cifras en campos y una × para quitarla. Lo que se marca solo como hecho (por
+  tiempo, o sin carga declarada) lo dice en la fila. Debajo, «No entendí» con lo que no pasó los
+  validadores y su motivo. Encima de todo, la nota azul con su rótulo «Sugerencia del asistente» y,
+  si el texto habla de dolor, antes que nada, la línea fija de consulta en la caja de aviso.
+  «Guardar N series», «Corregir el texto» y «Cancelar».
+
 
 ---
 
@@ -307,9 +377,9 @@ Cinco secciones con título: apariencia · durante el entreno · recordatorios �
 
 | Estado | Cómo se ve |
 |---|---|
-| Pendiente | Círculo hueco con borde `--line2` |
-| Siguiente | Filo verde en la fila + botón de empezar en verde sólido |
-| Hecho | Círculo relleno verde con visto blanco; la fila encoge |
+| Pendiente | Círculo hueco con borde `--ctl-line` |
+| Siguiente | Filo cobalto en la fila + botón de empezar en tinte (el sólido es el de abajo) |
+| Hecho | Círculo relleno cobalto con visto encima (`--on-primary`); la fila encoge |
 | Sesión en curso | Manda en la tarjeta de hoy; el CTA de la rutina dice "Continuar" |
 | Otra rutina a medias | Registrar en otra rutina abre la hoja «Tienes X a medias»: volver a ella o guardarla y empezar. Nada se cierra solo |
 | Récord | La serie se tiñe de ámbar y lleva debajo el trofeo y qué se superó; aviso flotante solo si es nuevo máximo de 1RM estimado; listado con su tipo en la pantalla de fin |
@@ -357,13 +427,18 @@ otro aviso —el recordatorio— abre Inicio.
   acción de la tarjeta de hoy; el progreso de la
   rutina y el descanso son `aria-live`; los iconos decorativos van con `aria-hidden`.
 - **Avisos**: los mensajes no destructivos salen por el `toast()` propio, no por `alert()`. Los
-  cinco `confirm()` que quedan son todos destructivos —reemplazar datos al importar, descartar la
-  sesión, quitar una rutina del calendario y las dos de borrarlo todo— y ahí el diálogo del
-  sistema es una ventaja: cuesta más pulsarlo por accidente.
-  Borrar una serie no pide confirmación: **se deshace** (v36). Es el único aviso con botón, y el
-  aviso sigue siendo la región viva (`role="status"`) que ya existía, así que «Serie borrada» se
-  lee sin mover el foco; si se borró con teclado, el foco pasa a «Deshacer», y al caducar vuelve a
-  la acción del guiado. A la vista, el aviso entero recibe los toques: ninguno lo atraviesa hasta
+  **8** `confirm()` que quedan son todos de quitar algo que no vuelve —borrar
+  una sesión del calendario, quitar una rutina anotada a mano, borrar todas las series de un
+  ejercicio en un día, un ejercicio propio, un pesaje, la clave del asistente y los dos de borrarlo
+  todo— y ahí el diálogo del sistema es una ventaja: cuesta más pulsarlo por accidente
+  (`tests/pruebas_mapa.js` compara este número con el código). Restaurar una copia no usa
+  `confirm()`: su hoja dice qué hace cada salida (HU-67); descartar la sesión tampoco, se pregunta
+  en la hoja de finalizar con «Descartar sesión» y «Conservar» (HU-65).
+  Borrar una serie (v36) y registrar en el calendario (HU-67) no piden confirmación: **se
+  deshacen**. Son los únicos avisos con botón, y el aviso sigue siendo la región viva
+  (`role="status"`) que ya existía, así que «Serie borrada» se lee sin mover el foco; si se borró
+  con teclado, el foco pasa a «Deshacer», y al caducar vuelve a la acción del guiado (en Calendario,
+  a «Registrar rutina»). A la vista, el aviso entero recibe los toques: ninguno lo atraviesa hasta
   un control que tape. Tocar el de Deshacer fuera del botón no hace nada; el aviso sin botón se
   cierra. Escondido no se enfoca ni se pulsa.
 - **Movimiento**: `prefers-reduced-motion` respetado.
@@ -471,7 +546,7 @@ Lo que se celebra, y cuánto dura. Nada pasa de medio segundo.
 | Terminas la rutina | Ilustración que se dibuja sola, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
 | Terminas con ejercicios sin hacer | Antes, el aviso con lo que falta. Si terminas así, el anillo se dibuja solo hasta lo hecho y dice «Guardada · X de Y ejercicios»: nunca «Completada» |
 
-Un récord es una serie que **ninguna anterior domina en peso y repeticiones a la vez**. Es la misma regla del panel de progreso, con sus mismas excepciones —el calentamiento no cuenta, y la primera vez que se registra un ejercicio solo marca el punto de partida—, así que las dos cuentan lo mismo.
+Un récord es una serie que **ninguna anterior domina en peso y repeticiones a la vez**. Es la misma regla del panel de progreso (`prFeed`), con sus mismas excepciones —el calentamiento no cuenta, y la primera vez que se registra un ejercicio solo marca el punto de partida—. **Progreso enseña solo los de nivel 2** (HU-68): un nuevo máximo de 1RM estimado frente a todas las series anteriores o, si el ejercicio nunca llevó peso, más reps que nunca llegando al mínimo del rango. Una repetición más con ese peso se sigue viendo en su serie y en la pantalla de fin, pero no infla la cifra del mes.
 
 Qué se superó, en este orden: **Peso máximo** (más kilos que nunca en ese ejercicio), **Mejor 1RM est.** (el 1RM estimado sube más de un 0,5 %, sin bajar del mínimo de reps del rango) o **Más reps con X kg**; sin carga, **Más reps**. Va en la serie y en la pantalla de fin, con el mismo rótulo. El aviso flotante sigue reservado al nivel 2 (nuevo máximo de 1RM estimado frente al historial y a las series anteriores de hoy): celebrar igual cada récord devalúa la señal.
 
@@ -504,6 +579,383 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### Cerrado en v38
+
+El asistente con Claude, con su estudio de factibilidad en `docs/ia-claude.md`: tres historias que
+van en cadena. HU-06a pone la clave, el permiso, el modelo, el tope y la única función que llama a
+la API; HU-06b, lo que el asistente puede nombrar y los validadores; HU-06i, registrar series
+dictándolas. Con él va el Sprint 3, «Experiencia de uso» (abajo): Inicio, modo guiado, Progreso,
+avisos y Ajustes.
+
+El asistente con Claude: la base (HU-06a). Es la parte que no se ve: dónde vive la clave, qué se
+acepta, cuánto se gasta y cómo se llama a la API, para que cada función del asistente solo tenga que
+pedir y validar. Cómo se ve, en §8 «Asistente».
+
+- **La clave, en el teléfono y fuera de la copia.** `ia_clave`, `ia_ajustes` (`{modelo, tope_usd,
+  consentimiento:{v, fecha}}`) e `ia_gasto` (`{mes, usd, llamadas, por_funcion}`) no empiezan por
+  `rp_`: `exportData()` no las lleva e `importData()` no las toca, tampoco al volver atrás tras un
+  error, sin cambiar ese código. «Borrar todos mis datos» sí las borra, y su confirmación lo dice.
+  Ninguna clave `rp_` nueva.
+- **El SDK oficial, en `vendor/`.** `@anthropic-ai/sdk` 1.24.0 empaquetado fuera del repo en un
+  módulo ESM (versión, huella y tamaño en `docs/ia-claude.md` §8.2), con sus licencias al lado, y
+  cargado con `import()` solo la primera vez que se usa. `sw.js` no lo mete en `ASSETS` (su fallo
+  dejaría sin instalar el service worker) y lo guarda en su primera descarga buena, como
+  `figuras.js`; su nombre lleva la versión, así que `CACHE` no sube.
+- **Una sola función llama a Claude.** `iaPedir()` comprueba clave, permiso, red y que el peor caso
+  de la llamada quepa en el tope; manda el sistema fijo, el bloque estable con `cache_control` y lo
+  que cambia al final; `output_config` con el esfuerzo explícito y `json_schema`; con Opus 5.6 y
+  Sonnet 5.6, el respaldo del servidor (`fallbacks: "default"` con la beta
+  `server-side-fallback-2026-07-01`), y con Haiku 5.5, sin él. Mira `stop_reason` antes que el
+  contenido (`refusal`, `max_tokens` y `schema_enforcement_failed`), lee el último bloque de texto y
+  cobra el `usage` aunque la respuesta se descarte. Los errores del SDK pasan, de la clase más
+  concreta a la más general, a un mensaje fijo sin su contenido. Nada se escribe en la consola.
+- **Decisión de producto:** Opus 5.6 por defecto, con Sonnet 5.6 y Haiku 5.5 en el selector y su
+  precio a la vista (los 5.6 cuestan lo mismo que los 5.5; la tabla del estudio está al día), y un
+  tope de $10 al mes. El permiso solo vale en la versión vigente (`IA_CONSENT`): si cambia lo que se
+  envía, se vuelve a pedir. No hay interruptor aparte: se apaga retirando el permiso o quitando la
+  clave. Una clave se acepta con 20 caracteres o más y sin espacios, sin exigir su prefijo, para que
+  pasar a un intermediario (la opción b del estudio) no obligue a tocar esto.
+- **Pruebas** en `tests/pruebas_asistente.js` (nuevo), escenario «Asistente · base»: apagado de
+  fábrica; disponible solo con las cuatro condiciones (permiso de otra versión, tope gastado o a 0,
+  gasto de otro mes, sin red); la clave solo en `ia_clave` y a la vista solo sus 4 últimos
+  caracteres; «Probar clave» por `models.list`, sin gasto, también con la clave revocada; quitarla;
+  el permiso con versión y fecha, y retirarlo; el modelo por defecto, los precios y la elección; el
+  tope con coma decimal; el contador con y sin caché, por función y por mes; exportar, importar
+  (también cuando la restauración falla a mitad) y borrar; `iaPedir` con cada modelo, cada
+  `stop_reason`, un bloque de respaldo antes del texto, cada error y el tope; el estado al irse y
+  volver la red; el SDK de verdad, cargado en el arnés con un `fetch` de mentira, para ver la petición
+  que sale; y que ningún archivo del repositorio tenga algo con forma de clave. En «la app sin
+  asistente funciona igual», recorrer y entrenar no crea claves `ia_` ni pide el SDK. En
+  `pruebas_sw.js`, el SDK fuera de `ASSETS`, guardado en su primera descarga buena y servido sin
+  red. El preludio veta `api.anthropic.com` y `vendor/anthropic-sdk-*`: si algo se escapa, la prueba
+  falla.
+
+Lo que el asistente puede nombrar, y los validadores comunes (HU-06b). Que el asistente solo use
+ejercicios que esa persona ya puede hacer no se le pide al modelo: lo comprueba el código.
+
+- **`iaCandidatos(primera)`.** Las rutinas del teléfono son las del plan o con sesiones en las últimas
+  8 semanas, en el orden de la pantalla; sin ninguna, las del objetivo (salud: las de casa; masa: las
+  demás). De cada una entra lo que se hace, ya con los cambios aplicados, sus cambios declarados, sus
+  opcionales y lo agregado por la persona (`rp_extras`, también sus ejercicios propios no borrados).
+  Con `primera`, los de esa rutina van delante. Para apuntar lo ya hecho no se quita nada: ni
+  «No proponer» ni las molestias lo impiden.
+  Las restricciones del perfil nunca salen en claro: solo sale lo permitido.
+- **Validadores en código.** `iaMotivoId` (en el catálogo y en las rutinas),
+  `iaValidaSerie` (peso de 0 a 500 kg, reps enteras de 1 a 100, segundos de 1 a 3600 y reserva de 0
+  a 10, cada uno solo donde aplica según `iaMedida`: peso, reps o tiempo; lo que no aplica sale a
+  `null`). Con `huecos`, lo que falta sale a `null` para completarlo y lo que no cuadra sigue fuera. Los de
+  mismo músculo, equipo y número de series se escriben con la historia que proponga cambios: hoy
+  nada los usaría (`docs/ia-claude.md`).
+  `detectarDolor` busca raíces de dolor sin tildes, en código y por exceso, y trae su línea fija de
+  consulta (`IA_CONSULTA`). Cada rechazo lleva su motivo en palabras, para enseñarlo.
+- **«No proponer»** ya no sale en Ajustes: el dictado no lo usa y la fila prometía algo que no
+  hacía. Vuelve, con el filtro de las molestias repetidas, en la historia que proponga cambios
+  (`docs/ia-claude.md`). Lo que alguien guardó en `rp_prefs.evitar` se queda: las demás preferencias
+  reescriben `rp_prefs` entero y lo conservan, y entra en la copia de seguridad. Nunca se envía.
+- **Decisión de producto:** los rangos son de lo posible, no de lo sensato: cazan un «900 kilos» mal
+  oído, no juzgan a nadie. 0 kg vale, como a mano («sin peso»). La reserva se guarda como en el
+  guiado, de 0 a 3 (3 es «3+»), y en pantalla se dice como allí: «cuántas más podías».
+- **Pruebas** en `tests/pruebas_asistente.js`, escenario «ejercicios permitidos y validadores»: los
+  ids salen del catálogo y de las rutinas del teléfono, con sus cambios, opcionales y agregados, y no
+  los de casa en el teléfono del gimnasio; «No proponer» y 2 molestias en 28 días no quitan nada; las
+  rutinas del objetivo sin plan; la rutina de hoy delante; un id inventado o de otra rutina, con su
+  motivo, y el de «No proponer» válido; cada rango por arriba y por abajo, con decimales y como
+  texto, y 0 kg; con huecos; `detectarDolor`; y «No proponer» fuera de Ajustes, conservado al cambiar
+  otra preferencia, en la copia y de vuelta al importarla.
+
+Registrar series dictándolas (HU-06i). Para cuando no se puede apuntar a mano: se dice «press de
+banca, tres series de 10 con 40 kilos, y en la última podía hacer 1 más» y queda registrado como si se hubiera hecho
+desde el guiado.
+
+- **Qué se envía.** Solo el texto, la lista de los ejercicios de las rutinas del teléfono
+  (`iaCandidatos`, primero los de la rutina de hoy: id, nombre y si se mide en peso y repeticiones,
+  repeticiones o tiempo, y «por lado» donde toca) y la unidad. Sin el filtro de «No proponer» ni de
+  molestias, que no impiden apuntar lo ya hecho, y sin decir por qué está cada uno. El sistema y la
+  lista van primero, con la lista como bloque estable con `cache_control`; el texto, al final.
+  Esfuerzo bajo y 8000 de salida como tope (el peor caso, unos $0,17 con Opus 5.6, en
+  `docs/ia-claude.md`). El permiso de HU-06a lo dice con estas palabras, y
+  también que «Hablar» pasa la voz a texto con el servicio del navegador.
+- **El esquema.** `{series:[{ejercicio_id, peso_kg, reps, segundos, rir}], no_entendi:[…]}`, con
+  los ids como `enum` y `null` donde no aplica (`"type":[…,"null"]`, sin `nullable` ni mínimos, que
+  la salida estructurada no admite). Aun así, cada serie pasa por `iaValidaSerie` (HU-06b): lo que no
+  cuadra va a «No entendí» con su motivo, nunca a la lista; lo que falta sale en la fila con el campo
+  vacío para completarlo. El sistema dice que «sin peso» es 0 y que «por lado» se apunta como a mano.
+- **Guardar.** Nada se escribe sin «Guardar», y un segundo toque no guarda dos veces: la hoja queda
+  marcada como guardada y, al cerrarse, la rutina no recibe toques durante `SERIE_MS`, como el
+  guiado tras «Registrar serie». Todo se vuelve a validar, porque la persona pudo cambiarlo; si algo
+  no vale, ninguna serie se guarda, la fila se nombra y el aviso se desplaza a la vista con el foco.
+  La revisión se titula «Revisa y guarda», que cabe a 320 px, y cada cambio de fase (escribir,
+  revisar, elegir ejercicio) abre la hoja desde arriba: tras un error, la revisión abría desplazada y
+  tapaba la serie 1. Lo que no está en la rutina lo dice su fila («al guardar se agrega») y se agrega
+  por `agregaExtra`, el mismo camino de «Agregar ejercicio»: sale en la lista y, al finalizar, en
+  `rp_logs` y en el historial. Se agrega después de las series y solo si cupieron, para que un
+  teléfono lleno no deje un ejercicio agregado sin series; si lo único que no cabe es agregarlo, el
+  aviso dice que las series sí se guardaron. Con otra rutina a medias
+  hoy no se toca nada (HU-63); una sesión de otro día se cierra con su fecha y la de hoy se une con la
+  memoria, como al entrar al guiado. Cada serie va por `apuntaSerie`, el núcleo que ahora comparte con
+  `logSet`: memoria, `rp_session`, récords y, con ellos, progreso, historial y «Deshacer». Un
+  ejercicio queda hecho al llegar a sus series previstas, como en el guiado. Las de tiempo y las de
+  reps sin carga declarada no guardan cifras, como en el guiado, y se marcan como hechas: es lo único
+  que queda de ellas. Con el teléfono lleno no se dice «guardadas»: queda a la vista el aviso de que
+  no cupo, y las series siguen en memoria y en pantalla.
+- **Errores.** Sin red, tiempo agotado, clave, saldo, límite de gasto de la cuenta (el 429
+  `enforced_spend_limit_reached`), demasiadas peticiones, modelo que la clave no ve (404), petición
+  no aceptada (400), servicio, rechazo, salida no válida o cortada y tope: cada uno con su mensaje, y
+  el texto sigue en el campo para reintentar. El 400 no trae código propio: se mira lo que dice, sin
+  enseñarlo. Si habla de saldo, el de saldo; si es de Opus 5.6 y habla de retención, que la cuenta
+  puede necesitar guardar los datos 30 días, con «Usar Sonnet 5.6» o «Usar Haiku 5.5», que no lo
+  piden, en la misma hoja; cualquier otro, petición no aceptada. «Probar clave» dice si el modelo elegido está entre los de la clave, y nada si la lista
+  sigue en otra página. «Cancelar»
+  mientras piensa corta la petición, y una respuesta que llega tarde, o con la hoja ya cerrada, no
+  cuenta. Lo gastado se cobra aunque se descarte. Cerrar la hoja sin guardar tampoco pierde lo
+  escrito: queda en memoria, nunca en `localStorage` (puede hablar de molestias), y vuelve al abrirla
+  otra vez en la misma rutina; «Borrar todos mis datos» también lo olvida.
+- **Decisión de producto:** el botón va en la pantalla de la rutina y no en el guiado: allí ya se
+  ven las series del día, y el guiado sigue igual para quien registra a mano. Con voz, «Hablar» es
+  el botón principal; sin ella, «Entender lo dictado», y el micrófono del teclado hace lo mismo en el
+  campo. En pantalla, ni «RIR» ni «tokens»: «podías 1 más», como el resto de la app, y sin un punto
+  delante que, a 320 px, quedaba suelto al principio de la línea.
+- **Pruebas** en `tests/pruebas_asistente.js`, escenario «dictar series»: el botón solo con el
+  asistente disponible, y con la red; lo que se envía, entero (sistema, lista exacta y en su orden,
+  enum, texto y unidad, 8000 de tope), con lo vetado y lo que tiene molestias pero sin decirlo, sin
+  fechas ni el objetivo; revisar,
+  cambiar el ejercicio, cancelar y guardar; lo guardado igual que lo registrado a mano en el guiado
+  (sesión, récords y, al finalizar, `rp_logs` e historial); borrar y deshacer una serie dictada; las
+  series de antes se conservan; lo corregido manda y lo que no vale no deja guardar; otra rutina a
+  medias; ids inventados o de fuera y cifras imposibles a «No entendí», y lo vetado registrado; lo que
+  falta, en blanco y con el aviso enfocado; 0 kg; el doble toque; uno de otra rutina agregado y en
+  `rp_logs` e historial al finalizar; el teléfono lleno, sin agregar nada sin sus series y con el aviso
+  de series guardadas si solo falla agregar; el 400 de retención con el cambio de modelo, y el de
+  saldo u otro sin culpar a la retención ni enseñar el texto; la hoja arriba al cambiar de fase;
+  «Borrar todo» y lo escrito; el texto del
+  modelo escapado; sin ninguna serie; cada `stop_reason`, la red y el servicio con el texto intacto;
+  cancelar y cerrar mientras piensa; lo escrito vuelve tras cerrar sin guardar y no se escribe en
+  ningún sitio; el gasto y el tope; la línea de dolor; la voz (`es-CO`, el texto
+  corregible y sin reconocimiento o con error). En `pruebas_letra.js`, el recorrido a 320, 375 y
+  430 px y al 100 y 130 % pasa también por Ajustes con el asistente y la hoja de dictar con un
+  aviso, revisando y eligiendo ejercicio. La prueba de «lo mismo que a mano» espera a que pase el
+  candado de `SERIE_MS` antes de la segunda serie: el descanso entra a los 300 ms justos, el reloj a
+  veces marca 299,9 y la app la descartaba con razón una de cada tres veces en CI.
+
+#### Sprint 3 · Experiencia de uso
+
+**Progreso empieza por lo que importa a cada objetivo** (HU-68). Con objetivo salud, lo primero era
+el resumen del mes y el «Índice de fuerza», y la constancia quedaba al fondo; «Sobrecarga» y
+«radar» no se explicaban, y los récords del mes contaban cualquier repetición de más.
+- `renderProgress` pasa de una función a doce bloques (`PROG_BLOQUES`) ordenados por objetivo
+  (`PROG_ORDEN`). Ningún análisis cambia: la referencia de v35 se compara bloque a bloque con los
+  cambios de orden y de texto escritos uno a uno, y `rp_logs` se sigue leyendo una vez por pintado.
+- La semana en salud. **150 minutos es la referencia de la OMS** y el programa de casa son tres
+  sesiones de unos 30: la tarjeta dice que caminar también suma aunque no se anote, para que quedarse
+  en 95 no se lea como un fallo. `histRows` trae ahora la duración (`dur`), 0 si falta o está rota.
+- `prFeed` da el nivel de cada récord (`lvl`). El 1RM estimado se compara con el de **todas** las
+  series anteriores, también las que no llegan al mínimo del rango. Sin peso vale 0, así que un
+  récord de reps es de nivel 2 si llega al mínimo del rango: si no, en casa no habría ninguno. Pero
+  solo si ese ejercicio nunca llevó peso: bajar de 3 kg a 0 y hacer más reps no es un máximo. A
+  0 kg el texto son las reps («12 reps», no «+1 reps a 0 kg»).
+- «100 = tus primeras sesiones» y no «tu primera semana»: la base es la mediana de las tres primeras
+  sesiones de cada ejercicio. «Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord»
+  remitía a algo que no existe; ahora dice qué hacer.
+- `rutinaParaLlenar` elige la rutina del botón: la que está a medias, la de hoy o la siguiente de
+  fuerza. Nunca una de postura, que no llenaría esos bloques.
+- El pesaje fuera de 30-250 kg no se guarda, dice qué se espera y deja la cifra para corregirla
+  (antes, hasta 400 pasaba y lo demás se callaba). Corregir el de hoy también redondea a una decima.
+  Un pesaje viejo fuera de esos límites se sigue leyendo y se puede quitar.
+- La semana no afirma minutos que no hay: una sesión a medias también puede guardar `dur` 0
+  (abierta más de cuatro horas, por ejemplo), y la tarjeta decía a la vez «suma minutos» y «0 de
+  150». `aMedias` es la única definición de «a medias», para la meta y para esta frase.
+- **Deuda conocida**, anterior a esta historia: un registro previo sin series (hecho solo con el
+  visto) hace que la primera serie real salga como récord (`prFeed`), y el vacío del índice pide «3
+  sesiones registradas» también a quien ya las tiene, si la última es de hace más de 21 días.
+
+**«Empezar» empieza, y «Otra rutina hoy» sin tocar la semana** (HU-64). «Empezar» abría la lista de
+la rutina, donde había que tocar otro «Empezar»; y para entrenar otra cosa un día la única forma a
+mano era el riel, que cambia el plan de todas las semanas.
+- `goToday(k)` abre la lista y encima el guiado (`openRoutine` y `startRoutine`, dos entradas en el
+  historial), así que el atrás ya servía. Antes cierra la sesión que quedara abierta de otro día,
+  con su fecha: casi siempre es de esta misma rutina, y sus series contaban como hechas hoy en la
+  lista de detrás. Con otra rutina a medias sale la hoja de conflicto de siempre (HU-63).
+- **`rp_hoy`** `{date, key}`: la elegida para hoy. Se lee antes que el plan y solo si la fecha es la
+  de hoy y la rutina existe; `rp_plan` no se escribe. Va en la copia como cualquier `rp_*`. Si la app
+  se queda abierta de un día para otro, Inicio se repinta al volver a ella y, si está a la vista, al
+  pasar la medianoche (`miraDia`, `esperaDia`).
+- La hoja trae las rutinas de fuerza de tu material (sin elegirlo, las de tu objetivo), lo que haya
+  en tu semana y las de postura y cuello; marca la de la tarjeta y no ofrece las hechas hoy. Las de
+  otro material siguen en la lista de Inicio.
+- Textos: «3 de 14 hechos · sin cerrar», «Listo por hoy» sin exclamación (§11).
+- El aviso de copia y la pista del riel vacío usan el margen único de 16 px (343 px de ancho en un
+  teléfono de 375 px, 358 en uno de 390). El aviso, además, deja de ir pegado al riel.
+- Decisión: «Continuar» de la tarjeta también entra directo al guiado; con «Empezar» a un toque, que
+  retomar costara dos era la misma pantalla de más.
+
+**Recordatorio, copia y registro que confirman lo hecho** (HU-67). Activar el recordatorio dejaba una
+hora que nadie había elegido, compartir la copia no decía si se había guardado, importar mezclaba las
+claves de la copia con las del teléfono y registrar a mano no tenía vuelta atrás.
+- **Recordatorio.** `horaHabitual()` es la moda de la hora de `rp_history`, en punto; si empatan, la
+  más reciente; las añadidas a mano no tienen hora. Por defecto la lista está vacía. Denegar no guarda
+  nada. El permiso se mira en un solo sitio, `remPermitido()`, también al programar: quien lo quitaba
+  desde el teléfono seguía viendo el interruptor encendido. Los avisos, sin emojis.
+- **Copia.** El archivo es `mi-rutina-AAAA-MM-DD.json` (`_app` sigue siendo `rutina-postura`, y las de
+  antes se importan igual). «Copia lista: …» o «No se guardó la copia», cinco segundos y solo cuando
+  el menú de compartir termina.
+- **Importar.** `copiaReemplaza()` quita las `rp_*` que la copia no trae y escribe las suyas en el
+  mismo `try`; si algo falla vuelve la foto entera. Antes, la rutina propia o el salto de placa de
+  este teléfono sobrevivían a «reemplazar».
+- **Registrar en el calendario.** Deshacer vuelve a la foto de `rp_history` y `rp_streak`, byte a
+  byte. Si no cupo, se dice y no se confirma. Quitarla con «Quitar» retira antes el aviso.
+- **Un aviso con botón se coloca en cualquier vista sin tapar controles.** `colocaAviso` lo hacía solo
+  en el guiado; la búsqueda sale a `colocaLibre(el, cs, cr, antes)` y las cajas de los controles a
+  `cajasQuietas(sel)`. En el guiado parte de debajo de la barra, como antes; en las demás vistas, de
+  su sitio de abajo, donde caía sobre «Registrar rutina» o la barra. En Calendario el hueco que hay
+  siempre es la leyenda: al abrir la hoja de registrar queda a la vista, y el texto es una palabra
+  para que quepa en una línea a 320 px con la letra al 130 %.
+- `abreHoja(id)` abre todas las hojas y retira el aviso que hubiera: taparía sus opciones.
+- El aviso de copia de Inicio va en tinta neutra: el rojo es para lo que duele o se borra (§2).
+
+**«Continuar» va al siguiente sin hacer y la lista dice lo mismo** (HU-62). Con los tres primeros
+marcados desde la lista, «Continuar» abría el guiado en la caminadora, ya hecha: `enterGuided`
+tomaba `s.stepi`, que un visto nunca mueve, y el resalte, el anillo y el botón contaban cada uno a
+su manera (el anillo solo vistos, el botón «4 de 14» con tres hechos).
+- `hechosHoy(k)` (visto o alguna serie) cuenta para el anillo, el botón y el resalte;
+  `firstPending(k)` da el primero sin hacer en el orden de `routineBuckets`, y `pasoContinuar`
+  respeta el paso guardado solo si está a mitad de un ejercicio sin visto (con series o pasada su
+  primera serie). El paso elegido se guarda, para que recargar vuelva a él. La sesión de v35 del
+  juego `madre` (guardada en la primera serie del peso muerto, sin series) ahora abre en el primero
+  que falta; la prueba del aviso de pendientes empieza por el peso muerto para seguir probándolo.
+- Al marcar un visto, `updateNextEx` mueve el resalte y repinta solo las dos figuras que cambian:
+  la grande y animada pasa a la nueva siguiente y la marcada encoge como una hecha, sin mover el
+  scroll.
+- Un solo primario sólido (el botón fijo); el play de la siguiente, en tinte. La familia, en la
+  cabecera del bloque (`.btit` y sus pastillas); el chip de cambio dice «Cambiar» con su icono (el
+  nombre completo va en su `aria-label`); «Tuyo» se va de la fila, porque «Editar» ya lo dice. La
+  zona solo si cabe en la línea del objetivo. Fuera `.ex.off{opacity:.6}`: el opcional sin agregar
+  pasa de un contraste por debajo de 4,5:1 a más de 4,5 en los dos temas.
+- Decisión: «como mucho 3 líneas» se lee como tres datos (nombre, objetivo y una etiqueta). El
+  nombre se sigue leyendo entero (§8), y con un nombre largo en un teléfono estrecho ocupa dos o
+  tres líneas; lo que no puede pasar es que la etiqueta baje de línea cabiendo al lado.
+- Salir del guiado guarda el paso siguiente solo si la serie del paso se acaba de registrar
+  (`serieRecien`, que pone quien registra y quita pintar otro paso), en vez de mirar si el
+  descanso está en pantalla. La flecha durante la confirmación de «Registrar serie» vuelve un paso
+  y el descanso ya no salta después (con HU-66, vuelve a esa serie para corregirla).
+
+**Terminar desde el guiado, con un solo final** (HU-65). Terminar desde el guiado eran tres
+toques (salir, «Finalizar rutina», «Finalizar y guardar») y la hoja cerraba sin resumen: volvía a
+Inicio sin récords ni cifras. «Volver al inicio» hacía `history.back()` y caía en la rutina.
+- `.gcount` pasa a botón (44 px) y abre «Lo que queda» en la hoja de siempre (`#planov`): los
+  pendientes de `pendientes()`, el sitio del aviso de HU-09 (`#quedaAviso`, vacío) y «Terminar y
+  guardar». `finish()` se parte en `cierraSesion` (la semana y los pendientes de antes, y el
+  guardado) y `doneScreen`, que también usa `confirmFinish`: la hoja se cierra con el atrás y el
+  final se pinta sin esperarlo. Rescatando la sesión de otro día, «Guardada · X de Y» sale si a
+  ella le faltó algo, no por los pendientes de hoy.
+- `exitToHome` vuelve 2 entradas desde el guiado (Inicio > rutina > guiado) y 1 desde la hoja de
+  la rutina; donde caiga, esa entrada pasa a ser Inicio. Si el atrás que cierra la hoja aún no ha
+  llegado, espera a él (`hojaCerrando`): contar desde la hoja iría de más.
+- Pie `.donepie` fijo (sticky) con «Volver al inicio», también en «Nada nuevo que guardar».
+- Tres cifras siempre (`terceraCifra`). Descartar sin `confirm()`: `pideDescartar` pregunta en la
+  hoja y `discardSession` hace lo de siempre.
+- **La regla del 60 % cuenta solo los ejercicios principales** (`cuentaBase`: entrenamiento y
+  bloque secundario, sin calentamientos ni opcionales sin agregar). Cada sesión guarda en
+  `rp_history` `exBase` y `exBaseDone`, y `gymSessionsByWeek` los usa; las sesiones de antes, sin
+  ellos, siguen con `exDone/exTotal`, así que ninguna semana ya contada cambia. Decisión de
+  producto: con el total, cinco calentamientos y tres principales eran el 60 % de 13 en
+  «Equilibrio»; ahora hacen falta 5 de sus 8 principales (en Empuje, 6 de 9). `minimoSemana(n)`
+  es `ceil(6n/10)`, sin el error de coma flotante de `0,6·n`.
+
+**La flecha, salir y los números del guiado sin sorpresas** (HU-66). En el descanso de la serie 2
+la flecha abría la serie 1, y volver a registrar añadía una tercera; «se guarda solo» vivía en un
+`title`, que en el teléfono no se ve; el peso salía «22.5» y «22.5×8» según la pantalla; los
+sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jerga.
+- `guidedBack` con `serieRecien` entra en corrección (`corrige`: el paso y la serie) en vez de
+  `stepi--`; `logSet` la sustituye con `ponSerie`, el mismo punto que corregir la serie en su línea
+  (`saveSet`): rehace los récords y guarda la sesión. Sin series que corregir sigue como antes, y
+  salir corrigiendo guarda el paso siguiente (la serie ya está anotada).
+- La X pasa a botón `.gsalir` con texto, también en el aviso de pendientes; `avisoGuardado` solo
+  si hay sesión. La pista es `pistaGuiado()`: sin la marca en `rp_prefs` y sin historial, para que
+  quien ya entrena (datos de v35/v36, sin la marca) no la vea. No se crea ninguna clave `rp_*`.
+- `fmtC` (la de HU-68), `fmtSet` y `conComa` en vez de `fmtW` donde se lee el peso de una serie; el
+  chip «Salto» y Ajustes siguen como estaban. La hoja de finalizar deja que las series bajen de
+  línea bajo el nombre (con la unidad no cabían al lado a 375 px con la letra al 130 %).
+- `advance` arranca el reloj del lado derecho cuando el paso anterior era el izquierdo del mismo
+  ejercicio. `.rirb.on`, `.minibtn.on` y el + de `.planopt.addnew` usan `--on-primary` (en tema
+  oscuro el blanco sobre el azul claro se quedaba en 2,5:1; ahora 6,8:1). `esc(s.name)` en `frame`. El
+  stepper de series es una caja hundida (`.stepper.sunk`): es un ajuste, no un dato de la serie.
+- En el panel de la ficha, la columna del mapa crece hasta su etiqueta y la figura cede el sitio:
+  a 320 px con la letra al 130 %, «Espalda» se salía del panel (se ve en la primera sesión, con la
+  ficha abierta).
+- Decisiones: la unidad del control va en el rótulo («Peso (kg)») y no junto a la cifra, por la
+  fila de − y +; el aviso de «Guardado» solo sale si hay algo guardado; la pista solo la ve quien no
+  tiene ninguna sesión, y se recuerda en `rp_prefs.pistaGuiado` (el issue decía `rp_tips`: no se
+  crea una clave nueva).
+- Revisión (ciclo 1). Con el teléfono lleno, salir repite «No cupo» y no dice «Guardado»; el aviso
+  sale ya con la rutina pintada y sobre su barra (`sobreBarra`), sin tapar «Continuar».
+- Volver con la flecha a un paso cuya serie ya está anotada la abre para corregirla, con sus valores
+  (`serieDe`), y avanzar tras una corrección sigue corrigiendo si la siguiente ya está: la flecha
+  tras la última serie de un ejercicio, dos flechas en el descanso o saltarlo y volver ya no añaden
+  series ni récords falsos. Entrar por la ficha no cambia: se anota detrás. Borrar la serie que se
+  corrige deja de corregir, y salir retoma en ella.
+- `bajoElDedo` pone la guarda de `SERIE_MS` de `#guided` tras «Lo que queda», «Saltar descanso»,
+  «Saltar ejercicio» y «Hacerlos ahora»: un toque doble caía en la pantalla nueva.
+- `rp_session` guarda también `paso` (`{id, setNo}`) junto a `stepi`: con las series de otro
+  ejercicio cambiadas, «Continuar» vuelve a la misma serie; las sesiones de antes, sin `paso`,
+  siguen por el índice (`pasoGuardado`).
+- Guardar la nota cambia solo la nota: el reloj de un sostén sigue.
+- El aviso del 60 % suma lo guardado hoy a medias en la misma rutina (`mediasHoy`), y la semana
+  cuenta igual esas sesiones juntas (`gymSessionsByWeek`); las que llegan solas siguen contando
+  cada una.
+- Tras cerrar con pendientes, el anillo y el botón cuentan lo hecho hoy (`hechosVista`): «Seguir ·
+  N de M hechos» empieza por lo que falta, en vez de «Empezar».
+- Deuda: los botones de la reserva siguen en 36 px de alto y los de la barra del guiado en 44; a 48
+  no caben a 320 px sin mover la fila. Volver a un ejercicio saltado no tiene camino propio más
+  que «Lo que queda».
+
+**Lo que encontró la última revisión** (antes de publicar la v38).
+- El guiado entra, sigue y salta por la primera serie **sin anotar** (`pasoLibre`): con series
+  dictadas a mitad de un ejercicio, «Continuar» pedía una ya hecha y se acababa con seis de cuatro.
+  Con todas hechas, avanzar pasa al ejercicio siguiente y entrar desde su fila abre la primera para
+  corregirla, no para añadir.
+- «Continuar» vuelve antes al ejercicio que quedó con series de menos (`aMediasEj`) que a uno sin
+  empezar, también repasando pendientes; el que se saltó a propósito, no. Y cada ejercicio propone
+  lo suyo aunque se llegue a su tercera serie: heredaba el peso del anterior.
+- Deuda: borrar una serie estando en la última y registrar otra pasa al ejercicio siguiente con una
+  de menos y con su visto puesto: hay que volver desde su fila. Y con la rutina abierta pasada la
+  medianoche, la fila resaltada puede no ser la que abre «Continuar» (`aMediasEj` no mira la fecha).
+- Entrar en el guiado también lleva la guarda de toque doble (`bajoElDedo`): el segundo toque de
+  «Continuar» caía en «Registrar serie» o en «Molestia».
+- Restaurar una copia avisa si hay una rutina a medias: se pierde aunque no haya entrenos guardados.
+- `mediasJuntas` es la única regla de las sesiones partidas en un día: la semana las contaba y
+  Progreso decía que no.
+- Progreso abre la rutina elegida con «Otra rutina hoy»; «Tu historial» no dice menos sesiones que
+  las de fuerza; las hojas de «Lo que queda», la nota y el dictado retiran el aviso al abrirse.
+
+**Mapa y textos** (HU-69). El material y el objetivo estaban en la cuarta sección de Ajustes, el
+borrado total junto a la copia, el detalle del día quedaba bajo la barra y la × de las hojas, lejos
+del pulgar; y había textos con «GitHub», «localStorage» y «Ultima serie».
+- Ajustes se reordena y nace «Zona de borrado» (§8). Ninguna clave ni función de guardado cambia.
+- `irA` y `aLaVista` son el único camino a un bloque; `ponerSemana` (HU-68) pasa por ahí. `block` es
+  `nearest`: lo que ya se ve entero no se mueve.
+- La tarjeta de hoy añade su enlace a los de HU-64, sin tocar ninguno de sus estados.
+- La copia se llama igual en todas partes: «Hacer copia» y «Restaurar una copia», también en la hoja
+  de HU-67, en sus avisos y en la primera vez. El archivo y lo que se lee de él no cambian.
+- «Cerrar» va en el HTML de las dos hojas y no en cada función que las llena (§6).
+- El calendario junta postura y cuello en un punto: eran dos puntos del mismo azul (§2).
+- Los nombres de músculos y aparatos llevan su tilde («Tríceps», «Máquina», «Banda elástica»).
+- Este documento decía «verde» donde la app es cobalto desde v25, cinco `confirm()` donde hay nueve
+  y no contaba por qué Equilibrio va en morado.
+- Pruebas: `tests/pruebas_mapa.js`, un escenario por criterio; el último lee este archivo y lo compara
+  con las secciones y los `confirm()` que tiene la app.
+
+Publicar v38: `VERSION` pasa a «v38 · asistente por voz y experiencia de uso», y **`CACHE` se queda
+en `mi-rutina-v33`**, por lo mismo que en v37: `figuras.js`, el manifest y los iconos son byte a byte
+los de antes, e `index.html` va por red primero. El SDK del asistente lleva su versión en el nombre
+y se guarda la primera vez que se usa: quien no active el asistente no lo descarga.
+
+- **Datos.** Claves nuevas y opcionales: `rp_hoy` (la rutina elegida solo para hoy) e `ia_clave`,
+  `ia_ajustes` e `ia_gasto` (fuera de la copia). La sesión a medias guarda además el ejercicio y la
+  serie; sin ellos, como en v35 a v37, se sigue leyendo el índice. Una copia de esas versiones se
+  restaura en v38.
+- **Sin probar:** una llamada real a la API, porque el entorno no tiene clave. La petición se revisó
+  contra la documentación, los tipos del SDK y un servidor simulado, con los tres modelos.
 
 ### Cerrado en v37
 

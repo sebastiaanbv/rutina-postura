@@ -13,6 +13,12 @@
      --virtual-time-budget) con una peticion pendiente a /__retener que se
      cancela al terminar. Sin esto el reloj no espera a la lectura, que corre
      fuera del hilo principal, y los topes de las pruebas vencian antes.
+   - asistente (HU-06a): ninguna prueba llama a la API ni carga el SDK de
+     verdad, que cuesta dinero y pide una clave que el repo no tiene. Una
+     peticion a api.anthropic.com o a vendor/anthropic-sdk-* se anota como
+     error (la prueba falla) y no sale; lo que no pasa por fetch ni XHR (el
+     import() del modulo) lo ve el registro de recursos. Las pruebas dejan su
+     cliente falso en window.__iaFalsa.
    - reloj: el del arnes (lib.js), hoy a las 12:00 locales y avanzando desde
      ahi, con el mismo desfase: lo que siembra el arnes y lo que lee la app
      son de la misma hora. Sin arnes (la app abierta a mano), el de siempre. */
@@ -50,6 +56,14 @@
       fetch("/__retener?"+Date.now()+Math.random(),{signal:ac.signal,cache:"no-store"}).catch(function(){});
       this.addEventListener("loadend",function(){ac.abort();},{once:true});
       try{return orig.apply(this,arguments);}catch(e){ac.abort();throw e;}};});
+  function vetada(u){return /api\.anthropic\.com|vendor\/anthropic-sdk/.test(String(u&&u.url||u||""));}
+  var f0=W.fetch;W.fetch=function(i){if(vetada(i)){anota("red","peticion vetada en pruebas: "+String(i&&i.url||i));
+    return Promise.reject(new TypeError("vetada en pruebas"));}return f0.apply(this,arguments);};
+  var xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){
+    if(vetada(u)){anota("red","peticion vetada en pruebas: "+u);throw new TypeError("vetada en pruebas");}
+    return xo.apply(this,arguments);};
+  try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){
+    if(vetada(e.name))anota("red","recurso vetado en pruebas: "+e.name);});}).observe({type:"resource",buffered:true});}catch(e){}
   var des=null;try{if(W.parent!==W&&W.parent.Pruebas)des=W.parent.Pruebas.desfaseReloj;}catch(e){}
   if(typeof des==="number")W.Date=(function(Base){return class extends Base{
     constructor(...a){if(a.length)super(...a);else super(Base.now()+des);}

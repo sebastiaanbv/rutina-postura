@@ -6,10 +6,17 @@
   async function exportar(app){const n=app.w.__descargas.length;app.w.exportData();
     await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,5000,"el archivo de la copia");
     return app.w.__descargas[n];}
-  /* importa con la funcion real, como si el archivo viniera del selector */
-  function importar(app,texto,acepta){app.w.__respuestaConfirm=acepta!==false;
+  /* importa con la funcion real, como si el archivo viniera del selector, y
+     contesta a la hoja (HU-67) cuando sale: llega al terminar FileReader, y no
+     sale si el archivo no vale ni en un telefono sin datos */
+  let turno=0;
+  function importar(app,texto,acepta){const yo=++turno;
     const f=new app.w.File([texto],"copia.json",{type:"application/json"}),input={files:[f],value:"copia.json"};
-    app.w.importData(input);return input;}
+    app.w.importData(input);
+    (async()=>{for(let i=0;i<120&&yo===turno&&app.frame;i++){
+      if(preguntando(app)){boton(app,acepta===false?"Conservar":"Reemplazar").click();return;}
+      await app.espera(25);}})();
+    return input;}
   /* telefono lleno: parchea el Storage del iframe (el del arnes sigue normal).
      {margen:n} lanza QuotaExceededError si la escritura deja el total por
      encima de lo que habia + n caracteres; {solo:[claves]} solo para esas. */
@@ -23,9 +30,10 @@
     return ()=>{S.setItem=orig;};}
   /* el aviso flotante conserva el texto al esconderse: se vacia antes de mirar */
   function sinAviso(app){app.$("#toast").innerHTML="";}
-  const pregunto=(app,n)=>app.w.__dialogos.slice(n).filter(x=>x.tipo==="confirm").length;
-  /* HU-63: la hoja de conflicto vive en #planov */
+  /* HU-63: la hoja de conflicto vive en #planov; la de importar (HU-67), tambien */
   const hoja=app=>app.$("#planov").classList.contains("show");
+  const preguntando=app=>!!app.doc&&!!app.$("#planov")&&hoja(app)&&app.texto("#planTitle")==="Restaurar una copia";
+  const pregunto=(app,n)=>app.w.__dialogos.slice(n).filter(x=>x.tipo==="confirm").length+(preguntando(app)?1:0);
   const boton=(app,txt)=>app.$$("#planBody button").find(b=>b.textContent.indexOf(txt)>=0);
 
   escenario("Copia de seguridad (datos del dueño)",F.dueno,()=>{
@@ -33,7 +41,7 @@
       const antes=app.foto();
       expect(Object.keys(antes).length).toBeGreaterThan(15);
       const d=await exportar(app),data=JSON.parse(d.texto);
-      expect(d.nombre).toBe("rutina-postura-"+app.w.today()+".json");
+      expect(d.nombre).toBe("mi-rutina-"+app.w.today()+".json");
       expect(data._app).toBe("rutina-postura");
       expect(data._v).toBe(app.ev("VERSION"));
       expect(Object.keys(data.store).sort()).toEqual(Object.keys(antes));
@@ -43,8 +51,6 @@
       /* telefono nuevo: nada de la app, y una clave ajena que no se debe tocar */
       localStorage.clear();localStorage.setItem("otra_app","intacta");
       const recarga=app.cargo();importar(app,d.texto);
-      /* la confirmacion llega cuando FileReader termina, no al llamar */
-      await app.hasta(()=>app.w.__dialogos.some(x=>x.tipo==="confirm"),1000,"la confirmacion antes de reemplazar");
       await recarga;await app.listo();
       expect(app.foto()).toEqual(antes);
       expect(localStorage.getItem("otra_app")).toBe("intacta");
@@ -63,10 +69,31 @@
       await app.espera(400);
       expect(app.foto()).toEqual(antes);
       expect(app.texto("#toast")).toContain("no es una copia válida");});
-    test("importar y cancelar en la confirmacion no toca nada",async app=>{
-      const antes=app.foto(),copia=JSON.stringify({store:{rp_logs:"{}",rp_history:"[]"}});
-      importar(app,copia,false);await app.espera(400);
+    test("importar con datos en el teléfono pregunta antes, y «Conservar lo de este teléfono» no toca nada",async app=>{
+      const antes=app.foto(),copia=JSON.stringify({store:{rp_logs:"{}",rp_history:"[]"}}),n=app.w.__dialogos.length;
+      sinAviso(app);const input=importar(app,copia,false);
+      await app.hasta(()=>app.texto("#toast").indexOf("tus datos siguen como estaban")>=0,3000,"el aviso de conservar");
+      await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
+      expect(app.foto()).toEqual(antes);
+      /* sin confirm(), y el mismo archivo se puede volver a elegir */
+      expect(pregunto(app,n)).toBe(0);expect(input.value).toBe("");});
+    test("la hoja de importar tiene las dos salidas escritas, y cerrarla sin elegir no toca nada",async app=>{
+      const antes=app.foto();turno++;
+      const f=new app.w.File([JSON.stringify({store:{rp_bw:"[]"}})],"copia.json");
+      app.w.importData({files:[f],value:"copia.json"});
+      await app.hasta(()=>preguntando(app),3000,"la hoja de importar");
+      expect(app.$$("#planBody button").map(b=>b.textContent.trim())).toEqual(["Reemplazar con la copia","Conservar lo de este teléfono"]);
+      expect(app.foto()).toEqual(antes);
+      app.w.history.back();await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
       expect(app.foto()).toEqual(antes);});
+    test("«Reemplazar con la copia» deja exactamente lo de la copia, sin mezclar, y nada ajeno se toca",async app=>{
+      const data=JSON.parse((await exportar(app)).texto);
+      /* despues de la copia el telefono sigue: cambia una clave y nacen dos */
+      localStorage.setItem("rp_bw","[]");localStorage.setItem("rp_hoy",JSON.stringify({date:F.fecha(0),key:"gym_pierna"}));
+      localStorage.setItem("rp_inc",JSON.stringify({jalon_pecho:5}));localStorage.setItem("otra_app","intacta");
+      const recarga=app.cargo();importar(app,JSON.stringify(data));await recarga;await app.listo();
+      expect(app.foto()).toEqual(data.store);
+      expect(localStorage.getItem("otra_app")).toBe("intacta");localStorage.removeItem("otra_app");});
     test("una copia con un valor de texto suelto (no JSON) se rechaza entera",async app=>{
       const antes=app.foto();importar(app,JSON.stringify({store:{rp_bw:[],rp_theme:"dark"}}));await app.espera(400);
       expect(app.foto()).toEqual(antes);
@@ -76,8 +103,12 @@
       const recarga=app.cargo();importar(app,copia);await recarga;await app.listo();
       expect(app.leer("rp_bw")).toEqual([{date:"2026-01-01",kg:70}]);
       expect(app.leer("rp_rem")).toEqual({enabled:false,times:["06:30"]});
-      /* el resto no estaba en el archivo y sigue igual */
-      expect(localStorage.getItem("rp_logs")).toBe(antes.rp_logs);});
+      /* el resto no estaba en el archivo: reemplazar es quedarse con lo de la
+         copia y nada mas (HU-67). El esquema y la meta de la semana los pone
+         la app al arrancar */
+      expect(antes.rp_logs).toBeTruthy();
+      expect(app.claves().filter(k=>k!=="rp_weekgoal")).toEqual(["rp_bw","rp_rem","rp_schema"]);
+      app.sembrar({__crudo:antes});});
     test("borrar todo pide confirmacion y si se cancela no borra",app=>{
       const antes=app.foto();app.w.__respuestaConfirm=false;app.w.wipe();
       expect(app.foto()).toEqual(antes);
@@ -298,17 +329,22 @@
       expect(i1).toBeGreaterThan(i0);
       expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
       app.reiniciarMemoria();});
-    test("paso anterior mientras confirma: se queda en el anterior",async app=>{
+    /* HU-66: la flecha mientras confirma vuelve a esa serie, para corregirla;
+       la siguiente flecha va al paso anterior */
+    test("paso anterior mientras confirma: vuelve a esa serie y luego al anterior",async app=>{
       const i0=await aLaSerie(app,{reducido:false});
       app.w.logSet();app.w.guidedBack();
-      expect(app.ev("stepi")).toBe(i0-1);
+      expect(app.ev("stepi")).toBe(i0);
       await app.espera(450);
-      expect(app.ev("stepi")).toBe(i0-1);
+      expect(app.ev("stepi")).toBe(i0);
       sinDescanso(app);
+      expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
+      app.w.guidedBack();expect(app.ev("stepi")).toBe(i0-1);
       expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
       app.reiniciarMemoria();});
     /* en el paso 0 «Paso anterior» sale: paraba el reloj antes de salir y la
-       sesion guardaba el paso ya anotado (al retomar, otra vez «Serie 1 de 1») */
+       sesion guardaba el paso ya anotado (al retomar, otra vez «Serie 1 de 1»).
+       Sin peso ni reps que corregir (HU-66), la flecha sigue saliendo */
     test("paso anterior en el primer paso mientras confirma: la sesión guarda el paso que viene",async app=>{
       const D=F.madre();delete D.rp_session;delete D.rp_checks;
       await app.arrancar(D);movimiento(app,false);
@@ -317,6 +353,7 @@
       expect(app.ev("steps[0].kind")).toBe("count");
       const id0=app.ev("steps[0].id");
       expect(app.ev("steps[1].id")).not.toBe(id0);
+      expect(app.ev("steps[0].load")).toBe(undefined);
       app.w.logSet();app.w.guidedBack();
       await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
       await app.espera(450);
@@ -390,7 +427,7 @@
   });
 
   /* almacenamiento dañado: la app tiene que seguir abriendo */
-  const CLAVES=["rp_bw","rp_checks","rp_custom","rp_doses","rp_extras","rp_history","rp_inc","rp_lastexport","rp_logged","rp_logs",
+  const CLAVES=["rp_bw","rp_checks","rp_custom","rp_doses","rp_extras","rp_history","rp_hoy","rp_inc","rp_lastexport","rp_logged","rp_logs",
     "rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_session","rp_streak","rp_swaps","rp_theme","rp_weekgoal"];
   async function recorrer(app){["history","progress","settings","home"].forEach(v=>{
       app.$('.nav .tab[data-v="'+v+'"]').click();expect(app.activa()).toBe(v);});
@@ -407,7 +444,7 @@
       await app.arrancar(F.dueno);const antes=app.foto(),n=app.w.__dialogos.length;
       /* de una en una: FileReader va a su ritmo y el aviso dice que esa ya se leyo */
       for(const t of ['{"store":{"rp_history":"{}"}}','{"store":{"rp_plan":{},"rp_bw":[]}}','{"store":{"rp_logs":[]}}',
-        '{"store":{"rp_rem":[1]}}','{"store":{"rp_theme":5}}','{"store":{"rp_schema":"\\"1\\""}}',
+        '{"store":{"rp_rem":[1]}}','{"store":{"rp_hoy":[]}}','{"store":{"rp_theme":5}}','{"store":{"rp_schema":"\\"1\\""}}',
         '{"store":{"rp_schema":-1}}']){sinAviso(app);importar(app,t);
         await app.hasta(()=>app.texto("#toast").indexOf("no es una copia válida")>=0,3000,"el rechazo de "+t);
         expect(app.foto()).toEqual(antes);}
@@ -415,7 +452,7 @@
     test("claves ya guardadas con otra forma: arranca y recorre las pantallas",async app=>{
       const c={rp_history:"{}",rp_plan:"{}",rp_bw:"{}",rp_medidas:"{}",rp_logs:"[]",rp_custom:"[]",rp_extras:"[]",
         rp_swaps:"[]",rp_doses:"[]",rp_checks:"[]",rp_logged:"[]",rp_pain:"[]",rp_notes:"[]",rp_inc:"[]",rp_prefs:"[]",
-        rp_streak:"[]",rp_weekgoal:"[]",rp_rem:"[]",rp_session:"[]",rp_theme:"5",rp_lastexport:"[]",rp_schema:"[]"};
+        rp_streak:"[]",rp_weekgoal:"[]",rp_rem:"[]",rp_hoy:"[]",rp_session:"[]",rp_theme:"5",rp_lastexport:"[]",rp_schema:"[]"};
       await app.arrancar({__crudo:c});
       expect(app.$$("#routines .rcard").length).toBe(9);await recorrer(app);
       /* leer con otra forma no reescribe nada: la copia lo exportaria tal cual */
@@ -467,7 +504,7 @@
       app.w.MIGRACIONES.push(()=>{localStorage.setItem("rp_prueba_migrada","true");});
       localStorage.clear();sinAviso(app);
       const recarga=app.cargo();importar(app,JSON.stringify(data));
-      await app.hasta(()=>app.texto("#toast").indexOf("Datos importados")>=0,3000,"el aviso de importado");
+      await app.hasta(()=>app.texto("#toast").indexOf("Copia restaurada")>=0,3000,"el aviso de restaurada");
       expect(app.leer("rp_schema")).toBe(n+1);
       expect(app.leer("rp_prueba_migrada")).toBe(true);
       await recarga;await app.listo();
@@ -882,13 +919,24 @@
       try{app.w.markCheck("salud_fuerza_b","remo_banda",true);}finally{libera();}
       expect(app.texto("#toast")).toContain("No cupo en el teléfono");});
     test("importar sin espacio deja los datos como estaban y lo dice",async app=>{
-      const antes=app.foto(),copia=JSON.stringify({store:{rp_notes:{remo_db:"x".repeat(5000)}}});
+      const antes=app.foto(),copia=JSON.stringify({store:Object.assign({},app.foto(),{rp_notes:{remo_db:"x".repeat(5000)}})});
       sinAviso(app);const libera=lleno(app,{margen:1000});
       try{importar(app,copia);
         await app.hasta(()=>app.texto("#toast").indexOf("quedaron como estaban")>=0,3000,"el aviso");}
       finally{libera();}
       expect(app.foto()).toEqual(antes);
       expect(app.texto("#toast")).toContain("No cupo en el teléfono");});
+    test("importar una copia que falla a mitad, ya quitadas las claves que no trae, las devuelve todas",async app=>{
+      const antes=app.foto();expect(Object.keys(antes).length).toBeGreaterThan(5);
+      sinAviso(app);const libera=lleno(app,{solo:["rp_theme"]});
+      /* rp_theme va la ultima; las que no trae ya se fueron. Con ese tema
+         bloqueado tampoco se podria devolver: el parche se quita al fallar */
+      const S=app.w.Storage.prototype,tapa=S.setItem;
+      S.setItem=function(k,v){try{return tapa.call(this,k,v);}catch(e){libera();throw e;}};
+      try{importar(app,JSON.stringify({store:{rp_bw:"[]",rp_theme:"\"dark\""}}));
+        await app.hasta(()=>app.texto("#toast").indexOf("quedaron como estaban")>=0,3000,"el aviso");}
+      finally{libera();}
+      expect(app.foto()).toEqual(antes);});
     test("la hoja de finalizar avisa y se queda abierta; con espacio, guarda",async app=>{
       app.w.openRoutine("salud_fuerza_b");app.w.openFinish();
       expect(app.$("#finov").classList.contains("show")).toBe(true);
@@ -1329,7 +1377,7 @@
       const queda=antes.log.press_banca_db.slice(1);
       expect(copia(app.ev("sessionLog"))).toEqual({press_banca_db:queda});
       expect(app.leer("rp_session").log).toEqual({press_banca_db:queda});
-      expect(filas(app)).toEqual(["Serie 1 | 22.5 kg × 8","Serie 2 | 22.5 kg × 7 · reserva 0"]);
+      expect(filas(app)).toEqual(["Serie 1 | 22,5 kg × 8","Serie 2 | 22,5 kg × 7 · reserva 0"]);
       const res=app.w.finishSession("gym_empuje","guided");
       expect(res.summary.sets).toBe(2);
       expect(app.leer("rp_logs").press_banca_db[0].sets).toEqual(queda);
@@ -1362,6 +1410,8 @@
       app.reiniciarMemoria();});
     test("borrar, anotar otra y deshacer en el descanso: no se pierde ninguna",async app=>{
       const antes=abrir(app);
+      /* se entra en la 4 de 4, sin descanso detras: aqui se mira desde la 3 */
+      app.ev("stepi--");app.w.renderStep();
       borrar(app,1);
       app.w.logSet();
       await app.hasta(()=>app.$("#guided .isrest"),3000,"el descanso");
@@ -1379,6 +1429,8 @@
       /* con historial (30x8, e1RM 38): 35x8 es nuevo maximo de e1RM */
       const s=conSerie();s.rp_logs={press_banca_db:[{date:F.fecha(3),sets:[{w:30,reps:8}],k:"gym_empuje",t:1}]};
       const antes=abrir(app,s);
+      /* se entra en la 4 de 4, sin descanso detras: aqui se mira desde la 3 */
+      app.ev("stepi--");app.w.renderStep();
       borrar(app,1);
       app.ev("curW=35;curReps=8");
       app.w.logSet();
@@ -1403,7 +1455,9 @@
       borrar(app,0);
       app.w.guidedExit();
       await app.hasta(()=>app.activa()==="routine",3000,"la pantalla de la rutina");
-      expect(app.$("#toast").classList.contains("show")).toBe(false);
+      /* HU-66: el aviso que queda es el de «Guardado», sin Deshacer */
+      expect(app.texto("#toast")).toBe("Guardado. Sigue cuando quieras");
+      expect(app.$("#toast .tact")).toBe(null);
       const fuera=app.foto();
       app.w.deshacerSerie();
       expect(app.foto()).toEqual(fuera);
@@ -1509,11 +1563,11 @@
       app.w.openRoutine("salud_fuerza_b");app.w.startRoutine(EL);
       app.ev("curW=0");app.w.adjW(1);
       expect(app.ev("curW")).toBe(1.25);
-      expect(app.texto("#lw")).toBe("1.25");
+      expect(app.texto("#lw")).toBe("1,25");
       app.ev("curReps=15");app.w.logSet();
       expect(app.ev("sessionLog")[EL][0].w).toBe(1.25);
       await app.hasta(()=>app.$("#guided .isrest"),3000,"el descanso");app.w.skipRest();
-      expect(app.texto("#sl_"+EL+"_0 .v")).toContain("1.25 kg");
+      expect(app.texto("#sl_"+EL+"_0 .v")).toContain("1,25 kg");
       /* corregir solo las reps deja el peso tal cual */
       app.w.editSet(EL,"s",-1,0,-1,0);
       expect(app.$("#se_w").value).toBe("1.25");
@@ -1523,7 +1577,7 @@
       /* escribirlo a mano tampoco lo redondea a la decima */
       app.w.editNum("w");const i=app.$("#numin");i.value="3.75";i.dispatchEvent(new app.w.Event("blur"));
       expect(app.ev("curW")).toBe(3.75);
-      expect(app.texto("#lw")).toBe("3.75");
+      expect(app.texto("#lw")).toBe("3,75");
       app.reiniciarMemoria();});
     test("la corrección desde Historial no cambia los pesos que no se tocan",app=>{
       app.ev('logsWrite(l=>{l.elevaciones_laterales.slice(-1)[0].sets=[{w:3.75,reps:12},{w:1.25,reps:10}];})');
