@@ -214,6 +214,8 @@
     o.sobrecarga=E.sobrecarga+" "+o.sobrecarga;
     if(o.estancado)o.estancado=o.estancado.replace("Tres sesiones sin superar tu mejor marca de las últimas ocho semanas. Elige tú:",E.estancado)
       .replace(" Subir el descanso"," Elige tú: Subir el descanso");
+    /* HU-19: el radar remitia a una opcion que no existe en la ficha */
+    if(o.estancado)o.estancado=o.estancado.replace("cambiar al ejercicio alterno desde su ficha.","cambiarlo por otro con «Cambiar ejercicio», en su serie.");
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
     return o;}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
@@ -512,7 +514,7 @@
         banda=[[[0,12]],[[0,11]],[[0,12]],[[0,10]]].map((x,i)=>reg(n[i],FB,x)),
         manc=[[[2,12]],[[2,11]],[[2,12]],[[2,10]]].map((x,i)=>reg(n[i],FB,x)),
         consejo=()=>texto(tarjeta(app,"Estancado").querySelector(".callout")),
-        ini="Subir el descanso a 180 s · añadir una serie unas semanas · ",fin=" · o cambiar al ejercicio alterno desde su ficha.";
+        ini="Subir el descanso a 180 s · añadir una serie unas semanas · ",fin=" · o cambiarlo por otro con «Cambiar ejercicio», en su serie.";
       /* solo de peso: el texto de siempre, byte a byte */
       limpio(app,{rp_logs:{[RD]:manc}});
       expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir"+fin);

@@ -260,6 +260,8 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **La fila se lee de un vistazo** (HU-62): el nombre entero, el objetivo de hoy y como mucho una etiqueta (Cambiar, o Quitar y Editar en lo agregado). La familia («Carga 3–4×/sem», «Diario») sale una vez en la cabecera de su bloque, no en cada fila. La zona del músculo va en la línea del objetivo solo si cabe en ella (`zonasQueCaben`, medido con la letra que pinta); la etiqueta, en esa misma línea si caben las dos y, si no, debajo. Los opcionales sin agregar se distinguen por su `+` y un gris de 4,5:1, no por `opacity`.
 
+**Cambiar un ejercicio, solo hoy o para siempre** (HU-19). El chip «Cambiar» de la fila y el botón «Cambiar ejercicio» de la serie abren la misma hoja, en dos pasos: con cuál y hasta cuándo. En la lista, el que se hace en lugar de otro lleva «solo hoy» si es un cambio de hoy, y el que se dejó con series ya hechas sigue encima, con «cambiado hoy» y sin chips. El resto de la regla está en «Modo guiado».
+
 **«Continuar» va a lo que falta.** «Hecho» es lo mismo en todo el detalle: con visto o con alguna serie hoy (`hechosHoy`). El anillo y el botón dicen la misma cifra («Continuar · 3 de 14 hechos», 3/14), y la fila que destaca es la que abre el botón: la primera sin hacer en el orden que se ve (`firstPending`), salvo que la sesión guardada esté a mitad de un ejercicio sin visto (con alguna serie, o pasada su primera serie), que se retoma ahí (`pasoContinuar`).
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
@@ -273,7 +275,7 @@ Bajo el peso, el chip **Salto**: de cuánto en cuánto sube esa máquina (1 · 2
 
 El peso del control es **solo el número**, con coma decimal, y es el mismo al entrar en la serie, al tocar − o +, al escribirlo a mano y al cambiar las series: los cuatro caminos pintan con `fmtC(curW)` (`pintaW()` los que no rehacen la serie). Con la unidad, «102,5 kg» parte la fila en dos líneas en un móvil de 390 px: la unidad va en el rótulo, «Peso (kg)», que no cambia con − y + ni mientras se escribe, y en la línea de cada serie registrada.
 
-**La misma serie de la última vez, a un toque** (HU-24). Bajo el peso y las repeticiones, una fila dice lo de esta serie en la última sesión con series **de esta rutina** y toda ella es el botón: «Serie 3 la última vez: 37,5 kg × 8 · usar» copia el peso y las reps a los controles, sin registrar (sin carga, solo las reps). Si en esta rutina no hay registros (o son de v35, sin rutina), vale el último de cualquiera y se dice de cuál: «(en Tirón)». En las series de más que la última vez no sale. «La última vez», con todas las series y la curva, va **debajo** de «Registrar serie», con la serie en curso en negrita y de esa misma sesión: así la pastilla no aleja el botón (a 320 px queda unos 15 px más arriba que en v38). La primera vez no hay pastilla y la línea sigue encima del botón. La propuesta de los controles no cambia: sigue siendo la de `suggestLoad`.
+**La misma serie de la última vez, a un toque** (HU-24). Bajo el peso y las repeticiones, una fila dice lo de esta serie en la última sesión con series **de esta rutina** y toda ella es el botón: «Serie 3 la última vez: 37,5 kg × 8 · usar» copia el peso y las reps a los controles, sin registrar (sin carga, solo las reps). Si en esta rutina no hay registros (o son de v35, sin rutina), vale el último de cualquiera y se dice de cuál: «(en Tirón)». En las series de más que la última vez no sale. «La última vez», con todas las series y la curva, va **debajo** de «Registrar serie», con la serie en curso en negrita y de esa misma sesión: así la pastilla no aleja el botón (a 320 px queda algo más arriba que en v38). La primera vez no hay pastilla y la línea sigue encima del botón. La propuesta de los controles no cambia: sigue siendo la de `suggestLoad`.
 
 **Las series se escriben igual en todas partes** (HU-66): «22,5 kg × 8», o «12 reps» sin carga ni peso (`fmtSet`), en las series del guiado, «La última vez», la hoja «Finalizar rutina», los récords de la pantalla de fin y el detalle del día en el calendario. Lo que se guarda o se calcula con punto (el porqué de la propuesta, el tipo de récord de `rp_session.pr`) se queda así y solo se pinta con coma (`conComa`). Los campos numéricos siguen con punto: es lo que lee un `input type=number`.
 
@@ -304,6 +306,10 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 **El final avisa de lo que falta.** Si al acabar el último paso queda algún ejercicio **sin series ni visto** —por haber empezado a mitad de la lista, por ejemplo—, el guiado no cierra: sale «Te faltan N ejercicios», la lista de cuáles con su dosis y dos botones. **Hacerlos ahora** (el primario) va al primer paso del primero que falta y, al acabar cada uno, salta al siguiente que falte sin volver a pasar por lo hecho. **Terminar así** guarda igual que siempre y la pantalla final dice «Guardada · X de Y ejercicios», con el anillo parado en lo hecho. «Completada» queda para cuando no falta nada; sin pendientes, el final es el de siempre. Salir del aviso sin elegir (con su «Salir» o con el atrás del sistema) deja la sesión abierta, y «Continuar» lleva a lo que falta, no al último paso, que ya está hecho.
 
 **Terminar desde el guiado, y un solo final** (HU-65). El contador de arriba («4/14») es un botón: abre «Lo que queda», con los pendientes (tocar uno lleva a su primera serie) y «Terminar y guardar». Terminar cuesta dos toques desde cualquier paso, también en el descanso o en un sostén. El guiado, «Lo que queda» y la hoja «Finalizar rutina» del detalle acaban en la misma pantalla de fin (`doneScreen`), con el anillo, tres cifras y los récords; su «Volver al inicio» va fijo abajo y lleva a Inicio de verdad: vuelve en la pila hasta Inicio, para que el atrás del teléfono no reabra la rutina ni el guiado. La tercera cifra son los kg movidos («—» si hoy no hubo carga) o, en una rutina sin nada con carga, los minutos; nunca «sin carga». «Descartar sin guardar» va en rojo y pregunta en la misma hoja con botones que dicen lo que pasa: «Descartar sesión» o «Conservar». Por debajo del 60 % de los ejercicios principales, la hoja avisa: «Para que cuente en tu semana, registra al menos N ejercicios más».
+
+**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de «Registrar serie», junto a «Saltar ejercicio», para no alejar la acción a 320 px; solo sale si hay por qué cambiarlo. La hoja da el original, lo que la rutina ya declara y, después, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), los ya hechos delante, cada uno con «Última vez 45 kg × 10» o «Nuevo para ti». No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Después se elige **Solo hoy** (el primario: es una máquina ocupada) o **Siempre en esta rutina**.
+
+Lo ya registrado no se mueve: las series del original se quedan en el original, la hoja lo dice antes de elegir, y el guiado sigue en la serie 1 del nuevo. La flecha vuelve a esas series solo para corregirlas. «Solo hoy» vive en la sesión y caduca con ella o al cambiar de día. «Siempre» con el ejercicio ya terminado vale desde la próxima vez: hoy no se pide otra vez. Todo o nada: si no cabe en el teléfono, no cambia nada y se avisa.
 
 **Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
 
@@ -591,6 +597,18 @@ El Sprint 4, «El gimnasio real», en el modo guiado.
 (`previoHTML`) y la línea «La última vez», para que las dos hablen de la misma sesión. Solo lee: sin
 datos nuevos. El peso se escribe con su unidad (`fmtSet`), como en todas partes desde HU-66. Pruebas
 en `tests/pruebas_guiado.js`.
+
+**Cambiar el ejercicio desde la serie** (HU-19). Un solo sitio cambia (`cambiaEj`) y uno solo lo
+aplica (`routineBuckets`, con la fecha de la sesión que se mira), así que lista, guiado, minutos,
+Finalizar, historial y el asistente ven lo mismo.
+  - `rp_session` gana dos campos **opcionales**: `swapHoy` (`{original: el de hoy}`) y `cambiados`
+    (`{id: original}`, lo que se dejó con algo hecho). Sin ellos, y con una sesión de v35, todo es
+    igual. Ninguna clave nueva; «Siempre» es `rp_swaps`, como antes.
+  - La entrada de `rp_history` de una sesión con cambio lleva `swapHoy`, también opcional: el
+    original cuenta como hecho en la vuelta y en la semana.
+  - Lo dictado del original de hoy se queda en él, sin agregarlo otra vez a la rutina.
+  - El radar de Progreso remitía a una opción «desde su ficha» que no existía: ahora dice «Cambiar
+    ejercicio», en su serie. La lista de excluidos (`rp_excluidos`, HU-18) ya se respeta si está.
 
 ### Cerrado en v38
 

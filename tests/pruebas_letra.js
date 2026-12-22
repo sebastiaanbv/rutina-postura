@@ -185,6 +185,11 @@
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();
       expect(app.$$("#guided .setin").length).toBeGreaterThan(0);await mira("Guiado, corrigiendo una serie");
       app.w.renderStep(true);app.w.editExNote(o.cargado);await mira("Nota fija","#planov .ovcard");app.$("#planov").classList.remove("show");
+      /* HU-19: la hoja de cambiar el ejercicio, con sus dos pasos y el aviso de las series hechas */
+      const con=app.w.filasDe(o.rutina).map(app.w.huecoDe).find(h=>app.w.candidatosCambio(o.rutina,h).length&&app.w.candidatosCambio(o.rutina,h)[0]!==h);
+      app.w.openSwap(o.rutina,con);await mira("Cambiar ejercicio","#swapov .ovcard");
+      app.w.pideCambio(o.rutina,app.w.origenDe(o.rutina,o.cargado),app.ev("Object.keys(EX).sort((a,b)=>EX[b].name.length-EX[a].name.length)[0]"));expect(app.texto("#swapBody")).toContain("ya hecha");await mira("Cambiar ejercicio, hoy o siempre","#swapov .ovcard");
+      app.$("#swapov").classList.remove("show");
       /* HU-65: «Lo que queda» desde el contador, y descartar con su confirmacion */
       app.$("#guided .gcount").click();await mira("Lo que queda","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");
