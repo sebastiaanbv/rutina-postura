@@ -952,7 +952,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;
     border-radius:var(--r-sm);text-decoration:underline dotted;text-underline-offset:3px}
   /* HU-83: la serie entera en una pantalla de telefono, sin desplazar. La figura
-     se queda con el alto que sobra (nunca menos de 100 px, o 72 con letra grande):
+     se queda con el alto que sobra (nunca menos de 100 px, o 60 con letra grande):
      con mas letra, mas series o menos pantalla cede ella, y solo despues se desplaza
      la pagina */
   #guided>.stage{display:flex;flex-direction:column}
@@ -3364,13 +3364,13 @@ let grAbiertos={};
 function listaRutinas(l){const filas=g=>g.keys.map(k=>{const r=ROUTINES[k];
     return `<div class="rcard" onclick="openRoutine('${k}')" role="button" tabindex="0">
         <div class="em ${r.cls}">${ic(routIcon(k))}</div>
-        <div class="t"><div class="nm">${r.name}</div><div class="ds">${esc(r.desc)}</div></div>
+        <div class="t"><div class="nm">${esc(r.name)}</div><div class="ds">${esc(r.desc)}</div></div>
         <div class="rt">${estMinutes(k)}′</div>
         <div class="go">${ic("right","sm")}</div></div>`;}).join("");
-  if(l.length===1)return `<h2 class="grouptitle">${l[0].title}</h2><div class="rlist">${filas(l[0])}</div>`;
+  if(l.length===1)return `<h2 class="grouptitle">${esc(l[0].title)}</h2><div class="rlist">${filas(l[0])}</div>`;
   return `<h2 class="grouptitle">Rutinas</h2><div class="rlist">`+l.map(g=>{const id=grupoDe(g),k=g.keys[0];
     return g.keys.length===1?filas(g):`<details class="rgrupo"${grAbiertos[id]?" open":""} ontoggle="grAbiertos['${id}']=this.open"><summary><div class="em ${ROUTINES[k].cls}">${ic(routIcon(k))}</div>
-      <div class="t"><h3 class="nm">${g.title.split(" (")[0]}</h3><div class="ds">${g.keys.map(planShort).map(esc).join(" · ")}</div></div></summary>${filas(g)}</details>`;}).join("")+`</div>`;}
+      <div class="t"><h3 class="nm">${esc(g.title.split(" (")[0])}</h3><div class="ds">${g.keys.map(planShort).map(esc).join(" · ")}</div></div></summary>${filas(g)}</details>`;}).join("")+`</div>`;}
 function renderHome(){
   const w=weekStats();
   $("stCount").textContent=w.racha;gestoRacha(w.racha);
@@ -4504,7 +4504,7 @@ function routineCTA(k){const r=ROUTINES[k];if(!r)return "";
   const sigue=!live&&n>0&&falta;
   const prim=live?`${ic("play","sm solid")} Continuar · ${n} de ${st.exTotal} ${plural(n,"hecho","hechos")}`
                  :sigue?`${ic("play","sm solid")} Seguir · ${n} de ${l.length} ${plural(n,"hecho","hechos")}`
-                 :`${ic("play","sm solid")} Empezar ${esc(planShort(curRoutine))}`;
+                 :`${ic("play","sm solid")} Empezar ${esc(planShort(k))}`;
   return `<div class="cta cta2" id="routCta">${note}
     <button class="btn" onclick="startRoutine(${sigue?`'${falta}'`:""})">${prim}</button>
     <button class="btn sec" onclick="openFinish()">${ic("flag","sm")} Finalizar</button></div>`;}
