@@ -170,6 +170,33 @@
       await fin(ev);
       expect(await s.cs.lee("./")).toBe("v36 entera");});
 
+    /* HU-94: la pagina de una version nueva y su codigo, app-<version>.js, van juntos */
+    const PAG='<!doctype html><script src="app-v50.js"></script>',COD="app-v50.js",responde=(s,codigo)=>{s.net.modo=d=>d.url===dir(COD)?codigo(d):d.ok(new Response(PAG));};
+
+    test("una página con su código aparte llega y se guarda con él, y sin red salen los dos",async()=>{
+      const s=await montar();responde(s,d=>d.ok(new Response("codigo 50")));
+      const ev=s.pedir("./");expect(await texto(ev)).toBe(PAG);await fin(ev);
+      expect([await s.cs.lee("./"),await s.cs.lee(COD)]).toEqual([PAG,"codigo 50"]);expect(s.net.de(COD).req.cache).toBe("reload");
+      const n=s.net.pedidas.length;await fin(s.pedir("./"));expect(s.net.pedidas.slice(n).filter(d=>d.url===dir(COD))).toHaveLength(0);
+      s.net.modo=d=>d.no(new TypeError("Failed to fetch"));
+      const a=s.pedir("./"),b=s.pedir(COD,"no-cors");expect([await texto(a),await texto(b)]).toEqual([PAG,"codigo 50"]);await fin(a);await fin(b);});
+
+    test("si el código no llega (se cae la red, 404 o 500), sale la copia de antes, y la página nueva no se guarda sola",async()=>{
+      for(const falla of [d=>d.no(new TypeError("Failed to fetch")),d=>d.ok(new Response("",{status:404})),d=>d.ok(new Response("",{status:500}))]){
+        const s=await montar();responde(s,falla);const ev=s.pedir("./");
+        expect(await texto(ev)).toBe("v35 /rutina/");await fin(ev);expect([await s.cs.lee("./"),await s.cs.lee(COD)]).toEqual(["v35 /rutina/",null]);}});
+
+    test("si el código tarda más que el plazo, sale la copia; al terminar, se guardan los dos para la próxima",async()=>{
+      const s=await montar();let suelta=null;responde(s,d=>{suelta=()=>d.ok(new Response("codigo 50"));});
+      const ev=s.pedir("./");await Pruebas.hasta(()=>!!suelta,2000,"que se pida el código");expect(ev.listo).toBe(false);await s.rel.avanzar(3000);
+      expect(await texto(ev)).toBe("v35 /rutina/");expect(await s.cs.lee("./")).toBe("v35 /rutina/");
+      suelta();await fin(ev);expect([await s.cs.lee("./"),await s.cs.lee(COD)]).toEqual([PAG,"codigo 50"]);});
+
+    test("con el teléfono lleno, el código que no cabe no impide abrir la versión nueva, pero su página no se guarda sin él",async()=>{
+      const s=await montar();responde(s,d=>d.ok(new Response("codigo 50")));
+      for(const k of await s.cs.keys()){const c=await s.cs.open(k),put=c.put;c.put=(q,r)=>dir(q)===dir(COD)?Promise.reject(new DOMException("lleno","QuotaExceededError")):put(q,r);}
+      const ev=s.pedir("./");expect(await texto(ev)).toBe(PAG);await fin(ev);expect([await s.cs.lee("./"),await s.cs.lee(COD)]).toEqual(["v35 /rutina/",null]);});
+
     test("red caída: la copia sale en el acto, sin esperar el plazo",async()=>{
       /* el reloj de mentira no avanza: si llega, no vino del plazo */
       const s=await montar(),ev=s.pedir("./");

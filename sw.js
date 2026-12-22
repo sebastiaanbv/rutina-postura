@@ -73,6 +73,22 @@ self.addEventListener("activate", e => {
    copia (la primera visita, o si el navegador la desalojo) no hay nada mejor
    que ofrecer y se espera a la red, como antes. Con la red caida del todo no se espera: la copia sale en el acto. */
 const ESPERA_RED = 3000;
+/* HU-94: el codigo de la app va a pasar a su archivo, app-<version>.js, y una pagina sin
+   el suyo no abre. La de una version nueva lo pide con un nombre que aqui no esta: por eso
+   una pagina cuenta como llegada solo cuando tambien llego su codigo; si no llega, sigue
+   la copia de antes, entera. Dice si se puede guardar: cuando el codigo no cabe (telefono
+   lleno), la pagina se entrega igual, pero no se queda guardada sin el */
+async function conCodigo(r) {
+  const a = (/<script src="(app-[\w.-]+\.js)"/.exec(await r.clone().text()) || [])[1];
+  if (!a) return true;
+  const c = await caches.open(CACHE).catch(() => {});
+  if (c && await c.match(a).catch(() => {})) return true;
+  const x = await fetch(nueva(a));
+  if (!x.ok) throw new TypeError(a + ": " + x.status);
+  const cp = x.clone();
+  await x.arrayBuffer();
+  return !!c && c.put(a, cp).then(() => true, () => false);
+}
 function redPrimero(e, req) {
   /* cuenta como llegada cuando llega ENTERA, no al llegar las cabeceras: con
      senal mala tambien se atasca el cuerpo, y la app es un solo archivo que
@@ -82,10 +98,11 @@ function redPrimero(e, req) {
      cache. no-cache: que la cache HTTP (10 min en GitHub Pages) no devuelva
      la de antes. Las redirecciones, como en la navegacion: las sigue ella */
   const pide = req.mode === "navigate" ? fetch(req.url, { cache: "no-cache", redirect: req.redirect }) : fetch(req, { cache: "no-cache" });
-  const red = pide.then(r => r.ok ? r.clone().arrayBuffer().then(() => r) : r);
+  let guarda = true;
+  const red = pide.then(r => !r.ok ? r : req.mode === "navigate" ? conCodigo(r).then(g => { guarda = g; return r; }) : r.clone().arrayBuffer().then(() => r));
   /* solo se guarda una respuesta buena: un 404 o 500 de GitHub Pages no
      puede pisar la copia sana que sostiene el modo sin conexion */
-  e.waitUntil(red.then(r => { if (r.ok) { const cp = r.clone(); return caches.open(CACHE).then(c => c.put(req, cp)); } })
+  e.waitUntil(red.then(r => { if (r.ok && guarda) { const cp = r.clone(); return caches.open(CACHE).then(c => c.put(req, cp)); } })
     .catch(() => {}));
   /* una navegacion sin copia propia (?algo detras) cae primero a "./", que se
      renueva en cada apertura con buena red; "index.html" solo se escribe al
