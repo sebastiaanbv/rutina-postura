@@ -775,6 +775,11 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 no se quita ningún ajuste. **Descartado** abrir los temas en una hoja: tapa la lista, choca con las hojas que
 ya salen desde ellos y no deja recargar en el sitio.
 
+### Publicar v48
+
+`VERSION` pasa a «v48 · más simple y más clara» y **`CACHE` sube a `mi-rutina-v36`**, porque cambian `sw.js` y
+`ASSETS` (entra `anatomia.js`). Los datos no cambian de forma; en `rp_prefs` se añade `cuerpo` (`"h"` o `"m"`).
+
 ### Cerrado en v48 · lo menor de la revisión de v47
 
   - **Restaurar aparta antes lo dañado que nadie había leído aún.** Unas notas o unos vistos ilegibles se iban sin aviso
