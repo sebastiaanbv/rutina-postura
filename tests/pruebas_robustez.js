@@ -213,12 +213,13 @@
     test("si un guardado no cabe, lo recordado sigue siendo lo guardado",app=>{
       const casos=[["cerrar la rutina","rp_logs",()=>app.w.finishSession(K,"check")],["cerrar la rutina","rp_history",()=>app.w.finishSession(K,"check")],
         ["registrar un día","rp_history",()=>{app.w.calPick(F.fecha(9));app.w.calLogPick(K);}],
+        ["borrar una sesión","rp_logs",()=>{const e=app.w.loadHist().find(x=>x.key===K&&x.iso);app.w.__respuestaConfirm=true;try{app.w.calSessDel(e.iso,K);}finally{app.w.__respuestaConfirm=false;}}],
         ["quitar un registro","rp_logs",()=>app.w.logsWrite(l=>{delete l[PB];})],
         ["corregir una serie","rp_logs",()=>{app.w.openSetEdit(PB,0);app.$("#sefix input").value="1";app.$("#sefNota").value="nota";app.w.saveSetEdit(PB,0);}]];
       casos.forEach(([donde,k,fn])=>{app.sembrar(F.dueno);app.reiniciarMemoria();app.w.openRoutine(K);app.w.apuntaSerie(PB,20,8,null,null);
         const antes=guardado(k);igual(app,donde);const libera=sinSitio(app,[k]);try{fn();}finally{libera();}
-        expect([donde,k,guardado(k)===antes]).toEqual([donde,k,true]);igual(app,donde+" sin sitio en "+k);
-        cierra(app);});
+        try{expect([donde,k,guardado(k)===antes]).toEqual([donde,k,true]);igual(app,donde+" sin sitio en "+k);}
+        finally{cierra(app);app.reiniciarMemoria();}});
       app.reiniciarMemoria();});
   });
 

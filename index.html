@@ -2922,7 +2922,8 @@ function avisoLlenandose(){return casiLleno()?"Tu historial está casi lleno: lo
    texto): un rp_history que fuera un objeto dejaba la app en blanco con
    loadHist().forEach. Solo se lee distinto; lo guardado sigue ahi hasta que
    algo se escribe encima. */
-function jget(k,d){let t=null;try{t=localStorage.getItem(k);const v=JSON.parse(t);if(v==null)return d;
+function jget(k,d){let t=null;try{t=localStorage.getItem(k);}catch(e){}return jtexto(k,t,d);}
+function jtexto(k,t,d){try{const v=JSON.parse(t);if(v==null)return d;
   if(d!=null&&(typeof v!==typeof d||Array.isArray(v)!==Array.isArray(d))){aparta(k,t);return d;}
   return v;}catch(e){aparta(k,t);return d;}}
 /* HU-60: rp_logs y rp_history crecen siempre (casi 1 MB al año entre los dos) y una
@@ -2933,7 +2934,7 @@ function jget(k,d){let t=null;try{t=localStorage.getItem(k);const v=JSON.parse(t
 const leido={};
 function jlee(k,d){let t=null;try{t=localStorage.getItem(k);}catch(e){}
   if(t!=null&&leido[k]&&leido[k].t===t)return leido[k].v;
-  const v=jget(k,d);if(v===d)delete leido[k];else leido[k]={t:t,v:v};return v;}
+  const v=jtexto(k,t,d);if(v===d)delete leido[k];else leido[k]={t:t,v:v};return v;}
 /* HU-60: lo que jget no puede leer se perdia al escribir encima. Se copia tal
    cual a rp_corrupto_<clave>, una vez, antes de que nada lo pise: va en la
    copia de seguridad y de ahi se puede recuperar. Si no cabe, se pide la copia
