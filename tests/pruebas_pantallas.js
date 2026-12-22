@@ -1245,7 +1245,7 @@
       expect(app.$("#routine .ex.next")).toBe(null);
       app.reiniciarMemoria();});
     test("al marcar un visto, la figura grande pasa a la nueva siguiente en el acto, la marcada encoge como una hecha y el scroll no se mueve",async app=>{
-      desdeCero(app);const l=app.w.effList(K);await app.espera(50);
+      desdeCero(app);const l=app.w.effList(K);await app.w.figuraLista(app.w.figuraDe(l[3]));await app.espera(50);
       const f0=fila(app,l[2]);app.w.scrollTo(0,f0.offsetTop-300);await app.espera(50);
       const y=app.w.scrollY;expect(y).toBeGreaterThan(0);
       fila(app,l[0]).querySelector(".exck").click();fila(app,l[1]).querySelector(".exck").click();

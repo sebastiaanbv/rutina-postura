@@ -345,7 +345,7 @@
 
     test("ningún archivo del repositorio contiene una cadena con forma de clave de Anthropic",async()=>{
       const re=new RegExp("sk-"+"ant-[A-Za-z0-9_-]{20,}");
-      const archivos=["index.html","sw.js","figuras.js","manifest.webmanifest","DISENO.md","LICENSE","docs/ia-claude.md","docs/benchmark.md",
+      const archivos=["index.html","sw.js","figs/dip.js","manifest.webmanifest","DISENO.md","LICENSE","docs/ia-claude.md","docs/benchmark.md",
         "vendor/anthropic-sdk-1.24.0.js","vendor/LICENCIAS-anthropic-sdk-1.24.0.txt",".github/workflows/pruebas.yml",".gitignore",
         "tests/README.md","tests/run.py","tests/harness.html","tests/lib.js","tests/prelude.js","tests/fixtures.js",
         "tests/pruebas_logica.js","tests/pruebas_datos.js","tests/pruebas_pantallas.js","tests/pruebas_sw.js","tests/pruebas_avisos.js",

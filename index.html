@@ -1008,6 +1008,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      decir dos veces lo mismo. De paso ganan tamaño: los de cuerpo pasan de
      147x144 a 160x157, y los 12 de busto de 112x144 a 131x168. */
   .gdiag.solomapa .gfig{max-width:52%}
+  /* HU-85: el dibujo viene de camino. El panel ya ocupa su sitio, pero su
+     contenido sale de una vez: el texto va al lado o encima segun la figura, y
+     pintarlo antes lo haria saltar */
+  .gdiag.espera>*{visibility:hidden}
 
   /* Los apaisados (caja mas ancha que alta: tumbados, cuadrupedia, prensa).
      Con el texto al lado, bird-dog se quedaba en 78 px de alto; con el texto
@@ -1042,21 +1046,23 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   }
 
   /* ============ la figura en movimiento ============
-     Tres fotogramas apilados y CORTE SECO entre ellos, nunca un fundido: el
-     fundido es lo que hundio el sistema viejo, porque a mitad de ciclo se veian
-     dos cuerpos fantasma a la vez. steps(1,end) no mezcla dos jamas.
-     Es CSS puro, sin temporizador en JS, como pide el 7. */
-  /* El trazo va del color del FONDO y su ancho lo pone cada <path> por atributo:
-     adelgaza el fotograma que viene dibujado mas gordo. El COLOR tiene que ir por
-     CSS -- var() no se resuelve dentro de un atributo de presentacion. */
+     De uno a tres fotogramas apilados y CORTE SECO entre ellos, nunca un
+     fundido: el fundido es lo que hundio el sistema viejo, porque a mitad de
+     ciclo se veian dos cuerpos fantasma a la vez. steps(1,end) no mezcla dos
+     jamas. Es CSS puro, sin temporizador en JS, como pide el 7. */
+  /* Cada dibujo trae su trazo con un grosor: lo empareja un borde cuyo ancho
+     pone cada <path> por atributo, del color del FONDO en el que viene gordo (lo
+     adelgaza) y del de la tinta en el que viene fino (.mas). El COLOR tiene que
+     ir por CSS -- var() no se resuelve dentro de un atributo de presentacion. */
   .figmov path{fill:var(--diagram-ink);stroke:var(--diagram-bg);
     stroke-linejoin:round;opacity:0}
-  /* el fotograma del medio es la postura de referencia: es lo que se ve en los
-     sostenes, y lo que queda si el sistema pide menos movimiento -- la regla
-     global de prefers-reduced-motion corta la animacion y el estilo base
-     reaparece, asi que la figura se queda en una postura legible en vez de
-     desaparecer. Ese era justo el fallo del fundido viejo. */
-  .figmov path:nth-child(2){opacity:1}
+  .figmov .mas{stroke:var(--diagram-ink)}
+  /* .q, la postura quieta: es lo que se ve en los sostenes y en la lista, y lo
+     que queda si el sistema pide menos movimiento -- la regla global de
+     prefers-reduced-motion corta la animacion y el estilo base reaparece, asi
+     que la figura se queda en una postura legible en vez de desaparecer. Ese
+     era justo el fallo del fundido viejo. */
+  .figmov .q{opacity:1}
   .figmov.corre path{animation-duration:var(--fdur,2.4s);
     animation-timing-function:steps(1,end);animation-iteration-count:infinite}
   .figmov.corre path:nth-child(1){animation-name:fgA}
@@ -1066,17 +1072,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   @keyframes fgA{0%{opacity:1}25%{opacity:0}100%{opacity:0}}
   @keyframes fgB{0%{opacity:0}25%{opacity:1}50%{opacity:0}75%{opacity:1}100%{opacity:1}}
   @keyframes fgC{0%{opacity:0}50%{opacity:1}75%{opacity:0}100%{opacity:0}}
-  /* Once ejercicios traen el fotograma del medio tan cargado de tinta que
-     adelgazarlo se comeria el dibujo. Esos se animan con DOS: el primero y el
-     ultimo, que son las dos posturas de la repeticion. Aqui el fotograma de
-     reposo pasa a ser el primero. */
-  .figmov.dos path:nth-child(1){opacity:1}
-  .figmov.dos path:nth-child(2){opacity:0}
-  .figmov.dos.corre path:nth-child(2){animation:none}
+  /* los que vienen con DOS: las dos posturas de la repeticion (tools/figuras.py
+     dice por que no usan la tercera) */
   .figmov.dos.corre path:nth-child(1){animation-name:fgD}
-  .figmov.dos.corre path:nth-child(3){animation-name:fgE}
+  .figmov.dos.corre path:nth-child(2){animation-name:fgE}
   @keyframes fgD{0%{opacity:1}50%{opacity:0}100%{opacity:0}}
   @keyframes fgE{0%{opacity:0}50%{opacity:1}100%{opacity:1}}
+  /* HU-85: el sitio de un dibujo que viene de camino */
+  .fighueco{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
   /* --- micro-interaccion (v25) --- */
   /* el boton se convierte en visto antes de que entre el descanso, y en esos
      300 ms un segundo toque no lo atraviesa (v36: duplicaba la serie) */
@@ -2002,8 +2005,8 @@ const EQ={mancuerna:["dumbbell","Mancuerna"],barra:["barbell","Barra"],
  pullbar:["pullbar","Barra fija"],banco:["bench","Banco"],silla:["bench","Silla"],
  wall:["wall","Pared"]};
 
-/* Que ilustracion le toca a cada ejercicio. 69 de los 91; los otros 22 --los 12
-   de cuello y cara, y diez drills propios de esta rutina-- no existen en ningun
+/* Que ilustracion le toca a cada ejercicio: figs/<slug>.js. Los que no estan --los
+   12 de cuello y cara, y drills propios de esta rutina-- no existen en ningun
    catalogo, y ahi el panel cae al mapa corporal.
    Dos comparten dibujo a proposito, y es honesto: sentadilla_silla es una
    sentadilla al aire, y balanceo frontal y lateral son el mismo swing. */
@@ -3574,6 +3577,8 @@ function mergeCustom(){const all=loadCustom();Object.keys(all).forEach(id=>{cons
   if(videoOK(c.video))EX[id].video=c.video;
   if(typeof c.startKg==="number"&&c.startKg>=0&&c.startKg<=CXKG)EX[id].startKg=c.startKg;
   if((ROUTINES[c.de]||{}).list)EX[id].de=c.de;
+  /* HU-85: el dibujo de la biblioteca que se le puso. Es el nombre de un archivo que se va a cargar */
+  if(/^[a-z][a-z0-9-]{0,60}$/.test(c.fig))EX[id].fig=c.fig;
   if(c.load&&c.bw===true)EX[id].bw=true;
   const otros=CXZONAS.filter(z=>z!==c.zona&&Array.isArray(c.zonasS)&&c.zonasS.indexOf(z)>=0),m={};
   ZONAS[id]={p:c.zona?[c.zona]:[],s:otros,eq:c.eq||""};
@@ -3731,6 +3736,8 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
   if(otros.length)c.zonasS=otros;
   if(kg)c.startKg=Math.round(kg*100)/100;
   const de=id?(loadCustom()[id]||{}).de:k;if(de)c.de=de;
+  /* HU-85: editarlo no le quita el dibujo, que el formulario no pregunta */
+  const fig=id&&(loadCustom()[id]||{}).fig;if(fig)c.fig=fig;
   if(c.load&&$("cx_bw").checked)c.bw=true;
   const all=loadCustom(),isNew=!id,foto=fotoClaves(["rp_custom","rp_extras"]);if(isNew)id="u_"+Date.now().toString(36);
   /* todo o nada: creado sin entrar en la rutina no se veria en ningun sitio */
@@ -4702,43 +4709,81 @@ function zonaTexto(id){
   var z=ZONAS[id]; return (z&&z.p&&z.p[0]) ? (ZNAME[z.p[0]]||"") : "";
 }
 
-/* La figura que SI se mueve: tres fotogramas de una ilustracion dibujada a
-   mano, en corte seco. El ritmo sale del `type` que cada ejercicio ya tiene:
-   un sosten no se mueve, y el cardio va mas rapido que una serie de fuerza.
-   Devuelve "" si el ejercicio no tiene ilustracion, y entonces manda el mapa. */
-function figuraAnim(id,parada){
-  var f=(window.FIGS||{})[FIGSLUG[id]]; if(!f) return "";
-  var t=(EX[id]||{}).type||"reps";
-  var quieta=parada||(t==="hold"||t==="hold_side"), dur=(t==="cardio")?1.5:2.4;
-  /* una sola caja para los tres fotogramas: recorta el aire del viewBox de 512
-     sin que la figura cambie de tamaño a mitad de ciclo */
-  var sl=FIGSLUG[id], c=(window.CAJAS||{})[sl]||[0,0,512,512];
-  /* cuanto adelgazar cada fotograma para que los tres pesen igual, y si este
-     ejercicio es de los que se animan con dos en vez de tres */
-  var gr=(window.GROSOR||{})[sl]||[0,0,0];
-  var dos=((window.DOSFOT||[]).indexOf(sl)>=0);
-  return '<svg class="figmov'+(dos?" dos":"")+(quieta?"":" corre")+'" style="--fdur:'+dur+'s"'+
-    ' viewBox="'+c.join(" ")+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
-    f.map(function(d,i){return '<path fill-rule="evenodd" stroke-width="'+(gr[i]||0)+'" d="'+d+'"/>';}).join("")+
+/* ==== [S-FIG] LAS FIGURAS, UNA A UNA (HU-85) =================================
+   figs/<slug>.js deja en FIGS[slug] {d:fotogramas, c:caja de recorte, g:grosor de
+   cada uno, q:cual se ve quieto}; los hace tools/figuras.py. Se pide la de lo que
+   se pinta, cuando se pinta: mientras llega queda su hueco (no el mapa, que
+   parpadearia), y si tarda FIG_MS o falla sale el mapa de musculos. sw.js guarda
+   cada una la primera vez. */
+const FIG_MS=3000,figPide={},figTarde={};
+/* el dibujo de un ejercicio: el del catalogo o el que se le puso a uno propio */
+function figuraDe(id){return FIGSLUG[id]||(EX[id]||{}).fig||null;}
+/* pide un dibujo y dice si llego. Un fallo se recuerda un rato: sin conexion,
+   cada pintado volveria a pedir lo mismo */
+function figuraLista(sl){
+  if(!sl||(window.FIGS||{})[sl])return Promise.resolve(!!sl);
+  return figPide[sl]||(figPide[sl]=new Promise(ok=>{
+    const s=document.createElement("script"),t=setTimeout(()=>{figTarde[sl]=true;figurasListas(sl);},FIG_MS),
+      fin=()=>{const si=!!(window.FIGS||{})[sl];clearTimeout(t);s.remove();
+        if(si){delete figPide[sl];delete figTarde[sl];}else{figTarde[sl]=true;setTimeout(()=>{delete figPide[sl];},FIG_MS);}
+        figurasListas(sl);ok(si);};
+    s.src="figs/"+sl+".js";s.onload=s.onerror=fin;document.head.appendChild(s);}));}
+/* lo que ya se ve y esperaba este dibujo. Solo el dibujo: repintar el paso
+   entero tiraria lo que se este escribiendo */
+function figurasListas(sl){
+  document.querySelectorAll('.fighueco[data-fig="'+sl+'"]').forEach(h=>{h.outerHTML=h.dataset.ex?figuraFila(h.dataset.ex,h.dataset.big==="1"):figuraBib(sl);});
+  document.querySelectorAll('.gdiag[data-fig="'+sl+'"]').forEach(g=>{g.outerHTML=panelZona(g.dataset.ex);});
+}
+/* el SVG de un dibujo ya cargado, o "" (tambien el de los tres de la biblioteca
+   cuya ilustracion era de otro ejercicio y viene vacia) */
+function figuraSVG(sl,parada,dur){
+  const f=(window.FIGS||{})[sl],n=f?f.d.length:0;if(!n)return "";
+  return '<svg class="figmov'+(n===2?" dos":"")+(parada||n<2?"":" corre")+'" style="--fdur:'+(dur||2.4)+'s"'+
+    ' viewBox="'+f.c.join(" ")+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
+    f.d.map((d,i)=>'<path class="'+(i===f.q?"q":"")+(f.g[i]<0?" mas":"")+'" fill-rule="evenodd" stroke-width="'+Math.abs(f.g[i])+'" d="'+d+'"/>').join("")+
     '</svg>';
 }
+/* El ritmo sale del `type` que cada ejercicio ya tiene: un sosten no se mueve, y
+   el cardio va mas rapido que una serie de fuerza. "" si no tiene ilustracion, y
+   entonces manda el mapa, o si aun no ha llegado. */
+function figuraAnim(id,parada){
+  const t=(EX[id]||{}).type||"reps";
+  return figuraSVG(figuraDe(id),parada||t==="hold"||t==="hold_side",t==="cardio"?1.5:0);
+}
+/* la pide si falta; true si es de esperar que salga enseguida */
+function figuraViene(sl){if(!sl||(window.FIGS||{})[sl])return false;figuraLista(sl);return !figTarde[sl];}
+function figHueco(sl,ex,big,dentro){return '<span class="fighueco" data-fig="'+sl+'"'+(ex?' data-ex="'+esc(ex)+'"':"")+(big?' data-big="1"':"")+'>'+dentro+'</span>';}
 
 /* La figura de la lista. Manda el muñeco haciendo el ejercicio; el mapa solo
-   sale en los 21 que no tienen ilustracion, que si no se quedarian en blanco.
+   sale en los que no tienen ilustracion, que si no se quedarian en blanco.
    Solo se anima la fila "siguiente", que es la unica que destaca en toda la
    pantalla: en las demas la figura va quieta. No es tacañeria de rendimiento
    --se midio y aguantaba-- sino que catorce muñecos moviendose a la vez en una
    lista es justo el ruido que la app lleva evitando desde v26. */
 function figuraFila(id,esSiguiente){
-  return figuraAnim(id,!esSiguiente) || zonaSVG(id,esSiguiente?"fila":"mini");
+  const fig=figuraAnim(id,!esSiguiente);if(fig)return fig;
+  const sl=figuraDe(id),viene=figuraViene(sl),mapa=viene?"":zonaSVG(id,esSiguiente?"fila":"mini");
+  return viene||figTarde[sl]?figHueco(sl,id,esSiguiente,mapa):mapa;
 }
-
-/* HU-60: al llegar figuras.js, lo que ya se veia con el mapa pasa a su figura.
-   Solo el dibujo: repintar el paso entero tiraria lo que se este escribiendo */
-function figurasListas(){
-  document.querySelectorAll("#routine .ex .diag").forEach(d=>{d.innerHTML=figuraFila(d.closest(".ex").dataset.ex,d.classList.contains("big"));});
-  document.querySelectorAll(".gdiag").forEach(g=>{g.outerHTML=panelZona(g.dataset.ex);});
+/* Para listar la biblioteca (HU-88): el dibujo quieto de un slug, o su hueco. Son
+   302: cada uno se pide al acercarse a la pantalla, no al pintar la lista */
+let figOjo=null;
+function figuraBib(sl){
+  const fig=figuraSVG(sl,true);if(fig||(window.FIGS||{})[sl])return fig;
+  if(!figOjo)figOjo=new IntersectionObserver(l=>l.forEach(x=>{if(!x.isIntersecting)return;figOjo.unobserve(x.target);
+    figuraLista(x.target.dataset.fig);}),{rootMargin:"200px"});
+  requestAnimationFrame(()=>document.querySelectorAll('.fighueco[data-fig="'+sl+'"]:not([data-ex])').forEach(h=>figOjo.observe(h)));
+  return figHueco(sl,"",false,"");
 }
+/* Con la app ya en marcha, sw.js guarda las que harian falta sin conexion: las de
+   las rutinas de fabrica y las de los ejercicios propios. Solo baja las que no
+   tenga. Tambien al cambiar de sw.js: el de antes no entiende el mensaje */
+function figurasSinRed(){
+  const l=new Set();Object.values(ROUTINES).forEach(r=>(r.list||[]).concat(r.extras||[],...Object.values(r.swaps||{})).forEach(id=>l.add(figuraDe(id))));
+  Object.keys(EX).forEach(id=>{if(EX[id].custom&&!EX[id].del)l.add(figuraDe(id));});l.delete(null);
+  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({tipo:"figuras",lista:[...l]})).catch(()=>{});
+}
+/* ==== fin [S-FIG] ========================================================= */
 
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
@@ -4758,20 +4803,19 @@ function vistaTexto(id){
    por eso ninguno sustituye al otro.
    Dos excepciones, las dos decididas con datos que ya estan, sin medir nada en
    pantalla:
-   · solomapa: los 21 sin ilustracion. Ahi el mapa ES la figura y se queda el
-     hueco entero; ponerle ademas un mapa chico si seria repetirse.
+   · solomapa: los que no tienen ilustracion. Ahi el mapa ES la figura y se queda
+     el hueco entero; ponerle ademas un mapa chico si seria repetirse.
    · gancha: las cajas mas anchas que altas (tumbados, cuadrupedia, prensa).
      Con el texto al lado, bird-dog se quedaba en 78 px de alto; con el texto
-     arriba sube a 121. El ratio sale de CAJAS, que es el mismo recorte con el
-     que se dibuja la figura. */
+     arriba sube a 121. El ratio sale de la caja con la que se recorta. */
 function panelZona(id){
   var z=ZONAS[id]||{p:[],s:[]};
   var sec=(z.s||[]).map(function(k){return ZNAME[k]||k;}).join(" · ");
   var e=z.eq?EQ[z.eq]:null;
-  var fig=figuraAnim(id);
-  var c=fig?((window.CAJAS||{})[FIGSLUG[id]]||[0,0,512,512]):null;
-  var modo=fig?((c[2]/c[3]>=1)?" gancha":""):" solomapa";
-  return '<div class="gdiag'+modo+'" data-ex="'+esc(id)+'">'+
+  var sl=figuraDe(id),fig=figuraAnim(id),c=fig?FIGS[sl].c:null;
+  var viene=!fig&&figuraViene(sl);
+  var modo=fig?((c[2]/c[3]>=1)?" gancha":""):" solomapa"+(viene?" espera":"");
+  return '<div class="gdiag'+modo+'" data-ex="'+esc(id)+'"'+(viene||figTarde[sl]?' data-fig="'+sl+'"':'')+'>'+
     '<div class="ginfo">'+
       '<div class="gz1">'+esc(zonaTexto(id))+'</div>'+
       (sec?'<div class="gz2">También: '+esc(sec)+'</div>':'')+
@@ -8297,7 +8341,8 @@ document.querySelectorAll(".nav .tab").forEach(a=>a.onclick=()=>{const v=a.datas
 let deferred=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("install").style.display="flex";});
 $("installBtn").onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$("install").style.display="none";}};
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});
+  setTimeout(figurasSinRed,FIG_MS);navigator.serviceWorker.addEventListener("controllerchange",figurasSinRed);});}
 
 /* Dibujar a una persona haciendo el ejercicio se intentó tres veces --SVG a
    mano, redibujo paramétrico 2D y maniquí articulado en three.js-- y las tres
@@ -9805,9 +9850,6 @@ function renderProgress(){
    localStorage si el telefono se queda sin espacio */
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
 mergeCustom();applyTheme(loadTheme());renderHome();
-/* HU-60: figuras.js son 2 MB que Inicio no usa. Antes iba delante de este script y
-   lo paraba; pedido aqui, tampoco compite por la red con la propia pagina */
-(function(){const s=document.createElement("script");s.src="figuras.js";s.onload=figurasListas;document.body.appendChild(s);})();
 (function(){var st=history.state;
   if(st&&st.v==="routine"&&st.k&&ROUTINES[st.k]){openRoutine(st.k,true);}
   else if(st&&st.v==="guided"&&st.k&&ROUTINES[st.k]){resumeGuided(st.k);}
