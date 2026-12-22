@@ -175,7 +175,7 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 **Margen lateral:** `--gut` 16 px, **uno solo para toda la app**. Cualquier bloque de primer nivel mide 343 px en un móvil de 375. Si una pantalla mide distinto, es un error, no una variante. El título de sección empieza donde empieza su tarjeta: dentro de `.sect`, que ya trae el margen, no lo suma otra vez.
 
-**Ancho** (HU-84). En el teléfono, una columna y la barra abajo. Desde 640 px la barra pasa a la izquierda, a todo el alto; Inicio, la rutina y el guiado usan hasta 1040 px en dos columnas, y lo que se lee de corrido (Calendario, Progreso, Ajustes) se queda en una de 600. La rutina reparte sus bloques en dos columnas desde 800 px, sin partir ninguno. Estas reglas van juntas al final del CSS.
+**Ancho** (HU-84). En el teléfono, una columna y la barra abajo. Desde 640 px la barra pasa a la izquierda, a todo el alto; Inicio, la rutina y el guiado (este, solo en apaisado) usan hasta 1040 px en dos columnas, y lo que se lee de corrido (Calendario, Progreso, Ajustes) se queda en una de 600. La rutina reparte sus bloques en dos columnas desde 800 px, sin partir ninguno. Estas reglas van juntas al final del CSS.
 
 **Radios:** `--r-sm` 12 · `--r-md` 16 · `--r-lg` 20 · `--r-xl` 24 · `--r-pill` 999. Las tarjetas van a `--r-lg`, las cajas internas y los azulejos a `--r-sm`, las superficies protagonistas a `--r-xl`. Ningún radio se escribe en px, salvo los cuadritos del mapa de 12 semanas y su leyenda (2 y 3 px); una prueba lo mira.
 
