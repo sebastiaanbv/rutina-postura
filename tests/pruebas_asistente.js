@@ -2018,7 +2018,8 @@
         ["script","script-src-elem",()=>pon("script",{src:FUERA})],
         ["hoja de estilo","style-src-elem",()=>pon("link",{rel:"stylesheet",href:FUERA})],
         ["marco","frame-src",()=>pon("iframe",{src:FUERA})],
-        ["formulario","form-action",()=>pon("form",{action:FUERA,method:"post",target:"_blank"}).submit()]];
+        /* en la misma pagina: una ventana nueva sin toque la para antes el navegador */
+        ["formulario","form-action",()=>pon("form",{action:FUERA,method:"post"}).submit()]];
       const n=d.body.childElementCount;
       for(const [que,directiva,fn] of casos){const l=await choques(app,fn);
         expect([que,l]).toEqual([que,[[directiva,directiva==="connect-src"&&que==="WebSocket"?"wss://fuera.invalid":"https://fuera.invalid"]]]);}

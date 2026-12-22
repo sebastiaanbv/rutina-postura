@@ -32,7 +32,7 @@
   /* mas peso y, con el mismo, mas repeticiones */
   const mejor=ss=>ss.slice().sort((a,b)=>b.w-a.w||b.reps-a.reps)[0];
   /* HU-42: con mancuernas, el peso de cada una; en lo de un lado, las reps de cada lado */
-  const serie=(app,id,s)=>(s.w>0?num(s.w)+(app.ev("ZONAS")[id].eq==="mancuerna"?" kg c/u × ":" kg × ")+s.reps:s.reps+(s.reps===1?" rep":" reps"))+(app.ev("EX")[id].type==="reps_side"?" por lado":"");
+  const serie=(app,id,s)=>(s.w>0?num(s.w)+(app.w.porMancuerna(id)?" kg c/u × ":" kg × ")+s.reps:s.reps+(s.reps===1?" rep":" reps"))+(app.ev("EX")[id].type==="reps_side"?" por lado":"");
   const reg=(n,...s)=>({date:F.fecha(n),k:"gym_empuje",t:F.momento(n,18,30).getTime(),sets:s.map(x=>({w:x[0],reps:x[1]}))});
   const visto=n=>({date:F.fecha(n),k:"gym_empuje",sets:[],checked:true});
   const masa=(L,x)=>Object.assign({rp_logs:L,rp_prefs:{goal:"masa"}},x),salud=(L,x)=>masa(L,Object.assign({rp_prefs:{goal:"salud"}},x));

@@ -691,7 +691,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Sin signos de exclamación** en texto de sistema. Se reservan para el momento de terminar una rutina.
 - **Plurales siempre correctos**: "1 semana cumplida", no "1 semanas cumplidas". Hay un helper `plural()`; usarlo.
 - **El número primero, la unidad después**: "22,5 kg × 8", "3 de 10".
-- **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10"; en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
+- **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10" (con una sola, como la sentadilla goblet, "9 kg × 10": `UNA_MANCUERNA`); en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
 - **"1 rep"**, como cualquier otro plural.
 - **El % va separado de su cifra**: "10 %", "67 %". Donde la línea puede partirse justo ahí, con espacio duro.
 - **Un cambio lleva su signo, y el cero no**: "+0,2 kg/sem", "−0,3 kg/sem" (con «−», no con guion), "0 kg/sem". El signo sale de la cifra ya redondeada: nunca "−0" ni "+0".
@@ -835,6 +835,8 @@ por fuera; por dentro, una serie nula o un `rp_rem` sin horas dejaban Ajustes o 
     pesaje. Una copia deja de rechazarse o de romper por un registro malo.
   - **Una lista en la que no queda nada legible no es «ninguno»**: en aparatos, grupos y mancuernas es como no
     haber elegido. La lista vacía de verdad se respeta.
+  - **Lo raro que no rompe nada se queda**: una hora de aviso ilegible se ve en Ajustes y se quita con su botón, y
+    una sesión del historial sin ninguna fecha sigue contando para la hora habitual.
   - Con lo que escribe la app no cambia una coma: una copia buena, con todas las claves, va y vuelve idéntica.
 
 **Un toque de más no anota una molestia, y borrar no cierra el ejercicio.**
@@ -887,6 +889,16 @@ algo inyectado llegara a correr, que no la pueda mandar a cualquier sitio.
 B: primero vuelve lo quitado y después se deshacen los cambios; antes dejaba B y decía que era la de siempre. Y en
 lo que hoy se cambió por otro, «Seguir con B» solo sale si B está en los pasos de hoy: con la versión corta podía
 haber quedado fuera, y el botón no hacía nada.
+
+**Cinco detalles de la v45.**
+  - **El descanso dice el sostén que se acaba de hacer**, también al repetir uno anterior con la flecha.
+  - **«Cambié de banda» con una sesión ya guardada ese día** cuenta desde después de ella y no desde mañana:
+    `rp_prefs.banda` guarda entonces la fecha y la hora de esa sesión (`fecha+t`), así que lo de hoy con la
+    nueva ya es de donde parte la próxima propuesta, y la sobrecarga no lo compara con la vieja.
+  - **Crear un ejercicio propio es todo o nada**: si no cabe en la rutina no se crea, se dice y la hoja sigue.
+  - **«c/u» solo si hay dos mancuernas** (§11). En un ejercicio propio no se sabe: se queda como estaba.
+  - **«Aguantaste todo dos sesiones» sale si los sostenes guardados lo dicen**; con un tiempo puesto a mano o de
+    antes no se dice nada.
 
 ### Cerrado en v46
 
@@ -1076,7 +1088,7 @@ paso y debajo está el botón que lo da (§8, Modo guiado).
   - **Salud ya no estira a 13 y 14.** Con dos sesiones llenas se repite y se ofrece el paso: pedir una rep
     más a quien solo quiere mantener era presión. En masa se estira como siempre.
   - **Directo y con Deshacer**, sin hoja de por medio: el cambio se ve en el acto y volver es un toque.
-  - **Una sesión de hoy ya guardada es de la banda de antes**, así que en ese caso cuenta desde mañana.
+  - **Una sesión de hoy ya guardada es de la banda de antes**, así que en ese caso cuenta desde después de ella.
 
 **Los sostenes dicen si aguantaste, y el equilibrio se alarga solo** (HU-41). La cuenta corría y no quedaba
 nada: ni que se paró antes, ni si ya sobraba. Ahora hay «Paré antes», «La última vez» y una línea aparte al
