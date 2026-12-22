@@ -2924,10 +2924,6 @@ function avisoLlenandose(){return casiLleno()?"Tu historial está casi lleno: lo
 function jget(k,d){let t=null;try{t=localStorage.getItem(k);const v=JSON.parse(t);if(v==null)return d;
   if(d!=null&&(typeof v!==typeof d||Array.isArray(v)!==Array.isArray(d))){aparta(k,t);return d;}
   return v;}catch(e){aparta(k,t);return d;}}
-/* HU-60: y al escribir encima se perdia para siempre. Lo que no se puede leer
-   se copia tal cual a rp_corrupto_<clave>, una vez, antes de que nada lo pise:
-   va en la copia de seguridad y de ahi se puede recuperar. Si no cabe, se pide
-   la copia ya, que lo lleva igual (exportData) */
 /* HU-60: rp_logs y rp_history crecen siempre (casi 1 MB al año entre los dos) y una
    pantalla los analizaba hasta diez veces. Se recuerda lo leido mientras el
    texto guardado sea el mismo: asi vale tambien lo que escriba otra pestaña.
@@ -2937,6 +2933,9 @@ const leido={};
 function jlee(k,d){let t=null;try{t=localStorage.getItem(k);}catch(e){}
   if(t!=null&&leido[k]&&leido[k].t===t)return leido[k].v;
   const v=jget(k,d);if(v===d)delete leido[k];else leido[k]={t:t,v:v};return v;}
+/* HU-60: lo que jget no puede leer se perdia al escribir encima. Se copia tal
+   cual a rp_corrupto_<clave>, una vez, antes de que nada lo pise: va en la copia de seguridad y de ahi se puede recuperar. Si no cabe, se pide
+   la copia ya, que lo lleva igual (exportData) */
 const APARTE="rp_corrupto_";let apartado=false;
 function aparta(k,t){try{
   if(!t||t==="{}"||t==="[]"||k.indexOf("rp_")||k.indexOf("rp_ui_")===0||k.indexOf(APARTE)===0||localStorage.getItem(APARTE+k)!=null)return;
