@@ -72,7 +72,7 @@
       expect(sug(app,"press_banca_db","gym_empuje")).toEqual({w:30,reps:10,why:"La vez pasada 10: hoy 10 con el mismo peso"});});
     test("suggestLoad: si el salto pasa del 10% estira el rango en vez de subir",app=>{
       limpio(app,{rp_logs:{elevaciones_laterales:[reg(3,"gym_empuje",veces(4,8,20))]}});
-      expect(sug(app,"elevaciones_laterales","gym_empuje")).toEqual({w:8,reps:22,why:"El salto de peso sería más del 10%: estira el rango a 22 reps"});});
+      expect(sug(app,"elevaciones_laterales","gym_empuje")).toEqual({w:8,reps:22,why:"El salto de peso sería más del 10 %: estira el rango a 22 reps"});});
     test("suggestLoad con mancuernas 1-2-3: salto grande, primero estira a 14",app=>{
       limpio(app,{rp_prefs:{pesosDB:[1,2,3]},rp_logs:{press_hombro_db:[reg(2,"salud_fuerza_a",veces(2,2,12))]}});
       expect(sug(app,"press_hombro_db","salud_fuerza_a")).toEqual({w:2,reps:14,why:"Tu siguiente mancuerna (3 kg) es un salto grande: antes llega a 14 reps"});});
@@ -196,7 +196,7 @@
     test("todayTarget a 8 kg con el rango lleno: estira a tope+2, como en v35",app=>{
       limpio(app,{rp_logs:{elevaciones_laterales:[reg(3,"gym_empuje",veces(4,8,20))]}});
       expect(tt(app,"elevaciones_laterales","gym_empuje")).toEqual({w:8,reps:22,extiende:true,
-        why:"El salto de peso sería más del 10%: estira el rango a 22 reps"});});
+        why:"El salto de peso sería más del 10 %: estira el rango a 22 reps"});});
     test("todayTarget a 8 kg con todas las series en tope+2: sube a 9 kg y vuelve al minimo",app=>{
       limpio(app,{rp_logs:{elevaciones_laterales:[reg(8,"gym_empuje",veces(4,8,20)),reg(3,"gym_empuje",veces(4,8,22))]}});
       expect(tt(app,"elevaciones_laterales","gym_empuje")).toEqual({w:9,reps:12,subeCarga:true,
@@ -205,14 +205,14 @@
     test("todayTarget a 8 kg: una serie por debajo de tope+2, o series de menos, todavia no sube",app=>{
       limpio(app,{rp_logs:{elevaciones_laterales:[reg(3,"gym_empuje",[[8,22],[8,22],[8,22],[8,21]])]}});
       expect(tt(app,"elevaciones_laterales","gym_empuje")).toEqual({w:8,reps:22,extiende:true,
-        why:"El salto de peso sería más del 10%: estira el rango a 22 reps"});
+        why:"El salto de peso sería más del 10 %: estira el rango a 22 reps"});
       app.sembrar({rp_logs:{elevaciones_laterales:[reg(3,"gym_empuje",veces(3,8,22))]}});
       const t=tt(app,"elevaciones_laterales","gym_empuje");
       expect(t.w).toBe(8);expect(t.subeCarga).toBeFalsy();});
     test("todayTarget a 22 kg (salto de 2,5 = 11%): estira primero y tras tope+2 propone 24,5 kg",app=>{
       limpio(app,{rp_logs:{curl_femoral:[reg(3,"gym_pierna",veces(3,22,12))]}});
       expect(tt(app,"curl_femoral","gym_pierna")).toEqual({w:22,reps:14,extiende:true,
-        why:"El salto de peso sería más del 10%: estira el rango a 14 reps"});
+        why:"El salto de peso sería más del 10 %: estira el rango a 14 reps"});
       app.sembrar({rp_logs:{curl_femoral:[reg(8,"gym_pierna",veces(3,22,12)),reg(3,"gym_pierna",veces(3,22,14))]}});
       expect(tt(app,"curl_femoral","gym_pierna")).toEqual({w:24.5,reps:8,subeCarga:true,
         why:"Llegaste a 14 reps: sube a 24.5 kg y vuelve a 8"});});
@@ -289,7 +289,7 @@
       expect(sug(app,"elevaciones_laterales","gym_empuje")).toEqual({w:9,reps:12,why:"Llegaste a 22 reps: sube a 9 kg y vuelve a 12"});
       app.sembrar({rp_logs:{elevaciones_laterales:[reg(3,"gym_empuje",veces(4,"8",20))]}});
       expect(tt(app,"elevaciones_laterales","gym_empuje")).toEqual({w:8,reps:22,extiende:true,
-        why:"El salto de peso sería más del 10%: estira el rango a 22 reps"});
+        why:"El salto de peso sería más del 10 %: estira el rango a 22 reps"});
       app.sembrar({rp_logs:{press_banca_db:[reg(3,"gym_empuje",veces(4,"30",10))]}});
       expect(tt(app,"press_banca_db","gym_empuje")).toEqual({w:32.5,reps:6,subeCarga:true,
         why:"Llenaste el rango entero: sube a 32.5 kg y vuelve a 6"});
@@ -893,7 +893,7 @@
     test("sin pesosDB: la mancuerna de 3 kg estira a 14 y, con las series en 14, propone 4 kg",app=>{
       limpio(app,casa(null));
       expect(tt(app,"peso_muerto_rumano_db","salud_fuerza_b")).toEqual({w:3,reps:14,extiende:true,
-        why:"El salto de peso sería más del 10%: estira el rango a 14 reps"});
+        why:"El salto de peso sería más del 10 %: estira el rango a 14 reps"});
       limpio(app,casa(null,veces(2,3,14)));
       expect(tt(app,"peso_muerto_rumano_db","salud_fuerza_b")).toEqual({w:4,reps:8,subeCarga:true,
         why:"Llegaste a 14 reps: sube a 4 kg y vuelve a 8"});
@@ -934,7 +934,7 @@
       expect(otra(app,"sentadilla_silla","salud_fuerza_a",veces(2,0,12),[2,3,5])).toEqual({w:2,reps:8,subeCarga:true,
         why:"Llenaste el rango entero: sube a 2 kg y vuelve a 8"});
       expect(otra(app,"sentadilla_silla","salud_fuerza_a",veces(2,1,12))).toEqual({w:1,reps:14,extiende:true,
-        why:"El salto de peso sería más del 10%: estira el rango a 14 reps"});
+        why:"El salto de peso sería más del 10 %: estira el rango a 14 reps"});
       expect(otra(app,"sentadilla_silla","salud_fuerza_a",veces(2,1,14))).toEqual({w:2,reps:8,subeCarga:true,
         why:"Llegaste a 14 reps: sube a 2 kg y vuelve a 8"});
       /* entre dos de la lista (1,5 kg) sube a la siguiente que hay, no a 2,5 */
@@ -1238,7 +1238,7 @@
       /* la madre en masa: la de 3 kg estira a la primera, como en v36 */
       const D=F.madre();delete D.rp_prefs.goal;delete D.rp_prefs.pesosDB;limpio(app,D);
       expect(tt(app,"peso_muerto_rumano_db","salud_fuerza_b")).toEqual({w:3,reps:14,extiende:true,
-        why:"El salto de peso sería más del 10%: estira el rango a 14 reps"});});
+        why:"El salto de peso sería más del 10 %: estira el rango a 14 reps"});});
     test("datos de v35 sin goal: nada se rompe, nada se escribe y no hay claves nuevas",app=>{
       const D=F.madre();delete D.rp_prefs.goal;app.reiniciarMemoria();app.sembrar(D);
       const antes=app.foto(),R=app.ev("ROUTINES");let n=0;
@@ -1886,7 +1886,7 @@
       limpio(app,{rp_prefs:{goal:"masa",pesosDB:[1,2,3]},rp_logs:{[SS]:[regR(2,FA,todas(ns,1,12,0))]}});
       expect(tt(app,SS,FA)).toEqual(alFallo(2,8,true));});
     test("criterio 1: sin reserva 0 en TODAS las series, o con la mas pesada, o con salto suave, lo de siempre (byte a byte)",app=>{
-      const n=app.w.dose(GE,EL).sets||4,estira={w:8,reps:22,extiende:true,why:"El salto de peso sería más del 10%: estira el rango a 22 reps"};
+      const n=app.w.dose(GE,EL).sets||4,estira={w:8,reps:22,extiende:true,why:"El salto de peso sería más del 10 %: estira el rango a 22 reps"};
       /* una serie sin anotar: no es «al fallo» (las series sin reserva no cuentan como 0) */
       const casi=todas(n,8,20,0);casi[n-1][2]=null;
       limpio(app,con("masa",{[EL]:[regR(2,GE,casi)]}));expect(tt(app,EL,GE)).toEqual(estira);
@@ -1913,7 +1913,7 @@
       /* sin el freno, salud estira: la regla (a) es solo de masa, y sale del bloque */
       const R=app.ev("REGLAS"),guarda=JSON.stringify(R);
       try{app.ev("REGLAS.salud.frenoRir=null");
-        expect(tt(app,EL,GE)).toEqual({w:8,reps:22,extiende:true,why:"El salto de peso sería más del 10%: estira el rango a 22 reps"});
+        expect(tt(app,EL,GE)).toEqual({w:8,reps:22,extiende:true,why:"El salto de peso sería más del 10 %: estira el rango a 22 reps"});
         app.ev("REGLAS.salud.rirAlFalloSube=true");
         expect(tt(app,EL,GE)).toEqual(alFallo(9,12));
         app.ev("REGLAS.masa.rirAlFalloSube=false");
@@ -3033,7 +3033,7 @@
       /* y Progreso dice la misma cifra */
       app.w.renderProgress();
       const ct=app.$$("#progBody .cthead").find(x=>x.textContent.indexOf("Progresaste")>=0);
-      expect(ct&&[ct.querySelector(".ct").textContent,ct.querySelector(".delta").textContent]).toEqual(["Progresaste en 2 de 3","67%"]);});
+      expect(ct&&[ct.querySelector(".ct").textContent,ct.querySelector(".delta").textContent]).toEqual(["Progresaste en 2 de 3","67 %"]);});
     test("con los datos de casa el total suma bandas y peso corporal a las mancuernas: 7 de 9 en masa, 7 de 7 en salud",app=>{
       /* lunes y miercoles cada semana: la ultima de cada una cae siempre en
          los 9 dias, y la anterior lleva una rep menos en todo menos en las dos
