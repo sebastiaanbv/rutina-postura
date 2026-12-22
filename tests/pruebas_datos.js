@@ -132,10 +132,13 @@
       const D=F.dueno(),hoy=F.fecha(0).split("-").reverse().join("/"),S={};
       D.rp_history=[null,{key:"gym_empuje",name:"Empuje",date:hoy,manual:true,mid:"window.__colado=1"}].concat(D.rp_history);
       D.rp_bw=[null].concat(D.rp_bw||[],[{date:F.fecha(6),kg:70}]);D.rp_medidas=[null];D.rp_act=[null];
+      /* en el plan el nulo si dice algo: ese dia no hay rutina */
+      const plan=["gym_empuje",null,"gym_tiron",null,null,"gym_pierna","rest"];D.rp_plan=plan;
       delete D.rp_logs;
       Object.keys(D).forEach(q=>{S[q]=JSON.stringify(D[q]);});S["rp_lo<gs"]=JSON.stringify({press_banca_db:[{sets:[null]}]});
       const recarga=app.cargo();importar(app,JSON.stringify({store:S}));await recarga;await app.listo();
       ["rp_history","rp_bw","rp_medidas","rp_act"].forEach(q=>expect([q,app.leer(q).indexOf(null)]).toEqual([q,-1]));
+      expect(app.leer("rp_plan")).toEqual(plan);
       expect(app.leer("rp_logs")).toEqual({press_banca_db:[]});
       app.w.__colado=undefined;app.w.__respuestaConfirm=false;
       ["home","progress","history"].forEach(v=>app.$$(".tab").find(b=>b.dataset.v===v).click());

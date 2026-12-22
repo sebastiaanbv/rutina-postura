@@ -4509,7 +4509,8 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
          como rp_logs sin pasar por nada */
       const k=sinCodigo(q);let o=JSON.parse(v);if(!formaOK(k,o))throw 0;
       o=sinCodigo(o,k);if(k==="rp_logs"&&o)o=logsLimpios(o);
-      if(Array.isArray(o))o=o.filter(x=>x!=null);
+      /* en rp_plan el nulo es «dia sin rutina»: quitarlo corre los dias */
+      if(Array.isArray(o)&&k!=="rp_plan")o=o.filter(x=>x!=null);
       vals[k]=JSON.stringify(o);});
     /* esta version no sabe leer datos de una mas nueva */
     if(vals.rp_schema!=null&&JSON.parse(vals.rp_schema)>SCHEMA){
