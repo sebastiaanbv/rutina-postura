@@ -19,8 +19,7 @@ Rama de versión `sprint/vNN` → PR a `desarrollo` → CI verde → PR a `main`
 | v44 | Sprint 9 (HU-32, 33) y Sprint 13 (HU-44 a 46) | **publicada** (main 0ecfa68, PR #110) |
 | v45 | Sprint 11 · lecturas (HU-35 a 39) y Sprint 12 · casa (HU-40 a 43) | **publicada** el 22-dic 12:23 (main 6de3f37, PR #112) |
 | v46 | Sprint 10 · asistente (HU-06c a 06f), Sprint 14 · tiempo (HU-47, 48) y Sprint 15 (HU-49 a 52) | **publicada** el 22-dic 12:55 (main 31e09e9, PR #114) |
-| v47 | HU-59 accesibilidad, HU-61 coherencia, `hu/deudas` (0b41318) y cuatro arreglos del recorrido con los dos perfiles (saltados en el final, Constancia sin sesiones a medias, signos en Medidas, punto de miles) | juntas en `sprint/v47` (a22aac8); 119dada verde en GitHub con 1660 pruebas; revisión independiente en marcha sobre a22aac8 |
-| v47 (también) | HU-60 `hu/60-robustez` (f8a25e2, con 119dada dentro) | verde en GitHub; falta unirla a `sprint/v47`, segunda ronda del revisor, cierre de versión (`S/c47.py`) y publicar |
+| v47 | Todo unido y cerrado en `sprint/v47` (ac145d3): HU-59, HU-60, HU-61, `hu/deudas`, el recorrido con los dos perfiles y los arreglos de la primera revisión | verde en GitHub (1713). PR 115 a `desarrollo` abierto, sin fusionar. Primera revisión: aprobada. Falta el veredicto de la segunda; luego fusionar, `S/publica.sh`, `S/cierra47.sh`, hito 13, tablero y aviso |
 
 Fuera de la máquina: HU-06g (consola y teléfono, lo hace el dueño) y HU-06h (intermediario; solo si se suma gente o se filtra una clave).
 
