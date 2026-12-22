@@ -1152,6 +1152,11 @@
       }finally{fr.style.width=an;fr.style.height=al;app.reiniciarMemoria();}
       expect(Object.keys(altos).filter(k=>altos[k]>1688).map(k=>k+": "+altos[k])).toEqual([]);});
 
+    test("una columna que no tiene nada que decir no deja su hueco: cada vista empieza a la misma altura, con datos y sin ellos",app=>{
+      const alto=v=>{const e=[...app.progreso(v).querySelectorAll(".pgcols>div>*")].find(x=>x.getClientRects().length);return Math.round(e.getBoundingClientRect().top-app.$("#progBody").getBoundingClientRect().top);};
+      ["masa","salud"].forEach(g=>[{},F.dueno()].forEach(D=>{abre(app,Object.assign({},D,{rp_prefs:{goal:g}}));
+        const a=VISTAS.map(alto);expect(a).toEqual([a[0],a[0],a[0]]);}));});
+
     test("un plegado abierto sigue abierto al repintar y al volver de otra vista; al abrir la app, cerrados",async app=>{
       abre(app);const m=()=>app.$("#pgMes");expect(m().open).toBe(false);m().open=true;
       app.w.renderProgress();expect(m().open).toBe(true);

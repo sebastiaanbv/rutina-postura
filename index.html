@@ -1339,7 +1339,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      y no con los de fondo claro (el relleno salia casi blanco) */
   .heroP svg{--primary:var(--hero-accent);--primary-tint:rgba(125,211,252,.16);--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.3)}
   /* la curva llena su tarjeta; con sitio de sobra no crece mas que esto */
-  .heroP>svg,#progBody .pgc>svg,#bwcurva>svg,.musdet>svg{display:block;height:auto;max-height:12rem}
+  .heroP>svg,#progBody .pgc>svg,#bwcurva>svg,.musdet>svg{display:block;height:auto;max-height:14rem}
   .heroP svg text{fill:var(--hero-mut)}   /* los ejes: --mut es para fondo claro y aqui daba 3:1 */
   /* lo que quiere decir la cifra, mas claro que ella y que su explicacion */
   .hverd{font-size:var(--t-base);line-height:1.4;margin:var(--s2) 0;font-weight:var(--w-semi)}
@@ -1360,7 +1360,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .chartcard .expl{color:var(--mut);font-size:var(--t-sm);line-height:1.4;margin:0 2px var(--s2)}
   .chartcard{margin:0 0 var(--s2);border-radius:var(--r-lg);padding:14px 12px 8px}
   /* la cifra protagonista de una tarjeta, con su unidad al lado */
-  .chartcard .ct.cifra{font-size:var(--t-sm);font-weight:var(--w-med);color:var(--mut)}
+  .chartcard .ct.cifra{margin:0 0 2px;font-size:var(--t-sm);font-weight:var(--w-med);color:var(--mut)}
   .ct.cifra b{margin-right:3px;font-size:var(--t-xl);letter-spacing:-.5px;color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
   /* lo plegado (plega): una fila con su flecha */
   #progBody summary,#ejHechos .vertodas{list-style:none;display:flex;align-items:center;gap:var(--s2);min-height:44px;cursor:pointer;
@@ -9998,7 +9998,7 @@ function renderProgress(quieto){
   ejQ="";ejZ=null;
   PROG_VISTAS.forEach(x=>{const b=$("pv-"+x);b.setAttribute("aria-selected",x===v);b.tabIndex=x===v?0:-1;});
   $("progBody").setAttribute("aria-labelledby","pv-"+v);
-  $("progBody").innerHTML='<div class="pgcols">'+PROG_ORDEN[g][v].map(l=>'<div>'+l.map(k=>PROG_BLOQUES[k](c)).join("")+'</div>').join("")+'</div>';}
+  $("progBody").innerHTML='<div class="pgcols">'+PROG_ORDEN[g][v].map(l=>l.map(k=>PROG_BLOQUES[k](c)).join("")).filter(h=>h).map(h=>'<div>'+h+'</div>').join("")+'</div>';}
 
 /* pedir almacenamiento persistente: sin esto el navegador puede vaciar
    localStorage si el telefono se queda sin espacio */
