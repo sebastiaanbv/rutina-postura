@@ -47,6 +47,9 @@
                Los juegos de datos no la traen, como un telefono de v38.
    rp_streak   {count,best,last,total}   rp_weekgoal {lunes:meta}   rp_rem {enabled,times,mode}
    rp_theme    "auto"|"light"|"dark"   rp_lastexport "AAAA-MM-DD"
+   rp_corrupto_<clave>  "texto" (HU-60) lo que habia en esa clave y no se pudo leer entero,
+               tal cual. rp_session_huerfana [rp_session] las que no se dejaron
+               guardar. Los juegos de datos no traen ni una cosa ni la otra
    rp_hoy      {date,key} (Sprint 3) la rutina elegida solo para ese dia. Los juegos
                de datos no lo traen, como un telefono de antes.
    rp_schema   n (v36). Los juegos de datos no lo traen, como un telefono de
@@ -145,7 +148,9 @@ var Fixtures=(function(){
       else if(dow===5)sesion(D,"salud_equilibrio","Casa — Equilibrio",n,[],
         ["marcha_sitio","equilibrio_unipodal","sentadilla_silla","flexiones_pared","dead_bug"],13);}
     const bw=[];for(let i=27;i>=0;i--)if(i%2===0)bw.push({date:fecha(i),kg:Math.round((64.2-((i*3)%4)*0.1)*10)/10});
-    const ini=Math.min(momento(0,9,0).getTime(),inicio(20));
+    /* a las 10 y no a las 9: el reloj de las pruebas sale de las 12:00 y avanza, y
+       a las 3 h de la ultima serie la tarjeta pasa a «Sin cerrar» (HU-34) */
+    const ini=Math.min(momento(0,10,0).getTime(),inicio(20));
     Object.assign(D,{
       rp_prefs:{goal:"salud",pesosDB:[1,2,3]},
       rp_plan:["salud_fuerza_a",null,"salud_fuerza_b",null,"salud_equilibrio",null,"rest"],

@@ -50,6 +50,14 @@
       /* y al recargar dentro del guiado, tambien */
       app.w.resumeGuided(K);expect(paso(app)).toEqual([PB,D-2]);
       app.reiniciarMemoria();});
+    test("con todas hechas, borrar la última y deshacer sigue corrigiéndola: «Registrar» no anota una de más",async app=>{
+      abre(app);const n=app.ev("steps").filter(x=>x.id===PB).length;for(let i=0;i<n;i++)await registra(app,20,10);
+      expect(paso(app)[0]).not.toBe(PB);await app.espera(320);app.calma();app.w.guidedBack();expect(paso(app)).toEqual([PB,n]);
+      await app.espera(320);app.calma();app.$("#sl_"+PB+"_"+(n-1)+" .del").click();expect(app.$("#guided .corrige")).toBe(null);
+      app.$("#toast .tact").click();expect(paso(app)).toEqual([PB,n]);
+      expect(app.texto("#guided .corrige")).toContain("Corrigiendo la serie "+n);
+      await app.espera(700);app.calma();app.$("#guided .gbtn.go").click();await app.hasta(()=>paso(app)[0]!==PB||app.$("#guided .ring.rest"),3000,"el paso siguiente");
+      expect(reps(app,PB)).toHaveLength(n);app.w.clearTimer();app.reiniciarMemoria();});
     test("corrigiendo una anterior, borrar otra no cambia la que se corrige",async app=>{
       await hasta(app,2);app.w.guidedBack();app.w.guidedBack();expect(paso(app)).toEqual([PB,1]);
       expect(app.texto("#guided .corrige")).toContain("Corrigiendo la serie 1");
@@ -303,6 +311,14 @@
       abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);app.w.guidedBack();expect(paso(app)[0]).toBe(PB);
       app.w.delSet(PB,"s",-1,0,-1);
       const b=app.$$("#guided .exact").find(x=>x.textContent.indexOf("Seguir con")>=0);expect(!!b).toBe(true);
+      await app.espera(320);b.click();expect(paso(app)[0]).toBe(PD);app.reiniciarMemoria();});
+    test("si la versión corta deja fuera al nuevo, no se ofrece «Seguir con» él; al volver a la completa, sí",async app=>{
+      const sigue=()=>app.$$("#guided .exact").find(x=>x.textContent.indexOf("Seguir con")>=0),
+        corrige=()=>{app.w.startRoutine(PB);expect([paso(app)[0],app.texto("#guided .hechonota")]).toEqual([PB,"Hoy lo cambiaste por otro: estas series se quedan aquí."]);};
+      abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);
+      const s=app.leer("rp_session");s.recorte={min:30,quitar:[PB],series:{}};localStorage.setItem("rp_session",JSON.stringify(s));
+      expect(ids(app,K)).not.toContain(PD);corrige();expect(!!sigue()).toBe(false);
+      expect(app.w.ponRecorte(K,0)).toBe(true);corrige();const b=sigue();expect(!!b).toBe(true);
       await app.espera(320);b.click();expect(paso(app)[0]).toBe(PD);app.reiniciarMemoria();});
     test("cambiar dos veces y volver al original: cada serie sigue en el suyo y se sigue donde se iba",async app=>{
       abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);await registra(app,40,12);

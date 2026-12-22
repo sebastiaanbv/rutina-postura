@@ -248,18 +248,19 @@
       app.w.renderHome();expect(riel(app)).toEqual(s);});
   });
 
-  /* ---- como era en v41: las cuatro funciones que leian el plan, tal cual ---- */
+  /* ---- como era en v41: las cuatro funciones que leian el plan, tal cual. Aqui se
+     mira el plan: adherence lleva ademas la regla de v47 (lo hecho a medias no cuenta) ---- */
   const V41={
     planShort:'function(v){if(v==="rest")return "Descanso";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\\s+/i,"");}return "+";}',
-    renderWeek:'function(planShort){const p=loadPlan();let h=`<div class="wkhead"><div class="t">Tu semana</div></div><div class="week">`;'
+    renderWeek:'function(planShort){const p=loadPlan();let h=`<div class="wkhead"><h2 class="t">Tu semana</h2></div><div class="week">`;'
       +'for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v])cls.push("d-"+routColor(v));'
       +'const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):"plus";'
-      +'h+=`<div class="${cls.join(" ")}" onclick="openPlan(${d})" role="button" tabindex="0" aria-label="Editar ${DOWLONG[d]}"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}'
+      +'h+=`<div class="${cls.join(" ")}" onclick="openPlan(${d})" role="button" tabindex="0"${d===todayDow()?\' aria-current="date"\':""} aria-label="${mayus(DOWLONG[d])}: ${planShort(v)==="+"?"sin asignar":esc(planShort(v))}. Cambiar"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}'
       +'h+=`</div>`;if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;'
       +'const el=document.createElement("div");el.innerHTML=h;return el.innerHTML;}',
     weekGoal:'function(){const p=loadPlan();const n=p.filter(v=>v&&GYMKEYS.indexOf(v)>=0).length;return n||3;}',
     adherence:'function(){const rows=histRows(),from=dOffset(27),plan=loadPlan();const planned=plan.filter(v=>GYMKEYS.indexOf(v)>=0).length*4;'
-      +'const seen={};rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)>=0&&r.date>=from)seen[r.key+"|"+r.date]=1;});const done=Object.keys(seen).length;'
+      +'const seen={};rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)>=0&&r.date>=from&&!r.media)seen[r.key+"|"+r.date]=1;});const done=Object.keys(seen).length;'
       +'return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}'};
   escenario("Siguiente de… · los planes de antes (HU-27)",F.dueno,()=>{
     test("con un plan de v35 (rutinas, descanso o nada), planShort, renderWeek, weekGoal y adherence dan lo mismo que antes",app=>{

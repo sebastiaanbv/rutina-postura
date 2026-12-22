@@ -170,7 +170,7 @@
         expect(off()).toBeCloseTo(C,0);
         app.$('#routine .ex[data-ex="'+l[0]+'"] .exck').click();
         expect(caja.querySelector(".arc")===arc&&caja.querySelector("b")===b&&caja===app.$("#routProg")).toBe(true);
-        expect(caja.getAttribute("aria-live")).toBe("polite");expect(b.textContent).toBe("1/"+l.length);
+        expect(app.texto("#dice")).toBe("1 de "+l.length+" ejercicios hechos");expect(b.textContent).toBe("1/"+l.length);
         /* con movimiento parte de donde estaba; sin el, ya esta en su sitio */
         const meta=C*(1-1/l.length),ya=off();
         expect(mueve(arc)).toEqual(Pruebas.reducido?{}:{"stroke-dashoffset":450});
@@ -434,7 +434,7 @@
     test("«Serie registrada» se ve igual en las dos pasadas; con menos movimiento el botón no encoge",app=>{
       try{serie(app,{},20,8);const b=app.$("#guided .gbtn.go"),r=b.getBoundingClientRect();b.click();
         expect(app.$("#guided .gbtn.go")).toBe(b);expect(app.texto("#guided .gbtn.go")).toBe("Serie registrada");expect(!!b.querySelector("svg.ic")).toBe(true);
-        expect(b.disabled).toBe(true);expect(app.w.getComputedStyle(b).pointerEvents).toBe("none");
+        expect(b.getAttribute("aria-disabled")).toBe("true");expect(app.w.getComputedStyle(b).pointerEvents).toBe("none");
         b.getAnimations().forEach(a=>a.finish());
         expect(app.w.getComputedStyle(b).transform).toBe(Pruebas.reducido?"none":"matrix(0.985, 0, 0, 0.985, 0, 0)");
         /* ni se mueve de sitio al entrar la linea de la serie */
