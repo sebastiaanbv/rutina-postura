@@ -544,6 +544,32 @@
       const f=await listo(app);await di(app,"x",usa(["buscar_ejercicio",{texto:"remo en t",musculo:null,aparato:null}]),usa(["buscar_ejercicio",{texto:"dominadas",musculo:null,aparato:null}]),dice("Ya."));
       expect(res(f,1)).toContain("u_l8k2x1");const b=app.ev("BIB").find(x=>x.yaEs&&app.ev("EX")[x.yaEs]);
       const t=await app.ev("entBuscar")({texto:b.n,musculo:null,aparato:null});expect(t).toContain(b.yaEs);expect(t).not.toContain("\n"+b.s+" | ");});
+
+    /* apuntar un entreno pasado con «Registrar rutina» lo dejaba en «Sin series anotadas ese día», sin mas salida */
+    const conBoton=app=>app.$$("#histBody button").find(b=>b.textContent.trim()==="Añadir las series");
+    test("un día apuntado a mano ofrece «Añadir las series»: abre el entrenador con la frase empezada y, al contarlo, las guarda ahí",async app=>{
+      const k="gym_pierna",sale=()=>app.hasta(()=>!app.$("#planov").classList.contains("show")&&conBoton(app),3000,"el botón"),
+        apunta=D=>{app.w.show("history");suelta(app);app.w.calPick(D);expect(!!conBoton(app)).toBe(false);app.w.openCalLog();suelta(app);app.w.calLogPick(k);};
+      await app.arrancar(conIA(F.dueno));falsa(app);const n=libre(app,k,2),D=F.fecha(n);
+      apunta(D);await sale();suelta(app);conBoton(app).click();await app.hasta(()=>app.$("#entTxt")&&app.$("#entTxt").value,5000,"la frase");
+      const el=app.$("#entTxt"),frase="Registra las series de Pierna del "+app.w.diaLargo(D)+": ";
+      expect([el.value,el.selectionStart,app.doc.activeElement===el,app.$("#entGo").disabled]).toEqual([frase,frase.length,true,false]);
+      await di(app,frase+"hack 3 de 10 con 80",propon([ses(D,[{ejercicio_id:"hack_squat",series:veces(3,s(80,10))}],{rutina:k})]));await aplica(app);
+      expect((app.w.histIndex()[D]||[]).filter(x=>x.key===k).map(x=>!!x.manual)).toEqual([false]);
+      /* lo que estaba a medio escribir no se pisa */
+      const cierra=()=>{app.w.history.back();return app.hasta(()=>!app.$("#entov").classList.contains("show"),3000,"que cierre");};
+      await cierra();await app.espera(60);apunta(F.fecha(libre(app,k,n+1)));await sale();suelta(app);app.$("#entTxt").value="oye, una duda";conBoton(app).click();
+      await app.hasta(()=>app.$("#entov").classList.contains("show"),3000,"la hoja");await app.espera(60);expect(app.$("#entTxt").value).toBe("oye, una duda");});
+    test("«Añadir las series» no sale si el entrenador no puede responder, ni si ya hay series, ni en postura",async app=>{
+      const D=F.fecha(1),iso=D+"T17:00:00.000Z",
+        ve=async(aj,k,cambia)=>{const d=conIA(F.vacio,aj);d.rp_history=[{key:k||"gym_pierna",name:"X",iso:iso,day:"",date:D.split("-").reverse().join("/"),time:"",manual:true,mid:7}];
+          if(cambia)cambia(d);await app.arrancar(d);app.w.show("history");app.w.calPick(D);return !!conBoton(app);};
+      expect(await ve()).toBe(true);
+      expect(await ve(null,"postura_completa")).toBe(false);expect(await ve(null,"una_que_ya_no_esta")).toBe(false);
+      expect(await ve(null,null,d=>{d.__crudo={};})).toBe(false);expect(await ve({consentimiento:{v:2,fecha:"2026-12-01"}})).toBe(false);
+      expect(await ve(null,null,d=>{d.rp_history[0].manual=false;})).toBe(false);
+      expect(await ve(null,null,d=>{d.rp_logs={hack_squat:[{date:D,k:"gym_pierna",t:Date.parse(iso),sets:[{w:80,reps:10}]}]};})).toBe(false);
+      expect(app.texto("#histBody")).toContain("80");});
   });
 
   escenario("Entrenador · cambiar los ajustes (HU-92)",F.dueno,()=>{
