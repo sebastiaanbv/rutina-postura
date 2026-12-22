@@ -1,0 +1,485 @@
+/* HU-86 y HU-87: rutinas propias, cada ejercicio en su sitio y varios ejercicios
+   para el mismo puesto. Lo primero que se prueba es que sin rp_rutinas nada
+   cambia: las listas de todas las rutinas, con todo lo que las mueve (cambios,
+   agregados, excluidos y la sesion de hoy), son las de v47
+   (referencia_rutinas_v47.js). */
+(function(){
+  const F=Fixtures,HOY=F.fecha(0),AYER=F.fecha(1),E="gym_empuje",T="gym_tiron",P="gym_pierna",A="salud_fuerza_a",B="salud_fuerza_b",Q="salud_equilibrio";
+  const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+  const tab=(app,v)=>app.$('.nav .tab[data-v="'+v+'"]').click();
+  const siembra=(app,D)=>{app.reiniciarMemoria();const d=typeof D==="function"?D():D;app.sembrar(d);app.w.mergeCustom();return d;};
+
+  /* ---------- sin rp_rutinas, las listas de v47 ---------- */
+  const ser=(...n)=>n.map((r,i)=>({w:10,reps:r,t:1e12+i}));
+  const ses=(k,o)=>Object.assign({v:1,key:k,date:HOY,startedAt:Date.now()-6e5,lastAt:Date.now(),stepi:0,src:"guided",log:{}},o);
+  const ex=(...l)=>Object.fromEntries(l.map(id=>[id,{date:AYER,motivo:"gusto"}]));
+  const PROPIOS={u_prop1:{name:"Remo en T",type:"reps",sets:3,reps:10,rest:90,load:true,zona:"espalda",eq:"barra"},
+    u_borrado:{name:"Fuera",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"pecho",del:true}};
+  /* a mano: cada mecanismo que mueve una lista, solo y mezclado */
+  const ESTADOS={
+    "sin nada":{},
+    "agregados de catálogo, propio y opcional":{rp_custom:PROPIOS,rp_extras:{[E]:["reverse_fly","dead_bug"],[T]:["u_prop1","curl_concentrado"],[A]:["pec_puerta"],postura_completa:["trapecio_superior"]}},
+    "agregado que ya es un original cambiado":{rp_extras:{[E]:["cruce_poleas","press_frances"]},rp_swaps:{[E]:{cruce_poleas:"aperturas_db"}}},
+    "cambios para siempre, uno a un propio borrado":{rp_custom:PROPIOS,rp_swaps:{[E]:{press_banca_db:"flexiones",fondos_paralelas:"u_borrado"},[T]:{remo_maquina:"u_prop1"},[B]:{remo_banda:"remo_inclinado"}}},
+    "un cambio que ya está en otro puesto":{rp_swaps:{[T]:{jalon_pecho:"remo_maquina",remo_maquina:"remo_polea"},[P]:{hack_squat:"prensa_inclinada"}}},
+    "un agregado cambiado":{rp_extras:{[T]:["curl_concentrado"]},rp_swaps:{[T]:{curl_concentrado:"curl_biceps_db"}}},
+    "excluidos con y sin alternativa":{rp_excluidos:ex("remo_maquina","press_banca_db","remo_db","extension_cuadriceps","dead_bug"),rp_prefs:{evitar:["bird_dog"]}},
+    "excluido el del cambio y el agregado":{rp_excluidos:ex("aperturas_db","reverse_fly"),rp_extras:{[E]:["reverse_fly"]},rp_swaps:{[E]:{cruce_poleas:"aperturas_db"}}},
+    "hoy, uno por otro con series hechas":{rp_session:ses(T,{swapHoy:{jalon_pecho:"remo_invertido"},cambiados:{jalon_pecho:"jalon_pecho"},log:{jalon_pecho:ser(10,9),caminadora:ser(1)}})},
+    "hoy, lo dejado para el final":{rp_session:ses(E,{order:["caminadora","circulos_brazos","wall_angels","rotacion_externa_db","flexiones_inclinadas","fondos_paralelas","cruce_poleas","press_hombro_db","elevaciones_laterales","extension_triceps_sobrecabeza_polea","extension_triceps_polea","remo_maquina","elevacion_pantorrilla","press_banca_db"]})},
+    "hoy, recortada":{rp_extras:{[P]:["sentadilla_bulgara"]},rp_session:ses(P,{recorte:{min:30,quitar:["elevaciones_laterales","pec_deck_inverso","curl_femoral","sentadilla_bulgara"],series:{hack_squat:3},cardioMin:3},log:{curl_femoral:ser(12)}})},
+    "hoy, adaptada":{rp_session:ses(B,{adapt:{quitar:{remo_db:1,bird_dog:1},series:{remo_banda:1}},log:{bird_dog:ser(8)}})},
+    "hoy, excluido con series y visto de otro":{rp_excluidos:{remo_maquina:{date:HOY,motivo:"gusto"},curl_barra:{date:HOY,motivo:"gusto"},press_frances:{date:HOY,motivo:"gusto"}},
+      rp_session:ses(T,{log:{remo_maquina:ser(10,10),press_frances:ser(8)}}),rp_checks:{[HOY]:{[T]:{caminadora:true,curl_barra:true}}}},
+    "todo a la vez":{rp_custom:PROPIOS,rp_extras:{[T]:["u_prop1","curl_concentrado","press_frances"],[E]:["reverse_fly"]},rp_swaps:{[T]:{curl_barra:"curl_biceps_db",remo_maquina:"remo_polea"}},
+      rp_excluidos:ex("remo_polea","pec_deck"),rp_doses:{[T]:{jalon_pecho:{sets:5}}},
+      rp_session:ses(T,{swapHoy:{curl_barra:"curl_barra"},log:{jalon_pecho:ser(8),curl_biceps_db:ser(12)},cambiados:{curl_biceps_db:"curl_barra"},order:["jalon_pecho","pullover_polea","u_prop1","remo_invertido"]})}};
+  /* y al azar, siempre los mismos: cientos de mezclas que nadie escribiria a mano */
+  function azar(app,n){let s=n*7919+17;const r=m=>{s=(s*1103515245+12345)%2147483648;return Math.floor(s/2147483648*m);},de=l=>l[r(l.length)],
+      R=app.ev("Object.keys(ROUTINES)"),X=app.ev("Object.keys(EX).filter(id=>!EX[id].custom)"),l=k=>app.ev("ROUTINES")[k].list,D={rp_extras:{},rp_swaps:{},rp_excluidos:{},rp_custom:PROPIOS};
+    R.forEach(k=>{if(!r(2))D.rp_extras[k]=Array.from({length:1+r(3)},()=>de(X.concat("u_prop1","u_borrado",l(k)))).filter((x,i,a)=>a.indexOf(x)===i);
+      for(let i=r(4);i>0;i--)(D.rp_swaps[k]=D.rp_swaps[k]||{})[de(l(k).concat(D.rp_extras[k]||[]))]=de(X.concat("u_prop1","u_borrado",l(k)));});
+    for(let i=r(6);i>0;i--)D.rp_excluidos[de(X)]={date:r(2)?HOY:AYER,motivo:"gusto"};
+    if(r(4)){const k=de(R),L=l(k),x=()=>de(L.concat(D.rp_extras[k]||[],X.slice(0,12))),S={log:{}};for(let i=r(4);i>0;i--)S.log[x()]=ser(10,9).slice(0,1+r(2));
+      if(!r(2))S.swapHoy={[de(L)]:de(X)};if(!r(3)){const a=x();S.cambiados={[a]:r(2)?a:de(L)};}
+      if(!r(3))S.order=L.filter(()=>r(4)).concat(x(),x());if(!r(3))S.recorte={min:30,quitar:[x(),x()],series:{[x()]:2}};
+      if(!r(3))S.adapt={quitar:{[x()]:1},series:{[x()]:1}};
+      D.rp_session=ses(k,S);if(!r(2))D.rp_checks={[HOY]:{[k]:{[x()]:true,[x()]:true}}};}
+    return D;}
+  /* una fila en texto: id, a quien sustituye y sus marcas */
+  const fila=x=>x.id+(x.origin&&x.origin!==x.id?"<"+x.origin:"")+(x.ext?"<+"+x.ext:"")+(x.added?"+":"")+(x.hecho?"*":"")+(x.por?"~"+x.por:"")+(x.calienta?"^":"")+(x.fin?"$":"");
+  const cubos=b=>["cal","ent","se","fin","ocu"].map(c=>b[c].map(fila).join(" ")).join("|");
+  const suma=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36);};
+  const AZAR=60;
+  /* lo de v47: por estado y rutina, los bloques de hoy y los de siempre con los
+     minutos; de los del azar, solo la suma de comprobacion. En orden: primero el
+     estado vacio, y de los demas solo lo que cambia respecto a el.
+     Generado una vez con el index.html de v47 (git show ac145d3:index.html): en
+     una copia del repo con ese index.html, Pruebas.fotoRutinas() desde la consola
+     del arnes servido (--servir) da el objeto que se guarda */
+  function fotoRutinas(app){const o={},K=app.ev("Object.keys(ROUTINES)"),
+      de=k=>[cubos(app.w.routineBuckets(k)),cubos(app.w.routineBuckets(k,app.ev("SIEMPRE"))),app.w.estMinutes(k)+"'"].join(" # ");
+    Object.keys(ESTADOS).forEach((n,i)=>{siembra(app,JSON.parse(JSON.stringify(ESTADOS[n])));o[n]={};
+      K.forEach(k=>{const t=de(k);if(!i||t!==o["sin nada"][k])o[n][k]=t;});});
+    o.azar=Array.from({length:AZAR},(_,n)=>{siembra(app,azar(app,n));return suma(K.map(de).join("\n"));});
+    siembra(app,{});return o;}
+  Pruebas.fotoRutinas=()=>JSON.stringify(fotoRutinas(Pruebas.app));
+
+  escenario("Rutinas · sin rp_rutinas, las listas son las de v47 (referencia guardada)",F.vacio,()=>{
+    test("los bloques de todas las rutinas, hoy y siempre, y sus minutos",app=>{
+      /* con las rutinas de v47: se mide como se arma una lista, no la que trae la app */
+      const ref=REFERENCIA_RUTINAS_V47,FA=app.ev("FABRICA"),C=["list","warm","secondary","extras","swaps"],de=Object.fromEntries(Object.keys(FA).map(k=>[k,Object.fromEntries(C.map(c=>[c,FA[k][c]]))]));let r;
+      Object.keys(ref.fabrica).forEach(k=>C.forEach(c=>{FA[k][c]=ref.fabrica[k][c];}));
+      try{r=fotoRutinas(app);}finally{Object.keys(de).forEach(k=>C.forEach(c=>{if(de[k][c]===undefined)delete FA[k][c];else FA[k][c]=de[k][c];}));}
+      /* que no se compare entre vacios: hay de todo lo que mueve una lista */
+      const todo=JSON.stringify(ref);["+","*","~","$","<"].forEach(m=>expect(todo).toContain(m));
+      expect(Object.keys(ref["sin nada"]).length).toBe(9);
+      Object.keys(ESTADOS).forEach(n=>expect({[n]:r[n]}).toEqual({[n]:ref[n]}));
+      expect(new Set(ref.azar).size).toBeGreaterThan(AZAR-3);
+      expect(r.azar).toEqual(ref.azar);});
+  });
+
+  /* ---------- la sesion a medias sigue donde iba ---------- */
+  const paso=app=>{const s=app.ev("steps[stepi]");return [s.id,s.setNo||1,s.side||""];};
+  /* donde entraria «Continuar» si se cerrara la app ahora mismo, y donde el aviso de fin de descanso */
+  const sigue=(app,k)=>{const s=app.leer("rp_session");app.reiniciarMemoria();app.w.openRoutine(k);app.w.enterGuided();const a=paso(app);
+    app.reiniciarMemoria();app.w.jset("rp_session",s);app.w.resumeGuided(k);return [a,paso(app)];};
+  const dos=x=>[x,x];
+  const PB="press_banca_db",FP="fondos_paralelas",EL="elevaciones_laterales",RM="remo_maquina",UN="equilibrio_unipodal";
+  /* una sesion en el paso (id, serie, lado), con hechas series de id ya anotadas */
+  const enPaso=(app,k,id,n,lado,o)=>{siembra(app,Object.assign({rp_session:ses(k,{log:n>1&&app.ev("EX")[id].load?{[id]:ser(...Array(n-1).fill(10))}:{}})},o));
+    app.w.openRoutine(k);const i=app.w.buildSteps(k).findIndex(x=>x.id===id&&(x.setNo||1)===n&&(x.side||"")===(lado||""));expect(i).toBeGreaterThan(0);
+    app.w.eval("steps=buildSteps(curRoutine);joinSessionLog(curRoutine,loadSess())");app.w.touchSess(i);return i;};
+  const anota=async(app,r)=>{app.ev("curW=0;curReps="+r);app.w.renderStep(true);await app.espera(320);app.calma();app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#rarc"),"el descanso");};
+  const deAntes=app=>{const s=app.leer("rp_session");delete s.paso;app.w.jset("rp_session",s);};
+
+  escenario("Rutinas · la sesión a medias sigue en su ejercicio y su serie (HU-86)",F.vacio,()=>{
+    test("agregar, mover o quitar uno de delante no la descoloca, tampoco en una sesión de antes que solo trae el número",app=>{
+      const casos={agregar:()=>app.w.ponEnRutina(E,"dead_bug",{i:3}),mover:()=>app.w.mueveEnRutina(E,EL,3),quitar:()=>app.w.quitaDeRutina(E,PB)};
+      Object.keys(casos).forEach(c=>[false,true].forEach(v35=>{enPaso(app,E,FP,2);if(v35)deAntes(app);
+        const i=app.leer("rp_session").stepi,r=casos[c]();expect(r.ok).toBe(true);expect(app.leer("rp_session").stepi===i).toBe(false);
+        expect([c,v35,sigue(app,E)]).toEqual([c,v35,dos([FP,2,""])]);}));
+      app.reiniciarMemoria();});
+    test("en un sostén por lados, sigue en el lado que toca",app=>{
+      enPaso(app,Q,UN,1,"der");expect(sigue(app,Q)).toEqual(dos([UN,1,"der"]));
+      enPaso(app,Q,UN,1,"der");expect(app.w.ponEnRutina(Q,"circulos_brazos",{i:0}).ok).toBe(true);
+      expect(sigue(app,Q)).toEqual(dos([UN,1,"der"]));app.reiniciarMemoria();});
+    test("si se quita el ejercicio por el que iba, sigue por el de detrás, no por el que caiga en ese número",app=>{
+      enPaso(app,E,FP,2);const l=app.w.effList(E),sig=l[l.indexOf(FP)+1];
+      /* «Continuar» va a lo primero sin hacer (HU-62): con lo de delante hecho, es el mismo */
+      app.w.jset("rp_checks",{[HOY]:{[E]:Object.fromEntries(l.slice(0,l.indexOf(FP)).map(x=>[x,true]))}});
+      expect(app.w.quitaDeRutina(E,FP).ok).toBe(true);expect(sigue(app,E)).toEqual(dos([sig,1,""]));
+      /* y su serie no se pierde: sigue en la rutina de hoy, como hecha */
+      expect(app.w.filasDe(E).filter(x=>x.hecho).map(x=>x.id)).toEqual([FP]);app.reiniciarMemoria();});
+    test("si el ejercicio falta sin que la sesión se entere (una rutina que cambia con la app), va a lo primero que falte y no al número",app=>{
+      enPaso(app,E,FP,2);const s=app.leer("rp_session");s.log={};s.paso={id:"no_esta",setNo:2};app.w.jset("rp_session",s);
+      expect(sigue(app,E)).toEqual(dos([app.w.effList(E)[0],1,""]));app.reiniciarMemoria();});
+    test("en una sesión de antes, el que quedó con series de menos manda sobre un número que cae a mitad de otro sin rastro",app=>{
+      const K="salud_equilibrio";siembra(app,{});const st=app.w.buildSteps(K),i=st.findIndex(x=>x.setNo===2&&x.kind!=="count");expect(i>0).toBe(true);
+      const s=(n,log)=>app.w.jset("rp_session",{v:1,key:K,date:HOY,startedAt:Date.now()-6e5,lastAt:Date.now()-6e4,stepi:n,src:"guided",log});
+      s(i,{sentadilla_silla:[{w:0,reps:12,t:Date.now()-6e4}]});expect(sigue(app,K)).toEqual(dos(["sentadilla_silla",2,""]));
+      /* sin otro a medias, el numero es lo unico que hay */
+      s(i,{});expect(sigue(app,K)).toEqual(dos([st[i].id,2,st[i].side||""]));app.reiniciarMemoria();});
+    test("cambiar por hoy, para siempre, excluir otro y poner alternativas: sigue en el suyo",app=>{
+      const casos={hoy:()=>app.w.cambiaEj(E,PB,"flexiones",true),siempre:()=>app.w.cambiaEj(E,PB,"flexiones"),excluir:()=>app.w.excluir([PB,EL],"gusto"),
+        alternativas:()=>app.w.ponAlt(E,PB,["press_pecho_maquina","flexiones"].filter(x=>app.ev("EX")[x])).ok};
+      Object.keys(casos).forEach(c=>[false,true].forEach(v35=>{enPaso(app,E,FP,2);if(v35)deAntes(app);expect([c,casos[c]()]).toEqual([c,true]);
+        expect([c,v35,sigue(app,E)]).toEqual([c,v35,dos([FP,2,""])]);}));
+      app.reiniciarMemoria();});
+    test("con la serie abierta, la pantalla no se mueve del ejercicio, el contador se pone al día y la serie se anota donde es",async app=>{
+      siembra(app,{});app.w.openRoutine(E);app.w.startRoutine(FP);await anota(app,9);app.w.skipRest();
+      expect(paso(app)).toEqual([FP,2,""]);const n=()=>txt(app.$("#guided .gcount")),antes=n();
+      expect(app.w.ponEnRutina(E,"dead_bug",{i:3}).ok).toBe(true);
+      expect(paso(app)).toEqual([FP,2,""]);expect(txt(app.$("#guided .exname"))).toBe(app.ev("EX")[FP].name);
+      const [a,b]=antes.split("/").map(Number);expect(n()).toBe((a+1)+"/"+(b+1));
+      await anota(app,8);expect(app.leer("rp_session").log[FP].map(x=>x.reps)).toEqual([9,8]);
+      expect(Object.keys(app.leer("rp_session").log)).toEqual([FP]);app.reiniciarMemoria();});
+    test("descansando, el reloj sigue y al acabar pasa a la serie siguiente del mismo",async app=>{
+      siembra(app,{});app.w.openRoutine(E);app.w.startRoutine(FP);await anota(app,9);
+      const fin=app.ev("restEnds");expect(app.$("#rarc")).toBeTruthy();
+      expect(app.w.quitaDeRutina(E,PB).ok).toBe(true);expect(app.$("#rarc")).toBeTruthy();expect(app.ev("restEnds")).toBe(fin);
+      app.w.skipRest();expect(paso(app)).toEqual([FP,2,""]);app.reiniciarMemoria();});
+    test("quitar el que está en pantalla lleva al siguiente que falta",async app=>{
+      siembra(app,{});app.w.openRoutine(E);app.w.startRoutine(FP);const l=app.w.effList(E),sig=l[l.indexOf(FP)+1];
+      app.w.touchSess(app.ev("stepi"));expect(app.w.quitaDeRutina(E,FP).ok).toBe(true);
+      expect(paso(app)).toEqual([sig,1,""]);expect(txt(app.$("#guided .exname"))).toBe(app.ev("steps[stepi].name"));app.reiniciarMemoria();});
+  });
+
+  /* ---------- donde va cada uno ---------- */
+  const RUTS=app=>app.ev("Object.keys(ROUTINES)"),CAT=app=>app.ev("Object.keys(EX).filter(id=>!EX[id].custom&&!EX[id].del)");
+  const puestos=(app,k)=>app.w.puestosFijos(k).map(x=>x.id),mapa=(app,k)=>app.w.puestosFijos(k).map(x=>x.id+(x.w?"^":""));
+  const guardado=app=>["rp_rutinas","rp_extras","rp_swaps","rp_doses","rp_custom","rp_plan","rp_session"].map(c=>localStorage.getItem(c));
+  const lleno=(app,fn,solo)=>{const S=app.w.Storage.prototype,orig=S.setItem;
+    S.setItem=function(k,v){if(!solo||k===solo)throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+    try{return fn();}finally{S.setItem=orig;}};
+  const frase=t=>/^[A-ZÁÉÍÓÚ].{10,150}\.$/.test(t)&&!/undefined|null|NaN|\(/.test(t);
+
+  escenario("Rutinas · cada ejercicio en su sitio (HU-86)",F.vacio,()=>{
+    test("los casos de un entrenador: entre quiénes entra y por qué",app=>{
+      siembra(app,{});const CASOS=[
+        [E,"press_frances","extension_triceps_polea","remo_maquina",/^Va junto a Extensión de tríceps en polea: los dos trabajan el tríceps\.$/],
+        [E,"pec_deck","cruce_poleas","press_hombro_db",/junto a Cruce de poleas/],
+        [E,"fondos_banco",FP,"cruce_poleas",/^Va después de Fondos en paralelas/],
+        [E,"curl_concentrado",RM,"elevacion_pantorrilla",/^Va junto a Remo sentado en máquina, que también trabaja el bíceps\.$/],
+        [E,"dead_bug","elevacion_pantorrilla",null,/^Va al final: el abdomen/],
+        [E,"pec_puerta","elevacion_pantorrilla",null,/^Va al cierre: se estira mejor/],
+        [T,"remo_polea",RM,"pullover_polea",/^Va después de Remo sentado en máquina: los dos son para la espalda\.$/],
+        [T,"curl_biceps_db","curl_martillo_cruzado","pec_deck",/los dos trabajan el bíceps/],
+        [T,"press_banca_db","curl_martillo_cruzado","pec_deck",/^Va antes de Contractora de pecho: pide más fuerza/],
+        [P,"sentadilla_bulgara","prensa_inclinada","maquina_gluteo",/los dos son para el cuádriceps, y ese pide más/],
+        [A,"equilibrio_unipodal","circulos_brazos","sentadilla_silla",/sin cansancio/],
+        [A,"pec_puerta","flexor_cadera","respiracion_diafragmatica",/^Va al cierre/]];
+      CASOS.forEach(([k,id,a,d,re])=>{const c=app.w.colocaEn(k,id);expect([k,id,c.antes,c.despues]).toEqual([k,id,a,d]);expect(c.porque).toMatch(re);
+        const l=puestos(app,k);expect([l[c.i-1]||null,l[c.i]||null]).toEqual([a,d]);});});
+    test("en cualquier rutina, los ejercicios de la app cumplen las reglas, y preguntar no escribe nada",app=>{
+      siembra(app,{});const g0=guardado(app),mal=[],{patronDe,musculoDe,colocaEn,puestosDe,esDeCalentar}=app.w,zonasEj=app.ev("zonasEj"),R=app.ev("ROUTINES"),
+        G=x=>["empuje_h","empuje_v","traccion_h","traccion_v","rodilla","cadera","zancada"].indexOf(patronDe(x))>=0;let n=0;
+      RUTS(app).forEach(k=>{const l=puestosDe(k),W=l.filter(x=>x.w).length,ya=l.map(x=>x.id);
+        CAT(app).filter(id=>ya.indexOf(id)<0).forEach(id=>{n++;const c=colocaEn(k,id),p=patronDe(id),que=t=>mal.push(k+" "+id+": "+t);
+          if(!(Number.isInteger(c.i)&&c.i>=0&&c.i<=l.length))return que("fuera de la lista");
+          if(!frase(c.porque))que("«"+c.porque+"»");
+          if(c.antes!==(c.i?ya[c.i-1]:null)||c.despues!==(ya[c.i]||null))que("los vecinos no son los del sitio");
+          /* lo de calentar, delante; lo demas, nunca entre lo de calentar */
+          if(c.calienta?c.i>W:c.i<W)que("mezclado con el calentamiento");
+          if(c.calienta!==esDeCalentar(id,R[k].group))que("calienta mal");
+          const antes=l.slice(W,c.i),desp=l.slice(Math.max(c.i,W)).filter(x=>!x.s);
+          /* nada de fuerza detras de los estiramientos */
+          if(!c.calienta&&(G(id)||/^aisla/.test(p))&&antes.some(x=>patronDe(x.id)==="estiramiento"))que("detrás de un estiramiento");
+          /* uno pequeño no cansa lo que el siguiente grande necesita */
+          if(/^aisla_(biceps|triceps|pecho|espalda)|gemelo|antebrazo/.test(p)){const y=desp.find(x=>G(x.id)&&zonasEj(x.id).indexOf(musculoDe(id))>=0);if(y)que("cansa antes a "+y.id);}
+          if(!c.calienta&&["gemelo","antebrazo","core","lumbar"].indexOf(p)>=0&&desp.some(x=>G(x.id)))que("cola delante de uno grande");});});
+      expect(mal).toEqual([]);expect(n).toBeGreaterThan(500);expect(guardado(app)).toEqual(g0);});
+    test("sin saber de él, uno propio se coloca por su músculo y su nombre; y lo que no existe no tiene sitio",app=>{
+      siembra(app,{rp_custom:{u_a:{name:"Press inclinado en máquina",type:"reps",sets:3,reps:10,rest:90,load:true,zona:"pecho",eq:"maquina",zonasS:["triceps"]},
+        u_b:{name:"Patada de tríceps",type:"reps",sets:3,reps:12,rest:60,load:true,zona:"triceps",eq:"mancuerna"},u_c:{name:"Algo raro",type:"reps",sets:3,reps:12,rest:60}}});
+      expect(["u_a","u_b","u_c"].map(app.w.patronDe)).toEqual(["empuje_h","aisla_triceps",""]);
+      const l=puestos(app,E),i=id=>app.w.colocaEn(E,id).i;expect(i("u_a")<=l.indexOf("cruce_poleas")).toBe(true);expect(i("u_b")>l.indexOf("press_hombro_db")).toBe(true);
+      expect(frase(app.w.colocaEn(E,"u_c").porque)).toBe(true);
+      expect([app.w.colocaEn(E,"no_esta"),app.w.colocaEn("no_esta",PB)]).toEqual([null,null]);});
+    test("cada ejercicio de la app tiene su función, de las que se conocen",app=>{
+      const P=Object.keys(app.ev("PATRON"));CAT(app).forEach(id=>{expect([id,P.indexOf(app.w.patronDe(id))>=0]).toEqual([id,true]);});
+      expect(app.w.mismaFuncion("remo_maquina","remo_polea")).toBe(true);
+      /* el hip thrust no reemplaza al peso muerto rumano; la zancada se suma a la sentadilla, no la repite */
+      expect([app.w.mismaFuncion("hip_thrust_db","peso_muerto_rumano_db"),app.w.mismaFuncion("hack_squat","sentadilla_bulgara"),app.w.mismaFuncion("hack_squat","sentadilla_bulgara",true)]).toEqual([false,false,true]);});
+  });
+
+  /* ---------- cambiar rutinas, sin pantalla ---------- */
+  escenario("Rutinas · poner, mover, quitar y ordenar (HU-86)",F.vacio,()=>{
+    test("poner lo deja donde dice colocaEn, los demás siguen en su orden y quitarlo deja la de la app, sin rastro",app=>{
+      RUTS(app).forEach(k=>["dead_bug","press_frances","caminadora","sentadilla_goblet","pec_puerta"].filter(id=>puestos(app,k).indexOf(id)<0).forEach(id=>{
+        siembra(app,{});const l=mapa(app,k),c=app.w.colocaEn(k,id),r=app.w.ponEnRutina(k,id);
+        expect([k,id,r.ok,r.i,r.porque]).toEqual([k,id,true,c.i,c.porque]);
+        const q=mapa(app,k);expect(q[c.i]).toBe(id+(c.calienta?"^":""));expect(q.filter((x,i)=>i!==c.i)).toEqual(l);
+        expect(app.w.effList(k)).toEqual(puestos(app,k));
+        expect(app.w.quitaDeRutina(k,id).ok).toBe(true);expect(mapa(app,k)).toEqual(l);expect(app.leer("rp_rutinas")).toBe(null);}));});
+    test("lo que no se puede, lo dice y no escribe nada",app=>{
+      const D={rp_excluidos:ex("curl_barra"),rp_swaps:{[E]:{[PB]:"flexiones"}},rp_custom:PROPIOS};siembra(app,D);const g=guardado(app),w=app.w,EXN=app.ev("EX");
+      const no=(r,re)=>{expect(r.ok).toBe(false);expect(r.motivo).toMatch(re);expect(r.motivo).not.toMatch(/undefined|null|rp_|_/);expect(guardado(app)).toEqual(g);};
+      no(w.ponEnRutina("nada","dead_bug"),/no existe/);no(w.ponEnRutina(E,"nada"),/no existe/);no(w.ponEnRutina(E,"u_borrado"),/no existe/);no(w.ponEnRutina(E,"constructor"),/no existe/);
+      no(w.ponEnRutina(E,"flexiones"),/ya está en Empuje/);no(w.ponEnRutina(E,"curl_barra"),/no haces/);
+      no(w.mueveEnRutina(E,"dead_bug",3),/no está en Empuje/);no(w.mueveEnRutina(E,FP),/lugar/);no(w.mueveEnRutina(E,FP,"2"),/lugar/);
+      no(w.quitaDeRutina(E,"dead_bug"),/no está/);no(w.ponAlt(E,FP,"x"),/alternativas/);no(w.ponAlt(E,FP,["nada"]),/no existe/);no(w.ponAlt(E,FP,["curl_barra"]),/no haces/);
+      no(w.ponAlt(E,FP,[EL]),/otro puesto/);no(w.ponAlt(E,FP,["remo_db","remo_polea","curl_biceps_db","press_frances","pec_deck","hack_squat","prensa_inclinada"]),/Caben 6/);
+      no(w.guardaRutina({}),/nombre/);no(w.guardaRutina({name:"empuje ",list:[PB]}),/Ya tienes/);no(w.guardaRutina({name:"Mía"}),/Faltan/);no(w.guardaRutina({name:"Mía",list:["nada"]}),/No conozco/);
+      no(w.guardaRutina({name:"Mía",list:["caminadora"]}),/calentamiento/);no(w.guardaRutina({name:"Mía",group:"Playa",list:[PB]}),/grupo/);no(w.guardaRutina({name:"Mía",de:"nada"}),/no existe/);
+      no(w.guardaRutina({k:E,group:"Casa"}),/no cambia de grupo/);no(w.guardaRutina(null),/nombre/);no(w.borraRutina(E),/no se borran/);no(w.borraRutina("nada"),/no existe/);
+      no(w.creaEjercicio({}),/nombre/i);no(w.creaEjercicio({name:"Uno",zona:"codo"}),/músculo/);no(w.creaEjercicio({name:"Uno",eq:"cohete"}),/aparato/);no(w.creaEjercicio({name:"Uno",pat:"volar"}),/función/);
+      no(w.creaEjercicio({name:"Uno",startKg:900}),/peso/);no(w.creaEjercicio({name:"Uno",video:"https://malo.example/x"}),/YouTube/);no(w.creaEjercicio({name:EXN[PB].name}),/ya/i);});
+    test("el último ejercicio que no es de calentar no se quita ni pasa al calentamiento",app=>{
+      siembra(app,{});const k=app.w.guardaRutina({name:"Corta",group:"Gimnasio",list:["caminadora","circulos_brazos",PB]});expect(puestos(app,k)).toHaveLength(3);
+      expect(app.w.puestosFijos(k).filter(x=>!x.w).map(x=>x.id)).toEqual([PB]);
+      expect(app.w.quitaDeRutina(k,PB).motivo).toMatch(/último ejercicio principal de Corta/);expect(app.w.mueveEnRutina(k,PB,0,{calienta:true}).ok).toBe(false);
+      expect(app.w.quitaDeRutina(k,"caminadora").ok).toBe(true);expect(puestos(app,k)).toEqual(["circulos_brazos",PB]);});
+    test("mover: una posición cada vez se llega a cualquier sitio, y volver al suyo deja la de la app",app=>{
+      siembra(app,{});const l=puestos(app,E),i=l.indexOf(EL);
+      for(let n=i-1;n>=5;n--)expect(app.w.mueveEnRutina(E,EL,n)).toEqual({ok:true,i:n});
+      expect(puestos(app,E).indexOf(EL)).toBe(5);
+      /* no entra en el calentamiento sin decirlo, y fuera de rango se queda en el borde */
+      expect(app.w.mueveEnRutina(E,EL,0).i).toBe(5);expect(app.w.mueveEnRutina(E,EL,99).i).toBe(l.length-1);
+      expect(app.w.mueveEnRutina(E,EL,i).ok).toBe(true);expect(puestos(app,E)).toEqual(l);expect(app.leer("rp_rutinas")).toBe(null);});
+    test("lo que se agregó antes al final no se mueve solo: se propone, solo cambian los que deben, y se deshace",app=>{
+      const D={rp_extras:{[E]:["press_frances","pec_deck"]}};siembra(app,D);const l=puestos(app,E),i=l.indexOf("extension_triceps_polea");expect(l.slice(i+1,i+3)).toEqual(D.rp_extras[E]);
+      const p=app.w.propuestaOrden(E);expect(p.movidos).toEqual(["pec_deck"]);expect(puestos(app,E)).toEqual(l);expect(app.leer("rp_rutinas")).toBe(null);
+      const foto=app.ev("fotoRutinas()");expect(app.w.ordenaRutina(E).ok).toBe(true);const q=puestos(app,E);
+      expect(q.indexOf("pec_deck")).toBe(q.indexOf("cruce_poleas")+1);expect(q.indexOf("press_frances")).toBe(q.indexOf("extension_triceps_polea")+1);
+      expect(q.filter(x=>x!=="pec_deck")).toEqual(l.filter(x=>x!=="pec_deck"));expect(app.w.propuestaOrden(E)).toBe(null);
+      app.ev("vuelveRutinas")(foto)();expect(puestos(app,E)).toEqual(l);expect(app.leer("rp_rutinas")).toBe(null);expect(app.leer("rp_extras")).toEqual(D.rp_extras);});
+    test("las de la app ya están en su orden: no se propone cambiar ninguna",app=>{siembra(app,{});RUTS(app).forEach(k=>expect([k,app.w.propuestaOrden(k)]).toEqual([k,null]));});
+    test("un original que se cambió para siempre vuelve como uno más, y el que ocupaba su puesto se queda en él",app=>{
+      siembra(app,{rp_swaps:{[E]:{cruce_poleas:"aperturas_db"}}});const l=puestos(app,E),i=l.indexOf("aperturas_db");
+      expect(app.w.ponEnRutina(E,"cruce_poleas").ok).toBe(true);const q=puestos(app,E);
+      expect(q.filter(x=>x!=="cruce_poleas")).toEqual(l);expect(Math.abs(q.indexOf("cruce_poleas")-i)<=1).toBe(true);
+      expect(app.w.quitaDeRutina(E,"cruce_poleas").ok).toBe(true);expect(puestos(app,E)).toEqual(l);});
+    test("dos que hacen lo mismo pueden compartir puesto: uno sale de la lista y queda de alternativa",app=>{
+      siembra(app,{});expect(app.w.ponEnRutina(E,"press_frances").ok).toBe(true);expect(app.w.gemeloEn(E,"press_frances").id).toBe("extension_triceps_polea");
+      expect(app.w.comparteEn(E,"press_frances","extension_triceps_polea").ok).toBe(true);
+      expect(puestos(app,E)).not.toContain("press_frances");expect(app.w.altDe(E,"extension_triceps_polea")).toEqual(["press_frances"]);
+      /* lo que se suma no se ofrece: dos de abdomen, o una zancada y una sentadilla */
+      app.w.ponEnRutina(P,"sentadilla_bulgara");expect((app.w.gemeloEn(P,"sentadilla_bulgara")||{}).id).toBe(undefined);
+      app.w.ponEnRutina(A,"bird_dog");expect(app.w.gemeloEn(A,"bird_dog")).toBe(null);});
+    test("con el teléfono lleno, ninguna escribe a medias, y lo dice",app=>{
+      siembra(app,{rp_extras:{[E]:["press_frances","pec_deck"]},rp_swaps:{[E]:{cruce_poleas:"aperturas_db"}},rp_session:ses(E,{log:{[PB]:ser(10)}})});const g=guardado(app),l=puestos(app,E),w=app.w;
+      const fn={pone:()=>w.ponEnRutina(E,"dead_bug"),ordena:()=>w.ordenaRutina(E),quita:()=>w.quitaDeRutina(E,FP),mueve:()=>w.mueveEnRutina(E,EL,6),alt:()=>w.ponAlt(E,FP,["dead_bug"]),
+        comparte:()=>w.comparteEn(E,"press_frances","extension_triceps_polea"),copia:()=>w.guardaRutina({name:"Mía",de:E}),crea:()=>w.creaEjercicio({name:"Uno",zona:"pecho"})};
+      Object.keys(fn).forEach(q=>{const r=lleno(app,fn[q]);expect([q,r.ok,/No cupo/.test(r.motivo)]).toEqual([q,false,true]);expect(guardado(app)).toEqual(g);expect([q,puestos(app,E)]).toEqual([q,l]);});
+      expect(Object.keys(app.ev("EX")).filter(id=>/^u_/.test(id))).toEqual([]);});
+  });
+
+  escenario("Rutinas · las tuyas: crear, copiar, renombrar y borrar (HU-86)",F.vacio,()=>{
+    const grupo=(app,k)=>app.ev("GROUPS").filter(g=>g.keys.indexOf(k)>=0).map(g=>g.title.split(" (")[0]);
+    test("de cero: en el orden que se da, o en el recomendado; entra en su grupo y cuenta como de fuerza",app=>{
+      siembra(app,{});const l=["curl_barra","caminadora",PB,"pec_puerta",RM,"dead_bug"],a=app.w.guardaRutina({name:"  Torso   corto ",group:"Gimnasio",list:l});
+      expect(a).toMatch(/^r_[a-z0-9]+$/);const r=app.ev("ROUTINES")[a];expect([r.name,r.propia,grupo(app,a)]).toEqual(["Torso corto",true,["Gimnasio"]]);expect(app.ev("GYMKEYS")).toContain(a);
+      expect(puestos(app,a)).toEqual(l);
+      const b=app.w.guardaRutina({name:"Torso en orden",group:"Gimnasio",list:l,ordena:true}),q=puestos(app,b);
+      expect(q[0]).toBe("caminadora");expect(q.indexOf("curl_barra")>q.indexOf(RM)).toBe(true);expect(q.slice(-1)).toEqual(["pec_puerta"]);expect(q.slice().sort()).toEqual(l.slice().sort());
+      expect(app.w.propuestaOrden(b)).toBe(null);
+      expect(app.w.estMinutes(b)).toBeGreaterThan(10);expect(r.desc).toMatch(/^[A-ZÁÉÍÓÚ].*(pecho|espalda|bíceps)/i);});
+    test("una copia lleva lo que se ve de la otra: cambios, agregados, dosis y alternativas; y cada una va por su lado",app=>{
+      siembra(app,{rp_swaps:{[E]:{[PB]:"flexiones"}},rp_extras:{[E]:["dead_bug"]},rp_doses:{[E]:{[EL]:{sets:5}}}});const l=mapa(app,E),k=app.w.guardaRutina({name:"Mi empuje",de:E});
+      expect(mapa(app,k)).toEqual(l);expect(app.w.dose(k,EL).sets).toBe(5);expect(app.w.altDe(k,"flexiones")).toContain(PB);
+      expect(app.w.quitaDeRutina(k,EL).ok).toBe(true);expect(mapa(app,E)).toEqual(l);
+      expect(app.w.guardaRutina({name:"Mi empuje dos",de:k})).toMatch(/^r_/);});
+    test("cambiar el nombre: también a una de la app, y vaciarlo no; el de siempre no queda escrito",app=>{
+      siembra(app,{});expect(app.w.guardaRutina({k:E,name:"Pecho y brazo"})).toBe(E);expect(app.ev("ROUTINES")[E].name).toBe("Pecho y brazo");expect(app.leer("rp_rutinas").r).toEqual({[E]:{name:"Pecho y brazo"}});
+      expect(app.w.guardaRutina({k:E,name:" "}).ok).toBe(false);expect(app.w.guardaRutina({k:E,name:"Tirón"}).motivo).toContain("Ya tienes");
+      expect(app.w.guardaRutina({k:E,name:"Empuje"})).toBe(E);expect(app.leer("rp_rutinas")).toBe(null);});
+    test("borrada deja de salir en todas partes, su historial conserva el nombre y las semanas ya cumplidas siguen; deshacer la devuelve",app=>{
+      siembra(app,{});const k=app.w.guardaRutina({name:"Torso corto",group:"Gimnasio",list:["caminadora",PB,RM]});
+      app.w.jset("rp_plan",[k,null,k,null,null,null,null]);["caminadora",PB,RM].forEach(id=>app.w.markCheck(k,id,true));
+      expect(app.w.borraRutina(k).motivo).toMatch(/a medias/);app.w.finishSession(k,"sheet");
+      const sem=JSON.stringify(app.w.gymSessionsByWeek()),foto=app.ev("fotoRutinas()");expect(sem).not.toBe("{}");
+      expect(app.w.borraRutina(k).ok).toBe(true);expect(app.w.hayRutina(k)).toBe(false);
+      expect([RUTS(app).indexOf(k),grupo(app,k),app.leer("rp_plan")]).toEqual([-1,[],[null,null,null,null,null,null,null]]);
+      expect(JSON.stringify(app.w.gymSessionsByWeek())).toBe(sem);
+      tab(app,"history");app.w.calPick(HOY);expect(txt(app.$("#calDay"))).toContain("Torso corto");
+      tab(app,"home");expect(txt(app.$("#routines"))).not.toContain("Torso corto");
+      app.w.renderState({v:"routine",k:k});expect(app.activa()).toBe("home");
+      app.ev("vuelveRutinas")(foto)();expect(puestos(app,k)).toEqual(["caminadora",PB,RM]);expect(app.leer("rp_plan")[2]).toBe(k);});
+    test("quitar ejercicios hoy no completa una semana que se quedó a medias, ni agregarlos deshace una cumplida",app=>{
+      const n=app.ev("FABRICA")[E].list.length-5,h=(d,x)=>({date:F.fecha(d),key:E,name:"Empuje",exDone:x,exTotal:n+5,exBase:n+5,exBaseDone:x,sets:9,min:40}),sem=()=>JSON.stringify(app.w.gymSessionsByWeek());
+      siembra(app,{rp_history:[h(8,5),h(15,Math.ceil((n+5)*.65))]});const antes=sem();expect(Object.values(app.w.gymSessionsByWeek()).reduce((a,b)=>a+b,0)).toBe(1);
+      [FP,EL,"cruce_poleas","press_hombro_db","extension_triceps_polea"].forEach(id=>expect(app.w.quitaDeRutina(E,id).ok).toBe(true));expect(sem()).toBe(antes);
+      siembra(app,{rp_history:[h(8,5),h(15,Math.ceil((n+5)*.65))]});["dead_bug","press_frances","curl_barra","hack_squat","pec_deck"].forEach(id=>expect(app.w.ponEnRutina(E,id).ok).toBe(true));expect(sem()).toBe(antes);app.reiniciarMemoria();});
+    test("«Volver a la original» deja la de la app como venía, con las series ajustadas",app=>{
+      siembra(app,{rp_extras:{[E]:["dead_bug"]},rp_swaps:{[E]:{[PB]:"flexiones"}},rp_doses:{[E]:{[EL]:{sets:5}}}});app.w.mueveEnRutina(E,EL,6);expect(app.ev("cambioDeOrigen")(E)).toBe(true);
+      expect(app.w.rutinaOriginal(E).ok).toBe(true);expect(puestos(app,E)).toEqual(app.ev("FABRICA")[E].list);expect(app.ev("cambioDeOrigen")(E)).toBe(false);expect(app.w.dose(E,EL).sets).toBe(5);});
+    test("un ejercicio creado entero: con su función, su dibujo y su dosis; y listo para ponerse",app=>{
+      siembra(app,{});const id=app.w.creaEjercicio({name:" Press  en máquina ",zona:"pecho",zonasS:["triceps"],eq:"maquina",pat:"empuje_h",fig:"press-maquina",sets:4,reps:8,rest:120,load:true,startKg:20,steps:["Siéntate.","Empuja."]});
+      expect(id).toMatch(/^u_/);const c=app.leer("rp_custom")[id];
+      expect([c.name,c.pat,c.fig,c.sets,c.reps,c.rest,c.startKg]).toEqual(["Press en máquina","empuje_h","press-maquina",4,8,120,20]);
+      expect(app.w.ponEnRutina(E,id).ok).toBe(true);const l=puestos(app,E);expect(l.indexOf(id)<l.indexOf("cruce_poleas")).toBe(true);
+      expect(app.w.creaEjercicio({name:"press en maquina",zona:"pecho"}).ok).toBe(false);});
+  });
+
+  /* ---------- los datos ---------- */
+  escenario("Rutinas · rp_rutinas se guarda, viaja y se sanea (HU-86)",F.vacio,()=>{
+    test("una entrada con basura no rompe nada: se queda lo que vale",app=>{
+      const malas=[[],"x",{r:null},{r:[]},{r:{[E]:null}},{r:{[E]:{list:"x",warm:3,alt:[]}}},{r:{[E]:{list:["nada",{}],alt:{[PB]:["nada"]}}}},{r:{"<img>":{name:"x",list:[PB]}}},{r:{r_1:{name:{},list:[PB,PB,4]}}},
+        {r:{r_2:{name:"<b>Uno</b>",list:[PB],group:"Playa",propia:true}}},{r:{constructor:{list:[PB]}}}];
+      malas.forEach((m,i)=>{app.reiniciarMemoria();app.sembrar({rp_rutinas:m});app.w.migrarDatos();app.w.mergeCustom();
+        RUTS(app).forEach(k=>{expect([i,k,app.w.effList(k).length>0]).toEqual([i,k,true]);});
+        tab(app,"home");expect(app.$("#routines b")).toBe(null);expect(app.$("#routines img")).toBe(null);
+        expect([i,app.w.effList(E)]).toEqual([i,app.ev("FABRICA")[E].list]);});
+      siembra(app,{});});
+    test("exportar e importar en otro teléfono trae las rutinas, las propias y las alternativas; borrar todo las quita",async app=>{
+      siembra(app,{});const id=app.w.creaEjercicio({name:"Press en máquina",zona:"pecho",eq:"maquina",pat:"empuje_h"}),k=app.w.guardaRutina({name:"Mi día",group:"Casa",list:["caminadora",id,RM]});
+      app.w.ponEnRutina(E,"dead_bug");app.w.ponAlt(E,FP,[id]);const l=[puestos(app,k),puestos(app,E),app.w.altDe(E,FP)],r=app.leer("rp_rutinas");
+      const n=app.w.__descargas.length;app.w.exportData();await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,5000,"la copia");const copia=app.w.__descargas[n].texto;
+      expect(JSON.parse(copia).data?JSON.stringify(JSON.parse(copia).data):copia).toContain("rp_rutinas");
+      siembra(app,{});expect(app.w.hayRutina(k)).toBe(false);
+      app.w.importData({files:[new app.w.File([copia],"copia.json",{type:"application/json"})],value:"copia.json"});await app.cargo();await app.espera(60);
+      expect(app.leer("rp_rutinas")).toEqual(r);expect([puestos(app,k),puestos(app,E),app.w.altDe(E,FP)]).toEqual(l);
+      app.w.__respuestaConfirm=true;app.w.wipe();app.w.__respuestaConfirm=false;expect(app.leer("rp_rutinas")).toBe(null);expect([app.w.hayRutina(k),puestos(app,E)]).toEqual([false,app.ev("FABRICA")[E].list]);siembra(app,{});});
+  });
+
+  /* ---------- en pantalla ---------- */
+  const enHoja=app=>app.ev("sordoT=hojaT=pintadoT=-Infinity"),sinHojas=app=>app.hasta(()=>!app.$(".hoja.show"),3000,"que se cierre la hoja");
+  const boton=(app,t,raiz)=>app.$$((raiz||".view.active")+" button").find(b=>txt(b)===t&&b.getClientRects().length);
+  const toca=(app,el)=>{if(!el)throw new Error("no está el botón");enHoja(app);el.focus({preventScroll:true});el.click();};
+  const deshaz=async app=>{toca(app,app.$("#toast .tact"));await app.espera(60);};
+  const enEditor=app=>app.$$("#editor .ex").map(x=>x.dataset.ex);
+  const quieto=async app=>{await app.espera(60);app.quieto();};
+
+  escenario("Rutinas · el editor (HU-86)",F.vacio,()=>{
+    const abre=async(app,k,D)=>{siembra(app,D||{});app.w.openRoutine(k);toca(app,boton(app,"Editar rutina"));await app.espera(30);expect(app.activa()).toBe("editor");};
+    test("subir y bajar con botones: el foco se queda en el botón, se anuncia, y en el borde lo dice sin moverse",async app=>{
+      await abre(app,E);const l=enEditor(app);expect(l).toEqual(puestos(app,E));
+      toca(app,app.$('#editor .ex[data-ex="'+EL+'"] .edt'));const i=l.indexOf(EL),b=t=>app.$$("#editor .edops button").find(x=>txt(x)===t);
+      expect(app.$('#editor .ex[data-ex="'+EL+'"] .edt').getAttribute("aria-expanded")).toBe("true");
+      toca(app,b("Subir"));await quieto(app);const q=l.slice();q.splice(i,1);q.splice(i-1,0,EL);expect([enEditor(app),puestos(app,E)]).toEqual([q,q]);
+      expect(txt(app.doc.activeElement)).toBe("Subir");expect(app.$("#editor .edops").closest(".ex").dataset.ex).toBe(EL);
+      toca(app,b("Bajar"));await quieto(app);expect(puestos(app,E)).toEqual(l);expect(app.leer("rp_rutinas")).toBe(null);
+      /* el ultimo no baja, el primero no sube, y el primero de entrenar no pasa a calentar si no sirve para eso */
+      const tope=(id,t)=>{toca(app,app.$('#editor .ex[data-ex="'+id+'"] .edt'));const x=b(t);expect([id,x.getAttribute("aria-disabled")]).toEqual([id,"true"]);toca(app,x);expect(puestos(app,E)).toEqual(l);};
+      tope(l[l.length-1],"Bajar");tope(l[0],"Subir");tope(PB,"Subir");app.reiniciarMemoria();});
+    test("del calentamiento a entrenar, y de vuelta, con un paso",async app=>{
+      await abre(app,E);const l=mapa(app,E),W=l.filter(x=>/\^$/.test(x)).length,id=l[W-1].slice(0,-1),b=t=>app.$$("#editor .edops button").find(x=>txt(x)===t);
+      toca(app,app.$('#editor .ex[data-ex="'+id+'"] .edt'));toca(app,b("Bajar"));await quieto(app);expect(mapa(app,E)).toEqual(l.map(x=>x===id+"^"?id:x));
+      toca(app,b("Subir"));await quieto(app);expect(mapa(app,E)).toEqual(l);app.reiniciarMemoria();});
+    test("quitar, y deshacerlo; el último de entrenar no sale y dice por qué",async app=>{
+      siembra(app,{});const k=app.w.guardaRutina({name:"Corta",group:"Gimnasio",list:["caminadora",PB,RM]});app.w.openRoutine(k);toca(app,boton(app,"Editar rutina"));await app.espera(30);
+      const quita=id=>{toca(app,app.$('#editor .ex[data-ex="'+id+'"] .edt'));toca(app,app.$$("#editor .edops button").find(x=>txt(x)==="Quitar"));};
+      quita(PB);await quieto(app);expect(enEditor(app)).toEqual(["caminadora",RM]);await deshaz(app);expect(enEditor(app)).toEqual(["caminadora",PB,RM]);expect(app.activa()).toBe("editor");
+      quita(PB);await quieto(app);quita(RM);expect(txt(app.$("#toast"))).toContain("Es el último ejercicio principal");expect(puestos(app,k)).toEqual(["caminadora",RM]);app.reiniciarMemoria();});
+    test("arrastrar por el asa lo deja donde se suelta, también desde uno abierto; tocarla sin moverla no cambia nada",async app=>{
+      await abre(app,E);const l=puestos(app,E),i=l.indexOf(FP);
+      const asa=id=>app.$('#editor .ex[data-ex="'+id+'"] .edasa'),ev=(t,el,y)=>el.dispatchEvent(new app.w.PointerEvent(t,{bubbles:true,cancelable:true,pointerId:7,button:0,clientX:20,clientY:y}));
+      const lleva=(id,n,fin)=>{const a=asa(id),f=a.closest(".ex");f.scrollIntoView({block:"center",behavior:"instant"});const r=a.getBoundingClientRect(),y=r.top+r.height/2,o=app.$('#editor .ex[data-ex="'+n+'"]').getBoundingClientRect();
+        ev("pointerdown",a,y);expect(f.classList.contains("coge")).toBe(true);ev("pointermove",app.doc,(o.top+o.height/2)+(o.top>r.top?2:-2));ev(fin||"pointerup",app.doc,o.top);};
+      lleva(FP,"press_hombro_db");const q=l.slice();q.splice(i,1);q.splice(l.indexOf("press_hombro_db"),0,FP);expect([enEditor(app),puestos(app,E)]).toEqual([q,q]);
+      expect(app.$$("#editor .ex").filter(x=>x.style.transform||x.classList.contains("coge"))).toEqual([]);
+      await deshaz(app);expect(puestos(app,E)).toEqual(l);
+      /* si el sistema corta el gesto, se queda donde estaba */
+      lleva(FP,"press_hombro_db","pointercancel");expect(puestos(app,E)).toEqual(l);
+      const a=asa(FP),y=a.getBoundingClientRect().top+5;ev("pointerdown",a,y);ev("pointerup",app.doc,y);expect(puestos(app,E)).toEqual(l);
+      /* con otra fila abierta, se cierra y se arrastra igual */
+      toca(app,app.$('#editor .ex[data-ex="'+PB+'"] .edt'));lleva(FP,PB);expect(puestos(app,E).indexOf(FP)<puestos(app,E).indexOf(PB)).toBe(true);expect(app.$("#editor .edops")).toBe(null);app.reiniciarMemoria();});
+    test("agregar desde la rutina: entra en su sitio, dice por qué, y de ahí se mueve o se turna con el que hace lo mismo",async app=>{
+      siembra(app,{});app.w.openRoutine(E);app.w.agregaYPinta(E,"press_frances");await quieto(app);const f=app.$('#routine .ex[data-ex="press_frances"]');
+      expect(txt(f.querySelector(".exsitio p"))).toBe("Va junto a Extensión de tríceps en polea: los dos trabajan el tríceps.");expect(txt(app.$("#toast"))).toMatch(/agregado · ahora ~\d+ min/);
+      toca(app,app.$$("#routine .exsitio button").find(b=>/^Turnarlo con/.test(txt(b))));await quieto(app);
+      expect(puestos(app,E)).not.toContain("press_frances");expect(app.w.altDe(E,"extension_triceps_polea")).toEqual(["press_frances"]);
+      await deshaz(app);expect(puestos(app,E)).toContain("press_frances");
+      app.w.quitaDeRutina(E,"press_frances");app.w.openRoutine(E);app.w.agregaYPinta(E,"press_frances");
+      toca(app,app.$$("#routine .exsitio button").find(b=>txt(b)==="Mover"));await app.espera(30);expect(app.activa()).toBe("editor");expect(app.$("#editor .edops").closest(".ex").dataset.ex).toBe("press_frances");
+      /* al volver a entrar, el porque ya no esta: se dijo una vez */
+      app.w.openRoutine(E);expect(app.$("#routine .exsitio")).toBe(null);app.reiniciarMemoria();});
+    test.pintado("al agregar, la vista va hasta él aunque quede lejos; y un opcional que no está puesto no ofrece «Quitar»",async app=>{
+      siembra(app,{});app.w.openRoutine(E);const opc=()=>app.$$("#routine .ex.off"),chips=()=>opc().map(x=>x.querySelectorAll(".chip").length);expect(opc().length>1).toBe(true);expect(chips().some(Boolean)).toBe(false);
+      app.w.scrollTo(0,99999);await app.espera(60);
+      /* el desplazamiento suave no avanza en el arnes: se mira adonde se pidio ir */
+      const W=app.w,ir=W.scrollTo,a=[];W.scrollTo=function(o){if(o&&o.top!==undefined)a.push(o.top);return ir.apply(W,arguments);};
+      try{W.agregaYPinta(E,"press_frances");await app.hasta(()=>a.length,3000,"que vaya al agregado");app.quieto();await app.hasta(()=>!app.$("#routine.flip"),3000,"que acabe de deslizarse");}finally{W.scrollTo=ir;}
+      const f=app.$('#routine .ex[data-ex="press_frances"]'),r=f.getBoundingClientRect(),d=W.scrollY-a[0];expect([f.classList.contains("off"),a.length,r.top+d>=0,r.bottom+d<=W.innerHeight]).toEqual([false,1,true,true]);expect(chips().some(Boolean)).toBe(false);
+      /* desde el + de la lista no se mueve: se puede agregar otro */
+      app.w.scrollTo(0,99999);await app.espera(60);const id=opc()[0].dataset.ex,y=app.w.scrollY;app.w.agregaYPinta(E,id,true);await quieto(app);expect(app.w.scrollY<=y&&y-app.w.scrollY<200).toBe(true);app.reiniciarMemoria();});
+    test("con agregados de antes mal puestos, la rutina ofrece ordenar: enseña el cambio, y nada se mueve hasta aceptarlo",async app=>{
+      siembra(app,{rp_extras:{[E]:["pec_deck"]}});const l=puestos(app,E);app.w.openRoutine(E);expect(txt(app.$("#routine .ordena"))).toContain("iría mejor en otro sitio");
+      toca(app,app.$("#routine .ordena button"));expect(app.$$("#planBody .ordl li.mov").map(x=>txt(x.querySelector("span")))).toEqual([app.ev("EX").pec_deck.name]);expect(app.$$("#planBody .ordl li")).toHaveLength(l.length);
+      toca(app,boton(app,"Dejarla así","#planov"));await sinHojas(app);expect([puestos(app,E),app.leer("rp_rutinas")]).toEqual([l,null]);
+      toca(app,app.$("#routine .ordena button"));toca(app,boton(app,"Ordenar","#planov"));await sinHojas(app);await quieto(app);
+      const q=puestos(app,E);expect(q.indexOf("pec_deck")).toBe(q.indexOf("cruce_poleas")+1);expect(app.$("#routine .ordena")).toBe(null);
+      await deshaz(app);expect(puestos(app,E)).toEqual(l);
+      /* en una sin agregados no se dice nada */
+      siembra(app,{});RUTS(app).forEach(k=>{app.w.openRoutine(k);expect([k,app.$("#routine .ordena")]).toEqual([k,null]);});app.reiniciarMemoria();});
+  });
+
+  escenario("Rutinas · una nueva, en Inicio y en el plan (HU-86)",F.vacio,()=>{
+    const nueva=async(app,name,de)=>{enHoja(app);tab(app,"home");toca(app,boton(app,"Nueva rutina"));if(de){app.$("#nrDe").value=de;app.w.nuevaDesde();}
+      if(name!=null)app.$("#nrNom").value=name;toca(app,boton(app,"Crear","#planov"));};
+    test("vacía: no se guarda hasta tener un ejercicio; salir sin ponerlo no deja nada",async app=>{
+      siembra(app,{});const n=RUTS(app).length;await nueva(app,"Torso corto");await sinHojas(app);await app.hasta(()=>app.activa()==="editor",3000,"el editor");
+      expect(app.leer("rp_rutinas")).toBe(null);expect(txt(app.$("#editor"))).toContain("Aún no tiene ejercicios");
+      toca(app,app.$("#editor .icbtn"));await app.hasta(()=>app.activa()==="home",3000,"Inicio");expect([RUTS(app).length,app.leer("rp_rutinas"),app.ev("borrador")]).toEqual([n,null,null]);
+      await nueva(app,"Torso corto");await sinHojas(app);await app.hasta(()=>app.activa()==="editor",3000,"el editor");const k=app.ev("curRoutine");
+      app.w.agregaYPinta(k,"curl_barra");app.w.agregaYPinta(k,RM);await quieto(app);expect(enEditor(app)).toEqual([RM,"curl_barra"]);
+      toca(app,app.$("#editor .icbtn"));await app.hasta(()=>app.activa()==="home",3000,"Inicio");expect(txt(app.$("#routines"))).toContain("Torso corto");
+      /* y sale donde se eligen: el plan de la semana y el registro del calendario */
+      app.w.openPlan(0);expect(txt(app.$("#planBody"))).toContain("Torso corto");app.w.closePlan();await sinHojas(app);
+      tab(app,"history");app.w.calPick(HOY);app.w.openCalLog();expect(txt(app.$("#planBody"))).toContain("Torso corto");app.w.closePlan();await sinHojas(app);app.reiniciarMemoria();});
+    test("copiada: trae un nombre que no choca, y se abre para editarla; el nombre que no vale se dice sin cerrar",async app=>{
+      siembra(app,{});await nueva(app,null,E);await sinHojas(app);await app.hasta(()=>app.activa()==="editor",3000,"el editor");const k=app.ev("curRoutine");
+      expect([app.ev("ROUTINES")[k].name,puestos(app,k)]).toEqual(["Mi Empuje",puestos(app,E)]);
+      await nueva(app,"empuje");expect(app.$("#planov").classList.contains("show")).toBe(true);expect(txt(app.$("#toast"))).toContain("Ya tienes una rutina que se llama");
+      app.w.nuevaDesde();app.$("#nrNom").value="";app.$("#nrNom").dataset.auto="";app.$("#nrDe").value=E;app.w.nuevaDesde();expect(app.$("#nrNom").value).toBe("Mi Empuje 2");app.w.closePlan();await sinHojas(app);app.reiniciarMemoria();});
+    test("borrarla desde el editor lleva a Inicio con Deshacer, que la devuelve; el atrás no vuelve a la borrada",async app=>{
+      siembra(app,{});await nueva(app,"<i>Mía</i>",E);await sinHojas(app);await app.hasta(()=>app.activa()==="editor",3000,"el editor");const k=app.ev("curRoutine");expect(app.$("#editor i")).toBe(null);
+      toca(app,boton(app,"Borrar esta rutina"));await app.hasta(()=>app.activa()==="home",3000,"Inicio");await app.espera(60);expect(app.w.hayRutina(k)).toBe(false);expect(txt(app.$("#toast"))).toContain("<i>Mía</i> borrada");expect(app.$("#toast i")).toBe(null);
+      await deshaz(app);expect(app.w.hayRutina(k)).toBe(true);expect(app.activa()).toBe("home");expect(txt(app.$("#routines"))).toContain("<i>Mía</i>");expect(app.$("#routines i")).toBe(null);app.reiniciarMemoria();});
+    test("el nombre se cambia en su campo y se deshace; las de la app se renombran y vuelven a la suya",async app=>{
+      siembra(app,{});app.w.openRoutine(E);app.w.openEditor(E);const c=app.$("#edNom");c.value="Pecho";c.dispatchEvent(new app.w.Event("change"));expect(app.ev("ROUTINES")[E].name).toBe("Pecho");
+      await deshaz(app);expect([app.ev("ROUTINES")[E].name,app.$("#edNom").value]).toEqual(["Empuje","Empuje"]);
+      app.$("#edNom").value="Tirón";app.$("#edNom").dispatchEvent(new app.w.Event("change"));expect(app.$("#edNom").value).toBe("Empuje");
+      app.w.guardaRutina({k:E,name:"Pecho"});app.w.pintaEditor();toca(app,boton(app,"Volver a la original"));await quieto(app);expect(app.ev("ROUTINES")[E].name).toBe("Empuje");app.reiniciarMemoria();});
+  });
+
+  /* ---------- HU-87: varios para el mismo puesto ---------- */
+  escenario("Rutinas · varios ejercicios para el mismo puesto (HU-87)",F.vacio,()=>{
+    const RP="remo_polea",RI="remo_invertido",dia=n=>F.fecha(n);
+    const reg=(n,k,...s)=>({date:dia(n),k,t:1,sets:s.map(([w,reps])=>({w,reps}))}),his=(n,k,o)=>Object.assign({date:dia(n),key:k,name:"Tirón",exDone:9,exTotal:10,exBase:10,exBaseDone:9,sets:20,min:60},o);
+    test("las alternativas elegidas salen las primeras al cambiar, y se eligen de un toque solo por hoy",async app=>{
+      siembra(app,{});app.w.openRoutine(E);app.w.openEditor(E,EL);toca(app,app.$$("#editor .edops button").find(b=>txt(b)==="Alternativas"));
+      app.$("#altq").value="pec deck inverso";app.w.pintaAlt();const f=()=>app.$('#altList [data-ex="pec_deck_inverso"]');expect(f().getAttribute("aria-checked")).toBe("false");toca(app,f());
+      expect(f().getAttribute("aria-checked")).toBe("true");expect(app.w.altDe(E,EL)).toEqual(["pec_deck_inverso"]);app.w.closeSwap();await sinHojas(app);await quieto(app);
+      expect(txt(app.$('#editor .ex[data-ex="'+EL+'"]'))).toContain("1 alternativa");
+      app.w.openRoutine(E);app.w.startRoutine(EL);await app.espera(320);toca(app,app.$$("#guided button").find(b=>txt(b)==="Cambiar ejercicio"));
+      const op=app.$$("#swapBody .planopt");expect(op.map(x=>x.dataset.ex).slice(0,2)).toEqual([EL,"pec_deck_inverso"]);expect(txt(op[1])).toMatch(/Máquina · Nuevo para ti/);
+      toca(app,op[1]);await sinHojas(app);await app.espera(60);expect(app.ev("steps[stepi].id")).toBe("pec_deck_inverso");expect(app.leer("rp_session").swapHoy).toEqual({[EL]:"pec_deck_inverso"});expect(app.leer("rp_swaps")).toBe(null);
+      /* y mañana, el de siempre */
+      app.w.clearSess();expect(puestos(app,E)).toContain(EL);expect(app.w.effList(E)).toContain(EL);app.reiniciarMemoria();});
+    test("cada uno conserva su peso y su historial: lo del uno no pasa al otro",async app=>{
+      siembra(app,{rp_logs:{[RM]:[reg(3,T,[50,10],[50,10])],[RP]:[reg(10,T,[30,12])]},rp_history:[his(3,T),his(10,T,{swapHoy:{[RM]:RP}})]});
+      expect(app.w.suggestLoad(RM,T).w>=45).toBe(true);expect(app.w.suggestLoad(RP,T).w<40).toBe(true);
+      app.w.openRoutine(T);app.w.startRoutine(RM);await app.espera(320);toca(app,app.$$("#guided button").find(b=>txt(b)==="Cambiar ejercicio"));const t=id=>txt(app.$('#swapBody [data-ex="'+id+'"] .optsub'));
+      expect(t(RM)).toContain("50 kg × 10");expect(t(RP)).toContain("30 kg × 12");toca(app,app.$('#swapBody [data-ex="'+RP+'"]'));await sinHojas(app);await app.espera(60);expect(app.ev("curW")<40).toBe(true);app.reiniciarMemoria();});
+    const cambia=async(app,id)=>{app.w.openRoutine(T);app.w.openSwap(T,RM);toca(app,app.$('#swapBody [data-ex="'+id+'"]'));await sinHojas(app);await app.espera(60);};
+    test("a la tercera seguida ofrece dejarlo fijo; aceptarlo se deshace, y con dos o con una suelta no dice nada",async app=>{
+      const H=(...l)=>({rp_history:l});
+      siembra(app,H(his(3,T,{swapHoy:{[RM]:RP}}),his(7,T,{swapHoy:{[RM]:RP}}),his(5,E)));await cambia(app,RP);expect(txt(app.$("#toast"))).toContain("Tercera vez seguida");
+      toca(app,app.$$("#toast button").find(b=>txt(b)==="Dejarlo fijo"));expect(app.leer("rp_swaps")[T][RM]).toBe(RP);expect(app.w.effList(T)).toContain(RP);
+      await deshaz(app);expect((app.leer("rp_swaps")||{})[T]).toBeFalsy();expect(app.leer("rp_session").swapHoy).toEqual({[RM]:RP});
+      for(const h of [H(his(3,T,{swapHoy:{[RM]:RP}})),H(his(3,T,{swapHoy:{[RM]:RP}}),his(7,T),his(9,T,{swapHoy:{[RM]:RP}})),H(his(3,T,{swapHoy:{[RM]:RI}}),his(7,T,{swapHoy:{[RM]:RP}})),{}]){
+        app.w.toastFuera();app.$("#toast").textContent="";siembra(app,h);await cambia(app,RP);expect(txt(app.$("#toast"))).not.toContain("seguida");}
+      app.reiniciarMemoria();});
+    test("turnarse en el puesto no es un parón ni un estancamiento: cuenta lo que se hizo con el otro",app=>{
+      const tres=(n,w)=>reg(n,T,[w,10],[w,10],[w,10],[w,10],[w,10]),hoyRP=n=>his(n,T,{swapHoy:{[RM]:RP}});
+      /* un mes sin el remo en maquina: sin nada mas, se vuelve con menos peso */
+      const RMs=[tres(37,50),tres(30,50)],RPs=[23,16,9].map(n=>tres(n,30)),H=[his(30,T),his(37,T)],w=D=>{siembra(app,D);return app.w.suggestLoad(RM,T);};
+      const sin=w({rp_logs:{[RM]:RMs},rp_history:H});expect(sin.w<50).toBe(true);expect(sin.why).toMatch(/semanas/);
+      /* la polea en su puesto cada semana: se sigue donde iba */
+      const con=w({rp_logs:{[RM]:RMs,[RP]:RPs},rp_history:[9,16,23].map(hoyRP).concat(H)});expect(app.w.seTurna(RM)).toEqual([RP]);expect(con.w>=50).toBe(true);
+      /* hecha en otra rutina, o por otro de otra funcion, no es su compañera */
+      const suelta=w({rp_logs:{[RM]:RMs,[RP]:RPs},rp_history:H});expect([app.w.seTurna(RM),suelta.w]).toEqual([[],sin.w]);
+      const otra=w({rp_logs:{[RM]:RMs,curl_barra:RPs},rp_history:[9,16,23].map(n=>his(n,T,{swapHoy:{[RM]:"curl_barra"}})).concat(H)});expect([app.w.seTurna(RM),otra.w]).toEqual([[],sin.w]);
+      /* si tampoco se hizo la otra, el parón es de verdad */
+      expect(w({rp_logs:{[RM]:RMs,[RP]:[tres(29,30)]},rp_history:[hoyRP(29)].concat(H)}).w).toBe(sin.w);app.reiniciarMemoria();});
+    test("al volver al de siempre tras turnarse, la semana compara con su marca de antes en vez de saltárselo",app=>{
+      const una=(n,w)=>reg(n,T,[w,10],[w,10],[w,10]),RMs=[una(32,50),una(0,52.5)],RPs=[24,16,8].map(n=>una(n,30)),ids=D=>{siembra(app,D);return app.w.overloadIndex(7).detalle.map(x=>x.id);};
+      expect(ids({rp_logs:{[RM]:RMs},rp_history:[his(0,T),his(32,T)]})).toEqual([]);
+      expect(ids({rp_logs:{[RM]:RMs,[RP]:RPs},rp_history:[his(0,T)].concat([8,16,24].map(n=>his(n,T,{swapHoy:{[RM]:RP}})),his(32,T))})).toContain(RM);app.reiniciarMemoria();});
+    test("las series por músculo suman las de los dos, una vez cada una",app=>{
+      const uno=(id,n)=>[id,[{date:HOY,k:T,t:1,sets:Array.from({length:n},()=>({w:30,reps:10}))}]],esp=(...l)=>{siembra(app,{rp_logs:Object.fromEntries(l)});return app.w.muscleSets(HOY,HOY).espalda;};
+      expect([esp(uno(RM,3)),esp(uno(RP,2)),esp(uno(RM,3),uno(RP,2))]).toEqual([3,2,5]);app.reiniciarMemoria();});
+  });
+})();

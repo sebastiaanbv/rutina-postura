@@ -180,7 +180,7 @@
     test("lo que se repinta dentro de una hoja no manda el foco al principio de la página",async app=>{
       const mal=[];
       try{app.w.openRoutine(K);pulsa(app,app.$$("#routine .ex .chip").find(c=>/Cambiar/.test(c.textContent)));await app.espera(30);
-        const o=app.$('#swapBody [onclick*="pideCambio"]');pulsa(app,o);await app.espera(30);
+        const o=app.$$("#swapBody button").find(b=>/^Siempre en/.test(b.textContent));pulsa(app,o);await app.espera(30);
         if(!app.$("#swapov").contains(foco(app)))mal.push("hoy o siempre: "+dice(foco(app)));
         app.w.closeSwap();await cerrada(app,"swapov");tab(app,"history");
         pulsa(app,app.$('#histBody [onclick^="openActLog"]'));await app.espera(30);

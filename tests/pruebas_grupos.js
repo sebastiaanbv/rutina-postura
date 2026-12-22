@@ -32,7 +32,7 @@
       inicio(app,con(F.madre(),["Casa","Postura"]));
       expect(app.$$("#routines .grouptitle").map(txt)).toEqual(["Postura","Casa (3 días · 30 min)"]);
       expect(deInicio(app)).toEqual(nombres(app,["Casa","Postura"]));
-      expect(app.$$("#routines button").map(txt)).toEqual(["Ver todas las rutinas"]);
+      expect(app.$$("#routines button").map(txt)).toEqual(["Ver todas las rutinas","Nueva rutina"]);
       app.w.openPlan(2);
       expect(deHoja(app)).toEqual(delPlan(app,["Casa","Postura"]));
       /* y elegir una de ellas la pone en ese dia, como siempre */
@@ -61,7 +61,7 @@
       for(const v of [undefined,null,[],"Casa",{Casa:1},["Yoga"],[null,5],TODOS]){
         const D=F.madre();D.rp_prefs=Object.assign({},D.rp_prefs);if(v!==undefined)D.rp_prefs.grupos=v;
         inicio(app,D);expect([v,deInicio(app)]).toEqual([v,nombres(app,TODOS)]);
-        expect(app.$$("#routines button")).toHaveLength(0);
+        expect(app.$$("#routines button").map(x=>x.textContent.trim())).toEqual(["Nueva rutina"]);
         app.w.openPlan(0);expect(deHoja(app)).toEqual(delPlan(app,TODOS));expect(app.$$("#planBody button")).toHaveLength(0);
         app.w.closePlan();await cierra(app);
         app.w.openHoy();expect(app.$$("#planBody button")).toHaveLength(0);app.w.closePlan();await cierra(app);}});

@@ -290,6 +290,8 @@
           try{pon(app,{rp_prefs:GIM});if(ov==="#swapov")app.w.openRoutine("gym_empuje");abre(app);app.quieto();
             const card=app.$(ov+" .ovcard"),c=salida(app,ov);expect(c.length).toBe(1);
             const mide=()=>c[0].getBoundingClientRect();
+            /* con lo plegado a la vista: es cuando mas larga es */
+            app.$$(ov+" details").forEach(d=>{d.open=true;});
             [0,1e5].forEach(y=>{card.scrollTop=y;const r=mide();
               expect(r.height>=48).toBe(true);expect(r.width>=200).toBe(true);
               expect(r.bottom<=app.w.innerHeight).toBe(true);expect(r.top>app.w.innerHeight/2).toBe(true);

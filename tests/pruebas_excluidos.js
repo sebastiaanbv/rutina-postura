@@ -108,7 +108,7 @@
       /* y si el excluido es el jalon, el remo sigue en el suyo y no se repite nada */
       siembra(app,D,lista("jalon_pecho"));const d=ids(app,T);expect(d.filter(x=>x===RM)).toHaveLength(1);expect(d).not.toContain("jalon_pecho");expect(new Set(d).size).toBe(d.length);
       /* un ejercicio propio borrado: vuelve el original, y si esta excluido, no */
-      const P=()=>Object.assign(F.dueno(),{rp_custom:{c_uno:{name:"Remo de prueba",type:"reps",load:true,sets:3,reps:10,del:true}},rp_swaps:{[T]:{[RM]:"c_uno"}}});
+      const P=()=>Object.assign(F.dueno(),{rp_custom:Object.assign(F.dueno().rp_custom,{c_uno:{name:"Remo de prueba",type:"reps",load:true,sets:3,reps:10,del:true}}),rp_swaps:{[T]:{[RM]:"c_uno"}}});
       siembra(app,P);expect(ids(app,T)).toContain(RM);siembra(app,P,lista(RM));expect(ids(app,T)).toEqual(l.map(x=>x===RM?RP:x));app.reiniciarMemoria();});
     test("la alternativa de un excluido nunca es la de otro hueco, ni hoy ni en el programa: se mire como se mire, cada hueco sale o queda oculto",app=>{
       siembra(app,F.dueno);const R=app.ev("ROUTINES");let n=0;
@@ -313,8 +313,8 @@
       expect(txt(app.$("#routine .ocultos summary"))).toBe("Ocultos en esta rutina: 2 · ver");expect(txt(app.$("#routine .ocuaviso"))).toContain("con estos cambios");
       app.$("#routine .ocultos summary").click();const b=[...app.$$('#routine .ocufila[data-ex="'+PB+'"] button')].find(x=>txt(x)==="Elegir otro");b.click();
       expect(txt(app.$("#swapBody"))).toContain(app.ev("EX."+PB+".name")+" está entre los que no haces.");
-      const o=app.$("#swapBody .planopt");expect(!!o&&[PB,FX,PH].indexOf(o.dataset.ex)<0).toBe(true);const id=o.dataset.ex;await app.espera(320);o.click();
-      await app.espera(320);boton(app,"Siempre en esta rutina","#swapBody").click();await sinHoja(app);await app.espera(60);
+      const o=app.$("#swapBody .planopt");expect(!!o&&[PB,FX,PH].indexOf(o.dataset.ex)<0).toBe(true);const id=o.dataset.ex;await app.espera(320);
+      boton(app,"Siempre en esta rutina","#swapBody").click();app.$('#swapBody .planopt[data-ex="'+id+'"]').click();await sinHoja(app);await app.espera(60);
       expect(ids(app,E)).toContain(id);expect(ocultos(app,E)).toEqual([PH]);expect(app.leer("rp_swaps")[E][PB]).toBe(id);
       expect(txt(fila(app,id))).not.toContain("Excluido");app.reiniciarMemoria();});
     test("excluir el último que faltaba no cierra la sesión: se vuelve a la rutina, con el aviso que lo deshace",async app=>{
@@ -397,7 +397,7 @@
       expect(txt(app.$("#swapBody"))).toContain("Es el último ejercicio principal que queda en Postura — Movilidad");expect(boton(app,NO,"#swapBody")).toBe(undefined);
       boton(app,"Cancelar","#swapBody").click();await sinHoja(app);
       /* con otro agregado, ya se puede */
-      app.w.agregaExtra(M,"curl_barra");app.w.openExcluir(queda);expect(!!boton(app,NO,"#swapBody")).toBe(true);app.w.closeSwap();await sinHoja(app);
+      expect(app.w.ponEnRutina(M,"curl_barra").ok).toBe(true);app.w.openExcluir(queda);expect(!!boton(app,NO,"#swapBody")).toBe(true);app.w.closeSwap();await sinHoja(app);
       app.reiniciarMemoria();});
     test("los calentamientos solos no cuentan como rutina",app=>{
       siembra(app,F.dueno);const b=app.w.routineBuckets(E),pr=b.ent.concat(b.se).map(x=>x.id),R=app.ev("ROUTINES")[E],ex=pr.concat(...pr.map(id=>R.swaps[id]||[]),["cruce_poleas"]),q="press_hombro_db";
