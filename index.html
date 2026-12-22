@@ -1170,6 +1170,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gchart.show{display:block}
   .sets{margin:var(--s3) 0 var(--s2);display:flex;flex-direction:column;gap:6px}
   .sets:empty{display:none}
+  /* 8 px del borde y los 8 que el paso recien pintado aun baja (stageIn) */
+  .hueco{flex:0 0 auto;scroll-margin-top:calc(2*var(--s2) + env(safe-area-inset-top))}
   .setline{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);padding:9px 11px}
   /* «Serie 1» no se parte: la columna mide al menos sus 52 px de la letra de
      serie y crece si la letra es mas ancha (DejaVu Sans a 320 px desde el
@@ -2543,6 +2545,18 @@ function avisoPisa(el,cs,entero,b,x,y){b=b||el.querySelector(".tact");if(!b)retu
   if(entero){L=Math.min(L,x);R=Math.max(R,x+el.offsetWidth);
     T=Math.min(T,y);B=Math.max(B,y+el.offsetHeight);}
   return (cs||controlesGuiado()).some(r=>r.w>0&&r.l<R&&r.r>L&&r.t<B&&r.b>T);}
+/* borrada una serie, si el aviso no cabe en ningun sitio sin tapar un control
+   (320x568, o 360x640 con la letra grande), el sitio de la fila borrada se
+   queda abierto y el aviso va ahi: lo de debajo no sube y no tapa nada. Vale
+   mientras dure el aviso; despues el hueco sigue hasta el siguiente repintado,
+   para no mover los controles sin que nadie toque */
+function abreHueco(){const u=deshacer[deshacer.length-1],c=document.querySelector("#guided .sets"),el=$("toast");
+  if(!u||!c||!steps[stepi]||steps[stepi].id!==u.id)return;
+  recolocaAviso();if(!u.hueco&&!avisoPisa(el,null,true))return;
+  const h=document.createElement("div");h.className="hueco";h.style.height=el.offsetHeight+"px";
+  h.style.scrollMarginBottom=document.querySelector("#guided .gpie").offsetHeight+8+"px";
+  c.insertBefore(h,c.children[u.si]||null);if(!u.hueco)h.scrollIntoView({block:"nearest"});recolocaAviso();
+  if(!u.hueco&&!(u.hueco=!avisoPisa(el,null,true))){h.remove();recolocaAviso();}}
 function toastCierra(){const f=toastFin;toastFin=null;if(f)f();}
 /* el aviso a la vista se queda los toques (pointer-events en .toast.show):
    nada de lo que tapa se activa sin verse. El que no tiene boton se cierra,
@@ -5738,7 +5752,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
       <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s)+notaVez(s.id);
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
-  $("guided").innerHTML=frame(inner,{pie:pie});}
+  $("guided").innerHTML=frame(inner,{pie:pie});abreHueco();}
 
 /* ==== [S4] PANTALLA DESPIERTA Y AVISO DE DESCANSO =========================
    Entrenando, el movil se bloquea entre series: el pitido no suena y el

@@ -737,6 +737,12 @@ por fuera; por dentro, una serie nula o un `rp_rem` sin horas dejaban Ajustes o 
     Antes bajaba a 0 kg, como si se hubiera perdido la fuerza. La mini curva, sin dos sesiones que estimar, usa el peso.
   - **«1 rep», también en la curva, su récord y lo dictado.** `fmtSet` ya lo decía bien.
 
+**El aviso de deshacer una serie ya no tapa ningún control al salir**, tampoco a 320×568 ni a 360×640 con la letra
+al 130 %. Si entre los controles no cabe, el sitio de la fila borrada se queda abierto y el aviso va ahí
+(`abreHueco`): lo de debajo ni se mueve. El hueco sigue hasta el siguiente repintado, para no mover la página cuando
+nadie la toca. Queda abierto lo de siempre al desplazar mientras dura: puede pasar algún control por debajo, y sale
+al seguir desplazando.
+
 ### Cerrado en v45
 
 **Por qué está en tu rutina** (HU-35). El razonamiento del programa solo estaba en los comentarios del
@@ -2974,7 +2980,8 @@ escala estaba en px y la raíz fijada a 14.
     («el Deshacer no pisa…», «con la página desplazada…», también ya sin barras de scroll)
     comprueban además que el aviso no tapa los rótulos PESO, REPS o SERIES si había un sitio sin
     controles, rótulos ni barra; antes de `ROTULOS` fallaban las tres con las tres letras.
-- **Lo que queda abierto, el aviso sin hueco**: hay pantallas que son control de arriba abajo y
+- **Lo que queda abierto, el aviso sin hueco** (recién borrada la serie, cerrado después con `abreHueco`;
+  sigue al desplazar): hay pantallas que son control de arriba abajo y
   donde entre dos controles no quedan los 44 px del aviso (con la zona de Deshacer):
   - con la madre a 320×568 y letra grande (115-130 %), borrando la primera serie (steppers,
     «¿Cuántas más podías?», «La última vez», la serie, «Registrar serie», «Nota fija»,

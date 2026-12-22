@@ -926,11 +926,8 @@
        fija»: volver a registrar justo despues de borrar deshacia. Se mide
        como el dedo: cada control del guiado, punto a punto, no da en el aviso.
        Y el aviso entero tampoco tapa ningun control (se queda los toques):
-       solo donde no hay hueco, y entonces en el que menos tapa. El unico
-       caso es 320x568 con seis series, la ultima a la vista: de arriba abajo
-       todo es control (los dos campos, sus − y +, «¿De cuánto sube?», las
-       reservas, «La última vez», las series y sus X) y entre dos no quedan
-       los 44 px del aviso (DISENO §13, HU-54, lo que queda abierto) */
+       donde de arriba abajo todo es control (320x568 con seis series, la
+       ultima a la vista), va en el sitio de la fila borrada (abreHueco) */
     test("el Deshacer no pisa ningún control del guiado (de 320x568 a 412x915, con 1, 3 y 6 series)",app=>{
       const conN=n=>()=>{const s=conSerie(),l=s.rp_session.log.press_banca_db,t=s.rp_session.startedAt;
         s.rp_session.log.press_banca_db=Array.from({length:n},(_,i)=>Object.assign({},l[i%3],{t:t+(i+1)*60000}));return s;};
@@ -956,7 +953,7 @@
       finally{sinBarras.remove();app.frame.style.height="800px";app.frame.style.width="400px";}
       expect(pisados).toEqual([]);
       expect(mal).toEqual([]);
-      expect(tapan.filter(c=>!/^320x568 n=6:/.test(c))).toEqual([]);
+      expect(tapan).toEqual([]);
       app.reiniciarMemoria();});
     /* el aviso se colocaba una sola vez, al salir: si en sus 7 s la pagina se
        desplazaba y «Registrar serie», el + o «Nota fija» pasaban bajo el
@@ -1013,10 +1010,8 @@
        tocar en sus 7 s. Con DejaVu Sans «Serie borrada» se partia a 320 px y
        al 130 % (el aviso, de 48 a 71 px de alto) y tapaba «Una serie menos»
        y «Una serie más» a 320x760, o volvia abajo sobre «Nota fija». Ahora va
-       en una linea, y el unico sitio sin hueco para el aviso entero es
-       320x568 con letra grande, borrando la primera serie: la pantalla es
-       control de arriba abajo, sin 48 px libres entre dos (DISENO §13, HU-54,
-       lo que queda abierto) */
+       en una linea, y si la pantalla es control de arriba abajo (320x568 con
+       letra grande), en el sitio de la fila borrada (abreHueco) */
     test("tras borrar, el aviso se coloca con la página ya repintada (madre, 320 px, letra al 130 %)",async app=>{
       const raiz=app.doc.documentElement,mal=[],tapan=[];let casos=0,sinHueco=0;
       /* sin barras de scroll que ocupen sitio, como en el telefono: con la
@@ -1067,8 +1062,49 @@
       expect(casos).toBe(36);
       expect(mal).toEqual([]);
       expect(sinHueco).toBeLessThan(3);
-      expect(tapan.filter(c=>!/^320x568 1(15|30)% primera:/.test(c))).toEqual([]);
-      expect(tapan.length).toBeLessThan(3);
+      expect(tapan).toEqual([]);
+      app.reiniciarMemoria();});
+    /* lo mismo en las dos pantallas pequenas, con cualquier serie borrada,
+       este donde este en la pantalla y con la letra al 100, 115 y 130 %. Sin
+       sitio entre los controles, la fila borrada deja el suyo (abreHueco) */
+    test("en pantallas pequeñas el aviso de deshacer no tapa ningún control, se borre la serie que se borre (320x568 y 360x640)",app=>{
+      const conN=n=>()=>{const s=conSerie(),l=s.rp_session.log.press_banca_db,t=s.rp_session.startedAt;
+        s.rp_session.log.press_banca_db=Array.from({length:n},(_,i)=>Object.assign({},l[i%3],{t:t+(i+1)*60000}));return s;};
+      const raiz=app.doc.documentElement,tapan=[],mal=[],sinBarras=barrasFuera(app);let casos=0,huecos=0;
+      try{for(const [w,h] of [[320,568],[360,640]])for(const pct of [100,115,130])for(const n of [1,3,6])for(const i of [...new Set([0,n>>1,n-1])])for(const block of ["nearest","center","start","filo"]){
+          app.frame.style.height=h+"px";app.frame.style.width=w+"px";raiz.style.fontSize=pct===100?"":pct+"%";
+          abrir(app,conN(n));anchoUtil(app,w);quieta(app);
+          const x=app.$$("#guided .sets .setline")[i].querySelector(".del");
+          /* filo: la X asoma a medias por encima del boton fijo */
+          x.scrollIntoView({block:block==="filo"?"center":block});
+          if(block==="filo")app.w.scrollBy(0,x.getBoundingClientRect().top+22-app.$("#guided .gpie").getBoundingClientRect().top);
+          x.click();quieta(app);casos++;
+          const t=app.$("#toast"),caso=w+"x"+h+" "+pct+"% n="+n+" i="+i+" "+block,bajo=bajoAviso(app,t);
+          expect(app.texto("#toast .tmsg")).toBe("Serie borrada");
+          if(app.$("#guided .hueco"))huecos++;
+          if(bajo.length)tapan.push(caso+": tapa «"+bajo.map(nombre).join("», «")+"»");
+          mal.push(...tapaSinHueco(app,t,caso,true));}}
+      finally{sinBarras.remove();raiz.style.fontSize="";app.frame.style.height="800px";app.frame.style.width="400px";}
+      expect(casos).toBeGreaterThan(100);
+      expect(tapan).toEqual([]);
+      expect(mal).toEqual([]);
+      expect(huecos).toBeGreaterThan(0);
+      app.reiniciarMemoria();});
+    /* el sitio de la fila borrada dura lo que el aviso y no mueve la pagina */
+    test("el sitio que deja la serie borrada se cierra al deshacer o al repintar sin aviso, y no arrastra la página",async app=>{
+      const conSeis=()=>{const s=conSerie(),l=s.rp_session.log.press_banca_db,t=s.rp_session.startedAt;
+        s.rp_session.log.press_banca_db=Array.from({length:6},(_,i)=>Object.assign({},l[i%3],{t:t+(i+1)*60000}));return s;};
+      const sinBarras=barrasFuera(app),hay=()=>app.$$("#guided .hueco").length,series=()=>app.ev("sessionLog").press_banca_db.length;
+      const borra=()=>{abrir(app,conSeis);anchoUtil(app,320);quieta(app);const x=app.$$("#guided .sets .setline")[5].querySelector(".del");
+        x.scrollIntoView({block:"nearest"});x.click();quieta(app);expect([hay(),series()]).toEqual([1,5]);};
+      try{app.frame.style.height="568px";
+        borra();await app.espera(620);app.$("#toast .tact").click();expect([hay(),series()]).toEqual([0,6]);
+        /* con el aviso a la vista, repintar lejos de el no lleva la pagina hasta el hueco */
+        borra();app.w.scrollTo(0,app.doc.documentElement.scrollHeight-app.w.innerHeight-250);await app.espera(620);const y=app.w.scrollY;
+        app.w.gAdjSets(1);expect(hay()).toBe(1);expect(Math.abs(app.w.scrollY-y)).toBeLessThan(2);
+        /* acabado el aviso, el siguiente repintado lo quita */
+        await app.hasta(()=>!app.$("#toast.show"),9000,"que se vaya el aviso");app.w.renderStep(true);expect(hay()).toBe(0);}
+      finally{sinBarras.remove();app.frame.style.height="800px";app.frame.style.width="400px";}
       app.reiniciarMemoria();});
     test("con teclado: Enter en la X lleva el foco a Deshacer, y Deshacer a la serie recuperada",app=>{abrir(app);
       const x=app.$("#sl_press_banca_db_2 .del");x.focus();
