@@ -130,6 +130,7 @@ test("isPR: una serie igual a la mejor no es récord", app => {
   los dos casos.
 - Aserciones: `toBe`, `toEqual` (estructural), `toBeCloseTo(n, decimales)`, `toBeTruthy`, `toBeFalsy`, `toContain`, `toBeGreaterThan`, `toBeLessThan`, `toMatch`, `toHaveLength`, y `.not` delante.
 - Las aserciones fijan el comportamiento actual. Si algo es un bug, no se arregla en la prueba: se escribe lo correcto con `test.skip(nombre, "BUG: motivo", fn)`. Esa prueba se ejecuta igual pero no cuenta para el resultado. El resumen muestra cómo falla hoy, y cuando el bug se arregle avisará con «YA PASA: quita test.skip».
+- `test.pintado(nombre, fn)` es para lo que necesita que el navegador **pinte** (desplazamiento suave, `requestAnimationFrame` de verdad). Con el reloj virtual Chrome puede no pintar ni un fotograma (en GitHub, 28 s seguidos), y ni `tiempoReal` ni una espera más larga lo arreglan: `run.py` corre estas aparte, en un navegador con el reloj de verdad, y las suma al mismo resumen. Úsalo solo si no se puede medir de otra forma: esperan tiempo real.
 - `test.omitir(motivo)`, dentro de una prueba, es otra cosa: no es un bug, es que este entorno no puede medir lo que la prueba mide (el reloj virtual de `run.py`). La prueba sale omitida con ese motivo.
 
 ## Añadir un escenario

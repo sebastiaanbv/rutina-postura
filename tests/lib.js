@@ -6,6 +6,8 @@
      app de cero en un iframe del mismo origen.
    test(nombre, async app => { ... })      prueba normal (async permitido)
    test.skip(nombre, motivo, fn)           conocida: se reporta, no corre
+   test.pintado(nombre, fn)                necesita que el navegador pinte de verdad
+     (desplazamiento suave, requestAnimationFrame): run.py la corre con el reloj real
    test.omitir(motivo)                     dentro de una prueba: este entorno no
      puede medir lo que mide (el reloj virtual de run.py); sale omitida con su motivo
    await app.enZona("Europe/Madrid", fn, "2026-11-04T12:30:00Z")
@@ -28,6 +30,7 @@
     actual.pruebas.push({nombre:nombre,fn:fn});}
   test.skip=function(nombre,motivo,fn){if(!actual)throw new Error("test.skip() fuera de un escenario: "+nombre);
     actual.pruebas.push({nombre:nombre,fn:fn,omitida:motivo||"sin motivo"});};
+  test.pintado=function(nombre,fn){test(nombre,fn);actual.pruebas[actual.pruebas.length-1].pintado=true;};
   test.omitir=function(motivo){const e=new Error(motivo||"sin motivo");e.omitir=true;throw e;};
 
   /* ---- aserciones ---- */
@@ -232,7 +235,16 @@
 
   async function correr(){const t0=performance.now();
     const filtro=(new URLSearchParams(location.search).get("filtro")||"").toLowerCase();
-    const coincide=e=>e.pruebas.filter(p=>!filtro||(e.nombre+" › "+p.nombre).toLowerCase().indexOf(filtro)>=0);
+    /* ?pintado=no|solo (run.py): las test.pintado van aparte, sin reloj virtual.
+       Sin el parametro (a mano, Playwright) corren todas */
+    const pintado=new URLSearchParams(location.search).get("pintado");
+    const coincide=e=>e.pruebas.filter(p=>(!pintado||!!p.pintado===(pintado==="solo"))
+      &&(!filtro||(e.nombre+" › "+p.nombre).toLowerCase().indexOf(filtro)>=0));
+    /* sin reloj virtual, --dump-dom vuelca la pagina al cargar: una imagen que
+       no contesta retiene la carga hasta que terminan las pruebas */
+    let reten=null;
+    const retiene=()=>{if(res.terminado)return;reten=new Image();reten.onerror=retiene;reten.src="/__retener?"+Date.now();};
+    if(pintado==="solo")retiene();
     /* ?parte=i/n (run.py --partes n): cada escenario arranca la app de cero, asi
        que se reparten enteros, cada uno a la parte que lleva menos pruebas.
        total son las de todas las partes: run.py comprueba que no falte ninguna */
@@ -274,7 +286,8 @@
       app.destruir();}
     await espera(100);
     res.errores_sueltos=G.__erroresApp.filter(e=>!e.visto).map(e=>e.tipo+": "+e.msg.split("\n")[0]);
-    res.terminado=true;res.duracion_ms=Math.round(performance.now()-t0);publicar();}
+    res.terminado=true;res.duracion_ms=Math.round(performance.now()-t0);publicar();
+    if(reten)reten.src="data:,";}
 
   G.Pruebas={escenario:escenario,test:test,expect:expect,app:app,correr:correr,espera:espera,hasta:hasta,tiempoReal:tiempoReal,conReloj:conReloj,desfaseReloj:desfaseReloj};
   G.escenario=escenario;G.test=test;G.expect=expect;
