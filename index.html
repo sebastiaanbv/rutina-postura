@@ -3885,24 +3885,25 @@ function mismaFuncion(a,b){const f=x=>patronDe(x)==="zancada"?"rodilla":patronDe
    antebrazo y tronco, que sostienen lo demas, al final; y estirar, al cierre */
 const GRANDES=["empuje_h","empuje_v","traccion_h","traccion_v","rodilla","cadera","zancada"],
   COLA=["gemelo","antebrazo","lumbar","core","cuello","postura"],CIERRA=["core","cuello","postura","estiramiento","movilidad","cardio"],
-  CALIENTA=[].concat(...Object.values(FABRICA).map(r=>r.warm||[]));
+  /* unas flexiones inclinadas calientan en el gimnasio; en casa son el ejercicio */
+  calientaEn=(id,g)=>Object.values(FABRICA).some(r=>r.group===g&&(r.warm||[]).indexOf(id)>=0);
 const esGrande=id=>GRANDES.indexOf(patronDe(id))>=0,esRespiro=id=>/respira/.test(iaLlano((EX[id]||{}).name));
 /* cuanto pide: el descanso que necesita y cuantos musculos mueve */
 const pesoEj=id=>(EX[id].rest||0)+20*Object.keys(MUSC[id]||{}).length+(EX[id].load?10:0);
 /* si en una rutina de ese grupo es de calentar. Las de postura no tienen ese bloque */
-function esDeCalentar(id,g){return EX[id].tag==="calent"||esDeFuerza(g)&&(["cardio","movilidad"].indexOf(patronDe(id))>=0||CALIENTA.indexOf(id)>=0);}
+function esDeCalentar(id,g){return esDeFuerza(g)&&(["cardio","movilidad"].indexOf(patronDe(id))>=0||calientaEn(id,g));}
 const ELMUSCULO={pecho:"el pecho",espalda:"la espalda",delt_anterior:"el hombro",delt_lateral:"el hombro",delt_posterior:"la parte de atrás del hombro",
   biceps:"el bíceps",triceps:"el tríceps",antebrazo:"el antebrazo",cuadriceps:"el cuádriceps",isquios:"los isquios",gluteo:"el glúteo",gemelo:"el gemelo",
   aductores:"los aductores",core:"el abdomen",lumbar:"la espalda baja",trapecio_cuello:"el trapecio",cuello:"el cuello"};
-const elMusculo=z=>ELMUSCULO[z]||(/^cervical|^trapecio|^elevador/.test(z||"")?"el cuello":"ese músculo");
+const elMusculo=z=>ELMUSCULO[z]||(/^cervical|^trapecio|^elevador/.test(z||"")?"el cuello":"ese músculo"),sinParentesis=id=>nombreEj(id).replace(/\s*\(.*?\)/g,"").trim();
 /* F: los puestos ya puestos, en orden y el calentamiento delante: {o: el puesto, id:
    quien lo ocupa, w: calienta, s: del bloque secundario}. g: el grupo */
-function sitioDe(id,F,g){const p=patronDe(id),m=musculoDe(id),W=F.filter(x=>x.w).length,N=F.length,n=x=>shortName(x.id),
+function sitioDe(id,F,g){const p=patronDe(id),m=musculoDe(id),W=F.filter(x=>x.w).length,N=F.length,n=x=>sinParentesis(x.id),
     ult=(f,a,b)=>{for(let i=b-1;i>=a;i--)if(f(F[i],i))return i;return -1;},en=(l,x)=>l.indexOf(patronDe(x.id))>=0,
     pon=(i,porque,w)=>({i:i,calienta:!!w,antes:i?F[i-1].id:null,despues:i<N?F[i].id:null,porque:porque});
   if(esDeCalentar(id,g)){const r=x=>({cardio:0,movilidad:1}[patronDe(x)]??2);
     return pon(ult(x=>r(x.id)<=r(id),0,W)+1,p==="cardio"?"Va al principio: es para entrar en calor.":"Va en el calentamiento: prepara lo que viene después.",true);}
-  /* c: donde acaba lo principal y empieza la cola; s0: el bloque secundario */
+  /* c: donde acaba lo principal y empieza la cola */
   let c=F.findIndex(x=>x.s);if(c<0)c=N;while(c>W&&en(COLA.concat(CIERRA),F[c-1]))c--;
   if(p==="equilibrio")return pon(Math.max(W,ult(x=>patronDe(x.id)==="equilibrio",W,c)+1),"Va al principio: el equilibrio sale mejor sin cansancio.");
   if(p==="movilidad"||p==="cardio"){let i=W;while(i<c&&en(["movilidad"],F[i]))i++;return pon(p==="cardio"?W:i,"Va al principio: prepara lo que viene después.");}
@@ -3912,24 +3913,25 @@ function sitioDe(id,F,g){const p=patronDe(id),m=musculoDe(id),W=F.filter(x=>x.w)
     if(j>=0)return pon(j+1,"Va junto a "+n(F[j])+": los dos trabajan "+elMusculo(m)+".");
     return pon(Math.max(c,ult(x=>x.s||COLA.indexOf(patronDe(x.id))>=0&&COLA.indexOf(patronDe(x.id))<=COLA.indexOf(p),c,N)+1),
       {gemelo:"Va casi al final: el gemelo cansado resta apoyo a lo demás.",antebrazo:"Va casi al final: con el agarre cansado, los demás salen peor.",
-        cuello:"Va al final, cuando ya no queda nada pesado.",postura:"Va al final, cuando ya no queda nada pesado."}[p]||"Va al final: "+elMusculo(m)+" sostiene todo lo anterior y conviene no cansarlo antes.");}
+        cuello:"Va al final, cuando ya no queda nada pesado.",postura:"Va al final, cuando ya no queda nada pesado."}[p]||"Va al final: "+elMusculo(m)+" ayuda en todo lo anterior, y con cansancio ayuda menos.");}
   const junto=x=>x.s&&loSuyo(id).some(z=>zonasEj(x.id).indexOf(z)>=0),js=ult(junto,c,N);
-  if(esGrande(id)){const mio=x=>esGrande(x.id)&&loSuyo(x.id).some(z=>loSuyo(id).indexOf(z)>=0),a=ult(mio,W,c),g0=ult(x=>esGrande(x.id),W,c);let i,porque;
-    if(a>=0){const j=F.findIndex((x,q)=>q>=W&&mio(x)&&pesoEj(id)>=pesoEj(x.id)+30);
-      if(j>=0)return pon(j,"Va antes de "+n(F[j])+": pide más fuerza, y conviene llegar descansado.");
-      i=a+1;porque="Va después de "+n(F[a])+": los dos son para "+elMusculo(loSuyo(id).find(z=>loSuyo(F[a].id).indexOf(z)>=0))+", y ese pide más.";
-      if(pesoEj(F[a].id)<=pesoEj(id))porque=porque.replace(", y ese pide más","");}
-    else if(js>=0)return pon(js+1,"Va junto a "+n(F[js])+", que también trabaja "+elMusculo(m)+".");
+  if(esGrande(id)){const comun=x=>loSuyo(id).find(z=>loSuyo(x.id).indexOf(z)>=0),mio=x=>esGrande(x.id)&&(!!comun(x)||patronDe(x.id)===p),
+      a0=F.findIndex((x,q)=>q>=W&&mio(x)),a1=ult(x=>esGrande(x.id)&&!!comun(x),W,c),a=a1<0?ult(mio,W,c):a1,g0=ult(x=>esGrande(x.id),W,c),fuerza=x=>"Va antes de "+n(x)+": pide más fuerza, y conviene llegar con ella.";let i,porque;
+    if(a>=0){const j=F.findIndex((x,q)=>q>=W&&q<c&&mio(x)&&pesoEj(id)>=pesoEj(x.id)+30);
+      if(j>=0)return pon(j,fuerza(F[j]));
+      i=a+1;porque="Va después de "+n(F[a])+": "+(comun(F[a])?"los dos son para "+elMusculo(comun(F[a])):"el movimiento es parecido")+(pesoEj(F[a].id)>=pesoEj(id)+30?", y ese pide más.":".");}
+    else if(js>=0){const j=F.findIndex((x,q)=>q>=c&&junto(x)&&!esGrande(x.id));
+      return j>=0?pon(j,fuerza(F[j])):pon(js+1,"Va junto a "+n(F[js])+", que también trabaja "+elMusculo(m)+".");}
     else if(g0>=0){i=g0+1;porque="Va con los que mueven varios músculos, antes de los que trabajan uno solo.";}
     else{i=ult(x=>patronDe(x.id)==="equilibrio",W,c)+1||W;porque="Va primero: es el que más fuerza pide.";}
     /* si uno de los que lo ayudan se cansa antes en solitario, este va delante de el */
-    const b=F.findIndex((x,q)=>q>=(a>=0?F.findIndex(mio)+1:W)&&q<i&&!esGrande(x.id)&&musculoDe(x.id)!==m&&((ZONAS[id]||{}).s||[]).indexOf(musculoDe(x.id))>=0);
-    return b>=0?pon(b,"Va antes de "+n(F[b])+", para llegar con "+elMusculo(musculoDe(F[b].id))+" descansado."):pon(i,porque);}
+    const b=F.findIndex((x,q)=>q>=(a>=0?a0+1:W)&&q<i&&!esGrande(x.id)&&musculoDe(x.id)!==m&&((ZONAS[id]||{}).s||[]).indexOf(musculoDe(x.id))>=0);
+    return b>=0?pon(b,"Va antes de "+n(F[b])+", que cansa "+elMusculo(musculoDe(F[b].id))+", y aquí hace falta."):pon(i,porque);}
   const a=ult(x=>esGrande(x.id)&&zonasEj(x.id).indexOf(m)>=0,W,c),b=ult(x=>!esGrande(x.id)&&!!m&&musculoDe(x.id)===m,W,c);
   if(b>=0&&b>a)return pon(b+1,"Va junto a "+n(F[b])+": los dos trabajan "+elMusculo(m)+".");
   if(a>=0){let i=a+1;while(i<c&&esGrande(F[i].id))i++;return pon(i,"Va después de "+n(F[a])+": primero lo pesado para "+elMusculo(m)+".");}
   if(js>=0)return pon(js+1,"Va junto a "+n(F[js])+", que también trabaja "+elMusculo(m)+".");
-  return pon(c,"Va después de lo principal"+(m?": en esta rutina, "+elMusculo(m)+" es un complemento.":"."));}
+  return pon(c,"Va después de lo principal"+(m?": en esta rutina, "+elMusculo(m)+(/^los/.test(elMusculo(m))?" son":" es")+" un complemento.":"."));}
 /* los puestos de k como los mira sitioDe, sin lo de solo hoy */
 function puestosDe(k){const r=ROUTINES[k],sec=r.secondary||[];
   return puestosFijos(k).map(x=>({o:x.o,id:x.id,w:x.w,s:sec.indexOf(x.o)>=0&&(r.cierra||[]).indexOf(x.o)<0}));}
@@ -3997,13 +3999,14 @@ function ponEnRutina(k,id,op){if(!hayRutina(k))return noHay;const no=noCabe(k,id
   const r=cambiaRutinas(c=>{const e=fija(k,c);e.list.splice(d.i,0,id);if(d.calienta)e.warm.push(id);suelta(k,c);
     if(c.s&&c.s.key===k){ponSess(c.s,"swapHoy",m=>{delete m[id];});if(!jset("rp_session",c.s))return NO_CUPO_LISTA;}});
   return r.ok?Object.assign({ok:true,id:id},d):r;}
-/* lleva id al lugar i. Entre el calentamiento y lo demas solo pasa el que sirve para
-   calentar: op.calienta dice de que lado queda en la linea que los separa */
+/* lleva id al lugar i. Al calentamiento solo entra por su lugar el que sirve para
+   calentar; op.calienta (true o false) lo dice a mano, para cualquiera */
 function mueveEnRutina(k,id,i,op){if(!hayRutina(k))return noHay;const o=puestoDe(k,id);
   if(!o)return {ok:false,motivo:nombreEj(id)+" no está en "+ROUTINES[k].name+"."};
   if(!Number.isInteger(i))return {ok:false,motivo:"Falta el lugar al que moverlo."};
   const l=puestosDe(k),x=l.find(x=>x.o===o),q=l.filter(y=>y!==x),W=q.filter(y=>y.w).length;
-  let w=x.w;if(esDeCalentar(x.id,ROUTINES[k].group))w=i<W||i===W&&((op||{}).calienta!=null?!!op.calienta:x.w);
+  const dicho=(op||{}).calienta,w=dicho!=null?!!dicho:(x.w||esDeCalentar(x.id,ROUTINES[k].group))&&(i<W||i===W&&x.w),p=principales(k);
+  if(w&&!x.w&&p.length&&p.every(y=>y===o))return {ok:false,motivo:"Es el único ejercicio principal de "+ROUTINES[k].name+": no puede pasar al calentamiento."};
   const j=w?Math.min(W,Math.max(0,i)):Math.min(q.length,Math.max(W,i));
   if(j===l.indexOf(x)&&w===x.w)return {ok:true,i:j};
   const r=cambiaRutinas(c=>{const e=fija(k,c);e.list=q.map(y=>y.o);e.list.splice(j,0,o);e.warm=e.warm.filter(y=>y!==o).concat(w?o:[]);suelta(k,c);});
