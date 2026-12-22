@@ -10,6 +10,9 @@
                de datos no las traen, como una sesion de v35)
                swapHoy?:{original:el de hoy},cambiados?:{exId:original},
                order?:[exId] el orden de hoy,dosis?:{exId:series} las de hoy (v40)
+               recorte?:{min:45|30|20,quitar:[original],series:{exId:n},cardioMin?:3}
+               la version corta de hoy (HU-47); en rp_history, recorte:min. Los
+               juegos de datos no la traen, como un telefono de v35
                pr = [{id,w,reps,lvl,i,kind}]; los de v35 no traen i ni kind
    rp_prefs    {goal:"masa"|"salud",pesosDB:[kg],chartMetric,keepAwake,restNotify,
                material:"gimnasio"|"casa"} (material, v37: lo elige la primera vez;

@@ -799,6 +799,26 @@
       app.reiniciarMemoria();});
   });
 
+  /* HU-47: la version corta de hoy vive en rp_session.recorte y, al terminar, en
+     rp_history[].recorte: la copia lleva las dos y la rutina sale igual */
+  escenario("Copia de seguridad · la rutina recortada hoy (HU-47)",F.dueno,()=>{
+    test("exportar → importar conserva rp_session.recorte y el recorte de rp_history",async app=>{
+      const E="gym_empuje",T="gym_tiron";app.reiniciarMemoria();
+      app.w.openRoutine(T);expect(app.w.ponRecorte(T,45)).toBe(true);app.w.effList(T).forEach(id=>app.w.markCheck(T,id,true));app.w.finishSession(T,"sheet");
+      expect(app.leer("rp_history")[0].recorte).toBe(45);
+      app.w.openRoutine(E);expect(app.w.ponRecorte(E,30)).toBe(true);
+      const rc=app.leer("rp_session").recorte,l=app.w.effList(E),m=app.w.estMinutes(E),series=l.map(id=>app.w.doseHoy(E,id).sets);
+      expect([rc.min,rc.quitar.length>0,m<=30]).toEqual([30,true,true]);
+      const antes=app.foto(),d=await exportar(app);localStorage.clear();
+      const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect(app.foto()).toEqual(antes);
+      expect(app.leer("rp_session").recorte).toEqual(rc);expect(app.leer("rp_history")[0].recorte).toBe(45);
+      expect([app.w.effList(E),app.w.estMinutes(E),l.map(id=>app.w.doseHoy(E,id).sets)]).toEqual([l,m,series]);
+      /* y quitarlo despues de restaurar devuelve la completa */
+      expect(app.w.ponRecorte(E)).toBe(true);expect(app.w.effList(E)).toEqual(app.w.listaEntera(E));
+      app.reiniciarMemoria();});
+  });
+
   /* HU-10: los records guardan el numero de la serie (i) y que se supero
      (kind). La copia va por prefijo y como texto, asi que viajan solos; la
      prueba lo fija. */

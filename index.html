@@ -1530,6 +1530,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .finhint{font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-med);text-align:center;margin-top:2px}
   /* textos sueltos de las plantillas, sobre la misma escala */
   .subttl{margin:0 var(--gut) var(--s1);font-size:var(--t-sm);color:var(--mut)}
+  .menost{margin:var(--s1) 0}
   .hint{margin:0 var(--gut) var(--s2);font-size:var(--t-xs);color:var(--mut);line-height:1.45}
   .week + .hint{margin-top:var(--s2)}
   .planbody .hint{margin:0 2px var(--s1);font-size:var(--t-sm)}
@@ -2611,20 +2612,24 @@ function mediasHoy(k){const s={};(histIndex()[today()]||[]).filter(x=>x.key===k&
    ejercicio tambien da por hecho el original */
 function idsConOriginal(x){const h=campoSess(x,"swapHoy"),ids=x.ids||[];
   return ids.concat(Object.keys(h).filter(o=>ids.indexOf(h[o])>=0&&ids.indexOf(o)<0));}
-function avisoSemana(k,ids,t){if(GYMKEYS.indexOf(k)<0)return "";const b=cuentaBase(k,ids.concat(mediasHoy(k)),t),falta=minimoSemana(b.exBase)-b.exBaseDone;
+function avisoSemana(k,ids,t){if(GYMKEYS.indexOf(k)<0)return "";const b=cuentaBase(k,ids.concat(mediasHoy(k)),t);
+  b.exBase=Math.min(b.exBase,...(histIndex()[t||today()]||[]).filter(x=>x.key===k).map(baseCorta));const falta=minimoSemana(b.exBase)-b.exBaseDone;
   return (b.exBase&&falta>0)?`<div class="last semaviso">${ic("bulb","xs")} Para que cuente en tu semana, registra al menos ${falta} ${plural(falta,"ejercicio","ejercicios")} más</div>`:"";}
 /* cuenta como sesion si se registro la mayoria del trabajo, no por abrirla.
    HU-65: de los ejercicios principales (exBase), sin calentamientos; las
    sesiones de antes de v38 no lo traen y siguen con el total */
 function aMedias(r){const tot=r.exBase||r.exTotal,hecho=r.exBase?r.exBaseDone:r.exDone;
   return !!(tot&&hecho<minimoSemana(tot));}
+/* HU-47: si una de ese dia era la version corta, la medida es la suya: terminarla
+   en dos ratos cuenta igual que de una vez */
+function baseCorta(r){return r.recorte&&r.exBase||Infinity;}
 /* las que se quedaron a medias el mismo dia en la misma rutina cuentan juntas
    si entre todas llegan (solo las que traen exBase e ids): {rutina|dia: semana} */
 function mediasJuntas(){const medias={},ok={};
   loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||!r.exBase||!r.ids||!aMedias(r))return;
-    const g=r.key+"|"+r.date,x=medias[g]=medias[g]||{k:wkKey(new Date(r.iso)),key:r.key,t:ds(new Date(r.iso)),ids:{}};idsConOriginal(r).forEach(id=>x.ids[id]=1);});
+    const g=r.key+"|"+r.date,x=medias[g]=medias[g]||{k:wkKey(new Date(r.iso)),key:r.key,t:ds(new Date(r.iso)),ids:{},n:Infinity};x.n=Math.min(x.n,baseCorta(r));idsConOriginal(r).forEach(id=>x.ids[id]=1);});
   Object.keys(medias).forEach(g=>{const x=medias[g],b=cuentaBase(x.key,Object.keys(x.ids),x.t);
-    if(b.exBase&&b.exBaseDone>=minimoSemana(b.exBase))ok[g]=x.k;});
+    if(b.exBase&&b.exBaseDone>=minimoSemana(Math.min(b.exBase,x.n)))ok[g]=x.k;});
   return ok;}
 function gymSessionsByWeek(){const m={},j=mediasJuntas();
   loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||aMedias(r))return;const k=wkKey(new Date(r.iso));m[k]=(m[k]||0)+1;});
@@ -2673,6 +2678,7 @@ function recordSession(key,name,sum,when){const h=loadHist(),d=when?new Date(whe
   if(sum){e.sets=sum.sets;e.vol=sum.vol;e.exDone=sum.exDone;e.exTotal=sum.exTotal;e.dur=sum.dur;e.ids=sum.ids;
     if(sum.exBase!=null){e.exBase=sum.exBase;e.exBaseDone=sum.exBaseDone;}
     if(sum.swapHoy)e.swapHoy=sum.swapHoy;
+    if(sum.recorte)e.recorte=sum.recorte;
     if(sum.pr&&sum.pr.length)e.pr=sum.pr;}
   h.unshift(e);return jset("rp_history",h.slice(0,HISTMAX))?e:null;}
 
@@ -2750,7 +2756,7 @@ function weekRecap(semana){const fin=masDias(semana,6),antes=masDias(semana,-7),
    que trabajan las rutinas que se usan: las del plan y las hechas en rows */
 function musculoCorto(desde,hasta,logs,rows){const v=muscleSets(desde,hasta,logs),g=muscGoal(),usa={},ks={};
   rutinasDelPlan().concat(rows.map(r=>r.key)).forEach(k=>{if(ROUTINES[k])ks[k]=1;});
-  Object.keys(ks).forEach(k=>effList(k).forEach(id=>Object.keys(MUSC[id]||{}).forEach(m=>{usa[m]=1;})));
+  Object.keys(ks).forEach(k=>listaEntera(k).forEach(id=>Object.keys(MUSC[id]||{}).forEach(m=>{usa[m]=1;})));
   let peor=null,falta=1;
   Object.keys(g).forEach(m=>{const f=g[m]-(v[m]||0);if(usa[m]&&f>falta){falta=f;peor=m;}});
   return peor;}
@@ -2935,7 +2941,7 @@ function openAddEx(k){pushHist({ov:"swap"});$("swapTitle").textContent="Agregar 
       <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Uno que no esté en la lista: nombre, series y músculo</div></div></div>
     <div id="addList" class="planbody" style="padding:0"></div>`;
   addExList(k);abreHoja("swapov");}
-function addExList(k){const on=effList(k),no=noHaces(),q=(($("addq")||{}).value||"").trim().toLowerCase()
+function addExList(k){const on=listaEntera(k),no=noHaces(),q=(($("addq")||{}).value||"").trim().toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g,""),
   casa=id=>{const e=EX[id];return !!e&&!e.del&&(!q||(e.name+" "+zonaTexto(id)).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").indexOf(q)>=0);},
   fit=id=>casa(id)&&on.indexOf(id)<0&&!no[id],
@@ -3038,13 +3044,15 @@ function noHaces(t){const g=excluidosGuardados(),o={};
    El hueco de un excluido lo ocupa el original o la primera alternativa que la
    rutina declara y vale (por: a quien sustituye); sin ninguna, no sale y va a
    ocu. Lo que ya se hizo hoy de el sigue a la vista, hecho, como lo cambiado
-   (HU-19), y si estaba terminado hoy no se pide otro */
-function routineBuckets(k,t,no){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],se:[],fin:[],ocu:[]};
+   (HU-19), y si estaba terminado hoy no se pide otro.
+   rec: el recorte de hoy (HU-47) con el que se arma, null para verla entera. Sin
+   el, el de la sesion */
+function routineBuckets(k,t,no,rec){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],se:[],fin:[],ocu:[]};
   const warm=r.warm||[],sec=r.secondary||[],cal=[],ent=[],se=[],ocu=[],vistos={};
   const s=sesionDe(k,t),hoy=campoSess(s,"swapHoy"),antes=campoSess(s,"cambiados"),dejados=Object.keys(antes);
-  no=no||noHaces(t);
+  no=no||noHaces(t);if(rec===undefined)rec=recorteDe(s);
   const dia=t||today(),hayNo=Object.keys(no).length>0,vivo=hayNo&&(dia===today()||(loadSess()||{}).date===dia),
-    log=dejados.length||vivo?sessLog(k):{},ck=dejados.length||vivo?checksOn(dia,k):{},
+    log=dejados.length||vivo||rec?sessLog(k):{},ck=dejados.length||vivo||rec?checksOn(dia,k):{},
     hizo=x=>!!(ck[x]||(log[x]&&log[x].length)),
     toca=o=>EX[hoy[o]]?hoy[o]:delPrograma(k,o),alts=o=>[o].concat((r.swaps||{})[o]||[]),tomados={},suyo=(x,o)=>!tomados[x]||tomados[x]===o;
   /* de que hueco es cada ejercicio, hoy y en el programa: la alternativa de un
@@ -3080,6 +3088,8 @@ function routineBuckets(k,t,no){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],
   if(vivo)Object.keys(no).forEach(x=>{if(EX[x]&&!vistos[x]&&hizo(x))ent.push({id:x,origin:null,hecho:true});});
   const b={cal:cal,ent:ent,se:se,fin:[],ocu:ocu};
   if(s&&Array.isArray(s.order))dejaAlFinal(b,s.order);
+  /* lo que el recorte deja fuera hoy; con algo ya hecho, no se esconde nunca */
+  if(rec){const q=idsDe(rec.quitar);["cal","ent","se","fin"].forEach(c=>{b[c]=b[c].filter(x=>x.hecho||q.indexOf(huecoDe(x))<0||hizo(x.id));});}
   return b;}
 /* HU-22: lo que hoy se dejo para el final sale de su bloque y va detras de
    todos. order es el orden de hoy (ids); lo pospuesto es su cola, desde el
@@ -3091,8 +3101,10 @@ function dejaAlFinal(b,order){const filas=b.cal.concat(b.ent,b.se),pos=id=>filas
   b.fin=o.slice(i).map(id=>filas[pos(id)]);
   b.fin.forEach(x=>{x.fin=true;if(b.cal.indexOf(x)>=0)x.calienta=true;});
   ["cal","ent","se"].forEach(c=>{b[c]=b[c].filter(x=>!x.fin);});}
-function filasDe(k,t,no){const b=routineBuckets(k,t,no);return b.cal.concat(b.ent,b.se,b.fin);}
-function effList(k,t,no){return filasDe(k,t,no).map(x=>x.id);}
+function filasDe(k,t,no,rec){const b=routineBuckets(k,t,no,rec);return b.cal.concat(b.ent,b.se,b.fin);}
+function effList(k,t,no,rec){return filasDe(k,t,no,rec).map(x=>x.id);}
+/* la de hoy sin recortar (HU-47): para saber si un ejercicio ya es de la rutina */
+function listaEntera(k){return effList(k,undefined,undefined,null);}
 /* ---- HU-19: cambiar un ejercicio, solo hoy o para siempre ----
    El hueco es el original de la rutina (o el opcional agregado): el cambio
    cuelga de el, se haga lo que se haga despues. */
@@ -3126,7 +3138,7 @@ function musculoDe(id){return ((ZONAS[id]||{}).p||[])[0];}
 /* lo que ocupa otro hueco que no es o, hoy o en el programa: elegirlo aqui
    dejaria la rutina con el mismo ejercicio dos veces y un hueco de menos */
 function deOtroHueco(k,o){const m={};
-  filasDe(k).concat(filasDe(k,SIEMPRE)).forEach(x=>{if(huecoDe(x)!==o)m[x.id]=1;});
+  filasDe(k,undefined,undefined,null).concat(filasDe(k,SIEMPRE)).forEach(x=>{if(huecoDe(x)!==o)m[x.id]=1;});
   ((ROUTINES[k]||{}).list||[]).concat(extrasOn(k)).forEach(h=>{if(h!==o)m[delPrograma(k,h)]=1;});
   return m;}
 /* si id se puede proponer en el hueco o de k: el filtro de todo lo que se ofrece */
@@ -3194,6 +3206,8 @@ function pasaEnSesion(s,k,o,act,nuevo,p0){const n=(sessLog(k)[act]||[]).length,c
   if(s.repaso)s.repaso=rep(idsDe(s.repaso));
   /* HU-22: el nuevo ocupa el sitio del que cambia, tambien al final */
   if(Array.isArray(s.order)&&act&&nuevo&&act!==nuevo)s.order=s.order.filter(x=>x!==nuevo).map(x=>x===act?nuevo:x);
+  /* HU-47: y sus series recortadas */
+  const rc=recorteDe(s);if(rc&&act&&nuevo&&act!==nuevo&&campoSess(rc,"series")[act])rc.series[nuevo]=rc.series[act];
   if(!jset("rp_session",s))return false;
   /* el paso guardado: el mismo, o el primero sin hacer del nuevo */
   if(p0){const st=buildSteps(k),i=(p0.id===act&&act!==nuevo)?pasoDe(st,nuevo,k):st.findIndex(x=>x.id===p0.id&&x.setNo===p0.setNo&&x.side===p0.side);
@@ -3212,11 +3226,13 @@ function conLista(fn){const foto=fotoClaves(["rp_excluidos","rp_prefs","rp_sessi
   const ahora=huecos();
   if(!Object.keys(Object.assign({},antes,ahora)).filter(o=>antes[o]!==ahora[o])
     .every(o=>pasaEnSesion(s,k,o,antes[o],ahora[o],p0)))return atras();
-  /* si el paso guardado era de uno que ya no se pide, el que iba detras: el
-     numero de paso solo, con menos pasos, se saltaria series */
-  const st=buildSteps(k),q=st[pasoGuardado(s,st)];
+  return pasoQueSigue(s,k,st0,p0)||atras();}
+/* si el paso guardado (p0, en los pasos de antes st0) era de uno que ya no se
+   pide, el que iba detras: el numero de paso solo, con menos pasos, se saltaria
+   series. false si no cupo */
+function pasoQueSigue(s,k,st0,p0){const st=buildSteps(k),q=st[pasoGuardado(s,st)];
   if(p0&&!(q&&q.id===(s.paso||p0).id)){const sig=st0.slice(st0.indexOf(p0)).find(x=>x.id!==p0.id&&st.some(y=>y.id===x.id)),i=sig?Math.max(0,pasoDe(st,sig.id,k)):0;
-    s.stepi=i;delete s.paso;if(st[i])s.paso={id:st[i].id,setNo:st[i].setNo||1};if(!jset("rp_session",s))return atras();}
+    s.stepi=i;delete s.paso;if(st[i])s.paso={id:st[i].id,setNo:st[i].setNo||1};if(!jset("rp_session",s))return false;}
   return true;}
 function excluir(ids,motivo){return conLista(()=>{const g=Object.assign({},excluidosGuardados());
   ids.forEach(id=>{g[id]={date:today(),motivo:motivo};});return jset("rp_excluidos",g);});}
@@ -3266,7 +3282,7 @@ function pickExcluir(id){
 function vuelveAIncluir(id){const raw=fotoClaves(["rp_excluidos"]),ev=idsDe(loadPrefs().evitar);
   if(!incluir(id)){toast(NO_CUPO_LISTA,7000);return;}
   /* con un «Siempre» puesto encima no vuelve a ninguna: solo se puede elegir */
-  const sale=Object.keys(ROUTINES).some(k=>effList(k).indexOf(id)>=0);
+  const sale=Object.keys(ROUTINES).some(k=>listaEntera(k).indexOf(id)>=0);
   const f=()=>pintaLista(id,esc(shortName(id))+(sale?" vuelve a tus rutinas":" se puede volver a elegir"),()=>{volverA(raw);
     if(ev.indexOf(id)<0)return true;const p=loadPrefs();p.evitar=ev;return jset("rp_prefs",p);});
   if($("swapov").classList.contains("show")){alVolver=f;history.back();}else f();}
@@ -3326,6 +3342,75 @@ function accionesEj(s){const k=curRoutine;
     ${trasDejar(k,s.id)?`<button class="exact" onclick="bajoElDedo();guidedDejar()">${ic("clock","xs")} Dejar para después</button>`:""}
     <button class="skip" onclick="bajoElDedo();guidedSkipExercise()">Saltar ejercicio ${ic("skip","xs")}</button></div>`;}
 
+/* ---- HU-47: «¿Menos tiempo?», la rutina recortada solo para hoy ----
+   rp_session.recorte {min:N, quitar:[huecos], series:{exId:n}, cardioMin:3}. Se
+   calcula al elegirlo y ahi se queda: lo que se cambie despues manda, y la
+   cabecera dice los minutos que salen. El programa (rp_doses, rp_swaps) no se
+   toca, y manana, sin esa sesion, la rutina vuelve entera */
+const MINUTOS=[45,30,20];
+function recorteDe(s){const r=campoSess(s,"recorte");return MINUTOS.indexOf(r.min)>=0?r:null;}
+/* en casa, lo que no se quita nunca: equilibrio y agarre son el motivo de la rutina */
+const NO_SE_QUITAN=["equilibrio_unipodal","caminata_granjero"];
+/* de un solo musculo, o de ninguno de los que se cuentan (nucleo, estiramientos) */
+function aislado(id){return Object.keys(MUSC[id]||{}).length<2;}
+/* el recorte de k a n minutos, o null si no cabe. Un orden fijo, y para en
+   cuanto cabe:
+   1 el bloque secundario; 2 la caminadora, a 3 min; 3 una serie menos (minimo
+   2) desde el tercer ejercicio, empezando por el final; 4 fuera el ultimo
+   aislamiento, y el siguiente. Si ni asi (20 min de gimnasio), 5 el ultimo que
+   quede desde el tercero y 6 las series de los dos primeros, hasta 2.
+   Esos dos no se van nunca, ni nada que hoy tenga ya algo hecho, y las series
+   no bajan de las hechas. El tercero y el ultimo son los del programa: dejar
+   uno para el final de hoy no lo vuelve el menos importante */
+function calculaRecorte(k,n){const r=ROUTINES[k],b=routineBuckets(k,undefined,undefined,null),log=sessLog(k),ck=checksFor(k),
+    orden=r.list.concat(extrasOn(k)),pos=x=>x.added?orden.lastIndexOf(x.o):orden.indexOf(x.o),
+    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map(x=>({id:x.id,o:huecoDe(x),added:x.added,d:doseHoy(k,x.id,null,null),
+      n:(log[x.id]||[]).length,visto:!!ck[x.id],cal:!!x.calienta||b.cal.indexOf(x)>=0,sec:!x.added&&(r.secondary||[]).indexOf(x.origin)>=0})).sort((a,c)=>pos(a)-pos(c)),
+    rc={min:n,quitar:[],series:{}},cabe=()=>minutosDe(l)<=n,pr=()=>l.filter(x=>!x.cal&&!x.sec),
+    libre=x=>!x.n&&!x.visto&&!(r.group==="Casa"&&[x.id,x.o].some(y=>NO_SE_QUITAN.indexOf(y)>=0))&&!l.some(y=>y!==x&&y.o===x.o),
+    quita=x=>{l.splice(l.indexOf(x),1);rc.quitar.push(x.o);},
+    menos=x=>{const v=Math.max(2,x.n,x.d.sets-1);if(x.visto||v>=x.d.sets)return false;x.d.sets=rc.series[x.id]=v;return true;},
+    ultimos=f=>{for(let x;!cabe()&&(x=pr().slice(2).filter(y=>libre(y)&&f(y)).pop());)quita(x);};
+  if(!cabe())l.filter(x=>x.sec&&libre(x)).forEach(quita);
+  if(!cabe())l.forEach(x=>{if(EX[x.id].type==="cardio"&&!x.visto&&x.d.holdSec>180)x.d.holdSec=(rc.cardioMin=3)*60;});
+  pr().slice(2).reverse().forEach(x=>{if(!cabe())menos(x);});
+  ultimos(x=>aislado(x.id));ultimos(()=>true);
+  while(!cabe()&&pr().reverse().some(menos));
+  return cabe()?rc:null;}
+/* lo que se ofrece: menos de lo que dura entera, y donde cabe. Con la rutina ya
+   registrada hoy no se ofrece nada: su tiempo ya paso */
+function opcionesRecorte(k){const t=estMinutes(k,null);
+  return Object.keys(guardadoHoy(k)).length?[]:MINUTOS.filter(n=>n<t).map(n=>calculaRecorte(k,n)).filter(x=>x);}
+/* el unico sitio que pone y quita el recorte (n falta: vuelve la completa). Las
+   series hechas no se tocan, y el guiado sigue por donde iba. Todo o nada */
+function ponRecorte(k,n){const foto=fotoClaves(["rp_session"]),atras=()=>{volverA(foto);return false;},s=ensureSess(k,"check");
+  if(!s)return atras();
+  const st0=buildSteps(k),p0=st0[pasoGuardado(s,st0)],rc=n?calculaRecorte(k,n):null;
+  if(n&&!rc)return atras();
+  if(rc){s.recorte=rc;
+    /* lo ajustado con − y + en otro recorte no pesa en este */
+    ponSess(s,"dosis",m=>Object.keys(m).forEach(id=>{if(rc.series[id]||!conMolestia(id))delete m[id];}));}
+  else delete s.recorte;
+  if(p0&&!s.paso&&s.stepi)s.paso={id:p0.id,setNo:p0.setNo||1};
+  return (jset("rp_session",s)&&pasoQueSigue(s,k,st0,p0))||atras();}
+function openRecorte(k){pushHist({ov:"plan"});$("planTitle").textContent="¿Menos tiempo?";
+  const otra=sessConflict(k),act=recorteDe(sesionDe(k)),n=rc=>effList(k,undefined,undefined,rc).length,M=n(null),
+    fila=(sel,v,t,sub)=>`<div class="planopt${sel?" sel":""}" onclick="${sel?"sordo();closePlan()":`pickRecorte('${k}',${v})`}" role="button" tabindex="0"><div class="em">${ic(v?"clock":"refresh")}</div>
+      <div style="flex:1;min-width:0"><div>${t}</div><div class="optsub">${sub}</div></div>${sel?`<div class="optck">${ic("check","sm")}</div>`:""}</div>`;
+  $("planBody").innerHTML=otra?`<div class="finempty">Tienes ${esc(ROUTINES[otra].name)} a medias: el tiempo de hoy se elige con esta rutina en marcha.</div>
+      <button class="btn sec" onclick="closePlan()">Volver</button>`
+    :`<div class="finhead">Una versión más corta, solo por hoy. Tu programa no cambia.</div>`
+      +opcionesRecorte(k).map(rc=>{const sel=!!act&&act.min===rc.min,x=sel?act:rc;return fila(sel,rc.min,rc.min+" min",`~${estMinutes(k,x)} min · ${n(x)} de ${M} ejercicios`);}).join("")
+      +(act?fila(false,0,"Volver a la completa",`~${estMinutes(k,null)} min · ${M} ${plural(M,"ejercicio","ejercicios")}`):"");
+  abreHoja("planov");focoHoja();}
+function pickRecorte(k,n){sordo();const ok=ponRecorte(k,n);closePlan();
+  if(!ok){toast("No cupo en el teléfono: la rutina sigue como estaba. Libera espacio y vuelve a intentarlo.",7000);return;}
+  openRoutine(k,true);const b=$("menosT");if(b)b.focus({preventScroll:true});
+  toast(ic("check","sm")+(n?` Versión de ${n} min, solo por hoy`:" Vuelve la rutina completa"));}
+/* lo que hoy se queda fuera, al pie de la lista: recortar no es perderlo */
+function fueraHoyHTML(k){const l=recorteDe(sesionDe(k))?effList(k):null,q=l?listaEntera(k).filter(id=>l.indexOf(id)<0):[];
+  return q.length?`<div class="last" id="fueraHoy">Hoy ${plural(q.length,"queda","quedan")} fuera, por tiempo: ${q.map(id=>esc(shortName(id))).join(", ")}.</div>`:"";}
+
 /* La pantalla de rutina se arma en tres piezas para poder rehacer cada una
    por separado: cabecera, lista de ejercicios y barra de accion. */
 /* anillo de avance: el mismo motivo geometrico del temporizador */
@@ -3333,9 +3418,9 @@ function ringSVG(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r,off=C*(1-Ma
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset var(--dur-ring) var(--ease-std)"/></svg>`;}
 function routineProgressHTML(k){const l=effList(k),n=hechosVista(k).length;
   return ringSVG(l.length?n/l.length:0,46)+`<b>${n}/${l.length}</b>`;}
-function routineHead(k,r){
+function routineHead(k,r){const rc=recorteDe(sesionDe(k));
   return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><div class="ttl">${esc(r.name)}</div><div id="routProg" class="rring" aria-live="polite" aria-label="Avance de la rutina">${routineProgressHTML(k)}</div></div>
-    <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min</div>
+    <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min${rc?" · Recortado hoy":""}${rc||opcionesRecorte(k).length?` <button type="button" class="chip menost" id="menosT" onclick="openRecorte('${k}')">${ic("clock","xs")} ${rc?"Cambiar el tiempo":"¿Menos tiempo?"}</button>`:""}</div>
     <div id="iaDictarBox">${iaBotonDictar()}</div>
     <div class="exwrap">`;}
 /* La tarjeta ya no despliega nada: tocarla mete DENTRO del ejercicio, que es
@@ -3386,7 +3471,7 @@ function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b
     +bloque("Para el final","clock",fin,false,false,"Solo hoy: lo dejaste para después.")
     +bloque("Opcionales · si tienes tiempo","plus",sueltos.map(id=>({id:id,origin:null})),false,true,
       "Toca + y el ejercicio sube al bloque de entrenamiento, como uno más.")
-    +ocultosHTML(k,b.ocu,!en.length)
+    +ocultosHTML(k,b.ocu,!en.length)+fueraHoyHTML(k)
     +`<button class="addexbtn" onclick="openAddEx('${k}')">${ic("plus","sm")} Agregar ejercicio</button>`;}
 /* HU-18: los excluidos sin alternativa. Siempre se ve cuantos son y que series se
    van; con «ver», cuales, y ahi mismo se devuelven o se elige otro. abre: en una
@@ -3427,7 +3512,7 @@ function routineCTA(k){const r=ROUTINES[k];if(!r)return "";
   const hoy=(histIndex()[today()]||[]).filter(x=>x.key===k),ult=hoy.length?hoy[0]:null;
   let note="";
   if(ult){note=`<div class="ctanote">${ic("check","xs")} Registrada hoy${ult.time?" a las "+ult.time:""}`
-    +(ult.sets?" · "+ult.sets+" "+plural(ult.sets,"serie","series"):"")+`</div>`;}
+    +(ult.sets?" · "+ult.sets+" "+plural(ult.sets,"serie","series"):"")+(MINUTOS.indexOf(ult.recorte)>=0?" · versión de "+ult.recorte+" min":"")+`</div>`;}
   /* HU-62: la misma cifra que el anillo, contada con la misma regla */
   const sigue=!live&&n>0&&falta;
   const prim=live?`${ic("play","sm solid")} Continuar · ${n} de ${st.exTotal} ${plural(n,"hecho","hechos")}`
@@ -4162,6 +4247,7 @@ function persistSession(k,dateOverride,startedAt,dur){
   const base=cuentaBase(k,all,t),sum={sets:sets,vol:Math.round(vol),exDone:all.length,exTotal:list.length,exBase:base.exBase,exBaseDone:base.exBaseDone,
     dur:dur||0,ids:all};
   if(Object.keys(sw).length)sum.swapHoy=sw;
+  const rc=recorteDe(sesionDe(k,t));if(rc)sum.recorte=rc.min;
   return sum;}
 /* HU-34: lo que duro una sesion, y el unico sitio donde se calcula: la hoja de
    finalizar, el final, el historial, la de otro dia y los minutos de la semana.
@@ -4954,7 +5040,7 @@ function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
       <button class="sq" onclick="gAdjSets(-1)" aria-label="Una serie menos">−</button>
       <b style="cursor:default" aria-live="polite">${d.sets}</b>
       <button class="sq" onclick="gAdjSets(1)" aria-label="Una serie más">+</button></div></div></div>
-    ${d.siempre?`<div class="last" style="text-align:center">${d.sets<d.siempre?`Hoy, ${d.siempre-d.sets===1?"una serie menos":d.siempre-d.sets+" series menos"} por la molestia de la última vez`:`Solo por hoy. Siempre: ${d.siempre} series`}</div>`
+    ${d.siempre?`<div class="last" style="text-align:center">${d.por&&d.sets<d.siempre?`Hoy, ${d.siempre-d.sets===1?"una serie menos":d.siempre-d.sets+" series menos"} por ${d.por}`:`Solo por hoy. Siempre: ${d.siempre} ${plural(d.siempre,"serie","series")}`}</div>`
       :ajustada?`<button class="minibtn" style="display:block;margin:var(--s2) auto 0" onclick="gResetSets()">Volver a las sugeridas · ${base.sets}</button>`
               :`<div class="last" style="text-align:center">Sugeridas por el programa: ${base.sets} ${plural(base.sets,"serie","series")}</div>`}`;}
 function gAdjSets(delta){const s=steps[stepi];if(!s)return;
@@ -4964,7 +5050,8 @@ function gAdjSets(delta){const s=steps[stepi];if(!s)return;
   const piso=Math.max(1,todaySets(k,s.id).length,s.setNo||1);
   const v=Math.max(piso,Math.min(10,(d.sets||1)+delta));
   if(v===d.sets)return;
-  /* HU-20: con la serie menos de la molestia, el cambio es solo de hoy */
+  /* HU-20: con la serie menos de la molestia, el cambio es solo de hoy; y con la
+     rutina recortada (HU-47), el de cualquiera */
   if(d.siempre){const h=ensureSess(k,"guided");
     if(h){h.dosis=Object.assign({},campoSess(h,"dosis"));h.dosis[s.id]=v;}
     if(!h||!jset("rp_session",h)){toast("No cupo en el teléfono: las series de hoy siguen igual.");return;}
@@ -5198,6 +5285,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
     <h2>${esc(nom)}</h2>
     <p class="mut">${pend?"Guardada · "+sum.exDone+" de "+sum.exTotal+" "+plural(sum.exTotal,"ejercicio","ejercicios")
       :"Completada"+(sum&&sum.dur?" en "+sum.dur+" min":"")}</p>
+    ${sum.recorte?`<p class="mut donecorta">Versión de ${sum.recorte} min</p>`:""}
     ${sum?`<div class="donesum">
       <div><b>${sum.exDone}</b><span>${plural(sum.exDone,"ejercicio","ejercicios")}</span></div>
       <div><b>${sum.sets}</b><span>${plural(sum.sets,"serie","series")}</span></div>
@@ -5492,7 +5580,7 @@ function recalcStreak(){const s=loadStreak(),idx=histIndex(),keys=Object.keys(id
    de la misma rutina el mismo dia */
 function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),
     /* tambien los excluidos despues: lo de ese dia no cambia (HU-18) */
-    order=effList(routineKey).concat(effList(routineKey,null,{}));
+    order=listaEntera(routineKey).concat(effList(routineKey,null,{},null));
   const pick=(useStamp)=>{const out=[];
     Object.keys(logs).forEach(id=>{(logs[id]||[]).forEach((r,ri)=>{
       if(r.date!==dateKey)return;
@@ -5575,10 +5663,16 @@ function conMolestia(id,LOGS){const p=loadPain()[id];if(!Array.isArray(p)||!p.le
   return trasMolestia(p,u);}
 /* la dosis de hoy: la de siempre o, tras una molestia, una serie menos (nunca
    menos de una). No se escribe en rp_doses: siempre es la normal y lo que se
-   ajuste con − y + ese dia vive en la sesion (dosis {id:series}) */
-function doseHoy(k,id,LOGS){const d=dose(k,id);if(!(d.sets>1)||!conMolestia(id,LOGS))return d;
-  const n=Number(campoSess(sesionDe(k),"dosis")[id]);
-  d.siempre=d.sets;d.sets=n>=1?n:d.sets-1;return d;}
+   ajuste con − y + ese dia vive en la sesion (dosis {id:series}).
+   HU-47: con la rutina recortada (rec, como en routineBuckets), las series del
+   recorte o las de la molestia, las que sean menos, y − y + solo cambian hoy.
+   siempre: las de los demas dias; por: la causa de que hoy sean menos */
+function doseHoy(k,id,LOGS,rec){const d=dose(k,id),s=sesionDe(k),rc=rec===undefined?recorteDe(s):rec,mol=d.sets>1&&conMolestia(id,LOGS);
+  if(rc&&(EX[id]||{}).type==="cardio"){if(rc.cardioMin>0)d.holdSec=Math.min(d.holdSec,rc.cardioMin*60);return d;}
+  if(!mol&&!rc)return d;
+  const n=Number(campoSess(s,"dosis")[id]),v=mol?d.sets-1:d.sets,m=rc?Math.floor(Number(campoSess(rc,"series")[id])):0,corto=m>=1&&m<v;
+  d.siempre=d.sets;d.por=corto?"la versión de "+rc.min+" min":mol?"la molestia de la última vez":"";
+  d.sets=n>=1?n:corto?m:v;return d;}
 function togglePain(id){const all=loadPain(),a=(all[id]||[]).slice(),i=a.indexOf(today());
   if(i<0)a.push(today());else a.splice(i,1);if(a.length)all[id]=a.slice(-30);else delete all[id];
   jset("rp_pain",all);renderStep();}
@@ -5792,7 +5886,7 @@ function showNotif(title,body,opts){const o=Object.assign({body:body,icon:"icon-
    entrenados. De un dia que no es hoy se mira que tocara si hasta entonces no se
    entrena: el aviso queda escrito al programarlo, y al entrenar se reprograma */
 function remText(f){const hoy=f===today(),hechas=histIndex()[f]||[],plan=remModo(loadRem())==="plan",
-    v=hoy&&rutinaHoy()||planDe(f,loadPlan().some(esNext)?rotaCtx(f):null),s=hoy&&loadSess(),min=k=>estMinutes(k)+" min";
+    v=hoy&&rutinaHoy()||planDe(f,loadPlan().some(esNext)?rotaCtx(f):null),s=hoy&&loadSess(),min=k=>estMinutes(k,hoy?undefined:null)+" min";
   if(plan&&(hechas.length||!ROUTINES[v]))return null;
   if(s&&s.date===f&&ROUTINES[s.key]){const st=sessStats(s.key),n=st.exTotal-st.exDone;
     if(st.exDone)return n>0?`Te ${plural(n,"queda","quedan")} ${n} ${plural(n,"ejercicio","ejercicios")} de ${planShort(s.key)}`:"Te falta finalizar "+planShort(s.key);}
@@ -6039,7 +6133,7 @@ function iaEjerciciosDe(ks,hoy){const out=[],visto={},mete=id=>{if(!id||visto[id
      en la rutina de hoy, detras de lo que toca */
   if(hoy)effList(hoy).forEach(mete);
   ks.forEach(k=>{const r=ROUTINES[k];if(!r)return;const sw=r.swaps||{};
-    effList(k,undefined,{}).forEach(mete);
+    effList(k,undefined,{},null).forEach(mete);
     (r.list||[]).concat(Object.keys(sw)).forEach(o=>{mete(o);(sw[o]||[]).forEach(mete);});
     (r.extras||[]).forEach(mete);extrasOn(k).forEach(mete);});
   return out;}
@@ -6177,7 +6271,7 @@ function iaMuestraAviso(){const a=$("iaBody").querySelector("[role=alert]");if(!
 function iaUsarModelo(id){const d=iaD;if(!d||!IA_MODELOS[id])return;iaGuardaAjustes({modelo:id});
   d.error="Ahora usa "+IA_MODELOS[id].nombre+". Vuelve a intentarlo.";d.tipo=null;iaPinta();}
 /* cada serie: el ejercicio (de los permitidos) y sus cifras, editables */
-function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,fuera=effList(iaD.k).indexOf(id)<0&&!origenHoy(iaD.k,id),
+function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,fuera=listaEntera(iaD.k).indexOf(id)<0&&!origenHoy(iaD.k,id),
     num=v=>v==null||(typeof v==="number"&&isNaN(v))?"":esc(String(v).replace(".",","));
   let c;
   if(!iaRegistrable(id))c=`<span>${med==="tiempo"?(f.segundos!=null?num(f.segundos)+" s · ":""):(f.reps!=null?num(f.reps)+" reps · ":"")}se marca como hecho</span>`;
@@ -6260,7 +6354,7 @@ function iaGuardar(){const d=iaD;if(!d||d.guardado||d.fase!=="confirmar"||!d.fil
   d.guardado=true;curRoutine=k;let cupo=true;
   /* un excluido se registra y no se agrega: hoy sale en la lista por lo hecho */
   const no=noHaces();
-  let nuevos=ok.map(s=>s.ejercicio_id).filter((id,i,a)=>a.indexOf(id)===i&&!no[id]&&effList(k).indexOf(id)<0);
+  let nuevos=ok.map(s=>s.ejercicio_id).filter((id,i,a)=>a.indexOf(id)===i&&!no[id]&&listaEntera(k).indexOf(id)<0);
   const s0=loadSess();if(s0&&s0.date!==today())closeSess();
   joinSessionLog(k,sessActive(k)?loadSess():null);
   const hechos=[];
@@ -6351,8 +6445,12 @@ window.addEventListener("popstate",function(e){
   if(trasSalir){trasSalir=false;avisoGuardado();}trasVolver();});
 /* lo que espera a que la hoja de cambio o el guiado se hayan cerrado (HU-18) */
 function trasVolver(){const f=alVolver;alVolver=null;if(f)f();}
-function estMinutes(key){var r=ROUTINES[key];if(!r)return 0;var sec=0;
-  filasDe(key).forEach(function(x){var id=x.id,e=EX[id];if(!e||x.hecho)return;var d=dose(key,id);
+/* rec: el recorte con el que se mide (HU-47), null para la rutina entera; sin el,
+   la de hoy. l: [{id,d}] */
+function estMinutes(key,rec){if(!ROUTINES[key])return 0;const rc=rec===undefined?recorteDe(sesionDe(key)):rec;
+  return minutosDe(filasDe(key,undefined,undefined,rc).filter(x=>!x.hecho).map(x=>({id:x.id,d:rc?doseHoy(key,x.id,null,rc):dose(key,x.id)})));}
+function minutosDe(l){var sec=0;
+  l.forEach(function(x){var e=EX[x.id],d=x.d;if(!e)return;
     if(e.type==="cardio"){sec+=(d.holdSec||0)+10;return;}
     var sets=d.sets||1,side=(e.type==="reps_side"||e.type==="hold_side")?2:1,work;
     if(e.type==="hold"||e.type==="hold_side"){work=(d.holdSec||30)*side;}else{work=(d.reps||10)*3.5*side;}
@@ -6747,7 +6845,7 @@ function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==fa
      repeticiones»): suben hasta el tope, como en v36, y ahi (o por encima, si
      lo hicieron por su cuenta) se mantiene lo hecho, sin bajar */
   if(e.load===false){const t=rng[1],ya="Ya haces "+r1+": ",calent=!!warmIds()[id],fijo=calent||!!e.sinPasarTope;
-    if(r1>=t&&!completo)return {w:0,reps:r1,mantiene:true,why:ya+"hoy completa las "+d.sets+" series"+(fijo?"":" antes de ir a más")};
+    if(r1>=t&&!completo)return {w:0,reps:r1,mantiene:true,why:ya+"hoy completa las "+doseHoy(k,id,logs).sets+" series"+(fijo?"":" antes de ir a más")};
     if(fijo&&r1>=t)return {w:0,reps:r1,mantiene:true,
       why:ya+(calent?"es calentamiento, mantenlas sin buscar cansancio":"mantén esas repeticiones y sigue la indicación")};
     if(r1>=t+2)return R.objetivo==="salud"

@@ -673,6 +673,41 @@
       /* unipodal por lado a 4 series: 3 huecos de 20 s = 1 min exacto */
       expect(m({equilibrio_unipodal:{sets:4}})-m({equilibrio_unipodal:{sets:4,rest:0}})).toBe(1);});
 
+    /* ---------- HU-47: la rutina recortada a N minutos ---------- */
+    test("calculaRecorte: cabe en N en todas las rutinas, con el orden fijo y parando en cuanto cabe",app=>{
+      const R=app.ev("ROUTINES"),EX=app.ev("EX"),MUSC=app.ev("MUSC"),N=[45,30,20],suelto=id=>Object.keys(MUSC[id]||{}).length<2;
+      Object.keys(R).forEach(k=>{limpio(app);const r=R[k],M=app.w.estMinutes(k),l=app.w.effList(k),d=Object.fromEntries(l.map(id=>[id,app.w.dose(k,id).sets]));
+        const princ=l.filter(id=>(r.warm||[]).indexOf(id)<0&&EX[id].tag!=="calent"&&(r.secondary||[]).indexOf(id)<0),sec=l.filter(id=>(r.secondary||[]).indexOf(id)>=0);
+        /* se ofrece todo lo que dure menos que entera, y todo cabe */
+        expect([k,app.w.opcionesRecorte(k).map(x=>x.min)]).toEqual([k,N.filter(n=>n<M)]);
+        N.filter(n=>n<M).forEach(n=>{limpio(app);expect(app.w.ponRecorte(k,n)).toBe(true);
+          const rc=app.leer("rp_session").recorte,hay=app.w.effList(k),fuera=princ.filter(id=>hay.indexOf(id)<0),t=[k,n];
+          expect(t.concat(app.w.estMinutes(k)<=n)).toEqual(t.concat(true));
+          /* 1 · sin el bloque secundario; 2 · la caminadora a 3 min; el resto del calentamiento, entero */
+          expect(t.concat(sec.filter(id=>hay.indexOf(id)>=0))).toEqual(t);
+          if(l.indexOf("caminadora")>=0)expect(t.concat(app.w.doseHoy(k,"caminadora").holdSec)).toEqual(t.concat(180));
+          expect(l.filter(id=>princ.indexOf(id)<0&&sec.indexOf(id)<0&&hay.indexOf(id)<0)).toEqual([]);
+          /* los dos primeros se quedan siempre */
+          princ.slice(0,2).forEach(id=>expect(t.concat(hay.indexOf(id)>=0)).toEqual(t.concat(true)));
+          /* 3 · antes de quitar nada, todos los que podian van con una serie menos, nunca bajo 2 */
+          princ.slice(2).filter(id=>hay.indexOf(id)>=0&&fuera.length).forEach(id=>expect(t.concat(id,app.w.doseHoy(k,id).sets<=Math.max(Math.min(2,d[id]),d[id]-1))).toEqual(t.concat(id,true)));
+          hay.forEach(id=>expect(t.concat(id,app.w.doseHoy(k,id).sets>=Math.min(2,d[id]))).toEqual(t.concat(id,true)));
+          /* 4 · se van los aislamientos, del ultimo hacia delante; otro solo cuando no queda ninguno */
+          const libres=princ.slice(2).filter(id=>!(r.group==="Casa"&&["equilibrio_unipodal","caminata_granjero"].indexOf(id)>=0)),a=libres.filter(suelto),fa=fuera.filter(suelto);
+          expect(t.concat(fa)).toEqual(t.concat(fa.length?a.slice(-fa.length):[]));
+          if(fuera.length>fa.length)expect(t.concat(fa.length)).toEqual(t.concat(a.length));});});});
+    test("calculaRecorte: los pasos de Empuje, uno a uno, y las series desde el final",app=>{limpio(app);
+      const K="gym_empuje",pasos=n=>app.w.calculaRecorte(K,n);
+      const a=pasos(45);expect([a.quitar.sort(),a.cardioMin]).toEqual([["elevacion_pantorrilla","remo_maquina"],3]);
+      /* cabe antes de llegar al tercero: los del final van con una menos y los de delante, enteros */
+      const orden=["cruce_poleas","press_hombro_db","elevaciones_laterales","extension_triceps_sobrecabeza_polea","extension_triceps_polea"],con=orden.filter(id=>a.series[id]);
+      expect(con).toEqual(orden.slice(-con.length));con.forEach(id=>expect(a.series[id]).toBe(app.w.dose(K,id).sets-1));
+      /* con 55 de margen bastaria el secundario: el paso siguiente no se da */
+      limpio(app,{rp_doses:{[K]:Object.fromEntries(orden.map(id=>[id,{sets:2}]))}});
+      const b=pasos(45);expect([b.quitar.sort(),b.series,b.cardioMin]).toEqual([["elevacion_pantorrilla","remo_maquina"],{},app.w.estMinutes(K,{min:45,quitar:b.quitar,series:{}})>45?3:undefined]);
+      /* sin que haga falta, nada */
+      expect(app.w.calculaRecorte("postura_movilidad",20)).toEqual({min:20,quitar:[],series:{}});});
+
     /* ---------- fechas ---------- */
     test("dlocal: AAAA-MM-DD es medianoche LOCAL (no UTC)",app=>{
       const d=app.w.dlocal("2026-09-23");
