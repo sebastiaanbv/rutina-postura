@@ -183,13 +183,96 @@
         w.setTimeout=(f,t,...a)=>{pedidos.push({f:String(f),t:t});return st.call(w,f,t,...a);};w.afterAction=()=>{pasos++;return af();};
         w.logSet();w.setTimeout=st;expect(l.length).toBe(2);
         const espera=pedidos.filter(p=>/afterAction/.test(p.f));
-        if(Pruebas.reducido){expect(pasos).toBe(1);expect(espera).toEqual([]);}
-        else{expect(pasos).toBe(0);expect(espera).toHaveLength(1);expect(espera[0].t<=300).toBe(true);await app.hasta(()=>pasos,3000,"afterAction");expect(pasos).toBe(1);}
+        /* igual en las dos pasadas (HU-71): con menos movimiento tambien se confirma */
+        expect(pasos).toBe(0);expect(espera).toHaveLength(1);expect(espera[0].t<=300).toBe(true);await app.hasta(()=>pasos,3000,"afterAction");expect(pasos).toBe(1);
         expect(app.ev("sessionLog").press_banca_db).toHaveLength(1);expect(!!app.$("#guided .ring.rest")).toBe(true);
       }finally{w.setTimeout=st;w.afterAction=af;delete w.navigator.vibrate;app.reiniciarMemoria();app.sembrar({});tab(app,"home");}});
     test("la vibración y el menos movimiento se preguntan en un solo sitio",async()=>{
       const s=await fuente();expect(s.match(/navigator\.vibrate\(/g)).toHaveLength(1);
       expect(s.match(/matchMedia\(["'`]\(prefers-reduced-motion/g)).toHaveLength(1);
       expect(s.match(/@media \(prefers-reduced-motion/g)).toHaveLength(1);});
+  });
+
+  /* ---- registrar una serie y volver del descanso ---- */
+  /* los fotogramas de una @keyframes: las propiedades que mueve */
+  function mueve(app,nombre){const l=new Set();let hay=false;
+    const mira=rs=>{for(const r of rs){if(r instanceof app.w.CSSKeyframesRule&&r.name===nombre){hay=true;for(const f of r.cssRules)for(const p of f.style)l.add(p);}
+      else if(r.cssRules)mira(r.cssRules);}};
+    for(const h of app.doc.styleSheets)mira(h.cssRules);expect(nombre+" "+hay).toBe(nombre+" true");return [...l].sort();}
+  const PB="press_banca_db",limpia=app=>{app.w.toastFuera();app.reiniciarMemoria();app.sembrar({});tab(app,"home");};
+  const lineas=app=>app.$$("#guided .sets .setline");
+
+  escenario("Movimiento · registrar una serie y volver del descanso (HU-71)",F.vacio,()=>{
+    test("dos toques seguidos: una serie, un solo paso, y el siguiente toque de verdad sí cuenta",async app=>{
+      const w=app.w,af=w.afterAction;let pasos=0;
+      try{serie(app,{},20,8);const i=app.ev("stepi");w.afterAction=()=>{pasos++;return af();};
+        w.logSet();w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+        w.logSet();await app.espera(400);
+        expect([pasos,app.ev("sessionLog")[PB].length,app.ev("stepi")]).toEqual([1,1,i]);
+        w.afterAction=af;w.skipRest();w.logSet();expect(app.ev("sessionLog")[PB]).toHaveLength(2);
+      }finally{w.afterAction=af;limpia(app);}});
+    test("«Serie registrada» se ve igual en las dos pasadas; con menos movimiento el botón no encoge",app=>{
+      try{serie(app,{},20,8);const b=app.$("#guided .gbtn.go"),r=b.getBoundingClientRect();b.click();
+        expect(app.$("#guided .gbtn.go")).toBe(b);expect(app.texto("#guided .gbtn.go")).toBe("Serie registrada");expect(!!b.querySelector("svg.ic")).toBe(true);
+        expect(b.disabled).toBe(true);expect(app.w.getComputedStyle(b).pointerEvents).toBe("none");
+        b.getAnimations().forEach(a=>a.finish());
+        expect(app.w.getComputedStyle(b).transform).toBe(Pruebas.reducido?"none":"matrix(0.985, 0, 0, 0.985, 0, 0)");
+        /* ni se mueve de sitio al entrar la linea de la serie */
+        const c=b.getBoundingClientRect();expect(Math.abs((c.top+c.bottom)-(r.top+r.bottom))/2).toBeLessThan(1);
+      }finally{limpia(app);}});
+    test("la línea de la serie entra con su gesto al registrarla, y solo ella; al volver del descanso ya no",async app=>{
+      /* el descanso llega justo a los 300 ms, el mismo tope que separa dos series: un momento mas */
+      const alDescanso=async()=>{await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(30);};
+      try{serie(app,{},20,8);expect(lineas(app)).toHaveLength(0);
+        const entra=(n,i,txt)=>{const l=lineas(app);expect(l).toHaveLength(n);
+          expect(l.map(x=>x.classList.contains("pop"))).toEqual(l.map((x,j)=>j===i));expect(l[i].textContent).toContain(txt);
+          const cs=app.w.getComputedStyle(l[i]);expect(cs.animationName).toBe("pop");
+          if(Pruebas.reducido){expect([cs.opacity,cs.transform]).toEqual(["1","none"]);expect(cs.animationDuration).toBe("0s");}
+          else expect(lista(cs.animationDuration)).toEqual([240]);};
+        app.w.logSet();entra(1,0,"20 kg × 8");
+        await alDescanso();app.w.skipRest();
+        expect(lineas(app).map(x=>x.classList.contains("pop"))).toEqual([false]);
+        const primera=lineas(app)[0];app.ev("curW=22.5;curReps=6");app.w.logSet();entra(2,1,"22,5 kg × 6");
+        /* las que ya estaban no se vuelven a pintar */
+        expect(lineas(app)[0]).toBe(primera);
+        /* corregir una (HU-66): el gesto va en la suya, que sigue en su sitio */
+        await alDescanso();
+        app.w.guidedBack();app.w.guidedBack();expect(app.ev("corrige&&corrige.i")).toBe(0);
+        app.ev("curW=25");app.w.logSet();entra(2,0,"25 kg × 8");
+        /* borrarla mientras confirma la quita, y no pasa al descanso */
+        lineas(app)[0].querySelector(".del").click();await app.espera(400);
+        expect(app.ev("sessionLog")[PB].map(x=>x.w)).toEqual([22.5]);expect(lineas(app)).toHaveLength(1);expect(app.$("#guided .ring.rest")).toBe(null);
+        expect(mueve(app,"pop")).toEqual(["opacity","transform"]);
+      }finally{limpia(app);}});
+    test("el anillo late cinco veces como mucho y para, y solo cambia de opacidad",async app=>{
+      try{serie(app,{},20,8);app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+        const an=app.$("#guided .ring.rest"),svg=an.querySelector("svg"),cs=()=>app.w.getComputedStyle(svg),a=s=>app.ev("restEnds=Date.now()+"+s+";tickFn()");
+        a(5600);expect([an.classList.contains("last"),cs().animationName]).toEqual([false,"none"]);
+        a(4900);expect([an.classList.contains("last"),cs().animationName]).toEqual([true,"pulso"]);
+        const n=+cs().animationIterationCount;expect(n>=1&&n<=5).toBe(true);
+        /* cada latido va y vuelve: al parar no queda a medias */
+        expect(cs().animationDirection).toBe("normal");
+        expect(mueve(app,"pulso")).toEqual(["opacity"]);
+        if(!Pruebas.reducido){expect(n*lista(cs().animationDuration)[0]).toBeLessThan(5000);svg.getAnimations().forEach(x=>x.finish());}
+        expect(cs().opacity).toBe("1");
+        /* y no vuelve a empezar en cada paso de la cuenta */
+        a(3900);a(900);if(!Pruebas.reducido)expect(svg.getAnimations().filter(x=>x.playState==="running")).toEqual([]);
+      }finally{limpia(app);}});
+    test("al llegar a cero el anillo destella una vez, en 300 ms como mucho, y la serie entra a su hora",async app=>{
+      const w=app.w,adv=w.advance;
+      try{serie(app,{},20,8);app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+        const i=app.ev("stepi");let an=app.$("#guided .ring.rest");const cs=()=>app.w.getComputedStyle(an.querySelector("svg"));
+        app.ev("restEnds=Date.now()+500;tickFn()");expect(an.classList.contains("end")).toBe(false);
+        app.ev("restEnds=Date.now()+250;tickFn()");expect(an.classList.contains("end")).toBe(true);
+        expect([cs().animationName,cs().animationIterationCount]).toEqual(["destello","1"]);expect(mueve(app,"destello")).toEqual(["opacity"]);
+        expect(lista(cs().animationDuration)[0]).toBe(Pruebas.reducido?0:250);
+        /* a cero, la serie: sin esperar a que acabe nada */
+        app.ev("restEnds=Date.now();tickFn()");expect(app.ev("stepi")).toBe(i+1);expect(app.$("#guided .ring.rest")).toBe(null);
+        /* y contando sola: destella antes de pasar, y pasa en el primer paso de la cuenta tras cero */
+        let visto=0,tarde=null;w.renderRest(1);an=app.$("#guided .ring.rest");const ob=new w.MutationObserver(()=>{if(an.classList.contains("end"))visto++;});
+        ob.observe(an,{attributes:true});w.advance=t=>{tarde=w.Date.now()-app.ev("restEnds");return adv(t);};
+        await app.hasta(()=>tarde!==null,4000,"que acabe el descanso");await app.espera(0);ob.disconnect();
+        expect(visto).toBeGreaterThan(0);expect(tarde>=0&&tarde<=500).toBe(true);
+      }finally{w.advance=adv;limpia(app);}});
   });
 })();

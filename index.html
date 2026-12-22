@@ -210,7 +210,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
        con el tamano de antes. Con 0s no hay transitionend: nada lo espera */
     *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;
       animation-duration:0s !important;animation-delay:0s !important;
-      animation-iteration-count:1 !important}}
+      animation-iteration-count:1 !important}
+    /* HU-71: «Serie registrada» se ve igual, pero sin encoger el boton */
+    .gbtn.go.done{transform:none !important}}
   h1{font-size:var(--t-xl);margin:0;font-weight:var(--w-bold);letter-spacing:-.8px}
   .mut{color:var(--mut)}
   /* cifras siempre con ancho fijo: no bailan al contar */
@@ -523,10 +525,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* ======================= momentos =======================
      Nada dura mas de medio segundo: una celebracion que se disfruta la
      primera vez estorba la trigesima. */
-  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @keyframes ckpop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
   @keyframes flash{from{background:var(--primary-tint)}to{background:transparent}}
   @keyframes drawring{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:var(--fin,0)}}
+  /* la serie recien registrada, en la confirmacion (entraSerie, HU-71) */
   .setline.pop{animation:pop var(--dur-pop) var(--ease-enter)}
   .ex.checked .exck .ic{animation:ckpop var(--dur-pop) var(--ease-spring)}
   .ex.justdone{animation:flash var(--dur-ring) linear}
@@ -1026,9 +1029,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ring.rest #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
   .ring.rest .val b{font-size:var(--t-mega);letter-spacing:-2px;color:var(--energy-ink)}
   .ring.rest.last .val b{color:var(--energy-strong)}
-  /* ida y vuelta: cada mitad dura un --dur-ring */
-  .ring.rest.last svg{animation:pulso var(--dur-ring) linear infinite alternate}
-  @keyframes pulso{to{opacity:.72}}
+  /* cinco latidos y para (HU-71): sin fin, lo que avisa acaba siendo fondo */
+  .ring.rest.last svg{animation:pulso var(--dur-ring) linear 5}
+  @keyframes pulso{50%{opacity:.72}}
+  /* el ultimo paso de la cuenta: un destello que acaba justo al llegar a cero,
+     asi que la serie entra sin esperarlo */
+  .ring.rest.end svg{animation:destello var(--dur-tick) linear}
+  @keyframes destello{50%{opacity:.35}}
   .nextup{text-align:center;font-size:var(--t-sm);font-weight:var(--w-semi);
     color:var(--mut);margin:var(--s3) 0 var(--s1)}
   /* cada paso del guiado entra con un gesto corto en vez de aparecer de golpe */
@@ -1103,6 +1110,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gchart{margin:var(--s2) 0 0;display:none}
   .gchart.show{display:block}
   .sets{margin:var(--s3) 0 var(--s2);display:flex;flex-direction:column;gap:6px}
+  .sets:empty{display:none}
   .setline{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);padding:9px 11px}
   /* «Serie 1» no se parte: la columna mide al menos sus 52 px de la letra de
      serie y crece si la letra es mas ancha (DejaVu Sans a 320 px desde el
@@ -4266,16 +4274,17 @@ $("guided").addEventListener("contextmenu",e=>{if(e.target.closest(".sq"))e.prev
 document.addEventListener("visibilitychange",paraRep);
 /* Doble toque (v36): un segundo toque durante la confirmacion volvia a entrar
    aqui y metia otra serie y otro afterAction. Una serie por paso pintado
-   (renderStep abre el candado) y nunca dos a menos de SERIE_MS: con reducir
-   movimiento no hay confirmacion y, sin descanso detras, el ejercicio
-   siguiente se pinta en el acto bajo el mismo dedo. Reloj monotono: con
-   Date.now(), atrasar la hora del telefono dejaria el boton muerto. */
+   (renderStep abre el candado) y nunca dos a menos de SERIE_MS. Reloj
+   monotono: con Date.now(), atrasar la hora del telefono dejaria el boton
+   muerto.
+   El segundo toque no adelanta el paso (HU-71): ganaria como mucho 240 ms y
+   pintaria la pantalla nueva debajo de un dedo que todavia esta tocando */
 const SERIE_MS=300,DOBLE_MS=700,QUIETO_MS=530;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=-Infinity;
-/* y no solo "Registrar serie": sin confirmacion, el segundo toque caia en lo
-   que se pinta debajo (Saltar descanso, Molestia, Nota fija), que marcaba
-   dolor o saltaba el descanso. Tras pintar en el acto (pintadoT), ningun
+/* y no solo "Registrar serie": donde se pinta en el acto (bajoElDedo), el
+   segundo toque caia en lo que sale debajo (Saltar descanso, Molestia, Nota
+   fija), que marcaba dolor o saltaba el descanso. Desde pintadoT, ningun
    control de #guided recibe toques durante SERIE_MS. En captura, antes del
-   onclick de cada control; con la confirmacion no hace falta: el boton
+   onclick de cada control; tras "Registrar serie" no hace falta: el boton
    esta deshabilitado y la pantalla nueva llega despues */
 /* HU-25: el boton de la accion esta siempre en el mismo punto (.gpie), asi que
    el segundo toque de uno doble cae en el de la pantalla siguiente: saltaba el
@@ -4301,17 +4310,31 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
      y conserva su hora: es la misma serie */
   if(c){const rec={w:s.load===true?curW:0,reps:curReps,t:sessionLog[s.id][c.i].t};if(rir!=null)rec.rir=rir;ponSerie(s.id,c.i,rec,true);}
   else apuntaSerie(s.id,s.load===true?curW:0,curReps,rir,stepi);
+  entraSerie(s,c?c.i:(sessionLog[s.id]||[]).length-1);
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
      que habia pasado algo era una vibracion corta, que con el movil apoyado
      en el banco no se nota. El boton se convierte en visto y solo entonces
      entra el descanso: 300 ms de confirmacion antes de cambiar de pantalla.
      Mientras confirma no acepta otro toque: deshabilitado y, por CSS, sin
-     pointer-events. */
+     pointer-events. Con menos movimiento tambien se confirma (HU-71): lo que
+     sobra es que el boton encoja, no saber que quedo guardada. */
   const b=document.querySelector("#guided .gbtn.go");
-  if(b&&!Mov.quieto){
-    b.classList.add("done");b.disabled=true;b.innerHTML=ic("check","sm")+" Serie registrada";
-    serieTO=setTimeout(()=>{serieTO=null;afterAction();},SERIE_MS);
-  }else{pintadoT=serieT;afterAction();}}
+  if(b){b.classList.add("done");b.disabled=true;b.innerHTML=ic("check","sm")+" Serie registrada";}
+  serieTO=setTimeout(()=>{serieTO=null;afterAction();},SERIE_MS);}
+/* HU-71: la serie sale en su sitio ya en la confirmacion, no al volver del
+   descanso: la que se corrige, donde estaba. Pasada la medianoche puede no
+   estar: se fue con la sesion de ayer */
+function entraSerie(s,i){const x=(sessionLog[s.id]||[])[i],caja=document.querySelector("#guided .sets");if(!x||!caja)return;
+  const h=lineaSerie(s,x,i,prsHoy(),true),ya=$("sl_"+s.id+"_"+i);
+  if(ya)ya.outerHTML=h;else caja.insertAdjacentHTML("beforeend",h);}
+/* la linea de una serie de hoy en el guiado. El record se ve en su propia
+   serie, por su numero (i): dos series iguales que baten la marca solo cuentan
+   la primera. Solo de la sesion de hoy de esta rutina, la misma en la que
+   apunta markPR (prsHoy). nueva: la que se acaba de registrar */
+function prsHoy(){const sv=sessActive(curRoutine)?loadSess():null;return (sv&&sv.pr)||[];}
+function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),
+    valor=esc(fmtSet(x,s.id))+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
+  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}
 /* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
    dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
    del guiado, o null fuera de el */
@@ -5013,16 +5036,9 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
          ultima vez» es la de esta: si no son la misma, se dice cual manda */
       const de=(ds.length||!ll)?null:lastLog(s.id),otra=(de&&de.k!==ll.k)
         ?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"";
-      const valor=x=>esc(fmtSet(x,s.id))+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
       const lastTxt=ll?('La última vez: '+ll.sets.map((x,i)=>i===s.setNo-1?'<b>'+esc(fmtSet(x,s.id))+'</b>':esc(fmtSet(x,s.id))).join(', '))
                      :(cargado?'Primera vez — registra tu peso':'Primera vez — registra tus repeticiones');
-      /* el record se ve en su propia serie, por su numero (i): dos series
-         iguales que baten la marca solo cuentan la primera. Solo de la
-         sesion de hoy de esta rutina, la misma en la que apunta markPR */
-      const sv=sessActive(curRoutine)?loadSess():null,prs=(sv&&sv.pr)||[];
-      const prDe=i=>prs.find(p=>p.id===s.id&&p.i===i);
-      const setsTxt=ds.map((x,i)=>{const pr=prDe(i);
-        return `<div class="setline${pr?" pr":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor(x)}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}).join("");
+      const prs=prsHoy(),setsTxt=ds.map((x,i)=>lineaSerie(s,x,i,prs)).join("");
       const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso (${esc(s.unit)})</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
       const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       /* HU-24: la serie de la ultima vez va bajo los controles; la linea con
@@ -5033,7 +5049,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       ${ll?'':linea}
       ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}${otra?"."+otra:""}</div>`:''}
       ${ds.length?'':warmupHTML(s.id,curW)}
-      ${setsTxt?`<div class="sets">${setsTxt}</div>`:''}
+      <div class="sets">${setsTxt}</div>
       ${ll?linea:''}`;
       pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
       <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>`;
@@ -5117,12 +5133,14 @@ function renderRest(sec,t){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
     <div class="nextup">${esc(nextStepLabel())}</div>`,{info:false,rest:true,
     pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
   const arc=$("rarc"),CC=2*Math.PI*90;
-  const upd=()=>{restR=Math.max(0,Math.ceil((restEnds-Date.now())/1000));const el=$("rv");
+  const upd=()=>{const ms=restEnds-Date.now();restR=Math.max(0,Math.ceil(ms/1000));const el=$("rv");
     if(el)el.textContent=fmtDur(restR,sec);
     /* se vacia, no se llena: lo que queda es lo que importa */
     if(arc)arc.style.strokeDashoffset=(CC*(1-restR/Math.max(1,sec))).toFixed(1);
     const rg=document.querySelector(".ring.rest");
-    if(rg)rg.classList.toggle("last",restR<=5&&restR>0);
+    if(rg){rg.classList.toggle("last",restR<=5&&restR>0);
+      /* el ultimo paso antes de cero: van cada 250 ms, con margen por si uno llega antes */
+      rg.classList.toggle("end",ms>0&&ms<=300);}
     if(restR<=0){clearTimer();beep();restDone();barraSorda(QUIETO_MS);advance();}};
   tickFn=upd;tId=setInterval(upd,250);}
 function skipRest(){clearTimer();clearRestNotif();advance();}

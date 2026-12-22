@@ -259,11 +259,17 @@
       expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
       expect(anotadas(app,sig)).toEqual([]);
       cierraConUna(app);});
-    test("con reducir movimiento (sin confirmación) tampoco se duplica",async app=>{
+    /* HU-71: con menos movimiento tambien se confirma 300 ms. Lo que protegen
+       estas cuatro sigue igual: el segundo toque no cuenta, ni durante la
+       confirmacion ni en la pantalla que llega detras */
+    test("con reducir movimiento también se confirma, y tampoco se duplica",async app=>{
       const i0=await aLaSerie(app,{reducido:true});
       app.w.logSet();
-      /* sin la ventana de 300 ms el descanso entra en el acto */
-      expect(app.$("#guided .gbtn.rest")).toBeTruthy();
+      expect(app.texto("#guided .gbtn.go")).toBe("Serie registrada");
+      expect(app.$("#guided .gbtn.rest")).toBe(null);
+      app.w.logSet();
+      expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
+      await descanso(app);
       app.w.logSet();
       expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
       expect(app.leer("rp_session").pr).toHaveLength(1);
@@ -271,10 +277,10 @@
       cierraConUna(app);});
     test("con reducir movimiento, el segundo toque no registra la serie del ejercicio siguiente",async app=>{
       const i0=await aLaSerie(app,{reducido:true,series:1}),sig=app.ev("steps["+(i0+1)+"].id");
-      app.$("#guided .gbtn.go").click();
-      /* sin confirmacion ni descanso, el ejercicio siguiente se pinta en el
-         acto y el segundo toque cae en su «Registrar serie» */
-      expect(app.ev("stepi")).toBe(i0+1);
+      app.$("#guided .gbtn.go").click();app.$("#guided .gbtn.go").click();
+      /* sin descanso detras, el segundo toque cae en el «Registrar serie» del
+         ejercicio siguiente en cuanto se pinta */
+      await app.hasta(()=>app.ev("stepi")===i0+1,3000,"el ejercicio siguiente");
       app.$("#guided .gbtn.go").click();
       expect(app.ev("stepi")).toBe(i0+1);
       expect(anotadas(app,sig)).toEqual([]);
@@ -289,21 +295,27 @@
       expect(deHoy(app,"press_banca_db")).toEqual([["60x8"]]);
       expect(deHoy(app,sig)).toHaveLength(1);
       app.reiniciarMemoria();});
-    /* el segundo toque tampoco cae en otro control de lo que se pinta en el
-       acto: Molestia (marcaba dolor y congelaba la progresion), Nota fija
-       (abria un prompt) o Saltar descanso */
+    /* el segundo toque tampoco cae en otro control de lo que se pinta detras:
+       Molestia (marcaba dolor y congelaba la progresion), Nota fija (abria un
+       prompt) o Saltar descanso */
     test("con reducir movimiento, el segundo toque no marca molestia ni abre la nota fija",async app=>{
       const i0=await aLaSerie(app,{reducido:true,series:1}),sig=app.ev("steps["+(i0+1)+"].id");
       const dolor=JSON.stringify(app.leer("rp_pain")),dialogos=app.w.__dialogos.length;
-      app.$("#guided .gbtn.go").click();
-      expect(app.ev("stepi")).toBe(i0+1);
-      const molestia=app.$$("#guided .exnote").find(b=>/Molestia/.test(b.textContent)),
-            nota=app.$$("#guided .exnote").find(b=>/Nota fija/.test(b.textContent));
-      expect(!!molestia&&!!nota).toBe(true);
-      molestia.click();nota.click();
+      /* el dedo sigue donde tocó: a cada momento se toca lo que haya ahi. En
+         los primeros 300 ms no hay nada que tocar: el boton no recibe toques
+         y la pantalla siguiente todavia no se ha pintado */
+      const b=app.$("#guided .gbtn.go"),r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+      b.click();
+      for(let i=0;i<4;i++){await app.espera(60);
+        const el=app.doc.elementFromPoint(x,y);expect(!!el).toBe(true);
+        expect(el.closest("button,summary,[onclick]")).toBe(null);el.click();
+        expect(app.ev("stepi")).toBe(i0);}
+      await app.hasta(()=>app.ev("stepi")===i0+1,3000,"el ejercicio siguiente");
+      const el=app.doc.elementFromPoint(x,y);expect(!!el).toBe(true);el.click();
       expect(JSON.stringify(app.leer("rp_pain"))).toBe(dolor);
       expect(app.w.__dialogos.length).toBe(dialogos);
       expect(app.ev("stepi")).toBe(i0+1);
+      expect(anotadas(app,sig)).toEqual([]);
       /* pasado el doble toque, los controles responden */
       await app.espera(350);
       app.$$("#guided .exnote").find(b=>/Molestia/.test(b.textContent)).click();
@@ -312,7 +324,7 @@
       app.reiniciarMemoria();});
     test("con reducir movimiento, el segundo toque no salta el descanso",async app=>{
       const i0=await aLaSerie(app,{reducido:true});
-      app.$("#guided .gbtn.go").click();
+      app.$("#guided .gbtn.go").click();await descanso(app);
       const b=app.$("#guided .gbtn.rest"),fin=app.ev("restEnds");
       expect(b).toBeTruthy();
       b.click();

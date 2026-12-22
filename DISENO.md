@@ -231,9 +231,9 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
 | `--dur-screen` | 220 ms | Cambio de pantalla |
 | `--dur-pop` | 240 ms | Lo que aparece: la serie registrada, el rebote del visto, el aviso flotante |
 | `--dur-sheet-in` | 240 ms | Una hoja que se abre |
-| `--dur-tick` | 250 ms | El paso de una cuenta atrás: lo que tarda en llegar el siguiente, para que el anillo no se pare entre uno y otro |
+| `--dur-tick` | 250 ms | El paso de una cuenta atrás: lo que tarda en llegar el siguiente, para que el anillo no se pare entre uno y otro; y su destello antes de llegar a cero |
 | `--dur-bar` | 350 ms | Barra de progreso |
-| `--dur-ring` | 450 ms | Anillo de avance, destello de la fila hecha y cada mitad del pulso del descanso |
+| `--dur-ring` | 450 ms | Anillo de avance, destello de la fila hecha y cada latido del final del descanso |
 
 | Curva | Para qué |
 |---|---|
@@ -264,10 +264,11 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
 
 **Una confirmación no abre una ventana.** «Registrar serie» se queda 300 ms como visto antes del
 descanso; mientras tanto el botón está deshabilitado y sin `pointer-events`, y `logSet` no admite
-otra serie del mismo paso ni dos a menos de 300 ms (`SERIE_MS`). Con `prefers-reduced-motion` no
-hay confirmación y la pantalla siguiente se pinta en el acto, bajo el mismo dedo: por eso la
-guardia no depende de la animación ni sus tiempos son tokens. Desde HU-25 el botón de la acción no
-cambia de sitio, así que el segundo toque de uno doble cae siempre en el de la pantalla siguiente: ese
+otra serie del mismo paso ni dos a menos de 300 ms (`SERIE_MS`). Un segundo toque ni duplica ni
+adelanta: ganaría como mucho dos décimas y pondría la pantalla siguiente debajo de un dedo que todavía
+toca. Con `prefers-reduced-motion` se confirma igual y durante lo mismo, con el botón quieto: lo que
+molesta es el movimiento, no saber que quedó guardada. La guardia no depende de la animación, y por eso
+sus tiempos no son tokens. Desde HU-25 el botón de la acción no cambia de sitio, así que el segundo toque de uno doble cae siempre en el de la pantalla siguiente: ese
 botón no oye nada hasta 700 ms después de tocarlo (`DOBLE_MS`) ni en los 530 ms siguientes a pintarse
 solo (`QUIETO_MS`).
 
@@ -618,7 +619,8 @@ Lo que se celebra, y cuánto dura. Nada pasa de medio segundo.
 
 | Cuándo | Qué se ve |
 |---|---|
-| Registras una serie | La línea entra con un gesto de 240 ms y avanza el contador |
+| Registras una serie | El botón dice «Serie registrada» y, a la vez, la línea entra en su sitio con un gesto de 240 ms. Después avanza el contador |
+| Se acaba el descanso | El anillo late cinco veces en los últimos segundos y para; al llegar a cero destella una vez, y la serie entra sin esperarlo |
 | Completas un ejercicio | El visto rebota, la fila destella casi medio segundo, encoge, y el anillo avanza |
 | Bates un récord | La propia serie se pinta en ámbar con el trofeo y qué superaste. Si además es nuevo máximo de 1RM estimado, aviso flotante con el ejercicio y la marca |
 | Terminas la rutina | Ilustración que se dibuja sola, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
@@ -683,6 +685,18 @@ los tokens de `:root`, de `Mov` y de `VIB`, y las historias siguientes parten de
     desde el toque siguiente, sin nada que escuchar.
   - **`run.py` corre la suite dos veces**, la segunda con menos movimiento (`--solo-normal` y
     `--solo-reducido` para una sola). En la CI van a la vez, en dos trabajos.
+
+**Registrar se ve, y el descanso avisa sin insistir** (HU-71). El doble toque ya no duplicaba; faltaba
+que la confirmación enseñara la serie y que el final del descanso se notara sin ser un parpadeo sin fin.
+  - **La línea entra al tocar, no al volver del descanso.** El gesto estaba en la hoja de estilos y no lo
+    usaba nadie. Se añade solo la línea nueva —o la corregida, en su sitio—, sin repintar las demás.
+  - **El segundo toque no adelanta el paso**, que es lo que pedía la historia. Chocaba con la protección de
+    HU-25 (no tocar sin querer la pantalla siguiente), y entre ahorrar dos décimas y saltarse un descanso
+    ganó la protección. El paso llega solo a los 300 ms.
+  - **Con menos movimiento también se confirma.** Antes el descanso entraba en el acto y la única señal era
+    la vibración, que en iOS no existe. Ahora «Serie registrada» se queda los mismos 300 ms, sin encoger.
+  - **Cinco latidos y un destello.** El anillo latía sin fin; ahora va y vuelve cinco veces, para, y destella
+    en el último paso de la cuenta, que acaba justo en cero: así el destello no retrasa nada.
 
 ### Cerrado en v42
 
