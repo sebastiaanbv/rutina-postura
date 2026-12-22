@@ -149,6 +149,18 @@
   });
 
   const Q="salud_equilibrio",EQ="equilibrio_unipodal",CUELLO="cuello_rostro";
+  /* HU-93: lo que pide el criterio de entrenador. Los sostenes no registran
+     series, asi que no suman en Progreso (HU-46) */
+  escenario("Casa · equilibrio las tres veces, y lo que cuenta en Progreso",F.madre,()=>{
+    test("las tres rutinas de Casa llevan equilibrio, con su porqué, al acabar de calentar y sin pasar de 30 minutos",app=>{
+      app.sembrar(F.vacio());app.reiniciarMemoria();const R=app.ev("ROUTINES");["salud_fuerza_a","salud_fuerza_b",Q].forEach(k=>{
+        const r=R[k],i=r.list.indexOf(EQ);expect([k,i===r.warm.length,!!r.why[EQ],app.w.estMinutes(k)<=30]).toEqual([k,true,true,true]);});});
+    test("ningún ejercicio de fuerza del programa ni de sus cambios se queda sin músculo en Progreso",app=>{
+      const R=app.ev("ROUTINES"),E=app.ev("EX"),M=app.ev("MUSC"),faltan={};
+      ["gym_empuje","gym_tiron","gym_pierna","salud_fuerza_a","salud_fuerza_b",Q].forEach(k=>{const r=R[k];
+        r.list.concat([].concat.apply([],Object.values(r.swaps||{})),r.extras||[]).forEach(id=>{if(E[id].load&&E[id].type.indexOf("hold")<0&&(r.warm||[]).indexOf(id)<0&&!M[id])faltan[id]=1;});});
+      expect(Object.keys(faltan)).toEqual([]);});
+  });
   const holds=(app,id)=>(app.leer("rp_holds")||{})[id];
   const inicia=app=>{app.calma();app.$("#startT").click();expect(app.ev("tId")).not.toBe(null);};
   /* quedan ms de cuenta */

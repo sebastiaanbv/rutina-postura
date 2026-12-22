@@ -1309,7 +1309,7 @@
       }finally{libera();}
       expect(app.foto().rp_session).toBe(sesion);
       app.w.finish();
-      expect(app.texto("#guided .done .mut")).toBe("Guardada · 1 de 12 ejercicios");
+      expect(app.texto("#guided .done .mut")).toBe("Guardada · 1 de 13 ejercicios");
       const l=app.leer("rp_logs").sentadilla_silla.slice(-1)[0];
       expect(l.date).toBe(app.w.today());expect(l.sets.length).toBe(1);
       expect(app.foto().rp_session).toBe(sesion);
