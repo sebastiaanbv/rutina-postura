@@ -139,6 +139,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
        (#0f9d76 contra #0c8163). Ahora los dos salen del primario. */
     --sh-raised:0 8px 20px -6px rgba(37,99,235,.42);
     --sh-focus:0 0 0 3px rgba(37,99,235,.30);
+    /* --- movimiento (HU-70, DISENO 7): ninguna duracion ni curva se escribe
+           fuera de aqui, salvo el ritmo de la figura (--fdur). --dur-tick es
+           el paso de las cuentas atras (el setInterval de 250 ms): el anillo
+           llega a cada valor justo cuando sale el siguiente --- */
+    --dur-tap:150ms; --dur-pop:240ms; --dur-screen:220ms; --dur-sheet-in:240ms; --dur-sheet-out:180ms;
+    --dur-bar:350ms; --dur-ring:450ms; --dur-tick:250ms;
+    /* std: lo que cambia sin entrar ni salir. enter: lo que entra, frena al
+       llegar. exit: lo que sale, acelera. spring rebota: solo en scale y translate */
+    --ease-std:cubic-bezier(.2,0,0,1); --ease-enter:cubic-bezier(.05,.7,.1,1);
+    --ease-exit:cubic-bezier(.3,0,.8,.15); --ease-spring:cubic-bezier(.2,1.4,.4,1);
   }
   :root[data-theme="dark"]{
     --bg:#0a1020; --bg2:#0e1626; --card:#141d2e; --card2:#1b263a; --sunk:#101827;
@@ -188,12 +198,18 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     :root{--fk:.9412}
   }
   .app{padding:0 0 calc(92px + env(safe-area-inset-bottom))}
-  .view{display:none;animation:fade .22s ease} .view.active{display:block}
+  .view{display:none;animation:fade var(--dur-screen) var(--ease-enter)} .view.active{display:block}
   @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){
     .view{animation:none}
-    /* sin animation-duration, las celebraciones se colarian igual */
-    *{transition-duration:.01ms !important;animation-duration:.01ms !important;
+    /* sin animation-duration, las celebraciones se colarian igual; sin los
+       pseudo-elementos seguia girando la flecha de «Cómo se hace». Es 0s y no
+       .01ms (HU-70): transition-property vale all de serie, asi que con .01ms
+       CUALQUIER cambio de estilo de cualquier elemento era una transicion, y
+       lo que se mide en el mismo turno (donde cabe el aviso de Deshacer) salia
+       con el tamano de antes. Con 0s no hay transitionend: nada lo espera */
+    *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;
+      animation-duration:0s !important;animation-delay:0s !important;
       animation-iteration-count:1 !important}}
   h1{font-size:var(--t-xl);margin:0;font-weight:var(--w-bold);letter-spacing:-.8px}
   .mut{color:var(--mut)}
@@ -418,8 +434,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* barra de sobrecarga: la franja marca lo esperable, no el 100% */
   .ovbar{position:relative;height:8px;border-radius:var(--r-pill);background:var(--sunk);
     margin-top:9px;overflow:hidden}
-  .ovbar i{display:block;height:100%;border-radius:var(--r-pill);background:var(--primary);
-    transition:width .35s ease}
+  .ovbar i{display:block;height:100%;border-radius:var(--r-pill);background:var(--primary)}
+  /* las barras se llenan con scaleX (--p, de 0 a 1) y no con width: mover el
+     ancho recalcula la pagina entera en cada fotograma */
+  .ovbar i,.pbar>i{transform:scaleX(var(--p,0));transform-origin:left;
+    transition:transform var(--dur-bar) var(--ease-std)}
   .ovbar u{position:absolute;top:0;height:100%;border-left:1px dashed var(--line2);
     border-right:1px dashed var(--line2);text-decoration:none}
   .streak .rt{margin-left:auto;font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-med);text-align:right;line-height:1.35}
@@ -508,9 +527,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   @keyframes ckpop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
   @keyframes flash{from{background:var(--primary-tint)}to{background:transparent}}
   @keyframes drawring{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:var(--fin,0)}}
-  .setline.pop{animation:pop .24s ease-out}
-  .ex.checked .exck .ic{animation:ckpop .32s cubic-bezier(.2,1.4,.4,1)}
-  .ex.justdone{animation:flash .6s ease-out}
+  .setline.pop{animation:pop var(--dur-pop) var(--ease-enter)}
+  .ex.checked .exck .ic{animation:ckpop var(--dur-pop) var(--ease-spring)}
+  .ex.justdone{animation:flash var(--dur-ring) linear}
   .setline.pr{background:var(--energy-tint);border-color:var(--energy);flex-wrap:wrap;row-gap:2px}
   .setline.pr .n{color:var(--energy-ink)}
   /* que se supero va en su propia linea, bajo el valor: a 360 px no cabe al
@@ -530,7 +549,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     transform:translateY(16px);background:var(--hero);color:var(--hero-tx);
     border-radius:var(--r-pill);padding:12px 20px;font-size:var(--t-sm);font-weight:var(--w-semi);
     z-index:70;display:flex;align-items:center;gap:9px;max-width:86vw;opacity:0;pointer-events:none;
-    box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:opacity .25s,transform .25s}
+    box-shadow:0 10px 30px -10px rgba(0,0,0,.5);
+    transition:opacity var(--dur-pop) var(--ease-enter),transform var(--dur-pop) var(--ease-enter)}
   /* a la vista, el aviso entero recibe los toques: si no, tocar su texto o
      su icono activaba el control que tapa sin que se viera (v36, HU-54) */
   .toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
@@ -605,7 +625,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ic.solid{fill:currentColor;stroke:none}
   /* el visto se dibuja siempre y lo enseña el CSS: asi el estado vive en
      una clase y no en el texto del elemento */
-  .exck .ic{width:15px;height:15px;opacity:0;transform:scale(.5);transition:opacity .15s,transform .18s}
+  .exck .ic{width:15px;height:15px;opacity:0;transform:scale(.5);
+    transition:opacity var(--dur-tap) var(--ease-std),transform var(--dur-tap) var(--ease-std)}
   .ex.checked .exck .ic{opacity:1;transform:none}
 
   /* ========================== navegación ========================== */
@@ -614,8 +635,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:30}
   .nav.hide{display:none}
   .nav .tab{flex:1;text-align:center;color:var(--mut);font-size:var(--t-2xs);
-    font-weight:var(--w-semi);padding:7px 2px;border-radius:var(--r-sm);margin:0 3px;
-    transition:background .15s,color .15s}
+    font-weight:var(--w-semi);padding:7px 2px;border-radius:var(--r-sm);margin:0 3px}
   /* a 320 px con la letra al 200 % las cuatro no caben con sus margenes, y la
      barra ensanchaba la pagina: las hojas se cortaban por la derecha. El titulo
      de la pantalla (.bar .ttl) baja un paso por lo mismo */
@@ -686,7 +706,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .stat.b2,.stat.b3{background:var(--card)}
 
   .rcard{margin:0 var(--gut) var(--s2);padding:14px;display:flex;gap:13px;
-    align-items:center;cursor:pointer;transition:transform .15s;border-radius:var(--r-lg)}
+    align-items:center;cursor:pointer;transition:transform var(--dur-tap) var(--ease-std);border-radius:var(--r-lg)}
   .rcard:active{transform:scale(.99)}
   .rcard .em{width:48px;height:48px;border-radius:15px;display:flex;align-items:center;
     justify-content:center;font-size:var(--t-title);flex:0 0 auto;background:var(--primary-tint);color:var(--primary-ink)}
@@ -839,7 +859,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gtop{display:flex;align-items:center;gap:var(--s2);
     padding:calc(14px + env(safe-area-inset-top)) var(--gut) 6px}
   .pbar{flex:1;height:8px;background:var(--sunk);border-radius:var(--r-pill);overflow:hidden}
-  .pbar>i{display:block;height:100%;width:0;background:var(--primary);transition:width .35s}
+  .pbar>i{display:block;height:100%;background:var(--primary)}
   /* HU-65: el contador abre «Lo que queda»; zona de 44 px */
   /* HU-66: la X dice «Salir» con texto */
   .gsalir{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border-radius:var(--r-sm);
@@ -866,7 +886,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exinfo>summary::-webkit-details-marker{display:none}
   .exinfo>summary:after{content:"";margin-left:auto;width:8px;height:8px;
     border-right:2px solid var(--line2);border-bottom:2px solid var(--line2);
-    transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+    transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--dur-tap) var(--ease-std)}
   .exinfo[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}
   .exinfo-b{padding-bottom:var(--s2)}
   .exname{font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.9px;
@@ -995,8 +1015,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .figmov.dos.corre path:nth-child(3){animation-name:fgE}
   @keyframes fgD{0%{opacity:1}50%{opacity:0}100%{opacity:0}}
   @keyframes fgE{0%{opacity:0}50%{opacity:1}100%{opacity:1}}
-  /* la figura ejecuta el ejercicio: los dos fotogramas apilados y fundidos,
-     con meseta en cada extremo para que se lea la postura y no sea un parpadeo */
   /* --- micro-interaccion (v25) --- */
   /* el boton se convierte en visto antes de que entre el descanso, y en esos
      300 ms un segundo toque no lo atraviesa (v36: duplicaba la serie) */
@@ -1005,15 +1023,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gbtn.go.done{background:var(--primary2);transform:scale(.985);pointer-events:none;padding:var(--s2) var(--s3)}
   /* el descanso: pantalla propia, con el mismo anillo que el sosten */
   .stage.isrest{padding-top:var(--s5)}
-  .ring.rest #rarc{transition:stroke-dashoffset .25s linear}
+  .ring.rest #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
   .ring.rest .val b{font-size:var(--t-mega);letter-spacing:-2px;color:var(--energy-ink)}
   .ring.rest.last .val b{color:var(--energy-strong)}
-  .ring.rest.last svg{animation:pulso 1s ease-in-out infinite}
-  @keyframes pulso{0%,100%{opacity:1}50%{opacity:.72}}
+  /* ida y vuelta: cada mitad dura un --dur-ring */
+  .ring.rest.last svg{animation:pulso var(--dur-ring) linear infinite alternate}
+  @keyframes pulso{to{opacity:.72}}
   .nextup{text-align:center;font-size:var(--t-sm);font-weight:var(--w-semi);
     color:var(--mut);margin:var(--s3) 0 var(--s1)}
   /* cada paso del guiado entra con un gesto corto en vez de aparecer de golpe */
-  .stage{animation:stageIn .18s ease-out}
+  .stage{animation:stageIn var(--dur-tap) var(--ease-enter)}
   @keyframes stageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   .videobox{margin:var(--s3) 0 2px;border-radius:var(--r-md);overflow:hidden;background:#000;display:none}
   .videobox.show{display:block}
@@ -1283,11 +1302,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .switch{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3)}
   .switch>div:first-child{flex:1 1 8em;min-width:0}
   .toggle{width:48px;height:28px;border-radius:var(--r-pill);background:var(--line2);
-    position:relative;cursor:pointer;flex:0 0 auto;transition:.2s}
+    position:relative;cursor:pointer;flex:0 0 auto}
   .toggle.on{background:var(--primary)}
   .toggle i{position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;
-    border-radius:50%;transition:.2s}
-  .toggle.on i{left:23px}
+    border-radius:50%;transition:transform var(--dur-tap) var(--ease-std)}
+  .toggle.on i{transform:translateX(20px)}
   /* un interruptor por grupo de rutinas: filas de 44 px para que no se pisen */
   .swfila{min-height:44px;flex-wrap:nowrap}
   .swfila span{flex:1 1 auto;min-width:0;font-size:var(--t-base);font-weight:var(--w-semi)}
@@ -2415,9 +2434,10 @@ function markPR(id,w,reps,i){const sv=sessActive(curRoutine)?loadSess():null;
   /* si no cabe, el aviso de "No cupo" no lo tapa el de record */
   if(!jset("rp_session",sv)){prSinGuardar[id]=1;avisoLleno();return;}
   const e=EX[id]||{},u=e.unit||"kg",marca=(w>0)?fmtC(w)+" "+u+" \u00d7 "+reps:reps+" reps";
-  /* nivel 1 no lanza aviso flotante: se ve en la propia serie y ya. Con
+  /* nivel 1 no lanza aviso flotante ni vibra distinto: se ve en la propia serie y ya. Con
      un aviso con boton a la vista (Deshacer, HU-54) tampoco el de nivel 2:
      lo cerraria y la serie borrada ya no se podria recuperar */
+  if(lvl>=2)Mov.vibra("record");
   if(lvl>=2&&!toastFin)toast(ic("trophy","sm")+" R\u00e9cord en "+esc(shortName(id))+": <b>"+marca+"</b>");}
 /* borrar o corregir una serie de hoy rehace los records de ese ejercicio:
    cada serie se vuelve a medir contra el historial y las anteriores. Sin
@@ -2468,12 +2488,26 @@ document.addEventListener("keydown",function(e){
   const t=e.target;if(!t||!t.matches)return;
   if(t.matches('[role="button"][tabindex],[role="checkbox"][tabindex],[role="switch"][tabindex]')){e.preventDefault();t.click();}});
 
+/* ---- HU-70: movimiento y vibracion ----
+   Mov.quieto: el telefono pide menos movimiento. Se pregunta cada vez, asi que
+   cambiarlo con la app abierta vale desde el toque siguiente. Mov.tras corre
+   fn cuando lo recien pintado ya esta en pantalla: poner antes el estado final
+   no dejaria punto de partida a la transicion. Mov.vibra: un patron por
+   significado (VIB), sincrono y sin fallar nunca. No se apaga con menos
+   movimiento, porque es lo que lo sustituye, ni es el unico aviso de nada: en
+   iOS no hace nada */
+const VIB={serie:15,record:[30,40,30],descanso:[120,60,120],fin:[40,60,80]};
+const Mov={
+  get quieto(){return matchMedia("(prefers-reduced-motion:reduce)").matches;},
+  tras(fn){requestAnimationFrame(()=>requestAnimationFrame(fn));},
+  vibra(t){try{if(navigator.vibrate)navigator.vibrate(VIB[t]);}catch(e){}}};
+
 /* audio + haptics */
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
   const t=actx.currentTime;[[880,t],[1175,t+.42]].forEach(([f,st])=>{const o=actx.createOscillator(),g=actx.createGain();
   o.connect(g);g.connect(actx.destination);o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,st);
   g.gain.exponentialRampToValueAtTime(.3,st+.02);g.gain.exponentialRampToValueAtTime(.0001,st+.34);o.start(st);o.stop(st+.36);});}catch(e){}
-  try{if(navigator.vibrate)navigator.vibrate([120,60,120]);}catch(e){}}
+  Mov.vibra("descanso");}
 function prime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}}
 let tickFn=null,tEnds=0,restEnds=0;
 /* tambien la confirmacion de 300 ms de logSet: salir, retroceder o saltar
@@ -3296,7 +3330,7 @@ function accionesEj(s){const k=curRoutine;
    por separado: cabecera, lista de ejercicios y barra de accion. */
 /* anillo de avance: el mismo motivo geometrico del temporizador */
 function ringSVG(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r,off=C*(1-Math.max(0,Math.min(1,pct)));
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset .45s ease"/></svg>`;}
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset var(--dur-ring) var(--ease-std)"/></svg>`;}
 function routineProgressHTML(k){const l=effList(k),n=hechosVista(k).length;
   return ringSVG(l.length?n/l.length:0,46)+`<b>${n}/${l.length}</b>`;}
 function routineHead(k,r){
@@ -4259,21 +4293,22 @@ function barraSorda(ms){barraT=performance.now()+ms;}
   else if(enBarra)barraSorda(DOBLE_MS);},true));
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   serieAbierta=false;serieT=performance.now();yaRegistro();
+  /* antes de apuntarla: si es record, markPR vibra despues y su patron la sustituye */
+  Mov.vibra("serie");
   const s=steps[stepi],rir=curRir;curRir=null;useSessionLog(curRoutine);
   const c=(corrige&&corrige.stepi===stepi&&(sessionLog[s.id]||[])[corrige.i]===corrige.rec)?corrige:null;corrige=null;trasCorregir=!!c;
   /* corrigiendo (HU-66), la serie se sustituye en su sitio, como al editarla,
      y conserva su hora: es la misma serie */
   if(c){const rec={w:s.load===true?curW:0,reps:curReps,t:sessionLog[s.id][c.i].t};if(rir!=null)rec.rir=rir;ponSerie(s.id,c.i,rec,true);}
   else apuntaSerie(s.id,s.load===true?curW:0,curReps,rir,stepi);
-  try{if(navigator.vibrate)navigator.vibrate(18);}catch(x){}
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
-     que habia pasado algo era una vibracion de 18 ms, que con el movil apoyado
+     que habia pasado algo era una vibracion corta, que con el movil apoyado
      en el banco no se nota. El boton se convierte en visto y solo entonces
      entra el descanso: 300 ms de confirmacion antes de cambiar de pantalla.
      Mientras confirma no acepta otro toque: deshabilitado y, por CSS, sin
      pointer-events. */
   const b=document.querySelector("#guided .gbtn.go");
-  if(b&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+  if(b&&!Mov.quieto){
     b.classList.add("done");b.disabled=true;b.innerHTML=ic("check","sm")+" Serie registrada";
     serieTO=setTimeout(()=>{serieTO=null;afterAction();},SERIE_MS);
   }else{pintadoT=serieT;afterAction();}}
@@ -4823,7 +4858,7 @@ function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
   const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(shortName(id))}</span><span class="v">${metaOf(EX[id],doseHoy(k,id))}</span></div>`).join("");
   /* con su Salir: sin barra, solo el atras del sistema salia sin elegir, y
      una app instalada en iOS no lo tiene */
-  $("guided").innerHTML=`<div class="gtop"><div class="pbar"><i style="width:100%"></i></div><button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
+  $("guided").innerHTML=`<div class="gtop"><div class="pbar"><i style="--p:1"></i></div><button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
     <h2 tabindex="-1">${p.length===1?"Te falta 1 ejercicio":"Te faltan "+p.length+" ejercicios"}</h2>
     <p class="mut">Llegaste al final sin hacer ${plural(p.length,"este","estos")}. Si terminas así, se guarda lo que hiciste.</p>
     <div class="finlist">${filas}</div>
@@ -4941,7 +4976,7 @@ function reanclar(prev){const w=curW,r=curReps;
 function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi/steps.length*100);
   const conFicha=(opt.info!==false);
   return `<div class="gtop"><div class="icbtn" onclick="guidedBack()" role="button" tabindex="0" aria-label="Paso anterior">${ic("left")}</div>
-    <div class="pbar"><i style="width:${prog}%"></i></div>
+    <div class="pbar"><i style="--p:${prog/100}"></i></div>
     <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button><button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
     ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu sesión se guarda sola · la flecha vuelve un paso</div>`:""}
     <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><div class="exname">${esc(s.name)}</div>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
@@ -5113,7 +5148,7 @@ function doneHero(f){const r=44,C=(2*Math.PI*r).toFixed(1),fin=(f!=null&&f<1)?(C
     <circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/>
     <circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--primary)" stroke-width="7" stroke-linecap="round"
       stroke-dasharray="${C}" stroke-dashoffset="${fin}" transform="rotate(-90 52 52)"
-      style="animation:drawring .75s ease-out"/>
+      style="animation:drawring var(--dur-ring) var(--ease-enter)"/>
     <path d="M34 53l12 12 24-26" fill="none" stroke="var(--primary)" stroke-width="7"
       stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
 function finish(){clearTimer();toastFuera();
@@ -6274,7 +6309,7 @@ function irA(v,id,foco){const otra=!$(v).classList.contains("active");
 /* nearest: lo que ya se ve entero no se mueve, y lo que no cabe se ve desde
    arriba. El margen con la barra de abajo va en el CSS (scroll-margin) */
 function aLaVista(el,seco){if(el)el.scrollIntoView({block:"nearest",
-  behavior:seco||matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});}
+  behavior:seco||Mov.quieto?"auto":"smooth"});}
 /* volver al guiado sin perder la sesion (recarga o avance del historial) */
 function resumeGuided(k){curRoutine=k;const sess=loadSess();
   joinSessionLog(k,sess);
@@ -7161,7 +7196,7 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs),
   b+='<div class="chartcard">'+explica("sobrecarga");
   b+='<div class="cthead"><div class="ct">Progresaste en '+ov.prog+' de '+ov.total+'</div>'
     +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+'%</span></div>';
-  b+='<div class="ovbar"><i style="width:'+Math.min(100,ov.pct)+'%"></i>'
+  b+='<div class="ovbar"><i style="--p:'+Math.min(100,ov.pct)/100+'"></i>'
     +'<u style="left:40%;width:20%"></u></div>';
   b+='<div class="cs" style="margin-top:7px">'+(ov.pct>=40&&ov.pct<=70
     ?'Ritmo normal. La franja marcada es lo esperable en un intermedio.'

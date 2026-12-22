@@ -276,6 +276,9 @@
     res.errores_sueltos=G.__erroresApp.filter(e=>!e.visto).map(e=>e.tipo+": "+e.msg.split("\n")[0]);
     res.terminado=true;res.duracion_ms=Math.round(performance.now()-t0);publicar();}
 
-  G.Pruebas={escenario:escenario,test:test,expect:expect,app:app,correr:correr,espera:espera,hasta:hasta,tiempoReal:tiempoReal,conReloj:conReloj,desfaseReloj:desfaseReloj};
+  /* la pasada con menos movimiento (run.py, HU-70): el navegador va con
+     --force-prefers-reduced-motion y la URL lo dice */
+  const reducido=new URLSearchParams(location.search).get("reducido")==="1";
+  G.Pruebas={reducido:reducido,escenario:escenario,test:test,expect:expect,app:app,correr:correr,espera:espera,hasta:hasta,tiempoReal:tiempoReal,conReloj:conReloj,desfaseReloj:desfaseReloj};
   G.escenario=escenario;G.test=test;G.expect=expect;
 })(window);

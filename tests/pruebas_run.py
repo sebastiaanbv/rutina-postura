@@ -5,14 +5,17 @@ Uso, desde la raiz del repo:
     python tests/pruebas_run.py
 
 El resumen con el reloj virtual, el aviso al acercarse al presupuesto, la
-lista de lo que no llego a correr y que tras un tope real no se pruebe otro
-navegador. El navegador y el reloj son de mentira: tarda menos de un segundo.
+lista de lo que no llego a correr, que tras un tope real no se pruebe otro
+navegador y las dos pasadas (normal y con menos movimiento). El navegador y el
+reloj son de mentira: tarda unos segundos.
 """
 import contextlib
 import io
+import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 import warnings
 from pathlib import Path
@@ -157,6 +160,77 @@ class Navegadores(unittest.TestCase):
         flujo = (run.RAIZ / ".github" / "workflows" / "pruebas.yml").read_text(encoding="utf-8")
         minutos = int(re.search(r"timeout-minutes:\s*(\d+)", flujo).group(1))
         self.assertLess(run.TIEMPO_REAL_S, minutos * 60)
+        # ese tope es el de una pasada: la CI corre las dos, cada una en su trabajo
+        self.assertEqual(sorted(re.findall(r"pasada:\s*(--solo-\w+)", flujo)), ["--solo-normal", "--solo-reducido"])
+        self.assertRegex(flujo, r"tests/run\.py .*\$\{\{ matrix\.pasada \}\}")
+
+
+class Pasadas(unittest.TestCase):
+    """main() con un navegador de mentira que devuelve resultados: la suite va
+    dos veces, la segunda con --force-prefers-reduced-motion (HU-70)."""
+
+    def setUp(self):
+        warnings.simplefilter("ignore", ResourceWarning)
+
+    def corre(self, *opciones, roja=None):
+        """roja: "normal" o "reducida", la pasada con una prueba que falla."""
+        cmds = []
+
+        def falso(cmd, **kw):
+            cmds.append(cmd)
+            cual = "reducida" if "--force-prefers-reduced-motion" in cmd else "normal"
+            res = {"terminado": True, "reloj_ms": 1000, "total": 1, "plan": ["A › " + cual],
+                   "pruebas": [prueba("A", cual, "falla" if cual == roja else "ok")]}
+            dom = '<script type="application/json" id="results">%s</script>' % json.dumps(res)
+            return subprocess.CompletedProcess(cmd, 0, dom.encode("utf-8"), b"")
+
+        guarda = (run.subprocess.run, run.navegadores, sys.argv)
+        run.subprocess.run, run.navegadores, sys.argv = falso, lambda: ["nav"], ["run.py"] + list(opciones)
+        salida = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(salida):
+                codigo = run.main()
+        finally:
+            run.subprocess.run, run.navegadores, sys.argv = guarda
+        return codigo, cmds, salida.getvalue()
+
+    def reducidas(self, cmds):
+        """Por navegador abierto: si va reducido. La opcion y la URL dicen lo mismo."""
+        for c in cmds:
+            self.assertEqual("--force-prefers-reduced-motion" in c, "reducido=1" in c[-1], c)
+        return ["reducido=1" in c[-1] for c in cmds]
+
+    def test_la_suite_va_dos_veces_y_la_segunda_con_menos_movimiento(self):
+        codigo, cmds, txt = self.corre()
+        self.assertEqual(codigo, 0, txt)
+        self.assertEqual(self.reducidas(cmds), [False, True])
+        self.assertIn("normal: 1 pruebas, 0 fallan · con menos movimiento: 1 pruebas, 0 fallan", txt)
+
+    def test_las_dos_con_el_mismo_filtro_y_las_mismas_partes(self):
+        _, cmds, _ = self.corre("--filtro", "a b", "--partes", "2")
+        self.assertEqual(self.reducidas(cmds), [False, False, True, True])
+        for i in (0, 2):
+            self.assertEqual(sorted(re.search(r"parte=(\d/\d)", c[-1]).group(1) for c in cmds[i:i + 2]), ["1/2", "2/2"])
+        self.assertTrue(all("filtro=a%20b" in c[-1] for c in cmds))
+
+    def test_se_puede_correr_solo_una(self):
+        for opcion, esperado in (("--solo-normal", [False]), ("--solo-reducido", [True])):
+            codigo, cmds, txt = self.corre(opcion)
+            self.assertEqual((codigo, self.reducidas(cmds)), (0, esperado))
+            self.assertNotIn("Las dos pasadas", txt)
+
+    def test_una_pasada_en_rojo_no_da_verde_ni_esconde_la_otra(self):
+        for roja in ("normal", "reducida"):
+            codigo, cmds, txt = self.corre(roja=roja)
+            self.assertEqual(codigo, 1)
+            self.assertEqual(len(cmds), 2)
+            self.assertEqual(txt.count("1 fallan (ROJO)"), 1)
+
+    def test_los_resultados_crudos_de_cada_pasada_van_en_su_archivo(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.corre("--json", str(Path(d) / "salida.json"))
+            leidos = {p.name: json.loads(p.read_text(encoding="utf-8"))["pruebas"][0]["nombre"] for p in Path(d).iterdir()}
+        self.assertEqual(leidos, {"salida.json": "normal", "salida.reducido.json": "reducida"})
 
 
 if __name__ == "__main__":
