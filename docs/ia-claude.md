@@ -99,7 +99,9 @@ equipo disponible y número de series no tienen uso en el dictado: se escriben c
 historia que proponga cambios de ejercicio o de series. Con ella vuelven también «No proponer»
 (la fila de Ajustes que elegía ejercicios a evitar) y el filtro de lo que tiene molestias
 repetidas, que se quitaron porque registrar lo ya hecho no debe impedirlo. Lo que alguien hubiera
-guardado en `rp_prefs.evitar` sigue en sus datos y en la copia: nada lo borra.
+guardado en `rp_prefs.evitar` sigue en sus datos y en la copia: nada lo borra. Desde HU-18 es parte
+de la lista «Ejercicios que no haces» (`rp_excluidos`): `noHaces()` lee las dos, y es lo que debe
+mirar quien proponga cambios.
 
 Para gastar los $100 con Opus 5.5 habría que usar el asistente unas **31 veces más** de lo previsto.
 Aun así, el gasto se limita por tres lados: un tope por llamada (tamaño máximo de respuesta), un
@@ -485,7 +487,8 @@ admite), y las molestias se anotan por ejercicio en `rp_pain`. La lista permitid
 2. De cada una: `effList(k)` (ya con cambios aplicados), los cambios declarados en
    `ROUTINES[k].swaps`, sus `extras` y lo agregado por la persona (`rp_extras`, incluidos los
    ejercicios propios no borrados de `rp_custom`).
-3. Menos los de `rp_prefs.evitar` (lista "No proponer" en Ajustes, nueva).
+3. Menos los de `noHaces()` («Ejercicios que no haces», HU-18: `rp_excluidos` y lo que hubiera en
+   `rp_prefs.evitar`).
 4. Menos los que tienen 2 o más molestias anotadas en los últimos 28 días (la misma regla que ya usa
    `todayTarget` para decir "plantéate cambiarlo por otro").
 

@@ -176,7 +176,11 @@
     /* deja la memoria de la app como recien arrancada sin recargar. Tambien
        el candado de "Registrar serie" (HU-78): sin esto, el primer toque tras
        reiniciar caia en los 300 ms de la serie de antes y no contaba */
-    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
+    /* como si la persona hubiera esperado a que el guiado vuelva a oir
+       (DOBLE_MS, HU-25): para las pruebas que registran series seguidas y no
+       tratan de toques repetidos. Las que si, esperan de verdad */
+    calma(){this.ev("barraT=pintadoT=-Infinity");},
+    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
     cargo(){const f=this.frame;return new Promise(r=>f.addEventListener("load",r,{once:true}));},
     /* extra: lo que se anade a la URL, p. ej. "#retomar" (con lo que sw.js
        abre la app al tocar el aviso de fin de descanso) */
@@ -190,12 +194,12 @@
       await hasta(()=>this.doc.readyState==="complete"&&typeof this.w.renderHome==="function",10000,"que la app arranque");
       this.sinGuardaAlEntrar();await espera(50);},
     /* entrar en el guiado no recibe toques 300 ms (el segundo de un toque
-       doble). Las pruebas que entran por codigo y no tocando un boton no son
+       doble; 700 en el boton fijo, HU-25). Las pruebas que entran por codigo y no tocando un boton no son
        un toque doble: para ellas se suelta. Con un toque (event en curso) la
        guarda queda como en la app */
     sinGuardaAlEntrar(){const w=this.w;if(w.__sinGuarda||typeof w.enterGuided!=="function")return;w.__sinGuarda=true;
       const entra=w.enterGuided,ev=c=>this.ev(c);
-      w.enterGuided=function(from){const r=entra(from);if(!w.event)ev("pintadoT=-Infinity");return r;};},
+      w.enterGuided=function(from){const r=entra(from);if(!w.event)ev("pintadoT=-Infinity;barraT=-Infinity");return r;};},
     destruir(){if(this.frame){try{this.ev("clearTimer()");}catch(e){}this.frame.remove();this.frame=null;}},
     /* corre fn con la app en otra zona horaria (y el reloj en ahora, si se da:
        "2026-11-04T12:30:00Z"); al terminar vuelve el Date de siempre */

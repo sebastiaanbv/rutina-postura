@@ -147,6 +147,26 @@
       app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
     }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
 
+  /* HU-18: la ficha abierta, la hoja con sus rutinas, la rutina con uno
+     sustituido y dos ocultos, la hoja de cambio con el original excluido y
+     Ajustes con la lista y con la oferta. Al acabar, los datos de antes */
+  async function excluidos(app,o,mira){
+    app.$("#guided .exinfo").open=true;expect(app.texto("#guided .exinfo")).toContain("No volver a proponer");await mira("Ficha del ejercicio");
+    app.w.openExcluir("elevaciones_laterales");expect(app.$$("#swapBody .finlist .setline").length).toBeGreaterThan(2);await mira("No volver a proponer","#swapov .ovcard");
+    app.$("#swapov").classList.remove("show");app.w.clearTimer();
+    const datos=app.foto(),R=app.ev("ROUTINES")[o.rutina],sin=JSON.parse(JSON.stringify(datos));["rp_session","rp_checks","rp_excluidos"].forEach(k=>{delete sin[k];});
+    app.reiniciarMemoria();app.sembrar({__crudo:sin});
+    const f=app.w.filasDe(o.rutina),cs=f.filter(x=>(R.swaps||{})[x.origin])[0],oc=f.filter(x=>app.ev("MUSC")[x.id]&&!(R.swaps||{})[x.origin]).slice(-2);
+    app.w.jset("rp_excluidos",Object.fromEntries([cs].concat(oc).map(x=>[x.id,{date:"2026-01-01",motivo:"gusto"}])));
+    app.w.openRoutine(o.rutina);app.$("#routine .ocultos").open=true;
+    expect([app.$$("#routine .expor").length,app.$$("#routine .ocufila").length]).toEqual([1,2]);await mira("Rutina, con excluidos");
+    app.w.openSwap(o.rutina,cs.origin);expect(app.texto("#swapBody")).toContain("entre los que no haces");await mira("Cambiar ejercicio, con el original excluido","#swapov .ovcard");
+    app.$("#swapov").classList.remove("show");
+    tab(app,"settings");expect(app.$$("#setNoHago .nohago").length).toBe(3);await mira("Ajustes, con ejercicios que no haces");
+    app.$("#setNoHago .nohago button").click();await mira("Aviso de vuelve a tus rutinas","#toast");
+    delete sin.rp_excluidos;sin.rp_history=JSON.stringify([{key:"gym_tiron",name:"Tirón",iso:"2026-01-05T12:00:00.000Z",date:"05/01/2026",time:"12:00"}]);
+    app.reiniciarMemoria();app.sembrar({__crudo:sin});app.w.renderSettings();expect(!!app.$("#ofertaVetos")).toBe(true);await mira("Ajustes, con la oferta");
+    app.reiniciarMemoria();app.sembrar({__crudo:datos});app.w.openRoutine(o.rutina);app.w.startRoutine(o.cargado);}
   async function recorrido(app,o){
     const p=[],mira=async(que,sel)=>{await app.espera(40);const r=sel?app.$(sel):app.$(".view.active");
       if(!r)throw new Error("no se ve "+que);revisar(app,r).forEach(x=>p.push(que+" · "+x));};
@@ -181,7 +201,7 @@
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await mira("Descanso");
       /* HU-66: la flecha en el descanso vuelve a esa serie, para corregirla */
       app.w.guidedBack();expect(!!app.$("#guided .last.corrige")).toBe(true);await mira("Guiado, corrigiendo con la flecha");
-      app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+      await app.espera(320);app.calma();app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       app.w.toast(app.w.ic("trophy","sm")+" Récord en Prensa inclinada: <b>142.5 kg × 12</b>");await mira("Aviso flotante","#toast");
       app.w.skipRest();await mira("Guiado, segunda serie");
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();
@@ -192,6 +212,7 @@
       app.w.openSwap(o.rutina,con);await mira("Cambiar ejercicio","#swapov .ovcard");
       app.w.pideCambio(o.rutina,app.w.origenDe(o.rutina,o.cargado),app.ev("Object.keys(EX).sort((a,b)=>EX[b].name.length-EX[a].name.length)[0]"));expect(app.texto("#swapBody")).toContain("ya hecha");await mira("Cambiar ejercicio, hoy o siempre","#swapov .ovcard");
       app.$("#swapov").classList.remove("show");
+      await excluidos(app,o,mira);
       /* HU-65: «Lo que queda» desde el contador, y descartar con su confirmacion */
       app.$("#guided .gcount").click();await mira("Lo que queda","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");
@@ -371,7 +392,7 @@
       /* el nombre sigue ahi para quien lo necesite: la hoja del plan lo dice entero */
       expect(app.texto("#weekCard .day .tag .tx")).toBe("Empuje");});
     /* El stepper del guiado, la pieza que se toca en cada serie. En cada
-       fila de steppers: los botones miden 42 px y van en la misma linea, y la
+       fila de steppers: los botones miden 48 px y van en la misma linea, y la
        cifra o esta encima de los dos o entre ellos con 4 px de aire a cada
        lado. Los steppers de una misma fila, igual los dos. Devuelve los
        problemas y si la cifra va encima. */
@@ -385,7 +406,7 @@
           let q=c.getBoundingClientRect();
           if(c.tagName==="B"){const rg=app.doc.createRange();rg.selectNodeContents(c);q=rg.getBoundingClientRect();}
           [a,b].forEach(x=>{
-            if(Math.abs(x.width-42)>.5||Math.abs(x.height-42)>.5)out.push(nom+": boton de "+x.width.toFixed(1)+"×"+x.height.toFixed(1)+" px");
+            if(Math.abs(x.width-48)>.5||Math.abs(x.height-48)>.5)out.push(nom+": boton de "+x.width.toFixed(1)+"×"+x.height.toFixed(1)+" px");
             if(x.left<s.left-.5||x.right>s.right+.5)out.push(nom+": boton fuera del stepper");});
           if(Math.abs(a.top-b.top)>1)out.push(nom+": − y + en lineas distintas");
           const arriba=q.bottom<=Math.min(a.top,b.top)+1;
@@ -405,7 +426,7 @@
     function forma(app){const caja=e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.width,b.height];},f=app.$("#guided .logrow");
       return [caja(f),...[...f.querySelectorAll(".stepper .row,.sq,.row>b,.numin")].map(caja),caja(app.$("#guided .gbtn.go"))];}
     const misma=(a,b)=>a.length===b.length&&a.every((x,i)=>x.every((v,j)=>Math.abs(v-b[i][j])<.5));
-    test("el stepper del peso: botones de 42 px y la cifra encima o con 4 px de aire, de 320 a 430 px y hasta el 130 %",async app=>{
+    test("el stepper del peso: botones de 48 px y la cifra encima o con 4 px de aire, de 320 a 430 px y hasta el 130 %",async app=>{
       /* una cifra de cada largo: bajo 10 kg ("7.5"), de 10 a 100 ("57.5") y
          desde 100 ("142.5"); y tambien mientras se escribe el peso o las
          reps: el campo ocupa el sitio de la cifra (entre - y + o encima, como
