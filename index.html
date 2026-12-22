@@ -1248,6 +1248,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .fzcard .hbig{font-size:var(--t-display);font-weight:var(--w-bold);letter-spacing:-1px;line-height:1.1;margin:0 0 4px}
   .fzcard .hsub{color:var(--mut);font-size:var(--t-sm);margin-top:4px;line-height:1.4}
   .fzcard .hverd{font-size:var(--t-sm);line-height:1.5;margin:var(--s2) 0;font-weight:var(--w-med)}
+  /* HU-39: el indice por zonas; las que no caben bajan de linea */
+  .fzonas{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2) var(--s4);margin-top:var(--s3)}
+  .fzonas div{display:flex;flex-direction:column;align-items:center;font-size:var(--t-sm);color:var(--mut)}
+  .fzonas b{font-size:var(--t-lg);line-height:1.2;color:var(--tx);font-variant-numeric:tabular-nums}
+  .heroP .fzonas div{color:var(--hero-mut)}
+  .heroP .fzonas b{color:var(--hero-tx)}
   /* la linea que explica un termino tecnico, justo bajo su titulo */
   .chartcard .expl{color:var(--mut);font-size:var(--t-sm);line-height:1.4;margin:0 2px var(--s2)}
   .heroP .delta{display:inline-block;margin-top:2px}
@@ -7076,9 +7082,10 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
       out.push({id:id,name:(EX[id]||{}).name||id,sesiones:mismas.length,m:m,mejor:mejor});});
   return out;}
 
-/* --- indice de fuerza (e1RM normalizado, base 100) --- */
-function strengthIdx(cut,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),vals=[];
-  Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id])return;
+/* --- indice de fuerza (e1RM normalizado, base 100) ---
+   zona: solo los ejercicios de esa zona de FUERZA_ZONAS (HU-39) */
+function strengthIdx(cut,LOGS,zona){const logs=LOGS||loadLogs(),warm=warmIds(),vals=[];
+  Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id]||zona&&zonaFuerza(id)!==zona)return;
     const recs=logs[id].filter(r=>!cut||r.date<=cut);if(recs.length<3)return;
     const pts=[];recs.forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{if((s.w||0)>0&&s.reps<=12){const v=e1rm(s.w,s.reps);if(v>best)best=v;}});
       if(best>0)pts.push({date:r.date,v:best});});
@@ -7089,6 +7096,22 @@ function strengthIdx(cut,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),vals=[
     if(last.date<ds(d21))return;
     vals.push(100*last.v/base);});
   return vals.length?{idx:vals.reduce((a,b)=>a+b,0)/vals.length,n:vals.length}:null;}
+/* HU-39: el mismo indice por zonas. Manda el musculo principal; el que no esta
+   en ninguna (antebrazo, core, lumbar) solo cuenta en la media */
+const FUERZA_ZONAS={empuje:["Empuje","El empuje",["pecho","triceps","delt_anterior","delt_lateral"]],
+  tiron:["Tirón","El tirón",["espalda","biceps","delt_posterior","trapecio_cuello"]],
+  pierna:["Pierna","La pierna",["cuadriceps","isquios","gluteo","gemelo","aductores"]]};
+/* con un solo ejercicio la zona seria ese ejercicio */
+const FUERZA_MIN_EJ=2;
+/* puntos por debajo de la media, hoy y tambien hace 28 dias, para decir que una
+   zona va por detras. Es una decision de diseno, no el dato de un estudio */
+const FUERZA_DETRAS=8;
+function zonaFuerza(id){const m=((ZONAS[id]||{}).p||[])[0];return Object.keys(FUERZA_ZONAS).find(z=>FUERZA_ZONAS[z][2].indexOf(m)>=0)||null;}
+/* {empuje: {idx, n} o null, …} hasta el dia cut */
+function fuerzaPorZona(cut,LOGS){const o={};Object.keys(FUERZA_ZONAS).forEach(z=>{const r=strengthIdx(cut,LOGS,z);o[z]=r&&r.n>=FUERZA_MIN_EJ?r:null;});return o;}
+/* la que mas atras va hoy, si ya iba asi hace 28 dias; o null */
+function zonaDetras(now,prev,zn,zp){const lejos=(m,r)=>!!m&&!!r&&m.idx-r.idx>=FUERZA_DETRAS-1e-9;
+  return Object.keys(FUERZA_ZONAS).filter(z=>lejos(now,zn[z])&&lejos(prev,zp[z])).sort((a,b)=>zn[a].idx-zn[b].idx)[0]||null;}
 function strengthSpark(LOGS){const out=[];for(let w=11;w>=0;w--){const r=strengthIdx(dOffset(w*7),LOGS);if(r)out.push(r.idx);}return out;}
 
 /* --- peso corporal --- */
@@ -7315,17 +7338,28 @@ function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.dat
 
 /* indice de fuerza: el hero en masa, una tarjeta en salud */
 function progFuerza(c){const now=strengthIdx(null,c.logs),prev=strengthIdx(dOffset(28),c.logs),spark=strengthSpark(c.logs);
+  const zn=fuerzaPorZona(null,c.logs),zp=fuerzaPorZona(dOffset(28),c.logs);
   let b=c.salud?'<div class="grouptitle">Índice de fuerza</div><div class="chartcard fzcard">':'<div class="heroP"><div class="hkick">Índice de fuerza</div>';
   if(now){const dlt=prev?Math.round(now.idx-prev.idx):0,n=Math.abs(dlt);
     b+='<div class="hbig">'+Math.round(now.idx)+'</div>';
     if(dlt)b+='<span class="delta '+(dlt>0?'up':'down')+'">'+(dlt>0?'↑ +':'↓ ')+n+' '+plural(n,"punto","puntos")+' en 4 semanas</span>';
-    b+='<div class="hsub">'+PROG_EXPLICA.fuerza+'</div><div class="hsub">Media de '+now.n+' '+plural(now.n,"ejercicio","ejercicios")+' con peso.</div>';
+    b+='<div class="hsub">'+PROG_EXPLICA.fuerza+'</div><div class="hsub">Media de '+now.n+' '+plural(now.n,"ejercicio","ejercicios")+' con peso.</div>'+zonasHTML(zn,zp);
     /* con una decima, como antes: fmtW ya pinta centesimas (HU-57) */
     if(spark.length>2)b+=chart(spark.map(v=>Math.round(v*10)/10),"pts",{fmt:fmtC});
-    b+='<div class="hverd">'+veredictoFuerza(now,prev,c.rate)+'</div>';
+    const z=zonaDetras(now,prev,zn,zp);
+    b+='<div class="hverd">'+veredictoFuerza(now,prev,c.rate)+(z?' '+FUERZA_ZONAS[z][1]+' va por detrás de la media, hoy y hace 4 semanas.':'')+'</div>';
   }else b+='<div class="hbig">—</div><div class="hsub">'+PROG_EXPLICA.fuerza+'</div>'
     +'<div class="hsub">Sale con 3 sesiones registradas de un mismo ejercicio con peso.</div>'+botonLlenar(c.salud?"":"today-go");
   return b+'</div>';}
+
+/* las tres cifras (HU-39). Si ninguna zona tiene bastante, no salen: el numero
+   grande ya es todo lo que hay */
+function zonasHTML(zn,zp){const l=Object.keys(FUERZA_ZONAS);if(!l.some(z=>zn[z]))return "";
+  const cambio=z=>{if(!zn[z]||!zp[z])return "";const d=Math.round(zn[z].idx-zp[z].idx);return d>0?"↑ +"+d:d<0?"↓ −"+-d:"igual";};
+  return '<div class="fzonas">'+l.map(z=>{const d=cambio(z);
+      return '<div><span>'+FUERZA_ZONAS[z][0]+'</span> <b>'+(zn[z]?Math.round(zn[z].idx):"—")+'</b>'+(d?' <span>'+d+'</span>':'')+'</div>';}).join("")+'</div>'
+    +'<div class="hsub">'+(l.some(z=>cambio(z))?'Con su cambio en 4 semanas. ':'')+'Las elevaciones laterales cuentan en empuje.'
+    +(l.every(z=>zn[z])?'':' Donde sale «—» hacen falta dos ejercicios con peso, con tres sesiones cada uno y alguna en las últimas tres semanas.')+'</div>';}
 
 /* indice de sobrecarga: la metrica que mide si de verdad estas
    progresando, no si hiciste mucho volumen. La banda objetivo va en 40-60%

@@ -1,6 +1,7 @@
 /* Pruebas del Sprint 11, «Lecturas que deciden»: por que esta cada ejercicio en
    la rutina (HU-35), del punto debil a sumar una serie (HU-36), tu
-   material (HU-37), y la ficha y los aparatos al agregar (HU-38). */
+   material (HU-37), la ficha y los aparatos al agregar (HU-38) y la
+   fuerza por zonas (HU-39). */
 (function(){
   const F=Fixtures;
   const FUERZA=["gym_empuje","gym_tiron","gym_pierna","salud_fuerza_a","salud_fuerza_b","salud_equilibrio"];
@@ -469,5 +470,72 @@
         expect(app.leer("rp_extras")[k]).toEqual(ex.concat(id));expect(app.w.effList(k)).toContain(id);
         expect(Object.keys(app.foto()).filter(c=>claves.indexOf(c)<0&&c!=="rp_extras")).toEqual([]);
         const guardado=app.leer("rp_extras");expect(await idaYVuelta(app)).toEqual([]);expect(app.leer("rp_extras")).toEqual(guardado);}});
+  });
+
+  /* ==== HU-39: el indice de fuerza por zonas ==== */
+  const ZONA={empuje:["pecho","triceps","delt_anterior","delt_lateral"],tiron:["espalda","biceps","delt_posterior","trapecio_cuello"],
+    pierna:["cuadriceps","isquios","gluteo","gemelo","aductores"]};
+  const conPeso=(app,z)=>{const EX=app.ev("EX"),Z=app.ev("ZONAS"),w=app.w.warmIds();
+    return Object.keys(EX).filter(id=>EX[id].load===true&&!w[id]&&!EX[id].custom&&ZONA[z].indexOf(Z[id].p[0])>=0);};
+  /* un ejercicio que hace 28 dias iba en a y hoy en b, contra 100 en sus dos primeras sesiones */
+  const va=(a,b)=>[[70,100],[63,100],[35,a],[2,b]].map(([d,v])=>({date:F.fecha(d),routine:"gym_empuje",sets:[{w:v/2,reps:8}]}));
+  /* {empuje:[[a,b],…]}: un ejercicio distinto por cada par */
+  const porZonas=(app,m)=>{const L={};Object.keys(m).forEach(z=>m[z].forEach((p,i)=>{L[conPeso(app,z)[i]]=va(p[0],p[1]);}));return L;};
+  const tarjeta=app=>app.$$("#progBody .heroP,#progBody .fzcard").find(x=>x.querySelector(".hbig"));
+  const fuerzaDe=(app,L,g,mas)=>{limpio(app,()=>Object.assign({rp_prefs:{goal:g||"masa"},rp_logs:L},mas||{}));app.w.renderProgress();return tarjeta(app);};
+  const cifras=el=>Array.from(el.querySelectorAll(".fzonas>div")).map(txt);
+  const detras=el=>(/La (\S+) va por detrás de la media, hoy y hace 4 semanas\./.exec(txt(el.querySelector(".hverd")))||[])[1]||null;
+
+  escenario("Lecturas · la fuerza por empuje, tirón y pierna (HU-39)",F.vacio,()=>{
+    test("cada zona es la media de los suyos, con su cambio en 4 semanas, y el número grande no cambia",app=>{
+      const L=porZonas(app,{empuje:[[104,110],[106,114]],tiron:[[108,104],[106,102]],pierna:[[100,99],[101,102],[102,102]]});
+      ["masa","salud"].forEach(g=>{const el=fuerzaDe(app,L,g);expect(cifras(el)).toEqual(["Empuje 112 ↑ +7","Tirón 103 ↓ −4","Pierna 101 igual"]);
+        expect(txt(el.querySelector(".hbig"))).toBe(String(Math.round((110+114+104+102+99+102+102)/7)));
+        expect(txt(el)).toContain("Media de 7 ejercicios con peso.");expect(txt(el)).toContain("Con su cambio en 4 semanas. Las elevaciones laterales cuentan en empuje.");
+        expect(txt(el)).not.toContain("Donde sale «—»");});});
+
+    test("con un solo ejercicio la zona es «—», y sin ninguna con dos no salen las tres cifras",app=>{
+      let el=fuerzaDe(app,porZonas(app,{empuje:[[104,110],[106,114]],tiron:[[108,104]]}));
+      expect(cifras(el)).toEqual(["Empuje 112 ↑ +7","Tirón —","Pierna —"]);expect(txt(el)).toContain("Donde sale «—» hacen falta dos ejercicios con peso");
+      el=fuerzaDe(app,porZonas(app,{empuje:[[104,110]],tiron:[[108,104]],pierna:[[100,99]]}));
+      expect(cifras(el)).toEqual([]);expect(txt(el)).toContain("Media de 3 ejercicios con peso.");expect(txt(el)).not.toContain("elevaciones laterales");
+      /* si hace 28 dias no llegaba a dos, hoy hay cifra y no se inventa el cambio */
+      const L=porZonas(app,{empuje:[[104,110],[106,114]]}),id=Object.keys(L)[1];L[id]=L[id].slice(1).map((r,i)=>Object.assign({},r,{date:F.fecha([30,10,2][i])}));
+      el=fuerzaDe(app,L);expect(cifras(el)[0]).toMatch(/^Empuje \d+$/);expect(txt(el)).not.toContain("Con su cambio");});
+
+    test("la zona que va por detrás se dice solo si lo está 8 puntos hoy y también hace 28 días",app=>{
+      /* las otras dos zonas van en 112 y pesan el doble: a pierna le quedan dos tercios de lo que le falta */
+      const caso=(p28,p0)=>detras(fuerzaDe(app,porZonas(app,{empuje:[[112,112],[112,112]],tiron:[[112,112],[112,112]],pierna:[[p28,p0],[p28,p0]]})));
+      expect(app.ev("FUERZA_DETRAS")).toBe(8);
+      expect(caso(100,100)).toBe("pierna");       /* 8 y 8, justos */
+      expect(caso(100.2,100)).toBe(null);         /* hace 28 dias, 7,9 */
+      expect(caso(100,100.2)).toBe(null);         /* hoy, 7,9 */
+      expect(caso(112,80)).toBe(null);            /* solo hoy: puede ser una mala semana */
+      expect(caso(80,112)).toBe(null);            /* ya se recupero */
+      /* con dos por detras, la que mas; y sin datos de hace 28 dias, ninguna */
+      const L=porZonas(app,{empuje:[[150,150],[150,150]],tiron:[[110,110],[110,110]],pierna:[[100,105],[100,105]]});expect(detras(fuerzaDe(app,L))).toBe("pierna");
+      Object.keys(L).forEach(id=>{L[id]=L[id].map((r,i)=>Object.assign({},r,{date:F.fecha([20,15,10,2][i])}));});expect(detras(fuerzaDe(app,L))).toBe(null);
+      /* la frase de siempre va delante, tal cual */
+      const el=fuerzaDe(app,porZonas(app,{empuje:[[112,112],[112,112]],tiron:[[112,112],[112,112]],pierna:[[100,100],[100,100]]}));
+      expect(txt(el.querySelector(".hverd"))).toBe(app.w.veredictoFuerza({idx:108},{idx:108},null,"masa")+" La pierna va por detrás de la media, hoy y hace 4 semanas.");});
+
+    test("cada músculo está en una sola zona, y las elevaciones laterales cuentan en empuje",app=>{
+      const Z=app.ev("FUERZA_ZONAS"),l=[].concat(...Object.keys(Z).map(z=>Z[z][2]));expect(l.length).toBe(new Set(l).size);
+      expect(Object.keys(Z)).toEqual(Object.keys(ZONA));Object.keys(ZONA).forEach(z=>expect(Z[z][2].slice().sort()).toEqual(ZONA[z].slice().sort()));
+      expect(app.w.zonaFuerza("elevaciones_laterales")).toBe("empuje");["no_existe","chin_tuck"].forEach(id=>expect(app.w.zonaFuerza(id)).toBe(null));});
+
+    test("con los datos de v35 el índice es el de siempre y Progreso no escribe nada; en Casa, sin el desglose",app=>{
+      [[F.dueno,3],[F.madre,0],[F.dosAnos,3]].forEach(([j,n])=>["masa","salud"].forEach(g=>{
+        limpio(app,()=>{const d=j();d.rp_prefs=Object.assign({},d.rp_prefs,{goal:g});return d;});
+        const antes=app.foto(),i=app.w.strengthIdx(null),z=["empuje","tiron","pierna"].map(x=>app.w.strengthIdx(null,undefined,x)).filter(Boolean);app.w.renderProgress();
+        const el=tarjeta(app);expect(txt(el.querySelector(".hbig"))).toBe(String(Math.round(i.idx)));expect(cifras(el)).toHaveLength(n);expect(txt(el)).not.toMatch(/undefined|NaN|null/);
+        /* las tres juntas dan la media: ninguno se pierde ni cuenta dos veces */
+        expect(z.reduce((a,x)=>a+x.n,0)).toBe(i.n);expect(z.reduce((a,x)=>a+x.idx*x.n,0)/i.n).toBeCloseTo(i.idx,6);
+        /* rp_weekgoal la escribe la app al pintarse, desde siempre */
+        const b=app.foto();expect(Object.keys(b).filter(k=>b[k]!==antes[k]&&k!=="rp_weekgoal")).toEqual([]);}));
+      /* uno propio sin musculo cuenta en la media y en ninguna zona */
+      const L=porZonas(app,{empuje:[[104,110],[106,114]]});L.u_x=va(100,100);
+      const el=fuerzaDe(app,L,"masa",{rp_custom:{u_x:{name:"Propio",type:"reps",sets:3,reps:8,rest:60,load:true,zona:"",eq:"",steps:[]}}});
+      expect(txt(el)).toContain("Media de 3 ejercicios con peso.");expect(cifras(el)).toEqual(["Empuje 112 ↑ +7","Tirón —","Pierna —"]);});
   });
 })();

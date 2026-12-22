@@ -757,6 +757,17 @@
       const r=app.w.strengthIdx(F.fecha(20));
       expect(r&&r.n).toBe(1);
       expect(app.w.strengthIdx(F.fecha(30))).toBe(null);});
+    test("strengthIdx: con una zona solo cuenta los ejercicios cuyo musculo principal es de ella",app=>{
+      const L=w=>[reg(20,"gym_empuje",[[30,8]]),reg(13,"gym_empuje",[[30,8]]),reg(6,"gym_empuje",[[w,8]])],
+        /* pecho, hombro lateral, espalda, cuadriceps */
+        R={press_banca_db:L(33),elevaciones_laterales:L(36),jalon_pecho:L(39),hack_squat:L(42)};
+      limpio(app,{rp_logs:R});
+      const v=z=>{const r=app.w.strengthIdx(null,undefined,z);return r&&[Math.round(r.idx*1e6)/1e6,r.n];};
+      expect([v("empuje"),v("tiron"),v("pierna")]).toEqual([[115,2],[130,1],[140,1]]);
+      expect(v()).toEqual([125,4]);expect(app.w.strengthIdx(null)).toEqual(app.w.strengthIdx(null,R));
+      expect(app.w.strengthIdx(null,R,"empuje")).toEqual(app.w.strengthIdx(null,undefined,"empuje"));
+      /* sin ninguno de la zona, nada: el press trabaja triceps, y manda el principal */
+      limpio(app,{rp_logs:{press_banca_db:R.press_banca_db}});expect([v("empuje"),v("tiron"),v("pierna")]).toEqual([[110,1],null,null]);});
   });
 
   /* ---------- la progresion con los telefonos tal como los dejo v35 ----------

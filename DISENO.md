@@ -391,6 +391,8 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 
 **Cada término técnico lleva una frase** de 12 palabras o menos bajo su título (`PROG_EXPLICA`): índice de fuerza, sobrecarga y estancado. En pantalla nunca se dice «radar», y el veredicto no manda a mirar algo que no se ve.
 
+**El índice de fuerza, por zonas** (HU-39). Bajo el número grande, tres cifras pequeñas, «Empuje 172 · Tirón 142 · Pierna 165», cada una con su cambio en 4 semanas. Es el mismo cálculo (`strengthIdx` con una zona de `FUERZA_ZONAS`) solo con los ejercicios cuyo **músculo principal** es de esa zona; el hombro lateral cuenta en empuje, y una línea lo dice. Una zona con menos de dos ejercicios (`FUERZA_MIN_EJ`) sale «—», y si ninguna llega no sale ninguna: es lo normal en Casa. El veredicto nombra la zona rezagada («La pierna va por detrás de la media, hoy y hace 4 semanas») solo si está 8 puntos o más por debajo (`FUERZA_DETRAS`) **las dos veces**: una mala semana no la señala. Los 8 puntos son una decisión de diseño, no el dato de un estudio.
+
 **Los récords son los de verdad**: la lista y la cifra del mes cuentan solo los de nivel 2 (`prReales`, §12). **Un vacío va en su tarjeta** (`tarjetaVacia`), con una frase y un botón que lleva a llenarlo: la rutina de fuerza que toca («Empezar la de hoy», o «Empezar Pierna» si hoy es descanso, toca postura o ya se hizo) o «Poner tu semana». «Tu historial» y «Postura y cuello» no salen en cero. Las cifras para leer van con `fmtC` (coma decimal); los campos siguen con `fmtW`, porque un `input` numérico solo entiende el punto. El pesaje se acepta entre 30 y 250 kg.
 
 **Cada ejercicio hecho tiene su ficha** (HU-30). «Tus ejercicios hechos» los lista del más reciente al más antiguo: su última marca (la mejor serie de la última sesión), la mini curva (`spark`), el cambio en 8 semanas y cuándo fue. Salen 6 y «Ver los N» enseña el resto ahí mismo. Tocar una fila, también en «Récords recientes» y en «Estancado», abre la ficha en la hoja `#planov`: las cifras, la curva de siempre (`exChart`), el mejor peso por cada número de repeticiones **registrado** (nada estimado), hasta 10 sesiones, la nota fija y las molestias de 28 días. En **masa** van primero el peso máximo y el 1RM, siempre llamado «estimado», en ámbar porque son récords (§2); en **salud**, primero las veces, y el 1RM al final, sin destacar. Lo que solo se marca con el visto dice «N veces», sin curva; un calentamiento (`warmIds`) no lleva récords ni tabla. **Solo lee**: no cambia ni excluye nada, y el consejo de «Estancado» dice dónde se cambia un ejercicio.
@@ -708,6 +710,12 @@ código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
   - Los botones de aparato van en varias líneas y no en una tira que se desliza: con letra grande no se
     vería que hay más. No se guarda nada.
   - De paso: si no cabía en el teléfono, la app decía «agregado a la rutina» sin haberlo agregado.
+
+**La fuerza por empuje, tirón y pierna** (HU-39). Un solo número diluye la zona que se queda atrás.
+  - **Un tercer argumento en `strengthIdx`**, no otro cálculo: el número grande no cambia. Lo que no es de
+    ninguna zona (antebrazo, core, uno propio sin músculo) sigue contando solo en la media.
+  - **Sin inventar el cambio**: si hace 28 días la zona no llegaba a dos ejercicios, sale la cifra sola.
+  - Con dos zonas por detrás se nombra la que más: es la que se puede trabajar primero.
 
 ### En curso: v43 · movimiento
 
