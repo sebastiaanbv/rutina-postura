@@ -4680,8 +4680,12 @@ function delSet(id,src,ri,si,n){
   if(x)ofrecerDeshacer({id:id,src:src,ri:ri,si:si,x:x,rec:rec,k:curRoutine,orden:orden,pr:pr},foco);
   /* se guarda despues del aviso, como en deshacerSerie: si no cabe, el de
      "No cupo" queda encima. La fila se pinta ya con los records rehechos */
+  /* con una menos se vuelve a la primera serie que falta, con lo que hay puesto:
+     desde la ultima, anotar otra cerraba el ejercicio con una de menos */
+  const j=src==="s"&&steps[stepi]&&steps[stepi].id===id?primeraQueFalta(stepi,steps,sessionLog):stepi,vuelve=j<stepi;
+  if(vuelve)stepi=j;
   if(src==="s"){touchSess();prRecalc(id);}
-  renderStep();
+  renderStep(vuelve);
   /* el aviso se coloco con la pagina de antes de borrar: sin la fila (y,
      si era la ultima, sin el ejercicio) lo de debajo sube, y el Deshacer
      podia quedar sobre el + de "Series". Se vuelve a colocar sobre la de ahora */
@@ -4733,7 +4737,10 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
      ejercicio devuelto, y la serie se pinta despues, ya con su marca */
   if(ids.length){touchSess();ids.forEach(prRecalc);prComoAntes(pila);}
   const s=steps[stepi],u0=pila[0];
-  if(inGuided()&&s&&document.querySelector("#guided .logrow")&&pila.some(u=>u.id===s.id))renderStep();
+  if(inGuided()&&s&&document.querySelector("#guided .logrow")&&pila.some(u=>u.id===s.id)){
+    /* y el paso, adonde estaba: lo devuelto ya no falta */
+    const j=corrige?stepi:pasoLibre(stepi,steps,sessionLog);if(j<steps.length&&steps[j].id===s.id)stepi=j;
+    renderStep();}
   if(foco){const l=$("sl_"+u0.id+"_"+u0.si),v=l&&l.querySelector(".v");if(v)v.focus();else enfocarGuiado();}}
 /* ==== fin [S2] ============================================================ */
 function persistSession(k,dateOverride,startedAt,dur){
@@ -4892,11 +4899,16 @@ const SERIE_MS=300,DOBLE_MS=700,QUIETO_MS=530;let serieAbierta=true,serieT=-Infi
    toque. Y cada toque que no cuenta lo alarga QUIETO_MS: quien toca tres veces,
    o insiste justo cuando se acaba el descanso, no apunta una serie hasta que
    para. Vale tambien para los botones del aviso de pendientes y del resumen,
-   que caen en el mismo punto: «Volver al inicio» cerraba el resumen */
-let barraT=-Infinity;
+   que caen en el mismo punto: «Volver al inicio» cerraba el resumen.
+   dolorT, lo mismo solo para «Molestia»: queda justo donde estaban «Saltar
+   ejercicio» y «Continuar», y un toque doble lento o uno triple anotaba un
+   dolor que cambia el peso de la proxima vez. El resto vuelve a oir a los
+   SERIE_MS de siempre */
+let barraT=-Infinity,dolorT=-Infinity;
 function barraSorda(ms){barraT=performance.now()+ms;}
 ["guided","swapov"].forEach(v=>$(v).addEventListener("click",e=>{const t=performance.now(),enBarra=e.target.closest(".gpie .gbtn,.done .gbtn,.donepie .gbtn");
-  if(t-pintadoT<SERIE_MS||enBarra&&t<barraT){e.stopPropagation();e.preventDefault();if(enBarra)barraT=Math.max(barraT,t+QUIETO_MS);}
+  if(t-pintadoT<SERIE_MS||enBarra&&t<barraT||t<dolorT&&e.target.closest('[onclick*="togglePain"]')){e.stopPropagation();e.preventDefault();
+    if(enBarra)barraT=Math.max(barraT,t+QUIETO_MS);else if(t<dolorT)dolorT=Math.max(dolorT,t+QUIETO_MS);}
   else if(enBarra)barraSorda(DOBLE_MS);},true));
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   serieAbierta=false;serieT=performance.now();yaRegistro();
@@ -5531,7 +5543,7 @@ function openQueda(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
 /* HU-66: lo que se pinta en el acto bajo el dedo no recibe toques durante
    SERIE_MS (la guarda de #guided): un toque doble caia en la pantalla nueva */
 /* ms: al irse el boton fijo que se toco («Iniciar»), lo de debajo aguanta DOBLE_MS */
-function bajoElDedo(ms){pintadoT=performance.now()+(ms?ms-SERIE_MS:0);}
+function bajoElDedo(ms){const t=performance.now();pintadoT=t+(ms?ms-SERIE_MS:0);dolorT=t+DOBLE_MS;}
 function quedaIr(id,sinHoja){const i=pasoDe(steps,id);bajoElDedo();if(!sinHoja)history.back();if(i<0)return;
   if(sessRepaso&&sessRepaso.indexOf(id)<0)sessRepaso=null;
   stepi=i;gInfoOpen=null;gVidOn=false;touchSess(stepi);renderStep();}
@@ -6367,7 +6379,8 @@ function doseHoy(k,id,LOGS){const d=dose(k,id);
   if(!(d.sets>1)||!conMolestia(id,LOGS))return d;
   const n=Number(campoSess(sesionDe(k),"dosis")[id]);
   d.siempre=d.sets;d.sets=n>=1?n:d.sets-1;return d;}
-function togglePain(id){const all=loadPain(),a=(all[id]||[]).slice(),i=a.indexOf(today());
+/* su propio boton no se mueve de sitio: quitarla no espera */
+function togglePain(id){dolorT=-Infinity;const all=loadPain(),a=(all[id]||[]).slice(),i=a.indexOf(today());
   if(i<0)a.push(today());else a.splice(i,1);if(a.length)all[id]=a.slice(-30);else delete all[id];
   jset("rp_pain",all);renderStep();}
 /* ---- series de aproximacion (v35; por musculo desde HU-23) ----

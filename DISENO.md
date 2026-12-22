@@ -720,6 +720,14 @@ por fuera; por dentro, una serie nula o un `rp_rem` sin horas dejaban Ajustes o 
     haber elegido. La lista vacía de verdad se respeta.
   - Con lo que escribe la app no cambia una coma: una copia buena, con todas las claves, va y vuelve idéntica.
 
+**Un toque de más no anota una molestia, y borrar no cierra el ejercicio.**
+  - **«Molestia» no oye durante `DOBLE_MS`** tras un toque que pintó algo bajo el dedo, y cada toque que no cuenta lo
+    alarga `QUIETO_MS` (`dolorT`). Queda donde estaban «Saltar ejercicio» y «Continuar», y un toque doble lento o uno
+    triple apuntaba un dolor que baja el peso de la próxima vez. Es solo para ella: el resto del guiado vuelve a oír
+    a los `SERIE_MS` de siempre, que es lo que nota quien va deprisa.
+  - **Al borrar una serie, el paso vuelve a la primera que falta**, con el peso y las repeticiones que había puestas.
+    Desde la última, anotar otra cerraba el ejercicio con una de menos. «Deshacer» devuelve también el paso.
+
 ### En curso: v45
 
 **Por qué está en tu rutina** (HU-35). El razonamiento del programa solo estaba en los comentarios del

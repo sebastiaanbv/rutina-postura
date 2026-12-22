@@ -1785,6 +1785,31 @@
       app.w.resumeGuided(K);
       expect(enPaso(app)).toEqual([PB,3]);
       app.w.clearTimer();app.reiniciarMemoria();});
+    test("borrar una serie estando en la última y anotar otra no cierra el ejercicio con una de menos",async app=>{
+      const total=app=>app.ev("steps").filter(x=>x.id===PB).length;
+      for(const quita of [1,2])for(const vuelve of [false,true]){
+        abre(app);const n=total(app);expect(n).toBeGreaterThan(2);anota(app,PB,n-1,20);app.w.startRoutine(PB);
+        expect(enPaso(app)).toEqual([PB,n]);
+        app.ev("curW=22.5;curReps=9");app.w.renderStep(true);await app.espera(350);app.calma();
+        for(let i=0;i<quita;i++)app.$("#sl_"+PB+"_0 .del").click();
+        /* el paso y lo que dice son los de la primera que falta; el peso y las reps puestas siguen */
+        expect(enPaso(app)).toEqual([PB,n-quita]);
+        expect(app.texto("#guided")).toContain("Serie "+(n-quita)+" de "+n);
+        expect([app.ev("curW"),app.ev("curReps")]).toEqual([22.5,9]);
+        if(vuelve){app.$("#toast .tact").click();expect(enPaso(app)).toEqual([PB,n]);await app.espera(650);}
+        for(let i=anotadas(app).length;i<n;i++){
+          expect(enPaso(app)).toEqual([PB,i+1]);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
+          /* entre ejercicios no hay descanso: la ultima pasa sola al siguiente */
+          if(i<n-1){await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso de la serie "+(i+1));app.w.skipRest();}}
+        await app.hasta(()=>app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
+        expect(anotadas(app)).toHaveLength(n);
+        app.w.toastFuera();app.w.clearTimer();app.reiniciarMemoria();}
+      /* corrigiendo una, borrar otra de detras y deshacer sigue corrigiendo la misma */
+      abre(app);anota(app,PB,3,20);app.w.startRoutine(PB);flecha(app).click();flecha(app).click();
+      expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
+      app.$("#sl_"+PB+"_2 .del").click();expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
+      app.$("#toast .tact").click();expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
+      app.w.toastFuera();app.w.clearTimer();app.reiniciarMemoria();});
     test("un toque doble al entrar en el guiado (Continuar, la fila o Empezar) no toca nada de la pantalla nueva",async app=>{
       const mal=[],estado=app=>JSON.stringify([app.leer("rp_session"),app.leer("rp_pain"),app.ev("stepi"),app.ev("serieTO")===null]);
       /* los que apuntan o cambian de paso; al primero que haga algo, basta */
@@ -2105,6 +2130,23 @@
           app.$("#guided .donepie .gbtn").click();await app.espera(ms);
           app.$('#nav .tab[data-v="progress"]').click();
           if(app.activa()!=="home")mal.push("Volver "+ms+": "+app.activa());await app.espera(620);}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
+    /* deudas: quien toca dos o tres veces no anota una molestia que no tiene */
+    test("un toque doble lento en «Saltar ejercicio» o «Dejar para después», o triple en «Continuar», no toca nada de lo que sale debajo",async app=>{
+      const mal=[],molestia=()=>app.$$("#guided .exnote").find(x=>/togglePain/.test(x.getAttribute("onclick"))),
+        estado=()=>JSON.stringify([app.leer("rp_pain"),app.ev("stepi"),app.$("#guided").textContent]);
+      try{for(const que of [".skip",'.exact[onclick*="guidedDejar"]'])for(const ms of [310,450,600]){
+          abre(app);const id=app.ev("steps[stepi].id");app.$("#guided "+que).click();expect(app.ev("steps[stepi].id")).not.toBe(id);
+          const a=estado();await app.espera(ms);molestia().click();if(estado()!==a)mal.push(que+" "+ms);
+          /* y uno mas, si se insiste */
+          await app.espera(450);molestia().click();if(estado()!==a)mal.push(que+" "+ms+", el tercero");}
+        for(const ms of [280,400,600]){
+          abre(app);fijo(app).click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();
+          app.reiniciarMemoria();app.w.openRoutine(K);app.$("#routCta .btn").click();expect(app.activa()).toBe("guided");const a=estado();
+          for(let j=2;j<5;j++){await app.espera(Math.min(ms,j>2?500:ms));molestia().click();if(estado()!==a)mal.push("Continuar "+ms+", toque "+j);}
+          /* cuando para, vuelve a oir */
+          await app.espera(560);molestia().click();if(estado()===a)mal.push("Continuar "+ms+": sigue sordo");}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
     test("un toque doble en la última serie no cierra el resumen ni contesta al aviso de pendientes",async app=>{

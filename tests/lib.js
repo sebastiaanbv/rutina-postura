@@ -184,12 +184,12 @@
     /* como si la persona hubiera esperado a que el guiado vuelva a oir
        (DOBLE_MS, HU-25): para las pruebas que registran series seguidas y no
        tratan de toques repetidos. Las que si, esperan de verdad */
-    calma(){this.ev("barraT=pintadoT=-Infinity");},
+    calma(){this.ev("barraT=pintadoT=dolorT=-Infinity");},
     /* como si la animacion en curso (la hoja que sube) ya hubiera acabado: para
        las pruebas que miden donde queda, en el mismo turno. Lo que no tiene
        fin se deja como esta */
     quieto(){this.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});},
-    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
+    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
     cargo(){const f=this.frame;return new Promise(r=>f.addEventListener("load",r,{once:true}));},
     /* extra: lo que se anade a la URL, p. ej. "#retomar" (con lo que sw.js
        abre la app al tocar el aviso de fin de descanso) */
@@ -208,7 +208,7 @@
        guarda queda como en la app */
     sinGuardaAlEntrar(){const w=this.w;if(w.__sinGuarda||typeof w.enterGuided!=="function")return;w.__sinGuarda=true;
       const entra=w.enterGuided,ev=c=>this.ev(c);
-      w.enterGuided=function(from){const r=entra(from);if(!w.event)ev("pintadoT=-Infinity;barraT=-Infinity");return r;};},
+      w.enterGuided=function(from){const r=entra(from);if(!w.event)ev("pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");return r;};},
     destruir(){if(this.frame){try{this.ev("clearTimer()");}catch(e){}this.frame.remove();this.frame=null;}},
     /* corre fn con la app en otra zona horaria (y el reloj en ahora, si se da:
        "2026-11-04T12:30:00Z"); al terminar vuelve el Date de siempre */
