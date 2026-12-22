@@ -3,6 +3,8 @@
    material (HU-37), la ficha y los aparatos al agregar (HU-38) y la
    fuerza por zonas (HU-39). */
 (function(){
+  /* lo que la rutina k tiene de mas sobre la de la app: agregados y propios */
+  const deMas=(app,k)=>{const f=app.ev("FABRICA")[k].list;return app.w.puestosFijos(k).filter(x=>f.indexOf(x.o)<0).map(x=>x.id);};
   const F=Fixtures;
   const FUERZA=["gym_empuje","gym_tiron","gym_pierna","salud_fuerza_a","salud_fuerza_b","salud_equilibrio"];
   const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
@@ -244,8 +246,8 @@
       expect(txt(debil(app))).toContain("Tu punto débil Tríceps");expect(txt(boton(app))).toBe("Agregar "+EX[X].name+" a Fuerza B");
       expect(R[K].extras).toContain(X);expect(app.w.effList(K)).not.toContain(X);
       oye(app);boton(app).click();if(boton(app))boton(app).click();
-      expect(app.leer("rp_extras")).toEqual({[K]:[X]});expect(app.leer("rp_doses")).toBe(null);expect(app.w.effList(K)).toContain(X);
-      oye(app);app.$("#toast .tact").click();expect(app.leer("rp_extras")).toBe(null);
+      expect(deMas(app,K)).toEqual([X]);expect(app.leer("rp_doses")).toBe(null);expect(app.w.effList(K)).toContain(X);
+      oye(app);app.$("#toast .tact").click();expect([app.leer("rp_extras"),app.leer("rp_rutinas"),deMas(app,K)]).toEqual([null,null,[]]);
       /* ningún músculo, con ningún plan de Casa o de gimnasio, sube series en salud */
       [plan("salud_fuerza_a",K),plan(EMP,TIR,"gym_pierna"),plan("next:casa")].forEach(p=>{limpio(app,()=>Object.assign(S(),{rp_plan:p}));
         Object.keys(app.ev("MUSCGOAL_SALUD")).forEach(m=>{const q=app.w.queSumar(m);if(!q)return;
@@ -261,7 +263,7 @@
       oye(app);app.calma();v.click();expect(app.leer("rp_doses")).toEqual({});expect(app.w.dose(EMP,EL).sets).toBe(n-1);app.reiniciarMemoria();
       limpio(app,{rp_prefs:{goal:"salud"},rp_plan:plan("salud_fuerza_b"),rp_logs:serie(8,"extension_triceps_db","salud_fuerza_b")});
       app.w.renderProgress();pulsa(app);expect(await idaYVuelta(app)).toEqual([]);
-      expect(app.leer("rp_extras")).toEqual({salud_fuerza_b:["extension_triceps_db"]});});
+      expect(deMas(app,"salud_fuerza_b")).toEqual(["extension_triceps_db"]);});
 
     test("sin plan el aviso se queda como estaba, sin botón; con los datos de v35 Progreso se pinta entero",app=>{
       [null,[],plan(),plan("rest","rest"),plan("no_existe")].forEach(p=>{limpio(app,()=>{const D=lateral()();if(p)D.rp_plan=p;else delete D.rp_plan;return D;});
@@ -461,7 +463,7 @@
       const rutina=()=>app.$("#routine").innerHTML.replace(/\bmz\d+/g,"mz");
       const semilla=()=>({rp_prefs:{goal:"masa"},rp_extras:{[K]:["press_frances"],gym_tiron:["encogimientos"]}});
       limpio(app,semilla);agregar(app,K);fila().click();await seCierra(app,"swapov");await app.espera(30);
-      const como=app.foto(),aviso=txt(app.$("#toast")),pinta=rutina();expect(app.leer("rp_extras")).toEqual({[K]:["press_frances",id],gym_tiron:["encogimientos"]});
+      const como=app.foto(),aviso=txt(app.$("#toast")),pinta=rutina();expect(deMas(app,K).sort()).toEqual([id,"press_frances"]);expect(app.leer("rp_extras")).toEqual({gym_tiron:["encogimientos"]});
       limpio(app,semilla);agregar(app,K);ver(app,id);const b=botonDe(app,"#planBody","Agregar a esta rutina");b.click();oye(app);b.click();
       await seCierra(app,"planov");await seCierra(app,"swapov");await app.espera(30);
       expect(app.foto()).toEqual(como);expect(txt(app.$("#toast"))).toBe(aviso);expect(rutina()).toBe(pinta);
@@ -475,9 +477,9 @@
     test("si no cupo, lo dice: ni la fila ni la ficha avisan de algo que no se agregó",async app=>{
       const K="gym_empuje",id="hack_squat",S=app.w.Storage.prototype,orig=S.setItem;
       for(const desde of ["fila","ficha"]){limpio(app,F.vacio);agregar(app,K);if(desde==="ficha")ver(app,id);
-        S.setItem=function(k,v){if(k==="rp_extras")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+        S.setItem=function(k,v){if(k==="rp_rutinas")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
         try{if(desde==="ficha")botonDe(app,"#planBody","Agregar a esta rutina").click();else app.$$("#addList .planopt")[0].click();await seCierra(app,"swapov");}finally{S.setItem=orig;}
-        expect({desde,t:txt(app.$("#toast"))}).toEqual({desde,t:"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."});expect(app.leer("rp_extras")).toBe(null);}});
+        expect({desde,t:txt(app.$("#toast"))}).toEqual({desde,t:"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."});expect([app.leer("rp_extras"),app.leer("rp_rutinas"),deMas(app,K)]).toEqual([null,null,[]]);}});
 
     test("«No volver a proponer» desde la ficha: se puede volver a la lista, y al confirmar deja de salir",async app=>{
       const K="gym_empuje",id="hack_squat";limpio(app,F.vacio);agregar(app,K);chip(app,"Máquina").click();const l=filas(app),antes=app.foto();
@@ -488,7 +490,7 @@
       /* el segundo toque de uno doble cae en una fila de la lista: no agrega */
       app.$$("#addList .planopt")[0].click();expect(app.foto()).toEqual(antes);app.ev("pintadoT=-Infinity");
       await quita();botonDe(app,"#swapBody","No volver a proponer").click();await seCierra(app,"swapov");await app.espera(30);
-      expect(Object.keys(app.leer("rp_excluidos"))).toEqual([id]);expect(app.leer("rp_extras")).toBe(null);
+      expect(Object.keys(app.leer("rp_excluidos"))).toEqual([id]);expect([app.leer("rp_extras"),app.leer("rp_rutinas")]).toEqual([null,null]);
       agregar(app,K);expect(filas(app)).not.toContain(id);cierra(app);});
 
     test("el video se abre dentro de la ficha y se va al cerrarla, sin entradas de más en el atrás",async app=>{
@@ -513,12 +515,13 @@
 
     test("con los datos de v35 la hoja abre, busca, enseña y agrega, sin claves nuevas y con ida y vuelta",async app=>{
       for(const [j,k] of [[F.dueno,"gym_empuje"],[F.madre,"salud_fuerza_a"]]){
-        limpio(app,()=>{const D=j();delete D.rp_session;return D;});agregar(app,k);const claves=Object.keys(app.foto()),ex=(app.leer("rp_extras")||{})[k]||[];
+        limpio(app,()=>{const D=j();delete D.rp_session;return D;});agregar(app,k);const claves=Object.keys(app.foto()),l=app.w.effList(k);
         busca(app,k,"gluteo");chip(app,"Sin material").click();const id=filas(app)[0];expect(eqDe(app,id)).toBe("");ver(app,id);
         botonDe(app,"#planBody","Agregar a esta rutina").click();await seCierra(app,"planov");await seCierra(app,"swapov");await app.espera(30);
-        expect(app.leer("rp_extras")[k]).toEqual(ex.concat(id));expect(app.w.effList(k)).toContain(id);
-        expect(Object.keys(app.foto()).filter(c=>claves.indexOf(c)<0&&c!=="rp_extras")).toEqual([]);
-        const guardado=app.leer("rp_extras");expect(await idaYVuelta(app)).toEqual([]);expect(app.leer("rp_extras")).toEqual(guardado);}});
+        /* entra en su sitio, y los demas siguen en su orden */
+        const q=app.w.effList(k);expect(q).toContain(id);expect(q.filter(x=>x!==id)).toEqual(l);
+        expect(Object.keys(app.foto()).filter(c=>claves.indexOf(c)<0)).toEqual(["rp_rutinas"]);
+        const guardado=app.leer("rp_rutinas");expect(await idaYVuelta(app)).toEqual([]);expect(app.leer("rp_rutinas")).toEqual(guardado);expect(app.w.effList(k)).toEqual(q);}});
   });
 
   /* ==== HU-39: el indice de fuerza por zonas ==== */

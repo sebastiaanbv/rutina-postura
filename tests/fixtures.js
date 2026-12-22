@@ -30,6 +30,7 @@
                "next:gym"|"next:casa" (los juegos de datos no lo traen)
    rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,bw?:true,zona,eq,steps}}
    rp_extras   {rutina:[exId]}   rp_swaps {rutina:{original:alterno}}   rp_doses {rutina:{exId:{sets,reps,holdSec,rest}}}
+   rp_rutinas  {v:1,r:{clave:{name,desc,group,list,warm,alt:{puesto:[exId]},de,propia,del}}} (HU-86; solo lo que se cambió de cada una, o entera si es propia «r_…»)
    rp_excluidos {exId:{date,motivo:"gusto"|"molestia"|"material"|"perfil"}} (v41)
                los que no haces. Los juegos de datos no la traen, como un
                telefono de v40; rp_prefs.evitar:[exId] es la misma lista, de antes
