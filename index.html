@@ -283,7 +283,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .icbtn{width:44px;height:44px;border-radius:var(--r-sm);background:var(--card);
     border:1px solid var(--line);color:var(--tx2);font-size:var(--t-lg);display:flex;
     align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
-  .sq{width:42px;height:42px;border-radius:var(--r-sm);background:var(--sunk);border:1px solid var(--line);
+  .sq{width:48px;height:48px;border-radius:var(--r-sm);background:var(--sunk);border:1px solid var(--line);
     color:var(--primary-ink);font-size:var(--t-title);font-weight:var(--w-bold);display:flex;
     align-items:center;justify-content:center;cursor:pointer}
   .exstart,.exadd{width:42px;height:42px;border-radius:var(--r-sm);display:flex;align-items:center;
@@ -787,7 +787,22 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ctanote{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--primary-ink);text-align:center}
 
   /* ========================= MODO GUIADO ========================= */
-  #guided{padding-bottom:var(--s5)}
+  /* HU-25: la pantalla ocupa al menos todo el alto y la accion va al final, en
+     .gpie, pegada abajo: asi esta siempre en el mismo sitio, con la pagina
+     corta, larga o desplazada. El margen negativo quita el hueco de la barra
+     de navegacion (.app), que aqui no esta: al llegar al final del
+     desplazamiento subia el boton 92 px */
+  #guided.active{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
+    margin-bottom:calc(-92px - env(safe-area-inset-bottom))}
+  #guided>.stage,#guided>.done{flex:1 0 auto}
+  .gpie{position:sticky;bottom:0;z-index:5;background:var(--bg);
+    padding:var(--s2) var(--gut) calc(var(--s3) + env(safe-area-inset-bottom))}
+  .gpie:before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--s3);
+    background:linear-gradient(0deg,var(--bg),transparent);pointer-events:none}
+  .gpie .gbtn{margin-top:0}
+  /* con el teclado, el control que recibe el foco (y el campo del peso) sube
+     por encima de la barra en vez de quedar detras */
+  #guided .stage :is(button,[role=button],input,summary,a){scroll-margin-bottom:calc(8.5rem + env(safe-area-inset-bottom))}
   .gtop{display:flex;align-items:center;gap:var(--s2);
     padding:calc(14px + env(safe-area-inset-top)) var(--gut) 6px}
   .pbar{flex:1;height:8px;background:var(--sunk);border-radius:var(--r-pill);overflow:hidden}
@@ -797,7 +812,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gsalir{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border-radius:var(--r-sm);
     background:var(--card);border:1px solid var(--line);color:var(--tx);font:inherit;font-size:var(--t-sm);font-weight:var(--w-bold);cursor:pointer;flex:0 0 auto}
   .gpista{margin:0 var(--gut) var(--s1);font-size:var(--t-sm);color:var(--mut);display:flex;gap:6px;align-items:center}
-  .last.corrige{color:var(--primary-ink)}
+  /* en la barra, junto al boton al que cambia el sentido: con el boton
+     siempre a la vista, en la pagina podia quedar sin verse */
+  .last.corrige{color:var(--primary-ink);background:none;border:none;padding:0;margin:0 0 var(--s2);text-align:center;text-wrap:balance}
   .gcount{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-bold);font-family:inherit;
     background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;
     border-radius:var(--r-sm);text-decoration:underline dotted;text-underline-offset:3px}
@@ -950,7 +967,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* --- micro-interaccion (v25) --- */
   /* el boton se convierte en visto antes de que entre el descanso, y en esos
      300 ms un segundo toque no lo atraviesa (v36: duplicaba la serie) */
-  .gbtn.go.done{background:var(--primary2);transform:scale(.985);pointer-events:none}
+  /* el relleno, el de siempre: .done es tambien la pantalla de fin, y sus 46 px
+     hacian crecer el boton 60; anclado abajo (HU-25) saltaba hacia arriba */
+  .gbtn.go.done{background:var(--primary2);transform:scale(.985);pointer-events:none;padding:var(--s2) var(--s3)}
   /* el descanso: pantalla propia, con el mismo anillo que el sosten */
   .stage.isrest{padding-top:var(--s5)}
   .ring.rest #rarc{transition:stroke-dashoffset .25s linear}
@@ -979,21 +998,26 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   /* steppers: el ancla visual de la pantalla */
   .logrow{display:flex;gap:var(--s2);margin-top:var(--s1)}
-  .stepper{flex:1;border-radius:var(--r-md);padding:12px 10px;container-type:inline-size}
+  /* los botones miden 48 (HU-25) y no 42: los 6 px salen del relleno de los
+     lados y de abajo, y ni la fila crece ni la cifra pierde sitio. Mantener
+     pulsado no selecciona la cifra ni abre el menu del telefono */
+  .stepper{flex:1;border-radius:var(--r-md);padding:12px 4px 6px;container-type:inline-size;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .stepper input{user-select:text;-webkit-user-select:text}
   /* el de las series es un ajuste, no un dato de la serie: caja hundida */
   .stepper.sunk{background:var(--sunk);border:1px solid var(--line);box-shadow:none}
   .stepper .lab{text-align:center}
   .stepper .row{display:flex;align-items:center;justify-content:space-between;gap:var(--s2) var(--s1);margin-top:6px}
-  /* los botones miden 42 px siempre: si la cifra no cabe, no son ellos los
+  /* los botones miden 48 px siempre: si la cifra no cabe, no son ellos los
      que encogen (un "142.5" los dejaba en 37 y pegados a la cifra) */
-  .stepper .row .sq{flex:0 0 42px}
+  .stepper .row .sq{flex:0 0 48px}
   /* -1 px con la letra de serie; en em para que la cifra crezca entera con la
      letra y la consulta de abajo la mida igual a cualquier tamaño */
   .stepper .row b{flex:1 1 0;min-width:0;font-size:var(--t-xl);font-weight:var(--w-bold);letter-spacing:calc(-1em/26);cursor:pointer;text-align:center}
-  /* Entre los dos botones de 42 px quedan 34 px a 320 de ancho: un "57.5" no
+  /* Entre los dos botones de 48 px quedan 34 px a 320 de ancho: un "57.5" no
      cabia ya con la letra de serie y, pegado a los botones, empujaba el
      stepper de las reps fuera del margen; al 130 % pasaba hasta con un "12".
-     La cifra va entre - y + si cabe con 4 px de aire a cada lado (92 px con
+     La cifra va entre - y + si cabe con 4 px de aire a cada lado (104 px con
      los botones) la mas larga que puede tener, "142.5" (las reps de tres
      cifras ocupan menos); si no, sube a su propia linea y los botones quedan
      debajo, en los extremos. Lo decide solo el ancho del stepper y su letra,
@@ -1026,7 +1050,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rirrow+.qwhy,.qwhy+.warmup{margin-top:var(--s2)}
   .gchart{margin:var(--s2) 0 0;display:none}
   .gchart.show{display:block}
-  .sets{margin:var(--s3) 0 0;display:flex;flex-direction:column;gap:6px}
+  .sets{margin:var(--s3) 0 var(--s2);display:flex;flex-direction:column;gap:6px}
   .setline{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);padding:9px 11px}
   /* «Serie 1» no se parte: la columna mide al menos sus 52 px de la letra de
      serie y crece si la letra es mas ancha (DejaVu Sans a 320 px desde el
@@ -2148,7 +2172,7 @@ let avisoBajo=[];
    el suyo, «− 2 +» no dice que cuenta: buscando solo entre controles, el
    primer hueco bajo la barra caia a menudo justo encima del stepper de
    series, sobre su rotulo, con el sitio libre un poco mas abajo */
-const ROTULOS="#guided .gtop,#guided .stepper .lab";
+const ROTULOS="#guided .gtop,#guided .stepper .lab,#guided .gpie .corrige";
 /* fuera del guiado (HU-67, registrar en el calendario) el aviso con boton
    parte de abajo, donde salen todos, y esquiva los controles de la pantalla y
    de la barra igual que en el guiado */
@@ -2160,18 +2184,21 @@ function colocaAviso(el,conBoton,quieto){
   el.style.top="";el.style.left=el.style.right="";el.style.bottom="";el.classList.toggle("arriba",conBoton&&g);if(!conBoton){sobreBarra(el);return;}
   const cs=g?controlesGuiado():cajasQuietas(CONTROLES_VISTA);
   if(!colocaLibre(el,cs,g?cs.concat(controlesGuiado(ROTULOS)):cs,antes)){
-    avisoBajo=[];el.style.top="";el.classList.remove("arriba");}}
+    avisoBajo=[];el.style.top="";el.classList.remove("arriba");sobreBarra(el);}}
 /* HU-66: el aviso sin boton, sobre la barra fija de la vista (la de la
-   rutina, con «Continuar»), no encima de ella */
-function sobreBarra(el){const c=document.querySelector(".view.active .cta");if(!c)return;
+   rutina, con «Continuar», o la del guiado), no encima de ella */
+function sobreBarra(el){const c=document.querySelector(".view.active .cta,.view.active .gpie");if(!c)return;
   const r=c.getBoundingClientRect(),b=parseFloat(getComputedStyle(el).bottom)||0;
   if(r.height&&r.top<innerHeight&&innerHeight-b>r.top-8)el.style.bottom=Math.ceil(innerHeight-r.top+8)+"px";}
 /* pone el aviso, desde donde esta, en el sitio libre mas cercano (primero
    hacia abajo) y devuelve si lo hay. cs: las cajas de los controles, como las
    da cajasQuietas; cr: esas y lo que conviene no tapar si se puede; antes: el
-   sitio que tenia, para quedarse en el al desplazar */
+   sitio que tenia, para quedarse en el al desplazar. Nunca encima del boton
+   fijo del guiado (HU-25), que se tiene que poder tocar siempre: el sitio que
+   menos tapa podia caer en parte sobre el */
 function colocaLibre(el,cs,cr,antes){
-  const b=el.querySelector(".tact"),y0=el.offsetTop,x0=el.offsetLeft,h=el.offsetHeight,fin=Math.floor(innerHeight-el.getBoundingClientRect().height);
+  const b=el.querySelector(".tact"),y0=el.offsetTop,x0=el.offsetLeft,h=el.offsetHeight,pie=controlesGuiado(".view.active .gpie .gbtn")[0],
+    fin=Math.floor((pie&&pie.w>0?pie.t:innerHeight)-el.getBoundingClientRect().height);
   el.classList.add("arriba");el.style.top="calc(var(--s2) + env(safe-area-inset-top))";const tope=el.offsetTop;
   const lado=Math.max(0,Math.min(x0,document.documentElement.clientWidth-x0-el.offsetWidth)-8);
   const dxs=[0];for(let d=8;d<=lado;d+=8)dxs.push(-d,d);
@@ -2210,6 +2237,9 @@ function avisoTapa(el,cs,x,y){const R=x+el.offsetWidth,B=y+el.offsetHeight;
 function recolocaAviso(quieto){const el=$("toast");
   if(el&&toastFin&&el.classList.contains("show"))colocaAviso(el,true,quieto===true);}
 addEventListener("scroll",()=>recolocaAviso(true),{passive:true});addEventListener("resize",()=>recolocaAviso());
+/* donde el teclado encoge la pagina, la barra fija sube con el: el campo del
+   peso o de las reps se queda por encima (su margen, en el CSS) */
+addEventListener("resize",()=>{const i=$("numin");if(i)i.scrollIntoView({block:"nearest"});});
 /* las cajas de lo que casa con sel, donde se quedan quietas. El paso
    recien pintado (borrar una serie) entra 8 px mas abajo (stageIn): medido a
    media entrada, el hueco que se encontraba dejaba el Deshacer sobre un
@@ -2981,8 +3011,8 @@ function closeSwap(){history.back();}
 /* lo dictado de un original que hoy se hace con otro: hecho en el suyo */
 function dejaHecho(k,id){const o=origenHoy(k,id),s=sesionDe(k);if(!o||!s)return false;
   s.cambiados=Object.assign({},campoSess(s,"cambiados"));s.cambiados[id]=o;return jset("rp_session",s);}
-/* las acciones del ejercicio en la serie, debajo de «Registrar serie» para no
-   alejarlo. En lo que ya se cambio hoy solo se corrige: se vuelve al nuevo */
+/* las acciones del ejercicio en la serie, debajo de lo que se anota en ella.
+   En lo que ya se cambio hoy solo se corrige: se vuelve al nuevo */
 function accionesEj(s){const k=curRoutine;
   /* borradas sus series, su fila ya no esta, pero su hueco sigue apuntado */
   if(s.hecho){const x=filasDe(k).find(f=>f.id===s.id),o=x?huecoDe(x):campoSess(sesionDe(k),"cambiados")[s.id],a=o?ocupa(k,o):null;
@@ -3850,7 +3880,7 @@ function pintaW(){const el=$("lw");if(el)el.textContent=fmtC(curW);}
 function reservaCifra(){const ref=$("cifraRef"),st=$("cifraReserva");if(!ref||!st)return;
   const w=ref.querySelector("b").getBoundingClientRect().width,em=parseFloat(getComputedStyle(ref).fontSize);
   if(!(w>0&&em>0))return;
-  const css="@container (max-width:calc(92px + "+((w+1)/em).toFixed(3)+"em)){.stepper .row{flex-wrap:wrap} "
+  const css="@container (max-width:calc(104px + "+((w+1)/em).toFixed(3)+"em)){.stepper .row{flex-wrap:wrap} "
     +".stepper .row>b,.stepper .row>.numin{order:-1;flex:1 0 100%}}";
   if(st.textContent!==css)st.textContent=css;}
 reservaCifra();
@@ -3866,20 +3896,52 @@ function usaPrevio(){const s=steps[stepi],x=s&&previoDe(s);if(!x)return;
   if(s.load===true){curW=Number(x.w)||0;pintaW();}
   curReps=repsDe(x);const el=$("lr");if(el)el.textContent=curReps;}
 function adjR(d){curReps=Math.max(1,curReps+d);const el=$("lr");if(el)el.textContent=curReps;}
+/* ---- HU-25: mantener pulsado − o + del peso y de las reps ----
+   A los 400 ms repite cada 120, por el mismo camino que un toque (adjW, adjR):
+   salta entre los pesos que existen. Para al soltar, al salir el dedo del
+   boton, si el sistema se queda el gesto (desplazar), si el boton deja de
+   verse y al esconderse la app. Con el dedo el navegador captura el puntero y
+   pointerleave no llegaria hasta soltar: se suelta la captura al empezar. Al
+   levantar el dedo llega ademas un click: si hubo repeticion no cuenta. El
+   click del teclado y de un lector de pantalla trae detail 0 y cuenta
+   siempre: ahi no hubo dedo */
+const REP_MS=400,REP_CADA=120;let repTO=null,repHubo=false;
+function paraRep(){clearTimeout(repTO);repTO=null;}
+function empiezaRep(e){paraRep();repHubo=false;
+  const b=e.target.closest(".sq.rep");if(!b||e.button||!e.isPrimary)return;
+  if(b.hasPointerCapture(e.pointerId))b.releasePointerCapture(e.pointerId);
+  b.onpointerup=b.onpointercancel=b.onpointerleave=paraRep;
+  const otra=()=>{if(document.hidden||!b.getClientRects().length){paraRep();return;}
+    repHubo=true;b.onclick();repTO=setTimeout(otra,REP_CADA);};
+  repTO=setTimeout(otra,REP_MS);}
+$("guided").addEventListener("pointerdown",empiezaRep);
+$("guided").addEventListener("click",e=>{if(repHubo&&e.detail&&e.target.closest(".sq.rep")){e.stopPropagation();e.preventDefault();}},true);
+$("guided").addEventListener("contextmenu",e=>{if(e.target.closest(".sq"))e.preventDefault();});
+document.addEventListener("visibilitychange",paraRep);
 /* Doble toque (v36): un segundo toque durante la confirmacion volvia a entrar
    aqui y metia otra serie y otro afterAction. Una serie por paso pintado
    (renderStep abre el candado) y nunca dos a menos de SERIE_MS: con reducir
    movimiento no hay confirmacion y, sin descanso detras, el ejercicio
    siguiente se pinta en el acto bajo el mismo dedo. Reloj monotono: con
    Date.now(), atrasar la hora del telefono dejaria el boton muerto. */
-const SERIE_MS=300;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=-Infinity;
+const SERIE_MS=300,DOBLE_MS=500;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=-Infinity;
 /* y no solo "Registrar serie": sin confirmacion, el segundo toque caia en lo
    que se pinta debajo (Saltar descanso, Molestia, Nota fija), que marcaba
    dolor o saltaba el descanso. Tras pintar en el acto (pintadoT), ningun
    control de #guided recibe toques durante SERIE_MS. En captura, antes del
    onclick de cada control; con la confirmacion no hace falta: el boton
    esta deshabilitado y la pantalla nueva llega despues */
-["guided","swapov"].forEach(v=>$(v).addEventListener("click",e=>{if(performance.now()-pintadoT<SERIE_MS){e.stopPropagation();e.preventDefault();}},true));
+/* HU-25: el boton de la accion esta siempre en el mismo punto (.gpie), asi que
+   el segundo toque de uno doble cae en el de la pantalla siguiente: saltaba el
+   descanso o apuntaba una serie sin hacer. Ese boton, y solo el, no oye nada
+   hasta barraT: DOBLE_MS desde que se toco (un toque doble lento pasa de los
+   350 ms, y de los 300 de la confirmacion) y SERIE_MS desde que lo pinta el
+   fin de una cuenta, que no fue un toque */
+let barraT=-Infinity;
+function barraSorda(ms){barraT=performance.now()+ms;}
+["guided","swapov"].forEach(v=>$(v).addEventListener("click",e=>{const t=performance.now(),enBarra=e.target.closest(".gpie .gbtn");
+  if(t-pintadoT<SERIE_MS||enBarra&&t<barraT){e.stopPropagation();e.preventDefault();}
+  else if(enBarra)barraSorda(DOBLE_MS);},true));
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   serieAbierta=false;serieT=performance.now();yaRegistro();
   const s=steps[stepi],rir=curRir;curRir=null;useSessionLog(curRoutine);
@@ -4226,7 +4288,7 @@ function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())
   /* con todas sus series anotadas, se abre para corregir y no para añadir */
   llega=serieDe(stepi);
   /* y el segundo toque de un toque doble no cae en la serie recien pintada */
-  bajoElDedo();show("guided");renderStep();}
+  bajoElDedo();barraSorda(DOBLE_MS);show("guided");renderStep();}
 
 /* ---- HU-63: hoja de conflicto ----
    Tocar una fila, su play o su visto en otra rutina cerraba sola la que
@@ -4407,7 +4469,8 @@ function openQueda(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
    pinta ya. Ir a uno a proposito deja el repaso, como empezar por otro */
 /* HU-66: lo que se pinta en el acto bajo el dedo no recibe toques durante
    SERIE_MS (la guarda de #guided): un toque doble caia en la pantalla nueva */
-function bajoElDedo(){pintadoT=performance.now();}
+/* ms: al irse el boton fijo que se toco («Iniciar»), lo de debajo aguanta DOBLE_MS */
+function bajoElDedo(ms){pintadoT=performance.now()+(ms?ms-SERIE_MS:0);}
 function quedaIr(id,sinHoja){const i=pasoDe(steps,id);bajoElDedo();if(!sinHoja)history.back();if(i<0)return;
   if(sessRepaso&&sessRepaso.indexOf(id)<0)sessRepaso=null;
   stepi=i;gInfoOpen=null;gVidOn=false;touchSess(stepi);renderStep();}
@@ -4493,11 +4556,12 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${conFicha?accionesEj(s):""}
     ${conFicha?exNoteHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id):""}
     ${conFicha&&!s.hecho?seriesBox(s):""}
-    ${conFicha?fichaEjercicio(s):""}</div>`;}
+    ${conFicha?fichaEjercicio(s):""}</div>
+    <div class="gpie">${opt.pie}</div>`;}
 
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
 let ejPintado=null;   /* el ejercicio del ultimo paso pintado */
-function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner;
+function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner,pie;
   /* cada ejercicio empieza con su propuesta, tambien si se llega a su tercera
      serie (las otras, dictadas): si no, heredaba el peso del anterior */
   if((s.first||s.id!==ejPintado)&&!keep){curW=null;curReps=null;curRir=null;}ejPintado=s.id;
@@ -4531,10 +4595,10 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       const prDe=i=>prs.find(p=>p.id===s.id&&p.i===i);
       const setsTxt=ds.map((x,i)=>{const pr=prDe(i);
         return `<div class="setline${pr?" pr":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor(x)}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}).join("");
-      const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso (${esc(s.unit)})</div><div class="row"><button class="sq" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
-      const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
+      const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso (${esc(s.unit)})</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
+      const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       /* HU-24: la serie de la ultima vez va bajo los controles; la linea con
-         todas baja detras del boton, que asi no se aleja del dedo */
+         todas, detras de las series de hoy */
       const linea=`<div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${spark(s.id)}</div>
       <div id="gchart" class="gchart"></div>`;
       inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
@@ -4542,19 +4606,19 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}${otra?"."+otra:""}</div>`:''}
       ${ds.length?'':warmupHTML(s.id,curW)}
       ${setsTxt?`<div class="sets">${setsTxt}</div>`:''}
-      ${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
-      <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>
       ${ll?linea:''}`;
-    }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>
-    <button class="gbtn go" onclick="afterAction()">${ic("check","sm")} Serie completada</button>`;}
+      pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
+      <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>`;
+    }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>`;
+      pie=`<button class="gbtn go" onclick="bajoElDedo();afterAction()">${ic("check","sm")} Serie completada</button>`;}
   }
   else{const C=(2*Math.PI*90).toFixed(1);
     inner=`<div class="ring"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
       <circle cx="100" cy="100" r="90" stroke="#22303c" stroke-width="13" fill="none"/>
       <circle id="arc" cx="100" cy="100" r="90" stroke="#34d399" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
-      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span>${s.seconds>=120?"minutos":"segundos"}</span></div></div>
-      <button class="gbtn go" id="startT" onclick="startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
-  $("guided").innerHTML=frame(inner);}
+      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span>${s.seconds>=120?"minutos":"segundos"}</span></div></div>`;
+    pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
+  $("guided").innerHTML=frame(inner,{pie:pie});}
 
 /* ==== [S4] PANTALLA DESPIERTA Y AVISO DE DESCANSO =========================
    Entrenando, el movil se bloquea entre series: el pitido no suena y el
@@ -4592,12 +4656,14 @@ function toggleGVid(){const b=$("gvid");if(!b)return;gVidOn=!gVidOn;if(gVidOn){$
 function fmtDur(sec,total){return (total!=null?total:sec)>=120
   ? Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0") : String(sec);}
 function startTimer(){ensureSess(curRoutine,"guided");
-  const s=steps[stepi],C=2*Math.PI*90,btn=$("startT");if(btn)btn.style.display="none";
+  const s=steps[stepi],C=2*Math.PI*90,btn=$("startT");
+  /* con la cuenta en marcha no hay nada que tocar: se va la barra entera */
+  if(btn)btn.style.display=btn.parentNode.style.display="none";
   tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
   const upd=()=>{const r=Math.max(0,Math.ceil((tEnds-Date.now())/1000)),tv=$("tv");
     if(tv)tv.textContent=fmtDur(r,s.seconds);
     if(arc)arc.style.strokeDashoffset=(C*(1-r/s.seconds)).toFixed(1);
-    if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();afterAction();}};
+    if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();barraSorda(SERIE_MS);afterAction();}};
   upd();if(tId)return;tickFn=upd;tId=setInterval(upd,250);}
 function afterAction(){const s=steps[stepi];yaRegistro();if(s.restAfter>0)renderRest(s.restAfter);else advance();}
 /* El descanso es la pantalla que mas segundos acumula en una sesion y era la
@@ -4620,8 +4686,8 @@ function renderRest(sec){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="rarc" cx="100" cy="100" r="90" stroke="var(--energy-strong)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
       <div class="val"><b id="rv" aria-live="polite">${fmtDur(restR,sec)}</b><span>${sec>=120?"minutos":"segundos"}</span></div></div>
-    <div class="nextup">${esc(nextStepLabel())}</div>
-    <button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`,{info:false,rest:true});
+    <div class="nextup">${esc(nextStepLabel())}</div>`,{info:false,rest:true,
+    pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
   const arc=$("rarc"),CC=2*Math.PI*90;
   const upd=()=>{restR=Math.max(0,Math.ceil((restEnds-Date.now())/1000));const el=$("rv");
     if(el)el.textContent=fmtDur(restR,sec);
@@ -4629,7 +4695,7 @@ function renderRest(sec){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
     if(arc)arc.style.strokeDashoffset=(CC*(1-restR/Math.max(1,sec))).toFixed(1);
     const rg=document.querySelector(".ring.rest");
     if(rg)rg.classList.toggle("last",restR<=5&&restR>0);
-    if(restR<=0){clearTimer();beep();restDone();advance();}};
+    if(restR<=0){clearTimer();beep();restDone();barraSorda(SERIE_MS);advance();}};
   tickFn=upd;tId=setInterval(upd,250);}
 function skipRest(){clearTimer();clearRestNotif();advance();}
 function advance(){clearTimer();const prev=steps[stepi];stepi++;
@@ -5778,6 +5844,7 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
   pushHist({v:"routine",k:s.key});pushHist({v:"guided",k:s.key});
   resumeGuided(s.key);return true;}
 window.addEventListener("popstate",function(e){
+  barraSorda(DOBLE_MS);   /* «Cerrar», al pie de una hoja, cae sobre el boton fijo del guiado */
   if(aInicio){aInicio=false;try{history.replaceState({v:"home"},"");}catch(x){}renderState({v:"home"});return;}
   var iv=$("iaov");if(iv&&iv.classList.contains("show")){iv.classList.remove("show");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){fv.classList.remove("show");finRescue=null;hojaCerrada(e.state);return;}

@@ -249,8 +249,8 @@
       expect(app.ev("stepi")).toBe(i0+1);
       expect(anotadas(app,sig)).toEqual([]);
       expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
-      /* pasado el doble toque, la serie siguiente entra con normalidad */
-      await app.espera(350);
+      /* pasado el doble toque (500 ms en el boton fijo, HU-25), la serie siguiente entra con normalidad */
+      await app.espera(550);
       app.$("#guided .gbtn.go").click();
       expect(anotadas(app,sig)).toHaveLength(1);
       expect(app.ev("stepi")).toBe(i0+1);
@@ -289,7 +289,7 @@
       expect(app.ev("stepi")).toBe(i0);
       expect(app.ev("restEnds")).toBe(fin);
       expect(app.$("#guided .gbtn.rest")).toBe(b);
-      await app.espera(350);
+      await app.espera(550);
       app.$("#guided .gbtn.rest").click();
       expect(app.ev("stepi")).toBe(i0+1);
       cierraConUna(app);});

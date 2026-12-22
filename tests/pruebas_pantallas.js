@@ -651,14 +651,16 @@
      se saltaba los huecos justos, con 6 px de recorrido). Con menor, ademas,
      de donde al menos Deshacer queda libre, esta en el que menos superficie
      de controles tapa (recien colocado: al desplazar se queda quieto, y eso
-     no es lo que menos tapa). Devuelve lo que este mal */
-  function tapaSinHueco(app,t,caso,menor){const mal=[];
+     no es lo que menos tapa). El boton fijo (HU-25) no se tapa nunca, ni en
+     parte ni sin hueco: las alturas llegan hasta el. Devuelve lo que este mal */
+  function tapaSinHueco(app,t,caso,menor){const mal=[],fijo=app.$("#guided .gpie .gbtn").getBoundingClientRect().top;
+    if(t.getBoundingClientRect().bottom>fijo+.5)mal.push(caso+": el aviso baja hasta el boton fijo");
     if(bajoAviso(app,t).length&&!app.w.avisoPisa(t,null,true))mal.push(caso+": tapa un control y avisoPisa no lo ve");
     if(!app.w.avisoPisa(t,null,true))return mal;
     const l=t.style.left,r=t.style.right;t.style.left=t.style.right="";
     const xc=t.offsetLeft,cs=app.w.controlesGuiado(),cw=app.doc.documentElement.clientWidth;t.style.left=l;t.style.right=r;
     const lado=Math.max(0,Math.min(xc,cw-xc-t.offsetWidth)-8),dxs=[0];for(let d=8;d<=lado;d+=8)dxs.push(-d,d);
-    const altos=[];for(let y=8;y<=Math.floor(app.w.innerHeight-t.getBoundingClientRect().height);y++)altos.push(y);
+    const altos=[];for(let y=8;y<=Math.floor(fijo-t.getBoundingClientRect().height);y++)altos.push(y);
     const hueco=dxs.map(dx=>altos.filter(y=>!app.w.avisoPisa(t,cs,true,null,xc+dx,y)).map(y=>dx+","+y)[0]).filter(Boolean);
     if(hueco.length)mal.push(caso+": tapa controles y habia hueco en "+hueco[0]);
     if(menor&&t.classList.contains("arriba")&&!app.w.avisoPisa(t,cs,false)){const ya=app.w.avisoTapa(t,cs,t.offsetLeft,t.offsetTop);
@@ -667,9 +669,9 @@
       if(menos.length)mal.push(caso+": tapa "+ya.toFixed(0)+" px² y en "+menos[0]+" taparia menos");}
     return mal;}
   /* el aviso no tapa un rotulo (PESO, REPS, SERIES: sin el, «− 2 +» no
-     dice que cuenta) si habia un sitio sin controles, rotulos ni la barra
-     del guiado (cuanto llevas) */
-  function tapaRotulo(app,t,caso){const tr=t.getBoundingClientRect(),labs=app.$$("#guided .stepper .lab,#guided .gtop");
+     dice que cuenta) si habia un sitio sin controles, rotulos, la barra del
+     guiado (cuanto llevas) ni «Corrigiendo la serie», en la barra fija */
+  function tapaRotulo(app,t,caso){const tr=t.getBoundingClientRect(),labs=app.$$("#guided .stepper .lab,#guided .gtop,#guided .gpie .corrige");
     const bajo=labs.filter(l=>l.classList.contains("lab")).filter(l=>{const r=l.getBoundingClientRect();return r.width&&r.left<tr.right-1&&r.right>tr.left+1&&r.top<tr.bottom-1&&r.bottom>tr.top+1;});
     if(!bajo.length||app.w.avisoPisa(t,null,true))return [];
     const l=t.style.left,r=t.style.right;t.style.left=t.style.right="";
@@ -961,8 +963,10 @@
        Deshacer, tocarlos deshacia. Se recorre la pagina de arriba abajo y en
        cada parada se mide como el dedo, donde el aviso y el control coinciden.
        El aviso entero tampoco tapa ningun control salvo donde no hay hueco
-       (320x568 con tres o seis series y 375x667 con seis, a media pagina:
-       DISENO §13, HU-54, lo que queda abierto). Y ahi lo tapado sale de
+       (320x568 y 375x667 con tres o seis series, a media pagina: DISENO §13,
+       HU-54, lo que queda abierto). 375x667 con tres ya no tenia hueco antes
+       del boton fijo, en dos alturas entre dos paradas de estas (y=220 y 224,
+       41,9 px libres para 44); el boton fijo quita otros 64 px y son cuatro. Y ahi lo tapado sale de
        debajo al desplazar: el aviso buscaba cada vez el sitio que menos
        tapaba y perseguia a la cifra de la serie 2 por todo el recorrido. Un
        control de alto a no puede seguir tapado mas paradas seguidas de las
@@ -998,7 +1002,7 @@
       expect(pisados).toEqual([]);
       expect(mal).toEqual([]);
       expect(sigue).toEqual([]);
-      expect(tapan.filter(c=>!/^(320x568 n=[36]|375x667 n=6) /.test(c))).toEqual([]);
+      expect(tapan.filter(c=>!/^(320x568|375x667) n=[36] /.test(c))).toEqual([]);
       app.reiniciarMemoria();});
     /* el aviso se colocaba ANTES de repintar el paso (delSet: ofrecerDeshacer
        y luego renderStep), con la disposicion de antes de borrar: con los
@@ -1658,9 +1662,9 @@
       expect(app.ev("steps[stepi].id")).toBe(otro);
       app.$("#guided .gbtn.go").click();
       expect(app.ev("sessionLog")[otro]||[]).toHaveLength(0);
-      /* pasado el tiempo de la guarda, el toque cuenta */
-      await app.espera(350);app.$("#guided .gbtn.go").click();
-      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+      /* pasado el tiempo de la guarda (500 ms en el boton fijo, HU-25), el toque cuenta */
+      await app.espera(550);app.$("#guided .gbtn.go").click();
+      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(320);
       app.$('#guided .gbtn.rest').click();app.$("#guided .gbtn.go").click();
       expect(app.ev("sessionLog")[otro]).toHaveLength(1);
       await app.espera(350);
@@ -1741,7 +1745,7 @@
       anota(app,PB,2);sigue(app).click();
       expect(enPaso(app)).toEqual([PB,4]);
       expect(!!app.$("#guided .last.corrige")).toBe(false);
-      app.ev("curW=20;curReps=10");app.w.renderStep(true);await app.espera(350);app.$("#guided .gbtn.go").click();
+      app.ev("curW=20;curReps=10");app.w.renderStep(true);await app.espera(550);app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.ev("serieTO")===null&&app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
       expect(anotadas(app)).toHaveLength(4);
       app.w.clearTimer();app.reiniciarMemoria();});
@@ -1827,5 +1831,257 @@
       await registra(app,20,10);await aLaRutina(app);sigue(app).click();
       expect(enPaso(app)).toEqual([PB,2]);
       app.w.clearTimer();app.reiniciarMemoria();});
+  });
+
+  /* ==== HU-25: el boton de la accion siempre en el mismo sitio, y − y +
+     mas grandes que repiten al mantenerlos ==== */
+  escenario("Pantallas · botón fijo y − + al mantenerlos (HU-25)",F.dueno,()=>{
+    const K="gym_empuje",PB="press_banca_db",RM="remo_maquina";
+    const abre=(app,id,semilla,k)=>{app.w.toastFuera();app.w.clearTimer();app.reiniciarMemoria();app.sembrar(semilla||F.dueno);
+      app.w.openRoutine(k||K);app.w.startRoutine(id||PB);};
+    /* un telefono de w x h con la letra al pct %; sin barras que ocupen sitio */
+    const pantalla=(app,w,h,pct)=>{app.frame.style.width=w+"px";app.frame.style.height=h+"px";
+      app.doc.documentElement.style.fontSize=pct===100?"":pct+"%";};
+    const deVuelta=app=>{app.w.clearTimer();app.w.toastFuera();pantalla(app,400,800,100);app.w.setTheme("light");app.w.scrollTo(0,0);app.reiniciarMemoria();};
+    const CON=[[320,568],[375,667],[390,844]],caja=e=>e.getBoundingClientRect();
+    const fijo=app=>app.$("#guided .gpie .gbtn");
+    const opaco=c=>/^rgb\(/.test(c)||/^rgba\(.*, 1\)$/.test(c);
+    /* el boton fijo esta entero en la pantalla, arriba de el no hay nada
+       encima (se toca en su centro y cerca de sus esquinas) y su barra es
+       sticky y opaca. Devuelve donde esta */
+    function mira(app,que,mal){quieta(app);const b=fijo(app);if(!b){mal.push(que+": no hay boton fijo");return null;}
+      const r=caja(b),pie=b.closest(".gpie"),cs=app.w.getComputedStyle(pie);
+      if(r.top<0||r.bottom>app.w.innerHeight||r.left<0||r.right>app.doc.documentElement.clientWidth)mal.push(que+": el boton no se ve entero ("+r.top.toFixed(0)+"-"+r.bottom.toFixed(0)+" de "+app.w.innerHeight+")");
+      if(r.height<44)mal.push(que+": mide "+r.height);
+      [[.5,.5],[.1,.5],[.9,.5],[.5,.15],[.5,.85]].forEach(([x,y])=>{const e=app.doc.elementFromPoint(r.left+r.width*x,r.top+r.height*y);
+        if(!e||!b.contains(e))mal.push(que+": no se puede tocar en "+x+","+y);});
+      if(cs.position!=="sticky"||!opaco(cs.backgroundColor))mal.push(que+": la barra es "+cs.position+" con fondo "+cs.backgroundColor);
+      return {t:r.top,b:r.bottom,l:r.left,r:r.right};}
+    const mismo=(a,b)=>!!a&&!!b&&["t","b","l","r"].every(k=>Math.abs(a[k]-b[k])<1);
+    /* desplaza a tres alturas y comprueba que el boton no se mueve */
+    function recorre(app,que,mal,base){const max=app.doc.documentElement.scrollHeight-app.w.innerHeight;
+      [0,max/2,max].forEach(y=>{app.w.scrollTo(0,y);const r=mira(app,que+", y="+Math.round(y),mal);
+        if(!mismo(base,r))mal.push(que+", y="+Math.round(y)+": el boton se mueve");});
+      app.w.scrollTo(0,0);}
+    test("«Registrar serie» se ve y se toca sin desplazar, y no se mueve con 0 ni con 4 series anotadas, ni al desplazar (320x568, 375x667 y 390x844, letra al 100 y al 130 %, claro y oscuro)",app=>{
+      const mal=[],sinBarras=barrasFuera(app);let vistas=0;
+      try{for(const [w,h] of CON)for(const pct of [100,130])for(const tema of ["light","dark"]){
+          const que=w+"x"+h+" al "+pct+" % "+tema;pantalla(app,w,h,pct);abre(app);app.w.setTheme(tema);
+          const base=mira(app,que+", sin series",mal);recorre(app,que+", sin series",mal,base);
+          app.w.setDose(K,PB,{sets:6});
+          for(let i=0;i<4;i++)app.w.apuntaSerie(PB,20,10,2,app.ev("stepi"));
+          app.w.startRoutine(PB);expect(app.$$("#guided .setline")).toHaveLength(4);
+          expect(app.texto("#guided .gbtn.go")).toBe("Registrar serie");
+          recorre(app,que+", con 4 series",mal,base);
+          /* la misma barra en las demas pantallas del guiado */
+          app.w.renderRest(60);expect(app.texto("#guided .gpie .gbtn")).toBe("Saltar descanso");
+          recorre(app,que+", descanso",mal,base);app.w.clearTimer();
+          for(const [k,tipo] of [["salud_equilibrio",x=>x.kind==="timer"],["salud_equilibrio",x=>x.kind==="count"&&x.load==null]]){
+            app.w.openRoutine(k);const s=app.w.buildSteps(k).find(tipo);expect(!!s).toBe(true);app.reiniciarMemoria();app.sembrar(F.dueno);
+            app.w.openRoutine(k);app.w.startRoutine(s.id);
+            recorre(app,que+", «"+app.texto("#guided .gpie .gbtn")+"»",mal,base);vistas++;}
+        }}
+      finally{sinBarras.remove();deVuelta(app);}
+      expect(vistas).toBe(24);
+      expect(mal).toEqual([]);});
+    test("la barra fija no tapa ningún control: con la página al final ninguno queda debajo, y cada uno se puede tocar al desplazar o con el foco",app=>{
+      const mal=[],sinBarras=barrasFuera(app);let n=0;
+      const sel="#guided .stage button,#guided .stage [role=button],#guided .stage summary,#guided .stage a";
+      try{for(const [w,h] of CON)for(const pct of [100,130])for(const series of [0,4]){
+          const que=w+"x"+h+" al "+pct+" %, "+series+" series";pantalla(app,w,h,pct);abre(app);
+          if(series){app.w.setDose(K,PB,{sets:6});for(let i=0;i<series;i++)app.w.apuntaSerie(PB,20,10,2,app.ev("stepi"));app.w.startRoutine(PB);}
+          quieta(app);const pie=()=>caja(app.$("#guided .gpie")).top,ve=c=>c.getClientRects().length;
+          app.w.scrollTo(0,app.doc.documentElement.scrollHeight);
+          app.$$(sel).filter(ve).forEach(c=>{if(caja(c).bottom>pie()+.5)mal.push(que+": al final, «"+nombre(c)+"» queda bajo la barra");});
+          for(const c of app.$$(sel).filter(ve)){n++;
+            c.scrollIntoView({block:"nearest"});let r=caja(c);
+            const e=app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+            if(!e||!(c===e||c.contains(e)||e.contains(c)&&!e.closest(".gpie")))mal.push(que+": «"+nombre(c)+"» no se puede tocar");
+            app.w.scrollTo(0,0);c.focus();r=caja(c);
+            if(app.doc.activeElement===c&&r.height<h/2&&r.bottom>pie()+.5)mal.push(que+": con el foco, «"+nombre(c)+"» queda detras de la barra");}
+        }}
+      finally{sinBarras.remove();deVuelta(app);}
+      expect(n).toBeGreaterThan(200);
+      expect(mal).toEqual([]);});
+    test("a 667 de alto la barra no tapa «Saltar ejercicio» ni la reserva: la reserva se ve entera sin desplazar y «Saltar ejercicio», desplazando",app=>{
+      const mal=[],sinBarras=barrasFuera(app);
+      try{for(const pct of [100,130])for(const tema of ["light","dark"]){pantalla(app,375,667,pct);abre(app);app.w.setTheme(tema);quieta(app);
+          const pie=()=>caja(app.$("#guided .gpie")).top;app.w.scrollTo(0,0);
+          app.$$("#guided .rirb").forEach(b=>{if(caja(b).bottom>pie())mal.push(pct+" % "+tema+": la reserva "+b.textContent);});
+          const s=app.$("#guided .skip");s.scrollIntoView({block:"nearest"});if(caja(s).bottom>pie())mal.push(pct+" % "+tema+": Saltar");
+          const b=app.w.getComputedStyle(fijo(app));
+          if(contraste(b.color,b.backgroundColor)<4.5)mal.push(tema+": contraste "+contraste(b.color,b.backgroundColor).toFixed(2));}}
+      finally{sinBarras.remove();deVuelta(app);}
+      expect(mal).toEqual([]);});
+    test("escribiendo el peso o las reps con el teclado abierto, el campo queda por encima del botón, y tocar «Registrar serie» guarda lo escrito",async app=>{
+      const mal=[],sinBarras=barrasFuera(app);
+      try{for(const [w,h] of CON)for(const pct of [100,130])for(const k of ["w","r"]){const que=w+"x"+h+" al "+pct+" %, "+k;
+          pantalla(app,w,h,pct);abre(app);quieta(app);
+          /* la cifra, en el punto mas bajo donde se puede tocar */
+          const c=app.$("#l"+k);c.scrollIntoView({block:"end"});app.w.editNum(k);
+          const ok=cuando=>{const i=caja(app.$("#numin")),p=caja(app.$("#guided .gpie"));
+            if(i.top<0||i.bottom>p.top+.5)mal.push(que+", "+cuando+": el campo en "+i.top.toFixed(0)+"-"+i.bottom.toFixed(0)+" y la barra en "+p.top.toFixed(0));};
+          ok("sin teclado");
+          /* el teclado que encoge la pagina (Android); en iOS queda detras de el */
+          app.frame.style.height=(h-260)+"px";app.w.dispatchEvent(new app.w.Event("resize"));await app.espera(30);ok("con teclado");
+          app.$("#numin").value="17";const b=fijo(app),y=caja(b).top;
+          app.$("#numin").blur();expect(Math.abs(caja(b).top-y)).toBeLessThan(1);b.click();
+          const s=(app.ev("sessionLog")[PB]||[])[0];
+          if(!s||(k==="w"?s.w:s.reps)!==17)mal.push(que+": no guarda lo escrito");}}
+      finally{sinBarras.remove();deVuelta(app);}
+      expect(mal).toEqual([]);});
+    test("con series ya hechas, la nota «Corrigiendo la serie» va en la barra, junto al botón que cambia de sentido",app=>{
+      try{pantalla(app,320,568,130);abre(app);app.w.apuntaSerie(PB,20,10,null,app.ev("stepi"));app.w.advance();app.w.guidedBack();quieta(app);
+        const c=app.$("#guided .gpie .corrige");expect(app.texto("#guided .gpie .corrige")).toContain("Corrigiendo la serie 1");
+        expect(caja(c).bottom).not.toBeGreaterThan(caja(fijo(app)).top);expect(caja(c).top).toBeGreaterThan(0);
+        expect(contraste(app.w.getComputedStyle(c).color,app.w.getComputedStyle(app.$("#guided .gpie")).backgroundColor)).not.toBeLessThan(4.5);}
+      finally{deVuelta(app);}});
+    test("con reducir movimiento la barra no trae ninguna animación nueva, y sin él tampoco se mueve",app=>{
+      abre(app);["animationName","transitionDuration"].forEach(p=>{const v=app.w.getComputedStyle(app.$("#guided .gpie"))[p];
+        expect(p+" "+(v==="none"||/^0s/.test(v))).toBe(p+" true");});
+      expect(app.doc.getAnimations().filter(a=>{const t=a.effect&&a.effect.target;return t&&t.closest&&t.closest(".gpie");})).toHaveLength(0);
+      deVuelta(app);});
+
+    /* ---- mantener pulsado ---- */
+    const signo=(app,k,cual)=>app.$("#l"+k).parentElement.querySelectorAll(".sq")[cual];
+    const puntero=(app,b,tipo,o)=>b.dispatchEvent(new app.w.PointerEvent(tipo,Object.assign({bubbles:tipo!=="pointerleave",cancelable:true,composed:true,
+      pointerId:7,isPrimary:true,pointerType:"touch",button:0},o)));
+    /* el click que manda el navegador al levantar el dedo (detail 1) */
+    const click=(app,b,detail)=>b.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,composed:true,detail:detail}));
+    test("mantener + un segundo sube más de un salto y para al soltar, al salir el dedo y si el sistema se queda el gesto; el click de soltar no cuenta",async app=>{
+      const mal=[];
+      try{for(const fin of ["pointerup","pointerleave","pointercancel"])for(const [k,cual] of [["w",1],["w",0],["r",1],["r",0]]){
+          abre(app);app.ev("curW=60;curReps=30");app.w.renderStep(true);
+          const v=()=>app.ev(k==="w"?"curW":"curReps"),salto=k==="w"?2.5:1,b=signo(app,k,cual),v0=v(),que=fin+" "+k+(cual?"+":"−");
+          puntero(app,b,"pointerdown");await app.espera(380);
+          if(v()!==v0)mal.push(que+": cambia antes de los 400 ms");
+          await app.espera(620);const n=Math.abs(v()-v0)/salto;
+          if(n<3||n>6)mal.push(que+": "+n+" saltos en 1 s");
+          if((v()>v0)!==!!cual)mal.push(que+": va al reves");
+          puntero(app,b,fin);if(fin==="pointerup")click(app,b,1);
+          const v1=v();if(Math.abs(v1-v0)/salto!==n)mal.push(que+": el click de soltar cuenta otra vez");
+          await app.espera(500);if(v()!==v1)mal.push(que+": sigue tras "+fin);
+          if(app.texto("#l"+k)!==app.w.fmtC(v()))mal.push(que+": pinta "+app.texto("#l"+k)+" y vale "+v());
+          /* y despues el teclado (detail 0) y el toque simple cuentan uno cada uno */
+          click(app,b,0);puntero(app,b,"pointerdown");puntero(app,b,"pointerup");click(app,b,1);
+          if(Math.abs(Math.abs(v()-v1)-2*salto)>1e-9)mal.push(que+": un toque y un Enter suman "+(v()-v1));}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
+    test("al mantener solo salen pesos que existen: las mancuernas de Ajustes, el salto de la máquina, y nunca por debajo del suelo",async app=>{
+      const pasa=async(app,b,ms)=>{const vistos=[app.ev("curW")];puntero(app,b,"pointerdown");
+        for(let t=0;t<ms;t+=20){await app.espera(20);const v=app.ev("curW");if(v!==vistos[vistos.length-1])vistos.push(v);}
+        puntero(app,b,"pointerup");click(app,b,1);return vistos;};
+      const con=(o)=>()=>Object.assign(F.dueno(),o);
+      try{const L=[4,7,9.5,12,18,25];
+        abre(app,PB,con({rp_prefs:{goal:"masa",pesosDB:L}}));app.ev("curW=4");app.w.renderStep(true);
+        expect(await pasa(app,signo(app,"w",1),1600)).toEqual(L);
+        expect(await pasa(app,signo(app,"w",0),1600)).toEqual(L.slice().reverse());
+        abre(app,RM,con({rp_inc:{[RM]:7}}));app.ev("curW=35");app.w.renderStep(true);
+        expect((await pasa(app,signo(app,"w",1),900)).slice(0,4)).toEqual([35,42,49,56]);
+        app.ev("curW=14");app.w.renderStep(true);
+        const baja=await pasa(app,signo(app,"w",0),1600);
+        expect(baja.every(v=>v>=0&&v%7===0)).toBe(true);expect(baja[baja.length-1]).toBeLessThan(14);
+        app.ev("curReps=3");app.w.renderStep(true);const b=signo(app,"r",0);
+        puntero(app,b,"pointerdown");await app.espera(1300);puntero(app,b,"pointerup");expect(app.ev("curReps")).toBe(1);}
+      finally{deVuelta(app);}});
+    test("para al repintar el paso, al salir del guiado, al esconderse la app y con un segundo dedo; el botón derecho no repite",async app=>{
+      const mal=[],v=()=>app.ev("curW"),doc=app.doc;let oculto=false;
+      Object.defineProperty(doc,"hidden",{configurable:true,get:()=>oculto});
+      try{const casos=[["repintar",()=>app.w.renderStep(true)],["pasar al descanso",()=>app.w.renderRest(60)],["ir a otra pantalla",()=>app.w.show("home")],
+          ["esconderse la app",()=>{oculto=true;doc.dispatchEvent(new app.w.Event("visibilitychange"));oculto=false;}],
+          ["otro dedo",()=>puntero(app,app.$("#guided .exname"),"pointerdown",{pointerId:8,isPrimary:false})]];
+        for(const [que,corta] of casos){abre(app);app.ev("curW=60");app.w.renderStep(true);
+          puntero(app,signo(app,"w",1),"pointerdown");await app.espera(700);const v0=v();
+          if(v0<=60)mal.push(que+": no habia empezado");
+          corta();const v1=v();await app.espera(600);if(v()!==v1)mal.push(que+": sigue repitiendo");}
+        abre(app);app.ev("curW=60");app.w.renderStep(true);
+        puntero(app,signo(app,"w",1),"pointerdown",{button:2,pointerType:"mouse"});await app.espera(700);if(v()!==60)mal.push("boton derecho");
+        puntero(app,signo(app,"w",1),"pointerup",{button:2,pointerType:"mouse"});}
+      finally{delete doc.hidden;deVuelta(app);}
+      expect(mal).toEqual([]);});
+    test("los − y + miden 48 px visibles, y mantenerlos no selecciona texto ni abre el menú; el campo sí se selecciona",app=>{
+      try{for(const w of [320,390]){pantalla(app,w,700,100);abre(app);quieta(app);
+          const sq=app.$$("#guided .sq");expect(sq.length).toBeGreaterThan(5);
+          sq.forEach(b=>{const r=caja(b),cs=app.w.getComputedStyle(b);expect([r.width,r.height]).toEqual([48,48]);
+            expect(cs.userSelect).toBe("none");expect(cs.touchAction).toBe("manipulation");
+            const e=new app.w.MouseEvent("contextmenu",{bubbles:true,cancelable:true});b.dispatchEvent(e);expect(e.defaultPrevented).toBe(true);});
+          expect(app.w.getComputedStyle(app.$("#lw")).userSelect).toBe("none");
+          app.w.editNum("w");expect(app.w.getComputedStyle(app.$("#numin")).userSelect).toBe("text");app.w.renderStep(true);}}
+      finally{deVuelta(app);}});
+
+    /* ---- el toque doble con el boton siempre en el mismo punto ---- */
+    const seriesDe=(app,id)=>((app.leer("rp_session")||{log:{}}).log[id]||[]).length;
+    const reducido=(app,si)=>{const w=app.w;if(!w.__mm)w.__mm=w.matchMedia;const mm=w.__mm;
+      w.matchMedia=q=>/reduced-motion/.test(q)?{matches:si}:mm.call(w,q);};
+    /* espera hasta t ms desde t0, con el reloj de la app */
+    const hastaMs=async(app,t0,t)=>{const f=t-(app.w.performance.now()-t0);if(f>0)await app.espera(f);};
+    [false,true].forEach(red=>{const como=red?"con reducir movimiento":"con la confirmación";
+      test("un toque doble en el botón fijo, de 60 a 350 ms y hasta 450, no apunta dos series ni salta el descanso, "+como,async app=>{
+        const mal=[];reducido(app,red);
+        try{for(const ms of [60,200,310,350,450]){const que=ms+" ms";
+            abre(app);const i=app.ev("stepi");let t0=app.w.performance.now();
+            fijo(app).click();await hastaMs(app,t0,ms);fijo(app).click();await hastaMs(app,t0,640);
+            if(seriesDe(app,PB)!==1)mal.push(que+": "+seriesDe(app,PB)+" series");
+            if(!app.$("#guided .ring.rest")||app.ev("stepi")!==i)mal.push(que+": salta el descanso");
+            /* saltar el descanso con otro toque doble no apunta la serie siguiente */
+            t0=app.w.performance.now();fijo(app).click();await hastaMs(app,t0,ms);fijo(app).click();
+            if(seriesDe(app,PB)!==1||app.ev("stepi")!==i+1)mal.push(que+": al saltar el descanso, "+seriesDe(app,PB)+" series");
+            /* pasado el toque doble, el boton cuenta */
+            await hastaMs(app,t0,540);fijo(app).click();if(seriesDe(app,PB)!==2)mal.push(que+": despues no registra");}}
+        finally{app.w.matchMedia=app.w.__mm;deVuelta(app);}
+        expect(mal).toEqual([]);});
+      test("sin descanso detrás, el toque doble en «Registrar serie» no apunta la serie del ejercicio siguiente, "+como,async app=>{
+        const mal=[];reducido(app,red);
+        try{for(const ms of [60,200,310,350,450]){
+            abre(app,PB,()=>Object.assign(F.dueno(),{rp_doses:{[K]:{[PB]:{sets:1}}}}));
+            const sig=app.ev("steps[stepi+1].id"),t0=app.w.performance.now();expect(sig).not.toBe(PB);
+            fijo(app).click();await hastaMs(app,t0,ms);fijo(app).click();await hastaMs(app,t0,640);
+            if(app.ev("steps[stepi].id")!==sig||seriesDe(app,PB)!==1||seriesDe(app,sig))mal.push(ms+" ms: "+seriesDe(app,PB)+" y "+seriesDe(app,sig));}}
+        finally{app.w.matchMedia=app.w.__mm;deVuelta(app);}
+        expect(mal).toEqual([]);});});
+    test("un toque doble en «Serie completada» o en «Iniciar» no salta el descanso ni toca lo de debajo",async app=>{
+      const mal=[],k="salud_equilibrio";
+      try{pantalla(app,320,480,100);for(const ms of [60,200,310,350,450]){
+          abre(app,null,F.dueno,k);const s=app.ev("steps").find(x=>x.kind==="count"&&x.load==null&&x.restAfter>0);expect(!!s).toBe(true);
+          app.w.startRoutine(s.id);const i=app.ev("stepi");expect(app.texto("#guided .gpie .gbtn")).toBe("Serie completada");
+          fijo(app).click();await app.espera(ms);fijo(app).click();
+          if(app.ev("stepi")!==i||!app.$("#guided .ring.rest"))mal.push(ms+" ms: salta el descanso");
+          app.w.clearTimer();await app.espera(520);const t=app.ev("steps").find(x=>x.kind==="timer");app.w.startRoutine(t.id);const j=app.ev("stepi"),pain=JSON.stringify(app.leer("rp_pain"));
+          /* la pagina, donde «Saltar ejercicio» queda justo detras del boton: al irse la barra, es lo que hay bajo el dedo */
+          const r=caja(fijo(app)),y=r.top+r.height/2,sk=app.$("#guided .skip"),alto=()=>{const c=caja(sk);return c.top+c.height/2;};
+          app.w.scrollBy(0,alto()-y);expect(Math.abs(alto()-y)).toBeLessThan(2);
+          fijo(app).click();expect(app.ev("tId")).not.toBe(null);await app.espera(ms);
+          const c=caja(sk),e=app.doc.elementFromPoint(c.left+c.width/2,y);expect(sk.contains(e)).toBe(true);e.click();
+          if(app.ev("stepi")!==j||app.ev("tId")===null||app.$("#planov.show")||JSON.stringify(app.leer("rp_pain"))!==pain)mal.push(ms+" ms: tras «Iniciar» toca lo de debajo");}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
+    test("el aviso de Deshacer no baja hasta el botón fijo aunque sea el único hueco",async app=>{
+      try{pantalla(app,375,667,100);abre(app);fijo(app).click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+        app.w.skipRest();app.$("#guided .sets .setline .del").click();const t=app.$("#toast"),r=caja(fijo(app));
+        expect(app.texto("#toast .tmsg")).toBe("Serie borrada");
+        /* todo ocupado por encima del boton: debajo cabria, sobre el */
+        expect(app.w.innerHeight-r.top).toBeGreaterThan(caja(t).height);
+        const cs=[{el:app.doc.body,w:375,l:0,r:375,t:0,b:r.top-1}];app.w.colocaLibre(t,cs,cs);
+        expect(caja(t).bottom<=r.top+.5).toBe(true);}
+      finally{app.w.toastFuera();deVuelta(app);}});
+    test("cuando el descanso acaba solo, un toque que iba a «Saltar descanso» no apunta una serie",async app=>{
+      try{abre(app);app.w.renderRest(1);const i=app.ev("stepi");
+        await app.hasta(()=>app.ev("stepi")===i+1,4000,"que acabe el descanso");
+        fijo(app).click();expect(seriesDe(app,PB)).toBe(0);expect(app.ev("stepi")).toBe(i+1);
+        await app.espera(350);fijo(app).click();expect(seriesDe(app,PB)).toBe(1);}
+      finally{deVuelta(app);}});
+    test("un toque doble en «Cerrar», al pie de una hoja, no cae en el botón fijo",async app=>{
+      try{abre(app);app.$("#guided .gcount").click();expect(app.$("#planov").classList.contains("show")).toBe(true);
+        app.w.closePlan();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");
+        fijo(app).click();expect(seriesDe(app,PB)).toBe(0);
+        await app.espera(550);fijo(app).click();expect(seriesDe(app,PB)).toBe(1);}
+      finally{deVuelta(app);}});
+    test("lo registrado tras mantener + tiene la forma de siempre ({w, reps, t} y rir si se marca), y rp_logs no cambia hasta cerrar",async app=>{
+      try{abre(app);const logs=JSON.stringify(app.leer("rp_logs"));app.ev("curW=60");app.w.renderStep(true);
+        const b=signo(app,"w",1);puntero(app,b,"pointerdown");await app.espera(700);puntero(app,b,"pointerup");const w=app.ev("curW");expect(w).toBeGreaterThan(62.5);
+        fijo(app).click();const s=app.leer("rp_session").log[PB][0];
+        expect(Object.keys(s)).toEqual(["w","reps","t"]);expect(s.w).toBe(w);
+        expect(JSON.stringify(app.leer("rp_logs"))).toBe(logs);}
+      finally{deVuelta(app);}});
   });
 })();
