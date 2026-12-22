@@ -256,6 +256,16 @@
       app.$("#routCta .btn").click();expect(paso(app)).toEqual([PD,1]);
       expect(reps(app,PB)).toEqual(["30x8","30x8"]);
       app.reiniciarMemoria();});
+    test("cambiado con series a medias, «Continuar» sigue en el sustituto y nunca vuelve a pedir el original",async app=>{
+      /* salir guarda el paso; aqui sin el atras del historial, que se repite */
+      const continua=()=>{app.w.touchSess(app.ev("stepi"));app.reiniciarMemoria();app.w.openRoutine(K);app.$("#routCta .btn").click();return paso(app);};
+      abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);await registra(app,40,12);
+      /* se mira otro sin anotar nada: lo que quedo a medias es el sustituto, no el original */
+      app.w.startRoutine("fondos_paralelas");expect(continua()).toEqual([PD,2]);
+      app.w.markCheck(K,PD,true);app.w.startRoutine("fondos_paralelas");
+      const p=continua();expect([PB,PD].indexOf(p[0])).toBe(-1);
+      expect([reps(app,PB),reps(app,PD)]).toEqual([["30x8"],["40x12"]]);
+      app.reiniciarMemoria();});
     test("la sesión de ayer que se rescata cierra con su sustituto: ni se pierde el visto ni cambia la lista de hoy",app=>{
       app.reiniciarMemoria();const D=F.dueno();
       D.rp_session={v:1,key:K,date:AYER,startedAt:F.momento(1,18,0).getTime(),lastAt:1,stepi:9,src:"guided",swapHoy:{[PB]:PD,cruce_poleas:"cruce_poleas"},log:{}};

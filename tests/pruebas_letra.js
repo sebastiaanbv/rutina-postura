@@ -163,8 +163,10 @@
       /* HU-66: la pista de la primera sesion guiada, bajo la barra */
       app.$("#bienvenida").classList.remove("show");app.w.openRoutine(o.rutina);app.w.startRoutine(o.cargado);
       expect(!!app.$("#guided .gpista")).toBe(true);await mira("Guiado, primera vez");
-      app.sembrar({__crudo:datos});app.reiniciarMemoria();tab(app,"home");
-      app.w.openRoutine(o.rutina);await mira("Rutina");
+      app.sembrar({__crudo:datos});app.reiniciarMemoria();
+      /* el recorrido entra en la serie 1: sin las que el juego trae hechas hoy de ese ejercicio */
+      const ses=app.leer("rp_session");if(ses&&ses.log&&ses.log[o.cargado]){delete ses.log[o.cargado];localStorage.setItem("rp_session",JSON.stringify(ses));}
+      tab(app,"home");app.w.openRoutine(o.rutina);await mira("Rutina");
       app.w.startRoutine(o.cargado);expect(app.ev("steps[stepi].id")).toBe(o.cargado);await mira("Guiado");
       /* HU-24: la pastilla de la ultima vez en su caso mas largo, con el nombre de otra rutina */
       const lg=app.leer("rp_logs"),otra=Object.assign({},lg);otra[o.cargado]=[{date:"2019-01-07",k:"postura_movilidad",sets:[{w:142.5,reps:12}]}];

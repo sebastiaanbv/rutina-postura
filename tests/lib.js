@@ -188,7 +188,14 @@
     async recargar(){const c=this.cargo();this.w.location.reload();await conTope(c,30000,"recarga");await this.listo();},
     async listo(){if(!this.w.__errores)throw new Error("la app cargo sin tests/prelude.js: corre las pruebas con python tests/run.py");
       await hasta(()=>this.doc.readyState==="complete"&&typeof this.w.renderHome==="function",10000,"que la app arranque");
-      await espera(50);},
+      this.sinGuardaAlEntrar();await espera(50);},
+    /* entrar en el guiado no recibe toques 300 ms (el segundo de un toque
+       doble). Las pruebas que entran por codigo y no tocando un boton no son
+       un toque doble: para ellas se suelta. Con un toque (event en curso) la
+       guarda queda como en la app */
+    sinGuardaAlEntrar(){const w=this.w;if(w.__sinGuarda||typeof w.enterGuided!=="function")return;w.__sinGuarda=true;
+      const entra=w.enterGuided,ev=c=>this.ev(c);
+      w.enterGuided=function(from){const r=entra(from);if(!w.event)ev("pintadoT=-Infinity");return r;};},
     destruir(){if(this.frame){try{this.ev("clearTimer()");}catch(e){}this.frame.remove();this.frame=null;}},
     /* corre fn con la app en otra zona horaria (y el reloj en ahora, si se da:
        "2026-11-04T12:30:00Z"); al terminar vuelve el Date de siempre */

@@ -1244,10 +1244,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     display:flex;flex-direction:column;gap:7px}
   /* HU-69: «Cerrar» al final de la hoja, pegado abajo: la X de arriba se va al
      desplazar una lista larga y queda lejos del pulgar. La hoja que ya trae su
-     salida (un boton secundario: Volver, Listo…) no lleva otra */
+     salida (un boton secundario: Volver, Listo…) no lleva otra; .hace es un
+     secundario que hace algo y no es una salida (hoja de conflicto) */
   .ovpie{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);
     margin-top:calc(-1*env(safe-area-inset-bottom));padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom))}
-  .planbody:has(.btn.sec)+.ovpie{display:none}
+  .planbody:has(.btn.sec:not(.hace))+.ovpie{display:none}
   #planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   /* la hoja de conflicto nombra dos rutinas en un boton: puede ir a dos lineas */
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
@@ -1319,8 +1320,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .iafila{border-bottom:1px solid var(--line);padding:var(--s2) 0}
   .iafila1{display:flex;align-items:center;gap:var(--s2)}
   .iafila1 .n{font-weight:var(--w-bold);color:var(--mut);flex:0 0 auto}
-  .iafila1 .iaej{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-  .iafila1 .minibtn{flex:0 0 auto}
+  .iafila1{flex-wrap:wrap}
+  .iafila1 .iaej{flex:1 1 7em;min-width:0;overflow-wrap:break-word}
+  /* «Cambiar» y la × bajan juntas si el nombre no cabe a su lado */
+  .iafila1 .iaac{flex:0 0 auto;margin-left:auto;display:flex;align-items:center;gap:var(--s2)}
   .iafila1 .del{width:44px;height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
   .iafila2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:var(--t-sm)}
   .cxf .iafila2 input:not([type=checkbox]){width:7em;flex:0 0 auto;text-align:center}
@@ -2446,14 +2449,17 @@ function avisoSemana(k,ids,t){if(GYMKEYS.indexOf(k)<0)return "";const b=cuentaBa
    sesiones de antes de v38 no lo traen y siguen con el total */
 function aMedias(r){const tot=r.exBase||r.exTotal,hecho=r.exBase?r.exBaseDone:r.exDone;
   return !!(tot&&hecho<minimoSemana(tot));}
-function gymSessionsByWeek(){const m={},medias={};
-  loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0)return;const k=wkKey(new Date(r.iso));
-    if(!aMedias(r)){m[k]=(m[k]||0)+1;return;}
-    /* las que se quedaron a medias el mismo dia en la misma rutina cuentan
-       juntas si entre todas llegan (solo las que traen exBase e ids) */
-    if(r.exBase&&r.ids){const g=r.key+"|"+r.date,x=medias[g]=medias[g]||{k:k,key:r.key,t:ds(new Date(r.iso)),ids:{}};idsConOriginal(r).forEach(id=>x.ids[id]=1);}});
+/* las que se quedaron a medias el mismo dia en la misma rutina cuentan juntas
+   si entre todas llegan (solo las que traen exBase e ids): {rutina|dia: semana} */
+function mediasJuntas(){const medias={},ok={};
+  loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||!r.exBase||!r.ids||!aMedias(r))return;
+    const g=r.key+"|"+r.date,x=medias[g]=medias[g]||{k:wkKey(new Date(r.iso)),key:r.key,t:ds(new Date(r.iso)),ids:{}};idsConOriginal(r).forEach(id=>x.ids[id]=1);});
   Object.keys(medias).forEach(g=>{const x=medias[g],b=cuentaBase(x.key,Object.keys(x.ids),x.t);
-    if(b.exBase&&b.exBaseDone>=minimoSemana(b.exBase))m[x.k]=(m[x.k]||0)+1;});
+    if(b.exBase&&b.exBaseDone>=minimoSemana(b.exBase))ok[g]=x.k;});
+  return ok;}
+function gymSessionsByWeek(){const m={},j=mediasJuntas();
+  loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||aMedias(r))return;const k=wkKey(new Date(r.iso));m[k]=(m[k]||0)+1;});
+  Object.keys(j).forEach(g=>{m[j[g]]=(m[j[g]]||0)+1;});
   return m;}
 /* dias de esta semana (lunes a hoy) con alguna rutina que no es de fuerza:
    la misma cuenta que el bloque "Postura y cuello" de Progreso */
@@ -3041,8 +3047,16 @@ function pasoContinuar(k,st){const s=sessActive(k)?loadSess():null,ck=checksFor(
   if(s&&si>=0&&si<st.length){const p=st[si],
       /* recien cambiado por otro a mitad (HU-19): se sigue en el nuevo */
       medio=()=>{const o=origenDe(k,p.id);return o!=null&&filasDe(k).some(x=>x.hecho&&huecoDe(x)===o);};
-    if(!ck[p.id]&&(!p.first||(log[p.id]&&log[p.id].length)||medio()))return si;}
+    if(!ck[p.id]&&(!p.first||(log[p.id]&&log[p.id].length)||medio())){const j=pasoLibre(si,st,log);if(j<st.length&&st[j].id===p.id)return j;}}
+  /* antes que empezar otro, el que quedo con series de menos */
+  const m=aMediasEj(k,st);if(m>=0)return m;
   const id=firstPending(k);return id?st.findIndex(x=>x.id===id):-1;}
+/* el paso de la primera serie que falta en un ejercicio empezado hoy, sin
+   visto y sin saltar a proposito; -1 si no hay. id: solo ese */
+function aMediasEj(k,st,id){const ck=checksFor(k),log=sessLog(k),s=sessActive(k)?loadSess():null,
+    salt=(sessionLogKey===k)?sessSaltados:idsDe(s&&s.saltados);
+  return st.findIndex(x=>(!id||x.id===id)&&!x.hecho&&!ck[x.id]&&salt.indexOf(x.id)<0&&x.kind==="count"&&(x.load===true||x.load===false)
+    &&(log[x.id]||[]).length&&(x.setNo||1)>log[x.id].length);}
 function siguienteEj(k){const st=buildSteps(k),i=pasoContinuar(k,st);return i>=0?st[i].id:null;}
 function shortName(id){var e=EX[id];if(!e)return id;var n=e.name.replace(/\s*\(.*?\)\s*/g,"").trim();
   return n.length>22?n.slice(0,21)+"…":n;}
@@ -3947,10 +3961,13 @@ function openImport(fecha){pushHist({ov:"plan"});$("planTitle").textContent="Res
     f=new Date(typeof fecha==="string"?fecha:NaN),
     del=isNaN(f)?"":" del "+f.getDate()+" de "+MONTHS[f.getMonth()]+(f.getFullYear()===new Date().getFullYear()?"":" de "+f.getFullYear()),
     sale=aqui?plural(aqui,"Se borra el entreno","Se borran los "+aqui+" entrenos")+" que tiene esta app aquí":"Esta app no tiene entrenos aquí",
-    entra=trae?plural(trae,"queda el","quedan los "+trae)+" de la copia"+del:"la copia"+del+" no trae ninguno";
+    entra=trae?plural(trae,"queda el","quedan los "+trae)+" de la copia"+del:"la copia"+del+" no trae ninguno",
+    /* la rutina a medias no es un entreno guardado todavia, y tambien se va */
+    ab=loadSess(),st=ab?sessStats(ab.key,ab.date):null;
   $("planBody").innerHTML=`<div class="finsum"><div class="fs"><b>${aqui}</b><span>${plural(aqui,"entreno","entrenos")} aquí</span></div>
       <div class="fs"><b>${trae}</b><span>en la copia</span></div></div>
     ${trae<aqui?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${aqui-trae} ${plural(aqui-trae,"entreno","entrenos")} menos</div>`:""}
+    ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")})</div>`:""}
     <div class="finempty">${sale} y ${entra}. No se puede deshacer.<br>Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.</div>
     <button class="btn" onclick="closePlan();copiaReemplaza()">${ic("up","sm")} Reemplazar con la copia</button>
     <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;
@@ -4042,7 +4059,7 @@ function buildSteps(k){const out=[],list=filasDe(k),total=list.length;
   list.forEach((x,idx)=>{const id=x.id,e=EX[id],d=dose(k,id),
     base={id,name:e.name,steps:e.steps,tag:e.tag,caveat:!!e.caveat,exI:idx+1,exN:total,load:e.load,unit:e.unit||"kg"};
     /* HU-19: de lo que se cambio hoy por otro, solo las series ya hechas, para
-       corregirlas; al avanzar se pasa de largo (saltaHechos) */
+       corregirlas; al avanzar se pasa de largo (pasoLibre) */
     if(x.hecho){d.sets=(sessLog(k)[id]||[]).length;d.rest=0;base.hecho=true;if(!d.sets||(e.load!==true&&e.load!==false))return;}
     if(e.type==="reps"||e.type==="reps_side"){for(let s=1;s<=d.sets;s++)out.push(Object.assign({},base,{kind:"count",reps:d.reps,perSide:e.type==="reps_side",setNo:s,side:"",
       label:`Serie ${s} de ${d.sets}`+(e.type==="reps_side"?" · cada lado":""),restAfter:s<d.sets?d.rest:0,first:s===1}));}
@@ -4072,7 +4089,8 @@ function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())
   curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;steps=buildSteps(curRoutine);stepi=0;
   /* lo cambiado hoy con solo el visto no tiene series que corregir */
   if(from&&!steps.some(x=>x.id===from))from=null;
-  if(from){const i=steps.findIndex(x=>x.id===from);if(i>=0)stepi=i;
+  if(from){const i=steps.findIndex(x=>x.id===from);
+    if(i>=0){const j=pasoLibre(i,steps,sessionLog);stepi=(j<steps.length&&steps[j].id===from)?j:i;}
     /* empezar por otro que no falta deja el repaso de pendientes: vuelve el orden de siempre */
     if(sessRepaso&&sessRepaso.indexOf(from)<0)sessRepaso=null;}
   /* HU-62: "Continuar" va al primero sin hacer, salvo que la sesion este a
@@ -4083,8 +4101,11 @@ function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())
     if(s&&s.stepi!==stepi)touchSess(stepi);}
   /* repasando: si lo de stepi ya no falta (visto desde la lista), al
      siguiente que falte. Fuera de la rama de s.stepi: puede ser el paso 0 */
-  if(!from&&sessRepaso&&steps[stepi]&&pendientes(curRoutine).indexOf(steps[stepi].id)<0){const j=sigPendiente();if(j<steps.length)stepi=j;}
-  show("guided");renderStep();}
+  if(!from&&sessRepaso&&steps[stepi]&&pendientes(curRoutine).indexOf(steps[stepi].id)<0&&aMediasEj(curRoutine,steps,steps[stepi].id)<0){const j=sigPendiente();if(j<steps.length)stepi=j;}
+  /* con todas sus series anotadas, se abre para corregir y no para añadir */
+  llega=serieDe(stepi);
+  /* y el segundo toque de un toque doble no cae en la serie recien pintada */
+  bajoElDedo();show("guided");renderStep();}
 
 /* ---- HU-63: hoja de conflicto ----
    Tocar una fila, su play o su visto en otra rutina cerraba sola la que
@@ -4099,7 +4120,7 @@ function openConflict(o,act){const k=curRoutine,st=sessStats(o),a=esc(ROUTINES[o
     +(st.sets?` · ${st.sets} ${plural(st.sets,"serie","series")}`:"")+`</div>
     <div class="finempty">Para empezar ${b}, ${a} se guarda como terminada con lo que llevas. Si solo querías mirar, vuelve: no se pierde nada.</div>
     <button class="btn" onclick="conflictBack()">${ic("left","sm")} Volver a ${a}</button>
-    <button class="btn sec" onclick="conflictSave()">${ic("flag","sm")} Guardar ${a} y empezar ${b}</button>`;
+    <button class="btn sec hace" onclick="conflictSave()">${ic("flag","sm")} Guardar ${a} y empezar ${b}</button>`;
   abreHoja("planov");}
 /* vuelve a la que estaba a medias tal como estaba */
 function conflictBack(){const c=conflicto;conflicto=null;if(!c)return;
@@ -4158,6 +4179,16 @@ let corrige=null,llega=null,trasCorregir=false;
    ya no se anade otra (HU-66) */
 function serieDe(i){const s=steps[i];if(!s||s.kind!=="count"||!(s.load===true||s.load===false))return null;
   const j=(s.setNo||1)-1;return (sessionLog[s.id]||[])[j]?j:null;}
+/* el paso al que se llega avanzando, sin repetir lo ya anotado (dictado, o
+   hecho antes en otro orden): la primera serie sin anotar de ese ejercicio y,
+   con todas, el ejercicio siguiente. Antes abria "Serie 1 de 4" con dos ya
+   hechas y se acababa con seis. Lo que no guarda cifras se queda como esta. Lo
+   que hoy se cambio por otro (HU-19) nunca pide mas series */
+function pasoLibre(i,st,log){while(i<st.length){const s=st[i];if(s.hecho){i++;continue;}
+    if(s.kind!=="count"||!(s.load===true||s.load===false))return i;
+    const n=(log[s.id]||[]).length;if((s.setNo||1)>n)return i;
+    while(i<st.length&&st[i].id===s.id&&(st[i].setNo||1)<=n)i++;}
+  return i;}
 function guidedBack(){const s=steps[stepi];
   /* recien registrada, la flecha corrige esa (la ultima anotada) */
   if(serieRecien&&!corrige&&s&&s.kind==="count"&&(s.load===true||s.load===false)){
@@ -4166,7 +4197,7 @@ function guidedBack(){const s=steps[stepi];
 function guidedSkipExercise(){clearTimer();const cur=steps[stepi].id;let i=stepi;while(i<steps.length&&steps[i].id===cur)i++;
   /* saltar a proposito es "hoy no lo hago": no sale como pendiente al final */
   useSessionLog(curRoutine);if(sessSaltados.indexOf(cur)<0)sessSaltados.push(cur);
-  i=sessRepaso?sigPendiente():saltaHechos(i);
+  i=sessRepaso?sigPendiente():pasoLibre(i,steps,sessionLog);
   touchSess(Math.min(i,steps.length-1));
   if(i>=steps.length)alFinal();else{stepi=i;renderStep();}}
 /* ==== PENDIENTES AL FINAL (v36) ==========================================
@@ -4179,8 +4210,6 @@ function guidedSkipExercise(){clearTimer();const cur=steps[stepi].id;let i=stepi
 function pendientes(k){const ck=checksFor(k),log=sessLog(k),done=loggedOn(today(),k),ya=guardadoHoy(k),
     salt=(sessionLogKey===k)?sessSaltados:[];
   return effList(k).filter(id=>!ck[id]&&!log[id]&&!done[id]&&!ya[id]&&salt.indexOf(id)<0);}
-/* las series de lo que ya se cambio hoy por otro no se vuelven a pedir */
-function saltaHechos(i){while(i<steps.length&&steps[i].hecho)i++;return i;}
 /* primer paso del siguiente pendiente del repaso; al acabarlos, el final */
 function sigPendiente(){const p=pendientes(curRoutine),
     id=(sessRepaso||[]).filter(x=>p.indexOf(x)>=0&&steps.some(st=>st.id===x))[0];
@@ -4228,7 +4257,7 @@ function openQueda(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
     +`<div id="quedaAviso"></div>`+avisoSemana(k,st.ids)
     +`<button class="btn" onclick="quedaTerminar()">${ic("flag","sm")} Terminar y guardar</button>
     <button class="btn sec" onclick="closePlan()">Seguir entrenando</button>`;
-  $("planov").classList.add("show");}
+  abreHoja("planov");}
 /* la hoja se cierra con el atras (el popstate solo la esconde) y el salto se
    pinta ya. Ir a uno a proposito deja el repaso, como empezar por otro */
 /* HU-66: lo que se pinta en el acto bajo el dedo no recibe toques durante
@@ -4316,7 +4345,11 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${conFicha?fichaEjercicio(s):""}</div>`;}
 
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
-function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner;if(s.first&&!keep){curW=null;curReps=null;curRir=null;}
+let ejPintado=null;   /* el ejercicio del ultimo paso pintado */
+function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner;
+  /* cada ejercicio empieza con su propuesta, tambien si se llega a su tercera
+     serie (las otras, dictadas): si no, heredaba el peso del anterior */
+  if((s.first||s.id!==ejPintado)&&!keep){curW=null;curReps=null;curRir=null;}ejPintado=s.id;
   /* HU-66: la correccion sigue mientras el paso y su serie sean los mismos
      (borrarla la deja); los valores se cargan al llegar, no al repintar */
   {const a=sessionLog[s.id]||[];
@@ -4451,8 +4484,7 @@ function advance(){clearTimer();const prev=steps[stepi];stepi++;
   if(prev&&(stepi>=steps.length||steps[stepi].id!==prev.id))markCheck(curRoutine,prev.id,true);
   /* repasando pendientes: del que acabas al primer paso del siguiente que falte */
   if(sessRepaso&&prev&&(stepi>=steps.length||steps[stepi].id!==prev.id))stepi=sigPendiente();
-  if(!trasCorregir)stepi=saltaHechos(stepi);
-  if(trasCorregir)llega=serieDe(stepi);trasCorregir=false;
+  if(trasCorregir)llega=serieDe(stepi);else stepi=pasoLibre(stepi,steps,sessionLog);trasCorregir=false;
   touchSess(Math.min(stepi,steps.length-1));
   if(stepi>=steps.length){alFinal();return;}renderStep();
   /* HU-66: en un sosten de un lado, el derecho arranca solo al terminar el
@@ -4815,7 +4847,7 @@ function editExNote(id){const n=loadNotes()[id]||"";pushHist({ov:"plan"});
     <button class="btn" onclick="guardaNota('${id}')">${ic("check","sm")} Guardar nota</button>
     ${n?`<button class="btn sec" onclick="guardaNota('${id}',true)">Borrar la nota</button>`:""}
     <button class="btn sec" onclick="closePlan()">Cancelar</button>`;
-  $("planov").classList.add("show");}
+  abreHoja("planov");}
 function guardaNota(id,borrar){const all=loadNotes(),t=borrar?"":(($("notaTxt")||{}).value||"").trim().slice(0,200);
   if(t)all[id]=t;else delete all[id];jset("rp_notes",all);closePlan();
   /* solo la nota: repintar el paso pararia el reloj de un sosten */
@@ -5104,7 +5136,7 @@ function iaEstadoTexto(){
   if(!iaConsentido())return "Apagado: falta que aceptes lo que se envía.";
   if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
   if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
-  return "Listo. Lo encuentras como «Dictar» en la pantalla de cada rutina.";}
+  return "Listo. Lo encuentras como «Dictar series» en la pantalla de cada rutina.";}
 function iaAjustesHTML(){const k=iaClave(),a=iaAjustes(),g=iaGasto(),tope=iaTope(),M=IA_MODELOS,mod=iaModelo();
   const c=a.consentimiento;
   const precio=id=>M[id].nombre+" "+iaUSD(M[id].in).replace(",00","")+" / "+iaUSD(M[id].out).replace(",00","");
@@ -5269,7 +5301,7 @@ let iaBorrador=null;
 function iaDictarAbrir(){if(!iaDisponible()||!ROUTINES[curRoutine])return;
   const b=iaBorrador&&iaBorrador.k===curRoutine?iaBorrador.texto:"";
   iaD={k:curRoutine,fase:"texto",texto:b,error:"",filas:[],noEnt:[],perm:[],dolor:false,ctrl:null,n:0,rec:null,elige:null,guardado:false};
-  pushHist({ov:"ia"});$("iaov").classList.add("show");iaPinta();}
+  pushHist({ov:"ia"});abreHoja("iaov");iaPinta();}
 function iaCerrar(){history.back();}
 /* al cerrar por la X, Cancelar o el boton atras: nada se guarda y lo que
    estuviera en camino se cancela */
@@ -5328,8 +5360,8 @@ function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,fuera=ef
     +`<input type="text" inputmode="numeric" value="${num(f.reps)}" aria-label="Repeticiones de la serie ${n}" oninput="iaCampo(${i},'reps',this.value)"><span>reps</span>`;
   return `<div class="iafila" data-i="${i}" data-id="${id}"><div class="iafila1"><span class="n">${n}</span>
       <b class="iaej">${esc(EX[id].name)}</b>
-      <button class="minibtn" onclick="iaElegirEj(${i})" aria-label="Cambiar el ejercicio de la serie ${n}">Cambiar</button>
-      <span class="del" onclick="iaQuitaFila(${i})" role="button" tabindex="0" aria-label="Quitar la serie ${n}">${ic("close","xs")}</span></div>
+      <span class="iaac"><button class="minibtn" onclick="iaElegirEj(${i})" aria-label="Cambiar el ejercicio de la serie ${n}">Cambiar</button>
+      <span class="del" onclick="iaQuitaFila(${i})" role="button" tabindex="0" aria-label="Quitar la serie ${n}">${ic("close","xs")}</span></span></div>
     ${fuera?`<div class="fh">No está en esta rutina: al guardar se agrega.</div>`:""}
     <div class="iafila2">${c}${f.rir!=null?`<span>podías ${f.rir>=3?"3 o más":f.rir+" más"}</span>`:""}</div></div>`;}
 function iaCampo(i,k,v){const f=iaD&&iaD.filas[i];if(!f)return;const t=String(v).trim().replace(",",".");
@@ -5469,7 +5501,8 @@ function resumeGuided(k){curRoutine=k;const sess=loadSess();
   joinSessionLog(k,sess);
   steps=buildSteps(k);if(!steps.length){openRoutine(k,true);return;}
   const sg=pasoGuardado(sess,steps);stepi=(sess&&sess.key===k&&sg>0&&sg<steps.length)?sg:0;
-  curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;show("guided");renderStep();}
+  {const j=pasoLibre(stepi,steps,sessionLog);if(j<steps.length)stepi=j;}
+  curW=null;curReps=null;corrige=null;llega=serieDe(stepi);trasCorregir=false;show("guided");renderStep();}
 /* tocar el aviso de fin de descanso con la app cerrada la abre con #retomar
    (sw.js, notificationclick). Con una sesion viva de hoy se vuelve al guiado
    en el paso guardado; sin ella, o de otro dia, se queda en Inicio. La pila
@@ -5567,10 +5600,10 @@ function setMaterialPref(v){prefSet("material",v);renderSettings();
 
 function dOffset(n){const d=new Date();d.setDate(d.getDate()-n);return ds(d);}
 function warmIds(){const s={};GYMKEYS.forEach(k=>{((ROUTINES[k]||{}).warm||[]).forEach(id=>s[id]=1);});return s;}
-function histRows(){return loadHist().map(x=>{let d=null;
+function histRows(){const juntas=mediasJuntas();return loadHist().map(x=>{let d=null;
    if(x.iso){try{d=ds(new Date(x.iso));}catch(e){}}
    if(!d&&x.date&&x.date.indexOf("/")>0){const p=x.date.split("/");d=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
-   return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0),media:aMedias(x)}:null;}).filter(Boolean);}
+   return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0),media:aMedias(x)&&!juntas[x.key+"|"+x.date]}:null;}).filter(Boolean);}
 function e1rm(w,r){return w*(1+r/30);}
 function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 
@@ -6257,7 +6290,7 @@ const MIN_SEMANA=150;
 function rutinaParaLlenar(){const p=loadPlan(),d=todayDow(),sv=loadSess(),hechas=(histIndex()[today()]||[]).map(x=>x.key),
     vale=k=>!!ROUTINES[k]&&GYMKEYS.indexOf(k)>=0&&hechas.indexOf(k)<0;
   if(sv&&sv.date===today()&&vale(sv.key))return {k:sv.key,txt:"Continuar la de hoy"};
-  const hoy=p[d]==="rest"?null:(ROUTINES[p[d]]?p[d]:suggestion());
+  const hoy=rutinaTarjeta();
   if(vale(hoy))return {k:hoy,txt:"Empezar la de hoy"};
   const g=GRUPO_MATERIAL[loadPrefs().material]||(goalPref()==="salud"?"Casa":"Gimnasio"),
     suyas=GYMKEYS.filter(k=>(ROUTINES[k]||{}).group===g),
@@ -6409,7 +6442,7 @@ function progPostura(c){const from28=dOffset(27),pdays={};c.rows.forEach(r=>{if(
   const n=Object.keys(pdays).length;if(!n)return '';
   return '<div class="grouptitle">Postura y cuello</div><div class="chartcard"><div class="ct">'+n+' de 28 días</div>'
     +'<div class="cs">Aquí lo que importa es la frecuencia, no la carga.</div></div>';}
-function progHistorial(c){const sem=c.sem,total=loadStreak().total||0,
+function progHistorial(c){const sem=c.sem,total=Math.max(loadStreak().total||0,c.rows.length),
     nser=Object.keys(c.logs).reduce((a,k)=>a+c.logs[k].reduce((x,r)=>x+(r.sets||[]).length,0),0);
   if(!total&&!nser&&!c.rows.length)return '';
   return '<div class="grouptitle">Tu historial</div><div class="chartcard"><div class="cs">'+sem.racha+' '+plural(sem.racha,"semana cumplida","semanas cumplidas")+(sem.mejor?' · mejor '+sem.mejor:'')
