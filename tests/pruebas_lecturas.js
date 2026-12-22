@@ -1,5 +1,6 @@
 /* Pruebas del Sprint 11, «Lecturas que deciden»: por que esta cada ejercicio en
-   la rutina (HU-35) y del punto debil a sumar una serie (HU-36). */
+   la rutina (HU-35) del punto debil a sumar una serie (HU-36) y
+   tu material (HU-37). */
 (function(){
   const F=Fixtures;
   const FUERZA=["gym_empuje","gym_tiron","gym_pierna","salud_fuerza_a","salud_fuerza_b","salud_equilibrio"];
@@ -8,7 +9,9 @@
   /* cada juego de datos, tal cual y sin nada guardado */
   const JUEGOS={vacio:F.vacio,dueno:F.dueno,madre:F.madre};
   const limpio=(app,semilla)=>{["planov","swapov","finov"].forEach(id=>app.$("#"+id).classList.remove("show"));app.ev("fichaCierra()");
-    app.reiniciarMemoria();oye(app);app.sembrar(semilla);app.ev("mergeCustom()");};
+    app.reiniciarMemoria();oye(app);app.sembrar(semilla);
+    /* sin recargar, los ejercicios propios de la prueba anterior siguen en EX */
+    app.ev("Object.keys(EX).forEach(id=>{if(EX[id].custom)delete EX[id];});mergeCustom()");};
 
   /* ==== HU-35: por que esta en tu rutina ==== */
   const principales=(app,k)=>{const r=app.ev("ROUTINES")[k];return r.list.filter(id=>(r.warm||[]).indexOf(id)<0);};
@@ -235,5 +238,107 @@
       try{pulsa(app);}finally{S.setItem=orig;}
       expect(txt(app.$("#toast"))).toBe("No cupo en el teléfono: libera espacio y vuelve a intentarlo.");
       expect(app.leer("rp_doses")).toBe(null);expect(txt(debil(app))).toBe(antes);});
+  });
+
+  /* ==== HU-37: tu material ==== */
+  const CASA=["mancuerna","banda","silla","wall"];
+  /* las filas de la hoja, por el ejercicio que agregan, en su orden */
+  const filas=app=>app.$$("#addList .planopt").map(f=>(/addExTo\('[^']*','([^']*)'\)/.exec(f.getAttribute("onclick"))||[])[1]);
+  const eqDe=(app,id)=>(app.ev("ZONAS")[id]||{}).eq||"";
+  const conEquipo=(j,l)=>()=>{const D=j();D.rp_prefs=Object.assign({},D.rp_prefs);if(l)D.rp_prefs.equipo=l;return D;};
+  const agregar=(app,k)=>{app.w.openRoutine(k);oye(app);app.w.openAddEx(k);oye(app);};
+  const botonDe=(app,sel,t)=>app.$$(sel+" button").find(b=>txt(b)===t);
+  const busca=(app,k,t)=>{app.$("#addq").value=t;app.$("#addq").dispatchEvent(new app.w.Event("input",{bubbles:true}));};
+  const cierra=app=>{app.$("#swapov").classList.remove("show");app.reiniciarMemoria();oye(app);};
+  const PROPIOS={u_remo:{name:"Remo de prueba",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"maquina",steps:[]},
+    u_banda:{name:"Banda de prueba",type:"reps",sets:3,reps:10,rest:60,load:false,zona:"espalda",eq:"banda",steps:[]},
+    u_raro:{name:"Aparato raro",type:"reps",sets:3,reps:10,rest:60,load:false,zona:"espalda",eq:"otro",steps:[]}};
+
+  escenario("Lecturas · tu material (HU-37)",F.dueno,()=>{
+    test("con el material de casa, agregar solo ofrece lo que se puede hacer; también con los ejercicios propios",app=>{
+      const K="salud_fuerza_a";limpio(app,()=>Object.assign(conEquipo(F.vacio,CASA)(),{rp_custom:PROPIOS}));agregar(app,K);
+      const l=filas(app),EX=app.ev("EX");expect(l.length).toBeGreaterThan(30);
+      expect(l.filter(id=>["maquina","polea","barra","pullbar","banco"].indexOf(eqDe(app,id))>=0)).toEqual([]);
+      /* todo lo que no lleva aparato y no esta ya en la rutina, y lo de casa */
+      const on=app.w.effList(K),toca=q=>Object.keys(EX).filter(id=>eqDe(app,id)===q&&on.indexOf(id)<0).sort();
+      ["","mancuerna","banda","silla","wall"].forEach(q=>expect(l.filter(id=>eqDe(app,id)===q).sort()).toEqual(toca(q)));
+      expect(toca("").length).toBeGreaterThan(15);
+      expect(l).toContain("u_banda");expect(l).not.toContain("u_remo");
+      /* un aparato que no se conoce no se da por que falta */
+      expect(l).toContain("u_raro");cierra(app);});
+
+    test("«Ver todos» enseña el catálogo entero sin tocar lo guardado, y la hoja vuelve a abrir con lo tuyo",app=>{
+      const K="salud_fuerza_a",D=conEquipo(F.vacio,CASA);
+      limpio(app,F.vacio);agregar(app,K);const todo=filas(app);expect(botonDe(app,"#addFil","Ver todos")).toBe(undefined);cierra(app);
+      limpio(app,D);const antes=app.foto();agregar(app,K);const pocos=filas(app);expect(pocos.length<todo.length).toBe(true);
+      botonDe(app,"#addFil","Ver todos").click();expect(filas(app)).toEqual(todo);
+      const p=botonDe(app,"#addFil","Ver todos");expect(p.getAttribute("aria-pressed")).toBe("true");expect(app.doc.activeElement===p).toBe(true);
+      expect(app.leer("rp_prefs").equipo).toEqual(CASA);expect(app.foto()).toEqual(antes);
+      botonDe(app,"#addFil","Solo mi material").click();expect(filas(app)).toEqual(pocos);
+      botonDe(app,"#addFil","Ver todos").click();cierra(app);agregar(app,K);expect(filas(app)).toEqual(pocos);cierra(app);});
+
+    test("buscar uno que pide otro material dice dónde está, en vez de «Nada con»",app=>{
+      const K="salud_fuerza_a";limpio(app,conEquipo(F.vacio,CASA));agregar(app,K);
+      busca(app,K,"hack");expect(filas(app)).toEqual([]);expect(txt(app.$("#addList"))).toBe("Hay uno más que pide otro material: búscalo en «Ver todos».");
+      botonDe(app,"#addFil","Ver todos").click();expect(filas(app)).toEqual(["hack_squat"]);
+      botonDe(app,"#addFil","Solo mi material").click();busca(app,K,"zzzz");expect(txt(app.$("#addList"))).toContain("Nada con «zzzz»");cierra(app);});
+
+    test("las rutinas no cambian: la misma lista con y sin material, sea cual sea",app=>{
+      const R=Object.keys(app.ev("ROUTINES")),de=(j,l)=>{limpio(app,conEquipo(j,l));return R.map(k=>[k,app.w.effList(k)]);};
+      [F.dueno,F.madre].forEach(j=>{const antes=de(j);[CASA,[],["polea"]].forEach(l=>expect(de(j,l)).toEqual(antes));});
+      /* ni con un excluido, que entra con su alternativa declarada */
+      const ex=()=>Object.assign(F.dueno(),{rp_excluidos:{jalon_pecho:{date:F.fecha(3),motivo:"gusto"}}});
+      const sin=de(ex);expect(de(ex,CASA)).toEqual(sin);});
+
+    test("al cambiar un ejercicio, lo que la rutina declara sale siempre y lo demás, solo si lo puedes hacer",app=>{
+      const R=app.ev("ROUTINES"),k0=F.vacio;let quitados=0;
+      FUERZA.forEach(k=>{limpio(app,k0);const antes={};R[k].list.forEach(o=>antes[o]=app.w.candidatosCambio(k,o));
+        limpio(app,conEquipo(k0,CASA));R[k].list.forEach(o=>{const l=app.w.candidatosCambio(k,o),dec=(R[k].swaps||{})[o]||[];
+          expect(l.filter(id=>dec.indexOf(id)>=0)).toEqual(antes[o].filter(id=>dec.indexOf(id)>=0));
+          expect(l.filter(id=>dec.indexOf(id)<0&&eqDe(app,id)&&CASA.indexOf(eqDe(app,id))<0)).toEqual([]);
+          quitados+=antes[o].filter(id=>l.indexOf(id)<0).length;});});
+      expect(quitados).toBeGreaterThan(5);});
+
+    test("en salud, el punto débil no ofrece un opcional que pide un aparato que no tienes",app=>{
+      const D=()=>({rp_prefs:{goal:"salud"},rp_plan:plan("salud_fuerza_a")});limpio(app,D);
+      expect(app.w.queSumar("gemelo")).toEqual({k:"salud_fuerza_a",id:"elevacion_pantorrilla",extra:true,o:-1});
+      limpio(app,conEquipo(D,CASA));expect(app.w.queSumar("gemelo")).toBe(null);});
+
+    test("Ajustes: dos atajos y una casilla por aparato, que se guardan al tocarlos",app=>{
+      const E=app.ev("EQ"),casillas=()=>app.$$("#setEquipo [role=checkbox]"),puestas=()=>casillas().filter(b=>b.getAttribute("aria-checked")==="true").map(b=>b.dataset.q);
+      limpio(app,F.dueno);app.w.renderSettings();
+      const campo=()=>app.$$("#setBody .field").find(f=>txt(f.querySelector(".fl"))==="Tu material");
+      expect(casillas().map(txt)).toEqual(Object.keys(E).map(q=>E[q][1]));expect(campo().contains(app.$("#setEquipo"))).toBe(true);
+      /* sin nada guardado, todo; y mirarlo no escribe */
+      expect(puestas()).toEqual(Object.keys(E));expect("equipo" in app.leer("rp_prefs")).toBe(false);
+      const pulsa=t=>{Array.from(campo().querySelectorAll("button")).find(b=>txt(b)===t).click();};
+      pulsa("En casa");expect(app.leer("rp_prefs").equipo).toEqual(CASA);expect(app.leer("rp_prefs").material).toBe("casa");expect(puestas()).toEqual(CASA);
+      pulsa("Banco");expect(app.leer("rp_prefs").equipo).toEqual(["mancuerna","banda","banco","silla","wall"]);expect(puestas()).toContain("banco");
+      pulsa("Banda elástica");expect(puestas()).not.toContain("banda");expect(app.leer("rp_prefs").equipo).toEqual(["mancuerna","banco","silla","wall"]);
+      app.w.renderSettings();expect(puestas()).toEqual(["mancuerna","banco","silla","wall"]);
+      /* el gimnasio lo tiene todo: sin filtro, y sin el campo */
+      pulsa("Gimnasio");expect(puestas()).toEqual(Object.keys(E));expect(app.leer("rp_prefs").material).toBe("gimnasio");expect("equipo" in app.leer("rp_prefs")).toBe(false);
+      Object.keys(E).forEach(q=>pulsa(E[q][1]));expect(app.leer("rp_prefs").equipo).toEqual([]);
+      Object.keys(E).forEach(q=>pulsa(E[q][1]));expect("equipo" in app.leer("rp_prefs")).toBe(false);
+      /* lo demas de rp_prefs sigue */
+      expect(app.leer("rp_prefs")).toEqual(Object.assign(F.dueno().rp_prefs,{material:"gimnasio"}));});
+
+    test("si no cupo, lo dice y las casillas siguen como estaban",app=>{
+      limpio(app,conEquipo(F.dueno,CASA));app.w.renderSettings();const S=app.w.Storage.prototype,orig=S.setItem,antes=app.$("#setEquipo").innerHTML;
+      S.setItem=function(k,v){if(k==="rp_prefs")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+      try{app.$('#setEquipo [data-q="barra"]').click();}finally{S.setItem=orig;}
+      expect(txt(app.$("#toast"))).toContain("No cupo en el teléfono");expect(app.$("#setEquipo").innerHTML).toBe(antes);expect(app.leer("rp_prefs").equipo).toEqual(CASA);});
+
+    test("exportar → importar conserva tu material",async app=>{
+      limpio(app,conEquipo(F.dueno,CASA));expect(await idaYVuelta(app)).toEqual([]);
+      expect(app.leer("rp_prefs").equipo).toEqual(CASA);expect(app.w.aptoEquipo("hack_squat")).toBe(false);expect(app.w.aptoEquipo("flexiones")).toBe(true);});
+
+    test("sin el campo (v35), o con uno que no se entiende, se ofrece todo y no hay nada que elegir",app=>{
+      [F.dueno,F.madre].forEach(j=>{const k=j===F.madre?"salud_fuerza_a":"gym_empuje",semilla=()=>{const D=j();delete D.rp_session;return D;};
+        limpio(app,semilla);agregar(app,k);const EX=app.ev("EX"),on=app.w.effList(k),l=filas(app);
+        expect(l.slice().sort()).toEqual(Object.keys(EX).filter(id=>on.indexOf(id)<0&&!EX[id].del).sort());expect(txt(app.$("#addFil"))).toBe("");cierra(app);
+        ["casa",{a:1},7,null,Object.keys(app.ev("EQ"))].forEach(v=>{limpio(app,()=>{const D=semilla();D.rp_prefs.equipo=v;return D;});agregar(app,k);
+          expect(filas(app)).toEqual(l);expect(txt(app.$("#addFil"))).toBe("");app.w.renderSettings();cierra(app);});});
+      limpio(app,conEquipo(F.dueno,["zzz","mancuerna",3]));expect(app.w.equipo()).toEqual(["mancuerna"]);});
   });
 })();

@@ -1256,6 +1256,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .chartcard .ct{font-size:var(--t-base);font-weight:var(--w-bold);margin:0 2px 2px}
   .callout{margin:0 0 var(--s3)}
   .callout .cmas{margin-top:var(--s1)}
+  .filtros{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0}
+  .filtros .minibtn{margin-top:0}
   .callout .minibtn{margin-top:var(--s2)}
   .bwrow{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
   .bwrow .minibtn{margin-top:0;flex:0 0 auto}
@@ -2898,6 +2900,7 @@ function bvEmpezar(){if(!bvSel.goal||!bvSel.material)return;
   /* pesos que no se entienden no se adivinan: sin lista, y se dice */
   const txt=bvSel.material==="casa"?($("bvPesos")||{}).value:"",dudosos=pesosDudosos(txt),l=dudosos?[]:leePesos(txt);
   if(l.length)p.pesosDB=l;
+  if(p.material==="casa")p.equipo=EQ_CASA;
   if(!jset("rp_prefs",p)){toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
   bvSel={};renderHome();window.scrollTo(0,0);
   /* el foco vuelve a Inicio, a su accion principal */
@@ -2989,16 +2992,49 @@ function mergeCustom(){const all=loadCustom();Object.keys(all).forEach(id=>{cons
   ZONAS[id]={p:c.zona?[c.zona]:[],s:[],eq:c.eq||""};
   if(c.zona&&MUSCGOAL[c.zona]!=null)MUSC[id]={[c.zona]:1};else delete MUSC[id];});}
 function zonaLabel(z){return MUSCNAME[z]||ZNAME[z]||z;}
-function openAddEx(k){pushHist({ov:"swap"});$("swapTitle").textContent="Agregar ejercicio";
+/* ---- HU-37: tu material ----
+   rp_prefs.equipo, las claves de EQ que tienes. Sin el campo, o con todas, no
+   se filtra nada, como siempre. Solo decide que se ofrece para agregar o
+   cambiar: una rutina, sus alternativas declaradas y el historial no lo miran */
+const EQ_CASA=["mancuerna","banda","silla","wall"];
+function equipo(){const v=loadPrefs().equipo,l=Array.isArray(v)?Object.keys(EQ).filter(q=>v.indexOf(q)>=0):null;
+  return l&&l.length<Object.keys(EQ).length?l:null;}
+function aptoEquipo(id){const q=(ZONAS[id]||{}).eq,l=equipo();return !l||!EQ[q]||l.indexOf(q)>=0;}
+/* false si no cupo. Con todo, el campo se quita: un aparato que se anada
+   manana al catalogo no saldria apagado */
+function ponEquipo(l,mas){const p=Object.assign(loadPrefs(),mas||{});
+  if(l.length<Object.keys(EQ).length)p.equipo=l;else delete p.equipo;
+  if(jset("rp_prefs",p))return true;
+  toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return false;}
+function cambiaEquipo(q){const l=equipo()||Object.keys(EQ),n=Object.keys(EQ).filter(x=>(l.indexOf(x)>=0)!==(x===q));
+  if(!ponEquipo(n))return;
+  document.querySelectorAll("#setEquipo button").forEach(b=>{const on=n.indexOf(b.dataset.q)>=0;
+    b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on));b.innerHTML=caraEquipo(b.dataset.q,on);});}
+function caraEquipo(q,on){return ic(on?"check":"plus","xs")+" "+EQ[q][1];}
+function equipoHTML(){const l=equipo();
+  return `<div class="fh" style="margin-top:12px" id="setEquipoL">Marca los aparatos que tienes: al agregar o cambiar un ejercicio saldrán los que puedes hacer con ellos. Lo que ya está en tus rutinas no cambia.</div>
+    <div id="setEquipo" class="filtros" role="group" aria-labelledby="setEquipoL">${Object.keys(EQ).map(q=>{const on=!l||l.indexOf(q)>=0;
+      return `<button class="minibtn${on?" on":""}" data-q="${q}" onclick="cambiaEquipo('${q}')" role="checkbox" aria-checked="${on}">${caraEquipo(q,on)}</button>`;}).join("")}</div>`;}
+/* la hoja de agregar abre con lo que puedes hacer; «Ver todos» es de esa vez y
+   no se guarda */
+let addSolo=true;
+function addVer(k,solo){addSolo=solo;pintaAddFil(k);addExList(k);
+  const b=$("addFil").querySelector(".on");if(b)b.focus({preventScroll:true});}
+function pintaAddFil(k){$("addFil").innerHTML=equipo()?`<div class="filtros" role="group" aria-label="Qué ejercicios ver">${[[true,"Solo mi material"],[false,"Ver todos"]].map(([v,n])=>
+    `<button class="minibtn${addSolo===v?" on":""}" onclick="addVer('${k}',${v})" aria-pressed="${addSolo===v}">${n}</button>`).join("")}</div>`:"";}
+function openAddEx(k){addSolo=true;pushHist({ov:"swap"});$("swapTitle").textContent="Agregar ejercicio";
   $("swapBody").innerHTML=`<input id="addq" class="addsearch" type="search" placeholder="Buscar ejercicio…" oninput="addExList('${k}')" aria-label="Buscar ejercicio">
+    <div id="addFil"></div>
     <div class="planopt addnew" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
       <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Uno que no esté en la lista: nombre, series y músculo</div></div></div>
     <div id="addList" class="planbody" style="padding:0"></div>`;
-  addExList(k);abreHoja("swapov");}
+  pintaAddFil(k);addExList(k);abreHoja("swapov");}
 function addExList(k){const on=effList(k),no=noHaces(),q=(($("addq")||{}).value||"").trim().toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g,""),
   casa=id=>{const e=EX[id];return !!e&&!e.del&&(!q||(e.name+" "+zonaTexto(id)).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").indexOf(q)>=0);},
-  fit=id=>casa(id)&&on.indexOf(id)<0&&!no[id],
+  cabe=id=>casa(id)&&on.indexOf(id)<0&&!no[id],fit=id=>cabe(id)&&(!addSolo||aptoEquipo(id)),
+  /* buscando uno que pide otro material se dice donde esta, para no crearlo otra vez */
+  otros=q&&addSolo?Object.keys(EX).filter(id=>cabe(id)&&!aptoEquipo(id)).length:0,
   /* HU-18: buscando uno excluido, se dice donde esta en vez de «Nada con» */
   fuera=q?Object.keys(no).filter(casa).length:0,
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
@@ -3011,8 +3047,9 @@ function addExList(k){const on=effList(k),no=noHaces(),q=(($("addq")||{}).value|
       ${e.custom?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div>`;};
   $("addList").innerHTML=(mine.length?`<div class="blockt">Tus ejercicios</div>`+mine.map(row).join(""):"")
     +(fuera?`<div class="optsub" style="padding:8px 4px">${fuera===1?"Hay uno más que está":"Hay "+fuera+" más que están"} en «Ejercicios que no haces», en Ajustes.</div>`:"")
+    +(otros?`<div class="optsub" style="padding:8px 4px">${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».</div>`:"")
     +(cat.length?`<div class="blockt">Del catálogo</div>`+cat.map(row).join("")
-      :(q&&!fuera?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:""));}
+      :(q&&!fuera&&!otros?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:""));}
 /* agregar id a la rutina k: desde "Agregar ejercicio" y desde el dictado
    (HU-06i). false si no cupo */
 function agregaExtra(k,id){const all=loadExtras(),a=(all[k]||[]).slice();if(a.indexOf(id)<0)a.push(id);
@@ -3190,7 +3227,8 @@ function molestiasDe(id){const a=loadPain()[id];return Array.isArray(a)?a.filter
 /* por que cambiarlo: primero lo que la rutina ya declara y despues, como mucho,
    cinco con el mismo musculo principal, el mismo conteo y la misma carga, los
    ya hechos delante. Nada que ya este en la rutina, ni con molestias
-   repetidas, ni con un aparato que en esa rutina no hay */
+   repetidas, ni con un aparato que en esa rutina no hay o que no tienes
+   (HU-37; lo que la rutina declara no se filtra) */
 function musculoDe(id){return ((ZONAS[id]||{}).p||[])[0];}
 /* lo que ocupa otro hueco que no es o, hoy o en el programa: elegirlo aqui
    dejaria la rutina con el mismo ejercicio dos veces y un hueco de menos */
@@ -3206,7 +3244,7 @@ function candidatosCambio(k,o){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=
     se=sePropone(k,o),vale=id=>id!==o&&se(id),dec=((r.swaps||{})[o]||[]).filter(vale);
   if(!e||!zona(o))return dec;
   return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&EX[id].type===e.type&&EX[id].load===e.load
-      &&cal(id)===cal(o)&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0))
+      &&cal(id)===cal(o)&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0)&&aptoEquipo(id))
     .sort((a,b)=>(L[b]&&L[b].length?1:0)-(L[a]&&L[a].length?1:0)||EX[a].name.localeCompare(EX[b].name,"es")).slice(0,5));}
 /* original (salvo que hoy o en el programa este en otro hueco), el de ahora si
    no es ninguno de los que se ofrecen, y candidatos. Un excluido no sale ni
@@ -5764,7 +5802,8 @@ function renderSettings(){
     <div class="field"><div class="fl">Tu material</div>
       <div class="fh">Decide qué rutina te propone Inicio los días que no tienen una asignada en tu semana.</div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${["gimnasio","casa"].map(v=>{const on=loadPrefs().material===v;
-        return `<button class="minibtn${on?" on":""}" onclick="setMaterialPref('${v}')" aria-pressed="${on}">${v==="casa"?"En casa":"Gimnasio"}</button>`;}).join("")}</div></div>
+        return `<button class="minibtn${on?" on":""}" onclick="setMaterialPref('${v}')" aria-pressed="${on}">${v==="casa"?"En casa":"Gimnasio"}</button>`;}).join("")}</div>
+      ${equipoHTML()}</div>
     <div class="field"><div class="fl">Mancuernas que tienes</div>
       <div class="fh">Si entrenas en casa, escribe sus pesos en kg (por ejemplo: 1 2 3) y la app solo te sugerirá esos. Déjalo vacío si usas las del gimnasio.</div>
       <div class="bwrow"><input id="pesosDB" inputmode="decimal" placeholder="Ej. 1 2 3" value="${esc((loadPrefs().pesosDB||[]).map(fmtW).join(" "))}" aria-label="Pesos de tus mancuernas en kg"><button class="minibtn" onclick="savePesosDB()">Guardar</button></div></div>
@@ -6495,8 +6534,9 @@ function muscGoal(){return goalPref()==="salud"?MUSCGOAL_SALUD:MUSCGOAL;}
 function setGoalPref(v){const p=loadPrefs();p.goal=v;jset("rp_prefs",p);renderSettings();
   toast(`${ic("check","sm")} Objetivo: ${v==="salud"?"salud y mantenimiento":"ganar músculo"}`);}
 /* material (v37): gimnasio o casa. Lo elige la primera vez y se cambia aqui;
-   sin el (telefonos de antes) Inicio propone lo de siempre */
-function setMaterialPref(v){prefSet("material",v);renderSettings();
+   sin el (telefonos de antes) Inicio propone lo de siempre. HU-37: es tambien el
+   atajo de los aparatos, todos o los de casa */
+function setMaterialPref(v){if(!ponEquipo(v==="casa"?EQ_CASA:Object.keys(EQ),{material:v}))return;renderSettings();
   toast(`${ic("check","sm")} Material: ${v==="casa"?"en casa":"gimnasio"}`);}
 
 /* HU-21: encender o apagar un grupo. Con todos encendidos el campo se quita, y
@@ -7456,7 +7496,7 @@ function queSumar(m){const salud=goalPref()==="salud",no=noHaces(),l=[],
     libre=id=>!!EX[id]&&!EX[id].del&&!no[id]&&molestiasDe(id)<2,parte=id=>(MUSC[id]||{})[m]||0;
   rutinasDelPlan().filter((k,i,a)=>ROUTINES[k]&&a.indexOf(k)===i).forEach(k=>{
     if(salud){const on=effList(k,SIEMPRE);
-      (ROUTINES[k].extras||[]).forEach(id=>{if(parte(id)&&on.indexOf(id)<0&&libre(id))l.push({k:k,id:id,extra:true,o:-parte(id)});});return;}
+      (ROUTINES[k].extras||[]).forEach(id=>{if(parte(id)&&on.indexOf(id)<0&&libre(id)&&aptoEquipo(id))l.push({k:k,id:id,extra:true,o:-parte(id)});});return;}
     routineBuckets(k,SIEMPRE).ent.forEach(x=>{const mas=dose(k,x.id).sets-progDose(k,x.id).sets;
       if(parte(x.id)===1&&EX[x.id].load===true&&libre(x.id)&&mas<SUMA_MAX)l.push({k:k,id:x.id,o:mas});});});
   return l.sort((a,b)=>a.o-b.o)[0]||null;}

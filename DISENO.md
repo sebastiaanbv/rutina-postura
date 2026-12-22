@@ -317,6 +317,8 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
 
+**La hoja «Agregar ejercicio»** abre con lo que puedes hacer con tu material (HU-37), y «Ver todos» enseña el resto esa vez, sin guardar nada. Buscar uno que pide otro aparato dice dónde está, en vez de «Nada con …», que invitaba a crearlo otra vez. Sin material puesto, los dos botones no salen.
+
 Abajo, barra fija con dos acciones: continuar y finalizar.
 
 ### Modo guiado
@@ -405,6 +407,8 @@ Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nun
 **Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
 
 El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
+
+**Tu material** (HU-37) dice dos cosas. «Gimnasio» o «En casa» decide qué rutina propone Inicio y es el atajo de las casillas: todos los aparatos, o mancuerna, banda, silla y pared. Las casillas, una por aparato de `EQ`, deciden qué se ofrece para agregar o cambiar. Sin nada guardado están todas marcadas y no se filtra nada.
 
 **Rutinas que usas** (HU-21) lleva un interruptor por grupo: Postura, Cuello y rostro, Gimnasio y Casa. Apagar uno lo quita de Inicio y de las hojas de elegir rutina, y el texto dice que no se borra nada. El último encendido no se apaga: avisa y se queda.
 
@@ -683,6 +687,14 @@ código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
     las de antes y sin eso acusaría en falso.
   - Usa `rp_doses` y `rp_extras`, que ya van en la copia. `sordo()` tras sumar: bajo el dedo queda el botón
     del siguiente, y un toque doble sumaba dos.
+
+**Tu material** (HU-37). En casa, la hoja de agregar ofrecía hack squat y poleas.
+  - **`rp_prefs.equipo`**, las claves de `EQ` que se tienen. Con todas, el campo se quita: un aparato que se
+    añada al catálogo mañana no saldría apagado. Quien elige «En casa» la primera vez ya queda con lo de casa;
+    los teléfonos de antes siguen viéndolo todo hasta que lo toquen.
+  - **Filtra lo que la app ofrece, nunca lo que ya hay**: la hoja de agregar, los candidatos automáticos de
+    «Cambiar ejercicio» y el opcional que propone Progreso. Las rutinas, sus alternativas declaradas, sus
+    opcionales y el historial no lo miran.
 
 ### En curso: v43 · movimiento
 
