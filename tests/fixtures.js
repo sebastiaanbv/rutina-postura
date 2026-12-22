@@ -15,7 +15,9 @@
                material:"gimnasio"|"casa"} (material, v37: lo elige la primera vez;
                los juegos de datos no lo traen, como un telefono de v36),
                grupos:["Postura"|"Cuello y rostro"|"Gimnasio"|"Casa"] (v39) los que
-               se ven; sin el campo, todos, como en los juegos de datos
+               se ven; sin el campo, todos, como en los juegos de datos;
+               weekRecap:"AAAA-MM-DD" (v42) el lunes de la ultima semana cuyo
+               resumen se cerro con la X. Los juegos de datos no lo traen
    rp_plan     [7 x rutina|"rest"|null], lunes primero; desde v42 tambien
                "next:gym"|"next:casa" (los juegos de datos no lo traen)
    rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,zona,eq,steps}}
