@@ -118,6 +118,11 @@
       expect(ids.every(i=>lista(app,k).indexOf(i)>0)).toBe(true);expect((app.leer("rp_doses")||{})[k]).toBe(undefined);
       toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");expect(app.ev("curRoutine")).toBe(k);expect(app.texto("#routine")).toContain("Empuje de foca");});
 
+    test("si pide empezar por uno, va el primero tras el calentamiento, también al rehacer",async app=>{
+      await listo(app);await di(app,"empieza por los hombros",propon(rutina("Hombros antes",CUERPO(),{primero:"elevaciones_laterales"})));await aplica(app);expect(lista(app,nueva(app)[0]).slice(0,2)).toEqual(["caminadora","elevaciones_laterales"]);
+      const l=lista(app,"gym_empuje"),w=app.w.puestosFijos("gym_empuje").filter(x=>x.w).length;await di(app,"en empuje, primero el hombro",propon(rehace("gym_empuje",todos(...l),{primero:"press_hombro_db"})));await aplica(app);
+      const q=lista(app,"gym_empuje");expect(q[w]).toBe("press_hombro_db");expect(q.filter(x=>x!=="press_hombro_db")).toEqual(l.filter(x=>x!=="press_hombro_db"));});
+
     test("respuestas malas: ids inventados, de más de tres horas, excluidos, repetidos y dosis imposibles vuelven con todo lo que falla, y nada se enseña",async app=>{
       await listo(app,F.dueno,d=>{d.rp_excluidos={fondos_paralelas:{date:F.fecha(3),motivo:"gusto"}};});
       const mal=async(c,...re)=>{const r=await prueba(app,c);re.forEach(x=>expect([x.test(r),r]).toEqual([true,r]));};
