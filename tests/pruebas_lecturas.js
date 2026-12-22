@@ -401,13 +401,21 @@
       /* se ve por encima de la lista, y la lista no recibe nada mientras */
       expect(app.$("#swapov").inert).toBe(true);
       /* elementFromPoint se salta lo inerte: para saber cual se pinta encima hay que quitarlo un momento */
-      app.$("#swapov").inert=false;const c=app.$("#planTitle").getBoundingClientRect(),arriba=app.doc.elementFromPoint(c.left+4,c.top+4);app.$("#swapov").inert=true;
+      app.quieto();app.$("#swapov").inert=false;const c=app.$("#planTitle").getBoundingClientRect(),arriba=app.doc.elementFromPoint(c.left+4,c.top+4);app.$("#swapov").inert=true;
       expect(arriba===app.$("#planTitle")).toBe(true);expect(app.doc.activeElement===app.$("#planTitle")).toBe(true);
       app.$("#planov .ovpie button").click();await seCierra(app,"planov");
       expect(visible(app,"swapov")).toBe(true);expect(app.$("#swapov").inert).toBe(false);expect(app.$("#swapBody").innerHTML).toBe(lista);
       expect(app.$("#addq").value).toBe("cuadriceps");expect(app.doc.activeElement.dataset.ex).toBe(id);expect(app.foto()).toEqual(antes);
       /* y con otro atras, la rutina */
       app.w.closeSwap();await seCierra(app,"swapov");expect(app.$("#routine").classList.contains("active")).toBe(true);expect(app.foto()).toEqual(antes);});
+
+    test("la ficha abierta desde Progreso no despierta la hoja de agregar, que sigue cerrada (HU-75)",async app=>{
+      const K="gym_empuje",swap=app.$("#swapov"),cerrada=()=>[swap.inert,swap.classList.contains("show"),swap.classList.contains("sale")];
+      limpio(app,F.dueno);agregar(app,K);expect(swap.inert).toBe(false);app.w.closeSwap();await seCierra(app,"swapov");
+      app.quieto();await null;await app.espera(0);expect(cerrada()).toEqual([true,false,false]);
+      app.w.renderProgress();app.w.openFicha(app.$("#ejHechos .prrow"));expect(visible(app,"planov")).toBe(true);expect(cerrada()).toEqual([true,false,false]);
+      app.w.closePlan();await seCierra(app,"planov");expect(cerrada()).toEqual([true,false,false]);
+      agregar(app,K);expect(cerrada()).toEqual([false,true,false]);app.w.closeSwap();await seCierra(app,"swapov");});
 
     test("«Agregar a esta rutina» desde la ficha deja lo mismo que tocar la fila, una vez aunque se toque dos",async app=>{
       const K="gym_empuje",id="hack_squat",fila=()=>app.$$("#addList .planopt").find(f=>f.getAttribute("onclick").indexOf("'"+id+"'")>=0);
@@ -420,7 +428,8 @@
       await seCierra(app,"planov");await seCierra(app,"swapov");await app.espera(30);
       expect(app.foto()).toEqual(como);expect(txt(app.$("#toast"))).toBe(aviso);expect(rutina()).toBe(pinta);
       expect(app.$("#routine").classList.contains("active")).toBe(true);
-      expect([app.$(".app").inert,app.$("#nav").inert,app.$("#swapov").inert]).toEqual([false,false,false]);
+      /* la app, viva; la lista, cerrada y sin foco (HU-75) */
+      expect([app.$(".app").inert,app.$("#nav").inert,app.$("#swapov").inert]).toEqual([false,false,true]);
       /* lo que se toca justo despues, en la rutina que sale debajo, no cuenta */
       limpio(app,semilla);agregar(app,K);ver(app,id);botonDe(app,"#planBody","Agregar a esta rutina").click();await seCierra(app,"swapov");
       app.$("#routine .addexbtn").click();expect(visible(app,"swapov")).toBe(false);});

@@ -226,14 +226,15 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
 
 | Token | Dura | Para qué |
 |---|---|---|
+| `--dur-step` | 60 ms | Lo que espera cada pieza a la anterior cuando entran una tras otra |
 | `--dur-tap` | 150 ms | La respuesta a un toque: pulsar una tarjeta, el visto, el interruptor, la flecha de «Cómo se hace»; y la entrada de cada paso del guiado |
-| `--dur-sheet-out` | 180 ms | Una hoja que se cierra |
+| `--dur-sheet-out` | 180 ms | Una hoja que se cierra, con su velo, y el aviso flotante que se va |
 | `--dur-screen` | 220 ms | Cambio de pantalla, y la lista que se recoloca |
 | `--dur-pop` | 240 ms | Lo que aparece: la serie registrada, el rebote del visto, el aviso flotante |
 | `--dur-sheet-in` | 240 ms | Una hoja que se abre |
-| `--dur-tick` | 250 ms | El paso de una cuenta atrás: lo que tarda en llegar el siguiente, para que el anillo no se pare entre uno y otro |
+| `--dur-tick` | 250 ms | El paso de una cuenta atrás: lo que tarda en llegar el siguiente, para que el anillo no se pare entre uno y otro; y su destello antes de llegar a cero |
 | `--dur-bar` | 350 ms | Barra de progreso |
-| `--dur-ring` | 450 ms | Anillo de avance, destello de la fila hecha, realce del filo de la siguiente y cada mitad del pulso del descanso |
+| `--dur-ring` | 450 ms | Anillo de avance, destello de la fila hecha, realce del filo de la siguiente y cada latido del final del descanso |
 
 | Curva | Para qué |
 |---|---|
@@ -256,18 +257,23 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
   animaciones. Así que `transitionend` no llega nunca: lo que haya que hacer al acabar no puede
   esperarlo. En JS se pregunta con `Mov.quieto`.
 - **Una vibración por significado** (`Mov.vibra`, tabla `VIB`): la serie, un toque de 15 ms; el récord
-  que lleva aviso (§12), 30-40-30; el fin de un descanso o de un sostén, 120-60-120. `fin` está apuntada
-  para la pantalla de fin, que hoy suena y vibra como un descanso. No se apaga con menos movimiento,
-  porque es justo lo que lo sustituye, y nunca es el único aviso: en iOS no hace nada.
+  que lleva aviso (§12), 30-40-30; el fin de un descanso o de un sostén, 120-60-120; el cambio de lado,
+  un toque largo de 200; y la pantalla de fin, 40-60-80. No se apaga con menos movimiento,
+  porque es justo lo que lo sustituye, y nunca es el único aviso: en iOS no hace nada. Solo la calla
+  «Nada» en Ajustes (HU-31).
+- **Un sonido por significado** (HU-31): el final sube (880 y 1175 Hz), el cambio de lado es una nota
+  grave y larga (523 Hz) y los tres últimos segundos, un tic corto cada uno (660 Hz). El tic no vibra, y
+  si el teléfono durmió la página el que llega tarde se pierde: uno a destiempo engaña más que uno que falta.
 - **Lo recién pintado no se anima solo.** Si se escribe ya con su valor final no hay de dónde partir: se
   pinta con el de antes y se cambia dentro de `Mov.tras`, que espera a que esté en pantalla.
 
 **Una confirmación no abre una ventana.** «Registrar serie» se queda 300 ms como visto antes del
 descanso; mientras tanto el botón está deshabilitado y sin `pointer-events`, y `logSet` no admite
-otra serie del mismo paso ni dos a menos de 300 ms (`SERIE_MS`). Con `prefers-reduced-motion` no
-hay confirmación y la pantalla siguiente se pinta en el acto, bajo el mismo dedo: por eso la
-guardia no depende de la animación ni sus tiempos son tokens. Desde HU-25 el botón de la acción no
-cambia de sitio, así que el segundo toque de uno doble cae siempre en el de la pantalla siguiente: ese
+otra serie del mismo paso ni dos a menos de 300 ms (`SERIE_MS`). Un segundo toque ni duplica ni
+adelanta: ganaría como mucho dos décimas y pondría la pantalla siguiente debajo de un dedo que todavía
+toca. Con `prefers-reduced-motion` se confirma igual y durante lo mismo, con el botón quieto: lo que
+molesta es el movimiento, no saber que quedó guardada. La guardia no depende de la animación, y por eso
+sus tiempos no son tokens. Desde HU-25 el botón de la acción no cambia de sitio, así que el segundo toque de uno doble cae siempre en el de la pantalla siguiente: ese
 botón no oye nada hasta 700 ms después de tocarlo (`DOBLE_MS`) ni en los 530 ms siguientes a pintarse
 solo (`QUIETO_MS`).
 
@@ -417,6 +423,8 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 **Rutinas que usas** (HU-21) lleva un interruptor por grupo: Postura, Cuello y rostro, Gimnasio y Casa. Apagar uno lo quita de Inicio y de las hojas de elegir rutina, y el texto dice que no se borra nada. El último encendido no se apaga: avisa y se queda.
 
 **Ejercicios que no haces** (HU-18), en «Tu entrenamiento», es la lista de lo excluido, cada uno con «Volver a incluir». Vacía, dice cómo se excluye. En un teléfono con entrenos de Gimnasio y sin lista todavía, ofrece una vez quitar también de las demás rutinas los que las de Gimnasio no llevan: «Quitarlos» o «Dejarlos», y no vuelve a preguntar. El texto no da motivos: la app es pública.
+
+**Sonido y vibración** (HU-31), en «Durante el entreno»: «Sonido y vibración», «Solo vibración» o «Nada». Sin haber elegido, lo de siempre. Al tocar una se oye o se siente la muestra, y si el teléfono no sabe vibrar lo dice. «Nada» calla también el aviso de fin de descanso con otra app delante; el aviso sale igual, porque para eso tiene su propio interruptor.
 
 **Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo es seguro con la app abierta, y la sección lo dice siempre: en segundo plano puede no llegar, y funciona mejor con la app instalada y abierta hace poco. Dos botones eligen los días, «Todos los días» o «Solo días de entreno» (HU-28); con lo segundo y una semana sin entrenos, la frase dice que no sonará y dónde ponerlos. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
 
@@ -631,10 +639,13 @@ Lo que se celebra, y cuánto dura. Nada pasa de medio segundo.
 
 | Cuándo | Qué se ve |
 |---|---|
-| Registras una serie | La línea entra con un gesto de 240 ms y avanza el contador |
+| Registras una serie | El botón dice «Serie registrada» y, a la vez, la línea entra en su sitio con un gesto de 240 ms. Después avanza el contador |
+| Se acaba el descanso | El anillo late cinco veces en los últimos segundos y para; al llegar a cero destella una vez, y la serie entra sin esperarlo |
+| Quedan 3, 2 y 1 segundos de un descanso o un sostén | Un tic por segundo, para no tener que mirar |
+| Acaba el lado izquierdo | Suena distinto del final y el derecho arranca solo: durante 5 s el anillo dice «Cambia de lado» en vez de la unidad, y la cifra le hace sitio |
 | Completas un ejercicio | El visto rebota, la fila destella casi medio segundo y encoge, las de abajo se deslizan a su sitio y el anillo avanza. La siguiente queda a la vista, con su filo más ancho un momento |
-| Bates un récord | La propia serie se pinta en ámbar con el trofeo y qué superaste. Si además es nuevo máximo de 1RM estimado, aviso flotante con el ejercicio y la marca |
-| Terminas la rutina | Ilustración que se dibuja sola, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
+| Bates un récord | La propia serie se pinta en ámbar con el trofeo y qué superaste, y se ilumina un instante al registrarla. Si además es nuevo máximo de 1RM estimado, aviso flotante con el ejercicio y la marca, con el trofeo dando un salto, y su propia vibración |
+| Terminas la rutina | Una vibración propia y la ilustración, que se dibuja sola; y mientras, una tras otra y todo en menos de medio segundo, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
 | Empieza una semana | Inicio cierra la anterior con una línea de cifras y una frase, en texto normal: ni ámbar, que ya salió al cumplirla, ni rojo si no se llegó. Si no se llegó dice cuánto se hizo, y «0 de 3» no se escribe nunca |
 | Terminas con ejercicios sin hacer | Antes, el aviso con lo que falta. Si terminas así, el anillo se dibuja solo hasta lo hecho y dice «Guardada · X de Y ejercicios»: nunca «Completada» |
 
@@ -717,6 +728,18 @@ código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
   - **Sin inventar el cambio**: si hace 28 días la zona no llegaba a dos ejercicios, sale la cifra sola.
   - Con dos zonas por detrás se nombra la que más: es la que se puede trabajar primero.
 
+### En curso: Sprint 9 · Día a día
+
+**Elegir cómo avisa, y saber qué toca sin mirar** (HU-31). La app sonaba siempre, y el final de un lado
+sonaba igual que el final del ejercicio.
+  - **Tres opciones y no dos interruptores.** «Sonido sin vibración» no la pidió nadie y sería una
+    combinación más que explicar. Se guarda en `rp_prefs.sound`; sin el campo, o con un valor que no se
+    conoce, suena y vibra como antes.
+  - **Los tics solo suenan.** Tres vibraciones más por descanso gastarían la que de verdad importa, la del
+    final.
+  - **«Cambia de lado» no pide un toque.** La historia contaba con que el derecho esperase a «Iniciar»;
+    desde HU-66 arranca solo, así que el aviso va en sus primeros 5 s, que es cuando se está cambiando.
+
 ### En curso: v43 · movimiento
 
 **Un sistema de movimiento** (HU-70). Había doce duraciones y seis curvas escritas a mano, dos piezas
@@ -772,6 +795,64 @@ con ella y la siguiente podía quedar fuera de la pantalla.
     `auto` enseguida, porque elegir otro y agregar cuentan con el navegador.
   - **Lo que limpia espera a que acabe lo suyo** (`animationend`, `finished`), no a un reloj aparte. Con menos
     movimiento no hay nada que esperar: ni se ponen las clases.
+
+**Las hojas suben y bajan** (HU-75). Aparecían y desaparecían de golpe, sin decir de dónde venían ni
+que la pantalla de debajo seguía ahí. Ahora el velo se funde y la hoja sube desde el borde en 240 ms;
+al cerrar baja en 180. Las cuatro igual, también la del asistente.
+  - **Una sola puerta de salida**, `cierraHoja`, como `abreHoja` es la de entrada: el atrás, la X,
+    «Cerrar», un botón de dentro o el velo dan la misma bajada. `.show` sigue significando «abierta» y se
+    quita en el acto; mientras baja, la hoja lleva `.sale` y no recibe toques ni foco.
+  - **Transiciones y no `@keyframes`**: si se reabre a mitad de la bajada, sube desde donde va.
+  - **Tocar el velo cierra**, que antes no hacía nada. No donde se escribe —se toca fuera para bajar el
+    teclado, y se perdería lo escrito— ni con el segundo toque de uno doble en lo que abrió la hoja; y el
+    segundo de uno doble en el velo no cae en lo de debajo.
+  - **Con menos movimiento**, un fundido de 150 ms sin desplazamiento: que una lista entera cambie de
+    golpe desorienta más que verla llegar.
+  - **El aviso flotante también sale más rápido de lo que entra**: iba igual en los dos sentidos.
+
+**El final llega en orden** (HU-76). La ilustración se dibujaba mientras las cifras, los récords y la
+racha ya estaban puestos de golpe, y el teléfono vibraba como en un descanso más. Ahora entran uno tras
+otro, cada uno 60 ms después (`--dur-step`), con un fundido y 8 px hacia arriba: el último acaba a los
+480 ms, con la ilustración ya dibujada.
+  - **Va en la pantalla de fin**, no en la hoja «Finalizar rutina»: esa es la pregunta de antes, sin
+    ilustración ni récords, y ya sube con las demás (HU-75). El orden de §12 no cambia.
+  - **No hay que esperarlo.** «Volver al inicio» no se anima y responde desde el primer fotograma.
+  - **La vibración de cierre**, `VIB.fin`, una vez por sesión y solo si hubo algo que guardar.
+  - **Con menos movimiento**, la ilustración sale completa y lo demás entra a la vez con un fundido de
+    150 ms. Es una transición con `@starting-style`: donde el navegador no la entiende, está y ya.
+
+**La racha que sube se nota en Inicio** (HU-77). Era la misma cifra quieta el día que se ganaba y el día
+que no. Ahora, al volver a Inicio con una semana cumplida más, la llama late y la cifra entra desde
+abajo, en 240 ms.
+  - **Una vez, y como mucho una al día.** Si se repitiera cada vez que se abre Inicio, sería ruido.
+  - **La que baja no dice nada**: cambia la cifra y ya. Un parón no se castiga (§11).
+  - **`rp_ui_racha`** (`{v, d}`) guarda la última racha vista y el día del último gesto, no el de la última
+    visita: quien abre Inicio por la mañana y entrena por la tarde también lo ve. Es de la pantalla y no de
+    la persona: lo que empieza por `rp_ui_` no va en la copia ni entra con ella, y no cuenta como datos
+    en la primera vez. Sin ella, la racha se apunta sin gesto.
+  - **Volver del final pinta Inicio dos veces** (`exitToHome` y el atrás que llega después): la segunda no
+    corta el gesto.
+
+**Registrar se ve, y el descanso avisa sin insistir** (HU-71). El doble toque ya no duplicaba; faltaba
+que la confirmación enseñara la serie y que el final del descanso se notara sin ser un parpadeo sin fin.
+  - **La línea entra al tocar, no al volver del descanso.** El gesto estaba en la hoja de estilos y no lo
+    usaba nadie. Se añade solo la línea nueva —o la corregida, en su sitio—, sin repintar las demás.
+  - **El segundo toque no adelanta el paso**, que es lo que pedía la historia. Chocaba con la protección de
+    HU-25 (no tocar sin querer la pantalla siguiente), y entre ahorrar dos décimas y saltarse un descanso
+    ganó la protección. El paso llega solo a los 300 ms.
+  - **Con menos movimiento también se confirma.** Antes el descanso entraba en el acto y la única señal era
+    la vibración, que en iOS no existe. Ahora «Serie registrada» se queda los mismos 300 ms, sin encoger.
+  - **Cinco latidos y un destello.** El anillo latía sin fin; ahora va y vuelve cinco veces, para, y destella
+    en el último paso de la cuenta, que acaba justo en cero: así el destello no retrasa nada.
+
+**Un récord se distingue de un aviso cualquiera** (HU-74). La regla de qué es récord no cambia (§12);
+cambia que se note, y sigue sin haberlo la primera vez que se hace un ejercicio.
+  - **Dos niveles, dos medidas.** El menor solo ilumina su serie; el de fuerza añade el aviso con el trofeo
+    que salta y la vibración propia. Los demás avisos quedan como estaban.
+  - **La luz es una capa ámbar que solo cambia de opacidad**, entre el fondo y el texto. La historia proponía
+    `--energy-tint`, pero ese ya es el fondo de la línea y no se veía: va con `--energy`.
+  - **Todo cabe en los 300 ms de la confirmación** y llega con el récord ya guardado: quien no mira la
+    pantalla lo encuentra en el resumen. Con menos movimiento queda la línea ámbar con su trofeo, quieta.
 
 ### Cerrado en v42
 
