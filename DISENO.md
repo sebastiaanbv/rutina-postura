@@ -255,11 +255,15 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 Abajo, barra fija con dos acciones: continuar y finalizar.
 
 ### Modo guiado
-Manda **la serie**: pastilla con "Serie 2 de 4", nombre del ejercicio, y los controles de peso y reps inmediatamente debajo; si entre − y + no cabe la cifra más larga posible («142.5»), la cifra sube encima de ellos sea cual sea el peso (§10). Bajo la acción, el **único ajuste de la sesión que se edita a mano**: cuántas series. Arranca en la del programa, con "Sugeridas: N" debajo, y si la cambias ese texto se convierte en el botón para volver. La ficha de cómo se hace —mapa corporal, consejo, avisos, pasos y vídeo— va **después**, plegada, y viene cerrada si ya has hecho ese ejercicio tres veces o más.
+Manda **la serie**: pastilla con "Serie 2 de 4", nombre del ejercicio, y los controles de peso y reps inmediatamente debajo; si entre − y + no cabe la cifra más larga posible («142,5»), la cifra sube encima de ellos sea cual sea el peso (§10). Bajo la acción, el **único ajuste de la sesión que se edita a mano**: cuántas series. Arranca en la del programa, con "Sugeridas: N" debajo, y si la cambias ese texto se convierte en el botón para volver. La ficha de cómo se hace —mapa corporal, consejo, avisos, pasos y vídeo— va **después**, plegada, y viene cerrada si ya has hecho ese ejercicio tres veces o más.
 
 Bajo el peso, el chip **Salto**: de cuánto en cuánto sube esa máquina (1 · 2 · 2,5 · 4,5 · 5 · 7 · 10 kg). No es un ajuste de la sesión sino un dato de la máquina: se dice una vez por ejercicio, queda en `rp_inc`, y desde entonces la propuesta, los −/+ y la aproximación solo dan múltiplos de ese salto. Sin decirlo, el chip invita («¿De cuánto sube?», con borde discontinuo) y todo sigue como antes; las opciones se despliegan debajo de los dos controles y tocar la marcada la quita. Cambiarlo rehace la propuesta que nadie tocó, no lo movido con −/+ ni lo tecleado. No sale en ejercicios sin carga ni en mancuernas con lista en Ajustes: ahí la lista ya dice qué pesos existen. Tampoco en casa con esa lista en lo que allí se hace con mancuernas (los gemelos, que en el gimnasio son de máquina): el salto guardado en el gimnasio no cuenta en casa. **Lo que se teclea en el peso no se redondea nunca**: si la máquina lleva una placa suelta de 2,5, se escribe a mano.
 
-El peso del control es **solo el número**, y es el mismo al entrar en la serie, al tocar − o +, al escribirlo a mano y al cambiar las series: los cuatro caminos pintan con `fmtW(curW)` (`pintaW()` los que no rehacen la serie). Con la unidad, «102.5 kg» parte la fila en dos líneas en un móvil de 390 px; la unidad sigue en la línea de cada serie registrada.
+El peso del control es **solo el número**, con coma decimal, y es el mismo al entrar en la serie, al tocar − o +, al escribirlo a mano y al cambiar las series: los cuatro caminos pintan con `fmtNum(curW)` (`pintaW()` los que no rehacen la serie). Con la unidad, «102,5 kg» parte la fila en dos líneas en un móvil de 390 px: la unidad va en el rótulo, «Peso (kg)», que no cambia con − y + ni mientras se escribe, y en la línea de cada serie registrada.
+
+**Las series se escriben igual en todas partes** (HU-66): «22,5 kg × 8», o «12 reps» sin carga ni peso (`fmtSet`), en las series del guiado, «La última vez», la hoja «Finalizar rutina», los récords de la pantalla de fin y el detalle del día en el calendario. Lo que se guarda o se calcula con punto (el porqué de la propuesta, el tipo de récord de `rp_session.pr`) se queda así y solo se pinta con coma (`conComa`). Los campos numéricos siguen con punto: es lo que lee un `input type=number`.
+
+**La flecha corrige, no añade** (HU-66). Con la serie recién registrada (en la confirmación o en el descanso), la flecha vuelve a **esa** serie con sus valores (peso, reps y reserva) y un aviso, «Corrigiendo la serie 2: «Registrar serie» la sustituye»; registrar la sustituye en su sitio y el ejercicio sigue con las mismas series. Ya corrigiendo, o en un paso sin peso ni reps (un sostén, un paso de «hecho»), la flecha va al paso anterior, como siempre. La X dice «Salir», con la palabra a la vista, y al salir con algo guardado sale «Guardado. Sigue cuando quieras» (2,6 s); mirar y salir no deja sesión ni dice nada. La primera sesión guiada (sin ninguna sesión guardada) lleva una línea bajo la barra, «Tu sesión se guarda sola · la flecha vuelve un paso», que se va con el primer registro y no vuelve (`rp_prefs.pistaGuiado`); no hay tutorial de tarjetas. En un sostén de un lado el derecho arranca solo al acabar el izquierdo. La reserva se pregunta sin jerga, «¿Cuántas más podías hacer? 0 = ninguna más», con los cuatro botones a la derecha, debajo si no caben al lado. La nota fija se escribe en una hoja con su campo («Guardar nota», «Borrar la nota», «Cancelar»), no en un `prompt()`.
 
 **La propuesta sigue el objetivo** (Ajustes, «Ganar músculo» o «Salud y mantenimiento»). Con el rango lleno, en masa se sale de él a la primera, estirando o subiendo como siempre; en salud hacen falta **dos sesiones seguidas con el rango lleno al mismo peso**, y la primera se mantiene y se dice como un logro: «Rango completo con 2 kg × 12: mantenerlo es un logro, repítelo» (sin carga o a 0 kg, «con 12 repeticiones», sin hablar de peso). No promete lo que viene después. Lo que no es el rango lleno —primera vez, molestia, series de menos, una rep más dentro del rango— es igual en los dos objetivos, salvo lo que cambia la reserva anotada (abajo). Todos los umbrales que cambian con el objetivo (sesiones para salir del rango, freno por reserva, días de parón, qué cuenta el radar de estancamiento) viven en un solo bloque, `REGLAS`, y `reglaObjetivo()` los lee en cada llamada: cambiar el objetivo en Ajustes cambia la propuesta en el acto. Sin objetivo guardado (datos de v35) es masa. El tope+2 y el 10 % de HU-07 no dependen del objetivo.
 
@@ -537,7 +541,7 @@ su manera (el anillo solo vistos, el botón «4 de 14» con tres hechos).
 - Salir del guiado guarda el paso siguiente solo si la serie del paso se acaba de registrar
   (`serieRecien`, que pone quien registra y quita pintar otro paso), en vez de mirar si el
   descanso está en pantalla. La flecha durante la confirmación de «Registrar serie» vuelve un paso
-  y el descanso ya no salta después.
+  y el descanso ya no salta después (con HU-66, vuelve a esa serie para corregirla).
 
 **Terminar desde el guiado, con un solo final** (HU-65). Terminar desde el guiado eran tres
 toques (salir, «Finalizar rutina», «Finalizar y guardar») y la hoja cerraba sin resumen: volvía a
@@ -561,6 +565,32 @@ Inicio sin récords ni cifras. «Volver al inicio» hacía `history.back()` y ca
   producto: con el total, cinco calentamientos y tres principales eran el 60 % de 13 en
   «Equilibrio»; ahora hacen falta 5 de sus 8 principales (en Empuje, 6 de 9). `minimoSemana(n)`
   es `ceil(6n/10)`, sin el error de coma flotante de `0,6·n`.
+
+**La flecha, salir y los números del guiado sin sorpresas** (HU-66). En el descanso de la serie 2
+la flecha abría la serie 1, y volver a registrar añadía una tercera; «se guarda solo» vivía en un
+`title`, que en el teléfono no se ve; el peso salía «22.5» y «22.5×8» según la pantalla; los
+sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jerga.
+- `guidedBack` con `serieRecien` entra en corrección (`corrige`: el paso y la serie) en vez de
+  `stepi--`; `logSet` la sustituye con `ponSerie`, el mismo punto que corregir la serie en su línea
+  (`saveSet`): rehace los récords y guarda la sesión. Sin series que corregir sigue como antes, y
+  salir corrigiendo guarda el paso siguiente (la serie ya está anotada).
+- La X pasa a botón `.gsalir` con texto, también en el aviso de pendientes; `avisoGuardado` solo
+  si hay sesión. La pista es `pistaGuiado()`: sin la marca en `rp_prefs` y sin historial, para que
+  quien ya entrena (datos de v35/v36, sin la marca) no la vea. No se crea ninguna clave `rp_*`.
+- `fmtNum`, `fmtSet` y `conComa` en vez de `fmtW` donde se lee el peso de una serie; Progreso, el
+  chip «Salto» y Ajustes siguen como estaban. La hoja de finalizar deja que las series bajen de
+  línea bajo el nombre (con la unidad no cabían al lado a 375 px con la letra al 130 %).
+- `advance` arranca el reloj del lado derecho cuando el paso anterior era el izquierdo del mismo
+  ejercicio. `.rirb.on`, `.minibtn.on` y el + de `.planopt.addnew` usan `--on-primary` (en tema
+  oscuro el blanco sobre el azul claro se quedaba en 2,5:1; ahora 6,8:1). `esc(s.name)` en `frame`. El
+  stepper de series es una caja hundida (`.stepper.sunk`): es un ajuste, no un dato de la serie.
+- En el panel de la ficha, la columna del mapa crece hasta su etiqueta y la figura cede el sitio:
+  a 320 px con la letra al 130 %, «Espalda» se salía del panel (se ve en la primera sesión, con la
+  ficha abierta).
+- Decisiones: la unidad del control va en el rótulo («Peso (kg)») y no junto a la cifra, por la
+  fila de − y +; el aviso de «Guardado» solo sale si hay algo guardado; la pista solo la ve quien no
+  tiene ninguna sesión, y se recuerda en `rp_prefs.pistaGuiado` (el issue decía `rp_tips`: no se
+  crea una clave nueva).
 
 ### Cerrado en v37
 

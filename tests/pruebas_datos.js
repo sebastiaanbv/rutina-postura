@@ -298,17 +298,22 @@
       expect(i1).toBeGreaterThan(i0);
       expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
       app.reiniciarMemoria();});
-    test("paso anterior mientras confirma: se queda en el anterior",async app=>{
+    /* HU-66: la flecha mientras confirma vuelve a esa serie, para corregirla;
+       la siguiente flecha va al paso anterior */
+    test("paso anterior mientras confirma: vuelve a esa serie y luego al anterior",async app=>{
       const i0=await aLaSerie(app,{reducido:false});
       app.w.logSet();app.w.guidedBack();
-      expect(app.ev("stepi")).toBe(i0-1);
+      expect(app.ev("stepi")).toBe(i0);
       await app.espera(450);
-      expect(app.ev("stepi")).toBe(i0-1);
+      expect(app.ev("stepi")).toBe(i0);
       sinDescanso(app);
+      expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
+      app.w.guidedBack();expect(app.ev("stepi")).toBe(i0-1);
       expect(anotadas(app,"press_banca_db")).toEqual(["60x8"]);
       app.reiniciarMemoria();});
     /* en el paso 0 «Paso anterior» sale: paraba el reloj antes de salir y la
-       sesion guardaba el paso ya anotado (al retomar, otra vez «Serie 1 de 1») */
+       sesion guardaba el paso ya anotado (al retomar, otra vez «Serie 1 de 1»).
+       Sin peso ni reps que corregir (HU-66), la flecha sigue saliendo */
     test("paso anterior en el primer paso mientras confirma: la sesión guarda el paso que viene",async app=>{
       const D=F.madre();delete D.rp_session;delete D.rp_checks;
       await app.arrancar(D);movimiento(app,false);
@@ -317,6 +322,7 @@
       expect(app.ev("steps[0].kind")).toBe("count");
       const id0=app.ev("steps[0].id");
       expect(app.ev("steps[1].id")).not.toBe(id0);
+      expect(app.ev("steps[0].load")).toBe(undefined);
       app.w.logSet();app.w.guidedBack();
       await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
       await app.espera(450);
@@ -1329,7 +1335,7 @@
       const queda=antes.log.press_banca_db.slice(1);
       expect(copia(app.ev("sessionLog"))).toEqual({press_banca_db:queda});
       expect(app.leer("rp_session").log).toEqual({press_banca_db:queda});
-      expect(filas(app)).toEqual(["Serie 1 | 22.5 kg × 8","Serie 2 | 22.5 kg × 7 · reserva 0"]);
+      expect(filas(app)).toEqual(["Serie 1 | 22,5 kg × 8","Serie 2 | 22,5 kg × 7 · reserva 0"]);
       const res=app.w.finishSession("gym_empuje","guided");
       expect(res.summary.sets).toBe(2);
       expect(app.leer("rp_logs").press_banca_db[0].sets).toEqual(queda);
@@ -1403,7 +1409,9 @@
       borrar(app,0);
       app.w.guidedExit();
       await app.hasta(()=>app.activa()==="routine",3000,"la pantalla de la rutina");
-      expect(app.$("#toast").classList.contains("show")).toBe(false);
+      /* HU-66: el aviso que queda es el de «Guardado», sin Deshacer */
+      expect(app.texto("#toast")).toBe("Guardado. Sigue cuando quieras");
+      expect(app.$("#toast .tact")).toBe(null);
       const fuera=app.foto();
       app.w.deshacerSerie();
       expect(app.foto()).toEqual(fuera);
@@ -1509,11 +1517,11 @@
       app.w.openRoutine("salud_fuerza_b");app.w.startRoutine(EL);
       app.ev("curW=0");app.w.adjW(1);
       expect(app.ev("curW")).toBe(1.25);
-      expect(app.texto("#lw")).toBe("1.25");
+      expect(app.texto("#lw")).toBe("1,25");
       app.ev("curReps=15");app.w.logSet();
       expect(app.ev("sessionLog")[EL][0].w).toBe(1.25);
       await app.hasta(()=>app.$("#guided .isrest"),3000,"el descanso");app.w.skipRest();
-      expect(app.texto("#sl_"+EL+"_0 .v")).toContain("1.25 kg");
+      expect(app.texto("#sl_"+EL+"_0 .v")).toContain("1,25 kg");
       /* corregir solo las reps deja el peso tal cual */
       app.w.editSet(EL,"s",-1,0,-1,0);
       expect(app.$("#se_w").value).toBe("1.25");
@@ -1523,7 +1531,7 @@
       /* escribirlo a mano tampoco lo redondea a la decima */
       app.w.editNum("w");const i=app.$("#numin");i.value="3.75";i.dispatchEvent(new app.w.Event("blur"));
       expect(app.ev("curW")).toBe(3.75);
-      expect(app.texto("#lw")).toBe("3.75");
+      expect(app.texto("#lw")).toBe("3,75");
       app.reiniciarMemoria();});
     test("la corrección desde Historial no cambia los pesos que no se tocan",app=>{
       app.ev('logsWrite(l=>{l.elevaciones_laterales.slice(-1)[0].sets=[{w:3.75,reps:12},{w:1.25,reps:10}];})');

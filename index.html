@@ -769,6 +769,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .pbar{flex:1;height:8px;background:var(--sunk);border-radius:var(--r-pill);overflow:hidden}
   .pbar>i{display:block;height:100%;width:0;background:var(--primary);transition:width .35s}
   /* HU-65: el contador abre «Lo que queda»; zona de 44 px */
+  /* HU-66: la X dice «Salir» con texto */
+  .gsalir{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border-radius:var(--r-sm);
+    background:var(--card);border:1px solid var(--line);color:var(--tx);font:inherit;font-size:var(--t-sm);font-weight:var(--w-bold);cursor:pointer;flex:0 0 auto}
+  .gpista{margin:0 var(--gut) var(--s1);font-size:var(--t-sm);color:var(--mut);display:flex;gap:6px;align-items:center}
+  .last.corrige{color:var(--primary-ink)}
   .gcount{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-bold);font-family:inherit;
     background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;
     border-radius:var(--r-sm);text-decoration:underline dotted;text-underline-offset:3px}
@@ -822,7 +827,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* el techo va en el envoltorio y no en el SVG: como hijo directo del panel,
      su % mide contra los 307 px utiles, que son un numero definido. Dentro de
      .gfig el SVG solo tiene que caber. */
-  .gdiag .gfig{flex:0 0 auto;height:100%;max-width:40%;min-width:0;
+  .gdiag .gfig{flex:0 1 auto;height:100%;max-width:40%;min-width:0;
     display:flex;align-items:center;justify-content:center}
   .gdiag .gfig svg{height:100%;width:auto;max-width:100%}
 
@@ -830,7 +835,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      de alto, con su etiqueta de lado debajo. La etiqueta va en caja baja: en
      mayusculas con letter-spacing, "ESPALDA" mide 49 px y desborda la columna. */
   .gdiag .gmap{flex:0 0 48px;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:var(--s1)}
+    align-items:center;justify-content:center;gap:var(--s1);min-width:max-content}
+  /* min-width (HU-66): con la letra al 130 %, «Espalda» mide mas que la
+     columna de 40 px de un movil de 320 y se salia del panel; el sitio lo
+     cede la figura (.gfig encoge). Con la letra de serie todo sigue igual:
+     cabe sin encoger, y el dibujo del mapa mide 44 y la etiqueta menos */
   .gdiag .gmap svg{height:96px;width:auto;max-width:100%}
   .gdiag .gmlab{font-size:var(--t-2xs);font-weight:var(--w-med);color:var(--mut);
     line-height:1;white-space:nowrap}
@@ -947,6 +956,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* steppers: el ancla visual de la pantalla */
   .logrow{display:flex;gap:var(--s2);margin-top:var(--s1)}
   .stepper{flex:1;border-radius:var(--r-md);padding:12px 10px;container-type:inline-size}
+  /* el de las series es un ajuste, no un dato de la serie: caja hundida */
+  .stepper.sunk{background:var(--sunk);border:1px solid var(--line);box-shadow:none}
   .stepper .lab{text-align:center}
   .stepper .row{display:flex;align-items:center;justify-content:space-between;gap:var(--s2) var(--s1);margin-top:6px}
   /* los botones miden 42 px siempre: si la cifra no cabe, no son ellos los
@@ -1244,7 +1255,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .addsearch,.cxf input:not([type=checkbox]),.cxf select,.cxf textarea,.bvpesos input{width:100%;box-sizing:border-box;
     background:var(--sunk);color:var(--tx);border:1px solid var(--line);border-radius:var(--r-sm);
     padding:11px 12px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
-  .planopt.addnew .em{background:var(--primary);color:#fff}
+  .planopt.addnew .em{background:var(--primary);color:var(--on-primary)}
   #addList .blockt{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);margin:10px 2px 2px}
   .cxf{display:flex;flex-direction:column;gap:var(--s3)}
   .cxf label{display:flex;flex-direction:column;gap:5px;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut)}
@@ -1263,7 +1274,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .bknag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 var(--s3);padding:12px 14px;
     border-radius:var(--r-lg);background:var(--danger-tint);color:var(--danger-ink);font-size:var(--t-sm);line-height:1.45}
   .bknag .minibtn{margin-top:0}
-  .minibtn.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .minibtn.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
   .exnote{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 0;padding:9px 12px;
     border-radius:var(--r-sm);background:var(--sunk);color:var(--tx);font:inherit;font-size:var(--t-sm);
     border:1px solid var(--line);cursor:pointer;text-align:left}
@@ -1273,7 +1284,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rirrow span{flex:1}
   .rirb{min-width:44px;height:36px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card2);
     color:var(--tx);font:inherit;font-weight:var(--w-bold);cursor:pointer}
-  .rirb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+  .rirb.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+  /* HU-66: la pregunta en su linea si no cabe al lado de los cuatro botones */
+  .rirrow{flex-wrap:wrap;row-gap:6px}
+  .rirrow span{flex:1 1 9em}
+  .rirrow small{font-weight:var(--w-med)}
+  .rirbs{display:flex;gap:6px;margin-left:auto}
+  .notatxt{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:var(--t-campo);color:var(--tx);
+    background:var(--card2);border:1px solid var(--line2);border-radius:var(--r-md);padding:10px 12px;margin:0 0 var(--s3);resize:vertical}
   /* chip "Salto" bajo el peso y sus opciones (v36) */
   .incchip{display:block;margin:8px auto 0;font-family:inherit}
   .incchip.add{border-style:dashed;background:transparent;color:var(--mut)}
@@ -1307,8 +1325,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .finsum .fs b{display:block;font-size:var(--t-lg);font-weight:var(--w-bold);line-height:1.2}
   .finsum .fs span{font-size:var(--t-2xs);letter-spacing:.6px}
   .finlist{display:flex;flex-direction:column;gap:6px;margin:0 0 var(--s4)}
-  .setline.fin .n{width:auto;min-width:0;white-space:normal;flex:1;color:var(--tx);font-weight:var(--w-med)}
-  .setline.fin .v{color:var(--mut);font-weight:var(--w-semi);font-size:var(--t-sm);text-align:right}
+  .setline.fin .n{width:auto;min-width:0;white-space:normal;flex:1 1 8em;color:var(--tx);font-weight:var(--w-med)}
+  .setline.fin .v{color:var(--mut);font-weight:var(--w-semi);font-size:var(--t-sm);text-align:right;margin-left:auto}
+  /* HU-66: con la unidad, las series no caben al lado del nombre: debajo */
+  .setline.fin{flex-wrap:wrap;row-gap:2px}
   .finempty{padding:16px 14px;text-align:center;font-size:var(--t-sm);color:var(--mut);
     font-weight:var(--w-med);margin:0 0 var(--s4);line-height:1.5}
   .finhint{font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-med);text-align:center;margin-top:2px}
@@ -1401,7 +1421,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <!-- la cifra mas larga del stepper, invisible, con su letra: la mide reservaCifra() -->
-<div id="cifraRef" class="stepper" aria-hidden="true"><div class="row"><b>142.5</b></div></div>
+<div id="cifraRef" class="stepper" aria-hidden="true"><div class="row"><b>142,5</b></div></div>
 
 <div id="finov">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="finTitle">
@@ -2165,7 +2185,7 @@ function markPR(id,w,reps,i){const sv=sessActive(curRoutine)?loadSess():null;
   sv.pr=(sv.pr||[]).filter(q=>!(q.id===id&&q.i===i));sv.pr.push(p);sv.lastAt=Date.now();
   /* si no cabe, el aviso de "No cupo" no lo tapa el de record */
   if(!jset("rp_session",sv)){prSinGuardar[id]=1;avisoLleno();return;}
-  const e=EX[id]||{},u=e.unit||"kg",marca=(w>0)?fmtW(w)+" "+u+" \u00d7 "+reps:reps+" reps";
+  const e=EX[id]||{},u=e.unit||"kg",marca=(w>0)?fmtNum(w)+" "+u+" \u00d7 "+reps:reps+" reps";
   /* nivel 1 no lanza aviso flotante: se ve en la propia serie y ya. Con
      un aviso con boton a la vista (Deshacer, HU-54) tampoco el de nivel 2:
      lo cerraria y la serie borrada ya no se podria recuperar */
@@ -3298,11 +3318,14 @@ function editSet(id,src,ri,si,n,idx){const line=$("sl_"+id+"_"+idx);if(!line||li
     +`<button class="setok" onclick="event.stopPropagation();saveSet('${id}','${src}',${ri},${si},${n})">${ic("check","xs")}</button>`;
   const f=$(loaded?"se_w":"se_r");if(f){f.focus();try{f.select();}catch(x){}
     f.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();saveSet(id,src,ri,si,n);}});}}
+/* el unico sitio que cambia una serie ya anotada de hoy: corregirla en su
+   linea o con la flecha desde el descanso (HU-66). Los records se rehacen */
+function ponSerie(id,i,cambios,entera){useSessionLog(curRoutine);const a=sessionLog[id];
+  if(a&&a[i]){if(entera)a[i]=cambios;else Object.assign(a[i],cambios);}touchSess();prRecalc(id);}
 function saveSet(id,src,ri,si,n){
   const w=parseFloat(($("se_w")||{}).value),r=parseInt(($("se_r")||{}).value,10);
   const nw=isNaN(w)?null:Math.max(0,Math.round(w*100)/100),nr=isNaN(r)?null:Math.max(1,r);
-  if(src==="s"){useSessionLog(curRoutine);const a=sessionLog[id];
-    if(a&&a[si]){if(nw!=null)a[si].w=nw;if(nr!=null)a[si].reps=nr;}touchSess();prRecalc(id);}
+  if(src==="s"){const c={};if(nw!=null)c.w=nw;if(nr!=null)c.reps=nr;ponSerie(id,si,c);}
   else logsWrite(logs=>{const rec=(logs[id]||[])[ri];
     if(rec&&rec.sets&&rec.sets[si]){if(nw!=null)rec.sets[si].w=nw;if(nr!=null)rec.sets[si].reps=nr;}});
   renderStep();}
@@ -3404,6 +3427,16 @@ function durSince(t){if(!t)return 0;const m=Math.round((Date.now()-t)/60000);ret
 /* hasta centesimas y sin ceros de mas: 100, 102.5, 1.25. Con una decima,
    1,25 se veia 1.3 y corregir solo las reps guardaba ese 1.3 (HU-57) */
 function fmtW(w){return String(Math.round((+w||0)*100)/100);}
+/* HU-66: el peso y las series se escriben igual en el guiado, «La ultima
+   vez», la hoja y la pantalla de fin y el calendario: coma decimal y con su
+   unidad, «22,5 kg × 8»; sin carga, «12 reps». Progreso y la propuesta
+   siguen con fmtW */
+function fmtNum(n){return fmtW(n).replace(".",",");}
+/* los textos guardados o calculados con punto (el porque de la propuesta, el
+   tipo de record en rp_session.pr) se quedan asi: solo se pintan con coma */
+function conComa(t){return String(t).replace(/(\d)\.(\d)/g,"$1,$2");}
+function fmtSet(x,id){const e=EX[id]||{};
+  return (e.load!==false&&(+x.w||0)>0)?fmtNum(x.w)+" "+(e.unit||"kg")+" × "+x.reps:x.reps+" reps";}
 function plural(n,sing,pl){return (Math.abs(n)===1)?sing:pl;}
 function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s.id]||{}).eq!=="mancuerna"?[0].concat(ld):ld;
   /* d solo dice hacia donde. Con mancuernas declaradas, los botones saltan a
@@ -3421,7 +3454,7 @@ function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s
    la unidad, "102.5 kg" parte la fila en dos lineas en un movil de 390 px.
    La forma de la fila no depende de la cifra (DISENO 10): cambiarla no
    mueve nada */
-function pintaW(){const el=$("lw");if(el)el.textContent=fmtW(curW);}
+function pintaW(){const el=$("lw");if(el)el.textContent=fmtNum(curW);}
 /* La reserva de la cifra del stepper (CSS, seccion steppers): "142.5" medido
    en #cifraRef con la letra del telefono, en em del stepper. Asi apilar o no
    lo deciden el ancho, la letra y su tamaño, como antes, pero con la letra que
@@ -3455,12 +3488,15 @@ const SERIE_MS=300;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=
    esta deshabilitado y la pantalla nueva llega despues */
 $("guided").addEventListener("click",e=>{if(performance.now()-pintadoT<SERIE_MS){e.stopPropagation();e.preventDefault();}},true);
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
-  serieAbierta=false;serieT=performance.now();serieRecien=true;
+  serieAbierta=false;serieT=performance.now();yaRegistro();
   const s=steps[stepi];useSessionLog(curRoutine);
-  const w=(s.load===true?curW:0),pr=isPR(s.id,w,curReps);
+  const c=(corrige&&corrige.stepi===stepi&&(sessionLog[s.id]||[])[corrige.i])?corrige:null;corrige=null;
+  const w=(s.load===true?curW:0),pr=!c&&isPR(s.id,w,curReps);
   const rec={w:w,reps:curReps,t:Date.now()};if(curRir!=null)rec.rir=curRir;curRir=null;
-  const lista=(sessionLog[s.id]=sessionLog[s.id]||[]),i=lista.push(rec)-1;
-  touchSess(stepi);
+  /* corrigiendo, la serie se sustituye en su sitio, como al editarla, y
+     conserva su hora: es la misma serie */
+  let i=-1;if(c){rec.t=sessionLog[s.id][c.i].t;ponSerie(s.id,c.i,rec,true);}
+  else{const lista=(sessionLog[s.id]=sessionLog[s.id]||[]);i=lista.push(rec)-1;touchSess(stepi);}
   try{if(navigator.vibrate)navigator.vibrate(18);}catch(x){}
   /* pasada la medianoche, touchSess cierra la sesion de ayer con esta serie
      dentro y vacia la memoria: el record no se marca en la de hoy, que no la tiene */
@@ -3484,7 +3520,7 @@ function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   const commit=()=>{if(done)return;done=true;const v=parseFloat(i.value);
     if(!isNaN(v)&&v>=0){if(isW)curW=Math.round(v*100)/100;else curReps=Math.max(1,Math.round(v));}
     const s=steps[stepi];
-    i.outerHTML=isW?`<b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtW(curW)}</b>`
+    i.outerHTML=isW?`<b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtNum(curW)}</b>`
                    :`<b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b>`;};
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();}});}
@@ -3626,7 +3662,7 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   effList(k).forEach(id=>{const a=log[id]||[],e=EX[id];if(!e)return;
     const marcado=ck[id]&&!done[id];
     if(!a.length&&!marcado)return;
-    const v=a.length?a.map(x=>((x.w||0)>0?fmtW(x.w)+"×":"")+x.reps).join("  ·  "):`${ic("check","xs")} hecho`;
+    const v=a.length?a.map(x=>fmtSet(x,id)).join("  ·  "):`${ic("check","xs")} hecho`;
     rows+=`<div class="setline fin"><span class="n">${esc(shortName(id))}</span><span class="v">${v}</span></div>`;});
   if(rows)h+=`<div class="finlist">${rows}</div>`;
   h+=`<button class="btn" onclick="confirmFinish()">${ic("flag","sm")} Finalizar y guardar</button>
@@ -3636,7 +3672,7 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
 /* HU-65: siempre tres cifras. La tercera, los kg movidos (— si hoy no hubo
    carga); en una rutina sin nada con carga, los minutos. Nunca "sin carga" */
 function terceraCifra(k,vol,dur){const carga=effList(k).some(id=>(EX[id]||{}).load===true);
-  return carga?`<b>${vol>0?fmtW(vol):"—"}</b><span>kg movidos</span>`:`<b>${dur?dur:"—"}</b><span>minutos</span>`;}
+  return carga?`<b>${vol>0?fmtNum(vol):"—"}</b><span>kg movidos</span>`:`<b>${dur?dur:"—"}</b><span>minutos</span>`;}
 /* descartar pregunta en la misma hoja, con botones que dicen lo que pasa: un
    confirm() solo sabe decir Aceptar y Cancelar */
 function pideDescartar(){$("finBody").innerHTML=`<div class="finempty">Se borrará lo registrado en esta sesión sin guardarlo.</div>
@@ -3750,17 +3786,35 @@ function conflictSave(){const c=conflicto;if(!c)return;
   enterGuided(c.act.from);}
 /* salir ya no destruye nada: la sesion vive en localStorage y se cierra
    desde el boton "Finalizar rutina" de la pantalla de la rutina */
-function guidedExit(){const st=pasoTrasSerie();clearTimer();clearRestNotif();releaseWake();touchSess(st);history.back();}
+function guidedExit(){const st=pasoTrasSerie();clearTimer();clearRestNotif();releaseWake();touchSess(st);history.back();avisoGuardado();}
+/* HU-66: «se guarda solo» estaba en un title, que en el telefono no se ve.
+   Solo si hay algo guardado: mirar y salir no deja sesion */
+function avisoGuardado(){if(sessActive(curRoutine))toast(ic("check","sm")+" Guardado. Sigue cuando quieras",2600);}
 /* el paso que se guarda al salir: con la serie del paso ya registrada
    (confirmando o en el descanso) es el siguiente, no el que ya esta anotado;
    si no, retomar (#retomar, recarga) volveria a pedir la misma serie. Solo si
    se acaba de registrar (serieRecien): lo pone quien registra el paso y lo
    quita pintar otro */
 let serieRecien=false;
+/* HU-66: la pista de primera vez se va con el primer registro, para siempre */
+function yaRegistro(){serieRecien=true;if(pistaGuiado())prefSet("pistaGuiado",true);}
+function pistaGuiado(){return !prefGet("pistaGuiado",false)&&!loadHist().length;}
 function pasoTrasSerie(){return serieRecien&&stepi+1<steps.length?stepi+1:stepi;}
 /* en el paso 0 sale sin parar antes el reloj: guidedExit mira serieTO para
    guardar el paso que viene si la serie se acaba de anotar */
-function guidedBack(){if(stepi>0){clearTimer();stepi--;renderStep();}else{guidedExit();}}
+/* HU-66: con la serie recien registrada (confirmando o en el descanso), la
+   flecha vuelve a ESA serie con sus valores, para corregirla: «Registrar»
+   la sustituye (corrige), no anade otra. Antes iba a la anterior, y desde el
+   descanso de la 2 se acababa con tres series. Sin valores que corregir
+   (un sosten, un paso de «hecho»), como siempre: al paso anterior. Ya
+   corrigiendo, la flecha va al paso anterior */
+let corrige=null;
+function guidedBack(){const s=steps[stepi];
+  if(serieRecien&&!corrige&&s&&s.kind==="count"&&(s.load===true||s.load===false)){
+    const a=sessionLog[s.id]||[],x=a[a.length-1];
+    if(x){clearTimer();clearRestNotif();corrige={stepi:stepi,i:a.length-1};
+      if(s.load===true)curW=x.w;curReps=x.reps;curRir=x.rir!=null?x.rir:null;renderStep(true);return;}}
+  if(stepi>0){clearTimer();stepi--;renderStep();}else{guidedExit();}}
 function guidedSkipExercise(){clearTimer();const cur=steps[stepi].id;let i=stepi;while(i<steps.length&&steps[i].id===cur)i++;
   /* saltar a proposito es "hoy no lo hago": no sale como pendiente al final */
   useSessionLog(curRoutine);if(sessSaltados.indexOf(cur)<0)sessSaltados.push(cur);
@@ -3791,7 +3845,7 @@ function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
   const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(shortName(id))}</span><span class="v">${metaOf(EX[id],dose(k,id))}</span></div>`).join("");
   /* con su Salir: sin barra, solo el atras del sistema salia sin elegir, y
      una app instalada en iOS no lo tiene */
-  $("guided").innerHTML=`<div class="gtop"><div class="pbar"><i style="width:100%"></i></div><div class="icbtn" onclick="salirAviso()" role="button" tabindex="0" aria-label="Salir" title="Salir (se guarda solo)">${ic("close")}</div></div><div class="done">
+  $("guided").innerHTML=`<div class="gtop"><div class="pbar"><i style="width:100%"></i></div><button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
     <h2 tabindex="-1">${p.length===1?"Te falta 1 ejercicio":"Te faltan "+p.length+" ejercicios"}</h2>
     <p class="mut">Llegaste al final sin hacer ${plural(p.length,"este","estos")}. Si terminas así, se guarda lo que hiciste.</p>
     <div class="finlist">${filas}</div>
@@ -3802,7 +3856,7 @@ function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
 /* salir del aviso sin elegir: la sesion queda abierta en el primer pendiente,
    que alFinal ya guardo. Sin touchSess(stepi), como guidedExit: stepi sigue
    en el ultimo paso, ya hecho */
-function salirAviso(){clearTimer();clearRestNotif();releaseWake();history.back();}
+function salirAviso(){clearTimer();clearRestNotif();releaseWake();history.back();avisoGuardado();}
 function hacerPendientes(){const p=pendientes(curRoutine),i=p.length?steps.findIndex(st=>st.id===p[0]):-1;
   if(i<0){finish();return;}
   useSessionLog(curRoutine);sessRepaso=p;stepi=i;gInfoOpen=null;gVidOn=false;
@@ -3866,7 +3920,7 @@ function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
   const k=curRoutine,d=dose(k,s.id),base=progDose(k,s.id),ov=(doseOv(k,s.id)||{});
   const ajustada=ov.sets!=null&&ov.sets!==base.sets;
   return `<div class="logrow" style="max-width:250px;margin:var(--s4) auto 0">
-    <div class="stepper"><div class="lab">Series</div><div class="row">
+    <div class="stepper sunk"><div class="lab">Series</div><div class="row">
       <button class="sq" onclick="gAdjSets(-1)" aria-label="Una serie menos">−</button>
       <b style="cursor:default" aria-live="polite">${d.sets}</b>
       <button class="sq" onclick="gAdjSets(1)" aria-label="Una serie más">+</button></div></div></div>
@@ -3900,8 +3954,9 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
   const conFicha=(opt.info!==false);
   return `<div class="gtop"><div class="icbtn" onclick="guidedBack()" role="button" tabindex="0" aria-label="Paso anterior">${ic("left")}</div>
     <div class="pbar"><i style="width:${prog}%"></i></div>
-    <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button><div class="icbtn" onclick="guidedExit()" role="button" tabindex="0" aria-label="Salir" title="Salir (se guarda solo)">${ic("close")}</div></div>
-    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><div class="exname">${s.name}</div>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
+    <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button><button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
+    ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu sesión se guarda sola · la flecha vuelve un paso</div>`:""}
+    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><div class="exname">${esc(s.name)}</div>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
     ${inner}
     ${conFicha?exNoteHTML(s.id)+painHTML(s.id):""}
     ${conFicha?seriesBox(s):""}
@@ -3909,7 +3964,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${conFicha?`<button class="skip" onclick="guidedSkipExercise()">Saltar ejercicio ${ic("skip","xs")}</button>`:""}</div>`;}
 
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
-function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner;if(s.first&&!keep){curW=null;curReps=null;curRir=null;}
+function renderStep(keep){clearTimer();serieAbierta=true;if(corrige&&corrige.stepi!==stepi)corrige=null;serieRecien=!!corrige;const s=steps[stepi];let inner;if(s.first&&!keep){curW=null;curReps=null;curRir=null;}
   if(s.kind==="count"){
     if(s.load===true||s.load===false){
       /* una sola rama para con carga y sin carga: antes eran dos casi
@@ -3917,8 +3972,8 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       const cargado=(s.load===true),ll=lastLog(s.id),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id);
       if(cargado&&curW==null)curW=sg.w;
       if(curReps==null)curReps=sg.reps;
-      const valor=x=>(cargado?(fmtW(x.w)+' '+s.unit+' × '+x.reps):(x.reps+' reps'))+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
-      const lastTxt=ll?('La última vez: '+ll.sets.map(x=>cargado?(fmtW(x.w)+'×'+x.reps):(x.reps+' reps')).join(', '))
+      const valor=x=>esc(fmtSet(x,s.id))+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
+      const lastTxt=ll?('La última vez: '+ll.sets.map(x=>esc(fmtSet(x,s.id))).join(', '))
                      :(cargado?'Primera vez — registra tu peso':'Primera vez — registra tus repeticiones');
       /* el record se ve en su propia serie, por su numero (i): dos series
          iguales que baten la marca solo cuentan la primera. Solo de la
@@ -3926,15 +3981,16 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       const sv=sessActive(curRoutine)?loadSess():null,prs=(sv&&sv.pr)||[];
       const prDe=i=>prs.find(p=>p.id===s.id&&p.i===i);
       const setsTxt=ds.map((x,i)=>{const pr=prDe(i);
-        return `<div class="setline${pr?" pr":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor(x)}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(pr.kind||"Récord")}</span>`:""}</div>`;}).join("");
-      const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso</div><div class="row"><button class="sq" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtW(curW)}</b><button class="sq" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
+        return `<div class="setline${pr?" pr":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor(x)}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}).join("");
+      const pesoStep=cargado?`<div class="stepper"><div class="lab">Peso (${esc(s.unit)})</div><div class="row"><button class="sq" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtNum(curW)}</b><button class="sq" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
       const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${rirHTML()}
       <div class="last tap" onclick="toggleGChart('${s.id}')" role="button" tabindex="0" aria-label="Ver la curva de este ejercicio">${lastTxt}${spark(s.id)}</div>
       <div id="gchart" class="gchart"></div>
-      ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(sg.why)}</div>`:''}
+      ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}</div>`:''}
       ${ds.length?'':warmupHTML(s.id,curW)}
       ${setsTxt?`<div class="sets">${setsTxt}</div>`:''}
+      ${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
       <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>`;
     }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>
     <button class="gbtn go" onclick="afterAction()">${ic("check","sm")} Serie completada</button>`;}
@@ -3990,7 +4046,7 @@ function startTimer(){ensureSess(curRoutine,"guided");
     if(arc)arc.style.strokeDashoffset=(C*(1-r/s.seconds)).toFixed(1);
     if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();afterAction();}};
   upd();if(tId)return;tickFn=upd;tId=setInterval(upd,250);}
-function afterAction(){const s=steps[stepi];serieRecien=true;if(s.restAfter>0)renderRest(s.restAfter);else advance();}
+function afterAction(){const s=steps[stepi];yaRegistro();if(s.restAfter>0)renderRest(s.restAfter);else advance();}
 /* El descanso es la pantalla que mas segundos acumula en una sesion y era la
    unica sin el anillo, que DISENO.md declara el motivo geometrico de la app.
    Y como reutilizaba frame(), mostraba el nombre del paso que acababas de
@@ -4031,7 +4087,10 @@ function advance(){clearTimer();const prev=steps[stepi];stepi++;
   /* repasando pendientes: del que acabas al primer paso del siguiente que falte */
   if(sessRepaso&&prev&&(stepi>=steps.length||steps[stepi].id!==prev.id))stepi=sigPendiente();
   touchSess(Math.min(stepi,steps.length-1));
-  if(stepi>=steps.length)alFinal();else renderStep();}
+  if(stepi>=steps.length){alFinal();return;}renderStep();
+  /* HU-66: en un sosten de un lado, el derecho arranca solo al terminar el
+     izquierdo: un toque menos por serie */
+  const n=steps[stepi];if(prev&&n.id===prev.id&&n.side==="der"&&prev.side==="izq")startTimer();}
 /* ilustracion de la pantalla de fin: fuera de la rejilla de 24, se dibuja
    sola al entrar. Con una sesion a medias (f < 1) el anillo se queda en lo
    hecho: el avance se ve sin leer */
@@ -4072,7 +4131,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];
   const prHTML=prs.length?`<div class="doneprs"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
-    +prs.map(p=>`<div class="r"><span>${esc(shortName(p.id))}${p.kind?`<small class="k">${esc(p.kind)}</small>`:""}</span><b>${(p.w>0)?fmtW(p.w)+" "+((EX[p.id]&&EX[p.id].unit)||"kg")+" × "+p.reps:p.reps+" reps"}</b></div>`).join("")+`</div>`:"";
+    +prs.map(p=>`<div class="r"><span>${esc(shortName(p.id))}${p.kind?`<small class="k">${esc(conComa(p.kind))}</small>`:""}</span><b>${(p.w>0)?fmtSet(p,p.id):p.reps+" reps"}</b></div>`).join("")+`</div>`:"";
   $("guided").innerHTML=`<div class="done">${doneHero(pend?sum.exDone/sum.exTotal:1)}
     <h2>${esc(nom)}</h2>
     <p class="mut">${pend?"Guardada · "+sum.exDone+" de "+sum.exTotal+" "+plural(sum.exTotal,"ejercicio","ejercicios")
@@ -4252,7 +4311,7 @@ function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),order=effList(r
       else{if(r.k){if(r.k!==routineKey)return;}else if(order.indexOf(id)<0)return;}
       const sets=r.sets||[];
       out.push({id:id,ri:ri,sets:sets,pos:order.indexOf(id),
-        txt:sets.length?sets.map(s=>((s.w||0)>0?fmtW(s.w)+"×":"")+s.reps).join("  ·  "):`${ic("check","xs")} hecho`});});});
+        txt:sets.length?sets.map(s=>fmtSet(s,id)).join("  ·  "):`${ic("check","xs")} hecho`});});});
     return out;};
   let rows=stamp?pick(true):[];
   if(!rows.length)rows=pick(false);
@@ -4260,7 +4319,7 @@ function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),order=effList(r
   return rows;}
 function dayTotals(x,rows){if(x.sets!=null){const ne=x.exDone||rows.length;
     return `${ne} ${plural(ne,"ejercicio","ejercicios")} · ${x.sets} ${plural(x.sets,"serie","series")}`
-      +((x.vol>0)?" · "+fmtW(x.vol)+" kg":"")+((x.dur>0)?" · "+x.dur+" min":"");}
+      +((x.vol>0)?" · "+fmtNum(x.vol)+" kg":"")+((x.dur>0)?" · "+x.dur+" min":"");}
   if(!rows.length)return "";
   let ns=0,vol=0;rows.forEach(r=>{ns+=r.sets.length;r.sets.forEach(s=>{vol+=(s.w||0)*(s.reps||0);});});
   return `${rows.length} ${plural(rows.length,"ejercicio","ejercicios")}`+(ns?` · ${ns} ${plural(ns,"serie","series")}`:"")+((vol>0)?" · "+fmtW(Math.round(vol))+" kg":"");}
@@ -4280,8 +4339,8 @@ function exNoteHTML(id){const n=loadNotes()[id];
    el rango lleno con reserva 0 en todas sube, 3+ en la primera pide +2 reps,
    y en salud una reserva <= 1 mantiene peso y reps (todayTarget). */
 let curRir=null;
-function rirHTML(){return `<div class="rirrow" role="group" aria-label="Repeticiones en reserva"><span>¿Cuántas más podías?</span>`
-  +[0,1,2,3].map(n=>`<button type="button" class="rirb${curRir===n?" on":""}" onclick="setRir(${n})" aria-pressed="${curRir===n}">${n===3?"3+":n}</button>`).join("")+`</div>`;}
+function rirHTML(){return `<div class="rirrow" role="group" aria-label="¿Cuántas más podías hacer? 0 = ninguna más"><span>¿Cuántas más podías hacer? <small>0 = ninguna más</small></span><div class="rirbs">`
+  +[0,1,2,3].map(n=>`<button type="button" class="rirb${curRir===n?" on":""}" onclick="setRir(${n})" aria-pressed="${curRir===n}">${n===3?"3+":n}</button>`).join("")+`</div></div>`;}
 function setRir(n){curRir=curRir===n?null:n;
   document.querySelectorAll("#guided .rirb").forEach((b,i)=>{const on=curRir===i;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));});}
 /* ---- chip "Salto" (v36) ----
@@ -4333,10 +4392,20 @@ function warmupHTML(id,w){const e=EX[id]||{};if(e.load!==true||!(w>=8))return ""
   if(l&&l[0]>=w)return "";
   const rd=x=>l?(l.filter(v=>v<=x+1e-9).pop()||l[0])
     :inc?Math.max(inc,roundDownTo(id,x,curRoutine)):Math.max(st,Math.round(x/st)*st);
-  return `<div class="qwhy warmup">${ic("flame","xs")} Antes de la primera serie, aproximación (no se registra): 1×10 con ${fmtW(rd(w*.5))} kg · 1×5 con ${fmtW(rd(w*.7))} kg</div>`;}
-function editExNote(id){const all=loadNotes(),v=prompt("Nota para "+shortName(id)+" (se verá cada vez que hagas este ejercicio). Déjala vacía para borrarla.",all[id]||"");
-  if(v==null)return;const t=v.trim().slice(0,200);if(t)all[id]=t;else delete all[id];jset("rp_notes",all);
-  if($("guided").classList.contains("active"))renderStep();}
+  return `<div class="qwhy warmup">${ic("flame","xs")} Antes de la primera serie, aproximación (no se registra): 1×10 con ${fmtNum(rd(w*.5))} kg · 1×5 con ${fmtNum(rd(w*.7))} kg</div>`;}
+/* HU-66: la nota fija se escribe en una hoja con su campo, no en un
+   prompt(), que en el telefono tapa la pantalla y no deja ver lo que se edita */
+function editExNote(id){const n=loadNotes()[id]||"";pushHist({ov:"plan"});
+  $("planTitle").textContent="Nota fija";
+  $("planBody").innerHTML=`<div class="finhead">${esc((EX[id]||{}).name||id)} · se verá cada vez que hagas este ejercicio</div>
+    <textarea id="notaTxt" class="notatxt" maxlength="200" rows="3" placeholder="Ajuste de máquina, agarre…" aria-label="Nota fija">${esc(n)}</textarea>
+    <button class="btn" onclick="guardaNota('${id}')">${ic("check","sm")} Guardar nota</button>
+    ${n?`<button class="btn sec" onclick="guardaNota('${id}',true)">Borrar la nota</button>`:""}
+    <button class="btn sec" onclick="closePlan()">Cancelar</button>`;
+  $("planov").classList.add("show");}
+function guardaNota(id,borrar){const all=loadNotes(),t=borrar?"":(($("notaTxt")||{}).value||"").trim().slice(0,200);
+  if(t)all[id]=t;else delete all[id];jset("rp_notes",all);closePlan();
+  if($("guided").classList.contains("active"))renderStep(true);}
 /* ---- corregir series pasadas (v35) ----
    Un "100" tecleado en vez de "10" inflaba para siempre records, fuerza
    estimada e indice de fuerza, porque todo eso se calcula de rp_logs. Se
