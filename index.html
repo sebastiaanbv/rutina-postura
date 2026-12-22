@@ -603,6 +603,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     letter-spacing:-1px;line-height:1.08;margin-top:6px;text-wrap:balance}
   .today .mt{color:var(--hero-mut);font-size:var(--t-sm);margin-top:5px;line-height:1.4}
   .today .alt{color:var(--hero-mut);margin-top:11px}
+  /* HU-64: un solo boton solido y, debajo, lo demas en texto. 44 px de alto
+     cada enlace; con la letra grande bajan de linea en vez de partirse */
+  .today .tlinks{display:flex;flex-wrap:wrap;justify-content:center;column-gap:var(--s4);margin:var(--s1) 0 -10px}
+  .today .tlink{min-height:44px;padding:0 var(--s1);border:none;background:none;color:var(--hero-accent);
+    font-size:var(--t-sm);font-weight:var(--w-semi);cursor:pointer}
 
   .wkhead{display:flex;align-items:baseline;justify-content:space-between;padding:var(--s5) var(--gut) 0}
   /* aqui habia una segunda declaracion de .week, de antes del rediseno, que
@@ -1236,7 +1241,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #sefix[data-w="0"] .sefrow{grid-template-columns:22px 1fr 44px}
   .sefrow b{padding-bottom:13px;color:var(--mut)}
   .sefrow .minibtn{height:46px;display:flex;align-items:center;justify-content:center;padding:0}
-  .bknag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 var(--s3);padding:12px 14px;
+  .bknag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:var(--s3) var(--gut);padding:12px 14px;
     border-radius:var(--r-lg);background:var(--danger-tint);color:var(--danger-ink);font-size:var(--t-sm);line-height:1.45}
   .bknag .minibtn{margin-top:0}
   .minibtn.on{background:var(--primary);color:#fff;border-color:var(--primary)}
@@ -1291,6 +1296,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* textos sueltos de las plantillas, sobre la misma escala */
   .subttl{margin:0 var(--gut) var(--s1);font-size:var(--t-sm);color:var(--mut)}
   .hint{margin:0 var(--gut) var(--s2);font-size:var(--t-xs);color:var(--mut);line-height:1.45}
+  .week + .hint{margin-top:var(--s2)}
+  .planbody .hint{margin:0 2px var(--s1);font-size:var(--t-sm)}
   .finhead{font-size:var(--t-sm);color:var(--mut);margin:0 0 var(--s3)}
   .donesub{font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
 
@@ -2208,7 +2215,8 @@ function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;
 document.addEventListener("visibilitychange",function(){
   if(document.hidden)return;
   if(tickFn)tickFn();
-  if(inGuided())requestWake();});
+  if(inGuided())requestWake();
+  if($("home").classList.contains("active")&&tarjetaDia!==today())renderHome();});
 
 /* theme */
 function loadTheme(){return jget("rp_theme","auto");}
@@ -2247,7 +2255,7 @@ function avisoLleno(){toast("No cupo en el teléfono: lo de esta sesión sigue e
 /* forma de cada clave conocida, para validar una copia antes de importarla */
 const FORMAS={rp_history:"lista",rp_plan:"lista",rp_bw:"lista",rp_medidas:"lista",
   rp_logs:"obj",rp_custom:"obj",rp_extras:"obj",rp_swaps:"obj",rp_doses:"obj",rp_checks:"obj",rp_logged:"obj",
-  rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",
+  rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",rp_hoy:"obj",
   rp_theme:"texto",rp_lastexport:"texto",rp_schema:"num"};
 function formaOK(k,v){const f=FORMAS[k];if(!f||v==null)return true;
   if(f==="lista")return Array.isArray(v);
@@ -3406,15 +3414,47 @@ function renderWeek(){const p=loadPlan();let h=`<div class="wkhead"><div class="
   /* DISENO 9: un estado vacio explica que hacer. Sin plan, el riel eran siete
      "+" sin decir para que servian, y de el dependen la meta semanal, la racha
      y la adherencia. La frase solo sale mientras no haya ni un dia puesto. */
-  if(!p.some(v=>v)) h+=`<div class="hint" style="margin:var(--s2) 0 0">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;
+  if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;
   const el=$("weekCard");if(el)el.innerHTML=h;}
-function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent=DOWLONG[d].charAt(0).toUpperCase()+DOWLONG[d].slice(1);
-  let h=`<div class="planopt" onclick="setPlan('rest')" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Descanso</div>`;
-  GROUPS.forEach(g=>g.keys.forEach(k=>{const r=ROUTINES[k];h+=`<div class="planopt" onclick="setPlan('${k}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic(routIcon(k))}</div>${esc(r.name)}</div>`;}));
+/* la fila de una rutina en las hojas de elegir: la del riel, la de solo hoy y
+   la de registrar en el calendario. fn: la funcion que recibe la elegida */
+function filaRutina(k,fn,sel){const r=ROUTINES[k];
+  return `<div class="planopt${sel?" sel":""}" onclick="${fn}('${k}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic(routIcon(k))}</div>${esc(r.name)}${sel?`<div class="optck">${ic("check","sm")}</div>`:""}</div>`;}
+/* el riel cambia el plan de todas las semanas: el titulo y la linea lo dicen
+   (HU-64), porque quien solo queria otra cosa hoy rehacia su semana sin querer */
+function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent="Todos los "+DOWLONG[d]+(/s$/.test(DOWLONG[d])?"":"s");
+  let h=`<div class="hint">Para cambiar solo hoy, usa «Otra rutina hoy».</div>
+    <div class="planopt" onclick="setPlan('rest')" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Descanso</div>`;
+  GROUPS.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan");}));
   h+=`<div class="planopt" onclick="setPlan(null)" role="button" tabindex="0"><div class="em none">${ic("close")}</div>Sin asignar</div>`;
   $("planBody").innerHTML=h;$("planov").classList.add("show");}
 function closePlan(){history.back();}
 function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan();renderWeek();renderTodayCard();}
+/* ---- HU-64: otra rutina solo hoy ----
+   La elegida ocupa la tarjeta de hoy hasta medianoche y rp_plan no se toca:
+   caduca sola porque lleva su fecha. */
+function rutinaHoy(){const h=jget("rp_hoy",{});return h.date===today()&&ROUTINES[h.key]?h.key:null;}
+/* tus rutinas: las de fuerza de tu material (o, sin elegirlo, de tu objetivo),
+   lo que haya en tu semana y las de postura y cuello. Las hechas hoy no salen:
+   la hoja es para hacer otra */
+function rutinasParaHoy(){const p=loadPlan(),hechas=(histIndex()[today()]||[]).map(x=>x.key),
+    m=GRUPO_MATERIAL[loadPrefs().material]||GRUPO_MATERIAL[goalPref()==="salud"?"casa":"gimnasio"],
+    ks=[].concat.apply([],GROUPS.map(g=>g.keys)).filter(k=>hechas.indexOf(k)<0),
+    fuerza=k=>GYMKEYS.indexOf(k)>=0;
+  return ks.filter(k=>fuerza(k)&&(ROUTINES[k].group===m||p.indexOf(k)>=0)).concat(ks.filter(k=>!fuerza(k)));}
+function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina hoy";
+  const act=rutinaTarjeta();
+  $("planBody").innerHTML=`<div class="hint">Cambia solo la de hoy. Tu semana se queda como está.</div>`
+    +rutinasParaHoy().map(k=>filaRutina(k,"setHoy",k===act)).join("");
+  $("planov").classList.add("show");}
+function setHoy(k){if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
+  closePlan();renderTodayCard();}
+/* de la tarjeta al ejercicio en un toque. Pasa por el detalle para que el
+   atras del telefono vaya del guiado a la lista y de la lista a Inicio. La
+   sesion que quedo abierta otro dia se cierra antes, con su fecha: sus series
+   son de esta misma rutina muchas veces, y contarian como hechas hoy */
+function goToday(k){const s=loadSess();if(s&&s.date!==today())closeSess();
+  openRoutine(k);startRoutine();}
 function bestSet(sets){let b=null;(sets||[]).forEach(x=>{if(!b||x.w>b.w)b=x;});return b;}
 /* acepta [numero,...] (espaciado uniforme, como antes) o [{date,v},...],
    que reparte los puntos por fecha real: un parón de tres semanas se ve */
@@ -3958,29 +3998,42 @@ function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],
   if(g){const desde=wkKey(new Date()),hechas={};histRows().forEach(r=>{if(r.date>=desde)hechas[r.key]=1;});
     const k=g.keys.find(k=>ROUTINES[k]&&!hechas[k]);if(k)return k;}
   return rutinaSuave();}
+/* la rutina que toca hoy, y null en un dia de descanso: la elegida solo para
+   hoy, la del plan o, sin plan, la que se propone */
+function rutinaTarjeta(){const pv=rutinaHoy()||loadPlan()[todayDow()];
+  return pv==="rest"?null:ROUTINES[pv]?pv:suggestion();}
+/* el dia que pinto la tarjeta: la app se queda abierta de un dia para otro, y
+   al volver a ella la de ayer (y lo elegido solo para ayer) ya no vale */
+let tarjetaDia=null;
 /* w: weekStats() si ya se calculo; la racha que se ve es la de semanas */
-function renderTodayCard(w){const idx=histIndex(),done=idx[today()]||[],p=loadPlan(),pv=p[todayDow()];
-  let sk=(pv&&pv!=="rest"&&ROUTINES[pv])?pv:suggestion(),sug=ROUTINES[sk],tc;
+function renderTodayCard(w){tarjetaDia=today();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
+  let tc;
+  /* "Empezar" es el unico boton solido; lo demas, enlaces (HU-64) */
+  const enlace=(fn,t)=>`<button type="button" class="tlink" onclick="${fn}">${t}</button>`,
+    enlaces=(k,otra)=>`<div class="tlinks">${enlace(`openRoutine('${k}')`,"Ver ejercicios")}${otra?enlace("openHoy()","Otra rutina hoy"):""}</div>`;
   /* una sesion a medias manda sobre todo lo demas: si no, queda invisible */
   const sv=loadSess();
   if(sv&&sv.date===today()&&ROUTINES[sv.key]){const st=sessStats(sv.key);
     if(st.exDone){const el0=$("todayCard");
+      /* con todo hecho no hay ejercicio al que ir: a la lista, a finalizar */
       if(el0)el0.innerHTML=`<div class="today"><div class="kick">En curso</div><div class="tt">${esc(ROUTINES[sv.key].name)}</div>
-        <div class="mt">${st.exDone} de ${st.exTotal} ejercicios sin cerrar${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>
-        <button class="today-go" onclick="openRoutine('${sv.key}')">${ic("play","sm solid")} Continuar</button></div>`;
+        <div class="mt">${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")} \u00b7 sin cerrar${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>
+        <button class="today-go" onclick="${st.exDone<st.exTotal?"goToday":"openRoutine"}('${sv.key}')">${ic("play","sm solid")} Continuar</button>${enlaces(sv.key)}</div>`;
       return;}}
   /* en un dia de descanso "algo suave" es la movilidad, no la siguiente de fuerza */
-  if(pv==="rest"&&!done.length){tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("moon","sm")} Día de descanso</div>
+  if(!sk&&!done.length){const k=rutinaSuave();tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("moon","sm")} Día de descanso</div>
     <div class="mt">Hoy toca recuperar. Si quieres, haz algo suave.</div>
-    <button class="today-go sec" onclick="openRoutine('${rutinaSuave()}')">Entrenar igual</button></div>`;}
-  else if(done.length){w=w||weekStats();
-    /* "mejor 0" al lado de "0 semanas" no dice nada: sale cuando hay alguna */
-    tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} ¡Listo por hoy!</div>
-    <div class="mt">Completaste ${esc(done[done.length-1].name)} · ${ic("flame","xs")} ${w.racha} ${plural(w.racha,"semana cumplida","semanas cumplidas")}${w.mejor?" · mejor "+w.mejor:""}</div>
-    <button class="today-go sec" onclick="openRoutine('${sk}')">Hacer otra rutina</button></div>`;}
-  else{tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${esc(sug.name)}</div>
-    <div class="mt">${esc(sug.desc)}</div>
-    <button class="today-go" onclick="openRoutine('${sk}')">${ic("play","sm solid")} Empezar</button></div>`;}
+    <button class="today-go sec" onclick="goToday('${k}')">Entrenar igual</button>${enlaces(k,true)}</div>`;}
+  /* hecha la de hoy, salvo que haya otra elegida y sin hacer */
+  else if(done.length&&(!hoy||done.some(x=>x.key===hoy))){w=w||weekStats();
+    /* "mejor 0" al lado de "0 semanas" no dice nada: sale cuando hay alguna.
+       Con dos rutinas hoy, la ultima (el historial va de nuevo a viejo) */
+    tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} Listo por hoy</div>
+    <div class="mt">Completaste ${esc(done[0].name)} · ${ic("flame","xs")} ${w.racha} ${plural(w.racha,"semana cumplida","semanas cumplidas")}${w.mejor?" · mejor "+w.mejor:""}</div>
+    <button class="today-go sec" onclick="openHoy()">Hacer otra rutina</button></div>`;}
+  else{tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${esc(ROUTINES[sk].name)}</div>
+    <div class="mt">${esc(ROUTINES[sk].desc)}</div>
+    <button class="today-go" onclick="goToday('${sk}')">${ic("play","sm solid")} Empezar</button>${enlaces(sk,true)}</div>`;}
   const el=$("todayCard");if(el)el.innerHTML=tc;}
 
 /* ---------- CALENDARIO ---------- */
@@ -4041,8 +4094,7 @@ function openCalLog(){if(!calSel||calSel>today())return;
   const p=calSel.split("-");
   $("planTitle").textContent=(calSel===today()?"Registrar hoy":"Registrar el "+p[2]+"/"+p[1]);
   let h="";
-  GROUPS.forEach(g=>g.keys.forEach(k=>{const r=ROUTINES[k];
-    h+=`<div class="planopt" onclick="calLogPick('${k}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic(routIcon(k))}</div>${esc(r.name)}</div>`;}));
+  GROUPS.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"calLogPick");}));
   $("planBody").innerHTML=h;$("planov").classList.add("show");}
 function calLogPick(key){const r=ROUTINES[key];if(!r||!calSel){closePlan();return;}
   const p=calSel.split("-"),d=new Date(+p[0],+p[1]-1,+p[2],12,0,0),

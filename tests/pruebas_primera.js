@@ -383,7 +383,9 @@
         app.sembrar({rp_prefs:{goal:"masa",material:m}});app.w.renderHome();
         expect(app.texto("#todayCard .tt")).toBe(app.ev("ROUTINES")[ks[0]].name);
         toca(app,app.$("#todayCard .today-go"));
-        expect([app.activa(),app.ev("curRoutine")]).toEqual(["routine",ks[0]]);
+        /* HU-64: Empezar empieza; atras, a la lista, y otro atras, a Inicio */
+        expect([app.activa(),app.ev("curRoutine")]).toEqual(["guided",ks[0]]);
+        app.w.history.back();await app.hasta(()=>app.activa()==="routine",3000,"la lista");
         app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"Inicio");}
       /* un dia de descanso, "algo suave" es la movilidad aunque haya material */
       app.sembrar({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:["rest","rest","rest","rest","rest","rest","rest"]});
