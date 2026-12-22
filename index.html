@@ -2813,25 +2813,34 @@ function huecoDe(x){return x.origin||x.ext||x.id;}
 function origenDe(k,id){const x=filasDe(k).find(f=>f.id===id&&!f.hecho);return x&&!(x.added&&esDeRutina(k,huecoDe(x)))?huecoDe(x):null;}
 /* el que ocupa hoy el hueco o */
 function ocupa(k,o){const x=filasDe(k).find(f=>huecoDe(f)===o&&!f.hecho);return x?x.id:delPrograma(k,o);}
+/* HU-20: la alternativa que se ofrece con molestias repetidas en id, o null.
+   Solo de lo que la rutina declara y con los mismos vetos que la hoja; si el que
+   molesta ya era el sustituto, primero el original */
+function alternaDe(k,id){const o=molestiasDe(id)>=2?origenDe(k,id):null,dec=o&&(ROUTINES[k].swaps||{})[o];if(!dec||!dec.length)return null;
+  const c=candidatosCambio(k,o);
+  return (id!==o&&sePropone(k,o)(o)?[o]:[]).concat(dec.filter(x=>x!==id&&c.indexOf(x)>=0))[0]||null;}
 /* el original que hoy se hace con otro y no esta en la lista: lo dictado de el
    se queda en el, sin agregarlo a la rutina */
 function origenHoy(k,id){const h=campoSess(sesionDe(k),"swapHoy");
   if(effList(k).indexOf(id)>=0)return null;return Object.keys(h).find(o=>o===id||delPrograma(k,o)===id)||null;}
 /* lo que nunca se propone por su cuenta en las rutinas de gimnasio, ademas de
-   la espalda con mancuernas; y lo que la persona excluyo (rp_excluidos, HU-18) */
+   la espalda con mancuernas; lo que la persona excluyo (rp_excluidos, HU-18) y
+   lo que guardo en «No proponer» (rp_prefs.evitar) */
 const VETO_GYM=["remo_db","remo_inclinado","peso_muerto_rumano_db","encogimientos_db"];
 function molestiasDe(id){const a=loadPain()[id];return Array.isArray(a)?a.filter(d=>d>=dOffset(28)).length:0;}
 /* por que cambiarlo: primero lo que la rutina ya declara y despues, como mucho,
    cinco con el mismo musculo principal, el mismo conteo y la misma carga, los
    ya hechos delante. Nada que ya este en la rutina, ni con molestias
    repetidas, ni con un aparato que en esa rutina no hay */
-function candidatosCambio(k,o){const r=ROUTINES[k]||{},e=EX[o],gym=r.group==="Gimnasio",no=campoSess({x:jget("rp_excluidos",{})},"x"),
-    L=loadLogs(),otros={},zona=id=>((ZONAS[id]||{}).p||[])[0],cal=id=>EX[id].tag==="calent",
-    sinApt=gym?["banda","silla","wall"]:["maquina","polea","barra","pullbar","banco"];
+function musculoDe(id){return ((ZONAS[id]||{}).p||[])[0];}
+/* si id se puede proponer en el hueco o de k: el filtro de todo lo que se ofrece */
+function sePropone(k,o){const gym=(ROUTINES[k]||{}).group==="Gimnasio",no=campoSess({x:jget("rp_excluidos",{})},"x"),ev=idsDe(loadPrefs().evitar),otros={};
   filasDe(k).forEach(x=>{if(huecoDe(x)!==o)otros[x.id]=1;});
-  const vale=id=>id!==o&&EX[id]&&!EX[id].del&&!otros[id]&&!no[id]&&molestiasDe(id)<2
-    &&!(gym&&(VETO_GYM.indexOf(id)>=0||((ZONAS[id]||{}).eq==="mancuerna"&&zona(id)==="espalda")));
-  const dec=((r.swaps||{})[o]||[]).filter(vale);
+  return id=>!!EX[id]&&!EX[id].del&&!otros[id]&&!no[id]&&ev.indexOf(id)<0&&molestiasDe(id)<2
+    &&!(gym&&(VETO_GYM.indexOf(id)>=0||((ZONAS[id]||{}).eq==="mancuerna"&&musculoDe(id)==="espalda")));}
+function candidatosCambio(k,o){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=loadLogs(),cal=id=>EX[id].tag==="calent",
+    sinApt=r.group==="Gimnasio"?["banda","silla","wall"]:["maquina","polea","barra","pullbar","banco"],
+    se=sePropone(k,o),vale=id=>id!==o&&se(id),dec=((r.swaps||{})[o]||[]).filter(vale);
   if(!e||!zona(o))return dec;
   return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&EX[id].type===e.type&&EX[id].load===e.load
       &&cal(id)===cal(o)&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0))
@@ -2841,8 +2850,9 @@ function opcionesCambio(k,o){const a=ocupa(k,o),l=EX[o]?[o]:[],c=candidatosCambi
   return l.concat(a!==o&&c.indexOf(a)<0&&EX[a]?[a]:[],c);}
 function ultimaVezTxt(k,id){const r=ultimaDe(k,id),b=r&&bestSet(r.sets);if(b)return "Última vez "+fmtSet(b,id);
   const a=loadLogs()[id]||[],u=a[a.length-1];return u&&u.date?"Última vez el "+dmLabel(u.date):"Nuevo para ti";}
-/* la hoja: la lista y, al elegir, si es solo hoy o para siempre */
-function openSwap(k,origin){pushHist({ov:"swap"});pintaCambio(k,origin);abreHoja("swapov");}
+/* la hoja: la lista y, al elegir, si es solo hoy o para siempre. Con alt
+   («Cambiar por …», HU-20) se abre ya en ese */
+function openSwap(k,origin,alt){pushHist({ov:"swap"});pintaCambio(k,origin);if(alt)pideCambio(k,origin,alt);abreHoja("swapov");}
 function pintaCambio(k,o){const cur=ocupa(k,o),igual=cur===delPrograma(k,o);
   $("swapTitle").textContent="Cambiar ejercicio";
   $("swapBody").innerHTML=opcionesCambio(k,o).map(id=>{const e=EX[id];
@@ -2867,7 +2877,7 @@ function cambiaEj(k,o,id,soloHoy){const act=ocupa(k,o),n=(sessLog(k)[act]||[]).l
   if(!soloHoy&&!setSwap(k,o,id===o?null:id))return atras();
   if(!s)return true;
   /* para siempre y con el de hoy ya terminado: hoy no se pide otra vez */
-  const nuevo=(!soloHoy&&(ck||n>=dose(k,act).sets))?act:id,
+  const nuevo=(!soloHoy&&(ck||n>=doseHoy(k,act).sets))?act:id,
     pon=(c,f)=>{const m=Object.assign({},campoSess(s,c));f(m);if(Object.keys(m).length)s[c]=m;else delete s[c];};
   pon("swapHoy",m=>{if(nuevo===delPrograma(k,o))delete m[o];else m[o]=nuevo;});
   pon("cambiados",m=>{if(act!==nuevo&&(n||ck))m[act]=o;delete m[nuevo];});
@@ -2945,7 +2955,7 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!!x.added,e=EX[id]
         <div class="exck" onclick="event.stopPropagation();toggleCheck('${id}',${n})" role="checkbox" tabindex="0" aria-checked="${done?'true':'false'}" aria-label="Marcar como hecho">${ic("check")}</div>
         <div class="diag${(id===ctx.next)?' big':''}" onclick="startRoutine('${id}')">${
           figuraFila(id,id===ctx.next)}</div>
-        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')" role="button" tabindex="0"><div class="nm">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=dose(k,id))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?' <span class="chip tiny">cambiado hoy</span>':''}${zona?'<span class="zn"> · '+esc(zona)+'</span>':''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
+        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')" role="button" tabindex="0"><div class="nm">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?' <span class="chip tiny">cambiado hoy</span>':''}${zona?'<span class="zn"> · '+esc(zona)+'</span>':''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
         ${isExtra?`<div class="exadd" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0" aria-label="Agregar a la rutina">${ic("plus")}</div>`
                  :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por este ejercicio" title="Empezar aquí">${ic("play","sm solid")}</div>`}
       </div></div>`;}
@@ -4078,7 +4088,7 @@ function resumeSessionCheck(){try{const s=loadSess();if(!s||s.date===today())ret
 /* el descanso va tal cual sale de dose(), que ya pone el de por defecto:
    un ||15 aqui convertia en 15 s el descanso de 0 que eligio la persona */
 function buildSteps(k){const out=[],list=filasDe(k),total=list.length;
-  list.forEach((x,idx)=>{const id=x.id,e=EX[id],d=dose(k,id),
+  list.forEach((x,idx)=>{const id=x.id,e=EX[id],d=doseHoy(k,id),
     base={id,name:e.name,steps:e.steps,tag:e.tag,caveat:!!e.caveat,exI:idx+1,exN:total,load:e.load,unit:e.unit||"kg"};
     /* HU-19: de lo que se cambio hoy por otro, solo las series ya hechas, para
        corregirlas; al avanzar se pasa de largo (pasoLibre) */
@@ -4233,7 +4243,7 @@ function guidedSkipExercise(){clearTimer();const cur=steps[stepi].id;let i=stepi
 function pendientes(k,amedias){const ck=checksFor(k),log=sessLog(k),done=loggedOn(today(),k),ya=guardadoHoy(k),
     salt=(sessionLogKey===k)?sessSaltados:[];
   return filasDe(k).filter(x=>{const id=x.id;return !ck[id]&&!done[id]&&!ya[id]&&salt.indexOf(id)<0
-    &&(!log[id]||((amedias||x.fin)&&!x.hecho&&log[id].length<dose(k,id).sets));}).map(x=>x.id);}
+    &&(!log[id]||((amedias||x.fin)&&!x.hecho&&log[id].length<doseHoy(k,id).sets));}).map(x=>x.id);}
 /* ---- HU-22: dejar un ejercicio para el final de hoy ----
    El que viene despues con algo por hacer, o null: en el ultimo que queda, y en
    uno ya terminado, no hay nada que dejar para despues */
@@ -4262,7 +4272,7 @@ function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
      ultimo paso, que ya esta hecho */
   const i=pasoDe(steps,p[0]);
   if(i>=0){useSessionLog(k);sessRepaso=p;touchSess(i);}
-  const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(shortName(id))}</span><span class="v">${metaOf(EX[id],dose(k,id))}</span></div>`).join("");
+  const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(shortName(id))}</span><span class="v">${metaOf(EX[id],doseHoy(k,id))}</span></div>`).join("");
   /* con su Salir: sin barra, solo el atras del sistema salia sin elegir, y
      una app instalada en iOS no lo tiene */
   $("guided").innerHTML=`<div class="gtop"><div class="pbar"><i style="width:100%"></i></div><button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
@@ -4291,7 +4301,7 @@ function openQueda(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   const p=pendientes(k),st=sessStats(k),n=hechosHoy(k).length,M=effList(k).length;
   pushHist({ov:"plan"});$("planTitle").textContent="Lo que queda";
   const filas=p.map(id=>`<div class="planopt" onclick="quedaIr('${id}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic("play","sm solid")}</div>
-      <div style="flex:1;min-width:0"><div>${esc(EX[id].name)}</div><div class="optsub">${metaOf(EX[id],dose(k,id))}</div></div></div>`).join("");
+      <div style="flex:1;min-width:0"><div>${esc(EX[id].name)}</div><div class="optsub">${metaOf(EX[id],doseHoy(k,id))}</div></div></div>`).join("");
   $("planBody").innerHTML=`<div class="finhead">${ic(routIcon(k),"sm")} ${esc(r.name)} · ${n} de ${M} ${plural(n,"hecho","hechos")}</div>`
     +(p.length?`<div class="quedalist">${filas}</div>`:`<div class="finempty">No te falta ningún ejercicio.</div>`)
     /* el sitio del aviso de pendientes de HU-09 */
@@ -4339,23 +4349,29 @@ function fichaEjercicio(s){
    control que este. Vive dentro del ejercicio porque es justo ahi, a mitad de
    la cuarta serie, donde te das cuenta de que te sobra o te falta una. */
 function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
-  const k=curRoutine,d=dose(k,s.id),base=progDose(k,s.id),ov=(doseOv(k,s.id)||{});
+  const k=curRoutine,d=doseHoy(k,s.id),base=progDose(k,s.id),ov=(doseOv(k,s.id)||{});
   const ajustada=ov.sets!=null&&ov.sets!==base.sets;
   return `<div class="logrow" style="max-width:250px;margin:var(--s4) auto 0">
     <div class="stepper sunk"><div class="lab">Series</div><div class="row">
       <button class="sq" onclick="gAdjSets(-1)" aria-label="Una serie menos">−</button>
       <b style="cursor:default" aria-live="polite">${d.sets}</b>
       <button class="sq" onclick="gAdjSets(1)" aria-label="Una serie más">+</button></div></div></div>
-    ${ajustada?`<button class="minibtn" style="display:block;margin:var(--s2) auto 0" onclick="gResetSets()">Volver a las sugeridas · ${base.sets}</button>`
+    ${d.siempre?`<div class="last" style="text-align:center">${d.sets<d.siempre?`Hoy, ${d.siempre-d.sets===1?"una serie menos":d.siempre-d.sets+" series menos"} por la molestia de la última vez`:`Solo por hoy. Siempre: ${d.siempre} series`}</div>`
+      :ajustada?`<button class="minibtn" style="display:block;margin:var(--s2) auto 0" onclick="gResetSets()">Volver a las sugeridas · ${base.sets}</button>`
               :`<div class="last" style="text-align:center">Sugeridas por el programa: ${base.sets} ${plural(base.sets,"serie","series")}</div>`}`;}
 function gAdjSets(delta){const s=steps[stepi];if(!s)return;
-  const k=curRoutine,d=dose(k,s.id);
+  const k=curRoutine,d=doseHoy(k,s.id);
   /* suelo doble: ni por debajo de lo ya registrado hoy, ni por debajo de la
      serie que estas haciendo ahora mismo */
   const piso=Math.max(1,todaySets(k,s.id).length,s.setNo||1);
   const v=Math.max(piso,Math.min(10,(d.sets||1)+delta));
   if(v===d.sets)return;
-  setDose(k,s.id,{sets:v});reanclar(s);}
+  /* HU-20: con la serie menos de la molestia, el cambio es solo de hoy */
+  if(d.siempre){const h=ensureSess(k,"guided");
+    if(h){h.dosis=Object.assign({},campoSess(h,"dosis"));h.dosis[s.id]=v;}
+    if(!h||!jset("rp_session",h)){toast("No cupo en el teléfono: las series de hoy siguen igual.");return;}
+  }else setDose(k,s.id,{sets:v});
+  reanclar(s);}
 function gResetSets(){const s=steps[stepi];if(!s)return;
   setDose(curRoutine,s.id,{sets:null});reanclar(s);}
 /* cambiar las series rehace la lista de pasos entera, asi que hay que volver a
@@ -4381,7 +4397,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><div class="exname">${esc(s.name)}</div>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
     ${inner}
     ${conFicha?accionesEj(s):""}
-    ${conFicha?exNoteHTML(s.id)+painHTML(s.id):""}
+    ${conFicha?exNoteHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id):""}
     ${conFicha&&!s.hecho?seriesBox(s):""}
     ${conFicha?fichaEjercicio(s):""}</div>`;}
 
@@ -4854,10 +4870,24 @@ function setInc(v){const s=steps[stepi];if(!s)return;const all=loadInc(),sg=sugg
 /* ---- molestia articular (v35) ----
    RP Hypertrophy pregunta por dolor articular tras cada ejercicio. Aqui es un
    toque: se guarda la fecha en rp_pain y la sugerencia de la proxima vez no
-   sube carga. Pensado para el manguito rotador. */
+   sube carga. Pensado para el manguito rotador.
+   HU-20: en todos los de repeticiones, con carga o sin ella; la sesion
+   siguiente pide una serie menos (doseHoy) y, repetida, sale con que cambiarlo */
 function loadPain(){return jget("rp_pain",{});}
-function painHTML(id){if(!(EX[id]||{}).load)return "";const on=(loadPain()[id]||[]).indexOf(today())>=0;
-  return `<button type="button" class="exnote${on?" pain":" add"}" onclick="togglePain('${id}')" aria-pressed="${on}">${ic("alert","xs")} ${on?"Molestia anotada hoy: la próxima vez no subirá el peso · <u>quitar</u>":"¿Molestia en alguna articulación? Anótala"}</button>`;}
+function painHTML(id){if(!/^reps/.test((EX[id]||{}).type))return "";const on=(loadPain()[id]||[]).indexOf(today())>=0;
+  return `<button type="button" class="exnote${on?" pain":" add"}" onclick="bajoElDedo();togglePain('${id}')" aria-pressed="${on}">${ic("alert","xs")} ${on?"Molestia anotada hoy: la próxima vez, "+(dose(curRoutine,id).sets>1?"una serie menos y ":"")+"sin subir · <u>quitar</u>":"¿Molestia en alguna articulación? Anótala"}</button>`;}
+function cambiaPorHTML(id){const k=curRoutine,a=alternaDe(k,id);if(!a)return "";
+  return `<button type="button" class="minibtn cambiapor" onclick="bajoElDedo();openSwap('${k}','${origenDe(k,id)}','${a}')">${ic("swap","xs")} Cambiar por ${esc(shortName(a))}</button>`;}
+/* la ultima sesion de id (con series o solo con visto) tiene molestia anotada */
+function conMolestia(id,LOGS){const p=loadPain()[id];if(!Array.isArray(p)||!p.length)return false;
+  const u=((LOGS||loadLogs())[id]||[]).reduce((f,r)=>r&&r.date&&r.date>f?r.date:f,"");
+  return !!u&&p.indexOf(u)>=0;}
+/* la dosis de hoy: la de siempre o, tras una molestia, una serie menos (nunca
+   menos de una). No se escribe en rp_doses: siempre es la normal y lo que se
+   ajuste con − y + ese dia vive en la sesion (dosis {id:series}) */
+function doseHoy(k,id,LOGS){const d=dose(k,id);if(!(d.sets>1)||!conMolestia(id,LOGS))return d;
+  const n=Number(campoSess(sesionDe(k),"dosis")[id]);
+  d.siempre=d.sets;d.sets=n>=1?n:d.sets-1;return d;}
 function togglePain(id){const all=loadPain(),a=(all[id]||[]).slice(),i=a.indexOf(today());
   if(i<0)a.push(today());else a.splice(i,1);if(a.length)all[id]=a.slice(-30);else delete all[id];
   jset("rp_pain",all);renderStep();}
@@ -5484,7 +5514,7 @@ function iaGuardar(){const d=iaD;if(!d||d.guardado||d.fase!=="confirmar"||!d.fil
   /* como en el guiado: hecho al llegar a las series previstas. De lo que el
      guiado no apunta cifras (por tiempo, sin carga declarada) el visto es lo
      unico que queda, y se marca */
-  const marca=hechos.filter(id=>!iaRegistrable(id)||((sessLog(k)[id]||[]).length>=(dose(k,id).sets||1)));
+  const marca=hechos.filter(id=>!iaRegistrable(id)||((sessLog(k)[id]||[]).length>=(doseHoy(k,id).sets||1)));
   marca.forEach(id=>markCheck(k,id,true));
   if(soloEnMemoria(k)||marca.some(id=>!isChecked(k,id)))cupo=false;
   /* lo que no esta en la rutina se agrega despues de las series, y solo si

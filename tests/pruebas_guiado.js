@@ -523,4 +523,110 @@
           expect([ids(app,s.key),ids(app,s.key,s.date),st()]).toEqual([l,l,l]);});});
       app.reiniciarMemoria();});
   });
+
+  /* ==== HU-20: molestias en cualquier ejercicio de repeticiones ==== */
+  escenario("Guiado · molestia en cualquier ejercicio y cambiarlo (HU-20)",F.dueno,()=>{
+    const A="salud_fuerza_a",B="salud_fuerza_b",RBa="remo_banda",FP="flexiones_pared",EL="elevaciones_laterales";
+    const molestia=app=>app.$$("#guided .exnote").find(b=>/Molestia/i.test(b.textContent)),
+      cambiaPor=app=>app.$$("#guided button").find(b=>/^Cambiar por /.test(b.textContent.trim())),
+      reg=(k,dias,n,w,r)=>({date:F.fecha(dias),k:k,t:F.momento(dias,9,0).getTime(),sets:Array.from({length:n},()=>({w:w,reps:r}))}),
+      /* los registros que se digan (id: dias) y las molestias (id: dias) */
+      con=(k,logs,pain,extra)=>()=>{const D=F.vacio();D.rp_logs={};D.rp_pain={};
+        Object.keys(logs).forEach(id=>D.rp_logs[id]=logs[id].map(d=>reg(k,d,3,id===PB?30:0,9)));
+        Object.keys(pain).forEach(id=>D.rp_pain[id]=pain[id].map(d=>F.fecha(d)));return Object.assign(D,extra||{});},
+      series=(app,id)=>app.ev("steps.filter(s=>s.id==="+JSON.stringify(id)+").length");
+
+    test("se puede anotar en los de repeticiones, con carga y sin ella, y no en los cronometrados",async app=>{
+      const EX=app.ev("EX"),mal=Object.keys(EX).filter(id=>!!app.w.painHTML(id)!==/^reps/.test(EX[id].type));expect(mal).toEqual([]);
+      for(const [k,id] of [[A,FP],[B,RBa],[K,PB]]){
+        abre(app,F.vacio,k,id);await app.espera(320);const b=molestia(app);expect(b.textContent).toContain("¿Molestia en alguna articulación? Anótala");b.click();
+        expect(app.leer("rp_pain")[id]).toEqual([HOY]);
+        expect(molestia(app).textContent).toContain("la próxima vez, una serie menos y sin subir");
+        expect(molestia(app).getAttribute("aria-pressed")).toBe("true");
+        await app.espera(320);molestia(app).click();expect((app.leer("rp_pain")||{})[id]).toBeFalsy();}
+      abre(app,F.vacio,A,app.ev("effList('"+A+"').find(id=>/^hold/.test(EX[id].type))"));expect(molestia(app)).toBeFalsy();
+      app.reiniciarMemoria();});
+    test("la sesión siguiente pide una serie menos, sin tocar la dosis; la otra vuelve a la normal",async app=>{
+      for(const [k,id] of [[K,PB],[B,RBa]]){
+        abre(app,con(k,{[id]:[9,2]},{[id]:[2]}),k,id);const n=app.w.dose(k,id).sets;expect(n).toBeGreaterThan(1);
+        expect(series(app,id)).toBe(n-1);expect(app.w.doseHoy(k,id).sets).toBe(n-1);
+        expect(app.texto("#guided")).toContain("una serie menos por la molestia de la última vez");
+        for(let i=0;i<n-1;i++){expect(paso(app)).toEqual([id,i+1]);await registra(app,20,9);}
+        expect(paso(app)[0]).not.toBe(id);expect(app.w.pendientes(k,true)).not.toContain(id);
+        expect(app.leer("rp_doses")).toBeFalsy();
+        app.w.finish();expect(app.leer("rp_logs")[id].slice(-1)[0].sets).toHaveLength(n-1);
+        /* cerrada sin molestia: la dosis de siempre */
+        expect(app.w.doseHoy(k,id).sets).toBe(n);expect(app.w.dose(k,id).sets).toBe(n);expect(app.leer("rp_doses")).toBeFalsy();}
+      app.reiniciarMemoria();});
+    test("nunca baja de una serie, y una molestia que no es de la última sesión no quita ninguna",app=>{
+      app.reiniciarMemoria();app.sembrar(con(K,{[PB]:[9,2]},{[PB]:[2]},{rp_doses:{[K]:{[PB]:{sets:1}}}})());
+      expect(app.w.doseHoy(K,PB).sets).toBe(1);
+      app.sembrar(con(K,{[PB]:[9,2]},{[PB]:[9]})());expect(app.w.doseHoy(K,PB).sets).toBe(app.w.dose(K,PB).sets);
+      /* la ultima vez, solo con el visto y sin molestia: ya es otra sesion */
+      const D=con(K,{[PB]:[9]},{[PB]:[9]})();D.rp_logs[PB].push({date:F.fecha(2),k:K,t:1,sets:[],checked:true});app.sembrar(D);
+      expect(app.w.doseHoy(K,PB).sets).toBe(app.w.dose(K,PB).sets);});
+    test("con una serie menos, + y − valen solo hoy: se guardan en la sesión y no en la dosis",async app=>{
+      abre(app,con(K,{[PB]:[2]},{[PB]:[2]}));const n=app.w.dose(K,PB).sets;
+      app.w.gAdjSets(1);expect(series(app,PB)).toBe(n);expect(app.leer("rp_doses")).toBeFalsy();
+      await registra(app,30,9);app.reiniciarMemoria();app.w.resumeGuided(K);expect(series(app,PB)).toBe(n);expect(paso(app)).toEqual([PB,2]);
+      app.w.gAdjSets(-1);app.w.gAdjSets(-1);expect(series(app,PB)).toBe(Math.max(2,n-2));expect(app.leer("rp_doses")).toBeFalsy();
+      app.w.finish();expect(app.w.doseHoy(K,PB).sets).toBe(n);expect(app.leer("rp_doses")).toBeFalsy();
+      /* sin molestia, como siempre: queda en la dosis */
+      abre(app,con(K,{[PB]:[2]},{}));app.w.gAdjSets(1);expect(app.leer("rp_doses")[K][PB].sets).toBe(n+1);
+      app.reiniciarMemoria();});
+    test("la lista dice las mismas series que el guiado, y lo dictado completa con ellas",async app=>{
+      app.reiniciarMemoria();app.sembrar(con(K,{[PB]:[2]},{[PB]:[2]})());app.w.openRoutine(K);
+      const d=app.w.doseHoy(K,PB);expect(app.$('#routine .ex[data-ex="'+PB+'"] .meta').textContent).toContain(d.sets+" × "+d.reps);
+      app.sembrar(Object.assign(con(K,{[PB]:[2]},{[PB]:[2]})(),{__crudo:{ia_clave:"prueba-0000-no-es-una-clave-abcd"},ia_ajustes:{consentimiento:{v:1,fecha:"2026-12-01"}}}));
+      app.w.openRoutine(K);app.w.iaDictarAbrir();
+      app.ev("Object.assign(iaD,{fase:'confirmar',perm:iaCandidatos(iaD.k),filas:"+JSON.stringify(Array.from({length:d.sets},()=>({ejercicio_id:PB,peso_kg:30,reps:8,segundos:null,rir:null})))+"});iaPinta()");
+      app.w.iaGuardar();await app.hasta(()=>!app.$("#iaov.show"),3000,"que se cierre la hoja");await app.espera(320);
+      expect(reps(app,PB)).toHaveLength(d.sets);expect(app.w.isChecked(K,PB)).toBe(true);
+      app.reiniciarMemoria();});
+    test("con dos molestias en 28 días sale «Cambiar por …», que abre la hoja con ese cambio; con una, vieja o sin alternativas, no",async app=>{
+      const alt=app.ev("ROUTINES."+K+".swaps."+PB)[0];
+      abre(app,con(K,{[PB]:[9,2]},{[PB]:[9,2]}));await app.espera(320);
+      const b=cambiaPor(app);expect(b.textContent.trim()).toBe("Cambiar por "+app.w.shortName(alt));b.click();
+      expect(app.$("#swapov").classList.contains("show")).toBe(true);expect(app.texto("#swapBody")).toContain(app.ev("EX."+alt+".name"));
+      await app.espera(320);boton(app,SOLO,"#swapBody").click();await sinHoja(app);
+      expect(paso(app)).toEqual([alt,1]);expect(ids(app,K)).not.toContain(PB);
+      /* la segunda, anotada ahora mismo, tambien cuenta */
+      abre(app,con(K,{[PB]:[9]},{[PB]:[9]}));expect(cambiaPor(app)).toBeFalsy();await app.espera(320);molestia(app).click();expect(!!cambiaPor(app)).toBe(true);
+      abre(app,con(K,{[PB]:[40,2]},{[PB]:[40,2]}));expect(cambiaPor(app)).toBeFalsy();
+      expect((app.ev("ROUTINES."+K+".swaps")||{})[EL]).toBeFalsy();
+      abre(app,con(K,{[EL]:[9,2]},{[EL]:[9,2]}),K,EL);expect(cambiaPor(app)).toBeFalsy();
+      /* y en casa, sin carga */
+      abre(app,con(A,{[FP]:[9,2]},{[FP]:[9,2]}),A,FP);expect(!!cambiaPor(app)).toBe(true);
+      app.reiniciarMemoria();});
+    test("en el gimnasio la alternativa nunca es algo vetado, excluido, guardado en «No proponer» ni con molestias",app=>{
+      app.reiniciarMemoria();app.sembrar(F.dueno);const R=app.ev("ROUTINES"),Z=app.ev("ZONAS"),V=["remo_db","remo_inclinado","peso_muerto_rumano_db","encogimientos_db"];let n=0;
+      Object.keys(R).filter(k=>R[k].group==="Gimnasio").forEach(k=>{
+        Object.keys(R[k].swaps||{}).forEach(o=>(R[k].swaps[o]).forEach(a=>expect([k,o,a,V.indexOf(a)]).toEqual([k,o,a,-1])));
+        const l=ids(app,k),P={};l.forEach(id=>P[id]=[F.fecha(3),F.fecha(10)]);app.w.jset("rp_pain",P);
+        l.forEach(id=>{const a=app.w.alternaDe(k,id);if(!a)return;n++;
+          expect([a,V.indexOf(a)]).toEqual([a,-1]);expect([a,Z[a].eq==="mancuerna"&&Z[a].p[0]==="espalda"]).toEqual([a,false]);
+          expect(l).not.toContain(a);
+          const pf=app.leer("rp_prefs");app.w.jset("rp_prefs",Object.assign({},pf,{evitar:[a]}));expect(app.w.alternaDe(k,id)).not.toBe(a);app.w.jset("rp_prefs",pf);
+          app.w.jset("rp_excluidos",{[a]:{date:HOY,motivo:"x"}});expect(app.w.alternaDe(k,id)).not.toBe(a);app.w.jset("rp_excluidos",{});});});
+      expect(n).toBeGreaterThan(3);app.sembrar(F.dueno);});
+    test("con molestia la última vez nunca se propone subir, con carga ni sin ella, tampoco con el rango lleno",app=>{
+      app.reiniciarMemoria();const EX=app.ev("EX");let n=0;
+      [K,"gym_tiron","gym_pierna",A,B].forEach(k=>ids(app,k).filter(id=>EX[id].load===true||EX[id].load===false).forEach(id=>["masa","salud"].forEach(g=>[8,12,20].forEach(r=>{
+        const w=EX[id].load?20:0,D=F.vacio();D.rp_prefs={goal:g};D.rp_logs={[id]:[reg(k,9,5,w,r),reg(k,2,5,w,r)]};D.rp_pain={[id]:[F.fecha(2)]};app.sembrar(D);
+        const t=app.w.todayTarget(k,id);n++;expect([id,g,r,t.w<=w,t.reps<=r]).toEqual([id,g,r,true,true]);}))));
+      expect(n).toBeGreaterThan(60);});
+    test("exportar e importar conserva las molestias también sin carga, y las series de hoy",async app=>{
+      abre(app,con(B,{[RBa]:[2]},{[RBa]:[2],[FP]:[12,3]}),B,RBa);app.w.gAdjSets(1);const s=app.leer("rp_session"),p=app.leer("rp_pain");
+      expect(await idaYVuelta(app)).toEqual([]);expect(app.leer("rp_pain")).toEqual(p);expect(app.leer("rp_session")).toEqual(s);
+      app.reiniciarMemoria();});
+    test("con datos de v35, rp_pain sigue igual: listas de fechas, y sin molestia la dosis es la de siempre",async app=>{
+      for(const f of [F.dueno,F.madre,F.sinCerrar]){app.reiniciarMemoria();const D=f();app.sembrar(D);
+        Object.keys(app.ev("ROUTINES")).forEach(k=>ids(app,k).filter(id=>!(D.rp_pain||{})[id]).forEach(id=>expect(app.w.doseHoy(k,id)).toEqual(app.w.dose(k,id))));
+        expect(app.foto().rp_pain).toEqual(D.rp_pain&&JSON.stringify(D.rp_pain));}
+      const D=F.dueno(),id="press_hombro_db",antes=D.rp_pain[id].slice();abre(app,D,K,id);
+      app.w.togglePain(id);expect(app.leer("rp_pain")[id]).toEqual(antes.concat(HOY));app.w.togglePain(id);expect(app.leer("rp_pain")).toEqual(D.rp_pain);
+      /* una entrada rota no rompe el guiado */
+      app.w.jset("rp_pain",{[PB]:"x",[id]:null});app.w.startRoutine(PB);expect(paso(app)[0]).toBe(PB);
+      app.reiniciarMemoria();});
+  });
 })();
