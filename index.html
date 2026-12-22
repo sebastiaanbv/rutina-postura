@@ -144,7 +144,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
            el paso de las cuentas atras (el setInterval de 250 ms): el anillo
            llega a cada valor justo cuando sale el siguiente --- */
     --dur-tap:150ms; --dur-pop:240ms; --dur-screen:220ms; --dur-sheet-in:240ms; --dur-sheet-out:180ms;
-    --dur-bar:350ms; --dur-ring:450ms; --dur-tick:250ms;
+    --dur-bar:350ms; --dur-ring:450ms; --dur-tick:250ms; --dur-step:60ms;
     /* std: lo que cambia sin entrar ni salir. enter: lo que entra, frena al
        llegar. exit: lo que sale, acelera. spring rebota: solo en scale y translate */
     --ease-std:cubic-bezier(.2,0,0,1); --ease-enter:cubic-bezier(.05,.7,.1,1);
@@ -212,6 +212,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     .hoja .ovcard{transform:none !important;opacity:0}
     .hoja.show .ovcard{opacity:1}
     .hoja::before,.hoja .ovcard{transition-property:opacity !important;transition-duration:var(--dur-tap) !important}
+    /* HU-76: y en la pantalla de fin, todo a la vez. Sin @starting-style, en el acto */
+    .finin{animation:none !important;transition:opacity var(--dur-tap) var(--ease-enter) !important}
+    @starting-style{.finin{opacity:0}}
     *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;
       animation-duration:0s !important;animation-delay:0s !important;
       animation-iteration-count:1 !important}}
@@ -587,6 +590,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   /* pantalla de fin */
   .done .hero{margin:0 auto var(--s4);width:104px;height:104px;display:block}
+  /* HU-76: cifras, records y racha, una tras otra (--i, de 0 a 4 como mucho: la
+     ultima acaba a los 480 ms) mientras se dibuja la ilustracion. Solo se ven
+     llegar: el boton de volver no espera */
+  .finin{animation:stageIn var(--dur-pop) var(--ease-enter) both;animation-delay:calc(var(--i)*var(--dur-step))}
   /* tres cajas iguales mientras quepan; si "12450" o "EJERCICIOS" no caben
      (letra grande a 320 px), la tercera baja a su linea en vez de desbordar */
   .donesum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s5) 0 0}
@@ -2539,11 +2546,11 @@ const Mov={
   vibra(t){try{if(navigator.vibrate)navigator.vibrate(VIB[t]);}catch(e){}}};
 
 /* audio + haptics */
-function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
+function beep(v){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
   const t=actx.currentTime;[[880,t],[1175,t+.42]].forEach(([f,st])=>{const o=actx.createOscillator(),g=actx.createGain();
   o.connect(g);g.connect(actx.destination);o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,st);
   g.gain.exponentialRampToValueAtTime(.3,st+.02);g.gain.exponentialRampToValueAtTime(.0001,st+.34);o.start(st);o.stop(st+.36);});}catch(e){}
-  Mov.vibra("descanso");}
+  Mov.vibra(v||"descanso");}
 function prime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}}
 let tickFn=null,tEnds=0,restEnds=0;
 /* tambien la confirmacion de 300 ms de logSet: salir, retroceder o saltar
@@ -5228,20 +5235,20 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
   /* sin ninguna semana cumplida "Mejor racha: 0 semanas" no dice nada: solo
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];
-  const prHTML=prs.length?`<div class="doneprs"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
+  const prHTML=prs.length?`<div class="doneprs finin" style="--i:3"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
     +prs.map(p=>`<div class="r"><span>${esc(shortName(p.id))}${p.kind?`<small class="k">${esc(conComa(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
   $("guided").innerHTML=`<div class="done">${doneHero(pend?sum.exDone/sum.exTotal:1)}
     <h2>${esc(nom)}</h2>
     <p class="mut">${pend?"Guardada · "+sum.exDone+" de "+sum.exTotal+" "+plural(sum.exTotal,"ejercicio","ejercicios")
       :"Completada"+(sum&&sum.dur?" en "+sum.dur+" min":"")}</p>
     ${sum?`<div class="donesum">
-      <div><b>${sum.exDone}</b><span>${plural(sum.exDone,"ejercicio","ejercicios")}</span></div>
-      <div><b>${sum.sets}</b><span>${plural(sum.sets,"serie","series")}</span></div>
-      <div>${terceraCifra(k,sum.vol,sum.dur)}</div></div>`:""}
+      <div class="finin" style="--i:0"><b>${sum.exDone}</b><span>${plural(sum.exDone,"ejercicio","ejercicios")}</span></div>
+      <div class="finin" style="--i:1"><b>${sum.sets}</b><span>${plural(sum.sets,"serie","series")}</span></div>
+      <div class="finin" style="--i:2">${terceraCifra(k,sum.vol,sum.dur)}</div></div>`:""}
     ${prHTML}
-    <div class="donest"><span class="wkring" aria-hidden="true">${ringSVG(w.goal?w.hechas/w.goal:0,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span></div>
+    <div class="finin" style="--i:${prs.length?4:3}"><div class="donest"><span class="wkring" aria-hidden="true">${ringSVG(w.goal?w.hechas/w.goal:0,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span></div>
     ${w.semanaOK&&!ya?`<div class="doneok">${ic("flame","xs")} Semana cumplida · ${w.racha} ${plural(w.racha,"seguida","seguidas")}</div>`:""}
-    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p></div>`+pie;beep();}
+    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p></div></div>`+pie;beep("fin");}
 /* HU-65: «Volver al inicio» lleva a Inicio de verdad. Del guiado la pila es
    Inicio > rutina > guiado, y de la hoja de la rutina, Inicio > rutina (la
    hoja ya se cerro): se vuelve hasta Inicio, para que despues el atras del
