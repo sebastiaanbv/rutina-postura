@@ -3,6 +3,26 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
+## EN PAUSA desde el 22-dic-2026, 15:25 (Colombia)
+
+El dueño pidió «guarda y para». No seguir hasta que lo pida. Nada quedó corriendo y la tarea programada está desactivada (`trig_019ZjNRz243aztC2ySYZPtY4`).
+Publicada: v46. Todo lo demás está subido en sus ramas:
+
+| Rama | Estado | Qué falta |
+|---|---|---|
+| `sprint/v47` 8680f5b | verde (1716) | la segunda revisión quedó a la mitad; luego publicar (PR 115) |
+| `hu/82-cuerpo` 02ae922 | terminada, verde (1729) | unir a la v48 |
+| `hu/80-ajustes` 8a90626 | guardada, sin informe | terminar de comprobar y pasar las pruebas |
+| `hu/81-progreso` b233c49 | a medias | terminar de adaptar las pruebas (`abreMas` en estancamiento) |
+| `hu/83-entrenar` 175b78e | a medias (83 y 84) | una prueba se queda colgada; adaptar las demás a «Más» |
+| `hu/85-biblioteca` 67ae04c | a medias | redactar el resto de `biblioteca.js` mirando cada figura |
+| `hu/86-rutinas` 3f41855 | a medias (86 y 87) | revisar `colocaEn`, pruebas, y que la sesión abierta sobreviva a insertar en medio |
+| `hu/89-entrenador` 57f9ed2 | a medias | enganchar `entrenador.js`, pruebas |
+| `hu/93-criterio` 612b4d8 | 3 pruebas en rojo | unir después de HU-86 |
+
+Sin empezar: HU-88, HU-90, HU-91, HU-92, HU-94. Los commits «a medias» no están revisados.
+Para retomar: en la carpeta `trabajo/` están el encargo común (`brief48.md`), el criterio y sus casos, los guiones de publicar y los de comprobar. Orden: v47, v48 (80 a 84), v49 (85 a 88), v50 (89 a 94).
+
 ## Encargo vigente (2026-12-22)
 - Trabajar sin parar hasta el **2026-12-23 a las 15:00 de Colombia (20:00 UTC)**, en paralelo en todos los sprints y con autonomía en decisiones y publicaciones.
 - Avisar cuando haya algo que probar y cuando haga falta la clave de la API. La clave se pone solo en el teléfono: Ajustes → Asistente.
