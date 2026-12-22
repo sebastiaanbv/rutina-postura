@@ -168,6 +168,10 @@
       const ses=app.leer("rp_session");if(ses&&ses.log&&ses.log[o.cargado]){delete ses.log[o.cargado];localStorage.setItem("rp_session",JSON.stringify(ses));}
       tab(app,"home");app.w.openRoutine(o.rutina);await mira("Rutina");
       app.w.startRoutine(o.cargado);expect(app.ev("steps[stepi].id")).toBe(o.cargado);await mira("Guiado");
+      /* HU-24: la pastilla de la ultima vez en su caso mas largo, con el nombre de otra rutina */
+      const lg=app.leer("rp_logs"),otra=Object.assign({},lg);otra[o.cargado]=[{date:"2019-01-07",k:"postura_movilidad",sets:[{w:142.5,reps:12}]}];
+      app.w.jset("rp_logs",otra);app.w.renderStep();expect(app.texto("#guided .previo")).toContain("(en ");await mira("Guiado, la última vez en otra rutina");
+      app.w.jset("rp_logs",lg||{});app.w.renderStep();
       /* el campo ocupa el sitio de la cifra: la mas larga que puede tener
          el peso cabe entera; una mas larga se desplaza dentro (lo mira el
          stepper) */
@@ -183,6 +187,11 @@
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();
       expect(app.$$("#guided .setin").length).toBeGreaterThan(0);await mira("Guiado, corrigiendo una serie");
       app.w.renderStep(true);app.w.editExNote(o.cargado);await mira("Nota fija","#planov .ovcard");app.$("#planov").classList.remove("show");
+      /* HU-19: la hoja de cambiar el ejercicio, con sus dos pasos y el aviso de las series hechas */
+      const con=app.w.filasDe(o.rutina).map(app.w.huecoDe).find(h=>app.w.candidatosCambio(o.rutina,h).length&&app.w.candidatosCambio(o.rutina,h)[0]!==h);
+      app.w.openSwap(o.rutina,con);await mira("Cambiar ejercicio","#swapov .ovcard");
+      app.w.pideCambio(o.rutina,app.w.origenDe(o.rutina,o.cargado),app.ev("Object.keys(EX).sort((a,b)=>EX[b].name.length-EX[a].name.length)[0]"));expect(app.texto("#swapBody")).toContain("ya hecha");await mira("Cambiar ejercicio, hoy o siempre","#swapov .ovcard");
+      app.$("#swapov").classList.remove("show");
       /* HU-65: «Lo que queda» desde el contador, y descartar con su confirmacion */
       app.$("#guided .gcount").click();await mira("Lo que queda","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");
