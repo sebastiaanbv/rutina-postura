@@ -399,8 +399,10 @@
       /* sin haberlo hecho nunca, ni cifras ni curva vacias */
       expect(b.querySelectorAll(".fcifras,.exprog,.exempty")).toHaveLength(0);
       /* se ve por encima de la lista, y la lista no recibe nada mientras */
-      const c=app.$("#planTitle").getBoundingClientRect();expect(app.doc.elementFromPoint(c.left+4,c.top+4)===app.$("#planTitle")).toBe(true);
-      expect(app.$("#swapov").inert).toBe(true);expect(app.doc.activeElement===app.$("#planTitle")).toBe(true);
+      expect(app.$("#swapov").inert).toBe(true);
+      /* elementFromPoint se salta lo inerte: para saber cual se pinta encima hay que quitarlo un momento */
+      app.$("#swapov").inert=false;const c=app.$("#planTitle").getBoundingClientRect(),arriba=app.doc.elementFromPoint(c.left+4,c.top+4);app.$("#swapov").inert=true;
+      expect(arriba===app.$("#planTitle")).toBe(true);expect(app.doc.activeElement===app.$("#planTitle")).toBe(true);
       app.$("#planov .ovpie button").click();await seCierra(app,"planov");
       expect(visible(app,"swapov")).toBe(true);expect(app.$("#swapov").inert).toBe(false);expect(app.$("#swapBody").innerHTML).toBe(lista);
       expect(app.$("#addq").value).toBe("cuadriceps");expect(app.doc.activeElement.dataset.ex).toBe(id);expect(app.foto()).toEqual(antes);
