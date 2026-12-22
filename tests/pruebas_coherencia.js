@@ -25,7 +25,7 @@
     Array.from(app.doc.styleSheets).forEach(h=>{let rs=null;try{rs=h.cssRules;}catch(e){}if(rs)baja(rs);});
     return l;}
   const abre=(app,v)=>{app.$('.nav .tab[data-v="'+v+'"]').click();};
-  const fuente=()=>fetch("../index.html",{cache:"no-store"}).then(r=>r.text());
+  const fuente=()=>Pruebas.fuente();
 
   escenario("Coherencia · el color significa algo (HU-61)",F.dueno,()=>{
     /* los sitios del ambar y del rojo: uno nuevo tiene que entrar aqui y en

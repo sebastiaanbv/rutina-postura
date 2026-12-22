@@ -320,7 +320,7 @@
       /* el arranque la busca en el serviceWorker de verdad: aqui se mira que pregunte por ella */
       const B=bandeja(app);await B.reg.showNotification("Descanso hasta 10:00",{tag:"rp-live"});
       app.w.avisoVivo();expect(await B.ve()).toEqual([]);
-      expect(await (await fetch("../index.html",{cache:"no-store"})).text()).toMatch(/\nresumeSessionCheck\(\);[^]*\navisoVivo\(\);/);});
+      expect(await Pruebas.fuente()).toMatch(/\nresumeSessionCheck\(\);[^]*\navisoVivo\(\);/);});
   });
 
   escenario("Saltar el descanso desde la notificación (HU-49)",()=>masa(true),()=>{

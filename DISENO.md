@@ -833,6 +833,19 @@ dos por aparato como mucho y los difíciles al final. No propone saltos ni balan
 movilidad y abdomen calla, porque ahí el patrón no basta. En Casa, solo `dif:1` y sin material raro. Tocar uno lo crea
 entero (`creaEjercicio`); la siguiente vez ya sale entre los propios, con su historial.
 
+### Publicar v51
+
+`VERSION` pasa a «v51 · más rápida» y **`CACHE` sube a `mi-rutina-v39`**. El código sale de `index.html` a
+`app-<versión>.js` (HU-94) sin cambiar una línea: el navegador guarda compilado un archivo aparte, y el de dentro de la
+página lo vuelve a leer en cada apertura. Medidas al publicar.
+
+- **El nombre lleva la versión** y la página pide el suyo: nunca se mezclan una página y un código de versiones distintas.
+  `sw.js` guarda los dos juntos o ninguno (v49). Al publicar otra versión se renombra y se cambia en la página y en `ASSETS`.
+- **Si el código no llega,** `faltaCodigo()`, que sí va dentro de la página, lo dice y deja reintentar.
+- **Lo que se queda dentro:** el estilo, el tema antes de pintar y ese aviso.
+- **Descartado:** un solo comparador de nombres en vez de `localeCompare` en cada orden. En Progreso, con dos años de datos,
+  la mejora no se distinguió del ruido.
+
 ### Publicar v50
 
 `VERSION` pasa a «v50 · tu entrenador» y **`CACHE` sube a `mi-rutina-v38`**: entra `entrenador.js`, que se guarda al
@@ -849,8 +862,8 @@ versión 3 y se pide otra vez, porque el entrenador envía más que las funcione
 - **«Deshacer» repone solo lo que ese cambio tocó,** y un ejercicio creado que ya tiene series se borra en suave: su
   historial no se queda sin nombre.
 - **Los relevos avanzados de la biblioteca lo dicen,** y fuera del gimnasio no se ofrece uno con peso por uno que no lo lleva.
-- **El código sigue dentro de `index.html`.** Separarlo (HU-94) va en su propia versión: es el cambio con más riesgo de
-  dejar la app sin abrir, y así se puede volver atrás sin perder el entrenador.
+- **El código seguía dentro de `index.html`.** Separarlo (HU-94) fue en la v51, sola: es el cambio con más riesgo de dejar
+  la app sin abrir, y así se puede volver atrás sin perder el entrenador.
 
 ### Publicar v49
 

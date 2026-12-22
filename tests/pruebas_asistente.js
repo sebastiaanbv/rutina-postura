@@ -359,14 +359,14 @@
       modo="red";expect(await tipo(app.w.iaPedir("dictar",pedido()))).toBe("sinred");
       delete app.w.__iaFalsa;});
 
-    test("ningún archivo del repositorio contiene una cadena con forma de clave de Anthropic",async()=>{
+    test("ningún archivo del repositorio contiene una cadena con forma de clave de Anthropic",async app=>{
       const re=new RegExp("sk-"+"ant-[A-Za-z0-9_-]{20,}");
       const archivos=["index.html","entrenador.js","sw.js","figs/dip.js","biblioteca.js","anatomia.js","tools/figuras.py","manifest.webmanifest","DISENO.md","LICENSE","docs/ia-claude.md","docs/benchmark.md",
         "vendor/anthropic-sdk-1.24.0.js","vendor/LICENCIAS-anthropic-sdk-1.24.0.txt",".github/workflows/pruebas.yml",".gitignore",
         "tests/README.md","tests/run.py","tests/harness.html","tests/lib.js","tests/prelude.js","tests/fixtures.js",
         "tests/pruebas_logica.js","tests/pruebas_datos.js","tests/pruebas_pantallas.js","tests/pruebas_sw.js","tests/pruebas_avisos.js",
         "tests/pruebas_progreso.js","tests/pruebas_letra.js","tests/pruebas_primera.js","tests/pruebas_asistente.js","tests/pruebas_entrenador.js","tests/pruebas_crear.js","tests/pruebas_guiado.js","tests/pruebas_biblioteca.js","tests/pruebas_agregar.js",
-        "tests/referencia_objetivos_v36.js","tests/referencia_progreso_v35.js","tests/referencia_records_v36.js"];
+        "tests/referencia_objetivos_v36.js","tests/referencia_progreso_v35.js","tests/referencia_records_v36.js"].concat(app.$$('script[src^="app-"]').map(x=>x.getAttribute("src")));
       for(const a of archivos){const r=await fetch("../"+a,{cache:"no-store"});
         expect([a,r.ok]).toEqual([a,true]);
         expect([a,re.test(await r.text())]).toEqual([a,false]);}});

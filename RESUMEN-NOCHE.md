@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v51 · Más rápida | en revisión | Al abrir la app y al entrar en Progreso |
 | v50 · Tu entrenador | en revisión | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Asistente con Claude |
 | v49 · Tus rutinas, a tu medida | publicada | Agregar ejercicio (busca «landmine») · Editar rutina · Nueva rutina · «Cambiar ejercicio» en la serie |
 | v48 · Más simple y más clara | publicada | Inicio · Modo guiado · Progreso (tres vistas) · Ajustes · el cuerpo con los músculos |
@@ -20,6 +21,17 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v51 en palabras simples
+
+**Qué cambia:** se ve igual y hace lo mismo, pero abre antes. Medidas al publicar.
+
+- El código va en su propio archivo, y el teléfono lo guarda ya preparado en vez de leerlo entero cada vez.
+- Si algún día ese archivo no llega (por ejemplo, la conexión se corta justo al actualizar), la app lo dice y deja reintentar, en vez de quedarse en blanco.
+
+**Tus datos** no cambian de forma.
+
+**Sin comprobar:** la medida en tu teléfono; esta se hizo en un computador frenado a propósito.
 
 ## v50 en palabras simples
 

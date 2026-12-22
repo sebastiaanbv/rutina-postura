@@ -329,6 +329,13 @@
   /* la pasada con menos movimiento (run.py, HU-70): el navegador va con
      --force-prefers-reduced-motion y la URL lo dice */
   const reducido=new URLSearchParams(location.search).get("reducido")==="1";
-  G.Pruebas={reducido:reducido,escenario:escenario,test:test,expect:expect,app:app,correr:correr,espera:espera,hasta:hasta,tiempoReal:tiempoReal,conReloj:conReloj,desfaseReloj:desfaseReloj};
+  /* el codigo de la app tal como lo ve quien lo lee: index.html con su app-<version>.js
+     puesto en su sitio. Para las pruebas que miran el texto del programa */
+  async function fuente(){
+    const lee=a=>fetch("../"+a,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(a+": "+r.status);return r.text();});
+    const h=await lee("index.html"),m=/<script src="(app-[\w.-]+\.js)"[^>]*><\/script>/.exec(h);if(!m)return h;
+    const c=await lee(m[1]);return h.replace(m[0],()=>"<script>\n"+c+"</script>");}
+
+  G.Pruebas={reducido:reducido,fuente:fuente,escenario:escenario,test:test,expect:expect,app:app,correr:correr,espera:espera,hasta:hasta,tiempoReal:tiempoReal,conReloj:conReloj,desfaseReloj:desfaseReloj};
   G.escenario=escenario;G.test=test;G.expect=expect;
 })(window);

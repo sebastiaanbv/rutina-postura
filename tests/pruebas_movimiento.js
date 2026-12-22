@@ -8,7 +8,7 @@
   const tab=(app,v)=>{app.$('.nav .tab[data-v="'+v+'"]').click();};
   const lee=async a=>fetch("../"+a,{cache:"no-store"}).then(r=>r.text());
   /* sin comentarios: hablan de duraciones viejas */
-  const fuente=async()=>(await lee("index.html")).replace(/\/\*[\s\S]*?\*\//g,"");
+  const fuente=async()=>(await Pruebas.fuente()).replace(/\/\*[\s\S]*?\*\//g,"");
   /* "0.22s, 1ms" en ms, con el retraso sumado: es lo que se tarda en ver el final */
   const lista=t=>String(t).split(",").map(x=>/ms\s*$/.test(x)?parseFloat(x):parseFloat(x)*1000);
   const ms=(durs,rets)=>{const d=lista(durs),r=lista(rets);return d.map((x,i)=>x+Math.max(0,r[i%r.length]));};
