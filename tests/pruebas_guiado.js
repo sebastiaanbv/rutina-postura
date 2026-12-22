@@ -271,6 +271,44 @@
       expect([de(PB),de(PD)]).toEqual([[[K,["30x8","30x7"]]],[[K,["40x12"]]]]);
       const h=app.leer("rp_history")[0];expect([h.exDone<=h.exTotal,h.exBaseDone,h.sets]).toEqual([true,2,3]);
       app.reiniciarMemoria();});
+    test("lo que otro hueco hace hoy o tiene en el programa no se ofrece: ningún ejercicio desaparece mañana",async app=>{
+      /* curl con barra por el de mancuernas, solo hoy; el predicador no puede quedarse con la barra */
+      const T="gym_tiron",CB="curl_barra",CM="curl_biceps_db",CP="curl_predicador";
+      abre(app,null,T,CB);await cambia(app,CM,SOLO);
+      const ofrece=o=>app.w.opcionesCambio(T,o);
+      expect(ofrece(CP)).not.toContain(CB);expect(ofrece(CP)).not.toContain(CM);
+      /* para siempre: si el original del primero lo ocupa el segundo, no se le ofrece al primero */
+      app.reiniciarMemoria();app.sembrar(()=>{const D=F.dueno();D.rp_swaps={[T]:{[CB]:CM,[CP]:CB}};return D;});
+      expect(ids(app,T)).toContain(CB);expect(ids(app,T)).toContain(CM);
+      expect(ofrece(CB)).not.toContain(CB);
+      app.reiniciarMemoria();});
+    test("con cambios cruzados ya guardados, cada hueco de la rutina sigue teniendo su ejercicio",app=>{
+      const T="gym_tiron",CB="curl_barra",CP="curl_predicador";
+      const con=w=>{app.sembrar(()=>{const D=F.dueno();D.rp_swaps=w?{[T]:w}:{};return D;});return ids(app,T);},total=con().length;
+      /* el predicador por la barra, que sigue en su sitio: vuelve el predicador */
+      let l=con({[CP]:CB});expect(l).toHaveLength(total);expect(l).toContain(CP);expect(l).toContain(CB);
+      /* dos por el mismo: el segundo vuelve al suyo */
+      expect(con({[CB]:"curl_biceps_db",[CP]:"curl_biceps_db"})).toHaveLength(total);
+      /* un sustituto que ya no existe deja el original */
+      l=con({[CB]:"no_existe"});expect(l).toHaveLength(total);expect(l).toContain(CB);
+      app.reiniciarMemoria();});
+    test("un ejercicio propio borrado deja de sustituir al de la rutina",app=>{
+      app.sembrar(()=>{const D=F.dueno();D.rp_custom={u_x:{name:"Prensa mía",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"pecho",eq:"maquina",steps:[]}};
+        D.rp_swaps={[K]:{[PB]:"u_x"}};return D;});
+      app.w.mergeCustom();expect(ids(app,K)).toContain("u_x");expect(ids(app,K)).not.toContain(PB);
+      app.w.__respuestaConfirm=true;app.w.delCustom(K,"u_x");app.w.__respuestaConfirm=false;
+      expect(ids(app,K)).toContain(PB);expect(ids(app,K)).not.toContain("u_x");
+      app.sembrar({});app.w.mergeCustom();app.reiniciarMemoria();});
+    test("cambiado a medias con el nuevo sin hacer, el aviso de la semana pide lo mismo que contará al cerrar",async app=>{
+      abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);
+      const c=app.w.cuentaBase(K,[PB]);expect(c.exBaseDone).toBe(1);
+      app.w.finish();const h=app.leer("rp_history")[0];expect([h.exBase,h.exBaseDone]).toEqual([c.exBase,1]);
+      app.reiniciarMemoria();app.sembrar(F.dueno);expect(app.w.cuentaBase(K,[PB]).exBase).toBe(c.exBase);});
+    test("borrada la única serie del original cambiado, sigue el botón para ir al nuevo",async app=>{
+      abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);app.w.guidedBack();expect(paso(app)[0]).toBe(PB);
+      app.w.delSet(PB,"s",-1,0,-1);
+      const b=app.$$("#guided .exact").find(x=>x.textContent.indexOf("Seguir con")>=0);expect(!!b).toBe(true);
+      await app.espera(320);b.click();expect(paso(app)[0]).toBe(PD);app.reiniciarMemoria();});
     test("cambiar dos veces y volver al original: cada serie sigue en el suyo y se sigue donde se iba",async app=>{
       abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);await registra(app,40,12);
       await cambia(app,"flexiones",SOLO);expect(paso(app)).toEqual(["flexiones",1]);
@@ -611,6 +649,25 @@
         app.w.finish();expect(app.leer("rp_logs")[id].slice(-1)[0].sets).toHaveLength(n-1);
         /* cerrada sin molestia: la dosis de siempre */
         expect(app.w.doseHoy(k,id).sets).toBe(n);expect(app.w.dose(k,id).sets).toBe(n);expect(app.leer("rp_doses")).toBeFalsy();}
+      app.reiniciarMemoria();});
+    test("anotada sin llegar a hacer ninguna serie, también cuenta la próxima vez: una menos y sin subir",app=>{
+      /* p: hace cuantos dias se anoto; la ultima vez con series fue hace 7, con el rango lleno */
+      const con=p=>()=>{const D=F.dueno();D.rp_pain={};if(p!=null)D.rp_pain[PB]=[F.fecha(p)];
+        D.rp_logs[PB]=[{date:F.fecha(7),k:K,t:1,sets:Array.from({length:6},()=>({w:40,reps:12}))}];return D;};
+      app.sembrar(con());const n=app.w.dose(K,PB).sets,dol=()=>!!app.w.todayTarget(K,PB).dolor;
+      expect([app.w.doseHoy(K,PB).sets,dol()]).toEqual([n,false]);
+      app.sembrar(con(3));expect([app.w.doseHoy(K,PB).sets,dol(),app.w.todayTarget(K,PB).w]).toEqual([n-1,true,40]);
+      /* recien anotada hoy, sin nada hecho hoy: la serie de menos es la proxima vez */
+      app.sembrar(con(0));expect([app.w.doseHoy(K,PB).sets,dol()]).toEqual([n,false]);
+      /* y una de antes del ultimo registro ya paso */
+      app.sembrar(con(9));expect([app.w.doseHoy(K,PB).sets,dol()]).toEqual([n,false]);
+      app.reiniciarMemoria();});
+    test("hecha la serie de menos con el rango lleno, la progresión sigue y no pide menos que la vez pasada",app=>{
+      app.sembrar(F.dueno);const n=app.w.dose(K,PB).sets,s=(c,r)=>Array.from({length:c},()=>({w:40,reps:r}));
+      const con=(p,c)=>()=>{const D=F.dueno();D.rp_pain={};if(p)D.rp_pain[PB]=[F.fecha(9)];
+        D.rp_logs[PB]=[{date:F.fecha(9),k:K,t:1,sets:s(n,12)},{date:F.fecha(5),k:K,t:2,sets:s(c,15)}];return D;};
+      app.sembrar(con(false,n));const llena=app.w.todayTarget(K,PB);
+      app.sembrar(con(true,n-1));expect(app.w.todayTarget(K,PB)).toEqual(llena);
       app.reiniciarMemoria();});
     test("nunca baja de una serie, y una molestia que no es de la última sesión no quita ninguna",app=>{
       app.reiniciarMemoria();app.sembrar(con(K,{[PB]:[9,2]},{[PB]:[2]},{rp_doses:{[K]:{[PB]:{sets:1}}}})());

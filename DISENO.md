@@ -696,6 +696,20 @@ indicación: va detrás del jalón, que ya calentó la espalda, y donde entra nu
 (`primeraQueFalta`). La fila resaltada es la que se abre también en el repaso y tras la medianoche
 (`siguienteEj`, `pasoContinuar`).
 
+**Lo que encontró la última revisión** (antes de publicar la v39).
+- Un hueco de la rutina nunca desaparece. Cambiar el curl con barra solo hoy y poner la barra «Siempre»
+  en el hueco del predicador dejaba la rutina con uno menos al día siguiente. No se ofrece lo que otro
+  hueco hace hoy o tiene en el programa (`deOtroHueco`), tampoco el original. Y si los datos ya traen
+  un cambio cruzado, repetido o por un ejercicio borrado, `routineBuckets` devuelve el original.
+- Una molestia anotada sin llegar a hacer la serie también manda la próxima vez (`trasMolestia`): se
+  prometía «una serie menos y sin subir» y a los tres días subía. Hecha la serie de menos, la
+  progresión la da por completa.
+- El aviso «Para que cuente en tu semana» pide lo mismo que se cuenta al cerrar (`cuentaBase`).
+- Deuda: con «Solo hoy» puesto y la app abierta pasada la medianoche, «Dejar para después» no hace nada
+  hasta registrar una serie o volver a entrar. Con la letra al 130 %, el aviso de haber dejado un
+  ejercicio para el final tapa esos dos botones hasta que se va. El curl femoral no lleva
+  aproximación: la sentadilla ya trabajó ese músculo como secundario, y el criterio de HU-23 lo excluye.
+
 **De dónde sale el peso propuesto.** La progresión mira lo último que se hizo de un ejercicio en
 cualquier rutina, y «La última vez» es la de la rutina en curso: con el remo en Empuje y en Tirón, la
 pantalla decía «60 kg» y proponía 55 «con el mismo peso». Ahora la explicación dice de cuál viene.

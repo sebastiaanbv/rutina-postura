@@ -2471,8 +2471,11 @@ function wkKey(d){return ds(wkMonday(d));}
 function minimoSemana(n){return Math.ceil(n*6/10);}
 /* HU-65: la regla del 60 % cuenta solo los ejercicios principales: sin los
    calentamientos (y sin los opcionales sin agregar, que effList ya deja fuera) */
-function cuentaBase(k,ids,t){const b=routineBuckets(k,t),base=b.ent.concat(b.se,b.fin.filter(x=>!x.calienta)).map(x=>x.id);
-  return {exBase:base.length,exBaseDone:base.filter(id=>ids.indexOf(id)>=0).length};}
+function cuentaBase(k,ids,t){const b=routineBuckets(k,t),hay=x=>ids.indexOf(x.id)>=0,f=b.ent.concat(b.se,b.fin.filter(x=>!x.calienta)),
+  /* cambiado a medias (HU-19): lo hecho en el original ya cuenta por su hueco, y
+     el sustituto sin hacer no es uno mas que falte */
+    base=f.filter(x=>hay(x)||!f.some(y=>y.hecho&&hay(y)&&huecoDe(y)===huecoDe(x)));
+  return {exBase:base.length,exBaseDone:base.filter(hay).length};}
 /* el aviso de la hoja: cuantos principales faltan para que la sesion cuente
    en la semana. Solo en las rutinas de fuerza, que son las que cuentan */
 /* lo guardado hoy de k en sesiones que no llegaron al 60 %: cuenta con la
@@ -2829,7 +2832,8 @@ function delCustom(k,id){const all=loadCustom();if(!all[id])return;
    t: el dia de la sesion que se mira (la de ayer sin cerrar), hoy si no viene */
 function sesionDe(k,t){const s=loadSess();return s&&s.key===k&&s.date===(t||today())?s:null;}
 function campoSess(s,c){const v=s&&s[c];return v&&typeof v==="object"&&!Array.isArray(v)?v:{};}
-function delPrograma(k,o){return swapOf(k,o)||o;}
+/* un ejercicio propio ya borrado deja de sustituir: vuelve el original */
+function delPrograma(k,o){const w=swapOf(k,o);return w&&EX[w]&&!EX[w].del?w:o;}
 function esDeRutina(k,id){return ((ROUTINES[k]||{}).list||[]).indexOf(id)>=0;}
 function routineBuckets(k,t){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],se:[],fin:[]};
   const warm=r.warm||[],sec=r.secondary||[],cal=[],ent=[],se=[],vistos={};
@@ -2837,7 +2841,12 @@ function routineBuckets(k,t){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],se:
     log=dejados.length?sessLog(k):{},ck=dejados.length?checksOn(s.date,k):{};
   /* un agregado que ademas es un original de la rutina (se cambio para siempre
      y se volvio a agregar) es el mismo: el cambio es del otro */
-  const pon=(o,extra)=>{const id=(extra&&esDeRutina(k,o))?o:EX[hoy[o]]?hoy[o]:delPrograma(k,o),e=EX[id];
+  const toca=o=>EX[hoy[o]]?hoy[o]:delPrograma(k,o),
+  pon=(o,extra)=>{let id=(extra&&esDeRutina(k,o))?o:toca(o);
+    /* un hueco nunca desaparece: si su sustituto ya sale en otro (o es uno de la
+       rutina que sigue en su sitio), aqui vuelve el original */
+    if(!extra&&id!==o&&EX[o]&&!vistos[o]&&(vistos[id]||(esDeRutina(k,id)&&toca(id)===id)))id=o;
+    const e=EX[id];
     if(!e)return;
     const dest=extra?ent:(warm.indexOf(o)>=0||e.tag==="calent")?cal:(sec.indexOf(o)>=0?se:ent);
     dejados.forEach(x=>{if(antes[x]!==o||x===id||vistos[x]||!EX[x]||!(ck[x]||(log[x]&&log[x].length)))return;
@@ -2889,9 +2898,14 @@ function molestiasDe(id){const a=loadPain()[id];return Array.isArray(a)?a.filter
    ya hechos delante. Nada que ya este en la rutina, ni con molestias
    repetidas, ni con un aparato que en esa rutina no hay */
 function musculoDe(id){return ((ZONAS[id]||{}).p||[])[0];}
+/* lo que ocupa otro hueco que no es o, hoy o en el programa: elegirlo aqui
+   dejaria la rutina con el mismo ejercicio dos veces y un hueco de menos */
+function deOtroHueco(k,o){const m={};
+  filasDe(k).forEach(x=>{if(huecoDe(x)!==o)m[x.id]=1;});
+  ((ROUTINES[k]||{}).list||[]).concat(extrasOn(k)).forEach(h=>{if(h!==o)m[delPrograma(k,h)]=1;});
+  return m;}
 /* si id se puede proponer en el hueco o de k: el filtro de todo lo que se ofrece */
-function sePropone(k,o){const gym=(ROUTINES[k]||{}).group==="Gimnasio",no=campoSess({x:jget("rp_excluidos",{})},"x"),ev=idsDe(loadPrefs().evitar),otros={};
-  filasDe(k).forEach(x=>{if(huecoDe(x)!==o)otros[x.id]=1;});
+function sePropone(k,o){const gym=(ROUTINES[k]||{}).group==="Gimnasio",no=campoSess({x:jget("rp_excluidos",{})},"x"),ev=idsDe(loadPrefs().evitar),otros=deOtroHueco(k,o);
   return id=>!!EX[id]&&!EX[id].del&&!otros[id]&&!no[id]&&ev.indexOf(id)<0&&molestiasDe(id)<2
     &&!(gym&&(VETO_GYM.indexOf(id)>=0||((ZONAS[id]||{}).eq==="mancuerna"&&musculoDe(id)==="espalda")));}
 function candidatosCambio(k,o){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=loadLogs(),cal=id=>EX[id].tag==="calent",
@@ -2901,8 +2915,9 @@ function candidatosCambio(k,o){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=
   return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&EX[id].type===e.type&&EX[id].load===e.load
       &&cal(id)===cal(o)&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0))
     .sort((a,b)=>(L[b]&&L[b].length?1:0)-(L[a]&&L[a].length?1:0)||EX[a].name.localeCompare(EX[b].name,"es")).slice(0,5));}
-/* original, el de ahora si no es ninguno de los que se ofrecen, y candidatos */
-function opcionesCambio(k,o){const a=ocupa(k,o),l=EX[o]?[o]:[],c=candidatosCambio(k,o);
+/* original (salvo que hoy o en el programa este en otro hueco), el de ahora si
+   no es ninguno de los que se ofrecen, y candidatos */
+function opcionesCambio(k,o){const a=ocupa(k,o),l=EX[o]&&(a===o||!deOtroHueco(k,o)[o])?[o]:[],c=candidatosCambio(k,o);
   return l.concat(a!==o&&c.indexOf(a)<0&&EX[a]?[a]:[],c);}
 function ultimaVezTxt(k,id){const r=ultimaDe(k,id),b=r&&bestSet(r.sets);if(b)return "Última vez "+fmtSet(b,id);
   const a=loadLogs()[id]||[],u=a[a.length-1];return u&&u.date?"Última vez el "+dmLabel(u.date):"Nuevo para ti";}
@@ -2914,7 +2929,7 @@ function pintaCambio(k,o){const cur=ocupa(k,o),igual=cur===delPrograma(k,o);
   $("swapBody").innerHTML=opcionesCambio(k,o).map(id=>{const e=EX[id];
     return `<div class="planopt ${id===cur?'sel':''}" data-ex="${id}" onclick="${id===cur&&igual?'closeSwap()':`bajoElDedo();pideCambio('${k}','${o}','${id}')`}" role="button" tabindex="0">
       <div class="em">${ic("swap")}</div><div style="flex:1;min-width:0"><div>${esc(e.name)}</div>
-      <div class="optsub">${id===o?'Ejercicio principal · ':''}${esc(ultimaVezTxt(k,id))} · ${metaOf(e,dose(k,id))}</div></div>${id===cur?`<div class="optck">${ic("check","sm")}</div>`:''}</div>`;}).join("");}
+      <div class="optsub">${id===o?'Ejercicio principal · ':''}${esc(ultimaVezTxt(k,id))} · ${metaOf(e,doseHoy(k,id))}</div></div>${id===cur?`<div class="optck">${ic("check","sm")}</div>`:''}</div>`;}).join("");}
 function pideCambio(k,o,id){const act=ocupa(k,o),n=(sessLog(k)[act]||[]).length,otra=sessConflict(k);
   $("swapBody").innerHTML=`<div class="finhead">${esc((EX[act]||{}).name||act)} ${ic("right","xs")} ${esc(EX[id].name)}</div>`
     +(n&&act!==id?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc((EX[act]||{}).name||act)}.</div>`:"")
@@ -2969,7 +2984,8 @@ function dejaHecho(k,id){const o=origenHoy(k,id),s=sesionDe(k);if(!o||!s)return 
 /* las acciones del ejercicio en la serie, debajo de «Registrar serie» para no
    alejarlo. En lo que ya se cambio hoy solo se corrige: se vuelve al nuevo */
 function accionesEj(s){const k=curRoutine;
-  if(s.hecho){const x=filasDe(k).find(f=>f.id===s.id),a=x?ocupa(k,huecoDe(x)):null;
+  /* borradas sus series, su fila ya no esta, pero su hueco sigue apuntado */
+  if(s.hecho){const x=filasDe(k).find(f=>f.id===s.id),o=x?huecoDe(x):campoSess(sesionDe(k),"cambiados")[s.id],a=o?ocupa(k,o):null;
     return `<div class="hechonota">Hoy lo cambiaste por otro: estas series se quedan aquí.</div>`
       +(a?`<div class="exacts"><button class="exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button></div>`:"");}
   const o=origenDe(k,s.id);
@@ -5045,10 +5061,14 @@ function painHTML(id){if(!/^reps/.test((EX[id]||{}).type))return "";const on=(lo
   return `<button type="button" class="exnote${on?" pain":" add"}" onclick="bajoElDedo();togglePain('${id}')" aria-pressed="${on}">${ic("alert","xs")} ${on?"Molestia anotada hoy: la próxima vez, "+(dose(curRoutine,id).sets>1?"una serie menos y ":"")+"sin subir · <u>quitar</u>":"¿Molestia en alguna articulación? Anótala"}</button>`;}
 function cambiaPorHTML(id){const k=curRoutine,a=alternaDe(k,id);if(!a)return "";
   return `<button type="button" class="minibtn cambiapor" onclick="bajoElDedo();openSwap('${k}','${origenDe(k,id)}','${a}')">${ic("swap","xs")} Cambiar por ${esc(shortName(a))}</button>`;}
-/* la ultima sesion de id (con series o solo con visto) tiene molestia anotada */
+/* la molestia que manda: la del ultimo registro (u) o una posterior, que se
+   anoto y no se llego a hacer. La de hoy, solo si ya hay registro de hoy: la
+   serie menos es la proxima vez, no en mitad de esta */
+function trasMolestia(p,u){const t=today();return Array.isArray(p)&&p.some(d=>d>=u&&(d<t||u===t));}
+/* la ultima sesion de id (con series o solo con visto), o despues, tiene molestia */
 function conMolestia(id,LOGS){const p=loadPain()[id];if(!Array.isArray(p)||!p.length)return false;
   const u=((LOGS||loadLogs())[id]||[]).reduce((f,r)=>r&&r.date&&r.date>f?r.date:f,"");
-  return !!u&&p.indexOf(u)>=0;}
+  return trasMolestia(p,u);}
 /* la dosis de hoy: la de siempre o, tras una molestia, una serie menos (nunca
    menos de una). No se escribe en rp_doses: siempre es la normal y lo que se
    ajuste con − y + ese dia vive en la sesion (dosis {id:series}) */
@@ -6080,8 +6100,8 @@ function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==fa
      sobre una articulacion que avisa es justo lo que no hay que hacer. Tras un
      paron (2'), el peso y las reps de la vuelta: lo de antes seria la
      propuesta mas agresiva de las dos */
-  const pain=loadPain()[id]||[];
-  if(pain.indexOf(ll.date)>=0){const f0=ll.sets[0]||{},rep=pain.filter(d=>d>=dOffset(28)).length>=2;
+  const pain=[].concat(loadPain()[id]||[]);
+  if(trasMolestia(pain,ll.date)){const f0=ll.sets[0]||{},rep=pain.filter(d=>d>=dOffset(28)).length>=2;
     if(vuelta){const r=vuelta.reps,pre="Molestia la última vez y "+vuelta.sem+" sin hacerlo: ";
       return {w:vuelta.w,reps:r,dolor:true,vuelta:true,
         why:rep?"Molestia repetida y "+vuelta.sem+" sin hacerlo: vuelve suave o cámbialo por otro"
@@ -6099,8 +6119,10 @@ function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==fa
   /* w0 en numero: un peso guardado como texto (una copia editada a mano) se
      sumaba como texto, "30"+2.5 = 302,5 kg, y con la lista "8" proponia bajar.
      Las reps, enteras (repsDe) */
+  /* tras una molestia se pidio una serie menos (doseHoy): hacerla es completa */
+  const menos=(d.sets>1&&pain.some(x=>x<ll.date&&(!ult[1]||x>=ult[1].date)))?1:0;
   const trabajo=ll.sets,tope=trabajo.every(x=>repsDe(x)>=rng[1]),
-        completo=trabajo.length>=(d.sets||trabajo.length),first=trabajo[0],w0=Number(first.w)||0,r1=repsDe(first);
+        completo=trabajo.length>=((d.sets-menos)||trabajo.length),first=trabajo[0],w0=Number(first.w)||0,r1=repsDe(first);
   /* 4 · dos fallos (HU-14): las R.fallosSesiones ultimas sesiones con la
      primera serie por debajo del minimo y al mismo peso. Quedarse corto dos
      veces seguidas no se arregla repitiendo: se baja un peso real (unSaltoMenos)
