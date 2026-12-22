@@ -406,7 +406,7 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 **Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite a «Estancado» solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
-Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material, las mancuernas que tienes y las rutinas que usas) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
+Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material, las mancuernas que tienes y las rutinas que usas) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, hoja de cálculo, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
 
 **Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
 
@@ -421,6 +421,8 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 **Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo es seguro con la app abierta, y la sección lo dice siempre: en segundo plano puede no llegar, y funciona mejor con la app instalada y abierta hace poco. Dos botones eligen los días, «Todos los días» o «Solo días de entreno» (HU-28); con lo segundo y una semana sin entrenos, la frase dice que no sonará y dónde ponerlos. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
 
 **«Restaurar una copia» pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Antes de elegir, las cifras: los entrenos que hay aquí, los que trae la copia y su fecha si la dice. Si trae menos, la diferencia va en negrita con el icono de alerta y en tinta plena, no en rojo (§2). Con el teléfono sin datos no hay nada que conservar y no pregunta.
+
+**«Pasar a hoja de cálculo»** (HU-50), bajo la copia, saca dos archivos CSV que abre Excel en español (con `;`, coma decimal y marca BOM): todas las series, una por fila, y el peso con las medidas, un día por fila. Salen por el mismo menú de compartir que la copia (`saca`). Lo que no se anotó va vacío, y la reserva 3 es «3 o más». El texto dice que no sirven para restaurar: no cuentan como copia ni cambian la fecha de la última. Un nombre que empiece por `=`, `+`, `-` o `@` lleva delante un apóstrofo, para que la hoja lo lea y no lo ejecute.
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
 
@@ -698,6 +700,16 @@ importante (§8 Detalle de rutina), y la versión corta hecha entera cuenta como
   - **El peso ya no son 56 días fijos.** Un punto por pesaje, con su fecha, en vez de uno por día del
     calendario: los días sin pesarse repetían el dato anterior y parecían una meseta.
   - Las medidas y las mini curvas no llevan selector: tienen pocos puntos o ya dicen de cuándo son.
+
+### En curso: Sprint 15 · lo que no tenía fecha
+
+**Los datos, en una hoja de cálculo** (HU-50). Quien quería mirarlos por su cuenta, o enseñárselos a
+alguien, solo tenía el archivo de la copia, que no se lee.
+  - **«Pasar a», no «Exportar».** La historia decía «Exportar para hoja de cálculo», pero esa palabra no está
+    en la app (§8 Ajustes) y al lado de «Hacer copia» sonaba a otra copia.
+  - **Solo salen los archivos que tienen algo.** Sin pesajes ni medidas va solo el de series, y sin nada, lo
+    dice: una hoja con la cabecera y nada más parece un fallo.
+  - **Un nombre ocupa una sola línea** aunque traiga saltos: una fila, una serie.
 
 ### En curso: Sprint 9 · Día a día
 

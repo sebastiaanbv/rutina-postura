@@ -4803,16 +4803,46 @@ function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.index
     if($("home").classList.contains("active"))renderHome();
     if($("settings").classList.contains("active"))renderSettings();
     toast(ic("checkc","sm")+" Copia lista: "+name,5000);};
-  /* En el telefono, el menu de compartir: la descarga por enlace falla a veces
-     en la app instalada en iPhone, y desde el menu la copia puede ir directo a
-     Drive o a un chat, fuera del telefono, que es donde sirve. Si se cancela,
-     no cuenta como copia hecha. */
-  let file=null;try{file=new File([blob],name,{type:"application/json"});}catch(e){}
-  if(file&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:"Copia de Mi Rutina"}).then(hecho,()=>toast("No se guardó la copia",5000));return;}
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
-  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);
-  hecho();}catch(e){toast("No se pudo hacer la copia.");}}
+  /* si se cancela, no cuenta como copia hecha */
+  saca([[blob,name]],"Copia de Mi Rutina",hecho,()=>toast("No se guardó la copia",5000));}catch(e){toast("No se pudo hacer la copia.");}}
+/* saca del telefono unos archivos [[blob,nombre]]. En el telefono, el menu de
+   compartir: la descarga por enlace falla a veces en la app instalada en
+   iPhone, y desde el menu pueden ir directo a Drive o a un chat, fuera del
+   telefono, que es donde sirven. */
+function saca(l,titulo,hecho,no){
+  let files=null;try{files=l.map(([b,n])=>new File([b],n,{type:b.type}));}catch(e){}
+  if(files&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:files})){
+    navigator.share({files:files,title:titulo}).then(hecho,no);return;}
+  l.forEach(([b,n])=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);});
+  hecho();}
+/* HU-50: las series, y el peso con las medidas, para una hoja de calculo. Solo
+   leen: no son una copia y no cuentan como tal. Con ; y coma decimal, que es lo
+   que abre Excel en español, y la marca BOM para que lea bien las tildes. */
+/* un texto que empieza por = + - @ lo ejecuta la hoja de calculo: el apostrofo
+   lo deja en texto. En una sola linea, para que cada fila sea una */
+function csvTxt(v){let s=String(v==null?"":v).replace(/\s+/g," ").trim();if(/^[=+\-@]/.test(s))s="'"+s;
+  return /[;"]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+/* sin dato, vacia: nunca «undefined» ni un cero que nadie anoto */
+function csvNum(v){const n=typeof v==="string"&&v.trim()?+v:v;return typeof n==="number"&&isFinite(n)?String(Math.round(n*100)/100).replace(".",","):"";}
+function csvDe(filas){return "\ufeff"+filas.map(f=>f.join(";")+"\r\n").join("");}
+/* una fila por serie de rp_logs, de la mas antigua a la mas nueva */
+function seriesCSV(){const L=loadLogs(),l=[];
+  Object.keys(L).forEach(id=>(Array.isArray(L[id])?L[id]:[]).forEach(r=>{if(!r||!FECHA.test(r.date)||!Array.isArray(r.sets))return;
+    const s=r.sets.filter(x=>x&&typeof x==="object");if(s.length)l.push({r:r,s:s,id:id,t:s[0].t||r.t||0});}));
+  l.sort((a,b)=>a.r.date<b.r.date?-1:a.r.date>b.r.date?1:a.t-b.t);
+  return csvDe([["Fecha","Rutina","Ejercicio","Serie","Kg","Reps","Reserva","Seg"]].concat(l.flatMap(({r,s,id})=>
+    s.map((x,i)=>[r.date,csvTxt((ROUTINES[r.k]||{}).name||r.k),csvTxt(nombreEj(id)),i+1].concat([x.w,x.reps,x.rir,x.seg].map(csvNum))))));}
+/* una fila por dia con pesaje o medidas */
+function cuerpoCSV(){const m={};["rp_bw","rp_medidas"].forEach(k=>jget(k,[]).forEach(x=>{if(x&&FECHA.test(x.date))m[x.date]=Object.assign(m[x.date]||{},x);}));
+  return csvDe([["Fecha","Peso (kg)"].concat(MEDIDAS.map(([,n])=>n+" (cm)"))].concat(Object.keys(m).sort().map(d=>
+    [d].concat(["kg"].concat(MEDIDAS.map(([k])=>k)).map(k=>csvNum(m[d][k]))))));}
+function aHoja(){try{
+  const l=[[seriesCSV(),"series"],[cuerpoCSV(),"cuerpo"]].filter(([t])=>t.split("\r\n").length>2);
+  if(!l.length){toast("Todavía no hay series, pesajes ni medidas.",5000);return;}
+  saca(l.map(([t,n])=>[new Blob([t],{type:"text/csv"}),"mi-rutina-"+n+"-"+today()+".csv"]),"Datos de Mi Rutina",()=>toast(ic("checkc","sm")+" "+plural(l.length,"Archivo listo","Archivos listos")+": "+l.map(x=>x[1]).join(" y "),5000),
+    ()=>toast("No se "+plural(l.length,"guardó el archivo","guardaron los archivos"),5000));
+  }catch(e){toast("No se pudieron crear los archivos.");}}
 /* Lo que trae una copia, sin nada que no sean datos. Los textos que escribe la
    persona (nombres, pasos y notas) se pintan escapados y entran tal cual. El
    resto (numeros, fechas, ids) se pinta directamente en muchos sitios: fuera
@@ -6069,6 +6099,9 @@ function renderSettings(){
         <button class="minibtn" onclick="exportData()">${ic("down","sm")} Hacer copia</button>
         <button class="minibtn" onclick="document.getElementById('impFile').click()">${ic("up","sm")} Restaurar una copia</button></div>
       <input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importData(this)"></div>
+    <div class="field"><div class="fl">Hoja de cálculo</div>
+      <div class="fh">Dos archivos que abre Excel, para mirarlos o enseñárselos a quien tú elijas: todas tus series, y tu peso con tus medidas. No sirven para restaurar la app: para eso está la copia de seguridad.</div>
+      <button class="minibtn" onclick="aHoja()">${ic("down","sm")} Pasar a hoja de cálculo</button></div>
     <div class="field"><div class="fl">Tus datos</div>
       <div class="fh">La racha, el historial y los recordatorios se guardan en este teléfono y siguen aunque cierres la app.</div>
       <div class="fh" id="dataInfo" style="margin-top:8px"></div></div>
