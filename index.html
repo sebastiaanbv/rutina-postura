@@ -5119,7 +5119,7 @@ function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.dat
     min=l.reduce((a,r)=>a+r.dur,0),sin=l.filter(r=>!r.dur).length,
     medias=l.filter(r=>GYMKEYS.indexOf(r.key)>=0).length-w.hechas;
   return '<div class="heroP"><div class="hkick">Tu constancia</div><div class="hsem">Esta semana: <span><b>'+w.hechas+' de '+w.goal+'</b> '
-    +plural(w.goal,"sesión","sesiones")+'</span> · <span><b>'+min+' de '+MIN_SEMANA+'</b> minutos</span></div>'
+    +plural(w.goal,"sesión","sesiones")+' ·</span> <span><b>'+min+' de '+MIN_SEMANA+'</b> minutos</span></div>'
     +(medias>0?'<div class="hsub">'+medias+' '+plural(medias,"sesión a medias suma","sesiones a medias suman")+' minutos, pero no para la meta.</div>':'')
     +(sin?'<div class="hsub">'+sin+' '+plural(sin,"sesión no tiene","sesiones no tienen")+' la duración anotada.</div>':'')
     +'<div class="hsub">La OMS recomienda '+MIN_SEMANA+' minutos de actividad a la semana. Caminar también suma, aunque aquí no se anote.</div>'
