@@ -73,7 +73,7 @@ la estructura de bloques.
 
 `--bg` página · `--card` tarjeta · `--card2` tarjeta destacada · `--sunk` caja hundida (dentro de una tarjeta) · `--line` separador · `--line2` separador fuerte.
 
-`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio, el índice de fuerza en Progreso. Su acento es `--hero-accent`, un verde claro que solo existe para ir sobre ella. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
+`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio y, en Progreso, el primer bloque (el índice de fuerza en masa, la semana en salud). Su acento es `--hero-accent`, un verde claro que solo existe para ir sobre ella. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
 
 ### Familias de rutina
 
@@ -288,13 +288,19 @@ Resumen del mes arriba, calendario, y las sesiones del día seleccionado con ico
 La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo.
 
 ### Progreso
-Un dato hero (índice de fuerza) y seis bloques con el mismo ritmo. Los récords van justo detrás del hero, porque son la recompensa, y en ámbar.
+**Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), resumen del mes, sobrecarga, estancado, peso, medidas, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, constancia de 28 días, resumen del mes, récords, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
+
+**La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, contra los 150 que recomienda la OMS. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión, y una sin duración (anotada a mano u olvidada abierta), al revés.
+
+**Cada término técnico lleva una frase** de 12 palabras o menos bajo su título (`PROG_EXPLICA`): índice de fuerza, sobrecarga y estancado. En pantalla nunca se dice «radar», y el veredicto no manda a mirar algo que no se ve.
+
+**Los récords son los de verdad**: la lista y la cifra del mes cuentan solo los de nivel 2 (`prReales`, §12). **Un vacío va en su tarjeta** (`tarjetaVacia`), con una frase y un botón que lleva a llenarlo: la rutina de fuerza que toca («Empezar la de hoy», o «Empezar Pierna» si hoy es descanso, toca postura o ya se hizo) o «Poner tu semana». «Tu historial» y «Postura y cuello» no salen en cero. Las cifras para leer van con `fmtC` (coma decimal); los campos siguen con `fmtW`, porque un `input` numérico solo entiende el punto. El pesaje se acepta entre 30 y 250 kg.
 
 El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y la última sesión con la marca `mantiene` o `masDificil`. Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
-**Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite al radar solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
+**Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite a «Estancado» solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
 Cinco secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
@@ -471,7 +477,7 @@ Lo que se celebra, y cuánto dura. Nada pasa de medio segundo.
 | Terminas la rutina | Ilustración que se dibuja sola, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
 | Terminas con ejercicios sin hacer | Antes, el aviso con lo que falta. Si terminas así, el anillo se dibuja solo hasta lo hecho y dice «Guardada · X de Y ejercicios»: nunca «Completada» |
 
-Un récord es una serie que **ninguna anterior domina en peso y repeticiones a la vez**. Es la misma regla del panel de progreso, con sus mismas excepciones —el calentamiento no cuenta, y la primera vez que se registra un ejercicio solo marca el punto de partida—, así que las dos cuentan lo mismo.
+Un récord es una serie que **ninguna anterior domina en peso y repeticiones a la vez**. Es la misma regla del panel de progreso (`prFeed`), con sus mismas excepciones —el calentamiento no cuenta, y la primera vez que se registra un ejercicio solo marca el punto de partida—. **Progreso enseña solo los de nivel 2** (HU-68): un nuevo máximo de 1RM estimado frente a todas las series anteriores o, sin peso, más reps que nunca llegando al mínimo del rango. Una repetición más con ese peso se sigue viendo en su serie y en la pantalla de fin, pero no infla la cifra del mes.
 
 Qué se superó, en este orden: **Peso máximo** (más kilos que nunca en ese ejercicio), **Mejor 1RM est.** (el 1RM estimado sube más de un 0,5 %, sin bajar del mínimo de reps del rango) o **Más reps con X kg**; sin carga, **Más reps**. Va en la serie y en la pantalla de fin, con el mismo rótulo. El aviso flotante sigue reservado al nivel 2 (nuevo máximo de 1RM estimado frente al historial y a las series anteriores de hoy): celebrar igual cada récord devalúa la señal.
 
@@ -504,6 +510,30 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### Sprint 3 · Experiencia de uso
+
+**Progreso empieza por lo que importa a cada objetivo** (HU-68). Con objetivo salud, lo primero era
+el resumen del mes y el «Índice de fuerza», y la constancia quedaba al fondo; «Sobrecarga» y
+«radar» no se explicaban, y los récords del mes contaban cualquier repetición de más.
+- `renderProgress` pasa de una función a doce bloques (`PROG_BLOQUES`) ordenados por objetivo
+  (`PROG_ORDEN`). Ningún análisis cambia: la referencia de v35 se compara bloque a bloque con los
+  cambios de orden y de texto escritos uno a uno, y `rp_logs` se sigue leyendo una vez por pintado.
+- La semana en salud. **150 minutos es la referencia de la OMS** y el programa de casa son tres
+  sesiones de unos 30: la tarjeta dice que caminar también suma aunque no se anote, para que quedarse
+  en 95 no se lea como un fallo. `histRows` trae ahora la duración (`dur`), 0 si falta o está rota.
+- `prFeed` da el nivel de cada récord (`lvl`). El 1RM estimado se compara con el de **todas** las
+  series anteriores, también las que no llegan al mínimo del rango. Sin peso vale 0, así que un
+  récord de reps es de nivel 2 si llega al mínimo del rango: si no, en casa no habría ninguno. A
+  0 kg el texto son las reps («12 reps», no «+1 reps a 0 kg»).
+- «100 = tus primeras sesiones» y no «tu primera semana»: la base es la mediana de las tres primeras
+  sesiones de cada ejercicio. «Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord»
+  remitía a algo que no existe; ahora dice qué hacer.
+- `rutinaParaLlenar` elige la rutina del botón: la que está a medias, la de hoy o la siguiente de
+  fuerza. Nunca una de postura, que no llenaría esos bloques.
+- El pesaje fuera de 30-250 kg no se guarda, dice qué se espera y deja la cifra para corregirla
+  (antes, hasta 400 pasaba y lo demás se callaba). Corregir el de hoy también redondea a una decima.
+  Un pesaje viejo fuera de esos límites se sigue leyendo y se puede quitar.
 
 ### Cerrado en v37
 
