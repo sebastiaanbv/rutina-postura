@@ -490,6 +490,14 @@ mes con lo gastado.
   validadores y su motivo. Encima de todo, la nota azul con su rótulo «Sugerencia del asistente» y,
   si el texto habla de dolor, antes que nada, la línea fija de consulta en la caja de aviso.
   «Guardar N series», «Corregir el texto» y «Cancelar».
+- **Comentario al terminar (HU-06c).** «Comentario del asistente» va en la pantalla de fin, debajo de
+  todo lo de la sesión y pequeño: «Volver al inicio» sigue siendo el botón principal. El comentario
+  se pinta en ese mismo sitio, sin hoja: la nota azul con su rótulo y como mucho tres puntos con su icono
+  (trofeo, alerta, bombilla). La línea fija de consulta, si toca, va antes que la nota.
+- **Revisión de la semana (HU-06d).** Una tarjeta en Progreso, detrás del índice de fuerza (en salud, antes de
+  las series por músculo), solo la semana que toca. Cada propuesta es una fila: el ejercicio, la
+  rutina con las series de antes y de después, el motivo, la duración calculada por la app y dos botones
+  del mismo tamaño, «Aplicar» y «Ahora no». Aplicada, dice «Hecho» y deja «Volver a las sugeridas».
 
 
 ---
@@ -782,6 +790,66 @@ kg pasaba a medir 5: la app no veía la mayor parte de la carga.
   - **No salen del teléfono de otra forma.** El asistente no las recibe ni sabe que existen. Una copia con
     fotos en una versión anterior entra sin ellas: conserva el índice y no lo enseña.
   - **Datos de v35, sin `rp_fotos`**: ni se abre el almacén.
+
+**Comentario al terminar la sesión** (HU-06c). En la pantalla de fin, y solo si se pide, el asistente dice
+qué salió bien, qué vigilar y qué mirar la próxima vez. La sesión ya está guardada: el guardado no sabe que
+existe, y salir de la pantalla cancela lo que estuviera en camino.
+  - **Lo que dice se comprueba, no se corrige.** Un punto que cita un peso que no está en la sesión de hoy ni
+    en la anterior, o un ejercicio que no se hizo, se descarta entero. Cambiarle la cifra sería inventar.
+  - **Con molestia anotada hoy**, la línea de consulta va primero y no hay nada para la próxima vez de ese
+    ejercicio, lo diga o no el modelo.
+  - **Una sesión corta a propósito no es floja.** Si hubo menos series por la descarga, por el tiempo o por lo
+    adaptado, se le dice al modelo por qué.
+  - **No se guarda.** Ni el comentario ni la respuesta: al salir desaparece, y la copia no cambia.
+  - **El permiso se vuelve a pedir** (`IA_CONSENT` 2) porque se envía más que con el dictado. Ajustes dice que
+    cambió y lista qué envía cada función por separado.
+
+**Revisión semanal de series por músculo** (HU-06d). Una vez por semana, con dos semanas de registros, el
+asistente propone en Progreso sumar o quitar una serie, cuatro propuestas como mucho.
+  - **La app hace las cuentas y también las comprueba.** El modelo recibe el resumen ya hecho y cada propuesta
+    pasa las reglas al llegar, al pintarse y al aplicarse: si entre medias cambiaron las series o se anotó una
+    molestia, desaparece. Un motivo con un peso o una cifra que no se le dio descarta la propuesta.
+  - **El tope de dos series por músculo cuenta solo lo que sube.** Cada una se aplica por separado, y la que
+    baja puede quedarse sin aplicar. Una rutina que toca dos veces por semana cuenta doble.
+  - **Se guarda la revisión, no las negativas.** Vive en `ia_ajustes`, fuera de la copia, para no perderla al
+    cerrar la app ni pagar otra. «Ahora no» no escribe nada, y por eso puede volver a salir hasta el domingo.
+  - **Con objetivo salud viene apagada.** Se enciende en Ajustes y solo suma, y solo donde un grupo grande no
+    llega a su mínimo.
+  - **En semana de descarga no sale**, y después sus días no entran en la media: son la mitad de series a
+    propósito y pediría sumar. A quien prueba una salida de «Estancado» no se le toca ese ejercicio: su serie
+    temporal quedaría fija.
+  - **`minutosCon` cuenta con otras series o con la rutina de siempre**, para decir cómo quedaría sin tocar nada.
+
+**Adaptar la sesión de hoy** (HU-06e). Un imprevisto contado en una frase («solo tengo 30 minutos», «la polea
+está ocupada») y la sesión ajustada con los ejercicios de siempre: qué quitar, bajar o cambiar, y por qué.
+  - **Vive en la sesión** (`rp_session.adapt`, solo ids y números) y se va con ella al finalizar o descartar.
+    Los cambios usan el «Solo hoy» que ya existía. `rp_swaps`, `rp_doses` y lo registrado no se tocan.
+  - **Las series, en `doseHoy`** y no en `dose`: es la dosis de hoy, la misma capa que la serie menos por
+    molestia. El − y + del guiado manda después sobre lo adaptado.
+  - **Un sustituto no suma trabajo.** Trae como mucho las series que quedaban de lo que sustituye, y es un
+    cambio declarado o, como en la hoja «Cambiar», del mismo músculo principal y hecho igual, con o sin peso.
+  - **Con dolor, solo quitar o bajar**, y la línea de consulta va primero. Lo dice el texto, y entonces ni se
+    ofrece cambiar, o lo marca el modelo, y entonces se descarta: un sustituto cargaría la misma zona. Si la
+    nota nombra lo descartado, tampoco se enseña.
+  - **La duración la calcula la app**, con la cuenta de la cabecera: lo que dice la hoja es lo que se lee al
+    volver. Si no llega a los minutos que se pidieron, lo dice.
+  - **Con la versión corta** (HU-47) manda la menor de las dos cifras, y lo que el tiempo dejó fuera no se ofrece
+    como sustituto. «Volver a la completa» no deshace lo adaptado, ni al revés: son dos decisiones.
+  - **Un sustituto respeta «Tu material»** (HU-37), salvo los que la rutina declara.
+  - **«Volver a la de siempre»** está en la rutina, también sin conexión o sin asistente. Lo ya hecho se queda.
+
+**Preguntas de técnica** (HU-06f). En «Cómo se hace», dentro del guiado, «Preguntar una duda» responde con los
+pasos y el consejo de ese ejercicio. Tres preguntas por ejercicio y día.
+  - **Todo en memoria.** Ni la conversación ni la cuenta se guardan: al cerrar la app se borran, y las tres
+    preguntas vuelven a empezar. Guardar un contador ya sería escribir un dato; el gasto lo frena el tope.
+  - **La última serie viaja sin su peso**, y la respuesta no puede citar ninguno. Tampoco una cifra de la
+    pregunta: en «¿subo a 40?», el 40 es un peso aunque no lo diga.
+  - **Con dolor, la línea de consulta sale al enviar**, antes de que haya respuesta y también si falla. Lo que
+    le quite importancia, dé un remedio o proponga otro ejercicio se cambia por «deja este ejercicio o haz
+    menos series». El resto de la conversación sigue igual de prudente.
+  - **Un ejercicio creado a mano no la ofrece.** Sus pasos los escribió la persona y, como sus notas, no salen
+    del teléfono.
+  - **Un error, cancelar o una respuesta descartada no gastan pregunta.**
 
 ### En curso: v45
 
