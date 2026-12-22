@@ -21,6 +21,8 @@
       return orig.call(this,k,v);};
     return ()=>{S.setItem=orig;};}
   const guardado=k=>localStorage.getItem(k);
+  /* por su puerta: cerrarlas suelta tambien lo que dejan inerte debajo (HU-59) */
+  const cierra=app=>app.$$(".hoja.show").forEach(h=>app.w.cierraHoja(h.id));
 
   /* ---- HU04-12: un dato que no se puede leer ---- */
   const TROCEADO=()=>{const D=F.dueno(),t=JSON.stringify(D.rp_logs);delete D.rp_logs;
@@ -81,8 +83,7 @@
   const falla=(app,f)=>{const orig=app.w[f];app.w[f]=()=>{throw new Error("dato raro");};return ()=>{app.w[f]=orig;};};
   const PARTES=["rp_logs","rp_logged","rp_streak","rp_history"];
   escenario("Robustez · una sesión que no se deja cerrar",AYER,()=>{
-    const entra=async app=>{await app.arrancar(AYER);if(app.$("#finov").classList.contains("show"))app.$("#finov").classList.remove("show");
-      app.reiniciarMemoria();sinAviso(app);return app.leer("rp_session");};
+    const entra=async app=>{await app.arrancar(AYER);cierra(app);app.reiniciarMemoria();sinAviso(app);return app.leer("rp_session");};
     test("si guardarla falla a mitad no queda media sesión escrita: se aparta entera, se dice y la nueva empieza",async app=>{
       const s=await entra(app),antes=app.foto(),suelta=falla(app,"recordSession");
       try{app.w.openRoutine(K);app.w.apuntaSerie(PB,20,8,null,null);}finally{suelta();}
@@ -195,14 +196,14 @@
       pasos(app).forEach(([donde,fn])=>{const n=lecturas(app,fn);expect([donde,n[0]<=1,n[1]<=1]).toEqual([donde,true,true]);});
       /* y sin nada nuevo guardado, ninguna mas */
       app.w.renderProgress();expect(lecturas(app,()=>{app.w.renderStep();app.w.renderHome();app.w.renderProgress();})).toEqual([0,0]);
-      app.reiniciarMemoria();});
+      cierra(app);app.reiniciarMemoria();});
     [["dueno",F.dueno],["madre",F.madre],["dosAnos",F.dosAnos],["sinCerrar",F.sinCerrar]].forEach(([nombre,D])=>
       test("recorrer la app no cambia lo recordado ("+nombre+")",app=>{
         app.sembrar(D);app.reiniciarMemoria();igual(app,"al empezar");
         pasos(app).forEach(([donde,fn])=>{fn();igual(app,donde);});
         const antes=guardado("rp_history");app.w.finishSession(K,"check");igual(app,"cerrada");
         expect(guardado("rp_history")===antes).toBe(false);
-        ["home","history","progress"].forEach(v=>{app.w.renderState({v:v});igual(app,v);});app.reiniciarMemoria();}));
+        ["home","history","progress"].forEach(v=>{app.w.renderState({v:v});igual(app,v);});cierra(app);app.reiniciarMemoria();}));
     test("lo que escribe otra pestaña se ve en la siguiente lectura",app=>{
       app.sembrar(F.dueno);app.w.loadLogs();app.w.loadHist();
       const L=app.leer("rp_logs");L[PB].push({date:app.w.today(),sets:[{w:99,reps:1}],k:K,t:1});
@@ -217,7 +218,7 @@
       casos.forEach(([donde,k,fn])=>{app.sembrar(F.dueno);app.reiniciarMemoria();app.w.openRoutine(K);app.w.apuntaSerie(PB,20,8,null,null);
         const antes=guardado(k);igual(app,donde);const libera=sinSitio(app,[k]);try{fn();}finally{libera();}
         expect([donde,k,guardado(k)===antes]).toEqual([donde,k,true]);igual(app,donde+" sin sitio en "+k);
-        app.$$(".hoja.show").forEach(x=>x.classList.remove("show"));});
+        cierra(app);});
       app.reiniciarMemoria();});
   });
 
@@ -244,7 +245,7 @@
       expect(Object.keys(c)).toHaveLength(14);pinta().forEach((h,i)=>expect([i,h===con[i]]).toEqual([i,true]));});
   });
 
-  /* ---- HU04-04: figuras.js no para la primera pintura ---- */
+  /* ---- HU04-04: Inicio no espera a figuras.js ---- */
   escenario("Robustez · las figuras llegan después de Inicio",F.dueno,()=>{
     test("el archivo de las figuras no bloquea la página",app=>{
       expect(app.$('script[src="figuras.js"]').async).toBe(true);expect(typeof app.w.FIGS).toBe("object");});
