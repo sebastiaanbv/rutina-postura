@@ -1341,6 +1341,296 @@
       app.w.confirm=()=>true;app.w.wipe();expect(localStorage.getItem("ia_ajustes")).toBe(null);tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");});
   });
 
+  /* ---- HU-06e: adaptar la sesion de hoy ----
+     En Empuje del dueño: cruce_poleas ya esta cambiado por aperturas_db,
+     press_hombro_db tiene una molestia (hoy, 2 series de 3) y
+     elevacion_pantorrilla y remo_maquina son el bloque secundario. */
+  const TS="extension_triceps_sobrecabeza_polea",TP="extension_triceps_polea",TD="extension_triceps_db",EP="elevacion_pantorrilla",AD="aperturas_db",RM="remo_maquina",PI="prensa_inclinada";
+  const camb=(accion,id,o)=>Object.assign({accion:accion,ejercicio_id:id,por_id:null,series:null,motivo:"Ayuda con lo que cuentas."},o),
+    quitar=(id,o)=>camb("quitar",id,o),bajar=(id,n,o)=>camb("series",id,Object.assign({series:n},o)),cambiar=(id,por,o)=>camb("cambiar",id,Object.assign({por_id:por},o)),
+    adapta=(l,o)=>resp(Object.assign({cambios:l,equipo_no_disponible:[],minutos_objetivo:null,consultar_profesional:false,nota:"Menos trabajo por hoy."},o));
+  const botAd=app=>boton(app,"Adaptar la sesión de hoy","#iaDictarBox"),propAd=app=>app.$$("#iaBody .iaprop"),nomAd=app=>propAd(app).map(x=>x.querySelector("b").textContent),
+    N=(app,id)=>app.ev("EX")[id].name,ejes=(app,k)=>app.w.effList(k||K),libre=app=>{app.calma();app.ev("sordoT=-Infinity;if(iaD)iaD.t=-Infinity");},
+    accAd=(app,i,txt)=>{libre(app);Array.from(propAd(app)[i].querySelectorAll("button")).find(b=>b.textContent.trim().indexOf(txt)===0).click();},
+    enAd=(app,txt)=>{libre(app);boton(app,txt,"#iaBody").click();},abreAd=app=>{app.ev("iaCierreT=-Infinity");app.calma();botAd(app).click();expect(app.$("#iaov").classList.contains("show")).toBe(true);};
+  const llega=app=>app.hasta(()=>app.ev("iaD&&iaD.fase")!=="pensando",3000,"la propuesta");
+  async function pideAd(app,texto,r){const f=app.w.__iaFalsa&&app.w.__iaFalsa.llamadas?app.w.__iaFalsa:falsa(app,r);f.resp=r;abreAd(app);if(app.ev("iaD.fase")==="ver")enAd(app,"Corregir el texto");
+    escribe(app,texto);enAd(app,"Proponer cambios");await llega(app);libre(app);return f;}
+  async function enSesion(app,D,k){await app.arrancar(D||conIA(F.dueno));app.w.openRoutine(k||K);}
+  const cierraAd=async app=>{enAd(app,"Cerrar");await cerrada(app);};
+  const cierraAdTexto=async app=>{app.w.iaCerrar();await cerrada(app);};
+  const minutos=app=>Number((app.texto("#routine").match(/~(\d+) min/)||[])[1]);
+  /* una sesion en marcha hoy, con lo que lleva hecho */
+  const marcha=(log,o)=>({rp_session:Object.assign({v:1,key:K,date:F.fecha(0),startedAt:Date.now()-6e5,lastAt:Date.now()-6e4,stepi:0,src:"guided",log:log},o)});
+  const ser=n=>Array.from({length:n},(_,i)=>({w:20,reps:10-i,t:Date.now()-5e5+i*1e4}));
+  const intactos=app=>JSON.stringify(["rp_swaps","rp_doses","rp_logs","rp_extras","rp_excluidos","rp_order"].map(k=>app.leer(k)));
+
+  escenario("Asistente · adaptar la sesión de hoy (HU-06e)",F.dueno,()=>{
+    test("sale en la rutina con el asistente disponible y algo por hacer; si no, no hay nada",async app=>{
+      const hay=async(D,si)=>{await enSesion(app,D);expect(!!botAd(app)).toBe(si);};
+      await hay(F.dueno(),false);
+      await hay(conIA(F.dueno,{consentimiento:{v:1,fecha:"2026-01-01"}}),false);
+      await hay(conIA(F.dueno,{tope_usd:0}),false);
+      await hay(conIA(F.dueno),true);
+      sinRed(app,true);try{expect(!!botAd(app)).toBe(false);}finally{sinRed(app,false);}
+      expect(!!botAd(app)).toBe(true);
+      /* otra rutina a medias, o esta ya entera */
+      await hay(conIA(F.dueno,null,marcha({[CB]:ser(4)},{key:GT})),false);
+      await enSesion(app);const c={};ejes(app).forEach(id=>{c[id]=1;});
+      await hay(conIA(F.dueno,null,{rp_checks:{[F.fecha(0)]:{[K]:c}}}),false);
+      expect(!!boton(app,"Dictar series","#iaDictarBox")).toBe(true);});
+
+    test("envía el texto (300 como mucho), lo que queda hoy y los ejercicios que puede hacer; nada más",async app=>{
+      const D=conIA(F.dueno,null,marcha({[PB]:ser(2),[FP]:ser(3)}));D.rp_notes[PB]="nota-secreta";D.rp_bw=[{date:F.fecha(1),kg:77.7}];D.rp_medidas=[{date:F.fecha(1),cintura:83.3}];
+      await enSesion(app,D);const f=await pideAd(app,"z".repeat(290)+"0123456789FUERA",adapta([])),b=f.llamadas[0].b,[est,v]=b.messages[0].content;
+      expect(b.max_tokens).toBe(10000);expect(b.output_config.effort).toBe("medium");expect(b.system[0].text).toBe(app.ev("IA_SIS_AD"));
+      expect(!!est.cache_control).toBe(true);expect(v.cache_control).toBe(undefined);
+      expect(v.text).toContain("z".repeat(290)+"0123456789");expect(v.text).not.toContain("FUERA");
+      const l=v.text.split("\n"),fila=id=>(l.find(x=>x.indexOf(id+" | ")===0)||"").split(" | ");
+      expect(l[0]).toBe("Objetivo: ganar músculo.");
+      expect(fila(PB).slice(2,5)).toEqual(["entrenamiento","4","2"]);expect(fila(PB).slice(6,8)).toEqual(["mancuerna","Pecho"]);expect(fila(PB)[8].split(", ")[0]).toBe("flexiones");
+      expect(fila(PH)[9]).toBe("sí");expect(fila(PB)[9]).toBe("no");expect(fila(EP)[2]).toBe("secundario");
+      /* lo terminado ya no se toca */
+      expect(fila(FP)).toEqual([""]);
+      app.w.permitidos().forEach(id=>expect(est.text).toContain(id+" | "+N(app,id)+" | "));
+      const todo=JSON.stringify([b.system,b.messages]);
+      ["nota-secreta","77.7","77,7","83.3","83,3"].forEach(x=>expect(todo).not.toContain(x));
+      expect(todo).not.toMatch(/\d{4}-\d{2}-\d{2}/);expect(v.text).not.toMatch(/\bkg\b/);
+      const e=b.output_config.format.schema,it=e.properties.cambios.items.properties,quedan=app.w.iaAdDatos(K).filas.map(x=>x.id);
+      expect(it.accion.enum.slice().sort()).toEqual(["cambiar","quitar","series"]);expect(it.ejercicio_id.enum).toEqual(quedan);
+      const por=it.por_id.anyOf[0].enum;expect(por).toContain(TD);[PB,PH,AD,"remo_db"].forEach(id=>expect(por).not.toContain(id));
+      expect(e.required.slice().sort()).toEqual(Object.keys(e.properties).sort());
+      expect(JSON.stringify(e)).not.toMatch(/minimum|maximum|minLength|maxLength|maxItems|nullable/);
+      expect(app.texto("#iaBody")).toContain("No encontró nada que cambiar en lo que te queda hoy.");});
+
+    test("la propuesta dice qué se quita, qué se cambia y por qué, con la duración que calcula la app: la misma que queda al aplicar",async app=>{
+      await enSesion(app);const antes=minutos(app),datos=intactos(app);
+      await pideAd(app,"No está libre la polea y tengo 30 minutos",adapta([cambiar(TS,TD,{motivo:"No necesita la polea."}),bajar(PB,2,{motivo:"Con menos tiempo, dos series bastan."}),quitar(EP,{motivo:"Es lo primero que se puede dejar."})],
+        {equipo_no_disponible:["polea"],minutos_objetivo:30,nota:"Cambia lo de polea y recorta el final."}));
+      expect(app.texto("#iaBody .qwhy")).toBe("Sugerencia del asistente: Cambia lo de polea y recorta el final.");
+      const t=propAd(app).map(x=>x.textContent.replace(/\s+/g," "));
+      expect(nomAd(app)).toEqual([TS,PB,EP].map(id=>N(app,id)));
+      expect(t[0]).toContain("Hoy, "+N(app,TD)+" · 3 series");expect(t[0]).toContain("No necesita la polea.");
+      expect(t[1]).toContain("Hoy, de 4 a 2 series");expect(t[1]).toContain("dos series bastan");
+      expect(t[2]).toContain("Fuera por hoy");expect(t[2]).toContain("Es lo primero que se puede dejar.");
+      const m=app.texto("#iaBody").match(/La sesión pasa de unos (\d+) min a (\d+) min si aplicas todo\. Así queda en (\d+) min, no en 30\./);
+      expect(!!m).toBe(true);expect(Number(m[1])).toBe(antes);expect(Number(m[2])<antes).toBe(true);expect(m[3]).toBe(m[2]);
+      expect(app.leer("rp_session")).toBe(null);
+      enAd(app,"Aplicar todo");await cerrada(app);
+      expect(minutos(app)).toBe(Number(m[2]));
+      const l=ejes(app);expect(l).toContain(TD);[TS,EP].forEach(id=>expect(l).not.toContain(id));
+      expect(app.w.doseHoy(K,PB).sets).toBe(2);expect(app.w.buildSteps(K).filter(x=>x.id===PB&&!x.rest)).toHaveLength(2);
+      expect(app.$('#routine .ex[data-ex="'+PB+'"]').textContent).toContain("solo hoy");expect(app.$('#routine .ex[data-ex="'+TD+'"]').textContent).toContain("solo hoy");
+      expect(intactos(app)).toBe(datos);});
+
+    test("al finalizar o descartar, la rutina vuelve a ser la de siempre: cambios, dosis y registros anteriores, intactos",async app=>{
+      const todo=[cambiar(TS,TD),bajar(PB,2),quitar(EP)];
+      for(const fin of ["finaliza","descarta"]){
+        await enSesion(app);const l=ejes(app),d=JSON.stringify(l.map(id=>app.w.doseHoy(K,id))),sw=JSON.stringify([app.leer("rp_swaps"),app.leer("rp_doses")]),logs=app.leer("rp_logs");
+        await pideAd(app,"Tengo menos tiempo",adapta(todo));enAd(app,"Aplicar todo");await cerrada(app);
+        expect(JSON.stringify(ejes(app))).not.toBe(JSON.stringify(l));expect(app.leer("rp_logs")).toEqual(logs);
+        if(fin==="finaliza"){app.ev("joinSessionLog('"+K+"',null)");app.w.apuntaSerie(PB,20,8,null,null);expect(!!app.w.finishSession(K,"sheet")).toBe(true);
+          const n=app.leer("rp_logs");expect(n[PB].slice(0,-1)).toEqual(logs[PB]);delete n[PB];delete logs[PB];expect(n).toEqual(logs);}
+        else{app.w.confirm=()=>true;app.w.openFinish();app.w.discardSession();await app.espera(80);}
+        expect(app.leer("rp_session")).toBe(null);app.w.openRoutine(K);
+        expect(ejes(app)).toEqual(l);expect(JSON.stringify([app.leer("rp_swaps"),app.leer("rp_doses")])).toBe(sw);
+        expect(app.texto("#routine")).not.toContain("Adaptada solo por hoy");
+        if(fin==="descarta"){expect(JSON.stringify(l.map(id=>app.w.doseHoy(K,id)))).toBe(d);
+          /* y lo propuesto para aquella sesion no vuelve */
+          abreAd(app);expect(app.$("#iaTexto").value).toBe("");}}});
+
+    test("cada propuesta se comprueba: cambio permitido y del mismo músculo o declarado, aparato, molestia, y las series solo bajan",async app=>{
+      const D=conIA(F.dueno,null,marcha({[PB]:ser(2)}));D.rp_excluidos={press_frances:{date:F.fecha(3),motivo:"gusto"}};D.rp_pain.jalon_pecho=[F.fecha(20)];
+      await enSesion(app,D);
+      const pasa=(c,o)=>{const DD=app.w.iaAdDatos(K),r=JSON.parse(adapta([].concat(c),o).content[1].text),v=app.w.iaValidaAd(r,DD,{dolor:false,datos:"",texto:""});return v.p.length;};
+      /* cambiar */
+      expect(pasa(cambiar(TS,TD))).toBe(1);expect(pasa(cambiar(FP,"fondos_banco"))).toBe(1);expect(pasa(cambiar(PB,"flexiones"))).toBe(1);expect(pasa(cambiar(PB,"pec_deck"))).toBe(1);
+      expect(pasa(cambiar(PB,TD))).toBe(0);expect(pasa(cambiar(PB,HS))).toBe(0);
+      expect(pasa(cambiar(PB,AD))).toBe(0);expect(pasa(cambiar(PB,PB))).toBe(0);expect(pasa(cambiar(PB,null))).toBe(0);expect(pasa(cambiar(PB,"inventado_x"))).toBe(0);expect(pasa(cambiar("inventado_x",TD))).toBe(0);
+      /* excluido, vetado en el gimnasio, con molestia en 28 dias, de otra clase o sin aparato alli */
+      expect(pasa(cambiar(TS,"press_frances"))).toBe(0);expect(pasa(cambiar(RM,"remo_db"))).toBe(0);expect(pasa(cambiar(RM,"jalon_pecho"))).toBe(0);expect(pasa(cambiar(RM,"remo_polea"))).toBe(1);
+      expect(pasa(cambiar(RM,"open_book"))).toBe(0);expect(pasa(cambiar(RM,"remo_banda"))).toBe(0);expect(pasa(cambiar(PB,"flexiones_pared"))).toBe(0);
+      /* el equipo que falta: lo que lo usa no entra, lo diga como lo diga el modelo */
+      expect(pasa(cambiar(RM,"remo_polea"),{equipo_no_disponible:["polea"]})).toBe(0);expect(pasa(cambiar(PB,"pec_deck"),{equipo_no_disponible:["maquina","rara",3]})).toBe(0);expect(pasa(cambiar(TS,TD),{equipo_no_disponible:["polea"]})).toBe(1);
+      /* el mismo sustituto para dos, o dos acciones para uno */
+      expect(pasa([cambiar(TS,TD),cambiar(TP,TD)])).toBe(1);expect(pasa([bajar(FP,2),quitar(FP)])).toBe(1);
+      /* series: enteras, por debajo de las de hoy y no por debajo de las hechas */
+      expect(pasa(bajar(PB,3))).toBe(1);expect(pasa(bajar(PB,2))).toBe(1);
+      [1,4,5,0,-1,2.5,"3",null].forEach(n=>expect([n,pasa(bajar(PB,n))]).toEqual([n,0]));
+      expect(pasa(bajar(PH,2))).toBe(0);expect(pasa(bajar(PH,1))).toBe(1);
+      /* quitar: nada con series hechas, y queda algo de calentar y de entrenar */
+      expect(pasa(quitar(PB))).toBe(0);expect(pasa(quitar(FP))).toBe(1);
+      const cal=app.w.iaAdDatos(K).filas.filter(f=>f.cal).map(f=>f.id);expect(cal.length>1).toBe(true);
+      expect(pasa(cal.map(id=>quitar(id)))).toBe(cal.length-1);
+      /* ni otras acciones ni basura */
+      expect(pasa(camb("emparejar",FP,{por_id:TD}))).toBe(0);expect(pasa(camb("subir",FP,{series:5}))).toBe(0);
+      expect(pasa([null,3,"x",{}, {accion:"quitar"},{accion:"cambiar",ejercicio_id:PB,por_id:{}}])).toBe(0);
+      const v=x=>app.w.iaValidaAd(x,app.w.iaAdDatos(K),{dolor:false,datos:"",texto:""});
+      [null,[],"x",{},{cambios:"x"}].forEach(x=>expect(v(x)).toBe(null));expect(v({cambios:[]}).dolor).toBe(true);});
+
+    test("al cambiar uno con series hechas, el nuevo trae solo las que faltan y lo hecho se queda",async app=>{
+      await enSesion(app,conIA(F.dueno,null,marcha({[PB]:ser(3)})));
+      await pideAd(app,"Las mancuernas están ocupadas",adapta([cambiar(PB,"pec_deck")],{equipo_no_disponible:["mancuerna"]}));
+      expect(app.texto("#iaBody .iaprop")).toContain("Hoy, "+N(app,"pec_deck")+" · 1 serie");expect(app.texto("#iaBody .iaprop")).toContain("Las 3 series ya hechas se quedan en "+N(app,PB)+".");
+      expect(app.texto("#iaBody")).toContain("Lo que te queda");
+      accAd(app,0,"Aplicar");expect(app.w.doseHoy(K,"pec_deck").sets).toBe(1);
+      expect(app.w.sessLog(K)[PB]).toHaveLength(3);expect(ejes(app)).toContain(PB);expect(app.w.filasDe(K).filter(x=>x.id===PB)[0].hecho).toBe(true);});
+
+    test("«me duele la rodilla»: ni ofrece cambiar; si el modelo lo hace se descarta, la consulta va primero y lo de quitar sí se ve",async app=>{
+      /* prensa_inclinada ya esta en Pierna; sentadilla_smith es un cambio declarado que, sin dolor, si valdria */
+      await enSesion(app,null,GP);const SS="sentadilla_smith",D=()=>app.w.iaAdDatos(GP);expect(D().filas.find(x=>x.id===HS).sirve(SS)).toBe(true);
+      const r=[cambiar(HS,PI,{motivo:"Es más suave."}),cambiar(HS,SS,{motivo:"Es más suave."}),quitar("extension_cuadriceps",{motivo:"Así no cargas esa zona."})];
+      const f=await pideAd(app,"Me duele la rodilla",adapta(r,{nota:"Cambia a la "+N(app,SS).toLowerCase()+"."})),b=f.llamadas[0].b,it=b.output_config.format.schema.properties.cambios.items.properties;
+      expect(it.accion.enum).toEqual(["quitar","series"]);expect(it.por_id).toEqual({type:"null"});
+      expect(b.system[0].text).toBe(app.ev("IA_SIS_AD"));expect(b.messages[0].content[1].text).toContain("esta vez accion solo puede ser quitar o series");
+      expect(b.messages[0].content[1].text).not.toContain(SS);
+      expect(nomAd(app)).toEqual([N(app,"extension_cuadriceps")]);
+      [PI,SS].forEach(id=>expect(app.texto("#iaBody").toLowerCase()).not.toContain(N(app,id).toLowerCase()));expect(app.$("#iaBody").firstElementChild.textContent.trim()).toBe(app.ev("IA_CONSULTA"));
+      /* la misma respuesta, sin dolor en el texto ni en la marca: el cambio si vale */
+      expect(app.w.iaValidaAd(JSON.parse(adapta(r).content[1].text),D(),{dolor:false,datos:"",texto:""}).p).toHaveLength(2);
+      /* aplicar tambien lo comprueba */
+      app.ev("iaD.p.push({a:'cambiar',id:'"+HS+"',o:'"+HS+"',por:'"+SS+"',de:4,series:4,motivo:''})");const s=JSON.stringify(app.leer("rp_session"));
+      app.w.iaAdHaz(app.ev("iaD"),[app.ev("iaD.p[1]")]);expect(JSON.stringify(app.leer("rp_session"))).toBe(s);});
+
+    test("«no está libre la polea» con consultar_profesional: también se descarta el cambio, aunque el texto no hable de dolor",async app=>{
+      await enSesion(app);
+      const f=await pideAd(app,"No está libre la polea",adapta([cambiar(TS,TD),bajar(FP,2)],{equipo_no_disponible:["polea"],consultar_profesional:true}));
+      expect(f.llamadas[0].b.output_config.format.schema.properties.cambios.items.properties.accion.enum).toContain("cambiar");
+      expect(nomAd(app)).toEqual([N(app,FP)]);expect(app.$("#iaBody").firstElementChild.textContent.trim()).toBe(app.ev("IA_CONSULTA"));
+      /* si no queda nada, la linea de consulta y ya; y «Otra opcion» sigue en modo dolor */
+      f.resp=adapta([cambiar(TS,TD)]);enAd(app,"Otra opción");await llega(app);
+      expect(f.llamadas[1].b.output_config.format.schema.properties.cambios.items.properties.accion.enum).toEqual(["quitar","series"]);
+      expect(propAd(app)).toHaveLength(0);expect(app.$("#iaBody").firstElementChild.textContent.trim()).toBe(app.ev("IA_CONSULTA"));
+      /* sin marca y sin dolor, no hay consulta */
+      await cierraAd(app);await pideAd(app,"No está libre la polea",adapta([cambiar(TS,TD)]));
+      expect(nomAd(app)).toEqual([N(app,TS)]);expect(app.texto("#iaBody")).not.toContain(app.ev("IA_CONSULTA"));});
+
+    test("«Otra opción», una vez por sesión; un error no la gasta y al recargar sigue gastada",async app=>{
+      await enSesion(app);const f=await pideAd(app,"Tengo 40 minutos",adapta([quitar(EP),bajar(PB,3)]));
+      accAd(app,1,"Aplicar");expect(app.w.doseHoy(K,PB).sets).toBe(3);
+      f.resp=A=>new A.InternalServerError("x");enAd(app,"Otra opción");await llega(app);
+      expect(app.texto("#iaBody [role=alert]")).toBe(app.ev("iaMensaje({tipo:'servicio'},true)"));expect(nomAd(app)).toEqual([EP,PB].map(id=>N(app,id)));
+      f.resp=adapta([quitar(RM)]);enAd(app,"Otra opción");await llega(app);
+      expect(f.llamadas).toHaveLength(3);expect(f.llamadas[2].b.messages[0].content[1].text).toContain("pidió otra opción: quitar "+N(app,EP)+".");
+      /* lo aplicado sigue a la vista; lo demas es nuevo */
+      expect(nomAd(app)).toEqual([PB,RM].map(id=>N(app,id)));expect(!!boton(app,"Otra opción","#iaBody")).toBe(false);
+      app.w.iaAdEnviar(true);await app.espera(30);expect(f.llamadas).toHaveLength(3);
+      await cierraAd(app);await app.recargar();app.w.openRoutine(K);falsa(app,null);app.w.__iaFalsa.llamadas.length=0;
+      await pideAd(app,"Tengo 40 minutos",adapta([quitar(EP)]));expect(nomAd(app)).toEqual([N(app,EP)]);expect(!!boton(app,"Otra opción","#iaBody")).toBe(false);});
+
+    test("gastada antes de aplicar nada, tampoco vuelve al aplicar y recargar",async app=>{
+      await enSesion(app);const f=await pideAd(app,"Tengo 40 minutos",adapta([quitar(EP)]));f.resp=adapta([quitar(RM)]);enAd(app,"Otra opción");await llega(app);
+      expect(app.leer("rp_session")).toBe(null);accAd(app,0,"Aplicar");expect(app.leer("rp_session").adapt.otra).toBe(1);});
+
+    test("una sesión en curso no pierde series, visto, descanso ni el ejercicio por el que iba",async app=>{
+      const o=marcha({[PB]:ser(2),[FP]:ser(3)},{paso:{id:PB,setNo:3},order:null});o.rp_checks={[F.fecha(0)]:{[K]:{caminadora:1,[FP]:1}}};
+      await enSesion(app,conIA(F.dueno,null,o));app.w.startRoutine();
+      await app.hasta(()=>app.activa()==="guided",3000,"el modo guiado");
+      const paso=()=>app.ev("steps[stepi]&&[steps[stepi].id,steps[stepi].setNo]");expect(paso()).toEqual([PB,3]);
+      app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");const log=app.w.sessLog(K),ck=app.leer("rp_checks");
+      await pideAd(app,"Tengo 30 minutos",adapta([quitar(PH),bajar(PB,3),cambiar(TS,TD),quitar(FP),quitar(PB)]));
+      expect(nomAd(app)).toEqual([PH,PB,TS].map(id=>N(app,id)));
+      enAd(app,"Aplicar todo");await cerrada(app);
+      expect(app.w.sessLog(K)).toEqual(log);expect(app.leer("rp_checks")).toEqual(ck);
+      app.w.startRoutine();await app.hasta(()=>app.activa()==="guided",3000,"el modo guiado");
+      expect(paso()).toEqual([PB,3]);const st=app.ev("steps").filter(x=>!x.rest).map(x=>x.id);
+      expect(st.filter(x=>x===PB)).toHaveLength(3);expect(st).toContain(TD);[PH,TS].forEach(id=>expect(st).not.toContain(id));
+      expect(app.texto("#guided")).toContain("Hoy, una serie menos: adaptaste la sesión");
+      /* el ajuste con − y + de hoy manda sobre lo adaptado, y no toca la dosis de siempre */
+      const d=JSON.stringify(app.leer("rp_doses"));app.w.gAdjSets(1);expect(app.w.doseHoy(K,PB).sets).toBe(4);expect(JSON.stringify(app.leer("rp_doses"))).toBe(d);
+      expect(app.w.sessLog(K)).toEqual(log);});
+
+    test("fila por fila: «Aplicar» y «Ahora no», sin que un toque doble llegue a la siguiente",async app=>{
+      await enSesion(app);await pideAd(app,"Tengo menos tiempo",adapta([quitar(EP),quitar(RM),bajar(PB,3)]));
+      app.w.iaAdAplica(0);app.w.iaAdAplica(1);app.w.iaAdTodo();
+      /* si algun toque pasara de mas, la hoja se cerraria con un atras: se deja llegar */
+      await app.espera(80);
+      expect(ejes(app)).not.toContain(EP);expect(ejes(app)).toContain(RM);expect(propAd(app)[0].textContent).toContain("Hecho: fuera por hoy");
+      const s=JSON.stringify(app.leer("rp_session"));accAd(app,1,"Ahora no");
+      expect(JSON.stringify(app.leer("rp_session"))).toBe(s);expect(nomAd(app)).toEqual([EP,PB].map(id=>N(app,id)));
+      expect(!!boton(app,"Aplicar todo","#iaBody")).toBe(false);
+      /* cerrar no pierde lo que falta por decidir, y la rutina ya se ve adaptada */
+      await cierraAd(app);expect(app.$('#routine .ex[data-ex="'+EP+'"]')).toBe(null);expect(app.w.__iaFalsa.llamadas).toHaveLength(1);
+      abreAd(app);expect(nomAd(app)).toEqual([EP,PB].map(id=>N(app,id)));accAd(app,1,"Ahora no");expect(!!boton(app,"Listo","#iaBody")).toBe(true);});
+
+    test("«Volver a la de siempre» lo deshace todo, también sin el asistente, y conserva las series hechas",async app=>{
+      await enSesion(app);const l=ejes(app),n=l.map(id=>app.w.doseHoy(K,id).sets);
+      await pideAd(app,"No hay polea",adapta([cambiar(TS,TD),bajar(PB,2),quitar(EP)]));enAd(app,"Aplicar todo");await cerrada(app);
+      const t=app.texto("#routine .adaptada");expect(t).toContain("Adaptada solo por hoy. Fuera: "+N(app,EP)+". Con menos series: "+N(app,PB)+". Cambiado: "+N(app,TS)+" por "+N(app,TD)+".");
+      app.ev("joinSessionLog('"+K+"',null)");app.w.apuntaSerie(TD,10,12,null,null);
+      app.ev("iaCierreT=-Infinity");sinRed(app,true);try{boton(app,"Volver a la de siempre","#routine").click();}finally{sinRed(app,false);}
+      expect(app.$("#routine .adaptada")).toBe(null);expect(app.w.sessLog(K)[TD]).toHaveLength(1);
+      expect(ejes(app).filter(id=>id!==TD)).toEqual(l);expect(l.map(id=>app.w.doseHoy(K,id).sets)).toEqual(n);
+      expect(app.w.filasDe(K).find(x=>x.id===TD).hecho).toBe(true);expect((app.leer("rp_session")||{}).adapt).toBe(undefined);});
+
+    test("si se registra uno que se quitó, vuelve a la lista y no se agrega como de más",async app=>{
+      await enSesion(app);await pideAd(app,"Tengo menos tiempo",adapta([quitar(EP)]));accAd(app,0,"Aplicar");await cierraAdTexto(app);
+      expect(ejes(app)).not.toContain(EP);
+      app.w.openAddEx(K);app.$("#addq").value=N(app,EP);app.w.addExList(K);expect(app.texto("#addList")).toContain("Nada con");
+      app.w.closeSwap();await app.hasta(()=>!app.$("#swapov").classList.contains("show"),3000,"que se cierre la hoja");
+      app.w.__iaFalsa.resp=dictado([S(EP,{peso_kg:40,reps:12})]);await dicta(app,"gemelos 40 por 12");
+      expect(app.texto("#iaBody")).not.toContain("al guardar se agrega");libre(app);enIA(app,"Guardar").click();await cerrada(app);
+      expect(ejes(app)).toContain(EP);expect(app.w.sessLog(K)[EP]).toHaveLength(1);expect((app.leer("rp_extras")||{})[K]||[]).not.toContain(EP);});
+
+    test("con el teléfono lleno no queda a medias; de otro día o con otra rutina en marcha, tampoco se aplica",async app=>{
+      await enSesion(app);await pideAd(app,"No hay polea",adapta([cambiar(TS,TD),quitar(EP)]));
+      const P=app.w.Storage.prototype,orig=P.setItem,antes=app.foto();let primera=false,fallos=0;
+      /* falla al guardar la segunda, con la primera ya puesta: tampoco se queda */
+      P.setItem=function(k,v){if(k==="rp_session"&&String(v).indexOf('"cambiar"')>=0)primera=true;if(k==="rp_session"&&String(v).indexOf('"quitar"')>=0&&++fallos)throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+      try{enAd(app,"Aplicar todo");}finally{P.setItem=orig;}
+      expect([primera,fallos]).toEqual([true,1]);expect(app.foto()).toEqual(antes);expect(app.texto("#iaBody [role=alert]")).toContain("No cupo en el teléfono");expect(nomAd(app)).toHaveLength(2);
+      app.w.jset("rp_session",{v:1,key:GT,date:F.fecha(0),startedAt:1,lastAt:1,stepi:0,src:"guided",log:{[CB]:ser(4)}});const con=app.foto();
+      enAd(app,"Aplicar todo");expect(app.foto()).toEqual(con);expect(app.texto("#iaBody [role=alert]")).toContain("a medias");
+      app.w.clearSess();app.ev("iaD.fecha='"+F.fecha(1)+"'");const sin=app.foto();
+      enAd(app,"Aplicar todo");expect(app.foto()).toEqual(sin);expect(app.texto("#iaBody [role=alert]")).toBe("Ya es otro día: vuelve a pedirlo.");expect(!!app.$("#iaTexto")).toBe(true);});
+
+    test("lo que cambia mientras la hoja está abierta se vuelve a comprobar",async app=>{
+      await enSesion(app);await pideAd(app,"Tengo menos tiempo",adapta([quitar(EP),bajar(PB,2),cambiar(TS,TD)]));
+      app.w.jset("rp_pain",{[TD]:[F.fecha(0)]});app.w.jset("rp_session",Object.assign({v:1,key:K,date:F.fecha(0),startedAt:1,lastAt:1,stepi:0,src:"guided"},{log:{[PB]:ser(3),[EP]:ser(1)}}));
+      const s=app.leer("rp_session");enAd(app,"Aplicar todo");await cerrada(app);expect(app.leer("rp_session").log).toEqual(s.log);
+      expect(app.leer("rp_session").adapt).toBe(undefined);expect(ejes(app)).toContain(EP);expect(ejes(app)).toContain(TS);});
+
+    test("los textos del modelo: sin pesos, cifras ajenas, nombres médicos, parejas ni otros ejercicios, y siempre escapados",async app=>{
+      await enSesion(app);const fijo="Para ajustar la sesión a lo que contaste.";
+      const con=async(motivo,nota,l,o)=>{if(app.ev("!!iaD"))await cierraAd(app);await pideAd(app,"Tengo 40 minutos",adapta(l||[quitar(EP,{motivo:motivo})],Object.assign({nota:nota||""},o)));return app.texto("#iaBody .iaprop");};
+      expect(await con("Con 40 minutos es lo primero que se puede dejar.")).toContain("Con 40 minutos es lo primero");
+      for(const m of ["Haz el resto con 60 kg.","Te ahorra 17 minutos.","Puede ser una tendinitis.","Toma un ibuprofeno.","Haz superserie con otro.","Mejor las flexiones en la pared.","",null,7]){
+        const t=await con(m);expect([m,t.indexOf(fijo)>=0]).toEqual([m,true]);}
+      expect(await con("Deja <img src=x onerror=alert(1)> por hoy.")).toContain("<img");expect(app.$("#iaBody .iaprop img")).toBe(null);
+      await con("Vale.","Quita <b>algo</b>.");expect(app.$("#iaBody .qwhy b")).toBe(null);
+      await con("","Descansa y toma una pastilla.");expect(app.texto("#iaBody .qwhy")).toBe("Sugerencia del asistente");
+      /* la nota no nombra un cambio que se descarto */
+      await con("","Prueba "+N(app,TD).toLowerCase()+".",[cambiar(PB,TD),quitar(EP)]);expect(app.texto("#iaBody .qwhy")).toBe("Sugerencia del asistente");
+      /* los minutos, solo si los dijo la persona */
+      await con("","",null,{minutos_objetivo:15});expect(app.texto("#iaBody")).toContain("no en 15");
+      await cierraAd(app);await pideAd(app,"No hay polea",adapta([quitar(EP)],{minutos_objetivo:15}));expect(app.texto("#iaBody")).not.toContain("no en 15");});
+
+    test("cancelar, errores y vacío: el texto se conserva y nada se escribe",async app=>{
+      await enSesion(app);const antes=app.foto();let suelto;const f=falsa(app,()=>new Promise(r=>{suelto=r;}));
+      abreAd(app);enAd(app,"Proponer cambios");expect(app.texto("#iaBody [role=alert]")).toBe("Escribe qué pasa hoy.");expect(f.llamadas).toHaveLength(0);
+      escribe(app,"Tengo 40 minutos");enAd(app,"Proponer cambios");app.w.iaAdEnviar();await app.hasta(()=>f.llamadas.length>0,3000,"la petición");expect(f.llamadas).toHaveLength(1);
+      enAd(app,"Cancelar");suelto(adapta([quitar(EP)]));await app.espera(30);expect(app.ev("iaD.fase")).toBe("texto");expect(app.$("#iaTexto").value).toBe("Tengo 40 minutos");expect(propAd(app)).toHaveLength(0);
+      for(const [r,t] of [[A=>new A.InternalServerError("x"),"servicio"],[A=>new A.APIConnectionError("x"),"sinred"],[resp({cambios:"x"}),"esquema"]]){
+        f.resp=r;enAd(app,"Proponer cambios");await llega(app);
+        expect(app.texto("#iaBody [role=alert]")).toBe(app.ev("iaMensaje({tipo:'"+t+"'},true)"));expect(app.$("#iaTexto").value).toBe("Tengo 40 minutos");}
+      expect(app.foto()).toEqual(antes);
+      /* cerrar con la peticion en camino la abandona */
+      f.resp=()=>new Promise(r=>{suelto=r;});const n=f.llamadas.length;enAd(app,"Proponer cambios");await app.hasta(()=>f.llamadas.length>n,3000,"la petición");
+      app.w.iaCerrar();await cerrada(app);suelto(adapta([quitar(EP)]));await app.espera(30);expect(app.foto()).toEqual(antes);
+      abreAd(app);expect(app.$("#iaTexto").value).toBe("Tengo 40 minutos");expect(propAd(app)).toHaveLength(0);
+      await cierraAdTexto(app);app.w.confirm=()=>true;app.w.wipe();expect(app.ev("iaAdAntes")).toBe(null);});
+
+    test("una sesión adaptada con basura no rompe la rutina, y una sana sobrevive a la recarga y a la copia",async app=>{
+      const limpia=async a=>{await enSesion(app,conIA(F.dueno,null,marcha({},{adapt:a})));return ejes(app);};
+      const l=await limpia(undefined);
+      for(const a of ["x",7,[1],{quitar:"x",series:[],cambiar:3},{quitar:{nada_x:1,[EP]:"1"},series:{[PB]:"2",[FP]:9,[RM]:0,nada_x:1},cambiar:{[TS]:"x",[PB]:[1,2],[FP]:["a"],"<b>x</b>":["<b>x</b>","y"]}}]){
+        expect(await limpia(a)).toEqual(l);expect(app.w.doseHoy(K,PB).sets).toBe(4);expect(app.$("#routine .adaptada")).toBe(null);expect(!!botAd(app)).toBe(true);}
+      expect((await limpia({quitar:{[EP]:1},series:{[PB]:2}})).indexOf(EP)).toBe(-1);
+      await app.recargar();app.w.openRoutine(K);expect(ejes(app)).not.toContain(EP);expect(app.w.doseHoy(K,PB).sets).toBe(2);
+      const copia=(await exportar(app)).texto,s=JSON.stringify(app.leer("rp_session")),rec=app.cargo();importar(app,copia);await rec;await app.listo();
+      const t=app.leer("rp_session");expect(t===null||JSON.stringify(t)===s).toBe(true);});
+  });
+
   escenario("Asistente · la app sin asistente funciona igual (HU-06a)",F.dueno,()=>{
     test("recorrer las pantallas y entrenar no crea claves ia_ ni pide el SDK",async app=>{
       ["home","history","progress","settings","home"].forEach(v=>tab(app,v));

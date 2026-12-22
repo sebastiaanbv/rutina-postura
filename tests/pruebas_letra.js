@@ -145,8 +145,26 @@
       await responde();expect(app.texto("#iaBody .caveatbox")).toContain("no procesó");await mira("Hoja de dictar, con un aviso","#iaov .ovcard");
       await responde();expect(app.$$("#iaBody .iafila").length).toBe(series.length);await mira("Hoja de dictar, revisando","#iaov .ovcard");
       app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
-      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await revision(app,mira);
+      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await adaptar(app,o,mira);await revision(app,mira);
     }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
+
+  /* HU-06e: la hoja vacia, con un aviso y con las tres clases de propuesta (la
+     de nombre mas largo de cada una), con la consulta, y la rutina ya adaptada */
+  async function adaptar(app,o,mira){const k=o.rutina,hoja="#iaov .ovcard",EX=app.ev("EX"),antes=Object.fromEntries(Object.keys(localStorage).map(c=>[c,localStorage.getItem(c)])),largo=(a,b)=>EX[b.id].name.length-EX[a.id].name.length;
+    app.w.clearSess();app.reiniciarMemoria();app.w.openRoutine(k);await mira("Rutina, con adaptar");
+    app.w.iaAdAbrir();expect(app.ev("iaD.modo")).toBe("adaptar");await mira("Adaptar, vacía",hoja);
+    app.ev("iaD.texto='No está libre la polea y tengo 30 minutos';iaD.error=IA_MSG.retencion;iaD.tipo='retencion';iaPinta()");await mira("Adaptar, con un aviso",hoja);
+    const D=app.w.iaAdDatos(k),mot="No necesita el aparato que hoy está ocupado y trabaja el mismo músculo: así no pierdes lo ganado en las últimas semanas de entrenamiento.",p=[];
+    const va=(a,f,mas)=>{if(f)p.push(Object.assign({a:a,id:f.id,o:f.o,de:f.sets,motivo:mot},mas));},l=D.filas.filter(f=>!f.cal).sort(largo),c=l.find(f=>D.perm.some(f.sirve)),b=l.find(f=>f!==c&&f.sets>1),q=l.find(f=>f!==c&&f!==b);
+    if(c)va("cambiar",c,{por:D.perm.filter(c.sirve).sort((x,y)=>EX[y].name.length-EX[x].name.length)[0],series:Math.max(1,c.sets)});
+    va("series",b,{series:b&&b.sets-1});va("quitar",q);expect(p.length>1).toBe(true);
+    app.w.__adp=p;app.ev("iaD.p=__adp;iaD.fase='ver';iaD.error='';iaD.tipo=null;iaD.min=30;iaD.nota='Cambia lo de la polea por mancuernas, baja una serie y recorta el final para acercarte al tiempo que tienes.';iaPinta()");
+    app.w.__adp=undefined;expect(app.$$("#iaBody .iaprop").length).toBe(p.length);await mira("Adaptar, con las propuestas",hoja);
+    app.ev("iaD.t=-Infinity");app.w.iaAdAplica(p.length-1);expect(app.texto("#iaBody")).toContain("Hecho:");await mira("Adaptar, con una aplicada",hoja);
+    app.ev("iaD.dolor=true;iaPinta()");expect(!!app.$("#iaBody [role=note]")).toBe(true);await mira("Adaptar, con la consulta",hoja);
+    app.ev("iaD.dolor=false");app.w.iaAdHaz(app.ev("iaD"),p);app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");
+    expect(!!app.$("#routine .adaptada")).toBe(true);await mira("Rutina, adaptada");
+    app.ev("iaAdAntes=null");app.w.clearSess();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
 
   /* HU-06d: la tarjeta de Progreso con el boton, pensando, con dos propuestas y
      con una ya aplicada, si los datos dan para dos semanas de registros */

@@ -693,6 +693,21 @@ asistente propone en Progreso sumar o quitar una serie, cuatro propuestas como m
     llega a su mínimo.
   - **`estMinutes` admite otras series y otro día**, para decir cómo quedaría sin tocar nada.
 
+**Adaptar la sesión de hoy** (HU-06e). Un imprevisto contado en una frase («solo tengo 30 minutos», «la polea
+está ocupada») y la sesión ajustada con los ejercicios de siempre: qué quitar, bajar o cambiar, y por qué.
+  - **Vive en la sesión** (`rp_session.adapt`, solo ids y números) y se va con ella al finalizar o descartar.
+    Los cambios usan el «Solo hoy» que ya existía. `rp_swaps`, `rp_doses` y lo registrado no se tocan.
+  - **Las series, en `doseHoy`** y no en `dose`: es la dosis de hoy, la misma capa que la serie menos por
+    molestia. El − y + del guiado manda después sobre lo adaptado.
+  - **Un sustituto no suma trabajo.** Trae como mucho las series que quedaban de lo que sustituye, y es un
+    cambio declarado o, como en la hoja «Cambiar», del mismo músculo principal y hecho igual, con o sin peso.
+  - **Con dolor, solo quitar o bajar**, y la línea de consulta va primero. Lo dice el texto, y entonces ni se
+    ofrece cambiar, o lo marca el modelo, y entonces se descarta: un sustituto cargaría la misma zona. Si la
+    nota nombra lo descartado, tampoco se enseña.
+  - **La duración la calcula la app**, con la cuenta de la cabecera: lo que dice la hoja es lo que se lee al
+    volver. Si no llega a los minutos que se pidieron, lo dice.
+  - **«Volver a la de siempre»** está en la rutina, también sin conexión o sin asistente. Lo ya hecho se queda.
+
 ### En curso: v43 · movimiento
 
 **Un sistema de movimiento** (HU-70). Había doce duraciones y seis curvas escritas a mano, dos piezas
