@@ -6,7 +6,7 @@ const CACHE = "mi-rutina-v35";
    Si algun dia se tocan las figuras hay que CAMBIARLES EL NOMBRE (figuras-2.js,
    aqui y en index.html): subir CACHE ya no basta, porque install reutiliza el
    figuras.js que haya en cualquier cache. */
-const ASSETS = ["./", "index.html",
+const ASSETS = ["./", "index.html", "anatomia.js",
   "manifest.webmanifest", "icon-192-v25.png", "icon-512-v25.png",
   "icon-maskable-512-v25.png", "icon-mono-512-v25.png",
   "apple-touch-icon-v25.png", "favicon.ico"];

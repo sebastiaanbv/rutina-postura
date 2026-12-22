@@ -3761,43 +3761,33 @@ se quedan nunca con un hueco.
 
 ### Cómo está construido el mapa
 
-- **La silueta son primitivas sueltas** —elipses, rectángulos, dos rutas— que se funden solas al
-  compartir relleno. Corregir la postura de un brazo es mover un rectángulo, no reescribir una
-  ruta de 400 caracteres.
-- **Las mismas primitivas forman el `<clipPath>`**, así que una región **no puede** desbordar el
-  cuerpo por mucho que se equivoque su rectángulo. Es geométricamente imposible, no una
-  precaución. Por eso las regiones se dibujan burdas: el recorte les da el borde exacto.
-- **Solo se escribe el lado derecho**; `refleja()` genera el izquierdo. Ninguna región puede
-  quedarse coja de un lado por descuido.
-- **Dos pasadas para el contorno.** La primera dibuja las piezas con un trazo grueso del color del
-  borde —eso da la unión dilatada—, la segunda las rellena encima y tapa el interior. Sin esto se
-  veía la costura de cada primitiva y el cuerpo parecía un muñeco articulado de juguete.
-- **El trazo no escala** (`vector-effect:non-scaling-stroke`). Así un mismo grosor sirve para el
-  cuerpo (viewBox 46×100) y para el busto (50×64), y el reborde pesa proporcionalmente más a 46 px,
-  que es justo donde hace falta.
+Desde v48 (HU-82) el cuerpo va **músculo a músculo**, de hombre o de mujer (Ajustes → Apariencia). El de antes
+eran elipses y rectángulos, y el usuario lo dijo sin rodeos: «ese muñequito es feísimo».
 
-**Dos trampas que costaron una tarde cada una, y que no se ven mirando:**
-
-1. **`<clipPath>` ignora los `<g>` en silencio.** Solo admite formas, `<text>` y `<use>`. El espejo
-   estaba envuelto en un grupo, así que el recorte se quedaba sin medio cuerpo y **todas** las
-   regiones simétricas salían cojas de un lado. En el DOM se veía perfecto —los dos rectángulos
-   ahí, azules, en su sitio— y solo lo cazó muestrear los píxeles del render. El espejo va forma a
-   forma, componiendo el `transform`.
-2. **Un `id` de recorte fijo colisiona.** Con catorce mapas en una lista, todos los `url(#…)`
-   resolvían al primer `clipPath` del documento. Lleva contador.
+- **Tampoco lo dibujamos nosotros.** Los dos cuerpos, de frente y de espalda, son de
+  [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT, crédito en Ajustes
+  y en `LICENSE`). Solo se agruparon los trazos por zona de la app, se partió el hombro en frontal y lateral y se
+  redondeó a entero arrastrando el resto (redondear cada tramo por su cuenta deforma el contorno).
+- **Los trazos viven en `anatomia.js`** (59 KB, 23 comprimidos), que se pide después de pintar Inicio y va en
+  `ASSETS`. Cada músculo es una ruta con su `id`, una sola vez en la página, y cada mapa la trae con `<use>`: un mapa
+  pintado antes de que lleguen aparece solo al llegar, sin repintar nada. Si cambia una ruta, cambia el nombre del archivo.
+- **`MAPA` solo decide qué se enciende**, con una clase; el color es del CSS.
+- **De cerca en la lista.** A 46 px el cuerpo entero deja el músculo en 3 px: se recorta al torso, al muslo, a la
+  pierna, a la cara o al cuello, si todo lo encendido cabe en el mismo recorte. Si no, cuerpo entero.
+- **`cuerpoCalor({musculo: 0..1})`** pinta frente y espalda con cuatro tonos, para Progreso.
 
 ### Las regiones
 
-22 en el cuerpo y 9 en el busto. El vocabulario es **a propósito más grueso que el de `MUSC`**,
+25 en el cuerpo (contando las que se ven por los dos lados) y 9 en el busto. El vocabulario es **a propósito más grueso que el de `MUSC`**,
 que separa las tres cabezas del deltoides: `MUSC` alimenta el gráfico de series por músculo y
 cubre solo el trabajo con carga; `ZONAS` alimenta un dibujo de 46 px y cubre los 91. **Ninguno se
 deriva del otro**, y si algún día se intenta fundirlos el que se corrompe es el gráfico. Viven a
 1.500 líneas de distancia justamente por eso.
 
-- *Frente:* `cuello trapecio_cuello delt_lateral delt_anterior pecho biceps antebrazo core
+- *Frente:* `cuello trapecio_cuello delt_lateral delt_anterior pecho biceps triceps antebrazo core
   flexor_cadera cuadriceps aductores gemelo`
 - *Espalda:* `cuello trapecio_cuello delt_posterior espalda triceps antebrazo lumbar gluteo
-  isquios gemelo`
+  aductores isquios gemelo`
 - *Busto:* `cervical_post cervical_ant cervical_lat trapecio_sup elevador mandibula platisma
   lengua rostro`
 
@@ -3806,17 +3796,11 @@ Un mapa de zona no distingue «lo fortalece» de «lo estira», y no le hace fal
 
 ### El busto, de perfil
 
-Los 12 ejercicios de cuello y cara usan una segunda silueta: cabeza, cuello y hombros **de
-perfil**. La primera versión estaba mal y se rehízo en v33: la cabeza se comía el 48 % del dibujo
-y los hombros, de 45 unidades en un marco de 64, leían como una colina. Ahora la cabeza es el 42 %
-y los hombros llegan de borde a borde, que es lo que los hace leer como hombros. Con ellos se
-rehicieron cuatro regiones que estaban mal apoyadas: el trapecio era una cúpula que tapaba el
-busto y pasó a ser una banda por el filo del hombro; el elevador bajaba por fuera y ahora va por
-dentro; la mandíbula flotaba y ahora se apoya en el filo real de la cara; y el rostro desbordaba
-el perfil. Las tres bandas del cuello se ensancharon a 7 unidades porque con 6 quedaban en
-astillas de un píxel a 46 px. No es un capricho. Es la única vista donde se leen a la vez la nuca, la garganta, la
-mandíbula y —para `mewing_lengua`— la lengua contra el paladar, que de frente sencillamente no
-existe. Sin ojos: la mandíbula no inquieta, los ojos sí.
+Los 12 ejercicios de cuello y cara usan una cabeza **de perfil**. Es la única vista donde se leen a la vez la nuca,
+la garganta, la mandíbula y —para `mewing_lengua`— la lengua contra el paladar, que de frente no existe. Esta sí es
+dibujo propio, porque ningún paquete la trae; en v48 se rehízo con el mismo estilo que el cuerpo: esternocleidomastoideo,
+esplenio, elevador, trapecio, masetero y temporal, y los de la cara, cada uno con su forma. El platisma y la lengua
+están encima o dentro de otros, así que solo se dibujan cuando son lo que se trabaja.
 
 Esto resuelve además lo que el sistema anterior admitía por escrito como irresoluble («son gestos
 DENTRO de la cara, que este maniquí no tiene»): un mapa **sí** puede señalar la zona de un gesto
@@ -3824,23 +3808,23 @@ que no puede representar.
 
 ### La tinta
 
-Tres tonos y ni uno más, en cuatro reglas de CSS:
-
 | | Color |
 |---|---|
-| Silueta | relleno `--diagram-line`, contorno `--diagram-ink-far` |
-| Zona **primaria** | `--diagram-hi` |
-| Zona **secundaria** | `--diagram-hi` al 45 % |
+| Piel (la silueta) | `--map-piel` |
+| Músculo en reposo | `--map-musculo` |
+| Zona **primaria** | `--diagram-hi`, a 3:1 o más del reposo |
+| Zona **secundaria** | `--map-ayuda` |
+| Intensidad, de menos a más | `--map-c1` … `--map-c4` |
 
-**Qué región se enciende lo decide el JS** —solo emite las encendidas—; el CSS solo pone color.
-Por eso cambiar de tema no toca una línea de JavaScript.
+**Qué región se enciende lo decide el JS**; el CSS solo pone color. Por eso cambiar de tema no toca una línea de
+JavaScript.
 
 ### Los tres tamaños
 
 | Sitio | Qué se pinta |
 |---|---|
-| **46 px**, filas | Una sola vista, sin secundarias: dos tonos en 36 px útiles no se distinguen |
-| **76 px**, fila «siguiente» | Una sola vista, con secundarias |
+| **46 px**, filas | Una sola vista, de cerca, sin secundarias: dos tonos en 36 px útiles no se distinguen |
+| **76 px**, fila «siguiente» | Una sola vista, de cerca si todo cabe, con secundarias |
 | **172 px**, «Cómo se hace» | **Las dos vistas**, con la zona, las secundarias y el aparato a la izquierda |
 
 Las dos vistas solo caben a 172 px: en una caja de 76 con su relleno, un viewBox de 102 de ancho
@@ -3948,6 +3932,8 @@ Las coordenadas van redondeadas a entero: con `viewBox` de 512 pintado a 150 px,
 No hay taller ni validador aparte: no hay posturas que validar, porque no las escribimos nosotros.
 Lo que sí se comprueba, y se hizo:
 
+0. **Desde v48, en `tests/pruebas_cuerpo.js`:** midiendo lo que pinta el navegador, que cada zona exista y sea simétrica en
+   los dos cuerpos y que cada ejercicio enseñe su músculo dentro del encuadre en los cuatro tamaños.
 1. **Cobertura del mapa**, por consola: que los 91 ids de `EX` tengan registro en `ZONAS`, que toda
    región citada exista, que toda región tenga nombre en `ZNAME`, que todo `eq` tenga icono, y que
    los 273 SVG (91 × tres tamaños) se generen sin lanzar. Salió 91/91.

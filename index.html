@@ -107,11 +107,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
        hero; este, 8,6:1 (y 5,5:1 contra el hero del tema oscuro) */
     --danger-hero:#fca5a5;
     /* --- figuras y anillos --- */
-    --diagram-ink:#2b3648; --diagram-line:#cbd3de; --diagram-hi:#2563eb; --diagram-eye:#111827;
+    --diagram-ink:#2b3648; --diagram-hi:#2563eb;
     /* el miembro lejano: en vista lateral los dos brazos en la misma tinta se
        funden en un bulto. Da 3,35:1 contra el fondo del diagrama y 3,30:1
        contra la tinta cercana, asi que se lee como cuerpo y no como sombra. */
-    --diagram-ink-far:#66748b; --diagram-shadow:#d3dae4;
+    --map-piel:#e0e6ed; --map-musculo:#c2ccd8; --map-ayuda:#8aabf2;
+    --map-c1:#a9c1f5; --map-c2:#7aa0f0; --map-c3:#4377ea; --map-c4:#1c4cc0;
     --diagram-bg:#f1f4f8; --ring-track:#e2e7ee;
     --nav-bg:rgba(255,255,255,.94); --page-grad:#ffffff;
     /* la superficie invertida. Degradado para que tenga materia y no parezca un
@@ -173,8 +174,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     --load:#a78bfa; --load2:#8b6df0; --load-tint:#241a44; --load-ink:#c3b3fb;
     --danger:#fca5a5; --danger-tint:#2a1414; --danger-ink:#fca5a5; --danger-hero:#fca5a5;
     --move:#2dd4bf; --move-tint:#0f302d; --move-ink:#5eead4;
-    --diagram-ink:#cfe0f5; --diagram-line:#3a4b60; --diagram-hi:#60a5fa; --diagram-eye:#0a1020;
-    --diagram-ink-far:#8298b0; --diagram-shadow:#1a2436;
+    --diagram-ink:#cfe0f5; --diagram-hi:#60a5fa;
+    --map-piel:#1b2637; --map-musculo:#33445a; --map-ayuda:#3f74b3;
+    --map-c1:#35608f; --map-c2:#4178b5; --map-c3:#5a9be6; --map-c4:#93c5ff;
     --diagram-bg:#101827; --ring-track:#243349;
     --nav-bg:rgba(10,16,32,.94); --page-grad:#132038;
     /* el fallo mas grande de la auditoria: el hero tenia 1,02:1 contra una
@@ -806,21 +808,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .diag.big{width:76px;height:76px;border-radius:var(--r-sm);padding:6px}
 
   /* ======================= el mapa corporal =======================
-     Cuatro reglas para las 31 regiones. Que region se enciende lo decide el
-     JS -- solo emite las encendidas --; aqui vive unicamente el color, asi
-     que cambiar de tema sigue sin tocar una linea de JavaScript. */
-  .mborde{fill:var(--diagram-ink-far);stroke:var(--diagram-ink-far);
-    stroke-linejoin:round;vector-effect:non-scaling-stroke}
-  .mrelleno{fill:var(--diagram-line)}
-  .mzona g{fill:var(--diagram-hi);vector-effect:non-scaling-stroke}
-  /* El trazo NO escala con el viewBox: asi un mismo grosor sirve para el
-     cuerpo (46x100) y para el busto (50x64), que tienen escalas muy
-     distintas, y de paso el reborde pesa proporcionalmente mas a 46 px, que
-     es donde hace falta. Engordar la region con su propio trazo es lo que
-     salva a las estrechas -- aductores, gemelo, lengua -- sin dibujarlas
-     aparte: el recorte pilla tambien el trazo, asi que no se puede salir
-     del cuerpo. */
-  .diag .mborde{stroke-width:2}
+     Piel, musculo en reposo, el que manda y los que ayudan. Que se enciende lo
+     decide el JS (MAPA) con la clase; aqui vive unicamente el color. */
+  .mapa use{fill:var(--map-musculo)}
+  .mapa .mpiel{fill:var(--map-piel)}
+  .mapa .m1{fill:var(--diagram-hi)}
+  .mapa .m2{fill:var(--map-ayuda)}
+  .mapa .mc1{fill:var(--map-c1)} .mapa .mc2{fill:var(--map-c2)}
+  .mapa .mc3{fill:var(--map-c3)} .mapa .mc4{fill:var(--map-c4)}
   /* A 46 px la caja util son 36, y una figura vertical --extension de triceps en
      polea, encogimientos-- se queda en 13 px de ancho. No es que sea pequeña de
      mas: es que a ese tamaño el trazo fino de la ilustracion se desvanece y
@@ -836,9 +831,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      adelgazado, y a 76 px se lee sin ayuda. */
   .diag .figmov:not(.corre) path{stroke:var(--diagram-ink);stroke-width:0.7;
     vector-effect:non-scaling-stroke}
-  .diag .mzona g{stroke:var(--diagram-hi);stroke-width:2}
-  .diag.big .mzona g{stroke-width:1.4}
-  .gdiag .mborde{stroke-width:2}
   /* el circulo hueco es la UNICA senal de que ahi hay un control, asi que su
      borde necesita 3:1. Con --line2 daba 1,5:1; --ctl-line existe para esto. */
   .exck{width:28px;height:28px;border-radius:50%;border:2px solid var(--ctl-line);background:transparent;
@@ -999,9 +991,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gdiag .gmap svg{height:96px;width:auto;max-width:100%}
   .gdiag .gmlab{font-size:var(--t-2xs);font-weight:var(--w-med);color:var(--mut);
     line-height:1;white-space:nowrap}
-  /* el reborde de zona SI hace falta a este tamaño: con el cuerpo en 44 px de
-     ancho, aductores y gemelo miden un pixel. Misma correccion que .diag.big. */
-  .gdiag .gmap .mzona g{stroke:var(--diagram-hi);stroke-width:1.4}
 
   /* Los 21 sin ilustracion: el mapa ES la figura, sale a dos vistas y se queda
      el hueco entero. No se le añade ademas un mapa chico, porque eso si seria
@@ -4521,162 +4510,48 @@ function toggleGChart(id){const g=$("gchart"),b=document.querySelector("#guided 
   if(g.classList.contains("show")){g.classList.remove("show");g.innerHTML="";}
   else{g.innerHTML=exChart(id,null);g.classList.add("show");}}
 /* ==== fin [S3] ============================================================ */
-/* ============================ EL MAPA CORPORAL ============================
-   Una silueta plana con regiones que se encienden. Sustituye a la figura en
-   pose, que se intento tres veces y nunca llego a leerse.
-
-   Como esta construida, y por que asi:
-   · La silueta son primitivas sueltas que se funden solas al compartir
-     relleno. Mucho mas facil de corregir que una unica ruta gigante: se mueve
-     un rectangulo y ya.
-   · Las MISMAS primitivas forman el <clipPath>, asi que una region no puede
-     desbordar el cuerpo por mucho que se equivoque su rectangulo. Es
-     geometricamente imposible, no una precaucion.
-   · Solo se escribe el lado derecho: refleja() genera el izquierdo. Ninguna
-     region se puede quedar coja de un lado por descuido.
-   · Tres tonos y ni uno mas: silueta, secundaria al 45%, primaria al 100%.
-   · El id del recorte lleva contador. Con un id fijo, en una lista de catorce
-     ejercicios los url(#) de todos apuntaban al primer clipPath del documento.
-   · NO se anima. Nunca. Los tres intentos que fracasaron fueron los tres de
-     movimiento, y DISENO 7 dice que nada dura mas de medio segundo. */
-
+/* ===================== EL MAPA CORPORAL: EL DIBUJO =====================
+   El cuerpo, musculo a musculo. Los trazos viven en anatomia.js, que llega
+   despues de Inicio: aqui solo se dice que se enciende y con que clase. Cada
+   musculo es un <use>, asi que un mapa pintado antes de que lleguen aparece
+   solo en cuanto llegan. */
 var MAPA=(function(){
-var CX=23, ANCHO=46, ALTO=100;
-/* El espejo se aplica forma a forma, NUNCA envolviendo en un <g>.
-   <clipPath> solo admite formas, <text> y <use>: un <g> dentro se ignora en
-   silencio. Con el envoltorio, el recorte se quedaba sin medio cuerpo y TODAS
-   las regiones simetricas salian cojas de un lado -- se veia igual de bien en
-   el DOM (los dos rectangulos ahi, azules, en su sitio) y solo lo cazo el
-   muestreo de pixeles. */
-function refleja(s){
-  var base='translate('+(2*CX)+',0) scale(-1,1)';
-  return s.replace(/<(\w+)([^>]*?)\/>/g, function(m,tag,at){
-    var t=/ transform="([^"]*)"/.exec(at);
-    return t ? '<'+tag+at.replace(t[0],' transform="'+base+' '+t[1]+'"')+'/>'
-             : '<'+tag+at+' transform="'+base+'"/>'; }); }
-
-var EJE=[
-  '<ellipse cx="23" cy="7.2" rx="5.7" ry="7.2"/>',
-  '<rect x="19.7" y="11.5" width="6.6" height="7" rx="2.6"/>',
-  /* el hombro cae en pendiente desde el cuello: con un rectangulo el muñeco
-     salia de hombreras */
-  '<path d="M8.8 25.5Q10.6 17.6 16.8 17H29.2Q35.4 17.6 37.2 25.5Z"/>',
-  '<path d="M9.6 22H36.4L33.4 45H12.6Z"/>',
-  '<path d="M12.4 43.5H33.6L31.4 57.5Q23 61.5 14.6 57.5Z"/>'
-];
-var LADO=[
-  '<rect x="33.4" y="20" width="6.6" height="26" rx="3.3" transform="rotate(7 36.7 22)"/>',
-  '<rect x="35.8" y="43" width="5.8" height="23" rx="2.9" transform="rotate(7 38.7 44)"/>',
-  '<ellipse cx="40.1" cy="66.5" rx="3.2" ry="4.4"/>',
-  /* las piernas van algo mas abiertas de lo natural a proposito: pegadas, dos
-     muslos encendidos se leian como una sola mancha a 46 px */
-  '<rect x="24.6" y="54" width="8.4" height="27" rx="4.2"/>',
-  '<rect x="25.4" y="77" width="6.8" height="21" rx="3.4"/>',
-  '<rect x="24.4" y="94.6" width="8.4" height="5" rx="2.4"/>'
-];
-var SIL = EJE.join("") + LADO.join("") + refleja(LADO.join(""));
-
-/* regiones · la barra final marca "va en los dos lados" */
-var FRENTE={
-  cuello:         '<rect x="19.2" y="10" width="7.6" height="9" rx="3"/>',
-  trapecio_cuello:'<path d="M9.4 25Q11 18.4 16.8 17.8H29.2Q35 18.4 36.6 25Z"/>',
-  delt_lateral:   '<ellipse cx="35" cy="24.6" rx="4.6" ry="5.4"/>|',
-  delt_anterior:  '<ellipse cx="30.4" cy="26.4" rx="4.4" ry="5"/>|',
-  pecho:          '<path d="M11.6 25H34.4L33 37.6Q23 41.4 13 37.6Z"/>',
-  biceps:         '<rect x="33.8" y="27" width="6" height="16" rx="3" transform="rotate(7 36.7 27)"/>|',
-  antebrazo:      '<rect x="36" y="45" width="5.2" height="19" rx="2.6" transform="rotate(7 38.7 45)"/>|',
-  core:           '<rect x="14.6" y="38" width="16.8" height="13.5" rx="4"/>',
-  flexor_cadera:  '<path d="M13.6 51.5H32.4L31.2 58Q23 61.5 14.8 58Z"/>',
-  cuadriceps:     '<rect x="25" y="59" width="7.6" height="20" rx="3.8"/>|',
-  aductores:      '<rect x="18.4" y="58" width="9.2" height="15" rx="4"/>',
-  gemelo:         '<rect x="25.6" y="79" width="6.4" height="15" rx="3.2"/>|'
-};
-var ESPALDA={
-  cuello:         '<rect x="19.2" y="10" width="7.6" height="9" rx="3"/>',
-  trapecio_cuello:'<path d="M9.4 25Q11 18 16.8 17.4H29.2Q35 18 36.6 25L34.2 32H11.8Z"/>',
-  delt_posterior: '<ellipse cx="35" cy="24.6" rx="4.6" ry="5.4"/>|',
-  espalda:        '<path d="M12.2 30H33.8L32.4 45.5H13.6Z"/>',
-  triceps:        '<rect x="33.8" y="27" width="6" height="16" rx="3" transform="rotate(7 36.7 27)"/>|',
-  antebrazo:      '<rect x="36" y="45" width="5.2" height="19" rx="2.6" transform="rotate(7 38.7 45)"/>|',
-  lumbar:         '<rect x="14.6" y="43.5" width="16.8" height="9.5" rx="3.4"/>',
-  gluteo:         '<path d="M13.2 52H32.8L31.4 57.5Q23 62 14.6 57.5Z"/>',
-  isquios:        '<rect x="25" y="60" width="7.6" height="20" rx="3.8"/>|',
-  gemelo:         '<rect x="25.6" y="79" width="6.4" height="15" rx="3.2"/>|'
-};
-
-/* el busto, de perfil mirando a la derecha. Es la unica vista donde se leen a
-   la vez la nuca, la garganta, la mandibula y --para el mewing-- la lengua
-   contra el paladar, que de frente no existe. Sin ojos: la mandibula no
-   inquieta, los ojos si. */
-var BANCHO=50, BALTO=74;
-/* La cabeza va como UN contorno cerrado, no como piezas: un perfil es una sola
-   linea y con primitivas la nariz y el menton se los comia la union.
-   El cuello y los hombros son mas largos y mas anchos que la cabeza a
-   proposito: con la primera version --hombros de 45 de ancho en un marco de
-   64-- la cabeza se comia el 48% del dibujo y el busto leia como un globo
-   sobre una colina. Ahora la cabeza es el 42% y los hombros llegan de borde a
-   borde, que es lo que los hace leer como hombros. */
-var BSIL=[
-  '<path d="M20 3Q32 3 35 13Q36.5 16.2 33.8 18.2L38 22.6L33.4 24.2L34.8 26.2'+
-    'Q33.8 28.6 29.8 29.6Q28.8 32.6 24.4 33.2Q15 34 11 27Q6.4 21 7 14Q8 3 20 3Z"/>',
-  '<path d="M16.2 30H27.8V50.5H16.2Z"/>',
-  '<path d="M0.5 74Q3.6 57.5 15 50H29Q45.6 57.5 49.5 74Z"/>'
-].join("");
-var BUSTO={
-  /* las tres bandas del cuello van anchas (7 unidades) a proposito: con 6 se
-     quedaban en astillas de un pixel a 46 px */
-  cervical_post: '<path d="M15.4 29.5H22.4V51H15.4Z"/>',
-  cervical_ant:  '<path d="M22.6 29.5H28.6V51H22.6Z"/>',
-  cervical_lat:  '<path d="M18.2 29.5H25.8V51H18.2Z"/>',
-  /* el trapecio es una BANDA por el filo del hombro, no la mitad del busto:
-     antes era el hombro entero menos un arco interior y salia una cupula azul
-     que se comia el dibujo */
-  trapecio_sup:  '<path d="M0.5 74Q3.6 57.5 15 50H29Q45.6 57.5 49.5 74L41 74'+
-                 'Q37.4 63 27.4 56.6H16.6Q7.4 63 9 74Z"/>',
-  /* baja por dentro del hombro, no por su borde */
-  elevador:      '<path d="M13.6 33H20.4V50.6Q13.4 54.6 10 64.2L5.4 62.4'+
-                 'Q9 52.6 13.6 47.4Z"/>',
-  /* la mandibula se apoya en el filo real de la cara, no flota encima */
-  mandibula:     '<path d="M11 27Q15 34 24.4 33.2Q28.8 32.6 29.8 29.6L31.6 25.6'+
-                 'Q27 30 21 29.4Q15.4 28.6 12.6 23.6Z"/>',
-  platisma:      '<path d="M17.8 30Q24 34.6 29.4 30.4L28.6 49Q22.2 51.6 17.8 49Z"/>',
-  lengua:        '<path d="M22.4 22.4Q27.6 20.6 32 22.6Q27.8 26.6 22.4 25.4Z"/>',
-  /* el rostro es la mitad delantera de la cara, dentro del perfil */
-  rostro:        '<path d="M25.6 8Q33.8 11.4 35 13Q36.5 16.2 33.8 18.2L38 22.6'+
-                 'L33.4 24.2L34.8 26.2Q33.8 28.6 29.8 29.6L25.6 30.2Z"/>'
-};
-
-var N=0;
-function trozos(M,claves,tono){ var o="";
-  (claves||[]).forEach(function(k){ var d=M[k]; if(!d) return;
-    var dos = d.slice(-1)==="|"; if(dos) d=d.slice(0,-1);
-    o+='<g opacity="'+tono+'">'+d+(dos?refleja(d):"")+'</g>'; });
-  return o; }
-
-/* vistas: ["frente"], ["espalda"], ["frente","espalda"] o ["busto"] */
-function dibuja(vistas,p,s){
-  var cid="mz"+(++N), busto=vistas[0]==="busto";
-  var an=busto?BANCHO:ANCHO, al=busto?BALTO:ALTO, sil=busto?BSIL:BSIL;
-  sil = busto?BSIL:SIL;
-  var w = vistas.length>1 ? an*2+10 : an;
-  var g = vistas.map(function(v,i){
-    var M = busto?BUSTO:(v==="frente"?FRENTE:ESPALDA);
-    var pp=(p||[]).filter(function(k){return M[k];}),
-        ss=(s||[]).filter(function(k){return M[k];});
-    /* dos pasadas para tener UN contorno del cuerpo entero y no la costura de
-       cada primitiva: la primera dibuja las piezas con un trazo grueso del
-       color del borde, lo que da la union dilatada; la segunda las rellena
-       encima y tapa todo el interior, dejando solo el reborde. */
-    return '<g transform="translate('+(i*(an+10))+',0)">'+
-      '<g class="mborde">'+sil+'</g><g class="mrelleno">'+sil+'</g>'+
-      '<g class="mzona" clip-path="url(#'+cid+')">'+trozos(M,ss,.45)+trozos(M,pp,1)+'</g></g>'; }).join("");
-  return '<svg class="mapa" viewBox="0 0 '+w+' '+al+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
-    '<defs><clipPath id="'+cid+'">'+sil+'</clipPath></defs>'+g+'</svg>'; }
-
-/* de que vista es una region: decide que se enseña cuando solo cabe una */
-function ladoDe(k){ return (ESPALDA[k]&&!FRENTE[k])?"espalda":"frente"; }
-return {dibuja:dibuja, ladoDe:ladoDe, FRENTE:FRENTE, ESPALDA:ESPALDA, BUSTO:BUSTO};
+var DE={f:"pecho core biceps triceps cuello trapecio_cuello delt_anterior delt_lateral flexor_cadera aductores cuadriceps gemelo antebrazo".split(" "),
+  e:"cuello trapecio_cuello delt_posterior espalda triceps lumbar antebrazo gluteo aductores isquios gemelo".split(" "),
+  l:"rostro mandibula cervical_lat cervical_ant elevador cervical_post trapecio_sup platisma lengua".split(" ")};
+/* estan debajo o encima de otros: solo se dibujan si se señalan */
+var TAPADOS=["platisma","lengua"];
+/* los que se ven por los dos lados se enseñan de frente, menos estos */
+var ATRAS=["delt_posterior","espalda","triceps","lumbar","gluteo","isquios"],
+  MUSLO=["flexor_cadera","gluteo","isquios","cuadriceps","aductores"], CARA=["rostro","mandibula","lengua"];
+/* [ancho, alto] de cada cuerpo, y sus recortes de cerca: x, y, ancho, alto */
+var CAJA={h:[650,1275],m:[661,1453],p:[220,262]},
+  CERCA={h:{torso:[20,0,610,700],muslo:[135,500,380,470],pierna:[135,760,380,515]},m:{torso:[20,0,620,800],muslo:[140,585,380,470],pierna:[140,880,380,573]},
+    p:{cara:[38,2,158,158],cuello:[14,102,160,160]}};
+var LETRA={frente:"f",espalda:"e",busto:"l"};
+function uno(v,clase){var b=v==="l"?"pl":cuerpoPref()+v,u=function(k,c){return '<use href="#an-'+b+k+'"'+(c?' class="'+c+'"':"")+'/>';};
+  return u("","mpiel")+u("-_","")+DE[v].map(function(k){var c=clase(k);return !c&&TAPADOS.indexOf(k)>=0?"":u("-"+k,c);}).join("");}
+/* de cerca solo si todo lo encendido cabe en el mismo recorte */
+function cerca(q,ks){var de=function(k){return q==="p"?(CARA.indexOf(k)>=0?"cara":"cuello"):k==="gemelo"?"pierna":MUSLO.indexOf(k)>=0?"muslo":"torso";},
+    t=ks.map(de).filter(function(x,i,a){return a.indexOf(x)===i;});
+  return t.length===1?CERCA[q][t[0]]:null;}
+function marco(vs,q,clase,r){var an=CAJA[q][0],al=CAJA[q][1],hueco=60;
+  return '<svg class="mapa" viewBox="'+(r?r.join(" "):"0 0 "+(an*vs.length+hueco*(vs.length-1))+" "+al)+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+    +vs.map(function(v,i){return i?'<g transform="translate('+i*(an+hueco)+',0)">'+uno(v,clase)+'</g>':uno(v,clase);}).join("")+'</svg>';}
+/* vistas: ["frente"], ["espalda"], ["frente","espalda"] o ["busto"]; p principales, s de ayuda */
+function dibuja(vistas,p,s,deCerca){p=p||[];s=s||[];
+  var vs=vistas.map(function(v){return LETRA[v];}),q=vs[0]==="l"?"p":cuerpoPref();
+  return marco(vs,q,function(k){return p.indexOf(k)>=0?"m1":s.indexOf(k)>=0?"m2":"";},deCerca&&vs.length===1?cerca(q,p.concat(s)):null);}
+/* {musculo: 0..1} -> frente y espalda, con cuatro tonos; en cero, sin color */
+function calor(m){return marco(["f","e"],cuerpoPref(),function(k){var x=+m[k]||0;return x>0?"mc"+Math.min(4,Math.max(1,Math.ceil(x*4))):"";});}
+function ladoDe(k){return ATRAS.indexOf(k)>=0?"espalda":"frente";}
+return {dibuja:dibuja, calor:calor, ladoDe:ladoDe, DE:DE};
 })();
+/* el cuerpo del mapa: el que se elija en Ajustes */
+function cuerpoPref(){return loadPrefs().cuerpo==="m"?"m":"h";}
+function setCuerpo(v){const p=loadPrefs();p.cuerpo=v==="m"?"m":"h";if(!jset("rp_prefs",p))return false;markCuerpo();return true;}
+function markCuerpo(){document.querySelectorAll("#cuerpoSeg button").forEach(b=>{const on=b.dataset.c===cuerpoPref();b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");});}
+function cuerpoCalor(m){return MAPA.calor(m||{});}
 
 /* zonaSVG(id, tam) -> el SVG del mapa, sincrono y sin dependencias.
    tam: "mini" (46 px) · "fila" (76 px) · "apoyo" (96 px, dentro del panel, al
@@ -4690,8 +4565,9 @@ function zonaSVG(id,tam){
     : (tam==="guiado" ? ["frente","espalda"]
                       : [ (v==="espalda"||v==="frente") ? v
                           : (p[0]?MAPA.ladoDe(p[0]):"frente") ]);
-  /* a 46 px se cae la secundaria: dos tonos en 36 px utiles no se distinguen */
-  return MAPA.dibuja(vistas, p, tam==="mini"?[]:(z.s||[]));
+  /* a 46 px se cae la secundaria: dos tonos en 36 px utiles no se distinguen.
+     En la lista, de cerca: el cuerpo entero deja el musculo en 3 px */
+  return MAPA.dibuja(vistas, p, tam==="mini"?[]:(z.s||[]), tam==="mini"||tam==="fila");
 }
 
 /* ZONA es texto escrito a mano y solo cubre 55 de los 91; ZONAS los cubre
@@ -7119,6 +6995,11 @@ function pintaSettings(){
         <button data-th="dark" onclick="setTheme('dark')" title="Oscuro" aria-label="Tema oscuro"><svg viewBox="0 0 24 24"><path d="M17.5 15.5A6.5 6.5 0 0 1 9 6.9a6.8 6.8 0 1 0 8.5 8.6Z"/></svg></button>
         <button data-th="auto" onclick="setTheme('auto')" title="Automático" aria-label="Tema automático">Auto</button>
       </div></div></div>
+    <div class="field"><div class="switch">
+      <div><div class="fl">Cuerpo del mapa</div><div class="fh">El que enseña qué músculos trabajas.</div></div>
+      <div class="themeseg" id="cuerpoSeg" role="group" aria-label="Cuerpo del mapa">
+        <button data-c="h" onclick="setCuerpo('h')">Hombre</button><button data-c="m" onclick="setCuerpo('m')">Mujer</button>
+      </div></div></div>
     <h2 class="grouptitle">Datos</h2>
     <div class="field"><div class="fl">Copia de seguridad</div>
       <div class="fh">Guarda un archivo con todo tu progreso (racha, historial, pesos y plan) y restáuralo cuando quieras. Hazlo de vez en cuando para no perder nada.${(n=>n?" Lleva también "+cuantasFotos(n)+" de progreso.":"")(loadFotos().length)} ${avisoLlenandose()}
@@ -7137,11 +7018,11 @@ function pintaSettings(){
     <div class="field"><div class="fl">Sobre la app</div>
       <div class="fh">Entrenamiento personal: postura, cuello y fuerza, en casa o en el gimnasio. Tu progreso se guarda en este teléfono: haz una copia de seguridad de vez en cuando para no perderlo.</div></div>
     <div class="field"><div class="fl">Créditos</div>
-      <div class="fh">Las figuras de los ejercicios son de <a class="ytlink" target="_blank" rel="noopener" href="https://github.com/bryllim/workout-guide">workout-guide</a>, de Bryl Lim, derivadas de Everkinetic, bajo licencia <a class="ytlink" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. El resto de la app es código propio bajo MIT.</div></div>
+      <div class="fh">Las figuras de los ejercicios son de <a class="ytlink" target="_blank" rel="noopener" href="https://github.com/bryllim/workout-guide">workout-guide</a>, de Bryl Lim, derivadas de Everkinetic, bajo licencia <a class="ytlink" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. El cuerpo con los músculos es de <a class="ytlink" target="_blank" rel="noopener" href="https://github.com/HichamELBSI/react-native-body-highlighter">react-native-body-highlighter</a>, de Hicham El Abbassi, bajo licencia MIT. El resto de la app es código propio bajo MIT.</div></div>
     <h2 class="grouptitle">Zona de borrado</h2>
     <div class="field"><div class="fh">Deja este teléfono en blanco: se van la racha, el historial, las actividades, los pesos, tu semana${loadFotos().length?", tus fotos":""} y la clave del asistente. No se puede deshacer, así que haz antes una copia de seguridad.</div>
       <button class="minibtn danger" onclick="wipe()">Borrar todos mis datos</button></div>`;
-  $("setBody").innerHTML=b;renderTimes();markThemeSeg();
+  $("setBody").innerHTML=b;renderTimes();markThemeSeg();markCuerpo();
   const s=loadStreak(),h=loadHist(),w=weekStats();
   $("dataInfo").textContent=`Guardado: ${s.total||0} ${plural(s.total||0,"sesión","sesiones")} · ${h.length} en historial · racha ${w.racha} ${plural(w.racha,"semana","semanas")}.`;}
 /* pinta el interruptor, las horas y la frase con lo guardado y el permiso */
@@ -9807,6 +9688,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 mergeCustom();applyTheme(loadTheme());renderHome();
 /* HU-60: figuras.js son 2 MB que Inicio no usa. Antes iba delante de este script y
    lo paraba; pedido aqui, tampoco compite por la red con la propia pagina */
+(function(){const s=document.createElement("script");s.src="anatomia.js";document.body.appendChild(s);})();
 (function(){const s=document.createElement("script");s.src="figuras.js";s.onload=figurasListas;document.body.appendChild(s);})();
 (function(){var st=history.state;
   if(st&&st.v==="routine"&&st.k&&ROUTINES[st.k]){openRoutine(st.k,true);}
