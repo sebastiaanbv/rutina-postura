@@ -356,6 +356,18 @@
         expect(datos(app)).toContain("· Espalda se quedó corta"));
       limpia(app);});
 
+    test("con el programa de gimnasio hecho entero, ningún músculo de los que trabaja sale corto por un ejercicio que no suma",async app=>{
+      /* todo ejercicio de carga del gimnasio, de fabrica o de repuesto, suma a algun musculo */
+      const EX=app.ev("EX"),R=app.ev("ROUTINES"),M=app.ev("MUSC"),Z=app.ev("ZONAS"),g=app.ev("MUSCGOAL"),sin={};
+      ["gym_empuje","gym_tiron","gym_pierna"].forEach(k=>{const r=R[k];r.list.concat(r.extras||[],...Object.values(r.swaps||{})).forEach(id=>{
+        if((r.warm||[]).indexOf(id)<0&&EX[id].tag==="carga"&&!M[id]&&Z[id].p.concat(Z[id].s).some(z=>g[z]!=null))sin[id]=1;});});
+      expect(Object.keys(sin)).toEqual([]);
+      const logs={};["gym_empuje","gym_tiron","gym_pierna"].forEach(k=>app.w.effList(k).forEach(id=>{if((R[k].warm||[]).indexOf(id)>=0)return;
+        (logs[id]=logs[id]||[]).push(reg(SEM,app.w.dose(k,id).sets,20,10));}));
+      await pon(app,semanas({rp_logs:logs}),"09:00",LUNES,()=>{expect(resumen(app).musculo).not.toBe("isquios");
+        expect(datos(app)).not.toContain("Isquios");});
+      limpia(app);});
+
     test("el peso medio: sin pesajes, o con menos de tres en una de las dos semanas, no sale; si no cambia, igual",async app=>{
       const con=async bw=>{let t;const D=semanas();if(bw)D.rp_bw=bw;else delete D.rp_bw;await pon(app,D,"09:00",LUNES,()=>{t=datos(app);});return t.split(" · ").slice(-1)[0];};
       expect(await con(null)).toBe("Isquios se quedó corto");

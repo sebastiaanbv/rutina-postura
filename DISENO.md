@@ -725,6 +725,16 @@ la semana (salud) salían mal por los dos lados.
   - Con series con hora, lo hecho después solo con vistos o con temporizador no alarga la duración si
     se cierra tarde: manda la última serie. Editar la duración a mano queda fuera.
 
+**Cuatro ejercicios de gimnasio no sumaban a ningún músculo.** El curl femoral sentado, la hiperextensión,
+el pullover y la extensión sobre la cabeza entraron al programa sin entrar en `MUSC`: Progreso contaba 4,5
+series de isquios de 8 con todo hecho, y el resumen de la semana habría dicho «se quedó corto» siempre. Con
+ellos son 10. La hiperextensión da media serie a glúteo y a isquios (lo suyo es el lumbar, que no tiene
+meta). Cambia lo que enseña Progreso, también de semanas pasadas, porque se calcula al pintar. Una prueba
+recorre el programa: un ejercicio de carga nuevo que no sume, falla.
+
+**A 320 px con la letra al 200 %, la barra de abajo y el título del Calendario ensanchaban la página.**
+Las pestañas se reparten el ancho y parten la palabra si no cabe; el título baja a `--t-xl`.
+
 ### Cerrado en v41
 
 **No volver a proponer** (HU-18). Clave nueva, `rp_excluidos` (`{exId: {date, motivo}}`, motivo
