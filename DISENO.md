@@ -348,7 +348,9 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **Una molestia se anota en cualquier ejercicio de repeticiones, y sirve de algo** (HU-20). Sale con carga y sin ella, no en los de tiempo. La sesión siguiente de ese ejercicio pide **una serie menos** (nunca menos de una) y no sube ni peso ni repeticiones; la otra, si no se vuelve a anotar, es la de siempre. La dosis no se toca: debajo del ajuste de series dice «Hoy, una serie menos por la molestia de la última vez», y con − y + se cambia solo por hoy. La lista de la rutina dice las mismas series. Con dos molestias en 28 días, debajo de la nota aparece «Cambiar por …» con la alternativa que la rutina declara, y abre la hoja de cambio ya en ella; si la rutina no declara ninguna, no sale. El texto dice lo que hará la app, nunca qué le pasa a nadie.
 
-**El tiempo no se edita.** Descansos y sostenes los fija el programa: el criterio para ponerlos ya está tomado y ofrecer un stepper solo invita a deshacerlo sin datos. Cambiar las series, en cambio, responde a algo que solo sabes tú — cómo te sientes hoy y cuánto tiempo tienes.
+**El tiempo no se edita.** Descansos y sostenes los fija el programa: el criterio para ponerlos ya está tomado y ofrecer un stepper solo invita a deshacerlo sin datos. Cambiar las series, en cambio, responde a algo que solo sabes tú — cómo te sientes hoy y cuánto tiempo tienes. **La excepción la mueve la app, no un control** (HU-41): el equilibrio a una pierna, el único con `progTime` en `EX`, sube solo cuando ya se domina. Los estiramientos, la respiración, las piernas en la pared, el cuello y el cardio no se alargan: más tiempo ahí no es más progreso.
+
+**Un sostén guarda lo que aguantaste** (HU-41). Mientras corre la cuenta, donde estaba «Iniciar» queda «Paré antes»: guarda los segundos de verdad y sigue. Si no se toca, cuenta como aguantado, y el descanso lo dice («Aguanté todo · 30 s»). Bajo el anillo salen lo de hoy y «La última vez: 30 s · 30 s · 22 s», nada si no la hay. Van en `rp_holds` (`{exId:[{date,sec,ok,side?}]}`, 60 por ejercicio), **aparte de `rp_logs`**: sin repeticiones ni peso, ahí contarían como serie, volumen o récord. La pantalla de fin los dice en su propia línea («3 sostenes · 2 completos»). Repetir uno con la flecha lo sustituye, y descartar la sesión se los lleva. El cardio no se anota. **El equilibrio a una pierna se alarga**: al cerrar la segunda sesión seguida con todas las series y lados aguantados al tiempo de ahora, +5 s, hasta 45 s; de ahí, «ojos cerrados» otra vez con 20 s (`rp_doses[k][id].holdSec` y `nivel`). El paso siguiente se avisa en la pantalla de fin, y con los ojos cerrados el temporizador recuerda tener la mano cerca de la pared. No sale como «ajustado»: no lo cambió la persona.
 
 **Un descanso de 0 s es 0 s.** Lo traen los calentamientos encadenados y lo puede elegir la persona al crear un ejercicio propio: la serie siguiente entra directa, sin pantalla de descanso, y la duración estimada de la rutina no le suma nada. `dose()` ya pone el descanso por defecto cuando nadie lo declara, así que `buildSteps` y `estMinutes` lo usan tal cual, nunca con `||`.
 
@@ -672,6 +674,16 @@ paso y debajo está el botón que lo da (§8, Modo guiado).
     más a quien solo quiere mantener era presión. En masa se estira como siempre.
   - **Directo y con Deshacer**, sin hoja de por medio: el cambio se ve en el acto y volver es un toque.
   - **Una sesión de hoy ya guardada es de la banda de antes**, así que en ese caso cuenta desde mañana.
+
+**Los sostenes dicen si aguantaste, y el equilibrio se alarga solo** (HU-41). La cuenta corría y no quedaba
+nada: ni que se paró antes, ni si ya sobraba. Ahora hay «Paré antes», «La última vez» y una línea aparte al
+terminar; y el equilibrio a una pierna sube de 5 en 5 s hasta 45 y de ahí pasa a ojos cerrados (§8).
+  - **«Paré antes» va en la barra, donde estaba «Iniciar»**, con la misma guarda contra el toque doble. Parar
+    antes del primer segundo es un toque sin querer: vuelve a «Iniciar» y no anota nada.
+  - **Sube al cerrar la sesión**, no a mitad: el segundo lado no dura más que el primero. Hechas dos veces el
+    mismo día cuentan como una.
+  - **La indicación del equilibrio cambió.** Pedía cerrar los ojos a los 20 s, y ahora eso llega tras los 45.
+  - **`rp_holds` es una clave nueva y opcional.** Sin ella todo funciona como antes; entra y sale en la copia.
 
 ### En curso: v43 · movimiento
 
