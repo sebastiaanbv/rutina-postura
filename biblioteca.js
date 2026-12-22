@@ -656,7 +656,7 @@ const BIB_MUS=new Set("pecho espalda hombro bicep tricep antebrazo cuadricep isq
    musculos que solo ayudan cuentan si no hay otra cosa, y al final se prueba con una
    letra mal escrita */
 function buscaBib(texto,f){f=f||{};
-  const q=bibPal(texto),crudo=bibPal(texto,true),todo=crudo.join(" "),visto={},
+  const q=bibPal(texto),crudo=bibPal(texto,true),todo=crudo.join(" "),tal=bibLlano(texto).trim(),visto={},
     sirve=b=>(f.eq==null||[].concat(f.eq).some(e=>e===""?!b.eq&&!b.mat:b.eq===e))&&(!f.p||b.p.some(m=>[].concat(f.p).indexOf(m)>=0))&&(!f.pat||[].concat(f.pat).indexOf(b.pat)>=0),
     halla=(casi,ayudan)=>bibFichas().filter(x=>sirve(x.b)).map(x=>{let v=0;
         for(let i=0;i<q.length;i++){const w=q[i];let m=0;
@@ -665,7 +665,7 @@ function buscaBib(texto,f){f=f||{};
             if(BIB_MUS.has(w)&&q.length<2)k=n===3?6:k/2;
             l.forEach(y=>{const c=y===w?1:y.indexOf(w)===0?.7:casi&&w.length>4&&bibCasi(w,y)?.5:0;if(c*k>m)m=c*k;});});
           if(!m)return null;v+=m;}
-        if(q.length){v/=q.length;let g=0;x.llano.forEach((n,i)=>{const e=n===todo?3:n.indexOf(todo)===0?1:0;g=Math.max(g,e*(i?.6:1));});
+        if(q.length){v/=q.length;let g=0;x.llano.forEach((n,i)=>{const e=n===todo?3:n.indexOf(todo)===0?1:0;g=Math.max(g,e*(i?.6:1));});if(bibLlano(x.b.n)===tal)g++;
           /* entre dos que casan igual, el de nombre mas corto es el mas corriente */
           v+=g-x.nom[0].length*.05;}
         return {b:x.b,i:x.i,v:v};}).filter(Boolean);
