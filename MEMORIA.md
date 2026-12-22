@@ -10,7 +10,7 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | Versión | Rama | Estado | Qué falta |
 |---|---|---|---|
 | v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | **publicada** a las 17:46 (PR 132 y 133, `main` 5d3956d); issues e hito cerrados | nada |
-| v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | aprobada; en `desarrollo` (PR 134) y en su PR a `main` (135) | que Pages la publique, cerrar 121–124 |
+| v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | **publicada** a las 18:03 (PR 134 y 135, `main` e5c4cad); issues e hito cerrados | nada |
 | v50 · tu entrenador (hito 20) | `sprint/v50` | suite completa verde (2009); en revisión independiente; arreglado lo que dejó anotado la revisión de la v49 y un bloqueante (registrar hoy un ejercicio de fuera de la rutina) | unir `hu/92-flecos` y `hu/93-casos`, ensayo del modelo, veredicto, publicar, cerrar 125–129 |
 | v51 · más rápida (HU-94, issue 130) | `hu/94-codigo` | tres guiones listos y probados: `trabajo/cod_pruebas.py`, `cod_extra.py`, `codigo51.py` | rehacerla sobre la v50 final, medir, revisar, publicar |
 
