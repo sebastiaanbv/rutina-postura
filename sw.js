@@ -1,4 +1,4 @@
-const CACHE = "mi-rutina-v37";
+const CACHE = "mi-rutina-v38";
 /* Las figuras de los ejercicios (figs/, HU-85) son datos que no cambian: una por
    archivo, primero la copia, y en una caja suya que no depende de la version. Asi
    una actualizacion no las vuelve a bajar, y jubila no la borra. Si algun dia se

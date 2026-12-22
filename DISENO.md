@@ -831,6 +831,20 @@ dos por aparato como mucho y los difíciles al final. No propone saltos ni balan
 movilidad y abdomen calla, porque ahí el patrón no basta. En Casa, solo `dif:1` y sin material raro. Tocar uno lo crea
 entero (`creaEjercicio`); la siguiente vez ya sale entre los propios, con su historial.
 
+### Publicar v50
+
+`VERSION` pasa a «v50 · tu entrenador» y **`CACHE` sube a `mi-rutina-v38`**: entra `entrenador.js`, que se guarda al
+instalar y va por la red primero, como `index.html`. Los datos no cambian de forma. El permiso del asistente pasa a la
+versión 3 y se pide otra vez, porque el entrenador envía más que las funciones de antes.
+
+- **En la rutina, arriba queda un solo acceso a la IA.** «Dictar series» y «Adaptar la sesión de hoy» bajan al pie, junto
+  a «Editar rutina». No se quitan: gastan unas cinco veces menos que una charla y tienen su propia rejilla para corregir.
+- **«Tirón» es una lesión y también una rutina.** El aviso de dolor lo contaba siempre como lesión, y no se podía pedir
+  nada para ese día. `detectarDolor` quita lo que de seguro es la rutina («el día de tirón») y lo que queda es dolor si se
+  lee como tal («un tirón», «tirón en la espalda»). Lo dudoso, dolor.
+- **El código sigue dentro de `index.html`.** Separarlo (HU-94) va en su propia versión: es el cambio con más riesgo de
+  dejar la app sin abrir, y así se puede volver atrás sin perder el entrenador.
+
 ### Publicar v49
 
 `VERSION` pasa a «v49 · tus rutinas, a tu medida» y **`CACHE` sube a `mi-rutina-v37`**: `figuras.js` desaparece, entran

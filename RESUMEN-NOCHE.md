@@ -6,8 +6,9 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v50 · Tu entrenador | en revisión | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Asistente con Claude |
 | v49 · Tus rutinas, a tu medida | en revisión | Agregar ejercicio (busca «landmine») · Editar rutina · Nueva rutina · «Cambiar ejercicio» en la serie |
-| v48 · Más simple y más clara | en revisión | Inicio · Modo guiado · Progreso (tres vistas) · Ajustes · el cuerpo con los músculos |
+| v48 · Más simple y más clara | publicada | Inicio · Modo guiado · Progreso (tres vistas) · Ajustes · el cuerpo con los músculos |
 | v47 · Más firme y accesible | publicada | En toda la app: letra, contraste, foco y avisos · Ajustes → copia y actualización · Equilibrio |
 | v46 · Menos tiempo, fotos y asistente | publicada | Rutina → «¿Menos tiempo?» y «Adaptar la sesión de hoy» · Progreso → curvas, fotos y revisión de la semana · Ajustes → exportar |
 | v45 · Casa y lecturas | publicada | Ajustes → «Tu material» · Modo guiado · «Cómo se hace» · Progreso → índice de fuerza y punto débil |
@@ -19,6 +20,24 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v50 en palabras simples
+
+**Qué cambia**
+
+- **Un entrenador con quien hablar,** por voz o por escrito, siempre a un toque en la barra de abajo. Usa tu clave de Claude.
+- **Cuéntale lo que hiciste y lo llena todo:** «hoy hice tirón: jalón 4 de 10 con 50, primero el remo…». Ejercicios, orden, series y pesos, de hoy o de otro día. Pregunta solo lo que falta y no inventa cifras.
+- **Pídele ejercicios, rutinas o la semana entera:** «agrega face pull al día de tirón», «ármame una de torso de una hora», «organízame la semana en dos días». La app mide cada propuesta (tiempo, aparatos, lo que no haces, series por músculo) antes de enseñártela.
+- **Cambia lo demás:** calendario, peso y medidas, metas, material, avisos, plan de la semana y apariencia.
+- **Nada cambia sin que lo veas.** Sale una tarjeta con el antes y el después; se aplica con un toque y se deshace con otro. No puede tocar tu clave, tu gasto ni tu permiso, ni borrar tus datos de golpe.
+- **Con dolor no receta.** Deja de proponer lo que cargue esa zona y recomienda consultar. Ante una señal de alarma contesta la app al instante y manda a urgencias.
+- «Dictar series» y «Adaptar la sesión de hoy» pasan al final de cada rutina: gastan menos que una charla.
+
+**Lo que cuesta** (calculado, no medido, con Opus 5.6): el primer mensaje de una charla, unos 0,13 dólares; los siguientes, unos 0,04. Ajustes enseña lo gastado y deja poner un tope al mes.
+
+**Tus datos** no cambian de forma. La primera vez pide permiso otra vez, porque ahora envía más que antes: tus rutinas, tu semana y tus últimos registros.
+
+**Sin comprobar:** el entrenador con una clave de verdad, y el dictado en un iPhone.
 
 ## v49 en palabras simples
 
