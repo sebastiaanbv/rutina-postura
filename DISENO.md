@@ -17,7 +17,7 @@ Antes cada rutina, cada ejercicio y cada estadística era su propia tarjeta con 
 En Inicio manda la tarjeta de hoy. En una rutina, el siguiente ejercicio sin hacer. Durante la serie, los controles de peso y reps. Todo lo demás baja de tono deliberadamente. Si dos cosas destacan, ninguna destaca.
 
 **3 · El color significa algo o no se usa.**
-Cobalto es acción, progreso confirmado e información. Ámbar es logro, energía y descanso. Morado es carga. Rojo es destructivo. Un color que aparece "porque queda bien" rompe el sistema entero: en cuanto el ámbar sale en cinco sitios, deja de querer decir "récord".
+Cobalto es acción, progreso confirmado e información. Ámbar es logro (racha y récord) y descanso, y nada más. Morado es carga. Rojo es solo borrar o descartar. Un aviso, un consejo, una bajada o lo que aún no llega a su objetivo van en neutro (`--sunk` o `--line` con `--tx2`): ni son un logro ni borran nada (HU-61). Un color que aparece "porque queda bien" rompe el sistema entero: en cuanto el ámbar sale en cinco sitios, deja de querer decir "récord".
 
 **4 · La densidad es una función, no un defecto.**
 En el gimnasio hace falta ver muchos ejercicios sin desplazar. La respuesta a "está muy cargado" es agrupar y jerarquizar, no añadir aire. Lo que sí se puede hacer es que lo terminado ocupe menos.
@@ -41,7 +41,7 @@ Con un solo tono siempre falla uno de los dos lados. El cobalto de los botones p
 | Rol | Relleno | Texto | Tinte | Significado |
 |---|---|---|---|---|
 | Primario | `--primary` #2563eb | `--primary-ink` #1e40af | `--primary-tint` | Acción, hecho, progreso, información |
-| Energía | `--energy` #e07b1a | `--energy-ink` #8a4b06 | `--energy-tint` | Racha, récord, subir peso, descanso |
+| Energía | `--energy` #e07b1a | `--energy-ink` #8a4b06 | `--energy-tint` | Racha, récord y descanso |
 | Carga | `--load` #6d5bc9 | `--load-ink` #3a2f6b | `--load-tint` | Gimnasio, peso |
 | Destructivo | `--danger` #c4443f | `--danger-ink` #a3322e | `--danger-tint` | Borrar |
 | Actividad | `--move` #0d9488 | `--move-ink` #115e59 | `--move-tint` | Lo hecho fuera de la app |
@@ -70,16 +70,17 @@ en botones ni en avisos.
 - **`--ctl-line`.** El borde de un control es la **única** señal de que ahí hay algo pulsable
   —el círculo hueco del ejercicio pendiente— y necesita 3:1, no el 1,5:1 que daba `--line2`.
   Va aparte porque un separador no necesita ese contraste y engrosarlo ensuciaría la lista.
+  Es también el relleno de la barra de un músculo que no llega a su objetivo (§8 Progreso).
 
-Y `--hairline`, el filo de 1 px de las tarjetas: en claro el fondo contra la tarjeta solo da
-1,13:1 y en exterior con sol la sombra se lava, así que el filo es lo que de verdad sostiene
-la estructura de bloques.
+Y `--hairline`, el filo de 1 px de las tarjetas, **en los dos temas**: en claro el fondo contra la
+tarjeta solo da 1,13:1 y en exterior con sol la sombra se lava, así que el filo es lo que de verdad
+sostiene la estructura de bloques; en oscuro es `--line`, porque ahí la sombra no se ve.
 
 ### Superficies
 
 `--bg` página · `--card` tarjeta · `--card2` tarjeta destacada · `--sunk` caja hundida (dentro de una tarjeta) · `--line` separador · `--line2` separador fuerte.
 
-`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio y, en Progreso, el primer bloque (el índice de fuerza en masa, la semana en salud). Su acento es `--hero-accent`, un celeste que solo existe para ir sobre ella. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
+`--hero` es la superficie oscura invertida, la misma en los dos temas. Se usa **una vez por pantalla como máximo**: la tarjeta de hoy en Inicio y, en Progreso, el primer bloque (el índice de fuerza en masa, la semana en salud). Su acento es `--hero-accent`, un celeste que solo existe para ir sobre ella. El aviso flotante usa la misma superficie, y su icono el mismo celeste; en ámbar (`--energy-hero`) solo va el del récord. El rojo destructivo tiene su propio tono para ir encima, `--danger-hero` (v36): `--danger` da 3,3:1 contra el hero y este 8,6:1 (5,5:1 en oscuro). Hoy solo lo usa la X del aviso «Serie borrada».
 
 ### Familias de rutina
 
@@ -110,8 +111,8 @@ letra del teléfono y nada crecería— y el texto base se pone en `body`. Cada 
 |---|---|---|---|
 | `--t-mega` | 50 | 3,125 | Temporizador, racha final, índice de fuerza |
 | `--t-display` | 30 | 1,875 | Título de pantalla, título de la tarjeta de hoy |
-| `--t-xl` | 26 | 1,625 | Nombre del ejercicio en el guiado, cifra del stepper y su campo al escribirla |
-| `--t-title` | 22 | 1,375 | Cifras destacadas, título de la pantalla de primera vez (bajo el nombre de la app) |
+| `--t-xl` | 26 | 1,625 | Nombre de la app, cifra del stepper y su campo al escribirla, título de la pantalla de fin |
+| `--t-title` | 22 | 1,375 | Nombre del ejercicio en el guiado, cifras destacadas, título de la pantalla de primera vez (bajo el nombre de la app) |
 | `--t-lg` | 20 | 1,25 | Iconos grandes, cifras de estadística |
 | `--t-md` | 16 | 1 | Botones, campos de texto |
 | `--t-lead` | 15 | 0,9375 | Nombre de rutina y de ejercicio en listas |
@@ -165,13 +166,13 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 ## 4. Espacio y forma
 
-**Espaciado:** `--s1` 4 · `--s2` 8 · `--s3` 12 · `--s4` 16 · `--s5` 22 · `--s6` 30. Nada fuera de la escala.
+**Espaciado:** `--s1` 4 · `--s2` 8 · `--s3` 12 · `--s4` 16 · `--s5` 22 · `--s6` 30. Es la distancia **entre bloques**, y ahí no hay nada fuera de la escala. Dentro de una pieza (el relleno de un botón, de una fila, de una pastilla) valen pasos intermedios, 2, 6, 10 y 14, para que la línea quede centrada en su alto: son parte de la pieza, no del ritmo de la página.
 
-**Margen lateral:** `--gut` 16 px, **uno solo para toda la app**. Cualquier bloque de primer nivel mide 343 px en un móvil de 375. Si una pantalla mide distinto, es un error, no una variante.
+**Margen lateral:** `--gut` 16 px, **uno solo para toda la app**. Cualquier bloque de primer nivel mide 343 px en un móvil de 375. Si una pantalla mide distinto, es un error, no una variante. El título de sección empieza donde empieza su tarjeta: dentro de `.sect`, que ya trae el margen, no lo suma otra vez.
 
-**Radios:** `--r-sm` 12 · `--r-md` 16 · `--r-lg` 20 · `--r-xl` 24 · `--r-pill` 999. Las tarjetas van a `--r-lg`, las cajas internas a `--r-sm`, las superficies protagonistas a `--r-xl`.
+**Radios:** `--r-sm` 12 · `--r-md` 16 · `--r-lg` 20 · `--r-xl` 24 · `--r-pill` 999. Las tarjetas van a `--r-lg`, las cajas internas y los azulejos a `--r-sm`, las superficies protagonistas a `--r-xl`. Ningún radio se escribe en px, salvo los cuadritos del mapa de 12 semanas y su leyenda (2 y 3 px); una prueba lo mira.
 
-**Elevación:** una sola sombra, `--sh-card`. Los botones primarios llevan `--sh-raised`, que es cobalto y solo ellos. En tema oscuro las tarjetas cambian la sombra por un borde de 1 px, porque una sombra sobre fondo oscuro no se ve.
+**Elevación:** una sola sombra, `--sh-card`. Los botones primarios llevan `--sh-raised`, que es cobalto y solo ellos. El filo de 1 px (`--hairline`, §2) lo llevan todas las tarjetas en los dos temas; en oscuro es lo único que las dibuja, porque una sombra sobre fondo oscuro no se ve.
 
 ---
 
@@ -184,7 +185,7 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 - Heredan el color del texto, así que se tiñen solos en cada contexto y en los dos temas.
 - Se declaran en `ICON` y se pintan con `ic(nombre, clases)`. Uno nuevo se añade al mapa, no se escribe suelto en una plantilla.
 - El icono de cada rutina sale de `RICON`, no de los datos de `ROUTINES`.
-- Siete de los 38 son **glifos de equipamiento** (`dumbbell barbell machine cable band
+- Ocho de los 38 son **glifos de equipamiento** (`dumbbell barbell machine cable band
   pullbar bench wall`): los usa el mapa corporal de §15 para decir con qué se hace el
   ejercicio. Son iconos normales del mapa `ICON`, no un set aparte.
 
@@ -194,11 +195,11 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 ## 6. Componentes
 
-**Tarjeta** (`.rcard .stat .hitem .field .cal .chartcard .ex .day .stepper .daydet .ovcard`) — fondo `--card`, radio `--r-lg`, sombra `--sh-card`. Es un contenedor de bloque.
+**Tarjeta** (`.rcard .stat .hitem .field .cal .chartcard .ex .day .stepper .daydet .ovcard .recap .streak .week .rlist .exgroup .dayblock`) — fondo `--card`, radio `--r-lg` (`--r-md` en las bajas: `.stat .hitem .stepper .recap .streak .week .dayblock`), sombra `--sh-card`, filo `--hairline`. Es un contenedor de bloque: sus filas (`.rlist .rcard`, `.week .day`, `.exgroup .ex`, `.dayblock .hitem`) pierden el fondo, la sombra y el filo, y solo guardan la línea que las separa.
 
 **Caja hundida** (`.exprog .finempty .finsum .fs .setline .planopt .timepill`) — fondo `--sunk` con borde. Va **dentro** de una tarjeta. Nunca al revés.
 
-**Nota de color** (`.last .qwhy .coachtip .optbox .caveatbox .callout`) — mismo formato, distinto significado según el color. Todas comparten radio, padding y tamaño de texto: lo único que cambia es el par tinte/tinta. `.coachtip` estuvo documentado aquí durante seis versiones **sin existir en el CSS**: no se notó porque el campo que debía llenarla, `EX[id].coach`, tampoco se mostraba. Las dos cosas se cerraron en v32.
+**Nota de color** (`.last .qwhy .coachtip .optbox .caveatbox .callout`) — mismo formato, distinto significado según el color. Todas comparten radio, padding y tamaño de texto: lo único que cambia es el par tinte/tinta. La propuesta y su porqué (`.qwhy`) y el consejo (`.coachtip`) van en cobalto, porque informan; subir de peso (`.optbox`), en morado, que es carga; la última vez, los avisos y las advertencias (`.last .optbox.warm .caveatbox .callout`), en neutro. Ninguna va en ámbar ni en rojo. `.coachtip` estuvo documentado aquí durante seis versiones **sin existir en el CSS**: no se notó porque el campo que debía llenarla, `EX[id].coach`, tampoco se mostraba. Las dos cosas se cerraron en v32.
 
 **Botones.** Como máximo **uno primario por pantalla**. El resto son secundarios (`.sec`, fondo de tarjeta con borde) o apagados (`.gbtn.fin`, `.skip`). Todas las clases de botón comparten base; las variantes solo cambian color y altura.
 
@@ -210,7 +211,7 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 **Anillo de avance** (`ringSVG`) — el motivo geométrico de la app. Se usa en el temporizador, en la cabecera de la rutina y podrá usarse en Progreso. Transición de `--dur-ring` (§7) sobre `stroke-dashoffset`.
 
-**Pastillas** (`.badge .chip .mchip .delta`) — `--r-pill`, texto de 10 px en 800, tinte + tinta de su familia.
+**Pastillas** (`.badge .chip .mchip .delta`) — `--r-pill`, texto de 10 px en 800 (11 en `.delta`), tinte + tinta de su familia. `.delta` va en cobalto si sube o cumple y en neutro si baja o no llega: bajar no es borrar. «Calentamiento» y «Opcional» también son neutras.
 
 ---
 
@@ -426,7 +427,7 @@ El radar de estancamiento respeta el objetivo: en salud mantener es un logro, as
 
 **Cada fila de «Estancado» aplica su salida con un toque** (HU-45): «Bajar 10 %» (solo con peso, y si hay uno que no quite más de un cuarto), «Una serie más (3 semanas)» y «Cambiar», que abre la hoja de siempre con una sola pregunta, «Siempre en Empuje», y sin ninguno de los que las rutinas de Gimnasio no llevan. Todas se deshacen. Elegida una, la fila la dice con su fecha («Bajaste el 14/10: la próxima vez, 45 kg») y no ofrece otra hasta las 4 semanas: si entonces sigue en el radar, avisa y vuelve a ofrecer.
 
-**Series por músculo mira también hacia atrás** (HU-46). Las flechas del título llevan hasta 11 semanas atrás («semana del 6 oct»); en los extremos se quedan apagadas, sin moverse de sitio. Las filas y su orden son los de esta semana en todas, para comparar sin buscar. El color de cada barra es la media de esa semana y las tres de antes; «Tu punto débil» habla siempre de hoy. Tocar un músculo abre sus 12 semanas ahí mismo, con la línea del objetivo y «Media 6,8 · objetivo 16 · 3 de 12 semanas cumplidas». La semana en curso y las que no tienen series cuentan: es la media de lo que se ve dibujado. La semana y las curvas abiertas viven en memoria y no se guardan. En el resumen del mes, «Bajo objetivo este mes: Isquios (6/sem)» lista los que no llegan, el más corto primero, desde el día 7 y si hubo alguna serie de fuerza.
+**Series por músculo mira también hacia atrás** (HU-46). Las flechas del título llevan hasta 11 semanas atrás («semana del 6 oct»); en los extremos se quedan apagadas, sin moverse de sitio. Las filas y su orden son los de esta semana en todas, para comparar sin buscar. El color de cada barra es la media de esa semana y las tres de antes: cobalto si llega al objetivo y neutro (`--ctl-line`) si no; lo largo que es ya dice cuánto falta, y un rojo por no llegar regañaría; «Tu punto débil» habla siempre de hoy. Tocar un músculo abre sus 12 semanas ahí mismo, con la línea del objetivo y «Media 6,8 · objetivo 16 · 3 de 12 semanas cumplidas». La semana en curso y las que no tienen series cuentan: es la media de lo que se ve dibujado. La semana y las curvas abiertas viven en memoria y no se guardan. En el resumen del mes, «Bajo objetivo este mes: Isquios (6/sem)» lista los que no llegan, el más corto primero, desde el día 7 y si hubo alguna serie de fuerza.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
@@ -671,6 +672,9 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **El número primero, la unidad después**: "22,5 kg × 8", "3 de 10".
 - **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10"; en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
 - **"1 rep"**, como cualquier otro plural.
+- **El % va separado de su cifra**: "10 %", "67 %". Donde la línea puede partirse justo ahí, con espacio duro.
+- **Un cambio lleva su signo, y el cero no**: "+0,2 kg/sem", "−0,3 kg/sem" (con «−», no con guion), "0 kg/sem". El signo sale de la cifra ya redondeada: nunca "−0" ni "+0".
+- **Dos periodos se comparan por días que existen**: "Comparado con los días 1 al 28 de febrero", también si hoy es 31.
 - **Los estados vacíos invitan**, no se disculpan: "Registra tus series y aquí verás cómo evolucionas".
 - **Explicar el porqué cuando se propone algo**: "Completaste las 4 series: toca subir a 12 kg" en vez de solo el número.
 - **El porqué de un ejercicio, en una frase que se pueda comprobar** (HU-35): qué músculo trabaja y qué le falta sin él, o, en Casa, para qué sirve en el día a día («para levantarte de la silla sin ayuda»). Nunca un motivo de salud ni de quien la usa.
@@ -722,6 +726,44 @@ músculo, en el Sprint 13 (HU-46); y fotos de progreso (HU-52).
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### En curso: v47 · coherencia
+
+**Lo que decía este documento y lo que hacía la app** (HU-61). Los veinte hallazgos de la auditoría de
+coherencia, mirados otra vez en pantalla, en claro y en oscuro, a 320, 360 y 390 px.
+
+| Hallazgo | Hoy |
+|---|---|
+| Q-06 · Postura y cuello con el mismo color | Ya resuelto en HU-69: una entrada, «Postura y cuello», y un solo punto |
+| Q-07 · Blanco a mano sobre el primario | Ya resuelto: los tres estados elegidos usan `--on-primary` |
+| Q-08 · Orden de Progreso | Ya resuelto en HU-68: `PROG_ORDEN` |
+| Q-09 · Rojo y ámbar fuera de su significado | **Arreglado**: avisos, punto débil, «Opcional», bajadas y barras que no llegan, en neutro; molestia, en tinte cobalto; el icono del aviso flotante, en celeste salvo en el récord |
+| Q-10 · La fila «siguiente» al marcar | Ya resuelto en HU-73: `updateNextEx` cambia figura y filo |
+| Q-11 · Bloques fuera del margen | **Arreglado** lo que quedaba: los títulos de Calendario y Progreso empezaban 16 px más adentro que su tarjeta. El aviso de copia y la pista del riel ya estaban |
+| Q-12 · La unidad del peso aparece y desaparece | Ya resuelto en HU-66: la unidad va en el rótulo y la serie la escribe `fmtSet` |
+| Q-13 · Récords devaluados | Ya resuelto en HU-68: `prReales` |
+| Q-14 · Sesión corta que no cuenta | Ya resuelto en HU-65: «Para que cuente en tu semana, registra al menos N ejercicios más» |
+| Q-15 · Importar mezcla | Ya resuelto en HU-67: la hoja con las dos salidas |
+| Q-16 · Recordatorios que prometen de más | Ya resuelto en HU-67 y HU-28: dice que cuentes con ellos solo con la app abierta, y no queda un emoji |
+| Q-17 · Opcionales sin contraste | Ya resuelto en HU-62: sin `opacity` |
+| Q-18 · Más de un primario | Ya resuelto en HU-62. **Arreglado** uno suelto: «Añadir» de Recordatorios pasa a secundario |
+| Q-19 · Textos de la tarjeta de hoy | Ya resuelto en HU-64 |
+| Q-20 · Vacíos de Progreso | Ya resuelto en HU-68: `tarjetaVacia` |
+| Q-21 · Errores de voz | Los de la lista ya estaban. **Arreglado** lo que apareció al mirar: «10%» junto a «10 %», «el 1-31 de febrero» y un ritmo de peso con guion o con «+0» (§11) |
+| Q-22 · Hoja de fin | Ya resuelto en HU-65: «kg movidos», «Descartar» en rojo y preguntando en la hoja |
+| Q-23 · Escala incumplida | **Arreglado**: los radios en px pasan a su token, y §3 y §4 dicen lo que rige y dónde. La letra ya salía toda de tokens |
+| Q-24 · Animaciones de más de medio segundo | Ya resuelto en HU-70: tokens y su prueba |
+| Q-25 · Deriva de este documento | **Arreglado**: §1 a §6, §8 y §11 al día; y el filo de 1 px, en las seis tarjetas a las que les faltaba |
+
+  - **Un músculo que no llega va en neutro, sin escalón al 60 %.** Rojo por entrenar poco regaña, y ámbar
+    decía «logro» justo donde no lo hay. Lo largo de la barra y la cifra ya dicen cuánto falta.
+  - **No se han pasado a la escala los rellenos internos** (unos 200): mover cada uno 1 o 2 px no lo nota
+    nadie y arriesga cada pantalla. La escala rige entre bloques (§4).
+  - **De paso:** la primera semana del mes era más alta que las demás; la línea que separa las rutinas de
+    Inicio salía doble en claro; la nota de un bloque iba pegada a su cabecera; y «Adaptada hoy» usaba un
+    color que no existía.
+  - **Pruebas:** `pruebas_coherencia.js` lee las reglas del CSS y falla si el ámbar o el rojo salen en un
+    sitio que no esté en su lista, si una variable no existe o si un radio va en px.
 
 ### Cerrado en v46
 
