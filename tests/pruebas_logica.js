@@ -1138,12 +1138,15 @@
       "salud_fuerza_a press_hombro_db":mantenido(2,12,"2 kg × 12"),
       "salud_fuerza_b peso_muerto_rumano_db":mantenido(3,12,"3 kg × 12"),
       "salud_fuerza_b remo_db":mantenido(2,12,"2 kg × 12")},CAMBIOS_HU40.madre)};
+  /* HU-93: pasos que el programa ganó después de v36 */
+  const PASOS_NUEVOS=["salud_fuerza_a equilibrio_unipodal","salud_fuerza_b equilibrio_unipodal"];
   escenario("Lógica · objetivos de hoy igual que v36 salvo lo previsto (referencia guardada)",F.vacio,()=>{
     JUEGOS_OBJ.forEach(([nombre,juego])=>{
       test("todayTarget de todas las rutinas coincide con v36 ("+nombre+")",async app=>{
         const ref=REFERENCIA_OBJETIVOS_V36[nombre],r=await fotoObjetivos(app,juego),cambios=CAMBIOS_OBJETIVOS[nombre]||{};
         expect(r.hoy).toBe("2026-10-14");
-        expect(Object.keys(r.objetivos)).toEqual(Object.keys(ref.objetivos));
+        expect(Object.keys(r.objetivos).filter(c=>PASOS_NUEVOS.indexOf(c)<0)).toEqual(Object.keys(ref.objetivos));
+        expect(PASOS_NUEVOS.filter(c=>!(c in r.objetivos))).toEqual([]);
         /* que la comparacion no sea entre vacios */
         expect(Object.keys(ref.objetivos).filter(c=>ref.objetivos[c]&&!ref.objetivos[c].nuevo).length).toBeGreaterThan(10);
         Object.keys(ref.objetivos).forEach(c=>{const esperado=c in cambios?cambios[c]:ref.objetivos[c];

@@ -976,6 +976,14 @@ Decisiones:
   - **Restaurar una copia ya no borra lo apartado en el teléfono**: se queda, junto a lo que traiga ella.
   - **Una sesión apartada lleva sus vistos** (`checks`): viven en otra clave que se poda a los 14 días.
 
+### Criterio de entrenador (HU-93)
+
+  - **Equilibrio en las tres rutinas de Casa**, no solo en una: la OMS (2020) y las guías de caídas (2022) piden tres o
+    más días por semana. Va al acabar de calentar, antes del cansancio, y suma 2 minutos.
+  - **`press_frances`, `vuelos_posteriores_ligeros` y `caminata_granjero` ya cuentan en Progreso**: faltaban en `MUSC`.
+  - **Las metas de series son un norte, no un mínimo.** El efecto se nota desde unas 4 por semana; 10 o más es lo que se
+    recomienda para buscar el máximo.
+
 ### Publicar v47
 
 `VERSION` pasa a «v47 · más firme y accesible» y **`CACHE` sube a `mi-rutina-v35`**, porque cambia

@@ -2343,12 +2343,15 @@ salud_equilibrio:{name:"Casa — Equilibrio",group:"Casa",cls:"g",desc:"Movilida
     piernas_pared:"para bajar el ritmo antes de terminar",
     respiracion_diafragmatica:"para terminar en calma y seguir con el día"}},
 salud_fuerza_a:{name:"Casa — Fuerza A",group:"Casa",cls:"g",desc:"Piernas y empuje · mancuernas y banda",
-  list:["marcha_sitio", "gato_camello", "bisagra_cadera_pie", "circulos_brazos", "sentadilla_silla", "zancada_estatica", "flexiones_pared", "press_hombro_db", "abduccion_banda", "dead_bug", "flexor_cadera", "respiracion_diafragmatica"],
+  list:["marcha_sitio", "gato_camello", "bisagra_cadera_pie", "circulos_brazos", "equilibrio_unipodal", "sentadilla_silla", "zancada_estatica", "flexiones_pared", "press_hombro_db", "abduccion_banda", "dead_bug", "flexor_cadera", "respiracion_diafragmatica"],
   warm:["marcha_sitio", "gato_camello", "bisagra_cadera_pie", "circulos_brazos"],
   swaps:{"flexiones_pared": ["flexiones"], "sentadilla_silla": ["sentadilla_goblet"], "zancada_estatica": ["zancadas_db"]},
   harder:{"flexiones_pared": "flexiones", "sentadilla_silla": "sentadilla_goblet"},
   extras:["elevacion_pantorrilla", "pec_puerta"],
-  why:{sentadilla_silla:"para levantarte de la silla sin ayuda",
+  /* HU-93: equilibrio en las tres de Casa. La OMS (2020) y las guias de caidas
+     (2022) piden tres o mas dias por semana, y antes de cansarse */
+  why:{equilibrio_unipodal:"para sostenerte sobre una pierna, como al ponerte un zapato",
+    sentadilla_silla:"para levantarte de la silla sin ayuda",
     zancada_estatica:"para subir escaleras y agacharte a recoger algo",
     flexiones_pared:"para empujar una puerta pesada o mover un mueble",
     press_hombro_db:"para subir cosas a una repisa alta",
@@ -2357,12 +2360,13 @@ salud_fuerza_a:{name:"Casa — Fuerza A",group:"Casa",cls:"g",desc:"Piernas y em
     flexor_cadera:"para dar pasos largos después de un rato sentado",
     respiracion_diafragmatica:"para terminar en calma y seguir con el día"}},
 salud_fuerza_b:{name:"Casa — Fuerza B",group:"Casa",cls:"g",desc:"Espalda y cadera · banda y mancuernas",
-  list:["marcha_sitio", "gato_camello", "extension_toracica", "banda_pull_apart", "remo_banda", "peso_muerto_rumano_db", "puente_gluteo_banda", "remo_db", "elevaciones_laterales", "bird_dog", "trapecio_superior", "respiracion_diafragmatica"],
+  list:["marcha_sitio", "gato_camello", "extension_toracica", "banda_pull_apart", "equilibrio_unipodal", "remo_banda", "peso_muerto_rumano_db", "puente_gluteo_banda", "remo_db", "elevaciones_laterales", "bird_dog", "trapecio_superior", "respiracion_diafragmatica"],
   warm:["marcha_sitio", "gato_camello", "extension_toracica", "banda_pull_apart"],
   swaps:{"puente_gluteo_banda": ["hip_thrust_db"], "remo_banda": ["remo_inclinado"]},
   harder:{"remo_banda": "remo_inclinado"},
   extras:["extension_triceps_db", "chin_tuck"],
-  why:{remo_banda:"para tirar de una puerta o acercar algo pesado",
+  why:{equilibrio_unipodal:"para sostenerte sobre una pierna, como al ponerte un zapato",
+    remo_banda:"para tirar de una puerta o acercar algo pesado",
     peso_muerto_rumano_db:"para levantar una caja del suelo",
     puente_gluteo_banda:"para levantarte de la cama o de un sofá bajo",
     remo_db:"para levantar una bolsa pesada con un solo brazo",
@@ -8323,6 +8327,7 @@ const MUSC={press_banca_db:{pecho:1,triceps:.5,delt_anterior:.5},fondos_paralela
  press_hombro_db:{delt_anterior:1,delt_lateral:.5,triceps:.5},elevaciones_laterales:{delt_lateral:1},
  reverse_fly:{delt_posterior:1,espalda:.5},pec_deck_inverso:{delt_posterior:1,espalda:.5},
  extension_triceps_polea:{triceps:1},extension_triceps_db:{triceps:1},extension_triceps_sobrecabeza_polea:{triceps:1},
+ press_frances:{triceps:1},vuelos_posteriores_ligeros:{delt_posterior:1},caminata_granjero:{trapecio_cuello:.5},
  pullover_polea:{espalda:1},jalon_pecho:{espalda:1,biceps:.5},remo_maquina:{espalda:1,biceps:.5,delt_posterior:.5},
  remo_db:{espalda:1,biceps:.5,delt_posterior:.5},remo_polea:{espalda:1,biceps:.5,delt_posterior:.5},
  remo_invertido:{espalda:1,biceps:.5,delt_posterior:.5},remo_inclinado:{espalda:1,biceps:.5,delt_posterior:.5},
@@ -8339,8 +8344,9 @@ const MUSC={press_banca_db:{pecho:1,triceps:.5,delt_anterior:.5},fondos_paralela
 const MUSCNAME={pecho:"Pecho",espalda:"Espalda",delt_lateral:"Hombro lateral",delt_posterior:"Hombro posterior",
  delt_anterior:"Hombro frontal",triceps:"Tríceps",biceps:"Bíceps",cuadriceps:"Cuádriceps",
  isquios:"Isquios",gluteo:"Glúteo",gemelo:"Gemelo",aductores:"Aductores",trapecio_cuello:"Trapecio/cuello"};
-/* Series directas por semana. Los 10 de antes eran el minimo efectivo, no el
-   optimo: la banda con respaldo esta en 12-20 (Baz-Valle 2022). El frontal se
+/* Series por semana, contando media la que solo ayuda. Son un norte para buscar
+   el maximo crecimiento, no un minimo: el efecto se nota desde unas 4 (Pelland
+   2026) y 10 o mas es lo que recomienda ACSM 2026. El frontal se
    deja en 4 a proposito: los press ya le dan de sobra, y si la barra se pasa
    del objetivo eso es exactamente lo que hay que ver.
    Cuadriceps e isquios van por debajo de esa banda a proposito: con un solo
