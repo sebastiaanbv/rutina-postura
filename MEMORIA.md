@@ -6,16 +6,16 @@ Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo c
 ## En marcha: retomado el 22-dic-2026, 16:02 (Colombia)
 
 El dueño pausó a las 15:25 y pidió retomar. Ahora, tres frentes a la vez y no siete: con siete se agotó el límite de uso de 5 horas.
-En marcha: segunda revisión de la v47, HU-81 y HU-83/84. La sesión principal une la v48 en `sprint/v48` (ya lleva HU-82 y HU-80). Después, HU-85, HU-86 y HU-89.
+En marcha: publicación de la v47 (`S/pub47.txt`), HU-83/84, HU-85 y HU-86/87. La sesión principal une la v48 en `sprint/v48` (lleva v47, HU-80, HU-81, HU-82 y lo menor de la revisión). Después, HU-89.
 Tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` activa otra vez.
 Publicada: v46. Todo lo demás está subido en sus ramas:
 
 | Rama | Estado | Qué falta |
 |---|---|---|
-| `sprint/v47` 8680f5b | verde (1716) | la segunda revisión quedó a la mitad; luego publicar (PR 115) |
+| `sprint/v47` 0268560 | aprobada por las dos revisiones, en `desarrollo` (a07b1ab) | que termine de publicarse; luego `cierra47.sh`, hito 13 y tablero |
 | `hu/82-cuerpo` 02ae922 | terminada, verde (1729) | unir a la v48 |
 | `hu/80-ajustes` 8a90626 | verde en GitHub, unida en `sprint/v48` | nada |
-| `hu/81-progreso` b233c49 | a medias | terminar de adaptar las pruebas (`abreMas` en estancamiento) |
+| `hu/81-progreso` 9871570 | verde, unida en `sprint/v48` (dc145fd) | nada |
 | `hu/83-entrenar` 175b78e | a medias (83 y 84) | una prueba se queda colgada; adaptar las demás a «Más» |
 | `hu/85-biblioteca` 67ae04c | a medias | redactar el resto de `biblioteca.js` mirando cada figura |
 | `hu/86-rutinas` 3f41855 | a medias (86 y 87) | revisar `colocaEn`, pruebas, y que la sesión abierta sobreviva a insertar en medio |
