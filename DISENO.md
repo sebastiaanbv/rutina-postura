@@ -340,13 +340,15 @@ La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano u
 A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: caminar, bici, natación, baile, yoga u otra, sus minutos (de 5 a 300) y si costaba hablar, que es lo que la hace intensa. Lleva su propio punto y su tarjeta, «Fuera de la app», con «Quitar», que pregunta. **Una actividad no es una sesión**: el mes la cuenta aparte y no suma a la meta de la semana, la racha, la adherencia, las series ni los récords. Sin ninguna anotada, el Calendario es el de siempre.
 
 ### Progreso
-**Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), resumen del mes, sobrecarga, estancado, peso, medidas, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, constancia de 28 días, resumen del mes, récords, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
+**Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), tus ejercicios hechos, resumen del mes, sobrecarga, estancado, peso, medidas, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, constancia de 28 días, resumen del mes, récords, tus ejercicios hechos, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
 
 **La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, más los de las actividades anotadas, contra los 150 de actividad moderada que recomienda la OMS. Un minuto de actividad intensa cuenta por dos, y si hay actividades la tarjeta dice cuántos minutos son suyos; si no hay, dónde se anotan. La suma se hace en un solo sitio, `minutosSemana`. En **masa** esa misma cifra sale en Constancia («Actividad: 135 de 150 min esta semana»), y solo si hay actividades anotadas; en salud no se repite abajo. En el mapa de 12 semanas, un día con solo actividad va en turquesa; si también hubo rutina, manda la rutina. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión (solo si tiene duración), las de postura y cuello también suman solo minutos, y una sin duración (anotada a mano u olvidada abierta) no suma minutos.
 
 **Cada término técnico lleva una frase** de 12 palabras o menos bajo su título (`PROG_EXPLICA`): índice de fuerza, sobrecarga y estancado. En pantalla nunca se dice «radar», y el veredicto no manda a mirar algo que no se ve.
 
 **Los récords son los de verdad**: la lista y la cifra del mes cuentan solo los de nivel 2 (`prReales`, §12). **Un vacío va en su tarjeta** (`tarjetaVacia`), con una frase y un botón que lleva a llenarlo: la rutina de fuerza que toca («Empezar la de hoy», o «Empezar Pierna» si hoy es descanso, toca postura o ya se hizo) o «Poner tu semana». «Tu historial» y «Postura y cuello» no salen en cero. Las cifras para leer van con `fmtC` (coma decimal); los campos siguen con `fmtW`, porque un `input` numérico solo entiende el punto. El pesaje se acepta entre 30 y 250 kg.
+
+**Cada ejercicio hecho tiene su ficha** (HU-30). «Tus ejercicios hechos» los lista del más reciente al más antiguo: su última marca (la mejor serie de la última sesión), la mini curva (`spark`), el cambio en 8 semanas y cuándo fue. Salen 6 y «Ver los N» enseña el resto ahí mismo. Tocar una fila, también en «Récords recientes» y en «Estancado», abre la ficha en la hoja `#planov`: las cifras, la curva de siempre (`exChart`), el mejor peso por cada número de repeticiones **registrado** (nada estimado), hasta 10 sesiones, la nota fija y las molestias de 28 días. En **masa** van primero el peso máximo y el 1RM, siempre llamado «estimado», en ámbar porque son récords (§2); en **salud**, primero las veces, y el 1RM al final, sin destacar. Lo que solo se marca con el visto dice «N veces», sin curva; un calentamiento (`warmIds`) no lleva récords ni tabla. **Solo lee**: no cambia ni excluye nada, y el consejo de «Estancado» dice dónde se cambia un ejercicio.
 
 El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
@@ -450,14 +452,17 @@ otro aviso —el recordatorio— abre Inicio.
   planificador semanal y todas las celdas del calendario—, y el manejador global solo atendía a lo
   que llevara `role`. Se cerró: hoy solo queda fuera la figura de la fila de ejercicio, **a
   propósito**, porque sería un segundo tabulador para la misma acción que ya hace el cuerpo de la
-  fila.
+  fila. Las filas de Progreso que abren la ficha de un ejercicio (HU-30) siguen la misma regla, y la
+  ficha se cierra también con Escape; al cambiar la medida de su curva el foco sigue en el chip.
 - **Lector de pantalla**: el visto es `role="checkbox"` con `aria-checked`; los tres interruptores
   son `role="switch"` con `aria-checked`; el selector de métrica y las opciones del salto llevan
   `aria-pressed`, y el chip que las abre, `aria-expanded`; las tres
   hojas superpuestas son `role="dialog"` con `aria-modal` y `aria-labelledby`, y también la
   pantalla de primera vez, que además deja `inert` lo que tapa (sus opciones llevan
   `aria-pressed`), se lleva el foco a su título al abrirse y, tras «Empezar», lo devuelve a la
-  acción de la tarjeta de hoy; el progreso de la
+  acción de la tarjeta de hoy. La ficha de un ejercicio (HU-30) hace lo mismo: `inert` debajo, foco en
+  el título y, al cerrar, de vuelta a su fila; su tabla lleva `caption` y encabezados con `scope`, y
+  la fila que la abre, `aria-haspopup="dialog"`; el progreso de la
   rutina y el descanso son `aria-live`; los iconos decorativos van con `aria-hidden`.
 - **Avisos**: los mensajes no destructivos salen por el `toast()` propio, no por `alert()`. Los
   **9** `confirm()` que quedan son todos de quitar algo que no vuelve —borrar
@@ -621,7 +626,25 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 
 **La semana anterior, al empezar la nueva** (HU-29). Pendiente.
 
-**Ficha de cada ejercicio desde Progreso** (HU-30). Pendiente.
+**Ficha de cada ejercicio desde Progreso** (HU-30). La curva de un ejercicio solo se veía entrenándolo,
+y el consejo del radar llegó a remitir a «su ficha», que no existía. Ahora existe (§8, Progreso).
+  - **Sin pantalla ni clave nuevas.** La lista es un bloque más de `PROG_BLOQUES` y usa el `rp_logs`
+    del pintado; la ficha reutiliza la hoja `#planov` y lo lee una vez. Lo que se enseña se ordena por
+    fecha (`porFecha`): el orden guardado puede venir de una copia.
+  - **Lo que la app ya no tiene también sale.** Un ejercicio propio borrado conserva su nombre; un id
+    sin `EX` sale con el id legible (`nombreEj`). El id viaja en `data-ex`, nunca dentro de un
+    `onclick`: en una copia restaurada puede venir cualquier texto. Por lo mismo, los chips de la
+    curva toman el id de su propia tarjeta.
+  - **El consejo del radar** dice «cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su
+    serie», y la fila abre la ficha. No se añadió un botón para cambiarlo: la ficha es de consulta.
+  - **Un toque, una acción** (`sordo`): el segundo de uno doble no cierra la ficha recién abierta, ni
+    vuelve dos pantallas, ni abre la fila que aparece bajo el dedo con «Ver los N».
+  - **De paso**, dos cambios que también se ven en el guiado: las cifras de `exChart` van con coma
+    (`fmtC`, como el resto de lo que se lee) y, con el mismo peso, la mejor serie es la de más
+    repeticiones (`bestSet`): antes ganaba la primera, y «última» podía decir menos de lo hecho.
+  - El 1RM estimado de la ficha es `bestE1`: no cuentan las series por debajo del mínimo del rango. El
+    chip «Fuerza est.» de la curva (`exSeries`) sigue con su regla de siempre, solo series de 12
+    repeticiones o menos, así que las dos cifras pueden no coincidir. No se tocó: cambia el guiado.
 
 **La duración guardada es la real** (HU-34). Pendiente.
 
