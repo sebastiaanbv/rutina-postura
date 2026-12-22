@@ -1608,13 +1608,14 @@
       expect(app.w.filasDe(K).find(x=>x.id===TD).hecho).toBe(true);expect((app.leer("rp_session")||{}).adapt).toBe(undefined);});
 
     test("si se registra uno que se quitó, vuelve a la lista y no se agrega como de más",async app=>{
-      await enSesion(app);await pideAd(app,"Tengo menos tiempo",adapta([quitar(EP)]));accAd(app,0,"Aplicar");await cierraAdTexto(app);
+      await enSesion(app);const suya=()=>[app.leer("rp_rutinas"),app.leer("rp_extras"),app.w.puestosFijos(K).map(x=>x.id)],antes=suya();
+      await pideAd(app,"Tengo menos tiempo",adapta([quitar(EP)]));accAd(app,0,"Aplicar");await cierraAdTexto(app);
       expect(ejes(app)).not.toContain(EP);
       app.w.openAddEx(K);app.$("#addq").value=N(app,EP);app.w.addExList(K);expect(app.texto("#addList")).toContain("Nada con");
       app.w.closeSwap();await app.hasta(()=>!app.$("#swapov").classList.contains("show"),3000,"que se cierre la hoja");
       app.w.__iaFalsa.resp=dictado([S(EP,{peso_kg:40,reps:12})]);await dicta(app,"gemelos 40 por 12");
       expect(app.texto("#iaBody")).not.toContain("al guardar se agrega");libre(app);enIA(app,"Guardar").click();await cerrada(app);
-      expect(ejes(app)).toContain(EP);expect(app.w.sessLog(K)[EP]).toHaveLength(1);expect(app.w.puestosFijos(K).map(x=>x.id)).not.toContain(EP);});
+      expect(ejes(app)).toContain(EP);expect(app.w.sessLog(K)[EP]).toHaveLength(1);expect(suya()).toEqual(antes);});
 
     test("con el teléfono lleno no queda a medias; de otro día o con otra rutina en marcha, tampoco se aplica",async app=>{
       await enSesion(app);await pideAd(app,"No hay polea",adapta([cambiar(TS,TD),quitar(EP)]));

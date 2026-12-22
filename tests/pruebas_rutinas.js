@@ -385,6 +385,15 @@
       toca(app,app.$$("#routine .exsitio button").find(b=>txt(b)==="Mover"));await app.espera(30);expect(app.activa()).toBe("editor");expect(app.$("#editor .edops").closest(".ex").dataset.ex).toBe("press_frances");
       /* al volver a entrar, el porque ya no esta: se dijo una vez */
       app.w.openRoutine(E);expect(app.$("#routine .exsitio")).toBe(null);app.reiniciarMemoria();});
+    test.pintado("al agregar, la vista va hasta él aunque quede lejos; y un opcional que no está puesto no ofrece «Quitar»",async app=>{
+      siembra(app,{});app.w.openRoutine(E);const opc=()=>app.$$("#routine .ex.off"),chips=()=>opc().map(x=>x.querySelectorAll(".chip").length);expect(opc().length>1).toBe(true);expect(chips().some(Boolean)).toBe(false);
+      app.w.scrollTo(0,99999);await app.espera(60);
+      /* el desplazamiento suave no avanza en el arnes: se mira adonde se pidio ir */
+      const W=app.w,ir=W.scrollTo,a=[];W.scrollTo=function(o){if(o&&o.top!==undefined)a.push(o.top);return ir.apply(W,arguments);};
+      try{W.agregaYPinta(E,"press_frances");await app.hasta(()=>a.length,3000,"que vaya al agregado");app.quieto();await app.hasta(()=>!app.$("#routine.flip"),3000,"que acabe de deslizarse");}finally{W.scrollTo=ir;}
+      const f=app.$('#routine .ex[data-ex="press_frances"]'),r=f.getBoundingClientRect(),d=W.scrollY-a[0];expect([f.classList.contains("off"),a.length,r.top+d>=0,r.bottom+d<=W.innerHeight]).toEqual([false,1,true,true]);expect(chips().some(Boolean)).toBe(false);
+      /* desde el + de la lista no se mueve: se puede agregar otro */
+      app.w.scrollTo(0,99999);await app.espera(60);const id=opc()[0].dataset.ex,y=app.w.scrollY;app.w.agregaYPinta(E,id,true);await quieto(app);expect(app.w.scrollY<=y&&y-app.w.scrollY<200).toBe(true);app.reiniciarMemoria();});
     test("con agregados de antes mal puestos, la rutina ofrece ordenar: enseña el cambio, y nada se mueve hasta aceptarlo",async app=>{
       siembra(app,{rp_extras:{[E]:["pec_deck"]}});const l=puestos(app,E);app.w.openRoutine(E);expect(txt(app.$("#routine .ordena"))).toContain("iría mejor en otro sitio");
       toca(app,app.$("#routine .ordena button"));expect(app.$$("#planBody .ordl li.mov").map(x=>txt(x.querySelector("span")))).toEqual([app.ev("EX").pec_deck.name]);expect(app.$$("#planBody .ordl li")).toHaveLength(l.length);
