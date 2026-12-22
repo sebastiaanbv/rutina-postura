@@ -76,5 +76,7 @@ Encargo común de los agentes: `S/brief48.md` (reglas y contratos entre piezas).
 | v49 · sprint 18 (hito 19) | HU-85 biblioteca de 302 con animación (121), HU-86 rutinas propias y orden (122), HU-87 alternativas (123), HU-88 agregar en dos toques (124, después de 85 y 86) | agentes en `h85` y `h86` |
 | v50 · sprint 19 (hito 20) | HU-89 entrenador, HU-91 contarle lo hecho, HU-92 ajustes (125, 127, 128), HU-90 crear rutinas (126, después), HU-93 criterio (129), HU-94 optimizar (130, al final) | agentes en `h89` y en la investigación (`S/criterio.md`, `S/criterio_casos.md`) |
 
+HU-93, primera parte en `hu/93-criterio` (612b4d8): equilibrio en las tres rutinas de Casa y dos ejercicios que no sumaban en Progreso. Quedan tres pruebas en rojo a propósito («pendientes con la sesión de v35»): el paso guardado es un índice y se descoloca al insertar en medio. Lo arregla HU-86 (avisado); unir HU-93 después. `S/criterio.md` y `S/criterio_casos.md` están listos para HU-89 y HU-90; los pesos los decide la app, no la IA.
+
 Fuentes: animaciones en `/home/user/bryllim/workout-guide` (clon público, CC BY-SA 4.0); anatomía de `react-native-body-highlighter` 3.2.0 (npm, MIT) en `S/anat`.
 Al cerrar cada versión: unir, suite en GitHub, revisión independiente del cambio completo, publicar, tablero y aviso.
