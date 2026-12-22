@@ -226,6 +226,17 @@
 
   escenario("Crear · rehacer una que ya tiene (HU-90)",F.dueno,()=>{
     const CORTA=()=>todos(ej("caminadora",{segundos:180}),"elevaciones_laterales","press_hombro_db","press_banca_db",ej("fondos_paralelas",{series:2}),"extension_triceps_db");
+    test("los descansos que cambian se ven con el de antes, también si es lo único; y calentar dice cuánto",async app=>{
+      await listo(app);const l=lista(app,"gym_empuje"),d=id=>app.w.dose("gym_empuje",id,true).rest,con=o=>l.map(x=>ej(x,o[x]?{descanso_s:o[x]}:{})),antes=rp();
+      expect([d("press_banca_db"),d("elevaciones_laterales")]).toEqual([120,60]);
+      expect(await prueba(app,rehace("gym_empuje",con({press_banca_db:180,elevaciones_laterales:45})))).toBe("");
+      /* a la vista, no en un pliegue */
+      const t=app.$$("#entLog .entcard").pop().querySelector(".crej").textContent.replace(/\s+/g," ");
+      expect(t).toMatch(/Press de pecho con mancuernas, descanso ?2 min 3 min/);expect(t).toMatch(/Elevaciones laterales, descanso ?1 min 45 s/);expect(t).toMatch(/Dura ?\d+ min \d+ min/);
+      await aplica(app);expect([d("press_banca_db"),d("elevaciones_laterales")]).toEqual([180,45]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);
+      expect(await prueba(app,rehace("gym_empuje",con({press_banca_db:120})))).toContain("queda igual que ahora: ni ejercicios, ni series, ni descansos");
+      expect(await prueba(app,rutina("Completa",CUERPO(),{a_proposito:true}))).toBe("");expect(tarjeta(app)).toContain("Calentar: Caminadora (3 min)");});
+
     test("«hazla de 40 minutos»: dice cuánto dura antes y después, qué sale y qué entra, conserva su orden y las demás no cambian",async app=>{
       await listo(app);const antes=rp(),M0=app.w.estMinutes("gym_empuje",null),l0=lista(app,"gym_empuje"),otra=JSON.stringify(lista(app,"gym_tiron"));
       /* recorta de mas y deja musculos por debajo de su meta: vuelve una vez */

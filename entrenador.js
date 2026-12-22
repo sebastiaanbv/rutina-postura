@@ -1343,13 +1343,13 @@ const crNo=(c,l)=>[l.some(r=>r.minutos!=null&&!crBien(r.minutos))?"la app arma s
   Array.isArray(c.aparatos)&&c.aparatos.some(q=>!EQ[q])?"aparatos: "+Object.keys(EQ).join(", "):"",crMalTexto(l.map(r=>String(r.nombre||"")))].filter(Boolean);
 
 /* ---- enseñar ---- */
-const crSeg=s=>s>=60&&s%30===0?fmtC(s/60)+" min":s+" s",crLista=l=>l.length>1?l.slice(0,-1).join(", ")+" y "+l[l.length-1]:l.join("");
+const crSeg=s=>s>=60&&s%30===0?fmtC(s/60)+" min":s+" s",crDesc=s=>s?crSeg(s):"sin descanso",crLista=l=>l.length>1?l.slice(0,-1).join(", ")+" y "+l[l.length-1]:l.join("");
 function crCuanto(id,d){const e=EX[id],s=d.sets||1,l=/side$/.test(e.type)?" por lado":"";
   return crPorTiempo(id)?(s>1?s+" × ":"")+crSeg(d.holdSec)+l:s+" × "+d.reps+l;}
 /* los ejercicios de k, con el calentamiento en una linea */
-function crFilas(k){const l=puestosFijos(k),w=l.filter(x=>x.w);return (w.length?[["Calentar: "+crLista(w.map(x=>sinParentesis(x.id))),"",""]]:[]).concat(l.filter(x=>!x.w).map(x=>[sinParentesis(x.id),"",crCuanto(x.id,dose(k,x.id,true))]));}
+function crFilas(k){const l=puestosFijos(k),w=l.filter(x=>x.w);return (w.length?[["Calentar: "+crLista(w.map(x=>sinParentesis(x.id)+" ("+crCuanto(x.id,dose(k,x.id,true))+")")),"",""]]:[]).concat(l.filter(x=>!x.w).map(x=>[sinParentesis(x.id),"",crCuanto(x.id,dose(k,x.id,true))]));}
 /* lo que no cabe a la vista: cuanto se descansa y con que se cambia si esta ocupado */
-const crMas=k=>({t:"Descansos y alternativas",l:puestosFijos(k).filter(x=>!x.w).map(x=>{const a=altDe(k,x.id).filter(y=>!noHaces()[y]).slice(0,3),d=dose(k,x.id,true);return [sinParentesis(x.id)+(a.length?", o "+a.map(sinParentesis).join(", o "):""),"",d.rest?crSeg(d.rest):"sin descanso"];})});
+const crMas=k=>({t:"Descansos y alternativas",l:puestosFijos(k).filter(x=>!x.w).map(x=>{const a=altDe(k,x.id).filter(y=>!noHaces()[y]).slice(0,3),d=dose(k,x.id,true);return [sinParentesis(x.id)+(a.length?", o "+a.map(sinParentesis).join(", o "):""),"",crDesc(d.rest)];})});
 /* con cuales se turna cada uno */
 const crTurnos=k=>Object.fromEntries(puestosFijos(k).map(x=>[x.id,altDe(k,x.id).map(sinParentesis).join(", o ")]));
 const crDias=(p,q)=>[0,1,2,3,4,5,6].filter(i=>(p[i]||null)!==(q[i]||null)).map(i=>[mayus(DOWLONG[i]),entPlanTxt(p[i]),entPlanTxt(q[i])]);
@@ -1436,12 +1436,13 @@ Object.assign(ENT_TIPOS,{
   rehacer_rutina:crTipo("Cambia de una vez una rutina que ya tiene: más corta, sin un aparato, con otro enfoque. Conserva lo que sirva.",{rutina:ENT_RUT,minutos:CR_MINUTOS,aparatos:CR_APARATOS,lista:CR_LISTA,nuevos:CR_NUEVOS,primero:CR_PRIMERO,a_proposito:CR_ADREDE},
     c=>{const k=c.rutina,m=crNo(c,[c]),s=loadSess();if(!entHayR(k))return {e:[entSinR]};
       if(s&&s.key===k&&sessStats(k,s.date).exDone)m.push("la tiene a medias: que la termine antes, o usa adaptar_hoy para lo de hoy");if(m.length)return {e:m};
-      const a={ids:puestosFijos(k).map(x=>x.id),su:crSuma(k),M:crMin(k),d:{},s0:crSemana0(),q:{ap:c.aparatos}};a.ids.forEach(id=>{a.d[id]=crCuanto(id,dose(k,id,true));});a.o=JSON.stringify(a.ids);a.al=crTurnos(k);
+      const a={ids:puestosFijos(k).map(x=>x.id),su:crSuma(k),M:crMin(k),d:{},r:{},s0:crSemana0(),q:{ap:c.aparatos}};a.ids.forEach(id=>{const d=dose(k,id,true);a.d[id]=crCuanto(id,d);a.r[id]=d.rest||0;});a.o=JSON.stringify(a.ids);a.al=crTurnos(k);
       return Object.assign(a,crArma(c,Array.isArray(c.nuevos)?c.nuevos:[],c.z,k,a.q));},
     (c,a)=>{const k=a.k,r=crMira(k,c,a.q,c.z,a),ids=puestosFijos(k).map(x=>x.id),en=ids.filter(id=>a.ids.indexOf(id)<0),sa=a.ids.filter(id=>ids.indexOf(id)<0),
-        se=ids.filter(id=>a.d[id]&&a.d[id]!==crCuanto(id,dose(k,id,true))).map(id=>[sinParentesis(id),a.d[id],crCuanto(id,dose(k,id,true))]);
+        se=[].concat(...ids.filter(id=>a.d[id]).map(id=>{const d=dose(k,id,true),q=crCuanto(id,d),s=d.rest||0;
+          return [a.d[id]!==q?[sinParentesis(id),a.d[id],q]:0,a.r[id]!==s?[sinParentesis(id)+", descanso",crDesc(a.r[id]),crDesc(s)]:0].filter(Boolean);}));
       const al=crTurnos(k),tu=ids.filter(id=>a.ids.indexOf(id)>=0&&al[id]!==a.al[id]).map(id=>[sinParentesis(id)+", o "+al[id],"",""]);
-      if(!en.length&&!sa.length&&!se.length&&!tu.length&&a.o===JSON.stringify(ids))r.e.push("queda igual que ahora: ni ejercicios, ni series, ni orden, ni alternativas"+((c.lista||[]).some(x=>x&&(x.alternativas||[]).length)?", porque las que mandaste ya las tiene. Para que otro ocupe el puesto, cambiar_ejercicio":". Manda la lista con lo que tiene que cambiar"));
+      if(!en.length&&!sa.length&&!se.length&&!tu.length&&a.o===JSON.stringify(ids))r.e.push("queda igual que ahora: ni ejercicios, ni series, ni descansos, ni orden, ni alternativas"+((c.lista||[]).some(x=>x&&(x.alternativas||[]).length)?", porque las que mandaste ya las tiene. Para que otro ocupe el puesto, cambiar_ejercicio":". Manda la lista con lo que tiene que cambiar"));
       return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0)),co:r.co,t:"Rehacer "+entRut(k),l:[],
         ej:[["Dura",a.M+" min",r.M+" min"],sa.length?["Sale: "+crLista(sa.map(sinParentesis)),"",""]:0,en.length?["Entra: "+crLista(en.map(sinParentesis)),"",""]:0].filter(Boolean).concat(se,tu.length?[["Para turnarse:","",""]].concat(tu):[]),
         n:["Para siempre. Lo que ya registraste se queda.",crBaja(a.s0)].filter(Boolean),det:[{t:"Cómo queda",l:crFilas(k)},crMas(k)]};})});
