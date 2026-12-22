@@ -117,4 +117,89 @@
       const una=mapa(app,["b","g",""]).querySelector(".heat").getAttribute("aria-label");expect(una).toContain("2 días");
       expect(/fuerza y postura/.test(app.$("#progBody .heat").nextElementSibling.textContent)).toBe(cel.some(c=>c.t==="b"));});
   });
+
+  /* ---- las hojas y el foco ---- */
+  const HOJAS=["planov","swapov","finov","iaov"],hojaDe=app=>(app.$(".hoja.show")||{}).id||null,
+    listo=app=>app.ev("sordoT=hojaT=-Infinity"),foco=app=>app.doc.activeElement,
+    tecla=(app,k,o)=>foco(app).dispatchEvent(new app.w.KeyboardEvent("keydown",Object.assign({key:k,bubbles:true,cancelable:true},o))),
+    cerrada=(app,id)=>app.hasta(()=>!app.$("#"+id).classList.contains("show"),3000,"que se cierre #"+id),
+    dice=el=>el.id||el.className||el.tagName;
+  /* toca un control como con el teclado: con el foco puesto en el */
+  const pulsa=(app,el)=>{if(!el)throw new Error("no esta el control");el.focus({preventScroll:true});listo(app);el.click();listo(app);};
+  const inerte=app=>({app:app.$(".app").inert,nav:app.$("#nav").inert,hojas:HOJAS.filter(i=>!app.$("#"+i).inert)});
+  const recoge=app=>{HOJAS.forEach(i=>app.$("#"+i).classList.remove("show","sale"));app.w.fondoHojas();app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"home");};
+  /* las aperturas de verdad: donde, y con que se abre */
+  const ABRE={
+    "la hoja del plan":[app=>tab(app,"home"),app=>app.$("#weekCard .day"),"planov"],
+    "cambiar un ejercicio":[app=>app.w.openRoutine(K),app=>app.$$("#routine .ex .chip").find(c=>/Cambiar/.test(c.textContent)),"swapov"],
+    "agregar un ejercicio":[app=>app.w.openRoutine(K),app=>app.$("#routine .addexbtn"),"swapov"],
+    "finalizar":[app=>{app.w.openRoutine(K);app.w.toggleCheck(E,0);},app=>app.$('#routine [onclick="openFinish()"]'),"finov"],
+    "registrar en el calendario":[app=>tab(app,"history"),app=>app.$('#histBody [onclick^="openCalLog"]'),"planov"],
+    "lo que queda":[app=>{app.w.openRoutine(K);app.w.startRoutine(E);},app=>app.$("#guided .gcount"),"planov"],
+    "la ficha":[app=>tab(app,"progress"),app=>app.$("#ejHechos .prrow"),"planov"]};
+
+  escenario("Accesibilidad · las hojas se quedan el foco (HU-59)",F.dueno,()=>{
+    Object.keys(ABRE).forEach(q=>test(q+": el foco entra en el título, lo de debajo no se alcanza y al cerrar vuelve a donde estaba",async app=>{
+      const [va,con,id]=ABRE[q];
+      try{for(const cierra of ["Escape","la X"]){
+        app.reiniciarMemoria();app.sembrar(F.dueno);va(app);await app.espera(30);
+        const b=con(app),k=b.getAttribute("onclick");pulsa(app,b);await app.espera(30);listo(app);
+        expect(hojaDe(app)).toBe(id);const h=app.$("#"+id);
+        expect(foco(app)===h.querySelector(".ovhead .t")).toBe(true);
+        expect(inerte(app)).toEqual({app:true,nav:true,hojas:[id]});
+        if(cierra==="Escape")tecla(app,"Escape");else h.querySelector(".ovhead .x").click();
+        await cerrada(app,id);await app.espera(60);
+        expect(inerte(app)).toEqual({app:false,nav:false,hojas:[]});
+        expect([cierra,foco(app).getAttribute("onclick"),visible(app,foco(app))]).toEqual([cierra,k,true]);listo(app);}}
+      finally{recoge(app);}}));
+    test("Escape cierra una sola hoja, la de encima, también si se repite; y sin hojas no hace nada",async app=>{
+      const H=app.w.history,atras=H.back;let n=0;
+      try{app.w.openRoutine(K);pulsa(app,app.$("#routine .addexbtn"));await app.espera(30);
+        const f=app.$('#swapBody [onclick*="openFicha"]');pulsa(app,f);await app.espera(30);listo(app);
+        expect([hojaDe(app),inerte(app).hojas]).toEqual(["planov",["planov"]]);
+        H.back=function(){n++;return atras.apply(H,arguments);};
+        tecla(app,"Escape");tecla(app,"Escape");tecla(app,"Escape",{repeat:true});await cerrada(app,"planov");await app.espera(60);
+        expect([n,hojaDe(app),inerte(app).hojas]).toEqual([1,"swapov",["swapov"]]);expect(foco(app)===f).toBe(true);
+        listo(app);tecla(app,"Escape");await cerrada(app,"swapov");await app.espera(60);
+        expect([n,app.activa()]).toEqual([2,"routine"]);
+        listo(app);tecla(app,"Escape");await app.espera(80);expect([n,app.activa()]).toEqual([2,"routine"]);}
+      finally{H.back=atras;recoge(app);}});
+    test("lo que se repinta dentro de una hoja no manda el foco al principio de la página",async app=>{
+      const mal=[];
+      try{app.w.openRoutine(K);pulsa(app,app.$$("#routine .ex .chip").find(c=>/Cambiar/.test(c.textContent)));await app.espera(30);
+        const o=app.$('#swapBody [onclick*="pideCambio"]');pulsa(app,o);await app.espera(30);
+        if(!app.$("#swapov").contains(foco(app)))mal.push("hoy o siempre: "+dice(foco(app)));
+        app.w.closeSwap();await cerrada(app,"swapov");tab(app,"history");
+        pulsa(app,app.$('#histBody [onclick^="openActLog"]'));await app.espera(30);
+        const ks=app.$$("#planBody button").map(b=>b.getAttribute("onclick")).filter(k=>/actElige/.test(k||"")).slice(0,6);expect(ks.length>1).toBe(true);
+        for(const k of ks){pulsa(app,app.$$("#planBody button").find(x=>x.getAttribute("onclick")===k));await app.espera(30);
+          if(foco(app).getAttribute("onclick")!==k)mal.push(k+": "+dice(foco(app)));}
+        app.w.closePlan();await cerrada(app,"planov");expect(mal).toEqual([]);}
+      finally{recoge(app);}});
+  });
+
+  escenario("Accesibilidad · pantallas con título y encabezados (HU-59)",F.dueno,()=>{
+    test("cada pestaña pone su título en la ventana y lleva el foco a su encabezado",async app=>{
+      for(const [v,n] of [["history","Calendario"],["progress","Progreso"],["settings","Ajustes"],["home",""]]){
+        const t=app.$('#nav .tab[data-v="'+v+'"]');t.focus();listo(app);t.click();await app.espera(30);
+        expect([v,app.doc.title]).toEqual([v,(n?n+" · ":"")+"Mi Rutina"]);
+        const f=foco(app);expect([v,f.tagName,app.$("#"+v).contains(f),f.textContent.trim()]).toEqual([v,"H1",true,n||"Mi Rutina"]);
+        expect(app.w.scrollY).toBe(0);
+        /* la misma pestaña otra vez no se lleva el foco */
+        t.focus();t.click();await app.espera(30);expect(foco(app)===t).toBe(true);}});
+    test("la rutina, el guiado y el final también: el foco nunca se queda en una pantalla que ya no se ve",async app=>{
+      const ok=(q,t)=>{const f=foco(app);expect([q,app.$(".view.active").contains(f),visible(app,f)]).toEqual([q,true,true]);if(t)expect(app.doc.title).toContain(t);};
+      try{tab(app,"home");pulsa(app,app.$("#routines .rcard"));await app.espera(30);ok("rutina",app.$("#routine h1").textContent);
+        expect(foco(app)===app.$("#routine h1")).toBe(true);
+        app.w.startRoutine();await app.espera(30);ok("guiado");expect(foco(app).tagName).toBe("H1");
+        app.w.finish();await app.espera(30);tab(app,"home");await app.espera(30);ok("inicio","Mi Rutina");}
+      finally{recoge(app);}});
+    test("en cada pantalla y cada hoja hay un encabezado y las secciones lo son; los iconos de la barra no se leen",async app=>{
+      const mal=[];
+      await pantallas(app,(n,raiz)=>{if(raiz.id==="nav"){raiz.querySelectorAll("svg").forEach(s=>{if(s.getAttribute("aria-hidden")!=="true")mal.push("icono de la barra");});return;}
+        const hs=[...raiz.querySelectorAll("h1,h2,h3")].filter(h=>visible(app,h)),uno=hs.filter(h=>h.tagName==="H1").length;
+        if(!hs.length||uno>1)mal.push(n+": "+uno+" h1 y "+hs.length+" en total");
+        raiz.querySelectorAll(".grouptitle,.blockt,.wkhead .t,.ovhead .t").forEach(x=>{if(!x.matches("h1,h2,h3")&&!x.querySelector("h2,h3"))mal.push(n+": «"+x.textContent.trim().slice(0,30)+"» no es un encabezado");});});
+      expect(mal).toEqual([]);});
+  });
 })();
