@@ -6,7 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v41 · Lo que no haces y el botón fijo | **en revisión, va detrás de la v40** | «Cómo se hace» → «No volver a proponer» · Ajustes · Modo guiado |
+| v41 · Lo que no haces y el botón fijo | **aprobada y probada, sale detrás de la v40** | «Cómo se hace» → «No volver a proponer» · Ajustes · Modo guiado |
 | v40 · El gimnasio real | **lista, espera tu decisión** | Modo guiado, debajo de «Registrar serie» |
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
