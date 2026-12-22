@@ -1698,21 +1698,26 @@
       expect(anotadas(app)).toEqual(["20x10","22.5x9"]);
       app.w.clearTimer();app.reiniciarMemoria();});
     test("un toque doble en «Lo que queda» no cae en la pantalla nueva, ni tras «Saltar descanso» o «Saltar ejercicio»",async app=>{
-      abre(app);const otro=app.w.pendientes(K).find(id=>id!==PB&&app.ev("EX."+id+".load")===true);
+      /* lo que calla aqui es pintadoT: el boton fijo tiene ademas su guarda de
+         700 ms (barraT, HU-25), que dejaba pasar esta prueba sin pintadoT. Se
+         toca cuando la suya ya se acabo, o un control que no es el fijo */
+      abre(app);app.calma();const otro=app.w.pendientes(K).find(id=>id!==PB&&app.ev("EX."+id+".load")===true);
+      const mas=()=>app.$('#guided .sq[onclick="adjR(1)"]'),reps=()=>app.ev("curReps");
       app.$("#guided .gcount").click();
       app.$$("#planov .planopt").find(f=>f.getAttribute("onclick").indexOf(otro)>=0).click();
       await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");
       expect(app.ev("steps[stepi].id")).toBe(otro);
-      app.$("#guided .gbtn.go").click();
-      expect(app.ev("sessionLog")[otro]||[]).toHaveLength(0);
+      const r0=reps();mas().click();app.$("#guided .gbtn.go").click();
+      expect([reps(),(app.ev("sessionLog")[otro]||[]).length]).toEqual([r0,0]);
       /* pasado el tiempo de la guarda (700 ms en el boton fijo, HU-25), el toque cuenta */
       await app.espera(750);app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(750);
-      app.$('#guided .gbtn.rest').click();app.$("#guided .gbtn.go").click();
-      expect(app.ev("sessionLog")[otro]).toHaveLength(1);
-      await app.espera(350);
-      const sk=app.$("#guided .skip");if(sk){const id=app.ev("steps[stepi].id");sk.click();app.$("#guided .gbtn.go").click();
-        expect((app.ev("sessionLog")[app.ev("steps[stepi].id")]||[]).length).toBe(0);expect(app.ev("steps[stepi].id")).not.toBe(id);}
+      app.$('#guided .gbtn.rest').click();const r=reps();mas().click();app.$("#guided .gbtn.go").click();
+      expect([reps(),app.ev("sessionLog")[otro].length]).toEqual([r,1]);
+      await app.espera(1300);mas().click();expect(reps()).toBe(r+1);
+      const id=app.ev("steps[stepi].id");app.$("#guided .skip").click();
+      const sig=app.ev("steps[stepi].id");expect(sig).not.toBe(id);
+      app.$("#guided .gbtn").click();expect([app.ev("steps[stepi].id"),(app.ev("sessionLog")[sig]||[]).length,app.ev("tId")]).toEqual([sig,0,null]);
       app.w.clearTimer();app.reiniciarMemoria();});
     test("«Continuar» vuelve al mismo ejercicio y serie aunque cambien las series de otro ejercicio (y lee las sesiones que solo traen el índice)",async app=>{
       abre(app);await registra(app,20,10);

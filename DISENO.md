@@ -750,6 +750,10 @@ al seguir desplazando.
   - **Lo dictado de un excluido se ve ese día aunque se vuelva a incluir**: en la rutina («solo hoy»), en el
     guiado y en la hoja de fin. No se agrega a la rutina: mañana no está.
 
+**La prueba del toque doble en «Lo que queda» falla si se quita la guarda.** Solo tocaba el botón fijo, que tiene
+además la suya de 700 ms, y pasaba igual sin `pintadoT`. Ahora toca también el + de las repeticiones y, tras «Saltar
+ejercicio», espera a que la del botón se acabe.
+
 ### Cerrado en v45
 
 **Por qué está en tu rutina** (HU-35). El razonamiento del programa solo estaba en los comentarios del
