@@ -9687,14 +9687,13 @@ function abreFicha(id){return ' role="button" tabindex="0" aria-haspopup="dialog
 function porFecha(l){return (Array.isArray(l)?l:[]).filter(r=>r&&FECHA.test(r.date)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);}
 function conSeries(l){return l.filter(r=>r.sets&&r.sets.length);}
 const EJ_CORTA=6;let ejTodos=false,ejQ="",ejZ=null;   /* «Ver los N», lo buscado y la zona; no se guardan */
-const sinTildes=t=>String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 function ejLista(logs){const l=Object.keys(logs).map(id=>({id:id,l:porFecha(logs[id])})).filter(x=>x.l.length);
   l.forEach(x=>{x.u=x.l[x.l.length-1];x.n=nombreEj(x.id);x.z=zonaFuerza(x.id)||"";});
   return l.sort((a,b)=>a.u.date<b.u.date?1:a.u.date>b.u.date?-1:(b.u.t||0)-(a.u.t||0)||a.n.localeCompare(b.n,"es"));}
 const zonaNom=z=>z?FUERZA_ZONAS[z][0]:"Otros";
 /* las filas, con el filtro puesto. Buscando o por zona salen todas las que hay */
-function ejFilas(l,logs){const q=sinTildes(ejQ.trim()),fil=q||ejZ!=null,
-    v=fil?l.filter(x=>(ejZ==null||x.z===ejZ)&&sinTildes(x.n).indexOf(q)>=0):l;
+function ejFilas(l,logs){const q=iaLlano(ejQ.trim()),fil=q||ejZ!=null,
+    v=fil?l.filter(x=>(ejZ==null||x.z===ejZ)&&iaLlano(x.n).indexOf(q)>=0):l;
   if(!v.length)return '<div class="exempty">Ninguno'+(q?' con «'+esc(ejQ.trim())+'»':'')+(ejZ!=null?' en '+zonaNom(ejZ):'')+'.</div>';
   return v.slice(0,fil||ejTodos?v.length:EJ_CORTA).map(x=>{const s=marcasDe(x.l),d=cambio8(s);
       return filaEj(x.id,logs,'<b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets),x.id,true):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
