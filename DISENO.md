@@ -566,8 +566,8 @@ otro aviso —el recordatorio— abre Inicio.
   - **Lo que acompaña al texto se mide en `em`**: el anillo de la cabecera, la columna de nombres
     de las series por músculo, el campo de una serie. Con la letra de serie miden los mismos px.
   - **El nombre de un ejercicio no se recorta nunca**: se parte con guion (`hyphens:auto`) si una
-    palabra no cabe. «…» solo donde el diseño lo decide —el riel de la semana, con el nombre
-    entero a un toque, y el título de una hoja—.
+    palabra no cabe, y también el de la rutina en el riel de la semana. «…» solo donde el diseño
+    lo decide: el título de una hoja.
   - **Cuando el texto no cabe, la pieza cambia de forma, no encoge la letra.** Son consultas de
     contenedor en `em` del propio bloque, que miden a la vez el ancho y el tamaño de letra:
     - **Riel de la semana** (por debajo de 19 em): cada día muestra el icono de su rutina en vez
@@ -727,6 +727,15 @@ por fuera; por dentro, una serie nula o un `rp_rem` sin horas dejaban Ajustes o 
     a los `SERIE_MS` de siempre, que es lo que nota quien va deprisa.
   - **Al borrar una serie, el paso vuelve a la primera que falta**, con el peso y las repeticiones que había puestas.
     Desde la última, anotar otra cerraba el ejercicio con una de menos. «Deshacer» devuelve también el paso.
+
+**Lo que se corta, se pisa o se calla.**
+  - **El riel de la semana parte el nombre con guion** en vez de cortarlo: «Descanso» no cabe en una línea ni a
+    412 px, y «Fuerza A» y «Fuerza B» se leían igual. La columna gana una línea solo cuando hace falta.
+  - **En la curva, el mínimo del eje y la última fecha tienen 4 px más entre sí**: van en la misma esquina.
+  - **«Fuerza est.» no pinta un cero cuando no puede estimar.** La regla sigue igual (series con peso de 12
+    repeticiones o menos), pero la sesión que no la cumple se queda fuera de la curva y debajo se dice cuántas son.
+    Antes bajaba a 0 kg, como si se hubiera perdido la fuerza. La mini curva, sin dos sesiones que estimar, usa el peso.
+  - **«1 rep», también en la curva, su récord y lo dictado.** `fmtSet` ya lo decía bien.
 
 ### Cerrado en v45
 

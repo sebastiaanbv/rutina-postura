@@ -738,11 +738,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .day{flex:1;min-width:0;border-radius:var(--r-sm);padding:9px 2px;text-align:center;cursor:pointer}
   .day .d{font-size:var(--t-xs);font-weight:var(--w-bold);color:var(--mut)}
   .day .tag{font-size:var(--t-2xs);font-weight:var(--w-semi);margin-top:4px;color:var(--mut);
-    line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    line-height:1.1;overflow:hidden;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
   /* Cada dia lleva el nombre y el icono de su rutina, y se ve uno de los dos.
      Siete columnas a 320 px con la letra al 130 % dejaban "Em…", "De…": con
      el riel por debajo de 19 em de su letra, la columna no da ni para cuatro
-     letras y el icono de la rutina dice mas. Con la letra de serie no salta. */
+     letras y el icono de la rutina dice mas. Con la letra de serie no salta:
+     el nombre que no cabe en una linea ("Descanso" no cabe ni a 412 px) se parte */
   .day .tag .ic{display:none}
   @container (max-width:19em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px}}
   /* el dia de hoy se marca con el tinte del riel (.week .day.on), no tambien
@@ -4125,7 +4126,9 @@ function exSeries(id,metric,LOGS){const e=EX[id]||{},u=e.unit||"kg";
   let unit=u;const out=[];
   recs.forEach(r=>{let v=0;
     if(metric==="vol"){r.sets.forEach(s=>{v+=(s.w||0)*(s.reps||0);});unit="kg";}
-    else if(metric==="e1rm"){r.sets.forEach(s=>{if((s.w||0)>0&&(s.reps||0)<=12){const x=e1rm(s.w,s.reps);if(x>v)v=x;}});v=Math.round(v*10)/10;unit=u;}
+    else if(metric==="e1rm"){r.sets.forEach(s=>{if((s.w||0)>0&&(s.reps||0)<=12){const x=e1rm(s.w,s.reps);if(x>v)v=x;}});
+      /* con mas de 12 repeticiones o sin peso no hay estimacion: no es un 0. exChart dice cuantas faltan */
+      if(!v)return;v=Math.round(v*10)/10;}
     else if(metric==="reps"){r.sets.forEach(s=>{if((s.reps||0)>v)v=s.reps;});unit="reps";}
     else{const b=bestSet(r.sets);v=b?(b.w||0):0;unit=u;}
     out.push({date:r.date,v:v});});
@@ -4144,12 +4147,13 @@ function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
   const s=exSeries(id,metric,LOGS),vals=s.data.map(d=>d.v);
   const best=Math.max.apply(null,vals),last=vals[vals.length-1],first=vals[0];
   const delta=Math.round((last-first)*10)/10;
-  const bs=bestSet(recs[recs.length-1].sets);
+  const bs=bestSet(recs[recs.length-1].sets),sinDato=recs.length-vals.length;
   const chips=loaded?`<div class="mchips">`+METRICS.map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
   return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vals.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${fmtC(Math.abs(delta))}</span>`:""}</div>
-    <div class="cs">Récord ${fmtC(best)} ${s.unit}${(bs&&loaded)?" · última "+(bs.w>0?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
+    <div class="cs">${vals.length?`Récord ${fmtC(best)} ${s.unit==="reps"?plural(best,"rep","reps"):s.unit}`:"Sin estimar"}${(bs&&loaded)?" · última "+(bs.w>0?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
     ${chips}
-    ${vals.length>1?chart(s.data,s.unit,{fmt:fmtC}):'<div class="exempty">Registra otra sesión y aparecerá la curva.</div>'}</div>`;}
+    ${vals.length>1?chart(s.data,s.unit,{fmt:fmtC}):vals.length?'<div class="exempty">Registra otra sesión y aparecerá la curva.</div>':""}
+    ${sinDato?`<div class="exempty">${vals.length?sinDato+" "+plural(sinDato,"sesión no sale","sesiones no salen"):"Ninguna sesión sale"} aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.</div>`:""}</div>`;}
 function setMetric(id,m){prefSet("chartMetric",m);
   /* al repintar, el foco sigue en el chip marcado de su curva (HU-30). Un id sin
      EX tambien se repinta: la ficha enseña los que ya no estan en la app */
@@ -4160,7 +4164,9 @@ function setMetric(id,m){prefSet("chartMetric",m);
   const g=$("gchart");if(g&&g.classList.contains("show"))g.innerHTML=exChart(id,null);}
 /* mini curva para el flujo guiado y la lista de Progreso. LOGS: rp_logs ya
    leido, como en exChart */
-function spark(id,LOGS){const m=exMetric(id,LOGS),s=exSeries(id,m,LOGS),v=s.data.slice(-8).map(d=>d.v);
+function spark(id,LOGS){const m=exMetric(id,LOGS),de=m=>exSeries(id,m,LOGS).data.slice(-8).map(d=>d.v);let v=de(m);
+  /* sin dos sesiones que estimar, la del peso: no lleva cifras ni nombre */
+  if(v.length<2&&m==="e1rm")v=de("w");
   if(v.length<2)return "";
   const w=64,h=18,min=Math.min.apply(null,v),max=Math.max.apply(null,v),rng=(max-min)||1;
   const px=v.map((x,i)=>[2+(w-4)*i/(v.length-1),2+(h-4)*(1-(x-min)/rng)]);
@@ -5108,9 +5114,10 @@ function chart(data,unit,opt){opt=opt||{};   /* opt.goal: linea de objetivo (HU-
   const dated=(typeof data[0]==="object"&&data[0]!==null);
   const vals=dated?data.map(d=>+d.v||0):data.map(v=>+v||0);
   /* con la letra grande las etiquetas crecen y el margen que las aloja
-     tambien; el alto de la curva en si no cambia */
-  const k=letraK(),padB0=dated?26:16,padT=14*k,padB=padB0*k;
-  const n=vals.length,w=300,h=(opt.h||(dated?118:104))+padT-14+padB-padB0,padL=6,padR=6;
+     tambien; el alto de la curva en si no cambia. Con fechas, 30 y no 26: el
+     minimo del eje y la ultima fecha van en la misma esquina y se pisaban */
+  const k=letraK(),padB0=dated?30:16,padT=14*k,padB=padB0*k;
+  const n=vals.length,w=300,h=(opt.h||(dated?122:104))+padT-14+padB-padB0,padL=6,padR=6;
   const min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),
     /* el objetivo solo ensancha la escala: el maximo sigue siendo el de los datos */
     goal=opt.goal>0?+opt.goal:null,lo=goal===null?min:Math.min(min,goal),hi=goal===null?max:Math.max(max,goal),rng=(hi-lo)||1;
@@ -5134,7 +5141,7 @@ function chart(data,unit,opt){opt=opt||{};   /* opt.goal: linea de objetivo (HU-
   const dots=vals.map((v,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i===n-1?4:2.6}" fill="var(--primary)"/>`).join("");
   const rec=(n>1&&max>min)?`<circle cx="${X(iMax).toFixed(1)}" cy="${Y(max).toFixed(1)}" r="6" fill="none" stroke="var(--primary)" stroke-width="1.5" opacity=".5"/>`:"";
   const f1=(10*k).toFixed(1),f2=(9.5*k).toFixed(1),yd=(h-5*k).toFixed(1);
-  const lab=(v,y)=>`<text x="${w-padR}" y="${y.toFixed(1)}" text-anchor="end" font-size="${f1}" font-weight="700" fill="var(--mut)">${(opt.fmt||fmtW)(v)} ${unit}</text>`;
+  const lab=(v,y)=>`<text x="${w-padR}" y="${y.toFixed(1)}" text-anchor="end" font-size="${f1}" font-weight="700" fill="var(--mut)">${(opt.fmt||fmtW)(v)} ${unit==="reps"?plural(v,"rep","reps"):unit}</text>`;
   let dl="";
   if(dated&&n>1)dl=`<text x="${padL}" y="${yd}" font-size="${f2}" font-weight="700" fill="var(--mut)">${dmLabel(data[0].date)}</text>`
     +`<text x="${w-padR}" y="${yd}" text-anchor="end" font-size="${f2}" font-weight="700" fill="var(--mut)">${dmLabel(data[n-1].date)}</text>`;
@@ -7023,7 +7030,7 @@ function iaUsarModelo(id){const d=iaD;if(!d||!IA_MODELOS[id])return;iaGuardaAjus
 function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,fuera=effList(iaD.k).indexOf(id)<0&&!origenHoy(iaD.k,id),
     num=v=>v==null||(typeof v==="number"&&isNaN(v))?"":esc(String(v).replace(".",","));
   let c;
-  if(!iaRegistrable(id))c=`<span>${med==="tiempo"?(f.segundos!=null?num(f.segundos)+" s · ":""):(f.reps!=null?num(f.reps)+" reps · ":"")}se marca como hecho</span>`;
+  if(!iaRegistrable(id))c=`<span>${med==="tiempo"?(f.segundos!=null?num(f.segundos)+" s · ":""):(f.reps!=null?num(f.reps)+" "+plural(f.reps,"rep","reps")+" · ":"")}se marca como hecho</span>`;
   else c=(med==="peso"?`<input type="text" inputmode="decimal" value="${num(f.peso_kg)}" aria-label="Peso de la serie ${n} en kg" oninput="iaCampo(${i},'peso_kg',this.value)"><span>kg ×</span>`:"")
     +`<input type="text" inputmode="numeric" value="${num(f.reps)}" aria-label="Repeticiones de la serie ${n}" oninput="iaCampo(${i},'reps',this.value)"><span>reps</span>`;
   return `<div class="iafila" data-i="${i}" data-id="${id}"><div class="iafila1"><span class="n">${n}</span>
@@ -7041,7 +7048,7 @@ function iaEligeEj(id){const d=iaD;if(!d||d.elige==null)return;const f=d.filas[d
 function iaQuitaFila(i){if(!iaD)return;iaD.filas.splice(i,1);iaPinta();}
 function iaVolverTexto(){if(!iaD)return;iaD.fase="texto";iaD.error="";iaD.elige=null;iaPinta();}
 function iaDescribe(s){const id=s&&s.ejercicio_id,c=v=>String(v).slice(0,12),p=[];
-  if(s&&s.peso_kg!=null)p.push(c(s.peso_kg)+" kg");if(s&&s.reps!=null)p.push(c(s.reps)+" reps");if(s&&s.segundos!=null)p.push(c(s.segundos)+" s");
+  if(s&&s.peso_kg!=null)p.push(c(s.peso_kg)+" kg");if(s&&s.reps!=null)p.push(c(s.reps)+" "+plural(s.reps,"rep","reps"));if(s&&s.segundos!=null)p.push(c(s.segundos)+" s");
   return ((typeof id==="string"&&EX[id])?EX[id].name:"Un ejercicio que no está en tu lista")+(p.length?" ("+p.join(" × ")+")":"");}
 async function iaEnviar(){const d=iaD;if(!d||d.fase==="pensando")return;
   const t=$("iaTexto");if(t)d.texto=t.value;

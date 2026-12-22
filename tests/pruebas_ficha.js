@@ -279,6 +279,30 @@
       /* y pasado ese momento, la ficha se vuelve a abrir */
       oye(app);filas(app)[1].click();expect(hoja(app)).toBe(true);});});
 
+    /* deudas: por encima de 12 repeticiones no se estima, y la curva las pintaba como 0 kg */
+    test("«Fuerza est.»: una sesión de más de 12 repeticiones no baja la curva a cero, y se dice cuántas no salen",app=>{
+      const L=[reg(20,[20,8]),reg(15,[16,15],[16,14]),reg(10,[20,10]),reg(2,[20,12])],e=(w,r)=>Math.round(w*(1+r/30)*10)/10,
+        x=()=>txt(app.$("#planBody .exprog")),ve=l=>{ir(app,masa({press_banca_db:l},{rp_prefs:{goal:"masa",chartMetric:"e1rm"}}));abre(app,"press_banca_db");};
+      ve(L);
+      expect(app.w.exSeries("press_banca_db","e1rm").data).toEqual([{date:F.fecha(20),v:e(20,8)},{date:F.fecha(10),v:e(20,10)},{date:F.fecha(2),v:e(20,12)}]);
+      expect(app.$$("#planBody .exprog svg text").map(txt)).not.toContain("0 kg");
+      expect(x()).toContain("1 sesión no sale aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.");
+      expect(x()).toContain("4 sesiones");
+      /* en las otras medidas salen todas y no hay nada que explicar */
+      app.w.setMetric("press_banca_db","w");expect(app.w.exSeries("press_banca_db","w").data).toHaveLength(4);expect(x()).not.toContain("no sale");
+      /* todas se estiman: sin aviso */
+      ve([L[0],L[2]]);expect(x()).not.toContain("no sale");expect(!!app.$("#planBody .exprog svg")).toBe(true);
+      /* con una sola estimada no hay curva, y con ninguna se dice por que */
+      ve([L[0],L[1]]);expect(app.$("#planBody .exprog svg")).toBe(null);expect(x()).toContain("Registra otra sesión y aparecerá la curva.");expect(x()).toContain("1 sesión no sale aquí");
+      ve([L[1],reg(5,[16,20])]);expect(app.$("#planBody .exprog svg")).toBe(null);
+      expect(x()).toContain("Ninguna sesión sale aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.");
+      expect(x()).not.toMatch(/Infinity|NaN|undefined|Récord/);expect(app.$$("#planBody .mchip")).toHaveLength(4);});
+    test("una sola repetición se dice «1 rep», también en la curva",app=>{
+      ir(app,masa({fondos_paralelas:[reg(20,[0,1]),reg(2,[0,3])]}));abre(app,"fondos_paralelas");
+      expect(app.w.fmtSet({w:0,reps:1},"fondos_paralelas")).toBe("1 rep");
+      expect(app.$$("#planBody .exprog svg text").map(txt).filter(t=>/rep/.test(t))).toEqual(["3 reps","1 rep"]);
+      ir(app,masa({fondos_paralelas:[reg(20,[0,1])]}));abre(app,"fondos_paralelas");
+      expect(txt(app.$("#planBody .exprog"))).toContain("Récord 1 rep ·");expect(cuerpo(app)).not.toMatch(/\b1 reps/);});
     test("otra medida en la curva: el foco sigue en su chip y, al cerrar, las mini curvas van con ella",async app=>{
       ir(app,masa({press_banca_db:[reg(20,[20,8]),reg(10,[20,10]),reg(2,[20,12])]}));
       const mini=()=>fila(app,"press_banca_db").querySelector(".spk").innerHTML,antes=mini();
