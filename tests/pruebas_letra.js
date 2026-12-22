@@ -145,7 +145,7 @@
       await responde();expect(app.texto("#iaBody .caveatbox")).toContain("no procesó");await mira("Hoja de dictar, con un aviso","#iaov .ovcard");
       await responde();expect(app.$$("#iaBody .iafila").length).toBe(series.length);await mira("Hoja de dictar, revisando","#iaov .ovcard");
       app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
-      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await adaptar(app,o,mira);await revision(app,mira);
+      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await adaptar(app,o,mira);await tecnica(app,o,mira);await revision(app,mira);
     }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
 
   /* HU-06e: la hoja vacia, con un aviso y con las tres clases de propuesta (la
@@ -165,6 +165,23 @@
     app.ev("iaD.dolor=false");app.w.iaAdHaz(app.ev("iaD"),p);app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");
     expect(!!app.$("#routine .adaptada")).toBe(true);await mira("Rutina, adaptada");
     app.ev("iaAdAntes=null");app.w.clearSess();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
+
+  /* HU-06f: la ficha del guiado con su boton (el de nombre mas largo) y la hoja
+     vacia, pensando, con un aviso, con las respuestas (una con dolor) y sin mas
+     preguntas por hoy */
+  async function tecnica(app,o,mira){const hoja="#iaov .ovcard",EX=app.ev("EX"),antes=Object.fromEntries(Object.keys(localStorage).map(c=>[c,localStorage.getItem(c)]));
+    app.w.clearSess();app.reiniciarMemoria();app.w.openRoutine(o.rutina);
+    const id=app.w.effList(o.rutina).filter(i=>!EX[i].custom).sort((a,b)=>EX[b].name.length-EX[a].name.length)[0];
+    app.w.startRoutine(id);app.ev("gInfoOpen=true;renderStep()");expect(!!app.$("#guided #iaPregBox button")).toBe(true);await mira("Guiado, con la pregunta");
+    app.w.iaPregAbrir(id);expect(app.ev("iaD.modo")).toBe("pregunta");await mira("Preguntar, vacía",hoja);
+    app.ev("iaD.texto='Me molesta el hombro al bajar, ¿lo hago bien?';iaD.dolor=true;iaD.fase='pensando';iaPinta()");await mira("Preguntar, pensando",hoja);
+    app.ev("iaD.fase='texto';iaD.error=IA_MSG.retencion;iaD.tipo='retencion';iaPinta()");await mira("Preguntar, con un aviso",hoja);
+    app.w.__tur=[{q:"¿Dónde debería notarlo?",r:"Sobre todo en el músculo que trabaja. Si lo notas más en otra parte, baja más despacio y con control.",puntos:["Los pies, firmes en el piso.","La espalda, apoyada todo el recorrido."],dolor:false},
+      {q:"Me molesta el hombro al bajar, ¿lo hago bien?",r:"Para este ejercicio por hoy o haz menos series, y consulta si sigue.",puntos:["Descansa antes de probar otra vez."],dolor:true}];
+    app.ev("iaD.x.turnos=__tur.slice();iaD.texto='';iaD.dolor=false;iaD.error='';iaD.tipo=null;iaD.fase='ver';iaPinta()");expect(app.$$("#iaBody .iaprop").length).toBe(2);await mira("Preguntar, con las respuestas",hoja);
+    app.ev("iaD.x.turnos.push({q:'¿Y mañana?',r:'',puntos:[],dolor:true});iaPinta()");expect(app.$("#iaTexto")).toBe(null);await mira("Preguntar, sin más por hoy",hoja);
+    app.w.__tur=undefined;app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await mira("Guiado, con las preguntas hechas");
+    app.ev("iaPregs={};gInfoOpen=null");app.w.clearSess();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
 
   /* HU-06d: la tarjeta de Progreso con el boton, pensando, con dos propuestas y
      con una ya aplicada, si los datos dan para dos semanas de registros */

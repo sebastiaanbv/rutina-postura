@@ -719,6 +719,19 @@ está ocupada») y la sesión ajustada con los ejercicios de siempre: qué quita
     volver. Si no llega a los minutos que se pidieron, lo dice.
   - **«Volver a la de siempre»** está en la rutina, también sin conexión o sin asistente. Lo ya hecho se queda.
 
+**Preguntas de técnica** (HU-06f). En «Cómo se hace», dentro del guiado, «Preguntar una duda» responde con los
+pasos y el consejo de ese ejercicio. Tres preguntas por ejercicio y día.
+  - **Todo en memoria.** Ni la conversación ni la cuenta se guardan: al cerrar la app se borran, y las tres
+    preguntas vuelven a empezar. Guardar un contador ya sería escribir un dato; el gasto lo frena el tope.
+  - **La última serie viaja sin su peso**, y la respuesta no puede citar ninguno. Tampoco una cifra de la
+    pregunta: en «¿subo a 40?», el 40 es un peso aunque no lo diga.
+  - **Con dolor, la línea de consulta sale al enviar**, antes de que haya respuesta y también si falla. Lo que
+    le quite importancia, dé un remedio o proponga otro ejercicio se cambia por «deja este ejercicio o haz
+    menos series». El resto de la conversación sigue igual de prudente.
+  - **Un ejercicio creado a mano no la ofrece.** Sus pasos los escribió la persona y, como sus notas, no salen
+    del teléfono.
+  - **Un error, cancelar o una respuesta descartada no gastan pregunta.**
+
 ### Cerrado en v43
 
 **Elegir cómo avisa, y saber qué toca sin mirar** (HU-31). La app sonaba siempre, y el final de un lado

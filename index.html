@@ -1516,6 +1516,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .iaprop b{display:block;font-size:var(--t-base)}
   .iaprop .cambio{font-weight:var(--w-bold);margin:2px 0}
   .iaprop .fh{margin:2px 0 0}
+  .iaprop>.qwhy,.iaprop>.caveatbox,.iaprop>.caveatbox+div{margin-top:var(--s2)}
   .iaprop .acc{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
   .iaprop .acc .minibtn{margin-top:0}
   .iafila{border-bottom:1px solid var(--line);padding:var(--s2) 0}
@@ -5198,6 +5199,7 @@ function fichaEjercicio(s){
     ${vid?`<div class="vbtn" onclick="toggleGVid()" role="button" tabindex="0">${ic("play","sm solid")} Ver video</div>
     <div id="gvid" class="videobox${vid.vert?" vert":""}"><div class="ratio"><iframe id="gvframe" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
     <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(vid)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:``}
+    <div id="iaPregBox" data-ex="${s.id}">${iaBotonPreg(s.id)}</div>
     ${noHaces()[s.id]?"":`<button type="button" class="minibtn nopro" onclick="bajoElDedo();openExcluir('${s.id}')">${ic("close","xs")} No volver a proponer</button>`}
     </div></details>`;}
 /* ---- lo unico ajustable a mano: cuantas series haces ----
@@ -6108,7 +6110,7 @@ function wipe(){
   /* en blanco pero en el esquema de hoy: sin esto, lo que se anote antes de
      recargar pasaria por las migraciones como si fuera de v35 */
   try{migrarDatos();}catch(e){}
-  sessionLog={};sessionLogKey=null;calSel=null;iaBorrador=null;iaAdAntes=null;iaRevNuevo();
+  sessionLog={};sessionLogKey=null;calSel=null;iaBorrador=null;iaAdAntes=null;iaPregs={};iaRevNuevo();
   renderSettings();renderHome();scheduleRem();toast("Listo, este teléfono quedó en blanco.");}
 
 /* ==== [S-IA] ASISTENTE (HU-06a) ============================================
@@ -6248,11 +6250,12 @@ function iaEstadoTexto(){
   if(!iaConsentido())return iaAjustes().consentimiento?"Apagado: cambió lo que se envía. Revísalo y acéptalo otra vez.":"Apagado: falta que aceptes lo que se envía.";
   if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
   if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
-  return "Listo. Lo encuentras como «Dictar series» y «Adaptar la sesión de hoy» en la pantalla de cada rutina, como «Comentario del asistente» al terminar"+(iaRevActiva()?" y como «Revisión de la semana» en Progreso, cuando hay dos semanas de registros.":".");}
+  return "Listo. Lo encuentras como «Dictar series» y «Adaptar la sesión de hoy» en la pantalla de cada rutina, como «Preguntar una duda» en «Cómo se hace» de cada ejercicio, como «Comentario del asistente» al terminar"+(iaRevActiva()?" y como «Revisión de la semana» en Progreso, cuando hay dos semanas de registros.":".");}
 /* lo que envia cada funcion, tal como se acepta: si aqui cambia algo, sube IA_CONSENT */
 const IA_ENVIA=[
   ["Dictar series","el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso."],
   ["Adaptar la sesión de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
+  ["Preguntas sobre un ejercicio","lo que preguntas (300 caracteres como mucho) y lo que ya preguntaste hoy sobre él con sus respuestas, tu objetivo, lo que la app dice de ese ejercicio (su nombre, sus pasos, su consejo, sus músculos y su equipo) y las repeticiones de tu última serie, con cuántas más podías."],
   ["Comentario al terminar","el nombre de la rutina, tu objetivo y, de cada ejercicio que hiciste, su nombre, sus series (peso, repeticiones y cuántas más podías), la primera serie de la vez anterior, si hubo récord y si anotaste una molestia (sí o no)."],
   ["Revisión de la semana","tu objetivo, tus sesiones de esta semana y de la anterior con tu meta, tus series por músculo (los últimos 7 días y la media de las últimas semanas) y, de cada ejercicio de tus rutinas, su nombre, sus series, cuántas veces lo hiciste en 4 semanas, si tu marca sube o baja, si está estancado, si anotaste una molestia (sí o no) y cuántas repeticiones más podías hacer, de media."]];
 function iaAjustesHTML(){const k=iaClave(),a=iaAjustes(),g=iaGasto(),tope=iaTope(),M=IA_MODELOS,mod=iaModelo();
@@ -6260,7 +6263,7 @@ function iaAjustesHTML(){const k=iaClave(),a=iaAjustes(),g=iaGasto(),tope=iaTope
   const precio=id=>M[id].nombre+" "+iaUSD(M[id].in).replace(",00","")+" / "+iaUSD(M[id].out).replace(",00","");
   return `<div class="grouptitle">Asistente</div>
     <div class="field"><div class="fl">Asistente con Claude</div>
-      <div class="fh">Te ayuda a registrar las series dictándolas cuando no puedes hacerlo a mano y, si se lo pides, adapta la sesión de hoy a un imprevisto, comenta cómo fue al terminar y revisa tus series de la semana. Es opcional: sin él, la app funciona igual. Usa tu propia clave de la API de Claude y nunca guarda nada sin que lo confirmes.</div>
+      <div class="fh">Te ayuda a registrar las series dictándolas cuando no puedes hacerlo a mano y, si se lo pides, adapta la sesión de hoy a un imprevisto, responde dudas sobre cómo se hace un ejercicio, comenta cómo fue al terminar y revisa tus series de la semana. Es opcional: sin él, la app funciona igual. Usa tu propia clave de la API de Claude y nunca guarda nada sin que lo confirmes.</div>
       <div class="fh" style="margin-top:8px"><b id="iaEstado">${esc(iaEstadoTexto())}</b></div></div>
     <div class="field"><div class="fl">Clave de la API</div>${k
       ?`<div class="fh">Guardada: <b>····${esc(k.slice(-4))}</b>. Solo vive en este teléfono: la copia de seguridad no la lleva.</div>
@@ -6436,7 +6439,7 @@ function iaCerrar(){history.back();}
    estuviera en camino se cancela */
 function iaAlCerrar(){const d=iaD;iaD=null;if(!d)return;d.n++;iaCierreT=performance.now();
   const t=$("iaTexto");if(t&&!t.disabled)d.texto=t.value;
-  if(d.modo){if(d.ctrl)try{d.ctrl.abort();}catch(e){}iaAdCierra(d);return;}
+  if(d.modo){if(d.ctrl)try{d.ctrl.abort();}catch(e){}(d.modo==="pregunta"?iaPregCierra:iaAdCierra)(d);return;}
   /* el de otra rutina sigue: abrir y cerrar aqui sin escribir no lo borra */
   if(!d.guardado&&d.texto.trim())iaBorrador={k:d.k,texto:d.texto};
   else if(iaBorrador&&iaBorrador.k===d.k)iaBorrador=null;
@@ -6448,7 +6451,8 @@ function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
      tapaba la serie 1 */
   const vista=d.fase+"|"+d.elige,arriba=d.vista!==vista;d.vista=vista;
   const err=d.error?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(d.error)}</div>`:"";
-  if(d.modo){$("iaTitle").textContent="Adaptar la sesión de hoy";h=iaAdHTML(d);}
+  if(d.modo==="pregunta"){$("iaTitle").textContent="Preguntar una duda";h=iaPregHTML(d);}
+  else if(d.modo){$("iaTitle").textContent="Adaptar la sesión de hoy";h=iaAdHTML(d);}
   else if(d.fase==="confirmar"&&d.elige!=null){const f=d.filas[d.elige]||{};
     $("iaTitle").textContent="Ejercicio de la serie "+(d.elige+1);
     h=d.perm.map(x=>`<div class="planopt${x===f.ejercicio_id?" sel":""}" onclick="iaEligeEj('${x}')" role="button" tabindex="0" data-id="${x}"><div style="flex:1;min-width:0">${esc(EX[x].name)}</div></div>`).join("")
@@ -6998,10 +7002,86 @@ function iaAdNo(i){const d=iaD;if(!d||d.fase!=="ver"||iaDoble(d))return;if(d.p[i
 function iaAdTodo(){const d=iaD;if(!d||d.fase!=="ver"||iaDoble(d))return;
   if(!iaAdHaz(d,d.p)){iaPinta();return;}
   iaCerrar();toast(ic("check","sm")+" Sesión adaptada, solo por hoy.");}
+/* ---- HU-06f: preguntas de tecnica ----
+   Desde la ficha del guiado, sobre el ejercicio que se hace y con lo que la app
+   ya dice de el. Las preguntas y sus respuestas viven en memoria: ni se guardan
+   ni viajan en la copia. Un ejercicio creado a mano no la ofrece: sus pasos los
+   escribio la persona y, como sus notas, no salen del telefono. */
+const IA_PREG_DIA=3,IA_PREG_MAX=700;
+const IA_SIS_PREG=IA_SIS_COMUN+"\n"+["Tu tarea: responder una duda sobre cómo se hace el ejercicio que se te da.",
+  "- Responde con lo que dicen sus pasos y su consejo, con palabras sencillas. Si con eso no se puede responder, o la duda no es sobre cómo se hace este ejercicio, dilo en una frase.",
+  "- respuesta: la respuesta directa primero, en frases cortas y sin listas; 450 caracteres como mucho.",
+  "- puntos_clave: hasta 3 recordatorios de 80 caracteres como mucho para tener en cuenta al hacerlo, sin repetir la respuesta. Vacío si no hacen falta.",
+  "- Nunca hables de cuánto peso usar. Cita solo cifras que estén en los datos del ejercicio o de su última serie, nunca las de la pregunta.",
+  "- No nombres otros ejercicios ni propongas hacer otro en su lugar.",
+  "- consultar_profesional: true si cuenta un dolor, una molestia, una lesión o que se encuentra mal; si no, false. Con true, di que por hoy pare este ejercicio o haga menos, sin decir qué puede tener ni si es normal, y sin nombrar lesiones, medicinas ni remedios."].join("\n");
+/* con dolor, nada que le quite importancia ni remedios */
+const IA_ALIVIA=/normal|grave|no pasa nada|aguant|hielo|otro ejercicio/,IA_PARA="Por hoy, deja este ejercicio o haz menos series.";
+let iaPregs={};   /* {id: {fecha, turnos: [{q, r, puntos, dolor}], texto}}, solo de hoy */
+function iaPregDe(id){const x=iaPregs[id];return x&&x.fecha===today()?x:(iaPregs[id]={fecha:today(),turnos:[],texto:""});}
+const iaPuedePreguntar=id=>iaDisponible()&&!!EX[id]&&!EX[id].custom;
+function iaBotonPreg(id){return iaPuedePreguntar(id)?`<button type="button" class="minibtn" onclick="bajoElDedo();iaPregAbrir('${id}')">${ic("bulb","sm")} ${iaPregDe(id).turnos.length<IA_PREG_DIA?"Preguntar una duda":"Ver tus preguntas de hoy"}</button>`:"";}
+function iaPregFicha(id){const e=EX[id],z=ZONAS[id]||{},m=l=>(l||[]).map(x=>ZNAME[x]||x).join(", ");
+  return "Ejercicio: "+e.name+".\nSus pasos:\n"+e.steps.map(t=>"- "+t).join("\n")+(e.coach?"\nSu consejo: "+e.coach:"")
+    +"\nMúsculos: "+(m(z.p)||"varios")+(m(z.s)?"; también "+m(z.s):"")+".\nEquipo: "+(EQ[z.eq]?EQ[z.eq][1]:"ninguno")+".";}
+/* la ultima serie, sin su peso: la respuesta no puede hablar de el */
+function iaPregSerie(k,id){if(!iaRegistrable(id))return "";
+  const s=(sessLog(k)[id]||[]).slice(-1)[0]||((ultimaDe(k,id)||{}).sets||[]).slice(-1)[0],n=s?+s.reps||0:0,r=s?rirDe(s):null;
+  return n?"Su última serie: "+n+" "+plural(n,"repetición","repeticiones")+(r==null?"":" (podía hacer "+(r>=3?"3 o más":r+" más")+")")+".\n":"";}
+const IA_ESQUEMA_PREG={type:"object",additionalProperties:false,required:["respuesta","puntos_clave","consultar_profesional"],properties:{
+  respuesta:{type:"string"},puntos_clave:{type:"array",items:{type:"string"}},consultar_profesional:{type:"boolean"}}};
+/* 700 caracteres entre la respuesta y sus puntos. Con dolor, si lo que dice no
+   vale, queda la frase de la app: no hay que volver a preguntar. datos: solo lo
+   del ejercicio, que un numero de la pregunta («¿subo a 40?») puede ser un peso */
+function iaValidaPreg(r,id,datos,dolor){if(!r||typeof r!=="object"||typeof r.respuesta!=="string")return null;
+  const mal=dolor||r.consultar_profesional!==false,frase=(v,max)=>{const t=iaFrase(v,max,[id],datos);return mal&&IA_ALIVIA.test(iaLlano(t))?"":t;},
+    o={r:frase(r.respuesta,IA_PREG_MAX),puntos:[],dolor:mal};let queda=IA_PREG_MAX-o.r.length;
+  if(!o.r)return mal?o:null;
+  (Array.isArray(r.puntos_clave)?r.puntos_clave:[]).forEach(v=>{const t=o.puntos.length<3?frase(v,120):"";
+    if(t&&t.length<=queda){o.puntos.push(t);queda-=t.length;}});
+  return o;}
+function iaPregAbrir(id){if(!iaPuedePreguntar(id)){iaRefresca();return;}
+  const x=iaPregDe(id);
+  iaD={modo:"pregunta",k:curRoutine,id:id,x:x,texto:x.texto,fase:x.turnos.length?"ver":"texto",dolor:false,error:"",tipo:null,ctrl:null,n:0,t:-Infinity};
+  pushHist({ov:"ia"});abreHoja("iaov");iaPinta();sordo();}
+/* lo escrito sin enviar se conserva, y el toque que llega tarde no cae en el guiado */
+function iaPregCierra(d){d.x.texto=d.texto;bajoElDedo();iaRefresca();}
+function iaPregTurno(t){return `<div class="iaprop"><b>${esc(t.q)}</b>${t.dolor?iaConsultaHTML():""}
+    ${t.r?`<div class="qwhy">${ic("bulb","xs")} Respuesta del asistente: ${esc(t.r)}</div>`:`<div>${esc(IA_PARA)}</div>`}
+    ${t.puntos.length?`<ul class="ianoent">${t.puntos.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}</div>`;}
+/* recien respondida, la respuesta va arriba; mientras se escribe o se espera, el texto */
+function iaPregHTML(d){const pens=d.fase==="pensando",n=IA_PREG_DIA-d.x.turnos.length,l=d.x.turnos.map(iaPregTurno).reverse(),ver=d.fase==="ver"?l.splice(0,1):[],
+    err=iaErrorHTML(Object.assign({},d,pens?{tipo:null}:{}));
+  return `<div class="fh">Sobre <b>${esc(EX[d.id].name)}</b>.${ver.length?"":" Pregunta lo que dudes de cómo se hace, por ejemplo: «¿dónde debería notarlo?»."}</div>`+ver.join("")
+    +(n>0?`<label>${ver.length?"Otra duda":"Tu duda"}<textarea id="iaTexto" rows="3" maxlength="${IA_AD_MAX}" oninput="if(iaD)iaD.texto=this.value"${pens?" disabled":""}>${esc(d.texto)}</textarea></label>
+      <div class="fh">${ic("mic","xs")} Para dictar, usa el micrófono del teclado.</div>${d.dolor?iaConsultaHTML():""}${err}`
+      +(pens?iaPensandoHTML("iaCancelarPeticion()"):`<button class="btn" onclick="iaPregEnviar()">${ic("check","sm")} Preguntar</button>`)
+      +`<div class="fh">${plural(n,"Te queda","Te quedan")} ${n} ${plural(n,"pregunta","preguntas")} hoy sobre este ejercicio. Se envía solo lo que preguntas aquí, tu objetivo, lo que la app dice del ejercicio y las repeticiones de tu última serie. No se guarda.</div>`
+      :`<div class="fh">Ya hiciste las ${IA_PREG_DIA} preguntas de hoy sobre este ejercicio. Mañana puedes hacer más.</div>`)
+    +(pens?"":`<button class="btn sec" onclick="iaCerrar()">Cerrar</button>`)+l.join("");}
+async function iaPregEnviar(){const d=iaD;if(!d||d.modo!=="pregunta"||d.fase==="pensando"||iaDoble(d))return;
+  const t=$("iaTexto");if(t)d.texto=t.value;
+  /* abierta desde ayer: las de hoy empiezan de cero */
+  if(d.x.fecha!==today())d.x=iaPregDe(d.id);
+  const x=d.x,texto=d.texto.trim().slice(0,IA_AD_MAX);
+  if(!texto||x.turnos.length>=IA_PREG_DIA){d.fase="texto";d.dolor=false;d.tipo=null;d.error=texto?"":"Escribe tu duda.";iaPinta();return;}
+  const ficha=iaPregFicha(d.id),serie=iaPregSerie(d.k,d.id),dolor=detectarDolor(texto)||x.turnos.some(y=>y.dolor),n=++d.n,ctrl=new AbortController();let r=null,e=null;
+  d.ctrl=ctrl;d.dolor=dolor;d.fase="pensando";d.error="";d.tipo=null;iaPinta();
+  try{r=await iaPedir("pregunta",{sistema:IA_SIS_PREG,estable:ficha,
+      variable:iaObjetivo()+"\n"+serie+(dolor?"La persona habla de dolor: consultar_profesional es true.\n":"")
+        +x.turnos.map(y=>"Ya preguntó: "+y.q+"\nSe le respondió: "+(y.r||IA_PARA)+"\n").join("")+"Lo que pregunta ahora:\n"+texto,
+      esquema:IA_ESQUEMA_PREG,esfuerzo:"low",maxTokens:4000,senal:ctrl.signal});}catch(y){e=y;}
+  if(iaD!==d||d.n!==n)return;
+  if(!e&&!(r=iaValidaPreg(r,d.id,ficha+"\n"+serie,dolor)))e=new IaError("esquema");
+  d.ctrl=null;d.fase=e?"texto":"ver";d.tipo=e&&e.tipo||null;d.error=e?iaMensaje(e,true):"";
+  /* un fallo no gasta pregunta */
+  if(!e){x.turnos.push(Object.assign({q:texto},r));d.texto=x.texto="";d.dolor=false;}
+  iaPinta();iaRefresca();}
 /* los botones del asistente se muestran u ocultan solos al ir y volver la
    red, y al cambiar la clave, el permiso o el tope */
 function iaRefresca(){const e=$("iaEstado");if(e)e.textContent=iaEstadoTexto();
   const b=$("iaDictarBox");if(b){const h=iaBotonDictar();if(b.innerHTML!==h)b.innerHTML=h;}
+  const q=$("iaPregBox");if(q){const h=iaBotonPreg(q.dataset.ex);if(q.innerHTML!==h)q.innerHTML=h;}
   iaFinPinta();iaRevPinta();}
 window.addEventListener("online",()=>iaRefresca());
 window.addEventListener("offline",()=>iaRefresca());

@@ -1631,6 +1631,176 @@
       const t=app.leer("rp_session");expect(t===null||JSON.stringify(t)===s).toBe(true);});
   });
 
+  /* ---- HU-06f: preguntas de tecnica, desde la ficha del guiado ---- */
+  const tec=(r,o)=>resp(Object.assign({respuesta:r,puntos_clave:[],consultar_profesional:false},o)),
+    cajaPreg=app=>app.$("#guided #iaPregBox"),botPreg=app=>app.$("#guided #iaPregBox button"),
+    turnos=app=>app.$$("#iaBody .iaprop"),consultas=app=>app.$$("#iaBody [role=note]").filter(x=>x.textContent.indexOf(app.ev("IA_CONSULTA"))>=0),
+    avisoPreg=app=>app.texto("#iaBody [role=alert]");
+  async function enFicha(app,D,id,k){await app.arrancar(D||conIA(F.dueno));app.w.openRoutine(k||K);app.w.startRoutine(id||PB);
+    await app.hasta(()=>app.activa()==="guided"&&cajaPreg(app),3000,"la ficha del guiado");}
+  const abrePreg=app=>{app.calma();app.ev("pintadoT=-Infinity;sordoT=-Infinity");botPreg(app).click();expect(app.$("#iaov").classList.contains("show")).toBe(true);expect(app.ev("iaD.modo")).toBe("pregunta");};
+  const cierraPreg=async app=>{libre(app);app.w.iaCerrar();await cerrada(app);};
+  async function pregunta(app,texto,r){const f=app.w.__iaFalsa&&app.w.__iaFalsa.llamadas?app.w.__iaFalsa:falsa(app,r);f.resp=r;
+    if(!app.$("#iaov.show"))abrePreg(app);escribe(app,texto);enAd(app,"Preguntar");await llega(app);libre(app);return f;}
+  const RESP="Deberías notarlo en el pecho. Baja con control hasta tocarlo y sube extendiendo los brazos.";
+
+  escenario("Asistente · preguntas de técnica (HU-06f)",F.dueno,()=>{
+    test("sale en la ficha del guiado con el asistente disponible; si no, no hay nada, y en un ejercicio creado a mano tampoco",async app=>{
+      const hay=async(D,si,id,k)=>{await enFicha(app,D,id,k);expect([!!botPreg(app),cajaPreg(app).textContent.trim()]).toEqual([si,si?"Preguntar una duda":""]);};
+      await hay(F.dueno(),false);
+      await hay(conIA(F.dueno,{consentimiento:{v:1,fecha:"2026-01-01"}}),false);
+      await hay(conIA(F.dueno,{tope_usd:0}),false);
+      await hay(conIA(F.dueno),true);expect(!!botPreg(app).closest(".exinfo-b")).toBe(true);
+      sinRed(app,true);try{expect(cajaPreg(app).innerHTML).toBe("");}finally{sinRed(app,false);}
+      expect(!!botPreg(app)).toBe(true);
+      /* los pasos de uno propio los escribio la persona: no se envian */
+      const D=conIA(F.dueno);D.rp_custom={u_uno:{name:"Remo de prueba",type:"reps",load:true,sets:3,reps:10,rest:60,zona:"espalda",eq:"barra",steps:["mi nota privada"]}};D.rp_extras={[K]:["u_uno"]};
+      await hay(D,false,"u_uno");app.w.iaPregAbrir("u_uno");expect(app.$("#iaov").classList.contains("show")).toBe(false);});
+
+    test("envía la duda (300 como mucho), lo que la app dice del ejercicio y la última serie sin su peso; nada más",async app=>{
+      const D=conIA(F.dueno);D.rp_notes[PB]="nota-secreta";D.rp_bw=[{date:F.fecha(1),kg:77.7}];D.rp_medidas=[{date:F.fecha(1),cintura:83.3}];
+      D.rp_logs[PB]=(D.rp_logs[PB]||[]).concat({date:F.fecha(1),k:K,sets:[{w:31.5,reps:12},{w:31.5,reps:9,rir:2}]});
+      await enFicha(app,D);const f=await pregunta(app,"z".repeat(290)+"0123456789FUERA",tec(RESP)),b=f.llamadas[0].b,[est,v]=b.messages[0].content,e=app.ev("EX")[PB];
+      expect(b.max_tokens).toBe(4000);expect(b.output_config.effort).toBe("low");expect(b.system[0].text).toBe(app.ev("IA_SIS_PREG"));expect(b.messages).toHaveLength(1);
+      expect(est.cache_control).toEqual({type:"ephemeral"});expect(v.cache_control).toBe(undefined);
+      [e.name,e.coach,"Pecho","Tríceps","Equipo: Mancuerna."].concat(e.steps).forEach(t=>expect(est.text).toContain(t));
+      expect(v.text).toBe("Objetivo: ganar músculo.\nSu última serie: 9 repeticiones (podía hacer 2 más).\nLo que pregunta ahora:\n"+"z".repeat(290)+"0123456789");
+      const todo=JSON.stringify([b.system,b.messages]);
+      ["nota-secreta","77.7","77,7","83.3","83,3","31.5","31,5",N(app,PH)].forEach(x=>expect(todo).not.toContain(x));expect(todo).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+      const q=b.output_config.format.schema;expect(q.required.slice().sort()).toEqual(Object.keys(q.properties).sort());expect(q.additionalProperties).toBe(false);
+      expect(JSON.stringify(q)).not.toMatch(/minimum|maximum|minLength|maxLength|maxItems|nullable/);
+      /* lo estable no cambia de una pregunta a la siguiente, y la segunda lleva la primera */
+      await pregunta(app,"¿Y los codos?",tec("Baja con control."));const [e2,v2]=f.llamadas[1].b.messages[0].content;
+      expect(e2).toEqual(est);expect(v2.text).toContain("Se le respondió: "+RESP);expect(v2.text.split("\n").slice(-1)[0]).toBe("¿Y los codos?");
+      /* lo que se envia esta en Ajustes */
+      expect(app.ev("IA_ENVIA").some(x=>x[0]==="Preguntas sobre un ejercicio"&&/300 caracteres/.test(x[1])&&/última serie/.test(x[1]))).toBe(true);});
+
+    test("la última serie es la de hoy si la hay, y uno por tiempo o sin registros va sin ella",async app=>{
+      await enFicha(app,conIA(F.dueno,null,marcha({[PB]:[{w:20,reps:7,t:1,rir:0},{w:20,reps:1,t:2}]})));
+      expect(app.w.iaPregSerie(K,PB)).toBe("Su última serie: 1 repetición.\n");
+      app.w.clearSess();app.w.jset("rp_logs",{});app.reiniciarMemoria();expect(app.w.iaPregSerie(K,PB)).toBe("");
+      const EX=app.ev("EX"),t=Object.keys(EX).filter(i=>/^hold|cardio/.test(EX[i].type));expect(t.length>0).toBe(true);t.forEach(i=>expect(app.w.iaPregSerie(K,i)).toBe(""));});
+
+    test("responde en la hoja y no escribe nada: ni la pregunta, ni la respuesta, ni la sesión; tampoco sale en la copia",async app=>{
+      await enFicha(app);const antes=app.foto(),aj=localStorage.getItem("ia_ajustes"),claves=Object.keys(localStorage).concat("ia_gasto").sort(),paso=app.ev("stepi");
+      await pregunta(app,"duda-de-prueba: ¿dónde lo noto?",tec(RESP,{puntos_clave:["Pies firmes en el piso.","Baja con control."]}));
+      expect(turnos(app)).toHaveLength(1);const t=turnos(app)[0].textContent.replace(/\s+/g," ");
+      ["duda-de-prueba: ¿dónde lo noto?","Respuesta del asistente: "+RESP,"Pies firmes en el piso.","Baja con control."].forEach(x=>expect(t).toContain(x));
+      expect(consultas(app)).toHaveLength(0);expect(app.$("#iaTexto").value).toBe("");expect(app.texto("#iaBody")).toContain("Te quedan 2 preguntas hoy sobre este ejercicio.");
+      expect(app.foto()).toEqual(antes);expect(localStorage.getItem("ia_ajustes")).toBe(aj);
+      expect(Object.keys(localStorage).sort()).toEqual(claves);expect(Object.keys(localStorage).some(k=>/duda-de-prueba|notarlo en el pecho/.test(localStorage.getItem(k)))).toBe(false);
+      await cierraPreg(app);expect(app.activa()).toBe("guided");expect(app.ev("stepi")).toBe(paso);expect(app.foto()).toEqual(antes);
+      /* al volver a abrir sigue ahi; al recargar, no */
+      abrePreg(app);expect(turnos(app)).toHaveLength(1);await cierraPreg(app);
+      expect((await exportar(app)).texto).not.toMatch(/duda-de-prueba|notarlo en el pecho/);
+      await app.recargar();expect(app.w.iaPregDe(PB).turnos).toEqual([]);});
+
+    test("3 preguntas por ejercicio y día: la cuarta no se envía, otro ejercicio tiene las suyas y mañana empieza de cero",async app=>{
+      await enFicha(app);let f;for(let i=1;i<=3;i++){f=await pregunta(app,"duda "+i,tec(RESP));expect(turnos(app)[0].querySelector("b").textContent).toBe("duda "+i);}
+      expect(f.llamadas).toHaveLength(3);expect(turnos(app)).toHaveLength(3);
+      expect(app.$("#iaTexto")).toBe(null);expect(!!boton(app,"Preguntar","#iaBody")).toBe(false);expect(app.texto("#iaBody")).toContain("Ya hiciste las 3 preguntas de hoy sobre este ejercicio.");
+      app.ev("iaD.texto='otra'");app.w.iaPregEnviar();await app.espera(30);expect(f.llamadas).toHaveLength(3);
+      await cierraPreg(app);expect(botPreg(app).textContent.trim()).toBe("Ver tus preguntas de hoy");
+      app.w.iaPregAbrir(PH);expect(app.texto("#iaBody")).toContain("Te quedan 3 preguntas hoy");expect(turnos(app)).toHaveLength(0);await cierraPreg(app);
+      app.ev("iaPregs['"+PB+"'].fecha='"+F.fecha(1)+"'");abrePreg(app);expect(turnos(app)).toHaveLength(0);expect(app.texto("#iaBody")).toContain("Te quedan 3 preguntas hoy");
+      /* la hoja abierta desde ayer: al preguntar, las de hoy */
+      await pregunta(app,"duda 4",tec(RESP));app.ev("iaD.x.fecha='"+F.fecha(1)+"'");await pregunta(app,"duda 5",tec(RESP));
+      expect(turnos(app).map(x=>x.querySelector("b").textContent)).toEqual(["duda 5"]);expect(f.llamadas).toHaveLength(5);
+      expect(f.llamadas[4].b.messages[0].content[1].text).not.toContain("duda 4");});
+
+    test("si la duda habla de dolor, la línea de consulta va antes de la respuesta, también mientras piensa y si falla; y sigue en las siguientes",async app=>{
+      await enFicha(app);let suelto;const f=falsa(app,()=>new Promise(r=>{suelto=r;}));abrePreg(app);
+      escribe(app,"Me duele el hombro al bajar");enAd(app,"Preguntar");await app.hasta(()=>f.llamadas.length===1,3000,"la petición");
+      expect(consultas(app)).toHaveLength(1);suelto(new f.Anthropic.InternalServerError("x"));await llega(app);
+      expect(consultas(app)).toHaveLength(1);expect(avisoPreg(app)).toBe(app.ev("IA_MSG.servicio"));
+      await pregunta(app,"Me duele el hombro al bajar",tec("Para este ejercicio por hoy y consulta si sigue."));
+      const antesQue=()=>{const t=turnos(app)[0],n=t.querySelector("[role=note]"),r=t.querySelector(".qwhy")||n.nextElementSibling;expect(n.textContent.trim()).toBe(app.ev("IA_CONSULTA"));expect(!!(n.compareDocumentPosition(r)&4)).toBe(true);};
+      expect(consultas(app)).toHaveLength(1);antesQue();expect(f.llamadas[1].b.messages[0].content[1].text).toContain("habla de dolor");
+      /* la siguiente ya no lo dice, pero es la misma conversacion */
+      await pregunta(app,"¿Y cómo sigo?",tec("Deja este ejercicio por hoy."));expect(consultas(app)).toHaveLength(2);antesQue();
+      /* sin dolor en el texto, basta con que lo marque el modelo, o que no diga nada de ello */
+      for(const o of [{consultar_profesional:true},{consultar_profesional:undefined}]){await enFicha(app);await pregunta(app,"Noto algo raro en la muñeca",tec("Para por hoy.",o));expect(consultas(app)).toHaveLength(1);antesQue();}
+      await enFicha(app);await pregunta(app,"¿Dónde lo noto?",tec(RESP));expect(consultas(app)).toHaveLength(0);});
+
+    test("con dolor, lo que le quita importancia, da un remedio o propone otro ejercicio se cambia por parar o hacer menos",async app=>{
+      for(const m of ["Es normal al principio, sigue.","No parece grave.","Aguanta un poco más.","Ponte hielo al acabar.","Haz otro ejercicio del mismo músculo.","Puede ser una tendinitis.","Toma un ibuprofeno.","Haz mejor las flexiones en la pared.","Baja a 10 kg.",""]){
+        await enFicha(app);await pregunta(app,"Me molesta el hombro",tec(m,{puntos_clave:["Baja con control."]}));const t=turnos(app)[0].textContent;
+        expect([m,consultas(app).length,t.indexOf(app.ev("IA_PARA"))>=0,!!m&&t.indexOf(m)>=0,t.indexOf("Respuesta del asistente")>=0]).toEqual([m,1,true,false,false]);
+        expect(app.texto("#iaBody")).toContain("Te quedan 2 preguntas");}
+      await enFicha(app);await pregunta(app,"Me molesta el hombro",tec("Para por hoy.",{puntos_clave:["Es normal.","Haz menos series."]}));
+      const t=turnos(app)[0].textContent;expect(t).toContain("Haz menos series.");expect(t).not.toContain("Es normal");});
+
+    test("sin pesos, cifras que no están en el ejercicio, otros ejercicios ni nombres médicos: se descarta y no gasta pregunta",async app=>{
+      await enFicha(app);
+      for(const [q,m] of [["¿Cuánto cargo?","Usa 20 kg."],["¿Cuánto cargo?","Con veinte kilos basta."],["¿Subo a 40?","Sí, sube a 40."],["¿Con 40 kg?","Con 40 kg está bien."],["¿Cuánto bajo?","Baja en 7 segundos."],
+          ["¿Cuál es mejor?","Mejor las flexiones en la pared."],["¿Para qué sirve?","Protege los ligamentos."],["¿Y?",""],["¿Y?",null],["¿Y?",7]]){
+        await pregunta(app,q,tec(m));expect([q,m,turnos(app).length,avisoPreg(app)]).toEqual([q,m,0,app.ev("IA_MSG.esquema")]);expect(app.$("#iaTexto").value).toBe(q);}
+      expect(app.texto("#iaBody")).toContain("Te quedan 3 preguntas hoy");
+      /* lo que si dice el ejercicio vale, y un punto malo se cae solo */
+      await pregunta(app,"¿A qué ritmo?",tec("Baja en 2-3 s y sube sin pausa.",{puntos_clave:["Con 20 kg.","Pies firmes.",null,"Haz 99 más.","Brazos extendidos.","Toca el pecho.","El cuarto no cabe."]}));
+      expect(turnos(app)).toHaveLength(1);expect(Array.from(turnos(app)[0].querySelectorAll("li")).map(x=>x.textContent)).toEqual(["Pies firmes.","Brazos extendidos.","Toca el pecho."]);
+      /* sin puntos, o con algo que no es una lista, tambien se pinta */
+      await pregunta(app,"¿Y al subir?",tec("Extiende los brazos.",{puntos_clave:"x"}));expect(turnos(app)).toHaveLength(2);expect(turnos(app)[0].querySelector("ul")).toBe(null);});
+
+    test("700 caracteres como mucho entre la respuesta y sus puntos, y siempre escapados",async app=>{
+      await enFicha(app);const frase="Baja con control hasta tocar el pecho. ",vale=()=>app.ev("iaD.x.turnos.slice(-1)[0]"),largo=t=>t.r.length+t.puntos.join("").length;
+      await pregunta(app,"¿Cómo?",tec(frase.repeat(40),{puntos_clave:["Pies firmes en el piso todo el tiempo.","Brazos extendidos al terminar."]}));
+      let t=vale();expect(largo(t)<=700).toBe(true);expect(t.r.length>600).toBe(true);expect(t.r.slice(-1)).toBe(".");
+      await pregunta(app,"¿Cómo?",tec(frase.repeat(16).trim(),{puntos_clave:["Pies firmes en el piso y la espalda bien apoyada en el banco todo el rato que dura.","Brazos extendidos."]}));
+      t=vale();expect(largo(t)<=700).toBe(true);expect(t.puntos).toEqual(["Brazos extendidos."]);
+      await pregunta(app,'<img src=x onerror="window.__xss=1"> duda',tec('<b>Baja</b> con control <img src=x onerror="window.__xss=1">',{puntos_clave:["<i>Pies</i> firmes."]}));
+      expect(app.$$("#iaBody .iaprop img,#iaBody .iaprop i,#iaBody .iaprop .qwhy b").length).toBe(0);expect(turnos(app)[0].textContent).toContain("<b>Baja</b>");expect(app.w.__xss).toBe(undefined);
+      /* lo escrito y sin enviar tambien */
+      await cierraPreg(app);app.w.iaPregAbrir(PH);escribe(app,"</textarea><img src=x>");await cierraPreg(app);app.w.iaPregAbrir(PH);
+      expect(app.$("#iaTexto").value).toBe("</textarea><img src=x>");expect(app.$("#iaBody img")).toBe(null);});
+
+    test("lo que la app ya dice de cada ejercicio vale como respuesta: la comprobación no tira lo correcto",async app=>{
+      const EX=app.ev("EX"),mal=[];Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{const f=app.w.iaPregFicha(id);
+        if(/undefined|null|NaN|\[object/.test(f))mal.push([id,"ficha"]);
+        EX[id].steps.forEach(x=>{const r=app.w.iaValidaPreg({respuesta:x,puntos_clave:[],consultar_profesional:false},id,f,false);if(!r||!r.r)mal.push([id,x]);});});
+      expect(mal).toEqual([]);});
+
+    test("cancelar, un error y cerrar con la petición en camino: el texto se conserva, no gasta pregunta y se puede repetir",async app=>{
+      await enFicha(app);const antes=app.foto();let suelto;const espera=()=>new Promise(r=>{suelto=r;}),f=falsa(app,espera);abrePreg(app);
+      enAd(app,"Preguntar");expect(avisoPreg(app)).toBe("Escribe tu duda.");expect(f.llamadas).toHaveLength(0);
+      escribe(app,"¿Dónde lo noto?");enAd(app,"Preguntar");await app.hasta(()=>f.llamadas.length===1,3000,"la petición");
+      /* el segundo toque de uno doble cae en «Cancelar» y no cancela */
+      app.calma();app.ev("sordoT=-Infinity");boton(app,"Cancelar","#iaBody").click();expect(app.ev("iaD.fase")).toBe("pensando");app.w.iaPregEnviar();expect(f.llamadas).toHaveLength(1);
+      enAd(app,"Cancelar");suelto(tec(RESP));await app.espera(30);expect(turnos(app)).toHaveLength(0);expect(app.$("#iaTexto").value).toBe("¿Dónde lo noto?");
+      for(const [r,t] of [[A=>new A.APIConnectionError("x"),"sinred"],[A=>new A.RateLimitError("x"),"limite"],[resp({respuesta:7}),"esquema"],[resp("no es json"),"esquema"]]){
+        await pregunta(app,"¿Dónde lo noto?",r);expect(avisoPreg(app)).toBe(app.ev("iaMensaje({tipo:'"+t+"'},true)"));}
+      const n=f.llamadas.length;f.resp=espera;enAd(app,"Preguntar");await app.hasta(()=>f.llamadas.length>n,3000,"la petición");
+      app.w.iaCerrar();await cerrada(app);suelto(tec(RESP));await app.espera(30);expect(app.activa()).toBe("guided");
+      abrePreg(app);expect(app.$("#iaTexto").value).toBe("¿Dónde lo noto?");expect(turnos(app)).toHaveLength(0);expect(app.texto("#iaBody")).toContain("Te quedan 3 preguntas hoy");
+      await pregunta(app,"¿Dónde lo noto?",tec(RESP));expect(turnos(app)).toHaveLength(1);expect(app.foto()).toEqual(antes);
+      /* y se va con los datos */
+      await cierraPreg(app);app.w.confirm=()=>true;app.w.wipe();expect(app.ev("Object.keys(iaPregs).length")).toBe(0);});
+
+    test("el toque que llega tarde al cerrar no cae en el guiado, y al abrir no cae en la hoja",async app=>{
+      await enFicha(app);falsa(app,tec(RESP));abrePreg(app);escribe(app,"duda");
+      /* el segundo toque de abrir */
+      boton(app,"Preguntar","#iaBody").click();expect(app.ev("iaD.fase")).toBe("texto");
+      const ido=new Promise(r=>app.w.addEventListener("popstate",r,{once:true})),mas=()=>app.$('#guided .stepper button[onclick*="adj"]')||app.$('#guided [onclick^="adjW"]'),w=app.ev("curW");
+      expect(!!mas()).toBe(true);app.ev("pintadoT=-Infinity;sordoT=-Infinity");app.w.iaCerrar();await ido;mas().click();expect(app.ev("curW")).toBe(w);
+      app.ev("pintadoT=-Infinity;sordoT=-Infinity");mas().click();expect(app.ev("curW")).not.toBe(w);
+      await cerrada(app);});
+
+    test("con el descanso o una cuenta en marcha, la hoja sigue siendo del ejercicio por el que se abrió",async app=>{
+      await enFicha(app);const f=falsa(app,tec(RESP));abrePreg(app);escribe(app,"duda");
+      app.ev("stepi=steps.findIndex(x=>x.id==='"+PH+"');renderStep()");expect(app.$("#iaov").classList.contains("show")).toBe(true);
+      enAd(app,"Preguntar");await llega(app);expect(f.llamadas[0].b.messages[0].content[0].text).toContain("Ejercicio: "+N(app,PB)+".");
+      await cierraPreg(app);expect(cajaPreg(app).dataset.ex).toBe(PH);expect(botPreg(app).textContent.trim()).toBe("Preguntar una duda");
+      expect([app.w.iaPregDe(PB).turnos.length,app.w.iaPregDe(PH).turnos.length]).toEqual([1,0]);});
+  });
+
+  escenario("Asistente · preguntas de técnica en casa (HU-06f)",F.madre,()=>{
+    test("con objetivo salud, sin jerga: lo dice al modelo y lo comprueba",async app=>{
+      await enFicha(app,conIA(F.madre),"remo_db","salud_fuerza_b");
+      const f=await pregunta(app,"¿Cómo bajo?",tec("Deja dos repeticiones en reserva."));expect(turnos(app)).toHaveLength(0);
+      expect(f.llamadas[0].b.messages[0].content[1].text).toContain("Objetivo: salud y mantenimiento.");
+      await pregunta(app,"¿Cómo bajo?",tec("Despacio y sin prisa."));expect(turnos(app)).toHaveLength(1);});
+  });
+
   escenario("Asistente · la app sin asistente funciona igual (HU-06a)",F.dueno,()=>{
     test("recorrer las pantallas y entrenar no crea claves ia_ ni pide el SDK",async app=>{
       ["home","history","progress","settings","home"].forEach(v=>tab(app,v));
