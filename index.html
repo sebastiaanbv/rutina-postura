@@ -5674,8 +5674,10 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   $("finBody").innerHTML=h;}
 /* HU-65: siempre tres cifras. La tercera, los kg movidos (— si hoy no hubo
    carga); en una rutina sin nada con carga, los minutos. Nunca "sin carga" */
+/* de 10 000 en adelante, con punto de miles: «11692» no se lee de un vistazo */
+const kgTotal=v=>v>=1e4?String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g,"."):fmtC(v);
 function terceraCifra(k,vol,dur){const carga=vol>0||effList(k).some(id=>(EX[id]||{}).load===true);
-  return carga?`<b>${vol>0?fmtC(vol):"—"}</b><span>kg movidos</span>`:`<b>${dur?dur:"—"}</b><span>minutos</span>`;}
+  return carga?`<b>${vol>0?kgTotal(vol):"—"}</b><span>kg movidos</span>`:`<b>${dur?dur:"—"}</b><span>minutos</span>`;}
 /* descartar pregunta en la misma hoja, con botones que dicen lo que pasa: un
    confirm() solo sabe decir Aceptar y Cancelar */
 function pideDescartar(){$("finBody").innerHTML=`<div class="finempty">Se borrará lo registrado en esta sesión sin guardarlo.</div>
@@ -6734,7 +6736,7 @@ function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),
   return rows;}
 function dayTotals(x,rows){if(x.sets!=null){const ne=x.exDone||rows.length;
     return `${ne} ${plural(ne,"ejercicio","ejercicios")} · ${x.sets} ${plural(x.sets,"serie","series")}`
-      +((x.vol>0)?" · "+fmtC(x.vol)+" kg":"")+((x.dur>0)?" · "+x.dur+" min":"");}
+      +((x.vol>0)?" · "+kgTotal(x.vol)+" kg":"")+((x.dur>0)?" · "+x.dur+" min":"");}
   if(!rows.length)return "";
   let ns=0,vol=0;rows.forEach(r=>{ns+=r.sets.length;r.sets.forEach(s=>{vol+=(s.w||0)*(s.reps||0);});});
   return `${rows.length} ${plural(rows.length,"ejercicio","ejercicios")}`+(ns?` · ${ns} ${plural(ns,"serie","series")}`:"")+((vol>0)?" · "+fmtW(Math.round(vol))+" kg":"");}

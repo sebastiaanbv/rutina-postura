@@ -1419,6 +1419,9 @@
         boton(app,"#finBody .btn","Finalizar y guardar").click();const c=esFinal(app);
         expect([k,c[2].querySelector("span").textContent]).toEqual([k,et]);
         await asienta(app);app.reiniciarMemoria();}});
+    test("los kg movidos, con punto de miles desde 10 000; por debajo, como se escriben",app=>{
+      expect([48,5045.5,9999,10000,11692.4,1250000].map(app.ev("kgTotal"))).toEqual(["48","5045,5","9999","10.000","11.692","1.250.000"]);
+      expect(app.w.terceraCifra(K,11692,60)).toContain("<b>11.692</b><span>kg movidos");});
     test("«Descartar sin guardar» va en rojo y su confirmación dice «Descartar sesión» o «Conservar»",async app=>{
       await app.arrancar(F.dueno);app.w.openRoutine(K);fila(app,"wall_angels").querySelector(".exck").click();app.w.openFinish();
       ["dark","light"].forEach(tema=>{app.doc.documentElement.setAttribute("data-theme",tema);
