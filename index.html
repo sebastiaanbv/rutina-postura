@@ -2884,7 +2884,7 @@ function routineBuckets(k,t,no){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],
   const dia=t||today(),hayNo=Object.keys(no).length>0,vivo=hayNo&&(dia===today()||(loadSess()||{}).date===dia),
     log=dejados.length||vivo?sessLog(k):{},ck=dejados.length||vivo?checksOn(dia,k):{},
     hizo=x=>!!(ck[x]||(log[x]&&log[x].length)),
-    toca=o=>EX[hoy[o]]?hoy[o]:delPrograma(k,o),alts=o=>[o].concat((r.swaps||{})[o]||[]),tomados={};
+    toca=o=>EX[hoy[o]]?hoy[o]:delPrograma(k,o),alts=o=>[o].concat((r.swaps||{})[o]||[]),tomados={},suyo=(x,o)=>!tomados[x]||tomados[x]===o;
   /* de que hueco es cada ejercicio, hoy y en el programa: la alternativa de un
      excluido nunca es la de otro. Donde se cambio a uno que ahora esta excluido
      vuelve su original, asi que ese tambien es suyo */
@@ -2900,13 +2900,15 @@ function routineBuckets(k,t,no){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],
     if(!EX[id])return;
     const x0=id;
     if(no[id]){por=id;
-      id=(ck[por]||(log[por]&&log[por].length>=doseHoy(k,por).sets))?null
-        :alts(o).filter(x=>EX[x]&&!EX[x].del&&!no[x]&&!vistos[x]&&(!tomados[x]||tomados[x]===o)&&!vetoGym(k,x))[0]||null;
+      /* el sustituto que ya se empezo hoy se queda, pase lo que pase con el
+         excluido */
+      const van=alts(o).filter(x=>EX[x]&&!EX[x].del&&!no[x]&&!vistos[x]&&suyo(x,o)&&!vetoGym(k,x)),yaVa=vivo&&van.find(hizo);
+      id=yaVa||((ck[por]||(log[por]&&log[por].length>=doseHoy(k,por).sets))?null:van[0]||null);
       if(id)tomados[id]=o;}
     const calienta=warm.indexOf(o)>=0||EX[id||por].tag==="calent",dest=extra?ent:calienta?cal:(sec.indexOf(o)>=0?se:ent),
       deja=x=>{vistos[x]=1;dest.push(Object.assign({id:x,hecho:true},extra?{origin:null,added:true,ext:o}:{origin:o}));};
     dejados.forEach(x=>{if(antes[x]!==o||x===id||vistos[x]||!EX[x]||!hizo(x))return;deja(x);});
-    if(vivo)[x0].concat(alts(o)).forEach(x=>{if(no[x]&&EX[x]&&!vistos[x]&&hizo(x))deja(x);});
+    if(vivo)[x0].concat(alts(o)).forEach(x=>{if(no[x]&&EX[x]&&!vistos[x]&&suyo(x,o)&&hizo(x))deja(x);});
     if(!id){if(!vistos[por]){vistos[por]=1;ocu.push(Object.assign({id:por,origin:o},extra?{added:true}:{},calienta?{calienta:true}:{}));}return;}
     if(vistos[id])return;vistos[id]=1;
     dest.push(Object.assign(extra?Object.assign({id:id,origin:null,added:true},id!==o?{ext:o}:{}):{id:id,origin:o},por?{por:por}:{}));};
@@ -3100,7 +3102,9 @@ function pickExcluir(id){
 /* «Volver a incluir», desde Ajustes, los ocultos de la rutina o la hoja de cambio */
 function vuelveAIncluir(id){const raw=fotoClaves(["rp_excluidos"]),ev=idsDe(loadPrefs().evitar);
   if(!incluir(id)){toast(NO_CUPO_LISTA,7000);return;}
-  const f=()=>pintaLista(id,esc(shortName(id))+" vuelve a tus rutinas",()=>{volverA(raw);
+  /* con un «Siempre» puesto encima no vuelve a ninguna: solo se puede elegir */
+  const sale=Object.keys(ROUTINES).some(k=>effList(k).indexOf(id)>=0);
+  const f=()=>pintaLista(id,esc(shortName(id))+(sale?" vuelve a tus rutinas":" se puede volver a elegir"),()=>{volverA(raw);
     if(ev.indexOf(id)<0)return true;const p=loadPrefs();p.evitar=ev;return jset("rp_prefs",p);});
   if($("swapov").classList.contains("show")){alVolver=f;history.back();}else f();}
 /* la oferta de una vez: en un telefono con entrenos de Gimnasio y sin lista
@@ -3126,7 +3130,7 @@ function pintaLista(id,t,atras,vuelve){const k=curRoutine,foco=document.activeEl
     if(i<0){stepi=0;releaseWake();alVolver=aviso;history.back();return;}
     stepi=i;llega=serieDe(stepi);touchSess(stepi);renderStep();window.scrollTo(0,0);if(suelto)enfocarGuiado();}
   else if($("settings").classList.contains("active")){renderSettings();if(suelto||!document.contains(foco))$("setNoHago").focus({preventScroll:true});}
-  else if($("routine").classList.contains("active"))openRoutine(k,true);
+  else if($("routine").classList.contains("active")){const y=window.scrollY;openRoutine(k,true);window.scrollTo(0,y);}
   aviso();}
 function deshaceLista(){const a=listaAtras;if(!a)return;toastFuera();
   if(!conLista(a.fn)){toast(NO_CUPO_LISTA,7000);return;}
@@ -5156,7 +5160,9 @@ function recalcStreak(){const s=loadStreak(),idx=histIndex(),keys=Object.keys(id
 /* que se hizo un dia concreto: se cruza rp_logs por fecha y rutina, y si la
    sesion trae marca de tiempo se filtra por ella para no mezclar dos sesiones
    de la misma rutina el mismo dia */
-function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),order=effList(routineKey);
+function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),
+    /* tambien los excluidos despues: lo de ese dia no cambia (HU-18) */
+    order=effList(routineKey).concat(effList(routineKey,null,{}));
   const pick=(useStamp)=>{const out=[];
     Object.keys(logs).forEach(id=>{(logs[id]||[]).forEach((r,ri)=>{
       if(r.date!==dateKey)return;

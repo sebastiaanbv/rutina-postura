@@ -640,6 +640,13 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
     agregarlo a otra; la confirmación lo dice.
   - La oferta de los ejercicios que las rutinas de Gimnasio ya no llevan (`VETO_GYM`) nunca se aplica
     sola: aceptarla o rechazarla crea la lista, y con la lista creada no vuelve a salir.
+  - **Lo que encontró la revisión.** El sustituto ya empezado desaparecía al dar por hecho el excluido;
+    y lo hecho de un excluido podía salir en el hueco de otro que también lo declara.
+  - Un sustituto con molestias repetidas entra igual, y el guiado ofrece cambiarlo con un botón: la
+    lista de molestias nunca cambia la rutina sola (HU-20).
+  - Deuda: «Volver a incluir» borra desde cuándo estuvo excluido, así que una semana cerrada en dos
+    medias sesiones mientras lo estaba puede dejar de contar. Y con el original cambiado para siempre
+    y vuelto a agregar, «Deshacer» puede dejarlo como hecho.
   - Pruebas: `tests/pruebas_excluidos.js`.
 
 ### Cerrado en v40
@@ -2684,7 +2691,7 @@ Y una segunda auditoría de las rutinas de gimnasio, esta vez del programa y no 
   femoral sentado, que trabaja el isquio con la cadera flexionada y no repite al acostado), y la
   semana quedaba en 11 series de tirón vertical contra 4 de horizontal (el remo sentado sube a 5
   y entra el pullover en polea). En empuje, el cruce de poleas sale de opcionales al bloque fijo
-  como bajo-alto: cubre la porción clavicular sin el banco inclinado, que le molesta el manguito.
+  como bajo-alto: cubre la porción clavicular sin el banco inclinado.
 
 ### Cerrado en v26
 

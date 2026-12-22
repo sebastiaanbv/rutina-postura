@@ -254,6 +254,22 @@
       expect(app.w.isChecked(T,RM)).toBe(true);expect(app.w.excluir([RM],"gusto")).toBe(true);
       expect(ids(app,T)).toEqual(l);expect(ids(app,T,"9999-12-31")).toContain(RP);
       app.w.finish();expect(ids(app,T)).toEqual(l);app.reiniciarMemoria();});
+    test("dar por hecho el excluido no quita de la vista el sustituto ya empezado, ni cambia la cuenta",async app=>{
+      abre(app,F.dueno,T,RM);await registra(app,60,10);await excluye(app);expect(paso(app)).toEqual([RP,1]);await registra(app,50,12);
+      app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
+      const l=ids(app,T),c=app.w.cuentaBase(T,[RM,RP]),n=app.w.sessStats(T).sets;expect(n).toBe(2);
+      app.w.toggleCheck(RM);app.w.openRoutine(T);
+      expect(ids(app,T)).toEqual(l);expect(!!fila(app,RP)).toBe(true);expect(app.w.cuentaBase(T,[RM,RP])).toEqual(c);expect(app.w.pendientes(T,true)).toContain(RP);
+      /* sin empezar el sustituto, terminado el excluido no se pide otro */
+      siembra(app,F.dueno);app.w.openRoutine(T);app.w.toggleCheck(RM);app.w.excluir([RM],"gusto");expect(ids(app,T)).not.toContain(RP);
+      app.reiniciarMemoria();});
+    test("lo hecho de un excluido sale en su hueco, aunque otro de antes también lo declare",app=>{
+      let n=0;siembra(app,F.dueno);const RO=app.ev("ROUTINES");
+      TODAS(app).forEach(k=>{const r=RO[k],sw=r.swaps||{};r.list.forEach((a,i)=>(sw[a]||[]).forEach(x=>r.list.slice(i+1).forEach(b=>{
+        if(r.list.indexOf(x)>=0||n>=40)return;n++;
+        siembra(app,()=>Object.assign(F.dueno(),{rp_swaps:{[k]:{[b]:x}},rp_checks:{[HOY]:{[k]:{[x]:true}}}}),lista(x));
+        expect([k,a,b,x,app.w.filasDe(k).filter(f=>f.id===x).map(app.w.huecoDe)]).toEqual([k,a,b,x,[b]]);})));});
+      expect(n).toBeGreaterThan(9);app.reiniciarMemoria();});
     test("lo hecho en el sustituto tampoco se pierde al volver a incluir el original",async app=>{
       abre(app,F.dueno,T,RM,lista("curl_barra"));await excluye(app);await registra(app,50,12);expect(reps(app,RP)).toEqual(["50x12"]);
       expect(app.w.incluir(RM)).toBe(true);const l=ids(app,T);expect(l.slice(l.indexOf(RP),l.indexOf(RP)+2)).toEqual([RP,RM]);
@@ -402,6 +418,18 @@
       siembra(app,F.dueno);const l=TODAS(app).map(k=>ids(app,k));ajustes(app);boton(app,"Dejarlos","#ofertaVetos").click();
       expect(app.leer("rp_excluidos")).toEqual({});expect(TODAS(app).map(k=>ids(app,k))).toEqual(l);expect(app.$("#ofertaVetos")).toBe(null);
       await deshaz(app);expect(!!app.$("#ofertaVetos")).toBe(true);app.reiniciarMemoria();});
+    test("volver a incluir uno que cambiaste para siempre no promete que vuelve a la rutina",app=>{
+      siembra(app,()=>Object.assign(F.dueno(),{rp_swaps:{[T]:{curl_barra:"curl_biceps_db"}}}),lista("curl_barra"));app.w.openRoutine(T);
+      app.w.vuelveAIncluir("curl_barra");expect(txt(app.$("#toast"))).toContain("se puede volver a elegir");expect(ids(app,T)).not.toContain("curl_barra");
+      siembra(app,F.dueno,lista(RM));app.w.openRoutine(T);app.w.vuelveAIncluir(RM);expect(txt(app.$("#toast"))).toContain("vuelve a tus rutinas");app.reiniciarMemoria();});
+    test("en la rutina, volver a incluir y deshacer dejan la página donde estaba",async app=>{
+      siembra(app,F.dueno,lista(RM,RP,RI));app.w.openRoutine(T);await app.espera(60);app.w.scrollTo(0,400);await app.espera(60);const y=app.w.scrollY;expect(y>200).toBe(true);
+      app.w.vuelveAIncluir(RM);await app.espera(60);expect(Math.abs(app.w.scrollY-y)<=2).toBe(true);
+      await deshaz(app);expect(Math.abs(app.w.scrollY-y)<=2).toBe(true);app.reiniciarMemoria();});
+    test("un registro antiguo, sin rutina apuntada, de un excluido sigue saliendo en su día",app=>{
+      const D=()=>{const d=F.dueno();d.rp_logs={[RM]:[{date:F.fecha(6),t:1,sets:[{w:50,reps:10}]}]};return d;};
+      siembra(app,D);const filas=()=>app.w.dayRows(F.fecha(6),T,0).map(x=>x.id);expect(filas()).toEqual([RM]);
+      siembra(app,D,lista(RM));expect(filas()).toEqual([RM]);app.reiniciarMemoria();});
     test("los textos no dan motivos ni hablan de nadie",async app=>{
       /* fuera los nombres de los ejercicios, que son del catalogo */
       const N=Object.values(app.ev("EX")).map(e=>e.name).sort((a,b)=>b.length-a.length),txt=el=>N.reduce((t,n)=>t.split(n).join(""),el.textContent.replace(/\s+/g," "));
