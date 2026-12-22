@@ -138,7 +138,7 @@
       app.w.iaAbrirEvitar();await mira("Hoja de «No proponer»","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openRoutine(o.rutina);expect(!!app.$("#iaDictarBox button")).toBe(true);await mira("Rutina, con el asistente");
       app.w.iaDictarAbrir();const t=app.$("#iaTexto");
-      t.value="press de banca, tres series de 10 con 40 kilos, la última a RIR 1, y me molesta un poco el hombro derecho";
+      t.value="press de banca, tres series de 10 con 40 kilos, en la última podía hacer 1 más, y me molesta un poco el hombro derecho";
       t.dispatchEvent(new app.w.Event("input"));await mira("Hoja de dictar","#iaov .ovcard");
       const responde=async()=>{app.w.iaEnviar();await app.hasta(()=>app.ev("iaD&&iaD.fase")!=="pensando",3000,"la respuesta");};
       await responde();expect(app.texto("#iaBody .caveatbox")).toContain("no procesó");await mira("Hoja de dictar, con un aviso","#iaov .ovcard");

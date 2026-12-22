@@ -93,8 +93,10 @@ semanales, 10 adaptaciones de sesión y 10 conversaciones de técnica.
 *Actualizado en HU-06a (diciembre de 2026):* la app usa Opus 5.6 y Sonnet 5.6, que sucedieron a los
 5.5 con el mismo precio, así que estas cuentas no cambian. Haiku sigue en 5.5. Donde el resto del
 documento dice Opus 5.5 o Sonnet 5.5, vale igual para los 5.6. El dictado de series (HU-06i) cuesta,
-con Opus 5.6 a esfuerzo `low`, del orden de un céntimo por dictado; su peor caso (4.000 de salida)
-es $0,09.
+con Opus 5.6 a esfuerzo `low`, del orden de un céntimo por dictado; su peor caso (8.000 de salida,
+unos 2.500 de entrada con la lista y el esquema) es de unos $0,17. Los validadores de mismo músculo,
+equipo disponible y número de series no tienen uso en el dictado: se escriben con la primera
+historia que proponga cambios de ejercicio o de series.
 
 Para gastar los $100 con Opus 5.5 habría que usar el asistente unas **31 veces más** de lo previsto.
 Aun así, el gasto se limita por tres lados: un tope por llamada (tamaño máximo de respuesta), un
