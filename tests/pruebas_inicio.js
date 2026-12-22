@@ -12,7 +12,9 @@
   const opcion=(app,k)=>app.$$("#planBody .planopt").find(o=>o.getAttribute("onclick").indexOf("'"+k+"'")>=0);
   const nombre=(app,k)=>app.ev("ROUTINES")[k].name;
   const titulo=app=>app.texto("#todayCard .tt");
-  const cierra=app=>app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
+  const cierra=async app=>{await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
+    /* lo que se toca despues es otro toque, no el segundo de uno doble (sordo) */
+    app.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");};
   async function atras(app,v){app.w.history.back();await app.hasta(()=>app.activa()===v,3000,"volver a "+v);}
   /* la app con estos datos, en Inicio y sin nada en memoria */
   function pon(app,datos){app.reiniciarMemoria();app.sembrar(datos);app.w.renderHome();}
@@ -493,6 +495,11 @@
       await app.hasta(()=>!deshacer(app),3000,"que se vaya el aviso");
       app.w.calLogDeshace();
       expect(app.leer("rp_history").filter(x=>x.manual)).toHaveLength(1);});
+    test("un toque doble al elegir la rutina no la deshace; un momento después, «Deshacer» funciona",async app=>{
+      enCal(app);registra(app,F.fecha(1));await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
+      const manual=()=>app.leer("rp_history").filter(x=>x.manual).length;
+      deshacer(app).click();expect(manual()).toBe(1);
+      await app.espera(650);deshacer(app).click();expect(manual()).toBe(0);});
     test("si no cupo no lo confirma: avisa y no queda nada a medias",async app=>{
       enCal(app);const antes=app.foto(),S=app.w.Storage.prototype,orig=S.setItem;
       S.setItem=function(k,v){if(k==="rp_history")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
