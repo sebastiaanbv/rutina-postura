@@ -189,7 +189,16 @@
        las pruebas que miden donde queda, en el mismo turno. Lo que no tiene
        fin se deja como esta */
     quieto(){this.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});},
-    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
+    /* «Más» de la serie (HU-83). mas(): lo que pinta la hoja para el paso de ahora,
+       sin abrirla, para lo que solo se lee; mas(sel), eso dentro. abreMas(): la
+       abre como la persona y devuelve su cuerpo, para tocar o escribir en ella */
+    mas(sel){const d=this.doc.createElement("div");d.innerHTML=this.ev("masHTML(steps[stepi])");return sel?d.querySelector(sel):d;},
+    masTexto(sel){const el=this.mas(sel);return el?el.textContent.replace(/\s+/g," ").trim():"";},
+    abreMas(){if(!this.$("#masov.show")){this.calma();this.$("#masBtn").click();}return this.$("#masBody");},
+    async cierraMas(){this.ev("sordoT=-Infinity");this.$("#masov .ovpie button").click();
+      await hasta(()=>!this.$("#masov.show"),3000,"que se cierre «Más»");this.calma();this.ev("sordoT=-Infinity");},
+    reiniciarMemoria(){if(this.$("#masov.show"))this.w.cierraHoja("masov");
+      this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
     cargo(){const f=this.frame;return new Promise(r=>f.addEventListener("load",r,{once:true}));},
     /* extra: lo que se anade a la URL, p. ej. "#retomar" (con lo que sw.js
        abre la app al tocar el aviso de fin de descanso) */
