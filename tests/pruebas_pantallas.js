@@ -2235,8 +2235,8 @@
         const F1=[{date:"2026-09-07",v:20},{date:"2026-09-14",v:30},{date:"2026-09-21",v:25}];
         [F1,[20,30,25]].forEach(D=>{const sin=c(D);expect(sin).not.toContain("cgoal");
           [undefined,null,0,"",NaN].forEach(g=>expect(c(D,{goal:g})).toBe(sin));
-          /* dentro del rango de los datos solo se añade la linea, a su altura */
-          const con=c(D,{goal:25});expect(con).toContain('stroke-dasharray="6 4"');expect(quita(con)).toBe(sin);
+          /* dentro del rango de los datos solo se añade la linea, a su altura, y se dice en la etiqueta (HU-59) */
+          const con=c(D,{goal:25});expect(con).toContain('stroke-dasharray="6 4"');expect(con).toContain('; objetivo, 25 kg">');expect(quita(con).replace("; objetivo, 25 kg","")).toBe(sin);
           const ult=/cy="([\d.]+)" r="4"/.exec(con)[1];expect(con).toContain('<g class="cgoal"><line x1="6" y1="'+ult+'"');});
         /* por encima y por debajo: la linea en el borde y ningun punto fuera */
         [[40,">40 kg<"],[10,">10 kg<"]].forEach(([g,t])=>{const h=c(F1,{goal:g}),l=y(h,'cgoal"><line x1="6" y1="([\\d.]+)"');expect(h).toContain(t);expect(h).not.toContain("NaN");
