@@ -1,12 +1,12 @@
 # Corre las pruebas automaticas de Mi Rutina (tests/run.py) en cada PR y en
-# cada push a desarrollo o main. Las mismas que se corren en local: Chrome sin
+# cada push a desarrollo, main y las ramas de trabajo (sprint/, hu/). Las mismas que se corren en local: Chrome sin
 # interfaz contra la app servida por http.server, sin dependencias que instalar.
 name: Pruebas
 
 on:
   pull_request:
   push:
-    branches: [desarrollo, main]
+    branches: [desarrollo, main, "sprint/**", "hu/**"]
 
 permissions:
   contents: read

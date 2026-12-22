@@ -2157,7 +2157,7 @@ const SECDOSE={
 const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],carga:["Carga 3–4×/sem","b-carga"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v41 · lo que no haces y el botón fijo";
+const VERSION="v42 · tu semana, sola";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -3458,7 +3458,7 @@ function checksFor(rk){return checksOn(today(),rk);}
 function isChecked(rk,id){return !!checksFor(rk)[id];}
 /* hora: cuando se hizo, si no es ahora (una cuenta que acabo con el telefono bloqueado) */
 function markCheck(rk,id,val,hora){if(val!==false){const s=ensureSess(rk,"check");
-    if(s){s.lastAt=hora||Date.now();jset("rp_session",s);}}
+    if(s){sellaSess(s,hora||Date.now());jset("rp_session",s);}}
   const all=loadChecks(),t=today();all[t]=all[t]||{};all[t][rk]=all[t][rk]||{};
   if(val===false)delete all[t][rk][id];else all[t][rk][id]=true;if(!jset("rp_checks",all))avisoLleno();
   if(curRoutine===rk)updateRoutineProgress();}
@@ -3857,6 +3857,8 @@ let sessionLog={}, curW=null, curReps=null, restR=0, planDay=0;
    lastAt = la hora de lo ultimo que se hizo: serie, visto o cuenta terminada
    (HU-34). Mirar, moverse por el guiado o corregir no la cambian; hasta v41 si,
    pero nadie la leia.
+   pausas?:[[desde,hasta]] (v43) los parones de mas de hora y media entre dos
+   cosas hechas; opcional, durReal los descuenta.
    rp_logged  = {fecha:{rutina:{exId:1}}} ejercicios ya volcados a rp_logs hoy,
    para que cerrar dos veces el mismo dia no duplique los marcados con visto. */
 let sessCommitted=0, sessionLogKey=null, sessSaltados=[], sessRepaso=null;
@@ -3933,7 +3935,7 @@ function touchSess(st,t){if(!curRoutine||!ROUTINES[curRoutine])return null;
   /* HU-66: el indice cambia si cambian las series de otro ejercicio: se
      guarda tambien que ejercicio y que serie (pasoGuardado) */
   if(st!=null){s.stepi=st;const p=steps[st];if(p&&p.id&&p.kind)s.paso={id:p.id,setNo:p.setNo||1};else delete s.paso;}
-  if(t)s.lastAt=t;saveSess(s);
+  if(t)sellaSess(s,t);saveSess(s);
   /* records que no cupieron: con las series ya en disco se rehacen de ellas */
   const pend=Object.keys(prSinGuardar);
   if(pend.length&&sessionLogKey===curRoutine&&!soloEnMemoria(curRoutine))pend.forEach(prRecalc);
@@ -4183,15 +4185,22 @@ function persistSession(k,dateOverride,startedAt,dur){
    media de la ultima serie es marcar de noche lo que faltaba, no entrenar:
    manda la serie. Aunque el reloj del telefono vaya hacia atras, ni negativa
    ni de mas de 4 h. Lo apuntado todo de golpe (lo dictado al terminar) no dice
-   cuanto se entreno: sin duracion. log: las series, tambien las de memoria */
+   cuanto se entreno: sin duracion. log: las series, tambien las de memoria.
+   Hecha en dos ratos (manana y noche), el paron de en medio no cuenta: se
+   apunta al sellar, porque de los vistos no queda la hora */
 const CIERRE_MS=30*60000,HUECO_MS=90*60000,RECOGER_MS=2*60000,GOLPE_MS=5000,DURMAX=240;
 const horasDe=log=>[].concat(...Object.keys(log).map(id=>log[id])).map(x=>+x.t).filter(t=>t>0);
+function sellaSess(s,t){const a=+s.lastAt||0;
+  if(a&&t-a>HUECO_MS)s.pausas=(Array.isArray(s.pausas)?s.pausas:[]).concat([[a,t]]);
+  s.lastAt=t;}
+function pausasMs(s,ini,ult){return (Array.isArray(s.pausas)?s.pausas:[]).reduce((n,p)=>{
+  const a=Math.max(ini,+(p&&p[0])||0),b=+(p&&p[1])||0;return b>a&&b<=ult?n+b-a:n;},0);}
 function durReal(s,log){const ini=s?+s.startedAt:0;if(!ini)return 0;
   const ts=horasDe(log),last=+s.lastAt||0,serie=Math.max(0,...ts),ahora=Date.now(),
     ult=serie&&last-serie>HUECO_MS?serie:Math.max(serie,last);
   if(ts.length>1&&Math.max(serie,last)-ini<GOLPE_MS)return 0;
   const fin=ahora-ult<=CIERRE_MS?Math.max(ahora,ult):ult+RECOGER_MS;
-  return Math.max(0,Math.min(DURMAX,Math.round((fin-ini)/60000)));}
+  return Math.max(0,Math.min(DURMAX,Math.round((fin-ini-pausasMs(s,ini,ult))/60000)));}
 /* la hora de lo ultimo que se hizo en la sesion de hoy si fue hace mas de 3 h, o 0 */
 const QUIETA_MS=3*3600000;
 function sinCerrarDesde(){const s=loadSess();if(!s||s.date!==today())return 0;
@@ -4553,10 +4562,14 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
        como "[object Object]" y esa clave quedaba en blanco. Y con la forma
        de siempre (v36): un rp_history que fuera un objeto entraba y la app ya
        no abria. Se valida ANTES de preguntar, no despues de aceptar. */
-    const vals={};ks.forEach(k=>{let v=store[k];if(typeof v!=="string")v=JSON.stringify(v);
-      let o=JSON.parse(v);if(!formaOK(k,o))throw 0;
+    const vals={};ks.forEach(q=>{let v=store[q];if(typeof v!=="string")v=JSON.stringify(v);
+      /* la clave, limpia antes de mirar su forma: si no, «rp_lo<gs» entraba
+         como rp_logs sin pasar por nada */
+      const k=sinCodigo(q);let o=JSON.parse(v);if(!formaOK(k,o))throw 0;
       o=sinCodigo(o,k);if(k==="rp_logs"&&o)o=logsLimpios(o);
-      vals[sinCodigo(k)]=JSON.stringify(o);});
+      /* en rp_plan el nulo es «dia sin rutina»: quitarlo corre los dias */
+      if(Array.isArray(o)&&k!=="rp_plan")o=o.filter(x=>x!=null);
+      vals[k]=JSON.stringify(o);});
     /* esta version no sabe leer datos de una mas nueva */
     if(vals.rp_schema!=null&&JSON.parse(vals.rp_schema)>SCHEMA){
       toast("Esta copia es de una versión más nueva de la app. Actualízala en Ajustes y vuelve a restaurarla.",7000);return;}
@@ -5350,7 +5363,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
       <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
-      ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${x.mid||0})">Quitar</button></div>`
+      ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
         :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar sesión</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
     return `<div class="dayblock actblock"><div class="hitem"><div class="dot a">${ic("walk","sm")}</div>
