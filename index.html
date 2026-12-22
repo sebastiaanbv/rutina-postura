@@ -312,7 +312,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:none;border:none;color:var(--mut);font:inherit;font-size:var(--t-sm);font-weight:var(--w-med);cursor:pointer}
   .exact{color:var(--primary-ink);font-weight:var(--w-bold)}
   /* las salidas de una fila de «Estancado» (HU-45), alineadas con su nombre */
-  .salidas{justify-content:flex-start;margin:0 0 var(--s2) -10px} .salidas .exact{text-align:left}
+  .salidas{justify-content:flex-start;gap:var(--s2);margin:var(--s1) 0 0}
+  .salidas .exact{padding:0 12px;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm)}
   .hechonota{margin:var(--s3) 0 0;font-size:var(--t-sm);color:var(--mut);text-align:center}
   /* botones de icono cuadrados */
   .icbtn{width:44px;height:44px;border-radius:var(--r-sm);background:var(--card);
@@ -1311,46 +1312,105 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .empty{color:var(--mut);text-align:center;font-size:var(--t-sm);padding:36px 10px;line-height:1.65}
 
   /* ========================= PROGRESO ========================= */
-  .heroP{background:var(--hero);border-radius:var(--r-xl);padding:20px 18px;
-    margin:var(--s2) 0 var(--s1);text-align:center}
+  /* las tres vistas (HU-81): el selector es de la pantalla, no de la vista, y no
+     se repinta con ella. A lo ancho, las dos columnas van juntas */
+  .pgtabs{display:flex;flex-wrap:wrap;gap:2px;max-width:30rem;margin:0 var(--gut) var(--s3);padding:3px;background:var(--sunk);
+    border:1px solid var(--line);border-radius:calc(22px + 3px)}
+  .pgtabs button{flex:1 1 auto;min-height:44px;padding:0 6px;border:none;border-radius:var(--r-pill);background:none;
+    color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-bold);cursor:pointer}
+  .pgtabs [aria-selected="true"]{background:var(--card);color:var(--primary-ink);box-shadow:var(--sh-card)}
+  #progBody{container-type:inline-size}
+  #progBody.entra{animation:fade var(--dur-screen) var(--ease-enter)}
+  .pgcols>:first-child>:first-child{margin-top:0}
+  .pgcols>:nth-child(3)>:first-child{margin-top:var(--s4)}
+  @container (min-width:46em){
+    .pgcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 var(--s4);align-items:start}
+    .pgcols>:nth-child(2){grid-column:2;grid-row:1/3} .pgcols>:nth-child(n)>:first-child{margin-top:0}}
+  .heroP{background:var(--hero);border-radius:var(--r-xl);padding:18px;margin:0 0 var(--s2)}
+  .hmas:last-child{margin-bottom:-12px}   /* la fila de 44 px ya trae su aire */
   .heroP .hkick{color:var(--hero-accent)}
+  .hcab{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s4);margin-top:2px}
+  .hcab>:last-child{flex:1 1 13em;min-width:0}
   .heroP .hbig{color:var(--hero-tx);font-size:var(--t-mega);font-weight:var(--w-bold);
-    letter-spacing:-2px;line-height:1.05;margin:6px 0 4px}
-  .heroP .hsub{color:var(--hero-mut);font-size:var(--t-sm);margin-top:6px;line-height:1.4}
+    letter-spacing:-2px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .hsub{color:var(--mut);font-size:var(--t-sm);margin-top:4px;line-height:1.4}
+  .heroP .hsub{color:var(--hero-mut)}
   /* la tarjeta es oscura en los dos temas: la curva y sus lineas, con sus colores
      y no con los de fondo claro (el relleno salia casi blanco) */
   .heroP svg{--primary:var(--hero-accent);--primary-tint:rgba(125,211,252,.16);--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.3)}
+  /* la curva llena su tarjeta; con sitio de sobra no crece mas que esto */
+  .heroP>svg,#progBody .pgc>svg,#bwcurva>svg,.musdet>svg{display:block;height:auto;max-height:12rem}
   .heroP svg text{fill:var(--hero-mut)}   /* los ejes: --mut es para fondo claro y aqui daba 3:1 */
-  .heroP .hverd{color:var(--hero-tx);font-size:var(--t-sm);line-height:1.5;
-    margin-top:var(--s3);font-weight:var(--w-med)}
-  /* la semana en salud (HU-68): una frase, no una cifra suelta */
-  .heroP .hsem{color:var(--hero-tx);font-size:var(--t-lg);line-height:1.35;margin-top:var(--s2);text-wrap:balance}
-  .heroP .hsem span{display:inline-block}   /* la cifra no se separa de su unidad si cabe */
-  .heroP .hsem b{font-weight:var(--w-bold);font-variant-numeric:tabular-nums}
-  /* en salud el hero es la semana, y el indice de fuerza va en tarjeta clara:
-     una sola superficie oscura por pantalla (DISENO 2) */
-  .fzcard{text-align:center}
-  .fzcard .hbig{font-size:var(--t-display);font-weight:var(--w-bold);letter-spacing:-1px;line-height:1.1;margin:0 0 4px}
-  .fzcard .hsub{color:var(--mut);font-size:var(--t-sm);margin-top:4px;line-height:1.4}
-  .fzcard .hverd{font-size:var(--t-sm);line-height:1.5;margin:var(--s2) 0;font-weight:var(--w-med)}
+  /* lo que quiere decir la cifra, mas claro que ella y que su explicacion */
+  .hverd{font-size:var(--t-base);line-height:1.4;margin:var(--s2) 0;font-weight:var(--w-semi)}
+  .heroP .hverd{color:var(--hero-tx)}
+  /* la semana en salud (HU-68): sus dos cifras, cada una con lo que falta */
+  .hsem{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:0 var(--s4);margin:4px 0 var(--s2);color:var(--hero-tx);font-size:var(--t-base)}
+  .hsem>div{grid-column:1/-1;font-weight:var(--w-semi)}
+  .hsem b{display:block;font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.5px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hsem .ovbar{display:block;margin:6px 0 4px;background:rgba(255,255,255,.14)} .hsem .ovbar i{background:var(--hero-accent)}
   /* HU-39: el indice por zonas; las que no caben bajan de linea */
-  .fzonas{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2) var(--s4);margin-top:var(--s3)}
-  .fzonas div{display:flex;flex-direction:column;align-items:center;font-size:var(--t-sm);color:var(--mut)}
+  .fzonas{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2em,1fr));gap:var(--s2);margin:var(--s2) 0;font-size:var(--t-sm)}
+  .fzonas div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;color:var(--mut)}
+  .fzonas div>span:first-child{flex:1 0 100%}
   .fzonas b{font-size:var(--t-lg);line-height:1.2;color:var(--tx);font-variant-numeric:tabular-nums}
   .heroP .fzonas div{color:var(--hero-mut)}
   .heroP .fzonas b{color:var(--hero-tx)}
   /* la linea que explica un termino tecnico, justo bajo su titulo */
   .chartcard .expl{color:var(--mut);font-size:var(--t-sm);line-height:1.4;margin:0 2px var(--s2)}
-  .heroP .delta{display:inline-block;margin-top:2px}
-  .heroP svg{margin-top:var(--s3)}
   .chartcard{margin:0 0 var(--s2);border-radius:var(--r-lg);padding:14px 12px 8px}
+  /* la cifra protagonista de una tarjeta, con su unidad al lado */
+  .chartcard .ct.cifra{font-size:var(--t-sm);font-weight:var(--w-med);color:var(--mut)}
+  .ct.cifra b{margin-right:3px;font-size:var(--t-xl);letter-spacing:-.5px;color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
+  /* lo plegado (plega): una fila con su flecha */
+  #progBody summary,#ejHechos .vertodas{list-style:none;display:flex;align-items:center;gap:var(--s2);min-height:44px;cursor:pointer;
+    font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--primary-ink)}
+  #progBody summary::-webkit-details-marker{display:none}
+  #progBody summary:after,#ejHechos .vertodas:after{content:"";flex:0 0 auto;width:7px;height:7px;margin:0 4px 3px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
+  #ejHechos .vertodas{width:100%;margin:0;padding:0;border:none;border-top:1px solid var(--line);background:none}
+  #progBody details[open]>summary:after,#ejHechos .vertodas[aria-expanded="true"]:after{margin-bottom:-3px;transform:rotate(-135deg)}
+  #progBody .heroP summary{color:var(--hero-accent)}
+  .hmas .pgc{padding-bottom:var(--s3)} .hmas .hsub:first-child{margin-top:0}
+  .mas .pgc{padding-bottom:var(--s2)}
+  .mas .pgc>.prrow:first-child{border-top:none}
+  /* las filas de Resumen: que es a la izquierda, su cifra a la derecha */
+  .pgfilas{padding:0 12px}
+  .pgfila+.pgfila{border-top:1px solid var(--line)}
+  div.pgfila,#progBody .pgfila>summary{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s3);min-height:56px;padding:6px 0;
+    box-sizing:border-box;color:var(--tx);font-size:var(--t-sm);font-weight:var(--w-med)}
+  #progBody .pgfila>summary{flex-wrap:nowrap}
+  #progBody .pgfila>summary:after{color:var(--mut)}
+  div.pgfila{padding-right:calc(17px + var(--s3))}   /* lo que ocupa la flecha de las que se abren */ div.pgfila.vacia{padding:12px 0}
+  .pgn{flex:1 1 7em;min-width:0;font-size:var(--t-base);font-weight:var(--w-semi)}
+  .pgn small{display:block;font-size:var(--t-xs);font-weight:var(--w-med);color:var(--mut)}
+  .pgv{flex:0 1 auto;text-align:right;color:var(--mut)}
+  .pgv b{font-size:var(--t-lg);font-weight:var(--w-bold);color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pgfila .pgc{padding:2px 0 var(--s3)}
+  /* «Que hacer ahora» (HU-81): cada cosa que pide decidir, igual armada */
+  .acc{padding:var(--s2) 0 var(--s3)} .acc:empty{display:none}
+  #pgAhora{padding-top:6px;padding-bottom:0}
+  .acc+.acc{border-top:1px solid var(--line)} .acc:empty+.acc{border-top:none}
+  .acc .grouptitle{margin:0;color:var(--primary-ink)}
+  .acc .chartcard{margin:0;padding:0;background:none;border:none;border-radius:0;box-shadow:none}
+  .acc .prrow{border-top:none;padding:0 22px 0 0}
+  .acc .prn,.accn b{font-size:var(--t-base);font-weight:var(--w-bold)}
+  .acc .callout{margin:0}
+  .accn{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 var(--s3);margin:6px 0 2px}
+  .accn span{font-size:var(--t-sm);color:var(--mut);font-variant-numeric:tabular-nums}
+  .acc .cmas{font-size:var(--t-sm);color:var(--mut);line-height:1.4}
+  .acc .expl{margin:0 0 var(--s2)}
+  #ahoraMas{border-top:1px solid var(--line)}
   .chartcard .ct{font-size:var(--t-base);font-weight:var(--w-bold);margin:0 2px 2px}
   .callout{margin:0 0 var(--s3)}
   .callout .cmas{margin-top:var(--s1)}
   .filtros{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0}
+  #ejHechos .filtros{margin-bottom:var(--s1)} #ejFilas>.prrow:first-child{border-top:none}
   .filtros .minibtn{margin-top:0}
   .callout .minibtn{margin-top:var(--s2)}
   .bwrow{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+  /* registrar es lo primero de la tarjeta (HU-81) */
+  #pgPeso .bwrow{margin:0 0 var(--s3)} #pgPeso .bwrow .minibtn{background:var(--primary-tint);color:var(--primary-ink)}
+  .ovbar+.cs,.pgc .msum+.cs,.pgc .heat+.cs,.pgc .callout+.cs{margin-top:var(--s2)}
   .bwrow .minibtn{margin-top:0;flex:0 0 auto}
   .mbars{display:flex;flex-direction:column}
   .mrow{display:flex;align-items:center;gap:9px}
@@ -1369,8 +1429,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      se ve. Las flechas, arriba: si el titulo baja de linea, no se mueven */
   .mrow[role="button"]{min-height:44px;cursor:pointer}
   .musdet{margin:var(--s2) 0 var(--s3)}
-  .musnav{display:flex;align-items:flex-start;gap:var(--s2)}
-  .musnav h2{flex:1;min-width:0;align-self:center;overflow-wrap:anywhere}
+  .musnav{display:flex;align-items:flex-start;gap:var(--s2);margin-bottom:var(--s2)}
+  .musnav h3{flex:1;min-width:0;align-self:center;margin:0;font-size:var(--t-sm);font-weight:var(--w-bold);overflow-wrap:anywhere}
+  /* los que van cortos: el final de la pista es su objetivo */
+  .mrow.corta{flex-wrap:wrap;min-height:34px} .mrow.corta .mtrack{flex-basis:6em} .mrow.corta .mv{flex-basis:calc(64em/11);font-weight:var(--w-semi);color:var(--tx2)}
+  .mrow.corta .mfill{background:var(--primary)}
+  /* el cuerpo coloreado, si lo hay, y a su lado los cortos */
+  .mcuerpo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin:var(--s2) 0}
+  .mcuerpo .mbars{flex:1 1 15em;min-width:0}
+  #calor{flex:0 1 auto;margin:0 auto} #calor:empty{display:none}
   .musnav .icbtn[aria-disabled="true"]{opacity:.45;cursor:default}
   /* el nombre del ejercicio es el dato: en vez de recortarlo con "…", la marca
      y la fecha bajan a una segunda linea cuando no caben al lado */
@@ -1386,6 +1453,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .prrow .ejd{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--s2);font-size:var(--t-xs);color:var(--mut)}
   .prrow .ejd b{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--tx);font-variant-numeric:tabular-nums}
   .prrow .ejd .prd{flex:0 1 auto}
+  .prrow .ejd .prv{color:var(--energy-ink)}
   .heat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:var(--s3);direction:ltr}
   .heat i{display:block;width:100%;aspect-ratio:1/1;border-radius:3px;background:var(--sunk)}
   /* tres formas y no tres tonos: fuerza, lleno; postura, hueco con borde (el
@@ -1639,13 +1707,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mscell b{font-size:var(--t-lg);font-variant-numeric:tabular-nums}
   .mscell span{font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-semi)}
   .mscell .delta{align-self:flex-start;font-style:normal}
-  .bwlist{margin-top:8px;font-size:var(--t-sm)}
-  .bwlist summary{cursor:pointer;color:var(--primary-ink);font-weight:var(--w-bold);padding:6px 0;line-height:32px}
+  .bwlist{font-size:var(--t-sm)}
   .bwlist .medrow{padding:9px 0}
   .medrow{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--t-sm)}
   .medrow>span:first-child{flex:1;font-weight:var(--w-semi)}
   .medrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
-  /* la ficha de un ejercicio (HU-30): cifras, tabla y sesiones. Todo en em o en
+  /* cada medida abre su curva: la fila es el summary */
+  details.medrow{display:block;padding:0}
+  #progBody .medrow>summary{position:relative;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:12px 27px 12px 0;box-sizing:border-box;color:var(--tx);font-weight:var(--w-med)}
+  .medrow>summary>span:first-child{flex:1;font-weight:var(--w-semi)}
+  #progBody .medrow>summary:after{position:absolute;right:0;top:16px;color:var(--mut)}
+  #pgMedidas>:last-child{border-bottom:none} #pgMedidas>div.medrow{padding:12px 27px 12px 0}
+  /* registrar es lo primero: se ve como un boton */
+  #progBody .alta>summary{justify-content:center;background:var(--primary-tint);border-radius:var(--r-sm)}
+  #progBody .alta>summary:after{display:none}
+  .alta[open]>.pgc{padding-bottom:var(--s3);border-bottom:1px solid var(--line)}  /* la ficha de un ejercicio (HU-30): cifras, tabla y sesiones. Todo en em o en
      filas que bajan de linea, para que quepa a 320 px con la letra al 200 % */
   .fcifras{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s2)}
   .fcifras .mscell{flex:1 1 8em}
@@ -1768,7 +1844,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   <section id="progress" class="view">
     <div class="bar"><h1 class="ttl">Progreso</h1></div>
-    <div class="sect" id="progBody"></div>
+    <div class="pgtabs" id="progVistas" role="tablist" aria-label="Vistas de Progreso" onkeydown="teclaVista(event)">
+      <button type="button" role="tab" id="pv-resumen" aria-controls="progBody" onclick="ponVista('resumen')">Resumen</button>
+      <button type="button" role="tab" id="pv-ejercicios" aria-controls="progBody" onclick="ponVista('ejercicios')">Ejercicios</button>
+      <button type="button" role="tab" id="pv-cuerpo" aria-controls="progBody" onclick="ponVista('cuerpo')">Cuerpo</button>
+    </div>
+    <div class="sect" id="progBody" role="tabpanel"></div>
   </section>
 </div>
 
@@ -8231,9 +8312,13 @@ function renderState(s){if(serieTO)touchSess(pasoTrasSerie());clearTimer();s=s||
    Abre la pestana v y deja a la vista el bloque id, con el foco en el (o en foco,
    dentro de el). Entre pestanas el salto es seco: ya cambia la pantalla entera.
    En la misma se ve el recorrido, salvo que el telefono pida menos movimiento. */
-function irA(v,id,foco){const otra=!$(v).classList.contains("active");
-  if(otra){pushHist({v:v});renderState({v:v});}
-  const el=$(id);if(!el)return;aLaVista(el,otra);
+function irA(v,id,foco){const vista=v==="progress"&&vistaCon(id),otra=!$(v).classList.contains("active")||vista;
+  if(!$(v).classList.contains("active")){pushHist({v:v});renderState({v:v});}else if(vista)renderProgress();
+  const el=$(id);if(!el)return;
+  /* lo que busca puede estar en un plegado de Progreso, o serlo */
+  for(let d=el.closest("details");d;d=d.parentElement.closest("details"))d.open=true;
+  if(!foco&&el.tagName==="DETAILS")foco="summary";
+  aLaVista(el,otra);
   (foco&&el.querySelector(foco)||el).focus({preventScroll:true});}
 /* nearest: lo que ya se ve entero no se mueve, y lo que no cabe se ve desde
    arriba. El margen con la barra de abajo va en el CSS (scroll-margin) */
@@ -8963,18 +9048,20 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
   return out;}
 
 /* --- indice de fuerza (e1RM normalizado, base 100) ---
-   zona: solo los ejercicios de esa zona de FUERZA_ZONAS (HU-39) */
-function strengthIdx(cut,LOGS,zona){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds(),vals=[];
-  Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id]||zona&&zonaFuerza(id)!==zona)return;
-    const recs=logs[id].filter(r=>!cut||r.date<=cut);if(recs.length<3)return;
-    const pts=[];recs.forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{const c=cargaEf(id,s.w,r.date);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps);if(v>best)best=v;}});
+   zona: solo los ejercicios de esa zona de FUERZA_ZONAS (HU-39).
+   Los puntos de cada ejercicio no dependen del dia: se sacan una vez (P) y la
+   curva, que lo pregunta en doce, no vuelve a recorrer el historial (HU-81) */
+function puntosFuerza(LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds(),out=[];
+  Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id])return;
+    const pts=[];logs[id].forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{const c=cargaEf(id,s.w,r.date);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps);if(v>best)best=v;}});
       if(best>0)pts.push({date:r.date,v:best});});
-    if(pts.length<3)return;
-    const base=median(pts.slice(0,3).map(p=>p.v));if(!base)return;
-    const last=pts[pts.length-1];
-    const lim=cut||today();const d21=dlocal(lim);d21.setDate(d21.getDate()-21);
-    if(last.date<ds(d21))return;
-    vals.push(100*last.v/base);});
+    if(pts.length>2)out.push({z:zonaFuerza(id),pts:pts});});
+  return out;}
+function strengthIdx(cut,LOGS,zona,P){const vals=[],d21=dlocal(cut||today());d21.setDate(d21.getDate()-21);const desde=ds(d21);
+  (P||puntosFuerza(LOGS)).forEach(x=>{if(zona&&x.z!==zona)return;
+    const pts=cut?x.pts.filter(p=>p.date<=cut):x.pts;if(pts.length<3)return;
+    const base=median(pts.slice(0,3).map(p=>p.v)),last=pts[pts.length-1];
+    if(base&&last.date>=desde)vals.push(100*last.v/base);});
   return vals.length?{idx:vals.reduce((a,b)=>a+b,0)/vals.length,n:vals.length}:null;}
 /* HU-39: el mismo indice por zonas. Manda el musculo principal; el que no esta
    en ninguna (antebrazo, core, lumbar) solo cuenta en la media */
@@ -8988,11 +9075,11 @@ const FUERZA_MIN_EJ=2;
 const FUERZA_DETRAS=8;
 function zonaFuerza(id){const m=((ZONAS[id]||{}).p||[])[0];return Object.keys(FUERZA_ZONAS).find(z=>FUERZA_ZONAS[z][2].indexOf(m)>=0)||null;}
 /* {empuje: {idx, n} o null, …} hasta el dia cut */
-function fuerzaPorZona(cut,LOGS){const o={};Object.keys(FUERZA_ZONAS).forEach(z=>{const r=strengthIdx(cut,LOGS,z);o[z]=r&&r.n>=FUERZA_MIN_EJ?r:null;});return o;}
+function fuerzaPorZona(cut,LOGS,P){const o={};Object.keys(FUERZA_ZONAS).forEach(z=>{const r=strengthIdx(cut,LOGS,z,P);o[z]=r&&r.n>=FUERZA_MIN_EJ?r:null;});return o;}
 /* la que mas atras va hoy, si ya iba asi hace 28 dias; o null */
 function zonaDetras(now,prev,zn,zp){const lejos=(m,r)=>!!m&&!!r&&m.idx-r.idx>=FUERZA_DETRAS-1e-9;
   return Object.keys(FUERZA_ZONAS).filter(z=>lejos(now,zn[z])&&lejos(prev,zp[z])).sort((a,b)=>zn[a].idx-zn[b].idx)[0]||null;}
-function strengthSpark(LOGS){const out=[];for(let w=11;w>=0;w--){const r=strengthIdx(dOffset(w*7),LOGS);if(r)out.push(r.idx);}return out;}
+function strengthSpark(LOGS,P){const out=[];P=P||puntosFuerza(LOGS);for(let w=11;w>=0;w--){const r=strengthIdx(dOffset(w*7),LOGS,null,P);if(r)out.push(r.idx);}return out;}
 
 /* --- peso corporal --- */
 function loadBW(){return jget("rp_bw",[]).slice().sort((a,b)=>a.date<b.date?-1:1);}
@@ -9002,29 +9089,33 @@ function loadBW(){return jget("rp_bw",[]).slice().sort((a,b)=>a.date<b.date?-1:1
    salud (y el aviso de que el superavit se esta yendo a grasa). */
 const MEDIDAS=[["cintura","Cintura"],["brazo","Brazo"],["pecho","Pecho"],["muslo","Muslo"],["cadera","Cadera"]];
 function loadMed(){return jget("rp_medidas",[]).slice().sort((a,b)=>a.date<b.date?-1:1);}
-function medidasHTML(){const a=loadMed(),salud=goalPref()==="salud";
-  let b='<h2 class="grouptitle">Medidas</h2><div class="chartcard">';
+/* el formulario, a un toque y lo primero; cada medida abre su curva */
+function medidasHTML(){const a=loadMed(),salud=goalPref()==="salud",ult=k=>a.filter(x=>x[k]>0).pop(),hoy=a.length&&a[a.length-1].date===today();
+  let b='<h2 class="grouptitle">Medidas</h2><div class="chartcard" id="pgMedidas" tabindex="-1">';
   if(!a.length)b+='<div class="cs">Mídete cada 2-4 semanas, por la mañana y con la cinta sin apretar. '
     +(salud?'La cintura es el mejor indicador de salud: mejor si baja o se mantiene.'
            :'El brazo y el pecho cuentan el músculo mejor que la báscula; la cintura avisa si sobra grasa.')+'</div>';
-  else MEDIDAS.forEach(([k,n])=>{const v=a.filter(x=>x[k]>0);if(!v.length)return;
-    const u=v[v.length-1],p=v[0],d=Math.round((u[k]-p[k])*10)/10,f=p.date.split("-");
-    b+='<div class="medrow"><span>'+n+'</span><b>'+fmtC(u[k])+' cm</b><span class="cs">'
-      +(v.length>1?(d?(d>0?"+":"−")+fmtC(Math.abs(d))+" cm desde el ":"igual que el ")+f[2]+"/"+f[1]:"primera medida")+'</span></div>';});
-  /* una sola curva, la que importa para el objetivo: cintura en salud, brazo en
-     masa. Con cinco a la vez la tarjeta se volveria ilegible */
-  const pri=[salud?"cintura":"brazo",salud?"brazo":"cintura"].concat(MEDIDAS.map(m=>m[0]))
-    .find(k=>a.filter(x=>x[k]>0).length>=3);
-  if(pri){b+='<div class="cs" style="margin-top:10px">'+MEDIDAS.find(m=>m[0]===pri)[1]+' (cm)</div>'
-    +chart(a.filter(x=>x[pri]>0).map(x=>x[pri]),"cm",{fmt:fmtC});}
-  b+='<div class="medgrid">'+MEDIDAS.map(([k,n])=>'<label>'+n+'<input id="med_'+k+'" type="number" inputmode="decimal" step="0.5" min="0" placeholder="cm"></label>').join("")
-    +'</div><button class="minibtn" onclick="addMed()">Guardar medidas de hoy</button></div>';
-  return b;}
-function addMed(){const e={};MEDIDAS.forEach(([k])=>{const v=parseFloat(($("med_"+k)||{}).value);if(v>0&&v<300)e[k]=Math.round(v*10)/10;});
-  if(!Object.keys(e).length){toast("Escribe al menos una medida en cm.");return;}
-  const arr=jget("rp_medidas",[]),t=today(),i=arr.findIndex(x=>x.date===t);
+  b+=plega("medForm",ic("plus","sm")+' '+(hoy?'Corregir las medidas de hoy':'Registrar medidas'),'<div class="medgrid">'+MEDIDAS.map(([k,n])=>{const u=ult(k);
+      return '<label>'+n+' (cm)<input id="med_'+k+'" type="number" inputmode="decimal" step="0.5" min="0" placeholder="'+(u?fmtC(u[k]):"cm")+'"></label>';}).join("")
+    +'</div><button class="minibtn" onclick="addMed()">Guardar medidas de hoy</button>',"mas alta");
+  MEDIDAS.forEach(([k,n])=>{const v=a.filter(x=>x[k]>0);if(!v.length)return;
+    const u=v[v.length-1],p=v[0],d=Math.round((u[k]-p[k])*10)/10,f=p.date.split("-"),
+      fila='<span>'+n+'</span><b>'+fmtC(u[k])+' cm</b><span class="cs">'
+        +(v.length>1?(d?(d>0?"+":"−")+fmtC(Math.abs(d))+" cm desde el ":"igual que el ")+f[2]+"/"+f[1]:"primera medida")+'</span>';
+    b+=v.length>1?plega("medC_"+k,fila,chart(v.map(x=>({date:x.date,v:x[k]})),"cm",{fmt:fmtC}),"medrow"):'<div class="medrow">'+fila+'</div>';});
+  return b+'</div>';}
+/* guardar no pinta ni pregunta: devuelve si quedo. m: {cintura:80.5,…} */
+function guardaMedidas(m,dia){const e={};MEDIDAS.forEach(([k])=>{const v=Number(m[k]);if(v>0&&v<300)e[k]=Math.round(v*10)/10;});
+  if(!Object.keys(e).length)return false;
+  const arr=jget("rp_medidas",[]),t=dia||today(),i=arr.findIndex(x=>x.date===t);
   if(i>=0)Object.assign(arr[i],e);else arr.push(Object.assign({date:t},e));
-  jset("rp_medidas",arr);renderProgress();toast(`${ic("check","sm")} Medidas guardadas`);}
+  return jset("rp_medidas",arr);}
+function addMed(){const m={},foto=fotoClaves(["rp_medidas"]);MEDIDAS.forEach(([k])=>{m[k]=parseFloat(($("med_"+k)||{}).value);});
+  if(!MEDIDAS.some(([k])=>m[k]>0&&m[k]<300)){toast("Escribe al menos una medida en cm.");return;}
+  if(!guardaMedidas(m)){toast(NO_CUPO_LISTA,7000);return;}
+  sordo();const f=$("medForm");if(f)f.open=false;   /* renderProgress lo deja como esta */
+  renderProgress();if(f)$("medForm").querySelector("summary").focus({preventScroll:true});
+  avisoFoto("Medidas guardadas",foto,"Como estaba",renderProgress);}
 /* ==== FOTOS DE PROGRESO (HU-52) ==========================================
    El indice, rp_fotos ([{id,date,pose}]), va con lo demas; la imagen, en
    IndexedDB, porque 24 no caben en localStorage. No salen del telefono salvo en
@@ -9086,8 +9177,8 @@ async function fotosDeCopia(l,textos){const o={lista:[],imgs:{},malas:0};
     catch(e){o.malas++;}}
   return o;}
 function progFotos(){const a=loadFotos(),mas=`<button type="button" class="minibtn" onclick="openFoto()">${ic("plus","sm")} Añadir foto</button>`;
-  if(!a.length)return '<div class="fotobts fotosola">'+mas+'</div>';
-  return '<h2 class="grouptitle">Fotos</h2><div class="chartcard">'+POSES.map(([k,n])=>{const l=a.filter(f=>f.pose===k);
+  if(!a.length)return '<div class="fotobts fotosola" id="pgFotos">'+mas+'</div>';
+  return '<h2 class="grouptitle">Fotos</h2><div class="chartcard" id="pgFotos" tabindex="-1">'+POSES.map(([k,n])=>{const l=a.filter(f=>f.pose===k);
       return l.length?'<div class="medrow fotorow"><span>'+n+'</span><b>'+l.length+' '+plural(l.length,"foto","fotos")+'</b><span class="cs">'
         +(l.length>1?'última, el ':'el ')+diaFoto(l[l.length-1])+'</span></div>':"";}).join("")
     +'<div class="fotobts"><button type="button" class="minibtn" onclick="openFotos()">'+(POSES.some(p=>a.filter(f=>f.pose===p[0]).length>1)?"Ver y comparar":"Ver")+'</button>'+mas+'</div></div>';}
@@ -9160,11 +9251,15 @@ function delBW(d){const f=d.split("-");if(!confirm("¿Quitar el pesaje del "+f[2
    dias: no se guarda, se dice que se espera y el campo queda para corregirlo.
    Hasta v37 pasaba todo hasta 400 y lo demas se callaba (HU-68) */
 const BW_MIN=30,BW_MAX=250;
-function addBW(){const el=$("bwin");if(!el)return;const v=parseFloat(el.value);
+/* como guardaMedidas: ni pinta ni avisa */
+function guardaPeso(kg,dia){if(!(kg>=BW_MIN&&kg<=BW_MAX))return false;
+  const arr=loadBW(),t=dia||today(),v=Math.round(kg*10)/10,i=arr.findIndex(x=>x.date===t);
+  if(i>=0)arr[i].kg=v;else arr.push({date:t,kg:v});
+  return jset("rp_bw",arr);}
+function addBW(){const el=$("bwin");if(!el)return;const v=parseFloat(el.value),foto=fotoClaves(["rp_bw"]);
   if(!(v>=BW_MIN&&v<=BW_MAX)){toast("Escribe tu peso en kilos, entre "+BW_MIN+" y "+BW_MAX+".",5000);el.focus();return;}
-  const arr=loadBW(),t=today(),kg=Math.round(v*10)/10,i=arr.findIndex(x=>x.date===t);
-  if(i>=0)arr[i].kg=kg;else arr.push({date:t,kg:kg});
-  jset("rp_bw",arr);renderProgress();}
+  if(!guardaPeso(v)){toast(NO_CUPO_LISTA,7000);return;}
+  sordo();renderProgress();avisoFoto("Peso de hoy: "+fmtC(Math.round(v*10)/10)+" kg",foto,"Como estaba",renderProgress);}
 function ma7(arr,day){const end=dlocal(day),st=dlocal(day);st.setDate(st.getDate()-6);
   const w=arr.filter(x=>x.date>=ds(st)&&x.date<=ds(end));
   return w.length>=3?w.reduce((a,b)=>a+b.kg,0)/w.length:null;}
@@ -9265,10 +9360,11 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
   const cell=(v,pv,lab,fmt)=>{const d=v-pv,f=fmt||(x=>String(x));
     return `<div class="mscell"><b>${f(v)}</b><span>${lab}</span>${pv||v?`<i class="delta ${d>=0?"up":"down"}">${d>=0?"+":"−"}${f(Math.abs(d))}</i>`:""}</div>`;};
   /* el mes anterior puede ser mas corto: el 31 de marzo se compara hasta el 28 */
-  const ult=Math.min(dia,new Date(t.getFullYear(),t.getMonth(),0).getDate());
-  return `<h2 class="grouptitle">${MESES[t.getMonth()][0].toUpperCase()+MESES[t.getMonth()].slice(1)} hasta hoy</h2><div class="chartcard">
-    <div class="msum">${cell(a.ses,p.ses,plural(a.ses,"sesión","sesiones"))}${cell(a.sets,p.sets,plural(a.sets,"serie","series"))}${cell(a.vol,p.vol,"levantado",tonKg)}${cell(a.prs,p.prs,plural(a.prs,"récord","récords"))}</div>
-    <div class="cs" style="margin-top:8px">Comparado con ${ult>1?"los días 1 al "+ult:"el 1"} de ${MESES[pd.getMonth()]}${a.fz?" · "+a.fz+" "+plural(a.fz,"sesión","sesiones")+" de fuerza":""}.</div>${bajoObjetivoMes(logs)}</div>`;}
+  const ult=Math.min(dia,new Date(t.getFullYear(),t.getMonth(),0).getDate()),d=a.ses-p.ses,ant=MESES[pd.getMonth()];
+  return filaPlega("pgMes",{n:mayus(MESES[t.getMonth()])+" hasta hoy",s:(d?(d>0?"+":"−")+Math.abs(d)+" que":"igual que")+" en "+ant,
+      v:"<b>"+a.ses+"</b> "+plural(a.ses,"sesión","sesiones")},
+    `<div class="msum">${cell(a.ses,p.ses,plural(a.ses,"sesión","sesiones"))}${cell(a.sets,p.sets,plural(a.sets,"serie","series"))}${cell(a.vol,p.vol,"levantado",tonKg)}${cell(a.prs,p.prs,plural(a.prs,"récord","récords"))}</div>
+    <div class="cs">Comparado con ${ult>1?"los días 1 al "+ult:"el 1"} de ${ant}${a.fz?" · "+a.fz+" "+plural(a.fz,"sesión","sesiones")+" de fuerza":""}.</div>${bajoObjetivoMes(logs)}`);}
 /* la frase bajo el indice de fuerza. Hasta v36 hablaba siempre de masa, y con
    objetivo salud, la fuerza subiendo y el peso estable decia "sube un poco la
    comida". En salud el peso estable es justo lo que se busca (como en Peso
@@ -9290,19 +9386,49 @@ function veredictoFuerza(now,prev,rate,obj){const sube=!!prev&&now.idx>prev.idx+
   if(rate&&rate.kgw<-0.05)return "Estás perdiendo peso: en fase de masa eso frena la ganancia.";
   if(baja)return "Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.";
   return "Fuerza estable. Para que suba, busca una repetición más por serie.";}
-/* ==== LOS BLOQUES DE PROGRESO (HU-68) ====================================
-   Cada bloque es una funcion que recibe c (lo leido una vez por pintado, ver
-   renderProgress) y devuelve su HTML, o "" si no tiene nada que decir. El
-   orden sale de esta tabla, por objetivo: en salud manda la constancia y la
-   fuerza va al final; en masa, el indice de fuerza y los records. Un bloque
-   nuevo se escribe como funcion y entra en las dos listas (o en una). */
+/* ==== LAS VISTAS Y LOS BLOQUES DE PROGRESO (HU-68, HU-81) =================
+   Tres vistas, cada una con una pregunta: Resumen, si voy bien y que hago
+   ahora; Ejercicios, como va cada uno; Cuerpo, peso, medidas y fotos. Solo se
+   pinta la que se ve. Cada bloque es una funcion que recibe c (lo leido una vez
+   por pintado, ver renderProgress) y devuelve su HTML, o "" si no tiene nada
+   que decir. El orden sale de esta tabla, por objetivo y en columnas: en el
+   telefono van una tras otra; a lo ancho, juntas, y la tercera bajo la primera. En masa manda el indice de
+   fuerza; en salud, la constancia. */
+const PROG_VISTAS=["resumen","ejercicios","cuerpo"];
 const PROG_ORDEN={
-  masa:["fuerza","revision","records","ejercicios","mes","sobrecarga","estancado","peso","medidas","fotos","musculos","constancia","postura","historial"],
-  salud:["semana","postura","peso","medidas","fotos","constancia","mes","records","ejercicios","revision","musculos","fuerza","sobrecarga","estancado","historial"]};
-const PROG_BLOQUES={semana:progSemana,fuerza:progFuerza,records:progRecords,ejercicios:progEjercicios,mes:c=>monthSummary(c.rows,c.logs),
-  sobrecarga:progSobrecarga,estancado:progEstancado,peso:progPeso,medidas:()=>medidasHTML(),fotos:()=>progFotos(),musculos:progMusculos,
-  constancia:progConstancia,postura:progPostura,historial:progHistorial,
-  revision:c=>`<div id="iaRevCaja" aria-live="polite">${iaRevHTML(c.logs)}</div>`};
+  masa:{resumen:[["fuerza","constancia"],["ahora","musculos"],["filas"]],ejercicios:[["sobrecarga","records"],["ejercicios"]],cuerpo:[["peso"],["medidas","fotos"]]},
+  salud:{resumen:[["semana","constancia"],["ahora","musculos"],["filas"]],ejercicios:[["ejercicios"],["records","sobrecarga"]],cuerpo:[["peso"],["medidas","fotos"]]}};
+const PROG_BLOQUES={semana:progSemana,fuerza:progFuerza,ahora:progAhora,
+  constancia:c=>enFilas(progConstancia(c)+(c.salud?progPostura(c):'')),
+  filas:c=>enFilas(monthSummary(c.rows,c.logs)+(c.salud?progFuerza(c):progPostura(c))),musculos:progMusculos,
+  sobrecarga:progSobrecarga,records:progRecords,ejercicios:progEjercicios,peso:progPeso,medidas:()=>medidasHTML(),fotos:()=>progFotos()};
+/* la vista elegida se recuerda (rp_prefs.progVista); progV es la de ahora, para
+   que un boton de otra pantalla abra otra sin cambiar la elegida, y para que el
+   selector ande aunque no quepa nada mas en el telefono */
+let progV=null;
+function vistaProg(){const v=progV||prefGet("progVista","");return PROG_VISTAS.indexOf(v)>=0?v:"resumen";}
+function ponVista(v){if(v===vistaProg())return;
+  progV=v;prefSet("progVista",v);renderProgress();
+  const b=$("progBody");b.classList.remove("entra");b.offsetWidth;b.classList.add("entra");}
+/* las flechas, como en cualquier lista de pestanas */
+function teclaVista(e){const i=PROG_VISTAS.indexOf(vistaProg()),n=PROG_VISTAS.length,
+    j={ArrowRight:(i+1)%n,ArrowLeft:(i+n-1)%n,Home:0,End:n-1}[e.key];
+  if(j==null)return;e.preventDefault();ponVista(PROG_VISTAS[j]);$("pv-"+PROG_VISTAS[j]).focus();}
+/* para irA: abre la vista que lleva ese bloque (o la que se nombra) y dice si
+   hubo que cambiar. Lo que no esta en la lista es de Resumen */
+const PROG_DONDE={ejercicios:["pgSobrecarga","pgRecords","ejHechos","ejq"],cuerpo:["pgPeso","bwin","pgMedidas","medForm","pgFotos"]};
+function vistaCon(id){const v=PROG_VISTAS.find(x=>x===id||(PROG_DONDE[x]||[]).indexOf(id)>=0)||"resumen";
+  if(!id||v===vistaProg())return false;
+  progV=v;return true;}
+/* un plegado: detras de un toque, lo que explica o se mira poco. Al repintar
+   sigue como estaba (progAb, en memoria) */
+const progAb={};
+function plega(id,titulo,cuerpo,cls){return '<details id="'+id+'" class="'+(cls||"mas")+'"'+(progAb[id]?' open':'')+'><summary>'+titulo+'</summary><div class="pgc">'+cuerpo+'</div></details>';}
+/* una fila: que es y su cifra. n: nombre, s: la linea de debajo, v: la cifra.
+   Sin cuerpo no se abre */
+function filaPlega(id,f,cuerpo){const t='<span class="pgn">'+f.n+(f.s?' <small>'+f.s+'</small>':'')+'</span> <span class="pgv">'+f.v+'</span>';
+  return cuerpo?plega(id,t,cuerpo,"pgfila"):'<div class="pgfila" id="'+id+'">'+t+'</div>';}
+function enFilas(h){return h?'<div class="chartcard pgfilas">'+h+'</div>':'';}
 /* que significa cada termino tecnico, en 12 palabras o menos */
 const PROG_EXPLICA={
   fuerza:"100 = tus primeras sesiones; más alto, más fuerte.",
@@ -9329,7 +9455,7 @@ function botonLlenar(cls){const r=rutinaParaLlenar();
 function ponerSemana(){irA("home","weekCard",".day.on");}
 /* un vacio va dentro de su tarjeta: la frase que invita y el boton que lleva
    a llenarlo (DISENO 9) */
-function tarjetaVacia(txt,boton,antes){return '<div class="chartcard">'+(antes||'')+'<div class="cs">'+txt+'</div>'+boton+'</div>';}
+function tarjetaVacia(txt,boton,antes,id){return '<div class="chartcard"'+(id?' id="'+id+'" tabindex="-1"':'')+'>'+(antes||'')+'<div class="cs">'+txt+'</div>'+boton+'</div>';}
 function explica(k){return '<div class="expl">'+PROG_EXPLICA[k]+'</div>';}
 
 /* HU-26: los minutos de la semana en curso, de lunes a hoy (o de desde a hasta),
@@ -9349,39 +9475,46 @@ function minutosSemana(rows,act,desde,hasta){desde=desde||weekStart(0);hasta=has
 function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.date>=desde),
     m=minutosSemana(c.rows,c.act),sin=l.filter(r=>!r.dur).length,
     conMin=l.filter(r=>r.dur),medias=conMin.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0).length;
-  return '<div class="heroP"><div class="hkick">Tu constancia</div><div class="hsem">Esta semana: <span><b>'+w.hechas+' de '+w.goal+'</b> '
-    +plural(w.goal,"sesión","sesiones")+' ·</span> <span><b>'+m.total+' de '+MIN_SEMANA+'</b> minutos</span></div>'
-    +(medias?'<div class="hsub">'+medias+' '+plural(medias,"sesión a medias suma","sesiones a medias suman")+' minutos, pero no para la meta.</div>':'')
-    +(sin?'<div class="hsub">'+sin+' '+plural(sin,"sesión no tiene","sesiones no tienen")+' la duración anotada.</div>':'')
-    +(conMin.some(r=>GYMKEYS.indexOf(r.key)<0)?'<div class="hsub">Postura y cuello suman minutos, pero no sesiones.</div>':'')
-    +(m.fuera?'<div class="hsub">'+m.fuera+' minutos son de actividades que anotaste'+(m.intensas?' (las intensas cuentan doble)':'')+': suman minutos, no sesiones.</div>':'')
-    +'<div class="hsub">La OMS recomienda '+MIN_SEMANA+' minutos de actividad moderada a la semana.'
-    +(m.fuera?'':' Caminar a buen paso también suma: anótalo en Calendario, con «Registrar actividad».')+'</div>'
-    +(l.length?'':botonLlenar("today-go"))+'</div>';}
+  const nota=t=>'<div class="hsub">'+t+'</div>',barra=x=>'<span class="ovbar" aria-hidden="true"><i style="--p:'+Math.min(1,x||0)+'"></i></span>';
+  return '<div class="heroP" id="pgSemana"><div class="hkick">Tu constancia</div><div class="hsem"><div>Esta semana<span class="soloVoz">:</span></div> <span><b>'+w.hechas+' de '+w.goal+'</b> '
+    +plural(w.goal,"sesión","sesiones")+barra(w.hechas/w.goal)+'</span><span class="soloVoz"> · </span><span><b>'+m.total+' de '+MIN_SEMANA+'</b> minutos'+barra(m.total/MIN_SEMANA)+'</span></div>'
+    +(l.length?'':botonLlenar("today-go"))
+    +plega("pgSemanaMas","Cómo se cuenta",
+      (medias?nota(medias+' '+plural(medias,"sesión a medias suma","sesiones a medias suman")+' minutos, pero no para la meta.'):'')
+      +(sin?nota(sin+' '+plural(sin,"sesión no tiene","sesiones no tienen")+' la duración anotada.'):'')
+      +(conMin.some(r=>GYMKEYS.indexOf(r.key)<0)?nota('Postura y cuello suman minutos, pero no sesiones.'):'')
+      +(m.fuera?nota(m.fuera+' minutos son de actividades que anotaste'+(m.intensas?' (las intensas cuentan doble)':'')+': suman minutos, no sesiones.'):'')
+      +nota('La OMS recomienda '+MIN_SEMANA+' minutos de actividad moderada a la semana.'
+        +(m.fuera?'':' Caminar a buen paso también suma: anótalo en Calendario, con «Registrar actividad».')),"hmas")+'</div>';}
 
-/* indice de fuerza: el hero en masa, una tarjeta en salud */
-function progFuerza(c){const now=strengthIdx(null,c.logs),prev=strengthIdx(dOffset(28),c.logs),spark=strengthSpark(c.logs);
-  const zn=fuerzaPorZona(null,c.logs),zp=fuerzaPorZona(dOffset(28),c.logs);
-  let b=c.salud?'<h2 class="grouptitle">Índice de fuerza</h2><div class="chartcard fzcard">':'<div class="heroP"><div class="hkick">Índice de fuerza</div>';
-  if(now){const dlt=prev?Math.round(now.idx-prev.idx):0,n=Math.abs(dlt);
-    b+='<div class="hbig">'+Math.round(now.idx)+'</div>';
-    if(dlt)b+='<span class="delta '+(dlt>0?'up':'down')+'">'+(dlt>0?'↑ +':'↓ ')+n+' '+plural(n,"punto","puntos")+' en 4 semanas</span>';
-    b+='<div class="hsub">'+PROG_EXPLICA.fuerza+'</div><div class="hsub">Media de '+now.n+' '+plural(now.n,"ejercicio","ejercicios")+' con peso.</div>'+zonasHTML(zn,zp);
-    /* con una decima, como antes: fmtW ya pinta centesimas (HU-57) */
-    if(spark.length>2)b+=chart(spark.map(v=>Math.round(v*10)/10),"pts",{fmt:fmtC});
-    const z=zonaDetras(now,prev,zn,zp);
-    b+='<div class="hverd">'+veredictoFuerza(now,prev,c.rate)+(z?' '+FUERZA_ZONAS[z][1]+' va por detrás de la media, hoy y hace 4 semanas.':'')+'</div>';
-  }else b+='<div class="hbig">—</div><div class="hsub">'+PROG_EXPLICA.fuerza+'</div>'
+/* indice de fuerza: el hero en masa, una fila en salud. Primero la cifra y lo
+   que quiere decir; de donde sale, plegado */
+function progFuerza(c){const P=puntosFuerza(c.logs),h28=dOffset(28),now=strengthIdx(null,c.logs,null,P),prev=strengthIdx(h28,c.logs,null,P),
+    zn=fuerzaPorZona(null,c.logs,P),zp=fuerzaPorZona(h28,c.logs,P),dlt=now&&prev?Math.round(now.idx-prev.idx):0,n=Math.abs(dlt),
+    cambio=dlt?(dlt>0?'↑ +':'↓ ')+n+' '+plural(n,"punto","puntos")+' en 4 semanas':'';
+  let b;
+  if(now){const spark=strengthSpark(c.logs,P),z=zonaDetras(now,prev,zn,zp),
+      de='<div class="hsub">Media de '+now.n+' '+plural(now.n,"ejercicio","ejercicios")+' con peso.</div>'+zonasNota(zn,zp);
+    b=(c.salud?'<div class="hsub">'+PROG_EXPLICA.fuerza+'</div>'
+        :'<div class="hcab"><div class="hbig">'+Math.round(now.idx)+'</div><div>'+(cambio?'<span class="delta '+(dlt>0?'up':'down')+'">'+cambio+'</span>':'')
+          +'<div class="hsub">'+PROG_EXPLICA.fuerza+'</div></div></div>')
+      +'<div class="hverd">'+veredictoFuerza(now,prev,c.rate)+(z?' '+FUERZA_ZONAS[z][1]+' va por detrás de la media, hoy y hace 4 semanas.':'')+'</div>'
+      /* con una decima, como antes: fmtW ya pinta centesimas (HU-57) */
+      +(spark.length>2?chart(spark.map(v=>Math.round(v*10)/10),"pts",{fmt:fmtC,h:88}):'')
+      +zonasHTML(zn,zp)+(c.salud?de:plega("pgFuerzaMas","Cómo se calcula",de,"hmas"));
+  }else b=(c.salud?'':'<div class="hbig">—</div>')+'<div class="hsub">'+PROG_EXPLICA.fuerza+'</div>'
     +'<div class="hsub">Sale con 3 sesiones registradas de un mismo ejercicio con peso.</div>'+botonLlenar(c.salud?"":"today-go");
-  return b+'</div>';}
+  return c.salud?filaPlega("pgFuerza",{n:"Índice de fuerza",s:cambio,v:'<b>'+(now?Math.round(now.idx):"—")+'</b>'},b)
+    :'<div class="heroP" id="pgFuerza"><div class="hkick">Índice de fuerza</div>'+b+'</div>';}
 
 /* las tres cifras (HU-39). Si ninguna zona tiene bastante, no salen: el numero
    grande ya es todo lo que hay */
+function cambioZona(a,b){if(!a||!b)return "";const d=Math.round(a.idx-b.idx);return d>0?"↑ +"+d:d<0?"↓ −"+-d:"igual";}
 function zonasHTML(zn,zp){const l=Object.keys(FUERZA_ZONAS);if(!l.some(z=>zn[z]))return "";
-  const cambio=z=>{if(!zn[z]||!zp[z])return "";const d=Math.round(zn[z].idx-zp[z].idx);return d>0?"↑ +"+d:d<0?"↓ −"+-d:"igual";};
-  return '<div class="fzonas">'+l.map(z=>{const d=cambio(z);
-      return '<div><span>'+FUERZA_ZONAS[z][0]+'</span> <b>'+(zn[z]?Math.round(zn[z].idx):"—")+'</b>'+(d?' <span>'+d+'</span>':'')+'</div>';}).join("")+'</div>'
-    +'<div class="hsub">'+(l.some(z=>cambio(z))?'Con su cambio en 4 semanas. ':'')+'Las elevaciones laterales cuentan en empuje.'
+  return '<div class="fzonas">'+l.map(z=>{const d=cambioZona(zn[z],zp[z]);
+      return '<div><span>'+FUERZA_ZONAS[z][0]+'</span> <b>'+(zn[z]?Math.round(zn[z].idx):"—")+'</b>'+(d?' <span>'+d+'</span>':'')+'</div>';}).join("")+'</div>';}
+function zonasNota(zn,zp){const l=Object.keys(FUERZA_ZONAS);if(!l.some(z=>zn[z]))return "";
+  return '<div class="hsub">'+(l.some(z=>cambioZona(zn[z],zp[z]))?'Con su cambio en 4 semanas. ':'')+'Las elevaciones laterales cuentan en empuje.'
     +(l.every(z=>zn[z])?'':' Donde sale «—» hacen falta dos ejercicios con peso, con tres sesiones cada uno y alguna en las últimas tres semanas.')+'</div>';}
 
 /* indice de sobrecarga: la metrica que mide si de verdad estas
@@ -9394,20 +9527,24 @@ function zonasHTML(zn,zp){const l=Object.keys(FUERZA_ZONAS);if(!l.some(z=>zn[z])
 function progSobrecarga(c){const ov=overloadIndex(9,c.logs),
     sostiene=ov.sostiene?'Mantienes '+ov.sostiene+' '+plural(ov.sostiene,"ejercicio","ejercicios")+' en el tope del rango':'';
   let b='<h2 class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</h2>';
-  if(ov.total<2&&enDescarga(today()))return b+tarjetaVacia('En semana de descarga no se mide: vuelve al retomar tus pesos.','',explica("sobrecarga"));
-  if(ov.total<2)return b+(sostiene?tarjetaVacia(sostiene+': mantener también cuenta.','',explica("sobrecarga"))
-    :tarjetaVacia('Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.',botonLlenar(),explica("sobrecarga")));
-  b+='<div class="chartcard">'+explica("sobrecarga");
-  b+='<div class="cthead"><div class="ct">Progresaste en '+ov.prog+' de '+ov.total+'</div>'
+  if(ov.total<2&&enDescarga(today()))return b+tarjetaVacia('En semana de descarga no se mide: vuelve al retomar tus pesos.','',explica("sobrecarga"),"pgSobrecarga");
+  if(ov.total<2)return b+(sostiene?tarjetaVacia(sostiene+': mantener también cuenta.','',explica("sobrecarga"),"pgSobrecarga")
+    :tarjetaVacia('Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.',botonLlenar(),explica("sobrecarga"),"pgSobrecarga"));
+  b+='<div class="chartcard" id="pgSobrecarga" tabindex="-1"><div class="cthead"><div class="ct cifra">Progresaste en <b>'+ov.prog+' de '+ov.total+'</b></div>'
     +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+' %</span></div>';
   b+='<div class="ovbar"><i style="--p:'+Math.min(100,ov.pct)/100+'"></i>'
     +'<u style="left:40%;width:20%"></u></div>';
-  b+='<div class="cs" style="margin-top:7px">'+(ov.pct>=40&&ov.pct<=70
+  b+='<div class="cs">'+(ov.pct>=40&&ov.pct<=70
     ?'Ritmo normal. La franja marcada es lo esperable en un intermedio.'
     :(ov.pct>70?'Semana muy buena. No esperes que se repita cada semana.'
                :(c.salud?'Mantener también cuenta: repetir lo que ya haces es un logro.':'Por debajo de lo esperable.')
-                +(c.st.length?' Mira «Estancado», más abajo, antes de forzar.':'')))
+                +(c.st.length?' Mira «Estancado», en Resumen, antes de forzar.':'')))
     +(sostiene?' '+sostiene+'.':'')+'</div>';
+  /* en cuales: los que no subieron, primero */
+  const pct=d=>{const x=d.m==="reps"?d.hoy-d.antes:Math.round(1000*(d.hoy/d.antes-1))/10,n=Math.abs(x);
+      return (d.ok||n>.5?(x>0?"↑ +":"↓ −")+(d.m==="reps"?n+" "+plural(n,"rep","reps"):fmtC(n)+" %"):"Igual");};
+  b+=plega("pgSobreMas","Ver cada ejercicio",explica("sobrecarga")
+    +ov.detalle.slice().sort((x,y)=>x.ok-y.ok).map(d=>filaEj(d.id,c.logs,'<b>'+pct(d)+'</b>','')).join(""));
   return b+'</div>';}
 
 /* ==== SALIR DE UN ESTANCAMIENTO (HU-45) ===================================
@@ -9441,9 +9578,9 @@ function salidasHTML(x,LOGS,rut){const id=x.id,s=salidaDe(id),n=s?diasDesde(s.da
     if(n<SALIDA_AVISO)return h;}
   const ks=rut.filter(r=>r.ids.indexOf(id)>=0).map(r=>r.k);if(!ks.length)return h;
   const k=rutinaSalida(id,ks,LOGS),o=origenDe(k,id,SIEMPRE),w1=u?Number(u.sets[0].w)||0:0,
-    b=(a,t)=>'<button type="button" class="exact" onclick="eligeSalida(\''+esc(id)+'\',\''+a+'\')" aria-label="'+t+': '+esc(nombreEj(id))+'">'+t+'</button>';
+    b=(a,t,mas)=>'<button type="button" class="exact" onclick="eligeSalida(\''+esc(id)+'\',\''+a+'\')" aria-label="'+t+(mas||'')+': '+esc(nombreEj(id))+'">'+t+'</button>';
   return h+'<div class="exacts salidas">'+(x.m!=="reps"&&w1>0&&pesoBajado(id,w1,u.k)?b("bajar","Bajar 10 %"):"")
-    +b("serie","Una serie más (3 semanas)")+(o&&opcionesRadar(k,o,id,LOGS).length?b("cambiar","Cambiar"):"")+'</div>';}
+    +b("serie","Una serie más"," (3 semanas)")+(o&&opcionesRadar(k,o,id,LOGS).length?b("cambiar","Cambiar"):"")+'</div>';}
 function eligeSalida(id,accion){const ks=Object.keys(ROUTINES).filter(k=>effList(k,SIEMPRE).indexOf(id)>=0),h=today(),
     foto=fotoClaves(["rp_reset","rp_doses"]),ya=salidaDe(id);let ok=false,t="";
   if(ya&&diasDesde(ya.date)<SALIDA_AVISO)return;   /* ya hay una en marcha */
@@ -9459,7 +9596,7 @@ function eligeSalida(id,accion){const ks=Object.keys(ROUTINES).filter(k=>effList
   if(!ok){volverA(foto);toast(NO_CUPO_LISTA,7000);return;}
   pintaSalida(id);avisoFoto(t,foto,"Como estaba",()=>pintaSalida(id));}
 /* Progreso otra vez, con el foco en la fila que se toco */
-function pintaSalida(id){renderProgress();const f=Array.from(document.querySelectorAll("#estancados .prrow")).find(x=>x.dataset.ex===id);
+function pintaSalida(id){renderProgress(true);const f=Array.from(document.querySelectorAll("#pgAhora .prrow")).find(x=>x.dataset.ex===id);
   if(f)f.focus({preventScroll:true});}
 /* «Siempre en …» desde el radar: el cambio y lo elegido, juntos o nada */
 function cambiaDesdeRadar(k,o,id){const de=cambioRadar,foto=fotoClaves(["rp_session","rp_swaps","rp_reset"]),sal=sessSaltados,rep=sessRepaso,
@@ -9474,29 +9611,53 @@ function cambiaDesdeRadar(k,o,id){const de=cambioRadar,foto=fotoClaves(["rp_sess
    Bajar el peso no es salida para lo que se mide en reps: ahi, una
    variante mas facil (D7); con filas de las dos medidas, cada una dice a
    cuales va */
-function progEstancado(c){if(!c.st.length)return '';
-  const rut=Object.keys(ROUTINES).map(k=>({k:k,ids:effList(k,SIEMPRE)})),filas=c.st.slice(0,4),enReps=filas.some(x=>x.m==="reps"),conPeso=filas.some(x=>x.m!=="reps");
-  let b='<h2 class="grouptitle">'+ic("alert","xs")+' Estancado</h2><div class="chartcard" id="estancados">'+explica("estancado");
+function filasEstancado(c){const rut=Object.keys(ROUTINES).map(k=>({k:k,ids:effList(k,SIEMPRE)}));
   /* sin peso la marca va en reps, para que se vea en que se mide (HU-17) */
-  filas.forEach(x=>{b+='<div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(nombreEj(x.id))+'</span>'
+  return c.st.map((x,i)=>'<h3 class="grouptitle">Estancado</h3><div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(nombreEj(x.id))+'</span>'
     +'<span class="prd">'+(x.m==="reps"?x.mejor+' '+plural(x.mejor,"rep","reps")+' · ':'')+x.sesiones+' '+plural(x.sesiones,"sesión","sesiones")+'</span>'+ic("right","xs ir")+'</div>'
-    +salidasHTML(x,c.logs,rut);});
-  b+='<div class="cs" style="margin-top:8px">Elige tú:</div>'
+    +(i?'':explica("estancado"))+salidasHTML(x,c.logs,rut));}
+function consejoEstancado(c){const enReps=c.st.some(x=>x.m==="reps"),conPeso=c.st.some(x=>x.m!=="reps"),u=descargaUI("Semana de descarga");
+  return '<div class="acc"><div class="cs">En los estancados, elige tú:</div>'
     +'<div class="callout">Añadir una serie unas semanas · '
     +(conPeso?'bajar el peso un 10\u00a0% y reconstruir'+(enReps?' (en los de peso)':'')+' · ':'')
     +(enReps?'pasar a una variante más fácil'+(conPeso?' (en los sin peso)':'')+' · ':'')
-    +'o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.</div>';
-  const u=descargaUI("Semana de descarga");if(u)b+='<div class="cs">'+u.t+'</div>'+u.b;
-  return b+'</div>';}
+    +'o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.</div>'+(u?'<div class="cs">'+u.t+'</div>'+u.b:'')+'</div>';}
 
+/* ---- HU-81: que hacer ahora ----
+   Lo que pide una decision, en el mismo formato: que es, por que y sus botones.
+   Dos a la vista, lo mas importante primero, y el resto en «Ver más»:
+     1 la revision del asistente, si espera respuesta o la esta escribiendo
+     2 el primer estancado sin salida elegida
+     3 el punto debil, si hay algo que sumar (si no, va en Series por musculo)
+     4 la revision, si solo se ofrece   5 los demas estancados
+     6 los que ya tienen salida: solo dicen cual
+   c.quieto: se repinta porque se acaba de tocar uno, y cada cual sigue en su
+   sitio, para que nada cambie bajo el dedo */
+let ahoraOrden=[];
+function progAhora(c){const rev=iaRevHTML(c.logs),l=[],d=c.debil,caja=(h,cls)=>'<div id="iaRevCaja"'+(cls?' class="'+cls+'"':'')+' aria-live="polite">'+h+'</div>';let uno=0;
+  if(rev)l.push({k:"rev",p:iaR.fase==="pensando"||iaR.error||rev.indexOf("iaRevAplica(")>=0?1:iaRevGuardada()?6:4,h:caja(rev,"acc")});
+  filasEstancado(c).forEach((h,i)=>{const id=c.st[i].id;l.push({k:"st "+id,p:enPrueba(id)?6:uno++?5:2,h:'<div class="acc">'+h+'</div>'});});
+  if(d&&(d.accion||c.quieto&&ahoraOrden.indexOf("debil")>=0)){d.arriba=true;
+    l.push({k:"debil",p:3,h:'<div class="acc" id="debil" tabindex="-1"><h3 class="grouptitle">Tu punto débil</h3> <div class="accn"><b>'+d.name+'</b> <span>'+deSeries(d)+'</span></div>'+d.por+'</div>'});}
+  const sitio=x=>{const i=ahoraOrden.indexOf(x.k);return i<0?99:i;};
+  l.sort((a,b)=>c.quieto?sitio(a)-sitio(b):a.p-b.p);ahoraOrden=l.map(x=>x.k);
+  /* sola, la revision va como siempre, con su titulo; y vacia, para cuando llegue */
+  if(!l.length||l.length===1&&rev)return caja(rev);
+  const n=l.length-2,resto=l.slice(2).map(x=>x.h).join("")+(c.st.length?consejoEstancado(c):'');
+  return '<h2 class="grouptitle">Qué hacer ahora</h2><div class="chartcard" id="pgAhora" tabindex="-1">'+(rev?'':caja('',"acc"))
+    +l.slice(0,2).map(x=>x.h).join("")+(resto?plega("ahoraMas",n>0?'Ver más ('+n+')':'Más opciones',resto):'')+'</div>';}
+const deSeries=x=>fmtC(Math.round(x.avg*10)/10)+' de '+x.goal+' series/semana';
+
+/* una fila que abre la ficha: el nombre y su tendencia; debajo, la marca y cuando */
+function filaEj(id,LOGS,marca,cuando){return '<div class="prrow"'+abreFicha(id)+'><span class="prn">'+esc(nombreEj(id))+'</span>'+spark(id,LOGS)
+  +'<span class="ejd">'+marca+(cuando?'<span class="prd">'+cuando+'</span>':'')+'</span>'+ic("right","xs ir")+'</div>';}
 /* records: solo los de nivel 2 (prReales) */
-function progRecords(c){const prs=prReales(30,c.logs);
-  let b='<h2 class="grouptitle">'+ic("trophy","xs")+' Récords recientes</h2>';
-  if(!prs.length)return b+tarjetaVacia('Cuando superes tu mejor marca aparecerá aquí.',botonLlenar());
-  b+='<div class="chartcard"><div class="cs" style="margin:0 0 8px"><b>'+prs.length+'</b> '+plural(prs.length,"récord","récords")+' en 30 días</div>';
-  prs.slice(0,5).forEach(p=>{
-    b+='<div class="prrow"'+abreFicha(p.id)+'><span class="prn">'+esc(p.name)+'</span><span class="prv">'+p.txt+'</span><span class="prd">'+haceDias(p.date)+'</span>'+ic("right","xs ir")+'</div>';});
-  return b+'</div>';}
+const REC_CORTA=3;
+function progRecords(c){const prs=prReales(30,c.logs),fila=p=>filaEj(p.id,c.logs,'<b class="prv">'+p.txt+'</b>',haceDias(p.date));
+  const b='<h2 class="grouptitle">'+ic("trophy","xs")+' Récords recientes</h2>';
+  if(!prs.length)return b+tarjetaVacia('Cuando superes tu mejor marca aparecerá aquí.',botonLlenar(),'',"pgRecords");
+  return b+'<div class="chartcard" id="pgRecords" tabindex="-1"><div class="ct cifra"><b>'+prs.length+'</b> '+plural(prs.length,"récord","récords")+' en 30 días</div>'
+    +prs.slice(0,REC_CORTA).map(fila).join("")+(prs.length>REC_CORTA?plega("pgRecMas","Ver los "+prs.length,prs.slice(REC_CORTA).map(fila).join("")):'')+'</div>';}
 function haceDias(f){const n=diasDesde(f);return n?"hace "+n+" "+plural(n,"día","días"):"hoy";}
 
 /* ==== LOS EJERCICIOS HECHOS Y SU FICHA (HU-30) ============================
@@ -9513,19 +9674,30 @@ function abreFicha(id){return ' role="button" tabindex="0" aria-haspopup="dialog
    no hay dia que ensenar */
 function porFecha(l){return (Array.isArray(l)?l:[]).filter(r=>r&&FECHA.test(r.date)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);}
 function conSeries(l){return l.filter(r=>r.sets&&r.sets.length);}
-const EJ_CORTA=6;let ejTodos=false;   /* «Ver los N»; no se guarda */
-function progEjercicios(c){const l=Object.keys(c.logs).map(id=>({id:id,l:porFecha(c.logs[id])})).filter(x=>x.l.length);
-  if(!l.length)return "";
-  l.forEach(x=>{x.u=x.l[x.l.length-1];x.n=nombreEj(x.id);});
-  l.sort((a,b)=>a.u.date<b.u.date?1:a.u.date>b.u.date?-1:(b.u.t||0)-(a.u.t||0)||a.n.localeCompare(b.n,"es"));
-  return '<h2 class="grouptitle">Tus ejercicios hechos</h2><div class="chartcard" id="ejHechos">'
-    +'<div class="cs">Del más reciente al más antiguo. Toca uno para ver su ficha.</div>'
-    +l.slice(0,ejTodos?l.length:EJ_CORTA).map(x=>{const s=marcasDe(x.l),d=cambio8(s);
-      return '<div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(x.n)+'</span>'+spark(x.id,c.logs)
-        +'<span class="ejd"><b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets),x.id,true):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
-        +(d?'<span>'+d+'</span>':'')+'<span class="prd">'+haceDias(x.u.date)+'</span></span>'+ic("right","xs ir")+'</div>';}).join("")
-    +(l.length>EJ_CORTA?'<button type="button" class="minibtn vertodas" onclick="verEjercicios()">'
-      +(ejTodos?'Ver solo los '+EJ_CORTA+' últimos':'Ver los '+l.length)+'</button>':'')+'</div>';}
+const EJ_CORTA=6;let ejTodos=false,ejQ="",ejZ=null;   /* «Ver los N», lo buscado y la zona; no se guardan */
+const sinTildes=t=>String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function ejLista(logs){const l=Object.keys(logs).map(id=>({id:id,l:porFecha(logs[id])})).filter(x=>x.l.length);
+  l.forEach(x=>{x.u=x.l[x.l.length-1];x.n=nombreEj(x.id);x.z=zonaFuerza(x.id)||"";});
+  return l.sort((a,b)=>a.u.date<b.u.date?1:a.u.date>b.u.date?-1:(b.u.t||0)-(a.u.t||0)||a.n.localeCompare(b.n,"es"));}
+const zonaNom=z=>z?FUERZA_ZONAS[z][0]:"Otros";
+/* las filas, con el filtro puesto. Buscando o por zona salen todas las que hay */
+function ejFilas(l,logs){const q=sinTildes(ejQ.trim()),fil=q||ejZ!=null,
+    v=fil?l.filter(x=>(ejZ==null||x.z===ejZ)&&sinTildes(x.n).indexOf(q)>=0):l;
+  if(!v.length)return '<div class="exempty">Ninguno'+(q?' con «'+esc(ejQ.trim())+'»':'')+(ejZ!=null?' en '+zonaNom(ejZ):'')+'.</div>';
+  return v.slice(0,fil||ejTodos?v.length:EJ_CORTA).map(x=>{const s=marcasDe(x.l),d=cambio8(s);
+      return filaEj(x.id,logs,'<b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets),x.id,true):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
+        +(d?'<span>'+d+'</span>':''),haceDias(x.u.date));}).join("")
+    +(!fil&&l.length>EJ_CORTA?'<button type="button" class="vertodas" aria-expanded="'+ejTodos+'" onclick="verEjercicios()">'
+      +(ejTodos?'Ver solo los '+EJ_CORTA+' últimos':'Ver los '+l.length)+'</button>':'');}
+function progEjercicios(c){const l=ejLista(c.logs);if(!l.length)return "";
+  const zs=Object.keys(FUERZA_ZONAS).concat("").filter(z=>l.some(x=>x.z===z));
+  return '<h2 class="grouptitle">Tus ejercicios hechos</h2><div class="chartcard" id="ejHechos" tabindex="-1">'
+    +(l.length>EJ_CORTA?'<input id="ejq" class="addsearch" type="search" placeholder="Buscar ejercicio…" aria-label="Buscar entre tus ejercicios" value="'+esc(ejQ)+'" oninput="ejQ=this.value;pintaEjFilas()">'
+      +(zs.length>1?'<div class="filtros" role="group" aria-label="Filtrar por zona">'+zs.map(z=>'<button type="button" class="minibtn'+(ejZ===z?' on':'')+'" data-z="'+z+'" aria-pressed="'+(ejZ===z)+'" onclick="ejZona(\''+z+'\')">'+zonaNom(z)+'</button>').join("")+'</div>':''):'')
+    +'<div id="ejFilas">'+ejFilas(l,c.logs)+'</div></div>';}
+function pintaEjFilas(){const el=$("ejFilas"),logs=loadLogs();if(el)el.innerHTML=ejFilas(ejLista(logs),logs);}
+/* la misma otra vez la quita, como en «Agregar ejercicio» */
+function ejZona(z){ejZ=ejZ===z?null:z;pintaEjercicios();const b=document.querySelector('#ejHechos [data-z="'+z+'"]');if(b)b.focus({preventScroll:true});}
 /* de la mejor serie de la primera sesion de las ultimas 8 semanas (la ventana
    del radar) a la de la ultima: en peso o, con el mismo, en repeticiones */
 function cambio8(recs){const l=recs.filter(r=>r.date>=dOffset(56));if(l.length<2)return "";
@@ -9626,7 +9798,10 @@ function curvaPeso(bw){const l=bw.map((x,i)=>({date:x.date,v:ma7(bw.slice(Math.m
   return l.length>1?curvaRango(l,"kg","un pesaje"):"";}
 /* peso corporal */
 function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10),kgw=rate?Math.round(rate.kgw*10):0;
-  let b='<h2 class="grouptitle">Peso corporal</h2><div class="chartcard">';
+  const u=bw[bw.length-1],hoy=!!u&&u.date===today();
+  let b='<h2 class="grouptitle">Peso corporal</h2><div class="chartcard" id="pgPeso" tabindex="-1">'
+    +'<div class="bwrow"><input id="bwin" aria-label="Peso de hoy en kg" type="number" inputmode="decimal" step="0.1" placeholder="'
+    +(hoy?'Hoy: '+fmtC(u.kg)+' kg':u?'Hoy (último, '+fmtC(u.kg)+')':'Peso hoy (kg)')+'"><button class="minibtn" onclick="addBW()">'+(hoy?'Corregir':'Guardar')+'</button></div>';
   if(rate){
     /* con objetivo de salud el peso estable es el exito, no "vas lento para ganar masa" */
     const est=Math.abs(rate.pct)<=0.25,ideal=rate.pct>=0.25&&rate.pct<=0.5,
@@ -9634,16 +9809,14 @@ function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10),
       txt=c.salud?(est?"Peso estable: justo lo que busca el mantenimiento.":(rate.pct>0?"Estás subiendo de peso.":"Estás bajando de peso."))
         :(ideal?"Ritmo ideal para ganar masa limpia.":
           (rate.pct>0.75?"Vas muy rápido: buena parte será grasa.":(rate.pct<0?"Estás bajando de peso.":"Vas lento para ganar masa.")));
-    b+='<div class="cthead"><div class="ct">'+una(rate.cur)+' kg</div><span class="delta '+cls+'">'
+    b+='<div class="cthead"><div class="ct cifra"><b>'+una(rate.cur)+' kg</b> de media en 7 días</div><span class="delta '+cls+'">'
       +(kgw>0?"+":kgw<0?"−":"")+una(Math.abs(kgw)/10)+' kg/sem</span></div><div class="cs">'+txt+'</div>';
     b+='<div id="bwcurva">'+curvaPeso(bw)+'</div>';
   }else b+='<div class="cs">Pésate en ayunas casi todos los días. Con 2 semanas te digo tu ritmo real (el día a día oscila ±1 kg por agua y sal).</div>';
-  b+='<div class="bwrow"><input id="bwin" aria-label="Peso de hoy en kg" type="number" inputmode="decimal" step="0.1" placeholder="Peso hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
-  if(bw.length)b+='<div class="cs" style="margin-top:6px">'+bw.length+' '+plural(bw.length,"pesaje registrado","pesajes registrados")+' · último '+fmtC(bw[bw.length-1].kg)+' kg</div>';
   /* un 800 tecleado en vez de 80 descuadra la media de 7 dias: se puede quitar */
-  if(bw.length)b+='<details class="bwlist"><summary>Ver y corregir pesajes</summary>'
+  if(bw.length)b+=plega("bwLista","Ver y corregir pesajes",'<div class="cs">'+bw.length+' '+plural(bw.length,"pesaje registrado","pesajes registrados")+' · último '+fmtC(u.kg)+' kg</div>'
     +bw.slice(-10).reverse().map(x=>{const f=x.date.split("-");return '<div class="medrow"><span>'+f[2]+'/'+f[1]+'</span><b>'+fmtC(x.kg)+' kg</b>'
-      +'<button type="button" class="ddfix" onclick="delBW(\''+x.date+'\')" aria-label="Quitar el pesaje del '+f[2]+'/'+f[1]+'">Quitar</button></div>';}).join("")+'</details>';
+      +'<button type="button" class="ddfix" onclick="delBW(\''+x.date+'\')" aria-label="Quitar el pesaje del '+f[2]+'/'+f[1]+'">Quitar</button></div>';}).join(""),"mas bwlist");
   return b+'</div>';}
 
 /* ---- HU-36: del punto debil a sumar una serie ----
@@ -9709,7 +9882,7 @@ function sumaSerie(k,id,extra){const foto=fotoClaves(["rp_doses","rp_extras"]),n
 function sumaDeshace(){const foto=sumaFoto;if(!foto)return;
   volverA(foto);pintaSuma();toast(ic("check","sm")+" Como estaba");}
 /* el foco no se pierde al repintar */
-function pintaSuma(){renderProgress();const c=$("debil"),b=c&&(c.querySelector("button")||c);if(b)b.focus({preventScroll:true});}
+function pintaSuma(){renderProgress(true);const c=$("debil"),b=c&&(c.querySelector("button")||c);if(b)b.focus({preventScroll:true});}
 
 /* series por musculo. HU-46: las flechas llevan hasta 11 semanas atras y tocar
    un musculo abre sus 12 semanas. Lo elegido vive en memoria: mirar no guarda
@@ -9717,38 +9890,50 @@ function pintaSuma(){renderProgress();const c=$("debil"),b=c&&(c.querySelector("
    buscar; lo que solo se hizo entonces va al final */
 const MUS_SEMANAS=12;let musSem=0;const musAbiertos={};
 function seriesSemana(n,logs){return muscleSets(weekStart(n),n?masDias(weekStart(n),6):today(),logs);}
-function progMusculos(c){const logs=c.logs,MG=muscGoal(),
-    /* las series de la semana n y su media con las tres de antes */
-    mide=n=>{const l=[0,1,2,3].map(w=>seriesSemana(n+w,logs));return k=>({v:l[0][k]||0,avg:l.reduce((s,m)=>s+(m[k]||0),0)/4});},
-    con=m=>Object.keys(MG).filter(k=>m(k).avg>0),hoy=mide(0),falta=k=>MG[k]-hoy(k).avg;
-  let muscles=con(hoy).sort((x,y)=>falta(y)-falta(x));
-  if(!muscles.length&&!Object.keys(muscleSets(weekStart(MUS_SEMANAS-1),today(),logs)).length){musSem=0;
-    return '<div id="musBloque"><h2 class="grouptitle">Series por músculo · esta semana</h2>'
-      +tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar())+'</div>';}
-  const lun=weekStart(musSem),ver=musSem?mide(musSem):hoy,worst=muscles[0],
+/* cada musculo en la semana n (0, la de hoy): sus series y su media con las tres de antes */
+function musculosEn(n,logs){const l=[0,1,2,3].map(w=>seriesSemana(n+w,logs));return k=>({v:l[0][k]||0,avg:l.reduce((s,m)=>s+(m[k]||0),0)/4});}
+/* los trabajados en las ultimas cuatro semanas; al que mas le falta, primero */
+function musculosHoy(logs){const MG=muscGoal(),m=musculosEn(0,logs);
+  return Object.keys(MG).map(k=>Object.assign({key:k,name:MUSCNAME[k]||k,goal:MG[k]},m(k))).filter(x=>x.avg>0).sort((a,b)=>(b.goal-b.avg)-(a.goal-a.avg));}
+/* el punto debil, con por que y si hay algo que tocar; null si nadie va corto de verdad */
+function puntoDebil(l,logs){const d=l[0];if(!d||d.goal-d.avg<=1)return null;
+  const por=porQueDebil(d,logs);return Object.assign({por:por,accion:por.indexOf("<button")>=0},d);}
+/* a la vista, cuantos cumplen y los tres mas cortos; todos, plegados. #calor: el
+   cuerpo coloreado, si la app sabe dibujarlo (cuerpoCalor) */
+function progMusculos(c){const l=c.mus,logs=c.logs,d=c.debil,cortos=l.filter(x=>x.avg<x.goal).slice(0,3),de={};
+  let b='<div id="musBloque" tabindex="-1"><h2 class="grouptitle">Series por músculo</h2>';
+  if(!l.length&&!Object.keys(muscleSets(weekStart(MUS_SEMANAS-1),today(),logs)).length){musSem=0;
+    return b+tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar())+'</div>';}
+  Object.keys(muscGoal()).forEach(k=>{de[k]=0;});l.forEach(x=>{de[x.key]=Math.min(1,x.avg/x.goal);});
+  b+='<div class="chartcard">'+(l.length?'<div class="ct cifra"><b>'+l.filter(x=>x.avg>=x.goal).length+' de '+l.length+'</b> en su objetivo</div>'
+      +'<div class="cs">Media por semana de las últimas cuatro.</div>'
+      :'<div class="cs">Sin series de fuerza esta semana ni en las tres anteriores.</div>'+botonLlenar())
+    +'<div class="mcuerpo"><div id="calor">'+(l.length&&typeof cuerpoCalor==="function"?cuerpoCalor(de):'')+'</div>'
+    +(cortos.length?'<div class="mbars">'+cortos.map(x=>'<div class="mrow corta"><span class="mn">'+x.name+'</span> <span class="mtrack"><i class="mfill" style="width:'+Math.round(100*x.avg/x.goal)+'%"></i></span> <span class="mv">'
+      +fmtC(Math.round(x.avg*10)/10)+' de '+x.goal+'</span></div>').join("")+'</div>':'')+'</div>'
+    +(d&&!d.arriba?'<div class="cs" id="debil" tabindex="-1">Tu punto débil: <b>'+d.name+'</b> '+deSeries(d)+'.'+d.por+'</div>':'');
+  return b+plega("musTodos",l.length?'Ver '+(l.length>1?'los '+l.length+' músculos':'el músculo')+', por semanas':'Ver otras semanas',musSemana(logs))+'</div></div>';}
+/* la semana elegida, con sus flechas y todas las barras */
+function musSemana(logs){const MG=muscGoal(),hoy=musculosHoy(logs).map(x=>x.key),lun=weekStart(musSem),ver=musculosEn(musSem,logs),
     fl=(d,ico,t)=>'<div class="icbtn" id="mus'+(d>0?"Antes":"Luego")+'" onclick="cambiaSemanaMus('+d+')" role="button" tabindex="0" aria-label="'+t+'" aria-describedby="musTit"'
-      +(musSem+d<0||musSem+d>=MUS_SEMANAS?' aria-disabled="true"':'')+'>'+ic(ico,"sm")+'</div>';
-  let b='<div id="musBloque"><div class="grouptitle musnav"><h2 id="musTit">Series por músculo · '
-    +(musSem?'semana del '+(+lun.slice(8,10))+' '+MESES[+lun.slice(5,7)-1].slice(0,3):'esta semana')+'</h2>'
+      +(musSem+d<0||musSem+d>=MUS_SEMANAS?' aria-disabled="true"':'')+'>'+ic(ico,"sm")+'</div>',
+    muscles=hoy.concat(Object.keys(MG).filter(k=>ver(k).avg>0&&hoy.indexOf(k)<0));
+  const b='<div class="musnav"><h3 id="musTit">'+(musSem?'Semana del '+(+lun.slice(8,10))+' '+MESES[+lun.slice(5,7)-1].slice(0,3):'Esta semana')+'</h3>'
     +fl(1,"left","Semana anterior")+fl(-1,"right","Semana siguiente")+'</div>';
-  if(worst&&falta(worst)>1){const m=Math.round(hoy(worst).avg*10)/10;
-    b+='<div class="callout" id="debil" tabindex="-1">Tu punto débil: <b>'+(MUSCNAME[worst]||worst)+'</b> — '+fmtC(m)+' '+plural(m,"serie","series")+'/semana, objetivo '+MG[worst]+'.'+porQueDebil({key:worst,name:MUSCNAME[worst]||worst,goal:MG[worst]},logs)+'</div>';}
-  muscles=muscles.concat(con(ver).filter(k=>muscles.indexOf(k)<0));
-  if(!muscles.length)return b+tarjetaVacia('Sin series de fuerza '+(musSem?'esa semana':'esta semana')+' ni en las tres anteriores.',musSem?'':botonLlenar())+'</div>';
+  if(!muscles.length)return b+'<div class="cs">Sin series de fuerza '+(musSem?'esa semana':'esta semana')+' ni en las tres anteriores.</div>';
   const doce=muscles.some(k=>musAbiertos[k])?Array.from({length:MUS_SEMANAS},(x,i)=>MUS_SEMANAS-1-i).map(n=>({date:weekStart(n),m:seriesSemana(n,logs)})):[];
   const items=muscles.map(k=>{const x=ver(k),g=MG[k],name=MUSCNAME[k]||k,ab=!!musAbiertos[k];
     return {name:name,v:x.v,goal:g,cls:x.avg>=g?"ok":(x.avg>=g*0.6?"mid":"low"),
       abre:' role="button" tabindex="0" data-mus="'+k+'" aria-expanded="'+ab+'" aria-label="'+name+': '+fmtC(x.v)+' '+plural(x.v,"serie","series")+', objetivo '+g+'" onclick="abreMusculo(\''+k+'\')"',
       det:ab?doceSemanas(doce.map(w=>({date:w.date,v:w.m[k]||0})),g):''};});
-  return b+'<div class="chartcard">'+bars(items)+'<div class="cs" style="margin-top:8px">Barra = series de '+(musSem?'esa':'esta')+' semana · la marca es tu objetivo semanal. Toca un músculo para ver sus 12 semanas.</div></div></div>';}
+  return b+bars(items)+'<div class="cs">Barra = series de '+(musSem?'esa':'esta')+' semana · la marca es tu objetivo semanal. Toca un músculo para ver sus 12 semanas.</div>';}
 /* la curva de las 12 semanas de un musculo, con la de hoy a medias */
 function doceSemanas(l,g){const m=Math.round(l.reduce((s,x)=>s+x.v,0)/l.length*10)/10;
   return '<div class="musdet">'+chart(l,"",{goal:g,baseline:false,fmt:v=>fmtC(v)+" "+plural(v,"serie","series")})
     +'<div class="cs">Media '+fmtC(m)+' · objetivo '+g+' · '+l.filter(x=>x.v>=g).length+' de '+l.length+' semanas cumplidas</div></div>';}
-/* repinta solo este bloque y deja el foco en lo que se toco */
-function pintaMusculos(sel){const el=$("musBloque");if(!el)return;
-  const t=document.createElement("div");t.innerHTML=progMusculos({logs:loadLogs()});el.replaceWith(t.firstElementChild);
-  const f=document.querySelector("#musBloque "+sel);if(f)f.focus({preventScroll:true});}
+/* repinta solo la semana y deja el foco en lo que se toco */
+function pintaMusculos(sel){const el=document.querySelector("#musTodos .pgc");if(!el)return;
+  el.innerHTML=musSemana(loadLogs());const f=el.querySelector(sel);if(f)f.focus({preventScroll:true});}
 function cambiaSemanaMus(d){const n=musSem+d;if(n<0||n>=MUS_SEMANAS)return;musSem=n;pintaMusculos(d>0?"#musAntes":"#musLuego");}
 /* un toque doble la abriria y la cerraria */
 function abreMusculo(k){sordo();musAbiertos[k]=!musAbiertos[k];pintaMusculos('[data-mus="'+k+'"]');}
@@ -9757,41 +9942,51 @@ function abreMusculo(k){sordo();musAbiertos[k]=!musAbiertos[k];pintaMusculos('[d
    aqui en masa, y solo si hay actividades anotadas; en salud ya mandan arriba,
    en progSemana, con la misma cuenta */
 function progConstancia(c){const ad=adherence(),med=c.rows.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0&&r.date>=dOffset(27)).length,cel=heatCells(c.act),m=minutosSemana(c.rows,c.act),
-    de=[m.ses&&m.fuera?m.ses+' de tus rutinas y '+m.fuera+' de lo que anotaste':'',m.intensas?'lo intenso cuenta doble':''].filter(Boolean),
-    semana='<button class="minibtn" onclick="ponerSemana()">'+ic("plus","xs")+' Poner tu semana</button>';
-  let b='<h2 class="grouptitle">Constancia · 28 días</h2>';
-  if(!cel.some(x=>x.t))return b+tarjetaVacia(ad.planned?'Cada día que entrenes se pinta aquí.':'Pon tus días de entreno y aquí verás cuántos cumples.',
-    ad.planned?botonLlenar():semana);
-  b+='<div class="chartcard"><div class="cthead"><div class="ct">'+ad.done+(ad.planned?' de '+ad.planned:'')+' '+plural(ad.planned||ad.done,"entreno","entrenos")+' de fuerza</div>'
+    de=[m.ses&&m.fuera?m.ses+' de tus rutinas y '+m.fuera+' de lo que anotaste':'',m.intensas?'lo intenso cuenta doble':''].filter(Boolean),sem=c.sem,
+    semana='<div class="cs">Pon tus días de entreno y aquí verás cuántos cumples.</div><button class="minibtn" onclick="ponerSemana()">'+ic("plus","xs")+' Poner tu semana</button>',
+    n=ad.planned||ad.done,dias=ad.done+(ad.planned?' de '+ad.planned:''),ent=plural(n,"entreno","entrenos"),
+    /* en salud la semana ya va arriba, en el hero */
+    fila=c.salud?{n:"Constancia",s:"Últimos 28 días",v:'<b>'+dias+'</b> '+ent}
+      :{n:"Esta semana",s:"28 días: "+(ad.planned?ad.pct+" % de tu plan":dias+" "+ent),v:'<b>'+sem.hechas+' de '+sem.goal+'</b> '+plural(sem.goal,"entreno","entrenos")};
+  if(!cel.some(x=>x.t)){if(!ad.planned)return '<div class="pgfila vacia" id="pgConstancia">'+semana+'</div>';
+    fila.s="Cada día que entrenes se pinta aquí";return filaPlega("pgConstancia",fila);}
+  let b='<div class="cthead"><div class="ct">'+dias+' '+ent+' de fuerza</div>'
     +(ad.pct!==null?'<span class="delta '+(ad.pct>=85?"up":(ad.pct>=60?"":"down"))+'">'+ad.pct+' %</span>':'')+'</div>';
-  b+=ad.planned?'<div class="cs">Según tu plan semanal.</div>':'<div class="cs">Pon tus días de entreno y aquí verás cuántos cumples.</div>'+semana;
+  b+=ad.planned?'<div class="cs">En 28 días, según tu plan semanal.</div>':semana;
   if(med)b+='<div class="cs">'+med+' '+plural(med,"sesión a medias se pinta","sesiones a medias se pintan")+' abajo, pero no '+plural(med,"cuenta","cuentan")+'.</div>';
-  if(!c.salud&&c.act.length)b+='<div class="cs" style="margin-top:8px">Actividad: <b>'+m.total+' de '+MIN_SEMANA+'</b> min esta semana (referencia OMS: '+MIN_SEMANA+' min moderados)'
+  if(!c.salud&&c.act.length)b+='<div class="cs">Actividad: <b>'+m.total+' de '+MIN_SEMANA+'</b> min esta semana (referencia OMS: '+MIN_SEMANA+' min moderados)'
     +(de.length?'<br>'+mayus(de[0])+(de[1]?' ('+de[1]+')':''):'')+'</div>';
-  b+=heatmap(cel);
-  return b+'<div class="cs" style="margin-top:8px">12 semanas · <i class="hleg h-g"></i> fuerza <i class="hleg h-c"></i> postura/cuello'
+  b+=heatmap(cel)+'<div class="cs">12 semanas · <i class="hleg h-g"></i> fuerza <i class="hleg h-c"></i> postura/cuello'
     +(cel.some(x=>x.t==="b")?' <span style="white-space:nowrap"><i class="hleg h-b"></i> fuerza y postura</span>':'')
-    +(c.act.length?' <span style="white-space:nowrap"><i class="hleg h-a"></i> solo actividad</span>':'')+'</div></div>';}
+    +(c.act.length?' <span style="white-space:nowrap"><i class="hleg h-a"></i> solo actividad</span>':'')+'</div>';
+  return filaPlega("pgConstancia",fila,b+progHistorial(c));}
 
 /* postura y cuello, y tu historial: en cero no salen (Q-20) */
 function progPostura(c){const from28=dOffset(27),pdays={};c.rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)<0&&r.date>=from28)pdays[r.date]=1;});
-  const n=Object.keys(pdays).length;if(!n)return '';
-  return '<h2 class="grouptitle">Postura y cuello</h2><div class="chartcard"><div class="ct">'+n+' de 28 días</div>'
-    +'<div class="cs">Aquí lo que importa es la frecuencia, no la carga.</div></div>';}
+  const n=Object.keys(pdays).length;
+  return n?filaPlega("pgPostura",{n:"Postura y cuello",s:"Cuenta la frecuencia, no la carga",v:'<b>'+n+' de 28</b> días'}):'';}
 function progHistorial(c){const sem=c.sem,total=Math.max(loadStreak().total||0,c.rows.length),
     nser=Object.keys(c.logs).reduce((a,k)=>a+c.logs[k].reduce((x,r)=>x+(r.sets||[]).length,0),0);
   if(!total&&!nser&&!c.rows.length)return '';
-  return '<h2 class="grouptitle">Tu historial</h2><div class="chartcard"><div class="cs">'+sem.racha+' '+plural(sem.racha,"semana cumplida","semanas cumplidas")+(sem.mejor?' · mejor '+sem.mejor:'')
+  return '<h3 class="grouptitle">Tu historial</h3><div class="cs" id="pgHistorial">'+sem.racha+' '+plural(sem.racha,"semana cumplida","semanas cumplidas")+(sem.mejor?' · mejor '+sem.mejor:'')
     +'<br>'+total+' '+plural(total,"sesión","sesiones")+' · '+c.rows.filter(r=>GYMKEYS.indexOf(r.key)>=0).length+' de fuerza'
-    +'<br>'+nser+' '+plural(nser,"serie registrada","series registradas")+'</div></div>';}
+    +'<br>'+nser+' '+plural(nser,"serie registrada","series registradas")+'</div>';}
 
-function renderProgress(){
+/* quieto: se repinta porque se acaba de tocar algo de «Qué hacer ahora» */
+function renderProgress(quieto){
   /* rp_logs se lee y se parsea una sola vez por pintado: cada analisis recibe
      este logs (LOGS, como exChart) y solo lo lee. Hasta v35 cada uno lo volvia
-     a leer, 25 veces por pintado. Un bloque nuevo usa c.logs, no loadLogs(). */
-  const g=goalPref(),logs=loadLogs(),bw=loadBW(),
-    c={salud:g==="salud",logs:logs,rows:histRows(),act:loadAct(),bw:bw,rate:bw.length?bwRate(bw):null,sem:weekStats(),st:stalled(logs)};
-  $("progBody").innerHTML=PROG_ORDEN[g].map(k=>PROG_BLOQUES[k](c)).join("");}
+     a leer, 25 veces por pintado. Un bloque nuevo usa c.logs, no loadLogs().
+     Lo demas se calcula la primera vez que un bloque lo pide: una vista no paga
+     lo de las otras (HU-81) */
+  const g=goalPref(),v=vistaProg(),logs=loadLogs(),c={salud:g==="salud",logs:logs,quieto:quieto===true},
+    da={rows:histRows,act:loadAct,bw:loadBW,rate:()=>c.bw.length?bwRate(c.bw):null,sem:weekStats,st:()=>stalled(logs),mus:()=>musculosHoy(logs),debil:()=>puntoDebil(c.mus,logs)};
+  Object.keys(da).forEach(k=>Object.defineProperty(c,k,{configurable:true,get(){const x=da[k]();Object.defineProperty(c,k,{value:x});return x;}}));
+  document.querySelectorAll("#progBody details[id]").forEach(d=>{progAb[d.id]=d.open;});
+  ejQ="";ejZ=null;
+  PROG_VISTAS.forEach(x=>{const b=$("pv-"+x);b.setAttribute("aria-selected",x===v);b.tabIndex=x===v?0:-1;});
+  $("progBody").setAttribute("aria-labelledby","pv-"+v);
+  $("progBody").innerHTML='<div class="pgcols">'+PROG_ORDEN[g][v].map(l=>'<div>'+l.map(k=>PROG_BLOQUES[k](c)).join("")+'</div>').join("")+'</div>';}
 
 /* pedir almacenamiento persistente: sin esto el navegador puede vaciar
    localStorage si el telefono se queda sin espacio */
