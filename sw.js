@@ -6,8 +6,10 @@ const CACHE = "mi-rutina-v35";
    Si algun dia se tocan las figuras hay que CAMBIARLES EL NOMBRE (figuras-2.js,
    aqui y en index.html): subir CACHE ya no basta, porque install reutiliza el
    figuras.js que haya en cualquier cache, y "Buscar actualizacion" (forceUpdate
-   en index.html) la conserva al vaciar las caches. */
-const ASSETS = ["./", "index.html",
+   en index.html) la conserva al vaciar las caches.
+   entrenador.js (HU-89) es codigo de la app que se carga al usarlo: se guarda y se
+   renueva como index.html, para que los dos sean siempre de la misma version. */
+const ASSETS = ["./", "index.html", "entrenador.js",
   "manifest.webmanifest", "icon-192-v25.png", "icon-512-v25.png",
   "icon-maskable-512-v25.png", "icon-mono-512-v25.png",
   "apple-touch-icon-v25.png", "favicon.ico"];
@@ -110,7 +112,7 @@ self.addEventListener("fetch", e => {
   /* el manifest tambien va por red primero: es donde vive el set de iconos,
      y con cache-first un cambio ahi tardaria en verse o no se veria */
   if (req.mode === "navigate" || url.pathname.endsWith("/") ||
-      url.pathname.endsWith("index.html") || url.pathname.endsWith(".webmanifest")) {
+      url.pathname.endsWith("index.html") || url.pathname.endsWith("/entrenador.js") || url.pathname.endsWith(".webmanifest")) {
     e.respondWith(redPrimero(e, req));
     if (req.mode === "navigate") e.waitUntil(completa(req));
   } else {
