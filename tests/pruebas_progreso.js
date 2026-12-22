@@ -225,6 +225,8 @@
       .replace(/(\d sesiones) /g,"$1 Bajar 10 % Una serie más (3 semanas) Cambiar ").replace(/(Elevaciones laterales [^)]*\)) Cambiar/,"$1");
     /* HU-44: al final, la semana de descarga; en salud no se ofrece */
     if(o.estancado&&app.w.goalPref()==="masa")o.estancado+=" "+DESCARGA;
+    /* HU-46: la pista de las 12 semanas bajo las barras */
+    if(/marca es tu objetivo semanal\.$/.test(o.musculos))o.musculos+=" Toca un músculo para ver sus 12 semanas.";
     if(/^0 de 28 días/.test(o.postura))delete o.postura;
     return o;}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
@@ -252,7 +254,9 @@
     expect(cuentan(a)).toEqual(cuentan(b));
     expect(cuentan(a).length+salvo.length).toBeGreaterThan(8);
     cuentan(a).filter(k=>k!=="records"&&k!=="mes").forEach(k=>expect(k+": "+a[k]).toBe(k+": "+b[k]));
-    /* el resumen del mes, igual salvo la celda de los records */
+    /* el resumen del mes, igual salvo la celda de los records y, detras, los
+       musculos bajo objetivo (HU-46), que tienen su prueba */
+    a.mes=a.mes.replace(/ Bajo objetivo este mes: .*$/,"");
     expect(b.mes).toMatch(CELDA);expect(a.mes.replace(CELDA,"")).toBe(b.mes.replace(CELDA,""));
     /* y esa celda, la cifra y su diferencia con los mismos dias del mes anterior */
     const [y,m,dia]=r.hoy.split("-").map(Number),previo=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7),

@@ -393,6 +393,8 @@ El radar de estancamiento respeta el objetivo: en salud mantener es un logro, as
 
 **Cada fila de «Estancado» aplica su salida con un toque** (HU-45): «Bajar 10 %» (solo con peso, y si hay uno que no quite más de un cuarto), «Una serie más (3 semanas)» y «Cambiar», que abre la hoja de siempre con una sola pregunta, «Siempre en Empuje», y sin ninguno de los que las rutinas de Gimnasio no llevan. Todas se deshacen. Elegida una, la fila la dice con su fecha («Bajaste el 14/10: la próxima vez, 45 kg») y no ofrece otra hasta las 4 semanas: si entonces sigue en el radar, avisa y vuelve a ofrecer.
 
+**Series por músculo mira también hacia atrás** (HU-46). Las flechas del título llevan hasta 11 semanas atrás («semana del 6 oct»); en los extremos se quedan apagadas, sin moverse de sitio. Las filas y su orden son los de esta semana en todas, para comparar sin buscar. El color de cada barra es la media de esa semana y las tres de antes; «Tu punto débil» habla siempre de hoy. Tocar un músculo abre sus 12 semanas ahí mismo, con la línea del objetivo y «Media 6,8 · objetivo 16 · 3 de 12 semanas cumplidas». La semana en curso y las que no tienen series cuentan: es la media de lo que se ve dibujado. La semana y las curvas abiertas viven en memoria y no se guardan. En el resumen del mes, «Bajo objetivo este mes: Isquios (6/sem)» lista los que no llegan, el más corto primero, desde el día 7 y si hubo alguna serie de fuerza.
+
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
 **Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite a «Estancado» solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
@@ -655,7 +657,8 @@ Hypertrophy, Boostcamp, JEFIT. Ordenado por valor para estos dos usuarios, queda
 Ya cerrado de esa lista: la descarga de una semana (Sprint 13, HU-44), pesos disponibles (v35 para mancuernas; v36 para máquinas, con el salto
 de placa de cada una y el chip «Salto» del guiado), aviso de molestia articular, series de
 aproximación, medidas corporales (con curva de la medida principal desde 3 medidas: cintura en
-salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), todo en v35.
+salud, brazo en masa) y resumen mensual, todo en v35; su desglose por
+músculo, en el Sprint 13 (HU-46).
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
@@ -693,6 +696,15 @@ otro sitio, y uno no se podía aplicar en ninguno. Ahora cada fila lleva sus bot
   - **El descanso no se toca** (opción B). El texto proponía subirlo a 180 s y el descanso no se edita en
     ninguna pantalla, así que esa frase se fue. Queda para el dueño la opción A: `rest:180` solo en los
     compuestos estancados.
+
+**Series por músculo, semana a semana y en el mes** (HU-46). Solo se veía la semana en curso, y con eso
+no se distingue un punto débil de una semana mala (§8, Progreso).
+  - **La media del mes se compara como se lee**, redondeada: con objetivo 8, un 7,6 se lee «8» y no puede
+    salir como corto. Antes del día 7 no hay una semana entera que medir y no se dice nada.
+  - **`chart()` acepta `opt.goal`**, una línea discontinua con su nombre. Solo ensancha la escala si el
+    objetivo cae fuera de los datos; sin él, la curva sale idéntica a la de antes.
+  - **Las filas pasan a 44 px** porque ahora se tocan (§10). El bloque crece, y las flechas repintan solo
+    ese bloque para no mover el resto de la página.
 
 ### En curso: v43 · movimiento
 

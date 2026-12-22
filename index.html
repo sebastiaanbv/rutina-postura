@@ -1258,7 +1258,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .callout{margin:0 0 var(--s3)}
   .bwrow{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
   .bwrow .minibtn{margin-top:0;flex:0 0 auto}
-  .mbars{display:flex;flex-direction:column;gap:9px}
+  .mbars{display:flex;flex-direction:column}
   .mrow{display:flex;align-items:center;gap:9px}
   /* 84/11 em son los 84 px de antes con la letra de serie; con la grande la
      columna crece con ella y "Hombro posterior" pasa a dos lineas en vez de
@@ -1271,6 +1271,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mrow .mfill.mid{background:var(--rest)} .mrow .mfill.low{background:var(--danger)}
   .mrow .mgoal{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--line2);z-index:2}
   .mrow .mv{flex:0 0 calc(26em/11);text-align:right;font-size:var(--t-xs);font-weight:var(--w-bold)}
+  /* HU-46: la fila abre sus 12 semanas y las flechas del titulo cambian la que
+     se ve. Las flechas, arriba: si el titulo baja de linea, no se mueven */
+  .mrow{min-height:44px;cursor:pointer}
+  .musdet{margin:var(--s2) 0 var(--s3)}
+  .musnav{display:flex;align-items:flex-start;gap:var(--s2)}
+  .musnav span{flex:1;min-width:0;align-self:center;overflow-wrap:anywhere}
+  .musnav .icbtn[aria-disabled="true"]{opacity:.45;cursor:default}
   /* el nombre del ejercicio es el dato: en vez de recortarlo con "…", la marca
      y la fecha bajan a una segunda linea cuando no caben al lado */
   .prrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--s2);padding:9px 0;border-top:1px solid var(--line)}
@@ -4550,7 +4557,7 @@ function dmLabel(d){const p=String(d).split("-");return p.length>2?(+p[2])+"/"+(
 /* cuanto crece la letra sobre la de serie (14 px de texto normal): las
    etiquetas de la curva son SVG y no heredan la escala en rem del CSS */
 function letraK(){const f=parseFloat(getComputedStyle(document.body).fontSize);return f>0?f/14:1;}
-function chart(data,unit,opt){opt=opt||{};
+function chart(data,unit,opt){opt=opt||{};   /* opt.goal: linea de objetivo (HU-46) */
   if(!data||!data.length)return "";
   const dated=(typeof data[0]==="object"&&data[0]!==null);
   const vals=dated?data.map(d=>+d.v||0):data.map(v=>+v||0);
@@ -4558,7 +4565,9 @@ function chart(data,unit,opt){opt=opt||{};
      tambien; el alto de la curva en si no cambia */
   const k=letraK(),padB0=dated?26:16,padT=14*k,padB=padB0*k;
   const n=vals.length,w=300,h=(opt.h||(dated?118:104))+padT-14+padB-padB0,padL=6,padR=6;
-  const min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),rng=(max-min)||1;
+  const min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),
+    /* el objetivo solo ensancha la escala: el maximo sigue siendo el de los datos */
+    goal=opt.goal>0?+opt.goal:null,lo=goal===null?min:Math.min(min,goal),hi=goal===null?max:Math.max(max,goal),rng=(hi-lo)||1;
   let ts=null,span=0;
   if(dated){ts=data.map(d=>{const p=String(d.date).split("-");return new Date(+p[0],(+p[1]||1)-1,+p[2]||1).getTime();});
     span=ts[n-1]-ts[0];}
@@ -4566,13 +4575,15 @@ function chart(data,unit,opt){opt=opt||{};
   const X=i=>{if(n===1)return padL+iw*0.5;
     if(dated&&span>0)return padL+iw*(ts[i]-ts[0])/span;
     return padL+iw*i/(n-1);};
-  const Y=v=>padT+(h-padT-padB)*(1-(v-min)/rng);
+  const Y=v=>padT+(h-padT-padB)*(1-(v-lo)/rng);
   const pts=vals.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1));
   const grid=[0,.5,1].map(t=>{const y=(padT+(h-padT-padB)*t).toFixed(1);
     return `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;}).join("");
   const area=(n>1)?`<path d="M${X(0).toFixed(1)},${(h-padB).toFixed(1)} L${pts.join(" L")} L${X(n-1).toFixed(1)},${(h-padB).toFixed(1)} Z" fill="var(--primary-tint)" stroke="none"/>`:"";
   const line=(n>1)?`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`:"";
   const base=(opt.baseline!==false&&n>1&&max!==min)?`<line x1="${padL}" y1="${Y(vals[0]).toFixed(1)}" x2="${w-padR}" y2="${Y(vals[0]).toFixed(1)}" stroke="var(--line2)" stroke-width="1" stroke-dasharray="3 4"/>`:"";
+  const meta=goal===null?"":`<g class="cgoal"><line x1="${padL}" y1="${Y(goal).toFixed(1)}" x2="${w-padR}" y2="${Y(goal).toFixed(1)}" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 4"/>`
+    +`<text x="${padL}" y="${(Y(goal)-4*k).toFixed(1)}" font-size="${(10*k).toFixed(1)}" font-weight="700" fill="var(--mut)" stroke="var(--card)" stroke-width="3" paint-order="stroke">objetivo</text></g>`;
   const iMax=vals.indexOf(max);
   const dots=vals.map((v,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i===n-1?4:2.6}" fill="var(--primary)"/>`).join("");
   const rec=(n>1&&max>min)?`<circle cx="${X(iMax).toFixed(1)}" cy="${Y(max).toFixed(1)}" r="6" fill="none" stroke="var(--primary)" stroke-width="1.5" opacity=".5"/>`:"";
@@ -4581,8 +4592,8 @@ function chart(data,unit,opt){opt=opt||{};
   let dl="";
   if(dated&&n>1)dl=`<text x="${padL}" y="${yd}" font-size="${f2}" font-weight="700" fill="var(--mut)">${dmLabel(data[0].date)}</text>`
     +`<text x="${w-padR}" y="${yd}" text-anchor="end" font-size="${f2}" font-weight="700" fill="var(--mut)">${dmLabel(data[n-1].date)}</text>`;
-  return `<svg viewBox="0 0 ${w} ${h.toFixed(1)}" width="100%" height="${h.toFixed(1)}" role="img" aria-label="Curva de evolución">${grid}${area}${base}${line}${rec}${dots}
-    ${lab(max,padT-4*k)}${lab(min,h-padB+11*k)}${dl}</svg>`;}
+  return `<svg viewBox="0 0 ${w} ${h.toFixed(1)}" width="100%" height="${h.toFixed(1)}" role="img" aria-label="Curva de evolución">${grid}${area}${base}${meta}${line}${rec}${dots}
+    ${lab(hi,padT-4*k)}${lab(lo,h-padB+11*k)}${dl}</svg>`;}
 function volumeByDate(){const logs=loadLogs(),m={};
   Object.keys(logs).forEach(id=>logs[id].forEach(r=>{let v=0;(r.sets||[]).forEach(x=>{v+=(x.w||0)*(x.reps||0);});if(v>0)m[r.date]=(m[r.date]||0)+v;}));
   return Object.keys(m).sort().map(d=>({date:d,v:m[d]}));}
@@ -7181,8 +7192,8 @@ function heatmap(cells){let h='<div class="heat">';
 function bars(items){let h='<div class="mbars">';
   items.forEach(it=>{const pct=Math.min(100,Math.round(100*it.v/Math.max(it.goal*1.6,1)));
     const gmin=Math.round(100*it.goal/Math.max(it.goal*1.6,1));
-    h+='<div class="mrow"><span class="mn">'+it.name+'</span><span class="mtrack"><i class="mgoal" style="left:'+gmin+'%"></i>'
-      +'<i class="mfill '+it.cls+'" style="width:'+pct+'%"></i></span><span class="mv">'+fmtC(Math.round(it.v*10)/10)+'</span></div>';});
+    h+='<div class="mrow"'+it.abre+'><span class="mn">'+it.name+'</span><span class="mtrack"><i class="mgoal" style="left:'+gmin+'%"></i>'
+      +'<i class="mfill '+it.cls+'" style="width:'+pct+'%"></i></span><span class="mv">'+fmtC(Math.round(it.v*10)/10)+'</span></div>'+it.det;});
   return h+'</div>';}
 
 /* ---- resumen del mes (v35, idea de Hevy y Boostcamp) ----
@@ -7195,6 +7206,14 @@ function sumaSeries(logs,dentro){let sets=0,vol=0;
     (r.sets||[]).forEach(s=>{sets++;vol+=(s.w||0)*(s.reps||0);});}));
   return {sets:sets,vol:vol};}
 const tonKg=x=>x>=1000?fmtC(Math.round(x/100)/10)+" t":Math.round(x)+" kg";
+/* HU-46: los musculos cuya media por semana, en lo que va de mes, no llega al
+   objetivo; el mas corto, primero. Se compara la media ya redondeada, que es la
+   que se lee. Antes del dia 7 no hay una semana que medir, y sin series de
+   fuerza en el mes no hay reparto del que hablar */
+function bajoObjetivoMes(logs){const h=today(),dia=+h.slice(8,10),G=muscGoal();if(dia<7)return "";
+  const m=muscleSets(h.slice(0,8)+"01",h,logs);if(!Object.keys(m).length)return "";
+  const l=Object.keys(G).map(k=>({k:k,n:Math.round((m[k]||0)*7/dia)})).filter(x=>x.n<G[x.k]).sort((a,b)=>(G[b.k]-b.n)-(G[a.k]-a.n));
+  return l.length?'<div class="cs">Bajo objetivo este mes: '+l.map(x=>(MUSCNAME[x.k]||x.k)+' ('+x.n+'/sem)').join(", ")+'.</div>':"";}
 function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
     cur=ds(t).slice(0,7),pd=new Date(t.getFullYear(),t.getMonth()-1,1),prev=ds(pd).slice(0,7),
     inM=(d,m)=>d&&d.slice(0,7)===m&&+d.slice(8,10)<=dia,feed=prReales(70,logs);
@@ -7207,7 +7226,7 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
     return `<div class="mscell"><b>${f(v)}</b><span>${lab}</span>${pv||v?`<i class="delta ${d>=0?"up":"down"}">${d>=0?"+":"−"}${f(Math.abs(d))}</i>`:""}</div>`;};
   return `<div class="grouptitle">${MESES[t.getMonth()][0].toUpperCase()+MESES[t.getMonth()].slice(1)} hasta hoy</div><div class="chartcard">
     <div class="msum">${cell(a.ses,p.ses,plural(a.ses,"sesión","sesiones"))}${cell(a.sets,p.sets,plural(a.sets,"serie","series"))}${cell(a.vol,p.vol,"levantado",tonKg)}${cell(a.prs,p.prs,plural(a.prs,"récord","récords"))}</div>
-    <div class="cs" style="margin-top:8px">Comparado con el 1-${dia} de ${MESES[pd.getMonth()]}${a.fz?" · "+a.fz+" "+plural(a.fz,"sesión","sesiones")+" de fuerza":""}.</div></div>`;}
+    <div class="cs" style="margin-top:8px">Comparado con el 1-${dia} de ${MESES[pd.getMonth()]}${a.fz?" · "+a.fz+" "+plural(a.fz,"sesión","sesiones")+" de fuerza":""}.</div>${bajoObjetivoMes(logs)}</div>`;}
 /* la frase bajo el indice de fuerza. Hasta v36 hablaba siempre de masa, y con
    objetivo salud, la fuerza subiendo y el peso estable decia "sube un poco la
    comida". En salud el peso estable es justo lo que se busca (como en Peso
@@ -7541,20 +7560,47 @@ function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10);
       +'<button type="button" class="ddfix" onclick="delBW(\''+x.date+'\')" aria-label="Quitar el pesaje del '+f[2]+'/'+f[1]+'">Quitar</button></div>';}).join("")+'</details>';
   return b+'</div>';}
 
-/* series por musculo */
-function progMusculos(c){const logs=c.logs,wk=muscleSets(weekStart(0),today(),logs);
-  const m4={};for(let w=0;w<4;w++){const st=weekStart(w),en=w===0?today():(d=>{d.setDate(d.getDate()-1);return ds(d);})(dlocal(weekStart(w-1)));
-    const mm=muscleSets(st,en,logs);Object.keys(mm).forEach(k=>{m4[k]=(m4[k]||0)+mm[k];});}
-  const MG=muscGoal(),muscles=Object.keys(MG).filter(k=>(m4[k]||0)>0||(wk[k]||0)>0);
-  let b='<div class="grouptitle">Series por músculo · esta semana</div>';
-  if(!muscles.length)return b+tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar());
-  const items=muscles.map(k=>{const v=wk[k]||0,g=MG[k],avg=(m4[k]||0)/4;
-    return {key:k,name:MUSCNAME[k]||k,v:v,goal:g,avg:avg,def:g-avg,cls:avg>=g?"ok":(avg>=g*0.6?"mid":"low")};})
-    .sort((x,y)=>y.def-x.def);
-  const worst=items[0];
-  if(worst&&worst.def>1){const m=Math.round(worst.avg*10)/10;
-    b+='<div class="callout">Tu punto débil: <b>'+worst.name+'</b> — '+fmtC(m)+' '+plural(m,"serie","series")+'/semana, objetivo '+worst.goal+'.</div>';}
-  return b+'<div class="chartcard">'+bars(items)+'<div class="cs" style="margin-top:8px">Barra = series de esta semana · la marca es tu objetivo semanal.</div></div>';}
+/* series por musculo. HU-46: las flechas llevan hasta 11 semanas atras y tocar
+   un musculo abre sus 12 semanas. Lo elegido vive en memoria: mirar no guarda
+   nada. Las filas y su orden son los de esta semana en todas, para comparar sin
+   buscar; lo que solo se hizo entonces va al final */
+const MUS_SEMANAS=12;let musSem=0;const musAbiertos={};
+function seriesSemana(n,logs){return muscleSets(weekStart(n),n?masDias(weekStart(n),6):today(),logs);}
+function progMusculos(c){const logs=c.logs,MG=muscGoal(),
+    /* las series de la semana n y su media con las tres de antes */
+    mide=n=>{const l=[0,1,2,3].map(w=>seriesSemana(n+w,logs));return k=>({v:l[0][k]||0,avg:l.reduce((s,m)=>s+(m[k]||0),0)/4});},
+    con=m=>Object.keys(MG).filter(k=>m(k).avg>0),hoy=mide(0),falta=k=>MG[k]-hoy(k).avg;
+  let muscles=con(hoy).sort((x,y)=>falta(y)-falta(x));
+  if(!muscles.length&&!Object.keys(muscleSets(weekStart(MUS_SEMANAS-1),today(),logs)).length){musSem=0;
+    return '<div id="musBloque"><div class="grouptitle">Series por músculo · esta semana</div>'
+      +tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar())+'</div>';}
+  const lun=weekStart(musSem),ver=musSem?mide(musSem):hoy,worst=muscles[0],
+    fl=(d,ico,t)=>'<div class="icbtn" id="mus'+(d>0?"Antes":"Luego")+'" onclick="cambiaSemanaMus('+d+')" role="button" tabindex="0" aria-label="'+t+'" aria-describedby="musTit"'
+      +(musSem+d<0||musSem+d>=MUS_SEMANAS?' aria-disabled="true"':'')+'>'+ic(ico,"sm")+'</div>';
+  let b='<div id="musBloque"><div class="grouptitle musnav"><span id="musTit">Series por músculo · '
+    +(musSem?'semana del '+(+lun.slice(8,10))+' '+MESES[+lun.slice(5,7)-1].slice(0,3):'esta semana')+'</span>'
+    +fl(1,"left","Semana anterior")+fl(-1,"right","Semana siguiente")+'</div>';
+  if(worst&&falta(worst)>1){const m=Math.round(hoy(worst).avg*10)/10;
+    b+='<div class="callout">Tu punto débil: <b>'+(MUSCNAME[worst]||worst)+'</b> — '+fmtC(m)+' '+plural(m,"serie","series")+'/semana, objetivo '+MG[worst]+'.</div>';}
+  muscles=muscles.concat(con(ver).filter(k=>muscles.indexOf(k)<0));
+  if(!muscles.length)return b+tarjetaVacia('Sin series de fuerza '+(musSem?'esa semana':'esta semana')+' ni en las tres anteriores.',musSem?'':botonLlenar())+'</div>';
+  const doce=muscles.some(k=>musAbiertos[k])?Array.from({length:MUS_SEMANAS},(x,i)=>MUS_SEMANAS-1-i).map(n=>({date:weekStart(n),m:seriesSemana(n,logs)})):[];
+  const items=muscles.map(k=>{const x=ver(k),g=MG[k],name=MUSCNAME[k]||k,ab=!!musAbiertos[k];
+    return {name:name,v:x.v,goal:g,cls:x.avg>=g?"ok":(x.avg>=g*0.6?"mid":"low"),
+      abre:' role="button" tabindex="0" data-mus="'+k+'" aria-expanded="'+ab+'" aria-label="'+name+': '+fmtC(x.v)+' '+plural(x.v,"serie","series")+', objetivo '+g+'" onclick="abreMusculo(\''+k+'\')"',
+      det:ab?doceSemanas(doce.map(w=>({date:w.date,v:w.m[k]||0})),g):''};});
+  return b+'<div class="chartcard">'+bars(items)+'<div class="cs" style="margin-top:8px">Barra = series de '+(musSem?'esa':'esta')+' semana · la marca es tu objetivo semanal. Toca un músculo para ver sus 12 semanas.</div></div></div>';}
+/* la curva de las 12 semanas de un musculo, con la de hoy a medias */
+function doceSemanas(l,g){const m=Math.round(l.reduce((s,x)=>s+x.v,0)/l.length*10)/10;
+  return '<div class="musdet">'+chart(l,"",{goal:g,baseline:false,fmt:v=>fmtC(v)+" "+plural(v,"serie","series")})
+    +'<div class="cs">Media '+fmtC(m)+' · objetivo '+g+' · '+l.filter(x=>x.v>=g).length+' de '+l.length+' semanas cumplidas</div></div>';}
+/* repinta solo este bloque y deja el foco en lo que se toco */
+function pintaMusculos(sel){const el=$("musBloque");if(!el)return;
+  const t=document.createElement("div");t.innerHTML=progMusculos({logs:loadLogs()});el.replaceWith(t.firstElementChild);
+  const f=document.querySelector("#musBloque "+sel);if(f)f.focus({preventScroll:true});}
+function cambiaSemanaMus(d){const n=musSem+d;if(n<0||n>=MUS_SEMANAS)return;musSem=n;pintaMusculos(d>0?"#musAntes":"#musLuego");}
+/* un toque doble la abriria y la cerraria */
+function abreMusculo(k){sordo();musAbiertos[k]=!musAbiertos[k];pintaMusculos('[data-mus="'+k+'"]');}
 
 /* constancia de 28 dias y mapa de 12 semanas. Los minutos de la semana salen
    aqui en masa, y solo si hay actividades anotadas; en salud ya mandan arriba,
