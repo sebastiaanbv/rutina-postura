@@ -154,9 +154,9 @@
   });
 
   escenario("Entrenador · la charla y el teclado (HU-93)",F.dueno,()=>{
-    test("al abrir el teclado, o al crecer el campo, se sigue viendo lo último; y si leía más arriba, no salta al final",async app=>{
+    test.pintado("al abrir el teclado, o al crecer el campo, se sigue viendo lo último; y si leía más arriba, no salta al final",async app=>{
       await listo(app);const log=app.$("#entLog"),hoja=app.$("#entov"),bajo=()=>Math.round(log.scrollHeight-log.clientHeight-log.scrollTop),
-        cuadro=()=>Pruebas.tiempoReal(()=>new Promise(ok=>app.w.requestAnimationFrame(()=>app.w.requestAnimationFrame(ok)))),
+        cuadro=()=>new Promise(ok=>app.w.requestAnimationFrame(()=>app.w.requestAnimationFrame(ok))),
         teclado=async px=>{const h=log.clientHeight;hoja.style.setProperty("--tecla",px+"px");expect(Math.abs(log.clientHeight-h)>50).toBe(true);await cuadro();};
       for(const t of ["uno","dos","tres","cuatro","cinco","seis"])await di(app,"mensaje "+t,dice("Respuesta "+t+". Una línea más para que ocupe."));
       await cuadro();expect(bajo()<=1).toBe(true);await teclado(300);expect([bajo()<=1,log.scrollHeight>log.clientHeight]).toEqual([true,true]);
