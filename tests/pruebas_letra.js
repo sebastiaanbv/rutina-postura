@@ -118,14 +118,13 @@
   /* Recorre las pantallas principales como lo haria la persona y devuelve los
      problemas de cada una. Deja los datos y la memoria como estaban. */
   /* el asistente (HU-06a, HU-06b, HU-06i) encendido con una clave de mentira y
-     un cliente falso, sin red: Ajustes, «No proponer» y la hoja de dictar con
+     un cliente falso, sin red: Ajustes y la hoja de dictar con
      un aviso, revisando (con la linea de consulta y "No entendi") y eligiendo
      otro ejercicio. Los datos vuelven como estaban con el finally de recorrido */
   async function asistente(app,o,mira){
     localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
     localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:1,fecha:"2026-12-01"}}));
-    const perm=app.w.permitidos(o.rutina),med=id=>app.w.iaMedida(id),pref=app.w.loadPrefs();
-    pref.evitar=perm.slice(-2);localStorage.setItem("rp_prefs",JSON.stringify(pref));
+    const perm=app.w.iaCandidatos(o.rutina),med=id=>app.w.iaMedida(id);
     const S=(id,x)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},x);
     const series=[perm.find(id=>med(id)==="peso"),perm.find(id=>med(id)==="reps"),perm.find(id=>med(id)==="tiempo")].filter(Boolean)
       .map(id=>S(id,med(id)==="peso"?{peso_kg:142.5,reps:12,rir:3}:med(id)==="reps"?{reps:15}:{segundos:45}));
@@ -135,7 +134,6 @@
     app.w.__iaFalsa={Anthropic:{},cliente:{messages:{create:crea},beta:{messages:{create:crea}}}};
     try{
       tab(app,"settings");await mira("Ajustes, con el asistente");
-      app.w.iaAbrirEvitar();await mira("Hoja de «No proponer»","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openRoutine(o.rutina);expect(!!app.$("#iaDictarBox button")).toBe(true);await mira("Rutina, con el asistente");
       app.w.iaDictarAbrir();const t=app.$("#iaTexto");
       t.value="press de banca, tres series de 10 con 40 kilos, en la última podía hacer 1 más, y me molesta un poco el hombro derecho";
