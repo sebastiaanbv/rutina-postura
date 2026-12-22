@@ -3954,8 +3954,8 @@ liberó 300, pero las ilustraciones cuestan 651. No hay forma honesta de contarl
 
 | Primera apertura, comprimido | v48 | HU-85 |
 |---|---|---|
-| Hasta que la app está lista | 952 KB | **301 KB** |
-| En total, con lo que se baja detrás para tenerlo sin conexión | 1.576 KB | 1.478 KB |
+| Hasta que la app está lista | 952 KB | **307 KB** |
+| En total, con lo que se baja detrás para tenerlo sin conexión | 1.576 KB | 1.496 KB |
 
 - **La app pide la de lo que pinta** (`figuraLista`). Mientras llega queda su hueco, del mismo tamaño
   y sin el mapa, que parpadearía; si tarda 3 s o falla, sale el mapa.
@@ -3997,7 +3997,7 @@ tokenizar de verdad, y así lo hace `tools/figuras.py`.
 ### La biblioteca (HU-85)
 
 `biblioteca.js` trae los 302 ejercicios de esos dibujos en español, para agregarlos ya hechos: nombre
-y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 28 KB comprimidos, va en
+y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 KB comprimidos, va en
 `ASSETS` para tenerla sin conexión y solo se carga con `bibCarga()`.
 
 - **Nombres y pasos se escribieron mirando cada figura**, no traduciendo. Si se añade uno, igual.
