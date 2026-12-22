@@ -265,8 +265,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .minibtn.danger,.danger{color:var(--danger-ink);border:1px solid var(--danger);background:var(--danger-tint)}
   .skip{display:block;width:100%;text-align:center;background:none;border:none;color:var(--mut);
     font-size:var(--t-sm);font-weight:var(--w-med);margin-top:var(--s4);cursor:pointer;padding:var(--s2)}
-  /* HU-19: lo que se hace con el ejercicio entero, bajo la accion de la serie */
-  .exacts{display:flex;flex-wrap:wrap;justify-content:center;gap:0 var(--s2);margin:var(--s2) 0 0}
+  /* HU-19: lo que se hace con el ejercicio entero, bajo la accion de la serie.
+     Sin margen arriba ni abajo: los botones de 44 px ya traen aire, y con dos
+     filas (HU-22) el Deshacer se quedaba sin hueco a 375x667 */
+  .exacts{display:flex;flex-wrap:wrap;justify-content:center;gap:0 var(--s2);margin:0}
+  .exacts+.exnote{margin-top:0} .exacts~.exnote+.exnote{margin-top:4px}
   .exacts .skip,.exact{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:44px;margin:0;padding:0 10px;
     background:none;border:none;color:var(--mut);font:inherit;font-size:var(--t-sm);font-weight:var(--w-med);cursor:pointer}
   .exact{color:var(--primary-ink);font-weight:var(--w-bold)}
@@ -2183,7 +2186,9 @@ addEventListener("scroll",()=>recolocaAviso(true),{passive:true});addEventListen
    recien pintado (borrar una serie) entra 8 px mas abajo (stageIn): medido a
    media entrada, el hueco que se encontraba dejaba el Deshacer sobre un
    control al terminar. Se descuenta el desplazamiento de lo que se esta
-   moviendo, una vez por colocacion */
+   moviendo, una vez por colocacion. Al restarlo quedan milesimas de ruido, que
+   al redondear hacia arriba movian el aviso 1 px: se vuelve al 1/64 de px en
+   que maqueta el navegador */
 function controlesGuiado(sel){return cajasQuietas(sel||"#guided button,#guided [role=button],#guided input,#guided summary,#guided a");}
 function cajasQuietas(sel){
   const mov=(document.getAnimations?document.getAnimations():[]).filter(a=>{const t=a.effect&&a.effect.target;
@@ -2191,9 +2196,9 @@ function cajasQuietas(sel){
     .map(a=>{const t=a.effect.target,m=getComputedStyle(t).transform,d=m&&m!=="none"?new DOMMatrix(m):null;
       return {t:t,x:d?d.m41:0,y:d?d.m42:0};});
   return Array.prototype.map.call(document.querySelectorAll(sel),c=>{
-    const r=c.getBoundingClientRect();let dx=0,dy=0;
+    const r=c.getBoundingClientRect(),q=v=>Math.round(v*64)/64;let dx=0,dy=0;
     mov.forEach(m=>{if(m.t===c||m.t.contains(c)){dx+=m.x;dy+=m.y;}});
-    return {w:r.width,l:r.left-dx,r:r.right-dx,t:r.top-dy,b:r.bottom-dy,el:c};});}
+    return {w:r.width,l:q(r.left-dx),r:q(r.right-dx),t:q(r.top-dy),b:q(r.bottom-dy),el:c};});}
 /* si la zona de 44 px del boton del aviso cae sobre un control del guiado;
    con entero, si la cae el aviso entero (con esa zona, que puede asomar).
    Con el aviso en x,y (o donde esta) y offset*, que no ven el translateY de
@@ -2431,7 +2436,7 @@ function wkKey(d){return ds(wkMonday(d));}
 function minimoSemana(n){return Math.ceil(n*6/10);}
 /* HU-65: la regla del 60 % cuenta solo los ejercicios principales: sin los
    calentamientos (y sin los opcionales sin agregar, que effList ya deja fuera) */
-function cuentaBase(k,ids,t){const b=routineBuckets(k,t),base=b.ent.concat(b.se).map(x=>x.id);
+function cuentaBase(k,ids,t){const b=routineBuckets(k,t),base=b.ent.concat(b.se,b.fin.filter(x=>!x.calienta)).map(x=>x.id);
   return {exBase:base.length,exBaseDone:base.filter(id=>ids.indexOf(id)>=0).length};}
 /* el aviso de la hoja: cuantos principales faltan para que la sesion cuente
    en la semana. Solo en las rutinas de fuerza, que son las que cuentan */
@@ -2770,7 +2775,7 @@ function sesionDe(k,t){const s=loadSess();return s&&s.key===k&&s.date===(t||toda
 function campoSess(s,c){const v=s&&s[c];return v&&typeof v==="object"&&!Array.isArray(v)?v:{};}
 function delPrograma(k,o){return swapOf(k,o)||o;}
 function esDeRutina(k,id){return ((ROUTINES[k]||{}).list||[]).indexOf(id)>=0;}
-function routineBuckets(k,t){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],se:[]};
+function routineBuckets(k,t){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],se:[],fin:[]};
   const warm=r.warm||[],sec=r.secondary||[],cal=[],ent=[],se=[],vistos={};
   const s=sesionDe(k,t),hoy=campoSess(s,"swapHoy"),antes=campoSess(s,"cambiados"),dejados=Object.keys(antes),
     log=dejados.length?sessLog(k):{},ck=dejados.length?checksOn(s.date,k):{};
@@ -2785,8 +2790,20 @@ function routineBuckets(k,t){const r=ROUTINES[k];if(!r)return {cal:[],ent:[],se:
     dest.push(extra?Object.assign({id:id,origin:null,added:true},id!==o?{ext:o}:{}):{id:id,origin:o});};
   (r.list||[]).forEach(o=>pon(o));
   extrasOn(k).forEach(o=>pon(o,true));
-  return {cal:cal,ent:ent,se:se};}
-function filasDe(k,t){const b=routineBuckets(k,t);return b.cal.concat(b.ent).concat(b.se);}
+  const b={cal:cal,ent:ent,se:se,fin:[]};
+  if(s&&Array.isArray(s.order))dejaAlFinal(b,s.order);
+  return b;}
+/* HU-22: lo que hoy se dejo para el final sale de su bloque y va detras de
+   todos. order es el orden de hoy (ids); lo pospuesto es su cola, desde el
+   primero que retrocede respecto al programa. Lo que no este en order (un
+   agregado, lo recien cambiado) sigue en su sitio */
+function dejaAlFinal(b,order){const filas=b.cal.concat(b.ent,b.se),pos=id=>filas.findIndex(x=>x.id===id),
+    o=order.filter((id,i)=>pos(id)>=0&&order.indexOf(id)===i);
+  let i=1;while(i<o.length&&pos(o[i])>pos(o[i-1]))i++;
+  b.fin=o.slice(i).map(id=>filas[pos(id)]);
+  b.fin.forEach(x=>{x.fin=true;if(b.cal.indexOf(x)>=0)x.calienta=true;});
+  ["cal","ent","se"].forEach(c=>{b[c]=b[c].filter(x=>!x.fin);});}
+function filasDe(k,t){const b=routineBuckets(k,t);return b.cal.concat(b.ent,b.se,b.fin);}
 function effList(k,t){return filasDe(k,t).map(x=>x.id);}
 /* ---- HU-19: cambiar un ejercicio, solo hoy o para siempre ----
    El hueco es el original de la rutina (o el opcional agregado): el cambio
@@ -2858,6 +2875,8 @@ function cambiaEj(k,o,id,soloHoy){const act=ocupa(k,o),n=(sessLog(k)[act]||[]).l
   const mia=sessionLogKey===k,sal=l=>l.filter(x=>x!==act&&x!==nuevo),rep=l=>l.map(x=>x===act?nuevo:x).filter((x,i,a)=>a.indexOf(x)===i);
   if(s.saltados){s.saltados=sal(idsDe(s.saltados));if(!s.saltados.length)delete s.saltados;}
   if(s.repaso)s.repaso=rep(idsDe(s.repaso));
+  /* HU-22: el nuevo ocupa el sitio del que cambia, tambien al final */
+  if(Array.isArray(s.order)&&act!==nuevo)s.order=s.order.filter(x=>x!==nuevo).map(x=>x===act?nuevo:x);
   s.lastAt=Date.now();
   if(!jset("rp_session",s))return atras();
   /* el paso guardado: el mismo, o el primero sin hacer del nuevo */
@@ -2889,6 +2908,7 @@ function accionesEj(s){const k=curRoutine;
       +(a?`<div class="exacts"><button class="exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button></div>`:"");}
   const o=origenDe(k,s.id);
   return `<div class="exacts">${o&&opcionesCambio(k,o).length>1?`<button class="exact" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","xs")} Cambiar ejercicio</button>`:""}
+    ${trasDejar(k,s.id)?`<button class="exact" onclick="bajoElDedo();guidedDejar()">${ic("clock","xs")} Dejar para después</button>`:""}
     <button class="skip" onclick="bajoElDedo();guidedSkipExercise()">Saltar ejercicio ${ic("skip","xs")}</button></div>`;}
 
 /* La pantalla de rutina se arma en tres piezas para poder rehacer cada una
@@ -2929,9 +2949,9 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!!x.added,e=EX[id]
         ${isExtra?`<div class="exadd" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0" aria-label="Agregar a la rutina">${ic("plus")}</div>`
                  :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por este ejercicio" title="Empezar aquí">${ic("play","sm solid")}</div>`}
       </div></div>`;}
-function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b.se;
+function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b.se,fin=b.fin;
   /* abajo solo quedan los opcionales que todavia no has agregado */
-  const en=cal.concat(ent,se).map(x=>x.id),sueltos=ctx.extras.filter(id=>EX[id]&&ctx.on.indexOf(id)<0&&en.indexOf(id)<0);
+  const en=cal.concat(ent,se,fin).map(x=>x.id),sueltos=ctx.extras.filter(id=>EX[id]&&ctx.on.indexOf(id)<0&&en.indexOf(id)<0);
   /* el siguiente es el unico que destaca en toda la pantalla, y es el mismo
      que abre "Continuar" (HU-62) */
   ctx.next=siguienteEj(k);
@@ -2948,6 +2968,7 @@ function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b
     +bloque(cal.length?"Entrenamiento":"Ejercicios","dumbbell",ent)
     +bloque("Bloque secundario","refresh",se,false,false,
       "Un músculo de otro día. Sube su frecuencia a dos veces por semana sin alargar la rutina.")
+    +bloque("Para el final","clock",fin,false,false,"Solo hoy: lo dejaste para después.")
     +bloque("Opcionales · si tienes tiempo","plus",sueltos.map(id=>({id:id,origin:null})),false,true,
       "Toca + y el ejercicio sube al bloque de entrenamiento, como uno más.")
     +`<button class="addexbtn" onclick="openAddEx('${k}')">${ic("plus","sm")} Agregar ejercicio</button>`;}
@@ -3035,7 +3056,7 @@ function hechosVista(k){const s=guardadoHoy(k),h=hechosHoy(k);return effList(k).
 function guardadoHoy(k){const s={};(histIndex()[today()]||[]).filter(x=>x.key===k).forEach(x=>idsConOriginal(x).forEach(id=>s[id]=1));return s;}
 /* el primero sin hacer en el orden que se ve (routineBuckets: calentamiento,
    entrenamiento y secundario, sin los opcionales sin agregar) */
-function firstPending(k){const h=hechosHoy(k);return effList(k).filter(id=>h.indexOf(id)<0)[0]||null;}
+function firstPending(k){const h=hechosHoy(k),p=pendientes(k);return effList(k).filter(id=>h.indexOf(id)<0||p.indexOf(id)>=0)[0]||null;}
 /* el paso por el que sigue "Continuar": el guardado si esta a mitad de un
    ejercicio sin terminar (sin visto, y con alguna serie o pasada su primera
    serie); si no, la primera serie del primero sin hacer. -1 si no falta nada */
@@ -3050,12 +3071,13 @@ function pasoContinuar(k,st){const s=sessActive(k)?loadSess():null,ck=checksFor(
     if(!ck[p.id]&&(!p.first||(log[p.id]&&log[p.id].length)||medio())){const j=pasoLibre(si,st,log);if(j<st.length&&st[j].id===p.id)return j;}}
   /* antes que empezar otro, el que quedo con series de menos */
   const m=aMediasEj(k,st);if(m>=0)return m;
-  const id=firstPending(k);return id?st.findIndex(x=>x.id===id):-1;}
+  const id=firstPending(k);return id?pasoLibre(st.findIndex(x=>x.id===id),st,log):-1;}
 /* el paso de la primera serie que falta en un ejercicio empezado hoy, sin
-   visto y sin saltar a proposito; -1 si no hay. id: solo ese */
-function aMediasEj(k,st,id){const ck=checksFor(k),log=sessLog(k),s=sessActive(k)?loadSess():null,
+   visto y sin saltar a proposito; -1 si no hay. id: solo ese. Lo que se dejo
+   para el final (HU-22) espera a los demas: lo da firstPending, en su orden */
+function aMediasEj(k,st,id){const fin=id?[]:filasDe(k).filter(x=>x.fin).map(x=>x.id),ck=checksFor(k),log=sessLog(k),s=sessActive(k)?loadSess():null,
     salt=(sessionLogKey===k)?sessSaltados:idsDe(s&&s.saltados);
-  return st.findIndex(x=>(!id||x.id===id)&&!x.hecho&&!ck[x.id]&&salt.indexOf(x.id)<0&&x.kind==="count"&&(x.load===true||x.load===false)
+  return st.findIndex(x=>(!id||x.id===id)&&!x.hecho&&fin.indexOf(x.id)<0&&!ck[x.id]&&salt.indexOf(x.id)<0&&x.kind==="count"&&(x.load===true||x.load===false)
     &&(log[x.id]||[]).length&&(x.setNo||1)>log[x.id].length);}
 function siguienteEj(k){const st=buildSteps(k),i=pasoContinuar(k,st);return i>=0?st[i].id:null;}
 function shortName(id){var e=EX[id];if(!e)return id;var n=e.name.replace(/\s*\(.*?\)\s*/g,"").trim();
@@ -4207,19 +4229,38 @@ function guidedSkipExercise(){clearTimer();const cur=steps[stepi].id;let i=stepi
    hacerlos ahora (el guiado va de pendiente en pendiente, sin pasar otra vez
    por los hechos) o terminar asi (se guarda igual, como "Guardada · X de Y").
    Pendiente = sin series hoy, sin visto y sin saltar a proposito. */
-function pendientes(k){const ck=checksFor(k),log=sessLog(k),done=loggedOn(today(),k),ya=guardadoHoy(k),
+/* HU-22: uno pospuesto con series de menos tambien falta; con amedias, todos */
+function pendientes(k,amedias){const ck=checksFor(k),log=sessLog(k),done=loggedOn(today(),k),ya=guardadoHoy(k),
     salt=(sessionLogKey===k)?sessSaltados:[];
-  return effList(k).filter(id=>!ck[id]&&!log[id]&&!done[id]&&!ya[id]&&salt.indexOf(id)<0);}
+  return filasDe(k).filter(x=>{const id=x.id;return !ck[id]&&!done[id]&&!ya[id]&&salt.indexOf(id)<0
+    &&(!log[id]||((amedias||x.fin)&&!x.hecho&&log[id].length<dose(k,id).sets));}).map(x=>x.id);}
+/* ---- HU-22: dejar un ejercicio para el final de hoy ----
+   El que viene despues con algo por hacer, o null: en el ultimo que queda, y en
+   uno ya terminado, no hay nada que dejar para despues */
+function trasDejar(k,id){const p=pendientes(k,true),l=effList(k),q=sessRepaso?pendientes(k):p;
+  if(p.indexOf(id)<0)return null;
+  return (sessRepaso?sessRepaso.filter(x=>x!==id):l.slice(l.indexOf(id)+1)).filter(x=>q.indexOf(x)>=0)[0]||null;}
+/* se mueve el ejercicio entero en el orden de la sesion; lo registrado no se
+   toca. Todo o nada: si no cabe, no cambia nada */
+function guidedDejar(){const k=curRoutine,id=steps[stepi].id,sig=trasDejar(k,id);if(!sig)return;
+  const foto=fotoClaves(["rp_session"]),l=effList(k).filter(x=>x!==id).concat(id),s=ensureSess(k,"guided");
+  if(s)s.order=l;
+  if(!s||!jset("rp_session",s)){volverA(foto);toast("No cupo en el teléfono: el ejercicio sigue en su sitio. Libera espacio y vuelve a intentarlo.",7000);return;}
+  clearTimer();useSessionLog(k);
+  if(sessRepaso)sessRepaso=sessRepaso.filter(x=>x!==id).concat(id);
+  steps=buildSteps(k);stepi=pasoDe(steps,sig);
+  curW=null;curReps=null;curRir=null;corrige=null;llega=null;trasCorregir=false;gInfoOpen=null;gVidOn=false;
+  touchSess(stepi);renderStep();toast(ic("clock","sm")+" "+esc(shortName(id))+" queda para el final");}
 /* primer paso del siguiente pendiente del repaso; al acabarlos, el final */
 function sigPendiente(){const p=pendientes(curRoutine),
     id=(sessRepaso||[]).filter(x=>p.indexOf(x)>=0&&steps.some(st=>st.id===x))[0];
   if(!id){sessRepaso=null;return steps.length;}
-  return steps.findIndex(st=>st.id===id);}
+  return pasoDe(steps,id);}
 function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
   if(!p.length){finish();return;}
   /* si sale del aviso sin elegir, "Continuar" lleva a lo que falta y no al
      ultimo paso, que ya esta hecho */
-  const i=steps.findIndex(st=>st.id===p[0]);
+  const i=pasoDe(steps,p[0]);
   if(i>=0){useSessionLog(k);sessRepaso=p;touchSess(i);}
   const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(shortName(id))}</span><span class="v">${metaOf(EX[id],dose(k,id))}</span></div>`).join("");
   /* con su Salir: sin barra, solo el atras del sistema salia sin elegir, y
@@ -4236,7 +4277,7 @@ function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
    que alFinal ya guardo. Sin touchSess(stepi), como guidedExit: stepi sigue
    en el ultimo paso, ya hecho */
 function salirAviso(){clearTimer();clearRestNotif();releaseWake();trasSalir=true;history.back();}
-function hacerPendientes(){const p=pendientes(curRoutine),i=p.length?steps.findIndex(st=>st.id===p[0]):-1;
+function hacerPendientes(){const p=pendientes(curRoutine),i=p.length?pasoDe(steps,p[0]):-1;
   if(i<0){finish();return;}
   useSessionLog(curRoutine);sessRepaso=p;stepi=i;gInfoOpen=null;gVidOn=false;
   touchSess(stepi);renderStep();}
@@ -4263,7 +4304,7 @@ function openQueda(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
 /* HU-66: lo que se pinta en el acto bajo el dedo no recibe toques durante
    SERIE_MS (la guarda de #guided): un toque doble caia en la pantalla nueva */
 function bajoElDedo(){pintadoT=performance.now();}
-function quedaIr(id,sinHoja){const i=sinHoja?pasoDe(steps,id):steps.findIndex(x=>x.id===id);bajoElDedo();if(!sinHoja)history.back();if(i<0)return;
+function quedaIr(id,sinHoja){const i=pasoDe(steps,id);bajoElDedo();if(!sinHoja)history.back();if(i<0)return;
   if(sessRepaso&&sessRepaso.indexOf(id)<0)sessRepaso=null;
   stepi=i;gInfoOpen=null;gVidOn=false;touchSess(stepi);renderStep();}
 function quedaTerminar(){cierraHojaFin();finish();}

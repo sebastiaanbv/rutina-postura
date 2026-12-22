@@ -311,6 +311,8 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 Lo ya registrado no se mueve: las series del original se quedan en el original, la hoja lo dice antes de elegir, y el guiado sigue en la serie 1 del nuevo. La flecha vuelve a esas series solo para corregirlas. «Solo hoy» vive en la sesión y caduca con ella o al cambiar de día. «Siempre» con el ejercicio ya terminado vale desde la próxima vez: hoy no se pide otra vez. Todo o nada: si no cabe en el teléfono, no cambia nada y se avisa.
 
+**Dejar para después: la máquina está ocupada** (HU-22). Junto a «Saltar ejercicio», y no es lo mismo: el ejercicio pasa al final de hoy y vuelve a salir solo. Se sigue con el siguiente que tenga algo por hacer y un aviso lo dice («… queda para el final»). Si ya tenía series, se quedan, y al volver se abre en la primera que falta; en uno de tiempo, que no guarda series, se empieza otra vez. En la lista sale en su propio bloque, «Para el final», para que lo que se ve y lo que se ejecuta sigan siendo el mismo orden. No aparece en el último que queda por hacer ni en uno ya terminado. Vale solo para esta sesión: la siguiente empieza con el orden del programa.
+
 **Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
 
 ### Calendario
@@ -609,6 +611,17 @@ Finalizar, historial y el asistente ven lo mismo.
   - Lo dictado del original de hoy se queda en él, sin agregarlo otra vez a la rutina.
   - El radar de Progreso remitía a una opción «desde su ficha» que no existía: ahora dice «Cambiar
     ejercicio», en su serie. La lista de excluidos (`rp_excluidos`, HU-18) ya se respeta si está.
+
+**Dejar un ejercicio para el final** (HU-22). `rp_session.order` (`[exId]`, opcional) guarda el orden
+de hoy, y `routineBuckets` lo aplica: lo pospuesto es su cola, desde el primero que retrocede respecto
+al programa (`dejaAlFinal`). Lo que no esté en ese orden —un agregado, lo recién cambiado— va en su
+sitio, y un cambio de HU-19 ocupa el sitio del que sustituye. Un pospuesto a medias cuenta como
+pendiente en «Lo que queda», en el aviso final y en «Continuar».
+  - Al volver a él se abre la primera serie que falta (`pasoLibre`), y `aMediasEj` lo deja fuera:
+    «Continuar» no devuelve al que se acaba de posponer hasta que solo queda ese.
+  - Con la fila de acciones en dos líneas, el aviso «Deshacer» se quedaba sin hueco a 375×667: la fila
+    va sin margen arriba ni abajo. Y las cajas que mide para colocarse se redondean a 1/64 px
+    (`cajasQuietas`): con la entrada del paso en marcha, el ruido lo movía 1 px.
 
 ### Cerrado en v38
 
