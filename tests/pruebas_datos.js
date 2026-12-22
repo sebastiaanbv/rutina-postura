@@ -1654,4 +1654,331 @@
       expect(app.leer("rp_logs")[EL][ri].sets.map(x=>[x.w,x.reps])).toEqual([[3.75,12],[1.25,11]]);
       app.reiniciarMemoria();});
   });
+
+  /* ---- HU-52: las fotos de progreso viven en IndexedDB y viajan en la copia ----
+     Todas son dibujos hechos aqui, en un canvas: ninguna es de nadie. El
+     almacen se mira desde el arnes, no con las funciones de la app. IndexedDB y
+     abrir imagenes tardan tiempo real: van con el reloj de verdad */
+  const BASE="mi-rutina-fotos",real=(n,fn)=>test.pintado(n,async app=>{
+    try{await fn(app);}finally{app.reiniciarMemoria();app.w.__respuestaConfirm=false;await sinFotos();}});
+  function sinFotos(){return new Promise((si,no)=>{const q=indexedDB.deleteDatabase(BASE);q.onsuccess=()=>si();q.onerror=()=>no(q.error);});}
+  /* lo guardado, {id:bytes}; con mete, ademas lo pone */
+  function almacen(mete){return new Promise((si,no)=>{const q=indexedDB.open(BASE,1);
+    q.onupgradeneeded=()=>q.result.createObjectStore("fotos");q.onerror=()=>no(q.error);
+    q.onsuccess=()=>{const b=q.result,x=b.transaction("fotos","readwrite"),s=x.objectStore("fotos"),o={};
+      Object.keys(mete||{}).forEach(k=>s.put(mete[k],k));
+      s.openCursor().onsuccess=e=>{const c=e.target.result;if(c){o[c.key]=new Uint8Array(c.value);c.continue();}};
+      x.oncomplete=()=>{b.close();si(o);};x.onabort=()=>{b.close();no(x.error);};};});}
+  /* un dibujo con luz, formas y el grano de una camara; semilla lo hace distinto de los demas */
+  function dibujo(w,h,semilla,tipo){const c=document.createElement("canvas"),g=c.getContext("2d");c.width=w;c.height=h;
+    const f=g.createLinearGradient(0,0,w,h);f.addColorStop(0,"hsl("+semilla*47%360+",35%,72%)");f.addColorStop(1,"hsl("+(semilla*47+80)%360+",30%,38%)");
+    g.fillStyle=f;g.fillRect(0,0,w,h);
+    for(let i=0;i<14;i++){g.fillStyle="hsla("+(i*61+semilla*13)%360+",40%,"+(25+i*4)+"%,.5)";g.beginPath();
+      g.ellipse(w*((i*37+semilla*11)%100)/100,h*((i*53+semilla*7)%100)/100,w*.16,h*.1,i,0,7);g.fill();}
+    const d=g.getImageData(0,0,w,h);let r=semilla*7919+1;
+    for(let i=0;i<d.data.length;i+=4){r=(r*1103515245+12345)&0x7fffffff;const n=(r>>16)%13-6;d.data[i]+=n;d.data[i+1]+=n;d.data[i+2]+=n;}
+    g.putImageData(d,0,0);
+    return new Promise(si=>c.toBlob(b=>b.arrayBuffer().then(si),tipo||"image/jpeg",.85));}
+  /* abre la imagen: medidas, y una muestra de 24x24 para comparar lo que se ve */
+  async function abre(bytes){const u=URL.createObjectURL(new Blob([bytes])),im=new Image();
+    await new Promise((si,no)=>{im.onload=si;im.onerror=()=>no(new Error("no es una imagen"));im.src=u;});URL.revokeObjectURL(u);
+    const c=document.createElement("canvas"),g=c.getContext("2d");c.width=c.height=24;g.drawImage(im,0,0,24,24);
+    return {w:im.naturalWidth,h:im.naturalHeight,m:Array.from(g.getImageData(0,0,24,24).data)};}
+  const distinta=(a,b)=>a.m.reduce((s,v,i)=>s+Math.abs(v-b.m[i]),0)/a.m.length;
+  const b64=b=>{let s="";new Uint8Array(b).forEach(x=>{s+=String.fromCharCode(x);});return btoa(s);},
+    de64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),letras=b=>Array.from(new Uint8Array(b),x=>String.fromCharCode(x)).join(""),
+    esJPG=u=>[u[0],u[1],u[2]].join()==="255,216,255",
+    /* un segmento APP1 con texto, como el que lleva la posicion en una foto de camara */
+    conTexto=(j,txt)=>{const u=new Uint8Array(j),n=txt.length+2,s=[255,225,n>>8,n&255].concat(Array.from(txt,c=>c.charCodeAt(0)));
+      const o=new Uint8Array(u.length+s.length);o.set(u.subarray(0,2));o.set(s,2);o.set(u.subarray(2),2+s.length);return o;};
+  const foto=(id,n,pose)=>({id:id,date:F.fecha(n),pose:pose}),dia=n=>F.fecha(n).split("-").reverse().join("/"),
+    aviso=app=>app.texto("#toast"),avisa=(app,txt)=>app.hasta(()=>aviso(app).indexOf(txt)>=0,12000,"el aviso «"+txt+"»");
+  /* datos con estas fotos ya guardadas */
+  async function conFotos(app,datos,l,w,h){const o={};for(let i=0;i<l.length;i++)o[l[i].id]=await dibujo(w||240,h||320,i+1);
+    await sinFotos();await almacen(o);app.reiniciarMemoria();app.sembrar(Object.assign(datos(),{rp_fotos:l}));
+    /* el esquema y la meta de la semana los pone la app sola: antes de mirar nada */
+    app.w.migrarDatos();app.w.renderHome();app.w.renderProgress();sinAviso(app);return o;}
+  const TRES=()=>[foto("uno",60,"frente"),foto("dos",4,"frente"),foto("tres",4,"perfil")];
+  const restaura=async(app,texto)=>{const recarga=app.cargo();importar(app,texto);await recarga;await app.listo();};
+  const cierra=async app=>{if(!hoja(app))return;app.w.closePlan();await app.hasta(()=>!hoja(app),5000,"que se cierre la hoja");};
+  const progreso=app=>{app.$('.nav .tab[data-v="progress"]').click();return app.$("#progBody");};
+
+  escenario("Fotos de progreso · la copia y el borrado (HU-52)",F.dueno,()=>{
+    real("exportar → importar en un teléfono nuevo devuelve el índice rp_fotos y cada foto",async app=>{
+      const puse=await conFotos(app,F.dueno,TRES(),810,1080),antes=app.foto(),n=app.w.__descargas.length;
+      app.w.exportData();
+      expect(aviso(app)).toBe("Preparando la copia con tus 3 fotos…");
+      await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,9000,"el archivo");
+      const d=app.w.__descargas[n],data=JSON.parse(d.texto);
+      expect(aviso(app)).toMatch(/^Copia lista con tus 3 fotos \(\d+(,\d)? MB\): mi-rutina-/);
+      /* dentro va todo: los datos de siempre, sin cambiar, y las fotos byte a byte */
+      expect(data.store).toEqual(antes);
+      expect(Object.keys(data.fotos)).toEqual(["uno","dos","tres"]);
+      for(const id in puse)expect([id,b64(puse[id])===data.fotos[id]]).toEqual([id,true]);
+      localStorage.clear();await sinFotos();
+      await restaura(app,d.texto);
+      expect(app.foto()).toEqual(antes);
+      const ya=await almacen();expect(Object.keys(ya).sort()).toEqual(["dos","tres","uno"]);
+      for(const id in puse){const a=await abre(puse[id]),b=await abre(ya[id]);
+        expect([id,esJPG(ya[id]),b.w,b.h]).toEqual([id,true,810,1080]);
+        expect(distinta(a,b)).toBeLessThan(4);}
+      expect(distinta(await abre(ya.uno),await abre(ya.dos))).toBeGreaterThan(8);});
+    real("restaurar encima de otras fotos: la hoja dice cuántas hay y cuántas entran, y quedan solo las de la copia",async app=>{
+      const puse=await conFotos(app,F.dueno,TRES()),una=[foto("uno",60,"frente")],otra=await dibujo(300,200,9);
+      const t=JSON.stringify({store:{rp_history:"[]",rp_fotos:JSON.stringify(una)},fotos:{uno:b64(otra)}});
+      importar(app,t,false);turno++;   /* sin contestar */
+      await app.hasta(()=>preguntando(app),9000,"la hoja");
+      expect(app.texto("#planBody")).toContain("La copia trae 2 fotos menos");
+      expect(app.texto("#planBody")).toContain("Fotos de progreso: 3 aquí y 1 en la copia.");
+      boton(app,"Conservar").click();await app.hasta(()=>!hoja(app),5000,"que se cierre");
+      expect(app.leer("rp_fotos")).toEqual(TRES());expect(Object.keys(await almacen()).length).toBe(3);
+      await restaura(app,t);
+      expect(app.leer("rp_fotos")).toEqual(una);
+      const ya=await almacen();expect(Object.keys(ya)).toEqual(["uno"]);
+      /* mismo id, otra imagen: la de la copia */
+      expect(distinta(await abre(ya.uno),await abre(otra))).toBeLessThan(5);
+      expect(distinta(await abre(ya.uno),await abre(puse.uno))).toBeGreaterThan(8);});
+    real("de una copia manipulada solo entran las que de verdad son JPEG, vueltas a codificar",async app=>{
+      const jpg=await dibujo(300,400,3),png=await dibujo(60,80,4,"image/png"),malo='<script>window.__colado=1<\/script><img src=x onerror="window.__colado=1">';
+      const pega=new Uint8Array(jpg.byteLength+malo.length);pega.set(new Uint8Array(jpg));pega.set(Array.from(malo,c=>c.charCodeAt(0)),jpg.byteLength);
+      /* un JPEG que dice medir 60 000 px (la medida va tras el marcador FF C0), y otro
+         bueno pero de 5000: los de la app no pasan de 1080 */
+      const grande=new Uint8Array(jpg.slice(0)),i=letras(grande).indexOf("\xff\xc0");expect(i).toBeGreaterThan(0);
+      [0xea,0x60,0xea,0x60].forEach((v,k)=>{grande[i+5+k]=v;});
+      const X=(id,o)=>Object.assign(foto(id,3,"frente"),o||{}),l=[X("buena"),X("pegada",{date:F.fecha(9),extra:malo}),X("html"),X("png"),X("svg"),X("grande"),X("ancha"),X("rota"),X("sin"),X("num"),
+        X('x"><img src=x>'),X("pose",{pose:malo}),X("fecha",{date:malo}),null,5,X("buena")];
+      const fotos={buena:b64(jpg),pegada:b64(conTexto(pega,"GPS-"+malo)),html:btoa(malo),png:b64(png),grande:b64(grande),ancha:b64(await dibujo(5000,40,6)),rota:"%%%",num:7,pose:b64(jpg),fecha:b64(jpg),
+        svg:btoa('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><script>window.__colado=1<\/script></svg>'),'x"><img src=x>':b64(jpg)};
+      const t=JSON.stringify({store:{rp_history:"[]",rp_fotos:JSON.stringify(l)},fotos:fotos});
+      app.sembrar(F.dueno);importar(app,t,false);turno++;await app.hasta(()=>preguntando(app),9000,"la hoja");
+      expect(app.texto("#planBody")).toContain("ninguna aquí y 2 en la copia. 12 fotos de la copia no se pudieron leer y no entran.");
+      const recarga=app.cargo();boton(app,"Reemplazar").click();await avisa(app,"Copia restaurada, pero sin 12 fotos");
+      await recarga;await app.listo();
+      expect(app.leer("rp_fotos")).toEqual([X("buena"),{id:"pegada",date:F.fecha(9),pose:"frente"}]);
+      const ya=await almacen();expect(Object.keys(ya).sort()).toEqual(["buena","pegada"]);
+      for(const id in ya){expect([id,esJPG(ya[id]),/script|onerror|GPS/.test(letras(ya[id]))]).toEqual([id,true,false]);
+        expect(distinta(await abre(ya[id]),await abre(jpg))).toBeLessThan(5);}
+      progreso(app);app.w.openFotos();await app.hasta(()=>app.$$("#fcmp img").every(x=>x.naturalWidth),9000,"las fotos");
+      expect([app.$$('img[src="x"]').length,app.w.__colado]).toEqual([0,undefined]);await cierra(app);});
+    real("restaurar sin espacio a mitad: datos, índice e imágenes quedan como estaban",async app=>{
+      const puse=await conFotos(app,F.dueno,TRES()),antes=app.foto(),otra=await dibujo(300,200,9);
+      const t=JSON.stringify({store:{rp_history:"[]",rp_notes:JSON.stringify({press_banca_db:"x".repeat(JSON.stringify(antes).length+4000)}),rp_fotos:JSON.stringify([foto("uno",1,"espalda")])},fotos:{uno:b64(otra)}});
+      const suelta=lleno(app,{margen:0});
+      try{importar(app,t);await avisa(app,"No cupo en el teléfono: tus datos quedaron como estaban.");}finally{suelta();}
+      expect(app.foto()).toEqual(antes);
+      const ya=await almacen();expect(Object.keys(ya).sort()).toEqual(["dos","tres","uno"]);
+      for(const id in puse)expect([id,b64(ya[id])===b64(puse[id])]).toEqual([id,true]);});
+    real("si el teléfono no sabe guardar fotos, la copia entra igual sin ellas y lo dice; con fotos que perder, no se toca nada",async app=>{
+      const t=JSON.stringify({store:{rp_bw:JSON.stringify([{date:"2026-01-01",kg:70}]),rp_fotos:JSON.stringify([foto("uno",1,"frente")])},fotos:{uno:b64(await dibujo(200,300,2))}});
+      const rompe=()=>{app.w.IDBFactory.prototype.open=()=>{throw new app.w.DOMException("no","InvalidStateError");};};
+      /* el prototipo es de la ventana de la app: al recargar, vuelve el de verdad */
+      const abrir=app.w.IDBFactory.prototype.open;
+      await conFotos(app,F.dueno,TRES());const antes=app.foto();rompe();
+      importar(app,t);await avisa(app,"No se pudo restaurar la copia: tus datos quedaron como estaban.");
+      expect(app.foto()).toEqual(antes);app.w.IDBFactory.prototype.open=abrir;expect(Object.keys(await almacen()).length).toBe(3);
+      await sinFotos();app.sembrar(F.dueno);rompe();
+      const recarga=app.cargo();importar(app,t);await avisa(app,"Copia restaurada, pero sin una foto: no se pudo guardar. Recargando…");
+      await recarga;await app.listo();
+      expect(app.leer("rp_bw")).toEqual([{date:"2026-01-01",kg:70}]);expect(app.leer("rp_fotos")).toEqual([]);});
+    real("si no se pueden leer, la copia sale sin las fotos y lo dice; si falta alguna, dice cuántas lleva",async app=>{
+      const saca=async()=>{const n=app.w.__descargas.length;app.w.exportData();
+        await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,9000,"el archivo");return JSON.parse(app.w.__descargas[n].texto);};
+      await conFotos(app,F.dueno,TRES());
+      app.sembrar(Object.assign(F.dueno(),{rp_fotos:TRES().concat(foto("perdida",2,"espalda"))}));
+      let d=await saca();expect(Object.keys(d.fotos)).toEqual(["uno","dos","tres"]);
+      expect(JSON.parse(d.store.rp_fotos)).toEqual(TRES());
+      expect(aviso(app)).toMatch(/^Copia lista con 3 de tus 4 fotos \(.+ MB\); las demás no se pudieron leer\. Archivo: mi-rutina-/);
+      /* sin IndexedDB: todo lo demas va, y al restaurarla no promete fotos */
+      const abrir=app.w.IDBFactory.prototype.open;app.w.IDBFactory.prototype.open=()=>{throw new app.w.DOMException("no","SecurityError");};
+      try{d=await saca();}finally{app.w.IDBFactory.prototype.open=abrir;}
+      const antes=app.foto();delete antes.rp_fotos;antes.rp_lastexport=d.store.rp_lastexport;
+      expect(d.fotos).toBe(undefined);expect(d.store).toEqual(antes);
+      expect(aviso(app)).toMatch(/^Copia lista, pero sin tus fotos: no se pudieron incluir\. Archivo: mi-rutina-/);});
+    real("con el menú de compartir: si caduca el toque, pide otro; si el teléfono no la admite, ofrece la copia sin fotos",async app=>{
+      await conFotos(app,F.dueno,TRES());const w=app.w,nav=w.navigator,mm=w.matchMedia,manda=[];let dice=[];
+      w.matchMedia=function(q){return /pointer/.test(q)?{matches:true,media:q}:mm.call(w,q);};
+      Object.defineProperty(nav,"canShare",{value:()=>true,configurable:true});
+      Object.defineProperty(nav,"share",{value:o=>{manda.push(o.files[0]);const e=dice.shift();return e?Promise.reject(new w.DOMException("no",e)):Promise.resolve();},configurable:true});
+      const boton=()=>app.$("#toast .tact"),antes=app.leer("rp_lastexport"),trae=async i=>{const d=JSON.parse(await manda[i].text());return [!!d.fotos,!!d.store.rp_fotos];};
+      try{
+        /* cancelar es cancelar */
+        dice=["AbortError"];w.exportData();await avisa(app,"No se guardó la copia");expect(app.leer("rp_lastexport")).toBe(antes);
+        dice=["NotAllowedError"];w.exportData();await avisa(app,"La copia con tus fotos está lista");
+        expect(boton().textContent).toBe("Guardar");boton().click();await avisa(app,"Copia lista con tus 3 fotos");
+        expect(await trae(2)).toEqual([true,true]);
+        dice=["NotAllowedError","NotAllowedError"];w.exportData();await avisa(app,"está lista");boton().click();
+        await avisa(app,"El teléfono no admite la copia con tus fotos");
+        expect(boton().textContent).toBe("Guardar sin fotos");boton().click();await avisa(app,"Copia lista, pero sin tus fotos");
+        expect(manda).toHaveLength(6);expect(await trae(5)).toEqual([false,false]);
+      }finally{w.matchMedia=mm;delete nav.canShare;delete nav.share;}});
+    real("24 fotos de 810 × 1080: la copia pesa lo que las fotos y un tercio más, y vuelve entera",async app=>{
+      const l=[];for(let i=0;i<24;i++)l.push(foto("f"+i,3+i*14,["frente","perfil","espalda"][i%3]));
+      const puse=await conFotos(app,F.dueno,l,810,1080),suma=Object.keys(puse).reduce((a,k)=>a+puse[k].byteLength,0),n=app.w.__descargas.length;
+      app.w.exportData();await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,15000,"el archivo");
+      const t=app.w.__descargas[n].texto,datos=JSON.stringify(app.foto()).length;
+      /* medido con estos dibujos: 100 KB por foto y 3,3 MB la copia */
+      expect(t.length).toBeLessThan(suma*4/3+datos*2+24*40);
+      expect(suma/24).toBeLessThan(400000);
+      localStorage.clear();await sinFotos();await restaura(app,t);
+      expect(app.leer("rp_fotos")).toHaveLength(24);expect(Object.keys(await almacen())).toHaveLength(24);});
+    real("«Borrar todos mis datos» vacía también el almacén de fotos, y si no se deja lo dice y no pierde el índice",async app=>{
+      await conFotos(app,F.dueno,TRES());const n=app.w.__dialogos.length;
+      app.w.__respuestaConfirm=false;app.w.wipe();expect(app.w.__dialogos[n].msg).toContain("fotos de progreso");
+      expect(Object.keys(await almacen()).length).toBe(3);
+      app.w.__respuestaConfirm=true;
+      const P=app.w.IDBFactory.prototype,borrar=P.deleteDatabase;
+      P.deleteDatabase=()=>{const q={error:new app.w.DOMException("no","UnknownError")};setTimeout(()=>q.onerror(),0);return q;};
+      try{app.w.wipe();await avisa(app,"Se borró todo menos tus fotos");}finally{P.deleteDatabase=borrar;}
+      expect([app.leer("rp_fotos"),app.leer("rp_history")]).toEqual([TRES(),null]);
+      app.w.wipe();await avisa(app,"Listo, este teléfono quedó en blanco.");
+      expect(app.leer("rp_fotos")).toBe(null);
+      expect((await indexedDB.databases()).filter(b=>b.name===BASE)).toEqual([]);});
+    real("con datos de v35, sin rp_fotos: la copia, Ajustes y Progreso, como siempre y sin abrir el almacén",async app=>{
+      let abiertas=0;const P=app.w.IDBFactory.prototype,abrir=P.open;P.open=function(){abiertas++;return abrir.apply(this,arguments);};
+      try{for(const D of [F.dueno,F.madre,F.vacio]){app.reiniciarMemoria();app.sembrar(D);
+          const b=progreso(app);
+          /* solo el boton: ni titulo, ni explicacion, ni aviso en ninguna pantalla */
+          expect((b.textContent.match(/[Ff]otos?/g)||[])).toEqual(["foto"]);
+          expect(b.querySelectorAll(".fotosola button").length).toBe(1);
+          ["home","history","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect([v,/fotos?/i.test(app.texto("#"+v))]).toEqual([v,false]);});
+          app.w.migrarDatos();const antes=app.foto(),n=app.w.__descargas.length;app.w.exportData();expect(aviso(app)).toMatch(/^Copia lista: /);
+          await app.hasta(()=>app.w.__descargas[n].texto!=null,9000,"el archivo");
+          const d=JSON.parse(app.w.__descargas[n].texto);expect(Object.keys(d).sort()).toEqual(["_app","_date","_v","store"]);
+          expect(d.store).toEqual(antes);Object.keys(D()).forEach(k=>expect([k,k in d.store]).toEqual([k,true]));}
+        expect(abiertas).toBe(0);
+      }finally{P.open=abrir;}});
+  });
+
+  escenario("Fotos de progreso · añadir y comparar (HU-52)",F.dueno,()=>{
+    const btn=(app,txt,sel)=>app.$$((sel||"#planBody")+" button").find(b=>b.textContent.replace(/\s+/g," ").trim().indexOf(txt)>=0);
+    /* el camino de verdad: Progreso → Añadir foto → la pose → el selector del telefono */
+    async function anade(app,pose,bytes,o){o=o||{};app.ev("sordoT=-Infinity");const b=progreso(app);btn(app,"Añadir foto","#progBody").click();
+      const inp=app.$("#fotoFile");let abierto=0;inp.click=()=>{abierto++;};btn(app,pose).click();expect(abierto).toBe(1);
+      const dt=new app.w.DataTransfer();dt.items.add(new app.w.File([bytes],"imagen.jpg",{type:o.tipo||"image/jpeg"}));inp.files=dt.files;
+      inp.dispatchEvent(new app.w.Event("change"));
+      if(!o.falla){await avisa(app,"Foto guardada: "+pose.toLowerCase());await app.hasta(()=>!hoja(app),5000,"que se cierre la hoja");}
+      return b;}
+    const llegan=app=>app.hasta(()=>app.$$("#fcmp img").length>0&&app.$$("#fcmp img").every(x=>x.naturalWidth),9000,"las fotos"),
+      ve=app=>app.$$("#fcmp img").map(x=>x.dataset.id),fechas=app=>app.$$("#planBody select").map(s=>Array.from(s.options).map(o=>o.textContent)),
+      elegidas=app=>app.$$("#planBody select").map(s=>s.selectedOptions[0].textContent);
+    real("se guarda en JPEG con 1080 px de lado mayor, sin agrandar las pequeñas y sin lo que la cámara apunta aparte",async app=>{
+      app.sembrar(F.dueno);await sinFotos();
+      const casos=[["Frente",conTexto(await dibujo(3000,2000,1),"LUGAR-SECRETO"),1080,720],["Perfil",await dibujo(1200,2400,2),540,1080],["Espalda",await dibujo(400,500,3,"image/png"),400,500]];
+      for(const [pose,b,w,h] of casos){await anade(app,pose,b);const l=app.leer("rp_fotos"),e=l[l.length-1],ya=(await almacen())[e.id],im=await abre(ya);
+        expect([e.date,e.pose,Object.keys(e).sort().join()]).toEqual([app.w.today(),pose.toLowerCase(),"date,id,pose"]);
+        expect([esJPG(ya),im.w,im.h]).toEqual([true,w,h]);
+        expect(distinta(im,await abre(b))).toBeLessThan(5);
+        expect(letras(ya)).not.toContain("SECRETO");}
+      /* la imagen no esta en localStorage, y Progreso dice cuantas hay sin ensenarlas */
+      expect(JSON.stringify(app.foto()).length).toBeLessThan(JSON.stringify(F.dueno()).length*3);
+      expect(app.activa()).toBe("progress");expect(app.$$("#progBody img")).toHaveLength(0);
+      expect(app.texto("#progBody")).toContain("Frente1 fotoel "+dia(0));});
+    real("la segunda del mismo día y pose cambia la primera; de otra pose, no",async app=>{
+      await conFotos(app,F.dueno,TRES());
+      await anade(app,"Frente",await dibujo(300,400,5));const una=app.leer("rp_fotos").find(f=>f.date===app.w.today()).id;
+      app.ev("sordoT=-Infinity");progreso(app);btn(app,"Añadir foto","#progBody").click();
+      expect(app.$$("#planBody .btn").map(b=>b.textContent.trim())).toEqual(["Frente · cambiar la de hoy","Perfil","Espalda"]);await cierra(app);
+      await anade(app,"Frente",await dibujo(300,400,6));
+      const l=app.leer("rp_fotos"),hoy=l.filter(f=>f.date===app.w.today());
+      expect(hoy).toHaveLength(1);expect(hoy[0].id===una).toBe(false);
+      expect(l.filter(f=>f.date!==app.w.today())).toEqual(TRES());
+      expect(Object.keys(await almacen()).sort()).toEqual(l.map(f=>f.id).sort());});
+    real("lo que no es una imagen, y sin espacio, no dejan nada a medias; la hoja sigue abierta",async app=>{
+      await conFotos(app,F.dueno,TRES());const antes=app.foto(),igual=async()=>{expect(app.foto()).toEqual(antes);
+        expect(Object.keys(await almacen()).sort()).toEqual(["dos","tres","uno"]);expect(hoja(app)).toBe(true);await cierra(app);};
+      await anade(app,"Perfil",new TextEncoder().encode("hola"),{falla:true});await avisa(app,"Esa imagen no se pudo abrir");await igual();
+      const suelta=lleno(app,{solo:["rp_fotos"]});
+      try{await anade(app,"Perfil",await dibujo(200,300,7),{falla:true});await avisa(app,"No cupo en el teléfono: la foto no se guardó.");}finally{suelta();}
+      await igual();
+      /* el almacen se echa atras cuando el indice ya estaba escrito */
+      const T=app.w.IDBDatabase.prototype,abre=T.transaction,G=app.w.Storage.prototype,pon=G.setItem;let tx=null;
+      T.transaction=function(){return tx=abre.apply(this,arguments);};G.setItem=function(k){pon.apply(this,arguments);if(k==="rp_fotos")tx.abort();};
+      try{await anade(app,"Perfil",await dibujo(200,300,7),{falla:true});await avisa(app,"Este navegador no pudo guardar la foto");}finally{T.transaction=abre;G.setItem=pon;}
+      await igual();
+      /* y se puede volver a intentar */
+      await anade(app,"Perfil",await dibujo(200,300,7));expect(app.leer("rp_fotos")).toHaveLength(4);});
+    real("cerrar la hoja mientras se guarda no saca de Progreso",async app=>{
+      app.sembrar(F.dueno);await sinFotos();app.$('.nav .tab[data-v="home"]').click();
+      const g=await dibujo(3000,2000,1);await anade(app,"Frente",g,{falla:true});await cierra(app);
+      await avisa(app,"Foto guardada: frente");await app.espera(250);
+      expect(app.activa()).toBe("progress");expect(app.texto("#progBody")).toContain("Frente1 foto");});
+    real("el velo cierra «Añadir foto»; la de comparar no, que soltar la barra fuera cuenta como tocarlo",async app=>{
+      await conFotos(app,F.dueno,TRES());progreso(app);
+      for(const [abre,queda] of [["openFoto",false],["openFotos",true]]){app.w[abre]();app.ev("hojaT=-Infinity;sordoT=-Infinity");app.$("#planov").click();
+        await app.espera(200);expect([abre,hoja(app)]).toEqual([abre,queda]);await cierra(app);}
+      expect(app.activa()).toBe("progress");});
+    real("comparar solo ofrece fechas de la misma pose, con la más antigua a la izquierda",async app=>{
+      const l=[foto("f1",90,"frente"),foto("f2",50,"frente"),foto("f3",5,"frente"),foto("p1",40,"perfil"),foto("p2",20,"perfil"),foto("e1",7,"espalda")];
+      await conFotos(app,F.dueno,l);progreso(app);btn(app,"Ver y comparar","#progBody").click();await llegan(app);
+      expect(app.$$("#planBody [aria-pressed]").map(b=>[b.textContent,b.getAttribute("aria-pressed")])).toEqual([["Frente","true"],["Perfil","false"],["Espalda","false"]]);
+      expect(ve(app)).toEqual(["f3","f1"]);expect(fechas(app)).toEqual([[dia(90),dia(50)],[dia(50),dia(5)]]);
+      const pon=(i,id)=>{const s=app.$$("#planBody select")[i];s.value=id;s.dispatchEvent(new app.w.Event("change"));};
+      pon(0,"f2");await llegan(app);expect(ve(app)).toEqual(["f3","f2"]);
+      /* «Después» con una mas antigua que «Antes»: se colocan por fecha */
+      pon(1,"f1");await llegan(app);expect(ve(app)).toEqual(["f2","f1"]);expect(elegidas(app)).toEqual([dia(90),dia(50)]);
+      btn(app,"Perfil").click();await llegan(app);expect(ve(app)).toEqual(["p2","p1"]);expect(fechas(app)).toEqual([[dia(40)],[dia(20)]]);
+      expect(app.$$("#fcmp img").map(x=>x.alt)).toEqual(["Perfil, "+dia(20),"Perfil, "+dia(40)]);
+      /* de una pose con una sola, se ve y no hay con que comparar */
+      btn(app,"Espalda").click();await llegan(app);expect(ve(app)).toEqual(["e1"]);
+      expect([app.$$("#planBody select").length,app.$$("#planBody input").length]).toEqual([0,0]);await cierra(app);
+      expect(app.activa()).toBe("progress");});
+    real("deslizar descubre una u otra: con la barra, con el dedo sobre la foto y sin salirse",async app=>{
+      await conFotos(app,F.dueno,TRES());progreso(app);app.w.openFotos();await llegan(app);
+      const c=app.$("#fcmp"),r=c.getBoundingClientRect(),i=app.$("#fcmpR"),ant=app.$("#fcmp .fant");
+      /* hasta donde llega la de antes, en % del ancho, medido en lo que se pinta */
+      const corte=()=>{const m=/inset\(0(?:px|%)? (?:calc\()?([\d.-]+)(%|px)/.exec(app.w.getComputedStyle(ant).clipPath);return m?Math.round(100-(m[2]==="%"?+m[1]:100*m[1]/r.width)):null;};
+      const dedo=(tipo,x,o)=>c.dispatchEvent(new app.w.PointerEvent(tipo,Object.assign({clientX:x,clientY:r.top+20,buttons:1,bubbles:true},o||{})));
+      expect(corte()).toBe(50);
+      i.value="80";i.dispatchEvent(new app.w.Event("input"));expect(corte()).toBe(80);
+      dedo("pointerdown",r.left+r.width*.25);expect([corte(),i.value]).toEqual([25,"25"]);
+      dedo("pointermove",r.left+r.width*.6);expect(corte()).toBe(60);
+      dedo("pointermove",r.right+90);expect(corte()).toBe(100);
+      dedo("pointermove",r.left+5,{buttons:0});expect(corte()).toBe(100);
+      /* el dedo puede seguir desplazando la hoja hacia abajo */
+      expect(app.w.getComputedStyle(c).touchAction).toBe("pan-y");await cierra(app);});
+    real("quitar una foto pregunta, se lleva su imagen y, al quitar la última, Progreso vuelve al botón solo",async app=>{
+      await conFotos(app,F.dueno,TRES());progreso(app);app.w.openFotos();await llegan(app);
+      app.w.__respuestaConfirm=false;btn(app,"Quitar la del "+dia(60)).click();await app.espera(60);expect(app.leer("rp_fotos")).toHaveLength(3);
+      app.w.__respuestaConfirm=true;const n=app.w.__dialogos.length;btn(app,"Quitar la del "+dia(60)).click();await avisa(app,"Foto quitada");
+      expect(app.w.__dialogos[n].msg).toBe("¿Quitar la foto de frente del "+dia(60)+"? No se puede deshacer.");
+      expect(app.leer("rp_fotos").map(f=>f.id)).toEqual(["dos","tres"]);expect(Object.keys(await almacen()).sort()).toEqual(["dos","tres"]);
+      sinAviso(app);await llegan(app);expect(ve(app)).toEqual(["dos"]);btn(app,"Quitar la del").click();await avisa(app,"Foto quitada");
+      sinAviso(app);await llegan(app);expect(ve(app)).toEqual(["tres"]);btn(app,"Quitar la del").click();await avisa(app,"Foto quitada");
+      await app.hasta(()=>!hoja(app),5000,"que se cierre la hoja");
+      expect([app.activa(),app.leer("rp_fotos"),Object.keys(await almacen()).length]).toEqual(["progress",[],0]);
+      expect(app.$$("#progBody .fotosola button")).toHaveLength(1);});
+    real("una foto sin su imagen, o un índice con cosas raras, no rompen la pantalla",async app=>{
+      const malo='"><img src=x onerror=window.__colado=1>';
+      await conFotos(app,F.dueno,TRES());
+      app.sembrar(Object.assign(F.dueno(),{rp_fotos:[null,5,"x",[],{id:malo,date:F.fecha(1),pose:"frente"},{id:"a",date:[F.fecha(1)],pose:"frente"},{id:"b",date:F.fecha(1),pose:malo},{id:"c",date:malo,pose:"perfil"}].concat(foto("perdida",30,"perfil"),TRES())}));
+      progreso(app);expect(app.texto("#progBody")).toContain("Frente2 fotosúltima, el "+dia(4)+"Perfil2 fotos");
+      app.w.openFotos();app.w.fotosPose("perfil");await app.hasta(()=>app.$("#planBody .copiamenos"),9000,"el aviso de la que falta");
+      expect(app.texto("#planBody")).toContain("No se encuentra la imagen: Perfil, "+dia(30));
+      expect([app.$$('img[src="x"]').length,app.w.__colado]).toEqual([0,undefined]);await cierra(app);
+      for(const v of ["{}","null","5",'"x"',"{roto"]){localStorage.setItem("rp_fotos",v);
+        ["progress","settings","home"].forEach(q=>{app.$('.nav .tab[data-v="'+q+'"]').click();expect(app.activa()).toBe(q);});}});
+    real("a 320 px y con la letra al 200 % caben el bloque y las dos hojas, y cada control mide 44 px",async app=>{
+      await conFotos(app,F.madre,[foto("a1",90,"frente"),foto("a2",5,"frente"),foto("b1",5,"perfil"),foto("c1",5,"espalda")]);
+      const sale=(caja,raiz)=>Array.from(raiz.querySelectorAll("*")).filter(e=>!e.closest("svg")&&e.getClientRects().length).filter(e=>{
+        const r=e.getBoundingClientRect(),c=caja.getBoundingClientRect();return r.right>c.right+1||r.left<c.left-1;}).map(e=>e.tagName+"."+e.className+": "+e.textContent.slice(0,40));
+      const alto=el=>{const r=el.getBoundingClientRect(),d=app.w.getComputedStyle(el,":after"),y=d.content!=="none"?parseFloat(d.height)||0:0;return Math.max(r.height,y);};
+      app.frame.style.width="320px";app.doc.documentElement.style.fontSize="200%";
+      try{progreso(app);await app.espera(60);const bl=btn(app,"Ver y comparar","#progBody").closest(".chartcard");expect(sale(bl,bl)).toEqual([]);
+        const mira=q=>{const caja=app.$("#planov .ovcard");expect([q,sale(caja,app.$("#planBody"))]).toEqual([q,[]]);expect(caja.scrollWidth).toBeLessThan(caja.clientWidth+1);
+          app.$$("#planBody button,#planBody select,#fcmpR").forEach(x=>expect([q,x.textContent.trim().slice(0,30),alto(x)>=43.5]).toEqual([q,x.textContent.trim().slice(0,30),true]));};
+        app.w.openFotos();await llegan(app);mira("comparar");await cierra(app);
+        app.w.openFoto();mira("añadir");await cierra(app);
+      }finally{app.frame.style.width="400px";app.doc.documentElement.style.fontSize="";}});
+    real("el asistente no sabe que hay fotos: la petición es la misma con ellas y sin ellas",async app=>{
+      const pide=async(l)=>{await conFotos(app,F.dueno,l);localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
+        localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:app.ev("IA_CONSENT"),fecha:"2026-12-01"}}));let b=null;
+        const crea=async x=>{b=JSON.stringify(x);return {content:[{type:"text",text:'{"series":[],"no_entendi":""}'}],stop_reason:"end_turn",usage:{input_tokens:1,output_tokens:1}};};
+        class A extends Error{}const E={};["APIError","AuthenticationError","PermissionDeniedError","PaymentRequiredError","RateLimitError","InternalServerError","APIConnectionError","APIConnectionTimeoutError","BadRequestError","NotFoundError","APIUserAbortError"].forEach(n=>{E[n]=class extends A{};});
+        app.w.__iaFalsa={Anthropic:E,cliente:{messages:{create:crea},beta:{messages:{create:crea}}}};
+        app.w.openRoutine("gym_empuje");app.w.iaDictarAbrir();const c=app.$("#iaTexto");c.value="tres de diez";c.dispatchEvent(new app.w.Event("input"));app.w.iaEnviar();
+        await app.hasta(()=>b,9000,"la petición");await app.hasta(()=>!app.ev("iaD")||app.ev("iaD.fase")!=="pensando",9000,"la respuesta");
+        app.w.iaCerrar();await app.hasta(()=>!app.$("#iaov").classList.contains("show"),5000,"que se cierre");delete app.w.__iaFalsa;return b;};
+      const con=await pide(TRES()),sin=await pide([]);
+      expect(con).toBe(sin);expect(con).not.toMatch(/fotos?\b/i);});
+  });
 })();

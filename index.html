@@ -1571,6 +1571,20 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .medgrid label{display:flex;flex-direction:column;gap:4px;font-size:var(--t-xs);font-weight:var(--w-bold);color:var(--mut)}
   .medgrid input{width:100%;box-sizing:border-box;background:var(--sunk);color:var(--tx);border:1px solid var(--line);
     border-radius:var(--r-sm);padding:10px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
+  /* fotos de progreso (HU-52): la de antes va encima, recortada hasta --x. La
+     altura se queda corta para que las fechas se vean sin desplazar. Las
+     imagenes no reciben toques: el dedo arrastra la raya, no la imagen */
+  .fotorow{flex-wrap:wrap}   /* con la letra grande, la fecha baja */
+  .fotobts{display:flex;flex-wrap:wrap;gap:var(--s2)}
+  .fotobts .minibtn{margin-top:var(--s2)}
+  .fcmp{--x:50%;position:relative;height:min(46vh,480px);border-radius:var(--r-md);overflow:hidden;
+    background:var(--sunk);touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+  .fcmp.una{cursor:auto}
+  .fcmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--sunk);pointer-events:none}
+  .fcmp .fant{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+  .fcmp i{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:var(--card);
+    box-shadow:0 0 0 1px var(--tx);pointer-events:none}
+  .fcmpr{width:100%;height:44px;margin:0;accent-color:var(--primary)}
   .exnote.pain{background:var(--danger-tint);color:var(--danger-ink);border-color:var(--danger)}
   .exnote.pain u{color:inherit;text-decoration:underline}
   .ddfix{border:1px solid var(--line);background:var(--card);color:var(--primary-ink);border-radius:var(--r-sm);
@@ -2454,7 +2468,7 @@ function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))retur
    doble en lo que la abrio; y el segundo de uno doble aqui no cae en lo de
    debajo */
 document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
-  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||h.querySelector("input,textarea"))return;
+  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||h.querySelector("input:not([type=file]),textarea"))return;
   h.querySelector(".ovhead .x").click();sordo();}));
 /* record personal: una serie es record si ninguna anterior la domina en peso
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso
@@ -2690,7 +2704,7 @@ function volverA(foto){Object.keys(foto).forEach(k=>{try{if(localStorage.getItem
    serie se veia anotada y al cerrar la app desaparecia */
 function avisoLleno(){toast("No cupo en el teléfono: lo de esta sesión sigue en pantalla, pero no quedó guardado. Libera espacio antes de cerrar la app.",7000);}
 /* forma de cada clave conocida, para validar una copia antes de importarla */
-const FORMAS={rp_history:"lista",rp_plan:"lista",rp_bw:"lista",rp_medidas:"lista",rp_act:"lista",
+const FORMAS={rp_history:"lista",rp_plan:"lista",rp_bw:"lista",rp_medidas:"lista",rp_act:"lista",rp_fotos:"lista",
   rp_logs:"obj",rp_custom:"obj",rp_extras:"obj",rp_swaps:"obj",rp_doses:"obj",rp_checks:"obj",rp_logged:"obj",
   rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",rp_hoy:"obj",rp_excluidos:"obj",
   rp_theme:"texto",rp_lastexport:"texto",rp_schema:"num"};
@@ -4691,18 +4705,42 @@ function volumeByDate(){const logs=loadLogs(),m={};
 function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0&&!esDePantalla(k));
   const data={_app:"rutina-postura",_v:VERSION,_date:new Date().toISOString(),store:{}};
   keys.forEach(k=>{const v=localStorage.getItem(k);if(v!=null)data.store[k]=v;});
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),name="mi-rutina-"+today()+".json";
+  const l=loadFotos();if(!l.length){entregaCopia(data);return;}
+  /* HU-52: las fotos se leen aparte y tardan. Si no se pueden leer, la copia de
+     lo demas sale igual y lo dice */
+  if(copiaArmando)return;copiaArmando=true;
+  toast("Preparando la copia con "+cuantasFotos(l.length)+"…",FOTOS_ESPERA);
+  fotosEnTexto(l).catch(()=>({})).then(f=>{copiaArmando=false;entregaCopia(data,f,l);});
+  }catch(e){toast("No se pudo hacer la copia.");}}
+/* fotos: {id:base64}, las que se pudieron leer de la lista l. Van en trozos: una
+   sola cadena con todas se guardaria varias veces en memoria. otra: el telefono
+   ya rechazo una vez este archivo */
+let copiaArmando=false,copiaSigue=null;
+function entregaCopia(data,fotos,l,otra){try{const ids=l?l.filter(x=>fotos[x.id]).map(x=>x.id):[],n=ids.length;
+  if(l&&n<l.length){if(n)data.store.rp_fotos=JSON.stringify(l.filter(x=>fotos[x.id]));else delete data.store.rp_fotos;}
+  const txt=JSON.stringify(data,null,2),trozos=n?[txt.slice(0,-2),',\n  "fotos": {']
+      .concat(ids.map((id,i)=>(i?",":"")+'\n    "'+id+'": "'+fotos[id]+'"'),"\n  }\n}"):[txt],
+    blob=new Blob(trozos,{type:"application/json"}),name="mi-rutina-"+today()+".json",
+    mb=" ("+fmtC(Math.max(.1,Math.round(blob.size/1e5)/10))+" MB)";
   const hecho=()=>{jset("rp_lastexport",today());
     if($("home").classList.contains("active"))renderHome();
     if($("settings").classList.contains("active"))renderSettings();
-    toast(ic("checkc","sm")+" Copia lista: "+name,5000);};
+    toast(ic("checkc","sm")+" Copia lista"+(!l?"":!n?", pero sin tus fotos: no se pudieron incluir. Archivo"
+      :n<l.length?" con "+n+" de "+cuantasFotos(l.length)+mb+"; las demás no se pudieron leer. Archivo":" con "+cuantasFotos(n)+mb)+": "+name,l?8000:5000);};
   /* En el telefono, el menu de compartir: la descarga por enlace falla a veces
      en la app instalada en iPhone, y desde el menu la copia puede ir directo a
      Drive o a un chat, fuera del telefono, que es donde sirve. Si se cancela,
      no cuenta como copia hecha. */
   let file=null;try{file=new File([blob],name,{type:"application/json"});}catch(e){}
   if(file&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:"Copia de Mi Rutina"}).then(hecho,()=>toast("No se guardó la copia",5000));return;}
+    navigator.share({files:[file],title:"Copia de Mi Rutina"}).then(hecho,e=>{
+      if(!n||(e&&e.name==="AbortError")){toast("No se guardó la copia",5000);return;}
+      /* el menu de compartir pide un toque reciente, y leer las fotos pudo tardar
+         mas: se pide otro. Si tambien falla, el archivo pesa mas de lo que admite
+         el telefono: queda la copia sin fotos */
+      toast(ic("down","sm")+'<span class="tmsg">'+(otra?"El teléfono no admite la copia con tus fotos"+mb+".":"La copia con tus fotos está lista"+mb+".")
+        +'</span><button type="button" class="tact" onclick="const f=copiaSigue;if(f){copiaSigue=null;f();}">'+(otra?"Guardar sin fotos":"Guardar")+'</button>',15000,()=>{copiaSigue=null;});
+      copiaSigue=()=>entregaCopia(data,otra?{}:fotos,l,true);});return;}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);
   hecho();}catch(e){toast("No se pudo hacer la copia.");}}
@@ -4723,6 +4761,7 @@ function logsLimpios(logs){const o={};
     .map(r=>r.sets?Object.assign(r,{sets:(Array.isArray(r.sets)?r.sets:[]).filter(s=>s&&typeof s==="object")}):r);});
   return o;}
 let copia=null;   /* la copia ya validada, mientras la hoja pregunta */
+let copiaFotos=null,copiaTurno=0;   /* y sus fotos: {imgs:{id:ArrayBuffer},malas:n} */
 function importData(input){const f=input&&input.files&&input.files[0];if(!f)return;const r=new FileReader();
   input.value="";
   r.onload=()=>{try{const d=JSON.parse(r.result);const store=(d&&d.store)?d.store:d;
@@ -4743,9 +4782,14 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
     /* esta version no sabe leer datos de una mas nueva */
     if(vals.rp_schema!=null&&JSON.parse(vals.rp_schema)>SCHEMA){
       toast("Esta copia es de una versión más nueva de la app. Actualízala en Ajustes y vuelve a restaurarla.",7000);return;}
-    copia=vals;
-    /* en un telefono sin nada no hay nada que conservar ni que preguntar */
-    if(primeraVez())copiaReemplaza();else openImport(d._date);
+    const sigue=fotos=>{copia=vals;copiaFotos=fotos;
+      /* en un telefono sin nada no hay nada que conservar ni que preguntar */
+      if(primeraVez())copiaReemplaza();else openImport(d._date);},
+      turno=++copiaTurno,l=JSON.parse(vals.rp_fotos||"[]")||[];
+    if(!l.length){sigue(null);return;}
+    toast("Revisando las fotos de la copia…",60000);
+    fotosDeCopia(l,store===d.store?d.fotos:null).then(o=>{if(turno!==copiaTurno)return;
+      vals.rp_fotos=JSON.stringify(o.lista);sigue(o);}).catch(()=>toast("Ese archivo no es una copia válida."));
   }catch(e){toast("Ese archivo no es una copia válida.");}};
   r.readAsText(f);}
 /* HU-67: que hacer con la copia, con las dos salidas escritas y que se pierde
@@ -4757,6 +4801,8 @@ function openImport(fecha){pushHist({ov:"plan"});$("planTitle").textContent="Res
     del=isNaN(f)?"":" del "+f.getDate()+" de "+MONTHS[f.getMonth()]+(f.getFullYear()===new Date().getFullYear()?"":" de "+f.getFullYear()),
     /* HU-26: las actividades tambien se reemplazan. Solo se nombran si hay */
     actA=loadAct().length,actC=(JSON.parse(copia.rp_act||"[]")||[]).filter(actOK).length,
+    /* HU-52: y las fotos, igual */
+    fotA=loadFotos().length,fotC=copiaFotos?copiaFotos.lista.length:0,fotM=copiaFotos?copiaFotos.malas:0,
     sale=aqui?plural(aqui,"Se borra el entreno","Se borran los "+aqui+" entrenos")+" que tiene esta app aquí":"Esta app no tiene entrenos aquí",
     entra=trae?plural(trae,"queda el","quedan los "+trae)+" de la copia"+del:"la copia"+del+" no trae ninguno",
     /* la rutina a medias no es un entreno guardado todavia, y tambien se va */
@@ -4765,24 +4811,37 @@ function openImport(fecha){pushHist({ov:"plan"});$("planTitle").textContent="Res
       <div class="fs"><b>${trae}</b><span>en la copia</span></div></div>
     ${trae<aqui?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${aqui-trae} ${plural(aqui-trae,"entreno","entrenos")} menos</div>`:""}
     ${actC<actA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${actA-actC} ${plural(actA-actC,"actividad","actividades")} menos</div>`:""}
+    ${fotC<fotA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${fotA-fotC} ${plural(fotA-fotC,"foto","fotos")} menos</div>`:""}
     ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")})</div>`:""}
-    <div class="finempty">${sale} y ${entra}. ${actA||actC?`Actividades anotadas: ${actA||"ninguna"} aquí y ${actC||"ninguna"} en la copia. `:""}No se puede deshacer.<br>Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.</div>
+    <div class="finempty">${sale} y ${entra}. ${actA||actC?`Actividades anotadas: ${actA||"ninguna"} aquí y ${actC||"ninguna"} en la copia. `:""}${fotA||fotC?`Fotos de progreso: ${fotA||"ninguna"} aquí y ${fotC||"ninguna"} en la copia. `:""}${fotM?(fotM===1?"Una foto de la copia no se pudo leer y no entra. ":fotM+" fotos de la copia no se pudieron leer y no entran. "):""}No se puede deshacer.<br>Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.</div>
     <button class="btn" onclick="closePlan();copiaReemplaza()">${ic("up","sm")} Reemplazar con la copia</button>
     <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;
   abreHoja("planov");}
-function copiaConserva(){copia=null;closePlan();toast("No se restauró la copia: tus datos siguen como estaban.",5000);}
+function copiaConserva(){copia=copiaFotos=null;closePlan();toast("No se restauró la copia: tus datos siguen como estaban.",5000);}
 /* deja exactamente lo de la copia: tambien se van las claves que no trae. Sin
    rp_schema la copia es de v35 o anterior y se migra aqui mismo. Si algo
    falla a mitad (sin espacio), se vuelve atras entero */
-function copiaReemplaza(){const vals=copia;copia=null;if(!vals)return;
-  const claves=()=>Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0),quita=k=>localStorage.removeItem(k),foto=fotoClaves(claves());
-  try{claves().filter(k=>!(k in vals)).forEach(quita);
-    Object.keys(vals).forEach(k=>localStorage.setItem(k,vals[k]));
-    migrarDatos();}
-  catch(err){claves().forEach(quita);volverA(foto);
+async function copiaReemplaza(){const vals=copia,cf=copiaFotos;copia=copiaFotos=null;if(!vals)return;
+  const claves=()=>Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0),quita=k=>localStorage.removeItem(k),
+    aqui=loadFotos().length,imgs=cf?cf.imgs:{},entran=Object.keys(imgs);let foto=null,faltan=cf?cf.malas:0;
+  const vuelve=()=>{if(!foto)return;claves().forEach(quita);volverA(foto);foto=null;},
+    pon=()=>{foto=fotoClaves(claves());
+      try{claves().filter(k=>!(k in vals)).forEach(quita);
+        Object.keys(vals).forEach(k=>localStorage.setItem(k,vals[k]));
+        migrarDatos();}
+      catch(e){vuelve();throw e;}};
+  try{
+    /* HU-52: las fotos y lo demas entran juntos o no entra nada. Un telefono que
+       no sabe guardarlas, y que no tiene ninguna que perder, se queda el resto */
+    if(aqui||entran.length)try{await fotosYClaves(s=>{let q=s.clear();entran.forEach(id=>{q=s.put(imgs[id],id);});return q;},pon);}
+      catch(err){if(aqui||(err&&err.name==="QuotaExceededError"))throw err;
+        faltan+=entran.length;vals.rp_fotos="[]";pon();}
+    else pon();}
+  catch(err){vuelve();
     toast(err&&err.name==="QuotaExceededError"?"No cupo en el teléfono: tus datos quedaron como estaban."
       :"No se pudo restaurar la copia: tus datos quedaron como estaban.",5000);return;}
-  toast("Copia restaurada. Recargando…");setTimeout(()=>location.reload(),1100);}
+  toast("Copia restaurada"+(faltan?", pero sin "+cuantasFotos(faltan,true)+": no se "+plural(faltan,"pudo","pudieron")+" guardar":"")+". Recargando…",faltan?6000:0);
+  setTimeout(()=>location.reload(),faltan?4500:1100);}
 
 /* ---------- HOJA DE RESUMEN / FINALIZAR ---------- */
 let finRescue=null;
@@ -5977,7 +6036,7 @@ function renderSettings(){
       </div></div></div>
     <div class="grouptitle">Datos</div>
     <div class="field"><div class="fl">Copia de seguridad</div>
-      <div class="fh">Guarda un archivo con todo tu progreso (racha, historial, pesos y plan) y restáuralo cuando quieras. Hazlo de vez en cuando para no perder nada.
+      <div class="fh">Guarda un archivo con todo tu progreso (racha, historial, pesos y plan) y restáuralo cuando quieras. Hazlo de vez en cuando para no perder nada.${(n=>n?" Lleva también "+cuantasFotos(n)+" de progreso.":"")(loadFotos().length)}
         <br><b>${(d=>d==null?"Todavía no has hecho ninguna copia.":d===0?"Última copia: hoy.":"Última copia: hace "+d+" "+plural(d,"día","días")+".")(daysSinceExport())}</b></div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
         <button class="minibtn" onclick="exportData()">${ic("down","sm")} Hacer copia</button>
@@ -5992,7 +6051,7 @@ function renderSettings(){
     <div class="field"><div class="fl">Créditos</div>
       <div class="fh">Las figuras de los ejercicios son de <a class="ytlink" target="_blank" rel="noopener" href="https://github.com/bryllim/workout-guide">workout-guide</a>, de Bryl Lim, derivadas de Everkinetic, bajo licencia <a class="ytlink" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. El resto de la app es código propio bajo MIT.</div></div>
     <div class="grouptitle">Zona de borrado</div>
-    <div class="field"><div class="fh">Deja este teléfono en blanco: se van la racha, el historial, las actividades, los pesos, tu semana y la clave del asistente. No se puede deshacer, así que haz antes una copia de seguridad.</div>
+    <div class="field"><div class="fh">Deja este teléfono en blanco: se van la racha, el historial, las actividades, los pesos, tu semana${loadFotos().length?", tus fotos":""} y la clave del asistente. No se puede deshacer, así que haz antes una copia de seguridad.</div>
       <button class="minibtn danger" onclick="wipe()">Borrar todos mis datos</button></div>`;
   $("setBody").innerHTML=b;renderTimes();markThemeSeg();
   const s=loadStreak(),h=loadHist(),w=weekStats();
@@ -6063,15 +6122,21 @@ function scheduleRem(hecho){remTimers.forEach(t=>clearTimeout(t));const yo=remTi
 /* el boton dice "todos mis datos", asi que borra TODO: antes dejaba pesos,
    vistos, plan y peso corporal intactos. Y el asistente (HU-06a): quien deja
    el telefono en blanco espera que la clave se vaya con todo */
-function wipe(){
-  if(!confirm("Esto borra TODO de este teléfono: racha, historial, actividades, pesos registrados, vistos, plan semanal, peso corporal, recordatorios y la clave del asistente.\n\n¿Seguro? Haz antes una copia de seguridad si no quieres perderlo."))return;
+function wipe(){const hay=loadFotos().length;
+  if(!confirm("Esto borra TODO de este teléfono: racha, historial, actividades, pesos registrados, vistos, plan semanal, peso corporal, "+(hay?"fotos de progreso, ":"")+"recordatorios y la clave del asistente.\n\n¿Seguro? Haz antes una copia de seguridad si no quieres perderlo."))return;
   if(!confirm("Última confirmación: no hay vuelta atrás."))return;
+  const indice=loadFotos();
   Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0||k.indexOf("ia_")===0).forEach(k=>localStorage.removeItem(k));
   /* en blanco pero en el esquema de hoy: sin esto, lo que se anote antes de
      recargar pasaria por las migraciones como si fuera de v35 */
   try{migrarDatos();}catch(e){}
   sessionLog={};sessionLogKey=null;calSel=null;iaBorrador=null;
-  renderSettings();renderHome();scheduleRem();toast("Listo, este teléfono quedó en blanco.");}
+  const listo=()=>{renderSettings();renderHome();scheduleRem();toast("Listo, este teléfono quedó en blanco.");},fuera=borraFotos();
+  /* HU-52: con fotos no se dice «en blanco» hasta que el almacen se ha borrado.
+     Si no se deja, el indice vuelve: sin el, no habria como quitarlas */
+  if(!hay){fuera.catch(()=>{});listo();return;}
+  fuera.then(listo,()=>{listo();jset("rp_fotos",indice);renderSettings();
+    toast(ic("alert","sm")+" Se borró todo menos tus fotos: el teléfono no dejó. Cierra la app, ábrela y vuelve a intentarlo.",9000);});}
 
 /* ==== [S-IA] ASISTENTE (HU-06a) ============================================
    Opcional y apagado de fabrica. Sin clave, sin consentimiento vigente, con el
@@ -7232,6 +7297,135 @@ function addMed(){const e={};MEDIDAS.forEach(([k])=>{const v=parseFloat(($("med_
   const arr=jget("rp_medidas",[]),t=today(),i=arr.findIndex(x=>x.date===t);
   if(i>=0)Object.assign(arr[i],e);else arr.push(Object.assign({date:t},e));
   jset("rp_medidas",arr);renderProgress();toast(`${ic("check","sm")} Medidas guardadas`);}
+/* ==== FOTOS DE PROGRESO (HU-52) ==========================================
+   El indice, rp_fotos ([{id,date,pose}]), va con lo demas; la imagen, en
+   IndexedDB, porque 24 no caben en localStorage. No salen del telefono salvo en
+   la copia que hace la persona, y Progreso solo dice cuantas hay: para verlas
+   hay que pedirlo. Quien no las usa solo ve un boton, sin explicacion ni aviso */
+const POSES=[["frente","Frente"],["perfil","Perfil"],["espalda","Espalda"]],
+  FOTO_LADO=1080,FOTO_CALIDAD=.85,FOTO_DB="mi-rutina-fotos",FOTOS_ESPERA=25000;
+const fotoOK=f=>!!f&&typeof f.id==="string"&&/^[\w-]{1,40}$/.test(f.id)&&typeof f.date==="string"&&FECHA.test(f.date)&&POSES.some(p=>p[0]===f.pose);
+function loadFotos(){const v={};return jget("rp_fotos",[]).filter(f=>fotoOK(f)&&!v[f.id]&&(v[f.id]=1)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);}
+const poseN=k=>POSES.find(p=>p[0]===k)[1],diaFoto=f=>f.date.split("-").reverse().join("/");
+/* «tu foto», «tus 24 fotos»; suelta: «una foto», «2 fotos» */
+function cuantasFotos(n,suelta){return suelta?(n===1?"una foto":n+" fotos"):(n===1?"tu foto":"tus "+n+" fotos");}
+/* una operacion: abre, corre fn(almacen, transaccion) y cierra, para que borrar la
+   base no espere nunca a una conexion olvidada. Se cumple cuando lo escrito ya
+   esta en el disco */
+function conFotos(modo,fn){return new Promise((si,no)=>{const a=indexedDB.open(FOTO_DB,1);
+  a.onupgradeneeded=()=>{a.result.createObjectStore("fotos");};
+  a.onerror=()=>no(a.error);
+  a.onsuccess=()=>{const b=a.result;let t=null,q=null,mal=null;
+    try{t=b.transaction("fotos",modo);
+      t.oncomplete=()=>{b.close();si(q&&q.result);};
+      t.onabort=()=>{b.close();no(mal||t.error||new Error("fotos"));};
+      q=fn(t.objectStore("fotos"),e=>{mal=e;t.abort();});}
+    catch(e){mal=e;if(t)try{t.abort();return;}catch(x){}b.close();no(e);}};});}
+/* imagenes y claves cambian juntas: escribe() corre con las imagenes ya puestas y
+   dentro de su transaccion. Si algo falla, antes o despues, no queda ni lo uno ni
+   lo otro. cambia(almacen) devuelve su ultima peticion */
+function fotosYClaves(cambia,escribe){const raw=fotoClaves(["rp_fotos"]);
+  return conFotos("readwrite",(s,corta)=>{const q=cambia(s);
+    q.onsuccess=()=>{try{escribe();}catch(e){corta(e);}};return q;}).catch(e=>{volverA(raw);throw e;});}
+function borraFotos(){return new Promise((si,no)=>{const q=indexedDB.deleteDatabase(FOTO_DB);q.onsuccess=()=>si();q.onerror=()=>no(q.error);});}
+/* la imagen, derecha y con 1080 px de lado mayor, en JPEG. Se dibuja y se vuelve a
+   codificar: lo que no sea imagen se queda fuera (el lugar que anota la camara, o
+   lo que traiga pegado una copia manipulada) */
+async function fotoJPEG(blob,tope){const u=URL.createObjectURL(blob),im=new Image();
+  try{await new Promise((si,no)=>{im.onload=si;im.onerror=()=>no(new Error("imagen"));im.src=u;});
+    const w=im.naturalWidth,h=im.naturalHeight,m=Math.max(w,h),k=Math.min(1,FOTO_LADO/m);
+    if(!w||!h||(tope&&m>tope))throw new Error("imagen");
+    const c=document.createElement("canvas"),g=c.getContext("2d");
+    c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+    g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality="high";g.drawImage(im,0,0,c.width,c.height);
+    const j=await new Promise(si=>c.toBlob(si,"image/jpeg",FOTO_CALIDAD));c.width=c.height=0;
+    if(!j||j.type!=="image/jpeg")throw new Error("imagen");
+    return await j.arrayBuffer();}
+  finally{URL.revokeObjectURL(u);}}
+/* las fotos de la lista, en base64: {id:texto}. Las que no esten, no salen */
+function fotosEnTexto(l){const o={};return Promise.race([conFotos("readonly",s=>{l.forEach(f=>{const q=s.get(f.id);
+    q.onsuccess=()=>{const r=q.result;if(!r||!r.byteLength)return;const u=new Uint8Array(r);let t="";
+      for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));o[f.id]=btoa(t);};});}).then(()=>o),
+  new Promise((si,no)=>setTimeout(()=>no(new Error("fotos")),FOTOS_ESPERA))]);}
+/* las de una copia. Solo entra lo que de verdad es un JPEG: empieza como uno, se
+   abre y se vuelve a codificar. tope: un archivo pequeno puede decir que mide
+   60 000 px y dejar el telefono sin memoria; las de la app miden 1080 */
+async function fotosDeCopia(l,textos){const o={lista:[],imgs:{},malas:0};
+  for(const f of l){if(o.imgs[f&&f.id])continue;
+    try{const t=fotoOK(f)&&textos&&Object.prototype.hasOwnProperty.call(textos,f.id)?textos[f.id]:null;if(typeof t!=="string")throw 0;
+      const u=Uint8Array.from(atob(t),c=>c.charCodeAt(0));if(u[0]!==255||u[1]!==216||u[2]!==255)throw 0;
+      o.imgs[f.id]=await fotoJPEG(new Blob([u],{type:"image/jpeg"}),4096);o.lista.push({id:f.id,date:f.date,pose:f.pose});}
+    catch(e){o.malas++;}}
+  return o;}
+function progFotos(){const a=loadFotos(),mas=`<button type="button" class="minibtn" onclick="openFoto()">${ic("plus","sm")} Añadir foto</button>`;
+  if(!a.length)return '<div class="fotobts fotosola">'+mas+'</div>';
+  return '<div class="grouptitle">Fotos</div><div class="chartcard">'+POSES.map(([k,n])=>{const l=a.filter(f=>f.pose===k);
+      return l.length?'<div class="medrow fotorow"><span>'+n+'</span><b>'+l.length+' '+plural(l.length,"foto","fotos")+'</b><span class="cs">'
+        +(l.length>1?'última, el ':'el ')+diaFoto(l[l.length-1])+'</span></div>':"";}).join("")
+    +'<div class="fotobts"><button type="button" class="minibtn" onclick="openFotos()">'+(POSES.some(p=>a.filter(f=>f.pose===p[0]).length>1)?"Ver y comparar":"Ver")+'</button>'+mas+'</div></div>';}
+/* anadir: la pose es el boton, y el telefono ofrece camara o galeria */
+let fotoPose=null,fotoGuarda=false;
+function openFoto(){pushHist({ov:"plan"});$("planTitle").textContent="Añadir foto";const l=loadFotos(),t=today();
+  $("planBody").innerHTML=`<div class="hint">Elige la pose y haz la foto o búscala entre las tuyas. Se guarda con la fecha de hoy y no sale de este teléfono, salvo en la copia de seguridad que hagas tú.</div>
+    ${POSES.map(([k,n])=>`<button type="button" class="btn sec hace" onclick="pideFoto('${k}')">${n}${l.some(f=>f.pose===k&&f.date===t)?" · cambiar la de hoy":""}</button>`).join("")}
+    <input type="file" id="fotoFile" accept="image/*" style="display:none" onchange="fotoElegida(this)">`;
+  abreHoja("planov");}
+function pideFoto(k){if(fotoGuarda)return;fotoPose=k;$("fotoFile").click();}
+async function fotoElegida(input){const f=input.files&&input.files[0],pose=fotoPose;input.value="";if(!f||!pose||fotoGuarda)return;
+  fotoGuarda=true;toast("Guardando la foto…",20000);let jpg=null;
+  try{jpg=await fotoJPEG(f);
+    /* una por pose y dia: al comparar se elige por fecha */
+    const e={id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),date:today(),pose:pose},
+      l=loadFotos(),de=x=>x.pose===pose&&x.date===e.date;
+    await fotosYClaves(s=>{l.filter(de).forEach(x=>s.delete(x.id));return s.put(jpg,e.id);},
+      ()=>localStorage.setItem("rp_fotos",JSON.stringify(l.filter(x=>!de(x)).concat(e))));}
+  catch(e){fotoGuarda=false;
+    toast(ic("alert","sm")+(!jpg?" Esa imagen no se pudo abrir. Prueba con otra."
+      :e&&e.name==="QuotaExceededError"?" No cupo en el teléfono: la foto no se guardó.":" Este navegador no pudo guardar la foto."),6000);return;}
+  fotoGuarda=false;if($("progress").classList.contains("active"))renderProgress();
+  /* solo se cierra esta hoja: si la persona ya la cerro, un atras de mas la sacaria de Progreso */
+  if(input.isConnected&&$("planov").classList.contains("show")){sordo();closePlan();}
+  toast(ic("check","sm")+" Foto guardada: "+poseN(pose).toLowerCase());}
+/* ver y comparar: dos fechas de la misma pose, una sobre otra */
+let verF=null;
+function openFotos(){const a=loadFotos();if(!a.length)return;pushHist({ov:"plan"});$("planTitle").textContent="Fotos";
+  const de=k=>a.filter(f=>f.pose===k).length;
+  verF={pose:(POSES.find(p=>de(p[0])>1)||POSES.find(p=>de(p[0])))[0],a:null,b:null};pintaFotos();abreHoja("planov");}
+function fotosPose(k){verF={pose:k,a:null,b:null};pintaFotos();}
+function fotosFecha(cual,id){verF[cual]=id;pintaFotos();}
+function pintaFotos(){const todas=loadFotos(),l=todas.filter(f=>f.pose===verF.pose),id=x=>l.find(f=>f.id===x);
+  let b=id(verF.b)||l[l.length-1],a=id(verF.a)||l.find(f=>f!==b);
+  if(a&&l.indexOf(a)>l.indexOf(b))[a,b]=[b,a];   /* la mas antigua, siempre a la izquierda */
+  verF.a=a?a.id:null;verF.b=b.id;
+  const sel=(cual,f,otra)=>`<label>${cual==="a"?"Antes":"Después"}<select onchange="fotosFecha('${cual}',this.value)">${
+      l.filter(x=>x!==otra).map(x=>`<option value="${x.id}"${x===f?" selected":""}>${diaFoto(x)}</option>`).join("")}</select></label>`,
+    img=(f,c)=>`<img class="${c}" data-id="${f.id}" alt="${poseN(f.pose)}, ${diaFoto(f)}">`,
+    quita=f=>`<button type="button" class="minibtn danger" onclick="quitaFoto('${f.id}')">Quitar la del ${diaFoto(f)}</button>`;
+  $("planBody").innerHTML=`<div class="fotobts" role="group" aria-label="Pose">${POSES.filter(p=>todas.some(f=>f.pose===p[0])).map(([k,n])=>
+      `<button type="button" class="minibtn${k===verF.pose?" on":""}" aria-pressed="${k===verF.pose}" onclick="fotosPose('${k}')">${n}</button>`).join("")}</div>
+    <div class="fcmp${a?"":" una"}" id="fcmp"${a?' onpointerdown="fotoArrastra(event)" onpointermove="if(event.buttons)fotoArrastra(event)"':""}>${img(b,"fdes")}${a?img(a,"fant")+"<i></i>":""}</div>
+    ${a?`<input type="range" class="fcmpr" id="fcmpR" min="0" max="100" value="50" aria-label="Deslizar entre la foto de antes y la de después" oninput="fotoRaya(+this.value)">
+    <div class="cxf"><div class="row3">${sel("a",a,b)}${sel("b",b,a)}</div></div>`
+      :`<div class="hint">${diaFoto(b)}. Con otra foto de ${poseN(b.pose).toLowerCase()}, de otro día, podrás compararlas aquí.</div>`}
+    <div class="fotobts">${a?quita(a):""}${quita(b)}</div>`;
+  cargaFotos();}
+/* las imagenes llegan despues. El src es un blob propio, nunca un texto guardado */
+function cargaFotos(){document.querySelectorAll("#fcmp img").forEach(im=>{
+    const falta=()=>{if(im.isConnected)$("fcmp").insertAdjacentHTML("afterend",'<div class="copiamenos">'+ic("alert","sm")+' No se encuentra la imagen: '+im.alt+'</div>');};
+    conFotos("readonly",s=>s.get(im.dataset.id)).then(r=>{if(!r||!r.byteLength){falta();return;}
+      const u=URL.createObjectURL(new Blob([r],{type:"image/jpeg"}));im.onload=im.onerror=()=>URL.revokeObjectURL(u);im.src=u;}).catch(falta);});}
+function fotoRaya(x){x=Math.min(100,Math.max(0,x));$("fcmp").style.setProperty("--x",x+"%");$("fcmpR").value=x;}
+function fotoArrastra(e){const c=$("fcmp"),r=c.getBoundingClientRect();if(e.type==="pointerdown")try{c.setPointerCapture(e.pointerId);}catch(x){}
+  fotoRaya(100*(e.clientX-r.left)/r.width);}
+function quitaFoto(id){const f=loadFotos().find(x=>x.id===id);
+  if(!f||!confirm("¿Quitar la foto de "+poseN(f.pose).toLowerCase()+" del "+diaFoto(f)+"? No se puede deshacer."))return;
+  fotosYClaves(s=>s.delete(id),()=>localStorage.setItem("rp_fotos",JSON.stringify(loadFotos().filter(x=>x.id!==id)))).then(()=>{
+    if($("progress").classList.contains("active"))renderProgress();
+    const l=loadFotos();
+    if(verF&&$("planov").classList.contains("show")&&$("fcmp")){
+      if(!l.length){sordo();closePlan();}
+      else{if(!l.some(x=>x.pose===verF.pose))verF={pose:l[l.length-1].pose};pintaFotos();}}
+    toast("Foto quitada");},()=>toast(ic("alert","sm")+" No se pudo quitar la foto. Vuelve a intentarlo.",5000));}
 function delBW(d){const f=d.split("-");if(!confirm("¿Quitar el pesaje del "+f[2]+"/"+f[1]+"?"))return;
   jset("rp_bw",jget("rp_bw",[]).filter(x=>x.date!==d));renderProgress();}
 /* fuera de estos kilos es una errata (800 por 80) y descuadra la media de 7
@@ -7362,10 +7556,10 @@ function veredictoFuerza(now,prev,rate,obj){const sube=!!prev&&now.idx>prev.idx+
    fuerza va al final; en masa, el indice de fuerza y los records. Un bloque
    nuevo se escribe como funcion y entra en las dos listas (o en una). */
 const PROG_ORDEN={
-  masa:["fuerza","records","ejercicios","mes","sobrecarga","estancado","peso","medidas","musculos","constancia","postura","historial"],
-  salud:["semana","postura","peso","medidas","constancia","mes","records","ejercicios","musculos","fuerza","sobrecarga","estancado","historial"]};
+  masa:["fuerza","records","ejercicios","mes","sobrecarga","estancado","peso","medidas","fotos","musculos","constancia","postura","historial"],
+  salud:["semana","postura","peso","medidas","fotos","constancia","mes","records","ejercicios","musculos","fuerza","sobrecarga","estancado","historial"]};
 const PROG_BLOQUES={semana:progSemana,fuerza:progFuerza,records:progRecords,ejercicios:progEjercicios,mes:c=>monthSummary(c.rows,c.logs),
-  sobrecarga:progSobrecarga,estancado:progEstancado,peso:progPeso,medidas:()=>medidasHTML(),musculos:progMusculos,
+  sobrecarga:progSobrecarga,estancado:progEstancado,peso:progPeso,medidas:()=>medidasHTML(),fotos:()=>progFotos(),musculos:progMusculos,
   constancia:progConstancia,postura:progPostura,historial:progHistorial};
 /* que significa cada termino tecnico, en 12 palabras o menos */
 const PROG_EXPLICA={

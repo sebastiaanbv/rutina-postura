@@ -385,9 +385,11 @@ La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano u
 A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: caminar, bici, natación, baile, yoga u otra, sus minutos (de 5 a 300) y si costaba hablar, que es lo que la hace intensa. Lleva su propio punto y su tarjeta, «Fuera de la app», con «Quitar», que pregunta. **Una actividad no es una sesión**: el mes la cuenta aparte y no suma a la meta de la semana, la racha, la adherencia, las series ni los récords. Sin ninguna anotada, el Calendario es el de siempre.
 
 ### Progreso
-**Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), tus ejercicios hechos, resumen del mes, sobrecarga, estancado, peso, medidas, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, constancia de 28 días, resumen del mes, récords, tus ejercicios hechos, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
+**Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), tus ejercicios hechos, resumen del mes, sobrecarga, estancado, peso, medidas, fotos, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, fotos, constancia de 28 días, resumen del mes, récords, tus ejercicios hechos, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
 
 **La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, más los de las actividades anotadas, contra los 150 de actividad moderada que recomienda la OMS. Un minuto de actividad intensa cuenta por dos, y si hay actividades la tarjeta dice cuántos minutos son suyos; si no hay, dónde se anotan. La suma se hace en un solo sitio, `minutosSemana`. En **masa** esa misma cifra sale en Constancia («Actividad: 135 de 150 min esta semana»), y solo si hay actividades anotadas; en salud no se repite abajo. En el mapa de 12 semanas, un día con solo actividad va en turquesa; si también hubo rutina, manda la rutina. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión (solo si tiene duración), las de postura y cuello también suman solo minutos, y una sin duración (anotada a mano, dictada de una vez u olvidada abierta antes de la v42) no suma minutos.
+
+**Fotos de progreso, para quien las quiera** (HU-52). Sin ninguna, bajo Medidas solo hay un botón, «Añadir foto»: ni título, ni explicación, ni aviso en otra pantalla. La hoja pide la pose —Frente, Perfil o Espalda— y el teléfono ofrece cámara o galería. Con fotos, la tarjeta dice cuántas hay de cada pose y la fecha de la última, **nunca las enseña**: Progreso se abre en el gimnasio, con gente al lado. «Ver y comparar» pone una fecha sobre otra, la más antigua a la izquierda, y se desliza con el dedo o con la barra; solo ofrece fechas de la misma pose.
 
 **Cada término técnico lleva una frase** de 12 palabras o menos bajo su título (`PROG_EXPLICA`): índice de fuerza, sobrecarga y estancado. En pantalla nunca se dice «radar», y el veredicto no manda a mirar algo que no se ve.
 
@@ -417,6 +419,8 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 **Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo es seguro con la app abierta, y la sección lo dice siempre: en segundo plano puede no llegar, y funciona mejor con la app instalada y abierta hace poco. Dos botones eligen los días, «Todos los días» o «Solo días de entreno» (HU-28); con lo segundo y una semana sin entrenos, la frase dice que no sonará y dónde ponerlos. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
 
 **«Restaurar una copia» pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Antes de elegir, las cifras: los entrenos que hay aquí, los que trae la copia y su fecha si la dice. Si trae menos, la diferencia va en negrita con el icono de alerta y en tinta plena, no en rojo (§2). Con el teléfono sin datos no hay nada que conservar y no pregunta.
+
+**La copia es completa, también con fotos** (HU-52): «Hacer copia» las lleva dentro y restaurarla las devuelve. Con fotos, Ajustes dice cuántas van y el aviso final, cuánto pesa el archivo. Si no se pueden incluir, la copia sale igual y lo dice: «Copia lista, pero sin tus fotos». Al restaurar, la hoja cuenta las de aquí, las de la copia y las que no se pudieron leer; «Borrar todos mis datos» se las lleva también. Sin fotos, nada de esto se menciona.
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
 
@@ -520,15 +524,15 @@ apunta una serie**: lo que se registra, se registra mirando.
   la fila que la abre, `aria-haspopup="dialog"`; el progreso de la
   rutina y el descanso son `aria-live`; los iconos decorativos van con `aria-hidden`.
 - **Avisos**: los mensajes no destructivos salen por el `toast()` propio, no por `alert()`. Los
-  **9** `confirm()` que quedan son todos de quitar algo que no vuelve —borrar
+  **10** `confirm()` que quedan son todos de quitar algo que no vuelve —borrar
   una sesión del calendario, quitar una rutina o una actividad anotadas a mano, borrar todas las series de un
-  ejercicio en un día, un ejercicio propio, un pesaje, la clave del asistente y los dos de borrarlo
+  ejercicio en un día, un ejercicio propio, un pesaje, una foto (HU-52), la clave del asistente y los dos de borrarlo
   todo— y ahí el diálogo del sistema es una ventaja: cuesta más pulsarlo por accidente
   (`tests/pruebas_mapa.js` compara este número con el código). Restaurar una copia no usa
   `confirm()`: su hoja dice qué hace cada salida (HU-67); descartar la sesión tampoco, se pregunta
   en la hoja de finalizar con «Descartar sesión» y «Conservar» (HU-65).
   Borrar una serie (v36) y registrar en el calendario (HU-67) no piden confirmación: **se
-  deshacen**. Son los únicos avisos con botón, y el aviso sigue siendo la región viva
+  deshacen**. Son los únicos avisos con botón, con el de compartir una copia con fotos (HU-52), y el aviso sigue siendo la región viva
   (`role="status"`) que ya existía, así que «Serie borrada» se lee sin mover el foco; si se borró
   con teclado, el foco pasa a «Deshacer», y al caducar vuelve a la acción del guiado (en Calendario,
   al botón que registró). A la vista, el aviso entero recibe los toques: ninguno lo atraviesa hasta
@@ -667,12 +671,12 @@ Qué se superó, en este orden: **Peso máximo** (más kilos que nunca en ese ej
 **De la comparación con apps líderes (2026-09-23)** — Strong, Hevy, Alpha Progression, RP
 Hypertrophy, Boostcamp, JEFIT. Ordenado por valor para estos dos usuarios, queda:
 1. **Descarga de una semana** (Alpha Progression, RP, Boostcamp): salida al radar de estancamiento. M.
-2. **Fotos de progreso** (Hevy, JEFIT). M: van en IndexedDB, no en localStorage ni en el JSON.
 
 Ya cerrado de esa lista: pesos disponibles (v35 para mancuernas; v36 para máquinas, con el salto
 de placa de cada una y el chip «Salto» del guiado), aviso de molestia articular, series de
 aproximación, medidas corporales (con curva de la medida principal desde 3 medidas: cintura en
-salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), todo en v35.
+salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), todo en v35; y fotos de
+progreso (HU-52).
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
@@ -689,6 +693,22 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
   - **Si el teléfono cerró la app**, el botón la abre por `#retomar`: el paso guardado ya es la serie que viene.
   - **Lo que no puede arreglar la web**: con la app congelada al acabarse el descanso, la notificación sigue ahí
     hasta volver (por eso dice la hora). Sin claves nuevas: es el interruptor de siempre, `restNotify`.
+
+**Las fotos de progreso, privadas y en la copia** (HU-52). Lo que se ve está en §8; aquí, dónde viven.
+  - **La imagen, en IndexedDB** (`mi-rutina-fotos`): 24 no caben en localStorage. El índice, `rp_fotos`
+    (`[{id, date, pose}]`), va con lo demás. Los dos cambian juntos o ninguno: el índice se escribe dentro de la
+    transacción de las imágenes (`fotosYClaves`).
+  - **1080 px de lado mayor, en JPEG**, antes de guardar. Se dibuja y se vuelve a codificar, así que no queda ni
+    el lugar ni la hora que anota la cámara. Una por pose y día, con la fecha de hoy: la segunda cambia la primera.
+  - **En la copia, al lado de los datos**: `fotos: {id: base64}`, junto a `store`. Sin fotos, el archivo es el de
+    siempre. Medido con 24 dibujos de 810 × 1080: 3,3 MB, y 10,8 con mucho grano (335 KB cada uno). Si leerlas
+    falla o pasa de 25 s, sale la copia sin ellas. Con el menú de compartir, prepararlas puede gastar el
+    permiso del toque: el aviso ofrece «Guardar» y, si el teléfono no admite el archivo, «Guardar sin fotos».
+  - **De una copia solo entra lo que de verdad es un JPEG**: empieza como uno, se abre, mide 4096 px o menos y se
+    vuelve a codificar. Lo demás se cuenta y se dice.
+  - **No salen del teléfono de otra forma.** El asistente no las recibe ni sabe que existen. Una copia con
+    fotos en una versión anterior entra sin ellas: conserva el índice y no lo enseña.
+  - **Datos de v35, sin `rp_fotos`**: ni se abre el almacén.
 
 ### En curso: Sprint 9 · Día a día
 
@@ -767,7 +787,8 @@ al cerrar baja en 180. Las cuatro igual, también la del asistente.
   - **Transiciones y no `@keyframes`**: si se reabre a mitad de la bajada, sube desde donde va.
   - **Tocar el velo cierra**, que antes no hacía nada. No donde se escribe —se toca fuera para bajar el
     teclado, y se perdería lo escrito— ni con el segundo toque de uno doble en lo que abrió la hoja; y el
-    segundo de uno doble en el velo no cae en lo de debajo.
+    segundo de uno doble en el velo no cae en lo de debajo. Tampoco en la de comparar fotos (HU-52): soltar la
+    barra fuera de la hoja cuenta como tocar el velo.
   - **Con menos movimiento**, un fundido de 150 ms sin desplazamiento: que una lista entera cambie de
     golpe desorienta más que verla llegar.
   - **El aviso flotante también sale más rápido de lo que entra**: iba igual en los dos sentidos.
@@ -935,7 +956,7 @@ próximo, se limpia la única puerta por la que entran datos de fuera.
   - **Quitar signos no basta donde el valor va sin comillas** dentro de un `onclick`: solo pasaba con el `mid` de
     una rutina añadida a mano, y ahora se convierte a número. La clave también se limpia antes de mirar su
     forma: «rp_lo<gs» entraba como `rp_logs` sin pasar por nada.
-  - Una copia hecha por la app entra idéntica, byte a byte.
+  - Una copia hecha por la app entra idéntica, byte a byte. Las fotos no: se vuelven a codificar (HU-52).
 
 **El segundo toque no elige.** Un toque doble en un día del riel o en «Otra rutina hoy» abría la hoja y
 elegía la opción que quedaba bajo el dedo. Al abrirlas, la hoja no recibe toques durante la ventana de
