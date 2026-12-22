@@ -6,11 +6,28 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v42 · Tu semana, sola | publicada | Inicio · Tu semana · Ajustes → Recordatorios · Progreso → Tus ejercicios |
 | v41 · Lo que no haces y el botón fijo | publicada | «Cómo se hace» → «No volver a proponer» · Ajustes · Modo guiado |
 | v40 · El gimnasio real | publicada | Modo guiado, debajo de «Registrar serie» |
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v42 en palabras simples
+
+**Qué cambia**
+
+- **«Siguiente de Gimnasio» o «Siguiente de Casa».** Se pone en un día de la semana y la app lleva la cuenta: si un día no se va, la rutina no se pierde, toca la próxima vez.
+- **Recordatorios que dicen qué toca**, y solo los días de entreno sin hacer. Los que ya estaban activados siguen a diario hasta cambiarlo en Ajustes.
+- **La semana pasada, resumida.** Una tarjeta en Inicio con lo hecho y una frase para la semana nueva. Se quita con la X.
+- **La ficha de cada ejercicio**, desde Progreso: su curva, su mejor marca y las últimas sesiones, sin tener que entrenarlo para verla.
+- **La duración es la real.** Acaba en lo último que se hizo, no cuando se pulsa «Finalizar» horas después. Si una sesión quedó abierta, Inicio ofrece guardarla.
+- **Arreglo en Progreso.** Cuatro ejercicios de gimnasio no sumaban a ningún músculo. Ahora sí, y las barras de isquios, espalda, tríceps y glúteo suben, también las de semanas pasadas.
+- **Copias más seguras.** Un archivo de copia alterado por otra persona podía ejecutar código en la app. Ahora se limpia al restaurarlo; tus copias entran igual que siempre.
+
+**Por qué:** la app sabía registrar un entreno, pero la semana había que llevarla de memoria.
+
+**Sin comprobar:** los avisos en un teléfono de verdad. Con la app cerrada pueden no llegar, y Ajustes lo dice.
 
 ## v41 en palabras simples
 

@@ -23,4 +23,4 @@ jobs:
       - name: Pruebas del corredor
         run: python tests/pruebas_run.py
       - name: Pruebas automáticas
-        run: python tests/run.py
+        run: python tests/run.py --partes 4
