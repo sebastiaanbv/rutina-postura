@@ -2940,12 +2940,13 @@ function avisoLlenandose(){return casiLleno()?"Tu historial está casi lleno: lo
 function jget(k,d){let t=null;try{t=localStorage.getItem(k);}catch(e){}return jtexto(k,t,d);}
 /* el unico camino de lectura: entenderlo, mirar su forma y limpiarlo por dentro
    (LIMPIA). Si algo se queda fuera, entero o en parte, se aparta el original:
-   lo siguiente que se guarde ya no lo lleva. Lo que solo se arregla no se aparta */
+   lo siguiente que se guarde ya no lo lleva. Lo que solo se arregla no se aparta.
+   Comparar cuesta: si jlee ya paso por ese mismo texto, no se repite */
 function jtexto(k,t,d){let v=null;try{v=JSON.parse(t);}catch(e){aparta(k,t);return d;}
   if(v==null)return d;
   if(d!=null&&(typeof v!==typeof d||Array.isArray(v)!==Array.isArray(d))){aparta(k,t);return d;}
   if(!LIMPIA[k])return v;
-  v=limpia(k,v);if(JSON.stringify(v)!==t&&falta(JSON.parse(t),v))aparta(k,t);
+  v=limpia(k,v);if(!(leido[k]&&leido[k].t===t)&&JSON.stringify(v)!==t&&falta(JSON.parse(t),v))aparta(k,t);
   return v;}
 /* si de a no llego todo a b. Un hueco no es un dato, y uno que cambia de tipo esta
    arreglado mientras traiga al menos lo mismo */
