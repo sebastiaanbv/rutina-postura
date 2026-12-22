@@ -9,7 +9,9 @@
   const hoja=app=>app.$("#planov").classList.contains("show");
   const boton=(app,raiz,txt)=>app.$$(raiz+" button").find(b=>b.textContent.trim()===txt);
   const opciones=app=>app.$$("#planBody .planopt").map(o=>(/'([^']+)'/.exec(o.getAttribute("onclick"))||[])[1]);
-  const opcion=(app,k)=>app.$$("#planBody .planopt").find(o=>o.getAttribute("onclick").indexOf("'"+k+"'")>=0);
+  /* como tras mirar la hoja: el segundo toque de un toque doble no elige (sordo) */
+  const opcion=(app,k)=>{app.ev("sordoT=-Infinity");return laOpcion(app,k);};
+  const laOpcion=(app,k)=>app.$$("#planBody .planopt").find(o=>o.getAttribute("onclick").indexOf("'"+k+"'")>=0);
   const nombre=(app,k)=>app.ev("ROUTINES")[k].name;
   const titulo=app=>app.texto("#todayCard .tt");
   const cierra=async app=>{await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
@@ -170,7 +172,7 @@
         /* dos toques, y la primera de la hoja */
         boton(app,"#todayCard","Otra rutina hoy").click();
         expect(app.$("#planBody .planopt")).toBe(vuelta());
-        vuelta().click();await cierra(app);
+        app.ev("sordoT=-Infinity");vuelta().click();await cierra(app);
         expect(titulo(app)).toBe("Día de descanso");
         expect(app.foto()).toEqual(antes);
         /* con una rutina en el plan basta con tocarla en la lista */
@@ -265,6 +267,13 @@
       ["{\"date\":\""+F.fecha(1)+"\",\"key\":\"gym_pierna\"}","{\"date\":\""+F.fecha(0)+"\",\"key\":\"no_existe\"}","[]","{roto","{}","5"].forEach(v=>{
         pon(app,Object.assign(F.conHoy(F.dueno(),{plan:"gym_tiron"}),{__crudo:{rp_hoy:v}}));
         expect({[v]:titulo(app)}).toEqual({[v]:"Tirón"});});});
+    test("un toque doble al abrir el riel o «Otra rutina hoy» no elige una opción: la hoja espera al siguiente",async app=>{
+      for(const abre of [()=>app.$("#weekCard .day").click(),()=>app.w.openPlan(3),()=>app.w.openHoy()]){
+        pon(app,F.conHoy(F.dueno(),{plan:"gym_tiron"}));const antes=app.foto();abre();
+        laOpcion(app,"gym_pierna").click();
+        expect(app.foto()).toEqual(antes);expect(app.$("#planov").classList.contains("show")).toBe(true);
+        opcion(app,"gym_pierna").click();await cierra(app);
+        expect(JSON.stringify(app.foto())===JSON.stringify(antes)).toBe(false);}});
     test("con el teléfono lleno «Otra rutina hoy» avisa y la tarjeta se queda como estaba",async app=>{
       pon(app,F.conHoy(F.dueno(),{plan:"gym_tiron"}));const S=app.w.Storage.prototype,orig=S.setItem;
       app.w.openHoy();

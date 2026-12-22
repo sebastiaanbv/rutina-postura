@@ -196,24 +196,24 @@
       expect(filas(app).slice(0,3)).toEqual(["Siguiente de Gimnasio","Siguiente de Casa","Descanso"]);
       /* la que hay puesta, y solo esa, sale marcada */
       expect(app.$$("#planBody .planopt.sel").map(txt)).toEqual([app.ev("ROUTINES")[PM].name]);
-      app.$$("#planBody .planopt")[0].click();await cierra(app);
+      app.ev("sordoT=-Infinity");app.$$("#planBody .planopt")[0].click();await cierra(app);
       const p=app.leer("rp_plan");expect(p[d]).toBe(NG);
       expect(p.filter((v,i)=>i!==d)).toEqual(antes.filter((v,i)=>i!==d));expect(localStorage.getItem("rp_hoy")).toBe(null);
       const k=app.w.resolveNext("gym",app.w.today());expect(GYM.indexOf(k)>=0).toBe(true);
       expect(titulo(app)).toBe(app.ev("ROUTINES")[k].name);expect(riel(app)[d]).toBe(corto(app,k));
       app.w.openPlan(d);expect(app.$$("#planBody .planopt.sel").map(txt)).toEqual(["Siguiente de Gimnasio"]);
       expect(app.texto("#planBody .hint")).toContain("si un día no vas, no se salta");
-      app.$$("#planBody .planopt")[1].click();await cierra(app);
+      app.ev("sordoT=-Infinity");app.$$("#planBody .planopt")[1].click();await cierra(app);
       expect(app.leer("rp_plan")[d]).toBe(NC);expect(CASA.map(k=>app.ev("ROUTINES")[k].name)).toContain(titulo(app));
       /* descanso y sin asignar siguen igual */
-      for(const [t,v] of [["Descanso","rest"],["Sin asignar",null]]){app.w.openPlan(d);
+      for(const [t,v] of [["Descanso","rest"],["Sin asignar",null]]){app.w.openPlan(d);app.ev("sordoT=-Infinity");
         app.$$("#planBody .planopt").find(o=>txt(o)===t).click();await cierra(app);expect(app.leer("rp_plan")[d]).toBe(v);
         app.w.openPlan(d);expect(app.$$("#planBody .planopt.sel").map(txt)).toEqual([t]);app.w.closePlan();await cierra(app);}});
     test("un grupo oculto no ofrece su «Siguiente», pero si ya está en el plan sigue funcionando",async app=>{
       const con=(gs,plan)=>{const D=F.conHoy(F.dueno(),{plan:plan});D.rp_prefs=Object.assign({},D.rp_prefs,{grupos:gs});return D;};
       pon(app,con(["Casa","Postura"],NG));
       app.w.openPlan(0);expect(filas(app).slice(0,2)).toEqual(["Siguiente de Casa","Descanso"]);
-      app.$$("#planBody button").find(b=>txt(b)==="Ver todas las rutinas").click();
+      app.ev("sordoT=-Infinity");app.$$("#planBody button").find(b=>txt(b)==="Ver todas las rutinas").click();
       expect(filas(app).slice(0,3)).toEqual(["Siguiente de Gimnasio","Siguiente de Casa","Descanso"]);
       app.w.closePlan();await cierra(app);
       const k=app.w.resolveNext("gym",app.w.today());

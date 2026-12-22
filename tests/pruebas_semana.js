@@ -85,6 +85,26 @@
         expect(app.leer("rp_history")[0].dur).toBe(Math.round(seg/60+2));});
       app.reiniciarMemoria();app.w.show("home");});
 
+    test("si lo último fueron vistos, acaba en el último visto y no en la última serie: cerrada a su hora y también tarde",async app=>{
+      app.reiniciarMemoria();app.sembrar({});const m=n=>String(Math.floor(18+n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+      /* una serie a las 18:12 y el resto de la rutina con visto, uno cada 4 minutos */
+      let ids=[];await alas(app,"18:00",()=>{ids=app.w.effList(K);app.w.openRoutine(K);app.w.marcarFila(ids[0],0,true);});
+      await alas(app,"18:12",()=>app.w.apuntaSerie(PB,30,8,null,null));
+      let n=12;for(const id of ids.slice(1).filter(x=>x!==PB)){n+=4;await alas(app,m(n),()=>app.w.marcarFila(id,ids.indexOf(id),true));}
+      expect(n>45).toBe(true);expect(Object.keys(app.leer("rp_session").log)).toEqual([PB]);
+      await alas(app,m(n+4),()=>expect(app.w.sessStats(K).dur).toBe(n+4));
+      await alas(app,"23:00",()=>{expect(app.w.sessStats(K).dur).toBe(n+2);app.w.finishSession(K,"check");});
+      expect(app.leer("rp_history")[0].dur).toBe(n+2);
+      app.reiniciarMemoria();app.w.show("home");});
+
+    test("marcar de noche lo que faltaba no alarga la sesión: a más de hora y media de la última serie, manda la serie",async app=>{
+      for(const [vis,cierre,dur] of [["21:28","21:30",67],["20:36","20:38",67],["20:35","20:37",157]]){
+        const id=app.w.effList(K).slice(-1)[0];
+        await alas(app,vis,()=>{deLaSesion(app,abierta(["18:20","19:05"]));app.w.openRoutine(K);app.w.marcarFila(id,app.w.effList(K).length-1,true);
+          expect(app.w.isChecked(K,id)).toBe(true);});
+        await alas(app,cierre,()=>expect([vis,app.w.sessStats(K).dur]).toEqual([vis,dur]));}
+      app.reiniciarMemoria();app.sembrar({});app.w.renderHome();});
+
     test("con datos de v35: series sin hora, o la sesión del juego sinCerrar, y el historial de antes intacto",async app=>{
       /* sin t en ninguna serie, lastAt */
       const v35=abierta([null,null],{lastAt:a("18:30")});
@@ -94,7 +114,8 @@
       expect(await cierra(app,abierta(["18:50",null]),"21:30")).toBe(52);
       const ses=Pruebas.conReloj(ZONA,iso("12:00"),F.sinCerrar),sinT=JSON.parse(JSON.stringify(ses));
       sinT.rp_session.log[PB].forEach(x=>{delete x.t;});
-      expect(await cierra(app,ses,"12:00")).toBe(15);
+      /* la actividad de despues de la ultima serie tambien cuenta (lastAt) */
+      expect(await cierra(app,ses,"12:00")).toBe(32);
       expect(await cierra(app,sinT,"12:00")).toBe(32);
       /* las ya guardadas no se tocan, tampoco la de 0 ni una de mas de 240 */
       const viejas=[{key:K,name:"Empuje",iso:iso("18:00","2026-10-12"),day:"lunes",date:"12/10/2026",time:"18:00",sets:3,vol:300,exDone:3,exTotal:14,dur:0,ids:[]},
@@ -227,6 +248,28 @@
         expect(tarjeta(app)).not.toContain("Sin cerrar");
         expect(app.leer("rp_history")).toEqual([]);});});
 
+    test("si se descarta pasada la medianoche con la hoja ya abierta, se van los vistos de la sesión y no los de hoy",async app=>{
+      const S=abierta(["23:40"],{date:AYER,startedAt:a("23:30",AYER)}),otro={caminadora:true};
+      S.rp_checks={[AYER]:{[K]:{caminadora:true}}};
+      await alas(app,"23:58",()=>{deLaSesion(app,S);app.w.openRoutine(K);app.w.openFinish();expect(hoja(app)).toBe(true);},AYER);
+      await alas(app,"00:03",async()=>{app.sembrar(Object.assign({},S,{rp_checks:{[AYER]:{[K]:{caminadora:true}},[DIA]:{[K]:otro}}}));
+        app.w.pideDescartar();suelta(app);boton(app,"#finBody","Descartar sesión").click();
+        await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
+        expect(app.leer("rp_session")).toBe(null);
+        expect([(app.leer("rp_checks")[AYER]||{})[K],app.leer("rp_checks")[DIA][K]]).toEqual([undefined,otro]);
+        app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"Inicio");});
+      app.reiniciarMemoria();app.sembrar({});app.w.renderHome();});
+
+    test("finalizar desde Inicio: con el atrás del final, o con «Volver al inicio», se vuelve a Inicio y no se sale de la app",async app=>{
+      for(const sale of [()=>app.w.history.back(),()=>app.w.exitToHome()])await pinta(app,D(),"22:30",async()=>{
+        /* tres entradas de Inicio: si se vuelve de mas, se cae en la primera */
+        app.w.history.replaceState({v:"home",marca:0},"");[1,2].forEach(m=>app.w.history.pushState({v:"home",marca:m},""));
+        boton(app,"#todayCard","Guardar").click();suelta(app);
+        boton(app,"#finBody","Finalizar y guardar").click();await app.espera(60);
+        expect([app.activa(),app.leer("rp_session"),hoja(app)]).toEqual(["guided",null,false]);
+        sale();await app.hasta(()=>app.activa()==="home",3000,"Inicio");await app.espera(60);
+        app.w.history.back();await app.espera(60);
+        expect([app.activa(),(app.w.history.state||{}).marca]).toEqual(["home",1]);});});
     test("con todo hecho, «Seguir entrenando» lleva a la lista",async app=>{
       const S=D(),c={};app.w.effList(K).forEach(id=>{c[id]=true;});S.rp_checks={[DIA]:{[K]:c}};
       await pinta(app,S,"22:30",async()=>{
@@ -354,6 +397,13 @@
       /* espalda concuerda */
       await pon(app,semanas({rp_plan:["gym_tiron",null,null,null,null,null,null],rp_history:[ses("gym_tiron",SEM)],rp_logs:{pec_deck:[reg(SEM,3,30,10)]}}),"09:00",LUNES,()=>
         expect(datos(app)).toContain("· Espalda se quedó corta"));
+      limpia(app);});
+
+    test("con «Siguiente de Gimnasio» en el plan se usan las tres rutinas, aunque una no se haya hecho",async app=>{
+      const plan=p=>semanas({rp_plan:p,rp_history:[ses("gym_empuje",SEM),ses("gym_tiron",suma(SEM,2))]});
+      let fijas;await pon(app,plan(["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null]),"09:00",LUNES,()=>{fijas=resumen(app).musculo;});
+      expect(fijas).toBe("isquios");
+      await pon(app,plan(["next:gym",null,"next:gym",null,"next:gym",null,null]),"09:00",LUNES,()=>expect(resumen(app).musculo).toBe(fijas));
       limpia(app);});
 
     test("con el programa de gimnasio hecho entero, ningún músculo de los que trabaja sale corto por un ejercicio que no suma",async app=>{

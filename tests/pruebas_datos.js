@@ -98,6 +98,36 @@
       const antes=app.foto();importar(app,JSON.stringify({store:{rp_bw:[],rp_theme:"dark"}}));await app.espera(400);
       expect(app.foto()).toEqual(antes);
       expect(app.texto("#toast")).toContain("no es una copia válida");});
+    test("una copia manipulada entra sin código: los textos de la persona quedan tal cual y lo demás, sin signos que se ejecuten",async app=>{
+      const malo="'\"><img src=x onerror=window.__colado=1>`&\\",libres=[];
+      /* cada texto y cada número de la copia, cambiado por código. Las fechas y los ids que hacen de clave se quedan: sin ellos no hay pantalla que mirar */
+      const mete=(v,k,l)=>Array.isArray(v)?v.map(x=>mete(x,k,l)):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).map(q=>[q,mete(v[q],q,l)])):
+        typeof v==="boolean"||v===null||k==="rp_schema"||["date","key","k","id","iso","t"].indexOf(k)>=0?v:malo;
+      const D=F.dueno(),S={};
+      D.rp_notes={press_banca_db:"n"};D.rp_custom={u_uno:{name:"Remo",steps:["uno","dos"],sets:3,reps:10,rest:60,load:true,group:"Espalda"}};
+      D.rp_extras={gym_empuje:["u_uno"]};
+      /* un id que se llama como un campo de texto no abre la puerta */
+      D.rp_logs.name=[{date:F.fecha(1),k:"gym_empuje",t:3,sets:[{w:5,reps:9}]}];D.rp_custom.name={name:"Otro",steps:["uno"],sets:3,reps:"10"};
+      Object.keys(D).forEach(q=>{S[q]=mete(D[q],q);});
+      S.rp_logs.press_banca_db.push({date:malo,k:"gym_empuje",t:1,sets:[{w:1,reps:1}]},{k:"gym_empuje",sets:[{w:1,reps:1}]},null,{date:F.fecha(1),k:"gym_empuje",t:2,sets:[null,{w:21,reps:9}]});
+      S.rp_logs["pec"+malo]=[{date:F.fecha(1),k:"gym_empuje",t:2,sets:[{w:5,reps:9}]}];S["rp_futura"+malo]=malo;
+      const recarga=app.cargo();Object.keys(S).forEach(q=>{S[q]=JSON.stringify(S[q]);});
+      importar(app,JSON.stringify({store:S}));await recarga;await app.listo();
+      (function mira(v,r){if(typeof v==="string"){if(/[<>"'`&\\]/.test(v))libres.push(r.replace(/\.\d+/g,""));}
+        else if(v&&typeof v==="object")Object.keys(v).forEach(q=>{if(/[<>"'`&\\]/.test(q))libres.push("clave "+q);mira(v[q],r+"."+q);});})(
+        Object.fromEntries(app.claves().map(q=>[q,app.leer(q)])),"");
+      expect([...new Set(libres)].sort()).toEqual([".rp_custom.name.name",".rp_custom.name.steps",".rp_custom.u_uno.name",".rp_custom.u_uno.steps",".rp_history.name",".rp_notes.press_banca_db"]);
+      expect(app.leer("rp_notes")).toEqual({press_banca_db:malo});
+      const l=app.leer("rp_logs").press_banca_db;
+      expect(l.filter(r=>!r||!/^\d{4}-\d\d-\d\d$/.test(r.date))).toEqual([]);
+      expect(l[l.length-1].sets).toEqual([{w:21,reps:9}]);
+      /* y se pinta: ninguna pantalla crea la imagen ni ejecuta nada */
+      const limpio=q=>expect([q,app.$$('img[src="x"]').length,app.w.__colado]).toEqual([q,0,undefined]);limpio("Inicio");
+      ["progress","history","settings"].forEach(v=>{app.$$(".tab").find(b=>b.dataset.v===v).click();limpio(v);});
+      app.w.openRoutine("gym_empuje");limpio("rutina");app.w.startRoutine();limpio("guiado");
+      for(let i=0;i<app.ev("steps.length");i++){app.ev("stepi="+i);app.w.renderStep();limpio("paso "+i);}
+      app.w.openFinish();limpio("finalizar");
+      app.reiniciarMemoria();app.sembrar(F.dueno());app.w.show("home");app.w.renderHome();});
     test("importar una copia con valores crudos (objetos, no texto) los guarda como JSON",async app=>{
       const antes=app.foto(),copia=JSON.stringify({store:{rp_bw:[{date:"2026-01-01",kg:70}],rp_rem:{enabled:false,times:["06:30"]}}});
       const recarga=app.cargo();importar(app,copia);await recarga;await app.listo();

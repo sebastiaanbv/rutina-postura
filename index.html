@@ -2715,7 +2715,7 @@ function weekRecap(semana){const fin=masDias(semana,6),antes=masDias(semana,-7),
 /* el musculo al que le faltaron mas series (mas de una, como en Progreso), de los
    que trabajan las rutinas que se usan: las del plan y las hechas en rows */
 function musculoCorto(desde,hasta,logs,rows){const v=muscleSets(desde,hasta,logs),g=muscGoal(),usa={},ks={};
-  loadPlan().concat(rows.map(r=>r.key)).forEach(k=>{if(ROUTINES[k])ks[k]=1;});
+  rutinasDelPlan().concat(rows.map(r=>r.key)).forEach(k=>{if(ROUTINES[k])ks[k]=1;});
   Object.keys(ks).forEach(k=>effList(k).forEach(id=>Object.keys(MUSC[id]||{}).forEach(m=>{usa[m]=1;})));
   let peor=null,falta=1;
   Object.keys(g).forEach(m=>{const f=g[m]-(v[m]||0);if(usa[m]&&f>falta){falta=f;peor=m;}});
@@ -4129,16 +4129,19 @@ function persistSession(k,dateOverride,startedAt,dur){
   return sum;}
 /* HU-34: lo que duro una sesion, y el unico sitio donde se calcula: la hoja de
    finalizar, el final, el historial, la de otro dia y los minutos de la semana.
-   Acaba en la ultima serie (sin ninguna con hora, en lastAt) y 2 min para
-   recoger, no cuando alguien se acuerda de cerrarla. A media hora o menos de esa
-   serie, acaba ahora. Aunque el reloj del telefono vaya hacia atras, ni negativa
+   Acaba en lo ultimo que se hizo (la ultima serie, o el visto o la cuenta de
+   despues: lastAt) y 2 min para recoger, no cuando alguien se acuerda de
+   cerrarla. A media hora o menos de eso, acaba ahora. Un visto a mas de hora y
+   media de la ultima serie es marcar de noche lo que faltaba, no entrenar:
+   manda la serie. Aunque el reloj del telefono vaya hacia atras, ni negativa
    ni de mas de 4 h. Lo apuntado todo de golpe (lo dictado al terminar) no dice
    cuanto se entreno: sin duracion. log: las series, tambien las de memoria */
-const CIERRE_MS=30*60000,RECOGER_MS=2*60000,GOLPE_MS=5000,DURMAX=240;
+const CIERRE_MS=30*60000,HUECO_MS=90*60000,RECOGER_MS=2*60000,GOLPE_MS=5000,DURMAX=240;
 const horasDe=log=>[].concat(...Object.keys(log).map(id=>log[id])).map(x=>+x.t).filter(t=>t>0);
 function durReal(s,log){const ini=s?+s.startedAt:0;if(!ini)return 0;
-  const ts=horasDe(log),last=+s.lastAt||0,ult=ts.length?Math.max(...ts):last,ahora=Date.now();
-  if(ts.length>1&&Math.max(ult,last)-ini<GOLPE_MS)return 0;
+  const ts=horasDe(log),last=+s.lastAt||0,serie=Math.max(0,...ts),ahora=Date.now(),
+    ult=serie&&last-serie>HUECO_MS?serie:Math.max(serie,last);
+  if(ts.length>1&&Math.max(serie,last)-ini<GOLPE_MS)return 0;
   const fin=ahora-ult<=CIERRE_MS?Math.max(ahora,ult):ult+RECOGER_MS;
   return Math.max(0,Math.min(DURMAX,Math.round((fin-ini)/60000)));}
 /* la hora de lo ultimo que se hizo en la sesion de hoy si fue hace mas de 3 h, o 0 */
@@ -4159,7 +4162,7 @@ function fmtC(w){return fmtW(w).replace(".",",");}
    tipo de record en rp_session.pr) se quedan asi: solo se pintan con coma */
 function conComa(t){return String(t).replace(/(\d)\.(\d)/g,"$1,$2");}
 function fmtSet(x,id){const e=EX[id]||{};
-  return (e.load!==false&&(+x.w||0)>0)?fmtC(x.w)+" "+(e.unit||"kg")+" × "+x.reps:x.reps+" reps";}
+  return (e.load!==false&&(+x.w||0)>0)?fmtC(x.w)+" "+(e.unit||"kg")+" × "+(+x.reps||0):(+x.reps||0)+" reps";}
 function plural(n,sing,pl){return (Math.abs(n)===1)?sing:pl;}
 function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s.id]||{}).eq!=="mancuerna"?[0].concat(ld):ld;
   /* d solo dice hacia donde. Con mancuernas declaradas, los botones saltan a
@@ -4359,7 +4362,7 @@ function filaRutina(k,fn,sel){const r=ROUTINES[k];
 /* el riel cambia el plan de todas las semanas: el titulo y la linea lo dicen
    (HU-64), porque quien solo queria otra cosa hoy rehacia su semana sin querer */
 function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent="Todos los "+DOWLONG[d]+(/s$/.test(DOWLONG[d])?"":"s");
-  pintaPlan();abreHoja("planov");}
+  pintaPlan();abreHoja("planov");sordo();}
 /* al pasar a todas, el foco va a la primera opcion: el enlace ya no esta */
 function focoHoja(){const o=document.querySelector("#planBody .planopt");if(o)o.focus({preventScroll:true});}
 /* HU-27: la fila de lo que hay puesto sale marcada: en el riel, «Empuje» puede
@@ -4390,7 +4393,7 @@ function rutinasParaHoy(todas){const p=rutinasDelPlan().concat(rutinaHoy()||[]),
     fuerza=k=>GYMKEYS.indexOf(k)>=0;
   if(todas)return ks;
   return ks.filter(k=>fuerza(k)&&((g&&g.keys.indexOf(k)>=0)||p.indexOf(k)>=0)).concat(ks.filter(k=>!fuerza(k)&&(seVe(k)||p.indexOf(k)>=0)));}
-function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina hoy";pintaHoy();abreHoja("planov");}
+function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina hoy";pintaHoy();abreHoja("planov");sordo();}
 function pintaHoy(todas){
   const act=rutinaTarjeta();
   $("planBody").innerHTML=`<div class="hint">Cambia solo la de hoy. Tu semana se queda como está.</div>`
@@ -4412,7 +4415,7 @@ function goToday(k){const s=loadSess();if(s&&s.date!==today())closeSess();
 function bestSet(sets){let b=null;(sets||[]).forEach(x=>{const d=b?(x.w||0)-(b.w||0):1;if(d>0||(!d&&(x.reps||0)>(b.reps||0)))b=x;});return b;}
 /* acepta [numero,...] (espaciado uniforme, como antes) o [{date,v},...],
    que reparte los puntos por fecha real: un parón de tres semanas se ve */
-function dmLabel(d){const p=String(d).split("-");return p.length>2?(+p[2])+"/"+(+p[1]):String(d);}
+function dmLabel(d){const p=String(d).split("-");return p.length>2?(+p[2])+"/"+(+p[1]):esc(d);}
 /* cuanto crece la letra sobre la de serie (14 px de texto normal): las
    etiquetas de la curva son SVG y no heredan la escala en rem del CSS */
 function letraK(){const f=parseFloat(getComputedStyle(document.body).fontSize);return f>0?f/14:1;}
@@ -4475,6 +4478,22 @@ function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.index
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);
   hecho();}catch(e){toast("No se pudo hacer la copia.");}}
+/* Lo que trae una copia, sin nada que no sean datos. Los textos que escribe la
+   persona (nombres, pasos y notas) se pintan escapados y entran tal cual. El
+   resto (numeros, fechas, ids) se pinta directamente en muchos sitios: fuera
+   los signos con los que un valor manipulado seria codigo */
+const TEXTO_LIBRE=/^(rp_notes\.[^.]+|rp_custom\.[^.]+\.(name|steps\.\d+)|rp_history\.\d+\.name)$/,FECHA=/^\d{4}-\d\d-\d\d$/;
+function sinCodigo(v,ruta){
+  if(typeof v==="string")return TEXTO_LIBRE.test(ruta)?v:v.replace(/[<>"'`&\\]/g,"");
+  if(!v||typeof v!=="object")return v;
+  if(Array.isArray(v))return v.map((x,i)=>sinCodigo(x,ruta+"."+i));
+  return Object.fromEntries(Object.entries(v).map(([k,x])=>[sinCodigo(k),sinCodigo(x,ruta+"."+k)]));}
+/* un registro sin fecha o una serie que no es una serie no se pueden ensenar,
+   y dejaban la pantalla a medio pintar */
+function logsLimpios(logs){const o={};
+  Object.keys(logs).forEach(id=>{if(Array.isArray(logs[id]))o[id]=logs[id].filter(r=>r&&FECHA.test(r.date))
+    .map(r=>r.sets?Object.assign(r,{sets:(Array.isArray(r.sets)?r.sets:[]).filter(s=>s&&typeof s==="object")}):r);});
+  return o;}
 let copia=null;   /* la copia ya validada, mientras la hoja pregunta */
 function importData(input){const f=input&&input.files&&input.files[0];if(!f)return;const r=new FileReader();
   input.value="";
@@ -4486,7 +4505,9 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
        de siempre (v36): un rp_history que fuera un objeto entraba y la app ya
        no abria. Se valida ANTES de preguntar, no despues de aceptar. */
     const vals={};ks.forEach(k=>{let v=store[k];if(typeof v!=="string")v=JSON.stringify(v);
-      if(!formaOK(k,JSON.parse(v)))throw 0;vals[k]=v;});
+      let o=JSON.parse(v);if(!formaOK(k,o))throw 0;
+      o=sinCodigo(o,k);if(k==="rp_logs"&&o)o=logsLimpios(o);
+      vals[sinCodigo(k)]=JSON.stringify(o);});
     /* esta version no sabe leer datos de una mas nueva */
     if(vals.rp_schema!=null&&JSON.parse(vals.rp_schema)>SCHEMA){
       toast("Esta copia es de una versión más nueva de la app. Actualízala en Ajustes y vuelve a restaurarla.",7000);return;}
@@ -4580,7 +4601,13 @@ function confirmFinish(){const k=curRoutine,o=cierraSesion(k,"sheet",!!finRescue
   finRescue=null;
   /* HU-65: el mismo final que el guiado. La hoja se cierra con el atras (el
      popstate solo la esconde, no repinta la rutina) y el final se pinta ya */
-  if(o.res){cierraHojaFin();doneScreen(o,k);show("guided");return;}
+  if(o.res){
+    /* desde Inicio no hay rutina debajo: con la hoja cerrada, el siguiente atras
+       saldria de la app con el final a la vista. La entrada de la hoja pasa a
+       ser la del final, y de el se vuelve a Inicio */
+    if(enInicio()){$("finov").classList.remove("show");try{history.replaceState({v:"routine",k:k},"");}catch(e){}}
+    else cierraHojaFin();
+    doneScreen(o,k);show("guided");return;}
   $("finov").classList.remove("show");history.back();}
 function discardSession(){
   /* la sesion se lee ANTES de borrarla: si no, un rescate de ayer limpiaba los vistos de hoy */
@@ -4589,7 +4616,7 @@ function discardSession(){
      empezar esta) no se toca */
   if(sessionLogKey===k){sessionLog={};sessionLogKey=null;}
   if(s&&s.key===k)clearSess();
-  const all=loadChecks();const t=(finRescue&&s&&s.date)?s.date:today();
+  const all=loadChecks(),t=s&&s.key===k?s.date:today();
   if(all[t]&&all[t][k]){delete all[t][k];jset("rp_checks",all);}
   finRescue=null;$("finov").classList.remove("show");history.back();
   if($("routine").classList.contains("active"))openRoutine(k,true);else if(enInicio())renderHome();}
@@ -5118,7 +5145,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];
   const prHTML=prs.length?`<div class="doneprs"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
-    +prs.map(p=>`<div class="r"><span>${esc(shortName(p.id))}${p.kind?`<small class="k">${esc(conComa(p.kind))}</small>`:""}</span><b>${(p.w>0)?fmtSet(p,p.id):p.reps+" reps"}</b></div>`).join("")+`</div>`:"";
+    +prs.map(p=>`<div class="r"><span>${esc(shortName(p.id))}${p.kind?`<small class="k">${esc(conComa(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
   $("guided").innerHTML=`<div class="done">${doneHero(pend?sum.exDone/sum.exTotal:1)}
     <h2>${esc(nom)}</h2>
     <p class="mut">${pend?"Guardada · "+sum.exDone+" de "+sum.exTotal+" "+plural(sum.exTotal,"ejercicio","ejercicios")
@@ -7181,8 +7208,9 @@ function nombreEj(id){const e=EX[id];return (e&&e.name)||(/^u_/.test(id)?"Ejerci
 /* los atributos de una fila que abre la ficha. El id va en data-ex y no dentro
    del onclick: en una copia restaurada puede venir cualquier texto */
 function abreFicha(id){return ' role="button" tabindex="0" aria-haspopup="dialog" data-ex="'+esc(id)+'" onclick="openFicha(this)"';}
-/* de vieja a nueva por fecha: el orden de rp_logs es el de guardado */
-function porFecha(l){return (l||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);}
+/* de vieja a nueva por fecha: el orden de rp_logs es el de guardado. Sin fecha
+   no hay dia que ensenar */
+function porFecha(l){return (Array.isArray(l)?l:[]).filter(r=>r&&FECHA.test(r.date)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);}
 function conSeries(l){return l.filter(r=>r.sets&&r.sets.length);}
 const EJ_CORTA=6;let ejTodos=false;   /* «Ver los N»; no se guarda */
 function progEjercicios(c){const l=Object.keys(c.logs).map(id=>({id:id,l:porFecha(c.logs[id])})).filter(x=>x.l.length);

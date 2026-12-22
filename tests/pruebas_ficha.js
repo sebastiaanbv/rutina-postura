@@ -168,6 +168,23 @@
       expect(txt(app.$("#planBody .mchip.on"))).toBe("Reps");
       expect(app.$$("#planov img, #ejHechos img")).toHaveLength(0);expect(app.w.__colado).toBe(undefined);await cierra(app);});
 
+    test("una copia con texto donde van repeticiones, kilos o fechas no ejecuta nada en la lista, la ficha, el calendario ni la sesión",async app=>{
+      const malo="'\"><img src=x onerror=window.__colado=1>",dia=F.fecha(2),limpio=()=>{expect(app.$$('img[src="x"]')).toHaveLength(0);expect(app.w.__colado).toBe(undefined);};
+      const con=o=>({date:dia,k:"gym_empuje",t:1,sets:[Object.assign({w:20,reps:10},o)]});
+      for(const l of [[con({reps:malo})],[con({w:0,reps:malo})],[con({w:malo})],[Object.assign(con(),{date:malo})],[Object.assign(con(),{date:"2026-10-"+malo})],
+        [Object.assign(con(),{date:malo}),Object.assign(con({w:25}),{date:malo+"9"})]]){
+        ir(app,masa({press_banca_db:l.concat([reg(1,[20,10])]),remo_maquina:l},{rp_history:[{key:"gym_empuje",name:"Empuje",iso:F.momento(2,18,0).toISOString(),day:"lunes",date:dia.split("-").reverse().join("/"),time:"18:00",sets:1,vol:1,exDone:1,exTotal:1,dur:1,ids:["press_banca_db"]}]}));limpio();
+        abre(app,"press_banca_db");app.$$("#planBody .mchip").forEach(b=>{oye(app);b.click();limpio();});await cierra(app);
+        tab(app,"history");app.w.calPick(dia);limpio();
+        app.w.openRoutine("gym_empuje");limpio();app.w.startRoutine();app.ev("stepi=Math.max(0,steps.findIndex(s=>s.id==='press_banca_db'))");app.w.renderStep();limpio();
+        app.w.openSwap("gym_empuje","press_banca_db");limpio();app.$("#swapov").classList.remove("show");
+        app.reiniciarMemoria();tab(app,"home");}
+      /* y en la sesion abierta: el final y la hoja de finalizar */
+      app.sembrar({rp_session:{v:1,key:"gym_empuje",date:F.fecha(0),startedAt:Date.now()-6e5,lastAt:Date.now(),stepi:0,src:"guided",log:{press_banca_db:[{w:0,reps:malo,t:Date.now()}]},pr:[{id:"press_banca_db",w:0,reps:malo,kind:"x"}]}});
+      app.w.openRoutine("gym_empuje");app.w.openFinish();limpio();app.w.confirmFinish();limpio();
+      await app.hasta(()=>!app.$("#finov").classList.contains("show"),3000,"que se cierre la hoja");
+      app.reiniciarMemoria();app.sembrar({});tab(app,"home");});
+
     test("la nota fija y las molestias de los últimos 28 días, solo si las hay",async app=>{
       const D=masa({press_banca_db:[reg(2,[20,10])],prensa_inclinada:[reg(2,[90,10])]},
         {rp_notes:{press_banca_db:"Banco <b>3</b>"},rp_pain:{press_banca_db:[F.fecha(60),F.fecha(9),F.fecha(2)]}});

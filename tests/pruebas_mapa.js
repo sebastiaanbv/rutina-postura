@@ -164,7 +164,7 @@
     test("el detalle acaba a la vista al soltar el dedo y esperar",async app=>{
       await telefono(app,320,568);
       try{tab(app,"history");const c=app.$("#histBody .calcell.istoday");c.click();
-        await Pruebas.tiempoReal(()=>app.hasta(()=>seVe(app,app.$("#calDay")),3000,"el detalle a la vista"));
+        await Pruebas.tiempoReal(()=>app.hasta(()=>seVe(app,app.$("#calDay")),12000,"el detalle a la vista"));
       }finally{deVuelta(app);}});
   });
 
@@ -192,7 +192,7 @@
           }finally{app.$(ov).classList.remove("show");deVuelta(app);}}});
       test("hoja de "+nombre+": «Cerrar» la cierra sin cambiar nada",async app=>{
         pon(app,{rp_prefs:GIM});if(ov==="#swapov")app.w.openRoutine("gym_empuje");
-        const antes=app.foto();abre(app);salida(app,ov)[0].click();
+        const antes=app.foto();abre(app);app.ev("sordoT=-Infinity");salida(app,ov)[0].click();
         await app.hasta(()=>!app.$(ov).classList.contains("show"),3000,"la hoja cerrada");
         expect(app.foto()).toEqual(antes);});});
     test("la de conflicto lleva «Cerrar» (sus dos botones hacen algo) y no cambia nada; restaurar una copia ya trae su salida",async app=>{

@@ -325,7 +325,7 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **Entrar no crea la sesión.** `rp_session` nace con lo primero que se registra —una serie, un visto o un temporizador—, así que abrir un ejercicio para mirarlo y salir no deja rastro ni pone la tarjeta de hoy «En curso».
 
-**La duración acaba en la última serie, no en «Finalizar»** (HU-34, `durReal`). Se suman 2 minutos para recoger; si se cierra a los 30 minutos o menos de esa serie, acaba ahora. Sin ninguna serie, manda lo último que se hizo (`lastAt`: un visto o una cuenta terminada; mirar, moverse por el guiado, corregir o quitar un visto no cuentan). Nunca es negativa ni pasa de 240 minutos, vaya como vaya el reloj del teléfono. La misma cifra sale en la hoja de finalizar, en la pantalla de fin, en el historial y en los minutos de la semana, y una sesión de otro día guarda la suya. Lo dictado al asistente todo de una vez y lo anotado en el calendario no dicen cuánto se entrenó: siguen sin duración.
+**La duración acaba en lo último que se hizo, no en «Finalizar»** (HU-34, `durReal`): la última serie, o el visto o la cuenta terminada que vinieron después (`lastAt`; mirar, moverse por el guiado, corregir o quitar un visto no cuentan). Se suman 2 minutos para recoger; si se cierra a los 30 minutos o menos, acaba ahora. Un visto a más de hora y media de la última serie es marcar por la noche lo que faltaba: manda la serie. Nunca es negativa ni pasa de 240 minutos, vaya como vaya el reloj del teléfono. La misma cifra sale en la hoja de finalizar, en la pantalla de fin, en el historial y en los minutos de la semana, y una sesión de otro día guarda la suya. Lo dictado al asistente todo de una vez y lo anotado en el calendario no dicen cuánto se entrenó: siguen sin duración.
 
 **El final avisa de lo que falta.** Si al acabar el último paso queda algún ejercicio **sin series ni visto** —por haber empezado a mitad de la lista, por ejemplo—, el guiado no cierra: sale «Te faltan N ejercicios», la lista de cuáles con su dosis y dos botones. **Hacerlos ahora** (el primario) va al primer paso del primero que falta y, al acabar cada uno, salta al siguiente que falte sin volver a pasar por lo hecho. **Terminar así** guarda igual que siempre y la pantalla final dice «Guardada · X de Y ejercicios», con el anillo parado en lo hecho. «Completada» queda para cuando no falta nada; sin pendientes, el final es el de siempre. Salir del aviso sin elegir (con su «Salir» o con el atrás del sistema) deja la sesión abierta, y «Continuar» lleva a lo que falta, no al último paso, que ya está hecho.
 
@@ -722,8 +722,30 @@ la semana (salud) salían mal por los dos lados.
   - **La tarjeta sustituye a «En curso»**, no se suma. «Seguir entrenando» lleva a donde iba
     «Continuar», y la hoja abierta desde Inicio dice «Ahora no», porque al cerrarla se vuelve a
     Inicio y no al entreno.
-  - Con series con hora, lo hecho después solo con vistos o con temporizador no alarga la duración si
-    se cierra tarde: manda la última serie. Editar la duración a mano queda fuera.
+  - **Los vistos de después también son entreno** (`HUECO_MS`, 90 min). Quien acaba con estiramientos
+    marcados con un visto no terminó en la última serie; quien marca a las once de la noche lo que se
+    le olvidó, sí. Hora y media separa los dos casos sin preguntar. Editar la duración a mano queda fuera.
+  - **Finalizar desde Inicio deja Inicio debajo.** La entrada de la hoja en el historial pasa a ser la
+    del final: antes, el atrás del teléfono sacaba de la app con el resumen a la vista. También en el
+    rescate al abrir.
+  - Descartar limpia los vistos del día de la sesión, no los de hoy, aunque se descarte pasada la
+    medianoche con la hoja ya abierta.
+
+**Una copia manipulada no puede ejecutar nada** (`importData`). Con cada campo guardado, uno a uno, con código
+dentro, 27 de 223 lo ejecutaban al pintarse: repeticiones, fechas, series y dosis van sin `esc()` en muchas
+pantallas, porque la app solo escribe números. En vez de escapar cada sitio, y confiar en no olvidar el
+próximo, se limpia la única puerta por la que entran datos de fuera.
+  - **`sinCodigo`** quita ``< > " ' ` & \`` de todo texto y de toda clave. Se libran, por su ruta exacta
+    (`TEXTO_LIBRE`), los cuatro que escribe la persona: la nota fija, el nombre y los pasos de un
+    ejercicio propio y el nombre de la rutina en el historial. Esos se pintan siempre con `esc()`, y un
+    campo de texto nuevo tiene que entrar en la lista para volver igual de una copia.
+  - **`logsLimpios`** deja fuera los registros sin fecha y las series vacías: no se podían enseñar y
+    dejaban Inicio o la ficha a medio pintar.
+  - Una copia hecha por la app entra idéntica, byte a byte.
+
+**El segundo toque no elige.** Un toque doble en un día del riel o en «Otra rutina hoy» abría la hoja y
+elegía la opción que quedaba bajo el dedo. Al abrirlas, la hoja no recibe toques durante la ventana de
+siempre (`sordo`).
 
 **Cuatro ejercicios de gimnasio no sumaban a ningún músculo.** El curl femoral sentado, la hiperextensión,
 el pullover y la extensión sobre la cabeza entraron al programa sin entrar en `MUSC`: Progreso contaba 4,5

@@ -451,7 +451,7 @@
       const d=await exportar(app);
       expect(JSON.parse(JSON.parse(d.texto).store.rp_prefs).evitar).toEqual([id]);
       /* en un telefono sin el dato; abrir y cerrar otra hoja no lo trae */
-      const sin=app.leer("rp_prefs");delete sin.evitar;localStorage.setItem("rp_prefs",JSON.stringify(sin));app.w.openPlan(0);
+      const sin=app.leer("rp_prefs");delete sin.evitar;localStorage.setItem("rp_prefs",JSON.stringify(sin));app.w.openPlan(0);app.ev("sordoT=-Infinity");
       expect("evitar" in app.leer("rp_prefs")).toBe(false);
       app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"que se cierre la hoja");
       const recarga=app.cargo();importar(app,d.texto);

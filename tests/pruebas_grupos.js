@@ -36,7 +36,7 @@
       app.w.openPlan(2);
       expect(deHoja(app)).toEqual(delPlan(app,["Casa","Postura"]));
       /* y elegir una de ellas la pone en ese dia, como siempre */
-      app.$$("#planBody .planopt").find(o=>txt(o)===R(app).salud_fuerza_b.name).click();await cierra(app);
+      app.ev("sordoT=-Infinity");app.$$("#planBody .planopt").find(o=>txt(o)===R(app).salud_fuerza_b.name).click();await cierra(app);
       expect(app.leer("rp_plan")[2]).toBe("salud_fuerza_b");});
     test("«Ver todas las rutinas» muestra los cuatro grupos y vuelve, en Inicio y en la hoja del plan, sin escribir nada",async app=>{
       inicio(app,con(F.madre(),["Casa","Postura"]));const f=app.foto();
@@ -49,7 +49,7 @@
       expect(app.activa()).toBe("routine");tab(app,"home");
       expect(deInicio(app)).toEqual(nombres(app,TODOS));
       boton(app,"#routines","Ver solo las que uso").click();expect(deInicio(app)).toEqual(nombres(app,["Casa","Postura"]));
-      app.w.openPlan(2);boton(app,"#planBody","Ver todas las rutinas").click();
+      app.w.openPlan(2);app.ev("sordoT=-Infinity");boton(app,"#planBody","Ver todas las rutinas").click();
       expect(hoja(app)).toBe(true);expect(deHoja(app)).toEqual(delPlan(app,TODOS));
       expect(app.$("#planBody").contains(app.doc.activeElement)).toBe(true);
       app.w.closePlan();await cierra(app);
@@ -85,7 +85,7 @@
       const D=planHoy(app,con(F.dueno(),["Postura"]),"gym_tiron");inicio(app,D);
       expect(deInicio(app)).toEqual(nombres(app,["Postura"]));
       expect(card(app)).toContain(R(app).gym_tiron.name);
-      app.w.openHoy();expect(deHoja(app)).toContain(R(app).gym_tiron.name);app.w.closePlan();await cierra(app);
+      app.w.openHoy();app.ev("sordoT=-Infinity");expect(deHoja(app)).toContain(R(app).gym_tiron.name);app.w.closePlan();await cierra(app);
       expect(app.$$("#weekBox .day, .week .day").length).toBeGreaterThan(6);
       boton(app,"#todayCard","Empezar").click();
       expect(app.activa()).toBe("guided");expect(app.ev("curRoutine")).toBe("gym_tiron");app.reiniciarMemoria();});
@@ -122,7 +122,7 @@
     test("si ya se hizo todo lo que se ve, «Otra rutina hoy» no es un callejón: deja ver las demás",async app=>{
       const D=con({rp_history:[],rp_bw:[]},["Cuello y rostro"],{goal:"salud"});
       D.rp_history.push(F.conHoy(F.madre(),{hecha:["cuello_rostro","Cuello y rostro"]}).rp_history[0]);inicio(app,D);
-      app.w.openHoy();expect(deHoja(app)).toEqual([]);
+      app.w.openHoy();app.ev("sordoT=-Infinity");expect(deHoja(app)).toEqual([]);
       boton(app,"#planBody","Ver todas las rutinas").click();
       expect(deHoja(app)).toEqual(nombres(app,TODOS).filter(n=>n!==R(app).cuello_rostro.name));
       app.$$("#planBody .planopt")[0].click();await cierra(app);

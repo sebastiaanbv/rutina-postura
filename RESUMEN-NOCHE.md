@@ -21,8 +21,9 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **Recordatorios que dicen qué toca**, y solo los días de entreno sin hacer. Los que ya estaban activados siguen a diario hasta cambiarlo en Ajustes.
 - **La semana pasada, resumida.** Una tarjeta en Inicio con lo hecho y una frase para la semana nueva. Se quita con la X.
 - **La ficha de cada ejercicio**, desde Progreso: su curva, su mejor marca y las últimas sesiones, sin tener que entrenarlo para verla.
-- **La duración es la real.** Acaba en la última serie, no cuando se pulsa «Finalizar» horas después. Si una sesión quedó abierta, Inicio ofrece guardarla.
+- **La duración es la real.** Acaba en lo último que se hizo, no cuando se pulsa «Finalizar» horas después. Si una sesión quedó abierta, Inicio ofrece guardarla.
 - **Arreglo en Progreso.** Cuatro ejercicios de gimnasio no sumaban a ningún músculo. Ahora sí, y las barras de isquios, espalda, tríceps y glúteo suben, también las de semanas pasadas.
+- **Copias más seguras.** Un archivo de copia alterado por otra persona podía ejecutar código en la app. Ahora se limpia al restaurarlo; tus copias entran igual que siempre.
 
 **Por qué:** la app sabía registrar un entreno, pero la semana había que llevarla de memoria.
 
