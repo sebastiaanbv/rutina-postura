@@ -234,6 +234,10 @@
       expect(txt(app.$("#setBody"))).toContain("Versión instalada: "+app.ev("VERSION"));
       app.w.__respuestaConfirm=false;const n=app.w.__dialogos.length;app.w.wipe();
       expect(JSON.stringify(app.w.__dialogos.slice(n))).not.toMatch(/dispositivo|[Ee]xporta/);});
+    test("ningún nombre global se declara dos veces: la segunda función pisaría a la primera sin avisar",async()=>{
+      const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"");
+      const n=[...s.matchAll(/^(?:async )?(?:function\*?|const|let|var|class) +([\w$]+)/gm)].map(m=>m[1]);
+      expect(n.length).toBeGreaterThan(500);expect(n.filter((x,i)=>n.indexOf(x)!==i)).toEqual([]);});
     test("en Ajustes, elegir una opción no pierde el foco, y el aviso del descanso no promete vibrar",app=>{
       tab(app,"settings");const b=()=>app.$$("#setBody button").filter(x=>/^setSonidoPref/.test(x.getAttribute("onclick")||""));
       expect(b().length).toBe(3);

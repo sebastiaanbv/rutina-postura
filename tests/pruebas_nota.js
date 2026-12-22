@@ -140,18 +140,18 @@
   escenario("Nota de hoy · la próxima vez (HU-33)",F.dueno,()=>{
     test("sale junto a «La última vez», con su texto tal cual",app=>{
       abre(app,conLogs(PB,[rec(9,[{w:38,reps:10}],{note:"de otro día"}),rec(3,[{w:40,reps:10},{w:40,reps:9}],{note:"asiento en 4"})]));
-      expect(ultimaVez(app)).toBe("La última vez: 40 kg × 10, 40 kg × 9 · «asiento en 4»");
+      expect(ultimaVez(app)).toBe("La última vez: 40 kg c/u × 10, 40 kg c/u × 9 · «asiento en 4»");
       const X='<b>x</b> & "y"';
       abre(app,conLogs(PB,[rec(3,[{w:40,reps:10}],{note:X})]));
-      expect(ultimaVez(app)).toBe("La última vez: 40 kg × 10 · "+guion(X));
+      expect(ultimaVez(app)).toBe("La última vez: 40 kg c/u × 10 · "+guion(X));
       expect(app.$("#guided .last .nh").children.length).toBe(0);
       app.reiniciarMemoria();});
     test("la de una vez hecha solo con visto también sale, con su fecha",app=>{
       abre(app,conLogs(PB,[rec(5,[{w:40,reps:10}],{note:"asiento en 4"}),rec(2,[],{checked:true,note:"con prisa"})]));
-      expect(ultimaVez(app)).toBe("La última vez: 40 kg × 10 · «asiento en 4» · el "+app.w.diaFicha(F.fecha(2))+", sin series: «con prisa»");
+      expect(ultimaVez(app)).toBe("La última vez: 40 kg c/u × 10 · «asiento en 4» · el "+app.w.diaFicha(F.fecha(2))+", sin series: «con prisa»");
       /* y si despues hubo una con series, la del visto ya no es la ultima */
       abre(app,conLogs(PB,[rec(5,[],{checked:true,note:"con prisa"}),rec(2,[{w:40,reps:10}])]));
-      expect(ultimaVez(app)).toBe("La última vez: 40 kg × 10");
+      expect(ultimaVez(app)).toBe("La última vez: 40 kg c/u × 10");
       app.reiniciarMemoria();});
     test("en lo que se hace por tiempo o sin registrar, la nota sale sola; sin nota, nada",app=>{
       const l=app.w.effList(K),EX=app.ev("EX"),tiempo=l.find(id=>EX[id].type==="cardio"||EX[id].type.indexOf("hold")===0),
@@ -182,7 +182,7 @@
         app.$('.nav .tab[data-v="home"]').click();app.reiniciarMemoria();});});
     test("una nota con otra forma en el historial no se pinta ni rompe nada",app=>{
       [{a:1},7,["x"],null,"   ",true].forEach(n=>{abre(app,conLogs(PB,[rec(3,[{w:40,reps:10}],{note:n})]));
-        expect(ultimaVez(app)).toBe("La última vez: 40 kg × 10");
+        expect(ultimaVez(app)).toBe("La última vez: 40 kg c/u × 10");
         expect(!!notaFila(enCalendario(app,F.fecha(3),PB)||app.$("#histBody"))).toBe(false);});
       app.reiniciarMemoria();});
   });

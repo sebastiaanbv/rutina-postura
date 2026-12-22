@@ -259,7 +259,7 @@
       let st=app.w.sessStats(K);expect([st.exDone,st.exTotal,st.sets]).toEqual([2,l.length,3]);
       expect(app.w.pendientes(K)).not.toContain(PB);
       app.w.openFinish();const fin=app.texto("#finov .finlist");
-      expect(fin).toContain("30 kg × 8 · 30 kg × 7");expect(fin).toContain("40 kg × 12");
+      expect(fin).toContain("30 kg c/u × 8 · 30 kg c/u × 7");expect(fin).toContain("40 kg × 12");
       app.$("#finov").classList.remove("show");
       app.w.finish();
       const de=id=>app.leer("rp_logs")[id].filter(r=>r.date===HOY).map(r=>[r.k,r.sets.map(x=>x.w+"x"+x.reps)]);
