@@ -6,7 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v42 · Tu semana, sola | en revisión | Inicio · Tu semana · Ajustes → Recordatorios · Progreso → Tus ejercicios |
+| v42 · Tu semana, sola | publicada | Inicio · Tu semana · Ajustes → Recordatorios · Progreso → Tus ejercicios |
 | v41 · Lo que no haces y el botón fijo | publicada | «Cómo se hace» → «No volver a proponer» · Ajustes · Modo guiado |
 | v40 · El gimnasio real | publicada | Modo guiado, debajo de «Registrar serie» |
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |

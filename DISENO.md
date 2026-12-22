@@ -358,7 +358,7 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **Entrar no crea la sesión.** `rp_session` nace con lo primero que se registra —una serie, un visto o un temporizador—, así que abrir un ejercicio para mirarlo y salir no deja rastro ni pone la tarjeta de hoy «En curso».
 
-**La duración acaba en lo último que se hizo, no en «Finalizar»** (HU-34, `durReal`): la última serie, o el visto o la cuenta terminada que vinieron después (`lastAt`; mirar, moverse por el guiado, corregir o quitar un visto no cuentan). Se suman 2 minutos para recoger; si se cierra a los 30 minutos o menos, acaba ahora. Un visto a más de hora y media de la última serie es marcar por la noche lo que faltaba: manda la serie. Nunca es negativa ni pasa de 240 minutos, vaya como vaya el reloj del teléfono. La misma cifra sale en la hoja de finalizar, en la pantalla de fin, en el historial y en los minutos de la semana, y una sesión de otro día guarda la suya. Lo dictado al asistente todo de una vez y lo anotado en el calendario no dicen cuánto se entrenó: siguen sin duración.
+**La duración acaba en lo último que se hizo, no en «Finalizar»** (HU-34, `durReal`): la última serie, o el visto o la cuenta terminada que vinieron después (`lastAt`; mirar, moverse por el guiado, corregir o quitar un visto no cuentan). Se suman 2 minutos para recoger; si se cierra a los 30 minutos o menos, acaba ahora. Un visto a más de hora y media de la última serie es marcar por la noche lo que faltaba: manda la serie. Hecha en dos ratos, el parón de más de hora y media no cuenta (`rp_session.pausas`, opcional: se apunta al hacer lo siguiente). Nunca es negativa ni pasa de 240 minutos, vaya como vaya el reloj del teléfono. La misma cifra sale en la hoja de finalizar, en la pantalla de fin, en el historial y en los minutos de la semana, y una sesión de otro día guarda la suya. Lo dictado al asistente todo de una vez y lo anotado en el calendario no dicen cuánto se entrenó: siguen sin duración.
 
 **El final avisa de lo que falta.** Si al acabar el último paso queda algún ejercicio **sin series ni visto** —por haber empezado a mitad de la lista, por ejemplo—, el guiado no cierra: sale «Te faltan N ejercicios», la lista de cuáles con su dosis y dos botones. **Hacerlos ahora** (el primario) va al primer paso del primero que falta y, al acabar cada uno, salta al siguiente que falte sin volver a pasar por lo hecho. **Terminar así** guarda igual que siempre y la pantalla final dice «Guardada · X de Y ejercicios», con el anillo parado en lo hecho. «Completada» queda para cuando no falta nada; sin pendientes, el final es el de siempre. Salir del aviso sin elegir (con su «Salir» o con el atrás del sistema) deja la sesión abierta, y «Continuar» lleva a lo que falta, no al último paso, que ya está hecho.
 
@@ -812,7 +812,11 @@ próximo, se limpia la única puerta por la que entran datos de fuera.
     ejercicio propio y el nombre de la rutina en el historial. Esos se pintan siempre con `esc()`, y un
     campo de texto nuevo tiene que entrar en la lista para volver igual de una copia.
   - **`logsLimpios`** deja fuera los registros sin fecha y las series vacías: no se podían enseñar y
-    dejaban Inicio o la ficha a medio pintar.
+    dejaban Inicio o la ficha a medio pintar. Los elementos nulos de una lista tampoco entran,
+    salvo en `rp_plan`, donde el nulo es un día sin rutina y quitarlo correría los demás.
+  - **Quitar signos no basta donde el valor va sin comillas** dentro de un `onclick`: solo pasaba con el `mid` de
+    una rutina añadida a mano, y ahora se convierte a número. La clave también se limpia antes de mirar su
+    forma: «rp_lo<gs» entraba como `rp_logs` sin pasar por nada.
   - Una copia hecha por la app entra idéntica, byte a byte.
 
 **El segundo toque no elige.** Un toque doble en un día del riel o en «Otra rutina hoy» abría la hoja y
@@ -829,6 +833,9 @@ recorre el programa: un ejercicio de carga nuevo que no sume, falla.
 **A 320 px con la letra al 200 %, la barra de abajo y el título del Calendario ensanchaban la página**, y
 el de la tarjeta de hoy se salía de ella. Las pestañas se reparten el ancho y parten la palabra si no cabe;
 los títulos bajan a `--t-xl`.
+
+Publicar v42: `VERSION` pasa a «v42 · tu semana, sola» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
 
 ### Cerrado en v41
 
