@@ -329,7 +329,7 @@
         const m=s.match(VETADO);expect(m?a+": …"+s.slice(Math.max(0,m.index-60),m.index+40)+"…":"").toBe("");}});
     test("en pantalla, tampoco, en ninguna pestaña, rutina, guiado ni hoja",app=>{
       const mal=[],mira=que=>{const t=app.doc.body.innerText;const m=t.match(VETADO);if(m)mal.push(que+": "+m[0]);};
-      ["home","history","progress","settings"].forEach(v=>{tab(app,v);mira(v);});
+      ["home","history","progress","settings"].forEach(v=>{tab(app,v);if(v==="progress")["ejercicios","cuerpo","resumen"].forEach(q=>{app.progreso(q).querySelectorAll("details").forEach(d=>{d.open=true;});mira(v+", "+q);});else mira(v);});
       app.w.openPlan(0);mira("plan");app.$("#planov").classList.remove("show");
       app.w.openRoutine("gym_tiron");mira("rutina");app.w.startRoutine("jalon_pecho");mira("guiado");
       app.ev("stepi=steps.length-1");expect(app.w.nextStepLabel()).toBe("Última serie");

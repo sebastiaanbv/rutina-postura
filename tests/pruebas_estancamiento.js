@@ -12,6 +12,8 @@
   const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
   const oye=app=>app.ev("sordoT=-Infinity");
   const boton=(app,raiz,t)=>app.$$(raiz+" button").find(b=>txt(b)===t);
+  /* «Ver más» de «Qué hacer ahora»: ahi va la descarga (HU-81) */
+  const abreMas=app=>{const m=app.$("#ahoraMas");if(m)m.open=true;};
   const tab=(app,v)=>{oye(app);app.$('.nav .tab[data-v="'+v+'"]').click();oye(app);};
   /* una sesion de hace n dias: series [kg, reps] */
   const reg=(n,...s)=>({date:f(n),k:K,t:Date.parse(f(n)+"T17:00:00Z"),sets:s.map(x=>({w:x[0],reps:x[1]}))});
@@ -195,7 +197,7 @@
 
     test("desde el radar: siete días, la tarjeta de hoy lo dice y Deshacer la quita",app=>dia(app,0,()=>{
       pon(app,D());tab(app,"home");expect(txt(app.$("#todayCard"))).not.toContain("descarga");
-      tab(app,"progress");const antes=app.foto();toca(app,"Semana de descarga");
+      tab(app,"progress");abreMas(app);const antes=app.foto();toca(app,"Semana de descarga");
       expect(app.leer("rp_deload")).toEqual({from:f(0),to:f(-6),hist:[]});
       /* el segundo toque de uno doble cae en el boton de terminarla: no se recibe */
       const b=app.$(".view.active .bdesc");expect(txt(b)).toBe("Terminar la descarga");
@@ -267,7 +269,7 @@
     test("a 320 px con la letra al 200 % el botón cabe y no hay desplazamiento a lo ancho",app=>dia(app,0,async()=>{
       pon(app,D());const fr=app.frame,w=fr.style.width;
       try{fr.style.width="320px";app.doc.documentElement.style.fontSize="200%";
-        for(const v of ["progress","settings"]){if(v==="settings")app.ajuste("descarga");else tab(app,v);await app.espera(50);const r=app.$(".view.active .bdesc").getBoundingClientRect();
+        for(const v of ["progress","settings"]){if(v==="settings")app.ajuste("descarga");else{tab(app,v);abreMas(app);}await app.espera(50);const r=app.$(".view.active .bdesc").getBoundingClientRect();
           expect(r.left>=0&&r.right<=app.w.innerWidth+.5).toBe(true);
           expect(app.doc.documentElement.scrollWidth<=app.w.innerWidth).toBe(true);}
       }finally{fr.style.width=w;app.doc.documentElement.style.fontSize="";}}));
@@ -326,11 +328,11 @@
     test("un registro raro no rompe ninguna pantalla ni cuenta como descarga",async app=>{
       for(const d of [{from:"x",to:null},{hist:"no"},{hist:[null,3,{from:"<b>x</b>",to:"9999"}]},{from:F.fecha(-2),to:"<b>x</b>",hist:{}}]){
         await app.arrancar(Object.assign(F.dueno(),{rp_deload:d}));
-        ["history","progress","settings","home"].forEach(v=>{tab(app,v);expect(app.activa()).toBe(v);
+        ["history","progress","settings","home"].forEach(v=>{tab(app,v);if(v==="progress")app.progresoEntero();expect(app.activa()).toBe(v);
           expect(app.$$("#"+v+" b").some(x=>x.textContent==="x")).toBe(false);});
         expect(app.w.descargaViva()).toBe(null);expect(app.w.dose(K,PB)).toEqual(app.w.dose(K,PB,true));}});
     test("con datos de v35, sin rp_deload: mirar no la crea y los lectores usan los mismos registros",async app=>{
-      await app.arrancar(F.dueno());["history","progress","settings","home"].forEach(v=>tab(app,v));
+      await app.arrancar(F.dueno());["history","progress","settings","home"].forEach(v=>{tab(app,v);if(v==="progress")app.progresoEntero();});
       expect(localStorage.getItem("rp_deload")).toBe(null);
       const L=app.w.loadLogs();expect(app.w.sinDescarga(L)===L).toBe(true);
       expect(app.w.fueraDescarga(L[PB])===L[PB]).toBe(true);});
@@ -338,21 +340,25 @@
 
   /* ==== HU-45 · las salidas de cada fila de «Estancado» ==== */
   const KP="gym_pierna",EP="extension_cuadriceps",RB="remo_banda";
-  const fila=(app,id)=>app.$$("#progBody .prrow").find(x=>x.dataset.ex===id&&x.closest(".chartcard").querySelector(".callout"));
+  /* cada uno en «Qué hacer ahora» (HU-81), a la vista o en «Ver más» */
+  const fila=(app,id)=>app.$$("#pgAhora .prrow").find(x=>x.dataset.ex===id);
   /* lo que hay entre esta fila y la siguiente: lo elegido y los botones */
-  const bajo=(app,id)=>{const o=[];let e=fila(app,id).nextElementSibling;while(e&&!e.classList.contains("prrow")&&(e.classList.contains("salida")||e.classList.contains("salidas"))){o.push(e);e=e.nextElementSibling;}return o;};
+  const bajo=(app,id)=>{const o=[];let e=fila(app,id).nextElementSibling;while(e&&!e.classList.contains("prrow")){if(e.classList.contains("salida")||e.classList.contains("salidas"))o.push(e);e=e.nextElementSibling;}return o;};
   const dicho=(app,id)=>bajo(app,id).filter(e=>e.classList.contains("salida")).map(txt).join("");
   const botones=(app,id)=>[].concat(...bajo(app,id).map(e=>Array.from(e.querySelectorAll("button"))));
   const nombres=(app,id)=>botones(app,id).map(txt);
+  /* el nombre entero, el que se oye, dice cuanto dura y de cual es */
+  const dichos=(app,id)=>botones(app,id).map(b=>b.getAttribute("aria-label"));
   const elige=(app,id,t)=>{const b=botones(app,id).find(x=>txt(x)===t);expect([id,t,!!b]).toEqual([id,t,true]);b.click();};
   const deshaz=app=>{oye(app);app.$("#toast .tact").click();oye(app);};
-  const TRES=["Bajar 10 %","Una serie más (3 semanas)","Cambiar"];
+  const TRES=["Bajar 10 %","Una serie más","Cambiar"];
   const prog=(app,D)=>{pon(app,D);tab(app,"home");tab(app,"progress");};
 
   escenario("Radar · bajar un 10 % (HU-45)",F.vacio,()=>{
     test("guarda el peso y la fecha, y la siguiente sugerencia lo usa una sola vez",app=>dia(app,0,async()=>{
       prog(app,masa({[PB]:est}));const antes=app.w.suggestLoad(PB,K);expect(antes.w).toBe(50);
-      expect(nombres(app,PB)).toEqual(TRES);elige(app,PB,"Bajar 10 %");
+      expect(nombres(app,PB)).toEqual(TRES);const N=app.ev("EX")[PB].name;
+      expect(dichos(app,PB)).toEqual(["Bajar 10 %: "+N,"Una serie más (3 semanas): "+N,"Cambiar: "+N]);elige(app,PB,"Bajar 10 %");
       const r=app.leer("rp_reset");expect(Object.keys(r)).toEqual([PB]);
       expect([r[PB].accion,r[PB].w,r[PB].date]).toEqual(["bajar",45,f(0)]);
       const s=app.w.suggestLoad(PB,K),min=app.w.repRange(PB)[0];
@@ -536,6 +542,6 @@
     test("con datos de v35, mirar no escribe nada y cada fila del radar ofrece sus salidas",async app=>{
       await app.arrancar(F.dueno());const antes=app.foto();["progress","settings","home","progress"].forEach(v=>tab(app,v));
       expect(app.foto()).toEqual(antes);expect(localStorage.getItem("rp_reset")).toBe(null);
-      const st=app.w.stalled();expect(st.length).toBeGreaterThan(0);st.slice(0,4).forEach(x=>{expect(dicho(app,x.id)).toBe("");expect(nombres(app,x.id)).toContain("Una serie más (3 semanas)");});});
+      const st=app.w.stalled();expect(st.length).toBeGreaterThan(0);st.forEach(x=>{expect(dicho(app,x.id)).toBe("");expect(nombres(app,x.id)).toContain("Una serie más");});});
   });
 })();

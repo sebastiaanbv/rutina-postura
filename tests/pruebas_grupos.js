@@ -99,7 +99,7 @@
       const D=F.aMedias(),k=D.rp_session.key,g=grupo(app,k),otros=TODOS.filter(x=>x!==g);
       const mira=()=>{app.ev("calY=null;calM=null;calSel=null");tab(app,"home");const c=card(app);tab(app,"history");
         const dias=app.w.loadHist().map(h=>h.date.split("/").reverse().join("-")).slice(0,3).map(d=>{app.w.calPick(d);return app.texto("#histBody");});
-        tab(app,"progress");return [c,dias,app.$("#progBody").innerHTML];};
+        tab(app,"progress");return [c,dias,app.progresoEntero().innerHTML];};
       inicio(app,D);const antes=mira(),f=app.foto();
       /* los mismos datos, no otros generados: llevan la hora de cuando se crean */
       inicio(app,con(JSON.parse(JSON.stringify(D)),otros));
