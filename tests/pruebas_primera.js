@@ -300,7 +300,10 @@
         await app.arrancar(v35);
         expect(puesta(app)).toBe(false);
         expect(app.$(".app").inert).toBe(false);
-        expect(app.claves().filter(k=>dato(k)==null&&k!=="rp_schema"&&k!=="rp_weekgoal")).toEqual([]);
+        /* y lo que no se puede leer, apartado letra por letra (HU-60) */
+        const mal=nombre==="claves dañadas"?["rp_corrupto_rp_prefs"]:[];
+        expect(app.claves().filter(k=>dato(k)==null&&k!=="rp_schema"&&k!=="rp_weekgoal")).toEqual(mal);
+        mal.forEach(k=>expect(app.leer(k)).toBe(crudo.rp_prefs));
         expect(localStorage.getItem("rp_prefs")).toBe(dato("rp_prefs"));
         const p=v35.rp_prefs||{};
         expect(app.w.goalPref()).toBe(p.goal==="salud"?"salud":"masa");
