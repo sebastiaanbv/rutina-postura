@@ -73,7 +73,7 @@
     const h={},rel=reloj(),net=red(),cs=almacen(net);
     const self={addEventListener:(t,f)=>{h[t]=f;},skipWaiting:()=>Promise.resolve(),clients:{claim:()=>Promise.resolve()},registration:{installing:null,waiting:null}};
     /* devuelve tambien su ASSETS, para no copiar la lista aqui */
-    const dentro=new Function("self","caches","fetch","location","setTimeout","clearTimeout",fuente+"\n;return {assets:ASSETS};")
+    const dentro=new Function("self","caches","fetch","location","setTimeout","clearTimeout",fuente+"\n;return {assets:ASSETS,figuras:FIGURAS};")
       (self,cs,net.fetch,{origin:ORIGEN,href:SW},rel.setTimeout,rel.clearTimeout);
     net.modo=d=>d.ok(new Response("v35 "+new URL(d.url).pathname));
     const corre=async q=>{const esp=[];h[q]({waitUntil:p=>{esp.push(p);}});await Promise.all(esp);};
@@ -94,7 +94,7 @@
         Promise.resolve(p).then(r=>{ev.r=r;ev.listo=true;},e=>{ev.err=e;ev.listo=true;});};
       ev.waitUntil=p=>{if(!vivo)throw fuera("waitUntil");ev.esperas.push(Promise.resolve(p));};
       h.fetch(ev);vivo=false;return ev;}
-    return {rel:rel,net:net,cs:cs,pedir:pedir,assets:dentro.assets,alInstalar:alInstalar,reg:self.registration,activar:()=>corre("activate")};}
+    return {rel:rel,net:net,cs:cs,pedir:pedir,assets:dentro.assets,figuras:dentro.figuras,alInstalar:alInstalar,reg:self.registration,activar:()=>corre("activate")};}
   /* lo que recibe el navegador; para lo que NO debe haber llegado se mira ev.listo */
   const llega=ev=>Pruebas.hasta(()=>ev.listo,2000,"la respuesta del service worker");
   const texto=async ev=>{await llega(ev);return ev.r?ev.r.text():null;};
@@ -169,6 +169,33 @@
       }finally{ctl.enqueue(enc.encode("entera"));ctl.close();}
       await fin(ev);
       expect(await s.cs.lee("./")).toBe("v36 entera");});
+
+    /* HU-94: la pagina de una version nueva y su codigo, app-<version>.js, van juntos */
+    const PAG='<!doctype html><script src="app-v50.js"></script>',COD="app-v50.js",responde=(s,codigo)=>{s.net.modo=d=>d.url===dir(COD)?codigo(d):d.ok(new Response(PAG));};
+
+    test("una página con su código aparte llega y se guarda con él, y sin red salen los dos",async()=>{
+      const s=await montar();responde(s,d=>d.ok(new Response("codigo 50")));
+      const ev=s.pedir("./");expect(await texto(ev)).toBe(PAG);await fin(ev);
+      expect([await s.cs.lee("./"),await s.cs.lee(COD)]).toEqual([PAG,"codigo 50"]);expect(s.net.de(COD).req.cache).toBe("reload");
+      const n=s.net.pedidas.length;await fin(s.pedir("./"));expect(s.net.pedidas.slice(n).filter(d=>d.url===dir(COD))).toHaveLength(0);
+      s.net.modo=d=>d.no(new TypeError("Failed to fetch"));
+      const a=s.pedir("./"),b=s.pedir(COD,"no-cors");expect([await texto(a),await texto(b)]).toEqual([PAG,"codigo 50"]);await fin(a);await fin(b);});
+
+    test("si el código no llega (se cae la red, 404 o 500), sale la copia de antes, y la página nueva no se guarda sola",async()=>{
+      for(const falla of [d=>d.no(new TypeError("Failed to fetch")),d=>d.ok(new Response("",{status:404})),d=>d.ok(new Response("",{status:500}))]){
+        const s=await montar();responde(s,falla);const ev=s.pedir("./");
+        expect(await texto(ev)).toBe("v35 /rutina/");await fin(ev);expect([await s.cs.lee("./"),await s.cs.lee(COD)]).toEqual(["v35 /rutina/",null]);}});
+
+    test("si el código tarda más que el plazo, sale la copia; al terminar, se guardan los dos para la próxima",async()=>{
+      const s=await montar();let suelta=null;responde(s,d=>{suelta=()=>d.ok(new Response("codigo 50"));});
+      const ev=s.pedir("./");await Pruebas.hasta(()=>!!suelta,2000,"que se pida el código");expect(ev.listo).toBe(false);await s.rel.avanzar(3000);
+      expect(await texto(ev)).toBe("v35 /rutina/");expect(await s.cs.lee("./")).toBe("v35 /rutina/");
+      suelta();await fin(ev);expect([await s.cs.lee("./"),await s.cs.lee(COD)]).toEqual([PAG,"codigo 50"]);});
+
+    test("con el teléfono lleno, el código que no cabe no impide abrir la versión nueva, pero su página no se guarda sin él",async()=>{
+      const s=await montar();responde(s,d=>d.ok(new Response("codigo 50")));
+      for(const k of await s.cs.keys()){const c=await s.cs.open(k),put=c.put;c.put=(q,r)=>dir(q)===dir(COD)?Promise.reject(new DOMException("lleno","QuotaExceededError")):put(q,r);}
+      const ev=s.pedir("./");expect(await texto(ev)).toBe(PAG);await fin(ev);expect([await s.cs.lee("./"),await s.cs.lee(COD)]).toEqual(["v35 /rutina/",null]);});
 
     test("red caída: la copia sale en el acto, sin esperar el plazo",async()=>{
       /* el reloj de mentira no avanza: si llega, no vino del plazo */
@@ -246,40 +273,46 @@
       expect(await texto(ev2)).toBe("{}");});
 
     test("figuras e iconos siguen saliendo de la caché sin tocar la red, y lo de fuera no se toca",async()=>{
-      const s=await montar(),ev=s.pedir("figuras.js","no-cors"),ev2=s.pedir("icon-192-v25.png","no-cors");
-      expect(await texto(ev)).toBe("v35 /rutina/figuras.js");
+      const s=await montar();await (await s.cs.open(s.figuras)).put("figs/dip.js",new Response("v35 /rutina/figs/dip.js"));
+      const ev=s.pedir("figs/dip.js","no-cors"),ev2=s.pedir("icon-192-v25.png","no-cors");
+      expect(await texto(ev)).toBe("v35 /rutina/figs/dip.js");
       expect(await texto(ev2)).toBe("v35 /rutina/icon-192-v25.png");
       expect(s.net.pedidas).toHaveLength(0);
       expect(s.rel.plazos()).toHaveLength(0);
       expect(s.pedir("https://www.youtube.com/embed/x","navigate").respondio).toBe(false);});
 
     /* «Buscar actualización» vacia las caches y, si sw.js no cambio, no hay
-       install que las llene: solo se volvia a guardar ./ (y figuras.js al
-       pedirla la app). El manifest y los iconos se quedaban sin copia y la
+       install que las llene: solo se volvia a guardar ./ (y las figuras al
+       pedirlas la app). El manifest y los iconos se quedaban sin copia y la
        siguiente apertura sin red los echaba en falta. Aqui, con la cache
        vacia del todo (y la app pidiendo sus figuras al worker): lo que pasa
        en la primera visita o si el navegador desaloja la cache */
     const modoDe=a=>a==="./"||a==="index.html"?"navigate":a.endsWith(".webmanifest")?"cors":"no-cors";
+    test("todo guion propio que carga la página está en ASSETS: sin conexión no puede faltar el cuerpo ni la biblioteca",async()=>{
+      const s=await montar({sinCopia:true}),h=await (await fetch("../index.html",{cache:"no-store"})).text(),l=[...h.matchAll(/\.src="([\w-]+\.js)"/g)].map(x=>x[1]);
+      expect(l).toContain("anatomia.js");expect(l).toContain("biblioteca.js");expect(l.filter(x=>s.assets.indexOf(x)<0)).toEqual([]);});
     test("con la caché vacía, la primera apertura con red vuelve a guardar todo ASSETS, y la siguiente sin red lo tiene",async()=>{
       const s=await montar({sinCopia:true});
       expect(s.assets).toContain("manifest.webmanifest");expect(s.assets).toContain("icon-192-v25.png");
       s.net.modo=d=>d.ok(new Response("v36 "+new URL(d.url).pathname));
       const ev=s.pedir("./");
       expect(await texto(ev)).toBe("v36 /rutina/");await fin(ev);
-      /* la app pide sus figuras al cargar */
-      const evf=s.pedir("figuras.js","no-cors");
-      expect(await texto(evf)).toBe("v36 /rutina/figuras.js");await fin(evf);
+      /* la app pide la figura de lo que se ve */
+      const evf=s.pedir("figs/dip.js","no-cors"),todo=s.assets.concat(["figs/dip.js"]);
+      expect(await texto(evf)).toBe("v36 /rutina/figs/dip.js");await fin(evf);
       const faltan=[];
-      for(const a of s.assets.concat(["figuras.js"]))if(await s.cs.lee(a)==null)faltan.push(a);
+      for(const a of todo)if(await s.cs.lee(a)==null)faltan.push(a);
       expect(faltan).toEqual([]);
-      /* cada cosa una sola vez: ni la app ni las figuras se piden dos veces */
+      /* la figura, en su caja: la de la version se borra con la siguiente */
+      expect(await (await s.cs.open(s.figuras)).match("figs/dip.js")).toBeTruthy();
+      /* cada cosa una sola vez: ni la app ni la figura se piden dos veces */
       const veces={};s.net.pedidas.forEach(d=>{veces[d.url]=(veces[d.url]||0)+1;});
       expect(Object.keys(veces).filter(u=>veces[u]>1)).toEqual([]);
-      expect(Object.keys(veces).sort()).toEqual(s.assets.concat(["figuras.js"]).map(dir).sort());
+      expect(Object.keys(veces).sort()).toEqual(todo.map(dir).sort());
       /* la siguiente apertura, sin red */
       s.net.modo=d=>d.no(new TypeError("Failed to fetch"));
       const ev2=s.pedir("./");expect(await texto(ev2)).toBe("v36 /rutina/");await fin(ev2);
-      for(const a of s.assets.concat(["figuras.js"])){
+      for(const a of todo){
         const e=s.pedir(a,modoDe(a));
         expect([a,await texto(e)]).toEqual([a,"v36 "+new URL(dir(a)).pathname]);}});
 
@@ -303,7 +336,7 @@
        to fetch»; el navegador tiene que recibir un error de red limpio */
     test("sin copia y sin red, un icono o las figuras reciben un error de red limpio",async()=>{
       const s=await montar({sinCopia:true});s.net.modo=d=>d.no(new TypeError("Failed to fetch"));
-      for(const a of ["icon-192-v25.png","figuras.js","favicon.ico"]){
+      for(const a of ["icon-192-v25.png","figs/dip.js","favicon.ico"]){
         const ev=s.pedir(a,"no-cors");await llega(ev);
         expect([a,ev.err]).toEqual([a,null]);
         expect([a,ev.r&&ev.r.type]).toEqual([a,"error"]);
@@ -311,11 +344,10 @@
 
     /* HU-60: GitHub Pages da por bueno cada archivo 10 minutos. Recien publicada
        una version, la instalacion guardaba en la caja nueva el index.html de
-       antes. figuras.js no cambia nunca: esa si puede salir de la cache HTTP */
+       antes */
     test("instalar, completar la caché y pedir la app o el manifest no se fían de la caché HTTP",async()=>{
       const s=await montar(),con=d=>d.init.cache||d.req.cache;
       s.assets.forEach(a=>expect([a,(s.alInstalar.find(d=>d.url===dir(a))||{}).cache]).toEqual([a,"reload"]));
-      expect(s.alInstalar.find(d=>d.url===dir("figuras.js")).cache).toBe("default");
       for(const a of ["index.html","manifest.webmanifest"]){
         const ev=s.pedir(a,"cors"),d=s.net.ultima();
         expect([a,d.init.cache]).toEqual([a,"no-cache"]);
@@ -337,27 +369,30 @@
     test("si la caja de la versión nueva no está entera, la vieja se queda y la app abre sin red; al completarse, se va",async()=>{
       const s=await montar(),mia=(await s.cs.keys())[0],vieja=await s.cs.open("mi-rutina-v1"),sin=d=>d.no(new TypeError("Failed to fetch"));
       for(const a of s.assets.concat("figuras.js"))await vieja.put(a,new Response("v34 "+a));
-      await s.cs.delete(mia);await s.activar();
+      await (await s.cs.open(s.figuras)).put("figs/dip.js",new Response("figura"));await s.cs.delete(mia);await s.activar();
       expect(await s.cs.keys()).toContain("mi-rutina-v1");
       s.net.modo=sin;const ev=s.pedir("./");expect(await texto(ev)).toBe("v34 ./");await fin(ev);
       expect(await s.cs.keys()).toContain("mi-rutina-v1");
-      /* con red se completa la nueva, con las figuras que ya habia, y sobra la vieja */
+      /* con red se completa la nueva y sobra la vieja (con los 2 MB de figuras.js de
+         hasta v47); las figuras que ya habia siguen, sin bajarlas */
       s.net.modo=d=>d.ok(new Response("v35 "+new URL(d.url).pathname));s.net.pedidas.length=0;
       await fin(s.pedir("./"));await fin(s.pedir("./"));
-      expect(await s.cs.keys()).toEqual([mia]);expect(await s.cs.lee("figuras.js")).toBe("v34 figuras.js");
-      expect(s.net.pedidas.map(d=>d.url)).not.toContain(dir("figuras.js"));
+      expect((await s.cs.keys()).sort()).toEqual([s.figuras,mia].sort());expect(await s.cs.lee("figuras.js")).toBe(null);
+      s.net.pedidas.length=0;const ef=s.pedir("figs/dip.js","no-cors");expect(await texto(ef)).toBe("figura");await fin(ef);
+      expect(s.net.pedidas).toHaveLength(0);
       s.net.modo=sin;const e2=s.pedir("./");expect(await texto(e2)).toBe("v35 /rutina/");await fin(e2);});
     test("mientras se instala otra versión no se quita ninguna caja, tampoco la suya",async()=>{
       const s=await montar(),mia=(await s.cs.keys())[0],pon=async k=>(await s.cs.open(k)).put("x",new Response("x"));
       await pon("mi-rutina-v1");await pon("mi-rutina-v99");s.net.modo=d=>d.ok(new Response("v35 "+new URL(d.url).pathname));
       for(const q of ["installing","waiting"]){s.reg[q]={};await fin(s.pedir("./"));expect([q,(await s.cs.keys()).length]).toEqual([q,3]);s.reg[q]=null;}
       await fin(s.pedir("./"));expect(await s.cs.keys()).toEqual([mia]);});
-    test("si solo la caja vieja tiene las figuras, no se va hasta que pasan a la nueva",async()=>{
-      const s=await montar(),mia=(await s.cs.keys())[0];await (await s.cs.open(mia)).delete("figuras.js");
-      await (await s.cs.open("mi-rutina-v1")).put("figuras.js",new Response("v34 figuras.js"));
-      await s.activar();expect(await s.cs.keys()).toContain("mi-rutina-v1");
+    test("las figuras guardadas no se van con la caja vieja, esté la nueva entera o a medias; las de una numeración anterior, sí",async()=>{
+      const s=await montar(),mia=(await s.cs.keys())[0],pon=async(k,a)=>(await s.cs.open(k)).put(a,new Response(k+" "+a));
+      await pon(s.figuras,"figs/dip.js");await pon("mi-rutina-v1","index.html");await pon("figuras-mi-rutina-0","figs/dip.js");
+      await (await s.cs.open(mia)).delete("favicon.ico");await s.activar();
+      expect((await s.cs.keys()).sort()).toEqual(["figuras-mi-rutina-0",s.figuras,"mi-rutina-v1",mia].sort());
       s.net.modo=d=>d.ok(new Response("v35 "+new URL(d.url).pathname));await fin(s.pedir("./"));
-      expect(await s.cs.keys()).toEqual([mia]);expect(await s.cs.lee("figuras.js")).toBe("v34 figuras.js");});
+      expect((await s.cs.keys()).sort()).toEqual([s.figuras,mia].sort());expect(await s.cs.lee("figs/dip.js")).toBe(s.figuras+" figs/dip.js");});
     test("con dos cajas, la copia que sale es la de esta versión",async()=>{
       const s=await montar(),mia=(await s.cs.keys())[0],guardado={};
       for(const a of s.assets)guardado[a]=await s.cs.lee(a);
@@ -368,7 +403,7 @@
       const ev=s.pedir("./");expect(await texto(ev)).toBe("v35 /rutina/");await fin(ev);
       const ic=s.pedir("favicon.ico","no-cors");expect(await texto(ic)).toBe("v35 /rutina/favicon.ico");});
 
-    /* HU-06a: el SDK del asistente va como figuras.js, fuera de ASSETS (si su
+    /* HU-06a: el SDK del asistente va fuera de ASSETS (si su
        descarga fallara en install, el worker no se instalaria) y guardado en
        su primera descarga buena; despues sale de la cache, tambien sin red */
     test("el SDK del asistente (vendor/) no está en ASSETS, se guarda en su primera descarga buena y luego sale sin red",async()=>{
@@ -394,7 +429,7 @@
       try{const s=await montar({sinCopia:true});
         s.cs.open=async()=>({put:async()=>{throw new DOMException("lleno","QuotaExceededError");}});
         s.net.modo=d=>d.ok(new Response("v36 figuras"));
-        const ev=s.pedir("figuras.js","no-cors");
+        const ev=s.pedir("figs/dip.js","no-cors");
         expect(await texto(ev)).toBe("v36 figuras");await fin(ev);
         /* el aviso de promesa sin capturar llega en una tarea aparte */
         await new Promise(r=>setTimeout(r,50));}

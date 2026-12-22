@@ -319,33 +319,77 @@
       expect(Object.keys(c)).toHaveLength(14);pinta().forEach((h,i)=>expect([i,h===con[i]]).toEqual([i,true]));});
   });
 
-  /* ---- HU04-04: Inicio no espera a figuras.js ---- */
-  escenario("Robustez · las figuras llegan después de Inicio",F.dueno,()=>{
-    test("se piden con Inicio ya pintado, no en el marcado, y llegan",async app=>{
-      const html=await (await fetch("../index.html")).text();expect(/<script[^>]*src=.figuras/.test(html)).toBe(false);
-      /* el arranque, y no otra funcion que tambien pinte Inicio */
-      const ini=html.split("applyTheme(loadTheme());renderHome();");expect(ini).toHaveLength(2);
-      expect(ini.map(t=>t.split('s.src="figuras.js"').length-1)).toEqual([0,1]);
-      const s=app.$('script[src="figuras.js"]');expect(s.async).toBe(true);expect(typeof app.w.FIGS).toBe("object");
-      /* al llegar, repinta lo que ya se veia con el mapa */
-      expect(s.onload===app.w.figurasListas).toBe(true);});
-    test("la rutina, el paso y la ficha abiertos antes de que lleguen acaban igual que siempre, y lo escrito no se toca",app=>{
-      app.sembrar(F.dueno);app.reiniciarMemoria();const w=app.w,FIG=w.FIGS;
-      const lugares=[["la lista","#routine",()=>w.openRoutine(K)],["el paso","#guided",()=>{w.openRoutine(K);w.startRoutine(PB);}],
-        ["la ficha","#planBody",()=>{w.renderState({v:"progress"});app.progreso("ejercicios");w.openFicha(app.$$("#ejHechos .prrow").find(x=>app.ev("FIGSLUG")[x.dataset.ex]),K);}]];
-      /* mzN: el id del recorte de cada mapa, un contador */
-      lugares.forEach(([donde,sel,abre])=>{const dib=()=>app.$$(sel+" .diag,"+sel+" .gdiag,"+sel+" .gver").map(x=>x.outerHTML.replace(/mz\d+/g,"mz"));
-        abre();const con=dib();expect([donde,con.length>0,/figmov/.test(con.join())]).toEqual([donde,true,true]);
-        if(donde==="la ficha")w.closePlan();
-        try{w.FIGS=undefined;abre();expect([donde,/figmov/.test(dib().join())]).toEqual([donde,false]);}finally{w.FIGS=FIG;}
-        const campo=app.doc.createElement("input");campo.value="a medias";app.$(sel).appendChild(campo);
-        w.figurasListas();expect(dib()).toEqual(con);
-        expect(app.$(sel).lastElementChild===campo).toBe(true);expect(campo.value).toBe("a medias");campo.remove();
-        if(donde==="la ficha")w.closePlan();});
-      app.reiniciarMemoria();});
-    test("sin figuras en pantalla no hace nada, y sin el archivo se queda el mapa",app=>{
-      app.w.renderState({v:"home"});const h=app.$("#home").innerHTML;app.w.figurasListas();expect(app.$("#home").innerHTML===h).toBe(true);
-      const FIG=app.w.FIGS;try{app.w.FIGS=undefined;app.w.openRoutine(K);app.w.figurasListas();
-        expect(app.$$("#routine .diag svg").length).toBe(app.$$("#routine .diag").length);}finally{app.w.FIGS=FIG;}});
+  /* ---- HU04-04 y HU-85: cada figura se pide cuando se va a ver ---- */
+  escenario("Robustez · las figuras llegan una a una",F.dueno,()=>{
+    /* la peticion, en manos de la prueba: guiones son los <script> pedidos. Un
+       404 de verdad contaria como fallo de la app */
+    const aMano=(app,fn)=>{const h=app.doc.head,guiones=[],w=app.w,FIG=w.FIGS;
+      h.appendChild=x=>{if(x.tagName==="SCRIPT"){guiones.push(x);return x;}return Node.prototype.appendChild.call(h,x);};
+      const olvida=()=>app.ev("[figPide,figTarde].forEach(o=>Object.keys(o).forEach(k=>delete o[k]))");
+      w.FIGS={};olvida();
+      const slug=g=>/^figs\/(.+)\.js$/.exec(g.getAttribute("src"))[1];
+      return Promise.resolve(fn({guiones:guiones,slugs:()=>guiones.map(slug),
+        llega:g=>{w.FIGS[slug(g)]=FIG[slug(g)];g.onload();},falla:g=>g.onerror()}))
+        .finally(()=>{delete h.appendChild;w.FIGS=FIG;olvida();app.reiniciarMemoria();});};
+    const lugares=app=>[["la lista","#routine",()=>app.w.openRoutine(K)],["el paso","#guided",()=>{app.w.openRoutine(K);app.w.startRoutine(PB);}],
+      ["la ficha","#planBody",()=>{app.w.renderState({v:"progress"});app.progreso("ejercicios");app.w.openFicha(app.$$("#ejHechos .prrow").find(x=>app.w.figuraDe(x.dataset.ex)),K);}]];
+    const todos=(app,sel)=>app.$$(sel+" .diag,"+sel+" .gdiag,"+sel+" .gver");
+    /* mzN: el id del recorte de cada mapa, un contador */
+    const dibujos=(app,sel)=>todos(app,sel).map(x=>x.outerHTML.replace(/mz\d+/g,"mz"));
+    const pedidas=app=>[...new Set(app.w.performance.getEntriesByType("resource").map(e=>(/figs\/(.+)\.js/.exec(e.name)||[])[1]).filter(Boolean))].sort();
+
+    test("Inicio no pide ninguna; abrir la rutina pide las suyas y solo esas, y salen al llegar",async app=>{
+      expect(pedidas(app)).toEqual([]);expect(app.$$('script[src^="figs"]')).toHaveLength(0);
+      app.w.openRoutine(K);
+      const ids=app.$$("#routine .ex").map(e=>e.dataset.ex),con=ids.filter(id=>app.w.figuraDe(id));
+      expect(con.length).toBeGreaterThan(5);
+      await app.hasta(()=>app.$$("#routine .diag .figmov").length===con.length,8000,"las figuras de la rutina");
+      expect(pedidas(app)).toEqual([...new Set(con.map(app.w.figuraDe))].sort());
+      /* ya cargadas, no hay hueco que esperar */
+      app.w.openRoutine(K);expect(app.$$("#routine .fighueco")).toHaveLength(0);});
+    test("mientras llegan queda su hueco, sin el mapa ni saltos de tamaño; al llegar acaban igual que siempre y lo escrito no se toca",async app=>{
+      const caja=sel=>todos(app,sel).map(x=>{const r=x.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round).join();});
+      for(const [donde,sel,abre] of lugares(app)){
+        abre();await Promise.all(todos(app,sel).map(x=>app.w.figuraDe(x.dataset.ex||x.closest(".ex").dataset.ex)).filter(Boolean).map(s=>app.w.figuraLista(s)));
+        app.quieto();const con=dibujos(app,sel),cajas=caja(sel);
+        expect([donde,/figmov/.test(con.join())]).toEqual([donde,true]);if(donde==="la ficha")app.w.closePlan();
+        await aMano(app,m=>{abre();app.quieto();
+          expect([donde,m.guiones.length>0]).toEqual([donde,true]);
+          app.$$(sel+" .fighueco").forEach(h=>expect(h.innerHTML).toBe(""));
+          app.$$(sel+" .gdiag.espera>*").forEach(x=>expect(app.w.getComputedStyle(x).visibility).toBe("hidden"));
+          expect([donde,app.$$(sel+" .fighueco,"+sel+" .gdiag.espera").length>0,caja(sel)]).toEqual([donde,true,cajas]);
+          const campo=app.doc.createElement("input");campo.value="a medias";app.$(sel).appendChild(campo);
+          m.guiones.slice().forEach(m.llega);expect(dibujos(app,sel)).toEqual(con);
+          expect(app.$(sel).lastElementChild===campo).toBe(true);expect(campo.value).toBe("a medias");campo.remove();
+          if(donde==="la ficha")app.w.closePlan();});}});
+    test("si una no llega sale el mapa, sin pedirla en cada pintado, y al rato se vuelve a intentar",app=>aMano(app,async m=>{
+      const enMapa=()=>expect(app.$$("#routine .diag svg.mapa")).toHaveLength(app.$$("#routine .diag").length);
+      app.w.openRoutine(K);const n=m.guiones.length;m.guiones.slice().forEach(m.falla);enMapa();
+      app.w.openRoutine(K);expect(m.guiones).toHaveLength(n);enMapa();
+      await app.espera(app.ev("FIG_MS")+50);
+      /* se vuelve a pedir con el mapa puesto: no parpadea. Y si llega, sale */
+      app.w.openRoutine(K);expect(m.guiones).toHaveLength(2*n);enMapa();
+      m.guiones.slice(n).forEach(m.llega);expect(new Set(m.slugs()).size).toBe(n);
+      expect(app.$$("#routine .diag .figmov").length).toBe(app.$$("#routine .ex").filter(e=>app.w.figuraDe(e.dataset.ex)).length);}));
+    test("con la red atascada sale el mapa a los pocos segundos, y la figura si acaba llegando",app=>aMano(app,async m=>{
+      app.w.openRoutine(K);app.w.startRoutine(PB);app.w.openMas("como");
+      const paso=()=>app.$("#guided .gver"),ficha=()=>app.$("#masBody .gdiag");
+      expect([paso().textContent.trim(),!!paso().querySelector("svg.mapa,.figmov"),ficha().className]).toEqual(["Cómo se hace",false,"gdiag solomapa espera"]);
+      await app.espera(app.ev("FIG_MS")+50);
+      expect(ficha().className).toBe("gdiag solomapa");expect([paso(),ficha()].map(g=>!!g.querySelector("svg.mapa"))).toEqual([true,true]);
+      m.guiones.slice().forEach(m.llega);expect([paso(),ficha()].map(g=>!!g.querySelector(".figmov"))).toEqual([true,true]);app.w.cierraHoja("masov");}));
+    test("al service worker se le piden las de las rutinas de fábrica y las de los ejercicios propios",async app=>{
+      const w=app.w,D=F.dueno(),msj=[];D.rp_custom={u_a:{name:"El mío",type:"reps",fig:"goblet-squat"},u_b:{name:"Borrado",del:true,fig:"kettlebell-swing"},
+        u_c:{name:"Otro",fig:"landmine-press"},u_d:{name:"Raro",fig:"../sw"}};
+      app.sembrar(D);w.mergeCustom();
+      /* el de verdad esta en el prototipo: quitar el doble lo deja como estaba */
+      Object.defineProperty(w.navigator,"serviceWorker",{configurable:true,value:{ready:Promise.resolve({active:{postMessage:m=>msj.push(m)}})}});
+      try{w.figurasSinRed();await app.espera(20);}finally{delete w.navigator.serviceWorker;}
+      expect(msj).toHaveLength(1);expect(msj[0].tipo).toBe("figuras");const l=msj[0].lista;
+      const R=app.ev("ROUTINES"),FS=app.ev("FIGSLUG");
+      Object.keys(R).forEach(k=>R[k].list.concat(R[k].extras||[],...Object.values(R[k].swaps||{})).forEach(id=>{if(FS[id])expect([id,l.indexOf(FS[id])>=0]).toEqual([id,true]);}));
+      expect(l).toContain("goblet-squat");expect(l).toContain("landmine-press");expect(l.indexOf("kettlebell-swing")).toBe(-1);
+      expect(l.every(s=>/^[a-z][a-z0-9-]*$/.test(s))).toBe(true);expect(new Set(l).size).toBe(l.length);
+      app.ev("['u_a','u_b','u_c','u_d'].forEach(id=>{delete EX[id];delete ZONAS[id];})");app.sembrar(F.dueno);});
   });
 })();

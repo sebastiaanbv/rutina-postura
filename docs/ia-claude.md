@@ -354,7 +354,7 @@ la sección 8.4 (`APIConnectionError` y `APIUserAbortError` heredan de `APIError
   trampa que DISENO §13 describe para la tipografía). Además, quien no usa el asistente no tiene por
   qué descargarlo.
 - En su lugar, `sw.js` lo guarda en la caché **la primera vez que se descarga bien**, igual que ya
-  hace con `figuras.js`. Como el nombre lleva la versión, no hace falta subir `CACHE`.
+  hace con las figuras. Como el nombre lleva la versión, no hace falta subir `CACHE`.
 - Las llamadas a `api.anthropic.com` son de otro origen y `sw.js` ya las deja pasar sin cachear.
 - Los botones del asistente solo aparecen si hay clave, consentimiento vigente, tope disponible y
   `navigator.onLine`. La app escucha `online` y `offline` para mostrarlos u ocultarlos.

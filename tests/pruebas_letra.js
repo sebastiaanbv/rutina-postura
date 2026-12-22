@@ -38,6 +38,10 @@
      Cualquier otro texto tiene que verse entero. */
   const RECORTE_ADREDE=".day .tag,.ovhead .t";
 
+  /* Filas que el diseño desliza de lado (los aparatos de «Agregar ejercicio», HU-88): lo que
+     sobresale no esta perdido si la fila esta entera en la pantalla y su recorrido llega a ello */
+  const DESLIZA_ADREDE="#addEq .filtros";
+
   /* Revisa el texto de una raiz y devuelve los problemas, legibles:
      - cortado: un texto que una caja con overflow oculto no deja ver entero;
      - se sale: un texto que pasa del borde de su tarjeta, boton o pastilla;
@@ -48,6 +52,8 @@
      - no cabe: el valor o el texto de ayuda de un campo, recortado. */
   function revisar(app,raiz){
     const doc=app.doc,w=app.w,vw=doc.documentElement.clientWidth,out=[];
+    const seDesliza=el=>{const f=el.parentElement.closest(DESLIZA_ADREDE);if(!f||!/auto|scroll/.test(w.getComputedStyle(f).overflowX))return false;
+      const r=f.getBoundingClientRect(),q=el.getBoundingClientRect(),x=q.left-r.left+f.scrollLeft;return r.left>=-1&&r.right<=vw+1&&x>=-1&&x+q.width<=f.scrollWidth+1;};
     const nombre=el=>{let s=el.tagName.toLowerCase();if(el.id)s+="#"+el.id;
       if(el.classList&&el.classList.length)s+="."+[...el.classList].join(".");return s;};
     const plegado=el=>{const d=el.closest("details");return !!(d&&!d.open&&!el.closest("summary"))&&raiz.contains(d);};
@@ -79,7 +85,7 @@
           if(corta)q={left:Math.max(q.left,L),right:Math.min(q.right,R),top:Math.max(q.top,T),bottom:Math.min(q.bottom,B)};
         }
         if(q.right-q.left<=.5||q.bottom-q.top<=.5)return;
-        if(q.left<-1||q.right>vw+1)out.push("fuera de pantalla: «"+txt+"» ("+nombre(el)+")");
+        if((q.left<-1||q.right>vw+1)&&!seDesliza(el))out.push("fuera de pantalla: «"+txt+"» ("+nombre(el)+")");
         trozos.push({q:q,h:q0.bottom-q0.top,n:n,el:el,capa:capa,txt:txt});});
     }
     /* cajas visibles: ni fuera de la pantalla ni fuera de su contenedor */
@@ -88,7 +94,7 @@
       if(!(a instanceof w.HTMLElement)||!a.getClientRects().length||plegado(a))return;
       const c=w.getComputedStyle(a);if(c.visibility==="hidden"||!superficie(c))return;
       const b=a.getBoundingClientRect();
-      if(b.width>0&&(b.left<-1||b.right>vw+1))out.push("fuera de pantalla: "+nombre(a));
+      if(b.width>0&&(b.left<-1||b.right>vw+1)&&!seDesliza(a))out.push("fuera de pantalla: "+nombre(a));
       const pa=a.parentElement;
       if(pa&&(c.position==="static"||c.position==="relative")&&c.float==="none"){
         const pc=w.getComputedStyle(pa),pb=pa.getBoundingClientRect();

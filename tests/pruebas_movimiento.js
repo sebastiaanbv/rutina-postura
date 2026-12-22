@@ -321,8 +321,8 @@
             const r=f.getBoundingClientRect(),en=app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);expect(!!en&&f.contains(en)).toBe(true);
             pasa();expect(desliza(app).length).toBeGreaterThan(1);await llega(app,pasa);});
           expect(restos(app)).toEqual([]);};
-        await va(f=>f.querySelector(".exadd").click());expect(app.leer("rp_extras")[K]).toContain(id);
-        await va(f=>[...f.querySelectorAll(".chip")].filter(c=>/Quitar/.test(c.textContent))[0].click());expect(app.leer("rp_extras")[K]).not.toContain(id);
+        await va(f=>f.querySelector(".exadd").click());expect(app.w.puestosFijos(K).some(x=>x.id===id)).toBe(true);
+        await va(f=>[...f.querySelectorAll(".chip")].filter(c=>/Quitar/.test(c.textContent))[0].click());expect(app.w.puestosFijos(K).some(x=>x.id===id)).toBe(false);
       }finally{fin(app);}});
     test("la siguiente se lleva a la vista solo si no lo estaba, con un único desplazamiento y sin quedar bajo el botón fijo",async app=>{
       try{for(const [ancho,letra] of [["400px",""],["320px","130%"]]){app.frame.style.width=ancho;app.doc.documentElement.style.fontSize=letra;

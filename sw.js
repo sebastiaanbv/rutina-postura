@@ -1,69 +1,68 @@
-const CACHE = "mi-rutina-v36";
-/* La app es index.html y nada mas, salvo figuras.js: los 201 fotogramas de las
-   ilustraciones. Va aparte a proposito. index.html es codigo y cambia en cada
-   version, asi que va network-first; figuras.js son datos que no cambian nunca,
-   asi que va cache-first y se descarga UNA vez (1,96 MB, 0,62 comprimido).
-   Si algun dia se tocan las figuras hay que CAMBIARLES EL NOMBRE (figuras-2.js,
-   aqui y en index.html): subir CACHE ya no basta, porque install reutiliza el
-   figuras.js que haya en cualquier cache. */
-const ASSETS = ["./", "index.html", "anatomia.js",
+const CACHE = "mi-rutina-v37";
+/* Las figuras de los ejercicios (figs/, HU-85) son datos que no cambian: una por
+   archivo, primero la copia, y en una caja suya que no depende de la version. Asi
+   una actualizacion no las vuelve a bajar, y jubila no la borra. Si algun dia se
+   rehacen, sube el numero: la caja anterior se va con la version vieja. */
+const FIGURAS = "figuras-mi-rutina-1";
+/* index.html es codigo y va red primero. anatomia.js (el cuerpo) y biblioteca.js (los
+   ejercicios para agregar, HU-85) se guardan al instalar y cambian con la version */
+const ASSETS = ["./", "index.html", "anatomia.js", "biblioteca.js",
   "manifest.webmanifest", "icon-192-v25.png", "icon-512-v25.png",
   "icon-maskable-512-v25.png", "icon-mono-512-v25.png",
   "apple-touch-icon-v25.png", "favicon.ico"];
 
-/* figuras.js va APARTE de ASSETS y con su propio catch, no por capricho:
-   `addAll` es atomico, asi que si la descarga de sus 2 MB falla --una red mala
-   basta-- se rechaza la promesa entera, el service worker no se instala y la
-   app pierde el modo sin conexion completo. Asi, en el peor caso solo se queda
-   sin figuras hasta la siguiente visita.
-   Y si ya esta en alguna cache (la de la version anterior, o esta misma si
-   CACHE no cambio), se copia en vez de pedirla otra vez: un sw.js nuevo no
-   vuelve a mover 2 MB por la red del telefono. */
-function figuras(c) {
-  return caches.match("figuras.js")
-    .then(r => r ? c.put("figuras.js", r) : c.add("figuras.js"))
-    .catch(() => {});
-}
 /* sin la cache HTTP: GitHub Pages da por bueno cada archivo 10 minutos, y
    recien publicada una version se guardaba aqui el index.html de antes */
 const nueva = a => new Request(new URL(a, location.href).href, { cache: "reload" });
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(ASSETS.map(nueva)).then(() => figuras(c)))
+      .then(c => c.addAll(ASSETS.map(nueva)))
       .then(() => self.skipWaiting())
   );
 });
 /* primero la caja de esta version: mientras quede una vieja, caches.match
    devolveria la suya */
 const busca = req => caches.open(CACHE).then(c => c.match(req)).catch(() => {}).then(r => r || caches.match(req));
-/* Las cajas viejas se van solo cuando la de esta version esta entera (y con las
-   figuras, si alguna las tiene). Hasta v46 el boton "Buscar actualizacion" las
-   vaciaba todas, tambien la que se estaba instalando, y al activarse se borraba
-   la ultima que quedaba: el telefono se quedaba sin ninguna copia y sin red la
-   app no abria. Solo las de esta app: en github.io el origen lo comparten todos
-   los repos del usuario. Con otra version instalandose no se toca ninguna: la
-   suya aun no esta entera, y ya jubilara ella */
+/* Las cajas viejas se van solo cuando la de esta version esta entera. Hasta v46
+   el boton "Buscar actualizacion" las vaciaba todas, tambien la que se estaba
+   instalando, y al activarse se borraba la ultima que quedaba: el telefono se
+   quedaba sin ninguna copia y sin red la app no abria. Solo las de esta app: en
+   github.io el origen lo comparten todos los repos del usuario. Con otra version
+   instalandose no se toca ninguna: la suya aun no esta entera, y ya jubilara ella */
 function jubila(c) {
   const r = self.registration;
   if (r.installing || r.waiting) return;
   return Promise.all(ASSETS.map(a => c.match(a)))
-    .then(l => l.every(Boolean) && c.match("figuras.js").then(f => f || caches.match("figuras.js").then(o => !o)))
-    .then(si => si && caches.keys().then(ks =>
-      Promise.all(ks.filter(k => k.startsWith("mi-rutina-") && k !== CACHE).map(k => caches.delete(k)))));
+    .then(l => l.every(Boolean) && caches.keys().then(ks =>
+      Promise.all(ks.filter(k => /^(figuras-)?mi-rutina-/.test(k) && k !== CACHE && k !== FIGURAS).map(k => caches.delete(k)))));
 }
 /* Cada apertura mira que la caja siga entera y trae solo lo que falte, cada uno
    por su lado: lo que no llega se intenta en la siguiente. No trae lo que esta
-   misma apertura ya va a guardar. figuras.js, solo si esta en otra caja: si
-   falta del todo se guarda en su primera descarga buena (abajo), y pedirla
-   tambien aqui serian 2 MB dos veces */
+   misma apertura ya va a guardar */
 function completa(req) {
   return caches.open(CACHE).then(c => Promise.all(ASSETS.map(a => {
     if (new URL(a, location.href).href === req.url) return;
     return c.match(a).then(r => r || c.add(nueva(a))).catch(() => {});
-  }).concat(c.match("figuras.js").then(r => r || caches.match("figuras.js").then(o => o && c.put("figuras.js", o))).catch(() => {})))
-    .then(() => jubila(c))).catch(() => {});
+  })).then(() => jubila(c))).catch(() => {});
 }
+/* Las figuras que harian falta sin conexion las pide la app, ya en marcha
+   (figurasSinRed en index.html), y no install: son medio mega, y ni frenan la
+   instalacion ni la tumban si una falla. Baja las que falten, de tres en tres para
+   dejar sitio a lo que se este usando; la que no llegue se intenta en la
+   siguiente apertura. Un pedido espera al anterior: no baja nada dos veces */
+let bajando = Promise.resolve();
+function bajaFiguras(lista) {
+  const l = (Array.isArray(lista) ? lista : []).filter(s => /^[a-z][a-z0-9-]*$/.test(s)).map(s => "figs/" + s + ".js");
+  return bajando = bajando.then(() => caches.open(FIGURAS)).then(c => {
+    const sigue = () => { const a = l.shift(); return a && c.match(a).then(r => r || c.add(nueva(a))).catch(() => {}).then(sigue); };
+    return Promise.all([sigue(), sigue(), sigue()]);
+  }).catch(() => {});
+}
+self.addEventListener("message", e => {
+  const d = e.data || {};
+  if (d.tipo === "figuras") e.waitUntil(bajaFiguras(d.lista));
+});
 self.addEventListener("activate", e => {
   e.waitUntil(caches.open(CACHE).then(jubila).catch(() => {}).then(() => self.clients.claim()));
 });
@@ -74,6 +73,22 @@ self.addEventListener("activate", e => {
    copia (la primera visita, o si el navegador la desalojo) no hay nada mejor
    que ofrecer y se espera a la red, como antes. Con la red caida del todo no se espera: la copia sale en el acto. */
 const ESPERA_RED = 3000;
+/* HU-94: el codigo de la app va a pasar a su archivo, app-<version>.js, y una pagina sin
+   el suyo no abre. La de una version nueva lo pide con un nombre que aqui no esta: por eso
+   una pagina cuenta como llegada solo cuando tambien llego su codigo; si no llega, sigue
+   la copia de antes, entera. Dice si se puede guardar: cuando el codigo no cabe (telefono
+   lleno), la pagina se entrega igual, pero no se queda guardada sin el */
+async function conCodigo(r) {
+  const a = (/<script src="(app-[\w.-]+\.js)"/.exec(await r.clone().text()) || [])[1];
+  if (!a) return true;
+  const c = await caches.open(CACHE).catch(() => {});
+  if (c && await c.match(a).catch(() => {})) return true;
+  const x = await fetch(nueva(a));
+  if (!x.ok) throw new TypeError(a + ": " + x.status);
+  const cp = x.clone();
+  await x.arrayBuffer();
+  return !!c && c.put(a, cp).then(() => true, () => false);
+}
 function redPrimero(e, req) {
   /* cuenta como llegada cuando llega ENTERA, no al llegar las cabeceras: con
      senal mala tambien se atasca el cuerpo, y la app es un solo archivo que
@@ -83,10 +98,11 @@ function redPrimero(e, req) {
      cache. no-cache: que la cache HTTP (10 min en GitHub Pages) no devuelva
      la de antes. Las redirecciones, como en la navegacion: las sigue ella */
   const pide = req.mode === "navigate" ? fetch(req.url, { cache: "no-cache", redirect: req.redirect }) : fetch(req, { cache: "no-cache" });
-  const red = pide.then(r => r.ok ? r.clone().arrayBuffer().then(() => r) : r);
+  let guarda = true;
+  const red = pide.then(r => !r.ok ? r : req.mode === "navigate" ? conCodigo(r).then(g => { guarda = g; return r; }) : r.clone().arrayBuffer().then(() => r));
   /* solo se guarda una respuesta buena: un 404 o 500 de GitHub Pages no
      puede pisar la copia sana que sostiene el modo sin conexion */
-  e.waitUntil(red.then(r => { if (r.ok) { const cp = r.clone(); return caches.open(CACHE).then(c => c.put(req, cp)); } })
+  e.waitUntil(red.then(r => { if (r.ok && guarda) { const cp = r.clone(); return caches.open(CACHE).then(c => c.put(req, cp)); } })
     .catch(() => {}));
   /* una navegacion sin copia propia (?algo detras) cae primero a "./", que se
      renueva en cada apertura con buena red; "index.html" solo se escribe al
@@ -120,19 +136,19 @@ self.addEventListener("fetch", e => {
     e.respondWith(redPrimero(e, req));
     if (req.mode === "navigate") e.waitUntil(completa(req));
   } else {
-    /* si figuras.js fallo en install, se guarda en la primera descarga buena;
-       antes se bajaban 2 MB en cada visita hasta la siguiente version.
-       Lo mismo el SDK del asistente (vendor/, HU-06a), que no entra en ASSETS:
-       quien no usa el asistente no lo descarga, y si su descarga fallara en
-       install el service worker no se instalaria. Su nombre lleva la version,
-       asi que no hace falta subir CACHE.
+    /* las figuras y el SDK del asistente (vendor/, HU-06a) no entran en ASSETS:
+       cada uno se guarda en su primera descarga buena. Quien no usa el asistente
+       no lo descarga, y si algo de esto fallara en install el service worker no
+       se instalaria. El SDK lleva la version en el nombre, asi que no hace falta
+       subir CACHE.
        Sin copia y sin red, un error de red limpio: la promesa rechazada
        salia como "Uncaught (in promise) TypeError: Failed to fetch" */
     let guarda = null;
     const resp = busca(req).then(r => r || fetch(req).then(res => {
-      if (res.ok && (url.pathname.endsWith("figuras.js") || url.pathname.indexOf("/vendor/") >= 0)) {
+      const caja = url.pathname.indexOf("/figs/") >= 0 ? FIGURAS : url.pathname.indexOf("/vendor/") >= 0 ? CACHE : null;
+      if (res.ok && caja) {
         const cp = res.clone();
-        guarda = caches.open(CACHE).then(c => c.put(req, cp));
+        guarda = caches.open(caja).then(c => c.put(req, cp));
       }
       return res;
     }));

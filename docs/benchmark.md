@@ -1450,8 +1450,9 @@ el punto 5 de la comparación con apps líderes en la lista de pendientes del di
 
 **Cómo lo hacen.** RP termina siempre el mesociclo con una descarga y baja el RIR objetivo cada
 semana (*ayuda oficial*). Lo de los bloques de Hevy Trainer es **no verificado**. Aquí se propone
-bajo demanda porque Coleman et al. 2024 no encontraron más hipertrofia con una descarga programada,
-y sí algo menos de fuerza en el tren inferior.
+bajo demanda porque parar del todo una semana no dio más hipertrofia y restó algo de fuerza en el tren
+inferior (Coleman et al. 2024). Ese estudio no probó una semana suave como la de la app —mitad de series—:
+es una decisión práctica, no una conclusión suya.
 
 <details>
 <summary>Nota técnica</summary>
@@ -1700,7 +1701,7 @@ código revocable.
   medidos; los metaanálisis muestran rendimientos decrecientes, no un techo claro. Priorizar un
   músculo ya se puede con «Tu punto débil» y el control de series.
 - **Mesociclos fijos con descarga obligatoria y RIR que baja cada semana** (RP). Coleman et al. 2024
-  no encontraron más hipertrofia con una descarga programada. Marcar cada registro como descarga
+  no encontraron más hipertrofia parando del todo una semana programada. Marcar cada registro como descarga
   obligaba a tocar cinco lectores. Queda la versión bajo demanda (11.1).
 
 ### No sensato para estas dos personas
