@@ -507,7 +507,7 @@
 
   /* almacenamiento dañado: la app tiene que seguir abriendo */
   const CLAVES=["rp_bw","rp_checks","rp_custom","rp_deload","rp_doses","rp_extras","rp_history","rp_hoy","rp_inc","rp_lastexport","rp_logged","rp_logs",
-    "rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_reset","rp_session","rp_streak","rp_swaps","rp_theme","rp_weekgoal"];
+    "rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_reset","rp_rutinas","rp_session","rp_streak","rp_swaps","rp_theme","rp_weekgoal"];
   async function recorrer(app){["history","progress","settings","home"].forEach(v=>{
       app.$('.nav .tab[data-v="'+v+'"]').click();expect(app.activa()).toBe(v);});
     app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");expect(app.activa()).toBe("guided");}
@@ -523,7 +523,7 @@
       await app.arrancar(F.dueno);const antes=app.foto(),n=app.w.__dialogos.length;
       /* de una en una: FileReader va a su ritmo y el aviso dice que esa ya se leyo */
       for(const t of ['{"store":{"rp_history":"{}"}}','{"store":{"rp_plan":{},"rp_bw":[]}}','{"store":{"rp_logs":[]}}',
-        '{"store":{"rp_rem":[1]}}','{"store":{"rp_deload":[1]}}','{"store":{"rp_reset":[1]}}','{"store":{"rp_hoy":[]}}','{"store":{"rp_theme":5}}','{"store":{"rp_schema":"\\"1\\""}}',
+        '{"store":{"rp_rem":[1]}}','{"store":{"rp_deload":[1]}}','{"store":{"rp_reset":[1]}}','{"store":{"rp_rutinas":[1]}}','{"store":{"rp_hoy":[]}}','{"store":{"rp_theme":5}}','{"store":{"rp_schema":"\\"1\\""}}',
         '{"store":{"rp_schema":-1}}']){sinAviso(app);importar(app,t);
         await app.hasta(()=>app.texto("#toast").indexOf("no es una copia válida")>=0,3000,"el rechazo de "+t);
         expect(app.foto()).toEqual(antes);}
@@ -531,7 +531,7 @@
     test("claves ya guardadas con otra forma: arranca y recorre las pantallas",async app=>{
       const c={rp_history:"{}",rp_plan:"{}",rp_bw:"{}",rp_medidas:"{}",rp_logs:"[]",rp_custom:"[]",rp_extras:"[]",
         rp_swaps:"[]",rp_doses:"[]",rp_checks:"[]",rp_logged:"[]",rp_pain:"[]",rp_notes:"[]",rp_inc:"[]",rp_prefs:"[]",
-        rp_streak:"[]",rp_weekgoal:"[]",rp_rem:"[]",rp_hoy:"[]",rp_deload:"[]",rp_reset:"[]",rp_session:"[]",rp_theme:"5",rp_lastexport:"[]",rp_schema:"[]"};
+        rp_streak:"[]",rp_weekgoal:"[]",rp_rem:"[]",rp_hoy:"[]",rp_deload:"[]",rp_reset:"[]",rp_rutinas:"[]",rp_session:"[]",rp_theme:"5",rp_lastexport:"[]",rp_schema:"[]"};
       await app.arrancar({__crudo:c});
       expect(app.$$("#routines .rcard").length).toBe(9);await recorrer(app);
       /* leer con otra forma no reescribe nada: la copia lo exportaria tal cual */
@@ -570,6 +570,8 @@
     ["medidas con fecha numérica",{rp_medidas:[5,{date:ms,brazo:36},{brazo:37}]},w=>w.loadMed(),[{date:a,brazo:36}]],
     ["segundos de los sostenes",{rp_holds:{equilibrio_unipodal:[null,5,{date:ms,sec:20,ok:true},{sec:9}],plancha:{a:1}}},w=>[w.holdsDe("equilibrio_unipodal"),w.holdsDe("plancha")],[[{date:a,sec:20,ok:true}],[]]],
     ["los agregados",{rp_extras:{gym_empuje:{a:1},gym_pierna:"x",gym_tiron:["curl_concentrado"]}},w=>w.loadExtras(),{gym_tiron:["curl_concentrado"]}],
+    ["las rutinas propias",{rp_rutinas:{v:1,r:{gym_empuje:{name:{a:1},list:["press_banca_db",5,null],alt:{press_banca_db:["flexiones",7],fondos_paralelas:"x"}},gym_pierna:5,r_1:{name:"Mía",group:"Casa",list:["press_banca_db"],warm:"x",propia:true},"con espacio":{list:["press_banca_db"]}}}},
+      lee("rp_rutinas"),{v:1,r:{gym_empuje:{list:["press_banca_db"],alt:{press_banca_db:["flexiones"]}},r_1:{name:"Mía",group:"Casa",list:["press_banca_db"],propia:true}}}],
     ["las molestias",{rp_pain:{press_banca_db:{a:1},hack_squat:5,prensa_inclinada:[a]}},w=>w.loadPain(),{prensa_inclinada:[a]}],
     ["las salidas del estancamiento",{rp_reset:{press_banca_db:null,hack_squat:5,curl_barra:{accion:"serie",date:a},prensa_inclinada:{accion:"bajar",date:5}}},lee("rp_reset"),{curl_barra:{accion:"serie",date:a}}],
     ["la descarga",{rp_deload:{from:5,to:h,hist:[null,5,{from:F.fecha(60),to:F.fecha(54)},{from:"x"}]}},w=>w.descargas(),[{from:F.fecha(60),to:F.fecha(54)}]],

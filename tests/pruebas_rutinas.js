@@ -167,7 +167,7 @@
         [T,"curl_biceps_db","curl_martillo_cruzado","pec_deck",/los dos trabajan el bíceps/],
         [T,"press_banca_db","curl_martillo_cruzado","pec_deck",/^Va antes de Contractora de pecho: pide más fuerza/],
         [P,"sentadilla_bulgara","prensa_inclinada","maquina_gluteo",/los dos son para el cuádriceps, y ese pide más/],
-        [A,"equilibrio_unipodal","circulos_brazos","sentadilla_silla",/sin cansancio/],
+        [T,"equilibrio_unipodal","vuelos_posteriores_ligeros","jalon_pecho",/sin cansancio/],
         [A,"pec_puerta","flexor_cadera","respiracion_diafragmatica",/^Va al cierre/]];
       CASOS.forEach(([k,id,a,d,re])=>{const c=app.w.colocaEn(k,id);expect([k,id,c.antes,c.despues]).toEqual([k,id,a,d]);expect(c.porque).toMatch(re);
         const l=puestos(app,k);expect([l[c.i-1]||null,l[c.i]||null]).toEqual([a,d]);});});
