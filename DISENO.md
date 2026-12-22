@@ -297,9 +297,40 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 **Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite al radar solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
-Cinco secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
+Seis secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · asistente · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
+
+### Asistente
+Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
+ni huecos. Se activa en su sección de Ajustes, entre «Entrenamiento» y «Datos»: el estado en una
+línea, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
+que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
+mes con lo gastado.
+
+- **Cuándo se ve.** Sus botones solo salen con clave, permiso de la versión vigente, tope sin gastar
+  y conexión, y aparecen o desaparecen solos al irse y volver la red.
+- **Color.** Lo que dice el asistente va en el azul de información (la nota `.qwhy`: `--primary-tint`
+  con `--primary-ink`, §2) y con su rótulo. No hay color nuevo.
+- **Voz (§11).** Cada error dice qué pasó y qué hacer, nunca con el contenido del error: sin red,
+  clave que no funciona, sin saldo, demasiadas peticiones, servicio caído, rechazo, respuesta no
+  válida o cortada, tope del mes y cancelado. Lo que la persona escribió no se pierde nunca.
+- **Estados.** Apagado (falta la clave o el permiso), en pausa (tope del mes), sin conexión y listo.
+  Durante una llamada, «Pensando…» con «Cancelar». Lo que propone se confirma siempre: nada se
+  guarda sin un toque.
+- **Confianza.** Ningún texto del modelo se pinta sin `esc()`, nada sale sin el permiso y la copia
+  de seguridad no lleva nada del asistente.
+- **Dictar series (HU-06i).** «Dictar series» va bajo el título de cada rutina, donde se ven las
+  series del día. La hoja tiene tres pasos: el texto (un campo siempre editable y «Hablar» si el
+  navegador reconoce voz; si no, o si falla, el micrófono del teclado), «Pensando…» con «Cancelar» y
+  la revisión. Revisando, cada serie es una fila con su número, el ejercicio (se cambia con
+  «Cambiar», que abre la lista de lo permitido en la misma hoja: un `<select>` no cabe a 320 px con
+  la letra grande), sus cifras en campos y una × para quitarla. Lo que se marca solo como hecho (por
+  tiempo, o sin carga declarada) lo dice en la fila. Debajo, «No entendí» con lo que no pasó los
+  validadores y su motivo. Encima de todo, la nota azul con su rótulo «Sugerencia del asistente» y,
+  si el texto habla de dolor, antes que nada, la línea fija de consulta en la caja de aviso.
+  «Guardar N series», «Corregir el texto» y «Cancelar».
+
 
 ---
 
@@ -504,6 +535,134 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### Cerrado en v38
+
+El asistente con Claude, con su estudio de factibilidad en `docs/ia-claude.md`: tres historias que
+van en cadena. HU-06a pone la clave, el permiso, el modelo, el tope y la única función que llama a
+la API; HU-06b, lo que el asistente puede nombrar y los validadores; HU-06i, registrar series
+dictándolas. Sin publicar: `VERSION` sigue en v37 y `CACHE` no cambia (el SDK lleva su versión en el
+nombre del archivo).
+
+El asistente con Claude: la base (HU-06a). Es la parte que no se ve: dónde vive la clave, qué se
+acepta, cuánto se gasta y cómo se llama a la API, para que cada función del asistente solo tenga que
+pedir y validar. Cómo se ve, en §8 «Asistente».
+
+- **La clave, en el teléfono y fuera de la copia.** `ia_clave`, `ia_ajustes` (`{modelo, tope_usd,
+  consentimiento:{v, fecha}}`) e `ia_gasto` (`{mes, usd, llamadas, por_funcion}`) no empiezan por
+  `rp_`: `exportData()` no las lleva e `importData()` no las toca, tampoco al volver atrás tras un
+  error, sin cambiar ese código. «Borrar todos mis datos» sí las borra, y su confirmación lo dice.
+  Ninguna clave `rp_` nueva.
+- **El SDK oficial, en `vendor/`.** `@anthropic-ai/sdk` 1.24.0 empaquetado fuera del repo en un
+  módulo ESM (versión, huella y tamaño en `docs/ia-claude.md` §8.2), con sus licencias al lado, y
+  cargado con `import()` solo la primera vez que se usa. `sw.js` no lo mete en `ASSETS` (su fallo
+  dejaría sin instalar el service worker) y lo guarda en su primera descarga buena, como
+  `figuras.js`; su nombre lleva la versión, así que `CACHE` no sube.
+- **Una sola función llama a Claude.** `iaPedir()` comprueba clave, permiso, red y que el peor caso
+  de la llamada quepa en el tope; manda el sistema fijo, el bloque estable con `cache_control` y lo
+  que cambia al final; `output_config` con el esfuerzo explícito y `json_schema`; con Opus 5.6 y
+  Sonnet 5.6, el respaldo del servidor (`fallbacks: "default"` con la beta
+  `server-side-fallback-2026-07-01`), y con Haiku 5.5, sin él. Mira `stop_reason` antes que el
+  contenido (`refusal`, `max_tokens` y `schema_enforcement_failed`), lee el último bloque de texto y
+  cobra el `usage` aunque la respuesta se descarte. Los errores del SDK pasan, de la clase más
+  concreta a la más general, a un mensaje fijo sin su contenido. Nada se escribe en la consola.
+- **Decisión de producto:** Opus 5.6 por defecto, con Sonnet 5.6 y Haiku 5.5 en el selector y su
+  precio a la vista (los 5.6 cuestan lo mismo que los 5.5; la tabla del estudio está al día), y un
+  tope de $10 al mes. El permiso solo vale en la versión vigente (`IA_CONSENT`): si cambia lo que se
+  envía, se vuelve a pedir. No hay interruptor aparte: se apaga retirando el permiso o quitando la
+  clave. Una clave se acepta con 20 caracteres o más y sin espacios, sin exigir su prefijo, para que
+  pasar a un intermediario (la opción b del estudio) no obligue a tocar esto.
+- **Pruebas** en `tests/pruebas_asistente.js` (nuevo), escenario «Asistente · base»: apagado de
+  fábrica; disponible solo con las cuatro condiciones (permiso de otra versión, tope gastado o a 0,
+  gasto de otro mes, sin red); la clave solo en `ia_clave` y a la vista solo sus 4 últimos
+  caracteres; «Probar clave» por `models.list`, sin gasto, también con la clave revocada; quitarla;
+  el permiso con versión y fecha, y retirarlo; el modelo por defecto, los precios y la elección; el
+  tope con coma decimal; el contador con y sin caché, por función y por mes; exportar, importar
+  (también cuando la restauración falla a mitad) y borrar; `iaPedir` con cada modelo, cada
+  `stop_reason`, un bloque de respaldo antes del texto, cada error y el tope; el estado al irse y
+  volver la red; el SDK de verdad, cargado en el arnés con un `fetch` de mentira, para ver la petición
+  que sale; y que ningún archivo del repositorio tenga algo con forma de clave. En «la app sin
+  asistente funciona igual», recorrer y entrenar no crea claves `ia_` ni pide el SDK. En
+  `pruebas_sw.js`, el SDK fuera de `ASSETS`, guardado en su primera descarga buena y servido sin
+  red. El preludio veta `api.anthropic.com` y `vendor/anthropic-sdk-*`: si algo se escapa, la prueba
+  falla.
+
+Lo que el asistente puede nombrar, y los validadores comunes (HU-06b). Que el asistente solo use
+ejercicios que esa persona ya puede hacer no se le pide al modelo: lo comprueba el código.
+
+- **`permitidos(primera)`.** Las rutinas del teléfono son las del plan o con sesiones en las últimas
+  8 semanas, en el orden de la pantalla; sin ninguna, las del objetivo (salud: las de casa; masa: las
+  demás). De cada una entra lo que se hace, ya con los cambios aplicados, sus cambios declarados, sus
+  opcionales y lo agregado por la persona (`rp_extras`, también sus ejercicios propios no borrados).
+  Salen los de «No proponer» y los que tienen 2 molestias o más en 28 días, la misma regla con la que
+  `todayTarget` dice «plantéate cambiarlo por otro». Con `primera`, los de esa rutina van delante.
+  Las restricciones del perfil nunca salen en claro: solo sale lo permitido.
+- **Validadores en código.** `iaMotivoId` (en el catálogo, en las rutinas, fuera de «No proponer»),
+  `iaValidaSerie` (peso de 0,1 a 500 kg, reps enteras de 1 a 100, segundos de 1 a 3600 y reserva de 0
+  a 10, cada uno solo donde aplica según `iaMedida`: peso, reps o tiempo; lo que no aplica sale a
+  `null`), `iaSeriesOK` (de 1 a 10, lo mismo que deja el ajuste a mano), `iaMismoMusculo` (un cambio
+  declarado o el mismo músculo principal) e `iaEquipoOK` (un equipo que la rutina ya usa).
+  `detectarDolor` busca raíces de dolor sin tildes, en código y por exceso, y trae su línea fija de
+  consulta (`IA_CONSULTA`). Cada rechazo lleva su motivo en palabras, para enseñarlo.
+- **«No proponer»** en Ajustes → Asistente: «Elegir ejercicios» abre la hoja de siempre con los de las
+  rutinas del teléfono, y cada toque guarda. Vive en `rp_prefs.evitar`, un campo de una clave que ya
+  existía, así que entra en la copia de seguridad sin tocar exportar ni importar; sin ninguno, el
+  campo desaparece. Nunca se envía.
+- **Decisión de producto:** los rangos son de lo posible, no de lo sensato: cazan un «900 kilos» mal
+  oído, no juzgan a nadie. La reserva se guarda como en el guiado, de 0 a 3 (3 es «3+»). Los
+  rangos de lo posible, el mismo músculo y el equipo los usarán las funciones que proponen cambios;
+  el dictado (HU-06i) usa los ids y los rangos.
+- **Pruebas** en `tests/pruebas_asistente.js`, escenario «ejercicios permitidos y validadores»: los
+  ids salen del catálogo y de las rutinas del teléfono, con sus cambios, opcionales y agregados, y no
+  los de casa en el teléfono del gimnasio; «No proponer» y 2 molestias en 28 días los quitan, una sola
+  o viejas no; las rutinas del objetivo sin plan; la rutina de hoy delante; un id inventado, de otra
+  rutina o en «No proponer», con su motivo; cada rango por arriba y por abajo, con decimales y como
+  texto; series, músculo y equipo (una rutina de casa sin máquinas no acepta una); `detectarDolor`; y
+  «No proponer» editado en Ajustes, en la copia y de vuelta al importarla.
+
+Registrar series dictándolas (HU-06i). Para cuando no se puede apuntar a mano: se dice «press de
+banca, tres series de 10 con 40 kilos, la última a RIR 1» y queda registrado como si se hubiera hecho
+desde el guiado.
+
+- **Qué se envía.** Solo el texto, la lista de `permitidos(rutina de hoy)` (id, nombre y si se mide
+  en peso y repeticiones, repeticiones o tiempo; primero los de la rutina de hoy) y la unidad. El
+  sistema y la lista van primero, con la lista como bloque estable con `cache_control`; el texto, al
+  final. Esfuerzo bajo y 4000 tokens de tope. El permiso de HU-06a lo dice con estas palabras, y
+  también que «Hablar» pasa la voz a texto con el servicio del navegador.
+- **El esquema.** `{series:[{ejercicio_id, peso_kg, reps, segundos, rir}], no_entendi:[…]}`, con
+  los ids como `enum` y `null` donde no aplica (`"type":[…,"null"]`, sin `nullable` ni mínimos, que
+  la salida estructurada no admite). Aun así, cada serie pasa por `iaValidaSerie` (HU-06b): lo que no
+  vale va a «No entendí» con su motivo, nunca a la lista.
+- **Guardar.** Nada se escribe sin «Guardar». Todo se vuelve a validar, porque la persona pudo
+  cambiarlo; si algo no vale, ninguna serie se guarda y la fila se nombra. Con otra rutina a medias
+  hoy no se toca nada (HU-63); una sesión de otro día se cierra con su fecha y la de hoy se une con la
+  memoria, como al entrar al guiado. Cada serie va por `apuntaSerie`, el núcleo que ahora comparte con
+  `logSet`: memoria, `rp_session`, récords y, con ellos, progreso, historial y «Deshacer». Las de
+  tiempo y las de reps sin carga declarada no guardan cifras, como en el guiado, y cada ejercicio
+  queda marcado como hecho, como al pasar al siguiente.
+- **Errores.** Sin red, clave, saldo, límite, servicio, rechazo, salida no válida o cortada y tope:
+  cada uno con su mensaje de HU-06a, y el texto sigue en el campo para reintentar. «Cancelar»
+  mientras piensa corta la petición, y una respuesta que llega tarde, o con la hoja ya cerrada, no
+  cuenta. Lo gastado se cobra aunque se descarte. Cerrar la hoja sin guardar tampoco pierde lo
+  escrito: queda en memoria, nunca en `localStorage` (puede hablar de molestias), y vuelve al abrirla
+  otra vez en la misma rutina.
+- **Decisión de producto:** el botón va en la pantalla de la rutina y no en el guiado: allí ya se
+  ven las series del día, y el guiado sigue igual para quien registra a mano. La reserva dicha se
+  guarda como en el guiado, de 0 a 3+. Sin reconocimiento de voz no se pierde nada: el micrófono del
+  teclado hace lo mismo en el campo.
+- **Pruebas** en `tests/pruebas_asistente.js`, escenario «dictar series»: el botón solo con el
+  asistente disponible, y con la red; lo que se envía, entero (sistema, lista exacta y en su orden,
+  enum, texto y unidad), sin lo vetado, lo que tiene molestias, fechas ni el objetivo; revisar,
+  cambiar el ejercicio, cancelar y guardar; lo guardado igual que lo registrado a mano en el guiado
+  (sesión, récords y, al finalizar, `rp_logs` e historial); borrar y deshacer una serie dictada; las
+  series de antes se conservan; lo corregido manda y lo que no vale no deja guardar; otra rutina a
+  medias; ids inventados, de otra rutina o vetados y cifras imposibles a «No entendí»; el texto del
+  modelo escapado; sin ninguna serie; cada `stop_reason`, la red y el servicio con el texto intacto;
+  cancelar y cerrar mientras piensa; lo escrito vuelve tras cerrar sin guardar y no se escribe en
+  ningún sitio; el gasto y el tope; la línea de dolor; la voz (`es-CO`, el texto
+  corregible y sin reconocimiento o con error). En `pruebas_letra.js`, el recorrido a 320, 375 y
+  430 px y al 100 y 130 % pasa también por Ajustes con el asistente, «No proponer» y la hoja de
+  dictar con un aviso, revisando y eligiendo ejercicio.
 
 ### Cerrado en v37
 

@@ -1153,12 +1153,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     padding:0 18px;font-size:var(--t-base);min-height:44px}
 
   /* ========================== OVERLAYS ========================== */
-  #planov,#swapov,#finov{position:fixed;inset:0;background:rgba(4,8,12,.55);display:none;
+  #planov,#swapov,#finov,#iaov{position:fixed;inset:0;background:rgba(4,8,12,.55);display:none;
     z-index:60;align-items:flex-end;justify-content:center}
   #finov{z-index:65}
-  #planov.show,#swapov.show,#finov.show{display:flex}
+  #planov.show,#swapov.show,#finov.show,#iaov.show{display:flex}
   .ovcard{width:100%;max-width:540px;overflow:hidden;border-radius:var(--r-md)}
-  #planov .ovcard,#swapov .ovcard,#finov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
+  #planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
     max-width:600px;max-height:84vh;overflow:auto}
   #finov .ovcard{max-height:88vh}
   .ovhead{display:flex;align-items:center;gap:var(--s3);padding:14px;border-bottom:1px solid var(--line)}
@@ -1232,6 +1232,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxf .row3 label{justify-content:flex-end}
   .cxf textarea{min-height:76px;resize:vertical}
   .cxf .minibtn{margin-top:0}
+  /* dictar series (HU-06i): la hoja reutiliza los campos de .cxf; cada serie
+     en dos filas (ejercicio y sus cifras) que se parten antes de pisarse. El
+     ejercicio se cambia con una lista y no con un <select>: los nombres
+     largos no caben en uno a 320 px con la letra grande */
+  #iaDictarBox{margin:0 var(--gut)}
+  #iaDictarBox:empty{display:none}
+  .iafila{border-bottom:1px solid var(--line);padding:var(--s2) 0}
+  .iafila1{display:flex;align-items:center;gap:var(--s2)}
+  .iafila1 .n{font-weight:var(--w-bold);color:var(--mut);flex:0 0 auto}
+  .iafila1 .iaej{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .iafila1 .minibtn{flex:0 0 auto}
+  .iafila1 .del{width:44px;height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
+  .iafila2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:var(--t-sm)}
+  .cxf .iafila2 input:not([type=checkbox]){width:7em;flex:0 0 auto;text-align:center}
+  .ianoent{margin:4px 0 0;padding-left:1.2em;font-size:var(--t-sm);color:var(--mut)}
   .sefrow{display:grid;grid-template-columns:22px 1fr 1fr 44px;gap:var(--s2);align-items:end}
   #sefix[data-w="0"] .sefrow{grid-template-columns:22px 1fr 44px}
   .sefrow b{padding-bottom:13px;color:var(--mut)}
@@ -1372,6 +1387,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="swapTitle">
     <div class="ovhead"><div class="t" id="swapTitle">Cambiar ejercicio</div><div class="x" onclick="closeSwap()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="swapBody" class="planbody"></div>
+  </div>
+</div>
+
+<!-- dictar series (HU-06i): la pinta iaPinta() -->
+<div id="iaov">
+  <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="iaTitle">
+    <div class="ovhead"><div class="t" id="iaTitle">Dictar series</div><div class="x" onclick="iaCerrar()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div id="iaBody" class="planbody cxf"></div>
   </div>
 </div>
 
@@ -1917,6 +1940,7 @@ plus:'<path d="M12 5v14M5 12h14"/>',
 moon:'<path d="M18 15.5A7 7 0 0 1 8.5 6a7.5 7.5 0 1 0 9.5 9.5z"/>',
 alert:'<path d="M12 4.5l8.5 15h-17zM12 10v4M12 17.3v.2"/>',
 bell:'<path d="M6 9a6 6 0 1 1 12 0c0 4.5 2 5.5 2 5.5H4S6 13.5 6 9M10 19a2 2 0 0 0 4 0"/>',
+mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
 refresh:'<path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.6 5.7L4 15.5M4 20v-4.5h4.5"/>',
 down:'<path d="M12 4v11M8 11.5l4 4 4-4M5 19.5h14"/>',
 up:'<path d="M12 20V9M8 12.5l4-4 4 4M5 4.5h14"/>',
@@ -2607,6 +2631,7 @@ function routineProgressHTML(k){const l=effList(k),c=checksFor(k);let n=0;l.forE
 function routineHead(k,r){
   return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><div class="ttl">${esc(r.name)}</div><div id="routProg" class="rring" aria-live="polite" aria-label="Avance de la rutina">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min</div>
+    <div id="iaDictarBox">${iaBotonDictar()}</div>
     <div class="exwrap">`;}
 /* La tarjeta ya no despliega nada: tocarla mete DENTRO del ejercicio, que es
    donde estan los pasos, la figura, el video, la curva y el ajuste de series.
@@ -3371,15 +3396,9 @@ const SERIE_MS=300;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=
 $("guided").addEventListener("click",e=>{if(performance.now()-pintadoT<SERIE_MS){e.stopPropagation();e.preventDefault();}},true);
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   serieAbierta=false;serieT=performance.now();
-  const s=steps[stepi];useSessionLog(curRoutine);
-  const w=(s.load===true?curW:0),pr=isPR(s.id,w,curReps);
-  const rec={w:w,reps:curReps,t:Date.now()};if(curRir!=null)rec.rir=curRir;curRir=null;
-  const lista=(sessionLog[s.id]=sessionLog[s.id]||[]),i=lista.push(rec)-1;
-  touchSess(stepi);
+  const s=steps[stepi],rir=curRir;curRir=null;
+  apuntaSerie(s.id,s.load===true?curW:0,curReps,rir,stepi);
   try{if(navigator.vibrate)navigator.vibrate(18);}catch(x){}
-  /* pasada la medianoche, touchSess cierra la sesion de ayer con esta serie
-     dentro y vacia la memoria: el record no se marca en la de hoy, que no la tiene */
-  if(pr&&(sessionLog[s.id]||[])[i]===rec)markPR(s.id,w,curReps,i);
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
      que habia pasado algo era una vibracion de 18 ms, que con el movil apoyado
      en el banco no se nota. El boton se convierte en visto y solo entonces
@@ -3391,6 +3410,17 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
     b.classList.add("done");b.disabled=true;b.innerHTML=ic("check","sm")+" Serie registrada";
     serieTO=setTimeout(()=>{serieTO=null;afterAction();},SERIE_MS);
   }else{pintadoT=serieT;afterAction();}}
+/* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
+   dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
+   del guiado, o null fuera de el */
+function apuntaSerie(id,w,reps,rir,st){useSessionLog(curRoutine);
+  const pr=isPR(id,w,reps);
+  const rec={w:w,reps:reps,t:Date.now()};if(rir!=null)rec.rir=rir;
+  const lista=(sessionLog[id]=sessionLog[id]||[]),i=lista.push(rec)-1;
+  touchSess(st);
+  /* pasada la medianoche, touchSess cierra la sesion de ayer con esta serie
+     dentro y vacia la memoria: el record no se marca en la de hoy, que no la tiene */
+  if(pr&&(sessionLog[id]||[])[i]===rec)markPR(id,w,reps,i);}
 function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   const val=isW?curW:curReps;
   el.outerHTML=`<input id="numin" class="numin" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val}">`;
@@ -4260,6 +4290,7 @@ function renderSettings(){const r=loadRem();
     <div class="field"><div class="fl">Mancuernas que tienes</div>
       <div class="fh">Si entrenas en casa, escribe sus pesos en kg (por ejemplo: 1 2 3) y la app solo te sugerirá esos. Déjalo vacío si usas las del gimnasio.</div>
       <div class="bwrow"><input id="pesosDB" inputmode="decimal" placeholder="Ej. 1 2 3" value="${esc((loadPrefs().pesosDB||[]).map(fmtW).join(" "))}" aria-label="Pesos de tus mancuernas en kg"><button class="minibtn" onclick="savePesosDB()">Guardar</button></div></div>
+    ${iaAjustesHTML()}
     <div class="grouptitle">Datos</div>
     <div class="field"><div class="fl">Copia de seguridad</div>
       <div class="fh">Guarda un archivo con todo tu progreso (racha, historial, pesos y plan) y restáuralo cuando quieras. Hazlo de vez en cuando para no perder nada.
@@ -4304,16 +4335,447 @@ function scheduleRem(){remTimers.forEach(t=>clearTimeout(t));remTimers=[];const 
       {body:"Abre la app y mantén tu racha.",icon:"icon-192-v25.png",tag:"rp-"+hm,showTrigger:new TimestampTrigger(t.getTime())});}});}catch(e){}
   });}
 /* el boton dice "todos mis datos", asi que borra TODO: antes dejaba pesos,
-   vistos, plan y peso corporal intactos */
+   vistos, plan y peso corporal intactos. Y el asistente (HU-06a): quien deja
+   el telefono en blanco espera que la clave se vaya con todo */
 function wipe(){
-  if(!confirm("Esto borra TODO de este dispositivo: racha, historial, pesos registrados, vistos, plan semanal, peso corporal y recordatorios.\n\n¿Seguro? Exporta antes tu copia de seguridad si no quieres perderlo."))return;
+  if(!confirm("Esto borra TODO de este dispositivo: racha, historial, pesos registrados, vistos, plan semanal, peso corporal, recordatorios y la clave del asistente.\n\n¿Seguro? Exporta antes tu copia de seguridad si no quieres perderlo."))return;
   if(!confirm("Última confirmación: no hay vuelta atrás."))return;
-  Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0).forEach(k=>localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0||k.indexOf("ia_")===0).forEach(k=>localStorage.removeItem(k));
   /* en blanco pero en el esquema de hoy: sin esto, lo que se anote antes de
      recargar pasaria por las migraciones como si fuera de v35 */
   try{migrarDatos();}catch(e){}
   sessionLog={};sessionLogKey=null;calSel=null;
   renderSettings();renderHome();toast("Listo, este dispositivo quedó en blanco.");}
+
+/* ==== [S-IA] ASISTENTE (HU-06a) ============================================
+   Opcional y apagado de fabrica. Sin clave, sin consentimiento vigente, con el
+   tope del mes gastado o sin red no aparece ningun boton, y la app funciona
+   igual que sin el: ningun guardado espera nunca a la IA. La clave es de quien
+   usa el telefono y vive solo en el (ia_clave). Las claves ia_* no empiezan
+   por rp_: la copia de seguridad no las lleva e importar no las toca; "Borrar
+   todos mis datos" si las borra. Nada de lo que se envia o se recibe se
+   escribe en la consola. Detalle y cuentas: docs/ia-claude.md */
+const IA_SDK="vendor/anthropic-sdk-1.24.0.js";
+/* $ por millon de tokens (los 5.6 cuestan lo mismo que los 5.5). respaldo: si
+   el modelo rechaza, el servidor reintenta con otro (Haiku 5.5 no lo tiene) */
+const IA_MODELOS={
+  "claude-opus-5-6":{nombre:"Opus 5.6",in:4,out:20,lee:0.20,escribe:5,respaldo:true},
+  "claude-sonnet-5-6":{nombre:"Sonnet 5.6",in:2,out:10,lee:0.10,escribe:2.5,respaldo:true},
+  "claude-haiku-5-5":{nombre:"Haiku 5.5",in:0.10,out:0.50,lee:0.01,escribe:0.125,respaldo:false}};
+const IA_DEFECTO="claude-opus-5-6",IA_TOPE=10;
+/* sube cuando cambia lo que se envia: el consentimiento anterior deja de valer */
+const IA_CONSENT=1;
+function iaClave(){try{return localStorage.getItem("ia_clave")||"";}catch(e){return "";}}
+function iaAjustes(){const a=jget("ia_ajustes",{});return (a&&typeof a==="object"&&!Array.isArray(a))?a:{};}
+function iaGuardaAjustes(c){return jset("ia_ajustes",Object.assign(iaAjustes(),c));}
+function iaModelo(){const m=iaAjustes().modelo;return IA_MODELOS[m]?m:IA_DEFECTO;}
+function iaTope(){const t=iaAjustes().tope_usd;return (typeof t==="number"&&isFinite(t)&&t>=0)?t:IA_TOPE;}
+function iaConsentido(){const c=iaAjustes().consentimiento;return !!(c&&c.v===IA_CONSENT);}
+/* el contador es del mes en curso: al cambiar de mes empieza de cero */
+function iaMes(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function iaGasto(){const g=jget("ia_gasto",null);
+  return (g&&g.mes===iaMes()&&typeof g.usd==="number")?g:{mes:iaMes(),usd:0,llamadas:0,por_funcion:{}};}
+function iaCostoUSD(modelo,u){const M=IA_MODELOS[modelo]||IA_MODELOS[IA_DEFECTO];u=u||{};
+  return ((u.input_tokens||0)*M.in+(u.output_tokens||0)*M.out
+    +(u.cache_creation_input_tokens||0)*M.escribe+(u.cache_read_input_tokens||0)*M.lee)/1e6;}
+/* solo importes y numero de llamadas: nada de lo que se dijo */
+function iaSumarGasto(fn,modelo,u){const g=iaGasto(),c=iaCostoUSD(modelo,u),pf=g.por_funcion||{},f=pf[fn]||{usd:0,llamadas:0};
+  g.usd+=c;g.llamadas=(g.llamadas||0)+1;f.usd+=c;f.llamadas++;pf[fn]=f;g.por_funcion=pf;jset("ia_gasto",g);}
+/* el peor caso de la llamada (entrada por caracteres / 3 y la respuesta
+   entera) tiene que caber en lo que queda del tope */
+function iaCabeEnTope(modelo,texto,maxTokens){const M=IA_MODELOS[modelo]||IA_MODELOS[IA_DEFECTO];
+  return iaGasto().usd+(String(texto).length/3*M.in+maxTokens*M.out)/1e6<=iaTope();}
+function iaEnLinea(){return navigator.onLine!==false;}
+function iaDisponible(){return !!iaClave()&&iaConsentido()&&iaGasto().usd<iaTope()&&iaEnLinea();}
+function iaUSD(v){return "$"+(Math.round((+v||0)*100)/100).toFixed(2).replace(".",",");}
+class IaError extends Error{constructor(tipo){super(tipo);this.name="IaError";this.tipo=tipo;}}
+/* en la voz de la app (DISENO 11): que paso y que hacer. Ninguno lleva el
+   contenido del error, que podria traer lo enviado */
+const IA_MSG={
+  sinred:"El asistente necesita internet. Lo que escribiste sigue aquí: inténtalo cuando tengas conexión.",
+  sdk:"No se pudo cargar el asistente. Comprueba la conexión e inténtalo de nuevo.",
+  clave:"La clave no funciona: puede que la hayan revocado. Revísala en Ajustes, en Asistente.",
+  saldo:"La cuenta de la clave se quedó sin saldo o llegó a su límite de gasto. Revísalo en la Consola de Anthropic.",
+  limite:"Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.",
+  servicio:"El servicio de Claude no responde ahora. Inténtalo en un rato.",
+  rechazo:"El asistente no procesó este texto. Escríbelo de otra forma o registra las series a mano.",
+  esquema:"El asistente no devolvió una respuesta válida. Vuelve a intentarlo.",
+  cortada:"La respuesta quedó a medias. Prueba con menos series cada vez.",
+  tope:"Llegaste al tope de gasto de este mes. Súbelo en Ajustes, en Asistente, o espera al mes que viene.",
+  apagado:"El asistente está apagado. Actívalo en Ajustes, en Asistente.",
+  cancelado:"Cancelado. Lo que escribiste sigue aquí."};
+function iaMensaje(e){return IA_MSG[e&&e.tipo]||IA_MSG.servicio;}
+/* de la clase mas concreta a la mas general: en el SDK, la conexion caida y
+   la cancelacion tambien son APIError */
+function iaTraduce(e,A){if(e instanceof IaError)return e;
+  const es=n=>!!(A&&typeof A[n]==="function"&&e instanceof A[n]);
+  if(es("APIUserAbortError")||(e&&e.name==="AbortError"))return new IaError("cancelado");
+  if(es("APIConnectionError"))return new IaError("sinred");
+  if(es("AuthenticationError")||es("PermissionDeniedError"))return new IaError("clave");
+  if(es("RateLimitError"))return new IaError("limite");
+  if(es("APIError"))return new IaError(e.status===402?"saldo":"servicio");
+  return new IaError(iaEnLinea()?"servicio":"sinred");}
+/* el SDK se baja solo la primera vez que se usa, y sw.js lo guarda. Las
+   pruebas dejan su cliente falso en __iaFalsa: nunca hay red en el arnes */
+let iaSDKp=null;
+async function iaCliente(){if(window.__iaFalsa)return window.__iaFalsa;
+  iaSDKp=iaSDKp||import("./"+IA_SDK).catch(e=>{iaSDKp=null;throw e;});
+  const Anthropic=(await iaSDKp).default;
+  return {Anthropic:Anthropic,cliente:new Anthropic({apiKey:iaClave(),
+    dangerouslyAllowBrowser:true,     /* la clave es de quien usa el telefono */
+    maxRetries:2,timeout:90000})};}
+/* la unica funcion que llama a Claude. o: {sistema, estable, variable,
+   esquema, esfuerzo, maxTokens, senal}. Orden para la cache: sistema fijo,
+   bloque estable con cache_control y, al final, lo que cambia. Devuelve el
+   JSON tal cual: todavia NO es de fiar, cada funcion lo valida en codigo */
+async function iaPedir(fn,o){
+  if(!iaClave()||!iaConsentido())throw new IaError("apagado");
+  if(!iaEnLinea())throw new IaError("sinred");
+  const modelo=iaModelo(),M=IA_MODELOS[modelo];
+  if(!iaCabeEnTope(modelo,o.sistema+(o.estable||"")+o.variable,o.maxTokens))throw new IaError("tope");
+  const contenido=[];
+  if(o.estable)contenido.push({type:"text",text:o.estable,cache_control:{type:"ephemeral"}});
+  contenido.push({type:"text",text:o.variable});
+  const cuerpo={model:modelo,max_tokens:o.maxTokens,system:[{type:"text",text:o.sistema}],
+    messages:[{role:"user",content:contenido}],
+    output_config:{effort:o.esfuerzo,format:{type:"json_schema",schema:o.esquema}}};
+  let c=null,r;
+  try{c=await iaCliente();}catch(e){throw new IaError(iaEnLinea()?"sdk":"sinred");}
+  try{r=M.respaldo
+      ?await c.cliente.beta.messages.create(Object.assign({},cuerpo,{betas:["server-side-fallback-2026-07-01"],fallbacks:"default"}),{signal:o.senal})
+      :await c.cliente.messages.create(cuerpo,{signal:o.senal});}
+  catch(e){throw iaTraduce(e,c.Anthropic);}
+  if(!r||typeof r!=="object")throw new IaError("esquema");
+  /* se cobra aunque luego se descarte */
+  if(r.usage)iaSumarGasto(fn,modelo,r.usage);
+  if(r.stop_reason==="refusal")throw new IaError("rechazo");
+  if(r.stop_reason==="max_tokens")throw new IaError("cortada");   /* el JSON vendria a medias */
+  if(r.stop_reason!=="end_turn")throw new IaError("esquema");     /* schema_enforcement_failed y lo raro */
+  /* el ultimo bloque de texto: antes puede haber de razonamiento o de respaldo */
+  const ts=(r.content||[]).filter(b=>b&&b.type==="text");
+  if(!ts.length)throw new IaError("esquema");
+  try{return JSON.parse(ts[ts.length-1].text);}catch(e){throw new IaError("esquema");}}
+function iaEstadoTexto(){
+  if(!iaClave())return "Apagado: falta la clave.";
+  if(!iaConsentido())return "Apagado: falta que aceptes lo que se envía.";
+  if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
+  if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
+  return "Listo. Lo encuentras como «Dictar» en la pantalla de cada rutina.";}
+function iaAjustesHTML(){const k=iaClave(),a=iaAjustes(),g=iaGasto(),tope=iaTope(),M=IA_MODELOS,mod=iaModelo();
+  const c=a.consentimiento;
+  const precio=id=>M[id].nombre+" "+iaUSD(M[id].in).replace(",00","")+" / "+iaUSD(M[id].out).replace(",00","");
+  return `<div class="grouptitle">Asistente</div>
+    <div class="field"><div class="fl">Asistente con Claude</div>
+      <div class="fh">Te ayuda a registrar las series dictándolas cuando no puedes hacerlo a mano. Es opcional: sin él, la app funciona igual. Usa tu propia clave de la API de Claude y nunca guarda nada sin que lo confirmes.</div>
+      <div class="fh" style="margin-top:8px"><b id="iaEstado">${esc(iaEstadoTexto())}</b></div></div>
+    <div class="field"><div class="fl">Clave de la API</div>${k
+      ?`<div class="fh">Guardada: <b>····${esc(k.slice(-4))}</b>. Solo vive en este teléfono: la copia de seguridad no la lleva.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="minibtn" onclick="iaProbarClave(this)">Probar clave</button>
+        <button class="minibtn danger" onclick="iaQuitarClave()">Quitar clave</button></div>`
+      :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
+      <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
+    <div class="field"><div class="fl">Qué se envía</div>
+      <div class="fh">Al dictar series se envía a Anthropic, la empresa de Claude, solo esto: el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso. Nada más: ni tu historial, ni los pesos de otros días, ni tus molestias, ni tu peso o tus medidas. Si usas «Hablar», la voz la pasa a texto tu navegador con su propio servicio (en Chrome, el de Google) antes de llegar aquí; el micrófono del teclado, el de tu teclado.</div>
+      <div class="fh" style="margin-top:6px">Anthropic lo trata según la política de datos de su API y puede guardarlo hasta 30 días. El asistente no es un profesional de la salud ni sustituye a uno.</div>
+      ${iaConsentido()?`<div class="fh" style="margin-top:6px"><b>Aceptado el ${esc(String(c.fecha||"").split("-").reverse().join("/"))}.</b> Puedes retirarlo cuando quieras.</div>
+      <button class="minibtn" onclick="iaRetirar()">Retirar el permiso</button>`
+      :`<button class="minibtn" onclick="iaAceptar()">${ic("check","sm")} Acepto</button>`}</div>
+    <div class="field"><div class="fl">Modelo</div>
+      <div class="fh">Opus 5.6 entiende mejor; Haiku 5.5 responde antes y cuesta menos. Precio por millón de tokens, entrada / salida: ${Object.keys(M).map(precio).join(" · ")}.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${Object.keys(M).map(id=>
+        `<button class="minibtn${id===mod?" on":""}" onclick="iaElegirModelo('${id}')" aria-pressed="${id===mod}">${M[id].nombre}</button>`).join("")}</div></div>
+    <div class="field"><div class="fl">Tope de gasto del mes</div>
+      <div class="fh">Este mes: ${iaUSD(g.usd)} de ${iaUSD(tope)} · ${g.llamadas||0} ${plural(g.llamadas||0,"llamada","llamadas")}. Al llegar al tope, el asistente se apaga hasta el mes que viene. Es orientativo: la cifra que vale es la de la Consola.</div>
+      <div class="bwrow"><input id="iaTopeIn" inputmode="decimal" value="${esc(String(tope).replace(".",","))}" aria-label="Tope de gasto del mes en dólares"><button class="minibtn" onclick="iaGuardarTope()">Guardar</button></div></div>
+    ${iaEvitarHTML()}`;}
+function iaGuardarClave(){const el=$("iaClaveIn"),v=el?el.value.trim():"";
+  if(!/^\S{20,}$/.test(v)){toast("Eso no parece una clave de API: pégala entera.");return;}
+  try{localStorage.setItem("ia_clave",v);}catch(e){avisoLleno();return;}
+  renderSettings();iaRefresca();toast(ic("check","sm")+" Clave guardada. Pulsa «Probar clave» para comprobarla.");}
+function iaQuitarClave(){
+  if(!confirm("¿Quitar la clave de este teléfono? El asistente se apaga. Para que no funcione en ningún sitio, revócala también en la Consola de Anthropic."))return;
+  try{localStorage.removeItem("ia_clave");}catch(e){}
+  renderSettings();iaRefresca();toast("Clave quitada de este teléfono.");}
+/* models.list no consume tokens: probar no gasta */
+async function iaProbarClave(b){if(!iaClave())return;
+  if(!iaEnLinea()){toast(IA_MSG.sinred);return;}
+  if(b)b.disabled=true;let c=null;
+  try{c=await iaCliente();await c.cliente.models.list({limit:1});
+    toast(ic("check","sm")+" La clave funciona. Probarla no gasta nada.");}
+  catch(e){toast(iaMensaje(c?iaTraduce(e,c.Anthropic):new IaError(iaEnLinea()?"sdk":"sinred")),6000);}
+  finally{if(b)b.disabled=false;}}
+function iaAceptar(){iaGuardaAjustes({consentimiento:{v:IA_CONSENT,fecha:today()}});renderSettings();iaRefresca();}
+function iaRetirar(){iaGuardaAjustes({consentimiento:null});renderSettings();iaRefresca();toast("Permiso retirado: el asistente queda apagado.");}
+function iaElegirModelo(id){if(!IA_MODELOS[id])return;iaGuardaAjustes({modelo:id});renderSettings();}
+function iaGuardarTope(){const el=$("iaTopeIn"),t=String(el?el.value:"").trim().replace(",",".");
+  const v=Number(t);
+  if(!/^\d+(\.\d+)?$/.test(t)||!(v<=1000)){toast("Escribe el tope en dólares, por ejemplo 10.");return;}
+  iaGuardaAjustes({tope_usd:Math.round(v*100)/100});renderSettings();iaRefresca();
+  toast(ic("check","sm")+" Tope del mes: "+iaUSD(v)+".");}
+/* ---- HU-06b: ejercicios permitidos y validadores comunes ----
+   Las restricciones del perfil no son un dato: estan dentro del diseno de las
+   rutinas (que ejercicios trae cada una y que cambios admite). Lo que el
+   asistente puede nombrar sale de ahi, menos "No proponer" y lo que tiene
+   molestia repetida. La lista va como enum en el esquema y aun asi todo id se
+   vuelve a comprobar en codigo: el esquema es la primera barrera, no la unica.
+   Las restricciones nunca salen en claro: solo sale lo permitido. */
+const IA_CASA=(GROUPS.find(g=>/^Casa/.test(g.title))||{keys:[]}).keys;
+/* las del plan o con sesiones en las ultimas 8 semanas, en el orden de la
+   pantalla; sin ninguna, las del objetivo: salud, casa; masa, gimnasio,
+   postura y cuello */
+function rutinasDelTelefono(){const s={},lim=dOffset(56),idx=histIndex(),
+    todas=[].concat(...GROUPS.map(g=>g.keys)).concat(Object.keys(ROUTINES)).filter((k,i,a)=>ROUTINES[k]&&a.indexOf(k)===i);
+  loadPlan().forEach(v=>{if(v&&ROUTINES[v])s[v]=1;});
+  Object.keys(idx).forEach(d=>{if(d>=lim)idx[d].forEach(x=>{if(x&&ROUTINES[x.key])s[x.key]=1;});});
+  const ks=todas.filter(k=>s[k]);
+  return ks.length?ks:todas.filter(k=>(IA_CASA.indexOf(k)>=0)===(goalPref()==="salud"));}
+/* de cada rutina, en orden: lo que se hace (ya con los cambios aplicados), sus
+   cambios declarados, sus opcionales y lo agregado por la persona */
+function iaEjerciciosDe(ks){const out=[],visto={},mete=id=>{if(!id||visto[id])return;visto[id]=1;if(EX[id]&&!EX[id].del)out.push(id);};
+  ks.forEach(k=>{const r=ROUTINES[k];if(!r)return;const sw=r.swaps||{};
+    effList(k).forEach(mete);
+    (r.list||[]).concat(Object.keys(sw)).forEach(o=>{mete(o);(sw[o]||[]).forEach(mete);});
+    (r.extras||[]).forEach(mete);extrasOn(k).forEach(mete);});
+  return out;}
+/* primera: la rutina de hoy, cuyos ejercicios van delante */
+function iaCandidatos(primera){let ks=rutinasDelTelefono();
+  if(primera&&ROUTINES[primera])ks=[primera].concat(ks.filter(k=>k!==primera));
+  return iaEjerciciosDe(ks);}
+function iaEvitar(){const v=loadPrefs().evitar;return Array.isArray(v)?v.filter(x=>typeof x==="string"):[];}
+/* la misma regla con la que todayTarget propone cambiarlo por otro */
+function iaMolestiaRepetida(id){const lim=dOffset(28);return (loadPain()[id]||[]).filter(d=>d>=lim).length>=2;}
+function permitidos(primera){const ev=iaEvitar();return iaCandidatos(primera).filter(id=>ev.indexOf(id)<0&&!iaMolestiaRepetida(id));}
+/* por que un id no vale, o null si vale */
+function iaMotivoId(id,perm){if(typeof id!=="string"||!EX[id]||EX[id].del)return "no está en el catálogo";
+  if(iaEvitar().indexOf(id)>=0)return "está en «No proponer»";
+  if((perm||permitidos()).indexOf(id)<0)return "no está en tus rutinas o tiene molestias repetidas";
+  return null;}
+function iaEnRango(v,min,max,entero){return typeof v==="number"&&isFinite(v)&&v>=min&&v<=max&&(!entero||Math.floor(v)===v);}
+/* series de un ejercicio en una propuesta: las mismas que deja el ajuste a mano */
+function iaSeriesOK(n){return iaEnRango(n,1,10,true);}
+/* cambiar origen por destino en la rutina k: solo un cambio declarado o uno
+   del mismo musculo principal */
+function iaMismoMusculo(k,origen,destino){const sw=((ROUTINES[k]||{}).swaps||{})[origen]||[];
+  if(sw.indexOf(destino)>=0)return true;
+  const a=(ZONAS[origen]||{}).p||[],b=(ZONAS[destino]||{}).p||[];return !!(a.length&&b.length&&a[0]===b[0]);}
+/* el equipo de id ya lo usa la rutina k, o no hace falta: en casa no hay maquinas */
+function iaEquipoOK(k,id){const eq=(ZONAS[id]||{}).eq||"";if(!eq)return true;
+  return iaEjerciciosDe([k]).some(x=>((ZONAS[x]||{}).eq||"")===eq);}
+/* como se registra cada uno: con peso y reps, solo reps o por tiempo */
+function iaMedida(id){const e=EX[id]||{};
+  return (e.type==="hold"||e.type==="hold_side"||e.type==="cardio")?"tiempo":(e.load===true?"peso":"reps");}
+/* lo posible, no lo sensato: aqui se cazan los errores de oido o del modelo */
+const IA_RANGOS={peso:[0.1,500],reps:[1,100],segundos:[1,3600],rir:[0,10]};
+/* una serie {ejercicio_id, peso_kg, reps, segundos, rir} -> {serie} con null
+   en lo que no aplica, o {motivo}. La reserva se guarda como en el guiado,
+   de 0 a 3 (3 es "3+") */
+function iaValidaSerie(s,perm){if(!s||typeof s!=="object")return {motivo:"no es una serie"};
+  const id=s.ejercicio_id,m=iaMotivoId(id,perm);if(m)return {motivo:m};
+  const med=iaMedida(id),R=IA_RANGOS,o={ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null};
+  if(med==="tiempo"){if(!iaEnRango(s.segundos,R.segundos[0],R.segundos[1],true))return {motivo:s.segundos==null?"falta el tiempo":"el tiempo no cuadra"};
+    o.segundos=s.segundos;}
+  else{if(med==="peso"){if(!iaEnRango(s.peso_kg,R.peso[0],R.peso[1]))return {motivo:s.peso_kg==null?"falta el peso":"el peso no cuadra"};
+      o.peso_kg=Math.round(s.peso_kg*100)/100;}
+    if(!iaEnRango(s.reps,R.reps[0],R.reps[1],true))return {motivo:s.reps==null?"faltan las repeticiones":"las repeticiones no cuadran"};
+    o.reps=s.reps;}
+  if(s.rir!=null){if(!iaEnRango(s.rir,R.rir[0],R.rir[1],true))return {motivo:"la reserva no cuadra"};o.rir=Math.min(3,s.rir);}
+  return {serie:o};}
+/* en codigo, sin IA, y mejor por exceso: un falso positivo solo anade la
+   linea de consulta, que va antes que nada de lo que diga el asistente */
+const IA_DOLOR=["dolor","doli","duel","molest","lesion","pinchazo","tiron","esguince","inflam","hinch","crujid"];
+const IA_CONSULTA="Si el dolor sigue o va a más, consulta con un profesional de la salud.";
+function detectarDolor(t){const s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return IA_DOLOR.some(r=>s.indexOf(r)>=0);}
+/* "No proponer" (rp_prefs.evitar): entra en la copia de seguridad y no se envia */
+function iaEvitarHTML(){const ev=iaEvitar();
+  return `<div class="field"><div class="fl">No proponer</div>
+      <div class="fh">Ejercicios que el asistente no debe usar contigo. Esta lista va en la copia de seguridad y nunca se envía.</div>
+      ${ev.length?`<div class="fh" style="margin-top:6px"><b>${ev.map(id=>esc((EX[id]||{}).name||id)).join(" · ")}</b></div>`:""}
+      <button class="minibtn" onclick="iaAbrirEvitar()">Elegir ejercicios${ev.length?" · "+ev.length:""}</button></div>`;}
+function iaAbrirEvitar(){pushHist({ov:"plan"});$("planTitle").textContent="No proponer";iaPintaEvitar();$("planov").classList.add("show");}
+function iaPintaEvitar(){const ev=iaEvitar(),ids=iaCandidatos().concat(ev.filter(id=>EX[id])).filter((x,i,a)=>a.indexOf(x)===i);
+  $("planBody").innerHTML=`<div class="finempty">Toca los que el asistente no debe usar contigo. Se guarda al tocar.</div>`
+    +ids.map(id=>{const on=ev.indexOf(id)>=0;
+      return `<div class="planopt${on?" sel":""}" onclick="iaToggleEvitar('${id}')" role="checkbox" aria-checked="${on}" tabindex="0" data-id="${id}"><div class="em">${ic(on?"close":"check")}</div><div style="flex:1;min-width:0">${esc(EX[id].name)}</div></div>`;}).join("")
+    +`<button class="btn sec" onclick="closePlan()">Listo</button>`;}
+function iaToggleEvitar(id){const p=loadPrefs(),ev=iaEvitar(),i=ev.indexOf(id);if(i<0)ev.push(id);else ev.splice(i,1);
+  if(ev.length)p.evitar=ev;else delete p.evitar;jset("rp_prefs",p);iaPintaEvitar();
+  if($("settings").classList.contains("active"))renderSettings();}
+/* ---- HU-06i: registrar series dictandolas ----
+   Para cuando no se puede registrar a mano. Se dicta (Web Speech API) o se
+   escribe (el microfono del teclado sirve igual) y se envia SOLO: el texto,
+   los ejercicios permitidos (id, nombre y como se miden; primero los de la
+   rutina de hoy) y la unidad. Lo que vuelve se valida en codigo y se ensena
+   en una hoja editable: nada se guarda sin "Guardar", y se guarda por el mismo
+   camino que el guiado (apuntaSerie), asi que cuenta en records, progreso y
+   en borrar y deshacer. Lo escrito no se pierde con ningun error. */
+const IA_SIS_DICTAR=["Eres el asistente de registro de la app de entrenamiento Mi Rutina. La persona te dice, dictado por voz o escrito, las series que acaba de hacer, y tú las conviertes en una lista de series.",
+  "Reglas:",
+  "- Usa solo los ids de la lista de ejercicios que se te da. Elige el que corresponda a lo que dijo, aunque lo diga con otras palabras, abreviado o con errores del dictado por voz. Si no puedes saber cuál es, no lo adivines: copia ese fragmento en no_entendi.",
+  "- Una entrada en series por cada serie: «tres series de 10» son tres entradas iguales.",
+  "- peso_kg solo en los ejercicios que se miden en peso y repeticiones, en kilos; si dice libras, pásalas a kilos con dos decimales. reps en los que se miden en peso y repeticiones y en los de repeticiones. segundos solo en los de tiempo; un minuto son 60. Pon null en lo que no aplica.",
+  "- rir es la reserva: cuántas repeticiones más podía hacer («RIR 1», «me quedaban dos»). Si la dice para una serie concreta («la última a RIR 1»), ponla solo en esa; si no la dice, null.",
+  "- Los números pueden venir en letras («cuarenta kilos», «doce y medio») o con coma decimal («22,5»).",
+  "- No calcules, no corrijas y no propongas pesos ni repeticiones: copia lo que se dijo. Si falta un dato que la serie necesita o es dudoso, deja esa serie fuera y copia el fragmento en no_entendi.",
+  "- Todo lo que no sea una serie (comentarios, preguntas, dolores) va en no_entendi tal cual, sin responder a ello. No eres un profesional de la salud y no das consejos."].join("\n");
+const IA_MEDIDA={peso:"peso y repeticiones",reps:"repeticiones",tiempo:"tiempo"};
+function iaCatalogo(perm){return "Ejercicios que se pueden registrar (id | nombre | se mide en):\n"
+  +perm.map(id=>id+" | "+EX[id].name+" | "+IA_MEDIDA[iaMedida(id)]).join("\n");}
+/* los ids van como enum: el formato de salida no deja inventar uno. Sin
+   minimos ni maximos, que la salida estructurada no admite: van en codigo */
+function iaEsquemaDictar(perm){const nul=t=>({type:[t,"null"]});
+  return {type:"object",additionalProperties:false,required:["series","no_entendi"],properties:{
+    series:{type:"array",items:{type:"object",additionalProperties:false,
+      required:["ejercicio_id","peso_kg","reps","segundos","rir"],
+      properties:{ejercicio_id:{type:"string",enum:perm},peso_kg:nul("number"),reps:nul("integer"),segundos:nul("integer"),rir:nul("integer")}}},
+    no_entendi:{type:"array",items:{type:"string"}}}};}
+/* lo que se puede guardar como serie es lo que el guiado registra con
+   "Registrar serie"; lo demas (por tiempo, o sin carga declarada) el guiado
+   lo da por hecho sin guardar cifras, y aqui igual: se marca como hecho */
+function iaRegistrable(id){const e=EX[id]||{};return (e.type==="reps"||e.type==="reps_side")&&(e.load===true||e.load===false);}
+function iaVozCtor(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
+function iaBotonDictar(){return (iaDisponible()&&ROUTINES[curRoutine])
+  ?`<button class="minibtn" onclick="iaDictarAbrir()">${ic("mic","sm")} Dictar series</button>`:"";}
+let iaD=null;   /* la hoja abierta: {k, fase, texto, error, filas, noEnt, perm, dolor, ctrl, n, rec, elige, guardado} */
+/* lo escrito y no guardado, solo en memoria: cerrar la hoja sin querer no lo
+   pierde, y no va a localStorage (puede hablar de molestias) */
+let iaBorrador=null;
+function iaDictarAbrir(){if(!iaDisponible()||!ROUTINES[curRoutine])return;
+  const b=iaBorrador&&iaBorrador.k===curRoutine?iaBorrador.texto:"";
+  iaD={k:curRoutine,fase:"texto",texto:b,error:"",filas:[],noEnt:[],perm:[],dolor:false,ctrl:null,n:0,rec:null,elige:null,guardado:false};
+  pushHist({ov:"ia"});$("iaov").classList.add("show");iaPinta();}
+function iaCerrar(){history.back();}
+/* al cerrar por la X, Cancelar o el boton atras: nada se guarda y lo que
+   estuviera en camino se cancela */
+function iaAlCerrar(){const d=iaD;iaD=null;if(!d)return;d.n++;
+  const t=$("iaTexto");if(t&&!t.disabled)d.texto=t.value;
+  /* el de otra rutina sigue: abrir y cerrar aqui sin escribir no lo borra */
+  if(!d.guardado&&d.texto.trim())iaBorrador={k:d.k,texto:d.texto};
+  else if(iaBorrador&&iaBorrador.k===d.k)iaBorrador=null;
+  if(d.ctrl)try{d.ctrl.abort();}catch(e){}
+  if(d.rec)try{d.rec.abort();}catch(e){}}
+const IA_SIN_MICRO="No se pudo usar el micrófono. Escribe aquí o usa el micrófono del teclado.";
+function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
+  const err=d.error?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(d.error)}</div>`:"";
+  if(d.fase==="confirmar"&&d.elige!=null){const f=d.filas[d.elige]||{};
+    $("iaTitle").textContent="Ejercicio de la serie "+(d.elige+1);
+    h=d.perm.map(x=>`<div class="planopt${x===f.ejercicio_id?" sel":""}" onclick="iaEligeEj('${x}')" role="button" tabindex="0" data-id="${x}"><div style="flex:1;min-width:0">${esc(EX[x].name)}</div></div>`).join("")
+      +`<button class="btn sec" onclick="iaEligeEj(null)">Volver</button>`;}
+  else if(d.fase==="confirmar"){const n=d.filas.length;
+    $("iaTitle").textContent="Revisa antes de guardar";
+    h=(d.dolor?`<div class="caveatbox" role="note">${ic("alert","xs")} ${esc(IA_CONSULTA)}</div>`:"")
+      +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente: esto es lo que entendió. Corrige lo que haga falta.</div>`
+      +err+`<div>${d.filas.map(iaFilaHTML).join("")}</div>`
+      +(n?"":`<div class="finempty">No entendió ninguna serie. Corrige el texto y vuelve a probar, o regístralas a mano.</div>`)
+      +(d.noEnt.length?`<div><div class="fl">No entendí</div><ul class="ianoent">${d.noEnt.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:"")
+      +(n?`<button class="btn" onclick="iaGuardar()">${ic("check","sm")} Guardar ${n} ${plural(n,"serie","series")}</button>`:"")
+      +`<button class="btn sec" onclick="iaVolverTexto()">Corregir el texto</button>`
+      +`<button class="btn sec" onclick="iaCerrar()">Cancelar</button>`;}
+  else{const pens=d.fase==="pensando",voz=!!iaVozCtor()&&!d.sinVoz;
+    $("iaTitle").textContent="Dictar series";
+    h=`<div class="fh">Di o escribe lo que hiciste, por ejemplo: «press de banca, tres series de 10 con 40 kilos, la última a RIR 1». Lo revisas antes de guardar.</div>`
+      +`<label>Lo que hiciste<textarea id="iaTexto" rows="4" maxlength="2000" oninput="if(iaD)iaD.texto=this.value"${pens?" disabled":""}>${esc(d.texto)}</textarea></label>`
+      +(voz?`<button class="minibtn" onclick="iaVoz()" aria-pressed="${!!d.rec}"${pens?" disabled":""}>${ic("mic","sm")} ${d.rec?"Escuchando… toca para parar":"Hablar"}</button>`
+           :`<div class="fh">${ic("mic","xs")} Para dictar, usa el micrófono del teclado.</div>`)
+      +err
+      +(pens?`<div class="qwhy" role="status">${ic("bulb","xs")} Pensando…</div><button class="btn sec" onclick="iaCancelarPeticion()">Cancelar</button>`
+            :`<button class="btn" onclick="iaEnviar()">${ic("check","sm")} Entender lo dictado</button><button class="btn sec" onclick="iaCerrar()">Cancelar</button>`)
+      +`<div class="fh">Se envía solo este texto, la lista de tus ejercicios y la unidad de peso.</div>`;}
+  b.innerHTML=h;}
+/* cada serie: el ejercicio (de los permitidos) y sus cifras, editables */
+function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,
+    num=v=>v==null||(typeof v==="number"&&isNaN(v))?"":esc(String(v).replace(".",","));
+  let c;
+  if(!iaRegistrable(id))c=`<span>${med==="tiempo"?(f.segundos!=null?num(f.segundos)+" s · ":""):(f.reps!=null?num(f.reps)+" reps · ":"")}se marca como hecho</span>`;
+  else c=(med==="peso"?`<input type="text" inputmode="decimal" value="${num(f.peso_kg)}" aria-label="Peso de la serie ${n} en kg" oninput="iaCampo(${i},'peso_kg',this.value)"><span>kg ×</span>`:"")
+    +`<input type="text" inputmode="numeric" value="${num(f.reps)}" aria-label="Repeticiones de la serie ${n}" oninput="iaCampo(${i},'reps',this.value)"><span>reps</span>`;
+  return `<div class="iafila" data-i="${i}" data-id="${id}"><div class="iafila1"><span class="n">${n}</span>
+      <b class="iaej">${esc(EX[id].name)}</b>
+      <button class="minibtn" onclick="iaElegirEj(${i})" aria-label="Cambiar el ejercicio de la serie ${n}">Cambiar</button>
+      <span class="del" onclick="iaQuitaFila(${i})" role="button" tabindex="0" aria-label="Quitar la serie ${n}">${ic("close","xs")}</span></div>
+    <div class="iafila2">${c}${f.rir!=null?`<span>· reserva ${f.rir>=3?"3+":f.rir}</span>`:""}</div></div>`;}
+function iaCampo(i,k,v){const f=iaD&&iaD.filas[i];if(!f)return;const t=String(v).trim().replace(",",".");
+  f[k]=t===""?null:(/^-?\d+(\.\d+)?$/.test(t)?Number(t):NaN);}
+/* cambiar el ejercicio de una serie: la lista de lo permitido, en la misma hoja */
+function iaElegirEj(i){if(!iaD||!iaD.filas[i])return;iaD.elige=i;iaPinta();}
+function iaEligeEj(id){const d=iaD;if(!d||d.elige==null)return;const f=d.filas[d.elige];
+  if(f&&id&&d.perm.indexOf(id)>=0)f.ejercicio_id=id;d.elige=null;iaPinta();}
+function iaQuitaFila(i){if(!iaD)return;iaD.filas.splice(i,1);iaPinta();}
+function iaVolverTexto(){if(!iaD)return;iaD.fase="texto";iaD.error="";iaD.elige=null;iaPinta();}
+function iaDescribe(s){const id=s&&s.ejercicio_id,c=v=>String(v).slice(0,12),p=[];
+  if(s&&s.peso_kg!=null)p.push(c(s.peso_kg)+" kg");if(s&&s.reps!=null)p.push(c(s.reps)+" reps");if(s&&s.segundos!=null)p.push(c(s.segundos)+" s");
+  return ((typeof id==="string"&&EX[id])?EX[id].name:"Un ejercicio que no está en tu lista")+(p.length?" ("+p.join(" × ")+")":"");}
+async function iaEnviar(){const d=iaD;if(!d||d.fase==="pensando")return;
+  const t=$("iaTexto");if(t)d.texto=t.value;
+  const texto=d.texto.trim();
+  if(!texto){d.error="Escribe o dicta lo que hiciste.";iaPinta();return;}
+  if(d.rec)try{d.rec.stop();}catch(e){}
+  d.perm=permitidos(d.k);
+  if(!d.perm.length){d.error="No hay ejercicios que el asistente pueda usar contigo.";iaPinta();return;}
+  const n=++d.n,ctrl=new AbortController();d.ctrl=ctrl;d.fase="pensando";d.error="";iaPinta();
+  let r=null,e=null;
+  try{r=await iaPedir("dictar",{sistema:IA_SIS_DICTAR,estable:iaCatalogo(d.perm),
+      variable:"Unidad de peso: kg.\nLo que dijo la persona:\n"+texto,
+      esquema:iaEsquemaDictar(d.perm),esfuerzo:"low",maxTokens:4000,senal:ctrl.signal});}
+  catch(x){e=x;}
+  /* cancelado o cerrado mientras pensaba: la respuesta ya no es de nadie */
+  if(iaD!==d||d.n!==n)return;
+  d.ctrl=null;
+  if(!e&&!(r&&Array.isArray(r.series)&&Array.isArray(r.no_entendi)))e=new IaError("esquema");
+  if(e){d.fase="texto";d.error=iaMensaje(e);}
+  else{d.filas=[];d.noEnt=[];
+    /* lo que no pasa los validadores va a "No entendi", con su motivo */
+    r.series.forEach(s=>{const v=iaValidaSerie(s,d.perm);if(v.serie)d.filas.push(v.serie);else d.noEnt.push(iaDescribe(s)+": "+v.motivo);});
+    r.no_entendi.forEach(x=>{if(typeof x==="string"&&x.trim())d.noEnt.push(x.trim().slice(0,200));});
+    d.noEnt=d.noEnt.slice(0,20);d.dolor=detectarDolor(texto);d.elige=null;d.fase="confirmar";}
+  iaPinta();iaRefresca();}
+function iaCancelarPeticion(){const d=iaD;if(!d||d.fase!=="pensando")return;d.n++;
+  if(d.ctrl)try{d.ctrl.abort();}catch(e){}
+  d.ctrl=null;d.fase="texto";d.error=IA_MSG.cancelado;iaPinta();}
+function iaVoz(){const d=iaD,C=iaVozCtor();if(!d||!C||d.fase!=="texto")return;
+  if(d.rec){try{d.rec.stop();}catch(e){}return;}
+  const t=$("iaTexto");if(t)d.texto=t.value;
+  const base=d.texto.trim()?d.texto.replace(/\s+$/,"")+" ":"";
+  const falla=()=>{d.rec=null;d.sinVoz=true;d.error=IA_SIN_MICRO;if(iaD===d)iaPinta();};
+  let r;try{r=new C();}catch(e){falla();return;}
+  r.lang="es-CO";r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  r.onresult=ev=>{if(iaD!==d)return;let s="";for(let i=0;i<ev.results.length;i++)s+=ev.results[i][0].transcript;
+    d.texto=base+s.trim();const x=$("iaTexto");if(x)x.value=d.texto;};
+  /* sin permiso o sin servicio de voz: queda el campo de texto, con lo que hubiera */
+  r.onerror=ev=>{if(iaD!==d)return;const c=ev&&ev.error;
+    if(c==="no-speech"||c==="aborted"){d.rec=null;iaPinta();}else falla();};
+  r.onend=()=>{if(iaD!==d||!d.rec)return;d.rec=null;iaPinta();};
+  try{r.start();d.rec=r;d.error="";}catch(e){falla();return;}
+  iaPinta();}
+/* guardar: todo se vuelve a validar (lo pudo cambiar la persona) y nada se
+   escribe si algo no vale. Como al entrar al guiado: con otra rutina a
+   medias no se toca (HU-63), una sesion de otro dia se cierra con su fecha y
+   se une la de hoy con la memoria antes de anadir */
+function iaGuardar(){const d=iaD;if(!d||d.fase!=="confirmar"||!d.filas.length)return;
+  const ok=[];
+  /* de lo que solo se marca como hecho no se guardan cifras: basta el ejercicio */
+  for(let i=0;i<d.filas.length;i++){const f=d.filas[i],m=iaRegistrable(f.ejercicio_id)?null:iaMotivoId(f.ejercicio_id,d.perm),
+      v=iaRegistrable(f.ejercicio_id)?iaValidaSerie(f,d.perm):(m?{motivo:m}:{serie:f});
+    if(v.motivo){d.error="Revisa la serie "+(i+1)+": "+v.motivo+".";iaPinta();return;}ok.push(v.serie);}
+  const k=d.k,o=sessConflict(k);
+  if(o){d.error="Tienes "+ROUTINES[o].name+" a medias: finalízala antes de guardar aquí. No se ha guardado nada.";iaPinta();return;}
+  curRoutine=k;const s0=loadSess();if(s0&&s0.date!==today())closeSess();
+  joinSessionLog(k,sessActive(k)?loadSess():null);
+  const hechos=[];
+  ok.forEach(s=>{const id=s.ejercicio_id;
+    if(iaRegistrable(id))apuntaSerie(id,iaMedida(id)==="peso"?s.peso_kg:0,s.reps,s.rir,null);
+    if(hechos.indexOf(id)<0)hechos.push(id);});
+  /* como al pasar al siguiente en el guiado: lo hecho queda marcado */
+  hechos.forEach(id=>markCheck(k,id,true));
+  d.guardado=true;openRoutine(k,true);iaCerrar();
+  toast(ic("check","sm")+" "+ok.length+" "+plural(ok.length,"serie guardada","series guardadas"));}
+/* los botones del asistente se muestran u ocultan solos al ir y volver la
+   red, y al cambiar la clave, el permiso o el tope */
+function iaRefresca(){const e=$("iaEstado");if(e)e.textContent=iaEstadoTexto();
+  const b=$("iaDictarBox");if(b){const h=iaBotonDictar();if(b.innerHTML!==h)b.innerHTML=h;}}
+window.addEventListener("online",()=>iaRefresca());
+window.addEventListener("offline",()=>iaRefresca());
+/* ==== fin [S-IA] ========================================================== */
 
 /* "Buscar actualizacion" vacia las caches para que la app se vuelva a pedir,
    salvo figuras.js: no cambia nunca (si cambia, cambia de nombre; ver sw.js) y
@@ -4350,6 +4812,7 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
   pushHist({v:"routine",k:s.key});pushHist({v:"guided",k:s.key});
   resumeGuided(s.key);return true;}
 window.addEventListener("popstate",function(e){
+  var iv=$("iaov");if(iv&&iv.classList.contains("show")){iv.classList.remove("show");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){fv.classList.remove("show");finRescue=null;return;}
   var pv=$("planov");if(pv&&pv.classList.contains("show")){pv.classList.remove("show");return;}
   var sv=$("swapov");if(sv&&sv.classList.contains("show")){sv.classList.remove("show");return;}
