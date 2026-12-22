@@ -126,7 +126,7 @@
      otro ejercicio. Los datos vuelven como estaban con el finally de recorrido */
   async function asistente(app,o,mira){
     localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
-    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:1,fecha:"2026-12-01"}}));
+    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:2,fecha:"2026-12-01"}}));
     const perm=app.w.iaCandidatos(o.rutina),med=id=>app.w.iaMedida(id);
     const S=(id,x)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},x);
     const series=[perm.find(id=>med(id)==="peso"),perm.find(id=>med(id)==="reps"),perm.find(id=>med(id)==="tiempo")].filter(Boolean)
@@ -145,7 +145,67 @@
       await responde();expect(app.texto("#iaBody .caveatbox")).toContain("no procesó");await mira("Hoja de dictar, con un aviso","#iaov .ovcard");
       await responde();expect(app.$$("#iaBody .iafila").length).toBe(series.length);await mira("Hoja de dictar, revisando","#iaov .ovcard");
       app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
+      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await adaptar(app,o,mira);await tecnica(app,o,mira);await revision(app,mira);
     }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
+
+  /* HU-06e: la hoja vacia, con un aviso y con las tres clases de propuesta (la
+     de nombre mas largo de cada una), con la consulta, y la rutina ya adaptada */
+  async function adaptar(app,o,mira){const k=o.rutina,hoja="#iaov .ovcard",EX=app.ev("EX"),antes=Object.fromEntries(Object.keys(localStorage).map(c=>[c,localStorage.getItem(c)])),largo=(a,b)=>EX[b.id].name.length-EX[a.id].name.length;
+    app.w.clearSess();app.reiniciarMemoria();app.w.openRoutine(k);await mira("Rutina, con adaptar");
+    app.w.iaAdAbrir();expect(app.ev("iaD.modo")).toBe("adaptar");await mira("Adaptar, vacía",hoja);
+    app.ev("iaD.texto='No está libre la polea y tengo 30 minutos';iaD.error=IA_MSG.retencion;iaD.tipo='retencion';iaPinta()");await mira("Adaptar, con un aviso",hoja);
+    const D=app.w.iaAdDatos(k),mot="No necesita el aparato que hoy está ocupado y trabaja el mismo músculo: así no pierdes lo ganado en las últimas semanas de entrenamiento.",p=[];
+    const va=(a,f,mas)=>{if(f)p.push(Object.assign({a:a,id:f.id,o:f.o,de:f.sets,motivo:mot},mas));},l=D.filas.filter(f=>!f.cal).sort(largo),c=l.find(f=>D.perm.some(f.sirve)),b=l.find(f=>f!==c&&f.sets>1),q=l.find(f=>f!==c&&f!==b);
+    if(c)va("cambiar",c,{por:D.perm.filter(c.sirve).sort((x,y)=>EX[y].name.length-EX[x].name.length)[0],series:Math.max(1,c.sets)});
+    va("series",b,{series:b&&b.sets-1});va("quitar",q);expect(p.length>1).toBe(true);
+    app.w.__adp=p;app.ev("iaD.p=__adp;iaD.fase='ver';iaD.error='';iaD.tipo=null;iaD.min=30;iaD.nota='Cambia lo de la polea por mancuernas, baja una serie y recorta el final para acercarte al tiempo que tienes.';iaPinta()");
+    app.w.__adp=undefined;expect(app.$$("#iaBody .iaprop").length).toBe(p.length);await mira("Adaptar, con las propuestas",hoja);
+    app.ev("iaD.t=-Infinity");app.w.iaAdAplica(p.length-1);expect(app.texto("#iaBody")).toContain("Hecho:");await mira("Adaptar, con una aplicada",hoja);
+    app.ev("iaD.dolor=true;iaPinta()");expect(!!app.$("#iaBody [role=note]")).toBe(true);await mira("Adaptar, con la consulta",hoja);
+    app.ev("iaD.dolor=false");app.w.iaAdHaz(app.ev("iaD"),p);app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");
+    expect(!!app.$("#routine .adaptada")).toBe(true);await mira("Rutina, adaptada");
+    app.ev("iaAdAntes=null");app.w.clearSess();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
+
+  /* HU-06f: la ficha del guiado con su boton (el de nombre mas largo) y la hoja
+     vacia, pensando, con un aviso, con las respuestas (una con dolor) y sin mas
+     preguntas por hoy */
+  async function tecnica(app,o,mira){const hoja="#iaov .ovcard",EX=app.ev("EX"),antes=Object.fromEntries(Object.keys(localStorage).map(c=>[c,localStorage.getItem(c)]));
+    app.w.clearSess();app.reiniciarMemoria();app.w.openRoutine(o.rutina);
+    const id=app.w.effList(o.rutina).filter(i=>!EX[i].custom).sort((a,b)=>EX[b].name.length-EX[a].name.length)[0];
+    app.w.startRoutine(id);app.ev("gInfoOpen=true;renderStep()");expect(!!app.$("#guided #iaPregBox button")).toBe(true);await mira("Guiado, con la pregunta");
+    app.w.iaPregAbrir(id);expect(app.ev("iaD.modo")).toBe("pregunta");await mira("Preguntar, vacía",hoja);
+    app.ev("iaD.texto='Me molesta el hombro al bajar, ¿lo hago bien?';iaD.dolor=true;iaD.fase='pensando';iaPinta()");await mira("Preguntar, pensando",hoja);
+    app.ev("iaD.fase='texto';iaD.error=IA_MSG.retencion;iaD.tipo='retencion';iaPinta()");await mira("Preguntar, con un aviso",hoja);
+    app.w.__tur=[{q:"¿Dónde debería notarlo?",r:"Sobre todo en el músculo que trabaja. Si lo notas más en otra parte, baja más despacio y con control.",puntos:["Los pies, firmes en el piso.","La espalda, apoyada todo el recorrido."],dolor:false},
+      {q:"Me molesta el hombro al bajar, ¿lo hago bien?",r:"Para este ejercicio por hoy o haz menos series, y consulta si sigue.",puntos:["Descansa antes de probar otra vez."],dolor:true}];
+    app.ev("iaD.x.turnos=__tur.slice();iaD.texto='';iaD.dolor=false;iaD.error='';iaD.tipo=null;iaD.fase='ver';iaPinta()");expect(app.$$("#iaBody .iaprop").length).toBe(2);await mira("Preguntar, con las respuestas",hoja);
+    app.ev("iaD.x.turnos.push({q:'¿Y mañana?',r:'',puntos:[],dolor:true});iaPinta()");expect(app.$("#iaTexto")).toBe(null);await mira("Preguntar, sin más por hoy",hoja);
+    app.w.__tur=undefined;app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await mira("Guiado, con las preguntas hechas");
+    app.ev("iaPregs={};gInfoOpen=null");app.w.clearSess();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
+
+  /* HU-06d: la tarjeta de Progreso con el boton, pensando, con dos propuestas y
+     con una ya aplicada, si los datos dan para dos semanas de registros */
+  async function revision(app,mira){
+    if(app.w.goalPref()==="salud"){tab(app,"settings");expect(!!app.$("#iaRevTog")).toBe(true);app.w.iaRevCambia();}
+    if(!app.w.iaRevDias(app.w.loadLogs()))return;
+    tab(app,"progress");expect(!!app.$("#iaRevCaja button")).toBe(true);await mira("Progreso, con la revisión");
+    app.ev("iaR.fase='pensando';iaRevPinta()");await mira("Progreso, revisando");app.ev("iaR.fase='boton'");
+    const salud=app.w.goalPref()==="salud",D=app.w.iaRevDatos(),p=D.filas.map(f=>({k:f.k,id:f.id,de:f.sets,a:f.sets+(salud?1:-1),
+      motivo:"Este músculo ya pasa de su meta de la semana y la marca lleva varias sesiones igual: con una serie menos recuperas mejor y no pierdes lo ganado."})).filter(x=>app.w.iaRevVale(x,D))
+      .sort((a,b)=>app.ev("EX")[b.id].name.length-app.ev("EX")[a.id].name.length).slice(0,2);
+    expect(p.length).toBe(2);
+    app.w.iaGuardaAjustes({revision:{semana:app.w.wkKey(new app.w.Date()),obj:app.w.goalPref(),resumen:"El pecho va cerca de su meta, pero la espalda y las piernas se quedaron cortas esta semana.",p:p}});
+    app.w.iaRevPinta();expect(app.$$("#iaRevCaja .iaprop").length).toBe(2);await mira("Progreso, con las propuestas");
+    app.ev("iaR.t=-Infinity");app.w.iaRevAplica(0);expect(app.texto("#iaRevCaja")).toContain("Hecho: ahora");await mira("Progreso, con una propuesta aplicada");
+    app.ev("iaRevNuevo()");}
+
+  /* HU-06c: la pantalla de fin con el aviso mas largo y con un comentario al
+     limite, con la linea de consulta. Se pinta el estado, sin pedir nada */
+  async function comentarioFin(app,mira){
+    app.ev("iaF.error=IA_MSG.retencion;iaF.tipo='retencion';iaFinPinta()");expect(app.$$("#iaFinBox button").length).toBe(2);await mira("Fin, con un aviso del asistente");
+    app.ev(`iaF.fase="listo";iaF.r={consulta:true,titular:"Buena sesión: subiste en casi todos los ejercicios y mantuviste el ritmo hasta el final",
+      puntos:["logro","atencion","proxima_vez"].map(t=>({tipo:t,texto:"En la extensión de tríceps sobre la cabeza en polea repetiste las 12 repeticiones con 142,5 kg en todas las series: la próxima vez busca la misma técnica hasta la última."}))};iaFinPinta()`);
+    expect(app.$$("#iaFinBox li").length).toBe(3);await mira("Fin, con el comentario");}
 
   /* HU-18: la ficha abierta, la hoja con sus rutinas, la rutina con uno
      sustituido y dos ocultos, la hoja de cambio con el original excluido y
@@ -220,7 +280,7 @@
       app.$("#guided .gcount").click();await mira("Lo que queda","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");
       app.w.pideDescartar();await mira("Hoja de finalizar, descartar","#finov .ovcard");app.$("#finov").classList.remove("show");
-      app.w.finish();await mira("Fin de la rutina");
+      app.w.finish();await mira("Fin de la rutina");await comentarioFin(app,mira);
       tab(app,"history");
       const h=app.leer("rp_history");
       if(h&&h.length){const d=h[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
