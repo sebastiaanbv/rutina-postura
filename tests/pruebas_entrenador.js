@@ -293,6 +293,8 @@
       /* los musculos que ayudan tambien cuentan: el remo en maquina solo carga el hombro con ellos */
       const Z=app.ev("Object.keys(entMus('hombro'))"),R=app.ev("ZONAS.remo_maquina");expect([R.p.some(m=>Z.indexOf(m)>=0),R.s.some(m=>Z.indexOf(m)>=0)]).toEqual([false,true]);
       expect(await v(dosis("gym_tiron","remo_maquina",6,null))).toContain("Remo sentado en máquina carga la zona de la que se queja");
+      /* en una rutina entera cuenta lo que se trabaja de frente: con el codo molesto hay dia de pierna */
+      await con("el codo","gym_tiron");expect(await v(hoy("gym_pierna"))).toBe("");expect(await v(hoy("gym_empuje"))).toContain("Fondos en paralelas");
       await con("la rodilla","gym_tiron");
       expect(await v(dosis("gym_pierna","hack_squat",null,10))).toContain("descansar menos carga más");expect(await v(hoy("gym_pierna"))).toMatch(/Pierna lleva lo que carga la zona .*hack squat/);
       expect(await v(dosis("gym_pierna","hack_squat",null,240))).toBe("");expect(await v(dosis("gym_empuje","elevaciones_laterales",null,45))).toBe("");

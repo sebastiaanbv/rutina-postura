@@ -562,11 +562,14 @@ function entYaNo(S,t){const s=iaLlano(t),q=S.queja||{z:[]};
   const va=q.z.filter(w=>Object.keys(entMus(w)).some(m=>z[m])),qd=entMus(q.z.filter(w=>va.indexOf(w)<0).join(" , "));if(!va.length)return;
   S.duele=S.duele.filter(m=>!z[m]||qd[m]);q.z=q.z.filter(w=>va.indexOf(w)<0);
   if(!S.duele.length)S.duele=S.queja=null;S.nov=(S.nov||[]).concat("[Dice que ya no le duele: "+va.join(" y ")+(S.duele?"; lo demás sigue":"")+"]");}
-/* si id carga la zona de la que se queja: tambien los musculos que ayudan. Sin saber donde, todos */
-function entCarga(id){const Z=entS&&entS.duele,z=ZONAS[id]||{},m=(z.p||[]).concat(z.s||[]);return !!Z&&(!Z.length||!m.length||m.some(x=>Z.indexOf(x)>=0));}
-/* lo mismo con una rutina entera, o con las de «la siguiente»: hoy: como queda la de hoy */
+/* si id carga la zona de la que se queja: tambien los musculos que ayudan (solo: no se miran).
+   Sin saber donde, todos */
+function entCarga(id,solo){const Z=entS&&entS.duele,z=ZONAS[id]||{},m=(z.p||[]).concat(solo===true?[]:z.s||[]);return !!Z&&(!Z.length||!m.length||m.some(x=>Z.indexOf(x)>=0));}
+/* lo mismo con una rutina entera, o con las de «la siguiente»: hoy: como queda la de hoy. Aqui
+   cuenta lo que cada ejercicio trabaja de frente, y no el calentamiento: contando lo que ayuda,
+   un hombro molesto dejaba sin dia de pierna */
 function entCargaR(v,hoy){if(!entS||!entS.duele||!v)return "";
-  for(const k of esNext(v)?rotaKeys(esNext(v)):[v]){const l=hayRutina(k)?effList(k,hoy?undefined:SIEMPRE).filter(entCarga):[];
+  for(const k of esNext(v)?rotaKeys(esNext(v)):[v]){const l=hayRutina(k)?effList(k,hoy?undefined:SIEMPRE).filter(id=>EX[id].tag!=="calent"&&entCarga(id,true)):[];
     if(l.length)return entRut(k)+" lleva lo que carga la zona de la que se queja: "+crLista(l.slice(0,15).map(entNom).concat(l.length>15?l.length-15+" más":[]));}
   return "";}
 /* por que un ejercicio no se puede proponer ahora, o null. tiene: si hay con que hacerlo */
