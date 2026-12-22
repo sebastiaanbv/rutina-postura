@@ -19,6 +19,8 @@
   const sinSesion=f=>()=>{const D=typeof f==="function"?f():f;delete D.rp_session;return D;};
   const desborda=app=>app.doc.documentElement.scrollWidth-app.doc.documentElement.clientWidth;
   const sobra=app=>app.doc.documentElement.scrollHeight-app.w.innerHeight;
+  /* donde esta el atras. No history.length, que a las 50 entradas de la corrida entera ya no sube */
+  const donde=app=>{const s=app.w.history.state||{};return s.ov||s.v;};
   const hoja=app=>!!app.$("#masov.show");
   const enMas=(app,t)=>Array.from(app.abreMas().querySelectorAll("button")).find(b=>txt(b).indexOf(t)===0);
   /* el toque siguiente de verdad: fuera de todas las guardas de toque doble, tambien la de la serie */
@@ -96,7 +98,8 @@
           l.forEach(e=>{const id=e.dataset.ex;expect([id,!!e.querySelector(".diag svg"),!!txt(e.querySelector(".nm")),!!txt(e.querySelector(".meta")),e.querySelectorAll(".badge").length<=1,!!e.querySelector(".zonatag")])
               .toEqual([id,true,true,true,true,false]);
             expect([id,e.querySelector(".exstart").getAttribute("aria-label").indexOf(txt(e.querySelector(".nm")))>=0]).toEqual([id,true]);});
-          expect(desborda(app)).toBe(0);}}
+          expect(desborda(app)).toBe(0);
+          expect(app.texto("#routCta .btn:not(.sec)")).toBe("Empezar "+(k===K?"Empuje":"Fuerza A"));}}
       finally{deVuelta(app);}});
 
     test("al final con pendientes, las dos salidas se ven sin desplazar por larga que sea la lista",async app=>{
@@ -120,9 +123,9 @@
 
     test("«Cerrar», la X y el atrás del teléfono vuelven a la misma serie con lo que había puesto, y el foco a su botón",async app=>{
       for(const cierra of [a=>a.$("#masov .ovpie button").click(),a=>a.$("#masov .ovhead .x").click(),a=>a.w.history.back()]){
-        abre(app);app.ev("curW=22.5;curReps=7");app.w.renderStep(true);app.calma();const i=app.ev("stepi"),n=app.w.history.length;
-        app.$("#masBtn").focus();app.$("#masBtn").click();expect(hoja(app)).toBe(true);await app.espera(30);expect(app.w.history.length).toBe(n+1);
-        app.calma();cierra(app);await app.hasta(()=>!hoja(app),3000,"que se cierre «Más»");await app.espera(30);
+        abre(app);app.ev("curW=22.5;curReps=7");app.w.renderStep(true);app.calma();const i=app.ev("stepi");
+        app.$("#masBtn").focus();app.$("#masBtn").click();expect(hoja(app)).toBe(true);await app.espera(30);expect(donde(app)).toBe("mas");
+        app.calma();cierra(app);await app.hasta(()=>!hoja(app),3000,"que se cierre «Más»");await app.espera(30);expect(donde(app)).toBe("guided");
         expect([app.activa(),app.ev("stepi"),app.texto("#lw"),app.texto("#lr")]).toEqual(["guided",i,"22,5","7"]);
         expect(app.doc.activeElement===app.$("#masBtn")).toBe(true);
         /* y el atras siguiente sale del guiado, no de una hoja que ya no esta */
@@ -136,9 +139,9 @@
       await app.cierraMas();app.reiniciarMemoria();});
 
     test("lo que se abre desde ella la sustituye: al cerrar la nota fija se vuelve a la serie, con un solo atrás",async app=>{
-      abre(app);const n=app.w.history.length;app.$("#masBtn").focus();app.abreMas();await app.espera(30);
+      abre(app);app.$("#masBtn").focus();app.abreMas();await app.espera(30);
       app.$('#masBody [onclick^="editExNote"]').click();
-      expect([hoja(app),!!app.$("#planov.show"),app.w.history.length]).toEqual([false,true,n+1]);
+      expect([hoja(app),!!app.$("#planov.show"),donde(app)]).toEqual([false,true,"plan"]);
       await app.espera(30);app.calma();app.w.history.back();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");await app.espera(30);
       expect([app.activa(),hoja(app)]).toEqual(["guided",false]);expect(app.doc.activeElement===app.$("#masBtn")).toBe(true);
       app.w.history.back();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");app.reiniciarMemoria();});
@@ -155,12 +158,12 @@
       app.w.clearTimer();app.reiniciarMemoria();});
 
     test("sus botones cierran la hoja, y el segundo toque de uno doble no cae en la serie nueva",async app=>{
-      for(const que of ["Dejar para después","Saltar ejercicio"]){abre(app);const n=app.w.history.length;enMas(app,que).click();
+      for(const que of ["Dejar para después","Saltar ejercicio"]){abre(app);enMas(app,que).click();
         expect([que,hoja(app),app.ev("steps[stepi].id")!==PB]).toEqual([que,false,true]);
         const v=()=>JSON.stringify([app.ev("[stepi,curW,curReps]"),app.leer("rp_session"),hoja(app)]),a=v();
         await app.espera(420);app.$$("#guided .stage button,#guided .stage [role=button]").forEach(b=>b.click());expect([que,v()]).toEqual([que,a]);
         /* la entrada de la hoja se gasto: el atras sale del guiado */
-        await app.espera(300);expect(app.activa()).toBe("guided");expect(app.w.history.length<=n+1).toBe(true);
+        await app.espera(300);expect([app.activa(),donde(app)]).toEqual(["guided","guided"]);
         app.w.history.back();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");}
       app.reiniciarMemoria();});
 

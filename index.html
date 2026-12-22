@@ -930,7 +930,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #guided>.stage,#guided>.done{flex:1 0 auto}
   .gpie{position:sticky;bottom:0;z-index:5;background:var(--bg);
     padding:var(--s2) var(--gut) calc(var(--s3) + env(safe-area-inset-bottom))}
-  .gpie:before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--s3);
+  .gpie:before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--s2);
     background:linear-gradient(0deg,var(--bg),transparent);pointer-events:none}
   .gpie .gbtn{margin-top:0}
   /* con el teclado, el control que recibe el foco (y el campo del peso) sube
@@ -1836,13 +1836,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided>.stage{display:contents}
     #guided .stage>*{animation:stageIn var(--dur-tap) var(--ease-enter)}
     #guided .gcab{grid-area:3/1}
-    #guided .gctl{grid-area:3/2/5/3;align-self:end}
+    #guided .gctl{grid-area:3/2/5/3;align-self:end;padding-bottom:var(--s2)}
     #guided .stage>.gver{grid-area:4/1/6/2;position:sticky;top:var(--s2);max-height:calc(100dvh - 10rem);min-height:112px;
       margin:var(--s2) 0 calc(var(--s3) + env(safe-area-inset-bottom))}
     #guided .gsig{grid-area:3/1/6/2;margin:0 0 calc(var(--s3) + env(safe-area-inset-bottom))}
     #guided .gsig .gver{max-height:none}
     #guided .stage.isrest .gctl{align-self:center}
-    #guided>.gpie{grid-area:5/2;padding-inline:0}
+    #guided>.gpie{grid-area:5/2;padding:var(--s1) 0 calc(var(--s2) + env(safe-area-inset-bottom))}
   }
   @media (min-width:640px){#guided>:is(.done,.donepie){width:100%;max-width:600px;margin-inline:auto}}
   /* con alto de sobra, nombre y serie tambien a la derecha, y la figura se queda con
@@ -1850,7 +1850,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   @media (min-width:640px) and (orientation:landscape) and (min-height:600px){
     #guided.active:has(>.stage){grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s5);padding-block:max(0px,(100dvh - 50rem)/2)}
     #guided .gcab{grid-area:3/2;padding-top:var(--s2)}
-    #guided .gctl{grid-area:4/2;padding-bottom:var(--s3)}
+    #guided .gctl{grid-area:4/2}
     #guided .stage>.gver{grid-area:3/1/6/2;max-height:none}
     .exname{font-size:var(--t-display)}
   }
@@ -4504,7 +4504,7 @@ function routineCTA(k){const r=ROUTINES[k];if(!r)return "";
   const sigue=!live&&n>0&&falta;
   const prim=live?`${ic("play","sm solid")} Continuar · ${n} de ${st.exTotal} ${plural(n,"hecho","hechos")}`
                  :sigue?`${ic("play","sm solid")} Seguir · ${n} de ${l.length} ${plural(n,"hecho","hechos")}`
-                 :`${ic("play","sm solid")} Empezar ${esc(r.name)}`;
+                 :`${ic("play","sm solid")} Empezar ${esc(planShort(curRoutine))}`;
   return `<div class="cta cta2" id="routCta">${note}
     <button class="btn" onclick="startRoutine(${sigue?`'${falta}'`:""})">${prim}</button>
     <button class="btn sec" onclick="openFinish()">${ic("flag","sm")} Finalizar</button></div>`;}
