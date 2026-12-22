@@ -168,11 +168,13 @@
   /* ---- el otro extremo: index.html abierto con #retomar ---- */
   escenario("Volver desde el aviso · sesión de hoy a medias",F.madre,()=>{
     test("abre el guiado en el paso guardado (rp_session.stepi) sin escribir nada",async app=>{
-      const antes=app.foto(),s=app.leer("rp_session");
+      const s=app.leer("rp_session"),st=app.w.buildSteps(s.key);
       expect(app.activa()).toBe("home");
       expect(s.date).toBe(app.w.today());
-      expect(s.stepi).toBe(6);
-      expect(app.w.buildSteps(s.key).length).toBeGreaterThan(s.stepi);
+      /* guardado como lo hace la app desde v49, con su ejercicio y su serie: el numero solo
+         era de antes de que Casa B llevara el equilibrio (HU-93) */
+      expect(st.length).toBeGreaterThan(s.stepi);s.stepi=st.findIndex(x=>x.id==="peso_muerto_rumano_db");expect(s.stepi).toBe(10);
+      s.paso={id:st[s.stepi].id,setNo:1};app.w.localStorage.setItem("rp_session",JSON.stringify(s));const antes=app.foto();
       await app.arrancar({__crudo:antes},"#retomar");
       expect(app.activa()).toBe("guided");
       expect(app.ev("curRoutine")).toBe(s.key);

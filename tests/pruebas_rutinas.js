@@ -457,6 +457,37 @@
       toca(app,op[1]);await sinHojas(app);await app.espera(60);expect(app.ev("steps[stepi].id")).toBe("pec_deck_inverso");expect(app.leer("rp_session").swapHoy).toEqual({[EL]:"pec_deck_inverso"});expect(app.leer("rp_swaps")).toBe(null);
       /* y mañana, el de siempre */
       app.w.clearSess();expect(puestos(app,E)).toContain(EL);expect(app.w.effList(E)).toContain(EL);app.reiniciarMemoria();});
+    /* el programa trae uno o dos por puesto; la biblioteca, los demas */
+    test("con la máquina ocupada, la biblioteca completa las opciones: un toque la crea entera y se entrena solo por hoy",async app=>{
+      const H="press_hombro_db";siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);app.w.startRoutine(H);await app.espera(320);
+      toca(app,app.$$("#guided button").find(b=>txt(b)==="Cambiar ejercicio"));const l=app.$$("#cambioBib .planopt");
+      expect(l.length>=3&&l.length<=6).toBe(true);expect(app.$("#cambioBib details").open).toBe(true);
+      expect(txt(l[0])).toContain("Press de hombro en máquina");expect(txt(l[0])).toMatch(/Máquina · Nuevo para ti/);
+      const antes=Object.keys(app.w.loadCustom());toca(app,l[0]);await sinHojas(app);await app.espera(60);
+      const id=app.ev("steps[stepi].id"),c=app.w.loadCustom();expect(Object.keys(c).filter(x=>antes.indexOf(x)<0)).toEqual([id]);
+      expect(app.leer("rp_session").swapHoy).toEqual({[H]:id});expect([c[id].zona,c[id].eq,c[id].pat,c[id].steps.length>1,!!c[id].fig]).toEqual(["delt_anterior","maquina","empuje_v",true,true]);
+      /* ya creada, la proxima vez sale entre los parecidos y no otra vez de la biblioteca */
+      app.w.openSwap(E,H);expect(!!app.$('#swapBody .planopt[data-ex="'+id+'"]')).toBe(true);expect(app.$$("#cambioBib .planopt").map(txt).some(t=>t.includes("Press de hombro en máquina"))).toBe(false);
+      app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    test("en «Alternativas» se marca una de la biblioteca y queda en el puesto; si no cabe, no se crea nada",async app=>{
+      const H="press_hombro_db",MAX=app.ev("ALTMAX");siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);app.w.openEditor(E,H);app.w.openAlt(H);
+      const b=()=>app.$$("#altList [data-bib]"),n=b().length;expect(n>=3).toBe(true);expect(txt(app.$("#altList"))).not.toContain("No hay otro");toca(app,b()[0]);
+      const l=app.w.misAlt(E,H);expect(l.length).toBe(1);expect(app.$('#altList [data-ex="'+l[0]+'"]').getAttribute("aria-checked")).toBe("true");
+      expect(app.doc.activeElement.dataset.ex).toBe(l[0]);
+      /* tambien buscando, aunque no haga lo mismo */
+      app.$("#altq").value="copa de triceps";app.w.pintaAlt();expect(b().map(txt).some(t=>t.includes("Copa de tríceps"))).toBe(true);
+      app.$("#altq").value="";const libres=Object.keys(app.ev("EX")).filter(x=>!app.ev("EX")[x].del&&!app.w.altDe(E,H).concat(app.w.puestosDe(E).map(y=>y.id)).includes(x)&&x!==H).slice(0,MAX-1);
+      expect(app.w.ponAlt(E,H,l.concat(libres))).toEqual({ok:true});app.w.pintaAlt();const foto=app.foto();toca(app,b()[0]);
+      expect(txt(app.$("#toast"))).toContain("Caben "+MAX);expect(app.foto()).toEqual(foto);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    test("lo que propone la biblioteca hace lo mismo y se puede hacer ahí: ni saltos, ni barra por un calentamiento, ni nada difícil en Casa",async app=>{
+      siembra(app,{});await app.w.bibCarga();const R=app.ev("ROUTINES"),EX=app.ev("EX"),mal=[];let con=0;
+      for(const k of Object.keys(R))for(const id of R[k].list||[]){const l=app.w.parecidosBib(k,id),casa=R[k].group!=="Gimnasio",n={};if(l.length)con++;
+        l.forEach(b=>{n[b.eq]=(n[b.eq]||0)+1;const q=k+" "+id+" -> "+b.n;
+          if(/burpee|salto|impulso|balanceo/i.test(b.n))mal.push(q+": explosivo");if(EX[id].tag==="calent"&&b.pat!=="cardio")mal.push(q+": por un calentamiento");
+          if(b.pat!==app.w.patronDe(id))mal.push(q+": otro movimiento");if(casa&&(b.dif>1||b.mat||app.w.sinAparatos(k).includes(b.eq)))mal.push(q+": no es para Casa");if(n[b.eq]>2)mal.push(q+": tres del mismo aparato");});}
+      expect(mal).toEqual([]);expect(con>=20).toBe(true);
+      app.w.localStorage.setItem("rp_prefs",JSON.stringify({equipo:["mancuerna"]}));expect(app.w.equipo()).toEqual(["mancuerna"]);
+      expect(app.w.parecidosBib(E,"press_hombro_db").map(b=>b.eq).filter(q=>q&&q!=="mancuerna")).toEqual([]);app.reiniciarMemoria();});
     test("cada uno conserva su peso y su historial: lo del uno no pasa al otro",async app=>{
       siembra(app,{rp_logs:{[RM]:[reg(3,T,[50,10],[50,10])],[RP]:[reg(10,T,[30,12])]},rp_history:[his(3,T),his(10,T,{swapHoy:{[RM]:RP}})]});
       expect(app.w.suggestLoad(RM,T).w>=45).toBe(true);expect(app.w.suggestLoad(RP,T).w<40).toBe(true);

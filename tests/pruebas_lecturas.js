@@ -463,8 +463,9 @@
 
     test("«Agregar a esta rutina» desde la ficha deja lo mismo que tocar la fila, una vez aunque se toque dos",async app=>{
       const K="gym_empuje",id="hack_squat",fila=()=>app.$$("#addList .planopt").find(f=>f.getAttribute("onclick").indexOf("'"+id+"'")>=0);
-      /* los recortes de los mapas llevan un numero que sube con cada uno; y lo que se esta deslizando a su sitio, un desplazamiento */
-      const rutina=()=>app.$("#routine").innerHTML.replace(/\bmz\d+/g,"mz").replace(/ style="(transform:[^"]*)?"/g,"").replace(/ sobre\b/g,"");
+      /* los recortes de los mapas llevan un numero que sube con cada uno; y lo que se esta deslizando a su sitio, un desplazamiento.
+         Los dibujos llegan cuando llegan (HU-85): se compara lo demas */
+      const rutina=()=>app.$("#routine").innerHTML.replace(/<div class="diag[^>]*>.*?<\/div>/g,"").replace(/\bmz\d+/g,"mz").replace(/ style="(transform:[^"]*)?"/g,"").replace(/ sobre\b/g,"");
       const semilla=()=>({rp_prefs:{goal:"masa"},rp_extras:{[K]:["press_frances"],gym_tiron:["encogimientos"]}});
       limpio(app,semilla);agregar(app,K);fila().click();await seCierra(app,"swapov");await app.espera(30);
       const como=app.foto(),aviso=txt(app.$("#toast")),pinta=rutina();expect(deMas(app,K).sort()).toEqual([id,"press_frances"]);expect(app.leer("rp_extras")).toEqual({gym_tiron:["encogimientos"]});

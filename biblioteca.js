@@ -376,7 +376,7 @@ ya("incline-push-up","flexiones_inclinadas","flexiones con manos elevadas|lagart
 b("knee-push-up","Flexiones con rodillas apoyadas","flexiones de rodillas|lagartijas de rodillas|flexiones fáciles","pecho>triceps,delt_anterior","","empuje_h",
   ["Apoya las rodillas y las manos, algo más abiertas que los hombros, con el cuerpo recto de las rodillas a la cabeza.","Baja hasta que el pecho casi toque el piso.","Empuja hasta estirar los brazos, sin dejar la cadera atrás."],{reps:12,rest:60});
 b("wide-push-up","Flexiones abiertas","flexiones agarre ancho|lagartijas abiertas","pecho>triceps,delt_anterior","","empuje_h",
-  ["En posición de flexión, abre las manos bastante más que los hombros.","Baja el pecho entre las manos, con el cuerpo en línea recta.","Empuja hasta arriba. Si te molesta el hombro, cierra un poco las manos."],{reps:12,rest:60});
+  ["En posición de flexión, abre las manos bastante más que los hombros.","Baja el pecho entre las manos, con el cuerpo en línea recta.","Empuja hasta arriba. Si te molesta el hombro, cierra un poco las manos."],{reps:12,rest:60,dif:2});
 b("diamond-push-up","Flexiones diamante","flexiones cerradas|lagartijas diamante|flexiones para tríceps","triceps>pecho,delt_anterior","","empuje_h",
   ["En posición de flexión, junta las manos debajo del pecho formando un rombo con pulgares e índices.","Baja con los codos cerca del cuerpo hasta que el pecho casi toque las manos.","Empuja hasta estirar los brazos, sin hundir la cadera."],{dif:2});
 b("decline-push-up","Flexiones con pies elevados","flexiones declinadas|lagartijas con pies en banco","pecho>delt_anterior,triceps","","empuje_h",

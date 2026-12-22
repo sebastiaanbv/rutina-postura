@@ -4058,8 +4058,7 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
    Solo los que faltan: los de la app (yaEs) y los que ya creaste salen arriba. Sin
    buscar ni filtrar son doscientos: se ofrecen, no se vuelcan. Devuelve cuantos hay */
 const BIB_CORTA=30;let bibTodos=false;
-function pintaAddBib(k,q){const el=$("addBib"),tuyos={};if(!window.BIB){el.innerHTML="";return 0;}
-  Object.keys(EX).forEach(id=>{if(esEj(id))tuyos[iaLlano(EX[id].name).trim()]=1;});
+function pintaAddBib(k,q){const el=$("addBib"),tuyos=tuyosLlano();if(!window.BIB){el.innerHTML="";return 0;}
   const mio=equipo(),l=buscaBib(q,addEq==null?{}:{eq:addEq}).filter(b=>!b.yaEs&&!tuyos[iaLlano(b.n).trim()]&&(!addSolo||!mio||!b.mat&&(!b.eq||mio.indexOf(b.eq)>=0))),
     n=l.length,ver=q||addEq!=null||bibTodos?bibTodos?n:Math.min(n,BIB_CORTA):0;
   el.innerHTML=!n?"":`<h2 class="blockt">De la biblioteca</h2>`+l.slice(0,ver).map(b=>`<div class="planopt" onclick="addBibTo('${k}','${b.s}')" role="button" tabindex="0">
@@ -4760,6 +4759,30 @@ function openSwap(k,origin,alt,radar){cambioRadar=radar||null;cambioSiempre=fals
 let cambioSiempre=false;
 /* la fila de un ejercicio que se elige: su figura, con que se hace y lo ultimo que se
    movio con el. mas: antes de eso; attrs: que hace la fila */
+/* de la biblioteca, los que hacen lo mismo que id y se pueden hacer ahi: el programa trae
+   uno o dos por puesto, y con la maquina ocupada no da para elegir. Delante, los del mismo
+   musculo principal con otro aparato, y al final los dificiles; de cada aparato, dos como
+   mucho. Un salto no releva a una prensa, ni una barra a un calentamiento; y en movilidad
+   o abdomen el patron no basta para decir que hacen lo mismo. En Casa, solo lo facil y sin
+   nada raro. Vacio hasta que llegue biblioteca.js */
+const RELEVA=/^(empuje|traccion|aisla|rodilla|cadera|zancada|aductores|gemelo|cardio)/,EXPLOSIVO=/burpee|salto|impulso|balanceo/;
+function tuyosLlano(){const t={};Object.keys(EX).forEach(id=>{if(esEj(id))t[iaLlano(EX[id].name).trim()]=1;});return t;}
+/* si a ese puesto se le puede buscar relevo */
+const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"||patronDe(id)==="cardio");
+function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),eq=(ZONAS[id]||{}).eq||"",sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+((b.eq||"")===eq?2:0)+(b.mat?1:0)+(b.dif>2?6:0)+(b.dif||1)/4;
+  return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!ya[iaLlano(b.n).trim()]
+      &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1)))
+    .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
+function filaBib(b,attrs){return `<div class="planopt filaopc" data-bib="${b.s}" ${attrs} tabindex="0"><div class="diag">${figuraMini(b.s,zonaBib(b))}</div>
+    <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
+/* los pinta en su sitio de la hoja cuando la biblioteca llega, si la hoja sigue ahi */
+function pintaCambioBib(k,o,cur,hoy,abre){const el=$("cambioBib"),pinta=()=>{const l=el.isConnected?parecidosBib(k,EX[o]?o:cur):[];
+    if(!l.length&&abre==="solo")el.innerHTML='<div class="optsub">No hay otro que haga lo mismo. En «Editar rutina» → «Alternativas» puedes poner el que quieras.</div>';
+    if(l.length)el.innerHTML=`<details class="cxz parecidos"${abre?" open":""}><summary>De la biblioteca</summary>${l.map(b=>filaBib(b,`role="button" onclick="tocaCambioBib('${k}','${o}','${b.s}',${hoy})"`)).join("")}</details>`;};
+  if(!el)return;if(window.BIB)pinta();else bibCarga().then(pinta);}
+function tocaCambioBib(k,o,sl,hoy){if(performance.now()-hojaT<SERIE_MS)return;const x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id;
+  if(id)tocaCambio(k,o,id,hoy);else noSePudo(x);}
 function filaOpc(k,id,on,attrs,mas){const q=(ZONAS[id]||{}).eq;
   return `<div class="planopt filaopc${on?" sel":""}" data-ex="${id}" ${attrs} tabindex="0"><div class="diag">${figuraFila(id)}</div>
     <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(ultimaVezTxt(k,id))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
@@ -4775,9 +4798,11 @@ function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delProgr
         +(n?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc(EX[cur].name)}.</div>`:""))
     +suyos.map(fila).join("")
     +(otros.length?`<details class="cxz parecidos"${suyos.length<2?" open":""}><summary>Otros parecidos</summary>${otros.map(fila).join("")}</details>`:"")
+    +(cambioRadar?"":'<div id="cambioBib"></div>')
     /* HU-18: el original excluido no se ofrece, pero se puede traer de vuelta */
     +(cambioRadar?"":no[o]?`<div class="last">${esc(EX[o].name)} está entre los que no haces. <button class="exact" onclick="bajoElDedo();vuelveAIncluir('${o}')">Volver a incluir</button></div>`:"")
-    +(!cambioRadar&&EX[cur]&&!no[cur]?`<button class="minibtn nopro" onclick="bajoElDedo();pideExcluir('${cur}','${k}','${o}')">${ic("close","xs")} No volver a proponer ${esc(shortName(cur))}</button>`:"");}
+    +(!cambioRadar&&EX[cur]&&!no[cur]?`<button class="minibtn nopro" onclick="bajoElDedo();pideExcluir('${cur}','${k}','${o}')">${ic("close","xs")} No volver a proponer ${esc(shortName(cur))}</button>`:"");
+  pintaCambioBib(k,o,cur,!siempre,l.length<2?"solo":l.length<3);}
 function pideCambio(k,o,id){const act=ocupa(k,o),n=(sessLog(k)[act]||[]).length,otra=sessConflict(k);
   $("swapBody").innerHTML=`<div class="finhead">${esc((EX[act]||{}).name||act)} ${ic("right","xs")} ${esc(EX[id].name)}</div>`
     +(n&&act!==id?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc((EX[act]||{}).name||act)}.</div>`:"")
@@ -5017,7 +5042,8 @@ function closeSwap(){history.back();}
 /* lo dictado de un original que hoy se hace con otro: hecho en el suyo */
 function dejaHecho(k,id){const o=origenHoy(k,id),s=sesionDe(k);if(!o||!s)return false;
   s.cambiados=Object.assign({},campoSess(s,"cambiados"));s.cambiados[id]=o;return jset("rp_session",s);}
-/* bajo la serie, solo «Cambiar ejercicio» (la maquina ocupada es lo de cada dia)
+/* bajo la serie, solo «Cambiar ejercicio» (la maquina ocupada es lo de cada dia: en el
+   gimnasio sale aunque el programa no traiga otro, que para eso esta la biblioteca)
    y «Más»; lo demas del ejercicio, en esa hoja (HU-83). En lo que ya se cambio hoy
    solo se corrige: se vuelve al nuevo */
 const MASBTN=()=>`<button type="button" class="minibtn" id="masBtn" onclick="openMas()">${ic("more","sm")} Más</button>`;
@@ -5028,7 +5054,7 @@ function accionesEj(s){const k=curRoutine;
       /* si la version corta dejo fuera al nuevo, no hay adonde ir */
       +`<div class="gacc">${a&&a!==s.id&&pasoDe(steps,a)>=0?`<button class="minibtn exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button>`:""}${MASBTN()}</div>`;}
   const o=origenDe(k,s.id);
-  return `<div class="gacc">${o&&opcionesCambio(k,o).length>1?`<button type="button" class="minibtn" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","sm")} Cambiar ejercicio</button>`:""}${MASBTN()}</div>`;}
+  return `<div class="gacc">${o&&(opcionesCambio(k,o).length>1||(ROUTINES[k]||{}).group==="Gimnasio"&&relevable(o))?`<button type="button" class="minibtn" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","sm")} Cambiar ejercicio</button>`:""}${MASBTN()}</div>`;}
 /* ==== [HU-83] «Más»: la hoja de la serie ====================================
    La serie se queda con lo que se toca o se mira en cada una; el resto esta aqui,
    en orden: el ejercicio de hoy, el porque y la ultima vez, notas y molestias, y
@@ -5334,15 +5360,22 @@ function openAlt(id){altId=id;pushHist({ov:"swap"});$("swapTitle").textContent="
   const k=curRoutine,o=puestoDe(k,id),de=altDe(k,id).filter(x=>misAlt(k,o).indexOf(x)<0),l=(o!==id?[o]:[]).concat(de).map(x=>nombreEj(x));
   $("swapBody").innerHTML=`<div class="hint">En lugar de ${esc(sinParentesis(id))}, con la máquina ocupada o por variar. Salen al tocar «Cambiar ejercicio».${l.length?" La app ya trae "+esc(l.join(", "))+".":""}</div>
     <input id="altq" class="addsearch" type="search" placeholder="Buscar otro…" aria-label="Buscar otro ejercicio" oninput="pintaAlt()"><div id="altList" class="planbody" style="padding:0"></div>`;
-  pintaAlt();alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");}
+  pintaAlt();if(!window.BIB)bibCarga().then(()=>{if(altId===id&&$("altList"))pintaAlt();});alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");}
 function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=iaLlano($("altq").value).trim(),se=sePropone(k,o),sinApt=sinAparatos(k),
     ya=altDe(k,id).concat(o,id),eq=x=>(ZONAS[x]||{}).eq,ord=x=>(eq(x)!==eq(id)?2:0)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
     mas=Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)&&(q?iaLlano(EX[x].name+" "+zonaTexto(x)).indexOf(q)>=0
       :mismaFuncion(x,id)&&(EX[x].custom||sinApt.indexOf(eq(x))<0)&&aptoEquipo(x))).sort((a,b)=>(q?0:ord(b)-ord(a))||nom(a,b)).slice(0,q?20:8),
-    fila=on=>x=>filaOpc(k,x,on,`role="checkbox" aria-checked="${on}" onclick="marcaAlt('${x}')"`);
-  $("altList").innerHTML=mias.filter(esEj).map(fila(true)).join("")+(mas.length?mas.map(fila(false)).join(""):`<div class="optsub" style="padding:8px 4px">${q?"Nada con «"+esc($("altq").value.trim())+"». Si no está en la lista, créalo desde «Agregar ejercicio».":"No hay otro que haga lo mismo. Busca el que quieras."}</div>`);}
+    fila=on=>x=>filaOpc(k,x,on,`role="checkbox" aria-checked="${on}" onclick="marcaAlt('${x}')"`),tuyos=tuyosLlano(),
+    bib=!window.BIB?[]:q?buscaBib(q).filter(b=>!b.yaEs&&!tuyos[iaLlano(b.n).trim()]).slice(0,10):parecidosBib(k,id);
+  $("altList").innerHTML=mias.filter(esEj).map(fila(true)).join("")+mas.map(fila(false)).join("")
+    +(bib.length?`<h2 class="blockt">De la biblioteca</h2>`+bib.map(b=>filaBib(b,`role="checkbox" aria-checked="false" onclick="marcaAltBib('${b.s}')"`)).join(""):"")
+    +(mas.length||bib.length?"":`<div class="optsub" style="padding:8px 4px">${q?"Nada con «"+esc($("altq").value.trim())+"». Si no está en la lista, créalo desde «Agregar ejercicio».":"No hay otro que haga lo mismo. Busca el que quieras."}</div>`);}
 function marcaAlt(x){const k=curRoutine,l=misAlt(k,puestoDe(k,altId)),r=ponAlt(k,altId,l.indexOf(x)>=0?l.filter(y=>y!==x):l.concat(x));
-  if(!r.ok){noSePudo(r);return;}pintaAlt();const f=document.querySelector(`#altList [data-ex="${x}"]`);if(f)f.focus({preventScroll:true});}
+  if(!r.ok){noSePudo(r);return;}pintaAlt();focoAlt(x);}
+function focoAlt(x){const f=document.querySelector(`#altList [data-ex="${x}"]`);if(f)f.focus({preventScroll:true});}
+/* una de la biblioteca se crea entera y queda marcada; o no queda nada */
+function marcaAltBib(sl){const k=curRoutine,foto=fotoRutinas(),x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id,r=id?ponAlt(k,altId,misAlt(k,puestoDe(k,altId)).concat(id)):x;
+  if(!r.ok){volverA(foto);mergeCustom();noSePudo(r);return;}pintaAlt();focoAlt(id);}
 
 /* ---- una nueva: de cero o copiando otra ---- */
 function openNueva(){pushHist({ov:"plan"});$("planTitle").textContent="Nueva rutina";

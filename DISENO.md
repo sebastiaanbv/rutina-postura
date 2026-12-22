@@ -802,6 +802,15 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 no se quita ningún ajuste. **Descartado** abrir los temas en una hoja: tapa la lista, choca con las hojas que
 ya salen desde ellos y no deja recargar en el sitio.
 
+### Relevos de la biblioteca (v49)
+
+Al unir HU-85 y HU-87 se vio que casi todos los puestos del gimnasio tenían cero o un relevo, y en el press de hombro o el
+curl femoral ni salía «Cambiar ejercicio». `parecidosBib(k,id)` completa las dos hojas («Cambiar ejercicio» y
+«Alternativas») con hasta seis de la biblioteca: mismo patrón y un músculo principal en común, delante los de otro aparato,
+dos por aparato como mucho y los difíciles al final. No propone saltos ni balanceos, nada por un calentamiento, y en
+movilidad y abdomen calla, porque ahí el patrón no basta. En Casa, solo `dif:1` y sin material raro. Tocar uno lo crea
+entero (`creaEjercicio`); la siguiente vez ya sale entre los propios, con su historial.
+
 ### Publicar v49
 
 `VERSION` pasa a «v49 · tus rutinas, a tu medida» y **`CACHE` sube a `mi-rutina-v37`**: `figuras.js` desaparece, entran

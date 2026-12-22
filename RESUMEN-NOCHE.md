@@ -27,7 +27,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **302 ejercicios con su animación.** Para agregar uno se busca, se toca y entra completo: series, músculos, pasos y dibujo.
 - **Entra en su sitio, no al final.** La app dice por qué lo puso ahí; se mueve o se deshace con un toque.
 - **Si no existe, basta con el nombre:** la app busca su dibujo y llena lo demás. También se puede elegir la animación a mano.
-- **Varios ejercicios para el mismo puesto.** Si la máquina está ocupada, «Cambiar ejercicio» enseña los que hacen lo mismo, con tu último peso en cada uno. Cada uno conserva su historial.
+- **Varios ejercicios para el mismo puesto.** Si la máquina está ocupada, «Cambiar ejercicio» enseña los que hacen lo mismo, con tu último peso en cada uno, y completa con los de la biblioteca (el press de hombro pasa de no tener ninguno a seis). Cada uno conserva su historial.
 - **«Editar rutina»:** subir, bajar, arrastrar, quitar, cambiar el nombre u ordenarla como se recomienda. **«Nueva rutina»**, vacía o copia de otra.
 - **Casa trabaja el equilibrio en sus tres rutinas,** porque se recomienda tres días por semana o más.
 - **Abre bajando menos:** los dibujos llegan uno a uno, cuando se van a ver, y quedan guardados para usarlos sin conexión.

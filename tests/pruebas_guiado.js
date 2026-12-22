@@ -258,7 +258,7 @@
     test("la hoja ofrece primero los de la rutina y cada uno dice su última vez o «Nuevo para ti»",async app=>{
       abre(app,()=>{const D=F.dueno();D.rp_logs[PD]=[{date:F.fecha(6),k:"gym_tiron",t:1,sets:[{w:42.5,reps:12},{w:45,reps:10}]}];return D;});
       await app.espera(320);boton(app,"Cambiar ejercicio").click();
-      const filas=app.$$("#swapBody .planopt");
+      const filas=app.$$("#swapBody .planopt[data-ex]");
       expect(filas.map(f=>f.dataset.ex)).toEqual([PB].concat(app.w.candidatosCambio(K,PB)));
       expect(filas[1].dataset.ex).toBe("flexiones");
       /* los que solo se le parecen, aparte y plegados; cada fila, con su figura y su aparato */
