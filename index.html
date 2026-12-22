@@ -1206,6 +1206,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .toggle i{position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;
     border-radius:50%;transition:.2s}
   .toggle.on i{left:23px}
+  /* un interruptor por grupo de rutinas: filas de 44 px para que no se pisen */
+  .swfila{min-height:44px;flex-wrap:nowrap}
+  .swfila span{flex:1 1 auto;min-width:0;font-size:var(--t-base);font-weight:var(--w-semi)}
+  /* «Ver todas las rutinas»: al final de una lista recortada */
+  .vertodas{display:block;min-height:44px;margin:var(--s3) auto 0}
   .themeseg{display:inline-flex;flex:0 0 auto;margin-left:auto;background:var(--sunk);
     border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;gap:2px}
   .themeseg button{border:none;background:transparent;color:var(--mut);border-radius:var(--r-pill);
@@ -2505,6 +2510,27 @@ function recordSession(key,name,sum,when){const h=loadHist(),d=when?new Date(whe
   h.unshift(e);return jset("rp_history",h.slice(0,HISTMAX))?e:null;}
 
 /* ---------- HOME ---------- */
+/* ---- HU-21: las rutinas que se usan en este telefono ----
+   rp_prefs.grupos lleva los nombres de grupo (ROUTINES[k].group, no el titulo
+   que se ve) que salen en Inicio y en las hojas de elegir. Sin el campo, o si no
+   queda ninguno que exista, todos. Recorta las listas y de donde sale lo que se
+   propone, nunca lo que ya hay: el plan de hoy, lo empezado, el calendario, los
+   datos de Progreso y el asistente siguen enteros */
+const grupoDe=g=>ROUTINES[g.keys[0]].group;
+function gruposVisibles(){const v=loadPrefs().grupos,l=Array.isArray(v)?GROUPS.filter(g=>v.indexOf(grupoDe(g))>=0):[];
+  return l.length?l:GROUPS;}
+function seVe(k){return gruposVisibles().some(g=>g.keys.indexOf(k)>=0);}
+/* el grupo de fuerza del que se propone: el que toca (id) o, si esta oculto,
+   el que si se ve; null si no se ve ninguno de fuerza */
+function grupoFuerza(id){const l=gruposVisibles().filter(g=>GYMKEYS.indexOf(g.keys[0])>=0);
+  return l.find(g=>grupoDe(g)===id)||l[0]||null;}
+/* el enlace que cierra una lista recortada; sin nada oculto no sale */
+function enlaceTodas(fn,todas){return gruposVisibles().length===GROUPS.length?"":
+  `<button type="button" class="minibtn vertodas" onclick="${fn}">${todas?"Ver solo las que uso":"Ver todas las rutinas"}</button>`;}
+let verTodas=false;   /* Inicio las enseña todas; no se guarda */
+function cambiaVerTodas(){verTodas=!verTodas;renderHome();
+  const b=document.querySelector("#routines .vertodas");if(b)b.focus({preventScroll:true});}
+
 function renderHome(){
   const w=weekStats();
   $("stCount").textContent=w.racha;
@@ -2519,7 +2545,7 @@ function renderHome(){
   sp.innerHTML=salud?`Postura: <b>${posturaSemana()} de 7</b> días esta semana`:"";
   renderTodayCard(w);renderWeek();
   let h=backupNag();
-  GROUPS.forEach(g=>{
+  (verTodas?GROUPS:gruposVisibles()).forEach(g=>{
     h+=`<div class="grouptitle">${g.title}</div><div class="rlist">`;
     g.keys.forEach(k=>{const r=ROUTINES[k];
       h+=`<div class="rcard" onclick="openRoutine('${k}')" role="button" tabindex="0">
@@ -2528,7 +2554,7 @@ function renderHome(){
         <div class="rt">${estMinutes(k)}′</div>
         <div class="go">${ic("right","sm")}</div></div>`;});
     h+=`</div>`;});
-  $("routines").innerHTML=h;
+  $("routines").innerHTML=h+enlaceTodas("cambiaVerTodas()",verTodas);
   bienvenida();
 }
 
@@ -3680,11 +3706,15 @@ function filaRutina(k,fn,sel){const r=ROUTINES[k];
 /* el riel cambia el plan de todas las semanas: el titulo y la linea lo dicen
    (HU-64), porque quien solo queria otra cosa hoy rehacia su semana sin querer */
 function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent="Todos los "+DOWLONG[d]+(/s$/.test(DOWLONG[d])?"":"s");
+  pintaPlan();abreHoja("planov");}
+/* al pasar a todas, el foco va a la primera opcion: el enlace ya no esta */
+function focoHoja(){const o=document.querySelector("#planBody .planopt");if(o)o.focus({preventScroll:true});}
+function pintaPlan(todas){
   let h=`<div class="hint">Para cambiar solo hoy, usa «Otra rutina hoy».</div>
     <div class="planopt" onclick="setPlan('rest')" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Descanso</div>`;
-  GROUPS.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan");}));
+  (todas?GROUPS:gruposVisibles()).forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan");}));
   h+=`<div class="planopt" onclick="setPlan(null)" role="button" tabindex="0"><div class="em none">${ic("close")}</div>Sin asignar</div>`;
-  $("planBody").innerHTML=h;abreHoja("planov");}
+  $("planBody").innerHTML=h+(todas?"":enlaceTodas("pintaPlan(true);focoHoja()"));}
 function closePlan(){history.back();}
 function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan();renderWeek();renderTodayCard();}
 /* ---- HU-64: otra rutina solo hoy ----
@@ -3693,20 +3723,23 @@ function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan(
 function rutinaHoy(){const h=jget("rp_hoy",{});return h.date===today()&&ROUTINES[h.key]?h.key:null;}
 /* tus rutinas: las de fuerza de tu material (o, sin elegirlo, de tu objetivo),
    lo que haya en tu semana y las de postura y cuello. Las hechas hoy no salen:
-   la hoja es para hacer otra */
-function rutinasParaHoy(){const p=loadPlan(),hechas=(histIndex()[today()]||[]).map(x=>x.key),
-    m=GRUPO_MATERIAL[loadPrefs().material]||GRUPO_MATERIAL[goalPref()==="salud"?"casa":"gimnasio"],
+   la hoja es para hacer otra. De un grupo oculto (HU-21) solo quedan las de tu
+   semana y la elegida para hoy; con todas, no se oculta ninguna */
+function rutinasParaHoy(todas){const p=loadPlan().concat(rutinaHoy()||[]),hechas=(histIndex()[today()]||[]).map(x=>x.key),
+    g=grupoFuerza(GRUPO_MATERIAL[loadPrefs().material]||GRUPO_MATERIAL[goalPref()==="salud"?"casa":"gimnasio"]),
     ks=[].concat.apply([],GROUPS.map(g=>g.keys)).filter(k=>hechas.indexOf(k)<0),
     fuerza=k=>GYMKEYS.indexOf(k)>=0;
-  return ks.filter(k=>fuerza(k)&&(ROUTINES[k].group===m||p.indexOf(k)>=0)).concat(ks.filter(k=>!fuerza(k)));}
-function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina hoy";
+  if(todas)return ks;
+  return ks.filter(k=>fuerza(k)&&((g&&g.keys.indexOf(k)>=0)||p.indexOf(k)>=0)).concat(ks.filter(k=>!fuerza(k)&&(seVe(k)||p.indexOf(k)>=0)));}
+function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina hoy";pintaHoy();abreHoja("planov");}
+function pintaHoy(todas){
   const act=rutinaTarjeta();
   $("planBody").innerHTML=`<div class="hint">Cambia solo la de hoy. Tu semana se queda como está.</div>`
     /* el descanso no es una rutina de la lista: sin esta fila, elegida otra,
        no habia forma de volver a el */
     +(rutinaHoy()&&loadPlan()[todayDow()]==="rest"?`<div class="planopt" onclick="setHoy(null)" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Volver a mi plan</div>`:"")
-    +rutinasParaHoy().map(k=>filaRutina(k,"setHoy",k===act)).join("");
-  abreHoja("planov");}
+    +rutinasParaHoy(todas).map(k=>filaRutina(k,"setHoy",k===act)).join("")
+    +(todas?"":enlaceTodas("pintaHoy(true);focoHoja()"));}
 function setHoy(k){if(!k)localStorage.removeItem("rp_hoy");
   else if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
   closePlan();renderTodayCard();}
@@ -4387,17 +4420,21 @@ function hojaCerrada(st){if(!hojaCerrando)return;hojaCerrando=false;
 
 /* ---------- HISTORY ---------- */
 /* tarjeta Hoy */
-function rutinaSuave(){return ROUTINES["postura_movilidad"]?"postura_movilidad":GROUPS[0].keys[0];}
+/* algo suave: la movilidad o, con su grupo oculto (HU-21), la de cuello si se ve */
+function rutinaSuave(){const m="postura_movilidad";
+  return seVe(m)?m:[].concat(...gruposVisibles().map(g=>g.keys)).find(k=>GYMKEYS.indexOf(k)<0)||m;}
 /* lo que toca un dia sin plan. Con material elegido (v37) es la siguiente
    rutina de su grupo, en su orden, que aun no se hizo esta semana; hechas
    todas, la movilidad. Sin material (los telefonos de antes de v37) es la
-   movilidad, como siempre. */
+   movilidad, como siempre. Con grupos ocultos (HU-21) sale de los que se ven:
+   si no queda nada suave a la vista, la de fuerza que toca. */
 const GRUPO_MATERIAL={gimnasio:"Gimnasio",casa:"Casa"};
-function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],
-    g=m&&GROUPS.find(x=>x.keys.length&&(ROUTINES[x.keys[0]]||{}).group===m);
+function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],suave=rutinaSuave(),
+    g=m||!seVe(suave)?grupoFuerza(m):null;
   if(g){const desde=wkKey(new Date()),hechas={};histRows().forEach(r=>{if(r.date>=desde)hechas[r.key]=1;});
-    const k=g.keys.find(k=>ROUTINES[k]&&!hechas[k]);if(k)return k;}
-  return rutinaSuave();}
+    const k=g.keys.find(k=>ROUTINES[k]&&!hechas[k]);if(k)return k;
+    if(!seVe(suave))return g.keys[0];}
+  return suave;}
 /* la rutina que toca hoy, y null en un dia de descanso: la elegida solo para
    hoy, la del plan o, sin plan, la que se propone */
 function rutinaTarjeta(){const pv=rutinaHoy()||loadPlan()[todayDow()];
@@ -4803,7 +4840,11 @@ function renderSettings(){
         return `<button class="minibtn${on?" on":""}" onclick="setMaterialPref('${v}')" aria-pressed="${on}">${v==="casa"?"En casa":"Gimnasio"}</button>`;}).join("")}</div></div>
     <div class="field"><div class="fl">Mancuernas que tienes</div>
       <div class="fh">Si entrenas en casa, escribe sus pesos en kg (por ejemplo: 1 2 3) y la app solo te sugerirá esos. Déjalo vacío si usas las del gimnasio.</div>
-      <div class="bwrow"><input id="pesosDB" inputmode="decimal" placeholder="Ej. 1 2 3" value="${esc((loadPrefs().pesosDB||[]).map(fmtW).join(" "))}" aria-label="Pesos de tus mancuernas en kg"><button class="minibtn" onclick="savePesosDB()">Guardar</button></div></div></div>
+      <div class="bwrow"><input id="pesosDB" inputmode="decimal" placeholder="Ej. 1 2 3" value="${esc((loadPrefs().pesosDB||[]).map(fmtW).join(" "))}" aria-label="Pesos de tus mancuernas en kg"><button class="minibtn" onclick="savePesosDB()">Guardar</button></div></div>
+    <div class="field" id="setGrupos"><div class="fl">Rutinas que usas</div>
+      <div class="fh">Apaga las que no uses y dejarán de salir en Inicio y al elegir rutina. No se borra nada: lo que ya hiciste, lo que está en tu semana y lo que dejaste a medias se sigue viendo.</div>
+      ${GROUPS.map(g=>{const n=grupoDe(g),on=gruposVisibles().indexOf(g)>=0;
+        return `<div class="switch swfila"><span>${n}</span><div class="toggle${on?" on":""}" data-g="${n}" onclick="cambiaGrupo('${n}')" role="switch" tabindex="0" aria-checked="${on}" aria-label="${n}"><i></i></div></div>`;}).join("")}</div></div>
     <div class="grouptitle">Durante el entreno</div>
     <div class="field"><div class="switch"><div><div class="fl">Pantalla encendida al entrenar</div>
       <div class="fh">Mientras haces una rutina, el teléfono no se bloquea. Al salir, vuelve a lo normal.</div></div>
@@ -5486,6 +5527,16 @@ function setGoalPref(v){const p=loadPrefs();p.goal=v;jset("rp_prefs",p);renderSe
    sin el (telefonos de antes) Inicio propone lo de siempre */
 function setMaterialPref(v){prefSet("material",v);renderSettings();
   toast(`${ic("check","sm")} Material: ${v==="casa"?"en casa":"gimnasio"}`);}
+
+/* HU-21: encender o apagar un grupo. Con todos encendidos el campo se quita, y
+   el ultimo no se apaga: Inicio se quedaria sin rutinas */
+function cambiaGrupo(n){const antes=gruposVisibles(),l=GROUPS.filter(g=>(antes.indexOf(g)>=0)!==(grupoDe(g)===n));
+  if(!l.length){toast("Deja al menos un grupo encendido.",4000);return;}
+  const p=loadPrefs();if(l.length===GROUPS.length)delete p.grupos;else p.grupos=l.map(grupoDe);
+  if(!jset("rp_prefs",p)){toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
+  verTodas=false;
+  document.querySelectorAll("#setGrupos .toggle").forEach(t=>{const on=l.some(g=>grupoDe(g)===t.dataset.g);
+    t.classList.toggle("on",on);t.setAttribute("aria-checked",String(on));});}
 
 function dOffset(n){const d=new Date();d.setDate(d.getDate()-n);return ds(d);}
 function warmIds(){const s={};GYMKEYS.forEach(k=>{((ROUTINES[k]||{}).warm||[]).forEach(id=>s[id]=1);});return s;}
@@ -6183,8 +6234,8 @@ function rutinaParaLlenar(){const p=loadPlan(),d=todayDow(),sv=loadSess(),hechas
   if(sv&&sv.date===today()&&vale(sv.key))return {k:sv.key,txt:"Continuar la de hoy"};
   const hoy=p[d]==="rest"?null:(ROUTINES[p[d]]?p[d]:suggestion());
   if(vale(hoy))return {k:hoy,txt:"Empezar la de hoy"};
-  const g=GRUPO_MATERIAL[loadPrefs().material]||(goalPref()==="salud"?"Casa":"Gimnasio"),
-    suyas=GYMKEYS.filter(k=>(ROUTINES[k]||{}).group===g),
+  const m=GRUPO_MATERIAL[loadPrefs().material]||(goalPref()==="salud"?"Casa":"Gimnasio"),g=grupoFuerza(m),
+    suyas=GYMKEYS.filter(k=>(ROUTINES[k]||{}).group===(g?grupoDe(g):m)),
     k=[1,2,3,4,5,6].map(i=>p[(d+i)%7]).concat(suyas).find(vale)||suyas[0];
   return {k:k,txt:"Empezar "+planShort(k)};}
 function botonLlenar(cls){const r=rutinaParaLlenar();

@@ -11,7 +11,9 @@
                pr = [{id,w,reps,lvl,i,kind}]; los de v35 no traen i ni kind
    rp_prefs    {goal:"masa"|"salud",pesosDB:[kg],chartMetric,keepAwake,restNotify,
                material:"gimnasio"|"casa"} (material, v37: lo elige la primera vez;
-               los juegos de datos no lo traen, como un telefono de v36)
+               los juegos de datos no lo traen, como un telefono de v36),
+               grupos:["Postura"|"Cuello y rostro"|"Gimnasio"|"Casa"] (v39) los que
+               se ven; sin el campo, todos, como en los juegos de datos
    rp_plan     [7 x rutina|"rest"|null], lunes primero
    rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,zona,eq,steps}}
    rp_extras   {rutina:[exId]}   rp_swaps {rutina:{original:alterno}}   rp_doses {rutina:{exId:{sets,reps,holdSec,rest}}}

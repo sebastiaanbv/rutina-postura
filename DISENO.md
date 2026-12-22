@@ -253,6 +253,8 @@ Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · ya entr
 
 **Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace.
 
+**Solo las rutinas que usas** (HU-21). Con algún grupo apagado en Ajustes, la lista de Inicio, la hoja del plan y «Otra rutina hoy» enseñan el resto y terminan en «Ver todas las rutinas», que las muestra sin cambiar el ajuste. La tarjeta de hoy no se recorta: lo del plan, lo empezado y lo elegido para hoy salen aunque su grupo esté apagado, y lo que se propone un día sin plan sale de los grupos que se ven.
+
 **La primera vez, Inicio pregunta antes.** Con el teléfono sin nada de la app, una pantalla tapa Inicio y la barra con dos preguntas, objetivo (ganar músculo o salud y mantenimiento) y material (gimnasio o en casa, con los pesos de las mancuernas), y un solo primario, «Empezar»: tres toques. Lo elegido va a `rp_prefs` y se cambia en Ajustes. Un teléfono con cualquier dato no la ve y se queda como estaba. Su título va por debajo del nombre de la app (`--t-title`), para que en el teléfono más estrecho con la letra grande se lean las dos respuestas de la primera pregunta sin desplazar. Los pesos se leen como en Ajustes (abajo). Si se restauró una copia desde ella, «Empezar» ya no escribe nada: la copia manda.
 
 ### Detalle de rutina
@@ -333,11 +335,13 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 **Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite a «Estancado» solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
-Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material y las mancuernas que tienes) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
+Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material, las mancuernas que tienes y las rutinas que usas) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
 
 **Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
 
 El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
+
+**Rutinas que usas** (HU-21) lleva un interruptor por grupo: Postura, Cuello y rostro, Gimnasio y Casa. Apagar uno lo quita de Inicio y de las hojas de elegir rutina, y el texto dice que no se borra nada. El último encendido no se apaga: avisa y se queda.
 
 **Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo llega con la app abierta, y la sección lo dice siempre. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
 
@@ -606,6 +610,21 @@ sigue el objetivo salud, y la app decía que sumaba «aunque aquí no se anote»
   se pierden. Una copia de v39 en v38 se acepta: v38 no la enseña, pero la conserva y la exporta.
 - El error de los minutos sale junto al campo y no en un aviso flotante, que tapaba «Guardar».
 - Pruebas: `tests/pruebas_actividad.js`, una o más por criterio.
+
+Ver solo tus rutinas en este teléfono (HU-21). Quien entrena en casa tenía tres rutinas de gimnasio
+en Inicio y en cada hoja, y al revés.
+
+- **`rp_prefs.grupos`**, los nombres de grupo de `ROUTINES`, no los títulos que se ven, para que
+  cambiar un título no rompa la elección. Sin el campo, o si no queda ninguno que exista, se ven los
+  cuatro; con los cuatro encendidos el campo se quita.
+- **Recorta listas, no datos.** La tarjeta de hoy, tu semana, el calendario, Progreso y el asistente
+  no lo miran: lo del plan de hoy, lo empezado, lo elegido para hoy y lo ya hecho siguen a un toque.
+  «Registrar rutina» también las enseña todas, porque lo hecho ya se hizo.
+- **«Ver todas las rutinas»** cierra cada lista recortada (Inicio, la hoja del plan y «Otra rutina
+  hoy») y no guarda nada. En la última hace falta: hechas hoy todas las visibles, saldría vacía.
+- **Lo que se propone sale de lo que se ve** (`grupoFuerza`, `rutinaSuave`): sin eso, con el material
+  en «Gimnasio» y ese grupo apagado, la tarjeta de hoy seguía ofreciendo Empuje.
+- Pruebas: `tests/pruebas_grupos.js`.
 
 ### Cerrado en v38
 

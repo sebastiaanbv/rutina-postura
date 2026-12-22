@@ -202,6 +202,10 @@
       await asistente(app,o,mira);
       tab(app,"home");app.w.openPlan(0);await mira("Hoja del plan","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openHoy();await mira("Hoja de otra rutina hoy","#planov .ovcard");app.$("#planov").classList.remove("show");
+      /* HU-21: con grupos ocultos, las tres listas llevan su enlace */
+      app.w.cambiaGrupo("Gimnasio");app.w.renderHome();expect(!!app.$("#routines .vertodas")).toBe(true);await mira("Inicio, con un grupo oculto");
+      app.w.openPlan(0);await mira("Hoja del plan, con un grupo oculto","#planov .ovcard");app.$("#planov").classList.remove("show");
+      app.w.cambiaGrupo("Gimnasio");app.w.renderHome();
       app.ev('copia={rp_history:"[]"}');app.w.openImport("2019-09-28T12:00:00.000Z");await mira("Hoja de importar","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.toast(app.w.ic("checkc","sm")+" Copia lista: mi-rutina-2026-10-28.json");await mira("Aviso de copia lista","#toast");
       app.w.openRoutine(o.rutina);app.w.openAddEx(o.rutina);await mira("Hoja de agregar ejercicio","#swapov .ovcard");
