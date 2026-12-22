@@ -1061,12 +1061,15 @@ async function entTurno(S,texto,n,ctrl){let l=S.msgs.concat(entMensaje(S,texto))
   throw new IaError("esquema");}
 const ENT_MSG={rechazo:"No quiso responder a esto. Dilo de otra forma, o hazlo a mano en la app.",cortada:"La respuesta quedó a medias. Pídelo por partes.",esquema:"No entendí la respuesta. Vuelve a intentarlo.",cancelado:"Cancelado.",
   sinred:"El entrenador necesita internet. Tu mensaje sigue aquí: inténtalo cuando tengas conexión.",lento:"Tardó demasiado en responder. Tu mensaje sigue aquí: inténtalo otra vez."};
-async function entEnvia(texto){const S=entS,el=$("entTxt");if(!S||S.fase)return;
-  texto=String(texto==null?(el?el.value:""):texto).trim().slice(0,ENT_LARGO);if(!texto||!iaDisponible())return;
+async function entEnvia(texto){const S=entS,el=$("entTxt");if(!S||S.fase||!iaClave()||!iaConsentido())return;
+  texto=String(texto==null?(el?el.value:""):texto).trim().slice(0,ENT_LARGO);if(!texto)return;
+  /* una urgencia la contesta la app sin red y sin saldo. Lo demas espera, y lo escrito se queda */
+  const urge=ENT_URGE.test(iaLlano(texto));
+  if(!urge&&!iaDisponible()){if(el&&!el.value.trim()){el.value=texto;entCrece(el);}toast(iaEnLinea()?iaMensaje(new IaError("tope"),true):ENT_MSG.sinred,5000);entPinta(true);return;}
   if(S.rec)try{S.rec.abort();}catch(e){}
   S.rec=null;if(el){el.value="";entCrece(el);}
   entPrepara(S);
-  const n=++S.n,ctrl=new AbortController(),urge=ENT_URGE.test(iaLlano(texto)),d=urge?[]:entDuele(texto);let r=null,e=null;
+  const n=++S.n,ctrl=new AbortController(),d=urge?[]:entDuele(texto);let r=null,e=null;
   if(d){S.duele=!S.duele?d:S.duele.length&&d.length?S.duele.concat(d):[];entApuntaQueja(S,texto);}else if(!urge)entYaNo(S,texto);
   S.vista=S.vista.filter(x=>x.q!=="err");S.vista.push({q:"yo",t:texto});
   if(urge){S.vista.push({q:"urge"});S.nov=(S.nov||[]).concat("[Antes escribió "+entCita(texto,300)+" y la app le respondió: "+ENT_URGE_T+"]");entGuardaCharla();entPinta(true);return;}
@@ -1170,9 +1173,9 @@ function entPinta(abajo){const S=entS,log=$("entLog");if(!S||!log)return;
     if(no)h+=`<div class="entno"><p><b>${esc(no[0])}</b></p><p>${esc(no[1])}</p><button type="button" class="btn" onclick="entAAjustes()">Ir a Ajustes</button>${iaClave()?"":`<button type="button" class="minibtn" onclick="entOculta()">Ocultar este botón</button>`}</div>`;
     else if(!v.length)h+=`<div class="entno"><p>${goalPref()==="salud"?"Pregúntame lo que quieras, cuéntame qué hiciste o dime qué cambiamos.":"Pregúntame, cuéntame qué hiciste o dime qué cambiamos."}</p><p class="fh">Antes de cambiar algo te lo enseño, y se puede deshacer.</p>${red?"":entIdeas().map((t,i)=>`<button type="button" class="entidea" onclick="entIdea(${i})">${esc(t.replace(/: $/,"…"))}</button>`).join("")}</div>`;
     if(S.fase)h+=`<div class="entpiensa" id="entPaso" role="status">${esc(S.paso)}</div>`;
-    if(red)h+=`<div class="caveatbox" role="status">${ic("alert","xs")} Sin conexión. Podrás escribirle cuando vuelva internet; lo ya aplicado se puede deshacer igual.</div>`;}
+    if(red)h+=`<div class="caveatbox" role="status">${ic("alert","xs")} Sin conexión. Te responderá cuando vuelva internet; lo ya aplicado se puede deshacer igual.</div>`;}
   if(log._h!==h){const y=log.scrollTop;cuidaFoco(null,"entLog");log.innerHTML=log._h=h;log.scrollTop=y;}
-  $("entPie").hidden=S.panel||!!no;entBoton();
+  $("entPie").hidden=S.panel||!iaClave()||!iaConsentido();entBoton();
   if(abajo&&!S.vista.length)log.scrollTop=0;
   else if(abajo){const u=S.vista[S.vista.length-1],c=!S.fase&&u&&(u.q==="prop"||u.q==="ent")?log.children[log.children.length-(u.q==="prop"&&u.m?2:1)]:null;
     /* una respuesta larga se lee desde su principio, no desde el final */
@@ -1183,7 +1186,7 @@ function entPieHTML(){return `<textarea id="entTxt" rows="1" aria-label="Escribe
   <button type="button" class="icbtn" id="entMic" onclick="entVoz()" aria-label="Hablar" aria-pressed="false">${ic("mic")}</button>
   <button type="button" class="icbtn entgo" id="entGo" onclick="entPulsa()" aria-label="Enviar">${ic("next")}</button>`;}
 function entBoton(){const S=entS,g=$("entGo"),m=$("entMic"),t=$("entTxt");if(!g||!S)return;const p=!!S.fase;
-  g.innerHTML=ic(p?"close":"next");g.setAttribute("aria-label",p?"Cancelar":"Enviar");g.disabled=!p&&(!iaEnLinea()||!t.value.trim());
+  g.innerHTML=ic(p?"close":"next");g.setAttribute("aria-label",p?"Cancelar":"Enviar");g.disabled=!p&&!t.value.trim();
   m.hidden=!iaVozCtor()||S.sinVoz;m.disabled=p||!iaEnLinea();m.classList.toggle("on",!!S.rec);m.setAttribute("aria-pressed",String(!!S.rec));m.setAttribute("aria-label",S.rec?"Escuchando. Toca para parar":"Hablar");}
 function entPulsa(){if(entS.fase)entCancela();else if(!entDoble())entEnvia();}
 function entCrece(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight+2,el.closest(".ovcard").clientHeight*.3)+"px";}

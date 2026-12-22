@@ -64,10 +64,11 @@
       f=await listo(app,F.dueno,{},{ia_gasto:{mes:mes,usd:10,llamadas:3}});
       expect(charla(app)).toContain("Llegaste al tope de gasto");await app.w.entEnvia("hola");expect(f.ll.length).toBe(0);});
 
-    test("sin conexión lo dice, no deja enviar y lo escrito se queda; al volver la red, se puede",async app=>{
+    test("sin conexión lo dice, no envía nada y lo escrito se queda; al volver la red, se puede",async app=>{
       const f=await listo(app),n=app.w.navigator,el=app.$("#entTxt");el.value="hola";el.dispatchEvent(new app.w.Event("input"));
       Object.defineProperty(n,"onLine",{configurable:true,get:()=>false});app.w.dispatchEvent(new app.w.Event("offline"));
-      expect(charla(app)).toContain("Sin conexión");expect(app.$("#entGo").disabled).toBe(true);
+      expect(charla(app)).toContain("Sin conexión");
+      suelta(app);app.$("#entGo").click();await app.hasta(()=>/necesita internet/.test(app.texto("#toast")),2000,"el aviso");expect([el.value,app.ev("entS.vista.length"),app.ev("entS.fase"),f.ll.length]).toEqual(["hola",0,"",0]);
       delete n.onLine;app.w.dispatchEvent(new app.w.Event("online"));
       expect(app.$("#entGo").disabled).toBe(false);expect(app.$("#entTxt").value).toBe("hola");expect(f.ll.length).toBe(0);});
   });
@@ -252,6 +253,17 @@
         await di(app,t);const u=app.$$("#entLog [role=alert]").pop().textContent;expect([t,/urgencias/.test(u)&&/emergencias/.test(u)]).toEqual([t,true]);expect([t,/peso|series|rutina|infarto/.test(u)]).toEqual([t,false]);}
       expect(f.ll.length).toBe(0);
       await di(app,"ya fui al médico",dice("Me alegra que fueras."));expect(JSON.stringify(f.ll[0].messages)).toContain("presión en el pecho");});
+
+    test("una urgencia se contesta también sin red y con el tope del mes alcanzado; lo demás espera, sin perderse",async app=>{
+      const urge=async()=>{await di(app,"me duele el pecho y me falta el aire");const u=app.$$("#entLog [role=alert]").map(x=>x.textContent).join(" ");expect(u).toMatch(/médico hoy mismo, por urgencias/);expect(app.$("#entTxt").value).toBe("");},
+        otra=async re=>{suelta(app);const el=app.$("#entTxt");el.value="súbele una serie al press";el.dispatchEvent(new app.w.Event("input"));app.$("#entGo").click();await app.hasta(()=>re.test(app.texto("#toast")),2000,"el aviso");expect([el.value,app.$$("#entLog .entyo").length]).toEqual(["súbele una serie al press",1]);};
+      let f=await listo(app);const n=app.w.navigator;Object.defineProperty(n,"onLine",{configurable:true,get:()=>false});app.w.dispatchEvent(new app.w.Event("offline"));
+      await urge();await otra(/necesita internet/);expect(f.ll.length).toBe(0);
+      /* al volver la red, el modelo se entera de lo que paso */
+      delete n.onLine;app.w.dispatchEvent(new app.w.Event("online"));await di(app,"ya me vieron",dice("Me alegra."));expect(JSON.stringify(f.ll[0].messages)).toContain("me duele el pecho y me falta el aire");
+      const d=new Date(),mes=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+      f=await listo(app,F.dueno,{},{ia_gasto:{mes:mes,usd:10,llamadas:3}});expect(app.$("#entPie").hidden).toBe(false);
+      await urge();await otra(/tope/i);expect(f.ll.length).toBe(0);expect(charla(app)).toContain("Llegaste al tope de gasto");});
 
     test("con dolor tampoco pone hoy, ni en la semana, una rutina que cargue esa zona: dice con qué; ni deja menos descanso",async app=>{
       const plan=(k,d)=>({tipo:"plan_semana",dias:[{dia:d||"domingo",toca:k}]}),hoy=k=>({tipo:"hoy_toca",rutina:k}),dosis=(k,e,s,x)=>({tipo:"dosis",rutina:k,ejercicio_id:e,series:s,descanso_s:x});let f;
