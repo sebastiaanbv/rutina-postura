@@ -1153,12 +1153,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     padding:0 18px;font-size:var(--t-base);min-height:44px}
 
   /* ========================== OVERLAYS ========================== */
-  #planov,#swapov,#finov{position:fixed;inset:0;background:rgba(4,8,12,.55);display:none;
+  #planov,#swapov,#finov,#iaov{position:fixed;inset:0;background:rgba(4,8,12,.55);display:none;
     z-index:60;align-items:flex-end;justify-content:center}
   #finov{z-index:65}
-  #planov.show,#swapov.show,#finov.show{display:flex}
+  #planov.show,#swapov.show,#finov.show,#iaov.show{display:flex}
   .ovcard{width:100%;max-width:540px;overflow:hidden;border-radius:var(--r-md)}
-  #planov .ovcard,#swapov .ovcard,#finov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
+  #planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
     max-width:600px;max-height:84vh;overflow:auto}
   #finov .ovcard{max-height:88vh}
   .ovhead{display:flex;align-items:center;gap:var(--s3);padding:14px;border-bottom:1px solid var(--line)}
@@ -1232,6 +1232,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxf .row3 label{justify-content:flex-end}
   .cxf textarea{min-height:76px;resize:vertical}
   .cxf .minibtn{margin-top:0}
+  /* dictar series (HU-06i): la hoja reutiliza los campos de .cxf; cada serie
+     en dos filas (ejercicio y sus cifras) que se parten antes de pisarse. El
+     ejercicio se cambia con una lista y no con un <select>: los nombres
+     largos no caben en uno a 320 px con la letra grande */
+  #iaDictarBox{margin:0 var(--gut)}
+  #iaDictarBox:empty{display:none}
+  .iafila{border-bottom:1px solid var(--line);padding:var(--s2) 0}
+  .iafila1{display:flex;align-items:center;gap:var(--s2)}
+  .iafila1 .n{font-weight:var(--w-bold);color:var(--mut);flex:0 0 auto}
+  .iafila1 .iaej{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .iafila1 .minibtn{flex:0 0 auto}
+  .iafila1 .del{width:44px;height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
+  .iafila2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:var(--t-sm)}
+  .cxf .iafila2 input:not([type=checkbox]){width:7em;flex:0 0 auto;text-align:center}
+  .ianoent{margin:4px 0 0;padding-left:1.2em;font-size:var(--t-sm);color:var(--mut)}
   .sefrow{display:grid;grid-template-columns:22px 1fr 1fr 44px;gap:var(--s2);align-items:end}
   #sefix[data-w="0"] .sefrow{grid-template-columns:22px 1fr 44px}
   .sefrow b{padding-bottom:13px;color:var(--mut)}
@@ -1372,6 +1387,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="swapTitle">
     <div class="ovhead"><div class="t" id="swapTitle">Cambiar ejercicio</div><div class="x" onclick="closeSwap()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="swapBody" class="planbody"></div>
+  </div>
+</div>
+
+<!-- dictar series (HU-06i): la pinta iaPinta() -->
+<div id="iaov">
+  <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="iaTitle">
+    <div class="ovhead"><div class="t" id="iaTitle">Dictar series</div><div class="x" onclick="iaCerrar()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div id="iaBody" class="planbody cxf"></div>
   </div>
 </div>
 
@@ -1917,6 +1940,7 @@ plus:'<path d="M12 5v14M5 12h14"/>',
 moon:'<path d="M18 15.5A7 7 0 0 1 8.5 6a7.5 7.5 0 1 0 9.5 9.5z"/>',
 alert:'<path d="M12 4.5l8.5 15h-17zM12 10v4M12 17.3v.2"/>',
 bell:'<path d="M6 9a6 6 0 1 1 12 0c0 4.5 2 5.5 2 5.5H4S6 13.5 6 9M10 19a2 2 0 0 0 4 0"/>',
+mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
 refresh:'<path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.6 5.7L4 15.5M4 20v-4.5h4.5"/>',
 down:'<path d="M12 4v11M8 11.5l4 4 4-4M5 19.5h14"/>',
 up:'<path d="M12 20V9M8 12.5l4-4 4 4M5 4.5h14"/>',
@@ -2602,6 +2626,7 @@ function routineProgressHTML(k){const l=effList(k),c=checksFor(k);let n=0;l.forE
 function routineHead(k,r){
   return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><div class="ttl">${esc(r.name)}</div><div id="routProg" class="rring" aria-live="polite" aria-label="Avance de la rutina">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min</div>
+    <div id="iaDictarBox">${iaBotonDictar()}</div>
     <div class="exwrap">`;}
 /* La tarjeta ya no despliega nada: tocarla mete DENTRO del ejercicio, que es
    donde estan los pasos, la figura, el video, la curva y el ajuste de series.
@@ -3366,13 +3391,9 @@ const SERIE_MS=300;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=
 $("guided").addEventListener("click",e=>{if(performance.now()-pintadoT<SERIE_MS){e.stopPropagation();e.preventDefault();}},true);
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   serieAbierta=false;serieT=performance.now();
-  const s=steps[stepi];useSessionLog(curRoutine);
-  const w=(s.load===true?curW:0),pr=isPR(s.id,w,curReps);
-  const rec={w:w,reps:curReps,t:Date.now()};if(curRir!=null)rec.rir=curRir;curRir=null;
-  (sessionLog[s.id]=sessionLog[s.id]||[]).push(rec);
-  touchSess(stepi);
+  const s=steps[stepi],rir=curRir;curRir=null;
+  apuntaSerie(s.id,s.load===true?curW:0,curReps,rir,stepi);
   try{if(navigator.vibrate)navigator.vibrate(18);}catch(x){}
-  if(pr)markPR(s.id,w,curReps,sessionLog[s.id].length-1);
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
      que habia pasado algo era una vibracion de 18 ms, que con el movil apoyado
      en el banco no se nota. El boton se convierte en visto y solo entonces
@@ -3384,6 +3405,15 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
     b.classList.add("done");b.disabled=true;b.innerHTML=ic("check","sm")+" Serie registrada";
     serieTO=setTimeout(()=>{serieTO=null;afterAction();},SERIE_MS);
   }else{pintadoT=serieT;afterAction();}}
+/* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
+   dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
+   del guiado, o null fuera de el */
+function apuntaSerie(id,w,reps,rir,st){useSessionLog(curRoutine);
+  const pr=isPR(id,w,reps);
+  const rec={w:w,reps:reps,t:Date.now()};if(rir!=null)rec.rir=rir;
+  (sessionLog[id]=sessionLog[id]||[]).push(rec);
+  touchSess(st);
+  if(pr)markPR(id,w,reps,sessionLog[id].length-1);}
 function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   const val=isW?curW:curReps;
   el.outerHTML=`<input id="numin" class="numin" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val}">`;
@@ -4438,7 +4468,7 @@ function iaAjustesHTML(){const k=iaClave(),a=iaAjustes(),g=iaGasto(),tope=iaTope
       :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
       <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
     <div class="field"><div class="fl">Qué se envía</div>
-      <div class="fh">Al dictar series se envía a Anthropic, la empresa de Claude, solo esto: el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso. Nada más: ni tu historial, ni los pesos de otros días, ni tus molestias, ni tu peso o tus medidas.</div>
+      <div class="fh">Al dictar series se envía a Anthropic, la empresa de Claude, solo esto: el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso. Nada más: ni tu historial, ni los pesos de otros días, ni tus molestias, ni tu peso o tus medidas. Si usas «Hablar», la voz la pasa a texto tu navegador con su propio servicio (en Chrome, el de Google) antes de llegar aquí; el micrófono del teclado, el de tu teclado.</div>
       <div class="fh" style="margin-top:6px">Anthropic lo trata según la política de datos de su API y puede guardarlo hasta 30 días. El asistente no es un profesional de la salud ni sustituye a uno.</div>
       ${iaConsentido()?`<div class="fh" style="margin-top:6px"><b>Aceptado el ${esc(String(c.fecha||"").split("-").reverse().join("/"))}.</b> Puedes retirarlo cuando quieras.</div>
       <button class="minibtn" onclick="iaRetirar()">Retirar el permiso</button>`
@@ -4505,7 +4535,7 @@ function iaCandidatos(primera){let ks=rutinasDelTelefono();
   if(primera&&ROUTINES[primera])ks=[primera].concat(ks.filter(k=>k!==primera));
   return iaEjerciciosDe(ks);}
 function iaEvitar(){const v=loadPrefs().evitar;return Array.isArray(v)?v.filter(x=>typeof x==="string"):[];}
-/* la misma regla que todayTarget para "plantéate cambiarlo por otro" */
+/* la misma regla con la que todayTarget propone cambiarlo por otro */
 function iaMolestiaRepetida(id){const lim=dOffset(28);return (loadPain()[id]||[]).filter(d=>d>=lim).length>=2;}
 function permitidos(primera){const ev=iaEvitar();return iaCandidatos(primera).filter(id=>ev.indexOf(id)<0&&!iaMolestiaRepetida(id));}
 /* por que un id no vale, o null si vale */
@@ -4564,9 +4594,178 @@ function iaPintaEvitar(){const ev=iaEvitar(),ids=iaCandidatos().concat(ev.filter
 function iaToggleEvitar(id){const p=loadPrefs(),ev=iaEvitar(),i=ev.indexOf(id);if(i<0)ev.push(id);else ev.splice(i,1);
   if(ev.length)p.evitar=ev;else delete p.evitar;jset("rp_prefs",p);iaPintaEvitar();
   if($("settings").classList.contains("active"))renderSettings();}
+/* ---- HU-06i: registrar series dictandolas ----
+   Para cuando no se puede registrar a mano. Se dicta (Web Speech API) o se
+   escribe (el microfono del teclado sirve igual) y se envia SOLO: el texto,
+   los ejercicios permitidos (id, nombre y como se miden; primero los de la
+   rutina de hoy) y la unidad. Lo que vuelve se valida en codigo y se ensena
+   en una hoja editable: nada se guarda sin "Guardar", y se guarda por el mismo
+   camino que el guiado (apuntaSerie), asi que cuenta en records, progreso y
+   en borrar y deshacer. Lo escrito no se pierde con ningun error. */
+const IA_SIS_DICTAR=["Eres el asistente de registro de la app de entrenamiento Mi Rutina. La persona te dice, dictado por voz o escrito, las series que acaba de hacer, y tú las conviertes en una lista de series.",
+  "Reglas:",
+  "- Usa solo los ids de la lista de ejercicios que se te da. Elige el que corresponda a lo que dijo, aunque lo diga con otras palabras, abreviado o con errores del dictado por voz. Si no puedes saber cuál es, no lo adivines: copia ese fragmento en no_entendi.",
+  "- Una entrada en series por cada serie: «tres series de 10» son tres entradas iguales.",
+  "- peso_kg solo en los ejercicios que se miden en peso y repeticiones, en kilos; si dice libras, pásalas a kilos con dos decimales. reps en los que se miden en peso y repeticiones y en los de repeticiones. segundos solo en los de tiempo; un minuto son 60. Pon null en lo que no aplica.",
+  "- rir es la reserva: cuántas repeticiones más podía hacer («RIR 1», «me quedaban dos»). Si la dice para una serie concreta («la última a RIR 1»), ponla solo en esa; si no la dice, null.",
+  "- Los números pueden venir en letras («cuarenta kilos», «doce y medio») o con coma decimal («22,5»).",
+  "- No calcules, no corrijas y no propongas pesos ni repeticiones: copia lo que se dijo. Si falta un dato que la serie necesita o es dudoso, deja esa serie fuera y copia el fragmento en no_entendi.",
+  "- Todo lo que no sea una serie (comentarios, preguntas, dolores) va en no_entendi tal cual, sin responder a ello. No eres un profesional de la salud y no das consejos."].join("\n");
+const IA_MEDIDA={peso:"peso y repeticiones",reps:"repeticiones",tiempo:"tiempo"};
+function iaCatalogo(perm){return "Ejercicios que se pueden registrar (id | nombre | se mide en):\n"
+  +perm.map(id=>id+" | "+EX[id].name+" | "+IA_MEDIDA[iaMedida(id)]).join("\n");}
+/* los ids van como enum: el formato de salida no deja inventar uno. Sin
+   minimos ni maximos, que la salida estructurada no admite: van en codigo */
+function iaEsquemaDictar(perm){const nul=t=>({type:[t,"null"]});
+  return {type:"object",additionalProperties:false,required:["series","no_entendi"],properties:{
+    series:{type:"array",items:{type:"object",additionalProperties:false,
+      required:["ejercicio_id","peso_kg","reps","segundos","rir"],
+      properties:{ejercicio_id:{type:"string",enum:perm},peso_kg:nul("number"),reps:nul("integer"),segundos:nul("integer"),rir:nul("integer")}}},
+    no_entendi:{type:"array",items:{type:"string"}}}};}
+/* lo que se puede guardar como serie es lo que el guiado registra con
+   "Registrar serie"; lo demas (por tiempo, o sin carga declarada) el guiado
+   lo da por hecho sin guardar cifras, y aqui igual: se marca como hecho */
+function iaRegistrable(id){const e=EX[id]||{};return (e.type==="reps"||e.type==="reps_side")&&(e.load===true||e.load===false);}
+function iaVozCtor(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
+function iaBotonDictar(){return (iaDisponible()&&ROUTINES[curRoutine])
+  ?`<button class="minibtn" onclick="iaDictarAbrir()">${ic("mic","sm")} Dictar series</button>`:"";}
+let iaD=null;   /* la hoja abierta: {k, fase, texto, error, filas, noEnt, perm, dolor, ctrl, n, rec, elige, guardado} */
+/* lo escrito y no guardado, solo en memoria: cerrar la hoja sin querer no lo
+   pierde, y no va a localStorage (puede hablar de molestias) */
+let iaBorrador=null;
+function iaDictarAbrir(){if(!iaDisponible()||!ROUTINES[curRoutine])return;
+  const b=iaBorrador&&iaBorrador.k===curRoutine?iaBorrador.texto:"";
+  iaD={k:curRoutine,fase:"texto",texto:b,error:"",filas:[],noEnt:[],perm:[],dolor:false,ctrl:null,n:0,rec:null,elige:null,guardado:false};
+  pushHist({ov:"ia"});$("iaov").classList.add("show");iaPinta();}
+function iaCerrar(){history.back();}
+/* al cerrar por la X, Cancelar o el boton atras: nada se guarda y lo que
+   estuviera en camino se cancela */
+function iaAlCerrar(){const d=iaD;iaD=null;if(!d)return;d.n++;
+  const t=$("iaTexto");if(t&&!t.disabled)d.texto=t.value;
+  /* el de otra rutina sigue: abrir y cerrar aqui sin escribir no lo borra */
+  if(!d.guardado&&d.texto.trim())iaBorrador={k:d.k,texto:d.texto};
+  else if(iaBorrador&&iaBorrador.k===d.k)iaBorrador=null;
+  if(d.ctrl)try{d.ctrl.abort();}catch(e){}
+  if(d.rec)try{d.rec.abort();}catch(e){}}
+const IA_SIN_MICRO="No se pudo usar el micrófono. Escribe aquí o usa el micrófono del teclado.";
+function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
+  const err=d.error?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(d.error)}</div>`:"";
+  if(d.fase==="confirmar"&&d.elige!=null){const f=d.filas[d.elige]||{};
+    $("iaTitle").textContent="Ejercicio de la serie "+(d.elige+1);
+    h=d.perm.map(x=>`<div class="planopt${x===f.ejercicio_id?" sel":""}" onclick="iaEligeEj('${x}')" role="button" tabindex="0" data-id="${x}"><div style="flex:1;min-width:0">${esc(EX[x].name)}</div></div>`).join("")
+      +`<button class="btn sec" onclick="iaEligeEj(null)">Volver</button>`;}
+  else if(d.fase==="confirmar"){const n=d.filas.length;
+    $("iaTitle").textContent="Revisa antes de guardar";
+    h=(d.dolor?`<div class="caveatbox" role="note">${ic("alert","xs")} ${esc(IA_CONSULTA)}</div>`:"")
+      +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente: esto es lo que entendió. Corrige lo que haga falta.</div>`
+      +err+`<div>${d.filas.map(iaFilaHTML).join("")}</div>`
+      +(n?"":`<div class="finempty">No entendió ninguna serie. Corrige el texto y vuelve a probar, o regístralas a mano.</div>`)
+      +(d.noEnt.length?`<div><div class="fl">No entendí</div><ul class="ianoent">${d.noEnt.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:"")
+      +(n?`<button class="btn" onclick="iaGuardar()">${ic("check","sm")} Guardar ${n} ${plural(n,"serie","series")}</button>`:"")
+      +`<button class="btn sec" onclick="iaVolverTexto()">Corregir el texto</button>`
+      +`<button class="btn sec" onclick="iaCerrar()">Cancelar</button>`;}
+  else{const pens=d.fase==="pensando",voz=!!iaVozCtor()&&!d.sinVoz;
+    $("iaTitle").textContent="Dictar series";
+    h=`<div class="fh">Di o escribe lo que hiciste, por ejemplo: «press de banca, tres series de 10 con 40 kilos, la última a RIR 1». Lo revisas antes de guardar.</div>`
+      +`<label>Lo que hiciste<textarea id="iaTexto" rows="4" maxlength="2000" oninput="if(iaD)iaD.texto=this.value"${pens?" disabled":""}>${esc(d.texto)}</textarea></label>`
+      +(voz?`<button class="minibtn" onclick="iaVoz()" aria-pressed="${!!d.rec}"${pens?" disabled":""}>${ic("mic","sm")} ${d.rec?"Escuchando… toca para parar":"Hablar"}</button>`
+           :`<div class="fh">${ic("mic","xs")} Para dictar, usa el micrófono del teclado.</div>`)
+      +err
+      +(pens?`<div class="qwhy" role="status">${ic("bulb","xs")} Pensando…</div><button class="btn sec" onclick="iaCancelarPeticion()">Cancelar</button>`
+            :`<button class="btn" onclick="iaEnviar()">${ic("check","sm")} Entender lo dictado</button><button class="btn sec" onclick="iaCerrar()">Cancelar</button>`)
+      +`<div class="fh">Se envía solo este texto, la lista de tus ejercicios y la unidad de peso.</div>`;}
+  b.innerHTML=h;}
+/* cada serie: el ejercicio (de los permitidos) y sus cifras, editables */
+function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,
+    num=v=>v==null||(typeof v==="number"&&isNaN(v))?"":esc(String(v).replace(".",","));
+  let c;
+  if(!iaRegistrable(id))c=`<span>${med==="tiempo"?(f.segundos!=null?num(f.segundos)+" s · ":""):(f.reps!=null?num(f.reps)+" reps · ":"")}se marca como hecho</span>`;
+  else c=(med==="peso"?`<input type="text" inputmode="decimal" value="${num(f.peso_kg)}" aria-label="Peso de la serie ${n} en kg" oninput="iaCampo(${i},'peso_kg',this.value)"><span>kg ×</span>`:"")
+    +`<input type="text" inputmode="numeric" value="${num(f.reps)}" aria-label="Repeticiones de la serie ${n}" oninput="iaCampo(${i},'reps',this.value)"><span>reps</span>`;
+  return `<div class="iafila" data-i="${i}" data-id="${id}"><div class="iafila1"><span class="n">${n}</span>
+      <b class="iaej">${esc(EX[id].name)}</b>
+      <button class="minibtn" onclick="iaElegirEj(${i})" aria-label="Cambiar el ejercicio de la serie ${n}">Cambiar</button>
+      <span class="del" onclick="iaQuitaFila(${i})" role="button" tabindex="0" aria-label="Quitar la serie ${n}">${ic("close","xs")}</span></div>
+    <div class="iafila2">${c}${f.rir!=null?`<span>· reserva ${f.rir>=3?"3+":f.rir}</span>`:""}</div></div>`;}
+function iaCampo(i,k,v){const f=iaD&&iaD.filas[i];if(!f)return;const t=String(v).trim().replace(",",".");
+  f[k]=t===""?null:(/^-?\d+(\.\d+)?$/.test(t)?Number(t):NaN);}
+/* cambiar el ejercicio de una serie: la lista de lo permitido, en la misma hoja */
+function iaElegirEj(i){if(!iaD||!iaD.filas[i])return;iaD.elige=i;iaPinta();}
+function iaEligeEj(id){const d=iaD;if(!d||d.elige==null)return;const f=d.filas[d.elige];
+  if(f&&id&&d.perm.indexOf(id)>=0)f.ejercicio_id=id;d.elige=null;iaPinta();}
+function iaQuitaFila(i){if(!iaD)return;iaD.filas.splice(i,1);iaPinta();}
+function iaVolverTexto(){if(!iaD)return;iaD.fase="texto";iaD.error="";iaD.elige=null;iaPinta();}
+function iaDescribe(s){const id=s&&s.ejercicio_id,c=v=>String(v).slice(0,12),p=[];
+  if(s&&s.peso_kg!=null)p.push(c(s.peso_kg)+" kg");if(s&&s.reps!=null)p.push(c(s.reps)+" reps");if(s&&s.segundos!=null)p.push(c(s.segundos)+" s");
+  return ((typeof id==="string"&&EX[id])?EX[id].name:"Un ejercicio que no está en tu lista")+(p.length?" ("+p.join(" × ")+")":"");}
+async function iaEnviar(){const d=iaD;if(!d||d.fase==="pensando")return;
+  const t=$("iaTexto");if(t)d.texto=t.value;
+  const texto=d.texto.trim();
+  if(!texto){d.error="Escribe o dicta lo que hiciste.";iaPinta();return;}
+  if(d.rec)try{d.rec.stop();}catch(e){}
+  d.perm=permitidos(d.k);
+  if(!d.perm.length){d.error="No hay ejercicios que el asistente pueda usar contigo.";iaPinta();return;}
+  const n=++d.n,ctrl=new AbortController();d.ctrl=ctrl;d.fase="pensando";d.error="";iaPinta();
+  let r=null,e=null;
+  try{r=await iaPedir("dictar",{sistema:IA_SIS_DICTAR,estable:iaCatalogo(d.perm),
+      variable:"Unidad de peso: kg.\nLo que dijo la persona:\n"+texto,
+      esquema:iaEsquemaDictar(d.perm),esfuerzo:"low",maxTokens:4000,senal:ctrl.signal});}
+  catch(x){e=x;}
+  /* cancelado o cerrado mientras pensaba: la respuesta ya no es de nadie */
+  if(iaD!==d||d.n!==n)return;
+  d.ctrl=null;
+  if(!e&&!(r&&Array.isArray(r.series)&&Array.isArray(r.no_entendi)))e=new IaError("esquema");
+  if(e){d.fase="texto";d.error=iaMensaje(e);}
+  else{d.filas=[];d.noEnt=[];
+    /* lo que no pasa los validadores va a "No entendi", con su motivo */
+    r.series.forEach(s=>{const v=iaValidaSerie(s,d.perm);if(v.serie)d.filas.push(v.serie);else d.noEnt.push(iaDescribe(s)+": "+v.motivo);});
+    r.no_entendi.forEach(x=>{if(typeof x==="string"&&x.trim())d.noEnt.push(x.trim().slice(0,200));});
+    d.noEnt=d.noEnt.slice(0,20);d.dolor=detectarDolor(texto);d.elige=null;d.fase="confirmar";}
+  iaPinta();iaRefresca();}
+function iaCancelarPeticion(){const d=iaD;if(!d||d.fase!=="pensando")return;d.n++;
+  if(d.ctrl)try{d.ctrl.abort();}catch(e){}
+  d.ctrl=null;d.fase="texto";d.error=IA_MSG.cancelado;iaPinta();}
+function iaVoz(){const d=iaD,C=iaVozCtor();if(!d||!C||d.fase!=="texto")return;
+  if(d.rec){try{d.rec.stop();}catch(e){}return;}
+  const t=$("iaTexto");if(t)d.texto=t.value;
+  const base=d.texto.trim()?d.texto.replace(/\s+$/,"")+" ":"";
+  const falla=()=>{d.rec=null;d.sinVoz=true;d.error=IA_SIN_MICRO;if(iaD===d)iaPinta();};
+  let r;try{r=new C();}catch(e){falla();return;}
+  r.lang="es-CO";r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  r.onresult=ev=>{if(iaD!==d)return;let s="";for(let i=0;i<ev.results.length;i++)s+=ev.results[i][0].transcript;
+    d.texto=base+s.trim();const x=$("iaTexto");if(x)x.value=d.texto;};
+  /* sin permiso o sin servicio de voz: queda el campo de texto, con lo que hubiera */
+  r.onerror=ev=>{if(iaD!==d)return;const c=ev&&ev.error;
+    if(c==="no-speech"||c==="aborted"){d.rec=null;iaPinta();}else falla();};
+  r.onend=()=>{if(iaD!==d||!d.rec)return;d.rec=null;iaPinta();};
+  try{r.start();d.rec=r;d.error="";}catch(e){falla();return;}
+  iaPinta();}
+/* guardar: todo se vuelve a validar (lo pudo cambiar la persona) y nada se
+   escribe si algo no vale. Como al entrar al guiado: con otra rutina a
+   medias no se toca (HU-63), una sesion de otro dia se cierra con su fecha y
+   se une la de hoy con la memoria antes de anadir */
+function iaGuardar(){const d=iaD;if(!d||d.fase!=="confirmar"||!d.filas.length)return;
+  const ok=[];
+  /* de lo que solo se marca como hecho no se guardan cifras: basta el ejercicio */
+  for(let i=0;i<d.filas.length;i++){const f=d.filas[i],m=iaRegistrable(f.ejercicio_id)?null:iaMotivoId(f.ejercicio_id,d.perm),
+      v=iaRegistrable(f.ejercicio_id)?iaValidaSerie(f,d.perm):(m?{motivo:m}:{serie:f});
+    if(v.motivo){d.error="Revisa la serie "+(i+1)+": "+v.motivo+".";iaPinta();return;}ok.push(v.serie);}
+  const k=d.k,o=sessConflict(k);
+  if(o){d.error="Tienes "+ROUTINES[o].name+" a medias: finalízala antes de guardar aquí. No se ha guardado nada.";iaPinta();return;}
+  curRoutine=k;const s0=loadSess();if(s0&&s0.date!==today())closeSess();
+  joinSessionLog(k,sessActive(k)?loadSess():null);
+  const hechos=[];
+  ok.forEach(s=>{const id=s.ejercicio_id;
+    if(iaRegistrable(id))apuntaSerie(id,iaMedida(id)==="peso"?s.peso_kg:0,s.reps,s.rir,null);
+    if(hechos.indexOf(id)<0)hechos.push(id);});
+  /* como al pasar al siguiente en el guiado: lo hecho queda marcado */
+  hechos.forEach(id=>markCheck(k,id,true));
+  d.guardado=true;openRoutine(k,true);iaCerrar();
+  toast(ic("check","sm")+" "+ok.length+" "+plural(ok.length,"serie guardada","series guardadas"));}
 /* los botones del asistente se muestran u ocultan solos al ir y volver la
    red, y al cambiar la clave, el permiso o el tope */
-function iaRefresca(){const e=$("iaEstado");if(e)e.textContent=iaEstadoTexto();}
+function iaRefresca(){const e=$("iaEstado");if(e)e.textContent=iaEstadoTexto();
+  const b=$("iaDictarBox");if(b){const h=iaBotonDictar();if(b.innerHTML!==h)b.innerHTML=h;}}
 window.addEventListener("online",()=>iaRefresca());
 window.addEventListener("offline",()=>iaRefresca());
 /* ==== fin [S-IA] ========================================================== */
@@ -4606,6 +4805,7 @@ function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
   pushHist({v:"routine",k:s.key});pushHist({v:"guided",k:s.key});
   resumeGuided(s.key);return true;}
 window.addEventListener("popstate",function(e){
+  var iv=$("iaov");if(iv&&iv.classList.contains("show")){iv.classList.remove("show");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){fv.classList.remove("show");finRescue=null;return;}
   var pv=$("planov");if(pv&&pv.classList.contains("show")){pv.classList.remove("show");return;}
   var sv=$("swapov");if(sv&&sv.classList.contains("show")){sv.classList.remove("show");return;}

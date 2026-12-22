@@ -117,6 +117,35 @@
 
   /* Recorre las pantallas principales como lo haria la persona y devuelve los
      problemas de cada una. Deja los datos y la memoria como estaban. */
+  /* el asistente (HU-06a, HU-06b, HU-06i) encendido con una clave de mentira y
+     un cliente falso, sin red: Ajustes, «No proponer» y la hoja de dictar con
+     un aviso, revisando (con la linea de consulta y "No entendi") y eligiendo
+     otro ejercicio. Los datos vuelven como estaban con el finally de recorrido */
+  async function asistente(app,o,mira){
+    localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
+    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:1,fecha:"2026-12-01"}}));
+    const perm=app.w.permitidos(o.rutina),med=id=>app.w.iaMedida(id),pref=app.w.loadPrefs();
+    pref.evitar=perm.slice(-2);localStorage.setItem("rp_prefs",JSON.stringify(pref));
+    const S=(id,x)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},x);
+    const series=[perm.find(id=>med(id)==="peso"),perm.find(id=>med(id)==="reps"),perm.find(id=>med(id)==="tiempo")].filter(Boolean)
+      .map(id=>S(id,med(id)==="peso"?{peso_kg:142.5,reps:12,rir:3}:med(id)==="reps"?{reps:15}:{segundos:45}));
+    let n=0;const crea=async()=>(++n===1)?{content:[],stop_reason:"refusal",usage:{input_tokens:1,output_tokens:1}}
+      :{content:[{type:"text",text:JSON.stringify({series:series,no_entendi:["y después unos estiramientos largos de espalda y de cuello"]})}],
+        stop_reason:"end_turn",usage:{input_tokens:1,output_tokens:1}};
+    app.w.__iaFalsa={Anthropic:{},cliente:{messages:{create:crea},beta:{messages:{create:crea}}}};
+    try{
+      tab(app,"settings");await mira("Ajustes, con el asistente");
+      app.w.iaAbrirEvitar();await mira("Hoja de «No proponer»","#planov .ovcard");app.$("#planov").classList.remove("show");
+      app.w.openRoutine(o.rutina);expect(!!app.$("#iaDictarBox button")).toBe(true);await mira("Rutina, con el asistente");
+      app.w.iaDictarAbrir();const t=app.$("#iaTexto");
+      t.value="press de banca, tres series de 10 con 40 kilos, la última a RIR 1, y me molesta un poco el hombro derecho";
+      t.dispatchEvent(new app.w.Event("input"));await mira("Hoja de dictar","#iaov .ovcard");
+      const responde=async()=>{app.w.iaEnviar();await app.hasta(()=>app.ev("iaD&&iaD.fase")!=="pensando",3000,"la respuesta");};
+      await responde();expect(app.texto("#iaBody .caveatbox")).toContain("no procesó");await mira("Hoja de dictar, con un aviso","#iaov .ovcard");
+      await responde();expect(app.$$("#iaBody .iafila").length).toBe(series.length);await mira("Hoja de dictar, revisando","#iaov .ovcard");
+      app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
+    }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
+
   async function recorrido(app,o){
     const p=[],mira=async(que,sel)=>{await app.espera(40);const r=sel?app.$(sel):app.$(".view.active");
       if(!r)throw new Error("no se ve "+que);revisar(app,r).forEach(x=>p.push(que+" · "+x));};
@@ -153,6 +182,7 @@
       await mira("Calendario");
       tab(app,"progress");const pes=app.$("#progBody details.bwlist");if(pes)pes.open=true;await mira("Progreso");
       tab(app,"settings");await mira("Ajustes");
+      await asistente(app,o,mira);
       tab(app,"home");app.w.openPlan(0);await mira("Hoja del plan","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openRoutine(o.rutina);app.w.openAddEx(o.rutina);await mira("Hoja de agregar ejercicio","#swapov .ovcard");
       app.w.openCustomForm(o.rutina);await mira("Ejercicio propio","#swapov .ovcard");app.$("#swapov").classList.remove("show");

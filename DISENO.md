@@ -320,6 +320,16 @@ mes con lo gastado.
   guarda sin un toque.
 - **Confianza.** Ningún texto del modelo se pinta sin `esc()`, nada sale sin el permiso y la copia
   de seguridad no lleva nada del asistente.
+- **Dictar series (HU-06i).** «Dictar series» va bajo el título de cada rutina, donde se ven las
+  series del día. La hoja tiene tres pasos: el texto (un campo siempre editable y «Hablar» si el
+  navegador reconoce voz; si no, o si falla, el micrófono del teclado), «Pensando…» con «Cancelar» y
+  la revisión. Revisando, cada serie es una fila con su número, el ejercicio (se cambia con
+  «Cambiar», que abre la lista de lo permitido en la misma hoja: un `<select>` no cabe a 320 px con
+  la letra grande), sus cifras en campos y una × para quitarla. Lo que se marca solo como hecho (por
+  tiempo, o sin carga declarada) lo dice en la fila. Debajo, «No entendí» con lo que no pasó los
+  validadores y su motivo. Encima de todo, la nota azul con su rótulo «Sugerencia del asistente» y,
+  si el texto habla de dolor, antes que nada, la línea fija de consulta en la caja de aviso.
+  «Guardar N series», «Corregir el texto» y «Cancelar».
 
 
 ---
@@ -964,6 +974,50 @@ ejercicios que esa persona ya puede hacer no se le pide al modelo: lo comprueba 
   rutina o en «No proponer», con su motivo; cada rango por arriba y por abajo, con decimales y como
   texto; series, músculo y equipo (una rutina de casa sin máquinas no acepta una); `detectarDolor`; y
   «No proponer» editado en Ajustes, en la copia y de vuelta al importarla.
+
+Registrar series dictándolas (HU-06i). Para cuando no se puede apuntar a mano: se dice «press de
+banca, tres series de 10 con 40 kilos, la última a RIR 1» y queda registrado como si se hubiera hecho
+desde el guiado.
+
+- **Qué se envía.** Solo el texto, la lista de `permitidos(rutina de hoy)` (id, nombre y si se mide
+  en peso y repeticiones, repeticiones o tiempo; primero los de la rutina de hoy) y la unidad. El
+  sistema y la lista van primero, con la lista como bloque estable con `cache_control`; el texto, al
+  final. Esfuerzo bajo y 4000 tokens de tope. El permiso de HU-06a lo dice con estas palabras, y
+  también que «Hablar» pasa la voz a texto con el servicio del navegador.
+- **El esquema.** `{series:[{ejercicio_id, peso_kg, reps, segundos, rir}], no_entendi:[…]}`, con
+  los ids como `enum` y `null` donde no aplica (`"type":[…,"null"]`, sin `nullable` ni mínimos, que
+  la salida estructurada no admite). Aun así, cada serie pasa por `iaValidaSerie` (HU-06b): lo que no
+  vale va a «No entendí» con su motivo, nunca a la lista.
+- **Guardar.** Nada se escribe sin «Guardar». Todo se vuelve a validar, porque la persona pudo
+  cambiarlo; si algo no vale, ninguna serie se guarda y la fila se nombra. Con otra rutina a medias
+  hoy no se toca nada (HU-63); una sesión de otro día se cierra con su fecha y la de hoy se une con la
+  memoria, como al entrar al guiado. Cada serie va por `apuntaSerie`, el núcleo que ahora comparte con
+  `logSet`: memoria, `rp_session`, récords y, con ellos, progreso, historial y «Deshacer». Las de
+  tiempo y las de reps sin carga declarada no guardan cifras, como en el guiado, y cada ejercicio
+  queda marcado como hecho, como al pasar al siguiente.
+- **Errores.** Sin red, clave, saldo, límite, servicio, rechazo, salida no válida o cortada y tope:
+  cada uno con su mensaje de HU-06a, y el texto sigue en el campo para reintentar. «Cancelar»
+  mientras piensa corta la petición, y una respuesta que llega tarde, o con la hoja ya cerrada, no
+  cuenta. Lo gastado se cobra aunque se descarte. Cerrar la hoja sin guardar tampoco pierde lo
+  escrito: queda en memoria, nunca en `localStorage` (puede hablar de molestias), y vuelve al abrirla
+  otra vez en la misma rutina.
+- **Decisión de producto:** el botón va en la pantalla de la rutina y no en el guiado: allí ya se
+  ven las series del día, y el guiado sigue igual para quien registra a mano. La reserva dicha se
+  guarda como en el guiado, de 0 a 3+. Sin reconocimiento de voz no se pierde nada: el micrófono del
+  teclado hace lo mismo en el campo.
+- **Pruebas** en `tests/pruebas_asistente.js`, escenario «dictar series»: el botón solo con el
+  asistente disponible, y con la red; lo que se envía, entero (sistema, lista exacta y en su orden,
+  enum, texto y unidad), sin lo vetado, lo que tiene molestias, fechas ni el objetivo; revisar,
+  cambiar el ejercicio, cancelar y guardar; lo guardado igual que lo registrado a mano en el guiado
+  (sesión, récords y, al finalizar, `rp_logs` e historial); borrar y deshacer una serie dictada; las
+  series de antes se conservan; lo corregido manda y lo que no vale no deja guardar; otra rutina a
+  medias; ids inventados, de otra rutina o vetados y cifras imposibles a «No entendí»; el texto del
+  modelo escapado; sin ninguna serie; cada `stop_reason`, la red y el servicio con el texto intacto;
+  cancelar y cerrar mientras piensa; lo escrito vuelve tras cerrar sin guardar y no se escribe en
+  ningún sitio; el gasto y el tope; la línea de dolor; la voz (`es-CO`, el texto
+  corregible y sin reconocimiento o con error). En `pruebas_letra.js`, el recorrido a 320, 375 y
+  430 px y al 100 y 130 % pasa también por Ajustes con el asistente, «No proponer» y la hoja de
+  dictar con un aviso, revisando y eligiendo ejercicio.
 
 ### Cerrado en v36
 

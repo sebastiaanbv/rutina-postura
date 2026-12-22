@@ -430,6 +430,367 @@
       expect(app.leer("rp_prefs").evitar).toEqual([id]);});
   });
 
+  /* ---- HU-06i: dictar series ----
+     Cada prueba arranca la app de cero con el asistente listo en Empuje: la
+     hoja y la sesion no pasan de una prueba a otra. */
+  const K="gym_empuje";
+  async function enEmpuje(app,extra,respuesta){await app.arrancar(conIA(F.dueno,null,extra));
+    const f=falsa(app,respuesta);app.w.openRoutine(K);return f;}
+  /* los ejercicios de las pruebas, elegidos de lo permitido: uno con peso y
+     series anteriores (para el record), otro con peso, uno de reps sin carga,
+     uno que el guiado solo da por hecho y uno por tiempo */
+  function ejercicios(app){const p=app.w.permitidos(K),m=id=>app.w.iaMedida(id),logs=app.w.loadLogs();
+    const pesos=p.filter(id=>m(id)==="peso"&&app.w.iaRegistrable(id)),
+      o={peso:pesos.find(id=>(logs[id]||[]).length)||pesos[0],sinCarga:p.find(id=>m(id)==="reps"&&app.w.iaRegistrable(id)),
+        soloVisto:p.find(id=>m(id)==="reps"&&!app.w.iaRegistrable(id)),tiempo:p.find(id=>m(id)==="tiempo")};
+    o.peso2=pesos.find(id=>id!==o.peso);
+    Object.keys(o).forEach(k=>{if(!o[k])throw new Error("sin ejercicio "+k+" en lo permitido");});
+    return o;}
+  const S=(id,o)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},o);
+  const dictado=(series,noEnt)=>resp({series:series,no_entendi:noEnt||[]});
+  const abrir=app=>{const b=app.$("#iaDictarBox button");if(!b)throw new Error("no está el botón de dictar");b.click();
+    expect(app.$("#iaov").classList.contains("show")).toBe(true);};
+  const escribe=(app,t)=>{const x=app.$("#iaTexto");x.value=t;x.dispatchEvent(new app.w.Event("input"));};
+  const enIA=(app,txt)=>boton(app,txt,"#iaBody");
+  async function entender(app){enIA(app,"Entender lo dictado").click();
+    await app.hasta(()=>app.ev("iaD&&iaD.fase")!=="pensando",3000,"la respuesta del asistente");}
+  async function dicta(app,t){abrir(app);escribe(app,t);await entender(app);}
+  const filas=app=>app.$$("#iaBody .iafila").map(f=>({id:f.dataset.id,nombre:f.querySelector(".iaej").textContent,
+    cifras:[...f.querySelectorAll("input")].map(i=>i.value),texto:f.querySelector(".iafila2").textContent.replace(/\s+/g," ").trim()}));
+  const aviso=app=>app.texto("#iaBody .caveatbox[role=alert]");
+  /* lo que guarda la app, sin las horas, que cambian de una vez a otra */
+  const sinHora=v=>JSON.parse(JSON.stringify(v===undefined?null:v,(k,x)=>(k==="t"||k==="lastAt"||k==="startedAt")?undefined:x));
+  async function cerrada(app){await app.hasta(()=>!app.$("#iaov").classList.contains("show"),3000,"que se cierre la hoja");}
+  /* reconocimiento de voz de mentira: nunca escucha nada, la prueba le dicta */
+  function vozFalsa(app){const v={inst:[]};
+    app.w.SpeechRecognition=class{constructor(){v.inst.push(this);}start(){this.empezo=true;}
+      stop(){this.paro=true;if(this.onend)this.onend();}abort(){this.aborto=true;}};
+    v.oye=t=>v.inst[v.inst.length-1].onresult({results:[[{transcript:t}]]});
+    return v;}
+
+  escenario("Asistente · dictar series (HU-06i)",F.dueno,()=>{
+    test("«Dictar series» solo sale con el asistente disponible, y se va y vuelve con la red",async app=>{
+      await app.arrancar(F.dueno);app.w.openRoutine(K);
+      expect(app.$("#iaDictarBox").innerHTML).toBe("");
+      const sale=async extra=>{app.sembrar(extra);app.w.openRoutine(K);return !!app.$("#iaDictarBox button");};
+      expect(await sale(conIA(F.dueno,{consentimiento:{v:0,fecha:"2026-01-01"}}))).toBe(false);
+      expect(await sale(conIA(F.dueno,{tope_usd:1},{ia_gasto:{mes:mes(0),usd:1,llamadas:9,por_funcion:{}}}))).toBe(false);
+      expect(await sale(conIA(F.dueno))).toBe(true);
+      expect(app.texto("#iaDictarBox")).toContain("Dictar");
+      sinRed(app,true);
+      try{expect(app.$("#iaDictarBox button")).toBeFalsy();}finally{sinRed(app,false);}
+      expect(!!app.$("#iaDictarBox button")).toBe(true);});
+
+    test("envía solo el texto, la lista de permitidos (los de hoy primero) y la unidad, con el modelo y el esfuerzo bajo",async app=>{
+      const E={elevaciones_laterales:1},dos=[F.fecha(2),F.fecha(9)];
+      const f=await enEmpuje(app,{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:Object.keys(E)}),
+        rp_pain:{fondos_paralelas:dos}},dictado([]));
+      const texto="press de banca, tres series de 10 con 40 kilos, la última a RIR 1";
+      await dicta(app,texto);
+      expect(f.llamadas).toHaveLength(1);
+      const b=f.llamadas[0].b,perm=app.w.permitidos(K),EX=app.ev("EX"),med={peso:"peso y repeticiones",reps:"repeticiones",tiempo:"tiempo"};
+      expect(Object.keys(b).sort()).toEqual(["betas","fallbacks","max_tokens","messages","model","output_config","system"]);
+      expect(b.model).toBe("claude-opus-5-6");expect(b.output_config.effort).toBe("low");
+      expect(b.system).toEqual([{type:"text",text:app.ev("IA_SIS_DICTAR")}]);
+      expect(b.messages).toEqual([{role:"user",content:[
+        {type:"text",text:"Ejercicios que se pueden registrar (id | nombre | se mide en):\n"+perm.map(id=>id+" | "+EX[id].name+" | "+med[app.w.iaMedida(id)]).join("\n"),cache_control:{type:"ephemeral"}},
+        {type:"text",text:"Unidad de peso: kg.\nLo que dijo la persona:\n"+texto}]}]);
+      /* los ids van como enum, en el mismo orden: primero la rutina de hoy */
+      const it=b.output_config.format.schema.properties.series.items;
+      expect(it.properties.ejercicio_id).toEqual({type:"string",enum:perm});
+      const l=app.w.effList(K).filter(id=>perm.indexOf(id)>=0);expect(perm.slice(0,l.length)).toEqual(l);
+      expect(it.required).toEqual(["ejercicio_id","peso_kg","reps","segundos","rir"]);
+      expect(it.additionalProperties).toBe(false);
+      /* sin min ni max, que la salida estructurada no admite */
+      expect(JSON.stringify(b.output_config.format.schema)).not.toMatch(/minimum|maximum|minLength|nullable/);
+      /* ni lo vetado, ni lo que tiene molestias, ni fechas, ni el objetivo
+         (la fecha de la beta va en betas, fuera de lo que se dice) */
+      const todo=JSON.stringify(b),dicho=JSON.stringify([b.system,b.messages]);
+      ["elevaciones_laterales","fondos_paralelas","masa","rp_"].forEach(x=>expect(todo).not.toContain(x));
+      expect(dicho).not.toMatch(/\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/);
+      expect(f.llamadas[0].senal).toBe(true);});
+
+    test("lo entendido se enseña para revisar, editable y en azul de información; nada se guarda hasta «Guardar»",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app),antes=app.foto();
+      falsa(app,dictado([S(E.peso,{peso_kg:40,reps:10}),S(E.peso,{peso_kg:40,reps:10}),S(E.peso,{peso_kg:40,reps:10,rir:1})]));
+      app.w.openRoutine(K);await dicta(app,"tres de diez con cuarenta, la última a RIR 1");
+      expect(filas(app).map(x=>[x.id,x.cifras])).toEqual([[E.peso,["40","10"]],[E.peso,["40","10"]],[E.peso,["40","10"]]]);
+      expect(filas(app)[2].texto).toContain("reserva 1");
+      expect(app.texto("#iaBody .qwhy")).toContain("Sugerencia del asistente");
+      expect(enIA(app,"Guardar 3 series")).toBeTruthy();expect(enIA(app,"Cancelar")).toBeTruthy();
+      expect(filas(app)[0].nombre).toBe(app.ev("EX")[E.peso].name);
+      /* para cambiar el ejercicio, solo lo permitido; «Volver» lo deja igual */
+      app.$$("#iaBody .iafila")[0].querySelector(".minibtn").click();
+      expect(app.$$("#iaBody .planopt").map(o=>o.dataset.id)).toEqual(app.w.permitidos(K));
+      expect(app.$("#iaBody .planopt.sel").dataset.id).toBe(E.peso);
+      enIA(app,"Volver").click();expect(filas(app)[0].id).toBe(E.peso);
+      expect(app.foto()).toEqual(antes);
+      enIA(app,"Cancelar").click();await cerrada(app);
+      expect(app.foto()).toEqual(antes);
+      expect(app.ev("iaD")).toBe(null);});
+
+    test("«Guardar» apunta por el mismo camino que el guiado: sesión, reserva, récord y el ejercicio hecho",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app);
+      const f=falsa(app,dictado([S(E.peso,{peso_kg:150,reps:10}),S(E.peso,{peso_kg:150,reps:10,rir:1}),
+        S(E.sinCarga,{reps:12,peso_kg:30}),S(E.soloVisto,{reps:20}),S(E.tiempo,{segundos:45})]));
+      app.w.openRoutine(K);await dicta(app,"lo de hoy");
+      expect(filas(app).map(x=>x.cifras)).toEqual([["150","10"],["150","10"],["12"],[],[]]);
+      expect(filas(app)[1].texto).toContain("reserva 1");
+      expect(filas(app).map(x=>/se marca como hecho/.test(x.texto))).toEqual([false,false,false,true,true]);
+      expect(filas(app)[3].texto).toContain("20 reps");expect(filas(app)[4].texto).toContain("45 s");
+      enIA(app,"Guardar 5 series").click();await cerrada(app);
+      expect(app.activa()).toBe("routine");expect(ultimoToast(app)).toContain("5 series guardadas");
+      const s=app.leer("rp_session");
+      expect(s.key).toBe(K);expect(s.date).toBe(app.w.today());
+      expect(sinHora(s.log)).toEqual({[E.peso]:[{w:150,reps:10},{w:150,reps:10,rir:1}],[E.sinCarga]:[{w:0,reps:12}]});
+      /* 150 kg supera lo de antes: record, como desde el guiado */
+      expect((s.pr||[]).some(p=>p.id===E.peso&&p.i===0)).toBe(true);
+      const ch=(app.leer("rp_checks")||{})[app.w.today()][K];
+      [E.peso,E.sinCarga,E.soloVisto,E.tiempo].forEach(id=>expect([id,ch[id]]).toEqual([id,true]));
+      expect(f.llamadas).toHaveLength(1);});
+
+    test("lo dictado queda igual que lo registrado a mano en el guiado, también al finalizar",async app=>{
+      const una=async dictar=>{await app.arrancar(conIA(F.dueno));const E=ejercicios(app);
+        if(dictar){falsa(app,dictado([S(E.peso,{peso_kg:150,reps:10}),S(E.peso,{peso_kg:150,reps:9,rir:1})]));
+          app.w.openRoutine(K);await dicta(app,"dos series");enIA(app,"Guardar 2 series").click();await cerrada(app);}
+        else{app.w.openRoutine(K);app.w.startRoutine(E.peso);await app.hasta(()=>app.activa()==="guided",2000,"el guiado");
+          app.ev("curW=150;curReps=10");app.w.logSet();
+          await app.hasta(()=>app.$("#guided .gbtn.rest"),3000,"el descanso");app.w.skipRest();
+          app.ev("curW=150;curReps=9");app.w.setRir(1);app.w.logSet();
+          await app.hasta(()=>app.$("#guided .gbtn.rest"),3000,"el descanso");
+          /* como al pasar al siguiente: el ejercicio queda hecho */
+          app.w.markCheck(K,E.peso,true);app.w.guidedExit();
+          /* que el atras termine antes de cambiar de app: si no, va a la pagina del arnes */
+          await app.hasta(()=>app.activa()==="routine",3000,"la rutina");}
+        const s=app.leer("rp_session"),ses={log:sinHora(s.log),pr:sinHora(s.pr),check:app.leer("rp_checks")};
+        app.w.finishSession(K,"check");
+        return {ses:ses,logs:sinHora(app.leer("rp_logs")[E.peso]),prs:sinHora(app.leer("rp_history")[0].prs||null)};};
+      const mano=await una(false),voz=await una(true);
+      expect(voz.ses).toEqual(mano.ses);expect(voz.logs).toEqual(mano.logs);expect(voz.prs).toEqual(mano.prs);
+      expect(mano.ses.log[Object.keys(mano.ses.log)[0]]).toHaveLength(2);});
+
+    test("una serie dictada se borra y se deshace en el guiado como una a mano",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app);
+      falsa(app,dictado([S(E.peso,{peso_kg:40,reps:10}),S(E.peso,{peso_kg:42.5,reps:8})]));
+      app.w.openRoutine(K);await dicta(app,"dos");enIA(app,"Guardar 2 series").click();await cerrada(app);
+      app.w.startRoutine(E.peso);await app.hasta(()=>app.activa()==="guided",2000,"el guiado");
+      expect(app.$$("#guided .setline").length).toBe(2);
+      app.$("#guided .setline .del").click();
+      expect(sinHora(app.leer("rp_session").log[E.peso])).toEqual([{w:42.5,reps:8}]);
+      app.$("#toast .tact").click();
+      expect(sinHora(app.leer("rp_session").log[E.peso])).toEqual([{w:40,reps:10},{w:42.5,reps:8}]);
+      app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");});
+
+    test("las series que ya había hoy se conservan y lo dictado se añade detrás",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app),t0=Date.now()-60000;
+      app.sembrar(conIA(F.dueno,null,{rp_session:{v:1,key:K,date:app.w.today(),startedAt:t0,lastAt:t0,stepi:0,src:"guided",
+        log:{[E.peso]:[{w:30,reps:8,t:t0}]}}}));
+      falsa(app,dictado([S(E.peso,{peso_kg:32.5,reps:8}),S(E.peso2,{peso_kg:20,reps:12})]));
+      app.w.openRoutine(K);await dicta(app,"dos más");enIA(app,"Guardar 2 series").click();await cerrada(app);
+      const s=app.leer("rp_session");
+      expect(s.startedAt).toBe(t0);
+      expect(sinHora(s.log)).toEqual({[E.peso]:[{w:30,reps:8},{w:32.5,reps:8}],[E.peso2]:[{w:20,reps:12}]});});
+
+    test("lo corregido a mano manda, y una serie que no vale no deja guardar nada",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app);
+      falsa(app,dictado([S(E.peso,{peso_kg:40,reps:10}),S(E.peso,{peso_kg:40,reps:10}),S(E.peso,{peso_kg:40,reps:10})]));
+      app.w.openRoutine(K);await dicta(app,"tres");const antes=app.foto();
+      const fila=i=>app.$$("#iaBody .iafila")[i],pon=(i,j,v)=>{const x=fila(i).querySelectorAll("input")[j];x.value=v;x.dispatchEvent(new app.w.Event("input"));};
+      pon(0,0,"42,5");
+      fila(1).querySelector(".minibtn").click();app.$('#iaBody .planopt[data-id="'+E.peso2+'"]').click();
+      expect(filas(app).map(x=>x.id)).toEqual([E.peso,E.peso2,E.peso]);
+      expect(filas(app)[0].cifras).toEqual(["42,5","10"]);
+      fila(2).querySelector(".del").click();
+      expect(enIA(app,"Guardar 2 series")).toBeTruthy();
+      pon(1,1,"");enIA(app,"Guardar 2 series").click();
+      expect(aviso(app)).toBe("Revisa la serie 2: faltan las repeticiones.");
+      pon(1,1,"diez");enIA(app,"Guardar 2 series").click();
+      expect(aviso(app)).toBe("Revisa la serie 2: las repeticiones no cuadran.");
+      expect(app.foto()).toEqual(antes);
+      /* cambiada a uno por tiempo, la serie solo lo da por hecho: no pide cifras */
+      fila(0).querySelector(".minibtn").click();app.$('#iaBody .planopt[data-id="'+E.tiempo+'"]').click();
+      expect(filas(app)[0].cifras).toEqual([]);expect(filas(app)[0].texto).toContain("se marca como hecho");
+      pon(1,1,"12");enIA(app,"Guardar 2 series").click();await cerrada(app);
+      expect(sinHora(app.leer("rp_session").log)).toEqual({[E.peso2]:[{w:40,reps:12}]});
+      expect(app.leer("rp_checks")[app.w.today()][K][E.tiempo]).toBe(true);});
+
+    test("con otra rutina a medias hoy no se guarda nada y la hoja sigue abierta",async app=>{
+      /* Empuje a medias: se dicta en Pierna */
+      await app.arrancar(conIA(F.aMedias));const P="gym_pierna";
+      expect(app.leer("rp_session").key).not.toBe(P);
+      const id=app.w.permitidos(P).find(x=>app.w.iaMedida(x)==="peso");
+      falsa(app,dictado([S(id,{peso_kg:40,reps:10})]));
+      app.w.openRoutine(P);const antes=app.foto();await dicta(app,"una");
+      enIA(app,"Guardar 1 serie").click();
+      expect(aviso(app)).toContain("a medias");expect(aviso(app)).toContain("No se ha guardado nada");
+      expect(app.foto()).toEqual(antes);expect(app.$("#iaov").classList.contains("show")).toBe(true);});
+
+    test("ids inventados, de otra rutina o en «No proponer» y cifras imposibles van a «No entendí», con su motivo",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app),casa=app.w.iaEjerciciosDe(app.ev("IA_CASA"))
+        .find(id=>app.w.iaCandidatos().indexOf(id)<0);
+      app.sembrar(conIA(F.dueno,null,{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[E.peso2]})}));
+      falsa(app,dictado([S("press_inventado",{peso_kg:40,reps:10}),S(casa,{reps:10}),S(E.peso2,{peso_kg:20,reps:10}),
+        S(E.peso,{peso_kg:900,reps:10}),S(E.peso,{peso_kg:40,reps:0}),S(E.tiempo,{}),S(E.peso,{peso_kg:40,reps:10,rir:12}),
+        S(E.peso,{peso_kg:40,reps:10})],["y luego estiré un poco"]));
+      app.w.openRoutine(K);await dicta(app,"de todo un poco");
+      expect(filas(app).map(x=>x.id)).toEqual([E.peso]);
+      const n=app.$$("#iaBody .ianoent li").map(li=>li.textContent);
+      expect(n).toHaveLength(8);
+      expect(n[0]).toBe("Un ejercicio que no está en tu lista (40 kg × 10 reps): no está en el catálogo");
+      expect(n[1]).toContain("no está en tus rutinas");expect(n[2]).toContain("está en «No proponer»");
+      expect(n[3]).toContain("el peso no cuadra");expect(n[4]).toContain("las repeticiones no cuadran");
+      expect(n[5]).toContain("falta el tiempo");expect(n[6]).toContain("la reserva no cuadra");
+      expect(n[7]).toBe("y luego estiré un poco");
+      expect(app.texto("#iaBody")).toContain("No entendí");
+      expect(enIA(app,"Guardar 1 serie")).toBeTruthy();});
+
+    test("lo que dice el modelo se pinta escapado, nunca como HTML",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app),malo='<img src=x onerror="window.__xss=1">';
+      falsa(app,dictado([S(E.peso,{peso_kg:40,reps:10})],[malo,"<b>negrita</b>"]));
+      app.w.openRoutine(K);await dicta(app,malo);
+      await app.espera(50);
+      expect(app.$("#iaBody img")).toBeFalsy();expect(app.$("#iaBody .ianoent b")).toBeFalsy();
+      expect(app.w.__xss).toBe(undefined);
+      expect(app.texto("#iaBody .ianoent")).toContain(malo);});
+
+    test("sin ninguna serie entendida no hay «Guardar»: se corrige el texto y se vuelve a probar",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app);
+      const f=falsa(app,dictado([],["algo que no es una serie"]));
+      app.w.openRoutine(K);await dicta(app,"hola");
+      expect(app.texto("#iaBody")).toContain("No entendió ninguna serie");
+      expect(app.$$("#iaBody button").some(b=>/Guardar/.test(b.textContent))).toBe(false);
+      enIA(app,"Corregir el texto").click();
+      expect(app.$("#iaTexto").value).toBe("hola");
+      escribe(app,"press 40 por 10");f.resp=dictado([S(E.peso,{peso_kg:40,reps:10})]);
+      await entender(app);
+      expect(filas(app).map(x=>x.id)).toEqual([E.peso]);
+      expect(f.llamadas[1].b.messages[0].content[1].text).toContain("press 40 por 10");});
+
+    test("rechazo, salida no válida, respuesta cortada o sin la forma pedida: su mensaje, el texto sigue y se cobra",async app=>{
+      const f=await enEmpuje(app,null,null),antes=app.foto();
+      abrir(app);escribe(app,"mi texto dictado");
+      const casos=[[resp(undefined,{stop:"refusal"}),"rechazo"],[resp({series:[],no_entendi:[]},{stop:"schema_enforcement_failed"}),"esquema"],
+        [resp('{"series":[',{stop:"max_tokens"}),"cortada"],[resp("esto no es JSON"),"esquema"],[resp({otra:"cosa"}),"esquema"],
+        [resp({series:"no",no_entendi:[]}),"esquema"]];
+      for(let i=0;i<casos.length;i++){f.resp=casos[i][0];await entender(app);
+        expect([i,aviso(app)]).toEqual([i,app.ev("IA_MSG."+casos[i][1])]);
+        expect([i,app.$("#iaTexto").value]).toEqual([i,"mi texto dictado"]);
+        expect(app.leer("ia_gasto").llamadas).toBe(i+1);}
+      expect(app.foto()).toEqual(antes);});
+
+    test("sin red o con la API caída el texto no se pierde, y al volver se reintenta",async app=>{
+      const f=await enEmpuje(app,null,null);const E=ejercicios(app);
+      abrir(app);escribe(app,"press 40 por 10");
+      f.resp=(A)=>new A.APIConnectionError("sin conexión");await entender(app);
+      expect(aviso(app)).toBe(app.ev("IA_MSG.sinred"));expect(app.$("#iaTexto").value).toBe("press 40 por 10");
+      f.resp=(A)=>new A.InternalServerError("caída");await entender(app);
+      expect(aviso(app)).toBe(app.ev("IA_MSG.servicio"));expect(app.$("#iaTexto").value).toBe("press 40 por 10");
+      /* sin conexion ni se llama; la hoja sigue abierta con el texto */
+      sinRed(app,true);
+      try{await entender(app);expect(f.llamadas).toHaveLength(2);expect(aviso(app)).toBe(app.ev("IA_MSG.sinred"));
+        expect(app.$("#iaTexto").value).toBe("press 40 por 10");}
+      finally{sinRed(app,false);}
+      f.resp=dictado([S(E.peso,{peso_kg:40,reps:10})]);await entender(app);
+      expect(filas(app).map(x=>x.id)).toEqual([E.peso]);});
+
+    test("«Cancelar» mientras piensa corta la petición, deja el texto y la respuesta tardía no cuenta",async app=>{
+      let suelta=null;
+      const f=await enEmpuje(app,null,(A,b,o)=>new Promise((res,rej)=>{suelta=res;
+        o.signal.addEventListener("abort",()=>rej(new A.APIUserAbortError("cancelada")));}));
+      abrir(app);escribe(app,"press 40 por 10");
+      enIA(app,"Entender lo dictado").click();
+      await app.hasta(()=>app.texto("#iaBody").indexOf("Pensando")>=0,2000,"el «Pensando…»");
+      expect(app.$("#iaTexto").disabled).toBe(true);
+      enIA(app,"Cancelar").click();
+      expect(aviso(app)).toBe(app.ev("IA_MSG.cancelado"));expect(app.$("#iaTexto").value).toBe("press 40 por 10");
+      await app.espera(50);
+      expect(app.ev("iaD.fase")).toBe("texto");expect(f.llamadas).toHaveLength(1);
+      /* cerrar la hoja mientras piensa tampoco deja nada detras */
+      f.resp=()=>new Promise(res=>{suelta=res;});
+      enIA(app,"Entender lo dictado").click();
+      await app.hasta(()=>app.texto("#iaBody").indexOf("Pensando")>=0,2000,"el «Pensando…»");
+      app.w.iaCerrar();await cerrada(app);
+      const antes=app.foto();
+      suelta(dictado([S(ejercicios(app).peso,{peso_kg:40,reps:10})]));await app.espera(80);
+      expect(app.ev("iaD")).toBe(null);expect(app.foto()).toEqual(antes);
+      expect(app.$("#iaov").classList.contains("show")).toBe(false);});
+
+    test("el gasto real se suma en ia_gasto y, al llegar al tope, no se llama y el botón se va",async app=>{
+      const u={input_tokens:4000,output_tokens:2000,cache_read_input_tokens:3000,cache_creation_input_tokens:0};
+      const f=await enEmpuje(app,null,resp({series:[],no_entendi:[]},{usage:u}));
+      await dicta(app,"hola");
+      const g=app.leer("ia_gasto"),usd=app.w.iaCostoUSD("claude-opus-5-6",u);
+      expect(g.mes).toBe(mes(0));expect(g.llamadas).toBe(1);
+      expect(g.por_funcion.dictar.llamadas).toBe(1);expect(Math.abs(g.por_funcion.dictar.usd-usd)).toBeLessThan(1e-9);
+      app.w.iaCerrar();await cerrada(app);
+      /* tope casi gastado: el peor caso de la llamada ya no cabe */
+      app.sembrar(conIA(F.dueno,{tope_usd:1},{ia_gasto:{mes:mes(0),usd:0.99,llamadas:30,por_funcion:{}}}));
+      app.w.openRoutine(K);abrir(app);escribe(app,"press 40 por 10");await entender(app);
+      expect(f.llamadas).toHaveLength(1);expect(aviso(app)).toBe(app.ev("IA_MSG.tope"));
+      expect(app.$("#iaTexto").value).toBe("press 40 por 10");
+      app.w.iaCerrar();await cerrada(app);
+      app.sembrar(conIA(F.dueno,{tope_usd:1},{ia_gasto:{mes:mes(0),usd:1,llamadas:31,por_funcion:{}}}));
+      app.w.openRoutine(K);expect(app.$("#iaDictarBox button")).toBeFalsy();});
+
+    test("si el texto habla de dolor, la línea de consulta sale arriba, antes que lo del asistente",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app);
+      falsa(app,dictado([S(E.peso,{peso_kg:40,reps:10})],["me molesta el hombro"]));
+      app.w.openRoutine(K);await dicta(app,"press 40 por 10, me molesta el hombro");
+      const c=app.$("#iaBody").firstElementChild;
+      expect(c.classList.contains("caveatbox")).toBe(true);
+      expect(c.textContent.trim()).toBe(app.ev("IA_CONSULTA"));
+      app.w.iaVolverTexto();escribe(app,"press 40 por 10");await entender(app);
+      expect(app.texto("#iaBody")).not.toContain(app.ev("IA_CONSULTA"));});
+
+    test("con reconocimiento de voz: es-CO, el texto aparece en el campo y se puede corregir antes de enviar",async app=>{
+      const f=await enEmpuje(app,null,dictado([]));const v=vozFalsa(app);
+      abrir(app);escribe(app,"press 40 por 10.");
+      enIA(app,"Hablar").click();
+      expect(v.inst).toHaveLength(1);expect(v.inst[0].lang).toBe("es-CO");expect(v.inst[0].empezo).toBe(true);
+      expect(enIA(app,"Escuchando")).toBeTruthy();
+      v.oye("remo con 50 por 12");
+      expect(app.$("#iaTexto").value).toBe("press 40 por 10. remo con 50 por 12");
+      v.inst[0].stop();expect(enIA(app,"Hablar")).toBeTruthy();
+      escribe(app,"press 40 por 10. remo con 55 por 12");
+      await entender(app);
+      expect(f.llamadas[0].b.messages[0].content[1].text).toBe("Unidad de peso: kg.\nLo que dijo la persona:\npress 40 por 10. remo con 55 por 12");});
+
+    test("sin reconocimiento de voz, o si falla, queda el campo de texto con lo escrito y el micrófono del teclado",async app=>{
+      await enEmpuje(app,null,dictado([]));
+      app.w.SpeechRecognition=undefined;app.w.webkitSpeechRecognition=undefined;
+      abrir(app);
+      expect(app.$$("#iaBody button").some(b=>/Hablar/.test(b.textContent))).toBe(false);
+      expect(app.texto("#iaBody")).toContain("micrófono del teclado");
+      app.w.iaCerrar();await cerrada(app);
+      const v=vozFalsa(app);abrir(app);escribe(app,"lo que llevo");
+      enIA(app,"Hablar").click();v.inst[0].onerror({error:"not-allowed"});
+      expect(aviso(app)).toBe("No se pudo usar el micrófono. Escribe aquí o usa el micrófono del teclado.");
+      expect(app.$("#iaTexto").value).toBe("lo que llevo");
+      expect(app.$$("#iaBody button").some(b=>/Hablar/.test(b.textContent))).toBe(false);});
+
+    test("cerrar sin guardar no pierde lo escrito: al volver a abrir sigue ahí; guardado, la hoja vuelve vacía",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app);falsa(app,dictado([S(E.peso,{peso_kg:40,reps:10})]));
+      app.w.openRoutine(K);abrir(app);escribe(app,"press 40 por 10");
+      app.w.iaCerrar();await cerrada(app);
+      abrir(app);expect(app.$("#iaTexto").value).toBe("press 40 por 10");
+      await entender(app);enIA(app,"Cancelar").click();await cerrada(app);
+      abrir(app);expect(app.$("#iaTexto").value).toBe("press 40 por 10");
+      /* en otra rutina no aparece */
+      app.w.iaCerrar();await cerrada(app);app.w.openRoutine("gym_pierna");abrir(app);expect(app.$("#iaTexto").value).toBe("");
+      app.w.iaCerrar();await cerrada(app);app.w.openRoutine(K);abrir(app);
+      await entender(app);enIA(app,"Guardar 1 serie").click();await cerrada(app);
+      abrir(app);expect(app.$("#iaTexto").value).toBe("");
+      expect(iaClaves().filter(k=>k!=="ia_clave"&&k!=="ia_ajustes"&&k!=="ia_gasto")).toEqual([]);
+      expect(Object.keys(localStorage).some(k=>String(localStorage.getItem(k)).indexOf("press 40 por 10")>=0)).toBe(false);});
+
+    test("el botón atrás cierra la hoja sin guardar, y vacía no se envía",async app=>{
+      const f=await enEmpuje(app,null,dictado([]));const antes=app.foto();
+      abrir(app);enIA(app,"Entender lo dictado").click();
+      expect(aviso(app)).toBe("Escribe o dicta lo que hiciste.");expect(f.llamadas).toHaveLength(0);
+      app.w.history.back();await cerrada(app);
+      expect(app.activa()).toBe("routine");expect(app.foto()).toEqual(antes);});
+  });
+
   escenario("Asistente · la app sin asistente funciona igual (HU-06a)",F.dueno,()=>{
     test("recorrer las pantallas y entrenar no crea claves ia_ ni pide el SDK",async app=>{
       ["home","history","progress","settings","home"].forEach(v=>tab(app,v));
