@@ -201,7 +201,7 @@
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await mira("Descanso");
       /* HU-66: la flecha en el descanso vuelve a esa serie, para corregirla */
       app.w.guidedBack();expect(!!app.$("#guided .last.corrige")).toBe(true);await mira("Guiado, corrigiendo con la flecha");
-      await app.espera(520);app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+      await app.espera(720);app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       app.w.toast(app.w.ic("trophy","sm")+" Récord en Prensa inclinada: <b>142.5 kg × 12</b>");await mira("Aviso flotante","#toast");
       app.w.skipRest();await mira("Guiado, segunda serie");
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();

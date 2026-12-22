@@ -650,7 +650,8 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
     lista de molestias nunca cambia la rutina sola (HU-20).
   - Deuda: «Volver a incluir» borra desde cuándo estuvo excluido, así que una semana cerrada en dos
     medias sesiones mientras lo estaba puede dejar de contar. Y con el original cambiado para siempre
-    y vuelto a agregar, «Deshacer» puede dejarlo como hecho.
+    y vuelto a agregar, «Deshacer» puede dejarlo como hecho. Un excluido que se dicta y luego se vuelve a
+    incluir guarda y cuenta su serie, pero no sale en la rutina de ese día ni en la hoja de fin.
   - Pruebas: `tests/pruebas_excluidos.js`.
 
 **«Registrar serie» siempre en el mismo sitio, y − + más cómodos** (HU-25). A 320×568 el botón
@@ -668,9 +669,12 @@ empezaba entre 570 y 700 px, fuera de la pantalla, y bajaba con cada serie anota
   visto que sustituye en vez de añadir.
 - **El toque doble** ya no puede confiar en que la pantalla siguiente tenga el botón en otro sitio.
   `barraT` dice hasta cuándo no oye el botón fijo, y solo él: la flecha o «Salir» responden igual que
-  antes. 500 ms desde que se toca (también al entrar desde «Continuar» y al cerrar una hoja, que
-  tienen su botón en el mismo punto) y 300 desde que lo pinta el fin de una cuenta: quien iba a
-  «Saltar descanso» justo cuando se acaba no apunta una serie.
+  antes. 700 ms desde que se toca (también al entrar desde «Continuar» y al cerrar una hoja, que
+  tienen su botón en el mismo punto) y 500 desde que lo pinta el fin de una cuenta: quien iba a
+  «Saltar descanso» justo cuando se acaba no apunta una serie. Cada toque que no cuenta alarga la
+  espera 500 ms, y vale también para los botones del aviso de pendientes y del resumen. Con 500 fijos,
+  la revisión apuntó series sin hacer con un doble a 550 ms, con un triple y tocando dos veces al
+  acabarse el descanso, y cerró el resumen con el doble en la última serie.
 - **El aviso de Deshacer** no baja nunca hasta el botón fijo, ni sin hueco (`colocaLibre`), y el aviso
   sin botón va encima de la barra (`sobreBarra`). El precio: la barra quita 64 px donde buscar hueco, y hay
   más alturas del desplazamiento en las que el aviso tapa parte de un control mientras dura. Con DejaVu

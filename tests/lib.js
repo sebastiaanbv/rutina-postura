@@ -190,7 +190,7 @@
       await hasta(()=>this.doc.readyState==="complete"&&typeof this.w.renderHome==="function",10000,"que la app arranque");
       this.sinGuardaAlEntrar();await espera(50);},
     /* entrar en el guiado no recibe toques 300 ms (el segundo de un toque
-       doble; 500 en el boton fijo, HU-25). Las pruebas que entran por codigo y no tocando un boton no son
+       doble; 700 en el boton fijo, HU-25). Las pruebas que entran por codigo y no tocando un boton no son
        un toque doble: para ellas se suelta. Con un toque (event en curso) la
        guarda queda como en la app */
     sinGuardaAlEntrar(){const w=this.w;if(w.__sinGuarda||typeof w.enterGuided!=="function")return;w.__sinGuarda=true;

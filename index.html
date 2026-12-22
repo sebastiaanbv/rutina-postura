@@ -4104,7 +4104,7 @@ document.addEventListener("visibilitychange",paraRep);
    movimiento no hay confirmacion y, sin descanso detras, el ejercicio
    siguiente se pinta en el acto bajo el mismo dedo. Reloj monotono: con
    Date.now(), atrasar la hora del telefono dejaria el boton muerto. */
-const SERIE_MS=300,DOBLE_MS=500;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=-Infinity;
+const SERIE_MS=300,DOBLE_MS=700,QUIETO_MS=500;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=-Infinity;
 /* y no solo "Registrar serie": sin confirmacion, el segundo toque caia en lo
    que se pinta debajo (Saltar descanso, Molestia, Nota fija), que marcaba
    dolor o saltaba el descanso. Tras pintar en el acto (pintadoT), ningun
@@ -4114,13 +4114,16 @@ const SERIE_MS=300,DOBLE_MS=500;let serieAbierta=true,serieT=-Infinity,serieTO=n
 /* HU-25: el boton de la accion esta siempre en el mismo punto (.gpie), asi que
    el segundo toque de uno doble cae en el de la pantalla siguiente: saltaba el
    descanso o apuntaba una serie sin hacer. Ese boton, y solo el, no oye nada
-   hasta barraT: DOBLE_MS desde que se toco (un toque doble lento pasa de los
-   350 ms, y de los 300 de la confirmacion) y SERIE_MS desde que lo pinta el
-   fin de una cuenta, que no fue un toque */
+   hasta barraT: DOBLE_MS desde que se toco (un toque doble lento llega a los
+   600 ms) y QUIETO_MS desde que lo pinta el fin de una cuenta, que no fue un
+   toque. Y cada toque que no cuenta lo alarga QUIETO_MS: quien toca tres veces,
+   o insiste justo cuando se acaba el descanso, no apunta una serie hasta que
+   para. Vale tambien para los botones del aviso de pendientes y del resumen,
+   que caen en el mismo punto: «Volver al inicio» cerraba el resumen */
 let barraT=-Infinity;
 function barraSorda(ms){barraT=performance.now()+ms;}
-["guided","swapov"].forEach(v=>$(v).addEventListener("click",e=>{const t=performance.now(),enBarra=e.target.closest(".gpie .gbtn");
-  if(t-pintadoT<SERIE_MS||enBarra&&t<barraT){e.stopPropagation();e.preventDefault();}
+["guided","swapov"].forEach(v=>$(v).addEventListener("click",e=>{const t=performance.now(),enBarra=e.target.closest(".gpie .gbtn,.done .gbtn,.donepie .gbtn");
+  if(t-pintadoT<SERIE_MS||enBarra&&t<barraT){e.stopPropagation();e.preventDefault();if(enBarra)barraT=Math.max(barraT,t+QUIETO_MS);}
   else if(enBarra)barraSorda(DOBLE_MS);},true));
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   serieAbierta=false;serieT=performance.now();yaRegistro();
@@ -4845,7 +4848,7 @@ function startTimer(){ensureSess(curRoutine,"guided");
   const upd=()=>{const r=Math.max(0,Math.ceil((tEnds-Date.now())/1000)),tv=$("tv");
     if(tv)tv.textContent=fmtDur(r,s.seconds);
     if(arc)arc.style.strokeDashoffset=(C*(1-r/s.seconds)).toFixed(1);
-    if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();barraSorda(SERIE_MS);afterAction();}};
+    if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();barraSorda(QUIETO_MS);afterAction();}};
   upd();if(tId)return;tickFn=upd;tId=setInterval(upd,250);}
 function afterAction(){const s=steps[stepi];yaRegistro();if(s.restAfter>0)renderRest(s.restAfter);else advance();}
 /* El descanso es la pantalla que mas segundos acumula en una sesion y era la
@@ -4877,7 +4880,7 @@ function renderRest(sec){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
     if(arc)arc.style.strokeDashoffset=(CC*(1-restR/Math.max(1,sec))).toFixed(1);
     const rg=document.querySelector(".ring.rest");
     if(rg)rg.classList.toggle("last",restR<=5&&restR>0);
-    if(restR<=0){clearTimer();beep();restDone();barraSorda(SERIE_MS);advance();}};
+    if(restR<=0){clearTimer();beep();restDone();barraSorda(QUIETO_MS);advance();}};
   tickFn=upd;tId=setInterval(upd,250);}
 function skipRest(){clearTimer();clearRestNotif();advance();}
 function advance(){clearTimer();const prev=steps[stepi];stepi++;
