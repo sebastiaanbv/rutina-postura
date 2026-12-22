@@ -234,6 +234,15 @@
       await di(app,"hice press, tres de doce con treinta y dos y medio",propon(c(32.5,12)));expect(app.texto("#entLog .entcard")).not.toContain("No lo encontré");
       await di(app,"y con 50 libras",propon(c(22.7,12)));expect(app.$$("#entLog .entcard").pop().textContent).not.toContain("No lo encontré");
       await di(app,"así",propon(c(77,11)));expect(app.$$("#entLog .entcard").pop().textContent).toContain("No lo encontré en lo que dijiste, revísalo: Press de pecho con mancuernas (77 kg, 11 reps)");});
+
+    /* cuántas más podía cambia el peso que la app pide la próxima vez */
+    test("«podía 2 más» solo se apunta si la persona habló del esfuerzo; al corregir, lo guardado se respeta",async app=>{
+      await listo(app);const n=libre(app,"gym_empuje",2),D=F.fecha(n),c=(tipo,mas)=>[tipo==="corregir_series"?{tipo:tipo,dia:D,rutina:"gym_empuje",ejercicio_id:"press_banca_db",series:veces(3,s(30,10,mas)),hora:null}
+        :tipo==="series_hoy"?{tipo:tipo,rutina:"gym_empuje",ejercicios:[{ejercicio_id:"press_banca_db",series:veces(3,s(30,10,mas))}],terminar:false,minutos:null}
+        :{tipo:tipo,dia:D,rutina:"gym_empuje",ejercicios:[{ejercicio_id:"press_banca_db",series:veces(3,s(30,10,mas))}],hora:null,minutos:null,otra_vez:false}],ult=()=>app.$$("#entLog .entcard").pop().textContent;
+      await di(app,"hice press, 3 de 10 con 30",propon(c("registrar_sesion",2)));expect(ult()).toMatch(/3 series de 30\skg/);expect(ult()).not.toContain("podía");
+      await di(app,"y hoy igual, 3 de 10 con 30",propon(c("series_hoy",2)));expect(ult()).not.toContain("podía");
+      for(const t of ["me quedaron 2 en la última","podía hacer dos más","llegué al fallo"]){await di(app,t,propon(c("registrar_sesion",2)));expect(ult()).toContain("podía 2 más");await listo(app);}});
   });
 
   escenario("Entrenador · dolor y señales de alarma (HU-89)",F.dueno,()=>{

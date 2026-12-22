@@ -836,7 +836,8 @@ function entOidas(S,l,texto){const dijo=S.vista.filter(x=>x.q==="yo").map(x=>x.t
     lb=/\blibras?\b|\blbs?\b/.test(dijo)?n.map(x=>r2(x*.45359237)):[],D=[];
   l.forEach(m=>{if(m.role==="user")m.content.forEach(b=>{const t=b.type==="tool_result"?b.content:b.text;if(typeof t==="string"&&t.indexOf("[Mensaje de la persona]")!==0&&t.indexOf("[Lo que llevan")!==0)D.push(t.replace(/«[^»]*»/g," "));});});
   const d=D.join("\n");
-  return {kg:new Set(n.concat(lb,lb.map(x=>Math.round(x*10)/10),entKgs(d),entKgs(ENT_CRITERIO))),reps:new Set(n.concat(entNums((d.match(/[×x] ?\d+|\d+ reps?\b/g)||[]).join(" "))))};}
+  return {esf:/\b(podia|podria|pude|qued\w+|sobr\w+|reserva|fallo|rir|facil\w*|dificil\w*|limite|just[oa]s?|cost\w+|suave|dur[oa]s?|aguant\w+|tanque)\b/.test(dijo),
+    kg:new Set(n.concat(lb,lb.map(x=>Math.round(x*10)/10),entKgs(d),entKgs(ENT_CRITERIO))),reps:new Set(n.concat(entNums((d.match(/[×x] ?\d+|\d+ reps?\b/g)||[]).join(" "))))};}
 /* que cifras de un cambio no salen en ningun sitio, para que las mire */
 function entRaras(c,o){const f=[],mira=(id,l)=>{const k=[...new Set((l||[]).map(s=>s&&s.peso_kg).filter(x=>x>0&&!o.kg.has(x)))].map(entKg),r=[...new Set((l||[]).map(s=>s&&s.reps).filter(x=>x>0&&!o.reps.has(x)))].map(x=>x+" reps");
     if(EX[id]&&(k.length||r.length)&&iaRegistrable(id))f.push(entNom(id)+" ("+k.concat(r).join(", ")+")");};
@@ -865,6 +866,9 @@ function entPropone(o,oidas){const l=o&&o.cambios;if(!Array.isArray(l)||!l.lengt
   const mal=[],cs=[],vs=[],visto={};
   l.forEach((x,i)=>{const T=entTipo(x);if(!T){mal.push((i+1)+": "+(x&&Object.prototype.hasOwnProperty.call(ENT_TIPOS,x.tipo)?x.tipo+" no está disponible en esta versión de la app":"ese tipo no existe")+". Valen: "+entTiposHoy().join(", "));return;}
     const c={tipo:x.tipo};Object.keys(T.p).forEach(k=>{if(x[k]!==undefined)c[k]=x[k];});
+    /* cuantas mas podia mueve el peso de la proxima vez: si la persona no hablo del
+       esfuerzo, no se apunta. Al corregir puede venir de lo ya guardado */
+    if(!oidas.esf&&c.tipo!=="corregir_series"&&Array.isArray(c.ejercicios))c.ejercicios=c.ejercicios.map(e=>e&&Array.isArray(e.series)?Object.assign({},e,{series:e.series.map(s=>s?Object.assign({},s,{podia_mas:null}):s)}):e);
     const q=[c.tipo,c.dia,c.rutina,c.ejercicio_id,c.cual,c.actividad,c.tipo==="registrar_sesion"?c.hora:""].join("|");let v;
     if(visto[q])v={e:"está dos veces: júntalos en uno"};else try{v=T.v(c);}catch(e){v={e:"faltan datos o no tienen la forma pedida"};}
     visto[q]=1;if(v.e)mal.push((i+1)+" ("+c.tipo+"): "+v.e);else{const r=entRaras(c,oidas);if(r)v.n.unshift(r);cs.push(c);vs.push(v);}});
