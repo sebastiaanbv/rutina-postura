@@ -838,6 +838,13 @@
       app.reiniciarMemoria();});
   });
 
+  escenario("Copia de seguridad · el periodo de las curvas (HU-48)",F.dueno,()=>{
+    test("exportar → importar conserva rp_prefs.chartRange",async app=>{
+      app.w.setRango("todo");const antes=app.foto(),p=app.leer("rp_prefs");expect(p.chartRange).toBe("todo");
+      const d=await exportar(app);localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect(app.foto()).toEqual(antes);expect(app.leer("rp_prefs")).toEqual(p);expect(app.w.rangoDe().k).toBe("todo");});
+  });
+
   /* HU-10: los records guardan el numero de la serie (i) y que se supero
      (kind). La copia va por prefijo y como texto, asi que viajan solos; la
      prueba lo fija. */

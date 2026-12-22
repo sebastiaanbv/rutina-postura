@@ -877,6 +877,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cthead{display:flex;align-items:center;gap:var(--s2)}
   .cthead .ct{flex:1;min-width:0}
   .mchips{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 var(--s2)}
+  /* el periodo va en su fila, lejos de la medida: las dos zonas de 44 px caben */
+  .rango{margin-top:var(--s5)}
+  .rango .mchip{font-family:inherit;min-width:44px}
   .spk{display:inline-block;vertical-align:middle;margin-left:var(--s2)}
 
   /* barra inferior de acción */
@@ -3784,6 +3787,21 @@ function exSeries(id,metric,LOGS){const e=EX[id]||{},u=e.unit||"kg";
     else{const b=bestSet(r.sets);v=b?(b.w||0):0;unit=u;}
     out.push({date:r.date,v:v});});
   return {data:out,unit:unit};}
+/* HU-48: el periodo de las curvas, el mismo en la ficha, el guiado y el peso
+   (rp_prefs.chartRange). Lo de fuera no se borra: solo no se pinta */
+const RANGOS=[{k:"3m",n:"3 m",m:3,t:"los últimos 3 meses"},{k:"1a",n:"1 año",m:12,t:"el último año"},{k:"todo",n:"Todo",m:0}];
+function rangoDe(){const v=prefGet("chartRange","3m");return RANGOS.find(r=>r.k===v)||RANGOS[0];}
+/* el dia de hoy hace m meses; si aquel mes no llega a ese dia, su ultimo */
+function haceMeses(m){const h=dlocal(today()),d=new Date(h.getFullYear(),h.getMonth()-m+1,0);d.setDate(Math.min(h.getDate(),d.getDate()));return ds(d);}
+function enRango(data){const m=rangoDe().m,desde=m&&haceMeses(m);return m?data.filter(d=>d.date>=desde):data;}
+/* con mas de 60 puntos la linea es ruido: uno por semana, el mas alto */
+function porSemanas(data){if(data.length<=60)return data;
+  const m=new Map();data.forEach(d=>{const k=wkKey(dlocal(d.date)),a=m.get(k);if(!a||d.v>a.v)m.set(k,d);});return Array.from(m.values());}
+/* los botones y, debajo, la curva de lo que cae en el periodo elegido */
+function curvaRango(data,unit,que){const R=rangoDe(),v=enRango(data),l=porSemanas(v);
+  return `<div class="mchips rango" role="group" aria-label="Periodo de la curva">`+RANGOS.map(r=>`<button type="button" class="mchip${r===R?" on":""}" onclick="setRango('${r.k}')" aria-pressed="${r===R}">${r.n}</button>`).join("")+`</div>`
+    +(l.length>1?chart(l,unit,{fmt:fmtC})+(l.length<v.length?'<div class="cs">Un punto por semana: el más alto.</div>':"")
+      :`<div class="exempty">${v.length?"Solo "+que+" en ":"Nada en "}${R.t}. Elige un periodo más largo para ver lo anterior.</div>`);}
 function exMetric(id,LOGS){const recs=(((LOGS||loadLogs())[id])||[]).filter(r=>r.sets&&r.sets.length);
   const loaded=recs.some(r=>r.sets.some(x=>(x.w||0)>0));
   return loaded?prefGet("chartMetric","w"):"reps";}
@@ -3796,22 +3814,26 @@ function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
       <div class="exempty">${hechas?("Lo has hecho "+hechas+" "+plural(hechas,"vez","veces")+" sin anotar series. "):""}Registra tus series y aquí verás cómo evolucionas.</div></div>`;}
   const loaded=recs.some(r=>r.sets.some(x=>(x.w||0)>0)),metric=exMetric(id,LOGS);
   const s=exSeries(id,metric,LOGS),vals=s.data.map(d=>d.v);
-  const best=Math.max.apply(null,vals),last=vals[vals.length-1],first=vals[0];
+  /* el cambio es el de lo que se ve; el record, el de siempre */
+  const best=Math.max.apply(null,vals),vis=enRango(s.data).map(d=>d.v),last=vis[vis.length-1],first=vis[0];
   const delta=Math.round((last-first)*10)/10;
   const bs=bestSet(recs[recs.length-1].sets);
   const chips=loaded?`<div class="mchips">`+METRICS.map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
-  return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vals.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${fmtC(Math.abs(delta))}</span>`:""}</div>
+  return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vis.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${fmtC(Math.abs(delta))}</span>`:""}</div>
     <div class="cs">Récord ${fmtC(best)} ${s.unit}${(bs&&loaded)?" · última "+fmtC(bs.w||0)+" "+(e.unit||"kg")+" × "+bs.reps:""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
     ${chips}
-    ${vals.length>1?chart(s.data,s.unit,{fmt:fmtC}):'<div class="exempty">Registra otra sesión y aparecerá la curva.</div>'}</div>`;}
-function setMetric(id,m){prefSet("chartMetric",m);
-  /* al repintar, el foco sigue en el chip marcado de su curva (HU-30). Un id sin
-     EX tambien se repinta: la ficha enseña los que ya no estan en la app */
-  const f=document.activeElement&&document.activeElement.closest(".exprog");
-  document.querySelectorAll(".exprog").forEach(el=>{const k=el.id.replace("exprog_",""),caja=el.parentElement,foco=el===f;
+    ${vals.length>1?curvaRango(s.data,s.unit,"una sesión"):'<div class="exempty">Registra otra sesión y aparecerá la curva.</div>'}</div>`;}
+function setMetric(id,m){prefSet("chartMetric",m);pintaCurvas(".mchip.on");}
+function setRango(k){prefSet("chartRange",k);pintaCurvas(".rango .mchip.on");}
+/* todas las curvas a la vez: la de la ficha o el guiado y la del peso. Al
+   repintar, el foco sigue en el chip marcado de su curva (HU-30). Un id sin
+   EX tambien se repinta: la ficha enseña los que ya no estan en la app */
+function pintaCurvas(chip){
+  const f=document.activeElement&&document.activeElement.closest(".exprog,#bwcurva"),foco=caja=>{const c=caja.querySelector(chip);if(c)c.focus({preventScroll:true});};
+  document.querySelectorAll(".exprog").forEach(el=>{const k=el.id.replace("exprog_",""),caja=el.parentElement,mio=el===f;
     if(k)el.outerHTML=exChart(k);
-    if(foco){const c=caja.querySelector(".mchip.on");if(c)c.focus({preventScroll:true});}});
-  const g=$("gchart");if(g&&g.classList.contains("show"))g.innerHTML=exChart(id,null);}
+    if(mio)foco(caja);});
+  const p=$("bwcurva");if(p){p.innerHTML=curvaPeso(loadBW());if(p===f)foco(p);}}
 /* mini curva para el flujo guiado y la lista de Progreso. LOGS: rp_logs ya
    leido, como en exChart */
 function spark(id,LOGS){const m=exMetric(id,LOGS),s=exSeries(id,m,LOGS),v=s.data.slice(-8).map(d=>d.v);
@@ -4761,8 +4783,8 @@ function chart(data,unit,opt){opt=opt||{};
   const f1=(10*k).toFixed(1),f2=(9.5*k).toFixed(1),yd=(h-5*k).toFixed(1);
   const lab=(v,y)=>`<text x="${w-padR}" y="${y.toFixed(1)}" text-anchor="end" font-size="${f1}" font-weight="700" fill="var(--mut)">${(opt.fmt||fmtW)(v)} ${unit}</text>`;
   let dl="";
-  if(dated&&n>1)dl=`<text x="${padL}" y="${yd}" font-size="${f2}" font-weight="700" fill="var(--mut)">${dmLabel(data[0].date)}</text>`
-    +`<text x="${w-padR}" y="${yd}" text-anchor="end" font-size="${f2}" font-weight="700" fill="var(--mut)">${dmLabel(data[n-1].date)}</text>`;
+  if(dated&&n>1)dl=`<text x="${padL}" y="${yd}" font-size="${f2}" font-weight="700" fill="var(--mut)">${diaFicha(String(data[0].date))}</text>`
+    +`<text x="${w-padR}" y="${yd}" text-anchor="end" font-size="${f2}" font-weight="700" fill="var(--mut)">${diaFicha(String(data[n-1].date))}</text>`;
   return `<svg viewBox="0 0 ${w} ${h.toFixed(1)}" width="100%" height="${h.toFixed(1)}" role="img" aria-label="Curva de evolución">${grid}${area}${base}${line}${rec}${dots}
     ${lab(max,padT-4*k)}${lab(min,h-padB+11*k)}${dl}</svg>`;}
 function volumeByDate(){const logs=loadLogs(),m={};
@@ -7651,6 +7673,11 @@ function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS
   if(mol)hoja.push(titulo('Molestias')+'<div class="last">La anotaste '+veces(mol)+' en los últimos 28 días.</div>');
   return hoja.join("");}
 
+/* la media de 7 dias de cada pesaje, en su fecha (HU-48): hasta v42, 56 dias
+   fijos y sin fechas. bw va en orden, y a cada media le bastan los de antes */
+function curvaPeso(bw){const l=bw.map((x,i)=>({date:x.date,v:ma7(bw.slice(Math.max(0,i-13),i+1),x.date)})).filter(x=>x.v!=null)
+    .map(x=>({date:x.date,v:Math.round(x.v*10)/10}));
+  return l.length>1?curvaRango(l,"kg","un pesaje"):"";}
 /* peso corporal */
 function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10);
   let b='<div class="grouptitle">Peso corporal</div><div class="chartcard">';
@@ -7663,8 +7690,7 @@ function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10);
           (rate.pct>0.75?"Vas muy rápido: buena parte será grasa.":(rate.pct<0?"Estás bajando de peso.":"Vas lento para ganar masa.")));
     b+='<div class="cthead"><div class="ct">'+una(rate.cur)+' kg</div><span class="delta '+cls+'">'
       +(rate.kgw>=0?"+":"")+una(rate.kgw)+' kg/sem</span></div><div class="cs">'+txt+'</div>';
-    const serie=[];for(let i=55;i>=0;i-=1){const m=ma7(bw,dOffset(i));if(m!=null)serie.push(Math.round(m*10)/10);}
-    if(serie.length>2)b+=chart(serie,"kg",{fmt:fmtC});
+    b+='<div id="bwcurva">'+curvaPeso(bw)+'</div>';
   }else b+='<div class="cs">Pésate en ayunas casi todos los días. Con 2 semanas te digo tu ritmo real (el día a día oscila ±1 kg por agua y sal).</div>';
   b+='<div class="bwrow"><input id="bwin" type="number" inputmode="decimal" step="0.1" placeholder="Peso hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
   if(bw.length)b+='<div class="cs" style="margin-top:6px">'+bw.length+' '+plural(bw.length,"pesaje registrado","pesajes registrados")+' · último '+fmtC(bw[bw.length-1].kg)+' kg</div>';

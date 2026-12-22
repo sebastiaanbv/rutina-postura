@@ -22,6 +22,8 @@
                sound:"todo"|"vibra"|"nada" (HU-31); sin el campo, suena y vibra;
                weekRecap:"AAAA-MM-DD" (v42) el lunes de la ultima semana cuyo
                resumen se cerro con la X. Los juegos de datos no lo traen
+               chartRange:"3m"|"1a"|"todo" (HU-48) el periodo de las curvas; sin el
+               campo, 3m. Los juegos de datos no lo traen
    rp_plan     [7 x rutina|"rest"|null], lunes primero; desde v42 tambien
                "next:gym"|"next:casa" (los juegos de datos no lo traen)
    rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,zona,eq,steps}}

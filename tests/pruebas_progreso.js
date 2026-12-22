@@ -241,6 +241,10 @@
     expect("semana" in a).toBe(app.w.goalPref()==="salud");delete a.semana;
     /* la lista de ejercicios (HU-30) sale en los dos objetivos, y es nueva */
     expect("ejercicios" in a).toBe(true);delete a.ejercicios;
+    /* la curva del peso es otra desde HU-48: con periodo y con fechas (se prueba
+       en pruebas_ficha.js). El resto de la tarjeta, igual */
+    const CURVA=/ 3 m 1 año Todo \[[^\]]+\](?: Un punto por semana: el más alto\.)?/,VIEJA=/ \[[^\]]+\]/;
+    expect(a.peso).toMatch(CURVA);expect(b.peso).toMatch(VIEJA);a.peso=a.peso.replace(CURVA,"");b.peso=b.peso.replace(VIEJA,"");
     const cuentan=o=>Object.keys(o).filter(k=>salvo.indexOf(k)<0).sort();
     expect(cuentan(a)).toEqual(cuentan(b));
     expect(cuentan(a).length+salvo.length).toBeGreaterThan(8);

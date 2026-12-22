@@ -708,6 +708,34 @@
       /* sin que haga falta, nada */
       expect(app.w.calculaRecorte("postura_movilidad",20)).toEqual({min:20,quitar:[],series:{}});});
 
+    /* ---------- HU-48: el periodo de las curvas ---------- */
+    test("enRango: '3m' solo los últimos 3 meses, '1a' el último año y 'todo' todo; sin elegir o con uno que no existe, '3m'",app=>{
+      const pon=(r,otro)=>limpio(app,{rp_prefs:Object.assign({goal:"masa"},r===undefined?{}:{chartRange:r},otro)}),n=F.fecha;
+      /* el limite, contado aparte: el mismo dia del mes, hace m meses, o el ultimo de aquel mes */
+      const hace=m=>{const [a,b,c]=n(0).split("-").map(Number),t=a*12+b-1-m,y=Math.floor(t/12),mm=t%12+1,ult=new Date(Date.UTC(y,mm,0)).getUTCDate();
+          return y+"-"+String(mm).padStart(2,"0")+"-"+String(Math.min(c,ult)).padStart(2,"0");},
+        l=[];for(let i=800;i>=0;i--)l.push({date:n(i),v:i});
+      const ve=()=>app.w.enRango(l).map(x=>x.date),desde=f=>l.map(x=>x.date).filter(d=>d>=f);
+      pon("3m");expect(ve()).toEqual(desde(hace(3)));expect(ve().length<95).toBe(true);
+      pon("1a");expect(ve()).toEqual(desde(hace(12)));expect([365,366,367]).toContain(ve().length);
+      pon("todo");expect(ve()).toHaveLength(801);
+      [undefined,null,"","6m",3,{},["todo"],"<b>x</b>"].forEach(r=>{pon(r);expect([r,ve().length]).toEqual([r,desde(hace(3)).length]);});
+      /* solo filtra: la lista que recibe no cambia, y sin puntos no falla */
+      pon("3m");expect(l).toHaveLength(801);expect(app.w.enRango([])).toEqual([]);});
+    test("haceMeses: el día 31 cae en el último de un mes más corto, y cruza el año",app=>{
+      const en=(dia,m)=>{const R=app.w.today;app.w.today=()=>dia;try{return app.w.haceMeses(m);}finally{app.w.today=R;}};
+      expect([en("2026-05-31",3),en("2024-05-31",3),en("2026-01-15",3),en("2026-03-31",12),en("2024-02-29",12),en("2026-12-31",3),en("2026-10-06",3)])
+        .toEqual(["2026-02-28","2024-02-29","2025-10-15","2025-03-31","2023-02-28","2026-09-30","2026-07-06"]);});
+    test("porSemanas: hasta 60 puntos no toca nada; con más, uno por semana, el más alto y en su fecha",app=>{
+      const l=k=>{const o=[];for(let i=k-1;i>=0;i--)o.push({date:F.fecha(i),v:(i*37)%101});return o;};
+      expect(app.w.porSemanas(l(60))).toEqual(l(60));expect(app.w.porSemanas([])).toEqual([]);
+      const d=l(61),r=app.w.porSemanas(d),lunes=f=>{const x=new Date(f+"T12:00:00Z");x.setUTCDate(x.getUTCDate()-(x.getUTCDay()+6)%7);return x.toISOString().slice(0,10);},m={};
+      d.forEach(x=>{(m[lunes(x.date)]=m[lunes(x.date)]||[]).push(x);});
+      expect(r.map(x=>lunes(x.date))).toEqual(Object.keys(m).sort());
+      r.forEach(x=>{const s=m[lunes(x.date)];expect(x.v).toBe(Math.max(...s.map(y=>y.v)));expect(s.some(y=>y.date===x.date&&y.v===x.v)).toBe(true);});
+      /* con el mismo valor toda la semana, el primero; y la que recibe no cambia */
+      const igual=d.map(x=>({date:x.date,v:5}));expect(app.w.porSemanas(igual).map(x=>x.date)).toEqual(Object.keys(m).sort().map(k=>m[k][0].date));expect(d).toEqual(l(61));});
+
     /* ---------- fechas ---------- */
     test("dlocal: AAAA-MM-DD es medianoche LOCAL (no UTC)",app=>{
       const d=app.w.dlocal("2026-09-23");
