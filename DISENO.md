@@ -928,21 +928,23 @@ HU-60. Cada hallazgo se volvió a comprobar en el código de v46. Las pruebas es
 | HU04-14 · dos iconos huérfanos | **Arreglado**: borrados |
 
 Medido con Chromium y la CPU cuatro veces más lenta, en milisegundos, con datos inventados: postura cada
-día y gimnasio tres veces por semana. Antes → después:
+día y gimnasio tres veces por semana. Lo demás de v47, sin esta historia → con ella:
 
 | | 1 año | 3 años | 5 años |
 |---|---|---|---|
-| Inicio a la vista, al abrir (mediana de 15) | 430 → 422 | 556 → 492 | 658 → 539 |
-| Volver a Inicio | 51 → 28 | 121 → 39 | 147 → 40 |
-| Abrir una rutina | 92 → 82 | 179 → 82 | 200 → 74 |
-| Marcar un visto | 5 → 3 | 26 → 6 | 39 → 5 |
-| Pintar un paso del guiado | 112 → 33 | 296 → 48 | 401 → 35 |
-| Registrar una serie | 21 → 1 | 52 → 3 | 77 → 2 |
-| Saltar el descanso | 100 → 33 | 212 → 33 | 304 → 33 |
-| Progreso | 84 → 71 | 206 → 131 | 304 → 163 |
+| Inicio a la vista, al abrir (mediana de 15) | 423 → 393 | 601 → 525 | 664 → 590 |
+| Volver a Inicio | 53 → 14 | 132 → 29 | 179 → 35 |
+| Abrir una rutina | 101 → 58 | 177 → 74 | 237 → 68 |
+| Marcar un visto | 11 → 4 | 25 → 5 | 40 → 5 |
+| Pintar un paso del guiado | 144 → 29 | 329 → 31 | 501 → 29 |
+| Registrar una serie | 24 → 2 | 67 → 3 | 95 → 3 |
+| Saltar el descanso | 113 → 28 | 267 → 29 | 398 → 27 |
+| Progreso | 90 → 49 | 218 → 115 | 322 → 148 |
+| Cerrar la rutina (mediana de 9) | 58 → 55 | 159 → 169 | 222 → 226 |
 
-En la primera visita, con 1,6 Mb/s y sin comprimir, Inicio pasa de 14,8 a 4,2 s. Salvo esa fila y la de
-abrir, son medianas de cinco: la primera lectura tras abrir o guardar sigue pagando un análisis.
+Cerrar no mejora: guarda, y hay que volver a leer. Las demás son con lo guardado ya leído una vez; la primera
+lectura tras abrir o guardar sigue pagando un análisis. En la primera visita, con 1,6 Mb/s y sin comprimir,
+Inicio pasó de 14,8 a 4,2 s (medido sobre v46).
 
 Decisiones:
   - **`loadLogs()` y `loadHist()` son solo para leer.** Dan el mismo objeto a todos. Quien vaya a cambiarlo
