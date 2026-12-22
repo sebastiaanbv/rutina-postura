@@ -1833,6 +1833,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     /* el aviso, sobre la figura: a la derecha esta todo lo que se toca */
     body:has(#guided.active>.stage) .toast{left:max(env(safe-area-inset-left),(100vw - 1040px)/2);right:50%;max-width:min(44vw,31rem)}
     #guided>.gtop,#guided>.gpista{grid-column:1/-1;margin-inline:0;padding-inline:0}
+    #guided>.gtop{margin-bottom:calc(-1*var(--s1))}
     #guided>.stage{display:contents}
     #guided .stage>*{animation:stageIn var(--dur-tap) var(--ease-enter)}
     #guided .gcab{grid-area:3/1}
@@ -1842,7 +1843,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .gsig{grid-area:3/1/6/2;margin:0 0 calc(var(--s3) + env(safe-area-inset-bottom))}
     #guided .gsig .gver{max-height:none}
     #guided .stage.isrest .gctl{align-self:center}
-    #guided>.gpie{grid-area:5/2;padding:var(--s1) 0 calc(var(--s2) + env(safe-area-inset-bottom))}
+    #guided>.gpie{grid-area:5/2;padding:var(--s1) 0 max(var(--s2),env(safe-area-inset-bottom))}
   }
   @media (min-width:640px){#guided>:is(.done,.donepie){width:100%;max-width:600px;margin-inline:auto}}
   /* con alto de sobra, nombre y serie tambien a la derecha, y la figura se queda con
