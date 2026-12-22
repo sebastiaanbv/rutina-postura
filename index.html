@@ -2231,6 +2231,13 @@ function toastToca(e){const el=e.currentTarget;if(toastFin||!el.classList.contai
   if(e.target.closest&&e.target.closest(".tact"))return;
   clearTimeout(toastT);el.classList.remove("show");}
 document.getElementById("toast").addEventListener("click",toastToca);
+/* guardar desde una hoja la cierra y deja bajo el mismo dedo el Deshacer del
+   aviso o un «Quitar» de la pagina: el segundo toque de un toque doble borraba
+   lo recien guardado. Durante SORDO_MS la app no recibe toques; en captura,
+   antes de que llegue a nadie */
+const SORDO_MS=600;let sordoT=-Infinity;
+function sordo(){sordoT=performance.now();}
+document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS){e.stopPropagation();e.preventDefault();}},true);
 /* el aviso con boton es de su pantalla: al salir de ella se retira ya */
 function toastFuera(){if(!toastFin)return;clearTimeout(toastT);toastCierra();
   const el=$("toast");if(el)el.classList.remove("show");}
@@ -2633,7 +2640,7 @@ function bvEmpezar(){if(!bvSel.goal||!bvSel.material)return;
    perder (5 sesiones) y la ultima exportacion tiene 14 dias o no existe. */
 function daysSinceExport(){const l=jget("rp_lastexport",null);
   return l?Math.round((dlocal(today())-dlocal(l))/86400000):null;}
-function backupNag(){if(loadHist().length<5)return "";const d=daysSinceExport();
+function backupNag(){if(loadHist().length+loadAct().length<5)return "";const d=daysSinceExport();
   if(d!=null&&d<14)return "";
   /* el texto pide 12 em: con menos, el boton baja a su linea y el aviso no se
      queda en una columna de dos palabras por renglon */
@@ -4609,7 +4616,7 @@ let calFoto=null;
 /* HU-67: confirma lo hecho, y deshacer vuelve a la foto de antes. En una
    palabra: en dos lineas (320 px, letra al 130 %) no cabria sobre la
    leyenda, que es el hueco que hay siempre. id: el boton que abrio la hoja */
-function avisoRegistrada(foto,id){
+function avisoRegistrada(foto,id){sordo();
   toast(ic("checkc","sm")+'<span class="tmsg">Registrada</span><button type="button" class="tact" onclick="calLogDeshace()">Deshacer</button>',5000,()=>{
     calFoto=null;calFoco(id);});
   calFoto=foto;}

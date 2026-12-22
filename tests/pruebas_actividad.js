@@ -7,7 +7,9 @@
   const tab=(app,v)=>{app.$('.nav .tab[data-v="'+v+'"]').click();};
   const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
   const hoja=app=>app.$("#planov").classList.contains("show");
-  const cierra=app=>app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
+  const cierra=async app=>{await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
+    /* lo que se toca despues es otro toque, no el segundo de uno doble (sordo) */
+    app.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");};
   const aviso=app=>app.$("#toast").classList.contains("show")?app.texto("#toast"):"";
   const deshacer=app=>app.$("#toast.show .tact");
   const boton=(app,raiz,t)=>app.$$(raiz+" button").find(b=>txt(b)===t);
@@ -165,14 +167,16 @@
   escenario("Actividad · no es una sesión (HU-26)",F.vacio,()=>{
     [["dueño",F.dueno],["madre",F.madre],["dos años",F.dosAnos],["sin datos",F.vacio]].forEach(([nombre,juego])=>{
       test("semana, racha, adherencia, series por músculo, récords y propuesta dan lo mismo con y sin actividades ("+nombre+")",app=>{
-        app.sembrar(juego);const a=calculos(app),fa=app.foto();
-        const D=juego();D.rp_act=[];for(let i=0;i<60;i++)D.rp_act.push(act(i,i%2?"caminar":"bici",60,i%3?{}:{int:"intensa"}));
+        /* con la copia al dia: ese aviso si cuenta las actividades */
+        const base=()=>Object.assign(juego(),{rp_lastexport:F.fecha(0)});
+        app.sembrar(base);const a=calculos(app),fa=app.foto();
+        const D=base();D.rp_act=[];for(let i=0;i<60;i++)D.rp_act.push(act(i,i%2?"caminar":"bici",60,i%3?{}:{int:"intensa"}));
         app.sembrar(D);const b=calculos(app);
         Object.keys(a).forEach(k=>expect({[k]:b[k]}).toEqual({[k]:a[k]}));
         expect(sin(app.foto(),"rp_act")).toEqual(fa);
         /* y las demas pantallas, letra por letra */
         const pinta=()=>{tab(app,"home");const h=app.texto("#home");tab(app,"settings");return h+app.texto("#dataInfo");};
-        const con=pinta();app.sembrar(juego);expect(pinta()).toBe(con);});});
+        const con=pinta();app.sembrar(base);expect(pinta()).toBe(con);});});
   });
 
   /* ---- los minutos de la semana ---- */
@@ -322,6 +326,18 @@
           const l=app.$$("#planBody button").map(zona);expect(l.length).toBeGreaterThan(12);expect(pisan(l)).toEqual([]);
           app.w.closePlan();await cierra(app);}
       }finally{st.remove();app.frame.style.width="400px";app.frame.style.height="800px";app.doc.documentElement.style.fontSize="";}});
+    test("un toque doble en «Guardar» no deshace ni pregunta por quitar lo guardado; un momento después, «Deshacer» funciona",async app=>{
+      enCal(app,{});abre(app,F.fecha(0));rellena(app,"Caminar","30");guarda(app);
+      await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
+      const n=app.w.__dialogos.length;deshacer(app).click();
+      boton(app,"#histBody .actblock","Quitar").click();
+      expect(app.leer("rp_act")).toHaveLength(1);expect(app.w.__dialogos.length).toBe(n);expect(!!deshacer(app)).toBe(true);
+      await app.espera(650);deshacer(app).click();expect(app.leer("rp_act")||[]).toEqual([]);});
+    test("la actividad cuenta para el aviso de hacer una copia",app=>{
+      const l=[0,1,2,3,4].map(d=>act(d,"caminar",30));
+      app.sembrar({rp_act:l.slice(0,4)});expect(app.w.backupNag()).toBe("");
+      app.sembrar({rp_act:l});expect(app.w.backupNag()).toContain("Aún no tienes copia de seguridad.");
+      app.sembrar({});});
     test("con el día vacío se dice cómo anotarlo, y quitar o cambiar de pestaña retira el «Deshacer»",async app=>{
       enCal(app,{});expect(app.texto("#calDay")).toContain("Sin actividad este día.");
       expect(app.texto("#calDay")).toContain("«Registrar actividad»");

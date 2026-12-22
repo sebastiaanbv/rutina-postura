@@ -626,6 +626,11 @@ en Inicio y en cada hoja, y al revés.
   en «Gimnasio» y ese grupo apagado, la tarjeta de hoy seguía ofreciendo Empuje.
 - Pruebas: `tests/pruebas_grupos.js`.
 
+**Un toque doble no deshace lo guardado.** Al guardar en el calendario, el «Deshacer» del aviso o un
+«Quitar» de la página quedaban bajo el mismo dedo y el segundo toque lo borraba. `sordo()` deja la
+app sin recibir toques 600 ms después de guardar desde una hoja. El aviso de hacer una copia cuenta
+también las actividades.
+
 ### Cerrado en v38
 
 El asistente con Claude, con su estudio de factibilidad en `docs/ia-claude.md`: tres historias que
