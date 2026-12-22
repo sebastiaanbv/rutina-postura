@@ -138,6 +138,19 @@
       expect(app.activa()).toBe("guided");expect(app.leer("rp_session").notes[PB]).toBe("asiento en 4");expect(app.abreMas().querySelector("#notaHoy").value).toBe("asiento en 4");
       await app.cierraMas();app.reiniciarMemoria();});
 
+    /* de la revision de v48: vaciar el src de un marco ya cargado deja una entrada en el
+       historial, y cada video visto costaba un toque mas en «Salir» */
+    test("ver un video, cerrarlo o irse con él abierto no deja entradas en el atrás: «Salir» sale al primer toque",async app=>{
+      const orig=app.w.embed;abre(app);let pedido=null,vez=0;app.w.embed=v=>{pedido=v;return "about:blank?"+(++vez);};
+      try{const marco=()=>app.$("#masBody iframe"),ve=()=>{app.calma();app.ev("sordoT=hojaT=-Infinity");app.$("#masBody .vbtn").click();};
+        const llegaVideo=()=>app.hasta(()=>marco()&&marco().contentWindow.location.href==="about:blank?"+vez&&marco().contentDocument.readyState==="complete",3000,"que cargue el video");
+        app.w.openMas("como");await app.espera(30);const n=app.w.history.length;
+        ve();expect(pedido).toEqual(app.w.vidInfo(app.ev("steps[stepi].id")));await llegaVideo();ve();await app.espera(60);
+        ve();await llegaVideo();app.calma();app.ev("sordoT=hojaT=-Infinity");app.$("#masov .ovpie button").click();await app.hasta(()=>!hoja(app),3000,"que se cierre «Cómo se hace»");app.calma();await app.espera(60);
+        const sobran=app.w.history.length-n;expect(app.activa()).toBe("guided");
+        app.w.history.back();await app.hasta(()=>app.activa()!=="guided",1500,"que el atrás salga de la serie al primer toque");expect([sobran,marco()]).toEqual([0,null]);
+      }finally{app.w.embed=orig;}});
+
     test("lo que se abre desde ella la sustituye: al cerrar la nota fija se vuelve a la serie, con un solo atrás",async app=>{
       abre(app);app.$("#masBtn").focus();app.abreMas();await app.espera(30);
       app.$('#masBody [onclick^="editExNote"]').click();

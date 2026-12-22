@@ -4431,7 +4431,7 @@ function cierraMas(){if(!masAbierta())return;cierraHoja("masov");masFuera();masP
 /* escribiendo la nota de hoy, ni se repinta ni se va bajo el teclado */
 function masEscribe(){const a=document.activeElement;return $("masBody").contains(a)&&a.matches("textarea,input");}
 /* un video no sigue sonando con la hoja cerrada */
-function masFuera(){gVidOn=false;const f=$("gvframe");if(f)f.src="";}
+function masFuera(){gVidOn=false;marcoVideo("gvid");}
 function pintaMas(){const s=steps[stepi];if(!s||!mas||masEscribe())return;
   $("masTitle").textContent=mas.como?"Cómo se hace":s.name;$("masBody").innerHTML=mas.como?`<div class="finhead">${esc(s.name)}</div>${fichaCuerpo(s)}`:masHTML(s);}
 function masHTML(s){const k=curRoutine,h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
@@ -6254,7 +6254,7 @@ function fichaCuerpo(s){
     ${caveat}${opt}
     <ul class="glist">${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
     ${vid?`<div class="vbtn" onclick="toggleGVid()" role="button" tabindex="0">${ic("play","sm solid")} Ver video</div>
-    <div id="gvid" class="videobox${vid.vert?" vert":""}"><div class="ratio"><iframe id="gvframe" title="Video del ejercicio" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
+    <div id="gvid" class="videobox${vid.vert?" vert":""}"></div>
     <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(vid)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:``}
     <div id="iaPregBox" data-ex="${s.id}">${iaBotonPreg(s.id)}</div>
     ${noHaces()[s.id]?"":`<button type="button" class="minibtn nopro" onclick="bajoElDedo();openExcluir('${s.id}')">${ic("close","xs")} No volver a proponer</button>`}`;}
@@ -6461,7 +6461,12 @@ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",
 /* ==== fin [S4] ============================================================ */
 
 let gVidOn=false;
-function toggleGVid(){const b=$("gvid");if(!b)return;gVidOn=!gVidOn;if(gVidOn){$("gvframe").src=embed(vidInfo(steps[stepi].id));b.classList.add("show");}else{$("gvframe").src="";b.classList.remove("show");}}
+function toggleGVid(){if(!$("gvid"))return;gVidOn=!gVidOn;marcoVideo("gvid",gVidOn&&steps[stepi].id);}
+/* el video de id dentro de la caja; sin id, fuera. El marco se pone y se quita entero:
+   vaciar su src deja una entrada en el historial, y cada video visto costaba un toque
+   mas en «Salir» y en el atras */
+function marcoVideo(caja,id){const b=$(caja);if(!b)return;b.classList.toggle("show",!!id);
+  b.innerHTML=id?`<div class="ratio"><iframe src="${embed(vidInfo(id))}" title="Video de ${esc(nombreEj(id))}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:"";}
 /* Un sosten de 30 s se lee mejor en segundos; ocho minutos de caminadora, en
    mm:ss. El segundo argumento es la duracion total, para que el formato no
    cambie a mitad de cuenta cuando baja de 120. */
@@ -9956,11 +9961,8 @@ function fichaAgregar(k,id,LOGS){const e=EX[id]||{},v=vidInfo(id),n=porFecha(LOG
     +(n?`<h3 class="ftit">Lo que llevas hecho</h3>`+fichaHTML(id,LOGS):"");}
 /* una vez por ficha: el segundo toque de uno doble cerraria tambien la lista */
 function fichaElige(fn){if(!ficha||ficha.fin)return;ficha.tras=fn;closePlan();}
-/* el marco se pone y se quita entero: vaciar su src deja una entrada en el
-   historial, y el atras no cerraria la ficha. El mismo toque lo abre y lo
-   cierra; al cerrar la ficha, fuera */
-function fichaVideo(toque){const b=$("fvid");if(!b)return;const on=!!toque&&!b.firstChild;b.classList.toggle("show",on);
-  b.innerHTML=on?`<div class="ratio"><iframe src="${embed(vidInfo(ficha.id))}" title="Video de ${esc(nombreEj(ficha.id))}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:"";}
+/* el mismo toque lo abre y lo cierra; al cerrar la ficha, fuera */
+function fichaVideo(toque){const b=$("fvid");if(b)marcoVideo("fvid",toque&&!b.firstChild&&ficha.id);}
 function diaFicha(d){return dmLabel(d)+(d.slice(0,4)===today().slice(0,4)?"":"/"+d.slice(2,4));}
 /* En masa, primero las marcas, en ambar porque son records (§2). En salud
    manda la constancia, como en Progreso: primero las veces, y el 1RM estimado
