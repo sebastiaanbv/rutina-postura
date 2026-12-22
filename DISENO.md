@@ -346,6 +346,8 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **Una molestia se anota en cualquier ejercicio de repeticiones, y sirve de algo** (HU-20). Sale con carga y sin ella, no en los de tiempo. La sesión siguiente de ese ejercicio pide **una serie menos** (nunca menos de una) y no sube ni peso ni repeticiones; la otra, si no se vuelve a anotar, es la de siempre. La dosis no se toca: debajo del ajuste de series dice «Hoy, una serie menos por la molestia de la última vez», y con − y + se cambia solo por hoy. La lista de la rutina dice las mismas series. Con dos molestias en 28 días, debajo de la nota aparece «Cambiar por …» con la alternativa que la rutina declara, y abre la hoja de cambio ya en ella; si la rutina no declara ninguna, no sale. El texto dice lo que hará la app, nunca qué le pasa a nadie.
 
+**La nota de hoy** (HU-33). Bajo «Saltar ejercicio», un campo de texto de hasta 120 caracteres para lo de ese día: «molestaba el hombro», «asiento en 4». No es la nota fija de la máquina, que sigue debajo con su «Editar». Se guarda mientras se escribe, en `rp_session.notes`, y una línea dice en cada momento qué pasará con ella: «Guardada: la verás la próxima vez»; «Aún sin series ni visto: si finalizas así, esta nota no se guarda»; o que no cupo en el teléfono. Al finalizar va en el registro (`rp_logs[id][n].note`) y la próxima vez sale, entre comillas, junto a «La última vez»; la de un ejercicio que solo se marcó como hecho, en su propia línea y con su fecha. No viaja a la IA ni cambia ninguna propuesta: es para quien la escribió.
+
 **El tiempo no se edita.** Descansos y sostenes los fija el programa: el criterio para ponerlos ya está tomado y ofrecer un stepper solo invita a deshacerlo sin datos. Cambiar las series, en cambio, responde a algo que solo sabes tú — cómo te sientes hoy y cuánto tiempo tienes.
 
 **Un descanso de 0 s es 0 s.** Lo traen los calentamientos encadenados y lo puede elegir la persona al crear un ejercicio propio: la serie siguiente entra directa, sin pantalla de descanso, y la duración estimada de la rutina no le suma nada. `dose()` ya pone el descanso por defecto cuando nadie lo declara, así que `buildSteps` y `estMinutes` lo usan tal cual, nunca con `||`.
@@ -376,6 +378,7 @@ Lo ya registrado no se mueve: las series del original se quedan en el original, 
 Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión. La leyenda tiene dos entradas para dos colores, «Postura y cuello · Fuerza» (§2), y «Actividad» cuando hay alguna anotada. Los meses empiezan en mayúscula.
 **Tocar un día lleva a su detalle** (HU-69): el título dice el día de la semana («Martes 28 de octubre»; de otro año, también el año) y la página baja sola hasta él, porque a 320×568 queda bajo el mes, tapado por la barra. Solo se mueve al tocar un día, no al abrir ni al cambiar de mes.
 La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo. Al añadirla sale «Registrada · Deshacer» cinco segundos (HU-67).
+La nota de cada ejercicio (HU-33) sale bajo sus series, y «Corregir» la cambia o la borra. Borrar todas las series borra el registro entero con su nota: la hoja lo dice antes. Un ejercicio solo marcado como hecho no tiene «Corregir», salvo que lleve nota.
 A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: caminar, bici, natación, baile, yoga u otra, sus minutos (de 5 a 300) y si costaba hablar, que es lo que la hace intensa. Lleva su propio punto y su tarjeta, «Fuera de la app», con «Quitar», que pregunta. **Una actividad no es una sesión**: el mes la cuenta aparte y no suma a la meta de la semana, la racha, la adherencia, las series ni los récords. Sin ninguna anotada, el Calendario es el de siempre.
 
 ### Progreso
@@ -633,8 +636,6 @@ Qué se superó, en este orden: **Peso máximo** (más kilos que nunca en ese ej
 
 ## 13. Qué falta
 
-- **Notas por serie.** Convertiría el registro en algo que se puede releer. El RPE que iba con
-  ellas ya está: reps en reserva por serie desde v35 (`s.rir`).
 - **Tipografía incrustada.** El motivo ya no es estético: `--w-bold` es 800 y buena parte de
   los Roboto instalados en Android no tienen ese peso, así que el navegador lo aproxima a 700
   y la pareja 700/800 que sostiene toda la jerarquía de §3 puede desaparecer en ese teléfono.
@@ -658,6 +659,18 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### En curso: Sprint 9 · día a día
+
+**La nota de hoy, por ejercicio** (HU-33). Era el primer punto de esta lista, como «notas por serie».
+Quedó en una por ejercicio y día: es lo que se quiere releer, y una por serie sería otro campo en cada
+pausa.
+  - **Dice cuándo no se va a guardar.** Una nota sin serie ni visto no tiene registro donde ir. En vez de
+    crear uno vacío, que contaría como hecho, la línea del campo lo avisa mientras todavía tiene arreglo.
+  - **Corregir una serie conservaba las series y nada más.** `saveSetEdit` rehacía el registro; ahora
+    guarda también la nota, y un registro de solo visto no se borra por no tener series.
+  - **La hoja Corregir no enseñaba «142.5» entero** a 320 px con la letra al 130 %. Ya pasaba; salió al
+    llevar esa hoja al recorrido de `pruebas_letra.js`.
 
 ### En curso: v43 · movimiento
 
