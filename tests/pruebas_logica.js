@@ -608,7 +608,7 @@
     test("buildSteps: numero de pasos de cada rutina (linea base)",app=>{limpio(app);
       const n={};Object.keys(app.ev("ROUTINES")).forEach(k=>n[k]=app.w.buildSteps(k).length);
       expect(n).toEqual({cuello_rostro:16,gym_empuje:35,gym_pierna:37,gym_tiron:38,postura_completa:22,postura_movilidad:15,
-        salud_equilibrio:21,salud_fuerza_a:19,salud_fuerza_b:19});});
+        salud_equilibrio:21,salud_fuerza_a:23,salud_fuerza_b:23});});
     test("buildSteps: cardio es un solo paso cronometrado sin descanso",app=>{limpio(app);
       const s=app.w.buildSteps("gym_empuje")[0];
       expect({id:s.id,kind:s.kind,seconds:s.seconds,restAfter:s.restAfter,label:s.label}).toEqual(
@@ -655,7 +655,7 @@
     test("estMinutes: minutos estimados de cada rutina (linea base)",app=>{limpio(app);
       const m={};Object.keys(app.ev("ROUTINES")).forEach(k=>m[k]=app.w.estMinutes(k));
       expect(m).toEqual({cuello_rostro:19,gym_empuje:62,gym_pierna:68,gym_tiron:64,postura_completa:21,postura_movilidad:14,
-        salud_equilibrio:25,salud_fuerza_a:24,salud_fuerza_b:24});
+        salud_equilibrio:25,salud_fuerza_a:26,salud_fuerza_b:26});
       expect(app.w.estMinutes("no_existe")).toBe(0);});
     test("estMinutes: sube si el usuario anade series",app=>{
       limpio(app,{rp_doses:{gym_empuje:{press_banca_db:{sets:6}}}});
