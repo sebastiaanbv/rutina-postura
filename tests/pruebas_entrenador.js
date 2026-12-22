@@ -253,6 +253,29 @@
       expect(f.ll.length).toBe(0);
       await di(app,"ya fui al médico",dice("Me alegra que fueras."));expect(JSON.stringify(f.ll[0].messages)).toContain("presión en el pecho");});
 
+    test("con dolor tampoco pone hoy, ni en la semana, una rutina que cargue esa zona: dice con qué; ni deja menos descanso",async app=>{
+      const plan=(k,d)=>({tipo:"plan_semana",dias:[{dia:d||"domingo",toca:k}]}),hoy=k=>({tipo:"hoy_toca",rutina:k}),dosis=(k,e,s,x)=>({tipo:"dosis",rutina:k,ejercicio_id:e,series:s,descanso_s:x});let f;
+      const v=async c=>{const n=app.$$("#entLog .entcard").length;f.cola.length=0;await di(app,"hazlo",propon([c]),dice("Mejor consulta."));return app.$$("#entLog .entcard").length>n?"":res(f,f.ll.length-1);},
+        /* la de hoy, otra que la que se pide: si no, diria que ya esta asi */
+        con=async(zona,otra)=>{f=await listo(app,F.dueno,{},{rp_hoy:{date:F.fecha(0),key:otra}});if(zona)await di(app,"me duele "+zona,dice("Consulta."));};
+      await con("el hombro","gym_tiron");
+      for(const c of [hoy("gym_empuje"),plan("gym_empuje"),plan("siguiente_gimnasio")])expect(await v(c)).toMatch(/Empuje lleva lo que carga la zona de la que se queja: [^]*Press de hombro[^]*\nSe queja de hombro/);
+      const P=/Pierna lleva .*: Elevaciones laterales y Pec deck inverso/;expect(await v(plan("gym_pierna"))).toMatch(P);expect(await v(hoy("gym_pierna"))).toMatch(P);expect(await v(plan("descanso",app.ev("DOWLONG")[app.leer("rp_plan").findIndex(app.w.esFuerza)]))).toBe("");
+      /* si hoy ya se quito lo que carga, si */
+      expect(await v({tipo:"adaptar_hoy",rutina:"gym_pierna",ajustes:["elevaciones_laterales","pec_deck_inverso"].map(e=>({ejercicio_id:e,accion:"quitar",series:null,por_id:null}))})).toBe("");await aplica(app);
+      expect(await v(hoy("gym_pierna"))).toBe("");expect(await v(plan("gym_pierna"))).toMatch(P);
+      /* los musculos que ayudan tambien cuentan: el remo en maquina solo carga el hombro con ellos */
+      const Z=app.ev("Object.keys(entMus('hombro'))"),R=app.ev("ZONAS.remo_maquina");expect([R.p.some(m=>Z.indexOf(m)>=0),R.s.some(m=>Z.indexOf(m)>=0)]).toEqual([false,true]);
+      expect(await v(dosis("gym_tiron","remo_maquina",6,null))).toContain("Remo sentado en máquina carga la zona de la que se queja");
+      await con("la rodilla","gym_tiron");
+      expect(await v(dosis("gym_pierna","hack_squat",null,10))).toContain("descansar menos carga más");expect(await v(hoy("gym_pierna"))).toMatch(/Pierna lleva lo que carga la zona .*hack squat/);
+      expect(await v(dosis("gym_pierna","hack_squat",null,240))).toBe("");expect(await v(dosis("gym_empuje","elevaciones_laterales",null,45))).toBe("");
+      /* al rehacer, lo que carga esa zona se queda como esta, no sube */
+      const l=app.w.puestosFijos("gym_pierna").map(x=>({ejercicio:x.id,series:null,reps:null,segundos:null,descanso_s:x.id==="hack_squat"?30:null,alternativas:null}));
+      expect(await v({tipo:"rehacer_rutina",rutina:"gym_pierna",minutos:null,aparatos:null,lista:l,nuevos:[],primero:null,a_proposito:false})).toMatch(/hack squat[^;]* carga la zona/i);
+      /* sin dolor, nada de esto estorba */
+      await con("","gym_pierna");for(const c of [hoy("gym_empuje"),plan("gym_empuje"),dosis("gym_pierna","hack_squat",null,60)])expect(await v(c)).toBe("");});
+
     test("lo que no es una alarma no la dispara",async app=>{
       const f=await listo(app),l=["hice pecho y me duele el hombro","ayer hice press de pecho 4 de 10 con 30","quiero más pecho","hoy pecho y espalda","la barra me quedó oscura"];
       for(const t of l)await di(app,t,dice("Entendido."));expect(f.ll.length).toBe(l.length);expect(app.$$("#entLog .entel").length).toBe(l.length);});

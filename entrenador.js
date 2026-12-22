@@ -562,9 +562,16 @@ function entYaNo(S,t){const s=iaLlano(t),q=S.queja||{z:[]};
   const va=q.z.filter(w=>Object.keys(entMus(w)).some(m=>z[m])),qd=entMus(q.z.filter(w=>va.indexOf(w)<0).join(" , "));if(!va.length)return;
   S.duele=S.duele.filter(m=>!z[m]||qd[m]);q.z=q.z.filter(w=>va.indexOf(w)<0);
   if(!S.duele.length)S.duele=S.queja=null;S.nov=(S.nov||[]).concat("[Dice que ya no le duele: "+va.join(" y ")+(S.duele?"; lo demás sigue":"")+"]");}
+/* si id carga la zona de la que se queja: tambien los musculos que ayudan. Sin saber donde, todos */
+function entCarga(id){const Z=entS&&entS.duele,z=ZONAS[id]||{},m=(z.p||[]).concat(z.s||[]);return !!Z&&(!Z.length||!m.length||m.some(x=>Z.indexOf(x)>=0));}
+/* lo mismo con una rutina entera, o con las de «la siguiente»: hoy: como queda la de hoy */
+function entCargaR(v,hoy){if(!entS||!entS.duele||!v)return "";
+  for(const k of esNext(v)?rotaKeys(esNext(v)):[v]){const l=hayRutina(k)?effList(k,hoy?undefined:SIEMPRE).filter(entCarga):[];
+    if(l.length)return entRut(k)+" lleva lo que carga la zona de la que se queja: "+crLista(l.slice(0,15).map(entNom).concat(l.length>15?l.length-15+" más":[]));}
+  return "";}
 /* por que un ejercicio no se puede proponer ahora, o null. tiene: si hay con que hacerlo */
-function entVeto(id,k,tiene){const Z=entS&&entS.duele,z=ZONAS[id]||{},m=(z.p||[]).concat(z.s||[]);
-  return Z&&(!Z.length||!m.length||m.some(x=>Z.indexOf(x)>=0))?entNom(id)+" carga la zona de la que se queja"
+function entVeto(id,k,tiene){
+  return entCarga(id)?entNom(id)+" carga la zona de la que se queja"
     :entS&&entS.hueso&&entDobla(id)?entNom(id)+" dobla o gira la espalda, o salta: con osteoporosis no lo propongas"
     :noHaces()[id]?entNom(id)+" está entre los que no hace":molestiasDe(id)>=2?entNom(id)+" le ha molestado varias veces en 4 semanas"
     :!(tiene||aptoEquipo)(id)?"no tiene el aparato que pide "+entNom(id):k&&vetoGym(k,id)?"la app no pone "+entNom(id)+" en rutinas de gimnasio, donde hay máquinas y poleas para eso. Usa "+entLista(entEnGym(id))+"; y si entrena sin ellas, que la rutina vaya en el grupo Casa":null;}
@@ -671,6 +678,7 @@ const ENT_TIPOS={
     h(c){const a=entAd(c);return !a.e&&a.p.every(p=>adaptaHoy(c.rutina,p));}},
   hoy_toca:{d:"Qué rutina le toca hoy, sin cambiar su semana. null vuelve a su plan.",p:{rutina:ENT_J.nul(ENT_RUT)},
     v(c){const a=rutinaTarjeta(),k=c.rutina;if(k!=null&&!entHayR(k))return entE(entSinR);if(k!=null?a===k:!rutinaHoy())return entE("ya está así");
+      const m=entCargaR(k||planDe(today()),true);if(m)return entE(m);
       return {t:"Solo hoy",l:[["Hoy toca",a?entRut(a):"Descanso",k?entRut(k):entPlanTxt(planDe(today()))]],n:["Tu semana se queda como está."]};},
     h(c){if(c.rutina==null){localStorage.removeItem("rp_hoy");return true;}return jset("rp_hoy",{date:today(),key:c.rutina});}},
   cambiar_ejercicio:{d:"Para siempre: en esa rutina, otro ejercicio ocupa el puesto de uno. por_id puede ser el original, para volver.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,por_id:ENT_ID,series:ENT_NSER},
@@ -685,7 +693,7 @@ const ENT_TIPOS={
     v(c){const k=c.rutina,id=c.ejercicio_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id)||effList(k,SIEMPRE).indexOf(id)<0)return entE(id+" no está en esa rutina");
       const d=dose(k,id,true),s=c.series,r=c.descanso_s,l=[];
       if(s!=null&&!iaEnRango(s,1,6,true)||r!=null&&!iaEnRango(r,0,300,true))return entE("las series van de 1 a 6 y el descanso de 0 a 300 segundos");
-      if(s>d.sets&&entVeto(id,k))return entE(entVeto(id,k));
+      if(s>d.sets&&entVeto(id,k))return entE(entVeto(id,k));if(r!=null&&r<d.rest&&entCarga(id))return entE("descansar menos carga más, y "+entNom(id)+" carga la zona de la que se queja");
       if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(r!=null&&r!==d.rest)l.push(["Descanso",d.rest+" s",r+" s"]);
       return l.length?{t:entNom(id)+", en "+entRut(k),l:l,n:["Para siempre."]}:entE("ya está así");},
     h(c){const p={};if(c.series!=null)p.sets=c.series;if(c.descanso_s!=null)p.rest=c.descanso_s;return setDose(c.rutina,c.ejercicio_id,p);}},
@@ -769,7 +777,8 @@ function entSitio(c){if(c.detras_de==null)return colocaEn(c.rutina,c.ejercicio_i
 function entPlanDe(c){const p=loadPlan().map(v=>v||null),l=c.dias;while(p.length<7)p.push(null);
   if(!Array.isArray(l)||!l.length)return entE("faltan los días");
   for(const x of l){const i=DOWLONG.indexOf(x&&x.dia),t=x&&x.toca,fijo=typeof t==="string"&&Object.prototype.hasOwnProperty.call(ENT_PLAN,t);
-    if(i<0||!fijo&&!entHayR(t))return entE(i<0?"dia es uno de "+DOWLONG.join(", "):"«"+String(t).slice(0,40)+"» no es una rutina ni "+Object.keys(ENT_PLAN).join(", "));p[i]=fijo?ENT_PLAN[t]:t;}
+    if(i<0||!fijo&&!entHayR(t))return entE(i<0?"dia es uno de "+DOWLONG.join(", "):"«"+String(t).slice(0,40)+"» no es una rutina ni "+Object.keys(ENT_PLAN).join(", "));
+    const q=fijo?ENT_PLAN[t]:t,m=p[i]!==q&&entCargaR(q);if(m)return entE(m);p[i]=q;}
   return {p:p};}
 function entRem(c){const h=c.horas;
   if(h!=null&&(!Array.isArray(h)||h.length>6||h.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))))return entE("las horas van como HH:MM, seis como mucho");
@@ -1279,13 +1288,16 @@ const CR_OCUPA=["maquina","polea","barra","banco","pullbar"],crEq=id=>(ZONAS[id]
 const crMismo=(a,b)=>CR_OCUPA.indexOf(crEq(a))>=0&&crEq(a)===crEq(b)?entNom(b)+" pide el mismo aparato que "+entNom(a)+": si está ocupado, no resuelve":"";
 const crOtras=(k,id,ve)=>CR_OCUPA.indexOf(crEq(id))<0?[]:candidatosCambio(k,puestoDe(k,id)).filter(x=>crEq(x)!==crEq(id)&&mismaFuncion(x,id,true)&&!ve(x)).slice(0,2);
 
+/* si lo que pide para id es mas trabajo del que ya hace en k */
+const crSube=(k,id,x)=>{const d=dose(k,id,true);return !!x&&(x.series>d.sets||x.reps>d.reps||x.segundos>d.holdSec||x.descanso_s!=null&&x.descanso_s<d.rest);};
+
 /* ---- armar ----
    La rutina r, nueva o (k) la que se rehace: queda guardada. {k, g} o {e: [todo lo que
    falla]}. N: los ejercicios que trae descritos; q: {g: su grupo, ap: los aparatos} */
 function crArma(r,N,z,k,q){const mal=[],cr=[],oc=[],g=k?ROUTINES[k].group:q.g,kg=g==="Gimnasio"?"gym_empuje":null,ap=crTiene(q.ap,g),P=k?puestosDe(k):[],era=id=>P.some(x=>x.id===id),
     da=(t,x)=>{const y=crCual(t,N,z,x),id=y.e?mal.push(y.e)&&null:y.id||crCrea(y,k,z);if(id&&!esTexto(id)){mal.push(id.motivo);return null;}if(id&&!y.id)cr.push(id);return id;},
     /* los que ya estaban se quedan aunque hoy no se propusieran, si no suben */
-    ve=(id,x)=>k&&era(id)?Array.isArray(q.ap)&&!ap(id)?entNom(id)+" pide un aparato que no quiere":x&&x.series>dose(k,id,true).sets?entVeto(id,null,()=>true):null:entVeto(id,kg,ap),
+    ve=(id,x)=>k&&era(id)?Array.isArray(q.ap)&&!ap(id)?entNom(id)+" pide un aparato que no quiere":crSube(k,id,x)&&entCarga(id)||x&&x.series>dose(k,id,true).sets?entVeto(id,null,()=>true):null:entVeto(id,kg,ap),
     L=(Array.isArray(r.lista)?r.lista:[]).filter(esObj).map(x=>({x:x,id:da(x.ejercicio,x)})).filter(y=>y.id),ids=L.map(y=>y.id),p1=r.primero!=null?da(r.primero):null;
   if(!L.length&&!mal.length)mal.push("falta la lista de ejercicios");
   L.forEach((y,i)=>{const m=ids.indexOf(y.id)<i?entNom(y.id)+" está dos veces":ve(y.id,y.x)||crRango(y.x,y.id);if(m)mal.push(m);});
