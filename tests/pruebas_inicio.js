@@ -298,8 +298,8 @@
       await app.hasta(()=>horas(app).length,3000,"la hora puesta");
       /* todas las sesiones de este juego son de las 18:30 */
       expect([encendido(app),horas(app),N.pedidos]).toEqual([true,["18:00"],1]);
-      expect(app.leer("rp_rem")).toEqual({enabled:true,times:["18:00"]});
-      expect(app.texto("#remTxt")).toBe("Te avisaré a las 18:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");
+      expect(app.leer("rp_rem")).toEqual({enabled:true,times:["18:00"],mode:"plan"});
+      expect(app.texto("#remTxt")).toBe("Los días de entreno te avisaré a las 18:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");
       expect(app.ev("remTimers.length")).toBe(1);
       /* sigue asi al volver a Ajustes; apagarlo no borra la hora ni pregunta */
       tab(app,"home");tab(app,"settings");
@@ -312,7 +312,7 @@
       tab(app,"settings");app.$("#remTog").click();
       await app.hasta(()=>horas(app).length,3000,"la hora puesta");
       expect(horas(app)).toEqual(["19:00"]);
-      expect(app.texto("#remTxt")).toBe("Te avisaré a las 19:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");});
+      expect(app.texto("#remTxt")).toBe("Los días de entreno te avisaré a las 19:00 si tienes la app abierta. Para un aviso seguro, pon también una alarma.");});
     test("la hora habitual: la que más se repite, la más reciente si empatan, sin contar lo añadido a mano",app=>{
       const h=ts=>{localStorage.setItem("rp_history",JSON.stringify(ts.map(t=>({key:"gym_tiron",name:"Tirón",time:t}))));return app.w.horaHabitual();};
       expect(h(["20:05","07:10","07:50"])).toBe("07:00");
@@ -331,9 +331,9 @@
       const con=async ts=>{const D=F.dueno();D.rp_rem={enabled:false,times:ts};pon(app,D);permiso(app,"granted");
         tab(app,"settings");expect(app.texto("#remTxt")).toBe("Al activarlos te avisaré a esas horas, si tienes la app abierta.");
         app.$("#remTog").click();await app.hasta(()=>encendido(app),3000,"encendido");
-        expect(app.leer("rp_rem")).toEqual({enabled:true,times:ts});return app.texto("#remTxt").split(" si tienes")[0];};
-      expect(await con(["07:00","19:00"])).toBe("Te avisaré a las 07:00 y a las 19:00");
-      expect(await con(["01:30","07:00","19:00"])).toBe("Te avisaré a la 01:30, a las 07:00 y a las 19:00");
+        expect(app.leer("rp_rem")).toEqual({enabled:true,times:ts,mode:"plan"});return app.texto("#remTxt").split(" si tienes")[0];};
+      expect(await con(["07:00","19:00"])).toBe("Los días de entreno te avisaré a las 07:00 y a las 19:00");
+      expect(await con(["01:30","07:00","19:00"])).toBe("Los días de entreno te avisaré a la 01:30, a las 07:00 y a las 19:00");
       /* quitadas todas, no promete ninguna */
       while(horas(app).length)app.$("#timeList .x").click();
       expect(app.texto("#remTxt")).toBe("Añade una hora y te avisaré si tienes la app abierta.");
@@ -346,23 +346,23 @@
       ["denied","default"].forEach(p=>{pon(app,D);permiso(app,p);app.w.scheduleRem();
         expect(app.ev("remTimers.length")).toBe(0);
         tab(app,"settings");expect(encendido(app)).toBe(false);
-        expect(app.texto("#remTxt")).not.toContain("Te avisaré a las");});
+        expect(app.texto("#remTxt")).not.toMatch(/te avisaré a las/i);});
       delete app.w.Notification;app.w.scheduleRem();
       expect(app.w.remPermitido()).toBe(false);
       permiso(app,"granted");app.w.scheduleRem();expect(app.ev("remTimers.length")).toBe(1);
       D.rp_rem.enabled=false;pon(app,D);app.w.scheduleRem();tab(app,"home");});
     test("ningún aviso lleva emojis, ni en el título ni en el texto",async app=>{
-      const w=app.w,vistos=[],o=[w.showNotif,w.setTimeout],D=F.dueno();
+      const w=app.w,vistos=[],o=[w.showNotif,w.setTimeout],D=F.conHoy(F.dueno(),{plan:"gym_tiron"});
       D.rp_rem={enabled:true,times:["08:00"]};D.rp_prefs.restNotify=true;pon(app,D);permiso(app,"granted");
       let alarma=null;w.showNotif=(t,b)=>{vistos.push(t+" · "+b);};
       Object.defineProperty(app.doc,"hidden",{value:true,configurable:true});
       try{w.setTimeout=f=>{alarma=f;return 0;};w.scheduleRem();alarma();
         w.testNotif();await app.espera(20);w.restDone();
       }finally{w.showNotif=o[0];w.setTimeout=o[1];delete app.doc.hidden;}
-      expect(vistos.map(x=>x.split(" · ")[0])).toEqual(["Hora de tu rutina","Recordatorio de prueba","Descanso terminado"]);
+      expect(vistos.map(x=>x.split(" · ")[0])).toEqual(["Hoy toca Tirón","Recordatorio de prueba","Descanso terminado"]);
       vistos.forEach(x=>expect(x).not.toMatch(EMOJI));
       /* y los que programa el navegador, que aqui no se disparan */
-      [w.scheduleRem,w.scheduleRestNotif].forEach(f=>expect(String(f)).not.toMatch(EMOJI));
+      [w.scheduleRem,w.remText,w.scheduleRestNotif].forEach(f=>expect(String(f)).not.toMatch(EMOJI));
       expect(EMOJI.test("Hora \u{1F9CD}")).toBe(true);
       app.sembrar(F.dueno);w.scheduleRem();});
   });

@@ -2441,7 +2441,7 @@ function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;
 /* al volver del segundo plano el navegador frena los intervalos: se recalcula
    contra el reloj en vez de ir restando de uno en uno */
 document.addEventListener("visibilitychange",function(){
-  if(document.hidden)return;
+  if(document.hidden){scheduleRem();return;}   /* HU-28: lo que suene fuera dice lo de ahora */
   if(tickFn)tickFn();
   if(inGuided())requestWake();
   miraDia();});
@@ -3846,6 +3846,7 @@ function finishSession(k,from){
   /* solo la propia: la de otra rutina que no cupo al empezar esta sigue
      en rp_session con sus series; borrarla aqui la perdia sin avisar */
   if(mine)clearSess();
+  scheduleRem(!dOver);   /* HU-28: el de hoy ya no toca */
   return {streak:streak,summary:sum,rescued:!!dOver};}
 /* ==== fin [S1] ============================================================ */
 const DOW=["L","M","X","J","V","S","D"], DOWLONG=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
@@ -4185,8 +4186,9 @@ function rutinasDelPlan(){return [].concat(...loadPlan().map(v=>esNext(v)?rotaKe
 /* lo del historial que hace falta, leido una vez: lo hecho cada dia y la ultima
    de cada grupo que cuenta en la semana (aMedias y mediasJuntas, la regla del
    60 %). La sesion abierta de hoy cuenta como hecha; la de otro dia sin cerrar,
-   solo si cumple, que es lo que pasara al empezar otra y guardarse */
-function rotaCtx(){const hoy=today(),idx=histIndex(),juntas=mediasJuntas(),ult={},
+   solo si cumple, que es lo que pasara al empezar otra y guardarse. hoy: otra
+   fecha, para ver como estara ese dia si hasta entonces no se entrena */
+function rotaCtx(hoy){hoy=hoy||today();const idx=histIndex(),juntas=mediasJuntas(),ult={},
     cumple=(k,t)=>Object.keys(ROTA).forEach(g=>{if(rotaKeys(g).indexOf(k)>=0&&!(ult[g]&&ult[g].t>=t))ult[g]={k:k,t:t};});
   loadHist().forEach(x=>{if(!aMedias(x)||juntas[x.key+"|"+x.date])cumple(x.key,histStamp(x));});
   const s=loadSess(),st=s&&ROUTINES[s.key]&&sessStats(s.key,s.date);
@@ -4245,7 +4247,7 @@ function pintaPlan(todas){const l=todas?GROUPS:gruposVisibles(),sel=loadPlan()[p
   h+=fila(null,"none","close","Sin asignar");
   $("planBody").innerHTML=h+(todas?"":enlaceTodas("pintaPlan(true);focoHoja()"));}
 function closePlan(){history.back();}
-function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan();renderWeek();renderTodayCard();}
+function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan();renderWeek();renderTodayCard();scheduleRem();}
 /* ---- HU-64: otra rutina solo hoy ----
    La elegida ocupa la tarjeta de hoy hasta medianoche y rp_plan no se toca:
    caduca sola porque lleva su fecha. */
@@ -4459,8 +4461,7 @@ function discardSession(){
   const all=loadChecks();const t=(finRescue&&s&&s.date)?s.date:today();
   if(all[t]&&all[t][k]){delete all[t][k];jset("rp_checks",all);}
   finRescue=null;$("finov").classList.remove("show");history.back();
-  if($("routine").classList.contains("active"))openRoutine(k,true);
-  else if($("home").classList.contains("active"))renderHome();}   /* «Siguiente de…» contaba con ella */
+  if($("routine").classList.contains("active"))openRoutine(k,true);}
 function resumeSessionCheck(){try{const s=loadSess();if(!s||s.date===today())return;
   if(!sessStats(s.key,s.date).exDone){clearSess();return;}
   openFinish(s.key);}catch(e){}}
@@ -5171,7 +5172,7 @@ function calLogPick(key){const r=ROUTINES[key];if(!r||!calSel){closePlan();retur
   const foto=fotoClaves(["rp_history","rp_streak"]);
   h.splice(i,0,e);closePlan();
   if(i>=HISTMAX||!jset("rp_history",h.slice(0,HISTMAX))){toast("No cupo en el teléfono: la rutina no quedó registrada.",7000);return;}
-  recalcStreak();renderHistory();avisoRegistrada(foto,"calRut");}
+  recalcStreak();renderHistory();avisoRegistrada(foto,"calRut");scheduleRem();}
 let calFoto=null;
 /* HU-67: confirma lo hecho, y deshacer vuelve a la foto de antes. En una
    palabra: en dos lineas (320 px, letra al 130 %) no cabria sobre la
@@ -5184,7 +5185,7 @@ function avisoRegistrada(foto,id){sordo();
 function calFoco(id){const c=$(id);
   if(c&&$("toast").contains(document.activeElement))c.focus({preventScroll:true});}
 function calLogDeshace(){const foto=calFoto;if(!foto)return;
-  volverA(foto);renderHistory();toast(ic("check","sm")+" Registro quitado");}
+  volverA(foto);renderHistory();toast(ic("check","sm")+" Registro quitado");scheduleRem();}
 /* borrar una sesion registrada entera (v35): la entrada del historial y sus
    series de ese dia. Las series se casan por el sello de inicio (r.t), el mismo
    que usa dayRows; si no hay sello, por rutina y fecha. */
@@ -5195,12 +5196,12 @@ function calSessDel(iso,key){const h=loadHist(),x=h.find(e=>e.iso===iso&&e.key==
   let n=0;Object.keys(logs).forEach(id=>(logs[id]||[]).forEach(r=>{if(suya(r))n+=(r.sets||[]).length;}));
   if(!confirm("¿Borrar esta sesión de "+x.name+(n?" y sus "+n+" "+plural(n,"serie","series"):"")+"? No se puede deshacer."))return;
   Object.keys(logs).forEach(id=>{logs[id]=(logs[id]||[]).filter(r=>!suya(r));if(!logs[id].length)delete logs[id];});
-  jset("rp_logs",logs);jset("rp_history",h.filter(e=>e!==x));recalcStreak();renderHistory();toast("Sesión borrada.");}
+  jset("rp_logs",logs);jset("rp_history",h.filter(e=>e!==x));recalcStreak();renderHistory();toast("Sesión borrada.");scheduleRem();}
 function calLogDel(mid){if(!mid)return;
   if(!confirm("¿Quitar esta rutina del calendario?"))return;
   toastFuera();
   const h=loadHist().filter(x=>!(x.manual&&x.mid===mid));
-  jset("rp_history",h);recalcStreak();renderHistory();}
+  jset("rp_history",h);recalcStreak();renderHistory();scheduleRem();}
 /* ==== ACTIVIDAD FUERA DE LA APP (v39, HU-26) ===============================
    Un paseo, la bici, el baile: no son rutinas y tienen su propia clave, rp_act,
    porque rp_history solo lleva rutinas y de el salen la meta de la semana, la
@@ -5443,6 +5444,9 @@ function saveSetEdit(id,ri,all){const logs=loadLogs(),arr=logs[id]||[],r=arr[ri]
 
 /* ---------- SETTINGS / REMINDERS ---------- */
 function loadRem(){return jget("rp_rem",{enabled:false,times:[]});}
+/* HU-28: "plan", solo los dias de entreno, o "diario". Los activados antes de
+   v42 no traen mode y siguen sonando a diario; apagados, al activarlos sera "plan" */
+function remModo(r){return r.mode==="plan"||(!r.mode&&!r.enabled)?"plan":"diario";}
 /* el permiso de avisos se quita desde el telefono sin que la app se entere:
    se mira siempre aqui, no en lo guardado (HU-67) */
 function remPermitido(){return typeof Notification!=="undefined"&&Notification.permission==="granted";}
@@ -5497,9 +5501,13 @@ function renderSettings(){
       <div class="toggle ${restNotifyOn()?'on':''}" id="restTog" onclick="toggleRestNotify()" role="switch" tabindex="0" aria-checked="${restNotifyOn()?'true':'false'}" aria-label="Avisar al terminar el descanso"><i></i></div></div></div>
     ${iaAjustesHTML()}
     <div class="grouptitle">Recordatorios</div>
-    <div class="field"><div class="switch"><div><div class="fl">Recordatorios diarios</div>
-      <div class="fh">Notificación a las horas que elijas, solo con la app abierta.</div></div>
+    <div class="field"><div class="switch"><div><div class="fl">Recordatorios de entreno</div>
+      <div class="fh">Notificación a las horas que elijas. Cuenta con ella solo con la app abierta: en segundo plano puede no llegar, y funciona mejor con la app instalada y abierta hace poco.</div></div>
       <div class="toggle" id="remTog" onclick="toggleRem()" role="switch" tabindex="0" aria-label="Recordatorios de entrenamiento"><i></i></div></div>
+      <div id="remModo" role="group" aria-label="Qué días avisar" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="minibtn" data-m="diario" onclick="setRemModo('diario')">Todos los días</button>
+        <button class="minibtn" data-m="plan" onclick="setRemModo('plan')">Solo días de entreno</button></div>
+      <div class="fh" style="margin-top:8px">«Solo días de entreno» sigue tu semana: no suena en descanso, sin rutina puesta ni si ya entrenaste.</div>
       <div class="timelist" id="timeList"></div>
       <div class="addrow"><input type="time" id="newTime" value="19:00"><button onclick="addTime()">Añadir</button></div>
       <button class="minibtn" onclick="testNotif()">${ic("bell","sm")} Probar notificación</button>
@@ -5536,23 +5544,28 @@ function renderSettings(){
   const s=loadStreak(),h=loadHist(),w=weekStats();
   $("dataInfo").textContent=`Guardado: ${s.total||0} ${plural(s.total||0,"sesión","sesiones")} · ${h.length} en historial · racha ${w.racha} ${plural(w.racha,"semana","semanas")}.`;}
 /* pinta el interruptor, las horas y la frase con lo guardado y el permiso */
-function renderTimes(){const r=loadRem(),on=r.enabled&&remPermitido(),tg=$("remTog");
+function renderTimes(){const r=loadRem(),on=r.enabled&&remPermitido(),tg=$("remTog"),plan=remModo(r)==="plan";
   tg.classList.toggle("on",on);tg.setAttribute("aria-checked",on?"true":"false");
+  document.querySelectorAll("#remModo button").forEach(b=>{const si=b.dataset.m===remModo(r);b.classList.toggle("on",si);b.setAttribute("aria-pressed",si);});
   /* las horas pueden venir de una copia importada: se escapan */
   const hs=r.times.map(t=>(String(t).slice(0,2)==="01"?"a la ":"a las ")+esc(t)),ult=hs.pop();
   $("remTxt").innerHTML=typeof Notification!=="undefined"&&Notification.permission==="denied"
       ?ic("alert","xs")+" Las notificaciones están bloqueadas en el navegador; actívalas en los ajustes del sitio."
     :!on?"Al activarlos te avisaré "+(ult?"a esas horas":"a la hora en que más entrenas")+", si tienes la app abierta."
-    :ult?"Te avisaré "+(hs.length?hs.join(", ")+" y ":"")+ult+" si tienes la app abierta. Para un aviso seguro, pon también una alarma."
+    :plan&&!rutinasDelPlan().some(k=>ROUTINES[k])?"Tu semana no tiene días de entreno y no te avisaré. Ponlos en Inicio, en «Tu semana», o elige «Todos los días»."
+    :ult?(plan?"Los días de entreno te avisaré ":"Te avisaré ")+(hs.length?hs.join(", ")+" y ":"")+ult+" si tienes la app abierta. Para un aviso seguro, pon también una alarma."
     :"Añade una hora y te avisaré si tienes la app abierta.";
   $("timeList").innerHTML=r.times.map((t,i)=>
   `<div class="timepill">${esc(t)} <span class="x" onclick="delTime(${i})" role="button" tabindex="0" aria-label="Quitar la hora ${esc(t)}">${ic("close","xs")}</span></div>`).join("");}
 function addTime(){const v=$("newTime").value;if(!v)return;const r=loadRem();if(!r.times.includes(v)){r.times.push(v);r.times.sort();jset("rp_rem",r);renderTimes();scheduleRem();}}
 function delTime(i){const r=loadRem();r.times.splice(i,1);jset("rp_rem",r);renderTimes();scheduleRem();}
+function setRemModo(m){const r=loadRem();r.mode=m;jset("rp_rem",r);renderTimes();scheduleRem();}
 /* activar pide permiso y, sin ninguna hora, pone la habitual. Sin permiso no
-   se guarda nada: el interruptor sigue apagado y la lista como estaba */
+   se guarda nada: el interruptor sigue apagado y la lista como estaba. Quien no
+   habia elegido que dias queda en los de entreno (HU-28) */
 function toggleRem(){
   const guarda=on=>{const r=loadRem();r.enabled=on;if(on&&!r.times.length)r.times=[horaHabitual()];
+    if(on&&!r.mode)r.mode="plan";
     jset("rp_rem",r);renderTimes();scheduleRem();};
   if(loadRem().enabled&&remPermitido()){guarda(false);return;}
   if(typeof Notification==="undefined"){toast("Este navegador no admite notificaciones.");return;}
@@ -5563,14 +5576,36 @@ function testNotif(){if(typeof Notification==="undefined"){toast("Este navegador
 function showNotif(title,body,opts){const o=Object.assign({body:body,icon:"icon-192-v25.png",badge:"icon-192-v25.png"},opts||{});
   try{navigator.serviceWorker?.ready.then(reg=>reg.showNotification(title,o)).catch(()=>new Notification(title,o));}
   catch(e){try{new Notification(title,o);}catch(_){}}}
-function scheduleRem(){remTimers.forEach(t=>clearTimeout(t));remTimers=[];const r=loadRem();if(!r.enabled||!remPermitido())return;
-  r.times.forEach(hm=>{const [h,m]=hm.split(":").map(Number);const now=new Date();const t=new Date();t.setHours(h,m,0,0);
-    if(t<=now)t.setDate(t.getDate()+1);const ms=t-now;
-    if(ms<24*3600*1000)remTimers.push(setTimeout(()=>{showNotif("Hora de tu rutina","Abre la app y mantén tu racha.");scheduleRem();},ms));
-    // best-effort background schedule
-    try{navigator.serviceWorker?.ready.then(reg=>{if("showTrigger" in Notification.prototype){reg.showNotification("Hora de tu rutina",
-      {body:"Abre la app y mantén tu racha.",icon:"icon-192-v25.png",tag:"rp-"+hm,showTrigger:new TimestampTrigger(t.getTime())});}});}catch(e){}
-  });}
+/* HU-28: lo que dice el recordatorio de la fecha f (AAAA-MM-DD), o null si ese
+   dia no suena: en "plan", los de descanso, los que no tienen rutina y los ya
+   entrenados. De un dia que no es hoy se mira que tocara si hasta entonces no se
+   entrena: el aviso queda escrito al programarlo, y al entrenar se reprograma */
+function remText(f){const hoy=f===today(),hechas=histIndex()[f]||[],plan=remModo(loadRem())==="plan",
+    v=hoy&&rutinaHoy()||planDe(f,loadPlan().some(esNext)?rotaCtx(f):null),s=hoy&&loadSess(),min=k=>estMinutes(k)+" min";
+  if(plan&&(hechas.length||!ROUTINES[v]))return null;
+  if(s&&s.date===f&&ROUTINES[s.key]){const st=sessStats(s.key),n=st.exTotal-st.exDone;
+    if(st.exDone)return n>0?`Te ${plural(n,"queda","quedan")} ${n} ${plural(n,"ejercicio","ejercicios")} de ${planShort(s.key)}`:"Te falta finalizar "+planShort(s.key);}
+  if(hechas.length)return "Hoy ya hiciste "+hechas[0].name;
+  if(ROUTINES[v])return "Hoy toca "+planShort(v)+" · ~"+min(v);
+  const k=rutinaSuave();return ROUTINES[k].name+" · "+min(k);}
+/* con la app abierta, un temporizador por hora que mira al sonar si toca. En
+   segundo plano, donde el navegador lo admite (showTrigger), queda programado el
+   proximo dia que toca de cada hora. Lo programado antes se cierra siempre; el
+   aviso que ya salio, solo si no es de hoy, si dejo de tocar o si se acaba de
+   entrenar (hecho). La etiqueta lleva el dia: con la misma, programar el de
+   manana quitaba de la vista el de hoy */
+function scheduleRem(hecho){remTimers.forEach(t=>clearTimeout(t));const yo=remTimers=[],r=loadRem(),on=r.enabled&&remPermitido(),
+    cuerpo="Toca para abrir la app.",fondo=[],ahora=new Date(),tag=(f,hm)=>"rp-"+f+"-"+hm;
+  if(on)[].concat(r.times||[]).forEach(hm=>{const [h,m]=String(hm).split(":").map(Number),t=new Date();t.setHours(h,m,0,0);if(isNaN(t))return;
+    if(t<=ahora)t.setDate(t.getDate()+1);
+    yo.push(setTimeout(()=>{const x=remText(today());if(x)showNotif(x,cuerpo,{tag:tag(today(),hm)});scheduleRem();},t-ahora));
+    for(let i=0;i<8;i++,t.setDate(t.getDate()+1)){const x=remText(ds(t));if(x){fondo.push({tag:tag(ds(t),hm),t:t.getTime(),x:x});break;}}});
+  const fuera=hecho||!on||!remText(today());
+  try{navigator.serviceWorker?.ready.then(reg=>reg.getNotifications({includeTriggered:true}).then(ns=>{
+    if(yo!==remTimers)return;   /* ya se programo otra vez */
+    ns.forEach(n=>{if(/^rp-\d/.test(n.tag)&&(fuera||n.tag.indexOf("rp-"+today())||n.showTrigger&&n.showTrigger.timestamp>Date.now()))n.close();});
+    if("showTrigger" in Notification.prototype)fondo.forEach(o=>reg.showNotification(o.x,
+      {body:cuerpo,icon:"icon-192-v25.png",tag:o.tag,showTrigger:new TimestampTrigger(o.t)}));})).catch(()=>{});}catch(e){}}
 /* el boton dice "todos mis datos", asi que borra TODO: antes dejaba pesos,
    vistos, plan y peso corporal intactos. Y el asistente (HU-06a): quien deja
    el telefono en blanco espera que la clave se vaya con todo */
@@ -5582,7 +5617,7 @@ function wipe(){
      recargar pasaria por las migraciones como si fuera de v35 */
   try{migrarDatos();}catch(e){}
   sessionLog={};sessionLogKey=null;calSel=null;iaBorrador=null;
-  renderSettings();renderHome();toast("Listo, este teléfono quedó en blanco.");}
+  renderSettings();renderHome();scheduleRem();toast("Listo, este teléfono quedó en blanco.");}
 
 /* ==== [S-IA] ASISTENTE (HU-06a) ============================================
    Opcional y apagado de fabrica. Sin clave, sin consentimiento vigente, con el

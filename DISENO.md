@@ -367,7 +367,7 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 
 **Ejercicios que no haces** (HU-18), en «Tu entrenamiento», es la lista de lo excluido, cada uno con «Volver a incluir». Vacía, dice cómo se excluye. En un teléfono con entrenos de Gimnasio y sin lista todavía, ofrece una vez quitar también de las demás rutinas los que las de Gimnasio no llevan: «Quitarlos» o «Dejarlos», y no vuelve a preguntar. El texto no da motivos: la app es pública.
 
-**Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo llega con la app abierta, y la sección lo dice siempre. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
+**Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo es seguro con la app abierta, y la sección lo dice siempre: en segundo plano puede no llegar, y funciona mejor con la app instalada y abierta hace poco. Dos botones eligen los días, «Todos los días» o «Solo días de entreno» (HU-28); con lo segundo y una semana sin entrenos, la frase dice que no sonará y dónde ponerlos. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
 
 **«Restaurar una copia» pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Antes de elegir, las cifras: los entrenos que hay aquí, los que trae la copia y su fecha si la dice. Si trae menos, la diferencia va en negrita con el icono de alerta y en tinta plena, no en rojo (§2). Con el teléfono sin datos no hay nada que conservar y no pregunta.
 
@@ -636,7 +636,23 @@ la última que se hizo. Con días fijos, faltar el miércoles perdía Tirón has
     una versión anterior enseña `next:gym` como un día sin asignar. Un grupo que no se ve no ofrece su
     «Siguiente», pero el que ya estaba puesto sigue.
 
-**Recordatorios solo los días de entreno** (HU-28). Pendiente.
+**Recordatorios solo los días de entreno** (HU-28). Sonaban todos los días, también en descanso y con el
+entreno hecho, y siempre con la misma frase. Un aviso que suena cuando no toca se acaba ignorando.
+  - **`rp_rem.mode`: «plan» o «diario».** En «plan» no suena en descanso, sin rutina puesta ni con una
+    sesión ya hecha ese día, sea cual sea. Los recordatorios activados antes de v42 no traen `mode` y
+    siguen a diario: nadie deja de recibirlos sin pedirlo. Al apagarlos y encenderlos quedan en «plan», y
+    lo que se elige a mano en Ajustes se respeta.
+  - **`remText(fecha)` decide y escribe**, sin guardar nada: «Hoy toca Empuje · ~N min», con «Siguiente
+    de…» ya resuelto; «Te quedan N ejercicios de Empuje» a medias; y, a diario, la movilidad si no hay
+    rutina y «Hoy ya hiciste…» si se entrenó. Sin emojis y sin nombrar la racha.
+  - **Con la app abierta se decide al sonar**, no al programarlo. En segundo plano, donde el navegador
+    admite `showTrigger`, queda programado el próximo día que toca de cada hora, con el texto de ese día
+    si hasta entonces no se entrena.
+  - **Lo que lo cambia lo reprograma:** terminar, registrar o borrar una sesión, cambiar el plan, borrar los
+    datos y salir de la app. Terminar cierra además el aviso de hoy que siga a la vista. La etiqueta lleva
+    el día (`rp-AAAA-MM-DD-HH:MM`): con la hora sola, programar el de mañana borraba el de hoy.
+  - **En segundo plano no se promete.** `showTrigger` no está en todos los navegadores y el sistema puede
+    parar la app; Ajustes lo dice y sigue aconsejando una alarma.
 
 **La semana anterior, al empezar la nueva** (HU-29). Pendiente.
 
