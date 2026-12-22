@@ -4791,32 +4791,73 @@ function perfE(id,rec){const sets=(rec&&rec.sets)||[];
   const min=repRange(id)[0];let b=0;
   sets.forEach(s=>{if((s.reps||0)>=min)b=Math.max(b,s.reps);});
   return {m:"reps",v:b};}
+/* una sesion medida en reps solo cuenta en sobrecarga y radar si el
+   ejercicio es de fuerza (tag carga) y su indicacion deja subir reps (no
+   sinPasarTope). La postura y el cuello tambien se registran en reps, pero
+   ahi lo que importa es la frecuencia, no la carga (revision del Sprint 2,
+   D1): con HU-17 entraban y en v36 no (su e1RM es 0). Con peso se mide en
+   e1RM, como siempre */
+function cuentaEnReps(id){const e=EX[id]||{};return e.tag==="carga"&&!e.sinPasarTope;}
+/* todas las series en el tope del rango o por encima */
+function enTope(id,rec){const t=repRange(id)[1];return ((rec&&rec.sets)||[]).every(x=>(Number(x.reps)||0)>=t);}
+/* sin carga en el techo de la app (todayTarget, fila 7c): en tope+2 o mas
+   la app propone mantener esas reps y hacerlo mas dificil, y lo marcado
+   sinPasarTope se queda en el tope. Seguirla no es estancarse (M3) */
+function enTechoSinCarga(id,rec){const e=EX[id]||{};if(e.load!==false)return false;
+  const s=((rec&&rec.sets)||[])[0]||{};
+  return !!e.sinPasarTope||(Number(s.reps)||0)>=repRange(id)[1]+2;}
+/* la app ya propone mantener (el paquete A marca mantiene o masDificil
+   donde no puede subir: «ya haces N con tu mancuerna mas pesada»), en la
+   sesion registrada o en una de sus series */
+function marcaMantener(rec){const m=x=>!!x&&!!(x.mantiene||x.masDificil);
+  return !!rec&&(m(rec)||((rec.sets||[]).some(m)));}
 /* compara las dos ultimas sesiones en la misma medida. Si una lleva peso y
    la otra no (de 0 a 1 kg, o vuelta a 0) no se cuenta: ni progreso ni lo
-   contrario */
-function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(days||7);
-  let prog=0,tot=0;const detalle=[];
+   contrario. Tampoco si entre las dos hay un paron (mas de R.paronDias): la
+   vuelta empieza mas suave a proposito (HU-15). En salud, quedarse en el
+   tope o por encima sin superar la anterior es sostener: ni progreso ni en
+   el total, y se cuenta aparte (sostiene) */
+function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(days||7),R=reglaObjetivo();
+  let prog=0,tot=0,sost=0;const detalle=[];
   Object.keys(logs).forEach(id=>{if(warm[id])return;
     const recs=logs[id].filter(r=>r.sets&&r.sets.length);
     if(recs.length<2)return;
-    const ult=recs[recs.length-1];if(ult.date<from)return;
-    const hoy=perfE(id,ult),antes=perfE(id,recs[recs.length-2]);
-    if(hoy.m!==antes.m||(!hoy.v&&!antes.v))return;
-    tot++;const ok=hoy.v>antes.v*1.005;if(ok)prog++;
+    const ult=recs[recs.length-1],ant=recs[recs.length-2];if(ult.date<from)return;
+    const hoy=perfE(id,ult),antes=perfE(id,ant);
+    if(hoy.m!==antes.m||(!hoy.v&&!antes.v)||(hoy.m==="reps"&&!cuentaEnReps(id)))return;
+    if(diasEntre(ant.date,ult.date)>R.paronDias)return;
+    const ok=hoy.v>antes.v*1.005;
+    if(!ok&&!R.estancadoEnTope&&enTope(id,ult)){sost++;return;}
+    tot++;if(ok)prog++;
     detalle.push({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m});});
-  return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle};}
+  return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle,sostiene:sost};}
 /* el primer registro de recs (sesiones con series, en orden) despues de la
    ultima vuelta: un hueco de mas de R.paronDias entre dos sesiones (HU-15), o
    una bajada de peso tras R.fallosSesiones sesiones al mismo peso con la
    primera serie por debajo del minimo (HU-14). Solo cuenta lo que hace la
-   propia app: una descarga cualquiera no corta. 0 si no hay ninguna vuelta */
+   propia app: una descarga cualquiera no corta. Si la app no pudo bajar el
+   peso (noPudoBajar), seguir con el mismo tras los dos fallos tambien es
+   la vuelta (revision del Sprint 2, M4). 0 si no hay ninguna vuelta */
 function inicioTramo(id,recs,R){let i0=0;const min=repRange(id)[0],n=R.fallosSesiones,
     p=r=>{const s=r.sets[0]||{};return {w:Number(s.w)||0,reps:Number(s.reps)||0};};
   for(let i=1;i<recs.length;i++){
     if(diasEntre(recs[i-1].date,recs[i].date)>R.paronDias){i0=i;continue;}
-    if(i<n)continue;const a=recs.slice(i-n,i).map(p),w=a[0].w;
-    if(a.every(x=>x.reps<min&&Math.abs(x.w-w)<1e-9)&&p(recs[i]).w<w-1e-9)i0=i;}
+    if(i<n)continue;const a=recs.slice(i-n,i).map(p),w=a[0].w,wi=p(recs[i]).w;
+    if(!a.every(x=>x.reps<min&&Math.abs(x.w-w)<1e-9))continue;
+    if(wi<w-1e-9||(Math.abs(wi-w)<1e-9&&noPudoBajar(id,w,recs.slice(i-n,i),recs[i].k,R)))i0=i;}
   return i0;}
+/* tras dos fallos al peso w (fallos, en orden), la app propuso volver sin
+   bajarlo: la fila 4 de todayTarget con «ya es lo mas ligero», «bajar es
+   demasiado» o, sin carga o a 0 kg, la variante mas facil, todas con el
+   mismo peso y el minimo. Con molestia en alguna (4') o reserva 3+ en la
+   ultima (HU-13) la app no propuso volver: no es una vuelta */
+function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[],
+    s=(fallos[fallos.length-1].sets||[])[0];
+  if(fallos.some(r=>pain.indexOf(r.date)>=0))return false;
+  if(rirDe(s)!=null&&rirDe(s)>=R.rirSobra)return false;
+  if(e.load!==true||w<=0)return true;
+  const real=unSaltoMenos(id,w,k);
+  return !(real!=null&&real<w&&real>=w*(1-R.fallosBajadaMax)-1e-9);}
 /* Estancado: 3 sesiones sin superar la mejor marca de las ultimas 8 semanas,
    en e1RM o en reps (perfE, HU-17). Solo cuentan las sesiones medidas como la
    ultima: las de la otra medida no son ni marca que batir ni sesion sin
@@ -4826,16 +4867,23 @@ function inicioTramo(id,recs,R){let i0=0;const min=repRange(id)[0],n=R.fallosSes
    BAJAN del mejor, no si se quedan igual. La ventana empieza tras la ultima
    vuelta de un paron (inicioTramo): el peso de antes no es el mejor que batir
    cuando la app acaba de proponer bajarlo. La vuelta se busca en todas las
-   sesiones, con peso o sin el, y la medida se elige despues */
+   sesiones, con peso o sin el, y la medida se elige despues.
+   Revision del Sprint 2: las sesiones en reps de lo que no cuenta en reps
+   (cuentaEnReps) no entran, y no es estancarse lo que sigue a la app cuando
+   ella misma propone mantener: sin carga en su techo (enTechoSinCarga) o con
+   la marca de mantener en la ultima sesion (marcaMantener) */
 function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo();
   Object.keys(logs).forEach(id=>{if(warm[id])return;
     let recs=logs[id].filter(r=>r.sets&&r.sets.length&&r.date>=from);
     recs=recs.slice(inicioTramo(id,recs,R));
     if(!recs.length)return;
-    const todas=recs.map(r=>perfE(id,r)),m=todas[todas.length-1].m,mismas=todas.filter(p=>p.m===m);
+    const ultima=recs[recs.length-1];
+    if(enTechoSinCarga(id,ultima)||marcaMantener(ultima))return;
+    const enReps=cuentaEnReps(id),todas=recs.map(r=>perfE(id,r)).filter(p=>enReps||p.m!=="reps");
+    if(!todas.length)return;
+    const m=todas[todas.length-1].m,mismas=todas.filter(p=>p.m===m);
     if(mismas.length<4)return;
-    if(!R.estancadoEnTope){const t=repRange(id)[1];
-      if(recs[recs.length-1].sets.every(x=>(Number(x.reps)||0)>=t))return;}
+    if(!R.estancadoEnTope&&enTope(id,ultima))return;
     const vals=mismas.map(p=>p.v),mejor=Math.max.apply(null,vals);
     const ult3=vals.slice(-3);
     if(ult3.length===3&&ult3.every(v=>v<mejor*(R.estancadoIgual?1.005:0.995))&&vals.indexOf(mejor)<vals.length-3)
@@ -4972,17 +5020,20 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
    objetivo salud, la fuerza subiendo y el peso estable decia "sube un poco la
    comida". En salud el peso estable es justo lo que se busca (como en Peso
    corporal) y lo que se pide es constancia (v37, HU-58). obj: el objetivo,
-   por defecto el elegido */
-function veredictoFuerza(now,prev,rate,obj){const sube=!!prev&&now.idx>prev.idx+1;
+   por defecto el elegido. La bajada (mas de un punto, como la subida) tiene
+   su frase: hasta la revision del Sprint 2 (D3) decia «Fuerza estable» */
+function veredictoFuerza(now,prev,rate,obj){const sube=!!prev&&now.idx>prev.idx+1,baja=!!prev&&now.idx<prev.idx-1;
   if(!prev)return "Aún faltan datos para comparar. Sigue registrando.";
   if((obj||goalPref())==="salud"){
     if(sube&&rate&&Math.abs(rate.kgw)<=0.05)return "Tu fuerza sube con el peso estable: justo lo que buscas.";
     if(sube)return "Tu fuerza sube: vas por buen camino.";
+    if(baja)return "Tu fuerza baja: descansa bien y sigue con constancia, sin forzar.";
     return "Fuerza estable: lo importante es la constancia.";}
   if(sube&&rate&&rate.kgw>0.05)return "Fuerza y peso suben a la vez: estás ganando masa.";
   if(sube&&rate&&Math.abs(rate.kgw)<=0.05)return "Levantas más pero no pesas más: sube un poco la comida.";
   if(sube)return "Tu fuerza sube. Registra tu peso para saber si es masa.";
   if(rate&&rate.kgw<-0.05)return "Estás perdiendo peso: en fase de masa eso frena la ganancia.";
+  if(baja)return "Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.";
   return "Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord.";}
 function renderProgress(){
   /* rp_logs se lee y se parsea una sola vez por pintado: cada analisis recibe
@@ -5009,10 +5060,15 @@ function renderProgress(){
   /* 1b · indice de sobrecarga: la metrica que mide si de verdad estas
      progresando, no si hiciste mucho volumen. La banda objetivo va en 40-60%
      y no en 100% a proposito: progresar en todo cada semana no pasa, y poner
-     la expectativa ahi solo produce sensacion de fracaso. */
-  const ov=overloadIndex(9,logs);
+     la expectativa ahi solo produce sensacion de fracaso. En salud mantener
+     es un logro (HU-16): lo que se sostiene en el tope va aparte y, por
+     debajo del 40 %, la frase lo dice. Solo remite al radar si tiene filas
+     (revision del Sprint 2, D2) */
+  const ov=overloadIndex(9,logs),st=stalled(logs),
+    sostiene=ov.sostiene?'Mantienes '+ov.sostiene+' '+plural(ov.sostiene,"ejercicio","ejercicios")+' en el tope del rango':'';
   b+='<div class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</div>';
-  if(ov.total<2){b+='<div class="empty" style="padding:18px 12px">Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.</div>';}
+  if(ov.total<2){b+='<div class="empty" style="padding:18px 12px">'+(sostiene?sostiene+': mantener también cuenta.'
+    :'Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.')+'</div>';}
   else{b+='<div class="chartcard">';
     b+='<div class="cthead"><div class="ct">Progresaste en '+ov.prog+' de '+ov.total+'</div>'
       +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+'%</span></div>';
@@ -5021,19 +5077,25 @@ function renderProgress(){
     b+='<div class="cs" style="margin-top:7px">'+(ov.pct>=40&&ov.pct<=70
       ?'Ritmo normal. La franja marcada es lo esperable en un intermedio.'
       :(ov.pct>70?'Semana muy buena. No esperes que se repita cada semana.'
-                 :'Por debajo de lo esperable. Mira el radar de abajo antes de forzar.'))+'</div>';
+                 :(goalPref()==="salud"?'Mantener también cuenta: repetir lo que ya haces es un logro.':'Por debajo de lo esperable.')
+                  +(st.length?' Mira el radar de abajo antes de forzar.':'')))
+      +(sostiene?' '+sostiene+'.':'')+'</div>';
     b+='</div>';}
 
-  /* 1c · radar de estancamiento, con tres salidas y sin empujar a ninguna */
-  const st=stalled(logs);
-  if(st.length){
+  /* 1c · radar de estancamiento, con tres salidas y sin empujar a ninguna.
+     Bajar el peso no es salida para lo que se mide en reps: ahi, una
+     variante mas facil (D7); con filas de las dos medidas, cada una dice a
+     cuales va */
+  if(st.length){const filas=st.slice(0,4),enReps=filas.some(x=>x.m==="reps"),conPeso=filas.some(x=>x.m!=="reps");
     b+='<div class="grouptitle">'+ic("alert","xs")+' Estancado</div><div class="chartcard">';
     b+='<div class="cs" style="margin:0 0 8px">Tres sesiones sin superar tu mejor marca de las últimas ocho semanas. Elige tú:</div>';
     /* sin peso la marca va en reps, para que se vea en que se mide (HU-17) */
-    st.slice(0,4).forEach(x=>{b+='<div class="prrow"><span class="prn">'+esc(x.name)+'</span>'
+    filas.forEach(x=>{b+='<div class="prrow"><span class="prn">'+esc(x.name)+'</span>'
       +'<span class="prd">'+(x.m==="reps"?x.mejor+' reps · ':'')+x.sesiones+' sesiones</span></div>';});
     b+='<div class="callout" style="margin-top:8px">Subir el descanso a 180 s · añadir una serie unas semanas · '
-      +'bajar el peso un 10% y reconstruir · o cambiar al ejercicio alterno desde su ficha.</div>';
+      +(conPeso?'bajar el peso un 10% y reconstruir'+(enReps?' (en los de peso)':'')+' · ':'')
+      +(enReps?'pasar a una variante más fácil'+(conPeso?' (en los sin peso)':'')+' · ':'')
+      +'o cambiar al ejercicio alterno desde su ficha.</div>';
     b+='</div>';}
 
   /* 4 · records */

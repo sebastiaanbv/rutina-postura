@@ -290,11 +290,11 @@ La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano u
 ### Progreso
 Un dato hero (índice de fuerza) y seis bloques con el mismo ritmo. Los récords van justo detrás del hero, porque son la recompensa, y en ámbar.
 
-El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta.
+El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y la última sesión con la marca `mantiene` o `masDificil`. Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
-**Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
+**Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite al radar solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
 Cinco secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
@@ -556,6 +556,17 @@ siguiente mancuerna la primera vez que llegaba a 12, con una lógica de ganar m�
   mismos datos; `REGLAS` como única fuente (cambiar un número cambia la propuesta), el botón de
   Ajustes; `stalled` en el tope, por encima, igual y bajando; el porqué del peor caso (102.75 kg
   × 22) en 80 caracteres.
+- **De la revisión, en Progreso (paquete B).** La sobrecarga también lee el objetivo: en salud, lo
+  que se queda en el tope del rango o por encima sin superar la sesión anterior es **sostener**, no
+  una sesión sin progreso: sale del total y se cuenta aparte (`overloadIndex().sostiene`), y la
+  tarjeta lo dice («Mantienes 2 ejercicios en el tope del rango.»; si solo hay eso, «…: mantener
+  también cuenta.», en vez de pedir dos sesiones a quien ya las tiene). Con el objetivo salud de
+  `madre`, «7 de 9» pasa a «7 de 7» (las dos de banda, en 12); en masa sigue «7 de 9». Por debajo
+  del 40 %, en salud la frase es «Mantener también cuenta: repetir lo que ya haces es un logro.»;
+  en masa, «Por debajo de lo esperable.». En los dos, «Mira el radar de abajo antes de forzar» solo
+  sale si el radar tiene filas: remitía a un bloque que no estaba. Pruebas en
+  `tests/pruebas_progreso.js` (escenario del paquete B) y en `tests/pruebas_logica.js` (`madre` con
+  cada objetivo); la referencia de v35 sigue igual midiendo como v35, con `sostiene` a 0.
 
 Empezar algo más suave al volver de un parón (HU-15). Tras semanas sin hacer un ejercicio (un
 viaje, un resfriado), la propuesta era la de la última sesión, o una subida si había llenado el
@@ -589,6 +600,9 @@ rango: el primer día de vuelta pedía más de lo que había.
   semanas, 102.75 kg, rango [12,20]) en 80 caracteres o menos. Y los juegos `dueno` y `madre`
   movidos un mes atrás: nada se rompe ni se escribe, sin claves nuevas, y todo vuelve al mínimo
   del rango sin más peso que la última vez.
+- **De la revisión, en Progreso (paquete B).** La sobrecarga no compara dos sesiones con un parón
+  en medio (más de `paronDias` entre las dos): la vuelta empieza más suave a propósito y salía como
+  una sesión sin progreso. En masa 21 días se comparan y 22 no; en salud, 14 y 15.
 
 Bajar un poco el peso tras dos sesiones por debajo del rango (HU-14). Quien se quedaba corto de
 repeticiones recibía cada vez «mismo peso y una más», y podía pasar semanas pegado a un peso que
@@ -618,6 +632,11 @@ no salía.
   saltos 2,5/4,5/5/10, el paso de 20 a 18, sin carga y a 0 kg, el parón que gana, `REGLAS` como
   fuente, `stalled` tras la bajada y los porqués del peor caso (102.75 kg, rango [12,20]) en 80
   caracteres o menos.
+- **De la revisión, en Progreso (paquete B).** `inicioTramo` corta también cuando la app no pudo
+  bajar el peso y se siguió con el mismo (`noPudoBajar`: «ya es lo más ligero», «bajar es
+  demasiado» o, sin carga o a 0 kg, la variante más fácil). El radar comparaba esa vuelta con la
+  marca de antes de los fallos y marcaba «Estancado» (1 kg × 10, dos veces × 6 y luego × 8). Con
+  molestia en alguna de las dos, o reserva 3+ en la última, la app no propuso volver y no corta.
 
 Que «¿Cuántas más podías?» cambie la sugerencia (HU-13). La reserva se anotaba desde v35 pero no
 movía nada: quien iba sobrado avanzaba igual de despacio y quien llegaba al fallo recibía la misma
@@ -745,6 +764,11 @@ músculo medía contra las metas de hipertrofia y salía casi todo en rojo, la t
   `tests/pruebas_logica.js`, `availDB` con «Gimnasio», el gimnasio igual que sin lista
   (`suggestLoad`, el porqué sin «mancuerna») y los −/+ del guiado con la lista en casa y sin ella en
   el gimnasio.
+- **De la revisión, en Progreso (paquete B).** El veredicto del índice tiene su rama de bajada
+  (más de un punto, como la subida): con el índice bajando y la flecha ↓ al lado decía «Fuerza
+  estable». En masa, «Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.» (si
+  además se pierde peso, el aviso de siempre, que es la causa probable); en salud, «Tu fuerza
+  baja: descansa bien y sigue con constancia, sin forzar.».
 
 El progreso en repeticiones cuando no hay peso (HU-17). «Progresaste en X de Y» y el radar de
 estancamiento medían cada sesión por el 1RM estimado de su mejor serie, que con 0 kg vale 0: lo
@@ -796,6 +820,17 @@ las mancuernas, y el radar no podía avisar de un ejercicio sin peso.
   `mejor`; y **con la medida de verdad**, todo lo que no es la sobrecarga ni el radar sigue
   igual, lo medido en e1RM es lo de v35 entrada por entrada, y lo nuevo son solo ejercicios
   cuyas sesiones comparadas van sin peso.
+- **De la revisión, en Progreso (paquete B).** En reps solo cuenta lo de fuerza (`cuentaEnReps`:
+  `tag:"carga"` y sin `sinPasarTope`). La postura y el cuello también se registran en reps y con
+  HU-17 entraban en la sobrecarga y en el radar (la flexión cervical de 10 a 12 salía como
+  progreso); en v36 no contaban. Lo que lleva peso se mide en e1RM, como siempre. El consejo del
+  radar ya no propone bajar el peso a lo que va en reps: «pasar a una variante más fácil»; con
+  filas de las dos medidas, «bajar el peso un 10% y reconstruir (en los de peso) · pasar a una
+  variante más fácil (en los sin peso)»; solo con peso, el texto de siempre. Y el radar no marca
+  lo que la app ya propone mantener: la última sesión, o una de sus series, con `mantiene` o
+  `masDificil` (`marcaMantener`), las marcas que pone el paquete A donde ya no se puede subir («ya
+  haces N con tu mancuerna más pesada»). La prueba usa un registro con la marca; mientras nada la
+  escriba, no cambia nada.
 
 Ejercicios sin carga: la sugerencia no baja las reps sin motivo y habla de reps (HU-79). En un
 ejercicio de peso corporal o con banda (`load:false`) la regla de siempre se quedaba en el tope
@@ -866,6 +901,10 @@ volver a 12. El `test.skip` que lo fijaba pasa a prueba normal.
   de los que llevan carga a 0 kg por las ramas nuevas, sin «peso», «kg» ni «pesad…»; `suggestLoad`
   igual que `todayTarget` con historial; los cambios de la referencia, solo sin carga; datos de v36
   con reps como texto; los porqués del peor caso en 80 caracteres (también los del tope fijo).
+- **De la revisión, en Progreso (paquete B).** El radar se salta lo sin carga en el techo de la app
+  (`enTechoSinCarga`: la primera serie en tope+2 o más, o `sinPasarTope`): ahí la propuesta es
+  mantener esas reps y hacerlo más difícil, y seguirla marcaba «Estancado» en masa (15 y luego
+  tres veces 14 en las flexiones en la pared). Lo que declara carga, aunque vaya a 0 kg, no entra.
 
 ### Cerrado en v36
 

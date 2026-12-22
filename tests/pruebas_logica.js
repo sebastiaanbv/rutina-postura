@@ -2450,10 +2450,10 @@
       expect(p("press_banca_db",[[40,5]])).toEqual({m:"e1",v:0});
       /* en la sobrecarga: de 6 a 7 reps, las dos por debajo del rango, ni cuenta */
       app.sembrar({rp_logs:{flexiones_pared:[reg(6,"salud_fuerza_a",[[0,6],[0,6]]),reg(2,"salud_fuerza_a",[[0,7],[0,7]])]}});
-      expect(app.w.overloadIndex(9)).toEqual({prog:0,total:0,pct:0,detalle:[]});
+      expect(app.w.overloadIndex(9)).toEqual({prog:0,total:0,pct:0,detalle:[],sostiene:0});
       /* y de 10 a 7 cuenta, pero no como progreso */
       app.sembrar({rp_logs:{flexiones_pared:[reg(6,"salud_fuerza_a",[[0,10]]),reg(2,"salud_fuerza_a",[[0,7],[0,7]])]}});
-      expect(app.w.overloadIndex(9)).toEqual({prog:0,total:1,pct:0,detalle:[{id:"flexiones_pared",ok:false,hoy:0,antes:10,m:"reps"}]});
+      expect(app.w.overloadIndex(9)).toEqual({prog:0,total:1,pct:0,detalle:[{id:"flexiones_pared",ok:false,hoy:0,antes:10,m:"reps"}],sostiene:0});
       /* en el radar: sesiones con todas las series por debajo del rango no
          tienen marca, ni que batir ni sin batir */
       app.sembrar({rp_logs:{flexiones_pared:[reg(40,"salud_fuerza_a",[[0,7]]),reg(30,"salud_fuerza_a",[[0,7]]),
@@ -2476,14 +2476,27 @@
       app.w.renderProgress();
       const ct=app.$$("#progBody .cthead").find(x=>x.textContent.indexOf("Progresaste")>=0);
       expect(ct&&[ct.querySelector(".ct").textContent,ct.querySelector(".delta").textContent]).toEqual(["Progresaste en 2 de 3","67%"]);});
-    test("con los datos de casa el total suma bandas y peso corporal a las mancuernas",app=>{limpio(app,F.madre());
-      /* lunes y miercoles cada semana: la ultima de cada una cae siempre en los 9 dias */
-      const o=app.w.overloadIndex(9),m={};o.detalle.forEach(d=>{m[d.id]=d.m;});
+    test("con los datos de casa el total suma bandas y peso corporal a las mancuernas: 7 de 9 en masa, 7 de 7 en salud",app=>{
+      /* lunes y miercoles cada semana: la ultima de cada una cae siempre en
+         los 9 dias, y la anterior lleva una rep menos en todo menos en las dos
+         de banda, que se quedan en 12 (su tope). En masa, como en HU-17 */
+      const D=F.madre();D.rp_prefs.goal="masa";limpio(app,D);
+      let o=app.w.overloadIndex(9);const m={};o.detalle.forEach(d=>{m[d.id]=d.m;});
       expect(m).toEqual({sentadilla_silla:"reps",zancada_estatica:"reps",flexiones_pared:"reps",press_hombro_db:"e1",
         abduccion_banda:"reps",remo_banda:"reps",peso_muerto_rumano_db:"e1",remo_db:"e1",elevaciones_laterales:"e1"});
-      expect(o.total).toBe(9);
+      expect([o.prog,o.total,o.sostiene]).toEqual([7,9,0]);
       app.w.renderProgress();
-      expect(app.texto("#progBody")).toContain("Progresaste en "+o.prog+" de 9");});
+      expect(app.texto("#progBody")).toContain("Progresaste en 7 de 9");
+      expect(app.texto("#progBody")).not.toContain("Mantienes");
+      /* con su objetivo, salud: mantenerse en el tope es sostener, ni progreso
+         ni en el total (revision del Sprint 2, M5), y Progreso lo dice */
+      limpio(app,F.madre());
+      o=app.w.overloadIndex(9);
+      expect([o.prog,o.total,o.sostiene]).toEqual([7,7,2]);
+      expect(o.detalle.filter(d=>d.m==="reps").map(d=>d.id).sort()).toEqual(["flexiones_pared","sentadilla_silla","zancada_estatica"]);
+      app.w.renderProgress();
+      expect(app.texto("#progBody")).toContain("Progresaste en 7 de 7");
+      expect(app.texto("#progBody")).toContain("Mantienes 2 ejercicios en el tope del rango.");});
 
     test("stalled marca remo_banda: 4 sesiones en 8 semanas y las 3 ultimas sin superar su mejor marca en reps",app=>{
       const S=[[40,[[0,12],[0,11]]],[30,[[0,11],[0,11]]],[20,[[0,12],[0,10]]],[10,[[0,10],[0,10]]]],
