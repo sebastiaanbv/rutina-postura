@@ -294,7 +294,7 @@ La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano u
 ### Progreso
 Un dato hero (índice de fuerza) y seis bloques con el mismo ritmo. Los récords van justo detrás del hero, porque son la recompensa, y en ámbar.
 
-El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y la última sesión con la marca `mantiene` o `masDificil`. Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
+El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil o no forzar por molestia (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
@@ -596,6 +596,19 @@ siguiente mancuerna la primera vez que llegaba a 12, con una lógica de ganar m�
   sesión completa, y el texto no habla de peso. Masa no cambia: sale a la primera.
 - **El radar de estancamiento, en salud,** no marca lo que se mantiene en el tope o por encima,
   ni cuatro sesiones iguales: solo tres que bajan del mejor. En masa, igual que antes.
+- **Con la mancuerna más pesada, un techo** (revisión del Sprint 2, DATOS-10). Sin siguiente
+  mancuerna se estiraba a tope+2 sin fin: con 14 ya hechas, «estira a 14 reps» otra vez. Ahora,
+  con todas las series en tope+2 o más, mismo peso y las reps de la primera serie, con las marcas
+  `mantiene: true` y `masDificil: true` (con esos nombres exactos: el radar de estancamiento de
+  Progreso las leerá para no marcar esas series), y «Ya haces 14 con tu mancuerna más pesada:
+  hazlo más lento o con una pausa», con el número de lo hecho. En masa y en salud, en las dos
+  ramas de la lista (la de mancuerna y la de casa para lo que no lo es); en salud la primera
+  sesión llena sigue siendo el logro de la regla del objetivo. Con alguna serie por debajo de
+  tope+2, el estirado de siempre. Es la misma idea que el techo sin carga de HU-79.
+- **Reps guardadas como texto o con decimales** (una copia editada a mano): son el entero de
+  debajo (`repsDe`). «8» + 1 se sumaba como texto («81») y la propuesta saltaba al tope; 14,7
+  son 14. En todas las ramas de `todayTarget`, en `rangoLleno` y en el respaldo de
+  `suggestLoad`. Lo guardado no se toca.
 - **Lo que no cambia:** primera vez, molestia, series de menos y la rep de más dentro del rango,
   en los dos objetivos; todo en masa, también en el juego `madre` con `goal` masa. Sin claves
   nuevas ni cambios en la forma de los datos.
@@ -609,7 +622,11 @@ siguiente mancuerna la primera vez que llegaba a 12, con una lógica de ganar m�
   menos, un visto en medio, la lista 1-2-3, sin carga y a 0 kg; masa y v35 sin `goal` con los
   mismos datos; `REGLAS` como única fuente (cambiar un número cambia la propuesta), el botón de
   Ajustes; `stalled` en el tope, por encima, igual y bajando; el porqué del peor caso (102.75 kg
-  × 22) en 80 caracteres.
+  × 22) en 80 caracteres. De la revisión: la más pesada con 14, 16 y 14,7 hechas, con una serie
+  en 13 y con 13,9, en masa y en salud, en la silla y los gemelos con la lista y con `rp_inc`,
+  una subida que sigue saliendo, el peor caso en 80 caracteres y el gimnasio sin «mancuerna»; las
+  reps «8», 8,6, 9,9 y «10» con carga, y el respaldo de `suggestLoad` con reps en texto y con
+  decimales.
 - **De la revisión, en Progreso (paquete B).** La sobrecarga también lee el objetivo: en salud, lo
   que se queda en el tope del rango o por encima sin superar la sesión anterior es **sostener**, no
   una sesión sin progreso: sale del total y se cuenta aparte (`overloadIndex().sostiene`), y la
@@ -642,6 +659,19 @@ rango: el primer día de vuelta pedía más de lo que había.
   el porqué. Sin parón, la rama de la molestia sale igual que antes.
 - **Radar de estancamiento:** la ventana empieza tras la última vuelta (`inicioTramo`: un hueco de
   más de `paronDias`). Sin eso, seguir la vuelta (35 × 6, 7, 8 tras 40 × 8) marcaba «Estancado».
+- **De la revisión del Sprint 2:**
+  - **Un visto a 0 kg cuenta.** Con la primera serie de la última sesión a 0 kg, cualquier
+    «visto» cuenta para `ultimaVez`, como sin carga: es el mismo estímulo. Antes, sentarse a
+    0 kg con un visto de hace dos días salía como parón.
+  - **Las reps de la vuelta no pasan de las de la última vez:** el mínimo del rango o las de la
+    primera serie si fueron menos (`min(rng[0], r1)`). 40 × 4 tras 22 días era 35 × 6, más
+    reps de las que había; ahora 35 × 4. También tras la molestia, que ya lo hacía.
+  - **La holgura del 20 % se mide desde el peso real** (`bajarA` hasta el anotado), no desde uno
+    fuera de la escala: 7 kg con salto de 5 son 5 kg reales y la vuelta es 5 × 6, no «sigue con
+    7 kg». Con un peso de la escala, igual que antes.
+  - **Molestia repetida tras un parón:** «Molestia repetida y 3 semanas sin hacerlo: vuelve suave
+    o cámbialo por otro»; antes no nombraba el parón. Sin parón, el texto de siempre.
+  - **Una rep es «1 rep» y «1 repetición»** (`plural()`), en la vuelta con y sin molestia.
 - **Lo que no cambia:** con 21 días o menos en masa (14 en salud), todo igual; los juegos de
   datos entrenan cada semana y la referencia de v36 queda igual (ningún cambio nuevo en
   `CAMBIOS_OBJETIVOS`), y la de Progreso v35 también. Los botones −/+ siguen con `nextW`. Sin
@@ -653,7 +683,11 @@ rango: el primer día de vuelta pedía más de lo que había.
   `stalled` tras una vuelta en masa y en salud; los seis porqués nuevos con el peor caso (12
   semanas, 102.75 kg, rango [12,20]) en 80 caracteres o menos. Y los juegos `dueno` y `madre`
   movidos un mes atrás: nada se rompe ni se escribe, sin claves nuevas, y todo vuelve al mínimo
-  del rango sin más peso que la última vez.
+  del rango sin más peso que la última vez. De la revisión: el visto de la misma rutina y sin
+  rutina tras una sesión a 0 kg (y a 2 kg, que sigue siendo parón); 40 × 4, la lista a 2 × 5,
+  reps «4» y 4,6, y un barrido en el que la vuelta nunca pide más reps que la última vez ni que
+  el mínimo; 7 kg con salto de 5 y la lista a 2 kg; la molestia repetida con y sin carga y en el
+  peor caso; los porqués con una rep.
 - **De la revisión, en Progreso (paquete B).** La sobrecarga no compara dos sesiones con un parón
   en medio (más de `paronDias` entre las dos): la vuelta empieza más suave a propósito y salía como
   una sesión sin progreso. En masa 21 días se comparan y 22 no; en salud, 14 y 15.
@@ -670,6 +704,14 @@ no salía.
 - **Guarda del 25 %** (`fallosBajadaMax`): si el peso de abajo quita más, mismo peso y el mínimo
   («bajar es demasiado»: 1-2-3 kg a 2 kg, o 10 kg con salto de 5); si no hay nada más ligero (la
   mancuerna más ligera, 5 kg con salto de 5, 1 kg sin nada), «ya es lo más ligero».
+- **De la revisión del Sprint 2:** «ya es lo más ligero» queda solo para la mancuerna más ligera
+  de la lista en un ejercicio de mancuerna. Si lo de abajo sería 0 kg (5 kg con salto de 5, 1 kg
+  sin nada, o lo que no es de mancuerna en casa, cuyo suelo es 0), «bajar es demasiado»: el peso
+  sí baja a 0, pero quitar todo el peso no es bajar un poco, y nunca se propone 0. Y el 25 % se
+  mide desde el peso real (`bajarA` hasta el anotado): 7 kg con salto de 5 son 5 kg reales y se
+  baja a 5 kg y busca 7; 2,8 kg con la lista 1-2-3, a 2. Con un peso de la escala, igual que antes. En
+  salud, si no se puede bajar y la última sesión tiene alguna serie con reserva 0-1, manda el
+  freno de HU-13.
 - **Precedencia:** primera vez, molestia en la última y parón van antes. Con los dos fallos y la
   molestia en la penúltima, la rama de la molestia: mismo peso y mismas reps, `dolor`. La molestia
   en la penúltima sin los dos fallos sigue sin frenar (v35). Igual en masa y en salud.
@@ -685,7 +727,9 @@ no salía.
   objetivo; los juegos de v35 sin nada escrito ni claves nuevas), más `unSaltoMenos` suelta, los
   saltos 2,5/4,5/5/10, el paso de 20 a 18, sin carga y a 0 kg, el parón que gana, `REGLAS` como
   fuente, `stalled` tras la bajada y los porqués del peor caso (102.75 kg, rango [12,20]) en 80
-  caracteres o menos.
+  caracteres o menos. De la revisión: 5, 7 y 10 kg con salto, 1 kg sin nada, la silla y el press
+  con la lista a 1 kg, un barrido en el que nunca sale 0 kg, y los pesos fuera de la escala con
+  dos fallos y con parón.
 - **De la revisión, en Progreso (paquete B).** `inicioTramo` corta también cuando la app no pudo
   bajar el peso y se siguió con el mismo (`noPudoBajar`: «ya es lo más ligero», «bajar es
   demasiado» o, sin carga o a 0 kg, la variante más fácil). El radar comparaba esa vuelta con la
@@ -714,6 +758,20 @@ salud, como freno.
   «busca dejar 1 en reserva». Se sale anotando 2 o más, o sin anotarla.
 - **Sin carga:** la fila de reserva sale también en los pasos sin carga (flexiones en la pared,
   remo con banda…), y los porqués nuevos no hablan de peso.
+- **De la revisión del Sprint 2:**
+  - **Freno antes que «busca 8».** En salud, con dos sesiones por debajo del mínimo, alguna serie
+    de la última con reserva 0-1 y sin poder bajar el peso («ya es lo más ligero» o «bajar es
+    demasiado»), manda el freno (fila 5): pedir el mínimo a quien acaba de llegar al fallo era
+    apretar de más. Si se puede bajar, se baja (fila 4); sin carga, la variante más fácil; con
+    molestia, la molestia. En masa no hay freno: igual que antes.
+  - **La misma reserva 1 dos veces (decisión del dueño).** Si la última sesión y la anterior
+    tienen la misma reserva mínima, 1, con el mismo peso y las mismas reps en la primera serie,
+    el freno no se repite: sigue la regla normal (+1, o la fila de los dos fallos). Con 0 se
+    queda congelado, «Llegaste al fallo…» en cada sesión, hasta anotar más; y la primera vez con
+    1, aunque la anterior fuera 0, frena.
+  - **Reserva con decimales:** el entero de debajo (`Math.floor` en `rirDe`): 0,5 es 0 y 2,7 es 2;
+    antes 0,5 no era «al fallo» y 1,5 no frenaba.
+  - **Una rep es «1 rep»** y «misma 1 repetición» en los porqués del freno (`plural()`).
 - **Lo que no cambia:** sin reserva en ninguna serie, exactamente lo de antes; los juegos de datos
   (reserva 1-2 en la última serie) no disparan nada, así que la referencia de v36 no suma entradas
   en `CAMBIOS_OBJETIVOS`. Sin claves nuevas: `s.rir` ya existía y viaja en la copia.
@@ -728,7 +786,10 @@ salud, como freno.
   los tres juegos sin ninguna reserva salen igual. `tests/pruebas_pantallas.js`: la fila en
   flexiones en la pared y remo con banda, la reserva elegida en la serie, en `rp_logs` y en la
   propuesta siguiente. `tests/pruebas_datos.js`: ida y vuelta de la copia con `s.rir` en series
-  sin carga (0, 3+ y sin anotar), también en la sesión a medias.
+  sin carga (0, 3+ y sin anotar), también en la sesión a medias. De la revisión: los dos fallos
+  sin poder bajar con reserva 0 y 1 (y con molestia, sin carga, pudiendo bajar y en masa); la
+  reserva 1 y la 0 repetidas, con otro peso, otras reps y de 0 a 1; `rirDe` con decimales y
+  texto, y su efecto en el freno y en la subida al fallo; los porqués con una rep.
 
 Primera vez: elegir objetivo y material (HU-58). Un teléfono nuevo arrancaba en «masa»: Series por
 músculo medía contra las metas de hipertrofia y salía casi todo en rojo, la tarjeta de hoy proponía
@@ -792,11 +853,13 @@ músculo medía contra las metas de hipertrofia y salía casi todo en rojo, la t
   rango lleno recibía «Ya usas tu mancuerna más pesada» y la rotación externa arrancaba en 3 kg.
   Ahora `availDB` no da lista fuera de las rutinas de casa con ese material; en ellas manda igual,
   y los −/+ del guiado ponen el suelo en 0 solo en lo que no es de mancuerna (la silla, la zancada,
-  los gemelos), como antes. Con «En casa» o sin material, nada cambia. Queda una diferencia de
-  texto: `todayTarget` mira la lista sin rutina en su primera rama, así que con «Gimnasio», en una
-  rutina de casa, la subida por la lista sale con el porqué general («Llegaste a 14 reps: sube a
-  3 kg y vuelve a 8») y no con el de las mancuernas («Sube a tu mancuerna de 3 kg y vuelve a 8
-  reps»); los pesos y las reps son los mismos. Es de `todayTarget`, que este arreglo no toca.
+  los gemelos), como antes. Con «En casa» o sin material, nada cambia. Quedaba una diferencia de
+  texto: `todayTarget` miraba la lista sin rutina en su primera rama, así que con «Gimnasio», en
+  una rutina de casa, la subida por la lista salía con el porqué general («Llegaste a 14 reps:
+  sube a 3 kg y vuelve a 8») y no con el de las mancuernas («Sube a tu mancuerna de 3 kg y vuelve
+  a 8 reps»). La revisión del Sprint 2 lo arregla: en lo que es de mancuerna esa rama mira la
+  lista con la rutina, así que en casa sale lo mismo que con «En casa» y en el gimnasio, el
+  porqué general, sin «mancuerna».
 - **Lo que no cambia:** nada en los teléfonos con datos; Progreso con masa da las mismas cifras y
   frases (la referencia de v35 sigue igual), y el radar de estancamiento y la sobrecarga mantienen
   sus textos con los dos objetivos.
@@ -817,7 +880,8 @@ músculo medía contra las metas de hipertrofia y salía casi todo en rojo, la t
   dudoso no se guarda y avisa, «2,5» son 2,5 kg); la ayuda del objetivo. En
   `tests/pruebas_logica.js`, `availDB` con «Gimnasio», el gimnasio igual que sin lista
   (`suggestLoad`, el porqué sin «mancuerna») y los −/+ del guiado con la lista en casa y sin ella en
-  el gimnasio.
+  el gimnasio; de la revisión, que en casa con «Gimnasio» la propuesta y su porqué son los de
+  «En casa», serie a serie.
 - **De la revisión, en Progreso (paquete B).** El veredicto del índice tiene su rama de bajada
   (más de un punto, como la subida): con el índice bajando y la flecha ↓ al lado decía «Fuerza
   estable». En masa, «Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.» (si
@@ -842,8 +906,12 @@ las mancuernas, y el radar no podía avisar de un ejercicio sin peso.
 - **La fila del radar de un ejercicio sin peso dice su marca en reps**: junto al nombre, «12 reps
   · 5 sesiones» en vez de «5 sesiones», para que se vea en qué se mide. Las de peso siguen como
   estaban.
-- **Los récords no cambian.** `isPR`, `prKind` y `prLevel` siguen con `bestE1` y `e1rm`: el
-  aviso flotante y las etiquetas son los de v36.
+- **Los récords no usan `perfE`.** `isPR` sigue con peso y reps, como en v36. De la revisión del
+  Sprint 2: `prKind` y `prLevel` comparan el e1RM de la serie nueva (con el guardarrail del rango)
+  con el de todas las series anteriores (`e1Previo`), y no con `bestE1`, que dejaba fuera las de
+  bajo el rango: tras un 40 × 4, un 36 × 7 (que estima menos) salía «Mejor 1RM est.»; ahora es
+  «Más reps con 36 kg», y 38 × 7, que sí lo supera, sigue siendo «Mejor 1RM est.». Con los juegos
+  de datos, el aviso flotante y las etiquetas son los de v36: la referencia sale igual.
 - **Qué cambia con los juegos de datos** (con el reloj parado en el 14 de octubre de 2026): en
   casa la sobrecarga pasa de «4 de 4» a «7 de 9» (entran el remo y la abducción con banda,
   sentarse y levantarse y la zancada sin mancuerna, y las flexiones en la pared) y aparece el
@@ -881,10 +949,11 @@ las mancuernas, y el radar no podía avisar de un ejercicio sin peso.
   radar ya no propone bajar el peso a lo que va en reps: «pasar a una variante más fácil»; con
   filas de las dos medidas, «bajar el peso un 10% y reconstruir (en los de peso) · pasar a una
   variante más fácil (en los sin peso)»; solo con peso, el texto de siempre. Y el radar no marca
-  lo que la app ya propone mantener: la última sesión, o una de sus series, con `mantiene` o
-  `masDificil` (`marcaMantener`), las marcas que pone el paquete A donde ya no se puede subir («ya
-  haces N con tu mancuerna más pesada»). La prueba usa un registro con la marca; mientras nada la
-  escriba, no cambia nada.
+  lo que la app ya propone mantener o no forzar: antes de marcar, `stalled` le pregunta a
+  `todayTarget` (`appMantiene`) con los mismos registros. La primera versión buscaba las marcas
+  `mantiene`/`masDificil` en `rp_logs`, donde nadie las guarda: en salud, al llegar al fallo, Hoy
+  decía «mismo peso» y Progreso «añadir una serie». Lo cazó la auditoría final, y las pruebas usan
+  ahora registros como los que guarda la app.
 
 Ejercicios sin carga: la sugerencia no baja las reps sin motivo y habla de reps (HU-79). En un
 ejercicio de peso corporal o con banda (`load:false`) la regla de siempre se quedaba en el tope
@@ -959,6 +1028,43 @@ volver a 12. El `test.skip` que lo fijaba pasa a prueba normal.
   (`enTechoSinCarga`: la primera serie en tope+2 o más, o `sinPasarTope`): ahí la propuesta es
   mantener esas reps y hacerlo más difícil, y seguirla marcaba «Estancado» en masa (15 y luego
   tres veces 14 en las flexiones en la pared). Lo que declara carga, aunque vaya a 0 kg, no entra.
+
+Plataforma, de la revisión cruzada (sin historia propia; nada cambia en los datos ni en las claves):
+
+- **La versión nueva llega también con mala señal.** `redPrimero` (`sw.js`) descargaba la
+  navegación con la petición del navegador, que va atada a la página: servida la copia a los 3 s,
+  el navegador puede soltarla y la descarga se cortaba, así que con mala señal la caché no se
+  renovaba nunca. Ahora la navegación se pide por su URL, con `cache:"no-cache"` (que la caché HTTP
+  de GitHub Pages, 10 min, no devuelva la de antes) y el `redirect` de la navegación; el manifest
+  sigue igual. Prueba en `tests/pruebas_sw.js` con la petición del navegador que se suelta.
+- **Registrar justo pasada la medianoche** cerraba la sesión de ayer dentro de `touchSess` y vaciaba
+  la memoria; `logSet` leía después el número de la serie de una lista que ya no estaba y un récord
+  daba `TypeError`. Ahora lo toma antes y marca el récord solo si la serie sigue en la sesión; la
+  serie se queda en la de ayer, como antes. Prueba en `tests/pruebas_datos.js`.
+- **El reloj de las pruebas marca las 12:00.** El arnés (`lib.js`) y la app (`prelude.js`, con el
+  mismo desfase) marcan hoy a las 12:00 locales y avanzan desde ahí; la prueba que necesita otra
+  hora la pone ella. Anclado a las 00:00:30 y a las 23:59 solo falla la prueba del propio reloj.
+- **`run.py`:** 900 s de reloj virtual (antes 240; el arnés gasta unos 132) y 600 s reales por
+  navegador (la CI da 15 min). El resumen dice «reloj virtual X de Y s», avisa al pasar el 70 %,
+  lista lo que no llegó a correr si el arnés no termina y, tras agotar el tiempo real, no prueba
+  otro navegador. Pruebas sin navegador en `tests/pruebas_run.py`, que la CI corre antes.
+- **`diasEntre` con cambio de hora:** ya usaba `Math.round`. Una prueba en Madrid, Santiago de Chile
+  y Nueva York lo fija con los días de 23 h, donde `Math.floor` contaría uno de menos (cambiado a
+  `floor`, falla).
+
+Publicar v37: `VERSION` pasa a «v37 · objetivo, reserva, parones y primera vez», y **`CACHE` se
+queda en `mi-rutina-v33`**, por lo mismo que en v36 (abajo, «Publicar v36»): de lo que guarda el
+service worker solo cambia `index.html`, que va por red primero, y `figuras.js`, el manifest y los
+iconos son byte a byte los de v36.
+
+- **`sw.js` cambió y se instala solo.** El nuevo pide la navegación por su URL y sin la caché HTTP:
+  con señal mala, la descarga de la versión nueva termina aunque la pantalla ya haya salido de la
+  copia, y queda guardada para la apertura siguiente. Con el de v36 al mando, un teléfono con red
+  lenta recibe v37 al instalarse el nuevo `sw.js`, que vuelve a pedir `index.html`.
+- **Con el servidor caído, la copia.** Una respuesta 500 o mayor ya no se enseña si hay copia sana:
+  sale la copia, que sigue sin pisarse. Un 404 se entrega como antes.
+- **Datos.** Sin claves `rp_*` obligatorias nuevas: lo guardado por v35 y v36 se lee igual, y una
+  copia de seguridad de esas versiones se restaura en v37.
 
 ### Cerrado en v36
 
