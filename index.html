@@ -6393,8 +6393,9 @@ function finish(){clearTimer();toastFuera();
    el aviso dijo "Terminar asi", nunca sale "Completada"). Lo usan el guiado,
    «Lo que queda» y la hoja «Finalizar rutina». Rescatando la de otro dia, los
    pendientes de hoy no son los suyos: cuenta lo que le falto a ella */
-function cierraSesion(k,from,rescate){const ya=weekStats().semanaOK,pend=rescate?-1:pendientes(k).length;
-  return {ya:ya,pend:pend,res:finishSession(k,from)};}
+function cierraSesion(k,from,rescate){const ya=weekStats().semanaOK,pend=rescate?-1:pendientes(k).length,log=sessLog(k),ck=checksFor(k),
+    sal=rescate||sessionLogKey!==k?0:effList(k).filter(id=>sessSaltados.indexOf(id)>=0&&!(log[id]||[]).length&&!ck[id]).length;
+  return {ya:ya,pend:pend,sal:sal,res:finishSession(k,from)};}
 /* la pantalla de fin, en #guided, venga de donde venga */
 function doneScreen(o,k){const res=o.res,ya=o.ya,
     s=(res&&res.streak)||loadStreak(),w=weekStats(),sum=res&&res.summary,nom=ROUTINES[k].name,
@@ -6414,7 +6415,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
   $("guided").innerHTML=`<div class="done">${doneHero(pend?sum.exDone/sum.exTotal:1)}
     <h2 tabindex="-1">${esc(nom)}</h2>
     <p class="mut">${pend?"Guardada · "+sum.exDone+" de "+sum.exTotal+" "+plural(sum.exTotal,"ejercicio","ejercicios")
-      :"Completada"+(sum&&sum.dur?" en "+sum.dur+" min":"")}</p>
+      :"Completada"+(sum&&sum.dur?" en "+sum.dur+" min":"")+(o.sal?` · ${plural(o.sal,"1 ejercicio saltado",o.sal+" ejercicios saltados")}`:"")}</p>
     ${sum.recorte?`<p class="mut donecorta">Versión de ${sum.recorte} min</p>`:""}
     ${sum?`<div class="donesum">
       <div class="finin" style="--i:0"><b>${sum.exDone}</b><span>${plural(sum.exDone,"ejercicio","ejercicios")}</span></div>

@@ -400,7 +400,7 @@ Lo ya registrado no se mueve: las series del original se quedan en el original, 
 
 **Dejar para después: la máquina está ocupada** (HU-22). Junto a «Saltar ejercicio», y no es lo mismo: el ejercicio pasa al final de hoy y vuelve a salir solo. Se sigue con el siguiente que tenga algo por hacer y un aviso lo dice («… queda para el final»). Si ya tenía series, se quedan, y al volver se abre en la primera que falta; en uno de tiempo, que no guarda series, se empieza otra vez. En la lista sale en su propio bloque, «Para el final», para que lo que se ve y lo que se ejecuta sigan siendo el mismo orden. No aparece en el último que queda por hacer ni en uno ya terminado. Vale solo para esta sesión: la siguiente empieza con el orden del programa.
 
-**Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
+**Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. El final lo dice sin reproche: «Completada en 25 min · 2 ejercicios saltados». Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
 
 ### Calendario
 Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión. La leyenda tiene dos entradas para dos colores, «Postura y cuello · Fuerza» (§2), y «Actividad» cuando hay alguna anotada. Los meses empiezan en mayúscula.

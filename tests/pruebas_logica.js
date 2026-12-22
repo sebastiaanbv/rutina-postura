@@ -2785,6 +2785,14 @@
       expect(app.texto("#guided")).not.toContain("Completada");
       expect(app.leer("rp_history").length).toBe(antes);
       app.reiniciarMemoria();});
+    test("lo saltado a propósito se dice al final: 'Completada · N ejercicios saltados'; uno saltado con series no es saltado",app=>{
+      app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(R);const l=app.w.effList(R);app.w.startRoutine("press_banca_db");
+      app.w.apuntaSerie("press_banca_db",26,8,null,null);app.w.guidedSkipExercise();
+      l.filter(id=>["press_banca_db",l[0],l[1]].indexOf(id)<0).forEach(id=>app.w.markCheck(R,id,true));
+      const fin=()=>{for(let n=0;n<50&&app.$("#guided .skip");n++)app.w.guidedSkipExercise();return app.texto("#guided .done .mut");};
+      fin();if(app.$("#guided .finlist")){app.$("#guided .gbtn.go").click();fin();}
+      expect(app.texto("#guided .done .mut")).toMatch(/^Completada.* · 2 ejercicios saltados$/);
+      app.reiniciarMemoria();});
     test("saltar todos los ejercicios: no guarda nada ni dice 'Completada'",app=>{
       app.reiniciarMemoria();app.sembrar(F.dueno);
       const antes=app.leer("rp_history").length,racha=app.leer("rp_streak"),logs=JSON.stringify(app.leer("rp_logs"));
