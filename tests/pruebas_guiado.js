@@ -629,4 +629,79 @@
       app.w.jset("rp_pain",{[PB]:"x",[id]:null});app.w.startRoutine(PB);expect(paso(app)[0]).toBe(PB);
       app.reiniciarMemoria();});
   });
+
+  /* ==== HU-23: aproximacion cuando entra un musculo nuevo ==== */
+  escenario("Guiado · series de aproximación por músculo (HU-23)",F.vacio,()=>{
+    const P="gym_pierna",HS="hack_squat",GL="maquina_gluteo",EL="elevaciones_laterales",CF="curl_femoral";
+    /* lo que dice la aproximacion del ejercicio id con w kg: ["10x20","5x27.5"] */
+    const aprox=(app,k,id,w)=>{app.ev("curRoutine="+JSON.stringify(k));const t=app.w.warmupHTML(id,w).replace(/<[^>]*>/g," ").replace(/,/g,".");
+        return (t.match(/\d+×\d+ con [\d.]+ kg/g)||[]).map(x=>{const m=/1×(\d+) con ([\d.]+)/.exec(x);return m[1]+"x"+m[2];});},
+      limpia=(app,D)=>{app.reiniciarMemoria();app.sembrar(D||F.vacio());},
+      musc=(app,id)=>{const z=app.ev("ZONAS")[id]||{};return (z.p||[]).concat(z.s||[]);};
+
+    test("en pierna, el primero con carga pide dos (50 % × 10 y 70 % × 5) y el primero de un músculo nuevo, una (60 % × 6)",app=>{
+      limpia(app);expect(aprox(app,P,HS,60)).toEqual(["10x30","5x42.5"]);expect(aprox(app,P,EL,20)).toEqual(["6x12.5"]);
+      /* el femoral, detras de la maquina de gluteo, ya trabajo; sin ella, entra nuevo */
+      expect(aprox(app,P,CF,40)).toEqual([]);
+      app.ev("ROUTINES.prueba_pierna={name:'Prueba',group:'Gimnasio',cls:'g',desc:'',list:['hack_squat','curl_femoral','extension_cuadriceps']}");
+      try{expect(aprox(app,"prueba_pierna",HS,60)).toEqual(["10x30","5x42.5"]);expect(aprox(app,"prueba_pierna",CF,40)).toEqual(["6x25"]);
+        expect(aprox(app,"prueba_pierna","extension_cuadriceps",40)).toEqual([]);}
+      finally{app.reiniciarMemoria();app.ev("delete ROUTINES.prueba_pierna;curRoutine=null");}});
+    test("en todas las rutinas: nada si algún músculo suyo ya salió con carga, y una si entra nuevo",app=>{
+      limpia(app);const R=app.ev("ROUTINES"),EX=app.ev("EX");let n=[0,0,0];
+      Object.keys(R).forEach(k=>{const v={},warm=R[k].warm||[];let hay=false;
+        ids(app,k).filter(id=>EX[id].load===true&&EX[id].tag!=="calent"&&warm.indexOf(id)<0).forEach(id=>{const m=musc(app,id),ya=m.some(z=>v[z]),a=aprox(app,k,id,40).length;
+          const espera=!hay?2:ya?0:1;n[espera]++;expect([k,id,a]).toEqual([k,id,espera]);hay=true;m.forEach(z=>v[z]=1);});
+        /* ni en los calentamientos ni en lo que va sin carga */
+        ids(app,k).filter(id=>EX[id].load!==true||EX[id].tag==="calent"||warm.indexOf(id)>=0).forEach(id=>expect([k,id,aprox(app,k,id,40)]).toEqual([k,id,[]]));});
+      expect(n.every(x=>x>=3)).toBe(true);app.ev("curRoutine=null");});
+    test("con menos de 8 kg no sale nada",app=>{
+      limpia(app);[0,2,7.5].forEach(w=>[HS,EL].forEach(id=>expect([id,w,aprox(app,P,id,w)]).toEqual([id,w,[]])));
+      expect(aprox(app,P,HS,8)).toEqual(["10x4","5x6"]);app.ev("curRoutine=null");});
+    test("fuera la que repite la anterior y la que queda a un salto o menos del peso de hoy",app=>{
+      const A="salud_fuerza_a",SS="sentadilla_silla",EP="elevacion_pantorrilla",con=l=>limpia(app,{rp_prefs:{pesosDB:l}});
+      con([2,4,6]);expect(aprox(app,A,SS,8)).toEqual(["10x4"]);
+      con([3,5,8]);expect(aprox(app,A,SS,8)).toEqual(["10x3"]);
+      con([8,10]);expect(aprox(app,A,SS,10)).toEqual([]);
+      con([2,4,6,8,10,12]);expect(aprox(app,A,SS,12)).toEqual(["10x6","5x8"]);
+      /* en maquina, con el salto declarado */
+      limpia(app,{rp_inc:{[HS]:10,[EL]:10}});
+      expect(aprox(app,P,HS,60)).toEqual(["10x30","5x40"]);expect(aprox(app,P,HS,30)).toEqual(["10x10"]);expect(aprox(app,P,HS,15)).toEqual([]);
+      expect(aprox(app,P,EL,20)).toEqual([]);expect(aprox(app,P,EL,30)).toEqual(["6x10"]);
+      app.ev("curRoutine=null");});
+    test("sigue el orden de hoy: lo pospuesto, lo saltado y lo hecho antes de tiempo cuentan como fue",async app=>{
+      const sale=app=>app.$$("#guided .warmup").length?(app.$("#guided .warmup").textContent.match(/1×/g)||[]).length:0,
+        pon=(app,w)=>{app.ev("curW="+w);app.w.renderStep(true);};
+      /* el primero pasa al final: el siguiente es ahora el que calienta */
+      abre(app,F.vacio,P,HS);pon(app,60);expect(sale(app)).toBe(2);await app.espera(320);boton(app,"Dejar para después").click();
+      expect(paso(app)[0]).toBe("prensa_inclinada");pon(app,60);expect(sale(app)).toBe(2);await registra(app,60,10);
+      expect(sale(app)).toBe(0);app.w.startRoutine(HS);pon(app,60);expect(sale(app)).toBe(0);
+      /* saltado: no trabajo nada */
+      abre(app,F.vacio,P,HS);await app.espera(320);boton(app,"Saltar ejercicio").click();pon(app,60);expect(sale(app)).toBe(2);
+      /* empezar por el ultimo bloque y volver: pierna sigue sin trabajar */
+      abre(app,F.vacio,P,EL);await registra(app,12,12);app.w.startRoutine(HS);pon(app,60);expect(sale(app)).toBe(1);
+      /* y cambiar el ejercicio lo mira en el nuevo */
+      abre(app,F.vacio,P,HS);await registra(app,60,10);await cambia(app,"sentadilla_smith",SOLO);pon(app,60);expect(sale(app)).toBe(0);
+      app.reiniciarMemoria();});
+    test("nada de la aproximación se registra: ni series, ni récords, ni series por músculo",async app=>{
+      const EL12=()=>{const D=F.vacio();D.rp_logs={[EL]:[{date:F.fecha(3),k:P,t:1,sets:[{w:12,reps:12},{w:12,reps:12}]}]};return D;};
+      abre(app,EL12,P,EL);app.ev("curW=12;curReps=12");app.w.renderStep(true);
+      expect(app.texto("#guided .warmup")).toContain("aproximación (no se registra)");
+      expect([app.leer("rp_session"),app.leer("rp_logs")]).toEqual([null,EL12().rp_logs]);
+      const n=app.w.dose(P,EL).sets;for(let i=0;i<n;i++)await registra(app,12,12);app.w.finish();
+      const l=app.leer("rp_logs");expect(Object.keys(l)).toEqual([EL]);expect(l[EL].slice(-1)[0].sets.map(x=>x.w+"x"+x.reps)).toEqual(Array.from({length:n},()=>"12x12"));
+      expect(app.leer("rp_history")[0].sets).toBe(n);expect(app.leer("rp_history")[0].pr||[]).toEqual([]);
+      app.reiniciarMemoria();});
+    test("un ejercicio propio sin zona y los datos de v35 siguen la regla de siempre, sin errores",app=>{
+      const U="u_prueba23";
+      limpia(app,{rp_custom:{[U]:{name:"Propio",type:"reps",sets:3,reps:10,rest:60,load:true}},rp_extras:{[P]:[U]}});app.w.mergeCustom();
+      expect(ids(app,P)).toContain(U);expect(musc(app,U)).toEqual([]);expect(aprox(app,P,U,40)).toEqual([]);
+      app.ev("ROUTINES.prueba_propio={name:'Prueba',group:'Gimnasio',cls:'g',desc:'',list:['"+U+"','"+HS+"','"+EL+"']}");
+      try{expect(aprox(app,"prueba_propio",U,40)).toEqual(["10x20","5x27.5"]);expect(aprox(app,"prueba_propio",HS,40)).toEqual(["6x25"]);}
+      finally{app.ev("delete ROUTINES.prueba_propio");}
+      [F.dueno,F.madre,F.sinCerrar].forEach(f=>{limpia(app,f());app.w.mergeCustom();const EX=app.ev("EX");
+        Object.keys(app.ev("ROUTINES")).forEach(k=>ids(app,k).forEach(id=>{const a=aprox(app,k,id,30);expect(a.length<=2&&(EX[id].load===true||!a.length)).toBe(true);}));});
+      expect(aprox(app,P,"no_existe",40)).toEqual([]);
+      app.ev("curRoutine=null");app.reiniciarMemoria();app.sembrar(F.vacio());app.w.mergeCustom();});
+  });
 })();

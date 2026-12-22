@@ -1018,7 +1018,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     font-size:var(--t-sm);font-weight:var(--w-med);line-height:1.35;text-wrap:balance;cursor:pointer}
   .previo b{color:var(--tx);font-weight:var(--w-bold);white-space:nowrap}
   .previo u{color:var(--primary-ink);font-weight:var(--w-bold);text-decoration:none}
-  .rirrow+.qwhy{margin-top:var(--s2)}
+  .rirrow+.qwhy,.qwhy+.warmup{margin-top:var(--s2)}
   .gchart{margin:var(--s2) 0 0;display:none}
   .gchart.show{display:block}
   .sets{margin:var(--s3) 0 0;display:flex;flex-direction:column;gap:6px}
@@ -1899,7 +1899,7 @@ remo_inclinado:{name:"Remo inclinado con mancuernas",tag:"carga",type:"reps",set
   steps:["Bisagra de cadera, espalda plana ~45°, mancuernas bajo los hombros.","Jala ambas hacia las caderas llevando los codos atrás.","Aprieta los omóplatos y baja controlado. No rotes el torso."]},
 remo_invertido:{name:"Remo invertido",tag:"carga",type:"reps",sets:3,reps:12,rest:90,load:false,unit:"kg",coach:"Cuerpo recto como una tabla; cuanto más horizontal, más difícil.",
   steps:["Agárrate a la barra con el cuerpo recto","Tira llevando el pecho hacia la barra","Baja despacio sin hundir la cadera"]},
-remo_maquina:{name:"Remo sentado en máquina",tag:"carga",type:"reps",sets:5,reps:10,rest:120,load:true,unit:"kg",coach:"Pecho apoyado, tira con los codos y junta escápulas 1 s. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70%.",
+remo_maquina:{name:"Remo sentado en máquina",tag:"carga",type:"reps",sets:5,reps:10,rest:120,load:true,unit:"kg",coach:"Pecho apoyado, tira con los codos y junta escápulas 1 s.",
   steps:["Siéntate con la espalda apoyada en el respaldo, pecho contra el pad.","Hala las asas hacia ti, llevando los codos atrás de tu torso.","Mantén la contracción, luego extiende lentamente sin bloquear los brazos."]},
 remo_polea:{name:"Remo en polea baja",tag:"opcional",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Torso firme, no tires con la lumbar ni te eches atrás.",
   steps:["Siéntate en el piso con las piernas extendidas, agarra el asa con brazos rectos.","Jala el asa hacia tu pecho, llevando los codos lo más atrás posible.","Controla la extensión y regresa al punto de partida manteniendo la tensión."]},
@@ -4891,24 +4891,36 @@ function doseHoy(k,id,LOGS){const d=dose(k,id);if(!(d.sets>1)||!conMolestia(id,L
 function togglePain(id){const all=loadPain(),a=(all[id]||[]).slice(),i=a.indexOf(today());
   if(i<0)a.push(today());else a.splice(i,1);if(a.length)all[id]=a.slice(-30);else delete all[id];
   jset("rp_pain",all);renderStep();}
-/* ---- series de aproximacion (v35) ----
-   Solo en el primer ejercicio con carga de la rutina, que es el pesado y el
-   que calienta la articulacion. 50 % × 10 y 70 % × 5, redondeado a pesos
-   reales: la mancuerna que hay o, con el salto de la maquina declarado, su
-   multiplo de abajo (v36). No se registran: son preparacion, no trabajo. */
-function warmupHTML(id,w){const e=EX[id]||{};if(e.load!==true||!(w>=8))return "";
-  const r=ROUTINES[curRoutine]||{},warm=r.warm||[],
-    first=effList(curRoutine).find(x=>EX[x]&&EX[x].load===true&&warm.indexOf(x)<0&&EX[x].tag!=="calent");
-  if(first!==id)return "";
-  const l=availDB(id,curRoutine),inc=incFor(id,curRoutine),st=w>=20?2.5:1;
-  /* sin ningun peso real por debajo del de hoy (no pasa de una placa) no hay
-     aproximacion: saldria igual o mas pesada que la serie de trabajo (salto
-     declarado o mancuerna mas ligera de la lista) */
-  if(inc&&inc>=w)return "";
-  if(l&&l[0]>=w)return "";
-  const rd=x=>l?(l.filter(v=>v<=x+1e-9).pop()||l[0])
-    :inc?Math.max(inc,roundDownTo(id,x,curRoutine)):Math.max(st,Math.round(x/st)*st);
-  return `<div class="qwhy warmup">${ic("flame","xs")} Antes de la primera serie, aproximación (no se registra): 1×10 con ${fmtC(rd(w*.5))} kg · 1×5 con ${fmtC(rd(w*.7))} kg</div>`;}
+/* ---- series de aproximacion (v35; por musculo desde HU-23) ----
+   En el primer ejercicio con carga, que es el pesado y el que calienta la
+   articulacion, 50 % × 10 y 70 % × 5. En el primero de un musculo que hoy no ha
+   trabajado, ni como principal ni como secundario, una sola: 60 % × 6.
+   Redondeadas a pesos reales: la mancuerna que hay o, con el salto de la
+   maquina declarado, su multiplo de abajo (v36). Fuera la que repite la
+   anterior y la que queda a un salto o menos del peso de hoy: no preparan nada.
+   No se registran: son preparacion, no trabajo. */
+function warmupHTML(id,w){const e=EX[id]||{},k=curRoutine;if(e.load!==true||!(w>=8)||!llevaAprox(k,id))return "";
+  const t=yaTrabajado(k,id),m=musculosDe(id);
+  /* sin zona (un ejercicio propio) no se sabe que musculo es: solo si es el primero */
+  if(t.n&&(!m.length||m.some(z=>t.m[z])))return "";
+  const l=availDB(id,k),inc=incFor(id,k),st=w>=20?2.5:1,menos=unSaltoMenos(id,w,k),
+    rd=x=>l?(l.filter(v=>v<=x+1e-9).pop()||l[0])
+      :inc?Math.max(inc,roundDownTo(id,x,k)):Math.max(st,Math.round(x/st)*st);
+  let antes=0;
+  const s=(t.n?[[.6,6]]:[[.5,10],[.7,5]]).map(p=>[rd(w*p[0]),p[1]]).filter(p=>{
+    if(menos==null||p[0]>=menos-1e-9||p[0]<=antes)return false;antes=p[0];return true;});
+  return s.length?`<div class="qwhy warmup">${ic("flame","xs")} Antes de la primera serie, aproximación (no se registra): ${s.map(p=>"1×"+p[1]+" con "+fmtC(p[0])+" kg").join(" · ")}</div>`:"";}
+function musculosDe(id){const z=ZONAS[id]||{};return (z.p||[]).concat(z.s||[]);}
+/* de carga y en la rutina, sin los calentamientos */
+function llevaAprox(k,id){const x=filasDe(k).find(f=>f.id===id);
+  return !!x&&(EX[id]||{}).load===true&&EX[id].tag!=="calent"&&((ROUTINES[k]||{}).warm||[]).indexOf(x.origin||id)<0;}
+/* los ejercicios con carga ya hechos en esta sesion (n) y sus musculos (m). Sin
+   nada hecho todavia, los que van delante en el orden de hoy y no se saltaron */
+function yaTrabajado(k,id){const l=effList(k),log=sessLog(k),ck=checksFor(k),ya=guardadoHoy(k),
+    h=l.filter(x=>(log[x]&&log[x].length)||(ck[x]&&!ya[x])),r={n:0,m:{}};
+  (h.length?h:l.slice(0,l.indexOf(id)).filter(x=>!(sessionLogKey===k&&sessSaltados.indexOf(x)>=0))).forEach(x=>{if(x===id||!llevaAprox(k,x))return;
+    r.n++;musculosDe(x).forEach(z=>{r.m[z]=1;});});
+  return r;}
 /* HU-66: la nota fija se escribe en una hoja con su campo, no en un
    prompt(), que en el telefono tapa la pantalla y no deja ver lo que se edita */
 function editExNote(id){const n=loadNotes()[id]||"";pushHist({ov:"plan"});
