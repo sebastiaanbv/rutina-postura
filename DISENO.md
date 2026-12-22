@@ -948,7 +948,7 @@ HU-60. Cada hallazgo se volvió a comprobar en el código de v46. Las pruebas es
 
 | Hallazgo | Qué se hizo |
 |---|---|
-| HU04-04 · `figuras.js` bloquea el arranque | **Arreglado**: se pide con Inicio ya pintado; al llegar, `figurasListas()` cambia solo los dibujos a la vista |
+| HU04-04 · `figuras.js` bloquea el arranque | **Arreglado**: se pide con Inicio ya pintado; al llegar, `figurasListas()` cambia solo los dibujos a la vista. Desde HU-85 ya no hay `figuras.js`: se piden una a una |
 | HU04-05 · `rp_logs` se analiza varias veces por serie | **Arreglado**: `jlee()` recuerda `rp_logs` y `rp_history` mientras el texto guardado sea el mismo |
 | HU04-06 · `rp_checks` crece sin tope | **Arreglado**: `podaVistos()` deja 14 días, como `rp_logged`, y el de la sesión abierta. **Descartado** leerlo una vez por lista: con 14 días ya no pesa |
 | HU04-07 · actualizar sin red deja la app sin copia | Lo de volver a bajar las figuras ya estaba (v36). **Arreglado** el resto: sin red no se borra nada y se dice |
@@ -3128,7 +3128,7 @@ pantalla se quedaba en blanco hasta que el navegador se rendía (en Chromium, m�
 - **Cada apertura completa la caché** (v36). `completa`, en el `waitUntil` de la navegación, mira que
   `ASSETS` siga entero y trae solo lo que falte, cada archivo por su lado y con su `catch`: lo que no
   llega se intenta en la apertura siguiente. Con la caché entera no pide nada, ni trae lo que esa misma
-  apertura ya va a guardar. `figuras.js` la copia de otra caja si está; no la vuelve a bajar (2 MB).
+  apertura ya va a guardar. Las figuras van en su propia caja (HU-85, «El peso, medido»).
 - **«Buscar actualización» ya no vacía la caché** (v47; antes sí, todo menos `figuras.js`). Ver «Cerrado
   en v47 · de la revisión independiente».
 - **Sin copia y sin red, un error de red limpio.** En la rama *cache-first* (iconos, `figuras.js`)
@@ -3185,7 +3185,7 @@ volver a la serie.
   que sin red sale la misma copia de la app que al abrirla a mano. Con `?`, el *network-first*
   guardaría otra copia de `index.html` aparte y, sin red, podría servir una versión vieja, porque
   `CACHE` no cambia entre versiones.
-- **Instalar ya no vuelve a bajar `figuras.js`.** Si está en cualquier caché —la de la versión
+- **Instalar ya no vuelve a bajar `figuras.js`** (hasta HU-85, que la quitó: ver «El peso, medido»). Si está en cualquier caché —la de la versión
   anterior, o la misma si `CACHE` no cambió— se copia a la nueva; si no, se descarga aparte y con
   su propio `catch`, como antes, así que una instalación nueva sin red para las figuras sigue
   instalando el service worker. Hasta ahora cada `sw.js` nuevo las volvía a pedir a la red, y
@@ -3773,7 +3773,8 @@ de una animación, así que a 46 px la ilustración recupera su tinta entera, qu
 visible a ese tamaño.
 
 El mapa vive en la constante `MAPA` dentro de `index.html`, y lo montan `zonaSVG(id,tam)` y
-`panelZona(id)`; las ilustraciones, en `figuras.js`, y las monta `figuraAnim(id,parada)`. En la
+`panelZona(id)`; las ilustraciones, en `figs/<slug>.js`, una por archivo (HU-85), y las monta
+`figuraAnim(id,parada)`; `figuraDe(id)` dice cuál le toca, también a un ejercicio propio (`fig`). En la
 lista decide `figuraFila(id,esSiguiente)`: manda el muñeco y el mapa solo entra donde no hay
 ilustración.
 
@@ -3786,12 +3787,14 @@ funcionaba.
 
 **La cuarta no fue dibujar mejor: fue dejar de dibujar.** Las figuras son de
 [workout-guide](https://github.com/bryllim/workout-guide) (Bryl Lim, derivadas de Everkinetic),
-CC BY-SA 4.0, con crédito en Ajustes y en `LICENSE`. Cubren 69 de los 91: los 12 de cuello y cara
-y diez drills propios de esta rutina no existen en ningún catálogo, y ahí el panel de 172 px cae
-al mapa. Cuestan 650 KB comprimidos, y el apartado del peso lo dice sin adornos.
+CC BY-SA 4.0, con crédito en Ajustes y en `LICENSE`. Cubren 67 de los 91: los de cuello y cara y
+los drills propios de esta rutina no existen en ningún catálogo, y ahí el panel cae al mapa.
+**El dibujo manda sobre el nombre** (HU-85): el catálogo trae unos cuantos que no son lo que dicen.
+Por eso el cruce de poleas de abajo hacia arriba, el pec deck inverso y el balanceo lateral de
+pierna se quedan con el mapa: su dibujo iba en otro sentido, y una animación equivocada enseña mal.
 
 El mapa cubre los 91 sin excepción, porque es geometría plana: no tiene forma de quedar mal. Por
-eso es el suplente en la lista y el acompañante en la ficha, y por eso los 21 sin ilustración no
+eso es el suplente en la lista y el acompañante en la ficha, y por eso los que no tienen ilustración no
 se quedan nunca con un hueco.
 
 ### Cómo está construido el mapa
@@ -3885,10 +3888,10 @@ El panel subió de 172 a 196 px porque esos 60 px del mapa no podían salir solo
 de ahí, `bird-dog` caía a 97 px de alto, **menos de los 109 que tenía sin mapa**. Y hay dos
 excepciones, las dos decididas con datos que ya existían:
 
-- **`gancha`** — las 17 cajas más anchas que altas (tumbados, cuadrupedia, prensa): el texto sube a
+- **`gancha`** — las 18 cajas más anchas que altas (tumbados, cuadrupedia, prensa): el texto sube a
   su propia fila y la figura cobra el ancho entero. `glute-bridge` gana un 44 %. El corte en
   «más ancha que alta» no es redondo por gusto: es donde las dos maquetas empatan.
-- **`solomapa`** — los 21 sin ilustración: el mapa **es** la figura, sale a dos vistas y se queda
+- **`solomapa`** — los 24 sin ilustración: el mapa **es** la figura, sale a dos vistas y se queda
   el hueco entero. Añadirle además un mapa chico sí sería decir dos veces lo mismo.
 
 El precio asumido: diez ejercicios casi cuadrados pierden entre un 7 y un 16 % de alto de figura.
@@ -3915,19 +3918,22 @@ bisección contando píxeles hasta igualar al más fino, con tope de 4 unidades 
 adelgazar deja el dibujo por debajo del 70 % del objetivo es que se está comiendo detalle, y
 entonces se deja como estaba. Resultado: de 4× a **1,20 en el peor caso, 1,03 de mediana**.
 
-**Once se animan con dos fotogramas.** Son aquellos donde adelgazar no bastaba sin embarrar el
+Desde HU-85 todo esto lo hace `tools/figuras.py`, que se puede repetir: su tabla `FOTOS` dice, mirando
+cada dibujo, qué fotogramas se animan y cuál queda quieto.
+
+**Algunos se animan con dos fotogramas.** Son aquellos donde adelgazar no bastaba sin embarrar el
 dibujo. Se descarta el grueso del medio y se alternan el primero y el último, que son las dos
 posturas de la repetición. Ahí el fotograma de reposo pasa a ser el primero.
 
 **Ojo:** el adelgazado solo es invisible sobre `--diagram-bg`. Es el fondo de `.gdiag`, y el trazo
 usa ese mismo token; si algún día la figura se pinta sobre otro fondo, hay que revisarlo.
 
-**Una sola caja de recorte para los tres fotogramas** (`window.CAJAS`, calculada del `getBBox` real
+**Una sola caja de recorte para los tres fotogramas** (`c` en cada archivo, calculada de la caja real
 de cada ruta). El `viewBox` de 512 trae mucho aire y dejaba la figura pequeña; recortarlo la
 agranda. Que la caja sea **la misma** para los tres es lo que impide que cambie de tamaño a mitad
 de ciclo, que es el defecto que tenían 36 de las 90 figuras viejas.
 
-**Y el fotograma del medio es el estado de reposo.** Lleva `opacity:1` en el estilo base, así que
+**Y uno de ellos es el estado de reposo** (`q`; casi siempre el del medio). Lleva `opacity:1` en el estilo base, así que
 cuando la regla global de `prefers-reduced-motion` mata la animación, la figura se queda en una
 postura legible en vez de desaparecer. El sistema viejo se congelaba a media opacidad con los dos
 cuerpos encima y necesitaba un parche dedicado en el CSS; este no necesita ninguno.
@@ -3944,20 +3950,20 @@ cuerpos encima y necesitaba un parche dedicado en el CSS; este no necesita ningu
 **Es más pesado que la v31, no menos: 730 KB comprimidos frente a 300.** El motor 3D se fue y
 liberó 300, pero las ilustraciones cuestan 651. No hay forma honesta de contarlo como un ahorro.
 
-Lo que se compra con eso: 69 ejercicios con una figura dibujada a mano que se mueve de verdad, en
-lugar de un maniquí que no llegó a leerse nunca. Se descarga **una sola vez** y lo guarda el
-service worker; a partir de ahí la app abre sin red y sin volver a pedirlo.
+**Desde HU-85 van una a una.** Son 302 (8,7 MB, 2,6 comprimidos) y nadie las necesita todas:
 
-Dos decisiones que hacen que ese peso no muerda:
+| Primera apertura, comprimido | v48 | HU-85 |
+|---|---|---|
+| Hasta que la app está lista | 952 KB | **307 KB** |
+| En total, con lo que se baja detrás para tenerlo sin conexión | 1.576 KB | 1.496 KB |
 
-- **`figuras.js` va aparte y cache-first.** Dentro de `index.html` —que va network-first— se
-  re-descargaría en cada arranque. Fuera, se pide una vez. El precio es que si algún día se tocan
-  las figuras hay que cambiarle el nombre al archivo, o los teléfonos ya instalados se quedan con
-  las viejas: desde v36 instalar copia `figuras.js` de la caché anterior, así que subir `CACHE` ya
-  no basta.
-- **Fuera de `ASSETS`, con su propio `catch`.** `addAll` es atómico: si esos 2 MB fallan dentro de
-  la lista, el service worker no se instala y la app pierde el modo sin conexión **entero**. Aparte,
-  el peor caso es quedarse sin figuras hasta la siguiente visita.
+- **La app pide la de lo que pinta** (`figuraLista`). Mientras llega queda su hueco, del mismo tamaño
+  y sin el mapa, que parpadearía; si tarda 3 s o falla, sale el mapa.
+- **Sin conexión están las de las rutinas de fábrica, las de los ejercicios propios y las ya
+  vistas.** Con la app ya en marcha `figurasSinRed()` le pasa la lista a `sw.js`, que baja las que
+  falten de tres en tres. No van en `install`: ni lo frenan ni lo tumban si una falla.
+- **Tienen su propia caja** (`figuras-mi-rutina-1`), que no depende de `CACHE`: actualizar la app no
+  las vuelve a bajar. Si algún día se rehacen, sube ese número en `sw.js`.
 
 Las coordenadas van redondeadas a entero: con `viewBox` de 512 pintado a 150 px, una unidad es
 0,3 px. Ahorra el 44 % y no se distingue del original.
@@ -3976,8 +3982,8 @@ Lo que sí se comprueba, y se hizo:
    con mitad derecha. Las 31 pintan; las 12 que van por pares salen simétricas al 100 %. Es la
    comprobación que cazó el fallo del `<clipPath>`, que ninguna inspección del DOM detectaba.
 3. **Cobertura de las figuras**: que cada ejercicio dé **una** de las dos cosas y nunca las dos ni
-   ninguna (69 ilustración + 22 mapa), que ninguna se quede con el `viewBox` sin recortar, y que
-   el ritmo salga del `type` correcto. Salió 91/91, cero errores.
+   ninguna, que ninguna se quede con el `viewBox` sin recortar, y que el ritmo salga del `type`
+   correcto. Las 302 se pintan y se miden en `tests/pruebas_biblioteca.js`.
 4. **Que la animación no solape dos fotogramas**: leyendo la opacidad calculada de los tres a lo
    largo del ciclo. Sale `1/0/0 → 0/1/0 → 0/0/1 → 0/0/1 → 0/1/0`, siempre uno visible. Y con la
    animación desactivada queda exactamente uno, que es la prueba de que el movimiento reducido no
@@ -3986,4 +3992,16 @@ Lo que sí se comprueba, y se hizo:
 **Trampa que costó una tarde y que ninguna inspección del DOM detecta:** redondear las coordenadas
 con una expresión regular de números **rompe los paths**. En notación compacta `.5.5` son dos
 números y `2.5.5` es `2.5` y `0.5`; una regex los funde y el dibujo sale hecho trizas. Hace falta
-tokenizar de verdad. Está escrito en la cabecera de `figuras.js` para que no se repita.
+tokenizar de verdad, y así lo hace `tools/figuras.py`.
+
+### La biblioteca (HU-85)
+
+`biblioteca.js` trae los 302 ejercicios de esos dibujos en español, para agregarlos ya hechos: nombre
+y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 KB comprimidos, va en
+`ASSETS` para tenerla sin conexión y solo se carga con `bibCarga()`.
+
+- **Nombres y pasos se escribieron mirando cada figura**, no traduciendo. Si se añade uno, igual.
+- **`yaEs`** marca los que la app ya trae; su texto sale de `EX`, que manda. `mat` es lo que hace
+  falta y no está en `EQ` (pesa rusa, lazo, rueda): «sin equipo» excluye los que lo llevan.
+- **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras. **`figuraPara({nombre,p,eq,pat})`**
+  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba.

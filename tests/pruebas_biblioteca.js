@@ -1,0 +1,146 @@
+/* La biblioteca de ejercicios (HU-85): los datos de biblioteca.js, sus figuras y las
+   dos busquedas, buscaBib y figuraPara. */
+(function(){
+  const F=Fixtures;
+  const PAT="empuje_h empuje_v traccion_h traccion_v rodilla cadera zancada aisla_pecho aisla_espalda aisla_hombro aisla_biceps aisla_triceps aisla_cuadriceps aisla_isquios aisla_gluteo aductores gemelo core lumbar cuello antebrazo cardio movilidad estiramiento postura equilibrio".split(" ");
+  const ESTIRA=/^(hold|hold_side)$/;
+  /* sin dibujo a proposito: la ilustracion que traian era de otro ejercicio */
+  const VACIAS=["cable-standing-hip-adduction","reverse-hyperextension","commando-pull-up"];
+
+  escenario("Biblioteca · los datos",F.dueno,()=>{
+    test("no se carga al abrir la app; al pedirla llega una vez, y si falla se puede volver a pedir",async app=>{
+      const w=app.w,h=app.doc.head,pedidos=[];expect(w.BIB).toBe(undefined);expect(typeof w.buscaBib).toBe("undefined");
+      h.appendChild=x=>{pedidos.push(x);return x;};
+      try{const a=w.bibCarga();pedidos[0].onerror();expect(await a).toEqual([]);const b=w.bibCarga(),c=w.bibCarga();
+        expect(pedidos.map(x=>x.getAttribute("src"))).toEqual(["biblioteca.js","biblioteca.js"]);expect(b===c).toBe(true);pedidos[1].onerror();await b;}
+      finally{delete h.appendChild;}
+      const B=await w.bibCarga();expect(B).toHaveLength(302);expect(await w.bibCarga()===B).toBe(true);});
+    test("claves de la app, sin huecos ni repetidos",async app=>{
+      const B=await app.w.bibCarga(),Z=app.ev("CXZONAS"),EQ=app.ev("EQ"),mal=[],vis={},nom={};
+      B.forEach(b=>{const no=t=>mal.push(b.s+": "+t);
+        if(vis[b.s])no("slug repetido");vis[b.s]=1;
+        const n=b.n.toLowerCase();if(nom[n]&&!(b.yaEs&&nom[n]===b.yaEs))no("nombre repetido");nom[n]=b.yaEs||b.s;
+        if(!/^[a-z][a-z0-9-]*$/.test(b.s))no("slug");if(!b.n||b.n.length>60)no("nombre");
+        if(PAT.indexOf(b.pat)<0)no("patron "+b.pat);if(b.eq!==""&&!EQ[b.eq])no("aparato "+b.eq);
+        if(["reps","reps_side","hold","hold_side","cardio"].indexOf(b.t)<0)no("tipo "+b.t);
+        /* las de EX pueden ser mas finas (flexor de cadera, gemelo y cuadriceps de la caminadora) */
+        if(!b.p.length||b.p.concat(b.s2).some(m=>Z.indexOf(m)<0&&m!=="flexor_cadera")||b.s2.some(m=>b.p.indexOf(m)>=0))no("musculos "+b.p+">"+b.s2);
+        if(typeof b.load!=="boolean"||!(b.sets>=1&&b.sets<=5)||!(b.rest>=0&&b.rest<=180)||[1,2,3].indexOf(b.dif)<0)no("dosis");
+        if(ESTIRA.test(b.t)||b.t==="cardio"?!(b.holdSec>=10&&b.holdSec<=900)||b.reps!=null:!(b.reps>=1&&b.reps<=30)||b.holdSec!=null)no("cuanto: "+b.t+" "+b.reps+" "+b.holdSec);
+        if(b.t==="cardio"&&b.holdSec<60)no("cardio de menos de un minuto");
+        if(new Set(b.al).size!==b.al.length||b.al.some(a=>!a||a.toLowerCase()===n))no("otros nombres");});
+      expect(mal).toEqual([]);});
+    test("los pasos: de 2 a 4 frases enteras, sin copiar las de otro",async app=>{
+      const B=(await app.w.bibCarga()).filter(b=>!b.yaEs),mal=[],de={};expect(B.length).toBeGreaterThan(230);
+      B.forEach(b=>{if(b.pasos.length<2||b.pasos.length>4)mal.push([b.s,b.pasos.length]);
+        const todo=b.pasos.join(" ");if(de[todo])mal.push([b.s,"igual que",de[todo]]);de[todo]=b.s;
+        b.pasos.forEach(p=>{if(!/^[A-ZÁÉÍÓÚÑ].*\.$/.test(p)||p.length<12||p.length>170||/ {2}| [,.]/.test(p))mal.push([b.s,p]);});});
+      expect(mal).toEqual([]);});
+    test("los que la app ya trae salen de EX, y su figura es la del ejercicio",async app=>{
+      const B=await app.w.bibCarga(),EX=app.ev("EX"),FS=app.ev("FIGSLUG"),Z=app.ev("ZONAS"),ya=B.filter(b=>b.yaEs);
+      ya.forEach(b=>{const e=EX[b.yaEs];expect([b.s,!!e]).toEqual([b.s,true]);
+        expect([b.s,b.n,b.t,b.load,b.p,b.pasos]).toEqual([b.s,e.name,e.type,!!e.load,Z[b.yaEs].p,e.steps]);
+        expect([b.s,ya.some(x=>x.yaEs===b.yaEs&&x.s===FS[b.yaEs])]).toEqual([b.s,true]);});
+      /* y al reves: toda figura de EX esta marcada, menos la de los buenos dias, que con
+         barra es otro ejercicio que la bisagra sin peso */
+      const marca=ya.map(b=>b.s);expect([...new Set(Object.values(FS))].filter(s=>marca.indexOf(s)<0)).toEqual(["good-morning"]);
+      const nom={};Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{nom[EX[id].name.toLowerCase()]=id;});expect(B.filter(b=>!b.yaEs&&nom[b.n.toLowerCase()]).map(b=>b.s)).toEqual([]);});
+    test("cada uno tiene su figura, y todas se pintan dentro de su recuadro",async app=>{
+      const B=await app.w.bibCarga(),w=app.w,l=B.map(b=>b.s),mal=[],caja=app.doc.createElement("div");
+      caja.style.cssText="position:absolute;left:0;top:0;width:200px;height:200px";app.doc.body.appendChild(caja);
+      try{for(let i=0;i<l.length;i+=30){const t=l.slice(i,i+30),ok=await Promise.all(t.map(s=>w.figuraLista(s)));
+          t.forEach((s,j)=>{if(!ok[j])return mal.push([s,"no llega"]);
+            caja.innerHTML=w.figuraSVG(s,true);const svg=caja.firstElementChild;
+            if(VACIAS.indexOf(s)>=0){if(svg)mal.push([s,"deberia ir vacia"]);return;}
+            if(!svg)return mal.push([s,"vacia"]);
+            const v=svg.viewBox.baseVal,f=w.FIGS[s];if(f.d.length!==f.g.length||!(f.q>=0&&f.q<f.d.length))mal.push([s,"fotogramas"]);
+            svg.querySelectorAll("path").forEach((p,k)=>{const b=p.getBBox();
+              if(!(b.width>60&&b.height>60)||b.x<v.x-3||b.y<v.y-3||b.x+b.width>v.x+v.width+3||b.y+b.height>v.y+v.height+3)mal.push([s,k,[b.x,b.y,b.width,b.height].map(Math.round).join()]);});});}
+      }finally{caja.remove();}
+      expect(mal).toEqual([]);});
+  });
+
+  escenario("Biblioteca · buscar",F.dueno,()=>{
+    const busca=async(app,t,f)=>{await app.w.bibCarga();return app.w.buscaBib(t,f).map(b=>b.s);};
+    test("encuentra por palabras sueltas, sin tildes ni mayúsculas, por otros nombres y en inglés",async app=>{
+      const PRIMERO={"press inclinado mancuerna":"incline-dumbbell-press","JALON AL PECHO":"lat-pulldown","jalón al pecho":"lat-pulldown","bulgara":"bulgarian-split-squat",
+        "rompecraneos":"skull-crusher","peso muerto":"deadlift","dominadas":"pull-up","pull up":"pull-up","face pull":"face-pull","jumping jacks":"jumping-jack","saltar cuerda":"jump-rope",
+        "copa triceps":"dumbbell-overhead-tricep-extension","triceps cuerda":"rope-tricep-pushdown","hip thrust":"hip-thrust","kettlebell swing":"kettlebell-swing","mariposa":"pec-deck",
+        "lagartijas":"push-up","sentadilla":"squat","incline dumbbell press":"incline-dumbbell-press","trx":"lying-hamstring-walkout","sentadila bulgra":"bulgarian-split-squat"};
+      const mal=[];for(const t in PRIMERO){const l=await busca(app,t);if(l[0]!==PRIMERO[t])mal.push([t,l.slice(0,3)]);}
+      expect(mal).toEqual([]);
+      expect((await busca(app,"gemelos")).sort()).toEqual((await busca(app,"pantorrillas")).sort());expect(await busca(app,"xyzw")).toEqual([]);});
+    test("tienen que casar todas las palabras: «polea espalda» son los de espalda en polea",async app=>{
+      const B=await app.w.bibCarga(),de=s=>B.find(b=>b.s===s);const l=await busca(app,"polea espalda");
+      expect(l.length).toBeGreaterThan(3);["straight-arm-pulldown","seated-row","single-arm-cable-row"].forEach(s=>expect(l).toContain(s));
+      l.forEach(s=>expect([s,de(s).p.indexOf("espalda")>=0]).toEqual([s,true]));
+      (await busca(app,"gluteo banda")).forEach(s=>expect([s,de(s).p.indexOf("gluteo")>=0&&de(s).eq==="banda"]).toEqual([s,true]));
+      /* un musculo solo: primero los que lo trabajan, no los que lo llevan en el nombre */
+      (await busca(app,"pecho")).slice(0,15).forEach(s=>expect([s,de(s).p.indexOf("pecho")>=0]).toEqual([s,true]));});
+    test("los filtros: aparato, músculo principal y patrón, uno o varios; sin equipo es sin nada",async app=>{
+      const B=await app.w.bibCarga(),w=app.w,q=(t,f)=>w.buscaBib(t,f);
+      const a=q("",{p:"biceps"});expect(a.length).toBeGreaterThan(8);a.forEach(b=>expect(b.p).toContain("biceps"));
+      const n=q("",{eq:""});expect(n.length).toBeGreaterThan(60);n.forEach(b=>expect([b.s,b.eq,b.mat]).toEqual([b.s,"",undefined]));
+      const v=q("press",{eq:["mancuerna","barra"],p:"pecho",pat:"empuje_h"});expect(v.length).toBeGreaterThan(4);v.forEach(b=>expect([/^(mancuerna|barra)$/.test(b.eq),b.pat]).toEqual([true,"empuje_h"]));
+      expect(q("curl",{eq:"polea"}).map(b=>b.s)).toEqual(["cable-curl","rope-hammer-curl"]);
+      /* sin texto, todos una vez: los dos dibujos del curl femoral son el mismo */
+      const t=q("");expect(t).toHaveLength(B.length-1);const ya=t.map(b=>b.yaEs).filter(Boolean);expect(new Set(ya).size).toBe(ya.length);});
+    test("cada uno sale el primero al buscarlo por su nombre",async app=>{
+      const B=await app.w.bibCarga(),mal=[];
+      B.forEach(b=>{const l=app.w.buscaBib(b.n);if(!l[0]||(l[0].s!==b.s&&!(b.yaEs&&l[0].yaEs===b.yaEs)))mal.push([b.n,l[0]&&l[0].n]);});
+      expect(mal).toEqual([]);});
+  });
+
+  escenario("Biblioteca · la figura para un ejercicio nuevo",F.dueno,()=>{
+    const para=async(app,l)=>{await app.w.bibCarga();return l.map(([n,x])=>[n,app.w.figuraPara(Object.assign({nombre:n},x))]);};
+    test("acierta con el nombre dicho de otra forma, y el aparato decide entre dos iguales",async app=>{
+      const l=[["Press inclinado con mancuernas en banco",{},"incline-dumbbell-press"],["Jalón al pecho",{eq:"polea"},"lat-pulldown"],["Press de banca",{eq:"barra"},"bench-press"],["Press de banca",{eq:"mancuerna"},"dumbbell-bench-press"],
+        ["Elevaciones laterales",{eq:"polea"},"cable-lateral-raise"],["Elevaciones laterales",{eq:"maquina"},"machine-lateral-raise"],["Hip thrust con barra",{eq:"barra",p:["gluteo"],pat:"cadera"},"hip-thrust"],
+        ["Remo con barra T",{},"t-bar-row"],["Remo",{eq:"polea"},"seated-row"],["Curl de bíceps",{eq:"barra"},"ez-bar-curl"],["Prensa de piernas",{},"leg-press"],["Lat pulldown",{},"lat-pulldown"],["Sentadilla",{eq:"barra"},"squat"],["Sentadilla",{eq:""},"bodyweight-squat"],["Aductores",{},"hip-adduction-machine"]];
+      expect(await para(app,l)).toEqual(l.map(x=>[x[0],x[2]]));});
+    test("null si nada es de verdad ese ejercicio: otro sentido, otro aparato, otro músculo o solo se parece",async app=>{
+      const l=[["Cruce de poleas de abajo hacia arriba"],["Pec deck inverso"],["Rotación externa de hombro con mancuerna"],["Aperturas inclinadas con mancuernas"],["Zancadas caminando con barra"],["Dominadas con banda"],["Prensa a una pierna"],
+        ["Peso muerto con mancuernas"],["Curl predicador con mancuerna"],["Thruster con barra"],["Pullover con mancuerna"],["Estiramiento de cuello"],["Retracción cervical"],["Saltos al cajón"],["Yoga"],["Pecho"],["Glúteo en máquina"],[""],[null],
+        ["Press de banca",{eq:"banda"}],["Plancha",{p:["biceps"]}],["Remo con barra",{pat:"cardio"}],["Aducción de cadera en polea",{eq:"polea"}]];
+      expect(await para(app,l)).toEqual(l.map(x=>[x[0],null]));expect(app.w.figuraPara()).toBe(null);});
+    test("los de la app: la suya o ninguna, nunca la de otro",async app=>{
+      await app.w.bibCarga();const EX=app.ev("EX"),FS=app.ev("FIGSLUG"),Z=app.ev("ZONAS"),B=app.w.BIB,mal=[],igual=(a,b)=>a===b||B.some(x=>x.s===a&&x.yaEs&&B.some(y=>y.s===b&&y.yaEs===x.yaEs));let n=0;
+      Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{const s=app.w.figuraPara({nombre:EX[id].name,p:Z[id].p,eq:Z[id].eq});if(s)n++;
+        /* «Remo con banda» a secas es el de pie; el de la app se hace sentado */
+        if(s&&id!=="remo_banda"&&!igual(s,FS[id]))mal.push([id,s]);});
+      /* su unico dibujo va en otro sentido: antes el mapa que enseñarlo mal */
+      ["cruce_poleas","pec_deck_inverso","balanceo_pierna_lateral"].forEach(id=>expect([id,FS[id],/<svg/.test(app.w.zonaSVG(id,"mini")),app.w.figuraFila(id)===app.w.zonaSVG(id,"mini")]).toEqual([id,undefined,true,true]));
+      expect(mal).toEqual([]);expect(n).toBeGreaterThan(55);});
+  });
+
+  escenario("Biblioteca · en la app",F.dueno,()=>{
+    test("un ejercicio propio enseña la figura que se le puso, y editarlo no la quita",async app=>{
+      const w=app.w,D=F.dueno();D.rp_custom={u_a:{name:"Mi balanceo",type:"reps",sets:3,reps:10,rest:60,zona:"gluteo",fig:"kettlebell-swing"},u_b:{name:"Raro",type:"reps",sets:3,reps:10,rest:60,fig:"../sw"}};
+      app.sembrar(D);w.mergeCustom();
+      try{expect([w.figuraDe("u_a"),w.figuraDe("u_b")]).toEqual(["kettlebell-swing",null]);
+        expect(await w.figuraLista("kettlebell-swing")).toBe(true);expect(w.figuraFila("u_a")).toContain("figmov");
+        w.openRoutine("gym_empuje");w.openCustomForm("gym_empuje","u_a");app.$("#cx_name").value="Mi balanceo ruso";w.saveCustom("gym_empuje","u_a");
+        /* la hoja se cierra con history.back: irse antes deja el navegador esperando */
+        await app.espera(60);
+        const c=app.leer("rp_custom").u_a;expect([c.name,c.fig]).toEqual(["Mi balanceo ruso","kettlebell-swing"]);expect(w.figuraDe("u_a")).toBe("kettlebell-swing");}
+      finally{app.ev("['u_a','u_b'].forEach(id=>{delete EX[id];delete ZONAS[id];})");app.sembrar(F.dueno);}});
+    test("ningún panel se sale de lado a 320 px, tampoco con la letra al 200 % y la figura ya puesta",async app=>{
+      const w=app.w,fr=app.frame,an=fr.style.width,ids=Object.keys(app.ev("EX")),mal=[],d=app.doc.createElement("div"),raiz=app.doc.documentElement;
+      await Promise.all(ids.map(id=>w.figuraDe(id)).filter(Boolean).map(s=>w.figuraLista(s)));
+      try{fr.style.width="320px";d.style.cssText="position:absolute;left:16px;top:0;width:288px";app.doc.body.appendChild(d);
+        for(const z of ["","130%","200%"]){raiz.style.fontSize=z;d.innerHTML=ids.map(id=>w.panelZona(id)).join("");await app.espera(30);
+          [...d.children].forEach(g=>{const r=g.getBoundingClientRect().right;g.querySelectorAll(".ginfo,.gfig,.gmap,.gmlab").forEach(x=>{const f=Math.round(x.getBoundingClientRect().right-r);
+            if(f>0)mal.push([z,g.dataset.ex,x.className,f]);});});}
+      }finally{d.remove();raiz.style.fontSize="";fr.style.width=an;}
+      expect(mal).toEqual([]);});
+    test.pintado("en una lista larga cada figura se pide al acercarse, no todas de golpe",async app=>{
+      const w=app.w,B=await w.bibCarga(),FIG=w.FIGS||{};w.FIGS={};const d=app.doc.createElement("div");
+      d.style.cssText="position:fixed;left:0;top:0;width:100px;height:300px;overflow:auto;z-index:99";
+      const l=B.filter(b=>!b.yaEs).slice(0,60).map(b=>b.s);
+      try{d.innerHTML=l.map(s=>'<div style="height:100px">'+w.figuraBib(s)+"</div>").join("");app.doc.body.appendChild(d);
+        await app.hasta(()=>d.querySelectorAll(".figmov").length>=3,8000,"las primeras figuras");await app.espera(300);
+        expect(d.querySelectorAll(".fighueco").length).toBeGreaterThan(40);
+        const ult=d.lastElementChild;d.scrollTop=d.scrollHeight;await app.hasta(()=>ult.querySelector(".figmov"),8000,"la última figura al llegar a ella");}
+      finally{d.remove();Object.assign(FIG,w.FIGS);w.FIGS=FIG;}});
+  });
+})();

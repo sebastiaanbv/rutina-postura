@@ -31,18 +31,21 @@ SOFTWARE.
 
 ILUSTRACIONES DE LOS EJERCICIOS
 
-Las figuras que animan los ejercicios (figuras.js, 201 fotogramas) NO son obra
-propia y NO estan cubiertas por la licencia MIT de arriba. Son de:
+Las figuras que animan los ejercicios (la carpeta figs/, 302 archivos) NO son
+obra propia y NO estan cubiertas por la licencia MIT de arriba. Son de:
 
   workout-guide -- Bryl Lim -- https://github.com/bryllim/workout-guide
   derivadas de Everkinetic (Greg Priday)
   Licencia: CC BY-SA 4.0 -- https://creativecommons.org/licenses/by-sa/4.0/
 
 CC BY-SA obliga a dos cosas y las dos se cumplen: el credito aparece en la
-pantalla de Ajustes de la app, y cualquier obra derivada de ESAS ilustraciones
---no del codigo-- tiene que compartirse bajo la misma licencia. Las unicas
-modificaciones hechas sobre ellas son tecnicas: extraer la ruta del SVG y
-redondear las coordenadas a entero para que pesen menos.
+pantalla de Ajustes de la app, y las obras derivadas de ESAS ilustraciones --no
+del codigo-- se comparten bajo la misma licencia: los archivos de figs/ son
+CC BY-SA 4.0. Los cambios hechos sobre ellas los hace tools/figuras.py y son
+tecnicos: extraer la ruta del SVG, redondear las coordenadas a entero para que
+pesen menos, quitar motas del calcado, dejar fuera los fotogramas que no encajan
+con los demas (y tres dibujos que eran de otro ejercicio), recortar el aire y
+emparejar el grosor del trazo.
 
 ---
 

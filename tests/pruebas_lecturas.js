@@ -429,7 +429,8 @@
       const K="gym_empuje",EX=app.ev("EX");limpio(app,F.vacio);agregar(app,K);busca(app,K,"cuadriceps");chip(app,"Máquina").click();
       const lista=app.$("#swapBody").innerHTML,antes=app.foto(),id="hack_squat";ver(app,id);const b=app.$("#planBody");
       expect(app.foto()).toEqual(antes);expect(app.texto("#planTitle")).toBe(EX[id].name);
-      expect(!!b.querySelector(".gdiag .gmap svg")).toBe(true);expect(txt(b.querySelector(".coachtip"))).toBe(EX[id].coach);
+      /* el mapa chico va junto a la figura, que llega un poco despues (HU-85) */
+      await app.w.figuraLista(app.w.figuraDe(id));expect(!!b.querySelector(".gdiag .gmap svg")).toBe(true);expect(txt(b.querySelector(".coachtip"))).toBe(EX[id].coach);
       expect(Array.from(b.querySelectorAll(".glist li")).map(txt)).toEqual(EX[id].steps);
       expect(b.querySelector(".ytlink").getAttribute("href")).toBe(app.w.watch(app.w.vidInfo(id)));
       expect(txt(b)).toContain("Está en: Pierna");expect(txt(b)).not.toMatch(/undefined|NaN|null/);

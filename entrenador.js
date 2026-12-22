@@ -283,17 +283,19 @@ function entHalla(t,ok){return Object.keys(EX).filter(id=>entHay(id)&&(!ok||ok(i
     return {id:id,v:t?entPuntos(t,[[entNom(id),3],[id,2],[(z.p||[]).map(m=>ZNAME[m]||m).join(" "),1.5],[(EQ[z.eq]||["",""])[1],1]]):1};})
   .filter(x=>x.v>=1).sort((a,b)=>b.v-a.v).map(x=>x.id);}
 const entDonde=id=>Object.keys(ROUTINES).filter(k=>effList(k,SIEMPRE).indexOf(id)>=0);
-async function entBuscar(o){const mus=o.musculo,l=entHalla(o.texto||"",id=>(!mus||((ZONAS[id]||{}).p||[]).concat((ZONAS[id]||{}).s||[]).indexOf(mus)>=0)&&(!o.aparato||(ZONAS[id]||{}).eq===(o.aparato==="ninguno"?"":o.aparato))),
-    no=noHaces(),L=loadLogs();
-  /* HU-85: la biblioteca, si ya esta en la app */
-  let B=[];try{B=(typeof bibCarga==="function"?await bibCarga():window.BIB)||window.BIB||[];}catch(e){}
-  const ya={};Object.keys(EX).forEach(id=>{if(EX[id].fig)ya[EX[id].fig]=1;});
-  const vale=x=>x&&!x.yaEs&&!ya[x.s]&&(!mus||[].concat(x.p||[],x.s2||[]).indexOf(mus)>=0)&&(!o.aparato||([].concat(x.eq||[])[0]||"ninguno")===o.aparato),
-    bib=(o.texto&&typeof buscaBib==="function"?buscaBib(o.texto):o.texto?B.map(x=>({x:x,v:entPuntos(o.texto,[[x.n,3],[[].concat(x.al||[]).join(" "),2.5],[x.s.replace(/-/g," "),2]])})).filter(y=>y.v>=1).sort((a,b)=>b.v-a.v).map(y=>y.x):B).filter(vale).slice(0,10);
+async function entBuscar(o){const mus=o.musculo,ap=o.aparato,Z=id=>ZONAS[id]||{},
+    casa=(z,q)=>(!mus||[].concat(z.p||[],z.s||[]).indexOf(mus)>=0)&&(!ap||(q||"ninguno")===ap),no=noHaces(),L=loadLogs();
+  let B=[];try{B=await bibCarga();}catch(e){}
+  /* de la biblioteca (HU-85), los que la app no trae ya: si es uno de los suyos
+     (yaEs) o uno propio con ese dibujo, vale ese id. Lo que pide algo raro (mat), solo
+     si lo nombra */
+  const ya={};Object.keys(EX).forEach(id=>{if(EX[id].fig&&!EX[id].del)ya[EX[id].fig]=id;});
+  const h=(o.texto&&B.length?buscaBib(o.texto):B).filter(x=>casa({p:x.p,s:x.s2},x.eq)&&(o.texto||!x.mat)),suyo=x=>EX[x.yaEs]?x.yaEs:ya[x.s],
+    l=[...new Set(entHalla(o.texto||"",id=>casa(Z(id),Z(id).eq)).concat(o.texto?h.slice(0,12).map(suyo).filter(Boolean):[]))].slice(0,14),bib=h.filter(x=>!suyo(x)).slice(0,10);
   if(!l.length&&!bib.length)return "No hay ninguno que se parezca. Prueba con otra palabra o solo con el músculo.";
-  return "En la app (id | nombre | músculo | aparato | cómo se anota | en qué rutinas | última vez):\n"+(l.slice(0,14).map(id=>{const u=(L[id]||[]).slice(-1)[0];
+  return "En la app (id | nombre | músculo | aparato | cómo se anota | en qué rutinas | última vez):\n"+(l.map(id=>{const u=(L[id]||[]).slice(-1)[0];
       return entFila(id)+" | "+(entDonde(id).join(", ")||"ninguna")+" | "+(u?u.date:"nunca")+(no[id]?" | NO LO HACE":"");}).join("\n")||"ninguno")
-    +(bib.length?"\nEn la biblioteca, sin agregar todavía (clave | nombre | músculo | aparato):\n"+bib.map(x=>[x.s,x.n,[].concat(x.p||[]).join(" y "),[].concat(x.eq||[]).join(" y ")||"sin aparato"].join(" | ")).join("\n"):"");}
+    +(bib.length?"\nEn la biblioteca, sin agregar todavía (clave | nombre | músculo | aparato):\n"+bib.map(x=>[x.s,x.n,x.p.map(m=>ZNAME[m]||m).join(" y "),(x.eq&&EQ[x.eq]?EQ[x.eq][1].toLowerCase():x.mat?"":"sin aparato")+(x.mat?(x.eq?" y ":"")+x.mat:"")].join(" | ")).join("\n"):"");}
 function entVerEjercicio(o){const id=o.ejercicio_id;if(!entHay(id))return {e:entFalta(id)};
   const e=EX[id],z=ZONAS[id]||{},ks=entDonde(id),k=ks[0],n=loadNotes()[id],p=(loadPain()[id]||[]).filter(d=>d>=dOffset(28)),
     alt=k?candidatosCambio(k,origenDe(k,id,SIEMPRE)||id):[],m=l=>(l||[]).map(x=>ZNAME[x]||x).join(", ");

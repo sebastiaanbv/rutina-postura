@@ -994,11 +994,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gdiag .gmlab{font-size:var(--t-2xs);font-weight:var(--w-med);color:var(--mut);
     line-height:1;white-space:nowrap}
 
-  /* Los 21 sin ilustracion: el mapa ES la figura, sale a dos vistas y se queda
+  /* Los que no tienen ilustracion: el mapa ES la figura, sale a dos vistas y se queda
      el hueco entero. No se le añade ademas un mapa chico, porque eso si seria
      decir dos veces lo mismo. De paso ganan tamaño: los de cuerpo pasan de
      147x144 a 160x157, y los 12 de busto de 112x144 a 131x168. */
   .gdiag.solomapa .gfig{max-width:52%}
+  /* HU-85: el dibujo viene de camino. El panel ya ocupa su sitio, pero su
+     contenido sale de una vez: el texto va al lado o encima segun la figura, y
+     pintarlo antes lo haria saltar */
+  .gdiag.espera>*{visibility:hidden}
 
   /* Los apaisados (caja mas ancha que alta: tumbados, cuadrupedia, prensa).
      Con el texto al lado, bird-dog se quedaba en 78 px de alto; con el texto
@@ -1008,7 +1012,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      .ginfo pasa a rejilla para que "Tambien:" ocupe la fila entera y no se
      parta contra el aparato: asi la fila de texto mide 39 px SIEMPRE y la de
      la figura no depende de cuantas secundarias tenga el ejercicio. */
-  .gdiag.gancha{display:grid;grid-template-columns:minmax(0,1fr) 48px;
+  .gdiag.gancha{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,auto);
     grid-template-rows:auto minmax(0,1fr);column-gap:var(--s3);row-gap:var(--s2);
     align-items:center}
   .gdiag.gancha .ginfo{grid-column:1/-1;grid-row:1;display:grid;
@@ -1029,25 +1033,27 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     .gdiag .gfig{max-width:38%}
     .gdiag .gmap{flex:0 0 40px}
     .gdiag .gmap svg{height:84px}
-    .gdiag.gancha{grid-template-columns:minmax(0,1fr) 40px}
+    .gdiag.gancha{grid-template-columns:minmax(0,1fr) minmax(40px,auto)}
   }
 
   /* ============ la figura en movimiento ============
-     Tres fotogramas apilados y CORTE SECO entre ellos, nunca un fundido: el
-     fundido es lo que hundio el sistema viejo, porque a mitad de ciclo se veian
-     dos cuerpos fantasma a la vez. steps(1,end) no mezcla dos jamas.
-     Es CSS puro, sin temporizador en JS, como pide el 7. */
-  /* El trazo va del color del FONDO y su ancho lo pone cada <path> por atributo:
-     adelgaza el fotograma que viene dibujado mas gordo. El COLOR tiene que ir por
-     CSS -- var() no se resuelve dentro de un atributo de presentacion. */
+     De uno a tres fotogramas apilados y CORTE SECO entre ellos, nunca un
+     fundido: el fundido es lo que hundio el sistema viejo, porque a mitad de
+     ciclo se veian dos cuerpos fantasma a la vez. steps(1,end) no mezcla dos
+     jamas. Es CSS puro, sin temporizador en JS, como pide el 7. */
+  /* Cada dibujo trae su trazo con un grosor: lo empareja un borde cuyo ancho
+     pone cada <path> por atributo, del color del FONDO en el que viene gordo (lo
+     adelgaza) y del de la tinta en el que viene fino (.mas). El COLOR tiene que
+     ir por CSS -- var() no se resuelve dentro de un atributo de presentacion. */
   .figmov path{fill:var(--diagram-ink);stroke:var(--diagram-bg);
     stroke-linejoin:round;opacity:0}
-  /* el fotograma del medio es la postura de referencia: es lo que se ve en los
-     sostenes, y lo que queda si el sistema pide menos movimiento -- la regla
-     global de prefers-reduced-motion corta la animacion y el estilo base
-     reaparece, asi que la figura se queda en una postura legible en vez de
-     desaparecer. Ese era justo el fallo del fundido viejo. */
-  .figmov path:nth-child(2){opacity:1}
+  .figmov .mas{stroke:var(--diagram-ink)}
+  /* .q, la postura quieta: es lo que se ve en los sostenes y en la lista, y lo
+     que queda si el sistema pide menos movimiento -- la regla global de
+     prefers-reduced-motion corta la animacion y el estilo base reaparece, asi
+     que la figura se queda en una postura legible en vez de desaparecer. Ese
+     era justo el fallo del fundido viejo. */
+  .figmov .q{opacity:1}
   .figmov.corre path{animation-duration:var(--fdur,2.4s);
     animation-timing-function:steps(1,end);animation-iteration-count:infinite}
   .figmov.corre path:nth-child(1){animation-name:fgA}
@@ -1057,17 +1063,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   @keyframes fgA{0%{opacity:1}25%{opacity:0}100%{opacity:0}}
   @keyframes fgB{0%{opacity:0}25%{opacity:1}50%{opacity:0}75%{opacity:1}100%{opacity:1}}
   @keyframes fgC{0%{opacity:0}50%{opacity:1}75%{opacity:0}100%{opacity:0}}
-  /* Once ejercicios traen el fotograma del medio tan cargado de tinta que
-     adelgazarlo se comeria el dibujo. Esos se animan con DOS: el primero y el
-     ultimo, que son las dos posturas de la repeticion. Aqui el fotograma de
-     reposo pasa a ser el primero. */
-  .figmov.dos path:nth-child(1){opacity:1}
-  .figmov.dos path:nth-child(2){opacity:0}
-  .figmov.dos.corre path:nth-child(2){animation:none}
+  /* los que vienen con DOS: las dos posturas de la repeticion (tools/figuras.py
+     dice por que no usan la tercera) */
   .figmov.dos.corre path:nth-child(1){animation-name:fgD}
-  .figmov.dos.corre path:nth-child(3){animation-name:fgE}
+  .figmov.dos.corre path:nth-child(2){animation-name:fgE}
   @keyframes fgD{0%{opacity:1}50%{opacity:0}100%{opacity:0}}
   @keyframes fgE{0%{opacity:0}50%{opacity:1}100%{opacity:1}}
+  /* HU-85: el sitio de un dibujo que viene de camino */
+  .fighueco{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
   /* --- micro-interaccion (v25) --- */
   /* el boton se convierte en visto antes de que entre el descanso, y en esos
      300 ms un segundo toque no lo atraviesa (v36: duplicaba la serie) */
@@ -2159,22 +2162,25 @@ const EQ={mancuerna:["dumbbell","Mancuerna"],barra:["barbell","Barra"],
  pullbar:["pullbar","Barra fija"],banco:["bench","Banco"],silla:["bench","Silla"],
  wall:["wall","Pared"]};
 
-/* Que ilustracion le toca a cada ejercicio. 69 de los 91; los otros 22 --los 12
-   de cuello y cara, y diez drills propios de esta rutina-- no existen en ningun
-   catalogo, y ahi el panel cae al mapa corporal.
+/* Que ilustracion le toca a cada ejercicio: figs/<slug>.js. Los que no estan --los
+   de cuello y cara, y drills propios de esta rutina-- no existen en ningun
+   catalogo, y ahi el panel cae al mapa corporal. Tampoco cruce_poleas, porque el
+   unico dibujo va de arriba abajo, ni pec_deck_inverso, porque el suyo tiene la
+   espalda en el respaldo y es el de pecho, ni balanceo_pierna_lateral, porque el
+   que hay va adelante y atras: enseñarian otra cosa.
    Dos comparten dibujo a proposito, y es honesto: sentadilla_silla es una
-   sentadilla al aire, y balanceo frontal y lateral son el mismo swing. */
+   sentadilla al aire, y remo_banda se hace sentado, como el de polea. */
 const FIGSLUG={abduccion_banda:"banded-standing-hip-abduction",abductores_maquina:"hip-abduction-machine",
 aductores_maquina:"hip-adduction-machine",aperturas_db:"dumbbell-fly",
-balanceo_pierna_frontal:"leg-swings-stretch",balanceo_pierna_lateral:"leg-swings-stretch",
+balanceo_pierna_frontal:"leg-swings-stretch",
 banda_pull_apart:"band-pull-apart",bird_dog:"bird-dog",bisagra_cadera_pie:"good-morning",
-caminadora:"treadmill-incline-walk",caminata_granjero:"farmer-carry",
-circulos_brazos:"arm-circles",colgado_escapular:"scapular-pull-up",cruce_poleas:"cable-fly",
-curl_barra:"bicep-curl",curl_biceps_db:"incline-dumbbell-curl",
+caminadora:"walking",caminata_granjero:"farmer-carry",
+circulos_brazos:"arm-circles",colgado_escapular:"scapular-pull-up",
+curl_barra:"ez-bar-curl",curl_biceps_db:"incline-dumbbell-curl",
 curl_concentrado:"concentration-curl",curl_femoral:"lying-leg-curl",
 curl_femoral_sentado:"seated-leg-curl",curl_martillo_cruzado:"hammer-curl",
 curl_predicador:"preacher-curl",dead_bug:"dead-bug",
-elevacion_pantorrilla:"seated-calf-raise",elevacion_talones_pie:"standing-calf-raise",
+elevacion_pantorrilla:"standing-calf-raise",elevacion_talones_pie:"calf-raise",
 elevaciones_laterales:"lateral-raise",encogimientos_db:"dumbbell-shrug",
 extension_cuadriceps:"leg-extension",
 extension_triceps_db:"dumbbell-overhead-tricep-extension",
@@ -2185,12 +2191,12 @@ flexor_cadera:"kneeling-hip-flexor-stretch",fondos_banco:"bench-dip",fondos_para
 gato_camello:"cat-cow-stretch",glute_bridge:"glute-bridge",hack_squat:"hack-squat",
 hip_thrust_db:"dumbbell-hip-thrust",hiperextension_banco:"back-extension",
 jalon_pecho:"lat-pulldown",marcha_sitio:"high-knees",maquina_gluteo:"smith-machine-hip-thrust",
-pallof_banda:"banded-pallof-press",pec_deck:"pec-deck",pec_deck_inverso:"reverse-pec-deck",
+pallof_banda:"banded-pallof-press",pec_deck:"pec-deck",
 pec_puerta:"doorway-chest-stretch",peso_muerto_rumano_db:"dumbbell-romanian-deadlift",
 prensa_inclinada:"leg-press",press_banca_db:"dumbbell-bench-press",
 press_frances:"skull-crusher",press_hombro_db:"seated-dumbbell-press",
 puente_gluteo_banda:"banded-glute-bridge",pullover_polea:"straight-arm-pulldown",
-remo_banda:"banded-row",remo_db:"one-arm-dumbbell-row",
+remo_banda:"seated-row",remo_db:"one-arm-dumbbell-row",
 remo_inclinado:"dumbbell-bent-over-row",remo_invertido:"inverted-row",
 remo_maquina:"machine-row",remo_polea:"seated-row",reverse_fly:"rear-delt-fly",
 sentadilla_aire:"bodyweight-squat",sentadilla_bulgara:"bulgarian-split-squat",
@@ -2208,11 +2214,11 @@ abduccion_banda:{name:"Abducción de cadera con banda",tag:"carga",type:"reps_si
 abductores_maquina:{name:"Abductores en máquina",tag:"carga",type:"reps",sets:3,reps:15,rest:45,load:true,unit:"kg",coach:"Torso algo al frente para sentir más el glúteo medio.",
   steps:["Siéntate con la espalda recta y posiciona las almohadillas externas contra los muslos con las piernas juntas.","Abre las piernas empujando hacia los lados contra las almohadillas con control total.","Cierra las piernas lentamente volviendo a la posición inicial, mantén la tensión todo el movimiento."]},
 aductores_maquina:{name:"Aductores en máquina",tag:"carga",type:"reps",sets:3,reps:15,rest:45,load:true,unit:"kg",coach:"Cierra con control y abre despacio hasta sentir el estiramiento.",
-  steps:["Siéntate en la máquina y posiciona las almohadillas internas en el exterior de los muslos con las piernas abiertas.","Presiona las almohadillas juntas usando los músculos internos del muslo, mantén 1 segundo en la contracción máxima.","Abre lentamente las piernas para regresar al inicio, manteniendo tensión constante."]},
+  steps:["Siéntate en la máquina y posiciona las almohadillas por dentro de los muslos, cerca de las rodillas, con las piernas abiertas.","Presiona las almohadillas juntas usando los músculos internos del muslo, mantén 1 segundo en la contracción máxima.","Abre lentamente las piernas para regresar al inicio, manteniendo tensión constante."]},
 apertura_toracica_rack:{name:"Apertura torácica en rack",tag:"calent",type:"reps",sets:1,reps:8,rest:15,coach:"Aguanta unos cinco segundos en cada repetición.",
   steps:["Manos en la barra del rack, a la altura de la cadera.","Camina atrás hasta estirar los brazos por completo.","Hunde el pecho hacia el suelo sin arquear la lumbar."]},
 aperturas_db:{name:"Aperturas con mancuernas",tag:"carga",type:"reps",sets:4,reps:12,rest:90,load:true,unit:"kg",coach:"Aislamiento de pecho. Carga ligera, estiramiento controlado, tensión constante para estrés metabólico.",
-  steps:["Acuéstate en el banco con brazos extendidos arriba del pecho","Baja los mancuernas en un arco amplio manteniendo los brazos semiflexionados","Siente el estiramiento en el pecho y regresa al punto de inicio"]},
+  steps:["Acuéstate en el banco con brazos extendidos arriba del pecho","Baja las mancuernas en un arco amplio manteniendo los brazos semiflexionados","Siente el estiramiento en el pecho y regresa al punto de inicio"]},
 balanceo_pierna_frontal:{name:"Balanceo de pierna al frente",tag:"calent",type:"reps_side",sets:1,reps:12,rest:10,coach:"Sustituye al estiramiento de psoas del suelo, y de pie.",
   steps:["Sujétate del rack con una mano, apoyo en una pierna.","Balancea la otra pierna adelante y atrás, relajada.","Aumenta el rango poco a poco; el tronco quieto."]},
 balanceo_pierna_lateral:{name:"Balanceo de pierna lateral",tag:"calent",type:"reps_side",sets:1,reps:12,rest:10,coach:"Abre la cadera en el plano que la sentadilla va a usar.",
@@ -2242,7 +2248,7 @@ cuello_flexion_supina:{name:"Flexión cervical tumbado",tag:"diario",type:"reps"
 cuello_lateral_manual:{name:"Inclinación lateral de cuello con resistencia",tag:"diario",type:"reps_side",sets:2,reps:8,rest:15,load:false,unit:"kg",coach:"8 por lado. Da anchura al cuello visto de frente. Descanso corto porque cada lado descansa mientras trabaja el otro.",
   steps:["Sentado erguido, apoya la palma sobre la sien y la oreja del lado que vas a trabajar.","Lleva la oreja hacia el hombro empujando contra la mano, que cede despacio (3 s de bajada).","Regresa al centro resistiendo otros 3 s. Hombro abajo y cara al frente, sin girar. Cambia de lado."]},
 curl_barra:{name:"Curl con barra de pie",tag:"carga",type:"reps",sets:3,reps:10,rest:60,load:true,unit:"kg",coach:"Codos quietos al costado, baja en 3 s y sin balanceo.",
-  steps:["De pie con pies al ancho de hombros, barra en manos pronadas","Flexiona codos hacia el pecho manteniendo espalda recta","Baja controlado hasta extensión completa con tensión"]},
+  steps:["De pie con pies al ancho de hombros, toma la barra con las palmas hacia adelante","Flexiona codos hacia el pecho manteniendo espalda recta","Baja controlado hasta extensión completa con tensión"]},
 curl_biceps_db:{name:"Curl de bíceps con mancuernas",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"En banco inclinado para estirar el bíceps abajo; gira un poco la muñeca al subir.",
   steps:["Recuéstate en el banco inclinado con los brazos colgando.","Flexiona los codos subiendo las mancuernas hasta el hombro.","Baja controlando hasta estirar del todo el brazo."]},
 curl_concentrado:{name:"Curl concentrado",tag:"carga",type:"reps_side",sets:2,reps:12,rest:60,load:true,unit:"kg",coach:"12 por brazo, codo apoyado en el muslo y sin balanceo.",
@@ -2255,7 +2261,7 @@ curl_femoral:{name:"Curl femoral acostado",tag:"carga",type:"reps",sets:3,reps:1
 curl_femoral_sentado:{name:"Curl femoral sentado",tag:"carga",type:"reps",sets:4,reps:12,rest:90,load:true,unit:"kg",coach:"Pega la espalda baja al respaldo y no dejes que la cadera se levante al empujar.",
   steps:["Siéntate con la espalda apoyada, el rodillo sobre la parte baja de los muslos y las pantorrillas encima de la almohadilla.","Lleva los talones hacia abajo y atrás hasta flexionar las rodillas por completo.","Regresa lento hasta estirar las piernas casi del todo, resistiendo el peso."]},
 curl_martillo_cruzado:{name:"Curl martillo cruzado",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"12 por brazo, cruzando hacia el hombro contrario. Da grosor al brazo.",
-  steps:["De pie con mancernas en agarre neutro a los costados","Levanta mancerna derecha cruzando hacia hombro izquierdo","Alterna lados con movimiento controlado y pausa en contracción"]},
+  steps:["De pie con mancuernas en agarre neutro a los costados","Sube la derecha cruzando hacia el hombro izquierdo","Alterna lados con movimiento controlado y pausa en contracción"]},
 curl_predicador:{name:"Curl predicador con barra",tag:"carga",type:"reps",sets:3,reps:10,rest:60,load:true,unit:"kg",coach:"Estira casi del todo abajo y controla 2 s la bajada.",
   steps:["Siéntate en banco predicador con antebrazos apoyados en el pad","Flexiona codos llevando barra hacia barbilla","Baja con control manteniendo contacto constante con el pad"]},
 dead_bug:{name:"Dead bug",tag:"diario",type:"reps",sets:1,reps:10,rest:20,
@@ -2317,11 +2323,11 @@ hiperextension_banco:{name:"Hiperextensión en banco romano",tag:"carga",type:"r
 isometricos_cervicales:{name:"Isométricos cervicales",tag:"diario",type:"hold",sets:3,reps:8,holdSec:8,rest:15,
   steps:["Palma en la frente: empuja la cabeza contra la mano sin que se mueva.","Repite con la mano en cada lado de la cabeza.","Termina con la mano en la nuca. Fuerza suave-media, respira."]},
 jalon_pecho:{name:"Jalón al pecho",tag:"carga",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Primer pesado: baja los omóplatos y lleva la barra al pecho alto, subida controlada. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
-  steps:["Siéntate con la espalda recta en la máquina, agarra la barra con los brazos extendidos.","Jala la barra hacia tu pecho, contrayendo los músculos de la espalda.","Controla el descenso y regresa a la posición inicial sin bloquear los codos."]},
+  steps:["Siéntate con la espalda recta en la máquina, agarra la barra con los brazos extendidos.","Jala la barra hacia tu pecho, contrayendo los músculos de la espalda.","Deja subir la barra despacio hasta estirar los brazos, sin levantarte del asiento."]},
 mandibula_platisma:{name:"Tensión de platisma y mandíbula",tag:"diario",type:"reps",sets:2,reps:8,rest:15,load:false,unit:"kg",coach:"8 contracciones de 5–8 s. Cierra la rutina. Efecto estético modesto (ver notas).",
   steps:["Sentado erguido, mirada al frente, hombros bajos y relajados.","Baja las comisuras de los labios enseñando los dientes de abajo hasta marcar los cordones del cuello (platisma).","Sostén la tensión 5–8 s y relaja del todo. No subas los hombros ni eches la cabeza hacia atrás."]},
 maquina_gluteo:{name:"Empuje de cadera en máquina",tag:"carga",type:"reps",sets:3,reps:10,rest:90,load:true,unit:"kg",coach:"Empuja con el talón y bloquea la cadera 1 s arriba sin arquear la lumbar.",
-  steps:["Siéntate con la espalda contra el respaldo y ajusta el asiento a la altura de la cadera.","Coloca los pies sobre la plataforma, luego empuja hacia adelante controlando el movimiento.","Regresa lentamente a la posición inicial sin relajar completamente los glúteos."]},
+  steps:["Apoya la espalda alta en el respaldo y pon la barra o la almohadilla de la máquina sobre la cadera, con los pies al ancho de la cadera.","Empuja con los talones y sube la cadera hasta alinear tronco y muslos.","Baja despacio, sin relajar del todo los glúteos."]},
 marcha_sitio:{name:"Marcha en el sitio",tag:"calent",type:"cardio",sets:1,holdSec:120,rest:0,coach:"Ritmo fácil: tienes que poder hablar sin cortar frases.",
   steps:["De pie, marcha levantando las rodillas a media altura.","Acompaña el movimiento con los brazos, hombros sueltos.","Dos minutos suaves: buscas entrar en calor, no cansarte."]},
 mewing_lengua:{name:"Postura de lengua (mewing)",tag:"diario",type:"hold",sets:1,holdSec:45,rest:0,load:false,unit:"kg",coach:"45 s de mantenimiento. Su valor real está en repetirlo durante el día, no en esta serie.",
@@ -2345,7 +2351,7 @@ piernas_pared:{name:"Piernas en la pared",tag:"diario",type:"hold",sets:1,holdSe
 prensa_inclinada:{name:"Prensa inclinada",tag:"carga",type:"reps",sets:3,reps:11,rest:120,load:true,unit:"kg",coach:"Rango completo sin despegar la lumbar; no bloquees la rodilla arriba.",
   steps:["Ajusta el asiento y apoya la espalda contra el respaldo","Baja las plataformas flexionando rodillas hasta formar ángulo de 90 grados","Empuja hacia arriba extendiendo piernas sin bloquear las rodillas"]},
 press_banca_db:{name:"Press de pecho con mancuernas",tag:"carga",type:"reps",sets:4,reps:8,rest:120,load:true,unit:"kg",coach:"Lo más pesado del día: baja en 2-3 s y deja 1-2 repeticiones en reserva. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
-  steps:["Acuéstate en el banco con los pies firmes en el piso","Baja los mancuernas controladamente hasta tocar el pecho","Empuja explosivamente hacia arriba hasta extender los brazos"]},
+  steps:["Acuéstate en el banco con los pies firmes en el piso","Baja las mancuernas controladamente hasta tocar el pecho","Empuja explosivamente hacia arriba hasta extender los brazos"]},
 press_frances:{name:"Press francés con barra Z",tag:"opcional",type:"reps",sets:3,reps:10,rest:75,load:true,unit:"kg",coach:"Baja la barra hacia la frente o un poco por detrás de la cabeza, nunca hacia el pecho.",
   steps:["Acuéstate en un banco plano con la barra Z sostenida y los brazos estirados sobre los hombros.","Flexiona los codos para bajar la barra hasta la frente, manteniendo los brazos apuntando al techo.","Estira los codos para volver al inicio, sin llevar la barra hacia adelante."]},
 press_hombro_db:{name:"Press de hombro con mancuernas",tag:"carga",type:"reps",sets:3,reps:10,rest:120,load:true,unit:"kg",coach:"Sentado con respaldo, sin arquear la lumbar al empujar.",
@@ -2370,9 +2376,9 @@ remo_inclinado:{name:"Remo inclinado con mancuernas",tag:"carga",type:"reps",set
 remo_invertido:{name:"Remo invertido",tag:"carga",type:"reps",sets:3,reps:12,rest:90,load:false,unit:"kg",coach:"Cuerpo recto como una tabla; cuanto más horizontal, más difícil.",
   steps:["Agárrate a la barra con el cuerpo recto","Tira llevando el pecho hacia la barra","Baja despacio sin hundir la cadera"]},
 remo_maquina:{name:"Remo sentado en máquina",tag:"carga",type:"reps",sets:5,reps:10,rest:120,load:true,unit:"kg",coach:"Pecho apoyado, tira con los codos y junta escápulas 1 s.",
-  steps:["Siéntate con la espalda apoyada en el respaldo, pecho contra el pad.","Hala las asas hacia ti, llevando los codos atrás de tu torso.","Mantén la contracción, luego extiende lentamente sin bloquear los brazos."]},
+  steps:["Siéntate con el pecho contra la almohadilla y toma las asas con los brazos estirados.","Hala las asas hacia ti, llevando los codos atrás de tu torso.","Mantén la contracción, luego extiende lentamente sin bloquear los brazos."]},
 remo_polea:{name:"Remo en polea baja",tag:"opcional",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Torso firme, no tires con la lumbar ni te eches atrás.",
-  steps:["Siéntate en el piso con las piernas extendidas, agarra el asa con brazos rectos.","Jala el asa hacia tu pecho, llevando los codos lo más atrás posible.","Controla la extensión y regresa al punto de partida manteniendo la tensión."]},
+  steps:["Siéntate con los pies en la plataforma y las rodillas algo dobladas, y toma el asa con los brazos rectos.","Jala el asa hacia tu pecho, llevando los codos lo más atrás posible.","Controla la extensión y regresa al punto de partida manteniendo la tensión."]},
 respiracion_diafragmatica:{name:"Respiración diafragmática",tag:"diario",type:"hold",sets:1,holdSec:120,rest:0,coach:"Cierra siempre así: entrenar deja el cuerpo acelerado y esto lo baja.",
   steps:["Túmbate en el tapete con las rodillas dobladas y una mano en la barriga.","Inhala por la nariz 4 s notando cómo sube la mano, no el pecho.","Exhala por la boca 6 s. Dos minutos sin forzar."]},
 reverse_fly:{name:"Reverse fly con mancuernas",tag:"carga",type:"reps",sets:2,reps:12,rest:75,coach:"Deltoides posterior: hombros más redondos y menos caídos hacia delante. Peso ligero, 1 s de apriete escapular.",
@@ -3743,6 +3749,8 @@ function mergeCustom(){const all=loadCustom();Object.keys(all).forEach(id=>{cons
   if(videoOK(c.video))EX[id].video=c.video;
   if(typeof c.startKg==="number"&&c.startKg>=0&&c.startKg<=CXKG)EX[id].startKg=c.startKg;
   if((ROUTINES[c.de]||{}).list)EX[id].de=c.de;
+  /* HU-85: el dibujo de la biblioteca que se le puso. Es el nombre de un archivo que se va a cargar */
+  if(/^[a-z][a-z0-9-]{0,60}$/.test(c.fig))EX[id].fig=c.fig;
   if(c.load&&c.bw===true)EX[id].bw=true;
   const otros=CXZONAS.filter(z=>z!==c.zona&&Array.isArray(c.zonasS)&&c.zonasS.indexOf(z)>=0),m={};
   ZONAS[id]={p:c.zona?[c.zona]:[],s:otros,eq:c.eq||""};
@@ -3900,6 +3908,8 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
   if(otros.length)c.zonasS=otros;
   if(kg)c.startKg=Math.round(kg*100)/100;
   const de=id?(loadCustom()[id]||{}).de:k;if(de)c.de=de;
+  /* HU-85: editarlo no le quita el dibujo, que el formulario no pregunta */
+  const fig=id&&(loadCustom()[id]||{}).fig;if(fig)c.fig=fig;
   if(c.load&&$("cx_bw").checked)c.bw=true;
   const all=loadCustom(),isNew=!id,foto=fotoClaves(["rp_custom","rp_extras"]);if(isNew)id="u_"+Date.now().toString(36);
   /* todo o nada: creado sin entrar en la rutina no se veria en ningun sitio */
@@ -4758,43 +4768,90 @@ function zonaTexto(id){
   var z=ZONAS[id]; return (z&&z.p&&z.p[0]) ? (ZNAME[z.p[0]]||"") : "";
 }
 
-/* La figura que SI se mueve: tres fotogramas de una ilustracion dibujada a
-   mano, en corte seco. El ritmo sale del `type` que cada ejercicio ya tiene:
-   un sosten no se mueve, y el cardio va mas rapido que una serie de fuerza.
-   Devuelve "" si el ejercicio no tiene ilustracion, y entonces manda el mapa. */
-function figuraAnim(id,parada){
-  var f=(window.FIGS||{})[FIGSLUG[id]]; if(!f) return "";
-  var t=(EX[id]||{}).type||"reps";
-  var quieta=parada||(t==="hold"||t==="hold_side"), dur=(t==="cardio")?1.5:2.4;
-  /* una sola caja para los tres fotogramas: recorta el aire del viewBox de 512
-     sin que la figura cambie de tamaño a mitad de ciclo */
-  var sl=FIGSLUG[id], c=(window.CAJAS||{})[sl]||[0,0,512,512];
-  /* cuanto adelgazar cada fotograma para que los tres pesen igual, y si este
-     ejercicio es de los que se animan con dos en vez de tres */
-  var gr=(window.GROSOR||{})[sl]||[0,0,0];
-  var dos=((window.DOSFOT||[]).indexOf(sl)>=0);
-  return '<svg class="figmov'+(dos?" dos":"")+(quieta?"":" corre")+'" style="--fdur:'+dur+'s"'+
-    ' viewBox="'+c.join(" ")+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
-    f.map(function(d,i){return '<path fill-rule="evenodd" stroke-width="'+(gr[i]||0)+'" d="'+d+'"/>';}).join("")+
+/* ==== [S-FIG] LAS FIGURAS, UNA A UNA (HU-85) =================================
+   figs/<slug>.js deja en FIGS[slug] {d:fotogramas, c:caja de recorte, g:grosor de
+   cada uno, q:cual se ve quieto}; los hace tools/figuras.py. Se pide la de lo que
+   se pinta, cuando se pinta: mientras llega queda su hueco (no el mapa, que
+   parpadearia), y si tarda FIG_MS o falla sale el mapa de musculos. sw.js guarda
+   cada una la primera vez. */
+const FIG_MS=3000,figPide={},figTarde={};
+/* el dibujo de un ejercicio: el del catalogo o el que se le puso a uno propio */
+function figuraDe(id){return FIGSLUG[id]||(EX[id]||{}).fig||null;}
+/* pide un dibujo y dice si llego. Un fallo se recuerda un rato: sin conexion,
+   cada pintado volveria a pedir lo mismo */
+function figuraLista(sl){
+  if(!sl||(window.FIGS||{})[sl])return Promise.resolve(!!sl);
+  return figPide[sl]||(figPide[sl]=new Promise(ok=>{
+    const s=document.createElement("script"),t=setTimeout(()=>{figTarde[sl]=true;figurasListas(sl);},FIG_MS),
+      fin=()=>{const si=!!(window.FIGS||{})[sl];clearTimeout(t);s.remove();
+        if(si){delete figPide[sl];delete figTarde[sl];}else{figTarde[sl]=true;setTimeout(()=>{delete figPide[sl];},FIG_MS);}
+        figurasListas(sl);ok(si);};
+    s.src="figs/"+sl+".js";s.onload=s.onerror=fin;document.head.appendChild(s);}));}
+/* lo que ya se ve y esperaba este dibujo. Solo el dibujo: repintar el paso
+   entero tiraria lo que se este escribiendo */
+function figurasListas(sl){
+  document.querySelectorAll('.fighueco[data-fig="'+sl+'"]').forEach(h=>{h.outerHTML=h.dataset.ex?figuraFila(h.dataset.ex,h.dataset.big==="1"):figuraBib(sl);});
+  document.querySelectorAll('.gdiag[data-fig="'+sl+'"]').forEach(g=>{g.outerHTML=panelZona(g.dataset.ex);});
+}
+/* el SVG de un dibujo ya cargado, o "" (tambien el de los tres de la biblioteca
+   cuya ilustracion era de otro ejercicio y viene vacia) */
+function figuraSVG(sl,parada,dur){
+  const f=(window.FIGS||{})[sl],n=f?f.d.length:0;if(!n)return "";
+  return '<svg class="figmov'+(n===2?" dos":"")+(parada||n<2?"":" corre")+'" style="--fdur:'+(dur||2.4)+'s"'+
+    ' viewBox="'+f.c.join(" ")+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
+    f.d.map((d,i)=>'<path class="'+(i===f.q?"q":"")+(f.g[i]<0?" mas":"")+'" fill-rule="evenodd" stroke-width="'+Math.abs(f.g[i])+'" d="'+d+'"/>').join("")+
     '</svg>';
 }
+/* El ritmo sale del `type` que cada ejercicio ya tiene: un sosten no se mueve, y
+   el cardio va mas rapido que una serie de fuerza. "" si no tiene ilustracion, y
+   entonces manda el mapa, o si aun no ha llegado. */
+function figuraAnim(id,parada){
+  const t=(EX[id]||{}).type||"reps";
+  return figuraSVG(figuraDe(id),parada||t==="hold"||t==="hold_side",t==="cardio"?1.5:0);
+}
+/* la pide si falta; true si es de esperar que salga enseguida */
+function figuraViene(sl){if(!sl||(window.FIGS||{})[sl])return false;figuraLista(sl);return !figTarde[sl];}
+function figHueco(sl,ex,big,dentro){return '<span class="fighueco" data-fig="'+sl+'"'+(ex?' data-ex="'+esc(ex)+'"':"")+(big?' data-big="1"':"")+'>'+dentro+'</span>';}
 
 /* La figura de la lista. Manda el muñeco haciendo el ejercicio; el mapa solo
-   sale en los 21 que no tienen ilustracion, que si no se quedarian en blanco.
+   sale en los que no tienen ilustracion, que si no se quedarian en blanco.
    Solo se anima la fila "siguiente", que es la unica que destaca en toda la
    pantalla: en las demas la figura va quieta. No es tacañeria de rendimiento
    --se midio y aguantaba-- sino que catorce muñecos moviendose a la vez en una
    lista es justo el ruido que la app lleva evitando desde v26. */
 function figuraFila(id,esSiguiente){
-  return figuraAnim(id,!esSiguiente) || zonaSVG(id,esSiguiente?"fila":"mini");
+  const fig=figuraAnim(id,!esSiguiente);if(fig)return fig;
+  const sl=figuraDe(id),viene=figuraViene(sl),mapa=viene?"":zonaSVG(id,esSiguiente?"fila":"mini");
+  return viene||figTarde[sl]?figHueco(sl,id,esSiguiente,mapa):mapa;
 }
-
-/* HU-60: al llegar figuras.js, lo que ya se veia con el mapa pasa a su figura.
-   Solo el dibujo: repintar el paso entero tiraria lo que se este escribiendo */
-function figurasListas(){
-  document.querySelectorAll("#routine .ex .diag").forEach(d=>{d.innerHTML=figuraFila(d.closest(".ex").dataset.ex,d.classList.contains("big"));});
-  document.querySelectorAll(".gdiag").forEach(g=>{g.outerHTML=panelZona(g.dataset.ex);});
+/* Para listar la biblioteca (HU-88): el dibujo quieto de un slug, o su hueco. Son
+   302: cada uno se pide al acercarse a la pantalla, no al pintar la lista */
+let figOjo=null;
+function figuraBib(sl){
+  const fig=figuraSVG(sl,true);if(fig||(window.FIGS||{})[sl])return fig;
+  if(!figOjo)figOjo=new IntersectionObserver(l=>l.forEach(x=>{if(!x.isIntersecting)return;figOjo.unobserve(x.target);
+    figuraLista(x.target.dataset.fig);}),{rootMargin:"200px"});
+  requestAnimationFrame(()=>document.querySelectorAll('.fighueco[data-fig="'+sl+'"]:not([data-ex])').forEach(h=>figOjo.observe(h)));
+  return figHueco(sl,"",false,"");
 }
+/* La biblioteca entera (biblioteca.js: BIB, buscaBib y figuraPara) son 110 KB que
+   solo hacen falta para agregar un ejercicio: se piden la primera vez. Da la lista,
+   o vacia si no llego, y entonces la siguiente llamada lo vuelve a intentar */
+let bibPide=null;
+function bibCarga(){
+  return bibPide||(bibPide=new Promise(ok=>{const s=document.createElement("script");
+    s.onload=s.onerror=()=>{s.remove();if(!window.BIB)bibPide=null;ok(window.BIB||[]);};
+    s.src="biblioteca.js";document.head.appendChild(s);}));
+}
+/* Con la app ya en marcha, sw.js guarda las que harian falta sin conexion: las de
+   las rutinas de fabrica y las de los ejercicios propios. Solo baja las que no
+   tenga. Tambien al cambiar de sw.js: el de antes no entiende el mensaje */
+function figurasSinRed(){
+  const l=new Set();Object.values(ROUTINES).forEach(r=>(r.list||[]).concat(r.extras||[],...Object.values(r.swaps||{})).forEach(id=>l.add(figuraDe(id))));
+  Object.keys(EX).forEach(id=>{if(EX[id].custom&&!EX[id].del)l.add(figuraDe(id));});l.delete(null);
+  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({tipo:"figuras",lista:[...l]})).catch(()=>{});
+}
+/* ==== fin [S-FIG] ========================================================= */
 
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
@@ -4814,20 +4871,19 @@ function vistaTexto(id){
    por eso ninguno sustituye al otro.
    Dos excepciones, las dos decididas con datos que ya estan, sin medir nada en
    pantalla:
-   · solomapa: los 21 sin ilustracion. Ahi el mapa ES la figura y se queda el
-     hueco entero; ponerle ademas un mapa chico si seria repetirse.
+   · solomapa: los que no tienen ilustracion. Ahi el mapa ES la figura y se queda
+     el hueco entero; ponerle ademas un mapa chico si seria repetirse.
    · gancha: las cajas mas anchas que altas (tumbados, cuadrupedia, prensa).
      Con el texto al lado, bird-dog se quedaba en 78 px de alto; con el texto
-     arriba sube a 121. El ratio sale de CAJAS, que es el mismo recorte con el
-     que se dibuja la figura. */
+     arriba sube a 121. El ratio sale de la caja con la que se recorta. */
 function panelZona(id){
   var z=ZONAS[id]||{p:[],s:[]};
   var sec=(z.s||[]).map(function(k){return ZNAME[k]||k;}).join(" · ");
   var e=z.eq?EQ[z.eq]:null;
-  var fig=figuraAnim(id);
-  var c=fig?((window.CAJAS||{})[FIGSLUG[id]]||[0,0,512,512]):null;
-  var modo=fig?((c[2]/c[3]>=1)?" gancha":""):" solomapa";
-  return '<div class="gdiag'+modo+'" data-ex="'+esc(id)+'">'+
+  var sl=figuraDe(id),fig=figuraAnim(id),c=fig?FIGS[sl].c:null;
+  var viene=!fig&&figuraViene(sl);
+  var modo=fig?((c[2]/c[3]>=1)?" gancha":""):" solomapa"+(viene?" espera":"");
+  return '<div class="gdiag'+modo+'" data-ex="'+esc(id)+'"'+(viene||figTarde[sl]?' data-fig="'+sl+'"':'')+'>'+
     '<div class="ginfo">'+
       '<div class="gz1">'+esc(zonaTexto(id))+'</div>'+
       (sec?'<div class="gz2">También: '+esc(sec)+'</div>':'')+
@@ -8464,7 +8520,8 @@ document.querySelectorAll(".nav .tab").forEach(a=>a.onclick=()=>{const v=a.datas
 let deferred=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("install").style.display="flex";});
 $("installBtn").onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$("install").style.display="none";}};
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});
+  setTimeout(figurasSinRed,FIG_MS);navigator.serviceWorker.addEventListener("controllerchange",figurasSinRed);});}
 
 /* Dibujar a una persona haciendo el ejercicio se intentó tres veces --SVG a
    mano, redibujo paramétrico 2D y maniquí articulado en three.js-- y las tres
@@ -10082,10 +10139,8 @@ function renderProgress(quieto){
    localStorage si el telefono se queda sin espacio */
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
 mergeCustom();applyTheme(loadTheme());renderHome();
-/* HU-60: figuras.js son 2 MB que Inicio no usa. Antes iba delante de este script y
-   lo paraba; pedido aqui, tampoco compite por la red con la propia pagina */
+/* aparte y pedido aqui: Inicio pinta sin el, y no compite por la red con la propia pagina */
 (function(){const s=document.createElement("script");s.src="anatomia.js";document.body.appendChild(s);})();
-(function(){const s=document.createElement("script");s.src="figuras.js";s.onload=figurasListas;document.body.appendChild(s);})();
 (function(){var st=history.state;
   if(st&&st.v==="routine"&&st.k&&ROUTINES[st.k]){openRoutine(st.k,true);}
   else if(st&&st.v==="guided"&&st.k&&ROUTINES[st.k]){resumeGuided(st.k);}
