@@ -4104,7 +4104,7 @@ document.addEventListener("visibilitychange",paraRep);
    movimiento no hay confirmacion y, sin descanso detras, el ejercicio
    siguiente se pinta en el acto bajo el mismo dedo. Reloj monotono: con
    Date.now(), atrasar la hora del telefono dejaria el boton muerto. */
-const SERIE_MS=300,DOBLE_MS=700,QUIETO_MS=500;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=-Infinity;
+const SERIE_MS=300,DOBLE_MS=700,QUIETO_MS=530;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=-Infinity;
 /* y no solo "Registrar serie": sin confirmacion, el segundo toque caia en lo
    que se pinta debajo (Saltar descanso, Molestia, Nota fija), que marcaba
    dolor o saltaba el descanso. Tras pintar en el acto (pintadoT), ningun
@@ -4472,7 +4472,7 @@ function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())
   /* con todas sus series anotadas, se abre para corregir y no para añadir */
   llega=serieDe(stepi);
   /* y el segundo toque de un toque doble no cae en la serie recien pintada */
-  bajoElDedo();barraSorda(DOBLE_MS);show("guided");renderStep();}
+  bajoElDedo(DOBLE_MS);barraSorda(DOBLE_MS);show("guided");renderStep();}
 
 /* ---- HU-63: hoja de conflicto ----
    Tocar una fila, su play o su visto en otra rutina cerraba sola la que
@@ -4927,7 +4927,7 @@ function cierraSesion(k,from,rescate){const ya=weekStats().semanaOK,pend=rescate
 function doneScreen(o,k){const res=o.res,ya=o.ya,
     s=(res&&res.streak)||loadStreak(),w=weekStats(),sum=res&&res.summary,nom=ROUTINES[k].name,
     pend=o.pend<0?(sum&&sum.exDone<sum.exTotal):o.pend>0;
-  const pie=`<div class="donepie"><button class="gbtn go" onclick="exitToHome()">Volver al inicio</button></div>`;
+  const pie=`<div class="donepie"><button class="gbtn go" onclick="sordo();exitToHome()">Volver al inicio</button></div>`;
   /* sin nada guardado (pendientes tras "Terminar asi", o todo saltado)
      nunca sale "Completada": no se hizo nada */
   if(!sum){$("guided").innerHTML=`<div class="done"><h2>${esc(nom)}</h2>

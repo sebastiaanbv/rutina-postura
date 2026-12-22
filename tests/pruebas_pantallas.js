@@ -2016,8 +2016,8 @@
     /* espera hasta t ms desde t0, con el reloj de la app */
     const hastaMs=async(app,t0,t)=>{const f=t-(app.w.performance.now()-t0);if(f>0)await app.espera(f);};
     /* cuando vuelve a oir el boton tras uno doble a ms: 700 desde el que conto y
-       500 desde el que no, y un poco mas */
-    const callado=ms=>Math.max(700,ms+500)+30;
+       530 desde el que no, y un poco mas */
+    const callado=ms=>Math.max(700,ms+530)+30;
     [false,true].forEach(red=>{const como=red?"con reducir movimiento":"con la confirmación";
       test("un toque doble en el botón fijo, de 60 a 600 ms, no apunta dos series ni salta el descanso, "+como,async app=>{
         const mal=[];reducido(app,red);
@@ -2074,16 +2074,34 @@
         await app.espera(530);fijo(app).click();expect(seriesDe(app,PB)).toBe(1);}
       finally{deVuelta(app);}});
     test("quien sigue tocando no apunta nada hasta que para: tres toques seguidos, y dos justo al acabarse el descanso",async app=>{
-      try{for(const cada of [280,450]){abre(app);const i=app.ev("stepi");
+      try{for(const cada of [280,450,500]){abre(app);const i=app.ev("stepi");
           for(let j=0;j<4;j++){fijo(app).click();await app.espera(cada);}
           expect([cada,seriesDe(app,PB),app.ev("stepi"),!!app.$("#guided .ring.rest")]).toEqual([cada,1,i,true]);
-          await app.espera(520);for(let j=0;j<4;j++){fijo(app).click();await app.espera(cada);}
+          await app.espera(550);for(let j=0;j<4;j++){fijo(app).click();await app.espera(cada);}
           expect([cada,seriesDe(app,PB),app.ev("stepi")]).toEqual([cada,1,i+1]);}
         abre(app);app.w.renderRest(1);const i=app.ev("stepi");await app.hasta(()=>app.ev("stepi")===i+1,4000,"que acabe el descanso");
         await app.espera(60);fijo(app).click();await app.espera(280);fijo(app).click();await app.espera(280);fijo(app).click();
         expect(seriesDe(app,PB)).toBe(0);expect(app.ev("stepi")).toBe(i+1);
-        await app.espera(530);fijo(app).click();expect(seriesDe(app,PB)).toBe(1);}
+        await app.espera(550);fijo(app).click();expect(seriesDe(app,PB)).toBe(1);
+        /* y uno solo que llega tarde, a 400 ms, tampoco */
+        abre(app);app.w.renderRest(1);const j=app.ev("stepi");await app.hasta(()=>app.ev("stepi")===j+1,4000,"que acabe el descanso");
+        await app.espera(400);fijo(app).click();expect(seriesDe(app,PB)).toBe(0);expect(app.ev("stepi")).toBe(j+1);}
       finally{deVuelta(app);}});
+    test("un toque doble en «Continuar» no toca nada del guiado (anotaba «Molestia»), y en «Volver al inicio» no cambia de pestaña",async app=>{
+      const mal=[];
+      try{for(const ms of [60,310,450,600]){
+          abre(app);fijo(app).click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();
+          app.reiniciarMemoria();app.w.openRoutine(K);const dolor=JSON.stringify(app.leer("rp_pain"));
+          app.$("#routCta .btn").click();expect([app.activa(),app.ev("steps[stepi].id")]).toEqual(["guided",PB]);
+          await app.espera(ms);const m=app.$$("#guided .exnote").find(x=>/togglePain/.test(x.getAttribute("onclick")));expect(!!m).toBe(true);m.click();
+          if(JSON.stringify(app.leer("rp_pain"))!==dolor)mal.push("Continuar "+ms);}
+        for(const ms of [60,310,450,580]){
+          abre(app);app.w.effList(K).forEach(id=>app.w.markCheck(K,id,true));app.w.finish();await app.espera(720);
+          app.$("#guided .donepie .gbtn").click();await app.espera(ms);
+          app.$('#nav .tab[data-v="progress"]').click();
+          if(app.activa()!=="home")mal.push("Volver "+ms+": "+app.activa());await app.espera(620);}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
     test("un toque doble en la última serie no cierra el resumen ni contesta al aviso de pendientes",async app=>{
       const mal=[];
       try{for(const pend of [false,true])for(const ms of [310,350,480,600]){

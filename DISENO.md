@@ -670,11 +670,13 @@ empezaba entre 570 y 700 px, fuera de la pantalla, y bajaba con cada serie anota
 - **El toque doble** ya no puede confiar en que la pantalla siguiente tenga el botón en otro sitio.
   `barraT` dice hasta cuándo no oye el botón fijo, y solo él: la flecha o «Salir» responden igual que
   antes. 700 ms desde que se toca (también al entrar desde «Continuar» y al cerrar una hoja, que
-  tienen su botón en el mismo punto) y 500 desde que lo pinta el fin de una cuenta: quien iba a
+  tienen su botón en el mismo punto) y 530 desde que lo pinta el fin de una cuenta: quien iba a
   «Saltar descanso» justo cuando se acaba no apunta una serie. Cada toque que no cuenta alarga la
-  espera 500 ms, y vale también para los botones del aviso de pendientes y del resumen. Con 500 fijos,
+  espera 530 ms, y vale también para los botones del aviso de pendientes y del resumen. Con 500 fijos,
   la revisión apuntó series sin hacer con un doble a 550 ms, con un triple y tocando dos veces al
-  acabarse el descanso, y cerró el resumen con el doble en la última serie.
+  acabarse el descanso, y cerró el resumen con el doble en la última serie. Al entrar en el guiado no
+  oye nada en 700 ms (el doble en «Continuar» anotaba «Molestia»), y tras «Volver al inicio» tampoco
+  las pestañas en 600. Deuda, de antes: el doble lento en «Saltar ejercicio» aún puede anotarla.
 - **El aviso de Deshacer** no baja nunca hasta el botón fijo, ni sin hueco (`colocaLibre`), y el aviso
   sin botón va encima de la barra (`sobreBarra`). El precio: la barra quita 64 px donde buscar hueco, y hay
   más alturas del desplazamiento en las que el aviso tapa parte de un control mientras dura. Con DejaVu
