@@ -1308,7 +1308,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .iafila1 .n{font-weight:var(--w-bold);color:var(--mut);flex:0 0 auto}
   .iafila1{flex-wrap:wrap}
   .iafila1 .iaej{flex:1 1 7em;min-width:0;overflow-wrap:break-word}
-  .iafila1 .minibtn{flex:0 0 auto}
+  /* «Cambiar» y la × bajan juntas si el nombre no cabe a su lado */
+  .iafila1 .iaac{flex:0 0 auto;margin-left:auto;display:flex;align-items:center;gap:var(--s2)}
   .iafila1 .del{width:44px;height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
   .iafila2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:var(--t-sm)}
   .cxf .iafila2 input:not([type=checkbox]){width:7em;flex:0 0 auto;text-align:center}
@@ -5176,8 +5177,8 @@ function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,fuera=ef
     +`<input type="text" inputmode="numeric" value="${num(f.reps)}" aria-label="Repeticiones de la serie ${n}" oninput="iaCampo(${i},'reps',this.value)"><span>reps</span>`;
   return `<div class="iafila" data-i="${i}" data-id="${id}"><div class="iafila1"><span class="n">${n}</span>
       <b class="iaej">${esc(EX[id].name)}</b>
-      <button class="minibtn" onclick="iaElegirEj(${i})" aria-label="Cambiar el ejercicio de la serie ${n}">Cambiar</button>
-      <span class="del" onclick="iaQuitaFila(${i})" role="button" tabindex="0" aria-label="Quitar la serie ${n}">${ic("close","xs")}</span></div>
+      <span class="iaac"><button class="minibtn" onclick="iaElegirEj(${i})" aria-label="Cambiar el ejercicio de la serie ${n}">Cambiar</button>
+      <span class="del" onclick="iaQuitaFila(${i})" role="button" tabindex="0" aria-label="Quitar la serie ${n}">${ic("close","xs")}</span></span></div>
     ${fuera?`<div class="fh">No está en esta rutina: al guardar se agrega.</div>`:""}
     <div class="iafila2">${c}${f.rir!=null?`<span>podías ${f.rir>=3?"3 o más":f.rir+" más"}</span>`:""}</div></div>`;}
 function iaCampo(i,k,v){const f=iaD&&iaD.filas[i];if(!f)return;const t=String(v).trim().replace(",",".");
