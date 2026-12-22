@@ -4773,8 +4773,10 @@ function suggestLoad(id,k){const e=EX[id]||{},kk=k!=null?k:curRoutine,d=dose(kk,
   /* primera vez: con el salto declarado, el peso real que no pasa del de
      arranque, y nunca menos de una placa (startKg:0 sigue siendo sin peso).
      Con la lista de mancuernas, la mas pesada que no pasa del arranque, o la
-     mas ligera si ninguna cabe: nunca una que no hay */
-  const ini=d.startKg!=null?d.startKg:arranquePropio(id,kk),lst=availDB(id,kk);
+     mas ligera si ninguna cabe: nunca una que no hay. La variante mas dificil
+     (HU-40) no baja del peso que ya se movia en el que deja: seria un paso atras */
+  const har=(ROUTINES[kk]||{}).harder||{},deja=lastLog(Object.keys(har).find(x=>har[x]===id)),
+    ini=Math.max(d.startKg!=null?d.startKg:arranquePropio(id,kk),deja&&d.startKg!==0?Number((deja.sets[0]||{}).w)||0:0),lst=availDB(id,kk);
   if(!ll)return {w:loaded?(ini>0?(lst?(lst.filter(v=>v<=ini+1e-9).pop()||lst[0])
       :Math.max(incFor(id,kk),roundDownTo(id,ini,kk))):ini):0,reps:tgt,why:"Objetivo del programa: "+tgt+" repeticiones"};
   /* con historial solo llega aqui un ejercicio sin tipo de carga declarado
@@ -9354,7 +9356,7 @@ function queSumar(m){const salud=goalPref()==="salud",no=noHaces(),l=[],
 /* la media es de cuatro semanas con la de hoy a medias. Antes de culpar a las
    sesiones: si se empezo hace menos, o si las cuatro de antes, enteras, llegaban */
 function faltaPorque(o,logs){const l=Object.values(logs).reduce((a,x)=>a.concat((x||[]).map(r=>r.date)),[]).filter(d=>FECHA.test(d)).sort();
-  if(l[0]>weekStart(3))return "de que aún no hay cuatro semanas completas";
+  if(l[0]>weekStart(4))return "de que aún no hay cuatro semanas completas";
   return [1,2,3,4].reduce((s,n)=>s+(seriesSemana(n,logs)[o.key]||0),0)/4>=o.goal-1e-9?"de que esta semana va a medias":"de sesiones no hechas";}
 /* bajo «Tu punto debil»: si lo que falta es programa, semanas o sesiones. Sin plan, nada */
 function porQueDebil(o,logs){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return "";

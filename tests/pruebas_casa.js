@@ -53,6 +53,10 @@
       expect(paso(app)).toEqual([RIN,1]);expect(app.ev("curW")).toBe(2);
       await abre(app,llenas(A,FP,2,12),A,FP);boton(app,CAMBIA).click();
       expect(app.texto("#guided .coachtip")).toBe(EX[FX].coachCasa);expect(EX[FX].coachCasa).not.toMatch(/press|hack/);app.reiniciarMemoria();});
+    test("la variante más difícil no pide menos peso del que ya se movía",async app=>{
+      const SS="sentadilla_silla",GO="sentadilla_goblet",va=(w,prefs)=>{app.reiniciarMemoria();
+        app.sembrar(Object.assign(F.vacio(),{rp_prefs:Object.assign({goal:"salud"},prefs),rp_logs:w==null?{}:{[SS]:[reg(2,A,[12,12],w)]}}));return app.w.suggestLoad(GO,A).w;};
+      expect([va(null),va(0),va(3),va(3,{pesosDB:[1,2,3]}),va(4,{pesosDB:[1,2,3]})]).toEqual([2,2,3,3,3]);app.reiniciarMemoria();});
     test("con la serie temporal del radar en marcha no se ofrece otra, que la volvería fija; ni en un calentamiento",async app=>{
       const con=until=>Object.assign({rp_swaps:{[GT]:{remo_maquina:RI}}},until?{rp_doses:{[GT]:{[RI]:{sets:4,until}}}}:{});
       await abre(app,llenas(GT,RI,3,12,"masa",con(null)),GT,RI);expect(techo(app)).toEqual([SERIE]);

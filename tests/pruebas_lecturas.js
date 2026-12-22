@@ -167,6 +167,8 @@
         return W.porQueDebil({key:"espalda",name:"Espalda",goal:app.ev("MUSCGOAL").espalda},W.loadLogs()).replace(/<[^>]+>/g,"");};
       expect([todo([0])]).toEqual(dice("de que aún no hay cuatro semanas completas"));
       expect([todo([1,2])]).toEqual(dice("de que aún no hay cuatro semanas completas"));
+      /* tres semanas enteras y la de hoy por empezar siguen sin ser cuatro */
+      expect([todo([1,2,3])]).toEqual(dice("de que aún no hay cuatro semanas completas"));
       expect([todo([1,2,3,4,5,6])]).toEqual(dice("de que esta semana va a medias"));
       expect([todo([1,2,3,4,5,6],[2,3])]).toEqual(dice("de sesiones no hechas"));});
 
