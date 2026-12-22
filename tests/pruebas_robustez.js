@@ -69,10 +69,40 @@
       const libera=sinSitio(app,["rp_corrupto_rp_notes"]);let c;try{c=await exportar(app);}finally{libera();}
       expect(c.store.rp_notes).toBe(undefined);expect(JSON.parse(c.store.rp_corrupto_rp_notes)).toBe(roto);});
     test("con todo sano, recorrer la app y cerrar una rutina no aparta nada",async app=>{
-      for(const D of [F.vacio,F.dueno,F.madre,F.sinCerrar]){await app.arrancar(D);
+      for(const D of [F.vacio,F.dueno,F.madre,F.sinCerrar,F.aMedias,F.dosAnos]){await app.arrancar(D);
         ["history","progress","settings","home"].forEach(v=>app.w.renderState({v:v}));
         app.w.openRoutine(K);app.w.apuntaSerie(PB,20,8,null,null);app.w.finishSession(K,"check");
         expect(app.claves().filter(k=>/corrupto|huerfana/.test(k))).toEqual([]);}});
+  });
+
+  /* el cruce con LIMPIA: lo raro por dentro de una clave sana se limpia al leer, y
+     lo primero que se guarde despues ya no lo lleva */
+  escenario("Robustez · lo que la limpieza quita también se aparta",F.vacio,()=>{
+    const a=F.fecha(3),ms=F.momento(3,18,30).getTime(),D0=F.dueno(),con=(k,v)=>Object.assign(F.dueno(),{[k]:v});
+    const QUITA=[["registros sin fecha","rp_logs",Object.assign({},D0.rp_logs,{pec_deck:[{sets:[{w:40,reps:12}]}]})],
+      ["las series con otra forma","rp_logs",Object.assign({},D0.rp_logs,{pec_deck:[{date:a,k:K,t:ms,sets:{0:{w:40,reps:12}}}]})],
+      ["una sesión sin fecha que se entienda","rp_history",[{key:K,name:"Empuje",date:"ayer",iso:"x"}].concat(D0.rp_history)],
+      ["un pesaje sin número","rp_bw",[{date:a,kg:"x"},{date:F.fecha(1),kg:72}]],
+      ["una nota de la sesión","rp_session",Object.assign({},F.aMedias().rp_session,{notes:{[PB]:{a:1}}})]];
+    const ARREGLA=[["la fecha en número","rp_history",[Object.assign({},D0.rp_history[0],{date:ms})]],
+      ["los kilos como texto","rp_bw",[{date:a,kg:"71.5"}]],["los pasos como texto","rp_custom",{u_a:{name:"Remo",type:"reps",sets:3,reps:10,rest:60,steps:"Uno\nDos"}}],
+      ["las horas como objeto","rp_rem",{enabled:false,times:{0:"07:00",1:"19:30"}}],["huecos en una lista","rp_medidas",[null,{date:a,brazo:36}]]];
+    test("el original queda apartado, letra por letra, y ahí sigue cuando la clave se vuelve a guardar",async app=>{
+      for(const [n,k,v] of QUITA){await app.arrancar(con(k,v));const crudo=JSON.stringify(v);
+        app.w.jget(k,Array.isArray(v)?[]:{});expect([n,app.leer("rp_corrupto_"+k)===crudo]).toEqual([n,true]);
+        const limpio=app.w.jget(k,Array.isArray(v)?[]:{});app.w.jset(k,limpio);app.w.jget(k,Array.isArray(v)?[]:{});
+        expect([n,guardado(k)===crudo,app.leer("rp_corrupto_"+k)===crudo]).toEqual([n,false,true]);
+        expect(app.claves().filter(x=>/corrupto/.test(x))).toEqual(["rp_corrupto_"+k]);}});
+    test("lo que solo se arregla no se aparta ni se avisa",async app=>{
+      for(const [n,k,v] of ARREGLA){await app.arrancar(con(k,v));app.w.jget(k,Array.isArray(v)?[]:{});
+        ["history","progress","settings","home"].forEach(x=>app.w.renderState({v:x}));
+        expect([n,app.claves().filter(x=>/corrupto/.test(x)),/no se pudo leer/.test(aviso(app))]).toEqual([n,[],false]);}});
+    test("va en la copia, y al volver no se limpia ni se aparta otra vez",async app=>{
+      const [,k,v]=QUITA[0];await app.arrancar(con(k,v));app.w.loadLogs();const copia=await exportar(app);
+      localStorage.clear();localStorage.setItem("rp_theme",'"light"');await restaurar(app,copia);
+      const limpio=app.leer(k);expect(app.w.loadLogs()).toEqual(limpio);expect("pec_deck" in limpio&&limpio.pec_deck.length>0).toBe(false);
+      expect(app.leer("rp_corrupto_"+k)===JSON.stringify(v)).toBe(true);
+      expect(app.claves().filter(x=>/corrupto/.test(x))).toEqual(["rp_corrupto_"+k]);});
   });
 
   /* ---- HU04-10: una sesion que no se deja cerrar ---- */
@@ -220,6 +250,16 @@
         const antes=guardado(k);igual(app,donde);const libera=sinSitio(app,[k]);try{fn();}finally{libera();}
         try{expect([donde,k,guardado(k)===antes]).toEqual([donde,k,true]);igual(app,donde+" sin sitio en "+k);}
         finally{cierra(app);app.reiniciarMemoria();}});
+      app.reiniciarMemoria();});
+  });
+
+  escenario("Robustez · las medias sesiones que cuentan juntas",F.dueno,()=>{
+    test("si no cabe guardar que contaban juntas, el historial recordado sigue siendo el guardado",app=>{
+      const D=F.dueno(),x=Object.assign(D.rp_history[0],{exBase:7,exBaseDone:2,ids:[PB]});app.sembrar(D);app.reiniciarMemoria();
+      app.w.loadHist();const antes=guardado("rp_history"),libera=sinSitio(app,["rp_history"]);
+      try{expect(app.w.guardaJuntas({[x.key+"|"+x.date]:"x"})).toBe(false);}finally{libera();}
+      expect(guardado("rp_history")===antes).toBe(true);expect(JSON.stringify(app.w.loadHist())===antes).toBe(true);
+      expect(app.w.guardaJuntas({[x.key+"|"+x.date]:"x"})).toBe(true);expect(app.leer("rp_history")[0].juntas>0).toBe(true);
       app.reiniciarMemoria();});
   });
 

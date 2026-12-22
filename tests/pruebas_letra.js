@@ -481,6 +481,25 @@
       finally{deVuelta(app);}
       /* el nombre sigue ahi para quien lo necesite: la hoja del plan lo dice entero */
       expect(app.texto("#weekCard .day .tag .tx")).toBe("Empuje");});
+    test("el nombre de cada día se lee entero en el riel (también «Descanso»), siempre que el riel lleve texto",async app=>{
+      const mal=[];
+      try{for(const [w,pct] of [[320,100],[360,100],[375,100],[390,100],[430,130]]){await telefono(app,w,pct);
+          const ks=Object.keys(app.ev("ROUTINES")).concat("rest","next:gym");
+          for(let i=0;i<ks.length;i+=7){app.w.jset("rp_plan",[0,1,2,3,4,5,6].map(j=>ks[i+j]||null));app.w.renderWeek();
+            app.$$("#weekCard .day .tag").forEach(x=>{const tx=x.querySelector(".tx");expect(tx.getClientRects().length).toBeGreaterThan(0);
+              if(x.scrollWidth>x.clientWidth||x.scrollHeight>x.clientHeight+1)mal.push(w+" px al "+pct+" %: "+tx.textContent+" "+x.scrollWidth+" en "+x.clientWidth);});}}}
+      finally{app.sembrar(F.dueno);deVuelta(app);}
+      expect(mal).toEqual([]);});
+    test("en la curva, el mínimo del eje y la última fecha no se pisan",async app=>{
+      const mal=[];
+      try{for(const pct of [100,130,200]){await telefono(app,375,pct);
+          const d=app.doc.createElement("div");d.innerHTML=app.w.chart([{date:F.fecha(40),v:30},{date:F.fecha(2),v:22.5}],"kg");app.$("#home").appendChild(d);
+          const t=Array.from(d.querySelectorAll("svg text")).map(x=>({x:x.textContent,c:x.getBBox()})),min=t.find(x=>/^22[.,]5 kg$/.test(x.x));
+          expect(t).toHaveLength(4);
+          const pisa=(a,b)=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height;
+          t.filter(x=>x!==min&&pisa(x.c,min.c)).forEach(x=>mal.push(pct+" %: "+min.x+" con "+x.x));d.remove();}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
     /* El stepper del guiado, la pieza que se toca en cada serie. En cada
        fila de steppers: los botones miden 48 px y van en la misma linea, y la
        cifra o esta encima de los dos o entre ellos con 4 px de aire a cada

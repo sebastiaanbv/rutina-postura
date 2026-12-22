@@ -926,11 +926,8 @@
        fija»: volver a registrar justo despues de borrar deshacia. Se mide
        como el dedo: cada control del guiado, punto a punto, no da en el aviso.
        Y el aviso entero tampoco tapa ningun control (se queda los toques):
-       solo donde no hay hueco, y entonces en el que menos tapa. El unico
-       caso es 320x568 con seis series, la ultima a la vista: de arriba abajo
-       todo es control (los dos campos, sus − y +, «¿De cuánto sube?», las
-       reservas, «La última vez», las series y sus X) y entre dos no quedan
-       los 44 px del aviso (DISENO §13, HU-54, lo que queda abierto) */
+       donde de arriba abajo todo es control (320x568 con seis series, la
+       ultima a la vista), va en el sitio de la fila borrada (abreHueco) */
     test("el Deshacer no pisa ningún control del guiado (de 320x568 a 412x915, con 1, 3 y 6 series)",app=>{
       const conN=n=>()=>{const s=conSerie(),l=s.rp_session.log.press_banca_db,t=s.rp_session.startedAt;
         s.rp_session.log.press_banca_db=Array.from({length:n},(_,i)=>Object.assign({},l[i%3],{t:t+(i+1)*60000}));return s;};
@@ -956,7 +953,7 @@
       finally{sinBarras.remove();app.frame.style.height="800px";app.frame.style.width="400px";}
       expect(pisados).toEqual([]);
       expect(mal).toEqual([]);
-      expect(tapan.filter(c=>!/^320x568 n=6:/.test(c))).toEqual([]);
+      expect(tapan).toEqual([]);
       app.reiniciarMemoria();});
     /* el aviso se colocaba una sola vez, al salir: si en sus 7 s la pagina se
        desplazaba y «Registrar serie», el + o «Nota fija» pasaban bajo el
@@ -1013,10 +1010,8 @@
        tocar en sus 7 s. Con DejaVu Sans «Serie borrada» se partia a 320 px y
        al 130 % (el aviso, de 48 a 71 px de alto) y tapaba «Una serie menos»
        y «Una serie más» a 320x760, o volvia abajo sobre «Nota fija». Ahora va
-       en una linea, y el unico sitio sin hueco para el aviso entero es
-       320x568 con letra grande, borrando la primera serie: la pantalla es
-       control de arriba abajo, sin 48 px libres entre dos (DISENO §13, HU-54,
-       lo que queda abierto) */
+       en una linea, y si la pantalla es control de arriba abajo (320x568 con
+       letra grande), en el sitio de la fila borrada (abreHueco) */
     test("tras borrar, el aviso se coloca con la página ya repintada (madre, 320 px, letra al 130 %)",async app=>{
       const raiz=app.doc.documentElement,mal=[],tapan=[];let casos=0,sinHueco=0;
       /* sin barras de scroll que ocupen sitio, como en el telefono: con la
@@ -1067,8 +1062,49 @@
       expect(casos).toBe(36);
       expect(mal).toEqual([]);
       expect(sinHueco).toBeLessThan(3);
-      expect(tapan.filter(c=>!/^320x568 1(15|30)% primera:/.test(c))).toEqual([]);
-      expect(tapan.length).toBeLessThan(3);
+      expect(tapan).toEqual([]);
+      app.reiniciarMemoria();});
+    /* lo mismo en las dos pantallas pequenas, con cualquier serie borrada,
+       este donde este en la pantalla y con la letra al 100, 115 y 130 %. Sin
+       sitio entre los controles, la fila borrada deja el suyo (abreHueco) */
+    test("en pantallas pequeñas el aviso de deshacer no tapa ningún control, se borre la serie que se borre (320x568 y 360x640)",app=>{
+      const conN=n=>()=>{const s=conSerie(),l=s.rp_session.log.press_banca_db,t=s.rp_session.startedAt;
+        s.rp_session.log.press_banca_db=Array.from({length:n},(_,i)=>Object.assign({},l[i%3],{t:t+(i+1)*60000}));return s;};
+      const raiz=app.doc.documentElement,tapan=[],mal=[],sinBarras=barrasFuera(app);let casos=0,huecos=0;
+      try{for(const [w,h] of [[320,568],[360,640]])for(const pct of [100,115,130])for(const n of [1,3,6])for(const i of [...new Set([0,n>>1,n-1])])for(const block of ["nearest","center","start","filo"]){
+          app.frame.style.height=h+"px";app.frame.style.width=w+"px";raiz.style.fontSize=pct===100?"":pct+"%";
+          abrir(app,conN(n));anchoUtil(app,w);quieta(app);
+          const x=app.$$("#guided .sets .setline")[i].querySelector(".del");
+          /* filo: la X asoma a medias por encima del boton fijo */
+          x.scrollIntoView({block:block==="filo"?"center":block});
+          if(block==="filo")app.w.scrollBy(0,x.getBoundingClientRect().top+22-app.$("#guided .gpie").getBoundingClientRect().top);
+          x.click();quieta(app);casos++;
+          const t=app.$("#toast"),caso=w+"x"+h+" "+pct+"% n="+n+" i="+i+" "+block,bajo=bajoAviso(app,t);
+          expect(app.texto("#toast .tmsg")).toBe("Serie borrada");
+          if(app.$("#guided .hueco"))huecos++;
+          if(bajo.length)tapan.push(caso+": tapa «"+bajo.map(nombre).join("», «")+"»");
+          mal.push(...tapaSinHueco(app,t,caso,true));}}
+      finally{sinBarras.remove();raiz.style.fontSize="";app.frame.style.height="800px";app.frame.style.width="400px";}
+      expect(casos).toBeGreaterThan(100);
+      expect(tapan).toEqual([]);
+      expect(mal).toEqual([]);
+      expect(huecos).toBeGreaterThan(0);
+      app.reiniciarMemoria();});
+    /* el sitio de la fila borrada dura lo que el aviso y no mueve la pagina */
+    test("el sitio que deja la serie borrada se cierra al deshacer o al repintar sin aviso, y no arrastra la página",async app=>{
+      const conSeis=()=>{const s=conSerie(),l=s.rp_session.log.press_banca_db,t=s.rp_session.startedAt;
+        s.rp_session.log.press_banca_db=Array.from({length:6},(_,i)=>Object.assign({},l[i%3],{t:t+(i+1)*60000}));return s;};
+      const sinBarras=barrasFuera(app),hay=()=>app.$$("#guided .hueco").length,series=()=>app.ev("sessionLog").press_banca_db.length;
+      const borra=()=>{abrir(app,conSeis);anchoUtil(app,320);quieta(app);const x=app.$$("#guided .sets .setline")[5].querySelector(".del");
+        x.scrollIntoView({block:"nearest"});x.click();quieta(app);expect([hay(),series()]).toEqual([1,5]);};
+      try{app.frame.style.height="568px";
+        borra();await app.espera(620);app.$("#toast .tact").click();expect([hay(),series()]).toEqual([0,6]);
+        /* con el aviso a la vista, repintar lejos de el no lleva la pagina hasta el hueco */
+        borra();app.w.scrollTo(0,app.doc.documentElement.scrollHeight-app.w.innerHeight-250);await app.espera(620);const y=app.w.scrollY;
+        app.w.gAdjSets(1);expect(hay()).toBe(1);expect(Math.abs(app.w.scrollY-y)).toBeLessThan(2);
+        /* acabado el aviso, el siguiente repintado lo quita */
+        await app.hasta(()=>!app.$("#toast.show"),9000,"que se vaya el aviso");app.w.renderStep(true);expect(hay()).toBe(0);}
+      finally{sinBarras.remove();app.frame.style.height="800px";app.frame.style.width="400px";}
       app.reiniciarMemoria();});
     test("con teclado: Enter en la X lleva el foco a Deshacer, y Deshacer a la serie recuperada",app=>{abrir(app);
       const x=app.$("#sl_press_banca_db_2 .del");x.focus();
@@ -1662,21 +1698,26 @@
       expect(anotadas(app)).toEqual(["20x10","22.5x9"]);
       app.w.clearTimer();app.reiniciarMemoria();});
     test("un toque doble en «Lo que queda» no cae en la pantalla nueva, ni tras «Saltar descanso» o «Saltar ejercicio»",async app=>{
-      abre(app);const otro=app.w.pendientes(K).find(id=>id!==PB&&app.ev("EX."+id+".load")===true);
+      /* lo que calla aqui es pintadoT: el boton fijo tiene ademas su guarda de
+         700 ms (barraT, HU-25), que dejaba pasar esta prueba sin pintadoT. Se
+         toca cuando la suya ya se acabo, o un control que no es el fijo */
+      abre(app);app.calma();const otro=app.w.pendientes(K).find(id=>id!==PB&&app.ev("EX."+id+".load")===true);
+      const mas=()=>app.$('#guided .sq[onclick="adjR(1)"]'),reps=()=>app.ev("curReps");
       app.$("#guided .gcount").click();
       app.$$("#planov .planopt").find(f=>f.getAttribute("onclick").indexOf(otro)>=0).click();
       await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");
       expect(app.ev("steps[stepi].id")).toBe(otro);
-      app.$("#guided .gbtn.go").click();
-      expect(app.ev("sessionLog")[otro]||[]).toHaveLength(0);
+      const r0=reps();mas().click();app.$("#guided .gbtn.go").click();
+      expect([reps(),(app.ev("sessionLog")[otro]||[]).length]).toEqual([r0,0]);
       /* pasado el tiempo de la guarda (700 ms en el boton fijo, HU-25), el toque cuenta */
       await app.espera(750);app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(750);
-      app.$('#guided .gbtn.rest').click();app.$("#guided .gbtn.go").click();
-      expect(app.ev("sessionLog")[otro]).toHaveLength(1);
-      await app.espera(350);
-      const sk=app.$("#guided .skip");if(sk){const id=app.ev("steps[stepi].id");sk.click();app.$("#guided .gbtn.go").click();
-        expect((app.ev("sessionLog")[app.ev("steps[stepi].id")]||[]).length).toBe(0);expect(app.ev("steps[stepi].id")).not.toBe(id);}
+      app.$('#guided .gbtn.rest').click();const r=reps();mas().click();app.$("#guided .gbtn.go").click();
+      expect([reps(),app.ev("sessionLog")[otro].length]).toEqual([r,1]);
+      await app.espera(1300);mas().click();expect(reps()).toBe(r+1);
+      const id=app.ev("steps[stepi].id");app.$("#guided .skip").click();
+      const sig=app.ev("steps[stepi].id");expect(sig).not.toBe(id);
+      app.$("#guided .gbtn").click();expect([app.ev("steps[stepi].id"),(app.ev("sessionLog")[sig]||[]).length,app.ev("tId")]).toEqual([sig,0,null]);
       app.w.clearTimer();app.reiniciarMemoria();});
     test("«Continuar» vuelve al mismo ejercicio y serie aunque cambien las series de otro ejercicio (y lee las sesiones que solo traen el índice)",async app=>{
       abre(app);await registra(app,20,10);
@@ -1787,6 +1828,31 @@
       app.w.resumeGuided(K);
       expect(enPaso(app)).toEqual([PB,3]);
       app.w.clearTimer();app.reiniciarMemoria();});
+    test("borrar una serie estando en la última y anotar otra no cierra el ejercicio con una de menos",async app=>{
+      const total=app=>app.ev("steps").filter(x=>x.id===PB).length;
+      for(const quita of [1,2])for(const vuelve of [false,true]){
+        abre(app);const n=total(app);expect(n).toBeGreaterThan(2);anota(app,PB,n-1,20);app.w.startRoutine(PB);
+        expect(enPaso(app)).toEqual([PB,n]);
+        app.ev("curW=22.5;curReps=9");app.w.renderStep(true);await app.espera(350);app.calma();
+        for(let i=0;i<quita;i++)app.$("#sl_"+PB+"_0 .del").click();
+        /* el paso y lo que dice son los de la primera que falta; el peso y las reps puestas siguen */
+        expect(enPaso(app)).toEqual([PB,n-quita]);
+        expect(app.texto("#guided")).toContain("Serie "+(n-quita)+" de "+n);
+        expect([app.ev("curW"),app.ev("curReps")]).toEqual([22.5,9]);
+        if(vuelve){app.$("#toast .tact").click();expect(enPaso(app)).toEqual([PB,n]);await app.espera(650);}
+        for(let i=anotadas(app).length;i<n;i++){
+          expect(enPaso(app)).toEqual([PB,i+1]);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
+          /* entre ejercicios no hay descanso: la ultima pasa sola al siguiente */
+          if(i<n-1){await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso de la serie "+(i+1));app.w.skipRest();}}
+        await app.hasta(()=>app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
+        expect(anotadas(app)).toHaveLength(n);
+        app.w.toastFuera();app.w.clearTimer();app.reiniciarMemoria();}
+      /* corrigiendo una, borrar otra de detras y deshacer sigue corrigiendo la misma */
+      abre(app);anota(app,PB,3,20);app.w.startRoutine(PB);flecha(app).click();flecha(app).click();
+      expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
+      app.$("#sl_"+PB+"_2 .del").click();expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
+      app.$("#toast .tact").click();expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
+      app.w.toastFuera();app.w.clearTimer();app.reiniciarMemoria();});
     test("un toque doble al entrar en el guiado (Continuar, la fila o Empezar) no toca nada de la pantalla nueva",async app=>{
       const mal=[],estado=app=>JSON.stringify([app.leer("rp_session"),app.leer("rp_pain"),app.ev("stepi"),app.ev("serieTO")===null]);
       /* los que apuntan o cambian de paso; al primero que haga algo, basta */
@@ -2107,6 +2173,23 @@
           app.$("#guided .donepie .gbtn").click();await app.espera(ms);
           app.$('#nav .tab[data-v="progress"]').click();
           if(app.activa()!=="home")mal.push("Volver "+ms+": "+app.activa());await app.espera(620);}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
+    /* deudas: quien toca dos o tres veces no anota una molestia que no tiene */
+    test("un toque doble lento en «Saltar ejercicio» o «Dejar para después», o triple en «Continuar», no toca nada de lo que sale debajo",async app=>{
+      const mal=[],molestia=()=>app.$$("#guided .exnote").find(x=>/togglePain/.test(x.getAttribute("onclick"))),
+        estado=()=>JSON.stringify([app.leer("rp_pain"),app.ev("stepi"),app.$("#guided").textContent]);
+      try{for(const que of [".skip",'.exact[onclick*="guidedDejar"]'])for(const ms of [310,450,600]){
+          abre(app);const id=app.ev("steps[stepi].id");app.$("#guided "+que).click();expect(app.ev("steps[stepi].id")).not.toBe(id);
+          const a=estado();await app.espera(ms);molestia().click();if(estado()!==a)mal.push(que+" "+ms);
+          /* y uno mas, si se insiste */
+          await app.espera(450);molestia().click();if(estado()!==a)mal.push(que+" "+ms+", el tercero");}
+        for(const ms of [280,400,600]){
+          abre(app);fijo(app).click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();
+          app.reiniciarMemoria();app.w.openRoutine(K);app.$("#routCta .btn").click();expect(app.activa()).toBe("guided");const a=estado();
+          for(let j=2;j<5;j++){await app.espera(Math.min(ms,j>2?500:ms));molestia().click();if(estado()!==a)mal.push("Continuar "+ms+", toque "+j);}
+          /* cuando para, vuelve a oir */
+          await app.espera(560);molestia().click();if(estado()===a)mal.push("Continuar "+ms+": sigue sordo");}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
     test("un toque doble en la última serie no cierra el resumen ni contesta al aviso de pendientes",async app=>{

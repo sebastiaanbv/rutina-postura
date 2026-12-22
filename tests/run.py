@@ -54,6 +54,9 @@ def navegadores():
 # El archivo en disco no se toca.
 MARCA = "__pruebas"
 PRELUDIO = b'<script src="tests/prelude.js"></script>'
+# El arnes lee las const de la app con eval, que la politica del archivo (CSP)
+# no deja: se permite solo en la copia que se sirve a las pruebas.
+SCRIPT_SRC = re.compile(rb'(<meta http-equiv="Content-Security-Policy" content="[^"]*script-src )')
 # Las dos pasadas. La reducida va marcada en la URL: el arnes sabe que esperar
 # (Pruebas.reducido) y correr_navegador saca de ahi la opcion del navegador, asi
 # que no se puede pedir una sin la otra.
@@ -113,7 +116,7 @@ class Manejador(SimpleHTTPRequestHandler):
             if not m:
                 self.send_error(500, "index.html sin <head>")
                 return
-            cuerpo = cuerpo[:m.end()] + PRELUDIO + cuerpo[m.end():]
+            cuerpo = cuerpo[:m.end()] + PRELUDIO + SCRIPT_SRC.sub(rb"\1'unsafe-eval' ", cuerpo[m.end():], count=1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(cuerpo)))
