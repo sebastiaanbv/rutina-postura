@@ -970,7 +970,7 @@ function entCuentas(cs){const l=cs.filter(c=>ENT_SUMA.test(c.tipo));if(!l.length
     cs.forEach(c=>{if(ENT_SUMA.test(c.tipo)||/^(crear|rehacer)_/.test(c.tipo))entTipo(c).h(c);});
     const f=crFlojo(p0,loadPlan()),b=cs.some(c=>/^(plan|crear)_(semana|rutina)$/.test(c.tipo))?"":crBaja(s0);
     return ks.map((k,i)=>[k,M[i],crMin(k)]).filter(x=>x[1]!==x[2]).map(x=>entRut(x[0])+" pasa de "+x[1]+" min a "+x[2]+" min.")
-      .concat(b||[],crSemana(s0).concat(crSemana(s0,true),f||[]).map(t=>"Ojo: "+t+"."));});}catch(e){return [];}}
+      .concat(b||[],crSemana(s0).concat(f||[]).map(t=>"Ojo: "+t+"."));});}catch(e){return [];}}
 /* lo que dice el modelo, como texto llano: sin marcas, con las lineas que traiga */
 const entTexto=t=>typeof t==="string"?t.split(/\n+/).map(x=>iaLimpia(x.replace(/^\s*(#+|>)\s*/,"").replace(/^\s*[*•–]\s+/,"- "))).filter(Boolean).join("\n").slice(0,4000):"";
 
@@ -1123,7 +1123,7 @@ function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),
     est={hecho:ic("checkc","sm")+" Hecho",no:"No se cambió nada",atras:ic("refresh","sm")+" Deshecho"}[x.e],vivo=x.e==="hecho"&&entCambios().some(c=>c.id===x.cid);
   return `<div class="entcard${p?"":" cerrada"}" id="ent_${x.id}" tabindex="-1" role="group" aria-label="Cambios propuestos">
     ${x.v.map((v,i)=>`<div class="entcam${v.peligro?" peligro":""}"><div class="entcab"><b>${esc(v.t)}</b>${p&&n>1?`<button type="button" class="del" onclick="entQuita('${x.id}',${i})" aria-label="Quitar: ${esc(v.t)}">${ic("close","xs")}</button>`:""}</div>
-      ${crDibujo(v)}<ul>${v.l.map(fila).join("")}</ul>${v.n.map(t=>`<div class="fh">${esc(t)}</div>`).join("")}${crPliega(v)}</div>`).join("")}${(x.cu||[]).map(t=>`<div class="fh">${entJunto(t)}</div>`).join("")}
+      ${crDibujo(v)}<ul>${v.l.map(fila).join("")}</ul>${v.n.map(t=>`<div class="fh">${esc(t)}</div>`).join("")}${crPliega(v)}</div>`).join("")}${(x.cu||[]).length?`<div class="entcu">${x.cu.map(t=>`<div class="fh">${entJunto(t)}</div>`).join("")}</div>`:""}
     ${x.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.err)}</div>`:""}
     ${p?(hoy?`<div class="acc"><button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button><button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button></div>`
         :`<div class="fh">Es de otro día: si todavía lo quieres, pídelo otra vez.</div>`)
@@ -1350,11 +1350,12 @@ function crMira(k,r,q,z,a){const e=[],ojo=[],l=puestosFijos(k),T=l.filter(x=>!x.
   l.forEach(x=>{const b=de(x.id);if(a&&a.ids.indexOf(x.id)>=0)return;if(salud&&b.dif>2)ojo.push(sinParentesis(x.id)+" es de los avanzados");
     if(b.mat&&(Array.isArray(q.ap)||ROUTINES[k].group==="Casa")&&!/silla|toalla|apoyo|soporte/i.test(b.mat))ojo.push(sinParentesis(x.id)+" pide algo más: "+b.mat.toLowerCase());});
   return {e:e,ojo:ojo,M:M,co:ROUTINES[k].group==="Gimnasio"&&t&&M>=t*.6&&(M<t*.75||a&&M<t*.8&&crBaja(a.s0))?[n+" dura "+M+" min de los "+t+" que tiene"]:[]};}
-/* las series de la semana, si pasan de las que rinden y suben con el cambio. alto: las que
-   ya no pueden ser */
+/* las series de la semana, si pasan de las que rinden y suben con el cambio: una frase con todos
+   los musculos. no: las que ya no pueden ser, uno a uno, para el modelo */
 const crSemana0=()=>Object.fromEntries(Object.keys(MUSCGOAL).map(m=>[m,plannedSets(m)]));
-const crSemana=(s0,alto)=>Object.keys(MUSCGOAL).map(m=>[m,plannedSets(m)]).filter(([m,n])=>n>s0[m]&&n>CR_SEMANA[0]&&n>CR_SEMANA[1]===!!alto)
-  .map(([m,n])=>"la semana suma "+fmtC(n)+" series de "+crMus(m)+(alto?": "+CR_SEMANA[1]+" como mucho":", y pasadas unas 20 ya casi no suman"));
+function crSemana(s0,no){const l=Object.keys(MUSCGOAL).map(m=>[m,plannedSets(m)]).filter(([m,n])=>n>s0[m]&&n>CR_SEMANA[no?1:0]);
+  return no?l.map(([m,n])=>"la semana suma "+fmtC(n)+" series de "+crMus(m)+": "+CR_SEMANA[1]+" como mucho")
+    :l.length?["la semana suma muchas series de "+crLista(l.map(([m,n])=>crMus(m)+" ("+fmtC(n)+")"))+": pasadas unas 20 ya casi no suman"]:[];}
 /* los musculos que pierden series y quedan por debajo de su meta de la semana, o "" */
 function crBaja(s0){const G=muscGoal(),l=Object.keys(G).map(m=>[m,s0[m],plannedSets(m)]).filter(([m,a,b])=>b<=a-1&&b<G[m]);
   return l.length?"Bajan sus series de la semana y no llegan a su meta: "+l.map(([m,a,b])=>crMus(m)+" de "+fmtC(a)+" a "+fmtC(b)+" (meta "+G[m]+")").join(", ")+".":"";}
@@ -1362,7 +1363,7 @@ const crEquil=l=>l.some(k=>hayRutina(k)&&effList(k,SIEMPRE).some(id=>patronDe(id
 /* mas dias de fuerza de los que viene completando, con un mes de historia: lo que hizo, o "". Si no hizo
    ninguna es que vuelve, y eso es otra cosa */
 function crFlojo(p0,p){const n=x=>x.filter(esFuerza).length,q=n(p0)*4,d=adherence().done;
-  return d&&n(p)*4>q&&d<q*.8&&histRows().some(r=>r.date<dOffset(27))?"en las últimas 4 semanas van "+fmtC(d)+" de "+q+" sesiones, y más días no ayudan si no se completan los que ya hay":"";}
+  return d&&n(p)*4>q&&d<q*.8&&histRows().some(r=>r.date<dOffset(27))?"en 4 semanas hiciste "+fmtC(d)+" de "+q+" sesiones. Más días no ayudan si no los completas":"";}
 /* el grupo en el que sale: el que diga o, si no, por donde entrena y con que */
 const crGrupo=c=>GROUPS.some(g=>grupoDe(g)===c.grupo)?c.grupo:Array.isArray(c.aparatos)?c.aparatos.some(q=>q!=="banco"&&CR_OCUPA.indexOf(q)>=0)?"Gimnasio":"Casa":goalPref()==="salud"||loadPrefs().material==="casa"?"Casa":"Gimnasio";
 const crNo=(c,l)=>[l.some(r=>r.minutos!=null&&!crBien(r.minutos))?"la app arma sesiones de 5 a "+CR_MAX+" minutos: dile por qué más no conviene y propón menos":"",

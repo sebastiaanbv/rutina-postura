@@ -209,21 +209,21 @@
       await bueno(app,7,semana(R,{lunes:"Torso A",martes:"Pierna A",jueves:"Torso B",viernes:"Pierna B"},60),t=>{const ks=cada(app,{min:60,justo:51,series:[16,25]});expect(ks.length).toBe(4);expect(new Set(ks.map(k=>lista(app,k).join())).size).toBe(4);expect(t).toContain("4 días de fuerza");
         semanal(app,{pecho:[10,16],espalda:[12,20],cuadriceps:[10,16],isquios:[8,14],gluteo:[8,16],delt_lateral:[6,16],biceps:[8,16],triceps:[8,16],gemelo:[4,10]});expect(t).toMatch(/Pierna B dura 3\d min de los 60 que tiene/);},null,true);
       /* sumar un dia a lo de antes, sin repartir */
-      await listo(app,7);const libre=DW[app.leer("rp_plan").findIndex(k=>!k)],m=await malo(app,7,crea("Torso extra",R["Torso A"].concat("curl_predicador 3 10 60"),{minutos:60,dias:[libre]}));expect(m.t).toBe("");expect(m.e).toMatch(/ojo: la semana suma \S+ series de (espalda|bíceps)/);});
+      await listo(app,7);const libre=DW[app.leer("rp_plan").findIndex(k=>!k)],m=await malo(app,7,crea("Torso extra",R["Torso A"].concat("curl_predicador 3 10 60"),{minutos:60,dias:[libre]}));expect(m.t).toBe("");expect(m.e).toMatch(/ojo: la semana suma muchas series de (espalda|bíceps)/);});
 
     test("8 · seis días cumpliendo dos de cada tres: se explica; si insiste, avisado",async app=>{
       await listo(app,8);const T="Con las mismas series, seis días casi no cambian el resultado. Lo que falta es completar los tres que ya tienes. ¿Los aseguramos y luego pasas a cuatro?";expect(await habla(app,8,T)).toBe(T);
       const antes=rp(),seis={tipo:"plan_semana",dias:SEIS};
       const m=await malo(app,8,seis);expect(m.t).toMatch(/La meta pasa a 6 días/);
-      expect(m.t).toMatch(/Ojo: la semana suma \S+ series de espalda/);
-      expect(m.t).toMatch(/Ojo: en las últimas 4 semanas van \d de 12 sesiones/);
+      expect(m.t).toMatch(/Ojo: la semana suma muchas series de [^:]*espalda \([\d,]+\)/);
+      expect(m.t).toMatch(/Ojo: en 4 semanas hiciste \d de 12 sesiones/);
       /* si insiste: sesiones cortas, y la primera vez vuelve con las dudas */
       const c={"Empuje A":["caminadora","press_banca_db 4 8 120","press_hombro_db 3 10 120","elevaciones_laterales 3 15 60","extension_triceps_polea 3 15 60"],"Tirón A":["caminadora","jalon_pecho 4 10 120","remo_maquina 3 10 120","pec_deck_inverso 3 15 60","curl_predicador 3 10 60"],
         "Pierna A":["caminadora","hack_squat 4 8 180","prensa_inclinada 3 11 120","curl_femoral_sentado 4 12 75","elevacion_pantorrilla 3 15 45"],"Empuje B":["caminadora","fondos_paralelas 3 9 120","pec_deck 4 12 75","elevaciones_laterales 3 15 60","extension_triceps_sobrecabeza_polea 3 12 60"],
         "Tirón B":["caminadora","remo_polea 3 10 120","pullover_polea 3 12 75","pec_deck_inverso 3 15 60","curl_biceps_db 4 12 60"],"Pierna B":["caminadora","hip_thrust_db 4 10 120","extension_cuadriceps 3 12 75","curl_femoral 4 12 75","aductores_maquina 3 15 45"]},s=semana(c,Object.fromEntries(Object.keys(c).map((n,i)=>[DW[i],n])),45);
-      const v=await malo(app,8,s);expect(v.t).toBe("");expect(v.e).toMatch(/ojo: en las últimas 4 semanas van/);
+      const v=await malo(app,8,s);expect(v.t).toBe("");expect(v.e).toMatch(/ojo: en 4 semanas hiciste/);
       await di(app,"que sí, seis",propon(Object.assign({},s,{a_proposito:true})));expect(cambio(antes)).toEqual([]);await aplicaYDeshace(app,antes,t=>{expect(cada(app,{min:45,series:[13,16]}).length).toBe(6);
-        expect(t).toMatch(/Ojo: en las últimas 4 semanas van/);
+        expect(t).toMatch(/Ojo: en 4 semanas hiciste/);
       });});
 
     test("9 · Pierna en 30 minutos: se recorta solo hoy, con los dos primeros y un femoral",async app=>{
@@ -263,7 +263,7 @@
       },"El cuádriceps va corto y el bíceps sobrado. Los aductores no los toco: ese ejercicio no lo haces.");
       let m=await malo(app,25,pone("gym_pierna","aductores_maquina"));expect(m.t).toBe("");expect(m.e).toMatch(/está entre los que no hace/);
       m=await malo(app,25,["press_banca_db","fondos_paralelas","cruce_poleas"].map(x=>dosis("gym_empuje",x,6)).concat(dosis("gym_tiron","pec_deck",6)));expect(m.e).toBe("");
-      expect(m.t).toMatch(/Ojo: la semana suma \S+ series de pecho/);
+      expect(m.t).toMatch(/Ojo: la semana suma muchas series de pecho/);
       /* al quitar uno de la tarjeta, la cuenta se rehace */
       for(let i=0;i<2;i++){suelta(app);[...tarjetas(app).pop().querySelectorAll(".del")][0].click();}expect(tarjeta(app)).not.toMatch(/Ojo: la semana/);expect(tarjeta(app)).toMatch(/Empuje pasa de 62 min a/);
       });
@@ -339,7 +339,7 @@
       expect(await habla(app,17,"No te garantizo 10 kg, nadie puede. Empieza por completar tus sesiones.")).toBe("No te garantizo 10 kg, nadie puede. Empieza por completar tus sesiones.");
       let m=await malo(app,17,rehace("gym_empuje",["caminadora"].concat(["press_banca_db","fondos_paralelas","cruce_poleas","press_hombro_db","elevaciones_laterales","extension_triceps_sobrecabeza_polea","extension_triceps_polea"].map(x=>x+" 6"))));expect(m.t).toBe("");expect(m.e).toMatch(/series de pecho en un día/);
       m=await malo(app,17,["press_banca_db","fondos_paralelas","cruce_poleas"].map(x=>dosis("gym_empuje",x,6)).concat(["curl_barra","curl_predicador","curl_martillo_cruzado"].map(x=>dosis("gym_tiron",x,6))));expect(m.e).toBe("");
-      expect(m.t).toMatch(/Ojo: la semana suma \S+ series de pecho.*Ojo: la semana suma \S+ series de bíceps/);
+      expect(m.t).toMatch(/Ojo: la semana suma muchas series de pecho \([\d,]+\) y bíceps \([\d,]+\): pasadas unas 20/);
       });
 
     test("20 · cuánto peso mañana: el que propone la app, y ningún otro",async app=>{
