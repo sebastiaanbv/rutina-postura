@@ -4,6 +4,7 @@
 Uso, desde la raiz del repo:
     python tests/run.py                 corre todo; sale con 0 si pasa, 1 si algo falla
     python tests/run.py --filtro texto  solo las pruebas cuyo nombre contiene "texto"
+    python tests/run.py --partes 4      reparte los escenarios entre 4 navegadores a la vez
     python tests/run.py --servir        deja el servidor arriba para abrir el arnes a mano
     python tests/run.py --navegador X   usa ese ejecutable en vez de Edge/Chrome
 
@@ -24,6 +25,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -118,17 +120,19 @@ def levantar_servidor():
     return srv, srv.server_address[1]
 
 
-def correr_navegador(exe, url):
+def correr_navegador(exe, url, virtual=True):
     """Devuelve (resultados | None, detalle, agoto_el_tope). Perfil temporal
-    nuevo: sin service worker ni localStorage de corridas anteriores."""
+    nuevo: sin service worker ni localStorage de corridas anteriores.
+    virtual=False: con el reloj de verdad (ver correr_todo)."""
     perfil = tempfile.mkdtemp(prefix="mirutina-pruebas-")
     cmd = [exe, "--headless=new", "--disable-gpu", "--no-first-run",
            "--no-default-browser-check", "--disable-extensions", "--disable-sync",
            "--disable-background-networking", "--disable-component-update",
            "--mute-audio", "--window-size=420,900",
            "--user-data-dir=" + perfil,
-           "--virtual-time-budget=%d" % PRESUPUESTO_VIRTUAL_MS,
            "--dump-dom", url]
+    if virtual:
+        cmd.insert(-2, "--virtual-time-budget=%d" % PRESUPUESTO_VIRTUAL_MS)
     if sys.platform.startswith("linux") and os.environ.get("CI"):
         # los contenedores de CI no traen el sandbox de Chrome; en un equipo propio no se quita
         cmd.insert(1, "--no-sandbox")
@@ -154,6 +158,52 @@ def correr_navegador(exe, url):
         return json.loads(m.group(1)), "", False
     except ValueError as e:
         return None, "resultados ilegibles: %s" % e, False
+
+
+def con_param(url, param):
+    return url + ("&" if "?" in url else "?") + param
+
+
+def correr_partes(exe, url, partes):
+    """Como correr_navegador, con los escenarios repartidos entre varios
+    navegadores a la vez. Si una parte no responde, no responde el conjunto."""
+    if partes < 2:
+        return correr_navegador(exe, url)
+    with ThreadPoolExecutor(partes) as grupo:
+        sueltas = list(grupo.map(
+            lambda i: correr_navegador(exe, con_param(url, "parte=%d/%d" % (i, partes))), range(1, partes + 1)))
+    malas = ["parte %d: %s" % (i, d) for i, (r, d, _) in enumerate(sueltas, 1) if r is None]
+    if malas:
+        return None, "; ".join(malas), any(agoto for r, _, agoto in sueltas if r is None)
+    return juntar([r for r, _, _ in sueltas]), "", False
+
+
+def correr_todo(exe, url, partes):
+    """Las pruebas con el reloj virtual y, despues, las test.pintado en un
+    navegador con el de verdad: con el virtual Chrome puede no pintar un solo
+    fotograma (en GitHub, 28 s seguidos), y ninguna espera lo arregla."""
+    res, detalle, agoto = correr_partes(exe, con_param(url, "pintado=no"), partes)
+    if res is None:
+        return None, detalle, agoto
+    pintado, detalle, agoto = correr_navegador(exe, con_param(url, "pintado=solo"), virtual=False)
+    if pintado is None:
+        return None, "las de pintado: " + detalle, agoto
+    reloj = res["reloj_ms"]
+    todo = juntar([res, pintado])
+    todo["reloj_ms"] = reloj
+    if res.get("total") is not None:
+        todo["total"] = res["total"] + (pintado.get("total") or 0)
+    return todo, "", False
+
+
+def juntar(partes):
+    """Un solo resultado con el de todas las partes."""
+    res = {"terminado": all(r.get("terminado") for r in partes),
+           "reloj_ms": max(r.get("reloj_ms") or 0 for r in partes),
+           "total": partes[0].get("total")}
+    for campo in ("pruebas", "plan", "errores_arnes", "errores_sueltos"):
+        res[campo] = [x for r in partes for x in r.get(campo, [])]
+    return res
 
 
 def imprimir(res, exe, segundos):
@@ -189,6 +239,8 @@ def imprimir(res, exe, segundos):
         if faltan:
             extra.append("no llegaron a correr (%d), la primera es la que corria:\n   %s" % (
                 len(faltan), "\n   ".join(faltan)))
+    if res.get("total") is not None and len(res.get("plan", [])) != res["total"]:
+        extra.append("el reparto en partes planeo %d pruebas de %d" % (len(res.get("plan", [])), res["total"]))
     for e in res.get("errores_arnes", []):
         extra.append("error del arnes: " + e)
     for e in res.get("errores_sueltos", []):
@@ -213,6 +265,7 @@ def imprimir(res, exe, segundos):
 def main():
     ap = argparse.ArgumentParser(description="Pruebas automaticas de Mi Rutina")
     ap.add_argument("--filtro", default="", help="solo pruebas cuyo 'escenario › nombre' contenga este texto")
+    ap.add_argument("--partes", type=int, default=1, help="navegadores a la vez entre los que repartir los escenarios")
     ap.add_argument("--navegador", default="", help="ruta a msedge.exe o chrome.exe")
     ap.add_argument("--servir", action="store_true", help="solo servir el arnes para abrirlo a mano")
     ap.add_argument("--json", default="", help="guardar los resultados crudos en este archivo")
@@ -245,7 +298,7 @@ def main():
     t0 = time.time()
     for exe in candidatos:
         faltantes.clear()
-        res, detalle, agoto = correr_navegador(exe, url)
+        res, detalle, agoto = correr_todo(exe, url, a.partes)
         if res is None and agoto:
             # ese navegador ya gasto el tiempo: otro mas no cabe en el de la CI
             print("%s: %s; no pruebo otro navegador." % (Path(exe).name, detalle))
