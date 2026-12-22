@@ -3,16 +3,18 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## EN PAUSA desde el 22-dic-2026, 15:25 (Colombia)
+## En marcha: retomado el 22-dic-2026, 16:02 (Colombia)
 
-El dueño pidió «guarda y para». No seguir hasta que lo pida. Nada quedó corriendo y la tarea programada está desactivada (`trig_019ZjNRz243aztC2ySYZPtY4`).
+El dueño pausó a las 15:25 y pidió retomar. Ahora, tres frentes a la vez y no siete: con siete se agotó el límite de uso de 5 horas.
+En marcha: segunda revisión de la v47, HU-81 y HU-83/84. La sesión principal une la v48 en `sprint/v48` (ya lleva HU-82 y HU-80). Después, HU-85, HU-86 y HU-89.
+Tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` activa otra vez.
 Publicada: v46. Todo lo demás está subido en sus ramas:
 
 | Rama | Estado | Qué falta |
 |---|---|---|
 | `sprint/v47` 8680f5b | verde (1716) | la segunda revisión quedó a la mitad; luego publicar (PR 115) |
 | `hu/82-cuerpo` 02ae922 | terminada, verde (1729) | unir a la v48 |
-| `hu/80-ajustes` 8a90626 | guardada, sin informe | terminar de comprobar y pasar las pruebas |
+| `hu/80-ajustes` 8a90626 | verde en GitHub, unida en `sprint/v48` | nada |
 | `hu/81-progreso` b233c49 | a medias | terminar de adaptar las pruebas (`abreMas` en estancamiento) |
 | `hu/83-entrenar` 175b78e | a medias (83 y 84) | una prueba se queda colgada; adaptar las demás a «Más» |
 | `hu/85-biblioteca` 67ae04c | a medias | redactar el resto de `biblioteca.js` mirando cada figura |
