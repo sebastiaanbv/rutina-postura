@@ -2904,7 +2904,15 @@ function pasoGuardado(s,st){if(s&&s.paso){const i=st.findIndex(x=>x.id===s.paso.
 function pasoContinuar(k,st){const s=sessActive(k)?loadSess():null,ck=checksFor(k),log=sessLog(k),si=pasoGuardado(s,st);
   if(s&&si>=0&&si<st.length){const p=st[si];
     if(!ck[p.id]&&(!p.first||(log[p.id]&&log[p.id].length))){const j=pasoLibre(si,st,log);if(j<st.length&&st[j].id===p.id)return j;}}
+  /* antes que empezar otro, el que quedo con series de menos */
+  const m=aMediasEj(k,st);if(m>=0)return m;
   const id=firstPending(k);return id?st.findIndex(x=>x.id===id):-1;}
+/* el paso de la primera serie que falta en un ejercicio empezado hoy, sin
+   visto y sin saltar a proposito; -1 si no hay. id: solo ese */
+function aMediasEj(k,st,id){const ck=checksFor(k),log=sessLog(k),s=sessActive(k)?loadSess():null,
+    salt=(sessionLogKey===k)?sessSaltados:idsDe(s&&s.saltados);
+  return st.findIndex(x=>(!id||x.id===id)&&!ck[x.id]&&salt.indexOf(x.id)<0&&x.kind==="count"&&(x.load===true||x.load===false)
+    &&(log[x.id]||[]).length&&(x.setNo||1)>log[x.id].length);}
 function siguienteEj(k){const st=buildSteps(k),i=pasoContinuar(k,st);return i>=0?st[i].id:null;}
 function shortName(id){var e=EX[id];if(!e)return id;var n=e.name.replace(/\s*\(.*?\)\s*/g,"").trim();
   return n.length>22?n.slice(0,21)+"…":n;}
@@ -3928,7 +3936,7 @@ function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())
     if(s&&s.stepi!==stepi)touchSess(stepi);}
   /* repasando: si lo de stepi ya no falta (visto desde la lista), al
      siguiente que falte. Fuera de la rama de s.stepi: puede ser el paso 0 */
-  if(!from&&sessRepaso&&steps[stepi]&&pendientes(curRoutine).indexOf(steps[stepi].id)<0){const j=sigPendiente();if(j<steps.length)stepi=j;}
+  if(!from&&sessRepaso&&steps[stepi]&&pendientes(curRoutine).indexOf(steps[stepi].id)<0&&aMediasEj(curRoutine,steps,steps[stepi].id)<0){const j=sigPendiente();if(j<steps.length)stepi=j;}
   /* con todas sus series anotadas, se abre para corregir y no para añadir */
   llega=serieDe(stepi);
   /* y el segundo toque de un toque doble no cae en la serie recien pintada */
@@ -4172,7 +4180,11 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${conFicha?`<button class="skip" onclick="bajoElDedo();guidedSkipExercise()">Saltar ejercicio ${ic("skip","xs")}</button>`:""}</div>`;}
 
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
-function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner;if(s.first&&!keep){curW=null;curReps=null;curRir=null;}
+let ejPintado=null;   /* el ejercicio del ultimo paso pintado */
+function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner;
+  /* cada ejercicio empieza con su propuesta, tambien si se llega a su tercera
+     serie (las otras, dictadas): si no, heredaba el peso del anterior */
+  if((s.first||s.id!==ejPintado)&&!keep){curW=null;curReps=null;curRir=null;}ejPintado=s.id;
   /* HU-66: la correccion sigue mientras el paso y su serie sean los mismos
      (borrarla la deja); los valores se cargan al llegar, no al repintar */
   {const a=sessionLog[s.id]||[];

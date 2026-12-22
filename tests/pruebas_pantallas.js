@@ -1789,5 +1789,42 @@
       /* pasada la guarda, los toques cuentan */
       app.w.clearTimer();abre(app);await registra(app,20,10);expect(anotadas(app)).toEqual(["20x10"]);
       app.w.clearTimer();app.reiniciarMemoria();});
+    test("al llegar a mitad de otro ejercicio se propone lo suyo, no el peso del anterior, y no nace un récord falso",async app=>{
+      const l=()=>[...new Set(app.ev("steps").filter(x=>x.kind==="count"&&x.load===true).map(x=>x.id))];
+      const propuesta=id=>{const s=app.w.suggestLoad(id);return [s.w,s.reps];};
+      /* saltando el que se hace */
+      abre(app);let dos=l()[l().indexOf(PB)+1];anota(app,dos,2,8);
+      app.ev("curW=31;curReps=10;curRir=1");app.w.renderStep(true);app.w.guidedSkipExercise();
+      expect(enPaso(app)).toEqual([dos,3]);
+      expect([app.ev("curW"),app.ev("curReps")]).toEqual(propuesta(dos));expect(app.ev("curRir")).toBe(null);
+      /* y terminandolo */
+      app.w.clearTimer();abre(app);anota(app,PB,3,31);anota(app,dos,2,8);app.w.startRoutine(PB);
+      expect(enPaso(app)).toEqual([PB,4]);const prs=(app.leer("rp_session").pr||[]).filter(p=>p.id===dos).length;
+      app.ev("curW=31;curReps=10");app.w.renderStep(true);await app.espera(350);app.$("#guided .gbtn.go").click();
+      await app.hasta(()=>app.ev("serieTO")===null&&app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
+      expect(enPaso(app)).toEqual([dos,3]);
+      expect([app.ev("curW"),app.ev("curReps")]).toEqual(propuesta(dos));
+      await app.espera(350);app.$("#guided .gbtn.go").click();await app.hasta(()=>app.ev("serieTO")===null,3000,"la confirmación");
+      expect(app.leer("rp_session").log[dos][2].w).toBe(propuesta(dos)[0]);
+      expect((app.leer("rp_session").pr||[]).filter(p=>p.id===dos).length).toBe(prs);
+      app.w.clearTimer();app.reiniciarMemoria();});
+    test("«Continuar» vuelve al ejercicio que quedó con series de menos, no al siguiente sin empezar; el que se saltó a propósito, no",async app=>{
+      abre(app);const l=[...new Set(app.ev("steps").filter(x=>x.kind==="count"&&x.load===true).map(x=>x.id))],
+        dos=l[l.indexOf(PB)+1],N=id=>app.w.dose(K,id).sets;
+      await aLaRutina(app);
+      anota(app,PB,N(PB));app.w.markCheck(K,PB,true);anota(app,dos,2);app.w.openRoutine(K);
+      expect(app.$("#routine .ex.next").dataset.ex).toBe(dos);
+      sigue(app).click();expect(enPaso(app)).toEqual([dos,3]);
+      app.w.guidedSkipExercise();const otro=app.ev("steps[stepi].id");expect(otro).not.toBe(dos);
+      await app.espera(350);await aLaRutina(app);sigue(app).click();
+      expect(app.ev("steps[stepi].id")).not.toBe(dos);
+      app.w.clearTimer();app.reiniciarMemoria();});
+    test("repasando los pendientes, salir a mitad de uno y «Continuar» sigue en ese",async app=>{
+      abre(app);const l=app.w.effList(K);l.forEach(id=>{if(id!==PB&&id!==l[l.length-1])app.w.markCheck(K,id,true);});
+      app.w.alFinal();app.w.hacerPendientes();
+      expect(app.ev("steps[stepi].id")).toBe(PB);
+      await registra(app,20,10);await aLaRutina(app);sigue(app).click();
+      expect(enPaso(app)).toEqual([PB,2]);
+      app.w.clearTimer();app.reiniciarMemoria();});
   });
 })();
