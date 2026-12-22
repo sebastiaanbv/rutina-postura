@@ -337,6 +337,22 @@ Debajo, un botón por aparato y «Sin material» (HU-38): uno a la vez, se suma 
 
 Abajo, barra fija con dos acciones: continuar y finalizar.
 
+### Agregar un ejercicio (HU-88)
+
+Dos toques: abrir la hoja y tocar el ejercicio. Entra completo (series, músculos, pasos y dibujo) y en su
+sitio, que se explica bajo su fila.
+
+- **Tres listas, en este orden:** tus ejercicios, los de la app y los de la biblioteca. La biblioteca no se vuelca: sin
+  buscar ni filtrar solo dice cuántos hay más; buscando enseña 30 y un «Ver los N». Lo que la app ya trae y lo que ya
+  creaste no se repite en ella. Con «Solo mi material», tampoco sale lo que pide otro aparato u otro material (`mat`).
+- **Cada fila enseña su dibujo**, que se pide al acercarse. Mientras llega se ve el icono del aparato, no el mapa: cien
+  mapas pesan más que la lista entera.
+- **El formulario propio cabe en una pantalla.** Al escribir el nombre busca su dibujo (`figuraPara`) y, con él, viene
+  puesto lo demás. Lo que la persona ya tocó no se le cambia; un nombre que no es de ninguno deja los valores de
+  partida. Aparato, otros músculos, video y pasos van en «Más detalles», que se abre solo si hay un error dentro.
+- **La animación se puede elegir a mano, cambiar o quitar.** Elegida a mano, el nombre ya no la cambia. A un ejercicio que
+  ya existía no le toca sus series ni sus pasos.
+
 ### Modo guiado
 Manda **la serie**: pastilla con "Serie 2 de 4", nombre del ejercicio, y los controles de peso y reps inmediatamente debajo; si entre − y + no cabe la cifra más larga posible («142,5»), la cifra sube encima de ellos sea cual sea el peso (§10). Bajo la acción, el **único ajuste de la sesión que se edita a mano**: cuántas series. Arranca en la del programa, con "Sugeridas: N" debajo, y si la cambias ese texto se convierte en el botón para volver. La ficha de cómo se hace —mapa corporal, consejo, avisos, pasos y vídeo— va **después**, plegada, y viene cerrada si ya has hecho ese ejercicio tres veces o más.
 
