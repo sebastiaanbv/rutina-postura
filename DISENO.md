@@ -956,6 +956,17 @@ Decisiones:
     copia se limpia sin apartar: el original es el archivo.
   - **La sesión apartada no se reintenta sola.** Volvería a fallar igual; va en la copia, entera.
 
+### Cerrado en v47 · de la revisión independiente
+
+  - **Al registrar una serie o iniciar un tiempo, el foco ya no se va al principio de la página.** El botón que confirma
+    lleva `aria-disabled` y no `disabled`, que soltaba el foco; y `ponFoco` da por perdido el de un control recién
+    escondido. Las pruebas de HU-59 no lo vieron porque ninguna registraba con el foco en el botón.
+  - **Con todas las series hechas, borrar una y deshacer vuelve a «Corrigiendo la serie N»**: anotaba una de más.
+  - **Deshacer «Volver a ojos abiertos» devuelve solo el nivel**, no las series que se cambiaron entretanto.
+  - **Un sostén con algo hecho y luego saltado no se cuenta como saltado**, y dos sesiones enteras de la misma rutina
+    el mismo día cuentan dos en Constancia, como en Inicio.
+  - **El punto de miles, también en la curva de volumen y en el calendario.**
+
 Publicar v47: `VERSION` pasa a «v47 · más firme y accesible» y **`CACHE` sube a `mi-rutina-v35`**, porque cambia
 `sw.js`. Los datos de siempre no cambian de forma: una copia de v46 entra igual. Solo se añaden lo apartado
 (`rp_corrupto_<clave>`, `rp_session_huerfana`), `bajo` en las dosis y `juntas` en el historial.

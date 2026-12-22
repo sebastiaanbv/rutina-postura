@@ -298,6 +298,14 @@
       /* dos sesiones llenas a 45 s despues de volver: se queda */
       app.reiniciarMemoria();app.sembrar(conHolds({[EQ]:eq(3,45)},{rp_doses:{[Q]:{[EQ]:{holdSec:45,bajo:F.fecha(4)}}}}));await hazEq(app,todo);app.w.finish();
       expect(NIV(app)).toEqual([45,0]);expect(app.texto("#guided .done")).not.toContain("la próxima");app.reiniciarMemoria();});
+    test("ojos cerrados: Deshacer devuelve solo el nivel; las series que se cambiaron con el aviso a la vista se quedan",async app=>{
+      await abre(app,cerrados({[A]:{[EQ]:{sets:3}}}),Q,EQ);boton(app,BAJA).click();
+      app.w.gAdjSets(1);expect(app.w.dose(Q,EQ).sets).toBe(3);
+      app.w.deshaceFoto();expect(app.leer("rp_doses")).toEqual({[Q]:{[EQ]:{holdSec:20,nivel:1,sets:3}},[A]:{[EQ]:{sets:3}}});app.reiniciarMemoria();});
+    test("un sostén con algo hecho y luego saltado no cuenta como «saltado» en el final",async app=>{
+      await abre(app,cerrados(),Q,EQ);inicia(app);await acaba(app);app.w.guidedSkipExercise();
+      const o=app.w.cierraSesion(Q,"guided");expect(o.sal).toBe(0);app.reiniciarMemoria();
+      await abre(app,cerrados(),Q,EQ);app.w.guidedSkipExercise();expect(app.w.cierraSesion(Q,"guided").sal).toBe(1);app.reiniciarMemoria();});
     test("ojos cerrados: también con la cuenta en marcha, que se para sin anotar nada; y tras Deshacer en el descanso, el descanso sigue",async app=>{
       await abre(app,cerrados(),Q,EQ);inicia(app);await app.espera(800);expect(!!boton(app,BAJA)).toBe(true);boton(app,BAJA).click();
       expect(app.ev("[tId,steps[stepi].seconds]")).toEqual([null,45]);expect(holds(app,EQ)).toEqual(eq(3,20));expect(!!app.$("#startT")).toBe(true);

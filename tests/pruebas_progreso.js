@@ -772,7 +772,10 @@
         const b=app.w.routineBuckets(FA),ids=b.ent.concat(b.se).map(x=>x.id),m=Math.floor(ids.length/2);
         const mitad=(hora,l)=>sesion(FA,"2026-10-13",hora,{exDone:l.length,exTotal:ids.length,exBase:ids.length,exBaseDone:l.length,ids:l,dur:12});
         limpio(app,salud([mitad("08:00",ids.slice(0,m)),mitad("18:00",ids.slice(m))]));app.w.renderProgress();
-        expect(app.w.adherence().done).toBe(1);expect(ct()).not.toContain("a medias");},MIE);
+        expect(app.w.adherence().done).toBe(1);expect(ct()).not.toContain("a medias");
+        /* dos enteras el mismo dia son dos, como en Inicio; y la de hace mas de 28 dias no se nombra */
+        limpio(app,salud([sesion(FA,"2026-10-13","08:00"),sesion(FA,"2026-10-13","18:00"),corta("2026-09-01")]));app.w.renderProgress();
+        expect([app.w.adherence().done,app.w.weekStats().hechas]).toEqual([2,2]);expect(ct()).not.toContain("a medias");},MIE);
       app.reiniciarMemoria();});
     test("con «Otra rutina hoy» elegida, «Empezar la de hoy» de Progreso abre esa y no la del plan",async app=>{
       const hoy=app.w.today();

@@ -256,6 +256,18 @@
         app.ev("stepi=steps.findIndex(x=>x.kind==='timer');steps[stepi].seconds=300");app.w.renderStep();app.w.startTimer();
         expect(voz(app)).toContain("5 minutos");}
       finally{recoge(app);}});
+    test("registrar una serie e iniciar un tiempo con el foco en su botón no lo pierden: ni al confirmar, ni en el descanso, ni con la cuenta en marcha",async app=>{
+      const va=()=>{const f=foco(app);return [f!==app.doc.body&&app.$("#guided").contains(f),visible(app,f)];};
+      try{app.w.openRoutine(K);app.w.startRoutine(E);app.calma();
+        const b=app.$("#guided .gbtn.go");pulsa(app,b);await app.espera(40);
+        expect(foco(app)===b).toBe(true);expect(b.disabled).toBe(false);expect(b.getAttribute("aria-disabled")).toBe("true");
+        /* y otro Intro mientras confirma no anota otra */
+        b.click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(40);expect(va()).toEqual([true,true]);
+        expect(app.ev("sessionLog["+JSON.stringify(E)+"].length")).toBe(1);
+        app.w.skipRest();await app.espera(40);expect(va()).toEqual([true,true]);
+        app.w.startRoutine("caminadora");app.calma();pulsa(app,app.$("#startT"));await app.espera(40);
+        expect(app.ev("!!tId")).toBe(true);expect(va()).toEqual([true,true]);}
+      finally{recoge(app);}});
     test("al corregir una serie o escribir una cifra, el foco vuelve a esa serie o a esa cifra",async app=>{
       try{app.w.openRoutine(K);app.w.startRoutine(E);app.w.apuntaSerie(E,20,8,null,0);app.w.apuntaSerie(E,22.5,8,null,1);app.w.renderStep();
         const v=()=>app.$$("#guided .setline .v")[1];pulsa(app,v());expect(foco(app).id).toBe("se_w");

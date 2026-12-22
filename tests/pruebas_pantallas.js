@@ -1421,7 +1421,12 @@
         await asienta(app);app.reiniciarMemoria();}});
     test("los kg movidos, con punto de miles desde 10 000; por debajo, como se escriben",app=>{
       expect([48,5045.5,9999,10000,11692.4,1250000].map(app.ev("kgTotal"))).toEqual(["48","5045,5","9999","10.000","11.692","1.250.000"]);
-      expect(app.w.terceraCifra(K,11692,60)).toContain("<b>11.692</b><span>kg movidos");});
+      expect(app.w.terceraCifra(K,11692,60)).toContain("<b>11.692</b><span>kg movidos");
+      /* igual en el calendario, con y sin total guardado, y en la curva de volumen */
+      const fila={sets:[{w:120,reps:60},{w:120,reps:60}]};
+      expect(app.w.dayTotals({sets:2,vol:14400,exDone:1},[fila])).toContain("14.400 kg");expect(app.w.dayTotals({},[fila])).toContain("14.400 kg");
+      app.w.prefSet("chartMetric","vol");const c=app.w.exChart("press_banca_db",{press_banca_db:[{date:app.w.dOffset(7),sets:[{w:100,reps:110}]},{date:app.w.today(),sets:[{w:100,reps:139}]}]});
+      expect(c).toContain("Récord 13.900 kg");expect(c).not.toMatch(/1\d{4}/);});
     test("«Descartar sin guardar» va en rojo y su confirmación dice «Descartar sesión» o «Conservar»",async app=>{
       await app.arrancar(F.dueno);app.w.openRoutine(K);fila(app,"wall_angels").querySelector(".exck").click();app.w.openFinish();
       ["dark","light"].forEach(tema=>{app.doc.documentElement.setAttribute("data-theme",tema);

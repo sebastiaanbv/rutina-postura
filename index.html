@@ -2662,7 +2662,9 @@ function cuidaFoco(de,en){const f=de||document.activeElement,b=en&&$(en);
   if(b&&f&&b.contains(f))focoEn={id:en,i:Math.max(0,enfocables(b).indexOf(f))};
   if(f&&f!==document.body&&(de||!focoDe))focoDe=f;
   if((focoDe||focoVista)&&!focoT)focoT=setTimeout(ponFoco,0);}
-function ponFoco(){const de=focoDe,otra=focoVista,en=focoEn,a=hojaArriba(),caja=a?$(a.id):document.querySelector(".view.active"),f=document.activeElement;
+function ponFoco(){const de=focoDe,otra=focoVista,en=focoEn,a=hojaArriba(),caja=a?$(a.id):document.querySelector(".view.active"),ae=document.activeElement,
+    /* un control recien escondido aun tiene el foco, y lo suelta en el siguiente fotograma */
+    f=ae&&caja.contains(ae)&&!ae.getClientRects().length?document.body:ae;
   focoT=0;focoDe=focoEn=null;focoVista=false;
   if($("bienvenida").classList.contains("show")||caja.contains(f)||$("toast").contains(f))return;
   if(!otra&&f&&f!==document.body&&!f.closest("[inert]"))return;
@@ -4465,7 +4467,7 @@ function porSemanas(data){if(data.length<=60)return data;
 /* los botones y, debajo, la curva de lo que cae en el periodo elegido */
 function curvaRango(data,unit,que){const R=rangoDe(),v=enRango(data),l=porSemanas(v);
   return `<div class="mchips rango" role="group" aria-label="Periodo de la curva">`+RANGOS.map(r=>`<button type="button" class="mchip${r===R?" on":""}" onclick="setRango('${r.k}')" aria-pressed="${r===R}">${r.n}</button>`).join("")+`</div>`
-    +(l.length>1?chart(l,unit,{fmt:fmtC})+(l.length<v.length?'<div class="cs">Un punto por semana: el más alto.</div>':"")
+    +(l.length>1?chart(l,unit,{fmt:kgTotal})+(l.length<v.length?'<div class="cs">Un punto por semana: el más alto.</div>':"")
       :`<div class="exempty">${v.length?"Solo "+que+" en ":"Nada en "}${R.t}. Elige un periodo más largo para ver lo anterior.</div>`);}
 function exMetric(id,LOGS){const recs=marcasDe((LOGS||loadLogs())[id]);
   const loaded=recs.some(r=>r.sets.some(x=>(x.w||0)>0));
@@ -4484,8 +4486,8 @@ function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
   const delta=Math.round((last-first)*10)/10;
   const bs=bestSet(recs[recs.length-1].sets),sinDato=recs.length-vals.length;
   const chips=loaded?`<div class="mchips">`+METRICS.map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
-  return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vis.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${fmtC(Math.abs(delta))}</span>`:""}</div>
-    <div class="cs">${vals.length?`Récord ${fmtC(best)} ${s.unit==="reps"?plural(best,"rep","reps"):s.unit}`+((metric==="w"||metric==="e1rm")&&cuentaCuerpo(id)?" con tu peso corporal":""):"Sin estimar"}${(bs&&loaded)?" · última "+(bs.w>0?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
+  return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vis.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${kgTotal(Math.abs(delta))}</span>`:""}</div>
+    <div class="cs">${vals.length?`Récord ${kgTotal(best)} ${s.unit==="reps"?plural(best,"rep","reps"):s.unit}`+((metric==="w"||metric==="e1rm")&&cuentaCuerpo(id)?" con tu peso corporal":""):"Sin estimar"}${(bs&&loaded)?" · última "+(bs.w>0?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
     ${chips}
     ${vals.length>1?curvaRango(s.data,s.unit,"una sesión"):vals.length?'<div class="exempty">Registra otra sesión y aparecerá la curva.</div>':""}
     ${sinDato?`<div class="exempty">${vals.length?sinDato+" "+plural(sinDato,"sesión no sale","sesiones no salen"):"Ninguna sesión sale"} aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.</div>`:""}</div>`;}
@@ -5122,7 +5124,8 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
   if(inGuided()&&s&&document.querySelector("#guided .logrow")&&pila.some(u=>u.id===s.id)){
     /* y el paso, adonde estaba: lo devuelto ya no falta */
     const j=corrige?stepi:pasoLibre(stepi,steps,sessionLog);if(j<steps.length&&steps[j].id===s.id)stepi=j;
-    renderStep();}
+    /* con todas otra vez, el paso es el de una ya hecha: se corrige, no se anota otra */
+    if(!corrige)llega=serieDe(stepi);renderStep();}
   if(foco){const l=$("sl_"+u0.id+"_"+u0.si),v=l&&l.querySelector(".v");if(v)v.focus();else enfocarGuiado();}}
 /* ==== fin [S2] ============================================================ */
 function persistSession(k,dateOverride,startedAt,dur){
@@ -5322,11 +5325,11 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
      que habia pasado algo era una vibracion corta, que con el movil apoyado
      en el banco no se nota. El boton se convierte en visto y solo entonces
      entra el descanso: 300 ms de confirmacion antes de cambiar de pantalla.
-     Mientras confirma no acepta otro toque: deshabilitado y, por CSS, sin
-     pointer-events. Con menos movimiento tambien se confirma (HU-71): lo que
+     Mientras confirma no acepta otro toque (serieAbierta) y, por CSS, va sin
+     pointer-events; con aria-disabled, porque disabled suelta el foco. Con menos movimiento tambien se confirma (HU-71): lo que
      sobra es que el boton encoja, no saber que quedo guardada. */
   const b=document.querySelector("#guided .gbtn.go");
-  if(b){b.classList.add("done");b.disabled=true;b.innerHTML=ic("check","sm")+" Serie registrada";}
+  if(b){b.classList.add("done");b.setAttribute("aria-disabled","true");b.innerHTML=ic("check","sm")+" Serie registrada";}
   serieTO=setTimeout(()=>{serieTO=null;afterAction();},SERIE_MS);}
 /* HU-71: la serie sale en su sitio ya en la confirmacion, no al volver del
    descanso: la que se corrige, donde estaba. Pasada la medianoche puede no
@@ -6348,9 +6351,11 @@ function bajaNivel(id){const P=EX[id].progTime,all=loadDoses();
     return !n||setDose(k,id,{holdSec:P.hasta,nivel:n-1||null,bajo:today()});}));}
 function pruebaNivel(id){const P=EX[id].progTime,n=dose(curRoutine,id).nivel+1;
   cambiaNivel(id,P.niveles[n],()=>setDose(curRoutine,id,{holdSec:P.desde,nivel:n,bajo:null}));}
-function cambiaNivel(id,t,fn){const foto=fotoClaves(["rp_doses"]);sordo();
+/* Deshacer devuelve solo el nivel: lo que se cambie mientras, como las series, se queda */
+function cambiaNivel(id,t,fn){const foto=fotoClaves(["rp_doses"]),antes=loadDoses();sordo();
+  const vuelve=()=>Object.keys(Object.assign({},antes,loadDoses())).forEach(k=>{const a=(antes[k]||{})[id]||{};setDose(k,id,{holdSec:a.holdSec,nivel:a.nivel,bajo:a.bajo});});
   if(!fn()){volverA(foto);toast(NO_CUPO_LISTA,7000);return;}
-  pintaNivel(id);avisoFoto(mayus(t)+" · "+dose(curRoutine,id).holdSec+" s",foto,"Como estaba",()=>pintaNivel(id));}
+  pintaNivel(id);avisoFoto(mayus(t)+" · "+dose(curRoutine,id).holdSec+" s",{},"Como estaba",()=>{vuelve();pintaNivel(id);});}
 /* la misma serie con su tiempo nuevo; en el descanso o en otro ejercicio solo se
    rehacen los pasos, que son los mismos */
 function pintaNivel(id){if(inGuided()){const s=steps[stepi];
@@ -6463,8 +6468,8 @@ function finish(){clearTimer();toastFuera();
    el aviso dijo "Terminar asi", nunca sale "Completada"). Lo usan el guiado,
    «Lo que queda» y la hoja «Finalizar rutina». Rescatando la de otro dia, los
    pendientes de hoy no son los suyos: cuenta lo que le falto a ella */
-function cierraSesion(k,from,rescate){const ya=weekStats().semanaOK,pend=rescate?-1:pendientes(k).length,log=sessLog(k),ck=checksFor(k),
-    sal=rescate||sessionLogKey!==k?0:effList(k).filter(id=>sessSaltados.indexOf(id)>=0&&!(log[id]||[]).length&&!ck[id]).length;
+function cierraSesion(k,from,rescate){const ya=weekStats().semanaOK,pend=rescate?-1:pendientes(k).length,log=sessLog(k),ck=checksFor(k),ss=sesionAbierta(),
+    sal=rescate||sessionLogKey!==k?0:effList(k).filter(id=>sessSaltados.indexOf(id)>=0&&!(log[id]||[]).length&&!ck[id]&&!pasosHold(ss,id).length).length;
   return {ya:ya,pend:pend,sal:sal,res:finishSession(k,from)};}
 /* la pantalla de fin, en #guided, venga de donde venga */
 function doneScreen(o,k){const res=o.res,ya=o.ya,
@@ -6807,7 +6812,7 @@ function dayTotals(x,rows){if(x.sets!=null){const ne=x.exDone||rows.length;
       +((x.vol>0)?" · "+kgTotal(x.vol)+" kg":"")+((x.dur>0)?" · "+x.dur+" min":"");}
   if(!rows.length)return "";
   let ns=0,vol=0;rows.forEach(r=>{ns+=r.sets.length;r.sets.forEach(s=>{vol+=(s.w||0)*(s.reps||0);});});
-  return `${rows.length} ${plural(rows.length,"ejercicio","ejercicios")}`+(ns?` · ${ns} ${plural(ns,"serie","series")}`:"")+((vol>0)?" · "+fmtW(Math.round(vol))+" kg":"");}
+  return `${rows.length} ${plural(rows.length,"ejercicio","ejercicios")}`+(ns?` · ${ns} ${plural(ns,"serie","series")}`:"")+((vol>0)?" · "+kgTotal(Math.round(vol))+" kg":"");}
 function toggleDay(i){const el=$("dd_"+i);if(el)el.previousElementSibling.setAttribute("aria-expanded",el.classList.toggle("open"));recolocaAviso(true);}
 /* ---- nota fija por ejercicio (v35) ----
    Altura del asiento, agarre, "codos a 45°": lo que se olvida de una semana a
@@ -8364,10 +8369,11 @@ function cambiaGrupo(n){const antes=gruposVisibles(),l=GROUPS.filter(g=>(antes.i
 
 function dOffset(n){const d=new Date();d.setDate(d.getDate()-n);return ds(d);}
 function warmIds(){const s={};GYMKEYS.forEach(k=>{((ROUTINES[k]||{}).warm||[]).forEach(id=>s[id]=1);});return s;}
-function histRows(){const juntas=mediasJuntas();return loadHist().map(x=>{let d=null;
+/* cuenta: lo que suma en gymSessionsByWeek. Dos medias que juntas llegan, una vez */
+function histRows(){const juntas=mediasJuntas(),vistas={};return loadHist().map(x=>{let d=null;const g=x.key+"|"+x.date,am=aMedias(x);
    if(x.iso){try{d=ds(new Date(x.iso));}catch(e){}}
    if(!d&&x.date&&x.date.indexOf("/")>0){const p=x.date.split("/");d=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
-   return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0),media:aMedias(x)&&!juntas[x.key+"|"+x.date]}:null;}).filter(Boolean);}
+   return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0),media:am&&!juntas[g],cuenta:!am?1:juntas[g]&&!vistas[g]?(vistas[g]=1):0}:null;}).filter(Boolean);}
 function e1rm(w,r){return w*(1+r/30);}
 /* HU-51: en lo que se hace con el propio cuerpo (bw:true) la fuerza se mide
    con el lastre mas el peso corporal, y asi de 0 a 5 kg no hay un salto. Solo
@@ -9208,8 +9214,7 @@ function prReales(days,LOGS){return prFeed(days,LOGS).filter(p=>p.lvl===2);}
 /* --- constancia --- */
 function adherence(){const rows=histRows(),from=dOffset(27),plan=loadPlan();
   const planned=plan.filter(esFuerza).length*4;
-  const seen={};rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)>=0&&r.date>=from&&!r.media)seen[r.key+"|"+r.date]=1;});
-  const done=Object.keys(seen).length;
+  const done=rows.filter(r=>GYMKEYS.indexOf(r.key)>=0&&r.date>=from).reduce((n,r)=>n+r.cuenta,0);
   return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}
 /* a: solo actividad fuera de la app. Si ese dia tambien hubo rutina, manda ella */
 function heatCells(act){const rows=histRows(),map={};
