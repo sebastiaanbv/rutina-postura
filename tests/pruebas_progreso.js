@@ -158,7 +158,9 @@
      referencia_progreso_v35.js se genero con esta misma foto() sobre el
      index.html de v35 (git show 64711cc:index.html): en una copia del repo con
      ese index.html, Pruebas.fotoProgreso() desde la consola del arnes servido
-     (--servir) da el objeto que se guarda. */
+     (--servir) da el objeto que se guarda. Los fondos se miden aqui como
+     entonces, sin el peso corporal (HU-51): lo que les cambia, y que a los
+     demas no les cambia nada, lo prueba su escenario en pruebas_logica.js. */
   const ZONA="Europe/Madrid",AHORA="2026-10-14T10:30:00Z",
     JUEGOS=[["dueno",F.dueno],["madre",F.madre],["dosAnos",F.dosAnos]];
   function visible(app){const c=app.$("#progBody").cloneNode(true);
@@ -169,10 +171,10 @@
     if(cs&&cs.firstChild&&cs.firstChild.nodeType===3)cs.firstChild.remove();
     c.querySelectorAll("*").forEach(e=>e.after(" "));
     return Array.from(c.children).map(x=>x.textContent.replace(/\s+/g," ").trim());}
-  async function foto(app,juego){let r;
-    await app.enZona(ZONA,()=>{app.sembrar(Pruebas.conReloj(ZONA,AHORA,juego));
+  async function foto(app,juego){let r;const fp=app.ev("EX").fondos_paralelas,bw=fp.bw;delete fp.bw;
+    try{await app.enZona(ZONA,()=>{app.sembrar(Pruebas.conReloj(ZONA,AHORA,juego));
       app.w.renderProgress();
-      r={hoy:app.w.today(),calculos:calculos(app,app.w.loadLogs()),visible:visible(app)};},AHORA);
+      r={hoy:app.w.today(),calculos:calculos(app,app.w.loadLogs()),visible:visible(app)};},AHORA);}finally{if(bw)fp.bw=bw;}
     return r;}
   Pruebas.fotoProgreso=async()=>{const o={};for(const [n,j] of JUEGOS)o[n]=await foto(Pruebas.app,j);return JSON.stringify(o);};
   /* HU-17 cambia a proposito la sobrecarga y el estancamiento: lo que va sin
@@ -260,11 +262,18 @@
       const n=Math.round((Date.parse(hoy)-Date.parse(p.date))/864e5);
       return p.name+" "+p.txt+" "+(n?"hace "+n+(n===1?" día":" días"):"hoy");})).join(" ");};
   /* compara la pantalla con la referencia, salvo los bloques que se digan */
-  function mismaPantalla(app,r,ref,salvo){const a=bloques(r.visible),b=comoHU68(app,ref.visible);
+  function mismaPantalla(app,r,ref,salvo){
+    /* sin fotos, HU-52 solo suma su boton, sin titulo */
+    const boton=t=>t==="Añadir foto";expect(r.visible.filter(boton)).toHaveLength(1);
+    const a=bloques(r.visible.filter(t=>!boton(t))),b=comoHU68(app,ref.visible);
     /* la semana solo sale en salud, y es nueva */
     expect("semana" in a).toBe(app.w.goalPref()==="salud");delete a.semana;
     /* la lista de ejercicios (HU-30) sale en los dos objetivos, y es nueva */
     expect("ejercicios" in a).toBe(true);delete a.ejercicios;
+    /* la curva del peso es otra desde HU-48: con periodo y con fechas (se prueba
+       en pruebas_ficha.js). El resto de la tarjeta, igual */
+    const CURVA=/ 3 m 1 año Todo \[[^\]]+\](?: Un punto por semana: el más alto\.)?/,VIEJA=/ \[[^\]]+\]/;
+    expect(a.peso).toMatch(CURVA);expect(b.peso).toMatch(VIEJA);a.peso=a.peso.replace(CURVA,"");b.peso=b.peso.replace(VIEJA,"");
     const cuentan=o=>Object.keys(o).filter(k=>salvo.indexOf(k)<0).sort();
     expect(cuentan(a)).toEqual(cuentan(b));
     expect(cuentan(a).length+salvo.length).toBeGreaterThan(8);
