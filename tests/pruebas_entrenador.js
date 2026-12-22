@@ -438,6 +438,10 @@
       for(const [a,b] of [[co(1),bo(0)],[co(1),bo(2)],[bo(1),bo(2)],[bo(1),bo(0)],[co(2),bo(1)]])for(const o of [[0,1],[1,0]]){
         const c=[await hazlo(app,a),await hazlo(app,b)],q=[a.tipo,a.hora,b.tipo,b.hora,o.join()];
         expect([q,deshaz(app,c[o[0]]),deshaz(app,c[o[1]]),cambio(antes)]).toEqual([q,"","",[]]);}
+      /* llevar una a otro día pasa por encima de las de en medio: corregir una de esas, o deshacerlo, no estorba */
+      let n=2;while((app.w.histIndex()[F.fecha(n)]||[]).some(x=>x.key===K))n++;const mv={tipo:"mover_sesion",dia:D,rutina:K,a_dia:F.fecha(n),hora:HH[0]},hy=Object.assign({},mv,{a_dia:F.fecha(0),hora:HH[1]});
+      for(const [a,b] of [[co(1),mv],[mv,co(1)],[bo(0),hy],[hy,bo(0)]])for(const o of [[0,1],[1,0]]){const c=[await hazlo(app,a),await hazlo(app,b)],q=[a.tipo,b.tipo,o.join()];
+        expect([q,deshaz(app,c[o[0]]),deshaz(app,c[o[1]]),cambio(antes)]).toEqual([q,"","",[]]);}
       /* una que se cerró tarde no está en su orden: con sus dos vecinas, vuelve entre ellas */
       const h=n=>({key:K,date:F.fecha(n),iso:F.fecha(n)+"T18:00:00.000Z"}),l=[h(1),h(5),h(2),h(3)],sin=l.filter((_,i)=>i!==1),T=app.ev("entTrozo");expect(app.ev("entPuesto")(T(l,sin),sin)).toEqual(l);
       expect(app.ev("entIgual")(T(undefined,[]),l)).toBe(false);});

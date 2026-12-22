@@ -767,6 +767,10 @@ function entTrozo(a,b){if(a===undefined&&Array.isArray(b))a=[];
   if(!Array.isArray(a)||!Array.isArray(b))return a===undefined?{h:entHuella(b)}:{h:entHuella(b),a:a};
   const A=a.map(x=>JSON.stringify(x)),B=b.map(x=>JSON.stringify(x)),o={};let i=0,j=0;
   while(i<A.length&&i<B.length&&A[i]===B[i])i++;while(j<A.length-i&&j<B.length-i&&A[A.length-1-j]===B[B.length-1-j])j++;
+  /* llevar una a otro dia es quitarla y ponerla: las de en medio no son del cambio, y si no hay
+     ninguna, tampoco esta ya en su sitio de antes */
+  const hay=new Set(B),d=a.filter((x,n)=>hay.has(A[n])),p=b.slice(i,b.length-j);
+  if(d.length<a.length&&d.length<b.length&&b.concat(a).every(esObj)&&(d.length>i+j||!a.slice(i,a.length-j).some(x=>p.some(y=>x.date===y.date))))return {m:[entTrozo(a,d),entTrozo(d,b)]};
   o.i=i;o.q=a.slice(i,a.length-j);o.n=b.length-i-j;o.h=entHuella(b.slice(i,i+o.n));
   if(!b.concat(a).every(esObj))o.fijo=b.length;else{if(i)o.pre=entHuella(b[i-1]);if(j)o.sig=entHuella(b[i+o.n]);}
   return o;}
@@ -783,8 +787,8 @@ function entDonde1(o,v){if(v===undefined)v=[];if(!Array.isArray(v))return -1;
     while(n<fin&&entAntes(v[n],o.q[0]))n++;return n;}
   for(let i=0;i+o.n<=v.length;i++)if(entHuella(v.slice(i,i+o.n))===o.h)return i;
   return -1;}
-const entIgual=(o,v)=>"i" in o?entDonde1(o,v)>=0:entHuella(v)===o.h;
-function entPuesto(o,v){if(!("i" in o))return o.a;const i=entDonde1(o,v);return (v||[]).slice(0,i).concat(o.q,(v||[]).slice(i+o.n));}
+const entIgual=(o,v)=>o.m?entIgual(o.m[1],v)&&entIgual(o.m[0],entPuesto(o.m[1],v)):"i" in o?entDonde1(o,v)>=0:entHuella(v)===o.h;
+function entPuesto(o,v){if(o.m)return entPuesto(o.m[0],entPuesto(o.m[1],v));if(!("i" in o))return o.a;const i=entDonde1(o,v);return (v||[]).slice(0,i).concat(o.q,(v||[]).slice(i+o.n));}
 function entDif(F,G){const out=[];
   Object.keys(Object.assign({},F,G)).forEach(k=>{if(F[k]===G[k])return;const a=entLee(F[k]),b=entLee(G[k]),o={k:k};if(a===undefined)o.nueva=1;else if(a===F[k])o.crudo=1;
     if(!esObj(b)||a!==undefined&&!esObj(a))o.t=entTrozo(a,b);
