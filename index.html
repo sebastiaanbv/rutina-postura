@@ -4076,8 +4076,8 @@ function recalcStreak(){const s=loadStreak(),idx=histIndex(),keys=Object.keys(id
   if(!idx[ds(d)])d.setDate(d.getDate()-1);
   while(idx[ds(d)]&&n<1000){n++;d.setDate(d.getDate()-1);}
   let run=0,best=0,prev=null;
-  keys.forEach(k=>{const cur=Date.parse(k+"T00:00:00");
-    run=(prev&&(cur-prev)===86400000)?run+1:1;prev=cur;if(run>best)best=run;});
+  /* dias de calendario: el de un cambio de hora dura 23 o 25 h */
+  keys.forEach(k=>{run=(prev&&diasEntre(prev,k)===1)?run+1:1;prev=k;if(run>best)best=run;});
   let tot=0;keys.forEach(k=>{tot+=idx[k].length;});
   s.count=n;s.last=keys.length?keys[keys.length-1]:null;
   s.best=Math.max(s.best||0,best,n);s.total=Math.max(s.total||0,tot);

@@ -678,6 +678,18 @@
         /* la zona emulada tiene de verdad sus cambios de hora */
         expect([z,enteros]).toEqual([z,justos[z]]);
         expect([z,floor]).toEqual([z,cortos[z]]);});});
+    /* la racha mas larga tambien cuenta dias de calendario: cinco dias seguidos
+       que cruzan un dia de 23 o de 25 h son una racha de cinco */
+    test("la mejor racha no se corta en los días de cambio de hora (Madrid, Santiago de Chile, Nueva York)",async app=>{
+      const casos=[["Europe/Madrid","2026-03-27"],["Europe/Madrid","2026-10-23"],["America/Santiago","2026-04-03"],
+        ["America/Santiago","2026-09-04"],["America/New_York","2026-03-06"],["America/New_York","2026-10-30"]];
+      const dia=(s,n)=>{const p=s.split("-").map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2]+n)).toISOString().slice(0,10);};
+      for(const [z,d0] of casos)await app.enZona(z,()=>{
+        app.w.jset("rp_history",[0,1,2,3,4].map(n=>({date:dia(d0,n).split("-").reverse().join("/"),routine:"full"})));app.w.jset("rp_streak",{});
+        expect([z,d0,app.w.recalcStreak().best]).toEqual([z,d0,5]);
+        /* y un hueco de verdad la sigue cortando */
+        app.w.jset("rp_history",[0,1,3,4].map(n=>({date:dia(d0,n).split("-").reverse().join("/"),routine:"full"})));app.w.jset("rp_streak",{});
+        expect([z,d0,app.w.recalcStreak().best]).toEqual([z,d0,2]);},"2026-12-01T12:00:00Z");});
     test("wkKey: la semana empieza el lunes, el domingo es del lunes anterior",app=>{
       const k=s=>app.w.wkKey(app.w.dlocal(s));
       expect([k("2026-09-21"),k("2026-09-23"),k("2026-09-27"),k("2026-09-28")]).toEqual(["2026-09-21","2026-09-21","2026-09-21","2026-09-28"]);});
