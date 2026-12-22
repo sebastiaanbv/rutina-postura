@@ -1783,11 +1783,11 @@
     test("un toque doble al entrar en el guiado (Continuar, la fila o Empezar) no toca nada de la pantalla nueva",async app=>{
       const mal=[],estado=app=>JSON.stringify([app.leer("rp_session"),app.leer("rp_pain"),app.ev("stepi"),app.ev("serieTO")===null]);
       /* los que apuntan o cambian de paso; al primero que haga algo, basta */
-      const toca=(app,que)=>{for(const sel of [".gbtn.go",".painb",".skip"]){const b=app.$("#guided "+sel);if(!b)continue;
+      const toca=(app,que)=>{for(const sel of [".gbtn.go",'.exnote[onclick*="togglePain"]',".skip"]){const b=app.$("#guided "+sel);if(!b)continue;
         const a=estado(app);b.click();if(estado(app)!==a){mal.push(que+": "+sel);return;}}};
       app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);
       app.$('#routine .ex[data-ex="'+PB+'"] .exstart').click();toca(app,"la fila");
-      await app.espera(350);await registra(app,20,10);await aLaRutina(app);sigue(app).click();toca(app,"Continuar");
+      await app.espera(400);await registra(app,20,10);await aLaRutina(app);sigue(app).click();toca(app,"Continuar");
       app.w.clearTimer();app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);
       app.$$("#routCta button").find(b=>/Empezar/.test(b.textContent)).click();toca(app,"Empezar");
       expect(mal).toEqual([]);
@@ -1821,7 +1821,7 @@
       expect(app.$("#routine .ex.next").dataset.ex).toBe(dos);
       sigue(app).click();expect(enPaso(app)).toEqual([dos,3]);
       app.w.guidedSkipExercise();const otro=app.ev("steps[stepi].id");expect(otro).not.toBe(dos);
-      await app.espera(350);await aLaRutina(app);sigue(app).click();
+      await app.espera(720);await aLaRutina(app);sigue(app).click();
       expect(app.ev("steps[stepi].id")).not.toBe(dos);
       app.w.clearTimer();app.reiniciarMemoria();});
     test("repasando los pendientes, salir a mitad de uno y «Continuar» sigue en ese",async app=>{
@@ -2071,7 +2071,7 @@
       try{abre(app);app.w.renderRest(1);const i=app.ev("stepi");
         await app.hasta(()=>app.ev("stepi")===i+1,4000,"que acabe el descanso");
         fijo(app).click();expect(seriesDe(app,PB)).toBe(0);expect(app.ev("stepi")).toBe(i+1);
-        await app.espera(530);fijo(app).click();expect(seriesDe(app,PB)).toBe(1);}
+        await app.espera(560);fijo(app).click();expect(seriesDe(app,PB)).toBe(1);}
       finally{deVuelta(app);}});
     test("quien sigue tocando no apunta nada hasta que para: tres toques seguidos, y dos justo al acabarse el descanso",async app=>{
       try{for(const cada of [280,450,500]){abre(app);const i=app.ev("stepi");

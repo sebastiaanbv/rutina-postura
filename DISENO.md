@@ -676,7 +676,8 @@ empezaba entre 570 y 700 px, fuera de la pantalla, y bajaba con cada serie anota
   la revisión apuntó series sin hacer con un doble a 550 ms, con un triple y tocando dos veces al
   acabarse el descanso, y cerró el resumen con el doble en la última serie. Al entrar en el guiado no
   oye nada en 700 ms (el doble en «Continuar» anotaba «Molestia»), y tras «Volver al inicio» tampoco
-  las pestañas en 600. Deuda, de antes: el doble lento en «Saltar ejercicio» aún puede anotarla.
+  las pestañas en 600. Deuda: el doble lento en «Saltar ejercicio»
+  (de antes) y un triple en «Continuar» aún pueden anotarla.
 - **El aviso de Deshacer** no baja nunca hasta el botón fijo, ni sin hueco (`colocaLibre`), y el aviso
   sin botón va encima de la barra (`sobreBarra`). El precio: la barra quita 64 px donde buscar hueco, y hay
   más alturas del desplazamiento en las que el aviso tapa parte de un control mientras dura. Con DejaVu
