@@ -232,7 +232,15 @@
 
   async function correr(){const t0=performance.now();
     const filtro=(new URLSearchParams(location.search).get("filtro")||"").toLowerCase();
-    const elige=e=>e.pruebas.filter(p=>!filtro||(e.nombre+" › "+p.nombre).toLowerCase().indexOf(filtro)>=0);
+    const coincide=e=>e.pruebas.filter(p=>!filtro||(e.nombre+" › "+p.nombre).toLowerCase().indexOf(filtro)>=0);
+    /* ?parte=i/n (run.py --partes n): cada escenario arranca la app de cero, asi
+       que se reparten enteros, cada uno a la parte que lleva menos pruebas.
+       total son las de todas las partes: run.py comprueba que no falte ninguna */
+    const [parte,partes]=(new URLSearchParams(location.search).get("parte")||"1/1").split("/").map(Number);
+    const carga=Array(partes).fill(0),mias=new Set();res.total=0;
+    escenarios.forEach(e=>{const n=coincide(e).length;if(!n)return;const i=carga.indexOf(Math.min(...carga));
+      carga[i]+=n;res.total+=n;if(i===parte-1)mias.add(e);});
+    const elige=e=>mias.has(e)?coincide(e):[];
     /* lo que va a correr: si el arnes no termina, run.py lista lo que falto */
     res.plan=[];escenarios.forEach(e=>elige(e).forEach(p=>res.plan.push(e.nombre+" › "+p.nombre)));
     publicar();

@@ -11,6 +11,7 @@ Sale con código 0 si todo pasa y 1 si algo falla. Tarda menos de un minuto. No 
 Otras opciones:
 
 - `python tests/run.py --filtro suggestLoad` corre solo las pruebas cuyo `escenario › nombre` contiene ese texto.
+- `python tests/run.py --partes 4` reparte los escenarios entre 4 navegadores a la vez y da un solo resumen. Cada escenario arranca la app de cero, así que no dependen unos de otros; si el reparto perdiera alguna prueba, la corrida sale en rojo.
 - `python tests/run.py --servir` deja el servidor arriba e imprime la URL del arnés, para abrirlo en un navegador y depurar con las herramientas de desarrollo.
 - `python tests/run.py --navegador "C:/ruta/chrome.exe"` fuerza un navegador.
 - `python tests/run.py --json salida.json` guarda los resultados crudos.

@@ -613,6 +613,18 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
+### Cerrado en v42
+
+**La app lleva la rotación de tus días** (HU-27). Pendiente.
+
+**Recordatorios solo los días de entreno** (HU-28). Pendiente.
+
+**La semana anterior, al empezar la nueva** (HU-29). Pendiente.
+
+**Ficha de cada ejercicio desde Progreso** (HU-30). Pendiente.
+
+**La duración guardada es la real** (HU-34). Pendiente.
+
 ### Cerrado en v41
 
 **No volver a proponer** (HU-18). Clave nueva, `rp_excluidos` (`{exId: {date, motivo}}`, motivo

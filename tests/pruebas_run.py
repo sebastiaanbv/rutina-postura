@@ -70,6 +70,52 @@ class Resumen(unittest.TestCase):
         self.assertNotIn("no llegaron a correr", txt)
 
 
+class Partes(unittest.TestCase):
+    """--partes: varios navegadores de mentira y un solo resumen."""
+
+    def corre(self, sueltas):
+        pedidas = []
+
+        def falso(exe, url):
+            pedidas.append(url)
+            return sueltas[int(re.search(r"parte=(\d+)/", url).group(1)) - 1]
+
+        guarda, run.correr_navegador = run.correr_navegador, falso
+        try:
+            return run.correr_partes("chrome", "http://x/h?filtro=a", len(sueltas)), pedidas
+        finally:
+            run.correr_navegador = guarda
+
+    def parte(self, nombre, **mas):
+        return dict({"terminado": True, "reloj_ms": 1000, "total": 2, "plan": ["A › " + nombre],
+                     "pruebas": [prueba("A", nombre)]}, **mas)
+
+    def test_junta_las_partes_y_cada_una_pide_la_suya(self):
+        (res, _, _), pedidas = self.corre([(self.parte("uno"), "", False), (self.parte("dos", reloj_ms=5000), "", False)])
+        self.assertEqual(sorted(pedidas), ["http://x/h?filtro=a&parte=1/2", "http://x/h?filtro=a&parte=2/2"])
+        verde, txt = resumen(res)
+        self.assertTrue(verde, txt)
+        self.assertIn("2 pruebas · 2 ok", txt)
+        self.assertIn("reloj virtual 5 de", txt)
+
+    def test_un_fallo_o_una_parte_sin_terminar_no_da_verde(self):
+        for mala in (self.parte("dos", pruebas=[prueba("A", "dos", "falla")]), self.parte("dos", terminado=False)):
+            (res, _, _), _ = self.corre([(self.parte("uno"), "", False), (mala, "", False)])
+            self.assertFalse(resumen(res)[0])
+
+    def test_si_el_reparto_pierde_una_prueba_no_da_verde(self):
+        (res, _, _), _ = self.corre([(self.parte("uno", total=3), "", False), (self.parte("dos", total=3), "", False)])
+        verde, txt = resumen(res)
+        self.assertFalse(verde)
+        self.assertIn("planeo 2 pruebas de 3", txt)
+
+    def test_si_una_parte_no_responde_no_hay_resultado(self):
+        (res, detalle, agoto), _ = self.corre([(self.parte("uno"), "", False), (None, "no respondio", True)])
+        self.assertIsNone(res)
+        self.assertTrue(agoto)
+        self.assertIn("parte 2: no respondio", detalle)
+
+
 class Navegadores(unittest.TestCase):
     """main() con dos navegadores y subprocess.run de mentira."""
 
