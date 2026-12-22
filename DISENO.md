@@ -244,7 +244,11 @@ La fila **no despliega nada**: tocarla entra al ejercicio. Hasta v26 abría un p
 
 Un opcional que agregas con el `+` **sube al bloque de entrenamiento** y pasa a ser una fila normal, con su botón de empezar y contando en el anillo; abajo solo quedan los que aún no has agregado. Para que el orden que se ve y el que se ejecuta no puedan divergir, los dos salen de `routineBuckets(k)`.
 
-Estados de la fila: pendiente · **siguiente** (filo verde y su botón de empezar en verde sólido; es lo único que destaca) · hecha (encoge: se ocultan meta y etiquetas, el mapa se atenúa, de 108 a 71 px).
+Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande y animada; su botón de empezar va en tinte como los demás) · hecha (encoge: se ocultan objetivo y etiquetas, el mapa se atenúa, a 71 px). **En el detalle hay un solo primario sólido, el botón fijo de abajo** (§6): hasta v37 el play de la fila siguiente también lo era.
+
+**La fila se lee de un vistazo** (HU-62): el nombre entero, el objetivo de hoy y como mucho una etiqueta (Cambiar, o Quitar y Editar en lo agregado). La familia («Carga 3–4×/sem», «Diario») sale una vez en la cabecera de su bloque, no en cada fila. La zona del músculo va en la línea del objetivo solo si cabe en ella (`zonasQueCaben`, medido con la letra que pinta); la etiqueta, en esa misma línea si caben las dos y, si no, debajo. Los opcionales sin agregar se distinguen por su `+` y un gris de 4,5:1, no por `opacity`.
+
+**«Continuar» va a lo que falta.** «Hecho» es lo mismo en todo el detalle: con visto o con alguna serie hoy (`hechosHoy`). El anillo y el botón dicen la misma cifra («Continuar · 3 de 14 hechos», 3/14), y la fila que destaca es la que abre el botón: la primera sin hacer en el orden que se ve (`firstPending`), salvo que la sesión guardada esté a mitad de un ejercicio sin visto (con alguna serie, o pasada su primera serie), que se retoma ahí (`pasoContinuar`).
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
 
@@ -504,6 +508,34 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### Sprint 3 · Experiencia de uso
+
+**«Continuar» va al siguiente sin hacer y la lista dice lo mismo** (HU-62). Con los tres primeros
+marcados desde la lista, «Continuar» abría el guiado en la caminadora, ya hecha: `enterGuided`
+tomaba `s.stepi`, que un visto nunca mueve, y el resalte, el anillo y el botón contaban cada uno a
+su manera (el anillo solo vistos, el botón «4 de 14» con tres hechos).
+- `hechosHoy(k)` (visto o alguna serie) cuenta para el anillo, el botón y el resalte;
+  `firstPending(k)` da el primero sin hacer en el orden de `routineBuckets`, y `pasoContinuar`
+  respeta el paso guardado solo si está a mitad de un ejercicio sin visto (con series o pasada su
+  primera serie). El paso elegido se guarda, para que recargar vuelva a él. La sesión de v35 del
+  juego `madre` (guardada en la primera serie del peso muerto, sin series) ahora abre en el primero
+  que falta; la prueba del aviso de pendientes empieza por el peso muerto para seguir probándolo.
+- Al marcar un visto, `updateNextEx` mueve el resalte y repinta solo las dos figuras que cambian:
+  la grande y animada pasa a la nueva siguiente y la marcada encoge como una hecha, sin mover el
+  scroll.
+- Un solo primario sólido (el botón fijo); el play de la siguiente, en tinte. La familia, en la
+  cabecera del bloque (`.btit` y sus pastillas); el chip de cambio dice «Cambiar» con su icono (el
+  nombre completo va en su `aria-label`); «Tuyo» se va de la fila, porque «Editar» ya lo dice. La
+  zona solo si cabe en la línea del objetivo. Fuera `.ex.off{opacity:.6}`: el opcional sin agregar
+  pasa de un contraste por debajo de 4,5:1 a más de 4,5 en los dos temas.
+- Decisión: «como mucho 3 líneas» se lee como tres datos (nombre, objetivo y una etiqueta). El
+  nombre se sigue leyendo entero (§8), y con un nombre largo en un teléfono estrecho ocupa dos o
+  tres líneas; lo que no puede pasar es que la etiqueta baje de línea cabiendo al lado.
+- Salir del guiado guarda el paso siguiente solo si la serie del paso se acaba de registrar
+  (`serieRecien`, que pone quien registra y quita pintar otro paso), en vez de mirar si el
+  descanso está en pantalla. La flecha durante la confirmación de «Registrar serie» vuelve un paso
+  y el descanso ya no salta después.
 
 ### Cerrado en v37
 

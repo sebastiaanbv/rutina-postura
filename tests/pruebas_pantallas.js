@@ -515,19 +515,22 @@
 
   escenario("Pantallas · pendientes con la sesión de v35 del juego madre",F.madre,()=>{
     const K="salud_fuerza_b";
-    test("Continuar retoma la sesión de v35 en su paso y con sus series",app=>{
+    /* HU-62: el paso guardado (la primera serie del peso muerto, sin series)
+       no esta a mitad de un ejercicio: "Continuar" va al primero sin hacer */
+    test("Continuar lleva al primero sin hacer y conserva las series de la sesión de v35",app=>{
       const s=app.leer("rp_session");
       expect([s.key,s.stepi,s.saltados,s.repaso]).toEqual([K,6,undefined,undefined]);
       app.w.openRoutine(K);app.$("#routCta .btn:not(.sec)").click();
       expect(app.activa()).toBe("guided");
-      expect([app.ev("stepi"),paso(app)]).toEqual([6,"peso_muerto_rumano_db"]);
+      expect([app.ev("stepi"),paso(app)]).toEqual([2,"extension_toracica"]);
       expect(app.ev("sessionLog").remo_db.length).toBe(1);});
     test("recargar en el guiado retoma el mismo paso",async app=>{
       await app.recargar();
       expect(app.activa()).toBe("guided");
-      expect([app.ev("stepi"),paso(app)]).toEqual([6,"peso_muerto_rumano_db"]);
+      expect([app.ev("stepi"),paso(app)]).toEqual([2,"extension_toracica"]);
       expect(app.ev("sessionLog").remo_db.length).toBe(1);});
-    test("al final avisa de los que faltan; 'Hacerlos ahora' los recorre y cierra con todo",app=>{
+    test("empezando por el peso muerto, al final avisa de los que faltan; 'Hacerlos ahora' los recorre y cierra con todo",app=>{
+      app.w.startRoutine("peso_muerto_rumano_db");expect(app.ev("stepi")).toBe(6);
       hastaElFinal(app);
       expect(enAviso(app)).toEqual(["extension_toracica","banda_pull_apart","remo_banda"]);
       expect(app.texto("#guided h2")).toBe("Te faltan 3 ejercicios");
@@ -1138,6 +1141,136 @@
       app.w.openRoutine("salud_fuerza_a");app.w.startRoutine("press_hombro_db");
       expect(!!app.$("#lw")).toBe(true);
       expect(app.$$("#guided .rirrow .rirb").map(b=>b.textContent)).toEqual(["0","1","2","3+"]);
+      app.reiniciarMemoria();});
+  });
+
+  /* ==== HU-62: «Continuar» va al siguiente sin hacer y la lista dice lo mismo ==== */
+  escenario("Pantallas · «Continuar» va al siguiente sin hacer (HU-62)",F.dueno,()=>{
+    const K="gym_empuje";
+    const fila=(app,id)=>app.$('#routine .exgroup .ex[data-ex="'+id+'"]');
+    /* la cifra del anillo y la del boton; el boton solo la dice con algo hecho */
+    const cifras=app=>{const m=/Continuar · (\d+) de (\d+) hechos?/.exec(app.texto("#routCta .btn:not(.sec)"));
+      return {anillo:app.texto("#routProg"),boton:m?m[1]+"/"+m[2]:null};};
+    const desdeCero=app=>{app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);};
+    /* el color de fondo efectivo: el primero no transparente hacia arriba */
+    const fondo=(app,el)=>{for(let a=el;a;a=a.parentElement){const c=app.w.getComputedStyle(a).backgroundColor;
+      if(c&&c!=="transparent"&&!/rgba\(.*,\s*0\)$/.test(c))return c;}return app.w.getComputedStyle(app.doc.body).backgroundColor;};
+    test("con los 3 primeros de 14 marcados desde la lista, 1 toque en Continuar abre la serie 1 del cuarto",app=>{
+      desdeCero(app);const l=app.w.effList(K);expect(l.length).toBe(14);
+      l.slice(0,3).forEach(id=>fila(app,id).querySelector(".exck").click());
+      expect(cifras(app)).toEqual({anillo:"3/14",boton:"3/14"});
+      expect(app.$("#routine .ex.next").dataset.ex).toBe(l[3]);
+      app.$("#routCta .btn:not(.sec)").click();
+      expect(app.activa()).toBe("guided");
+      expect([app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")]).toEqual([l[3],1]);
+      /* el paso elegido se guarda: volver y Continuar, o recargar, vuelve a el */
+      expect(app.leer("rp_session").stepi).toBe(app.ev("stepi"));
+      app.reiniciarMemoria();});
+    test("a mitad de un ejercicio (serie 2 de 4) Continuar retoma ahí, y esa es la fila que destaca",app=>{
+      app.reiniciarMemoria();app.sembrar(F.dueno);
+      const st=app.w.buildSteps(K),i=st.findIndex(x=>x.id==="press_banca_db"&&x.setNo===2),ini=F.inicio(20);
+      expect(st.filter(x=>x.id==="press_banca_db").length).toBe(4);
+      const D=F.dueno();D.rp_session={v:1,key:K,date:F.fecha(0),startedAt:ini,lastAt:ini+60000,stepi:i,src:"guided",
+        log:{press_banca_db:[{w:30,reps:8,t:ini+30000}]}};
+      app.sembrar(D);app.w.openRoutine(K);
+      expect(app.$("#routine .ex.next").dataset.ex).toBe("press_banca_db");
+      expect(!!fila(app,"press_banca_db").querySelector(".diag.big")).toBe(true);
+      expect(cifras(app)).toEqual({anillo:"1/14",boton:"1/14"});
+      app.$("#routCta .btn:not(.sec)").click();
+      expect([app.ev("stepi"),app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")]).toEqual([i,"press_banca_db",2]);
+      /* con el ejercicio ya visto desde la lista, el guardado deja de mandar */
+      app.w.openRoutine(K);fila(app,"press_banca_db").querySelector(".exck").click();
+      expect(app.$("#routine .ex.next").dataset.ex).toBe(app.w.effList(K)[0]);
+      app.$("#routCta .btn:not(.sec)").click();
+      expect([app.ev("stepi"),app.ev("steps[stepi].id")]).toEqual([0,app.w.effList(K)[0]]);
+      app.reiniciarMemoria();});
+    test("el botón y el anillo dicen la misma cifra con 0 hechos, a medias, con series sin visto y con todos hechos",app=>{
+      desdeCero(app);const l=app.w.effList(K);
+      expect(cifras(app)).toEqual({anillo:"0/14",boton:null});
+      expect(app.texto("#routCta .btn:not(.sec)")).toBe("Empezar Empuje");
+      fila(app,l[5]).querySelector(".exck").click();
+      expect(cifras(app)).toEqual({anillo:"1/14",boton:"1/14"});
+      /* la de aMedias: tres vistos, uno de ellos con series */
+      app.reiniciarMemoria();app.sembrar(F.aMedias);app.w.openRoutine(K);
+      expect(cifras(app)).toEqual({anillo:"3/14",boton:"3/14"});
+      /* series sin visto tambien cuentan, en los dos */
+      app.w.startRoutine("fondos_paralelas");app.$("#guided .gbtn.go").click();app.ev("clearTimer()");
+      app.w.openRoutine(K);expect(cifras(app)).toEqual({anillo:"4/14",boton:"4/14"});
+      l.forEach(id=>{const f=fila(app,id);if(!f.classList.contains("checked"))f.querySelector(".exck").click();});
+      expect(cifras(app)).toEqual({anillo:"14/14",boton:"14/14"});
+      expect(app.$("#routine .ex.next")).toBe(null);
+      app.reiniciarMemoria();});
+    test("al marcar un visto, la figura grande pasa a la nueva siguiente en el acto, la marcada encoge como una hecha y el scroll no se mueve",async app=>{
+      desdeCero(app);const l=app.w.effList(K);await app.espera(50);
+      const f0=fila(app,l[2]);app.w.scrollTo(0,f0.offsetTop-300);await app.espera(50);
+      const y=app.w.scrollY;expect(y).toBeGreaterThan(0);
+      fila(app,l[0]).querySelector(".exck").click();fila(app,l[1]).querySelector(".exck").click();
+      expect(fila(app,l[2]).classList.contains("next")).toBe(true);
+      const alto0=fila(app,l[2]).getBoundingClientRect().height;
+      fila(app,l[2]).querySelector(".exck").click();
+      /* sin esperar: el cambio es sincrono, muy por debajo de 300 ms */
+      const nx=fila(app,l[3]),d=nx.querySelector(".diag");
+      expect([nx.classList.contains("next"),d.classList.contains("big")]).toEqual([true,true]);
+      expect(d.getBoundingClientRect().width).toBeGreaterThan(70);
+      expect(!!d.querySelector("svg.figmov.corre")||!!d.querySelector("svg")).toBe(true);
+      if(app.w.figuraAnim(l[3],false))expect(!!d.querySelector("svg.figmov.corre")).toBe(true);
+      const hecha=fila(app,l[2]);
+      expect([hecha.classList.contains("next"),!!hecha.querySelector(".diag.big"),!!hecha.querySelector(".figmov.corre")]).toEqual([false,false,false]);
+      expect(app.w.scrollY).toBe(y);
+      await app.espera(80);expect(app.w.scrollY).toBe(y);
+      const alto=hecha.getBoundingClientRect().height;expect(alto).toBeLessThan(alto0);
+      /* mide lo mismo que pintada hecha desde el principio */
+      app.w.openRoutine(K,true);expect(Math.abs(fila(app,l[2]).getBoundingClientRect().height-alto)).toBeLessThan(1);
+      app.reiniciarMemoria();});
+    test("un solo primario sólido, el botón fijo; el play de la siguiente va en tinte, en los dos temas",app=>{
+      desdeCero(app);fila(app,app.w.effList(K)[0]).querySelector(".exck").click();
+      ["dark","light"].forEach(tema=>{app.doc.documentElement.setAttribute("data-theme",tema);
+        const ref=app.doc.createElement("div");ref.style.background="var(--primary)";app.doc.body.appendChild(ref);
+        const prim=app.w.getComputedStyle(ref).backgroundColor;ref.remove();
+        const solidos=app.$$("#routine button,#routine [role=button]").filter(b=>b.getClientRects().length&&app.w.getComputedStyle(b).backgroundColor===prim);
+        expect(solidos.length).toBe(1);expect(solidos[0]).toBe(app.$("#routCta .btn:not(.sec)"));
+        const nx=app.$("#routine .ex.next .exstart"),otro=app.$("#routine .ex:not(.next):not(.checked) .exstart");
+        expect(app.w.getComputedStyle(nx).backgroundColor).toBe(app.w.getComputedStyle(otro).backgroundColor);});
+      app.doc.documentElement.setAttribute("data-theme","dark");app.reiniciarMemoria();});
+    test("cada fila: nombre, objetivo y como mucho una etiqueta; la familia, una vez en la cabecera del bloque; el cambio dice «Cambiar»",async app=>{
+      desdeCero(app);const malos=[];
+      for(const k of Object.keys(app.ev("ROUTINES"))){app.w.openRoutine(k);await app.espera(30);
+        app.$$("#routine .exgroup").forEach(g=>{
+          const filas=[...g.querySelectorAll(".ex")],titulo=g.querySelector(".blockt .btit").textContent.trim();
+          const fam=[...g.querySelectorAll(".blockt .badge")].map(b=>b.textContent);
+          if(new Set(fam).size!==fam.length)malos.push(k+" · "+titulo+": familia repetida "+fam);
+          filas.forEach(f=>{const id=f.dataset.ex,tx=f.querySelector(".top>[role=button]");
+            /* etiqueta: lo que solo se lee (ajustado). Cambiar, Quitar y Editar
+               son acciones; Cambiar no va con las otras dos */
+            const etiquetas=[...tx.querySelectorAll(".badge,.chip:not([role=button])")];
+            if(etiquetas.length>1)malos.push(k+" · "+id+": "+etiquetas.length+" etiquetas");
+            [...tx.querySelectorAll(".badge")].forEach(b=>malos.push(k+" · "+id+": etiqueta de familia en la fila «"+b.textContent+"»"));
+            const t=(app.ev("EX")[id]||{}).tag,TAG=app.ev("TAG");
+            if(!/Calentamiento|Opcionales/.test(titulo)&&TAG[t]&&["calent","opcional","propio"].indexOf(t)<0&&fam.indexOf(TAG[t][0])<0)malos.push(k+" · "+id+": su familia no esta en la cabecera");
+            const ch=[...tx.querySelectorAll(".chip")].find(c=>/swap/.test(c.getAttribute("onclick")||""));
+            if(ch&&ch.textContent.trim()!=="Cambiar")malos.push(k+" · "+id+": el chip dice «"+ch.textContent.trim()+"»");
+            const l=tx.querySelector(".exl");if(!l||!l.offsetHeight)return;
+            const m=l.querySelector(".meta"),b=l.querySelector(".badges"),lh=parseFloat(app.w.getComputedStyle(m).lineHeight)||m.offsetHeight;
+            const z=l.querySelector(".zn:not(.fuera)");
+            if(z&&m.getClientRects().length&&m.offsetHeight>lh*1.6)malos.push(k+" · "+id+": la zona parte la linea del objetivo");
+            if(b&&b.offsetTop>m.offsetTop+2&&m.getBoundingClientRect().width+b.getBoundingClientRect().width+8<l.clientWidth-1)
+              malos.push(k+" · "+id+": la etiqueta baja de linea cabiendo al lado");});});}
+      expect(malos).toEqual([]);app.reiniciarMemoria();});
+    test("los opcionales sin agregar se leen con 4,5:1 o más, sin opacity, en los dos temas",app=>{
+      desdeCero(app);
+      ["dark","light"].forEach(tema=>{app.doc.documentElement.setAttribute("data-theme",tema);
+        const off=app.$$("#routine .ex.off");expect(off.length).toBeGreaterThan(0);
+        off.forEach(f=>{for(let a=f;a;a=a.parentElement)expect(app.w.getComputedStyle(a).opacity).toBe("1");
+          f.querySelectorAll(".nm,.meta").forEach(t=>{expect(contraste(app.w.getComputedStyle(t).color,fondo(app,t))).toBeGreaterThan(4.5);});});});
+      app.doc.documentElement.setAttribute("data-theme","dark");app.reiniciarMemoria();});
+    test("la flecha durante la confirmación de «Registrar serie» vuelve un paso y no salta luego al descanso; salir en la confirmación guarda el paso siguiente",async app=>{
+      desdeCero(app);app.w.startRoutine("press_banca_db");const i=app.ev("stepi");
+      app.$("#guided .gbtn.go").click();expect(app.ev("serieTO")).not.toBe(null);
+      app.$("#guided .gtop .icbtn").click();
+      expect(app.ev("stepi")).toBe(i-1);await app.espera(400);
+      expect(!!app.$("#guided .ring.rest")).toBe(false);expect(app.ev("stepi")).toBe(i-1);
+      app.w.startRoutine("press_banca_db");app.$("#guided .gbtn.go").click();
+      app.w.guidedExit();expect(app.leer("rp_session").stepi).toBe(i+1);
       app.reiniciarMemoria();});
   });
 })();

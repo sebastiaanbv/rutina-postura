@@ -459,9 +459,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   :root[data-theme="dark"] .exgroup .ex{border:none;border-top:1px solid var(--line)}
   /* solo destaca uno: el siguiente que toca */
   .exgroup .ex.next{background:var(--card2);box-shadow:inset 3px 0 0 var(--primary)}
-  .exgroup .ex.next .exstart{background:var(--primary);color:var(--on-primary)}
+  /* HU-62: su play va en tinte como los demas. El unico primario solido de
+     la pantalla es el boton fijo de abajo; la fila la destaca el filo */
+  /* la familia, una vez en la cabecera del bloque */
+  .exgroup .blockt{flex-wrap:wrap;row-gap:4px}
+  .blockt .btit{display:inline-flex;align-items:center;gap:6px;margin-right:auto}
+  .blockt .badge{text-transform:none;letter-spacing:.2px}
+  /* la fila: nombre, objetivo de hoy y como mucho una etiqueta. La etiqueta
+     va en la linea del objetivo si caben las dos; si no, debajo. La zona solo
+     si cabe en la linea del objetivo (zonasQueCaben) */
+  .ex .exl{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s2);row-gap:4px;margin-top:3px}
+  .ex .exl .meta{margin-top:0;min-width:0}
+  .ex .exl .badges{margin-top:0}
+  .ex .zn.fuera{display:none}
   /* lo hecho encoge: la pantalla se acorta segun avanzas */
-  .ex.checked .meta,.ex.checked .badges{display:none}
+  .ex.checked .exl{display:none}
   .ex.checked .diag{opacity:.4}
   .ex .top{padding:11px 13px}
 
@@ -715,7 +727,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   :root[data-theme="dark"] .ex.checked{background:var(--card)}
   .ex.checked .exck{background:var(--primary);border-color:var(--primary)}
   .ex.checked .nm{color:var(--mut);text-decoration:line-through}
-  .ex.off{opacity:.6}
+  /* el opcional sin agregar se distingue por el + y un gris de 4,5:1 o mas,
+     no por opacity: atenuado no se leia (HU-62) */
+  .ex.off .nm{color:var(--tx2)}
   .optsub{font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-med);margin-top:2px}
 
   /* pasos numerados (detalle y guiado comparten formato) */
@@ -2597,7 +2611,7 @@ function closeSwap(){history.back();}
 /* anillo de avance: el mismo motivo geometrico del temporizador */
 function ringSVG(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r,off=C*(1-Math.max(0,Math.min(1,pct)));
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset .45s ease"/></svg>`;}
-function routineProgressHTML(k){const l=effList(k),c=checksFor(k);let n=0;l.forEach(id=>{if(c[id])n++;});
+function routineProgressHTML(k){const l=effList(k),n=hechosHoy(k).length;
   return ringSVG(l.length?n/l.length:0,46)+`<b>${n}/${l.length}</b>`;}
 function routineHead(k,r){
   return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><div class="ttl">${esc(r.name)}</div><div id="routProg" class="rring" aria-live="polite" aria-label="Avance de la rutina">${routineProgressHTML(k)}</div></div>
@@ -2608,26 +2622,36 @@ function routineHead(k,r){
    isAdded distingue al opcional que ya agregaste: se pinta como uno normal,
    con su boton de empezar, y solo se le suma un chip para poder quitarlo. */
 function routineExCard(k,ctx,id,origin,isExtra,isWarm,isAdded){const e=EX[id];if(!e)return "";
-    const tg=isWarm?["Calentamiento","b-calent"]:(TAG[e.tag]||["Ejercicio","b-calent"]),done=!!ctx.chk[id],n=ctx.i++;
+    const done=!!ctx.chk[id],n=ctx.i++,zona=zonaTexto(id);
     const alts=origin?(ctx.swaps[origin]||[]):null,swapped=origin&&swapOf(k,origin);
+    /* HU-62: la familia va una vez en la cabecera del bloque. En la fila solo
+       quedan sus acciones: Cambiar, o Quitar (y Editar en el que creaste tu,
+       que ya dice que es tuyo) en un opcional agregado */
+    const chips=((alts&&alts.length)?`<span class="chip" onclick="event.stopPropagation();openSwap('${k}','${origin}')" role="button" tabindex="0" aria-label="${esc(swapped?("Cambiar "+e.name+" (original: "+(EX[origin]||{}).name+")"):("Cambiar "+e.name+" por otro ejercicio"))}">${ic("swap","xs")} Cambiar</span>`:'')
+      +(isAdded?`<span class="chip" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0">${ic("close","xs")} Quitar</span>`:'')
+      +((isAdded&&e.custom)?`<span class="chip" onclick="event.stopPropagation();openEditCustom('${k}','${id}')" role="button" tabindex="0">Editar</span>`:'');
     return `<div class="ex ${done?'checked':''} ${(id===ctx.next)?'next':''} ${isExtra?'off':''}" id="ex_${n}" data-ex="${id}">
       <div class="top">
         <div class="exck" onclick="event.stopPropagation();toggleCheck('${id}',${n})" role="checkbox" tabindex="0" aria-checked="${done?'true':'false'}" aria-label="Marcar como hecho">${ic("check")}</div>
         <div class="diag${(id===ctx.next)?' big':''}" onclick="startRoutine('${id}')">${
           figuraFila(id,id===ctx.next)}</div>
-        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')" role="button" tabindex="0"><div class="nm">${esc(e.name)}</div><div class="meta">${metaOf(e,ctx.d=dose(k,id))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${zonaTexto(id)?' · '+esc(zonaTexto(id)):''}</div>
-          <div class="badges"><span class="badge ${tg[1]}">${tg[0]}</span>${(alts&&alts.length)?`<span class="chip" onclick="event.stopPropagation();openSwap('${k}','${origin}')" role="button" tabindex="0">${ic("swap","xs")} ${swapped?('Cambiado · original: '+shortName(origin)):(alts.length===1?('Cambiar por '+shortName(alts[0])):('Cambiar ('+alts.length+' opciones)'))}</span>`:''}${isAdded?`<span class="chip" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0">${ic("close","xs")} Quitar</span>`:''}${(isAdded&&e.custom)?`<span class="chip" onclick="event.stopPropagation();openEditCustom('${k}','${id}')" role="button" tabindex="0">Editar</span>`:''}</div></div>
+        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')" role="button" tabindex="0"><div class="nm">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=dose(k,id))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${zona?'<span class="zn"> · '+esc(zona)+'</span>':''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
         ${isExtra?`<div class="exadd" onclick="event.stopPropagation();toggleExtra('${k}','${id}')" role="button" tabindex="0" aria-label="Agregar a la rutina">${ic("plus")}</div>`
                  :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por este ejercicio" title="Empezar aquí">${ic("play","sm solid")}</div>`}
       </div></div>`;}
 function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,se=b.se;
   /* abajo solo quedan los opcionales que todavia no has agregado */
   const sueltos=ctx.extras.filter(id=>EX[id]&&ctx.on.indexOf(id)<0);
-  /* el siguiente sin hacer es el unico que destaca en toda la pantalla */
-  const pend=cal.concat(ent).concat(se).filter(x=>!ctx.chk[x.id])[0];
-  ctx.next=pend?pend.id:null;
+  /* el siguiente es el unico que destaca en toda la pantalla, y es el mismo
+     que abre "Continuar" (HU-62) */
+  ctx.next=siguienteEj(k);
+  /* HU-62: la etiqueta de familia sale una vez, en la cabecera del bloque.
+     El bloque de calentamiento y el de opcionales ya lo dicen en el titulo
+     (antes cada fila del calentamiento decia "Calentamiento") */
+  const familias=arr=>arr.map(x=>(EX[x.id]||{}).tag).filter((t,i,a)=>t&&TAG[t]&&a.indexOf(t)===i&&["calent","opcional","propio"].indexOf(t)<0)
+    .map(t=>`<span class="badge ${TAG[t][1]}">${TAG[t][0]}</span>`).join("");
   const bloque=(titulo,icono,arr,isW,isExtra,nota)=>arr.length?
-    `<div class="exgroup"><div class="blockt">${ic(icono,"xs")} ${titulo}</div>`
+    `<div class="exgroup"><div class="blockt"><span class="btit">${ic(icono,"xs")} ${titulo}</span>${(isW||isExtra)?"":familias(arr)}</div>`
     +(nota?`<div class="last" style="margin:0 12px 4px">${nota}</div>`:"")
     +arr.map(x=>routineExCard(k,ctx,x.id,x.origin,!!isExtra,!!isW,!!x.added)).join("")+`</div>`:"";
   return bloque("Calentamiento","flame",cal,true)
@@ -2642,16 +2666,34 @@ function openRoutine(k,noPush){curRoutine=k;if(!noPush)pushHist({v:"routine",k:k
   if(sessActive(k))joinSessionLog(k,loadSess());
   const ctx={chk:checksFor(k),swaps:r.swaps||{},extras:r.extras||[],on:extrasOn(k),LOGS:loadLogs(),i:0};
   $("routine").innerHTML=routineHead(k,r)+routineList(k,r,ctx)+`</div>`+routineCTA(k);
-  show("routine");
+  show("routine");zonasQueCaben();
 }
+/* HU-62: la zona del musculo va en la linea del objetivo solo si cabe en
+   ella, medida con la letra que pinta: sin empujar la etiqueta a otra linea
+   si caben juntas, y si la etiqueta ya va debajo, en la linea del objetivo
+   sola. Si no cabe no sale: la fila no crece por ella. Dos pasadas de
+   medida para todas las filas, no una por fila */
+function zonasQueCaben(){
+  const ls=[...document.querySelectorAll("#routine .ex .exl")].filter(l=>l.querySelector(".zn")&&l.offsetHeight);
+  const mide=()=>ls.map(l=>{const m=l.querySelector(".meta"),b=l.querySelector(".badges");
+    return {h:m.offsetHeight,baja:!!b&&b.offsetTop>m.offsetTop+2};});
+  ls.forEach(l=>l.querySelector(".zn").classList.add("fuera"));const sin=mide();
+  ls.forEach(l=>l.querySelector(".zn").classList.remove("fuera"));const con=mide();
+  ls.forEach((l,i)=>{if(con[i].h>sin[i].h+1||con[i].baja!==sin[i].baja)l.querySelector(".zn").classList.add("fuera");});}
+/* otro ancho (girar el telefono) cambia lo que cabe. En el cuadro siguiente:
+   medir dentro del aviso del observador, que cambia el alto, es un bucle */
+let zonasAncho=0;
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);
+  if(w&&w!==zonasAncho){zonasAncho=w;requestAnimationFrame(zonasQueCaben);}}).observe($("routine"));
 /* barra inferior de la rutina: empezar/continuar + finalizar (siempre visibles) */
 function routineCTA(k){const r=ROUTINES[k];if(!r)return "";
-  const st=sessStats(k),live=st.exDone>0;
+  const st=sessStats(k),live=st.exDone>0,n=hechosHoy(k).length;
   const hoy=(histIndex()[today()]||[]).filter(x=>x.key===k),ult=hoy.length?hoy[0]:null;
   let note="";
   if(ult){note=`<div class="ctanote">${ic("check","xs")} Registrada hoy${ult.time?" a las "+ult.time:""}`
     +(ult.sets?" · "+ult.sets+" "+plural(ult.sets,"serie","series"):"")+`</div>`;}
-  const prim=live?`${ic("play","sm solid")} Continuar · ${Math.min(st.exDone+1,st.exTotal)} de ${st.exTotal}`
+  /* HU-62: la misma cifra que el anillo, contada con la misma regla */
+  const prim=live?`${ic("play","sm solid")} Continuar · ${n} de ${st.exTotal} ${plural(n,"hecho","hechos")}`
                  :`${ic("play","sm solid")} Empezar ${esc(r.name)}`;
   return `<div class="cta cta2" id="routCta">${note}
     <button class="btn" onclick="startRoutine()">${prim}</button>
@@ -2675,17 +2717,35 @@ function marcarFila(id,i,val){markCheck(curRoutine,id,val);
   const el=$("ex_"+i);if(el){el.classList.toggle("checked",val);const ck=el.querySelector(".exck");
     if(ck)ck.setAttribute("aria-checked",val?"true":"false");}
   if(val&&el){el.classList.add("justdone");setTimeout(()=>el.classList.remove("justdone"),650);}
-  updateNextEx();updateRoutineCTA();}
-function routineProgressText(k){const l=effList(k),c=checksFor(k);let n=0;l.forEach(id=>{if(c[id])n++;});
+  updateNextEx();updateRoutineCTA();zonasQueCaben();}
+function routineProgressText(k){const l=effList(k),n=hechosHoy(k).length;
   return `${n} de ${l.length} ${plural(n,"hecho","hechos")} hoy`;}
 function updateRoutineProgress(){const el=$("routProg");if(el)el.innerHTML=routineProgressHTML(curRoutine);}
 /* el resalte del siguiente ejercicio se recalcula sobre el orden que se ve,
-   no sobre el orden de los datos: los bloques reordenan la lista */
-function updateNextEx(){if(!curRoutine)return;const c=checksFor(curRoutine);
-  const filas=[...document.querySelectorAll("#routine .exgroup .ex:not(.off)")];
-  filas.forEach(e=>e.classList.remove("next"));
-  const nx=filas.filter(e=>!c[e.dataset.ex])[0];
-  if(nx)nx.classList.add("next");}
+   no sobre el orden de los datos: los bloques reordenan la lista. HU-62: la
+   figura grande y animada se va con el resalte; solo se repintan las dos
+   filas que cambian, no la lista */
+function updateNextEx(){if(!curRoutine)return;const id=siguienteEj(curRoutine);
+  [...document.querySelectorAll("#routine .exgroup .ex:not(.off)")].forEach(e=>{
+    const es=e.dataset.ex===id,d=e.querySelector(".diag");
+    if(e.classList.contains("next")===es&&(!d||d.classList.contains("big")===es))return;
+    e.classList.toggle("next",es);if(d){d.classList.toggle("big",es);d.innerHTML=figuraFila(e.dataset.ex,es);}});}
+/* ---- HU-62: que es "hecho" y por donde sigue "Continuar" ----
+   Hecho hoy = con visto o con alguna serie en la sesion. El anillo, el boton
+   y la fila siguiente cuentan con esta misma regla. */
+function hechosHoy(k){const ck=checksFor(k),log=sessLog(k);
+  return effList(k).filter(id=>ck[id]||(log[id]&&log[id].length));}
+/* el primero sin hacer en el orden que se ve (routineBuckets: calentamiento,
+   entrenamiento y secundario, sin los opcionales sin agregar) */
+function firstPending(k){const h=hechosHoy(k);return effList(k).filter(id=>h.indexOf(id)<0)[0]||null;}
+/* el paso por el que sigue "Continuar": el guardado si esta a mitad de un
+   ejercicio sin terminar (sin visto, y con alguna serie o pasada su primera
+   serie); si no, la primera serie del primero sin hacer. -1 si no falta nada */
+function pasoContinuar(k,st){const s=sessActive(k)?loadSess():null,ck=checksFor(k),log=sessLog(k);
+  if(s&&s.stepi>=0&&s.stepi<st.length){const p=st[s.stepi];
+    if(!ck[p.id]&&(!p.first||(log[p.id]&&log[p.id].length)))return s.stepi;}
+  const id=firstPending(k);return id?st.findIndex(x=>x.id===id):-1;}
+function siguienteEj(k){const st=buildSteps(k),i=pasoContinuar(k,st);return i>=0?st[i].id:null;}
 function shortName(id){var e=EX[id];if(!e)return id;var n=e.name.replace(/\s*\(.*?\)\s*/g,"").trim();
   return n.length>22?n.slice(0,21)+"…":n;}
 /* ==== [S3] CURVA DE EVOLUCION POR EJERCICIO =============================== */
@@ -3365,7 +3425,7 @@ const SERIE_MS=300;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=
    esta deshabilitado y la pantalla nueva llega despues */
 $("guided").addEventListener("click",e=>{if(performance.now()-pintadoT<SERIE_MS){e.stopPropagation();e.preventDefault();}},true);
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
-  serieAbierta=false;serieT=performance.now();
+  serieAbierta=false;serieT=performance.now();serieRecien=true;
   const s=steps[stepi];useSessionLog(curRoutine);
   const w=(s.load===true?curW:0),pr=isPR(s.id,w,curReps);
   const rec={w:w,reps:curReps,t:Date.now()};if(curRir!=null)rec.rir=curRir;curRir=null;
@@ -3599,7 +3659,12 @@ function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())
   if(from){const i=steps.findIndex(x=>x.id===from);if(i>=0)stepi=i;
     /* empezar por otro que no falta deja el repaso de pendientes: vuelve el orden de siempre */
     if(sessRepaso&&sessRepaso.indexOf(from)<0)sessRepaso=null;}
-  else if(s&&s.stepi>0&&s.stepi<steps.length)stepi=s.stepi;
+  /* HU-62: "Continuar" va al primero sin hacer, salvo que la sesion este a
+     mitad de un ejercicio; sin nada que falte, donde se quedo. El paso
+     elegido se guarda: recargar vuelve a el */
+  else{const i=pasoContinuar(curRoutine,steps);
+    if(i>=0)stepi=i;else if(s&&s.stepi>0&&s.stepi<steps.length)stepi=s.stepi;
+    if(s&&s.stepi!==stepi)touchSess(stepi);}
   /* repasando: si lo de stepi ya no falta (visto desde la lista), al
      siguiente que falte. Fuera de la rama de s.stepi: puede ser el paso 0 */
   if(!from&&sessRepaso&&steps[stepi]&&pendientes(curRoutine).indexOf(steps[stepi].id)<0){const j=sigPendiente();if(j<steps.length)stepi=j;}
@@ -3642,10 +3707,13 @@ function conflictSave(){const c=conflicto;if(!c)return;
 /* salir ya no destruye nada: la sesion vive en localStorage y se cierra
    desde el boton "Finalizar rutina" de la pantalla de la rutina */
 function guidedExit(){const st=pasoTrasSerie();clearTimer();clearRestNotif();releaseWake();touchSess(st);history.back();}
-/* el paso que se guarda al salir: con la serie ya registrada (confirmando o
-   en el descanso) es el siguiente, no el que ya esta anotado; si no, retomar
-   (#retomar, recarga) volveria a pedir la misma serie */
-function pasoTrasSerie(){return (serieTO||document.querySelector("#guided .gbtn.rest"))&&stepi+1<steps.length?stepi+1:stepi;}
+/* el paso que se guarda al salir: con la serie del paso ya registrada
+   (confirmando o en el descanso) es el siguiente, no el que ya esta anotado;
+   si no, retomar (#retomar, recarga) volveria a pedir la misma serie. Solo si
+   se acaba de registrar (serieRecien): lo pone quien registra el paso y lo
+   quita pintar otro */
+let serieRecien=false;
+function pasoTrasSerie(){return serieRecien&&stepi+1<steps.length?stepi+1:stepi;}
 /* en el paso 0 sale sin parar antes el reloj: guidedExit mira serieTO para
    guardar el paso que viene si la serie se acaba de anotar */
 function guidedBack(){if(stepi>0){clearTimer();stepi--;renderStep();}else{guidedExit();}}
@@ -3774,7 +3842,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${conFicha?`<button class="skip" onclick="guidedSkipExercise()">Saltar ejercicio ${ic("skip","xs")}</button>`:""}</div>`;}
 
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
-function renderStep(keep){clearTimer();serieAbierta=true;const s=steps[stepi];let inner;if(s.first&&!keep){curW=null;curReps=null;curRir=null;}
+function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner;if(s.first&&!keep){curW=null;curReps=null;curRir=null;}
   if(s.kind==="count"){
     if(s.load===true||s.load===false){
       /* una sola rama para con carga y sin carga: antes eran dos casi
@@ -3855,7 +3923,7 @@ function startTimer(){ensureSess(curRoutine,"guided");
     if(arc)arc.style.strokeDashoffset=(C*(1-r/s.seconds)).toFixed(1);
     if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();afterAction();}};
   upd();if(tId)return;tickFn=upd;tId=setInterval(upd,250);}
-function afterAction(){const s=steps[stepi];if(s.restAfter>0)renderRest(s.restAfter);else advance();}
+function afterAction(){const s=steps[stepi];serieRecien=true;if(s.restAfter>0)renderRest(s.restAfter);else advance();}
 /* El descanso es la pantalla que mas segundos acumula en una sesion y era la
    unica sin el anillo, que DISENO.md declara el motivo geometrico de la app.
    Y como reutilizaba frame(), mostraba el nombre del paso que acababas de
