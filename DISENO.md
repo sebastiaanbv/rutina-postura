@@ -932,6 +932,39 @@ pedir y validar. Cómo se ve, en §8 «Asistente».
   red. El preludio veta `api.anthropic.com` y `vendor/anthropic-sdk-*`: si algo se escapa, la prueba
   falla.
 
+Lo que el asistente puede nombrar, y los validadores comunes (HU-06b). Que el asistente solo use
+ejercicios que esa persona ya puede hacer no se le pide al modelo: lo comprueba el código.
+
+- **`permitidos(primera)`.** Las rutinas del teléfono son las del plan o con sesiones en las últimas
+  8 semanas, en el orden de la pantalla; sin ninguna, las del objetivo (salud: las de casa; masa: las
+  demás). De cada una entra lo que se hace, ya con los cambios aplicados, sus cambios declarados, sus
+  opcionales y lo agregado por la persona (`rp_extras`, también sus ejercicios propios no borrados).
+  Salen los de «No proponer» y los que tienen 2 molestias o más en 28 días, la misma regla con la que
+  `todayTarget` dice «plantéate cambiarlo por otro». Con `primera`, los de esa rutina van delante.
+  Las restricciones del perfil nunca salen en claro: solo sale lo permitido.
+- **Validadores en código.** `iaMotivoId` (en el catálogo, en las rutinas, fuera de «No proponer»),
+  `iaValidaSerie` (peso de 0,1 a 500 kg, reps enteras de 1 a 100, segundos de 1 a 3600 y reserva de 0
+  a 10, cada uno solo donde aplica según `iaMedida`: peso, reps o tiempo; lo que no aplica sale a
+  `null`), `iaSeriesOK` (de 1 a 10, lo mismo que deja el ajuste a mano), `iaMismoMusculo` (un cambio
+  declarado o el mismo músculo principal) e `iaEquipoOK` (un equipo que la rutina ya usa).
+  `detectarDolor` busca raíces de dolor sin tildes, en código y por exceso, y trae su línea fija de
+  consulta (`IA_CONSULTA`). Cada rechazo lleva su motivo en palabras, para enseñarlo.
+- **«No proponer»** en Ajustes → Asistente: «Elegir ejercicios» abre la hoja de siempre con los de las
+  rutinas del teléfono, y cada toque guarda. Vive en `rp_prefs.evitar`, un campo de una clave que ya
+  existía, así que entra en la copia de seguridad sin tocar exportar ni importar; sin ninguno, el
+  campo desaparece. Nunca se envía.
+- **Decisión de producto:** los rangos son de lo posible, no de lo sensato: cazan un «900 kilos» mal
+  oído, no juzgan a nadie. La reserva se guarda como en el guiado, de 0 a 3 (3 es «3+»). Los
+  rangos de lo posible, el mismo músculo y el equipo los usarán las funciones que proponen cambios;
+  el dictado (HU-06i) usa los ids y los rangos.
+- **Pruebas** en `tests/pruebas_asistente.js`, escenario «ejercicios permitidos y validadores»: los
+  ids salen del catálogo y de las rutinas del teléfono, con sus cambios, opcionales y agregados, y no
+  los de casa en el teléfono del gimnasio; «No proponer» y 2 molestias en 28 días los quitan, una sola
+  o viejas no; las rutinas del objetivo sin plan; la rutina de hoy delante; un id inventado, de otra
+  rutina o en «No proponer», con su motivo; cada rango por arriba y por abajo, con decimales y como
+  texto; series, músculo y equipo (una rutina de casa sin máquinas no acepta una); `detectarDolor`; y
+  «No proponer» editado en Ajustes, en la copia y de vuelta al importarla.
+
 ### Cerrado en v36
 
 Sprint 1, «Datos honestos»: que lo que la app propone, guarda y cuenta sea verdad —la carga que

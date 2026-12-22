@@ -312,6 +312,124 @@
         expect([a,re.test(await r.text())]).toEqual([a,false]);}});
   });
 
+  escenario("Asistente · ejercicios permitidos y validadores (HU-06b)",F.dueno,()=>{
+    const ev=(app,e)=>app.ev(e);
+    test("permitidos: solo ids del catálogo de las rutinas de este teléfono, con sus cambios, opcionales y agregados",async app=>{
+      const ks=app.w.rutinasDelTelefono(),p=app.w.permitidos(),EX=ev(app,"EX"),R=ev(app,"ROUTINES");
+      /* dueno: las del plan (empuje, tiron, pierna y movilidad), nada de casa */
+      ["gym_empuje","gym_tiron","gym_pierna","postura_movilidad"].forEach(k=>expect(ks).toContain(k));
+      ev(app,"IA_CASA").forEach(k=>expect(ks).not.toContain(k));
+      expect(p.every(id=>!!EX[id])).toBe(true);
+      expect(new Set(p).size).toBe(p.length);
+      ks.forEach(k=>{app.w.effList(k).forEach(id=>expect([k,id,p.indexOf(id)>=0]).toEqual([k,id,true]));
+        Object.keys(R[k].swaps||{}).forEach(o=>(R[k].swaps[o]||[]).forEach(id=>expect([k,id,p.indexOf(id)>=0]).toEqual([k,id,true])));
+        (R[k].extras||[]).forEach(id=>expect([k,id,p.indexOf(id)>=0]).toEqual([k,id,true]));});
+      /* uno que solo esta en las de casa no se puede nombrar */
+      const soloCasa=app.w.iaEjerciciosDe(ev(app,"IA_CASA")).find(id=>app.w.iaEjerciciosDe(ks).indexOf(id)<0);
+      expect(!!soloCasa).toBe(true);expect(p).not.toContain(soloCasa);
+      /* lo agregado por la persona tambien cuenta */
+      app.sembrar(Object.assign(F.dueno(),{rp_extras:{gym_empuje:[soloCasa]}}));
+      expect(app.w.permitidos()).toContain(soloCasa);});
+
+    test("permitidos: sin «No proponer» ni lo que tiene 2 molestias en 28 días; una sola, o viejas, no lo quitan",async app=>{
+      const base=app.w.permitidos(),[a,b,c,d]=base.slice(0,4);
+      app.sembrar(Object.assign(F.dueno(),{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[a]}),
+        rp_pain:{[b]:[F.fecha(3),F.fecha(10)],[c]:[F.fecha(2)],[d]:[F.fecha(40),F.fecha(50)]}}));
+      const p=app.w.permitidos();
+      expect(p).not.toContain(a);expect(p).not.toContain(b);expect(p).toContain(c);expect(p).toContain(d);
+      expect(p.length).toBe(base.length-2);
+      /* la lista para elegir en Ajustes si los trae: ahi se quitan */
+      expect(app.w.iaCandidatos()).toContain(a);});
+
+    test("sin plan ni sesiones recientes, las rutinas del objetivo: salud, casa; masa, el resto",async app=>{
+      app.sembrar({rp_prefs:{goal:"salud"}});
+      expect(app.w.rutinasDelTelefono()).toEqual(ev(app,"IA_CASA"));
+      app.sembrar({rp_prefs:{goal:"masa"}});
+      const m=app.w.rutinasDelTelefono();
+      expect(m.length).toBeGreaterThan(0);ev(app,"IA_CASA").forEach(k=>expect(m).not.toContain(k));
+      expect(m).toContain("gym_empuje");expect(m).toContain("cuello_rostro");});
+
+    test("los de la rutina de hoy van primero",async app=>{
+      const p=app.w.permitidos("gym_pierna"),l=app.w.effList("gym_pierna");
+      expect(p.slice(0,l.length)).toEqual(l);});
+
+    test("un id fuera del catálogo, fuera de las rutinas o en «No proponer» se descarta con su motivo",async app=>{
+      app.sembrar(F.dueno());const ks=app.w.rutinasDelTelefono();
+      const fuera=app.w.iaEjerciciosDe(ev(app,"IA_CASA")).find(id=>app.w.iaEjerciciosDe(ks).indexOf(id)<0);
+      const uno=app.w.effList("gym_empuje").find(id=>app.w.iaMedida(id)==="peso");
+      const s=id=>({ejercicio_id:id,peso_kg:20,reps:10,segundos:null,rir:null});
+      expect(app.w.iaValidaSerie(s("press_inventado")).motivo).toBe("no está en el catálogo");
+      expect(app.w.iaValidaSerie(s(fuera)).motivo).toContain("no está en tus rutinas");
+      app.sembrar(Object.assign(F.dueno(),{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[uno]})}));
+      expect(app.w.iaValidaSerie(s(uno)).motivo).toBe("está en «No proponer»");
+      expect(app.w.iaValidaSerie(null).motivo).toBe("no es una serie");
+      expect(app.w.iaValidaSerie(s(123)).motivo).toBe("no está en el catálogo");});
+
+    test("rangos de peso, reps, segundos y reserva; lo que no aplica sale a null y la reserva se guarda hasta 3",async app=>{
+      const l=app.w.permitidos(),V=x=>app.w.iaValidaSerie(x,l);
+      const peso=l.find(id=>app.w.iaMedida(id)==="peso"),reps=l.find(id=>app.w.iaMedida(id)==="reps"),
+        tiempo=l.find(id=>app.w.iaMedida(id)==="tiempo");
+      expect(!!(peso&&reps&&tiempo)).toBe(true);
+      const S=(id,o)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},o);
+      expect(V(S(peso,{peso_kg:40,reps:10,rir:1}))).toEqual({serie:S(peso,{peso_kg:40,reps:10,rir:1})});
+      expect(V(S(peso,{peso_kg:22.555,reps:8})).serie.peso_kg).toBe(22.56);
+      expect(V(S(peso,{peso_kg:40,reps:10,rir:5})).serie.rir).toBe(3);
+      expect(V(S(peso,{reps:10})).motivo).toBe("falta el peso");
+      [900,0,-5,NaN,"40"].forEach(w=>expect([w,V(S(peso,{peso_kg:w,reps:10})).motivo]).toEqual([w,"el peso no cuadra"]));
+      [0,10.5,101,"10"].forEach(r=>expect([r,V(S(peso,{peso_kg:40,reps:r})).motivo]).toEqual([r,"las repeticiones no cuadran"]));
+      expect(V(S(peso,{peso_kg:40})).motivo).toBe("faltan las repeticiones");
+      [-1,11,1.5].forEach(r=>expect([r,V(S(peso,{peso_kg:40,reps:8,rir:r})).motivo]).toEqual([r,"la reserva no cuadra"]));
+      /* sin carga: el peso que venga no cuenta */
+      expect(V(S(reps,{peso_kg:30,reps:12}))).toEqual({serie:S(reps,{reps:12})});
+      expect(V(S(tiempo,{segundos:45,reps:3}))).toEqual({serie:S(tiempo,{segundos:45})});
+      [0,99999,12.5].forEach(t=>expect([t,V(S(tiempo,{segundos:t})).motivo]).toEqual([t,"el tiempo no cuadra"]));
+      expect(V(S(tiempo,{})).motivo).toBe("falta el tiempo");});
+
+    test("validadores comunes: series, mismo músculo principal o cambio declarado, y equipo que la rutina no tiene",async app=>{
+      [[1,true],[10,true],[0,false],[11,false],[2.5,false],["3",false]].forEach(([n,ok])=>expect([n,app.w.iaSeriesOK(n)]).toEqual([n,ok]));
+      const R=ev(app,"ROUTINES"),Z=ev(app,"ZONAS");
+      const k=Object.keys(R).find(x=>Object.keys(R[x].swaps||{}).length),o=Object.keys(R[k].swaps)[0],alt=R[k].swaps[o][0];
+      expect(app.w.iaMismoMusculo(k,o,alt)).toBe(true);
+      const mp=(Z[o].p||[])[0],mismo=Object.keys(Z).find(id=>id!==o&&(Z[id].p||[])[0]===mp),
+        otro=Object.keys(Z).find(id=>(Z[id].p||[]).length&&(Z[id].p||[])[0]!==mp&&(R[k].swaps[o]||[]).indexOf(id)<0);
+      expect(app.w.iaMismoMusculo(k,o,mismo)).toBe(true);expect(app.w.iaMismoMusculo(k,o,otro)).toBe(false);
+      /* una rutina de casa sin ninguna maquina (salud_fuerza_a trae una: la de gemelos) */
+      const maquina=Object.keys(Z).find(id=>Z[id].eq==="maquina"),
+        casa=ev(app,"IA_CASA").find(k=>app.w.iaEjerciciosDe([k]).every(id=>(Z[id]||{}).eq!=="maquina"));
+      const deCasa=app.w.iaEjerciciosDe([casa]).find(id=>Z[id]&&Z[id].eq);
+      expect(app.w.iaEquipoOK(casa,maquina)).toBe(false);
+      expect(app.w.iaEquipoOK(casa,deCasa)).toBe(true);
+      expect(app.w.iaEquipoOK("gym_empuje",maquina)).toBe(true);
+      const sinEquipo=Object.keys(Z).find(id=>!Z[id].eq);
+      expect(app.w.iaEquipoOK(casa,sinEquipo)).toBe(true);});
+
+    test("detectarDolor: en código, sin tildes y por exceso",async app=>{
+      ["me duele el hombro","Molestia en la rodilla","me dolió la espalda","noté un pinchazo","un tirón","esguince","está hinchado","DOLOR"]
+        .forEach(t=>expect([t,app.w.detectarDolor(t)]).toEqual([t,true]));
+      ["press de banca, tres series de 10 con 40 kilos","sentadilla 5x5","",null].forEach(t=>expect([t,app.w.detectarDolor(t)]).toEqual([t,false]));});
+
+    test("«No proponer» se edita en Ajustes, entra en la copia de seguridad y vuelve igual al importarla",async app=>{
+      await app.arrancar(F.dueno);tab(app,"settings");
+      boton(app,"Elegir ejercicios").click();
+      expect(app.$("#planov").classList.contains("show")).toBe(true);
+      expect(app.texto("#planTitle")).toBe("No proponer");
+      const id=app.w.permitidos()[0];
+      app.$('#planBody .planopt[data-id="'+id+'"]').click();
+      expect(app.leer("rp_prefs").evitar).toEqual([id]);
+      expect(app.$('#planBody .planopt[data-id="'+id+'"]').getAttribute("aria-checked")).toBe("true");
+      expect(app.w.permitidos()).not.toContain(id);
+      expect(app.texto("#setBody")).toContain(app.ev("EX")[id].name);
+      const d=await exportar(app);
+      expect(JSON.parse(JSON.parse(d.texto).store.rp_prefs).evitar).toEqual([id]);
+      /* tocarlo otra vez lo quita, y sin ninguno la clave desaparece de rp_prefs */
+      app.$('#planBody .planopt[data-id="'+id+'"]').click();
+      expect("evitar" in app.leer("rp_prefs")).toBe(false);
+      app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"que se cierre la hoja");
+      importar(app,d.texto);
+      await app.hasta(()=>ultimoToast(app).indexOf("Datos importados")>=0,5000,"el aviso de importado");
+      expect(app.leer("rp_prefs").evitar).toEqual([id]);});
+  });
+
   escenario("Asistente · la app sin asistente funciona igual (HU-06a)",F.dueno,()=>{
     test("recorrer las pantallas y entrenar no crea claves ia_ ni pide el SDK",async app=>{
       ["home","history","progress","settings","home"].forEach(v=>tab(app,v));
