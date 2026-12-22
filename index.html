@@ -1429,6 +1429,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxf .row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:var(--s2)}
   .cxf .row3 label{justify-content:flex-end}
   .cxf textarea{min-height:76px;resize:vertical}
+  /* «Otros musculos» (HU-43): plegado, que son 17; el resumen dice los elegidos.
+     Las pastillas miden 44 de alto: van en varias filas y sus zonas de toque
+     ampliadas se pisarian */
+  .cxz>summary{min-height:44px;box-sizing:border-box;cursor:pointer;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);padding:12px 0;overflow-wrap:anywhere}
+  .cxz .mchips{gap:6px;margin:0}
+  .cxz .mchip{min-height:44px;font-family:inherit}
   .cxf .minibtn{margin-top:0}
   /* la hoja de registrar actividad (HU-26): opciones en rejilla, de 44 px */
   .actq{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);margin-bottom:5px}
@@ -2490,7 +2496,16 @@ function show(v){document.querySelectorAll(".view").forEach(x=>x.classList.remov
    unos pocos ejercicios no hay ningun clip corto decente, y para esos se
    recorta el tramo util de un video largo en vez de soltar los ocho minutos
    enteros. vidInfo normaliza las dos formas para el resto del codigo. */
-function vidInfo(k){const r=(typeof VID!=="undefined")?VID[k]:null;if(!r)return null;
+/* HU-43: el video de un ejercicio propio. De lo que se pega solo queda el
+   identificador (11 caracteres) y «|v» si es un Short; un enlace de otro sitio,
+   aunque lleve dentro uno de YouTube, da "". videoOK es la misma puerta para lo
+   guardado, que tambien llega de una copia: nunca se pinta el enlace crudo */
+function idVideo(txt){for(const t of String(txt||"").trim().split(/\s+/)){
+    const m=/^(?:https?:\/\/)?(?:(?:www\.|m\.|music\.)?youtube(?:-nocookie)?\.com\/(?:watch\/?\?(?:[^#]*&)?v=|(shorts)\/|(?:embed|live|v)\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i.exec(t);
+    if(m)return m[2]+(m[1]?"|v":"");}
+  return "";}
+function videoOK(v){return typeof v==="string"&&/^[A-Za-z0-9_-]{11}(\|v)?$/.test(v);}
+function vidInfo(k){const r=((typeof VID!=="undefined")?VID[k]:null)||(EX[k]||{}).video;if(!r)return null;
   const p=String(r).split("|");
   return {id:p[0],vert:p[1]==="v",s:+p[2]||0,e:+p[3]||0};}
 function embed(v){const i=(typeof v==="string")?{id:v,s:0,e:0}:v;
@@ -2923,7 +2938,8 @@ function dose(k,id){const b=progDose(k,id),o=(k&&doseOv(k,id))||{},
   return {sets:p(o.sets,b.sets,1),reps:p(o.reps,b.reps,10),
     holdSec:p(o.holdSec,b.holdSec,30),rest:p(o.rest,b.rest,30),
     /* startKg no tiene capa de usuario ni default: solo lo lee suggestLoad
-       cuando no hay historial, y si nadie lo declara vuelve a sus 10 kg */
+       cuando no hay historial, y si nadie lo declara vuelve a sus 10 kg (o,
+       en uno propio, a arranquePropio) */
     startKg:b.startKg,
     nivel:P?(Number.isInteger(o.nivel)&&P.niveles[o.nivel]?o.nivel:0):undefined,
     custom:o.sets!=null||o.reps!=null||(o.holdSec!=null&&!P)||o.rest!=null};}
@@ -2943,6 +2959,7 @@ function toggleExtra(k,id){const all=loadExtras(),a=(all[k]||[]).slice(),i=a.ind
    siga teniendo nombre, y solo desaparece de las listas. */
 const CXZONAS=["pecho","espalda","delt_anterior","delt_lateral","delt_posterior","biceps","triceps",
   "antebrazo","cuadriceps","isquios","gluteo","gemelo","aductores","core","lumbar","trapecio_cuello","cuello"];
+const CXKG=500;   /* tope de «Peso para empezar» */
 function loadCustom(){return jget("rp_custom",{});}
 function mergeCustom(){const all=loadCustom();Object.keys(all).forEach(id=>{const c=all[id]||{},
     hold=c.type==="hold"||c.type==="hold_side";
@@ -2950,8 +2967,27 @@ function mergeCustom(){const all=loadCustom();Object.keys(all).forEach(id=>{cons
     reps:hold?undefined:(c.reps||10),holdSec:hold?(c.holdSec||30):undefined,
     rest:c.rest!=null?c.rest:60,load:!!c.load,unit:"kg",custom:true,del:!!c.del,
     steps:(c.steps&&c.steps.length)?c.steps:["Ejercicio creado por ti. Si quieres, edítalo y apunta aquí los pasos."]};
-  ZONAS[id]={p:c.zona?[c.zona]:[],s:[],eq:c.eq||""};
-  if(c.zona&&MUSCGOAL[c.zona]!=null)MUSC[id]={[c.zona]:1};else delete MUSC[id];});}
+  /* HU-43: opcionales. Sin ellos (datos de v35) las tres entradas son las de
+     siempre; y lo que no se entiende, que puede venir de una copia, no pasa */
+  if(videoOK(c.video))EX[id].video=c.video;
+  if(typeof c.startKg==="number"&&c.startKg>=0&&c.startKg<=CXKG)EX[id].startKg=c.startKg;
+  if((ROUTINES[c.de]||{}).list)EX[id].de=c.de;
+  const otros=CXZONAS.filter(z=>z!==c.zona&&Array.isArray(c.zonasS)&&c.zonasS.indexOf(z)>=0),m={};
+  ZONAS[id]={p:c.zona?[c.zona]:[],s:otros,eq:c.eq||""};
+  if(c.zona&&MUSCGOAL[c.zona]!=null)m[c.zona]=1;
+  otros.forEach(z=>{if(MUSCGOAL[z]!=null)m[z]=.5;});
+  if(Object.keys(m).length)MUSC[id]=m;else delete MUSC[id];});}
+/* con que peso arranca uno propio que no lo dice. El de siempre son 10 kg, y asi
+   siguen los que ya existian (sin «de», la rutina desde la que se creo). Los
+   nuevos, en la mancuerna mas ligera que hay (availDB); y sin lista, los creados
+   desde una rutina de casa, en el arranque mas bajo de esa rutina o, si no
+   declara ninguno, de las de casa */
+function arranquePropio(id,k){const de=(EX[id]||{}).de,l=de?availDB(id,k):null;
+  if(l)return Math.min.apply(null,l);
+  if(!de||ROUTINES[de].group!=="Casa")return 10;
+  const kgs=r=>Object.values(SECDOSE[r]||{}).map(x=>x.startKg).filter(x=>x>0),
+    casa=kgs(de).length?[de]:Object.keys(ROUTINES).filter(r=>ROUTINES[r].group==="Casa");
+  return Math.min.apply(null,casa.reduce((a,r)=>a.concat(kgs(r)),[10]));}
 function zonaLabel(z){return MUSCNAME[z]||ZNAME[z]||z;}
 function openAddEx(k){pushHist({ov:"swap"});$("swapTitle").textContent="Agregar ejercicio";
   $("swapBody").innerHTML=`<input id="addq" class="addsearch" type="search" placeholder="Buscar ejercicio…" oninput="addExList('${k}')" aria-label="Buscar ejercicio">
@@ -2985,7 +3021,8 @@ function addExTo(k,id){agregaExtra(k,id);history.back();setTimeout(()=>openRouti
   toast(`${ic("check","sm")} ${esc(shortName(id))} agregado a la rutina`);}
 function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
 function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"reps",
-    hold=t==="hold"||t==="hold_side",opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`;
+    hold=t==="hold"||t==="hold_side",opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`,
+    otros=id?ZONAS[id].s:[],e=(id&&EX[id])||{},vid=videoOK(e.video)?vidInfo(id):null,opc=' <span class="optsub">(opcional)</span>';
   $("swapTitle").textContent=id?"Editar ejercicio":"Nuevo ejercicio";
   $("swapBody").innerHTML=`<div class="cxf">
     <label>Nombre<input id="cx_name" maxlength="60" value="${esc(c.name||"")}" placeholder="Ej. Remo en T" autocomplete="off"></label>
@@ -2994,17 +3031,30 @@ function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"re
     <div class="row3"><label>Series<input id="cx_sets" type="number" inputmode="numeric" min="1" max="10" value="${c.sets||3}"></label>
       <label id="cx_amtl"><span>${hold?"Segundos":"Repeticiones"}</span><input id="cx_amt" type="number" inputmode="numeric" min="1" value="${hold?(c.holdSec||30):(c.reps||10)}"></label>
       <label>Descanso (s)<input id="cx_rest" type="number" inputmode="numeric" min="0" step="15" value="${c.rest!=null?c.rest:60}"></label></div>
-    <label class="ck" id="cx_loadl"${hold?' style="display:none"':''}><input id="cx_load" type="checkbox"${(id?c.load:true)?" checked":""}> Lleva peso (registrar kg)</label>
-    <label>Músculo principal<select id="cx_zona">${opt("","Sin especificar",c.zona||"")+CXZONAS.map(z=>opt(z,zonaLabel(z),c.zona||"")).join("")}</select></label>
+    <label class="ck" id="cx_loadl"${hold?' style="display:none"':''}><input id="cx_load" type="checkbox" onchange="cxPeso()"${(id?c.load:true)?" checked":""}> Lleva peso (registrar kg)</label>
+    <label id="cx_kgl"><span>Peso para empezar${opc}</span><input id="cx_kg" inputmode="decimal" maxlength="9" autocomplete="off" value="${e.startKg!=null?fmtC(e.startKg):""}" placeholder="En kg"></label>
+    <label>Músculo principal<select id="cx_zona" onchange="cxOtros()">${opt("","Sin especificar",c.zona||"")+CXZONAS.map(z=>opt(z,zonaLabel(z),c.zona||"")).join("")}</select></label>
+    <details class="cxz"${otros.length?" open":""}><summary>Otros músculos <span class="optsub" id="cx_otros"></span></summary>
+      <div class="mchips" role="group" aria-label="Otros músculos">${CXZONAS.map(z=>`<button type="button" class="mchip" data-z="${z}" aria-pressed="${otros.indexOf(z)>=0}" onclick="cxOtros(this)">${esc(zonaLabel(z))}</button>`).join("")}</div></details>
     <label>Aparato<select id="cx_eq">${opt("","Sin aparato",c.eq||"")+Object.keys(EQ).map(q=>opt(q,EQ[q][1],c.eq||"")).join("")}</select></label>
+    <label><span>Video de YouTube${opc}</span><input id="cx_video" type="url" inputmode="url" maxlength="500" autocomplete="off" value="${vid?(vid.vert?"https://youtube.com/shorts/":"https://youtu.be/")+vid.id:""}" placeholder="Pega el enlace"></label>
     <label>Pasos o notas <span class="optsub">(uno por línea, opcional)</span><textarea id="cx_steps" rows="3" maxlength="600">${esc((c.steps||[]).join("\n"))}</textarea></label>
     <button class="btn" onclick="saveCustom('${k}'${id?`,'${id}'`:""})">${ic("check","sm")} ${id?"Guardar cambios":"Crear y agregar a la rutina"}</button>
     ${id?`<button class="minibtn danger" onclick="delCustom('${k}','${id}')">Borrar este ejercicio</button>`:""}
   </div>`;
+  cxPeso();cxOtros();
   if(!id)setTimeout(()=>{const n=$("cx_name");if(n)n.focus();},60);}
+/* el peso para empezar solo se pide si el ejercicio lleva peso */
+function cxPeso(){$("cx_kgl").style.display=$("cx_loadl").style.display!=="none"&&$("cx_load").checked?"":"none";}
+/* tocar una pastilla la pone o la quita. El principal no se ofrece: ya cuenta entero */
+function cxOtros(b){if(b)b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"));
+  const p=$("cx_zona").value,on=[];
+  document.querySelectorAll("#swapBody .cxz .mchip").forEach(x=>{const z=x.dataset.z;if(z===p)x.setAttribute("aria-pressed","false");
+    const si=x.getAttribute("aria-pressed")==="true";x.style.display=z===p?"none":"";x.classList.toggle("on",si);if(si)on.push(z);});
+  $("cx_otros").textContent=on.length?"· "+on.map(zonaLabel).join(", "):"(opcional)";return on;}
 function cxType(){const t=$("cx_type").value,hold=t==="hold"||t==="hold_side",a=$("cx_amt");
   $("cx_amtl").querySelector("span").textContent=hold?"Segundos":"Repeticiones";
-  $("cx_loadl").style.display=hold?"none":"";a.value=hold?30:10;}
+  $("cx_loadl").style.display=hold?"none":"";a.value=hold?30:10;cxPeso();}
 function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," ");
   if(!name){toast("Ponle un nombre al ejercicio.");$("cx_name").focus();return;}
   const num=(x,d,lo,hi)=>{const n=Math.round(parseFloat($(x).value));return isFinite(n)?Math.min(hi,Math.max(lo,n)):d;},
@@ -3013,6 +3063,15 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
       zona:$("cx_zona").value,eq:$("cx_eq").value,
       steps:$("cx_steps").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,8)};
   if(hold)c.holdSec=num("cx_amt",30,5,600);else c.reps=num("cx_amt",10,1,100);
+  /* HU-43: lo opcional solo se guarda si se dijo */
+  const enlace=$("cx_video").value.trim(),video=idVideo(enlace),otros=cxOtros(),
+    kg=c.load?$("cx_kg").value.replace(/kg/i,"").trim().replace(",","."):"";
+  if(kg&&!(/^\d+(\.\d*)?$/.test(kg)&&+kg<=CXKG)){toast("El peso para empezar va en kg, de 0 a "+CXKG+": por ejemplo, 2,5.",5000);$("cx_kg").focus();return;}
+  if(enlace&&!video){toast("Ese enlace no es de un video de YouTube. Pega el que da «Compartir», o deja el campo vacío.",5000);$("cx_video").focus();return;}
+  if(video)c.video=video;
+  if(otros.length)c.zonasS=otros;
+  if(kg)c.startKg=Math.round(kg*100)/100;
+  const de=id?(loadCustom()[id]||{}).de:k;if(de)c.de=de;
   const all=loadCustom(),isNew=!id;if(isNew)id="u_"+Date.now().toString(36);
   all[id]=c;if(!jset("rp_custom",all)){toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
   /* lo que dice el formulario es el programa de este ejercicio: si antes lo
@@ -3020,7 +3079,8 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
   if(!isNew){const ds=loadDoses();Object.keys(ds).forEach(r=>{if(ds[r]&&ds[r][id]){delete ds[r][id];if(!Object.keys(ds[r]).length)delete ds[r];}});jset("rp_doses",ds);}
   mergeCustom();
   if(isNew){const ex=loadExtras(),a=(ex[k]||[]).slice();a.push(id);ex[k]=a;jset("rp_extras",ex);}
-  history.back();setTimeout(()=>openRoutine(k,true),0);
+  /* el segundo toque de un toque doble creaba otro igual */
+  sordo();history.back();setTimeout(()=>openRoutine(k,true),0);
   toast(`${ic("check","sm")} ${esc(name)} ${isNew?"creado y agregado":"actualizado"}`);}
 function delCustom(k,id){const all=loadCustom();if(!all[id])return;
   if(!confirm("¿Borrar «"+all[id].name+"»? Sale de todas las rutinas; las series que ya registraste se conservan."))return;
@@ -4056,7 +4116,7 @@ function suggestLoad(id,k){const e=EX[id]||{},kk=k!=null?k:curRoutine,d=dose(kk,
      arranque, y nunca menos de una placa (startKg:0 sigue siendo sin peso).
      Con la lista de mancuernas, la mas pesada que no pasa del arranque, o la
      mas ligera si ninguna cabe: nunca una que no hay */
-  const ini=d.startKg!=null?d.startKg:10,lst=availDB(id,kk);
+  const ini=d.startKg!=null?d.startKg:arranquePropio(id,kk),lst=availDB(id,kk);
   if(!ll)return {w:loaded?(ini>0?(lst?(lst.filter(v=>v<=ini+1e-9).pop()||lst[0])
       :Math.max(incFor(id,kk),roundDownTo(id,ini,kk))):ini):0,reps:tgt,why:"Objetivo del programa: "+tgt+" repeticiones"};
   /* con historial solo llega aqui un ejercicio sin tipo de carga declarado

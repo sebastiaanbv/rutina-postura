@@ -354,6 +354,8 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **Un descanso de 0 s es 0 s.** Lo traen los calentamientos encadenados y lo puede elegir la persona al crear un ejercicio propio: la serie siguiente entra directa, sin pantalla de descanso, y la duración estimada de la rutina no le suma nada. `dose()` ya pone el descanso por defecto cuando nadie lo declara, así que `buildSteps` y `estMinutes` lo usan tal cual, nunca con `||`.
 
+**Un ejercicio propio puede decir tres cosas más, todas opcionales** (HU-43). **Otros músculos**: cada uno cuenta media serie en la semana y sale en el mapa como secundario; van plegados, que son diecisiete, y el que pasa a principal sale de la lista. **Video de YouTube**: se pega el enlace que da «Compartir» y solo se guarda el identificador (once caracteres, y `|v` si es un Short); lo que no es de YouTube avisa y no se guarda. Al pintar se vuelve a comprobar, porque el dato también llega de una copia: el enlace pegado no se guarda ni se pinta nunca. **Peso para empezar**, solo si lleva peso. Sin decirlo, la primera vez propone la mancuerna más ligera de «las mancuernas que tienes»; sin lista y creado desde una rutina de casa, el arranque más bajo de esa rutina (o de las de casa, si esa no declara ninguno); y en otro caso, los 10 kg de siempre.
+
 Subir o bajar series rehace la lista de pasos entera, así que `reanclar()` te devuelve a la misma serie del mismo ejercicio (o a la última que quede, si la recortaste) y conserva el peso y las reps que ya tenías marcados. No se puede bajar por debajo de lo ya registrado hoy ni por debajo de la serie en curso.
 
 Cada serie anotada queda en una línea bajo los controles: tocar la cifra la corrige en el sitio y la X la borra. **Borrar se deshace, no se confirma** (v36): sale «Serie borrada · Deshacer» siete segundos, y Deshacer la devuelve a su sitio. Es un toque que se repite en cada sesión, a veces con prisa: un `confirm()` en cada uno sería ruido, y sin vuelta atrás un toque fallido se llevaba récords, 1RM e índice de fuerza.
@@ -696,6 +698,15 @@ quien un día anotaba las dos mancuernas y otro una veía la curva partirse por 
   - **«c/u», pequeño en las series de hoy.** A 320 px el aviso de borrar busca sitio entre la cifra y la X, y
     con «c/u» a tamaño normal Deshacer ya no cabía ahí.
   - **Los kg movidos no cambian**, así que un mes se sigue comparando con otro.
+
+**El ejercicio propio, con otros músculos, video y peso para empezar** (HU-43). Uno creado en casa arrancaba
+en 10 kg aunque tus mancuernas fueran de 1 a 3, y un remo no contaba nada para el bíceps.
+  - **Los que ya existían no cambian**: mismas entradas y misma primera propuesta. Los nuevos guardan en
+    `de` la rutina desde la que se crearon, y solo con ese dato vale el arranque nuevo.
+  - **Un peso dicho manda, dentro de lo que hay.** Con la lista de mancuernas se propone la más pesada que
+    no lo pasa, como en los del catálogo: 2,5 con mancuernas de 1, 2 y 3 propone 2.
+  - **El identificador suelto no vale.** «abdominales» también tiene once letras: hace falta el enlace.
+  - **Un toque doble en «Crear y agregar» creaba dos.** Al guardar, la app se queda sorda un momento.
 
 ### En curso: v43 · movimiento
 

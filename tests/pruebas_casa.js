@@ -332,4 +332,156 @@
           if(z!=="200%")expect(Math.abs(y[0]-y[1])).toBeLessThan(2);}
       }finally{app.doc.documentElement.style.fontSize="";fr.style.width=w;app.reiniciarMemoria();}});
   });
+
+  escenario("Casa · el ejercicio propio, con otros músculos, video y peso para empezar (HU-43)",F.vacio,()=>{
+    const GE="gym_empuje",EQUI="salud_equilibrio",ID="aqz-KE_bpKQ",PESOS=[1,2,3,12];
+    const propio=x=>Object.assign({name:"Uno mío",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"mancuerna",steps:["Uno"]},x);
+    /* con: registros de rp_custom, agregados a la rutina k */
+    const pon=(app,k,c,prefs)=>{app.reiniciarMemoria();app.sembrar(Object.assign(F.vacio(),{rp_custom:c,rp_extras:{[k]:Object.keys(c)}}));
+      if(prefs)app.w.localStorage.setItem("rp_prefs",JSON.stringify(Object.assign(app.leer("rp_prefs")||{},prefs)));app.w.mergeCustom();};
+    const tres=(app,id)=>JSON.stringify([app.ev("EX")[id],app.ev("ZONAS")[id],app.ev("MUSC")[id]===undefined?"nada":app.ev("MUSC")[id]]);
+    const v=(app,id)=>app.$("#"+id),pon1=(app,id,t)=>{const e=v(app,id);e.value=t;e.dispatchEvent(new app.w.Event("change",{bubbles:true}));};
+    const pastilla=(app,t)=>boton(app,t,"#swapBody .cxz"),marcadas=app=>app.$$('#swapBody .cxz .mchip[aria-pressed="true"]').map(txt);
+    const nuevo=async(app,k)=>{app.w.openRoutine(k);app.w.openAddEx(k);app.w.openCustomForm(k);await app.espera(80);};
+    const guarda=async app=>{app.$("#swapBody .cxf .btn").click();await app.espera(700);};
+    const propios=app=>app.leer("rp_custom")||{};
+    const limpia=async app=>{if(app.$("#swapov").classList.contains("show")){app.w.history.back();await app.espera(320);}
+      const E=app.ev("EX");Object.keys(E).filter(i=>/^u_/.test(i)).forEach(i=>{delete E[i];delete app.ev("ZONAS")[i];delete app.ev("MUSC")[i];});app.reiniciarMemoria();};
+
+    test("espalda y, además, bíceps: cuenta 1 y 0,5 en la semana, y el mapa y la ficha lo dicen",async app=>{
+      pon(app,GE,{u_a:propio({zonasS:["biceps"]}),u_b:propio({zona:"pecho",zonasS:["core","triceps","delt_anterior"]}),u_c:propio({zona:"",zonasS:["biceps"]})});
+      const M=app.ev("MUSC"),Z=app.ev("ZONAS");
+      expect(M.u_a).toEqual({espalda:1,biceps:.5});expect(Z.u_a).toEqual({p:["espalda"],s:["biceps"],eq:"mancuerna"});
+      /* el core no lleva cuenta de series: se pinta y no suma, como de principal */
+      expect(M.u_b).toEqual({pecho:1,delt_anterior:.5,triceps:.5});expect(Z.u_b.s.slice().sort()).toEqual(["core","delt_anterior","triceps"]);
+      expect([M.u_c,Z.u_c.p]).toEqual([{biceps:.5},[]]);
+      expect(app.w.muscleSets(HOY,HOY,{u_a:[reg(0,GE,[10,10,10,10],5)]})).toEqual({espalda:4,biceps:2});
+      const f=app.doc.createElement("div");f.innerHTML=app.w.panelZona("u_a");expect(txt(f)).toMatch(/B[ií]ceps/);
+      await limpia(app);});
+    test("los propios de v35, sin esos campos: las mismas entradas y la misma primera propuesta de siempre",async app=>{
+      /* mergeCustom tal como era en v35: la referencia */
+      const antes=c=>{const hold=c.type==="hold"||c.type==="hold_side",G=app.ev("MUSCGOAL");
+        return JSON.stringify([{name:c.name||"Ejercicio propio",tag:"propio",type:c.type||"reps",sets:c.sets||3,
+          reps:hold?undefined:(c.reps||10),holdSec:hold?(c.holdSec||30):undefined,rest:c.rest!=null?c.rest:60,load:!!c.load,unit:"kg",custom:true,del:!!c.del,
+          steps:(c.steps&&c.steps.length)?c.steps:["Ejercicio creado por ti. Si quieres, edítalo y apunta aquí los pasos."]},
+          {p:c.zona?[c.zona]:[],s:[],eq:c.eq||""},c.zona&&G[c.zona]!=null?{[c.zona]:1}:"nada"]);};
+      const C={u_1:propio({}),u_2:propio({zona:"core",eq:""}),u_3:propio({zona:"",load:false}),u_4:{name:"Plancha mía",type:"hold",sets:2,rest:0,holdSec:45,load:false,zona:"core",eq:"",steps:[]},
+        u_5:{},u_6:propio({del:true}),u_7:propio({zona:"cuadriceps",eq:"maquina",type:"reps_side"})};
+      for(const k of [GE,A,EQUI]){pon(app,k,C);Object.keys(C).forEach(id=>expect([id,tres(app,id)]).toEqual([id,antes(C[id])]));
+        ["u_1","u_2","u_7"].forEach(id=>expect([k,id,app.w.suggestLoad(id,k).w]).toEqual([k,id,10]));
+        ["u_3","u_5"].forEach(id=>expect([k,id,app.w.suggestLoad(id,k).w]).toEqual([k,id,0]));}
+      /* con la lista de mancuernas, la de hoy: la mas pesada que no pasa de 10 */
+      pon(app,GE,C,{pesosDB:PESOS});expect([app.w.suggestLoad("u_1",GE).w,app.w.suggestLoad("u_7",GE).w]).toEqual([3,10]);
+      await limpia(app);});
+    test("el formulario guarda los tres, y la ficha abre el reproductor de youtube-nocookie",async app=>{
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,A);
+      expect(app.texto("#cx_otros")).toBe("(opcional)");expect(app.$("#swapBody .cxz").open).toBe(false);
+      pon1(app,"cx_name","Remo mío");pon1(app,"cx_eq","mancuerna");
+      app.$("#swapBody .cxz").open=true;pastilla(app,"Espalda").click();pastilla(app,"Bíceps").click();pastilla(app,"Tríceps").click();pastilla(app,"Tríceps").click();
+      expect(marcadas(app)).toEqual(["Espalda","Bíceps"]);expect(app.texto("#cx_otros")).toBe("· Espalda, Bíceps");
+      /* lo que pasa a ser el principal sale de los otros: no cuenta dos veces */
+      pon1(app,"cx_zona","espalda");
+      expect(marcadas(app)).toEqual(["Bíceps"]);expect(pastilla(app,"Espalda").getClientRects()).toHaveLength(0);
+      pon1(app,"cx_kg","2,5");pon1(app,"cx_video","Mira: https://www.youtube.com/watch?app=desktop&v="+ID+"&t=30s");
+      await guarda(app);
+      const id=Object.keys(propios(app))[0],c=propios(app)[id];
+      expect(Object.keys(propios(app))).toHaveLength(1);expect(app.leer("rp_extras")[A]).toEqual([id]);
+      expect([c.zona,c.zonasS,c.video,c.startKg]).toEqual(["espalda",["biceps"],ID,2.5]);
+      expect(JSON.stringify(c)).not.toContain("youtube");
+      expect(app.ev("MUSC")[id]).toEqual({espalda:1,biceps:.5});
+      app.w.openRoutine(A);app.w.startRoutine(id);await app.espera(320);app.calma();
+      expect(app.ev("steps[stepi].id")).toBe(id);expect(app.ev("curW")).toBe(2.5);
+      /* se apunta lo que pide el reproductor sin salir a la red */
+      let pide=null;Object.defineProperty(app.$("#gvframe"),"src",{get:()=>pide,set:x=>{pide=x;}});
+      app.$("#guided .exinfo .vbtn").click();
+      const u=new URL(pide);expect([u.protocol,u.host,u.pathname]).toEqual(["https:","www.youtube-nocookie.com","/embed/"+ID]);
+      expect(app.$("#gvid").classList.contains("show")).toBe(true);expect(app.$("#gvid").classList.contains("vert")).toBe(false);
+      expect(app.$("#guided .exinfo .ytlink").getAttribute("href")).toBe("https://www.youtube.com/watch?v="+ID);
+      app.$("#guided .exinfo .vbtn").click();expect(pide).toBe("");
+      await limpia(app);});
+    test("de un enlace de YouTube solo queda el identificador; de lo demás, nada",app=>{
+      const f=app.w.idVideo;
+      ["https://www.youtube.com/watch?v="+ID,"http://youtube.com/watch?v="+ID+"#x","youtube.com/watch?list=PL1&v="+ID+"&index=2","https://m.youtube.com/watch?v="+ID,"https://music.youtube.com/watch?v="+ID,
+        "https://youtu.be/"+ID+"?si=abc","youtu.be/"+ID,"https://www.youtube.com/embed/"+ID,"https://www.youtube-nocookie.com/embed/"+ID+"?rel=0","https://www.youtube.com/live/"+ID,"  HTTPS://YouTu.be/"+ID+" "]
+        .forEach(t=>expect([t,f(t)]).toEqual([t,ID]));
+      ["https://www.youtube.com/shorts/"+ID,"youtube.com/shorts/"+ID+"?feature=share"].forEach(t=>expect([t,f(t)]).toEqual([t,ID+"|v"]));
+      ["",null,"abdominales",ID,"https://vimeo.com/12345678901","https://www.youtube.com/","https://www.youtube.com/@canal","https://www.youtube.com/playlist?list=PL12345678901",
+        "https://www.youtube.com/watch?v=corto","https://www.youtube.com/watch?v="+ID+"X","https://www.youtube.com/watch?xv="+ID,"https://youtube.com.malo.example/watch?v="+ID,"https://malo.example/?u=https://youtu.be/"+ID,
+        "https://noyoutube.com/watch?v="+ID,"https://youtube.com@malo.example/watch?v="+ID,"javascript:alert(1)//youtu.be/"+ID,"https://youtu.be/\"><img src=x>"].forEach(t=>expect([t,f(t)]).toEqual([t,""]));});
+    test("un enlace que no es de YouTube, o un peso que no se entiende, avisa y no guarda nada; corregido, sí",async app=>{
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");
+      const foto=app.foto();
+      for(const t of ["https://vimeo.com/12345678901","abdominales"]){pon1(app,"cx_video",t);await guarda(app);
+        expect(app.texto("#toast")).toContain("no es de un video de YouTube");expect(app.foto()).toEqual(foto);
+        expect(app.$("#swapov").classList.contains("show")).toBe(true);expect(app.doc.activeElement.id).toBe("cx_video");expect(v(app,"cx_name").value).toBe("Uno mío");}
+      pon1(app,"cx_video","");
+      for(const t of ["dos","-3","501","1,2,3","<b>2</b>"]){pon1(app,"cx_kg",t);await guarda(app);
+        expect([t,app.texto("#toast").indexOf("de 0 a 500")>=0,app.doc.activeElement.id]).toEqual([t,true,"cx_kg"]);expect(app.foto()).toEqual(foto);}
+      pon1(app,"cx_kg","4 kg");pon1(app,"cx_video","https://youtube.com/shorts/"+ID);await guarda(app);
+      const c=Object.values(propios(app));expect(c.map(x=>[x.startKg,x.video])).toEqual([[4,ID+"|v"]]);
+      await limpia(app);});
+    test("sin nada opcional, el registro no lleva los campos; un toque doble no crea dos ni se sale de la rutina",async app=>{
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");
+      const b=app.$("#swapBody .cxf .btn");b.click();await app.espera(90);b.click();await app.espera(700);
+      const c=Object.values(propios(app));expect(c).toHaveLength(1);expect(app.leer("rp_extras")[GE]).toHaveLength(1);expect(app.activa()).toBe("routine");
+      expect(Object.keys(c[0]).filter(x=>["zonasS","video","startKg"].indexOf(x)>=0)).toEqual([]);await limpia(app);});
+    test("el peso para empezar solo se pide si lleva peso",async app=>{
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);const ve=()=>v(app,"cx_kgl").getClientRects().length>0;
+      expect(ve()).toBe(true);v(app,"cx_load").click();expect(ve()).toBe(false);v(app,"cx_load").click();expect(ve()).toBe(true);
+      pon1(app,"cx_type","hold");expect(ve()).toBe(false);pon1(app,"cx_type","reps_side");expect(ve()).toBe(true);
+      /* lo escrito y luego escondido no se guarda, ni estorba si esta mal */
+      pon1(app,"cx_name","Uno mío");pon1(app,"cx_kg","dos");pon1(app,"cx_type","hold");await guarda(app);
+      const c=Object.values(propios(app));expect(c.map(x=>[x.type,"startKg" in x])).toEqual([["hold",false]]);await limpia(app);});
+    test("editar enseña lo guardado, lo conserva y lo puede quitar; a uno de antes no le cambia la primera propuesta",async app=>{
+      pon(app,A,{u_a:propio({zonasS:["biceps"],video:ID+"|v",startKg:2.5,de:A}),u_v:propio({name:"De antes"})});
+      app.w.openRoutine(A);app.w.openEditCustom(A,"u_a");await app.espera(60);
+      expect([marcadas(app),app.$("#swapBody .cxz").open,v(app,"cx_video").value,v(app,"cx_kg").value]).toEqual([["Bíceps"],true,"https://youtube.com/shorts/"+ID,"2,5"]);
+      const era=propios(app).u_a;await guarda(app);expect(propios(app).u_a).toEqual(era);
+      app.w.openEditCustom(A,"u_a");await app.espera(60);pastilla(app,"Bíceps").click();pon1(app,"cx_video","");pon1(app,"cx_kg","");await guarda(app);
+      const c=propios(app).u_a;expect([c.zonasS,c.video,c.startKg,c.de]).toEqual([undefined,undefined,undefined,A]);
+      expect([app.w.vidInfo("u_a"),app.ev("MUSC").u_a,app.w.suggestLoad("u_a",A).w]).toEqual([null,{espalda:1},2]);
+      app.w.openEditCustom(A,"u_v");await app.espera(60);await guarda(app);
+      expect("de" in propios(app).u_v).toBe(false);expect(app.w.suggestLoad("u_v",A).w).toBe(10);await limpia(app);});
+    test("sin decir el peso, el más ligero que hay; en casa y sin lista, el arranque más bajo de esa rutina; si lo dices, ese",async app=>{
+      const R=app.ev("ROUTINES"),S=app.ev("SECDOSE"),min=k=>Math.min(...Object.values(S[k]||{}).map(x=>x.startKg).filter(x=>x>0));
+      const va=(k,x,prefs)=>{pon(app,k,{u_a:propio(Object.assign({de:k},x))},prefs);return app.w.suggestLoad("u_a",k).w;};
+      expect([va(GE,{},{pesosDB:[3,1,2]}),va(A,{},{pesosDB:PESOS}),va(GE,{},{pesosDB:[1.5,4]})]).toEqual([1,1,1.5]);
+      /* con otro aparato, en el gimnasio la lista no manda */
+      expect([va(GE,{eq:"maquina"},{pesosDB:PESOS}),va(GE,{}),va(GE,{},{pesosDB:PESOS,material:"gimnasio"})]).toEqual([10,10,10]);
+      expect([va(A,{}),va(B,{}),va(A,{eq:""})]).toEqual([min(A),min(B),min(A)]);expect(min(A)).toBeGreaterThan(0);
+      /* la rutina de equilibrio no declara pesos: el mas bajo de las de casa */
+      const casa=Math.min(...Object.keys(R).filter(k=>R[k].group==="Casa").map(min));expect(va(EQUI,{})).toBe(casa);expect(casa).toBeLessThan(10);
+      expect([va(A,{startKg:6}),va(GE,{startKg:2},{pesosDB:PESOS}),va(GE,{startKg:12},{pesosDB:PESOS}),va(A,{startKg:0})]).toEqual([6,2,12,0]);
+      expect(va(A,{load:false},{pesosDB:PESOS})).toBe(0);
+      /* y ya creado desde el formulario, en una rutina de casa con mancuernas desde 1 kg */
+      app.reiniciarMemoria();app.sembrar(F.vacio());app.w.localStorage.setItem("rp_prefs",JSON.stringify({pesosDB:[1,2,3]}));
+      await nuevo(app,B);pon1(app,"cx_name","Uno mío");pon1(app,"cx_eq","mancuerna");await guarda(app);
+      const id=Object.keys(propios(app))[0];app.w.startRoutine(id);await app.espera(320);expect(app.ev("curW")).toBe(1);await limpia(app);});
+    test("una copia con basura en esos campos no pinta el enlace crudo ni rompe la ficha",async app=>{
+      const malos=["https://malo.example/x","https://youtu.be/"+ID,ID+"|v|5",ID+"\" onload=\"x",ID+"\n",[ID],{id:ID},7,true,null,"javascript:1"],c={};
+      malos.forEach((m,i)=>{c["u_"+i]=propio({video:m,zonasS:[["biceps"],"biceps","espalda","<b>x</b>",7,null,"constructor"].slice(i%3),startKg:["5",-1,1e9,null,{},[2],true][i%7],de:["<b>",{},"constructor",5][i%4]});});
+      c.u_z=propio({zonasS:"biceps"});c.u_y=propio({zonasS:{length:3}});
+      const D=Object.assign(F.vacio(),{rp_custom:c,rp_extras:{[GE]:Object.keys(c)}}),S={};Object.keys(D).forEach(k=>{S[k]=JSON.stringify(D[k]);});
+      await importar(app,JSON.stringify({_app:"rutina-postura",store:S}));
+      expect(Object.keys(app.leer("rp_custom"))).toHaveLength(malos.length+2);
+      for(const id of Object.keys(c)){
+        expect([id,app.w.vidInfo(id),app.ev("ZONAS")[id].s.filter(z=>z!=="biceps"),app.w.suggestLoad(id,GE).w]).toEqual([id,null,[],10]);}
+      app.w.openRoutine(GE);
+      for(const id of ["u_0","u_1","u_3","u_6","u_z"]){app.w.startRoutine(id);expect(app.ev("steps[stepi].id")).toBe(id);
+        expect([id,app.$$("#guided .exinfo").length,app.$$("#guided .vbtn,#guided .ytlink,#gvframe,#guided b b").length]).toEqual([id,1,0]);
+        app.w.openRoutine(GE);app.w.openEditCustom(GE,id);await app.espera(60);expect([id,v(app,"cx_video").value]).toEqual([id,""]);app.w.history.back();await app.espera(320);}
+      await limpia(app);});
+    test("a 320 px y con la letra al 200 %, el formulario cabe y las pastillas se pulsan bien",async app=>{
+      const fr=app.frame,w=fr.style.width;
+      try{fr.style.width="320px";app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,A);app.$("#swapBody .cxz").open=true;
+        app.$$("#swapBody .cxz .mchip").forEach(b=>b.click());
+        for(const z of ["","130%","200%"]){app.doc.documentElement.style.fontSize=z;await app.espera(80);
+          expect(app.doc.documentElement.scrollWidth<=320).toBe(true);
+          const c=app.$("#swapBody").getBoundingClientRect(),els=app.$$("#swapBody .cxf :is(label,input,select,textarea,summary,button,span)").filter(e=>e.getClientRects().length);
+          expect(els.filter(e=>{const r=e.getBoundingClientRect();return r.left<c.left-.5||r.right>c.right+.5||(e.tagName==="BUTTON"&&e.scrollWidth>e.clientWidth+1);}).map(e=>z+" "+e.tagName+" "+txt(e))).toEqual([]);
+          const r=app.$$("#swapBody .cxz .mchip,#swapBody .cxz summary").map(e=>e.getBoundingClientRect());
+          expect(r.filter(x=>x.height<43.5||x.width<43.5)).toHaveLength(0);
+          expect(r.filter((x,i)=>r.some((y,j)=>j>i&&x.left<y.right-.5&&y.left<x.right-.5&&x.top<y.bottom-.5&&y.top<x.bottom-.5))).toHaveLength(0);}
+      }finally{app.doc.documentElement.style.fontSize="";fr.style.width=w;await limpia(app);}});
+  });
 })();
