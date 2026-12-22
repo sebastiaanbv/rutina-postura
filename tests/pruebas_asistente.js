@@ -455,16 +455,46 @@
       expect(app.w.iaValidaSerie(S(a,{reps:0}),c,{huecos:true}).motivo).toBe("las repeticiones no cuadran");});
 
     test("negar un dolor no es tenerlo; lo dudoso, sí",app=>{
-      /* la respuesta normal a «¿te duele algo?» bloqueaba todos los ejercicios */
-      const NO=["no me duele nada","no, no me duele nada","No nada de dolores","ninguna lesión","ninguna lesion ni dolor","no tengo dolores ni lesiones","sin dolores","sin molestias ni lesiones",
-        "no tengo ningún dolor","no no me duele es que me siento todo encorvado","ya no me duele el hombro","no me ha dolido nada","nada me duele","no tengo nada que me duela","dolores no","lesiones ninguna",
-        "dolores no tengo","no, lesiones no, solo tengo 45 minutos","no me duele nada, pero quiero entrenar más el pecho","no me molesta nada","quiero entrenar sin lesionarme","para evitar lesiones","no quiero lesionarme",
-        "¿qué hago para prevenir lesiones de rodilla?","nunca me he lesionado","no estoy lesionada","no es dolor, es cansancio","no me duele, gracias","la rodilla no me duele","cero dolores","no hay molestias","no me duele nada ni tengo lesiones","no me duele ninguna parte","no tengo nada de dolor","no he tenido lesiones","sí, no me duele nada","no tengo dolor en ninguna parte"];
+      /* la respuesta normal a «¿te duele algo?» bloqueaba todos los ejercicios. Y al reves:
+         la mitad de estas frases, de la revision, se escapaban con una lista de excepciones */
+      const NO=["no me duele nada","no, no me duele nada","No nada de dolores","ninguna lesión","ninguna lesion ni dolor","no tengo dolores ni lesiones","sin dolores","sin molestias ni lesiones","no tengo ningún dolor",
+        "no no me duele es que me siento todo encorvado","ya no me duele el hombro","no me ha dolido nada","nada me duele","dolores no","lesiones ninguna","dolores no tengo","no, lesiones no, solo tengo 45 minutos",
+        "no me duele nada, pero quiero entrenar más el pecho","no me molesta nada","quiero entrenar sin lesionarme","para evitar lesiones","no quiero lesionarme","nunca me he lesionado","no estoy lesionada","no me duele, gracias",
+        "cero dolores","no hay molestias","no me duele nada ni tengo lesiones","no me duele ninguna parte","no tengo nada de dolor","no he tenido lesiones","sí, no me duele nada","no tengo dolor en ninguna parte",
+        "no me duele nada, gracias","no tengo dolor","ningún dolor","sin dolor","sin lesiones","cero dolor","no tengo ninguna molestia","quiero evitar lesiones","para no lesionarme","ya no me duele","no siento dolor","no hay lesiones",
+        "3 días, 45 minutos, gimnasio, sin lesiones","tres días y no tengo nada de dolor","ni dolor ni molestias","no tengo ni dolor ni lesiones","ninguna molestia","dolores ninguno","no presento dolores","nunca he tenido lesiones",
+        "tranquilo, no me duele nada, sube una serie al press","no he tenido molestias","gimnasio completo, 4 días, nada de dolor","el hombro ya no me duele","no tengo ningún dolor ni lesión","no, ninguna","todo bien, sin molestias",
+        "me siento bien sin dolores","hice todo sin dolor","no no me duele nada quiero ganar musculo","no tengo dolores tengo una hora","no me duele nada tengo 45 minutos","nada de dolores tres dias en el gimnasio",
+        "no me duele nada pero no puedo los jueves","no tengo ningun dolor quiero trabajar mas la espalda","no tengo lesiones y puedo ir cuatro dias","no me duele nada, ¿cómo voy?","no me duele nada, armame algo corto",
+        "no me duele nada, agrega face pull a tiron","no, sin lesiones, voy a un gimnasio completo","cero lesiones, 3 días, una hora","no me duele nada y quiero hacer pecho y espalda","la verdad no me duele nada",
+        "no tengo dolores ni lesiones ni nada","no, ninguna lesión, dale","no me duele nada gracias a Dios","dolor no tengo","no tengo ni dolores ni molestias, martes y viernes","no me duele nada, me siento muy bien",
+        "no me duele nada, dale con el plan"];
       const SI=["no, me duele el hombro","no me duele el hombro","no me duele nada pero me molesta la rodilla","no me duele nada, solo un poco el hombro","no me duele nada, menos la rodilla","no me duele mucho","ya no me duele tanto",
         "no puedo hacerlo sin dolor","no hay día sin dolor","no me duele cuando caliento","cuando caliento no me duele","tengo dolor","me duele","no sé si es dolor","no tengo un dolor fuerte","no aguanto el dolor","el dolor no se me quita",
         "el dolor no se va","no es dolor, es un pinchazo","dolor en la espalda, lesiones no","no me duele la espalda pero sí el cuello me molesta","casi nada me duele","me lesioné la rodilla","tengo una lesión","estoy lesionado",
-        "no tengo lesiones pero me duele la espalda","sin dolor al empezar pero después me molesta","no me duele nada a veces la rodilla","no se me quita la molestia","no dejo de tener dolores","no me duele al bajar pero al subir la rodilla sí","no me duele nada más que la rodilla","no me duele nada fuera de la rodilla","no tengo dolor en el hombro izquierdo, en el derecho sí",
-        "no me duele nada más","aparte de la rodilla no me duele nada","no me duele nada si no corro","no me duele nada mientras no lo mueva","no tengo dolor de espalda pero de rodilla sí","antes no me dolía","no es que me duela, me molesta"];
+        "no tengo lesiones pero me duele la espalda","sin dolor al empezar pero después me molesta","no me duele nada a veces la rodilla","no se me quita la molestia","no dejo de tener dolores",
+        "no me duele al bajar pero al subir la rodilla sí","no me duele nada más que la rodilla","no me duele nada fuera de la rodilla","no tengo dolor en el hombro izquierdo, en el derecho sí","no me duele nada más",
+        "aparte de la rodilla no me duele nada","no me duele nada si no corro","no me duele nada mientras no lo mueva","no tengo dolor de espalda pero de rodilla sí","antes no me dolía","no es que me duela, me molesta",
+        "ya no me duele la rodilla, ahora el hombro","ya no me duele como antes","ya no me duele ni la mitad pero sigue","nunca me dolió así","nunca me dolió así la espalda","nunca me duele y hoy me duele","no es un dolor normal",
+        "no es dolor muscular, es otra cosa","no es un dolor cualquiera","no es una molestia normal en el hombro","no es dolor de agujetas","sin dolor no puedo doblar la rodilla","me cuesta hacer press sin dolor",
+        "¿cómo hago press sin dolor en el hombro?","quiero volver a hacer sentadilla sin dolor","ojalá pudiera entrenar sin dolor","hace meses que quiero hacer remo sin molestias en la espalda","no me duele nada, bueno, el hombro un poco",
+        "no me duele nada, bueno el hombro","no me duele nada raro, el hombro como siempre","no me duele nada más, el hombro","ningún dolor nuevo, el de siempre en la rodilla","no tengo más molestias que la rodilla",
+        "no tengo dolor constante, va y viene","no tengo dolor en reposo","no tengo dolor permanente en la rodilla","no hay dolor al empezar, luego sí","nada me duele tanto como la rodilla","nada me duele más que esto",
+        "nunca me duele hasta hoy","no tengo dolor pero siento algo raro en el hombro","no es dolor pero siento algo raro en la rodilla","no es dolor, es como un corrientazo en la pierna","ya no me duele cuando camino, corriendo sí",
+        "ya no me duele la espalda, me pasó a la pierna","no tengo lesión nueva, es la misma del hombro","no tengo ninguna lesión nueva, la del hombro sigue","nunca me he lesionado así","no me duele solo el hombro",
+        "no solo me duele el hombro","no me deja dormir el dolor","no se me va la molestia","no puedo con el dolor de espalda","ya no aguanto el dolor","no tengo fuerza por el dolor","no hay día que no me duela",
+        "ni sentado se me quita el dolor","no me duele poco","claro que me duele","el hombro no me duele pero cruje y se hincha","me duele y no es nada","no me duele la espalda, me duele la cadera","no sé si es lesión",
+        "no creo que sea lesión pero me molesta","no quiero que me duela más","tengo menos dolor","con menos molestias que ayer","tampoco me duele tanto","no me duele tanto","casi no me duele","ya casi no me duele","apenas me duele",
+        "ya no tengo tanto dolor","no tengo tanto dolor","la rodilla no me duele, el codo un poco","no me duele nada en el hombro, en el codo sí","no me duele el hombro sino el codo","evitar lesiones: ya tuve una en la rodilla y me duele",
+        "hoy cero dolor de espalda, ayer mucho","no tengo dolor gracias a la pastilla","con la pastilla no me duele","si me tomo algo no me duele","no me duele si no lo muevo","mientras no lo mueva no me duele",
+        "no me duele nada solo cuando subo escaleras la rodilla","no tengo lesiones solo una tendinitis vieja en el codo y duele","no me duele nada pero el hombro izquierdo ahi va","no me duele nada gracias a que tomo ibuprofeno",
+        "no tengo dolor y no puedo levantar el brazo","ninguna lesion pero la espalda la tengo fastidiada","no me duele nada pero siento la lumbar rara","no me duele nada pero hoy me crujio la rodilla al agacharme",
+        "sin dolor pero con la rodilla inflamada","no tengo dolores fuertes","no tengo dolor todavia","ya no me duele nada hasta que levanto peso","no me duele nada en la mañana","no tengo ninguna lesion diagnosticada",
+        "no me duele nada cuando descanso","no tengo molestias en la pierna derecha","no me duele nada es la rodilla la que molesta","nada me duele excepto el cuello","ninguna molestia excepto en la muñeca",
+        "no tengo lesiones, me operaron la rodilla en marzo","no me duele nada pero tengo un nudo en la espalda","no me duele nada, la espalda ahí","no tengo dolor, tengo pinchazos en el codo","dolores no, pinchazos en la rodilla",
+        "dolores no muchos","lesiones no recientes","no me duele nada pero prefiero cuidar el hombro porque antes me dolia","el hombro ya no me duele, la muñeca sí","no me duele nada la espalda pero la cadera un poquito",
+        "no hay molestias graves","no me duele nada pero el codo me da guerra","no me duele nada pero mi rodilla no está bien","no tengo dolor pero la rodilla se me va","no me duele nada pero cuando hago press el hombro me molesta",
+        "no me duele nada y quiero hacer press pero el hombro me truena","no tengo dolores pero no puedo doblar bien la rodilla"];
       expect(NO.filter(t=>app.w.detectarDolor(t))).toEqual([]);expect(SI.filter(t=>!app.w.detectarDolor(t))).toEqual([]);});
     test("detectarDolor: en código, sin tildes y por exceso",async app=>{
       ["me duele el hombro","Molestia en la rodilla","me dolió la espalda","noté un pinchazo","un tirón","esguince","está hinchado","DOLOR"]

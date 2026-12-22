@@ -414,7 +414,7 @@
       for(const a of ["entrenador.js","biblioteca.js","anatomia.js"])C[a]=await lee(a);
       /* un nombre que solo sale llamado, nunca declarado ni recibido, y que tampoco es del navegador */
       const todo=Object.keys(C).map(a=>C[a]).join("\n"),mal=[];expect(todo.length).toBeGreaterThan(500000);
-      new Set(C["entrenador.js"].concat(C["index.html"],C["biblioteca.js"]).match(/(^|[^.\\\w$«áéíóúñ])[a-z][\w$]{3,}(?=\()/gm).map(x=>x.replace(/^[^\w$]/,""))).forEach(n=>{
+      new Set(C["entrenador.js"].concat(C["index.html"],C["biblioteca.js"]).match(/(^|[^.\\\w$«áéíóúñ])[a-z][\w$]{3,}(?=\((?!\?))/gm).map(x=>x.replace(/^[^\w$]/,""))).forEach(n=>{
         if(!/^(catch|while|switch|return|typeof|function|await|super|void|else|throw|yield|case|delete|import|translate|rotate|scale)$/.test(n)&&app.ev("typeof "+n)==="undefined"&&!new RegExp("function "+n+"\\b|\\b"+n+"\\b(?!\\()").test(todo))mal.push(n);});
       expect(mal).toEqual([]);});
     test("la sesión de hoy a medias: añade series sin cerrarla, y luego la termina",async app=>{
