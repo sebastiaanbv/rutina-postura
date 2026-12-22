@@ -605,45 +605,7 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
-### Cerrado en v39
-
-Anotar paseos y otras actividades hechas fuera de la app (HU-26). Caminar es lo que más hace quien
-sigue el objetivo salud, y la app decía que sumaba «aunque aquí no se anote».
-
-- **Clave propia, `rp_act`** (`[{date, tipo, min, int?, t}]`, la más nueva primero, tope `ACTMAX`).
-  `rp_history` solo lleva rutinas y de él salen la meta, la racha, la adherencia y los récords: con
-  los paseos dentro, cada una de esas cuentas tendría que aprender a saltárselos.
-- **No cuenta para la racha.** La racha son semanas con la meta de fuerza cumplida; la historia no
-  pide otra cosa y un paseo la volvería otra promesa.
-- **Los minutos se suman una vez**, en `minutosSemana`: rutinas más actividades, con lo intenso por
-  dos, que es la equivalencia de la OMS. La intensidad se pregunta como «¿Podías hablar mientras
-  tanto?», que se contesta sin pulsómetro.
-- **Lo que no se entiende no se cuenta ni se borra**: una fecha que no existe o unos minutos fuera de
-  5 a 300 no salen en ninguna pantalla, pero siguen en la clave y en la copia.
-- **Copia**: viaja con las demás `rp_`. Restaurar una copia anterior a v39 dice cuántas actividades
-  se pierden. Una copia de v39 en v38 se acepta: v38 no la enseña, pero la conserva y la exporta.
-- El error de los minutos sale junto al campo y no en un aviso flotante, que tapaba «Guardar».
-- Pruebas: `tests/pruebas_actividad.js`, una o más por criterio.
-
-Ver solo tus rutinas en este teléfono (HU-21). Quien entrena en casa tenía tres rutinas de gimnasio
-en Inicio y en cada hoja, y al revés.
-
-- **`rp_prefs.grupos`**, los nombres de grupo de `ROUTINES`, no los títulos que se ven, para que
-  cambiar un título no rompa la elección. Sin el campo, o si no queda ninguno que exista, se ven los
-  cuatro; con los cuatro encendidos el campo se quita.
-- **Recorta listas, no datos.** La tarjeta de hoy, tu semana, el calendario, Progreso y el asistente
-  no lo miran: lo del plan de hoy, lo empezado, lo elegido para hoy y lo ya hecho siguen a un toque.
-  «Registrar rutina» también las enseña todas, porque lo hecho ya se hizo.
-- **«Ver todas las rutinas»** cierra cada lista recortada (Inicio, la hoja del plan y «Otra rutina
-  hoy») y no guarda nada. En la última hace falta: hechas hoy todas las visibles, saldría vacía.
-- **Lo que se propone sale de lo que se ve** (`grupoFuerza`, `rutinaSuave`): sin eso, con el material
-  en «Gimnasio» y ese grupo apagado, la tarjeta de hoy seguía ofreciendo Empuje.
-- Pruebas: `tests/pruebas_grupos.js`.
-
-**Un toque doble no deshace lo guardado.** Al guardar en el calendario, el «Deshacer» del aviso o un
-«Quitar» de la página quedaban bajo el mismo dedo y el segundo toque lo borraba. `sordo()` deja la
-app sin recibir toques 600 ms después de guardar desde una hoja. El aviso de hacer una copia cuenta
-también las actividades.
+### Cerrado en v40
 
 El modo guiado en un gimnasio de verdad: cambiar, posponer, copiar y anotar molestias sin salir de la serie.
 
@@ -696,7 +658,7 @@ indicación: va detrás del jalón, que ya calentó la espalda, y donde entra nu
 (`siguienteEj`, `pasoContinuar`). Mover además el paso al borrar, sin salir del guiado, se probó y se
 retiró: con «Deshacer» durante el descanso saltaba la serie que faltaba. La deuda de v38 sigue abierta.
 
-**Lo que encontró la última revisión** (antes de publicar la v39).
+**Lo que encontró la última revisión** (antes de cerrar la v40).
 - Un hueco de la rutina nunca desaparece. Cambiar el curl con barra solo hoy y poner la barra «Siempre»
   en el hueco del predicador dejaba la rutina con uno menos al día siguiente. No se ofrece lo que otro
   hueco hace hoy o tiene en el programa (`deOtroHueco`), tampoco el original. Y si los datos ya traen
@@ -716,7 +678,50 @@ pantalla decía «60 kg» y proponía 55 «con el mismo peso». Ahora la explica
 Deuda: decidir si la propuesta debe mirar antes la misma rutina. Cambia el motor de la v37, así que va
 en su propia historia.
 
-Publicar v39: `VERSION` pasa a «v39 · el gimnasio real y tus paseos» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+Publicar v40: `VERSION` pasa a «v40 · el gimnasio real» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
+
+### Cerrado en v39
+
+Anotar paseos y otras actividades hechas fuera de la app (HU-26). Caminar es lo que más hace quien
+sigue el objetivo salud, y la app decía que sumaba «aunque aquí no se anote».
+
+- **Clave propia, `rp_act`** (`[{date, tipo, min, int?, t}]`, la más nueva primero, tope `ACTMAX`).
+  `rp_history` solo lleva rutinas y de él salen la meta, la racha, la adherencia y los récords: con
+  los paseos dentro, cada una de esas cuentas tendría que aprender a saltárselos.
+- **No cuenta para la racha.** La racha son semanas con la meta de fuerza cumplida; la historia no
+  pide otra cosa y un paseo la volvería otra promesa.
+- **Los minutos se suman una vez**, en `minutosSemana`: rutinas más actividades, con lo intenso por
+  dos, que es la equivalencia de la OMS. La intensidad se pregunta como «¿Podías hablar mientras
+  tanto?», que se contesta sin pulsómetro.
+- **Lo que no se entiende no se cuenta ni se borra**: una fecha que no existe o unos minutos fuera de
+  5 a 300 no salen en ninguna pantalla, pero siguen en la clave y en la copia.
+- **Copia**: viaja con las demás `rp_`. Restaurar una copia anterior a v39 dice cuántas actividades
+  se pierden. Una copia de v39 en v38 se acepta: v38 no la enseña, pero la conserva y la exporta.
+- El error de los minutos sale junto al campo y no en un aviso flotante, que tapaba «Guardar».
+- Pruebas: `tests/pruebas_actividad.js`, una o más por criterio.
+
+Ver solo tus rutinas en este teléfono (HU-21). Quien entrena en casa tenía tres rutinas de gimnasio
+en Inicio y en cada hoja, y al revés.
+
+- **`rp_prefs.grupos`**, los nombres de grupo de `ROUTINES`, no los títulos que se ven, para que
+  cambiar un título no rompa la elección. Sin el campo, o si no queda ninguno que exista, se ven los
+  cuatro; con los cuatro encendidos el campo se quita.
+- **Recorta listas, no datos.** La tarjeta de hoy, tu semana, el calendario, Progreso y el asistente
+  no lo miran: lo del plan de hoy, lo empezado, lo elegido para hoy y lo ya hecho siguen a un toque.
+  «Registrar rutina» también las enseña todas, porque lo hecho ya se hizo.
+- **«Ver todas las rutinas»** cierra cada lista recortada (Inicio, la hoja del plan y «Otra rutina
+  hoy») y no guarda nada. En la última hace falta: hechas hoy todas las visibles, saldría vacía.
+- **Lo que se propone sale de lo que se ve** (`grupoFuerza`, `rutinaSuave`): sin eso, con el material
+  en «Gimnasio» y ese grupo apagado, la tarjeta de hoy seguía ofreciendo Empuje.
+- Pruebas: `tests/pruebas_grupos.js`.
+
+**Un toque doble no deshace lo guardado.** Al guardar en el calendario, el «Deshacer» del aviso o un
+«Quitar» de la página quedaban bajo el mismo dedo y el segundo toque lo borraba. `sordo()` deja la
+app sin recibir toques 600 ms después de guardar desde una hoja. El aviso de hacer una copia cuenta
+también las actividades.
+
+Publicar v39: `VERSION` pasa a «v39 · tus paseos y solo tus rutinas» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
 archivos que guarda no cambian.
 
 ### Cerrado en v38
@@ -1058,7 +1063,7 @@ sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jer
   lo suyo aunque se llegue a su tercera serie: heredaba el peso del anterior.
 - Deuda: borrar una serie estando en la última y registrar otra pasa al ejercicio siguiente con una
   de menos y con su visto puesto: hay que volver desde su fila. (La fila resaltada que podía no ser la
-  que abre «Continuar» se arregló en v39.)
+  que abre «Continuar» se arregló en v40.)
 - Entrar en el guiado también lleva la guarda de toque doble (`bajoElDedo`): el segundo toque de
   «Continuar» caía en «Registrar serie» o en «Molestia».
 - Restaurar una copia avisa si hay una rutina a medias: se pierde aunque no haya entrenos guardados.

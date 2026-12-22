@@ -34,7 +34,7 @@
     const desp=app.foto();return Object.keys(antes).filter(k=>k!=="rp_lastexport"&&k!=="rp_weekgoal"&&antes[k]!==desp[k]);}
 
   /* ==== borrar una serie, el repaso y la medianoche ==== */
-  escenario("Guiado · borrar una serie, el repaso y la medianoche (v39)",F.dueno,()=>{
+  escenario("Guiado · borrar una serie, el repaso y la medianoche (v40)",F.dueno,()=>{
     const quita=(app,i)=>app.w.delSet(PB,"s",-1,i,-1),n=app=>reps(app,PB).length;
     const hasta=async(app,k)=>{abre(app);for(let i=0;i<k;i++)await registra(app);};
     test("borrar una, registrar otra y deshacer en el descanso no salta la serie que falta ni da el ejercicio por hecho",async app=>{

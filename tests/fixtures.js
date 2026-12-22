@@ -9,7 +9,7 @@
                saltados?:[exId],repaso?:[exId]} (las dos listas, v36; los juegos
                de datos no las traen, como una sesion de v35)
                swapHoy?:{original:el de hoy},cambiados?:{exId:original},
-               order?:[exId] el orden de hoy,dosis?:{exId:series} las de hoy (v39)
+               order?:[exId] el orden de hoy,dosis?:{exId:series} las de hoy (v40)
                pr = [{id,w,reps,lvl,i,kind}]; los de v35 no traen i ni kind
    rp_prefs    {goal:"masa"|"salud",pesosDB:[kg],chartMetric,keepAwake,restNotify,
                material:"gimnasio"|"casa"} (material, v37: lo elige la primera vez;
