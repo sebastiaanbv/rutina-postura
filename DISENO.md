@@ -997,6 +997,18 @@ Plataforma, de la revisión cruzada (sin historia propia; nada cambia en los dat
   y Nueva York lo fija con los días de 23 h, donde `Math.floor` contaría uno de menos (cambiado a
   `floor`, falla).
 
+Publicar v37: `VERSION` pasa a «v37 · objetivo, reserva, parones y primera vez», y **`CACHE` se
+queda en `mi-rutina-v33`**, por lo mismo que en v36 (abajo, «Publicar v36»): de lo que guarda el
+service worker solo cambia `index.html`, que va por red primero, y `figuras.js`, el manifest y los
+iconos son byte a byte los de v36.
+
+- **`sw.js` cambió y se instala solo.** El nuevo pide la navegación por su URL y sin la caché HTTP:
+  con señal mala, la descarga de la versión nueva termina aunque la pantalla ya haya salido de la
+  copia, y queda guardada para la apertura siguiente. Con el de v36 al mando, un teléfono con red
+  lenta recibe v37 al instalarse el nuevo `sw.js`, que vuelve a pedir `index.html`.
+- **Datos.** Sin claves `rp_*` obligatorias nuevas: lo guardado por v35 y v36 se lee igual, y una
+  copia de seguridad de esas versiones se restaura en v37.
+
 ### Cerrado en v36
 
 Sprint 1, «Datos honestos»: que lo que la app propone, guarda y cuenta sea verdad —la carga que
