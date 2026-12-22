@@ -327,15 +327,17 @@ mes con lo gastado.
 - **Color.** Lo que dice el asistente va en el azul de información (la nota `.qwhy`: `--primary-tint`
   con `--primary-ink`, §2) y con su rótulo. No hay color nuevo.
 - **Voz (§11).** Cada error dice qué pasó y qué hacer, nunca con el contenido del error: sin red,
-  clave que no funciona, sin saldo, demasiadas peticiones, servicio caído, rechazo, respuesta no
-  válida o cortada, tope del mes y cancelado. Lo que la persona escribió no se pierde nunca.
+  tiempo agotado, clave que no funciona, sin saldo, límite de gasto de la cuenta, demasiadas
+  peticiones, modelo que la clave no ve, petición no aceptada (con Opus 5.6, la retención de datos y
+  el cambio de modelo a mano), servicio caído, rechazo, respuesta no válida o cortada, tope del mes y
+  cancelado. Lo que la persona escribió no se pierde nunca.
 - **Estados.** Apagado (falta la clave o el permiso), en pausa (tope del mes), sin conexión y listo.
   Durante una llamada, «Pensando…» con «Cancelar». Lo que propone se confirma siempre: nada se
   guarda sin un toque.
 - **Confianza.** Ningún texto del modelo se pinta sin `esc()`, nada sale sin el permiso y la copia
   de seguridad no lleva nada del asistente.
 - **Dictar series (HU-06i).** «Dictar series» va bajo el título de cada rutina, donde se ven las
-  series del día. La hoja tiene tres pasos: el texto (un campo siempre editable y «Hablar» si el
+  series del día. La hoja tiene tres pasos: el texto (un campo siempre editable y «Hablar», el botón principal, si el
   navegador reconoce voz; si no, o si falla, el micrófono del teclado), «Pensando…» con «Cancelar» y
   la revisión. Revisando, cada serie es una fila con su número, el ejercicio (se cambia con
   «Cambiar», que abre la lista de lo permitido en la misma hoja: un `<select>` no cabe a 320 px con
@@ -613,10 +615,12 @@ ejercicios que esa persona ya puede hacer no se le pide al modelo: lo comprueba 
   `todayTarget` dice «plantéate cambiarlo por otro». Con `primera`, los de esa rutina van delante.
   Las restricciones del perfil nunca salen en claro: solo sale lo permitido.
 - **Validadores en código.** `iaMotivoId` (en el catálogo, en las rutinas, fuera de «No proponer»),
-  `iaValidaSerie` (peso de 0,1 a 500 kg, reps enteras de 1 a 100, segundos de 1 a 3600 y reserva de 0
+  `iaValidaSerie` (peso de 0 a 500 kg, reps enteras de 1 a 100, segundos de 1 a 3600 y reserva de 0
   a 10, cada uno solo donde aplica según `iaMedida`: peso, reps o tiempo; lo que no aplica sale a
-  `null`), `iaSeriesOK` (de 1 a 10, lo mismo que deja el ajuste a mano), `iaMismoMusculo` (un cambio
-  declarado o el mismo músculo principal) e `iaEquipoOK` (un equipo que la rutina ya usa).
+  `null`). Con `registrar`, para apuntar lo ya hecho, ni «No proponer» ni las molestias lo impiden;
+  con `huecos`, lo que falta sale a `null` para completarlo y lo que no cuadra sigue fuera. Los de
+  mismo músculo, equipo y número de series se escriben con la historia que proponga cambios: hoy
+  nada los usaría (`docs/ia-claude.md`).
   `detectarDolor` busca raíces de dolor sin tildes, en código y por exceso, y trae su línea fija de
   consulta (`IA_CONSULTA`). Cada rechazo lleva su motivo en palabras, para enseñarlo.
 - **«No proponer»** en Ajustes → Asistente: «Elegir ejercicios» abre la hoja de siempre con los de las
@@ -624,54 +628,73 @@ ejercicios que esa persona ya puede hacer no se le pide al modelo: lo comprueba 
   existía, así que entra en la copia de seguridad sin tocar exportar ni importar; sin ninguno, el
   campo desaparece. Nunca se envía.
 - **Decisión de producto:** los rangos son de lo posible, no de lo sensato: cazan un «900 kilos» mal
-  oído, no juzgan a nadie. La reserva se guarda como en el guiado, de 0 a 3 (3 es «3+»). Los
-  rangos de lo posible, el mismo músculo y el equipo los usarán las funciones que proponen cambios;
-  el dictado (HU-06i) usa los ids y los rangos.
+  oído, no juzgan a nadie. 0 kg vale, como a mano («sin peso»). La reserva se guarda como en el
+  guiado, de 0 a 3 (3 es «3+»), y en pantalla se dice como allí: «cuántas más podías».
 - **Pruebas** en `tests/pruebas_asistente.js`, escenario «ejercicios permitidos y validadores»: los
   ids salen del catálogo y de las rutinas del teléfono, con sus cambios, opcionales y agregados, y no
   los de casa en el teléfono del gimnasio; «No proponer» y 2 molestias en 28 días los quitan, una sola
   o viejas no; las rutinas del objetivo sin plan; la rutina de hoy delante; un id inventado, de otra
   rutina o en «No proponer», con su motivo; cada rango por arriba y por abajo, con decimales y como
-  texto; series, músculo y equipo (una rutina de casa sin máquinas no acepta una); `detectarDolor`; y
+  texto, y 0 kg; registrar sin el filtro y con huecos; `detectarDolor`; y
   «No proponer» editado en Ajustes, en la copia y de vuelta al importarla.
 
 Registrar series dictándolas (HU-06i). Para cuando no se puede apuntar a mano: se dice «press de
-banca, tres series de 10 con 40 kilos, la última a RIR 1» y queda registrado como si se hubiera hecho
+banca, tres series de 10 con 40 kilos, y en la última podía hacer 1 más» y queda registrado como si se hubiera hecho
 desde el guiado.
 
-- **Qué se envía.** Solo el texto, la lista de `permitidos(rutina de hoy)` (id, nombre y si se mide
-  en peso y repeticiones, repeticiones o tiempo; primero los de la rutina de hoy) y la unidad. El
-  sistema y la lista van primero, con la lista como bloque estable con `cache_control`; el texto, al
-  final. Esfuerzo bajo y 4000 tokens de tope. El permiso de HU-06a lo dice con estas palabras, y
+- **Qué se envía.** Solo el texto, la lista de los ejercicios de las rutinas del teléfono
+  (`iaCandidatos`, primero los de la rutina de hoy: id, nombre y si se mide en peso y repeticiones,
+  repeticiones o tiempo, y «por lado» donde toca) y la unidad. Sin el filtro de «No proponer» ni de
+  molestias, que no impiden apuntar lo ya hecho, y sin decir por qué está cada uno. El sistema y la
+  lista van primero, con la lista como bloque estable con `cache_control`; el texto, al final.
+  Esfuerzo bajo y 8000 de salida como tope (el peor caso, unos $0,17 con Opus 5.6, en
+  `docs/ia-claude.md`). El permiso de HU-06a lo dice con estas palabras, y
   también que «Hablar» pasa la voz a texto con el servicio del navegador.
 - **El esquema.** `{series:[{ejercicio_id, peso_kg, reps, segundos, rir}], no_entendi:[…]}`, con
   los ids como `enum` y `null` donde no aplica (`"type":[…,"null"]`, sin `nullable` ni mínimos, que
   la salida estructurada no admite). Aun así, cada serie pasa por `iaValidaSerie` (HU-06b): lo que no
-  vale va a «No entendí» con su motivo, nunca a la lista.
-- **Guardar.** Nada se escribe sin «Guardar». Todo se vuelve a validar, porque la persona pudo
-  cambiarlo; si algo no vale, ninguna serie se guarda y la fila se nombra. Con otra rutina a medias
+  cuadra va a «No entendí» con su motivo, nunca a la lista; lo que falta sale en la fila con el campo
+  vacío para completarlo. El sistema dice que «sin peso» es 0 y que «por lado» se apunta como a mano.
+- **Guardar.** Nada se escribe sin «Guardar», y un segundo toque no guarda dos veces: la hoja queda
+  marcada como guardada y, al cerrarse, la rutina no recibe toques durante `SERIE_MS`, como el
+  guiado tras «Registrar serie». Todo se vuelve a validar, porque la persona pudo cambiarlo; si algo
+  no vale, ninguna serie se guarda, la fila se nombra y el aviso se desplaza a la vista con el foco.
+  Lo que no está en la rutina lo dice su fila («al guardar se agrega») y se agrega antes, por
+  `agregaExtra`, el mismo camino de «Agregar ejercicio»: sale en la lista y, al finalizar, en
+  `rp_logs` y en el historial. Con otra rutina a medias
   hoy no se toca nada (HU-63); una sesión de otro día se cierra con su fecha y la de hoy se une con la
   memoria, como al entrar al guiado. Cada serie va por `apuntaSerie`, el núcleo que ahora comparte con
-  `logSet`: memoria, `rp_session`, récords y, con ellos, progreso, historial y «Deshacer». Las de
-  tiempo y las de reps sin carga declarada no guardan cifras, como en el guiado, y cada ejercicio
-  queda marcado como hecho, como al pasar al siguiente.
-- **Errores.** Sin red, clave, saldo, límite, servicio, rechazo, salida no válida o cortada y tope:
-  cada uno con su mensaje de HU-06a, y el texto sigue en el campo para reintentar. «Cancelar»
+  `logSet`: memoria, `rp_session`, récords y, con ellos, progreso, historial y «Deshacer». Un
+  ejercicio queda hecho al llegar a sus series previstas, como en el guiado. Las de tiempo y las de
+  reps sin carga declarada no guardan cifras, como en el guiado, y se marcan como hechas: es lo único
+  que queda de ellas. Con el teléfono lleno no se dice «guardadas»: queda a la vista el aviso de que
+  no cupo, y las series siguen en memoria y en pantalla.
+- **Errores.** Sin red, tiempo agotado, clave, saldo, límite de gasto de la cuenta (el 429
+  `enforced_spend_limit_reached`), demasiadas peticiones, modelo que la clave no ve (404), petición
+  no aceptada (400), servicio, rechazo, salida no válida o cortada y tope: cada uno con su mensaje, y
+  el texto sigue en el campo para reintentar. El 400 de Opus 5.6 dice que la cuenta puede necesitar
+  guardar los datos 30 días y ofrece, en la misma hoja, «Usar Sonnet 5.6» o «Usar Haiku 5.5», que no
+  lo piden. «Probar clave» dice si el modelo elegido está entre los de la clave, y nada si la lista
+  sigue en otra página. «Cancelar»
   mientras piensa corta la petición, y una respuesta que llega tarde, o con la hoja ya cerrada, no
   cuenta. Lo gastado se cobra aunque se descarte. Cerrar la hoja sin guardar tampoco pierde lo
   escrito: queda en memoria, nunca en `localStorage` (puede hablar de molestias), y vuelve al abrirla
-  otra vez en la misma rutina.
+  otra vez en la misma rutina; «Borrar todos mis datos» también lo olvida.
 - **Decisión de producto:** el botón va en la pantalla de la rutina y no en el guiado: allí ya se
-  ven las series del día, y el guiado sigue igual para quien registra a mano. La reserva dicha se
-  guarda como en el guiado, de 0 a 3+. Sin reconocimiento de voz no se pierde nada: el micrófono del
-  teclado hace lo mismo en el campo.
+  ven las series del día, y el guiado sigue igual para quien registra a mano. Con voz, «Hablar» es
+  el botón principal; sin ella, «Entender lo dictado», y el micrófono del teclado hace lo mismo en el
+  campo. En pantalla, ni «RIR» ni «tokens»: «cuántas más podías», como el resto de la app.
 - **Pruebas** en `tests/pruebas_asistente.js`, escenario «dictar series»: el botón solo con el
   asistente disponible, y con la red; lo que se envía, entero (sistema, lista exacta y en su orden,
-  enum, texto y unidad), sin lo vetado, lo que tiene molestias, fechas ni el objetivo; revisar,
+  enum, texto y unidad, 8000 de tope), con lo vetado y lo que tiene molestias pero sin decirlo, sin
+  fechas ni el objetivo; revisar,
   cambiar el ejercicio, cancelar y guardar; lo guardado igual que lo registrado a mano en el guiado
   (sesión, récords y, al finalizar, `rp_logs` e historial); borrar y deshacer una serie dictada; las
   series de antes se conservan; lo corregido manda y lo que no vale no deja guardar; otra rutina a
-  medias; ids inventados, de otra rutina o vetados y cifras imposibles a «No entendí»; el texto del
+  medias; ids inventados o de fuera y cifras imposibles a «No entendí», y lo vetado registrado; lo que
+  falta, en blanco y con el aviso enfocado; 0 kg; el doble toque; uno de otra rutina agregado y en
+  `rp_logs` e historial al finalizar; el teléfono lleno; el 400 de Opus 5.6 con el cambio de modelo;
+  «Borrar todo» y lo escrito; el texto del
   modelo escapado; sin ninguna serie; cada `stop_reason`, la red y el servicio con el texto intacto;
   cancelar y cerrar mientras piensa; lo escrito vuelve tras cerrar sin guardar y no se escribe en
   ningún sitio; el gasto y el tope; la línea de dolor; la voz (`es-CO`, el texto
