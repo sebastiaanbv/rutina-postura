@@ -6,10 +6,20 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v41 · Lo que no haces y el botón fijo | **en revisión, va detrás de la v40** | «Cómo se hace» → «No volver a proponer» · Ajustes · Modo guiado |
 | v40 · El gimnasio real | **lista, espera tu decisión** | Modo guiado, debajo de «Registrar serie» |
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v41 en palabras simples
+
+**Qué cambia**
+
+- **Ejercicios que no haces.** Se marca uno y la app deja de proponerlo: pone una alternativa o, si no hay, avisa de que queda oculto. No borra el historial y se deshace en Ajustes.
+- **«Registrar serie» siempre en el mismo sitio**, abajo y a la vista. − y + son más grandes, y mantenerlos pulsados sigue sumando o restando.
+
+**Por qué:** había que acordarse de saltar lo que no se hace, y buscar el botón después de cada serie.
 
 ## v40 en palabras simples
 

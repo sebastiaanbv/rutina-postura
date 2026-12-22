@@ -10,7 +10,7 @@
     app.w.openRoutine(k||K);app.w.startRoutine(id||PB);};
   /* registra la serie de ahora (con w kg y r reps, si llegan) y salta el descanso */
   const registra=async(app,w,r)=>{if(w!=null)app.ev("curW="+w);if(r!=null)app.ev("curReps="+r);
-    app.w.renderStep(true);await app.espera(320);const i=app.ev("stepi");app.$("#guided .gbtn.go").click();
+    app.w.renderStep(true);await app.espera(520);const i=app.ev("stepi");app.$("#guided .gbtn.go").click();
     await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("stepi")!==i,3000,"el descanso o el paso siguiente");
     if(app.$("#guided .ring.rest"))app.w.skipRest();};
   const paso=app=>[app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")];

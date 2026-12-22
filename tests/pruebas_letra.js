@@ -201,7 +201,7 @@
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await mira("Descanso");
       /* HU-66: la flecha en el descanso vuelve a esa serie, para corregirla */
       app.w.guidedBack();expect(!!app.$("#guided .last.corrige")).toBe(true);await mira("Guiado, corrigiendo con la flecha");
-      app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+      await app.espera(520);app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       app.w.toast(app.w.ic("trophy","sm")+" Récord en Prensa inclinada: <b>142.5 kg × 12</b>");await mira("Aviso flotante","#toast");
       app.w.skipRest();await mira("Guiado, segunda serie");
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();
@@ -392,7 +392,7 @@
       /* el nombre sigue ahi para quien lo necesite: la hoja del plan lo dice entero */
       expect(app.texto("#weekCard .day .tag .tx")).toBe("Empuje");});
     /* El stepper del guiado, la pieza que se toca en cada serie. En cada
-       fila de steppers: los botones miden 42 px y van en la misma linea, y la
+       fila de steppers: los botones miden 48 px y van en la misma linea, y la
        cifra o esta encima de los dos o entre ellos con 4 px de aire a cada
        lado. Los steppers de una misma fila, igual los dos. Devuelve los
        problemas y si la cifra va encima. */
@@ -406,7 +406,7 @@
           let q=c.getBoundingClientRect();
           if(c.tagName==="B"){const rg=app.doc.createRange();rg.selectNodeContents(c);q=rg.getBoundingClientRect();}
           [a,b].forEach(x=>{
-            if(Math.abs(x.width-42)>.5||Math.abs(x.height-42)>.5)out.push(nom+": boton de "+x.width.toFixed(1)+"×"+x.height.toFixed(1)+" px");
+            if(Math.abs(x.width-48)>.5||Math.abs(x.height-48)>.5)out.push(nom+": boton de "+x.width.toFixed(1)+"×"+x.height.toFixed(1)+" px");
             if(x.left<s.left-.5||x.right>s.right+.5)out.push(nom+": boton fuera del stepper");});
           if(Math.abs(a.top-b.top)>1)out.push(nom+": − y + en lineas distintas");
           const arriba=q.bottom<=Math.min(a.top,b.top)+1;
@@ -426,7 +426,7 @@
     function forma(app){const caja=e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.width,b.height];},f=app.$("#guided .logrow");
       return [caja(f),...[...f.querySelectorAll(".stepper .row,.sq,.row>b,.numin")].map(caja),caja(app.$("#guided .gbtn.go"))];}
     const misma=(a,b)=>a.length===b.length&&a.every((x,i)=>x.every((v,j)=>Math.abs(v-b[i][j])<.5));
-    test("el stepper del peso: botones de 42 px y la cifra encima o con 4 px de aire, de 320 a 430 px y hasta el 130 %",async app=>{
+    test("el stepper del peso: botones de 48 px y la cifra encima o con 4 px de aire, de 320 a 430 px y hasta el 130 %",async app=>{
       /* una cifra de cada largo: bajo 10 kg ("7.5"), de 10 a 100 ("57.5") y
          desde 100 ("142.5"); y tambien mientras se escribe el peso o las
          reps: el campo ocupa el sitio de la cifra (entre - y + o encima, como
