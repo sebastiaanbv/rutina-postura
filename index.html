@@ -370,7 +370,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .setline[data-editing] .v{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) 2px}
   /* el campo pide su sitio (10 em el de texto, 8 el de la hora) y el boton se
      queda al lado mientras quepa; con la letra grande baja a su propia linea
-     en vez de recortar "07:00" o el "Peso de hoy (kg)" del campo */
+     en vez de recortar "07:00" o el "Peso hoy (kg)" del campo */
   .addrow input,.bwrow input{flex:1 1 10em;min-width:0;text-align:left;background:var(--sunk);
     border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;font-size:var(--t-campo);font-weight:var(--w-med)}
   .addrow input{flex-basis:8em}
@@ -5165,7 +5165,7 @@ function renderProgress(){
     const serie=[];for(let i=55;i>=0;i-=1){const m=ma7(bw,dOffset(i));if(m!=null)serie.push(Math.round(m*10)/10);}
     if(serie.length>2)b+=chart(serie,"kg");
   }else{b+='<div class="cs">Pésate en ayunas casi todos los días. Con 2 semanas te digo tu ritmo real (el día a día oscila ±1 kg por agua y sal).</div>';}
-  b+='<div class="bwrow"><input id="bwin" type="number" inputmode="decimal" step="0.1" placeholder="Peso de hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
+  b+='<div class="bwrow"><input id="bwin" type="number" inputmode="decimal" step="0.1" placeholder="Peso hoy (kg)"><button class="minibtn" onclick="addBW()">Guardar</button></div>';
   if(bw.length)b+='<div class="cs" style="margin-top:6px">'+bw.length+' pesajes registrados · último '+bw[bw.length-1].kg+' kg</div>';
   /* un 800 tecleado en vez de 80 descuadra la media de 7 dias: se puede quitar */
   if(bw.length)b+='<details class="bwlist"><summary>Ver y corregir pesajes</summary>'
