@@ -23,7 +23,7 @@ jobs:
           - nombre: pruebas
             pasada: --solo-normal
           - nombre: pruebas-menos-movimiento
-            pasada: --solo-normal
+            pasada: --solo-reducido
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,3 +35,6 @@ jobs:
         run: python tests/pruebas_run.py
       - name: Pruebas automáticas
         run: python tests/run.py --partes 4 ${{ matrix.pasada }}
+      - name: Diagnostico
+        if: always()
+        run: for i in 1 2 3; do python tests/run.py --partes 4 --solo-normal; done; true
