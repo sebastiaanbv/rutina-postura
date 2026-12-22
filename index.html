@@ -2918,11 +2918,11 @@ const conFecha=x=>esObj(x)&&!!(x.date=fechaDe(x.date));
 const LIMPIA={
   rp_logs:o=>{Object.keys(o).forEach(id=>{if(!Array.isArray(o[id])){delete o[id];return;}
     o[id]=o[id].filter(r=>r&&(FECHA.test(r.date)||conFecha(r)));o[id].forEach(r=>{if(r.sets)r.sets=listaDe(r.sets,esObj);});});return o;},
-  /* sin fecha se mira iso, y al reves: con una de las dos basta. Sin ninguna no
-     se sabe de que dia es */
+  /* sin fecha se mira iso, y al reves: con una de las dos basta. Si estan y
+     ninguna se entiende, fuera; si no trae ninguna, se queda como estaba */
   rp_history:l=>l.filter(x=>{if(!esObj(x))return false;
     const p=/^(\d\d?)\/(\d\d?)\/(\d{4})$/.exec(x.date),i=esTexto(x.iso)&&!isNaN(Date.parse(x.iso));
-    if(!p||!i){const f=p?p[3]+"-"+p[2].padStart(2,"0")+"-"+p[1].padStart(2,"0"):i?ds(new Date(x.iso)):fechaDe(x.date)||fechaDe(x.iso);
+    if((!p||!i)&&("date" in x||"iso" in x)){const f=p?p[3]+"-"+p[2].padStart(2,"0")+"-"+p[1].padStart(2,"0"):i?ds(new Date(x.iso)):fechaDe(x.date)||fechaDe(x.iso);
       if(!fechaDe(f))return false;
       if(!p)x.date=f.split("-").reverse().join("/");
       if(!i)x.iso=new Date(f+"T"+(/^\d\d:\d\d$/.test(x.time)?x.time:"12:00")+":00").toISOString();}
@@ -2935,7 +2935,7 @@ const LIMPIA={
     if(s.notes)solo(s.notes,esTexto);
     if(s.pausas)s.pausas=s.pausas.filter(p=>Array.isArray(p)&&esNum(p[0])&&esNum(p[1]));
     if(s.pr)s.pr=s.pr.filter(esObj);return s;},
-  rp_rem:r=>{r.times=(esObj(r.times)?Object.values(r.times):[].concat(r.times)).filter(t=>esTexto(t)&&/^\d\d:\d\d$/.test(t));return r;},
+  rp_rem:r=>{r.times=(esObj(r.times)?Object.values(r.times):[].concat(r.times)).filter(esTexto);return r;},
   rp_custom:o=>{Object.keys(o).forEach(id=>{const c=o[id]=esObj(o[id])?o[id]:{};sinMalos(c,["name"],esTexto);
     sinMalos(c,["sets","reps","holdSec","rest"],n=>n==null||((esNum(n)||esTexto(n))&&Number(n)>=0));
     if("steps" in c)c.steps=esTexto(c.steps)?c.steps.split("\n"):listaDe(c.steps,esTexto);});return o;},

@@ -743,6 +743,8 @@ por fuera; por dentro, una serie nula o un `rp_rem` sin horas dejaban Ajustes o 
     pesaje. Una copia deja de rechazarse o de romper por un registro malo.
   - **Una lista en la que no queda nada legible no es «ninguno»**: en aparatos, grupos y mancuernas es como no
     haber elegido. La lista vacía de verdad se respeta.
+  - **Lo raro que no rompe nada se queda**: una hora de aviso ilegible se ve en Ajustes y se quita con su botón, y
+    una sesión del historial sin ninguna fecha sigue contando para la hora habitual.
   - Con lo que escribe la app no cambia una coma: una copia buena, con todas las claves, va y vuelve idéntica.
 
 **Un toque de más no anota una molestia, y borrar no cierra el ejercicio.**
