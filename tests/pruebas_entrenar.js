@@ -174,6 +174,37 @@
       t.blur();await app.cierraMas();expect(!!app.$("#guided .ring.rest")).toBe(true);
       app.w.clearTimer();app.reiniciarMemoria();});
 
+    test("si el paso pasa a otro ejercicio se cierra sola, y su atrás no saca del guiado; si es el mismo, sigue abierta y al día",async app=>{
+      /* la ultima serie de un sosten no tiene descanso detras: la cuenta acaba y entra otro ejercicio */
+      abre(app,F.dueno,"salud_equilibrio","caminata_granjero");app.ev("while(steps[stepi+1].id===steps[stepi].id)stepi++;renderStep()");
+      const id=app.ev("steps[stepi].id");expect([id,app.ev("steps[stepi].restAfter")]).toEqual(["caminata_granjero",0]);
+      app.$("#startT").click();app.abreMas();await app.espera(30);app.ev("tEnds=Date.now()-1");
+      await app.hasta(()=>app.ev("steps[stepi].id")!==id,3000,"el ejercicio siguiente");expect(hoja(app)).toBe(false);
+      await app.hasta(()=>!app.ev("masPend"),3000,"que se gaste su atrás");await app.espera(30);expect([app.activa(),donde(app)]).toEqual(["guided","guided"]);
+      /* del lado izquierdo al derecho es el mismo: se queda, con lo de ahora */
+      app.w.clearTimer();abre(app,F.dueno,"salud_equilibrio","equilibrio_unipodal");app.$("#startT").click();app.abreMas();const cuerpo=()=>app.$("#masBody").firstElementChild,a=cuerpo();
+      app.ev("tEnds=Date.now()-1");await app.hasta(()=>app.ev("steps[stepi].side")==="der",3000,"el lado derecho");
+      expect([hoja(app),app.texto("#masTitle"),cuerpo()===a]).toEqual([true,app.ev("EX").equilibrio_unipodal.name,false]);
+      await app.cierraMas();app.w.clearTimer();app.reiniciarMemoria();});
+
+    test("mientras se escribe la nota nada la repinta: el campo es el mismo, con su texto, el cursor y el foco; al salir del campo, sí",async app=>{
+      abre(app);app.abreMas();const n=()=>app.$("#masBody #notaHoy"),t=n();t.focus();t.value="codo a 45";t.dispatchEvent(new app.w.Event("input",{bubbles:true}));
+      /* lo que el teclado aun no ha dado por escrito tampoco se pierde */
+      t.value="codo a 45, y el banco";t.setSelectionRange(4,4);
+      app.w.renderStep(true);app.w.pintaMas();
+      expect([hoja(app),n()===t,t.value,app.doc.activeElement===t,t.selectionStart]).toEqual([true,true,"codo a 45, y el banco",true,4]);
+      t.dispatchEvent(new app.w.Event("input",{bubbles:true}));t.blur();app.w.renderStep(true);
+      expect([n()===t,n().value]).toEqual([false,"codo a 45, y el banco"]);
+      await app.cierraMas();app.reiniciarMemoria();});
+
+    test("anotar una molestia, o quitarla, no borra el peso ni las reps que ya se habían puesto en ese paso",async app=>{
+      abre(app);const escribe=(q,v)=>{app.w.editNum(q);app.$("#numin").value=v;app.$("#numin").blur();},ve=()=>[app.texto("#lw"),app.texto("#lr"),app.ev("curW"),app.ev("curReps")];
+      const prop=ve();escribe("w","33.5");escribe("r","6");const mio=["33,5","6",33.5,6];expect(ve()).toEqual(mio);expect(prop[2]===33.5||prop[3]===6).toBe(false);
+      const antes=(app.leer("rp_pain")||{})[PB]||[],m=()=>app.$('#masBody [onclick*="togglePain"]');
+      app.abreMas();m().click();expect([m().getAttribute("aria-pressed"),app.leer("rp_pain")[PB]]).toEqual(["true",antes.concat(F.fecha(0))]);expect(ve()).toEqual(mio);
+      app.calma();m().click();expect(m().getAttribute("aria-pressed")).toBe("false");expect(ve()).toEqual(mio);
+      await app.cierraMas();expect(ve()).toEqual(mio);app.reiniciarMemoria();});
+
     test("sus botones cierran la hoja, y el segundo toque de uno doble no cae en la serie nueva",async app=>{
       for(const que of ["Dejar para después","Saltar ejercicio"]){abre(app);enMas(app,que).click();
         expect([que,hoja(app),app.ev("steps[stepi].id")!==PB]).toEqual([que,false,true]);
@@ -259,6 +290,22 @@
           app.$$("#guided .stage button,#guided .stage [role=button]").forEach(c=>{const r=caja(c);if(r.bottom>h||r.top<0)mal.push(que+": «"+txt(c)+"» fuera de la pantalla");});
           app.w.renderRest(60);app.quieto();const s=caja(app.$("#guided .gsig")),d=caja(app.$("#guided .ring.rest"));
           if(s.right>d.left)mal.push(que+": lo que viene no queda al lado del descanso");if(sobra(app)>0)mal.push(que+", descanso: se desplaza "+sobra(app));app.w.clearTimer();}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
+    test("con el teléfono tumbado y poco alto (667×375), «Cambiar ejercicio» y «Más» se ven sin desplazar, también con tres series hechas y al 130 %, y no tapan nada; con más alto siguen sobre el botón",async app=>{
+      const mal=[],pisa=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
+      try{for(const [w,h,pct] of [[667,375,100],[667,375,130],[780,360,100],[812,375,100],[844,390,100]])for(const n of [0,3]){await pantalla(app,w,h,pct);abre(app);
+          if(n)app.ev("sessionLog[steps[stepi].id]=[1,2,3].map(t=>({w:20,reps:8,t:t}));stepi+=3;renderStep()");app.w.scrollTo(0,0);app.quieto();
+          const que=w+"x"+h+" al "+pct+" %, "+n+" series",b=app.$$("#guided .stage .gacc .minibtn"),fig=caja(app.$("#guided .gver")),pie=caja(app.$("#guided .gpie"));
+          expect(b.map(txt)).toEqual(["Cambiar ejercicio","Más"]);
+          if(h===390){/* aqui no cambia nada: a la derecha, sobre la accion (con series hechas ya se desplazaba) */
+            b.forEach(x=>{const r=caja(x);if(r.left<fig.right||!n&&r.bottom>pie.top+.5)mal.push(que+": «"+txt(x)+"» se movió");});continue;}
+          b.forEach(x=>{const r=caja(x),d=que+": «"+txt(x)+"»";
+            if(r.top<0||r.bottom>h)mal.push(d+" en "+Math.round(r.top)+"-"+Math.round(r.bottom)+" de "+h);if(r.height<44)mal.push(d+" mide "+r.height);
+            /* se toca de verdad, en el medio y en los bordes */
+            [[r.left+r.width/2,r.top+r.height/2],[r.left+r.width/2,r.top+3],[r.left+r.width/2,r.bottom-3]].forEach(([X,Y])=>{const e=app.doc.elementFromPoint(X,Y);if(!e||!x.contains(e))mal.push(d+" tapado");});
+            [".gver",".gcab",".logrow",".gayuda",".previo",".rirrow",".gpie",".gtop"].forEach(q=>{const c=app.$("#guided "+q);if(c&&pisa(r,caja(c)))mal.push(d+" pisa "+q);});});
+          if(fig.height<60)mal.push(que+": la figura mide "+fig.height);}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
     test("de pie, una tableta sigue en una columna, con la figura grande",async app=>{

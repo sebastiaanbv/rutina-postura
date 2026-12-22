@@ -970,7 +970,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gvl{position:absolute;right:0;bottom:0;display:inline-flex;align-items:flex-end;justify-content:flex-end;gap:4px;min-width:44px;min-height:44px;
     padding:0 10px 7px;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-xs);cursor:pointer}
   .gvl b{font-weight:var(--w-semi)}
-  .gctl{display:flex;flex-direction:column;gap:var(--s2)}
+  .gctl,.gacts{display:flex;flex-direction:column;gap:var(--s2)}
   /* la linea de ayuda: texto y nada mas; lo que hay detras, en «Más» */
   .gayuda,#guided .previo{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:44px;margin:0;padding:3px 2px;
     background:none;border:none;border-radius:var(--r-sm);color:var(--tx2);font:inherit;font-size:var(--t-base);font-weight:var(--w-med);
@@ -1132,7 +1132,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .stage.isrest{padding-top:var(--s2)}
   .gsig{flex:1 1 auto;display:flex;flex-direction:column}
   .ring #arc,.ring #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
-  .ring.rest .val b{font-size:var(--t-mega);letter-spacing:-2px;color:var(--energy-ink)}
+  .ring.rest .val b{letter-spacing:-2px;color:var(--energy-ink)}
   .ring.rest.last .val b{color:var(--energy-strong)}
   /* cinco latidos y para (HU-71): sin fin, lo que avisa acaba siendo fondo */
   .ring.rest.last svg{animation:pulso var(--dur-ring) linear 5}
@@ -1264,8 +1264,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   /* temporizadores */
   .ring{position:relative;width:200px;height:200px;margin:var(--s1) auto 0}
-  .ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .ring .val b{font-size:var(--t-mega);font-weight:var(--w-bold)}
+  .ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:inline-size}
+  /* el anillo no crece con la letra: la cifra, solo hasta donde cabe dentro del trazo
+     con la unidad debajo. --n: los caracteres de la cuenta entera («60», «3:00») */
+  .ring .val b{font-size:min(var(--t-mega),37cqi,104cqi/var(--n));line-height:min(1.45em,37cqi);font-weight:var(--w-bold)}
   .ring .val span{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-med);margin-top:2px}
   /* «Cambia de lado» (HU-31): unos segundos manda el aviso y la cifra le hace
      sitio, para que con la letra al 200 % quepa en dos lineas dentro del trazo */
@@ -2042,7 +2044,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      sale grande */
   @media (min-width:640px) and (orientation:landscape){
     #guided.active:has(>.stage){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);column-gap:var(--s4);
-      grid-template-rows:auto auto auto minmax(auto,1fr) auto;padding-inline:var(--gut)}
+      grid-template-rows:auto auto auto minmax(auto,1fr) auto auto;padding-inline:var(--gut)}
     /* el aviso, sobre la figura: a la derecha esta todo lo que se toca */
     body:has(#guided.active>.stage) .toast{left:max(env(safe-area-inset-left),(100vw - 1040px)/2);right:50%;max-width:min(44vw,31rem)}
     #guided>.gtop,#guided>.gpista{grid-column:1/-1;margin-inline:0;padding-inline:0}
@@ -2051,12 +2053,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .stage>*{animation:stageIn var(--dur-tap) var(--ease-enter)}
     #guided .gcab{grid-area:3/1}
     #guided .gctl{grid-area:3/2/5/3;align-self:end;padding-bottom:var(--s2)}
-    #guided .stage>.gver{grid-area:4/1/6/2;position:sticky;top:var(--s2);max-height:calc(100dvh - 10rem);min-height:112px;
+    #guided .gacts{grid-area:5/2;padding-bottom:var(--s2)}
+    #guided .stage>.gver{grid-area:4/1/7/2;position:sticky;top:var(--s2);max-height:calc(100dvh - 10rem);min-height:112px;
       margin:var(--s2) 0 calc(var(--s3) + env(safe-area-inset-bottom))}
-    #guided .gsig{grid-area:3/1/6/2;margin:0 0 calc(var(--s3) + env(safe-area-inset-bottom))}
+    #guided .gsig{grid-area:3/1/7/2;margin:0 0 calc(var(--s3) + env(safe-area-inset-bottom))}
     #guided .gsig .gver{max-height:none}
     #guided .stage.isrest .gctl{align-self:center}
-    #guided>.gpie{grid-area:5/2;padding:var(--s1) 0 max(var(--s2),env(safe-area-inset-bottom))}
+    #guided>.gpie{grid-area:6/2;padding:var(--s1) 0 max(var(--s2),env(safe-area-inset-bottom))}
+  }
+  /* con poco alto (667x375), «Cambiar ejercicio» y «Más» no caben sobre la accion:
+     van bajo el nombre, y se ven tambien con series hechas. La figura cede el sitio */
+  @media (min-width:640px) and (orientation:landscape) and (max-height:389px){
+    #guided.active:has(>.stage){grid-template-rows:auto auto auto auto minmax(auto,1fr) auto}
+    #guided .gctl{grid-area:3/2/6/3}
+    #guided .gacts{grid-area:4/1;padding:var(--s2) 0 0}
+    #guided .stage>.gver{grid-area:5/1/7/2;min-height:max(60px,calc(228px - 8rem));max-height:calc(100dvh - 14rem)}
   }
   @media (min-width:640px){#guided>:is(.done,.donepie){width:100%;max-width:600px;margin-inline:auto}}
   /* con alto de sobra, nombre y serie tambien a la derecha, y la figura se queda con
@@ -2065,7 +2076,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided.active:has(>.stage){grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s5);padding-block:max(0px,(100dvh - 50rem)/2)}
     #guided .gcab{grid-area:3/2;padding-top:var(--s2)}
     #guided .gctl{grid-area:4/2}
-    #guided .stage>.gver{grid-area:3/1/6/2;max-height:none}
+    #guided .stage>.gver{grid-area:3/1/7/2;max-height:none}
     .exname{font-size:var(--t-display)}
   }
 </style>
@@ -7272,7 +7283,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu sesión se guarda sola · la flecha vuelve un paso</div>`:""}
     <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="gcab"><div class="gserie"><span class="setlab">${s.label}</span>${zonaTexto(s.id)?`<span class="zonatag">${esc(zonaTexto(s.id))}</span>`:""}</div>
       <h1 class="exname" tabindex="-1">${esc(s.name)}</h1><div class="gnota" id="gnota">${gnotaTxt(s.id)}</div></div>${gverHTML(s)}`}
-    <div class="gctl">${inner}${opt.rest?"":accionesEj(s)}</div>${opt.rest?opt.sigue:""}</div>
+    <div class="gctl">${inner}</div>${opt.rest?opt.sigue:`<div class="gacts">${accionesEj(s)}</div>`}</div>
     <div class="gpie">${opt.pie}</div>`;}
 /* la nota fija se escribio para verla en cada serie (HU-66): es lo unico de «Más»
    que se queda arriba, y solo si la hay. Si no, la que se dejo la ultima vez */
@@ -7332,7 +7343,7 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
     inner=`<div class="ring"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
-      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
+      <div class="val" style="--n:${fmtDur(s.seconds).length}"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
   $("guided").innerHTML=frame(inner,{pie:pie});abreHueco();
   if(masAbierta()){if(mas.id!==s.id)cierraMas();else pintaMas();}}
@@ -7570,7 +7581,7 @@ function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;diezV=false;restR=sec
     <div class="ring rest"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="rarc" cx="100" cy="100" r="90" stroke="var(--energy-strong)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
-      <div class="val"><b id="rv">${fmtDur(restR,sec)}</b><span>${sec>=120?"minutos":"segundos"}</span></div></div>
+      <div class="val" style="--n:${fmtDur(sec).length}"><b id="rv">${fmtDur(restR,sec)}</b><span>${sec>=120?"minutos":"segundos"}</span></div></div>
     ${holdRecien()}`,{rest:true,sigue:sigueHTML(),
     pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
   dice("Descanso de "+durHablada(sec)+". "+hablado(nextStepLabel()));

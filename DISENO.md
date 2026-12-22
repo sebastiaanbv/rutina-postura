@@ -359,7 +359,7 @@ sitio, que se explica bajo su fila.
   ya existía no le toca sus series ni sus pasos.
 
 ### Modo guiado
-Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`) y lo cede a las series hechas; tocarla abre «Cómo se hace». En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha.
+Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`) y lo cede a las series hechas; tocarla abre «Cómo se hace». En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha. Con menos de 390 px de alto, «Cambiar ejercicio» y «Más» van bajo el nombre, que sobre la acción no caben.
 
 **Una sola línea de ayuda, la más importante** (`ayudaHTML`): lo que cambia el plan de hoy (molestia, vuelta de un parón, descarga, dos fallos, el techo); si no, «Calienta antes: …»; si no, el porqué de lo propuesto; y la primera vez, que lo es. Con una serie ya hecha, la misma de la última vez, para copiarla. Corrigiendo, ninguna: lo dice la barra.
 
@@ -681,6 +681,8 @@ apunta una serie**: lo que se registra, se registra mirando.
     pasa a dos líneas dentro de sí mismo en vez de salirse por abajo.
   - **Lo que acompaña al texto se mide en `em`**: el anillo de la cabecera, la columna de nombres
     de las series por músculo, el campo de una serie. Con la letra de serie miden los mismos px.
+  - **El anillo del descanso y de los sostenes no crece** (200 px): su cifra crece con la letra solo hasta
+    donde cabe dentro del trazo, con la unidad debajo.
   - **El nombre de un ejercicio no se recorta nunca**: se parte con guion (`hyphens:auto`) si una
     palabra no cabe, y también el de la rutina en el riel de la semana. «…» solo donde el diseño
     lo decide: el título de una hoja.
