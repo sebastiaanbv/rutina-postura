@@ -220,8 +220,9 @@
       const [H,L]=tope(app);
       [[H-60,0],[H,0],[60,L-30],[60,L]].forEach(([a,b])=>{app.sembrar(con(a,b));app.w.renderHome();
         expect([a,b,/lo más antiguo/.test(cinta(app)),/guarda aparte la copia/i.test(cinta(app))]).toEqual([a,b,true,true]);
-        app.w.renderSettings();expect(app.texto("#setBody")).toContain("lo más antiguo");});
-      app.sembrar(con(300,300));app.w.renderSettings();expect(app.texto("#setBody")).not.toContain("lo más antiguo");});
+        app.ajuste();expect(app.texto('#setBody [data-t="datos"] .v.av')).toBe("Historial casi lleno");
+        app.ajuste("datos");expect(app.texto("#setBody")).toContain("lo más antiguo");});
+      app.sembrar(con(300,300));app.ajuste("datos");expect(app.texto("#setBody")).not.toContain("lo más antiguo");});
     test("con una copia reciente no insiste en Inicio",app=>{
       app.sembrar(Object.assign(con(tope(app)[0],0)(),{rp_lastexport:F.fecha(2)}));app.w.renderHome();expect(cinta(app)).toBe("");});
     test("una copia con todo lleno vuelve entera",async app=>{

@@ -345,12 +345,11 @@
 
     test("Ajustes: dos atajos y una casilla por aparato, que se guardan al tocarlos",app=>{
       const E=app.ev("EQ"),casillas=()=>app.$$("#setEquipo [role=checkbox]"),puestas=()=>casillas().filter(b=>b.getAttribute("aria-checked")==="true").map(b=>b.dataset.q);
-      limpio(app,F.dueno);app.w.renderSettings();
-      const campo=()=>app.$$("#setBody .field").find(f=>txt(f.querySelector(".fl"))==="Tu material");
+      limpio(app,F.dueno);app.ajuste("material");const campo=()=>app.$("#setBody");
       expect(casillas().map(txt)).toEqual(Object.keys(E).map(q=>E[q][1]));expect(campo().contains(app.$("#setEquipo"))).toBe(true);
       /* sin nada guardado, todo; y mirarlo no escribe */
       expect(puestas()).toEqual(Object.keys(E));expect("equipo" in app.leer("rp_prefs")).toBe(false);
-      const pulsa=t=>{Array.from(campo().querySelectorAll("button")).find(b=>txt(b)===t).click();};
+      const pulsa=t=>{Array.from(campo().querySelectorAll("button")).find(b=>txt(b.querySelector(".bvn")||b)===t).click();};
       pulsa("En casa");expect(app.leer("rp_prefs").equipo).toEqual(CASA);expect(app.leer("rp_prefs").material).toBe("casa");expect(puestas()).toEqual(CASA);
       pulsa("Banco");expect(app.leer("rp_prefs").equipo).toEqual(["mancuerna","banda","banco","silla","wall"]);expect(puestas()).toContain("banco");
       pulsa("Banda elástica");expect(puestas()).not.toContain("banda");expect(app.leer("rp_prefs").equipo).toEqual(["mancuerna","banco","silla","wall"]);
@@ -363,7 +362,7 @@
       expect(app.leer("rp_prefs")).toEqual(Object.assign(F.dueno().rp_prefs,{material:"gimnasio"}));});
 
     test("si no cupo, lo dice y las casillas siguen como estaban",app=>{
-      limpio(app,conEquipo(F.dueno,CASA));app.w.renderSettings();const S=app.w.Storage.prototype,orig=S.setItem,antes=app.$("#setEquipo").innerHTML;
+      limpio(app,conEquipo(F.dueno,CASA));app.ajuste("material");const S=app.w.Storage.prototype,orig=S.setItem,antes=app.$("#setEquipo").innerHTML;
       S.setItem=function(k,v){if(k==="rp_prefs")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
       try{app.$('#setEquipo [data-q="barra"]').click();}finally{S.setItem=orig;}
       expect(txt(app.$("#toast"))).toContain("No cupo en el teléfono");expect(app.$("#setEquipo").innerHTML).toBe(antes);expect(app.leer("rp_prefs").equipo).toEqual(CASA);});

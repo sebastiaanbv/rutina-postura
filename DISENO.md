@@ -183,7 +183,7 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 ## 5. Iconografía
 
-38 iconos propios. **Cero emojis en la interfaz.**
+44 iconos propios. **Cero emojis en la interfaz.**
 
 - Rejilla `viewBox="0 0 24 24"`, sin relleno, `stroke:currentColor`, grosor 2, remates redondos.
 - Tamaños: `.ic` 20 · `.ic.xs` 15 · `.ic.sm` 17 · `.ic.lg` 26 · `.ic.hero` 34. `.ic.solid` rellena en vez de perfilar, para el triángulo de reproducir, que a tamaño pequeño se lee mejor macizo.
@@ -304,7 +304,7 @@ Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cer
 
 **Lo que falta se dice en la tarjeta de hoy, con un enlace** (HU-69, `faltaHoy`). Como mucho uno, el último de los de debajo de la acción: «Elegir casa o gimnasio» si hoy no tiene nada puesto ni elegido y no hay material, porque entonces la propuesta sale a ciegas; si no, «Poner tu semana» cuando no hay ningún día puesto. Ninguno repite a otro: «Otra rutina hoy» cambia solo la de hoy y «Poner tu semana» lleva al riel. Con una rutina en curso no sale: esa manda.
 
-**Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace.
+**Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace. Un ajuste se abre con `irAjuste(tema)`, que muestra ese tema y no la lista (§8).
 
 **Solo las rutinas que usas** (HU-21). Con algún grupo apagado en Ajustes, la lista de Inicio, la hoja del plan y «Otra rutina hoy» enseñan el resto y terminan en «Ver todas las rutinas», que las muestra sin cambiar el ajuste. La tarjeta de hoy no se recorta: lo del plan, lo empezado y lo elegido para hoy salen aunque su grupo esté apagado, y lo que se propone un día sin plan sale de los grupos que se ven.
 
@@ -443,21 +443,27 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 **Donde trabaja el cuerpo, la fuerza cuenta el cuerpo** (HU-51). En los fondos, y en un ejercicio propio con «Cuenta mi peso corporal» (`bw:true`), la carga que mide fuerza es el lastre más el último pesaje hasta ese día (`cargaEf`, `pesoEn`): el índice, la curva de peso y de 1RM, los récords, Estancado y la sobrecarga. **Los kg levantados, la propuesta de peso y lo que se lee de cada serie siguen siendo el lastre** («5 kg × 8»); la curva dice «con tu peso corporal». Las sesiones de antes de pesarse usan el primer pesaje, y sin ninguno todo queda como sin esta regla. La sobrecarga compara sus dos sesiones con el mismo peso corporal, y en salud Estancado también: ni engordar es progresar ni adelgazar es perder fuerza.
 
 ### Ajustes
-Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nunca se toca (HU-69): **tu entrenamiento** (tu objetivo, tu material, las mancuernas que tienes, las rutinas que usas y, en masa, la semana de descarga) · **durante el entreno** · **asistente** · **recordatorios** · **apariencia** · **datos** (copia de seguridad, hoja de cálculo, tus datos, actualizar, sobre la app y créditos) · **zona de borrado**. «Borrar todos mis datos» va solo en la última y es el último control de la página: antes estaba a un dedo de los de la copia. Los enlaces a lo que falta llegan a «Tu entrenamiento» (`#setEntreno`).
+**Una lista de temas, no una página** (HU-80). Cabe en pantalla y media de teléfono, y contesta una sola pregunta: cómo está puesto cada ajuste. Cuatro grupos: **tu entrenamiento** (objetivo, material y pesos, rutinas que usas, ejercicios que no haces y, en masa, semana de descarga) · **durante el entreno** (pantalla encendida, aviso del descanso, sonido y vibración) · **asistente y recordatorios** · **esta app** (tema, copia y datos, acerca de).
+
+- **La fila** (`.ajfila`, 52 px): icono, nombre y, a la derecha, el valor de ahora; el que no cabe baja bajo el nombre. Tocarla abre su tema. Lo que es un solo interruptor, y el tema claro u oscuro, se cambian en la propia fila.
+- **Lo que pide atención se ve sin abrir nada**: el valor pasa a tinta plena con el icono de alerta, en neutro (§2). Son la copia vieja o que falta (la misma regla que Inicio, `backupNag`), el historial casi lleno, los avisos encendidos sin permiso, los recordatorios sin hora o sin días, y el asistente sin tu permiso o con el tope gastado.
+- **El tema** ocupa la pantalla con su título y «Volver». Va en el historial (`{v:"settings",t:tema}`): el atrás vuelve a la lista por donde iba, con el foco en su fila, o a la pantalla que lo abrió. Tocar la pestaña vuelve a la lista. Las opciones son las tarjetas de la primera vez (`ajOpciones`), con una línea de qué hace cada una.
+- **Añadir un ajuste** es una entrada en `TEMAS`, su fila en `listaHTML` y su función en `PON`, que comprueba, guarda y dice si quedó sin mirar la pantalla. `renderSettings` no hace nada con otra pestaña delante.
+- La **zona de borrado** cierra «Copia y datos»: «Borrar todos mis datos» es el último control de ese tema y no está en ningún otro sitio.
 
 **Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
 
 El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
 
-**Tu material** (HU-37) dice dos cosas. «Gimnasio» o «En casa» decide qué rutina propone Inicio y es el atajo de las casillas: todos los aparatos, o mancuerna, banda, silla y pared. Las casillas, una por aparato de `EQ`, deciden qué se ofrece para agregar o cambiar. Sin nada guardado están todas marcadas y no se filtra nada.
+**Material y pesos** (HU-37) dice dos cosas. «Gimnasio» o «En casa» decide qué rutina propone Inicio y es el atajo de las casillas: todos los aparatos, o mancuerna, banda, silla y pared. Las casillas, una por aparato de `EQ`, deciden qué se ofrece para agregar o cambiar. Sin nada guardado están todas marcadas y no se filtra nada.
 
 **Rutinas que usas** (HU-21) lleva un interruptor por grupo: Postura, Cuello y rostro, Gimnasio y Casa. Apagar uno lo quita de Inicio y de las hojas de elegir rutina, y el texto dice que no se borra nada. El último encendido no se apaga: avisa y se queda.
 
-**Ejercicios que no haces** (HU-18), en «Tu entrenamiento», es la lista de lo excluido, cada uno con «Volver a incluir». Vacía, dice cómo se excluye. En un teléfono con entrenos de Gimnasio y sin lista todavía, ofrece una vez quitar también de las demás rutinas los que las de Gimnasio no llevan: «Quitarlos» o «Dejarlos», y no vuelve a preguntar. El texto no da motivos: la app es pública.
+**Ejercicios que no haces** (HU-18) es la lista de lo excluido, cada uno con «Volver a incluir». Vacía, dice cómo se excluye. En un teléfono con entrenos de Gimnasio y sin lista todavía, ofrece una vez quitar también de las demás rutinas los que las de Gimnasio no llevan: «Quitarlos» o «Dejarlos», y no vuelve a preguntar; mientras tanto, la fila dice «4 por decidir». El texto no da motivos: la app es pública.
 
-**Sonido y vibración** (HU-31), en «Durante el entreno»: «Sonido y vibración», «Solo vibración» o «Nada». Sin haber elegido, lo de siempre. Al tocar una se oye o se siente la muestra, y si el teléfono no sabe vibrar lo dice. «Nada» calla también el aviso de fin de descanso con otra app delante; el aviso sale igual, porque para eso tiene su propio interruptor.
+**Sonido y vibración** (HU-31): «Sonido y vibración», «Solo vibración» o «Nada». Sin haber elegido, lo de siempre. Al tocar una se oye o se siente la muestra, y si el teléfono no sabe vibrar lo dice. «Nada» calla también el aviso de fin de descanso con otra app delante; el aviso sale igual, porque para eso tiene su propio interruptor.
 
-**Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo es seguro con la app abierta, y la sección lo dice siempre: en segundo plano puede no llegar, y funciona mejor con la app instalada y abierta hace poco. Dos botones eligen los días, «Todos los días» o «Solo días de entreno» (HU-28); con lo segundo y una semana sin entrenos, la frase dice que no sonará y dónde ponerlos. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
+**Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo es seguro con la app abierta, y el tema lo dice siempre: con ella cerrada puede no llegar, y funciona mejor si está instalada y se abrió hace poco. Dos opciones eligen los días, «Todos los días» o «Solo días de entreno» (HU-28); con lo segundo y una semana sin entrenos, la frase dice que no sonará y dónde ponerlos. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado. El del aviso del descanso, igual (HU-80).
 
 **«Restaurar una copia» pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Antes de elegir, las cifras: los entrenos que hay aquí, los que trae la copia y su fecha si la dice. Si trae menos, la diferencia va en negrita con el icono de alerta y en tinta plena, no en rojo (§2). Con el teléfono sin datos no hay nada que conservar y no pregunta.
 
@@ -473,10 +479,12 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 
 ### Asistente
 Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
-ni huecos. Se activa en su sección de Ajustes, entre «Durante el entreno» y «Recordatorios»: el estado en una
+ni huecos. Se activa en su tema de Ajustes, «Asistente con Claude»: el estado en una
 línea, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
 que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
-mes con lo gastado.
+mes con lo gastado. «Qué se envía» es un resumen (HU-80: cuándo, qué, qué nunca, quién lo recibe) y,
+plegado en la misma tarjeta y encima de «Acepto», el detalle entero función por función (`IA_ENVIA`).
+Si cambia uno, se repasa el otro.
 
 - **Cuándo se ve.** Sus botones solo salen con clave, permiso de la versión vigente, tope sin gastar
   y conexión, y aparecen o desaparecen solos al irse y volver la red.
@@ -755,6 +763,13 @@ músculo, en el Sprint 13 (HU-46); y fotos de progreso (HU-52).
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### Cerrado en v48 · Ajustes en una pantalla
+
+**De 7 pantallas de teléfono a 1,2** (HU-80): 5.971 px y 1.265 palabras pasan a 1.001 px y 76 en la lista (§8), a
+390 × 844. Cada tema cabe en una pantalla, menos el asistente, que pide pantalla y media. Ninguna clave guardada cambia y
+no se quita ningún ajuste. **Descartado** abrir los temas en una hoja: tapa la lista, choca con las hojas que
+ya salen desde ellos y no deja recargar en el sitio.
 
 ### Cerrado en v47 · coherencia
 

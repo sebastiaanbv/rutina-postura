@@ -65,7 +65,7 @@
       TEMAS.forEach(t=>enTema(app,t,()=>expect([t,de("",""),de(" pr",""),de(""," borrado")]).toEqual(
         [t,tono(app,"--hero-accent"),tono(app,"--energy-hero"),tono(app,"--danger-hero")])));});
     test("en Ajustes, añadir una hora no compite con el primario",app=>{
-      abre(app,"settings");const b=app.$("#settings .addrow button");
+      app.ajuste("recordatorios");const b=app.$("#settings .addrow button");
       expect(css(app,b).backgroundColor).not.toBe(tono(app,"--primary"));});
     test("el icono de una opción sin familia va en su tinta, no en la del texto",app=>{
       TEMAS.forEach(t=>enTema(app,t,()=>pieza(app,'<div class="planopt"><span class="em"></span></div>',e=>
@@ -99,7 +99,8 @@
         filas('<div class="exgroup"><div class="blockt"></div><div class="ex"></div></div>',"0px 0px 1px 0px","1px 0px 0px 0px");
         filas('<div class="dayblock"><div class="hitem"></div><div class="daydet"></div></div>',"0px 0px 0px 0px","1px 0px 0px 0px");}));});
     test("los títulos de sección empiezan donde empieza su tarjeta: un solo margen lateral",app=>{
-      [["home","#routines .grouptitle"],["progress","#progBody .grouptitle"],["settings","#settings .grouptitle"]].forEach(([v,s])=>{abre(app,v);
+      [["home","#routines .grouptitle"],["progress","#progBody .grouptitle"],["settings","#settings .grouptitle"],["material","#settings .grouptitle"],["asistente","#settings .grouptitle"]].forEach(([v,s])=>{
+        if(app.$("#"+v))abre(app,v);else app.ajuste(v);
         const l=app.$$(s).filter(x=>x.offsetParent&&x.nextElementSibling);expect([v,l.length>0]).toEqual([v,true]);
         l.forEach(g=>{const n=g.nextElementSibling.getBoundingClientRect();if(!n.width)return;
           const d=Math.abs(g.getBoundingClientRect().left-n.left);

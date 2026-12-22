@@ -62,7 +62,7 @@
 
   escenario("Cuerpo · hombre o mujer",F.dueno,()=>{
     test("se elige en Ajustes, se guarda y cambia el dibujo; un valor raro no lo rompe",app=>{
-      app.sembrar(F.dueno);app.reiniciarMemoria();app.$('.nav .tab[data-v="settings"]').click();
+      app.sembrar(F.dueno);app.reiniciarMemoria();app.ajuste();
       const b=c=>app.$('#cuerpoSeg button[data-c="'+c+'"]'),est=()=>["h","m"].map(c=>b(c).getAttribute("aria-pressed")).join(),
         ref=()=>enCaja(app,app.w.zonaSVG("remo_db","fila"),svg=>svg.querySelector(".m1").getAttribute("href"));
       expect([est(),ref()]).toEqual(["true,false","#an-he-espalda"]);
@@ -71,7 +71,7 @@
       const p=app.leer("rp_prefs");p.cuerpo={a:1};localStorage.setItem("rp_prefs",JSON.stringify(p));app.reiniciarMemoria();
       expect(ref()).toBe("#an-he-espalda");});
     test("Créditos nombra de quién es el cuerpo, y LICENSE también",async app=>{
-      app.$('.nav .tab[data-v="settings"]').click();expect(app.texto("#settings")).toContain("react-native-body-highlighter");
+      app.ajuste("acerca");expect(app.texto("#settings")).toContain("react-native-body-highlighter");
       expect(await (await fetch("../LICENSE")).text()).toContain("ELABBASSI Hicham");});
   });
 

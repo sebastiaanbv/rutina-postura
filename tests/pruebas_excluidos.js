@@ -221,7 +221,7 @@
     test("lo guardado en «No proponer» es la misma lista: se aplica igual, sale en Ajustes y volver a incluirlo lo quita de los dos sitios",app=>{
       const D=F.dueno();D.rp_prefs.evitar=[RM,"no_existe",7];siembra(app,D,lista("curl_barra"));
       expect(ids(app,T)).toContain(RP);expect(ids(app,T)).not.toContain(RM);expect(ids(app,T)).not.toContain("curl_barra");
-      app.w.renderSettings();expect(app.$$("#setNoHago .nohago").map(f=>f.dataset.ex).sort()).toEqual(["curl_barra",RM]);
+      app.ajuste("nohago");expect(app.$$("#setNoHago .nohago").map(f=>f.dataset.ex).sort()).toEqual(["curl_barra",RM]);
       app.w.jset("rp_excluidos",Object.assign(app.leer("rp_excluidos"),lista(RM)));
       app.w.incluir(RM);expect(ids(app,T)).toContain(RM);
       expect(app.leer("rp_prefs")).toEqual(Object.assign({},D.rp_prefs,{evitar:["no_existe"]}));expect(Object.keys(app.leer("rp_excluidos"))).toEqual(["curl_barra"]);
@@ -413,11 +413,11 @@
   });
 
   escenario("Ejercicios que no haces · Ajustes, oferta, copia y asistente (HU-18)",F.dueno,()=>{
-    const ajustes=app=>{app.$('.nav .tab[data-v="settings"]').click();return app.$("#setNoHago");};
+    const ajustes=app=>{app.ajuste("nohago");return app.$("#setNoHago");};
     test("Ajustes lista los que no haces y cada uno se vuelve a incluir; sin ninguno, dice cómo se excluye",async app=>{
       siembra(app,F.dueno,{});expect(txt(ajustes(app))).toContain("Ninguno. Para quitar uno");expect(app.$$("#setNoHago button")).toHaveLength(0);
       siembra(app,F.dueno,lista(RM,"curl_barra","no_existe"));ajustes(app);expect(app.$$("#setNoHago .nohago")).toHaveLength(2);
-      app.$('#setNoHago .nohago[data-ex="'+RM+'"] button').click();
+      const b=app.$('#setNoHago .nohago[data-ex="'+RM+'"] button');b.focus();b.click();
       expect(Object.keys(app.leer("rp_excluidos"))).toEqual(["curl_barra","no_existe"]);expect(app.$$("#setNoHago .nohago").map(f=>f.dataset.ex)).toEqual(["curl_barra"]);
       expect(ids(app,T)).toContain(RM);expect(app.doc.activeElement.id).toBe("setNoHago");
       /* el segundo toque de un toque doble cae en el de debajo, y no lo incluye */
