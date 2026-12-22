@@ -798,7 +798,10 @@ próximo, se limpia la única puerta por la que entran datos de fuera.
     ejercicio propio y el nombre de la rutina en el historial. Esos se pintan siempre con `esc()`, y un
     campo de texto nuevo tiene que entrar en la lista para volver igual de una copia.
   - **`logsLimpios`** deja fuera los registros sin fecha y las series vacías: no se podían enseñar y
-    dejaban Inicio o la ficha a medio pintar.
+    dejaban Inicio o la ficha a medio pintar. Los elementos nulos de cualquier lista tampoco entran.
+  - **Quitar signos no basta donde el valor va sin comillas** dentro de un `onclick`: solo pasaba con el `mid` de
+    una rutina añadida a mano, y ahora se convierte a número. La clave también se limpia antes de mirar su
+    forma: «rp_lo<gs» entraba como `rp_logs` sin pasar por nada.
   - Una copia hecha por la app entra idéntica, byte a byte.
 
 **El segundo toque no elige.** Un toque doble en un día del riel o en «Otra rutina hoy» abría la hoja y
@@ -815,6 +818,9 @@ recorre el programa: un ejercicio de carga nuevo que no sume, falla.
 **A 320 px con la letra al 200 %, la barra de abajo y el título del Calendario ensanchaban la página**, y
 el de la tarjeta de hoy se salía de ella. Las pestañas se reparten el ancho y parten la palabra si no cabe;
 los títulos bajan a `--t-xl`.
+
+Publicar v42: `VERSION` pasa a «v42 · tu semana, sola» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
 
 ### Cerrado en v41
 

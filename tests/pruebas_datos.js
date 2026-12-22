@@ -128,6 +128,19 @@
       for(let i=0;i<app.ev("steps.length");i++){app.ev("stepi="+i);app.w.renderStep();limpio("paso "+i);}
       app.w.openFinish();limpio("finalizar");
       app.reiniciarMemoria();app.sembrar(F.dueno());app.w.show("home");app.w.renderHome();});
+    test("una copia manipulada tampoco cuela código sin comillas, elementos nulos ni una clave disfrazada",async app=>{
+      const D=F.dueno(),hoy=F.fecha(0).split("-").reverse().join("/"),S={};
+      D.rp_history=[null,{key:"gym_empuje",name:"Empuje",date:hoy,manual:true,mid:"window.__colado=1"}].concat(D.rp_history);
+      D.rp_bw=[null].concat(D.rp_bw||[],[{date:F.fecha(6),kg:70}]);D.rp_medidas=[null];D.rp_act=[null];
+      delete D.rp_logs;
+      Object.keys(D).forEach(q=>{S[q]=JSON.stringify(D[q]);});S["rp_lo<gs"]=JSON.stringify({press_banca_db:[{sets:[null]}]});
+      const recarga=app.cargo();importar(app,JSON.stringify({store:S}));await recarga;await app.listo();
+      ["rp_history","rp_bw","rp_medidas","rp_act"].forEach(q=>expect([q,app.leer(q).indexOf(null)]).toEqual([q,-1]));
+      expect(app.leer("rp_logs")).toEqual({press_banca_db:[]});
+      app.w.__colado=undefined;app.w.__respuestaConfirm=false;
+      ["home","progress","history"].forEach(v=>app.$$(".tab").find(b=>b.dataset.v===v).click());
+      app.$(".mdel").click();expect(app.w.__colado).toBe(undefined);
+      app.reiniciarMemoria();app.sembrar(F.dueno());app.w.show("home");app.w.renderHome();});
     test("importar una copia con valores crudos (objetos, no texto) los guarda como JSON",async app=>{
       const antes=app.foto(),copia=JSON.stringify({store:{rp_bw:[{date:"2026-01-01",kg:70}],rp_rem:{enabled:false,times:["06:30"]}}});
       const recarga=app.cargo();importar(app,copia);await recarga;await app.listo();

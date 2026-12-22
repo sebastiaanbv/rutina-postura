@@ -2144,7 +2144,7 @@ const SECDOSE={
 const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],carga:["Carga 3–4×/sem","b-carga"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v41 · lo que no haces y el botón fijo";
+const VERSION="v42 · tu semana, sola";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -4539,10 +4539,13 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
        como "[object Object]" y esa clave quedaba en blanco. Y con la forma
        de siempre (v36): un rp_history que fuera un objeto entraba y la app ya
        no abria. Se valida ANTES de preguntar, no despues de aceptar. */
-    const vals={};ks.forEach(k=>{let v=store[k];if(typeof v!=="string")v=JSON.stringify(v);
-      let o=JSON.parse(v);if(!formaOK(k,o))throw 0;
+    const vals={};ks.forEach(q=>{let v=store[q];if(typeof v!=="string")v=JSON.stringify(v);
+      /* la clave, limpia antes de mirar su forma: si no, «rp_lo<gs» entraba
+         como rp_logs sin pasar por nada */
+      const k=sinCodigo(q);let o=JSON.parse(v);if(!formaOK(k,o))throw 0;
       o=sinCodigo(o,k);if(k==="rp_logs"&&o)o=logsLimpios(o);
-      vals[sinCodigo(k)]=JSON.stringify(o);});
+      if(Array.isArray(o))o=o.filter(x=>x!=null);
+      vals[k]=JSON.stringify(o);});
     /* esta version no sabe leer datos de una mas nueva */
     if(vals.rp_schema!=null&&JSON.parse(vals.rp_schema)>SCHEMA){
       toast("Esta copia es de una versión más nueva de la app. Actualízala en Ajustes y vuelve a restaurarla.",7000);return;}
@@ -5336,7 +5339,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
       <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir series de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
-      ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${x.mid||0})">Quitar</button></div>`
+      ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
         :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar sesión</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
     return `<div class="dayblock actblock"><div class="hitem"><div class="dot a">${ic("walk","sm")}</div>
