@@ -6,8 +6,21 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v39 en palabras simples
+
+**Qué cambia**
+
+- **Paseos y otras actividades.** Se anotan en el calendario y suman a los minutos de la semana. No cuentan como rutina ni para la racha.
+- **Ver solo tus rutinas.** En Ajustes se apagan los grupos que no se usan. No se borra nada.
+- **Arreglo.** Un toque doble al registrar una rutina en el calendario la borraba. Venía de la v38.
+
+**Por qué:** caminar es lo que más suma a la semana de quien entrena por salud, y la app no lo contaba.
+
+**Cómo se comprobó:** pruebas en dos entornos y una revisión independiente, que rechazó la primera ronda por ese toque doble y aprobó la segunda.
 
 ## v38 en palabras simples
 

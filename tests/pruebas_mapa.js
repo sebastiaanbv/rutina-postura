@@ -40,9 +40,9 @@
         tab(app,"settings");expect(secciones(app)).toEqual(SECCIONES);
         localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");app.w.renderSettings();
         expect(secciones(app)).toEqual(SECCIONES);localStorage.removeItem("ia_clave");app.w.renderSettings();});
-      test("«Tu entrenamiento» abre con el objetivo, el material y las mancuernas",app=>{
+      test("«Tu entrenamiento» abre con el objetivo, el material y las mancuernas, y sigue con las rutinas que usas",app=>{
         tab(app,"settings");
-        expect(deSeccion(app,"Tu entrenamiento").map(f=>txt(f.querySelector(".fl")))).toEqual(["Tu objetivo","Tu material","Mancuernas que tienes"]);});
+        expect(deSeccion(app,"Tu entrenamiento").map(f=>txt(f.querySelector(".fl")))).toEqual(["Tu objetivo","Tu material","Mancuernas que tienes","Rutinas que usas"]);});
       test("«Borrar todos mis datos» va solo en su zona y es el último control de la página",app=>{
         tab(app,"settings");const m=app.$("#setBody").querySelectorAll(MANDOS),ult=m[m.length-1];
         expect(txt(ult)).toBe("Borrar todos mis datos");
