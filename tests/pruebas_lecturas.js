@@ -414,7 +414,9 @@
       busca(app,K,"zzzz");expect(txt(app.$("#addList"))).toBe("Nada con «zzzz». Créalo con el botón de arriba.");busca(app,K,"");
       /* sin nada que agregar con ese aparato no queda un hueco */
       const n=filas(app);cierra(app);limpio(app,()=>({rp_prefs:{goal:"masa"},rp_extras:{[K]:n}}));agregar(app,K);chip(app,"Pared").click();
-      expect(txt(app.$("#addList"))).toBe("Con «Pared» no queda ninguno por agregar. Prueba con otro aparato.");cierra(app);});
+      /* con la biblioteca (HU-88) aun quedan otros de pared; sin ella, se dice */
+      const B=app.w.BIB;app.w.BIB=undefined;
+      try{app.w.addExList(K);expect(txt(app.$("#addList"))).toBe("Con «Pared» no queda ninguno por agregar. Prueba con otro aparato.");}finally{app.w.BIB=B;}cierra(app);});
 
     test("con tu material solo salen tus aparatos; con «Ver todos», todos, y sin material puesto no hay nada que elegir",app=>{
       const K="salud_fuerza_a",E=app.ev("EQ"),todos=Object.keys(E).map(q=>E[q][1]).concat("Sin material");
@@ -429,7 +431,8 @@
 
     test("«Ver» abre la ficha sin agregar nada, y al cerrarla sigue la lista como estaba",async app=>{
       const K="gym_empuje",EX=app.ev("EX");limpio(app,F.vacio);agregar(app,K);busca(app,K,"cuadriceps");chip(app,"Máquina").click();
-      const lista=app.$("#swapBody").innerHTML,antes=app.foto(),id="hack_squat";ver(app,id);const b=app.$("#planBody");
+      /* los dibujos de las filas siguen llegando mientras tanto (HU-88): se compara lo que se lee */
+      const lista=txt(app.$("#swapBody")),antes=app.foto(),id="hack_squat";ver(app,id);const b=app.$("#planBody");
       expect(app.foto()).toEqual(antes);expect(app.texto("#planTitle")).toBe(EX[id].name);
       /* el mapa chico va junto a la figura, que llega un poco despues (HU-85) */
       await app.w.figuraLista(app.w.figuraDe(id));expect(!!b.querySelector(".gdiag .gmap svg")).toBe(true);expect(txt(b.querySelector(".coachtip"))).toBe(EX[id].coach);
@@ -444,7 +447,7 @@
       app.quieto();app.$("#swapov").inert=false;const c=app.$("#planTitle").getBoundingClientRect(),arriba=app.doc.elementFromPoint(c.left+4,c.top+4);app.$("#swapov").inert=true;
       expect(arriba===app.$("#planTitle")).toBe(true);expect(app.doc.activeElement===app.$("#planTitle")).toBe(true);
       app.$("#planov .ovpie button").click();await seCierra(app,"planov");
-      expect(visible(app,"swapov")).toBe(true);expect(app.$("#swapov").inert).toBe(false);expect(app.$("#swapBody").innerHTML).toBe(lista);
+      expect(visible(app,"swapov")).toBe(true);expect(app.$("#swapov").inert).toBe(false);expect(txt(app.$("#swapBody"))).toBe(lista);
       expect(app.$("#addq").value).toBe("cuadriceps");expect(app.doc.activeElement.dataset.ex).toBe(id);expect(app.foto()).toEqual(antes);
       /* y con otro atras, la rutina */
       app.w.closeSwap();await seCierra(app,"swapov");expect(app.$("#routine").classList.contains("active")).toBe(true);expect(app.foto()).toEqual(antes);});

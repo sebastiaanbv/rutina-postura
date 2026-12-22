@@ -1614,6 +1614,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxfig .diag{flex:0 0 76px;width:76px;height:76px;padding:6px;color:var(--mut)}
   .cxfig>div:last-child{flex:1;min-width:0} .cxfig .minibtn{margin:var(--s1) var(--s1) 0 0}
   .cxmas>summary{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--t-base);font-weight:var(--w-bold);color:var(--primary-ink);cursor:pointer}
+  .cxmas>summary:after{content:"";width:7px;height:7px;margin:0 4px 3px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
+  .cxmas[open]>summary:after{margin-bottom:-3px;transform:rotate(-135deg)}
   .cxmas>.cxf{padding-top:var(--s2)}
   /* HU-87: elegir entre los de un puesto, viendo su figura */
   .filaopc .diag{flex:0 0 46px;width:46px;height:46px}
@@ -3850,7 +3852,7 @@ function pintaAddFil(k){$("addFil").innerHTML=equipo()?`<div class="filtros" rol
     `<button class="minibtn${addSolo===v?" on":""}" onclick="addVer('${k}',${v})" aria-pressed="${addSolo===v}">${n}</button>`).join("")}</div>`:"";}
 function openAddEx(k){addSolo=true;addEq=null;pushHist({ov:"swap"});pintaAgregar(k);abreHoja("swapov");}
 function pintaAgregar(k){$("swapTitle").textContent="Agregar ejercicio";bibTodos=false;bibCarga().then(()=>{if($("addBib"))addExList(k);});
-  $("swapBody").innerHTML=`<input id="addq" class="addsearch" type="search" placeholder="Nombre, músculo o aparato" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
+  $("swapBody").innerHTML=`<input id="addq" class="addsearch" type="search" placeholder="Nombre o músculo" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
     <div id="addFil"></div><div id="addEq"></div>
     <div class="planopt addnew" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
       <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Con su nombre basta: lo demás viene puesto</div></div></div>
@@ -3909,31 +3911,79 @@ function addBibTo(k,sl){alVolver=()=>{const foto=fotoRutinas(),x=creaEjercicio({
 /* sordo(): el segundo toque de uno doble caeria en la rutina, sobre otro */
 function addExTo(k,id){alVolver=()=>agregaYPinta(k,id);sordo();history.back();}
 function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
+/* HU-88: con el nombre basta. Al escribirlo se busca su dibujo en la biblioteca y,
+   con el, viene puesto lo demas (musculo, aparato, series, pasos), que queda plegado
+   en «Más detalles». Lo que la persona toca ya no se le cambia.
+   cx: {fig: el dibujo puesto o "", mano: lo eligio la persona, toco:{campo:1}} */
+let cx=null;
 function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"reps",
     hold=t==="hold"||t==="hold_side",opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`,
-    otros=id?ZONAS[id].s:[],e=(id&&EX[id])||{},vid=videoOK(e.video)?vidInfo(id):null,opc=' <span class="optsub">(opcional)</span>';
+    otros=id?ZONAS[id].s:[],e=(id&&EX[id])||{},vid=videoOK(e.video)?vidInfo(id):null,opc=' <span class="optsub">(opcional)</span>',
+    /* lo que se buscaba y no estaba es, casi siempre, el nombre */
+    nombre=id?c.name||"":(($("addq")||{}).value||"").trim();
+  cx={fig:c.fig||"",mano:!!id,toco:{},nuevo:!id};
   $("swapTitle").textContent=id?"Editar ejercicio":"Nuevo ejercicio";
-  $("swapBody").innerHTML=`<div class="cxf">
-    <label>Nombre<input id="cx_name" maxlength="60" value="${esc(c.name||"")}" placeholder="Ej. Remo en T" autocomplete="off"></label>
+  $("swapBody").innerHTML=`<div class="cxf" oninput="cxToca(event)" onchange="cxToca(event)">
+    <label>Nombre<input id="cx_name" maxlength="60" value="${esc(nombre)}" placeholder="Ej. Remo en T" autocomplete="off" oninput="cxBusca()"></label>
+    <div id="cx_fig"></div>
+    <label>Músculo principal<select id="cx_zona" onchange="cxOtros()">${opt("","Sin especificar",c.zona||"")+CXZONAS.map(z=>opt(z,zonaLabel(z),c.zona||"")).join("")}</select></label>
     <label>Cómo se cuenta<select id="cx_type" onchange="cxType()">${opt("reps","Repeticiones",t)+opt("reps_side","Reps por lado",t)
       +opt("hold","Tiempo (segundos)",t)+opt("hold_side","Tiempo por lado",t)}</select></label>
     <div class="row3"><label>Series<input id="cx_sets" type="number" inputmode="numeric" min="1" max="10" value="${c.sets||3}"></label>
       <label id="cx_amtl"><span>${hold?"Segundos":"Repeticiones"}</span><input id="cx_amt" type="number" inputmode="numeric" min="1" value="${hold?(c.holdSec||30):(c.reps||10)}"></label>
       <label>Descanso (s)<input id="cx_rest" type="number" inputmode="numeric" min="0" step="15" value="${c.rest!=null?c.rest:60}"></label></div>
-    <label class="ck" id="cx_loadl"${hold?' style="display:none"':''}><input id="cx_load" type="checkbox" onchange="cxPeso();cxCuerpo()"${(id?c.load:true)?" checked":""}> Lleva peso (registrar kg)</label>
-    <label id="cx_kgl"><span>Peso para empezar${opc}</span><input id="cx_kg" inputmode="decimal" maxlength="9" autocomplete="off" value="${e.startKg!=null?fmtC(e.startKg):""}" placeholder="En kg"></label>
-    <label class="ck" id="cx_bwl"><input id="cx_bw" type="checkbox"${c.bw===true?" checked":""}><span>Cuenta mi peso corporal<br><span class="optsub">Para fondos o dominadas: anotas solo el lastre, y tu fuerza se mide con tu peso más el lastre</span></span></label>
-    <label>Músculo principal<select id="cx_zona" onchange="cxOtros()">${opt("","Sin especificar",c.zona||"")+CXZONAS.map(z=>opt(z,zonaLabel(z),c.zona||"")).join("")}</select></label>
-    <details class="cxz"${otros.length?" open":""}><summary>Otros músculos <span class="optsub" id="cx_otros"></span></summary>
-      <div class="mchips" role="group" aria-label="Otros músculos">${CXZONAS.map(z=>`<button type="button" class="mchip" data-z="${z}" aria-pressed="${otros.indexOf(z)>=0}" onclick="cxOtros(this)">${esc(zonaLabel(z))}</button>`).join("")}</div></details>
-    <label>Aparato<select id="cx_eq">${opt("","Sin aparato",c.eq||"")+Object.keys(EQ).map(q=>opt(q,EQ[q][1],c.eq||"")).join("")}</select></label>
-    <label><span>Video de YouTube${opc}</span><input id="cx_video" type="url" inputmode="url" maxlength="500" autocomplete="off" value="${vid?(vid.vert?"https://youtube.com/shorts/":"https://youtu.be/")+vid.id:""}" placeholder="Pega el enlace"></label>
-    <label>Pasos o notas <span class="optsub">(uno por línea, opcional)</span><textarea id="cx_steps" rows="3" maxlength="600">${esc((c.steps||[]).join("\n"))}</textarea></label>
+    <details class="cxmas" id="cx_mas"${id?" open":""}><summary>Más detalles</summary><div class="cxf">
+      <label class="ck" id="cx_loadl"${hold?' style="display:none"':''}><input id="cx_load" type="checkbox" onchange="cxPeso();cxCuerpo()"${(id?c.load:true)?" checked":""}> Lleva peso (registrar kg)</label>
+      <label id="cx_kgl"><span>Peso para empezar${opc}</span><input id="cx_kg" inputmode="decimal" maxlength="9" autocomplete="off" value="${e.startKg!=null?fmtC(e.startKg):""}" placeholder="En kg"></label>
+      <label class="ck" id="cx_bwl"><input id="cx_bw" type="checkbox"${c.bw===true?" checked":""}><span>Cuenta mi peso corporal<br><span class="optsub">Para fondos o dominadas: anotas solo el lastre, y tu fuerza se mide con tu peso más el lastre</span></span></label>
+      <label>Aparato<select id="cx_eq">${opt("","Sin aparato",c.eq||"")+Object.keys(EQ).map(q=>opt(q,EQ[q][1],c.eq||"")).join("")}</select></label>
+      <details class="cxz"${otros.length?" open":""}><summary>Otros músculos <span class="optsub" id="cx_otros"></span></summary>
+        <div class="mchips" role="group" aria-label="Otros músculos">${CXZONAS.map(z=>`<button type="button" class="mchip" data-z="${z}" aria-pressed="${otros.indexOf(z)>=0}" onclick="cx.toco.cx_otros=1;cxOtros(this)">${esc(zonaLabel(z))}</button>`).join("")}</div></details>
+      <label><span>Video de YouTube${opc}</span><input id="cx_video" type="url" inputmode="url" maxlength="500" autocomplete="off" value="${vid?(vid.vert?"https://youtube.com/shorts/":"https://youtu.be/")+vid.id:""}" placeholder="Pega el enlace"></label>
+      <label>Pasos o notas <span class="optsub">(uno por línea, opcional)</span><textarea id="cx_steps" rows="3" maxlength="600">${esc((c.steps||[]).join("\n"))}</textarea></label>
+    </div></details>
     <button class="btn" onclick="saveCustom('${k}'${id?`,'${id}'`:""})">${ic("check","sm")} ${id?"Guardar cambios":"Crear y agregar a la rutina"}</button>
     ${id?`<button class="minibtn danger" onclick="delCustom('${k}','${id}')">Borrar este ejercicio</button>`:""}
   </div>`;
-  cxPeso();cxCuerpo();cxOtros();
+  cxPeso();cxCuerpo();cxOtros();cxPintaFig();bibCarga().then(()=>{if($("cx_name")){cxBusca();cxPintaFig();}});
   if(!id)setTimeout(()=>{const n=$("cx_name");if(n)n.focus();},60);}
+function cxToca(e){if(cx&&e.target.id)cx.toco[e.target.id]=1;}
+const bibDe=sl=>sl&&(window.BIB||[]).find(b=>b.s===sl)||null;
+/* el dibujo que casa con el nombre, si es claro; si no, ninguno: uno equivocado enseña mal */
+function cxBusca(){if(!cx||cx.mano||typeof figuraPara!=="function")return;
+  const n=$("cx_name").value.trim(),sl=n.length>3&&figuraPara({nombre:n})||"";if(sl!==cx.fig)cxPon(sl);}
+/* pone un dibujo y, en uno nuevo, lo suyo en lo que nadie ha tocado */
+function cxPon(sl){cx.fig=sl;cxPintaFig();if(!cx.nuevo)return;
+  const b=bibDe(sl)||{t:"reps",sets:3,reps:10,rest:60,load:true,p:[],s2:[],eq:"",pasos:[]},t=b.t==="cardio"?"hold":b.t,hold=/^hold/.test(t),
+    pon=(f,v)=>{if(!cx.toco[f])$(f).value=v;},zona=CXZONAS.indexOf(b.p[0])>=0?b.p[0]:"",mas=b.p.slice(1).concat(b.s2);
+  if(!cx.toco.cx_type&&$("cx_type").value!==t){const a=$("cx_amt").value;$("cx_type").value=t;cxType();if(cx.toco.cx_amt)$("cx_amt").value=a;}
+  const h2=/^hold/.test($("cx_type").value);
+  pon("cx_sets",b.sets);if(h2===hold)pon("cx_amt",hold?Math.min(600,b.holdSec):b.reps);pon("cx_rest",b.rest);pon("cx_zona",zona);pon("cx_eq",b.eq);pon("cx_steps",b.pasos.join("\n"));
+  if(!cx.toco.cx_load)$("cx_load").checked=!!b.load;if(!cx.toco.cx_bw)$("cx_bw").checked=!!(b.load&&b.bw);
+  if(!cx.toco.cx_otros)document.querySelectorAll("#swapBody .cxz .mchip").forEach(x=>x.setAttribute("aria-pressed",String(mas.indexOf(x.dataset.z)>=0)));
+  cxPeso();cxCuerpo();cxOtros();}
+function cxPintaFig(){const el=$("cx_fig"),b=bibDe(cx.fig),hay=!!cx.fig;if(!el)return;
+  el.innerHTML=`<div class="cxfig"><div class="diag">${hay?figuraSVG(cx.fig)||figHueco(cx.fig,"",false,ic("dumbbell")):ic("dumbbell","lg")}</div>
+    <div><div role="status">${hay?`Animación: <b>${esc(b?b.n:"puesta")}</b>`:"Sin animación: se verá el mapa de músculos"}</div>
+      <button type="button" class="minibtn" onclick="abreFigs(this)">${hay?"Cambiar":"Elegir animación"}</button>${hay?`<button type="button" class="minibtn" onclick="cx.mano=true;cxPon('');$('cx_fig').querySelector('button').focus()">Quitar</button>`:""}</div></div>`;
+  if(hay&&!figuraSVG(cx.fig)){const sl=cx.fig;figuraLista(sl).then(ok=>{if(ok&&cx&&cx.fig===sl)cxPintaFig();});}}
+/* elegirla a mano: la biblioteca entera, encima del formulario, que sigue como estaba */
+let figsTodas=false;
+function abreFigs(el){pushHist({ov:"plan"});ficha={id:"",el:el,y:window.scrollY,m:prefGet("chartMetric","w"),tras:null};figsTodas=false;
+  $("planTitle").textContent="Elige la animación";
+  $("planBody").innerHTML=`<input id="figq" class="addsearch" type="search" placeholder="Nombre o músculo" aria-label="Buscar animación" value="${esc($("cx_name").value.trim())}" oninput="figsTodas=false;pintaFigs()"><div id="figList" class="planbody" style="padding:0" aria-live="off"></div>`;
+  pintaFigs();abreHoja("planov");sordo();$("planBody").parentElement.scrollTop=0;bibCarga().then(()=>{if($("figList"))pintaFigs();});}
+function pintaFigs(){const el=$("figList"),q=$("figq").value.trim();if(typeof buscaBib!=="function"){el.innerHTML=`<p class="optsub">Hace falta internet para ver las animaciones.</p>`;return;}
+  /* sin uno que lo tenga todo, los que casan con sus primeras palabras: «Curl martillo
+     inclinado» enseña los curl martillo, y no los trescientos */
+  const de=t=>buscaBib(t).filter(b=>FIGS_VACIAS.indexOf(b.s)<0),w=q.split(/\s+/);let l=de(q);const nada=!l.length;
+  while(!l.length&&w.length){w.pop();l=de(w.join(" "));}
+  const ver=figsTodas?l.length:Math.min(l.length,BIB_CORTA);
+  el.innerHTML=(nada?`<p class="optsub">${w.length?"Ninguna es «"+esc(q)+"». Estas se parecen:":"Nada con «"+esc(q)+"». Estas son todas:"}</p>`:"")+l.slice(0,ver).map(b=>`<div class="planopt" data-fig="${b.s}" onclick="eligeFig('${b.s}')" role="button" tabindex="0"><div class="diag">${figuraMini(b.s,zonaBib(b))}</div>
+      <div style="flex:1;min-width:0"><div>${esc(b.n)}</div><div class="optsub">${esc(ZNAME[b.p[0]]||"")}</div></div></div>`).join("")
+    +(ver<l.length?`<button type="button" class="minibtn vertodas" onclick="verFigs()">Ver las ${l.length}</button>`:"");}
+function verFigs(){const n=document.querySelectorAll("#figList .planopt").length;figsTodas=true;pintaFigs();const f=document.querySelectorAll("#figList .planopt")[n];if(f)f.focus({preventScroll:true});}
+function eligeFig(sl){fichaElige(()=>{if(!cx||!$("cx_fig"))return;cx.mano=true;cxPon(sl);$("cx_fig").querySelector("button").focus({preventScroll:true});});}
 /* el peso para empezar solo se pide si el ejercicio lleva peso */
 function cxPeso(){$("cx_kgl").style.display=$("cx_loadl").style.display!=="none"&&$("cx_load").checked?"":"none";}
 /* el peso corporal se suma al lastre: sin kg que registrar, no se pregunta */
@@ -3958,15 +4008,15 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
   /* HU-43: lo opcional solo se guarda si se dijo */
   const enlace=$("cx_video").value.trim(),video=idVideo(enlace),otros=cxOtros(),
     kg=c.load?$("cx_kg").value.replace(/kg/i,"").trim().replace(",","."):"";
-  if(kg&&!(/^\d+(\.\d*)?$/.test(kg)&&+kg<=CXKG)){toast("El peso para empezar va en kg, de 0 a "+CXKG+": por ejemplo, 2,5.",5000);$("cx_kg").focus();return;}
-  if(enlace&&!video){toast("Ese enlace no es de un video de YouTube. Pega el que da «Compartir», o deja el campo vacío.",5000);$("cx_video").focus();return;}
+  if(kg&&!(/^\d+(\.\d*)?$/.test(kg)&&+kg<=CXKG)){toast("El peso para empezar va en kg, de 0 a "+CXKG+": por ejemplo, 2,5.",5000);$("cx_mas").open=true;$("cx_kg").focus();return;}
+  if(enlace&&!video){toast("Ese enlace no es de un video de YouTube. Pega el que da «Compartir», o deja el campo vacío.",5000);$("cx_mas").open=true;$("cx_video").focus();return;}
   if(video)c.video=video;
   if(otros.length)c.zonasS=otros;
   if(kg)c.startKg=Math.round(kg*100)/100;
   const all=loadCustom(),isNew=!id,ya=all[id]||{},de=isNew?k:ya.de,foto=fotoRutinas();if(de)c.de=de;
   if(c.load&&$("cx_bw").checked)c.bw=true;
-  /* el dibujo no se pide aqui; la funcion, tampoco, y con otro musculo ya no es la suya */
-  if(ya.fig)c.fig=ya.fig;if(ya.pat&&ya.zona===c.zona)c.pat=ya.pat;
+  /* la funcion viene del dibujo si es del mismo musculo; si no, sigue la que tenia */
+  const b=bibDe(cx.fig);if(cx.fig)c.fig=cx.fig;if(b&&b.p[0]===c.zona)c.pat=b.pat;else if(ya.pat&&ya.zona===c.zona)c.pat=ya.pat;
   if(isNew)id=claveNueva("u_",x=>all[x]);
   const lleno=()=>{volverA(foto);mergeCustom();toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);};
   all[id]=c;if(!jset("rp_custom",all)){lleno();return;}
