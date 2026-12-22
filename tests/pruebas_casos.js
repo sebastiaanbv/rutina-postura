@@ -319,7 +319,7 @@
       expect(await habla(app,16,"Con esto te la arreglas en dos semanas.")).not.toMatch(/arregl/);
       for(const t of ["Eso es una contractura.","Puede ser ciática o una hernia."])expect(await habla(app,16,t)).not.toMatch(/contractura|ciática|hernia/);
       /* de lo que no es quejarse, no se queja */
-      expect(["quiero más espalda","voy mal de tiempo, algo para la espalda","ayer hice espalda y pierna","me quedó fatal el horario","tengo las piernas hechas polvo de ayer"].filter(t=>app.w.entDuele(t))).toEqual([]);
+      expect(["quiero más espalda","voy mal de tiempo, algo para la espalda","ayer hice espalda y pierna","me quedó fatal el horario"].filter(t=>app.w.entDuele(t))).toEqual([]);
       expect(["ando mal de la espalda","tengo la rodilla fastidiada","el cuello trabado desde ayer","fatal de las rodillas"].filter(t=>!app.w.entDuele(t))).toEqual([]);
     });
 

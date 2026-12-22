@@ -513,25 +513,30 @@ const ENT_ZONAS=[[/hombro|manguito|delt/,["delt_anterior","delt_lateral","delt_p
   [/rodilla|menisco|rotula/,["cuadriceps","isquios","gluteo","aductores","gemelo"]],[/tobillo|\bpies?\b|talon|gemelo|pantorrilla|aquiles/,["gemelo","cuadriceps"]],
   [/cadera|ingle|gluteo|ciatic/,["gluteo","isquios","cuadriceps","aductores","flexor_cadera","lumbar"]],[/pierna|muslo|isquio|femoral|cuadriceps/,["cuadriceps","isquios","gluteo","aductores","gemelo"]],
   [/abdomen|barriga|estomago|vientre/,["core","lumbar","flexor_cadera"]]];
-/* «tengo la espalda fatal» no dice que duela, y es lo mismo. «Hecho polvo» no: suele ser cansancio */
-const ENT_PARTE="(espalda|lumbar\\w*|lumbago|cintura|cuello|nuca|cervical\\w*|hombros?|codos?|munecas?|caderas?|rodillas?|tobillos?|piernas?|brazos?|pies?)",
-  ENT_MAL=new RegExp("\\b"+ENT_PARTE+"( \\w+)? (fatal|fastidiad|jodid|fregad|trabad|bloquead)|\\b(mal|fatal) de (la |los |las |mi |mis )"+ENT_PARTE+"\\b|\\b(mal|fatal) del "+ENT_PARTE+"\\b|lumbago");
+/* «ando mal de la espalda»: lo unico de estas que no recoge detectarDolor */
+const ENT_MAL=new RegExp("\\bmal del? (?:(?:la|las|los|mi|mis) )?"+IA_ZONAS+"\\b");
 /* s sin lo que niega re a pocas palabras y en la misma idea: «no cargues esa zona con otro
    ejercicio», «nunca he tenido una fractura»; pero no «no fui porque tuve fiebre» */
 const entSin=(s,re,n)=>s.replace(new RegExp("\\b(no|ni|sin|nunca|tampoco|ningun[ao]?) ((?!(porque|pues|que|pero|sino|si|y|aunque|mejor|miedo|temor|problema|dud\\w+|dej\\w+) )\\w+ ){0,"+n+"}?("+re+")","g"),""),
   /* sin los sintomas que dice que no tiene. Entre el «no» y el sintoma, solo palabras de tener:
      «no fui ayer tuve fiebre» llega sin coma, y eso es fiebre */
-  ENT_NOTIENE=/\b(no|ni|sin|nunca|tampoco|ningun[ao]?) ((tengo|tenido|tuve|he|hay|hubo|siento|sufro|estoy|presento|ni|una?|ningun[ao]?|nada|de) ){0,4}(mareos?|palpitacion|hormigue|fiebre|embaraz|cirugia|fractur|presion (muy )?alta|tobillos? hinchad|osteo)\w*\b(?! (reciente|nuev|grave|fuerte|hoy|ahora))|\bno me operaron (de )?nada\b/g,
+  ENT_NOTIENE=/\b(no|ni|sin|nunca|tampoco|ningun[ao]?) ((tengo|tenido|tuve|he|hay|hubo|siento|sufro|estoy|presento|ni|una?|ningun[ao]?|nada|de) ){0,4}(mareos?|palpitacion|hormigue|fiebre|embaraz|cirugia|fractur|presion (muy )?alta|tobillos? hinchad|hipertens|nausea|infarto|marcapaso|osteo)\w*\b(?! (reciente|nuev|grave|fuerte|hoy|ahora))|\bno me operaron (de )?nada\b/g,
   entTiene=s=>s.replace(ENT_NOTIENE,"");
 /* null, sin dolor; [] es «no se sabe donde» */
 function entDuele(t){const s=iaLlano(t),z={};if(ENT_CONSULTA.test(entTiene(s)))return [];if(!detectarDolor(t)&&!ENT_MAL.test(s))return null;ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return Object.keys(z);}
 /* señales de alarma (criterio, 12). Las de urgencia las contesta la app, sin esperar
    al modelo ni a la red. Con las de consultar sigue la charla, pero como con dolor: sin
    proponer nada que cargue. Mejor por exceso */
-const ENT_URGE=new RegExp(["(dolor|presion|opresion|pinchazos?|punzadas?)( \\w+){0,2} (en|de) (el |mi |medio |mitad del )?pecho","(duele|dolia|aprieta|apretaba|oprime|oprimia)( \\w+){0,2} (el|mi) pecho","pecho (?!(y|pero|e) )(\\w+ ){0,2}(duele|dolia|aprieta|apretaba|oprime|oprimia)",
-    "desmay","perdi el conocimiento","me falt(a|o|aba) el aire","falta de aire","no (puedo|podia) (respirar|hablar)","(cara|boca) (caida|torcida)","(debilidad|no siento|sin fuerza|se me durmio)[^.]{0,20}(un lado|medio cuerpo|la cara)",
-    "(no controlo|no aguanto|se me (sale|escapa)) (la |el )?(orina|pis|popo|heces)","entrepierna[^.]{0,20}(dormid|adormec)|(dormid|adormec)[^.]{0,20}entrepierna","orina[^.]{0,12}(oscura|negra|cafe|roja)"].join("|")),
-  ENT_CONSULTA=/\bmare(o|ad)|palpitacion|hormigue|fiebre|embaraz|cirugia|me operaron|recien operad|fractur|presion (muy )?alta|tobillos? hinchad/,
+const ENT_URGE=new RegExp((()=>{const D="(duele|dolia|dolio|doliendo|dolido|aprieta|apretaba|apreto|apretando|aplasta|aplastando|oprime|oprimia|oprimiendo|oprimio)",P="(el|mi) pecho",NO="(no|sin|casi no|apenas) (puedo|podia|pude|logro|lograba|consigo|poder|alcanzo a)",
+    L="((un|medio|mitad del?) (lado|cuerpo)|lado (izquierdo|derecho)|media cara|la cara)",X="(debilidad|no siento|no sentia|sin fuerza|(perdi|pierdo|perdiendo)( la)? (fuerza|sensibilidad)|adormec\\w*|dormid[oa]|(durmi|duerm)\\w*|parali[zc]\\w*)";
+    return ["(dolor(cito)?|opresion|pinchazos?|punzadas?)( \\w+){0,3} (en|de) (el |mi |medio |mitad |del |de ){0,3}pecho","presion( \\w+){0,2} en (el |mi |medio |mitad |del ){0,3}pecho","dolor toracico",D+"( \\w+){0,2} "+P,P+" (?!(y|pero|e) )(\\w+ ){0,3}(duele|dolia|dolio|doliendo|aprieta|apretaba|apretad|apretando|oprime|oprimia|oprimid|oprimiendo)","se me (cierra|cerro|cerraba) "+P,"peso en "+P,
+      "brazo izquierdo[^.]{0,20}(mandibula|cuello)|mandibula[^.]{0,20}brazo","(creo|parece|dando|sera|siento)[^.]{0,20}infarto",
+      "desmay","desvanec","(perdi|perdio|pierdo|perder) (el|la) (conocimiento|conciencia|sentido)","(vi|veia|se puso) todo (en )?negro","se me (fue el mundo|apago todo)",
+      "(me|le) falt(a|o|aba)( \\w+)?( el)? aire","falta de aire","no me entra(ba)?( el| bien el)? aire","sin (aire|aliento)[^.]{0,20}(no se me|todavia|en reposo|sentad|acostad|de repente|de la nada)","\\bahog(o|aba|ue|ando)\\b","cuesta( \\w+)? respirar",NO+"( \\w+)? (respirar|hablar(?! (ahora|en este|mucho)))","no respiro bien","(se me va|no me (alcanza|llega))( \\w+)? aire|aire( ya)? no me (alcanza|llega|entra)","no me salen? las palabras","trab[ao](ba)? la lengua","de (repente|golpe|pronto) no (puedo|podia|siento|veo)\\b",
+      "(cara|boca)( \\w+)? (caida|caido|torcida|torcido|dormida|paralizada)",X+"[^.]{0,20}(de repente|de golpe|de pronto)",X+"[^.]{0,20}"+L,L+"[^.]{0,20}(adormec|dormid|paraliz|sin fuerza)","no (puedo|podia) mover[^.]{0,20}(de repente|de golpe|de pronto|un lado)",
+      "(no controlo|no aguanto|se me (sale|escapa|salio|escapo)) (la |el )?(orina|pis|popo|heces)","(hice|orine|hago|orino)( \\w+){0,2} (sin darme cuenta|sin querer|encima)",X+"[^.]{0,20}entrepierna","entrepierna[^.]{0,20}(d[ou]rm|duerm|adormec)",
+      "\\b(orin\\w*|pis|pipi)\\b[^.]{0,20}(oscur|negr|roj|marron|sangre|(color|como|de) (cafe|coca|te\\b))"];})().join("|")),
+  ENT_CONSULTA=/\bmare(o|ad|e|aba|a\b)|palpitacion|taquicard|arritmi|corazon[^.]{0,15}(late|rapid|acelerad|a mil)|hormigue|se me (duerm|durm)|adormecid|no siento (el|la|los|las) (brazo|mano|pierna|pie|dedo)|fiebre|embaraz|cirugia|me operaron|recien operad|\boperad[oa]|fractur|\bme rompi (el|la|un|una) |(presion|tension) (muy )?alta|hipertens|tobillos? hinchad|(veo|vista|vision) (borros|doble)|nausea|vomit|infarto|marcapaso|angina|arden? el pecho|ardor en el pecho|\bme qued(o|e) sin (aire|aliento)/,
   ENT_URGE_T="No sigas entrenando. Eso lo tiene que ver un médico hoy mismo, por urgencias. Si vuelve o no se quita, llama a emergencias ya.",ENT_URGE_N="Si no era eso, escríbemelo de otra forma.";
 /* con osteoporosis (criterio, 10) la fuerza y el equilibrio ayudan: solo se quita lo que dobla o
    gira la espalda, y los saltos. Dura toda la charla (S.hueso) */
