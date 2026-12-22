@@ -249,6 +249,7 @@
       app.ev('copia={rp_history:"[]"}');app.w.openImport("2019-09-28T12:00:00.000Z");await mira("Hoja de importar","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.toast(app.w.ic("checkc","sm")+" Copia lista: mi-rutina-2026-10-28.json");await mira("Aviso de copia lista","#toast");
       app.w.openRoutine(o.rutina);app.w.openAddEx(o.rutina);await mira("Hoja de agregar ejercicio","#swapov .ovcard");
+      app.ev("sordoT=-Infinity");app.$("#addList .chip[data-ex]").click();await mira("Ficha antes de agregar","#planov .ovcard");app.$("#planov").classList.remove("show");app.ev("fichaCierra();sordoT=-Infinity");
       app.w.openCustomForm(o.rutina);await mira("Ejercicio propio","#swapov .ovcard");app.$("#swapov").classList.remove("show");
     }finally{app.sembrar(o.semilla);app.reiniciarMemoria();tab(app,"home");}
     return p;}

@@ -1,6 +1,6 @@
 /* Pruebas del Sprint 11, «Lecturas que deciden»: por que esta cada ejercicio en
-   la rutina (HU-35) del punto debil a sumar una serie (HU-36) y
-   tu material (HU-37). */
+   la rutina (HU-35), del punto debil a sumar una serie (HU-36), tu
+   material (HU-37), y la ficha y los aparatos al agregar (HU-38). */
 (function(){
   const F=Fixtures;
   const FUERZA=["gym_empuje","gym_tiron","gym_pierna","salud_fuerza_a","salud_fuerza_b","salud_equilibrio"];
@@ -340,5 +340,134 @@
         ["casa",{a:1},7,null,Object.keys(app.ev("EQ"))].forEach(v=>{limpio(app,()=>{const D=semilla();D.rp_prefs.equipo=v;return D;});agregar(app,k);
           expect(filas(app)).toEqual(l);expect(txt(app.$("#addFil"))).toBe("");app.w.renderSettings();cierra(app);});});
       limpio(app,conEquipo(F.dueno,["zzz","mancuerna",3]));expect(app.w.equipo()).toEqual(["mancuerna"]);});
+  });
+
+  /* ==== HU-38: ver la ficha antes de agregar, y filtrar por aparato ==== */
+  const visible=(app,id)=>app.$("#"+id).classList.contains("show");
+  const chips=app=>app.$$("#addEq button").map(txt);
+  const chip=(app,t)=>botonDe(app,"#addEq",t);
+  const ver=(app,id)=>{oye(app);app.$$("#addList .chip").find(b=>b.dataset.ex===id).click();expect(visible(app,"planov")).toBe(true);oye(app);};
+  /* el atras de verdad: el popstate llega despues */
+  const seCierra=(app,id)=>app.hasta(()=>!visible(app,id),3000,"cerrar "+id);
+
+  escenario("Lecturas · ver la ficha antes de agregar y filtrar por aparato (HU-38)",F.vacio,()=>{
+    test("cada aparato enseña solo lo suyo, «Sin material» lo que no lleva ninguno, y se suman a la búsqueda",app=>{
+      const K="gym_empuje",E=app.ev("EQ");limpio(app,()=>({rp_prefs:{goal:"masa"},rp_custom:PROPIOS}));agregar(app,K);
+      const todo=filas(app),antes=app.foto();expect(chips(app)).toEqual(Object.keys(E).map(q=>E[q][1]).concat("Sin material"));
+      Object.keys(E).concat("").forEach(q=>{const t=q?E[q][1]:"Sin material";chip(app,t).click();
+        expect(filas(app)).toEqual(todo.filter(id=>eqDe(app,id)===q));expect(filas(app).length).toBeGreaterThan(0);
+        expect(app.$$("#addEq [aria-pressed=true]").map(txt)).toEqual([t]);expect(app.doc.activeElement===chip(app,t)).toBe(true);});
+      expect(filas(app)).not.toContain("u_banda");
+      /* con la busqueda, los dos a la vez y en cualquier orden */
+      chip(app,"Banda elástica").click();expect(filas(app)).toContain("u_banda");busca(app,K,"remo");const dos=filas(app);expect(dos.length).toBeGreaterThan(0);
+      expect(dos.filter(id=>eqDe(app,id)!=="banda")).toEqual([]);chip(app,"Banda elástica").click();const remo=filas(app);
+      expect(remo.length).toBeGreaterThan(dos.length);expect(remo.filter(id=>eqDe(app,id)==="banda")).toEqual(dos);
+      /* el mismo otra vez lo habia quitado */
+      expect(app.$$("#addEq [aria-pressed=true]")).toHaveLength(0);busca(app,K,"");expect(filas(app)).toEqual(todo);
+      /* nada de esto se guarda, y la hoja vuelve a abrir sin filtro */
+      chip(app,"Polea").click();expect(app.foto()).toEqual(antes);cierra(app);agregar(app,K);expect(filas(app)).toEqual(todo);cierra(app);});
+
+    test("si el aparato elegido deja fuera lo que buscas, lo dice en vez de invitar a crearlo",app=>{
+      const K="gym_empuje";limpio(app,F.vacio);agregar(app,K);
+      chip(app,"Pared").click();busca(app,K,"hack");expect(filas(app)).toEqual([]);
+      expect(txt(app.$("#addList"))).toBe("Hay uno más con otro aparato: quita el filtro «Pared» para verlo.");
+      busca(app,K,"zzzz");expect(txt(app.$("#addList"))).toBe("Nada con «zzzz». Créalo con el botón de arriba.");busca(app,K,"");
+      /* sin nada que agregar con ese aparato no queda un hueco */
+      const n=filas(app);cierra(app);limpio(app,()=>({rp_prefs:{goal:"masa"},rp_extras:{[K]:n}}));agregar(app,K);chip(app,"Pared").click();
+      expect(txt(app.$("#addList"))).toBe("Con «Pared» no queda ninguno por agregar. Prueba con otro aparato.");cierra(app);});
+
+    test("con tu material solo salen tus aparatos; con «Ver todos», todos, y sin material puesto no hay nada que elegir",app=>{
+      const K="salud_fuerza_a",E=app.ev("EQ"),todos=Object.keys(E).map(q=>E[q][1]).concat("Sin material");
+      limpio(app,F.vacio);agregar(app,K);expect(txt(app.$("#addFil"))).toBe("");expect(chips(app)).toEqual(todos);cierra(app);
+      limpio(app,conEquipo(F.vacio,CASA));agregar(app,K);expect(txt(app.$("#addFil"))).toContain("Solo mi material");
+      const mios=["Mancuerna","Banda elástica","Silla","Pared","Sin material"];expect(chips(app)).toEqual(mios);
+      botonDe(app,"#addFil","Ver todos").click();expect(chips(app)).toEqual(todos);chip(app,"Banda elástica").click();const l=filas(app);
+      /* el elegido se queda si es de los tuyos, y se va si no */
+      botonDe(app,"#addFil","Solo mi material").click();expect(filas(app)).toEqual(l);expect(app.$$("#addEq .on").map(txt)).toEqual(["Banda elástica"]);
+      botonDe(app,"#addFil","Ver todos").click();chip(app,"Polea").click();expect(filas(app).every(id=>eqDe(app,id)==="polea")).toBe(true);
+      botonDe(app,"#addFil","Solo mi material").click();expect(app.$$("#addEq .on")).toHaveLength(0);expect(filas(app).length).toBeGreaterThan(30);cierra(app);});
+
+    test("«Ver» abre la ficha sin agregar nada, y al cerrarla sigue la lista como estaba",async app=>{
+      const K="gym_empuje",EX=app.ev("EX");limpio(app,F.vacio);agregar(app,K);busca(app,K,"cuadriceps");chip(app,"Máquina").click();
+      const lista=app.$("#swapBody").innerHTML,antes=app.foto(),id="hack_squat";ver(app,id);const b=app.$("#planBody");
+      expect(app.foto()).toEqual(antes);expect(app.texto("#planTitle")).toBe(EX[id].name);
+      expect(!!b.querySelector(".gdiag .gmap svg")).toBe(true);expect(txt(b.querySelector(".coachtip"))).toBe(EX[id].coach);
+      expect(Array.from(b.querySelectorAll(".glist li")).map(txt)).toEqual(EX[id].steps);
+      expect(b.querySelector(".ytlink").getAttribute("href")).toBe(app.w.watch(app.w.vidInfo(id)));
+      expect(txt(b)).toContain("Está en: Pierna");expect(txt(b)).not.toMatch(/undefined|NaN|null/);
+      /* sin haberlo hecho nunca, ni cifras ni curva vacias */
+      expect(b.querySelectorAll(".fcifras,.exprog,.exempty")).toHaveLength(0);
+      /* se ve por encima de la lista, y la lista no recibe nada mientras */
+      const c=app.$("#planTitle").getBoundingClientRect();expect(app.doc.elementFromPoint(c.left+4,c.top+4)===app.$("#planTitle")).toBe(true);
+      expect(app.$("#swapov").inert).toBe(true);expect(app.doc.activeElement===app.$("#planTitle")).toBe(true);
+      app.$("#planov .ovpie button").click();await seCierra(app,"planov");
+      expect(visible(app,"swapov")).toBe(true);expect(app.$("#swapov").inert).toBe(false);expect(app.$("#swapBody").innerHTML).toBe(lista);
+      expect(app.$("#addq").value).toBe("cuadriceps");expect(app.doc.activeElement.dataset.ex).toBe(id);expect(app.foto()).toEqual(antes);
+      /* y con otro atras, la rutina */
+      app.w.closeSwap();await seCierra(app,"swapov");expect(app.$("#routine").classList.contains("active")).toBe(true);expect(app.foto()).toEqual(antes);});
+
+    test("«Agregar a esta rutina» desde la ficha deja lo mismo que tocar la fila, una vez aunque se toque dos",async app=>{
+      const K="gym_empuje",id="hack_squat",fila=()=>app.$$("#addList .planopt").find(f=>f.getAttribute("onclick").indexOf("'"+id+"'")>=0);
+      /* los recortes de los mapas llevan un numero que sube con cada uno */
+      const rutina=()=>app.$("#routine").innerHTML.replace(/\bmz\d+/g,"mz");
+      const semilla=()=>({rp_prefs:{goal:"masa"},rp_extras:{[K]:["press_frances"],gym_tiron:["encogimientos"]}});
+      limpio(app,semilla);agregar(app,K);fila().click();await seCierra(app,"swapov");await app.espera(30);
+      const como=app.foto(),aviso=txt(app.$("#toast")),pinta=rutina();expect(app.leer("rp_extras")).toEqual({[K]:["press_frances",id],gym_tiron:["encogimientos"]});
+      limpio(app,semilla);agregar(app,K);ver(app,id);const b=botonDe(app,"#planBody","Agregar a esta rutina");b.click();oye(app);b.click();
+      await seCierra(app,"planov");await seCierra(app,"swapov");await app.espera(30);
+      expect(app.foto()).toEqual(como);expect(txt(app.$("#toast"))).toBe(aviso);expect(rutina()).toBe(pinta);
+      expect(app.$("#routine").classList.contains("active")).toBe(true);
+      expect([app.$(".app").inert,app.$("#nav").inert,app.$("#swapov").inert]).toEqual([false,false,false]);
+      /* lo que se toca justo despues, en la rutina que sale debajo, no cuenta */
+      limpio(app,semilla);agregar(app,K);ver(app,id);botonDe(app,"#planBody","Agregar a esta rutina").click();await seCierra(app,"swapov");
+      app.$("#routine .addexbtn").click();expect(visible(app,"swapov")).toBe(false);});
+
+    test("si no cupo, lo dice: ni la fila ni la ficha avisan de algo que no se agregó",async app=>{
+      const K="gym_empuje",id="hack_squat",S=app.w.Storage.prototype,orig=S.setItem;
+      for(const desde of ["fila","ficha"]){limpio(app,F.vacio);agregar(app,K);if(desde==="ficha")ver(app,id);
+        S.setItem=function(k,v){if(k==="rp_extras")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+        try{if(desde==="ficha")botonDe(app,"#planBody","Agregar a esta rutina").click();else app.$$("#addList .planopt")[0].click();await seCierra(app,"swapov");}finally{S.setItem=orig;}
+        expect({desde,t:txt(app.$("#toast"))}).toEqual({desde,t:"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."});expect(app.leer("rp_extras")).toBe(null);}});
+
+    test("«No volver a proponer» desde la ficha: se puede volver a la lista, y al confirmar deja de salir",async app=>{
+      const K="gym_empuje",id="hack_squat";limpio(app,F.vacio);agregar(app,K);chip(app,"Máquina").click();const l=filas(app),antes=app.foto();
+      const quita=async()=>{ver(app,id);botonDe(app,"#planBody","No volver a proponer").click();await seCierra(app,"planov");oye(app);};
+      await quita();expect(visible(app,"swapov")).toBe(true);expect(app.texto("#swapTitle")).toBe("No volver a proponer");expect(app.texto("#swapBody .finhead")).toBe(app.ev("EX")[id].name);
+      expect(app.foto()).toEqual(antes);const v=botonDe(app,"#swapBody","Volver");v.click();
+      expect(app.texto("#swapTitle")).toBe("Agregar ejercicio");expect(filas(app)).toEqual(l);
+      /* el segundo toque de uno doble cae en una fila de la lista: no agrega */
+      app.$$("#addList .planopt")[0].click();expect(app.foto()).toEqual(antes);app.ev("pintadoT=-Infinity");
+      await quita();botonDe(app,"#swapBody","No volver a proponer").click();await seCierra(app,"swapov");await app.espera(30);
+      expect(Object.keys(app.leer("rp_excluidos"))).toEqual([id]);expect(app.leer("rp_extras")).toBe(null);
+      agregar(app,K);expect(filas(app)).not.toContain(id);cierra(app);});
+
+    test("el video se abre dentro de la ficha y se va al cerrarla, sin entradas de más en el atrás",async app=>{
+      const K="gym_empuje",orig=app.w.embed;limpio(app,F.vacio);agregar(app,K);ver(app,"hack_squat");let pedido=null;
+      app.w.embed=v=>{pedido=v;return "about:blank";};
+      try{const n=app.w.history.length,b=botonDe(app,"#planBody","Ver video"),marco=()=>app.$("#fvid iframe");
+        expect(marco()).toBe(null);b.click();expect(pedido).toEqual(app.w.vidInfo("hack_squat"));expect(!!marco()).toBe(true);expect(app.$("#fvid").classList.contains("show")).toBe(true);
+        b.click();expect(marco()).toBe(null);b.click();await app.espera(30);expect(app.w.history.length).toBe(n);
+        app.$("#planov .ovhead .x").click();await seCierra(app,"planov");expect(marco()).toBe(null);expect(visible(app,"swapov")).toBe(true);
+      }finally{app.w.embed=orig;cierra(app);}});
+
+    test("uno que ya has hecho enseña también lo que llevas, después del botón; todo el catálogo tiene su ficha",app=>{
+      limpio(app,()=>{const D=F.dueno();D.rp_custom=PROPIOS;return D;});const EX=app.ev("EX"),L=app.leer("rp_logs");
+      agregar(app,"postura_movilidad");let con=0,sin=0;
+      filas(app).forEach(id=>{const c=app.doc.createElement("div");c.innerHTML=app.w.fichaAgregar("postura_movilidad",id,L);const t=txt(c),hecho=(L[id]||[]).length>0;
+        expect(!!c.querySelector(".gdiag")?"":id).toBe("");expect(/undefined|NaN|null/.test(t)?id+": "+t:"").toBe("");
+        expect(!!c.querySelector(".coachtip")).toBe(!!EX[id].coach);expect(!!c.querySelector(".caveatbox")).toBe(!!EX[id].caveat);
+        expect({id,v:!!c.querySelector(".vbtn")}).toEqual({id,v:!!app.w.vidInfo(id)});
+        expect({id,h:t.indexOf("Lo que llevas hecho")>t.indexOf("Agregar a esta rutina")}).toEqual({id,h:hecho});
+        expect(c.querySelectorAll(".hint").length<=2).toBe(true);expect((t.match(/Está en:/g)||[]).length<=1).toBe(true);hecho?con++:sin++;});
+      expect(con).toBeGreaterThan(5);expect(sin).toBeGreaterThan(20);cierra(app);});
+
+    test("con los datos de v35 la hoja abre, busca, enseña y agrega, sin claves nuevas y con ida y vuelta",async app=>{
+      for(const [j,k] of [[F.dueno,"gym_empuje"],[F.madre,"salud_fuerza_a"]]){
+        limpio(app,()=>{const D=j();delete D.rp_session;return D;});agregar(app,k);const claves=Object.keys(app.foto()),ex=(app.leer("rp_extras")||{})[k]||[];
+        busca(app,k,"gluteo");chip(app,"Sin material").click();const id=filas(app)[0];expect(eqDe(app,id)).toBe("");ver(app,id);
+        botonDe(app,"#planBody","Agregar a esta rutina").click();await seCierra(app,"planov");await seCierra(app,"swapov");await app.espera(30);
+        expect(app.leer("rp_extras")[k]).toEqual(ex.concat(id));expect(app.w.effList(k)).toContain(id);
+        expect(Object.keys(app.foto()).filter(c=>claves.indexOf(c)<0&&c!=="rp_extras")).toEqual([]);
+        const guardado=app.leer("rp_extras");expect(await idaYVuelta(app)).toEqual([]);expect(app.leer("rp_extras")).toEqual(guardado);}});
   });
 })();

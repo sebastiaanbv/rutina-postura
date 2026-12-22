@@ -1337,6 +1337,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #planov,#swapov,#finov,#iaov{position:fixed;inset:0;background:rgba(4,8,12,.55);display:none;
     z-index:60;align-items:flex-end;justify-content:center}
   #finov{z-index:65}
+  /* HU-38: la ficha, por encima de la lista de agregar */
+  #planov{z-index:61}
   #planov.show,#swapov.show,#finov.show,#iaov.show{display:flex}
   .ovcard{width:100%;max-width:540px;overflow:hidden;border-radius:var(--r-md)}
   #planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
@@ -1411,6 +1413,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:var(--sunk);color:var(--tx);border:1px solid var(--line);border-radius:var(--r-sm);
     padding:11px 12px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
   .planopt.addnew .em{background:var(--primary);color:var(--on-primary)}
+  /* HU-38: «Ver» y, en los propios, «Editar»; si no caben, bajan de linea */
+  #addList .planopt{flex-wrap:wrap}
+  #addList .fdat{flex:1 1 min(8em,100% - 45px);min-width:0}
+  #addList .fbot{display:flex;align-items:center;gap:var(--s2);margin-left:auto}
   #addList .blockt{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);margin:10px 2px 2px}
   .cxf{display:flex;flex-direction:column;gap:var(--s3)}
   .cxf label{display:flex;flex-direction:column;gap:5px;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut)}
@@ -3018,23 +3024,36 @@ function equipoHTML(){const l=equipo();
 /* la hoja de agregar abre con lo que puedes hacer; «Ver todos» es de esa vez y
    no se guarda */
 let addSolo=true;
-function addVer(k,solo){addSolo=solo;pintaAddFil(k);addExList(k);
+/* HU-38: el aparato elegido en la hoja, una clave de EQ, "" sin material o null
+   todos. Tampoco se guarda. Con «Solo mi material» solo salen los que tienes */
+let addEq=null;
+function addApto(q){return !addSolo||!equipo()||!q||equipo().indexOf(q)>=0;}
+function pintaAddEq(k){$("addEq").innerHTML=`<div class="filtros" role="group" aria-label="Filtrar por aparato">${Object.keys(EQ).concat("").filter(addApto).map(q=>
+    `<button class="minibtn${addEq===q?" on":""}" onclick="addPorEq('${k}','${q}')" data-q="${q}" aria-pressed="${addEq===q}">${nomEq(q)}</button>`).join("")}</div>`;}
+function nomEq(q){return q?EQ[q][1]:"Sin material";}
+/* el mismo otra vez lo quita */
+function addPorEq(k,q){addEq=addEq===q?null:q;pintaAddEq(k);addExList(k);$("addEq").querySelector(`[data-q="${q}"]`).focus({preventScroll:true});}
+function addVer(k,solo){addSolo=solo;if(!addApto(addEq))addEq=null;pintaAddFil(k);pintaAddEq(k);addExList(k);
   const b=$("addFil").querySelector(".on");if(b)b.focus({preventScroll:true});}
 function pintaAddFil(k){$("addFil").innerHTML=equipo()?`<div class="filtros" role="group" aria-label="Qué ejercicios ver">${[[true,"Solo mi material"],[false,"Ver todos"]].map(([v,n])=>
     `<button class="minibtn${addSolo===v?" on":""}" onclick="addVer('${k}',${v})" aria-pressed="${addSolo===v}">${n}</button>`).join("")}</div>`:"";}
-function openAddEx(k){addSolo=true;pushHist({ov:"swap"});$("swapTitle").textContent="Agregar ejercicio";
+function openAddEx(k){addSolo=true;addEq=null;pushHist({ov:"swap"});pintaAgregar(k);abreHoja("swapov");}
+function pintaAgregar(k){$("swapTitle").textContent="Agregar ejercicio";
   $("swapBody").innerHTML=`<input id="addq" class="addsearch" type="search" placeholder="Buscar ejercicio…" oninput="addExList('${k}')" aria-label="Buscar ejercicio">
-    <div id="addFil"></div>
+    <div id="addFil"></div><div id="addEq"></div>
     <div class="planopt addnew" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
       <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Uno que no esté en la lista: nombre, series y músculo</div></div></div>
     <div id="addList" class="planbody" style="padding:0"></div>`;
-  pintaAddFil(k);addExList(k);abreHoja("swapov");}
+  pintaAddFil(k);pintaAddEq(k);addExList(k);}
 function addExList(k){const on=effList(k),no=noHaces(),q=(($("addq")||{}).value||"").trim().toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g,""),
   casa=id=>{const e=EX[id];return !!e&&!e.del&&(!q||(e.name+" "+zonaTexto(id)).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").indexOf(q)>=0);},
-  cabe=id=>casa(id)&&on.indexOf(id)<0&&!no[id],fit=id=>cabe(id)&&(!addSolo||aptoEquipo(id)),
+  cabe=id=>casa(id)&&on.indexOf(id)<0&&!no[id],mio=id=>cabe(id)&&(!addSolo||aptoEquipo(id)),
+  fit=id=>mio(id)&&(addEq==null||((ZONAS[id]||{}).eq||"")===addEq),
   /* buscando uno que pide otro material se dice donde esta, para no crearlo otra vez */
   otros=q&&addSolo?Object.keys(EX).filter(id=>cabe(id)&&!aptoEquipo(id)).length:0,
+  /* y lo mismo con el que queda fuera del aparato elegido */
+  masEq=q&&addEq!=null?Object.keys(EX).filter(id=>mio(id)&&!fit(id)).length:0,
   /* HU-18: buscando uno excluido, se dice donde esta en vez de «Nada con» */
   fuera=q?Object.keys(no).filter(casa).length:0,
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
@@ -3042,20 +3061,23 @@ function addExList(k){const on=effList(k),no=noHaces(),q=(($("addq")||{}).value|
   cat=Object.keys(EX).filter(id=>!EX[id].custom&&fit(id)).sort(byName),
   row=id=>{const e=EX[id],z=ZONAS[id]||{},eq=EQ[z.eq];
     return `<div class="planopt" onclick="addExTo('${k}','${id}')" role="button" tabindex="0">
-      <div class="em">${ic(eq?eq[0]:"dumbbell")}</div><div style="flex:1;min-width:0"><div>${esc(e.name)}</div>
+      <div class="em">${ic(eq?eq[0]:"dumbbell")}</div><div class="fdat"><div>${esc(e.name)}</div>
       <div class="optsub">${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
-      ${e.custom?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div>`;};
+      <div class="fbot"><button type="button" class="chip" data-ex="${esc(id)}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(e.name)}">Ver</button>
+      ${e.custom?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;};
   $("addList").innerHTML=(mine.length?`<div class="blockt">Tus ejercicios</div>`+mine.map(row).join(""):"")
     +(fuera?`<div class="optsub" style="padding:8px 4px">${fuera===1?"Hay uno más que está":"Hay "+fuera+" más que están"} en «Ejercicios que no haces», en Ajustes.</div>`:"")
     +(otros?`<div class="optsub" style="padding:8px 4px">${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».</div>`:"")
+    +(masEq?`<div class="optsub" style="padding:8px 4px">${masEq===1?"Hay uno más":"Hay "+masEq+" más"} con otro aparato: quita el filtro «${nomEq(addEq)}» para ${masEq===1?"verlo":"verlos"}.</div>`:"")
     +(cat.length?`<div class="blockt">Del catálogo</div>`+cat.map(row).join("")
-      :(q&&!fuera&&!otros?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:""));}
+      :(q&&!fuera&&!otros&&!masEq?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:"")
+      +(!q&&addEq!=null&&!mine.length?`<div class="optsub" style="padding:8px 4px">Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.</div>`:""));}
 /* agregar id a la rutina k: desde "Agregar ejercicio" y desde el dictado
    (HU-06i). false si no cupo */
 function agregaExtra(k,id){const all=loadExtras(),a=(all[k]||[]).slice();if(a.indexOf(id)<0)a.push(id);
   all[k]=a;return jset("rp_extras",all);}
-function addExTo(k,id){agregaExtra(k,id);history.back();setTimeout(()=>openRoutine(k,true),0);
-  toast(`${ic("check","sm")} ${esc(shortName(id))} agregado a la rutina`);}
+function addExTo(k,id){const ok=agregaExtra(k,id);history.back();setTimeout(()=>openRoutine(k,true),0);
+  if(!ok)toast(NO_CUPO_LISTA,7000);else toast(`${ic("check","sm")} ${esc(shortName(id))} agregado a la rutina`);}
 function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
 function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"reps",
     hold=t==="hold"||t==="hold_side",opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`;
@@ -3360,7 +3382,7 @@ function pideExcluir(id,k,o){const no=Object.assign({[id]:1},noHaces()),vacia=de
         +(filas?`<div class="finlist">${filas}</div>`:"")
         +(n?`<div class="last">${n===1?"La serie de hoy se queda guardada":`Las ${n} series de hoy se quedan guardadas`}.</div>`:"")
         +`<button class="btn" onclick="bajoElDedo();pickExcluir('${id}')">No volver a proponer</button>`)
-    +(k?`<button class="btn sec" onclick="bajoElDedo();pintaCambio('${k}','${o}')">Volver</button>`:`<button class="btn sec" onclick="closeSwap()">Cancelar</button>`);
+    +(k?`<button class="btn sec" onclick="bajoElDedo();${o?`pintaCambio('${k}','${o}')`:`pintaAgregar('${k}')`}">Volver</button>`:`<button class="btn sec" onclick="closeSwap()">Cancelar</button>`);
   const b=document.querySelector("#swapBody .btn");if(b)b.focus({preventScroll:true});}
 const NO_CUPO_LISTA="No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo.";
 function pickExcluir(id){
@@ -5026,13 +5048,14 @@ function quedaTerminar(){cierraHojaFin();finish();}
 /* ficha de "como se hace": figura, avisos, pasos y video. Va DEBAJO de la
    accion y plegada si ya has hecho el ejercicio tres veces o mas. */
 let gInfoOpen=null;
+function avisoFlojo(){return '<div class="caveatbox">'+ic("alert","sm")+' Evidencia floja: los ejercicios faciales muestran, en el mejor caso, mejoras modestas tras meses. Hazlo sin grandes expectativas.</div>';}
 function fichaEjercicio(s){
   /* no todos los ejercicios tienen video: sin esta guarda el enlace sale como
      watch?v=undefined y el iframe carga un embed vacio */
   const vid=vidInfo(s.id);
   const veces=(loadLogs()[s.id]||[]).length;
   const abierta=(gInfoOpen===null)?(veces<3):gInfoOpen;
-  const caveat=s.caveat?'<div class="caveatbox">'+ic("alert","sm")+' Evidencia floja: los ejercicios faciales muestran, en el mejor caso, mejoras modestas tras meses. Hazlo sin grandes expectativas.</div>':'';
+  const caveat=s.caveat?avisoFlojo():'';
   /* un opcional que esta en la lista (agregado, o puesto en lugar de otro) dejo
      de serlo: sin aviso */
   const opt=(ROUTINES[curRoutine]&&(ROUTINES[curRoutine].warm||[]).indexOf(s.id)>=0)
@@ -7397,21 +7420,43 @@ function verEjercicios(){sordo();ejTodos=!ejTodos;pintaEjercicios();const el=$("
   if(ejTodos)el.querySelectorAll(".prrow")[EJ_CORTA].focus({preventScroll:true});else el.querySelector(".vertodas").focus();}
 
 /* la ficha abierta: {id, el: la fila, y: el desplazamiento, m: la medida de
-   las curvas}. Lo de debajo queda inert, el foco entra en el titulo y al
-   cerrar (X, «Cerrar», Escape o el atras) vuelve a la fila */
+   las curvas, tras: lo que se eligio en ella}. Lo de debajo queda inert, el
+   foco entra en el titulo y al cerrar (X, «Cerrar», Escape o el atras) vuelve
+   a la fila. k: la rutina a la que se podria agregar (HU-38) */
 let ficha=null;
-function openFicha(el){const id=el.dataset.ex;pushHist({ov:"plan"});
+function openFicha(el,k){const id=el.dataset.ex;pushHist({ov:"plan"});
   ficha={id:id,el:el,y:window.scrollY,m:prefGet("chartMetric","w")};
   const t=$("planTitle");t.textContent=nombreEj(id);t.tabIndex=-1;
-  $("planBody").innerHTML=fichaHTML(id,loadLogs());abreHoja("planov");sordo();
+  $("planBody").innerHTML=k?fichaAgregar(k,id,loadLogs()):fichaHTML(id,loadLogs());abreHoja("planov");sordo();
   $("planBody").parentElement.scrollTop=0;fichaTapa(true);t.focus({preventScroll:true});}
-function fichaTapa(on){document.querySelector(".app").inert=on;$("nav").inert=on;}
+function fichaTapa(on){document.querySelector(".app").inert=on;$("nav").inert=on;$("swapov").inert=on;}
 function fichaCierra(){const f=ficha;if(!f)return;ficha=null;fichaTapa(false);
   /* otra medida elegida en la ficha: las mini curvas de la lista, tambien */
   if(prefGet("chartMetric","w")!==f.m)pintaEjercicios();
   const el=f.el.isConnected?f.el:Array.from(document.querySelectorAll("#ejHechos .prrow")).find(x=>x.dataset.ex===f.id);
   if(el)el.focus({preventScroll:true});
-  if(window.scrollY!==f.y)window.scrollTo(0,f.y);}
+  if(window.scrollY!==f.y)window.scrollTo(0,f.y);
+  fichaVideo();if(f.tras)f.tras(f.id);}
+/* ---- HU-38: la ficha desde «Agregar ejercicio», sobre su lista ----
+   Como se hace y, si ya lo has hecho, lo mismo que en Progreso. Abrirla no
+   guarda nada: agrega el boton, que la cierra a ella y a la lista */
+function fichaAgregar(k,id,LOGS){const e=EX[id]||{},v=vidInfo(id),n=porFecha(LOGS[id]).length;
+  return panelZona(id)+(e.coach?`<div class="coachtip">${ic("bulb","xs")} ${esc(e.coach)}</div>`:"")+(e.caveat?avisoFlojo():"")
+    +`<ul class="glist">${(e.steps||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`
+    +(v?`<div><button type="button" class="vbtn" onclick="fichaVideo(true)">${ic("play","sm solid")} Ver video</button></div>
+      <div id="fvid" class="videobox${v.vert?" vert":""}"></div>
+      <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(v)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:"")
+    +(n?"":dondeEsta(id))
+    +`<button type="button" class="btn" onclick="fichaElige(id=>addExTo('${k}',id))">${ic("plus","sm")} Agregar a esta rutina</button>
+    <button type="button" class="minibtn nopro" onclick="fichaElige(id=>pideExcluir(id,'${k}'))">${ic("close","xs")} No volver a proponer</button>`
+    +(n?`<h3 class="ftit">Lo que llevas hecho</h3>`+fichaHTML(id,LOGS):"");}
+/* una vez por ficha: el segundo toque de uno doble cerraria tambien la lista */
+function fichaElige(fn){if(!ficha||ficha.fin)return;ficha.tras=fn;closePlan();}
+/* el marco se pone y se quita entero: vaciar su src deja una entrada en el
+   historial, y el atras no cerraria la ficha. El mismo toque lo abre y lo
+   cierra; al cerrar la ficha, fuera */
+function fichaVideo(toque){const b=$("fvid");if(!b)return;const on=!!toque&&!b.firstChild;b.classList.toggle("show",on);
+  b.innerHTML=on?`<div class="ratio"><iframe src="${embed(vidInfo(ficha.id))}" title="Video de ${esc(nombreEj(ficha.id))}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:"";}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ficha){e.preventDefault();closePlan();}});
 function diaFicha(d){return dmLabel(d)+(d.slice(0,4)===today().slice(0,4)?"":"/"+d.slice(2,4));}
 /* En masa, primero las marcas, en ambar porque son records (§2). En salud

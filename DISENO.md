@@ -319,6 +319,8 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **La hoja «Agregar ejercicio»** abre con lo que puedes hacer con tu material (HU-37), y «Ver todos» enseña el resto esa vez, sin guardar nada. Buscar uno que pide otro aparato dice dónde está, en vez de «Nada con …», que invitaba a crearlo otra vez. Sin material puesto, los dos botones no salen.
 
+Debajo, un botón por aparato y «Sin material» (HU-38): uno a la vez, se suma a la búsqueda, y tocar el mismo otra vez lo quita. Con «Solo mi material» solo salen los que tienes. Si lo que buscas queda fuera por el aparato elegido, la hoja dice cuál quitar. Tocar la fila agrega, como siempre; **«Ver» enseña antes la ficha** (la de Progreso, encima de la lista): figura y mapa, consejo, pasos, vídeo y en qué rutinas está; luego «Agregar a esta rutina» y «No volver a proponer», y, si ya lo has hecho, lo que llevas. Cerrarla deja la lista como estaba: búsqueda, aparato, posición y foco en su «Ver».
+
 Abajo, barra fija con dos acciones: continuar y finalizar.
 
 ### Modo guiado
@@ -695,6 +697,17 @@ código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
   - **Filtra lo que la app ofrece, nunca lo que ya hay**: la hoja de agregar, los candidatos automáticos de
     «Cambiar ejercicio» y el opcional que propone Progreso. Las rutinas, sus alternativas declaradas, sus
     opcionales y el historial no lo miran.
+
+**Ver antes de agregar, y por aparato** (HU-38). Tocar una fila agregaba sin haber visto cómo se hace.
+  - **La ficha es la de HU-30**, con `openFicha(fila, rutina)`: mismo sitio, mismo foco y mismo cierre, por
+    encima de `#swapov`. Los botones van antes del historial, para no tener que pasar por él.
+  - **Lo elegido en ella espera a que se cierre** (`fichaElige`): cada atrás cierra una hoja, y así solo se
+    toca una vez aunque se pulse dos. «Volver», desde «No volver a proponer», deja la lista otra vez.
+  - **El vídeo pone y quita su marco entero.** Vaciarle el `src` deja una entrada en el historial y el atrás
+    ya no cerraba la ficha.
+  - Los botones de aparato van en varias líneas y no en una tira que se desliza: con letra grande no se
+    vería que hay más. No se guarda nada.
+  - De paso: si no cabía en el teléfono, la app decía «agregado a la rutina» sin haberlo agregado.
 
 ### En curso: v43 · movimiento
 
