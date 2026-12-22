@@ -3,13 +3,13 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 18:30 (Colombia)
+## En marcha: 22-dic-2026, 17:48 (Colombia)
 
 Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
 | Versión | Rama | Estado | Qué falta |
 |---|---|---|---|
-| v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | aprobada; PR 132 y 133; en `main` 5d3956d | confirmar Pages, cerrar issues 116–120 |
+| v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | **publicada** a las 17:46 (PR 132 y 133, `main` 5d3956d); issues e hito cerrados | nada |
 | v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` 2dc350e | suite completa verde (1892); en revisión independiente | veredicto, publicar, cerrar 121–124 |
 | v50 · tu entrenador (hito 20) | `sprint/v50` | suite completa verde (2003); textos y versión puestos | unir `hu/92-flecos` y `hu/93-casos`, ensayo del modelo, revisión, publicar, cerrar 125–129 |
 | v51 · más rápida (HU-94, issue 130) | `hu/94-codigo` | tres guiones listos y probados: `trabajo/cod_pruebas.py`, `cod_extra.py`, `codigo51.py` | rehacerla sobre la v50 final, medir, revisar, publicar |
