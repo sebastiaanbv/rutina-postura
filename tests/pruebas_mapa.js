@@ -159,12 +159,12 @@
       const m=anota(app,false);try{app.w.renderHistory();app.w.calShift(-1);app.w.calShift(1);expect(m.l).toEqual([]);}finally{m.fin();}}));
   });
   /* con la animacion de verdad: el recorrido acaba en el detalle. Con el reloj
-     virtual de run.py el navegador no llega a pintarla: va en tiempoReal */
+     virtual de run.py el navegador puede no pintarla: va con el de verdad */
   escenario("Mapa · el desplazamiento de verdad",F.dueno,()=>{
-    test("el detalle acaba a la vista al soltar el dedo y esperar",async app=>{
+    test.pintado("el detalle acaba a la vista al soltar el dedo y esperar",async app=>{
       await telefono(app,320,568);
       try{tab(app,"history");const c=app.$("#histBody .calcell.istoday");c.click();
-        await Pruebas.tiempoReal(()=>app.hasta(()=>seVe(app,app.$("#calDay")),12000,"el detalle a la vista"));
+        await app.hasta(()=>seVe(app,app.$("#calDay")),12000,"el detalle a la vista");
       }finally{deVuelta(app);}});
   });
 

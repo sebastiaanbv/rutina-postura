@@ -119,6 +119,58 @@ class Partes(unittest.TestCase):
         self.assertIn("parte 2: no respondio", detalle)
 
 
+class Pintado(unittest.TestCase):
+    """Las test.pintado: en un navegador aparte, con el reloj de verdad."""
+
+    def corre(self, pintado):
+        pedidas = []
+
+        def falso(exe, url, virtual=True):
+            pedidas.append((url, virtual))
+            if "pintado=solo" in url:
+                return pintado
+            return {"terminado": True, "reloj_ms": 9000, "total": 1, "plan": ["A › uno"],
+                    "pruebas": [prueba("A", "uno")]}, "", False
+
+        guarda, run.correr_navegador = run.correr_navegador, falso
+        try:
+            return run.correr_todo("chrome", "http://x/h", 1), pedidas
+        finally:
+            run.correr_navegador = guarda
+
+    def test_corren_aparte_sin_reloj_virtual_y_cuentan_en_el_mismo_resumen(self):
+        otra = {"terminado": True, "reloj_ms": 99000, "total": 1, "plan": ["A › dos"], "pruebas": [prueba("A", "dos")]}
+        (res, _, _), pedidas = self.corre((otra, "", False))
+        self.assertEqual(pedidas, [("http://x/h?pintado=no", True), ("http://x/h?pintado=solo", False)])
+        verde, txt = resumen(res)
+        self.assertTrue(verde, txt)
+        self.assertIn("2 pruebas · 2 ok", txt)
+        self.assertIn("reloj virtual 9 de", txt)
+
+    def test_si_una_falla_o_no_responden_no_da_verde(self):
+        mala = {"terminado": True, "total": 1, "plan": ["A › dos"], "pruebas": [prueba("A", "dos", "falla")]}
+        self.assertFalse(resumen(self.corre((mala, "", False))[0][0])[0])
+        (res, detalle, _), _ = self.corre((None, "no respondio", True))
+        self.assertIsNone(res)
+        self.assertIn("pintado: no respondio", detalle)
+
+    def test_el_reloj_virtual_solo_se_pide_para_las_demas(self):
+        ordenes = []
+
+        def falso(cmd, **kw):
+            ordenes.append(cmd)
+            raise OSError("no existe")
+
+        guarda, run.subprocess.run = run.subprocess.run, falso
+        try:
+            run.correr_navegador("chrome", "http://x/h")
+            run.correr_navegador("chrome", "http://x/h", virtual=False)
+        finally:
+            run.subprocess.run = guarda
+        self.assertEqual([any("virtual-time" in x for x in c) for c in ordenes], [True, False])
+        self.assertEqual([c[-2:] for c in ordenes], [["--dump-dom", "http://x/h"]] * 2)
+
+
 class Navegadores(unittest.TestCase):
     """main() con dos navegadores y subprocess.run de mentira."""
 
