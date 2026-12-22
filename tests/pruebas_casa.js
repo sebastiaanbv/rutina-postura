@@ -125,7 +125,7 @@
       expect(app.leer("rp_logs")).toEqual(null);app.reiniciarMemoria();});
     test("por lados: guarda cuál, y tras parar el izquierdo el derecho arranca solo, con su «Paré antes»",async app=>{
       await abre(app,F.vacio,Q,EQ);inicia(app);await para(app,12);
-      expect(app.ev("steps[stepi].side")).toBe("der");expect(app.ev("tId")).not.toBe(null);expect(app.texto("#guided .gpie")).toBe("Paré antes");
+      expect(app.ev("steps[stepi].side")).toBe("der");expect(app.ev("tId")).not.toBe(null);expect([app.texto("#tu"),app.texto("#guided .gpie")]).toEqual(["Cambia de lado","Paré antes"]);
       expect(app.texto("#guided")).toContain("Hoy: 12 s");await acaba(app);
       expect(holds(app,EQ)).toEqual([{date:HOY,sec:12,ok:false,side:"izq"},{date:HOY,sec:20,ok:true,side:"der"}]);app.reiniciarMemoria();});
     test("nunca hay más de 60 por ejercicio: se van los más viejos",async app=>{
@@ -158,6 +158,9 @@
       const mes=()=>app.w.monthSummary(app.w.histRows(),app.w.loadLogs());
       app.w.finish();const t=app.texto("#guided .done"),h=app.leer("rp_history")[0];
       expect(t).toContain("4 sostenes · 3 completos");expect(t).toContain("0series");expect(h.sets).toBe(0);expect(JSON.stringify(h)).not.toContain("hold");
+      /* y llegan en orden con lo demas (HU-76): tras las cifras y antes de la semana */
+      const fin=app.$$("#guided .done .finin"),n=fin.map(e=>+e.style.getPropertyValue("--i")),q=fin.findIndex(e=>txt(e).indexOf("4 sostenes")===0);
+      expect(q).toBe(3);expect(n).toEqual(n.slice().sort());expect(n[q+1]).toBeGreaterThan(n[q]);
       expect((app.leer("rp_logs")||{})[EQ]||[]).toEqual(((app.leer("rp_logs")||{})[EQ]||[]).filter(r=>!r.sets||!r.sets.length));
       const m=mes();expect(JSON.stringify(m)).toBe((()=>{const g=app.leer("rp_holds");app.w.localStorage.removeItem("rp_holds");const s=JSON.stringify(mes());app.w.localStorage.setItem("rp_holds",JSON.stringify(g));return s;})());
       /* uno solo, en singular; y sin sostenes, nada */

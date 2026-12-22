@@ -99,7 +99,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     /* rojo sobre --hero (aviso de serie borrada): --danger da 3,3:1 contra el
        hero; este, 8,6:1 (y 5,5:1 contra el hero del tema oscuro) */
     --danger-hero:#fca5a5;
-    /* --- figuras y anillos (los SVG traen estos hex y se recolorean abajo) --- */
+    /* --- figuras y anillos --- */
     --diagram-ink:#2b3648; --diagram-line:#cbd3de; --diagram-hi:#2563eb; --diagram-eye:#111827;
     /* el miembro lejano: en vista lateral los dos brazos en la misma tinta se
        funden en un bulto. Da 3,35:1 contra el fondo del diagrama y 3,30:1
@@ -144,7 +144,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
            el paso de las cuentas atras (el setInterval de 250 ms): el anillo
            llega a cada valor justo cuando sale el siguiente --- */
     --dur-tap:150ms; --dur-pop:240ms; --dur-screen:220ms; --dur-sheet-in:240ms; --dur-sheet-out:180ms;
-    --dur-bar:350ms; --dur-ring:450ms; --dur-tick:250ms;
+    --dur-bar:350ms; --dur-ring:450ms; --dur-tick:250ms; --dur-step:60ms;
     /* std: lo que cambia sin entrar ni salir. enter: lo que entra, frena al
        llegar. exit: lo que sale, acelera. spring rebota: solo en scale y translate */
     --ease-std:cubic-bezier(.2,0,0,1); --ease-enter:cubic-bezier(.05,.7,.1,1);
@@ -208,9 +208,18 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
        CUALQUIER cambio de estilo de cualquier elemento era una transicion, y
        lo que se mide en el mismo turno (donde cabe el aviso de Deshacer) salia
        con el tamano de antes. Con 0s no hay transitionend: nada lo espera */
+    /* HU-75: en las hojas, un fundido corto y sin desplazamiento */
+    .hoja .ovcard{transform:none !important;opacity:0}
+    .hoja.show .ovcard{opacity:1}
+    .hoja::before,.hoja .ovcard{transition-property:opacity !important;transition-duration:var(--dur-tap) !important}
+    /* HU-76: y en la pantalla de fin, todo a la vez. Sin @starting-style, en el acto */
+    .finin{animation:none !important;transition:opacity var(--dur-tap) var(--ease-enter) !important}
+    @starting-style{.finin{opacity:0}}
     *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;
       animation-duration:0s !important;animation-delay:0s !important;
-      animation-iteration-count:1 !important}}
+      animation-iteration-count:1 !important}
+    /* HU-71: «Serie registrada» se ve igual, pero sin encoger el boton */
+    .gbtn.go.done{transform:none !important}}
   h1{font-size:var(--t-xl);margin:0;font-weight:var(--w-bold);letter-spacing:-.8px}
   .mut{color:var(--mut)}
   /* cifras siempre con ancho fijo: no bailan al contar */
@@ -429,6 +438,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .streak .n{font-size:var(--t-title);font-weight:var(--w-bold);line-height:1;letter-spacing:-.5px;
     font-variant-numeric:tabular-nums}
   .streak .lb{font-size:var(--t-sm);color:var(--mut);font-weight:var(--w-med)}
+  /* HU-77: la racha que sube, una sola vez (gestoRacha) */
+  .streak.sube .fl .ic{animation:latido var(--dur-pop) var(--ease-spring)}
+  .streak.sube .n{animation:stageIn var(--dur-pop) var(--ease-enter)}
+  @keyframes latido{50%{transform:scale(1.25)}}
   .streak .wkring{display:inline-flex;vertical-align:-8px;margin-right:5px}
   .streak .rt b{color:var(--tx);font-variant-numeric:tabular-nums}
   /* barra de sobrecarga: la franja marca lo esperable, no el 100% */
@@ -475,6 +488,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      grande el anillo crece con su cifra y "12/12" no pisa el trazo */
   .rring{width:calc(46em/14);height:calc(46em/14);position:relative;flex:0 0 auto}
   .rring svg{transform:rotate(-90deg);display:block;width:100%;height:100%}
+  .arc{transition:stroke-dashoffset var(--dur-ring) var(--ease-std)}
   .rring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-size:var(--t-xs);font-weight:var(--w-bold);font-variant-numeric:tabular-nums;color:var(--tx2)}
 
@@ -497,7 +511,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exgroup .blockt{margin:0;padding:10px 14px;background:var(--sunk);
     border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
   .exgroup .ex{margin:0;border-radius:0;box-shadow:none;background:none;border:none;
-    overflow:visible;border-top:1px solid var(--line)}
+    overflow:visible;border-top:1px solid var(--line);position:relative;
+    scroll-margin:calc(var(--s2) + env(safe-area-inset-top)) 0 calc(var(--pie,0px) + var(--s2))}
   .exgroup .ex:first-of-type{border-top:none}
   :root[data-theme="dark"] .exgroup .ex{border:none;border-top:1px solid var(--line)}
   /* solo destaca uno: el siguiente que toca */
@@ -523,18 +538,42 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* ======================= momentos =======================
      Nada dura mas de medio segundo: una celebracion que se disfruta la
      primera vez estorba la trigesima. */
-  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @keyframes ckpop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
-  @keyframes flash{from{background:var(--primary-tint)}to{background:transparent}}
+  @keyframes prpop{from{transform:scale(.5)}}
+  @keyframes prluz{40%{opacity:.5}}
+  @keyframes flash{from{opacity:.3}to{opacity:0}}
+  @keyframes filo{from{opacity:1}to{opacity:0}}
   @keyframes drawring{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:var(--fin,0)}}
+  /* la serie recien registrada, en la confirmacion (entraSerie, HU-71) */
   .setline.pop{animation:pop var(--dur-pop) var(--ease-enter)}
-  .ex.checked .exck .ic{animation:ckpop var(--dur-pop) var(--ease-spring)}
-  .ex.justdone{animation:flash var(--dur-ring) linear}
+  /* HU-73: solo rebota el que se acaba de marcar; con .checked rebotaban todos
+     cada vez que la lista se pintaba de nuevo */
+  .ex.justdone .exck .ic{animation:ckpop var(--dur-pop) var(--ease-spring)}
+  /* el destello va detras del texto y solo se apaga; el filo de la que pasa a
+     ser la siguiente se ve el doble de ancho un momento */
+  .ex.justdone{isolation:isolate}
+  .ex.justdone::after,.ex.filo::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:var(--primary)}
+  .ex.justdone::after{z-index:-1;border-radius:inherit;animation:flash var(--dur-ring) linear}
+  .ex.filo::before{right:auto;width:6px;animation:filo var(--dur-ring) linear}
+  /* mientras la lista se recoloca (Mov.flip) cada fila lleva su fondo y el
+     bloque no la recorta: el bloque ya mide lo de despues y ella aun va de camino */
+  .flip .exgroup{overflow:visible}
+  .flip .exgroup .blockt{border-radius:var(--r-lg) var(--r-lg) 0 0}
+  .flip .exgroup .ex:last-child{border-radius:0 0 var(--r-lg) var(--r-lg)}
+  .flip .exgroup .ex:not(.checked):not(.next){background:var(--card)}
+  .flip .exgroup.sobre{position:relative;z-index:1}
+  .flip.va .exgroup,.flip.va .exgroup~*,.flip.va .exgroup .ex{transition:transform var(--dur-screen) var(--ease-std)}
   .setline.pr{background:var(--energy-tint);border-color:var(--energy);flex-wrap:wrap;row-gap:2px}
   .setline.pr .n{color:var(--energy-ink)}
   /* parte dentro de su hueco: con «c/u» y la reserva no cabe a 320 px, y entera
      mandaba la X a la linea de la marca */
   .setline.pr .v{flex:1 1 0;min-width:0}
+  /* al registrarla se ilumina un momento (HU-74): una capa ambar entre el fondo
+     y el texto, que solo cambia de opacidad y acaba dentro de la confirmacion */
+  .setline.pop.pr{position:relative;isolation:isolate}
+  .setline.pop.pr::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+    background:var(--energy);opacity:0;pointer-events:none;animation:prluz var(--dur-pop) linear}
   /* que se supero va en su propia linea, bajo el valor: a 360 px no cabe al
      lado de "32.5 kg × 6 · reserva 2" sin partir los dos */
   /* no es un control: la X de 44 px (HU-54) baja 10 px por su linea, y sin
@@ -553,15 +592,18 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     border-radius:var(--r-pill);padding:12px 20px;font-size:var(--t-sm);font-weight:var(--w-semi);
     z-index:70;display:flex;align-items:center;gap:9px;max-width:86vw;opacity:0;pointer-events:none;
     box-shadow:0 10px 30px -10px rgba(0,0,0,.5);
-    transition:opacity var(--dur-pop) var(--ease-enter),transform var(--dur-pop) var(--ease-enter)}
+    transition:opacity var(--dur-sheet-out) var(--ease-exit),transform var(--dur-sheet-out) var(--ease-exit)}
   /* a la vista, el aviso entero recibe los toques: si no, tocar su texto o
      su icono activaba el control que tapa sin que se viera (v36, HU-54) */
-  .toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+  .toast.show{opacity:1;transform:translateY(0);pointer-events:auto;
+    transition:opacity var(--dur-pop) var(--ease-enter),transform var(--dur-pop) var(--ease-enter)}
   /* el aviso con Deshacer en el guiado: bajo la barra del guiado (Paso
      anterior, Salir), sobre el nombre y la figura, que no son controles */
   .toast.arriba{bottom:auto;top:calc(66px + env(safe-area-inset-top));transform:translateY(-16px)}
   .toast.arriba.show{transform:translateY(0)}
   .toast .ic{color:var(--energy-hero);flex:0 0 auto}
+  /* el del record (HU-74): el trofeo salta mientras el aviso entra */
+  .toast.pr .ic{animation:prpop var(--dur-pop) var(--ease-spring)}
   /* serie borrada (v36): la X en rojo, porque el ambar es logro, y el unico
      boton que ha tenido un aviso. Tocar el resto del aviso no hace nada (el
      Deshacer sigue ahi); el aviso sin boton se cierra al tocarlo (toastToca).
@@ -585,6 +627,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   /* pantalla de fin */
   .done .hero{margin:0 auto var(--s4);width:104px;height:104px;display:block}
+  /* HU-76: cifras, records y racha, una tras otra (--i, de 0 a 4 como mucho: la
+     ultima acaba a los 480 ms) mientras se dibuja la ilustracion. Solo se ven
+     llegar: el boton de volver no espera */
+  .finin{animation:stageIn var(--dur-pop) var(--ease-enter) both;animation-delay:calc(var(--i)*var(--dur-step))}
   /* tres cajas iguales mientras quepan; si "12450" o "EJERCICIOS" no caben
      (letra grande a 320 px), la tercera baja a su linea en vez de desbordar */
   .donesum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s5) 0 0}
@@ -1026,12 +1072,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gbtn.go.done{background:var(--primary2);transform:scale(.985);pointer-events:none;padding:var(--s2) var(--s3)}
   /* el descanso: pantalla propia, con el mismo anillo que el sosten */
   .stage.isrest{padding-top:var(--s5)}
-  .ring.rest #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
+  .ring #arc,.ring #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
   .ring.rest .val b{font-size:var(--t-mega);letter-spacing:-2px;color:var(--energy-ink)}
   .ring.rest.last .val b{color:var(--energy-strong)}
-  /* ida y vuelta: cada mitad dura un --dur-ring */
-  .ring.rest.last svg{animation:pulso var(--dur-ring) linear infinite alternate}
-  @keyframes pulso{to{opacity:.72}}
+  /* cinco latidos y para (HU-71): sin fin, lo que avisa acaba siendo fondo */
+  .ring.rest.last svg{animation:pulso var(--dur-ring) linear 5}
+  @keyframes pulso{50%{opacity:.72}}
+  /* el ultimo paso de la cuenta: un destello que acaba justo al llegar a cero,
+     asi que la serie entra sin esperarlo */
+  .ring.rest.end svg{animation:destello var(--dur-tick) linear}
+  @keyframes destello{50%{opacity:.35}}
   .nextup{text-align:center;font-size:var(--t-sm);font-weight:var(--w-semi);
     color:var(--mut);margin:var(--s3) 0 var(--s1)}
   /* cada paso del guiado entra con un gesto corto en vez de aparecer de golpe */
@@ -1113,6 +1163,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gchart{margin:var(--s2) 0 0;display:none}
   .gchart.show{display:block}
   .sets{margin:var(--s3) 0 var(--s2);display:flex;flex-direction:column;gap:6px}
+  .sets:empty{display:none}
   .setline{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);padding:9px 11px}
   /* «Serie 1» no se parte: la columna mide al menos sus 52 px de la letra de
      serie y crece si la letra es mas ancha (DejaVu Sans a 320 px desde el
@@ -1137,6 +1188,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
   .ring .val b{font-size:var(--t-mega);font-weight:var(--w-bold)}
   .ring .val span{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-med);margin-top:2px}
+  /* «Cambia de lado» (HU-31): unos segundos manda el aviso y la cifra le hace
+     sitio, para que con la letra al 200 % quepa en dos lineas dentro del trazo */
+  .ring .val.lado b{font-size:var(--t-display);line-height:1}
+  .ring .val.lado span{color:var(--tx);max-width:134px;text-align:center;line-height:1.1}
   .phaselab{text-align:center;color:var(--mut);font-size:var(--t-base);
     font-weight:var(--w-bold);margin-bottom:var(--s1);text-transform:uppercase;letter-spacing:1px}
   .timer{font-size:var(--t-mega);font-weight:var(--w-bold);text-align:center;margin:var(--s5) 0 var(--s1)}
@@ -1342,10 +1397,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     padding:0 18px;font-size:var(--t-base);min-height:44px}
 
   /* ========================== OVERLAYS ========================== */
-  #planov,#swapov,#finov,#iaov{position:fixed;inset:0;background:rgba(4,8,12,.55);display:none;
+  /* HU-75: .show es abierta y .sale cerrandose (abreHoja, cierraHoja); sin
+     ninguna, no esta. El velo va en ::before para que se funda solo y la hoja
+     suba opaca. Al salir no recibe toques desde el primer fotograma. Se anima
+     con transiciones y no con @keyframes: abrir mientras baja sigue desde
+     donde va, sin salto */
+  .hoja{position:fixed;inset:0;display:none;pointer-events:none;
     z-index:60;align-items:flex-end;justify-content:center}
   #finov{z-index:65}
-  #planov.show,#swapov.show,#finov.show,#iaov.show{display:flex}
+  .hoja.show,.hoja.sale{display:flex}
+  .hoja.show{pointer-events:auto}
+  .hoja::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(4,8,12,.55);opacity:0;
+    transition:opacity var(--dur-sheet-out) var(--ease-exit)}
+  .hoja .ovcard{transform:translateY(100%);transition:transform var(--dur-sheet-out) var(--ease-exit)}
+  .hoja.show::before{opacity:1;transition:opacity var(--dur-sheet-in) var(--ease-enter)}
+  .hoja.show .ovcard{transform:none;transition:transform var(--dur-sheet-in) var(--ease-enter)}
   .ovcard{width:100%;max-width:540px;overflow:hidden;border-radius:var(--r-md)}
   #planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
     max-width:600px;max-height:84vh;overflow:auto}
@@ -1555,9 +1621,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .finhead{font-size:var(--t-sm);color:var(--mut);margin:0 0 var(--s3)}
   .donesub{font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
 
-  /* ====== el anillo de progreso trae sus hex fijos y se recolorea aqui ====== */
-  [stroke="#22303c"]{stroke:var(--ring-track)} [stroke="#34d399"]{stroke:var(--primary)}
-
   /* ============================ foco ============================ */
   button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible,
   .toggle:focus-visible,.rcard:focus-visible,.ex .top:focus-visible{
@@ -1623,7 +1686,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 <!-- primera vez (v37): objetivo y material antes de Inicio; lo pinta pintaBienvenida() -->
 <div id="bienvenida" role="dialog" aria-modal="true" aria-labelledby="bvTitle"><div class="bvbody" id="bvBody"></div></div>
 
-<div id="planov">
+<div id="planov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="planTitle">
     <div class="ovhead"><div class="t" id="planTitle">Asignar rutina</div><div class="x" onclick="closePlan()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="planBody" class="planbody"></div>
@@ -1631,7 +1694,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   </div>
 </div>
 
-<div id="swapov">
+<div id="swapov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="swapTitle">
     <div class="ovhead"><div class="t" id="swapTitle">Cambiar ejercicio</div><div class="x" onclick="closeSwap()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="swapBody" class="planbody"></div>
@@ -1640,7 +1703,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 </div>
 
 <!-- dictar series (HU-06i): la pinta iaPinta() -->
-<div id="iaov">
+<div id="iaov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="iaTitle">
     <div class="ovhead"><div class="t" id="iaTitle">Dictar series</div><div class="x" onclick="iaCerrar()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="iaBody" class="planbody cxf"></div>
@@ -1651,7 +1714,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 <!-- la cifra mas larga del stepper, invisible, con su letra: la mide reservaCifra() -->
 <div id="cifraRef" class="stepper" aria-hidden="true"><div class="row"><b>142,5</b></div></div>
 
-<div id="finov">
+<div id="finov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="finTitle">
     <div class="ovhead"><div class="t" id="finTitle">Resumen de la sesión</div><div class="x" onclick="closeFinish()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="finBody" class="planbody"></div>
@@ -2222,16 +2285,17 @@ const RICON={postura_completa:"posture",postura_movilidad:"mobility",cuello_rost
 function routIcon(k){const r=ROUTINES[k];
   return RICON[k]||((r&&r.cls==="n")?"neck":(r&&r.cls==="g")?"dumbbell":"posture");}
 /* aviso flotante. fin (v36) es para el aviso con boton: se llama al cerrarse,
-   por tiempo o porque otro aviso lo pisa, y ahi caduca lo que el boton hacia */
+   por tiempo o porque otro aviso lo pisa, y ahi caduca lo que el boton hacia.
+   pr: el de un record, con su propio gesto (HU-74) */
 let toastT=null,toastFin=null;
-function toast(html,ms,fin){const el=$("toast");if(!el)return;
+function toast(html,ms,fin,pr){const el=$("toast");if(!el)return;
   toastCierra();
   /* el icono va aparte y el texto en UN solo hijo: suelto, cada <b> era otra
      columna del flex y con la letra grande el aviso se partia en dos. El
      aviso con boton ya llega asi (icono, .tmsg y el boton) */
   const m=/^\s*(<svg[\s\S]*?<\/svg>)\s*([\s\S]*)$/.exec(html);
   el.innerHTML=/class="tmsg"/.test(html)?html:m?m[1]+'<span class="tmsg">'+m[2]+"</span>":'<span class="tmsg">'+html+"</span>";
-  el.classList.add("show");el.classList.toggle("conboton",!!el.querySelector(".tact"));toastFin=fin||null;
+  el.classList.add("show");el.classList.toggle("conboton",!!el.querySelector(".tact"));el.classList.toggle("pr",!!pr);toastFin=fin||null;
   colocaAviso(el,!!fin);
   clearTimeout(toastT);toastT=setTimeout(()=>{toastCierra();el.classList.remove("show");},ms||2600);}
 /* el aviso con boton, en el guiado, arriba, bajo la barra: abajo su boton
@@ -2395,8 +2459,28 @@ document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS){e.st
 function toastFuera(){if(!toastFin)return;clearTimeout(toastT);toastCierra();
   const el=$("toast");if(el)el.classList.remove("show");}
 /* las hojas se abren por aqui: un aviso de la pantalla de debajo taparia sus
-   opciones, y su Deshacer ya no seria de lo que se ve */
-function abreHoja(id){clearTimeout(toastT);toastCierra();$("toast").classList.remove("show");$(id).classList.add("show");}
+   opciones, y su Deshacer ya no seria de lo que se ve. Sube desde abajo
+   (HU-75): offsetWidth deja pintado el punto de partida, y si aun estaba
+   bajando sigue desde ahi */
+let hojaT=-Infinity;
+function abreHoja(id){clearTimeout(toastT);toastCierra();$("toast").classList.remove("show");
+  const h=$(id),c=h.classList;if(c.contains("show"))return;
+  c.add("sale");h.offsetWidth;h.inert=false;c.replace("sale","show");hojaT=performance.now();}
+/* y se cierran por aqui, vengan del atras, de un boton o del velo. Deja de
+   estar abierta (.show) en el acto, sin toques ni foco (inert); .sale la tiene
+   a la vista mientras baja y se quita al acabar. Se espera a las transiciones
+   que haya, no a transitionend: sin ninguna, sale ya. Si se reabre a medias, se
+   cancelan y no quita nada */
+function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))return;
+  c.replace("show","sale");h.inert=true;
+  Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
+/* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
+   bajar el teclado, y se perderia lo escrito) ni con el segundo toque de uno
+   doble en lo que la abrio; y el segundo de uno doble aqui no cae en lo de
+   debajo */
+document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
+  if(e.target!==h||performance.now()-hojaT<DOBLE_MS||h.querySelector("input,textarea"))return;
+  h.querySelector(".ovhead .x").click();sordo();}));
 /* record personal: una serie es record si ninguna anterior la domina en peso
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso
    (prFeed), con sus mismas excepciones: el calentamiento no cuenta, y la
@@ -2459,11 +2543,12 @@ function markPR(id,w,reps,i){const sv=sessActive(curRoutine)?loadSess():null;
   /* si no cabe, el aviso de "No cupo" no lo tapa el de record */
   if(!jset("rp_session",sv)){prSinGuardar[id]=1;avisoLleno();return;}
   const marca=fmtSet({w:w,reps:reps},id,true);
-  /* nivel 1 no lanza aviso flotante ni vibra distinto: se ve en la propia serie y ya. Con
+  /* la marca ya esta guardada: lo que sigue es solo para verla y sentirla.
+     Nivel 1 no lanza aviso flotante ni vibra distinto: se ve en la propia serie y ya. Con
      un aviso con boton a la vista (Deshacer, HU-54) tampoco el de nivel 2:
      lo cerraria y la serie borrada ya no se podria recuperar */
   if(lvl>=2)Mov.vibra("record");
-  if(lvl>=2&&!toastFin)toast(ic("trophy","sm")+" R\u00e9cord en "+esc(shortName(id))+": <b>"+marca+"</b>");}
+  if(lvl>=2&&!toastFin)toast(ic("trophy","sm")+" R\u00e9cord en "+esc(shortName(id))+": <b>"+marca+"</b>",0,null,true);}
 /* borrar o corregir una serie de hoy rehace los records de ese ejercicio:
    cada serie se vuelve a medir contra el historial y las anteriores. Sin
    esto la marca seguia en una serie borrada, o en una que ya no lo es, y
@@ -2529,20 +2614,67 @@ document.addEventListener("keydown",function(e){
    no dejaria punto de partida a la transicion. Mov.vibra: un patron por
    significado (VIB), sincrono y sin fallar nunca. No se apaga con menos
    movimiento, porque es lo que lo sustituye, ni es el unico aviso de nada: en
-   iOS no hace nada */
-const VIB={serie:15,record:[30,40,30],descanso:[120,60,120],fin:[40,60,80]};
+   iOS no hace nada. Con «Nada» en Ajustes (HU-31), calla */
+const VIB={serie:15,record:[30,40,30],descanso:[120,60,120],lado:200,fin:[40,60,80]};
 const Mov={
   get quieto(){return matchMedia("(prefers-reduced-motion:reduce)").matches;},
   tras(fn){requestAnimationFrame(()=>requestAnimationFrame(fn));},
-  vibra(t){try{if(navigator.vibrate)navigator.vibrate(VIB[t]);}catch(e){}}};
+  /* HU-73: mutar() recoloca de golpe la lista de caja y lo que se corrio de
+     sitio sale de donde se veia y se desliza hasta el suyo (FLIP). Mide lo que
+     se ve, asi que otro cambio a mitad de camino sigue desde ahi. Una fila es
+     la misma por su data-ex: sirve aunque mutar() la pinte de nuevo. Dentro de
+     mutar() no queda ningun desplazamiento puesto: ahi se mide lo de verdad */
+  turno:0,
+  flip(caja,mutar){if(Mov.quieto){mutar();return;}
+    const piezas=()=>[...caja.querySelectorAll(".exgroup,.exgroup~*,.exgroup>.ex")],
+      clave=e=>e.dataset.ex||(e.querySelector(".btit")||{}).textContent||e.className,
+      suyas=()=>piezas().flatMap(e=>e.getAnimations()).filter(a=>a.transitionProperty==="transform"),
+      /* cortadas a mano: sin su regla, una recien puesta aun contaba al medir */
+      fuera=()=>{suyas().forEach(a=>a.cancel());caja.classList.remove("flip","va");piezas().forEach(e=>{e.style.transform="";e.classList.remove("sobre");});},
+      antes=new Map(piezas().map(e=>[clave(e),{y:e.getBoundingClientRect().top,en:clave(e.parentNode)}])),n=++Mov.turno;
+    fuera();mutar();
+    /* una fila se mueve con su bloque: solo se le pone lo que le falta */
+    const baja=new Map(),l=piezas();
+    l.forEach(e=>{const a=antes.get(clave(e));if(a)baja.set(e,a.y-e.getBoundingClientRect().top);});
+    let hay=false;
+    baja.forEach((y,e)=>{const d=y-(baja.get(e.parentNode)||0);if(Math.abs(d)<1)return;
+      hay=true;e.style.transform="translateY("+d+"px)";
+      /* la que cambia de bloque pasa por encima de los demas */
+      if(e.dataset.ex&&antes.get(clave(e)).en!==clave(e.parentNode))e.parentNode.classList.add("sobre");});
+    if(!hay)return;
+    caja.classList.add("flip");
+    Mov.tras(()=>{if(n!==Mov.turno)return;caja.classList.add("va");l.forEach(e=>e.style.transform="");
+      /* acaba cuando acaban las suyas, tambien si se cortan */
+      Promise.allSettled(suyas().map(a=>a.finished))
+        .then(()=>{if(n===Mov.turno)fuera();});});},
+  vibra(t){try{if(navigator.vibrate&&sonido()!=="nada")navigator.vibrate(VIB[t]);}catch(e){}}};
 
 /* audio + haptics */
-function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
-  const t=actx.currentTime;[[880,t],[1175,t+.42]].forEach(([f,st])=>{const o=actx.createOscillator(),g=actx.createGain();
+/* HU-31: rp_prefs.sound. Sin el (datos de antes) o con un valor raro, lo de
+   siempre: suena y vibra */
+const SONIDO={todo:["Sonido y vibración","Suena en los tres últimos segundos de cada cuenta, al cambiar de lado y al terminar. Vibra también al registrar una serie."],
+  vibra:["Solo vibración","Vibra al registrar una serie, al cambiar de lado y al terminar cada cuenta."],
+  nada:["Nada","Mientras entrenas, el teléfono ni suena ni vibra."]};
+function sonido(){const v=prefGet("sound","todo");return Object.keys(SONIDO).indexOf(v)<0?"todo":v;}
+/* sin sonido elegido no se crea ni el contexto de audio */
+function prime(){if(sonido()!=="todo")return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}}
+/* notas: [frecuencia, cuando entra, cuanto dura, volumen] */
+function tono(notas){if(sonido()!=="todo")return;prime();
+  try{const t=actx.currentTime;notas.forEach(([f,en,dura,vol])=>{const st=t+en,o=actx.createOscillator(),g=actx.createGain();
   o.connect(g);g.connect(actx.destination);o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,st);
-  g.gain.exponentialRampToValueAtTime(.3,st+.02);g.gain.exponentialRampToValueAtTime(.0001,st+.34);o.start(st);o.stop(st+.36);});}catch(e){}
-  Mov.vibra("descanso");}
-function prime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}}
+  g.gain.exponentialRampToValueAtTime(vol,st+.02);g.gain.exponentialRampToValueAtTime(.0001,st+dura);o.start(st);o.stop(st+dura+.02);});}catch(e){}}
+function beep(v){tono([[880,0,.34,.3],[1175,.42,.34,.3]]);Mov.vibra(v||"descanso");}
+/* cambio de lado: una sola nota, larga y grave, que no se confunde con el final */
+function tonoLado(){tono([[523,0,.6,.3]]);Mov.vibra("lado");}
+/* 3, 2, 1 antes de acabar una cuenta. El paso es de 250 ms, asi que ticR guarda
+   el ultimo segundo que sono y cada cuenta lo repone. Un tic tarde engana mas
+   que uno que falta: si el telefono durmio la pagina o el audio esta parado,
+   ese segundo se pierde (el audio se despierta para el siguiente) */
+const TARDE_MS=400;let ticR=4;
+function cuenta321(ms){const r=Math.ceil(ms/1000);if(r<1||r>=ticR)return;ticR=r;
+  if(r*1000-ms>TARDE_MS||sonido()!=="todo")return;
+  prime();if(actx&&actx.state==="running")tono([[660,0,.09,.2]]);}
 let tickFn=null,tEnds=0,restEnds=0;
 /* tambien la confirmacion de 300 ms de logSet: salir, retroceder o saltar
    en esa ventana la cancela, como si se saliera durante el descanso */
@@ -2732,9 +2864,22 @@ let verTodas=false;   /* Inicio las enseña todas; no se guarda */
 function cambiaVerTodas(){verTodas=!verTodas;renderHome();
   const b=document.querySelector("#routines .vertodas");if(b)b.focus({preventScroll:true});}
 
+/* lo que solo es de esta pantalla, y no de la persona: ni va en la copia de
+   seguridad ni entra con ella */
+const esDePantalla=k=>k.indexOf("rp_ui_")===0;
+/* HU-77: la racha que sube se nota al volver a Inicio, una vez y como mucho una
+   al dia; la que baja cambia y ya. rp_ui_racha={v: la ultima vista, d: el dia del
+   ultimo gesto}. Sin ella (la primera vez, o una copia recien restaurada) se
+   apunta sin gesto; y si no se puede apuntar, tampoco, que saldria cada vez.
+   aInicio: del final se vuelve pintando Inicio dos veces seguidas, y la segunda
+   no corta el gesto */
+function gestoRacha(n){if(aInicio||!$("home").classList.contains("active"))return;
+  const u=jget("rp_ui_racha",{});let sube=n>u.v&&u.d!==today();
+  if(u.v!==n&&!jset("rp_ui_racha",{v:n,d:sube?today():u.d||""}))sube=false;
+  document.querySelector(".streak").classList.toggle("sube",sube);}
 function renderHome(){
   const w=weekStats();
-  $("stCount").textContent=w.racha;
+  $("stCount").textContent=w.racha;gestoRacha(w.racha);
   $("stCountL").textContent=plural(w.racha,"semana cumplida","semanas cumplidas");
   /* el anillo de la semana en curso: el gradiente de meta tira mas cuanto mas
      cerca esta el objetivo, y la semana viva nunca resta */
@@ -2823,11 +2968,11 @@ function cierraRecap(k){sordo();prefSet("weekRecap",k);$("recapCard").innerHTML=
    viaja en la copia y se cambia en Ajustes. Mirar y elegir no escribe nada:
    solo "Empezar". */
 let bvSel={};
-/* rp_schema lo pone el arranque y rp_weekgoal lo escribe Inicio al pintarse:
-   no son datos de nadie. Cualquier otra clave rp_* (aunque este rota) es un
+/* rp_schema lo pone el arranque, y rp_weekgoal y rp_ui_racha los escribe Inicio al
+   pintarse: no son datos de nadie. Cualquier otra clave rp_* (aunque este rota) es un
    telefono con datos, que no ve la pantalla y se queda con lo que tenia (sin
    goal sigue en "masa", como hasta v36). */
-function primeraVez(){try{return !Object.keys(localStorage).some(k=>k.indexOf("rp_")===0&&k!=="rp_schema"&&k!=="rp_weekgoal");}
+function primeraVez(){try{return !Object.keys(localStorage).some(k=>k.indexOf("rp_")===0&&k!=="rp_schema"&&k!=="rp_weekgoal"&&!esDePantalla(k));}
   catch(e){return false;}}
 /* inert: con la pantalla puesta, el teclado y el lector no se van a lo que
    tapa */
@@ -2948,7 +3093,9 @@ function toggleExtra(k,id){const all=loadExtras(),a=(all[k]||[]).slice(),i=a.ind
     /* el cambio de un agregado se va con el; el de un ejercicio de la rutina, no */
     if(!esDeRutina(k,id)){if(swapOf(k,id))setSwap(k,id,null);
       const s=sesionDe(k),h=campoSess(s,"swapHoy");if(h[id]){delete h[id];jset("rp_session",s);}}}
-  all[k]=a;jset("rp_extras",all);openRoutine(k,true);}
+  all[k]=a;jset("rp_extras",all);
+  /* HU-73: sube deslizandose y la lista no se va arriba */
+  Mov.flip($("routine"),()=>{const y=scrollY;openRoutine(k,true);scrollTo(0,y);});}
 /* ---- agregar ejercicios: del catalogo o creados por ti (v34) ----
    Los propios viven en rp_custom con id "u_...". Al arrancar se funden en EX,
    ZONAS y MUSC, asi que todo lo que ya indexa por id --dosis, series
@@ -3234,7 +3381,7 @@ function ultimaVezTxt(k,id){const r=ultimaDe(k,id),b=r&&bestSet(r.sets);if(b)ret
    («Cambiar por …», HU-20) se abre ya en ese */
 /* en el guiado, al cerrar la hoja puede haber otro ejercicio: que el navegador no
    devuelva el desplazamiento del anterior, que lo dejaria por la mitad */
-function histCambio(){if(inGuided())try{history.scrollRestoration="manual";}catch(e){}pushHist({ov:"swap"});}
+function histCambio(){if(inGuided())restaura("manual");pushHist({ov:"swap"});}
 function openSwap(k,origin,alt){histCambio();pintaCambio(k,origin);if(alt)pideCambio(k,origin,alt);abreHoja("swapov");}
 function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delPrograma(k,o)||!!(enHueco(k,o)||{}).por;
   $("swapTitle").textContent="Cambiar ejercicio";
@@ -3413,10 +3560,11 @@ function accionesEj(s){const k=curRoutine;
 /* La pantalla de rutina se arma en tres piezas para poder rehacer cada una
    por separado: cabecera, lista de ejercicios y barra de accion. */
 /* anillo de avance: el mismo motivo geometrico del temporizador */
-function ringSVG(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r,off=C*(1-Math.max(0,Math.min(1,pct)));
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset var(--dur-ring) var(--ease-std)"/></svg>`;}
-function routineProgressHTML(k){const l=effList(k),n=hechosVista(k).length;
-  return ringSVG(l.length?n/l.length:0,46)+`<b>${n}/${l.length}</b>`;}
+function ringGeo(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r;return {r:r,C:C,off:C*(1-Math.max(0,Math.min(1,pct)))};}
+function ringSVG(pct,size,w){const {r,C,off}=ringGeo(pct,size,w);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" class="arc" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>`;}
+function routineAvance(k){const N=effList(k).length,n=hechosVista(k).length;return {p:N?n/N:0,t:n+"/"+N};}
+function routineProgressHTML(k){const a=routineAvance(k);return ringSVG(a.p,46)+`<b>${a.t}</b>`;}
 function routineHead(k,r){
   return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><div class="ttl">${esc(r.name)}</div><div id="routProg" class="rring" aria-live="polite" aria-label="Avance de la rutina">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min</div>
@@ -3537,23 +3685,43 @@ function markCheck(rk,id,val,hora){if(val!==false){const s=ensureSess(rk,"check"
 function toggleCheck(id,i){const cur=isChecked(curRoutine,id);
   if(!cur){const o=sessConflict(curRoutine);if(o){openConflict(o,{id:id,i:i});return;}}
   marcarFila(id,i,!cur);}
-function marcarFila(id,i,val){markCheck(curRoutine,id,val);
-  const el=$("ex_"+i);if(el){el.classList.toggle("checked",val);const ck=el.querySelector(".exck");
-    if(ck)ck.setAttribute("aria-checked",val?"true":"false");}
-  if(val&&el){el.classList.add("justdone");setTimeout(()=>el.classList.remove("justdone"),650);}
-  updateNextEx();updateRoutineCTA();zonasQueCaben();}
+/* HU-73: la lista se recoloca deslizandose y la siguiente queda a la vista, si
+   marcar cambio cual es: con uno hecho fuera de orden la lista no se va a otra
+   parte. hoja: la lista esta debajo de una, que la tapa, y al cerrarla el
+   navegador la devuelve a su sitio; no se desliza, y se mueve despues */
+function marcarFila(id,i,val,hoja){markCheck(curRoutine,id,val);
+  const pinta=()=>{
+    const el=$("ex_"+i);if(el){el.classList.toggle("checked",val);const ck=el.querySelector(".exck");
+      if(ck)ck.setAttribute("aria-checked",val?"true":"false");
+      el.classList.toggle("justdone",val&&!Mov.quieto);}
+    const otra=updateNextEx(val);updateRoutineCTA();zonasQueCaben();
+    if(!val||!otra)return;
+    if(hoja)addEventListener("popstate",()=>Mov.tras(()=>siguienteALaVista()),{once:true});
+    else siguienteALaVista();};
+  if(hoja)pinta();else Mov.flip($("routine"),pinta);}
+/* lo justo para verla entera por encima del boton fijo, que mide segun la letra */
+function siguienteALaVista(seco){const e=document.querySelector("#routine .ex.next"),c=$("routCta");if(!e||!c)return;
+  const alto=c.offsetHeight,q=e.getBoundingClientRect();if(q.top>=0&&q.bottom<=innerHeight-alto)return;
+  $("routine").style.setProperty("--pie",alto+"px");aLaVista(e,seco);}
+/* el destello y el filo se quitan al acabar, no con un reloj aparte */
+$("routine").addEventListener("animationend",e=>{const c={flash:"justdone",filo:"filo"}[e.animationName];if(c)e.target.classList.remove(c);});
 function routineProgressText(k){const l=effList(k),n=hechosHoy(k).length;
   return `${n} de ${l.length} ${plural(n,"hecho","hechos")} hoy`;}
-function updateRoutineProgress(){const el=$("routProg");if(el)el.innerHTML=routineProgressHTML(curRoutine);}
+/* HU-72: el anillo ya pintado gira hasta su nuevo punto. Pintarlo de nuevo le
+   quitaba el de partida, y saltaba */
+function updateRoutineProgress(){const el=$("routProg");if(!el)return;const a=routineAvance(curRoutine);
+  el.querySelector(".arc").style.strokeDashoffset=ringGeo(a.p,46).off.toFixed(1);el.querySelector("b").textContent=a.t;}
 /* el resalte del siguiente ejercicio se recalcula sobre el orden que se ve,
    no sobre el orden de los datos: los bloques reordenan la lista. HU-62: la
    figura grande y animada se va con el resalte; solo se repintan las dos
-   filas que cambian, no la lista */
-function updateNextEx(){if(!curRoutine)return;const id=siguienteEj(curRoutine);
+   filas que cambian, no la lista. Devuelve si la siguiente es otra; con realce,
+   su filo se nota un momento (HU-73) */
+function updateNextEx(realce){if(!curRoutine)return false;const id=siguienteEj(curRoutine);let otra=false;
   [...document.querySelectorAll("#routine .exgroup .ex:not(.off)")].forEach(e=>{
     const es=e.dataset.ex===id,d=e.querySelector(".diag");
     if(e.classList.contains("next")===es&&(!d||d.classList.contains("big")===es))return;
-    e.classList.toggle("next",es);if(d){d.classList.toggle("big",es);d.innerHTML=figuraFila(e.dataset.ex,es);}});}
+    if(es)otra=true;e.classList.toggle("filo",es&&!!realce&&!Mov.quieto);
+    e.classList.toggle("next",es);if(d){d.classList.toggle("big",es);d.innerHTML=figuraFila(e.dataset.ex,es);}});return otra;}
 /* ---- HU-62: que es "hecho" y por donde sigue "Continuar" ----
    Hecho hoy = con visto o con alguna serie en la sesion. El anillo, el boton
    y la fila siguiente cuentan con esta misma regla. */
@@ -4367,16 +4535,17 @@ $("guided").addEventListener("contextmenu",e=>{if(e.target.closest(".sq"))e.prev
 document.addEventListener("visibilitychange",paraRep);
 /* Doble toque (v36): un segundo toque durante la confirmacion volvia a entrar
    aqui y metia otra serie y otro afterAction. Una serie por paso pintado
-   (renderStep abre el candado) y nunca dos a menos de SERIE_MS: con reducir
-   movimiento no hay confirmacion y, sin descanso detras, el ejercicio
-   siguiente se pinta en el acto bajo el mismo dedo. Reloj monotono: con
-   Date.now(), atrasar la hora del telefono dejaria el boton muerto. */
+   (renderStep abre el candado) y nunca dos a menos de SERIE_MS. Reloj
+   monotono: con Date.now(), atrasar la hora del telefono dejaria el boton
+   muerto.
+   El segundo toque no adelanta el paso (HU-71): ganaria como mucho 240 ms y
+   pintaria la pantalla nueva debajo de un dedo que todavia esta tocando */
 const SERIE_MS=300,DOBLE_MS=700,QUIETO_MS=530;let serieAbierta=true,serieT=-Infinity,serieTO=null,pintadoT=-Infinity;
-/* y no solo "Registrar serie": sin confirmacion, el segundo toque caia en lo
-   que se pinta debajo (Saltar descanso, Molestia, Nota fija), que marcaba
-   dolor o saltaba el descanso. Tras pintar en el acto (pintadoT), ningun
+/* y no solo "Registrar serie": donde se pinta en el acto (bajoElDedo), el
+   segundo toque caia en lo que sale debajo (Saltar descanso, Molestia, Nota
+   fija), que marcaba dolor o saltaba el descanso. Desde pintadoT, ningun
    control de #guided recibe toques durante SERIE_MS. En captura, antes del
-   onclick de cada control; con la confirmacion no hace falta: el boton
+   onclick de cada control; tras "Registrar serie" no hace falta: el boton
    esta deshabilitado y la pantalla nueva llega despues */
 /* HU-25: el boton de la accion esta siempre en el mismo punto (.gpie), asi que
    el segundo toque de uno doble cae en el de la pantalla siguiente: saltaba el
@@ -4402,17 +4571,31 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
      y conserva su hora: es la misma serie */
   if(c){const rec={w:s.load===true?curW:0,reps:curReps,t:sessionLog[s.id][c.i].t};if(rir!=null)rec.rir=rir;ponSerie(s.id,c.i,rec,true);}
   else apuntaSerie(s.id,s.load===true?curW:0,curReps,rir,stepi);
+  entraSerie(s,c?c.i:(sessionLog[s.id]||[]).length-1);
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
      que habia pasado algo era una vibracion corta, que con el movil apoyado
      en el banco no se nota. El boton se convierte en visto y solo entonces
      entra el descanso: 300 ms de confirmacion antes de cambiar de pantalla.
      Mientras confirma no acepta otro toque: deshabilitado y, por CSS, sin
-     pointer-events. */
+     pointer-events. Con menos movimiento tambien se confirma (HU-71): lo que
+     sobra es que el boton encoja, no saber que quedo guardada. */
   const b=document.querySelector("#guided .gbtn.go");
-  if(b&&!Mov.quieto){
-    b.classList.add("done");b.disabled=true;b.innerHTML=ic("check","sm")+" Serie registrada";
-    serieTO=setTimeout(()=>{serieTO=null;afterAction();},SERIE_MS);
-  }else{pintadoT=serieT;afterAction();}}
+  if(b){b.classList.add("done");b.disabled=true;b.innerHTML=ic("check","sm")+" Serie registrada";}
+  serieTO=setTimeout(()=>{serieTO=null;afterAction();},SERIE_MS);}
+/* HU-71: la serie sale en su sitio ya en la confirmacion, no al volver del
+   descanso: la que se corrige, donde estaba. Pasada la medianoche puede no
+   estar: se fue con la sesion de ayer */
+function entraSerie(s,i){const x=(sessionLog[s.id]||[])[i],caja=document.querySelector("#guided .sets");if(!x||!caja)return;
+  const h=lineaSerie(s,x,i,prsHoy(),true),ya=$("sl_"+s.id+"_"+i);
+  if(ya)ya.outerHTML=h;else caja.insertAdjacentHTML("beforeend",h);}
+/* la linea de una serie de hoy en el guiado. El record se ve en su propia
+   serie, por su numero (i): dos series iguales que baten la marca solo cuentan
+   la primera. Solo de la sesion de hoy de esta rutina, la misma en la que
+   apunta markPR (prsHoy). nueva: la que se acaba de registrar */
+function prsHoy(){const sv=sessActive(curRoutine)?loadSess():null;return (sv&&sv.pr)||[];}
+function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),
+    valor=esc(fmtSet(x,s.id)).replace(" c/u",' <small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
+  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}
 /* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
    dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
    del guiado, o null fuera de el */
@@ -4596,7 +4779,7 @@ function volumeByDate(){const logs=loadLogs(),m={};
 /* ===== copia de seguridad (exportar / importar) ===== */
 /* Por prefijo, igual que importar y borrar: una lista fija dejaba fuera
    cualquier clave nueva sin avisar, y lo primero es no perder datos nunca. */
-function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0);
+function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0&&!esDePantalla(k));
   const data={_app:"rutina-postura",_v:VERSION,_date:new Date().toISOString(),store:{}};
   keys.forEach(k=>{const v=localStorage.getItem(k);if(v!=null)data.store[k]=v;});
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),name="mi-rutina-"+today()+".json";
@@ -4635,7 +4818,7 @@ function importData(input){const f=input&&input.files&&input.files[0];if(!f)retu
   input.value="";
   r.onload=()=>{try{const d=JSON.parse(r.result);const store=(d&&d.store)?d.store:d;
     if(!store||typeof store!=="object")throw 0;
-    const ks=Object.keys(store).filter(k=>k.indexOf("rp_")===0);if(!ks.length)throw 0;
+    const ks=Object.keys(store).filter(k=>k.indexOf("rp_")===0&&!esDePantalla(k));if(!ks.length)throw 0;
     /* cada valor tiene que ser texto JSON valido: un objeto crudo se guardaba
        como "[object Object]" y esa clave quedaba en blanco. Y con la forma
        de siempre (v36): un rp_history que fuera un objeto entraba y la app ya
@@ -4745,10 +4928,10 @@ function confirmFinish(){const k=curRoutine,o=cierraSesion(k,"sheet",!!finRescue
     /* desde Inicio no hay rutina debajo: con la hoja cerrada, el siguiente atras
        saldria de la app con el final a la vista. La entrada de la hoja pasa a
        ser la del final, y de el se vuelve a Inicio */
-    if(enInicio()){$("finov").classList.remove("show");try{history.replaceState({v:"routine",k:k},"");}catch(e){}}
+    if(enInicio()){cierraHoja("finov");try{history.replaceState({v:"routine",k:k},"");}catch(e){}}
     else cierraHojaFin();
     doneScreen(o,k);show("guided");return;}
-  $("finov").classList.remove("show");history.back();}
+  cierraHoja("finov");history.back();}
 function discardSession(){
   /* la sesion se lee ANTES de borrarla: si no, un rescate de ayer limpiaba los vistos de hoy */
   const k=curRoutine,s=loadSess();
@@ -4758,7 +4941,7 @@ function discardSession(){
   if(s&&s.key===k){quitaHolds(s);clearSess();}
   const all=loadChecks(),t=s&&s.key===k?s.date:today();
   if(all[t]&&all[t][k]){delete all[t][k];jset("rp_checks",all);}
-  finRescue=null;$("finov").classList.remove("show");history.back();
+  finRescue=null;cierraHoja("finov");history.back();
   if($("routine").classList.contains("active"))openRoutine(k,true);else if(enInicio())renderHome();}
 function resumeSessionCheck(){try{const s=loadSess();if(!s||s.date===today())return;
   if(!sessStats(s.key,s.date).exDone){clearSess();return;}
@@ -4792,16 +4975,27 @@ function buildSteps(k){const out=[],list=filasDe(k),total=list.length;
 /* HU-63: con otra rutina a medias, tocar una fila, su play o Empezar pregunta
    antes en la hoja de conflicto */
 function startRoutine(from){if(!buildSteps(curRoutine).length){toast("Esta rutina no tiene ejercicios: agrega uno para empezar.");return;}
+  idaGuiado={k:curRoutine,y:scrollY,sig:siguienteEj(curRoutine)};restaura("manual");
   const o=sessConflict(curRoutine);
   if(o){openConflict(o,{from:from||null});return;}
   pushHist({v:"guided",k:curRoutine});enterGuided(from);}
+/* HU-73: al volver del guiado la lista queda donde estaba o, si la siguiente ya
+   es otra, con ella a la vista. La coloca la app y no el navegador: el suyo
+   llega despues de pintar, y serian dos desplazamientos seguidos */
+let idaGuiado=null;
+function restaura(m){try{history.scrollRestoration=m;}catch(e){}}
+function vuelveALista(){if(history.scrollRestoration!=="manual"||!$("routine").classList.contains("active"))return;
+  const v=idaGuiado,de=v&&v.k===curRoutine;idaGuiado=null;if(de)scrollTo(0,v.y);
+  if(!de||siguienteEj(curRoutine)!==v.sig)siguienteALaVista(true);
+  /* lo demas de la rutina si se deja al navegador (elegir otro, agregar) */
+  Mov.tras(()=>restaura("auto"));}
 /* entrar no crea sesion: nace con lo primero que se registra. Solo une la de
    hoy de esta rutina con la memoria. Una de otro dia no se puede continuar:
    se guarda con su fecha al entrar, como antes de HU-63 */
 function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())closeSess();
   const s=sessActive(curRoutine)?loadSess():null;
   joinSessionLog(curRoutine,s);
-  curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;steps=buildSteps(curRoutine);stepi=0;
+  curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;steps=buildSteps(curRoutine);stepi=0;progPrevio=null;
   /* lo cambiado hoy con solo el visto no tiene series que corregir */
   if(from&&!steps.some(x=>x.id===from))from=null;
   if(from){const i=steps.findIndex(x=>x.id===from);
@@ -4839,9 +5033,9 @@ function openConflict(o,act){const k=curRoutine,st=sessStats(o),a=esc(ROUTINES[o
   abreHoja("planov");}
 /* vuelve a la que estaba a medias tal como estaba */
 function conflictBack(){const c=conflicto;conflicto=null;if(!c)return;
-  $("planov").classList.remove("show");
+  cierraHoja("planov");
   try{history.replaceState({v:"routine",k:c.o},"");}catch(e){}
-  openRoutine(c.o,true);}
+  restaura("auto");openRoutine(c.o,true);}
 /* el unico sitio que cierra una sesion a medias de hoy para empezar otra.
    Si no cupo, avisa y las dos quedan como estaban; se sigue a la nueva solo
    en memoria (como antes), salvo que la anterior tenga series que solo viven
@@ -4852,8 +5046,8 @@ function conflictSave(){const c=conflicto;if(!c)return;
      esperar, y marcarlo taparia el aviso de que la otra no se guardo */
   if(res&&res.lleno){avisoAbierta(c.o);if(c.act.id!=null||soloEnMemoria(c.o))return;}
   conflicto=null;curRoutine=c.k;
-  if(c.act.id!=null){marcarFila(c.act.id,c.act.i,true);closePlan();return;}
-  $("planov").classList.remove("show");
+  if(c.act.id!=null){marcarFila(c.act.id,c.act.i,true,true);closePlan();return;}
+  cierraHoja("planov");
   try{history.replaceState({v:"guided",k:c.k},"");}catch(e){}
   enterGuided(c.act.from);}
 /* salir ya no destruye nada: la sesion vive en localStorage y se cierra
@@ -4963,7 +5157,7 @@ function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
   const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(shortName(id))}</span><span class="v">${metaOf(EX[id],doseHoy(k,id))}</span></div>`).join("");
   /* con su Salir: sin barra, solo el atras del sistema salia sin elegir, y
      una app instalada en iOS no lo tiene */
-  $("guided").innerHTML=`<div class="gtop"><div class="pbar"><i style="--p:1"></i></div><button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
+  $("guided").innerHTML=`<div class="gtop">${barraGuiado(100)}<button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
     <h2 tabindex="-1">${p.length===1?"Te falta 1 ejercicio":"Te faltan "+p.length+" ejercicios"}</h2>
     <p class="mut">Llegaste al final sin hacer ${plural(p.length,"este","estos")}. Si terminas así, se guarda lo que hiciste.</p>
     <div class="finlist">${filas}</div>
@@ -5078,10 +5272,17 @@ function reanclar(prev){const w=curW,r=curReps;
   if(ahora&&ahora.id===prev.id){
     if(w!=null){curW=w;pintaW();}
     if(r!=null){curReps=r;const lr=$("lr");if(lr)lr.textContent=curReps;}}}
+/* HU-72: la barra se pinta donde estaba y avanza hasta el paso de ahora, ya
+   en pantalla y sin que nadie la espere; lo que lee un lector es lo de ahora
+   desde el principio. Al entrar en el guiado (progPrevio null) no hay antes */
+let progPrevio=null;
+function barraGuiado(prog){const de=progPrevio==null||Mov.quieto?prog:progPrevio;progPrevio=prog;
+  if(de!==prog)Mov.tras(()=>{const i=document.querySelector("#guided .pbar>i");if(i)i.style.setProperty("--p",prog/100);});
+  return `<div class="pbar" role="progressbar" aria-label="Avance de la sesión" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog}"><i style="--p:${de/100}"></i></div>`;}
 function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi/steps.length*100);
   const conFicha=(opt.info!==false);
   return `<div class="gtop"><div class="icbtn" onclick="guidedBack()" role="button" tabindex="0" aria-label="Paso anterior">${ic("left")}</div>
-    <div class="pbar"><i style="--p:${prog/100}"></i></div>
+    ${barraGuiado(prog)}
     <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button><button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
     ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu sesión se guarda sola · la flecha vuelve un paso</div>`:""}
     <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><div class="exname">${esc(s.name)}</div>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
@@ -5135,16 +5336,9 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
          ultima vez» es la de esta: si no son la misma, se dice cual manda */
       const de=(ds.length||!ll)?null:lastLog(s.id),otra=(de&&de.k!==ll.k)
         ?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"";
-      const valor=x=>esc(fmtSet(x,s.id)).replace(" c/u",' <small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
       const lastTxt=ll?('La última vez: '+ll.sets.map((x,i)=>i===s.setNo-1?'<b>'+esc(fmtSet(x,s.id))+'</b>':esc(fmtSet(x,s.id))).join(', '))
                      :(cargado?'Primera vez — registra tu peso':'Primera vez — registra tus repeticiones');
-      /* el record se ve en su propia serie, por su numero (i): dos series
-         iguales que baten la marca solo cuentan la primera. Solo de la
-         sesion de hoy de esta rutina, la misma en la que apunta markPR */
-      const sv=sessActive(curRoutine)?loadSess():null,prs=(sv&&sv.pr)||[];
-      const prDe=i=>prs.find(p=>p.id===s.id&&p.i===i);
-      const setsTxt=ds.map((x,i)=>{const pr=prDe(i);
-        return `<div class="setline${pr?" pr":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Editar serie ${i+1}">${valor(x)}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}).join("");
+      const prs=prsHoy(),setsTxt=ds.map((x,i)=>lineaSerie(s,x,i,prs)).join("");
       const manc=cargado&&porMancuerna(s.id);
       const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="Escribir el peso exacto" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div>${incChipHTML(s.id)}</div>`:'';
       const repsStep=`<div class="stepper"${cargado?'':' style="max-width:220px;margin:0 auto"'}><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="Escribir las repeticiones" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
@@ -5156,7 +5350,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       ${ll?'':linea}
       ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}${otra?"."+otra:""}</div>`:''}${techoHTML(s.id,sg.target)}
       ${ds.length?'':warmupHTML(s.id,curW)}
-      ${setsTxt?`<div class="sets">${setsTxt}</div>`:''}
+      <div class="sets">${setsTxt}</div>
       ${ll?linea:''}`;
       pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
       <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>`;
@@ -5165,9 +5359,9 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
   }
   else{const C=(2*Math.PI*90).toFixed(1);
     inner=`<div class="ring"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
-      <circle cx="100" cy="100" r="90" stroke="#22303c" stroke-width="13" fill="none"/>
-      <circle id="arc" cx="100" cy="100" r="90" stroke="#34d399" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
-      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span>${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
+      <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
+      <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
+      <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
   $("guided").innerHTML=frame(inner,{pie:pie});}
 
@@ -5191,12 +5385,13 @@ function scheduleRestNotif(ms){if(!restNotifyOn())return;
   try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>{
     if(typeof Notification!=="undefined"&&"showTrigger" in Notification.prototype&&typeof TimestampTrigger!=="undefined"){
       reg.showNotification("Descanso terminado",{body:"Vuelve a la serie.",icon:"icon-192-v25.png",
-        badge:"icon-192-v25.png",tag:"rp-rest",showTrigger:new TimestampTrigger(Date.now()+ms)});}}).catch(()=>{});}catch(e){}}
+        badge:"icon-192-v25.png",tag:"rp-rest",silent:sonido()==="nada",showTrigger:new TimestampTrigger(Date.now()+ms)});}}).catch(()=>{});}catch(e){}}
 function clearRestNotif(){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>
     reg.getNotifications({tag:"rp-rest",includeTriggered:true}).then(ns=>ns.forEach(n=>n.close())).catch(()=>{})).catch(()=>{});}catch(e){}}
 function restDone(){clearRestNotif();
   if(document.hidden&&restNotifyOn()&&remPermitido())
-    showNotif("Descanso terminado","Vuelve a la serie.",{tag:"rp-rest",renotify:true,vibrate:[220,90,220]});}
+    /* con «Nada», el aviso sale callado: silent no admite vibrate */
+    showNotif("Descanso terminado","Vuelve a la serie.",Object.assign({tag:"rp-rest",renotify:true},sonido()==="nada"?{silent:true}:{vibrate:[220,90,220]}));}
 /* ==== fin [S4] ============================================================ */
 
 let gVidOn=false;
@@ -5206,18 +5401,27 @@ function toggleGVid(){const b=$("gvid");if(!b)return;gVidOn=!gVidOn;if(gVidOn){$
    cambie a mitad de cuenta cuando baja de 120. */
 function fmtDur(sec,total){return (total!=null?total:sec)>=120
   ? Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0") : String(sec);}
-function startTimer(){ensureSess(curRoutine,"guided");
-  const s=steps[stepi],C=2*Math.PI*90,btn=$("startT");
+/* lado: viene del otro lado del mismo sosten, y el anillo lo dice los primeros
+   LADO_S segundos (HU-31) */
+const LADO_S=5;
+function startTimer(lado){ensureSess(curRoutine,"guided");
+  const s=steps[stepi],C=2*Math.PI*90,btn=$("startT"),tu=$("tu"),unidad=tu?tu.textContent:"";ticR=4;
   /* con la cuenta en marcha no hay nada que tocar: se va la barra entera. En un
      sosten queda «Paré antes» (HU-41), en el sitio de «Iniciar» y con su guarda */
   if(btn&&esHold(s.id))btn.parentNode.innerHTML=`<button class="gbtn sec" id="pareT" onclick="bajoElDedo();pareAntes()">Paré antes</button>`;
   else if(btn)btn.style.display=btn.parentNode.style.display="none";
   tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
-  const upd=()=>{const r=Math.max(0,Math.ceil((tEnds-Date.now())/1000)),tv=$("tv");
+  const upd=()=>{const ms=tEnds-Date.now(),r=Math.max(0,Math.ceil(ms/1000)),tv=$("tv");
     if(tv)tv.textContent=fmtDur(r,s.seconds);
-    if(arc)arc.style.strokeDashoffset=(C*(1-r/s.seconds)).toFixed(1);
-    if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();barraSorda(QUIETO_MS);guardaHold(true,s.seconds);afterAction();}};
+    if(tu&&lado){const di=r>s.seconds-LADO_S;tu.textContent=di?"Cambia de lado":unidad;tu.parentNode.classList.toggle("lado",di);}
+    cuenta321(ms);
+    /* con el tiempo exacto y no con el segundo que se lee: a saltos de un
+       segundo se paraba tres de cada cuatro pasos */
+    if(arc)arc.style.strokeDashoffset=(C*(1-Math.max(0,ms)/1000/s.seconds)).toFixed(1);
+    if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;if(otroLado(s,steps[stepi+1]))tonoLado();else beep();barraSorda(QUIETO_MS);guardaHold(true,s.seconds);afterAction();}};
   upd();if(tId)return;tickFn=upd;tId=setInterval(upd,250);}
+/* b es el lado derecho del sosten cuyo izquierdo es a */
+function otroLado(a,b){return !!(a&&b&&a.id===b.id&&a.side==="izq"&&b.side==="der");}
 /* ---- HU-41: los sostenes ----
    rp_holds {exId:[{date,sec,ok,side?}]}, aparte de rp_logs: sin repeticiones ni
    peso, alli contarian como serie, volumen o record. Se escribe al terminar cada
@@ -5284,7 +5488,7 @@ function nextStepLabel(){const n=steps[stepi+1];if(!n)return "Última serie";
   const mismo=n.id===steps[stepi].id;
   return (mismo?"Sigue: ":"Después: ")+n.label.replace(" · cada lado","")+
     (mismo?"":" · "+n.name);}
-function renderRest(sec,t){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
+function renderRest(sec,t){clearTimer();ticR=4;restR=sec;restEnds=Date.now()+sec*1000;
   /* mientras descansa, el paso guardado es la serie que viene: el aviso de fin
      de descanso (#retomar) abre ahi. Solo hay descanso con otra serie detras */
   touchSess(Math.min(stepi+1,steps.length-1),t);
@@ -5298,12 +5502,15 @@ function renderRest(sec,t){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
     ${holdRecien()}<div class="nextup">${esc(nextStepLabel())}</div>`,{info:false,rest:true,
     pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
   const arc=$("rarc"),CC=2*Math.PI*90;
-  const upd=()=>{restR=Math.max(0,Math.ceil((restEnds-Date.now())/1000));const el=$("rv");
+  const upd=()=>{const ms=restEnds-Date.now();restR=Math.max(0,Math.ceil(ms/1000));const el=$("rv");
     if(el)el.textContent=fmtDur(restR,sec);
     /* se vacia, no se llena: lo que queda es lo que importa */
-    if(arc)arc.style.strokeDashoffset=(CC*(1-restR/Math.max(1,sec))).toFixed(1);
+    if(arc)arc.style.strokeDashoffset=(CC*(1-Math.max(0,restEnds-Date.now())/1000/Math.max(1,sec))).toFixed(1);
     const rg=document.querySelector(".ring.rest");
-    if(rg)rg.classList.toggle("last",restR<=5&&restR>0);
+    if(rg){rg.classList.toggle("last",restR<=5&&restR>0);
+      /* el ultimo paso antes de cero: van cada 250 ms, con margen por si uno llega antes */
+      rg.classList.toggle("end",ms>0&&ms<=300);}
+    cuenta321(ms);
     if(restR<=0){clearTimer();beep();restDone();barraSorda(QUIETO_MS);advance();}};
   tickFn=upd;tId=setInterval(upd,250);}
 function skipRest(){clearTimer();clearRestNotif();advance();}
@@ -5320,7 +5527,7 @@ function advance(t){clearTimer();const prev=steps[stepi];stepi++;
   if(stepi>=steps.length){alFinal();return;}renderStep();
   /* HU-66: en un sosten de un lado, el derecho arranca solo al terminar el
      izquierdo: un toque menos por serie */
-  const n=steps[stepi];if(prev&&n.id===prev.id&&n.side==="der"&&prev.side==="izq")startTimer();}
+  if(otroLado(prev,steps[stepi]))startTimer(true);}
 /* ilustracion de la pantalla de fin: fuera de la rejilla de 24, se dibuja
    sola al entrar. Con una sesion a medias (f < 1) el anillo se queda en lo
    hecho: el avance se ve sin leer */
@@ -5360,20 +5567,22 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
   /* sin ninguna semana cumplida "Mejor racha: 0 semanas" no dice nada: solo
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];
-  const prHTML=prs.length?`<div class="doneprs"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
+  const prHTML=prs.length?`<div class="doneprs finin" style="--i:3"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
     +prs.map(p=>`<div class="r"><span>${esc(shortName(p.id))}${p.kind?`<small class="k">${esc(conComa(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
+  /* los sostenes (HU-41), a la vez que los records: van justo encima */
+  const ho=finHolds(res),hoHTML=ho?`<div class="finin" style="--i:3">${ho}</div>`:"";
   $("guided").innerHTML=`<div class="done">${doneHero(pend?sum.exDone/sum.exTotal:1)}
     <h2>${esc(nom)}</h2>
     <p class="mut">${pend?"Guardada · "+sum.exDone+" de "+sum.exTotal+" "+plural(sum.exTotal,"ejercicio","ejercicios")
       :"Completada"+(sum&&sum.dur?" en "+sum.dur+" min":"")}</p>
     ${sum?`<div class="donesum">
-      <div><b>${sum.exDone}</b><span>${plural(sum.exDone,"ejercicio","ejercicios")}</span></div>
-      <div><b>${sum.sets}</b><span>${plural(sum.sets,"serie","series")}</span></div>
-      <div>${terceraCifra(k,sum.vol,sum.dur)}</div></div>`:""}
-    ${finHolds(res)}${prHTML}
-    <div class="donest"><span class="wkring" aria-hidden="true">${ringSVG(w.goal?w.hechas/w.goal:0,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span></div>
+      <div class="finin" style="--i:0"><b>${sum.exDone}</b><span>${plural(sum.exDone,"ejercicio","ejercicios")}</span></div>
+      <div class="finin" style="--i:1"><b>${sum.sets}</b><span>${plural(sum.sets,"serie","series")}</span></div>
+      <div class="finin" style="--i:2">${terceraCifra(k,sum.vol,sum.dur)}</div></div>`:""}
+    ${hoHTML}${prHTML}
+    <div class="finin" style="--i:${prs.length||hoHTML?4:3}"><div class="donest"><span class="wkring" aria-hidden="true">${ringSVG(w.goal?w.hechas/w.goal:0,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span></div>
     ${w.semanaOK&&!ya?`<div class="doneok">${ic("flame","xs")} Semana cumplida · ${w.racha} ${plural(w.racha,"seguida","seguidas")}</div>`:""}
-    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p></div>`+pie;beep();}
+    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p></div></div>`+pie;beep("fin");}
 /* HU-41: los sostenes, aparte de las series, y el que se alarga */
 function finHolds(res){const h=res.holds||[],c=h.filter(x=>x.ok===true).length;
   return (h.length?`<p class="donesub">${h.length} ${plural(h.length,"sostén","sostenes")} · ${c} ${plural(c,"completo","completos")}</p>`:"")
@@ -5841,6 +6050,8 @@ function horaHabitual(){const hs=loadHist().map(x=>x.time).filter(t=>/^\d\d:\d\d
 function toggleKeepAwake(){const v=!keepAwakeOn();prefSet("keepAwake",v);
   const t=$("wakeTog");if(t)t.classList.toggle("on",v);
   if(v){if(inGuided())requestWake();}else releaseWake();}
+/* se oye y se siente lo que se acaba de elegir: es la forma de saber que suena */
+function setSonidoPref(v){prefSet("sound",v);renderSettings();if(v!=="nada")beep();}
 function toggleRestNotify(){const v=!restNotifyOn();
   if(!v){prefSet("restNotify",false);const t=$("restTog");if(t)t.classList.remove("on");return;}
   if(typeof Notification==="undefined"){toast("Este navegador no admite notificaciones.");return;}
@@ -5882,6 +6093,10 @@ function renderSettings(){
     <div class="field"><div class="switch"><div><div class="fl">Avisar al terminar el descanso</div>
       <div class="fh">Un aviso con vibración si en ese momento estás en otra app.</div></div>
       <div class="toggle ${restNotifyOn()?'on':''}" id="restTog" onclick="toggleRestNotify()" role="switch" tabindex="0" aria-checked="${restNotifyOn()?'true':'false'}" aria-label="Avisar al terminar el descanso"><i></i></div></div></div>
+    <div class="field" id="setSonido"><div class="fl">Sonido y vibración</div>
+      <div class="fh">${SONIDO[sonido()][1]}${navigator.vibrate?"":" Este teléfono no deja que la app vibre: con «Solo vibración» no notarás nada."}</div>
+      <div role="group" aria-label="Sonido y vibración" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        ${Object.keys(SONIDO).map(v=>`<button class="minibtn${sonido()===v?" on":""}" onclick="setSonidoPref('${v}')" aria-pressed="${sonido()===v}">${SONIDO[v][0]}</button>`).join("")}</div></div>
     ${iaAjustesHTML()}
     <div class="grouptitle">Recordatorios</div>
     <div class="field"><div class="switch"><div><div class="fl">Recordatorios de entreno</div>
@@ -6501,7 +6716,7 @@ function resumeGuided(k){curRoutine=k;const sess=loadSess();
   steps=buildSteps(k);if(!steps.length){openRoutine(k,true);return;}
   const sg=pasoGuardado(sess,steps);stepi=(sess&&sess.key===k&&sg>0&&sg<steps.length)?sg:0;
   {const j=primeraQueFalta(stepi,steps,sessionLog);if(j<steps.length)stepi=j;}
-  curW=null;curReps=null;corrige=null;llega=serieDe(stepi);trasCorregir=false;show("guided");renderStep();}
+  curW=null;curReps=null;corrige=null;llega=serieDe(stepi);trasCorregir=false;progPrevio=null;show("guided");renderStep();}
 /* tocar el aviso de fin de descanso con la app cerrada la abre con #retomar
    (sw.js, notificationclick). Con una sesion viva de hoy se vuelve al guiado
    en el paso guardado; sin ella, o de otro dia, se queda en Inicio. La pila
@@ -6510,16 +6725,16 @@ function resumeGuided(k){curRoutine=k;const sess=loadSess();
 function retomarDesdeAviso(){if(location.hash!=="#retomar")return false;
   try{history.replaceState({v:"home"},"",location.pathname+location.search);}catch(e){}
   const s=loadSess();if(!s||s.date!==today())return false;
-  pushHist({v:"routine",k:s.key});pushHist({v:"guided",k:s.key});
+  pushHist({v:"routine",k:s.key});restaura("manual");pushHist({v:"guided",k:s.key});
   resumeGuided(s.key);return true;}
 window.addEventListener("popstate",function(e){
   barraSorda(DOBLE_MS);   /* «Cerrar», al pie de una hoja, cae sobre el boton fijo del guiado */
-  if(aInicio){aInicio=false;try{history.replaceState({v:"home"},"");}catch(x){}renderState({v:"home"});return;}
-  var iv=$("iaov");if(iv&&iv.classList.contains("show")){iv.classList.remove("show");iaAlCerrar();return;}
-  var fv=$("finov");if(fv&&fv.classList.contains("show")){fv.classList.remove("show");finRescue=null;hojaCerrada(e.state);return;}
-  var pv=$("planov");if(pv&&pv.classList.contains("show")){pv.classList.remove("show");fichaCierra();hojaCerrada(e.state);return;}
-  var sv=$("swapov");if(sv&&sv.classList.contains("show")){sv.classList.remove("show");trasVolver();return;}
-  renderState(e.state);
+  if(aInicio){try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}return;}
+  var iv=$("iaov");if(iv&&iv.classList.contains("show")){cierraHoja("iaov");iaAlCerrar();return;}
+  var fv=$("finov");if(fv&&fv.classList.contains("show")){cierraHoja("finov");finRescue=null;hojaCerrada(e.state);return;}
+  var pv=$("planov");if(pv&&pv.classList.contains("show")){cierraHoja("planov");restaura("auto");fichaCierra();hojaCerrada(e.state);return;}
+  var sv=$("swapov");if(sv&&sv.classList.contains("show")){cierraHoja("swapov");trasVolver();return;}
+  renderState(e.state);vuelveALista();
   if(trasSalir){trasSalir=false;avisoGuardado();}trasVolver();});
 /* lo que espera a que la hoja de cambio o el guiado se hayan cerrado (HU-18) */
 function trasVolver(){const f=alVolver;alVolver=null;if(f)f();}

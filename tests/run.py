@@ -128,19 +128,21 @@ def levantar_servidor():
     return srv, srv.server_address[1]
 
 
-def correr_navegador(exe, url):
+def correr_navegador(exe, url, virtual=True):
     """Devuelve (resultados | None, detalle, agoto_el_tope). Perfil temporal
-    nuevo: sin service worker ni localStorage de corridas anteriores."""
+    nuevo: sin service worker ni localStorage de corridas anteriores.
+    virtual=False: con el reloj de verdad (ver correr_todo)."""
     perfil = tempfile.mkdtemp(prefix="mirutina-pruebas-")
     cmd = [exe, "--headless=new", "--disable-gpu", "--no-first-run",
            "--no-default-browser-check", "--disable-extensions", "--disable-sync",
            "--disable-background-networking", "--disable-component-update",
            "--mute-audio", "--window-size=420,900",
            "--user-data-dir=" + perfil,
-           "--virtual-time-budget=%d" % PRESUPUESTO_VIRTUAL_MS,
            "--dump-dom", url]
     if REDUCIDO in url:
         cmd.insert(1, "--force-prefers-reduced-motion")
+    if virtual:
+        cmd.insert(-2, "--virtual-time-budget=%d" % PRESUPUESTO_VIRTUAL_MS)
     if sys.platform.startswith("linux") and os.environ.get("CI"):
         # los contenedores de CI no traen el sandbox de Chrome; en un equipo propio no se quita
         cmd.insert(1, "--no-sandbox")
@@ -184,6 +186,24 @@ def correr_partes(exe, url, partes):
     if malas:
         return None, "; ".join(malas), any(agoto for r, _, agoto in sueltas if r is None)
     return juntar([r for r, _, _ in sueltas]), "", False
+
+
+def correr_todo(exe, url, partes):
+    """Las pruebas con el reloj virtual y, despues, las test.pintado en un
+    navegador con el de verdad: con el virtual Chrome puede no pintar un solo
+    fotograma (en GitHub, 28 s seguidos), y ninguna espera lo arregla."""
+    res, detalle, agoto = correr_partes(exe, con_param(url, "pintado=no"), partes)
+    if res is None:
+        return None, detalle, agoto
+    pintado, detalle, agoto = correr_navegador(exe, con_param(url, "pintado=solo"), virtual=False)
+    if pintado is None:
+        return None, "las de pintado: " + detalle, agoto
+    reloj = res["reloj_ms"]
+    todo = juntar([res, pintado])
+    todo["reloj_ms"] = reloj
+    if res.get("total") is not None:
+        todo["total"] = res["total"] + (pintado.get("total") or 0)
+    return todo, "", False
 
 
 def juntar(partes):
@@ -257,7 +277,7 @@ def pasada(candidatos, url, partes):
     o (None, None) si ninguno devuelve nada."""
     for exe in candidatos:
         faltantes.clear()
-        res, detalle, agoto = correr_partes(exe, url, partes)
+        res, detalle, agoto = correr_todo(exe, url, partes)
         if res is not None:
             return res, exe
         if agoto:
