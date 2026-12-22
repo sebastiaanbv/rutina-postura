@@ -756,7 +756,7 @@ músculo, en el Sprint 13 (HU-46); y fotos de progreso (HU-52).
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
-### En curso: v47 · coherencia
+### Cerrado en v47 · coherencia
 
 **Lo que decía este documento y lo que hacía la app** (HU-61). Los veinte hallazgos de la auditoría de
 coherencia, mirados otra vez en pantalla, en claro y en oscuro, a 320, 360 y 390 px.
@@ -794,7 +794,7 @@ coherencia, mirados otra vez en pantalla, en claro y en oscuro, a 320, 360 y 390
   - **Pruebas:** `pruebas_coherencia.js` lee las reglas del CSS y falla si el ámbar o el rojo salen en un
     sitio que no esté en su lista, si una variable no existe o si un radio va en px.
 
-### En curso: v47 · accesibilidad
+### Cerrado en v47 · accesibilidad
 
 HU-59. Los hallazgos eran de octubre; cada uno se volvió a mirar en el navegador o en el código. Las pruebas están en
 `tests/pruebas_accesibilidad.js`, y se vieron rojas antes de arreglar.
@@ -823,7 +823,7 @@ Decisiones:
     serie, y lo que deshace se puede volver a hacer a mano.
   - **«Guardado. Sigue cuando quieras» se queda en 2,6 s**: sale al salir del guiado y no pide nada.
 
-### En curso: deudas y seguridad
+### Cerrado en v47 · deudas y seguridad
 
 **Del equilibrio con ojos cerrados se vuelve** (HU-41). La app lo subía sola y no había forma de bajarlo: es el
 único sitio donde una propuesta que no encaja puede acabar en una caída.
@@ -908,7 +908,7 @@ haber quedado fuera, y el botón no hacía nada.
   - **«Aguantaste todo dos sesiones» sale si los sostenes guardados lo dicen**; con un tiempo puesto a mano o de
     antes no se dice nada.
 
-### En curso: v47 · robustez
+### Cerrado en v47 · robustez
 
 HU-60. Cada hallazgo se volvió a comprobar en el código de v46. Las pruebas están en
 `tests/pruebas_robustez.js` y `tests/pruebas_sw.js`, y se vieron rojas antes de arreglar.
@@ -955,6 +955,10 @@ Decisiones:
     Lo que solo se arregla (una fecha en número, un hueco en una lista) ni se aparta ni se avisa. Al restaurar una
     copia se limpia sin apartar: el original es el archivo.
   - **La sesión apartada no se reintenta sola.** Volvería a fallar igual; va en la copia, entera.
+
+Publicar v47: `VERSION` pasa a «v47 · más firme y accesible» y **`CACHE` sube a `mi-rutina-v35`**, porque cambia
+`sw.js`. Los datos de siempre no cambian de forma: una copia de v46 entra igual. Solo se añaden lo apartado
+(`rp_corrupto_<clave>`, `rp_session_huerfana`), `bajo` en las dosis y `juntas` en el historial.
 
 ### Cerrado en v46
 
