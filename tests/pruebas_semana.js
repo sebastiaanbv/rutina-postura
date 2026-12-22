@@ -105,6 +105,29 @@
         await alas(app,cierre,()=>expect([vis,app.w.sessStats(K).dur]).toEqual([vis,dur]));}
       app.reiniciarMemoria();app.sembrar({});app.w.renderHome();});
 
+    test("hecha en dos ratos, el parón de en medio no cuenta: con series, solo con vistos y con las dos cosas",async app=>{
+      const ids=app.w.effList(K),otros=ids.filter(x=>x!==PB);
+      /* cada rato: [hora, "s" serie o "v" visto]; la app hace lo mismo que al tocar */
+      const casos=[
+        [[["08:00","s"],["08:40","s"],["20:00","s"],["20:30","s"]],"20:31",71],
+        [[["08:00","v"],["08:30","v"],["20:00","v"],["20:20","v"]],"22:30",52],
+        [[["08:00","v"],["08:30","s"],["20:00","s"],["20:20","v"]],"22:30",52],
+        /* tres ratos */
+        [[["08:00","s"],["08:20","s"],["13:00","v"],["13:10","s"],["20:00","s"],["20:05","s"]],"20:05",35],
+        /* hora y media justa sigue siendo la misma sesion */
+        [[["08:00","s"],["09:30","s"],["10:00","s"]],"12:00",122],
+        /* marcar de noche lo que faltaba: manda la serie y no se descuenta nada */
+        [[["08:00","s"],["08:40","s"],["20:00","v"]],"20:10",42]];
+      for(const [pasos,fin,dur] of casos){app.reiniciarMemoria();app.sembrar({});let n=0;
+        for(const [h,q] of pasos)await alas(app,h,()=>{app.w.openRoutine(K);
+          if(q==="s")app.w.apuntaSerie(PB,30,8,null,null);else{const id=otros[n++];app.w.marcarFila(id,ids.indexOf(id),true);}});
+        await alas(app,fin,()=>{expect([fin,app.w.sessStats(K).dur]).toEqual([fin,dur]);app.w.finishSession(K,"check");});
+        expect(app.leer("rp_history")[0].dur).toBe(dur);}
+      /* una pausa rara de una copia no rompe ni alarga nada */
+      for(const pausas of ["x",[null],[[1]],[[a("19:00"),a("18:30")]],{},[["a","b"]]])
+        expect(await cierra(app,abierta(["18:20","19:05"],{pausas}),"21:30")).toBe(67);
+      app.reiniciarMemoria();app.sembrar({});app.w.renderHome();app.w.show("home");});
+
     test("con datos de v35: series sin hora, o la sesión del juego sinCerrar, y el historial de antes intacto",async app=>{
       /* sin t en ninguna serie, lastAt */
       const v35=abierta([null,null],{lastAt:a("18:30")});
