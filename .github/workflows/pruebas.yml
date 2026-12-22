@@ -1,18 +1,29 @@
 # Corre las pruebas automaticas de Mi Rutina (tests/run.py) en cada PR y en
-# cada push a desarrollo o main. Las mismas que se corren en local: Chrome sin
+# cada push a desarrollo, main y las ramas de trabajo (sprint/, hu/). Las mismas que se corren en local: Chrome sin
 # interfaz contra la app servida por http.server, sin dependencias que instalar.
 name: Pruebas
 
 on:
   pull_request:
   push:
-    branches: [desarrollo, main]
+    branches: [desarrollo, main, "sprint/**", "hu/**"]
 
 permissions:
   contents: read
 
 jobs:
+  # Las dos pasadas de run.py (HU-70), a la vez y cada una en su maquina: la
+  # segunda no alarga la espera. «pruebas» conserva su nombre de siempre
   pruebas:
+    name: ${{ matrix.nombre }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: pruebas
+            pasada: --solo-normal
+          - nombre: pruebas-menos-movimiento
+            pasada: --solo-reducido
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,4 +34,4 @@ jobs:
       - name: Pruebas del corredor
         run: python tests/pruebas_run.py
       - name: Pruebas automáticas
-        run: python tests/run.py --partes 4
+        run: python tests/run.py --partes 4 ${{ matrix.pasada }}

@@ -169,7 +169,9 @@
     texto(sel){const el=this.$(sel);return el?el.textContent.replace(/\s+/g," ").trim():"";},
     activa(){const v=this.$(".view.active");return v?v.id:null;},
     /* claves rp_* de este origen: el arnes y la app comparten localStorage */
-    claves(){return Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0).sort();},
+    /* sin las rp_ui_*, que son de la pantalla y no de la persona (HU-77): ni van
+       en la copia ni cuentan como datos */
+    claves(){return Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0&&k.indexOf("rp_ui_")!==0).sort();},
     foto(){const o={};this.claves().forEach(k=>{o[k]=localStorage.getItem(k);});return o;},
     leer(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return undefined;}},
     /* __crudo: {clave:"texto tal cual"} para sembrar valores que no son JSON */
@@ -183,6 +185,10 @@
        (DOBLE_MS, HU-25): para las pruebas que registran series seguidas y no
        tratan de toques repetidos. Las que si, esperan de verdad */
     calma(){this.ev("barraT=pintadoT=-Infinity");},
+    /* como si la animacion en curso (la hoja que sube) ya hubiera acabado: para
+       las pruebas que miden donde queda, en el mismo turno. Lo que no tiene
+       fin se deja como esta */
+    quieto(){this.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});},
     reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");},
     cargo(){const f=this.frame;return new Promise(r=>f.addEventListener("load",r,{once:true}));},
     /* extra: lo que se anade a la URL, p. ej. "#retomar" (con lo que sw.js
@@ -289,6 +295,9 @@
     res.terminado=true;res.duracion_ms=Math.round(performance.now()-t0);publicar();
     if(reten)reten.src="data:,";}
 
-  G.Pruebas={escenario:escenario,test:test,expect:expect,app:app,correr:correr,espera:espera,hasta:hasta,tiempoReal:tiempoReal,conReloj:conReloj,desfaseReloj:desfaseReloj};
+  /* la pasada con menos movimiento (run.py, HU-70): el navegador va con
+     --force-prefers-reduced-motion y la URL lo dice */
+  const reducido=new URLSearchParams(location.search).get("reducido")==="1";
+  G.Pruebas={reducido:reducido,escenario:escenario,test:test,expect:expect,app:app,correr:correr,espera:espera,hasta:hasta,tiempoReal:tiempoReal,conReloj:conReloj,desfaseReloj:desfaseReloj};
   G.escenario=escenario;G.test=test;G.expect=expect;
 })(window);
