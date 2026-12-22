@@ -239,6 +239,42 @@
       pon(45,{holdSec:45,nivel:1});await hazEq(app,todo);app.w.finish();expect(T()).toEqual([45,1]);
       /* lo guardado raro vuelve al primero */
       pon(20,{nivel:"length"});expect(T()).toEqual([20,0]);pon(20,{nivel:7});expect(T()).toEqual([20,0]);app.reiniciarMemoria();});
+    /* el riesgo de cerrar los ojos es caerse: volver tiene que estar a mano y durar */
+    const BAJA="Volver a ojos abiertos",PRUEBA="Probar con ojos cerrados",NIV=app=>[app.w.dose(Q,EQ).holdSec,app.w.dose(Q,EQ).nivel];
+    const cerrados=extra=>conHolds({[EQ]:eq(3,20)},{rp_doses:Object.assign({[Q]:{[EQ]:{holdSec:20,nivel:1,sets:2}}},extra||{})});
+    test("ojos cerrados: «Volver a ojos abiertos» deja 45 s en la misma serie, hoy y siempre; no sube solo después y Deshacer lo devuelve",async app=>{
+      const todo=[null,null,null,null];
+      await abre(app,cerrados({cuello_rostro:{[EQ]:{holdSec:35,nivel:1}},[A]:{[EQ]:{sets:3}}}),Q,EQ);
+      inicia(app);await acaba(app);app.w.renderStep(true);app.calma();
+      expect(app.ev("steps[stepi].side")).toBe("der");expect(!!boton(app,BAJA)).toBe(true);boton(app,BAJA).click();
+      expect(app.ev("[steps[stepi].side,steps[stepi].setNo,steps[stepi].seconds]")).toEqual(["der",1,45]);
+      expect(NIV(app)).toEqual([45,0]);expect(app.texto("#guided .setlab")).not.toContain("cerrados");expect(app.texto("#guided .gpie")).toContain("Iniciar (45s)");
+      expect(app.texto("#guided .stage")).toContain("no sube solo");
+      /* en cualquier rutina que lo tuviera asi, y sin tocar lo demas */
+      expect(app.leer("rp_doses")).toEqual({[Q]:{[EQ]:{holdSec:45,sets:2,bajo:HOY}},cuello_rostro:{[EQ]:{holdSec:45,bajo:HOY}},[A]:{[EQ]:{sets:3}}});
+      /* el segundo toque de uno doble, aunque sea lento, no lo vuelve a subir: hoy no se ofrece */
+      expect(app.$$("#guided .techo button")).toHaveLength(0);
+      await deshaz(app);expect(NIV(app)).toEqual([20,1]);expect(app.ev("steps[stepi].seconds")).toBe(20);expect(!!boton(app,BAJA)).toBe(true);
+      /* dos sesiones llenas a 45 s despues de volver: se queda */
+      app.reiniciarMemoria();app.sembrar(conHolds({[EQ]:eq(3,45)},{rp_doses:{[Q]:{[EQ]:{holdSec:45,bajo:F.fecha(4)}}}}));await hazEq(app,todo);app.w.finish();
+      expect(NIV(app)).toEqual([45,0]);expect(app.texto("#guided .done")).not.toContain("la próxima");app.reiniciarMemoria();});
+    test("ojos cerrados: también con la cuenta en marcha, que se para sin anotar nada; y tras Deshacer en el descanso, el descanso sigue",async app=>{
+      await abre(app,cerrados(),Q,EQ);inicia(app);await app.espera(800);expect(!!boton(app,BAJA)).toBe(true);boton(app,BAJA).click();
+      expect(app.ev("[tId,steps[stepi].seconds]")).toEqual([null,45]);expect(holds(app,EQ)).toEqual(eq(3,20));expect(!!app.$("#startT")).toBe(true);
+      await app.espera(700);inicia(app);app.ev("steps[stepi].restAfter=30");await para(app,9);expect(!!app.$("#guided .ring.rest")).toBe(true);
+      app.w.deshaceFoto();expect(!!app.$("#guided .ring.rest")).toBe(true);expect(app.ev("!!tId")).toBe(true);expect(app.ev("steps[stepi+1].seconds")).toBe(20);app.reiniciarMemoria();});
+    test("ojos cerrados: al día siguiente se pueden volver a probar, solo si se pide; sin haber vuelto no hay botón",async app=>{
+      const D=d=>conHolds({[EQ]:eq(3,45)},{rp_doses:{[Q]:{[EQ]:d}}});
+      await abre(app,D({holdSec:45,bajo:F.fecha(1)}),Q,EQ);expect(!!boton(app,PRUEBA)).toBe(true);boton(app,PRUEBA).click();
+      expect(app.leer("rp_doses")).toEqual({[Q]:{[EQ]:{holdSec:20,nivel:1}}});expect(app.texto("#guided .stage")).toContain("ten la mano cerca de la pared");
+      await deshaz(app);expect(NIV(app)).toEqual([45,0]);
+      for(const d of [{holdSec:45},{holdSec:45,bajo:"<b>x</b>"},{holdSec:45,bajo:7}]){await abre(app,D(d),Q,EQ);expect(app.$$("#guided .techo button")).toHaveLength(0);}
+      await abre(app,F.vacio,Q,"caminata_granjero");expect(app.$$("#guided .techo button")).toHaveLength(0);
+      /* sin sitio no cambia nada, y se dice */
+      await abre(app,cerrados(),Q,EQ);await sinSitio(app,async()=>{boton(app,BAJA).click();expect(app.texto("#toast")).toContain("No cupo en el teléfono");});
+      expect(NIV(app)).toEqual([20,1]);
+      /* y la copia lo lleva */
+      app.sembrar(D({holdSec:45,bajo:F.fecha(1)}));const d=app.leer("rp_doses"),c=await exportar(app);await importar(app,c);expect(app.leer("rp_doses")).toEqual(d);app.reiniciarMemoria();});
     test("a los demás cronometrados no les cambia el tiempo, aguanten lo que aguanten",async app=>{
       const EX=app.ev("EX"),t=Object.keys(EX).filter(id=>/^hold/.test(EX[id].type)||EX[id].type==="cardio");
       expect(t.filter(id=>EX[id].progTime)).toEqual([EQ]);expect(t).toHaveLength(12);

@@ -535,6 +535,77 @@
       expect(localStorage.getItem("rp_history")).toBe("{}");});
   });
 
+  /* registros raros por dentro de una clave con buena forma: copias tocadas a
+     mano o de una version que fallo. Cada caso, sobre los datos del dueño:
+     {claves}, y lo que la app tiene que leer de ellas. Lo bueno se queda, lo
+     malo se arregla o se quita, y las demas claves ni se tocan */
+  const RAROS=()=>{const h=F.fecha(0),a=F.fecha(3),ms=F.momento(3,18,30).getTime(),dma=f=>f.split("-").reverse().join("/"),
+      serie={w:30,reps:8,t:Date.now()-60000},buena=F.dueno().rp_history[0],
+      ses=mas=>Object.assign({v:1,key:"gym_empuje",date:h,startedAt:F.inicio(20),lastAt:F.inicio(5),stepi:0,src:"guided",log:{press_banca_db:[serie]}},mas),
+      hist=mas=>Object.assign({},buena,mas),lee=k=>w=>JSON.parse(JSON.stringify(w.jget(k,null)));
+    const s1=ses(),h1=hist({iso:F.momento(3,18,30).toISOString(),date:dma(a)});
+    return [
+    ["una serie nula en la sesión",{rp_session:ses({log:{press_banca_db:[null,serie],fondos_paralelas:[null],remo_maquina:"x"}})},w=>w.sessLog("gym_empuje"),{press_banca_db:[serie]}],
+    ["la sesión con fecha numérica",{rp_session:ses({date:Date.now()})},w=>w.loadSess().date,h],
+    ["las notas y los parones de la sesión",{rp_session:ses({notes:{press_banca_db:"Codos cerrados",remo_maquina:{a:1}},pausas:[null,5,[1],["x",2],[1,2]]})},
+      w=>[w.loadSess().notes,w.loadSess().pausas],[{press_banca_db:"Codos cerrados"},[[1,2]]]],
+    ["las notas y los parones con otra forma",{rp_session:ses({notes:[null],pausas:{a:1},pr:"x",swapHoy:[],dosis:5,stepi:null})},lee("rp_session"),(({stepi,...x})=>x)(s1)],
+    ["las horas de aviso como objeto",{rp_rem:{enabled:false,times:{0:"07:00",1:5,2:"19:30"}}},w=>w.loadRem().times,["07:00","19:30"]],
+    ["los avisos sin horas",{rp_rem:{}},w=>w.loadRem().times,[]],
+    ["los pasos de uno propio como texto",{rp_custom:{u_l8k2x1:Object.assign({},F.dueno().rp_custom.u_l8k2x1,{steps:"Pecho apoyado\nTira con los codos"}),u_nulo:null}},
+      w=>w.eval("EX").u_l8k2x1.steps,["Pecho apoyado","Tira con los codos"]],
+    ["las series y repeticiones de uno propio",{rp_custom:{u_l8k2x1:Object.assign({},F.dueno().rp_custom.u_l8k2x1,{sets:"x",reps:{a:1},rest:60})}},
+      w=>[w.eval("EX").u_l8k2x1.sets,w.eval("EX").u_l8k2x1.reps,w.eval("EX").u_l8k2x1.rest],[3,10,60]],
+    ["sesiones del historial con fecha numérica, sin fecha o nulas",{rp_history:[null,5,hist({iso:h1.iso,date:ms}),hist({iso:null,date:ms}),hist({iso:"x",date:"y"}),h1]},
+      w=>w.loadHist().map(x=>[x.date,w.ds(new w.Date(x.iso))]),[[dma(a),a],[dma(a),a],[dma(a),a]]],
+    ["una media sesión con ids que no es lista",{rp_history:[hist({iso:new Date(F.inicio(5)).toISOString(),date:dma(h),exBase:5,exBaseDone:2,ids:{},swapHoy:"x",pr:{}}),h1]},
+      w=>w.loadHist().map(x=>[x.exBase||0,x.ids||null]),[[5,null],[0,h1.ids]]],
+    ["pesajes que no lo son o con fecha numérica",{rp_bw:[5,null,{date:"ayer",kg:70},{date:a,kg:"x"},{date:ms,kg:71},{date:h,kg:72}]},w=>w.loadBW(),[{date:a,kg:71},{date:h,kg:72}]],
+    ["medidas con fecha numérica",{rp_medidas:[5,{date:ms,brazo:36},{brazo:37}]},w=>w.loadMed(),[{date:a,brazo:36}]],
+    ["segundos de los sostenes",{rp_holds:{equilibrio_unipodal:[null,5,{date:ms,sec:20,ok:true},{sec:9}],plancha:{a:1}}},w=>[w.holdsDe("equilibrio_unipodal"),w.holdsDe("plancha")],[[{date:a,sec:20,ok:true}],[]]],
+    ["los agregados",{rp_extras:{gym_empuje:{a:1},gym_pierna:"x",gym_tiron:["curl_concentrado"]}},w=>w.loadExtras(),{gym_tiron:["curl_concentrado"]}],
+    ["las molestias",{rp_pain:{press_banca_db:{a:1},hack_squat:5,prensa_inclinada:[a]}},w=>w.loadPain(),{prensa_inclinada:[a]}],
+    ["las salidas del estancamiento",{rp_reset:{press_banca_db:null,hack_squat:5,curl_barra:{accion:"serie",date:a},prensa_inclinada:{accion:"bajar",date:5}}},lee("rp_reset"),{curl_barra:{accion:"serie",date:a}}],
+    ["la descarga",{rp_deload:{from:5,to:h,hist:[null,5,{from:F.fecha(60),to:F.fecha(54)},{from:"x"}]}},w=>w.descargas(),[{from:F.fecha(60),to:F.fecha(54)}]],
+    ["la descarga con hist que no es lista",{rp_deload:{from:F.fecha(60),to:F.fecha(54),hist:{a:1}}},w=>w.descargas().map(x=>[x.from,x.to]),[[F.fecha(60),F.fecha(54)]]],
+    ["la banda y los aparatos",{rp_prefs:{goal:"masa",banda:{remo_banda:a,jalon_banda:5},equipo:[null,"mancuerna"],grupos:{a:1},pesosDB:[null,2,"x",4]}},
+      lee("rp_prefs"),{goal:"masa",banda:{remo_banda:a},equipo:["mancuerna"],pesosDB:[2,4]}],
+    ["la banda y los aparatos con otra forma",{rp_prefs:{goal:"masa",banda:[5],equipo:[null],grupos:["Gimnasio",5],pesosDB:{a:1}}},lee("rp_prefs"),{goal:"masa",grupos:["Gimnasio"]}],
+    ["registros sin fecha o que no son lista",{rp_logs:Object.assign(F.dueno().rp_logs,{curl_barra:{a:1},pec_deck:[null,{sets:[]},{date:ms,k:"gym_tiron",t:ms,sets:[null,{w:40,reps:12,t:ms}]}]})},
+      w=>[w.loadLogs().curl_barra||null,w.loadLogs().pec_deck],[null,[{date:a,k:"gym_tiron",t:ms,sets:[{w:40,reps:12,t:ms}]}]]]];};
+  /* todas las pantallas que leen datos, y Ajustes hasta su ultima linea */
+  async function recorrerTodo(app){await recorrer(app);
+    app.w.openQueda();app.w.openFinish();app.w.show("history");app.w.calPick(F.fecha(0));app.w.calPick(F.fecha(3));
+    app.w.openRoutine("gym_tiron");app.w.show("settings");app.w.renderSettings();
+    expect(app.texto("#dataInfo")).toMatch(/en historial/);}
+  escenario("Registros raros",F.vacio,()=>{
+    /* los casos se rehacen en cada prueba: sus fechas salen de hoy */
+    RAROS().forEach(([nombre],i)=>{
+      test("ya en el teléfono: "+nombre,async app=>{const [,claves,lee,queda]=RAROS()[i];
+        await app.arrancar(Object.assign(F.dueno(),claves));
+        expect(JSON.parse(JSON.stringify(lee(app.w)))).toEqual(queda);
+        await recorrerTodo(app);});});
+    test("todos a la vez en una copia: entra, lo bueno de cada clave se queda y el resto llega idéntico",async app=>{
+      await app.arrancar();const D=F.dueno(),raras={},ks={};
+      /* de cada clave, su primer caso; las demas claves, como las escribe la app */
+      RAROS().forEach(([n,c,lee,queda])=>{const k=Object.keys(c)[0];if(ks[k])return;ks[k]=[lee,queda];raras[k]=c[k];});
+      const recarga=app.cargo();const S=Object.assign({},D,raras);Object.keys(S).forEach(k=>{S[k]=JSON.stringify(S[k]);});importar(app,JSON.stringify({store:S}));await recarga;await app.listo();
+      Object.keys(D).filter(k=>!raras[k]&&k!=="rp_weekgoal").forEach(k=>expect([k,app.leer(k)]).toEqual([k,D[k]]));
+      Object.keys(ks).forEach(k=>expect([k,JSON.parse(JSON.stringify(ks[k][0](app.w)))]).toEqual([k,ks[k][1]]));
+      expect(/null/.test(["rp_session","rp_history","rp_bw","rp_logs","rp_holds"].map(k=>localStorage.getItem(k)).join())).toBe(false);
+      await recorrerTodo(app);});
+    test("una copia entera y buena, con todas las claves nuevas, va y vuelve sin que cambie una coma",async app=>{
+      const h=F.fecha(0),a=F.fecha(3),D=F.aMedias();
+      Object.assign(D.rp_session,{notes:{press_banca_db:"Codos cerrados"},pausas:[[1,2]],swapHoy:{cruce_poleas:"aperturas_db"},dosis:{press_banca_db:3},
+        holds:{equilibrio_unipodal:[20]},pr:[{id:"press_banca_db",w:30,reps:8,lvl:1,i:0,kind:"w"}]});
+      Object.assign(D.rp_prefs,{banda:{remo_banda:a},equipo:[],grupos:["Gimnasio"],pesosDB:[1.25,4]});
+      Object.assign(D,{rp_holds:{equilibrio_unipodal:[{date:a,sec:20,ok:true},{date:h,sec:25,ok:false}]},
+        rp_reset:{curl_barra:{accion:"bajar",date:a,w:20,t:1}},rp_deload:{from:a,to:h,hist:[{from:F.fecha(60),to:F.fecha(54)}]}});
+      await app.arrancar(D);const antes=app.foto(),d=await exportar(app);
+      localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect(app.foto()).toEqual(antes);});
+  });
+
   /* rp_schema (v36): las migraciones corren al arrancar, antes de cualquier
      lectura, en orden y una sola vez. La 1 solo declara el esquema. */
   escenario("Esquema de datos (rp_schema)",F.dueno,()=>{

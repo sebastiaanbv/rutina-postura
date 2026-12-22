@@ -372,7 +372,7 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **El tiempo no se edita.** Descansos y sostenes los fija el programa: el criterio para ponerlos ya está tomado y ofrecer un stepper solo invita a deshacerlo sin datos. Cambiar las series, en cambio, responde a algo que solo sabes tú — cómo te sientes hoy y cuánto tiempo tienes. **La excepción la mueve la app, no un control** (HU-41): el equilibrio a una pierna, el único con `progTime` en `EX`, sube solo cuando ya se domina. Los estiramientos, la respiración, las piernas en la pared, el cuello y el cardio no se alargan: más tiempo ahí no es más progreso.
 
-**Un sostén guarda lo que aguantaste** (HU-41). Mientras corre la cuenta, donde estaba «Iniciar» queda «Paré antes»: guarda los segundos de verdad y sigue. Si no se toca, cuenta como aguantado, y el descanso lo dice («Aguanté todo · 30 s»). Bajo el anillo salen lo de hoy y «La última vez: 30 s · 30 s · 22 s», nada si no la hay. Van en `rp_holds` (`{exId:[{date,sec,ok,side?}]}`, 60 por ejercicio), **aparte de `rp_logs`**: sin repeticiones ni peso, ahí contarían como serie, volumen o récord. La pantalla de fin los dice en su propia línea («3 sostenes · 2 completos»). Repetir uno con la flecha lo sustituye, y descartar la sesión se los lleva. El cardio no se anota. **El equilibrio a una pierna se alarga**: al cerrar la segunda sesión seguida con todas las series y lados aguantados al tiempo de ahora, +5 s, hasta 45 s; de ahí, «ojos cerrados» otra vez con 20 s (`rp_doses[k][id].holdSec` y `nivel`). El paso siguiente se avisa en la pantalla de fin, y con los ojos cerrados el temporizador recuerda tener la mano cerca de la pared. No sale como «ajustado»: no lo cambió la persona.
+**Un sostén guarda lo que aguantaste** (HU-41). Mientras corre la cuenta, donde estaba «Iniciar» queda «Paré antes»: guarda los segundos de verdad y sigue. Si no se toca, cuenta como aguantado, y el descanso lo dice («Aguanté todo · 30 s»). Bajo el anillo salen lo de hoy y «La última vez: 30 s · 30 s · 22 s», nada si no la hay. Van en `rp_holds` (`{exId:[{date,sec,ok,side?}]}`, 60 por ejercicio), **aparte de `rp_logs`**: sin repeticiones ni peso, ahí contarían como serie, volumen o récord. La pantalla de fin los dice en su propia línea («3 sostenes · 2 completos»). Repetir uno con la flecha lo sustituye, y descartar la sesión se los lleva. El cardio no se anota. **El equilibrio a una pierna se alarga**: al cerrar la segunda sesión seguida con todas las series y lados aguantados al tiempo de ahora, +5 s, hasta 45 s; de ahí, «ojos cerrados» otra vez con 20 s (`rp_doses[k][id].holdSec` y `nivel`). El paso siguiente se avisa en la pantalla de fin, y con los ojos cerrados el temporizador recuerda tener la mano cerca de la pared. No sale como «ajustado»: no lo cambió la persona. **Y se vuelve atrás con un toque**: con los ojos cerrados, bajo el anillo está «Volver a ojos abiertos», también con la cuenta en marcha. Deja 45 s con los ojos abiertos desde esa misma serie, se deshace en su aviso, y la app no los vuelve a cerrar sola: desde el día siguiente hay un «Probar con ojos cerrados» para quien lo quiera.
 
 **Un descanso de 0 s es 0 s.** Lo traen los calentamientos encadenados y lo puede elegir la persona al crear un ejercicio propio: la serie siguiente entra directa, sin pantalla de descanso, y la duración estimada de la rutina no le suma nada. `dose()` ya pone el descanso por defecto cuando nadie lo declara, así que `buildSteps` y `estMinutes` lo usan tal cual, nunca con `||`.
 
@@ -615,8 +615,8 @@ apunta una serie**: lo que se registra, se registra mirando.
   - **Lo que acompaña al texto se mide en `em`**: el anillo de la cabecera, la columna de nombres
     de las series por músculo, el campo de una serie. Con la letra de serie miden los mismos px.
   - **El nombre de un ejercicio no se recorta nunca**: se parte con guion (`hyphens:auto`) si una
-    palabra no cabe. «…» solo donde el diseño lo decide —el riel de la semana, con el nombre
-    entero a un toque, y el título de una hoja—.
+    palabra no cabe, y también el de la rutina en el riel de la semana. «…» solo donde el diseño
+    lo decide: el título de una hoja.
   - **Cuando el texto no cabe, la pieza cambia de forma, no encoge la letra.** Son consultas de
     contenedor en `em` del propio bloque, que miden a la vez el ancho y el tamaño de letra:
     - **Riel de la semana** (por debajo de 19 em): cada día muestra el icono de su rutina en vez
@@ -813,6 +813,79 @@ Decisiones:
   - **El aviso con Deshacer también se va solo**, a los 7 s. Uno que se queda tapa la pantalla en plena
     serie, y lo que deshace se puede volver a hacer a mano.
   - **«Guardado. Sigue cuando quieras» se queda en 2,6 s**: sale al salir del guiado y no pide nada.
+
+### En curso: deudas y seguridad
+
+**Del equilibrio con ojos cerrados se vuelve** (HU-41). La app lo subía sola y no había forma de bajarlo: es el
+único sitio donde una propuesta que no encaja puede acabar en una caída.
+  - **No vuelve a subir sola, nunca.** Cualquier plazo sería un número inventado, y la app no sabe cómo fue: solo
+    sabe que alguien dijo que no. `rp_doses[k][id].bajo` guarda el día en que se bajó; con él, `subeTiempos` se
+    para en los ojos abiertos. «Probar con ojos cerrados» lo quita, y no sale ese mismo día: quedaría bajo el
+    dedo que acaba de bajarlo, y para arrepentirse está Deshacer.
+  - **Vale en todas las rutinas que lo tuvieran así**: quien no se siente firme en una, tampoco en otra.
+  - **Con la cuenta en marcha la para y no anota nada.** Esa serie se empieza otra vez, ya con los ojos abiertos.
+
+**Un registro raro ya no se lleva la pantalla ni la copia.** `jget` y `importData` miraban la forma de cada clave
+por fuera; por dentro, una serie nula o un `rp_rem` sin horas dejaban Ajustes o el historial a medio pintar.
+  - **`LIMPIA`, una tabla por clave, en los dos sitios comunes**: al leer y al importar. Las pantallas no preguntan.
+    `logsLimpios`, que solo corría al importar, es ahora su entrada `rp_logs`.
+  - **Se arregla lo que se entiende** (una fecha en número, unos pasos escritos como un solo texto, las horas como
+    objeto, la fecha del historial a partir de `iso` o al revés) **y se quita solo lo que no**: esa serie, ese
+    pesaje. Una copia deja de rechazarse o de romper por un registro malo.
+  - **Una lista en la que no queda nada legible no es «ninguno»**: en aparatos, grupos y mancuernas es como no
+    haber elegido. La lista vacía de verdad se respeta.
+  - Con lo que escribe la app no cambia una coma: una copia buena, con todas las claves, va y vuelve idéntica.
+
+**Un toque de más no anota una molestia, y borrar no cierra el ejercicio.**
+  - **«Molestia» no oye durante `DOBLE_MS`** tras un toque que pintó algo bajo el dedo, y cada toque que no cuenta lo
+    alarga `QUIETO_MS` (`dolorT`). Queda donde estaban «Saltar ejercicio» y «Continuar», y un toque doble lento o uno
+    triple apuntaba un dolor que baja el peso de la próxima vez. Es solo para ella: el resto del guiado vuelve a oír
+    a los `SERIE_MS` de siempre, que es lo que nota quien va deprisa.
+  - **Al borrar una serie, el paso vuelve a la primera que falta**, con el peso y las repeticiones que había puestas.
+    Desde la última, anotar otra cerraba el ejercicio con una de menos. «Deshacer» devuelve también el paso.
+
+**Lo que se corta, se pisa o se calla.**
+  - **El riel de la semana parte el nombre con guion** en vez de cortarlo: «Descanso» no cabe en una línea ni a
+    412 px, y «Fuerza A» y «Fuerza B» se leían igual. La columna gana una línea solo cuando hace falta.
+  - **En la curva, el mínimo del eje y la última fecha tienen 4 px más entre sí**: van en la misma esquina.
+  - **«Fuerza est.» no pinta un cero cuando no puede estimar.** La regla sigue igual (series con peso de 12
+    repeticiones o menos), pero la sesión que no la cumple se queda fuera de la curva y debajo se dice cuántas son.
+    Antes bajaba a 0 kg, como si se hubiera perdido la fuerza. La mini curva, sin dos sesiones que estimar, usa el peso.
+  - **«1 rep», también en la curva, su récord y lo dictado.** `fmtSet` ya lo decía bien.
+
+**El aviso de deshacer una serie ya no tapa ningún control al salir**, tampoco a 320×568 ni a 360×640 con la letra
+al 130 %. Si entre los controles no cabe, el sitio de la fila borrada se queda abierto y el aviso va ahí
+(`abreHueco`): lo de debajo ni se mueve. El hueco sigue hasta el siguiente repintado, para no mover la página cuando
+nadie la toca. Queda abierto lo de siempre al desplazar mientras dura: puede pasar algún control por debajo, y sale
+al seguir desplazando.
+
+**«Volver a incluir» no quita nada de lo hecho** (HU-18).
+  - **Una semana cerrada en dos medias sesiones sigue cerrada.** Se mide con la lista de aquel día, y al volver a
+    incluir se olvidaba desde cuándo faltaba el ejercicio. Las sesiones que iban a dejar de llegar guardan en el
+    historial cuántas lo hicieron juntas (`juntas`, `guardaJuntas`); si se borra una de ellas, ya no cuentan.
+  - **Lo dictado de un excluido se ve ese día aunque se vuelva a incluir**: en la rutina («solo hoy»), en el
+    guiado y en la hoja de fin. No se agrega a la rutina: mañana no está.
+
+**La prueba del toque doble en «Lo que queda» falla si se quita la guarda.** Solo tocaba el botón fijo, que tiene
+además la suya de 700 ms, y pasaba igual sin `pintadoT`. Ahora toca también el + de las repeticiones y, tras «Saltar
+ejercicio», espera a que la del botón se acabe.
+
+**La página solo puede hablar con la API de Claude** (política de contenido, CSP). La clave vive en el teléfono: si
+algo inyectado llegara a correr, que no la pueda mandar a cualquier sitio.
+  - **Qué deja**: conexiones a la propia app y a `api.anthropic.com`; imágenes propias, `blob:` y `data:` (las
+    fotos); un marco, el de `www.youtube-nocookie.com`. Ni formularios, ni `<base>`, ni `<object>`, ni `eval`.
+    Usar otro dominio obliga a añadirlo al `<meta>` de `index.html`, o el navegador lo corta.
+  - **Qué no hace.** La página lleva scripts y `onclick` escritos en ella, así que necesita `'unsafe-inline'`: no
+    impide que algo inyectado corra ni que lea lo guardado, solo le cierra las salidas corrientes. No corta que la
+    página navegue a otra dirección con el dato detrás, ni algo que use la propia API. La primera defensa sigue
+    siendo `esc()` y `sinCodigo()`.
+  - **Las pruebas la llevan puesta**: cualquier choque es un error de la prueba. `run.py` solo añade
+    `'unsafe-eval'` a la copia que sirve, porque el arnés lee la app con `eval`.
+
+**Dos detalles de la v46.** «Volver a la de siempre» trae el original también si se cambió A por B y luego se quitó
+B: primero vuelve lo quitado y después se deshacen los cambios; antes dejaba B y decía que era la de siempre. Y en
+lo que hoy se cambió por otro, «Seguir con B» solo sale si B está en los pasos de hoy: con la versión corta podía
+haber quedado fuera, y el botón no hacía nada.
 
 ### Cerrado en v46
 
@@ -1415,10 +1488,7 @@ archivos que guarda no cambian.
     y lo hecho de un excluido podía salir en el hueco de otro que también lo declara.
   - Un sustituto con molestias repetidas entra igual, y el guiado ofrece cambiarlo con un botón: la
     lista de molestias nunca cambia la rutina sola (HU-20).
-  - Deuda: «Volver a incluir» borra desde cuándo estuvo excluido, así que una semana cerrada en dos
-    medias sesiones mientras lo estaba puede dejar de contar. Y con el original cambiado para siempre
-    y vuelto a agregar, «Deshacer» puede dejarlo como hecho. Un excluido que se dicta y luego se vuelve a
-    incluir guarda y cuenta su serie, pero no sale en la rutina de ese día ni en la hoja de fin.
+  - Deuda: con el original cambiado para siempre y vuelto a agregar, «Deshacer» puede dejarlo como hecho.
   - Pruebas: `tests/pruebas_excluidos.js`.
 
 **«Registrar serie» siempre en el mismo sitio, y − + más cómodos** (HU-25). A 320×568 el botón
@@ -3184,7 +3254,8 @@ escala estaba en px y la raíz fijada a 14.
     («el Deshacer no pisa…», «con la página desplazada…», también ya sin barras de scroll)
     comprueban además que el aviso no tapa los rótulos PESO, REPS o SERIES si había un sitio sin
     controles, rótulos ni barra; antes de `ROTULOS` fallaban las tres con las tres letras.
-- **Lo que queda abierto, el aviso sin hueco**: hay pantallas que son control de arriba abajo y
+- **Lo que queda abierto, el aviso sin hueco** (recién borrada la serie, cerrado después con `abreHueco`;
+  sigue al desplazar): hay pantallas que son control de arriba abajo y
   donde entre dos controles no quedan los 44 px del aviso (con la zona de Deshacer):
   - con la madre a 320×568 y letra grande (115-130 %), borrando la primera serie (steppers,
     «¿Cuántas más podías?», «La última vez», la serie, «Registrar serie», «Nota fija»,
