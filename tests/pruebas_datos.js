@@ -360,6 +360,35 @@
       app.reiniciarMemoria();});
   });
 
+  /* registrar justo pasada la medianoche cierra la sesion de ayer (touchSess
+     abre la de hoy) y con ella se vacia la memoria: el numero de la serie se
+     leia despues, de una lista que ya no estaba, y un record daba TypeError */
+  escenario("Registrar una serie al cruzar la medianoche",F.vacio,()=>{
+    test("un récord a las 00:00 se registra sin error y no se marca en una serie que no está en la sesión",async app=>{
+      await aLaSerie(app,{reducido:true});
+      const RD=app.w.Date;let t=0;
+      app.w.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(t);}static now(){return t;}};
+      try{
+        /* el dia antes que la hora: un dia sin medianoche no se la lleva */
+        const noche=new Date(),madrugada=new Date();noche.setHours(23,59,50,0);
+        madrugada.setDate(madrugada.getDate()+1);madrugada.setHours(0,0,10,0);
+        const ayer=F.ds(noche);
+        t=noche.getTime();app.w.logSet();
+        expect(app.leer("rp_session").date).toBe(ayer);
+        app.w.skipRest();await app.espera(350);
+        expect(app.ev("steps[stepi].setNo")).toBe(2);
+        t=madrugada.getTime();expect(app.w.today()).toBe(F.ds(madrugada));
+        app.ev("curW=62.5;curReps=8");expect(app.w.isPR("press_banca_db",62.5,8)).toBe(true);
+        app.w.logSet();
+        /* las dos series quedan guardadas, en la sesion de ayer, que se cerro */
+        const l=app.leer("rp_logs").press_banca_db.filter(r=>r.date===ayer);
+        expect(l.map(r=>r.sets.map(x=>x.w+"x"+x.reps))).toEqual([["60x8","62.5x8"]]);
+        const s=app.leer("rp_session")||{log:{}};
+        expect((s.pr||[]).filter(p=>!(s.log[p.id]||[])[p.i])).toEqual([]);
+      }finally{app.w.Date=RD;}
+      app.reiniciarMemoria();});
+  });
+
   /* almacenamiento dañado: la app tiene que seguir abriendo */
   const CLAVES=["rp_bw","rp_checks","rp_custom","rp_doses","rp_extras","rp_history","rp_inc","rp_lastexport","rp_logged","rp_logs",
     "rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_session","rp_streak","rp_swaps","rp_theme","rp_weekgoal"];

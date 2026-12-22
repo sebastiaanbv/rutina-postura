@@ -290,11 +290,11 @@ La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano u
 ### Progreso
 Un dato hero (índice de fuerza) y seis bloques con el mismo ritmo. Los récords van justo detrás del hero, porque son la recompensa, y en ámbar.
 
-El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta.
+El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y la última sesión con la marca `mantiene` o `masDificil`. Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
-**Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
+**Sobrecarga y Estancado miden cada sesión en lo que progresa** (`perfE`): en 1RM estimado si alguna serie lleva peso, en repeticiones si ninguna lo lleva, con el mismo guardarrail en las dos (una serie por debajo del mínimo del rango no cuenta). Una medida nunca se compara con la otra: si una sesión lleva peso y la otra no, esa comparación no cuenta, ni como progreso ni como estancamiento. En reps solo cuenta lo de fuerza (`cuentaEnReps`): la postura y el cuello se miden por frecuencia, en su propio bloque. La sobrecarga no compara a través de un parón y, en salud, lo que se sostiene en el tope va aparte («Mantienes N ejercicios en el tope del rango»), no como sesión sin progreso; por debajo del 40 % dice «Mantener también cuenta…», y remite al radar solo si tiene filas. La fila del radar de un ejercicio sin peso dice su marca en reps («12 reps · 5 sesiones»). Los récords no siguen esta regla: se miden en peso y reps a la vez (§12).
 
 ### Ajustes
 Seis secciones con título: apariencia · durante el entreno · recordatorios · entrenamiento (tu objetivo, tu material y las mancuernas que tienes) · asistente · datos. El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
@@ -536,370 +536,15 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
 
-### Cerrado en v37
+### Cerrado en v38
 
-Sprint 2, «Progresión inteligente»: la propuesta de cada ejercicio (`todayTarget`) lee el objetivo,
-la reserva, los parones y las sesiones flojas. Son siete historias: cinco tocan esa misma función y
-entran en cadena (HU-16, HU-15, HU-14, HU-13 y HU-79); HU-58 pregunta el objetivo y el material la
-primera vez, y HU-17 mide en repeticiones lo que va sin peso. Cada una con su entrada; los arreglos
-de la revisión cruzada van dentro de la de la historia que tocan.
-Fuera de la app: «Racha única · objetivo salud con postura» (HU-11) fallaba el día sin medianoche
-de Santiago de Chile (6 de septiembre de 2026). La causa estaba en la prueba: su `lunes()` ponía la
-hora a 00:00 antes de mover el día, ese día la hora quedaba en la 01:00 y el lunes perdía su primera
-hora. Ahora mueve el día y después la hora; lo mismo en `pruebas_datos.js`, y lo que restaba días
-en milisegundos (n × 864e5, que un cambio de hora en medio mueve una hora) cuenta días de
-calendario. Comprobado con el reloj adelantado a ese día y a otros con cambio de hora. La regla, en
-`tests/README.md`.
+El asistente con Claude, con su estudio de factibilidad en `docs/ia-claude.md`: tres historias que
+van en cadena. HU-06a pone la clave, el permiso, el modelo, el tope y la única función que llama a
+la API; HU-06b, lo que el asistente puede nombrar y los validadores; HU-06i, registrar series
+dictándolas. Sin publicar: `VERSION` sigue en v37 y `CACHE` no cambia (el SDK lleva su versión en el
+nombre del archivo).
 
-El objetivo «Salud» progresa más despacio y celebra mantener (HU-16). Con el rango lleno, la
-propuesta era la misma en los dos objetivos: la madre, con 1-3 kg, estiraba a 14 o cogía la
-siguiente mancuerna la primera vez que llegaba a 12, con una lógica de ganar músculo.
-
-- **Un solo bloque de umbrales por objetivo.** `REGLAS` (común, masa y salud) y
-  `reglaObjetivo()`, que lee `goalPref()` en cada llamada, sin caché: cambiar el objetivo en
-  Ajustes cambia la propuesta en el acto. No es una clave `rp_*`: sin `goal` (v35) es masa, como
-  ya hacía `goalPref`. El bloque nace entero, también con los campos que leerán HU-15 (días de
-  parón: 21/42 en masa, 14/28 en salud), HU-14 (dos fallos, bajada máxima del 25 %) y HU-13
-  (freno por reserva ≤ 1 en salud, reserva 3+, reserva 0 que sube en masa); hasta entonces no
-  tienen efecto. El tope+2 y el 10 % de HU-07 no entran: no dependen del objetivo.
-- **Salud sale del rango tras dos sesiones llenas al mismo peso.** `todayTarget` lee las dos
-  últimas sesiones con series (`lastLogs`, de la que ahora sale `lastLog`) y, si la última llenó
-  el rango y la anterior no (o fue con otro peso, o con series de menos, o no la hay), propone el
-  mismo peso y las mismas reps con `mantiene` y «Rango completo con 3 kg × 12: mantenerlo es un
-  logro, repítelo». A la segunda manda la progresión de siempre: estirar o subir. «Salir del
-  rango» es estirar **o** subir, no solo subir carga: con 1-3 kg todo salto pasa del 10 %, y una
-  regla que solo frenara la subida no frenaría nunca a la madre. 12 y luego 14 con la misma
-  mancuerna son dos llenas y sube, como pide HU-07. Sin carga cuenta la primera serie, con la
-  sesión completa, y el texto no habla de peso. Masa no cambia: sale a la primera.
-- **El radar de estancamiento, en salud,** no marca lo que se mantiene en el tope o por encima,
-  ni cuatro sesiones iguales: solo tres que bajan del mejor. En masa, igual que antes.
-- **Lo que no cambia:** primera vez, molestia, series de menos y la rep de más dentro del rango,
-  en los dos objetivos; todo en masa, también en el juego `madre` con `goal` masa. Sin claves
-  nuevas ni cambios en la forma de los datos.
-- **Pruebas** en `tests/pruebas_logica.js`: una referencia nueva, `referencia_objetivos_v36.js`,
-  con lo que devolvía `todayTarget` en v36 para todas las rutinas con `dueno`, `madre` en masa y
-  `madre` (salud), con el reloj parado; lo que cada historia del sprint cambia a propósito va en
-  `CAMBIOS_OBJETIVOS`. Con HU-16 cambian siete objetivos de `madre` (sentarse en dos rutinas,
-  flexiones en la pared en dos —solo el texto—, press de hombro, peso muerto y remo), y nada de
-  `dueno` ni de `madre` en masa. Las pruebas de la lista de casa (HU-07/HU-08) siguen tal cual en
-  masa y suman sus casos de salud. Nuevas: una y dos sesiones llenas, peso cambiado, series de
-  menos, un visto en medio, la lista 1-2-3, sin carga y a 0 kg; masa y v35 sin `goal` con los
-  mismos datos; `REGLAS` como única fuente (cambiar un número cambia la propuesta), el botón de
-  Ajustes; `stalled` en el tope, por encima, igual y bajando; el porqué del peor caso (102.75 kg
-  × 22) en 80 caracteres.
-
-Empezar algo más suave al volver de un parón (HU-15). Tras semanas sin hacer un ejercicio (un
-viaje, un resfriado), la propuesta era la de la última sesión, o una subida si había llenado el
-rango: el primer día de vuelta pedía más de lo que había.
-
-- **Parón:** más de `paronDias` (21 en masa, 14 en salud) desde la última vez, que es la última
-  sesión con series o un «visto» del mismo estímulo (`ultimaVez`: sin carga, cualquiera; con
-  carga, solo de la misma rutina, y nunca uno sin rutina). Días de medianoche local a medianoche
-  local (`diasDesde`).
-- **Vuelta:** peso × 0,9 (× 0,8 pasado `paronLargo`, 42/28) bajado al peso real de abajo
-  (`bajarA`: lista, múltiplos del salto o `pasoAbajo`, la escala inversa de `progStep`, para que
-  el + de siempre vuelva al peso de partida: 20 → 18 → 20, y 10 kg da 9 y 8, no dos veces 8),
-  el mínimo del rango, `vuelta` y nunca `subeCarga` ni `extiende`. 40 kg: 35 a los 22 días, 30 a
-  los 43. Si el redondeo quita más de un 20 % al objetivo (`paronHolgura`), o no hay nada más
-  ligero, mismo peso y solo bajan las reps. Sin carga o a 0 kg, el mínimo y un porqué sin peso.
-  El porqué dice las semanas y «sin forzar»: es el aviso de empezar suave.
-- **Molestia y parón:** antes ganaba la molestia y proponía el peso completo de antes; ahora toma
-  el peso de la vuelta y las reps más bajas de las dos, con `dolor` y `vuelta`, y la molestia en
-  el porqué. Sin parón, la rama de la molestia sale igual que antes.
-- **Radar de estancamiento:** la ventana empieza tras la última vuelta (`inicioTramo`: un hueco de
-  más de `paronDias`). Sin eso, seguir la vuelta (35 × 6, 7, 8 tras 40 × 8) marcaba «Estancado».
-- **Lo que no cambia:** con 21 días o menos en masa (14 en salud), todo igual; los juegos de
-  datos entrenan cada semana y la referencia de v36 queda igual (ningún cambio nuevo en
-  `CAMBIOS_OBJETIVOS`), y la de Progreso v35 también. Los botones −/+ siguen con `nextW`. Sin
-  claves nuevas.
-- **Pruebas** en `tests/pruebas_logica.js`, escenario «parón (HU-15)»: 20/21/22/42/43 días en masa
-  y 14/15/28/29 en salud; `rp_inc` de 5, 2 y 2,5; la lista 1-2-3 a 2 kg (mantiene) y con 1,5
-  (baja); sin carga y a 0 kg; molestia con y sin parón; `pasoAbajo` y `bajarA` sueltas; vistos de
-  la misma rutina, de otra y sin rutina; `REGLAS` como fuente de los días, factores y holgura;
-  `stalled` tras una vuelta en masa y en salud; los seis porqués nuevos con el peor caso (12
-  semanas, 102.75 kg, rango [12,20]) en 80 caracteres o menos. Y los juegos `dueno` y `madre`
-  movidos un mes atrás: nada se rompe ni se escribe, sin claves nuevas, y todo vuelve al mínimo
-  del rango sin más peso que la última vez.
-
-Bajar un poco el peso tras dos sesiones por debajo del rango (HU-14). Quien se quedaba corto de
-repeticiones recibía cada vez «mismo peso y una más», y podía pasar semanas pegado a un peso que
-no salía.
-
-- **Dos fallos:** las `fallosSesiones` (2) últimas sesiones con series tienen la primera serie por
-  debajo del mínimo y el mismo peso. Se propone un peso real menos (`unSaltoMenos`, en el orden de
-  `stepFor`: la mancuerna anterior de la lista, `nextW(−1)` con el salto declarado —40 → 35 con 5,
-  42,5 → 40— o `pasoAbajo` sin nada —40 → 37,5, 20 → 18—) y el mínimo + 1, con `fallos`. No es
-  `bajarA(w0 − algo)`: `roundDownTo` vuelve a sumar su tolerancia y con salto devolvía el mismo peso.
-- **Guarda del 25 %** (`fallosBajadaMax`): si el peso de abajo quita más, mismo peso y el mínimo
-  («bajar es demasiado»: 1-2-3 kg a 2 kg, o 10 kg con salto de 5); si no hay nada más ligero (la
-  mancuerna más ligera, 5 kg con salto de 5, 1 kg sin nada), «ya es lo más ligero».
-- **Precedencia:** primera vez, molestia en la última y parón van antes. Con los dos fallos y la
-  molestia en la penúltima, la rama de la molestia: mismo peso y mismas reps, `dolor`. La molestia
-  en la penúltima sin los dos fallos sigue sin frenar (v35). Igual en masa y en salud.
-- **Sin carga o a 0 kg:** el mínimo y «prueba una variante algo más fácil», sin hablar de peso.
-- **Radar de estancamiento:** `inicioTramo` corta también tras la bajada por dos fallos; seguirla
-  (37,5 × 7, × 8 tras 40 × 5, × 5) ya no marca «Estancado». Una descarga sin dos fallos no corta.
-- **Lo que no cambia:** ningún juego ni prueba tenía dos primeras series seguidas bajo el mínimo:
-  la referencia de v36 (sin entradas nuevas en `CAMBIOS_OBJETIVOS`) y la de Progreso v35 quedan
-  igual. Los botones −/+ siguen con `nextW`. Sin claves nuevas.
-- **Pruebas** en `tests/pruebas_logica.js`, escenario «dos sesiones por debajo del rango (HU-14)»:
-  los seis criterios (40 → 37,5 y 35 con `rp_inc` 5; una sola corta y el peso cambiado; molestia en
-  la última, en la penúltima y en las dos; `pesosDB` 1-2-3 a 1, 2 y 3 kg; masa, salud y sin
-  objetivo; los juegos de v35 sin nada escrito ni claves nuevas), más `unSaltoMenos` suelta, los
-  saltos 2,5/4,5/5/10, el paso de 20 a 18, sin carga y a 0 kg, el parón que gana, `REGLAS` como
-  fuente, `stalled` tras la bajada y los porqués del peor caso (102.75 kg, rango [12,20]) en 80
-  caracteres o menos.
-
-Que «¿Cuántas más podías?» cambie la sugerencia (HU-13). La reserva se anotaba desde v35 pero no
-movía nada: quien iba sobrado avanzaba igual de despacio y quien llegaba al fallo recibía la misma
-propuesta que quien no. Cierra el pendiente «usar las reps en reserva en la progresión» de esta
-sección, que proponía lo contrario en masa (no subir con reserva 0 en todas las series aunque se
-llene el rango): se aparta de él porque llenar el rango cerca del fallo es lo normal en
-hipertrofia, y estirar a tope+2 al fallo no es realista. La idea de no apretar de más sobrevive en
-salud, como freno.
-
-- **Lectura:** `rirDe(s)` (0-3, o `null` sin anotar; texto o negativo es no traerla y más de 3 es
-  «3+»), `alFallo` (todas las series con reserva 0), `algunaAlLimite` y `rirMin`. Solo la última
-  sesión; una serie sin reserva no cuenta.
-- **(a) Masa, reserva 0 en todas con el rango lleno:** donde se estiraba se sube al siguiente peso
-  real (`estiraOSube`, en las tres ramas de HU-07/HU-08: lista, salto declarado y teórico), con
-  `subeCarga` y «Llenaste el rango con reserva 0: sube a…». Con salto suave, el estirado ya lleno o
-  la mancuerna más pesada, lo de siempre byte a byte.
-- **(b) Reserva 3+ en la primera serie, rango sin llenar:** +2 en vez de +1, sin pasar del tope. Veta
-  la bajada por dos fallos (HU-14): 40 × 5 dos veces con 3+ en la última propone 40 × 7, no 37,5.
-- **(c) Salud, alguna serie con reserva 0-1:** mismo peso y mismas reps con `mantiene`, en cada
-  sesión, antes de la regla del objetivo; «Llegaste al fallo…» o «Te quedó solo 1…», los dos con
-  «busca dejar 1 en reserva». Se sale anotando 2 o más, o sin anotarla.
-- **Sin carga:** la fila de reserva sale también en los pasos sin carga (flexiones en la pared,
-  remo con banda…), y los porqués nuevos no hablan de peso.
-- **Lo que no cambia:** sin reserva en ninguna serie, exactamente lo de antes; los juegos de datos
-  (reserva 1-2 en la última serie) no disparan nada, así que la referencia de v36 no suma entradas
-  en `CAMBIOS_OBJETIVOS`. Sin claves nuevas: `s.rir` ya existía y viaja en la copia.
-- **Pruebas** en `tests/pruebas_logica.js`, escenario «la reserva cambia la sugerencia (HU-13)»:
-  (a) con salto teórico, `rp_inc`, lista y lista en lo que no es de mancuerna, y sus límites (una
-  serie sin anotar, reserva 1, rango sin llenar, la más pesada, salto suave, estirado lleno); salud
-  con reserva 0 y `REGLAS` mutado; (b) en masa, salud y sin objetivo, tope, texto y sin carga; dos
-  fallos con 3+ y con molestia en la penúltima; (c) con 0, con 1, repetido, sumando por su cuenta,
-  con el rango lleno, sin carga, a 0 kg y en masa; la cadena de remo al fallo y su salida; un barrido
-  de más de 400 casos sin reserva que sale igual que con las tres reglas apagadas; los porqués del
-  peor caso en 80 caracteres; datos de v35 sin reserva y reservas raras. En la referencia de v36,
-  los tres juegos sin ninguna reserva salen igual. `tests/pruebas_pantallas.js`: la fila en
-  flexiones en la pared y remo con banda, la reserva elegida en la serie, en `rp_logs` y en la
-  propuesta siguiente. `tests/pruebas_datos.js`: ida y vuelta de la copia con `s.rir` en series
-  sin carga (0, 3+ y sin anotar), también en la sesión a medias.
-
-Primera vez: elegir objetivo y material (HU-58). Un teléfono nuevo arrancaba en «masa»: Series por
-músculo medía contra las metas de hipertrofia y salía casi todo en rojo, la tarjeta de hoy proponía
-«Postura — Movilidad» a cualquiera, y el objetivo y las mancuernas vivían al fondo de Ajustes. Y el
-índice de fuerza, la cifra que manda en Progreso, daba consejos de masa también con objetivo salud:
-«Levantas más pero no pesas más: sube un poco la comida».
-
-- **Dos preguntas antes de Inicio.** Con el almacenamiento vacío, una pantalla tapa Inicio y la
-  barra hasta elegir: qué buscas (ganar músculo, o salud y mantenimiento) y tu material (gimnasio o
-  en casa; en casa, los pesos de las mancuernas, que se pueden dejar para Ajustes). Cuatro opciones
-  con la forma de las de las hojas (`.planopt`, con `aria-pressed`) y un solo primario, «Empezar»,
-  que no se activa hasta tener las dos respuestas: tres toques en total. Mirar y elegir no escribe
-  nada; «Empezar» guarda en `rp_prefs` `goal`, `material` y, si se escribieron, `pesosDB`, leídos
-  igual que en Ajustes (`leePesos`). Debajo, «Restaurar una copia de seguridad», para el teléfono
-  que viene de otro: la copia que entra ya no pregunta. Y «Empezar» en el segundo que tarda en
-  recargar ya no pisa lo restaurado: pisaba el objetivo y el material de la copia con lo elegido en
-  la pantalla. Si ya hay datos (`primeraVez()` es falso), solo quita la pantalla.
-- **Los pesos, sin adivinar.** «2,5» se guardaba como 2 y 5 kg (y proponía 5), «1-2-3» como 1 kg y
-  «abc» no guardaba nada, todo sin decirlo. Ahora la coma decimal se lee cuando no hay duda: sola
-  entre dos cifras, o con espacios entre los pesos («1,5 2 3»); sin espacios y con más de una,
-  separa («1,2,3»). «kg» y las palabras sueltas («1, 2 y 3») sobran. Lo que no se entiende
-  (`pesosDudosos`: nada numérico, cifras con guiones o barras, 0 o más de 200 kg, o «1,5,2,5», que
-  repite una cifra) no se guarda y sale «No entendí esos pesos: escríbelos en Ajustes, por ejemplo
-  1 2 3» al llegar a Inicio. Ajustes lee igual: con algo dudoso no toca la lista, avisa y deja lo
-  escrito en el campo para corregirlo; vacío sigue quitando la lista.
-- **Se ven las dos respuestas.** El título iba a `--t-display`, más grande que el nombre de la app
-  (`--t-xl`), y a 320 × 568 con DejaVu Sans al 130 % ocupaba cuatro líneas: la primera pantalla solo
-  enseñaba «Ganar músculo». Ahora va a `--t-title`, por debajo del nombre de la app, y en ese
-  teléfono se leen «Ganar músculo» y «Salud y mantenimiento» sin desplazar.
-- **El foco entra y vuelve.** Se quedaba en `BODY`: el teclado y el lector empezaban por lo que la
-  pantalla tapa. Al abrirse (también al volver a Inicio tras borrarlo todo) el foco va a su título
-  (`tabindex="-1"`, sin anillo: no es un control) y, tras «Empezar», a la acción de la tarjeta de hoy.
-- **Solo la ven los teléfonos vacíos** (`primeraVez()`): ninguna clave `rp_*` salvo `rp_schema`, que
-  pone el arranque, y `rp_weekgoal`, que escribe Inicio al pintarse. Con cualquier otra, aunque esté
-  dañada, no sale y nada cambia: sin `goal` se sigue en masa, como hasta v36, y sin `material` la
-  tarjeta de hoy propone lo de siempre. No se infiere nada de los datos de nadie. «Borrar todos mis
-  datos» deja el teléfono como nuevo, y al volver a Inicio pregunta otra vez.
-- **Solo tapa Inicio.** Va fuera de las vistas (`#bienvenida`, `role="dialog"`), por encima de la
-  barra y por debajo de las hojas y del aviso flotante; mientras está, `.app` y la barra van `inert`
-  y no reciben ni el dedo ni el teclado. Inicio queda pintado debajo, así que al elegir sale en el
-  acto. Si algo abre otra pantalla (un aviso con `#retomar`), se quita; vuelve con Inicio mientras no
-  se elija.
-- **Inicio a la medida del material.** Un día sin plan, la tarjeta de hoy propone la siguiente
-  rutina del grupo elegido que aún no se hizo esta semana (Empuje, Tirón, Pierna; o Fuerza A, Fuerza
-  B, Equilibrio) y, hechas las tres, la movilidad. En un día de descanso «Entrenar igual» sigue
-  abriendo la movilidad, que es «algo suave». No se escribe ningún plan: la semana sigue invitando a
-  asignar los días.
-- **El índice de fuerza lee el objetivo** (`veredictoFuerza`). Con salud: «Tu fuerza sube con el
-  peso estable: justo lo que buscas», «Tu fuerza sube: vas por buen camino» o «Fuerza estable: lo
-  importante es la constancia»; ninguna habla de masa ni de comida. Con masa, las frases de siempre.
-  Las metas de Series por músculo, Peso corporal, Medidas y la fila de postura de Inicio ya leían el
-  objetivo desde v35: ahora lo leen desde el primer día.
-- **Se cambia en Ajustes y viaja en la copia.** La sección Entrenamiento suma «Tu material»
-  (Gimnasio · En casa) junto a «Tu objetivo», cuya ayuda dice ahora que también cambia el ritmo al
-  que propone subir en cada ejercicio (en salud: más despacio, el freno por reserva y el parón a
-  los 14 días) y cómo lee Progreso la fuerza y el peso. Todo va en `rp_prefs`, que la copia ya
-  exportaba: ni claves nuevas ni cambio de forma, así que sin migración. Una copia sin `material`
-  (v36 o anterior) entra igual.
-- **Con «Gimnasio», la lista de casa no limita el gimnasio.** Con el material en «Gimnasio» y
-  mancuernas apuntadas, la lista seguía mandando en el gimnasio: el press de banca a 31 kg con el
-  rango lleno recibía «Ya usas tu mancuerna más pesada» y la rotación externa arrancaba en 3 kg.
-  Ahora `availDB` no da lista fuera de las rutinas de casa con ese material; en ellas manda igual,
-  y los −/+ del guiado ponen el suelo en 0 solo en lo que no es de mancuerna (la silla, la zancada,
-  los gemelos), como antes. Con «En casa» o sin material, nada cambia. Queda una diferencia de
-  texto: `todayTarget` mira la lista sin rutina en su primera rama, así que con «Gimnasio», en una
-  rutina de casa, la subida por la lista sale con el porqué general («Llegaste a 14 reps: sube a
-  3 kg y vuelve a 8») y no con el de las mancuernas («Sube a tu mancuerna de 3 kg y vuelve a 8
-  reps»); los pesos y las reps son los mismos. Es de `todayTarget`, que este arreglo no toca.
-- **Lo que no cambia:** nada en los teléfonos con datos; Progreso con masa da las mismas cifras y
-  frases (la referencia de v35 sigue igual), y el radar de estancamiento y la sobrecarga mantienen
-  sus textos con los dos objetivos.
-- **Pruebas** en `tests/pruebas_primera.js`: con el almacenamiento vacío, la pantalla tapa Inicio y
-  la barra (`elementFromPoint`), mirar no escribe nada, tres toques llegan a Inicio con la primera
-  rutina del grupo, en casa se guardan las mancuernas, no vuelve tras recargar, solo tapa Inicio, el
-  dedo llega a cada opción a 320, 375 y 430 px con la letra de serie y al 130 %, restaurar una copia
-  de v35 desde la pantalla y borrarlo todo; los juegos de datos de v35 (y uno con solo el tema, otro
-  con ajustes sin objetivo y otro con claves dañadas) sin pantalla, sin claves nuevas y con el mismo
-  objetivo; las ramas del veredicto con cada objetivo, salud elegida al empezar y cambiada a masa en
-  Ajustes con seis semanas de gimnasio y el peso plano, y la rutina que propone Inicio con cada
-  material; y exportar → importar en un teléfono nuevo, desde la propia pantalla. El humo de letra
-  (`tests/pruebas_letra.js`) revisa la pantalla, tal cual y con las respuestas de casa, en cada
-  ancho y tamaño de letra. De la revisión: restaurar una copia y tocar «Empezar» antes de la
-  recarga; las dos respuestas de «Qué buscas» a 320 × 568 con la letra de serie y al 130 % y el
-  título no más grande que el nombre de la app; el foco al abrir, tras «Empezar» y tras borrarlo
-  todo; los pesos (`leePesos` y `pesosDudosos` con cada forma, y en la pantalla y en Ajustes: lo
-  dudoso no se guarda y avisa, «2,5» son 2,5 kg); la ayuda del objetivo. En
-  `tests/pruebas_logica.js`, `availDB` con «Gimnasio», el gimnasio igual que sin lista
-  (`suggestLoad`, el porqué sin «mancuerna») y los −/+ del guiado con la lista en casa y sin ella en
-  el gimnasio.
-
-El progreso en repeticiones cuando no hay peso (HU-17). «Progresaste en X de Y» y el radar de
-estancamiento medían cada sesión por el 1RM estimado de su mejor serie, que con 0 kg vale 0: lo
-que se hace con bandas o con el propio cuerpo no contaba nunca. En casa la sobrecarga solo veía
-las mancuernas, y el radar no podía avisar de un ejercicio sin peso.
-
-- **Cada sesión se mide en lo que progresa** (`perfE(id,rec)`): si alguna serie lleva peso, el
-  1RM estimado de la mejor (`bestE1`, como hasta ahora); si ninguna, las repeticiones de la
-  mejor. El guardarrail es el mismo en las dos: una serie por debajo del mínimo del rango no
-  cuenta. Pasar de 10 a 12 flexiones en la pared es progreso. §8.
-- **Una medida no se compara con la otra.** Si de las dos últimas sesiones una lleva peso y la
-  otra no (sentarse y levantarse al pasar de 0 a 1 kg, o al volver a 0), la sobrecarga no la
-  cuenta: ni progreso ni en el total. Antes, de 0 a 1 kg salía progreso por pasar de 0 a algo.
-  El radar solo mira las sesiones que se miden como la última: las de la otra medida no son
-  marca que batir ni sesión sin batirla. Antes, volver a 0 kg tras dos sesiones con 1 kg daba
-  «estancado».
-- **La fila del radar de un ejercicio sin peso dice su marca en reps**: junto al nombre, «12 reps
-  · 5 sesiones» en vez de «5 sesiones», para que se vea en qué se mide. Las de peso siguen como
-  estaban.
-- **Los récords no cambian.** `isPR`, `prKind` y `prLevel` siguen con `bestE1` y `e1rm`: el
-  aviso flotante y las etiquetas son los de v36.
-- **Qué cambia con los juegos de datos** (con el reloj parado en el 14 de octubre de 2026): en
-  casa la sobrecarga pasa de «4 de 4» a «7 de 9» (entran el remo y la abducción con banda,
-  sentarse y levantarse y la zancada sin mancuerna, y las flexiones en la pared) y aparece el
-  radar con las dos de banda, cinco sesiones en 12 reps; en el gimnasio entran los fondos sin
-  lastre: «10 de 13» pasa a «11 de 14» (con dos años, «10 de 12» a «11 de 13») y el radar de seis
-  semanas los añade. Que mantener el tope del rango no sea estancamiento en salud es de HU-16:
-  con las dos historias, ese radar de casa sale en masa (o sin objetivo, como un teléfono de v35)
-  y no con el objetivo salud de `madre`, porque las dos de banda se quedan en 12, su tope.
-- **Sin datos nuevos.** Solo lee `rp_logs`: no hay claves ni migración, y una copia de v35 se
-  importa y cuenta igual. Lo que devuelven cambia en dos campos: cada entrada de
-  `overloadIndex().detalle` y de `stalled()` dice su medida (`m`: `"e1"` o `"reps"`), y la de
-  `stalled()`, su marca (`mejor`).
-- **Pruebas** en `tests/pruebas_logica.js`: `perfE` con y sin peso y con series bajo el rango,
-  la sobrecarga de 10 a 12 flexiones con bandas y peso corporal en el total (también con los
-  datos de casa, y la misma cifra en Progreso), el radar con el remo con banda y su fila en reps,
-  y la medida mezclada de la sentadilla a la silla, en la sobrecarga y en el radar. La no
-  regresión de los récords la prueba una referencia guardada, `tests/referencia_records_v36.js`,
-  sacada una vez del `index.html` de v36: lo que devolvían `isPR`, `prLevel` y `prKind` para
-  cada serie registrada en `dueno` y `madre` y unas cuantas alrededor de la última marca de cada
-  ejercicio, también con la sesión de hoy de `madre` abierta y por número de serie. En
-  `tests/pruebas_progreso.js` y `tests/pruebas_datos.js`, que con los datos de v35 no se escribe
-  nada ni aparecen claves, y que una copia de v35 importada cuenta lo mismo.
-  La prueba de igualdad con v35 (`referencia_progreso_v35.js`, HU-56) chocaba con la historia:
-  la sobrecarga y el radar cambian a propósito. No se regenera, porque pasaría a ser una
-  referencia de v37 y dejaría de anclar todo lo demás a v35. Ahora son dos pruebas por juego de
-  datos: **midiendo como v35** (`perfE` cambiado por el e1RM de siempre) Progreso da la
-  referencia entera, bloque a bloque y cifra a cifra, sin más cambio que los campos `m` y
-  `mejor`; y **con la medida de verdad**, todo lo que no es la sobrecarga ni el radar sigue
-  igual, lo medido en e1RM es lo de v35 entrada por entrada, y lo nuevo son solo ejercicios
-  cuyas sesiones comparadas van sin peso.
-
-Ejercicios sin carga: la sugerencia no baja las reps sin motivo y habla de reps (HU-79). En un
-ejercicio de peso corporal o con banda (`load:false`) la regla de siempre se quedaba en el tope
-del rango para siempre («La vez pasada 12: hoy 12 con el mismo peso») y, con 16 hechas, proponía
-volver a 12. El `test.skip` que lo fijaba pasa a prueba normal.
-
-- **Regla (fila 7c, tras la regla del objetivo):** las reps de la primera serie mandan. Por debajo
-  del mínimo, el mínimo («La vez pasada 3: hoy 8»); dentro del rango +1 (con reserva 3+ en la
-  primera, +2 sin pasar del tope, HU-13); con el rango lleno +1
-  hasta tope+2; en tope+2 o más, esas mismas reps con `masDificil` y «Ya haces 14: hazlo más
-  difícil, más lento o con la variante más exigente» (salud: «mantenerlo es un logro. Para más,
-  hazlo más lento o más exigente», también con `mantiene`). En el tope con series de menos,
-  `mantiene` y «hoy completa las N series antes de ir a más»: ni `masDificil` ni la regla del
-  objetivo, que exige la sesión entera.
-- **Salud en tope+2 o por encima:** la regla del objetivo (fila 6) no retiene la primera sesión
-  llena sin carga que llega ahí de golpe (2×10 y luego 2×14; o 2×15 la primera vez que se hace):
-  su «Rango completo con 14 repeticiones: mantenerlo es un logro, repítelo» no proponía hacerlo
-  más difícil y el criterio 2 no se cumplía durante esa sesión. Ahora recibe ya el techo de 7c. En
-  tope+1 o en el tope, la regla del objetivo de siempre. En masa no cambia nada: ahí la regla del
-  objetivo sale a la primera.
-- **Decisión de producto:** progresar en reps hasta tope+2, como la doble progresión de HU-07, y
-  desde ahí mantener y proponer hacerlo más difícil (más lento, o la variante más exigente que trae
-  la indicación de cada ejercicio, sin nombrarla en el porqué), en vez de sumar reps sin fin. Nunca
-  se propone menos que la última vez sin una regla propia: solo el parón baja (al mínimo del
-  rango); molestia, reserva 0-1 en salud y regla del objetivo repiten, y dos fallos piden el mínimo.
-- **Calentamientos y «no las repeticiones», en el tope:** el porqué contradecía la indicación del
-  propio ejercicio, que se ve en la misma pantalla. Los calentamientos sin carga del gimnasio
-  (flexiones inclinadas, sentadilla al aire, colgado escapular: «No busques fallar», «Busca rango,
-  no cansancio») subían a tope+2 y recibían «hazlo más difícil», y la extensión de cuello («Sube la
-  presión de las manos, no las repeticiones») recibía «hoy 13». Ahora suben +1 hasta el tope, como
-  en v36, y ahí `mantiene`: «Ya haces 12: es calentamiento, mantenlas sin buscar cansancio» o
-  «Ya haces 12: mantén esas repeticiones y sigue la indicación». Calentamiento es lo de las listas
-  `warm` de las rutinas (`warmIds`, lo mismo que dejan fuera `stalled` y `overloadIndex`); lo
-  demás se marca a mano con `sinPasarTope:true` en `EX` (hoy solo `cuello_extension_manual`), no se
-  lee del texto. **Decisión a revisar:** con más del tope hecho por su cuenta (14 en un calentamiento
-  de tope 12) se mantiene lo hecho y no se vuelve al tope como en v36, porque el criterio 1 no deja
-  bajar sin una regla propia. Las flexiones («Calentamiento suave, sin llegar al fallo. Si sustituye
-  al press: 4 series duras con pies elevados») no se marcan: solo salen como cambio de un principal
-  (press, flexiones en la pared), donde manda la segunda frase.
-- **El porqué nunca habla de peso sin carga:** la molestia dice «mismas repeticiones y sin forzar»;
-  las demás ramas del sprint ya tenían su texto sin peso. Con carga, también a 0 kg, cada texto de
-  antes se queda igual (la no regresión es exacta).
-- **`suggestLoad` sin ramas muertas:** fuera `if(loaded&&todas)` («Completaste las N series: toca
-  subir…») e `if(loaded)` («Mismo peso que la vez pasada…»), con las variables que solo usaban
-  ellas: con historial y carga declarada, con o sin peso, ya respondía `todayTarget`. Su respaldo
-  («La vez pasada llegaste a N: prueba con N+1») queda para lo que no declara carga (wall_angels).
-- **Lo que no cambia:** todo lo que lleva carga. En la referencia de v36 cambian, a propósito y
-  todos sin carga, cuatro objetivos de `madre` en masa (flexiones en la pared en dos rutinas,
-  abducción y remo con banda: 12 → 13) y dos de `madre` en salud (abducción y remo con banda, con
-  dos sesiones en 12; las flexiones en la pared, con una, siguen en la regla del objetivo); nada
-  de `dueno`. Un barrido diferencial de 60 000 casos aleatorios contra la punta de HU-13 (pesos,
-  reps, reservas, molestias, parones, vistos, lista, `rp_inc`, dosis propias, masa y salud) sale
-  idéntico en `todayTarget`, `suggestLoad` y `stalled` en todo lo que no es `load:false`, también
-  repetido tras los arreglos de la revisión (otros 60 000, dos generadores); frente a la versión
-  revisada solo cambian, sin carga, los cuatro que se quedan en el tope y el techo de salud. Sin
-  claves nuevas ni cambios en la forma de los datos: `sinPasarTope` vive en `EX`, en el código.
-- **Pruebas** en `tests/pruebas_logica.js`, escenario «ejercicios sin carga (HU-79)»: la cadena
-  siguiendo la app en masa (10 → 14 y ahí se queda), sin objetivo, en salud (con el logro de la
-  primera llena, y el techo directo si la primera llena llega en tope+2 o por encima) y en el
-  rango [6,10]; los calentamientos y la extensión de cuello, que se quedan en el tope (también con
-  más hecho por su cuenta, en masa y en salud) y un barrido de todos los sin carga de las rutinas
-  contra su indicación (ninguno fijo recibe «más difícil» ni pasa del tope, todos los demás llegan
-  al techo, y toda indicación que pide no forzar está marcada); 16 y 20 se quedan; una última serie más corta; reserva 3+
-  dentro y fuera del rango; por debajo del mínimo, el mínimo (2×3 da 8: quitar el `Math.max` del
-  mínimo la rompe); series de menos en el tope; un barrido de más de 3000 casos (reps 1-25,
-  cada rama, masa y salud) en el que nada baja sin parón; el porqué de todos los ejercicios sin
-  carga de todas las rutinas (lista, calentamiento, secundario, extras y cambios) por cada rama, y
-  de los que llevan carga a 0 kg por las ramas nuevas, sin «peso», «kg» ni «pesad…»; `suggestLoad`
-  igual que `todayTarget` con historial; los cambios de la referencia, solo sin carga; datos de v36
-  con reps como texto; los porqués del peor caso en 80 caracteres (también los del tope fijo).
-
-El asistente con Claude: la base (HU-06a). Va aparte de las siete historias de arriba, con su
-estudio de factibilidad en `docs/ia-claude.md`. Es la parte que no se ve: dónde vive la clave, qué se
+El asistente con Claude: la base (HU-06a). Es la parte que no se ve: dónde vive la clave, qué se
 acepta, cuánto se gasta y cómo se llama a la API, para que cada función del asistente solo tenga que
 pedir y validar. Cómo se ve, en §8 «Asistente».
 
@@ -1018,6 +663,510 @@ desde el guiado.
   corregible y sin reconocimiento o con error). En `pruebas_letra.js`, el recorrido a 320, 375 y
   430 px y al 100 y 130 % pasa también por Ajustes con el asistente, «No proponer» y la hoja de
   dictar con un aviso, revisando y eligiendo ejercicio.
+
+### Cerrado en v37
+
+Sprint 2, «Progresión inteligente»: la propuesta de cada ejercicio (`todayTarget`) lee el objetivo,
+la reserva, los parones y las sesiones flojas. Son siete historias: cinco tocan esa misma función y
+entran en cadena (HU-16, HU-15, HU-14, HU-13 y HU-79); HU-58 pregunta el objetivo y el material la
+primera vez, y HU-17 mide en repeticiones lo que va sin peso. Cada una con su entrada; los arreglos
+de la revisión cruzada van dentro de la de la historia que tocan.
+Fuera de la app: «Racha única · objetivo salud con postura» (HU-11) fallaba el día sin medianoche
+de Santiago de Chile (6 de septiembre de 2026). La causa estaba en la prueba: su `lunes()` ponía la
+hora a 00:00 antes de mover el día, ese día la hora quedaba en la 01:00 y el lunes perdía su primera
+hora. Ahora mueve el día y después la hora; lo mismo en `pruebas_datos.js`, y lo que restaba días
+en milisegundos (n × 864e5, que un cambio de hora en medio mueve una hora) cuenta días de
+calendario. Comprobado con el reloj adelantado a ese día y a otros con cambio de hora. La regla, en
+`tests/README.md`.
+
+El objetivo «Salud» progresa más despacio y celebra mantener (HU-16). Con el rango lleno, la
+propuesta era la misma en los dos objetivos: la madre, con 1-3 kg, estiraba a 14 o cogía la
+siguiente mancuerna la primera vez que llegaba a 12, con una lógica de ganar músculo.
+
+- **Un solo bloque de umbrales por objetivo.** `REGLAS` (común, masa y salud) y
+  `reglaObjetivo()`, que lee `goalPref()` en cada llamada, sin caché: cambiar el objetivo en
+  Ajustes cambia la propuesta en el acto. No es una clave `rp_*`: sin `goal` (v35) es masa, como
+  ya hacía `goalPref`. El bloque nace entero, también con los campos que leerán HU-15 (días de
+  parón: 21/42 en masa, 14/28 en salud), HU-14 (dos fallos, bajada máxima del 25 %) y HU-13
+  (freno por reserva ≤ 1 en salud, reserva 3+, reserva 0 que sube en masa); hasta entonces no
+  tienen efecto. El tope+2 y el 10 % de HU-07 no entran: no dependen del objetivo.
+- **Salud sale del rango tras dos sesiones llenas al mismo peso.** `todayTarget` lee las dos
+  últimas sesiones con series (`lastLogs`, de la que ahora sale `lastLog`) y, si la última llenó
+  el rango y la anterior no (o fue con otro peso, o con series de menos, o no la hay), propone el
+  mismo peso y las mismas reps con `mantiene` y «Rango completo con 3 kg × 12: mantenerlo es un
+  logro, repítelo». A la segunda manda la progresión de siempre: estirar o subir. «Salir del
+  rango» es estirar **o** subir, no solo subir carga: con 1-3 kg todo salto pasa del 10 %, y una
+  regla que solo frenara la subida no frenaría nunca a la madre. 12 y luego 14 con la misma
+  mancuerna son dos llenas y sube, como pide HU-07. Sin carga cuenta la primera serie, con la
+  sesión completa, y el texto no habla de peso. Masa no cambia: sale a la primera.
+- **El radar de estancamiento, en salud,** no marca lo que se mantiene en el tope o por encima,
+  ni cuatro sesiones iguales: solo tres que bajan del mejor. En masa, igual que antes.
+- **Con la mancuerna más pesada, un techo** (revisión del Sprint 2, DATOS-10). Sin siguiente
+  mancuerna se estiraba a tope+2 sin fin: con 14 ya hechas, «estira a 14 reps» otra vez. Ahora,
+  con todas las series en tope+2 o más, mismo peso y las reps de la primera serie, con las marcas
+  `mantiene: true` y `masDificil: true` (con esos nombres exactos: el radar de estancamiento de
+  Progreso las leerá para no marcar esas series), y «Ya haces 14 con tu mancuerna más pesada:
+  hazlo más lento o con una pausa», con el número de lo hecho. En masa y en salud, en las dos
+  ramas de la lista (la de mancuerna y la de casa para lo que no lo es); en salud la primera
+  sesión llena sigue siendo el logro de la regla del objetivo. Con alguna serie por debajo de
+  tope+2, el estirado de siempre. Es la misma idea que el techo sin carga de HU-79.
+- **Reps guardadas como texto o con decimales** (una copia editada a mano): son el entero de
+  debajo (`repsDe`). «8» + 1 se sumaba como texto («81») y la propuesta saltaba al tope; 14,7
+  son 14. En todas las ramas de `todayTarget`, en `rangoLleno` y en el respaldo de
+  `suggestLoad`. Lo guardado no se toca.
+- **Lo que no cambia:** primera vez, molestia, series de menos y la rep de más dentro del rango,
+  en los dos objetivos; todo en masa, también en el juego `madre` con `goal` masa. Sin claves
+  nuevas ni cambios en la forma de los datos.
+- **Pruebas** en `tests/pruebas_logica.js`: una referencia nueva, `referencia_objetivos_v36.js`,
+  con lo que devolvía `todayTarget` en v36 para todas las rutinas con `dueno`, `madre` en masa y
+  `madre` (salud), con el reloj parado; lo que cada historia del sprint cambia a propósito va en
+  `CAMBIOS_OBJETIVOS`. Con HU-16 cambian siete objetivos de `madre` (sentarse en dos rutinas,
+  flexiones en la pared en dos —solo el texto—, press de hombro, peso muerto y remo), y nada de
+  `dueno` ni de `madre` en masa. Las pruebas de la lista de casa (HU-07/HU-08) siguen tal cual en
+  masa y suman sus casos de salud. Nuevas: una y dos sesiones llenas, peso cambiado, series de
+  menos, un visto en medio, la lista 1-2-3, sin carga y a 0 kg; masa y v35 sin `goal` con los
+  mismos datos; `REGLAS` como única fuente (cambiar un número cambia la propuesta), el botón de
+  Ajustes; `stalled` en el tope, por encima, igual y bajando; el porqué del peor caso (102.75 kg
+  × 22) en 80 caracteres. De la revisión: la más pesada con 14, 16 y 14,7 hechas, con una serie
+  en 13 y con 13,9, en masa y en salud, en la silla y los gemelos con la lista y con `rp_inc`,
+  una subida que sigue saliendo, el peor caso en 80 caracteres y el gimnasio sin «mancuerna»; las
+  reps «8», 8,6, 9,9 y «10» con carga, y el respaldo de `suggestLoad` con reps en texto y con
+  decimales.
+- **De la revisión, en Progreso (paquete B).** La sobrecarga también lee el objetivo: en salud, lo
+  que se queda en el tope del rango o por encima sin superar la sesión anterior es **sostener**, no
+  una sesión sin progreso: sale del total y se cuenta aparte (`overloadIndex().sostiene`), y la
+  tarjeta lo dice («Mantienes 2 ejercicios en el tope del rango.»; si solo hay eso, «…: mantener
+  también cuenta.», en vez de pedir dos sesiones a quien ya las tiene). Con el objetivo salud de
+  `madre`, «7 de 9» pasa a «7 de 7» (las dos de banda, en 12); en masa sigue «7 de 9». Por debajo
+  del 40 %, en salud la frase es «Mantener también cuenta: repetir lo que ya haces es un logro.»;
+  en masa, «Por debajo de lo esperable.». En los dos, «Mira el radar de abajo antes de forzar» solo
+  sale si el radar tiene filas: remitía a un bloque que no estaba. Pruebas en
+  `tests/pruebas_progreso.js` (escenario del paquete B) y en `tests/pruebas_logica.js` (`madre` con
+  cada objetivo); la referencia de v35 sigue igual midiendo como v35, con `sostiene` a 0.
+
+Empezar algo más suave al volver de un parón (HU-15). Tras semanas sin hacer un ejercicio (un
+viaje, un resfriado), la propuesta era la de la última sesión, o una subida si había llenado el
+rango: el primer día de vuelta pedía más de lo que había.
+
+- **Parón:** más de `paronDias` (21 en masa, 14 en salud) desde la última vez, que es la última
+  sesión con series o un «visto» del mismo estímulo (`ultimaVez`: sin carga, cualquiera; con
+  carga, solo de la misma rutina, y nunca uno sin rutina). Días de medianoche local a medianoche
+  local (`diasDesde`).
+- **Vuelta:** peso × 0,9 (× 0,8 pasado `paronLargo`, 42/28) bajado al peso real de abajo
+  (`bajarA`: lista, múltiplos del salto o `pasoAbajo`, la escala inversa de `progStep`, para que
+  el + de siempre vuelva al peso de partida: 20 → 18 → 20, y 10 kg da 9 y 8, no dos veces 8),
+  el mínimo del rango, `vuelta` y nunca `subeCarga` ni `extiende`. 40 kg: 35 a los 22 días, 30 a
+  los 43. Si el redondeo quita más de un 20 % al objetivo (`paronHolgura`), o no hay nada más
+  ligero, mismo peso y solo bajan las reps. Sin carga o a 0 kg, el mínimo y un porqué sin peso.
+  El porqué dice las semanas y «sin forzar»: es el aviso de empezar suave.
+- **Molestia y parón:** antes ganaba la molestia y proponía el peso completo de antes; ahora toma
+  el peso de la vuelta y las reps más bajas de las dos, con `dolor` y `vuelta`, y la molestia en
+  el porqué. Sin parón, la rama de la molestia sale igual que antes.
+- **Radar de estancamiento:** la ventana empieza tras la última vuelta (`inicioTramo`: un hueco de
+  más de `paronDias`). Sin eso, seguir la vuelta (35 × 6, 7, 8 tras 40 × 8) marcaba «Estancado».
+- **De la revisión del Sprint 2:**
+  - **Un visto a 0 kg cuenta.** Con la primera serie de la última sesión a 0 kg, cualquier
+    «visto» cuenta para `ultimaVez`, como sin carga: es el mismo estímulo. Antes, sentarse a
+    0 kg con un visto de hace dos días salía como parón.
+  - **Las reps de la vuelta no pasan de las de la última vez:** el mínimo del rango o las de la
+    primera serie si fueron menos (`min(rng[0], r1)`). 40 × 4 tras 22 días era 35 × 6, más
+    reps de las que había; ahora 35 × 4. También tras la molestia, que ya lo hacía.
+  - **La holgura del 20 % se mide desde el peso real** (`bajarA` hasta el anotado), no desde uno
+    fuera de la escala: 7 kg con salto de 5 son 5 kg reales y la vuelta es 5 × 6, no «sigue con
+    7 kg». Con un peso de la escala, igual que antes.
+  - **Molestia repetida tras un parón:** «Molestia repetida y 3 semanas sin hacerlo: vuelve suave
+    o cámbialo por otro»; antes no nombraba el parón. Sin parón, el texto de siempre.
+  - **Una rep es «1 rep» y «1 repetición»** (`plural()`), en la vuelta con y sin molestia.
+- **Lo que no cambia:** con 21 días o menos en masa (14 en salud), todo igual; los juegos de
+  datos entrenan cada semana y la referencia de v36 queda igual (ningún cambio nuevo en
+  `CAMBIOS_OBJETIVOS`), y la de Progreso v35 también. Los botones −/+ siguen con `nextW`. Sin
+  claves nuevas.
+- **Pruebas** en `tests/pruebas_logica.js`, escenario «parón (HU-15)»: 20/21/22/42/43 días en masa
+  y 14/15/28/29 en salud; `rp_inc` de 5, 2 y 2,5; la lista 1-2-3 a 2 kg (mantiene) y con 1,5
+  (baja); sin carga y a 0 kg; molestia con y sin parón; `pasoAbajo` y `bajarA` sueltas; vistos de
+  la misma rutina, de otra y sin rutina; `REGLAS` como fuente de los días, factores y holgura;
+  `stalled` tras una vuelta en masa y en salud; los seis porqués nuevos con el peor caso (12
+  semanas, 102.75 kg, rango [12,20]) en 80 caracteres o menos. Y los juegos `dueno` y `madre`
+  movidos un mes atrás: nada se rompe ni se escribe, sin claves nuevas, y todo vuelve al mínimo
+  del rango sin más peso que la última vez. De la revisión: el visto de la misma rutina y sin
+  rutina tras una sesión a 0 kg (y a 2 kg, que sigue siendo parón); 40 × 4, la lista a 2 × 5,
+  reps «4» y 4,6, y un barrido en el que la vuelta nunca pide más reps que la última vez ni que
+  el mínimo; 7 kg con salto de 5 y la lista a 2 kg; la molestia repetida con y sin carga y en el
+  peor caso; los porqués con una rep.
+- **De la revisión, en Progreso (paquete B).** La sobrecarga no compara dos sesiones con un parón
+  en medio (más de `paronDias` entre las dos): la vuelta empieza más suave a propósito y salía como
+  una sesión sin progreso. En masa 21 días se comparan y 22 no; en salud, 14 y 15.
+
+Bajar un poco el peso tras dos sesiones por debajo del rango (HU-14). Quien se quedaba corto de
+repeticiones recibía cada vez «mismo peso y una más», y podía pasar semanas pegado a un peso que
+no salía.
+
+- **Dos fallos:** las `fallosSesiones` (2) últimas sesiones con series tienen la primera serie por
+  debajo del mínimo y el mismo peso. Se propone un peso real menos (`unSaltoMenos`, en el orden de
+  `stepFor`: la mancuerna anterior de la lista, `nextW(−1)` con el salto declarado —40 → 35 con 5,
+  42,5 → 40— o `pasoAbajo` sin nada —40 → 37,5, 20 → 18—) y el mínimo + 1, con `fallos`. No es
+  `bajarA(w0 − algo)`: `roundDownTo` vuelve a sumar su tolerancia y con salto devolvía el mismo peso.
+- **Guarda del 25 %** (`fallosBajadaMax`): si el peso de abajo quita más, mismo peso y el mínimo
+  («bajar es demasiado»: 1-2-3 kg a 2 kg, o 10 kg con salto de 5); si no hay nada más ligero (la
+  mancuerna más ligera, 5 kg con salto de 5, 1 kg sin nada), «ya es lo más ligero».
+- **De la revisión del Sprint 2:** «ya es lo más ligero» queda solo para la mancuerna más ligera
+  de la lista en un ejercicio de mancuerna. Si lo de abajo sería 0 kg (5 kg con salto de 5, 1 kg
+  sin nada, o lo que no es de mancuerna en casa, cuyo suelo es 0), «bajar es demasiado»: el peso
+  sí baja a 0, pero quitar todo el peso no es bajar un poco, y nunca se propone 0. Y el 25 % se
+  mide desde el peso real (`bajarA` hasta el anotado): 7 kg con salto de 5 son 5 kg reales y se
+  baja a 5 kg y busca 7; 2,8 kg con la lista 1-2-3, a 2. Con un peso de la escala, igual que antes. En
+  salud, si no se puede bajar y la última sesión tiene alguna serie con reserva 0-1, manda el
+  freno de HU-13.
+- **Precedencia:** primera vez, molestia en la última y parón van antes. Con los dos fallos y la
+  molestia en la penúltima, la rama de la molestia: mismo peso y mismas reps, `dolor`. La molestia
+  en la penúltima sin los dos fallos sigue sin frenar (v35). Igual en masa y en salud.
+- **Sin carga o a 0 kg:** el mínimo y «prueba una variante algo más fácil», sin hablar de peso.
+- **Radar de estancamiento:** `inicioTramo` corta también tras la bajada por dos fallos; seguirla
+  (37,5 × 7, × 8 tras 40 × 5, × 5) ya no marca «Estancado». Una descarga sin dos fallos no corta.
+- **Lo que no cambia:** ningún juego ni prueba tenía dos primeras series seguidas bajo el mínimo:
+  la referencia de v36 (sin entradas nuevas en `CAMBIOS_OBJETIVOS`) y la de Progreso v35 quedan
+  igual. Los botones −/+ siguen con `nextW`. Sin claves nuevas.
+- **Pruebas** en `tests/pruebas_logica.js`, escenario «dos sesiones por debajo del rango (HU-14)»:
+  los seis criterios (40 → 37,5 y 35 con `rp_inc` 5; una sola corta y el peso cambiado; molestia en
+  la última, en la penúltima y en las dos; `pesosDB` 1-2-3 a 1, 2 y 3 kg; masa, salud y sin
+  objetivo; los juegos de v35 sin nada escrito ni claves nuevas), más `unSaltoMenos` suelta, los
+  saltos 2,5/4,5/5/10, el paso de 20 a 18, sin carga y a 0 kg, el parón que gana, `REGLAS` como
+  fuente, `stalled` tras la bajada y los porqués del peor caso (102.75 kg, rango [12,20]) en 80
+  caracteres o menos. De la revisión: 5, 7 y 10 kg con salto, 1 kg sin nada, la silla y el press
+  con la lista a 1 kg, un barrido en el que nunca sale 0 kg, y los pesos fuera de la escala con
+  dos fallos y con parón.
+- **De la revisión, en Progreso (paquete B).** `inicioTramo` corta también cuando la app no pudo
+  bajar el peso y se siguió con el mismo (`noPudoBajar`: «ya es lo más ligero», «bajar es
+  demasiado» o, sin carga o a 0 kg, la variante más fácil). El radar comparaba esa vuelta con la
+  marca de antes de los fallos y marcaba «Estancado» (1 kg × 10, dos veces × 6 y luego × 8). Con
+  molestia en alguna de las dos, o reserva 3+ en la última, la app no propuso volver y no corta.
+
+Que «¿Cuántas más podías?» cambie la sugerencia (HU-13). La reserva se anotaba desde v35 pero no
+movía nada: quien iba sobrado avanzaba igual de despacio y quien llegaba al fallo recibía la misma
+propuesta que quien no. Cierra el pendiente «usar las reps en reserva en la progresión» de esta
+sección, que proponía lo contrario en masa (no subir con reserva 0 en todas las series aunque se
+llene el rango): se aparta de él porque llenar el rango cerca del fallo es lo normal en
+hipertrofia, y estirar a tope+2 al fallo no es realista. La idea de no apretar de más sobrevive en
+salud, como freno.
+
+- **Lectura:** `rirDe(s)` (0-3, o `null` sin anotar; texto o negativo es no traerla y más de 3 es
+  «3+»), `alFallo` (todas las series con reserva 0), `algunaAlLimite` y `rirMin`. Solo la última
+  sesión; una serie sin reserva no cuenta.
+- **(a) Masa, reserva 0 en todas con el rango lleno:** donde se estiraba se sube al siguiente peso
+  real (`estiraOSube`, en las tres ramas de HU-07/HU-08: lista, salto declarado y teórico), con
+  `subeCarga` y «Llenaste el rango con reserva 0: sube a…». Con salto suave, el estirado ya lleno o
+  la mancuerna más pesada, lo de siempre byte a byte.
+- **(b) Reserva 3+ en la primera serie, rango sin llenar:** +2 en vez de +1, sin pasar del tope. Veta
+  la bajada por dos fallos (HU-14): 40 × 5 dos veces con 3+ en la última propone 40 × 7, no 37,5.
+- **(c) Salud, alguna serie con reserva 0-1:** mismo peso y mismas reps con `mantiene`, en cada
+  sesión, antes de la regla del objetivo; «Llegaste al fallo…» o «Te quedó solo 1…», los dos con
+  «busca dejar 1 en reserva». Se sale anotando 2 o más, o sin anotarla.
+- **Sin carga:** la fila de reserva sale también en los pasos sin carga (flexiones en la pared,
+  remo con banda…), y los porqués nuevos no hablan de peso.
+- **De la revisión del Sprint 2:**
+  - **Freno antes que «busca 8».** En salud, con dos sesiones por debajo del mínimo, alguna serie
+    de la última con reserva 0-1 y sin poder bajar el peso («ya es lo más ligero» o «bajar es
+    demasiado»), manda el freno (fila 5): pedir el mínimo a quien acaba de llegar al fallo era
+    apretar de más. Si se puede bajar, se baja (fila 4); sin carga, la variante más fácil; con
+    molestia, la molestia. En masa no hay freno: igual que antes.
+  - **La misma reserva 1 dos veces (decisión del dueño).** Si la última sesión y la anterior
+    tienen la misma reserva mínima, 1, con el mismo peso y las mismas reps en la primera serie,
+    el freno no se repite: sigue la regla normal (+1, o la fila de los dos fallos). Con 0 se
+    queda congelado, «Llegaste al fallo…» en cada sesión, hasta anotar más; y la primera vez con
+    1, aunque la anterior fuera 0, frena.
+  - **Reserva con decimales:** el entero de debajo (`Math.floor` en `rirDe`): 0,5 es 0 y 2,7 es 2;
+    antes 0,5 no era «al fallo» y 1,5 no frenaba.
+  - **Una rep es «1 rep»** y «misma 1 repetición» en los porqués del freno (`plural()`).
+- **Lo que no cambia:** sin reserva en ninguna serie, exactamente lo de antes; los juegos de datos
+  (reserva 1-2 en la última serie) no disparan nada, así que la referencia de v36 no suma entradas
+  en `CAMBIOS_OBJETIVOS`. Sin claves nuevas: `s.rir` ya existía y viaja en la copia.
+- **Pruebas** en `tests/pruebas_logica.js`, escenario «la reserva cambia la sugerencia (HU-13)»:
+  (a) con salto teórico, `rp_inc`, lista y lista en lo que no es de mancuerna, y sus límites (una
+  serie sin anotar, reserva 1, rango sin llenar, la más pesada, salto suave, estirado lleno); salud
+  con reserva 0 y `REGLAS` mutado; (b) en masa, salud y sin objetivo, tope, texto y sin carga; dos
+  fallos con 3+ y con molestia en la penúltima; (c) con 0, con 1, repetido, sumando por su cuenta,
+  con el rango lleno, sin carga, a 0 kg y en masa; la cadena de remo al fallo y su salida; un barrido
+  de más de 400 casos sin reserva que sale igual que con las tres reglas apagadas; los porqués del
+  peor caso en 80 caracteres; datos de v35 sin reserva y reservas raras. En la referencia de v36,
+  los tres juegos sin ninguna reserva salen igual. `tests/pruebas_pantallas.js`: la fila en
+  flexiones en la pared y remo con banda, la reserva elegida en la serie, en `rp_logs` y en la
+  propuesta siguiente. `tests/pruebas_datos.js`: ida y vuelta de la copia con `s.rir` en series
+  sin carga (0, 3+ y sin anotar), también en la sesión a medias. De la revisión: los dos fallos
+  sin poder bajar con reserva 0 y 1 (y con molestia, sin carga, pudiendo bajar y en masa); la
+  reserva 1 y la 0 repetidas, con otro peso, otras reps y de 0 a 1; `rirDe` con decimales y
+  texto, y su efecto en el freno y en la subida al fallo; los porqués con una rep.
+
+Primera vez: elegir objetivo y material (HU-58). Un teléfono nuevo arrancaba en «masa»: Series por
+músculo medía contra las metas de hipertrofia y salía casi todo en rojo, la tarjeta de hoy proponía
+«Postura — Movilidad» a cualquiera, y el objetivo y las mancuernas vivían al fondo de Ajustes. Y el
+índice de fuerza, la cifra que manda en Progreso, daba consejos de masa también con objetivo salud:
+«Levantas más pero no pesas más: sube un poco la comida».
+
+- **Dos preguntas antes de Inicio.** Con el almacenamiento vacío, una pantalla tapa Inicio y la
+  barra hasta elegir: qué buscas (ganar músculo, o salud y mantenimiento) y tu material (gimnasio o
+  en casa; en casa, los pesos de las mancuernas, que se pueden dejar para Ajustes). Cuatro opciones
+  con la forma de las de las hojas (`.planopt`, con `aria-pressed`) y un solo primario, «Empezar»,
+  que no se activa hasta tener las dos respuestas: tres toques en total. Mirar y elegir no escribe
+  nada; «Empezar» guarda en `rp_prefs` `goal`, `material` y, si se escribieron, `pesosDB`, leídos
+  igual que en Ajustes (`leePesos`). Debajo, «Restaurar una copia de seguridad», para el teléfono
+  que viene de otro: la copia que entra ya no pregunta. Y «Empezar» en el segundo que tarda en
+  recargar ya no pisa lo restaurado: pisaba el objetivo y el material de la copia con lo elegido en
+  la pantalla. Si ya hay datos (`primeraVez()` es falso), solo quita la pantalla.
+- **Los pesos, sin adivinar.** «2,5» se guardaba como 2 y 5 kg (y proponía 5), «1-2-3» como 1 kg y
+  «abc» no guardaba nada, todo sin decirlo. Ahora la coma decimal se lee cuando no hay duda: sola
+  entre dos cifras, o con espacios entre los pesos («1,5 2 3»); sin espacios y con más de una,
+  separa («1,2,3»). «kg» y las palabras sueltas («1, 2 y 3») sobran. Lo que no se entiende
+  (`pesosDudosos`: nada numérico, cifras con guiones o barras, 0 o más de 200 kg, o «1,5,2,5», que
+  repite una cifra) no se guarda y sale «No entendí esos pesos: escríbelos en Ajustes, por ejemplo
+  1 2 3» al llegar a Inicio. Ajustes lee igual: con algo dudoso no toca la lista, avisa y deja lo
+  escrito en el campo para corregirlo; vacío sigue quitando la lista.
+- **Se ven las dos respuestas.** El título iba a `--t-display`, más grande que el nombre de la app
+  (`--t-xl`), y a 320 × 568 con DejaVu Sans al 130 % ocupaba cuatro líneas: la primera pantalla solo
+  enseñaba «Ganar músculo». Ahora va a `--t-title`, por debajo del nombre de la app, y en ese
+  teléfono se leen «Ganar músculo» y «Salud y mantenimiento» sin desplazar.
+- **El foco entra y vuelve.** Se quedaba en `BODY`: el teclado y el lector empezaban por lo que la
+  pantalla tapa. Al abrirse (también al volver a Inicio tras borrarlo todo) el foco va a su título
+  (`tabindex="-1"`, sin anillo: no es un control) y, tras «Empezar», a la acción de la tarjeta de hoy.
+- **Solo la ven los teléfonos vacíos** (`primeraVez()`): ninguna clave `rp_*` salvo `rp_schema`, que
+  pone el arranque, y `rp_weekgoal`, que escribe Inicio al pintarse. Con cualquier otra, aunque esté
+  dañada, no sale y nada cambia: sin `goal` se sigue en masa, como hasta v36, y sin `material` la
+  tarjeta de hoy propone lo de siempre. No se infiere nada de los datos de nadie. «Borrar todos mis
+  datos» deja el teléfono como nuevo, y al volver a Inicio pregunta otra vez.
+- **Solo tapa Inicio.** Va fuera de las vistas (`#bienvenida`, `role="dialog"`), por encima de la
+  barra y por debajo de las hojas y del aviso flotante; mientras está, `.app` y la barra van `inert`
+  y no reciben ni el dedo ni el teclado. Inicio queda pintado debajo, así que al elegir sale en el
+  acto. Si algo abre otra pantalla (un aviso con `#retomar`), se quita; vuelve con Inicio mientras no
+  se elija.
+- **Inicio a la medida del material.** Un día sin plan, la tarjeta de hoy propone la siguiente
+  rutina del grupo elegido que aún no se hizo esta semana (Empuje, Tirón, Pierna; o Fuerza A, Fuerza
+  B, Equilibrio) y, hechas las tres, la movilidad. En un día de descanso «Entrenar igual» sigue
+  abriendo la movilidad, que es «algo suave». No se escribe ningún plan: la semana sigue invitando a
+  asignar los días.
+- **El índice de fuerza lee el objetivo** (`veredictoFuerza`). Con salud: «Tu fuerza sube con el
+  peso estable: justo lo que buscas», «Tu fuerza sube: vas por buen camino» o «Fuerza estable: lo
+  importante es la constancia»; ninguna habla de masa ni de comida. Con masa, las frases de siempre.
+  Las metas de Series por músculo, Peso corporal, Medidas y la fila de postura de Inicio ya leían el
+  objetivo desde v35: ahora lo leen desde el primer día.
+- **Se cambia en Ajustes y viaja en la copia.** La sección Entrenamiento suma «Tu material»
+  (Gimnasio · En casa) junto a «Tu objetivo», cuya ayuda dice ahora que también cambia el ritmo al
+  que propone subir en cada ejercicio (en salud: más despacio, el freno por reserva y el parón a
+  los 14 días) y cómo lee Progreso la fuerza y el peso. Todo va en `rp_prefs`, que la copia ya
+  exportaba: ni claves nuevas ni cambio de forma, así que sin migración. Una copia sin `material`
+  (v36 o anterior) entra igual.
+- **Con «Gimnasio», la lista de casa no limita el gimnasio.** Con el material en «Gimnasio» y
+  mancuernas apuntadas, la lista seguía mandando en el gimnasio: el press de banca a 31 kg con el
+  rango lleno recibía «Ya usas tu mancuerna más pesada» y la rotación externa arrancaba en 3 kg.
+  Ahora `availDB` no da lista fuera de las rutinas de casa con ese material; en ellas manda igual,
+  y los −/+ del guiado ponen el suelo en 0 solo en lo que no es de mancuerna (la silla, la zancada,
+  los gemelos), como antes. Con «En casa» o sin material, nada cambia. Quedaba una diferencia de
+  texto: `todayTarget` miraba la lista sin rutina en su primera rama, así que con «Gimnasio», en
+  una rutina de casa, la subida por la lista salía con el porqué general («Llegaste a 14 reps:
+  sube a 3 kg y vuelve a 8») y no con el de las mancuernas («Sube a tu mancuerna de 3 kg y vuelve
+  a 8 reps»). La revisión del Sprint 2 lo arregla: en lo que es de mancuerna esa rama mira la
+  lista con la rutina, así que en casa sale lo mismo que con «En casa» y en el gimnasio, el
+  porqué general, sin «mancuerna».
+- **Lo que no cambia:** nada en los teléfonos con datos; Progreso con masa da las mismas cifras y
+  frases (la referencia de v35 sigue igual), y el radar de estancamiento y la sobrecarga mantienen
+  sus textos con los dos objetivos.
+- **Pruebas** en `tests/pruebas_primera.js`: con el almacenamiento vacío, la pantalla tapa Inicio y
+  la barra (`elementFromPoint`), mirar no escribe nada, tres toques llegan a Inicio con la primera
+  rutina del grupo, en casa se guardan las mancuernas, no vuelve tras recargar, solo tapa Inicio, el
+  dedo llega a cada opción a 320, 375 y 430 px con la letra de serie y al 130 %, restaurar una copia
+  de v35 desde la pantalla y borrarlo todo; los juegos de datos de v35 (y uno con solo el tema, otro
+  con ajustes sin objetivo y otro con claves dañadas) sin pantalla, sin claves nuevas y con el mismo
+  objetivo; las ramas del veredicto con cada objetivo, salud elegida al empezar y cambiada a masa en
+  Ajustes con seis semanas de gimnasio y el peso plano, y la rutina que propone Inicio con cada
+  material; y exportar → importar en un teléfono nuevo, desde la propia pantalla. El humo de letra
+  (`tests/pruebas_letra.js`) revisa la pantalla, tal cual y con las respuestas de casa, en cada
+  ancho y tamaño de letra. De la revisión: restaurar una copia y tocar «Empezar» antes de la
+  recarga; las dos respuestas de «Qué buscas» a 320 × 568 con la letra de serie y al 130 % y el
+  título no más grande que el nombre de la app; el foco al abrir, tras «Empezar» y tras borrarlo
+  todo; los pesos (`leePesos` y `pesosDudosos` con cada forma, y en la pantalla y en Ajustes: lo
+  dudoso no se guarda y avisa, «2,5» son 2,5 kg); la ayuda del objetivo. En
+  `tests/pruebas_logica.js`, `availDB` con «Gimnasio», el gimnasio igual que sin lista
+  (`suggestLoad`, el porqué sin «mancuerna») y los −/+ del guiado con la lista en casa y sin ella en
+  el gimnasio; de la revisión, que en casa con «Gimnasio» la propuesta y su porqué son los de
+  «En casa», serie a serie.
+- **De la revisión, en Progreso (paquete B).** El veredicto del índice tiene su rama de bajada
+  (más de un punto, como la subida): con el índice bajando y la flecha ↓ al lado decía «Fuerza
+  estable». En masa, «Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.» (si
+  además se pierde peso, el aviso de siempre, que es la causa probable); en salud, «Tu fuerza
+  baja: descansa bien y sigue con constancia, sin forzar.».
+
+El progreso en repeticiones cuando no hay peso (HU-17). «Progresaste en X de Y» y el radar de
+estancamiento medían cada sesión por el 1RM estimado de su mejor serie, que con 0 kg vale 0: lo
+que se hace con bandas o con el propio cuerpo no contaba nunca. En casa la sobrecarga solo veía
+las mancuernas, y el radar no podía avisar de un ejercicio sin peso.
+
+- **Cada sesión se mide en lo que progresa** (`perfE(id,rec)`): si alguna serie lleva peso, el
+  1RM estimado de la mejor (`bestE1`, como hasta ahora); si ninguna, las repeticiones de la
+  mejor. El guardarrail es el mismo en las dos: una serie por debajo del mínimo del rango no
+  cuenta. Pasar de 10 a 12 flexiones en la pared es progreso. §8.
+- **Una medida no se compara con la otra.** Si de las dos últimas sesiones una lleva peso y la
+  otra no (sentarse y levantarse al pasar de 0 a 1 kg, o al volver a 0), la sobrecarga no la
+  cuenta: ni progreso ni en el total. Antes, de 0 a 1 kg salía progreso por pasar de 0 a algo.
+  El radar solo mira las sesiones que se miden como la última: las de la otra medida no son
+  marca que batir ni sesión sin batirla. Antes, volver a 0 kg tras dos sesiones con 1 kg daba
+  «estancado».
+- **La fila del radar de un ejercicio sin peso dice su marca en reps**: junto al nombre, «12 reps
+  · 5 sesiones» en vez de «5 sesiones», para que se vea en qué se mide. Las de peso siguen como
+  estaban.
+- **Los récords no usan `perfE`.** `isPR` sigue con peso y reps, como en v36. De la revisión del
+  Sprint 2: `prKind` y `prLevel` comparan el e1RM de la serie nueva (con el guardarrail del rango)
+  con el de todas las series anteriores (`e1Previo`), y no con `bestE1`, que dejaba fuera las de
+  bajo el rango: tras un 40 × 4, un 36 × 7 (que estima menos) salía «Mejor 1RM est.»; ahora es
+  «Más reps con 36 kg», y 38 × 7, que sí lo supera, sigue siendo «Mejor 1RM est.». Con los juegos
+  de datos, el aviso flotante y las etiquetas son los de v36: la referencia sale igual.
+- **Qué cambia con los juegos de datos** (con el reloj parado en el 14 de octubre de 2026): en
+  casa la sobrecarga pasa de «4 de 4» a «7 de 9» (entran el remo y la abducción con banda,
+  sentarse y levantarse y la zancada sin mancuerna, y las flexiones en la pared) y aparece el
+  radar con las dos de banda, cinco sesiones en 12 reps; en el gimnasio entran los fondos sin
+  lastre: «10 de 13» pasa a «11 de 14» (con dos años, «10 de 12» a «11 de 13») y el radar de seis
+  semanas los añade. Que mantener el tope del rango no sea estancamiento en salud es de HU-16:
+  con las dos historias, ese radar de casa sale en masa (o sin objetivo, como un teléfono de v35)
+  y no con el objetivo salud de `madre`, porque las dos de banda se quedan en 12, su tope.
+- **Sin datos nuevos.** Solo lee `rp_logs`: no hay claves ni migración, y una copia de v35 se
+  importa y cuenta igual. Lo que devuelven cambia en dos campos: cada entrada de
+  `overloadIndex().detalle` y de `stalled()` dice su medida (`m`: `"e1"` o `"reps"`), y la de
+  `stalled()`, su marca (`mejor`).
+- **Pruebas** en `tests/pruebas_logica.js`: `perfE` con y sin peso y con series bajo el rango,
+  la sobrecarga de 10 a 12 flexiones con bandas y peso corporal en el total (también con los
+  datos de casa, y la misma cifra en Progreso), el radar con el remo con banda y su fila en reps,
+  y la medida mezclada de la sentadilla a la silla, en la sobrecarga y en el radar. La no
+  regresión de los récords la prueba una referencia guardada, `tests/referencia_records_v36.js`,
+  sacada una vez del `index.html` de v36: lo que devolvían `isPR`, `prLevel` y `prKind` para
+  cada serie registrada en `dueno` y `madre` y unas cuantas alrededor de la última marca de cada
+  ejercicio, también con la sesión de hoy de `madre` abierta y por número de serie. En
+  `tests/pruebas_progreso.js` y `tests/pruebas_datos.js`, que con los datos de v35 no se escribe
+  nada ni aparecen claves, y que una copia de v35 importada cuenta lo mismo.
+  La prueba de igualdad con v35 (`referencia_progreso_v35.js`, HU-56) chocaba con la historia:
+  la sobrecarga y el radar cambian a propósito. No se regenera, porque pasaría a ser una
+  referencia de v37 y dejaría de anclar todo lo demás a v35. Ahora son dos pruebas por juego de
+  datos: **midiendo como v35** (`perfE` cambiado por el e1RM de siempre) Progreso da la
+  referencia entera, bloque a bloque y cifra a cifra, sin más cambio que los campos `m` y
+  `mejor`; y **con la medida de verdad**, todo lo que no es la sobrecarga ni el radar sigue
+  igual, lo medido en e1RM es lo de v35 entrada por entrada, y lo nuevo son solo ejercicios
+  cuyas sesiones comparadas van sin peso.
+- **De la revisión, en Progreso (paquete B).** En reps solo cuenta lo de fuerza (`cuentaEnReps`:
+  `tag:"carga"` y sin `sinPasarTope`). La postura y el cuello también se registran en reps y con
+  HU-17 entraban en la sobrecarga y en el radar (la flexión cervical de 10 a 12 salía como
+  progreso); en v36 no contaban. Lo que lleva peso se mide en e1RM, como siempre. El consejo del
+  radar ya no propone bajar el peso a lo que va en reps: «pasar a una variante más fácil»; con
+  filas de las dos medidas, «bajar el peso un 10% y reconstruir (en los de peso) · pasar a una
+  variante más fácil (en los sin peso)»; solo con peso, el texto de siempre. Y el radar no marca
+  lo que la app ya propone mantener: la última sesión, o una de sus series, con `mantiene` o
+  `masDificil` (`marcaMantener`), las marcas que pone el paquete A donde ya no se puede subir («ya
+  haces N con tu mancuerna más pesada»). La prueba usa un registro con la marca; mientras nada la
+  escriba, no cambia nada.
+
+Ejercicios sin carga: la sugerencia no baja las reps sin motivo y habla de reps (HU-79). En un
+ejercicio de peso corporal o con banda (`load:false`) la regla de siempre se quedaba en el tope
+del rango para siempre («La vez pasada 12: hoy 12 con el mismo peso») y, con 16 hechas, proponía
+volver a 12. El `test.skip` que lo fijaba pasa a prueba normal.
+
+- **Regla (fila 7c, tras la regla del objetivo):** las reps de la primera serie mandan. Por debajo
+  del mínimo, el mínimo («La vez pasada 3: hoy 8»); dentro del rango +1 (con reserva 3+ en la
+  primera, +2 sin pasar del tope, HU-13); con el rango lleno +1
+  hasta tope+2; en tope+2 o más, esas mismas reps con `masDificil` y «Ya haces 14: hazlo más
+  difícil, más lento o con la variante más exigente» (salud: «mantenerlo es un logro. Para más,
+  hazlo más lento o más exigente», también con `mantiene`). En el tope con series de menos,
+  `mantiene` y «hoy completa las N series antes de ir a más»: ni `masDificil` ni la regla del
+  objetivo, que exige la sesión entera.
+- **Salud en tope+2 o por encima:** la regla del objetivo (fila 6) no retiene la primera sesión
+  llena sin carga que llega ahí de golpe (2×10 y luego 2×14; o 2×15 la primera vez que se hace):
+  su «Rango completo con 14 repeticiones: mantenerlo es un logro, repítelo» no proponía hacerlo
+  más difícil y el criterio 2 no se cumplía durante esa sesión. Ahora recibe ya el techo de 7c. En
+  tope+1 o en el tope, la regla del objetivo de siempre. En masa no cambia nada: ahí la regla del
+  objetivo sale a la primera.
+- **Decisión de producto:** progresar en reps hasta tope+2, como la doble progresión de HU-07, y
+  desde ahí mantener y proponer hacerlo más difícil (más lento, o la variante más exigente que trae
+  la indicación de cada ejercicio, sin nombrarla en el porqué), en vez de sumar reps sin fin. Nunca
+  se propone menos que la última vez sin una regla propia: solo el parón baja (al mínimo del
+  rango); molestia, reserva 0-1 en salud y regla del objetivo repiten, y dos fallos piden el mínimo.
+- **Calentamientos y «no las repeticiones», en el tope:** el porqué contradecía la indicación del
+  propio ejercicio, que se ve en la misma pantalla. Los calentamientos sin carga del gimnasio
+  (flexiones inclinadas, sentadilla al aire, colgado escapular: «No busques fallar», «Busca rango,
+  no cansancio») subían a tope+2 y recibían «hazlo más difícil», y la extensión de cuello («Sube la
+  presión de las manos, no las repeticiones») recibía «hoy 13». Ahora suben +1 hasta el tope, como
+  en v36, y ahí `mantiene`: «Ya haces 12: es calentamiento, mantenlas sin buscar cansancio» o
+  «Ya haces 12: mantén esas repeticiones y sigue la indicación». Calentamiento es lo de las listas
+  `warm` de las rutinas (`warmIds`, lo mismo que dejan fuera `stalled` y `overloadIndex`); lo
+  demás se marca a mano con `sinPasarTope:true` en `EX` (hoy solo `cuello_extension_manual`), no se
+  lee del texto. **Decisión a revisar:** con más del tope hecho por su cuenta (14 en un calentamiento
+  de tope 12) se mantiene lo hecho y no se vuelve al tope como en v36, porque el criterio 1 no deja
+  bajar sin una regla propia. Las flexiones («Calentamiento suave, sin llegar al fallo. Si sustituye
+  al press: 4 series duras con pies elevados») no se marcan: solo salen como cambio de un principal
+  (press, flexiones en la pared), donde manda la segunda frase.
+- **El porqué nunca habla de peso sin carga:** la molestia dice «mismas repeticiones y sin forzar»;
+  las demás ramas del sprint ya tenían su texto sin peso. Con carga, también a 0 kg, cada texto de
+  antes se queda igual (la no regresión es exacta).
+- **`suggestLoad` sin ramas muertas:** fuera `if(loaded&&todas)` («Completaste las N series: toca
+  subir…») e `if(loaded)` («Mismo peso que la vez pasada…»), con las variables que solo usaban
+  ellas: con historial y carga declarada, con o sin peso, ya respondía `todayTarget`. Su respaldo
+  («La vez pasada llegaste a N: prueba con N+1») queda para lo que no declara carga (wall_angels).
+- **Lo que no cambia:** todo lo que lleva carga. En la referencia de v36 cambian, a propósito y
+  todos sin carga, cuatro objetivos de `madre` en masa (flexiones en la pared en dos rutinas,
+  abducción y remo con banda: 12 → 13) y dos de `madre` en salud (abducción y remo con banda, con
+  dos sesiones en 12; las flexiones en la pared, con una, siguen en la regla del objetivo); nada
+  de `dueno`. Un barrido diferencial de 60 000 casos aleatorios contra la punta de HU-13 (pesos,
+  reps, reservas, molestias, parones, vistos, lista, `rp_inc`, dosis propias, masa y salud) sale
+  idéntico en `todayTarget`, `suggestLoad` y `stalled` en todo lo que no es `load:false`, también
+  repetido tras los arreglos de la revisión (otros 60 000, dos generadores); frente a la versión
+  revisada solo cambian, sin carga, los cuatro que se quedan en el tope y el techo de salud. Sin
+  claves nuevas ni cambios en la forma de los datos: `sinPasarTope` vive en `EX`, en el código.
+- **Pruebas** en `tests/pruebas_logica.js`, escenario «ejercicios sin carga (HU-79)»: la cadena
+  siguiendo la app en masa (10 → 14 y ahí se queda), sin objetivo, en salud (con el logro de la
+  primera llena, y el techo directo si la primera llena llega en tope+2 o por encima) y en el
+  rango [6,10]; los calentamientos y la extensión de cuello, que se quedan en el tope (también con
+  más hecho por su cuenta, en masa y en salud) y un barrido de todos los sin carga de las rutinas
+  contra su indicación (ninguno fijo recibe «más difícil» ni pasa del tope, todos los demás llegan
+  al techo, y toda indicación que pide no forzar está marcada); 16 y 20 se quedan; una última serie más corta; reserva 3+
+  dentro y fuera del rango; por debajo del mínimo, el mínimo (2×3 da 8: quitar el `Math.max` del
+  mínimo la rompe); series de menos en el tope; un barrido de más de 3000 casos (reps 1-25,
+  cada rama, masa y salud) en el que nada baja sin parón; el porqué de todos los ejercicios sin
+  carga de todas las rutinas (lista, calentamiento, secundario, extras y cambios) por cada rama, y
+  de los que llevan carga a 0 kg por las ramas nuevas, sin «peso», «kg» ni «pesad…»; `suggestLoad`
+  igual que `todayTarget` con historial; los cambios de la referencia, solo sin carga; datos de v36
+  con reps como texto; los porqués del peor caso en 80 caracteres (también los del tope fijo).
+- **De la revisión, en Progreso (paquete B).** El radar se salta lo sin carga en el techo de la app
+  (`enTechoSinCarga`: la primera serie en tope+2 o más, o `sinPasarTope`): ahí la propuesta es
+  mantener esas reps y hacerlo más difícil, y seguirla marcaba «Estancado» en masa (15 y luego
+  tres veces 14 en las flexiones en la pared). Lo que declara carga, aunque vaya a 0 kg, no entra.
+
+Plataforma, de la revisión cruzada (sin historia propia; nada cambia en los datos ni en las claves):
+
+- **La versión nueva llega también con mala señal.** `redPrimero` (`sw.js`) descargaba la
+  navegación con la petición del navegador, que va atada a la página: servida la copia a los 3 s,
+  el navegador puede soltarla y la descarga se cortaba, así que con mala señal la caché no se
+  renovaba nunca. Ahora la navegación se pide por su URL, con `cache:"no-cache"` (que la caché HTTP
+  de GitHub Pages, 10 min, no devuelva la de antes) y el `redirect` de la navegación; el manifest
+  sigue igual. Prueba en `tests/pruebas_sw.js` con la petición del navegador que se suelta.
+- **Registrar justo pasada la medianoche** cerraba la sesión de ayer dentro de `touchSess` y vaciaba
+  la memoria; `logSet` leía después el número de la serie de una lista que ya no estaba y un récord
+  daba `TypeError`. Ahora lo toma antes y marca el récord solo si la serie sigue en la sesión; la
+  serie se queda en la de ayer, como antes. Prueba en `tests/pruebas_datos.js`.
+- **El reloj de las pruebas marca las 12:00.** El arnés (`lib.js`) y la app (`prelude.js`, con el
+  mismo desfase) marcan hoy a las 12:00 locales y avanzan desde ahí; la prueba que necesita otra
+  hora la pone ella. Anclado a las 00:00:30 y a las 23:59 solo falla la prueba del propio reloj.
+- **`run.py`:** 900 s de reloj virtual (antes 240; el arnés gasta unos 132) y 600 s reales por
+  navegador (la CI da 15 min). El resumen dice «reloj virtual X de Y s», avisa al pasar el 70 %,
+  lista lo que no llegó a correr si el arnés no termina y, tras agotar el tiempo real, no prueba
+  otro navegador. Pruebas sin navegador en `tests/pruebas_run.py`, que la CI corre antes.
+- **`diasEntre` con cambio de hora:** ya usaba `Math.round`. Una prueba en Madrid, Santiago de Chile
+  y Nueva York lo fija con los días de 23 h, donde `Math.floor` contaría uno de menos (cambiado a
+  `floor`, falla).
+
+Publicar v37: `VERSION` pasa a «v37 · objetivo, reserva, parones y primera vez», y **`CACHE` se
+queda en `mi-rutina-v33`**, por lo mismo que en v36 (abajo, «Publicar v36»): de lo que guarda el
+service worker solo cambia `index.html`, que va por red primero, y `figuras.js`, el manifest y los
+iconos son byte a byte los de v36.
+
+- **`sw.js` cambió y se instala solo.** El nuevo pide la navegación por su URL y sin la caché HTTP:
+  con señal mala, la descarga de la versión nueva termina aunque la pantalla ya haya salido de la
+  copia, y queda guardada para la apertura siguiente. Con el de v36 al mando, un teléfono con red
+  lenta recibe v37 al instalarse el nuevo `sw.js`, que vuelve a pedir `index.html`.
+- **Datos.** Sin claves `rp_*` obligatorias nuevas: lo guardado por v35 y v36 se lee igual, y una
+  copia de seguridad de esas versiones se restaura en v37.
 
 ### Cerrado en v36
 

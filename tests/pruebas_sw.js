@@ -31,9 +31,13 @@
         .forEach(x=>{pend.delete(x[0]);x[1].f();});await asentar();}};}
 
   /* red: cada fetch queda pendiente hasta que la prueba lo resuelve o lo
-     tumba; con modo, se responde solo */
+     tumba; con modo, se responde solo. Como la de verdad, se corta si se
+     cancela la senal de la peticion (la del navegador lleva la suya) */
   function red(){const n={pedidas:[],modo:null};
-    n.fetch=req=>new Promise((ok,no)=>{const d={url:dir(req),ok:ok,no:no};n.pedidas.push(d);if(n.modo)n.modo(d);});
+    n.fetch=(req,init)=>new Promise((ok,no)=>{const d={url:dir(req),req:req,init:init||{},ok:ok,no:no};n.pedidas.push(d);
+      const sig=d.init.signal||req.signal;
+      if(sig)sig.addEventListener("abort",()=>no(new DOMException("cancelada","AbortError")));
+      if(n.modo)n.modo(d);});
     n.ultima=()=>n.pedidas[n.pedidas.length-1];
     /* la ultima peticion de esa ruta: una apertura sin copia tambien pide,
        detras, lo que le falte a la cache (completa) */
@@ -76,9 +80,12 @@
     net.modo=null;net.pedidas.length=0;
     if(o.sinCopia)for(const k of await cs.keys())await cs.delete(k);
     /* una peticion como la del navegador; respondWith y waitUntil solo valen
-       durante el despacho, como en el de verdad */
-    function pedir(ruta,modo){let vivo=true;
-      const ev={request:{url:dir(ruta),mode:modo||"navigate"},esperas:[],respondio:false,listo:false,r:null,err:null};
+       durante el despacho, como en el de verdad. La navegacion no sigue
+       redirecciones (las sigue el navegador) y su peticion va atada a la
+       pagina: ev.cancela() es el navegador soltandola */
+    function pedir(ruta,modo){let vivo=true;const ac=new AbortController();modo=modo||"navigate";
+      const ev={request:{url:dir(ruta),mode:modo,redirect:modo==="navigate"?"manual":"follow",signal:ac.signal},
+        cancela:()=>ac.abort(),esperas:[],respondio:false,listo:false,r:null,err:null};
       const fuera=q=>new DOMException(q+" fuera del despacho","InvalidStateError");
       ev.respondWith=p=>{if(!vivo)throw fuera("respondWith");ev.respondio=true;
         Promise.resolve(p).then(r=>{ev.r=r;ev.listo=true;},e=>{ev.err=e;ev.listo=true;});};
@@ -121,6 +128,23 @@
       /* la red termina tarde: no cambia lo que ya se ve, pero queda guardada */
       s.net.ultima().ok(new Response("v36"));await fin(ev);
       expect(await s.cs.lee("./")).toBe("v36");
+      /* y la siguiente apertura, aun sin red, ya abre la nueva */
+      const ev2=s.pedir("./");s.net.ultima().no(new TypeError("Failed to fetch"));
+      expect(await texto(ev2)).toBe("v36");});
+
+    /* la descarga de la navegacion no puede ir atada a la peticion del
+       navegador: con la copia ya en pantalla, el navegador da la navegacion
+       por servida y puede soltar su peticion, y con ella la descarga. Con
+       mala senal la version nueva no llegaba nunca a la cache. Y sin la
+       cache HTTP: GitHub Pages la da por buena 10 minutos */
+    test("red lenta: la descarga sigue aunque el navegador suelte su petición al recibir la copia, y no sale de la caché HTTP",async()=>{
+      const s=await montar(),ev=s.pedir("./"),d=s.net.ultima();
+      await s.rel.avanzar(s.rel.plazos()[0]);
+      expect(await texto(ev)).toBe("v35 /rutina/");
+      ev.cancela();await asentar();
+      d.ok(new Response("v36"));await fin(ev);
+      expect(await s.cs.lee("./")).toBe("v36");
+      expect([d.req,d.init.cache,d.init.redirect]).toEqual([dir("./"),"no-cache","manual"]);
       /* y la siguiente apertura, aun sin red, ya abre la nueva */
       const ev2=s.pedir("./");s.net.ultima().no(new TypeError("Failed to fetch"));
       expect(await texto(ev2)).toBe("v36");});

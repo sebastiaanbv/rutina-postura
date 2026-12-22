@@ -18,7 +18,10 @@
      peticion a api.anthropic.com o a vendor/anthropic-sdk-* se anota como
      error (la prueba falla) y no sale; lo que no pasa por fetch ni XHR (el
      import() del modulo) lo ve el registro de recursos. Las pruebas dejan su
-     cliente falso en window.__iaFalsa. */
+     cliente falso en window.__iaFalsa.
+   - reloj: el del arnes (lib.js), hoy a las 12:00 locales y avanzando desde
+     ahi, con el mismo desfase: lo que siembra el arnes y lo que lee la app
+     son de la misma hora. Sin arnes (la app abierta a mano), el de siempre. */
 (function(){
   var W=window,errores=W.__errores=[],avisos=W.__avisos=[];
   W.__dialogos=[];W.__descargas=[];W.__respuestaConfirm=false;W.__respuestaPrompt=null;
@@ -61,6 +64,10 @@
     return xo.apply(this,arguments);};
   try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){
     if(vetada(e.name))anota("red","recurso vetado en pruebas: "+e.name);});}).observe({type:"resource",buffered:true});}catch(e){}
+  var des=null;try{if(W.parent!==W&&W.parent.Pruebas)des=W.parent.Pruebas.desfaseReloj;}catch(e){}
+  if(typeof des==="number")W.Date=(function(Base){return class extends Base{
+    constructor(...a){if(a.length)super(...a);else super(Base.now()+des);}
+    static now(){return Base.now()+des;}};})(W.Date);
   try{if(navigator.serviceWorker)navigator.serviceWorker.register=function(){
     return Promise.reject(new Error("service worker desactivado en pruebas"));};}catch(e){}
 })();
