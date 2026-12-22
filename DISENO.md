@@ -443,6 +443,10 @@ mes con lo gastado.
   validadores y su motivo. Encima de todo, la nota azul con su rótulo «Sugerencia del asistente» y,
   si el texto habla de dolor, antes que nada, la línea fija de consulta en la caja de aviso.
   «Guardar N series», «Corregir el texto» y «Cancelar».
+- **Comentario al terminar (HU-06c).** «Comentario del asistente» va en la pantalla de fin, debajo de
+  todo lo de la sesión y pequeño: «Volver al inicio» sigue siendo el botón principal. El comentario
+  se pinta en ese mismo sitio, sin hoja: la nota azul con su rótulo y como mucho tres puntos con su icono
+  (trofeo, alerta, bombilla). La línea fija de consulta, si toca, va antes que la nota.
 
 
 ---
@@ -658,6 +662,19 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### En curso: Sprint 10 · asistente
+
+**Comentario al terminar la sesión** (HU-06c). En la pantalla de fin, y solo si se pide, el asistente dice
+qué salió bien, qué vigilar y qué mirar la próxima vez. La sesión ya está guardada: el guardado no sabe que
+existe, y salir de la pantalla cancela lo que estuviera en camino.
+  - **Lo que dice se comprueba, no se corrige.** Un punto que cita un peso que no está en la sesión de hoy ni
+    en la anterior, o un ejercicio que no se hizo, se descarta entero. Cambiarle la cifra sería inventar.
+  - **Con molestia anotada hoy**, la línea de consulta va primero y no hay nada para la próxima vez de ese
+    ejercicio, lo diga o no el modelo.
+  - **No se guarda.** Ni el comentario ni la respuesta: al salir desaparece, y la copia no cambia.
+  - **El permiso se vuelve a pedir** (`IA_CONSENT` 2) porque se envía más que con el dictado. Ajustes dice que
+    cambió y lista qué envía cada función por separado.
 
 ### En curso: v43 · movimiento
 

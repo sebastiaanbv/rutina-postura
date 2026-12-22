@@ -126,7 +126,7 @@
      otro ejercicio. Los datos vuelven como estaban con el finally de recorrido */
   async function asistente(app,o,mira){
     localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
-    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:1,fecha:"2026-12-01"}}));
+    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:2,fecha:"2026-12-01"}}));
     const perm=app.w.iaCandidatos(o.rutina),med=id=>app.w.iaMedida(id);
     const S=(id,x)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},x);
     const series=[perm.find(id=>med(id)==="peso"),perm.find(id=>med(id)==="reps"),perm.find(id=>med(id)==="tiempo")].filter(Boolean)
@@ -146,6 +146,14 @@
       await responde();expect(app.$$("#iaBody .iafila").length).toBe(series.length);await mira("Hoja de dictar, revisando","#iaov .ovcard");
       app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
     }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
+
+  /* HU-06c: la pantalla de fin con el aviso mas largo y con un comentario al
+     limite, con la linea de consulta. Se pinta el estado, sin pedir nada */
+  async function comentarioFin(app,mira){
+    app.ev("iaF.error=IA_MSG.retencion;iaF.tipo='retencion';iaFinPinta()");expect(app.$$("#iaFinBox button").length).toBe(2);await mira("Fin, con un aviso del asistente");
+    app.ev(`iaF.fase="listo";iaF.r={consulta:true,titular:"Buena sesión: subiste en casi todos los ejercicios y mantuviste el ritmo hasta el final",
+      puntos:["logro","atencion","proxima_vez"].map(t=>({tipo:t,texto:"En la extensión de tríceps sobre la cabeza en polea repetiste las 12 repeticiones con 142,5 kg en todas las series: la próxima vez busca la misma técnica hasta la última."}))};iaFinPinta()`);
+    expect(app.$$("#iaFinBox li").length).toBe(3);await mira("Fin, con el comentario");}
 
   /* HU-18: la ficha abierta, la hoja con sus rutinas, la rutina con uno
      sustituido y dos ocultos, la hoja de cambio con el original excluido y
@@ -217,7 +225,7 @@
       app.$("#guided .gcount").click();await mira("Lo que queda","#planov .ovcard");app.$("#planov").classList.remove("show");
       app.w.openFinish();await mira("Hoja de finalizar","#finov .ovcard");
       app.w.pideDescartar();await mira("Hoja de finalizar, descartar","#finov .ovcard");app.$("#finov").classList.remove("show");
-      app.w.finish();await mira("Fin de la rutina");
+      app.w.finish();await mira("Fin de la rutina");await comentarioFin(app,mira);
       tab(app,"history");
       const h=app.leer("rp_history");
       if(h&&h.length){const d=h[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
