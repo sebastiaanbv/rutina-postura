@@ -207,6 +207,21 @@
       app.w.openSetEdit(PB,0);app.$("#sefNota").value="";app.w.saveSetEdit(PB,0);await cierra(app);
       expect(app.leer("rp_logs")[PB]).toEqual([rec(3,sets)]);expect(app.texto("#toast")).toContain("Nota borrada");
       app.reiniciarMemoria();});
+    test("sin sitio en el teléfono, corregir la nota no dice «guardada»: la hoja se queda con lo escrito",async app=>{
+      abreHoja(app,[rec(3,[{w:40,reps:10}],{note:"asiento en 4"})]);
+      const S=app.w.Storage.prototype,o=S.setItem;app.$("#sefNota").value="agarre ancho";
+      S.setItem=function(k,v){if(k==="rp_logs")throw new app.w.DOMException("sin espacio","QuotaExceededError");return o.call(this,k,v);};
+      try{boton(app,"#planov","Guardar corrección").click();}finally{S.setItem=o;}
+      expect(app.texto("#toast")).toContain("no se guardó");await app.espera(400);
+      expect(app.$("#planov").classList.contains("show")).toBe(true);expect(app.$("#sefNota").value).toBe("agarre ancho");
+      expect(ultimo(app,PB).note).toBe("asiento en 4");
+      app.ev("sordoT=-Infinity");boton(app,"#planov","Guardar corrección").click();await cierra(app);
+      expect(ultimo(app,PB).note).toBe("agarre ancho");app.$('.nav .tab[data-v="home"]').click();app.reiniciarMemoria();});
+    test("en el detalle del día el nombre del ejercicio no queda en una letra por renglón, a 320 px y con muchas series",app=>{
+      app.frame.style.width="320px";
+      try{const f=abreHoja(app,[rec(3,Array.from({length:6},()=>({w:42.5,reps:10})))]),n=f.querySelector(".dn").getBoundingClientRect(),c=f.getBoundingClientRect();
+        expect(n.width).toBeGreaterThan(c.width*0.4);expect(app.$("#histBody").scrollWidth<=app.$("#histBody").clientWidth).toBe(true);}
+      finally{app.frame.style.width="400px";app.$("#planov").classList.remove("show");app.$('.nav .tab[data-v="home"]').click();app.reiniciarMemoria();}});
     test("corregir las series conserva la nota",async app=>{
       abreHoja(app,[rec(3,[{w:100,reps:10,rir:2},{w:40,reps:9}],{note:"asiento en 4"})]);
       app.$("#sefix .sefrow input").value="40";app.w.saveSetEdit(PB,0);await cierra(app);
