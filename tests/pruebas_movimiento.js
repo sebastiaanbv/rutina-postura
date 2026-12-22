@@ -148,6 +148,89 @@
       }finally{app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"home");}});
   });
 
+  /* ---- HU-72: el avance se mueve desde donde estaba ---- */
+  escenario("Movimiento · el progreso se rellena desde donde estaba (HU-72)",F.dueno,()=>{
+    const K="gym_tiron",ID="jalon_pecho";
+    const cero=app=>{app.w.toastFuera();app.reiniciarMemoria();app.sembrar(F.dueno);};
+    const fin=app=>{cero(app);tab(app,"home");};
+    const barra=app=>app.$("#guided .pbar>i"),p=el=>+el.style.getPropertyValue("--p");
+    /* lo que anima un elemento ahora mismo: {propiedad: ms} */
+    const mueve=el=>{const o={};el.getAnimations().forEach(a=>{o[a.transitionProperty]=a.effect.getTiming().duration;});return o;};
+    test("al marcar un visto, el círculo del anillo es el mismo nodo y gira hasta su nuevo punto; la cifra, en el acto",async app=>{
+      try{cero(app);app.w.openRoutine(K);await app.espera(20);
+        const caja=app.$("#routProg"),arc=caja.querySelector(".arc"),b=caja.querySelector("b"),l=app.w.effList(K),
+          off=()=>parseFloat(app.w.getComputedStyle(arc).strokeDashoffset),C=parseFloat(arc.getAttribute("stroke-dasharray"));
+        expect(off()).toBeCloseTo(C,0);
+        app.$('#routine .ex[data-ex="'+l[0]+'"] .exck').click();
+        expect(caja.querySelector(".arc")===arc&&caja.querySelector("b")===b&&caja===app.$("#routProg")).toBe(true);
+        expect(caja.getAttribute("aria-live")).toBe("polite");expect(b.textContent).toBe("1/"+l.length);
+        /* con movimiento parte de donde estaba; sin el, ya esta en su sitio */
+        const meta=C*(1-1/l.length),ya=off();
+        expect(mueve(arc)).toEqual(Pruebas.reducido?{}:{"stroke-dashoffset":450});
+        expect(Math.abs(ya-(Pruebas.reducido?meta:C))).toBeLessThan(.2);
+        arc.getAnimations().forEach(a=>a.finish());expect(Math.abs(off()-meta)).toBeLessThan(.2);
+        /* y de vuelta al quitarlo, con el mismo dibujo que si se pintara de cero */
+        app.$('#routine .ex[data-ex="'+l[0]+'"] .exck').click();arc.getAnimations().forEach(a=>a.finish());
+        expect(b.textContent).toBe("0/"+l.length);expect(off()).toBeCloseTo(C,0);
+        app.w.toggleCheck(l[1],1);app.w.toggleCheck(l[2],2);arc.getAnimations().forEach(a=>a.finish());const v=off();app.w.openRoutine(K,true);
+        expect(parseFloat(app.w.getComputedStyle(app.$("#routProg .arc")).strokeDashoffset)).toBeCloseTo(v,1);
+      }finally{fin(app);}});
+    test("la barra del guiado sale donde estaba y avanza al paso de ahora; el valor para el lector, desde el primer fotograma",async app=>{
+      try{cero(app);app.w.openRoutine(K);app.w.startRoutine(ID);
+        /* al entrar no hay antes: sale ya en su sitio */
+        const n=app.ev("steps.length"),i0=app.ev("stepi"),pct=i=>Math.round(i/n*100);expect(i0).toBeGreaterThan(0);
+        expect(p(barra(app))).toBe(pct(i0)/100);
+        const lee=()=>{const b=app.$("#guided .pbar");return [b.getAttribute("role"),!!b.getAttribute("aria-label"),b.getAttribute("aria-valuemin"),b.getAttribute("aria-valuemax"),b.getAttribute("aria-valuenow")];};
+        expect(lee()).toEqual(["progressbar",true,"0","100",""+pct(i0)]);
+        let an=null,llamadas=0;const w=app.w,tras=w.eval("Mov.tras");
+        /* se mira justo al soltarla: el reloj de run.py puede acabarla antes que la prueba */
+        w.__mira=()=>{const i=barra(app);w.getComputedStyle(i).transform;an=mueve(i);};
+        w.__tras=f=>{llamadas++;tras(()=>{f();w.__mira();});};w.eval("Mov.tras=__tras");
+        try{for(const [paso,sig] of [[()=>w.advance(),i0+1],[()=>w.guidedBack(),i0]]){const antes=app.ev("stepi");an=null;
+            await Pruebas.tiempoReal(async()=>{paso();app.ev("clearTimer()");expect(app.ev("stepi")).toBe(sig);
+              expect([p(barra(app)),lee()[4]]).toEqual([pct(Pruebas.reducido?sig:antes)/100,""+pct(sig)]);
+              if(!Pruebas.reducido)await app.hasta(()=>an,3000,"la barra");});
+            expect(an).toEqual(Pruebas.reducido?null:{transform:350});
+            expect(p(barra(app))).toBe(pct(sig)/100);}
+          /* el mismo paso repintado no la mueve */
+          llamadas=0;w.renderStep(true);expect(p(barra(app))).toBe(pct(i0)/100);expect(llamadas).toBe(0);
+        }finally{w.eval("Mov").tras=tras;delete w.__tras;delete w.__mira;}
+        /* salir y volver a entrar mas adelante: otra vez sin recorrido */
+        app.w.openRoutine(K);app.w.startRoutine(app.w.effList(K).slice(-1)[0]);expect(p(barra(app))).toBe(pct(app.ev("stepi"))/100);expect(app.ev("stepi")).toBeGreaterThan(i0);
+      }finally{fin(app);}});
+    test("nadie espera a la barra: sin un solo fotograma, la serie se registra y se pasa a lo siguiente",async app=>{
+      const w=app.w,raf=w.requestAnimationFrame;
+      try{cero(app);w.openRoutine(K);w.startRoutine(ID);w.requestAnimationFrame=()=>0;const i0=app.ev("stepi");
+        app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+        app.calma();app.$("#guided .gbtn.rest").click();expect(app.ev("stepi")).toBe(i0+1);
+        expect(app.$("#guided .pbar").getAttribute("aria-valuenow")).toBe(""+Math.round((i0+1)/app.ev("steps.length")*100));
+      }finally{w.requestAnimationFrame=raf;fin(app);}});
+    test("el anillo del sostén va como el del descanso: los colores de la app en los dos temas y el mismo paso lineal",async app=>{
+      try{cero(app);const R=app.ev("ROUTINES"),
+          kk=Object.keys(R).find(x=>app.w.buildSteps(x).some(s=>s.kind==="timer"&&s.restAfter>0)),s=app.w.buildSteps(kk).find(x=>x.kind==="timer"&&x.restAfter>0);
+        app.w.openRoutine(kk);app.w.startRoutine(s.id);await app.espera(20);
+        const svg=app.$("#guided .ring svg"),arc=app.$("#arc"),fondo=svg.querySelector("circle");
+        expect(svg.outerHTML).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+        const color=v=>{const x=app.doc.createElement("i");x.style.color="var("+v+")";app.doc.body.appendChild(x);const c=app.w.getComputedStyle(x).color;x.remove();return c;};
+        const tema=app.doc.documentElement.getAttribute("data-theme");
+        ["light","dark"].forEach(t=>{app.doc.documentElement.setAttribute("data-theme",t);
+          expect([t,app.w.getComputedStyle(arc).stroke,app.w.getComputedStyle(fondo).stroke]).toEqual([t,color("--primary"),color("--ring-track")]);});
+        app.doc.documentElement.setAttribute("data-theme",tema);
+        const tr=el=>{const c=app.w.getComputedStyle(el);return [c.transitionProperty,c.transitionDuration,c.transitionTimingFunction];},t=tr(arc);
+        expect(t).toEqual(["stroke-dashoffset",Pruebas.reducido?"0s":"0.25s","linear"]);
+        /* se vacia con el tiempo exacto: a mitad de un segundo, a mitad de su paso */
+        const C=2*Math.PI*90,off=el=>parseFloat(el.style.strokeDashoffset);
+        app.w.startTimer();const S=app.ev("steps[stepi].seconds");
+        [S-1,S-1.5,S-1.75,.2].forEach(q=>{app.ev("tEnds=Date.now()+"+q*1000+";tickFn()");
+          expect(Math.abs(off(arc)-C*(1-q/S))).toBeLessThan(C*.05/S+.1);expect(app.texto("#tv")).toBe(app.w.fmtDur(Math.ceil(q),S));});
+        app.ev("tEnds=Date.now();tickFn()");const r=app.$("#rarc");expect(!!r).toBe(true);expect(tr(r)).toEqual(t);
+        const D=app.ev("steps[stepi].restAfter");
+        [D-1.5,.2].forEach(q=>{app.ev("restEnds=Date.now()+"+q*1000+";tickFn()");expect(Math.abs(off(r)-C*(1-q/D))).toBeLessThan(C*.05/D+.1);});
+      }finally{fin(app);}});
+    test("ninguna transición mueve el ancho",async()=>{const s=await fuente();
+      expect(s.match(/transition[a-zA-Z-]*\s*(?::|=\s*["'`])[^;}"'`]*\bwidth\b/g)).toBe(null);});
+  });
+
   /* ---- la vibracion y el tiempo de registrar ---- */
   const REC=[30,40,30],DESC=[120,60,120];
   /* anota lo que se le pide al motor; rompe: como un navegador que lo niega */

@@ -99,7 +99,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     /* rojo sobre --hero (aviso de serie borrada): --danger da 3,3:1 contra el
        hero; este, 8,6:1 (y 5,5:1 contra el hero del tema oscuro) */
     --danger-hero:#fca5a5;
-    /* --- figuras y anillos (los SVG traen estos hex y se recolorean abajo) --- */
+    /* --- figuras y anillos --- */
     --diagram-ink:#2b3648; --diagram-line:#cbd3de; --diagram-hi:#2563eb; --diagram-eye:#111827;
     /* el miembro lejano: en vista lateral los dos brazos en la misma tinta se
        funden en un bulto. Da 3,35:1 contra el fondo del diagrama y 3,30:1
@@ -475,6 +475,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      grande el anillo crece con su cifra y "12/12" no pisa el trazo */
   .rring{width:calc(46em/14);height:calc(46em/14);position:relative;flex:0 0 auto}
   .rring svg{transform:rotate(-90deg);display:block;width:100%;height:100%}
+  .arc{transition:stroke-dashoffset var(--dur-ring) var(--ease-std)}
   .rring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-size:var(--t-xs);font-weight:var(--w-bold);font-variant-numeric:tabular-nums;color:var(--tx2)}
 
@@ -1023,7 +1024,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gbtn.go.done{background:var(--primary2);transform:scale(.985);pointer-events:none;padding:var(--s2) var(--s3)}
   /* el descanso: pantalla propia, con el mismo anillo que el sosten */
   .stage.isrest{padding-top:var(--s5)}
-  .ring.rest #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
+  .ring #arc,.ring #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
   .ring.rest .val b{font-size:var(--t-mega);letter-spacing:-2px;color:var(--energy-ink)}
   .ring.rest.last .val b{color:var(--energy-strong)}
   /* ida y vuelta: cada mitad dura un --dur-ring */
@@ -1535,9 +1536,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .planbody .hint{margin:0 2px var(--s1);font-size:var(--t-sm)}
   .finhead{font-size:var(--t-sm);color:var(--mut);margin:0 0 var(--s3)}
   .donesub{font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)}
-
-  /* ====== el anillo de progreso trae sus hex fijos y se recolorea aqui ====== */
-  [stroke="#22303c"]{stroke:var(--ring-track)} [stroke="#34d399"]{stroke:var(--primary)}
 
   /* ============================ foco ============================ */
   button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible,
@@ -3329,10 +3327,11 @@ function accionesEj(s){const k=curRoutine;
 /* La pantalla de rutina se arma en tres piezas para poder rehacer cada una
    por separado: cabecera, lista de ejercicios y barra de accion. */
 /* anillo de avance: el mismo motivo geometrico del temporizador */
-function ringSVG(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r,off=C*(1-Math.max(0,Math.min(1,pct)));
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset var(--dur-ring) var(--ease-std)"/></svg>`;}
-function routineProgressHTML(k){const l=effList(k),n=hechosVista(k).length;
-  return ringSVG(l.length?n/l.length:0,46)+`<b>${n}/${l.length}</b>`;}
+function ringGeo(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r;return {r:r,C:C,off:C*(1-Math.max(0,Math.min(1,pct)))};}
+function ringSVG(pct,size,w){const {r,C,off}=ringGeo(pct,size,w);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" class="arc" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>`;}
+function routineAvance(k){const N=effList(k).length,n=hechosVista(k).length;return {p:N?n/N:0,t:n+"/"+N};}
+function routineProgressHTML(k){const a=routineAvance(k);return ringSVG(a.p,46)+`<b>${a.t}</b>`;}
 function routineHead(k,r){
   return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><div class="ttl">${esc(r.name)}</div><div id="routProg" class="rring" aria-live="polite" aria-label="Avance de la rutina">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min</div>
@@ -3460,7 +3459,10 @@ function marcarFila(id,i,val){markCheck(curRoutine,id,val);
   updateNextEx();updateRoutineCTA();zonasQueCaben();}
 function routineProgressText(k){const l=effList(k),n=hechosHoy(k).length;
   return `${n} de ${l.length} ${plural(n,"hecho","hechos")} hoy`;}
-function updateRoutineProgress(){const el=$("routProg");if(el)el.innerHTML=routineProgressHTML(curRoutine);}
+/* HU-72: el anillo ya pintado gira hasta su nuevo punto. Pintarlo de nuevo le
+   quitaba el de partida, y saltaba */
+function updateRoutineProgress(){const el=$("routProg");if(!el)return;const a=routineAvance(curRoutine);
+  el.querySelector(".arc").style.strokeDashoffset=ringGeo(a.p,46).off.toFixed(1);el.querySelector("b").textContent=a.t;}
 /* el resalte del siguiente ejercicio se recalcula sobre el orden que se ve,
    no sobre el orden de los datos: los bloques reordenan la lista. HU-62: la
    figura grande y animada se va con el resalte; solo se repintan las dos
@@ -4696,7 +4698,7 @@ function startRoutine(from){if(!buildSteps(curRoutine).length){toast("Esta rutin
 function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())closeSess();
   const s=sessActive(curRoutine)?loadSess():null;
   joinSessionLog(curRoutine,s);
-  curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;steps=buildSteps(curRoutine);stepi=0;
+  curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;steps=buildSteps(curRoutine);stepi=0;progPrevio=null;
   /* lo cambiado hoy con solo el visto no tiene series que corregir */
   if(from&&!steps.some(x=>x.id===from))from=null;
   if(from){const i=steps.findIndex(x=>x.id===from);
@@ -4858,7 +4860,7 @@ function alFinal(){clearTimer();const k=curRoutine,p=pendientes(k);
   const filas=p.map(id=>`<div class="setline fin" data-ex="${id}"><span class="n">${esc(shortName(id))}</span><span class="v">${metaOf(EX[id],doseHoy(k,id))}</span></div>`).join("");
   /* con su Salir: sin barra, solo el atras del sistema salia sin elegir, y
      una app instalada en iOS no lo tiene */
-  $("guided").innerHTML=`<div class="gtop"><div class="pbar"><i style="--p:1"></i></div><button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
+  $("guided").innerHTML=`<div class="gtop">${barraGuiado(100)}<button class="gsalir" onclick="salirAviso()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div><div class="done">
     <h2 tabindex="-1">${p.length===1?"Te falta 1 ejercicio":"Te faltan "+p.length+" ejercicios"}</h2>
     <p class="mut">Llegaste al final sin hacer ${plural(p.length,"este","estos")}. Si terminas así, se guarda lo que hiciste.</p>
     <div class="finlist">${filas}</div>
@@ -4973,10 +4975,17 @@ function reanclar(prev){const w=curW,r=curReps;
   if(ahora&&ahora.id===prev.id){
     if(w!=null){curW=w;pintaW();}
     if(r!=null){curReps=r;const lr=$("lr");if(lr)lr.textContent=curReps;}}}
+/* HU-72: la barra se pinta donde estaba y avanza hasta el paso de ahora, ya
+   en pantalla y sin que nadie la espere; lo que lee un lector es lo de ahora
+   desde el principio. Al entrar en el guiado (progPrevio null) no hay antes */
+let progPrevio=null;
+function barraGuiado(prog){const de=progPrevio==null||Mov.quieto?prog:progPrevio;progPrevio=prog;
+  if(de!==prog)Mov.tras(()=>{const i=document.querySelector("#guided .pbar>i");if(i)i.style.setProperty("--p",prog/100);});
+  return `<div class="pbar" role="progressbar" aria-label="Avance de la sesión" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog}"><i style="--p:${de/100}"></i></div>`;}
 function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi/steps.length*100);
   const conFicha=(opt.info!==false);
   return `<div class="gtop"><div class="icbtn" onclick="guidedBack()" role="button" tabindex="0" aria-label="Paso anterior">${ic("left")}</div>
-    <div class="pbar"><i style="--p:${prog/100}"></i></div>
+    ${barraGuiado(prog)}
     <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button><button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
     ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu sesión se guarda sola · la flecha vuelve un paso</div>`:""}
     <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="setlab">${s.label}</div><div class="exname">${esc(s.name)}</div>`}${(conFicha&&zonaTexto(s.id))?'<div class="zonatag">'+esc(zonaTexto(s.id))+'</div>':''}
@@ -5042,8 +5051,8 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
   }
   else{const C=(2*Math.PI*90).toFixed(1);
     inner=`<div class="ring"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
-      <circle cx="100" cy="100" r="90" stroke="#22303c" stroke-width="13" fill="none"/>
-      <circle id="arc" cx="100" cy="100" r="90" stroke="#34d399" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
+      <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
+      <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
       <div class="val"><b id="tv">${fmtDur(s.seconds)}</b><span>${s.seconds>=120?"minutos":"segundos"}</span></div></div>`;
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
   $("guided").innerHTML=frame(inner,{pie:pie});}
@@ -5090,7 +5099,9 @@ function startTimer(){ensureSess(curRoutine,"guided");
   tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
   const upd=()=>{const r=Math.max(0,Math.ceil((tEnds-Date.now())/1000)),tv=$("tv");
     if(tv)tv.textContent=fmtDur(r,s.seconds);
-    if(arc)arc.style.strokeDashoffset=(C*(1-r/s.seconds)).toFixed(1);
+    /* con el tiempo exacto y no con el segundo que se lee: a saltos de un
+       segundo se paraba tres de cada cuatro pasos */
+    if(arc)arc.style.strokeDashoffset=(C*(1-Math.max(0,tEnds-Date.now())/1000/s.seconds)).toFixed(1);
     if(r<=0){clearTimer();if(arc)arc.style.strokeDashoffset=C;beep();barraSorda(QUIETO_MS);afterAction();}};
   upd();if(tId)return;tickFn=upd;tId=setInterval(upd,250);}
 function afterAction(){const s=steps[stepi],t=s.kind==="timer"?tEnds:Date.now();yaRegistro();if(s.restAfter>0)renderRest(s.restAfter,t);else advance(t);}
@@ -5120,7 +5131,7 @@ function renderRest(sec,t){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
   const upd=()=>{restR=Math.max(0,Math.ceil((restEnds-Date.now())/1000));const el=$("rv");
     if(el)el.textContent=fmtDur(restR,sec);
     /* se vacia, no se llena: lo que queda es lo que importa */
-    if(arc)arc.style.strokeDashoffset=(CC*(1-restR/Math.max(1,sec))).toFixed(1);
+    if(arc)arc.style.strokeDashoffset=(CC*(1-Math.max(0,restEnds-Date.now())/1000/Math.max(1,sec))).toFixed(1);
     const rg=document.querySelector(".ring.rest");
     if(rg)rg.classList.toggle("last",restR<=5&&restR>0);
     if(restR<=0){clearTimer();beep();restDone();barraSorda(QUIETO_MS);advance();}};
@@ -6316,7 +6327,7 @@ function resumeGuided(k){curRoutine=k;const sess=loadSess();
   steps=buildSteps(k);if(!steps.length){openRoutine(k,true);return;}
   const sg=pasoGuardado(sess,steps);stepi=(sess&&sess.key===k&&sg>0&&sg<steps.length)?sg:0;
   {const j=primeraQueFalta(stepi,steps,sessionLog);if(j<steps.length)stepi=j;}
-  curW=null;curReps=null;corrige=null;llega=serieDe(stepi);trasCorregir=false;show("guided");renderStep();}
+  curW=null;curReps=null;corrige=null;llega=serieDe(stepi);trasCorregir=false;progPrevio=null;show("guided");renderStep();}
 /* tocar el aviso de fin de descanso con la app cerrada la abre con #retomar
    (sw.js, notificationclick). Con una sesion viva de hoy se vuelve al guiado
    en el paso guardado; sin ella, o de otro dia, se queda en Inicio. La pila

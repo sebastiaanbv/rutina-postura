@@ -684,6 +684,18 @@ los tokens de `:root`, de `Mov` y de `VIB`, y las historias siguientes parten de
   - **`run.py` corre la suite dos veces**, la segunda con menos movimiento (`--solo-normal` y
     `--solo-reducido` para una sola). En la CI van a la vez, en dos trabajos.
 
+**El progreso se rellena desde donde estaba** (HU-72). El anillo de la rutina y la barra del guiado
+declaraban su transición, pero cada cambio los pintaba de nuevo ya en su valor: saltaban.
+  - **El anillo no se vuelve a pintar.** `updateRoutineProgress` le cambia el trazo y la cifra al que ya
+    está. La transición sale del `style` a la clase `.arc`, que llevan todos los de `ringSVG`.
+  - **La barra sí nace en cada paso**, así que sale con el valor del paso anterior (`progPrevio`) y
+    `Mov.tras` la lleva al de ahora. Nadie la espera: si no llega a pintarse un fotograma, la serie se
+    registra igual. Al entrar en el guiado sale ya en su sitio, porque entrar no es avanzar.
+  - **Un lector también la oye**: ahora es un `progressbar`, con el valor de ahora desde el principio.
+  - **El sostén, con los colores de la app y el paso del descanso.** Traía dos hexadecimales que una regla
+    aparte recoloreaba, y saltaba de segundo en segundo. Los dos anillos calculan ya su trazo con el tiempo
+    exacto y no con el segundo que se lee: con él, el del descanso también se paraba tres de cada cuatro pasos.
+
 ### Cerrado en v42
 
 **La app lleva la rotación de tus días** (HU-27). Un día de la semana puede decir «Siguiente de
