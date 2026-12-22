@@ -92,9 +92,23 @@
       await registra(app,9);await registra(app,9);app.w.finish();
       expect(app.leer("rp_logs")[RB]).toHaveLength(3);expect(app.w.todayTarget(B,RB).reps).toBe(10);app.reiniciarMemoria();});
     test("si ese día ya hay una sesión guardada, fue con la banda de antes: también se ignora",async app=>{
-      const D=llenas(B,RB,2,12)();D.rp_logs[RB].push(reg(0,B,[12,12]));
-      await abre(app,D,B,RB);boton(app,BANDA).click();
-      expect(app.leer("rp_prefs").banda).toEqual({[RB]:F.fecha(-1)});expect(app.texto("#lr")).toBe("8");app.reiniciarMemoria();});
+      const D=llenas(B,RB,2,12)();D.rp_logs[RB].push(Object.assign(reg(0,B,[12,12]),{t:Date.now()-6e4}));
+      await abre(app,D,B,RB);boton(app,BANDA).click();expect(app.texto("#lr")).toBe("8");
+      /* pero lo que se hace ese mismo dia con la nueva cuenta: la proxima parte de
+         ahi, y la sobrecarga no lo compara con los 12 de la otra */
+      const ob=()=>app.w.overloadIndex(7).detalle.filter(x=>x.id===RB),p=app.leer("rp_prefs");
+      await app.espera(320);await registra(app,9);await registra(app,9);app.w.finish();
+      expect(app.leer("rp_logs")[RB]).toHaveLength(4);expect(app.leer("rp_logs")[RB][3].date).toBe(HOY);
+      expect(app.w.todayTarget(B,RB).reps).toBe(10);expect(ob()).toEqual([]);
+      /* sin el cambio de banda, esas mismas sesiones si se comparan */
+      app.w.ponBanda(RB,"");expect(ob()).toHaveLength(1);
+      /* y la copia lo conserva */
+      app.w.localStorage.setItem("rp_prefs",JSON.stringify(p));await importar(app,await exportar(app));
+      expect(app.leer("rp_prefs")).toEqual(p);expect(app.w.todayTarget(B,RB).reps).toBe(10);app.reiniciarMemoria();});
+    test("la banda nueva de un registro sin hora: los del mismo día que ya estaban, con la de antes",async app=>{
+      const D=llenas(B,RB,2,12)(),r=reg(0,B,[12,12]);delete r.t;D.rp_logs[RB].push(r);
+      await abre(app,D,B,RB);boton(app,BANDA).click();expect(app.texto("#lr")).toBe("8");
+      await app.espera(320);await registra(app,9);await registra(app,9);app.w.finish();expect(app.w.todayTarget(B,RB).reps).toBe(10);app.reiniciarMemoria();});
     test("empezada la serie, los botones se van: con lo de hoy a medias no se cambia de banda ni de ejercicio",async app=>{
       await abre(app,llenas(B,RB,2,12),B,RB);await registra(app,12);
       expect(paso(app)).toEqual([RB,2]);expect(techo(app)).toEqual([]);app.reiniciarMemoria();});
@@ -186,6 +200,18 @@
       expect(app.ev("stepi>0&&steps[stepi].side")).toBe("izq");inicia(app);await acaba(app);
       expect(holds(app,EQ).slice(4).map(h=>[h.side,h.sec,h.ok])).toEqual([["izq",20,true],["der",9,false]]);
       expect(holds(app,EQ).slice(0,4)).toEqual(eq(3,20));app.reiniciarMemoria();});
+    test("al repetir uno anterior, el descanso dice el que se acaba de hacer y no el último de la lista",async app=>{
+      const CG="caminata_granjero",dice=app=>app.texto("#guided .nextup");
+      await abre(app,F.vacio,Q,CG);inicia(app);await para(app,22);expect(dice(app)).toBe("Paré antes · 22 s");
+      app.w.skipRest();inicia(app);await acaba(app);if(app.$("#guided .ring.rest"))expect(dice(app)).toBe("Aguanté todo · 30 s");
+      app.w.clearTimer();app.w.startRoutine(CG);await app.espera(320);app.calma();
+      app.ev("stepi=steps.findIndex(s=>s.id==='"+CG+"');renderStep()");inicia(app);await para(app,17);
+      expect(holds(app,CG).map(h=>h.sec)).toEqual([17,30]);expect(dice(app)).toBe("Paré antes · 17 s");
+      /* y si no cupo, no dice el de otra serie */
+      app.w.skipRest();app.ev("stepi=steps.findIndex(s=>s.id==='"+CG+"');renderStep()");app.w.localStorage.setItem("rp_session",
+        JSON.stringify(Object.assign(app.leer("rp_session"),{holds:{[CG]:[1]}})));
+      inicia(app);await sinSitio(app,async()=>{await para(app,9);});expect(app.texto("#guided")).not.toContain("Aguanté todo");
+      app.reiniciarMemoria();});
     test("no son series: ni en el final, ni en el mes, ni en el historial, ni en rp_logs; el final los dice aparte",async app=>{
       app.reiniciarMemoria();app.sembrar(F.vacio());await hazEq(app,[null,12,null,null]);
       const mes=()=>app.w.monthSummary(app.w.histRows(),app.w.loadLogs());
@@ -220,6 +246,20 @@
       expect(await caso(eq(3,20),todo,{holdSec:25})).toEqual([25,0]);
       /* con las series que la persona se puso, y sin tocarlas */
       expect(await caso(eq(3,20,true,6),todo.concat([null,null]),{sets:3})).toEqual([25,0]);expect(app.w.dose(Q,EQ).sets).toBe(3);app.reiniciarMemoria();});
+    test("equilibrio: «Aguantaste todo dos sesiones» solo si fue así, y no con un tiempo guardado a mano o de antes",async app=>{
+      const DOS="Aguantaste todo dos sesiones",ve=async(h,sec)=>{await abre(app,conHolds(h?{[EQ]:h}:{},{rp_doses:{[Q]:{[EQ]:{holdSec:sec}}}}),Q,EQ);
+        expect(app.ev("steps[stepi].seconds")).toBe(sec);return app.texto("#guided .stage");};
+      const si=eq(5,20).concat(eq(3,20));
+      expect(await ve(null,30)).not.toContain(DOS);expect(await ve(eq(3,20),25)).not.toContain(DOS);
+      expect(await ve(eq(5,20).concat(eq(3,12,false)),25)).not.toContain(DOS);expect(await ve(eq(5,20).concat(eq(3,20,true,2)),25)).not.toContain(DOS);
+      expect(await ve(si,40)).not.toContain(DOS);
+      expect(await ve(si,25)).toContain(DOS+": ahora 25 s");
+      /* y tras una sesion al tiempo nuevo, aguantada o no, sigue siendo por aquello */
+      expect(await ve(si.concat(eq(1,11,false)),25)).toContain(DOS+": ahora 25 s");
+      expect(await ve(si.concat(eq(1,25)),25)).toContain(DOS+": ahora 25 s");
+      /* la que sube la app al cerrar, tambien */
+      app.reiniciarMemoria();app.sembrar(conHolds({[EQ]:eq(3,20)}));await hazEq(app,[null,null,null,null]);app.w.finish();
+      app.reiniciarMemoria();app.w.openRoutine(Q);app.w.startRoutine(EQ);expect(app.texto("#guided .stage")).toContain(DOS+": ahora 25 s");app.reiniciarMemoria();});
     test("equilibrio en semana de descarga: con la mitad de series el tiempo no sube, y al volver esos días no cortan las dos seguidas",async app=>{
       const caso=async(h,d,l)=>{app.reiniciarMemoria();app.sembrar(conHolds({[EQ]:h},{rp_deload:d}));await hazEq(app,l);app.w.finish();return app.w.dose(Q,EQ).holdSec;};
       const viva={from:F.fecha(2),to:F.fecha(-4)},pasada={from:F.fecha(9),to:F.fecha(3)},todo=[null,null,null,null];
@@ -353,6 +393,16 @@
       expect([o.hoy,o.fin,o.done,o.lista]).toEqual(["22,5 kg c/u × 8",["22,5 kg c/u × 8"],["22,5 kg c/u × 8"],"22,5 kg c/u × 8"]);
       expect(o.dia).toContain("22,5 kg c/u × 8");expect(o.curva).toContain("última 22,5 kg c/u × 8");
       expect(o.ficha).toEqual(["22,5 kg c/u × 8","20 kg c/u × 8, 20 kg c/u × 7"]);});
+    test("con una sola mancuerna, «Peso (kg)» y sin «c/u»: no hay otra que contar",async app=>{
+      const o=await recorre(app,con(A,"sentadilla_goblet",9,[10,10],{rp_extras:{[A]:["sentadilla_goblet"]}}),A,"sentadilla_goblet",9,11);
+      expect([o.labs,o.previo,o.ultima,o.hoy,o.fin,o.lista,o.ficha[0]]).toEqual([["Peso (kg)","Reps"],"9 kg × 10","La última vez: 9 kg × 10, 9 kg × 10","9 kg × 11",["9 kg × 11"],"9 kg × 11","9 kg × 11"]);
+      expect(o.dia+o.curva).not.toContain("c/u");
+      /* el catalogo: las que se hacen con una y las que piden dos, por lo que dicen sus pasos */
+      const EX=app.ev("EX"),Z=app.ev("ZONAS"),una=[],dos=[];
+      Object.keys(EX).filter(id=>Z[id].eq==="mancuerna"&&EX[id].load===true&&!EX[id].custom).forEach(id=>(app.w.fmtSet({w:5,reps:8},id).indexOf(" c/u")<0?una:dos).push(id));
+      expect(una.sort()).toEqual(["curl_concentrado","extension_triceps_db","hip_thrust_db","remo_db","rotacion_externa_db","sentadilla_goblet"]);
+      una.forEach(id=>expect([id,/\b(la|una) mancuerna\b/i.test(EX[id].steps.join(" ")),/mancuernas/i.test(EX[id].steps.join(" "))]).toEqual([id,true,false]));
+      dos.forEach(id=>expect([id,/\b(la|una) mancuerna\b/i.test(EX[id].steps.join(" ").replace(/una mancuerna (pesada )?en cada mano/gi,""))]).toEqual([id,false]));});
     test("un ejercicio propio con aparato mancuerna, igual; con otro aparato o sin él, «Peso (kg)»",async app=>{
       const ex=x=>({rp_custom:{u_a:propio(x)},rp_extras:{[A]:["u_a"]}}),va=x=>recorre(app,con(A,"u_a",9,[10,10],ex(x)),A,"u_a",9,11);
       let o=await va({});
@@ -362,9 +412,10 @@
       for(const eq of ["maquina",""]){o=await va({eq:eq});
         expect([eq,o.labs,o.previo,o.hoy]).toEqual([eq,["Peso (kg)","Reps"],"9 kg × 10","9 kg × 11"]);}});
     test("a un lado, «Reps por lado» y «por lado» en cada serie, con carga y sin ella",async app=>{
-      const EX=app.ev("EX"),R=app.ev("ROUTINES"),Z=app.ev("ZONAS"),l=Object.keys(EX).filter(id=>EX[id].type==="reps_side"&&!EX[id].custom);
+      const EX=app.ev("EX"),R=app.ev("ROUTINES"),Z=app.ev("ZONAS"),l=Object.keys(EX).filter(id=>EX[id].type==="reps_side"&&!EX[id].custom),
+        UNA=["curl_concentrado","remo_db","rotacion_externa_db"];
       expect(l.some(id=>EX[id].load===true)&&l.some(id=>EX[id].load!==true)).toBe(true);
-      for(const id of l){const k=Object.keys(R).find(k=>R[k].list.indexOf(id)>=0)||A,c=EX[id].load===true,m=Z[id].eq==="mancuerna";
+      for(const id of l){const k=Object.keys(R).find(k=>R[k].list.indexOf(id)>=0)||A,c=EX[id].load===true,m=Z[id].eq==="mancuerna"&&UNA.indexOf(id)<0;
         await abre(app,con(k,id,c?6:0,[10],R[k].list.indexOf(id)<0?{rp_extras:{[k]:[id]}}:{}),k,id);
         /* los de calentar no registran series: ya lo decian debajo de la cifra */
         if(!labs(app).length){expect(app.texto("#guided .target")).toContain("por cada lado");continue;}
@@ -502,6 +553,14 @@
       const b=app.$("#swapBody .cxf .btn");b.click();await app.espera(90);b.click();await app.espera(700);
       const c=Object.values(propios(app));expect(c).toHaveLength(1);expect(app.leer("rp_extras")[GE]).toHaveLength(1);expect(app.activa()).toBe("routine");
       expect(Object.keys(c[0]).filter(x=>["zonasS","video","startKg"].indexOf(x)>=0)).toEqual([]);await limpia(app);});
+    test("si no cabe en la rutina no se crea a medias: lo dice, la hoja sigue y al hacer sitio entra una vez",async app=>{
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");const antes=app.foto();
+      const P=app.w.Storage.prototype,orig=P.setItem;P.setItem=function(k,v){if(k==="rp_extras")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+      try{await guarda(app);}finally{P.setItem=orig;}
+      expect(app.texto("#toast")).toBe("No cupo en el teléfono: libera espacio y vuelve a intentarlo.");expect(app.foto()).toEqual(antes);
+      expect(app.$("#swapov").classList.contains("show")).toBe(true);expect(v(app,"cx_name").value).toBe("Uno mío");expect(Object.keys(app.ev("EX")).filter(i=>/^u_/.test(i))).toEqual([]);
+      await guarda(app);expect(app.leer("rp_extras")[GE]).toEqual(Object.keys(propios(app)));expect(Object.keys(propios(app))).toHaveLength(1);
+      expect(app.texto("#toast")).toContain("creado y agregado");await limpia(app);});
     test("el peso para empezar solo se pide si lleva peso",async app=>{
       app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);const ve=()=>v(app,"cx_kgl").getClientRects().length>0;
       expect(ve()).toBe(true);v(app,"cx_load").click();expect(ve()).toBe(false);v(app,"cx_load").click();expect(ve()).toBe(true);

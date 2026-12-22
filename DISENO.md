@@ -669,7 +669,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Sin signos de exclamación** en texto de sistema. Se reservan para el momento de terminar una rutina.
 - **Plurales siempre correctos**: "1 semana cumplida", no "1 semanas cumplidas". Hay un helper `plural()`; usarlo.
 - **El número primero, la unidad después**: "22,5 kg × 8", "3 de 10".
-- **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10"; en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
+- **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10" (con una sola, como la sentadilla goblet, "9 kg × 10": `UNA_MANCUERNA`); en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
 - **"1 rep"**, como cualquier otro plural.
 - **Los estados vacíos invitan**, no se disculpan: "Registra tus series y aquí verás cómo evolucionas".
 - **Explicar el porqué cuando se propone algo**: "Completaste las 4 series: toca subir a 12 kg" en vez de solo el número.
@@ -795,6 +795,16 @@ algo inyectado llegara a correr, que no la pueda mandar a cualquier sitio.
 B: primero vuelve lo quitado y después se deshacen los cambios; antes dejaba B y decía que era la de siempre. Y en
 lo que hoy se cambió por otro, «Seguir con B» solo sale si B está en los pasos de hoy: con la versión corta podía
 haber quedado fuera, y el botón no hacía nada.
+
+**Cinco detalles de la v45.**
+  - **El descanso dice el sostén que se acaba de hacer**, también al repetir uno anterior con la flecha.
+  - **«Cambié de banda» con una sesión ya guardada ese día** cuenta desde después de ella y no desde mañana:
+    `rp_prefs.banda` guarda entonces la fecha y la hora de esa sesión (`fecha+t`), así que lo de hoy con la
+    nueva ya es de donde parte la próxima propuesta, y la sobrecarga no lo compara con la vieja.
+  - **Crear un ejercicio propio es todo o nada**: si no cabe en la rutina no se crea, se dice y la hoja sigue.
+  - **«c/u» solo si hay dos mancuernas** (§11). En un ejercicio propio no se sabe: se queda como estaba.
+  - **«Aguantaste todo dos sesiones» sale si los sostenes guardados lo dicen**; con un tiempo puesto a mano o de
+    antes no se dice nada.
 
 ### Cerrado en v46
 
@@ -984,7 +994,7 @@ paso y debajo está el botón que lo da (§8, Modo guiado).
   - **Salud ya no estira a 13 y 14.** Con dos sesiones llenas se repite y se ofrece el paso: pedir una rep
     más a quien solo quiere mantener era presión. En masa se estira como siempre.
   - **Directo y con Deshacer**, sin hoja de por medio: el cambio se ve en el acto y volver es un toque.
-  - **Una sesión de hoy ya guardada es de la banda de antes**, así que en ese caso cuenta desde mañana.
+  - **Una sesión de hoy ya guardada es de la banda de antes**, así que en ese caso cuenta desde después de ella.
 
 **Los sostenes dicen si aguantaste, y el equilibrio se alarga solo** (HU-41). La cuenta corría y no quedaba
 nada: ni que se paró antes, ni si ya sobraba. Ahora hay «Paré antes», «La última vez» y una línea aparte al

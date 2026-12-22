@@ -247,8 +247,8 @@
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
      y, a 0 kg, las reps («+1 reps a 0 kg» paso a «12 reps»). HU-42: la serie dice
      ademas «c/u» con mancuernas y «por lado» en lo que se hace a un lado */
-  function mismosRecords(app,ahora,antes){const logs=app.leer("rp_logs"),EX=app.ev("EX"),Z=app.ev("ZONAS"),
-      serie=(id,t)=>/^\+/.test(t)?t:(Z[id].eq==="mancuerna"?t.replace(" kg ×"," kg c/u ×"):t)+(EX[id].type==="reps_side"?" por lado":"");
+  function mismosRecords(app,ahora,antes){const logs=app.leer("rp_logs"),EX=app.ev("EX"),
+      serie=(id,t)=>/^\+/.test(t)?t:(app.w.porMancuerna(id)?t.replace(" kg ×"," kg c/u ×"):t)+(EX[id].type==="reps_side"?" por lado":"");
     expect(ahora.map(p=>[p.id,p.name,p.date])).toEqual(antes.map(p=>[p.id,p.name,p.date]));
     ahora.forEach((p,i)=>{const v=antes[i].txt;
       if(/(^| )0 kg( |$)/.test(v)){expect(p.txt).toMatch(EX[p.id].type==="reps_side"?/^\d+ reps? por lado$/:/^\d+ reps?$/);

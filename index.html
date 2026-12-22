@@ -3635,13 +3635,15 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
   if(kg)c.startKg=Math.round(kg*100)/100;
   const de=id?(loadCustom()[id]||{}).de:k;if(de)c.de=de;
   if(c.load&&$("cx_bw").checked)c.bw=true;
-  const all=loadCustom(),isNew=!id;if(isNew)id="u_"+Date.now().toString(36);
-  all[id]=c;if(!jset("rp_custom",all)){toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
+  const all=loadCustom(),isNew=!id,foto=fotoClaves(["rp_custom","rp_extras"]);if(isNew)id="u_"+Date.now().toString(36);
+  /* todo o nada: creado sin entrar en la rutina no se veria en ningun sitio */
+  const cabe=()=>{if(!jset("rp_custom",all))return false;if(!isNew)return true;
+    const ex=loadExtras(),a=(ex[k]||[]).slice();a.push(id);ex[k]=a;return jset("rp_extras",ex);};
+  all[id]=c;if(!cabe()){volverA(foto);toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
   /* lo que dice el formulario es el programa de este ejercicio: si antes lo
      ajustaste dentro de la rutina, ese ajuste taparia lo que acabas de escribir */
   if(!isNew){const ds=loadDoses();Object.keys(ds).forEach(r=>{if(ds[r]&&ds[r][id]){delete ds[r][id];if(!Object.keys(ds[r]).length)delete ds[r];}});jset("rp_doses",ds);}
   mergeCustom();
-  if(isNew){const ex=loadExtras(),a=(ex[k]||[]).slice();a.push(id);ex[k]=a;jset("rp_extras",ex);}
   /* el segundo toque de un toque doble creaba otro igual */
   sordo();history.back();setTimeout(()=>openRoutine(k,true),0);
   toast(`${ic("check","sm")} ${esc(name)} ${isNew?"creado y agregado":"actualizado"}`);}
@@ -5068,7 +5070,9 @@ function conComa(t){return String(t).replace(/(\d)\.(\d)/g,"$1,$2");}
    se hace a un lado las reps son las de cada lado («10 reps por lado»). Solo el
    texto: los kg movidos se cuentan igual que siempre. conPeso: el peso anotado se
    dice aunque hoy el ejercicio vaya sin carga (Progreso y la ficha) */
-function porMancuerna(id){return (ZONAS[id]||{}).eq==="mancuerna";}
+/* los que se hacen con una sola: ahi no hay «cada una» */
+const UNA_MANCUERNA=["curl_concentrado","extension_triceps_db","hip_thrust_db","remo_db","rotacion_externa_db","sentadilla_goblet"];
+function porMancuerna(id){return (ZONAS[id]||{}).eq==="mancuerna"&&UNA_MANCUERNA.indexOf(id)<0;}
 function fmtSet(x,id,conPeso){const e=EX[id]||{},n=+x.reps||0,lado=e.type==="reps_side"?" por lado":"";
   return ((conPeso||e.load!==false)&&(+x.w||0)>0)?fmtC(x.w)+" "+(e.unit||"kg")+(porMancuerna(id)?" c/u":"")+" × "+n+lado
     :n+" "+plural(n,"rep","reps")+lado;}
@@ -5998,9 +6002,9 @@ function subeVariante(id,alt){const k=curRoutine,o=origenDe(k,id),antes=swapOf(k
   if(!o||!cambiaEj(k,o,alt)){toast(NO_CUPO_LISTA,7000);return;}
   pintaLista(alt,esc(shortName(alt))+" se queda en esta rutina",()=>setSwap(k,o,antes),id);}
 /* desde la sesion de hoy (la que esta en marcha tiene su fecha, tambien pasada la
-   medianoche); si ese dia ya hay una guardada, fue con la de antes: desde el siguiente */
+   medianoche); si ese dia ya hay una guardada, fue con la de antes: desde despues de ella */
 function cambieDeBanda(id){const s=loadSess(),u=lastLog(id),antes=bandaDesde(id);let f=s&&s.key===curRoutine?s.date:today();
-  if(u&&u.date>=f){const d=dlocal(u.date);d.setDate(d.getDate()+1);f=ds(d);}
+  if(u&&u.date>=f)f=u.date+"+"+(Number(u.t)||0);
   if(!ponBanda(id,f)){toast(NO_CUPO_LISTA,7000);return;}
   pintaLista(id,"Banda nueva: empiezas otra vez en "+repRange(id)[0],()=>ponBanda(id,antes),id);}
 function serieExtra(){gAdjSets(1);curW=null;curReps=null;renderStep();}
@@ -6160,8 +6164,10 @@ function pasosHold(s,id){const p=campoSess(s,"holds")[id];return Array.isArray(p
 /* los de la sesion s: los ultimos de cada ejercicio */
 function holdsSesion(s,id){const n=pasosHold(s,id).length;return n?holdsDe(id).slice(-n):[];}
 function sesionAbierta(){const s=loadSess();return s&&s.key===curRoutine?s:null;}
+/* cual de los de su ejercicio es el paso de ahora */
+function pasoHold(){return steps.slice(0,stepi).filter(x=>x.id===steps[stepi].id).length;}
 function guardaHold(ok,sec){const s=steps[stepi];if(!esHold(s.id))return;
-  const m=sesionAbierta(),a=holdsDe(s.id),p=pasosHold(m,s.id).slice(),i=steps.slice(0,stepi).filter(x=>x.id===s.id).length,
+  const m=sesionAbierta(),a=holdsDe(s.id),p=pasosHold(m,s.id).slice(),i=pasoHold(),
     j=p.indexOf(i)<0?-1:a.length-p.length+p.indexOf(i),x={date:m?m.date:today(),sec:sec,ok:ok};
   if(s.side)x.side=s.side;
   if(j>=0)a[j]=x;else{a.push(x);p.push(i);}
@@ -6180,7 +6186,7 @@ function holdsHTML(s){if(!esHold(s.id))return "";
     f=antes.length?antes[antes.length-1].date:"",l=x=>x.map(h=>Math.round(h.sec)+" s").join(" · "),
     pq=!e.progTime?"":d.nivel?mayus(e.progTime.niveles[d.nivel])+": ten la mano cerca de la pared"
       :d.bajo?"Con los ojos abiertos: "+s.seconds+" s, y no sube solo"
-      :d.holdSec>progDose(curRoutine,s.id).holdSec?"Aguantaste todo dos sesiones: ahora "+s.seconds+" s":"";
+      :subioSolo(antes,e,d)?"Aguantaste todo dos sesiones: ahora "+s.seconds+" s":"";
   return (pq?`<div class="qwhy">${ic("bulb","xs")} ${esc(pq)}</div>`:"")+nivelHTML(s.id,e.progTime,d)
     +(f?`<div class="last">La última vez: <b>${l(antes.filter(h=>h.date===f))}</b></div>`:"")
     +(hoy.length?`<div class="last">Hoy: <b>${l(hoy)}</b></div>`:"");}
@@ -6205,9 +6211,18 @@ function cambiaNivel(id,t,fn){const foto=fotoClaves(["rp_doses"]);sordo();
 function pintaNivel(id){if(inGuided()){const s=steps[stepi];
     if(s&&s.id===id&&!serieRecien)reanclar(s);else steps=buildSteps(curRoutine);}
   else if($("routine").classList.contains("active")){const y=window.scrollY;openRoutine(curRoutine,true);window.scrollTo(0,y);}}
-/* en el descanso, lo que se acaba de anotar */
-function holdRecien(){const s=steps[stepi],h=serieRecien&&s.kind==="timer"?holdsSesion(sesionAbierta(),s.id).pop():null;
+/* en el descanso, lo que se acaba de anotar, que al repetir uno no es el ultimo */
+function holdRecien(){const s=steps[stepi],m=sesionAbierta(),h=serieRecien&&s.kind==="timer"?holdsSesion(m,s.id)[pasosHold(m,s.id).indexOf(pasoHold())]:null;
   return h?`<div class="nextup">${h.ok?"Aguanté todo":"Paré antes"} · ${Math.round(h.sec)} s</div>`:"";}
+/* los dias de a (rp_holds de un ejercicio), en orden, y si en cada uno se aguantaron
+   todas las series a sec. Los de una descarga, a mitad de series, no salen */
+function diasLlenos(a,e,d,sec,dl){const n=d.sets*(e.type==="hold_side"?2:1),
+    llena=f=>{const x=a.filter(h=>h.date===f);return x.length>=n&&x.every(h=>h.ok===true&&h.sec===sec);};
+  return a.map(h=>h.date).filter((f,i,l)=>l.indexOf(f)===i).sort().map(f=>({f:f,ok:llena(f)})).filter(x=>x.ok||!enDescarga(x.f,dl));}
+/* el tiempo de ahora viene de aguantar dos sesiones seguidas el de antes. Uno
+   puesto a mano o guardado de otra version no lo dice */
+function subioSolo(a,e,d){const P=e.progTime,sec=d.holdSec-P.paso;
+  return sec>=P.desde&&diasLlenos(a,e,d,sec,descargas()).some((x,i,l)=>i>0&&x.ok&&l[i-1].ok);}
 /* al cerrar la sesion s de k, con dos sesiones seguidas aguantando todas las
    series al tiempo de ahora: +paso hasta el techo, y de ahi al escalon siguiente
    con el tiempo del principio. En el ultimo escalon, el techo se mantiene. Una
@@ -6215,10 +6230,8 @@ function holdRecien(){const s=steps[stepi],h=serieRecien&&s.kind==="timer"?holds
    de series, no cortan las dos seguidas */
 function subeTiempos(k,s){const out=[],dl=descargas();if(GYMKEYS.indexOf(k)>=0&&enDescarga(s.date,dl))return out;
   Object.keys(campoSess(s,"holds")).forEach(id=>{const e=EX[id]||{},P=e.progTime;if(!P)return;
-    const d=dose(k,id),a=holdsDe(id),n=d.sets*(e.type==="hold_side"?2:1),
-      llena=f=>{const x=a.filter(h=>h.date===f);return x.length>=n&&x.every(h=>h.ok===true&&h.sec===d.holdSec);},
-      dias=a.map(h=>h.date).filter((f,i,l)=>l.indexOf(f)===i&&(llena(f)||!enDescarga(f,dl))).sort().slice(-2);
-    if(dias.length<2||dias[1]!==s.date||!dias.every(llena))return;
+    const d=dose(k,id),dias=diasLlenos(holdsDe(id),e,d,d.holdSec,dl).slice(-2);
+    if(dias.length<2||dias[1].f!==s.date||!dias.every(x=>x.ok))return;
     const sube=d.holdSec<P.hasta,sec=sube?Math.min(P.hasta,d.holdSec+P.paso):P.desde,niv=d.nivel+(sube?0:1);
     /* quien volvio atras se queda ahi hasta que lo pida */
     if(niv<P.niveles.length&&!(d.bajo&&niv>d.nivel)&&setDose(k,id,{holdSec:sec,nivel:niv||null}))out.push({id:id,sec:sec,nivel:niv});});
@@ -8390,12 +8403,15 @@ function algunaAlLimite(rec,lim){return ((rec&&rec.sets)||[]).some(s=>{const r=r
 function rirMin(rec){let m=null;((rec&&rec.sets)||[]).forEach(s=>{const r=rirDe(s);if(r!=null&&(m==null||r<m))m=r;});return m;}
 /* ---- HU-40: que sigue cuando ya no se puede subir mas ----
    rp_prefs.banda {id:fecha}: el dia desde el que se usa una banda mas dura. Las
-   sesiones de antes se hicieron con otra y no dicen nada de esta. "" sin cambio
+   sesiones de antes se hicieron con otra y no dicen nada de esta. Si ese dia ya
+   habia una guardada, "fecha+t": desde despues de ella, con su t. "" sin cambio
    o si lo guardado no es una fecha (o es de mas alla de mañana) */
 function bandaDesde(id){const f=campoSess(loadPrefs(),"banda")[id];
-  return typeof f==="string"&&FECHA.test(f)&&f<=dOffset(-1)?f:"";}
+  return typeof f==="string"&&FECHA.test(f.replace(/\+\d+$/,""))&&f.slice(0,10)<=dOffset(-1)?f:"";}
+/* la sesion r es con la banda de f (bandaDesde) y no con la anterior */
+function conBanda(f,r){const p=f.split("+");return r.date>p[0]||(r.date===p[0]&&(p[1]==null||(Number(r.t)||0)>+p[1]));}
 /* entre la sesion a y la b, la siguiente, se cambio de banda */
-function cambioBanda(id,a,b){const f=bandaDesde(id);return !!f&&a.date<f&&b.date>=f;}
+function cambioBanda(id,a,b){const f=bandaDesde(id);return !!f&&!conBanda(f,a)&&conBanda(f,b);}
 function ponBanda(id,f){const p=loadPrefs(),b=Object.assign({},campoSess(p,"banda"));
   if(f)b[id]=f;else delete b[id];
   if(Object.keys(b).length)p.banda=b;else delete p.banda;return jset("rp_prefs",p);}
@@ -8426,7 +8442,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
   const R=reglaObjetivo(),logs=LOGS||loadLogs(),rng=repRange(id),d=dose(k,id,normal),
         /* HU-40: con una banda nueva solo cuentan las sesiones desde ese dia */
         banda=bandaDesde(id),
-        ult=lastLogs(id,Math.max(2,R.llenasParaSalir,R.fallosSesiones),logs).filter(r=>!banda||r.date>=banda),ll=ult[0],
+        ult=lastLogs(id,Math.max(2,R.llenasParaSalir,R.fallosSesiones),logs).filter(r=>!banda||conBanda(banda,r)),ll=ult[0],
         /* las reps del porque, con plural(): la vuelta y el freno pueden pedir una */
         rs=n=>n+" "+plural(n,"rep","reps"),rt=n=>n+" "+plural(n,"repetición","repeticiones");
   /* HU-45: la serie de mas es desde que se eligio; cada sesion de antes estaba
