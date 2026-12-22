@@ -6,8 +6,27 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v39 · El gimnasio real y tus paseos | publicada | Modo guiado, debajo de «Registrar serie» · Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v39 en palabras simples
+
+**Qué cambia**
+
+- **Cambiar un ejercicio en plena serie**, solo por hoy o para siempre en esa rutina. Lo ya hecho se queda en el original.
+- **Dejar para después.** Si la máquina está ocupada, el ejercicio pasa al final y no se pierde ninguna serie.
+- **La última vez, a un toque.** Debajo del peso sale lo que se hizo en esa misma serie, y «usar» lo copia.
+- **Molestias.** Se anotan en cualquier ejercicio de repeticiones. La sesión siguiente pide una serie menos, y si se repiten, la app ofrece cambiar el ejercicio.
+- **Aproximación.** Solo sale cuando el músculo aún no ha trabajado.
+- **Paseos y otras actividades.** Se anotan en el calendario y suman a los minutos de la semana. No cuentan como rutina ni para la racha.
+- **Ver solo tus rutinas.** En Ajustes se apagan los grupos que no se usan. No se borra nada.
+
+**Por qué:** en un gimnasio de verdad las cosas no salen en orden, y la app obligaba a seguirlo.
+
+**Cómo se comprobó:** pruebas en dos entornos y auditoría independiente de cada parte. La de los paseos frenó un fallo real: un toque doble en «Guardar» borraba lo recién guardado, también en «Registrar rutina» de la v38.
+
+**Por decidir:** cuando un ejercicio está en dos rutinas, el peso propuesto sale de la última vez en cualquiera de las dos. Ahora la pantalla lo dice. Queda pendiente si debe salir solo de la misma rutina.
 
 ## v38 en palabras simples
 

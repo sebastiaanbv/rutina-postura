@@ -2041,7 +2041,7 @@ const SECDOSE={
 const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],carga:["Carga 3–4×/sem","b-carga"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v38 · asistente por voz y experiencia de uso";
+const VERSION="v39 · el gimnasio real y tus paseos";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -3131,10 +3131,12 @@ function firstPending(k){const h=hechosHoy(k),p=pendientes(k);return effList(k).
 function pasoGuardado(s,st){if(s&&s.paso){const i=st.findIndex(x=>x.id===s.paso.id&&(x.setNo||1)===s.paso.setNo);if(i>=0)return i;}
   return s?s.stepi:-1;}
 function pasoContinuar(k,st){const s=sessActive(k)?loadSess():null,ck=checksFor(k),log=sessLog(k),si=pasoGuardado(s,st);
+  /* la sesion es de ayer: al entrar se cierra (enterGuided) y hoy se empieza */
+  if(!s){const v=loadSess();if(v&&v.key===k&&v.date!==today())return st.length?0:-1;}
   if(s&&si>=0&&si<st.length){const p=st[si],
       /* recien cambiado por otro a mitad (HU-19): se sigue en el nuevo */
       medio=()=>{const o=origenDe(k,p.id);return o!=null&&filasDe(k).some(x=>x.hecho&&huecoDe(x)===o);};
-    if(!ck[p.id]&&(!p.first||(log[p.id]&&log[p.id].length)||medio())){const j=pasoLibre(si,st,log);if(j<st.length&&st[j].id===p.id)return j;}}
+    if(!ck[p.id]&&(!p.first||(log[p.id]&&log[p.id].length)||medio())){const j=primeraQueFalta(si,st,log);if(j<st.length&&st[j].id===p.id)return j;}}
   /* antes que empezar otro, el que quedo con series de menos */
   const m=aMediasEj(k,st);if(m>=0)return m;
   const id=firstPending(k);return id?pasoLibre(st.findIndex(x=>x.id===id),st,log):-1;}
@@ -3145,7 +3147,12 @@ function aMediasEj(k,st,id){const fin=id?[]:filasDe(k).filter(x=>x.fin).map(x=>x
     salt=(sessionLogKey===k)?sessSaltados:idsDe(s&&s.saltados);
   return st.findIndex(x=>(!id||x.id===id)&&!x.hecho&&fin.indexOf(x.id)<0&&!ck[x.id]&&salt.indexOf(x.id)<0&&x.kind==="count"&&(x.load===true||x.load===false)
     &&(log[x.id]||[]).length&&(x.setNo||1)>log[x.id].length);}
-function siguienteEj(k){const st=buildSteps(k),i=pasoContinuar(k,st);return i>=0?st[i].id:null;}
+function siguienteEj(k){const st=buildSteps(k),i=pasoContinuar(k,st);if(i<0)return null;
+  const id=st[i].id;
+  /* en el repaso, enterGuided pasa de lo saltado a lo que falta: el mismo aqui */
+  if(sessionLogKey===k&&sessRepaso){const p=pendientes(k);
+    if(p.indexOf(id)<0&&aMediasEj(k,st,id)<0)return sessRepaso.filter(x=>p.indexOf(x)>=0)[0]||id;}
+  return id;}
 function shortName(id){var e=EX[id];if(!e)return id;var n=e.name.replace(/\s*\(.*?\)\s*/g,"").trim();
   return n.length>22?n.slice(0,21)+"…":n;}
 /* ==== [S3] CURVA DE EVOLUCION POR EJERCICIO =============================== */
@@ -3708,12 +3715,20 @@ function delSet(id,src,ri,si,n){
   if(x)ofrecerDeshacer({id:id,src:src,ri:ri,si:si,x:x,rec:rec,k:curRoutine,orden:orden,pr:pr},foco);
   /* se guarda despues del aviso, como en deshacerSerie: si no cabe, el de
      "No cupo" queda encima. La fila se pinta ya con los records rehechos */
-  if(src==="s"){touchSess();prRecalc(id);}
+  if(src==="s"){touchSess();prRecalc(id);pasoTrasBorrar(id);}
   renderStep();
   /* el aviso se coloco con la pagina de antes de borrar: sin la fila (y,
      si era la ultima, sin el ejercicio) lo de debajo sube, y el Deshacer
      podia quedar sobre el + de "Series". Se vuelve a colocar sobre la de ahora */
   recolocaAviso();}
+/* borrada una serie del ejercicio que se ve, el paso vuelve a la primera que
+   falta: quedarse en la 4 con dos anotadas lo daba por hecho con una de menos.
+   Se apunta en el Deshacer (movio), que devuelve tambien el paso. En la sesion
+   no se escribe: al volver, primeraQueFalta llega al mismo sitio */
+function pasoTrasBorrar(id){const s=steps[stepi],n=(sessionLog[id]||[]).length;
+  if(inGuided()&&s&&s.id===id&&s.kind==="count"&&(s.setNo||1)>n+1&&deshacer.length&&vaALaSerie(id,n+1))deshacer[deshacer.length-1].movio=true;}
+function vaALaSerie(id,n){const i=steps.findIndex(x=>x.id===id&&!x.hecho&&(x.setNo||1)===n);
+  if(i<0||i===stepi)return false;stepi=i;return true;}
 /* los records de la sesion antes de borrar (HU-10), tal cual estan en
    rp_session: null si no tenia clave pr */
 function prFoto(){const sv=sessActive(curRoutine)?loadSess():null;return sv&&sv.pr?JSON.stringify(sv.pr):null;}
@@ -3760,6 +3775,8 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
      Los records siguen a sus series (HU-10): se rehacen los de cada
      ejercicio devuelto, y la serie se pinta despues, ya con su marca */
   if(ids.length){touchSess();ids.forEach(prRecalc);prComoAntes(pila);}
+  const movida=pila.find(u=>u.movio),a0=steps[stepi];
+  if(movida&&inGuided()&&a0&&a0.id===movida.id&&!vaALaSerie(a0.id,sessionLog[a0.id].length+1))llega=serieDe(stepi);
   const s=steps[stepi],u0=pila[0];
   if(inGuided()&&s&&document.querySelector("#guided .logrow")&&pila.some(u=>u.id===s.id))renderStep();
   if(foco){const l=$("sl_"+u0.id+"_"+u0.si),v=l&&l.querySelector(".v");if(v)v.focus();else enfocarGuiado();}}
@@ -4287,6 +4304,11 @@ function pasoLibre(i,st,log){while(i<st.length){const s=st[i];if(s.hecho){i++;co
     const n=(log[s.id]||[]).length;if((s.setNo||1)>n)return i;
     while(i<st.length&&st[i].id===s.id&&(st[i].setNo||1)<=n)i++;}
   return i;}
+/* lo mismo desde el principio del ejercicio del paso i: con una serie borrada,
+   el paso guardado va por delante de lo anotado */
+function primeraQueFalta(i,st,log){const s=st[i];
+  if(s&&!s.hecho&&s.kind==="count"&&(s.load===true||s.load===false))i=st.findIndex(x=>x.id===s.id&&!x.hecho);
+  return pasoLibre(i,st,log);}
 function guidedBack(){const s=steps[stepi];
   /* recien registrada, la flecha corrige esa (la ultima anotada) */
   if(serieRecien&&!corrige&&s&&s.kind==="count"&&(s.load===true||s.load===false)){
@@ -4489,6 +4511,10 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       const cargado=(s.load===true),ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id);
       if(cargado&&curW==null)curW=sg.w;
       if(curReps==null)curReps=sg.reps;
+      /* lo propuesto sale de lo ultimo que se hizo, en la rutina que fuera, y «La
+         ultima vez» es la de esta: si no son la misma, se dice cual manda */
+      const de=(ds.length||!ll)?null:lastLog(s.id),otra=(de&&de.k!==ll.k)
+        ?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"";
       const valor=x=>esc(fmtSet(x,s.id))+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
       const lastTxt=ll?('La última vez: '+ll.sets.map((x,i)=>i===s.setNo-1?'<b>'+esc(fmtSet(x,s.id))+'</b>':esc(fmtSet(x,s.id))).join(', '))
                      :(cargado?'Primera vez — registra tu peso':'Primera vez — registra tus repeticiones');
@@ -4507,7 +4533,7 @@ function renderStep(keep){clearTimer();serieAbierta=true;serieRecien=false;const
       <div id="gchart" class="gchart"></div>`;
       inner=`<div class="logrow">${pesoStep}${repsStep}</div>${cargado?incPickHTML(s.id):""}${previoHTML(s)}${rirHTML()}
       ${ll?'':linea}
-      ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}</div>`:''}
+      ${sg.why?`<div class="qwhy">${ic("bulb","xs")} ${esc(conComa(sg.why))}${otra?"."+otra:""}</div>`:''}
       ${ds.length?'':warmupHTML(s.id,curW)}
       ${setsTxt?`<div class="sets">${setsTxt}</div>`:''}
       ${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
@@ -5729,7 +5755,7 @@ function resumeGuided(k){curRoutine=k;const sess=loadSess();
   joinSessionLog(k,sess);
   steps=buildSteps(k);if(!steps.length){openRoutine(k,true);return;}
   const sg=pasoGuardado(sess,steps);stepi=(sess&&sess.key===k&&sg>0&&sg<steps.length)?sg:0;
-  {const j=pasoLibre(stepi,steps,sessionLog);if(j<steps.length)stepi=j;}
+  {const j=primeraQueFalta(stepi,steps,sessionLog);if(j<steps.length)stepi=j;}
   curW=null;curReps=null;corrige=null;llega=serieDe(stepi);trasCorregir=false;show("guided");renderStep();}
 /* tocar el aviso de fin de descanso con la app cerrada la abre con #retomar
    (sw.js, notificationclick). Con una sesion viva de hoy se vuelve al guiado

@@ -33,6 +33,48 @@
     app.w.importData({files:[new app.w.File([t],"copia.json",{type:"application/json"})],value:"copia.json"});await app.cargo();await app.espera(60);
     const desp=app.foto();return Object.keys(antes).filter(k=>k!=="rp_lastexport"&&k!=="rp_weekgoal"&&antes[k]!==desp[k]);}
 
+  /* ==== borrar una serie, el repaso y la medianoche ==== */
+  escenario("Guiado · borrar una serie no deja el ejercicio a medias (v39)",F.dueno,()=>{
+    const quita=(app,i)=>app.w.delSet(PB,"s",-1,i,-1),n=app=>reps(app,PB).length;
+    const hasta=async(app,k)=>{abre(app);for(let i=0;i<k;i++)await registra(app);};
+    test("borrada una en la última serie, se vuelve a la que falta y el ejercicio no se da por hecho con una de menos",async app=>{
+      const D=app.w.dose(K,PB).sets;await hasta(app,D-1);expect(paso(app)).toEqual([PB,D]);
+      quita(app,0);expect(paso(app)).toEqual([PB,D-1]);
+      await registra(app);expect(paso(app)).toEqual([PB,D]);expect(app.w.isChecked(K,PB)).toBe(false);
+      await registra(app);expect(n(app)).toBe(D);expect(app.w.isChecked(K,PB)).toBe(true);
+      app.reiniciarMemoria();});
+    test("deshacer devuelve la serie y el paso donde estaba",async app=>{
+      const D=app.w.dose(K,PB).sets;await hasta(app,D-1);const antes=reps(app,PB);
+      quita(app,0);app.w.deshacerSerie();expect(reps(app,PB)).toEqual(antes);expect(paso(app)).toEqual([PB,D]);
+      quita(app,0);quita(app,0);expect(paso(app)).toEqual([PB,D-2]);
+      app.w.deshacerSerie();expect(reps(app,PB)).toEqual(antes);expect(paso(app)).toEqual([PB,D]);
+      app.reiniciarMemoria();});
+    test("borrada una, salir y «Continuar» abre esa misma serie",async app=>{
+      const D=app.w.dose(K,PB).sets;await hasta(app,D-1);quita(app,0);quita(app,0);
+      app.w.guidedExit();app.w.startRoutine();expect(paso(app)).toEqual([PB,D-2]);
+      /* y al recargar dentro del guiado, tambien */
+      app.w.resumeGuided(K);expect(paso(app)).toEqual([PB,D-2]);
+      app.reiniciarMemoria();});
+    test("corrigiendo una anterior, borrar otra no cambia la que se corrige",async app=>{
+      await hasta(app,2);app.w.guidedBack();app.w.guidedBack();expect(paso(app)).toEqual([PB,1]);
+      expect(app.texto("#guided .corrige")).toContain("Corrigiendo la serie 1");
+      quita(app,1);expect(paso(app)).toEqual([PB,1]);
+      expect(app.texto("#guided .corrige")).toContain("Corrigiendo la serie 1");
+      app.reiniciarMemoria();});
+    test("en el repaso, la lista señala el que se abre, no el que se saltó",async app=>{
+      abre(app,null,K,ids(app,K)[0]);const l=ids(app,K);
+      app.w.useSessionLog(K);app.w.ensureSess(K,"guided");
+      app.ev("sessSaltados=["+JSON.stringify(l[0])+"];sessRepaso="+JSON.stringify([l[2],l[3]]));app.w.touchSess(0);
+      const dice=app.w.siguienteEj(K);app.w.startRoutine();
+      expect(dice).toBe(l[2]);expect(paso(app)[0]).toBe(l[2]);
+      app.reiniciarMemoria();});
+    test("pasada la medianoche, la lista señala el primero: la sesión de ayer se cierra al entrar",async app=>{
+      await hasta(app,2);const s=app.leer("rp_session");s.date=AYER;app.w.localStorage.setItem("rp_session",JSON.stringify(s));
+      const dice=app.w.siguienteEj(K);expect(dice).toBe(ids(app,K)[0]);
+      app.w.startRoutine();expect(paso(app)[0]).toBe(dice);
+      app.reiniciarMemoria();});
+  });
+
   /* ==== HU-24: la misma serie de la ultima vez ==== */
   escenario("Guiado · la misma serie de la última vez (HU-24)",F.dueno,()=>{
     const previo=app=>app.$("#guided .previo");
@@ -61,6 +103,18 @@
       /* un visto sin series no es una marca */
       abre(app,()=>{const D=dos();D.rp_logs[RM]=[{date:F.fecha(3),k:"gym_empuje",t:3,sets:[]}];return D;},"gym_empuje",RM);
       expect(previo(app)).toBe(null);
+      app.reiniciarMemoria();});
+    test("si el peso propuesto sale de otra rutina, la explicación dice de cuál; en la misma, no añade nada",async app=>{
+      const con=(n)=>()=>{const D=dos();D.rp_logs[RM]=D.rp_logs[RM].slice(0,n);return D;};
+      /* en Empuje, lo ultimo fue en Tiron: el peso sale de ahi y «La última vez» es la de Empuje */
+      abre(app,dos,"gym_empuje",RM);
+      expect(app.texto("#lw")).toBe("70");
+      expect(app.texto("#guided .qwhy")).toContain("Lo último fue en Tirón: 70 kg × 10.");
+      await registra(app);expect(app.texto("#guided")).not.toContain("Lo último fue");
+      abre(app,dos,"gym_tiron",RM);expect(app.texto("#guided .qwhy")).not.toContain("Lo último fue");
+      abre(app,con(1),"gym_empuje",RM);expect(app.texto("#guided .qwhy")).not.toContain("Lo último fue");
+      /* solo en otra rutina: ya lo dice la pastilla */
+      abre(app,con(1),"gym_tiron",RM);expect(app.texto("#guided .qwhy")).not.toContain("Lo último fue");
       app.reiniciarMemoria();});
     test("«usar» copia el peso y las reps a la pantalla y no registra nada",app=>{
       abre(app,dos,"gym_empuje",RM);

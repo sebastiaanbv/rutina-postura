@@ -691,6 +691,20 @@ carga en esta sesión o, sin nada hecho, lo que va delante en el orden de hoy, c
 `ZONAS` (`p` y `s`). Sin datos nuevos. El remo en máquina ya no pide dos aproximaciones en su
 indicación: va detrás del jalón, que ya calentó la espalda, y donde entra nuevo lo dice la pastilla.
 
+**Borrar una serie no deja el ejercicio a medias.** Al borrarla, el paso vuelve a la primera que falta
+(`pasoTrasBorrar`), «Deshacer» lo devuelve, y «Continuar» y la recarga llegan al mismo
+(`primeraQueFalta`). La fila resaltada es la que se abre también en el repaso y tras la medianoche
+(`siguienteEj`, `pasoContinuar`).
+
+**De dónde sale el peso propuesto.** La progresión mira lo último que se hizo de un ejercicio en
+cualquier rutina, y «La última vez» es la de la rutina en curso: con el remo en Empuje y en Tirón, la
+pantalla decía «60 kg» y proponía 55 «con el mismo peso». Ahora la explicación dice de cuál viene.
+Deuda: decidir si la propuesta debe mirar antes la misma rutina. Cambia el motor de la v37, así que va
+en su propia historia.
+
+Publicar v39: `VERSION` pasa a «v39 · el gimnasio real y tus paseos» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
+
 ### Cerrado en v38
 
 El asistente con Claude, con su estudio de factibilidad en `docs/ia-claude.md`: tres historias que
@@ -1028,9 +1042,8 @@ sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jer
 - «Continuar» vuelve antes al ejercicio que quedó con series de menos (`aMediasEj`) que a uno sin
   empezar, también repasando pendientes; el que se saltó a propósito, no. Y cada ejercicio propone
   lo suyo aunque se llegue a su tercera serie: heredaba el peso del anterior.
-- Deuda: borrar una serie estando en la última y registrar otra pasa al ejercicio siguiente con una
-  de menos y con su visto puesto: hay que volver desde su fila. Y con la rutina abierta pasada la
-  medianoche, la fila resaltada puede no ser la que abre «Continuar» (`aMediasEj` no mira la fecha).
+- Quedó como deuda, cerrada en v39: borrar una serie estando en la última y registrar otra pasaba al
+  ejercicio siguiente con una de menos, y la fila resaltada podía no ser la que abre «Continuar».
 - Entrar en el guiado también lleva la guarda de toque doble (`bajoElDedo`): el segundo toque de
   «Continuar» caía en «Registrar serie» o en «Molestia».
 - Restaurar una copia avisa si hay una rutina a medias: se pierde aunque no haya entrenos guardados.
