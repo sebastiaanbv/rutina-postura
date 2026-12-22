@@ -152,7 +152,7 @@
       expect(app.leer("rp_plan")).toEqual(plan);
       expect(app.leer("rp_logs")).toEqual({press_banca_db:[]});
       app.w.__colado=undefined;app.w.__respuestaConfirm=false;
-      ["home","progress","history"].forEach(v=>app.$$(".tab").find(b=>b.dataset.v===v).click());
+      ["home","progress","history"].forEach(v=>{app.$$(".tab").find(b=>b.dataset.v===v).click();if(v==="progress")app.progresoEntero();});
       app.$(".mdel").click();expect(app.w.__colado).toBe(undefined);
       app.reiniciarMemoria();app.sembrar(F.dueno());app.w.show("home");app.w.renderHome();});
     test("importar una copia con valores crudos (objetos, no texto) los guarda como JSON",async app=>{
@@ -353,7 +353,9 @@
       expect(anotadas(app,sig)).toEqual([]);
       /* pasado el doble toque, los controles responden */
       await app.espera(350);
-      app.$$("#guided .exnote").find(b=>/Molestia/.test(b.textContent)).click();
+      expect(app.$("#masov").classList.contains("show")).toBe(false);
+      app.$("#masBtn").click();expect(app.$("#masov").classList.contains("show")).toBe(true);
+      await app.espera(750);app.$$("#masBody .exnote").find(b=>/Molestia/.test(b.textContent)).click();
       expect(app.leer("rp_pain")[sig]).toEqual([app.w.today()]);
       app.w.togglePain(sig);
       app.reiniciarMemoria();});
@@ -395,7 +397,7 @@
     test("saltar ejercicio mientras confirma: el siguiente empieza en su serie 1, sin descanso",async app=>{
       const i0=await aLaSerie(app,{reducido:false});
       app.w.logSet();
-      app.$("#guided .skip").click();
+      app.abreMas().querySelector('[onclick*="guidedSkipExercise"]').click();
       const i1=app.ev("stepi");
       expect(app.ev("steps[stepi].id")).toBe("fondos_paralelas");
       expect(app.ev("steps[stepi].setNo")).toBe(1);
@@ -580,8 +582,8 @@
   /* todas las pantallas que leen datos, y Ajustes hasta su ultima linea */
   async function recorrerTodo(app){await recorrer(app);
     app.w.openQueda();app.w.openFinish();app.w.show("history");app.w.calPick(F.fecha(0));app.w.calPick(F.fecha(3));
-    app.w.openRoutine("gym_tiron");app.w.show("settings");app.w.renderSettings();
-    expect(app.texto("#dataInfo")).toMatch(/en historial/);}
+    app.w.openRoutine("gym_tiron");
+    app.ajustes().forEach(t=>app.ajuste(t));app.ajuste("datos");expect(app.texto("#dataInfo")).toMatch(/en historial/);}
   escenario("Registros raros",F.vacio,()=>{
     /* los casos se rehacen en cada prueba: sus fechas salen de hoy */
     RAROS().forEach(([nombre],i)=>{
@@ -709,7 +711,7 @@
     /* HU-17: lo que va sin peso se mide en reps sin cambiar la forma de nada,
        asi que una copia de v35 (sin rp_schema) entra y cuenta igual */
     test("una copia de v35 importada cuenta las reps sin peso igual que antes de exportar",async app=>{
-      const mide=()=>{app.w.renderProgress();return {ov:app.w.overloadIndex(9),st:app.w.stalled(),txt:app.texto("#progBody")};};
+      const mide=()=>({ov:app.w.overloadIndex(9),st:app.w.stalled(),txt:app.progresoEntero().textContent.replace(/\s+/g," ").trim()});
       /* con los dos objetivos: en salud (el de este juego) mantenerse en el
          tope no es estancarse (HU-16), y las dos de banda se quedan en 12,
          su tope; el radar en reps sale con masa. rp_prefs vuelve tal cual */
@@ -837,7 +839,7 @@
         expect(w.racha).toBe(cerradas);
         expect(w.racha).toBeGreaterThan(3);
         /* y nada se rompe: las pantallas pintan la misma cifra */
-        ["progress","settings","history","home"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect(app.activa()).toBe(v);});
+        ["progress","settings","history","home"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();if(v==="progress")app.progresoEntero();expect(app.activa()).toBe(v);});
         expect(app.texto("#stCount")).toBe(String(w.racha));
         expect(app.texto("#stWeek")).toContain(" de 4 esta semana");
       }finally{localStorage.setItem("rp_plan",plan);localStorage.setItem("rp_weekgoal",JSON.stringify({}));app.w.weekStats();}});
@@ -976,9 +978,9 @@
       expect(filas(app.w.seriesCSV()).slice(1)).toEqual([f(2)+";;"+app.ev("EX").sentadilla_goblet.name+";1;22,5;;;",f(1)+";otra;Ya no esta;1;1;2;;"]);
       expect(filas(app.w.cuerpoCSV()).slice(1)).toEqual([f(1)+";;;;;;"]);});
     test("el botón de Ajustes baja los dos archivos sin tocar ninguna clave: no cuenta como copia",async app=>{
-      app.sembrar(F.dueno);app.$('.nav .tab[data-v="settings"]').click();const antes=app.foto(),n=app.w.__descargas.length,
+      app.sembrar(F.dueno);app.ajuste("datos");const antes=app.foto(),n=app.w.__descargas.length,
         b=app.$$("#setBody button").find(x=>/hoja de cálculo/.test(x.textContent)),caja=b.closest(".field").textContent;
-      expect(caja).toContain("No sirven para restaurar la app: para eso está la copia de seguridad.");
+      expect(caja).toContain("No sirven para restaurar la app.");
       b.click();await app.hasta(()=>app.w.__descargas.length===n+2&&app.w.__descargas.slice(n).every(d=>d.texto!=null),5000,"los dos archivos");
       const d=app.w.__descargas.slice(n),h=app.w.today();expect(d.map(x=>x.nombre)).toEqual(["mi-rutina-series-"+h+".csv","mi-rutina-cuerpo-"+h+".csv"]);
       /* al leer el archivo como texto, la marca BOM ya no esta */
@@ -1849,7 +1851,7 @@
   escenario("Pesos con centésimas (mancuernas de 1,25 y 3,75 kg)",F.madre,()=>{
     const EL="elevaciones_laterales";
     test("Ajustes, guiado y corregir la serie conservan 1.25 y 3.75",async app=>{
-      app.$('.nav .tab[data-v="settings"]').click();
+      app.ajuste("material");
       app.$("#pesosDB").value="1,25 2,5 3,75";app.w.savePesosDB();
       expect(app.leer("rp_prefs").pesosDB).toEqual([1.25,2.5,3.75]);
       expect(app.$("#pesosDB").value).toBe("1.25 2.5 3.75");
@@ -1929,7 +1931,8 @@
   const TRES=()=>[foto("uno",60,"frente"),foto("dos",4,"frente"),foto("tres",4,"perfil")];
   const restaura=async(app,texto)=>{const recarga=app.cargo();importar(app,texto);await recarga;await app.listo();};
   const cierra=async app=>{if(!hoja(app))return;app.w.closePlan();await app.hasta(()=>!hoja(app),5000,"que se cierre la hoja");};
-  const progreso=app=>{app.$('.nav .tab[data-v="progress"]').click();return app.$("#progBody");};
+  /* las fotos van en la vista Cuerpo (HU-81) */
+  const progreso=app=>{app.$('.nav .tab[data-v="progress"]').click();return app.progreso("cuerpo");};
 
   escenario("Fotos de progreso · la copia y el borrado (HU-52)",F.dueno,()=>{
     real("exportar → importar en un teléfono nuevo devuelve el índice rp_fotos y cada foto",async app=>{
@@ -2068,9 +2071,10 @@
           /* solo el boton: ni titulo, ni explicacion, ni aviso en ninguna pantalla
              (el nombre de la version, que sale en Ajustes, puede llevar la palabra) */
           const VER=app.ev("VERSION");
-          expect((b.textContent.match(/[Ff]otos?/g)||[])).toEqual(["foto"]);
+          expect((app.progresoEntero().textContent.match(/[Ff]otos?/g)||[])).toEqual(["foto"]);progreso(app);
           expect(b.querySelectorAll(".fotosola button").length).toBe(1);
           ["home","history","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect([v,/fotos?/i.test(app.texto("#"+v).replace(VER,""))]).toEqual([v,false]);});
+          app.ajustes().forEach(v=>{app.ajuste(v);expect([v,/fotos?/i.test(app.texto("#settings").replace(VER,""))]).toEqual([v,false]);});
           app.w.migrarDatos();const antes=app.foto(),n=app.w.__descargas.length;app.w.exportData();expect(aviso(app)).toMatch(/^Copia lista: /);
           await app.hasta(()=>app.w.__descargas[n].texto!=null,9000,"el archivo");
           const d=JSON.parse(app.w.__descargas[n].texto);expect(Object.keys(d).sort()).toEqual(["_app","_date","_v","store"]);
@@ -2194,7 +2198,7 @@
       expect(app.texto("#planBody")).toContain("No se encuentra la imagen: Perfil, "+dia(30));
       expect([app.$$('img[src="x"]').length,app.w.__colado]).toEqual([0,undefined]);await cierra(app);
       for(const v of ["{}","null","5",'"x"',"{roto"]){localStorage.setItem("rp_fotos",v);
-        ["progress","settings","home"].forEach(q=>{app.$('.nav .tab[data-v="'+q+'"]').click();expect(app.activa()).toBe(q);});}});
+        ["progress","settings","home"].forEach(q=>{app.$('.nav .tab[data-v="'+q+'"]').click();if(q==="progress")app.progresoEntero();expect(app.activa()).toBe(q);});}});
     real("a 320 px y con la letra al 200 % caben el bloque y las dos hojas, y cada control mide 44 px",async app=>{
       await conFotos(app,F.madre,[foto("a1",90,"frente"),foto("a2",5,"frente"),foto("b1",5,"perfil"),foto("c1",5,"espalda")]);
       const sale=(caja,raiz)=>Array.from(raiz.querySelectorAll("*")).filter(e=>!e.closest("svg")&&e.getClientRects().length).filter(e=>{

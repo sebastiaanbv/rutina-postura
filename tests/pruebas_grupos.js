@@ -13,6 +13,10 @@
   const R=app=>app.ev("ROUTINES"),grupo=(app,k)=>R(app)[k].group;
   /* las rutinas que se ven, por su nombre y en orden */
   const deInicio=app=>app.$$("#routines .rcard .nm").map(txt);
+  /* los titulos de grupo de Inicio: el de cada plegable, y el de la fila suelta del
+     grupo de una sola rutina, que va sin plegar (HU-84) */
+  const grupos=app=>app.$$("#routines .rlist>*").map(e=>e.classList.contains("rgrupo")?txt(e.querySelector("h3")):
+    app.ev("GROUPS").find(g=>g.keys.some(k=>R(app)[k].name===txt(e.querySelector(".nm")))).title.split(" (")[0]);
   const deHoja=app=>app.$$("#planBody .planopt").map(txt);
   const nombres=(app,gs)=>[].concat(...app.ev("GROUPS").map(g=>g.keys)).filter(k=>gs.indexOf(grupo(app,k))>=0).map(k=>R(app)[k].name);
   /* la hoja del plan entera: antes, el «Siguiente de…» de cada grupo que rota (HU-27) */
@@ -20,7 +24,7 @@
   const con=(D,grupos,p)=>{D.rp_prefs=Object.assign({},D.rp_prefs,{grupos:grupos},p);return D;};
   /* el lunes de esta semana es 0; se pone en el dia de hoy */
   const planHoy=(app,D,v)=>{const p=(D.rp_plan||[null,null,null,null,null,null,null]).slice();p[app.w.todayDow()]=v;D.rp_plan=p;return D;};
-  function inicio(app,D){app.reiniciarMemoria();app.ev("verTodas=false");app.sembrar(D);tab(app,"settings");tab(app,"home");}
+  function inicio(app,D){app.reiniciarMemoria();app.ev("verTodas=false");app.sembrar(D);app.ajuste();tab(app,"home");}
   const interr=app=>app.$$("#setGrupos [role=switch]");
   const estado=app=>interr(app).map(t=>t.getAttribute("aria-checked")+(t.classList.contains("on")?" on":""));
   const exportar=async app=>{const n=app.w.__descargas.length;app.w.exportData();
@@ -30,7 +34,7 @@
   escenario("Rutinas que usas · Inicio y tu semana (HU-21)",F.madre,()=>{
     test("con ['Casa','Postura'] Inicio pinta solo esos dos grupos y el enlace, y la hoja del plan solo ofrece esas rutinas",async app=>{
       inicio(app,con(F.madre(),["Casa","Postura"]));
-      expect(app.$$("#routines .grouptitle").map(txt)).toEqual(["Postura","Casa (3 días · 30 min)"]);
+      expect(app.$$("#routines .rgrupo h3").map(txt)).toEqual(["Postura","Casa"]);
       expect(deInicio(app)).toEqual(nombres(app,["Casa","Postura"]));
       expect(app.$$("#routines button").map(txt)).toEqual(["Ver todas las rutinas"]);
       app.w.openPlan(2);
@@ -42,7 +46,7 @@
       inicio(app,con(F.madre(),["Casa","Postura"]));const f=app.foto();
       const b=boton(app,"#routines","Ver todas las rutinas");b.focus();b.click();
       expect(deInicio(app)).toEqual(nombres(app,TODOS));
-      expect(app.$$("#routines .grouptitle")).toHaveLength(4);
+      expect(grupos(app)).toEqual(TODOS);
       expect(txt(app.doc.activeElement)).toBe("Ver solo las que uso");   /* el foco no se pierde */
       /* se abre una oculta y se vuelve: la lista sigue como estaba */
       app.$$("#routines .rcard").find(c=>txt(c.querySelector(".nm"))===R(app).gym_pierna.name).click();
@@ -99,7 +103,7 @@
       const D=F.aMedias(),k=D.rp_session.key,g=grupo(app,k),otros=TODOS.filter(x=>x!==g);
       const mira=()=>{app.ev("calY=null;calM=null;calSel=null");tab(app,"home");const c=card(app);tab(app,"history");
         const dias=app.w.loadHist().map(h=>h.date.split("/").reverse().join("-")).slice(0,3).map(d=>{app.w.calPick(d);return app.texto("#histBody");});
-        tab(app,"progress");return [c,dias,app.$("#progBody").innerHTML];};
+        tab(app,"progress");return [c,dias,app.progresoEntero().innerHTML];};
       inicio(app,D);const antes=mira(),f=app.foto();
       /* los mismos datos, no otros generados: llevan la hora de cuando se crean */
       inicio(app,con(JSON.parse(JSON.stringify(D)),otros));
@@ -143,19 +147,19 @@
 
   escenario("Rutinas que usas · Ajustes y copia (HU-21)",F.dueno,()=>{
     test("cuatro interruptores que guardan al tocar; apagar Gimnasio lo quita de Inicio y encenderlo todo deja rp_prefs como estaba",app=>{
-      inicio(app,F.dueno());const antes=app.foto();tab(app,"settings");
+      inicio(app,F.dueno());const antes=app.foto();app.ajuste("grupos");
       expect(interr(app).map(t=>t.getAttribute("aria-label"))).toEqual(TODOS);expect(estado(app)).toEqual(Array(4).fill("true on"));
       const t=interr(app)[2];t.focus();t.click();
       expect(estado(app)).toEqual(["true on","true on","false","true on"]);expect(app.doc.activeElement===interr(app)[2]).toBe(true);
       expect(app.leer("rp_prefs").grupos).toEqual(["Postura","Cuello y rostro","Casa"]);
       const p=app.leer("rp_prefs");delete p.grupos;expect(p).toEqual(JSON.parse(antes.rp_prefs));
       tab(app,"home");expect(deInicio(app)).toEqual(nombres(app,["Postura","Cuello y rostro","Casa"]));
-      tab(app,"settings");expect(estado(app)[2]).toBe("false");
+      app.ajuste("grupos");expect(estado(app)[2]).toBe("false");
       /* con el teclado, como los demas interruptores */
       interr(app)[2].dispatchEvent(new app.w.KeyboardEvent("keydown",{key:" ",bubbles:true,cancelable:true}));
       expect(estado(app)).toEqual(Array(4).fill("true on"));expect(app.foto()).toEqual(antes);});
     test("el último grupo encendido no se puede apagar: lo dice y no cambia nada",app=>{
-      inicio(app,F.dueno());tab(app,"settings");[0,1,2].forEach(i=>interr(app)[i].click());
+      inicio(app,F.dueno());app.ajuste("grupos");[0,1,2].forEach(i=>interr(app)[i].click());
       expect(app.leer("rp_prefs").grupos).toEqual(["Casa"]);const f=app.foto();
       interr(app)[3].click();
       expect(estado(app)).toEqual(["false","false","false","true on"]);expect(app.foto()).toEqual(f);
@@ -163,10 +167,10 @@
       tab(app,"home");expect(deInicio(app)).toEqual(nombres(app,["Casa"]));});
     test("cambiar los grupos en Ajustes manda sobre un «Ver todas» que estuviera abierto",app=>{
       inicio(app,con(F.dueno(),["Casa","Gimnasio"]));boton(app,"#routines","Ver todas las rutinas").click();
-      tab(app,"settings");interr(app)[2].click();tab(app,"home");
+      app.ajuste("grupos");interr(app)[2].click();tab(app,"home");
       expect(deInicio(app)).toEqual(nombres(app,["Casa"]));});
     test("si no cabe en el teléfono, el interruptor se queda como estaba y avisa",app=>{
-      inicio(app,F.dueno());tab(app,"settings");const f=app.foto(),S=app.w.Storage.prototype,orig=S.setItem;
+      inicio(app,F.dueno());app.ajuste("grupos");const f=app.foto(),S=app.w.Storage.prototype,orig=S.setItem;
       S.setItem=function(k,v){if(k==="rp_prefs")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
       try{interr(app)[2].click();}finally{S.setItem=orig;}
       expect(estado(app)).toEqual(Array(4).fill("true on"));expect(app.foto()).toEqual(f);expect(app.texto("#toast")).toContain("No cupo");});
@@ -182,7 +186,7 @@
       try{for(const pct of [100,130]){app.doc.documentElement.style.fontSize=pct+"%";inicio(app,con(F.madre(),["Casa","Postura"]));await app.espera(300);
           const b=boton(app,"#routines","Ver todas las rutinas").getBoundingClientRect();
           expect(b.height).toBeGreaterThan(43);expect(b.left>=0&&b.right<=320).toBe(true);
-          tab(app,"settings");await app.espera(300);
+          app.ajuste("grupos");await app.espera(300);
           const c=interr(app).map(t=>{const r=t.getBoundingClientRect();return r.top+r.height/2;});
           c.slice(1).forEach((y,i)=>expect(y-c[i]).toBeGreaterThan(43));}
       }finally{app.frame.style.width="400px";app.frame.style.height="800px";app.doc.documentElement.style.fontSize="";}});

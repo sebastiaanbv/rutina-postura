@@ -1,10 +1,10 @@
-/* Las hojas suben y bajan (HU-75, DISENO 7): las cuatro con la misma entrada y
+/* Las hojas suben y bajan (HU-75, DISENO 7): las cinco con la misma entrada y
    la misma salida, vengan del atras, de un boton o del velo. .show significa
    abierta y se quita en el acto; .sale la tiene a la vista mientras baja, sin
    toques ni foco. Corre en las dos pasadas: con menos movimiento es un fundido
    corto y sin desplazamiento. */
 (function(){
-  const F=Fixtures,HOJAS=["planov","swapov","finov","iaov"],E="press_banca_db",K="gym_empuje";
+  const F=Fixtures,HOJAS=["planov","swapov","finov","iaov","masov"],E="press_banca_db",K="gym_empuje";
   const est=(app,id,ps)=>app.w.getComputedStyle(app.$("#"+id+(ps?"":" .ovcard")),ps);
   /* lo que se esta moviendo de una hoja: [{de, que, ms, curva}] */
   const mueve=(app,id)=>app.$("#"+id).getAnimations({subtree:true}).filter(a=>a.effect.pseudoElement==="::before"||a.effect.target.classList.contains("ovcard"))
@@ -22,7 +22,8 @@
     planov:app=>app.w.openPlan(0),
     swapov:app=>{app.w.openRoutine(K);app.w.openSwap(K,E);},
     finov:app=>{app.w.openRoutine(K);app.w.toggleCheck(E,0);app.w.openFinish();},
-    iaov:app=>{app.w.pushHist({ov:"ia"});app.w.abreHoja("iaov");}};
+    iaov:app=>{app.w.pushHist({ov:"ia"});app.w.abreHoja("iaov");},
+    masov:app=>{app.w.openRoutine(K);app.w.startRoutine(E);app.abreMas();}};
   const oye=app=>app.ev("sordoT=hojaT=-Infinity");
   /* corre fn y dice que hojas se cerraron por cierraHoja */
   async function cierres(app,fn){const orig=app.w.cierraHoja,l=[];app.w.cierraHoja=id=>{l.push(id);return orig(id);};
@@ -60,7 +61,7 @@
     test("abrir y cerrar rápido, la misma o dos a la vez, no deja ninguna a medias ni un velo que tape la pantalla",async app=>{
       limpia(app);
       try{await Pruebas.tiempoReal(async()=>{
-          for(let i=0;i<8;i++){const a=HOJAS[i%4],b=HOJAS[(i+1)%4];
+          for(let i=0;i<8;i++){const a=HOJAS[i%5],b=HOJAS[(i+1)%5];
             app.w.abreHoja(a);if(i%2)await app.espera(15*i);app.w.cierraHoja(a);app.w.abreHoja(b);await app.espera(i%3*40);app.w.abreHoja(a);app.w.cierraHoja(b);await app.espera(10);app.w.cierraHoja(a);}});
         /* lo que aun baje, que acabe: con el reloj virtual de run.py no siempre se pinta */
         app.quieto();await app.espera(0);expect(HOJAS.filter(id=>!fuera(app,id))).toEqual([]);
@@ -116,7 +117,7 @@
       }finally{app.ev("iaD=null");limpia(app);app.w.exitToHome();await app.espera(60);}});
     test("nadie cierra una hoja por su cuenta: todo el código pasa por cierraHoja",async()=>{
       const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"");
-      expect(s.match(/\$\(["'](?:planov|swapov|finov|iaov)["']\)\.classList\.(?:add|remove|toggle)/g)).toBe(null);
+      expect(s.match(/\$\(["'](?:planov|swapov|finov|iaov|masov)["']\)\.classList\.(?:add|remove|toggle)/g)).toBe(null);
       expect((s.match(/cierraHoja\("/g)||[]).length).toBeGreaterThan(7);});
     test("el aviso flotante sale bajando, igual que entró y más rápido",app=>{
       const t=app.$("#toast"),dt=()=>t.getAnimations().map(a=>a.transitionProperty+" "+a.effect.getTiming().duration+" "+nums(a.effect.getTiming().easing)).sort();

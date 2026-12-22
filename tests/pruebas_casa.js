@@ -12,7 +12,9 @@
   const abre=async(app,D,k,id)=>{app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(k);app.w.startRoutine(id);
     expect(app.ev("steps[stepi].id")).toBe(id);await app.espera(320);app.calma();};
   const paso=app=>[app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")];
-  const porque=app=>app.texto("#guided .qwhy"),techo=app=>app.$$("#guided .techo button").map(txt);
+  /* el porque y lo que se puede hacer, en «Más» (HU-83); la linea de ayuda de la serie dice lo mismo y lleva ahi */
+  const porque=app=>app.masTexto(".qwhy"),techo=app=>[...app.mas().querySelectorAll(".techo button")].map(txt),
+    enMas=(app,t)=>{app.abreMas();return boton(app,t,"#masBody");};
   const registra=async(app,r)=>{if(r!=null)app.ev("curReps="+r);app.w.renderStep(true);await app.espera(320);app.calma();const i=app.ev("stepi");
     app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("stepi")!==i,3000,"el descanso o el paso siguiente");
     if(app.$("#guided .ring.rest"))app.w.skipRest();app.calma();};
@@ -29,8 +31,9 @@
     test("dos sesiones de 12 flexiones en la pared: el porqué nombra la variante y el botón la deja en la rutina; Deshacer la devuelve",async app=>{
       await abre(app,llenas(A,FP,2,12),A,FP);
       expect(porque(app)).toContain("Ya dominas este: prueba Flexiones de pecho");expect(techo(app)).toEqual([CAMBIA]);
+      expect(app.texto("#guided .gayuda")).toContain("Ya dominas este: prueba Flexiones de pecho");
       const antes=app.w.effList(A);
-      boton(app,CAMBIA).click();
+      enMas(app,CAMBIA).click();
       expect(app.leer("rp_swaps")).toEqual({[A]:{[FP]:FX}});
       expect(paso(app)).toEqual([FX,1]);expect(app.w.effList(A)).toEqual(antes.map(x=>x===FP?FX:x));
       /* solo esta rutina, y lo hecho con el de antes sigue ahi */
@@ -38,7 +41,7 @@
       await deshaz(app);
       expect((app.leer("rp_swaps")||{})[A]||{}).toEqual({});expect(paso(app)).toEqual([FP,1]);expect(app.w.effList(A)).toEqual(antes);
       /* y la rutina lo muestra al volver a ella */
-      await app.espera(320);boton(app,CAMBIA).click();app.w.openRoutine(A);
+      await app.espera(320);enMas(app,CAMBIA).click();app.w.openRoutine(A);
       expect(!!app.$('#routine .ex[data-ex="'+FX+'"]')).toBe(true);expect(!!app.$('#routine .ex[data-ex="'+FP+'"]')).toBe(false);
       app.reiniciarMemoria();});
     test("lo que llega nuevo a una rutina de casa empieza ligero, nunca en 10 kg por mancuerna, y con un consejo de casa",async app=>{
@@ -49,10 +52,10 @@
         .forEach(id=>expect([k,id,va(k,id,{goal})<=3]).toEqual([k,id,true]))));
       /* en el gimnasio y con masa, como siempre */
       expect([va(GT,RIN,{goal:"masa"}),va("postura_completa",RIN,{goal:"masa"}),va("postura_completa",RIN,{goal:"salud"})]).toEqual([10,10,1]);
-      await abre(app,llenas(B,RB,2,12),B,RB);app.$$("#guided .techo .exact").find(b=>/^Cambiar a/.test(b.textContent.trim())).click();
+      await abre(app,llenas(B,RB,2,12),B,RB);[...app.abreMas().querySelectorAll(".techo .exact")].find(b=>/^Cambiar a/.test(b.textContent.trim())).click();
       expect(paso(app)).toEqual([RIN,1]);expect(app.ev("curW")).toBe(2);
-      await abre(app,llenas(A,FP,2,12),A,FP);boton(app,CAMBIA).click();
-      expect(app.texto("#guided .coachtip")).toBe(EX[FX].coachCasa);expect(EX[FX].coachCasa).not.toMatch(/press|hack/);app.reiniciarMemoria();});
+      await abre(app,llenas(A,FP,2,12),A,FP);enMas(app,CAMBIA).click();
+      expect(app.masTexto(".coachtip")).toBe(EX[FX].coachCasa);expect(EX[FX].coachCasa).not.toMatch(/press|hack/);app.reiniciarMemoria();});
     test("la variante más difícil no pide menos peso del que ya se movía",async app=>{
       const SS="sentadilla_silla",GO="sentadilla_goblet",va=(w,prefs)=>{app.reiniciarMemoria();
         app.sembrar(Object.assign(F.vacio(),{rp_prefs:Object.assign({goal:"salud"},prefs),rp_logs:w==null?{}:{[SS]:[reg(2,A,[12,12],w)]}}));return app.w.suggestLoad(GO,A).w;};
@@ -75,25 +78,25 @@
       await abre(app,()=>Object.assign(llenas(B,RB,2,12,"salud")(),{rp_prefs:p}),B,RB);
       expect(techo(app)).toEqual([BANDA]);expect(porque(app)).toContain("Usa una banda más dura");app.reiniciarMemoria();});
     test("el toque doble en «Cambiar a…» no llega a la pantalla nueva: ni registra ni vuelve a cambiar",async app=>{
-      await abre(app,llenas(A,FP,2,12),A,FP);const b=boton(app,CAMBIA),r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+      await abre(app,llenas(A,FP,2,12),A,FP);const b=enMas(app,CAMBIA);app.quieto();const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
       b.click();const d=app.doc.elementFromPoint(x,y);if(d)d.click();app.$("#guided .gbtn.go").click();
       expect(paso(app)).toEqual([FX,1]);expect((app.leer("rp_session")||{log:{}}).log[FX]).toBe(undefined);
       expect(app.leer("rp_swaps")).toEqual({[A]:{[FP]:FX}});app.reiniciarMemoria();});
     test("«Cambié de banda» guarda la fecha y vuelve al mínimo; Deshacer deja la propuesta como estaba",async app=>{
       await abre(app,llenas(B,RB,2,12),B,RB);
       expect(porque(app)).toContain("Usa una banda más dura");expect(techo(app)[0]).toBe(BANDA);expect(techo(app)[1]).toMatch(/^Cambiar a Remo inclinado/);
-      boton(app,BANDA).click();
+      enMas(app,BANDA).click();
       expect(app.leer("rp_prefs").banda).toEqual({[RB]:HOY});expect(app.leer("rp_prefs").goal).toBe("salud");
       expect(app.texto("#lr")).toBe("8");expect(porque(app)).toContain("Banda nueva: empieza en 8 repeticiones");expect(techo(app)).toEqual([]);
       await deshaz(app);
       expect(app.leer("rp_prefs").banda).toBe(undefined);expect(app.texto("#lr")).toBe("12");expect(techo(app)).toHaveLength(2);
       /* otra vez, y se hace: la proxima parte de lo de hoy, no de los 12 */
-      await app.espera(320);boton(app,BANDA).click();await app.espera(320);
+      await app.espera(320);enMas(app,BANDA).click();await app.espera(320);
       await registra(app,9);await registra(app,9);app.w.finish();
       expect(app.leer("rp_logs")[RB]).toHaveLength(3);expect(app.w.todayTarget(B,RB).reps).toBe(10);app.reiniciarMemoria();});
     test("si ese día ya hay una sesión guardada, fue con la banda de antes: también se ignora",async app=>{
       const D=llenas(B,RB,2,12)();D.rp_logs[RB].push(Object.assign(reg(0,B,[12,12]),{t:Date.now()-6e4}));
-      await abre(app,D,B,RB);boton(app,BANDA).click();expect(app.texto("#lr")).toBe("8");
+      await abre(app,D,B,RB);enMas(app,BANDA).click();expect(app.texto("#lr")).toBe("8");
       /* pero lo que se hace ese mismo dia con la nueva cuenta: la proxima parte de
          ahi, y la sobrecarga no lo compara con los 12 de la otra */
       const ob=()=>app.w.overloadIndex(7).detalle.filter(x=>x.id===RB),p=app.leer("rp_prefs");
@@ -107,7 +110,7 @@
       expect(app.leer("rp_prefs")).toEqual(p);expect(app.w.todayTarget(B,RB).reps).toBe(10);app.reiniciarMemoria();});
     test("la banda nueva de un registro sin hora: los del mismo día que ya estaban, con la de antes",async app=>{
       const D=llenas(B,RB,2,12)(),r=reg(0,B,[12,12]);delete r.t;D.rp_logs[RB].push(r);
-      await abre(app,D,B,RB);boton(app,BANDA).click();expect(app.texto("#lr")).toBe("8");
+      await abre(app,D,B,RB);enMas(app,BANDA).click();expect(app.texto("#lr")).toBe("8");
       await app.espera(320);await registra(app,9);await registra(app,9);app.w.finish();expect(app.w.todayTarget(B,RB).reps).toBe(10);app.reiniciarMemoria();});
     test("empezada la serie, los botones se van: con lo de hoy a medias no se cambia de banda ni de ejercicio",async app=>{
       await abre(app,llenas(B,RB,2,12),B,RB);await registra(app,12);
@@ -115,9 +118,9 @@
     test("en masa y sin más escalones, una serie más, opcional y una sola vez; se quita con «Volver a las sugeridas»",async app=>{
       const sw={rp_swaps:{[GT]:{remo_maquina:RI}}};await abre(app,llenas(GT,RI,3,12,"masa",sw),GT,RI);
       expect(techo(app)).toEqual([SERIE]);const n=()=>app.ev("steps.filter(s=>s.id==='"+RI+"').length");expect(n()).toBe(3);
-      boton(app,SERIE).click();
+      enMas(app,SERIE).click();
       expect(app.leer("rp_doses")).toEqual({[GT]:{[RI]:{sets:4}}});expect(n()).toBe(4);expect(paso(app)).toEqual([RI,1]);expect(techo(app)).toEqual([]);
-      await app.espera(320);boton(app,"Volver a las sugeridas · 3").click();expect(app.leer("rp_doses")).toEqual({});expect(techo(app)).toEqual([SERIE]);
+      await app.espera(320);enMas(app,"Volver a las sugeridas · 3").click();expect(app.leer("rp_doses")).toEqual({});expect(techo(app)).toEqual([SERIE]);
       /* en salud, nada que pulsar: el logro */
       await abre(app,llenas(GT,RI,3,12,"salud",sw),GT,RI);
       expect(techo(app)).toEqual([]);expect(porque(app)).toContain("Estás en tu techo con este material: mantenerlo ya es el objetivo");app.reiniciarMemoria();});
@@ -127,7 +130,7 @@
       await abre(app,llenas(A,FP,2,12,"salud",ex(FX)),A,FP);expect(techo(app)).toEqual([]);expect(porque(app)).not.toContain("Flexiones de pecho");app.reiniciarMemoria();});
     test("con el teléfono lleno no cambia nada y lo dice",async app=>{
       for(const [k,id,b] of [[A,FP,CAMBIA],[B,RB,BANDA]]){await abre(app,llenas(k,id,2,12),k,id);const antes=app.foto();
-        await sinSitio(app,async()=>{boton(app,b).click();});
+        const bt=enMas(app,b);await sinSitio(app,async()=>{bt.click();});
         expect(app.foto()).toEqual(antes);expect(app.texto("#toast")).toContain("No cupo en el teléfono");expect(paso(app)).toEqual([id,1]);}
       app.reiniciarMemoria();});
     test("exportar → importar conserva rp_prefs.banda, y al volver la propuesta es la misma",async app=>{
@@ -139,7 +142,7 @@
       const fr=app.frame,w=fr.style.width;
       try{fr.style.width="320px";await abre(app,llenas(B,RB,2,12),B,RB);
         for(const z of ["","200%"]){app.doc.documentElement.style.fontSize=z;await app.espera(60);
-          app.$$("#guided .techo button").forEach(b=>{const r=b.getBoundingClientRect();
+          const l=app.abreMas().querySelectorAll(".techo button");expect(l.length).toBeGreaterThan(1);l.forEach(b=>{const r=b.getBoundingClientRect();
             expect({[z+txt(b)]:r.height>=43.5&&r.left>=0&&r.right<=320.5}).toEqual({[z+txt(b)]:true});});
           expect(app.doc.documentElement.scrollWidth<=320).toBe(true);}
       }finally{app.doc.documentElement.style.fontSize="";fr.style.width=w;app.reiniciarMemoria();}});
@@ -228,9 +231,9 @@
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.openRoutine(Q);app.w.toggleCheck(FP,0);app.w.openFinish();app.w.confirmFinish();
       expect(app.texto("#guided .done")).not.toContain("sost");app.reiniciarMemoria();});
     test("el temporizador dice «La última vez» si la hay, solo la última sesión, y nada si no",async app=>{
-      await abre(app,F.vacio,Q,EQ);expect(app.texto("#guided .stage")).not.toContain("La última vez");expect(app.texto("#guided .stage")).not.toContain("Hoy:");
+      await abre(app,F.vacio,Q,EQ);expect(app.masTexto()).not.toContain("La última vez");expect(app.texto("#guided .stage")).not.toContain("Hoy:");
       await abre(app,conHolds({caminata_granjero:[{date:F.fecha(9),sec:11,ok:false},{date:F.fecha(2),sec:30,ok:true},{date:F.fecha(2),sec:30,ok:true},{date:F.fecha(2),sec:22,ok:false}]}),Q,"caminata_granjero");
-      expect(app.$$("#guided .stage .last").map(txt)[0]).toBe("La última vez: 30 s · 30 s · 22 s");app.reiniciarMemoria();});
+      expect(app.masTexto(".last")).toBe("La última vez: 30 s · 30 s · 22 s");app.reiniciarMemoria();});
     test("equilibrio: con dos sesiones aguantando todo sube 5 s; con una, a medias o parando antes, no",async app=>{
       const T=()=>[app.w.dose(Q,EQ).holdSec,app.w.dose(Q,EQ).nivel],caso=async(h,l,d)=>{app.reiniciarMemoria();app.sembrar(conHolds(h?{[EQ]:h}:{},d?{rp_doses:{[Q]:{[EQ]:d}}}:{}));await hazEq(app,l);app.w.finish();return T();};
       const todo=[null,null,null,null];
@@ -350,7 +353,7 @@
     test("un registro raro no rompe la pantalla ni se pinta",async app=>{
       const raro=[null,7,"x",{},{date:HOY},{date:"ayer",sec:5,ok:true},{date:F.fecha(1),sec:"<b>x</b>",ok:true},{date:["2026-01-01"],sec:3},{date:F.fecha(1),sec:-4},{date:F.fecha(1),sec:17,ok:false}];
       for(const h of [{[EQ]:raro},{[EQ]:"x"},{[EQ]:{a:1}},[1],"x",7]){await abre(app,conHolds(h),Q,EQ);
-        expect(app.$$("#guided .stage .last").map(txt).filter(t=>/última vez/.test(t))).toEqual(h[EQ]===raro?["La última vez: 17 s"]:[]);
+        expect([...app.mas().querySelectorAll(".last")].map(txt).filter(t=>/última vez/.test(t))).toEqual(h[EQ]===raro?["La última vez: 17 s"]:[]);
         inicia(app);await para(app,6);expect(holds(app,EQ).pop()).toEqual({date:HOY,sec:6,ok:false,side:"izq"});app.w.clearTimer();}
       app.reiniciarMemoria();});
     test("con datos de v35, los 12 cronometrados abren con su tiempo de siempre, corren y acaban sin errores",async app=>{
@@ -365,7 +368,7 @@
     test("a 320 px y con la letra al 200 %, «Paré antes» y lo de la última vez caben",async app=>{
       const fr=app.frame,w=fr.style.width;
       try{fr.style.width="320px";await abre(app,conHolds({[EQ]:eq(2,20)},{rp_doses:{[Q]:{[EQ]:{nivel:1}}}}),Q,EQ);inicia(app);
-        for(const z of ["","200%"]){app.doc.documentElement.style.fontSize=z;await app.espera(60);const r=app.$("#pareT").getBoundingClientRect();
+        for(const z of ["","200%"]){app.doc.documentElement.style.fontSize=z;await app.espera(60);app.quieto();const r=app.$("#pareT").getBoundingClientRect();
           expect(r.height>=44&&r.left>=0&&r.right<=320.5&&r.bottom<=app.w.innerHeight+.5).toBe(true);
           app.$$("#guided .stage .last,#guided .stage .qwhy,#guided .setlab").forEach(e=>expect(e.scrollWidth<=e.clientWidth+1).toBe(true));
           expect(app.doc.documentElement.scrollWidth<=320).toBe(true);}
@@ -381,7 +384,7 @@
     /* todo lo que pinta una serie: el guiado antes y despues de registrarla, la
        hoja de fin, los records, el calendario, Progreso y la ficha */
     async function recorre(app,D,k,id,w,r){await abre(app,D,k,id);
-      const o={labs:labs(app),previo:app.texto("#guided .previo b"),ultima:app.texto("#guided .last.tap")};
+      const o={labs:labs(app),previo:app.masTexto(".previo b"),ultima:app.masTexto(".last.tap")};
       if(w!=null)app.ev("curW="+w);
       await registra(app,r);o.hoy=app.texto("#sl_"+id+"_0 .v");
       app.w.openFinish();
@@ -389,7 +392,7 @@
       app.$("#finov").classList.remove("show");app.w.finish();o.done=app.$$("#guided .doneprs .r b").map(txt);
       tab(app,"history");const d=app.leer("rp_history")[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
       app.$$("#histBody .dayblock .hitem").forEach(h=>h.click());o.dia=app.texto("#histBody");
-      tab(app,"progress");o.lista=app.texto('#ejHechos .prrow[data-ex="'+id+'"] .ejd b');
+      tab(app,"progress");app.progreso("ejercicios");o.lista=app.texto('#ejHechos .prrow[data-ex="'+id+'"] .ejd b');
       const f=app.doc.createElement("div");f.innerHTML=app.w.fichaHTML(id,app.w.loadLogs());o.ficha=Array.from(f.querySelectorAll(".fses li b")).map(txt);
       o.curva=txt(f.querySelector(".exprog .cs"));
       app.reiniciarMemoria();tab(app,"home");return o;}
@@ -427,7 +430,7 @@
         await abre(app,con(k,id,c?6:0,[10],R[k].list.indexOf(id)<0?{rp_extras:{[k]:[id]}}:{}),k,id);
         /* los de calentar no registran series: ya lo decian debajo de la cifra */
         if(!labs(app).length){expect(app.texto("#guided .target")).toContain("por cada lado");continue;}
-        expect([id,labs(app),app.texto("#guided .previo b")]).toEqual([id,(c?[m?"Peso · por mancuerna":"Peso (kg)"]:[]).concat("Reps por lado"),
+        expect([id,labs(app),app.masTexto(".previo b")]).toEqual([id,(c?[m?"Peso · por mancuerna":"Peso (kg)"]:[]).concat("Reps por lado"),
           (c?"6 kg"+(m?" c/u":"")+" × 10":"10 reps")+" por lado"]);
         app.w.clearTimer();}
       const o=await recorre(app,con(B,"zancadas_db",6,[10],{rp_extras:{[B]:["zancadas_db"]}}),B,"zancadas_db",6,1);
@@ -459,13 +462,14 @@
         app.ev("curW=122.5");await registra(app,12);expect(paso(app)).toEqual([id,2]);
         for(const z of ["","130%","200%"]){app.doc.documentElement.style.fontSize=z;await app.espera(60);
           expect(app.doc.documentElement.scrollWidth<=320).toBe(true);
-          const mal=app.$$("#guided .stepper .lab,#guided .stepper .lab span,#guided .setline .v,#guided .previo,#guided .previo b,#guided .last.tap").filter(e=>{
+          app.abreMas();await app.espera(320);expect(app.$$("#guided .previo").length+app.$$("#masBody .last.tap").length).toBe(2);
+          const mal=app.$$("#guided .stepper .lab,#guided .stepper .lab span,#guided .setline .v,#guided .previo,#guided .previo b,#masBody .last.tap,#masBody .stepper .lab").filter(e=>{
             const r=e.getBoundingClientRect(),c=(e.closest(".stepper,.setline,.previo")||e).getBoundingClientRect();
             return r.left<c.left-.5||r.right>c.right+.5||r.right>320.5||(e.clientWidth>0&&e.scrollWidth>e.clientWidth+1);}).map(e=>z+" "+e.className+" «"+txt(e)+"»");
           expect(mal).toEqual([]);
           /* y las dos cifras, a la misma altura aunque una etiqueta parta */
           const y=app.$$("#guided .stepper:not(.sunk) .row").map(e=>e.getBoundingClientRect().top);expect(y).toHaveLength(2);
-          if(z!=="200%")expect(Math.abs(y[0]-y[1])).toBeLessThan(2);}
+          if(z!=="200%")expect(Math.abs(y[0]-y[1])).toBeLessThan(2);await app.cierraMas();}
       }finally{app.doc.documentElement.style.fontSize="";fr.style.width=w;app.reiniciarMemoria();}});
   });
 
@@ -528,12 +532,12 @@
       app.w.openRoutine(A);app.w.startRoutine(id);await app.espera(320);app.calma();
       expect(app.ev("steps[stepi].id")).toBe(id);expect(app.ev("curW")).toBe(2.5);
       /* se apunta lo que pide el reproductor sin salir a la red */
-      let pide=null;Object.defineProperty(app.$("#gvframe"),"src",{get:()=>pide,set:x=>{pide=x;}});
-      app.$("#guided .exinfo .vbtn").click();
+      const embed=app.w.embed;let pide=null;app.abreMas().querySelector(".exinfo").open=true;app.w.embed=v=>{pide=embed(v);return "about:blank";};
+      app.$("#masBody .exinfo .vbtn").click();app.w.embed=embed;
       const u=new URL(pide);expect([u.protocol,u.host,u.pathname]).toEqual(["https:","www.youtube-nocookie.com","/embed/"+ID]);
       expect(app.$("#gvid").classList.contains("show")).toBe(true);expect(app.$("#gvid").classList.contains("vert")).toBe(false);
-      expect(app.$("#guided .exinfo .ytlink").getAttribute("href")).toBe("https://www.youtube.com/watch?v="+ID);
-      app.$("#guided .exinfo .vbtn").click();expect(pide).toBe("");
+      expect(app.$("#masBody .exinfo .ytlink").getAttribute("href")).toBe("https://www.youtube.com/watch?v="+ID);
+      expect(app.$$("#gvid iframe")).toHaveLength(1);app.$("#masBody .exinfo .vbtn").click();expect(app.$$("#gvid iframe")).toHaveLength(0);
       await limpia(app);});
     test("de un enlace de YouTube solo queda el identificador; de lo demás, nada",app=>{
       const f=app.w.idVideo;
@@ -612,7 +616,7 @@
         expect([id,app.w.vidInfo(id),app.ev("ZONAS")[id].s.filter(z=>z!=="biceps"),app.w.suggestLoad(id,GE).w]).toEqual([id,null,[],10]);}
       app.w.openRoutine(GE);
       for(const id of ["u_0","u_1","u_3","u_6","u_z"]){app.w.startRoutine(id);expect(app.ev("steps[stepi].id")).toBe(id);
-        expect([id,app.$$("#guided .exinfo").length,app.$$("#guided .vbtn,#guided .ytlink,#gvframe,#guided b b").length]).toEqual([id,1,0]);
+        const m=app.mas();expect([id,m.querySelectorAll(".exinfo").length,m.querySelectorAll(".vbtn,.ytlink,#gvid,b b").length+app.$$("#guided b b").length]).toEqual([id,1,0]);
         app.w.openRoutine(GE);app.w.openEditCustom(GE,id);await app.espera(60);expect([id,v(app,"cx_video").value]).toEqual([id,""]);app.w.history.back();await app.espera(320);}
       await limpia(app);});
     test("a 320 px y con la letra al 200 %, el formulario cabe y las pastillas se pulsan bien",async app=>{

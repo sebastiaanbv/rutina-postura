@@ -252,7 +252,7 @@
      mira el plan: adherence lleva ademas la regla de v47 (lo hecho a medias no cuenta) ---- */
   const V41={
     planShort:'function(v){if(v==="rest")return "Descanso";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\\s+/i,"");}return "+";}',
-    renderWeek:'function(planShort){const p=loadPlan();let h=`<div class="wkhead"><h2 class="t">Tu semana</h2></div><div class="week">`;'
+    renderWeek:'function(planShort){const p=loadPlan();let h=`<div class="week">`;'
       +'for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v])cls.push("d-"+routColor(v));'
       +'const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):"plus";'
       +'h+=`<div class="${cls.join(" ")}" onclick="openPlan(${d})" role="button" tabindex="0"${d===todayDow()?\' aria-current="date"\':""} aria-label="${mayus(DOWLONG[d])}: ${planShort(v)==="+"?"sin asignar":esc(planShort(v))}. Cambiar"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}'
@@ -270,6 +270,8 @@
       const planes=[F.dueno().rp_plan,F.madre().rp_plan,Array(7).fill(null),Array(7).fill("rest"),null,
         [GE,GT,GP,FA,FB,EQ,PM],[null,"rest","no_existe",GE,"next:yoga",undefined,"next:"]];
       [F.dueno,F.madre,F.aMedias,F.vacio].forEach(base=>planes.forEach(p=>{const E=base();delete E.rp_plan;if(p)E.rp_plan=p;pon(app,E);
+        /* el titulo va fuera del riel desde HU-84, con la racha en medio */
+        expect(app.texto("#home .hlado>h2")).toBe("Tu semana");
         expect([p,app.$("#weekCard").innerHTML===v41.renderWeek(v41.planShort)]).toEqual([p,true]);
         expect([p,app.w.weekGoal(),app.w.adherence()]).toEqual([p,v41.weekGoal(),v41.adherence()]);}));});
     test("un next: que no se conoce sale como «+» y la tarjeta propone lo de siempre, sin errores; así vería next:gym una versión anterior",app=>{
@@ -389,7 +391,7 @@
       app.reiniciarMemoria();});
     test("quitar la hora o apagar los recordatorios cancela lo programado, y dos cambios seguidos dejan solo lo último",async app=>{
       await en(app,14,async()=>{const A=avisos(app),pr=async()=>(await A.prog()).map(x=>x[0]);
-        pon(app,D(Array(7).fill(GE),[],rem("plan",["18:00","20:00"])));tab(app,"settings");app.w.scheduleRem();
+        pon(app,D(Array(7).fill(GE),[],rem("plan",["18:00","20:00"])));app.ajuste("recordatorios");app.w.scheduleRem();
         expect(await pr()).toEqual([dia(14)+" 18:00",dia(14)+" 20:00"]);
         await A.reg.showNotification("Descanso terminado",{tag:"rp-rest"});
         app.w.delTime(0);expect(await pr()).toEqual([dia(14)+" 20:00"]);
@@ -457,11 +459,11 @@
         p.forEach(x=>{if(x[0].indexOf(hoy)===0)expect(x[1]).toContain("Hoy ya hiciste");else expect(x[1]).toBe(toca(app,GE));});}
       app.w.show("home");app.w.renderHome();});
     test("un rp_rem de v35 sin mode suena todos los días y al apagarlo y encenderlo queda en 'plan'; lo que se elige se respeta",async app=>{
-      avisos(app);const pulsado=()=>app.$$("#remModo button").filter(b=>b.getAttribute("aria-pressed")==="true"&&b.classList.contains("on")).map(txt),
-        modo=t=>app.$$("#remModo button").find(b=>txt(b)===t),tog=()=>app.$("#remTog"),pasa=on=>app.hasta(()=>tog().classList.contains("on")===on,3000,"el interruptor");
+      avisos(app);const nom=b=>txt(b.querySelector(".bvn")),pulsado=()=>app.$$("#remModo button").filter(b=>b.getAttribute("aria-pressed")==="true"&&b.classList.contains("on")).map(nom),
+        modo=t=>app.$$("#remModo button").find(b=>nom(b)===t),tog=()=>app.$("#remTog"),pasa=on=>app.hasta(()=>tog().classList.contains("on")===on,3000,"el interruptor");
       const v35=()=>Object.assign(F.conHoy(F.dueno(),{plan:"rest"}),{rp_rem:{enabled:true,times:["18:00"]}});
       pon(app,v35());[0,1,2,3,4,5,6].forEach(i=>expect(typeof app.w.remText(app.w.dOffset(-i))).toBe("string"));
-      tab(app,"settings");expect(app.$$("#remModo button").map(txt)).toEqual(["Todos los días","Solo días de entreno"]);expect(pulsado()).toEqual(["Todos los días"]);
+      app.ajuste("recordatorios");expect(app.$$("#remModo button").map(nom)).toEqual(["Todos los días","Solo días de entreno"]);expect(pulsado()).toEqual(["Todos los días"]);
       expect(app.texto("#remTxt")).toContain("Te avisaré a las 18:00");
       /* mirar o cambiar las horas no lo cambia */
       app.$("#newTime").value="07:00";app.w.addTime();app.w.delTime(0);expect(app.leer("rp_rem")).toEqual({enabled:true,times:["18:00"]});
@@ -474,18 +476,18 @@
       modo("Solo días de entreno").click();expect([app.leer("rp_rem").mode,pulsado()]).toEqual(["plan",["Solo días de entreno"]]);
       /* un valor que no se conoce es como a diario */
       const E=v35();E.rp_rem.mode="otro";pon(app,E);expect(typeof app.w.remText(app.w.today())).toBe("string");});
-    test("Ajustes avisa de que en segundo plano no es seguro, y de que sin días de entreno no sonará",app=>{
-      avisos(app);pon(app,Object.assign(F.dueno(),rem("plan")));tab(app,"settings");
+    test("Ajustes avisa de que con la app cerrada no es seguro, y de que sin días de entreno no sonará",app=>{
+      avisos(app);pon(app,Object.assign(F.dueno(),rem("plan")));app.ajuste("recordatorios");
       const t=app.texto("#setBody");expect(t).toContain("solo con la app abierta");
-      expect(t).toContain("en segundo plano puede no llegar, y funciona mejor con la app instalada y abierta hace poco");
-      [Array(7).fill(null),["rest",null,null,null,null,null,"no_existe"]].forEach(p=>{const E=Object.assign(F.dueno(),rem("plan"));E.rp_plan=p;pon(app,E);tab(app,"settings");
+      expect(t).toContain("con ella cerrada pueden no llegar, y funcionan mejor si está instalada y la abriste hace poco");
+      [Array(7).fill(null),["rest",null,null,null,null,null,"no_existe"]].forEach(p=>{const E=Object.assign(F.dueno(),rem("plan"));E.rp_plan=p;pon(app,E);app.ajuste("recordatorios");
         expect(app.texto("#remTxt")).toBe("Tu semana no tiene días de entreno y no te avisaré. Ponlos en Inicio, en «Tu semana», o elige «Todos los días».");
         app.$$("#remModo button")[0].click();expect(app.texto("#remTxt")).toContain("Te avisaré a las 18:00");});
-      const E=Object.assign(F.dueno(),rem("plan"));E.rp_plan=LMV(NC);pon(app,E);tab(app,"settings");expect(app.texto("#remTxt")).toContain("Los días de entreno te avisaré");});
+      const E=Object.assign(F.dueno(),rem("plan"));E.rp_plan=LMV(NC);pon(app,E);app.ajuste("recordatorios");expect(app.texto("#remTxt")).toContain("Los días de entreno te avisaré");});
     test("a 320 px y con la letra al 200 %, los dos botones caben y cada uno se toca en sus 44 px",async app=>{
       avisos(app);const h=app.doc.documentElement,mal=[],st=app.doc.createElement("style");st.textContent="*{scrollbar-width:none}";app.doc.head.appendChild(st);
       try{for(const [an,pct] of [[320,100],[375,100],[430,100],[320,130],[320,200]]){
-        app.frame.style.width=an+"px";h.style.fontSize=pct===100?"":pct+"%";pon(app,Object.assign(F.dueno(),rem("plan")));tab(app,"settings");await app.espera(60);
+        app.frame.style.width=an+"px";h.style.fontSize=pct===100?"":pct+"%";pon(app,Object.assign(F.dueno(),rem("plan")));app.ajuste("recordatorios");await app.espera(60);
         app.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});
         const q=an+"/"+pct;if(h.scrollWidth>h.clientWidth)mal.push(q+" ancho "+h.scrollWidth);
         app.$$("#remModo button").forEach(b=>{b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;

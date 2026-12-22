@@ -313,7 +313,7 @@
         for(const t of ["","200%"]){html.style.fontSize=t;
           await pinta(app,D(),"22:30",()=>{const c=app.$("#todayCard .today");
             expect([t,c.scrollWidth<=c.clientWidth,html.scrollWidth<=320]).toEqual([t,true,true]);
-            app.$$("#todayCard button").forEach(b=>expect([b.textContent.trim(),b.getBoundingClientRect().height>=44,b.scrollWidth<=b.clientWidth+1]).toEqual([b.textContent.trim(),true,true]));});}}
+            app.quieto();app.$$("#todayCard button").forEach(b=>expect([b.textContent.trim(),b.getBoundingClientRect().height>=44,b.scrollWidth<=b.clientWidth+1]).toEqual([b.textContent.trim(),true,true]));});}}
       finally{html.style.fontSize="";app.frame.style.width=ancho;app.reiniciarMemoria();app.sembrar({});app.w.renderHome();}});
   });
 
@@ -342,10 +342,11 @@
   const resumen=(app,k)=>app.w.weekRecap(k||SEM);
   const inicio=app=>{app.w.show("home");app.w.renderHome();};
   const tarjetaSem=app=>app.$("#recapCard .recap");
+  /* el primer dato va en la linea que se ve y los demas detras de ella (HU-84) */
   const datos=app=>{const el=app.$("#recapCard .tx");if(!el)return null;const c=el.cloneNode(true);c.querySelector("p").remove();
-    return c.textContent.replace(/\s+/g," ").trim();};
+    return [app.$("#recapCard summary"),c].map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean).join(" · ");};
   const cierre=app=>app.texto("#recapCard p");
-  const equis=app=>app.$("#recapCard .recap button.x");
+  const equis=app=>app.$('#recapCard button[aria-label="Quitar el resumen de la semana pasada"]');
   /* con el reloj en h de ese dia de Madrid y los datos D, Inicio pintado */
   const pon=(app,D,h,dia,fn)=>alas(app,h,async()=>{app.reiniciarMemoria();app.sembrar(D);inicio(app);return fn&&fn();},dia);
   const enSalud=o=>semanas(Object.assign({rp_prefs:{goal:"salud"}},o));
@@ -496,7 +497,7 @@
   });
 
   escenario("HU-29 · la tarjeta de la semana pasada en Inicio",F.vacio,()=>{
-    test("la X la quita, guarda la semana resumida en rp_prefs y no vuelve hasta el lunes siguiente",async app=>{
+    test("«Quitar» la quita, guarda la semana resumida en rp_prefs y no vuelve hasta el lunes siguiente",async app=>{
       const D=semanas({rp_prefs:{goal:"masa",pesosDB:[10]}});D.rp_history.unshift(ses("gym_empuje",LUNES));D.rp_logs.press_banca_db.push(reg(LUNES,3,30,8));
       await pon(app,D,"00:05",LUNES,()=>{const antes=app.foto();delete antes.rp_prefs;
         equis(app).click();
@@ -509,7 +510,7 @@
         suelta(app);equis(app).click();expect(app.leer("rp_prefs").weekRecap).toBe(LUNES);},"2026-10-19");
       suelta(app);limpia(app);});
 
-    test("un toque doble o triple en la X no abre el día ni la rutina que suben a su sitio, y el foco pasa a la tarjeta de hoy",async app=>{
+    test("un toque doble o triple en «Quitar» no abre el día ni la rutina que suben a su sitio, y el foco pasa a la tarjeta de hoy",async app=>{
       await pon(app,semanas(),"09:00",LUNES,()=>{
         equis(app).click();const f=app.foto(),n=app.w.history.length;
         for(let i=0;i<2;i++){app.$$("#weekCard .day").forEach(b=>b.click());app.$("#routines .rcard").click();app.$("#todayCard button").click();}
@@ -518,13 +519,16 @@
         expect(app.doc.activeElement===app.$("#todayCard button")).toBe(true);});
       suelta(app);limpia(app);});
 
-    test("va debajo de la tarjeta de hoy y pesa menos: sin botón principal, sin rojo, sin emojis ni exclamaciones y cinco datos como mucho",async app=>{
+    test("va debajo de la tarjeta de hoy, plegada en la de la semana, y pesa menos: sin botón principal, sin rojo, sin emojis ni exclamaciones y cinco datos como mucho",async app=>{
       const flojas=semanas();flojas.rp_history.splice(0,2);["press_banca_db","remo_maquina"].forEach(id=>flojas.rp_logs[id].pop());
       for(const D of [semanas(),enSalud(),flojas,enSalud({rp_history:flojas.rp_history,rp_logs:flojas.rp_logs})])await pon(app,D,"09:00",LUNES,()=>{
-        expect(app.$("#recapCard").previousElementSibling.id).toBe("todayCard");
-        /* cerrar y, desde HU-32, compartir: ninguno es el boton grande de la de hoy */
-        expect(app.$$("#recapCard button").map(b=>b.className+": "+b.textContent.trim())).toEqual(["x: ","minibtn: Compartir"]);
-        expect(equis(app).getAttribute("aria-label")).toBe("Cerrar el resumen de la semana pasada");
+        expect(!!(app.$("#todayCard").compareDocumentPosition(app.$("#recapCard"))&4)).toBe(true);
+        expect([app.$("#recapCard").closest(".semcard")!==null,app.$("#recapCard").previousElementSibling.id,tarjetaSem(app).open]).toEqual([true,"weekCard",false]);
+        /* quitarla y, desde HU-32, compartir: ninguno es el boton grande de la de hoy */
+        expect(app.$$("#recapCard button").map(b=>b.className+": "+b.textContent.trim())).toEqual(["minibtn: Compartir","minibtn: Quitar"]);
+        expect(equis(app)).toBeTruthy();
+        /* plegada, una linea que se toca; abierta sigue sin pasar de la de hoy */
+        expect(app.$("#recapCard summary").offsetHeight).toBeLessThan(60);tarjetaSem(app).open=true;
         const t=app.texto("#recapCard"),tam=el=>parseFloat(app.w.getComputedStyle(el).fontSize);
         expect(datos(app).split(" · ").length<=5).toBe(true);
         expect(t).not.toMatch(/[!¡]|\p{Extended_Pictographic}/u);
@@ -575,14 +579,16 @@
         expect(r.series).toBe(n);}
       limpia(app);});
 
-    test("a 320 px y con la letra al 200 % no se sale ni pisa la X, que mide 44 px o más",async app=>{
+    test("a 320 px y con la letra al 200 % no se sale ni pisa «Quitar», que mide 44 px o más",async app=>{
       const ancho=app.frame.style.width,html=app.doc.documentElement;
       try{app.frame.style.width="320px";
         for(const D of [semanas(),enSalud()])for(const t of ["","200%"]){html.style.fontSize=t;
-          await pon(app,D,"09:00",LUNES,()=>{const c=tarjetaSem(app),x=equis(app).getBoundingClientRect(),r=app.w.document.createRange();r.selectNodeContents(app.$("#recapCard .tx"));
+          await pon(app,D,"09:00",LUNES,()=>{const c=tarjetaSem(app);c.open=true;
+            app.quieto();const l=app.$("#recapCard summary").getBoundingClientRect();expect([t,l.height>=44]).toEqual([t,true]);
+            const x=equis(app).getBoundingClientRect(),r=app.w.document.createRange();r.selectNodeContents(app.$("#recapCard .tx"));
             const b=r.getBoundingClientRect(),caja=c.getBoundingClientRect();
             expect([t,html.scrollWidth<=320,c.scrollWidth<=c.clientWidth]).toEqual([t,true,true]);
-            expect([t,x.width>=44&&x.height>=44,b.right<=x.left+1,x.right<=caja.right+.5&&x.top>=caja.top-.5&&x.bottom<=caja.bottom+.5]).toEqual([t,true,true,true]);});}}
+            expect([t,x.width>=44&&x.height>=44,b.bottom<=x.top+1&&b.right<=caja.right+.5,x.right<=caja.right+.5&&x.top>=caja.top-.5&&x.bottom<=caja.bottom+.5]).toEqual([t,true,true,true]);});}}
       finally{html.style.fontSize="";app.frame.style.width=ancho;limpia(app);}});
   });
 

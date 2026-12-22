@@ -109,7 +109,7 @@
         {date:F.fecha(0),tipo:"caminar",min:"40",t:3},{date:F.fecha(0),tipo:"caminar",t:4},{date:5,min:30}],
         rara={date:F.fecha(0),tipo:"<b>remar</b>",min:20,t:5,nuevo:"campo de otra versión"};
       enCal(app,Object.assign(F.madre(),{rp_act:malas.concat([rara])}));
-      ["home","history","progress","settings"].forEach(v=>tab(app,v));
+      ["home","history","progress","settings"].forEach(v=>{tab(app,v);if(v==="progress")app.progresoEntero();});
       expect(app.w.loadAct()).toEqual([rara]);
       tab(app,"history");expect(app.$$("#histBody .actblock .nm").map(txt)).toEqual(["Otra actividad"]);
       await registra(app,F.fecha(0),"Caminar","30");
@@ -117,7 +117,7 @@
       malas.concat([rara]).forEach(x=>expect(l.some(y=>JSON.stringify(y)===JSON.stringify(x))).toBe(true));
       /* y con la clave entera rota, como sin ella */
       ['{"a":1}',"{roto",'"x"',"7"].forEach(c=>{app.sembrar({__crudo:{rp_act:c}});expect(app.w.loadAct()).toEqual([]);
-        ["home","history","progress","settings"].forEach(v=>tab(app,v));});});
+        ["home","history","progress","settings"].forEach(v=>{tab(app,v);if(v==="progress")app.progresoEntero();});});});
   });
 
   escenario("Actividad · copia de seguridad y borrado (HU-26)",()=>Object.assign(F.madre(),{rp_act:[act(0,"caminar",40),act(2,"bici",25,{int:"intensa"})]}),()=>{
@@ -139,7 +139,7 @@
       expect(app.$$("#planBody .copiamedias")).toHaveLength(1);   /* la que este juego tiene a medias */
       const r=app.cargo();boton(app,"#planBody","Reemplazar con la copia").click();await r;await app.listo();
       expect(app.leer("rp_act")).toBe(null);expect(app.leer("rp_history")).toEqual(D.rp_history);
-      ["home","history","progress","settings"].forEach(v=>tab(app,v));});
+      ["home","history","progress","settings"].forEach(v=>{tab(app,v);if(v==="progress")app.progresoEntero();});});
     test("con una rutina a medias y actividades, la hoja dice las dos cosas que se pierden",async app=>{
       app.sembrar(Object.assign(F.aMedias(),{rp_act:[act(0,"caminar",40)]}));app.reiniciarMemoria();
       elige(app,JSON.stringify({store:{rp_history:JSON.stringify(F.aMedias().rp_history)}}));await app.hasta(()=>preguntando(app),3000,"la hoja de importar");
@@ -181,7 +181,7 @@
         expect(sin(app.foto(),"rp_act")).toEqual(fa);
         expect(recapSinMin(app)).toEqual(ra);
         /* y las demas pantallas, letra por letra, con ese resumen ya cerrado */
-        const pinta=()=>{app.w.prefSet("weekRecap",lunesPasado(app));tab(app,"home");expect(app.texto("#recapCard")).toBe("");const h=app.texto("#home");tab(app,"settings");return h+app.texto("#dataInfo");};
+        const pinta=()=>{app.w.prefSet("weekRecap",lunesPasado(app));tab(app,"home");expect(app.texto("#recapCard")).toBe("");const h=app.texto("#home");app.ajuste("datos");return h+app.texto("#dataInfo");};
         const con=pinta();app.sembrar(base);expect(pinta()).toBe(con);});});
   });
 
@@ -195,8 +195,8 @@
     /* 95 minutos de rutinas: 40 + 35 de fuerza y 20 de postura */
     H=[sesion("salud_fuerza_b","2026-10-14",35),sesion("postura_movilidad","2026-10-13",20),sesion("salud_fuerza_a","2026-10-12",40),sesion("salud_equilibrio","2026-10-11",33)],
     datos=(goal,acts,h)=>Object.assign({rp_prefs:{goal:goal},rp_plan:PLAN,rp_history:h||H},acts?{rp_act:acts}:{}),
-    hero=app=>txt(app.$("#progBody .heroP .hsem")),subs=app=>app.$$("#progBody .heroP .hsub").map(txt),
-    constancia=app=>{const t=app.$$("#progBody .grouptitle").find(x=>txt(x)==="Constancia · 28 días");return t?txt(t.nextElementSibling):"";};
+    hero=app=>{const [t,...l]=[...app.$("#progBody .heroP .hsem").children].map(txt);return t+": "+l.join(" · ");},subs=app=>app.$$("#progBody .heroP .hsub").map(txt),
+    constancia=app=>txt(app.$("#pgConstancia"));
   escenario("Actividad · minutos de la semana (HU-26)",F.vacio,()=>{
     const pinta=(app,D)=>{app.sembrar(D);app.w.renderProgress();};
     test("en salud, la tarjeta de la semana suma rutinas y actividades una sola vez, y el texto dice de dónde sale",async app=>{
@@ -239,14 +239,14 @@
         /* en salud el dato ya manda arriba: no se repite abajo */
         pinta(app,datos("salud",[A("2026-10-14",40)]));
         expect(constancia(app)).not.toContain("de 150 min");
-        expect(app.texto("#progBody").split("de 150").length).toBe(2);},MIE);
+        expect(txt(app.progresoEntero()).split("de 150").length).toBe(2);},MIE);
       app.reiniciarMemoria();});
     test("«Tu historial» y las sesiones partidas en un día no cambian con actividades, y los minutos se suman una vez",async app=>{
       await app.enZona(ZONA,()=>{
         const FA="salud_fuerza_a",b=app.w.routineBuckets(FA),ids=b.ent.concat(b.se).map(x=>x.id),m=Math.floor(ids.length/2),
           mitad=l=>Object.assign(sesion(FA,"2026-10-13",12),{exDone:l.length,exTotal:ids.length,exBase:ids.length,exBaseDone:l.length,ids:l}),
           h=[mitad(ids.slice(m)),mitad(ids.slice(0,m))],
-          historial=()=>{const t=app.$$("#progBody .grouptitle").find(x=>txt(x)==="Tu historial");return txt(t.nextElementSibling);};
+          historial=()=>txt(app.$("#pgHistorial"));
         ["salud","masa"].forEach(g=>{
           pinta(app,datos(g,null,h));const antes=historial();expect(antes).toContain("2 sesiones · 2 de fuerza");
           pinta(app,datos(g,[A("2026-10-13",40),A("2026-10-13",20),A("2026-10-12",30)],h));expect(historial()).toBe(antes);});
@@ -254,7 +254,7 @@
         expect(hero(app)).toBe("Esta semana: 1 de 3 sesiones · 64 de 150 minutos");
         expect(subs(app).join(" ")).not.toContain("a medias");
         /* solo actividades: no hay historial de sesiones que enseñar */
-        pinta(app,datos("salud",[A("2026-10-13",40)],[]));expect(app.$$("#progBody .grouptitle").map(txt)).not.toContain("Tu historial");},MIE);
+        pinta(app,datos("salud",[A("2026-10-13",40)],[]));expect(txt(app.progresoEntero())).not.toContain("Tu historial");},MIE);
       app.reiniciarMemoria();});
     test("un día sin medianoche (Santiago de Chile, 6 de septiembre) también vale como fecha",async app=>{
       await app.enZona("America/Santiago",()=>{app.sembrar({});
@@ -342,7 +342,7 @@
     test("la actividad cuenta para el aviso de hacer una copia",app=>{
       const l=[0,1,2,3,4].map(d=>act(d,"caminar",30));
       app.sembrar({rp_act:l.slice(0,4)});expect(app.w.backupNag()).toBe("");
-      app.sembrar({rp_act:l});expect(app.w.backupNag()).toContain("Aún no tienes copia de seguridad.");
+      app.sembrar({rp_act:l});expect(app.w.backupNag()).toContain("Aún no tienes copia de seguridad");
       app.sembrar({});});
     test("con el día vacío se dice cómo anotarlo, y quitar o cambiar de pestaña retira el «Deshacer»",async app=>{
       enCal(app,{});expect(app.texto("#calDay")).toContain("Sin actividad este día.");
