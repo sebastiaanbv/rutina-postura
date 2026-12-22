@@ -2517,6 +2517,7 @@ function clearTimer(){if(tId){clearInterval(tId);tId=null;}tickFn=null;
 /* al volver del segundo plano el navegador frena los intervalos: se recalcula
    contra el reloj en vez de ir restando de uno en uno */
 document.addEventListener("visibilitychange",function(){
+  avisoVivo();   /* HU-49 */
   if(document.hidden){scheduleRem();return;}   /* HU-28: lo que suene fuera dice lo de ahora */
   if(tickFn)tickFn();
   if(inGuided())requestWake();
@@ -5083,10 +5084,38 @@ function scheduleRestNotif(ms){if(!restNotifyOn())return;
       reg.showNotification("Descanso terminado",{body:"Vuelve a la serie.",icon:"icon-192-v25.png",
         badge:"icon-192-v25.png",tag:"rp-rest",showTrigger:new TimestampTrigger(Date.now()+ms)});}}).catch(()=>{});}catch(e){}}
 function clearRestNotif(){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>
-    reg.getNotifications({tag:"rp-rest",includeTriggered:true}).then(ns=>ns.forEach(n=>n.close())).catch(()=>{})).catch(()=>{});}catch(e){}}
+    reg.getNotifications({tag:"rp-rest",includeTriggered:true}).then(ns=>ns.forEach(n=>n.close())).catch(()=>{})).catch(()=>{});}catch(e){}
+  avisoVivo();}
 function restDone(){clearRestNotif();
   if(document.hidden&&restNotifyOn()&&remPermitido())
     showNotif("Descanso terminado","Vuelve a la serie.",{tag:"rp-rest",renotify:true,vibrate:[220,90,220]});}
+/* ---- HU-49: el descanso, desde fuera de la app ----
+   Con la app fuera de la vista y el aviso de descanso activado, una notificacion
+   callada (rp-live) dice hasta que hora es el descanso y que serie viene. avisoVivo
+   la pone o la quita segun como este todo al llamarla: al irse y volver
+   (visibilitychange), si el descanso empieza ya fuera (renderRest) y al acabarse por
+   lo que sea (clearRestNotif). vivoCola: en fila, porque ponerla tarda y volver
+   enseguida la buscaba antes de que estuviera: se quedaba puesta */
+let vivoCola=Promise.resolve();
+function descansando(){return !!(tickFn&&$("rarc")&&inGuided()&&restEnds>Date.now());}
+function avisoVivo(){const pon=document.hidden&&descansando()&&restNotifyOn()&&remPermitido(),
+    titulo=pon&&"Descanso hasta "+horaDe(new Date(restEnds)),o=pon&&{body:sigueTexto(),icon:"icon-192-v25.png",badge:"icon-192-v25.png",tag:"rp-live",silent:true,
+      data:{fin:restEnds},actions:[{action:"saltar",title:"Saltar descanso"}]};
+  try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>{vivoCola=vivoCola.then(()=>pon?reg.showNotification(titulo,o)
+    :reg.getNotifications({tag:"rp-live"}).then(ns=>ns.forEach(n=>n.close()))).catch(()=>{});}).catch(()=>{});}catch(e){}}
+/* la serie que viene con lo que propondra al abrirla: lo de la que se acaba de
+   hacer o, corrigiendo (HU-66), lo que ya tiene anotado */
+function sigueTexto(){const n=steps[stepi+1];if(!n)return "";
+  const j=trasCorregir?serieDe(stepi+1):null,x=j!=null?sessionLog[n.id][j]:{w:curW,reps:curReps!=null?curReps:n.reps},
+    q=n.kind==="timer"?fmtDur(n.seconds)+(n.seconds>=120?" min":" s"):fmtSet(x,n.id);
+  return "Sigue: "+n.label.replace(" · cada lado","")+" · "+shortName(n.id)+" "+q;}
+/* «Saltar descanso» desde la notificacion (sw.js). Salta y nada mas: nunca apunta
+   una serie. fin dice que descanso era: con la app congelada el mensaje llega al
+   volver, y sin mirarlo saltaria el descanso siguiente. Es un cambio que nadie toco
+   en la pantalla: el boton fijo aguanta QUIETO_MS, como al agotarse solo */
+function saltaDesdeAviso(fin){if(!descansando()||fin!==restEnds)return;barraSorda(QUIETO_MS);skipRest();}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",e=>{const d=e.data;
+  if(d&&d.tipo==="saltar-descanso")saltaDesdeAviso(d.fin);});}catch(e){}
 /* ==== fin [S4] ============================================================ */
 
 let gVidOn=false;
@@ -5137,7 +5166,8 @@ function renderRest(sec,t){clearTimer();restR=sec;restEnds=Date.now()+sec*1000;
     const rg=document.querySelector(".ring.rest");
     if(rg)rg.classList.toggle("last",restR<=5&&restR>0);
     if(restR<=0){clearTimer();beep();restDone();barraSorda(QUIETO_MS);advance();}};
-  tickFn=upd;tId=setInterval(upd,250);}
+  tickFn=upd;tId=setInterval(upd,250);
+  if(document.hidden)avisoVivo();}   /* un sosten que acabo con la app fuera */
 function skipRest(){clearTimer();clearRestNotif();advance();}
 /* t: la hora de lo que se acaba de hacer; el descanso que se agota solo no la trae */
 function advance(t){clearTimer();const prev=steps[stepi];stepi++;
@@ -5708,7 +5738,7 @@ function renderSettings(){
       <div class="fh">Mientras haces una rutina, el teléfono no se bloquea. Al salir, vuelve a lo normal.</div></div>
       <div class="toggle ${keepAwakeOn()?'on':''}" id="wakeTog" onclick="toggleKeepAwake()" role="switch" tabindex="0" aria-checked="${keepAwakeOn()?'true':'false'}" aria-label="Mantener la pantalla encendida"><i></i></div></div></div>
     <div class="field"><div class="switch"><div><div class="fl">Avisar al terminar el descanso</div>
-      <div class="fh">Un aviso con vibración si en ese momento estás en otra app.</div></div>
+      <div class="fh">Si estás en otra app o con la pantalla apagada, un aviso dice hasta qué hora descansas y qué serie sigue, y otro vibra al terminar. En Android, el primero trae «Saltar descanso».</div></div>
       <div class="toggle ${restNotifyOn()?'on':''}" id="restTog" onclick="toggleRestNotify()" role="switch" tabindex="0" aria-checked="${restNotifyOn()?'true':'false'}" aria-label="Avisar al terminar el descanso"><i></i></div></div></div>
     ${iaAjustesHTML()}
     <div class="grouptitle">Recordatorios</div>
@@ -7428,6 +7458,7 @@ mergeCustom();applyTheme(loadTheme());renderHome();
 })();
 resumeSessionCheck();
 scheduleRem();
+avisoVivo();   /* la que quedara puesta al cerrarse la app a mitad de un descanso */
 </script>
 </body>
 </html>

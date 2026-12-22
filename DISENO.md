@@ -467,6 +467,13 @@ abre el guiado en el paso guardado cuando hay una sesión viva de hoy, con la pi
 › guiado, así que salir lleva a la rutina como al entrar a mano; sin esa sesión, Inicio. Cualquier
 otro aviso —el recordatorio— abre Inicio.
 
+**El descanso se ve desde fuera de la app** (HU-49). Con el aviso de descanso activado y la app fuera de
+la vista —otra app, la pantalla apagada—, una notificación callada dice «Descanso hasta 18:42» y, debajo,
+«Sigue: Serie 3 de 4 · Prensa 80 kg × 10». Dice la hora y no una cuenta atrás porque el teléfono congela la
+app y la cuenta mentiría. Se va al volver o al acabar el descanso, y entonces llega la que vibra. Su botón
+«Saltar descanso» (solo Android: iOS no los pinta) pasa a la serie que sigue sin abrir la app y **nunca
+apunta una serie**: lo que se registra, se registra mirando.
+
 ---
 
 ## 10. Accesibilidad
@@ -658,6 +665,19 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### En curso: Sprint 15 · lo que no tenía fecha
+
+**El descanso, en una notificación** (HU-49). La regla está en §9; aquí, lo que no se ve.
+  - **Una función decide si va o no va** (`avisoVivo`), según cómo esté todo al llamarla: al irse y volver, si
+    el descanso empieza ya fuera (un sostén que acaba solo) y en `clearRestNotif`, por donde pasa todo final de
+    descanso. Ponerla y quitarla van en fila: ponerla tarda, y quien volvía enseguida la dejaba puesta.
+  - **«Saltar descanso» lleva la hora de fin de su descanso.** Con la app congelada, el mensaje de `sw.js` llega
+    al volver, y sin esa seña saltaría el descanso siguiente. El botón fijo aguanta `QUIETO_MS`, como cuando el
+    descanso se agota solo, porque nadie tocó la pantalla.
+  - **Si el teléfono cerró la app**, el botón la abre por `#retomar`: el paso guardado ya es la serie que viene.
+  - **Lo que no puede arreglar la web**: con la app congelada al acabarse el descanso, la notificación sigue ahí
+    hasta volver (por eso dice la hora). Sin claves nuevas: es el interruptor de siempre, `restNotify`.
 
 ### En curso: v43 · movimiento
 
