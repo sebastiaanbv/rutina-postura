@@ -455,8 +455,10 @@
             t=app.$("#"+v+" .bar .ttl"),ttl=t?t.scrollWidth-t.clientWidth:0;
           expect({v,barra:Math.max(0,Math.round(fin-320)),titulo:ttl}).toEqual({v,barra:0,titulo:0});}
         /* con la letra del equipo y con una mas ancha: en unos cabia y en otros no */
-        for(const ls of ["","*{letter-spacing:.1em!important}"]){const st=app.doc.createElement("style");st.textContent=ls;app.doc.head.appendChild(st);
-          try{for(const t of app.ajustes()){app.ajuste(t);const h=app.$("#setBar h1"),d=app.doc.documentElement;
+        for(const ls of ["","*{letter-spacing:.1em!important}","*{letter-spacing:.2em!important}"]){const st=app.doc.createElement("style");st.textContent=ls;app.doc.head.appendChild(st);
+          /* en la lista la tarjeta recorta lo que se sale: se mira cada nombre y cada valor */
+          try{app.ajuste();expect([ls,app.$$("#setBody .ajfila :is(.n,.v,.x)").filter(e=>e.getBoundingClientRect().right>e.closest(".ajfila").getBoundingClientRect().right-14).map(e=>e.textContent)]).toEqual([ls,[]]);
+            for(const t of app.ajustes()){app.ajuste(t);const h=app.$("#setBar h1"),d=app.doc.documentElement;
             expect([ls,t,h.scrollWidth<=h.clientWidth,d.scrollWidth<=d.clientWidth]).toEqual([ls,t,true,true]);}}finally{st.remove();}}}
       finally{deVuelta(app);}});
     test("a 320 px y 200 % el título de la tarjeta de hoy cabe en ella, con cualquier rutina y en descanso",async app=>{

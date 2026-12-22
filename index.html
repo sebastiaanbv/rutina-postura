@@ -1376,7 +1376,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* el nombre del ejercicio es el dato: en vez de recortarlo con "…", la marca
      y la fecha bajan a una segunda linea cuando no caben al lado */
   .prrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--s2);padding:9px 0;border-top:1px solid var(--line)}
-  .prrow .prn{flex:1 1 10em;min-width:0;font-size:var(--t-sm);font-weight:var(--w-med);overflow-wrap:anywhere}
+  .prrow .prn{flex:1 1 10em;min-width:0;font-size:var(--t-sm);font-weight:var(--w-med)}
   .prrow .prv{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--energy-ink)}
   .prrow .prd{font-size:var(--t-xs);color:var(--mut);flex:0 0 auto;margin-left:auto}
   /* HU-30: la fila que abre la ficha de su ejercicio. La flecha va fuera del
@@ -1406,7 +1406,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      de tema, a su propia linea. A lo ancho, los grupos van de dos en dos */
   .ajlista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:var(--s4);align-items:start}
   .ajlista .grouptitle{margin-top:0}
-  .ajtema{max-width:600px}
+  .ajtema{max-width:600px;overflow-wrap:break-word}
   .ajgrupo{overflow:hidden}
   .ajfila{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s3);width:100%;min-height:52px;padding:6px 14px;margin:0;
     background:none;border:none;border-top:1px solid var(--line);color:var(--tx);font:inherit;text-align:left}
@@ -1415,7 +1415,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ajfila>.ic{color:var(--mut);flex:0 0 auto;margin:0 -3px 0 -6px}
   .aji{flex:0 0 auto;width:32px;height:32px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;
     background:var(--sunk);color:var(--primary-ink)}
-  .ajt{flex:1 1 8em;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:1px var(--s3);line-height:1.3}
+  .ajt{flex:1 1 8em;min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:1px var(--s3);line-height:1.3}
   .ajfila .n{font-size:var(--t-lead);font-weight:var(--w-med)}
   .ajfila .v{font-size:var(--t-sm);color:var(--mut)}
   .ajfila .v.av{color:var(--tx);font-weight:var(--w-semi)}
