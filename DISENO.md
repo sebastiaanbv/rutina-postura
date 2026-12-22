@@ -709,6 +709,17 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
   - **Vale en todas las rutinas que lo tuvieran así**: quien no se siente firme en una, tampoco en otra.
   - **Con la cuenta en marcha la para y no anota nada.** Esa serie se empieza otra vez, ya con los ojos abiertos.
 
+**Un registro raro ya no se lleva la pantalla ni la copia.** `jget` y `importData` miraban la forma de cada clave
+por fuera; por dentro, una serie nula o un `rp_rem` sin horas dejaban Ajustes o el historial a medio pintar.
+  - **`LIMPIA`, una tabla por clave, en los dos sitios comunes**: al leer y al importar. Las pantallas no preguntan.
+    `logsLimpios`, que solo corría al importar, es ahora su entrada `rp_logs`.
+  - **Se arregla lo que se entiende** (una fecha en número, unos pasos escritos como un solo texto, las horas como
+    objeto, la fecha del historial a partir de `iso` o al revés) **y se quita solo lo que no**: esa serie, ese
+    pesaje. Una copia deja de rechazarse o de romper por un registro malo.
+  - **Una lista en la que no queda nada legible no es «ninguno»**: en aparatos, grupos y mancuernas es como no
+    haber elegido. La lista vacía de verdad se respeta.
+  - Con lo que escribe la app no cambia una coma: una copia buena, con todas las claves, va y vuelve idéntica.
+
 ### En curso: v45
 
 **Por qué está en tu rutina** (HU-35). El razonamiento del programa solo estaba en los comentarios del
