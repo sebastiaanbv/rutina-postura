@@ -1608,6 +1608,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);border-radius:var(--r-sm);
     padding:11px 12px;font:inherit;font-size:var(--t-campo);font-weight:var(--w-med)}
   .planopt.addnew .em{background:var(--primary);color:var(--on-primary)}
+  /* HU-88: el dibujo de cada uno, y el que se le pone a uno propio */
+  .planopt>.diag{flex:0 0 46px;width:46px;height:46px;color:var(--mut)}
+  .cxfig{display:flex;align-items:center;gap:var(--s3);padding:var(--s2);background:var(--sunk);border-radius:var(--r-md)}
+  .cxfig .diag{flex:0 0 76px;width:76px;height:76px;padding:6px;color:var(--mut)}
+  .cxfig>div:last-child{flex:1;min-width:0} .cxfig .minibtn{margin:var(--s1) var(--s1) 0 0}
+  .cxmas>summary{min-height:44px;display:flex;align-items:center;gap:6px;font-size:var(--t-base);font-weight:var(--w-bold);color:var(--primary-ink);cursor:pointer}
+  .cxmas>.cxf{padding-top:var(--s2)}
   /* HU-87: elegir entre los de un puesto, viendo su figura */
   .filaopc .diag{flex:0 0 46px;width:46px;height:46px}
   .filaopc .fdat{flex:1;min-width:0} .filaopc .optck{flex:0 0 20px}
@@ -1647,10 +1654,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ordpie{position:sticky;bottom:0;display:flex;gap:var(--s2);background:var(--card);padding:var(--s2) 0 calc(var(--s3) + env(safe-area-inset-bottom));margin-bottom:calc(-1*var(--s4) - env(safe-area-inset-bottom))}
   .ordpie .btn{margin:0;flex:1}
   /* HU-38: «Ver» y, en los propios, «Editar»; si no caben, bajan de linea */
-  #addList .planopt{flex-wrap:wrap}
-  #addList .fdat{flex:1 1 min(8em,100% - 45px);min-width:0}
-  #addList .fbot{display:flex;align-items:center;gap:var(--s2);margin-left:auto}
-  #addList .blockt{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);margin:10px 2px 2px}
+  #addList .planopt,#addBib .planopt{flex-wrap:wrap}
+  #addList .fdat,#addBib .fdat{flex:1 1 min(8em,100% - 57px);min-width:0}
+  #addList .fbot,#addBib .fbot{display:flex;align-items:center;gap:var(--s2);margin-left:auto}
+  #addList .blockt,#addBib .blockt{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);margin:10px 2px 2px}
   .cxf{display:flex;flex-direction:column;gap:var(--s3)}
   .cxf label{display:flex;flex-direction:column;gap:5px;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut)}
   .cxf label.ck{flex-direction:row;align-items:center;gap:10px;color:var(--tx);font-size:var(--t-base);font-weight:var(--w-med)}
@@ -3842,12 +3849,12 @@ function addVer(k,solo){addSolo=solo;if(!addApto(addEq))addEq=null;pintaAddFil(k
 function pintaAddFil(k){$("addFil").innerHTML=equipo()?`<div class="filtros" role="group" aria-label="Qué ejercicios ver">${[[true,"Solo mi material"],[false,"Ver todos"]].map(([v,n])=>
     `<button class="minibtn${addSolo===v?" on":""}" onclick="addVer('${k}',${v})" aria-pressed="${addSolo===v}">${n}</button>`).join("")}</div>`:"";}
 function openAddEx(k){addSolo=true;addEq=null;pushHist({ov:"swap"});pintaAgregar(k);abreHoja("swapov");}
-function pintaAgregar(k){$("swapTitle").textContent="Agregar ejercicio";
-  $("swapBody").innerHTML=`<input id="addq" class="addsearch" type="search" placeholder="Buscar ejercicio…" oninput="addExList('${k}')" aria-label="Buscar ejercicio">
+function pintaAgregar(k){$("swapTitle").textContent="Agregar ejercicio";bibTodos=false;bibCarga().then(()=>{if($("addBib"))addExList(k);});
+  $("swapBody").innerHTML=`<input id="addq" class="addsearch" type="search" placeholder="Nombre, músculo o aparato" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
     <div id="addFil"></div><div id="addEq"></div>
     <div class="planopt addnew" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
-      <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Uno que no esté en la lista: nombre, series y músculo</div></div></div>
-    <div id="addList" class="planbody" style="padding:0"></div>`;
+      <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Con su nombre basta: lo demás viene puesto</div></div></div>
+    <div id="addList" class="planbody" style="padding:0"></div><div id="addBib" class="planbody" style="padding:0"></div>`;
   pintaAddFil(k);pintaAddEq(k);addExList(k);}
 function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adaptDe(k),"quitar"))),no=noHaces(),q=(($("addq")||{}).value||"").trim().toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g,""),
@@ -3863,19 +3870,42 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
   mine=Object.keys(loadCustom()).filter(fit).sort(byName),
   cat=Object.keys(EX).filter(id=>!EX[id].custom&&fit(id)).sort(byName),
-  row=id=>{const e=EX[id],z=ZONAS[id]||{},eq=EQ[z.eq];
+  row=id=>{const e=EX[id];
     return `<div class="planopt" onclick="addExTo('${k}','${id}')" role="button" tabindex="0">
-      <div class="em">${ic(eq?eq[0]:"dumbbell")}</div><div class="fdat"><div>${esc(e.name)}</div>
+      <div class="diag">${figuraMini(figuraDe(id),id)}</div><div class="fdat"><div>${esc(e.name)}</div>
       <div class="optsub">${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
       <div class="fbot"><button type="button" class="chip" data-ex="${esc(id)}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(e.name)}">Ver</button>
       ${e.custom?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;};
+  const deBib=pintaAddBib(k,q,on,no);
   $("addList").innerHTML=(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(row).join(""):"")
     +(fuera?`<div class="optsub" style="padding:8px 4px">${fuera===1?"Hay uno más que está":"Hay "+fuera+" más que están"} en «Ejercicios que no haces», en Ajustes.</div>`:"")
     +(otros?`<div class="optsub" style="padding:8px 4px">${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».</div>`:"")
     +(masEq?`<div class="optsub" style="padding:8px 4px">${masEq===1?"Hay uno más":"Hay "+masEq+" más"} con otro aparato: quita el filtro «${nomEq(addEq)}» para ${masEq===1?"verlo":"verlos"}.</div>`:"")
     +(cat.length?`<h2 class="blockt">Del catálogo</h2>`+cat.map(row).join("")
-      :(q&&!fuera&&!otros&&!masEq?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:"")
-      +(!q&&addEq!=null&&!mine.length?`<div class="optsub" style="padding:8px 4px">Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.</div>`:""));}
+      :(q&&!fuera&&!otros&&!masEq&&!deBib?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:"")
+      +(!q&&addEq!=null&&!mine.length&&!deBib?`<div class="optsub" style="padding:8px 4px">Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.</div>`:""));}
+/* ---- HU-88: la biblioteca, debajo de lo que ya trae la app ----
+   Solo los que faltan: los de la app (yaEs) y los que ya creaste salen arriba. Sin
+   buscar ni filtrar son doscientos: se ofrecen, no se vuelcan. Devuelve cuantos hay */
+const BIB_CORTA=30;let bibTodos=false;
+function pintaAddBib(k,q,on,no){const el=$("addBib"),tuyos={};if(!window.BIB){el.innerHTML="";return 0;}
+  Object.keys(EX).forEach(id=>{if(esEj(id))tuyos[iaLlano(EX[id].name).trim()]=1;});
+  const mio=equipo(),l=buscaBib(q,addEq==null?{}:{eq:addEq}).filter(b=>!b.yaEs&&!tuyos[iaLlano(b.n).trim()]&&(!addSolo||!mio||!b.mat&&(!b.eq||mio.indexOf(b.eq)>=0))),
+    n=l.length,ver=q||addEq!=null||bibTodos?bibTodos?n:Math.min(n,BIB_CORTA):0;
+  el.innerHTML=!n?"":`<h2 class="blockt">De la biblioteca</h2>`+l.slice(0,ver).map(b=>`<div class="planopt" onclick="addBibTo('${k}','${b.s}')" role="button" tabindex="0">
+      <div class="diag">${figuraMini(b.s,zonaBib(b))}</div><div class="fdat"><div>${esc(b.n)}</div>
+      <div class="optsub">${esc(ZNAME[b.p[0]]||"")} · ${metaOf(Object.assign({type:b.t},b))}${b.mat?" · "+esc(b.mat):""}</div></div>
+      <div class="fbot"><button type="button" class="chip" data-bib="${b.s}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(b.n)}">Ver</button><div class="optck">${ic("plus","sm")}</div></div></div>`).join("")
+    +(ver<n?`<button type="button" class="minibtn vertodas" onclick="verBib('${k}')">${ver?"Ver los "+n:"Ver "+n+" ejercicios más"}</button>`:"");
+  return n;}
+const zonaBib=b=>({p:b.p,s:b.s2,eq:b.eq});
+/* el foco, en el primero nuevo: el boton que se toco ya no esta */
+function verBib(k){const n=document.querySelectorAll("#addBib .planopt").length;bibTodos=true;addExList(k);
+  const f=document.querySelectorAll("#addBib .planopt")[n];if(f)f.focus({preventScroll:true});}
+/* un toque: se crea entero (series, pasos, musculos, dibujo) y entra en su sitio; o no
+   queda nada. Si ya habia uno con ese nombre, es ese */
+function addBibTo(k,sl){alVolver=()=>{const foto=fotoRutinas(),x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id;
+    const r=id?ponEnRutina(k,id):x;if(r.ok)pintaAgregado(k,id,r,foto);else{volverA(foto);mergeCustom();noSePudo(r);}};sordo();history.back();}
 /* sordo(): el segundo toque de uno doble caeria en la rutina, sobre otro */
 function addExTo(k,id){alVolver=()=>agregaYPinta(k,id);sordo();history.back();}
 function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
@@ -5345,7 +5375,7 @@ function cuerpoCalor(m){return MAPA.calor(m||{});}
    Si a un ejercicio le falta su registro devuelve la silueta apagada en vez de
    lanzar: la caja nunca se queda rota. */
 function zonaSVG(id,tam){
-  var z=ZONAS[id]||{p:[],s:[]}, p=z.p||[], v=z.v;
+  var z=typeof id==="object"?id:ZONAS[id]||{p:[],s:[]}, p=z.p||[], v=z.v;
   var vistas = (v==="busto") ? ["busto"]
     /* las dos vistas solo a 172 px: a 76 la figura bajaria a 32 px de alto */
     : (tam==="guiado" ? ["frente","espalda"]
@@ -5386,7 +5416,7 @@ function figuraLista(sl){
 /* lo que ya se ve y esperaba este dibujo. Solo el dibujo: repintar el paso
    entero tiraria lo que se este escribiendo */
 function figurasListas(sl){
-  document.querySelectorAll('.fighueco[data-fig="'+sl+'"]').forEach(h=>{h.outerHTML=h.dataset.ex?figuraFila(h.dataset.ex,h.dataset.big==="1"):figuraBib(sl);});
+  document.querySelectorAll('.fighueco[data-fig="'+sl+'"]').forEach(h=>{h.outerHTML=h.dataset.ex?figuraFila(h.dataset.ex,h.dataset.big==="1"):figuraBib(sl,h.innerHTML);});
   document.querySelectorAll('.gdiag[data-fig="'+sl+'"]').forEach(g=>{g.outerHTML=panelZona(g.dataset.ex);});
 }
 /* el SVG de un dibujo ya cargado, o "" (tambien el de los tres de la biblioteca
@@ -5422,14 +5452,20 @@ function figuraFila(id,esSiguiente){
 }
 /* Para listar la biblioteca (HU-88): el dibujo quieto de un slug, o su hueco. Son
    302: cada uno se pide al acercarse a la pantalla, no al pintar la lista */
-let figOjo=null;
-function figuraBib(sl){
-  const fig=figuraSVG(sl,true);if(fig||(window.FIGS||{})[sl])return fig;
+let figOjo=null,figOjoPide=0;
+function figuraBib(sl,mientras){
+  const fig=figuraSVG(sl,true);if(fig||(window.FIGS||{})[sl])return fig||mientras||"";
   if(!figOjo)figOjo=new IntersectionObserver(l=>l.forEach(x=>{if(!x.isIntersecting)return;figOjo.unobserve(x.target);
     figuraLista(x.target.dataset.fig);}),{rootMargin:"200px"});
-  requestAnimationFrame(()=>document.querySelectorAll('.fighueco[data-fig="'+sl+'"]:not([data-ex])').forEach(h=>figOjo.observe(h)));
-  return figHueco(sl,"",false,"");
+  /* una vez por pintado, no una por fila: observar otra vez el mismo no hace nada */
+  if(!figOjoPide)figOjoPide=requestAnimationFrame(()=>{figOjoPide=0;document.querySelectorAll(".fighueco:not([data-ex])").forEach(h=>figOjo.observe(h));});
+  return figHueco(sl,"",false,mientras||"");
 }
+/* el de una fila de lista larga: mientras llega, el icono del aparato (cien mapas de
+   musculos pesan mas que la lista entera); quien no tiene dibujo, su mapa.
+   z: el id del ejercicio, o las zonas de uno de la biblioteca */
+function figuraMini(sl,z){const vacia=sl&&(window.FIGS||{})[sl]&&!FIGS[sl].d.length,q=EQ[(typeof z==="object"?z:ZONAS[z]||{}).eq];
+  return !sl||vacia?zonaSVG(z,"mini"):figuraBib(sl,ic(q?q[0]:"dumbbell"));}
 /* La biblioteca entera (biblioteca.js: BIB, buscaBib y figuraPara) son 110 KB que
    solo hacen falta para agregar un ejercicio: se piden la primera vez. Da la lista,
    o vacia si no llego, y entonces la siguiente llamada lo vuelve a intentar */
@@ -5454,7 +5490,7 @@ function figurasSinRed(){
    que justifica que enseñe una: la etiqueta cuesta 15 px de alto y la segunda
    vista costaria 52 de ancho. Repite la deduccion de zonaSVG, no la inventa. */
 function vistaTexto(id){
-  var z=ZONAS[id]||{p:[]};
+  var z=typeof id==="object"?id:ZONAS[id]||{p:[]};
   if(z.v==="busto") return "Perfil";
   var v=(z.v==="espalda"||z.v==="frente")?z.v:((z.p&&z.p[0])?MAPA.ladoDe(z.p[0]):"frente");
   return v==="espalda"?"Espalda":"Frente";
@@ -5473,15 +5509,23 @@ function vistaTexto(id){
      Con el texto al lado, bird-dog se quedaba en 78 px de alto; con el texto
      arriba sube a 121. El ratio sale de la caja con la que se recorta. */
 function panelZona(id){
-  var z=ZONAS[id]||{p:[],s:[]};
+  var sl=figuraDe(id),fig=figuraAnim(id),viene=!fig&&figuraViene(sl);
+  return panelHTML(ZONAS[id]||{p:[],s:[]},id,zonaTexto(id),fig,sl,viene,' data-ex="'+esc(id)+'"'+(viene||figTarde[sl]?' data-fig="'+sl+'"':''));
+}
+/* el mismo, para uno de la biblioteca. Si su dibujo no ha llegado, se cambia al llegar */
+function panelBib(b){
+  var z=zonaBib(b),fig=figuraSVG(b.s,/^hold/.test(b.t),b.t==="cardio"?1.5:0),viene=!fig&&!(window.FIGS||{})[b.s]&&!figTarde[b.s];
+  if(viene)figuraLista(b.s).then(()=>{const p=$("bibPanel");if(p&&ficha&&ficha.id===b.s)p.innerHTML=panelBib(b);});
+  return panelHTML(z,z,ZNAME[b.p[0]]||"",fig,b.s,viene,"");
+}
+function panelHTML(z,id,zona,fig,sl,viene,attrs){
   var sec=(z.s||[]).map(function(k){return ZNAME[k]||k;}).join(" · ");
   var e=z.eq?EQ[z.eq]:null;
-  var sl=figuraDe(id),fig=figuraAnim(id),c=fig?FIGS[sl].c:null;
-  var viene=!fig&&figuraViene(sl);
+  var c=fig?FIGS[sl].c:null;
   var modo=fig?((c[2]/c[3]>=1)?" gancha":""):" solomapa"+(viene?" espera":"");
-  return '<div class="gdiag'+modo+'" data-ex="'+esc(id)+'"'+(viene||figTarde[sl]?' data-fig="'+sl+'"':'')+'>'+
+  return '<div class="gdiag'+modo+'"'+attrs+'>'+
     '<div class="ginfo">'+
-      '<div class="gz1">'+esc(zonaTexto(id))+'</div>'+
+      '<div class="gz1">'+esc(zona)+'</div>'+
       (sec?'<div class="gz2">También: '+esc(sec)+'</div>':'')+
       (e?'<div class="gz3">'+ic(e[0],"sm")+' '+esc(e[1])+'</div>':'')+
     '</div>'+
@@ -10446,10 +10490,10 @@ function verEjercicios(){sordo();ejTodos=!ejTodos;pintaEjercicios();const el=$("
    foco entra en el titulo y al cerrar (X, «Cerrar», Escape o el atras) vuelve
    a la fila. k: la rutina a la que se podria agregar (HU-38) */
 let ficha=null;
-function openFicha(el,k){const id=el.dataset.ex;pushHist({ov:"plan"});
+function openFicha(el,k){const b=el.dataset.bib&&(window.BIB||[]).find(x=>x.s===el.dataset.bib),id=b?b.s:el.dataset.ex;pushHist({ov:"plan"});
   ficha={id:id,el:el,y:window.scrollY,m:prefGet("chartMetric","w")};
-  $("planTitle").textContent=nombreEj(id);
-  $("planBody").innerHTML=k?fichaAgregar(k,id,loadLogs()):fichaHTML(id,loadLogs());abreHoja("planov");sordo();
+  $("planTitle").textContent=b?b.n:nombreEj(id);
+  $("planBody").innerHTML=b?fichaBib(k,b):k?fichaAgregar(k,id,loadLogs()):fichaHTML(id,loadLogs());abreHoja("planov");sordo();
   $("planBody").parentElement.scrollTop=0;}
 function fichaCierra(){const f=ficha;if(!f)return;ficha=null;
   /* otra medida elegida en la ficha: las mini curvas de la lista, tambien */
@@ -10476,6 +10520,11 @@ function fichaAgregar(k,id,LOGS){const e=EX[id]||{},v=vidInfo(id),n=porFecha(LOG
     +`<button type="button" class="btn" onclick="fichaElige(id=>addExTo('${k}',id))">${ic("plus","sm")} Agregar a esta rutina</button>
     <button type="button" class="minibtn nopro" onclick="fichaElige(id=>pideExcluir(id,'${k}'))">${ic("close","xs")} No volver a proponer</button>`
     +(n?`<h3 class="ftit">Lo que llevas hecho</h3>`+fichaHTML(id,LOGS):"");}
+/* HU-88: la de uno de la biblioteca, que aun no es de nadie: no hay nada hecho que contar */
+function fichaBib(k,b){const t=["","","Pide buena técnica: empieza con poco peso.","Es avanzado: mejor si ya dominas uno más fácil."][b.dif];
+  return `<div id="bibPanel">${panelBib(b)}</div>`+(b.mat?`<p class="optsub">Necesitas: ${esc(b.mat)}.</p>`:"")+(t?`<div class="coachtip">${ic("bulb","xs")} ${t}</div>`:"")
+    +`<ul class="glist">${b.pasos.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>
+    <button type="button" class="btn" onclick="fichaElige(sl=>addBibTo('${k}',sl))">${ic("plus","sm")} Agregar a esta rutina</button>`;}
 /* una vez por ficha: el segundo toque de uno doble cerraria tambien la lista */
 function fichaElige(fn){if(!ficha||ficha.fin)return;ficha.tras=fn;closePlan();}
 /* el marco se pone y se quita entero: vaciar su src deja una entrada en el
