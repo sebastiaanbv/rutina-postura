@@ -157,7 +157,9 @@
      referencia_progreso_v35.js se genero con esta misma foto() sobre el
      index.html de v35 (git show 64711cc:index.html): en una copia del repo con
      ese index.html, Pruebas.fotoProgreso() desde la consola del arnes servido
-     (--servir) da el objeto que se guarda. */
+     (--servir) da el objeto que se guarda. Los fondos se miden aqui como
+     entonces, sin el peso corporal (HU-51): lo que les cambia, y que a los
+     demas no les cambia nada, lo prueba su escenario en pruebas_logica.js. */
   const ZONA="Europe/Madrid",AHORA="2026-10-14T10:30:00Z",
     JUEGOS=[["dueno",F.dueno],["madre",F.madre],["dosAnos",F.dosAnos]];
   function visible(app){const c=app.$("#progBody").cloneNode(true);
@@ -168,10 +170,10 @@
     if(cs&&cs.firstChild&&cs.firstChild.nodeType===3)cs.firstChild.remove();
     c.querySelectorAll("*").forEach(e=>e.after(" "));
     return Array.from(c.children).map(x=>x.textContent.replace(/\s+/g," ").trim());}
-  async function foto(app,juego){let r;
-    await app.enZona(ZONA,()=>{app.sembrar(Pruebas.conReloj(ZONA,AHORA,juego));
+  async function foto(app,juego){let r;const fp=app.ev("EX").fondos_paralelas,bw=fp.bw;delete fp.bw;
+    try{await app.enZona(ZONA,()=>{app.sembrar(Pruebas.conReloj(ZONA,AHORA,juego));
       app.w.renderProgress();
-      r={hoy:app.w.today(),calculos:calculos(app,app.w.loadLogs()),visible:visible(app)};},AHORA);
+      r={hoy:app.w.today(),calculos:calculos(app,app.w.loadLogs()),visible:visible(app)};},AHORA);}finally{if(bw)fp.bw=bw;}
     return r;}
   Pruebas.fotoProgreso=async()=>{const o={};for(const [n,j] of JUEGOS)o[n]=await foto(Pruebas.app,j);return JSON.stringify(o);};
   /* HU-17 cambia a proposito la sobrecarga y el estancamiento: lo que va sin

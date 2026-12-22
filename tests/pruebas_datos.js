@@ -918,6 +918,38 @@
       app.sembrar(F.vacio);app.w.aHoja();expect(app.w.__descargas).toHaveLength(n+1);expect(aviso(app)).toBe("Todavía no hay series, pesajes ni medidas.");app.sembrar(F.dueno);});
   });
 
+  escenario("Ejercicio propio que cuenta el peso corporal (HU-51)",F.dueno,()=>{
+    const K="gym_tiron",marca=(app,s,on)=>{const c=app.$(s);if(c.checked!==on)c.click();},ve=app=>app.w.getComputedStyle(app.$("#cx_bwl")).display!=="none",
+      guarda=async app=>{app.$$("#swapBody .btn")[0].click();await app.hasta(()=>!app.$("#swapov").classList.contains("show"),3000,"cerrar el formulario");await app.calma();},
+      unico=app=>{const c=app.leer("rp_custom"),id=Object.keys(c).filter(x=>c[x].name==="Dominadas con lastre");expect(id).toHaveLength(1);return id[0];};
+    test("el formulario lo ofrece si lleva peso, y lo guarda como bw:true",async app=>{
+      app.w.openRoutine(K);app.w.openAddEx(K);app.w.openCustomForm(K);
+      expect(app.$("#cx_bwl").textContent).toContain("Cuenta mi peso corporal");expect([ve(app),app.$("#cx_bw").checked]).toEqual([true,false]);
+      /* la casilla no se encoge junto al texto largo */
+      ["#cx_load","#cx_bw"].forEach(s=>expect([app.$(s).offsetWidth,app.$(s).offsetHeight]).toEqual([22,22]));
+      marca(app,"#cx_load",false);expect(ve(app)).toBe(false);marca(app,"#cx_load",true);expect(ve(app)).toBe(true);
+      app.$("#cx_type").value="hold";app.w.cxType();expect(ve(app)).toBe(false);app.$("#cx_type").value="reps";app.w.cxType();expect(ve(app)).toBe(true);
+      app.$("#cx_name").value="Dominadas con lastre";marca(app,"#cx_bw",true);await guarda(app);
+      const id=unico(app);expect(app.leer("rp_custom")[id].bw).toBe(true);expect(app.ev("EX")[id].bw).toBe(true);
+      const kg=app.w.pesoEn(app.w.today());expect(kg).toBeGreaterThan(50);expect(app.w.cargaEf(id,5,app.w.today())).toBe(Math.round((kg+5)*100)/100);});
+    test("exportar → importar conserva bw",async app=>{
+      const id=unico(app),antes=app.foto(),d=await exportar(app);expect(JSON.parse(JSON.parse(d.texto).store.rp_custom)[id].bw).toBe(true);
+      localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect(app.foto()).toEqual(antes);expect(app.ev("EX")[id].bw).toBe(true);});
+    test("al editarlo sale marcado; quitarlo, o quitar el peso, lo borra",async app=>{
+      const id=unico(app),edita=()=>{app.w.openRoutine(K);app.w.openEditCustom(K,id);};
+      edita();expect(app.$("#cx_bw").checked).toBe(true);await guarda(app);expect(app.leer("rp_custom")[id].bw).toBe(true);
+      edita();marca(app,"#cx_load",false);await guarda(app);expect("bw" in app.leer("rp_custom")[id]).toBe(false);expect(app.ev("EX")[id].bw).toBe(undefined);
+      edita();marca(app,"#cx_load",true);marca(app,"#cx_bw",true);await guarda(app);marca(app,"#cx_bw",true);
+      edita();marca(app,"#cx_bw",false);await guarda(app);expect("bw" in app.leer("rp_custom")[id]).toBe(false);expect(app.w.cargaEf(id,5,app.w.today())).toBe(5);});
+    test("con datos de v35 (sin bw), o con un bw que no es sí, se trata como siempre",app=>{
+      const base={name:"Remo en T",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"",steps:[]};
+      app.sembrar({rp_bw:[{date:F.fecha(3),kg:70}],rp_custom:{u_a:base,u_b:Object.assign({},base,{bw:"<b>x</b>"}),u_c:Object.assign({},base,{bw:1}),u_d:Object.assign({},base,{load:false,bw:true})},
+        rp_logs:{u_a:[{date:F.fecha(2),k:K,sets:[{w:20,reps:10}]}]}});app.w.mergeCustom();
+      ["u_a","u_b","u_c","u_d"].forEach(id=>{expect(app.ev("EX")[id].bw).toBe(undefined);expect(app.w.cargaEf(id,20,app.w.today())).toBe(20);});
+      expect(app.w.exSeries("u_a","w").data).toEqual([{date:F.fecha(2),v:20}]);app.sembrar(F.dueno);});
+  });
+
   /* HU-10: los records guardan el numero de la serie (i) y que se supero
      (kind). La copia va por prefijo y como texto, asi que viajan solos; la
      prueba lo fija. */

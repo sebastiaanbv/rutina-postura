@@ -26,7 +26,7 @@
                campo, 3m. Los juegos de datos no lo traen
    rp_plan     [7 x rutina|"rest"|null], lunes primero; desde v42 tambien
                "next:gym"|"next:casa" (los juegos de datos no lo traen)
-   rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,zona,eq,steps}}
+   rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,bw?:true,zona,eq,steps}}
    rp_extras   {rutina:[exId]}   rp_swaps {rutina:{original:alterno}}   rp_doses {rutina:{exId:{sets,reps,holdSec,rest}}}
    rp_excluidos {exId:{date,motivo:"gusto"|"molestia"|"material"|"perfil"}} (v41)
                los que no haces. Los juegos de datos no la traen, como un

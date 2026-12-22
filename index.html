@@ -1479,7 +1479,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxf{display:flex;flex-direction:column;gap:var(--s3)}
   .cxf label{display:flex;flex-direction:column;gap:5px;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut)}
   .cxf label.ck{flex-direction:row;align-items:center;gap:10px;color:var(--tx);font-size:var(--t-base);font-weight:var(--w-med)}
-  .cxf label.ck input{width:22px;height:22px;accent-color:var(--primary)}
+  .cxf label.ck input{flex:none;width:22px;height:22px;accent-color:var(--primary)}
   /* tres columnas mientras quepa "Repeticiones" (6,5 em); con la letra grande
      a 320 px la tercera baja de fila en vez de pisar a la de al lado */
   .cxf .row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:var(--s2)}
@@ -2027,7 +2027,7 @@ flexor_cadera:{name:"Estiramiento del flexor de cadera",tag:"diario",type:"hold_
   steps:["Media rodilla al piso; la otra pierna al frente a 90°.","Mete la pelvis (retroversión) y aprieta el glúteo de atrás.","Empuja la cadera al frente. Mantén sin arquear la lumbar."]},
 fondos_banco:{name:"Fondos en banco",tag:"carga",type:"reps",sets:3,reps:12,rest:75,load:false,unit:"kg",coach:"Codos hacia atrás; no bajes tanto que el hombro se vaya al frente.",
   steps:["Apoya las manos en el borde del banco","Baja la cadera flexionando los codos atrás","Empuja con los tríceps hasta extender"]},
-fondos_paralelas:{name:"Fondos en paralelas",tag:"carga",type:"reps",sets:3,reps:9,rest:120,load:true,unit:"kg",coach:"Inclina el torso al frente para cargar más pecho. Si te sobran reps, añade lastre.",
+fondos_paralelas:{name:"Fondos en paralelas",tag:"carga",type:"reps",sets:3,reps:9,rest:120,load:true,bw:true,unit:"kg",coach:"Inclina el torso al frente para cargar más pecho. Si te sobran reps, añade lastre.",
   steps:["Sube el cuerpo con brazos extendidos en paralelas","Baja controlado inclinándote ligeramente al frente","Empuja hacia arriba contrayendo pecho y tríceps"]},
 gato_camello:{name:"Gato–camello",tag:"calent",type:"reps",sets:1,reps:10,rest:0,coach:"Calentamiento: movilidad lenta de columna, respirando.",
   steps:["Ponte en cuatro apoyos: manos bajo los hombros, rodillas bajo las caderas.","Redondea la espalda hacia arriba (gato) metiendo el ombligo, mira al abdomen.","Invierte: hunde la espalda y sube la mirada (camello). Alterna lento con la respiración."]},
@@ -2464,30 +2464,32 @@ document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
    Y repeticiones a la vez. Es la misma regla que ya usa el panel de progreso
    (prFeed), con sus mismas excepciones: el calentamiento no cuenta, y la
    primera vez que se registra un ejercicio solo marca el punto de partida.
-   Hasta v35 las dos contaban distinto en esos dos casos.
+   Hasta v35 las dos contaban distinto en esos dos casos. Donde cuenta el peso
+   corporal (HU-51), la domina con el lastre o con la carga efectiva: repetir
+   lo de siempre pesando medio kilo mas no es un record.
    i: cuantas series de hoy cuentan como anteriores (todas si no viene) */
 function isPR(id,w,reps,i){w=w||0;reps=reps||0;if(!reps||warmIds()[id])return false;
-  const recs=loadLogs()[id]||[],hoy=sessLog(curRoutine)[id]||[],ses=i==null?hoy:hoy.slice(0,i);
-  if(!recs.length)return false;
-  let dom=false;
-  const rev=st=>{(st||[]).forEach(x=>{if((x.w||0)>=w&&(x.reps||0)>=reps)dom=true;});};
-  recs.forEach(r=>rev(r.sets));rev(ses);
-  return !dom;}
+  if(!(loadLogs()[id]||[]).length)return false;
+  const e=cargaEf(id,w,today());
+  return !previas(id,i).some(x=>x.reps>=reps&&(x.w>=w||x.e>=e));}
+/* las series anteriores a la i de hoy, con su carga efectiva (e) */
+function previas(id,i){const hoy=sessLog(curRoutine)[id]||[],out=[],
+    pon=(st,d)=>(st||[]).forEach(x=>out.push({w:x.w||0,reps:x.reps||0,e:cargaEf(id,x.w,d)}));
+  (loadLogs()[id]||[]).forEach(r=>pon(r.sets,r.date));pon(i==null?hoy:hoy.slice(0,i),today());
+  return out;}
 /* el e1RM mas alto de unas series, todas: sin el guardarrail del rango de
    bestE1, que es para la serie nueva. Un 40 x 4 de antes estima mas que un
    36 x 7 de hoy, y con bestE1 no contaba: el 36 x 7 salia mejor 1RM */
-function e1Previo(sets){let b=0;(sets||[]).forEach(s=>{b=Math.max(b,e1rm(s.w||0,s.reps||0));});return b;}
+function e1Previo(sets){let b=0;(sets||[]).forEach(s=>{b=Math.max(b,e1rm((s.e==null?s.w:s.e)||0,s.reps||0));});return b;}
 /* que se supero, para nombrarlo en la propia serie y en la pantalla de fin.
    Contra las mismas series anteriores que isPR, y en este orden: el peso
    nuevo se entiende sin explicar nada; el e1RM, con el guardarrail del rango
    en la serie nueva, contra el de todas las anteriores (e1Previo) y con el
    margen de prLevel; si no, son mas reps con ese peso. */
 function prKind(id,w,reps,i){w=w||0;reps=reps||0;
-  const hoy=sessLog(curRoutine)[id]||[],prev=[];
-  (loadLogs()[id]||[]).forEach(r=>(r.sets||[]).forEach(x=>prev.push(x)));
-  (i==null?hoy:hoy.slice(0,i)).forEach(x=>prev.push(x));
-  if(w>0&&prev.every(x=>(x.w||0)<w))return "Peso máximo";
-  if(w>0&&reps>=repRange(id)[0]&&e1rm(w,reps)>e1Previo(prev)*1.005)return "Mejor 1RM est.";
+  const prev=previas(id,i);
+  if(w>0&&prev.every(x=>x.w<w))return "Peso máximo";
+  if(w>0&&reps>=repRange(id)[0]&&e1rm(cargaEf(id,w,today()),reps)>e1Previo(prev)*1.005)return "Mejor 1RM est.";
   return w>0?"Más reps con "+fmtW(w)+" "+((EX[id]||{}).unit||"kg"):"Más reps";}
 /* Tres niveles, porque celebrar todo igual devalua la senal: un logro trivial
    no construye nada. El de rango es el fuerte, porque es el que dispara la
@@ -2495,11 +2497,8 @@ function prKind(id,w,reps,i){w=w||0;reps=reps||0;
    anteriores que prKind (historial y las de hoy antes de la i): medido solo
    contra el historial, una serie ligera tras otra fuerte salia de nivel 2,
    con aviso flotante, y su etiqueta decia "Mas reps con X kg". */
-function prLevel(id,w,reps,i){const rng=repRange(id),hoy=sessLog(curRoutine)[id]||[],prev=[];
-  (loadLogs()[id]||[]).forEach(r=>(r.sets||[]).forEach(x=>prev.push(x)));
-  (i==null?hoy:hoy.slice(0,i)).forEach(x=>prev.push(x));
-  const mejorE1=e1Previo(prev);
-  const e1=(reps>=rng[0])?e1rm(w||0,reps):0;
+function prLevel(id,w,reps,i){const rng=repRange(id),mejorE1=e1Previo(previas(id,i));
+  const e1=(reps>=rng[0])?e1rm(cargaEf(id,w,today()),reps):0;
   if(e1>0&&e1>mejorE1*1.005)return 2;                    /* nuevo maximo de e1RM */
   return 1;}                                             /* mejor para esas reps */
 /* i: numero de la serie en la sesion (0 la primera). Con el, la marca va a
@@ -3082,6 +3081,7 @@ function mergeCustom(){const all=loadCustom();Object.keys(all).forEach(id=>{cons
     reps:hold?undefined:(c.reps||10),holdSec:hold?(c.holdSec||30):undefined,
     rest:c.rest!=null?c.rest:60,load:!!c.load,unit:"kg",custom:true,del:!!c.del,
     steps:(c.steps&&c.steps.length)?c.steps:["Ejercicio creado por ti. Si quieres, edítalo y apunta aquí los pasos."]};
+  if(c.load&&c.bw===true)EX[id].bw=true;
   ZONAS[id]={p:c.zona?[c.zona]:[],s:[],eq:c.eq||""};
   if(c.zona&&MUSCGOAL[c.zona]!=null)MUSC[id]={[c.zona]:1};else delete MUSC[id];});}
 function zonaLabel(z){return MUSCNAME[z]||ZNAME[z]||z;}
@@ -3126,17 +3126,21 @@ function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"re
     <div class="row3"><label>Series<input id="cx_sets" type="number" inputmode="numeric" min="1" max="10" value="${c.sets||3}"></label>
       <label id="cx_amtl"><span>${hold?"Segundos":"Repeticiones"}</span><input id="cx_amt" type="number" inputmode="numeric" min="1" value="${hold?(c.holdSec||30):(c.reps||10)}"></label>
       <label>Descanso (s)<input id="cx_rest" type="number" inputmode="numeric" min="0" step="15" value="${c.rest!=null?c.rest:60}"></label></div>
-    <label class="ck" id="cx_loadl"${hold?' style="display:none"':''}><input id="cx_load" type="checkbox"${(id?c.load:true)?" checked":""}> Lleva peso (registrar kg)</label>
+    <label class="ck" id="cx_loadl"${hold?' style="display:none"':''}><input id="cx_load" type="checkbox" onchange="cxCuerpo()"${(id?c.load:true)?" checked":""}> Lleva peso (registrar kg)</label>
+    <label class="ck" id="cx_bwl"><input id="cx_bw" type="checkbox"${c.bw===true?" checked":""}><span>Cuenta mi peso corporal<br><span class="optsub">Para fondos o dominadas: anotas solo el lastre, y tu fuerza se mide con tu peso más el lastre</span></span></label>
     <label>Músculo principal<select id="cx_zona">${opt("","Sin especificar",c.zona||"")+CXZONAS.map(z=>opt(z,zonaLabel(z),c.zona||"")).join("")}</select></label>
     <label>Aparato<select id="cx_eq">${opt("","Sin aparato",c.eq||"")+Object.keys(EQ).map(q=>opt(q,EQ[q][1],c.eq||"")).join("")}</select></label>
     <label>Pasos o notas <span class="optsub">(uno por línea, opcional)</span><textarea id="cx_steps" rows="3" maxlength="600">${esc((c.steps||[]).join("\n"))}</textarea></label>
     <button class="btn" onclick="saveCustom('${k}'${id?`,'${id}'`:""})">${ic("check","sm")} ${id?"Guardar cambios":"Crear y agregar a la rutina"}</button>
     ${id?`<button class="minibtn danger" onclick="delCustom('${k}','${id}')">Borrar este ejercicio</button>`:""}
   </div>`;
+  cxCuerpo();
   if(!id)setTimeout(()=>{const n=$("cx_name");if(n)n.focus();},60);}
+/* el peso corporal se suma al lastre: sin kg que registrar, no se pregunta */
+function cxCuerpo(){$("cx_bwl").style.display=$("cx_loadl").style.display!=="none"&&$("cx_load").checked?"":"none";}
 function cxType(){const t=$("cx_type").value,hold=t==="hold"||t==="hold_side",a=$("cx_amt");
   $("cx_amtl").querySelector("span").textContent=hold?"Segundos":"Repeticiones";
-  $("cx_loadl").style.display=hold?"none":"";a.value=hold?30:10;}
+  $("cx_loadl").style.display=hold?"none":"";a.value=hold?30:10;cxCuerpo();}
 function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," ");
   if(!name){toast("Ponle un nombre al ejercicio.");$("cx_name").focus();return;}
   const num=(x,d,lo,hi)=>{const n=Math.round(parseFloat($(x).value));return isFinite(n)?Math.min(hi,Math.max(lo,n)):d;},
@@ -3145,6 +3149,7 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
       zona:$("cx_zona").value,eq:$("cx_eq").value,
       steps:$("cx_steps").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,8)};
   if(hold)c.holdSec=num("cx_amt",30,5,600);else c.reps=num("cx_amt",10,1,100);
+  if(c.load&&$("cx_bw").checked)c.bw=true;
   const all=loadCustom(),isNew=!id;if(isNew)id="u_"+Date.now().toString(36);
   all[id]=c;if(!jset("rp_custom",all)){toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);return;}
   /* lo que dice el formulario es el programa de este ejercicio: si antes lo
@@ -3782,9 +3787,9 @@ function exSeries(id,metric,LOGS){const e=EX[id]||{},u=e.unit||"kg";
   let unit=u;const out=[];
   recs.forEach(r=>{let v=0;
     if(metric==="vol"){r.sets.forEach(s=>{v+=(s.w||0)*(s.reps||0);});unit="kg";}
-    else if(metric==="e1rm"){r.sets.forEach(s=>{if((s.w||0)>0&&(s.reps||0)<=12){const x=e1rm(s.w,s.reps);if(x>v)v=x;}});v=Math.round(v*10)/10;unit=u;}
+    else if(metric==="e1rm"){r.sets.forEach(s=>{const c=cargaEf(id,s.w,r.date);if(c>0&&(s.reps||0)<=12){const x=e1rm(c,s.reps);if(x>v)v=x;}});v=Math.round(v*10)/10;unit=u;}
     else if(metric==="reps"){r.sets.forEach(s=>{if((s.reps||0)>v)v=s.reps;});unit="reps";}
-    else{const b=bestSet(r.sets);v=b?(b.w||0):0;unit=u;}
+    else{const b=bestSet(r.sets);v=b?cargaEf(id,b.w,r.date):0;unit=u;}
     out.push({date:r.date,v:v});});
   return {data:out,unit:unit};}
 /* HU-48: el periodo de las curvas, el mismo en la ficha, el guiado y el peso
@@ -3820,7 +3825,7 @@ function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
   const bs=bestSet(recs[recs.length-1].sets);
   const chips=loaded?`<div class="mchips">`+METRICS.map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
   return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vis.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${fmtC(Math.abs(delta))}</span>`:""}</div>
-    <div class="cs">Récord ${fmtC(best)} ${s.unit}${(bs&&loaded)?" · última "+fmtC(bs.w||0)+" "+(e.unit||"kg")+" × "+bs.reps:""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
+    <div class="cs">Récord ${fmtC(best)} ${s.unit}${(metric==="w"||metric==="e1rm")&&cuentaCuerpo(id)?" con tu peso corporal":""}${(bs&&loaded)?" · última "+fmtC(bs.w||0)+" "+(e.unit||"kg")+" × "+bs.reps:""} · ${recs.length} ${plural(recs.length,"sesión","sesiones")}</div>
     ${chips}
     ${vals.length>1?curvaRango(s.data,s.unit,"una sesión"):'<div class="exempty">Registra otra sesión y aparecerá la curva.</div>'}</div>`;}
 function setMetric(id,m){prefSet("chartMetric",m);pintaCurvas(".mchip.on");}
@@ -6812,6 +6817,22 @@ function histRows(){const juntas=mediasJuntas();return loadHist().map(x=>{let d=
    if(!d&&x.date&&x.date.indexOf("/")>0){const p=x.date.split("/");d=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
    return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0),media:aMedias(x)&&!juntas[x.key+"|"+x.date]}:null;}).filter(Boolean);}
 function e1rm(w,r){return w*(1+r/30);}
+/* HU-51: en lo que se hace con el propio cuerpo (bw:true) la fuerza se mide
+   con el lastre mas el peso corporal, y asi de 0 a 5 kg no hay un salto. Solo
+   lo que mide fuerza: los kg levantados, la propuesta de peso y lo que se lee
+   en pantalla siguen siendo el lastre. Sin ningun pesaje, nada cambia.
+   Los pesajes, en orden y leidos una vez por cada rp_bw distinto: los analisis
+   de Progreso preguntan por cada sesion */
+let pesosCrudo=null,pesosBW=[];
+function pesoEn(day){let s=null;try{s=localStorage.getItem("rp_bw");}catch(e){}
+  if(s!==pesosCrudo){pesosCrudo=s;pesosBW=jget("rp_bw",[]).filter(x=>x&&FECHA.test(x.date)&&+x.kg>0).sort((a,b)=>a.date<b.date?-1:1);}
+  /* el ultimo hasta ese dia; en las sesiones de antes de pesarse, el primero:
+     sin el, unas llevarian el cuerpo y otras no, y no se podrian comparar */
+  for(let i=pesosBW.length-1;i>=0;i--)if(pesosBW[i].date<=day)return +pesosBW[i].kg;
+  return pesosBW.length?+pesosBW[0].kg:0;}
+function cuentaCuerpo(id){return (EX[id]||{}).bw===true&&pesoEn(today())>0;}
+/* peso: el corporal que cuenta, en vez del de ese dia */
+function cargaEf(id,w,day,peso){return (EX[id]||{}).bw===true?Math.round(((+w||0)+(peso==null?pesoEn(day):peso))*100)/100:(w||0);}
 function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 
 /* ==== [S7] PROGRESION, SOBRECARGA Y ESTANCAMIENTO ========================= */
@@ -7190,9 +7211,9 @@ function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==fa
 /* Mejor serie de una sesion, en e1RM. Guardarrail: si las reps caen por debajo
    del minimo del rango no cuenta como progreso, aunque el e1RM salga mayor.
    Sin eso, la mecanica premiaria subir peso a costa del rango. */
-function bestE1(id,rec){const rng=repRange(id);let b=0;
+function bestE1(id,rec,peso){const rng=repRange(id);let b=0;
   (rec.sets||[]).forEach(s=>{if((s.reps||0)<rng[0])return;
-    b=Math.max(b,e1rm(s.w||0,s.reps||0));});return b;}
+    b=Math.max(b,e1rm(cargaEf(id,s.w,rec.date,peso),s.reps||0));});return b;}
 /* Marca de una sesion para sobrecarga y estancamiento (HU-17). Si alguna
    serie lleva peso, el e1RM de la mejor (bestE1); si ninguna, las reps de la
    mejor: con bandas y con el propio cuerpo el progreso son las repeticiones,
@@ -7201,9 +7222,9 @@ function bestE1(id,rec){const rng=repRange(id);let b=0;
    cuenta. m dice en que se mide; un e1RM y unas reps no se comparan.
    Los records no usan esta marca: isPR compara peso y reps, y prKind y
    prLevel el e1rm de la serie (con el guardarrail) contra el de todas las
-   anteriores (e1Previo, sin el) */
-function perfE(id,rec){const sets=(rec&&rec.sets)||[];
-  if(sets.some(s=>(s.w||0)>0))return {m:"e1",v:bestE1(id,rec)};
+   anteriores (e1Previo, sin el). peso: ver cargaEf */
+function perfE(id,rec,peso){const sets=(rec&&rec.sets)||[];
+  if(sets.some(s=>cargaEf(id,s.w,rec.date,peso)>0))return {m:"e1",v:bestE1(id,rec,peso)};
   const min=repRange(id)[0];let b=0;
   sets.forEach(s=>{if((s.reps||0)>=min)b=Math.max(b,s.reps);});
   return {m:"reps",v:b};}
@@ -7234,14 +7255,15 @@ function appMantiene(id,rec,LOGS){const t=todayTarget(rec.k,id,LOGS);
    contrario. Tampoco si entre las dos hay un paron (mas de R.paronDias): la
    vuelta empieza mas suave a proposito (HU-15). En salud, quedarse en el
    tope o por encima sin superar la anterior es sostener: ni progreso ni en
-   el total, y se cuenta aparte (sostiene) */
+   el total, y se cuenta aparte (sostiene). El peso corporal, el mismo en las
+   dos (HU-51): amanecer con medio kilo mas no es progresar */
 function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(days||7),R=reglaObjetivo();
   let prog=0,tot=0,sost=0;const detalle=[];
   Object.keys(logs).forEach(id=>{if(warm[id])return;
     const recs=logs[id].filter(r=>r.sets&&r.sets.length);
     if(recs.length<2)return;
     const ult=recs[recs.length-1],ant=recs[recs.length-2];if(ult.date<from)return;
-    const hoy=perfE(id,ult),antes=perfE(id,ant);
+    const pc=pesoEn(ult.date),hoy=perfE(id,ult,pc),antes=perfE(id,ant,pc);
     if(hoy.m!==antes.m||(!hoy.v&&!antes.v)||(hoy.m==="reps"&&!cuentaEnReps(id)))return;
     if(diasEntre(ant.date,ult.date)>R.paronDias)return;
     const ok=hoy.v>antes.v*1.005;
@@ -7289,7 +7311,9 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
    Revision del Sprint 2: las sesiones en reps de lo que no cuenta en reps
    (cuentaEnReps) no entran, y no es estancarse lo que sigue a la app cuando
    ella misma propone mantener, no forzar o volver suave (enTechoSinCarga,
-   appMantiene) */
+   appMantiene).
+   HU-51: en salud, el peso corporal es el de la ultima sesion en todas: bajar
+   de peso haciendo lo mismo no es perder fuerza */
 function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo();
   Object.keys(logs).forEach(id=>{if(warm[id])return;
     let recs=logs[id].filter(r=>r.sets&&r.sets.length&&r.date>=from);
@@ -7297,7 +7321,7 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
     if(!recs.length)return;
     const ultima=recs[recs.length-1];
     if(enTechoSinCarga(id,ultima))return;
-    const enReps=cuentaEnReps(id),todas=recs.map(r=>perfE(id,r)).filter(p=>enReps||p.m!=="reps");
+    const enReps=cuentaEnReps(id),pc=R.estancadoIgual?null:pesoEn(ultima.date),todas=recs.map(r=>perfE(id,r,pc)).filter(p=>enReps||p.m!=="reps");
     if(!todas.length)return;
     const m=todas[todas.length-1].m,mismas=todas.filter(p=>p.m===m);
     if(mismas.length<4)return;
@@ -7313,7 +7337,7 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
 function strengthIdx(cut,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),vals=[];
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id])return;
     const recs=logs[id].filter(r=>!cut||r.date<=cut);if(recs.length<3)return;
-    const pts=[];recs.forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{if((s.w||0)>0&&s.reps<=12){const v=e1rm(s.w,s.reps);if(v>best)best=v;}});
+    const pts=[];recs.forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{const c=cargaEf(id,s.w,r.date);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps);if(v>best)best=v;}});
       if(best>0)pts.push({date:r.date,v:best});});
     if(pts.length<3)return;
     const base=median(pts.slice(0,3).map(p=>p.v));if(!base)return;
@@ -7397,16 +7421,16 @@ function prFeed(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),out=[],fro
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||warm[id])return;
     const recs=logs[id].slice().sort((a,b)=>a.date<b.date?-1:1),min=repRange(id)[0];const prev=[];let e1Max=0;
     recs.forEach((r,ri)=>{(r.sets||[]).forEach(s=>{
-      const loaded=e.load===true,e1=e1rm(s.w||0,s.reps||0);
-      const dom=prev.some(p=>loaded?(p.w>=s.w&&p.reps>=s.reps):(p.reps>=s.reps));
+      const loaded=e.load===true,c=cargaEf(id,s.w,r.date),e1=e1rm(c,s.reps||0);
+      const dom=prev.some(p=>loaded?((p.w>=s.w||p.e>=c)&&p.reps>=s.reps):(p.reps>=s.reps));
       if(!dom&&ri>0&&r.date>=from){
         const bestSame=prev.filter(p=>p.w===s.w).reduce((a,p)=>Math.max(a,p.reps),0);
         /* a 0 kg, las reps sin mas: «+1 reps a 0 kg» no se entiende */
         const mas=s.reps-bestSame,txt=loaded&&s.w>0?(bestSame?("+"+mas+" "+plural(mas,"rep","reps")+" a "+fmtC(s.w)+" kg"):(fmtC(s.w)+" kg × "+s.reps))
           :(s.reps+" "+plural(s.reps,"rep","reps"));
-        const lvl=s.reps>=min&&(s.w>0?e1>e1Max*1.005:!e1Max)?2:1;
+        const lvl=s.reps>=min&&(c>0?e1>e1Max*1.005:!e1Max)?2:1;
         out.push({id:id,name:e.name,date:r.date,txt:txt,lvl:lvl});}
-      prev.push({w:s.w||0,reps:s.reps||0});e1Max=Math.max(e1Max,e1);});});});
+      prev.push({w:s.w||0,reps:s.reps||0,e:c});e1Max=Math.max(e1Max,e1);});});});
   return out.sort((a,b)=>a.date<b.date?1:-1);}
 /* los que cuenta Progreso, en la lista y en el resumen del mes (Q-13): contar
    tambien «una repeticion mas con ese peso» daba decenas al mes */
@@ -7688,7 +7712,7 @@ function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS
     marca=top&&!cal?(top.w?cifra(fmtC(top.w)+' kg','Peso máximo',diaFicha(top.date),true)
       :cifra(top.reps+' '+plural(top.reps,"rep","reps"),'Más repeticiones',diaFicha(top.date),true)):'',
     total=n?cifra(veces(n),'En total','última '+haceDias(ult.date)):'',reciente=cifra(veces(mes),'En los últimos 28 días'),
-    que='s lo que podrías levantar una sola vez, calculado con tus series: no hace falta probarlo.';
+    que='s lo que podrías levantar una sola vez, calculado con tus series: no hace falta probarlo.'+(cuentaCuerpo(id)?' Aquí cuenta tu peso corporal más el lastre.':'');
   hoja.push('<div class="fcifras">'+(salud||!marca?reciente+total+marca:marca+(uno?cifra(uno,'1RM estimado',diaFicha(e1.date),true):'')+total)+'</div>');
   if(uno&&!salud)hoja.push('<div class="hint">El 1RM estimado e'+que+'</div>');
   hoja.push(recs.length?exChart(id,LOGS):'<div class="exempty">'+(/^reps/.test((EX[id]||{type:"reps"}).type)
