@@ -202,6 +202,8 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 **Botones.** Como máximo **uno primario por pantalla**. El resto son secundarios (`.sec`, fondo de tarjeta con borde) o apagados (`.gbtn.fin`, `.skip`). Todas las clases de botón comparten base; las variantes solo cambian color y altura.
 
+**Barra de la acción** (`.gpie`, HU-25). En el modo guiado la acción del paso —«Registrar serie», «Serie completada», «Iniciar» o «Saltar descanso»— va en una barra pegada abajo (`position:sticky`, fondo `--bg` opaco), la última de la página: siempre en el mismo sitio y al alcance del pulgar, y todo lo demás se puede subir por encima. Un botón por barra; lo único que lo acompaña es la nota «Corrigiendo la serie», porque cambia lo que hace.
+
 **Listas.** Filas dentro de una tarjeta, separadas por `border-top:1px solid var(--line)`, sin separador en la primera. Nunca N tarjetas seguidas.
 
 **Hojas** (`#planov`, `#swapov`) — suben desde abajo y se cierran con la × de arriba, con atrás y con **«Cerrar»** al final (HU-69): un botón secundario de 54 px pegado al borde de abajo (`.ovpie`), a alcance del pulgar aunque la lista sea larga. Está en la hoja, no en cada lista, así que lo lleva todo lo que se abre en ellas; la que ya trae un botón secundario de salida («Volver», «Listo») no lleva otro; la de conflicto sí, porque su secundario guarda (`.hace`). No hay gestos ocultos: ninguna se cierra deslizando sin que un botón lo diga.
@@ -232,7 +234,9 @@ Nada dura más de medio segundo. Una celebración que se disfruta la primera vez
 descanso; mientras tanto el botón está deshabilitado y sin `pointer-events`, y `logSet` no admite
 otra serie del mismo paso ni dos a menos de 300 ms (`SERIE_MS`). Con `prefers-reduced-motion` no
 hay confirmación y la pantalla siguiente se pinta en el acto, bajo el mismo dedo: por eso la
-guardia no depende de la animación.
+guardia no depende de la animación. Desde HU-25 el botón de la acción no cambia de sitio, así que el
+segundo toque de uno doble cae siempre en el de la pantalla siguiente: ese botón no oye nada hasta
+500 ms después de tocarlo (`DOBLE_MS`) ni en los 300 ms siguientes a pintarse solo.
 
 ---
 
@@ -270,6 +274,8 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **Cambiar un ejercicio, solo hoy o para siempre** (HU-19). El chip «Cambiar» de la fila y el botón «Cambiar ejercicio» de la serie abren la misma hoja, en dos pasos: con cuál y hasta cuándo. En la lista, el que se hace en lugar de otro lleva «solo hoy» si es un cambio de hoy, y el que se dejó con series ya hechas sigue encima, con «cambiado hoy» y sin chips. El resto de la regla está en «Modo guiado».
 
+**Los ejercicios que no haces** (HU-18). La fila de quien ocupa el sitio de uno excluido lo dice encima del nombre: «Excluido: Remo sentado en máquina · ahora:». Los que no tienen alternativa no dejan hueco: debajo de la lista, «Oculto en esta rutina: 1 · ver» los abre con «Volver a incluir» y «Elegir otro», y una línea dice qué series por semana se van («Isquios: −2 series/semana con este cambio»). Lo que ya se hizo hoy de un excluido sigue en su sitio, hecho y con la etiqueta «excluido».
+
 **«Continuar» va a lo que falta.** «Hecho» es lo mismo en todo el detalle: con visto o con alguna serie hoy (`hechosHoy`). El anillo y el botón dicen la misma cifra («Continuar · 3 de 14 hechos», 3/14), y la fila que destaca es la que abre el botón: la primera sin hacer en el orden que se ve (`firstPending`), salvo que la sesión guardada esté a mitad de un ejercicio sin visto (con alguna serie, o pasada su primera serie), que se retoma ahí (`pasoContinuar`).
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
@@ -283,11 +289,11 @@ Bajo el peso, el chip **Salto**: de cuánto en cuánto sube esa máquina (1 · 2
 
 El peso del control es **solo el número**, con coma decimal, y es el mismo al entrar en la serie, al tocar − o +, al escribirlo a mano y al cambiar las series: los cuatro caminos pintan con `fmtC(curW)` (`pintaW()` los que no rehacen la serie). Con la unidad, «102,5 kg» parte la fila en dos líneas en un móvil de 390 px: la unidad va en el rótulo, «Peso (kg)», que no cambia con − y + ni mientras se escribe, y en la línea de cada serie registrada.
 
-**La misma serie de la última vez, a un toque** (HU-24). Bajo el peso y las repeticiones, una fila dice lo de esta serie en la última sesión con series **de esta rutina** y toda ella es el botón: «Serie 3 la última vez: 37,5 kg × 8 · usar» copia el peso y las reps a los controles, sin registrar (sin carga, solo las reps). Si en esta rutina no hay registros (o son de v35, sin rutina), vale el último de cualquiera y se dice de cuál: «(en Tirón)». En las series de más que la última vez no sale. «La última vez», con todas las series y la curva, va **debajo** de «Registrar serie», con la serie en curso en negrita y de esa misma sesión: así la pastilla no aleja el botón (a 320 px queda algo más arriba que en v38). La primera vez no hay pastilla y la línea sigue encima del botón. La propuesta de los controles no cambia: sigue siendo la de `suggestLoad`.
+**La misma serie de la última vez, a un toque** (HU-24). Bajo el peso y las repeticiones, una fila dice lo de esta serie en la última sesión con series **de esta rutina** y toda ella es el botón: «Serie 3 la última vez: 37,5 kg × 8 · usar» copia el peso y las reps a los controles, sin registrar (sin carga, solo las reps). Si en esta rutina no hay registros (o son de v35, sin rutina), vale el último de cualquiera y se dice de cuál: «(en Tirón)». En las series de más que la última vez no sale. «La última vez», con todas las series y la curva, va **después** de las series de hoy, con la serie en curso en negrita y de esa misma sesión. La primera vez no hay pastilla y la línea va antes. La propuesta de los controles no cambia: sigue siendo la de `suggestLoad`.
 
 **Las series se escriben igual en todas partes** (HU-66): «22,5 kg × 8», o «12 reps» sin carga ni peso (`fmtSet`), en las series del guiado, «La última vez», la hoja «Finalizar rutina», los récords de la pantalla de fin y el detalle del día en el calendario. Lo que se guarda o se calcula con punto (el porqué de la propuesta, el tipo de récord de `rp_session.pr`) se queda así y solo se pinta con coma (`conComa`). Los campos numéricos siguen con punto: es lo que lee un `input type=number`.
 
-**La flecha corrige, no añade** (HU-66). Con la serie recién registrada (en la confirmación o en el descanso), la flecha vuelve a **esa** serie con sus valores (peso, reps y reserva) y un aviso, «Corrigiendo la serie 2: «Registrar serie» la sustituye»; registrar la sustituye en su sitio y el ejercicio sigue con las mismas series. Ya corrigiendo, o en un paso sin peso ni reps (un sostén, un paso de «hecho»), la flecha va al paso anterior, como siempre. La X dice «Salir», con la palabra a la vista, y al salir con algo guardado sale «Guardado. Sigue cuando quieras» (2,6 s); mirar y salir no deja sesión ni dice nada. La primera sesión guiada (sin ninguna sesión guardada) lleva una línea bajo la barra, «Tu sesión se guarda sola · la flecha vuelve un paso», que se va con el primer registro y no vuelve (`rp_prefs.pistaGuiado`); no hay tutorial de tarjetas. En un sostén de un lado el derecho arranca solo al acabar el izquierdo. La reserva se pregunta sin jerga, «¿Cuántas más podías hacer? 0 = ninguna más», con los cuatro botones a la derecha, debajo si no caben al lado. La nota fija se escribe en una hoja con su campo («Guardar nota», «Borrar la nota», «Cancelar»), no en un `prompt()`.
+**La flecha corrige, no añade** (HU-66). Con la serie recién registrada (en la confirmación o en el descanso), la flecha vuelve a **esa** serie con sus valores (peso, reps y reserva) y un aviso, «Corrigiendo la serie 2: «Registrar serie» la sustituye», en la barra y junto al botón (HU-25); registrar la sustituye en su sitio y el ejercicio sigue con las mismas series. Ya corrigiendo, o en un paso sin peso ni reps (un sostén, un paso de «hecho»), la flecha va al paso anterior, como siempre. La X dice «Salir», con la palabra a la vista, y al salir con algo guardado sale «Guardado. Sigue cuando quieras» (2,6 s); mirar y salir no deja sesión ni dice nada. La primera sesión guiada (sin ninguna sesión guardada) lleva una línea bajo la barra, «Tu sesión se guarda sola · la flecha vuelve un paso», que se va con el primer registro y no vuelve (`rp_prefs.pistaGuiado`); no hay tutorial de tarjetas. En un sostén de un lado el derecho arranca solo al acabar el izquierdo. La reserva se pregunta sin jerga, «¿Cuántas más podías hacer? 0 = ninguna más», con los cuatro botones a la derecha, debajo si no caben al lado. La nota fija se escribe en una hoja con su campo («Guardar nota», «Borrar la nota», «Cancelar»), no en un `prompt()`.
 
 **La propuesta sigue el objetivo** (Ajustes, «Ganar músculo» o «Salud y mantenimiento»). Con el rango lleno, en masa se sale de él a la primera, estirando o subiendo como siempre; en salud hacen falta **dos sesiones seguidas con el rango lleno al mismo peso**, y la primera se mantiene y se dice como un logro: «Rango completo con 2 kg × 12: mantenerlo es un logro, repítelo» (sin carga o a 0 kg, «con 12 repeticiones», sin hablar de peso). No promete lo que viene después. Lo que no es el rango lleno —primera vez, molestia, series de menos, una rep más dentro del rango— es igual en los dos objetivos, salvo lo que cambia la reserva anotada (abajo). Todos los umbrales que cambian con el objetivo (sesiones para salir del rango, freno por reserva, días de parón, qué cuenta el radar de estancamiento) viven en un solo bloque, `REGLAS`, y `reglaObjetivo()` los lee en cada llamada: cambiar el objetivo en Ajustes cambia la propuesta en el acto. Sin objetivo guardado (datos de v35) es masa. El tope+2 y el 10 % de HU-07 no dependen del objetivo.
 
@@ -319,7 +325,7 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **Terminar desde el guiado, y un solo final** (HU-65). El contador de arriba («4/14») es un botón: abre «Lo que queda», con los pendientes (tocar uno lleva a su primera serie) y «Terminar y guardar». Terminar cuesta dos toques desde cualquier paso, también en el descanso o en un sostén. El guiado, «Lo que queda» y la hoja «Finalizar rutina» del detalle acaban en la misma pantalla de fin (`doneScreen`), con el anillo, tres cifras y los récords; su «Volver al inicio» va fijo abajo y lleva a Inicio de verdad: vuelve en la pila hasta Inicio, para que el atrás del teléfono no reabra la rutina ni el guiado. La tercera cifra son los kg movidos («—» si hoy no hubo carga) o, en una rutina sin nada con carga, los minutos; nunca «sin carga». «Descartar sin guardar» va en rojo y pregunta en la misma hoja con botones que dicen lo que pasa: «Descartar sesión» o «Conservar». Por debajo del 60 % de los ejercicios principales, la hoja avisa: «Para que cuente en tu semana, registra al menos N ejercicios más».
 
-**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de «Registrar serie», junto a «Saltar ejercicio», para no alejar la acción a 320 px; solo sale si hay por qué cambiarlo. La hoja da el original, lo que la rutina ya declara y, después, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), los ya hechos delante, cada uno con «Última vez 45 kg × 10» o «Nuevo para ti». No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Después se elige **Solo hoy** (el primario: es una máquina ocupada) o **Siempre en esta rutina**.
+**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de lo que se anota en la serie, junto a «Saltar ejercicio»; solo sale si hay por qué cambiarlo. La hoja da el original, lo que la rutina ya declara y, después, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), los ya hechos delante, cada uno con «Última vez 45 kg × 10» o «Nuevo para ti». No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Después se elige **Solo hoy** (el primario: es una máquina ocupada) o **Siempre en esta rutina**.
 
 Lo ya registrado no se mueve: las series del original se quedan en el original, la hoja lo dice antes de elegir, y el guiado sigue en la serie 1 del nuevo. La flecha vuelve a esas series solo para corregirlas. «Solo hoy» vive en la sesión y caduca con ella o al cambiar de día. «Siempre» con el ejercicio ya terminado vale desde la próxima vez: hoy no se pide otra vez. Todo o nada: si no cabe en el teléfono, no cambia nada y se avisa.
 
@@ -356,6 +362,8 @@ Siete secciones con título, de lo que cambia el entrenamiento a lo que casi nun
 El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
 
 **Rutinas que usas** (HU-21) lleva un interruptor por grupo: Postura, Cuello y rostro, Gimnasio y Casa. Apagar uno lo quita de Inicio y de las hojas de elegir rutina, y el texto dice que no se borra nada. El último encendido no se apaga: avisa y se queda.
+
+**Ejercicios que no haces** (HU-18), en «Tu entrenamiento», es la lista de lo excluido, cada uno con «Volver a incluir». Vacía, dice cómo se excluye. En un teléfono con entrenos de Gimnasio y sin lista todavía, ofrece una vez quitar también de las demás rutinas los que las de Gimnasio no llevan: «Quitarlos» o «Dejarlos», y no vuelve a preguntar. El texto no da motivos: la app es pública.
 
 **Los recordatorios solo prometen lo que hacen.** Sin servidor, el aviso solo llega con la app abierta, y la sección lo dice siempre. Al activarlos y dar permiso queda puesta la hora en que más se entrena (19:00 sin historial); las que ya había se respetan. El interruptor enseña lo guardado **y** el permiso (`remPermitido`): sin permiso sale apagado.
 
@@ -424,7 +432,7 @@ otro aviso —el recordatorio— abre Inicio.
 - **Contraste mínimo 4,5:1** para texto normal y 3:1 para texto grande, verificado **elemento a elemento** en las cinco pantallas y los dos temas. La verificación se repite en cada cambio visual y ninguno puede empeorarla.
 - **Áreas táctiles de 44 px.** Los controles pequeños conservan su tamaño visual y amplían la zona
   pulsable con un pseudo-elemento. Cubre **20 familias de control**: hasta v32 cubría cinco, y la
-  mitad de los botones se quedaba fuera —los `+`/`−` del guiado medían 42 px, los interruptores 28
+  mitad de los botones se quedaba fuera —los `+`/`−` del guiado medían 42 px (48 desde HU-25), los interruptores 28
   y el de confirmar una serie 30—. Solo se amplían controles **hoja**: el pseudo-elemento se pinta
   por encima y se tragaría el clic de un hijo pulsable.
   **Lo que va junto a algo destructivo no puede pisarse con ello.** El pseudo-elemento crece hacia
@@ -497,7 +505,7 @@ otro aviso —el recordatorio— abre Inicio.
       el espaciado de la del stepper— y escribe la consulta en `<style id="cifraReserva">`, en
       em del stepper y con 1 px de holgura; un `ResizeObserver` la vuelve a medir si la cifra de
       referencia cambia de ancho (otra letra u otro tamaño). Antes de medir rige una reserva
-      holgada, 5,6 em. Los botones **no encogen nunca** (42 px), y la cifra ocupa todo el hueco
+      holgada, 5,6 em. Los botones **no encogen nunca** (48 px desde HU-25), y la cifra ocupa todo el hueco
       entre ellos. **La forma de la fila la deciden solo el ancho del stepper y su letra, nunca
       la cifra**: ni la de cada momento ni la de su orden. Si dependiera de la cifra, al pasar
       de 97.5 a 100 con + (o de 9 a 10 reps) la fila se apilaría entre un toque y el siguiente, y
@@ -604,6 +612,92 @@ salud, brazo en masa) y resumen mensual (sin desglose por músculo todavía), to
 
 Descartado tras la comparación: calculadora de discos (no usan barra), mapa de recuperación de
 Fitbod (aporta poco con PPL 3×), insignias y logros.
+
+### Cerrado en v41
+
+**No volver a proponer** (HU-18). Clave nueva, `rp_excluidos` (`{exId: {date, motivo}}`, motivo
+`gusto`, `molestia`, `material` o `perfil`), que viaja en la copia.
+  - **Una sola lista.** «No proponer» del asistente guardaba ids en `rp_prefs.evitar`; dos listas con
+    el mismo nombre confundirían. `noHaces()` lee las dos como una, y nadie más las mira. Lo que haya
+    en `evitar` no se copia ni se borra solo (una preferencia guardada no se toca sin que lo pidan);
+    «Volver a incluir» lo quita de los dos sitios. Lo nuevo se escribe solo en `rp_excluidos`.
+  - **Se aplica al leer** (`routineBuckets`): ni `rp_swaps`, ni `rp_extras`, ni las dosis, ni los
+    registros cambian, y por eso se deshace entero. El hueco lo ocupa el original o la primera
+    alternativa declarada en `swaps` que no esté excluida, ni vetada en Gimnasio, **ni sea la de otro
+    hueco, hoy o en el programa**; dos excluidos con la misma alternativa no la comparten: la toma el
+    primero. Sin ninguna, va a `ocu`: ni en la lista, ni en los minutos, ni en el total guardado, que
+    es lo que permite que la sesión siga llegando al 60 %. La vuelta al original de un cambio
+    repetido pasa por la misma regla: no resucita un excluido.
+  - **Lo hecho no se pierde.** Con series o visto de hoy, el excluido sigue en la lista, hecho, y se
+    guarda en el suyo al finalizar; si ya estaba completo hoy, no se pide sustituto. Un día pasado
+    conserva la lista que tuvo (se compara la fecha), así que ni la sesión de ayer sin cerrar ni las
+    semanas ya contadas cambian: `cuentaBase` sigue contando lo hecho aunque el ejercicio quede
+    oculto.
+  - **La sesión de hoy se pone al día hueco por hueco** (`conLista`), todo o nada: el que entra hereda
+    el sitio (también el de «Dejar para después») y el paso guardado pasa al que toque. Excluir el
+    último pendiente no cierra la sesión: vuelve a la rutina, que es donde se finaliza.
+  - **Nunca una rutina vacía.** El último ejercicio principal de una rutina no se puede excluir, y la
+    hoja dice por qué. Si una copia la trae vacía, la rutina abre los ocultos y «Empezar» avisa.
+  - **Cuesta equivocarse.** El botón está al final de «Cómo se hace», lejos de «Registrar serie»;
+    abre una hoja con lo que pasa en cada rutina que lo lleva, y el aviso trae «Deshacer».
+  - **Dictar un excluido lo registra**, porque lo hecho, hecho está, sin devolverlo a la rutina ni
+    agregarlo a otra; la confirmación lo dice.
+  - La oferta de los ejercicios que las rutinas de Gimnasio ya no llevan (`VETO_GYM`) nunca se aplica
+    sola: aceptarla o rechazarla crea la lista, y con la lista creada no vuelve a salir.
+  - **Lo que encontró la revisión.** El sustituto ya empezado desaparecía al dar por hecho el excluido;
+    y lo hecho de un excluido podía salir en el hueco de otro que también lo declara.
+  - Un sustituto con molestias repetidas entra igual, y el guiado ofrece cambiarlo con un botón: la
+    lista de molestias nunca cambia la rutina sola (HU-20).
+  - Deuda: «Volver a incluir» borra desde cuándo estuvo excluido, así que una semana cerrada en dos
+    medias sesiones mientras lo estaba puede dejar de contar. Y con el original cambiado para siempre
+    y vuelto a agregar, «Deshacer» puede dejarlo como hecho. Un excluido que se dicta y luego se vuelve a
+    incluir guarda y cuenta su serie, pero no sale en la rutina de ese día ni en la hoja de fin.
+  - Pruebas: `tests/pruebas_excluidos.js`.
+
+**«Registrar serie» siempre en el mismo sitio, y − + más cómodos** (HU-25). A 320×568 el botón
+empezaba entre 570 y 700 px, fuera de la pantalla, y bajaba con cada serie anotada.
+- **Una barra al final de la página, no un botón flotante.** `#guided` ocupa al menos todo el alto y
+  `.gpie` es su último hijo, `sticky` y opaca. Como está en el flujo, no hay que reservarle hueco y no
+  queda nada debajo que no se pueda subir. La historia pedía `sticky` en el propio botón; va en la
+  barra porque un botón solo deja ver el texto que pasa por sus lados. El margen negativo de `#guided`
+  quita el hueco de la barra de navegación, que en el guiado no está: al final del desplazamiento
+  subía el botón 92 px.
+- **La misma barra en las cuatro pantallas del guiado.** El pulgar no cambia de sitio entre
+  registrar, saltar el descanso y empezar un sostén. Con la cuenta de un sostén en marcha no hay nada
+  que tocar y la barra se va. El aviso de pendientes sigue con sus dos botones en la página.
+- **«Corrigiendo la serie» sube a la barra**: con el botón siempre a la vista se podía tocar sin haber
+  visto que sustituye en vez de añadir.
+- **El toque doble** ya no puede confiar en que la pantalla siguiente tenga el botón en otro sitio.
+  `barraT` dice hasta cuándo no oye el botón fijo, y solo él: la flecha o «Salir» responden igual que
+  antes. 700 ms desde que se toca (también al entrar desde «Continuar» y al cerrar una hoja, que
+  tienen su botón en el mismo punto) y 530 desde que lo pinta el fin de una cuenta: quien iba a
+  «Saltar descanso» justo cuando se acaba no apunta una serie. Cada toque que no cuenta alarga la
+  espera 530 ms, y vale también para los botones del aviso de pendientes y del resumen. Con 500 fijos,
+  la revisión apuntó series sin hacer con un doble a 550 ms, con un triple y tocando dos veces al
+  acabarse el descanso, y cerró el resumen con el doble en la última serie. Al entrar en el guiado no
+  oye nada en 700 ms (el doble en «Continuar» anotaba «Molestia»), y tras «Volver al inicio» tampoco
+  las pestañas en 600. Deuda: el doble lento en «Saltar ejercicio»
+  (de antes) y un triple en «Continuar» aún pueden anotarla.
+- **El aviso de Deshacer** no baja nunca hasta el botón fijo, ni sin hueco (`colocaLibre`), y el aviso
+  sin botón va encima de la barra (`sobreBarra`). El precio: la barra quita 64 px donde buscar hueco, y hay
+  más alturas del desplazamiento en las que el aviso tapa parte de un control mientras dura. Con DejaVu
+  Sans a 375×667, de cada 100: con tres series, menos de 1 antes y 1,5 ahora; con seis, ninguna antes
+  y 9 ahora (a 320×568, 10). Deshacer sigue libre siempre, y desplazar destapa lo tapado (ver «lo que
+  queda abierto, el aviso sin hueco», v36).
+- **Teclado abierto.** Donde encoge la página, el campo del peso sube por encima de la barra
+  (`scroll-margin-bottom`, y un `scrollIntoView` al cambiar el alto); donde no, la barra queda detrás
+  del teclado. El mismo margen evita que un control con el foco quede tapado.
+- **− y + de 48 px, sin que la fila crezca**: los 6 px salen del relleno del stepper, así que la cifra
+  pasa encima de los botones en los mismos anchos que antes.
+- **Mantener pulsado** repite a los 400 ms y cada 120, por `adjW` y `adjR`: solo salen pesos que
+  existen. Para al soltar, al salir el dedo, al desplazar, al esconderse la app y si el botón deja de
+  verse. Con el dedo el navegador captura el puntero y `pointerleave` no llegaría: se suelta al
+  empezar. El click que manda al levantar no cuenta si hubo repetición; el del teclado y el de un
+  lector de pantalla (`detail` 0) cuentan siempre. «Series» no repite: cada toque rehace el paso.
+- Sin datos nuevos: las series se guardan igual. Pruebas en `tests/pruebas_pantallas.js`.
+
+Publicar v41: `VERSION` pasa a «v41 · lo que no haces y el botón fijo» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
+archivos que guarda no cambian.
 
 ### Cerrado en v40
 
@@ -795,7 +889,7 @@ ejercicios que esa persona ya puede hacer no se le pide al modelo: lo comprueba 
   consulta (`IA_CONSULTA`). Cada rechazo lleva su motivo en palabras, para enseñarlo.
 - **«No proponer»** ya no sale en Ajustes: el dictado no lo usa y la fila prometía algo que no
   hacía. Vuelve, con el filtro de las molestias repetidas, en la historia que proponga cambios
-  (`docs/ia-claude.md`). Lo que alguien guardó en `rp_prefs.evitar` se queda: las demás preferencias
+  (`docs/ia-claude.md`); desde HU-18 es la lista «Ejercicios que no haces». Lo que alguien guardó en `rp_prefs.evitar` se queda: las demás preferencias
   reescriben `rp_prefs` entero y lo conservan, y entra en la copia de seguridad. Nunca se envía.
 - **Decisión de producto:** los rangos son de lo posible, no de lo sensato: cazan un «900 kilos» mal
   oído, no juzgan a nadie. 0 kg vale, como a mano («sin peso»). La reserva se guarda como en el
@@ -2647,7 +2741,7 @@ Y una segunda auditoría de las rutinas de gimnasio, esta vez del programa y no 
   femoral sentado, que trabaja el isquio con la cadera flexionada y no repite al acostado), y la
   semana quedaba en 11 series de tirón vertical contra 4 de horizontal (el remo sentado sube a 5
   y entra el pullover en polea). En empuje, el cruce de poleas sale de opcionales al bloque fijo
-  como bajo-alto: cubre la porción clavicular sin el banco inclinado, que le molesta el manguito.
+  como bajo-alto: cubre la porción clavicular sin el banco inclinado.
 
 ### Cerrado en v26
 
