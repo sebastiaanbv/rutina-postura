@@ -1121,6 +1121,226 @@
       boton(app,"Acepto").click();expect(app.w.iaDisponible()).toBe(true);expect(app.leer("ia_ajustes").consentimiento.v).toBe(app.ev("IA_CONSENT"));});
   });
 
+  /* ---- HU-06d: revision de la semana ----
+     Con los datos del dueño: press_banca_db sube (4 series en Empuje);
+     fondos_paralelas y elevaciones_laterales estan estancados, y
+     press_hombro_db tiene una molestia. */
+  const GT="gym_tiron",GP="gym_pierna",HS="hack_squat",CB="curl_barra",FP="fondos_paralelas";
+  const cajaRev=app=>app.$("#iaRevCaja"),filasRev=app=>app.$$("#iaRevCaja .iaprop"),suelta=app=>app.ev("iaR.t=-Infinity"),
+    accion=(app,i,txt)=>Array.from(filasRev(app)[i].querySelectorAll("button")).find(b=>b.textContent.trim().indexOf(txt)===0);
+  const prop=(k,id,de,a,motivo)=>({rutina:k,ejercicio_id:id,series_actuales:de,series_nuevas:a,motivo:motivo==null?"Tu marca sube y va por debajo de su meta.":motivo});
+  const rev=(l,resumen)=>resp({resumen:resumen||"La semana va cerca de tu meta.",propuestas:l});
+  const verRev=async(app,D)=>{await app.arrancar(D);tab(app,"progress");};
+  async function revisa(app,D,l,resumen){if(D)await verRev(app,D);const f=falsa(app,rev(l,resumen));boton(app,"Revisar mis series","#iaRevCaja").click();
+    await app.hasta(()=>app.ev("iaR.fase")!=="pensando",3000,"la revisión");suelta(app);return f;}
+  /* todo el almacen, tambien lo del asistente */
+  const entero=()=>{const o={};Object.keys(localStorage).forEach(k=>{o[k]=localStorage.getItem(k);});return o;};
+  /* solo lo registrado en los ultimos n dias (el de hoy es el 0) */
+  const recorta=(D,n)=>{Object.keys(D.rp_logs).forEach(id=>{D.rp_logs[id]=D.rp_logs[id].filter(r=>r.date>=F.fecha(n-1));});return D;};
+  const unaSerie=n=>({date:F.fecha(n),k:K,sets:[{w:20,reps:10}]});
+
+  escenario("Asistente · revisión de la semana (HU-06d)",F.dueno,()=>{
+    test("sale en Progreso con dos semanas de registros; sin clave, permiso, tope, red o registros no hay nada",async app=>{
+      const hay=async(D,si)=>{await verRev(app,D);expect(!!boton(app,"Revisar mis series","#iaRevCaja")).toBe(si);if(!si)expect(cajaRev(app).innerHTML).toBe("");};
+      await hay(F.dueno(),false);
+      await hay(conIA(F.dueno,{consentimiento:{v:1,fecha:"2026-01-01"}}),false);
+      await hay(conIA(F.dueno,{tope_usd:0}),false);
+      await hay(conIA({}),false);
+      /* 13 dias desde el primero no son dos semanas; 14, si */
+      await hay(conIA(()=>({rp_logs:{[PB]:[unaSerie(12),unaSerie(0)]}})),false);
+      await hay(conIA(()=>({rp_logs:{[PB]:[unaSerie(13),unaSerie(0)]}})),true);
+      /* ni una sola sesion hace mucho: hacen falta series en dos semanas de las cuatro ultimas */
+      await hay(conIA(()=>({rp_logs:{[PB]:[unaSerie(60),unaSerie(0)]}})),false);
+      await hay(conIA(F.dueno),true);
+      sinRed(app,true);try{expect(cajaRev(app).innerHTML).toBe("");}finally{sinRed(app,false);}
+      expect(!!boton(app,"Revisar mis series","#iaRevCaja")).toBe(true);});
+
+    test("una vez por semana: pedida, no se vuelve a ofrecer hasta la semana siguiente, y se conserva al cerrar la app",async app=>{
+      const f=await revisa(app,conIA(F.dueno),[prop(K,PB,4,5)]);
+      expect(f.llamadas).toHaveLength(1);expect(filasRev(app)).toHaveLength(1);expect(!!boton(app,"Revisar","#iaRevCaja")).toBe(false);
+      await app.recargar();tab(app,"progress");expect(filasRev(app)).toHaveLength(1);expect(app.texto("#iaRevCaja")).toContain("La semana va cerca de tu meta.");
+      app.w.iaRevisar();expect(app.ev("iaR.fase")).toBe("boton");
+      /* pasa la semana */
+      const a=app.leer("ia_ajustes");a.revision.semana=app.w.wkKey(new app.w.Date(F.fecha(7)+"T12:00:00"));localStorage.setItem("ia_ajustes",JSON.stringify(a));
+      tab(app,"progress");expect(filasRev(app)).toHaveLength(0);expect(!!boton(app,"Revisar mis series","#iaRevCaja")).toBe(true);
+      /* sin propuestas, se dice y al volver a abrir ya no ocupa sitio */
+      await revisa(app,null,[]);expect(app.texto("#iaRevCaja")).toContain("Tus series se quedan como están. La próxima revisión, desde el lunes.");
+      await app.recargar();tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");});
+
+    test("envía el resumen que hace la app y nada más: ni peso corporal, ni medidas, ni notas, ni fechas",async app=>{
+      const D=conIA(F.dueno);D.rp_notes[PB]="nota-secreta";D.rp_bw=[{date:F.fecha(1),kg:77.7}];D.rp_medidas=[{date:F.fecha(1),cintura:83.3,brazo:36.6}];
+      const f=await revisa(app,D,[]),b=f.llamadas[0].b,t=b.messages[0].content[0].text,l=t.split("\n"),fila=(k,id)=>(l.find(x=>x.indexOf(k+" | "+id+" | ")===0)||"").split(" | ");
+      expect(b.messages[0].content).toHaveLength(1);expect(b.max_tokens).toBe(12000);expect(b.output_config.effort).toBe("medium");
+      expect(b.system).toEqual([{type:"text",text:app.ev("IA_SIS_REV")}]);
+      expect(l[0]).toBe("Objetivo: ganar músculo.");
+      const una=x=>app.w.fmtC(Math.round(x*10)/10),m7=app.w.muscleSets(app.w.dOffset(6),app.w.today()),m28=app.w.muscleSets(app.w.dOffset(27),app.w.today());
+      expect(l).toContain(["Pecho",una(m7.pecho||0),una(m28.pecho/4),app.ev("MUSCGOAL.pecho")].join(" | "));
+      expect(fila(K,PB).slice(3)).toEqual(["Pecho 1, Tríceps 0,5, Hombro frontal 0,5","4","1","4","sube","no","no","2"]);
+      expect(fila(K,FP)[8]).toBe("sí");expect(fila(K,PH)[9]).toBe("sí");
+      /* ni calentamiento ni postura: no cuentan series por musculo */
+      expect(t).not.toContain("caminadora");expect(t).not.toContain("postura_movilidad |");
+      const todo=JSON.stringify([b.system,b.messages]);
+      ["nota-secreta","77.7","77,7","83.3","83,3","36.6","36,6"].forEach(x=>expect(todo).not.toContain(x));
+      expect(todo).not.toMatch(/\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/);expect(t).not.toMatch(/\bkg\b/);
+      const it=b.output_config.format.schema.properties.propuestas.items.properties;
+      expect(it.rutina.enum.slice().sort()).toEqual([K,GP,GT].sort());expect(it.ejercicio_id.enum).toContain(PB);
+      expect(JSON.stringify(b.output_config.format.schema)).not.toMatch(/minimum|maximum|minLength|maxLength|maxItems|nullable/);});
+
+    test("con menos de cuatro semanas de registros, la media es de las que hay",async app=>{
+      const corta=D=>recorta(D,14);
+      await verRev(app,conIA(()=>corta(F.dueno())));const n=app.w.iaRevDias(app.leer("rp_logs"));
+      /* el dueño entrena tres dias por semana: el primero de los 14 puede no serlo */
+      if(n){const m=app.w.muscleSets(app.w.dOffset(n-1),app.w.today());expect(n).toBe(14);
+        expect(app.w.iaRevDatos().media("pecho")).toBeCloseTo(m.pecho/2,5);}
+      app.sembrar(conIA(()=>({rp_logs:{[PB]:[unaSerie(20),unaSerie(0)]}})));
+      expect(app.w.iaRevDias(app.leer("rp_logs"))).toBe(21);expect(app.w.iaRevDatos().media("pecho")).toBeCloseTo(2/3,5);
+      app.sembrar(conIA(F.dueno));expect(app.w.iaRevDias(app.leer("rp_logs"))).toBe(28);});
+
+    test("cada propuesta se comprueba: ±1 desde las series de verdad, de 1 a 6, y nunca sube con molestia ni estancado",async app=>{
+      const D=conIA(F.dueno);D.rp_excluidos={[HS]:{date:F.fecha(3),motivo:"gusto"}};D.rp_doses={[GT]:{[CB]:{sets:6}},[GP]:{curl_femoral:{sets:1},extension_cuadriceps:{sets:8}}};
+      const pasa=async p=>{await revisa(app,Object.assign({},D),[p],"Resumen de la semana.");const n=filasRev(app).length;
+        /* lo descartado se lleva el resumen, que podria hablar de ello */
+        expect(app.texto("#iaRevCaja").indexOf("Resumen de la semana.")>=0).toBe(n===1);return n===1;};
+      expect(await pasa(prop(K,PB,4,5))).toBe(true);
+      expect(await pasa(prop(K,PB,4,3,"Con menos recuperas mejor."))).toBe(true);
+      /* el modelo leyo mal las series */
+      expect(await pasa(prop(K,PB,3,4))).toBe(false);
+      expect(await pasa(prop(K,PB,4,6))).toBe(false);expect(await pasa(prop(K,PB,4,4))).toBe(false);expect(await pasa(prop(K,PB,4,4.5))).toBe(false);expect(await pasa(prop(K,PB,"4","5"))).toBe(false);
+      /* molestia y estancado: solo bajar */
+      expect(await pasa(prop(K,PH,3,4))).toBe(false);expect(await pasa(prop(K,PH,3,2))).toBe(true);
+      expect(await pasa(prop(K,FP,3,4))).toBe(false);expect(await pasa(prop(K,FP,3,2))).toBe(true);
+      /* de 1 a 6, o hasta las que ya hacia */
+      expect(await pasa(prop(GT,CB,6,7))).toBe(false);expect(await pasa(prop(GP,"curl_femoral",1,0))).toBe(false);
+      expect(await pasa(prop(GP,"extension_cuadriceps",8,9))).toBe(false);expect(await pasa(prop(GP,"extension_cuadriceps",8,7))).toBe(true);
+      /* de otra rutina, excluido, calentamiento, desconocido o de una rutina que no es suya */
+      expect(await pasa(prop(GP,PB,4,5))).toBe(false);expect(await pasa(prop(GP,HS,4,5))).toBe(false);expect(await pasa(prop(K,"caminadora",1,2))).toBe(false);
+      expect(await pasa(prop(K,"inventado_x",3,4))).toBe(false);expect(await pasa(prop("salud_fuerza_a","sentadilla_silla",2,3))).toBe(false);expect(await pasa(null)).toBe(false);
+      /* el motivo: sin pesos, sin cifras que no se le dieron y sin otros ejercicios */
+      expect(await pasa(prop(K,PB,4,5,"Sube a 40 kg."))).toBe(false);expect(await pasa(prop(K,PB,4,5,"Llevas 77 series de pecho."))).toBe(false);
+      expect(await pasa(prop(K,PB,4,5,"Mejor que las flexiones en la pared."))).toBe(false);expect(await pasa(prop(K,PB,4,5,""))).toBe(false);
+      expect(await pasa(prop(K,PB,4,5,"Tu meta de pecho son 14 series y con 5 aquí te acercas."))).toBe(true);});
+
+    test("como mucho 4 propuestas, sin repetir, y no más de 2 series por músculo y semana aunque otra baje",async app=>{
+      const D=()=>conIA(F.dueno);
+      /* pecho: 1 + 1 llega a 2; la tercera se descarta aunque la de fondos baje una */
+      await revisa(app,D(),[prop(K,FP,3,2),prop(K,PB,4,5),prop(K,"aperturas_db",4,5),prop(K,PB,4,5),prop(GT,"pec_deck",3,2),prop(GT,"jalon_pecho",4,5)]);
+      expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([FP,PB,"aperturas_db","pec_deck"].map(id=>app.ev("EX")[id].name));
+      app.ev("EX.zz_prueba={name:'Prueba',type:'reps',sets:3,reps:10,rest:60,load:true}");
+      try{const d=app.w.iaRevDatos(),f=(id,m)=>{app.ev("MUSC")[id]=m;return {k:K,id:id,sets:3,veces:1,n:4,est:false,dolor:false};};
+        const DD=Object.assign({},d,{filas:[f("aperturas_db",{pecho:1}),f("cruce_poleas",{pecho:1}),f("pec_deck",{pecho:1}),f(CB,{biceps:1})]}),
+          v=l=>app.w.iaValidaRev({resumen:"",propuestas:l},DD,"").p.map(x=>x.id),P=id=>prop(K,id,3,4,"Va por debajo de su meta.");
+        expect(v([P("aperturas_db"),P("cruce_poleas"),P("pec_deck"),P(CB)])).toEqual(["aperturas_db","cruce_poleas",CB]);
+        /* una rutina que toca dos veces por semana suma el doble */
+        DD.filas.forEach(x=>{x.veces=2;});expect(v([P("aperturas_db"),P("cruce_poleas"),P(CB)])).toEqual(["aperturas_db",CB]);
+      }finally{app.ev("delete EX.zz_prueba");}});
+
+    test("un músculo que ya pasa de 1,25 veces su meta no sube; bajar sí",async app=>{
+      const D=conIA(F.dueno),muchas=n=>({date:F.fecha(n),k:K,sets:Array.from({length:18},(_,i)=>({w:20,reps:8+i%3}))});
+      D.rp_logs.aperturas_db=[24,17,10,3].map(muchas);
+      await revisa(app,D,[prop(K,PB,4,5),prop(K,"aperturas_db",4,3,"Va muy por encima de su meta.")]);
+      expect(app.w.iaRevDatos().media("pecho")>1.25*14).toBe(true);
+      expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX.aperturas_db.name")]);});
+
+    test("dice la duración antes y después, y «Aplicar» cambia solo esa serie con setDose; «Volver a las sugeridas» la deshace",async app=>{
+      await revisa(app,conIA(F.dueno),[prop(K,PB,4,5),prop(GT,CB,3,2,"Con una serie menos recuperas mejor.")]);
+      const de=app.w.estMinutes(K),antes=app.foto(),t=app.texto("#iaRevCaja .iaprop");
+      app.w.setDose(K,PB,{sets:5});const a=app.w.estMinutes(K);app.w.setDose(K,PB,{sets:null});expect(app.foto()).toEqual(antes);
+      expect(a).toBeGreaterThan(de);
+      expect(t).toContain("Empuje: de 4 a 5 series");expect(t).toContain(`La rutina pasa de unos ${de} min a ${a} min.`);
+      expect(filasRev(app)[1].textContent).toContain("Tirón: de 3 a 2 series");
+      accion(app,0,"Aplicar").click();
+      expect(app.leer("rp_doses")).toEqual({[K]:Object.assign({[PB]:{sets:5}},F.dueno().rp_doses[K])});expect(app.w.dose(K,PB).sets).toBe(5);
+      const f=app.foto();delete f.rp_doses;delete antes.rp_doses;expect(f).toEqual(antes);
+      expect(filasRev(app)[0].textContent).toContain("Hecho: ahora 5 series en Empuje");
+      /* el segundo toque de uno doble cae en «Volver a las sugeridas»: no deshace */
+      accion(app,0,"Volver a las sugeridas · 4").click();expect(app.w.dose(K,PB).sets).toBe(5);
+      suelta(app);accion(app,0,"Volver a las sugeridas · 4").click();
+      expect(app.w.dose(K,PB).sets).toBe(4);expect(app.leer("rp_doses")).toEqual(F.dueno().rp_doses);
+      expect(!!accion(app,0,"Aplicar")).toBe(true);
+      /* y es el mismo boton del guiado: tambien desde alli */
+      suelta(app);accion(app,0,"Aplicar").click();app.w.openRoutine(K);app.w.startRoutine();
+      app.ev(`stepi=steps.findIndex(x=>x.id==="${PB}");renderStep()`);app.w.gResetSets();expect(app.w.dose(K,PB).sets).toBe(4);
+      app.w.exitToHome();tab(app,"progress");expect(filasRev(app)).toHaveLength(1);});
+
+    test("«Ahora no» no escribe nada, y la que se deja no vuelve hasta abrir otra vez la app",async app=>{
+      await revisa(app,conIA(F.dueno),[prop(K,PB,4,5),prop(GT,CB,3,2,"Con una serie menos recuperas mejor.")]);
+      const antes=entero();accion(app,0,"Ahora no").click();
+      expect(entero()).toEqual(antes);expect(filasRev(app)).toHaveLength(1);expect(app.texto("#iaRevCaja")).toContain(app.ev("EX")[CB].name);
+      /* el segundo toque de uno doble cae en la siguiente: no la descarta */
+      accion(app,0,"Ahora no").click();expect(filasRev(app)).toHaveLength(1);
+      suelta(app);accion(app,0,"Ahora no").click();expect(entero()).toEqual(antes);
+      expect(app.texto("#iaRevCaja")).toContain("Tus series se quedan como están.");
+      tab(app,"home");tab(app,"progress");expect(filasRev(app)).toHaveLength(0);
+      await app.recargar();tab(app,"progress");expect(filasRev(app)).toHaveLength(2);});
+
+    test("se vuelve a comprobar al pintarla y al aplicarla: con otras series, una molestia nueva o el ejercicio fuera, ya no vale",async app=>{
+      const l=[prop(K,PB,4,5)],D=()=>conIA(F.dueno);
+      await revisa(app,D(),l);app.w.setDose(K,PB,{sets:3});accion(app,0,"Aplicar").click();
+      expect(app.w.dose(K,PB).sets).toBe(3);expect(filasRev(app)).toHaveLength(0);
+      await revisa(app,D(),l);localStorage.setItem("rp_pain",JSON.stringify({[PB]:[F.fecha(0)]}));accion(app,0,"Aplicar").click();
+      expect(app.leer("rp_doses")).toEqual(F.dueno().rp_doses);expect(filasRev(app)).toHaveLength(0);
+      await revisa(app,D(),l);localStorage.setItem("rp_excluidos",JSON.stringify({[PB]:{date:F.fecha(0),motivo:"gusto"}}));tab(app,"progress");
+      app.w.renderProgress();expect(filasRev(app)).toHaveLength(0);
+      /* con otro objetivo, la revision de este ya no es la suya */
+      await revisa(app,D(),l);const p=app.leer("rp_prefs");p.goal="salud";localStorage.setItem("rp_prefs",JSON.stringify(p));app.w.renderProgress();
+      expect(cajaRev(app).innerHTML).toBe("");});
+
+    test("si duele algo de lo que se propone, la línea de consulta va primero",async app=>{
+      await revisa(app,conIA(F.dueno),[prop(K,PH,3,2,"Lo anotaste como molesto: con menos series descansa.")]);
+      expect(app.$("#iaRevCaja .chartcard").firstElementChild.textContent.trim()).toBe(app.ev("IA_CONSULTA"));expect(filasRev(app)).toHaveLength(1);
+      await revisa(app,conIA(F.dueno),[prop(K,PB,4,5)]);expect(app.texto("#iaRevCaja")).not.toContain(app.ev("IA_CONSULTA"));});
+
+    test("con objetivo salud viene apagada; encendida, solo suma donde un grupo grande no llega a su mínimo, y sin jerga",async app=>{
+      const D=()=>{const d=conIA(F.madre);return d;},A="salud_fuerza_a",SS="sentadilla_silla";
+      await verRev(app,D());expect(cajaRev(app).innerHTML).toBe("");
+      tab(app,"settings");expect(app.texto("#iaEstado")).not.toContain("Revisión de la semana");
+      expect(app.$("#iaRevTog").getAttribute("aria-checked")).toBe("false");app.$("#iaRevTog").click();
+      expect(app.$("#iaRevTog").getAttribute("aria-checked")).toBe("true");expect(app.leer("ia_ajustes").revision_salud).toBe(true);expect(app.texto("#iaEstado")).toContain("Revisión de la semana");
+      tab(app,"progress");const d=app.w.iaRevDatos();
+      /* cuadriceps, por debajo de su minimo de 6; el hombro no es un grupo grande */
+      expect(d.media("cuadriceps")<6&&d.meta.cuadriceps===6).toBe(true);
+      const f=await revisa(app,null,[prop(A,SS,2,3,"Así tus piernas llegan a lo recomendado."),prop(A,"press_hombro_db",2,3,"Así llegas a lo recomendado."),
+        prop("salud_fuerza_b","peso_muerto_rumano_db",2,1,"Con menos basta."),prop("salud_fuerza_b","remo_banda",2,3,"Más volumen para la espalda.")]);
+      expect(f.llamadas[0].b.messages[0].content[0].text).toContain("Objetivo: salud y mantenimiento.");
+      expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX")[SS].name]);
+      tab(app,"settings");app.$("#iaRevTog").click();tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");
+      /* el dueño no tiene interruptor: la suya esta siempre */
+      await app.arrancar(conIA(F.dueno));tab(app,"settings");expect(!!app.$("#iaRevTog")).toBe(false);
+      /* y sin permiso, la madre tampoco */
+      await app.arrancar(F.madre());tab(app,"settings");expect(!!app.$("#iaRevTog")).toBe(false);});
+
+    test("lo que devuelve el modelo se pinta escapado, también tras guardarlo; un registro raro no rompe Progreso",async app=>{
+      const malo='<img src=x onerror="window.__xss=1"> una más';
+      await revisa(app,conIA(F.dueno),[prop(K,PB,4,5,malo)],"<b>x</b> va bien");
+      expect(filasRev(app)).toHaveLength(1);expect(app.$$("#iaRevCaja img").length).toBe(0);expect(app.texto("#iaRevCaja")).toContain("<img src=x");expect(app.texto("#iaRevCaja .qwhy")).toContain("<b>x</b> va bien");
+      const sem=app.leer("ia_ajustes").revision.semana;
+      for(const r of [7,"x",[],{semana:sem,obj:"masa",p:7},{semana:sem,obj:"masa",resumen:{},p:[null,7,{k:K},{k:"no",id:PB,de:4,a:5},{k:K,id:PB,de:4,a:5,motivo:{}}]}]){
+        const a=app.leer("ia_ajustes");a.revision=r;localStorage.setItem("ia_ajustes",JSON.stringify(a));app.w.renderProgress();expect(app.$$("#progBody .grouptitle").length>3).toBe(true);}
+      expect(app.w.__xss).toBe(undefined);expect(app.w.__errores).toHaveLength(0);});
+
+    test("cancelar, un error y salir de Progreso: nada cambia, se dice qué pasó y se puede repetir",async app=>{
+      await verRev(app,conIA(F.dueno));let suelto;const f=falsa(app,()=>new Promise(r=>{suelto=r;})),rv=()=>boton(app,"Revisar mis series","#iaRevCaja");
+      const antes=app.foto();rv().click();await app.hasta(()=>f.llamadas.length===1,3000,"la petición");
+      expect(app.texto("#iaRevCaja [role=status]")).toBe("Pensando…");
+      /* el segundo toque de uno doble no la cancela */
+      boton(app,"Cancelar","#iaRevCaja").click();expect(app.ev("iaR.fase")).toBe("pensando");
+      suelta(app);boton(app,"Cancelar","#iaRevCaja").click();suelto(rev([prop(K,PB,4,5)]));await app.espera(50);
+      expect(filasRev(app)).toHaveLength(0);expect(app.leer("ia_ajustes").revision).toBe(undefined);expect(!!rv()).toBe(true);
+      f.resp=A=>new A.InternalServerError();suelta(app);rv().click();await app.hasta(()=>app.ev("iaR.fase")==="boton",3000,"el error");
+      expect(app.texto("#iaRevCaja [role=alert]")).toBe(app.ev("IA_MSG.servicio"));
+      f.resp=resp({resumen:"x"});suelta(app);rv().click();await app.hasta(()=>f.llamadas.length===3&&app.ev("iaR.fase")==="boton",3000,"la respuesta rota");
+      expect(app.texto("#iaRevCaja [role=alert]")).toBe(app.ev("IA_MSG.esquema"));
+      /* con la petición en camino se puede mirar otra cosa: al volver, está */
+      f.resp=()=>new Promise(r=>{suelto=r;});suelta(app);rv().click();await app.hasta(()=>f.llamadas.length===4,3000,"la petición");tab(app,"home");
+      suelto(rev([prop(K,PB,4,5)]));await app.hasta(()=>app.ev("iaR.fase")==="boton",3000,"la respuesta");tab(app,"progress");
+      expect(filasRev(app)).toHaveLength(1);expect(app.foto()).toEqual(antes);});
+
+    test("la copia de seguridad no lleva la revisión, y «Borrar todos mis datos» se la lleva",async app=>{
+      await revisa(app,conIA(F.dueno),[prop(K,PB,4,5,"motivo-de-prueba")]);
+      expect((await exportar(app)).texto).not.toContain("motivo-de-prueba");
+      app.w.confirm=()=>true;app.w.wipe();expect(localStorage.getItem("ia_ajustes")).toBe(null);tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");});
+  });
+
   escenario("Asistente · la app sin asistente funciona igual (HU-06a)",F.dueno,()=>{
     test("recorrer las pantallas y entrenar no crea claves ia_ ni pide el SDK",async app=>{
       ["home","history","progress","settings","home"].forEach(v=>tab(app,v));

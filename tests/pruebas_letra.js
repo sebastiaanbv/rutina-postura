@@ -145,7 +145,24 @@
       await responde();expect(app.texto("#iaBody .caveatbox")).toContain("no procesó");await mira("Hoja de dictar, con un aviso","#iaov .ovcard");
       await responde();expect(app.$$("#iaBody .iafila").length).toBe(series.length);await mira("Hoja de dictar, revisando","#iaov .ovcard");
       app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
+      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await revision(app,mira);
     }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
+
+  /* HU-06d: la tarjeta de Progreso con el boton, pensando, con dos propuestas y
+     con una ya aplicada, si los datos dan para dos semanas de registros */
+  async function revision(app,mira){
+    if(app.w.goalPref()==="salud"){tab(app,"settings");expect(!!app.$("#iaRevTog")).toBe(true);app.w.iaRevCambia();}
+    if(!app.w.iaRevDias(app.w.loadLogs()))return;
+    tab(app,"progress");expect(!!app.$("#iaRevCaja button")).toBe(true);await mira("Progreso, con la revisión");
+    app.ev("iaR.fase='pensando';iaRevPinta()");await mira("Progreso, revisando");app.ev("iaR.fase='boton'");
+    const salud=app.w.goalPref()==="salud",D=app.w.iaRevDatos(),p=D.filas.map(f=>({k:f.k,id:f.id,de:f.sets,a:f.sets+(salud?1:-1),
+      motivo:"Este músculo ya pasa de su meta de la semana y la marca lleva varias sesiones igual: con una serie menos recuperas mejor y no pierdes lo ganado."})).filter(x=>app.w.iaRevVale(x,D))
+      .sort((a,b)=>app.ev("EX")[b.id].name.length-app.ev("EX")[a.id].name.length).slice(0,2);
+    expect(p.length).toBe(2);
+    app.w.iaGuardaAjustes({revision:{semana:app.w.wkKey(new app.w.Date()),obj:app.w.goalPref(),resumen:"El pecho va cerca de su meta, pero la espalda y las piernas se quedaron cortas esta semana.",p:p}});
+    app.w.iaRevPinta();expect(app.$$("#iaRevCaja .iaprop").length).toBe(2);await mira("Progreso, con las propuestas");
+    app.ev("iaR.t=-Infinity");app.w.iaRevAplica(0);expect(app.texto("#iaRevCaja")).toContain("Hecho: ahora");await mira("Progreso, con una propuesta aplicada");
+    app.ev("iaRevNuevo()");}
 
   /* HU-06c: la pantalla de fin con el aviso mas largo y con un comentario al
      limite, con la linea de consulta. Se pinta el estado, sin pedir nada */

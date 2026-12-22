@@ -447,6 +447,10 @@ mes con lo gastado.
   todo lo de la sesión y pequeño: «Volver al inicio» sigue siendo el botón principal. El comentario
   se pinta en ese mismo sitio, sin hoja: la nota azul con su rótulo y como mucho tres puntos con su icono
   (trofeo, alerta, bombilla). La línea fija de consulta, si toca, va antes que la nota.
+- **Revisión de la semana (HU-06d).** Una tarjeta en Progreso, detrás del índice de fuerza (en salud, antes de
+  las series por músculo), solo la semana que toca. Cada propuesta es una fila: el ejercicio, la
+  rutina con las series de antes y de después, el motivo, la duración calculada por la app y dos botones
+  del mismo tamaño, «Aplicar» y «Ahora no». Aplicada, dice «Hecho» y deja «Volver a las sugeridas».
 
 
 ---
@@ -675,6 +679,19 @@ existe, y salir de la pantalla cancela lo que estuviera en camino.
   - **No se guarda.** Ni el comentario ni la respuesta: al salir desaparece, y la copia no cambia.
   - **El permiso se vuelve a pedir** (`IA_CONSENT` 2) porque se envía más que con el dictado. Ajustes dice que
     cambió y lista qué envía cada función por separado.
+
+**Revisión semanal de series por músculo** (HU-06d). Una vez por semana, con dos semanas de registros, el
+asistente propone en Progreso sumar o quitar una serie, cuatro propuestas como mucho.
+  - **La app hace las cuentas y también las comprueba.** El modelo recibe el resumen ya hecho y cada propuesta
+    pasa las reglas al llegar, al pintarse y al aplicarse: si entre medias cambiaron las series o se anotó una
+    molestia, desaparece. Un motivo con un peso o una cifra que no se le dio descarta la propuesta.
+  - **El tope de dos series por músculo cuenta solo lo que sube.** Cada una se aplica por separado, y la que
+    baja puede quedarse sin aplicar. Una rutina que toca dos veces por semana cuenta doble.
+  - **Se guarda la revisión, no las negativas.** Vive en `ia_ajustes`, fuera de la copia, para no perderla al
+    cerrar la app ni pagar otra. «Ahora no» no escribe nada, y por eso puede volver a salir hasta el domingo.
+  - **Con objetivo salud viene apagada.** Se enciende en Ajustes y solo suma, y solo donde un grupo grande no
+    llega a su mínimo.
+  - **`estMinutes` admite otras series y otro día**, para decir cómo quedaría sin tocar nada.
 
 ### En curso: v43 · movimiento
 
