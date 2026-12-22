@@ -63,6 +63,14 @@
       expect(app.leer("rp_corrupto_rp_logs")).toBe("de la copia");expect(app.leer("rp_corrupto_rp_logs_2")).toBe(roto);
       expect(app.leer("rp_session_huerfana").map(x=>x.startedAt)).toEqual([9,1]);
       expect(Object.keys(app.leer("rp_logs")).length).toBeGreaterThan(5);});
+    test("restaurar aparta antes lo que aquí estaba dañado y nadie había leído, y si no cabe lo dice",async app=>{
+      await app.arrancar(F.dueno);const copia=await exportar(app),R={rp_notes:'{"remo_db":"asiento 4',rp_holds:"[roto",rp_session_huerfana:'[{"v":1,'};
+      await app.arrancar(F.dueno);Object.keys(R).forEach(k=>localStorage.setItem(k,R[k]));
+      await restaurar(app,copia);Object.keys(R).forEach(k=>expect([k,app.leer("rp_corrupto_"+k)]).toEqual([k,R[k]]));
+      expect(app.w.loadHist().length).toBeGreaterThan(5);
+      await app.arrancar(F.dueno);localStorage.setItem("rp_notes",R.rp_notes);sinSitio(app,["rp_corrupto_rp_notes"]);sinAviso(app);
+      const p=restaurar(app,copia);await app.hasta(()=>/Copia restaurada/.test(aviso(app)),5000,"el aviso de restaurar");
+      const dicho=aviso(app);await p;expect(dicho).toContain("No cupo lo que estaba apartado");});
     test("sin sitio para apartarlo, la app abre igual, el original sigue ahí y se pide una copia",async app=>{
       await app.arrancar(F.dueno);const roto='{"press_banca_db":[{"da';localStorage.setItem("rp_logs",roto);
       const libera=sinSitio(app,["rp_corrupto_rp_logs"]);

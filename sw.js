@@ -42,8 +42,11 @@ const busca = req => caches.open(CACHE).then(c => c.match(req)).catch(() => {}).
    vaciaba todas, tambien la que se estaba instalando, y al activarse se borraba
    la ultima que quedaba: el telefono se quedaba sin ninguna copia y sin red la
    app no abria. Solo las de esta app: en github.io el origen lo comparten todos
-   los repos del usuario */
+   los repos del usuario. Con otra version instalandose no se toca ninguna: la
+   suya aun no esta entera, y ya jubilara ella */
 function jubila(c) {
+  const r = self.registration;
+  if (r.installing || r.waiting) return;
   return Promise.all(ASSETS.map(a => c.match(a)))
     .then(l => l.every(Boolean) && c.match("figuras.js").then(f => f || caches.match("figuras.js").then(o => !o)))
     .then(si => si && caches.keys().then(ks =>

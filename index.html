@@ -2993,8 +2993,8 @@ function jlee(k,d){let t=null;try{t=localStorage.getItem(k);}catch(e){}
    ya, que lo lleva igual (exportData) */
 const APARTE="rp_corrupto_";let apartado=false;
 /* donde apartar el texto v de la clave k sin pisar otro anterior; "" si ya esta */
-function huecoAparte(k,v,en){const lee=n=>en?en[n]:localStorage.getItem(n);
-  for(let i=1;;i++){const n=APARTE+k+(i>1?"_"+i:""),t=lee(n);if(t==null)return n;if(t===v)return "";}}
+function huecoAparte(k,v){
+  for(let i=1;;i++){const n=APARTE+k+(i>1?"_"+i:""),t=localStorage.getItem(n);if(t==null)return n;if(t===v)return "";}}
 function aparta(k,t){try{
   if(!t||t==="{}"||t==="[]"||k.indexOf("rp_")||k.indexOf("rp_ui_")===0||k.indexOf(APARTE)===0)return;
   const n=huecoAparte(k,JSON.stringify(t));if(!n)return;const cabe=jset(n,t);if(apartado)return;apartado=true;
@@ -3014,6 +3014,7 @@ const FORMAS={rp_history:"lista",rp_plan:"lista",rp_bw:"lista",rp_medidas:"lista
   rp_logs:"obj",rp_custom:"obj",rp_extras:"obj",rp_swaps:"obj",rp_doses:"obj",rp_checks:"obj",rp_logged:"obj",
   rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",rp_hoy:"obj",rp_excluidos:"obj",rp_deload:"obj",rp_reset:"obj",rp_holds:"obj",rp_session_huerfana:"lista",
   rp_theme:"texto",rp_lastexport:"texto",rp_schema:"num"};
+const legible=(k,t)=>{try{return formaOK(k,JSON.parse(t));}catch(e){return false;}};
 function formaOK(k,v){const f=FORMAS[k];if(!f||v==null)return true;
   if(f==="lista")return Array.isArray(v);
   if(f==="obj")return typeof v==="object"&&!Array.isArray(v);
@@ -5452,7 +5453,6 @@ function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.index
   const data={_app:"rutina-postura",_v:VERSION,_date:new Date().toISOString(),store:{}};
   /* HU-60: una clave que no se puede leer hacia que al restaurar se rechazara la
      copia entera. Va como apartada, que importar si entiende */
-  const legible=(k,v)=>{try{return formaOK(k,JSON.parse(v));}catch(e){return false;}};
   keys.forEach(k=>{const v=localStorage.getItem(k);if(v==null)return;
     if(legible(k,v))data.store[k]=v;else{const t=JSON.stringify(v),n=huecoAparte(k,t);if(n)data.store[n]=t;}});
   const l=loadFotos();if(!l.length){entregaCopia(data);return;}
@@ -5600,6 +5600,8 @@ function copiaConserva(){copia=copiaFotos=null;closePlan();toast("No se restaur�
    al final, y si no cabe no impide la restauracion: se dice */
 function vuelveAparte(foto){let cabe=true;const pon=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){cabe=false;}};
   Object.keys(foto).filter(k=>k.indexOf(APARTE)===0).forEach(k=>{const n=huecoAparte(k.slice(APARTE.length).replace(/_\d+$/,""),foto[k]);if(n)pon(n,foto[k]);});
+  /* y lo danado que aun no habia leido nadie, que se iba sin apartar */
+  Object.keys(foto).filter(k=>foto[k]&&k.indexOf(APARTE)&&!esDePantalla(k)&&!legible(k,foto[k])).forEach(k=>{const t=JSON.stringify(foto[k]),n=huecoAparte(k,t);if(n)pon(n,t);});
   let h=[];try{h=JSON.parse(foto.rp_session_huerfana||"[]");}catch(e){}
   if(Array.isArray(h)&&h.length){const ya=jget("rp_session_huerfana",[]),faltan=h.filter(s=>!ya.some(y=>JSON.stringify(y)===JSON.stringify(s)));
     if(faltan.length)pon("rp_session_huerfana",JSON.stringify(ya.concat(faltan)));}
@@ -8220,7 +8222,7 @@ async function hayRed(){const c=new AbortController(),t=setTimeout(()=>c.abort()
   catch(e){return false;}finally{clearTimeout(t);}}
 async function forceUpdate(b){const antes=b&&b.innerHTML;if(b&&b.textContent!=null)b.textContent="Actualizando…";
   if(!await hayRed()){if(b)b.innerHTML=antes;toast("Sin conexión: la app sigue como estaba. Inténtalo cuando tengas red.",7000);return;}
-  try{if("serviceWorker" in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().then(()=>instalada(r)).catch(()=>{})));}}catch(e){}setTimeout(()=>location.reload(),300);}
+  try{if("serviceWorker" in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().then(()=>instalada(r));}}catch(e){}setTimeout(()=>location.reload(),300);}
 /* ---------- NAV / PWA ---------- */
 /* ===== boton atras del dispositivo: navegar dentro de la app ===== */
 function pushHist(st){try{history.pushState(st,"");}catch(e){}}
