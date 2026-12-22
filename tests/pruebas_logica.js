@@ -509,6 +509,25 @@
       expect(app.w.isPR("rotacion_externa_db",3,12)).toBe(false);
       app.sembrar({rp_logs:{rotacion_externa_db:guardada(),press_hombro_db:guardada()}});
       expect(app.w.prFeed(30).map(p=>p.id)).toEqual(["press_hombro_db"]);});
+    /* HU-94: prFeed ya no compara cada serie con todas las anteriores, solo con las que nadie
+       iguala. Aqui la cuenta larga, de comparar con todas, sobre historiales con mezcla de kg y reps */
+    test("prFeed da los mismos récords que comparar cada serie con todas las anteriores",app=>{
+      let z=7;const w=app.w,az=k=>{z=(z*1103515245+12345)%2147483648;return z%k;},ids=["press_banca_db","press_hombro_db","sentadilla_goblet","flexiones"].filter(id=>w.eval("!!EX['"+id+"']&&!warmIds()['"+id+"']"));
+      let hay=0;expect(ids.length>1).toBe(true);
+      for(let c=0;c<40;c++){const id=ids[az(ids.length)],l=[];for(let n=3+az(20);n>0;n--)l.push({date:w.dOffset(n*2),t:0,sets:[0,0,0].slice(0,1+az(3)).map(()=>({w:az(6)?az(10)*2.5:0,reps:1+az(15)}))});
+        const con=w.eval("EX['"+id+"'].load===true"),prev=[],debe=[];
+        l.forEach((r,ri)=>r.sets.forEach(s=>{const e=w.cargaEf(id,s.w,r.date);
+          if(ri&&!prev.some(p=>(!con||p.w>=s.w||p.e>=e)&&p.reps>=s.reps))debe.push(r.date+" "+(con&&s.w>0?(m=>m?"+"+(s.reps-m)+" "+(s.reps-m===1?"rep":"reps")+" a "+w.fmtC(s.w)+" kg":w.fmtSet(s,id))(Math.max(0,...prev.filter(p=>p.w===s.w).map(p=>p.reps))):w.fmtSet({reps:s.reps},id)));
+          prev.push({w:s.w,e:e,reps:s.reps});}));
+        const da=w.prFeed(200,{[id]:l}).map(p=>p.date+" "+p.txt);hay+=debe.length;expect(da.sort()).toEqual(debe.sort());}
+      expect(hay>40).toBe(true);});
+    test("el índice del historial no se puede cambiar, y al guardar otra sesión se rehace",app=>{
+      const w=app.w,mas=()=>app.ev("jset('rp_history',[{iso:new Date().toISOString(),key:'gym_tiron',name:'x',dur:1}].concat(jget('rp_history',[])))"),hoy=()=>(w.histIndex()[w.today()]||[]).length;
+      mas();const n=hoy();expect(n>0).toBe(true);expect(w.histIndex()===w.histIndex()).toBe(true);
+      let falla=false;try{w.histIndex()[w.today()].push({});}catch(e){falla=true;}expect([falla,hoy()]).toEqual([true,n]);
+      mas();expect(hoy()).toBe(n+1);
+      /* rotaCtx le suma la sesión abierta: a su copia, no a la de todos */
+      app.ev("jset('rp_session',{key:'gym_tiron',date:today(),steps:1,stepi:0,exDone:3,exBase:10});rotaCtx();rotaCtx()");expect(hoy()).toBe(n+1);});
     test("isPR y prFeed coinciden serie a serie con los mismos datos",app=>{const t=Date.now();
       const casos={
         press_banca_db:{hist:[reg(10,"gym_empuje",[[30,8],[30,8]]),reg(3,"gym_empuje",[[32.5,6],[30,9]])],

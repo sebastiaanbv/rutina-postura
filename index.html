@@ -6396,11 +6396,11 @@ function rutinasDelPlan(){return [].concat(...loadPlan().map(v=>esNext(v)?rotaKe
    60 %). La sesion abierta de hoy cuenta como hecha; la de otro dia sin cerrar,
    solo si cumple, que es lo que pasara al empezar otra y guardarse. hoy: otra
    fecha, para ver como estara ese dia si hasta entonces no se entrena */
-function rotaCtx(hoy){hoy=hoy||today();const idx=histIndex(),juntas=mediasJuntas(),ult={},
+function rotaCtx(hoy){hoy=hoy||today();const idx=Object.assign({},histIndex()),juntas=mediasJuntas(),ult={},
     cumple=(x,t,k=enRota(x))=>Object.keys(ROTA).forEach(g=>{if(rotaKeys(g).indexOf(k)>=0&&!(ult[g]&&ult[g].t>=t))ult[g]={k:k,t:t};});
   loadHist().forEach(x=>{if(!aMedias(x)||juntas[x.key+"|"+x.date])cumple(x.key,histStamp(x));});
   const s=loadSess(),st=s&&ROUTINES[s.key]&&sessStats(s.key,s.date);
-  if(st&&st.exDone){(idx[s.date]=idx[s.date]||[]).unshift({key:s.key,abierta:true});
+  if(st&&st.exDone){idx[s.date]=[{key:s.key,abierta:true}].concat(idx[s.date]||[]);
     if(s.date===hoy)cumple(s.key,Infinity);
     else if(!aMedias(Object.assign(st,cuentaBase(s.key,st.ids,s.date))))cumple(s.key,s.startedAt);}
   return {hoy:hoy,idx:idx,ult:ult};}
@@ -7638,10 +7638,15 @@ function mayus(t){return t.charAt(0).toUpperCase()+t.slice(1);}
 function diaLargo(k){const d=dlocal(k),y=d.getFullYear();
   return DAYS[d.getDay()]+" "+d.getDate()+" de "+MONTHS[d.getMonth()]+(y===new Date().getFullYear()?"":" de "+y);}
 let calY=null,calM=null,calSel=null;
-function histIndex(){const h=loadHist(),idx={};h.forEach(x=>{let k=null;
+/* HU-94: una pantalla lo pide hasta diez veces. loadHist da la misma lista mientras no
+   se guarde otra, asi que el indice se recuerda con ella. Va congelado: quien quiera
+   anadirle algo, sobre una copia */
+const indices=new WeakMap();
+function histIndex(){const h=loadHist();if(indices.has(h))return indices.get(h);const idx={};h.forEach(x=>{let k=null;
   if(x.date&&x.date.indexOf("/")>0){const p=x.date.split("/");k=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
   else if(x.iso){k=ds(new Date(x.iso));}
-  if(k){(idx[k]=idx[k]||[]).push(x);}});return idx;}
+  if(k){(idx[k]=idx[k]||[]).push(x);}});
+  Object.keys(idx).forEach(k=>Object.freeze(idx[k]));indices.set(h,Object.freeze(idx));return idx;}
 function routColor(key){const r=ROUTINES[key];if(!r)return "g";return r.cls==="n"?"n":r.cls==="p"?"p":"g";}
 function calShift(d){calM+=d;if(calM<0){calM=11;calY--;}if(calM>11){calM=0;calY++;}renderHistory();}
 /* HU-69: el detalle del dia sale debajo del mes y en un telefono pequeno no se
@@ -10337,18 +10342,24 @@ function muscleSets(fromDate,toDate,LOGS){const logs=LOGS||loadLogs(),warm=warmI
    leer el historial por cada serie (HU-68) */
 function prFeed(days,LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds(),out=[],from=dOffset(days);
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||warm[id])return;
-    const recs=logs[id].slice().sort((a,b)=>a.date<b.date?-1:1),min=repRange(id)[0];const prev=[];let e1Max=0;
+    const recs=logs[id].slice().sort((a,b)=>a.date<b.date?-1:1),min=repRange(id)[0];
+    /* HU-94: comparar cada serie con todas las anteriores era la mitad de lo que tardaba
+       Inicio con dos años de datos. Basta con las que ninguna otra iguala en kg, carga y
+       reps a la vez (la): lo que gane a una de las quitadas lo gana tambien la que la quito */
+    let la=[],e1Max=0;const conKg=new Map();
     recs.forEach((r,ri)=>{(r.sets||[]).forEach(s=>{
       const loaded=e.load===true,c=cargaEf(id,s.w,r.date),e1=e1rm(c,s.reps||0);
-      const dom=prev.some(p=>loaded?((p.w>=s.w||p.e>=c)&&p.reps>=s.reps):(p.reps>=s.reps));
+      const dom=la.some(p=>loaded?((p.w>=s.w||p.e>=c)&&p.reps>=s.reps):(p.reps>=s.reps));
       if(!dom&&ri>0&&r.date>=from){
-        const bestSame=prev.filter(p=>p.w===s.w).reduce((a,p)=>Math.max(a,p.reps),0);
+        const bestSame=conKg.get(s.w)||0;
         /* a 0 kg, las reps sin mas: «+1 reps a 0 kg» no se entiende */
         const mas=s.reps-bestSame,txt=loaded&&s.w>0?(bestSame?("+"+mas+" "+plural(mas,"rep","reps")+" a "+fmtC(s.w)+" kg"):fmtSet(s,id))
           :fmtSet({reps:s.reps},id);
         const lvl=s.reps>=min&&(c>0?e1>e1Max*1.005:!e1Max)?2:1;
         out.push({id:id,name:e.name,date:r.date,txt:txt,lvl:lvl});}
-      prev.push({w:s.w||0,reps:s.reps||0,e:c});e1Max=Math.max(e1Max,e1);});});});
+      const n={w:s.w||0,reps:s.reps||0,e:c},gana=(a,b)=>a.w>=b.w&&a.e>=b.e&&a.reps>=b.reps;
+      if(!la.some(p=>gana(p,n))){la=la.filter(p=>!gana(n,p));la.push(n);}
+      conKg.set(n.w,Math.max(conKg.get(n.w)||0,n.reps));e1Max=Math.max(e1Max,e1);});});});
   return out.sort((a,b)=>a.date<b.date?1:-1);}
 /* los que cuenta Progreso, en la lista y en el resumen del mes (Q-13): contar
    tambien «una repeticion mas con ese peso» daba decenas al mes */
