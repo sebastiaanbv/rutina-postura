@@ -2560,7 +2560,7 @@ function posturaSemana(){const desde=wkKey(new Date()),dias={};
   histRows().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0&&r.date>=desde)dias[r.date]=1;});
   return Object.keys(dias).length;}
 function weekGoal(){const p=loadPlan();
-  const n=p.filter(v=>v&&GYMKEYS.indexOf(v)>=0).length;
+  const n=p.filter(esFuerza).length;
   return n||3;}
 /* La meta de cada semana se congela en rp_weekgoal mientras la semana esta
    viva. Antes todas las semanas se median con el plan de HOY: pasar de 3 a 4
@@ -3099,8 +3099,10 @@ function dejaVacia(no){const n=(k,x)=>{const b=routineBuckets(k,SIEMPRE,x);retur
   return Object.keys(ROUTINES).filter(k=>!n(k,no)&&n(k))[0]||null;}
 /* las series por semana que se van con los ocultos ids de k: las de cada uno por
    lo que cuentan para cada musculo (MUSC) y por los dias que k esta en la semana
-   (fuera de ella, uno). El mas tocado delante; "" si no cuentan para ninguno */
-function seriesQueSeVan(k,ids,fin){const m={},dias=Math.max(1,loadPlan().filter(v=>v===k).length);
+   (fuera de ella, uno; los de «Siguiente de…» se reparten entre las de su
+   grupo). El mas tocado delante; "" si no cuentan para ninguno */
+function seriesQueSeVan(k,ids,fin){const m={},p=loadPlan(),
+    dias=Math.max(1,p.filter(v=>v===k).length+Math.round(p.map(v=>rotaKeys(esNext(v))).filter(ks=>ks.indexOf(k)>=0).reduce((a,ks)=>a+1/ks.length,0)));
   ids.forEach(id=>{const f=MUSC[id]||{};Object.keys(f).forEach(z=>{m[z]=(m[z]||0)+f[z]*dose(k,id).sets*dias;});});
   const l=Object.keys(m).sort((a,b)=>m[b]-m[a]),n=z=>zonaLabel(z)+": −"+fmtC(m[z]);
   return l.length?n(l[0])+" "+(m[l[0]]===1?"serie":"series")+"/semana"+(fin||"")+(l.length>1?" (también "+l.slice(1).map(n).join(", ")+")":""):"";}
@@ -4169,10 +4171,52 @@ function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();}});}
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]);}
-function planShort(v){if(v==="rest")return "Descanso";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\s+/i,"");}return "+";}
-function renderWeek(){const p=loadPlan();let h=`<div class="wkhead"><div class="t">Tu semana</div></div><div class="week">`;
-  for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v])cls.push("d-"+routColor(v));
-    const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):"plus";
+/* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----
+   "next:gym" o "next:casa" en rp_plan: ese dia toca la que sigue, en el orden de
+   su grupo, a la ultima que se hizo. Un dia perdido se aplaza, no se salta.
+   Solo resolveNext lo traduce. Lo que mira un dia pide planDe (ya resuelto); lo
+   que cuenta dias de fuerza, esFuerza; y que rutinas hay en la semana,
+   rutinasDelPlan. Un "next:" que no se conoce es como una clave que no existe */
+const ROTA={gym:"Gimnasio",casa:"Casa"};
+const esNext=v=>Object.keys(ROTA).find(g=>v==="next:"+g);
+function rotaKeys(g){const x=GROUPS.find(x=>grupoDe(x)===ROTA[g]);return x?x.keys:[];}
+function esFuerza(v){return GYMKEYS.indexOf(v)>=0||!!esNext(v);}
+function rutinasDelPlan(){return [].concat(...loadPlan().map(v=>esNext(v)?rotaKeys(esNext(v)):v||[]));}
+/* lo del historial que hace falta, leido una vez: lo hecho cada dia y la ultima
+   de cada grupo que cuenta en la semana (aMedias y mediasJuntas, la regla del
+   60 %). La sesion abierta de hoy cuenta como hecha; la de otro dia sin cerrar,
+   solo si cumple, que es lo que pasara al empezar otra y guardarse */
+function rotaCtx(){const hoy=today(),idx=histIndex(),juntas=mediasJuntas(),ult={},
+    cumple=(k,t)=>Object.keys(ROTA).forEach(g=>{if(rotaKeys(g).indexOf(k)>=0&&!(ult[g]&&ult[g].t>=t))ult[g]={k:k,t:t};});
+  loadHist().forEach(x=>{if(!aMedias(x)||juntas[x.key+"|"+x.date])cumple(x.key,histStamp(x));});
+  const s=loadSess(),st=s&&ROUTINES[s.key]&&sessStats(s.key,s.date);
+  if(st&&st.exDone){(idx[s.date]=idx[s.date]||[]).unshift({key:s.key,abierta:true});
+    if(s.date===hoy)cumple(s.key,Infinity);
+    else if(!aMedias(Object.assign(st,cuentaBase(s.key,st.ids,s.date))))cumple(s.key,s.startedAt);}
+  return {hoy:hoy,idx:idx,ult:ult};}
+/* la rutina de «Siguiente de…» del grupo g en la fecha f (hoy si no se da), o
+   null en un dia pasado sin entrenar. Un dia ya entrenado es lo que se hizo, y
+   hoy no propone la siguiente. De hoy en adelante se encadena como si se
+   siguiera el plan, dias fijos incluidos */
+function resolveNext(g,f,c){c=c||rotaCtx();f=f||c.hoy;
+  const ks=rotaKeys(g),sig=k=>ks[(ks.indexOf(k)+1)%ks.length],p=loadPlan(),
+    hechas=t=>(c.idx[t]||[]).filter(x=>ROUTINES[x.key]&&(GYMKEYS.indexOf(x.key)>=0||t<c.hoy)),
+    l=hechas(f),h=l.find(x=>x.abierta)||l.find(x=>ks.indexOf(x.key)>=0)||l.find(x=>esFuerza(x.key))||l[0];
+  if(h)return h.key;
+  if(f<c.hoy)return null;
+  let k=(c.ult[g]||{}).k;const d=dlocal(c.hoy);
+  if(hechas(c.hoy).length)d.setDate(d.getDate()+1);
+  for(;ds(d)<f;d.setDate(d.getDate()+1)){const v=p[(d.getDay()+6)%7];
+    if(esNext(v)===g)k=sig(k);else if(ks.indexOf(v)>=0)k=v;}
+  return sig(k);}
+/* lo que dice el plan para la fecha f, con «Siguiente de…» ya resuelto (y tal
+   cual si es un dia pasado sin entrenar); planDias, para varias fechas */
+function planDe(f,c){const v=loadPlan()[(dlocal(f).getDay()+6)%7],g=esNext(v);return g&&resolveNext(g,f,c)||v;}
+function planDias(fs){const c=loadPlan().some(esNext)?rotaCtx():null;return fs.map(f=>planDe(f,c));}
+function planShort(v){if(v==="rest")return "Descanso";if(esNext(v))return "Siguiente";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\s+/i,"");}return "+";}
+function renderWeek(){const p=planDias([0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)));let h=`<div class="wkhead"><div class="t">Tu semana</div></div><div class="week">`;
+  for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v]||esNext(v))cls.push("d-"+routColor(v));
+    const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):esNext(v)?"refresh":"plus";
     h+=`<div class="${cls.join(' ')}" onclick="openPlan(${d})" role="button" tabindex="0" aria-label="Editar ${DOWLONG[d]}"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}
   h+=`</div>`;
   /* DISENO 9: un estado vacio explica que hacer. Sin plan, el riel eran siete
@@ -4190,11 +4234,15 @@ function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent=
   pintaPlan();abreHoja("planov");}
 /* al pasar a todas, el foco va a la primera opcion: el enlace ya no esta */
 function focoHoja(){const o=document.querySelector("#planBody .planopt");if(o)o.focus({preventScroll:true});}
-function pintaPlan(todas){
-  let h=`<div class="hint">Para cambiar solo hoy, usa «Otra rutina hoy».</div>
-    <div class="planopt" onclick="setPlan('rest')" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Descanso</div>`;
-  (todas?GROUPS:gruposVisibles()).forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan");}));
-  h+=`<div class="planopt" onclick="setPlan(null)" role="button" tabindex="0"><div class="em none">${ic("close")}</div>Sin asignar</div>`;
+/* HU-27: la fila de lo que hay puesto sale marcada: en el riel, «Empuje» puede
+   ser fijo o el de «Siguiente de Gimnasio» */
+function pintaPlan(todas){const l=todas?GROUPS:gruposVisibles(),sel=loadPlan()[planDay]||null,
+    rotan=Object.keys(ROTA).filter(g=>l.some(x=>grupoDe(x)===ROTA[g])),
+    fila=(v,em,icn,t)=>`<div class="planopt${v===sel?" sel":""}" onclick="setPlan(${v?`'${v}'`:v})" role="button" tabindex="0"><div class="em ${em}">${ic(icn)}</div>${t}${v===sel?`<div class="optck">${ic("check","sm")}</div>`:""}</div>`;
+  let h=`<div class="hint">Para cambiar solo hoy, usa «Otra rutina hoy».${rotan.length?" «Siguiente de…» pone la que va después de la última que hiciste: si un día no vas, no se salta.":""}</div>`
+    +rotan.map(g=>fila("next:"+g,"g","refresh","Siguiente de "+ROTA[g])).join("")+fila("rest","rest","moon","Descanso");
+  l.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan",k===sel);}));
+  h+=fila(null,"none","close","Sin asignar");
   $("planBody").innerHTML=h+(todas?"":enlaceTodas("pintaPlan(true);focoHoja()"));}
 function closePlan(){history.back();}
 function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan();renderWeek();renderTodayCard();}
@@ -4206,7 +4254,7 @@ function rutinaHoy(){const h=jget("rp_hoy",{});return h.date===today()&&ROUTINES
    lo que haya en tu semana y las de postura y cuello. Las hechas hoy no salen:
    la hoja es para hacer otra. De un grupo oculto (HU-21) solo quedan las de tu
    semana y la elegida para hoy; con todas, no se oculta ninguna */
-function rutinasParaHoy(todas){const p=loadPlan().concat(rutinaHoy()||[]),hechas=(histIndex()[today()]||[]).map(x=>x.key),
+function rutinasParaHoy(todas){const p=rutinasDelPlan().concat(rutinaHoy()||[]),hechas=(histIndex()[today()]||[]).map(x=>x.key),
     g=grupoFuerza(GRUPO_MATERIAL[loadPrefs().material]||GRUPO_MATERIAL[goalPref()==="salud"?"casa":"gimnasio"]),
     ks=[].concat.apply([],GROUPS.map(g=>g.keys)).filter(k=>hechas.indexOf(k)<0),
     fuerza=k=>GYMKEYS.indexOf(k)>=0;
@@ -4411,7 +4459,8 @@ function discardSession(){
   const all=loadChecks();const t=(finRescue&&s&&s.date)?s.date:today();
   if(all[t]&&all[t][k]){delete all[t][k];jset("rp_checks",all);}
   finRescue=null;$("finov").classList.remove("show");history.back();
-  if($("routine").classList.contains("active"))openRoutine(k,true);}
+  if($("routine").classList.contains("active"))openRoutine(k,true);
+  else if($("home").classList.contains("active"))renderHome();}   /* «Siguiente de…» contaba con ella */
 function resumeSessionCheck(){try{const s=loadSess();if(!s||s.date===today())return;
   if(!sessStats(s.key,s.date).exDone){clearSess();return;}
   openFinish(s.key);}catch(e){}}
@@ -4989,7 +5038,7 @@ function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],suave=rutinaS
   return suave;}
 /* la rutina que toca hoy, y null en un dia de descanso: la elegida solo para
    hoy, la del plan o, sin plan, la que se propone */
-function rutinaTarjeta(){const pv=rutinaHoy()||loadPlan()[todayDow()];
+function rutinaTarjeta(){const pv=rutinaHoy()||planDe(today());
   return pv==="rest"?null:ROUTINES[pv]?pv:suggestion();}
 /* el dia que pinto la tarjeta: la app se queda abierta de un dia para otro, y
    la de ayer (y lo elegido solo para ayer) ya no vale. Se mira al volver a la
@@ -5733,7 +5782,7 @@ const IA_CASA=(GROUPS.find(g=>/^Casa/.test(g.title))||{keys:[]}).keys;
    postura y cuello */
 function rutinasDelTelefono(){const s={},lim=dOffset(56),idx=histIndex(),
     todas=[].concat(...GROUPS.map(g=>g.keys)).concat(Object.keys(ROUTINES)).filter((k,i,a)=>ROUTINES[k]&&a.indexOf(k)===i);
-  loadPlan().forEach(v=>{if(v&&ROUTINES[v])s[v]=1;});
+  rutinasDelPlan().forEach(v=>{if(ROUTINES[v])s[v]=1;});
   Object.keys(idx).forEach(d=>{if(d>=lim)idx[d].forEach(x=>{if(x&&ROUTINES[x.key])s[x.key]=1;});});
   const ks=todas.filter(k=>s[k]);
   return ks.length?ks:todas.filter(k=>(IA_CASA.indexOf(k)>=0)===(goalPref()==="salud"));}
@@ -6752,7 +6801,7 @@ function prReales(days,LOGS){return prFeed(days,LOGS).filter(p=>p.lvl===2);}
 
 /* --- constancia --- */
 function adherence(){const rows=histRows(),from=dOffset(27),plan=loadPlan();
-  const planned=plan.filter(v=>GYMKEYS.indexOf(v)>=0).length*4;
+  const planned=plan.filter(esFuerza).length*4;
   const seen={};rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)>=0&&r.date>=from)seen[r.key+"|"+r.date]=1;});
   const done=Object.keys(seen).length;
   return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}
@@ -6836,14 +6885,14 @@ const MIN_SEMANA=150;
 /* la rutina de fuerza a la que llevan los vacios, con el texto de su boton:
    la que esta a medias, la de hoy (la misma que propone Inicio) o, si hoy es
    descanso, toca postura o ya se hizo, la siguiente del plan o del material */
-function rutinaParaLlenar(){const p=loadPlan(),d=todayDow(),sv=loadSess(),hechas=(histIndex()[today()]||[]).map(x=>x.key),
+function rutinaParaLlenar(){const sv=loadSess(),hechas=(histIndex()[today()]||[]).map(x=>x.key),
     vale=k=>!!ROUTINES[k]&&GYMKEYS.indexOf(k)>=0&&hechas.indexOf(k)<0;
   if(sv&&sv.date===today()&&vale(sv.key))return {k:sv.key,txt:"Continuar la de hoy"};
   const hoy=rutinaTarjeta();
   if(vale(hoy))return {k:hoy,txt:"Empezar la de hoy"};
   const m=GRUPO_MATERIAL[loadPrefs().material]||(goalPref()==="salud"?"Casa":"Gimnasio"),g=grupoFuerza(m),
     suyas=GYMKEYS.filter(k=>(ROUTINES[k]||{}).group===(g?grupoDe(g):m)),
-    k=[1,2,3,4,5,6].map(i=>p[(d+i)%7]).concat(suyas).find(vale)||suyas[0];
+    k=planDias([1,2,3,4,5,6].map(i=>dOffset(-i))).concat(suyas).find(vale)||suyas[0];
   return {k:k,txt:"Empezar "+planShort(k)};}
 function botonLlenar(cls){const r=rutinaParaLlenar();
   return '<button class="'+(cls||"minibtn")+'" onclick="openRoutine(\''+r.k+'\')">'+ic("play","xs solid")+' '+esc(r.txt)+'</button>';}

@@ -16,7 +16,8 @@
                los juegos de datos no lo traen, como un telefono de v36),
                grupos:["Postura"|"Cuello y rostro"|"Gimnasio"|"Casa"] (v39) los que
                se ven; sin el campo, todos, como en los juegos de datos
-   rp_plan     [7 x rutina|"rest"|null], lunes primero
+   rp_plan     [7 x rutina|"rest"|null], lunes primero; desde v42 tambien
+               "next:gym"|"next:casa" (los juegos de datos no lo traen)
    rp_custom   {u_xxx:{name,type,sets,reps|holdSec,rest,load,zona,eq,steps}}
    rp_extras   {rutina:[exId]}   rp_swaps {rutina:{original:alterno}}   rp_doses {rutina:{exId:{sets,reps,holdSec,rest}}}
    rp_excluidos {exId:{date,motivo:"gusto"|"molestia"|"material"|"perfil"}} (v41)

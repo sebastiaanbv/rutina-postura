@@ -253,6 +253,8 @@ Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · ya entr
 
 **Cambiar hoy no es cambiar la semana.** «Otra rutina hoy» abre una hoja con tus rutinas y la elegida ocupa la tarjeta hasta medianoche, sin tocar el plan; tras entrenar, «Hacer otra rutina» abre la misma hoja, sin las que ya se hicieron. En un día de descanso con otra elegida, la hoja empieza por «Volver a mi plan». Tocar un día del riel sí cambia el plan de todas las semanas, y su hoja lo dice: «Todos los jueves», con la línea «Para cambiar solo hoy, usa «Otra rutina hoy»».
 
+**La rotación la lleva la app** (HU-27, `resolveNext`). La hoja de un día empieza por «Siguiente de Gimnasio» y «Siguiente de Casa»: ese día toca la que sigue a la última que se hizo, así que faltar uno lo aplaza y no lo pierde. El riel enseña la que tocará en cada uno de los días que faltan, y la tarjeta ofrece la de hoy por su nombre. Un día ya entrenado dice lo que se hizo; uno que pasó sin entrenar, «Siguiente». En la hoja, lo que hay puesto sale marcado.
+
 **Lo que falta se dice en la tarjeta de hoy, con un enlace** (HU-69, `faltaHoy`). Como mucho uno, el último de los de debajo de la acción: «Elegir casa o gimnasio» si hoy no tiene nada puesto ni elegido y no hay material, porque entonces la propuesta sale a ciegas; si no, «Poner tu semana» cuando no hay ningún día puesto. Ninguno repite a otro: «Otra rutina hoy» cambia solo la de hoy y «Poner tu semana» lleva al riel. Con una rutina en curso no sale: esa manda.
 
 **Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace.
@@ -615,7 +617,24 @@ Fitbod (aporta poco con PPL 3×), insignias y logros.
 
 ### Cerrado en v42
 
-**La app lleva la rotación de tus días** (HU-27). Pendiente.
+**La app lleva la rotación de tus días** (HU-27). Un día de la semana puede decir «Siguiente de
+Gimnasio» o «Siguiente de Casa» (`"next:gym"` y `"next:casa"` en `rp_plan`): toca la que va después de
+la última que se hizo. Con días fijos, faltar el miércoles perdía Tirón hasta la semana siguiente.
+  - **Un solo sitio lo resuelve**, `resolveNext(grupo, fecha)`, con el orden de `GROUPS`. Lo que mira un
+    día pide `planDe` (el riel, la tarjeta de hoy, el botón de los vacíos de Progreso); lo que cuenta
+    días de fuerza, `esFuerza` (meta y adherencia: tres «Siguiente» son meta 3); y lo que pregunta qué
+    rutinas usas, `rutinasDelPlan` (el asistente y «Otra rutina hoy»: las tres del grupo).
+  - **Avanza lo que cuenta en la semana**, con su misma regla: el 60 % de los principales, y dos medias
+    del mismo día si juntas llegan. Una que se dejó a medias se repite. Cuenta lo último hecho y no el
+    plan, venga de un día fijo, de «Otra rutina hoy» o del calendario.
+  - **Hoy, ya entrenado, es lo que se hizo.** Al terminar Empuje el día no pasa a Tirón: Tirón es el
+    próximo día. Con una sesión en curso manda esa.
+  - **El riel proyecta los días que faltan** en orden, como si se siguiera el plan desde hoy. Uno pasado
+    dice lo que se hizo y, si no se fue, «Siguiente»: quedó sin hacer y no movió nada.
+  - **La hoja del plan marca lo que hay puesto.** En el riel, «Empuje» puede ser fijo o el que toca.
+  - **Nadie cambia de plan sin pedirlo.** Con rutinas, descanso o nada, todo da lo mismo que en v41, y
+    una versión anterior enseña `next:gym` como un día sin asignar. Un grupo que no se ve no ofrece su
+    «Siguiente», pero el que ya estaba puesto sigue.
 
 **Recordatorios solo los días de entreno** (HU-28). Pendiente.
 
@@ -2676,7 +2695,8 @@ Y una segunda auditoría de las rutinas de gimnasio, esta vez del programa y no 
   tres rutinas tienen que seguir siendo una semana completa por sí solas; cuando hay cuarto día se
   hace el siguiente de la lista. Se evaluó un día fijo de torso y se descartó: dejaba el bíceps en
   15 series semanales —techo alto para un músculo pequeño con otras tantas indirectas— y abandonaba
-  la pierna en 1×/semana. Con el rotativo todo escala ×1,33, pierna incluida.
+  la pierna en 1×/semana. Con el rotativo todo escala ×1,33, pierna incluida. Desde v42 no es solo
+  texto: la lleva la app, con «Siguiente de Gimnasio» en el plan (HU-27).
 - **Los tres curls se quedan juntos en el día de tirón.** Se evaluó mover el martillo al empuje
   para sacar al bíceps de la prefatiga, y se descartó: el efecto del orden sobre un músculo pequeño
   aislado es modesto, y no compensa perder los tres seguidos en el día que él prefiere.

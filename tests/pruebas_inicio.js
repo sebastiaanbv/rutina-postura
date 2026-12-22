@@ -247,7 +247,7 @@
       for(let d=0;d<7;d++){app.$$("#weekCard .day")[d].click();
         expect(app.texto("#planTitle")).toBe("Todos los "+dias[d]);
         expect(app.texto("#planBody")).toContain("Para cambiar solo hoy, usa «Otra rutina hoy»");
-        expect(app.$$("#planBody .planopt").length).toBe(11);
+        expect(app.$$("#planBody .planopt").length).toBe(13);   /* las 9, descanso, sin asignar y los dos «Siguiente de…» (HU-27) */
         app.w.closePlan();await cierra(app);}
       app.$$("#weekCard .day")[2].click();opcion(app,"cuello_rostro").click();await cierra(app);
       expect(app.leer("rp_plan")[2]).toBe("cuello_rostro");
