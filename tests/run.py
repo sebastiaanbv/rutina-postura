@@ -5,15 +5,18 @@ Uso, desde la raiz del repo:
     python tests/run.py                 corre todo; sale con 0 si pasa, 1 si algo falla
     python tests/run.py --filtro texto  solo las pruebas cuyo nombre contiene "texto"
     python tests/run.py --partes 4      reparte los escenarios entre 4 navegadores a la vez
+    python tests/run.py --solo-reducido solo la pasada con menos movimiento (--solo-normal, la otra)
     python tests/run.py --servir        deja el servidor arriba para abrir el arnes a mano
     python tests/run.py --navegador X   usa ese ejecutable en vez de Edge/Chrome
 
 Sin dependencias: levanta http.server en un hilo, abre tests/harness.html en
 Edge (o Chrome) sin interfaz con un perfil temporal NUEVO en cada corrida, y lee
 el resultado del DOM volcado (<script type="application/json" id="results">).
+
+Todo corre dos veces (HU-70): tal cual y con --force-prefers-reduced-motion,
+como en un telefono con «Quitar animaciones» activado.
 """
 import argparse
-
 import json
 import os
 import re
@@ -51,6 +54,11 @@ def navegadores():
 # El archivo en disco no se toca.
 MARCA = "__pruebas"
 PRELUDIO = b'<script src="tests/prelude.js"></script>'
+# Las dos pasadas. La reducida va marcada en la URL: el arnes sabe que esperar
+# (Pruebas.reducido) y correr_navegador saca de ahi la opcion del navegador, asi
+# que no se puede pedir una sin la otra.
+REDUCIDO = "reducido=1"
+PASADAS = [("normal", ""), ("con menos movimiento", REDUCIDO)]
 RETENER = "/__retener"            # ver Manejador.retener
 RETENER_MAX_S = 30                # tope real de una retencion, por si nadie la suelta
 PRESUPUESTO_VIRTUAL_MS = 900000   # tiempo virtual del navegador para todo el arnes
@@ -131,6 +139,8 @@ def correr_navegador(exe, url):
            "--user-data-dir=" + perfil,
            "--virtual-time-budget=%d" % PRESUPUESTO_VIRTUAL_MS,
            "--dump-dom", url]
+    if REDUCIDO in url:
+        cmd.insert(1, "--force-prefers-reduced-motion")
     if sys.platform.startswith("linux") and os.environ.get("CI"):
         # los contenedores de CI no traen el sandbox de Chrome; en un equipo propio no se quita
         cmd.insert(1, "--no-sandbox")
@@ -158,15 +168,18 @@ def correr_navegador(exe, url):
         return None, "resultados ilegibles: %s" % e, False
 
 
+def con_param(url, param):
+    return url + ("&" if "?" in url else "?") + param
+
+
 def correr_partes(exe, url, partes):
     """Como correr_navegador, con los escenarios repartidos entre varios
     navegadores a la vez. Si una parte no responde, no responde el conjunto."""
     if partes < 2:
         return correr_navegador(exe, url)
-    sep = "&" if "?" in url else "?"
     with ThreadPoolExecutor(partes) as grupo:
         sueltas = list(grupo.map(
-            lambda i: correr_navegador(exe, "%s%sparte=%d/%d" % (url, sep, i, partes)), range(1, partes + 1)))
+            lambda i: correr_navegador(exe, con_param(url, "parte=%d/%d" % (i, partes))), range(1, partes + 1)))
     malas = ["parte %d: %s" % (i, d) for i, (r, d, _) in enumerate(sueltas, 1) if r is None]
     if malas:
         return None, "; ".join(malas), any(agoto for r, _, agoto in sueltas if r is None)
@@ -239,13 +252,33 @@ def imprimir(res, exe, segundos):
     return not fallas and not extra and len(pruebas) > 0
 
 
+def pasada(candidatos, url, partes):
+    """Corre el arnes con el primer navegador que responda: (resultados, exe),
+    o (None, None) si ninguno devuelve nada."""
+    for exe in candidatos:
+        faltantes.clear()
+        res, detalle, agoto = correr_partes(exe, url, partes)
+        if res is not None:
+            return res, exe
+        if agoto:
+            # ese navegador ya gasto el tiempo: otro mas no cabe en el de la CI
+            print("%s: %s; no pruebo otro navegador." % (Path(exe).name, detalle))
+            break
+        print("%s: %s; pruebo con el siguiente navegador." % (Path(exe).name, detalle))
+    return None, None
+
+
 def main():
     ap = argparse.ArgumentParser(description="Pruebas automaticas de Mi Rutina")
     ap.add_argument("--filtro", default="", help="solo pruebas cuyo 'escenario › nombre' contenga este texto")
     ap.add_argument("--partes", type=int, default=1, help="navegadores a la vez entre los que repartir los escenarios")
     ap.add_argument("--navegador", default="", help="ruta a msedge.exe o chrome.exe")
     ap.add_argument("--servir", action="store_true", help="solo servir el arnes para abrirlo a mano")
-    ap.add_argument("--json", default="", help="guardar los resultados crudos en este archivo")
+    ap.add_argument("--json", default="", help="guardar los resultados crudos en este archivo (los de menos "
+                    "movimiento, en otro con .reducido antes de la extension)")
+    solo = ap.add_mutually_exclusive_group()
+    solo.add_argument("--solo-normal", action="store_true", help="solo la pasada normal")
+    solo.add_argument("--solo-reducido", action="store_true", help="solo la pasada con menos movimiento")
     a = ap.parse_args()
     # los nombres de las pruebas llevan tildes y simbolos: la consola de
     # Windows usa cp1252 por defecto y se cae con un "≤"
@@ -259,9 +292,12 @@ def main():
     url = "http://127.0.0.1:%d/tests/harness.html" % puerto
     if a.filtro:
         from urllib.parse import quote
-        url += "?filtro=" + quote(a.filtro)
+        url = con_param(url, "filtro=" + quote(a.filtro))
+    pasadas = PASADAS[1:] if a.solo_reducido else PASADAS[:1] if a.solo_normal else PASADAS
     if a.servir:
-        print("Arnes en %s  (Ctrl+C para parar)" % url)
+        # a mano, el menos movimiento lo pone el navegador (herramientas de
+        # desarrollo, Rendering) y --solo-reducido se lo dice al arnes
+        print("Arnes en %s  (Ctrl+C para parar)" % (con_param(url, REDUCIDO) if a.solo_reducido else url))
         try:
             while True:
                 time.sleep(1)
@@ -272,26 +308,30 @@ def main():
     if not candidatos:
         print("No encontre Edge ni Chrome. Pasa la ruta con --navegador.")
         return 1
-    t0 = time.time()
-    for exe in candidatos:
-        faltantes.clear()
-        res, detalle, agoto = correr_partes(exe, url, a.partes)
-        if res is None and agoto:
-            # ese navegador ya gasto el tiempo: otro mas no cabe en el de la CI
-            print("%s: %s; no pruebo otro navegador." % (Path(exe).name, detalle))
-            break
+    verdes, lineas = [], []
+    for nombre, param in pasadas:
+        print("\n######## pasada %s" % nombre, flush=True)
+        t0 = time.time()
+        res, exe = pasada(candidatos, con_param(url, param) if param else url, a.partes)
         if res is None:
-            print("%s: %s; pruebo con el siguiente navegador." % (Path(exe).name, detalle))
-            continue
-        segundos = time.time() - t0
+            # sin navegador o sin tiempo: la otra pasada acabaria igual
+            print("Ningun navegador devolvio resultados.")
+            srv.shutdown()
+            return 1
+        candidatos = [exe]
         if a.json:
-            Path(a.json).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
-        verde = imprimir(res, exe, segundos)
-        srv.shutdown()
-        return 0 if verde else 1
-    print("Ningun navegador devolvio resultados.")
+            ruta = Path(a.json)
+            if param:
+                ruta = ruta.with_name(ruta.stem + ".reducido" + ruta.suffix)
+            ruta.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+        verdes.append(imprimir(res, exe, time.time() - t0))
+        lineas.append("%s: %d pruebas, %d fallan%s" % (
+            nombre, len(res["pruebas"]), sum(p["estado"] == "falla" for p in res["pruebas"]),
+            "" if verdes[-1] else " (ROJO)"))
+    if len(pasadas) > 1:
+        print("\nLas dos pasadas · " + " · ".join(lineas))
     srv.shutdown()
-    return 1
+    return 0 if all(verdes) else 1
 
 
 if __name__ == "__main__":

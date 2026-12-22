@@ -203,7 +203,7 @@
       app.w.guidedBack();expect(!!app.$("#guided .last.corrige")).toBe(true);await mira("Guiado, corrigiendo con la flecha");
       await app.espera(320);app.calma();app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       app.w.toast(app.w.ic("trophy","sm")+" Récord en Prensa inclinada: <b>142.5 kg × 12</b>");await mira("Aviso flotante","#toast");
-      app.w.skipRest();await mira("Guiado, segunda serie");
+      app.w.skipRest();app.calma();await mira("Guiado, segunda serie");
       const v=app.$("#guided .setline .v");expect(!!v).toBe(true);v.click();
       expect(app.$$("#guided .setin").length).toBeGreaterThan(0);await mira("Guiado, corrigiendo una serie");
       app.w.renderStep(true);app.w.editExNote(o.cargado);await mira("Nota fija","#planov .ovcard");app.$("#planov").classList.remove("show");
@@ -577,6 +577,8 @@
          registrada" y se queda quieto hasta que en 300 ms entra el descanso,
          que se pinta de cero */
       app.w.openRoutine("gym_pierna");app.w.startRoutine("prensa_inclinada");
+      /* con menos movimiento no hay confirmacion: aqui se mira la de siempre, en las dos pasadas */
+      const mm=app.w.matchMedia;app.w.matchMedia=q=>/reduced-motion/.test(q)?{matches:false}:mm.call(app.w,q);
       try{await telefono(app,390,100);
         /* que acaben las animaciones de entrada (fade y stageIn, 220 ms).
            Se dan por acabadas, no se esperan: con el tiempo virtual de la CI
@@ -595,7 +597,7 @@
         await app.espera(60);expect(go.isConnected).toBe(true);expect(Math.abs(go.getBoundingClientRect().top-antes)).toBeLessThan(1);
         await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
         const s=app.ev("sessionLog").prensa_inclinada;expect(s[s.length-1].w).toBe(100);}
-      finally{await app.espera(350);deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}});
+      finally{app.w.matchMedia=mm;await app.espera(350);deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}});
     test("un peso de cinco caracteres (142.5 desde 140 con +) va encima de − y +, y el + no se mueve de un toque al siguiente",async app=>{
       /* el caso de la revision: con 2,5 de salto la cifra alterna "140",
          "142.5" y "145". Si la forma dependiera de la cifra de cada momento,

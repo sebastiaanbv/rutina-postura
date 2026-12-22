@@ -1566,7 +1566,7 @@
       expect(app.texto("#lw")).toBe("1,25");
       app.ev("curReps=15");app.w.logSet();
       expect(app.ev("sessionLog")[EL][0].w).toBe(1.25);
-      await app.hasta(()=>app.$("#guided .isrest"),3000,"el descanso");app.w.skipRest();
+      await app.hasta(()=>app.$("#guided .isrest"),3000,"el descanso");app.w.skipRest();app.calma();
       expect(app.texto("#sl_"+EL+"_0 .v")).toContain("1,25 kg");
       /* corregir solo las reps deja el peso tal cual */
       app.w.editSet(EL,"s",-1,0,-1,0);

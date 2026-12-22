@@ -1277,16 +1277,19 @@
        corregirla, y la siguiente flecha va al paso anterior */
     test("la flecha durante la confirmación de «Registrar serie» vuelve a esa serie y no salta luego al descanso; salir en la confirmación guarda el paso siguiente",async app=>{
       desdeCero(app);app.w.startRoutine("press_banca_db");const i=app.ev("stepi");
-      app.$("#guided .gbtn.go").click();expect(app.ev("serieTO")).not.toBe(null);
-      app.$("#guided .gtop .icbtn").click();
-      expect(app.ev("stepi")).toBe(i);await app.espera(400);
-      expect(!!app.$("#guided .ring.rest")).toBe(false);expect(app.ev("stepi")).toBe(i);
-      expect(app.ev("sessionLog.press_banca_db.length")).toBe(1);
-      app.$("#guided .gtop .icbtn").click();expect(app.ev("stepi")).toBe(i-1);
-      /* con la serie 1 hecha se entra por la 2; al salir confirmandola, queda la 3 */
-      app.w.startRoutine("press_banca_db");expect(app.ev("stepi")).toBe(i+1);app.$("#guided .gbtn.go").click();
-      app.w.guidedExit();const queda=app.leer("rp_session");
-      expect([queda.stepi,queda.log.press_banca_db.length]).toEqual([i+2,2]);
+      /* con menos movimiento no hay confirmacion: aqui se mira la de siempre, en las dos pasadas */
+      const mm=app.w.matchMedia;app.w.matchMedia=q=>/reduced-motion/.test(q)?{matches:false}:mm.call(app.w,q);
+      try{app.$("#guided .gbtn.go").click();expect(app.ev("serieTO")).not.toBe(null);
+        app.$("#guided .gtop .icbtn").click();
+        expect(app.ev("stepi")).toBe(i);await app.espera(400);
+        expect(!!app.$("#guided .ring.rest")).toBe(false);expect(app.ev("stepi")).toBe(i);
+        expect(app.ev("sessionLog.press_banca_db.length")).toBe(1);
+        app.$("#guided .gtop .icbtn").click();expect(app.ev("stepi")).toBe(i-1);
+        /* con la serie 1 hecha se entra por la 2; al salir confirmandola, queda la 3 */
+        app.w.startRoutine("press_banca_db");expect(app.ev("stepi")).toBe(i+1);app.$("#guided .gbtn.go").click();
+        app.w.guidedExit();const queda=app.leer("rp_session");
+        expect([queda.stepi,queda.log.press_banca_db.length]).toEqual([i+2,2]);}
+      finally{app.w.matchMedia=mm;}
       app.reiniciarMemoria();});
   });
 
@@ -1312,6 +1315,7 @@
           expect(!!a.$("#guided #startT")).toBe(true);}]];
       for(const [nombre,k,prepara] of casos){await app.arrancar(F.dueno);app.w.openRoutine(k);prepara(app);
         if(nombre.indexOf("descanso")>=0)await app.hasta(()=>app.$("#guided .ring.rest"),2000,"el descanso");
+        app.calma();
         const n0=app.leer("rp_history").length;
         app.$("#guided .gtop .gcount").click();                              /* toque 1 */
         expect(app.$("#planov").classList.contains("show")).toBe(true);
@@ -1352,7 +1356,7 @@
         /* dos entradas de Inicio detras, de este documento: el atras desde la
            primera saldria de la app (en el telefono) o del arnes */
         await app.arrancar(F.dueno);app.w.history.pushState({v:"home"},"");app.w.history.pushState({v:"home"},"");app.w.openRoutine(K);
-        if(camino==="guiado"){app.w.startRoutine("press_banca_db");app.w.logSet();app.ev("clearTimer()");
+        if(camino==="guiado"){app.w.startRoutine("press_banca_db");app.w.logSet();app.ev("clearTimer()");app.calma();
           app.$("#guided .gcount").click();boton(app,"#planBody button","Terminar y guardar").click();}
         else{fila(app,"wall_angels").querySelector(".exck").click();app.w.openFinish();boton(app,"#finBody .btn","Finalizar y guardar").click();}
         esFinal(app);
@@ -1426,7 +1430,8 @@
     /* la serie de ahora con w kg y r reps, y al descanso */
     const registra=async(app,w,r)=>{app.ev("curW="+w+";curReps="+r);app.w.renderStep(true);
       await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
-      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");};
+      /* con menos movimiento el descanso se pinta en el acto y no oye nada durante SERIE_MS */
+      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.calma();};
     const anotadas=app=>((app.leer("rp_session")||{log:{}}).log[PB]||[]).map(x=>x.w+"x"+x.reps+(x.rir!=null?" r"+x.rir:""));
     const flecha=app=>app.$('#guided .gtop .icbtn[aria-label="Paso anterior"]');
     test("en el descanso de la serie 2, un toque en la flecha abre la serie 2 con sus valores y «Registrar» la sustituye",async app=>{
@@ -1444,7 +1449,7 @@
       expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
       /* corregir no es otra serie: se sustituye en su sitio, tambien en disco */
       app.w.adjR(1);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
-      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.calma();
       expect(anotadas(app)).toEqual(["20x10","22.5x9 r1"]);
       expect(app.ev("sessionLog")[PB]).toHaveLength(2);
       expect(app.leer("rp_session").log[PB][1].t).toBe(hora);
@@ -1625,7 +1630,7 @@
       for(let i=1;i<n;i++){await registra(app,30+i,8);app.w.skipRest();}
       /* la ultima: puede no llevar descanso detras */
       app.ev("curW="+(30+n)+";curReps=8");app.w.renderStep(true);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
-      await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("steps[stepi].id")!==PB,3000,"el paso siguiente");
+      await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("steps[stepi].id")!==PB,3000,"el paso siguiente");app.calma();
       if(app.$("#guided .ring.rest"))app.w.skipRest();
       expect(app.ev("steps[stepi].id")).not.toBe(PB);
       const prs=JSON.stringify(app.leer("rp_session").pr||[]);
@@ -1664,7 +1669,7 @@
       expect(app.ev("sessionLog")[otro]||[]).toHaveLength(0);
       /* pasado el tiempo de la guarda (700 ms en el boton fijo, HU-25), el toque cuenta */
       await app.espera(750);app.$("#guided .gbtn.go").click();
-      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(450);
+      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(750);
       app.$('#guided .gbtn.rest').click();app.$("#guided .gbtn.go").click();
       expect(app.ev("sessionLog")[otro]).toHaveLength(1);
       await app.espera(350);
@@ -2060,7 +2065,7 @@
       expect(mal).toEqual([]);});
     test("el aviso de Deshacer no baja hasta el botón fijo aunque sea el único hueco",async app=>{
       try{pantalla(app,375,667,100);abre(app);fijo(app).click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
-        app.w.skipRest();app.$("#guided .sets .setline .del").click();const t=app.$("#toast"),r=caja(fijo(app));
+        app.calma();app.w.skipRest();app.$("#guided .sets .setline .del").click();const t=app.$("#toast"),r=caja(fijo(app));
         expect(app.texto("#toast .tmsg")).toBe("Serie borrada");
         /* todo ocupado por encima del boton: debajo cabria, sobre el */
         expect(app.w.innerHeight-r.top).toBeGreaterThan(caja(t).height);

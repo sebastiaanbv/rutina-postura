@@ -6,15 +6,16 @@ Un solo comando, desde la raíz del repo:
 python tests/run.py
 ```
 
-Sale con código 0 si todo pasa y 1 si algo falla. Tarda menos de un minuto. No hace falta instalar nada: usa Python 3 y Edge (o Chrome si Edge no responde) en modo sin interfaz.
+Sale con código 0 si todo pasa y 1 si algo falla. La suite entera corre dos veces: tal cual y con `--force-prefers-reduced-motion`, como en un teléfono con «Quitar animaciones» (HU-70). Son unos minutos; con `--partes 4`, bastante menos. No hace falta instalar nada: usa Python 3 y Edge (o Chrome si Edge no responde) en modo sin interfaz.
 
 Otras opciones:
 
 - `python tests/run.py --filtro suggestLoad` corre solo las pruebas cuyo `escenario › nombre` contiene ese texto.
 - `python tests/run.py --partes 4` reparte los escenarios entre 4 navegadores a la vez y da un solo resumen. Cada escenario arranca la app de cero, así que no dependen unos de otros; si el reparto perdiera alguna prueba, la corrida sale en rojo.
+- `python tests/run.py --solo-reducido` corre solo la pasada con menos movimiento, y `--solo-normal` solo la otra: para iterar, y en la CI, que las lleva a la vez en dos trabajos.
 - `python tests/run.py --servir` deja el servidor arriba e imprime la URL del arnés, para abrirlo en un navegador y depurar con las herramientas de desarrollo.
 - `python tests/run.py --navegador "C:/ruta/chrome.exe"` fuerza un navegador.
-- `python tests/run.py --json salida.json` guarda los resultados crudos.
+- `python tests/run.py --json salida.json` guarda los resultados crudos; los de la pasada con menos movimiento, en `salida.reducido.json`.
 
 ## Perfiles de letra
 
@@ -75,9 +76,9 @@ No se meten fuentes ni esos `.conf` en el repo: son de cada máquina.
 | Archivo | Qué hay |
 |---|---|
 | `run.py` | servidor, navegador y resumen |
-| `pruebas_run.py` | pruebas de `run.py` sin navegador (`python tests/pruebas_run.py`): el resumen con el reloj virtual, el aviso del 70 %, lo que no llegó a correr y que tras el tope real no se pruebe otro navegador |
+| `pruebas_run.py` | pruebas de `run.py` sin navegador (`python tests/pruebas_run.py`): el resumen con el reloj virtual, el aviso del 70 %, lo que no llegó a correr que tras el tope real no se pruebe otro navegador, y las dos pasadas |
 | `prelude.js` | se inyecta en la app: errores, diálogos, descargas, service worker y el reloj del arnés |
-| `lib.js` | mini marco: `escenario`, `test`, `test.skip`, `test.omitir`, `expect`, el objeto `app` (con `app.enZona`), `Pruebas.tiempoReal`, `Pruebas.conReloj`, el reloj anclado a las 12:00 y el ejecutor |
+| `lib.js` | mini marco: `escenario`, `test`, `test.skip`, `test.omitir`, `expect`, el objeto `app` (con `app.enZona`), `Pruebas.tiempoReal`, `Pruebas.conReloj`, `Pruebas.reducido`, el reloj anclado a las 12:00 y el ejecutor |
 | `fixtures.js` | datos con la forma exacta de las claves `rp_*`: `vacio`, `dueno`, `madre`, `sinCerrar`, `cambioHora` (fechas fijas que cruzan cambios de hora), `aMedias` (Empuje a medias hoy, 3 de 14) y `dosAnos` (104 semanas de gimnasio, para medir con un historial largo; con una sesión cada día 1 para que el resumen del mes salga cualquier día). `conHoy(D, {plan, hecha})` pone en cualquier juego la rutina que toca hoy y, si se da, una ya terminada hoy, sea el día que sea. `inicio(min)` da el inicio de una sesión de hoy que empezó hace `min` minutos, nunca antes de las 00:00 |
 | `pruebas_logica.js` | suggestLoad y todayTarget (también con los juegos de datos de v35), salto de cada máquina (`rp_inc`), la lista de mancuernas de casa con el material «Gimnasio» (`availDB`, la propuesta y los −/+), isPR/prKind (y su coherencia con prFeed), dose/SECDOSE, effList, buildSteps, estMinutes, strengthIdx, fechas (`diasEntre` con cambio de hora en Madrid, Santiago de Chile y Nueva York, y el reloj de las pruebas), pendientes al final del guiado, y el récord en la propia serie del guiado (borrar, corregir, aviso); el objetivo salud en la progresión y el radar de estancamiento (HU-16), el parón (HU-15, también con los juegos de v35 movidos un mes atrás), las dos sesiones por debajo del rango (HU-14), la reserva anotada que cambia la propuesta (HU-13, con un barrido sin reserva), los ejercicios sin carga, que progresan en reps hasta tope+2 y luego proponen hacerlo más difícil sin hablar de peso, salvo los calentamientos y lo que su indicación pide no subir, que se quedan en el tope (HU-79, con un barrido de todas las ramas y otro contra la indicación de cada ejercicio), y los objetivos de hoy de todas las rutinas contra los de v36 guardados en `referencia_objetivos_v36.js`, salvo los cambios previstos de cada historia (`CAMBIOS_OBJETIVOS`); el progreso en reps de lo que va sin peso (`perfE` en la sobrecarga y el radar, con la medida mezclada de 0 a 1 kg) y los récords iguales que en v36 (`isPR`, `prLevel` y `prKind` con `dueno` y `madre`, contra `referencia_records_v36.js`) |
 | `referencia_objetivos_v36.js` | lo que devolvía `todayTarget` en v36 para todas las rutinas con `dueno`, `madre` en masa y `madre` (salud) generados con el reloj parado; no se edita a mano (cómo regenerarla, en `pruebas_logica.js`) |
@@ -100,6 +101,7 @@ No se meten fuentes ni esos `.conf` en el repo: son de cada máquina.
 | `pruebas_guiado.js` | el modo guiado del Sprint 4: la misma serie de la última vez y copiarla (HU-24), con otra rutina, sin historial, sin carga y con registros de v35; y cambiar el ejercicio solo hoy o para siempre (HU-19): qué se propone y qué nunca, las series ya hechas en su ejercicio, la flecha, dos cambios seguidos, recargar, la sesión de ayer, la medianoche, un agregado, el asistente, el teléfono lleno, el doble toque, la copia y los datos de v35; y dejar un ejercicio para el final (HU-22), con una rutina de 6 que solo existe durante la prueba: el orden, las series que faltan, dos pospuestos, el repaso, lo cambiado y pospuesto, y volver al orden del programa; y las molestias en cualquier ejercicio de repeticiones (HU-20): la serie menos de la sesión siguiente, el ajuste solo de hoy, la alternativa y sus vetos, y que nunca se proponga subir; y la aproximación por músculo (HU-23) |
 | `pruebas_plan.js` | «Siguiente de Gimnasio» y «Siguiente de Casa» en el plan (HU-27): la que sigue con y sin historial, por debajo del 60 % y con dos medias del mismo día, junto a días fijos, con `rp_hoy`, al cambiar la hora y a medianoche; el riel, la tarjeta de hoy, la meta y la adherencia; en curso, terminada, borrada y descartada; la hoja del plan, los grupos ocultos, el asistente y la copia; y los planes de antes, comparados con las funciones de v41. Los recordatorios (HU-28), con un service worker de mentira: qué días suenan y qué dicen, lo que queda programado al entrenar, borrar la sesión, cambiar el plan, apagarlos y salir de la app, un `rp_rem` de v35, el selector de Ajustes y la copia |
 | `pruebas_semana.js` | el cierre de la sesión y el de la semana (Sprint 8), con días fijos en Madrid: la duración real (HU-34) por la hoja, el rescate y la que se cierra sola, solo con vistos, con una cuenta y el teléfono bloqueado, con series de v35 sin hora, con el reloj hacia atrás, la medianoche y el cambio de hora, con el teléfono lleno, y lo dictado o anotado en el calendario sin ella; y la tarjeta «Sin cerrar desde»: cuándo sale, que la hoja no se abre sola, el doble toque, seguir, descartar y a 320 px con la letra al 200 %. Y el resumen de la semana pasada (HU-29): cada cifra con masa y con salud, la meta congelada, el músculo de las rutinas que se usan, el peso con pocos pesajes, sin actividad, sin entrenos completos, el lunes a las 00:05, el domingo a las 23:55 y los cambios de hora; la X, el doble toque, la medianoche, la copia y los datos de v35 |
+| `pruebas_movimiento.js` | el sistema de movimiento (HU-70, DISENO §7): ninguna duración ni curva a mano fuera de `:root`, los tokens y su tabla, nada por encima de 500 ms (regla a regla y pantalla a pantalla), solo `transform`, `opacity` y el trazo de los anillos; `Mov.quieto`, `Mov.tras` y una vibración por significado; con menos movimiento, el estado final en el acto; y registrar una serie en 300 ms como mucho |
 
 ## Añadir una prueba
 
@@ -116,6 +118,7 @@ test("isPR: una serie igual a la mejor no es récord", app => {
 - `await app.arrancar(datos, "#retomar")` vuelve a cargar la app de cero con esos datos; el segundo argumento, opcional, se añade a la URL.
 - `async` está permitido: `await app.hasta(() => condición, ms)` y `await app.espera(ms)`.
 - `Pruebas.conReloj("UTC", "2026-10-01T10:00:00Z", Fixtures.dueno)` genera un juego de datos como si hoy fuera ese día: para probar un día concreto (un día 1, las 00:05) junto con `app.enZona` y el mismo instante.
+- **Cada prueba corre también con menos movimiento.** `Pruebas.reducido` dice en qué pasada va. Ahí «Registrar serie» no tiene confirmación: lo siguiente se pinta en el acto y no oye toques durante 300 ms. Si la prueba no va de toques repetidos, `app.calma()` antes del siguiente; si va de la confirmación, que diga ella lo que responde `matchMedia`.
 - El navegador corre en la zona horaria del equipo (UTC en CI, sin cambios de hora). Para lo que dependa de fechas, `await app.enZona("Europe/Madrid", () => {...}, "2026-11-04T12:30:00Z")` corre la función con la app en esa zona IANA y, si se da el tercer argumento, con el reloj parado en ese instante. Las cuentas locales de `Date` (`getDate`, `setHours`, `new Date(a, m, d)`, `"AAAA-MM-DDTHH:MM"`) se hacen en esa zona con `Intl`; el instante (`getTime`, `toISOString`) es el de siempre. Al terminar vuelve el `Date` normal.
 - `run.py` corre con tiempo virtual (`--virtual-time-budget`): en cuanto la página no tiene nada
   que hacer, el reloj salta al siguiente temporizador. Lo que espera al proceso del navegador
@@ -157,4 +160,5 @@ pull request y en cada push a `desarrollo` o `main`, con Chrome sin interfaz en
 Linux. `run.py` busca primero Edge y Chrome en las rutas de Windows y después
 `google-chrome`, `chromium` o `microsoft-edge` en el PATH; en CI (variable `CI`
 en Linux) añade `--no-sandbox`, porque los contenedores no traen el sandbox de
-Chrome. Antes corre `tests/pruebas_run.py`. Un PR con las pruebas en rojo no se integra.
+Chrome. Antes corre `tests/pruebas_run.py`. Las dos pasadas van a la vez, cada una en su
+trabajo (`pruebas` y `pruebas-menos-movimiento`). Un PR con las pruebas en rojo no se integra.
