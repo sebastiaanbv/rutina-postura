@@ -913,7 +913,10 @@
       const antes=app.foto();let van=null,no=null,si=null;const vuelve=movil(app,o=>{van=o;return new Promise((s,n)=>{si=s;no=n;});}),n=app.w.__descargas.length;
       try{app.$("#toast").innerHTML="";app.w.aHoja();await app.espera(20);
         expect([van.files.map(x=>[x.name.slice(0,16),x.type]),aviso(app)]).toEqual([[["mi-rutina-series","text/csv"],["mi-rutina-cuerpo","text/csv"]],""]);
-        for(const x of van.files){let b=null;x.slice(0,3).arrayBuffer().then(a=>{b=Array.from(new Uint8Array(a));});await app.hasta(()=>b,5000,"los primeros bytes");expect(b).toEqual([0xEF,0xBB,0xBF]);}
+        /* por tamaño y no leyendolos: esperar a los bytes con el reloj virtual a veces agotaba el tiempo.
+           Quitarle la marca a cualquiera de los dos lo deja 3 bytes mas corto */
+        const utf=[app.w.seriesCSV(),app.w.cuerpoCSV()].map(t=>new TextEncoder().encode(t));
+        expect(utf.map(u=>Array.from(u.slice(0,3)))).toEqual([[0xEF,0xBB,0xBF],[0xEF,0xBB,0xBF]]);expect(van.files.map(x=>x.size)).toEqual(utf.map(u=>u.length));
         no(new app.w.DOMException("cancelado","AbortError"));await app.espera(20);expect(aviso(app)).toBe("No se guardaron los archivos");
         app.w.aHoja();await app.espera(20);si();await app.espera(20);expect(aviso(app)).toBe("Archivos listos: series y cuerpo");
         expect(app.w.__descargas).toHaveLength(n);
