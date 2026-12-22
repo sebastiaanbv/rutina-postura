@@ -153,6 +153,20 @@
       const m=f.ll[1].messages;expect(m[1].content.map(b=>b.type)).toEqual(["fallback","tool_use"]);expect(m[2].content.length).toBe(1);expect(m[2].content[0].tool_use_id).toBe(m[1].content[1].id);});
   });
 
+  escenario("Entrenador · la charla y el teclado (HU-93)",F.dueno,()=>{
+    test("al abrir el teclado, o al crecer el campo, se sigue viendo lo último; y si leía más arriba, no salta al final",async app=>{
+      await listo(app);const log=app.$("#entLog"),hoja=app.$("#entov"),bajo=()=>Math.round(log.scrollHeight-log.clientHeight-log.scrollTop),
+        cuadro=()=>Pruebas.tiempoReal(()=>new Promise(ok=>app.w.requestAnimationFrame(()=>app.w.requestAnimationFrame(ok)))),
+        teclado=async px=>{const h=log.clientHeight;hoja.style.setProperty("--tecla",px+"px");expect(Math.abs(log.clientHeight-h)>50).toBe(true);await cuadro();};
+      for(const t of ["uno","dos","tres","cuatro","cinco","seis"])await di(app,"mensaje "+t,dice("Respuesta "+t+". Una línea más para que ocupe."));
+      await cuadro();expect(bajo()<=1).toBe(true);await teclado(300);expect([bajo()<=1,log.scrollHeight>log.clientHeight]).toEqual([true,true]);
+      const u=log.lastElementChild.getBoundingClientRect(),c=log.getBoundingClientRect();expect(u.bottom<=c.bottom+1&&u.top>=c.top-1).toBe(true);
+      await teclado(0);expect(bajo()<=1).toBe(true);
+      /* leyendo mas arriba: lo que se veia abajo se queda abajo */
+      await teclado(250);log.scrollTop=log.scrollTop-120;await cuadro();const b=bajo();expect(b>=100).toBe(true);
+      await teclado(320);expect(Math.abs(bajo()-b)<=1).toBe(true);});
+  });
+
   escenario("Entrenador · respuestas que no valen (HU-89)",F.dueno,()=>{
     test("un tipo que no existe, datos sin forma o una lista vacía vuelven como error, y corrige",async app=>{
       const f=await listo(app),antes=rp();

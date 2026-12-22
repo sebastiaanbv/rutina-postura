@@ -1179,7 +1179,8 @@ function entPinta(abajo){const S=entS,log=$("entLog");if(!S||!log)return;
   if(abajo&&!S.vista.length)log.scrollTop=0;
   else if(abajo){const u=S.vista[S.vista.length-1],c=!S.fase&&u&&(u.q==="prop"||u.q==="ent")?log.children[log.children.length-(u.q==="prop"&&u.m?2:1)]:null;
     /* una respuesta larga se lee desde su principio, no desde el final */
-    log.scrollTop=c&&log.scrollHeight-c.offsetTop>log.clientHeight?c.offsetTop-log.offsetTop-8:log.scrollHeight;}}
+    log.scrollTop=c&&log.scrollHeight-c.offsetTop>log.clientHeight?c.offsetTop-log.offsetTop-8:log.scrollHeight;}
+  entAncla();}
 function entPintaPaso(){const p=$("entPaso");if(p)p.textContent=entS.paso;}
 /* el pie no se repinta: lo que se esta escribiendo y el foco se quedan */
 function entPieHTML(){return `<textarea id="entTxt" rows="1" aria-label="Escribe a tu entrenador" maxlength="${ENT_LARGO}" placeholder="Escribe o habla" autocomplete="off" enterkeyhint="send"></textarea>
@@ -1200,13 +1201,20 @@ function entVoz(){const S=entS,C=iaVozCtor(),el=$("entTxt");if(!S||!C||!el||S.fa
   r.onend=()=>{if(S.rec===r){S.rec=null;entBoton();}};
   try{r.start();S.rec=r;}catch(e){falla();return;}
   entBoton();}
+/* al abrir el teclado, o al crecer el campo, la charla se queda con menos alto: lo que se veia
+   abajo se sigue viendo. entBajo: lo que falta por ver debajo */
+let entBajo=0,entAlto=0;
+function entAncla(){const l=$("entLog");if(l){entAlto=l.clientHeight;entBajo=Math.max(0,l.scrollHeight-entAlto-l.scrollTop);}}
+function entSujeta(){const l=$("entLog");if(l&&l.clientHeight&&l.clientHeight!==entAlto){entAlto=l.clientHeight;l.scrollTop=l.scrollHeight-entAlto-entBajo;}}
 /* el teclado tapa la parte de abajo sin encoger la hoja: se le deja su sitio */
-function entTeclado(){const v=window.visualViewport,h=$("entov");if(!v||!h)return;h.style.setProperty("--tecla",Math.max(0,Math.round(innerHeight-v.height-v.offsetTop))+"px");}
+function entTeclado(){const v=window.visualViewport,h=$("entov");if(!v||!h)return;h.style.setProperty("--tecla",Math.max(0,Math.round(innerHeight-v.height-v.offsetTop))+"px");entSujeta();}
 if(window.visualViewport){visualViewport.addEventListener("resize",entTeclado);visualViewport.addEventListener("scroll",entTeclado);}
 /* entHabla (index.html) abre la hoja y llama aqui cuando esto ya esta */
 function entAbre(){if(!entS)entS=entCargaCharla();entS.panel=false;
   if(!$("entTxt"))$("entBody").innerHTML=`<div id="entLog" role="log" aria-live="polite" tabindex="0" aria-label="Conversación"></div><div id="entPie">${entPieHTML()}</div>`;
-  const el=$("entTxt");el.oninput=()=>{entCrece(el);entBoton();};
+  const el=$("entTxt"),log=$("entLog");
+  if(!log.onscroll){log.onscroll=entAncla;log.addEventListener("toggle",entAncla,true);if(typeof ResizeObserver!=="undefined")new ResizeObserver(entSujeta).observe(log);}
+  el.oninput=()=>{entCrece(el);entBoton();};
   /* con teclado de verdad, Intro envia y Mayus+Intro salta de linea */
   el.onkeydown=e=>{if(e.key!=="Enter"||e.shiftKey||e.isComposing||!matchMedia("(pointer:fine)").matches)return;e.preventDefault();entPulsa();};
   entTeclado();entPinta(true);}
