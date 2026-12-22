@@ -225,14 +225,18 @@ class Pasadas(unittest.TestCase):
         warnings.simplefilter("ignore", ResourceWarning)
 
     def corre(self, *opciones, roja=None):
-        """roja: "normal" o "reducida", la pasada con una prueba que falla."""
-        cmds = []
+        """roja: "normal" o "reducida", la pasada con una prueba que falla. Los
+        navegadores de las test.pintado, vacios, quedan aparte en self.pintado."""
+        cmds, self.pintado = [], []
 
         def falso(cmd, **kw):
-            cmds.append(cmd)
+            pinta = "pintado=solo" in cmd[-1]
+            (self.pintado if pinta else cmds).append(cmd)
             cual = "reducida" if "--force-prefers-reduced-motion" in cmd else "normal"
             res = {"terminado": True, "reloj_ms": 1000, "total": 1, "plan": ["A › " + cual],
                    "pruebas": [prueba("A", cual, "falla" if cual == roja else "ok")]}
+            if pinta:
+                res = {"terminado": True, "total": 0, "plan": [], "pruebas": []}
             dom = '<script type="application/json" id="results">%s</script>' % json.dumps(res)
             return subprocess.CompletedProcess(cmd, 0, dom.encode("utf-8"), b"")
 
@@ -256,6 +260,7 @@ class Pasadas(unittest.TestCase):
         codigo, cmds, txt = self.corre()
         self.assertEqual(codigo, 0, txt)
         self.assertEqual(self.reducidas(cmds), [False, True])
+        self.assertEqual(self.reducidas(self.pintado), [False, True])
         self.assertIn("normal: 1 pruebas, 0 fallan · con menos movimiento: 1 pruebas, 0 fallan", txt)
 
     def test_las_dos_con_el_mismo_filtro_y_las_mismas_partes(self):

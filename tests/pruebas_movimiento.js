@@ -28,6 +28,11 @@
       if(r.cssRules)mira(r.cssRules);}};
     try{for(const h of app.doc.styleSheets)mira(h.cssRules);}finally{sonda.remove();}
     return out;}
+  /* fotogramas a mano: con el reloj virtual de run.py llegan cuando quieren, o no
+     llegan. pasa(n) corre n de los pedidos; Mov.tras necesita dos. fn(pasa) */
+  async function cuadros(app,fn){const w=app.w,raf=w.requestAnimationFrame;let cola=[];w.requestAnimationFrame=f=>cola.push(f);
+    const pasa=n=>{for(let i=0;i<(n||2);i++){const c=cola;cola=[];c.forEach(f=>f(w.performance.now()));}};
+    try{return await fn(pasa);}finally{w.requestAnimationFrame=raf;pasa(4);}}
   /* las pantallas de siempre y las capas que se abren encima. mira(nombre) */
   async function recorre(app,mira){const k="gym_tiron",id="jalon_pecho";
     app.w.toastFuera();app.reiniciarMemoria();app.sembrar(F.dueno);
@@ -148,6 +153,216 @@
         app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"progress");await app.espera(20);
         const ov=app.w.overloadIndex(9);expect(ov.pct).toBeGreaterThan(0);expect(llena("#progBody .ovbar")).toBeCloseTo(Math.min(100,ov.pct)/100,2);
       }finally{app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"home");}});
+  });
+
+  /* ---- HU-72: el avance se mueve desde donde estaba ---- */
+  escenario("Movimiento · el progreso se rellena desde donde estaba (HU-72)",F.dueno,()=>{
+    const K="gym_tiron",ID="jalon_pecho";
+    const cero=app=>{app.w.toastFuera();app.reiniciarMemoria();app.sembrar(F.dueno);};
+    const fin=app=>{cero(app);tab(app,"home");};
+    const barra=app=>app.$("#guided .pbar>i"),p=el=>+el.style.getPropertyValue("--p");
+    /* lo que anima un elemento ahora mismo: {propiedad: ms} */
+    const mueve=el=>{const o={};el.getAnimations().forEach(a=>{o[a.transitionProperty]=a.effect.getTiming().duration;});return o;};
+    test("al marcar un visto, el círculo del anillo es el mismo nodo y gira hasta su nuevo punto; la cifra, en el acto",async app=>{
+      try{cero(app);app.w.openRoutine(K);await app.espera(20);
+        const caja=app.$("#routProg"),arc=caja.querySelector(".arc"),b=caja.querySelector("b"),l=app.w.effList(K),
+          off=()=>parseFloat(app.w.getComputedStyle(arc).strokeDashoffset),C=parseFloat(arc.getAttribute("stroke-dasharray"));
+        expect(off()).toBeCloseTo(C,0);
+        app.$('#routine .ex[data-ex="'+l[0]+'"] .exck').click();
+        expect(caja.querySelector(".arc")===arc&&caja.querySelector("b")===b&&caja===app.$("#routProg")).toBe(true);
+        expect(caja.getAttribute("aria-live")).toBe("polite");expect(b.textContent).toBe("1/"+l.length);
+        /* con movimiento parte de donde estaba; sin el, ya esta en su sitio */
+        const meta=C*(1-1/l.length),ya=off();
+        expect(mueve(arc)).toEqual(Pruebas.reducido?{}:{"stroke-dashoffset":450});
+        expect(Math.abs(ya-(Pruebas.reducido?meta:C))).toBeLessThan(.2);
+        arc.getAnimations().forEach(a=>a.finish());expect(Math.abs(off()-meta)).toBeLessThan(.2);
+        /* y de vuelta al quitarlo, con el mismo dibujo que si se pintara de cero */
+        app.$('#routine .ex[data-ex="'+l[0]+'"] .exck').click();arc.getAnimations().forEach(a=>a.finish());
+        expect(b.textContent).toBe("0/"+l.length);expect(off()).toBeCloseTo(C,0);
+        app.w.toggleCheck(l[1],1);app.w.toggleCheck(l[2],2);arc.getAnimations().forEach(a=>a.finish());const v=off();app.w.openRoutine(K,true);
+        expect(parseFloat(app.w.getComputedStyle(app.$("#routProg .arc")).strokeDashoffset)).toBeCloseTo(v,1);
+      }finally{fin(app);}});
+    test("la barra del guiado sale donde estaba y avanza al paso de ahora; el valor para el lector, desde el primer fotograma",async app=>{
+      try{cero(app);app.w.openRoutine(K);app.w.startRoutine(ID);
+        /* al entrar no hay antes: sale ya en su sitio */
+        const n=app.ev("steps.length"),i0=app.ev("stepi"),pct=i=>Math.round(i/n*100);expect(i0).toBeGreaterThan(0);
+        expect(p(barra(app))).toBe(pct(i0)/100);
+        const lee=()=>{const b=app.$("#guided .pbar");return [b.getAttribute("role"),!!b.getAttribute("aria-label"),b.getAttribute("aria-valuemin"),b.getAttribute("aria-valuemax"),b.getAttribute("aria-valuenow")];};
+        expect(lee()).toEqual(["progressbar",true,"0","100",""+pct(i0)]);
+        await cuadros(app,async pasa=>{const w=app.w;
+          for(const [paso,sig] of [[()=>w.advance(),i0+1],[()=>w.guidedBack(),i0]]){const antes=app.ev("stepi");
+            paso();app.ev("clearTimer()");expect(app.ev("stepi")).toBe(sig);
+            expect([p(barra(app)),lee()[4]]).toEqual([pct(Pruebas.reducido?sig:antes)/100,""+pct(sig)]);
+            w.getComputedStyle(barra(app)).transform;pasa();
+            expect(mueve(barra(app))).toEqual(Pruebas.reducido?{}:{transform:350});expect(p(barra(app))).toBe(pct(sig)/100);}
+          /* el mismo paso repintado no la mueve */
+          w.renderStep(true);expect(p(barra(app))).toBe(pct(i0)/100);pasa();expect(mueve(barra(app))).toEqual({});});
+        /* salir y volver a entrar mas adelante: otra vez sin recorrido */
+        app.w.openRoutine(K);app.w.startRoutine(app.w.effList(K).slice(-1)[0]);expect(p(barra(app))).toBe(pct(app.ev("stepi"))/100);expect(app.ev("stepi")).toBeGreaterThan(i0);
+      }finally{fin(app);}});
+    test("nadie espera a la barra: sin un solo fotograma, la serie se registra y se pasa a lo siguiente",async app=>{
+      const w=app.w,raf=w.requestAnimationFrame;
+      try{cero(app);w.openRoutine(K);w.startRoutine(ID);w.requestAnimationFrame=()=>0;const i0=app.ev("stepi");
+        app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
+        app.calma();app.$("#guided .gbtn.rest").click();expect(app.ev("stepi")).toBe(i0+1);
+        expect(app.$("#guided .pbar").getAttribute("aria-valuenow")).toBe(""+Math.round((i0+1)/app.ev("steps.length")*100));
+      }finally{w.requestAnimationFrame=raf;fin(app);}});
+    test("el anillo del sostén va como el del descanso: los colores de la app en los dos temas y el mismo paso lineal",async app=>{
+      try{cero(app);const R=app.ev("ROUTINES"),
+          kk=Object.keys(R).find(x=>app.w.buildSteps(x).some(s=>s.kind==="timer"&&s.restAfter>0)),s=app.w.buildSteps(kk).find(x=>x.kind==="timer"&&x.restAfter>0);
+        app.w.openRoutine(kk);app.w.startRoutine(s.id);await app.espera(20);
+        const svg=app.$("#guided .ring svg"),arc=app.$("#arc"),fondo=svg.querySelector("circle");
+        expect(svg.outerHTML).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+        const color=v=>{const x=app.doc.createElement("i");x.style.color="var("+v+")";app.doc.body.appendChild(x);const c=app.w.getComputedStyle(x).color;x.remove();return c;};
+        const tema=app.doc.documentElement.getAttribute("data-theme");
+        ["light","dark"].forEach(t=>{app.doc.documentElement.setAttribute("data-theme",t);
+          expect([t,app.w.getComputedStyle(arc).stroke,app.w.getComputedStyle(fondo).stroke]).toEqual([t,color("--primary"),color("--ring-track")]);});
+        app.doc.documentElement.setAttribute("data-theme",tema);
+        const tr=el=>{const c=app.w.getComputedStyle(el);return [c.transitionProperty,c.transitionDuration,c.transitionTimingFunction];},t=tr(arc);
+        expect(t).toEqual(["stroke-dashoffset",Pruebas.reducido?"0s":"0.25s","linear"]);
+        /* se vacia con el tiempo exacto: a mitad de un segundo, a mitad de su paso */
+        const C=2*Math.PI*90,off=el=>parseFloat(el.style.strokeDashoffset);
+        app.w.startTimer();const S=app.ev("steps[stepi].seconds");
+        [S-1,S-1.5,S-1.75,.2].forEach(q=>{app.ev("tEnds=Date.now()+"+q*1000+";tickFn()");
+          expect(Math.abs(off(arc)-C*(1-q/S))).toBeLessThan(C*.05/S+.1);expect(app.texto("#tv")).toBe(app.w.fmtDur(Math.ceil(q),S));});
+        app.ev("tEnds=Date.now();tickFn()");const r=app.$("#rarc");expect(!!r).toBe(true);expect(tr(r)).toEqual(t);
+        const D=app.ev("steps[stepi].restAfter");
+        [D-1.5,.2].forEach(q=>{app.ev("restEnds=Date.now()+"+q*1000+";tickFn()");expect(Math.abs(off(r)-C*(1-q/D))).toBeLessThan(C*.05/D+.1);});
+      }finally{fin(app);}});
+    test("ninguna transición mueve el ancho",async()=>{const s=await fuente();
+      expect(s.match(/transition[a-zA-Z-]*\s*(?::|=\s*["'`])[^;}"'`]*\bwidth\b/g)).toBe(null);});
+  });
+
+  /* ---- HU-73: marcar un ejercicio ---- */
+  escenario("Movimiento · un ejercicio hecho (HU-73)",F.dueno,()=>{
+    const K="gym_empuje",R=Pruebas.reducido;
+    const abre=app=>{app.w.toastFuera();app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);app.w.scrollTo(0,0);return app.w.effList(K);};
+    const fin=app=>{app.w.toastFuera();app.$("#planov").classList.remove("show");app.frame.style.width="400px";app.doc.documentElement.style.fontSize="";app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"home");};
+    const fila=(app,id)=>app.$('#routine .ex[data-ex="'+id+'"]'),marca=(app,id)=>fila(app,id).querySelector(".exck").click();
+    const quien=e=>e.dataset.ex||(e.querySelector(".btit")||e).textContent.trim();
+    /* donde se ve cada pieza de la lista: filas, bloques y el boton de agregar */
+    const donde=app=>new Map(app.$$("#routine .exgroup,#routine .exgroup~*,#routine .exgroup>.ex").map(e=>[quien(e),e.getBoundingClientRect().top]));
+    /* las que no se ven donde estaban, a un pixel */
+    const saltan=(a,b)=>[...b].filter(([q,y])=>a.has(q)&&Math.abs(y-a.get(q))>1).map(([q,y])=>q+" "+Math.round(y-a.get(q)));
+    const restos=app=>app.$$("#routine,#routine *").filter(e=>e.style.transform||/(^| )(flip|va|sobre|justdone|filo)( |$)/.test(e.getAttribute("class")||"")).map(e=>e.className);
+    const desliza=app=>app.$$("#routine .exgroup,#routine .exgroup~*,#routine .exgroup>.ex").flatMap(e=>e.getAnimations()).filter(a=>a.transitionProperty==="transform");
+    /* lleva lo que se desliza hasta el final y deja correr lo que espera a que acabe */
+    const llega=async(app,pasa)=>{pasa();desliza(app).forEach(a=>a.finish());await app.espera(0);
+      app.$$("#routine .ex.justdone,#routine .ex.filo").forEach(e=>e.getAnimations({subtree:true}).filter(a=>/^(flash|filo)$/.test(a.animationName)).forEach(a=>
+        e.dispatchEvent(new app.w.AnimationEvent("animationend",{animationName:a.animationName,bubbles:true}))));};
+    /* cada llamada a la vista, [fila, block, behavior], anotada y hecha en seco */
+    const vistas=async(app,fn)=>{const P=app.w.Element.prototype,s=P.scrollIntoView,l=[];
+      P.scrollIntoView=function(o){l.push([this.dataset&&this.dataset.ex,o&&o.block,o&&o.behavior]);return s.call(this,{block:o.block,behavior:"instant"});};
+      try{await fn(l);}finally{P.scrollIntoView=s;}return l;};
+    const aLaVista=(app,id)=>{const q=fila(app,id).getBoundingClientRect(),c=app.$("#routCta").getBoundingClientRect();return q.top>=0&&q.bottom<=c.top+1;};
+
+    test("el destello va detrás del texto y solo se apaga; el visto rebota solo en la recién marcada, y nada queda puesto",async app=>{
+      try{const l=abre(app),de=(e,pseudo)=>e.getAnimations({subtree:true}).filter(a=>a.animationName&&!/fig/.test(a.animationName)&&(a.effect.pseudoElement||null)===(pseudo||null));
+        await cuadros(app,async pasa=>{marca(app,l[0]);const f=fila(app,l[0]),sig=fila(app,l[1]);
+          expect([f.classList.contains("checked"),f.querySelector(".exck").getAttribute("aria-checked")]).toEqual([true,"true"]);
+          if(R){/* directamente hecha, con el visto en su tamaño */
+            expect(f.getAnimations({subtree:true}).filter(a=>a.effect.getTiming().duration>0).length).toBe(0);
+            const c=app.w.getComputedStyle(f.querySelector(".exck .ic"));expect([c.opacity,c.transform]).toEqual(["1","none"]);expect(restos(app)).toEqual([]);return;}
+          const d=de(f,"::after"),r=de(sig,"::before"),b=de(f);
+          expect([d,r,b].map(x=>x.map(a=>a.animationName+" "+a.effect.getTiming().duration))).toEqual([["flash 450"],["filo 450"],["ckpop 240"]]);
+          /* solo opacity: nada de repintar el fondo en cada fotograma */
+          [d[0],r[0]].forEach(a=>{const k=a.effect.getKeyframes();expect(k.map(x=>+x.opacity)).toEqual([a===d[0]?.3:1,0]);
+            k.forEach(x=>expect(Object.keys(x).filter(p=>["offset","computedOffset","easing","composite","opacity"].indexOf(p)<0)).toEqual([]));});
+          expect(+app.w.getComputedStyle(f,"::after").zIndex).toBeLessThan(0);
+          await llega(app,pasa);expect(restos(app)).toEqual([]);});
+        /* pintar la lista otra vez no vuelve a celebrar lo ya hecho */
+        app.w.openRoutine(K,true);
+        expect(app.$$("#routine .ex.checked").length).toBe(1);expect(app.$$("#routine .ex .exck").flatMap(e=>e.getAnimations({subtree:true})).length).toBe(0);
+      }finally{fin(app);}});
+    test("las filas de debajo salen de donde se veían y se deslizan a su sitio; a los 500 ms no queda ni un transform",async app=>{
+      try{const l=abre(app);let movidas=0;
+        for(const id of [l[0],l[1],l[1],l[2]]){
+          await cuadros(app,async pasa=>{const a=donde(app);marca(app,id);const b=donde(app);
+            if(R){expect([restos(app),desliza(app).length]).toEqual([[],0]);if(saltan(a,b).length)movidas++;return;}
+            expect(saltan(a,b)).toEqual([]);
+            const corridas=app.$$("#routine .ex,#routine .exgroup").filter(e=>e.style.transform);if(!corridas.length){await llega(app,pasa);return;}
+            movidas++;corridas.forEach(e=>expect(e.style.transform).toMatch(/^translateY\(-?[\d.]+px\)$/));
+            pasa();const curva=app.w.getComputedStyle(app.$("#routine .exgroup")).transitionTimingFunction;expect(curva).toMatch(/^cubic-bezier/);
+            const va=desliza(app);expect(va.length).toBeGreaterThan(0);
+            va.forEach(x=>{const t=x.effect.getTiming();expect([t.duration,t.easing]).toEqual([220,curva]);});
+            /* recien soltadas siguen donde estaban */
+            va.forEach(x=>{x.pause();x.currentTime=0;});expect(saltan(a,donde(app))).toEqual([]);
+            await llega(app,pasa);expect(restos(app)).toEqual([]);
+            expect(app.$$("#routine .ex,#routine .exgroup").filter(e=>app.w.getComputedStyle(e).transform!=="none").length).toBe(0);});
+          /* y es el sitio que tendria pintada de cero */
+          const y=donde(app);app.w.openRoutine(K,true);expect(saltan(y,donde(app))).toEqual([]);}
+        expect(movidas).toBeGreaterThan(1);
+      }finally{fin(app);}});
+    test("marcar y desmarcar deprisa, también a mitad del camino: ninguna fila salta y no queda nada colgado",async app=>{
+      try{const l=abre(app);marca(app,l[0]);
+        /* null: antes de un fotograma; -1: con uno; un numero: a esos ms del recorrido */
+        await cuadros(app,async pasa=>{await llega(app,pasa);
+          for(const t of [null,0,110,-1,40,200,null]){const a=donde(app);marca(app,l[1]);if(!R)expect([t,saltan(a,donde(app))]).toEqual([t,[]]);
+            if(t===-1)pasa(1);else if(t!=null){pasa();desliza(app).forEach(x=>{x.pause();x.currentTime=t;});}}
+          await llega(app,pasa);});
+        expect(restos(app)).toEqual([]);
+        const f=fila(app,l[1]);expect([f.classList.contains("checked"),!!app.leer("rp_checks")[app.w.today()][K][l[1]],f.querySelector(".exck").getAttribute("aria-checked")]).toEqual([true,true,"true"]);
+        expect(app.$$("#routine .ex.next").map(quien)).toEqual([l[2]]);
+        const y=donde(app);app.w.openRoutine(K,true);expect(saltan(y,donde(app))).toEqual([]);
+      }finally{fin(app);}});
+    test("un opcional sube a su bloque desde donde estaba, sin que la página se vaya arriba; y al quitarlo, de vuelta",async app=>{
+      try{abre(app);const id=quien(app.$$("#routine .ex.off").pop());
+        const va=async pulsa=>{fila(app,id).scrollIntoView({block:"center"});await cuadros(app,async pasa=>{const y=app.w.scrollY,a=donde(app),g=fila(app,id).parentNode.querySelector(".btit").textContent;
+            expect(y).toBeGreaterThan(300);pulsa(fila(app,id));const f=fila(app,id);
+            expect(f.parentNode.querySelector(".btit").textContent===g).toBe(false);expect(app.w.scrollY).toBe(y);
+            if(R){expect(restos(app)).toEqual([]);return;}
+            expect(saltan(a,donde(app))).toEqual([]);expect(f.style.transform).toMatch(/translateY/);
+            /* se ve por encima de lo que cruza */
+            const r=f.getBoundingClientRect(),en=app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);expect(!!en&&f.contains(en)).toBe(true);
+            pasa();expect(desliza(app).length).toBeGreaterThan(1);await llega(app,pasa);});
+          expect(restos(app)).toEqual([]);};
+        await va(f=>f.querySelector(".exadd").click());expect(app.leer("rp_extras")[K]).toContain(id);
+        await va(f=>[...f.querySelectorAll(".chip")].filter(c=>/Quitar/.test(c.textContent))[0].click());expect(app.leer("rp_extras")[K]).not.toContain(id);
+      }finally{fin(app);}});
+    test("la siguiente se lleva a la vista solo si no lo estaba, con un único desplazamiento y sin quedar bajo el botón fijo",async app=>{
+      try{for(const [ancho,letra] of [["400px",""],["320px","130%"]]){app.frame.style.width=ancho;app.doc.documentElement.style.fontSize=letra;
+          const l=abre(app);await app.espera(60);
+          /* a la vista: nada */
+          const v=await vistas(app,()=>marca(app,l[0]));if(!letra){expect(v).toEqual([]);expect(app.w.scrollY).toBe(0);}
+          const caso=async(id,sig,y)=>{await cuadros(app,async pasa=>{app.w.scrollTo({top:y,behavior:"instant"});expect(aLaVista(app,sig)).toBe(false);
+              expect(await vistas(app,()=>marca(app,id))).toEqual([[sig,"nearest",R?"auto":"smooth"]]);
+              await llega(app,pasa);expect([restos(app),aLaVista(app,sig)]).toEqual([[],true]);});};
+          /* fuera por arriba, y por abajo con las de en medio hechas */
+          await caso(l[1],l[2],app.doc.documentElement.scrollHeight);
+          l.slice(3,9).forEach(x=>app.w.markCheck(K,x));app.w.openRoutine(K,true);await caso(l[2],l[9],0);
+          /* hecho fuera de orden, o quitar un visto: la lista no se va a otra parte */
+          app.w.scrollTo({top:0,behavior:"instant"});expect(await vistas(app,()=>{marca(app,l[11]);marca(app,l[2]);})).toEqual([]);expect(app.w.scrollY).toBe(0);app.w.openRoutine(K,true);}
+      }finally{fin(app);}});
+    test("al volver del guiado la lista queda donde estaba; si la siguiente ya es otra, con ella a la vista, en un solo desplazamiento",async app=>{
+      try{const w=app.w,l=abre(app);
+        const vuelve=async(id,y,hace)=>{w.scrollTo({top:y,behavior:"instant"});await app.espera(40);w.startRoutine(id);expect(app.activa()).toBe("guided");if(hace)hace();
+          let ya=null;w.addEventListener("popstate",()=>{ya=w.scrollY;},{once:true});
+          await cuadros(app,async pasa=>{w.history.back();await app.hasta(()=>app.activa()==="routine",3000,"volver a la rutina");await app.espera(150);
+            /* lo demas de la rutina se sigue dejando al navegador */
+            expect(w.history.scrollRestoration).toBe("manual");pasa();expect(w.history.scrollRestoration).toBe("auto");await app.espera(60);});
+          /* ya colocada antes de pintarse: el navegador no la mueve despues */
+          expect(w.scrollY).toBe(ya);};
+        /* solo mirar, o hacer otra fuera de orden: el mismo sitio */
+        await vuelve(l[0],700);expect(w.scrollY).toBe(700);
+        await vuelve(l[7],500,()=>w.markCheck(K,l[7],true));expect(w.scrollY).toBe(500);
+        /* hecha la siguiente, desde abajo y con la nueva por debajo */
+        await vuelve(l[0],900,()=>w.markCheck(K,l[0],true));expect(aLaVista(app,l[1])).toBe(true);expect(w.scrollY).toBeLessThan(900);
+        l.slice(2,8).forEach(x=>w.markCheck(K,x));w.openRoutine(K,true);
+        await vuelve(null,0,()=>w.markCheck(K,l[1],true));expect(aLaVista(app,l[8])).toBe(true);expect(w.scrollY).toBeGreaterThan(0);
+      }finally{fin(app);}});
+    test("si el visto pasa por la hoja de otra rutina a medias, la siguiente se busca al cerrarla; y entrar al guiado por ella vuelve igual",async app=>{
+      try{const w=app.w;
+        for(const visto of [true,false]){const l=abre(app);
+          w.openRoutine("gym_tiron");w.toggleCheck(w.effList("gym_tiron")[0],0);w.openRoutine(K);
+          const v=await vistas(app,()=>cuadros(app,async pasa=>{w.scrollTo({top:900,behavior:"instant"});await app.espera(60);
+            if(visto)marca(app,l[0]);else w.startRoutine(l[0]);
+            expect(app.$("#planov").classList.contains("show")).toBe(true);await app.espera(60);w.conflictSave();
+            if(!visto){expect(app.activa()).toBe("guided");w.markCheck(K,l[0],true);w.history.back();}
+            await app.hasta(()=>!app.$("#planov").classList.contains("show")&&app.activa()==="routine",3000,"volver a la rutina");
+            await app.espera(150);if(visto)expect(w.scrollY).toBe(900);pasa();await llega(app,pasa);await app.espera(60);}));
+          expect(v).toEqual([[l[1],"nearest",visto&&!R?"smooth":"auto"]]);expect(restos(app)).toEqual([]);
+          expect([aLaVista(app,l[1]),w.history.scrollRestoration]).toEqual([true,"auto"]);expect(fila(app,l[0]).classList.contains("checked")).toBe(true);}
+      }finally{fin(app);}});
   });
 
   /* ---- la vibracion y el tiempo de registrar ---- */

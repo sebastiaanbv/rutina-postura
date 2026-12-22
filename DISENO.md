@@ -228,12 +228,12 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
 |---|---|---|
 | `--dur-tap` | 150 ms | La respuesta a un toque: pulsar una tarjeta, el visto, el interruptor, la flecha de «Cómo se hace»; y la entrada de cada paso del guiado |
 | `--dur-sheet-out` | 180 ms | Una hoja que se cierra |
-| `--dur-screen` | 220 ms | Cambio de pantalla |
+| `--dur-screen` | 220 ms | Cambio de pantalla, y la lista que se recoloca |
 | `--dur-pop` | 240 ms | Lo que aparece: la serie registrada, el rebote del visto, el aviso flotante |
 | `--dur-sheet-in` | 240 ms | Una hoja que se abre |
 | `--dur-tick` | 250 ms | El paso de una cuenta atrás: lo que tarda en llegar el siguiente, para que el anillo no se pare entre uno y otro |
 | `--dur-bar` | 350 ms | Barra de progreso |
-| `--dur-ring` | 450 ms | Anillo de avance, destello de la fila hecha y cada mitad del pulso del descanso |
+| `--dur-ring` | 450 ms | Anillo de avance, destello de la fila hecha, realce del filo de la siguiente y cada mitad del pulso del descanso |
 
 | Curva | Para qué |
 |---|---|
@@ -242,7 +242,7 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
 | `--ease-exit` | Lo que sale: arranca despacio y se va |
 | `--ease-spring` | Rebote, solo en `scale` y `translate`: en opacidad o color se ve como un parpadeo |
 
-`linear` queda para lo que mide tiempo (la cuenta atrás) y para lo que solo se apaga (el destello, el pulso).
+`linear` queda para lo que mide tiempo (la cuenta atrás) y para lo que solo se apaga (el destello, el filo, el pulso).
 
 - **Nada dura más de medio segundo.** Una celebración que se disfruta la primera vez estorba la
   trigésima. Y ninguna retrasa la respuesta a un toque: lo que se tocó ya vale mientras se anima.
@@ -303,7 +303,7 @@ Cabecera con título a 30 px y **anillo de avance**. Los ejercicios en **una tar
 
 La fila **no despliega nada**: tocarla entra al ejercicio. Hasta v26 abría un panel acordeón con los pasos, la figura, el vídeo, la curva y los ajustes — una vista previa que obligaba a mirar el ejercicio antes de hacerlo y partía cada dato en dos sitios. Ahora todo eso vive dentro, y la lista vuelve a ser lo que dice ser: una lista.
 
-Un opcional que agregas con el `+` **sube al bloque de entrenamiento** y pasa a ser una fila normal, con su botón de empezar y contando en el anillo; abajo solo quedan los que aún no has agregado. Para que el orden que se ve y el que se ejecuta no puedan divergir, los dos salen de `routineBuckets(k)`.
+Un opcional que agregas con el `+` **sube al bloque de entrenamiento** y pasa a ser una fila normal, con su botón de empezar y contando en el anillo; se le ve subir desde donde estaba, sin que la página se mueva, y abajo solo quedan los que aún no has agregado. Para que el orden que se ve y el que se ejecuta no puedan divergir, los dos salen de `routineBuckets(k)`.
 
 Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande y animada; su botón de empezar va en tinte como los demás) · hecha (encoge: se ocultan objetivo y etiquetas, el mapa se atenúa, a 71 px). **En el detalle hay un solo primario sólido, el botón fijo de abajo** (§6): hasta v37 el play de la fila siguiente también lo era.
 
@@ -632,7 +632,7 @@ Lo que se celebra, y cuánto dura. Nada pasa de medio segundo.
 | Cuándo | Qué se ve |
 |---|---|
 | Registras una serie | La línea entra con un gesto de 240 ms y avanza el contador |
-| Completas un ejercicio | El visto rebota, la fila destella casi medio segundo, encoge, y el anillo avanza |
+| Completas un ejercicio | El visto rebota, la fila destella casi medio segundo y encoge, las de abajo se deslizan a su sitio y el anillo avanza. La siguiente queda a la vista, con su filo más ancho un momento |
 | Bates un récord | La propia serie se pinta en ámbar con el trofeo y qué superaste. Si además es nuevo máximo de 1RM estimado, aviso flotante con el ejercicio y la marca |
 | Terminas la rutina | Ilustración que se dibuja sola, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
 | Empieza una semana | Inicio cierra la anterior con una línea de cifras y una frase, en texto normal: ni ámbar, que ya salió al cumplirla, ni rojo si no se llegó. Si no se llegó dice cuánto se hizo, y «0 de 3» no se escribe nunca |
@@ -741,6 +741,37 @@ los tokens de `:root`, de `Mov` y de `VIB`, y las historias siguientes parten de
     desde el toque siguiente, sin nada que escuchar.
   - **`run.py` corre la suite dos veces**, la segunda con menos movimiento (`--solo-normal` y
     `--solo-reducido` para una sola). En la CI van a la vez, en dos trabajos.
+
+**El progreso se rellena desde donde estaba** (HU-72). El anillo de la rutina y la barra del guiado
+declaraban su transición, pero cada cambio los pintaba de nuevo ya en su valor: saltaban.
+  - **El anillo no se vuelve a pintar.** `updateRoutineProgress` le cambia el trazo y la cifra al que ya
+    está. La transición sale del `style` a la clase `.arc`, que llevan todos los de `ringSVG`.
+  - **La barra sí nace en cada paso**, así que sale con el valor del paso anterior (`progPrevio`) y
+    `Mov.tras` la lleva al de ahora. Nadie la espera: si no llega a pintarse un fotograma, la serie se
+    registra igual. Al entrar en el guiado sale ya en su sitio, porque entrar no es avanzar.
+  - **Un lector también la oye**: ahora es un `progressbar`, con el valor de ahora desde el principio.
+  - **El sostén, con los colores de la app y el paso del descanso.** Traía dos hexadecimales que una regla
+    aparte recoloreaba, y saltaba de segundo en segundo. Los dos anillos calculan ya su trazo con el tiempo
+    exacto y no con el segundo que se lee: con él, el del descanso también se paraba tres de cada cuatro pasos.
+
+**Marcar un ejercicio no hace perder el sitio** (HU-73). La fila encogía de golpe, las de abajo saltaban
+con ella y la siguiente podía quedar fuera de la pantalla.
+  - **`Mov.flip(contenedor, mutar)`**: mide dónde se ve cada fila, deja que `mutar` recoloque la lista y
+    hace salir cada una de donde estaba. Mide lo que se ve, así que marcar y desmarcar deprisa sigue desde
+    ahí. Cada fila se reconoce por su `data-ex`, y por eso sirve también al subir un opcional, que pinta la
+    lista de nuevo. Mientras dura, el bloque no recorta: ya mide lo de después y sus filas van de camino.
+  - **El destello iba sobre su mismo color.** La fila hecha ya es `--primary-tint` en claro. Ahora es una capa
+    de `--primary` detrás del texto que solo se apaga. Y rebota solo el visto recién marcado: antes rebotaban
+    todos cada vez que la lista se pintaba.
+  - **La siguiente se busca solo si cambió y no se ve entera** por encima del botón fijo, que se mide porque
+    crece con la letra. Con uno hecho fuera de orden, o al quitar un visto, la lista se queda donde está:
+    quien se salta el orden está mirando otra parte.
+  - **Al volver del guiado, un solo desplazamiento.** Devolver la lista era cosa del navegador, que lo hace
+    después de pintar. Ahora la coloca `vuelveALista` antes: donde estaba o, si la siguiente ya es otra, con
+    ella a la vista. Para eso esa entrada del historial va con `scrollRestoration` en `manual`; vuelve a
+    `auto` enseguida, porque elegir otro y agregar cuentan con el navegador.
+  - **Lo que limpia espera a que acabe lo suyo** (`animationend`, `finished`), no a un reloj aparte. Con menos
+    movimiento no hay nada que esperar: ni se ponen las clases.
 
 ### Cerrado en v42
 
