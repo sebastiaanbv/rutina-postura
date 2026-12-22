@@ -318,7 +318,7 @@
       expect(V(app,110,100,0,"masa")).toBe("Levantas más pero no pesas más: sube un poco la comida.");
       expect(V(app,110,100,null,"masa")).toBe("Tu fuerza sube. Registra tu peso para saber si es masa.");
       expect(V(app,100,100,-0.2,"masa")).toBe("Estás perdiendo peso: en fase de masa eso frena la ganancia.");
-      expect(V(app,100,100,0,"masa")).toBe("Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord.");
+      expect(V(app,100,100,0,"masa")).toBe("Fuerza estable. Para que suba, busca una repetición más por serie.");
       expect(V(app,110,null,0,"masa")).toBe("Aún faltan datos para comparar. Sigue registrando.");
       expect(V(app,110,100,0,"salud")).toBe("Tu fuerza sube con el peso estable: justo lo que buscas.");
       expect(V(app,110,100,0.2,"salud")).toBe("Tu fuerza sube: vas por buen camino.");
