@@ -177,7 +177,10 @@
     /* __crudo: {clave:"texto tal cual"} para sembrar valores que no son JSON */
     sembrar(datos){localStorage.clear();const d=typeof datos==="function"?datos():(datos||{});
       Object.keys(d).forEach(k=>{if(k==="__crudo")Object.keys(d[k]).forEach(c=>localStorage.setItem(c,d[k][c]));
-        else localStorage.setItem(k,JSON.stringify(d[k]));});},
+        else localStorage.setItem(k,JSON.stringify(d[k]));});
+      /* con la app ya abierta, sus ejercicios propios y sus rutinas son los de estos
+         datos, como al arrancar con ellos (HU-86) */
+      if(this.frame&&this.w&&this.w.mergeCustom)this.w.mergeCustom();},
     /* deja la memoria de la app como recien arrancada sin recargar. Tambien
        el candado de "Registrar serie" (HU-78): sin esto, el primer toque tras
        reiniciar caia en los 300 ms de la serie de antes y no contaba */
