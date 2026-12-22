@@ -122,6 +122,9 @@
       const EX=app.ev("EX"),mal=[];
       Object.keys(EX).forEach(id=>{const m=JSON.stringify(EX[id]).match(PEGADO);if(m)mal.push(id+": "+m[0]);});
       expect(mal).toEqual([]);});
+    test("en pantalla la cifra y su % no se separan de línea; en el dato el espacio es normal",app=>{
+      const id="hack_squat",c=app.ev("EX")[id].coach;expect(c).toContain("70 %");
+      const h=app.w.consejo("gym_pierna",id);expect(h).toContain("70\u00a0%");expect(h).not.toContain("70 %");});
     ["dueno","madre","dosAnos"].forEach(j=>test("Progreso, con los datos de «"+j+"»: ningún % pegado a su cifra",app=>{
       app.reiniciarMemoria();app.sembrar(F[j]);abre(app,"progress");
       const t=app.texto("#progBody");if(j!=="madre")expect(t).toMatch(/\d %/);
