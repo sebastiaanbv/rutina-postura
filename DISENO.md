@@ -421,7 +421,7 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **Compartir la sesión** (HU-32). En la pantalla de fin, bajo las cifras, un botón secundario: el grande sigue siendo «Volver al inicio». Pasa al menú del teléfono un texto plano, sin archivo ni enlace: «Casa — Fuerza A · 28 min · 6 ejercicios · 14 series» y una línea por ejercicio con sus series («hecho» si solo se marcó, «· récord» si lo hubo). Lo que no se sabe no sale, tampoco los minutos de una sesión que no los tiene. Sin menú, el texto se copia y se avisa («Copiado: pégalo donde quieras»); sin portapapeles, sale seleccionado en una hoja. Cerrar el menú sin elegir no dice nada. Compartir solo lee: no guarda ni cambia ningún dato. **Lo lee otra gente: nunca lleva notas ni peso corporal.**
 
-**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de lo que se anota en la serie, junto a «Más»; solo sale si hay por qué cambiarlo. La hoja da los de ese puesto (el original, las alternativas que elegiste y las que trae la rutina), cada uno con su figura, su aparato y «Última vez 45 kg × 10» o «Nuevo para ti». En «Otros parecidos», plegado, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), delante los que hacen lo mismo con otro aparato. No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Vale **solo hoy** si no se dice otra cosa: es una máquina ocupada. A la tercera vez seguida con el mismo, el aviso ofrece «Dejarlo fijo». Cada uno conserva su historial y su peso, y turnarse no cuenta como parón (`seTurna`).
+**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de lo que se anota en la serie, junto a «Más»; solo sale si hay por qué cambiarlo. La hoja da los de ese puesto (el original, las alternativas que elegiste y las que trae la rutina), cada uno con su figura, su aparato y «Última vez 45 kg × 10» o «Nuevo para ti». En «Otros parecidos», plegado, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), delante los que hacen lo mismo con otro aparato. Si en el gimnasio lo que queda a la vista es solo del suelo, la biblioteca va delante (HU-95, «Relevos de la biblioteca»). No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Vale **solo hoy** si no se dice otra cosa: es una máquina ocupada. A la tercera vez seguida con el mismo, el aviso ofrece «Dejarlo fijo». Cada uno conserva su historial y su peso, y turnarse no cuenta como parón (`seTurna`).
 
 Lo ya registrado no se mueve: las series del original se quedan en el original, la hoja lo dice antes de elegir, y el guiado sigue en la serie 1 del nuevo. La flecha vuelve a esas series solo para corregirlas. «Solo hoy» vive en la sesión y caduca con ella o al cambiar de día. «Siempre» con el ejercicio ya terminado vale desde la próxima vez: hoy no se pide otra vez. Todo o nada: si no cabe en el teléfono, no cambia nada y se avisa.
 
@@ -832,6 +832,12 @@ curl femoral ni salía «Cambiar ejercicio». `parecidosBib(k,id)` completa las 
 dos por aparato como mucho y los difíciles al final. No propone saltos ni balanceos, nada por un calentamiento, y en
 movilidad y abdomen calla, porque ahí el patrón no basta. En Casa, solo `dif:1` y sin material raro. Tocar uno lo crea
 entero (`creaEjercicio`); la siguiente vez ya sale entre los propios, con su historial.
+
+**En el gimnasio, lo que lleva aparato va antes que lo del suelo** (HU-95). Con el banco ocupado, «Cambiar ejercicio» en el
+press con mancuernas enseñaba solo flexiones, y el press en máquina quedaba dos pliegues más abajo; en los fondos, solo los
+del banco. Quien busca relevo ahí busca otra máquina. Cuando ninguno de los que quedan a la vista usa máquina, polea, barra
+o mancuernas, y la biblioteca sí tiene alguno, ella sale abierta y delante; por encima solo quedan el principal, el de ahora
+y los que eligió la persona. En `parecidosBib`, los del suelo van detrás de los demás.
 
 ### Publicar v50
 
