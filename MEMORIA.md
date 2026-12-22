@@ -19,7 +19,7 @@ Rama de versión `sprint/vNN` → PR a `desarrollo` → CI verde → PR a `main`
 | v44 | Sprint 9 (HU-32, 33) y Sprint 13 (HU-44 a 46) | **publicada** (main 0ecfa68, PR #110) |
 | v45 | Sprint 11 · lecturas (HU-35 a 39) y Sprint 12 · casa (HU-40 a 43) | **publicada** el 22-dic 12:23 (main 6de3f37, PR #112) |
 | v46 | Sprint 10 · asistente (HU-06c a 06f), Sprint 14 · tiempo (HU-47, 48) y Sprint 15 (HU-49 a 52) | **publicada** el 22-dic 12:55 (main 31e09e9, PR #114) |
-| v47 | Todo unido y cerrado en `sprint/v47` (ac145d3): HU-59, HU-60, HU-61, `hu/deudas`, el recorrido con los dos perfiles y los arreglos de la primera revisión | verde en GitHub (1713). PR 115 a `desarrollo` abierto, sin fusionar. Primera revisión: aprobada. Falta el veredicto de la segunda; luego fusionar, `S/publica.sh`, `S/cierra47.sh`, hito 13, tablero y aviso |
+| v47 | Todo unido en `sprint/v47` (8680f5b): HU-59, HU-60, HU-61, `hu/deudas`, el recorrido con los dos perfiles y los arreglos de las dos revisiones | verde en GitHub (1716). PR 115 a `desarrollo` abierto, sin fusionar. La segunda revisión la rechazó en ac145d3 («Buscar actualización» podía dejar el teléfono sin copia); arreglado en 8680f5b y probado con un service worker real; falta su nuevo visto bueno |
 
 Fuera de la máquina: HU-06g (consola y teléfono, lo hace el dueño) y HU-06h (intermediario; solo si se suma gente o se filtra una clave).
 
@@ -72,7 +72,7 @@ Encargo común de los agentes: `S/brief48.md` (reglas y contratos entre piezas).
 
 | Versión | Historias (issue) | Quién |
 |---|---|---|
-| v48 · sprint 17 (hito 18) | HU-80 Ajustes (116), HU-81 Progreso (117), HU-82 cuerpo anatómico (118), HU-83 entrenar y HU-84 Inicio y pantalla completa (119, 120) | un agente por HU (83 y 84 juntas); HU-82, la sesión principal en `S/wt/h82` |
+| v48 · sprint 17 (hito 18) | HU-80 Ajustes (116), HU-81 Progreso (117), HU-82 cuerpo anatómico (118), HU-83 entrenar y HU-84 Inicio y pantalla completa (119, 120) | un agente por HU (83 y 84 juntas); HU-82, hecha por la sesión principal en `hu/82-cuerpo` (`anatomia.js`, `MAPA`, `cuerpoCalor`, `setCuerpo`; tests/pruebas_cuerpo.js). Al unir: poner su fila en la Apariencia nueva de HU-80 y `cuerpoCalor` en el hueco `#calor` de HU-81 |
 | v49 · sprint 18 (hito 19) | HU-85 biblioteca de 302 con animación (121), HU-86 rutinas propias y orden (122), HU-87 alternativas (123), HU-88 agregar en dos toques (124, después de 85 y 86) | agentes en `h85` y `h86` |
 | v50 · sprint 19 (hito 20) | HU-89 entrenador, HU-91 contarle lo hecho, HU-92 ajustes (125, 127, 128), HU-90 crear rutinas (126, después), HU-93 criterio (129), HU-94 optimizar (130, al final) | agentes en `h89` y en la investigación (`S/criterio.md`, `S/criterio_casos.md`) |
 
