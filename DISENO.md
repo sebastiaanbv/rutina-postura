@@ -290,7 +290,7 @@ La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano u
 ### Progreso
 Un dato hero (índice de fuerza) y seis bloques con el mismo ritmo. Los récords van justo detrás del hero, porque son la recompensa, y en ámbar.
 
-El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y la última sesión con la marca `mantiene` o `masDificil`. Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
+El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo**: el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada que no viene de un parón ni de dos fallos (una descarga) no corta. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil o no forzar por molestia (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
@@ -895,10 +895,11 @@ las mancuernas, y el radar no podía avisar de un ejercicio sin peso.
   radar ya no propone bajar el peso a lo que va en reps: «pasar a una variante más fácil»; con
   filas de las dos medidas, «bajar el peso un 10% y reconstruir (en los de peso) · pasar a una
   variante más fácil (en los sin peso)»; solo con peso, el texto de siempre. Y el radar no marca
-  lo que la app ya propone mantener: la última sesión, o una de sus series, con `mantiene` o
-  `masDificil` (`marcaMantener`), las marcas que pone el paquete A donde ya no se puede subir («ya
-  haces N con tu mancuerna más pesada»). La prueba usa un registro con la marca; mientras nada la
-  escriba, no cambia nada.
+  lo que la app ya propone mantener o no forzar: antes de marcar, `stalled` le pregunta a
+  `todayTarget` (`appMantiene`) con los mismos registros. La primera versión buscaba las marcas
+  `mantiene`/`masDificil` en `rp_logs`, donde nadie las guarda: en salud, al llegar al fallo, Hoy
+  decía «mismo peso» y Progreso «añadir una serie». Lo cazó la auditoría final, y las pruebas usan
+  ahora registros como los que guarda la app.
 
 Ejercicios sin carga: la sugerencia no baja las reps sin motivo y habla de reps (HU-79). En un
 ejercicio de peso corporal o con banda (`load:false`) la regla de siempre se quedaba en el tope
@@ -1006,6 +1007,8 @@ iconos son byte a byte los de v36.
   con señal mala, la descarga de la versión nueva termina aunque la pantalla ya haya salido de la
   copia, y queda guardada para la apertura siguiente. Con el de v36 al mando, un teléfono con red
   lenta recibe v37 al instalarse el nuevo `sw.js`, que vuelve a pedir `index.html`.
+- **Con el servidor caído, la copia.** Una respuesta 500 o mayor ya no se enseña si hay copia sana:
+  sale la copia, que sigue sin pisarse. Un 404 se entrega como antes.
 - **Datos.** Sin claves `rp_*` obligatorias nuevas: lo guardado por v35 y v36 se lee igual, y una
   copia de seguridad de esas versiones se restaura en v37.
 

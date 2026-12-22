@@ -199,11 +199,20 @@
       const ev4=t.pedir("index.html?go=3");t.net.ultima().no(new TypeError("Failed to fetch"));
       expect(await texto(ev4)).toBe("v35 /rutina/index.html");});
 
-    test("un 404 o 500 se entrega como antes y no pisa la copia",async()=>{
+    test("con el servidor caído (500 o 503) sale la copia; un 404 se entrega tal cual; ninguno pisa la copia",async()=>{
+      for(const st of [500,503]){const s=await montar(),ev=s.pedir("./");
+        s.net.ultima().ok(new Response("caido",{status:st}));
+        expect([st,await texto(ev),ev.r.status]).toEqual([st,"v35 /rutina/",200]);
+        await fin(ev);expect(await s.cs.lee("./")).toBe("v35 /rutina/");}
       const s=await montar(),ev=s.pedir("./");
-      s.net.ultima().ok(new Response("caido",{status:503}));
-      expect(await texto(ev)).toBe("caido");expect(ev.r.status).toBe(503);
+      s.net.ultima().ok(new Response("no esta",{status:404}));
+      expect(await texto(ev)).toBe("no esta");expect(ev.r.status).toBe(404);
       await fin(ev);expect(await s.cs.lee("./")).toBe("v35 /rutina/");});
+
+    test("con el servidor caído y sin copia se entrega su respuesta",async()=>{
+      const s=await montar({sinCopia:true}),ev=s.pedir("./");
+      s.net.de("./").ok(new Response("caido",{status:503}));
+      expect(await texto(ev)).toBe("caido");expect(ev.r.status).toBe(503);});
 
     test("sin copia (primera visita o tras «Buscar actualización»): se espera a la red aunque pase el plazo",async()=>{
       const s=await montar({sinCopia:true}),ev=s.pedir("./");

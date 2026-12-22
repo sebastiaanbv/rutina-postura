@@ -464,22 +464,44 @@
       limpio(app,{rp_logs:{[RBa]:banda,[RD]:manc}});
       expect(consejo()).toBe(ini+"bajar el peso un 10% y reconstruir (en los de peso) · pasar a una variante más fácil (en los sin peso)"+fin);});
 
-    test("el radar no marca lo que la app propone mantener: las marcas mantiene y masDificil (paquete A)",app=>{
-      /* el paquete A marca mantiene o masDificil donde la app ya no puede
-         subir («ya haces N con tu mancuerna más pesada»). La marca puede
-         venir en la sesion registrada o en su serie; vale la de la ultima */
-      const n=[40,30,20,10],a=[12,11,12,10],
-        L=(donde,campo,serie)=>({[RD]:a.map((r,i)=>{const x=reg(n[i],FB,veces(2,2,r));
-          if(i===donde){if(serie)x.sets[0][campo]=true;else x[campo]=true;}return x;})});
-      limpio(app,{rp_logs:L(-1)});expect(ids(app.w.stalled())).toEqual([RD]);
-      ["mantiene","masDificil"].forEach(m=>{
-        limpio(app,{rp_logs:L(3,m)});expect({m:m,st:app.w.stalled()}).toEqual({m:m,st:[]});
-        expect(tarjeta(app,"Estancado")).toBe(null);
-        limpio(app,{rp_logs:L(3,m,true)});expect({m:m,serie:true,st:app.w.stalled()}).toEqual({m:m,serie:true,st:[]});
-        /* en una sesion de antes no: manda lo que la app propone ahora */
-        limpio(app,{rp_logs:L(1,m)});expect(ids(app.w.stalled())).toEqual([RD]);});
-      /* una marca a false es no traerla */
-      const x=L(3,"mantiene");x[RD][3].mantiene=false;limpio(app,{rp_logs:x});
-      expect(ids(app.w.stalled())).toEqual([RD]);});
+    test("el radar no marca lo que la app manda mantener o no forzar, con registros como los que guarda la app",app=>{
+      /* la propuesta no se guarda en rp_logs: con las sesiones tal cual quedan
+         (peso, reps y reserva), el radar le pregunta a la app. a: [dias, reps,
+         reserva]; con sin, lo mismo sin el motivo, que si es estancarse */
+      const casa=(goal,logs,extra)=>Object.assign({rp_prefs:{goal:goal,material:"casa",pesosDB:[1,2,3]},rp_logs:logs},extra||{}),
+        gym=(goal,logs,extra)=>Object.assign({rp_prefs:{goal:goal}},{rp_logs:logs},extra||{}),
+        S=(id,k,w,a)=>({[id]:a.map(([n,r,rir])=>{const x=reg(n,k,veces(4,w,r));
+          if(rir!=null)x.sets.forEach(s=>{s.rir=rir;});return x;})}),
+        caso=(que,datos,k,id,marca)=>{limpio(app,datos);const t=app.w.todayTarget(k,id);
+          expect({que:que,marca:!!t[marca],st:ids(app.w.stalled())}).toEqual({que:que,marca:true,st:[]});
+          expect(tarjeta(app,"Estancado")).toBe(null);},
+        marca=(que,datos,id)=>{limpio(app,datos);expect({que:que,st:ids(app.w.stalled())}).toEqual({que:que,st:[id]});},
+        fallo=[[22,11,2],[18,9,0],[14,9,0],[7,9,0],[2,9,0]],sinRir=fallo.map(x=>x.slice(0,2)),
+        igual=r=>[[22,r],[18,r],[14,r],[7,r],[2,r]];
+      /* salud, al fallo: «mismo peso» en Hoy y «añadir una serie» en Progreso era un consejo peligroso */
+      caso("reserva 0 con peso",casa("salud",S(PH,FA,2,fallo)),FA,PH,"mantiene");
+      caso("reserva 0 sin carga",casa("salud",S(FP,FA,0,fallo)),FA,FP,"mantiene");
+      marca("sin reserva, con peso",casa("salud",S(PH,FA,2,sinRir)),PH);
+      marca("sin reserva, sin carga",casa("salud",S(FP,FA,0,sinRir)),FP);
+      /* masa, la mancuerna mas pesada superada: no hay a donde subir */
+      caso("la más pesada en casa",casa("masa",S(PH,FA,3,igual(14))),FA,PH,"masDificil");
+      caso("la más pesada con lista de v36",{rp_prefs:{goal:"masa",pesosDB:[10,20,30]},rp_logs:S(PB,GE,30,igual(12))},GE,PB,"masDificil");
+      marca("hay una más pesada",casa("masa",S(PH,FA,2,igual(9))),PH);
+      /* molestia la ultima vez: sin forzar */
+      caso("molestia",gym("masa",S(PB,GE,40,igual(8)),{rp_pain:{[PB]:[F.fecha(2)]}}),GE,PB,"dolor");
+      marca("sin molestia",gym("masa",S(PB,GE,40,igual(8))),PB);
+      /* preguntar no escribe ni cambia los registros que recibe */
+      limpio(app,casa("salud",S(PH,FA,2,fallo)));const antes=app.foto(),L=app.w.loadLogs(),copia=JSON.stringify(L);
+      app.w.stalled(L);expect(JSON.stringify(L)).toBe(copia);expect(app.foto()).toEqual(antes);});
+
+    test("inicioTramo mide la bajada desde el peso real, como la propuesta (7 kg con salto 5)",app=>{
+      const S=a=>({[PB]:a.map(([n,r])=>reg(n,GE,veces(2,7,r)))}),
+        d=a=>con("masa",S(a),{rp_inc:{[PB]:5}});
+      limpio(app,d([[5,5],[2,5]]));
+      const t=app.w.todayTarget(GE,PB);expect([t.fallos,t.w]).toEqual([true,5]);
+      /* la app dijo «baja a 5 kg» y se siguio con 7: no es una vuelta, y el radar marca */
+      limpio(app,d([[36,8],[29,5],[22,5],[15,6],[8,6],[1,6]]));
+      expect(app.w.inicioTramo(PB,app.w.loadLogs()[PB],app.w.reglaObjetivo())).toBe(0);
+      expect(ids(app.w.stalled())).toEqual([PB]);});
   });
 })();
