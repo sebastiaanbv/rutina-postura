@@ -294,7 +294,7 @@ La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano u
 ### Progreso
 **Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**: índice de fuerza, récords (justo detrás, porque son la recompensa, y en ámbar), resumen del mes, sobrecarga, estancado, peso, medidas, músculos, constancia de 28 días, postura e historial. En **salud** manda la constancia: la semana, postura y cuello, peso, medidas, constancia de 28 días, resumen del mes, récords, músculos y, al final, fuerza, sobrecarga y estancado. El hero oscuro es siempre el primer bloque y solo hay uno (§2): en salud es la semana, y el índice de fuerza pasa a una tarjeta clara (`.fzcard`).
 
-**La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, contra los 150 que recomienda la OMS. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión, y una sin duración (anotada a mano u olvidada abierta), al revés.
+**La semana, en salud**: «Esta semana: 2 de 3 sesiones · 95 de 150 minutos». Las sesiones y la meta son las de Inicio (`weekStats`); los minutos, los de todas las sesiones desde el lunes (`dur`), también las de postura, contra los 150 de actividad moderada que recomienda la OMS. Lo que a simple vista no cuadraría se dice: una sesión a medias suma minutos y no sesión (solo si tiene duración), las de postura y cuello también suman solo minutos, y una sin duración (anotada a mano u olvidada abierta) no suma minutos.
 
 **Cada término técnico lleva una frase** de 12 palabras o menos bajo su título (`PROG_EXPLICA`): índice de fuerza, sobrecarga y estancado. En pantalla nunca se dice «radar», y el veredicto no manda a mirar algo que no se ve.
 
@@ -517,7 +517,7 @@ Lo que se celebra, y cuánto dura. Nada pasa de medio segundo.
 | Terminas la rutina | Ilustración que se dibuja sola, tres cifras, los récords conseguidos con su tipo y la semana: el anillo de Inicio con «Esta semana: N de M» y, si esa sesión la cumple, «Semana cumplida · R seguidas» en ámbar. Solo esa: las que vienen después la misma semana ya no lo repiten |
 | Terminas con ejercicios sin hacer | Antes, el aviso con lo que falta. Si terminas así, el anillo se dibuja solo hasta lo hecho y dice «Guardada · X de Y ejercicios»: nunca «Completada» |
 
-Un récord es una serie que **ninguna anterior domina en peso y repeticiones a la vez**. Es la misma regla del panel de progreso (`prFeed`), con sus mismas excepciones —el calentamiento no cuenta, y la primera vez que se registra un ejercicio solo marca el punto de partida—. **Progreso enseña solo los de nivel 2** (HU-68): un nuevo máximo de 1RM estimado frente a todas las series anteriores o, sin peso, más reps que nunca llegando al mínimo del rango. Una repetición más con ese peso se sigue viendo en su serie y en la pantalla de fin, pero no infla la cifra del mes.
+Un récord es una serie que **ninguna anterior domina en peso y repeticiones a la vez**. Es la misma regla del panel de progreso (`prFeed`), con sus mismas excepciones —el calentamiento no cuenta, y la primera vez que se registra un ejercicio solo marca el punto de partida—. **Progreso enseña solo los de nivel 2** (HU-68): un nuevo máximo de 1RM estimado frente a todas las series anteriores o, si el ejercicio nunca llevó peso, más reps que nunca llegando al mínimo del rango. Una repetición más con ese peso se sigue viendo en su serie y en la pantalla de fin, pero no infla la cifra del mes.
 
 Qué se superó, en este orden: **Peso máximo** (más kilos que nunca en ese ejercicio), **Mejor 1RM est.** (el 1RM estimado sube más de un 0,5 %, sin bajar del mínimo de reps del rango) o **Más reps con X kg**; sin carga, **Más reps**. Va en la serie y en la pantalla de fin, con el mismo rótulo. El aviso flotante sigue reservado al nivel 2 (nuevo máximo de 1RM estimado frente al historial y a las series anteriores de hoy): celebrar igual cada récord devalúa la señal.
 
@@ -692,7 +692,8 @@ el resumen del mes y el «Índice de fuerza», y la constancia quedaba al fondo;
   en 95 no se lea como un fallo. `histRows` trae ahora la duración (`dur`), 0 si falta o está rota.
 - `prFeed` da el nivel de cada récord (`lvl`). El 1RM estimado se compara con el de **todas** las
   series anteriores, también las que no llegan al mínimo del rango. Sin peso vale 0, así que un
-  récord de reps es de nivel 2 si llega al mínimo del rango: si no, en casa no habría ninguno. A
+  récord de reps es de nivel 2 si llega al mínimo del rango: si no, en casa no habría ninguno. Pero
+  solo si ese ejercicio nunca llevó peso: bajar de 3 kg a 0 y hacer más reps no es un máximo. A
   0 kg el texto son las reps («12 reps», no «+1 reps a 0 kg»).
 - «100 = tus primeras sesiones» y no «tu primera semana»: la base es la mediana de las tres primeras
   sesiones de cada ejercicio. «Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord»
@@ -702,6 +703,12 @@ el resumen del mes y el «Índice de fuerza», y la constancia quedaba al fondo;
 - El pesaje fuera de 30-250 kg no se guarda, dice qué se espera y deja la cifra para corregirla
   (antes, hasta 400 pasaba y lo demás se callaba). Corregir el de hoy también redondea a una decima.
   Un pesaje viejo fuera de esos límites se sigue leyendo y se puede quitar.
+- La semana no afirma minutos que no hay: una sesión a medias también puede guardar `dur` 0
+  (abierta más de cuatro horas, por ejemplo), y la tarjeta decía a la vez «suma minutos» y «0 de
+  150». `aMedias` es la única definición de «a medias», para la meta y para esta frase.
+- **Deuda conocida**, anterior a esta historia: un registro previo sin series (hecho solo con el
+  visto) hace que la primera serie real salga como récord (`prFeed`), y el vacío del índice pide «3
+  sesiones registradas» también a quien ya las tiene, si la última es de hace más de 21 días.
 
 **«Empezar» empieza, y «Otra rutina hoy» sin tocar la semana** (HU-64). «Empezar» abría la lista de
 la rutina, donde había que tocar otro «Empezar»; y para entrenar otra cosa un día la única forma a

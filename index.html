@@ -2344,10 +2344,10 @@ function completeDay(){const s=loadStreak(),t=today();if(s.last!==t){s.count=(s.
 function wkMonday(d){const x=new Date(d);x.setHours(0,0,0,0);
   x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
 function wkKey(d){return ds(wkMonday(d));}
+/* cuenta como sesion si se registro la mayoria del trabajo, no por abrirla */
+function aMedias(r){return !!(r.exTotal&&r.exDone/r.exTotal<0.6);}
 function gymSessionsByWeek(){const m={};
-  loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0)return;
-    /* cuenta como sesion si se registro la mayoria del trabajo, no por abrirla */
-    if(r.exTotal&&r.exDone/r.exTotal<0.6)return;
+  loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||aMedias(r))return;
     const k=wkKey(new Date(r.iso));m[k]=(m[k]||0)+1;});
   return m;}
 /* dias de esta semana (lunes a hoy) con alguna rutina que no es de fuerza:
@@ -5033,7 +5033,7 @@ function warmIds(){const s={};GYMKEYS.forEach(k=>{((ROUTINES[k]||{}).warm||[]).f
 function histRows(){return loadHist().map(x=>{let d=null;
    if(x.iso){try{d=ds(new Date(x.iso));}catch(e){}}
    if(!d&&x.date&&x.date.indexOf("/")>0){const p=x.date.split("/");d=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
-   return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0)}:null;}).filter(Boolean);}
+   return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0),media:aMedias(x)}:null;}).filter(Boolean);}
 function e1rm(w,r){return w*(1+r/30);}
 function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 
@@ -5611,8 +5611,9 @@ function muscleSets(fromDate,toDate,LOGS){const logs=LOGS||loadLogs(),warm=warmI
    lvl, como en prLevel: 2 si es un nuevo maximo de 1RM estimado contra TODAS
    las series anteriores (e1Previo, tambien las que no llegan al minimo), con
    su mismo margen y sin bajar del minimo de reps. Sin peso el 1RM estimado es
-   0: ahi es 2 si las reps llegan al minimo del rango. Aqui se calcula al
-   pasar, sin volver a leer el historial por cada serie (HU-68) */
+   0: ahi es 2 si las reps llegan al minimo del rango y nunca hubo peso (bajar
+   a 0 kg con mas reps no es un maximo). Aqui se calcula al pasar, sin volver a
+   leer el historial por cada serie (HU-68) */
 function prFeed(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),out=[],from=dOffset(days);
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||warm[id])return;
     const recs=logs[id].slice().sort((a,b)=>a.date<b.date?-1:1),min=repRange(id)[0];const prev=[];let e1Max=0;
@@ -5624,7 +5625,7 @@ function prFeed(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),out=[],fro
         /* a 0 kg, las reps sin mas: «+1 reps a 0 kg» no se entiende */
         const mas=s.reps-bestSame,txt=loaded&&s.w>0?(bestSame?("+"+mas+" "+plural(mas,"rep","reps")+" a "+fmtC(s.w)+" kg"):(fmtC(s.w)+" kg × "+s.reps))
           :(s.reps+" "+plural(s.reps,"rep","reps"));
-        const lvl=s.reps>=min&&(!(s.w>0)||e1>e1Max*1.005)?2:1;
+        const lvl=s.reps>=min&&(s.w>0?e1>e1Max*1.005:!e1Max)?2:1;
         out.push({id:id,name:e.name,date:r.date,txt:txt,lvl:lvl});}
       prev.push({w:s.w||0,reps:s.reps||0});e1Max=Math.max(e1Max,e1);});});});
   return out.sort((a,b)=>a.date<b.date?1:-1);}
@@ -5738,16 +5739,18 @@ function explica(k){return '<div class="expl">'+PROG_EXPLICA[k]+'</div>';}
 /* la semana en curso, de lunes a hoy: las sesiones son las de Inicio
    (weekStats) y los minutos, lo que duraron todas (fuerza, postura y cuello).
    Lo que no cuadraria a simple vista se dice: la sesion de fuerza a medias da
-   minutos pero no cuenta para la meta (gymSessionsByWeek), y la que no tiene
-   duracion (anotada a mano u olvidada abierta) no da minutos */
+   minutos (si tiene duracion) pero no cuenta para la meta, como las de postura
+   y cuello, y la que no tiene duracion (anotada a mano u olvidada abierta) no
+   da minutos */
 function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.date>=desde),
     min=l.reduce((a,r)=>a+r.dur,0),sin=l.filter(r=>!r.dur).length,
-    medias=l.filter(r=>GYMKEYS.indexOf(r.key)>=0).length-w.hechas;
+    conMin=l.filter(r=>r.dur),medias=conMin.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0).length;
   return '<div class="heroP"><div class="hkick">Tu constancia</div><div class="hsem">Esta semana: <span><b>'+w.hechas+' de '+w.goal+'</b> '
     +plural(w.goal,"sesión","sesiones")+' ·</span> <span><b>'+min+' de '+MIN_SEMANA+'</b> minutos</span></div>'
-    +(medias>0?'<div class="hsub">'+medias+' '+plural(medias,"sesión a medias suma","sesiones a medias suman")+' minutos, pero no para la meta.</div>':'')
+    +(medias?'<div class="hsub">'+medias+' '+plural(medias,"sesión a medias suma","sesiones a medias suman")+' minutos, pero no para la meta.</div>':'')
     +(sin?'<div class="hsub">'+sin+' '+plural(sin,"sesión no tiene","sesiones no tienen")+' la duración anotada.</div>':'')
-    +'<div class="hsub">La OMS recomienda '+MIN_SEMANA+' minutos de actividad a la semana. Caminar también suma, aunque aquí no se anote.</div>'
+    +(conMin.some(r=>GYMKEYS.indexOf(r.key)<0)?'<div class="hsub">Postura y cuello suman minutos, pero no sesiones.</div>':'')
+    +'<div class="hsub">La OMS recomienda '+MIN_SEMANA+' minutos de actividad moderada a la semana. Caminar también suma, aunque aquí no se anote.</div>'
     +(l.length?'':botonLlenar("today-go"))+'</div>';}
 
 /* indice de fuerza: el hero en masa, una tarjeta en salud */
@@ -5809,7 +5812,7 @@ function progEstancado(c){if(!c.st.length)return '';
 /* records: solo los de nivel 2 (prReales) */
 function progRecords(c){const prs=prReales(30,c.logs);
   let b='<div class="grouptitle">'+ic("trophy","xs")+' Récords recientes</div>';
-  if(!prs.length)return b+tarjetaVacia('Cuando superes una marca anterior aparecerá aquí.',botonLlenar());
+  if(!prs.length)return b+tarjetaVacia('Cuando superes tu mejor marca aparecerá aquí.',botonLlenar());
   b+='<div class="chartcard"><div class="cs" style="margin:0 0 8px"><b>'+prs.length+'</b> '+plural(prs.length,"récord","récords")+' en 30 días</div>';
   prs.slice(0,5).forEach(p=>{const dd=Math.round((new Date(today())-new Date(p.date))/86400000);
     b+='<div class="prrow"><span class="prn">'+esc(p.name)+'</span><span class="prv">'+p.txt+'</span><span class="prd">'+(dd===0?"hoy":("hace "+dd+" "+plural(dd,"día","días")))+'</span></div>';});
