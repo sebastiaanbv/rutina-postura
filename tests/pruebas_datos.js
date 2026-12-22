@@ -1986,10 +1986,12 @@
       let abiertas=0;const P=app.w.IDBFactory.prototype,abrir=P.open;P.open=function(){abiertas++;return abrir.apply(this,arguments);};
       try{for(const D of [F.dueno,F.madre,F.vacio]){app.reiniciarMemoria();app.sembrar(D);
           const b=progreso(app);
-          /* solo el boton: ni titulo, ni explicacion, ni aviso en ninguna pantalla */
+          /* solo el boton: ni titulo, ni explicacion, ni aviso en ninguna pantalla
+             (el nombre de la version, que sale en Ajustes, puede llevar la palabra) */
+          const VER=app.ev("VERSION");
           expect((b.textContent.match(/[Ff]otos?/g)||[])).toEqual(["foto"]);
           expect(b.querySelectorAll(".fotosola button").length).toBe(1);
-          ["home","history","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect([v,/fotos?/i.test(app.texto("#"+v))]).toEqual([v,false]);});
+          ["home","history","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect([v,/fotos?/i.test(app.texto("#"+v).replace(VER,""))]).toEqual([v,false]);});
           app.w.migrarDatos();const antes=app.foto(),n=app.w.__descargas.length;app.w.exportData();expect(aviso(app)).toMatch(/^Copia lista: /);
           await app.hasta(()=>app.w.__descargas[n].texto!=null,9000,"el archivo");
           const d=JSON.parse(app.w.__descargas[n].texto);expect(Object.keys(d).sort()).toEqual(["_app","_date","_v","store"]);
