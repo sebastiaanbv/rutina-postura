@@ -32,6 +32,10 @@
       InternalServerError:sub("InternalServerError",500),APIConnectionError:con,
       APIConnectionTimeoutError:lento,BadRequestError:sub("BadRequestError",400),NotFoundError:sub("NotFoundError",404),
       APIUserAbortError:sub("APIUserAbortError",undefined)};}
+  /* lo que dice la API en dos 400 de verdad: la app los distingue por el
+     texto y nunca lo ensena */
+  const RETENCION="In order to access this model, your organization or workspace must have data retention enabled.",
+    SIN_SALDO="Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.";
   /* el cliente falso con la forma del de verdad: messages.create,
      beta.messages.create y models.list. resp es la respuesta o una funcion
      (A, cuerpo, opciones) que la da; un Error se lanza */
@@ -111,8 +115,11 @@
       expect(f.llamadas).toHaveLength(0);expect(localStorage.getItem("ia_gasto")).toBe(null);
       app.w.__iaFalsa=undefined;});
 
-    test("iaPedir: 400 de Opus 5.6 (retención de datos), 400 de otro modelo, 404, tope de la cuenta y tiempo agotado, cada uno con su mensaje",async app=>{
-      const f=falsa(app,null);const casos=[["claude-opus-5-6",A=>new A.BadRequestError("x"),"retencion"],
+    test("iaPedir: el 400 según lo que dice (retención con Opus 5.6, saldo, otro), 404, tope de la cuenta y tiempo agotado, cada uno con su mensaje",async app=>{
+      const f=falsa(app,null);const casos=[["claude-opus-5-6",A=>new A.BadRequestError("400 "+RETENCION),"retencion"],
+        ["claude-opus-5-6",A=>{const e=new A.BadRequestError("400 error");e.apiMessage=RETENCION;return e;},"retencion"],
+        ["claude-opus-5-6",A=>new A.BadRequestError("x"),"peticion"],["claude-opus-5-6",A=>new A.BadRequestError(SIN_SALDO),"saldo"],
+        ["claude-sonnet-5-6",A=>new A.BadRequestError(SIN_SALDO),"saldo"],["claude-sonnet-5-6",A=>new A.BadRequestError(RETENCION),"peticion"],
         ["claude-sonnet-5-6",A=>new A.BadRequestError("x"),"peticion"],["claude-haiku-5-5",A=>new A.BadRequestError("x"),"peticion"],
         ["claude-opus-5-6",A=>new A.NotFoundError("x"),"modelo"],
         ["claude-opus-5-6",A=>{const e=new A.RateLimitError("x");e.errorCode="enforced_spend_limit_reached";return e;},"gastocuenta"],
@@ -350,7 +357,7 @@
   escenario("Asistente · ejercicios permitidos y validadores (HU-06b)",F.dueno,()=>{
     const ev=(app,e)=>app.ev(e);
     test("permitidos: solo ids del catálogo de las rutinas de este teléfono, con sus cambios, opcionales y agregados",async app=>{
-      const ks=app.w.rutinasDelTelefono(),p=app.w.permitidos(),EX=ev(app,"EX"),R=ev(app,"ROUTINES");
+      const ks=app.w.rutinasDelTelefono(),p=app.w.iaCandidatos(),EX=ev(app,"EX"),R=ev(app,"ROUTINES");
       /* dueno: las del plan (empuje, tiron, pierna y movilidad), nada de casa */
       ["gym_empuje","gym_tiron","gym_pierna","postura_movilidad"].forEach(k=>expect(ks).toContain(k));
       ev(app,"IA_CASA").forEach(k=>expect(ks).not.toContain(k));
@@ -364,17 +371,12 @@
       expect(!!soloCasa).toBe(true);expect(p).not.toContain(soloCasa);
       /* lo agregado por la persona tambien cuenta */
       app.sembrar(Object.assign(F.dueno(),{rp_extras:{gym_empuje:[soloCasa]}}));
-      expect(app.w.permitidos()).toContain(soloCasa);});
+      expect(app.w.iaCandidatos()).toContain(soloCasa);});
 
-    test("permitidos: sin «No proponer» ni lo que tiene 2 molestias en 28 días; una sola, o viejas, no lo quitan",async app=>{
-      const base=app.w.permitidos(),[a,b,c,d]=base.slice(0,4);
-      app.sembrar(Object.assign(F.dueno(),{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[a]}),
-        rp_pain:{[b]:[F.fecha(3),F.fecha(10)],[c]:[F.fecha(2)],[d]:[F.fecha(40),F.fecha(50)]}}));
-      const p=app.w.permitidos();
-      expect(p).not.toContain(a);expect(p).not.toContain(b);expect(p).toContain(c);expect(p).toContain(d);
-      expect(p.length).toBe(base.length-2);
-      /* la lista para elegir en Ajustes si los trae: ahi se quitan */
-      expect(app.w.iaCandidatos()).toContain(a);});
+    test("permitidos: lo guardado en «No proponer» y las molestias repetidas no quitan nada, porque se registra lo ya hecho",async app=>{
+      app.sembrar(F.dueno());const base=app.w.iaCandidatos(),[a,b]=base;
+      app.sembrar(Object.assign(F.dueno(),{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[a]}),rp_pain:{[b]:[F.fecha(3),F.fecha(10)]}}));
+      expect(app.w.iaCandidatos()).toEqual(base);});
 
     test("sin plan ni sesiones recientes, las rutinas del objetivo: salud, casa; masa, el resto",async app=>{
       app.sembrar({rp_prefs:{goal:"salud"}});
@@ -385,10 +387,10 @@
       expect(m).toContain("gym_empuje");expect(m).toContain("cuello_rostro");});
 
     test("los de la rutina de hoy van primero",async app=>{
-      const p=app.w.permitidos("gym_pierna"),l=app.w.effList("gym_pierna");
+      const p=app.w.iaCandidatos("gym_pierna"),l=app.w.effList("gym_pierna");
       expect(p.slice(0,l.length)).toEqual(l);});
 
-    test("un id fuera del catálogo, fuera de las rutinas o en «No proponer» se descarta con su motivo",async app=>{
+    test("un id fuera del catálogo o de las rutinas se descarta con su motivo; el de «No proponer» vale",async app=>{
       app.sembrar(F.dueno());const ks=app.w.rutinasDelTelefono();
       const fuera=app.w.iaEjerciciosDe(ev(app,"IA_CASA")).find(id=>app.w.iaEjerciciosDe(ks).indexOf(id)<0);
       const uno=app.w.effList("gym_empuje").find(id=>app.w.iaMedida(id)==="peso");
@@ -396,12 +398,12 @@
       expect(app.w.iaValidaSerie(s("press_inventado")).motivo).toBe("no está en el catálogo");
       expect(app.w.iaValidaSerie(s(fuera)).motivo).toContain("no está en tus rutinas");
       app.sembrar(Object.assign(F.dueno(),{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[uno]})}));
-      expect(app.w.iaValidaSerie(s(uno)).motivo).toBe("está en «No proponer»");
+      expect(app.w.iaValidaSerie(s(uno))).toEqual({serie:s(uno)});
       expect(app.w.iaValidaSerie(null).motivo).toBe("no es una serie");
       expect(app.w.iaValidaSerie(s(123)).motivo).toBe("no está en el catálogo");});
 
     test("rangos de peso, reps, segundos y reserva; lo que no aplica sale a null y la reserva se guarda hasta 3",async app=>{
-      const l=app.w.permitidos(),V=x=>app.w.iaValidaSerie(x,l);
+      const l=app.w.iaCandidatos(),V=x=>app.w.iaValidaSerie(x,l);
       const peso=l.find(id=>app.w.iaMedida(id)==="peso"),reps=l.find(id=>app.w.iaMedida(id)==="reps"),
         tiempo=l.find(id=>app.w.iaMedida(id)==="tiempo");
       expect(!!(peso&&reps&&tiempo)).toBe(true);
@@ -423,38 +425,33 @@
       expect(V(S(tiempo,{})).motivo).toBe("falta el tiempo");});
 
     test("registrar lo ya hecho: «No proponer» y las molestias no lo impiden, y con huecos lo que falta queda en blanco",async app=>{
-      const base=app.w.permitidos(),[a,b]=base.filter(id=>app.w.iaMedida(id)==="peso");
+      const base=app.w.iaCandidatos(),[a,b]=base.filter(id=>app.w.iaMedida(id)==="peso");
       app.sembrar(Object.assign(F.dueno(),{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[a]}),rp_pain:{[b]:[F.fecha(3),F.fecha(10)]}}));
       const c=app.w.iaCandidatos(),S=(id,o)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},o);
       expect(c).toContain(a);expect(c).toContain(b);
-      expect(app.w.iaValidaSerie(S(a,{peso_kg:20,reps:10}),c).motivo).toBe("está en «No proponer»");
-      expect(app.w.iaValidaSerie(S(a,{peso_kg:20,reps:10}),c,{registrar:true})).toEqual({serie:S(a,{peso_kg:20,reps:10})});
-      expect(app.w.iaValidaSerie(S(b,{peso_kg:20,reps:10}),c,{registrar:true}).serie.ejercicio_id).toBe(b);
-      expect(app.w.iaValidaSerie(S("press_inventado",{peso_kg:20,reps:10}),c,{registrar:true}).motivo).toBe("no está en el catálogo");
-      expect(app.w.iaValidaSerie(S(a,{reps:10}),c,{registrar:true,huecos:true})).toEqual({serie:S(a,{reps:10}),falta:["falta el peso"]});
+      expect(app.w.iaValidaSerie(S(a,{peso_kg:20,reps:10}),c)).toEqual({serie:S(a,{peso_kg:20,reps:10})});
+      expect(app.w.iaValidaSerie(S(b,{peso_kg:20,reps:10}),c).serie.ejercicio_id).toBe(b);
+      expect(app.w.iaValidaSerie(S("press_inventado",{peso_kg:20,reps:10}),c).motivo).toBe("no está en el catálogo");
+      expect(app.w.iaValidaSerie(S(a,{reps:10}),c,{huecos:true})).toEqual({serie:S(a,{reps:10}),falta:["falta el peso"]});
       /* con huecos, lo que no cuadra sigue fuera */
-      expect(app.w.iaValidaSerie(S(a,{reps:0}),c,{registrar:true,huecos:true}).motivo).toBe("las repeticiones no cuadran");});
+      expect(app.w.iaValidaSerie(S(a,{reps:0}),c,{huecos:true}).motivo).toBe("las repeticiones no cuadran");});
 
     test("detectarDolor: en código, sin tildes y por exceso",async app=>{
       ["me duele el hombro","Molestia en la rodilla","me dolió la espalda","noté un pinchazo","un tirón","esguince","está hinchado","DOLOR"]
         .forEach(t=>expect([t,app.w.detectarDolor(t)]).toEqual([t,true]));
       ["press de banca, tres series de 10 con 40 kilos","sentadilla 5x5","",null].forEach(t=>expect([t,app.w.detectarDolor(t)]).toEqual([t,false]));});
 
-    test("«No proponer» se edita en Ajustes, entra en la copia de seguridad y vuelve igual al importarla",async app=>{
-      await app.arrancar(F.dueno);tab(app,"settings");
-      boton(app,"Elegir ejercicios").click();
-      expect(app.$("#planov").classList.contains("show")).toBe(true);
-      expect(app.texto("#planTitle")).toBe("No proponer");
-      const id=app.w.permitidos()[0];
-      app.$('#planBody .planopt[data-id="'+id+'"]').click();
-      expect(app.leer("rp_prefs").evitar).toEqual([id]);
-      expect(app.$('#planBody .planopt[data-id="'+id+'"]').getAttribute("aria-checked")).toBe("true");
-      expect(app.w.permitidos()).not.toContain(id);
-      expect(app.texto("#setBody")).toContain(app.ev("EX")[id].name);
+    test("«No proponer» ya no sale en Ajustes, pero lo guardado no se pierde: entra en la copia y vuelve igual al importarla",async app=>{
+      await app.arrancar(conIA(F.dueno));const id=app.w.iaCandidatos()[0];
+      app.sembrar(conIA(F.dueno,null,{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[id]})}));tab(app,"settings");
+      expect(app.texto("#setBody")).toContain("Asistente");
+      expect(app.texto("#setBody")).not.toContain("No proponer");expect(boton(app,"Elegir ejercicios")).toBe(undefined);
+      /* otra preferencia de Ajustes reescribe rp_prefs y lo deja */
+      app.$("#wakeTog").click();expect(app.leer("rp_prefs").keepAwake).toBe(false);expect(app.leer("rp_prefs").evitar).toEqual([id]);
       const d=await exportar(app);
       expect(JSON.parse(JSON.parse(d.texto).store.rp_prefs).evitar).toEqual([id]);
-      /* tocarlo otra vez lo quita, y sin ninguno la clave desaparece de rp_prefs */
-      app.$('#planBody .planopt[data-id="'+id+'"]').click();
+      /* en un telefono sin el dato; abrir y cerrar otra hoja no lo trae */
+      const sin=app.leer("rp_prefs");delete sin.evitar;localStorage.setItem("rp_prefs",JSON.stringify(sin));app.w.openPlan(0);
       expect("evitar" in app.leer("rp_prefs")).toBe(false);
       app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"que se cierre la hoja");
       const recarga=app.cargo();importar(app,d.texto);
@@ -472,7 +469,7 @@
   /* los ejercicios de las pruebas, elegidos de lo permitido: uno con peso y
      series anteriores (para el record), otro con peso, uno de reps sin carga,
      uno que el guiado solo da por hecho y uno por tiempo */
-  function ejercicios(app){const p=app.w.permitidos(K),m=id=>app.w.iaMedida(id),logs=app.w.loadLogs();
+  function ejercicios(app){const p=app.w.iaCandidatos(K),m=id=>app.w.iaMedida(id),logs=app.w.loadLogs();
     const pesos=p.filter(id=>m(id)==="peso"&&app.w.iaRegistrable(id)),
       o={peso:pesos.find(id=>(logs[id]||[]).length)||pesos[0],sinCarga:p.find(id=>m(id)==="reps"&&app.w.iaRegistrable(id)),
         soloVisto:p.find(id=>m(id)==="reps"&&!app.w.iaRegistrable(id)),tiempo:p.find(id=>m(id)==="tiempo")};
@@ -556,6 +553,9 @@
       app.w.openRoutine(K);await dicta(app,"tres de diez con cuarenta, la última a RIR 1");
       expect(filas(app).map(x=>[x.id,x.cifras])).toEqual([[E.peso,["40","10"]],[E.peso,["40","10"]],[E.peso,["40","10"]]]);
       expect(filas(app)[2].texto).toContain("podías 1 más");
+      /* a 320 px la linea parte antes de «podías»: sin un punto suelto delante */
+      expect(app.$$("#iaBody .iafila")[2].querySelector(".iafila2").textContent).not.toContain("·");
+      expect(app.texto("#iaTitle")).toBe("Revisa y guarda");
       expect(app.texto("#iaBody")).not.toMatch(/RIR|token/i);
       expect(app.texto("#iaBody .qwhy")).toContain("Sugerencia del asistente");
       expect(enIA(app,"Guardar 3 series")).toBeTruthy();expect(enIA(app,"Cancelar")).toBeTruthy();
@@ -667,7 +667,7 @@
       /* Empuje a medias: se dicta en Pierna */
       await app.arrancar(conIA(F.aMedias));const P="gym_pierna";
       expect(app.leer("rp_session").key).not.toBe(P);
-      const id=app.w.permitidos(P).find(x=>app.w.iaMedida(x)==="peso");
+      const id=app.w.iaCandidatos(P).find(x=>app.w.iaMedida(x)==="peso");
       falsa(app,dictado([S(id,{peso_kg:40,reps:10})]));
       app.w.openRoutine(P);const antes=app.foto();await dicta(app,"una");
       enIA(app,"Guardar 1 serie").click();
@@ -748,16 +748,56 @@
       /* la serie sigue en memoria, como con el guiado */
       expect(sinHora(app.ev("sessionLog")[E.peso])).toEqual([{w:40,reps:10}]);});
 
+    test("sin sitio para las series, el de fuera no se agrega; si solo no cabe agregarlo, el aviso dice que las series sí se guardaron",async app=>{
+      async function guarda(falla){await app.arrancar(conIA(F.dueno));
+        const fuera=app.w.iaCandidatos(K).find(id=>app.w.effList(K).indexOf(id)<0&&app.w.iaMedida(id)==="peso"&&app.w.iaRegistrable(id));
+        falsa(app,dictado([S(fuera,{peso_kg:20,reps:10})]));
+        app.w.openRoutine(K);await dicta(app,"una de otra");
+        const P=app.w.Storage.prototype,orig=P.setItem;
+        P.setItem=function(k,v){if(k===falla)throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+        try{enIA(app,"Guardar 1 serie").click();await cerrada(app);}finally{P.setItem=orig;}
+        return fuera;}
+      const agregados=()=>(app.leer("rp_extras")||{})[K]||[];
+      let fuera=await guarda("rp_session");
+      expect(ultimoToast(app)).toContain("No cupo");expect(agregados()).not.toContain(fuera);expect(app.w.effList(K)).not.toContain(fuera);
+      fuera=await guarda("rp_extras");
+      expect(ultimoToast(app)).toContain("Las series se guardaron");expect(ultimoToast(app)).toContain(app.w.shortName(fuera));
+      expect(ultimoToast(app)).not.toContain("No cupo en el teléfono");
+      expect(sinHora(app.leer("rp_session").log[fuera])).toEqual([{w:20,reps:10}]);expect(agregados()).not.toContain(fuera);});
+
     test("400 de Opus 5.6 ofrece pasar a Sonnet o a Haiku desde la hoja, con el texto intacto",async app=>{
-      const f=await enEmpuje(app,null,A=>new A.BadRequestError("x"));abrir(app);escribe(app,"press 40 por 10");
+      const f=await enEmpuje(app,null,A=>new A.BadRequestError("400 "+RETENCION));abrir(app);escribe(app,"press 40 por 10");
       await entender(app);
-      expect(aviso(app)).toBe(app.ev("IA_MSG.retencion"));expect(app.$("#iaTexto").value).toBe("press 40 por 10");
+      expect(aviso(app)).toBe(app.ev("IA_MSG.retencion"));expect(app.texto("#iaov")).not.toContain("retention");expect(app.$("#iaTexto").value).toBe("press 40 por 10");
       enIA(app,"Usar Sonnet 5.6").click();
       expect(app.leer("ia_ajustes").modelo).toBe("claude-sonnet-5-6");
       expect(aviso(app)).toContain("Ahora usa Sonnet 5.6");expect(enIA(app,"Usar Haiku 5.5")).toBeFalsy();
       /* con Sonnet el 400 ya no habla de retencion ni ofrece cambiar */
       await entender(app);expect(aviso(app)).toBe(app.ev("IA_MSG.peticion"));expect(enIA(app,"Usar Haiku 5.5")).toBeFalsy();
       expect(f.llamadas.map(x=>x.b.model)).toEqual(["claude-opus-5-6","claude-sonnet-5-6"]);});
+
+    test("un 400 de Opus 5.6 por saldo o por otra cosa no culpa a la retención ni enseña el texto del error",async app=>{
+      const f=await enEmpuje(app,null,A=>new A.BadRequestError("400 "+SIN_SALDO));abrir(app);escribe(app,"press 40 por 10");
+      await entender(app);
+      expect(aviso(app)).toBe(app.ev("IA_MSG.saldo"));expect(enIA(app,"Usar Sonnet 5.6")).toBeFalsy();
+      f.resp=A=>new A.BadRequestError("400 messages: text content blocks must be non-empty");
+      await entender(app);expect(aviso(app)).toBe(app.ev("IA_MSG.peticion"));expect(enIA(app,"Usar Sonnet 5.6")).toBeFalsy();
+      expect(app.texto("#iaov")).not.toMatch(/credit|non-empty/i);expect(app.$("#iaTexto").value).toBe("press 40 por 10");
+      expect(f.llamadas.map(x=>x.b.model)).toEqual(["claude-opus-5-6","claude-opus-5-6"]);});
+
+    test("al cambiar de fase la hoja vuelve arriba: la revisión y la lista para elegir no abren desplazadas",async app=>{
+      await app.arrancar(conIA(F.dueno));const E=ejercicios(app);
+      falsa(app,dictado(Array.from({length:15},(x,i)=>S(E.peso,{peso_kg:40,reps:i+1}))));
+      app.w.openRoutine(K);await dicta(app,"quince series");
+      const c=app.$("#iaov .ovcard"),abajo=()=>{c.scrollTop=c.scrollHeight;expect(c.scrollTop).toBeGreaterThan(0);};
+      expect(c.scrollTop).toBe(0);abajo();
+      app.$$("#iaBody .iafila")[14].querySelector("button.minibtn").click();
+      expect(app.texto("#iaTitle")).toBe("Ejercicio de la serie 15");expect(c.scrollTop).toBe(0);
+      abajo();app.$$("#iaBody .planopt").find(o=>o.dataset.id===E.peso2).click();
+      expect(app.texto("#iaTitle")).toBe("Revisa y guarda");expect(c.scrollTop).toBe(0);expect(filas(app)[14].id).toBe(E.peso2);
+      /* y al volver al texto y otra vez a la revision */
+      abajo();enIA(app,"Corregir el texto").click();expect(c.scrollTop).toBe(0);
+      await entender(app);expect(app.texto("#iaTitle")).toBe("Revisa y guarda");expect(c.scrollTop).toBe(0);});
 
     test("«Borrar todos mis datos» también olvida lo escrito sin guardar",async app=>{
       await enEmpuje(app,null,dictado([]));abrir(app);escribe(app,"press 40 por 10");
