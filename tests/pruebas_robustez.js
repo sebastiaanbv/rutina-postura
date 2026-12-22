@@ -45,6 +45,24 @@
       await app.arrancar(()=>{const D=F.dueno();delete D.rp_history;D.rp_plan={};D.rp_notes=[];D.__crudo={rp_history:h};return D;});
       expect(app.leer("rp_corrupto_rp_history")).toBe(h);expect(guardado("rp_history")).toBe(h);
       ["rp_plan","rp_notes"].forEach(k=>expect([k,guardado("rp_corrupto_"+k)]).toEqual([k,null]));});
+    test("un segundo daño en la misma clave no se pierde: se aparta al lado, se avisa y va en la copia",async app=>{
+      const uno=TROCEADO().__crudo.rp_logs,dos='{"press_banca_db":[{"date":"2026';await app.arrancar(TROCEADO);
+      localStorage.setItem("rp_logs",dos);
+      await app.recargar();expect(aviso(app)).toContain("no se pudo leer");
+      expect([app.leer("rp_corrupto_rp_logs"),app.leer("rp_corrupto_rp_logs_2")]).toEqual([uno,dos]);
+      await app.recargar();expect([aviso(app),guardado("rp_corrupto_rp_logs_3")]).toEqual(["",null]);
+      /* y uno que aun no se ha leido tambien va en la copia */
+      localStorage.setItem("rp_logs","[tres");const c=await exportar(app),l=["","_2","_3"].map(n=>c.store["rp_corrupto_rp_logs"+n]);
+      expect(l.map(x=>x&&JSON.parse(x))).toEqual([uno,dos,"[tres"]);});
+    test("restaurar una copia no borra lo que este teléfono tenía apartado, ni pisa lo que trae ella",async app=>{
+      const roto=TROCEADO().__crudo.rp_logs,h=n=>[{v:1,key:"gym_tiron",date:F.fecha(n),startedAt:n,lastAt:n,log:{}}];
+      await app.arrancar(()=>{const D=F.dueno();D.rp_corrupto_rp_logs="de la copia";D.rp_session_huerfana=h(9);return D;});
+      const copia=await exportar(app);
+      await app.arrancar(()=>{const D=TROCEADO();D.rp_session_huerfana=h(1);return D;});
+      await restaurar(app,copia);
+      expect(app.leer("rp_corrupto_rp_logs")).toBe("de la copia");expect(app.leer("rp_corrupto_rp_logs_2")).toBe(roto);
+      expect(app.leer("rp_session_huerfana").map(x=>x.startedAt)).toEqual([9,1]);
+      expect(Object.keys(app.leer("rp_logs")).length).toBeGreaterThan(5);});
     test("sin sitio para apartarlo, la app abre igual, el original sigue ahí y se pide una copia",async app=>{
       await app.arrancar(F.dueno);const roto='{"press_banca_db":[{"da';localStorage.setItem("rp_logs",roto);
       const libera=sinSitio(app,["rp_corrupto_rp_logs"]);
@@ -121,6 +139,12 @@
       expect(app.leer("rp_session_huerfana")).toEqual([s]);
       expect(app.leer("rp_session").key).toBe(K);expect(app.leer("rp_session").log[PB]).toHaveLength(1);
       expect(aviso(app)).toContain("Tirón");expect(aviso(app)).toContain("copia de seguridad");});
+    test("una rutina hecha solo con vistos se aparta con ellos",async app=>{
+      const ck={jalon_pecho:true};
+      await app.arrancar(()=>{const D=AYER();D.rp_session.log={};D.rp_checks={[F.fecha(1)]:{gym_tiron:ck}};return D;});
+      cierra(app);app.reiniciarMemoria();const suelta=falla(app,"recordSession");
+      try{expect(app.w.closeSess()).toBe(true);}finally{suelta();}
+      expect(app.leer("rp_session_huerfana")[0].checks).toEqual(ck);});
     test("una segunda no pisa la primera",async app=>{
       const s=await entra(app),suelta=falla(app,"recordSession");
       try{expect(app.w.closeSess()).toBe(true);
@@ -290,8 +314,12 @@
   escenario("Robustez · las figuras llegan después de Inicio",F.dueno,()=>{
     test("se piden con Inicio ya pintado, no en el marcado, y llegan",async app=>{
       const html=await (await fetch("../index.html")).text();expect(/<script[^>]*src=.figuras/.test(html)).toBe(false);
-      expect(html.indexOf("renderHome();\n")<html.indexOf("s.src=\"figuras.js\"")).toBe(true);
-      expect(app.$('script[src="figuras.js"]').async).toBe(true);expect(typeof app.w.FIGS).toBe("object");});
+      /* el arranque, y no otra funcion que tambien pinte Inicio */
+      const ini=html.split("applyTheme(loadTheme());renderHome();");expect(ini).toHaveLength(2);
+      expect(ini.map(t=>t.split('s.src="figuras.js"').length-1)).toEqual([0,1]);
+      const s=app.$('script[src="figuras.js"]');expect(s.async).toBe(true);expect(typeof app.w.FIGS).toBe("object");
+      /* al llegar, repinta lo que ya se veia con el mapa */
+      expect(s.onload===app.w.figurasListas).toBe(true);});
     test("la rutina, el paso y la ficha abiertos antes de que lleguen acaban igual que siempre, y lo escrito no se toca",app=>{
       app.sembrar(F.dueno);app.reiniciarMemoria();const w=app.w,FIG=w.FIGS;
       const lugares=[["la lista","#routine",()=>w.openRoutine(K)],["el paso","#guided",()=>{w.openRoutine(K);w.startRoutine(PB);}],

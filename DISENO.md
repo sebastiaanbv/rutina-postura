@@ -966,8 +966,19 @@ Decisiones:
   - **Un sostén con algo hecho y luego saltado no se cuenta como saltado**, y dos sesiones enteras de la misma rutina
     el mismo día cuentan dos en Constancia, como en Inicio.
   - **El punto de miles, también en la curva de volumen y en el calendario.**
+  - **«Buscar actualización» podía dejar el teléfono sin ninguna copia**, y sin red la app no abría. Vaciaba todas las
+    cajas mientras se instalaba la versión nueva, también la nueva, y al activarse se borraba la última. Ya no quita
+    nada (la app se pide siempre a la red primero, sin la caché HTTP) y espera hasta 20 s a que la nueva se instale.
+    En `sw.js`, **la caja vieja solo se borra cuando la nueva está entera** (`jubila`, al activarse y en cada apertura):
+    eso protege también a quien venga de v46, cuyo botón sí vacía. Probado con un service worker de verdad de v46 a v47
+    y de v47 a una siguiente, a 30, 10, 5 y 1,6 Mb/s, y cortando la red a mitad: siempre abre sin conexión.
+  - **Un segundo daño en la misma clave se aparta al lado** (`rp_corrupto_<clave>_2`…): se perdía sin aviso.
+  - **Restaurar una copia ya no borra lo apartado en el teléfono**: se queda, junto a lo que traiga ella.
+  - **Una sesión apartada lleva sus vistos** (`checks`): viven en otra clave que se poda a los 14 días.
 
-Publicar v47: `VERSION` pasa a «v47 · más firme y accesible» y **`CACHE` sube a `mi-rutina-v35`**, porque cambia
+### Publicar v47
+
+`VERSION` pasa a «v47 · más firme y accesible» y **`CACHE` sube a `mi-rutina-v35`**, porque cambia
 `sw.js`. Los datos de siempre no cambian de forma: una copia de v46 entra igual. Solo se añaden lo apartado
 (`rp_corrupto_<clave>`, `rp_session_huerfana`), `bajo` en las dosis y `juntas` en el historial.
 
@@ -3078,30 +3089,13 @@ pantalla se quedaba en blanco hasta que el navegador se rendía (en Chromium, m�
   porque con señal mala también se atasca el cuerpo, y la app es un solo archivo que no pinta nada
   hasta tenerlo completo. Con buena red no cambia nada: llega la versión nueva y se guarda. Con la
   red caída del todo la copia sigue saliendo en el acto, sin esperar el plazo.
-- **Sin copia se espera a la red**, como antes: en la primera visita y justo después de «Buscar
-  actualización», que vacía la caché (todo menos `figuras.js`). Por eso ese botón sigue trayendo la última versión aunque la
-  red tarde.
-- **Tras «Buscar actualización» la caché vuelve a tener todo** (arreglado al cerrar v36; ya pasaba
-  en v35). El botón vacía todas las cachés y recarga; si `sw.js` no cambió no hay install que las
-  llene, así que solo se volvía a guardar lo que se pedía: `./` y `figuras.js`. El manifest, los
-  iconos e `index.html` se quedaban sin copia hasta que algo los pedía, y la siguiente apertura
-  sin red los echaba en falta.
-  Ahora cada apertura (`completa`, en el `waitUntil` de la navegación) mira que `ASSETS` siga
-  entero y trae solo lo que falte, cada archivo por su lado y con su `catch`: lo que no llega se
-  intenta en la apertura siguiente. Con la caché entera no pide nada. No trae lo que esa misma
-  apertura ya va a guardar ni `figuras.js`: pedirla también ahí serían 2 MB dos veces. Sirve
-  igual si el navegador desaloja parte de la caché.
-- **«Buscar actualización» conserva `figuras.js`** (arreglado al cerrar v36). Se contaba con que
-  la app la pidiera al recargar y el service worker la guardara en su primera descarga buena,
-  pero en Chromium de verdad no pasa: en esa recarga el `<script src=figuras.js>` sale de la
-  memoria de la pestaña y no llega al service worker, así que se quedaba sin copia y una apertura
-  posterior sin red se quedaba sin ilustraciones (`FIGS` sin definir, «falla figuras.js»). Como
-  `figuras.js` no cambia nunca (si cambia, cambia de nombre), `vaciarCaches` la deja donde está:
-  la caché que la tiene se queda solo con ella y las demás se borran enteras. Así tampoco se
-  vuelven a bajar sus 2 MB. Si falta por otra causa (falló en install, el navegador la desalojó),
-  la rama *cache-first* la guarda en su primera descarga buena, que en una apertura nueva sí pasa
-  por el service worker. Un teléfono que pulse el botón con el `index.html` de v35 aún la borra;
-  la recupera la primera apertura en frío con red.
+- **Sin copia se espera a la red**, como antes: en la primera visita o si el navegador la desalojó.
+- **Cada apertura completa la caché** (v36). `completa`, en el `waitUntil` de la navegación, mira que
+  `ASSETS` siga entero y trae solo lo que falte, cada archivo por su lado y con su `catch`: lo que no
+  llega se intenta en la apertura siguiente. Con la caché entera no pide nada, ni trae lo que esa misma
+  apertura ya va a guardar. `figuras.js` la copia de otra caja si está; no la vuelve a bajar (2 MB).
+- **«Buscar actualización» ya no vacía la caché** (v47; antes sí, todo menos `figuras.js`). Ver «Cerrado
+  en v47 · de la revisión independiente».
 - **Sin copia y sin red, un error de red limpio.** En la rama *cache-first* (iconos, `figuras.js`)
   la descarga fallida llegaba a `respondWith` como promesa rechazada y salía «Uncaught (in
   promise) TypeError: Failed to fetch»; ahora responde `Response.error()`. Y guardar las figuras
@@ -3122,7 +3116,7 @@ pantalla se quedaba en blanco hasta que el navegador se rendía (en Chromium, m�
 - **Pruebas** en `tests/pruebas_sw.js`: `sw.js` se evalúa tal cual con red, caché y reloj de
   mentira —red buena, buena pero sin prisa, lenta, cuerpo atascado, caída, error del servidor, sin
   copia, dirección sin copia propia, manifest y figuras—, y «Buscar actualización» se prueba en la
-  app: vacía la caché, pide buscar un `sw.js` nuevo y recarga. Las dos tienen en cuenta el tiempo
+  app: no quita nada, pide buscar un `sw.js` nuevo, espera a que se instale y recarga. Las dos tienen en cuenta el tiempo
   virtual de la CI: el cuerpo atascado se comprueba solo con microtareas, porque mientras sigue
   abierto Chrome congela los temporizadores y la corrida no terminaba, y en la app la caché y los
   registros son dobles, porque los de verdad tardan tiempo real y perdían contra el tope de 20 s.

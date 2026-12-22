@@ -3047,13 +3047,16 @@ function jlee(k,d){let t=null;try{t=localStorage.getItem(k);}catch(e){}
   if(t!=null&&leido[k]&&leido[k].t===t)return leido[k].v;
   const v=jtexto(k,t,d);if(v===d)delete leido[k];else leido[k]={t:t,v:v};return v;}
 /* HU-60: lo que no se puede leer se perdia al escribir encima. Se copia tal
-   cual a rp_corrupto_<clave>, una vez, antes de que nada lo pise: va en la
+   cual a rp_corrupto_<clave> (y _2, _3… si se dana otra vez), antes de que nada lo pise: va en la
    copia de seguridad y de ahi se puede recuperar. Si no cabe, se pide la copia
    ya, que lo lleva igual (exportData) */
 const APARTE="rp_corrupto_";let apartado=false;
+/* donde apartar el texto v de la clave k sin pisar otro anterior; "" si ya esta */
+function huecoAparte(k,v,en){const lee=n=>en?en[n]:localStorage.getItem(n);
+  for(let i=1;;i++){const n=APARTE+k+(i>1?"_"+i:""),t=lee(n);if(t==null)return n;if(t===v)return "";}}
 function aparta(k,t){try{
-  if(!t||t==="{}"||t==="[]"||k.indexOf("rp_")||k.indexOf("rp_ui_")===0||k.indexOf(APARTE)===0||localStorage.getItem(APARTE+k)!=null)return;
-  const cabe=jset(APARTE+k,t);if(apartado)return;apartado=true;
+  if(!t||t==="{}"||t==="[]"||k.indexOf("rp_")||k.indexOf("rp_ui_")===0||k.indexOf(APARTE)===0)return;
+  const n=huecoAparte(k,JSON.stringify(t));if(!n)return;const cabe=jset(n,t);if(apartado)return;apartado=true;
   toast("Una parte de tus datos no se pudo leer. "+(cabe?"Quedó apartada, y va en tu copia de seguridad.":"Haz una copia de seguridad ahora, que la lleva, antes de seguir."),8000);
   }catch(e){}}
 function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
@@ -4919,8 +4922,8 @@ function closeSess(){const s=loadSess();if(!s)return true;
     /* HU-60: si falla antes de quedar guardada, se borraba con sus series y sin
        decirlo. Se aparta entera, que va en la copia, para no cerrar el paso a
        la nueva; sin sitio para apartarla, se queda donde esta */
-    if(sessCommitted!==s.startedAt){
-      if(!jset("rp_session_huerfana",jget("rp_session_huerfana",[]).concat([s]))){avisoAbierta(s.key);return false;}
+    if(sessCommitted!==s.startedAt){const ck=checksOn(s.date,s.key);   /* los vistos viven aparte y se podan */
+      if(!jset("rp_session_huerfana",jget("rp_session_huerfana",[]).concat([Object.keys(ck).length?Object.assign({},s,{checks:ck}):s]))){avisoAbierta(s.key);return false;}
       toast("No se pudo guardar la sesión de "+esc(ROUTINES[s.key].name)+" del "+dmLabel(s.date)+": quedó apartada, y va en tu copia de seguridad.",7000);}}
   if(r&&r.lleno){avisoAbierta(s.key);return false;}
   clearSess();return true;}
@@ -5623,7 +5626,7 @@ function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.index
      copia entera. Va como apartada, que importar si entiende */
   const legible=(k,v)=>{try{return formaOK(k,JSON.parse(v));}catch(e){return false;}};
   keys.forEach(k=>{const v=localStorage.getItem(k);if(v==null)return;
-    if(legible(k,v))data.store[k]=v;else if(localStorage.getItem(APARTE+k)==null)data.store[APARTE+k]=JSON.stringify(v);});
+    if(legible(k,v))data.store[k]=v;else{const t=JSON.stringify(v),n=huecoAparte(k,t);if(n)data.store[n]=t;}});
   const l=loadFotos();if(!l.length){entregaCopia(data);return;}
   /* HU-52: las fotos se leen aparte y tardan. Si no se pueden leer, la copia de
      lo demas sale igual y lo dice */
@@ -5764,17 +5767,26 @@ function openImport(fecha){pushHist({ov:"plan"});$("planTitle").textContent="Res
     <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;
   abreHoja("planov");}
 function copiaConserva(){copia=copiaFotos=null;closePlan();toast("No se restauró la copia: tus datos siguen como estaban.",5000);}
+/* lo apartado de este telefono (datos que no se pudieron leer, sesiones que no se
+   pudieron guardar) sigue tras restaurar: puede ser lo unico que queda. Entra
+   al final, y si no cabe no impide la restauracion: se dice */
+function vuelveAparte(foto){let cabe=true;const pon=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){cabe=false;}};
+  Object.keys(foto).filter(k=>k.indexOf(APARTE)===0).forEach(k=>{const n=huecoAparte(k.slice(APARTE.length).replace(/_\d+$/,""),foto[k]);if(n)pon(n,foto[k]);});
+  let h=[];try{h=JSON.parse(foto.rp_session_huerfana||"[]");}catch(e){}
+  if(Array.isArray(h)&&h.length){const ya=jget("rp_session_huerfana",[]),faltan=h.filter(s=>!ya.some(y=>JSON.stringify(y)===JSON.stringify(s)));
+    if(faltan.length)pon("rp_session_huerfana",JSON.stringify(ya.concat(faltan)));}
+  return cabe;}
 /* deja exactamente lo de la copia: tambien se van las claves que no trae. Sin
    rp_schema la copia es de v35 o anterior y se migra aqui mismo. Si algo
    falla a mitad (sin espacio), se vuelve atras entero */
 async function copiaReemplaza(){const vals=copia,cf=copiaFotos;copia=copiaFotos=null;if(!vals)return;
   const claves=()=>Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0),quita=k=>localStorage.removeItem(k),
-    aqui=loadFotos().length,imgs=cf?cf.imgs:{},entran=Object.keys(imgs);let foto=null,faltan=cf?cf.malas:0;
+    aqui=loadFotos().length,imgs=cf?cf.imgs:{},entran=Object.keys(imgs);let foto=null,faltan=cf?cf.malas:0,aparte=true;
   const vuelve=()=>{if(!foto)return;claves().forEach(quita);volverA(foto);foto=null;},
     pon=()=>{foto=fotoClaves(claves());
       try{claves().filter(k=>!(k in vals)).forEach(quita);
         Object.keys(vals).forEach(k=>localStorage.setItem(k,vals[k]));
-        migrarDatos();}
+        migrarDatos();aparte=vuelveAparte(foto);}
       catch(e){vuelve();throw e;}};
   try{
     /* HU-52: las fotos y lo demas entran juntos o no entra nada. Un telefono que
@@ -5786,8 +5798,8 @@ async function copiaReemplaza(){const vals=copia,cf=copiaFotos;copia=copiaFotos=
   catch(err){vuelve();
     toast(err&&err.name==="QuotaExceededError"?"No cupo en el teléfono: tus datos quedaron como estaban."
       :"No se pudo restaurar la copia: tus datos quedaron como estaban.",5000);return;}
-  toast("Copia restaurada"+(faltan?", pero sin "+cuantasFotos(faltan,true)+": no se "+plural(faltan,"pudo","pudieron")+" guardar":"")+". Recargando…",faltan?6000:0);
-  setTimeout(()=>location.reload(),faltan?4500:1100);}
+  toast("Copia restaurada"+(faltan?", pero sin "+cuantasFotos(faltan,true)+": no se "+plural(faltan,"pudo","pudieron")+" guardar":"")+(aparte?"":". No cupo lo que estaba apartado")+". Recargando…",faltan||!aparte?6000:0);
+  setTimeout(()=>location.reload(),faltan||!aparte?4500:1100);}
 
 /* ---------- HOJA DE RESUMEN / FINALIZAR ---------- */
 let finRescue=null;
@@ -8279,19 +8291,15 @@ window.addEventListener("online",()=>iaRefresca());
 window.addEventListener("offline",()=>iaRefresca());
 /* ==== fin [S-IA] ========================================================== */
 
-/* "Buscar actualizacion" vacia las caches para que la app se vuelva a pedir,
-   salvo figuras.js: no cambia nunca (si cambia, cambia de nombre; ver sw.js) y
-   no hay quien la vuelva a guardar. En la recarga, Chromium la saca de la
-   memoria de la pestana sin pasar por el service worker, y si sw.js no cambio
-   no hay install: la siguiente apertura sin red se quedaba sin figuras. La
-   caja que la tiene se queda solo con ella; las demas se borran enteras. Solo
-   las de esta app: en github.io el origen lo comparten otros repos (HU-60) */
-async function vaciarCaches(){const fig=new URL("figuras.js",location.href).href;
-  await Promise.all((await caches.keys()).filter(k=>k.startsWith("mi-rutina-")).map(async k=>{const c=await caches.open(k),rs=await c.keys();
-    if(!rs.some(r=>r.url===fig))return caches.delete(k);
-    return Promise.all(rs.filter(r=>r.url!==fig).map(r=>c.delete(r)));}));}
-/* HU-60: sin red, vaciar y recargar dejaba el telefono sin app hasta volver a
-   tener conexion. Se mira antes con sw.js, que no se guarda en ninguna caja: si
+/* "Buscar actualizacion" no vacia nada: la app se pide siempre a la red primero
+   y sin la cache HTTP (sw.js), y vaciar a la vez que se instalaba la version
+   nueva dejaba el telefono sin ninguna copia. Se espera a que termine de
+   instalarse, para que tambien con senal lenta la recarga traiga la nueva */
+const INSTALA_MS=20000;
+function instalada(r){const w=r.installing||r.waiting;if(!w)return null;
+  return new Promise(ok=>{const t=setTimeout(ok,INSTALA_MS),mira=()=>{if(w.state==="activated"||w.state==="redundant"){clearTimeout(t);ok();}};
+    w.addEventListener("statechange",mira);mira();});}
+/* HU-60: sin red no hay nada que buscar, y se dice. Se mira antes con sw.js, que no se guarda en ninguna caja: si
    llega entero, llego de la red (index.html podria ser la copia guardada) */
 const RED_MS=10000;
 async function hayRed(){const c=new AbortController(),t=setTimeout(()=>c.abort(),RED_MS);
@@ -8299,7 +8307,7 @@ async function hayRed(){const c=new AbortController(),t=setTimeout(()=>c.abort()
   catch(e){return false;}finally{clearTimeout(t);}}
 async function forceUpdate(b){const antes=b&&b.innerHTML;if(b&&b.textContent!=null)b.textContent="Actualizando…";
   if(!await hayRed()){if(b)b.innerHTML=antes;toast("Sin conexión: la app sigue como estaba. Inténtalo cuando tengas red.",7000);return;}
-  try{if("serviceWorker" in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})));}if(window.caches)await vaciarCaches();}catch(e){}setTimeout(()=>location.reload(),300);}
+  try{if("serviceWorker" in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().then(()=>instalada(r)).catch(()=>{})));}}catch(e){}setTimeout(()=>location.reload(),300);}
 /* ---------- NAV / PWA ---------- */
 /* ===== boton atras del dispositivo: navegar dentro de la app ===== */
 function pushHist(st){try{history.pushState(st,"");}catch(e){}}
