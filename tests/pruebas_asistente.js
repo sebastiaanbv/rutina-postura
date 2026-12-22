@@ -454,6 +454,18 @@
       /* con huecos, lo que no cuadra sigue fuera */
       expect(app.w.iaValidaSerie(S(a,{reps:0}),c,{huecos:true}).motivo).toBe("las repeticiones no cuadran");});
 
+    test("negar un dolor no es tenerlo; lo dudoso, sí",app=>{
+      /* la respuesta normal a «¿te duele algo?» bloqueaba todos los ejercicios */
+      const NO=["no me duele nada","no, no me duele nada","No nada de dolores","ninguna lesión","ninguna lesion ni dolor","no tengo dolores ni lesiones","sin dolores","sin molestias ni lesiones",
+        "no tengo ningún dolor","no no me duele es que me siento todo encorvado","ya no me duele el hombro","no me ha dolido nada","nada me duele","no tengo nada que me duela","dolores no","lesiones ninguna",
+        "dolores no tengo","no, lesiones no, solo tengo 45 minutos","no me duele nada, pero quiero entrenar más el pecho","no me molesta nada","quiero entrenar sin lesionarme","para evitar lesiones","no quiero lesionarme",
+        "¿qué hago para prevenir lesiones de rodilla?","nunca me he lesionado","no estoy lesionada","no es dolor, es cansancio","no me duele, gracias","la rodilla no me duele","cero dolores","no hay molestias","no me duele nada ni tengo lesiones","no me duele ninguna parte","no tengo nada de dolor","no he tenido lesiones","sí, no me duele nada","no tengo dolor en ninguna parte"];
+      const SI=["no, me duele el hombro","no me duele el hombro","no me duele nada pero me molesta la rodilla","no me duele nada, solo un poco el hombro","no me duele nada, menos la rodilla","no me duele mucho","ya no me duele tanto",
+        "no puedo hacerlo sin dolor","no hay día sin dolor","no me duele cuando caliento","cuando caliento no me duele","tengo dolor","me duele","no sé si es dolor","no tengo un dolor fuerte","no aguanto el dolor","el dolor no se me quita",
+        "el dolor no se va","no es dolor, es un pinchazo","dolor en la espalda, lesiones no","no me duele la espalda pero sí el cuello me molesta","casi nada me duele","me lesioné la rodilla","tengo una lesión","estoy lesionado",
+        "no tengo lesiones pero me duele la espalda","sin dolor al empezar pero después me molesta","no me duele nada a veces la rodilla","no se me quita la molestia","no dejo de tener dolores","no me duele al bajar pero al subir la rodilla sí","no me duele nada más que la rodilla","no me duele nada fuera de la rodilla","no tengo dolor en el hombro izquierdo, en el derecho sí",
+        "no me duele nada más","aparte de la rodilla no me duele nada","no me duele nada si no corro","no me duele nada mientras no lo mueva","no tengo dolor de espalda pero de rodilla sí","antes no me dolía","no es que me duela, me molesta"];
+      expect(NO.filter(t=>app.w.detectarDolor(t))).toEqual([]);expect(SI.filter(t=>!app.w.detectarDolor(t))).toEqual([]);});
     test("detectarDolor: en código, sin tildes y por exceso",async app=>{
       ["me duele el hombro","Molestia en la rodilla","me dolió la espalda","noté un pinchazo","un tirón","esguince","está hinchado","DOLOR"]
         .forEach(t=>expect([t,app.w.detectarDolor(t)]).toEqual([t,true]));

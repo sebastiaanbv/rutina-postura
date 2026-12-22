@@ -8760,8 +8760,24 @@ const IA_ZONA_TIRON="(?:espalda|hombros?|cuello|nuca|piernas?|muslos?|gemelos?|p
   IA_TIRON_ES=new RegExp("\\b((?:dias?|rutinas?|sesion(?:es)?|entrenos?|entrenamientos?|ejercicios?|series|la|las)(?: \\w+){0,2}? de|(?:hice|toca|empuje,?|pierna,?|empuje y|pierna y|dia))(?: el)? tiron\\b(?: de "+IA_ZONA_TIRON+"(?: y "+IA_ZONA_TIRON+")?)?(?! (?:en (?:el|la|mi) "+IA_ZONA_TIRON+"|muscular))","g"),
   IA_TIRON=new RegExp("\\btiron(?:es|cito|azo)\\b|\\b(?:un|algun|otro|ese|este|aquel)(?: \\w+)? tiron\\b|\\b(?:siento|senti|sentia|sintiendo|noto|note|tengo|tenia|tuve|sufri|hubo|da|dio|dan|pego|hizo)(?: \\w+){0,2} tiron\\b"
     +"|\\bme (?!toca|tocaba|salt|gusta|falt|cambi|pon|pas|hag|hac|arm|agreg|quit|organi|dej)(?:\\w+ ){1,2}el tiron\\b|\\btiron(?: \\w+)? muscular|\\btiron (?:en|del?|de la|por) (?:(?:el|la|mi|los|las|un|una) )?"+IA_ZONA_TIRON+"|\\bel tiron (?:que|sigue|no se|todavia|aun)\\b");
+/* «no me duele nada» es la respuesta normal a «¿te duele algo?», y contarla como dolor
+   dejaba sin poder pedir nada. Se quita solo lo que se niega del todo, y «evitar
+   lesiones»; lo que quede («…pero me molesta la rodilla») sigue contando. Lo que se
+   puede leer de las dos formas, dolor: dictado, «no, me duele el hombro» llega sin coma */
+const IA_MAL="(?:dolor(?:es|cito)?|molestias?|lesion(?:es)?)",IA_DUELE="me (?:ha |han )?(?:duelen?|dolido|dolio|molestan?|molestado)\\b",
+  IA_NIEGA=[new RegExp("\\bno "+IA_DUELE+"(?: ya)? (?:nada|ningun\\w*)\\b|\\b(?:no no|ya no|nunca|tampoco) "+IA_DUELE+"(?! (?:mucho|tanto|tan|casi|igual|siempre|todo|del todo|al)\\b)|\\bno "+IA_DUELE+"(?= ,| es que| gracias|$)","g"),
+    /\bnada (?:que )?me (?:duel|molest)[ea]\b/g,
+    new RegExp("\\b(?:ningun|ninguna|cero|nada de|(?:no|ni) (?:tengo|hay|siento|he tenido|he sentido|tuve|sufro|sufro de|es)(?: (?:ningun|ninguna|un|una|nada de|mas))?) "+IA_MAL+"(?:(?: ,)? (?:ni|o|y|u) (?:ningun |ninguna |de )?"+IA_MAL+")*\\b(?! (?:fuerte|grave|importante|serio|seria|agudo|intenso|muy)\\b)","g"),
+    new RegExp("\\b(?:dolores|molestias|lesiones)(?: ,)? (?:ningun[oa]?|cero|no tengo|no hay|(?:no|nada)(?= ,|$))","g"),
+    /\b(?:sin|no|evit\w+|prevenir|previen\w+|miedo (?:a|de)|riesgo de|menos)(?: (?:quiero|me|las|vaya a|voy a|tener|hacerme|a)){0,2} lesion(?:arme|arse|arnos|es|ar)?\b/g,
+    /\b(?:no|nunca) (?:estoy|estuve|he estado|me he|me) lesion(?:ad[oa]|e)\b/g],
+  IA_SIN=new RegExp("([^,]*)\\bsin (?:ningun |ninguna )?"+IA_MAL+"(?: (?:ni|o|y) "+IA_MAL+")*\\b","g"),
+  IA_SALVO=new RegExp("\\b(?:cuando|mientras|hasta que|siempre que|casi|mas que|nada mas|fuera de|aparte de|quitando|si no)\\b|\\w si(?= ,|$)|\\b(?:pero|solo|solamente|aunque|excepto|salvo|menos|sino|quizas?|tal vez|a veces|un poc\\w+|algo)(?: (?:un poc\\w+|a veces|algo|si|en|por|de|al|el|la|los|las|mi|mis)){0,4} (?:"+IA_ZONA_TIRON+"|munecas?|tobillos?|pies?|talon\\w*|cabeza|manos?|dedos?|cervical\\w*)");
+function iaSinNegar(s){let q=s.replace(/[.,;:!?¡¿…\n]+/g," , ").replace(/\s+/g," ").trim();if(IA_SALVO.test(q))return s;
+  q=q.replace(IA_SIN,(m,a)=>/\b(?:no|nunca|imposible|dificil)\b/.test(a)?m:a);
+  return IA_NIEGA.reduce((x,r)=>x.replace(r," "),q);}
 function detectarDolor(t){const s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  return IA_DOLOR.some(r=>s.indexOf(r)>=0)||IA_TIRON.test(s.replace(IA_TIRON_ES,"$1"));}
+  const q=iaSinNegar(s);return IA_DOLOR.some(r=>q.indexOf(r)>=0)||IA_TIRON.test(s.replace(IA_TIRON_ES,"$1"));}
 /* ---- HU-06i: registrar series dictandolas ----
    Para cuando no se puede registrar a mano. Se dicta (Web Speech API) o se
    escribe (el microfono del teclado sirve igual) y se envia SOLO: el texto,
