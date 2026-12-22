@@ -6,13 +6,13 @@ Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo c
 ## En marcha: retomado el 22-dic-2026, 16:02 (Colombia)
 
 El dueño pausó a las 15:25 y pidió retomar. Ahora, tres frentes a la vez y no siete: con siete se agotó el límite de uso de 5 horas.
-En marcha: publicación de la v47 (`S/pub47.txt`), HU-83/84, HU-85 y HU-86/87. La sesión principal une la v48 en `sprint/v48` (lleva v47, HU-80, HU-81, HU-82 y lo menor de la revisión). Después, HU-89.
+En marcha: HU-83/84, HU-85 y HU-86/87. La sesión principal une la v48 en `sprint/v48` (lleva v47, HU-80, HU-81, HU-82 y lo menor de la revisión; dc145fd verde, 1764). Después, HU-89.
 Tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` activa otra vez.
-Publicada: v46. Todo lo demás está subido en sus ramas:
+Publicada: v47. Todo lo demás está subido en sus ramas:
 
 | Rama | Estado | Qué falta |
 |---|---|---|
-| `sprint/v47` 0268560 | aprobada por las dos revisiones, en `desarrollo` (a07b1ab) | que termine de publicarse; luego `cierra47.sh`, hito 13 y tablero |
+| `sprint/v47` 0268560 | publicada el 22-dic a las 16:30 (main 53aec5b, PR 131); hito 13 e issues cerrados | nada |
 | `hu/82-cuerpo` 02ae922 | terminada, verde (1729) | unir a la v48 |
 | `hu/80-ajustes` 8a90626 | verde en GitHub, unida en `sprint/v48` | nada |
 | `hu/81-progreso` 9871570 | verde, unida en `sprint/v48` (dc145fd) | nada |
@@ -41,7 +41,7 @@ Rama de versión `sprint/vNN` → PR a `desarrollo` → CI verde → PR a `main`
 | v44 | Sprint 9 (HU-32, 33) y Sprint 13 (HU-44 a 46) | **publicada** (main 0ecfa68, PR #110) |
 | v45 | Sprint 11 · lecturas (HU-35 a 39) y Sprint 12 · casa (HU-40 a 43) | **publicada** el 22-dic 12:23 (main 6de3f37, PR #112) |
 | v46 | Sprint 10 · asistente (HU-06c a 06f), Sprint 14 · tiempo (HU-47, 48) y Sprint 15 (HU-49 a 52) | **publicada** el 22-dic 12:55 (main 31e09e9, PR #114) |
-| v47 | Todo unido en `sprint/v47` (8680f5b): HU-59, HU-60, HU-61, `hu/deudas`, el recorrido con los dos perfiles y los arreglos de las dos revisiones | verde en GitHub (1716). PR 115 a `desarrollo` abierto, sin fusionar. La segunda revisión la rechazó en ac145d3 («Buscar actualización» podía dejar el teléfono sin copia); arreglado en 8680f5b y probado con un service worker real; falta su nuevo visto bueno |
+| v47 | Accesibilidad, robustez y coherencia (HU-59, HU-60, HU-61) | publicada el 22-dic (main 53aec5b) |
 
 Fuera de la máquina: HU-06g (consola y teléfono, lo hace el dueño) y HU-06h (intermediario; solo si se suma gente o se filtra una clave).
 
