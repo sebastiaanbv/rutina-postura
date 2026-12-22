@@ -4562,7 +4562,7 @@ function creaEjercicio(def,op){def=esObj(def)?def:{};const b=(window.BIB||[]).fi
   const c={name:name,type:type,sets:num(v(def.sets,b.sets),3,1,10),rest:num(v(def.rest,b.rest),60,0,600),load:!hold&&!!v(def.load,b.load),zona:zona,eq:eq,
       steps:listaDe(v(def.steps,b.pasos),esTexto).map(t=>t.trim().slice(0,300)).filter(Boolean).slice(0,8)},s2=otros.filter(sinRepetir).filter(z=>z!==zona&&CXZONAS.indexOf(z)>=0);
   if(hold)c.holdSec=num(v(def.holdSec,b.holdSec),30,5,pat==="cardio"?3600:600);else c.reps=num(v(def.reps,b.reps),10,1,100);
-  if(s2.length)c.zonasS=s2;if(vid)c.video=vid;if(kg!=null&&c.load)c.startKg=Math.round(kg*100)/100;if(c.load&&def.bw===true)c.bw=true;
+  if(s2.length)c.zonasS=s2;if(vid)c.video=vid;if(kg!=null&&c.load)c.startKg=Math.round(kg*100)/100;if(c.load&&v(def.bw,b.bw)===true)c.bw=true;
   if(hayRutina(def.de))c.de=def.de;if(pat)c.pat=pat;if(/^[a-z0-9-]+$/.test(def.fig||""))c.fig=def.fig;
   const all=loadCustom(),id=claveNueva("u_",x=>all[x]);all[id]=c;
   if(!jset("rp_custom",all))return mal(NO_CUPO_LISTA);
