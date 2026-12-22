@@ -732,8 +732,9 @@ ellos son 10. La hiperextensión da media serie a glúteo y a isquios (lo suyo e
 meta). Cambia lo que enseña Progreso, también de semanas pasadas, porque se calcula al pintar. Una prueba
 recorre el programa: un ejercicio de carga nuevo que no sume, falla.
 
-**A 320 px con la letra al 200 %, la barra de abajo y el título del Calendario ensanchaban la página.**
-Las pestañas se reparten el ancho y parten la palabra si no cabe; el título baja a `--t-xl`.
+**A 320 px con la letra al 200 %, la barra de abajo y el título del Calendario ensanchaban la página**, y
+el de la tarjeta de hoy se salía de ella. Las pestañas se reparten el ancho y parten la palabra si no cabe;
+los títulos bajan a `--t-xl`.
 
 ### Cerrado en v41
 

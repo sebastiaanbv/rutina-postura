@@ -638,10 +638,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
   /* tarjeta HOY: invertida, ancla visual de la pantalla */
   .today{margin:var(--s4) var(--gut) var(--s1);background:var(--hero);border:none;
-    border-radius:var(--r-xl);padding:18px;box-shadow:var(--sh-card)}
+    border-radius:var(--r-xl);padding:18px;box-shadow:var(--sh-card);container-type:inline-size}
   .today .kick{color:var(--hero-accent)}
   .today .tt{color:var(--hero-tx);font-size:var(--t-display);font-weight:var(--w-bold);
     letter-spacing:-1px;line-height:1.08;margin-top:6px;text-wrap:balance}
+  @container (max-width:13em){.today .tt{font-size:var(--t-xl);overflow-wrap:anywhere}}   /* letra enorme en 320 px */
   .today .mt{color:var(--hero-mut);font-size:var(--t-sm);margin-top:5px;line-height:1.4}
   .today .alt{color:var(--hero-mut);margin-top:11px}
   /* HU-64: un solo boton solido y, debajo, lo demas en texto. 44 px de alto

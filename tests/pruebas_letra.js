@@ -387,6 +387,12 @@
             t=app.$("#"+v+" .bar .ttl"),ttl=t?t.scrollWidth-t.clientWidth:0;
           expect({v,barra:Math.max(0,Math.round(fin-320)),titulo:ttl}).toEqual({v,barra:0,titulo:0});}}
       finally{deVuelta(app);}});
+    test("a 320 px y 200 % el título de la tarjeta de hoy cabe en ella, con cualquier rutina y en descanso",async app=>{
+      const plan=app.w.loadPlan();
+      try{await telefono(app,320,200);tab(app,"home");
+        for(const v of ["rest",null].concat(Object.keys(app.ev("ROUTINES")))){app.w.jset("rp_plan",Array(7).fill(v));app.w.renderHome();
+          const t=app.$("#todayCard .tt");if(t)expect({v,sale:Math.max(0,t.scrollWidth-t.clientWidth)}).toEqual({v,sale:0});}}
+      finally{app.w.jset("rp_plan",plan);deVuelta(app);app.w.renderHome();}});
     test("las etiquetas de las curvas (SVG) crecen con la letra y su margen tambien",async app=>{
       const curva=()=>{tab(app,"progress");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
         return {h:parseFloat(s.getAttribute("height")),f:[...s.querySelectorAll("text")].map(t=>parseFloat(t.getAttribute("font-size")))};};
