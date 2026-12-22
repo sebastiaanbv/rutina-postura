@@ -636,8 +636,8 @@
       const D=conIA(F.dueno);Object.keys(D.rp_logs).forEach(id=>D.rp_logs[id].forEach(r=>{r.note="nota secreta de otro día";}));
       await app.arrancar(D);const E=ejercicios(app),f=falsa(app,dictado([S(E.peso,{peso_kg:40,reps:10})]));
       app.w.openRoutine(K);app.w.startRoutine(E.peso);await app.hasta(()=>app.activa()==="guided",2000,"el guiado");
-      const c=app.$("#notaHoy");c.value="nota secreta de hoy";c.dispatchEvent(new app.w.Event("input"));
-      app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
+      app.abreMas();const c=app.$("#masBody #notaHoy");c.value="nota secreta de hoy";c.dispatchEvent(new app.w.Event("input"));
+      await app.cierraMas();app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
       await dicta(app,"una de diez con cuarenta");enIA(app,"Guardar 1 serie").click();await cerrada(app);
       expect(f.llamadas).toHaveLength(1);expect(JSON.stringify(f.llamadas[0].b)).not.toContain("secreta");
       const s=app.leer("rp_session");expect(s.log[E.peso]).toHaveLength(1);expect(s.notes).toEqual({[E.peso]:"nota secreta de hoy"});
@@ -1579,7 +1579,7 @@
       app.w.startRoutine();await app.hasta(()=>app.activa()==="guided",3000,"el modo guiado");
       expect(paso()).toEqual([PB,3]);const st=app.ev("steps").filter(x=>!x.rest).map(x=>x.id);
       expect(st.filter(x=>x===PB)).toHaveLength(3);expect(st).toContain(TD);[PH,TS].forEach(id=>expect(st).not.toContain(id));
-      expect(app.texto("#guided")).toContain("Hoy, una serie menos: adaptaste la sesión");
+      expect(app.masTexto(".serpie")).toContain("Hoy, una serie menos: adaptaste la sesión");
       /* el ajuste con − y + de hoy manda sobre lo adaptado, y no toca la dosis de siempre */
       const d=JSON.stringify(app.leer("rp_doses"));app.w.gAdjSets(1);expect(app.w.doseHoy(K,PB).sets).toBe(4);expect(JSON.stringify(app.leer("rp_doses"))).toBe(d);
       expect(app.w.sessLog(K)).toEqual(log);});
@@ -1797,7 +1797,7 @@
       expect(app.w.iaAdDatos(K).filas.find(x=>x.id===PB).sets).toBe(2);
       await pideAd(app,"Estoy cansado",adapta([bajar(PB,1)]));accAd(app,0,"Aplicar");enAd(app,"Listo");await cerrada(app);
       const d=dosis(app,PB);expect([d.sets,d.siempre,d.descarga]).toEqual([1,4,true]);
-      app.w.startRoutine(PB);expect(app.texto("#guided")).toContain("Hoy, menos series: adaptaste la sesión. Siempre: 4 series");});
+      app.w.startRoutine(PB);expect(app.masTexto(".serpie")).toContain("Hoy, menos series: adaptaste la sesión. Siempre: 4 series");});
 
     test("un sustituto que la rutina no declara tiene que estar en «Tu material»; los declarados, siempre",async app=>{
       const pares=app=>{const D=app.w.iaAdDatos(K),o=[];D.filas.forEach(x=>D.perm.forEach(id=>{if(x.sirve(id))o.push([x.id,id,x.dec.indexOf(id)>=0]);}));return o;};
@@ -1823,12 +1823,14 @@
 
   /* ---- HU-06f: preguntas de tecnica, desde la ficha del guiado ---- */
   const tec=(r,o)=>resp(Object.assign({respuesta:r,puntos_clave:[],consultar_profesional:false},o)),
-    cajaPreg=app=>app.$("#guided #iaPregBox"),botPreg=app=>app.$("#guided #iaPregBox button"),
+    /* con «Más» abierta, la que se ve; cerrada, la que saldria al abrirla (HU-83) */
+    cajaPreg=app=>app.$("#masov.show")?app.$("#masBody #iaPregBox"):app.mas("#iaPregBox"),botPreg=app=>cajaPreg(app).querySelector("button"),
     turnos=app=>app.$$("#iaBody .iaprop"),consultas=app=>app.$$("#iaBody [role=note]").filter(x=>x.textContent.indexOf(app.ev("IA_CONSULTA"))>=0),
     avisoPreg=app=>app.texto("#iaBody [role=alert]");
   async function enFicha(app,D,id,k){await app.arrancar(D||conIA(F.dueno));app.w.openRoutine(k||K);app.w.startRoutine(id||PB);
-    await app.hasta(()=>app.activa()==="guided"&&cajaPreg(app),3000,"la ficha del guiado");}
-  const abrePreg=app=>{app.calma();app.ev("pintadoT=-Infinity;sordoT=-Infinity");botPreg(app).click();expect(app.$("#iaov").classList.contains("show")).toBe(true);expect(app.ev("iaD.modo")).toBe("pregunta");};
+    await app.hasta(()=>app.activa()==="guided",3000,"el guiado");app.abreMas();
+    await app.hasta(()=>cajaPreg(app),3000,"la ficha del guiado");}
+  const abrePreg=app=>{app.calma();app.abreMas();botPreg(app).click();expect(app.$("#iaov").classList.contains("show")).toBe(true);expect(app.ev("iaD.modo")).toBe("pregunta");};
   const cierraPreg=async app=>{libre(app);app.w.iaCerrar();await cerrada(app);};
   async function pregunta(app,texto,r){const f=app.w.__iaFalsa&&app.w.__iaFalsa.llamadas?app.w.__iaFalsa:falsa(app,r);f.resp=r;
     if(!app.$("#iaov.show"))abrePreg(app);escribe(app,texto);enAd(app,"Preguntar");await llega(app);libre(app);return f;}

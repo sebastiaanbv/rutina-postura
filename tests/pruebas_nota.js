@@ -7,13 +7,14 @@
   /* PB, con peso; GC y WA, solo con visto (tiempo o repeticiones sin registro) */
   const K="gym_empuje",PB="press_banca_db",PD="fondos_paralelas",HOY=F.fecha(0),AYER=F.fecha(1);
   const abre=(app,semilla,k,id)=>{app.reiniciarMemoria();app.sembrar(semilla||F.dueno);app.w.openRoutine(k||K);app.w.startRoutine(id||PB);};
-  const campo=app=>app.$("#guided #notaHoy"),pie=app=>app.texto("#guided #notaPie");
+  /* el campo esta en «Más» (HU-83): se abre como la persona */
+  const campo=app=>app.abreMas().querySelector("#notaHoy"),pie=app=>{app.abreMas();return app.texto("#masBody #notaPie");};
   const escribe=(app,t,el)=>{const x=el||campo(app);x.value=t;x.dispatchEvent(new app.w.Event("input",{bubbles:true}));};
   const notas=app=>(app.leer("rp_session")||{}).notes;
   const serie=(app,id,w,r)=>app.w.apuntaSerie(id,w,r,null,app.ev("stepi"));
   const ultimo=(app,id)=>(app.leer("rp_logs")[id]||[]).slice(-1)[0];
   const guion=t=>"«"+t+"»";
-  const ultimaVez=app=>app.$$("#guided .last").map(x=>x.textContent.replace(/\s+/g," ").trim()).find(t=>/^(La última|Primera) vez/.test(t))||"";
+  const ultimaVez=app=>[...app.mas().querySelectorAll(".last")].map(x=>x.textContent.replace(/\s+/g," ").trim()).find(t=>/^(La última|Primera) vez/.test(t))||"";
   const cierra=app=>app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");
   const boton=(app,raiz,txt)=>app.$$(raiz+" button").find(b=>b.textContent.replace(/\s+/g," ").trim()===txt);
   /* un registro de hace n dias */
@@ -29,7 +30,7 @@
   escenario("Nota de hoy · escribirla en el guiado (HU-33)",F.dueno,()=>{
     test("se guarda según se escribe y sigue ahí al salir y volver, y al recargar",async app=>{
       await app.arrancar(F.dueno);abre(app);
-      expect(campo(app).value).toBe("");expect(app.texto('#guided label[for="notaHoy"]')).toBe("Nota de hoy");
+      expect(campo(app).value).toBe("");expect(app.texto('#masBody label[for="notaHoy"]')).toBe("Nota de hoy");
       /* mirar no crea la sesion (HU-63); escribir, si */
       expect(!!app.leer("rp_session")).toBe(false);
       escribe(app,"asiento");expect(notas(app)).toEqual({[PB]:"asiento"});
@@ -63,7 +64,7 @@
       expect([app.ev("curW"),app.ev("curReps")]).toEqual([33,5]);
       expect(app.leer("rp_session").lastAt).toBe(antes);
       expect(app.leer("rp_notes")).toEqual(fija);
-      expect(app.texto('#guided .exnote[onclick^="editExNote"]')).toContain(fija[PB]);
+      expect(app.texto('#masBody .exnote[onclick^="editExNote"]')).toContain(fija[PB]);
       /* y la fija se edita sin tocar la de hoy */
       app.w.editExNote(PB);app.$("#notaTxt").value="Banco en la 2";app.w.guardaNota(PB);
       expect(app.leer("rp_notes")[PB]).toBe("Banco en la 2");expect(notas(app)).toEqual({[PB]:"asiento en 4"});
@@ -91,7 +92,7 @@
       [{notes:"texto"},{notes:[1]},{notes:{[PB]:{a:1}}},{notes:{[PB]:7}},{notes:null}].forEach(x=>{
         const D=F.dueno(),t=Date.now();D.rp_session=Object.assign({v:1,key:K,date:HOY,startedAt:t-60000,lastAt:t,stepi:0,src:"guided",log:{}},x);
         abre(app,D);expect(campo(app).value).toBe("");serie(app,PB,30,8);escribe(app,"bien");expect(notas(app)).toEqual({[PB]:"bien"});});
-      app.w.renderRest(60);expect(campo(app)).toBeFalsy();
+      app.w.renderRest(60);expect(app.$("#guided #notaHoy,#masBtn,#masov.show")).toBe(null);
       app.reiniciarMemoria();});
   });
 
@@ -144,7 +145,7 @@
       const X='<b>x</b> & "y"';
       abre(app,conLogs(PB,[rec(3,[{w:40,reps:10}],{note:X})]));
       expect(ultimaVez(app)).toBe("La última vez: 40 kg c/u × 10 · "+guion(X));
-      expect(app.$("#guided .last .nh").children.length).toBe(0);
+      expect(app.mas(".last .nh").children.length).toBe(0);
       app.reiniciarMemoria();});
     test("la de una vez hecha solo con visto también sale, con su fecha",app=>{
       abre(app,conLogs(PB,[rec(5,[{w:40,reps:10}],{note:"asiento en 4"}),rec(2,[],{checked:true,note:"con prisa"})]));
@@ -170,7 +171,7 @@
             const ll=app.w.ultimaDe(k,id),con=[true,false].indexOf(app.ev("EX")[id].load)>=0&&/^reps/.test(app.ev("EX")[id].type);
             const esp=!con?"":ll?"La última vez: "+ll.sets.map(x=>app.w.fmtSet(x,id)).join(", "):app.ev("EX")[id].load?"Primera vez — registra tu peso":"Primera vez — registra tus repeticiones";
             expect(ultimaVez(app)).toBe(esp);if(ll)vistas++;
-            expect(app.$$("#guided .nh").length).toBe(0);expect(app.$("#guided .stage").innerHTML).not.toMatch(/undefined|NaN/);app.w.guidedExit();});});
+            expect(app.mas(".nh")).toBe(null);expect(app.$("#guided .stage").innerHTML+app.mas().innerHTML).not.toMatch(/undefined|NaN/);app.w.guidedExit();});});
         expect(vistas).toBeGreaterThan(3);
         app.reiniciarMemoria();app.sembrar(semilla);const h=app.leer("rp_history").slice(0,6);
         h.forEach(e=>{const p=e.date.split("/");enCalendario(app,p[2]+"-"+p[1]+"-"+p[0],e.ids[0]);

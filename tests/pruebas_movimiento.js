@@ -39,7 +39,8 @@
     const ver=async n=>{await app.espera(20);await mira(n);};
     try{tab(app,"home");await ver("Inicio");
       app.w.openRoutine(k);app.w.toggleCheck(app.w.effList(k)[0],0);await ver("Rutina, con uno recién marcado");
-      app.w.startRoutine(id);const f=app.$("#guided details.exinfo");expect(!!f).toBe(true);f.open=true;await ver("Guiado");
+      app.w.startRoutine(id);await ver("Guiado");
+      const f=app.abreMas().querySelector("details.exinfo");expect(!!f).toBe(true);f.open=true;await ver("«Más» de la serie");await app.cierraMas();
       app.calma();app.$("#guided .gbtn.go").click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       app.$("#guided .ring.rest").classList.add("last");await ver("Descanso, los últimos segundos");
       app.w.toast("Aviso");await ver("Aviso");
@@ -88,7 +89,7 @@
             if(a.ms>TOPE||a.que==="all")mal.push(n+": "+q);
             /* lo unico que se admite es un fundido, y corto */
             if(Pruebas.reducido&&!(a.que==="opacity"&&a.ms<=150))mal.push(n+", con menos movimiento: "+q);});});});});
-      expect(mal.slice(0,12)).toEqual([]);expect(pantallas).toBe(12+app.ajustes().length);
+      expect(mal.slice(0,12)).toEqual([]);expect(pantallas).toBe(13+app.ajustes().length);
       if(!Pruebas.reducido)["transform","opacity","stroke-dashoffset","@fade","@stageIn","@pulso","@drawring"].forEach(q=>expect([...vistos]).toContain(q));});
   });
 
@@ -105,13 +106,13 @@
       const mal=[];
       await recorre(app,async n=>{
         if(!Pruebas.reducido)app.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});
-        [".view.active",".view.active .stage",".done svg.hero","#toast.show","#planov.show"].forEach(s=>{const el=app.$(s);if(!el)return;const cs=app.w.getComputedStyle(el);
+        [".view.active",".view.active .stage",".done svg.hero","#toast.show","#planov.show","#masov.show"].forEach(s=>{const el=app.$(s);if(!el)return;const cs=app.w.getComputedStyle(el);
           if(cs.opacity!=="1"||!/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(cs.transform))mal.push(n+": "+s+" "+cs.opacity+" "+cs.transform);});
         const v=app.$(".view.active");if(v.textContent.trim().length<20||v.getBoundingClientRect().height<100)mal.push(n+": vacía");});
       expect(mal).toEqual([]);});
     test("con menos movimiento un cambio de estilo se ve y se mide en el acto; la flecha de «Cómo se hace» no gira",async app=>{
       app.w.openRoutine("gym_tiron");app.w.startRoutine("jalon_pecho");await app.espera(20);
-      try{const d=app.$("#guided details.exinfo"),s=d.querySelector("summary"),t=()=>app.w.getComputedStyle(s,"::after").transform,
+      try{const d=app.abreMas().querySelector("details.exinfo"),s=d.querySelector("summary"),t=()=>app.w.getComputedStyle(s,"::after").transform,
           acaba=()=>app.doc.getAnimations().filter(a=>a.effect.target===s).forEach(a=>a.finish());
         d.open=false;t();acaba();const cerrada=t();
         d.open=true;const primera=t();acaba();const abierta=t();
@@ -310,7 +311,10 @@
       try{abre(app);const id=quien(app.$$("#routine .ex.off").pop());
         const va=async pulsa=>{fila(app,id).scrollIntoView({block:"center"});await cuadros(app,async pasa=>{const y=app.w.scrollY,a=donde(app),g=fila(app,id).parentNode.querySelector(".btit").textContent;
             expect(y).toBeGreaterThan(300);pulsa(fila(app,id));const f=fila(app,id);
-            expect(f.parentNode.querySelector(".btit").textContent===g).toBe(false);expect(app.w.scrollY).toBe(y);
+            /* al final de la pagina, la fila puede medir menos en su bloque nuevo: la pagina
+               encoge por abajo y el navegador se queda en su tope */
+            const tope=app.doc.documentElement.scrollHeight-app.w.innerHeight;expect(y-tope).toBeLessThan(f.offsetHeight/2);
+            expect(f.parentNode.querySelector(".btit").textContent===g).toBe(false);expect(Math.abs(app.w.scrollY-Math.min(y,tope))).toBeLessThan(1);
             if(R){expect(restos(app)).toEqual([]);return;}
             expect(saltan(a,donde(app))).toEqual([]);expect(f.style.transform).toMatch(/translateY/);
             /* se ve por encima de lo que cruza */

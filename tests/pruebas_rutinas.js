@@ -375,6 +375,14 @@
       const a=asa(FP),y=a.getBoundingClientRect().top+5;ev("pointerdown",a,y);ev("pointerup",app.doc,y);expect(puestos(app,E)).toEqual(l);
       /* con otra fila abierta, se cierra y se arrastra igual */
       toca(app,app.$('#editor .ex[data-ex="'+PB+'"] .edt'));lleva(FP,PB);expect(puestos(app,E).indexOf(FP)<puestos(app,E).indexOf(PB)).toBe(true);expect(app.$("#editor .edops")).toBe(null);app.reiniciarMemoria();});
+    test("en ancho y con el teléfono tumbado sigue en una columna, sin salirse, y todo se puede tocar",async app=>{
+      const fr=app.frame.style,w0=fr.width,h0=fr.height,mal=[];
+      try{for(const [w,h] of [[320,640],[390,844],[640,900],[768,1024],[844,390],[1366,768]]){fr.width=w+"px";fr.height=h+"px";await app.espera(60);await abre(app,E);toca(app,app.$('#editor .ex[data-ex="'+EL+'"] .edt'));app.quieto();
+        const que=w+"x"+h+": ",x=app.$$("#editor .ex").map(e=>Math.round(e.getBoundingClientRect().left)),d=app.doc.documentElement;
+        if(new Set(x).size!==1)mal.push(que+"más de una columna");if(d.scrollWidth>d.clientWidth)mal.push(que+"se sale");
+        app.$$("#editor .edt,#editor .edasa,#editor .edops button").forEach(b=>{const r=b.getBoundingClientRect();if(r.width<44||r.height<44)mal.push(que+(txt(b)||"asa")+" "+Math.round(r.width)+"x"+Math.round(r.height));});}}
+      finally{fr.width=w0;fr.height=h0;await app.espera(60);app.reiniciarMemoria();}
+      expect(mal).toEqual([]);});
     test("agregar desde la rutina: entra en su sitio, dice por qué, y de ahí se mueve o se turna con el que hace lo mismo",async app=>{
       siembra(app,{});app.w.openRoutine(E);app.w.agregaYPinta(E,"press_frances");await quieto(app);const f=app.$('#routine .ex[data-ex="press_frances"]');
       expect(txt(f.querySelector(".exsitio p"))).toBe("Va junto a Extensión de tríceps en polea: los dos trabajan el tríceps.");expect(txt(app.$("#toast"))).toMatch(/agregado · ahora ~\d+ min/);
@@ -391,7 +399,8 @@
       /* el desplazamiento suave no avanza en el arnes: se mira adonde se pidio ir */
       const W=app.w,ir=W.scrollTo,a=[];W.scrollTo=function(o){if(o&&o.top!==undefined)a.push(o.top);return ir.apply(W,arguments);};
       try{W.agregaYPinta(E,"press_frances");await app.hasta(()=>a.length,3000,"que vaya al agregado");app.quieto();await app.hasta(()=>!app.$("#routine.flip"),3000,"que acabe de deslizarse");}finally{W.scrollTo=ir;}
-      const f=app.$('#routine .ex[data-ex="press_frances"]'),r=f.getBoundingClientRect(),d=W.scrollY-a[0];expect([f.classList.contains("off"),a.length,r.top+d>=0,r.bottom+d<=W.innerHeight]).toEqual([false,1,true,true]);expect(chips().some(Boolean)).toBe(false);
+      const f=app.$('#routine .ex[data-ex="press_frances"]'),r=f.getBoundingClientRect(),d=W.scrollY-a[0];/* entero, con su porque, por encima del boton fijo */
+      expect([f.classList.contains("off"),a.length,r.top+d>=0,r.bottom+d<=W.innerHeight-app.$("#routCta").offsetHeight]).toEqual([false,1,true,true]);expect(chips().some(Boolean)).toBe(false);
       /* desde el + de la lista no se mueve: se puede agregar otro */
       app.w.scrollTo(0,99999);await app.espera(60);const id=opc()[0].dataset.ex,y=app.w.scrollY;app.w.agregaYPinta(E,id,true);await quieto(app);expect(app.w.scrollY<=y&&y-app.w.scrollY<200).toBe(true);app.reiniciarMemoria();});
     test("con agregados de antes mal puestos, la rutina ofrece ordenar: enseña el cambio, y nada se mueve hasta aceptarlo",async app=>{

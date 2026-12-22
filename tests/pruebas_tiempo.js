@@ -103,7 +103,7 @@
         expect(app.w.ponRecorte(E)).toBe(true);expect(dosis()).toEqual(antes);});
       /* una serie mas en el primero, y luego el recorte, que no lo toca: sigue */
       app.w.startRoutine(PB);app.w.gAdjSets(1);const mas=antes[PB].sets+1;expect(app.w.doseHoy(E,PB).sets).toBe(mas);
-      expect(app.texto("#guided")).toContain("Solo por hoy. Siempre: "+antes[PB].siempre+" series");
+      expect(app.masTexto(".serpie")).toContain("Solo por hoy. Siempre: "+antes[PB].siempre+" series");
       const n=M.find(x=>{const rc=app.w.calculaRecorte(E,x);return rc&&!rc.series[PB]&&rc.quitar.indexOf(PB)<0;});expect(!!n).toBe(true);
       expect(app.w.ponRecorte(E,n)).toBe(true);expect([app.w.doseHoy(E,PB).sets,app.w.doseHoy(E,PB).ajustada]).toEqual([mas,true]);
       app.w.ponRecorte(E);expect(ids(app,E)).toEqual(l);app.reiniciarMemoria();});
@@ -258,8 +258,9 @@
     test("en el guiado, el ejercicio con una serie de menos dice por qué, y sus series son las del recorte",app=>{
       siembra(app,()=>sinHoy(F.dueno()));app.w.openRoutine(E);app.w.ponRecorte(E,45);const id=ids(app,E).filter(x=>rec(app).series[x])[0],n=app.w.dose(E,id).sets-1;
       app.w.startRoutine(id);expect(app.ev("steps").filter(x=>x.id===id).length).toBe(n);
-      expect(txt(app.$("#guided"))).toContain("Hoy, una serie menos por la versión de 45 min");
-      app.w.gAdjSets(1);expect(txt(app.$("#guided"))).toContain("Solo por hoy. Siempre: "+(n+1)+" series");
+      expect(app.texto("#guided")).toContain("Serie 1 de "+n);
+      expect(txt(app.abreMas())).toContain("Hoy, una serie menos por la versión de 45 min");
+      app.$('#masBody [aria-label="Una serie más"]').click();expect(txt(app.$("#masBody"))).toContain("Solo por hoy. Siempre: "+(n+1)+" series");
       app.reiniciarMemoria();});
   });
 })();

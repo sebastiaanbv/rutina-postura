@@ -364,7 +364,7 @@
       /* con pocos pesajes no hay curva, ni botones */
       ir(app,masa({},{rp_bw:pesos([[1,70],[0,71]])}),"cuerpo");expect(!!app.$("#bwcurva")).toBe(false);});
     test("en el guiado es la misma curva, y el foco sigue en su botón",app=>{
-      ir(app,masa(L()));app.w.openRoutine("gym_empuje");app.w.startRoutine(PB);app.w.toggleGChart(PB);const s="#gchart";
+      ir(app,masa(L()));app.w.openRoutine("gym_empuje");app.w.startRoutine(PB);app.abreMas().querySelector(".last.tap").click();const s="#masBody #gchart";
       expect([marcado(app,s),puntos(app,s)]).toEqual(["true,false,false",3]);bot(app,s)[2].focus();bot(app,s)[2].click();
       expect([marcado(app,s),puntos(app,s)]).toEqual(["false,false,true",6]);expect(app.doc.activeElement===bot(app,s)[2]).toBe(true);
       const m=app.$(s+" .mchip");m.focus();m.click();expect(app.doc.activeElement===app.$(s+" .mchip.on")).toBe(true);app.reiniciarMemoria();});

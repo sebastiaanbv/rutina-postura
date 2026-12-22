@@ -16,6 +16,7 @@
       app.w.openPlan(0);await ve("Hoja del plan","#planov");cierra("planov");
       app.w.openSwap(K,E);await ve("Hoja de cambiar","#swapov");cierra("swapov");
       app.w.startRoutine(E);await ve("Guiado");
+      app.abreMas();await ve("«Más» de la serie","#masov");await app.cierraMas();
       app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await ve("Descanso");
       app.w.skipRest();app.calma();await ve("Guiado, con una serie hecha");
       app.$("#guided .setline .v").click();await ve("Guiado, corrigiendo una serie");app.w.renderStep();
@@ -25,7 +26,7 @@
       tab(app,"progress");for(const v of ["resumen","cuerpo","ejercicios"]){app.progreso(v);await ve("Progreso, "+v);}
       const f=app.$("#ejHechos .prrow");if(f){app.w.openFicha(f);await ve("Ficha de un ejercicio","#planov");cierra("planov");}
       for(const t of app.ajustes()){app.ajuste(t);await ve("Ajustes · "+t);}app.ajuste();await ve("Ajustes");
-    }finally{["planov","swapov","finov","iaov"].forEach(i=>app.$("#"+i).classList.remove("show","sale"));
+    }finally{["planov","swapov","finov","iaov","masov"].forEach(i=>app.$("#"+i).classList.remove("show","sale"));
       app.w.toastFuera();app.reiniciarMemoria();app.sembrar({__crudo:D});tab(app,"home");}}
   async function temas(app,fn){const r=app.doc.documentElement,t0=r.getAttribute("data-theme");
     try{for(const t of ["light","dark"]){r.setAttribute("data-theme",t);await fn(t==="light"?"claro":"oscuro");}}
@@ -127,8 +128,8 @@
   });
 
   /* ---- las hojas y el foco ---- */
-  const HOJAS=["planov","swapov","finov","iaov"],hojaDe=app=>(app.$(".hoja.show")||{}).id||null,
-    listo=app=>app.ev("sordoT=hojaT=-Infinity"),foco=app=>app.doc.activeElement,
+  const HOJAS=["planov","swapov","finov","iaov","masov"],hojaDe=app=>(app.$(".hoja.show")||{}).id||null,
+    listo=app=>{app.calma();app.ev("hojaT=-Infinity");},foco=app=>app.doc.activeElement,
     tecla=(app,k,o)=>foco(app).dispatchEvent(new app.w.KeyboardEvent("keydown",Object.assign({key:k,bubbles:true,cancelable:true},o))),
     cerrada=(app,id)=>app.hasta(()=>!app.$("#"+id).classList.contains("show"),3000,"que se cierre #"+id),
     dice=el=>el.id||el.className||el.tagName;
@@ -144,6 +145,8 @@
     "finalizar":[app=>{app.w.openRoutine(K);app.w.toggleCheck(E,0);},app=>app.$('#routine [onclick="openFinish()"]'),"finov"],
     "registrar en el calendario":[app=>tab(app,"history"),app=>app.$('#histBody [onclick^="openCalLog"]'),"planov"],
     "lo que queda":[app=>{app.w.openRoutine(K);app.w.startRoutine(E);},app=>app.$("#guided .gcount"),"planov"],
+    "«Más» de la serie":[app=>{app.w.openRoutine(K);app.w.startRoutine(E);},app=>app.$("#masBtn"),"masov"],
+    "cómo se hace, desde la figura":[app=>{app.w.openRoutine(K);app.w.startRoutine(E);},app=>app.$("#guided .gvl"),"masov"],
     "la ficha":[app=>{tab(app,"progress");app.progreso("ejercicios");},app=>app.$("#ejHechos .prrow"),"planov"]};
 
   escenario("Accesibilidad · las hojas se quedan el foco (HU-59)",F.dueno,()=>{

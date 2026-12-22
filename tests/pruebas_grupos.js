@@ -13,6 +13,10 @@
   const R=app=>app.ev("ROUTINES"),grupo=(app,k)=>R(app)[k].group;
   /* las rutinas que se ven, por su nombre y en orden */
   const deInicio=app=>app.$$("#routines .rcard .nm").map(txt);
+  /* los titulos de grupo de Inicio: el de cada plegable, y el de la fila suelta del
+     grupo de una sola rutina, que va sin plegar (HU-84) */
+  const grupos=app=>app.$$("#routines .rlist>*").map(e=>e.classList.contains("rgrupo")?txt(e.querySelector("h3")):
+    app.ev("GROUPS").find(g=>g.keys.some(k=>R(app)[k].name===txt(e.querySelector(".nm")))).title.split(" (")[0]);
   const deHoja=app=>app.$$("#planBody .planopt").map(txt);
   const nombres=(app,gs)=>[].concat(...app.ev("GROUPS").map(g=>g.keys)).filter(k=>gs.indexOf(grupo(app,k))>=0).map(k=>R(app)[k].name);
   /* la hoja del plan entera: antes, el «Siguiente de…» de cada grupo que rota (HU-27) */
@@ -30,7 +34,7 @@
   escenario("Rutinas que usas · Inicio y tu semana (HU-21)",F.madre,()=>{
     test("con ['Casa','Postura'] Inicio pinta solo esos dos grupos y el enlace, y la hoja del plan solo ofrece esas rutinas",async app=>{
       inicio(app,con(F.madre(),["Casa","Postura"]));
-      expect(app.$$("#routines .grouptitle").map(txt)).toEqual(["Postura","Casa (3 días · 30 min)"]);
+      expect(app.$$("#routines .rgrupo h3").map(txt)).toEqual(["Postura","Casa"]);
       expect(deInicio(app)).toEqual(nombres(app,["Casa","Postura"]));
       expect(app.$$("#routines button").map(txt)).toEqual(["Ver todas las rutinas","Nueva rutina"]);
       app.w.openPlan(2);
@@ -42,7 +46,7 @@
       inicio(app,con(F.madre(),["Casa","Postura"]));const f=app.foto();
       const b=boton(app,"#routines","Ver todas las rutinas");b.focus();b.click();
       expect(deInicio(app)).toEqual(nombres(app,TODOS));
-      expect(app.$$("#routines .grouptitle")).toHaveLength(4);
+      expect(grupos(app)).toEqual(TODOS);
       expect(txt(app.doc.activeElement)).toBe("Ver solo las que uso");   /* el foco no se pierde */
       /* se abre una oculta y se vuelve: la lista sigue como estaba */
       app.$$("#routines .rcard").find(c=>txt(c.querySelector(".nm"))===R(app).gym_pierna.name).click();

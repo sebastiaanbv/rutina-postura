@@ -27,8 +27,8 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **Progreso** se reparte en tres vistas: Resumen, Ejercicios y Cuerpo. La app recuerda la última que miraste.
 - **El muñeco de los músculos es nuevo:** un cuerpo anatómico, de hombre o de mujer (se elige en Ajustes). En Progreso se colorea según lo que has entrenado.
 - **Entrenar:** la serie cabe en una pantalla. Lo que se usa menos está en «Más».
-- **Inicio** es más corto: lo de hoy, primero.
-- **En tableta y computador** usa todo el ancho.
+- **Inicio** es más corto: lo de hoy, primero, y las rutinas por grupos que se abren al tocarlos.
+- **En tableta, computador o con el teléfono acostado**, Inicio, la rutina y el entreno van en dos columnas. Progreso y Ajustes siguen en una, que se leen mejor así.
 
 **Por qué:** la app tenía demasiadas cosas a la vista y Ajustes y Progreso eran muy largos. No se quitó nada: lo que se usa menos queda a un toque.
 

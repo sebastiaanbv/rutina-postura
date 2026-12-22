@@ -182,14 +182,23 @@
        el candado de "Registrar serie" (HU-78): sin esto, el primer toque tras
        reiniciar caia en los 300 ms de la serie de antes y no contaba */
     /* como si la persona hubiera esperado a que el guiado vuelva a oir
-       (DOBLE_MS, HU-25): para las pruebas que registran series seguidas y no
+       (DOBLE_MS, HU-25; y la app entera, al irse «Más» por uno de sus botones): para las pruebas que registran series seguidas y no
        tratan de toques repetidos. Las que si, esperan de verdad */
-    calma(){this.ev("barraT=pintadoT=dolorT=-Infinity");},
+    calma(){this.ev("barraT=pintadoT=dolorT=sordoT=-Infinity");},
     /* como si la animacion en curso (la hoja que sube) ya hubiera acabado: para
        las pruebas que miden donde queda, en el mismo turno. Lo que no tiene
        fin se deja como esta */
     quieto(){this.doc.getAnimations().forEach(a=>{if(isFinite(a.effect.getComputedTiming().endTime))a.finish();});},
-    reiniciarMemoria(){this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");
+    /* «Más» de la serie (HU-83). mas(): lo que pinta la hoja para el paso de ahora,
+       sin abrirla, para lo que solo se lee; mas(sel), eso dentro. abreMas(): la
+       abre como la persona y devuelve su cuerpo, para tocar o escribir en ella */
+    mas(sel){const d=this.doc.createElement("div");d.innerHTML=this.ev("masHTML(steps[stepi])");return sel?d.querySelector(sel):d;},
+    masTexto(sel){const el=this.mas(sel||"");return el?el.textContent.replace(/\s+/g," ").trim():"";},
+    abreMas(){if(!this.$("#masov.show")){this.calma();this.$("#masBtn").click();this.calma();}return this.$("#masBody");},
+    async cierraMas(){this.calma();this.$("#masov .ovpie button").click();
+      await hasta(()=>!this.$("#masov.show"),3000,"que se cierre «Más»");this.calma();},
+    reiniciarMemoria(){if(this.$("#masov.show"))this.w.cierraHoja("masov");
+      this.ev("sessionLog={};sessionLogKey=null;curRoutine=null;sessCommitted=0;curRir=null;clearTimer();serieT=-Infinity;pintadoT=-Infinity;barraT=-Infinity;dolorT=-Infinity");this.ev("typeof sordoT!=='undefined'&&(sordoT=-Infinity)");
       /* Progreso: la vista elegida y lo que se desplego (HU-81) */
       this.ev("progV=null;ejTodos=false;document.querySelectorAll('#progBody details').forEach(d=>{d.open=false;});Object.keys(progAb).forEach(k=>delete progAb[k])");},
     /* Progreso son tres vistas y solo se pinta la elegida (HU-81). Pinta esa y
