@@ -44,7 +44,7 @@
         expect(filas).toEqual(app.w.effList(o.rutina));
         expect(app.texto("#routine .subttl")).toContain(app.w.estMinutes(o.rutina)+" min");
         expect(app.$("#routCta button")).toBeTruthy();});
-      test("modo guiado: arranca y el peso propuesto es el de suggestLoad",app=>{
+      test("modo guiado: arranca y el peso propuesto es el de suggestLoad",async app=>{
         app.$("#routCta button").click();
         /* HU-63: con otra rutina a medias hoy, Empezar pregunta antes; guardar
            la otra y empezar es un toque mas */
@@ -58,11 +58,12 @@
         const s=app.w.suggestLoad(o.cargado);
         expect(app.texto("#lw")).toBe(app.w.fmtC(s.w));
         expect(app.texto("#lr")).toBe(String(s.reps));
-        if(s.why)expect(app.texto("#guided .qwhy")).toContain(app.w.conComa(s.why));
+        /* el porque y el chip, en «Más» (HU-83) */
+        if(s.why)expect(app.masTexto(".qwhy")).toContain(app.w.conComa(s.why));
         /* chip "Salto" (v36): con carga sale, salvo mancuernas con lista en
            Ajustes; pintarlo no escribe nada (datos de v35 sin rp_inc) */
-        expect(!!app.$("#guided .stepper #incchip")).toBe(o.chip);
-        expect(app.leer("rp_inc")).toBe(null);
+        expect(!!app.abreMas().querySelector("#incchip")).toBe(o.chip);
+        expect(app.leer("rp_inc")).toBe(null);await app.cierraMas();
         app.w.guidedSkipExercise();
         expect(app.ev("steps[stepi].id")).not.toBe(o.cargado);
         expect(app.texto("#guided").length).toBeGreaterThan(20);});
@@ -157,12 +158,13 @@
   const guiado=(app,k,id)=>{app.reiniciarMemoria();app.w.openRoutine(k);app.w.startRoutine(id);
     expect(app.ev("steps[stepi].id")).toBe(id);};
   const opciones=app=>app.$$("#incpick .mchip");
-  const elige=(app,txt)=>{app.$("#incchip").click();opciones(app).find(b=>b.textContent===txt).click();};
-  escenario("Pantallas · chip «Salto» bajo el peso",lleno40,()=>{
-    test("en una máquina sale bajo el peso, se despliega y elegir 5 rehace la propuesta",app=>{
+  /* el chip vive en «Más» (HU-83); el paso se repinta detras de la hoja */
+  const elige=(app,txt)=>{app.abreMas();app.$("#incchip").click();opciones(app).find(b=>b.textContent===txt).click();};
+  escenario("Pantallas · chip «Salto» del peso, en «Más»",lleno40,()=>{
+    test("en una máquina sale en «Más», se despliega y elegir 5 rehace la propuesta",app=>{
       guiado(app,"gym_tiron","jalon_pecho");
       expect(app.texto("#lw")).toBe("42,5");
-      const chip=app.$("#guided .stepper #incchip");
+      const chip=app.abreMas().querySelector("#incchip");
       expect(chip).toBeTruthy();
       expect(app.texto("#incchip")).toBe("¿De cuánto sube?");
       expect([chip.tagName,chip.getAttribute("aria-expanded"),chip.getAttribute("aria-controls")]).toEqual(["BUTTON","false","incpick"]);
@@ -181,8 +183,8 @@
       expect(opciones(app).filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent)).toEqual(["5"]);
       /* 5 sobre 40 pasa del 10 %: mismo peso y rango estirado */
       expect([app.texto("#lw"),app.texto("#lr")]).toEqual(["40","14"]);
-      expect(app.texto("#guided .qwhy")).toContain("El siguiente peso que existe (45 kg)");
-      expect(app.texto("#guided .warmup")).toContain("1×10 con 20 kg · 1×5 con 25 kg");
+      expect(app.texto("#masBody .qwhy")).toContain("El siguiente peso que existe (45 kg)");
+      expect(app.texto("#masBody .warmup")).toContain("1×10 con 20 kg · 1×5 con 25 kg");
       /* los botones van por la escala de la maquina */
       const [menos,mas]=app.$$("#guided .logrow .stepper:first-child .sq");
       mas.click();expect(app.ev("curW")).toBe(45);
@@ -207,7 +209,7 @@
       elige(app,"10");
       expect(app.leer("rp_inc")).toEqual({jalon_pecho:10});
       expect(app.texto("#lw")).toBe("42,5");
-      app.w.logSet();
+      await app.cierraMas();app.w.logSet();
       await app.hasta(()=>{const s=app.leer("rp_session");return s&&s.log.jalon_pecho;},3000,"la serie en rp_session");
       expect(app.leer("rp_session").log.jalon_pecho.map(x=>x.w)).toEqual([42.5]);
       app.w.finishSession("gym_tiron","guided");
@@ -216,18 +218,19 @@
     test("no sale sin carga ni en mancuernas con lista en Ajustes; en mancuernas sin lista, sí",app=>{
       app.sembrar({rp_prefs:{pesosDB:[1,2,3]}});
       guiado(app,"salud_fuerza_a","press_hombro_db");
+      const hay=q=>app.mas(q);
       expect(app.$("#lw")).toBeTruthy();
-      expect(app.$("#incchip")).toBe(null);expect(app.$("#incpick")).toBe(null);
+      expect(hay("#incchip")).toBe(null);expect(hay("#incpick")).toBe(null);
       /* sin carga: ni peso ni chip */
       guiado(app,"gym_empuje","wall_angels");
-      expect(app.$("#lw")).toBe(null);expect(app.$("#incchip")).toBe(null);expect(app.$("#incpick")).toBe(null);
+      expect(app.$("#lw")).toBe(null);expect(hay("#incchip")).toBe(null);expect(hay("#incpick")).toBe(null);
       guiado(app,"salud_fuerza_a","flexiones_pared");
       expect(app.$("#lr")).toBeTruthy();
-      expect(app.$("#lw")).toBe(null);expect(app.$("#incchip")).toBe(null);
+      expect(app.$("#lw")).toBe(null);expect(hay("#incchip")).toBe(null);
       /* la misma mancuerna sin lista (gimnasio): el chip sale */
       app.sembrar({});
       guiado(app,"salud_fuerza_a","press_hombro_db");
-      expect(app.$("#incchip")).toBeTruthy();
+      expect(hay("#incchip")).toBeTruthy();
       expect(app.leer("rp_inc")).toBe(null);
       app.reiniciarMemoria();});
     /* HU-08 con HU-07: los gemelos son de maquina en el gimnasio y de
@@ -239,12 +242,12 @@
       const masUno=()=>{app.$$("#guided .logrow .stepper:first-child .sq")[1].click();return app.ev("curW");};
       app.sembrar(datos(true));
       guiado(app,"gym_empuje","elevacion_pantorrilla");
-      expect(app.texto("#incchip")).toBe("Salto 5 kg");
+      expect(app.masTexto("#incchip")).toBe("Salto 5 kg");
       expect(app.texto("#lw")).toBe("10");
       expect(masUno()).toBe(15);
       guiado(app,"salud_fuerza_a","elevacion_pantorrilla");
       expect(app.$("#lw")).toBeTruthy();
-      expect(app.$("#incchip")).toBe(null);expect(app.$("#incpick")).toBe(null);
+      expect(app.mas("#incchip")).toBe(null);expect(app.mas("#incpick")).toBe(null);
       expect(app.texto("#lw")).toBe("2");
       const conSalto=masUno();
       /* lo mismo que sin el salto guardado */
@@ -1161,9 +1164,9 @@
         const botones=()=>app.$$("#guided .rirrow .rirb");
         expect(botones().map(b=>b.textContent)).toEqual(["0","1","2","3+"]);
         expect(botones().every(b=>b.getAttribute("aria-pressed")==="false")).toBe(true);
-        /* va despues de las reps y antes de «La última vez» */
-        expect(!!(app.$("#guided .logrow").compareDocumentPosition(fila)&4)).toBe(true);
-        expect(!!(fila.compareDocumentPosition(app.$("#guided .last"))&4)).toBe(true);
+        /* va despues de las reps y de la linea de ayuda, y antes de las series y del boton */
+        ["#guided .logrow","#guided .gayuda"].forEach(q=>expect([q,!!(app.$(q).compareDocumentPosition(fila)&4)]).toEqual([q,true]));
+        ["#guided .sets","#guided .gpie .gbtn"].forEach(q=>expect([q,!!(fila.compareDocumentPosition(app.$(q))&4)]).toEqual([q,true]));
         app.ev("curReps=8");
         botones()[3].click();
         expect(botones().map(b=>b.getAttribute("aria-pressed"))).toEqual(["false","false","false","true"]);
@@ -1182,8 +1185,9 @@
         expect([t.reps,t.why]).toEqual([10,"La vez pasada 8 con reserva 3+: hoy 10"]);
         app.reiniciarMemoria();app.w.openRoutine(k);app.w.startRoutine(id);
         expect(app.texto("#lr")).toBe("10");
-        expect(app.texto("#guided .qwhy")).toContain("La vez pasada 8 con reserva 3+: hoy 10");
-        expect(app.texto("#guided .last")).toContain("La última vez: 8 reps");
+        expect(app.texto("#guided .gayuda")).toContain("La vez pasada 8 con reserva 3+: hoy 10");
+        expect(app.masTexto(".qwhy")).toContain("La vez pasada 8 con reserva 3+: hoy 10");
+        expect(app.masTexto(".last")).toContain("La última vez: 8 reps");
         app.reiniciarMemoria();});});
     test("con carga la fila sigue igual",app=>{
       app.reiniciarMemoria();app.sembrar(F.vacio);
@@ -1561,8 +1565,8 @@
       abre(app);
       const lab=()=>app.$$("#guided .stepper .lab").map(l=>l.textContent)[0];
       expect(lab()).toBe("Peso · por mancuerna");
-      expect(conPunto(app.texto("#guided .last"))).toBe(false);
-      expect(app.texto("#guided .last")).toMatch(/^La última vez: [\d,]+ kg c\/u × \d+/);
+      [".last",".qwhy",".previo"].forEach(q=>expect([q,conPunto(app.masTexto(q))]).toEqual([q,false]));expect(conPunto(app.texto("#guided .stage"))).toBe(false);
+      expect(app.masTexto(".last")).toMatch(/^La última vez: [\d,]+ kg c\/u × \d+/);
       app.ev("curW=22.5");app.w.renderStep(true);expect(app.texto("#lw")).toBe("22,5");
       /* la unidad no se va con − y + ni al teclear */
       app.w.adjW(1);expect(lab()).toBe("Peso · por mancuerna");app.w.adjW(-1);expect(lab()).toBe("Peso · por mancuerna");
@@ -1616,7 +1620,7 @@
     test("la nota fija se escribe en una hoja con su campo, sin prompt()",async app=>{
       const pr=app.w.prompt;let llamadas=0;app.w.prompt=()=>{llamadas++;return null;};
       try{const D=F.dueno();delete D.rp_notes[PB];abre(app,D);
-        const nota=()=>app.$('#guided .exnote[onclick^="editExNote"]');
+        const nota=()=>app.abreMas().querySelector('.exnote[onclick^="editExNote"]');
         expect(nota().classList.contains("add")).toBe(true);nota().click();
         expect(app.$("#planov").classList.contains("show")).toBe(true);
         expect(app.texto("#planTitle")).toBe("Nota fija");
@@ -1626,6 +1630,8 @@
         await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");
         expect(app.leer("rp_notes")[PB]).toBe("Asiento en el 4");
         expect(app.activa()).toBe("guided");
+        /* escrita, se lee bajo el nombre sin abrir nada */
+        expect(app.texto("#gnota")).toContain("Asiento en el 4");
         expect(nota().textContent).toContain("Asiento en el 4");
         /* editar trae lo escrito, y se puede borrar */
         nota().click();
@@ -1633,6 +1639,7 @@
         app.$$("#planBody button").find(b=>b.textContent.indexOf("Borrar la nota")>=0).click();
         await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");
         expect(app.leer("rp_notes")[PB]).toBe(undefined);
+        expect(app.texto("#gnota")).toBe("");
         expect(nota().classList.contains("add")).toBe(true);
         expect(llamadas).toBe(0);}
       finally{app.w.prompt=pr;}
@@ -1643,8 +1650,8 @@
         expect(app.texto("#guided .exname")).toBe("<i>Press</i> & co");
         expect(app.$("#guided .exname i")).toBe(null);}
       finally{app.ev("EX."+PB+".name="+JSON.stringify(nom));}
-      abre(app);
-      const st=app.$$("#guided .stepper").find(x=>x.querySelector(".lab").textContent==="Series");
+      abre(app);app.abreMas();
+      const st=app.$$("#masBody .stepper").find(x=>x.querySelector(".lab").textContent==="Series");
       expect(st.classList.contains("sunk")).toBe(true);
       expect(app.w.getComputedStyle(st).backgroundColor).toBe(app.w.getComputedStyle(app.$("#guided .sq")).backgroundColor);
       app.reiniciarMemoria();});
@@ -1710,6 +1717,7 @@
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
       expect(anotadas(app)).toEqual(["20x10","22.5x9"]);
       app.w.clearTimer();app.reiniciarMemoria();});
+    const saltar=app=>app.abreMas().querySelector('[onclick*="guidedSkipExercise"]');
     test("un toque doble en «Lo que queda» no cae en la pantalla nueva, ni tras «Saltar descanso» o «Saltar ejercicio»",async app=>{
       /* lo que calla aqui es pintadoT: el boton fijo tiene ademas su guarda de
          700 ms (barraT, HU-25), que dejaba pasar esta prueba sin pintadoT. Se
@@ -1728,7 +1736,7 @@
       app.$('#guided .gbtn.rest').click();const r=reps();mas().click();app.$("#guided .gbtn.go").click();
       expect([reps(),app.ev("sessionLog")[otro].length]).toEqual([r,1]);
       await app.espera(1300);mas().click();expect(reps()).toBe(r+1);
-      const id=app.ev("steps[stepi].id");app.$("#guided .skip").click();
+      const id=app.ev("steps[stepi].id");saltar(app).click();
       const sig=app.ev("steps[stepi].id");expect(sig).not.toBe(id);
       app.$("#guided .gbtn").click();expect([app.ev("steps[stepi].id"),(app.ev("sessionLog")[sig]||[]).length,app.ev("tId")]).toEqual([sig,0,null]);
       app.w.clearTimer();app.reiniciarMemoria();});
@@ -1764,7 +1772,8 @@
       app.$$("#planBody button").find(b=>b.textContent.indexOf("Guardar nota")>=0).click();
       await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");
       expect(app.ev("tId")).not.toBe(null);expect(app.ev("tEnds")).toBe(fin);
-      expect(app.texto('#guided .exnote[onclick^="editExNote"]')).toContain("Hombro abajo");
+      expect(app.texto("#gnota")).toContain("Hombro abajo");
+      expect(app.masTexto('.exnote[onclick^="editExNote"]')).toContain("Hombro abajo");
       app.w.clearTimer();app.reiniciarMemoria();});
     test("el aviso del 60 % cuenta lo ya guardado hoy en la misma rutina, y la semana también",async app=>{
       const b=app.w.routineBuckets(K),base=b.ent.concat(b.se).map(x=>x.id),min=app.w.minimoSemana(base.length);
@@ -1867,16 +1876,16 @@
       app.$("#toast .tact").click();expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 2");
       app.w.toastFuera();app.w.clearTimer();app.reiniciarMemoria();});
     test("un toque doble al entrar en el guiado (Continuar, la fila o Empezar) no toca nada de la pantalla nueva",async app=>{
-      const mal=[],estado=app=>JSON.stringify([app.leer("rp_session"),app.leer("rp_pain"),app.ev("stepi"),app.ev("serieTO")===null]);
+      let toques=0;const mal=[],estado=app=>JSON.stringify([app.leer("rp_session"),app.leer("rp_pain"),app.ev("stepi"),app.ev("serieTO")===null,app.ev("curReps"),app.ev("curW"),app.ev("curRir"),!!app.$("#masov.show")]);
       /* los que apuntan o cambian de paso; al primero que haga algo, basta */
-      const toca=(app,que)=>{for(const sel of [".gbtn.go",'.exnote[onclick*="togglePain"]',".skip"]){const b=app.$("#guided "+sel);if(!b)continue;
+      const toca=(app,que)=>{for(const sel of [".gbtn.go",".gbtn.rest",".sq+b+.sq",".rirb","#masBtn",".gver"]){const b=app.$("#guided "+sel);if(!b)continue;toques++;
         const a=estado(app);b.click();if(estado(app)!==a){mal.push(que+": "+sel);return;}}};
       app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);
       app.$('#routine .ex[data-ex="'+PB+'"] .exstart').click();toca(app,"la fila");
       await app.espera(400);await registra(app,20,10);await aLaRutina(app);sigue(app).click();toca(app,"Continuar");
       app.w.clearTimer();app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);
       app.$$("#routCta button").find(b=>/Empezar/.test(b.textContent)).click();toca(app,"Empezar");
-      expect(mal).toEqual([]);
+      expect(mal).toEqual([]);expect(toques).toBeGreaterThan(8);
       /* pasada la guarda, los toques cuentan */
       app.w.clearTimer();abre(app);await registra(app,20,10);expect(anotadas(app)).toEqual(["20x10"]);
       app.w.clearTimer();app.reiniciarMemoria();});
@@ -1989,12 +1998,15 @@
       finally{sinBarras.remove();deVuelta(app);}
       expect(n).toBeGreaterThan(200);
       expect(mal).toEqual([]);});
-    test("a 667 de alto la barra no tapa «Saltar ejercicio» ni la reserva: la reserva se ve entera sin desplazar y «Saltar ejercicio», desplazando",app=>{
+    test("a 667 de alto la barra no tapa ni la reserva, que se ve entera sin desplazar, ni «Más», desplazando con letra grande; y «Saltar ejercicio» se ve al abrirla",async app=>{
       const mal=[],sinBarras=barrasFuera(app);
       try{for(const pct of [100,130])for(const tema of ["light","dark"]){pantalla(app,375,667,pct);abre(app);app.w.setTheme(tema);quieta(app);
           const pie=()=>caja(app.$("#guided .gpie")).top;app.w.scrollTo(0,0);
           app.$$("#guided .rirb").forEach(b=>{if(caja(b).bottom>pie())mal.push(pct+" % "+tema+": la reserva "+b.textContent);});
-          const s=app.$("#guided .skip");s.scrollIntoView({block:"nearest"});if(caja(s).bottom>pie())mal.push(pct+" % "+tema+": Saltar");
+          const m=app.$("#masBtn");if(pct>100)m.scrollIntoView({block:"nearest"});if(caja(m).bottom>pie())mal.push(pct+" % "+tema+": Más");
+          const s=app.abreMas().querySelector('[onclick*="guidedSkipExercise"]');quieta(app);
+          if(caja(s).bottom>caja(app.$("#masov .ovpie")).top||caja(s).top<0)mal.push(pct+" % "+tema+": Saltar");
+          await app.cierraMas();
           const b=app.w.getComputedStyle(fijo(app));
           if(contraste(b.color,b.backgroundColor)<4.5)mal.push(tema+": contraste "+contraste(b.color,b.backgroundColor).toFixed(2));}}
       finally{sinBarras.remove();deVuelta(app);}
@@ -2086,8 +2098,9 @@
       finally{delete doc.hidden;deVuelta(app);}
       expect(mal).toEqual([]);});
     test("los − y + miden 48 px visibles, y mantenerlos no selecciona texto ni abre el menú; el campo sí se selecciona",app=>{
-      try{for(const w of [320,390]){pantalla(app,w,700,100);abre(app);quieta(app);
-          const sq=app.$$("#guided .sq");expect(sq.length).toBeGreaterThan(5);
+      try{for(const w of [320,390]){pantalla(app,w,700,100);abre(app);app.abreMas();quieta(app);
+          /* los del peso y las reps, y los de las series, en «Más» */
+          const sq=app.$$("#guided .sq,#masBody .sq");expect(sq.length).toBeGreaterThan(5);
           sq.forEach(b=>{const r=caja(b),cs=app.w.getComputedStyle(b);expect([r.width,r.height]).toEqual([48,48]);
             expect(cs.userSelect).toBe("none");expect(cs.touchAction).toBe("manipulation");
             const e=new app.w.MouseEvent("contextmenu",{bubbles:true,cancelable:true});b.dispatchEvent(e);expect(e.defaultPrevented).toBe(true);});
@@ -2136,12 +2149,12 @@
           fijo(app).click();await app.espera(ms);fijo(app).click();
           if(app.ev("stepi")!==i||!app.$("#guided .ring.rest"))mal.push(ms+" ms: salta el descanso");
           app.w.clearTimer();await app.espera(720);const t=app.ev("steps").find(x=>x.kind==="timer");app.w.startRoutine(t.id);const j=app.ev("stepi"),pain=JSON.stringify(app.leer("rp_pain"));
-          /* la pagina, donde «Saltar ejercicio» queda justo detras del boton: al irse la barra, es lo que hay bajo el dedo */
-          const r=caja(fijo(app)),y=r.top+r.height/2,sk=app.$("#guided .skip"),alto=()=>{const c=caja(sk);return c.top+c.height/2;};
+          /* la pagina, donde «Más» queda justo detras del boton: al irse la barra, es lo que hay bajo el dedo */
+          const r=caja(fijo(app)),y=r.top+r.height/2,sk=app.$("#masBtn"),alto=()=>{const c=caja(sk);return c.top+c.height/2;};
           app.w.scrollBy(0,alto()-y);expect(Math.abs(alto()-y)).toBeLessThan(2);
           fijo(app).click();expect(app.ev("tId")).not.toBe(null);await app.espera(ms);
           const c=caja(sk),e=app.doc.elementFromPoint(c.left+c.width/2,y);expect(sk.contains(e)).toBe(true);e.click();
-          if(app.ev("stepi")!==j||app.ev("tId")===null||app.$("#planov.show")||JSON.stringify(app.leer("rp_pain"))!==pain)mal.push(ms+" ms: tras «Iniciar» toca lo de debajo");}}
+          if(app.ev("stepi")!==j||app.ev("tId")===null||app.$("#masov.show")||JSON.stringify(app.leer("rp_pain"))!==pain)mal.push(ms+" ms: tras «Iniciar» toca lo de debajo");}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
     test("el aviso de Deshacer no baja hasta el botón fijo aunque sea el único hueco",async app=>{
@@ -2173,13 +2186,17 @@
         abre(app);app.w.renderRest(1);const j=app.ev("stepi");await app.hasta(()=>app.ev("stepi")===j+1,4000,"que acabe el descanso");
         await app.espera(400);fijo(app).click();expect(seriesDe(app,PB)).toBe(0);expect(app.ev("stepi")).toBe(j+1);}
       finally{deVuelta(app);}});
+    /* «Molestia» vive en «Más» (HU-83): quien sigue tocando donde esta «Más» la abre
+       y el toque siguiente puede caer en ella */
+    const molestia=app=>app.$$("#masBody .exnote").find(x=>/togglePain/.test(x.getAttribute("onclick"))),
+      insiste=app=>{const b=app.$("#masov.show")?molestia(app):app.$("#masBtn");expect(!!b).toBe(true);b.click();};
     test("un toque doble en «Continuar» no toca nada del guiado (anotaba «Molestia»), y en «Volver al inicio» no cambia de pestaña",async app=>{
       const mal=[];
       try{for(const ms of [60,310,450,600]){
           abre(app);fijo(app).click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();
           app.reiniciarMemoria();app.w.openRoutine(K);const dolor=JSON.stringify(app.leer("rp_pain"));
           app.$("#routCta .btn").click();expect([app.activa(),app.ev("steps[stepi].id")]).toEqual(["guided",PB]);
-          await app.espera(ms);const m=app.$$("#guided .exnote").find(x=>/togglePain/.test(x.getAttribute("onclick")));expect(!!m).toBe(true);m.click();
+          await app.espera(ms);insiste(app);await app.espera(ms);insiste(app);
           if(JSON.stringify(app.leer("rp_pain"))!==dolor)mal.push("Continuar "+ms);}
         for(const ms of [60,310,450,580]){
           abre(app);app.w.effList(K).forEach(id=>app.w.markCheck(K,id,true));app.w.finish();await app.espera(720);
@@ -2190,19 +2207,23 @@
       expect(mal).toEqual([]);});
     /* deudas: quien toca dos o tres veces no anota una molestia que no tiene */
     test("un toque doble lento en «Saltar ejercicio» o «Dejar para después», o triple en «Continuar», no toca nada de lo que sale debajo",async app=>{
-      const mal=[],molestia=()=>app.$$("#guided .exnote").find(x=>/togglePain/.test(x.getAttribute("onclick"))),
-        estado=()=>JSON.stringify([app.leer("rp_pain"),app.ev("stepi"),app.$("#guided").textContent]);
-      try{for(const que of [".skip",'.exact[onclick*="guidedDejar"]'])for(const ms of [310,450,600]){
-          abre(app);const id=app.ev("steps[stepi].id");app.$("#guided "+que).click();expect(app.ev("steps[stepi].id")).not.toBe(id);
-          const a=estado();await app.espera(ms);molestia().click();if(estado()!==a)mal.push(que+" "+ms);
-          /* y uno mas, si se insiste */
-          await app.espera(450);molestia().click();if(estado()!==a)mal.push(que+" "+ms+", el tercero");}
+      const mal=[],estado=()=>JSON.stringify([app.leer("rp_pain"),app.ev("stepi"),app.$("#guided").textContent]),
+        /* se va la hoja y el dedo puede estar sobre cualquier control del paso nuevo */
+        todos=()=>{const v=()=>JSON.stringify([estado(),app.ev("[curW,curReps,curRir]"),!!app.$("#masov.show"),!!app.$("#planov.show")]),a=v();
+          app.$$("#guided .stage button,#guided .stage [role=button],#guided .gver").forEach(b=>{b.click();});return v()===a;};
+      try{for(const que of ["guidedSkipExercise","guidedDejar"])for(const ms of [310,450,600]){
+          abre(app);const id=app.ev("steps[stepi].id");app.abreMas().querySelector('[onclick*="'+que+'"]').click();expect(app.ev("steps[stepi].id")).not.toBe(id);
+          expect(app.$("#masov").classList.contains("show")).toBe(false);
+          const a=estado();await app.espera(ms===600?580:ms);if(!todos())mal.push(que+" "+ms+": toca el paso nuevo");
+          await app.espera(ms===600?20:0);insiste(app);if(estado()!==a)mal.push(que+" "+ms);
+          /* y dos mas, si se insiste: abre «Más» y cae en ella */
+          for(let j=3;j<5;j++){await app.espera(450);insiste(app);if(estado()!==a)mal.push(que+" "+ms+", el toque "+j);}}
         for(const ms of [280,400,600]){
           abre(app);fijo(app).click();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();
           app.reiniciarMemoria();app.w.openRoutine(K);app.$("#routCta .btn").click();expect(app.activa()).toBe("guided");const a=estado();
-          for(let j=2;j<5;j++){await app.espera(Math.min(ms,j>2?500:ms));molestia().click();if(estado()!==a)mal.push("Continuar "+ms+", toque "+j);}
-          /* cuando para, vuelve a oir */
-          await app.espera(560);molestia().click();if(estado()===a)mal.push("Continuar "+ms+": sigue sordo");}}
+          for(let j=2;j<5;j++){await app.espera(Math.min(ms,j>2?500:ms));insiste(app);if(estado()!==a)mal.push("Continuar "+ms+", toque "+j);}
+          /* cuando para, vuelve a oir: 700 ms desde que se abrio «Más», si fue lo ultimo */
+          await app.espera(720);insiste(app);if(estado()===a)mal.push("Continuar "+ms+": sigue sordo");}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
     test("un toque doble en la última serie no cierra el resumen ni contesta al aviso de pendientes",async app=>{

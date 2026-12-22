@@ -952,15 +952,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;
     border-radius:var(--r-sm);text-decoration:underline dotted;text-underline-offset:3px}
   /* HU-83: la serie entera en una pantalla de telefono, sin desplazar. La figura
-     se queda con el alto que sobra (nunca menos de 112 px): con mas letra, mas
-     series o menos pantalla cede ella, y solo despues se desplaza la pagina */
+     se queda con el alto que sobra (nunca menos de 100 px, o 72 con letra grande):
+     con mas letra, mas series o menos pantalla cede ella, y solo despues se desplaza
+     la pagina */
   #guided>.stage{display:flex;flex-direction:column}
   .stage{padding:var(--s1) var(--gut) var(--s2);gap:var(--s2)}
   .gserie{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) 10px}
   .gserie .zonatag{margin:0}
   .gnota{display:flex;gap:6px;margin-top:var(--s1);font-size:var(--t-sm);line-height:1.35;color:var(--tx2);overflow-wrap:anywhere}
   .gnota:empty{display:none} .gnota .ic{margin-top:3px;color:var(--mut)}
-  .gver{position:relative;display:block;width:100%;flex:1 1 0;min-height:112px;max-height:56vh;max-height:56dvh;padding:0;overflow:hidden;container-type:size;
+  .gver{position:relative;display:block;width:100%;flex:1 1 0;min-height:max(72px,calc(228px - 8rem));max-height:56vh;max-height:56dvh;padding:0;overflow:hidden;container-type:size;
     background:var(--diagram-bg);border:1px solid var(--line);border-radius:var(--r-md);color:var(--mut);font:inherit}
   .gver[onclick]{cursor:pointer}
   /* absoluta: el alto de la figura lo pone la caja y no al reves. Con la caja
@@ -4327,7 +4328,7 @@ function masFuera(){gVidOn=false;const f=$("gvframe");if(f)f.src="";}
 function pintaMas(){const s=steps[stepi];if(!s||!mas||masEscribe())return;
   $("masTitle").textContent=mas.como?"Cómo se hace":s.name;$("masBody").innerHTML=mas.como?`<div class="finhead">${esc(s.name)}</div>${fichaCuerpo(s)}`:masHTML(s);}
 function masHTML(s){const k=curRoutine,h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
-    b=(f,i,t)=>`<button type="button" class="minibtn" onclick="bajoElDedo();cierraMas();${f}">${ic(i,"sm")} ${t}</button>`;
+    b=(f,i,t)=>`<button type="button" class="minibtn" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${t}</button>`;
   return h("Este ejercicio",s.hecho?"":`<div class="gacc">${trasDejar(k,s.id)?b("guidedDejar()","clock","Dejar para después"):""}${b("guidedSkipExercise()","skip","Saltar ejercicio")}</div>`
       +seriesBox(s)+(s.load===true?incChipHTML(s.id)+incPickHTML(s.id):""))
     +h("El porqué y la última vez",serieMas(s))
@@ -5459,7 +5460,7 @@ function empiezaRep(e){paraRep();repHubo=false;
   repTO=setTimeout(otra,REP_MS);}
 $("guided").addEventListener("pointerdown",empiezaRep);
 $("guided").addEventListener("click",e=>{if(repHubo&&e.detail&&e.target.closest(".sq.rep")){e.stopPropagation();e.preventDefault();}},true);
-$("guided").addEventListener("contextmenu",e=>{if(e.target.closest(".sq"))e.preventDefault();});
+["guided","masov"].forEach(v=>$(v).addEventListener("contextmenu",e=>{if(e.target.closest(".sq"))e.preventDefault();}));
 document.addEventListener("visibilitychange",paraRep);
 /* Doble toque (v36): un segundo toque durante la confirmacion volvia a entrar
    aqui y metia otra serie y otro afterAction. Una serie por paso pintado
@@ -6333,7 +6334,7 @@ function gnotaTxt(id){const n=loadNotes()[id]||notaDe(ultimaDe(curRoutine,id));r
    vale para la sesion entera. Los dos primeros se deshacen en el aviso; la serie
    de mas, en «Volver a las sugeridas» */
 function techoHTML(id,t){if(!t||!(t.alt||t.banda||t.serie))return "";
-  const b=(f,i,x)=>`<button type="button" class="minibtn exact" onclick="bajoElDedo();cierraMas();${f}">${ic(i,"sm")} ${x}</button>`;
+  const b=(f,i,x)=>`<button type="button" class="minibtn exact" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${x}</button>`;
   return `<div class="gacc techo">${t.banda?b(`cambieDeBanda('${id}')`,"check","Cambié de banda"):""}${t.alt?b(`subeVariante('${id}','${t.alt}')`,"swap","Cambiar a "+esc(shortName(t.alt))):""}${t.serie?b("serieExtra()","plus","Una serie más, si quieres"):""}</div>`;}
 function subeVariante(id,alt){const k=curRoutine,o=origenDe(k,id),antes=swapOf(k,o);
   if(!o||!cambiaEj(k,o,alt)){toast(NO_CUPO_LISTA,7000);return;}
