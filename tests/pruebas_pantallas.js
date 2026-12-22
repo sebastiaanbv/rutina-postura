@@ -1026,6 +1026,8 @@
           app.w.openRoutine("salud_fuerza_b");app.w.startRoutine("remo_db");anchoUtil(app,w);
           app.ev("curW=9;curReps=12");app.w.logSet();app.w.skipRest();
           expect(app.ev("sessionLog").remo_db).toHaveLength(2);
+          /* la pantalla con las series a la vista: si ya no falta ninguna, se vuelve a entrar */
+          if(app.ev("steps[stepi].id")!=="remo_db"){app.w.startRoutine("remo_db");anchoUtil(app,w);}
           const filas=app.$$("#guided .sets .setline"),x=(cual==="primera"?filas[0]:filas[filas.length-1]).querySelector(".del");
           /* el desplazamiento, antes de borrar, como el dedo (su evento
              scroll recolocaria el aviso). Se mide con la entrada del paso
@@ -1259,6 +1261,8 @@
       expect(malos).toEqual([]);app.reiniciarMemoria();});
     test("los opcionales sin agregar se leen con 4,5:1 o más, sin opacity, en los dos temas",app=>{
       desdeCero(app);
+      /* la entrada de la pantalla parte de opacity 0: se mide con ella acabada */
+      app.doc.getAnimations().forEach(a=>{const f=a.effect&&a.effect.getComputedTiming().endTime;if(isFinite(f))a.finish();});
       ["dark","light"].forEach(tema=>{app.doc.documentElement.setAttribute("data-theme",tema);
         const off=app.$$("#routine .ex.off");expect(off.length).toBeGreaterThan(0);
         off.forEach(f=>{for(let a=f;a;a=a.parentElement)expect(app.w.getComputedStyle(a).opacity).toBe("1");
@@ -1274,8 +1278,10 @@
       expect(!!app.$("#guided .ring.rest")).toBe(false);expect(app.ev("stepi")).toBe(i);
       expect(app.ev("sessionLog.press_banca_db.length")).toBe(1);
       app.$("#guided .gtop .icbtn").click();expect(app.ev("stepi")).toBe(i-1);
-      app.w.startRoutine("press_banca_db");app.$("#guided .gbtn.go").click();
-      app.w.guidedExit();expect(app.leer("rp_session").stepi).toBe(i+1);
+      /* con la serie 1 hecha se entra por la 2; al salir confirmandola, queda la 3 */
+      app.w.startRoutine("press_banca_db");expect(app.ev("stepi")).toBe(i+1);app.$("#guided .gbtn.go").click();
+      app.w.guidedExit();const queda=app.leer("rp_session");
+      expect([queda.stepi,queda.log.press_banca_db.length]).toEqual([i+2,2]);
       app.reiniciarMemoria();});
   });
 
@@ -1722,5 +1728,103 @@
       expect(bt.textContent).not.toContain("Empezar");
       bt.click();expect(app.ev("steps[stepi].id")).toBe(l.find(id=>!g.has(id)));
       app.reiniciarMemoria();});
+    /* ---- revision del guiado (ciclo 2): series ya anotadas al llegar y toque doble al entrar ---- */
+    /* series anotadas fuera del guiado (dictadas), por el mismo camino que el dictado */
+    const anota=(app,id,n,w)=>{for(let i=0;i<n;i++)app.w.apuntaSerie(id,w||20,10,null,null);};
+    const aLaRutina=async app=>{app.$("#guided .gtop .gsalir").click();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");};
+    const sigue=app=>app.$$("#routCta button").find(b=>/Continuar|Seguir/.test(b.textContent));
+    const enPaso=app=>[app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")];
+    test("con series dictadas a mitad de un ejercicio, «Continuar» abre la primera sin anotar y no se pasa de las previstas",async app=>{
+      abre(app);const n=app.w.dose(K,PB).sets;expect(n).toBe(4);
+      await registra(app,20,10);await aLaRutina(app);
+      anota(app,PB,2);sigue(app).click();
+      expect(enPaso(app)).toEqual([PB,4]);
+      expect(!!app.$("#guided .last.corrige")).toBe(false);
+      app.ev("curW=20;curReps=10");app.w.renderStep(true);await app.espera(350);app.$("#guided .gbtn.go").click();
+      await app.hasta(()=>app.ev("serieTO")===null&&app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
+      expect(anotadas(app)).toHaveLength(4);
+      app.w.clearTimer();app.reiniciarMemoria();});
+    test("al llegar a un ejercicio con series ya anotadas se sigue por la que falta, y uno completo se pasa de largo",async app=>{
+      abre(app);const l=[...new Set(app.ev("steps").filter(x=>x.kind==="count"&&x.load===true).map(x=>x.id))],
+        i=l.indexOf(PB),dos=l[i+1],tres=l[i+2],cuatro=l[i+3];expect(!!(dos&&tres&&cuatro)).toBe(true);
+      const N=id=>app.w.dose(K,id).sets;
+      /* al siguiente le faltan series: empieza por la tercera */
+      anota(app,dos,2);app.w.guidedSkipExercise();
+      expect(enPaso(app)).toEqual([dos,3]);
+      /* el de despues esta completo: al terminar este va al cuarto */
+      anota(app,tres,N(tres));
+      for(let s=3;s<=N(dos);s++){app.ev("curW=20;curReps=10");app.w.renderStep(true);await app.espera(350);app.$("#guided .gbtn.go").click();
+        await app.hasta(()=>app.$("#guided .ring.rest")||app.ev("steps[stepi].id")!==dos,3000,"lo que sigue");
+        if(app.$("#guided .ring.rest"))app.w.skipRest();}
+      expect(enPaso(app)).toEqual([cuatro,1]);
+      const log=app.leer("rp_session").log;
+      expect([log[dos].length,log[tres].length]).toEqual([N(dos),N(tres)]);
+      app.w.clearTimer();app.reiniciarMemoria();});
+    test("empezar por un ejercicio desde su fila sigue por la serie que falta, y si están todas abre la primera para corregirla",async app=>{
+      abre(app);await registra(app,20,10);await aLaRutina(app);
+      anota(app,PB,1);app.w.startRoutine(PB);
+      expect(enPaso(app)).toEqual([PB,3]);
+      await aLaRutina(app);anota(app,PB,2);app.w.startRoutine(PB);
+      expect(enPaso(app)).toEqual([PB,1]);
+      expect(app.texto("#guided .last.corrige")).toContain("Corrigiendo la serie 1");
+      await app.espera(350);app.$("#guided .gbtn.go").click();await app.hasta(()=>app.ev("serieTO")===null,3000,"la confirmación");
+      expect(anotadas(app)).toHaveLength(4);
+      app.w.clearTimer();app.reiniciarMemoria();});
+    test("recargar con el paso guardado ya anotado también sigue por la serie que falta",async app=>{
+      abre(app);await registra(app,20,10);await aLaRutina(app);anota(app,PB,1);
+      app.w.resumeGuided(K);
+      expect(enPaso(app)).toEqual([PB,3]);
+      app.w.clearTimer();app.reiniciarMemoria();});
+    test("un toque doble al entrar en el guiado (Continuar, la fila o Empezar) no toca nada de la pantalla nueva",async app=>{
+      const mal=[],estado=app=>JSON.stringify([app.leer("rp_session"),app.leer("rp_pain"),app.ev("stepi"),app.ev("serieTO")===null]);
+      /* los que apuntan o cambian de paso; al primero que haga algo, basta */
+      const toca=(app,que)=>{for(const sel of [".gbtn.go",".painb",".skip"]){const b=app.$("#guided "+sel);if(!b)continue;
+        const a=estado(app);b.click();if(estado(app)!==a){mal.push(que+": "+sel);return;}}};
+      app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);
+      app.$('#routine .ex[data-ex="'+PB+'"] .exstart').click();toca(app,"la fila");
+      await app.espera(350);await registra(app,20,10);await aLaRutina(app);sigue(app).click();toca(app,"Continuar");
+      app.w.clearTimer();app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);
+      app.$$("#routCta button").find(b=>/Empezar/.test(b.textContent)).click();toca(app,"Empezar");
+      expect(mal).toEqual([]);
+      /* pasada la guarda, los toques cuentan */
+      app.w.clearTimer();abre(app);await registra(app,20,10);expect(anotadas(app)).toEqual(["20x10"]);
+      app.w.clearTimer();app.reiniciarMemoria();});
+    test("al llegar a mitad de otro ejercicio se propone lo suyo, no el peso del anterior, y no nace un récord falso",async app=>{
+      const l=()=>[...new Set(app.ev("steps").filter(x=>x.kind==="count"&&x.load===true).map(x=>x.id))];
+      const propuesta=id=>{const s=app.w.suggestLoad(id);return [s.w,s.reps];};
+      /* saltando el que se hace */
+      abre(app);let dos=l()[l().indexOf(PB)+1];anota(app,dos,2,8);
+      app.ev("curW=31;curReps=10;curRir=1");app.w.renderStep(true);app.w.guidedSkipExercise();
+      expect(enPaso(app)).toEqual([dos,3]);
+      expect([app.ev("curW"),app.ev("curReps")]).toEqual(propuesta(dos));expect(app.ev("curRir")).toBe(null);
+      /* y terminandolo */
+      app.w.clearTimer();abre(app);anota(app,PB,3,31);anota(app,dos,2,8);app.w.startRoutine(PB);
+      expect(enPaso(app)).toEqual([PB,4]);const prs=(app.leer("rp_session").pr||[]).filter(p=>p.id===dos).length;
+      app.ev("curW=31;curReps=10");app.w.renderStep(true);await app.espera(350);app.$("#guided .gbtn.go").click();
+      await app.hasta(()=>app.ev("serieTO")===null&&app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
+      expect(enPaso(app)).toEqual([dos,3]);
+      expect([app.ev("curW"),app.ev("curReps")]).toEqual(propuesta(dos));
+      await app.espera(350);app.$("#guided .gbtn.go").click();await app.hasta(()=>app.ev("serieTO")===null,3000,"la confirmación");
+      expect(app.leer("rp_session").log[dos][2].w).toBe(propuesta(dos)[0]);
+      expect((app.leer("rp_session").pr||[]).filter(p=>p.id===dos).length).toBe(prs);
+      app.w.clearTimer();app.reiniciarMemoria();});
+    test("«Continuar» vuelve al ejercicio que quedó con series de menos, no al siguiente sin empezar; el que se saltó a propósito, no",async app=>{
+      abre(app);const l=[...new Set(app.ev("steps").filter(x=>x.kind==="count"&&x.load===true).map(x=>x.id))],
+        dos=l[l.indexOf(PB)+1],N=id=>app.w.dose(K,id).sets;
+      await aLaRutina(app);
+      anota(app,PB,N(PB));app.w.markCheck(K,PB,true);anota(app,dos,2);app.w.openRoutine(K);
+      expect(app.$("#routine .ex.next").dataset.ex).toBe(dos);
+      sigue(app).click();expect(enPaso(app)).toEqual([dos,3]);
+      app.w.guidedSkipExercise();const otro=app.ev("steps[stepi].id");expect(otro).not.toBe(dos);
+      await app.espera(350);await aLaRutina(app);sigue(app).click();
+      expect(app.ev("steps[stepi].id")).not.toBe(dos);
+      app.w.clearTimer();app.reiniciarMemoria();});
+    test("repasando los pendientes, salir a mitad de uno y «Continuar» sigue en ese",async app=>{
+      abre(app);const l=app.w.effList(K);l.forEach(id=>{if(id!==PB&&id!==l[l.length-1])app.w.markCheck(K,id,true);});
+      app.w.alFinal();app.w.hacerPendientes();
+      expect(app.ev("steps[stepi].id")).toBe(PB);
+      await registra(app,20,10);await aLaRutina(app);sigue(app).click();
+      expect(enPaso(app)).toEqual([PB,2]);
+      app.w.clearTimer();app.reiniciarMemoria();});
   });
 })();

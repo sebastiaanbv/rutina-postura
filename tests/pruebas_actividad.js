@@ -133,10 +133,17 @@
       const vieja=JSON.stringify({_app:"rutina-postura",store:Object.fromEntries(Object.keys(D).map(k=>[k,JSON.stringify(D[k])]))});
       elige(app,vieja);await app.hasta(()=>preguntando(app),3000,"la hoja de importar");
       expect(app.texto("#planBody")).toContain("Actividades anotadas: 2 aquí y ninguna en la copia.");
-      expect(app.$$("#planBody .copiamenos").map(txt)).toEqual(["La copia trae 2 actividades menos"]);
+      expect(app.$$("#planBody .copiamenos:not(.copiamedias)").map(txt)).toEqual(["La copia trae 2 actividades menos"]);
+      expect(app.$$("#planBody .copiamedias")).toHaveLength(1);   /* la que este juego tiene a medias */
       const r=app.cargo();boton(app,"#planBody","Reemplazar con la copia").click();await r;await app.listo();
       expect(app.leer("rp_act")).toBe(null);expect(app.leer("rp_history")).toEqual(D.rp_history);
       ["home","history","progress","settings"].forEach(v=>tab(app,v));});
+    test("con una rutina a medias y actividades, la hoja dice las dos cosas que se pierden",async app=>{
+      app.sembrar(Object.assign(F.aMedias(),{rp_act:[act(0,"caminar",40)]}));app.reiniciarMemoria();
+      elige(app,JSON.stringify({store:{rp_history:JSON.stringify(F.aMedias().rp_history)}}));await app.hasta(()=>preguntando(app),3000,"la hoja de importar");
+      const m=app.$$("#planBody .copiamenos").map(txt);expect(m).toHaveLength(2);
+      expect(m[0]).toBe("La copia trae 1 actividad menos");expect(m[1]).toContain("También se pierde Empuje, que tienes a medias");
+      app.w.closePlan();await cierra(app);app.reiniciarMemoria();});
     test("sin actividades en ningún lado, la hoja de restaurar no las nombra; con más en la copia, dice cuántas entran",async app=>{
       const abreHoja=async(aqui,copia)=>{app.sembrar(aqui);elige(app,JSON.stringify({store:copia}));
         await app.hasta(()=>preguntando(app),3000,"la hoja de importar");const t=app.texto("#planBody"),m=app.$$("#planBody .copiamenos").map(txt);
@@ -223,6 +230,21 @@
         pinta(app,datos("salud",[A("2026-10-14",40)]));
         expect(constancia(app)).not.toContain("de 150 min");
         expect(app.texto("#progBody").split("de 150").length).toBe(2);},MIE);
+      app.reiniciarMemoria();});
+    test("«Tu historial» y las sesiones partidas en un día no cambian con actividades, y los minutos se suman una vez",async app=>{
+      await app.enZona(ZONA,()=>{
+        const FA="salud_fuerza_a",b=app.w.routineBuckets(FA),ids=b.ent.concat(b.se).map(x=>x.id),m=Math.floor(ids.length/2),
+          mitad=l=>Object.assign(sesion(FA,"2026-10-13",12),{exDone:l.length,exTotal:ids.length,exBase:ids.length,exBaseDone:l.length,ids:l}),
+          h=[mitad(ids.slice(m)),mitad(ids.slice(0,m))],
+          historial=()=>{const t=app.$$("#progBody .grouptitle").find(x=>txt(x)==="Tu historial");return txt(t.nextElementSibling);};
+        ["salud","masa"].forEach(g=>{
+          pinta(app,datos(g,null,h));const antes=historial();expect(antes).toContain("2 sesiones · 2 de fuerza");
+          pinta(app,datos(g,[A("2026-10-13",40),A("2026-10-13",20),A("2026-10-12",30)],h));expect(historial()).toBe(antes);});
+        pinta(app,datos("salud",[A("2026-10-13",40)],h));
+        expect(hero(app)).toBe("Esta semana: 1 de 3 sesiones · 64 de 150 minutos");
+        expect(subs(app).join(" ")).not.toContain("a medias");
+        /* solo actividades: no hay historial de sesiones que enseñar */
+        pinta(app,datos("salud",[A("2026-10-13",40)],[]));expect(app.$$("#progBody .grouptitle").map(txt)).not.toContain("Tu historial");},MIE);
       app.reiniciarMemoria();});
     test("un día sin medianoche (Santiago de Chile, 6 de septiembre) también vale como fecha",async app=>{
       await app.enZona("America/Santiago",()=>{app.sembrar({});

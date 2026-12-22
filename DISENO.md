@@ -204,7 +204,7 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 **Listas.** Filas dentro de una tarjeta, separadas por `border-top:1px solid var(--line)`, sin separador en la primera. Nunca N tarjetas seguidas.
 
-**Hojas** (`#planov`, `#swapov`) — suben desde abajo y se cierran con la × de arriba, con atrás y con **«Cerrar»** al final (HU-69): un botón secundario de 54 px pegado al borde de abajo (`.ovpie`), a alcance del pulgar aunque la lista sea larga. Está en la hoja, no en cada lista, así que lo lleva todo lo que se abre en ellas; la que ya trae un botón secundario de salida («Volver», «Listo») no lleva otro. No hay gestos ocultos: ninguna se cierra deslizando sin que un botón lo diga.
+**Hojas** (`#planov`, `#swapov`) — suben desde abajo y se cierran con la × de arriba, con atrás y con **«Cerrar»** al final (HU-69): un botón secundario de 54 px pegado al borde de abajo (`.ovpie`), a alcance del pulgar aunque la lista sea larga. Está en la hoja, no en cada lista, así que lo lleva todo lo que se abre en ellas; la que ya trae un botón secundario de salida («Volver», «Listo») no lleva otro; la de conflicto sí, porque su secundario guarda (`.hace`). No hay gestos ocultos: ninguna se cierra deslizando sin que un botón lo diga.
 
 **Anillo de avance** (`ringSVG`) — el motivo geométrico de la app. Se usa en el temporizador, en la cabecera de la rutina y podrá usarse en Progreso. Transición de 0,45 s sobre `stroke-dashoffset`.
 
@@ -389,7 +389,7 @@ mes con lo gastado.
 | Estado | Cómo se ve |
 |---|---|
 | Pendiente | Círculo hueco con borde `--ctl-line` |
-| Siguiente | Filo cobalto en la fila + botón de empezar en cobalto sólido |
+| Siguiente | Filo cobalto en la fila + botón de empezar en tinte (el sólido es el de abajo) |
 | Hecho | Círculo relleno cobalto con visto encima (`--on-primary`); la fila encoge |
 | Sesión en curso | Manda en la tarjeta de hoy; el CTA de la rutina dice "Continuar" |
 | Otra rutina a medias | Registrar en otra rutina abre la hoja «Tienes X a medias»: volver a ella o guardarla y empezar. Nada se cierra solo |
@@ -954,6 +954,24 @@ sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jer
 - Deuda: los botones de la reserva siguen en 36 px de alto y los de la barra del guiado en 44; a 48
   no caben a 320 px sin mover la fila. Volver a un ejercicio saltado no tiene camino propio más
   que «Lo que queda».
+
+**Lo que encontró la última revisión** (antes de publicar la v38).
+- El guiado entra, sigue y salta por la primera serie **sin anotar** (`pasoLibre`): con series
+  dictadas a mitad de un ejercicio, «Continuar» pedía una ya hecha y se acababa con seis de cuatro.
+  Con todas hechas, avanzar pasa al ejercicio siguiente y entrar desde su fila abre la primera para
+  corregirla, no para añadir.
+- «Continuar» vuelve antes al ejercicio que quedó con series de menos (`aMediasEj`) que a uno sin
+  empezar, también repasando pendientes; el que se saltó a propósito, no. Y cada ejercicio propone
+  lo suyo aunque se llegue a su tercera serie: heredaba el peso del anterior.
+- Deuda: borrar una serie estando en la última y registrar otra pasa al ejercicio siguiente con una
+  de menos; «Continuar» la recupera.
+- Entrar en el guiado también lleva la guarda de toque doble (`bajoElDedo`): el segundo toque de
+  «Continuar» caía en «Registrar serie» o en «Molestia».
+- Restaurar una copia avisa si hay una rutina a medias: se pierde aunque no haya entrenos guardados.
+- `mediasJuntas` es la única regla de las sesiones partidas en un día: la semana las contaba y
+  Progreso decía que no.
+- Progreso abre la rutina elegida con «Otra rutina hoy»; «Tu historial» no dice menos sesiones que
+  las de fuerza; las hojas de «Lo que queda», la nota y el dictado retiran el aviso al abrirse.
 
 **Mapa y textos** (HU-69). El material y el objetivo estaban en la cuarta sección de Ajustes, el
 borrado total junto a la copia, el detalle del día quedaba bajo la barra y la × de las hojas, lejos

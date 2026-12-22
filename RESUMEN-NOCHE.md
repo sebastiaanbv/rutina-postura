@@ -21,7 +21,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 **Por qué:** la app ya guardaba bien los datos; faltaba que registrarlos y encontrarlos costara menos.
 
-**Cómo se comprobó:** cada historia trae sus pruebas, que corren en dos motores distintos, y una auditoría independiente la revisa antes de unirla. Las auditorías rechazaron la v37, el asistente, Progreso y el guiado en su primera ronda; todo lo que marcaron como grave se corrigió antes de publicar.
+**Cómo se comprobó:** cada historia trae sus pruebas, que corren de dos formas distintas (con el reloj simulado y en tiempo real), y una auditoría independiente la revisa antes de unirla. Las auditorías rechazaron la v37, el asistente, Progreso y el guiado en su primera ronda; todo lo que marcaron como grave se corrigió antes de publicar.
 
 **Qué no se pudo comprobar:** una llamada real a Claude, porque aquí no hay clave. La petición se revisó contra la documentación y contra un servidor de mentira.
 

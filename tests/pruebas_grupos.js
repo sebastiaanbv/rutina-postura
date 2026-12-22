@@ -90,6 +90,7 @@
     test("la elegida para hoy (rp_hoy) sigue en la tarjeta y marcada en la hoja aunque se oculte su grupo",async app=>{
       const D=con(F.dueno(),["Postura"]);D.rp_hoy={date:F.fecha(0),key:"salud_fuerza_a"};inicio(app,D);
       expect(card(app)).toContain(R(app).salud_fuerza_a.name);
+      expect(app.w.rutinaParaLlenar()).toEqual({k:"salud_fuerza_a",txt:"Empezar la de hoy"});   /* y desde Progreso */
       app.w.openHoy();expect(app.$$("#planBody .planopt.sel").map(txt)).toEqual([R(app).salud_fuerza_a.name]);
       app.w.closePlan();await cierra(app);});
     test("una sesión a medias de un grupo oculto sale «En curso» y se continúa; el calendario y Progreso no pierden nada",app=>{

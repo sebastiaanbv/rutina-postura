@@ -681,6 +681,33 @@
         expect(hero(app)).toBe("Esta semana: 0 de 1 sesión · 0 de 150 minutos");},MIE);
       app.reiniciarMemoria();});
 
+    test("dos mitades de la misma rutina el mismo día cuentan juntas, y Progreso no dice que no cuentan",async app=>{
+      await app.enZona(ZONA,()=>{
+        const b=app.w.routineBuckets(FA),ids=b.ent.concat(b.se).map(x=>x.id),m=Math.floor(ids.length/2);
+        const mitad=(dia,hora,l)=>sesion(FA,dia,hora,{exDone:l.length,exTotal:ids.length,exBase:ids.length,exBaseDone:l.length,ids:l,dur:12});
+        const s=()=>app.$$("#progBody .heroP .hsub").map(texto).join(" ");
+        limpio(app,salud([mitad("2026-10-13","08:00",ids.slice(0,m)),mitad("2026-10-13","18:00",ids.slice(m))]));app.w.renderProgress();
+        expect(hero(app)).toBe("Esta semana: 1 de 3 sesiones · 24 de 150 minutos");
+        expect(s()).not.toContain("a medias");
+        /* en dias distintos no se juntan: ahi si se dice */
+        limpio(app,salud([mitad("2026-10-12","08:00",ids.slice(0,m)),mitad("2026-10-13","18:00",ids.slice(0,m))]));app.w.renderProgress();
+        expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 24 de 150 minutos");
+        expect(s()).toContain("2 sesiones a medias suman minutos, pero no para la meta.");},MIE);
+      app.reiniciarMemoria();});
+    test("con «Otra rutina hoy» elegida, «Empezar la de hoy» de Progreso abre esa y no la del plan",async app=>{
+      const hoy=app.w.today();
+      limpio(app,{rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:Array(7).fill("gym_empuje"),rp_hoy:{date:hoy,key:"gym_pierna"}});
+      expect(app.w.rutinaParaLlenar()).toEqual({k:"gym_pierna",txt:"Empezar la de hoy"});
+      limpio(app,{rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:Array(7).fill("gym_empuje")});
+      expect(app.w.rutinaParaLlenar().k).toBe("gym_empuje");
+      app.reiniciarMemoria();});
+    test("«Tu historial» no dice menos sesiones en total que de fuerza cuando hubo dos en un día",async app=>{
+      await app.enZona(ZONA,()=>{
+        const D=salud([sesion(FA,"2026-10-13","08:00"),sesion("salud_fuerza_b","2026-10-13","18:00")]);
+        D.rp_streak={count:1,best:1,last:"2026-10-13",total:1};limpio(app,D);
+        expect(app.w.progHistorial({sem:app.w.weekStats(),logs:{},rows:app.w.histRows()})).toContain("2 sesiones · 2 de fuerza");},MIE);
+      app.reiniciarMemoria();});
+
     /* ---- palabras normales ---- */
     test("Índice de fuerza, Sobrecarga y Estancado llevan una frase de 12 palabras o menos, con datos y sin ellos",app=>{
       const E=app.ev("PROG_EXPLICA");
