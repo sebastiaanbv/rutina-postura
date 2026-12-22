@@ -5,8 +5,7 @@ const CACHE = "mi-rutina-v35";
    asi que va cache-first y se descarga UNA vez (1,96 MB, 0,62 comprimido).
    Si algun dia se tocan las figuras hay que CAMBIARLES EL NOMBRE (figuras-2.js,
    aqui y en index.html): subir CACHE ya no basta, porque install reutiliza el
-   figuras.js que haya en cualquier cache, y "Buscar actualizacion" (forceUpdate
-   en index.html) la conserva al vaciar las caches. */
+   figuras.js que haya en cualquier cache. */
 const ASSETS = ["./", "index.html",
   "manifest.webmanifest", "icon-192-v25.png", "icon-512-v25.png",
   "icon-maskable-512-v25.png", "icon-mono-512-v25.png",
@@ -35,38 +34,42 @@ self.addEventListener("install", e => {
       .then(() => self.skipWaiting())
   );
 });
-/* "Buscar actualizacion" vacia las caches, todo menos figuras.js, y recarga.
-   Si sw.js no cambio, no hay install que las vuelva a llenar: solo se
-   guardaba lo que se pedia (./), y el manifest y los iconos se quedaban sin
-   copia hasta que algo los pidiera, asi que la siguiente apertura sin red los
-   echaba en falta. Cada apertura mira que ASSETS siga entero y trae solo lo
-   que falte, cada uno por su lado: lo que no llega se intenta en la
-   siguiente. No trae lo que esta misma apertura ya va a guardar, ni
-   figuras.js: el boton no la borra (en esa recarga Chromium la saca de la
-   memoria de la pestana sin pasar por aqui, y nadie la volvia a guardar), y
-   si falta porque fallo en install, se guarda en su primera descarga buena
-   (abajo); pedirla tambien aqui serian 2 MB dos veces */
+/* primero la caja de esta version: mientras quede una vieja, caches.match
+   devolveria la suya */
+const busca = req => caches.open(CACHE).then(c => c.match(req)).catch(() => {}).then(r => r || caches.match(req));
+/* Las cajas viejas se van solo cuando la de esta version esta entera (y con las
+   figuras, si alguna las tiene). Hasta v46 el boton "Buscar actualizacion" las
+   vaciaba todas, tambien la que se estaba instalando, y al activarse se borraba
+   la ultima que quedaba: el telefono se quedaba sin ninguna copia y sin red la
+   app no abria. Solo las de esta app: en github.io el origen lo comparten todos
+   los repos del usuario */
+function jubila(c) {
+  return Promise.all(ASSETS.map(a => c.match(a)))
+    .then(l => l.every(Boolean) && c.match("figuras.js").then(f => f || caches.match("figuras.js").then(o => !o)))
+    .then(si => si && caches.keys().then(ks =>
+      Promise.all(ks.filter(k => k.startsWith("mi-rutina-") && k !== CACHE).map(k => caches.delete(k)))));
+}
+/* Cada apertura mira que la caja siga entera y trae solo lo que falte, cada uno
+   por su lado: lo que no llega se intenta en la siguiente. No trae lo que esta
+   misma apertura ya va a guardar. figuras.js, solo si esta en otra caja: si
+   falta del todo se guarda en su primera descarga buena (abajo), y pedirla
+   tambien aqui serian 2 MB dos veces */
 function completa(req) {
   return caches.open(CACHE).then(c => Promise.all(ASSETS.map(a => {
     if (new URL(a, location.href).href === req.url) return;
-    return caches.match(a).then(r => r || c.add(nueva(a))).catch(() => {});
-  }))).catch(() => {});
+    return c.match(a).then(r => r || c.add(nueva(a))).catch(() => {});
+  }).concat(c.match("figuras.js").then(r => r || caches.match("figuras.js").then(o => o && c.put("figuras.js", o))).catch(() => {})))
+    .then(() => jubila(c))).catch(() => {});
 }
-/* solo las cajas de esta app: en github.io el origen lo comparten todos los
-   repos del usuario */
 self.addEventListener("activate", e => {
-  e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("mi-rutina-") && k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.open(CACHE).then(jubila).catch(() => {}).then(() => self.clients.claim()));
 });
 /* Red primero, pero con tiempo limite. Con senal mala la peticion ni responde
    ni falla: se queda colgada medio minuto o mas y la pantalla en blanco. A los
    ESPERA_RED ms se sirve la copia guardada y la descarga sigue detras; si
    termina, se guarda y la version nueva sale en la siguiente apertura. Sin
-   copia (la primera visita, o justo despues de "Buscar actualizacion", que
-   vacia la cache) no hay nada mejor que ofrecer y se espera a la red, como
-   antes. Con la red caida del todo no se espera: la copia sale en el acto. */
+   copia (la primera visita, o si el navegador la desalojo) no hay nada mejor
+   que ofrecer y se espera a la red, como antes. Con la red caida del todo no se espera: la copia sale en el acto. */
 const ESPERA_RED = 3000;
 function redPrimero(e, req) {
   /* cuenta como llegada cuando llega ENTERA, no al llegar las cabeceras: con
@@ -87,8 +90,8 @@ function redPrimero(e, req) {
      instalar (o al entrar por ahi con buena red) y puede ir varias versiones
      por detras. El manifest no cae a index.html: servir HTML como manifest no
      arregla nada */
-  const copia = () => caches.match(req)
-    .then(r => r || (req.mode === "navigate" ? caches.match("./").then(r => r || caches.match("index.html")) : r))
+  const copia = () => busca(req)
+    .then(r => r || (req.mode === "navigate" ? busca("./").then(r => r || busca("index.html")) : r))
     .catch(() => undefined);
   /* gana lo primero que llegue: la red entera, o la copia al vencer el plazo.
      Si la red falla o el servidor esta caido (500 o mas), la copia; sin copia,
@@ -123,7 +126,7 @@ self.addEventListener("fetch", e => {
        Sin copia y sin red, un error de red limpio: la promesa rechazada
        salia como "Uncaught (in promise) TypeError: Failed to fetch" */
     let guarda = null;
-    const resp = caches.match(req).then(r => r || fetch(req).then(res => {
+    const resp = busca(req).then(r => r || fetch(req).then(res => {
       if (res.ok && (url.pathname.endsWith("figuras.js") || url.pathname.indexOf("/vendor/") >= 0)) {
         const cp = res.clone();
         guarda = caches.open(CACHE).then(c => c.put(req, cp));
