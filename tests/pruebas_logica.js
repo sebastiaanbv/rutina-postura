@@ -2869,14 +2869,14 @@
       const L=a=>({rp_logs:{sentadilla_silla:a.map(([n,w,r])=>reg(n,"salud_fuerza_a",veces(2,w,r)))}});
       /* dos con 1 kg y tres sin peso: en e1RM las tres sin peso valian 0 y
          «no superaban» la marca. Sin peso solo hay tres: aun no hay radar */
-      limpio(app,L([[45,1,12],[38,1,12],[31,0,12],[24,0,12],[17,0,12]]));
+      limpio(app,L([[38,1,12],[31,1,12],[24,0,12],[17,0,12],[10,0,12]]));
       expect(app.w.stalled()).toEqual([]);
       /* cuatro sin peso que no superan su marca (14), con una de 1 kg en medio:
          estancado en reps, y las sesiones que cuenta son esas cuatro */
-      app.sembrar(L([[52,0,14],[45,1,10],[38,0,12],[31,0,12],[24,0,13]]));
+      app.sembrar(L([[38,0,14],[31,1,10],[24,0,12],[17,0,12],[10,0,13]]));
       expect(app.w.stalled()).toEqual([{id:"sentadilla_silla",name:"Sentarse y levantarse",sesiones:4,m:"reps",mejor:14}]);
       /* la ultima con peso: se mide en e1RM y solo hay una sesion asi */
-      app.sembrar(L([[52,0,14],[45,0,12],[38,0,12],[31,0,13],[24,1,10]]));
+      app.sembrar(L([[38,0,14],[31,0,12],[24,0,12],[17,0,13],[10,1,10]]));
       expect(app.w.stalled()).toEqual([]);});
   });
 
