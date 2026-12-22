@@ -121,8 +121,10 @@
       try{const i=caja.firstChild;let an=null;
         /* las animaciones se miran dentro: fuera, el reloj de run.py puede haberlas acabado ya */
         app.w.__tras=()=>{i.style.setProperty("--p",.8);app.w.getComputedStyle(i).transform;an=i.getAnimations();};
-        /* con el reloj virtual no se pinta, y requestAnimationFrame no llega */
-        await Pruebas.tiempoReal(async()=>{app.ev("Mov.tras(__tras)");expect(an).toBe(null);await app.hasta(()=>an,3000,"Mov.tras");});
+        /* cada fotograma, como el navegador: corre lo pedido y despues pinta. Con uno
+           solo, __tras cambiaria antes de que el valor de partida se hubiera pintado */
+        await cuadros(app,pasa=>{const pinta=()=>{pasa(1);app.w.getComputedStyle(i).transform;};
+          app.ev("Mov.tras(__tras)");expect(an).toBe(null);pinta();expect(an).toBe(null);pinta();expect(an===null).toBe(false);});
         expect(an.map(a=>a.transitionProperty)).toEqual(Pruebas.reducido?[]:["transform"]);
         an.forEach(a=>a.finish());expect(app.w.getComputedStyle(i).transform).toBe("matrix(0.8, 0, 0, 1, 0, 0)");
       }finally{caja.remove();delete app.w.__tras;}});
