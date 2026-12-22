@@ -102,6 +102,16 @@ class Manejador(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         ruta, _, consulta = self.path.partition("?")
+        if ruta in ("/__diga", "/__dormir"):
+            from urllib.parse import unquote
+            if ruta == "/__diga": print("DIAG " + unquote(consulta), flush=True)
+            else: time.sleep(1)
+            self.send_response(204); self.end_headers()
+            return
+        if ruta == "/__ahora":
+            c = str(time.time() * 1000).encode()
+            self.send_response(200); self.send_header("Content-Length", str(len(c))); self.end_headers(); self.wfile.write(c)
+            return
         if ruta == RETENER:
             self.close_connection = True
             self.retener()

@@ -86,7 +86,19 @@
   async function tiempoReal(fn){const ch=new MessageChannel(),t0=performance.now();let vivo=true;
     ch.port1.onmessage=()=>{if(vivo&&performance.now()-t0<21000)ch.port2.postMessage(0);};
     ch.port2.postMessage(0);
-    try{return await fn();}finally{vivo=false;ch.port1.close();}}
+    const real=async()=>+(await (await fetch("/__ahora?"+Math.random())).text());
+    const w=app.w,y0=w.scrollY,r0=await real(),v0=performance.now();let n=0,m=0;
+    const cuenta=()=>{n++;};let id=w.requestAnimationFrame(cuenta);
+    const oye=()=>{m++;};w.addEventListener("scroll",oye,true);
+    const dato=async()=>"[real "+Math.round(await real()-r0)+" virtual "+Math.round(performance.now()-v0)+" raf "+n+" scrolls "+m+" y0 "+y0+" y "+w.scrollY+" alto "+w.document.documentElement.scrollHeight+" visible "+w.document.visibilityState+" anim "+w.document.getAnimations().length+"]";
+    const diga=s=>fetch("/__diga?"+encodeURIComponent(s)).catch(()=>{});
+    try{const r=await fn();await diga("bien "+await dato());return r;}
+    catch(e){let x=await dato();vivo=false;ch.port1.close();
+      await fetch("/__dormir");x+=" | tras 1 s de red: raf "+n+" y "+w.scrollY;
+      w.requestAnimationFrame(cuenta);await fetch("/__dormir");x+=" | raf pedido y otro 1 s: raf "+n+" y "+w.scrollY;
+      await espera(500);x+=" | 500 virtuales: raf "+n+" y "+w.scrollY;
+      await diga("MAL "+e.message+" "+x);throw e;}
+    finally{vivo=false;ch.port1.close();w.removeEventListener("scroll",oye,true);}}
 
   /* ---- zona horaria emulada ----
      El navegador corre en la zona del equipo (UTC en CI, sin cambios de

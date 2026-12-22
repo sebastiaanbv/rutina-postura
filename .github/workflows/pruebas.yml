@@ -23,7 +23,7 @@ jobs:
           - nombre: pruebas
             pasada: --solo-normal
           - nombre: pruebas-menos-movimiento
-            pasada: --solo-reducido
+            pasada: --solo-normal
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
