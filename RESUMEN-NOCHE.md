@@ -7,7 +7,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
 | v50 · Tu entrenador | en revisión | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Asistente con Claude |
-| v49 · Tus rutinas, a tu medida | en revisión | Agregar ejercicio (busca «landmine») · Editar rutina · Nueva rutina · «Cambiar ejercicio» en la serie |
+| v49 · Tus rutinas, a tu medida | publicada | Agregar ejercicio (busca «landmine») · Editar rutina · Nueva rutina · «Cambiar ejercicio» en la serie |
 | v48 · Más simple y más clara | publicada | Inicio · Modo guiado · Progreso (tres vistas) · Ajustes · el cuerpo con los músculos |
 | v47 · Más firme y accesible | publicada | En toda la app: letra, contraste, foco y avisos · Ajustes → copia y actualización · Equilibrio |
 | v46 · Menos tiempo, fotos y asistente | publicada | Rutina → «¿Menos tiempo?» y «Adaptar la sesión de hoy» · Progreso → curvas, fotos y revisión de la semana · Ajustes → exportar |
