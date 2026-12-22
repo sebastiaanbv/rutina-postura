@@ -86,12 +86,14 @@ function redPrimero(e, req) {
     .then(r => r || (req.mode === "navigate" ? caches.match("./").then(r => r || caches.match("index.html")) : r))
     .catch(() => undefined);
   /* gana lo primero que llegue: la red entera, o la copia al vencer el plazo.
-     Si la red falla, la copia; sin copia, el error de siempre */
+     Si la red falla o el servidor esta caido (500 o mas), la copia; sin copia,
+     el error de siempre */
   return new Promise((sirve, falla) => {
     let hecho = false;
     const fin = (f, x) => { if (!hecho) { hecho = true; clearTimeout(t); f(x); } };
     const t = setTimeout(() => copia().then(r => r && fin(sirve, r)), ESPERA_RED);
-    red.then(r => fin(sirve, r), err => copia().then(r => r ? fin(sirve, r) : fin(falla, err)));
+    red.then(r => r.status >= 500 ? copia().then(c => fin(sirve, c || r)) : fin(sirve, r),
+      err => copia().then(r => r ? fin(sirve, r) : fin(falla, err)));
   });
 }
 

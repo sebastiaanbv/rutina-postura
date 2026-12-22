@@ -5084,8 +5084,8 @@ function rirMin(rec){let m=null;((rec&&rec.sets)||[]).forEach(s=>{const r=rirDe(
    tope+2 y luego mas dificil; los calentamientos y lo marcado sinPasarTope,
    solo hasta el tope (HU-79) · 7 la progresion doble de siempre,
    con la reserva como modificador (HU-13: (a) al fallo sube, (b) 3+ pide +2) */
-function todayTarget(k,id){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
-  const R=reglaObjetivo(),logs=loadLogs(),rng=repRange(id),d=dose(k,id),
+function todayTarget(k,id,LOGS){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
+  const R=reglaObjetivo(),logs=LOGS||loadLogs(),rng=repRange(id),d=dose(k,id),
         ult=lastLogs(id,Math.max(2,R.llenasParaSalir,R.fallosSesiones),logs),ll=ult[0],
         /* las reps del porque, con plural(): la vuelta y el freno pueden pedir una */
         rs=n=>n+" "+plural(n,"rep","reps"),rt=n=>n+" "+plural(n,"repetición","repeticiones");
@@ -5309,11 +5309,13 @@ function enTope(id,rec){const t=repRange(id)[1];return ((rec&&rec.sets)||[]).eve
 function enTechoSinCarga(id,rec){const e=EX[id]||{};if(e.load!==false)return false;
   const s=((rec&&rec.sets)||[])[0]||{};
   return !!e.sinPasarTope||(Number(s.reps)||0)>=repRange(id)[1]+2;}
-/* la app ya propone mantener (el paquete A marca mantiene o masDificil
-   donde no puede subir: «ya haces N con tu mancuerna mas pesada»), en la
-   sesion registrada o en una de sus series */
-function marcaMantener(rec){const m=x=>!!x&&!!(x.mantiene||x.masDificil);
-  return !!rec&&(m(rec)||((rec.sets||[]).some(m)));}
+/* la app no pide avanzar en la proxima sesion: propone mantener (reserva al
+   limite, la mancuerna mas pesada superada, sin carga en su techo), no forzar
+   por molestia o volver suave de un paron. Se le pregunta a todayTarget, la
+   misma que habla en Hoy, con la rutina de esa sesion: la propuesta no se
+   guarda en rp_logs, asi que mirar el registro no servia (v37) */
+function appMantiene(id,rec,LOGS){const t=todayTarget(rec.k,id,LOGS);
+  return !!t&&!!(t.mantiene||t.masDificil||t.dolor||t.vuelta);}
 /* compara las dos ultimas sesiones en la misma medida. Si una lleva peso y
    la otra no (de 0 a 1 kg, o vuelta a 0) no se cuenta: ni progreso ni lo
    contrario. Tampoco si entre las dos hay un paron (mas de R.paronDias): la
@@ -5359,8 +5361,8 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
   if(fallos.some(r=>pain.indexOf(r.date)>=0))return false;
   if(rirDe(s)!=null&&rirDe(s)>=R.rirSobra)return false;
   if(e.load!==true||w<=0)return true;
-  const real=unSaltoMenos(id,w,k);
-  return !(real!=null&&real<w&&real>=w*(1-R.fallosBajadaMax)-1e-9);}
+  const real=unSaltoMenos(id,w,k),base=bajarA(id,w,w,k)||w;
+  return !(real!=null&&real<w&&real>=base*(1-R.fallosBajadaMax)-1e-9);}
 /* Estancado: 3 sesiones sin superar la mejor marca de las ultimas 8 semanas,
    en e1RM o en reps (perfE, HU-17). Solo cuentan las sesiones medidas como la
    ultima: las de la otra medida no son ni marca que batir ni sesion sin
@@ -5373,15 +5375,15 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
    sesiones, con peso o sin el, y la medida se elige despues.
    Revision del Sprint 2: las sesiones en reps de lo que no cuenta en reps
    (cuentaEnReps) no entran, y no es estancarse lo que sigue a la app cuando
-   ella misma propone mantener: sin carga en su techo (enTechoSinCarga) o con
-   la marca de mantener en la ultima sesion (marcaMantener) */
+   ella misma propone mantener, no forzar o volver suave (enTechoSinCarga,
+   appMantiene) */
 function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo();
   Object.keys(logs).forEach(id=>{if(warm[id])return;
     let recs=logs[id].filter(r=>r.sets&&r.sets.length&&r.date>=from);
     recs=recs.slice(inicioTramo(id,recs,R));
     if(!recs.length)return;
     const ultima=recs[recs.length-1];
-    if(enTechoSinCarga(id,ultima)||marcaMantener(ultima))return;
+    if(enTechoSinCarga(id,ultima))return;
     const enReps=cuentaEnReps(id),todas=recs.map(r=>perfE(id,r)).filter(p=>enReps||p.m!=="reps");
     if(!todas.length)return;
     const m=todas[todas.length-1].m,mismas=todas.filter(p=>p.m===m);
@@ -5389,7 +5391,8 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
     if(!R.estancadoEnTope&&enTope(id,ultima))return;
     const vals=mismas.map(p=>p.v),mejor=Math.max.apply(null,vals);
     const ult3=vals.slice(-3);
-    if(ult3.length===3&&ult3.every(v=>v<mejor*(R.estancadoIgual?1.005:0.995))&&vals.indexOf(mejor)<vals.length-3)
+    if(ult3.length===3&&ult3.every(v=>v<mejor*(R.estancadoIgual?1.005:0.995))&&vals.indexOf(mejor)<vals.length-3
+      &&!appMantiene(id,ultima,logs))
       out.push({id:id,name:(EX[id]||{}).name||id,sesiones:mismas.length,m:m,mejor:mejor});});
   return out;}
 
