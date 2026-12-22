@@ -548,6 +548,11 @@
       /* molestia la ultima vez: sin forzar */
       caso("molestia",gym("masa",S(PB,GE,40,igual(8)),{rp_pain:{[PB]:[F.fecha(2)]}}),GE,PB,"dolor");
       marca("sin molestia",gym("masa",S(PB,GE,40,igual(8))),PB);
+      /* de vuelta de un paron: Hoy pide menos reps y sin forzar */
+      const paron=(a,mas)=>a.map(([n,r,rir])=>[n+mas,r,rir]);
+      caso("parón en salud, más de 14 días",casa("salud",S(PH,FA,2,paron(fallo,14))),FA,PH,"vuelta");
+      caso("parón en masa, más de 21 días",gym("masa",S(PB,GE,40,paron(igual(8),21))),GE,PB,"vuelta");
+      marca("en masa, 16 días aún no es parón",gym("masa",S(PB,GE,40,paron(igual(8),14))),PB);
       /* preguntar no escribe ni cambia los registros que recibe */
       limpio(app,casa("salud",S(PH,FA,2,fallo)));const antes=app.foto(),L=app.w.loadLogs(),copia=JSON.stringify(L);
       app.w.stalled(L);expect(JSON.stringify(L)).toBe(copia);expect(app.foto()).toEqual(antes);});

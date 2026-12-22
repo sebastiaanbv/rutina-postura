@@ -4862,12 +4862,12 @@ function enTechoSinCarga(id,rec){const e=EX[id]||{};if(e.load!==false)return fal
   const s=((rec&&rec.sets)||[])[0]||{};
   return !!e.sinPasarTope||(Number(s.reps)||0)>=repRange(id)[1]+2;}
 /* la app no pide avanzar en la proxima sesion: propone mantener (reserva al
-   limite, la mancuerna mas pesada superada, sin carga en su techo) o no forzar
-   por molestia. Se le pregunta a todayTarget, la
+   limite, la mancuerna mas pesada superada, sin carga en su techo), no forzar
+   por molestia o volver suave de un paron. Se le pregunta a todayTarget, la
    misma que habla en Hoy, con la rutina de esa sesion: la propuesta no se
    guarda en rp_logs, asi que mirar el registro no servia (v37) */
 function appMantiene(id,rec,LOGS){const t=todayTarget(rec.k,id,LOGS);
-  return !!t&&!!(t.mantiene||t.masDificil||t.dolor);}
+  return !!t&&!!(t.mantiene||t.masDificil||t.dolor||t.vuelta);}
 /* compara las dos ultimas sesiones en la misma medida. Si una lleva peso y
    la otra no (de 0 a 1 kg, o vuelta a 0) no se cuenta: ni progreso ni lo
    contrario. Tampoco si entre las dos hay un paron (mas de R.paronDias): la
@@ -4927,7 +4927,7 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
    sesiones, con peso o sin el, y la medida se elige despues.
    Revision del Sprint 2: las sesiones en reps de lo que no cuenta en reps
    (cuentaEnReps) no entran, y no es estancarse lo que sigue a la app cuando
-   ella misma propone mantener o no forzar (enTechoSinCarga,
+   ella misma propone mantener, no forzar o volver suave (enTechoSinCarga,
    appMantiene) */
 function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo();
   Object.keys(logs).forEach(id=>{if(warm[id])return;
