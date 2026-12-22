@@ -46,3 +46,22 @@ Lo que llega nuevo a una rutina de casa arranca en el mínimo de esa rutina, nun
 
 ## Sin probar en ningún sitio
 Llamada real a la API, teléfonos de verdad, iPhone, avisos con la app cerrada.
+
+## Encargo del 2026-12-22 (tarde): simplificar y hacer del asistente un entrenador
+
+Pedido por quien usa la app, para no tener que repetirlo. Va por delante de cualquier otra idea nueva.
+
+1. **Demasiadas cosas.** Organizar y ajustar la app; que se vea bien a pantalla completa.
+2. **Ajustes y Progreso, demasiado extensos.** Acortarlos y ordenarlos.
+3. **Agregar un ejercicio muy fácil con el asistente:** que lo cree completo de una vez (nombre, músculos, series, descanso, indicaciones) y con su animación.
+4. **Que lo ponga donde debe ir** en la rutina, no siempre al final, y que la rutina se empiece a adaptar con él.
+5. **Alternativas:** varios ejercicios con la misma función en un mismo puesto, y elegir según las máquinas libres.
+6. **El muñeco de los músculos es feo:** rehacerlo. Las demás animaciones gustan.
+7. **Animaciones reutilizables:** guardar muchas con el estilo de ahora, para que un ejercicio creado con IA traiga la suya y quede bien.
+8. **Rutina entera a pedido:** dadas unas especificaciones, que la arme bien.
+9. **Contarle lo que se hizo** (qué, cuánto, en qué puesto, con qué peso) y que lo anote todo.
+10. **Que pueda modificar todo:** calendario, ajustes, progreso y rutinas.
+11. **Que piense como un experto en entrenamiento:** que planee bien, con criterio.
+12. **Optimizar a fondo y que se vea muy bien.**
+
+Reglas que siguen valiendo: nada cambia sin que se vea antes y se pueda deshacer; clave propia y consentimiento; las copias viejas se leen igual.
