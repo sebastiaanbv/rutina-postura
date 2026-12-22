@@ -606,6 +606,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .nav .tab{flex:1;text-align:center;color:var(--mut);font-size:var(--t-2xs);
     font-weight:var(--w-semi);padding:7px 2px;border-radius:var(--r-sm);margin:0 3px;
     transition:background .15s,color .15s}
+  /* a 320 px con la letra al 200 % las cuatro no caben con sus margenes, y la
+     barra ensanchaba la pagina: las hojas se cortaban por la derecha. El titulo
+     de la pantalla (.bar .ttl) baja un paso por lo mismo */
+  .nav,.bar{container-type:inline-size}
+  @container (max-width:13em){.nav .tab{flex:1 1 auto;min-width:0;margin:0;padding-left:0;padding-right:0;letter-spacing:-.05em;overflow-wrap:anywhere}}
   .nav .tab.on{color:var(--primary-ink);background:var(--primary-tint)}
   .nav .tab .i{display:block;margin-bottom:2px}
   .nav .tab .i svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;
@@ -687,6 +692,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .bar{display:flex;align-items:center;gap:var(--s3);
     padding:calc(18px + env(safe-area-inset-top)) var(--gut) 6px}
   .bar .ttl{font-size:var(--t-display);font-weight:var(--w-bold);letter-spacing:-1px;flex:1;min-width:0;line-height:1.1;text-wrap:balance}
+  @container (max-width:13em){.bar .ttl{font-size:var(--t-xl);overflow-wrap:anywhere}}
   .routprog{margin:0 var(--gut) 6px;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--primary-ink)}
   .exwrap{margin:6px var(--gut)}
   .ex{margin-bottom:var(--s2);overflow:hidden;border-radius:var(--r-lg)}

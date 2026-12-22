@@ -379,6 +379,14 @@
       finally{deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}
       expect(total).toBeGreaterThan(300);
       expect(fallos).toEqual([]);});
+    test("a 320 px y 200 % la barra de abajo cabe y la pagina no se ensancha",async app=>{
+      try{await telefono(app,320,200);
+        for(const v of ["home","history","progress","settings"]){tab(app,v);
+          /* la letra es la del sistema, y cada equipo tiene la suya: se mide el exceso, y no el ancho exacto */
+          const fin=Math.max.apply(null,app.$$("#nav .tab").map(b=>b.getBoundingClientRect().right)),
+            t=app.$("#"+v+" .bar .ttl"),ttl=t?t.scrollWidth-t.clientWidth:0;
+          expect({v,barra:Math.max(0,Math.round(fin-320)),titulo:ttl}).toEqual({v,barra:0,titulo:0});}}
+      finally{deVuelta(app);}});
     test("las etiquetas de las curvas (SVG) crecen con la letra y su margen tambien",async app=>{
       const curva=()=>{tab(app,"progress");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
         return {h:parseFloat(s.getAttribute("height")),f:[...s.querySelectorAll("text")].map(t=>parseFloat(t.getAttribute("font-size")))};};
