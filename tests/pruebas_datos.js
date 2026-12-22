@@ -360,6 +360,35 @@
       app.reiniciarMemoria();});
   });
 
+  /* registrar justo pasada la medianoche cierra la sesion de ayer (touchSess
+     abre la de hoy) y con ella se vacia la memoria: el numero de la serie se
+     leia despues, de una lista que ya no estaba, y un record daba TypeError */
+  escenario("Registrar una serie al cruzar la medianoche",F.vacio,()=>{
+    test("un récord a las 00:00 se registra sin error y no se marca en una serie que no está en la sesión",async app=>{
+      await aLaSerie(app,{reducido:true});
+      const RD=app.w.Date;let t=0;
+      app.w.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(t);}static now(){return t;}};
+      try{
+        /* el dia antes que la hora: un dia sin medianoche no se la lleva */
+        const noche=new Date(),madrugada=new Date();noche.setHours(23,59,50,0);
+        madrugada.setDate(madrugada.getDate()+1);madrugada.setHours(0,0,10,0);
+        const ayer=F.ds(noche);
+        t=noche.getTime();app.w.logSet();
+        expect(app.leer("rp_session").date).toBe(ayer);
+        app.w.skipRest();await app.espera(350);
+        expect(app.ev("steps[stepi].setNo")).toBe(2);
+        t=madrugada.getTime();expect(app.w.today()).toBe(F.ds(madrugada));
+        app.ev("curW=62.5;curReps=8");expect(app.w.isPR("press_banca_db",62.5,8)).toBe(true);
+        app.w.logSet();
+        /* las dos series quedan guardadas, en la sesion de ayer, que se cerro */
+        const l=app.leer("rp_logs").press_banca_db.filter(r=>r.date===ayer);
+        expect(l.map(r=>r.sets.map(x=>x.w+"x"+x.reps))).toEqual([["60x8","62.5x8"]]);
+        const s=app.leer("rp_session")||{log:{}};
+        expect((s.pr||[]).filter(p=>!(s.log[p.id]||[])[p.i])).toEqual([]);
+      }finally{app.w.Date=RD;}
+      app.reiniciarMemoria();});
+  });
+
   /* almacenamiento dañado: la app tiene que seguir abriendo */
   const CLAVES=["rp_bw","rp_checks","rp_custom","rp_doses","rp_extras","rp_history","rp_inc","rp_lastexport","rp_logged","rp_logs",
     "rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_session","rp_streak","rp_swaps","rp_theme","rp_weekgoal"];
@@ -489,6 +518,57 @@
       expect(app.foto()).toEqual(antes);
       /* y la copia de la copia sale igual */
       expect(JSON.parse((await exportar(app)).texto).store).toEqual(data.store);});
+    /* HU-17: lo que va sin peso se mide en reps sin cambiar la forma de nada,
+       asi que una copia de v35 (sin rp_schema) entra y cuenta igual */
+    test("una copia de v35 importada cuenta las reps sin peso igual que antes de exportar",async app=>{
+      const mide=()=>{app.w.renderProgress();return {ov:app.w.overloadIndex(9),st:app.w.stalled(),txt:app.texto("#progBody")};};
+      /* con los dos objetivos: en salud (el de este juego) mantenerse en el
+         tope no es estancarse (HU-16), y las dos de banda se quedan en 12,
+         su tope; el radar en reps sale con masa. rp_prefs vuelve tal cual */
+      const conObjetivo=(g,fn)=>{const raw=localStorage.getItem("rp_prefs"),p=JSON.parse(raw);p.goal=g;
+        localStorage.setItem("rp_prefs",JSON.stringify(p));try{return fn();}finally{localStorage.setItem("rp_prefs",raw);}};
+      const mideAmbos=()=>({salud:conObjetivo("salud",mide),masa:conObjetivo("masa",mide)});
+      const antes=mideAmbos(),claves=app.claves();
+      expect(antes.salud.ov.detalle.filter(d=>d.m==="reps").length).toBeGreaterThan(0);
+      expect(antes.masa.ov.detalle.filter(d=>d.m==="reps").length).toBeGreaterThan(0);
+      expect(antes.masa.st.filter(x=>x.m==="reps").length).toBeGreaterThan(0);
+      expect(antes.salud.st.filter(x=>x.m==="reps")).toEqual([]);
+      const data=JSON.parse((await exportar(app)).texto);delete data.store.rp_schema;
+      localStorage.clear();
+      const recarga=app.cargo();importar(app,JSON.stringify(data));await recarga;await app.listo();
+      expect(app.claves()).toEqual(claves);
+      expect(app.leer("rp_schema")).toBe(app.ev("SCHEMA"));
+      expect(mideAmbos()).toEqual(antes);});
+  });
+
+  /* HU-13: la reserva (s.rir) tambien se anota en las series sin carga, y
+     mueve la propuesta: tiene que viajar en la copia, en rp_logs y en la
+     sesion a medias, con 0 (que no es «sin anotar») y con 3 («3+») */
+  const conReservaSinCarga=()=>{const D=F.madre();
+    ["flexiones_pared","remo_banda"].forEach((id,j)=>D.rp_logs[id].forEach((r,i)=>r.sets.forEach((s,n)=>{
+      if((i+n+j)%3!==2)s.rir=(i+n+j)%3===0?0:3;})));
+    D.rp_session.log.remo_banda=[{w:0,reps:12,t:D.rp_session.startedAt+90000,rir:0},{w:0,reps:11,t:D.rp_session.startedAt+150000}];
+    return D;};
+  escenario("Copia de seguridad con reserva en series sin carga (HU-13)",conReservaSinCarga,()=>{
+    test("exportar → importar conserva s.rir en las series sin carga, también el 0 y la serie sin anotar",async app=>{
+      const antes=app.foto(),rirs=()=>{const l=app.leer("rp_logs");
+        return ["flexiones_pared","remo_banda"].map(id=>l[id].map(r=>r.sets.map(s=>s.rir===undefined?"-":s.rir)));};
+      const esperado=rirs(),prop=()=>[["salud_fuerza_a","flexiones_pared"],["salud_fuerza_b","remo_banda"]].map(([k,id])=>app.w.todayTarget(k,id)),
+        propAntes=prop();
+      /* hay de las tres clases: 0, 3+ y sin anotar, y son ejercicios sin carga */
+      ["flexiones_pared","remo_banda"].forEach(id=>expect(app.ev("EX")[id].load).toBe(false));
+      const planas=[].concat(...esperado.map(x=>[].concat(...x)));
+      [0,3,"-"].forEach(v=>expect(planas.indexOf(v)>=0).toBe(true));
+      const d=await exportar(app),data=JSON.parse(d.texto);
+      expect(data.store).toEqual(antes);
+      localStorage.clear();
+      const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect(app.foto()).toEqual(antes);
+      expect(rirs()).toEqual(esperado);
+      expect(app.leer("rp_session").log.remo_banda.map(x=>x.rir===undefined?"-":x.rir)).toEqual([0,"-"]);
+      /* y la propuesta de despues de importar la lee igual que antes */
+      expect(prop()).toEqual(propAntes);
+      expect(JSON.parse((await exportar(app)).texto).store).toEqual(data.store);});
   });
 
   /* HU-11: en pantalla solo queda la racha de semanas (weekStats), pero
@@ -532,7 +612,8 @@
      sesiones del juego de gimnasio completas, cada semana entera lleva 3 de fuerza. */
   function semanasV35(){const D=F.dueno();D.rp_history.forEach(h=>{h.exTotal=h.exDone;});delete D.rp_weekgoal;return D;}
   escenario("Racha semanal con datos de v35 (sin rp_weekgoal de semanas viejas)",semanasV35,()=>{
-    const lun=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return F.ds(x);};
+    /* primero el dia y despues la hora (ver lunes() en pruebas_pantallas.js) */
+    const lun=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return F.ds(x);};
     const haceSemanas=i=>{const x=new Date();x.setDate(x.getDate()-7*i);return lun(x);};
     /* cuenta aparte: semanas seguidas hacia atras desde la pasada con al
        menos su meta de sesiones de fuerza (60 % hecho), y la actual si ya
@@ -1375,8 +1456,10 @@
       expect(app.leer("rp_logs").press_hombro_db.slice(-1)[0].sets).toHaveLength(1);
       app.reiniciarMemoria();});
     test("una serie ya guardada en rp_logs: borrar y deshacer deja rp_logs idéntico",app=>{
-      const t=Date.now()-3600000,logs={press_banca_db:[
-        {date:F.fecha(7),sets:[{w:20,reps:10,t:t-7*864e5}],k:"gym_empuje",t:t-7*864e5},
+      /* cada instante en el dia de su fecha: hace 7 dias no son 7×24 h si en
+         medio hay un cambio de hora, y una hora antes de las 00:30 es ayer */
+      const t=F.inicio(60),t7=F.momento(7,12,0).getTime(),logs={press_banca_db:[
+        {date:F.fecha(7),sets:[{w:20,reps:10,t:t7}],k:"gym_empuje",t:t7},
         {date:F.fecha(0),sets:[{w:22.5,reps:8,t:t}],k:"gym_empuje",t:t}]};
       abrir(app,Object.assign(conSerie(),{rp_logs:logs}));
       const antes=localStorage.getItem("rp_logs");
@@ -1390,7 +1473,7 @@
     /* HU-10 marca el record en su serie y lo rehace al borrar: deshacer lo
        devuelve con la serie, y la sesion queda identica, records en su orden */
     test("borrar una serie récord y deshacer: vuelve su récord, y los de la sesión en su orden",app=>{
-      const s=conSerie(),ini=s.rp_session.startedAt,t=ini-3*864e5;
+      const s=conSerie(),ini=s.rp_session.startedAt,t=F.momento(3,18,0).getTime();
       /* hace 3 dias: 20 x 8 en el press de pecho y 10 x 8 en el de hombro */
       s.rp_logs={press_banca_db:[{date:F.fecha(3),sets:[{w:20,reps:8,t:t}],k:"gym_empuje",t:t}],
         press_hombro_db:[{date:F.fecha(3),sets:[{w:10,reps:8,t:t}],k:"gym_empuje",t:t}]};

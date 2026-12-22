@@ -12,7 +12,10 @@
    - FileReader: mientras lee, retiene el reloj virtual de Chrome (run.py
      --virtual-time-budget) con una peticion pendiente a /__retener que se
      cancela al terminar. Sin esto el reloj no espera a la lectura, que corre
-     fuera del hilo principal, y los topes de las pruebas vencian antes. */
+     fuera del hilo principal, y los topes de las pruebas vencian antes.
+   - reloj: el del arnes (lib.js), hoy a las 12:00 locales y avanzando desde
+     ahi, con el mismo desfase: lo que siembra el arnes y lo que lee la app
+     son de la misma hora. Sin arnes (la app abierta a mano), el de siempre. */
 (function(){
   var W=window,errores=W.__errores=[],avisos=W.__avisos=[];
   W.__dialogos=[];W.__descargas=[];W.__respuestaConfirm=false;W.__respuestaPrompt=null;
@@ -47,6 +50,10 @@
       fetch("/__retener?"+Date.now()+Math.random(),{signal:ac.signal,cache:"no-store"}).catch(function(){});
       this.addEventListener("loadend",function(){ac.abort();},{once:true});
       try{return orig.apply(this,arguments);}catch(e){ac.abort();throw e;}};});
+  var des=null;try{if(W.parent!==W&&W.parent.Pruebas)des=W.parent.Pruebas.desfaseReloj;}catch(e){}
+  if(typeof des==="number")W.Date=(function(Base){return class extends Base{
+    constructor(...a){if(a.length)super(...a);else super(Base.now()+des);}
+    static now(){return Base.now()+des;}};})(W.Date);
   try{if(navigator.serviceWorker)navigator.serviceWorker.register=function(){
     return Promise.reject(new Error("service worker desactivado en pruebas"));};}catch(e){}
 })();

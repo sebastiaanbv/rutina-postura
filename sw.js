@@ -66,8 +66,13 @@ const ESPERA_RED = 3000;
 function redPrimero(e, req) {
   /* cuenta como llegada cuando llega ENTERA, no al llegar las cabeceras: con
      senal mala tambien se atasca el cuerpo, y la app es un solo archivo que
-     no pinta nada util hasta tenerlo completo */
-  const red = fetch(req).then(r => r.ok ? r.clone().arrayBuffer().then(() => r) : r);
+     no pinta nada util hasta tenerlo completo. La navegacion se pide por su
+     URL: la peticion del navegador va atada a la pagina y, servida la copia,
+     puede soltarla y cortar la descarga, y la version nueva no llegaba a la
+     cache. no-cache: que la cache HTTP (10 min en GitHub Pages) no devuelva
+     la de antes. Las redirecciones, como en la navegacion: las sigue ella */
+  const pide = req.mode === "navigate" ? fetch(req.url, { cache: "no-cache", redirect: req.redirect }) : fetch(req);
+  const red = pide.then(r => r.ok ? r.clone().arrayBuffer().then(() => r) : r);
   /* solo se guarda una respuesta buena: un 404 o 500 de GitHub Pages no
      puede pisar la copia sana que sostiene el modo sin conexion */
   e.waitUntil(red.then(r => { if (r.ok) { const cp = r.clone(); return caches.open(CACHE).then(c => c.put(req, cp)); } })
@@ -81,12 +86,14 @@ function redPrimero(e, req) {
     .then(r => r || (req.mode === "navigate" ? caches.match("./").then(r => r || caches.match("index.html")) : r))
     .catch(() => undefined);
   /* gana lo primero que llegue: la red entera, o la copia al vencer el plazo.
-     Si la red falla, la copia; sin copia, el error de siempre */
+     Si la red falla o el servidor esta caido (500 o mas), la copia; sin copia,
+     el error de siempre */
   return new Promise((sirve, falla) => {
     let hecho = false;
     const fin = (f, x) => { if (!hecho) { hecho = true; clearTimeout(t); f(x); } };
     const t = setTimeout(() => copia().then(r => r && fin(sirve, r)), ESPERA_RED);
-    red.then(r => fin(sirve, r), err => copia().then(r => r ? fin(sirve, r) : fin(falla, err)));
+    red.then(r => r.status >= 500 ? copia().then(c => fin(sirve, c || r)) : fin(sirve, r),
+      err => copia().then(r => r ? fin(sirve, r) : fin(falla, err)));
   });
 }
 
