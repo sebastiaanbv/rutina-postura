@@ -271,8 +271,8 @@
           else{if(n.left!==0||n.top!==0||Math.abs(n.height-h)>1||n.width>120)mal.push(que+": la barra no va a la izquierda");
             if(c.left<n.right-.5)mal.push(que+": la vista empieza en "+c.left+" y la barra acaba en "+n.right);
             app.$$("#nav .tab").forEach(t=>{const r=caja(t);if(r.height<44||r.top<0||r.bottom>h)mal.push(que+": «"+txt(t)+"» en "+r.top+"-"+r.bottom);});}
-          /* lo que se lee de corrido no pasa de 600 px */
-          if(v!=="home"&&c.width>600.5)mal.push(que+": "+c.width+" px de ancho");}}
+          /* lo que se lee de corrido no pasa de 600 px; Calendario y Progreso, a dos columnas, de 1040 */
+          if(v!=="home"&&c.width>(v!=="settings"&&w>=860?1040.5:600.5))mal.push(que+": "+c.width+" px de ancho");}}
       finally{deVuelta(app);tab(app,"home");}
       expect(mal).toEqual([]);});
     test("en ancho, Inicio pone la semana al lado de hoy y la rutina reparte sus bloques en dos columnas, sin partir ninguno",async app=>{
@@ -281,6 +281,29 @@
           app.w.openRoutine(K);app.quieto();const x=new Set(app.$$("#routine .exgroup").map(e=>Math.round(caja(e).left)));expect([w,x.size]).toEqual([w,2]);
           app.$$("#routine .exgroup").forEach(e=>expect(e.getClientRects().length).toBe(1));expect(desborda(app)).toBe(0);}}
       finally{deVuelta(app);tab(app,"home");}});
+    test("desde 860 px el Calendario pone el día al lado del mes y Progreso reparte sus tarjetas en dos columnas, sin partir ninguna ni cambiar el orden; por debajo, y en Ajustes, una",async app=>{
+      const mal=[];
+      try{for(const [quien,semilla] of [["dueno",F.dueno],["madre",sinSesion(F.madre)]]){const orden={};
+        for(const [w,h] of [[390,844],[844,390],[768,1024],[859,900],[860,900],[1366,768],[1920,1080]]){
+          const dos=w>=860,di=(que,ok,x)=>{if(!ok)mal.push([quien,w+"x"+h,que,x].join(" "));};
+          await pantalla(app,w,h);app.reiniciarMemoria();app.sembrar(semilla);
+          const ancho=v=>{const a=caja(app.$(".view.active")).width;di(v+": ancho",dos?a>740&&a<=1040.5:a<=600.5,a);di(v+": se sale",desborda(app)<=0,desborda(app));};
+          tab(app,"history");app.quieto();ancho("Calendario");
+          const mes=caja(app.$("#histBody .calcell").closest("#histBody>*")),dia=caja(app.$("#calDay")),bot=caja(app.$("#calAct"));
+          di("Calendario: el día",dos?dia.left>=mes.right&&Math.abs(dia.top-mes.top)<=8:dia.top>=mes.bottom&&Math.abs(dia.left-mes.left)<=2,[mes.right,mes.bottom,dia.left,dia.top].join());
+          di("Calendario: los botones, con su día",bot.left>=dia.left&&bot.right<=dia.right+.5,[bot.left,bot.right].join());
+          for(const v of ["resumen","ejercicios","cuerpo"]){tab(app,"progress");app.$("#pv-"+v).click();app.quieto();ancho("Progreso "+v);
+            const t=app.$$("#progBody .pgcols>div>*").filter(e=>e.getClientRects().length),c=t.map(caja),lados=[...new Set(app.$$("#progBody .pgcols>div").map(e=>Math.round(caja(e).left)))];
+            di(v+": columnas",lados.length===(dos?2:1),lados.join());
+            di(v+": tarjeta partida",t.every(e=>e.getClientRects().length===1),"");
+            c.forEach((a,i)=>c.forEach((b,j)=>{if(i<j&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)di(v+": se pisan",false,i+" y "+j);}));
+            /* el lector de pantalla y el tabulador siguen el HTML: el mismo en todos los anchos, y empieza arriba a la izquierda */
+            const o=t.map(txt).join("|");if(orden[v]==null)orden[v]=o;di(v+": orden",o===orden[v],o);
+            di(v+": la primera, arriba a la izquierda",c.every(b=>c[0].left<=b.left+2&&c[0].top<=b.top+8),"");
+            if(v==="resumen"&&quien==="dueno")di("el índice de fuerza va primero",t[0].matches(".heroP"),t[0].className);}
+          tab(app,"settings");app.quieto();const a=caja(app.$(".view.active")).width;di("Ajustes: ancho",a<=600.5,a);}}}
+      finally{deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}
+      expect(mal).toEqual([]);});
     test("con el teléfono tumbado la figura va a la izquierda y lo que se toca a la derecha, sin desplazar; el descanso, igual",async app=>{
       const mal=[];
       try{for(const [w,h] of [[844,390],[1024,768],[1366,768]]){await pantalla(app,w,h);abre(app);app.quieto();const que=w+"x"+h;

@@ -2044,6 +2044,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     .exwrap>*{break-inside:avoid}
     #editor .exwrap{columns:auto}   /* se ordena de arriba abajo: una columna */
   }
+  /* Calendario y Progreso, desde que sus dos columnas caben junto al riel (la consulta de
+     .pgcols pide 46em). En el Calendario, el dia elegido va al lado del mes */
+  @media (min-width:860px){
+    #history,#progress{max-width:1040px}
+    #histBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;column-gap:var(--s4);align-items:start}
+    #histBody>*{grid-column:1} #histBody>.callegend{margin-top:0}
+    #histBody>#calDay{grid-area:2/2/4/3} .caldayhead{margin-top:0}
+  }
   /* el guiado: la figura a la izquierda, entera, y lo que se toca a la derecha, con
      la accion debajo. De pie, una tableta se queda en una columna, que la figura ya
      sale grande */
