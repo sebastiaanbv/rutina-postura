@@ -261,7 +261,8 @@
       expect(bajoElDedo()).toBe(true);expect(b.disabled).toBe(false);
       b.click();
       expect(b.textContent).toContain("Serie registrada");
-      expect(b.disabled).toBe(true);
+      /* aria-disabled y no disabled, que soltaba el foco (v47) */
+      expect(b.getAttribute("aria-disabled")).toBe("true");
       expect(app.w.getComputedStyle(b).pointerEvents).toBe("none");
       expect(bajoElDedo()).toBe(false);
       b.click();
