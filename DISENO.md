@@ -406,7 +406,12 @@ sitio, que se explica bajo su fila.
   quedaba sin músculo: no sumaba a la semana ni tenía relevos. Sin dibujo, `deduceEj` saca de las palabras el músculo, el
   aparato y el patrón, y del patrón, las series, el descanso y los otros músculos (los que comparte la mayoría de los suyos en la
   biblioteca). **Manda lo que dice el nombre, no el más parecido del buscador**: a «Curl en máquina» le sale el curl femoral.
-  Un dibujo ajeno no se pone nunca: se ve el mapa, con «Elegir animación» y «Poner un video».
+  Un dibujo de otro gesto no se pone nunca: se ve el mapa, con «Elegir animación» y «Poner un video».
+- **Si no hay el suyo, el de otro del mismo gesto, y se dice** (HU-124): «Parecida a: Press inclinado con barra». Hasta aquí era
+  «un dibujo ajeno no se pone nunca», y no alcanzó: las variantes corrientes (en Smith, en Hammer, a una mano, con pausa) salían
+  sin ninguna teniendo la biblioteca 302. Los datos salen del nombre y no de la prestada; los pasos quedan vacíos, porque los
+  de otro aparato enseñarían otra cosa. Elegida a mano, es la suya si el ejercicio es ese, y si no, también dice «Parecida a».
+  Cambiar el aparato vuelve a buscarla. «Quitar» se recuerda (`sinFig`); no encontrarla no se apunta.
 - **Si el nombre no dice el músculo, no se adivina: se pregunta solo eso**, con un toque, entre los que pueden ser («Press
   hammer»: pecho u hombro) o entre los más corrientes, con «Otro» y «No lo sé». Sale al dejar de escribir; al tocar «Crear» sin
   contestar se crea en cuanto se contesta. Cardio, movilidad, estirar y equilibrio no preguntan: no suman series.
@@ -802,7 +807,11 @@ Si cambia uno, se repasa el otro.
     Para solo hoy vale igual (HU-119): entraba para siempre y no por un día, que es donde menos cuesta.
   - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
     la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
-    semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso
+    semana), plegado. Un ejercicio enseña su dibujo, el de otro del mismo gesto («Parecida a: …») o el mapa, y ahí mismo
+    se elige otra animación o ninguna antes de aplicar, como creándolo a mano (HU-124): se abre la misma lista encima de
+    la charla, y la tarjeta se vuelve a comprobar con ella sin guardar nada (`entFig`, `c.dib`). El modelo no elige la
+    prestada ni la ve: la pone la app con la misma regla, que no gasta y no se equivoca de clave. En una rutina o una
+    semana con ejercicios nuevos, cada uno sale con la suya; se cambia después, en «Editar». Lo dudoso que la persona quiso
     así empieza por «Ojo:», y también sumar a un músculo del que no hace lo que su plan ya pone (HU-105): avisa, no
     lo impide, porque lo pide la persona. Hecho, «Ver la rutina» junto a «Deshacer»; si fue un ejercicio, baja hasta su
     fila y la resalta con el destello de la recién marcada (`veFila`, HU-95).
@@ -4622,10 +4631,29 @@ con una expresión regular de números **rompe los paths**. En notación compact
 números y `2.5.5` es `2.5` y `0.5`; una regex los funde y el dibujo sale hecho trizas. Hace falta
 tokenizar de verdad, y así lo hace `tools/figuras.py`.
 
+### La figura prestada (HU-124)
+
+Un ejercicio propio puede llevar la figura de **otro del mismo gesto**: `par:{s:"incline-bench-press",n:"Press inclinado con barra"}`
+en `rp_custom`. Va aparte de `fig` a propósito: `fig` dice también **qué ejercicio es** (no repetirlo, qué estación ocupa, su
+nombre de antes, el que el entrenador ya tiene), y una prestada no lo dice. `n` se guarda para poder nombrarla sin cargar la
+biblioteca. `sinFig:true` es que la persona no la quiso: no se le vuelve a ofrecer. Las dos claves son opcionales, las limpia
+`LIMPIA.rp_custom`, viajan en la copia y una versión anterior las ignora (vuelve el mapa).
+
+- `figuraDe(id)` da la suya o la prestada: quien pinta no distingue. **«Parecida a: …»** se lee donde la figura se ve grande:
+  en la serie, en lo que viene durante el descanso, en «Cómo se hace», en el formulario y en la tarjeta del entrenador. En las
+  filas (46 y 76 px) no: el nombre de al lado ya dice cuál es, y otro nombre debajo se leería como otro ejercicio.
+- El rótulo sale **con** la figura: sobre el mapa sería mentira. En «Cómo se hace» su renglón se guarda desde el principio.
+- La máquina que quita peso (`CON_AYUDA`) también se sabe por la prestada: la dominada asistida con pausa usa la misma.
+- **A los que ya estaban se les ofrece, no se les pone.** «Remo en T», creado antes de que hubiera figuras, seguía con el mapa.
+  Bajo su fila, en la rutina, y en «Cómo se hace»: la figura, si es la suya o de cuál, «Ponerla» y «No, gracias», con «Deshacer».
+  De a uno por rutina, para que abrirla no sea contestar una lista. Quien dijo que no, eligió ninguna o puso su video no lo ve.
+  La biblioteca se pide solo si en esa rutina hay alguno sin figura; si tarda más de 700 ms, la oferta espera a la próxima vez en
+  vez de correr las filas bajo el dedo.
+
 ### La biblioteca (HU-85)
 
 `biblioteca.js` trae los 302 ejercicios de esos dibujos en español, para agregarlos ya hechos: nombre
-y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 KB comprimidos, va en
+y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 KB comprimidos, va en
 `ASSETS` para tenerla sin conexión y solo se carga con `bibCarga()`.
 
 - **Nombres y pasos se escribieron mirando cada figura**, no traduciendo. Si se añade uno, igual.
@@ -4633,5 +4661,10 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 
   falta y no está en `EQ` (pesa rusa, lazo, rueda): «sin equipo» excluye los que lo llevan.
 - **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras; `buscaTodo(texto)` hace lo mismo con los de la app
   y los tuyos dentro y, si ninguno las tiene todas, da los más parecidos (`.casi`). **`figuraPara({nombre,p,eq,pat})`**
-  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba. **`deduceEj(nombre,{zona,eq,casa})`** da
+  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba, y es también quien dice si dos
+  ejercicios son el mismo. **`figuraSuya(…)`** (HU-124) da `{s, igual}`: la suya o, con `igual:false`, la del **mismo gesto**.
+  Quita del nombre lo que no cambia ni el gesto ni la postura (`BIB_MATIZ`: Hammer, Smith, pausa, pies altos, a una mano,
+  agarres…), de menos a más, y vuelve a preguntar a `figuraPara`; lo que nadie previó la hace callar. Si el nombre dice sentado,
+  de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 508
+  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. **`deduceEj(nombre,{zona,eq,casa})`** da
   sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser.

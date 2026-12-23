@@ -851,12 +851,14 @@ const ENT_TIPOS={
       const n=c.nombre==null?null:entPlano(c.nombre),P=entPasos(c),ya=n&&Object.keys(EX).find(i=>i!==id&&esEj(i)&&seLlama(i,n)),l=[],det=[];
       if(n!=null&&(!n||n.length>60))return entE("el nombre va de 1 a 60 letras");if(ya)return entE("ya hay uno que se llama así: "+ya);if(P&&(!P.length||P.length>8||P.some(t=>t.length>200)))return entE("los pasos van de 1 a 8, de hasta 200 letras");
       const t=crMalTexto([n||""].concat(P||[]));if(t)return entE(t);
-      if(c.dibujo!=null&&!(c.z&&c.z.s===c.dibujo)){const b=bibDe(c.dibujo);if(!b||FIGS_VACIAS.indexOf(b.s)>=0)return entE("ese dibujo no está en la biblioteca: usa una clave de buscar_ejercicio");c.z={s:b.s,n:b.n,pat:b.p[0]===E.zona?b.pat:""};}
-      if(n&&n!==entNom(id))l.push(["Nombre",entNom(id),n]);if(c.dibujo!=null&&c.dibujo!==E.fig)l.push(["Dibujo",E.fig?"el de antes":"sin dibujo",c.z.n]);
+      if(c.dibujo!=null&&!(c.z&&c.z.s===c.dibujo)){const b=bibDe(c.dibujo);if(!b||FIGS_VACIAS.indexOf(b.s)>=0)return entE("ese dibujo no está en la biblioteca: usa una clave de buscar_ejercicio");c.z={s:b.s,n:b.n,pat:b.p[0]===E.zona?b.pat:"",d:dibDe(n||E.name,b.s)};}
+      const di=entDibujo(c),era=E.fig||(E.par||{}).s||"",otro=di!==undefined&&(di?di.s!==era||!!di.n!==!E.fig:!!era||E.sinFig!==true);
+      if(n&&n!==entNom(id))l.push(["Nombre",entNom(id),n]);if(otro)l.push(["Dibujo",era?"el de antes":"sin dibujo",!di?"ninguno":di.n||(bibDe(di.s)||c.z).n]);
       if(P&&JSON.stringify(P)!==JSON.stringify(E.steps||[])){const m=(E.steps||[]).length;l.push(["Pasos",m?m+" "+plural(m,"paso","pasos"):null,P.length+" "+plural(P.length,"paso","pasos")]);if(m)det.push({t:"Los pasos de ahora",p:E.steps.slice()});det.push({t:"Los pasos nuevos",p:P});}
-      const z=ZONAS[id]||{};return l.length?{t:"Tu ejercicio "+entNom(id),l:l,n:[],det:det,fig:c.dibujo!=null&&c.dibujo!==E.fig?{s:c.z.s,z:{p:z.p||[],s:z.s||[],v:z.v,eq:z.eq||""}}:undefined}:entE("ya está así");},
+      const z=ZONAS[id]||{};return l.length?{t:"Tu ejercicio "+entNom(id),l:l,n:[],det:det,fig:otro?{s:di?di.s:null,z:{p:z.p||[],s:z.s||[],v:z.v,eq:z.eq||""}}:undefined,dib:otro||c.dib!==undefined?crDib(di,n||entNom(id)):null}:entE("ya está así");},
     h(c){const id=c.ejercicio_id,o=loadCustom(),E=o[id],P=entPasos(c);if(c.borrar===true)return entOk(borraEjercicio(id));
-      if(c.nombre!=null)E.name=entPlano(c.nombre);if(P)E.steps=P;if(c.dibujo!=null){E.fig=c.z.s;if(c.z.pat)E.pat=c.z.pat;}
+      if(c.nombre!=null)E.name=entPlano(c.nombre);if(P)E.steps=P;
+      const di=entDibujo(c);if(di!==undefined){["fig","par","sinFig"].forEach(p=>{delete E[p];});if(!di)E.sinFig=true;else if(di.n)E.par=di;else E.fig=di.s;if(di&&di.s===c.z.s&&c.z.pat)E.pat=c.z.pat;}
       if(!jset("rp_custom",o))return false;mergeCustom();return true;}},
   descartar_hoy:{d:"Tira la sesión a medias, sin guardarla.",p:{},
     v(){const s=loadSess(),l=s&&ROUTINES[s.key]?sessLog(s.key):{},n=s&&ROUTINES[s.key]?sessStats(s.key,s.date).exDone:0;if(!n)return entE("no hay ninguna a medias");
@@ -866,7 +868,9 @@ const ENT_TIPOS={
 const ENT_RUTINA={nombre:c=>guardaRutina({k:c.rutina,name:entPlano(c.nombre)}),ordenar:c=>ordenaRutina(c.rutina),original:c=>rutinaOriginal(c.rutina),borrar:c=>borraRutina(c.rutina)},
   /* los que trae la app ya estan: no cuentan como puestos por ella */
   entAlt=c=>{const k=c.rutina,o=puestoDe(k,c.ejercicio_id),a=misAlt(k,o),app=altDe(k,c.ejercicio_id).filter(x=>a.indexOf(x)<0);return c.con.filter((x,i,l)=>x!==o&&app.indexOf(x)<0&&l.indexOf(x)===i);},
-  entPasos=c=>Array.isArray(c.pasos)?c.pasos.filter(esTexto).map(entPlano).filter(Boolean):null;
+  entPasos=c=>Array.isArray(c.pasos)?c.pasos.filter(esTexto).map(entPlano).filter(Boolean):null,
+  /* el dibujo que se le pondria: el que eligio la persona en la tarjeta o, si no, el que propuso el modelo */
+  entDibujo=c=>c.dib!==undefined?c.dib:c.dibujo!=null&&c.z?c.z.d||{s:c.z.s}:undefined;
 let entPorque="";
 /* con cuantas series entra un ejercicio */
 const entSerOk=c=>c.series==null||iaEnRango(c.series,1,6,true),entPonSer=(k,id,n)=>n==null||n===dose(k,id,true).sets||setDose(k,id,{sets:n});
@@ -1454,7 +1458,7 @@ function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),cu
     est={hecho:ic("checkc","sm")+" Hecho",no:"No se cambió nada",atras:ic("refresh","sm")+" Deshecho"}[x.e],vivo=x.e==="hecho"&&entCambios().some(c=>c.id===x.cid);
   return `<div class="entcard${p?"":" cerrada"}" id="ent_${x.id}" tabindex="-1" role="group" aria-label="Cambios propuestos">
     ${x.v.map((v,i)=>`<div class="entcam${v.peligro?" peligro":""}"><div class="entcab"><b>${esc(v.t)}</b>${p&&n>1?`<button type="button" class="del" onclick="entQuita('${x.id}',${i})" aria-label="Quitar: ${esc(v.t)}">${ic("close","xs")}</button>`:""}</div>
-      ${crDibujo(v)}<ul>${v.l.map(fila).join("")}</ul>${v.n.map(t=>`<div class="fh">${esc(t)}</div>`).join("")}${crPliega(v)}${p&&hoy&&typeof v.el==="boolean"?`<div class="mchips cuando" role="group" aria-label="Cuánto hiciste de ${esc(entRut(x.c[i].rutina))}">${[[true,"Cuenta como entreno completo"],[false,"Solo una parte"]].map(([b,t])=>`<button type="button" class="mchip${b===v.el?" on":""}" aria-pressed="${b===v.el}" onclick="entParte('${x.id}',${i},${b})">${t}</button>`).join("")}</div>`:""}</div>`).join("")}${cu.length?`<div class="entcu">${cu.map(t=>`<div class="fh">${entJunto(t)}</div>`).join("")}${x.mu?crPliega({det:[{t:"Los "+x.mu.length+" que bajan, en series por semana",l:x.mu}]}):""}</div>`:""}
+      ${crDibujo(v)}<ul>${v.l.map(fila).join("")}</ul>${crDibHTML(x,i,p&&hoy)}${v.n.map(t=>`<div class="fh">${esc(t)}</div>`).join("")}${crPliega(v)}${p&&hoy&&typeof v.el==="boolean"?`<div class="mchips cuando" role="group" aria-label="Cuánto hiciste de ${esc(entRut(x.c[i].rutina))}">${[[true,"Cuenta como entreno completo"],[false,"Solo una parte"]].map(([b,t])=>`<button type="button" class="mchip${b===v.el?" on":""}" aria-pressed="${b===v.el}" onclick="entParte('${x.id}',${i},${b})">${t}</button>`).join("")}</div>`:""}</div>`).join("")}${cu.length?`<div class="entcu">${cu.map(t=>`<div class="fh">${entJunto(t)}</div>`).join("")}${x.mu?crPliega({det:[{t:"Los "+x.mu.length+" que bajan, en series por semana",l:x.mu}]}):""}</div>`:""}
     ${x.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.err)}</div>`:""}
     ${p?(hoy?`<div class="acc"><button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button>${x.corta?`<button type="button" class="btn sec" onclick="closePlan()">Dejarla así</button>`:x.ar?`<button type="button" class="btn sec hace" onclick="arHaz(true)">Otra propuesta</button>`:`<button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button>`}</div>`
         :`<div class="fh">Es de otro día: si todavía lo quieres, pídelo otra vez.</div>`)
@@ -1607,18 +1611,23 @@ function crNuevo(d,z,x){const n=entPlano(d&&d.nombre),ya=n&&(esEj(d.nombre)?d.no
   if(mal.length)return entE("«"+n+"» no está en la app ni en la biblioteca, y para crearlo falta "+mal.join(", ")+", con los valores de crear_ejercicio");
   if(t)return entE(t);
   if(c&&c.split(" ").indexOf(m)<0)return entE("«"+n+"»: con la función "+p+" el músculo principal es "+c.split(" ").join(" o "));
+  /* su figura, o la de otro del mismo gesto; y con z, para no necesitar la biblioteca al aplicar.
+     El banco o la pared no dicen con que se carga; «sin aparato» y sin kilos, si: no es el de la barra */
+  const kg=/^(mancuerna|barra|maquina|polea|banda)$/,q="~"+n;
+  if(!(q in z)){const f=typeof figuraSuya==="function"&&figuraSuya({nombre:n,p:[m],eq:kg.test(d.aparato)?d.aparato:"",pat:p}),b=f&&bibDe(f.s);z[q]=!b||!d.aparato&&!d.lleva_peso&&kg.test(b.eq)?undefined:f.igual?{s:f.s}:parDe(f.s);}
   /* lo que no diga de la dosis, como uno parecido de la app */
   const w=CR_MIDE[d.medida],pe=i=>(!!EX[i].load===!!d.lleva_peso?1000:0)+(crEq(i)===(d.aparato||"")?500:0)+(EX[i].rest||0),
     e=EX[Object.keys(EX).filter(i=>!EX[i].custom&&patronDe(i)===p&&EX[i].type===w&&EX[i].tag!=="calent").sort((a,b)=>pe(b)-pe(a))[0]]||{};
-  return {def:crCon({name:n,type:w,zona:m,zonasS:(Array.isArray(d.ayudan)?d.ayudan:[]).filter(y=>CXZONAS.indexOf(y)>=0&&y!==m).slice(0,4),eq:d.aparato||"",pat:p,load:!!d.lleva_peso,steps:P,sets:e.sets,reps:e.reps,holdSec:e.holdSec,rest:e.rest},x)};}
+  return {def:crCon({name:n,type:w,zona:m,zonasS:(Array.isArray(d.ayudan)?d.ayudan:[]).filter(y=>CXZONAS.indexOf(y)>=0&&y!==m).slice(0,4),eq:d.aparato||"",pat:p,load:!!d.lleva_peso,steps:P,sets:e.sets,reps:e.reps,holdSec:e.holdSec,rest:e.rest,dib:z[q]},x)};}
 /* lo que se nombra en una lista: el id, la clave de la biblioteca o el nombre */
 function crCual(t,N,z,x){const s=esTexto(t)?t.trim():"",n=N.find(d=>d&&s&&esTexto(d.nombre)&&mismoNombre(d.nombre,s));
   if(esEj(s))return {id:s,ya:true};if(n)return crNuevo(n,z,x);
   const id=s&&Object.keys(EX).find(i=>esEj(i)&&seLlama(i,s));if(id)return {id:id,ya:true};
   const sl=s&&crClave(s,{},z);return sl?crDeBib(sl,z,x):entE(entFalta(s));}
-/* lo crea: su id, o {ok:false}. k: la rutina en la que entra, que fija con que peso arranca */
-function crCrea(y,k,z){const id=creaEjercicio(Object.assign({de:k},y.def));if(!esTexto(id))return id;
-  if(y.sl){const c=z[y.sl].d=Object.assign({},loadCustom()[id]);delete c.de;}return id;}
+/* lo crea: su id, o {ok:false}. k: la rutina en la que entra, que fija con que peso arranca. dib: la
+   figura que la persona eligio en la tarjeta (null, ninguna) en vez de la que le tocaba */
+function crCrea(y,k,z,dib){const id=creaEjercicio(Object.assign({de:k},y.def,dib===undefined?{}:{dib:dib}));if(!esTexto(id))return id;
+  if(y.sl){const c=z[y.sl].d=Object.assign({},loadCustom()[id],{fig:y.sl});["de","par","sinFig"].forEach(p=>{delete c[p];});}return id;}
 
 /* ---- comprobar ---- */
 /* los aparatos con los que se cuenta: los que dijo para esto, los suyos o los de una casa */
@@ -1742,6 +1751,17 @@ const crVio=(p,g)=>Array.isArray(p.grupos)&&p.grupos.indexOf(g)<0?["En Inicio vu
 const crEjs=l=>`<ul class="crej">${l.map(x=>`<li><span>${esc(x[0])}</span>${x[2]?`<b>${x[1]?`<span class="a">${entJunto(x[1])}</span> <span role="img" aria-label="pasa a">${ic("right","xs")}</span> `:""}${entJunto(x[2])}</b>`:""}</li>`).join("")}</ul>`;
 const crPliega=v=>(v.det||[]).map(d=>`<details class="cxmas"><summary>${esc(d.t)}</summary>${d.l?crEjs(d.l):""}${d.p?`<ol class="crpasos">${d.p.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}</details>`).join("");
 const crDibujo=v=>(v.fig?`<div class="diag crfig">${figuraMini(v.fig.s,v.fig.z)}</div>`:"")+(v.ej?crEjs(v.ej):"");
+/* HU-124: que animacion lleva, y antes de aplicar, otra o ninguna, como creandolo a mano. d: {s}, {s,n}, null o
+   nada. En v.dib, [lo que se lee, de cual, como se llama el ejercicio] */
+const crDib=(d,n)=>d?d.n?["Parecida a: ",d.n,n]:["Animación: ",(bibDe(d.s)||{n:"puesta"}).n,n]:[d===null?"Sin animación: enseña los músculos.":"Sin dibujo todavía: enseña los músculos.","",n],
+  crDibHTML=(x,i,toca)=>{const d=x.v[i].dib,b=(t,f)=>`<button type="button" class="minibtn" onclick="${f}('${x.id}',${i}${f==="entFig"?",null":",this"})" aria-label="${t}${t==="Elegir animación"?"":" la animación"}: ${esc(d[2])}">${t}</button>`;
+    return !d?"":`<div class="crdib"><span>${esc(d[0])}${d[1]?`<b>${esc(d[1])}</b>`:""}</span>${toca?"<div>"+b(d[1]?"Cambiar":"Elegir animación","entFigs")+(d[1]?b("Quitar","entFig"):"")+"</div>":""}</div>`;};
+function entFigs(id,i,el){const x=entCard(id);if(!x||x.e!=="pend"||entDoble())return;abreFigs(el,x.v[i].dib[2],s=>entFig(id,i,s));}
+/* la tarjeta se vuelve a comprobar con ella; todavia no se guarda nada */
+function entFig(id,i,s){const x=entCard(id),c=x&&x.c[i];if(!c||x.e!=="pend"||!s&&entDoble())return;const era=c.dib;c.dib=s?dibDe(x.v[i].dib[2],s):null;
+  let v;try{v=entMiraUno(c,x.c);}catch(e){v={e:"No se pudo cambiar la animación."};}
+  if(v.e){c.dib=era;x.err=v.e;}else{x.v[i]=v;x.err="";}
+  entGuardaCharla();entPinta();const b=document.querySelectorAll("#ent_"+id+" .entcam")[i],f=b&&b.querySelector(".crdib button");if(f)f.focus({preventScroll:true});}
 
 /* ---- los cuatro cambios ----
    haz lo guarda y da lo que hace falta para enseñarlo, o {e}; mira, sobre lo ya
@@ -1775,7 +1795,7 @@ Object.assign(ENT_TIPOS,{
       if(k==null&&(x.id||q!=="sumar"))return mal(x.id?entNom(x.id)+" ("+x.id+") ya está en la app: no hace falta crearlo. Si lo quiere en una rutina, di en cuál":"di en qué rutina");
       const o=q==="sumar"||k==null?null:puestoDe(k,c.con),a={k:k,o:o,con:c.con,ya:!!x.id,swap:o&&EX[c.con]?c.con:null,d0:o?dose(k,c.con,true).sets:0};
       if(q!=="sumar"&&!o)return mal(entNom(String(c.con))+" no está en esa rutina");
-      const id=a.id=x.id||crCrea(x,k||undefined,z);if(!esTexto(id))return mal(id.motivo);
+      const id=a.id=x.id||crCrea(x,k||undefined,z,c.dib);a.sl=x.sl;if(!esTexto(id))return mal(id.motivo);
       const v=entVeto(id,k,k?null:()=>true)||crRango(c,id),no=k&&noCabe(k,id);if(v||no)return mal(v||no);
       if(o&&!crVale(c.con,id))return mal(entNom(id)+" no hace lo mismo que "+entNom(c.con)+": súmalo, y si no quiere el otro, quítalo aparte");
       if(q==="alternativa"){const r=ponAlt(k,c.con,[id].concat(misAlt(k,o)).slice(0,ALTMAX));if(!r.ok)return mal(r.motivo);}
@@ -1783,12 +1803,12 @@ Object.assign(ENT_TIPOS,{
       else if(k){const r=a.r=ponEnRutina(k,id);if(!r.ok)return mal(r.motivo);}
       if(k&&q!=="alternativa"&&!crDosis(k,id,c,true))return mal(NO_CUPO_LISTA);
       return a;},
-    (c,a)=>{const {id,k}=a,z=ZONAS[id]||{},f=a.r,al=c.como==="alternativa",d=k&&!al?dose(k,id,true):EX[id],b=c.z[EX[id].fig]||{},g=f&&gemeloEn(k,id);
-      return {t:(a.ya?"Agregar ":"Ejercicio nuevo: ")+entNom(id),ori:f&&entOri(k,f.i,id),fig:{s:figuraDe(id),z:{p:z.p||[],s:z.s||[],v:z.v,eq:z.eq||""}},
+    (c,a)=>{const {id,k}=a,z=ZONAS[id]||{},f=a.r,al=c.como==="alternativa",d=k&&!al?dose(k,id,true):EX[id],b=c.z[a.sl||EX[id].fig]||{},g=f&&gemeloEn(k,id),e=loadCustom()[id]||{};
+      return {t:(a.ya?"Agregar ":"Ejercicio nuevo: ")+entNom(id),ori:f&&entOri(k,f.i,id),fig:{s:figuraDe(id),z:{p:z.p||[],s:z.s||[],v:z.v,eq:z.eq||""}},dib:a.ya?null:crDib(e.fig?{s:e.fig}:e.par||(e.sinFig?null:undefined),entNom(id)),
         l:[!k?0:al?["En "+entRut(k),"","se turna con "+sinParentesis(a.con)]:a.o?["En "+entRut(k),sinParentesis(a.con),sinParentesis(id)]:["En "+entRut(k),"",f.antes?"después de "+sinParentesis(f.antes):"el primero"],
           ["Se hace","",crCuanto(id,d)+(d.rest?", descansa "+crSeg(d.rest):"")],["Trabaja","",mayus(crLista((z.p||[]).map(crMus)))+(z.s&&z.s.length?"; "+plural(z.s.length,"ayuda ","ayudan ")+crLista(z.s.slice(0,3).map(crMus)):"")],
           a.o&&!al&&a.d0!==d.sets?["Series",String(a.d0),String(d.sets)]:0].filter(Boolean),
-        n:[f&&f.porque||"",a.ya?"Ya lo tenías en la app: es ese, sin duplicarlo.":!EX[id].fig?"Sin dibujo todavía: enseña los músculos.":"",g?"Hace lo mismo que "+sinParentesis(g.id)+": si prefieres que se turnen, dímelo.":"",al&&crMismo(a.con,id)?crMismo(a.con,id)+".":"",
+        n:[f&&f.porque||"",a.ya?"Ya lo tenías en la app: es ese, sin duplicarlo.":"",g?"Hace lo mismo que "+sinParentesis(g.id)+": si prefieres que se turnen, dímelo.":"",al&&crMismo(a.con,id)?crMismo(a.con,id)+".":"",
           b.mat?"Pide además: "+b.mat.toLowerCase()+".":""].filter(Boolean),det:[{t:"Cómo se hace",p:EX[id].steps.slice()}]};}),
   crear_rutina:crTipo("Arma una rutina nueva. Las que ya tiene no se tocan.",{nombre:ENT_J.s("Corto, hasta 40 letras."),grupo:ENT_J.nul(ENT_J.e(GROUPS.map(grupoDe),"Con cuáles sale.")),minutos:CR_MINUTOS,aparatos:CR_APARATOS,lista:CR_LISTA,nuevos:CR_NUEVOS,
       dias:ENT_J.nul(ENT_J.l(ENT_J.e(DOWLONG,""),"Días de todas las semanas, si los dijo.")),hoy:ENT_J.b("true si es para hacerla hoy."),primero:CR_PRIMERO,a_proposito:CR_ADREDE},

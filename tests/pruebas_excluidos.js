@@ -314,7 +314,8 @@
       expect(txt(app.$("#routine .ocultos summary"))).toBe("Ocultos en esta rutina: 2 · ver");expect(txt(app.$("#routine .ocuaviso"))).toContain("con estos cambios");
       app.$("#routine .ocultos summary").click();const b=[...app.$$('#routine .ocufila[data-ex="'+PB+'"] button')].find(x=>txt(x)==="Elegir otro");b.click();
       expect(txt(app.$("#swapBody"))).toContain(app.ev("EX."+PB+".name")+" está entre los que no haces.");
-      const o=app.$("#swapBody .planopt");expect(!!o&&[PB,FX,PH].indexOf(o.dataset.ex)<0).toBe(true);const id=o.dataset.ex;await app.espera(320);
+      /* los de la rutina: con la biblioteca ya cargada, los suyos van delante (HU-95) */
+      const o=app.$("#swapBody .planopt[data-ex]");expect(!!o&&[PB,FX,PH].indexOf(o.dataset.ex)<0).toBe(true);const id=o.dataset.ex;await app.espera(320);
       boton(app,"Siempre en esta rutina","#swapBody").click();app.$('#swapBody .planopt[data-ex="'+id+'"]').click();await sinHoja(app);await app.espera(60);
       expect(ids(app,E)).toContain(id);expect(ocultos(app,E)).toEqual([PH]);expect(app.leer("rp_swaps")[E][PB]).toBe(id);
       expect(txt(fila(app,id))).not.toContain("Excluido");app.reiniciarMemoria();});

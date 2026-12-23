@@ -178,7 +178,8 @@
       app.w.openRoutine(K);app.w.openEditCustom(K,"u_x");oye(app);await app.w.bibCarga();await null;expect(app.texto("#cx_fig")).toContain("Sin animación");
       app.w.abreFigs(app.$("#cx_fig .minibtn"));oye(app);escribe(app,"figq","remo pendlay");const s=app.$("#figList .planopt").dataset.fig;app.$("#figList .planopt").click();await seCierra(app,"planov");
       app.w.saveCustom(K,"u_x");await seCierra(app,"swapov");await app.espera(30);const c=app.leer("rp_custom").u_x;
-      expect([c.name,c.sets,c.reps,c.rest,c.steps,c.fig]).toEqual(["Mío",6,7,33,["Uno"],s]);});
+      /* «Mío» no es ese remo: se guarda como la de otro, con su nombre (HU-124) */
+      expect([c.name,c.sets,c.reps,c.rest,c.steps,c.par,"fig" in c]).toEqual(["Mío",6,7,33,["Uno"],{s:s,n:app.w.BIB.find(b=>b.s===s).n},false]);});
 
     test("un error en lo plegado lo abre y lleva hasta él",async app=>{
       limpio(app,masa());await form(app);escribe(app,"cx_name","Uno mío");app.$("#cx_video").value="hola";app.w.saveCustom(K);
@@ -286,8 +287,13 @@
      catalogo 10 quedaban sin musculo, sin aparato y en 3 x 10 */
   escenario("Crear · completo con su nombre (HU-102)",F.vacio,()=>{
     const CASA="salud_fuerza_a",campos=app=>[v(app,"cx_zona"),v(app,"cx_eq"),v(app,"cx_sets")+" x "+v(app,"cx_amt"),+v(app,"cx_rest")],
-      nada=(app,t)=>{/* no esta en ninguna lista, y un dibujo ajeno no se pone */
-        expect([t,app.w.mismoEj(t),app.w.figuraPara({nombre:t}),app.w.BIB.some(b=>b.n===t),app.texto("#cx_ya"),app.ev("cx.fig"),/Sin animación/.test(app.texto("#cx_fig"))]).toEqual([t,"",null,false,"","",true]);},
+      /* HU-124: los que se hacen igual que uno de la biblioteca enseñan el suyo y lo dicen; «=», los que solo se llaman de otra forma */
+      DIB={"Press de hombro hammer":"~Press de hombro en máquina","Prensa de hombro en máquina":"=Press de hombro en máquina","Remo hammer a una mano":"~Remo sentado en máquina","Jalón a una mano en polea":"~Jalón al pecho","Prensa a una pierna":"~Prensa inclinada",
+        "Curl 21 con barra Z":"~Curl con barra de pie","Remo al mentón en polea":"~Remo al mentón con barra","Pantorrilla en máquina Smith":"~Elevación de gemelos","Buenos días en Smith":"~Buenos días con barra","Fondos en máquina hammer":"~Fondos sentado en máquina",
+        "Press cerrado en Smith":"~Press de banca con agarre cerrado","Vuelos frontales con barra":"~Elevaciones frontales con mancuernas","Elevación de talones en el escalón":"~Elevación de talones de pie","Curl de bíceps con banda":"~Curl de bíceps de pie con mancuernas"},
+      nada=(app,t)=>{/* no esta en ninguna lista, y un dibujo de otro gesto no se pone */
+        const d=DIB[t]||"",suyo=d[0]==="=";expect([t,app.w.mismoEj(t),app.w.figuraPara({nombre:t}),app.w.BIB.some(b=>b.n===t),app.texto("#cx_ya"),!!app.ev("cx.fig"),app.ev("(cx.par||{}).n")||"",txt(app.$('#cx_fig [role="status"]'))])
+          .toEqual([t,"",null,false,"",suyo,suyo?"":d.slice(1),!d?"Sin animación: se verá el mapa de músculos":(suyo?"Animación: ":"Parecida a: ")+d.slice(1)]);},
       chips=app=>app.$$("#cx_pide .mchip").map(txt),propios=app=>Object.values(app.leer("rp_custom")||{});
     /* nombre: musculo, aparato, series x repeticiones (o segundos), descanso */
     const GYM={"Press inclinado hammer":["pecho","maquina","3 x 10",120],"Curl en máquina":["biceps","maquina","3 x 12",60],"Remo alto en máquina":["espalda","maquina","3 x 10",120],"Sentadilla péndulo":["cuadriceps","maquina","3 x 10",150],
