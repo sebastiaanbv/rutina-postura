@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v54 · Con criterio | en revisión | «Cambiar ejercicio» con la prensa ocupada · «Crear uno propio» con solo el nombre · Inicio → «Tu semana» |
 | v53 · Se ve y se encuentra | publicada | La lista y el modo guiado con letra grande · «Agregar ejercicio» · Progreso → Músculos, en salud |
 | v52 · A tu ritmo | publicada | Inicio y Calendario → «Pasar a otro día» · el entrenador · Progreso → Músculos |
 | v51 · Más rápida | publicada | Al abrir la app y al entrar en Progreso |
@@ -23,6 +24,25 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v54 en palabras simples
+
+**Qué cambia**
+
+- **Si la máquina está ocupada, no pierdes el trabajo.** El ejercicio que la reemplaza hace las mismas series que tenías. Antes, tres series de prensa pasaban a dos de sentadilla copa con 10 kg.
+- **La app ya no se inventa un peso.** Si nunca hiciste ese ejercicio en el gimnasio, dice «Elige» y te recuerda lo que mueves en el que reemplaza. No convierte kilos de una máquina a otra: esa cifra sería falsa.
+- **En lugar de la prensa, primero lo que carga parecido,** como la Smith, y no una mancuerna que se te cae de las manos antes de cansar la pierna.
+- **Crear un ejercicio pide solo el nombre.** Músculo, aparato, series y descanso salen de ahí. Si el nombre no lo aclara, pregunta el músculo con un toque. A los que creaste antes sin músculo les ofrece completarlo al editarlos.
+- **Activar el entrenador son tres pasos** con sus enlaces, y el costo se lee por conversación, no por «millón de tokens».
+- **«Tu semana» marca los días que ya hiciste,** y con letra grande se sabe qué rutina toca cada día.
+- **Primero completar, después sumar.** A quien hace la mitad del plan ya no se le piden más series.
+- **Los récords cuentan ejercicios que mejoraron,** no veces: «11 de 14 ejercicios» dice más que «32 récords».
+- **Una sola palabra, «entreno»,** y la cuenta dice cuántos quedaron a medias.
+- El buscador entiende además «cinta», «puntillas», «agacharse» y «leg press». Al contarle al entrenador lo que hiciste, «57 y medio» ya es 57,5.
+
+**Tus datos** no cambian de forma.
+
+**Sin comprobar:** un teléfono de verdad, el entrenador con una clave de verdad y el costo contra una factura.
 
 ## v53 en palabras simples
 
