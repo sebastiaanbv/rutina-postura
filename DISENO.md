@@ -889,6 +889,11 @@ mancuernas, la barra fija, las paralelas, el rack, la Smith y las demás de la t
   una vez. En Casa sigue sin ofrecerse uno con peso por otro que no lo lleva.
 - **Descartado** contar cuántas máquinas hay de cada una: pedirlo cuesta más de lo que resuelve.
 
+### Publicar v53
+
+`VERSION` pasa a «v53 · se ve y se encuentra», el código a `app-v53.js` y **`CACHE` sube a `mi-rutina-v41`**. Ninguna clave nueva:
+las copias de antes y las de ahora son iguales.
+
 ### Publicar v52
 
 `VERSION` pasa a «v52 · a tu ritmo», el código a `app-v52.js` y **`CACHE` sube a `mi-rutina-v40`**. Entra `rp_semana`
