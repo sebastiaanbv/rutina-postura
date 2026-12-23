@@ -11,7 +11,7 @@
   const pon=(app,logs,o)=>{o=o||{};app.reiniciarMemoria();app.sembrar(JSON.parse(JSON.stringify(Object.assign({rp_prefs:Object.assign({goal:o.goal||"masa"},o.prefs),rp_logs:logs,rp_custom:ASIS,
     rp_rutinas:{r:{[OTRA]:{name:"Otra",group:"Gimnasio",list:[PB,JP],warm:[]}}}},o.reps?{rp_doses:o.reps}:{},o.x))));app.w.mergeCustom();};
   const DOCE={[GE]:{[PB]:{reps:12}}},pide=(app,k,id)=>{const t=app.w.todayTarget(k,id);return [t.w,t.reps];},por=(app,k,id)=>app.w.todayTarget(k,id).why;
-  const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+  const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"",diasA=d=>Math.round((Date.parse(f(0))-Date.parse(d))/864e5);
 
   escenario("Repeticiones · lo que se lee en la lista es lo que se pide (HU-112)",F.vacio,()=>{
     test("la primera vez, al subir, al volver, al bajar y al parar: siempre desde las que pone la rutina",app=>{
@@ -134,6 +134,136 @@
       pon(app,L,{reps:R,x:x});expect(app.w.todayTarget(GE,PB).fallos).toBe(true);expect(pide(app,OTRA,PB)).toEqual([30,14]);app.reiniciarMemoria();});
     test("si las repeticiones puestas dan el rango de siempre, es el mismo historial",app=>{
       pon(app,{[JP]:[ses(5,GT,50,9),ses(2,GT,50,10,{r:8})]},{reps:{[GT]:{[JP]:{reps:8}}}});expect(pide(app,GT,JP)).toEqual([50,11]);app.reiniciarMemoria();});
+  });
+
+  /* HU-122: el mismo ejercicio con el mismo rango en dos rutinas, y en una se va mas ligero a proposito. RM: 8 a 12 */
+  const RM="remo_maquina",junta=(...l)=>[].concat(...l).sort((x,y)=>x.date<y.date?-1:1),ve=(app,k,l,o)=>{pon(app,{[RM]:junta(...l)},o);return pide(app,k,RM);},
+    /* Tiron pesado y Empuje ligero, n semanas; lo ultimo, el Empuje de hace dos dias */
+    PES=(n,w,o)=>Array.from({length:n},(_,i)=>ses(5+7*i,GT,60,i?10:9,o)),LIG=(n,w,r,o)=>Array.from({length:n},(_,i)=>ses(2+7*i,GE,w==null?55:w,r||10,o));
+  escenario("Repeticiones · un día ligero no le baja la carga al pesado (HU-122)",F.vacio,()=>{
+    test("60 kg en Tirón y 55 en Empuje: Tirón sigue desde sus 60, y Empuje, cuando siempre va más ligero, desde sus 55",app=>{
+      for(const goal of ["masa","salud"]){const o={goal:goal};
+        expect([goal].concat(ve(app,GT,[PES(2),LIG(2)],o))).toEqual([goal,60,10]);expect(por(app,GT,RM)).toBe("La vez pasada 9: hoy 10 con el mismo peso");
+        expect(ve(app,GT,[PES(2),LIG(1)],o)).toEqual([60,10]);
+        /* y sin llegar al minimo (fue detras de otro ejercicio, o probo mas peso y no salio), igual en masa; en salud,
+           quedarse corto manda en las dos */
+        const salud=goal==="salud";expect([goal].concat(ve(app,GT,[PES(2),LIG(1,60,6)],o))).toEqual([goal,60,salud?8:10]);expect([goal].concat(ve(app,GT,[PES(2),LIG(1,62.5,6)],o))).toEqual(salud?[goal,62.5,8]:[goal,60,10]);
+        /* pero si ya se parte de lo de la otra, su ultima cuenta, tambien corta: no se escoge la buena de antes */
+        expect([goal].concat(ve(app,GT,[ses(9,GT,60,8),ses(6,GE,60,10),ses(3,GE,60,6)],o))).toEqual([goal,60,8]);
+        /* y subir en Empuje y luego ir ligero no olvida la subida */
+        expect([goal].concat(ve(app,GT,[ses(9,GT,60,8),ses(6,GE,62.5,8),ses(3,GE,55,10)],o))).toEqual([goal,62.5,9]);
+        /* aqui toca ligero: a las tres veces seguidas (dos en salud) lo de Empuje sale de Empuje */
+        const E=n=>ve(app,GE,[PES(4),LIG(n).map(x=>Object.assign({},x,{date:f(diasA(x.date)+5)}))],o);
+        expect([goal,E(1),E(2),E(3)]).toEqual([goal,[60,10],goal==="salud"?[55,11]:[60,10],[55,11]]);}
+      app.reiniciarMemoria();});
+    test("un solo día flojo no crea un día ligero, y en cuanto aquí se iguala a la otra vuelven a ir juntas",app=>{
+      /* una floja en Empuje: a la semana Empuje vuelve a pedir lo de Tiron */
+      expect(ve(app,GE,[ses(12,GE,60,9),ses(9,GT,60,10),ses(5,GE,50,8),ses(2,GT,60,11)])).toEqual([60,12]);
+      /* tres ligeras y hoy la de Tiron: se acabo el dia ligero, y lo que suba alli llega aqui */
+      const L=[ses(30,GT,60,10),ses(27,GE,55,10),ses(23,GT,60,10),ses(20,GE,55,10),ses(16,GT,60,10),ses(13,GE,55,10),ses(9,GT,60,10)];
+      expect(ve(app,GE,[L])).toEqual([55,11]);expect(ve(app,GE,[L,ses(6,GE,60,10),ses(2,GT,62.5,8)])).toEqual([62.5,9]);
+      /* lo que sube en la ligera por encima de la pesada, llega a la pesada */
+      expect(ve(app,GT,[L,ses(6,GE,62.5,9)])).toEqual([62.5,10]);
+      app.reiniciarMemoria();});
+    test("lo que se compartía se comparte: molestia, parón, descarga, «Bajar 10 %», dos fallos y sesiones sin rutina",app=>{
+      const L=[PES(2),LIG(2)];
+      /* dolio el dia ligero, u hoy: no se pide mas que ese dia (HU-112) */
+      for(const goal of ["masa","salud"])for(const d of [2,1,0])expect([goal,d].concat(ve(app,GT,L,{goal:goal,x:{rp_pain:{[RM]:[f(d)]}}}))).toEqual([goal,d,55,10]);
+      /* dolio entre la ultima de aqui y una buena de la otra: tampoco se escoge la buena, manda la ultima */
+      for(const goal of ["masa","salud"])expect([goal].concat(ve(app,GT,[ses(12,GT,60,8),ses(7,GE,60,9),ses(2,GE,50,10)],{goal:goal,x:{rp_pain:{[RM]:[f(9)]}}}))).toEqual([goal,50,11]);
+      /* mas de un paron sin Tiron: manda lo ultimo, y no es un paron */
+      expect(ve(app,GT,[ses(30,GT,60,10),LIG(3)])).toEqual([55,11]);
+      /* tambien si Tiron era la ligera: lleva mas de un paron sin ella y Empuje siguio */
+      expect(ve(app,GT,[[44,37,30].map(d=>ses(d,GE,60,10)),[42,35,28].map(d=>ses(d,GT,50,10)),ses(10,"",50,10),ses(2,GE,60,11)])).toEqual([60,12]);
+      /* «Bajar 10 %» elegido en el radar y ya gastado en Empuje: no se vuelve a los 60 */
+      expect(ve(app,GT,L,{x:{rp_reset:{[RM]:{accion:"bajar",w:55,date:f(3),t:Date.parse(f(3)+"T17:00:00Z")}}}})).toEqual([55,11]);
+      /* sin saber de que rutina fue, cuenta en todas, como siempre */
+      expect(ve(app,GT,[PES(2),LIG(1).map(x=>{const y=Object.assign({},x);delete y.k;return y;})])).toEqual([55,11]);
+      /* un fallo en cada una son dos fallos, y se baja en las dos */
+      for(const k of [GT,GE])expect(ve(app,k,[ses(6,GT,60,6),ses(3,GE,60,6)])).toEqual([57.5,9]);
+      /* la descarga y el paron parten de lo de aqui */
+      expect(ve(app,GT,L,{x:{rp_deload:{from:f(1),to:f(-5)}}})).toEqual(ve(app,GT,[PES(2)],{x:{rp_deload:{from:f(1),to:f(-5)}}}));
+      /* la ayuda: con mas ayuda en una, la otra no la sube */
+      pon(app,{[U]:junta([ses(9,GT,0,10,{n:3,a:20}),ses(5,GT,0,9,{n:3,a:20}),ses(2,OTRA,0,10,{n:3,a:30})])});const t=app.w.todayTarget(GT,U);expect([t.a,t.reps]).toEqual([20,10]);
+      app.reiniciarMemoria();});
+    test("la propuesta y «La última vez» dicen de dónde sale el número: de la otra rutina con su nombre, o de aquí",async app=>{
+      const dice=async(k,l,o)=>{pon(app,{[RM]:junta(...l)},o);app.w.openRoutine(k);app.w.startRoutine(RM);await app.espera(320);app.calma();
+        const r=[app.texto("#lw")+" × "+app.texto("#lr"),app.masTexto(".qwhy"),app.masTexto(".last.tap").replace(/Última nota.*/,"")];app.w.exitGuided&&app.w.exitGuided();return r;};
+      /* Tiron parte de lo suyo: las dos lineas hablan de sus 60 */
+      expect(await dice(GT,[PES(2,60,{n:1}),LIG(2,55,10,{n:1})])).toEqual(["60 × 10","La vez pasada 9: hoy 10 con el mismo peso","La última vez: 60 kg × 9"]);
+      /* a Empuje le toca lo de Tiron: se dice de donde sale, y «aqui» es lo de Empuje */
+      expect(await dice(GE,[ses(9,GE,60,8,{n:1}),ses(4,GT,60,10,{n:1})])).toEqual(["60 × 11","En Tirón, 60 kg × 10: hoy 11 con el mismo peso","La última vez aquí: 60 kg × 8"]);
+      /* cuando el porque no lleva la cifra, va detras */
+      expect((await dice(GE,[ses(9,GE,60,8),ses(4,GT,60,12)]))[1]).toMatch(/^Llenaste el rango entero: sube a .* y vuelve a 8\. Lo último fue en Tirón: 60 kg × 12\.$/);
+      /* y en su dia ligero, Empuje sale de lo suyo y dice cuanto va en Tiron */
+      expect(await dice(GE,[PES(4,60,{n:1}),[25,18,11].map(d=>ses(d,GE,55,10,{n:1}))])).toEqual(["55 × 11","La vez pasada 10: hoy 11 con el mismo peso. En Tirón vas con 60 kg × 9.","La última vez: 55 kg × 10"]);
+      /* con molestia no se anima a mas */
+      expect((await dice(GE,[PES(4,60,{n:1}),[25,18,11].map(d=>ses(d,GE,55,10,{n:1}))],{x:{rp_pain:{[RM]:[f(0)]}}}))[1]).not.toContain("En Tirón vas");
+      /* lo que lee el entrenador, igual; y en una asistida, su ayuda */
+      pon(app,{[RM]:[ses(9,GE,60,8),ses(4,GT,60,10)],[U]:[ses(2,GT,0,9,{n:3,a:20})]});expect(por(app,GE,RM)).toBe("En Tirón, 60 kg × 10: hoy 11 con el mismo peso");
+      expect(por(app,OTRA,U)).toBe("En Tirón, 20 kg de ayuda × 9: hoy 10 con la misma ayuda");
+      app.reiniciarMemoria();app.sembrar({});});
+    test("un día ligero no es récord, ni bajar, ni estancarse; y lo de verdad se sigue viendo",app=>{
+      /* Tiron sube despacio (57,5 → 60 kg, y una repeticion mas cada vez) y Empuje va siempre con 55 × 10 */
+      const T=[ses(26,GT,57.5,12),ses(19,GT,60,8),ses(12,GT,60,9),ses(5,GT,60,10)],E=[23,16,9,2].map(d=>ses(d,GE,55,10)),pone=(l,o)=>{pon(app,{[RM]:junta(...l)},o);app.w.mergeCustom();},pr=(k,w,r)=>{app.ev('curRoutine="'+k+'"');return app.w.isPR(RM,w,r,0);};
+      for(const goal of ["masa","salud"]){const o={goal:goal};
+        /* records: ni «más reps con 55 kg» el dia ligero; con mas peso, o con una marca de verdad, si */
+        pone([T,E],o);expect([goal,pr(GE,55,13),pr(GE,62.5,8),pr(GE,62.5,5),pr(GE,55,18),pr(GT,60,11)]).toEqual([goal,false,true,true,true,true]);
+        /* la sobrecarga, el radar y el indice dicen lo mismo que sin los dias ligeros */
+        const mira=()=>JSON.stringify([app.w.overloadIndex(9),app.w.stalled(),app.w.strengthIdx(),app.w.strengthSpark(),app.w.bajaEnVarios(app.w.puntosFuerza())]),con=mira();expect(app.w.overloadIndex(9).detalle.map(x=>[x.id,x.ok])).toEqual([[RM,true]]);
+        pone([T],o);expect(con).toBe(mira());}
+      /* la lista de Progreso y la curva: el cambio es el de Tiron, y la marca de hoy se explica */
+      const fila=()=>{app.w.show("progress");app.ev('progV="ejercicios"');app.w.renderProgress();return [...app.w.document.querySelectorAll("#ejFilas .ejd")].map(txt)[0];},curva=()=>{const c=app.w.document.createElement("div");c.innerHTML=app.w.exChart(RM);return txt(c.querySelector(".delta"))+(/El cambio no cuenta los días ligeros\./.test(txt(c))?" sin ligeros":"");};
+      pone([T,E]);expect(fila()).toMatch(/^55 kg × 10 ?día ligero · \+2,5 kg en 8 semanas/);expect(curva()).toBe("↑ +2,5 sin ligeros");
+      pone([T]);expect(fila()).toMatch(/^60 kg × 10 ?\+2,5 kg en 8 semanas/);expect(curva()).toBe("↑ +2,5");
+      /* con otra dosis: 4 × 12 con menos kilos tampoco es bajar */
+      pone([T,E.map(x=>ses(diasA(x.date),GE,50,12,{r:12}))],{reps:{[GE]:{[RM]:{reps:12}}}});expect(fila()).toMatch(/^50 kg × 12 ?igual en 8 semanas/);
+      /* y lo de verdad: Tiron parado se ve aunque el ligero suba, y bajar en las dos es bajar */
+      pone([[33,26,19,12,5].map((d,i)=>ses(d,GT,60,i?9:10)),[30,23,16,9,2].map((d,i)=>ses(d,GE,50,8+i))]);expect(app.w.stalled().map(x=>[x.id,x.sesiones])).toEqual([[RM,5]]);
+      pone([[26,19,12,5].map((d,i)=>ses(d,GT,[60,57.5,55,52.5][i],9)),[23,16,9,2].map((d,i)=>ses(d,GE,[55,52.5,50,47.5][i],9))]);expect(app.w.overloadIndex(9).detalle.map(x=>x.ok)).toEqual([false]);expect(fila()).toContain("−7,5 kg en 8 semanas");
+      /* «Bajar 10 %» del radar es de lo que se estanco, no del dia ligero que vino despues */
+      pone([[33,26,19,12,5].map((d,i)=>ses(d,GT,60,i?9:10)),[30,23,16,9,2].map(d=>ses(d,GE,50,10))]);app.w.eligeSalida(RM,"bajar");expect(app.leer("rp_reset")[RM].w).toBe(app.w.pesoBajado(RM,60,GT));
+      app.reiniciarMemoria();app.sembrar({});});
+    /* lo pesado que se dejo hace mas de un paron (14 dias en salud, 21 en masa), contados hasta hoy y no hasta lo ultimo de la
+       otra: tras no hacerlo se volvia con mas que lo ultimo hecho */
+    test("lo pesado de hace más de un parón ya no manda: sale de lo último hecho, también al volver y al «Bajar 10 %»",app=>{
+      const va=(goal,k,l,x)=>{pon(app,{[PB]:junta(...l)},{goal:goal,x:x});return pide(app,k,PB);};
+      expect(va("salud",GE,[ses(43,GE,12.5,10),ses(30,GT,8,10)])).toEqual([6,6]);expect(por(app,GE,PB)).toBe("Llevas 4 semanas sin hacerlo: vuelve con 6 kg y 6 reps, sin forzar");
+      expect(va("salud",GE,[ses(28,GE,12.5,10),ses(21,GT,7.5,10),ses(14,GT,7.5,10)])).toEqual([7.5,12]);
+      expect(va("masa",GE,[ses(40,GE,25,9),ses(32,GT,20,9),ses(20,GT,20,9)])).toEqual([20,10]);
+      /* el dia justo aun manda lo de aqui; al siguiente, ya no */
+      expect([21,22].map(d=>va("masa",GE,[ses(d,GE,25,9),ses(2,GT,20,9)]))).toEqual([[25,10],[20,10]]);
+      expect([14,15].map(d=>va("salud",GE,[ses(d,GE,25,9),ses(2,GT,20,9)]))).toEqual([[25,10],[20,10]]);
+      /* y el dia ligero no anima con lo de la otra si ya es viejo */
+      const dice=(goal,n)=>{pon(app,{[RM]:junta(ses(n,GT,60,10),[n-3,n-7,2].map(d=>ses(d,GE,50,10)))},{goal:goal});app.ev('curRoutine="'+GE+'"');return /En Tirón vas con/.test(app.w.datosSerie({id:RM,setNo:1,load:true}).otra);};
+      expect([dice("masa",21),dice("masa",22),dice("salud",14),dice("salud",15)]).toEqual([true,false,true,false]);
+      /* «Bajar 10 %» de los 60 estancados en Tiron son 52,5: Tiron baja a eso, y al que va con 50 (Empuje, o Tiron si dejo lo suyo) no lo sube */
+      const T=[33,26,19,12,5],E=[30,23,16,9,2],baja=(t,e)=>{pon(app,{[RM]:junta(t.map((d,i)=>ses(d,GT,60,i?9:10)),e.map(d=>ses(d,GE,50,10)))});app.w.eligeSalida(RM,"bajar");return [app.leer("rp_reset")[RM].w,pide(app,GT,RM),pide(app,GE,RM)];};
+      expect(baja(T,E)).toEqual([52.5,[52.5,9],[50,11]]);expect(baja(T.map(d=>d+18),[20,13,6,2])).toEqual([52.5,[50,11],[50,11]]);
+      /* en una asistida, con la ayuda: 30 kg en el dia ligero no bajan a 25 */
+      const ay=(n,k,a)=>ses(n,k,0,10,{n:3,a:a});pon(app,{[U]:junta([26,19,12,5].map(d=>ay(d,GT,20)),[23,16,9,2].map(d=>ay(d,OTRA,30)))},{x:{rp_reset:{[U]:{accion:"bajar",a:25,date:f(1),t:Date.parse(f(1)+"T17:00:00Z")}}}});
+      expect([GT,OTRA].map(k=>app.w.todayTarget(k,U)).map(t=>[t.a,t.reps])).toEqual([[25,9],[30,11]]);
+      app.reiniciarMemoria();app.sembrar({});});
+    test("en salud, quedarse corto en la otra manda en las dos, también con menos kilos",app=>{
+      const va=(goal,k,l)=>{pon(app,{[PB]:junta(...l)},{goal:goal});return pide(app,k,PB);},C=(...l)=>["salud","masa"].map(g=>va(g,GE,l));
+      expect(C(ses(9,GE,12.5,10),ses(6,GT,10,10),ses(4,GE,12.5,10),ses(2,GT,10,5))[0]).toEqual([10,6]);
+      /* dos cortas seguidas alli son dos fallos; en masa, un dia ligero corto sigue sin contar */
+      const [s,m]=C(ses(9,GE,12.5,10),ses(5,GT,8,5),ses(2,GT,8,5));expect(s).toEqual([7,7]);expect(m[0]).toBeGreaterThan(12);
+      /* si alli ya salio despues, lo ultimo es eso; y si aqui se volvio a hacer lo de siempre, se acabo */
+      expect(va("salud",GE,[ses(9,GE,12.5,10),ses(5,GT,8,5),ses(2,GT,8,10)])).toEqual([8,10]);
+      expect(va("salud",GE,[ses(9,GE,12.5,10),ses(6,GT,8,5),ses(4,GE,12.5,9),ses(2,GT,8,10)])).toEqual([12.5,10]);
+      /* y en el dia ligero: una corta alli con lo de aqui o menos, manda; con mas kilos, no sube lo de aqui */
+      const L=[ses(20,GT,12.5,10),ses(18,GE,10,10),ses(13,GT,12.5,10),ses(11,GE,10,10),ses(6,GT,12.5,10),ses(4,GE,10,9)];
+      expect([[8,5],[10,5],[12.5,5],[12.5,10]].map(([w,r])=>va("salud",GE,L.concat(ses(2,GT,w,r))))).toEqual([[8,6],[10,6],[10,10],[10,10]]);
+      app.reiniciarMemoria();app.sembrar({});});
+    /* al azar: con una rutina, o con molestia, sale lo de siempre (todo compartido); y con la regla nunca se pide mas que lo mayor hecho */
+    test("con el ejercicio en una sola rutina no cambia nada, y con molestia nunca se pide más que lo último",app=>{
+      let a=122;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},n=(x,y)=>x+Math.floor(rnd()*(y-x+1)),mal=[];let dif=0;
+      for(let i=0;i<700;i++){const una=i%2,l=[];for(let d=n(1,rnd()<.1?30:4),j=n(1,9);j--;d+=n(1,rnd()<.1?25:5))l.unshift(ses(d,una||rnd()<.5?GT:GE,[50,55,60][n(0,2)],n(5,13),{n:n(1,3)}));
+        const x=!una||rnd()<.3?{rp_pain:{[RM]:[rnd()<.4?f(0):l[l.length-1].date]}}:{},sin=l.map(r=>{const y=Object.assign({},r);delete y.k;return y;}),o={goal:rnd()<.5?"masa":"salud",x:x};
+        const con=ve(app,GT,[l],o),igual=ve(app,GT,[sin],o),u=l[l.length-1].sets[0];
+        if(una?String(con)!==String(igual):con[0]>u.w)mal.push([l.map(r=>[r.k,r.date,r.sets[0].w,r.sets[0].reps].join(" ")),con,igual,u]);if(String(con)!==String(igual))dif++;}
+      expect(mal.slice(0,2)).toEqual([]);expect(dif).toBe(0);app.reiniciarMemoria();app.sembrar({});});
   });
 
   escenario("Repeticiones · récords, radar y progresión (HU-112)",F.vacio,()=>{

@@ -171,7 +171,8 @@
     await mira("Entrenador, con una propuesta",hoja);
     app.ev("entToque=-Infinity");await app.w.entSi(card.id);expect(app.ev("entS.vista.slice(-1)[0].e")).toBe("hecho");await mira("Entrenador, aplicada",hoja);
     app.ev("entS.vista.push({q:'err',t:IA_MSG.retencion,tipo:'retencion'});entPinta(true)");await mira("Entrenador, con un aviso",hoja);
-    app.w.entPanel(true);await mira("Entrenador, cambios",hoja);app.w.entPanel(false);
+    localStorage.setItem("ia_notas",JSON.stringify([{t:"Solo puede entrenar martes y jueves antes de las 6:30 de la mañana, porque después lleva a los niños al colegio",date:libre},{t:"Prefiere "+"supercalifragilisticoespialidoso".repeat(2),date:""}]));
+    app.w.entPanel(true);await mira("Entrenador, cambios",hoja);app.w.entNotaAbre(0);await mira("Entrenador, corrigiendo una nota",hoja);app.w.entPanel(false);
     localStorage.removeItem("ia_clave");app.w.entPinta();await mira("Entrenador, sin clave",hoja);
     app.$("#entov").classList.remove("show");caja.style.cssText=log.style.overflow="";app.w.__card=undefined;app.w.entBorra(true);localStorage.clear();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
 

@@ -1007,6 +1007,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gver:not([onclick]) .gvf{bottom:var(--s3)}
   @container (max-height:190px){.gvf{inset:var(--s2) var(--s4)} .gvl b{display:none}}
   .gvf svg{height:100%;width:auto;max-width:100%}
+  /* HU-124: el dibujo de otro del mismo gesto, con su rotulo en el renglon de «Cómo se hace». Lo que
+     el rotulo crezca lo cede el dibujo: ni lo tapa ni pisa el boton, tambien con la letra grande */
+  .gver.par{min-height:max(60px,calc(228px - 8rem),calc(12rem - 180px))}
+  .gvp{position:absolute;inset:0 calc(-1*var(--s4) + 10px) -23px;display:flex;flex-direction:column;align-items:center}
+  .gvp svg{flex:1 1 0;min-height:0;height:auto}
+  .gpar{align-self:stretch;flex:none;margin-top:var(--s1);padding-right:9.5em;font-size:var(--t-xs);line-height:1.3;text-align:left;overflow-wrap:anywhere}
+  .gver:not([onclick]) .gvp{bottom:0} .gver:not([onclick]) .gpar{padding-right:0;text-align:center}
+  @container (max-height:190px){.gvp{bottom:0} .gpar{padding-right:36px}}
+  @container (max-width:14em){.gver.par .gvl b{display:none} .gpar{padding-right:36px}}
+  .gparl{margin:0 0 6px;font-size:var(--t-sm);color:var(--tx2)} .gparl.espera{visibility:hidden}
   .gvl{position:absolute;right:0;bottom:0;display:inline-flex;align-items:flex-end;justify-content:flex-end;gap:4px;min-width:44px;min-height:44px;
     padding:0 10px 7px;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-xs);cursor:pointer}
   .gvl b{font-weight:var(--w-semi)}
@@ -1458,8 +1468,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     box-shadow:var(--sh-card);overflow:hidden}
   .dayblock .hitem{margin:0;border:none;border-radius:0;box-shadow:none;background:none}
   /* la actividad no se despliega: sin mano ni mayuscula en «min» */
-  .actblock .hitem,.tocablock .hitem{cursor:default}
-  .actblock .hitem .dt,.tocablock .hitem .dt{text-transform:none}
+  .actblock .hitem,.tocablock .hitem,.cursoblock .hitem{cursor:default}
+  .actblock .hitem .dt,.tocablock .hitem .dt,.cursoblock .hitem .dt{text-transform:none}
   .daydet{display:none;margin:0;border-radius:0;background:var(--sunk);
     box-shadow:none;padding:2px 14px 8px;border:none;border-top:1px solid var(--line)}
   .daydet.open{display:block}
@@ -1838,6 +1848,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exsitio p{margin:0;font-size:var(--t-sm);line-height:1.4;color:var(--tx2)}
   .exsitio .exacts,.edops{justify-content:flex-start}
   .exsitio .exact{padding:0 14px 0 0;text-align:left}
+  .exfig{display:flex;align-items:center;gap:var(--s3)} .exfig .diag{flex:0 0 76px;width:76px;height:76px;padding:6px} .exfig>div+div{flex:1;min-width:0} #masBody .exfig{padding-inline:0}
   .ordena{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s3);margin:0 var(--s1) var(--s2);padding-block:var(--s1)} .ordena span{flex:1 1 12em;min-width:0} .ordena .exact{padding:0}
   /* el editor: el asa, la fila que se abre y sus botones */
   .ednom{margin:0 0 var(--s2)}
@@ -1952,11 +1963,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxf .iafila2 input:not([type=checkbox]){width:7em;flex:0 0 auto;text-align:center}
   .ianoent{margin:4px 0 0;padding-left:1.2em;font-size:var(--t-sm);color:var(--mut)}
   .sefrow{display:grid;grid-template-columns:22px 1fr 1fr 44px;gap:var(--s2);align-items:end}
-  #sefix[data-w="0"] .sefrow{grid-template-columns:22px 1fr 44px}
+  .cxf[data-w="0"]>.sefrow{grid-template-columns:22px 1fr 44px}
   .sefrow b{padding-bottom:13px;color:var(--mut)}
   /* «142.5» entero a 320 px con la letra al 130 % */
   .cxf .sefrow input{padding-left:6px;padding-right:4px}
   .sefrow .minibtn{height:46px;display:flex;align-items:center;justify-content:center;padding:0}
+  /* HU-121: las series de un dia apuntado a mano, un ejercicio por tarjeta y las cifras dentro */
+  .cxf .mano{border-radius:var(--r-sm);background:var(--sunk);border:1px solid var(--line);padding:0 12px;overflow-wrap:anywhere}
+  .cxf label.mano{min-height:48px;box-sizing:border-box;padding:6px 12px;gap:12px;font-weight:var(--w-semi)}
+  .mano>summary{list-style:none;display:flex;align-items:center;gap:var(--s3);min-height:48px;padding:8px 0;box-sizing:border-box;cursor:pointer;color:var(--tx);font-size:var(--t-base)}
+  .mano>summary::-webkit-details-marker{display:none}
+  .mano>summary>span{flex:1;min-width:0} .mano>summary b{font-weight:var(--w-semi)} .mano .optsub{display:block;font-variant-numeric:tabular-nums}
+  .mano>summary:after{content:"";flex:0 0 auto;margin:0 4px 0 0;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-2px,-2px)}
+  .mano[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}
+  .mano[data-on="0"]>:is(summary,span){color:var(--mut)}
+  .mano>.cxf{padding:4px 0 12px} .mano .bwrow{margin:0} .mano .bwrow .minibtn{min-height:44px}
   /* entrenador (HU-89): su boton, en la barra y arriba en rutina y guiado, y su
      hoja: casi toda la pantalla, con la conversacion que se desplaza y el pie
      quieto. Lo demas esta en entrenador.js, que se baja al usarlo */
@@ -1991,7 +2012,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #entCuida .minibtn{margin:0;min-height:44px;display:inline-flex;align-items:center;gap:4px}
   .entpiensa::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:var(--s2)}
   .entno{margin:auto 0;display:flex;flex-direction:column;gap:var(--s3)}
-  .entno .fh,.entcard .fh,.entpanel .fh{margin:0}
+  .entno .fh,.entcard .fh,.entpanel .fh{margin:0} .entno .minibtn{margin:0;min-height:44px;align-self:flex-start}
   .entidea{text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:var(--r-md);color:var(--primary-ink);font:inherit;font-weight:var(--w-med);
     font-size:var(--t-base);min-height:48px;padding:var(--s2) 14px;cursor:pointer}
   .entcard{border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card2);padding:14px;display:flex;flex-direction:column;gap:var(--s3);font-size:var(--t-base);line-height:1.4}
@@ -2011,7 +2032,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .crej li>span{flex:1;min-width:0;color:var(--tx2)} .crej b{flex:0 0 auto;max-width:55%;text-align:right} .crej .a{font-weight:var(--w-body);color:var(--mut)} .crej .ic{color:var(--mut)}
   #entLog .crej+ul:empty,#arCard .crej+ul:empty{display:none} #entLog .crej+ul,#arCard .crej+ul{margin-top:var(--s3)}
   .crfig{float:right;width:88px;height:88px;margin:6px 0 var(--s2) var(--s3)}
-  .crfig+ul{overflow:hidden} .crfig~.fh,.crfig~details{clear:both}
+  .crfig+ul{overflow:hidden} .crfig~.fh,.crfig~details,.crdib{clear:both}
+  .crdib{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);margin-top:6px;font-size:var(--t-sm);line-height:1.35} .crdib span{flex:1 1 9em;min-width:0}
+  .crdib div{display:flex;flex-wrap:wrap;gap:var(--s2)} .crdib .minibtn{margin:0;min-height:44px}
   .entcam details,.entcu details{margin-top:6px} .crpasos{margin:0;padding-left:1.4em} .crpasos li{display:list-item} .crpasos li+li{margin-top:4px}
   .entcard .acc{display:flex;flex-wrap:wrap;gap:var(--s2)}
   .entcard .acc .btn{flex:2 1 9em;width:auto;margin:0;height:auto;min-height:50px;padding:var(--s2) var(--s3)} .entcard .acc .btn.sec{flex:1 1 7em}
@@ -2030,6 +2053,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #entPie .entgo[aria-disabled=true]{background:var(--sunk);color:var(--mut);border-color:var(--line)}
   .entpanel{display:flex;flex-direction:column;align-items:stretch;gap:var(--s3)}
   .entpanel h3{margin:var(--s2) 0 0} .entpanel>.minibtn{align-self:flex-start;margin:0;min-height:44px}
+  .entsabe{display:flex;flex-direction:column;gap:var(--s3)} .entsabe>.minibtn{align-self:flex-start;margin:0;min-height:44px} .enthist li>.entbts{display:flex;flex:0 0 auto;gap:var(--s2)}
+  .enthist li>.entnota,.entnota{flex:1 1 100%;min-width:0} .entnota .notatxt{margin:6px 0} .entnota .ofbtns{margin-top:var(--s3)} .entnota .minibtn{min-height:44px}
   .enthist{list-style:none;margin:0;padding:0}
   .enthist li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) 0;border-bottom:1px solid var(--line);font-size:var(--t-base);line-height:1.4}
   .enthist li>div{flex:1 1 12em;min-width:0} .enthist .minibtn{margin:0;min-height:44px}

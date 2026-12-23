@@ -229,6 +229,46 @@
       expect(app.leer("rp_logs")[PB]).toEqual([rec(3,[{w:40,reps:10,rir:2},{w:40,reps:9}],{note:"asiento en 4"})]);
       expect(app.texto("#toast")).toContain("Series corregidas");
       app.reiniciarMemoria();});
+    /* 600 por 60: al corregirlo, el dia seguia con 6.000 kg y su «récord» */
+    test("corregir o borrar series a mano rehace el resumen y los récords de ese día, y se deshace (v59)",async app=>{
+      const EL="elevaciones_laterales",t=F.momento(3,18,30).getTime(),D=conEntrada([]),fila=()=>app.leer("rp_history")[0],
+        L={[PB]:[{date:F.fecha(9),k:K,t:F.momento(9,18,30).getTime(),sets:[{w:60,reps:10,t:1}]},{date:DIA,k:K,t:t,sets:[{w:600,reps:10,t:t},{w:60,reps:9,t:t+1}]}],
+           [EL]:[{date:DIA,k:K,t:t,sets:[{w:8,reps:12,t:t+2}]}]};
+      Object.assign(D.rp_history[0],{ids:[PB,EL],exDone:2,exTotal:14,sets:3,vol:6636,dur:50,exBase:12,exBaseDone:2,serBase:36,serBaseDone:3,pr:[{id:PB,tipo:"peso",w:600,reps:10}]});D.rp_logs=L;
+      app.reiniciarMemoria();app.sembrar(D);enCalendario(app,DIA,PB).querySelector(".ddfix").click();
+      const antes=app.foto(),v=app.$("#sefix .sefrow input");v.value="60";boton(app,"#planBody","Guardar corrección").click();await cierra(app);
+      expect([fila().sets,fila().vol,fila().exDone,fila().serBase,fila().serBaseDone]).toEqual([3,1236,2,36,3]);expect(fila().pr).toBe(undefined);
+      await app.hasta(()=>/1\.?236 kg/.test(app.texto("#histBody")),2000,"el día repintado");expect(app.texto("#histBody")).not.toContain("600");
+      expect(app.texto("#toast")).toContain("Series corregidas");boton(app,"#toast","Deshacer").click();
+      expect([app.leer("rp_logs"),app.leer("rp_history")]).toEqual([JSON.parse(antes.rp_logs),JSON.parse(antes.rp_history)]);
+      /* borrar un ejercicio entero lo saca de la cuenta */
+      dice(app,true,()=>app.w.eval("openSetEdit('"+PB+"',1);saveSetEdit('"+PB+"',1,true)"));await cierra(app);
+      expect([fila().ids,fila().sets,fila().vol,fila().exDone,fila().exTotal]).toEqual([[EL],1,96,1,14]);
+      /* un registro sin sello (de antes) no se sabe de que entreno es: el dia se queda como estaba */
+      const h0=app.leer("rp_history");app.ev("logsWrite(l=>{delete l."+EL+"[0].t;})");
+      app.w.openSetEdit(EL,0);app.$("#sefix .sefrow input").value="6";app.w.saveSetEdit(EL,0);await cierra(app);
+      expect(app.leer("rp_history")).toEqual(h0);expect(app.leer("rp_logs")[EL][0].sets[0].w).toBe(6);
+      app.reiniciarMemoria();});
+    /* se volvia a contar con la rutina de hoy, sin el recorte de aquel dia: 10 por 9 repeticiones dejaba «A medias» un
+       entreno de 30 minutos que ya contaba, y la racha en cero */
+    test("corregir una errata no cambia cuántos ejercicios tocaban aquel día: si la semana contaba, sigue contando (v59)",async app=>{
+      const L=app.w.effList(K).filter(i=>app.ev("EX")[i].load===true&&app.w.cuentaBase(K,[i],DIA).exBaseDone).slice(0,3),t=F.momento(3,18,30).getTime(),
+        D=conEntrada([]),fila=()=>app.leer("rp_history")[0],cuenta=()=>!!app.w.histRows()[0].cuenta,B=x=>[x.exBase,x.exBaseDone];expect(L).toHaveLength(3);
+      const siembra=x=>{app.reiniciarMemoria();const d=JSON.parse(JSON.stringify(D));Object.assign(d.rp_history[0],{ids:L,exDone:3,exTotal:9,sets:9,vol:2700,dur:30},x);
+          d.rp_logs={};L.forEach((id,i)=>{d.rp_logs[id]=[{date:DIA,k:K,t:t,sets:[1,2,3].map(j=>({w:30,reps:10,t:t+i*9+j}))}];});app.sembrar(d);},
+        cambia=async(id,n)=>{app.w.openSetEdit(id,0);app.$$("#sefix .sefrow input")[1].value=n;app.w.saveSetEdit(id,0);await cierra(app);};
+      /* v58, recortada a 30 min: 3 de 4 */
+      siembra({exBase:4,exBaseDone:3,recorte:30});expect(cuenta()).toBe(true);await cambia(L[0],"9");
+      expect([B(fila()),fila().vol,cuenta()]).toEqual([[4,3],2670,true]);
+      /* borrar uno entero resta ese, y solo ese */
+      dice(app,true,()=>app.w.eval("openSetEdit('"+L[1]+"',0);saveSetEdit('"+L[1]+"',0,true)"));await cierra(app);expect([B(fila()),fila().sets,cuenta()]).toEqual([[4,2],6,false]);
+      /* la rutina era de otro tamaño, y uno de los hechos ya no esta en ella */
+      siembra({exBase:5,exBaseDone:3});app.w.localStorage.setItem("rp_excluidos",JSON.stringify({[L[2]]:{date:F.fecha(1),motivo:"gusto"}}));app.w.mergeCustom();await cambia(L[2],"8");
+      expect([B(fila()),cuenta()]).toEqual([[5,3],true]);
+      /* con las series que tocaban (HU-121): cambian solo las de ese ejercicio */
+      siembra({exBase:12,exBaseDone:3,serBase:15,serBaseDone:9});expect(cuenta()).toBe(true);await cambia(L[0],"9");expect([B(fila()),fila().serBase,fila().serBaseDone,cuenta()]).toEqual([[12,3],15,9,true]);
+      app.w.openSetEdit(L[0],0);app.$("#sefix .sefrow .danger").click();app.w.saveSetEdit(L[0],0);await cierra(app);expect([B(fila()),fila().serBase,fila().serBaseDone,cuenta()]).toEqual([[12,3],15,8,false]);
+      app.reiniciarMemoria();});
     test("la hoja avisa de que sin series se va el registro entero, y la nota con él",async app=>{
       abreHoja(app,[rec(3,[{w:40,reps:10}],{note:"asiento en 4"})]);
       expect(app.texto("#planBody .hint")).toMatch(/todas las series.*registro entero.*nota/);

@@ -103,7 +103,7 @@
       expect(!!app.$("#guided .previo")).toBe(true);expect(app.mas(".previo")).toBe(null);
       expect(dicePrevio(app)).toBe("Serie 2 la última vez: 52,5 kg × 11 · usar");
       /* la linea dice las de esa misma sesion, con la serie en curso en negrita */
-      expect(app.masTexto(".last.tap")).toBe("La última vez: 50 kg × 12, 52,5 kg × 11, 55 kg × 9");
+      expect(app.masTexto(".last.tap")).toBe("La última vez aquí: 50 kg × 12, 52,5 kg × 11, 55 kg × 9");
       expect(negritas(app)).toEqual(["52,5 kg × 11"]);
       abre(app,dos,"gym_tiron",RM);
       expect(dicePrevio(app)).toBe("Serie 1 la última vez: 70 kg × 10 · usar");
@@ -125,7 +125,7 @@
       /* en Empuje, lo ultimo fue en Tiron: el peso sale de ahi y «La última vez» es la de Empuje */
       abre(app,dos,"gym_empuje",RM);
       expect(app.texto("#lw")).toBe("70");
-      expect(app.masTexto(".qwhy")).toContain("Lo último fue en Tirón: 70 kg × 10.");
+      expect(app.masTexto(".qwhy")).toBe("En Tirón, 70 kg × 10: hoy 11 con el mismo peso");
       await registra(app);expect(app.texto("#guided")+app.masTexto()).not.toContain("Lo último fue");
       abre(app,dos,"gym_tiron",RM);expect(app.texto("#guided .gayuda")+app.masTexto()).not.toContain("Lo último fue");
       abre(app,con(1),"gym_empuje",RM);expect(app.texto("#guided .gayuda")+app.masTexto()).not.toContain("Lo último fue");
@@ -162,7 +162,7 @@
       await registra(app);expect(!!previo(app)).toBe(true);
       await registra(app);expect(paso(app)).toEqual([RM,3]);
       expect(previo(app)).toBe(null);
-      expect(app.masTexto(".last.tap")).toContain("La última vez: 50 kg × 12");
+      expect(app.masTexto(".last.tap")).toContain("La última vez aquí: 50 kg × 12");
       expect(negritas(app)).toHaveLength(0);
       app.reiniciarMemoria();});
     test("la propuesta por defecto sigue siendo la de siempre: la pastilla no la cambia",app=>{

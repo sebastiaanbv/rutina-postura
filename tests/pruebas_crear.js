@@ -130,6 +130,36 @@
       expect(await prueba(app,rutina("Torso",CUERPO()))).toContain("recomienda consultar");});
   });
 
+  escenario("Crear · la dosis no cambia según la puerta (HU-123)",F.dueno,()=>{
+    /* nombre: musculo, aparato, funcion, medida, si lleva kilos. Ninguno esta en la app ni en la biblioteca */
+    const L={"Remo Kroc":["espalda","mancuerna","traccion_h","reps",true],"Press inclinado hammer":["pecho","maquina","empuje_h","reps",true],"Sentadilla péndulo":["cuadriceps","maquina","rodilla","reps",true],"Curl en máquina":["biceps","maquina","aisla_biceps","reps",true],
+        "Press de hombro con banda":["delt_anterior","banda","empuje_v","reps",false],"Zancada con banda":["cuadriceps","banda","zancada","reps",false],"Plancha con rodillas apoyadas":["core",null,"core","tiempo",false]},
+      SITIOS={gimnasio:"gym_tiron",casa:"salud_fuerza_a"},
+      /* a mano: lo que trae puesto el formulario con solo el nombre */
+      mano=async(app,k,n)=>{app.w.openCustomForm(k);await app.w.bibCarga();await null;const e=app.$("#cx_name");e.value=n;e.dispatchEvent(new app.w.Event("input",{bubbles:true}));if(n==="Remo Kroc"){const q=app.$("#cx_eq");q.value="mancuerna";q.dispatchEvent(new app.w.Event("change",{bubbles:true}));}
+        const v=i=>+app.$("#"+i).value;return [v("cx_sets"),v("cx_amt"),v("cx_rest")];},
+      /* el entrenador, sin decir series, repeticiones ni descanso: lo que quedaria guardado */
+      suya=async(app,k,n)=>{const [m,q,p,u,kg]=L[n];await di(app,"agrega "+n,propon(uno(n,{musculo:m,aparato:q,funcion:p,medida:u,lleva_peso:kg,pasos:["Colócate firme.","Hazlo despacio."],rutina:k})));conTarjeta(app);
+        const t=/Se hace ?(\d+) × (\d+)(?: ?(s|seg)\b)?[^,]*, descansa (?:(\d+)(?::(\d+))? min|(\d+) s)/.exec(tarjeta(app));if(!t)throw new Error(n+": "+tarjeta(app));toca(app,"Ahora no");return [+t[1],+t[2],t[4]?t[4]*60+(+t[5]||0):+t[6]];},
+      todas=async(app,goal,f)=>{const r={};for(const s in SITIOS)for(const n in L)r[goal+" · "+s+" · "+n]=(await f(app,SITIOS[s],n)).join(" · ");return r;};
+    for(const goal of ["masa","salud"])test("con objetivo de "+(goal==="masa"?"ganar músculo":"salud")+", lo que crea el entrenador sin fijar la dosis sale con la misma que a mano, en gimnasio y en casa",async app=>{
+      await listo(app,F.dueno,d=>{d.rp_prefs=Object.assign({},d.rp_prefs,{goal:goal});d.rp_pain={};});const e=await todas(app,goal,suya);
+      app.w.history.back();await app.hasta(()=>!app.$("#entov").classList.contains("show"),3000,"cerrar");suelta(app);
+      const m=await todas(app,goal,mano);expect(e).toEqual(m);
+      /* series · repeticiones · descanso */
+      const D=goal==="masa"?{gimnasio:["3 · 10 · 120","3 · 12 · 60"],casa:["3 · 12 · 90","3 · 12 · 60"]}:{gimnasio:["2 · 12 · 75","2 · 12 · 60"],casa:["2 · 12 · 45","2 · 12 · 45"]};
+      for(const s in D)expect([s,m[goal+" · "+s+" · Remo Kroc"],m[goal+" · "+s+" · Curl en máquina"]]).toEqual([s,...D[s]]);app.reiniciarMemoria();});
+
+    test("lo que se dice manda, y lo que ya estaba creado no cambia de dosis",async app=>{
+      await listo(app,F.dueno,d=>{d.rp_pain={};});const antes=JSON.stringify(app.leer("rp_custom")),[m,q,p,u,kg]=L["Remo Kroc"];
+      await di(app,"agrega remo kroc, 4 de 8",propon(uno("Remo Kroc",{musculo:m,aparato:q,funcion:p,medida:u,lleva_peso:kg,pasos:["Colócate firme.","Hazlo despacio."],rutina:"gym_tiron",series:4,reps:8})));
+      expect(tarjeta(app)).toContain("4 × 8, descansa 2 min");await aplica(app);const id=propios(app)[0],c=app.leer("rp_custom");expect([c[id].sets,c[id].reps,c[id].rest]).toEqual([4,8,120]);
+      const o=JSON.parse(antes);for(const i in o)expect(c[i]).toEqual(o[i]);
+      /* dentro de una rutina nueva de casa, la de casa */
+      await di(app,"una de casa",propon(rutina("Patio",todos("marcha_sitio","sentadilla_silla","flexiones_pared","Remo Meadows del patio"),{grupo:"Casa",minutos:null,nuevos:[Object.assign({},DEF,{nombre:"Remo Meadows del patio",musculo:m,aparato:q,funcion:p,medida:u,lleva_peso:kg,pasos:["Colócate firme.","Hazlo despacio."]})]})));
+      expect(tarjeta(app)).toMatch(/Remo Meadows del patio ?3 × 12/);});
+  });
+
   escenario("Crear · una rutina (HU-90)",F.dueno,()=>{
     test("la alternativa que pone la app no carga lo anotado con molestia, aunque sea una vez (HU-117)",async app=>{
       const alt=async()=>{await di(app,"rutina",propon(rutina("Con remo",CUERPO(),{minutos:null,a_proposito:true})));await aplica(app);const k=nueva(app)[0];return app.ev("misAlt('"+k+"',puestosFijos('"+k+"').find(x=>x.id==='remo_maquina').o)");};
@@ -248,7 +278,9 @@
     test("se propone hoy y se aplica tras recargar, sin la biblioteca en memoria",async app=>{
       await listo(app);await di(app,"rutina",propon(rutina("Completa",CUERPO().concat(ej("pull-up"),ej("Remo de foca",{alternativas:["remo_polea"]})),{minutos:null,a_proposito:true,nuevos:[Object.assign({},RARO,{nombre:"Remo de foca",aparato:"maquina"})]})));
       expect(tarjeta(app)).toContain("Remo de foca");await app.recargar();falsa(app);await abre(app);expect(app.ev("!!window.BIB")).toBe(false);await aplica(app);
-      expect(app.leer("rp_custom")&&propios(app).map(i=>[app.leer("rp_custom")[i].name,app.leer("rp_custom")[i].fig||"",app.leer("rp_custom")[i].steps.length])).toEqual([["Dominadas","pull-up",3],["Remo de foca","",2]]);expect(app.ev("!!window.BIB")).toBe(false);});
+      expect(app.leer("rp_custom")&&propios(app).map(i=>[app.leer("rp_custom")[i].name,app.leer("rp_custom")[i].fig||"",app.leer("rp_custom")[i].steps.length])).toEqual([["Dominadas","pull-up",3],["Remo de foca","",2]]);expect(app.ev("!!window.BIB")).toBe(false);
+      /* con las series que decia la tarjeta (HU-123) */
+      const c=Object.values(app.leer("rp_custom")).find(x=>x.name==="Remo de foca");expect([c.sets,c.reps,c.rest]).toEqual([3,10,120]);});
 
     test("lo que sabe después: la clave de lo que creó va en el siguiente mensaje",async app=>{
       const f=await listo(app);await di(app,"rutina",propon(rutina("Completa",CUERPO())));await aplica(app);const [k]=nueva(app);
