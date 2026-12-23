@@ -1288,7 +1288,7 @@ function entGuardaCharla(){const S=entS;S.vista=S.vista.slice(-ENT_GUARDA);
 const entDicho=x=>x.q==="yo"?"Ella: "+x.t:x.q==="ent"?"Tú: "+x.t:x.q==="prop"?"Tú: "+(x.m||"(propuesta)")+" ["+entCardTxt(x)+"]":"";
 const entRecap=S=>S.vista.slice(-16).map(entDicho).filter(Boolean).join("\n").slice(-8000);
 const entCardTxt=x=>{const t=x.v.map(v=>v.t+(v.l.length||v.ej?": "+(v.ej||[]).concat(v.l).map(l=>l.filter(Boolean).join(" → ")).join("; "):"")).join(" · ").slice(0,1200);
-  return {pend:"Propuesta sin decidir. Si lo que pide ahora la cambia, vuelve a proponer la lista entera",hecho:"La aplicó"+crClaves(x),no:"No la quiso",atras:"La aplicó y después la deshizo"}[x.e]+(x.fuera?" (quitó de la lista: "+x.fuera.join(", ")+")":"")+". "+[t].concat(x.cu||[],entSemT(x)).join(" ");};
+  return {pend:"Propuesta sin decidir. Si lo que pide ahora la cambia, vuelve a proponer la lista entera",hecho:"La aplicó"+crClaves(x),no:"No la quiso",atras:"La aplicó y después la deshizo"}[x.e]+(x.fuera?" (quitó de la lista: "+x.fuera.join(", ")+")":"")+". "+[t].concat(x.r||[],x.cu||[],entSemT(x)).join(" ");};
 function entCompacta(S){S.recap=entRecap(S);S.msgs=[];S.pend=[];S.nov=[];S.ficha=false;}
 const entHuellaSis=()=>entHuella([entSistema(),entHerramientas()]);
 function entPrepara(S){const h=entHuellaSis(),otro=S.dia!==today();
@@ -1395,9 +1395,10 @@ function entCancela(){const S=entS;if(!S||S.fase!=="pensando")return;S.n++;try{S
 /* ---- la tarjeta ---- */
 let entToque=-Infinity;
 const entDoble=()=>{const t=performance.now(),d=t-entToque<DOBLE_MS;if(!d)entToque=t;return d;};
-const entCard=id=>entS&&entS.vista.find(x=>x.q==="prop"&&x.id===id);
+/* la de «Que la app la arme» no esta en la conversacion */
+const entCard=id=>arX&&arX.id===id?arX:entS&&entS.vista.find(x=>x.q==="prop"&&x.id===id);
 /* si el modelo ya recibio el resultado de esa tarjeta, lo nuevo va en el siguiente mensaje */
-function entNovedad(x,t){if(!entS.pend.some(p=>p.card===x.id)&&entS.msgs.length)entS.nov=(entS.nov||[]).concat("[Después, la persona "+t+": "+x.v.map(v=>v.t).join("; ")+"]");entGuardaCharla();}
+function entNovedad(x,t){if(x.ar&&!entS.msgs.length)return;if(!entS.pend.some(p=>p.card===x.id)&&entS.msgs.length)entS.nov=(entS.nov||[]).concat("[Después, la persona "+t+": "+x.v.map(v=>v.t).join("; ")+"]");entGuardaCharla();}
 function entQuita(id,i){const x=entCard(id);if(!x||x.e!=="pend"||entDoble())return;
   x.fuera=(x.fuera||[]).concat(x.v[i].t);x.c.splice(i,1);x.v.splice(i,1);entRemira(x);entSaldo(x);if(!x.c.length)x.e="no";x.err="";entNovedad(x,"quitó una parte de la propuesta");entPinta();}
 /* la hizo entera o solo una parte: lo dijo el modelo, y con un toque se cambia */
@@ -1418,7 +1419,7 @@ async function entSi(id){const x=entCard(id);if(!x||x.e!=="pend"||entDoble())ret
   x.err=[fuera?"Quedó fuera: "+crLista(sin)+". "+ENT_SINPERMISO:"",r.e||""].filter(Boolean).join(" ");if(fuera)entS.nov=(entS.nov||[]).concat("[Al aplicar quedó fuera: "+sin.join("; ")+". El teléfono no dio permiso para los avisos]");
   if(!r.e){x.e="hecho";x.cid=r.id;if(x.sem){const m=gymSessionsByWeek();x.sem.w.forEach(w=>{w[2]=m[w[0]]||0;});}entNovedad(x,"aplicó"+crClaves(x));Mov.vibra("serie");if("serviceWorker" in navigator)figurasSinRed();}
   entPinta();entFoco(id);}
-function entAtras(cid,id){if(entDoble())return;const r=entDeshace(cid),x=entS.vista.find(y=>y.cid===cid);
+function entAtras(cid,id){if(entDoble())return;const r=entDeshace(cid),x=[arX].concat(entS.vista).find(y=>y&&y.cid===cid);
   if(x){x.err=r.e||"";if(!r.e){x.e="atras";entNovedad(x,"deshizo");}else entGuardaCharla();}
   if(entS.panel)entS.perr=r.e?{id:cid,t:r.e}:null;
   entPinta();if(!entS.panel&&id)entFoco(id);}
@@ -1432,7 +1433,7 @@ function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),cu
     ${x.v.map((v,i)=>`<div class="entcam${v.peligro?" peligro":""}"><div class="entcab"><b>${esc(v.t)}</b>${p&&n>1?`<button type="button" class="del" onclick="entQuita('${x.id}',${i})" aria-label="Quitar: ${esc(v.t)}">${ic("close","xs")}</button>`:""}</div>
       ${crDibujo(v)}<ul>${v.l.map(fila).join("")}</ul>${v.n.map(t=>`<div class="fh">${esc(t)}</div>`).join("")}${crPliega(v)}${p&&hoy&&typeof v.el==="boolean"?`<div class="mchips cuando" role="group" aria-label="Cuánto hiciste de ${esc(entRut(x.c[i].rutina))}">${[[true,"Cuenta como entreno completo"],[false,"Solo una parte"]].map(([b,t])=>`<button type="button" class="mchip${b===v.el?" on":""}" aria-pressed="${b===v.el}" onclick="entParte('${x.id}',${i},${b})">${t}</button>`).join("")}</div>`:""}</div>`).join("")}${cu.length?`<div class="entcu">${cu.map(t=>`<div class="fh">${entJunto(t)}</div>`).join("")}${x.mu?crPliega({det:[{t:"Los "+x.mu.length+" que bajan, en series por semana",l:x.mu}]}):""}</div>`:""}
     ${x.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.err)}</div>`:""}
-    ${p?(hoy?`<div class="acc"><button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button><button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button></div>`
+    ${p?(hoy?`<div class="acc"><button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button>${x.ar?`<button type="button" class="btn sec hace" onclick="arHaz(true)">Otra propuesta</button>`:`<button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button>`}</div>`
         :`<div class="fh">Es de otro día: si todavía lo quieres, pídelo otra vez.</div>`)
       :`<div class="entest" role="status">${est}${vivo?` <button type="button" class="minibtn" onclick="entAtras('${x.cid}','${x.id}')">Deshacer</button>`+crBoton(x):""}</div>`}</div>`;}
 
@@ -1476,7 +1477,7 @@ function entPanel(v){entS.panel=v;entS.perr=null;entPinta(!v);enfocaTitulo($("en
 function entBorra(todo){const S=entS;if(!todo&&!confirm("¿Borrar la conversación? Los cambios que ya aplicaste se quedan."))return;
   if(S&&S.ctrl){S.n++;try{S.ctrl.abort();}catch(e){}}
   localStorage.removeItem("ia_charla");entS=entVacia();if(!todo)entPinta();}
-function entPinta(abajo){const S=entS,log=$("entLog");if(!S||!log)return;
+function entPinta(abajo){const S=entS,log=$("entLog");arX&&arPinta();if(!S||!log)return;
   const no=entFalta0(),red=!iaEnLinea(),v=S.vista;let h;
   $("entTitle").textContent=S.panel?"Cambios y conversación":"Entrenador";$("entMas").hidden=S.panel;
   if(S.panel)h=entPanelHTML();
@@ -1613,7 +1614,7 @@ function crDosis(k,id,x,nuevo){const d=dose(k,id,true),p=Object.assign(progDose(
 /* con la maquina ocupada: dos que hagan lo mismo en otra estacion (HU-99: «maquina» no es una maquina) */
 const CR_OCUPA=["maquina","polea","barra","banco","pullbar"],crEq=id=>(ZONAS[id]||{}).eq;
 const crMismo=(a,b)=>mismaEstacion(a,b)?entNom(b)+" pide el mismo aparato que "+entNom(a)+": si está ocupado, no resuelve":"";
-const crOtras=(k,id,ve)=>CR_OCUPA.indexOf(crEq(id))<0?[]:candidatosCambio(k,puestoDe(k,id)).filter(x=>otraEstacion(x,id)&&mismaFuncion(x,id,true)&&!ve(x)).slice(0,2);
+const crOtras=(k,id,ve)=>CR_OCUPA.indexOf(crEq(id))<0?[]:candidatosCambio(k,puestoDe(k,id)).filter(x=>otraEstacion(x,id)&&mismaFuncion(x,id,true)&&!ve(x)&&sinDolor(x)).slice(0,2);
 
 /* si lo que pide para id es mas trabajo del que ya hace en k */
 const crSube=(k,id,x)=>{const d=dose(k,id,true);return !!x&&(x.series>d.sets||x.reps>d.reps||x.segundos>d.holdSec||x.descanso_s!=null&&x.descanso_s<d.rest);};
@@ -1770,7 +1771,7 @@ Object.assign(ENT_TIPOS,{
       return Object.assign(a,{p0:p0,pr:pr,s0:s0,q:q});},
     (c,a)=>{const k=a.k,r=crMira(k,c,a.q,c.z),p=loadPlan(),d=crDias(a.p0,p);
       return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0),crFlojo(a.p0,p)||[],goalPref()==="salud"&&a.g==="Casa"&&!crEquil([k].concat(rutinasDelPlan()))?"ni esta rutina ni su semana traen equilibrio":[]),co:r.co,t:"Rutina nueva: "+entRut(k)+", "+r.M+" min",ej:crFilas(k),l:d,
-        n:[c.minutos&&r.M>c.minutos*.95?"Va justo de tiempo: esperar máquina no entra en la cuenta.":"",c.hoy===true?"Queda como la de hoy.":d.length?"":"No va en tu semana. Si la quieres ahí, dime qué días."].filter(Boolean).concat(crMeta(a.p0,p),crVio(a.pr,a.g)),
+        n:[c.minutos&&r.M>c.minutos*.95?"Va justo de tiempo: esperar máquina no entra en la cuenta.":"",c.hoy===true?"Queda como la de hoy.":d.length?"":entOye?"No va en tu semana. Si la quieres ahí, dime qué días.":"No va en tu semana. Para ponerla, toca un día en «Tu semana», en Inicio."].filter(Boolean).concat(crMeta(a.p0,p),crVio(a.pr,a.g)),
         det:[crMas(k)]};}),
   crear_semana:crTipo("Arma varias rutinas de una vez y las reparte en los días. Las que ya tiene se quedan guardadas, y los días que no estén en el reparto, igual.",{
       rutinas:ENT_J.l(ENT_J.o({nombre:ENT_J.s("Corto, distinto en cada una."),minutos:CR_MINUTOS,lista:CR_LISTA,primero:CR_PRIMERO}),"De 1 a 6."),grupo:ENT_J.nul(ENT_J.e(GROUPS.map(grupoDe),"Con cuáles salen.")),aparatos:CR_APARATOS,nuevos:CR_NUEVOS,
@@ -1826,3 +1827,193 @@ function crGuarda(c){const h=crHechos(c),H=loadHist(),L=loadLogs(),R=rutinasGuar
 /* si debajo de la hoja estaba la rutina que ya no existe, al cerrar se va a Inicio */
 function crFuera(){const v=(document.querySelector(".view.active")||{}).id;if(["routine","editor","guided"].indexOf(v)<0)return;
   if(!hayRutina(curRoutine)&&!(borrador&&borrador.k===curRoutine))alVolver=()=>exitToHome();else if(v==="editor")pintaEditor();}
+
+/* ==== ARMAR SIN CLAVE (HU-117) =============================================
+   «Que la app la arme»: lo que hace el modelo al crear, ELEGIR, con reglas que se leen.
+   Aqui solo se decide que ejercicios y cuantas series lleva cada dia. Armarla, medirla,
+   enseñarla, aplicarla y deshacerla es lo de siempre (crear_rutina y crear_semana), y pasa
+   por la misma comprobacion que lo que propone el entrenador. Las reglas, en orden:
+   1. arReparto: que toca cada dia, segun cuantos sean;
+   2. AR_DIA: los gestos que no pueden faltar ese dia, los grandes delante;
+   3. el tiempo que queda va, serie a serie, a lo que mas lejos esta de su meta por minuto que
+      cuesta (arElige), sin pasarse de la meta ni de lo que rinde en un dia;
+   4. nada que no haga, que cargue una molestia anotada o que pida lo que no tiene (arQuien) */
+const AR_TIT="Que la app la arme",AR_MIN=[20,30,45,60,75],AR_DIAMAX=10,   /* series de un musculo en un dia: mas ya casi no suman */
+  AR_MAS={pecho:["Pecho","pecho"],espalda:["Espalda","espalda"],hombro:["Hombro","delt_lateral delt_posterior"],brazos:["Brazos","biceps triceps"],pierna:["Pierna","cuadriceps isquios"],gluteo:["Glúteo","gluteo"]},
+  AR_DE={todo:"Cuerpo entero",torso:"Torso",pierna:"Pierna",empuje:"Empuje",tiron:"Tirón"},
+  /* cuanto pesa cada musculo al repartir el tiempo: los grandes, delante */
+  AR_PESO={pecho:1,espalda:1,cuadriceps:1,isquios:1,gluteo:.9,delt_lateral:.7,delt_posterior:.7,biceps:.6,triceps:.6,gemelo:.5,delt_anterior:.2,aductores:.2,trapecio_cuello:0},
+  /* con que se hace cada gesto, en gimnasio y en casa. Lo de detras de «/», si no vale nada de lo de delante */
+  AR_EJ={rodilla:["hack_squat prensa_inclinada sentadilla_smith / sentadilla_goblet","sentadilla_goblet zancadas_db / sentadilla_silla"],
+    zancada:["sentadilla_bulgara zancadas_db / zancada_estatica","zancadas_db sentadilla_bulgara / zancada_estatica"],
+    cadera:["maquina_gluteo hip_thrust_db / hiperextension_banco","hip_thrust_db puente_gluteo_banda"],
+    femoral:["curl_femoral_sentado curl_femoral / hiperextension_banco","peso_muerto_rumano_db"],
+    empuje_h:["press_banca_db fondos_paralelas / flexiones","press_banca_db flexiones / flexiones_pared"],
+    empuje_v:["press_hombro_db","press_hombro_db"],
+    jalon:["jalon_pecho",""],
+    remo:["remo_maquina remo_polea / remo_invertido","remo_db remo_banda / remo_inclinado"],
+    pecho:["cruce_poleas pec_deck / aperturas_db","aperturas_db"],
+    dorsal:["pullover_polea",""],
+    lateral:["elevaciones_laterales","elevaciones_laterales"],
+    posterior:["pec_deck_inverso",""],
+    biceps:["curl_barra curl_predicador curl_martillo_cruzado / curl_biceps_db curl_concentrado","curl_martillo_cruzado curl_biceps_db curl_concentrado"],
+    triceps:["extension_triceps_sobrecabeza_polea extension_triceps_polea press_frances / extension_triceps_db","extension_triceps_db / fondos_banco"],
+    cuadriceps:["extension_cuadriceps",""],
+    gemelo:["elevacion_pantorrilla",""],
+    abductor:["abductores_maquina","abduccion_banda"],
+    aductor:["aductores_maquina",""],
+    silla:["sentadilla_silla / prensa_inclinada","sentadilla_silla / sentadilla_goblet"],
+    equilibrio:["equilibrio_unipodal","equilibrio_unipodal"],
+    agarre:["caminata_granjero","caminata_granjero"],
+    core:["dead_bug bird_dog / pallof_banda","dead_bug bird_dog / pallof_banda"]},
+  /* si de un gesto no queda nada, con cual se cubre */
+  AR_SINO={rodilla:"zancada cuadriceps",zancada:"rodilla",cadera:"abductor",femoral:"cadera",empuje_h:"pecho",empuje_v:"lateral",jalon:"remo dorsal",remo:"jalon dorsal",silla:"rodilla zancada"},
+  /* lo que en salud no se propone: pide mucha fuerza, o caer con el peso encima */
+  AR_DURO="flexiones hack_squat sentadilla_smith sentadilla_bulgara fondos_paralelas remo_invertido press_frances".split(" "),
+  AR_TODO="pecho espalda cuadriceps isquios gluteo delt_lateral delt_posterior delt_anterior biceps triceps gemelo aductores",
+  /* cada dia: [de que es, los gestos que no faltan, que musculos se completan] */
+  AR_DIA={A:["todo","rodilla empuje_h jalon femoral",AR_TODO],B:["todo","cadera remo empuje_h rodilla",AR_TODO],C:["todo","rodilla empuje_v jalon femoral",AR_TODO],
+    torso:["torso","empuje_h jalon empuje_v remo","pecho espalda delt_lateral delt_posterior delt_anterior biceps triceps"],
+    pierna:["pierna","rodilla cadera femoral","cuadriceps isquios gluteo gemelo aductores"],
+    empuje:["empuje","empuje_h empuje_v lateral","pecho delt_lateral delt_anterior triceps"],
+    tiron:["tiron","jalon remo biceps","espalda delt_posterior biceps"],
+    sA:["fuerza","equilibrio silla empuje_h remo cadera core",AR_TODO],sB:["fuerza","equilibrio silla empuje_v jalon femoral core",AR_TODO],sE:["equilibrio","equilibrio silla empuje_h agarre core",""],sM:["equilibrio","equilibrio agarre core core",""]},
+  /* el segundo toque de un musculo en un dia que no es suyo, si a los dos lados queda uno sin el */
+  AR_TOQUE={empuje:"espalda cuadriceps gemelo",tiron:"pecho isquios delt_lateral gemelo",pierna:"delt_lateral delt_posterior biceps triceps"},
+  AR_CAL={todo:"sentadilla_aire bisagra_cadera_pie circulos_brazos gato_camello_pie elevacion_talones_pie",torso:"circulos_brazos rotacion_externa_db apertura_toracica_rack colgado_escapular",
+    pierna:"sentadilla_aire bisagra_cadera_pie balanceo_pierna_frontal balanceo_pierna_lateral elevacion_talones_pie",empuje:"circulos_brazos rotacion_externa_db flexiones_inclinadas wall_angels",
+    tiron:"gato_camello_pie apertura_toracica_rack colgado_escapular vuelos_posteriores_ligeros",fuerza:"elevacion_talones_pie bisagra_cadera_pie circulos_brazos",equilibrio:"elevacion_talones_pie balanceo_pierna_lateral circulos_brazos"},
+  AR_DIAS={1:[[0],[2],[4]],2:[[0,3],[1,4],[2,5]],3:TRES_DIAS,4:[[0,1,3,4]],5:[[0,1,3,4,5]],6:[[0,1,2,3,4,5]]};
+/* que toca cada dia. En salud, la misma rutina varios dias: menos que aprender. v: la vuelta de «Otra propuesta»,
+   que con dos repartos buenos los alterna. En casa, con pocos ejercicios de cada cosa, empuje y tiron por separado se
+   quedan en nada: torso y pierna */
+function arReparto(n,min,salud,casa,v){
+  if(salud)return [,["sA"],["sA","sB"],["sA","sE","sB"],["sA","sM","sB","sM"],["sA","sM","sB","sM","sA"],["sA","sM","sB","sM","sA","sM"]][n];
+  return [,["A"],["A","B"],min<60||casa||v%2?["A","B","C"]:["empuje","tiron","pierna"],["torso","pierna","torso","pierna"],casa?["torso","pierna","torso","pierna","torso"]:v%2?["empuje","tiron","pierna","torso","pierna"]:["torso","pierna","empuje","tiron","pierna"],casa?["torso","pierna","torso","pierna","torso","pierna"]:["empuje","tiron","pierna","empuje","tiron","pierna"]][n];}
+/* lo que hace falta saber de la persona, una vez: su sitio, su objetivo y que ejercicios le valen */
+function arQuien(){const l=equipo(),salud=goalPref()==="salud",g=sitioMio()==="Gimnasio"&&(!l||l.some(q=>q!=="banco"&&CR_OCUPA.indexOf(q)>=0))?"Gimnasio":"Casa",casa=g==="Casa",tiene=crTiene(null,g),
+    banco=!(l||casa)||(l||EQ_CASA).indexOf("banco")>=0,L=loadLogs(),hace=id=>(L[id]||[]).some(x=>x.date>=dOffset(56)),
+    vale=id=>!!EX[id]&&!EX[id].del&&!entVeto(id,null,tiene)&&sinDolor(id)&&(casa||!noGym(id))&&(banco||estacionDe(id)!=="banco")&&!(salud&&AR_DURO.indexOf(id)>=0&&!hace(id)),
+    /* uno suyo que viene haciendo entra con los de su gesto */
+    suyos=Object.keys(EX).filter(id=>EX[id].custom&&EX[id].load!=null&&hace(id)&&vale(id)),mios=x=>suyos.filter(id=>crVale(x,id)&&patronDe(id)===patronDe(x)),
+    ej={};
+  /* cada gesto, con lo primero que valga: lo del sitio y, si no hay, lo del otro. Delante, lo que ya hace: su peso se conoce */
+  Object.keys(AR_EJ).forEach(p=>{const f=AR_EJ[p],t=[].concat(...(casa?[f[1],f[0]]:f).map(s=>s.split("/"))).map(s=>s.split(" ").filter(id=>id&&vale(id))).find(s=>s.length)||[];
+    ej[p]=t.concat(t.length?mios(t[0]).filter(id=>t.indexOf(id)<0):[]).map((id,i)=>[hace(id)?0:1,i,id]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);});
+  return {g:g,casa:casa,salud:salud,vale:vale,ej:ej,
+    /* lo que cuesta cada uno, con los descansos que caben en ese rato: los de tres minutos, con una hora o mas */
+    d(id,s,min){const c=casa&&Object.keys(SECDOSE).find(x=>FABRICA[x].group==="Casa"&&SECDOSE[x][id]),e=Object.assign({},EX[id],c?SECDOSE[c][id]:{}),t=salud?75:min<45?90:min<60?120:e.rest;return {sets:s||e.sets||1,reps:e.reps,holdSec:e.holdSec,rest:Math.min(e.rest||0,t)};}};}
+/* casi el mismo ejercicio: el mismo gesto para el mismo musculo. En un dia, uno basta y los demas quedan de alternativa */
+const arIgual=(a,b)=>patronDe(a)===patronDe(b)&&musculoDe(a)===musculoDe(b);
+/* las series que un dia le da a cada musculo */
+const arSuma=l=>{const m={};l.forEach(x=>{const f=x.w||EX[x.id].load==null?{}:MUSC[x.id]||{};Object.keys(f).forEach(z=>{m[z]=(m[z]||0)+f[z]*x.s;});});return m;};
+/* que rutinas y con que. o: {que, dias, de, min, mas}; v: la vuelta; D7: que dias de la semana. Da [{t,l:[{id,s,w}],toca:[dias]}] */
+function arElige(o,v,Q,cods,D7){const {salud,ej}=Q,min=o.min,G=Object.assign({},muscGoal()),mas=(AR_MAS[o.mas]||[0,""])[1].split(" ").filter(Boolean),gym=!Q.casa,
+    S=[],suyos=c=>AR_DIA[c][2].split(" "),pega=(i,m)=>cods.some((c,j)=>j!==i&&Math.min((D7[j]-D7[i]+7)%7,(D7[i]-D7[j]+7)%7)<2&&suyos(c).indexOf(m)>=0),usa={},enSem={},peso=m=>(AR_PESO[m]||0)*(mas.indexOf(m)>=0?2.5:1),
+    ref=gym?"gym_empuje":"salud_fuerza_a",tope=min*.95,corto=min<=30,
+    nMax=salud||!gym?9:Math.round(min/7.5),mide=l=>minutosDe(l.map(x=>({id:x.id,d:Object.assign(Q.d(x.id,x.s,min),x.seg?{holdSec:x.seg}:{})})),ref);
+  mas.forEach(m=>{G[m]=salud?G[m]+2:Math.min(20,Math.max(G[m]+4,Math.round(G[m]*1.35)));});
+  cods.forEach((c,i)=>{const ya=salud&&S.find(x=>x.c===c);if(ya){ya.toca.push(i);return;}
+    S.push({c:c,t:AR_DIA[c][0],b:AR_DIA[c][1].split(" "),m:suyos(c).concat(cods.length>2?(AR_TOQUE[c]||"").split(" ").filter(m=>!pega(i,m)):[]).filter(Boolean),l:[],T:{},toca:[i]});});
+  const va=()=>{const n={};S.forEach(s=>{const m=arSuma(s.l);Object.keys(m).forEach(z=>{n[z]=(n[z]||0)+m[z]*s.toca.length;});});return n;},
+    /* el que toca de ese gesto: cada vez que sale, el siguiente; si no vale ninguno, el gesto que lo cubre */
+    toma=(s,p)=>{const l=(ej[p]||[]),q=l.map((x,i)=>l[(i+v+(usa[p]||0))%l.length]).filter(id=>!s.l.some(x=>x.id===id));return q[0];},
+    pon=(s,p,n)=>{const g=[p].concat((AR_SINO[p]||"").split(" ")).find(g=>{const id=g&&toma(s,g);return id&&(g==="core"||!s.l.some(x=>!x.w&&arIgual(x.id,id)));});if(!g)return;const id=toma(s,g),x={id:id,s:n,g:g};
+      if(mide(s.l.concat(x))>tope)return;s.l.push(x);usa[g]=(usa[g]||0)+1;enSem[id]=(enSem[id]||0)+1;};
+  S.forEach(s=>{
+    /* antes, lo que calienta ese dia; en salud, para acabar, soltar */
+    const c=(gym?["caminadora","marcha_sitio"]:["marcha_sitio"]).find(Q.vale),k=min<=20?1:corto?(gym?1:3):min<60?2:min<75?3:4;
+    if(c)s.l.push({id:c,w:1,seg:c==="caminadora"?(min<=20?120:min<60?180:300):0});
+    AR_CAL[s.t].split(" ").filter(id=>Q.vale(id)&&esDeCalentar(id,Q.g)).slice(0,k).forEach(id=>s.l.push({id:id,w:1}));
+    if(salud&&min>20)["flexor_cadera","respiracion_diafragmatica"].filter(Q.vale).forEach(id=>s.l.push({id:id,w:1}));
+    /* los gestos del dia; con un musculo pedido, los suyos delante */
+    const suyo=p=>(ej[p]||[]).slice(0,1).some(id=>mas.some(m=>(MUSC[id]||{})[m]===1))?0:1;
+    s.b.map((p,i)=>[salud||min<=20?0:suyo(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(x=>pon(s,x[2],salud||corto?2:3));});
+  /* lo que falta: la serie o el ejercicio que mas acerca a las metas por minuto que cuesta */
+  const gana=(n,f,s,t)=>Object.keys(f).reduce((a,m)=>{const x=n[m]||0,y=x+f[m]*s*t,g=G[m]||0,h=z=>g?Math.min(z,g)-Math.min(z,g)*Math.min(z,g)/(2*g):0;return a+peso(m)*(h(y)-h(x))-.25*Math.max(0,y-Math.max(g+.5,x));},0),
+    llenan=Object.keys(AR_EJ).filter(p=>["silla","equilibrio","agarre","core"].indexOf(p)<0);
+  for(let i=0;i<200;i++){const n=va();let mejor=null;
+    S.forEach(s=>{if(!s.m.length)return;const M=s.T[""]=s.T[""]||mide(s.l),hoy=arSuma(s.l),F=s.l.filter(x=>!x.w),cabe=(f,k)=>Object.keys(f).every(m=>(hoy[m]||0)+f[m]*k<=(salud?6:AR_DIAMAX)&&(n[m]||0)+f[m]*k*s.toca.length<=CR_SEMANA[0]),
+        mira=(x,k,nuevo)=>{const f=MUSC[x.id]||{},l=nuevo?s.l.concat(x):s.l.map(y=>y===x?Object.assign({},y,{s:y.s+k}):y),q=x.id+(nuevo?"+":""),T=cabe(f,k)?s.T[q]=s.T[q]||mide(l):Infinity;
+          if(T>tope)return;const c=Math.max(1,T-M)+.5,p=gana(n,f,k,s.toca.length)/c*(nuevo&&enSem[x.id]?.85:1)*(!nuevo&&x.s>2&&!gym?.8:1);
+          if(p>.004&&(!mejor||p>mejor.p+1e-9))mejor={p:p,s:s,x:x,k:k,nuevo:nuevo};};
+      F.forEach(x=>{if(MUSC[x.id]&&x.s<(salud?3:4))mira(x,1);});
+      if(F.length<nMax)llenan.forEach(p=>{const id=toma(s,p);if(!id||F.some(y=>arIgual(y.id,id)||s.t==="todo"&&y.g===p))return;const f=MUSC[id]||{},z=Object.keys(f).sort((a,b)=>f[b]-f[a])[0];
+        /* el segundo toque, con uno suelto y no con otro basico: no cansa lo de ese dia */
+        if(s.m.indexOf(z)>=0&&(suyos(s.c).indexOf(z)>=0||!esGrande(id)&&!F.some(y=>(MUSC[y.id]||{})[z]===1)))mira({id:id,s:2,g:p},2,true);});});
+    if(!mejor)break;
+    mejor.s.T={};   /* lo que dura cada opcion solo cambia en el dia que se toco */
+    if(mejor.nuevo){mejor.s.l.push(mejor.x);usa[mejor.x.g]=(usa[mejor.x.g]||0)+1;enSem[mejor.x.id]=(enSem[mejor.x.id]||0)+1;}else mejor.x.s+=mejor.k;}
+  /* un dia que se queda corto porque ya no falta nada no necesita calentar como uno largo */
+  return S.map(s=>{const k=mide(s.l),n=salud?9:k<=45?3:k<=60?4:5;let w=0;s.l=s.l.filter(x=>!x.w||++w<=n);
+    /* la app pone cada suelto justo detras de los basicos (sitioDe), asi que el ultimo que llega queda primero: se
+       dan del reves, y quedan los musculos grandes, luego hombro y brazo, y al final el segundo toque */
+    const z=x=>{const f=MUSC[x.id]||{},m=Object.keys(f).sort((a,b)=>f[b]-f[a])[0];return x.w||!m||esGrande(x.id)?-1:Object.keys(AR_PESO).indexOf(m)+(suyos(s.c).indexOf(m)>=0?0:20);};
+    s.l=s.l.map((x,i)=>[z(x),i,x]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);return Object.assign(s,{M:mide(s.l)});});}
+/* en que dias: los que ya entrena si son tantos y no juntan dos veces lo mismo; si no, los que dejan descanso, mejor si uno es hoy */
+function arCuando(n,cods,quiere){const p=loadPlan(),choca=l=>l.some((d,i)=>{const j=(i+1)%l.length;return l.length>1&&(l[j]-d+7)%7===1&&AR_DIA[cods[i]][2].split(" ").some(m=>m&&!/^(delt_anterior|biceps|triceps)$/.test(m)&&AR_DIA[cods[j]][2].split(" ").indexOf(m)>=0);}),
+    F=[quiere||[],DIAS7.filter(i=>esFuerza(p[i]))].find(l=>l.length===n&&!choca(l));
+  return F||AR_DIAS[n].slice().sort((a,b)=>(b.indexOf(todayDow())>=0)-(a.indexOf(todayDow())>=0))[0];}
+/* como se llaman: el que toca, y con numero si hay varios o si ya tiene una que se llama asi, tambien en el riel */
+function arNombra(S){const libre=n=>!nombreNo(n)&&!Object.keys(ROUTINES).some(k=>mismoNombre(planShort(k),n)),B={todo:"Cuerpo entero",torso:"Torso",pierna:"Pierna",empuje:"Empuje",tiron:"Tirón",fuerza:"Fuerza",equilibrio:"Equilibrio"};
+  Object.keys(B).forEach(t=>{const l=S.filter(s=>s.t===t),b=B[t];if(!l.length)return;if(l.length===1&&libre(b)){l[0].n=b;return;}
+    let i=l.length>1?1:2;while(!l.every((s,j)=>libre(b+" "+(i+j))))i++;l.forEach((s,j)=>{s.n=b+" "+(i+j);});});}
+/* la propuesta, ya en una tarjeta: {card} o {e}. Va por la misma puerta que las del entrenador. ya: las que ya vio, para que
+   «Otra propuesta» dé una distinta de verdad; repite si no quedan */
+const arHuella=S=>S.map(s=>s.l.filter(x=>!x.w).map(x=>x.id).sort().join(" ")).sort().join("|");
+function arArma(o,v,ya){if(!entS)entS=entCargaCharla();mergeCustom();
+  const Q=arQuien(),n0=o.que==="rutina"?1:o.dias,da=(cods,n)=>{const D=o.que==="rutina"?[0]:arCuando(n,cods,o.quiere),S=arElige(o,v,Q,cods,D);
+      return {S:S,D:D,n:n,floja:S.find(s=>s.t!=="equilibrio"&&s.l.filter(x=>!x.w&&MUSC[x.id]).length<(o.min<=20?2:3))};};
+  let r=da(o.que==="rutina"?[(Q.salud?{todo:v%2?"sB":"sA",equilibrio:v%2?"sM":"sE"}:{todo:v%2?"B":"A"})[o.de]||o.de]:arReparto(n0,o.min,Q.salud,Q.casa,v),n0),menos="";
+  /* si un dia se queda sin con que (una molestia, lo que no hace), todos de cuerpo entero, y no mas de tres */
+  if(r.floja&&o.que!=="rutina"&&!Q.salud&&n0>2){if(n0>3)menos="Van 3 días y no "+n0+": con tus aparatos, lo que no haces y lo que te molesta, un día de "+AR_DE[r.floja.t].toLowerCase()+" se queda casi vacío.";r=da(["A","B","C"],3);}
+  if(r.S.every(s=>s.l.filter(x=>!x.w&&MUSC[x.id]).length<2)&&r.S.some(s=>s.t!=="equilibrio"))return {e:"Con lo que no haces, lo que te molesta y los aparatos que marcaste no queda con qué armarla. Revísalo en Ajustes."};
+  const S=r.S,h=arHuella(S);if((ya||[]).indexOf(h)>=0)return {repe:true};arNombra(S);
+  const corto=S.some(s=>s.M<o.min*.88),lista=s=>s.l.map(x=>({ejercicio:x.id,series:x.w?null:x.s,reps:null,segundos:x.seg||null,descanso_s:x.w||!MUSC[x.id]?null:Q.d(x.id,1,o.min).rest,alternativas:null})),
+    /* el musculo que pidio, primero, si ese dia hay un basico que lo trabaje */
+    uno=s=>{if(Q.salud)return null;const m=(AR_MAS[o.mas]||[0,""])[1].split(" "),x=s.l.find(x=>!x.w&&esGrande(x.id)&&m.some(z=>(MUSC[x.id]||{})[z]===1||z==="delt_lateral"&&x.g==="empuje_v"));return x?x.id:null;},
+    R=S.map(s=>({nombre:s.n,minutos:s.M<o.min*.88?null:o.min,lista:lista(s),primero:uno(s)})),p=loadPlan(),
+    c=o.que==="rutina"?Object.assign({tipo:"crear_rutina",grupo:Q.g,aparatos:null,nuevos:[],dias:null,hoy:false,a_proposito:true},R[0])
+      :{tipo:"crear_semana",rutinas:R,grupo:Q.g,aparatos:null,nuevos:[],a_proposito:true,
+        /* los dias que quedan: el de fuerza de antes, a descanso; la postura y lo demas, como estan */
+        reparto:DIAS7.map(i=>{const s=S.find(s=>s.toca.some(j=>r.D[j]===i));return s?{dia:DOWLONG[i],toca:s.n}:esFuerza(p[i])?{dia:DOWLONG[i],toca:"descanso"}:null;}).filter(Boolean)};
+  const x=entMira({mensaje:"",cambios:[c]},{});if(x.e)return {e:x.e};
+  x.card.v[0].n=[menos].concat(x.card.v[0].n.filter(t=>!/la semana no trabaja/.test(t)),arNotas(o,x.card.c[0],S,Q,corto)).filter(Boolean);x.card.ar=true;x.card.h=h;
+  x.card.r=S.map(s=>s.n+": "+s.l.map(y=>y.id+(y.w?"":" "+y.s+" series")).join(", ")).join(". ");return x;}
+/* lo que se dice de ella: a que no llega y por que, lo que se dejo fuera, y si sobra tiempo */
+function arNotas(o,c,S,Q,corto){const G=muscGoal(),out=[],D=dolidos();
+  if(o.que!=="rutina"){let baja=[];const l=crEnsaya(()=>{const s0=crSemana0();entTipo(c).h(c);baja=crBajan(s0).map(x=>x[0]);return Object.keys(G).filter(m=>AR_PESO[m]>.2&&G[m]&&plannedSets(m)<G[m]-1).map(m=>[m,plannedSets(m),G[m]]);}),
+      sin=l.filter(x=>x[1]<1&&AR_PESO[x[0]]>=.9&&!Object.keys(Q.ej).some(p=>(Q.ej[p]||[]).some(id=>(MUSC[id]||{})[x[0]]>=1))),r=l.filter(x=>sin.indexOf(x)<0&&baja.indexOf(x[0])<0).sort((a,b)=>a[1]/a[2]-b[1]/b[2]);
+    if(sin.length)out.push("Sin series para "+crLista(sin.map(x=>crMus(x[0])))+": con lo que no haces, lo que te molesta y tus aparatos no queda con qué.");
+    if(r.length)out.push(plural(r.length,"No llega","No llegan")+" a su meta de la semana: "+crLista(r.slice(0,4).map(x=>crMus(x[0])+" ("+fmtC(x[1])+" de "+x[2]+")").concat(r.length>4?r.length-4+" más":[]))+"."+(corto?"":" Para eso hace falta más tiempo o más días."));}
+  if(corto)out.push((o.que==="rutina"?"Dura":"Si alguna dura")+" menos de "+o.min+" min"+(o.que==="rutina"?" porque":", es porque")+" más series ese día ya no suman.");
+  if(D.length)out.push("No lleva nada que cargue lo que anotaste con molestia: "+crLista(D.slice(0,3).map(sinParentesis))+". Si sigue, consúltalo.");
+  return out;}
+
+/* ---- «Que la app la arme», en pantalla ----
+   Dentro de la hoja de «Nueva rutina» o de la de los dias, sin otra. arD: lo que pidio, con la vuelta en que va (v) y las
+   que ya vio (ya); arX: la propuesta a la vista, que es una tarjeta como las del entrenador */
+let arD=null,arX=null;
+function arAbre(quiere){const salud=goalPref()==="salud",n=(quiere||loadPlan().filter(esFuerza)).length,M=rutinasDelPlan().filter(k=>hayRutina(k)&&esDeFuerza(ROUTINES[k].group)).map(crMin),m=M.length?Math.max(...M):salud?30:60;
+  arX=null;arD={que:"semana",dias:n?Math.min(6,n):3,quiere:quiere||null,de:"todo",min:AR_MIN.slice().sort((a,b)=>Math.abs(a-m)-Math.abs(b-m))[0],mas:"",v:0,ya:[],err:""};
+  arPinta();enfocaTitulo($("planov"));}
+const arFila=(k,t,l,ve)=>`<div class="arq" id="ar_${k}" role="group" aria-label="${t}"${ve?"":" hidden"}><div class="arqt">${t}</div><div class="mchips cuando">${l.map(([v,n])=>`<button type="button" class="mchip${arD[k]===v?" on":""}" aria-pressed="${arD[k]===v}" onclick="arPon('${k}',${typeof v==="number"?v:`'${v}'`},this)">${n}</button>`).join("")}</div></div>`;
+function arPon(k,v,b){arD[k]=v;b.parentNode.querySelectorAll(".mchip").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});
+  if(k==="que"){$("ar_dias").hidden=v!=="semana";$("ar_de").hidden=v==="semana";}}
+function arPinta(){const b=$("planBody");if(!arD||!$("planov").classList.contains("show")||$("planTitle").textContent!==AR_TIT&&arX)return;
+  const salud=goalPref()==="salud",Q=arX?null:arQuien();$("planTitle").textContent=AR_TIT;cuidaFoco(null,"planBody");
+  b.innerHTML=arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"&&entSeVe()?`<div class="hint">Para deshacerlo más tarde: Entrenador, «Cambios».</div>`:""}<div class="bwrow">${arX.e==="hecho"?"":`<button type="button" class="minibtn" onclick="arVuelve()">Cambiar lo que pedí</button>`}${iaClave()&&iaConsentido()&&arX.e!=="atras"?`<button type="button" class="minibtn" onclick="arHabla()">${ic("chat","xs")} Cámbialo hablando</button>`:""}</div>`
+    :`<div class="hint">${salud?"Para tu salud":"Para ganar músculo"}, ${Q.casa?"en casa":"en el gimnasio"}. Sin lo que no haces, lo que te molesta ni lo que no tienes.</div>`
+      +arFila("que","Qué quieres",[["semana","Mi semana"],["rutina","Una rutina"]],true)+arFila("dias","Cuántos días",[1,2,3,4,5,6].map(n=>[n,n]),arD.que==="semana")
+      +arFila("de","De qué",salud?[["todo","Cuerpo entero"],["equilibrio","Equilibrio"]]:Object.keys(AR_DE).map(k=>[k,AR_DE[k]]),arD.que==="rutina")+arFila("min","Cuántos minutos",AR_MIN.map(m=>[m,m]),true)
+      +arFila("mas","Más de",[["","Nada en especial"]].concat(Object.keys(AR_MAS).map(k=>[k,AR_MAS[k][0]])),true)
+      +(arD.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(arD.err)}</div>`:"")+`<button type="button" class="btn" onclick="arHaz()">${ic("check","sm")} Armar</button>`;}
+/* la siguiente que no haya visto. Al acabarse, vuelve a la primera y lo dice */
+function arBusca(){for(let i=0;i<6;i++){const r=arArma(arD,arD.v++,arD.ya);if(!r.repe)return r;}return null;}
+function arHaz(otra){if(entDoble())return;if(!otra){arD.v=0;arD.ya=[];}
+  let r=arBusca();if(!r){const sola=arD.ya.length<2;toast(sola?"Con lo que tienes y lo que no haces no sale otra distinta.":"Esas son todas las que hay: vuelvo a la primera.",5000);if(sola)return;arD.v=0;arD.ya=[];r=arBusca();}
+  arD.err=r.e||"";arX=r.card||null;if(arX)arD.ya.push(arX.h);arPinta();$("planBody").closest(".ovcard").scrollTop=0;$("planBody").scrollTop=0;if(arX)entFoco(arX.id);}
+function arVuelve(){if(entDoble())return;arX=null;arPinta();enfocaTitulo($("planov"));}
+/* a afinarla con el entrenador: la misma tarjeta pasa a la conversacion, y el modelo recibe lo que lleva */
+function arHabla(){if(entDoble())return;const x=arX;delete x.ar;arX=null;arD=null;entS=entS||entCargaCharla();entS.vista.push(x);
+  entS.nov=(entS.nov||[]).concat("[La app le armó esto con sus reglas, sin ti, y ahora quiere afinarlo contigo. "+entCardTxt(x)+"]");entGuardaCharla();alVolver=()=>entHabla();closePlan();}

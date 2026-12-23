@@ -410,6 +410,42 @@ sitio, que se explica bajo su fila.
 - **La animación se puede elegir a mano, cambiar o quitar.** Elegida a mano, el nombre ya no la cambia. A un ejercicio que
   ya existía no le toca sus series ni sus pasos.
 
+### Que la app la arme (HU-117)
+Sin clave, «Nueva rutina» solo daba una vacía o una copia: quien no usa el entrenador armaba a mano. Ahora la app sola,
+sin clave, sin permiso y sin conexión, arma una rutina o la semana entera. Va primero en «Nueva rutina» y como botón
+pequeño en «¿Qué días entrenas?», que ya trae los días marcados. No hay pantalla nueva: las preguntas y la tarjeta salen
+en la misma hoja.
+- **Cuatro preguntas, todas con algo elegido**: semana o una rutina, cuántos días (o de qué), cuántos minutos y «más
+  de». Parte de sus días y de lo que dura lo que ya hace. El objetivo, el lugar, los aparatos, lo que no hace y lo que le molesta se
+  saben y no se preguntan: se dicen en una línea.
+- **Lo único nuevo es elegir.** Medir, ordenar, alternativas, la tarjeta con lo que recorta, aplicar y deshacer son los de
+  `crear_rutina` y `crear_semana`, y pasa por la misma puerta que lo que propone el modelo. El que elige está al final de
+  `entrenador.js`, en tablas que se leen (`AR_EJ`: con qué se hace cada gesto; `AR_DIA`: qué no falta cada día). Es fijo: lo
+  mismo que se pide da lo mismo, y así se puede probar.
+- **El reparto.** Uno a tres días, cuerpo entero: cada músculo se toca más de una vez. Con tres de una hora o más en gimnasio,
+  Empuje, Tirón y Pierna, que es el de fábrica. Cuatro, torso y pierna dos veces. Cinco, torso, pierna, empuje, tirón y
+  pierna. Seis, el de tres dos veces. En casa, cuerpo entero hasta tres y luego torso y pierna: con lo que hay en casa, un
+  día de tirón son dos ejercicios. Si un día se queda sin con qué, van tres de cuerpo entero y se dice.
+- **Dentro del día**, primero los gestos que no pueden faltar, con lo grande delante. El tiempo que queda va, serie a serie, a lo
+  que más lejos está de su meta por minuto que cuesta, sin pasar de la meta ni de diez series de un músculo en un día. Un
+  músculo se repite en un día que no es suyo solo con ejercicios sueltos y si no le toca ni la víspera ni al día siguiente. Nunca
+  dos casi iguales el mismo día: el otro queda de alternativa. Lo que ya hace va delante, porque su peso se conoce.
+- **En salud**, dos días de fuerza que no van seguidos y el resto de equilibrio. Equilibrio al empezar, con la cabeza
+  fresca, y sentarse y levantarse todos los días. No propone lo que pide mucha fuerza o deja el peso encima (`AR_DURO`), salvo que
+  ya lo haga.
+- **Dice a qué no llega.** Con 45 minutos dos días no se cumplen las metas, y la tarjeta lo pone («No llegan a su meta de la
+  semana: gemelo (0 de 6)…»). También si algo se quedó sin series por una molestia o por falta de aparato, y si una dura menos
+  de lo pedido, que es porque más series ese día ya no suman.
+- **«Otra propuesta»** gira los ejercicios de cada gesto y, donde hay dos repartos buenos, los alterna. Al acabarse las
+  distintas vuelve a la primera y lo dice. **«Cámbialo hablando»** sale solo con el entrenador activo: la misma tarjeta pasa a la
+  conversación y el modelo recibe lo que lleva cada rutina.
+- **No borra nada.** Las rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba, ahí
+  mismo o más tarde en Entrenador, «Cambios», que también sale sin clave. Si esta semana es de descanso (HU-115), lo sigue siendo y la
+  tarjeta lo dice.
+- **Las alternativas que pone la app respetan las molestias**, también en lo que crea el entrenador: se colaba como
+  segunda opción lo que cargaba lo anotado.
+- **En el riel, con letra grande, «Empuje 2» se abrevia «Em2»**: se leía solo «2».
+
 ### Modo guiado
 Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`) y lo cede a las series hechas; tocarla abre «Cómo se hace». **Sin dibujo, ahí van los pasos** (HU-95), junto al mapa más pequeño: con la letra más grande en que quepan todos; si no caben, sin el mapa; y si ni así, los primeros enteros y «Ver todo» (`cabenPasos`). Si el nombre es largo, cede esta caja y, en último caso, el anillo: la cuenta no queda bajo el botón (`cedenPasos`). En el teléfono **el anillo no sale hasta «Iniciar»** (HU-98): antes solo repite los segundos del botón, y su alto es de los pasos. Debajo de ellos, si caben enteros y el ejercicio lo tiene, «Ver video». Y «Cómo se hace», sin dibujo, empieza por los pasos y el video; el músculo y el porqué, después. **Con letra grande se compactan los controles, no la figura** (HU-98): cada cifra en su fila, entre su − y su + y con su nombre a la izquierda; la reserva, al lado de su pregunta; y «Más», si va solo, un icono arriba a la derecha. A 360×740 y al 130 % la figura pasa de 75 px de alto a unos 170, y todo sigue a la vista. En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha. Con menos de 390 px de alto, «Cambiar ejercicio» y «Más» van bajo el nombre, que sobre la acción no caben.
 

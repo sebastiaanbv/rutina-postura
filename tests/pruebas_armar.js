@@ -1,0 +1,187 @@
+/* «Que la app la arme» (HU-117): sin clave, sin permiso y sin red, la app elige los ejercicios de
+   una rutina o de la semana entera. Se mira lo que se ve (la hoja, la tarjeta, aplicar, deshacer, otra
+   propuesta) y, en muchas combinaciones, si lo que arma lo firmaria un entrenador. Datos inventados. */
+(function(){
+  const F=Fixtures,CLAVE="prueba-0000-no-es-una-clave-abcd",SIN=["rp_ui_racha"];
+  const masa=(o)=>Object.assign({rp_prefs:{goal:"masa",material:"gimnasio",visto:true}},o||{}),salud=o=>Object.assign({rp_prefs:{goal:"salud",material:"casa",visto:true}},o||{});
+  const llano=t=>t.replace(/\s+/g," ").trim(),suelta=app=>app.ev("sordoT=hojaT=-Infinity;typeof entToque==='undefined'||(entToque=-Infinity)"),hoja=app=>app.$("#planBody");
+  const boton=(app,t,en)=>app.$$((en||"#planov")+" button, "+(en||"#planov")+" [role=button]").filter(x=>!x.closest("[hidden]")&&llano(x.textContent).indexOf(t)===0)[0];
+  const toca=(app,t,en)=>{suelta(app);const b=boton(app,t,en);if(!b)throw new Error("no hay «"+t+"» en: "+llano((app.$(en||"#planBody")||{textContent:"(nada)"}).textContent).slice(0,600));b.click();};
+  const rp=()=>{const o={};Object.keys(localStorage).filter(k=>/^(rp_|ia_)/.test(k)&&SIN.indexOf(k)<0).sort().forEach(k=>{o[k]=localStorage.getItem(k);});return o;};
+  /* de Inicio a lo que se pregunta */
+  async function abre(app,semilla){if(semilla)await app.arrancar(semilla);suelta(app);app.$('#nav .tab[data-v="home"]').click();suelta(app);app.$("#routines .nuevar").click();toca(app,"Que la app la arme");
+    await app.hasta(()=>boton(app,"Armar"),5000,"las preguntas");suelta(app);}
+  const pide=(app,...l)=>l.forEach(t=>toca(app,t)),carta=app=>app.$("#planBody .entcard"),dice=app=>llano(carta(app).textContent);
+  const arma=app=>{toca(app,"Armar");if(!carta(app))throw new Error("no salio la tarjeta: "+llano(hoja(app).textContent));};
+  const elegido=app=>app.$$("#planBody [aria-pressed=true]").filter(b=>!b.closest("[hidden]")).map(b=>llano(b.textContent));
+  const nuevas=app=>{const r=(app.leer("rp_rutinas")||{r:{}}).r;return Object.keys(r).filter(k=>/^r_/.test(k)&&!r[k].del);};
+  const carga=async app=>{if(app.ev("typeof arArma")!=="function")await app.w.entCarga();};
+
+  escenario("Armar sin clave · la hoja (HU-117)",masa,()=>{
+    test("sin clave ni red: pregunta lo justo con algo ya elegido, no escribe nada hasta aplicar, y al deshacer todo queda como estaba",async app=>{
+      await app.arrancar(masa({rp_plan:["gym_empuje","rest","gym_tiron","postura_movilidad","gym_pierna","rest","rest"]}));
+      const antes=rp(),red=[],f0=app.w.fetch;app.w.fetch=(...a)=>{red.push(String(a[0]));return Promise.reject(new Error("sin red"));};
+      try{await abre(app);app.ev("iaEnLinea=()=>false");
+        /* tres preguntas y ya contestadas: los tres dias de su plan y lo que dura lo suyo */
+        expect(elegido(app)).toEqual(["Mi semana","3","75","Nada en especial"]);
+        expect(llano(hoja(app).textContent)).toContain("ganar músculo");expect(rp()).toEqual(antes);
+        pide(app,"4","60");arma(app);expect(rp()).toEqual(antes);
+        expect(app.$("#planov .ovpie").offsetParent!==null).toBe(true);   /* se puede cerrar sin aplicar */
+        const t=dice(app);expect(t).toContain("Tu semana, con 4 rutinas nuevas");expect(t).toContain("Las rutinas que ya tenías siguen guardadas.");expect(t).toContain("La meta pasa a 4 días de fuerza por semana.");
+        expect(t).toContain("Torso 1");expect(t).toContain("Pierna 2");
+        toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(red).toEqual([]);
+        const p=app.leer("rp_plan"),n=nuevas(app);expect(n.length).toBe(4);expect(p.filter(k=>n.indexOf(k)>=0).length).toBe(4);
+        /* las de fabrica siguen, y la postura del jueves solo se mueve si ese dia toca fuerza */
+        ["gym_empuje","gym_tiron","gym_pierna"].forEach(k=>expect(app.w.hayRutina(k)).toBe(true));
+        expect(p.filter(k=>/^gym_/.test(k||""))).toEqual([]);
+        toca(app,"Deshacer");expect(dice(app)).toContain("Deshecho");const q=rp();delete q.ia_cambios;expect(q).toEqual(antes);
+      }finally{app.w.fetch=f0;}});
+
+    test("una rutina suelta: dice de qué, no toca la semana y lleva a verla",async app=>{
+      await abre(app,masa());pide(app,"Una rutina");expect(elegido(app)).toEqual(["Una rutina","Cuerpo entero","60","Nada en especial"]);
+      pide(app,"Torso","45","Espalda");arma(app);const t=dice(app);
+      expect(t).toContain("Rutina nueva: Torso");expect(t).toContain("No va en tu semana");expect(t).not.toContain("dime");expect(app.leer("rp_plan")).toBe(null);
+      toca(app,"Aplicar");expect(app.leer("rp_plan")).toBe(null);const k=nuevas(app)[0];expect(app.ev("ROUTINES")[k].name).toBe("Torso");
+      /* lo que pidio priorizar va primero */
+      expect(app.ev("musculoDe(puestosFijos('"+k+"').filter(x=>!x.w)[0].id)")).toBe("espalda");
+      toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");expect(app.ev("curRoutine")).toBe(k);});
+
+    test("«Otra propuesta» da otra distinta y con lo mismo cubierto; cuando se acaban, vuelve a la primera y lo dice",async app=>{
+      await abre(app,masa());pide(app,"4","60");arma(app);const vistas=[],lleva=()=>app.ev("JSON.stringify(arX.c[0].rutinas.map(r=>r.lista.map(x=>x.ejercicio)))"),cubre=()=>app.ev("crEnsaya(()=>{entTipo(arX.c[0]).h(arX.c[0]);return ['pecho','espalda','cuadriceps','isquios'].map(m=>plannedSets(m)/muscGoal()[m]);})");
+      vistas.push(lleva());const c0=cubre();toca(app,"Otra propuesta");expect(lleva()).not.toBe(vistas[0]);const a=JSON.parse(vistas[0]),b=JSON.parse(lleva());
+      /* cambia de verdad: al menos tres ejercicios de fuerza en la semana */
+      expect(b.flat().filter((x,i,l)=>l.indexOf(x)===i&&a.flat().indexOf(x)<0||b[0].indexOf(x)>=0&&a[0].indexOf(x)<0).length>=3).toBe(true);
+      cubre().forEach((x,i)=>expect(x>=Math.min(1,c0[i])*.8).toBe(true));expect(rp().rp_rutinas).toBe(undefined);
+      let vuelta=false;for(let i=0;i<8&&!vuelta;i++){toca(app,"Otra propuesta");vuelta=lleva()===vistas[0];}
+      expect(vuelta).toBe(true);expect(llano(app.$("#toast").textContent)).toContain("vuelvo a la primera");});
+
+    test("desde los días de la semana: usa los marcados, y con «Cambiar lo que pedí» vuelve a las preguntas",async app=>{
+      await app.arrancar(masa({rp_plan:["rest","gym_empuje","rest","gym_tiron","rest","gym_pierna","rest"]}));suelta(app);app.w.pideSemana();toca(app,"Que la app arme las rutinas");
+      await app.hasta(()=>boton(app,"Armar"),5000,"las preguntas");expect(elegido(app)[1]).toBe("3");arma(app);toca(app,"Aplicar");
+      const n=nuevas(app),p=app.leer("rp_plan");expect([1,3,5].every(i=>n.indexOf(p[i])>=0)).toBe(true);expect([0,2,4,6].map(i=>p[i])).toEqual(["rest","rest","rest","rest"]);
+      toca(app,"Deshacer");toca(app,"Cambiar lo que pedí");expect(elegido(app)[1]).toBe("3");});
+
+    test("«Cámbialo hablando» sale solo con el entrenador activo, y le lleva la propuesta entera",async app=>{
+      await abre(app,masa());arma(app);expect(boton(app,"Cámbialo hablando")).toBe(undefined);
+      await app.arrancar(masa({__crudo:{ia_clave:CLAVE},ia_ajustes:{consentimiento:{v:3,fecha:"2026-12-01"}}}));const f={ll:[],APIError:class extends Error{}};
+      const crea=async b=>{f.ll.push(JSON.parse(JSON.stringify(b)));return {content:[{type:"text",text:"Dime qué cambio."}],stop_reason:"end_turn",usage:{input_tokens:3,output_tokens:4}};};
+      app.w.__iaFalsa={Anthropic:{APIError:f.APIError},cliente:{messages:{create:crea},beta:{messages:{create:crea}},models:{list:async()=>({data:[]})}}};
+      try{await abre(app);arma(app);const uno=app.ev("arX.c[0].rutinas[0]");toca(app,"Cámbialo hablando");
+        await app.hasta(()=>app.$("#entov.show")&&app.$("#entLog .entcard"),5000,"el entrenador con la tarjeta");suelta(app);
+        expect(llano(app.$("#entLog").textContent)).toContain("Tu semana, con 3 rutinas nuevas");expect(boton(app,"Aplicar","#entov")!==undefined).toBe(true);expect(boton(app,"Otra propuesta","#entov")).toBe(undefined);
+        const el=app.$("#entTxt");el.value="menos pierna";el.dispatchEvent(new app.w.Event("input"));app.$("#entGo").click();await app.hasta(()=>f.ll.length&&!app.ev("entS.fase"),8000,"la respuesta");
+        const va=JSON.stringify(f.ll[0].messages);expect(va).toContain(uno.nombre);uno.lista.forEach(x=>expect(va).toContain(x.ejercicio));
+      }finally{delete app.w.__iaFalsa;}});
+
+    test("aplicada, dice dónde se deshace más tarde, y ahí se deshace sin clave; si oculto ese botón, no lo nombra",async app=>{
+      await abre(app,masa());const antes=rp();arma(app);toca(app,"Aplicar");expect(llano(hoja(app).textContent)).toContain("Para deshacerlo más tarde: Entrenador, «Cambios».");
+      await app.arrancar(Object.assign({__crudo:Object.assign({},rp())}));suelta(app);await app.w.entHabla();await app.hasta(()=>boton(app,"Cambios","#entov"),5000,"el entrenador");toca(app,"Cambios","#entov");toca(app,"Deshacer","#entov");
+      const q=rp();delete q.ia_cambios;expect(q).toEqual(antes);
+      await abre(app,masa({ia_ajustes:{sinBoton:true}}));arma(app);toca(app,"Aplicar");expect(llano(hoja(app).textContent)).not.toContain("Entrenador");});
+
+    test("con esta semana en descanso, la semana nueva empieza después: lo dice antes de aplicar, también en otra propuesta, y al deshacer vuelve todo (HU-115)",async app=>{
+      const hoy=(new Date().getDay()+6)%7,plan=Array(7).fill(null);[hoy,(hoy+2)%7].forEach(i=>{plan[i]="gym_empuje";});const F0=n=>F.fecha(-n),LEMA="Esta semana sigue de descanso.";
+      await abre(app,masa({rp_plan:plan}));pide(app,"4","45");arma(app);expect(dice(app)).not.toContain(LEMA);
+      await app.arrancar(masa({rp_plan:plan}));app.w.ponSemana(Object.fromEntries([0,1,2,3,4,5,6].filter(i=>i>=hoy).map(i=>[F0(i-hoy),"rest"])));app.w.renderHome();expect(app.w.semDescanso(F0(0))).toBe(true);
+      await abre(app);const antes=rp();pide(app,"6","45");arma(app);expect(dice(app)).toContain(LEMA);toca(app,"Otra propuesta");expect(dice(app)).toContain(LEMA);expect(rp()).toEqual(antes);
+      toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(app.w.semDescanso(F0(0))).toBe(true);
+      /* de hoy al domingo, nada de fuerza; desde el lunes, los seis dias nuevos */
+      const n=nuevas(app),dias=[];for(let i=0;i<14-hoy;i++){const v=app.w.planDe(F0(i));dias.push(i<7-hoy?n.indexOf(v)<0:v);}
+      expect(dias.slice(0,7-hoy)).toEqual(Array(7-hoy).fill(true));expect(dias.slice(7-hoy).filter(v=>n.indexOf(v)>=0).length).toBe(6);
+      toca(app,"Deshacer");const q=rp();delete q.ia_cambios;expect(q).toEqual(antes);expect(app.w.semDescanso(F0(0))).toBe(true);});
+
+    test("si no se pudo bajar lo que hace falta, lo dice y deja reintentar",async app=>{
+      await app.arrancar(masa());const c0=app.w.entCarga;app.w.entCarga=()=>Promise.reject(new Error("sin red"));
+      try{suelta(app);app.$("#routines .nuevar").click();toca(app,"Que la app la arme");await app.hasta(()=>app.$("#planBody [role=alert]"),3000,"el aviso");expect(llano(hoja(app).textContent)).toContain("No se pudo abrir");}finally{app.w.entCarga=c0;}
+      app.w.closePlan();await app.hasta(()=>!app.$("#planov.show"),3000,"que cierre");await abre(app);expect(boton(app,"Armar")!==undefined).toBe(true);});
+
+    test("con el teléfono lleno, o con la propuesta de otro día, no se guarda nada y lo dice",async app=>{
+      await abre(app,masa());arma(app);const antes=rp(),S=app.w.Storage.prototype,s0=S.setItem;
+      S.setItem=function(k){if(/^rp_/.test(k)){const e=new Error("lleno");e.name="QuotaExceededError";throw e;}return s0.apply(this,arguments);};
+      try{toca(app,"Aplicar");}finally{S.setItem=s0;}
+      expect(app.$("#planBody [role=alert]")!==null).toBe(true);expect(rp()).toEqual(antes);
+      app.ev("arX.dia='2020-01-01'");toca(app,"Aplicar");expect(dice(app)).toContain("de otro día");expect(rp()).toEqual(antes);});
+
+    test("«Nueva rutina» sigue corta, y a 320 px con la letra al 200 % nada se sale y todo se toca",async app=>{
+      const r=app.doc.documentElement,w0=app.frame.style.width;
+      try{app.frame.style.width="320px";for(const s of [masa,salud]){await app.arrancar(s());app.frame.style.width="320px";app.doc.documentElement.style.fontSize="200%";suelta(app);app.$("#routines .nuevar").click();
+        const mide=que=>{const b=hoja(app);expect([que,b.scrollWidth<=b.clientWidth+1]).toEqual([que,true]);
+          app.$$("#planBody button,#planBody [role=button],#planBody summary").filter(x=>x.offsetParent).forEach(x=>{const q=x.getBoundingClientRect();expect([que,llano(x.textContent),q.height>=43.5&&q.width>=43.5,q.right<=321]).toEqual([que,llano(x.textContent),true,true]);});};
+        expect(app.$$("#planBody > *").length<=3).toBe(true);mide("nueva");toca(app,"Que la app la arme");await app.hasta(()=>boton(app,"Armar"),5000,"las preguntas");mide("preguntas");arma(app);app.$$("#planBody details").forEach(d=>{d.open=true;});mide("tarjeta");toca(app,"Aplicar");mide("hecho");}}
+      finally{r.style.fontSize="";app.frame.style.width=w0;}});
+  });
+
+  /* ---- lo que arma, mirado como un entrenador ---- */
+  /* {t: titulo, n: todo lo que se dice, d: los dias, R: [{n, M, T: los que no calientan, su: series}], g: {musculo: [series, meta]}} o {e} */
+  const MIRA=`(function(o,v){entS=null;mergeCustom();const r=arArma(o,v||0,[]);if(!r.card)return r;const x=r.card,c=x.c[0];return crEnsaya(()=>{const ya=Object.keys(ROUTINES);if(entTipo(c).h(c)!==true)return {e:"no se aplica: "+entPorque};
+    const ks=Object.keys(ROUTINES).filter(k=>ya.indexOf(k)<0),G=muscGoal();
+    return {t:x.v[0].t,n:x.v[0].n.concat(x.cu||[]).join(" "),d:loadPlan(),nom:ks.map(k=>ROUTINES[k].name),ya:ya.map(k=>ROUTINES[k].name),R:ks.map(k=>{const l=puestosFijos(k);return {k:k,n:ROUTINES[k].name,g:ROUTINES[k].group,M:crMin(k),W:l.filter(y=>y.w).map(y=>y.id),T:l.filter(y=>!y.w).map(y=>y.id),P:l.filter(y=>!y.w).map(y=>patronDe(y.id)),su:crSuma(k),
+        al:[].concat(...l.map(y=>misAlt(k,y.o))),alt:l.filter(y=>!y.w&&CR_OCUPA.indexOf(crEq(y.id))>=0).map(y=>[y.id,misAlt(k,y.o).length])};}),g:Object.fromEntries(Object.keys(G).map(m=>[m,[plannedSets(m),G[m]]]))};});})`;
+  const mira=(app,o,v)=>app.ev(MIRA+"("+JSON.stringify(o)+","+(v||0)+")"),GRANDES=["pecho","espalda","cuadriceps","isquios","gluteo"];
+  const sem=(dias,min,mas)=>({que:"semana",dias:dias,min:min,mas:mas||null}),rut=(de,min,mas)=>({que:"rutina",de:de,min:min,mas:mas||null});
+  const pon=(app,d)=>{app.sembrar(d);app.reiniciarMemoria();app.w.mergeCustom();};
+  /* lo que tiene que cumplir cualquiera de ellas. Devuelve lo que falla */
+  function falla(app,o,x){const GR=app.ev("id=>esGrande(id)"),MU=app.ev("id=>musculoDe(id)"),mal=[],di=t=>mal.push([o.que,o.dias||o.de,o.min,o.mas||"-"].join(" ")+": "+t);if(x.e){di(x.e);return mal;}
+    x.R.forEach(r=>{if(r.M>o.min)di(r.n+" dura "+r.M);if(o.min>=30&&!r.W.length)di(r.n+" no calienta");if(x.ya.some(n=>n.toLowerCase()===r.n.toLowerCase()))di("nombre repetido "+r.n);
+      Object.keys(r.su).forEach(m=>{if(r.su[m]>10.5)di(r.n+" lleva "+r.su[m]+" series de "+m);});
+      r.T.concat(r.W,r.al).forEach(id=>{if(app.w.noHaces()[id])di(r.n+" lleva "+id+", que no hace");if(!app.ev("sinDolor('"+id+"')"))di(r.n+" lleva "+id+", que carga lo que duele");if(!app.w.aptoEquipo(id))di(r.n+" pide un aparato que no tiene: "+id);});
+      let suelto="";r.T.forEach((id,i)=>{const p=r.P[i];if(/^aisla|gemelo|aductores/.test(p))suelto=id;else if(GR(id)&&suelto)di(r.n+": "+id+" va detrás de "+suelto);
+        if(i&&p===r.P[i-1]&&["core","estiramiento"].indexOf(p)<0&&MU(id)===MU(r.T[i-1]))di(r.n+": casi lo mismo dos veces seguidas, "+r.T[i-1]+" y "+id);});
+      const e=r.P.indexOf("estiramiento");if(e>=0&&r.P.slice(e).some(p=>p!=="estiramiento"))di(r.n+" estira a mitad");const q=r.P.indexOf("equilibrio");if(q>0)di(r.n+": el equilibrio no va primero");});
+    if(o.que==="semana"){const S=x.R.reduce((m,r)=>(m[r.k]=r,m),{});
+      x.d.forEach((k,i)=>{const a=S[k],b=S[x.d[(i+1)%7]];if(a&&b)GRANDES.forEach(m=>{if((a.su[m]||0)>3&&(b.su[m]||0)>3)di("dos días seguidos de "+m);});});
+      Object.keys(x.g).forEach(m=>{const [n,g]=x.g[m];if(n>20.5)di(m+" suma "+n+" en la semana");
+        if(g&&n<g-1&&["delt_anterior","aductores","trapecio_cuello"].indexOf(m)<0&&!/No llegan? a su meta|Bajan? sus series|Sin series para/.test(x.n))di(m+" se queda en "+n+" de "+g+" y no lo dice");});}
+    return mal;}
+
+  escenario("Armar sin clave · lo que arma (HU-117)",masa,()=>{
+    test("masa en gimnasio, de 1 a 6 días y de 20 a 75 minutos: cabe, va en orden, no deja un grande en cero y cubre más cuanto más tiempo hay",async app=>{
+      await carga(app);const mal=[],cubre={};for(let d=1;d<=6;d++)for(const m of [20,30,45,60,75]){pon(app,masa());const o=sem(d,m),x=mira(app,o);mal.push(...falla(app,o,x));if(x.e)continue;
+          if(d*m>=60)GRANDES.forEach(z=>{if(!(x.g[z][0]>0))mal.push(d+" días de "+m+": "+z+" en cero");});if(d*m>=180)GRANDES.concat("delt_lateral","biceps","triceps").forEach(z=>{if(!(x.g[z][0]>=2))mal.push(d+" días de "+m+": "+z+" casi en cero");});
+          cubre[d+"/"+m]=GRANDES.reduce((a,z)=>a+Math.min(1,x.g[z][0]/x.g[z][1]),0)/5;if(x.d.filter(k=>x.R.some(r=>r.k===k)).length!==d)mal.push(d+" días de "+m+": salen otros");}
+      expect(mal).toEqual([]);[[1,45,.2],[2,45,.5],[3,45,.65],[3,60,.75],[4,60,.9],[5,60,.95],[6,45,.95]].forEach(([d,m,n])=>expect([d,m,cubre[d+"/"+m]>=n]).toEqual([d,m,true]));});
+
+    test("con tres días y una hora larga no queda peor que Empuje, Tirón y Pierna de fábrica, en no más tiempo",async app=>{
+      await carga(app);pon(app,masa({rp_plan:["gym_empuje","rest","gym_tiron","rest","gym_pierna","rest","rest"]}));const P="Object.keys(muscGoal()).reduce((a,m)=>a+(AR_PESO[m]||0)*Math.min(1,plannedSets(m)/muscGoal()[m]),0)",fab=app.ev(P),min=app.ev("['gym_empuje','gym_tiron','gym_pierna'].reduce((a,k)=>a+crMin(k),0)");
+      const x=mira(app,sem(3,75)),mia=app.ev("Object.keys(muscGoal()).reduce((a,m)=>a+(AR_PESO[m]||0)*Math.min(1,"+JSON.stringify(x.g)+"[m][0]/muscGoal()[m]),0)");
+      expect(mia>=fab-.05).toBe(true);expect(x.R.reduce((a,r)=>a+r.M,0)<=min).toBe(true);expect(x.nom).toEqual(["Empuje 2","Tirón 2","Pierna 2"]);});
+
+    test("salud, en casa y en gimnasio: equilibrio primero, sentarse y levantarse, fuerza en días no seguidos y nada avanzado",async app=>{
+      await carga(app);const mal=[];for(const mat of ["casa","gimnasio"])for(let d=1;d<=6;d++)for(const m of [20,30,45]){pon(app,salud({rp_prefs:{goal:"salud",material:mat,visto:true}}));const o=sem(d,m),x=mira(app,o),q=mat+" "+d+"/"+m+": ";mal.push(...falla(app,o,x));if(x.e)continue;
+          const S=x.R.reduce((z,r)=>(z[r.k]=r,z),{}),dias=x.d.map((k,i)=>S[k]?i:-1).filter(i=>i>=0),fu=dias.filter(i=>S[x.d[i]].T.indexOf("sentadilla_silla")>=0&&S[x.d[i]].P.some(p=>/^traccion/.test(p)));
+          if(!dias.every(i=>S[x.d[i]].P[0]==="equilibrio"))mal.push(q+"sin equilibrio al empezar");if(d>1&&fu.length<2)mal.push(q+"menos de dos días de fuerza");if(fu.some(i=>fu.indexOf((i+1)%7)>=0))mal.push(q+"fuerza dos días seguidos");
+          ["hack_squat","fondos_paralelas","sentadilla_bulgara","sentadilla_smith"].forEach(id=>{if(x.R.some(r=>r.T.indexOf(id)>=0))mal.push(q+id);});
+          if(d>1&&m>=(mat==="casa"?30:45))GRANDES.concat("delt_lateral").forEach(z=>{if(!(x.g[z][0]>=Math.min(2,x.g[z][1])))mal.push(q+z+" "+x.g[z][0]);});}
+      expect(mal).toEqual([]);});
+
+    test("en casa para ganar músculo, y cada rutina suelta, con y sin músculo pedido",async app=>{
+      await carga(app);const mal=[];for(let d=1;d<=6;d++)for(const m of [30,45]){pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true}}));const o=sem(d,m),x=mira(app,o);mal.push(...falla(app,o,x));if(!x.e&&x.R.some(r=>r.g!=="Casa"))mal.push("no sale en Casa");}
+      for(const mat of ["gimnasio","casa"])for(const de of ["todo","torso","pierna","empuje","tiron"])for(const mas of [null,"espalda"]){pon(app,masa({rp_prefs:{goal:"masa",material:mat,visto:true}}));const o=rut(de,45,mas);mal.push(...falla(app,o,mira(app,o)));}
+      expect(mal).toEqual([]);});
+
+    test("lo que pide priorizar sube de verdad, sin dejar a los demás en nada",async app=>{
+      await carga(app);const M={pecho:["pecho"],espalda:["espalda"],hombro:["delt_lateral","delt_posterior"],brazos:["biceps","triceps"],pierna:["cuadriceps","isquios"],gluteo:["gluteo"]},mal=[];
+      for(const [d,m] of [[3,60],[4,60],[2,45]]){pon(app,masa());const b=mira(app,sem(d,m));Object.keys(M).forEach(q=>{const o=sem(d,m,q),x=mira(app,o),s=g=>M[q].reduce((a,z)=>a+g[z][0],0);mal.push(...falla(app,o,x));if(!(s(x.g)>s(b.g)))mal.push([d,m,q,s(b.g),s(x.g)].join(" "));if(GRANDES.some(z=>!(x.g[z][0]>=2)))mal.push([d,m,q,"deja uno en nada"].join(" "));});}
+      expect(mal).toEqual([]);});
+
+    test("nada de lo que no hace, ni lo que carga una molestia, ni lo que pide un aparato que no tiene; y si algo se queda sin series, lo dice",async app=>{
+      await carga(app);const hace=[F.fecha(3),F.fecha(9)],no=l=>Object.fromEntries(l.map(i=>[i,{date:F.fecha(40),motivo:""}])),mal=[];
+      const C=[masa({rp_excluidos:no(["press_banca_db","hack_squat","jalon_pecho","curl_femoral_sentado","maquina_gluteo"])}),masa({rp_pain:{hack_squat:[hace[0]]}}),masa({rp_pain:{press_hombro_db:hace}}),masa({rp_prefs:{goal:"masa",material:"gimnasio",visto:true,equipo:["mancuerna","polea","banco"]}}),
+        salud({rp_pain:{peso_muerto_rumano_db:[hace[0]]}}),salud({rp_excluidos:no(["sentadilla_silla","remo_db"])}),salud({rp_prefs:{goal:"salud",material:"casa",visto:true,equipo:["silla","banda"]}})];
+      C.forEach((s,i)=>{for(const [d,m] of [[2,45],[3,60],[4,45],[5,60]]){pon(app,s);const o=sem(d,m),x=mira(app,o);mal.push(...falla(app,o,x).map(t=>"caso "+i+", "+t));
+        if(!x.e)GRANDES.forEach(z=>{if(x.g[z][0]<1&&!/Sin series para/.test(x.n))mal.push("caso "+i+", "+d+"/"+m+": "+z+" en cero y no lo dice");});}});
+      expect(mal).toEqual([]);
+      pon(app,masa({rp_pain:{hack_squat:[hace[0]]}}));const x=mira(app,sem(4,60));expect(x.n).toContain("Sin series para cuádriceps");expect(x.n).toContain("No lleva nada que cargue lo que anotaste con molestia");
+      /* en casa, sin pierna que entrenar, un dia de pierna no es un entreno: van menos dias y lo dice */
+      pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true},rp_pain:{sentadilla_goblet:[hace[0]]}}));const y=mira(app,sem(4,45));expect(y.n).toContain("Van 3 días y no 4");expect(y.d.filter(k=>/^r_/.test(k||"")).length).toBe(3);});
+
+    test("cada máquina lleva con qué cambiarla si está ocupada, cuando la app tiene otra que hace lo mismo",async app=>{
+      await carga(app);pon(app,masa());const x=mira(app,sem(4,60)),l=[].concat(...x.R.map(r=>r.alt)),con=l.filter(a=>a[1]);expect(con.length>=l.length*.5).toBe(true);
+      ["remo_maquina","curl_barra","cruce_poleas","pec_deck"].forEach(id=>{const a=l.find(y=>y[0]===id);if(a)expect([id,a[1]>0]).toEqual([id,true]);});});
+
+    test("lo que ya hace va delante, que su peso se conoce; y en el riel, con letra grande, «Empuje 2» no se lee solo «2»",async app=>{
+      await carga(app);const s=(w,n)=>[{date:F.fecha(n),sets:[{w:w,reps:10}],k:"gym_pierna",t:1}];pon(app,masa({rp_logs:{prensa_inclinada:s(80,4),remo_polea:s(40,5)}}));
+      const x=mira(app,sem(2,60));expect(x.R[0].T.indexOf("prensa_inclinada")>=0).toBe(true);expect(x.R[0].T.concat(x.R[1].T).indexOf("remo_polea")>=0).toBe(true);
+      app.w.guardaRutina({name:"Empuje 2",group:"Gimnasio",list:["press_banca_db"],ordena:true});const k=app.ev("Object.keys(ROUTINES).find(k=>ROUTINES[k].name==='Empuje 2')");expect(app.w.planSigla(k)).toBe("Em2");app.ev("ROUTINES")[k].name="Cuerpo entero 1";expect(app.w.planSigla(k)).toBe("Cu1");expect(app.w.planSigla("gym_empuje")).toBe("Emp");});
+  });
+})();

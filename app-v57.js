@@ -3649,10 +3649,18 @@ function marcaAltBib(sl){const k=curRoutine,foto=fotoRutinas(),x=creaEjercicio({
 /* ---- una nueva: de cero o copiando otra ---- */
 function openNueva(){pushHist({ov:"plan"});$("planTitle").textContent="Nueva rutina";
   const casa=goalPref()==="salud"||loadPrefs().material==="casa",op=(v,l,on)=>`<option value="${v}"${on?" selected":""}>${esc(l)}</option>`;
-  $("planBody").innerHTML=`<div class="cxf"><label>Nombre<input id="nrNom" maxlength="40" autocomplete="off" placeholder="Ej. Torso en casa"></label>
+  $("planBody").innerHTML=`<div class="planopt" onclick="armaAbre()" role="button" tabindex="0"><div class="em g">${ic("dumbbell")}</div><div><b>Que la app la arme</b><div class="optsub">Una rutina o tu semana entera. Tú dices los días y el tiempo.</div></div></div>
+    <div class="cxf"><label>Nombre<input id="nrNom" maxlength="40" autocomplete="off" placeholder="Ej. Torso en casa"></label>
     <label>Empezar con<select id="nrDe" onchange="nuevaDesde()">${op("","Una vacía: elijo los ejercicios")+[].concat(...gruposVisibles().map(g=>g.keys)).map(k=>op(k,"Una copia de "+ROUTINES[k].name)).join("")}</select></label>
     <label id="nrVal">Va con las de<select id="nrVa">${GROUPS.map(grupoDe).map(g=>op(g,g,g===(casa?"Casa":"Gimnasio"))).join("")}</select></label>
     <button type="button" class="btn" onclick="creaNueva()">${ic("check","sm")} Crear</button></div>`;abreHoja("planov");}
+/* HU-117: la que arma la app, sin clave ni conexion. El que elige va en entrenador.js, que se baja al usarlo y queda guardado.
+   quiere: los dias ya marcados en «¿Qué días entrenas?» */
+async function armaAbre(quiere){const b=$("planBody");
+  if(typeof arAbre!=="function"){b.innerHTML=`<div class="hint" role="status">Abriendo…</div>`;try{await entCarga();}catch(e){}
+    if(!b.closest(".show"))return;
+    if(typeof arAbre!=="function"){b.innerHTML=`<div class="caveatbox" role="alert">${ic("alert","xs")} No se pudo abrir. ${navigator.onLine===false?"La primera vez necesita internet.":"Cierra y vuelve a intentarlo."}</div>`;return;}}
+  arAbre(quiere);}
 /* una copia va con la suya, y trae un nombre de partida; el que ya se escribio se queda */
 function nuevaDesde(){const k=$("nrDe").value,n=$("nrNom"),b=("Mi "+planShort(k)).slice(0,36);$("nrVal").style.display=k?"none":"";
   if(n.value.trim()&&n.value!==n.dataset.auto)return;
@@ -4873,6 +4881,7 @@ function planShort(v){if(v==="rest")return "Descanso";if(esNext(v))return "Sigui
 /* HU-103: lo que cabe de la rutina en el riel con letra grande: «A», «Emp», y las iniciales si son
    varias palabras. Hasta entonces, un icono, que no decia cual de las tres era */
 function planSigla(v){const p=planShort(v).split(/\s+/),w=p.filter(x=>!/^(mi|y|e|de|del|la|el|con)$/i.test(x)),u=w[w.length-1]||p[0];
+  if(/^\d+$/.test(u)&&w.length>1&&!/^rutina$/i.test(w[0]))return mayus([...w[0]].slice(0,2).join(""))+u;   /* «Empuje 2» y «Tirón 2» no pueden ser los dos «2» */
   return mayus(w.length>1&&u.length>2?w.slice(0,3).map(x=>[...x][0]).join("").toUpperCase():[...u].slice(0,3).join(""));}
 /* HU-103: que rutina cumple cada dia de esta semana, {fecha: rutina}. De fuerza, las que suman en
    «N de M» (cuenta: la misma regla), tocara o no ese dia; de postura, solo si era lo que tocaba, que
@@ -4938,10 +4947,11 @@ function pideSemana(){const p=loadPlan(),g=ruedaMia(),l=diasDeEntreno(p),otra=p.
   if(!$("planov").classList.contains("show")){pushHist({ov:"plan"});abreHoja("planov");}
   sordo();$("planTitle").textContent="¿Qué días entrenas?";
   $("planBody").innerHTML=`<div class="hint">Se repite cada semana. Después puedes cambiar un día suelto.</div>
-    <div class="semdias" role="group" aria-labelledby="planTitle">${DIAS7.map(i=>`<button type="button" aria-pressed="${semD.m[i]}" aria-label="${mayus(DOWLONG[i])}" onclick="semDia(${i},this)">${DOW[i]}</button>`).join("")}</div>
+    <div class="semcaja"><div class="semdias" role="group" aria-labelledby="planTitle">${DIAS7.map(i=>`<button type="button" aria-pressed="${semD.m[i]}" aria-label="${mayus(DOWLONG[i])}" onclick="semDia(${i},this)">${DOW[i]}</button>`).join("")}</div></div>
     <div id="semQue" class="semque" role="status"></div>`
     +(otra?`<button type="button" class="minibtn vertodas" id="semRueda" aria-pressed="false" onclick="semPasa(this)">Pasar las de ${ROTA[otra]} a ${ROTA[g]}</button>`:"")
-    +`<button type="button" class="btn" id="semOk" onclick="guardaSem()">Listo</button>`;
+    +`<button type="button" class="btn" id="semOk" onclick="guardaSem()">Listo</button>
+    <button type="button" class="minibtn vertodas" onclick="armaAbre(DIAS7.filter(i=>semD.m[i]))">Que la app arme las rutinas</button>`;
   pintaSem();enfocaTitulo($("planov"));}
 function semDia(i,b){semD.m[i]=!semD.m[i];b.setAttribute("aria-pressed",semD.m[i]);pintaSem();}
 function semPasa(b){semD.pasa=!semD.pasa;b.setAttribute("aria-pressed",semD.pasa);b.classList.toggle("on",semD.pasa);pintaSem();}

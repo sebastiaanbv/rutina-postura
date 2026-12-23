@@ -1663,6 +1663,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     font-family:inherit;font-size:var(--t-md);font-weight:var(--w-bold);cursor:pointer}
   .semdias button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
   @media (max-width:350px){.semdias{grid-template-columns:repeat(4,1fr);gap:var(--s2)}}
+  /* y a 360 si la barra de desplazamiento quita sitio: los siete de 44 piden 326 */
+  .semcaja{container-type:inline-size} @container (max-width:325.9px){.semdias{grid-template-columns:repeat(4,1fr);gap:var(--s2)}}
   .semque{margin:0 2px var(--s3);font-size:var(--t-base);line-height:1.45} .semque p{margin:0 0 var(--s1)} #semRueda{margin:0 auto var(--s3)}
   #planBody .hint+.vertodas,#planBody .vertodas+.vertodas{margin:0 auto var(--s3)}
   .themeseg{display:inline-flex;flex:0 0 auto;margin-left:auto;background:var(--sunk);
@@ -1936,17 +1938,17 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcam+.entcam{border-top:1px solid var(--line);padding-top:var(--s3)}
   .entcab{display:flex;align-items:flex-start;gap:var(--s2)} .entcab>b{flex:1;min-width:0;font-size:var(--t-lead)}
   .entcab .del{flex:0 0 44px;height:44px;margin:-12px -10px -8px 0;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--mut);cursor:pointer}
-  #entLog .entcam ul,#entLog .entcu ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  #entLog .entcam ul,#entLog .entcu ul,#arCard .entcam ul,#arCard .entcu ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
   .entcam li{display:flex;flex-wrap:wrap;gap:0 var(--s2);align-items:baseline}
   .entcam li .q{flex:1 1 7em;min-width:0;color:var(--tx2)}
   .entcam li .v{flex:1.2 1 9em;min-width:0}
   .entcam li .a{color:var(--mut)} .entcam li .ic{margin:0 4px;color:var(--mut)}
   .entcam .fh,.entcu .fh+.fh{margin-top:6px}
   /* HU-90: los ejercicios de una rutina, con sus series alineadas a la derecha; el resto, plegado */
-  #entLog .crej{gap:0} .crej li{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:var(--s3);align-items:baseline;padding:6px 0}
+  #entLog .crej,#arCard .crej{gap:0} .crej li{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:var(--s3);align-items:baseline;padding:6px 0}
   .crej li+li{border-top:1px solid var(--line)}
   .crej li>span{flex:1;min-width:0;color:var(--tx2)} .crej b{flex:0 0 auto;max-width:55%;text-align:right} .crej .a{font-weight:var(--w-body);color:var(--mut)} .crej .ic{color:var(--mut)}
-  #entLog .crej+ul:empty{display:none} #entLog .crej+ul{margin-top:var(--s3)}
+  #entLog .crej+ul:empty,#arCard .crej+ul:empty{display:none} #entLog .crej+ul,#arCard .crej+ul{margin-top:var(--s3)}
   .crfig{float:right;width:88px;height:88px;margin:6px 0 var(--s2) var(--s3)}
   .crfig+ul{overflow:hidden} .crfig~.fh,.crfig~details{clear:both}
   .entcam details,.entcu details{margin-top:6px} .crpasos{margin:0;padding-left:1.4em} .crpasos li{display:list-item} .crpasos li+li{margin-top:4px}
@@ -1954,6 +1956,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcard .acc .btn{flex:2 1 9em;width:auto;margin:0;height:auto;min-height:50px;padding:var(--s2) var(--s3)} .entcard .acc .btn.sec{flex:1 1 7em}
   .entest{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;font-weight:var(--w-bold);color:var(--tx2)}
   .entest .minibtn{margin:0 0 0 auto;min-height:44px;white-space:nowrap}
+  /* HU-117: lo que se pregunta antes de armarla */
+  .arq{margin:0 2px var(--s2)} .arq[hidden]{display:none} .arqt{font-size:var(--t-base);font-weight:var(--w-bold);margin-bottom:6px}
+  .arq .cuando{gap:6px} .arq .mchip{min-width:44px;justify-content:center;font-size:var(--t-sm)} #planBody>.planopt+.cxf{margin-top:var(--s3)} #arCard+.bwrow .minibtn,#planBody>.vertodas{white-space:normal;max-width:100%}
   #entPie{display:flex;align-items:flex-end;gap:var(--s2);padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
   #entPie[hidden],#entMas[hidden],#entMic[hidden]{display:none}
   #entTxt{flex:1;min-width:0;box-sizing:border-box;min-height:46px;resize:none;background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);border-radius:var(--r-lg);

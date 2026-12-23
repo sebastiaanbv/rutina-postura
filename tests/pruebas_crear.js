@@ -131,6 +131,11 @@
   });
 
   escenario("Crear · una rutina (HU-90)",F.dueno,()=>{
+    test("la alternativa que pone la app no carga lo anotado con molestia, aunque sea una vez (HU-117)",async app=>{
+      const alt=async()=>{await di(app,"rutina",propon(rutina("Con remo",CUERPO(),{minutos:null,a_proposito:true})));await aplica(app);const k=nueva(app)[0];return app.ev("misAlt('"+k+"',puestosFijos('"+k+"').find(x=>x.id==='remo_maquina').o)");};
+      await listo(app);expect((await alt()).indexOf("remo_polea")>=0).toBe(true);
+      await listo(app,null,d=>{d.rp_pain={remo_polea:[F.fecha(2)]};});expect((await alt()).indexOf("remo_polea")).toBe(-1);});
+
     test("el orden, los minutos y las alternativas los pone la app; lo que dice la tarjeta es lo que queda, y se deshace entero",async app=>{
       await listo(app);const antes=rp(),R=app.ev("JSON.stringify(Object.keys(ROUTINES).map(k=>[k,ROUTINES[k].list]))");
       await di(app,"ármame un cuerpo completo de una hora para los sábados",propon(rutina("Cuerpo completo",CUERPO(),{dias:["sábado"],a_proposito:true})));
