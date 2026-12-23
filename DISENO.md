@@ -1009,12 +1009,6 @@ siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro no
   aperturas inversas comparten músculo y no son lo mismo. Solo en el gimnasio: en casa no hay máquina que se ocupe, el remo a
   una mano va apoyado y el inclinado no, y el botón le quitaba alto a la figura con la letra grande.
 
-**La ayuda de las dominadas asistidas no se guarda, y es a propósito por ahora** (HU-101). En ellas menos es mejor, y todo lo
-que lee un peso supone lo contrario: el récord, el 1RM, la propuesta, el estancado, la descarga, los kilos movidos, la
-gráfica, el dictado, la copia y el entrenador. Guardarla como un peso normal celebraría pasar de 20 a 40 kg de ayuda; en
-negativo, restaría kilos movidos. Lo honesto es un campo aparte en la serie y enseñárselo a todos esos sitios de una vez.
-Mientras, cuentan las repeticiones, y la nota del ejercicio sirve para apuntar la ayuda.
-
 ### Publicar v55
 
 `VERSION` pasa a «v55 · pulido», el código a `app-v55.js` y **`CACHE` sube a `mi-rutina-v43`**. Ninguna clave nueva, y tres

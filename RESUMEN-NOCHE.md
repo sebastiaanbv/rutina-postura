@@ -6,7 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v55 · Pulido | en revisión | Inicio → «Poner tu semana» · «Dejar para después» en plena rutina · contarle al entrenador lo que hiciste |
+| v55 · Pulido | publicada | Inicio → «Poner tu semana» · «Dejar para después» en plena rutina · contarle al entrenador lo que hiciste |
 | v54 · Con criterio | publicada | «Cambiar ejercicio» con la prensa ocupada · «Crear uno propio» con solo el nombre · Inicio → «Tu semana» |
 | v53 · Se ve y se encuentra | publicada | La lista y el modo guiado con letra grande · «Agregar ejercicio» · Progreso → Músculos, en salud |
 | v52 · A tu ritmo | publicada | Inicio y Calendario → «Pasar a otro día» · el entrenador · Progreso → Músculos |
@@ -33,7 +33,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **Tu semana se pone con una pregunta:** «¿Qué días entrenas?». Marcas los días y la app reparte las rutinas. Antes había que tocar día por día.
 - **«Dejar para después» ya no manda el ejercicio al final:** vuelve después del siguiente, que es cuando la máquina suele quedar libre.
 - **Cambiar algo en pleno descanso no borra el reloj.**
-- **Si anotas una molestia, la app no te pide una repetición más** en ese ejercicio.
+- **Si anotas una molestia, ese día la app no te pide más peso, ni más repeticiones con el mismo peso,** en lo que carga esa zona.
 - **Un entreno a medias se dice como es:** cuánto hiciste, que no suma en la semana y cuántos ejercicios faltan para que cuente.
 - **Si se lo cuentas al entrenador, cuenta igual que si lo marcas a mano,** y la tarjeta dice cómo queda tu semana antes de aplicar. Puedes decir «completo» o «solo una parte».
 - **Dominadas asistidas:** anotas los kilos de ayuda. Menos ayuda es progreso, y la curva sube.
@@ -41,9 +41,9 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **Con la prensa ocupada** salen también la búlgara y las zancadas.
 - **«Editar rutina» funciona en Postura y en Cuello y rostro.** Dejaba la pantalla vacía.
 - **«22,5» vale igual que «22.5».** En un teléfono en inglés podía guardarse como 225.
-- Nombres como «Remo al cuello» o «Banda caminadora» ya salen con su músculo y su aparato.
+- Nombres como «Remo al cuello» o «Banda caminadora» ya salen con su músculo.
 
-**Tus datos** entran igual. Los pesos guardados no se tocan: si alguno te quedó en 225 por la coma, corrígelo en Progreso → Ejercicios.
+**Tus datos** entran igual. Los pesos guardados no se tocan: si alguno te quedó en 225 por la coma, corrígelo en el Calendario: toca el día, el entreno y «Corregir». Con molestias ya anotadas, algún ejercicio de esa zona puede salir de «Estancados»: parar un día que duele ya no cuenta como estancarse.
 
 **Sin comprobar:** un teléfono de verdad y el entrenador con una clave de verdad.
 
@@ -290,7 +290,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 **Qué cambia**
 
 - **Cambiar un ejercicio en plena serie**, solo por hoy o para siempre en esa rutina. Lo ya hecho se queda en el original.
-- **Dejar para después.** Si la máquina está ocupada, el ejercicio pasa al final y no se pierde ninguna serie.
+- **Dejar para después.** Si la máquina está ocupada, el ejercicio pasa al final (desde la v55, después del siguiente) y no se pierde ninguna serie.
 - **La última vez, a un toque.** Debajo del peso sale lo que se hizo en esa misma serie, y «usar» lo copia.
 - **Molestias.** Se anotan en cualquier ejercicio de repeticiones. La sesión siguiente pide una serie menos, y si se repiten, la app ofrece cambiar el ejercicio.
 - **Aproximación.** Solo sale cuando el músculo aún no ha trabajado.
