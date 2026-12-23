@@ -454,6 +454,12 @@
       await app.espera(app.ev("FIG_MS")+50);
       expect(ficha().className).toBe("gdiag solomapa");expect([paso(),ficha()].map(g=>!!g.querySelector("svg.mapa"))).toEqual([true,true]);
       m.guiones.slice().forEach(m.llega);expect([paso(),ficha()].map(g=>!!g.querySelector(".figmov"))).toEqual([true,true]);app.w.cierraHoja("masov");}));
+    test("el dibujo rehecho del hack squat se pide por su archivo nuevo y llega con el nombre de siempre (HU-140)",async app=>{
+      const w=app.w,s="hack-squat",antes=w.FIGS&&w.FIGS[s];if(antes)delete w.FIGS[s];
+      expect(await w.figuraLista(s)).toBe(true);expect(pedidas(app)).toContain("hack-squat-2");expect(pedidas(app)).not.toContain(s);
+      /* tres cuadros enteros: la plataforma empieza en el mismo sitio y el riel llega a la derecha en los tres */
+      const c=app.doc.createElement("div");app.doc.body.appendChild(c);try{c.innerHTML=w.figuraSVG(s,true);const l=[...c.querySelectorAll("path")].map(p=>p.getBBox());expect(l).toHaveLength(3);
+        l.forEach(b=>{expect(Math.abs(b.x-l[0].x)<1).toBe(true);expect(b.width>440).toBe(true);});}finally{c.remove();}});
     test("al service worker se le piden las de las rutinas de fábrica y las de los ejercicios propios",async app=>{
       const w=app.w,D=F.dueno(),msj=[];D.rp_custom={u_a:{name:"El mío",type:"reps",fig:"goblet-squat"},u_b:{name:"Borrado",del:true,fig:"kettlebell-swing"},
         u_c:{name:"Otro",fig:"landmine-press"},u_d:{name:"Raro",fig:"../sw"}};
@@ -462,8 +468,10 @@
       Object.defineProperty(w.navigator,"serviceWorker",{configurable:true,value:{ready:Promise.resolve({active:{postMessage:m=>msj.push(m)}})}});
       try{w.figurasSinRed();await app.espera(20);}finally{delete w.navigator.serviceWorker;}
       expect(msj).toHaveLength(1);expect(msj[0].tipo).toBe("figuras");const l=msj[0].lista;
-      const R=app.ev("ROUTINES"),FS=app.ev("FIGSLUG");
-      Object.keys(R).forEach(k=>R[k].list.concat(R[k].extras||[],...Object.values(R[k].swaps||{})).forEach(id=>{if(FS[id])expect([id,l.indexOf(FS[id])>=0]).toEqual([id,true]);}));
+      const R=app.ev("ROUTINES"),FS=app.ev("FIGSLUG"),A=app.ev("figArchivo");
+      Object.keys(R).forEach(k=>R[k].list.concat(R[k].extras||[],...Object.values(R[k].swaps||{})).forEach(id=>{if(FS[id])expect([id,l.indexOf(A(FS[id]))>=0]).toEqual([id,true]);}));
+      /* el rehecho (HU-140), por su archivo de ahora y no por el de antes */
+      expect([l.indexOf("hack-squat-2")>=0,l.indexOf("hack-squat")]).toEqual([true,-1]);
       expect(l).toContain("goblet-squat");expect(l).toContain("landmine-press");expect(l.indexOf("kettlebell-swing")).toBe(-1);
       expect(l.every(s=>/^[a-z][a-z0-9-]*$/.test(s))).toBe(true);expect(new Set(l).size).toBe(l.length);
       app.ev("['u_a','u_b','u_c','u_d'].forEach(id=>{delete EX[id];delete ZONAS[id];})");app.sembrar(F.dueno);});

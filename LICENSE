@@ -31,7 +31,7 @@ SOFTWARE.
 
 ILUSTRACIONES DE LOS EJERCICIOS
 
-Las figuras que animan los ejercicios (la carpeta figs/, 302 archivos) NO son
+Las figuras que animan los ejercicios (la carpeta figs/, 303 archivos) NO son
 obra propia y NO estan cubiertas por la licencia MIT de arriba. Son de:
 
   workout-guide -- Bryl Lim -- https://github.com/bryllim/workout-guide
@@ -45,7 +45,10 @@ CC BY-SA 4.0. Los cambios hechos sobre ellas los hace tools/figuras.py y son
 tecnicos: extraer la ruta del SVG, redondear las coordenadas a entero para que
 pesen menos, quitar motas del calcado, dejar fuera los fotogramas que no encajan
 con los demas (y tres dibujos que eran de otro ejercicio), recortar el aire y
-emparejar el grosor del trazo.
+emparejar el grosor del trazo. Uno va retocado ademas a mano: hack-squat-2.js
+(el de hack-squat.js, que venia con la maquina a trozos) lleva las tres posturas
+sacadas del fotograma del medio, con las piernas articuladas y el riel, el disco
+y la base completados. Tambien es CC BY-SA 4.0.
 
 ---
 
