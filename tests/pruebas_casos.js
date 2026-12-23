@@ -150,8 +150,9 @@
       await bueno(app,2,pone("gym_pierna","hip_thrust_db",null,3),t=>{expect(t).toContain("3 × 10, descansa 2 min");antesDe(revisa(app,"gym_pierna",{min:84}),...O);entre("glúteo",musculo(app,"gym_pierna","gluteo"),[8,11]);
         expect(t).toMatch(/Pierna pasa de 76 min a 8\d min/);
       });
-      /* con otras series, la tarjeta lo dice */
-      expect((await malo(app,2,cambia("gym_pierna","maquina_gluteo","hip_thrust_db"))).t).toMatch(/Series ?3 .*4/);
+      /* sin decir series, las del puesto (HU-101); con otras, la tarjeta lo dice */
+      expect((await malo(app,2,cambia("gym_pierna","maquina_gluteo","hip_thrust_db"))).t).not.toMatch(/Series/);
+      expect((await malo(app,2,cambia("gym_pierna","maquina_gluteo","hip_thrust_db",4))).t).toMatch(/Series ?3 .*4/);
       for(const d of ["curl_femoral","pec_deck_inverso"]){const m=await malo(app,2,pone("gym_pierna","hip_thrust_db",d));expect([d,m.e]).toEqual([d,""]);
         expect([d,/La app lo pondría después de (Prensa inclinada|Empuje de cadera)/.test(m.t),m.t]).toEqual([d,true,m.t]);
       }});

@@ -615,8 +615,8 @@ const PATRON={empuje_h:"flexiones flexiones_inclinadas flexiones_pared fondos_ba
    las rutinas de casa, donde EX guarda la dosis del gimnasio. dose(k,id) las
    combina, y un ajuste del usuario en rp_doses pisa a las dos.
    startKg solo fija el peso que se propone la PRIMERA vez, cuando aun no hay
-   historial: sin el, suggestLoad arranca en 10 kg, que no es un punto de
-   partida razonable con mancuernas de casa. */
+   historial: sin el, en casa decide arranquePropio y en el gimnasio lo elige la
+   persona (HU-101). */
 const SECDOSE={
 "gym_empuje": {"remo_maquina": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_tiron": {"elevaciones_laterales": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_pierna": {"elevaciones_laterales": {"sets": 2}, "pec_deck_inverso": {"sets": 2}},
 "salud_fuerza_a": {"gato_camello": {"reps": 8}, "circulos_brazos": {"reps": 12}, "press_hombro_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "dead_bug": {"sets": 2, "rest": 25}, "flexor_cadera": {"sets": 1}, "elevacion_pantorrilla": {"sets": 2, "rest": 30, "startKg": 2}, "pec_puerta": {"sets": 1}},
@@ -1785,8 +1785,9 @@ function descargaMt(k){return descargaHoy(k)?'<div class="mt">Semana de descarga
    Mismo patron que rp_swaps: por rutina, porque el mismo ejercicio vive en
    varias con dosis distintas. Solo se guarda el campo que el usuario toco, asi
    que si manana cambia la recomendacion del programa, lo no tocado la sigue.
-   Se indexa por el ejercicio que SE EJECUTA, no por el hueco de la rutina:
-   cambiar el press por flexiones no debe arrastrarle "5 series". */
+   Se indexa por el ejercicio que SE EJECUTA: el descanso y las reps son suyos.
+   Las series no: son lo que la rutina le pide a ese puesto, y las hereda quien
+   lo ocupe (HU-101, seriesPuesto) mientras no se le ajusten a el. */
 function loadDoses(){return jget("rp_doses",{});}
 /* HU-45: «Una serie más» deja las series con fecha de fin (until, incluida) y
    las que habia puesto el usuario en antes. Pasado ese dia vuelven esas, o las
@@ -1813,24 +1814,45 @@ function setDose(k,id,patch){const all=loadDoses();all[k]=all[k]||{};
 function secDose(k,id){const r=ROUTINES[k]||{},a=(SECDOSE[k]||SECDOSE[r.de]||{})[id];
   if(a||!r.propia||r.group!=="Casa")return a||{};
   const c=Object.keys(SECDOSE).find(x=>FABRICA[x].group==="Casa"&&SECDOSE[x][id]);return c?SECDOSE[c][id]:{};}
-function progDose(k,id){const e=EX[id]||{},s=secDose(k,id);
-  return {sets:s.sets!=null?s.sets:e.sets, reps:s.reps!=null?s.reps:e.reps,
+/* HU-101: a quien releva id en k (hoy, antes de otro cambio de hoy o siempre), o null si
+   esta en su sitio o no es de la rutina */
+function relevaA(k,id){const r=ROUTINES[k];if(!r||esDeRutina(k,id))return null;
+  const x=extrasOn(k);if(x.indexOf(id)>=0)return null;
+  const l=(r.list||[]).concat(x),s=sesionDe(k),de=m=>l.find(o=>m[o]===id),a=campoSess(s,"cambiados")[id],
+    o=de(campoSess(s,"swapHoy"))||(l.indexOf(a)>=0?a:null)||de(loadSwaps()[k]||{});
+  if(o)return o;
+  /* o cubre a uno que no se hace: eso solo lo sabe la lista armada */
+  if(!l.some(y=>((r.swaps||{})[y]||[]).indexOf(id)>=0)||!Object.keys(noHaces()).length)return null;
+  const f=filasDe(k).find(y=>y.id===id&&y.por);return f?huecoDe(f):null;}
+/* HU-101: las series que id hace en el puesto de o, las de siempre de ese puesto: cambiar la prensa
+   porque esta ocupada no baja el trabajo de pierna. null si no se heredan: por lado cuentan
+   igual, pero cuatro series de press no son cuatro sostenes. Con molestia en lo que trabaja,
+   nunca mas de las suyas. prog: sin lo que la persona ajusto en el puesto */
+const mismoConteo=(a,b)=>{const t=x=>((EX[x]||{}).type||"").split("_")[0];return t(a)===t(b)&&/^(reps|hold)$/.test(t(a));};
+function seriesPuesto(k,id,o,prog){if(!o||o===id||!mismoConteo(id,o))return null;
+  const v=prog?null:doseOv(k,o),n=v&&v.sets!=null?v.sets:progDose(k,o,null).sets,s=progDose(k,id,null).sets;
+  return n==null?null:n>s&&!sinDolor(id)?s:n;}
+/* las de id si no se le ha ajustado nada a el: a lo que vuelve «Volver a las sugeridas» */
+function seriesSug(k,id){const n=seriesPuesto(k,id,relevaA(k,id));return n!=null?n:progDose(k,id).sets;}
+/* o: a quien releva, para mirar un cambio antes de hacerlo; null, en su sitio */
+function progDose(k,id,o){const e=EX[id]||{},s=secDose(k,id),h=seriesPuesto(k,id,o===undefined?relevaA(k,id):o,true);
+  return {sets:h!=null?h:s.sets!=null?s.sets:e.sets, reps:s.reps!=null?s.reps:e.reps,
     holdSec:s.holdSec!=null?s.holdSec:e.holdSec,
     rest:s.rest!=null?s.rest:e.rest,
     startKg:s.startKg!=null?s.startKg:e.startKg};}
 /* normal: sin la semana de descarga (HU-44), que solo pide la mitad de series */
-function dose(k,id,normal){const b=progDose(k,id),o=(k&&doseOv(k,id))||{},
-  p=(a,c,d)=>a!=null?a:(c!=null?c:d),n=p(o.sets,b.sets,1),
+function dose(k,id,normal,rel){const de=rel===undefined?relevaA(k,id):rel,b=progDose(k,id,de),o=(k&&doseOv(k,id))||{},
+  h=o.sets==null?seriesPuesto(k,id,de):null,v=h!=null&&doseOv(k,de)||o,
+  p=(a,c,d)=>a!=null?a:(c!=null?c:d),n=p(p(o.sets,h),b.sets,1),
   /* HU-41: el tiempo de este lo sube la app, no es un ajuste de la persona */
   P=(EX[id]||{}).progTime;
   return {sets:!normal&&descargaHoy(k)?Math.ceil(n/2):n,reps:p(o.reps,b.reps,10),
     holdSec:p(o.holdSec,b.holdSec,30),rest:p(o.rest,b.rest,30),
     /* startKg no tiene capa de usuario ni default: solo lo lee suggestLoad
-       cuando no hay historial, y si nadie lo declara vuelve a sus 10 kg (o,
-       en uno propio, a arranquePropio) */
+       cuando no hay historial, y si nadie lo declara decide arranquePropio */
     startKg:b.startKg,
     /* el ultimo dia de «Una serie más» (HU-45), si la hay */
-    ...(FECHA.test(o.until)?{hasta:o.until}:{}),
+    ...(FECHA.test(v.until)&&v.sets===n?{hasta:v.until}:{}),
     nivel:P?(Number.isInteger(o.nivel)&&P.niveles[o.nivel]?o.nivel:0):undefined,
     /* el dia en que la persona volvio un escalon atras (bajaNivel) */
     ...(P&&FECHA.test(o.bajo)?{bajo:o.bajo}:{}),
@@ -1872,17 +1894,18 @@ function mergeCustom(){const all=loadCustom();fundidos.forEach(id=>{if(!all[id])
   if(c.zona&&MUSCGOAL[c.zona]!=null)m[c.zona]=1;
   otros.forEach(z=>{if(MUSCGOAL[z]!=null)m[z]=.5;});
   if(Object.keys(m).length&&SIN_SERIES.indexOf(EX[id].pat)<0)MUSC[id]=m;else delete MUSC[id];});mergeRutinas();}
-/* con que peso arranca el que no lo dice. El de siempre son 10 kg, y asi siguen
-   los propios que ya existian (sin «de», la rutina desde la que se creo). Los
-   nuevos, en la mancuerna mas ligera que hay (availDB); y sin lista, los creados
-   desde una rutina de casa, en el arranque mas bajo de esa rutina o, si no
-   declara ninguno, de las de casa. Uno del catalogo que llega a una rutina de casa
-   (un cambio, un agregado), igual: con 10 kg en cada mano no se estrena nada. Y
-   con objetivo salud, en cualquiera que no sea del gimnasio */
-function arranquePropio(id,k){const e=EX[id]||{},deCasa=r=>(ROUTINES[r]||{}).group==="Casa",
-    de=e.custom?e.de:deCasa(k)||(ROUTINES[k]&&GYMKEYS.indexOf(k)<0&&goalPref()==="salud")?k:null,l=e.custom&&de?availDB(id,k):null;
+/* con que peso arranca el que no lo dice, o null si no se sabe (HU-101): en el gimnasio hay de
+   todo y cualquier cifra seria inventada (eran 10 kg: poco para una prensa y mucho para una
+   rotacion), asi que se elige. Lo que se hace con el propio peso, sin lastre. En una rutina de
+   casa, y con objetivo salud en cualquiera que no sea del gimnasio, uno propio va con la
+   mancuerna mas ligera que hay (availDB) y lo demas, o sin lista, con el arranque mas bajo de
+   esa rutina o, si no declara ninguno, de las de casa: con 10 kg en cada mano no se estrena
+   nada. Uno creado para casa sigue ligero donde vaya */
+function arranquePropio(id,k){const e=EX[id]||{},deCasa=r=>(ROUTINES[r]||{}).group==="Casa";
+  if(e.bw||(ZONAS[id]||{}).eq==="pullbar")return 0;
+  const de=e.custom&&deCasa(e.de)?e.de:deCasa(k)||(ROUTINES[k]&&GYMKEYS.indexOf(k)<0&&goalPref()==="salud")?k:null,l=e.custom&&de?availDB(id,k):null;
   if(l)return Math.min.apply(null,l);
-  if(!de||(e.custom&&!deCasa(de)))return 10;
+  if(!de)return null;
   const kgs=r=>Object.values(SECDOSE[r]||{}).map(x=>x.startKg).filter(x=>x>0),
     casa=kgs(de).length?[de]:Object.keys(ROUTINES).filter(r=>ROUTINES[r].group==="Casa");
   return Math.min.apply(null,casa.reduce((a,r)=>a.concat(kgs(r)),[10]));}
@@ -2321,6 +2344,9 @@ function estacionDe(x){const q=eqDe(x),e=typeof x==="object"?{custom:1,fig:x.s}:
 /* las dos piden la misma, que es lo unico que se afirma; y otra: si no se sabe, otro aparato */
 function mismaEstacion(a,b){const x=estacionDe(a);return !!x&&x===estacionDe(b);}
 function otraEstacion(a,b){const x=estacionDe(a),y=estacionDe(b);return x===null||y===null||!x&&!y?eqDe(a)!==eqDe(b):x!==y;}
+/* HU-101: en el puesto de una prensa o un hack squat, una sentadilla con la mancuerna en las manos
+   la acaba el agarre antes que la pierna. Vale, pero detras de lo que se puede cargar parecido */
+const limitaAgarre=(x,id)=>eqDe(x)==="mancuerna"&&(EX[id]||{}).load===true&&patronDe(id)==="rodilla"&&/^(maquina|barra)$/.test(eqDe(id));
 
 /* ---- donde va ----
    Criterio de entrenador. Se calienta primero (moverse, y luego movilidad); lo que
@@ -2451,9 +2477,12 @@ function entrada(k,c){return c.R[k]=c.R[k]||(borrador&&borrador.k===k?{name:borr
 function fija(k,c){const e=entrada(k,c),l=puestosFijos(k);
   l.filter(x=>x.pasa).forEach(x=>cede(k,c,e,x.pasa,x.id));
   e.list=l.map(x=>x.o);e.warm=l.filter(x=>x.w).map(x=>x.o);delete c.ex[k];return e;}
-/* el puesto o pasa a llamarse como quien lo ocupa (id), con sus alternativas y lo que
-   hoy se le cambio; asi o queda libre para entrar aparte */
-function cede(k,c,e,o,id){const a=(ROUTINES[k].swaps[o]||[]).filter(y=>y!==id).slice(0,ALTMAX),
+/* HU-101: id ya no releva a o, tiene puesto propio en k: se queda con las series que hacia en de */
+function llevaSeries(k,c,de,o,id){const n=seriesPuesto(de,id,o,FECHA.test((doseOv(de,o)||{}).until)),d=c.ds[k]||{};
+  if(n!=null&&n!==progDose(de,id,null).sets&&(d[id]||{}).sets==null)c.ds[k]=Object.assign(d,{[id]:Object.assign({},d[id],{sets:n})});}
+/* el puesto o pasa a llamarse como quien lo ocupa (id), con sus alternativas, sus series y
+   lo que hoy se le cambio; asi o queda libre para entrar aparte */
+function cede(k,c,e,o,id){llevaSeries(k,c,k,o,id);const a=(ROUTINES[k].swaps[o]||[]).filter(y=>y!==id).slice(0,ALTMAX),
     pasa=m=>{if(m[o]!=null){m[id]=m[o];delete m[o];}};
   e.alt=e.alt||{};delete e.alt[o];if(a.length)e.alt[id]=a;if(c.sw[k])delete c.sw[k][o];
   if(!c.s||c.s.key!==k)return;
@@ -2561,6 +2590,7 @@ function guardaRutina(def){def=esObj(def)?def:{};const nueva=def.k==null,k=nueva
       if(de){const raiz=FABRICA[de]?de:ROUTINES[de].de,a={};if(raiz)e.de=raiz;
         P.forEach(y=>{const l=(y.id===y.o?misAlt(de,y.o):[y.o].concat(ROUTINES[de].swaps[y.o]||[])).filter(z=>z!==y.id&&!P.some(w=>w.id===z));if(l.length)a[y.id]=l;});
         if(Object.keys(a).length)e.alt=a;if(c.ds[de])c.ds[k]=JSON.parse(JSON.stringify(c.ds[de]));
+        P.forEach(y=>{const o=y.pasa||y.o;if(o!==y.id)llevaSeries(k,c,de,o,y.id);});
         e.list=P.map(y=>y.id);e.warm=P.filter(y=>y.w).map(y=>y.id);}}
     else if(group!==r.group)e.group=group;
     if(name&&name!==(FABRICA[k]||{}).name)e.name=name;else if(name)delete e.name;
@@ -2776,7 +2806,7 @@ function sinAparatos(k){return (ROUTINES[k]||{}).group==="Gimnasio"?["banda","si
    la del original es la que suele estar ocupada. Uno propio que hace lo mismo vale aunque uno
    lleve peso y el otro no (HU-99): la dominada asistida salia para el jalon solo la primera vez */
 function candidatosCambio(k,o,LOGS){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=LOGS||loadLogs(),cal=id=>EX[id].tag==="calent",
-    igual=id=>mismaFuncion(id,o)?otraEstacion(id,o)?2:1:0,suya=id=>EX[id].custom&&relevable(o)&&mismaFuncion(id,o)&&(r.group==="Gimnasio"||!EX[id].load),
+    igual=id=>mismaFuncion(id,o)?otraEstacion(id,o)&&!limitaAgarre(id,o)?2:1:0,suya=id=>EX[id].custom&&relevable(o)&&mismaFuncion(id,o)&&(r.group==="Gimnasio"||!EX[id].load),
     sinApt=sinAparatos(k),
     se=sePropone(k,o),vale=id=>id!==o&&se(id),dec=((r.swaps||{})[o]||[]).filter(vale);
   if(!e||!zona(o))return dec;
@@ -2816,7 +2846,7 @@ function tuyosLlano(){const t={};Object.keys(EX).forEach(id=>{if(esEj(id))t[iaLl
 /* si a ese puesto se le puede buscar relevo */
 const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"||patronDe(id)==="cardio");
 function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
-    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(b.dif>2?6:0)+(b.dif||1)/4;
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?5:0)+(b.dif>2?6:0)+(b.dif||1)/4;
   return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!esTuyo(ya,b)
       &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
@@ -2843,15 +2873,19 @@ function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delProgr
     suyos=l.filter(id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0),otros=l.filter(id=>suyos.indexOf(id)<0),
     /* HU-95: en el gimnasio, con la maquina ocupada se busca otra. Si a la vista no queda
        ninguna que haga lo mismo (HU-99), la biblioteca va delante, detras de lo que eligio la persona */
-    mios=cambioRadar?suyos:suyos.filter(id=>id===o||id===cur||misAlt(k,o).indexOf(id)>=0),
-    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&!suyos.concat(suyos.length<2?otros:[]).some(id=>id!==cur&&APARATO.test(eqDe(id))&&mismaFuncion(id,cur)&&otraEstacion(id,cur));
+    aVista=suyos.concat(suyos.length<2?otros:[]),pesa=id=>id!==cur&&APARATO.test(eqDe(id))&&mismaFuncion(id,cur)&&otraEstacion(id,cur)&&!limitaAgarre(id,cur),
+    /* HU-101: si por delante quedaria una que limita el agarre, las que cargan parecido (las suyas y
+       las de la biblioteca) van antes que ella */
+    mio=id=>id===o||id===cur||misAlt(k,o).indexOf(id)>=0,frena=aVista.some(id=>!mio(id)&&limitaAgarre(id,cur)),
+    mios=cambioRadar?suyos:suyos.filter(mio).concat(frena?aVista.filter(id=>!mio(id)&&pesa(id)):[]),
+    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&(frena||!aVista.some(pesa));
   $("swapTitle").textContent="Cambiar ejercicio";
   $("swapBody").innerHTML=(cambioRadar?`<div class="finhead">${esc(EX[cambioRadar].name)}</div>`
       :(otra?`<div class="last">Tienes ${esc(ROUTINES[otra].name)} a medias: el cambio de solo hoy se elige con esta rutina en marcha.</div>`
         :`<div class="mchips cuando" role="group" aria-label="Hasta cuándo vale el cambio">${[[false,"Solo hoy"],[true,"Siempre en esta rutina"]].map(([v,t])=>`<button type="button" class="mchip${v===siempre?" on":""}" aria-pressed="${v===siempre}" onclick="cambioSiempre=${v};pintaCambio('${k}','${o}');document.querySelector('#swapBody .mchip.on').focus()">${t}</button>`).join("")}</div>`)
         +(n?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc(EX[cur].name)}.</div>`:""))
     +mios.map(fila).join("")+(delante?'<div id="cambioAntes"></div>':"")+suyos.filter(id=>mios.indexOf(id)<0).map(fila).join("")
-    +(otros.length?`<details class="cxz parecidos"${suyos.length<2?" open":""}><summary>Otros parecidos</summary>${otros.map(fila).join("")}</details>`:"")
+    +(otros.some(id=>mios.indexOf(id)<0)?`<details class="cxz parecidos"${suyos.length<2?" open":""}><summary>Otros parecidos</summary>${otros.filter(id=>mios.indexOf(id)<0).map(fila).join("")}</details>`:"")
     +(cambioRadar?"":'<div id="cambioBib"></div>')
     /* HU-18: el original excluido no se ofrece, pero se puede traer de vuelta */
     +(cambioRadar?"":no[o]?`<div class="last">${esc(EX[o].name)} está entre los que no haces. <button class="exact" onclick="bajoElDedo();vuelveAIncluir('${o}')">Volver a incluir</button></div>`:"")
@@ -2890,8 +2924,10 @@ function pasaEnSesion(s,k,o,act,nuevo,p0){const n=(sessLog(k)[act]||[]).length,c
   if(s.repaso)s.repaso=rep(idsDe(s.repaso));
   /* HU-22: el nuevo ocupa el sitio del que cambia, tambien al final */
   if(Array.isArray(s.order)&&act&&nuevo&&act!==nuevo)s.order=s.order.filter(x=>x!==nuevo).map(x=>x===act?nuevo:x);
-  /* HU-47: y sus series recortadas */
-  const rc=recorteDe(s);if(rc&&act&&nuevo&&act!==nuevo&&campoSess(rc,"series")[act])rc.series[nuevo]=rc.series[act];
+  /* HU-47: y sus series de hoy, si son menos (o las que se dejaron con − y +, sin subirlas en lo que duele) */
+  const rc=recorteDe(s),lleva=(c,q)=>{const n=campoSess(c,q)[act];if(n)ponSess(c,q,m=>{m[nuevo]=n;});};
+  if(act&&nuevo&&act!==nuevo){if(rc)lleva(rc,"series");
+    if(mismoConteo(act,nuevo)){if(s.adapt)lleva(s.adapt,"series");if(sinDolor(nuevo)||!(campoSess(s,"dosis")[act]>dose(k,nuevo,false,o).sets))lleva(s,"dosis");}}
   if(!jset("rp_session",s))return false;
   /* el paso guardado: el mismo, o el primero sin hacer del nuevo */
   if(p0){const st=buildSteps(k),i=(p0.id===act&&act!==nuevo)?pasoDe(st,nuevo,k):st.findIndex(x=>x.id===p0.id&&x.setNo===p0.setNo&&x.side===p0.side);
@@ -2905,7 +2941,7 @@ function pasaEnSesion(s,k,o,act,nuevo,p0){const n=(sessLog(k)[act]||[]).length,c
 function adaptaHoy(k,p){const foto=fotoClaves(["rp_session","rp_swaps"]),
     mete=(a,c,x,v)=>{a[c]=Object.assign({},campoSess(a,c));if(v==null)delete a[c][x];else a[c][x]=v;if(!Object.keys(a[c]).length)delete a[c];},
     /* si ya se subieron para siempre, una cifra que no baja de esas vale como − y + */
-    pon=f=>conLista(s=>{if(p.a==="series")ponSess(s,"dosis",m=>{if(p.series<dose(k,p.id).sets)delete m[p.id];else m[p.id]=p.series;});ponSess(s,"adapt",f);return jset("rp_session",s);});
+    pon=f=>conLista(s=>{if(p.a==="cambiar")ponSess(s,"dosis",m=>{delete m[p.por];});if(p.a==="series")ponSess(s,"dosis",m=>{if(p.series<dose(k,p.id).sets)delete m[p.id];else m[p.id]=p.series;});ponSess(s,"adapt",f);return jset("rp_session",s);});
   let ok=!!ensureSess(k,"check")&&!!sesionDe(k);
   if(ok&&p.a==="cambiar"){const de=ocupa(k,p.o),ya=campoSess(adaptDe(k),"cambiar")[p.o];
     ok=cambiaEj(k,p.o,p.por,true)&&pon(a=>{mete(a,"cambiar",p.o,[Array.isArray(ya)?ya[0]:de,p.por]);
@@ -4141,9 +4177,11 @@ function suggestLoad(id,k){const e=EX[id]||{},kk=k!=null?k:curRoutine,d=dose(kk,
      arranque, y nunca menos de una placa (startKg:0 sigue siendo sin peso).
      Con la lista de mancuernas, la mas pesada que no pasa del arranque, o la
      mas ligera si ninguna cabe: nunca una que no hay. La variante mas dificil
-     (HU-40) no baja del peso que ya se movia en el que deja: seria un paso atras */
+     (HU-40) no baja del peso que ya se movia en el que deja: seria un paso atras.
+     Sin saber ninguno (HU-101), w es null: lo elige la persona */
   const har=(ROUTINES[kk]||{}).harder||{},deja=lastLog(Object.keys(har).find(x=>har[x]===id)),
-    ini=Math.max(d.startKg!=null?d.startKg:arranquePropio(id,kk),deja&&d.startKg!==0?Number((deja.sets[0]||{}).w)||0:0),lst=availDB(id,kk);
+    a=d.startKg!=null?d.startKg:arranquePropio(id,kk),dj=deja&&d.startKg!==0?Number((deja.sets[0]||{}).w)||0:0,
+    ini=a==null?dj||null:Math.max(a,dj),lst=availDB(id,kk);
   if(!ll)return {w:loaded?(ini>0?(lst?(lst.filter(v=>v<=ini+1e-9).pop()||lst[0])
       :Math.max(incFor(id,kk),roundDownTo(id,ini,kk))):ini):0,reps:tgt,why:"Objetivo del programa: "+tgt+" repeticiones"};
   /* con historial solo llega aqui un ejercicio sin tipo de carga declarado
@@ -4354,7 +4392,9 @@ function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s
      declarado, 2,5 kg como siempre. curW en numero: un peso guardado como
      texto se concatenaba */
   const c=Number(curW)||0;
-  if(l){const n=d>0?l.filter(x=>x>c+1e-9)[0]:l.filter(x=>x<c-1e-9).pop();curW=n!=null?n:c;}
+  /* por elegir (HU-101): los dos empiezan en lo mas ligero que hay, y de ahi − lo deja sin peso */
+  if(curW==null)curW=l?l.find(x=>x>0):incFor(s.id,curRoutine)||2.5;
+  else if(l){const n=d>0?l.filter(x=>x>c+1e-9)[0]:l.filter(x=>x<c-1e-9).pop();curW=n!=null?n:c;}
   else if(incFor(s.id,curRoutine))curW=nextW(s.id,c,d,curRoutine);
   else curW=Math.max(0,Math.round((c+(d>0?2.5:-2.5))*100)/100);pintaW();dice(dichoW());}
 /* el peso del guiado se ve igual al pintar la serie, al tocar −/+, al
@@ -4362,13 +4402,20 @@ function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s
    la unidad, "102.5 kg" parte la fila en dos lineas en un movil de 390 px.
    La forma de la fila no depende de la cifra (DISENO 10): cambiarla no
    mueve nada */
-function pintaW(){const el=$("lw");if(el){el.textContent=fmtC(curW);el.setAttribute("aria-label",etiqW());}}
+function pintaW(){const el=$("lw");if(el){el.textContent=cifraTxt();el.classList.toggle("pide",curW==null);el.setAttribute("aria-label",etiqW());}pintaGo(curW==null);}
+/* HU-101: sin historial el peso esta por elegir, y se dice con palabras: una cifra pareceria un
+   consejo. Mientras falta, el boton lleva a escribirlo y no registra nada */
+const faltaPeso=()=>curW==null&&(steps[stepi]||{}).load===true;
+const cifraTxt=()=>curW==null?"Elige":fmtC(curW);
+function cifraW(){return `<b id="lw"${curW==null?' class="pide"':""} onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${cifraTxt()}</b>`;}
+const goTxt=falta=>falta?ic("dumbbell","sm")+" Elige el peso":ic("check","sm")+" Registrar serie";
+function pintaGo(falta){const b=document.querySelector("#guided .gbtn.go:not(.done)"),f=String(falta);if(b&&b.dataset.falta!==f){b.dataset.falta=f;b.innerHTML=goTxt(falta);}}
 function pintaR(){const el=$("lr");if(el){el.textContent=curReps;el.setAttribute("aria-label",etiqR());}}
 /* HU-59: la etiqueta sustituye a la cifra para el lector, asi que la lleva; y
    al cambiarla con − o +, que no tienen el foco en ella, se dice */
 function dichoW(){const s=steps[stepi]||{};return fmtC(curW)+" "+(s.unit||"kg")+(porMancuerna(s.id)?" por mancuerna":"");}
 function dichoR(){return curReps+" "+plural(curReps,"repetición","repeticiones")+((steps[stepi]||{}).perSide?" por lado":"");}
-function etiqW(){return "Peso: "+dichoW()+". Escribir otro";}
+function etiqW(){return curW==null?"Peso: por elegir. Escribir el peso":"Peso: "+dichoW()+". Escribir otro";}
 function etiqR(){return "Repeticiones: "+dichoR()+". Escribir otras";}
 /* La reserva de la cifra del stepper (CSS, seccion steppers): "142.5" medido
    en #cifraRef con la letra del telefono, en em del stepper. Asi apilar o no
@@ -4455,6 +4502,7 @@ function barraSorda(ms){barraT=performance.now()+ms;}
     if(enBarra)barraT=Math.max(barraT,t+QUIETO_MS);else if(t<dolorT)dolorT=Math.max(dolorT,t+QUIETO_MS);}
   else if(enBarra)barraSorda(DOBLE_MS);},true));
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
+  if(faltaPeso()){editNum("w");return;}
   serieAbierta=false;serieT=performance.now();yaRegistro();
   /* antes de apuntarla: si es record, markPR vibra despues y su patron la sustituye */
   Mov.vibra("serie");
@@ -4505,14 +4553,17 @@ function apuntaSerie(id,w,reps,rir,st){useSessionLog(curRoutine);
   if(pr&&(sessionLog[id]||[])[i]===rec)markPR(id,w,reps,i);}
 function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   const val=isW?curW:curReps;
-  el.outerHTML=`<input id="numin" class="numin" aria-label="${isW?"Peso en "+esc((steps[stepi]||{}).unit||"kg"):"Repeticiones"}" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val}">`;
+  el.outerHTML=`<input id="numin" class="numin" aria-label="${isW?"Peso en "+esc((steps[stepi]||{}).unit||"kg"):"Repeticiones"}" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val==null?"":val}">`;
   const i=$("numin");if(!i)return;i.focus();try{i.select();}catch(e){}
   let done=false;
   const commit=()=>{if(done)return;done=true;const v=parseFloat(i.value);
     if(!isNaN(v)&&v>=0){if(isW)curW=Math.round(v*100)/100;else curReps=Math.max(1,Math.round(v));}
     const s=steps[stepi];
-    i.outerHTML=isW?`<b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${fmtC(curW)}</b>`
+    if(isW)pintaGo(curW==null);
+    i.outerHTML=isW?cifraW()
                    :`<b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b>`;};
+  /* el boton dice ya lo que hara el toque que lo cierra */
+  if(isW)i.addEventListener("input",()=>pintaGo(curW==null&&!(parseFloat(i.value)>=0)));
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();$(isW?"lw":"lr").focus({preventScroll:true});}});}
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]).map(v=>borrada(v)?null:v);}
@@ -5313,16 +5364,16 @@ function fichaCuerpo(s){
    control que este. Vive en «Más», dentro del ejercicio, porque es justo ahi, a
    mitad de la cuarta serie, donde te das cuenta de que te sobra o te falta una. */
 function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
-  const k=curRoutine,d=doseHoy(k,s.id),base=progDose(k,s.id),ov=(doseOv(k,s.id)||{});
-  const ajustada=ov.sets!=null&&ov.sets!==base.sets,causa=d.adapt?": adaptaste la sesión":d.por?" por "+d.por:"";
+  const k=curRoutine,d=doseHoy(k,s.id),base=seriesSug(k,s.id),ov=(doseOv(k,s.id)||{}),de=relevaA(k,s.id);
+  const ajustada=ov.sets!=null&&ov.sets!==base,causa=d.adapt?": adaptaste la sesión":d.por?" por "+d.por:"";
   return `<div class="stepper sunk"><div class="lab">Series</div><div class="row">
       <button class="sq" onclick="gAdjSets(-1)" aria-label="Una serie menos">−</button>
       <b style="cursor:default" aria-live="polite">${d.sets}</b>
       <button class="sq" onclick="gAdjSets(1)" aria-label="Una serie más">+</button></div>
     ${d.descarga?`<div class="serpie">${d.ajustada?"Solo por hoy":causa?"Hoy, menos series"+causa:"Semana de descarga: la mitad de series"}. Siempre: ${d.siempre}\u00a0${plural(d.siempre,"serie","series")}</div>`
       :d.siempre?`<div class="serpie">${causa&&d.sets<d.siempre?`Hoy, ${d.siempre-d.sets===1?"una serie menos":d.siempre-d.sets+" series menos"}${causa}`:`Solo por hoy. Siempre: ${d.siempre}\u00a0${plural(d.siempre,"serie","series")}`}</div>`
-      :(d.hasta?`<div class="serpie">Una serie más hasta el ${dmLabel(d.hasta)}</div>`:"")+(ajustada?`<button class="minibtn" onclick="gResetSets()">Volver a las sugeridas · ${base.sets}</button>`
-              :`<div class="serpie">Sugeridas por el programa: ${base.sets}\u00a0${plural(base.sets,"serie","series")}</div>`)}</div>`;}
+      :(d.hasta?`<div class="serpie">Una serie más hasta el ${dmLabel(d.hasta)}</div>`:"")+(ajustada?`<button class="minibtn" onclick="gResetSets()">Volver a las sugeridas · ${base}</button>`
+              :`<div class="serpie">${de&&base===dose(k,de,true,null).sets&&mismoConteo(de,s.id)?"Las mismas que en "+esc(shortName(de)):"Sugeridas por el programa"}: ${base}\u00a0${plural(base,"serie","series")}</div>`)}</div>`;}
 function gAdjSets(delta){const s=steps[stepi];if(!s)return;
   const k=curRoutine,d=doseHoy(k,s.id);
   /* suelo doble: ni por debajo de lo ya registrado hoy, ni por debajo de la
@@ -5415,12 +5466,12 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
       if(curReps==null)curReps=sg.reps;
       const prs=prsHoy(),setsTxt=ds.map((x,i)=>lineaSerie(s,x,i,prs)).join("");
       const manc=cargado&&porMancuerna(s.id);
-      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div></div>`:'';
+      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button>${cifraW()}<button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div></div>`:'';
       const repsStep=`<div class="stepper${cargado?'':' solo'}"><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${ayudaHTML(s)}${rirHTML()}
       <div class="sets">${setsTxt}</div>`;
       pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
-      <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>`;
+      <button class="gbtn go" data-falta="${faltaPeso()}" onclick="logSet()">${goTxt(faltaPeso())}</button>`;
     }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>`;
       pie=`<button class="gbtn go" onclick="bajoElDedo();afterAction()">${ic("check","sm")} Serie completada</button>`;}
   }
@@ -5444,6 +5495,12 @@ function datosSerie(s){const ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[
   return {ll:ll,ds:ds,sg:sg,why:sg.why?esc(pegaPct(conComa(sg.why))):"",
     otra:(de&&de.k!==ll.k)?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"",
     lastTxt:ll?"La última vez: "+ll.sets.map(f).join(", "):s.load===true?"Primera vez — registra tu peso":"Primera vez — registra tus repeticiones"};}
+/* HU-101: con que se compara un relevo sin historial: lo que se mueve en el que esta en su sitio
+   (el de siempre o el original). Tal cual: los kilos de una maquina no son los de otra, y
+   convertirlos seria inventar. Un lastre no se compara */
+function pistaRelevo(k,id){const o=relevaA(k,id),kg=x=>EX[x]&&EX[x].load===true&&!EX[x].bw&&x!==id?Math.max(0,...(ultimaDe(k,x)||{sets:[]}).sets.map(y=>+y.w||0)):0,
+    x=o&&[delPrograma(k,o),o].find(kg);
+  return x?"En "+esc(shortName(x))+" mueves "+fmtC(kg(x))+" kg"+(porMancuerna(x)?" c/u":"")+". Aquí, elige uno cómodo":"";}
 /* HU-83: UNA linea de ayuda en la serie, la que mas importa en ese momento; las
    demas estan en «Más». Corrigiendo, la del pie. Con una serie ya hecha, la misma de
    la ultima vez, para copiarla. Antes de la primera: que es la primera vez; lo que
@@ -5452,7 +5509,7 @@ function datosSerie(s){const ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[
 function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${x}</span>${ic("right","xs")}</button>`;}
 function ayudaHTML(s){if(corrige)return "";const d=datosSerie(s),t=d.sg.target||{};
   if(d.ds.length)return previoHTML(s);
-  if(!d.ll)return lineaAyuda("bulb",s.load===true?"Primera vez: elige un peso cómodo":"Primera vez: haz las que salgan limpias","como");
+  if(!d.ll)return lineaAyuda("bulb",s.load===true?pistaRelevo(curRoutine,s.id)||"Primera vez: elige un peso cómodo":"Primera vez: haz las que salgan limpias","como");
   const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.alt||t.banda?[]:aproxDe(s.id,curW);
   if(a.length)return lineaAyuda("flame","Calienta antes: "+a.map(p=>fmtC(p[0])+"\u00a0kg\u00a0×\u00a0"+p[1]).join(" y "));
   return d.why?lineaAyuda(t.dolor?"alert":"bulb",d.why+(d.otra?"."+d.otra:"")):previoHTML(s);}
@@ -7348,7 +7405,7 @@ iaRevNuevo();
    aplicaria la siguiente o desharia la recien aplicada */
 function iaDoble(d){const t=performance.now(),si=t-d.t<DOBLE_MS;if(!si)d.t=t;return si;}
 const iaRevDoble=()=>iaDoble(iaR);
-function iaRevFila(p,i){const n=EX[p.id].name,ru=planShort(p.k),base=progDose(p.k,p.id).sets;
+function iaRevFila(p,i){const n=EX[p.id].name,ru=planShort(p.k),base=seriesSug(p.k,p.id);
   if(p.hecha)return `<div class="iaprop" data-i="${i}"><b>${esc(n)}</b><div class="cambio">${ic("check","xs")} Hecho: ahora ${p.a} ${plural(p.a,"serie","series")} en ${esc(ru)}</div>
     ${p.a!==base?`<div class="acc"><button class="minibtn" onclick="iaRevVuelve(${i})">Volver a las sugeridas · ${base}</button></div>`:""}</div>`;
   const de=minutosCon(p.k,null,true),a=minutosCon(p.k,{[p.id]:p.a},true);
@@ -7471,7 +7528,7 @@ function iaValidaAd(r,D,x){if(!r||typeof r!=="object"||!Array.isArray(r.cambios)
     if(!f){if(typeof c.por_id==="string"&&EX[c.por_id])fuera.push(c.por_id);return;}
     p.o=f.o;p.de=f.sets;
     /* el nuevo, con sus series y nunca mas de las que quedaban */
-    if(p.a==="cambiar")p.series=Math.min(dose(D.k,p.por).sets,Math.max(1,f.sets-f.n));
+    if(p.a==="cambiar")p.series=Math.min(dose(D.k,p.por,false,p.o).sets,Math.max(1,f.sets-f.n));
     p.motivo=frase(c.motivo,140,hoy.concat(p.por||[]),[p.series]);
     o.p.push(p);});
   /* la nota no nombra lo que se descarto: con dolor, seria proponerlo igual */

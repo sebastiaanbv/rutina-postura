@@ -71,9 +71,10 @@
       const ref=REFERENCIA_RUTINAS_V47,FA=app.ev("FABRICA"),C=["list","warm","secondary","extras","swaps"],de=Object.fromEntries(Object.keys(FA).map(k=>[k,Object.fromEntries(C.map(c=>[c,FA[k][c]]))]));let r;
       Object.keys(ref.fabrica).forEach(k=>C.forEach(c=>{FA[k][c]=ref.fabrica[k][c];}));
       /* y con los minutos como se contaban en v47, sin cambio de aparato ni aproximacion (HU-97): aqui
-         vigilan que la lista sea la misma; lo que suman ahora lo miran «estMinutes» y el guiado */
-      const T=app.ev("TIEMPO"),A=app.ev("APROX"),t0=Object.assign({},T),a0=Object.assign({},A);T.pasoGym=T.paso;A[1]=[];A[2]=[];
-      try{r=fotoRutinas(app);}finally{Object.assign(T,t0);Object.assign(A,a0);Object.keys(de).forEach(k=>C.forEach(c=>{if(de[k][c]===undefined)delete FA[k][c];else FA[k][c]=de[k][c];}));}
+         vigilan que la lista sea la misma; lo que suman ahora lo miran «estMinutes» y el guiado. Ni con
+         las series del puesto en el relevo (HU-101), que miran pruebas_pesos.js */
+      const T=app.ev("TIEMPO"),rel=app.w.relevaA,A=app.ev("APROX"),t0=Object.assign({},T),a0=Object.assign({},A);T.pasoGym=T.paso;A[1]=[];A[2]=[];app.w.relevaA=()=>null;
+      try{r=fotoRutinas(app);}finally{app.w.relevaA=rel;Object.assign(T,t0);Object.assign(A,a0);Object.keys(de).forEach(k=>C.forEach(c=>{if(de[k][c]===undefined)delete FA[k][c];else FA[k][c]=de[k][c];}));}
       /* que no se compare entre vacios: hay de todo lo que mueve una lista */
       const todo=JSON.stringify(ref);["+","*","~","$","<"].forEach(m=>expect(todo).toContain(m));
       expect(Object.keys(ref["sin nada"]).length).toBe(9);
@@ -528,6 +529,21 @@
       app.w.jset("rp_session",null);app.w.mergeCustom();l=ve();expect(l[0]).toBe(J);expect(l.indexOf(id)>0&&l.indexOf(id)<l.indexOf("remo_polea")).toBe(true);app.w.closeSwap();await sinHojas(app);
       /* en «Alternativas», lo mismo */
       app.w.openEditor(T,J);app.w.openAlt(J);const a=app.$$("#altList .planopt").map(claveDe);expect(a[0]).toBe(id);expect(a.indexOf("assisted-chin-up")<a.indexOf("negative-pull-up")).toBe(true);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    /* HU-101: con la prensa ocupada, lo primero era una mancuerna que se sostiene con las manos, y la
+       sentadilla con cinturón, que es otra máquina y carga lo mismo, quedaba plegada */
+    test("en un puesto pesado de pierna, las máquinas y barras que cargan parecido van a la vista y antes que lo que limita el agarre",async app=>{
+      siembra(app,{});await app.w.bibCarga();app.w.openRoutine(P);
+      /* las que hacen lo mismo y estan a la vista, en orden: P si es maquina o barra, m si es mancuerna. Las avanzadas van al final, como siempre */
+      const pat=x=>x.dataset.ex?app.w.patronDe(x.dataset.ex):app.w.BIB.find(b=>b.s===x.dataset.bib).pat,
+        ve=async o=>{app.ev("hojaT=-Infinity");app.w.openSwap(P,o);const v=aLaVista(app),r={l:v.map(claveDe),q:v.slice(1).filter(x=>pat(x)===app.w.patronDe(o)&&!/Avanzado/.test(txt(x))).map(x=>({maquina:"P",barra:"P",mancuerna:"m"})[eqDe(app,x)]||"").join("")};
+          app.w.closeSwap();await sinHojas(app);await app.espera(60);return r;};
+      expect((await ve("prensa_inclinada")).l.slice(0,3)).toEqual(["prensa_inclinada","sentadilla_smith","belt-squat"]);
+      /* un hip thrust con mancuerna la lleva en la cadera, no en las manos: se queda donde estaba */
+      expect((await ve("maquina_gluteo")).l).toEqual(["maquina_gluteo","hip_thrust_db"]);
+      for(const o of ["prensa_inclinada","hack_squat"]){const q=(await ve(o)).q;expect([o,q,/^P/.test(q),/m.*P/.test(q)]).toEqual([o,q,true,false]);}
+      /* la que eligio la persona sigue delante, aunque sea con mancuerna; y arriba del cuerpo las mancuernas pesan */
+      expect(app.w.ponAlt(P,"prensa_inclinada",["sentadilla_goblet"])).toEqual({ok:true});const l=(await ve("prensa_inclinada")).l;expect(l[1]).toBe("sentadilla_goblet");expect(l).toContain("belt-squat");
+      expect(app.w.parecidosBib(E,"press_banca_db").map(b=>b.eq)).toContain("mancuerna");app.reiniciarMemoria();});
     test("en ningún puesto del gimnasio va la misma estación por delante de otra que hace lo mismo",async app=>{
       siembra(app,{});await app.w.bibCarga();const R=app.ev("ROUTINES"),mal=[];let con=0;
       for(const k of [E,T,P])for(const o of R[k].list){const l=app.w.parecidosBib(k,o).filter(b=>b.eq&&!b.mat&&b.dif<3&&b.p[0]===app.w.musculoDe(o)),e=l.map(b=>app.w.mismaEstacion(b,o));if(e.includes(true)&&e.includes(false)){con++;if(e.lastIndexOf(false)>e.indexOf(true))mal.push(k+" · "+o+": "+l.map(b=>b.s).join(", "));}}

@@ -56,7 +56,8 @@
         app.w.startRoutine(o.cargado);
         expect(app.ev("steps[stepi].id")).toBe(o.cargado);
         const s=app.w.suggestLoad(o.cargado);
-        expect(app.texto("#lw")).toBe(app.w.fmtC(s.w));
+        /* sin historial en el gimnasio, por elegir (HU-101) */
+        expect(app.texto("#lw")).toBe(s.w==null?"Elige":app.w.fmtC(s.w));
         expect(app.texto("#lr")).toBe(String(s.reps));
         /* el porque y el chip, en «Más» (HU-83) */
         if(s.why)expect(app.masTexto(".qwhy")).toContain(app.w.conComa(s.why));
@@ -68,13 +69,13 @@
         expect(app.ev("steps[stepi].id")).not.toBe(o.cargado);
         expect(app.texto("#guided").length).toBeGreaterThan(20);});
       test("modo guiado: el peso se muestra igual antes y despues de tocar + y −",
-        app=>{app.w.startRoutine(o.cargado);const a=app.texto("#lw");app.w.adjW(2.5);app.w.adjW(-2.5);
+        app=>{app.w.startRoutine(o.cargado);if(app.ev("curW")==null)app.w.adjW(1);const a=app.texto("#lw");app.w.adjW(2.5);app.w.adjW(-2.5);
           expect(app.texto("#lw")).toBe(a);});
       /* un solo formato del peso: el de renderStep, solo el numero y con coma
          decimal (HU-66; la unidad va en el rotulo) */
       test("modo guiado: el peso tiene el mismo formato al pintar, con − y +, al escribirlo y al cambiar las series",app=>{
         app.w.startRoutine(o.cargado);
-        const igual=()=>{const el=app.$("#lw");expect(el.innerHTML).toBe(app.w.fmtC(app.ev("curW")));};
+        const igual=()=>{const el=app.$("#lw");const c=app.ev("curW");expect([el.innerHTML,el.classList.contains("pide")]).toEqual([c==null?"Elige":app.w.fmtC(c),c==null]);};
         igual();
         app.w.adjW(2.5);igual();
         app.w.adjW(-2.5);igual();
@@ -244,8 +245,8 @@
       app.sembrar(datos(true));
       guiado(app,"gym_empuje","elevacion_pantorrilla");
       expect(app.masTexto("#incchip")).toBe("Salto 5 kg");
-      expect(app.texto("#lw")).toBe("10");
-      expect(masUno()).toBe(15);
+      expect(app.texto("#lw")).toBe("Elige");
+      expect([masUno(),masUno()]).toEqual([5,10]);
       guiado(app,"salud_fuerza_a","elevacion_pantorrilla");
       expect(app.$("#lw")).toBeTruthy();
       expect(app.mas("#incchip")).toBe(null);expect(app.mas("#incpick")).toBe(null);
@@ -1755,6 +1756,7 @@
       const r0=reps();mas().click();app.$("#guided .gbtn.go").click();
       expect([reps(),(app.ev("sessionLog")[otro]||[]).length]).toEqual([r0,0]);
       /* pasado el tiempo de la guarda (700 ms en el boton fijo, HU-25), el toque cuenta */
+      if(app.ev("curW")==null)app.w.adjW(1);
       await app.espera(750);app.$("#guided .gbtn.go").click();
       await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(750);
       app.$('#guided .gbtn.rest').click();const r=reps();mas().click();app.$("#guided .gbtn.go").click();
@@ -2256,7 +2258,7 @@
       const mal=[];
       try{for(const pend of [false,true])for(const ms of [310,350,480,600]){
           abre(app);const l=app.w.effList(K);l.slice(0,-1).forEach((id,i)=>{if(!pend||i>1)app.w.markCheck(K,id,true);});
-          app.w.startRoutine(l[l.length-1]);app.ev("stepi=steps.length-1");app.w.renderStep();await app.espera(720);
+          app.w.startRoutine(l[l.length-1]);app.ev("stepi=steps.length-1");app.w.renderStep();if(app.ev("curW")==null)app.w.adjW(1);await app.espera(720);
           fijo(app).click();await app.espera(ms);
           const b=app.$$("#guided .done .gbtn, #guided .donepie .gbtn").filter(x=>x.getClientRects().length);if(b.length<1)mal.push(ms+": sin botones");
           const t=app.$("#guided").textContent;b.slice(-1)[0].click();

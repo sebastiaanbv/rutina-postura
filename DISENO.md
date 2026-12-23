@@ -389,7 +389,7 @@ sitio, que se explica bajo su fila.
 ### Modo guiado
 Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`) y lo cede a las series hechas; tocarla abre «Cómo se hace». **Sin dibujo, ahí van los pasos** (HU-95), junto al mapa más pequeño: con la letra más grande en que quepan todos; si no caben, sin el mapa; y si ni así, los primeros enteros y «Ver todo» (`cabenPasos`). Si el nombre es largo, cede esta caja y, en último caso, el anillo: la cuenta no queda bajo el botón (`cedenPasos`). En el teléfono **el anillo no sale hasta «Iniciar»** (HU-98): antes solo repite los segundos del botón, y su alto es de los pasos. Debajo de ellos, si caben enteros y el ejercicio lo tiene, «Ver video». Y «Cómo se hace», sin dibujo, empieza por los pasos y el video; el músculo y el porqué, después. **Con letra grande se compactan los controles, no la figura** (HU-98): cada cifra en su fila, entre su − y su + y con su nombre a la izquierda; la reserva, al lado de su pregunta; y «Más», si va solo, un icono arriba a la derecha. A 360×740 y al 130 % la figura pasa de 75 px de alto a unos 170, y todo sigue a la vista. En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha. Con menos de 390 px de alto, «Cambiar ejercicio» y «Más» van bajo el nombre, que sobre la acción no caben.
 
-**Una sola línea de ayuda, la más importante** (`ayudaHTML`): lo que cambia el plan de hoy (molestia, vuelta de un parón, descarga, dos fallos, el techo); si no, «Calienta antes: …»; si no, el porqué de lo propuesto; y la primera vez, que lo es. Con una serie ya hecha, la misma de la última vez, para copiarla. Corrigiendo, ninguna: lo dice la barra.
+**Una sola línea de ayuda, la más importante** (`ayudaHTML`): lo que cambia el plan de hoy (molestia, vuelta de un parón, descarga, dos fallos, el techo); si no, «Calienta antes: …»; si no, el porqué de lo propuesto; y la primera vez, que lo es, o lo que mueves en el ejercicio al que releva (HU-101). Con una serie ya hecha, la misma de la última vez, para copiarla. Corrigiendo, ninguna: lo dice la barra.
 
 **Lo demás, en «Más»** (`#masov`, `masHTML`), siempre en este orden: el ejercicio de hoy (dejar para después, saltar, cuántas series, de cuánto sube), el porqué y la última vez, notas y molestias, y cómo se hace. Lo que se usa en una serie de cada veinte no ocupa sitio en las otras. Con la hoja abierta el reloj sigue; se cierra sola si cambia el ejercicio o llega el descanso, salvo mientras se escribe la nota. Cuando las reglas de abajo dicen «bajo el ajuste de series» o «bajo el peso», es ahí.
 
@@ -398,6 +398,8 @@ Si entre − y + no cabe la cifra más larga posible («142,5»), la cifra sube 
 En «Más», el chip **Salto**: de cuánto en cuánto sube esa máquina (1 · 2 · 2,5 · 4,5 · 5 · 7 · 10 kg). No es un ajuste de la sesión sino un dato de la máquina: se dice una vez por ejercicio, queda en `rp_inc`, y desde entonces la propuesta, los −/+ y la aproximación solo dan múltiplos de ese salto. Sin decirlo, el chip invita («¿De cuánto sube?», con borde discontinuo) y todo sigue como antes; las opciones se despliegan debajo de los dos controles y tocar la marcada la quita. Cambiarlo rehace la propuesta que nadie tocó, no lo movido con −/+ ni lo tecleado. No sale en ejercicios sin carga ni en mancuernas con lista en Ajustes: ahí la lista ya dice qué pesos existen. Tampoco en casa con esa lista en lo que allí se hace con mancuernas (los gemelos, que en el gimnasio son de máquina): el salto guardado en el gimnasio no cuenta en casa. **Lo que se teclea en el peso no se redondea nunca**: si la máquina lleva una placa suelta de 2,5, se escribe a mano.
 
 El peso del control es **solo el número**, con coma decimal, y es el mismo al entrar en la serie, al tocar − o +, al escribirlo a mano y al cambiar las series: los cuatro caminos pintan con `fmtC(curW)` (`pintaW()` los que no rehacen la serie). Con la unidad, «102,5 kg» parte la fila en dos líneas en un móvil de 390 px: la unidad va en el rótulo, «Peso (kg)», que no cambia con − y + ni mientras se escribe, y en la línea de cada serie registrada.
+
+**Sin historial, el peso se elige; la app no lo inventa** (HU-101). El hueco dice «Elige», en azul, y el botón fijo «Elige el peso»: tocar cualquiera de los dos abre el campo vacío, y sin peso no se registra ninguna serie. − y + empiezan los dos en lo más ligero que hay (la primera mancuerna, una placa o 2,5) y desde ahí − lo deja en 0, que es válido: una barra o una máquina sin discos. Las repeticiones, las series y el calentamiento de la rutina siguen igual; la aproximación aparece al elegir.
 
 **La misma serie de la última vez, a un toque** (HU-24). Desde la segunda serie, la línea de ayuda dice lo de esta serie (antes de la primera está en «Más») en la última sesión con series **de esta rutina** y toda ella es el botón: «Serie 3 la última vez: 37,5 kg × 8 · usar» copia el peso y las reps a los controles, sin registrar (sin carga, solo las reps). Si en esta rutina no hay registros (o son de v35, sin rutina), vale el último de cualquiera y se dice de cuál: «(en Tirón)». En las series de más que la última vez no sale. «La última vez», con todas las series y la curva, va **después** de las series de hoy, con la serie en curso en negrita y de esa misma sesión. La primera vez no la hay. La propuesta de los controles no cambia: sigue siendo la de `suggestLoad`.
 
@@ -433,7 +435,7 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **Los minutos cuentan lo que pasa entre series** (HU-97). Una sola cuenta, `minutosDe`, para todas las pantallas, las versiones cortas y el entrenador. Pasar al ejercicio siguiente son 15 s; en el gimnasio, si lleva peso, 45, y se suman las series de aproximación que la guía enseña (`cuantasAprox`, la misma regla para las dos), sin mirar los kilos. En casa no se añade nada. Es un supuesto (`TIEMPO`), no un dato medido: Empuje pasa de 62 a 70 min, Pierna de 68 a 76 y Tirón de 64 a 73. Las filas siguen fuera, y por eso el entrenador deja libre un 5 % (antes, un 15 %).
 
-**Un ejercicio propio puede decir tres cosas más, todas opcionales** (HU-43). **Otros músculos**: cada uno cuenta media serie en la semana y sale en el mapa como secundario; van plegados, que son diecisiete, y el que pasa a principal sale de la lista. **Video de YouTube**: se pega el enlace que da «Compartir» y solo se guarda el identificador (once caracteres, y `|v` si es un Short); lo que no es de YouTube avisa y no se guarda. Al pintar se vuelve a comprobar, porque el dato también llega de una copia: el enlace pegado no se guarda ni se pinta nunca. **Peso para empezar**, solo si lleva peso. Sin decirlo, la primera vez propone la mancuerna más ligera de «las mancuernas que tienes»; sin lista y creado desde una rutina de casa, el arranque más bajo de esa rutina (o de las de casa, si esa no declara ninguno); y en otro caso, los 10 kg de siempre. Uno del catálogo que llega a una rutina de casa por un cambio o agregado, o a cualquiera que no sea del gimnasio con objetivo salud, arranca también en ese mínimo: nunca en 10 kg por mancuerna; y la variante más difícil (HU-40), no menos de lo que ya se movía en el ejercicio que deja.
+**Un ejercicio propio puede decir tres cosas más, todas opcionales** (HU-43). **Otros músculos**: cada uno cuenta media serie en la semana y sale en el mapa como secundario; van plegados, que son diecisiete, y el que pasa a principal sale de la lista. **Video de YouTube**: se pega el enlace que da «Compartir» y solo se guarda el identificador (once caracteres, y `|v` si es un Short); lo que no es de YouTube avisa y no se guarda. Al pintar se vuelve a comprobar, porque el dato también llega de una copia: el enlace pegado no se guarda ni se pinta nunca. **Peso para empezar**, solo si lleva peso. Sin decirlo, la primera vez propone la mancuerna más ligera de «las mancuernas que tienes»; sin lista y creado desde una rutina de casa, el arranque más bajo de esa rutina (o de las de casa, si esa no declara ninguno); y en el gimnasio, por elegir (HU-101). Uno del catálogo que llega a una rutina de casa por un cambio o agregado, o a cualquiera que no sea del gimnasio con objetivo salud, arranca también en ese mínimo; y la variante más difícil (HU-40), no menos de lo que ya se movía en el ejercicio que deja.
 
 Subir o bajar series rehace la lista de pasos entera, así que `reanclar()` te devuelve a la misma serie del mismo ejercicio (o a la última que quede, si la recortaste) y conserva el peso y las reps que ya tenías marcados. No se puede bajar por debajo de lo ya registrado hoy ni por debajo de la serie en curso.
 
@@ -906,6 +908,28 @@ mancuernas, la barra fija, las paralelas, el rack, la Smith y las demás de la t
 - **Uno propio que hace lo mismo sale aunque uno lleve peso y el otro no.** La asistida salía para el jalón solo hasta usarla
   una vez. En Casa sigue sin ofrecerse uno con peso por otro que no lo lleva.
 - **Descartado** contar cuántas máquinas hay de cada una: pedirlo cuesta más de lo que resuelve.
+
+**El relevo ocupa el puesto, no lo encoge** (HU-101). Con la prensa ocupada, tres series de 140 kg pasaban a dos de copa con
+10 kg. Pasa cada vez que una máquina está ocupada, así que importa más que ninguna otra cifra de la app.
+
+- **Las series son las del puesto**, también las ajustadas a mano y las de la descarga. Se calcula al leer (`seriesPuesto`), no
+  se guarda: volver al principal deja todo como estaba, y vale para «Solo hoy», «Siempre», los turnos y el que entra por uno
+  excluido. Las repeticiones, el tiempo y el descanso son los suyos.
+- **De repeticiones a tiempo no se heredan**: tres series de 12 no son tres planchas. «Por lado» y a dos manos, sí.
+- **Una molestia manda más.** Si al relevo le toca la zona que duele, nunca lleva más series que las suyas.
+- **Un ajuste hecho en el propio relevo gana**: quien le puso 2, tiene 2.
+- **El peso no se convierte.** 140 kg en una prensa no dicen cuántos son en una copa: dar una cifra sería inventarla. Si el
+  relevo tiene historial, es el suyo; si no, se elige, y la línea de ayuda dice «En Prensa inclinada mueves 140 kg».
+- **En un puesto pesado de pierna, primero lo que carga parecido** (`limitaAgarre`). Una sentadilla con la mancuerna en las
+  manos la acaba el agarre antes que la pierna: en la prensa y el hack squat va detrás de la Smith y de la sentadilla con
+  cinturón, que quedaba plegada. Solo con el gesto de rodilla: el hip thrust con mancuerna la lleva en la cadera, y arriba del
+  cuerpo las mancuernas pesan. Lo que eligió la persona sigue delante.
+
+**La ayuda de las dominadas asistidas no se guarda, y es a propósito por ahora** (HU-101). En ellas menos es mejor, y todo lo
+que lee un peso supone lo contrario: el récord, el 1RM, la propuesta, el estancado, la descarga, los kilos movidos, la
+gráfica, el dictado, la copia y el entrenador. Guardarla como un peso normal celebraría pasar de 20 a 40 kg de ayuda; en
+negativo, restaría kilos movidos. Lo honesto es un campo aparte en la serie y enseñárselo a todos esos sitios de una vez.
+Mientras, cuentan las repeticiones, y la nota del ejercicio sirve para apuntar la ayuda.
 
 ### Publicar v53
 
@@ -1439,8 +1463,8 @@ quien un día anotaba las dos mancuernas y otro una veía la curva partirse por 
 
 **El ejercicio propio, con otros músculos, video y peso para empezar** (HU-43). Uno creado en casa arrancaba
 en 10 kg aunque tus mancuernas fueran de 1 a 3, y un remo no contaba nada para el bíceps.
-  - **Los que ya existían no cambian**: mismas entradas y misma primera propuesta. Los nuevos guardan en
-    `de` la rutina desde la que se crearon, y solo con ese dato vale el arranque nuevo.
+  - **Los que ya existían no cambian de entradas.** Los nuevos guardan en `de` la rutina desde la que se
+    crearon. Desde HU-101 su primera propuesta es la de cualquiera: en casa la más ligera; en el gimnasio, se elige.
   - **Un peso dicho manda, dentro de lo que hay.** Con la lista de mancuernas se propone la más pesada que
     no lo pasa, como en los del catálogo: 2,5 con mancuernas de 1, 2 y 3 propone 2.
   - **El identificador suelto no vale.** «abdominales» también tiene once letras: hace falta el enlace.
@@ -3029,9 +3053,9 @@ Pesos que existen en cada máquina (HU-08):
   - La aproximación redondea **hacia abajo** a un múltiplo (60 kg en saltos de 5: 30 y 40), nunca
     por debajo de una placa. Si el peso de hoy no pasa de una placa (9 kg en saltos de 10) no hay
     aproximación: saldría igual o más pesada que la serie. Con lista, lo mismo si la mancuerna
-    más ligera no queda por debajo del peso de hoy (8 kg con 8 y 10). La primera vez, el peso de arranque
-    también baja al múltiplo; `startKg:0` sigue sin peso. Con lista, la primera vez es la más
-    pesada de la lista que no pasa del arranque, o la más ligera si ninguna cabe.
+    más ligera no queda por debajo del peso de hoy (8 kg con 8 y 10). La primera vez, el peso de arranque,
+    si se sabe, también baja al múltiplo; `startKg:0` sigue sin peso. Con lista, la primera vez es la más
+    pesada de la lista que no pasa del arranque, o la más ligera si ninguna cabe. Sin arranque, se elige (HU-101).
   - Lo tecleado no se redondea, ni al cambiar el salto después.
   - Un solo sitio dice el salto: `stepFor(id,w)`, el declarado o el de siempre; `roundDownTo(id,w)`
     da el peso real de abajo. Con mancuernas en Ajustes manda la lista y el chip no sale.
@@ -3923,9 +3947,8 @@ Y una segunda auditoría de las rutinas de gimnasio, esta vez del programa y no 
 - ~~Los 10 kg de la primera serie.~~ `suggestLoad` proponía 10 kg en el estreno de cualquier
   ejercicio cargado, que es más del triple de lo que hay en una casa con mancuernas de 1-3 kg.
   `dose(k,id)` gana un quinto campo, `startKg`, por la misma ruta que los otros cuatro: se declara
-  en `EX` o se ajusta por rutina en `SECDOSE`, y si nadie lo declara el default sigue siendo 10.
-  Así el mismo press de hombro arranca en 2 kg en casa y en 10 en el gimnasio, sin duplicar el
-  ejercicio.
+  en `EX` o se ajusta por rutina en `SECDOSE`. Así el mismo press de hombro arranca en 2 kg en casa sin
+  duplicar el ejercicio. El 10 que quedó por defecto en el gimnasio se fue con HU-101: ahí se elige.
 - ~~`SECDOSE` solo servía para el bloque secundario.~~ Su nombre y su comentario lo decían, pero
   `progDose` nunca comprobó nada contra `secondary`: siempre fue un override de dosis por rutina.
   Las tres sesiones de casa lo usan para bajar diecisiete ejercicios de la dosis de gimnasio que

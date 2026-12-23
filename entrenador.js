@@ -717,7 +717,7 @@ const ENT_TIPOS={
       const o=origenDe(k,id,SIEMPRE);if(!o)return entE(id+" no está en esa rutina");if(id===por)return entE("es el mismo");if(!entSerOk(c))return entE("las series van de 1 a 6");
       const v=entVeto(por,k),l=candidatosCambio(k,o);if(v)return entE(v);
       if(por!==o&&l.indexOf(por)<0&&!(sePropone(k,o)(por)&&musculoDe(por)===musculoDe(o)&&(EX[por].custom||sinAparatos(k).indexOf((ZONAS[por]||{}).eq)<0)))return entE(por+" no puede ocupar ese puesto (ya está en la rutina, trabaja otro músculo o pide otro aparato). Valen: "+entLista(l));
-      const a=dose(k,id,true).sets,b=c.series==null?dose(k,por,true).sets:c.series;
+      const a=dose(k,id,true).sets,b=c.series==null?dose(k,por,true,por===o?null:o).sets:c.series;
       return {t:"Cambio en "+entRut(k),l:[["Ejercicio",entNom(id),entNom(por)]].concat(a!==b?[["Series",String(a),String(b)]]:[]),n:["Para siempre. Lo que ya registraste se queda."]};},
     h:c=>cambiaEj(c.rutina,origenDe(c.rutina,c.ejercicio_id,SIEMPRE),c.por_id)&&entPonSer(c.rutina,c.por_id,c.series)},
   dosis:{d:"Para siempre: series y descanso de un ejercicio en una rutina. Lo que no cambie, null.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,series:ENT_J.nul(ENT_J.i("De 1 a 6.")),descanso_s:ENT_J.nul(ENT_J.i("Segundos, de 0 a 300."))},
@@ -883,7 +883,7 @@ function entAd(c){const k=c.rutina,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
     const rep=p.some(y=>y.id===q.id||q.por&&y.por===q.por),f=rep?null:iaAdVale(q,D,x,p),h=D.filas.find(y=>y.id===q.id);
     if(!f)return entE(String(q.id)+": "+(rep?"repetido":!h?"no queda por hacer hoy en "+k+" (quedan "+entLista(D.filas,y=>y.id)+")":q.a==="quitar"?"no se puede quitar: tiene series hechas o es lo último de su bloque"
       :q.a==="series"?"las series de hoy solo bajan: de "+Math.max(1,h.n)+" a "+(h.sets-1):x.dolor?"con dolor no se propone un sustituto":"por_id no vale aquí. Valen: "+entLista(D.perm.filter(y=>h.sirve(y)))));
-    q.o=f.o;q.de=f.sets;if(q.a==="cambiar")q.series=Math.min(dose(k,q.por).sets,Math.max(1,f.sets-f.n));p.push(q);}
+    q.o=f.o;q.de=f.sets;if(q.a==="cambiar")q.series=Math.min(dose(k,q.por,false,q.o).sets,Math.max(1,f.sets-f.n));p.push(q);}
   return {p:p,D:D};}
 
 /* ---- aplicar y deshacer ----
@@ -1442,7 +1442,7 @@ function crRango(x,id){const n=entNom(id),t=crPorTiempo(id),f=(v,a,b)=>v==null||
 /* b puede ocupar el puesto de a: el mismo gesto o, si no es de los grandes, el mismo musculo */
 const crVale=(a,b)=>mismaFuncion(a,b,true)||!esGrande(b)&&!!musculoDe(a)&&musculoDe(a)===musculoDe(b);
 /* la dosis de id en k: solo lo que se aparta de la que ya tiene */
-function crDosis(k,id,x){const d=dose(k,id,true),p=progDose(k,id),o={},t=crPorTiempo(id),pon=(c,v)=>{if(v!=null&&v!==d[c])o[c]=v===p[c]?null:v;};
+function crDosis(k,id,x){const d=dose(k,id,true),p=Object.assign(progDose(k,id),{sets:seriesSug(k,id)}),o={},t=crPorTiempo(id),pon=(c,v)=>{if(v!=null&&v!==d[c])o[c]=v===p[c]?null:v;};
   pon("sets",x.series);pon("rest",x.descanso_s);if(!t)pon("reps",x.reps);else if(!EX[id].progTime)pon("holdSec",x.segundos);
   return !Object.keys(o).length||setDose(k,id,o);}
 /* con la maquina ocupada: dos que hagan lo mismo en otra estacion (HU-99: «maquina» no es una maquina) */
