@@ -1011,7 +1011,7 @@ function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y
   else if(v==="progress")renderProgress();else if(v==="settings")renderSettings();
   else if(v==="routine"&&ROUTINES[curRoutine])openRoutine(curRoutine,true);
   else if(v==="guided"&&ROUTINES[curRoutine]&&toca(/^rp_(session|swaps|doses|extras|excluidos|rutinas|custom|inc|history|logs|pain|deload)$/)&&!$("iaFinBox")){const k=curRoutine;
-    joinSessionLog(k,loadSess());if(!document.querySelector("#guided .stage")||!guiadoAlDia())resumeGuided(k);}
+    joinSessionLog(k,loadSess());if(!document.querySelector("#guided .stage")||!guiadoAlDia()){if(enDescanso())clearRestNotif();resumeGuided(k);}}
   window.scrollTo(0,y);iaRefresca();}
 
 /* ---- las cifras, de donde salen ----

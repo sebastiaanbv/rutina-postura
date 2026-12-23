@@ -3050,7 +3050,7 @@ function guiadoAlDia(a,quieto){const k=curRoutine,q=x=>document.querySelector("#
     guarda=n=>{if(!ss||!ss.paso||pasoExacto(ss.paso,st)!==n)touchSess(n);};
   if(!st.length)return false;
   /* la serie de la que se descansa ya no esta: el entreno se cerro o se descarto */
-  if(desc&&cifras&&!hechas){resumeGuided(k);return true;}
+  if(desc&&cifras&&!hechas){clearRestNotif();resumeGuided(k);return true;}
   const dejado=!desc&&ss&&ss.paso&&ss.paso.id!==p.id&&reDejados().indexOf(p.id)>=0;
   if(!desc&&vive&&!dejado&&(tickFn||serieTO||quieto)){steps=st;if(corrige&&corrige.stepi===stepi)corrige.stepi=i;stepi=i;cuenta();if(!quieto&&masAbierta())pintaMas();return true;}
   const mismo=!desc&&!a&&!dejado&&vive,

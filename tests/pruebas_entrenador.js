@@ -977,8 +977,9 @@
       await serie(app,50,10);const r=reloj(app);await di(app,"me molesta en la prensa",propon([M]));await aplica(app);expect(mismo(app,r)).toEqual([true,true,true]);app.w.skipRest();expect(v()).toEqual(["50","10","Si te duele, para aquí"]);app.reiniciarMemoria();});
 
     test("si lo que se aplica cierra o descarta el entreno, ya no hay descanso que conservar",async app=>{
-      await listo(app);await descansa(app,PI,1);await di(app,"descártalo",propon([{tipo:"descartar_hoy"}]));await aplica(app);
-      expect([app.leer("rp_session"),app.$("#guided .ring.rest"),app.ev("tId")]).toEqual([null,null,null]);app.reiniciarMemoria();});
+      await listo(app);await descansa(app,PI,1);const q=app.w.clearRestNotif;let n=0;app.w.clearRestNotif=()=>{n++;q();};
+      try{await di(app,"descártalo",propon([{tipo:"descartar_hoy"}]));await aplica(app);}finally{app.w.clearRestNotif=q;}
+      expect([app.leer("rp_session"),app.$("#guided .ring.rest"),app.ev("tId"),n>0]).toEqual([null,null,null,true]);app.reiniciarMemoria();});
   });
 
   /* lo que se podia a mano y no por aqui */
