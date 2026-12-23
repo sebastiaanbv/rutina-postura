@@ -344,9 +344,14 @@
       app.sembrar({rp_act:l.slice(0,4)});expect(app.w.backupNag()).toBe("");
       app.sembrar({rp_act:l});expect(app.w.backupNag()).toContain("Aún no tienes copia de seguridad");
       app.sembrar({});});
+    test("el día vacío no repite sus botones, y con lo que toca puesto no dice nada más (HU-115)",app=>{
+      const pie=f=>{app.w.calPick(f);return app.$$("#calDay .empty").map(e=>e.textContent);};
+      enCal(app,{});expect(pie(F.fecha(0))).toEqual(["Sin actividad este día."]);expect(app.$$("#calDay .calladd").map(b=>b.textContent.trim())).toEqual(["Registrar rutina","Registrar actividad"]);
+      expect(pie(F.fecha(-2))).toEqual(["Todavía no ha llegado."]);
+      enCal(app,{rp_plan:Array(7).fill("gym_empuje")});expect(pie(F.fecha(0))).toEqual([]);expect(app.texto("#calDay .tocablock")).toContain("Toca hoy");expect(pie(F.fecha(-2))).toEqual([]);app.sembrar({});});
     test("con el día vacío se dice cómo anotarlo, y quitar o cambiar de pestaña retira el «Deshacer»",async app=>{
       enCal(app,{});expect(app.texto("#calDay")).toContain("Sin actividad este día.");
-      expect(app.texto("#calDay")).toContain("«Registrar actividad»");
+      expect(app.texto("#calDay")).toContain("Registrar actividad");
       await registra(app,F.fecha(0),"Caminar","30");expect(app.texto("#calDay")).not.toContain("Sin actividad");
       app.w.__respuestaConfirm=true;boton(app,"#histBody .actblock","Quitar").click();app.w.__respuestaConfirm=false;
       expect(!!deshacer(app)).toBe(false);expect(app.leer("rp_act")).toEqual([]);
