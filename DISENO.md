@@ -444,6 +444,11 @@ sitio, que se explica bajo su fila.
 
 ### Dejarla en 60 min (HU-120)
 Las rutinas de la app duran entre 71 y 77 minutos con todo, y había que recortarlas cada día con «¿Menos tiempo?». «Editar rutina» ofrece
+**El día lo pone el entreno, no el reloj (HU-136).** Con uno abierto que empezó ayer y menos de tres horas desde lo último (`QUIETA_MS`), `today()` sigue
+dando ayer, solo entre las 0:00 y las 6:00, y también en su pantalla de fin (`finDe`, que `show` quita al salir). Antes el día cambiaba a las 00:00 en
+mitad de una serie: el entreno quedaba en dos mitades «a medias», ninguna contaba y la racha volvía a cero. Lo que cuente días va con `today()` o
+`diaHoy()`, nunca con `new Date()`. Dejado más de tres horas, se cierra con su fecha, como siempre.
+
 **Borrar del calendario tiene vuelta (HU-135).** «Borrar entreno» y «Quitar» preguntan igual que antes y después dejan «Deshacer»: `calBorra`
 guarda `rp_logs`, `rp_history` y `rp_streak`, y si algo no cabe lo deja todo como estaba.
 
