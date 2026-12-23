@@ -938,6 +938,11 @@
     test("un día más desde el riel, o en «¿Qué días entrenas?», tampoco debe lo que ya pasó, y lo dice; deshacer lo deja como estaba",async app=>{
       const base=()=>pon(app,D(P,junta(antes(dia(12),1),[12,14,16].map(n=>ses(GE,n))),{rp_weekgoal:{[mas(dia(12),-7)]:3}}));
       await en(app,18,async()=>{base();app.w.openPlan(1);app.w.setPlan(GT);abre(app);expect(w(app).slice(0,3)).toEqual([3,3,2]);
+        /* y se ve lo que se puso, no «Descanso»: parecia que no se habia guardado */
+        const dice=i=>app.$$(".week .day")[i].getAttribute("aria-label");expect(dice(1)).toBe("Martes: "+app.w.planShort(GT)+". Cambiar");
+        app.w.openPlan(3);app.w.setPlan("next:gym");abre(app);expect(dice(3)).toContain("Siguiente de Gimnasio");expect(w(app).slice(0,3)).toEqual([3,3,2]);
+        app.w.openPlan(1);app.w.setPlan("rest");abre(app);expect(dice(1)).toBe("Martes: Descanso. Cambiar");expect(w(app).slice(0,3)).toEqual([3,3,2]);
+        await app.w.entCarga();app.w.openPlan(1);app.w.setPlan(GT);expect(app.w.entVerSemana()).toContain("martes "+dia(13)+": "+GT+", nuevo, esta semana no se debe; nada");
         base();abre(app);const antesD=JSON.stringify([app.leer("rp_plan"),app.leer("rp_semana")]);app.w.ponerSemana();soloEstos(app,0,1,3,4);
         expect(app.texto("#semQue")).toContain("La meta pasa a 4 días de fuerza por semana.");expect(app.texto("#semQue")).toContain("Esta semana no se debe el que ya pasó.");
         await acepta(app);abre(app);expect(w(app).slice(0,3)).toEqual([3,3,2]);

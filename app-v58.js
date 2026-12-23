@@ -4832,7 +4832,8 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
 /* v58: los dias de esta semana que ya pasaron y con el plan p serian de fuerza sin haberlo sido: no se deben.
    Con lunes, miercoles y viernes hechos, sumar el jueves un domingo dejaba «3 de 4» y la racha en cero. Si a la
    vez se quita otro que ya paso, uno ocupa su sitio: pasar el que se fallo a otro dia no lo borra. La semana
-   que era toda de descanso lo sigue siendo (ponPlan), y la del primer plan la lleva metaViva. Con el plan vaciado
+   que era toda de descanso lo sigue siendo (ponPlan), y la del primer plan la lleva metaViva. Se guardan como null y no
+   como "rest": en el riel se lee lo que se puso (planVe); «Descanso» parecia que no se habia guardado. Con el plan vaciado
    esta semana ya no se sabe cual era: se deben todos (HU-110) */
 function vaciado(l){const h=prefGet("planHasta","");return FECHA.test(h)&&lunDe(h)===l;}
 function yaNoSeDeben(p){const a=loadPlan(),s=loadSemana(),n=today(),l=lunDe(n),va=(q,f)=>esFuerza(planCrudo(f,s,q)),de=planDesde(),
@@ -4846,7 +4847,7 @@ function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),crudo=JSON.stringify(s
   const habia=a.some(esFuerza);
   if(habia!==p.some(esFuerza)&&(habia||!vaciado(l0))&&!prefSet(habia?"planHasta":"planDesde",today()))return false;
   Object.keys(s).forEach(f=>{const i=dowDe(f);if(toca(f)||f>=n&&quedan.indexOf(lunDe(f))<0&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
-  nuevos.forEach(f=>{s[f]="rest";});
+  nuevos.forEach(f=>{s[f]=null;});
   libres.forEach(l=>DIAS7.forEach(i=>{const f=masDias(l,i);if(esFuerza(p[i])&&!toca(f))s[f]="rest";}));
   return jset("rp_plan",p)&&(JSON.stringify(s)===crudo||guardaSemana(s));}
 /* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----
@@ -4898,6 +4899,8 @@ function resolveNext(g,f,c){c=c||rotaCtx();f=f||c.hoy;
    cual si es un dia pasado sin entrenar); planDias, para varias fechas */
 function planDe(f,c){const v=planCrudo(f),g=esNext(v);return g&&resolveNext(g,f,c)||v;}
 function planDias(fs){const c=hayNext()?rotaCtx():null;return fs.map(f=>planDe(f,c));}
+/* lo mismo, para enseñarlo: un dia nuevo que ya paso (yaNoSeDeben) dice lo que toca siempre */
+function planVe(fs){const p=loadPlan(),s=loadSemana();return planDias(fs).map((v,i)=>fs[i]<today()&&s[fs[i]]===null?p[dowDe(fs[i])]:v);}
 function planShort(v){if(v==="rest")return "Descanso";if(esNext(v))return "Siguiente";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\s+/i,"");}return "+";}
 /* HU-103: lo que cabe de la rutina en el riel con letra grande: «A», «Emp», y las iniciales si son
    varias palabras. Hasta entonces, un icono, que no decia cual de las tres era */
@@ -4910,7 +4913,7 @@ function planSigla(v){const p=planShort(v).split(/\s+/),w=p.filter(x=>!/^(mi|y|e
    que toca de lunes a domingo */
 function cumplidos(fs,p){const o={};histRows().forEach(r=>{const i=fs.indexOf(r.date),v=p[i];if(i<0||!ROUTINES[r.key]||o[r.date]===v&&GYMKEYS.indexOf(v)>=0)return;
     if(GYMKEYS.indexOf(r.key)>=0?r.cuenta:!o[r.date]&&ROUTINES[v]&&GYMKEYS.indexOf(v)<0)o[r.date]=r.key;});return o;}
-function renderWeek(){const fs=[0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)),p=planDias(fs),ya=cumplidos(fs,p);let h=`<div class="week">`;
+function renderWeek(){const fs=[0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)),p=planVe(fs),ya=cumplidos(fs,p);let h=`<div class="week">`;
   /* un dia cumplido dice lo que se hizo, que es lo que lleva el visto; su hoja, lo que toca siempre */
   for(let d=0;d<7;d++){const ok=ya[fs[d]],v=ok||p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v]||esNext(v))cls.push("d-"+routColor(v));
     const icn=v==="rest"?"moon":esNext(v)?"refresh":"plus",sg=v&&ROUTINES[v]?planSigla(v):"";
