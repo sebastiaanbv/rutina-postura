@@ -890,6 +890,18 @@
       const pide=entero<=util+0.5?1:Math.ceil(entero/util)+1;
       if(lineas>pide)out.push(txt+": "+lineas+" lineas para "+entero.toFixed(0)+" px de texto con "+util.toFixed(0)+" px de sitio (pide "+pide+")");
       return out;}
+    test("un aviso largo con «Deshacer» no se vuelve un óvalo que recorta su texto",async app=>{
+      const fuera=[];
+      for(const [an,z] of [[320,200],[320,130],[390,100]]){await telefono(app,an,z);
+        try{app.w.toast(app.w.ic("checkc","sm")+" Solo hoy: Sentadilla búlgara con mancuernas en lugar de Prensa inclinada a una pierna",{t:"Deshacer",f:()=>{}});await app.espera(30);
+          const t=app.$("#toast"),c=t.getBoundingClientRect(),r=Math.min(parseFloat(app.w.getComputedStyle(t).borderTopLeftRadius),c.height/2,c.width/2),R=app.doc.createRange();R.selectNodeContents(t.querySelector(".tmsg"));
+          /* las cuatro esquinas de cada renglon, dentro de la forma */
+          [...R.getClientRects()].forEach(q=>[[q.left,q.top],[q.right,q.top],[q.left,q.bottom],[q.right,q.bottom]].forEach(([x,y])=>{
+            const dx=Math.max(c.left+r-x,x-c.right+r,0),dy=Math.max(c.top+r-y,y-c.bottom+r,0);if(dx&&dy&&Math.hypot(dx,dy)>r+1)fuera.push([an,z,Math.round(x-c.left),Math.round(y-c.top)]);}));
+          /* corto sigue siendo una pastilla */
+          expect(r).toBeGreaterThan(20);
+        }finally{app.w.toastFuera();}}
+      expect(fuera).toEqual([]);});
     test("el aviso flotante es un solo bloque de texto y usa el ancho de la pantalla",async app=>{
       /* con left:50% el aviso solo tenia media pantalla, y suelto cada <b> era
          otra columna: «Récord en / Jalón al / pecho:» al lado de «55 / kg ×» */
