@@ -1055,13 +1055,15 @@ const ENT_NOQUIERE=/\b(no|nunca|tampoco|ni)( (me|te|le|lo|la|se))* (quiero|pong\
 const entDijo=(S,n)=>S.vista.filter(x=>x.q==="yo").slice(-(n||3)).map(x=>iaLlano(x.t).replace(ENT_NOQUIERE," "));
 function entNombra(S,id){const pal=typeof bibPal==="function"?t=>bibPal(t):entPal,eq=((EQ[(ZONAS[id]||{}).eq]||[0,""])[1]),de=n=>pal(String(n).replace(/\(.*?\)/g," ")),
     ap=pal("mancuerna barra maquina polea banda"),suyo=pal(eq),N=[].concat(...[(EX[id]||{}).name].concat(...(window.BIB||[]).filter(b=>b.yaEs===id).map(b=>[b.n].concat(b.al))).filter(esTexto).map(n=>[de(n),de(n+" "+eq).filter(sinRepetir)]));
+  /* «encogimientos» no los hace otro: con esa palabra basta */
+  const solo=w=>w.length>6&&w===de(EX[id].name)[0]&&!Object.keys(EX).some(x=>x!==id&&de(EX[x].name)[0]===w);
   /* el mensaje, y cada trozo: en «cambia el remo en máquina por el de una mano» la maquina es del otro */
-  return entDijo(S).some(m=>[m].concat(m.split(/[.,;:!?\n]|\b(?:por|y|pero|en vez de|en lugar de)\b/)).some(t=>{const d=pal(t),hay=w=>d.indexOf(w)>=0;return !(ap.some(w=>hay(w)&&suyo.indexOf(w)<0)&&!suyo.some(hay))&&N.some(w=>w.length&&hay(w[0])&&w.filter(hay).length*3>=w.length*2);}));}
+  return entDijo(S).some(m=>[m].concat(m.split(/[.,;:!?\n]|\b(?:por|y|pero|en vez de|en lugar de)\b/)).some(t=>{const d=pal(t),hay=w=>d.indexOf(w)>=0;return !(ap.some(w=>hay(w)&&suyo.indexOf(w)<0)&&!suyo.some(hay))&&N.some(w=>w.length&&hay(w[0])&&(solo(w[0])||w.filter(hay).length*3>=w.length*2));}));}
 /* de que musculos quiere mas: «prioridad en el hombro», «que me crezca la espalda», «la pierna mas fuerte». Lo que
    pidio antes de lo ultimo que aplico ya esta hecho. n: en cuantos mensajes se mira */
 const ENT_MUS=[["pecho","pecho|pectoral\\w*"],["espalda","espalda(?! baja)|dorsal\\w*"],["delt_posterior","(?:hombros?|deltoides) posterior(?:es)?"],["delt_lateral","(?:hombros?|deltoides) lateral(?:es)?|hombros?(?! frontal)|deltoides"],["biceps triceps","brazos?"],["biceps","biceps"],["triceps","triceps"],
     ["cuadriceps isquios gluteo","piernas?|muslos?"],["cuadriceps","cuadriceps"],["isquios","isquio\\w*|femoral\\w*"],["gluteo","gluteos?|cola|nalgas?|trasero"],["gemelo","gemelos?|pantorrillas?"],["aductores","aductor\\w*"],["trapecio_cuello","trapecios?"]],
-  ENT_MAS="(?:mas(?! (?:de \\d|o menos|bien|facil|suave|cort|tiempo|tarde|temprano|liger|livian|rapid|peso|kilo|repe|minut|descans))|crezca\\w*|crec\\w+|priori\\w+|enfas\\w+|enfo\\w+|agrand\\w+|aument\\w+|desarroll\\w+|refuerz\\w+|reforz\\w+|fortale\\w+|sobre todo|especial\\w*)";
+  ENT_MAS="(?:mas(?! (?:de \\d|o menos|bien|facil|suave|cort|tiempo|tarde|temprano|liger|livian|rapid|peso|kilo|repe|minut|descans))|crezca\\w*|crec\\w+|priori\\w+|enfas\\w+|enfo\\w+|agrand\\w+|aument\\w+|desarroll\\w+|refuerz\\w+|reforz\\w+|fortale\\w+|sobre todo|especial\\w*|sub[ei](?:r?les?|me)(?! (?:el |de )?peso))";
 function entMas(S,n){const o=[],v=S.vista,i=v.map(x=>x.q==="prop"&&x.e==="hecho").lastIndexOf(true);entDijo({vista:v.slice(i+1)},n).forEach(d=>{if(/\b(duel|dol|molest|lesion)/.test(d))return;const t=entSin(d,ENT_MAS,2);ENT_MUS.forEach(([m,r])=>{
     if(new RegExp("\\b"+ENT_MAS+" (?:\\w+ ){0,4}?(?:"+r+")\\b|\\b(?:"+r+") (?:\\w+ ){0,2}?(?:mas (?:grand|anch|fuert|marcad|grues)|crezca|crecer|atrasad|floj|priori)").test(t))o.push(m);});});
   return o.filter((m,i)=>o.indexOf(m)===i);}
@@ -1121,18 +1123,19 @@ function entFiltra(t,o,duele){let k=false,m=false,p=false,b=false;const fuera=f=
 /* el mensaje se escribe antes de saber lo que calcula la app: donde cae el ejercicio y que musculos pierden series. Lo
    dice la tarjeta, asi que esos trozos se quitan, acierten o no: «por eso va antes de los fondos», «pecho y brazos se
    mantienen». El sitio, no si lo pidio ella (detras_de) */
-const ENT_SITIO=/\b(?:(?:antes|despues|detras|delante|seguid[oa]|a continuacion) del?|entre) ((?:\S+ ?){1,5})/,ENT_ORILLA=/\b(al final|al principio|de primer[oa]|de ultim[oa])\b(?! del? (la semana|mes|dia))/,
+const ENT_SITIO=/\b(?:(?:antes|despues|detras|delante|seguid[oa]|a continuacion) (?:del|de(?! \w+[aei]r(?:l[oa]s?|te|se|me)?\b))|entre(?! (?:las |cada )?series?\b)) ((?:\S+ ?){1,5})/,ENT_ORILLA=/\b(al final|al principio|(?:de|vaya|van?) primer[oa]s?|(?:de|vaya|van?) ultim[oa]s?)\b(?! del? (la semana|mes|dia))/,
   ENT_IGUAL="(?:(?:se |los |las )?(?:mantien|conserv)\\w+|(?:quedan?|siguen?) igual\\w*|no (?:bajan?|pierden?|cambian?))",ENT_ENTRE="(?:(?!\\b(?:baj|sub|pierd|pas)\\w*)[^.;:!?]){0,30}?";
 /* t sin los trozos que cumplen mal. fin: donde acaba un trozo; la coma de «13,5» no lo es */
 const entCorta=(t,fin,mal,o)=>t.split("\n").map(l=>{let y="",q=false;(l.match(new RegExp("(?:[^"+fin+"]|[.,:](?=\\d))+["+fin+"]*\\s*","g"))||[l]).forEach(f=>{const nueva=!y||/[.!?…]\s*$/.test(y);
       if(q=mal(f,q,nueva)){o.fuera=(o.fuera||[]).concat(f.trim());if(!nueva)y=y.replace(/[,;:]?\s*$/,"")+/[^\s\wáéíóúñü)]*\s*$/i.exec(f)[0];}else y+=nueva?mayus(f.trim())+/\s*$/.exec(f)[0]:f;});return y.trim();}).filter(Boolean).join("\n");
-function entCuadra(t,x,o){const ks=x.c.filter(c=>c.tipo==="poner_ejercicio"&&c.detras_de==null||c.tipo==="crear_ejercicio"&&(c.como||"sumar")==="sumar"&&c.rutina!=null||c.tipo==="rehacer_rutina"),B=x.bm||[];
+function entCuadra(t,x,o){const ks=x.c.filter(c=>c.tipo==="poner_ejercicio"&&c.detras_de==null||c.tipo==="crear_ejercicio"&&(c.como||"sumar")==="sumar"&&c.rutina!=null||c.tipo==="rehacer_rutina"),B=x.bm||[],R=new RegExp("\\b(?:"+ENT_MUS.map(z=>z[1]).join("|")+")\\b");
   /* con las palabras de todos, no solo los de esa rutina: a «Sentarse y levantarse» lo llama «las sentadillas en silla» */
-  if(ks.length){const P=new Set([].concat(...Object.keys(EX).map(id=>entPal(EX[id].name))).concat(entPal("ejercicios básicos compuestos aislamiento")).filter(w=>w.length>3)),R=new RegExp("\\b(?:"+ENT_MUS.map(z=>z[1]).join("|")+")\\b"),nom=s=>R.test(s)||entPal(s).some(w=>P.has(w));
+  if(ks.length){const P=new Set([].concat(...Object.keys(EX).map(id=>entPal(EX[id].name))).concat(entPal("ejercicios básicos compuestos aislamiento")).filter(w=>w.length>3&&w!=="peso")),nom=s=>R.test(s)||entPal(s).some(w=>P.has(w));
     /* lo que colgaba de lo que se quito, tambien: «antes de los fondos, el cruce y las laterales», «…, para llegar con fuerza» */
-    t=entCorta(t,",;:.!?",(f,q,nueva)=>{const s=iaLlano(f).trim(),m=ENT_SITIO.exec(s),b=ENT_ORILLA.exec(s);return !!m&&nom(m[1])||!!b&&x.v.some(v=>v.ori)&&!x.v.some(v=>v.ori&&v.ori[/fin|ult/.test(b[1])?1:0])||q&&(s.split(/\s+/).length<7&&nom(s)||nueva&&/^(para|por|porque|pues|asi|que|y|ya|donde|cuando|con|sin)\b/.test(s));},o);}
-  if(B.length){const M="\\b(?:"+ENT_MUS.filter(z=>z[0].split(" ").some(m=>B.indexOf(m)>=0)).map(z=>z[1]).concat("todo(?! lo demas)|nada|volumen|series|musculos").join("|")+")\\b",r=new RegExp(M+ENT_ENTRE+"\\b"+ENT_IGUAL+"|\\b"+ENT_IGUAL+ENT_ENTRE+M);
-    t=entCorta(t,";:.!?",f=>r.test(iaLlano(f).replace(/\bno (se |los |las )?(mantien|conserv)\w+/g,"")),o);}
+    t=entCorta(t,",;:.!?",(f,q,nueva)=>{const s=iaLlano(f).trim(),m=ENT_SITIO.exec(s),b=ENT_ORILLA.exec(s);return !!m&&nom(m[1])||!!b&&x.v.some(v=>v.ori)&&!x.v.some(v=>v.ori&&v.ori[/fin|ult/.test(b[1])?1:0])||q&&(/^(y|e|el|las?|los|del?|al?) /.test(s)&&s.split(/\s+/).length<7&&nom(s)||nueva&&/^(para|por|porque|pues|asi|que|y|ya|donde|cuando|con|sin)\b/.test(s));},o);}
+  if(B.length){const M="\\b(?:"+ENT_MUS.filter(z=>z[0].split(" ").some(m=>B.indexOf(m)>=0)).map(z=>z[1]).join("|")+")\\b",de=m=>new RegExp(m+ENT_ENTRE+"\\b"+ENT_IGUAL+"|\\b"+ENT_IGUAL+ENT_ENTRE+m),r=de(M),g=de("\\b(?:todo(?! lo demas)|nada|volumen|series|musculos)\\b");
+    /* «mantienes el volumen» es de todos; «la espalda se mantiene en 16 series», solo de ella */
+    t=entCorta(t,";:.!?",f=>{const s=iaLlano(f).replace(/\bno (se |los |las )?(mantien|conserv)\w+/g,"");return r.test(s)||!R.test(s)&&g.test(s);},o);}
   return t;}
 
 /* ---- la herramienta que propone ---- */
