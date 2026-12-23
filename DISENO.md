@@ -459,7 +459,7 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 Lo ya registrado no se mueve: las series del original se quedan en el original, la hoja lo dice antes de elegir, y el guiado sigue en la serie 1 del nuevo. La flecha vuelve a esas series solo para corregirlas. «Solo hoy» vive en la sesión y caduca con ella o al cambiar de día. «Siempre» con el ejercicio ya terminado vale desde la próxima vez: hoy no se pide otra vez. Todo o nada: si no cabe en el teléfono, no cambia nada y se avisa.
 
-**Dejar para después: la máquina está ocupada** (HU-22). En «Más», junto a «Saltar ejercicio», y no es lo mismo: el ejercicio pasa al final de hoy y vuelve a salir solo. Se sigue con el siguiente que tenga algo por hacer y un aviso lo dice («… queda para el final»). Si ya tenía series, se quedan, y al volver se abre en la primera que falta; en uno de tiempo, que no guarda series, se empieza otra vez. En la lista sale en su propio bloque, «Para el final», para que lo que se ve y lo que se ejecuta sigan siendo el mismo orden. No aparece en el último que queda por hacer ni en uno ya terminado. Vale solo para esta sesión: la siguiente empieza con el orden del programa.
+**Dejar para después: la máquina está ocupada** (HU-22, HU-107). En «Más», junto a «Saltar ejercicio», y no es lo mismo: el ejercicio vuelve solo, **justo después del siguiente que tenga algo por hacer**. Hasta la v54 se iba al último lugar, y aplazar la prensa cinco minutos la dejaba detrás de gemelos y elevaciones, cansado y sin ganas de lo que más importaba ese día. Bajo los botones se lee tras quién vuelve («Si lo dejas, vuelve después de Prensa inclinada») y el aviso lo repite; otro toque, cuando vuelve a tocar, lo aplaza uno más. Con dos máquinas ocupadas seguidas no se rebota entre las dos: mientras no se registre nada, el siguiente toque busca uno que no se acabe de dejar, y los dejados esperan juntos detrás de él. En el último que queda no hay botón, y dice por qué: «Es el último que queda: no hay otro para hacer antes». Si ya tenía series, se quedan, y al volver se abre en la primera que falta; en uno de tiempo, que no guarda series, se empieza otra vez. En la lista sale en su sitio de hoy con «aplazado hoy»; si le toca el último, en su propio bloque, «Para el final». Así lo que se ve y lo que se ejecuta siguen siendo el mismo orden, que es lo que protegía mandarlo al final. Irse a otro de más adelante desde «Lo que queda» es lo mismo dicho de otra forma: el elegido pasa delante y el que se deja vuelve en cuanto se acaba. Lo de calentar es la excepción: saltar a la carga no lo pone detrás de ella, porque ahí ya no calienta. Vale solo para esta sesión: la siguiente empieza con el orden del programa.
 
 **Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. El final lo dice sin reproche: «Completada en 25 min · 2 ejercicios saltados». Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
 
@@ -1932,13 +1932,18 @@ Finalizar, historial y el asistente ven lo mismo.
   - El radar de Progreso remitía a una opción «desde su ficha» que no existía: ahora dice «Cambiar
     ejercicio», en su serie. La lista de excluidos (`rp_excluidos`, HU-18) ya se respeta si está.
 
-**Dejar un ejercicio para el final** (HU-22). `rp_session.order` (`[exId]`, opcional) guarda el orden
-de hoy, y `routineBuckets` lo aplica: lo pospuesto es su cola, desde el primero que retrocede respecto
-al programa (`dejaAlFinal`). Lo que no esté en ese orden —un agregado, lo recién cambiado— va en su
-sitio, y un cambio de HU-19 ocupa el sitio del que sustituye. Un pospuesto a medias cuenta como
-pendiente en «Lo que queda», en el aviso final y en «Continuar».
+**Dejar un ejercicio para después** (HU-22, HU-107). `rp_session.order` (`[exId]`, opcional) guarda el orden
+de hoy, y `routineBuckets` lo aplica (`ordenaHoy`). Se queda fijo el tramo más largo que ya va en el orden
+del programa; lo demás es lo que hoy se movió: lo aplazado (`fin`) va en el bloque del que tiene delante, lo
+adelantado (`antes`) en el del que tiene detrás, y lo aplazado tras el último, en el suyo (`b.fin`). Un orden
+guardado por una versión anterior, con lo pospuesto en la cola, da lo mismo que daba. Lo que no esté en ese
+orden —un agregado, lo recién cambiado— va en su sitio, y un cambio de HU-19 ocupa el sitio del que
+sustituye. Uno de calentar que sale tras la carga lleva `calienta` y sigue sin contar como principal. Un
+pospuesto a medias cuenta como pendiente en «Lo que queda», en el aviso final y en «Continuar».
+  - `dejaDespues` es el único camino: lo usan el botón y el entrenador, y mueve también el paso guardado.
+    Los recién dejados viven en memoria (`aplazados`): al recargar se olvida la vuelta, no el orden.
   - Al volver a él se abre la primera serie que falta (`pasoLibre`), y `aMediasEj` lo deja fuera:
-    «Continuar» no devuelve al que se acaba de posponer hasta que solo queda ese.
+    «Continuar» no devuelve al que se acaba de posponer hasta que se haga el que tiene delante.
   - Con la fila de acciones en dos líneas, el aviso «Deshacer» se quedaba sin hueco a 375×667: la fila
     va sin margen arriba ni abajo. Y las cajas que mide para colocarse se redondean a 1/64 px
     (`cajasQuietas`): con la entrada del paso en marcha, el ruido lo movía 1 px.
