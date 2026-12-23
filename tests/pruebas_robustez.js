@@ -79,7 +79,7 @@
       app.w.finishSession(T,"check");const x=de(app,T)[0],filas=app.w.dayRows(h,T,Date.parse(x.iso)).map(r=>r.id);expect(filas).toEqual([cal].concat(al));
       const en=t=>ROT(al).map(n=>t.indexOf(n)),sube=v=>v.every((n,i)=>n>=0&&(!i||n>v[i-1]));app.w.show("history");app.ev("calSel='"+h+"'");app.w.renderHistory();
       expect([sube(en(app.texto("#calDay"))),sube(en(app.w.sessionShareText(app.w.loadHist().find(y=>y.iso===x.iso))))]).toEqual([true,true]);
-      const c=app.w.entDiaTxt(h,x);expect(sube(al.map(id=>c.indexOf("- "+id+":")))).toBe(true);expect(c).toContain("en el orden en que lo hizo");
+      const c=app.w.entDiaTxt(h,x);expect(sube(al.map(id=>c.indexOf("- "+id+":")))).toBe(true);expect(c).toContain("en el orden en que se apuntó");
       /* contado al entrenador, el orden en que se conto; sin horas guardadas, el de la rutina */
       limpia(app);expect(app.ev("entAplica")([{tipo:"registrar_sesion",dia:F.fecha(1),rutina:T,ejercicios:al.map(id=>({ejercicio_id:id,series:[{peso_kg:20,reps:10,rir:null}]})),hora:null,minutos:null,otra_vez:true,completa:null}],["x"]).e).toBe(undefined);
       const y=(app.w.histIndex()[F.fecha(1)]||[]).filter(z=>z.key===T)[0],st=Date.parse(y.iso);expect(app.w.dayRows(F.fecha(1),T,st).map(r=>r.id)).toEqual(al);

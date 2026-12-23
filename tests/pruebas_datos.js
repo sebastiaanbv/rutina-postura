@@ -546,6 +546,36 @@
       expect(await dia()).toBe("2026-12-21");
       await en(app,"23:55",()=>{app.w.apuntaSerie(app.w.effList(K).find(i=>app.ev("EX")[i].load===true),40,10,null,null);});
       expect(await dia()).toBe(L);app.reiniciarMemoria();app.sembrar({});});
+    /* HU-141: guardado a medias, y otro rato de la misma rutina con una sola cosa nueva antes de las 00:00 */
+    const otroRato=async(app,fn)=>{const D=sin(F.dueno());app.reiniciarMemoria();
+      await en(app,"21:00",()=>{app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,5));app.w.finish();app.w.exitToHome();});
+      await en(app,"23:55",()=>{app.w.openRoutine(K);app.w.enterGuided();app.w.ensureSess(K,"guided");return fn();});};
+    test("otro rato de la misma rutina: quitar y volver a poner lo único nuevo pasada la medianoche no lo cambia de día",async app=>{
+      let id;await otroRato(app,()=>{id=ids(app)[6];app.w.markCheck(K,id,true);expect(app.w.today()).toBe(L);});
+      await en(app,"00:10",()=>{expect(app.w.today()).toBe(L);app.w.markCheck(K,id,false);expect(app.w.today()).toBe(L);app.w.markCheck(K,id,true);
+        expect([app.w.today(),!!(app.leer("rp_checks")[L][K]||{})[id],Object.keys(app.leer("rp_checks"))]).toEqual([L,true,[L]]);app.w.finish();
+        expect(app.leer("rp_history").filter(x=>x.key===K).map(x=>x.date)).toEqual([L,L].map(d=>d.split("-").reverse().join("/")));},"2026-12-21");app.reiniciarMemoria();app.sembrar({});});
+    test("otro rato de la misma rutina: borrar la única serie nueva pasada la medianoche, y deshacerlo, no parte el entreno",async app=>{
+      let id;await otroRato(app,()=>{id=ids(app).slice(5).find(i=>app.ev("EX")[i].load===true);app.w.apuntaSerie(id,40,10,null,null);});
+      await en(app,"00:10",()=>{app.w.delSet(id,"s",0,0,1);expect(app.w.today()).toBe(L);app.w.deshacerSerie();app.w.apuntaSerie(id,40,9,null,null);
+        const s=app.leer("rp_session");expect([s.date,s.log[id].map(x=>x.reps)]).toEqual([L,[10,9]]);},"2026-12-21");app.reiniciarMemoria();app.sembrar({});});
+    test("otro rato de la misma rutina: un sostén a medias, con un solo lado hecho, también sujeta el día",async app=>{
+      const M="postura_movilidad",id="elevador_escapula",D=sin(F.dueno());app.reiniciarMemoria();
+      await en(app,"21:00",()=>{app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(M);app.w.enterGuided();ids(app).filter(x=>x!==id).slice(0,2).forEach(x=>app.w.markCheck(M,x,true));app.w.finish();app.w.exitToHome();expect(app.leer("rp_session")).toBe(null);});
+      await en(app,"23:57",()=>{app.w.openRoutine(M);app.w.enterGuided();app.w.ensureSess(M,"guided");const i=app.ev("steps").findIndex(x=>x.id===id);app.ev("stepi="+i);expect(app.ev("steps[stepi].side")).toBe("izq");app.w.guardaHold(true,30);});
+      await en(app,"00:02",()=>{expect(app.w.today()).toBe(L);app.ev("stepi++");app.w.guardaHold(true,30);app.w.markCheck(M,id,true);expect([Object.keys(app.leer("rp_checks")),app.leer("rp_holds")[id].map(x=>[x.date,x.side])]).toEqual([[L],[[L,"izq"],[L,"der"]]]);},"2026-12-21");
+      app.reiniciarMemoria();app.sembrar({});});
+    test("repetir de noche un cronómetro que ya estaba guardado es repasar: no sujeta el día",async app=>{
+      const M="postura_movilidad",id="elevador_escapula",D=sin(F.dueno());app.reiniciarMemoria();
+      await en(app,"21:00",()=>{app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(M);app.w.enterGuided();ids(app).forEach(x=>app.w.markCheck(M,x,true));app.w.finish();app.w.exitToHome();});
+      await en(app,"23:50",()=>{app.w.openRoutine(M);app.w.enterGuided();app.w.ensureSess(M,"guided");app.ev("stepi="+app.ev("steps").findIndex(x=>x.id===id));app.w.guardaHold(true,30);});
+      await en(app,"00:30",()=>{expect(app.w.today()).toBe("2026-12-21");},"2026-12-21");app.reiniciarMemoria();app.sembrar({});});
+    test("«Deshacer» de una serie de anoche no la mete en el entreno de hoy: lo dice, y las dos listas quedan bien",async app=>{
+      const D=sin(F.dueno());let id;app.reiniciarMemoria();
+      await en(app,"23:35",()=>{app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(K);app.w.enterGuided();id=ids(app).find(i=>app.ev("EX")[i].load===true);[10,11].forEach(r=>app.w.apuntaSerie(id,40,r,null,null));});
+      await en(app,"02:50",()=>{app.w.delSet(id,"s",0,1,2);app.w.apuntaSerie(id,40,7,null,null);app.w.deshacerSerie();
+        expect(app.texto("#toast")).toContain("Ese entreno ya se cerró");const s=app.leer("rp_session");expect([s.date,s.log[id].map(x=>x.reps)]).toEqual(["2026-12-21",[7]]);
+        expect(app.leer("rp_logs")[id].map(r=>[r.date,r.sets.map(x=>x.reps)])).toEqual([[L,[10]]]);},"2026-12-21");app.reiniciarMemoria();app.sembrar({});});
     test("la noche en que el reloj se adelanta, lo de «hoy» pasada la medianoche también queda en su día",async app=>{
       const D=sin(F.dueno()),S="2026-03-29";app.reiniciarMemoria();await app.w.entCarga();
       await app.enZona("Europe/Madrid",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,2));},S+"T23:20:00+02:00");
