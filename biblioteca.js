@@ -612,7 +612,9 @@ B.dosis=DOSIS;return B;
 /* ---- buscar ---------------------------------------------------------------
    Todo se compara sin tildes ni mayusculas, sin las palabras que no dicen nada y
    sin plural. BIB_IGUAL junta las palabras que nombran lo mismo; las que lleva
-   delante son frases, que se cambian antes de partir en palabras. */
+   delante son frases, que se cambian antes de partir en palabras. hay: si el texto trae
+   alguna; casi ninguno la trae, y mirarlas una a una en cada nombre era la mitad de lo que
+   tardaba la primera letra (HU-118) */
 const BIB_IGUAL=(function(){
   const fr=[["maquina de remo|rowing","remoergometro"],["(en |de )?puntillas","talon"],["banda (caminadora|sin fin|trotadora)","caminadora"],["escaladore?s?|mountain climbers?","trepador"],["(barra|bar) t|t bar","t"],["(de abajo )?hacia arriba","asciende"],["(de arriba )?hacia abajo","desciende"],["peso muerto|deadlift","pesomuerto"],["hip thrust|(empuje|elevacion) de cadera","hipthrust"],
       ["push ?ups?","flexion"],["pull ?ups?","dominada"],["chin ?ups?","dominada supina"],["maquina de escribir","typewriter"],["sit ?ups?","abdominal"],["sin (equipo|aparatos?|maquinas?|nada)|peso corporal","sinequipo"],["pesas? rusas?|kettlebells?","pesarusa"],
@@ -624,13 +626,13 @@ const BIB_IGUAL=(function(){
    "pecho pectoral chest","espalda dorsal lat back","hombro deltoide shoulder delt","trapecio trap","cuadriceps quad cuadricep","caminadora trotadora treadmill cinta","elevacion raise vuelo elevar levantar subir","movilidad mover","respiracion respirar","marcha marchar","apertura fly","estiramiento stretch estirar",
    "lastre lastrado weighted peso","disco plate","asistido assisted ayuda","inclinado incline","declinado decline","sentado seated","acostado lying tumbado","inverso reverse invertido","copa overhead","patada kickback kick","plancha plank","prensa legpress","puente bridge","lateral side lado","frontal front","lazo cuerda rope soga"]
     .forEach(l=>{const w=l.split(" ");w.forEach(x=>{pal[bibRaiz(x)]=bibRaiz(w[0]);});});
-  return {fr:fr,pal:pal};})();
+  return {fr:fr,pal:pal,hay:new RegExp(fr.map(f=>f[0].source).join("|"))};})();
 function bibLlano(t){return String(t==null?"":t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
 /* sin plural ni genero: inclinadas, inclinado */
 function bibRaiz(w){if(w.length>3)w=w.replace(/([nrldz])es$|s$/,"$1");return w.length>4?w.replace(/[ao]$/,""):w;}
 const BIB_NADA=/^(de|del|con|en|el|la|los|las|un|una|al|a|y|o|para|por|the|of|to|on|with|hacia|hacer|mi|se|lo|ejercicio|ejercicios)$/;
 /* las palabras de un texto; crudo: como se escribieron, sin juntar las que son lo mismo */
-function bibPal(t,crudo){let x=bibLlano(t).replace(/\bleg[ -]press\b/g,"legpress");if(!crudo)BIB_IGUAL.fr.forEach(f=>{x=x.replace(f[0]," "+f[1]+" ");});
+function bibPal(t,crudo){let x=bibLlano(t).replace(/\bleg[ -]press\b/g,"legpress");if(!crudo&&BIB_IGUAL.hay.test(x))BIB_IGUAL.fr.forEach(f=>{x=x.replace(f[0]," "+f[1]+" ");});
   return x.split(/[^a-z0-9]+/).filter(w=>w&&!BIB_NADA.test(w)).map(w=>{const r=bibRaiz(w);return crudo?r:BIB_IGUAL.pal[r]||r;});}
 /* su slug nombra otro ejercicio que el del dibujo: buscar por el engañaria */
 const BIB_MIENTE="reverse-pec-deck lying-hamstring-walkout towel-hamstring-curl stability-ball-hamstring-curl banded-frog-pump seal-jack torso-twist-stretch swimming hiking seated-knee-tuck".split(" ");
@@ -640,10 +642,11 @@ function bibFicha(n,al,en,z,q){
   const mus={cuadriceps:"pierna muslo",isquios:"pierna muslo",gluteo:"pierna cadera",aductores:"pierna ingle",gemelo:"pierna",biceps:"brazo",triceps:"brazo",antebrazo:"brazo",core:"oblicuo cintura",lumbar:"espalda baja",
       delt_anterior:"hombro",delt_lateral:"hombro",delt_posterior:"hombro",trapecio_cuello:"cuello"},
     pat={cardio:"cardio aerobico",movilidad:"movilidad calentamiento",estiramiento:"estiramiento",postura:"postura",equilibrio:"equilibrio"},
-    nom=[n].concat(al,en||[]),u=l=>[...new Set(l)],dos=t=>u(bibPal(t).concat(bibPal(t,true))),
+    /* cada nombre se parte una vez: c, como se escribio; a, con las palabras juntadas, que sin frases son las mismas */
+    parte=t=>{const c=bibPal(t,true);return {a:BIB_IGUAL.hay.test(bibLlano(t))?bibPal(t):c.map(r=>BIB_IGUAL.pal[r]||r),c:c};},nom=[n].concat(al,en||[]).map(parte),u=l=>[...new Set(l)],dos=x=>u(x.a.concat(x.c)),
     zon=l=>l.map(m=>(ZNAME[m]||m)+" "+(mus[m]||"")).join(" "),apa=(EQ[z.eq]?EQ[z.eq][1]:z.mat?"":"sin equipo")+" "+(z.mat||"");
-  return Object.assign({n:n,nom:nom.map(x=>bibPal(x)),llano:nom.map(x=>bibPal(x,true).join(" ")),
-    campos:[[dos(n),4],[u([].concat(...al.map(dos))),3],[dos(en),2.5],[bibPal(zon(z.p)+" "+(z.zona||"")),2.5],[dos(apa),2],[bibPal(pat[z.pat]||""),2],[bibPal(zon(z.s)),.8]]},q);}
+  return Object.assign({n:n,nom:nom.map(x=>x.a),llano:nom.map(x=>x.c.join(" ")),
+    campos:[[dos(nom[0]),4],[u([].concat(...nom.slice(1,1+al.length).map(dos))),3],[en?dos(nom[1+al.length]):[],2.5],[bibPal(zon(z.p)+" "+(z.zona||"")),2.5],[dos(parte(apa)),2],[bibPal(pat[z.pat]||""),2],[bibPal(zon(z.s)),.8]]},q);}
 /* los de la biblioteca, una vez */
 let bibLas=null;
 function bibFichas(){return bibLas||(bibLas=BIB.map((b,i)=>bibFicha(b.n,b.al,BIB_MIENTE.indexOf(b.s)<0?b.s.replace(/-/g," "):"",{p:b.p,s:b.s2,eq:b.eq,mat:b.mat,pat:b.pat},{b:b,i:i})));}

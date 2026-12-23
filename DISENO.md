@@ -240,7 +240,7 @@ figura, que va al ritmo del ejercicio (`--fdur`, §15).
 | `--dur-screen` | 220 ms | Cambio de pantalla, y la lista que se recoloca |
 | `--dur-pop` | 240 ms | Lo que aparece: la serie registrada, el rebote del visto, el aviso flotante |
 | `--dur-sheet-in` | 240 ms | Una hoja que se abre |
-| `--dur-tick` | 250 ms | El paso de una cuenta atrás: lo que tarda en llegar el siguiente, para que el anillo no se pare entre uno y otro; y su destello antes de llegar a cero |
+| `--dur-tick` | 250 ms | El paso de una cuenta atrás: lo que tarda en llegar el siguiente, para que el anillo no se pare entre uno y otro; y su destello antes de llegar a cero. En marcha, a saltos de medio punto (`saltosAnillo`, HU-118) y no en curva lineal: se ve igual, y el navegador deja de pintarlo 60 veces por segundo |
 | `--dur-bar` | 350 ms | Barra de progreso |
 | `--dur-ring` | 450 ms | Anillo de avance, destello de la fila hecha, realce del filo de la siguiente y cada latido del final del descanso |
 
@@ -1125,6 +1125,26 @@ siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro no
   aperturas inversas comparten músculo y no son lo mismo. Solo en el gimnasio: en casa no hay máquina que se ocupe, el remo a
   una mano va apoyado y el inclinado no, y el botón le quitaba alto a la figura con la letra grande.
 
+### Que siga rápida con los años (HU-118)
+
+La v51 se midió con dos años de datos; las reglas que entraron después recorrían el historial otra vez. Medido con el
+perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro de un bucle lo que se puede leer una vez**.
+
+- **El peso corporal se pide una vez por ejercicio** (`pesosDe`) y se pasa a `cargaEf`. Saber si `rp_bw` cambió es leerlo
+  entero, y se hacía en cada serie de fondos o dominadas: registrar una con dos años de datos lo leía 938 veces.
+- **Igual con el plan** (`weekStats`), **los cambios de la rutina** (`routineBuckets`) y **lo que duele** (la hoja de agregar).
+- **El buscador se prepara con la primera letra.** `BIB_IGUAL.hay` mira de una vez si un nombre trae alguna de las 18 frases
+  que se juntan («peso muerto», «a una mano»); casi ninguno, y ahí se acaba. Si se añade una frase, entra sola.
+- **Sin guardar nada nuevo en memoria.** Todo se lee otra vez en cada pantalla, así que otra pestaña, un Deshacer o una copia
+  restaurada no pueden enseñar un dato viejo.
+- **La prueba cuenta, no cronometra** (`pruebas_rapida.js`): una pantalla no puede leer más veces con dos años que con dos
+  meses. Los milisegundos dependen de la máquina; las lecturas, no.
+- **La batería:** con la app quieta solo gastaba el anillo del descanso (`--dur-tick`, §7). Las figuras las mueve la tarjeta
+  gráfica sin despertar a la página. **La pantalla se queda encendida hasta el resumen, no con él** (`quiereLuz`): ese
+  también es `#guided`, y con el teléfono en el banco no se apagaba nunca. El ajuste dice «Solo mientras haces una rutina».
+- **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
+  horas y la descarga (al volver a abrir, dos archivos).
+
 ### Publicar v57
 
 `VERSION` pasa a «v57 · con cabeza», el código a `app-v57.js` y **`CACHE` sube a `mi-rutina-v45`**. Ninguna clave nueva, y un
@@ -1821,7 +1841,8 @@ los tokens de `:root`, de `Mov` y de `VIB`, y las historias siguientes parten de
   - **Las barras, con `scaleX`** y no con el ancho. Siguen pintándose ya llenas: que avancen desde donde
     estaban es de HU-72.
   - **`--dur-tick`, uno más de los que pedía la historia.** El anillo del descanso avanza a pasos de 250 ms,
-    y ningún otro token valía sin que se parase entre paso y paso.
+    y ningún otro token valía sin que se parase entre paso y paso. Desde HU-118, cada paso va en saltos de medio
+    punto: en uno de 90 segundos son 16 por segundo y no 60.
   - **El récord se siente.** Vibra distinto solo el que lleva aviso, y también cuando el aviso no sale por
     no tapar un Deshacer. Uno menor vibra como cualquier serie: si todo es especial, nada lo es.
   - **`Mov.quieto` pregunta cada vez** en lugar de guardar la respuesta: cambiarlo con la app abierta vale
