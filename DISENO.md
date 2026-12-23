@@ -460,7 +460,7 @@ Entrenos hasta el peso, marcando 3+ hasta llegar (antes → siguiendo la propues
 - **Se repite lo mismo**; y si fue ya la primera serie y con 0, una menos, sin bajar del mínimo: repetir lo que salió al fallo es volver al fallo. «Llegaste al límite: repite 30 kg × 8 y deja una o dos sin hacer», «Llegaste al límite con 9: hoy 30 kg × 8 y deja una o dos sin hacer» o «Solo te quedaba una más: repite 30 kg × 8 hasta que te sobren dos».
 - **Subir de peso no se frena.** Con el rango lleno se sube igual, también al fallo (HU-13 a): se vuelve al mínimo y ahí ya hay reserva. Frenarlo no quitaba fallos.
 - **La misma reserva 1 dos veces en lo mismo suelta el freno**, como en salud: sin eso, quien siempre toca 1 no llegaba nunca a su peso (168 de 210).
-- Molestia, parón, descarga, dos fallos, primeros entrenos y las repeticiones de la rutina van antes y no cambian. Sin reserva anotada, y en salud, todo sale igual: 3 000 historiales al azar de cada uno, idénticos a la versión de antes en propuestas, Progreso y lo que lee el entrenador.
+- Molestia (también la de otra rutina), parón, descarga, lo hecho por debajo del mínimo, primeros entrenos y las repeticiones de la rutina van antes y no cambian: el freno solo quita, nunca pide otro peso ni una más. Sin reserva anotada, y en salud, todo sale igual: 3 000 historiales al azar de cada uno, idénticos a la versión de antes en propuestas, Progreso y lo que lee el entrenador.
 
 | 210 personas simuladas, 60 entrenos | Antes | Ahora |
 |---|---|---|
