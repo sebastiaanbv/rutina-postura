@@ -21,7 +21,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v58 · a tu medida (HU-116 a HU-119) | `main` 7169d78, PR 183 y 184, Pages verde | **PUBLICADA** el 23-dic a las 5:33; avisado; 169 a 172 e hito 27 cerrados | nada; sus detalles menores van en los frentes de la v59 |
 | v59 · sin trabas (HU-120 a HU-125) | `main` dd4f012, PR 190 y 191, Pages verde | **PUBLICADA** el 23-dic a las 9:23; avisado; 177 a 182 e hito 28 cerrados | nada; el hueco de «inclinado» va arreglado en la v60 |
 | v60 · a la vista (HU-126 a HU-130) | `main` 8eb0780, PR 195 y 196, Pages verde | **PUBLICADA** el 23-dic a las 10:09; avisado; 185 a 189 e hito 29 cerrados | nada; las dudas del revisor van en la v61 |
-| v61 · de corrido (hito 30, tareas 192 a 194) | `sprint/v61` (carpeta `wt/v61`), sacada de la v60; HU-131 hecha ahí. HU-132 en `hu/132-seguido` (`wt/h132`), HU-133 en `hu/133-ayer` (`wt/h133`) | en construcción | unir las dos, `python3 S/version61.py` (pone `app-v61.js`, `mi-rutina-v49` y los textos), suite, revisión independiente y publicar antes de las 19:30 UTC. Lo que no quede sólido, fuera |
+| v61 · de corrido (HU-131 a HU-133) | `main` 1836ebb, PR 197 y 200, Pages verde | **PUBLICADA** el 23-dic a las 11:37; avisado; 192 a 194 e hito 30 cerrados | nada |
+| v62 · nada se pierde (hito 31, tareas 198, 199, 201 y 202) | `sprint/v62` (`wt/v62`), sacada de la v61: HU-134 (el entrenador cambia repeticiones) y HU-135 (borrar un entreno se deshace) ya ahí. HU-136 (medianoche) en `hu/136-medianoche` (`wt/h136`), HU-137 (entre un día y otro) en `hu/137-dias` (`wt/h137`) | en construcción | unir las dos, `python3 S/version62.py`, suite, revisión independiente de todo el cambio, PR y `lanza.sh`; `bash S/fix56/cierra62.sh`. Publicar antes de las 14:30 de Colombia |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
