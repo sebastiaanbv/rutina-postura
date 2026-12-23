@@ -1072,6 +1072,15 @@
       const uno=await vuelta(app,suelta1([ds[0],"descanso"]),()=>{});expect(uno).toContain("La del "+sem(f(l))+" pasa de 2 a 1 día de fuerza.");
       app.w.ponSemana(Object.fromEntries(ds.map(d=>[d,"rest"])));await di(app,"¿qué tengo puesto?",usa(["ver_semana",{}]),dice("Descanso."));expect(res(fl,fl.ll.length-1)).toContain("Más adelante, solo esas fechas: "+ds.map(d=>d+" descanso").join("; ")+".");app.w.localStorage.removeItem("rp_semana");});
 
+    test("semana nueva y vacaciones en la misma tarjeta: lo que promete es lo que queda, en el orden que sea",async app=>{
+      const D=()=>{const x=limpio()();x.rp_plan=["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null];return x;},l=7-(new Date().getDay()+6)%7,
+        va=(...n)=>suelta1(...n.map(i=>[f(l+i),"descanso"])),plan={tipo:"plan_semana",dias:[["martes","gym_tiron"],["miércoles","descanso"],["jueves","gym_pierna"],["viernes","gym_empuje"]].map(([dia,toca])=>({dia:dia,toca:toca}))};
+      /* con los dias de fuerza de la semana nueva, en descanso: ni suma ni corta */
+      for(const cs of [[va(0,1,3,4),plan],[plan,va(0,1,3,4)]]){await listo(app,D);
+        const t=await vuelta(app,cs,()=>{expect([app.w.weekGoal(),app.w.metaViva(f(l))]).toEqual([4,0]);});expect(t).toContain("De descanso: la del ");expect(t).not.toContain("pasa de 3 a");}
+      /* con los de antes faltan martes y jueves: no se promete, y vuelve al modelo con lo que falta */
+      for(const cs of [[va(0,2,4),plan],[plan,va(0,2,4)]]){await listo(app,D);const m=app.w.entPropone({mensaje:"Listo.",cambios:cs},{}).e;expect(m).toContain("con la semana nueva");expect(m).toContain(f(l+1)+", "+f(l+3));}});
+
     test("lo que no se puede mover vuelve al modelo con el motivo, y con dolor no entra lo que carga esa zona",async app=>{
       await listo(app,limpio());
       expect(mal(app,suelta1([F.fecha(1),K]))).toContain("ya pasó");expect(mal(app,suelta1([f(28),K]))).toContain("plan_semana");expect(mal(app,suelta1([f(1),"no_existe"]))).toContain("no es una rutina");

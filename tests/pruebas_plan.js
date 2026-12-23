@@ -855,6 +855,21 @@
         /* ni se le echa en cara un musculo corto */
         expect(app.texto("#recapCard .tx")).not.toContain("se quedó");expect(app.w.weekShareText(dia(12))).toContain("\n1 entreno · ");});
       app.reiniciarMemoria();});
+    test("cambiar la semana de siempre no deshace las vacaciones ya puestas; lo de esta semana, el día que se toca, sí",async app=>{
+      const metas=(app,...l)=>l.map(n=>app.w.metaViva(dia(n))),Q=[GE,GT,null,GP,GE,null,"rest"];
+      await en(app,14,()=>{const V=nada([19,21,23,26,28,30].map(dia));
+        /* a mano, desde el riel: el martes pasa a ser de fuerza, y luego el miercoles deja de serlo */
+        pon(app,D(P,antes(dia(12),2)));app.w.ponSemana(V);expect(metas(app,19,26)).toEqual([0,0]);
+        app.w.openPlan(1);app.w.setPlan(GT);expect(metas(app,19,26)).toEqual([0,0]);expect(app.w.planDe(dia(20))).toBe("rest");expect(app.w.weekGoal()).toBe(4);
+        app.w.openPlan(2);app.w.setPlan(null);expect(metas(app,19,26)).toEqual([0,0]);
+        /* entera, como la pone el entrenador */
+        pon(app,D(P,antes(dia(12),2)));app.w.ponSemana(V);expect(app.w.ponPlan(Q)).toBe(true);expect(metas(app,19,26)).toEqual([0,0]);expect(["20","22"].map(x=>app.w.planDe(dia(+x)))).toEqual(["rest","rest"]);
+        /* un descanso suelto de otra semana se queda; lo pasado de un dia a otro, no */
+        pon(app,D(P,antes(dia(12),2)));app.w.ponSemana({[dia(21)]:"rest",[dia(26)]:"rest",[dia(27)]:GE});app.w.ponPlan([null,GE,GP,null,GT,null,null]);
+        expect(app.leer("rp_semana")).toEqual({[dia(21)]:"rest"});expect(metas(app,19)).toEqual([2]);
+        /* en la que se vive, lo que se pone ese dia es lo que se ve */
+        pon(app,D(P,antes(dia(12),2)));app.w.ponSemana({[dia(16)]:"rest"});app.w.openPlan(4);app.w.setPlan(GT);expect(app.w.planDe(dia(16))).toBe(GT);expect(app.leer("rp_semana")).toBe(null);});
+      app.reiniciarMemoria();});
     test("marcarlo después de fallar no la salva: un día que ya pasó no se toca ni a mano ni con el entrenador",async app=>{
       await app.w.entCarga();const suelta=l=>app.ev("ENT_TIPOS").dias_sueltos.v({tipo:"dias_sueltos",dias:l.map(n=>({dia:dia(n),toca:"descanso"}))});
       await en(app,16,async()=>{pon(app,D(P,antes(dia(12),2)));expect(suelta([14,16]).e).toContain("ya pasó");expect(app.ev("sePasa")(dia(14))).toBe(false);

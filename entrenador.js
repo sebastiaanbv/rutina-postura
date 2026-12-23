@@ -1173,16 +1173,24 @@ function entHerramientas(){return entHerT=entHerT||ENT_VER.map(v=>({name:v[0],de
 /* {card} con lo que se ve, o {e} con todo lo que falla, para que lo arregle de una vez. entOye: lo
    que dijo la persona, solo mientras se mira lo que propone el modelo */
 let entOye=null;
+const entSuelta=x=>x&&x.tipo==="dias_sueltos"?1:0;
+/* unas fechas sueltas con la semana que la misma tarjeta deja puesta (HU-115). Las que con la de ahora eran
+   una semana de descanso y con la nueva no, vuelven al modelo: la tarjeta diria una cosa y quedaria otra */
+function entTrasPlan(c,pl){const l=entSueltos(c),ls=l.e?[]:Object.keys(l.d).map(lunDe).filter(sinRepetir),cero=()=>ponSemana(l.d)?ls.filter(f=>metaViva(f)===0):[],A=l.e?[]:crEnsaya(cero);
+  return crEnsaya(()=>{entCallado(()=>pl.forEach(x=>entTipo(x).h(x)));
+    const no=l.e?[]:crEnsaya(()=>{const B=cero();return [].concat(...A.filter(f=>B.indexOf(f)<0).map(f=>DIAS7.map(i=>masDias(f,i)).filter(g=>g>=today()&&esFuerza(planCrudo(g)))));});
+    return no.length?entE("con la semana nueva, para que esas fechas sean de descanso faltan "+no.join(", ")):entTipo(c).v(c);});}
 function entPropone(o,oidas){entOye=oidas;try{return entMira(o,oidas);}finally{entOye=null;}}
 function entMira(o,oidas){const l=o&&o.cambios;if(!Array.isArray(l)||!l.length||l.length>25)return {e:"«cambios» es una lista de 1 a 25"};
   const mal=[],cs=[],vs=[],visto={};
-  l.forEach((x,i)=>{const T=entTipo(x);if(!T){mal.push((i+1)+": "+(x&&Object.prototype.hasOwnProperty.call(ENT_TIPOS,x.tipo)?x.tipo+" no está disponible en esta versión de la app":"ese tipo no existe")+". Valen: "+entTiposHoy().join(", "));return;}
+  /* las fechas sueltas van encima de la semana de siempre: si la misma tarjeta la cambia, detras */
+  l.map((x,i)=>[x,i]).sort((a,b)=>entSuelta(a[0])-entSuelta(b[0])||a[1]-b[1]).forEach(([x,i])=>{const T=entTipo(x);if(!T){mal.push((i+1)+": "+(x&&Object.prototype.hasOwnProperty.call(ENT_TIPOS,x.tipo)?x.tipo+" no está disponible en esta versión de la app":"ese tipo no existe")+". Valen: "+entTiposHoy().join(", "));return;}
     const c={tipo:x.tipo};Object.keys(T.p).forEach(k=>{if(x[k]!==undefined)c[k]=x[k];});
     /* cuantas mas podia mueve el peso de la proxima vez: si la persona no hablo del
        esfuerzo, no se apunta. Al corregir puede venir de lo ya guardado */
     if(!oidas.esf&&c.tipo!=="corregir_series"&&Array.isArray(c.ejercicios))c.ejercicios=c.ejercicios.map(e=>e&&Array.isArray(e.series)?Object.assign({},e,{series:e.series.map(s=>s?Object.assign({},s,{podia_mas:null}):s)}):e);
     const q=[c.tipo,c.dia,c.rutina,c.nombre,c.ejercicio_id,c.cual,c.actividad,c.hora,c.tipo==="borrar_actividad"?c.minutos:""].join("|");let v;
-    if(visto[q])v={e:"está dos veces: júntalos en uno"};else try{v=T.v(c);}catch(e){v={e:"faltan datos o no tienen la forma pedida"};}
+    if(visto[q])v={e:"está dos veces: júntalos en uno"};else try{const pl=entSuelta(c)?cs.filter(y=>/^(plan_semana|crear_)/.test(y.tipo)):[];v=pl.length?entTrasPlan(c,pl):T.v(c);}catch(e){v={e:"faltan datos o no tienen la forma pedida"};}
     visto[q]=1;if(v.e)mal.push((i+1)+" ("+c.tipo+"): "+v.e);else{const r=entRaras(c,oidas);if(r)v.n.unshift(r);cs.push(c);vs.push(v);}});
   return mal.length?{e:"No se enseñó nada. Falla:\n- "+mal.join("\n- ")+(mal.some(x=>/ carga la zona /.test(x))?"\n"+entQueja():"")}
     :{card:entSaldo({q:"prop",id:"p"+Date.now().toString(36)+(++entCuenta).toString(36),dia:today(),m:entTexto(o.mensaje),c:cs,v:vs,e:"pend",
