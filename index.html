@@ -1175,6 +1175,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* el descanso: pantalla propia, con el mismo anillo que el sosten */
   .stage.isrest{padding-top:var(--s2)}
   .gsig{flex:1 1 auto;display:flex;flex-direction:column}
+  .mas30{display:block;margin:var(--s2) auto 0;min-width:88px;min-height:44px;font-size:var(--t-base)}
+  .mas30[hidden]{display:none}
+  /* con poco alto le quitaria el sitio a los pasos de lo que viene: arriba, en la esquina que deja el circulo */
+  @media (max-width:639px) and (max-height:700px){.stage.isrest .gctl{position:relative} .isrest .phaselab{text-align:left} .mas30{position:absolute;top:0;right:0;margin:0}}
   .ring #arc,.ring #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
   .ring.rest .val b{letter-spacing:-2px;color:var(--energy-ink)}
   .ring.rest.last .val b{color:var(--energy-strong)}
@@ -1291,6 +1295,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .sets>.hueco,.sets>[data-editing]{grid-column:1/-1}
   .porhacer{border:1px dashed var(--line);border-radius:var(--r-sm)}
   .porhacer>:not(.n){visibility:hidden}
+  .porhacer[data-a]>.v{width:0;overflow:hidden;white-space:nowrap}
   .porhacer[hidden],.sets:not(:has(>:not([hidden]))){display:none}
   #guided .sets .np{display:none} #guided .sets .n{min-width:0}
   /* 8 px del borde y los 8 que el paso recien pintado aun baja (stageIn) */
@@ -1725,7 +1730,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      secundario que hace algo y no es una salida (hoja de conflicto) */
   .ovpie{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);
     margin-top:calc(-1*env(safe-area-inset-bottom));padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom))}
-  .planbody:has(.btn.sec:not(.hace))+.ovpie{display:none}
+  .planbody:has(.btn.sec:not(.hace),.ordpie)+.ovpie{display:none}
+  /* HU-128: donde la hoja pide una accion, ese sitio es de la accion (.ordpie): con «Cerrar» fijo, «Aplicar» quedaba
+     dos pantallas mas abajo. Cerrar es la ×, que entonces no se va al desplazar */
+  .ovcard:has(.ordpie){scroll-padding-top:5rem} .ovcard:has(.ordpie)>.ovhead{position:sticky;top:0;z-index:3;background:var(--card)}
+  .ordpie{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:var(--s2);background:var(--card);border-top:1px solid var(--line);
+    margin:0 calc(-1*var(--s3));padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom))}
+  .ordpie:last-child{margin-bottom:calc(-1*var(--s4) - env(safe-area-inset-bottom))}
+  .ordpie .btn{margin:0;flex:1 1 auto;flex:1 1 min-content;min-width:0;height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25} .ordpie>.acterr,.ordpie>.caveatbox{flex:1 0 100%;margin:0}
   #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   /* la hoja de conflicto nombra dos rutinas en un boton: puede ir a dos lineas */
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
@@ -1792,7 +1804,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxmas>.cxf{padding-top:var(--s2)}
   /* HU-102: el titulo de lo plegado es lo que lleva puesto, y se lee como texto */
   .cxmas>summary>span:first-child{flex:1 1 0;min-width:0;color:var(--tx);font-weight:var(--w-med);line-height:1.4} .cxmas>summary{gap:var(--s2)}
-  #cx_ya:empty,#cx_pide:empty{display:none} .cxpide{font-size:var(--t-base);font-weight:var(--w-bold)} #cx_pide .mchips{margin:var(--s2) 0 0;gap:6px} #cx_pide .mchip{min-height:44px;font-family:inherit;font-size:var(--t-sm)}
+  #cx_ya:empty,#cx_pide:empty{display:none} .cxpide{font-size:var(--t-base);font-weight:var(--w-bold)} #cx_pide .mchips{margin:var(--s2) 0 0;gap:6px} #cx_pide .mchip{min-height:44px;font-family:inherit;font-size:var(--t-sm)} #cx_pide .optsub b{color:var(--tx)}
   /* HU-87: elegir entre los de un puesto, viendo su figura */
   .filaopc .diag{flex:0 0 46px;width:46px;height:46px}
   .filaopc .fdat{flex:1;min-width:0} .filaopc .optck{flex:0 0 20px}
@@ -1846,8 +1858,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ordl li:before{content:counter(n);min-width:1.4em;font-variant-numeric:tabular-nums;font-size:var(--t-sm)}
   .ordl li>span:first-of-type{flex:1;min-width:0} .ordl li.mov{color:var(--tx);font-weight:var(--w-semi);background:var(--primary-tint)}
   .ordl li.corte{margin-top:var(--s2)}
-  .ordpie{position:sticky;bottom:0;display:flex;gap:var(--s2);background:var(--card);padding:var(--s2) 0 calc(var(--s3) + env(safe-area-inset-bottom));margin-bottom:calc(-1*var(--s4) - env(safe-area-inset-bottom))}
-  .ordpie .btn{margin:0;flex:1}
   /* HU-38: «Ver» y, en los propios, «Editar»; si no caben, bajan de linea */
   #addList .planopt,#addBib .planopt,#cx_ya .planopt{flex-wrap:wrap}
   #addList .fdat,#addBib .fdat,#cx_ya .fdat{flex:1 1 min(8em,100% - 57px);min-width:0}
@@ -1933,8 +1943,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mano>summary>span{flex:1;min-width:0} .mano>summary b{font-weight:var(--w-semi)} .mano .optsub{display:block;font-variant-numeric:tabular-nums}
   .mano>summary:after{content:"";flex:0 0 auto;margin:0 4px 0 0;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-2px,-2px)}
   .mano[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}
-  .mano[data-on="0"]>:is(summary,span){color:var(--mut)}
-  .mano>.cxf{padding:4px 0 12px} .mano .bwrow{margin:0} .mano .bwrow .minibtn{min-height:44px}
+  .mano[data-on="0"]:not([data-ya])>:is(summary,span){color:var(--mut)}
+  /* HU-128: la que ya estaba, escrita y sin campos */
+  .serya{display:flex;gap:var(--s2);font-variant-numeric:tabular-nums;color:var(--tx2);font-size:var(--t-base)} .serya b{flex:0 0 22px;color:var(--mut)}
+  .mano>.cxf{padding:4px 0 12px} .mano .bwrow{margin:0} .mano .bwrow .minibtn{min-height:44px;height:auto;white-space:normal;max-width:100%}
   /* entrenador (HU-89): su boton, en la barra y arriba en rutina y guiado, y su
      hoja: casi toda la pantalla, con la conversacion que se desplaza y el pie
      quieto. Lo demas esta en entrenador.js, que se baja al usarlo */
@@ -1995,8 +2007,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcam details,.entcu details{margin-top:6px} .crpasos{margin:0;padding-left:1.4em} .crpasos li{display:list-item} .crpasos li+li{margin-top:4px}
   .entcard .acc{display:flex;flex-wrap:wrap;gap:var(--s2)}
   .entcard .acc .btn{flex:2 1 9em;width:auto;margin:0;height:auto;min-height:50px;padding:var(--s2) var(--s3)} .entcard .acc .btn.sec{flex:1 1 7em}
+  /* la de «Que la app la arme», que va en su hoja: el pie es el de la tarjeta */
+  .entcard .acc.ordpie{margin:0 -14px -14px;padding:var(--s2) 14px calc(14px + env(safe-area-inset-bottom));background:var(--card2);border-radius:0 0 var(--r-lg) var(--r-lg)} .entcard .acc.ordpie .btn{flex:1 1 auto;flex:1 1 min-content}
   .entest{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;font-weight:var(--w-bold);color:var(--tx2)}
   .entest .minibtn{margin:0 0 0 auto;min-height:44px;white-space:nowrap}
+  /* en el sitio de «Aplicar» y no mas estrecho, que «Deshacer» no quede bajo el mismo dedo */
+  .ordpie>.entest{flex:1 1 auto;flex:1 1 min-content;min-height:54px;font-size:var(--t-lg)} .entcard .ordpie>.entest+.btn{flex:0 1 auto;flex:0 1 min-content}
   /* HU-117: lo que se pregunta antes de armarla */
   .arq{margin:0 2px var(--s2)} .arq[hidden]{display:none} .arqt{font-size:var(--t-base);font-weight:var(--w-bold);margin-bottom:6px}
   .arq .cuando{gap:6px} .arq .mchip{min-width:44px;justify-content:center;font-size:var(--t-sm)} #planBody>.planopt+.cxf{margin-top:var(--s3)} #arCard+.bwrow .minibtn,#planBody>.vertodas{white-space:normal;max-width:100%}
@@ -2116,7 +2132,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .planopt .em.none{background:var(--sunk);color:var(--mut)}
   .planopt .optck{margin-left:auto;color:var(--primary-ink);display:flex;align-items:center}
   /* hoja de resumen */
-  .finsum{display:flex;gap:var(--s2);margin:0 0 var(--s3)}
+  .finsum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s3)}
   /* la copia trae menos que el telefono (HU-67): peso y tinta plena, sin rojo */
   .copiamenos{display:flex;align-items:center;justify-content:center;gap:var(--s2);margin:0 0 var(--s3);
     font-size:var(--t-md);font-weight:var(--w-bold);color:var(--tx);line-height:1.35}
@@ -2241,6 +2257,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .gsig .gver{max-height:none}
     #guided .stage.isrest .gctl{align-self:center}
     #guided>.gpie{grid-area:6/2;padding:var(--s1) 0 max(var(--s2),env(safe-area-inset-bottom))}
+  }
+  /* con poco alto, bajo el anillo no cabe: «+30 s», a su lado */
+  @media (min-width:640px) and (orientation:landscape) and (max-height:480px){
+    #guided .stage.isrest .gctl{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;column-gap:var(--s3)}
+    #guided .stage.isrest .gctl>:is(.phaselab,.nextup){grid-column:1/-1}
+    #guided .mas30{margin:0}
   }
   /* con poco alto (667x375), «Cambiar ejercicio» y «Más» no caben sobre la accion:
      van bajo el nombre, y se ven tambien con series hechas. La figura cede el sitio */

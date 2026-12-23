@@ -626,7 +626,8 @@
       const n=lista(app).filter(e=>e.dataset.on==="1").length;expect(txt(app.$("#manoGo"))).toBe("Guardar "+n+" ejercicios");
       await guarda(app);const h=app.w.histIndex()[D].filter(x=>x.key===K);expect(h.length).toBe(1);
       expect([!!h[0].manual,h[0].exDone,h[0].sets,h[0].time,app.w.aMedias(h[0])]).toEqual([false,n,con.reduce((a,id)=>a+ult(id).sets.length,0),"",false]);
-      expect(boton(app)).toBe(undefined);expect(txt(app.$("#histBody"))).not.toContain("Sin series anotadas");expect(txt(app.$("#toast"))).toContain("Series guardadas");
+      /* HU-128: se puede completar, pero esa misma (por su hora), no apuntar otra encima */
+      expect(boton(app).getAttribute("onclick")).toBe("manoAbre('"+K+"',0,'"+h[0].iso+"')");expect(txt(app.$("#histBody"))).not.toContain("Sin series anotadas");expect(txt(app.$("#toast"))).toContain("Series guardadas");
       app.reiniciarMemoria();});
     test("lo guardado es lo mismo que habría guardado el entrenador con registrar_sesion: las propuestas no pueden salir distintas",async app=>{
       for(const [k,d] of [[K,F.dueno],[A,F.madre],["gym_empuje",F.dosAnos]]){
@@ -681,7 +682,7 @@
       const c=sin[0].querySelector("input");expect([c.type,c.checked]).toEqual(["checkbox",true]);c.click();const n=lista(app).filter(e=>e.dataset.on==="1").length;expect(txt(app.$("#manoGo"))).toBe("Guardar "+n+" ejercicios");
       await guarda(app);const x=app.w.histIndex()[D].find(y=>y.key===A);
       expect([!!x.manual,x.exDone,x.completa,app.w.cuentaDe(x),x.ids.indexOf(sin[0].dataset.id)]).toEqual([false,n,false,1,-1]);app.reiniciarMemoria();});
-    test("no sale si ya hay series, ni en postura, ni si esa misma rutina está en curso; y dos a mano el mismo día se rellenan por separado",async app=>{
+    test("no sale en postura, ni si esa misma rutina está en curso; y dos a mano el mismo día se rellenan por separado",async app=>{
       await siembra(app,"postura_completa");app.w.renderHistory();expect(boton(app)).toBe(undefined);
       await siembra(app);const h=app.leer("rp_history"),i=h.findIndex(x=>x.manual),otra=Object.assign({},h[i],{mid:7});h.splice(i,0,otra);app.w.jset("rp_history",h);
       await abre(app);await guarda(app);expect(app.w.histIndex()[D].filter(x=>x.key===K).map(x=>[!!x.manual,x.mid===7]).sort()).toEqual([[false,false],[true,false]].sort());

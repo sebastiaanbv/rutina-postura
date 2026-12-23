@@ -930,6 +930,8 @@ W.openEditor(k,null,true);ve(q+"editor "+k);}DIAS(q);}
         const CASOS=[["w","97.5",1,"102.5"],["w","100",0,"95"],["w","7.5",1,"12.5"],["w","10",0,"5"],
           ["r","9",1,"11"],["r","10",0,"8"],["r","99",1,"101"]];
         const fallos=[];let toques=0;
+        /* el aviso que dejo puesto una prueba anterior no es de esta: tapaba el + y el primer toque era para cerrarlo */
+        app.$("#toast").classList.remove("show");
         try{for(const ancho of [360,375,390,412])for(const pct of [100,115,130]){
             await telefono(app,ancho,pct);
             app.sembrar(F.dueno);app.reiniciarMemoria();app.w.openRoutine("gym_pierna");app.w.startRoutine("prensa_inclinada");

@@ -26,7 +26,7 @@
         expect(elegido(app)).toEqual(["Mi semana","3","75","Nada en especial"]);
         expect(llano(hoja(app).textContent)).toContain("ganar músculo");expect(rp()).toEqual(antes);
         pide(app,"4","60");arma(app);expect(rp()).toEqual(antes);
-        expect(app.$("#planov .ovpie").offsetParent!==null).toBe(true);   /* se puede cerrar sin aplicar */
+        expect([app.$("#planov .ovpie").offsetParent,app.$("#planov .ovhead .x").offsetParent!==null]).toEqual([null,true]);   /* HU-128: abajo va «Aplicar», y se cierra sin aplicar con la × */
         const t=dice(app);expect(t).toContain("Tu semana, con 4 rutinas nuevas");expect(t).toContain("Las rutinas que ya tenías siguen guardadas.");expect(t).toContain("La meta pasa a 4 días de fuerza por semana.");
         expect(t).toContain("Torso 1");expect(t).toContain("Pierna 2");
         toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(red).toEqual([]);
@@ -158,7 +158,7 @@
       await abre(app,masa());const antes=rp();arma(app);toca(app,"Aplicar");expect(llano(hoja(app).textContent)).toContain("Para deshacerlo más tarde: Entrenador, «Cambios».");
       await app.arrancar(Object.assign({__crudo:Object.assign({},rp())}));suelta(app);await app.w.entHabla();await app.hasta(()=>boton(app,"Cambios","#entov"),5000,"el entrenador");toca(app,"Cambios","#entov");toca(app,"Deshacer","#entov");
       const q=rp();delete q.ia_cambios;expect(q).toEqual(antes);
-      await abre(app,masa({ia_ajustes:{sinBoton:true}}));arma(app);toca(app,"Aplicar");expect(llano(hoja(app).textContent)).not.toContain("Entrenador");});
+      await abre(app,masa({ia_ajustes:{sinBoton:true}}));arma(app);toca(app,"Aplicar");const t=llano(hoja(app).textContent);expect(t).not.toContain("Entrenador");expect(t).toContain("Para deshacerlo más tarde: Ajustes, «Últimos cambios».");});
 
     test("con esta semana en descanso, la semana nueva empieza después: lo dice antes de aplicar, también en otra propuesta, y al deshacer vuelve todo (HU-115)",async app=>{
       const hoy=(new Date().getDay()+6)%7,plan=Array(7).fill(null);[hoy,(hoy+2)%7].forEach(i=>{plan[i]="gym_empuje";});const F0=n=>F.fecha(-n),LEMA="Esta semana sigue de descanso.";

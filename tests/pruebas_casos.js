@@ -245,8 +245,8 @@
     test("9 · y con «minutos» queda la misma versión que da el botón: femoral, gemelo y lo que no cabe, dicho",async app=>{
       const K="gym_pierna",corta=(n,l)=>({tipo:"adaptar_hoy",rutina:K,minutos:n,ajustes:l||[]}),nom=id=>app.ev("EX")[id].name,
         ve=()=>app.w.effList(K).map(id=>id+" "+app.w.doseHoy(K,id).sets);
-      await listo(app,9);const antes=rp(),boton={};for(const n of [45,30,20]){expect(app.w.ponRecorte(K,n)).toBe(true);boton[n]=[ve(),app.w.estMinutes(K),app.w.noCabenTxt(K,app.leer("rp_session").recorte)];localStorage.removeItem("rp_session");}expect(cambio(antes)).toEqual([]);
-      for(const n of [45,30,20])await bueno(app,9,corta(n),t=>{expect([n,ve(),app.w.estMinutes(K)]).toEqual([n,boton[n][0],boton[n][1]]);
+      await listo(app,9);const antes=rp(),boton={};for(const n of [60,45,30,20]){expect(app.w.ponRecorte(K,n)).toBe(true);boton[n]=[ve(),app.w.estMinutes(K),app.w.noCabenTxt(K,app.leer("rp_session").recorte)];localStorage.removeItem("rp_session");}expect(cambio(antes)).toEqual([]);
+      for(const n of [60,45,30,20])await bueno(app,9,corta(n),t=>{expect([n,ve(),app.w.estMinutes(K)]).toEqual([n,boton[n][0],boton[n][1]]);
         expect(t).toContain("Pasa de unos 76 min a "+boton[n][1]+".");expect([n,/ no caben los ejercicios de isquios y gemelo\./.test(t)]).toEqual([n,n===20]);
         /* lo que sale se nombra, y las series de cada uno son las que quedan */
         app.w.listaEntera(K).filter(id=>app.w.effList(K).indexOf(id)<0).forEach(id=>expect([n,id,t.indexOf(nom(id))>=0]).toEqual([n,id,true]));
@@ -254,7 +254,7 @@
         expect(app.leer("rp_doses")).toBeFalsy();expect(app.leer("rp_rutinas")).toBeFalsy();},"Te la dejo en "+n+" minutos, solo hoy.");
       /* lo que no vale vuelve con el motivo */
       const e=async(c,re)=>{const m=await malo(app,9,c);expect(m.t).toBe("");expect(m.e).toMatch(re);};
-      await e(corta(30,[Q9("curl_femoral")]),/«minutos» o «ajustes», no los dos/);await e(corta(null),/faltan los ajustes/);await e(corta(35),/45, 30 o 20/);
+      await e(corta(30,[Q9("curl_femoral")]),/«minutos» o «ajustes», no los dos/);await e(corta(null),/faltan los ajustes/);await e(corta(35),/60, 45, 30 o 20/);
       await e(Object.assign(corta(30),{rutina:"salud_fuerza_a"}),/entera ya dura unos \d+ min/);
       expect(app.w.ponRecorte(K,30)).toBe(true);await e(corta(30),/ya está en la versión de 30 min/);
       /* y lo que ve despues el entrenador dice que hoy va corta */

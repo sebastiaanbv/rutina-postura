@@ -33,7 +33,7 @@
       const L=app.ev("ROUTINES")[Q].list,dosis=Object.fromEntries(L.map(id=>[id,{sets:3}]));
       const larga=()=>Object.assign(sinHoy(F.madre()),{rp_doses:{[Q]:dosis},rp_extras:{[Q]:["curl_biceps_db","remo_db"]}});siembra(app,larga);
       expect(app.w.estMinutes(Q)).toBeGreaterThan(45);
-      [45,30,20].forEach(n=>{const rc=app.w.calculaRecorte(Q,n);if(rc)N.forEach(id=>expect([n,rc.quitar.indexOf(id)]).toEqual([n,-1]));});
+      [60,45,30,20].forEach(n=>{const rc=app.w.calculaRecorte(Q,n);if(rc)N.forEach(id=>expect([n,rc.quitar.indexOf(id)]).toEqual([n,-1]));});
       expect(app.w.calculaRecorte(Q,30).quitar.length).toBeGreaterThan(0);
       /* hoy se hace otro en su sitio: el hueco sigue siendo el suyo */
       siembra(app,larga);app.ev("curRoutine='"+Q+"'");
@@ -286,7 +286,7 @@
       const sub=()=>txt(app.$("#routine .subttl"));
       expect(txt(app.$("#menosT"))).toBe("¿Menos tiempo?");expect(sub()).not.toContain("Recortado");expect(app.leer("rp_session")).toBeFalsy();
       app.$("#menosT").click();await app.espera(320);
-      expect(app.$$("#planBody .planopt").map(txt).map(t=>t.split(" min")[0])).toEqual(["45","30","20"]);
+      expect(app.$$("#planBody .planopt").map(txt).map(t=>t.split(" min")[0])).toEqual(["60","45","30","20"]);
       /* mirar no crea nada */
       expect(app.leer("rp_session")).toBeFalsy();app.w.closePlan();await sinHoja(app);await app.espera(320);
       await elige(app,"30 min");

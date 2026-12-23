@@ -948,7 +948,7 @@ function entRem(c){const h=c.horas;
    el modelo calcule a mano. Se ensaya en memoria y se cuenta lo que quedo */
 function entEnMinutos(c){const k=c.rutina,n=c.minutos,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
   if(!entHayR(k))return entE(entSinR);if(o)return entE("hoy tiene "+entRut(o)+" a medias: hay que terminarla antes");
-  if(MINUTOS.indexOf(n)<0)return entE("minutos: 45, 30 o 20, el que no pase de lo que tiene; o null, con ajustes");
+  if(MINUTOS.indexOf(n)<0)return entE("minutos: 60, 45, 30 o 20, el que no pase de lo que tiene; o null, con ajustes");
   if(Array.isArray(l)&&l.length)return entE("«minutos» o «ajustes», no los dos: con minutos elige la app");
   const T=estMinutes(k,null),A=estMinutes(k),ve=()=>effList(k).map(id=>[id,doseHoy(k,id).sets]),a=ve(),act=recorteDe(sesionDe(k)),ops=opcionesRecorte(k);
   if(act&&act.min===n)return entE("ya está en la versión de "+n+" min");
@@ -1766,13 +1766,17 @@ function entFoco(id){const c=$("ent_"+id);if(c)c.focus({preventScroll:true});}
 const entJunto=t=>esc(t).replace(/ (?=(×|kg|c\/u|reps|min|cm|s)(?![\wáéíóúñ]))/g,"\u00a0").replace(/× (?=\d)/g,"×\u00a0");
 function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),cu=(x.cu||[]).concat(p&&!hoy?[]:entSemT(x)),
     fila=l=>`<li><span class="q">${esc(l[0])}</span><span class="v">${l[1]?`<span class="a">${entJunto(l[1])}</span> <span role="img" aria-label="pasa a">${ic("right","xs")}</span> `:""}<b>${entJunto(l[2])}</b></span></li>`,
-    est={hecho:ic("checkc","sm")+" Hecho",no:"No se cambió nada",atras:ic("refresh","sm")+" Deshecho"}[x.e],vivo=x.e==="hecho"&&entCambios().some(c=>c.id===x.cid);
+    est={hecho:ic("checkc","sm")+" Hecho",no:"No se cambió nada",atras:ic("refresh","sm")+" Deshecho"}[x.e],vivo=x.e==="hecho"&&entCambios().some(c=>c.id===x.cid),
+    /* en su hoja el boton va fijo abajo (HU-128), y lo que falle se dice con el. Hecho, ese sitio dice «Hecho» y no se
+       toca: con «Cerrar» ahi, el segundo de dos toques se llevaba la hoja sin que se viera ni el «Deshacer» */
+    err=x.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.err)}</div>`:"";
   return `<div class="entcard${p?"":" cerrada"}" id="ent_${x.id}" tabindex="-1" role="group" aria-label="Cambios propuestos">
     ${x.v.map((v,i)=>`<div class="entcam${v.peligro?" peligro":""}"><div class="entcab"><b>${esc(v.t)}</b>${p&&n>1?`<button type="button" class="del" onclick="entQuita('${x.id}',${i})" aria-label="Quitar: ${esc(v.t)}">${ic("close","xs")}</button>`:""}</div>
       ${crDibujo(v)}<ul>${v.l.map(fila).join("")}</ul>${crDibHTML(x,i,p&&hoy)}${v.n.map(t=>`<div class="fh">${esc(t)}</div>`).join("")}${crPliega(v)}${p&&hoy&&typeof v.el==="boolean"?`<div class="mchips cuando" role="group" aria-label="Cuánto hiciste de ${esc(entRut(x.c[i].rutina))}">${[[true,"Cuenta como entreno completo"],[false,"Solo una parte"]].map(([b,t])=>`<button type="button" class="mchip${b===v.el?" on":""}" aria-pressed="${b===v.el}" onclick="entParte('${x.id}',${i},${b})">${t}</button>`).join("")}</div>`:""}</div>`).join("")}${cu.length?`<div class="entcu">${cu.map(t=>`<div class="fh">${entJunto(t)}</div>`).join("")}${x.mu?crPliega({det:[{t:"Los "+x.mu.length+" que bajan, en series por semana",l:x.mu}]}):""}</div>`:""}
-    ${x.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.err)}</div>`:""}
-    ${p?(hoy?`<div class="acc"><button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button>${x.corta?`<button type="button" class="btn sec" onclick="closePlan()">Dejarla así</button>`:x.ar?`<button type="button" class="btn sec hace" onclick="arHaz(true)">Otra propuesta</button>`:`<button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button>`}</div>`
+    ${p&&hoy&&x.ar?"":err}
+    ${p?(hoy?`<div class="acc${x.ar?" ordpie":""}">${x.ar?err:""}<button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button>${x.corta?`<button type="button" class="btn sec" onclick="closePlan()">Dejarla así</button>`:x.ar?`<button type="button" class="btn sec hace" onclick="arHaz(true)">Otra propuesta</button>`:`<button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button>`}</div>`
         :`<div class="fh">Es de otro día: si todavía lo quieres, pídelo otra vez.</div>`)
+      :x.ar?`${vivo&&crBoton(x)?`<div class="bwrow">${crBoton(x)}</div>`:""}<div class="acc ordpie"><div class="entest" role="status">${est}</div>${vivo?`<button type="button" class="btn sec" onclick="entAtras('${x.cid}','${x.id}')">Deshacer</button>`:""}</div>`
       :`<div class="entest" role="status">${est}${vivo?` <button type="button" class="minibtn" onclick="entAtras('${x.cid}','${x.id}')">Deshacer</button>`+crBoton(x):""}</div>`}</div>`;}
 
 /* ---- la hoja ---- */
@@ -1828,20 +1832,21 @@ function entNotaPon(){const N=entS.nota,l=entNotas(),t=N?entNotaT(N.v).slice(0,E
   if(!e){if(i>=0)l[i]={t:t,date:today()};else l.push({t:t,date:today()});if(entNotaHaz(l,N.t,"Guardada","Como estaba",i>=0?i:l.length-1))return;}
   N.e=e||"No cupo en el teléfono: libera espacio y vuelve a intentarlo.";entPinta();$("entNota").focus();}
 function entNotaQuita(i){const l=entNotas(),x=l[i];if(!x||entDoble())return;l.splice(i,1);if(!entNotaHaz(l,x.t,"Nota borrada","Nota recuperada",-2))toast("No se pudo borrar. Vuelve a intentarlo.");}
-function entPanelHTML(){const l=entCambios(),g=iaGasto(),f=(g.por_funcion||{}).entrenador||{usd:0},e=entS.perr;
-  return `<div class="entpanel">${entSabeHTML()}<h3 class="fl">Últimos cambios</h3>
+/* con el boton oculto se llega desde Ajustes (HU-128): lo que se vino a deshacer, lo primero, y sin la charla */
+function entPanelHTML(){const ve=entSeVe(),l=entCambios(),g=iaGasto(),f=(g.por_funcion||{}).entrenador||{usd:0},e=entS.perr;
+  return `<div class="entpanel">${ve?entSabeHTML()+`<h3 class="fl">Últimos cambios</h3>`:""}
     ${l.length?`<ul class="enthist">${l.map(c=>{const p=entPisado(c);return `<li><div><b>${c.txt.map(esc).join("<br>")}</b><div class="fh">${esc(mayus(entCual(ds(new Date(c.t)))))} a las ${horaDe(new Date(c.t))}${p?". Después cambió "+p+": ya no se puede deshacer aquí":""}</div>${e&&e.id===c.id?`<div class="caveatbox" role="alert">${esc(e.t)}</div>`:""}</div>${p?"":`<button type="button" class="minibtn" onclick="entAtras('${c.id}')" aria-label="Deshacer: ${esc(c.txt[0]||"")}">Deshacer</button>`}</li>`;}).join("")}</ul>`
       :`<div class="finempty">Todavía no has aplicado ninguno.</div>`}
-    <h3 class="fl">Esta conversación</h3><div class="fh">Se guarda solo en este teléfono y no va en tu copia de seguridad. Este mes, hablar con el entrenador ha costado ${iaUSD(f.usd)}; con sus otras ayudas, ${iaUSD(g.usd)} de ${iaUSD(iaTope())}.</div>
+    ${!ve&&entNotas().length?entSabeHTML():""}${ve?`<h3 class="fl">Esta conversación</h3><div class="fh">Se guarda solo en este teléfono y no va en tu copia de seguridad. Este mes, hablar con el entrenador ha costado ${iaUSD(f.usd)}; con sus otras ayudas, ${iaUSD(g.usd)} de ${iaUSD(iaTope())}.</div>`:""}
     ${entS.vista.length?`<button type="button" class="minibtn danger" onclick="entBorra()">Borrar la conversación</button>`:""}
-    <button type="button" class="btn sec" onclick="entPanel(false)">Volver</button></div>`;}
+    ${ve?`<button type="button" class="btn sec" onclick="entPanel(false)">Volver</button>`:`<button type="button" class="btn sec" onclick="history.back()">Cerrar</button>`}</div>`;}
 function entPanel(v){entS.panel=v;entS.perr=entS.nota=null;entPinta(!v);enfocaTitulo($("entov"));if(v)$("entLog").scrollTop=0;}
 function entBorra(todo){const S=entS;if(!todo&&!confirm("¿Borrar la conversación? Los cambios que ya aplicaste y lo que sé de ti se quedan."))return;
   if(S&&S.ctrl){S.n++;try{S.ctrl.abort();}catch(e){}}
   localStorage.removeItem("ia_charla");entS=entVacia();if(!todo)entPinta();}
 function entPinta(abajo){const S=entS,log=$("entLog");arX&&arPinta();if(!S||!log)return;
   const no=entFalta0(),red=!iaEnLinea(),v=S.vista;let h;
-  $("entTitle").textContent=S.panel?"Cambios y notas":"Entrenador";$("entMas").hidden=S.panel;
+  $("entTitle").textContent=S.panel?entSeVe()?"Cambios y notas":"Últimos cambios":"Entrenador";$("entMas").hidden=S.panel;
   if(S.panel)h=entPanelHTML();
   else{h=v.map(entItem).join("");
     if(no)h+=`<div class="entno"><p><b>${esc(no[0])}</b></p><p>${esc(no[1])}</p><button type="button" class="btn" onclick="entAAjustes()">Ir a Ajustes</button>${iaClave()?"":`<button type="button" class="minibtn" onclick="entOculta()">Ocultar este botón</button>`}</div>`;
@@ -2547,6 +2552,7 @@ let arD=null,arX=null;
 function arAbre(quiere){const salud=goalPref()==="salud",n=(quiere||loadPlan().filter(esFuerza)).length,M=rutinasDelPlan().filter(k=>hayRutina(k)&&esDeFuerza(ROUTINES[k].group)).map(crMin),m=M.length?Math.max(...M):salud?30:60;
   arX=null;arD={que:"semana",dias:n?Math.min(6,n):3,quiere:quiere||null,de:"todo",min:AR_MIN.slice().sort((a,b)=>Math.abs(a-m)-Math.abs(b-m))[0],mas:"",v:0,ya:[],err:""};
   arDuelen().forEach(id=>{arD["d_"+id]="si";});arPinta();enfocaTitulo($("planov"));}
+const arLuego=()=>`<div class="hint">Para deshacerlo más tarde: ${entSeVe()?"Entrenador, «Cambios»":"Ajustes, «Últimos cambios»"}.</div>`;
 const arFila=(k,t,l,ve)=>`<div class="arq" id="ar_${k}" role="group" aria-label="${t}"${ve?"":" hidden"}><div class="arqt">${t}</div><div class="mchips cuando">${l.map(([v,n])=>`<button type="button" class="mchip${arD[k]===v?" on":""}" aria-pressed="${arD[k]===v}" onclick="arPon('${k}',${typeof v==="number"?v:`'${v}'`},this)">${n}</button>`).join("")}</div></div>`;
 function arPon(k,v,b){arD[k]=v;b.parentNode.querySelectorAll(".mchip").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});
   if(arD.que==="corta"){arX=arAcorta(arD.k,arD.min);arPinta();return;}
@@ -2595,17 +2601,17 @@ function arAcorta(k,n){if(!entS)entS=entCargaCharla();const rc=arRecorta(k,n),x=
 function arCorta(k){arD={que:"corta",k:k,min:CORTAS[0]};arX=arAcorta(k,arD.min);arPinta();enfocaTitulo($("planov"));}
 function arPintaCorta(b){const p=!arX||arX.e==="pend";cuidaFoco(null,"planBody");
   b.innerHTML=(p?`<div class="hint">Para siempre. Para un día con prisa, «¿Menos tiempo?», en la rutina.</div>`+arFila("min","Cuántos minutos",CORTAS.map(m=>[m,m]),true):"")
-    +(arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"&&entSeVe()?`<div class="hint">Para deshacerlo más tarde: Entrenador, «Cambios».</div>`:""}`:`<div class="caveatbox" role="alert">${ic("alert","xs")} En ${arD.min} min no cabe lo que la rutina no puede perder. Quita tú lo que menos te sirva.</div>`);}
+    +(arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"?arLuego():""}`:`<div class="caveatbox" role="alert">${ic("alert","xs")} En ${arD.min} min no cabe lo que la rutina no puede perder. Quita tú lo que menos te sirva.</div>`);}
 function arPinta(){const b=$("planBody");if(arD&&arD.que==="corta"){if($("planov").classList.contains("show"))arPintaCorta(b);return;}
   if(!arD||!$("planov").classList.contains("show")||$("planTitle").textContent!==AR_TIT&&arX)return;
   const salud=goalPref()==="salud",Q=arX?null:arQuien();$("planTitle").textContent=AR_TIT;cuidaFoco(null,"planBody");
-  b.innerHTML=arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"&&entSeVe()?`<div class="hint">Para deshacerlo más tarde: Entrenador, «Cambios».</div>`:""}<div class="bwrow">${arX.e==="hecho"?"":`<button type="button" class="minibtn" onclick="arVuelve()">Cambiar lo que pedí</button>`}${iaClave()&&iaConsentido()&&arX.e!=="atras"?`<button type="button" class="minibtn" onclick="arHabla()">${ic("chat","xs")} Cámbialo hablando</button>`:""}</div>`
+  b.innerHTML=arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"?arLuego():""}<div class="bwrow">${arX.e==="hecho"?"":`<button type="button" class="minibtn" onclick="arVuelve()">Cambiar lo que pedí</button>`}${iaClave()&&iaConsentido()&&arX.e!=="atras"?`<button type="button" class="minibtn" onclick="arHabla()">${ic("chat","xs")} Cámbialo hablando</button>`:""}</div>`
     :`<div class="hint">${salud?"Para tu salud":"Para ganar músculo"}, ${Q.casa?"en casa":"en el gimnasio"}. Sin lo que no haces, lo que te molesta ni lo que no tienes.</div>`
       +Object.keys(arD).filter(k=>/^d_/.test(k)).map(k=>{const id=k.slice(2);return arFila(k,esc(sinParentesis(id))+", "+haceDias((loadPain()[id]||[today()]).slice().sort().pop())+": ¿sigue molestando?",[["si","Sigue"],["no","Ya no"]],true);}).join("")
       +arFila("que","Qué quieres",[["semana","Mi semana"],["rutina","Una rutina"]],true)+arFila("dias","Cuántos días",[1,2,3,4,5,6].map(n=>[n,n]),arD.que==="semana")
       +arFila("de","De qué",salud?[["todo","Cuerpo entero"],["equilibrio","Equilibrio"]]:Object.keys(AR_DE).map(k=>[k,AR_DE[k]]),arD.que==="rutina")+arFila("min","Cuántos minutos",AR_MIN.map(m=>[m,m]),true)
       +arFila("mas","Más de",[["","Nada en especial"]].concat(Object.keys(AR_MAS).map(k=>[k,AR_MAS[k][0]])),true)
-      +(arD.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(arD.err)}</div>`:"")+`<button type="button" class="btn" onclick="arHaz()">${ic("check","sm")} Armar</button>`;}
+      +`<div class="ordpie">${arD.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(arD.err)}</div>`:""}<button type="button" class="btn" onclick="arHaz()">${ic("check","sm")} Armar</button></div>`;}
 /* la siguiente que no haya visto. Al acabarse, vuelve a la primera y lo dice */
 function arBusca(){for(let i=0;i<6;i++){const r=arArma(arD,arD.v++,arD.ya);if(!r.repe)return r;}return null;}
 function arHaz(otra){if(entDoble())return;if(!otra){arD.v=0;arD.ya=[];}
