@@ -967,8 +967,8 @@ function isPR(id,w,reps,i,a){w=w||0;reps=reps||0;if(!reps||warmIds()[id])return 
   return !previas(id,i,a).some(x=>x.reps>=reps&&(x.w>=p||x.e>=e));}
 /* las series anteriores a la i de hoy, con su carga efectiva (e). Con ayuda (a), solo las que la
    traen, y su w es la ayuda en negativo: menos es mas; sin ella, solo las que no */
-function previas(id,i,a){const hoy=sessLog(curRoutine)[id]||[],out=[],
-    pon=(st,d)=>(st||[]).forEach(x=>{const y=ayudaDe(x);if((y==null)===(a==null))out.push({w:y!=null?-y:x.w||0,reps:x.reps||0,e:cargaEf(id,x,d)});});
+function previas(id,i,a){const hoy=sessLog(curRoutine)[id]||[],out=[],P=pesosDe(id),
+    pon=(st,d)=>(st||[]).forEach(x=>{const y=ayudaDe(x);if((y==null)===(a==null))out.push({w:y!=null?-y:x.w||0,reps:x.reps||0,e:cargaEf(id,x,d,P)});});
   fueraDescarga(loadLogs()[id]||[]).forEach(r=>pon(r.sets,r.date));pon(i==null?hoy:hoy.slice(0,i),today());
   return out;}
 /* el e1RM mas alto de unas series, todas: sin el guardarrail del rango de
@@ -1449,7 +1449,7 @@ function weekStats(){const m=gymSessionsByWeek(),goal=metaViva(),hoy=new Date();
   const actual=wkKey(hoy),hechas=m[actual]||0,gs=jget("rp_weekgoal",{}),nuevas=gs[actual]!==goal?{[actual]:goal}:{};
   Object.keys(loadSemana()).map(lunDe).forEach(k=>{if(k<actual&&gs[k]==null)nuevas[k]=metaViva(k);});
   if(Object.keys(nuevas).length)jset("rp_weekgoal",Object.assign(gs,nuevas));
-  const gOf=k=>gs[k]!=null?gs[k]:weekGoal();
+  const meta=weekGoal(),gOf=k=>gs[k]!=null?gs[k]:meta;
   let racha=0,cur=wkMonday(hoy);
   for(;;){cur.setDate(cur.getDate()-7);const k=ds(cur),g=gOf(k);if(g===0)continue;
     if((m[k]||0)>=g)racha++;else break;
@@ -2731,7 +2731,7 @@ function adaptDe(k,t){return campoSess(sesionDe(k,t),"adapt");}
 function seriesAdapt(k,id,t){const n=campoSess(adaptDe(k,t),"series")[id],m=Number(campoSess(sesionDe(k,t),"dosis")[id]);
   return typeof n==="number"&&n%1===0&&n>=1&&n<dose(k,id).sets?(m>=1?m:n):0;}
 /* un ejercicio propio ya borrado deja de sustituir: vuelve el original */
-function delPrograma(k,o){const w=swapOf(k,o);return w&&EX[w]&&!EX[w].del?w:o;}
+function delPrograma(k,o,cambios){const w=cambios?cambios[o]:swapOf(k,o);return w&&EX[w]&&!EX[w].del?w:o;}
 function esDeRutina(k,id){return ((ROUTINES[k]||{}).list||[]).indexOf(id)>=0;}
 /* ---- HU-18: los ejercicios que no haces ----
    rp_excluidos {id:{date,motivo}} (motivo: gusto, molestia, material o perfil).
@@ -2762,7 +2762,7 @@ function routineBuckets(k,t,no,rec){const r=ROUTINES[k];if(!r)return {cal:[],ent
   const dia=t||today(),hayNo=Object.keys(no).length>0,vivo=hayNo&&(dia===today()||(loadSess()||{}).date===dia),
     log=dejados.length||vivo||rec||hayQ?sessLog(k):{},ck=dejados.length||vivo||rec||hayQ?checksOn(dia,k):{},
     hizo=x=>!!(ck[x]||(log[x]&&log[x].length)),
-    toca=o=>EX[hoy[o]]?hoy[o]:delPrograma(k,o),alts=o=>[o].concat((r.swaps||{})[o]||[]),tomados={},suyo=(x,o)=>!tomados[x]||tomados[x]===o;
+    cambios=loadSwaps()[k]||{},toca=o=>EX[hoy[o]]?hoy[o]:delPrograma(k,o,cambios),alts=o=>[o].concat((r.swaps||{})[o]||[]),tomados={},suyo=(x,o)=>!tomados[x]||tomados[x]===o;
   /* de que hueco es cada ejercicio, hoy y en el programa: la alternativa de un
      excluido nunca es la de otro. Donde se cambio a uno que ahora esta excluido
      vuelve su original, asi que ese tambien es suyo */
@@ -3810,16 +3810,16 @@ function tramoAyuda(id,recs){const con=recs.filter(conA);
   return (EX[id]||{}).load!==true&&(con.length>1||con.length===recs.length)?con:recs.filter(r=>!conA(r));}
 const METRICS_AY=[{k:"w",n:"Ayuda"},{k:"reps",n:"Reps"}];
 function exSeries(id,metric,LOGS){const e=EX[id]||{},u=e.unit||"kg";
-  const recs=tramoAyuda(id,marcasDe((LOGS||loadLogs())[id]));
+  const recs=tramoAyuda(id,marcasDe((LOGS||loadLogs())[id])),P=pesosDe(id);
   let unit=u;const out=[];
   recs.forEach(r=>{let v=0;
     if(metric==="vol"){r.sets.forEach(s=>{v+=(s.w||0)*(s.reps||0);});unit="kg";}
-    else if(metric==="e1rm"){r.sets.forEach(s=>{const c=cargaEf(id,s.w,r.date);if(c>0&&(s.reps||0)<=12){const x=e1rm(c,s.reps);if(x>v)v=x;}});
+    else if(metric==="e1rm"){r.sets.forEach(s=>{const c=cargaEf(id,s.w,r.date,P);if(c>0&&(s.reps||0)<=12){const x=e1rm(c,s.reps);if(x>v)v=x;}});
       /* con mas de 12 repeticiones o sin peso no hay estimacion: no es un 0. exChart dice cuantas faltan */
       if(!v)return;v=Math.round(v*10)/10;}
     else if(metric==="reps"){r.sets.forEach(s=>{if((s.reps||0)>v)v=s.reps;});unit="reps";}
     /* la ayuda, en negativo: que la curva suba es mejorar. Se pinta sin signo (exChart) */
-    else{const b=bestSet(r.sets),a=ayudaDe(b);v=a!=null?-a:b?cargaEf(id,b.w,r.date):0;unit=a!=null?"kg de ayuda":u;}
+    else{const b=bestSet(r.sets),a=ayudaDe(b);v=a!=null?-a:b?cargaEf(id,b.w,r.date,P):0;unit=a!=null?"kg de ayuda":u;}
     out.push({date:r.date,v:v});});
   return {data:out,unit:unit};}
 /* HU-48: el periodo de las curvas, el mismo en la ficha, el guiado y el peso
@@ -8330,21 +8330,25 @@ function e1rm(w,r){return w*(1+r/30);}
    con el lastre mas el peso corporal, y asi de 0 a 5 kg no hay un salto. Solo
    lo que mide fuerza: los kg levantados, la propuesta de peso y lo que se lee
    en pantalla siguen siendo el lastre. Sin ningun pesaje, nada cambia.
-   Los pesajes, en orden y leidos una vez por cada rp_bw distinto: los analisis
-   de Progreso preguntan por cada sesion */
+   Los pesajes, en orden y leidos una vez por cada rp_bw distinto. Saber si es
+   distinto es leerlo entero: quien recorre un historial los pide una vez (pesosDe)
+   y se los pasa a cargaEf, que si no lo lee en cada serie (HU-118) */
 let pesosCrudo=null,pesosBW=[];
-function pesoEn(day){let s=null;try{s=localStorage.getItem("rp_bw");}catch(e){}
+function pesajes(){let s=null;try{s=localStorage.getItem("rp_bw");}catch(e){}
   if(s!==pesosCrudo){pesosCrudo=s;pesosBW=jget("rp_bw",[]).filter(x=>x&&FECHA.test(x.date)&&+x.kg>0).sort((a,b)=>a.date<b.date?-1:1);}
   /* el ultimo hasta ese dia; en las sesiones de antes de pesarse, el primero:
      sin el, unas llevarian el cuerpo y otras no, y no se podrian comparar */
   for(let i=pesosBW.length-1;i>=0;i--)if(pesosBW[i].date<=day)return +pesosBW[i].kg;
   return pesosBW.length?+pesosBW[0].kg:0;}
 function cuentaCuerpo(id){return (EX[id]||{}).bw===true&&pesoEn(today())>0;}
-/* peso: el corporal que cuenta, en vez del de ese dia. w puede ser la serie entera: con ayuda anotada
+  return pesosBW;}
+const pesosDe=id=>(EX[id]||{}).bw===true?pesajes():[];
+function pesoEn(day,l){l=l||pesajes();
+/* peso: el corporal que cuenta, en vez del de ese dia, o los pesajes (pesosDe) donde buscarlo. w puede ser la serie entera: con ayuda anotada
    (HU-104) sale una medida que solo ordena, mas alta cuanta menos ayuda. No son kilos y no se enseña:
    el 40 hace que 5 kg de ayuda pesen lo que unas tres repeticiones, como en un cuerpo de 60 a 80 kg, sin
    depender de que se haya pesado ni restarle a nadie */
-function cargaEf(id,w,day,peso){if(esObj(w)){const a=ayudaDe(w);if(a!=null)return 4000/(40+a);w=w.w;}return (EX[id]||{}).bw===true?Math.round(((+w||0)+(peso==null?pesoEn(day):peso))*100)/100:(w||0);}
+function cargaEf(id,w,day,peso){if(esObj(w)){const a=ayudaDe(w);if(a!=null)return 4000/(40+a);w=w.w;}return (EX[id]||{}).bw===true?Math.round(((+w||0)+(peso==null||Array.isArray(peso)?pesoEn(day,peso):peso))*100)/100:(w||0);}
 function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 
 /* ==== [S7] PROGRESION, SOBRECARGA Y ESTANCAMIENTO ========================= */
@@ -9083,7 +9087,7 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
     if(!recs.length)return;
     const ultima=recs[recs.length-1];
     if(enTechoSinCarga(id,ultima))return;
-    const enReps=cuentaEnReps(id),pc=R.estancadoIgual?null:pesoEn(ultima.date),todas=recs.map(r=>Object.assign({r:r},perfE(id,r,pc))).filter(p=>enReps||p.m!=="reps");
+    const enReps=cuentaEnReps(id),pc=R.estancadoIgual?pesosDe(id):pesoEn(ultima.date),todas=recs.map(r=>Object.assign({r:r},perfE(id,r,pc))).filter(p=>enReps||p.m!=="reps");
     if(!todas.length)return;
     const m=todas[todas.length-1].m,mismas=todas.filter(p=>p.m===m);
     if(mismas.length<4)return;
@@ -9101,7 +9105,7 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
    curva, que lo pregunta en doce, no vuelve a recorrer el historial (HU-81) */
 function puntosFuerza(LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds(),out=[];
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id])return;
-    const pts=[];logs[id].forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{const c=cargaEf(id,s.w,r.date);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps);if(v>best)best=v;}});
+    const pts=[],P=pesosDe(id);logs[id].forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{const c=cargaEf(id,s.w,r.date,P);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps);if(v>best)best=v;}});
       if(best>0)pts.push({date:r.date,v:best,w:pesoEnRango(id,r)});});
     if(pts.length>2)out.push({z:zonaFuerza(id),pts:pts});});
   return out;}
@@ -9319,8 +9323,8 @@ function addBW(){const el=$("bwin");if(!el)return;const v=numDe(el.value),foto=f
   if(!(v>=BW_MIN&&v<=BW_MAX)){toast("Escribe tu peso en kilos, entre "+BW_MIN+" y "+BW_MAX+".",5000);el.focus();return;}
   if(!guardaPeso(v)){toast(NO_CUPO_LISTA,7000);return;}
   sordo();renderProgress();avisoFoto("Peso de hoy: "+fmtC(Math.round(v*10)/10)+" kg",foto,"Como estaba",renderProgress);}
-function ma7(arr,day){const end=dlocal(day),st=dlocal(day);st.setDate(st.getDate()-6);
-  const w=arr.filter(x=>x.date>=ds(st)&&x.date<=ds(end));
+function ma7(arr,day){const st=dlocal(day);st.setDate(st.getDate()-6);
+  const a=ds(st),b=ds(dlocal(day)),w=arr.filter(x=>x.date>=a&&x.date<=b);
   return w.length>=3?w.reduce((a,b)=>a+b.kg,0)/w.length:null;}
 function bwRate(arr){const pts=[];for(let i=27;i>=0;i--){const d=dOffset(i),m=ma7(arr,d);if(m!=null)pts.push({x:27-i,y:m});}
   if(pts.length<8)return null;
@@ -9353,10 +9357,10 @@ function prFeed(days,LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds
        Inicio con dos años de datos. Basta con las que ninguna otra iguala en kg, carga y
        reps a la vez (la): lo que gane a una de las quitadas lo gana tambien la que la quito */
     /* HU-104: en una asistida, lo que trae la ayuda y lo que no son dos cuentas, cada una desde su primera sesion */
-    const nueva=ri=>({la:[],e1Max:0,conKg:new Map(),ri:ri}),alguna=recs.some(conA),F={};
+    const nueva=ri=>({la:[],e1Max:0,conKg:new Map(),ri:ri}),alguna=recs.some(conA),F={},P=pesosDe(id);
     recs.forEach((r,ri)=>{const min=rangoRec(id,r)[0];(r.sets||[]).forEach(s=>{
       const a=ayudaDe(s),q=a!=null?"a":"w",f=F[q]=F[q]||nueva(alguna?ri:0),kg=a!=null?-a:s.w;let la=f.la,e1Max=f.e1Max;const conKg=f.conKg;
-      const loaded=e.load===true||a!=null,c=cargaEf(id,s,r.date),e1=e1rm(c,s.reps||0);
+      const loaded=e.load===true||a!=null,c=cargaEf(id,s,r.date,P),e1=e1rm(c,s.reps||0);
       const dom=la.some(p=>loaded?((p.w>=kg||p.e>=c)&&p.reps>=s.reps):(p.reps>=s.reps));
       if(!dom&&ri>f.ri&&r.date>=from){
         const bestSame=conKg.get(kg)||0;
@@ -9882,12 +9886,12 @@ function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS
   const cifra=(v,t,sub,rec)=>'<div class="mscell"><b'+(rec&&!salud?' class="rec"':'')+'>'+v+'</b><span>'+t+'</span>'+(sub?'<span>'+sub+'</span>':'')+'</div>',
     veces=x=>x+' '+plural(x,"vez","veces"),titulo=t=>'<h3 class="ftit">'+t+'</h3>';
   /* lo mejor de lo registrado; con la misma marca, la primera vez */
-  let top=null,e1={v:0};const porReps={},ay=conAyuda(id)&&recs.some(conA);
+  let top=null,e1={v:0};const porReps={},P=pesosDe(id),ay=conAyuda(id)&&recs.some(conA);
   /* HU-104: con ayuda anotada, la menor y la tabla son de las que la traen; no hay 1RM que estimar */
   recs.forEach(r=>{const b=bestSet(r.sets);if(ay){if(!conA(r))return;
       if(!top||ayudaDe(b)<top.a)top={a:ayudaDe(b),reps:b.reps,date:r.date};
       r.sets.forEach(s=>{const a=ayudaDe(s);if(a!=null&&s.reps>0&&!(porReps[s.reps]&&porReps[s.reps].a<=a))porReps[s.reps]={a:a,date:r.date};});return;}
-    const v=conA(r)?0:bestE1(id,r);
+    const v=conA(r)?0:bestE1(id,r,P);
     if(!top||(b.w||0)>top.w||(!top.w&&!b.w&&b.reps>top.reps))top={w:b.w||0,reps:b.reps,date:r.date};
     if(v>e1.v)e1={v:v,date:r.date};
     r.sets.forEach(s=>{if(s.w>0&&s.reps>0&&!(porReps[s.reps]&&porReps[s.reps].w>=s.w))porReps[s.reps]={w:s.w,date:r.date};});});

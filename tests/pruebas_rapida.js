@@ -15,6 +15,28 @@
   const PANTALLAS={"La rutina":app=>app.w.openRoutine(K),Inicio:app=>app.w.renderHome(),"Progreso, Resumen":app=>app.progreso("resumen"),
     "Progreso, Ejercicios":app=>app.progreso("ejercicios"),"Progreso, Cuerpo":app=>app.progreso("cuerpo"),Calendario:app=>app.w.renderHistory()};
 
+  escenario("Rápida · lo que se lee en cada pantalla (HU-118)",F.dosAnos,()=>{
+    /* el peso corporal se leia en cada serie de fondos, y el plan en cada semana */
+    test("con dos años de datos no se lee más veces que con dos meses",app=>{
+      const mal=[],cuenta=(D,p)=>{limpio(app,D);PANTALLAS[p](app);return lee(app,()=>PANTALLAS[p](app));};
+      Object.keys(PANTALLAS).forEach(p=>{const a=cuenta(corto(F.dosAnos()),p),b=cuenta(F.dosAnos(),p);
+        Object.keys(b).forEach(k=>{if(b[k]>(a[k]||0)+12)mal.push(p+": "+k+" "+(a[k]||0)+" → "+b[k]);});});
+      expect(mal).toEqual([]);app.reiniciarMemoria();});
+    test("registrar una serie de fondos no lee el peso corporal por cada serie de antes",app=>{
+      limpio(app,F.dosAnos());app.w.openRoutine(K);app.w.startRoutine("fondos_paralelas");
+      /* es record: mira tres veces lo de antes */
+      const n=lee(app,()=>app.w.apuntaSerie("fondos_paralelas",60,12,null,app.ev("stepi")));
+      expect((app.leer("rp_session").pr||[]).length).toBe(1);expect(n.rp_bw).toBeLessThan(12);app.reiniciarMemoria();});
+    test("los cambios de una rutina se leen una vez por rutina, no una por ejercicio",app=>{
+      const mal=[];limpio(app,F.dosAnos());
+      Object.keys(PANTALLAS).forEach(p=>{let l;const n=llama(app,"routineBuckets",()=>{l=lee(app,()=>PANTALLAS[p](app));});
+        if((l.rp_swaps||0)>n+20)mal.push(p+": "+l.rp_swaps+" lecturas para "+n+" veces");});
+      expect(mal).toEqual([]);app.reiniciarMemoria();});
+    test("la media del peso no pasa a texto dos fechas por cada pesaje",app=>{
+      limpio(app,F.dosAnos());const n=llama(app,"ds",()=>app.progreso("cuerpo")),m=app.leer("rp_bw").length;
+      expect(m).toBeGreaterThan(600);expect(n).toBeLessThan(m*4);});
+  });
+
   escenario("Rápida · agregar un ejercicio (HU-118)",F.dueno,()=>{
     const abre=app=>{limpio(app,F.dueno());app.w.openRoutine(K);app.ev("sordoT=-Infinity");app.w.openAddEx(K);},
       cierra=app=>{app.w.history.back();return app.hasta(()=>!app.$("#swapov.show"),3000,"que se cierre");};
