@@ -3,7 +3,7 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 19:55 (Colombia)
+## En marcha: 22-dic-2026, 20:25 (Colombia)
 
 Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
@@ -12,10 +12,11 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | **publicada** a las 17:46 (PR 132 y 133, `main` 5d3956d); issues e hito cerrados | nada |
 | v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | **publicada** a las 18:03 (PR 134 y 135, `main` e5c4cad); issues e hito cerrados | nada |
 | v50 · tu entrenador (hito 20) | **PUBLICADA** 22-dic 19:48 (main e088904) | 2108 bien, 0 fallos; revisión: 3 rechazos y aprobada | nada; si falla con la clave real, va primero |
-| v52 · lo que faltaba (hito 21) | `hu/96-mando` (sale de 54f2d09) y `hu/97-metas` (de 62146b1) | HU-96: pasar un entreno de día y que el entrenador arregle rutinas. HU-97: Progreso no pide lo que la rutina no da; duración honesta | revisar los diffs; unir sobre v50 y separar el código otra vez con `monta51.sh`; de paso, `creaEjercicio` debe mirar `b.antes` (crea un repetido) |
-| v51 · más rápida (HU-94, issue 130, hito 20) | `sprint/v51`, sale de `desarrollo` con la v50 | ensayo 8175296 VERDE (2110); revisión independiente y suite de la rama en marcha | veredicto; llenar `pr_v51.md`; publicar con `trabajo/lanza.sh`; cerrar 130 y el hito 20 |
+| v52 · a tu ritmo (HU-96 y HU-97, hito 21) | `sprint/v52` e0a4baf. El código se edita en `union/v52` (dentro de index.html) y `trabajo/sube52.sh "<mensaje>"` lo separa y lo sube | suite de a96bae1 VERDE (2150); la de e0a4baf y la revisión independiente, en marcha | veredicto; `pr_v52.md`; poner «publicada» en `textos52.py`; publicar con `lanza.sh`; cerrar 137, 138 y el hito 21 |
+| v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
+- **Un archivo ya publicado no cambia con el mismo nombre** (`app-vNN.js`): el teléfono no lo vuelve a pedir. Cualquier arreglo es versión nueva (v52.1 → `app-v52.1.js` y otra `CACHE`). Lo vigila `tests/publicado.py` desde la v52.
 - **Separar el código de `index.html` (v51) sale solo,** después de la v50: es el cambio con más riesgo de dejar la app sin abrir. La v49 lleva antes el `sw.js` que guarda juntos la página y su código. Si falta el archivo, la página lo dice y deja reintentar.
 - **Un solo acceso a la IA arriba en la rutina.** «Dictar series» y «Adaptar la sesión de hoy» van al pie: gastan unas cinco veces menos que una charla.
 - **«Tirón»** solo cuenta como dolor cuando se lee como lesión.
