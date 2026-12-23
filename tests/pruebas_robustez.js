@@ -268,7 +268,7 @@
         await app.hasta(()=>/tus descargas/.test(aviso(app)),3000,"el aviso");}finally{m.fin();}
       expect(m.manda).toHaveLength(1);expect(app.w.__descargas).toHaveLength(n+1);
       expect(app.w.__descargas[n].nombre).toBe(m.manda[0][0]);
-      expect(JSON.parse(app.w.__descargas[n].texto).store).toEqual(store);
+      expect(JSON.parse(app.w.__descargas[n].texto).store).toEqual(Object.assign(store,{rp_lastexport:JSON.stringify(app.w.today())}));   /* con su fecha (HU-137) */
       expect(app.leer("rp_lastexport")).toBe(app.w.today());}));
     test("los archivos para la hoja de cálculo, igual",async app=>{
       app.sembrar(F.dueno);sinAviso(app);const antes=app.foto(),n=app.w.__descargas.length,m=movil(app,"NotAllowedError");

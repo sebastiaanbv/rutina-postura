@@ -834,7 +834,7 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 
 **«Restaurar una copia» pregunta con las dos salidas escritas**: «Reemplazar con la copia», que deja exactamente lo de la copia, y «Conservar lo de este teléfono». Antes de elegir, las cifras: los entrenos que hay aquí, los que trae la copia y su fecha si la dice. Si trae menos, la diferencia va en negrita con el icono de alerta y en tinta plena, no en rojo (§2). Con el teléfono sin datos no hay nada que conservar y no pregunta.
 
-**La copia sale aunque algo falle** (HU-60). Si el menú de compartir falla, el archivo se descarga y el aviso lo dice; cancelar sigue siendo cancelar. Lo que la app no pudo leer va dentro, apartado, y no impide restaurarla. Con el historial casi lleno (desde el 95 % de 2.000 sesiones, o de 1.000 veces de un ejercicio), Ajustes y el recordatorio de Inicio dicen que lo más antiguo se irá borrando y que esa copia hay que guardarla aparte.
+**La copia sale aunque algo falle** (HU-60). Si el menú de compartir falla, el archivo se descarga y el aviso lo dice; cancelar sigue siendo cancelar. La copia lleva su propia fecha (HU-137), y en el teléfono no se apunta como hecha hasta que el archivo sale. Lo que la app no pudo leer va dentro, apartado, y no impide restaurarla. Con el historial casi lleno (desde el 95 % de 2.000 sesiones, o de 1.000 veces de un ejercicio), Ajustes y el recordatorio de Inicio dicen que lo más antiguo se irá borrando y que esa copia hay que guardarla aparte.
 
 **«Buscar actualización» comprueba antes si hay red** (HU-60). Sin ella no toca nada y lo dice: la app sigue abriendo sin conexión.
 

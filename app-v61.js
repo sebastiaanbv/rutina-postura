@@ -5499,6 +5499,9 @@ function exportData(){try{const keys=Object.keys(localStorage).filter(k=>k.index
      copia entera. Va como apartada, que importar si entiende */
   keys.forEach(k=>{const v=localStorage.getItem(k);if(v==null)return;
     if(legible(k,v))data.store[k]=v;else{const t=JSON.stringify(v),n=huecoAparte(k,t);if(n)data.store[n]=t;}});
+  /* HU-137: la copia lleva su propia fecha, no la de la anterior: recien restaurada, el telefono nuevo pedia otra. En este no
+     se apunta hasta que el archivo sale (hecho, en entregaCopia) */
+  data.store.rp_lastexport=JSON.stringify(today());
   const l=loadFotos();if(!l.length){entregaCopia(data);return;}
   /* HU-52: las fotos se leen aparte y tardan. Si no se pueden leer, la copia de
      lo demas sale igual y lo dice */
