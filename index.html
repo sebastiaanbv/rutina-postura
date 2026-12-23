@@ -685,14 +685,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .toast.conboton{flex-wrap:wrap;justify-content:flex-end} .toast.conboton .tmsg{flex:1 1 0;min-width:min-content;max-width:calc(100% - 26px);hyphens:manual}
 
   /* pantalla de fin */
-  .done .hero{margin:0 auto var(--s4);width:104px;height:104px;display:block}
+  /* la ilustracion cede sitio en un telefono bajo: lo que sigue (HU-129) ocupa de una a tres lineas mas que lo que habia, y la pantalla no crece */
+  .done .hero{margin:0 auto var(--s2);width:clamp(64px,10vh,104px);height:clamp(64px,10vh,104px);display:block}
   /* HU-76: cifras, records y racha, una tras otra (--i, de 0 a 4 como mucho: la
      ultima acaba a los 480 ms) mientras se dibuja la ilustracion. Solo se ven
      llegar: el boton de volver no espera */
   .finin{animation:stageIn var(--dur-pop) var(--ease-enter) both;animation-delay:calc(var(--i)*var(--dur-step))}
   /* tres cajas iguales mientras quepan; si "12450" o "EJERCICIOS" no caben
      (letra grande a 320 px), la tercera baja a su linea en vez de desbordar */
-  .donesum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s5) 0 0}
+  .donesum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s4) 0 0}
   .donesum div{flex:1 1 0;min-width:max-content;background:var(--card);border-radius:var(--r-md);padding:12px 6px;box-shadow:var(--sh-card);border:1px solid var(--hairline)}
   .donesum b{display:block;font-size:var(--t-title);font-weight:var(--w-bold);
     font-variant-numeric:tabular-nums;line-height:1.15}
@@ -711,7 +712,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      "Semana cumplida" va en ambar, porque eso si es un logro. Con letra
      grande en 320 px la cifra no cabe al lado y baja entera a la linea de
      abajo, en vez de partirse en "2 de" / "3" */
-  .donest{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin-top:var(--s5);
+  .donest{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin-top:var(--s4);
     font-weight:var(--w-bold);font-size:var(--t-base)}
   .donest .wkring{display:inline-flex}
   .donest .n{font-size:var(--t-display);letter-spacing:-1px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1379,9 +1380,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .timer{font-size:var(--t-mega);font-weight:var(--w-bold);text-align:center;margin:var(--s5) 0 var(--s1)}
 
   /* pantalla final */
-  .done{text-align:center;padding:calc(var(--s6) + env(safe-area-inset-top)) var(--s5) 46px}
+  .done{text-align:center;padding:calc(var(--s5) + env(safe-area-inset-top)) var(--s5) 46px}
   .gtop+.done{padding-top:var(--s3)}
-  .done h2{font-size:var(--t-xl);margin:var(--s3) 0 var(--s1);font-weight:var(--w-bold);letter-spacing:-.6px}
+  .done h2{font-size:var(--t-xl);margin:var(--s2) 0 var(--s1);font-weight:var(--w-bold);letter-spacing:-.6px}
+  .done h2+.mut{margin:var(--s1) 0 0}
   .done .big{font-size:var(--t-mega);font-weight:var(--w-bold);color:var(--primary-ink);margin:var(--s4) 0 0}
   /* HU-65: «Volver al inicio» siempre a la vista, con records o sin ellos */
   .donepie{position:sticky;bottom:0;padding:var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom));
@@ -2181,6 +2183,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .planbody .hint{margin:0 2px var(--s1);font-size:var(--t-sm)}
   .finhead{font-size:var(--t-sm);color:var(--mut);margin:0 0 var(--s3)}
   .donesub{font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)} .donemed{font-size:var(--t-base);color:var(--tx2);margin-top:var(--s2)}
+  .donesig{color:var(--tx2);margin-top:var(--s2)} .donesig b{color:var(--tx)}
 
   /* ============================ foco ============================ */
   /* un contorno y no una sombra: no cambia la forma del control ni desaparece

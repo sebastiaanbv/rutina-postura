@@ -1368,7 +1368,7 @@ function completeDay(){const s=loadStreak(),t=today();if(s.last!==t){s.count=(s.
    Se cuenta por semanas cerradas: la semana en curso nunca resta, y suma en
    cuanto se cumple la meta. Desde v36 es la UNICA racha que se ve (Inicio,
    pantalla de fin, "Listo por hoy", Progreso y Ajustes). rp_streak se sigue
-   escribiendo igual: su total alimenta "N sesiones en total". */
+   escribiendo igual: su total es el de «Tu historial». */
 /* ojo: mas abajo ya existe un weekStart(off) que devuelve una cadena y toma un
    desplazamiento de semanas. Estas se llaman distinto para no pisarlo. */
 function wkMonday(d){const x=new Date(d);x.setHours(0,0,0,0);
@@ -6393,16 +6393,27 @@ function cierraSesion(k,from,rescate){const ya=weekStats().semanaOK,pend=rescate
     sal=rescate||sessionLogKey!==k?0:effList(k).filter(id=>sessSaltados.indexOf(id)>=0&&!(log[id]||[]).length&&!ck[id]&&!pasosHold(ss,id).length).length;
   return {ya:ya,pend:pend,sal:sal,res:finishSession(k,from)};}
 /* la pantalla de fin, en #guided, venga de donde venga */
+/* HU-129: con que se vuelve, en vez de «25 entrenos en total», que ahi no sirve para nada. Es la propuesta que se vera al volver
+   (todayTarget, ya con lo de hoy guardado): otra cuenta aqui acabaria diciendo otra cosa. Solo lo hecho hoy en k que cambia:
+   primero lo que sube de peso (o quita ayuda), luego lo que pide mas reps, lo que baja y, al final, el calentamiento. Lo que hoy molesta y la
+   descarga se callan: al volver ya no sera eso. Con las palabras de siempre y, en salud, sin «×» ni «c/u», y dos */
+function loQueSigue(k,dia){if(!ROUTINES[k]||descargaViva())return [];const L=loadLogs(),b=routineBuckets(k,SIEMPRE),cal=b.cal.concat(b.ent.concat(b.se,b.fin).filter(x=>x.calienta)).map(x=>x.id);
+  return effList(k,SIEMPRE).map(id=>{const u=lastLogs(id,1,L)[0];if(!u||u.date!==dia||u.k!==k||dueleHoy(id))return null;
+    const t=todayTarget(k,id,L),s=seriePri(u),con=t&&t.a!=null;if(!t||t.nuevo)return null;
+    const w=EX[id].load===true?t.w||0:0,d=con?(ayudaDe(s)||0)-t.a:w-(Number(s.w)||0),n=t.reps-repsDe(s);
+    return Math.abs(d)<1e-9&&!n?null:{id:id,w:w,a:con?t.a:null,reps:t.reps,p:cal.indexOf(id)>=0?3:d>1e-9?0:d<-1e-9||n<0?2:1};}).filter(Boolean).sort((a,b)=>a.p-b.p);}
+function vuelveHTML(k,dia){const salud=goalPref()==="salud",l=loQueSigue(k,dia).slice(0,salud?2:3);if(!l.length)return "";
+  return '<p class="donesub donesig"><b>La próxima vez:</b> '+l.map(x=>{const n=esc(nombreEj(x.id).replace(/\s*\(.*?\)/g,"")),lado=EX[x.id].type==="reps_side"?" por lado":"",
+      kg=x.a!=null?kgAyuda(x.a):x.w>0?fmtC(x.w)+" kg"+(porMancuerna(x.id)?" en cada mano":""):"";
+    return salud?n+", "+(kg?junta(kg)+" y ":"")+x.reps+"\u00a0"+plural(x.reps,"repetición","repeticiones")+lado:n+" "+junta(fmtSet(x,x.id));}).join("\u00a0· ")+'</p>';}
 function doneScreen(o,k){const res=o.res,ya=o.ya,
-    s=(res&&res.streak)||loadStreak(),w=weekStats(),sum=res&&res.summary,nom=ROUTINES[k].name,
+    w=weekStats(),sum=res&&res.summary,nom=ROUTINES[k].name,
     pend=o.pend<0?(sum&&sum.exDone<sum.exTotal):o.pend>0;
   const pie=`<div class="donepie"><button class="gbtn go" onclick="sordo();exitToHome()">Volver al inicio</button></div>`;
   /* sin nada guardado (pendientes tras "Terminar asi", o todo saltado)
      nunca sale "Completada": no se hizo nada */
   if(!sum){const q=holdsAbiertos(k);$("guided").innerHTML=`<div class="done"><h2 tabindex="-1">${esc(nom)}</h2>
     <p class="mut">${q?q+" No se anota como entreno porque no quedó ningún ejercicio marcado.":"Nada nuevo que guardar: en este entreno no hay series ni ejercicios marcados."}</p></div>`+pie;return;}
-  /* sin ninguna semana cumplida "Mejor racha: 0 semanas" no dice nada: solo
-     el total de sesiones */
   const prs=(sum&&sum.pr)||[];iaFinNuevo(k,sum);
   const prHTML=prs.length?`<div class="doneprs finin" style="--i:3"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
     +prs.map(p=>`<div class="r"><span>${esc(nombreEj(p.id))}${p.kind?`<small class="k">${esc(prDice(p.kind))}</small>`:""}</span><b>${junta(fmtSet(p,p.id))}</b></div>`).join("")+`</div>`:"";
@@ -6421,7 +6432,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
     <div class="finin" style="--i:${prs.length||hoHTML?4:3}"><div class="donest">${w.goal?`<span class="wkring" aria-hidden="true">${ringSVG(w.hechas/w.goal,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span>`:empiezas()||`${ic("moon","sm")} Semana de descanso`}</div>
     ${GYMKEYS.indexOf(k)>=0&&quedoAMedias(k,res.dia)?`<p class="donemed">A medias: ${NO_SUMA}.</p>`:""}
     ${w.semanaOK&&!ya?`<div class="doneok">${ic("flame","xs")} Semana cumplida · ${w.racha} ${plural(w.racha,"seguida","seguidas")}</div>`:""}
-    <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"entreno","entrenos")} en total</p>
+    ${vuelveHTML(k,res?res.dia:today())||(w.mejor?`<p class="donesub">Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")}</p>`:"")}
     <div id="iaFinBox" aria-live="polite">${iaFinHTML()}</div></div>
     <button class="gbtn fin" onclick="comparteTexto(sessionShareText(loadHist()[0]))">${ic("external","sm")} Compartir</button></div>`+pie;beep("fin");}
 /* HU-41: los sostenes, aparte de las series, y el que se alarga. En pantalla no se
