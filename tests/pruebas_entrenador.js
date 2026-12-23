@@ -722,6 +722,15 @@
       const f=app.w.__iaFalsa;await di(app,"terminé",propon([{tipo:"registrar_sesion",dia:F.fecha(0),rutina:k,ejercicios:ej,hora:null,minutos:null,otra_vez:false}]),propon([{tipo:"series_hoy",rutina:k,ejercicios:[],terminar:true,minutos:50}]));
       expect(res(f,2)).toContain("series_hoy");await aplica(app);expect(app.leer("rp_history").length).toBe(h0+1);expect(app.leer("rp_history")[0].dur).toBe(50);expect(app.leer("rp_session")).toBe(null);});
 
+    /* salia «No cupo en el teléfono»: no habia nada nuevo que guardar */
+    test("«ya terminé», con lo de hoy ya guardado: el modelo recibe que ya está, y no que no cabe",async app=>{
+      const f=await listo(app),k="gym_tiron",id="jalon_pecho",p=l=>propon([{tipo:"series_hoy",rutina:k,ejercicios:[{ejercicio_id:id,series:l}],terminar:true,minutos:null}]);
+      app.w.markCheck(k,id,true);expect(!!app.w.finishSession(k,"sheet")).toBe(true);const h=app.leer("rp_history").length,antes=rp();
+      await di(app,"ya terminé, hice jalón",p([]),dice("Ya lo tenías guardado."));
+      expect(res(f,1)).toMatch(/ya está guardado/);expect(res(f,1)).not.toMatch(/No cupo/);expect(app.leer("rp_history").length).toBe(h);expect(cambio(antes)).toEqual([]);
+      /* con series nuevas, o con otro ejercicio, si se guarda */
+      await di(app,"hice 2 de 10 más con 40",p(veces(2,s(40,10))));await aplica(app);expect(app.leer("rp_history").length).toBe(h+1);});
+
     test("si falta el peso de verdad, el modelo recibe que lo pregunte; en lo que va sin peso, no",async app=>{
       const f=await listo(app),D=F.fecha(libre(app,"gym_empuje",2)),antes=rp();
       await di(app,"hice press 4 de 10 y fondos 3 de 12",propon([ses(D,[{ejercicio_id:"press_banca_db",series:veces(4,s(null,10))},EMP[1]])]),dice("¿Con cuánto hiciste el press?"));

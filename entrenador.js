@@ -645,6 +645,8 @@ const ENT_TIPOS={
       if(o)return entE("hoy tiene "+entRut(o)+" ("+o+") a medias: hay que terminarla antes. Pregúntale");
       if(c.minutos!=null&&!iaEnRango(c.minutos,1,DURMAX,true))return entE("los minutos van de 1 a "+DURMAX);
       if(!x.l.length&&!(c.terminar&&sessActive(k)&&sessStats(k).exDone))return entE(c.terminar?"no hay ninguna sesión de "+k+" a medias hoy":"faltan los ejercicios");
+      const ya=loggedOn(today(),k);
+      if(c.terminar&&!(sessActive(k)&&sessStats(k).exDone)&&x.l.every(y=>!y.l.length&&ya[y.id]))return entE("lo de hoy de "+k+" ya está guardado, con "+x.l.map(y=>entNom(y.id)).join(", ")+": no hay nada nuevo. Díselo; si hizo más series, pregúntale cuántas");
       const log=entVieja()?{}:sessLog(k),n=x.l.filter(y=>!noHaces()[y.id]&&listaEntera(k).indexOf(y.id)<0&&!origenHoy(k,y.id)).map(y=>entNom(y.id));
       return {t:"Entreno de hoy, "+entRut(k),l:x.l.map(y=>{const a=(log[y.id]||[]).length;return [entNom(y.id),a?a+" "+plural(a,"serie hecha","series hechas"):null,(a&&y.l.length?"más ":"")+entSerT(y.id,y.l)];}),
         n:[entCierra(),n.length?n.join(" y ")+" se "+plural(n.length,"agrega","agregan")+" a la rutina.":"",c.terminar?"Y termina el entreno"+(c.minutos?", de "+c.minutos+" min":"")+".":""].filter(Boolean)};},
