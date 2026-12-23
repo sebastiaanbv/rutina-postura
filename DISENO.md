@@ -595,6 +595,12 @@ Si cambia uno, se repasa el otro.
   - **La tarjeta de cambios** es lo único con borde: por cada cambio, qué es y «antes › después», con × para
     quitar uno. Un botón principal, «Aplicar», y «Ahora no». Aplicada, queda «Hecho» con «Deshacer». Lo que
     borra lo dice su título («Borrar …»), con lo que se pierde debajo. Las que no se decidieron se cierran al llegar otra.
+  - **Si suma en la semana, se dice antes** (HU-106). Lo que cuenta algo hecho lleva encima de «Aplicar» en
+    cuánto queda la semana: «Tu semana quedará en 2 de 3», «Tu semana sigue en 1 de 3» o, si fue antes, «La
+    semana pasada…»; y si no suma, por qué: «Tirón, a medias: no suma en la semana». Aplicada, «Tu semana
+    quedó en…». Contar seis ejercicios de «hoy hice tirón» no lo deja a medias: manda lo que dijo la persona,
+    no cuánto detalló. Se ve en dos opciones, «Cuenta como entreno completo» y «Solo una parte», y se cambia
+    con un toque; salen solo si elegir cambia algo. Corregir, borrar o mover lo dicen solo si la cifra cambia.
   - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
     la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
     semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso

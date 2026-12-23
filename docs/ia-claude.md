@@ -710,7 +710,7 @@ funciones que cambian algo muestran cada cambio con "Aplicar" y "Ahora no".
   modelo lo marca.
 - **Escribe datos:** no.
 
-### 9.5 El entrenador (HU-89 a HU-96)
+### 9.5 El entrenador (HU-89 a HU-96, HU-106)
 
 Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan el botón, la hoja y la descarga.
 
@@ -729,6 +729,14 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
   un ejercicio propio (dice dónde se hace); la banda y el nivel de equilibrio, que se eligen en el guiado; ni
   las fotos. Los pesos los decide la app: no hay cambio para ponerlos, y una frase con kilos que no están
   en los datos ni los dijo la persona no se enseña. Una serie con una cifra que nadie dijo sale señalada.
+- **Lo contado y la semana** (HU-106). `registrar_sesion` y `series_hoy` llevan `completa`: `true` si la
+  persona da la rutina por hecha, aunque detalle pocos ejercicios; `false` si dice que hizo una parte; `null`
+  si no se sabe. Se guarda en la entrada del historial y ahí manda sobre el 60 % (`aMedias`); sin el dato, o
+  con otra cosa, vale la regla de siempre, y lo ya guardado no cambia. Dos partes del mismo día se suman igual.
+  Ponerle las series a una marcada a mano no le quita lo que ya contaba. La cifra de la tarjeta la calcula
+  `entSemana`: ensaya la propuesta entera con `crEnsaya` y cuenta con `gymSessionsByWeek`, sin tocar la
+  sesión abierta ni el descanso. Se repite al quitar un cambio, al elegir y al abrir la hoja, y va también en
+  lo que recibe el modelo.
 - **Crear** (HU-90: `crear_ejercicio`, `crear_rutina`, `crear_semana`, `rehacer_rutina`). El modelo elige
   ejercicios, series, repeticiones y descansos; el orden, los pesos y las alternativas que falten los pone la
   app. `v` lo arma de verdad con las mismas funciones que la mano, pero sobre una copia en memoria
