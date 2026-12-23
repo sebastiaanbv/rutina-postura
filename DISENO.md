@@ -379,6 +379,8 @@ sitio, que se explica bajo su fila.
 - **Las palabras viven en `BIB_DICE`**, de lo concreto a lo general, y gana la primera. Hay 62 nombres de verdad en la prueba, con
   los que no se deben deducir, y toda la biblioteca de control: si se añade una regla, no puede dar a ninguno un músculo ajeno.
 - **«Que lo complete el entrenador»** va al pie del formulario, solo si puede responder, con la misma frase que en el buscador.
+- **«¿Es este?» se anuncia una vez**, casi un segundo después de dejar de escribir, en una región aparte (`#cx_voz`): a media
+  palabra aparece y se va, y la fila entera con sus botones es larga de oír.
 - **La animación se puede elegir a mano, cambiar o quitar.** Elegida a mano, el nombre ya no la cambia. A un ejercicio que
   ya existía no le toca sus series ni sus pasos.
 

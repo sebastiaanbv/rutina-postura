@@ -246,6 +246,10 @@
     test("editando uno tuyo no pregunta si es otro",async app=>{
       limpio(app,masa({rp_custom:{u_x:{name:"Remo mancuerna",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"mancuerna"}},rp_extras:{[K]:["u_x"]}}));
       app.w.openRoutine(K);app.w.openEditCustom(K,"u_x");oye(app);await app.w.bibCarga();await null;expect(app.texto("#cx_ya")).toBe("");
+      /* ni al escribirle el nombre, que tampoco le cambia nada de lo suyo ni le pregunta el musculo */
+      const campos=()=>["cx_type","cx_sets","cx_amt","cx_rest","cx_zona","cx_eq","cx_steps"].map(i=>v(app,i)),antes=campos();
+      for(const t of ["Remo con mancuerna a una mano","caminar","Curl en máquina","Ejercicio del profe"]){escribe(app,"cx_name",t);await app.espera(1000);
+        expect([t,app.texto("#cx_ya"),app.texto("#cx_voz"),app.texto("#cx_pide"),campos(),app.texto("#cx_fig")]).toEqual([t,"","","",antes,"Sin animación: se verá el mapa de músculos Elegir animaciónPoner un video"]);}
       await abre(app,"gym_tiron");busca(app,"remo mancuerna");expect(salen(app).slice(0,2).sort()).toEqual(["remo_db","u_x"]);app.reiniciarMemoria();});
     test("en «Alternativas» también busca palabra por palabra",async app=>{
       const H="press_hombro_db";limpio(app,masa());await app.w.bibCarga();app.w.openRoutine(K);app.w.openEditor(K,H);app.w.openAlt(H);oye(app);
@@ -337,6 +341,14 @@
       await form(app,CASA);escribe(app,"cx_name","Remo raro del profe");const q=app.$("#cx_eq"),pon=t=>{q.value=t;q.dispatchEvent(new app.w.Event("change",{bubbles:true}));return app.$("#cx_load").checked;};
       expect([app.$("#cx_load").checked,pon("mancuerna"),pon("banda"),pon("mancuerna")]).toEqual([false,true,false,true]);escribe(app,"cx_kg","4");escribe(app,"cx_name","Remo raro");expect(app.$("#cx_load").checked).toBe(true);
       app.$$("#cx_fig .minibtn")[1].click();expect([app.$("#cx_mas").open,app.doc.activeElement.id]).toEqual([true,"cx_video"]);});
+    test("«¿Es este?» se anuncia una vez, al dejar de escribir, y no con cada tecla",async app=>{
+      limpio(app,masa());await form(app);const el=app.$("#cx_voz"),dijo=[];expect(el.getAttribute("role")).toBe("status");
+      const o=new app.w.MutationObserver(()=>{if(el.textContent)dijo.push(el.textContent);});o.observe(el,{childList:true,characterData:true,subtree:true});
+      try{const t="remo mancuerna";for(let i=1;i<=t.length;i++){escribe(app,"cx_name",t.slice(0,i));await app.espera(60);}
+        expect(app.texto("#cx_ya h2")).toBe("¿Es este?");expect(dijo).toEqual([]);await app.espera(1000);const una=["¿Es este? "+app.ev("EX").remo_db.name+", debajo del nombre."];expect(dijo).toEqual(una);
+        /* seguir escribiendo el mismo, o pasar por otro y volver, no lo repite */
+        for(const x of ["remo mancuerna a","remo mancuerna a una","remo mancuerna a una mano"]){escribe(app,"cx_name",x);await app.espera(1000);}expect(app.texto("#cx_ya h2")).toBe("¿Es este?");expect(dijo).toEqual(una);
+        escribe(app,"cx_name","Invento de la casa");await app.espera(1000);expect(el.textContent).toBe("");}finally{o.disconnect();}});
     test("con el entrenador activo, «Que lo complete el entrenador» le deja la frase; sin clave no sale",async app=>{
       const pide=()=>app.$$("#swapBody .cxf .minibtn").find(b=>txt(b)==="Que lo complete el entrenador");
       limpio(app,masa());await form(app);expect(pide()).toBe(undefined);

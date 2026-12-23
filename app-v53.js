@@ -2052,11 +2052,11 @@ function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"re
     otros=id?ZONAS[id].s:[],e=(id&&EX[id])||{},vid=videoOK(e.video)?vidInfo(id):null,opc=' <span class="optsub">(opcional)</span>',
     /* lo que se buscaba y no estaba es, casi siempre, el nombre */
     nombre=id?c.name||"":(($("addq")||{}).value||"").trim();
-  cx={fig:c.fig||"",mano:!!id,toco:{},nuevo:!id,k:k,ya:"",d:null};clearTimeout(cxT);
+  cx={fig:c.fig||"",mano:!!id,toco:{},nuevo:!id,k:k,ya:"",d:null};clearTimeout(cxT);clearTimeout(cxV);
   $("swapTitle").textContent=id?"Editar ejercicio":"Nuevo ejercicio";
   $("swapBody").innerHTML=`<div class="cxf" oninput="cxToca(event)" onchange="cxToca(event)">
     <label>Nombre<input id="cx_name" maxlength="60" value="${esc(nombre)}" placeholder="Ej. Remo en T" autocomplete="off" oninput="cxBusca()"></label>
-    <div id="cx_ya"></div><div id="cx_fig"></div><div id="cx_pide"></div>
+    <div id="cx_ya"></div><div id="cx_voz" class="soloVoz" role="status"></div><div id="cx_fig"></div><div id="cx_pide"></div>
     <details class="cxmas" id="cx_mas"${id?" open":""}><summary><span id="cx_lin"></span><span>Cambiar</span></summary><div class="cxf">
     <label>Músculo principal<select id="cx_zona" onchange="cxDijo(this)">${opt("","Sin especificar",c.zona||"")+CXZONAS.map(z=>opt(z,zonaLabel(z),c.zona||"")).join("")}</select></label>
     <label>Cómo se cuenta<select id="cx_type" onchange="cxType()">${opt("reps","Repeticiones",t)+opt("reps_side","Reps por lado",t)
@@ -2092,8 +2092,12 @@ function cxBusca(){cxYa();if(!cx||!cx.nuevo||cx.mano&&cx.fig)return;
 function cxYa(){const el=$("cx_ya"),n=$("cx_name").value.trim();if(!el||!cx||!cx.nuevo)return;
   const x=n.length>3&&window.BIB&&mismoEj(n)||"";if(x===cx.ya)return;cx.ya=x;
   el.innerHTML=!x?"":noHaces()[x]?`<div class="optsub">${esc(EX[x].name)} está en «Ejercicios que no haces», en Ajustes.</div>`
-    :`<h2 class="blockt">¿Es este?</h2>`+(yaEnK(cx.k).indexOf(x)>=0?filaYa(x):filaAgrega(cx.k,x));}
-let cxT=0;
+    :`<h2 class="blockt">¿Es este?</h2>`+(yaEnK(cx.k).indexOf(x)>=0?filaYa(x):filaAgrega(cx.k,x));
+  /* para el lector de pantalla, una vez y al dejar de escribir: a media palabra aparece y se va */
+  clearTimeout(cxV);if(!x){$("cx_voz").textContent="";return;}
+  const t=noHaces()[x]?el.textContent:"¿Es este? "+EX[x].name+", debajo del nombre.";
+  cxV=setTimeout(()=>{if(cx&&cx.ya===x&&cx.dicho!==x&&$("cx_voz")){cx.dicho=x;$("cx_voz").textContent=t;}},900);}
+let cxT=0,cxV=0;
 const CX_NADA={t:"reps",sets:3,reps:10,rest:60,load:true,p:[],s2:[],eq:"",pat:"",pasos:[],entre:[]};
 /* pone un dibujo, o ninguno, y en uno nuevo lo suyo en lo que nadie ha tocado */
 function cxPon(sl){const n=$("cx_name").value.trim();if(sl!==cx.fig){cx.fig=sl;cx.mapa=null;}if(!cx.nuevo){cxLinea();return;}
