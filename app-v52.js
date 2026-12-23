@@ -1921,62 +1921,72 @@ function pintaAgregar(k){$("swapTitle").textContent=addMus?"Completar "+zonaLabe
       <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Con su nombre basta: lo demás viene puesto</div></div></div>
     <div id="addList" class="planbody" style="padding:0"></div><div id="addBib" class="planbody" style="padding:0"></div><div id="addFin"></div>`;
   pintaAddFil(k);if(!addMus)pintaAddEq(k);addExList(k);}
-function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adaptDe(k),"quitar"))),no=noHaces(),q=(($("addq")||{}).value||"").trim().toLowerCase()
-    .normalize("NFD").replace(/[̀-ͯ]/g,""),
-  casa=id=>{const e=EX[id];return !!e&&!e.del&&(!addMus||paraMus(id,addMus.m,k))&&(!q||(nombresEj(id)+" "+zonaTexto(id)).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").indexOf(q)>=0);},
-  cabe=id=>casa(id)&&on.indexOf(id)<0&&!no[id],mio=id=>cabe(id)&&(!addSolo||aptoEquipo(id)),
-  esEq=id=>addEq==null||((ZONAS[id]||{}).eq||"")===addEq,fit=id=>mio(id)&&esEq(id),
-  /* buscando uno que pide otro material se dice donde esta, para no crearlo otra vez */
-  otros=q&&addSolo?Object.keys(EX).filter(id=>cabe(id)&&!aptoEquipo(id)).length:0,
-  /* HU-18: buscando uno excluido, se dice donde esta en vez de «Nada con» */
-  fuera=q?Object.keys(no).filter(casa).length:0,
-  /* HU-95: y el que ya esta en la rutina, con todas las palabras en su nombre. Si lo escrito
-     es ya casi el nombre, crear otro seria repetirlo, aunque el aparato elegido lo deje fuera */
-  pal=t=>iaLlano(t).split(/[^a-z0-9]+/).filter(w=>w.length>3),
-  puestos=q?on.filter((id,i)=>EX[id]&&on.indexOf(id)===i&&q.split(/\s+/).every(w=>iaLlano(EX[id].name).indexOf(w)>=0)):[],ya=puestos.filter(esEq),
-  casi=puestos.some(id=>pal(q).length*2>pal(EX[id].name).length),
-  /* y lo mismo con el que queda fuera del aparato elegido */
-  masEq=q&&addEq!=null?Object.keys(EX).filter(id=>mio(id)&&!fit(id)).length+puestos.length-ya.length:0,
-  byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
-  mine=Object.keys(loadCustom()).filter(fit).sort(byName),
-  /* completando un musculo, delante los que esa rutina ya tiene de repuesto y, en el gimnasio, los de peso */
-  suyo=id=>!addMus?0:(ROUTINES[k].extras||[]).indexOf(id)>=0?0:ROUTINES[k].group==="Casa"||EX[id].load===true?1:2,mas=addMus&&!q&&goalPref()==="masa"?queSumar(addMus.m):null,
-  cat=Object.keys(EX).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||byName(a,b)),
-  row=id=>{const e=EX[id];
+/* HU-99: lo que casa con lo escrito, de la app, tuyo y de la biblioteca, de mejor a peor
+   (buscaTodo). Mientras ella no llega, palabra por palabra en el nombre y el musculo */
+function hallaEj(q){if(window.BIB)return buscaTodo(q);
+  const w=iaLlano(q).split(/[^a-z0-9]+/).filter(x=>x&&!/^(de|del|con|en|el|la|los|las|un|una|al|a|y|o|para)$/.test(x)),en=(t,l)=>l.every(x=>iaLlano(t).indexOf(x)>=0);
+  return Object.keys(EX).filter(id=>esEj(id)&&w.length&&en(nombresEj(id)+" "+zonaTexto(id),w)).map(id=>({id:id,nom:en(nombresEj(id),w)}));}
+/* las filas de la hoja: uno de la app o tuyo, uno de la biblioteca y uno que ya esta en k */
+const filaAgrega=(k,id)=>{const e=EX[id];
     return `<div class="planopt" onclick="addExTo('${k}','${id}')" role="button" tabindex="0">
       <div class="diag">${figuraMini(figuraDe(id),id)}</div><div class="fdat"><div>${esc(e.name)}</div>
       <div class="optsub">${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
       <div class="fbot"><button type="button" class="chip" data-ex="${esc(id)}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(e.name)}">Ver</button>
-      ${e.custom&&!addMus?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;};
-  const filaYa=id=>{const v=$("editor").classList.contains("active")?"editor":"routine",se=!!document.querySelector(`#${v} .ex[data-ex="${id}"]`);
-    return `<div class="planopt" data-ya="${id}"${se?` onclick="addVerYa('${id}')" role="button" tabindex="0"`:""}><div class="diag">${figuraFila(id)}</div>
-      <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">Ya está en esta rutina${se?"":"; hoy queda fuera"}</div></div>${se?`<div class="optck">${ic("right","sm")}</div>`:""}</div>`;},
-    deBib=pintaAddBib(k,q),hay=!!q&&mine.length+cat.length+deBib+ya.length>0;
-  /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
-  $("addNueva").hidden=hay||casi||!!addMus;$("addFin").innerHTML=hay&&!casi&&!addMus?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
-  $("addList").innerHTML=(mas?`<div class="planopt" onclick="addSerieTo('${mas.k}','${mas.id}')" role="button" tabindex="0"><div class="diag">${figuraMini(figuraDe(mas.id),mas.id)}</div>
-      <div class="fdat"><div>Sumar 1 serie a ${esc(nombreEj(mas.id))}</div><div class="optsub">Ya lo haces en ${esc(planShort(mas.k))}</div></div><div class="optck">${ic("plus","sm")}</div></div>`:"")
-    +ya.map(filaYa).join("")+(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(row).join(""):"")
-    +(fuera?`<div class="optsub" style="padding:8px 4px">${fuera===1?"Hay uno más que está":"Hay "+fuera+" más que están"} en «Ejercicios que no haces», en Ajustes.</div>`:"")
-    +(otros?`<div class="optsub" style="padding:8px 4px">${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».</div>`:"")
-    +(masEq?`<div class="optsub" style="padding:8px 4px">${masEq===1?"Hay uno más":"Hay "+masEq+" más"} con otro aparato: quita el filtro «${nomEq(addEq)}» para ${masEq===1?"verlo":"verlos"}.</div>`:"")
-    +(cat.length?`<h2 class="blockt">Del catálogo</h2>`+cat.map(row).join("")
-      :(q&&!fuera&&!otros&&!masEq&&!deBib&&!ya.length?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}»${addMus?" para este músculo.":". Créalo con el botón de arriba."}</div>`:"")
-      +(!q&&addMus&&window.BIB&&!mine.length&&!deBib?`<div class="optsub" style="padding:8px 4px">Con lo que tienes no queda ninguno por agregar.${equipo()&&addSolo?" Mira en «Ver todos».":""}</div>`:"")
-      +(!q&&addEq!=null&&!mine.length&&!deBib?`<div class="optsub" style="padding:8px 4px">Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.</div>`:""));}
-/* ---- HU-88: la biblioteca, debajo de lo que ya trae la app ----
-   Solo los que faltan: los de la app (yaEs) y los que ya creaste salen arriba. Sin
-   buscar ni filtrar son doscientos: se ofrecen, no se vuelcan. Devuelve cuantos hay */
-const BIB_CORTA=30;let bibTodos=false;
-function pintaAddBib(k,q){const el=$("addBib"),tuyos=tuyosLlano();if(!window.BIB){el.innerHTML="";return 0;}
-  const mio=equipo(),l=buscaBib(q,addEq==null?{}:{eq:addEq}).filter(b=>!b.yaEs&&!esTuyo(tuyos,b)&&(addMus?bibMus(b,addMus.m,k):!addSolo||!mio||!b.mat&&(!b.eq||mio.indexOf(b.eq)>=0))),
-    n=l.length,ver=q||addEq!=null||addMus||bibTodos?bibTodos?n:Math.min(n,BIB_CORTA):0;
-  el.innerHTML=!n?"":`<h2 class="blockt">De la biblioteca</h2>`+l.slice(0,ver).map(b=>`<div class="planopt" onclick="addBibTo('${k}','${b.s}')" role="button" tabindex="0">
+      ${e.custom&&!addMus?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;},
+  filaAgregaBib=(k,b)=>`<div class="planopt" onclick="addBibTo('${k}','${b.s}')" role="button" tabindex="0">
       <div class="diag">${figuraMini(b.s,zonaBib(b))}</div><div class="fdat"><div>${esc(b.n)}</div>
       <div class="optsub">${esc(ZNAME[b.p[0]]||"")} · ${metaOf(Object.assign({type:b.t},b))}${b.mat?" · "+esc(b.mat):""}</div></div>
-      <div class="fbot"><button type="button" class="chip" data-bib="${b.s}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(b.n)}">Ver</button><div class="optck">${ic("plus","sm")}</div></div></div>`).join("")
-    +(ver<n?`<button type="button" class="minibtn vertodas" onclick="verBib('${k}')">${ver?"Ver los "+n:"Ver "+n+" ejercicios más"}</button>`:"");
-  return n;}
+      <div class="fbot"><button type="button" class="chip" data-bib="${b.s}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(b.n)}">Ver</button><div class="optck">${ic("plus","sm")}</div></div></div>`,
+  filaYa=id=>{const v=$("editor").classList.contains("active")?"editor":"routine",se=!!document.querySelector(`#${v} .ex[data-ex="${id}"]`);
+    return `<div class="planopt" data-ya="${id}"${se?` onclick="addVerYa('${id}')" role="button" tabindex="0"`:""}><div class="diag">${figuraFila(id)}</div>
+      <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">Ya está en esta rutina${se?"":"; hoy queda fuera"}</div></div>${se?`<div class="optck">${ic("right","sm")}</div>`:""}</div>`;},
+  /* lo que hoy ya lleva k, tambien lo que se quito o quedo fuera solo por hoy */
+  yaEnK=k=>listaEntera(k).concat(Object.keys(campoSess(adaptDe(k),"quitar"))),
+  enNoHaces=n=>`${n===1?"Hay uno más que está":"Hay "+n+" más que están"} en «Ejercicios que no haces», en Ajustes.`;
+/* ---- HU-88: la biblioteca, con lo que ya trae la app ----
+   Solo los que faltan: los de la app (yaEs) y los que ya creaste no se repiten. Sin buscar
+   ni filtrar son doscientos: se ofrecen, no se vuelcan */
+const BIB_CORTA=30,PARECIDOS=6;let bibTodos=false;
+function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"").trim(),H=q?hallaEj(q):null,casi=!!H&&!!H.casi,tuyos=tuyosLlano(),mat=equipo(),
+  casa=id=>esEj(id)&&(!addMus||paraMus(id,addMus.m,k)),nota=t=>t?`<div class="optsub" style="padding:8px 4px">${t}</div>`:"",
+  cabe=id=>on.indexOf(id)<0&&!no[id],mio=id=>!addSolo||aptoEquipo(id),esEq=id=>addEq==null||((ZONAS[id]||{}).eq||"")===addEq,fit=id=>cabe(id)&&mio(id)&&esEq(id),
+  /* y de la biblioteca */
+  mioB=b=>addMus?bibMus(b,addMus.m,k):!addSolo||!mat||!b.mat&&(!b.eq||mat.indexOf(b.eq)>=0),esEqB=b=>addEq==null||(addEq===""?!b.eq&&!b.mat:b.eq===addEq),
+  A=(H?H.filter(x=>x.id):Object.keys(EX).map(id=>({id:id}))).filter(x=>casa(x.id)),B=(H?H.filter(x=>x.b).map(x=>x.b):window.BIB||[]).filter(b=>!b.yaEs&&!esTuyo(tuyos,b)&&(!addMus||mioB(b))),
+  cuenta=(f,g)=>q&&!casi?A.filter(f).length+B.filter(g).length:0,
+  /* buscando uno que pide otro material, o que el aparato elegido deja fuera, se dice donde
+     esta, para no crearlo otra vez; y uno excluido (HU-18), igual */
+  otros=addSolo?cuenta(x=>cabe(x.id)&&!mio(x.id),b=>!mioB(b)):0,masEq=cuenta(x=>!esEq(x.id)&&(on.indexOf(x.id)>=0?x.nom:cabe(x.id)&&mio(x.id)),b=>mioB(b)&&!esEqB(b)),fuera=cuenta(x=>no[x.id],()=>false),
+  /* HU-95: el que ya esta en la rutina tambien sale. Si lo escrito es ya casi el nombre, crear
+     otro seria repetirlo, aunque el aparato elegido lo deje fuera */
+  pal=t=>iaLlano(t).split(/[^a-z0-9]+/).filter(w=>w.length>3),w=pal(q),
+  igual=w.length>0&&A.some(x=>x.nom&&on.indexOf(x.id)>=0&&w.every(y=>iaLlano(EX[x.id].name).indexOf(y)>=0)&&w.length*2>pal(EX[x.id].name).length),
+  /* buscando, una sola lista con lo que mas casa delante. Los de la rutina que solo casan por
+     su musculo o su aparato, si no hay otra cosa. Sin uno que lo tenga todo, los mas parecidos */
+  sale=ya=>H.filter(x=>x.b?B.indexOf(x.b)>=0&&mioB(x.b)&&esEqB(x.b):A.indexOf(x)>=0&&(on.indexOf(x.id)>=0?esEq(x.id)&&(x.nom||ya):fit(x.id))),
+  T=!q?[]:sale(casi).length?sale(casi):sale(true),L=casi?T.slice(0,PARECIDOS):T,ver=bibTodos?L.length:Math.min(L.length,BIB_CORTA),hay=L.length>0,nada=!!q&&!hay&&!fuera&&!otros&&!masEq,
+  byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
+  mine=q?[]:Object.keys(loadCustom()).filter(id=>casa(id)&&fit(id)).sort(byName),
+  /* completando un musculo, delante los que esa rutina ya tiene de repuesto y, en el gimnasio, los de peso */
+  suyo=id=>!addMus?0:(ROUTINES[k].extras||[]).indexOf(id)>=0?0:ROUTINES[k].group==="Casa"||EX[id].load===true?1:2,mas=addMus&&!q&&goalPref()==="masa"?queSumar(addMus.m):null,
+  cat=q?[]:A.map(x=>x.id).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||byName(a,b)),
+  bib=q?[]:B.filter(b=>mioB(b)&&esEqB(b)),verB=addEq!=null||addMus||bibTodos?bibTodos?bib.length:Math.min(bib.length,BIB_CORTA):0,
+  boton=(n,v)=>v<n?`<button type="button" class="minibtn vertodas" onclick="verBib('${k}')">${v?"Ver los "+n:"Ver "+n+" ejercicios más"}</button>`:"";
+  /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
+  $("addNueva").hidden=hay||igual||!!addMus;
+  $("addFin").innerHTML=hay&&!igual&&!addMus?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
+  $("addList").innerHTML=(mas?`<div class="planopt" onclick="addSerieTo('${mas.k}','${mas.id}')" role="button" tabindex="0"><div class="diag">${figuraMini(figuraDe(mas.id),mas.id)}</div>
+      <div class="fdat"><div>Sumar 1 serie a ${esc(nombreEj(mas.id))}</div><div class="optsub">Ya lo haces en ${esc(planShort(mas.k))}</div></div><div class="optck">${ic("plus","sm")}</div></div>`:"")
+    +nota(fuera&&enNoHaces(fuera))
+    +nota(otros&&`${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».`)
+    +nota(masEq&&`${masEq===1?"Hay uno más":"Hay "+masEq+" más"} con otro aparato: quita el filtro «${nomEq(addEq)}» para ${masEq===1?"verlo":"verlos"}.`)
+    +(casi&&hay?`<h2 class="blockt">¿Es este?</h2>`:"")+L.slice(0,ver).map(x=>x.b?filaAgregaBib(k,x.b):on.indexOf(x.id)>=0?filaYa(x.id):filaAgrega(k,x.id)).join("")+boton(L.length,ver)
+    +(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(id=>filaAgrega(k,id)).join(""):"")
+    +(cat.length?`<h2 class="blockt">Del catálogo</h2>`+cat.map(id=>filaAgrega(k,id)).join("")
+      :nota(nada?`Nada con «${esc(q)}»${addMus?" para este músculo.":". Créalo con el botón de arriba."}`
+        :q||mine.length||bib.length?"":addMus?window.BIB&&"Con lo que tienes no queda ninguno por agregar."+(mat&&addSolo?" Mira en «Ver todos».":"")
+        :addEq!=null&&`Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.`));
+  $("addBib").innerHTML=!bib.length?"":`<h2 class="blockt">De la biblioteca</h2>`+bib.slice(0,verB).map(b=>filaAgregaBib(k,b)).join("")+boton(bib.length,verB);}
 const zonaBib=b=>({p:b.p,s:b.s2,eq:b.eq});
 /* ---- HU-97: que sirve para completar un musculo ----
    Lo que lo trabaja de lleno y cuenta sus series (MUSC), y es de fuerza: ni estirar ni
@@ -1996,8 +2006,8 @@ function paraMus(id,m,k){return (MUSC[id]||{})[m]===1&&EX[id].load!=null&&!warmI
 function bibMus(b,m,k){const mio=equipo();return (b.p||[]).map(zonaDe).filter(Boolean)[0]===m&&!(b.dif>(ROUTINES[k].group==="Casa"?1:goalPref()==="salud"?2:9))&&valeMus(k,b.pat,(b.p||[]).concat(b.s2||[]).map(zonaDe),b.eq,b.n)
   &&(!addSolo||!mio||(!b.eq||mio.indexOf(b.eq)>=0)&&(!b.mat||MAT_CASERO.test(b.mat)));}
 /* el foco, en el primero nuevo: el boton que se toco ya no esta */
-function verBib(k){const n=document.querySelectorAll("#addBib .planopt").length;bibTodos=true;addExList(k);
-  const f=document.querySelectorAll("#addBib .planopt")[n];if(f)f.focus({preventScroll:true});}
+function verBib(k){const l=()=>document.querySelectorAll("#addList .planopt,#addBib .planopt"),n=l().length;bibTodos=true;addExList(k);
+  const f=l()[n];if(f)f.focus({preventScroll:true});}
 /* un toque: se crea entero (series, pasos, musculos, dibujo) y entra en su sitio; o no
    queda nada. Si ya habia uno con ese nombre, es ese */
 function addBibTo(k,sl){const m=addMus;alVolver=()=>{const foto=fotoRutinas(),x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id;
@@ -2017,11 +2027,11 @@ function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"re
     otros=id?ZONAS[id].s:[],e=(id&&EX[id])||{},vid=videoOK(e.video)?vidInfo(id):null,opc=' <span class="optsub">(opcional)</span>',
     /* lo que se buscaba y no estaba es, casi siempre, el nombre */
     nombre=id?c.name||"":(($("addq")||{}).value||"").trim();
-  cx={fig:c.fig||"",mano:!!id,toco:{},nuevo:!id};
+  cx={fig:c.fig||"",mano:!!id,toco:{},nuevo:!id,k:k,ya:""};
   $("swapTitle").textContent=id?"Editar ejercicio":"Nuevo ejercicio";
   $("swapBody").innerHTML=`<div class="cxf" oninput="cxToca(event)" onchange="cxToca(event)">
     <label>Nombre<input id="cx_name" maxlength="60" value="${esc(nombre)}" placeholder="Ej. Remo en T" autocomplete="off" oninput="cxBusca()"></label>
-    <div id="cx_fig"></div>
+    <div id="cx_ya"></div><div id="cx_fig"></div>
     <label>Músculo principal<select id="cx_zona" onchange="cxOtros()">${opt("","Sin especificar",c.zona||"")+CXZONAS.map(z=>opt(z,zonaLabel(z),c.zona||"")).join("")}</select></label>
     <label>Cómo se cuenta<select id="cx_type" onchange="cxType()">${opt("reps","Repeticiones",t)+opt("reps_side","Reps por lado",t)
       +opt("hold","Tiempo (segundos)",t)+opt("hold_side","Tiempo por lado",t)}</select></label>
@@ -2046,8 +2056,14 @@ function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"re
 function cxToca(e){if(cx&&e.target.id)cx.toco[e.target.id]=1;}
 const bibDe=sl=>sl&&(window.BIB||[]).find(b=>b.s===sl)||null;
 /* el dibujo que casa con el nombre, si es claro; si no, ninguno: uno equivocado enseña mal */
-function cxBusca(){if(!cx||cx.mano||typeof figuraPara!=="function")return;
+function cxBusca(){cxYa();if(!cx||cx.mano||typeof figuraPara!=="function")return;
   const n=$("cx_name").value.trim(),sl=n.length>3&&figuraPara({nombre:n})||"";if(sl!==cx.fig)cxPon(sl);}
+/* HU-99: si ese nombre es, dicho de otra forma, uno que ya existe, primero ese: con dos
+   iguales el historial queda partido */
+function cxYa(){const el=$("cx_ya"),n=$("cx_name").value.trim();if(!el||!cx||!cx.nuevo)return;
+  const x=n.length>3&&window.BIB&&mismoEj(n)||"";if(x===cx.ya)return;cx.ya=x;
+  el.innerHTML=!x?"":noHaces()[x]?`<div class="optsub">${esc(EX[x].name)} está en «Ejercicios que no haces», en Ajustes.</div>`
+    :`<h2 class="blockt">¿Es este?</h2>`+(yaEnK(cx.k).indexOf(x)>=0?filaYa(x):filaAgrega(cx.k,x));}
 /* pone un dibujo y, en uno nuevo, lo suyo en lo que nadie ha tocado */
 function cxPon(sl){cx.fig=sl;cxPintaFig();if(!cx.nuevo)return;
   const b=bibDe(sl)||{t:"reps",sets:3,reps:10,rest:60,load:true,p:[],s2:[],eq:"",pasos:[]},t=b.t==="cardio"?"hold":b.t,hold=/^hold/.test(t),
@@ -3323,15 +3339,15 @@ function openAlt(id){altId=id;pushHist({ov:"swap"});$("swapTitle").textContent="
   $("swapBody").innerHTML=`<div class="hint">En lugar de ${esc(sinParentesis(id))}, con la máquina ocupada o por variar. Salen al tocar «Cambiar ejercicio».${l.length?" La app ya trae "+esc(l.join(", "))+".":""}</div>
     <input id="altq" class="addsearch" type="search" placeholder="Buscar otro…" aria-label="Buscar otro ejercicio" oninput="pintaAlt()"><div id="altList" class="planbody" style="padding:0"></div>`;
   pintaAlt();if(!window.BIB)bibCarga().then(()=>{if(altId===id&&$("altList"))pintaAlt();});alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");}
-function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=iaLlano($("altq").value).trim(),se=sePropone(k,o),sinApt=sinAparatos(k),
+function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=$("altq").value.trim(),H=q?hallaEj(q):null,se=sePropone(k,o),sinApt=sinAparatos(k),
     ya=altDe(k,id).concat(o,id),eq=x=>(ZONAS[x]||{}).eq,ord=x=>(eq(x)!==eq(id)?2:0)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
-    mas=Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)&&(q?iaLlano(nombresEj(x)+" "+zonaTexto(x)).indexOf(q)>=0
-      :mismaFuncion(x,id)&&(EX[x].custom||sinApt.indexOf(eq(x))<0)&&aptoEquipo(x))).sort((a,b)=>(q?0:ord(b)-ord(a))||nom(a,b)).slice(0,q?20:8),
+    mas=H?H.filter(x=>x.id&&ya.indexOf(x.id)<0&&se(x.id)).map(x=>x.id).slice(0,H.casi?PARECIDOS:20):Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)
+      &&mismaFuncion(x,id)&&(EX[x].custom||sinApt.indexOf(eq(x))<0)&&aptoEquipo(x)).sort((a,b)=>ord(b)-ord(a)||nom(a,b)).slice(0,8),
     fila=on=>x=>filaOpc(k,x,on,`role="checkbox" aria-checked="${on}" onclick="marcaAlt('${x}')"`),tuyos=tuyosLlano(),
-    bib=!window.BIB?[]:q?buscaBib(q).filter(b=>!b.yaEs&&!esTuyo(tuyos,b)).slice(0,10):parecidosBib(k,id);
-  $("altList").innerHTML=mias.filter(esEj).map(fila(true)).join("")+mas.map(fila(false)).join("")
+    bib=!window.BIB?[]:H?H.filter(x=>x.b&&!esTuyo(tuyos,x.b)).map(x=>x.b).slice(0,H.casi?PARECIDOS-Math.min(mas.length,3):10):parecidosBib(k,id);
+  $("altList").innerHTML=mias.filter(esEj).map(fila(true)).join("")+(H&&H.casi&&mas.length+bib.length?`<h2 class="blockt">¿Es este?</h2>`:"")+mas.map(fila(false)).join("")
     +(bib.length?`<h2 class="blockt">De la biblioteca</h2>`+bib.map(b=>filaBib(b,`role="checkbox" aria-checked="false" onclick="marcaAltBib('${b.s}')"`)).join(""):"")
-    +(mas.length||bib.length?"":`<div class="optsub" style="padding:8px 4px">${q?"Nada con «"+esc($("altq").value.trim())+"». Si no está en la lista, créalo desde «Agregar ejercicio».":"No hay otro que haga lo mismo. Busca el que quieras."}</div>`);}
+    +(mas.length||bib.length?"":`<div class="optsub" style="padding:8px 4px">${q?"Nada con «"+esc(q)+"». Si no está en la lista, créalo desde «Agregar ejercicio».":"No hay otro que haga lo mismo. Busca el que quieras."}</div>`);}
 function marcaAlt(x){const k=curRoutine,l=misAlt(k,puestoDe(k,altId)),r=ponAlt(k,altId,l.indexOf(x)>=0?l.filter(y=>y!==x):l.concat(x));
   if(!r.ok){noSePudo(r);return;}pintaAlt();focoAlt(x);}
 function focoAlt(x){const f=document.querySelector(`#altList [data-ex="${x}"]`);if(f)f.focus({preventScroll:true});}

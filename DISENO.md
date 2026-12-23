@@ -335,7 +335,7 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
 
-**La hoja «Agregar ejercicio»** abre con lo que puedes hacer con tu material (HU-37), y «Ver todos» enseña el resto esa vez, sin guardar nada. Buscar uno que pide otro aparato dice dónde está, en vez de «Nada con …», que invitaba a crearlo otra vez. Uno que ya está en la rutina sale el primero, con «Ya está en esta rutina», y tocarlo cierra la hoja y baja hasta su fila (`veFila`, HU-95); si lo escrito es ya casi su nombre, no se ofrece crear uno propio, que sería repetirlo. El aparato elegido también manda sobre él: si lo deja fuera, no sale y cuenta en «Hay uno más con otro aparato». Sin material puesto, los dos botones no salen.
+**La hoja «Agregar ejercicio»** abre con lo que puedes hacer con tu material (HU-37), y «Ver todos» enseña el resto esa vez, sin guardar nada. Buscar uno que pide otro aparato dice dónde está, en vez de «Nada con …», que invitaba a crearlo otra vez. Uno que ya está en la rutina sale en su sitio de la búsqueda, con «Ya está en esta rutina», y tocarlo cierra la hoja y baja hasta su fila (`veFila`, HU-95); si lo escrito es ya casi su nombre, no se ofrece crear uno propio, que sería repetirlo. El aparato elegido también manda sobre él: si lo deja fuera, no sale y cuenta en «Hay uno más con otro aparato», igual que los de la biblioteca (HU-99). Sin material puesto, los dos botones no salen.
 
 Debajo, un botón por aparato y «Sin material» (HU-38): uno a la vez, se suma a la búsqueda, y tocar el mismo otra vez lo quita. Con «Solo mi material» solo salen los que tienes. Si lo que buscas queda fuera por el aparato elegido, la hoja dice cuál quitar. Tocar la fila agrega, como siempre; **«Ver» enseña antes la ficha** (la de Progreso, encima de la lista): figura y mapa, consejo, pasos, vídeo y en qué rutinas está; luego «Agregar a esta rutina» y «No volver a proponer», y, si ya lo has hecho, lo que llevas. Cerrarla deja la lista como estaba: búsqueda, aparato, posición y foco en su «Ver».
 
@@ -346,9 +346,20 @@ Abajo, barra fija con dos acciones: continuar y finalizar.
 Dos toques: abrir la hoja y tocar el ejercicio. Entra completo (series, músculos, pasos y dibujo) y en su
 sitio, que se explica bajo su fila.
 
-- **Tres listas, en este orden:** tus ejercicios, los de la app y los de la biblioteca. La biblioteca no se vuelca: sin
+- **Sin buscar, tres listas, en este orden:** tus ejercicios, los de la app y los de la biblioteca. La biblioteca no se vuelca: sin
   buscar ni filtrar solo dice cuántos hay más; buscando enseña 30 y un «Ver los N». Lo que la app ya trae y lo que ya
   creaste no se repite en ella. Con «Solo mi material», tampoco sale lo que pide otro aparato u otro material (`mat`).
+- **Buscando, una sola lista** (HU-99): los de la app, los tuyos y los de la biblioteca, con lo que más casa delante. Con
+  tres listas, lo buscado podía quedar detrás de quince de la app que solo compartían una palabra.
+- **Se busca palabra por palabra** (`buscaTodo`), sin tildes, sin las que no dicen nada (con, de, a, una…), con los otros
+  nombres de cada uno y corrigiendo una letra solo en palabras que no existen: «prensa» no es «press». La primera palabra
+  pesa el doble; el aparato, menos de la mitad. Los sinónimos son pocos y salen de lo que la gente escribe: hay sesenta
+  búsquedas de verdad en la prueba, y ahí se añade la que falle. Lo mismo en «Alternativas».
+- **Si ninguno lo tiene todo, «¿Es este?»** con los seis más parecidos, en vez de un vacío. «Nada con…» queda para cuando de
+  verdad no hay nada: coincidir solo en el aparato no es parecerse.
+- **Crear uno que ya existe parte el historial en dos.** Si el nombre es claramente el de uno que ya tienes, dicho de otra
+  forma (`mismoEj`), el formulario lo pone delante, bajo «¿Es este?», y tocarlo agrega ese. Un nombre que puede ser
+  cualquiera («remo») no pregunta. No impide crear el propio.
 - **Buscando manda lo encontrado:** los aparatos van en una fila que se desliza y «Crear ejercicio propio» baja al final.
 - **Cada fila enseña su dibujo**, que se pide al acercarse. Mientras llega se ve el icono del aparato, no el mapa: cien
   mapas pesan más que la lista entera.
@@ -4165,5 +4176,6 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 
 - **Nombres y pasos se escribieron mirando cada figura**, no traduciendo. Si se añade uno, igual.
 - **`yaEs`** marca los que la app ya trae; su texto sale de `EX`, que manda. `mat` es lo que hace
   falta y no está en `EQ` (pesa rusa, lazo, rueda): «sin equipo» excluye los que lo llevan.
-- **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras. **`figuraPara({nombre,p,eq,pat})`**
+- **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras; `buscaTodo(texto)` hace lo mismo con los de la app
+  y los tuyos dentro y, si ninguno las tiene todas, da los más parecidos (`.casi`). **`figuraPara({nombre,p,eq,pat})`**
   da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba.
