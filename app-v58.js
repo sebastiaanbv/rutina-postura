@@ -1402,7 +1402,11 @@ function faltaSemana(k,ids,t){const b=cuentaBase(k,ids.concat(mediasHoy(k,t)),t)
 /* lo que falta para que cuente por el camino mas corto, [cuantos, uno, varios]: ejercicios o, si son menos, series
    (HU-121). abierta: la sesion sin guardar, como la deja cuentaBase */
 function faltaCorta(k,ids,t,abierta){const e=faltaSemana(k,ids,t),s=trabajo((histIndex()[t||today()]||[]).filter(x=>x.key===k&&aMedias(x)).concat(abierta||[]));
-  return s<e?[Math.max(0,s),"serie","series"]:[e,"ejercicio","ejercicios"];}
+  if(s<e)return [Math.max(0,s),"serie","series"];
+  /* y de ejercicios, los justos: los que ya juntan esas series aunque sean los que menos llevan */
+  const ya=ids.concat(mediasHoy(k,t)),l=e>1?effList(k,t).filter(id=>ya.indexOf(id)<0).map(id=>cuentaBase(k,[id],t,{})).filter(c=>c.exBaseDone).map(c=>c.serBaseDone).sort((a,b)=>a-b):[];
+  let n=0,j=s;while(j>0&&n<l.length)j-=l[n++];
+  return [j>0||!n?e:Math.min(e,n),"ejercicio","ejercicios"];}
 /* HU-106: lo guardado de k ese dia quedo a medias. En fuerza, lo que dice la semana (histRows); la
    postura no es suya, y ahi basta con que lo de los dos ratos junto no llegue */
 function quedoAMedias(k,t){const l=histRows().filter(r=>r.date===(t||today())&&r.key===k);
