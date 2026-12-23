@@ -720,7 +720,7 @@ funciones que cambian algo muestran cada cambio con "Aplicar" y "Ahora no".
   modelo lo marca.
 - **Escribe datos:** no.
 
-### 9.5 El entrenador (HU-89 a HU-96, HU-106)
+### 9.5 El entrenador (HU-89 a HU-96, HU-106, HU-111)
 
 Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan el botón, la hoja y la descarga.
 
@@ -762,6 +762,19 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
   semana (`planPara`): lo que da el plan completo, cuánto de él se hace y si toca sumar; y el criterio dice que por
   su cuenta solo suma donde dice «sí». Lo que pide la persona se hace, pero si un músculo sube sin que haga lo que
   su plan ya pone, la tarjeta lo avisa (`crHacer`), lo diga o no el modelo.
+- **Lo que recorta** (HU-111). `entCuentas` ensaya la tarjeta entera (`crEnsaya`) y mide con `plannedSets` qué músculos
+  bajan y no llegan a su meta (`crBaja`), si sube lo que la persona pidió subir (`entMas`) y
+  si entra algo que la app no propone en gimnasio. Va al pie de la tarjeta y en lo que recibe el modelo en el siguiente
+  mensaje. Si una semana o una rutina deja algún músculo con un cuarto menos o más, o no sube lo pedido, la propuesta vuelve **una vez por
+  mensaje** con la lista completa, para que lo arregle o lo diga. Es otra llamada, y larga, porque repite la propuesta: por eso no
+  vuelve por menos. No cuenta entre los tres fallos.
+- **Lo que dice del sitio y de las series** (HU-111). `entCuadra` quita del mensaje los trozos que hablan del sitio de un
+  ejercicio que coloca la app, y las frases que dicen que se mantiene un músculo que baja. Se quitan siempre, sin mirar si
+  aciertan, porque comparar nombres sueltos («las sentadillas en silla») con la lista falla. El modelo sabe en el siguiente mensaje qué no se leyó.
+- **El veto de gimnasio** (HU-111). `entVeto` lo aplica solo a lo que propone el modelo, y lo levanta si la persona nombró
+  ese ejercicio en sus tres últimos mensajes (`entNombra`: el gesto y casi todo lo demás de su nombre o de un alias de la
+  biblioteca, sin nombrar otro aparato; «no me pongas…» no cuenta). Al aplicar no se vuelve a mirar. Para solo hoy
+  (`adaptar_hoy`) sigue sin poderse, como en la hoja «Cambiar».
 - **Dejar para después** (HU-107: `dejar_despues`). Lo mismo que el botón del guiado, por la misma función
   (`dejaDespues`). Solo con el entreno de hoy abierto, y no con el último que queda.
 - **Dolor.** Las señales de alarma (`ENT_URGE`) las contesta la app sin llamar a nadie. Con dolor, `entVeto`

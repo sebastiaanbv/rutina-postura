@@ -619,6 +619,19 @@ Si cambia uno, se repasa el otro.
     quedó en…». Contar seis ejercicios de «hoy hice tirón» no lo deja a medias: manda lo que dijo la persona,
     no cuánto detalló. Se ve en dos opciones, «Cuenta como entreno completo» y «Solo una parte», y se cambia
     con un toque; salen solo si elegir cambia algo. Corregir, borrar o mover lo dicen solo si la cifra cambia.
+  - **Lo que recorta, también** (HU-111). Encima de «Aplicar», los músculos que pierden una serie o más por semana
+    y quedan bajo su meta: «Bajan sus series de la semana y no llegan a su meta: gemelo de 8 a 2 (meta 6)…». Hasta
+    cuatro, todos; si son más, los tres que más pierden, «y 5 más», y el resto en un pliegue. Vale para todo lo que toca
+    las series de siempre: semana o rutina nueva, rehacer, quitar, cambiar, bajar, repartir los días, borrar una rutina o dejar de hacer
+    un ejercicio. Lo de hoy no: no cambia la semana. Si pidió más de un músculo y no sube, «Pediste más y no sube:
+    espalda de 20,5 a 18». Un cambio a tres días recortaba ocho músculos y la tarjeta solo decía que las rutinas viejas se
+    guardaban.
+  - **El mensaje no contradice la tarjeta** (HU-111). Se escribe antes de que la app calcule el sitio y las series, así que
+    lo que diga de eso («va antes de los fondos», «pecho y brazos se mantienen» si bajan) se quita, acierte o no: ya lo
+    dice la tarjeta. Si el sitio lo pidió la persona, se queda.
+  - **Lo que la app no pone sola en gimnasio, si lo pide por su nombre, va** (HU-111), con una línea: «Peso muerto rumano:
+    en gimnasio la app no lo propone, porque hay máquinas y poleas para ese músculo. Va porque lo pediste.» El veto
+    (`VETO_GYM`) es de lo que la app propone; a mano ya se podía agregar. El modelo no se lo salta por su cuenta.
   - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
     la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
     semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso
@@ -1962,6 +1975,8 @@ archivos que guarda no cambian.
     abre una hoja con lo que pasa en cada rutina que lo lleva, y el aviso trae «Deshacer».
   - **Dictar un excluido lo registra**, porque lo hecho, hecho está, sin devolverlo a la rutina ni
     agregarlo a otra; la confirmación lo dice.
+  - `VETO_GYM` es lo que la app no propone sola en Gimnasio, no lo que prohíbe: a mano y al entrenador, por su nombre,
+    se puede (HU-111).
   - La oferta de los ejercicios que las rutinas de Gimnasio ya no llevan (`VETO_GYM`) nunca se aplica
     sola: aceptarla o rechazarla crea la lista, y con la lista creada no vuelve a salir.
   - **Lo que encontró la revisión.** El sustituto ya empezado desaparecía al dar por hecho el excluido;

@@ -6,7 +6,9 @@
   const conIA=base=>{const d=base();d.__crudo=Object.assign({},d.__crudo||{},{ia_clave:CLAVE});d.ia_ajustes={consentimiento:{v:3,fecha:"2026-12-01"}};return d;};
   const pide=(i,o)=>Object.assign({content:[{type:"tool_use",id:"tu_"+(++serie),name:"proponer",input:i}],stop_reason:"tool_use",usage:USO},o||{}),
     propon=(...c)=>pide({mensaje:"Te lo dejo listo.",cambios:c}),dice=t=>({content:[{type:"text",text:t}],stop_reason:"end_turn",usage:USO});
-  function falsa(app){const f={cola:[],ll:[],Anthropic:{APIError:class extends Error{}}},crea=async b=>{f.ll.push(JSON.parse(JSON.stringify(b)));const r=f.cola.shift();if(!r)throw new Error("el modelo de mentira no tenia mas respuestas");return r;};
+  /* HU-111: si un cambio recorta mucho, la app se lo devuelve una vez; este modelo lo manda igual. Con f.piensa, contesta lo de la cola */
+  const insiste=(f,b)=>!f.piensa&&[].concat(b.messages[b.messages.length-1].content).some(x=>x.type==="tool_result"&&/^No se enseñó todavía\. /.test(x.content))&&f.r;
+  function falsa(app){const f={cola:[],ll:[],Anthropic:{APIError:class extends Error{}}},crea=async b=>{f.ll.push(JSON.parse(JSON.stringify(b)));const r=f.r=insiste(f,b)||f.cola.shift();if(!r)throw new Error("el modelo de mentira no tenia mas respuestas");return r;};
     f.cliente={messages:{create:crea},beta:{messages:{create:crea}},models:{list:async()=>({data:[]})}};app.w.__iaFalsa=f;return f;}
   const suelta=app=>app.ev("sordoT=-Infinity;hojaT=-Infinity;typeof entToque==='undefined'||(entToque=-Infinity)");
   async function abre(app){suelta(app);app.$(".nav .entrb").click();await app.hasta(()=>app.$("#entTxt"),5000,"la hoja del entrenador");suelta(app);}
@@ -63,8 +65,9 @@
       expect(await prueba(app,uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron"}))).toContain("ya está en Tirón");expect(await prueba(app,uno("Dominadas"))).toContain("no hace falta crearlo");});
 
     test("uno que no existe de verdad: entra con todo, sin dibujo y sin kilos; la app decide con qué peso empieza",async app=>{
-      await listo(app,F.dueno,d=>{delete d.rp_prefs;});await di(app,"créame un remo de foca",propon(uno(RARO.nombre,Object.assign({},RARO,{rutina:"gym_pierna",series:3,reps:9,descanso_s:100}))),dice("x"));
-      expect(tarjeta(app)).toBe("");   /* espalda con mancuernas en el gimnasio: la app no la pone */
+      await listo(app,F.dueno,d=>{delete d.rp_prefs;});const gym=()=>uno(RARO.nombre,Object.assign({},RARO,{rutina:"gym_pierna",series:3,reps:9,descanso_s:100}));
+      await di(app,"créame algo para la espalda",propon(gym()),dice("x"));expect(tarjeta(app)).toBe("");   /* espalda con mancuernas en el gimnasio: la app no la pone sola */
+      await di(app,"créame un remo de foca",propon(gym()));expect(tarjeta(app)).toMatch(/Remo de foca en caja: en gimnasio la app no lo propone/);toca(app,"Ahora no");   /* HU-111: por su nombre, si */
       await di(app,"créame un remo de foca",propon(uno(RARO.nombre,Object.assign({},RARO,{rutina:"salud_fuerza_a",series:3,reps:9,descanso_s:100}))));
       expect(tarjeta(app)).toContain("3 × 9, descansa 1:40 min");expect(tarjeta(app)).toContain("Sin dibujo todavía");expect(tarjeta(app)).not.toMatch(/kg/);
       await aplica(app);const id=propios(app)[0],c=app.leer("rp_custom")[id];expect([c.name,c.type,c.sets,c.reps,c.rest,c.load,c.fig,c.startKg,c.de]).toEqual([RARO.nombre,"reps",3,9,100,true,undefined,undefined,"salud_fuerza_a"]);
@@ -320,11 +323,84 @@
       expect(await prueba(app,{tipo:"crear_rutina",nombre:"Fuerte",grupo:"Casa",minutos:null,aparatos:null,lista:todos("marcha_sitio","sentadilla_silla","pistol-squat"),nuevos:[],dias:null,hoy:false,primero:null,a_proposito:false})).toMatch(/es de los avanzados/);});
   });
 
+  escenario("Crear · lo que se lee antes de aplicar es lo que queda (HU-111)",F.dueno,()=>{
+    /* tres dias de cuerpo entero de una hora, que recortan casi todo */
+    const D3=[["lunes","Cuerpo A"],["martes","descanso"],["miércoles","Cuerpo B"],["jueves","descanso"],["viernes","Cuerpo C"],["sábado","descanso"],["domingo","descanso"]],
+      TRES=()=>[["Cuerpo A",["press_banca_db","jalon_pecho","elevaciones_laterales","curl_predicador"]],["Cuerpo B",["prensa_inclinada","press_hombro_db","remo_maquina","curl_femoral_sentado","extension_triceps_polea"]],["Cuerpo C",["hip_thrust_db","fondos_paralelas","remo_polea","extension_cuadriceps","elevacion_pantorrilla"]]].map(x=>({nombre:x[0],minutos:null,primero:null,lista:todos(ej("caminadora",{segundos:180}),"hack_squat",...x[1])})),
+      semana=()=>({tipo:"crear_semana",rutinas:TRES(),grupo:"Gimnasio",aparatos:null,nuevos:[],reparto:D3.map(x=>({dia:x[0],toca:x[1]})),a_proposito:true}),
+      con=(m,...c)=>pide({mensaje:m,cambios:c}),dicho=app=>{const l=app.$$("#entLog .entel");return l.length?llano(l.pop().textContent):"";},pie=app=>{const l=app.$$("#entLog .entcard").pop().querySelectorAll(".entcu .fh");return [...l].map(x=>llano(x.textContent));},
+      num=t=>+String(t).replace(",","."),series=app=>Object.fromEntries(app.w.CXZONAS?app.w.CXZONAS.map(z=>[z,app.w.plannedSets(z)]):app.ev("Object.keys(MUSCGOAL)").map(z=>[z,app.w.plannedSets(z)])),nombre=(app,m)=>app.w.zonaLabel(m),
+      quita=(k,id)=>({tipo:"quitar_ejercicio",rutina:k,ejercicio_id:id}),pone=(k,id,d)=>({tipo:"poner_ejercicio",rutina:k,ejercicio_id:id,detras_de:d||null,series:null});
+    /* los que pierden una serie o mas y quedan por debajo de su meta */
+    const bajan=(app,a,b)=>{const G=app.w.muscGoal();return Object.keys(G).filter(m=>b[m]<=a[m]-1&&b[m]<G[m]);};
+
+    test("una semana nueva que recorta: vuelve una vez con cada músculo, la tarjeta lo dice corto y con todos en el pliegue, y es lo que queda",async app=>{
+      const f=await listo(app),a=series(app),M="Te propongo tres días de cuerpo entero. Pecho y brazos se mantienen.";f.piensa=true;
+      await di(app,"cámbiame a tres días de cuerpo entero",con(M,semana()),con(M,semana()));expect(f.ll.length).toBe(2);
+      const v=vuelve(f);expect(v).toMatch(/^No se enseñó todavía\. Bajan sus series de la semana y no llegan a su meta: .*no digas que se mantiene/);
+      /* la frase del modelo que lo niega no sale; lo demas, si */
+      expect(dicho(app)).toBe("Te propongo tres días de cuerpo entero.");
+      const p=pie(app).find(x=>/^Bajan sus series/.test(x)),t=app.$$("#entLog .entcard").pop(),d=t.querySelector(".entcu details");expect(p).toMatch(/^Bajan sus series de la semana y no llegan a su meta: .* de [\d,]+ a [\d,]+ \(meta \d+\).* y \d+ más\.$/);expect(p.length<170).toBe(true);
+      const F0=[...d.querySelectorAll("li")].map(x=>llano(x.textContent));await aplica(app);const b=series(app),q=bajan(app,a,b);expect(q.length>4).toBe(true);expect(F0.length).toBe(q.length);
+      q.forEach(m=>{const n=[nombre(app,m),app.w.fmtC(a[m]),app.w.fmtC(b[m])];expect([n,F0.some(x=>x.indexOf(n[0])===0&&x.indexOf(n[1])>0&&x.lastIndexOf(n[2])>=n[0].length)]).toEqual([n,true]);expect(v).toContain(n[0].toLowerCase()+" de "+n[1]+" a "+n[2]);});
+      /* y en el siguiente mensaje el modelo lo sigue sabiendo */
+      await di(app,"¿y el pecho?",dice("Baja un poco."));expect(JSON.stringify(f.ll[2].messages.slice(-1)[0])).toContain("Bajan sus series de la semana");});
+
+    test("la misma línea en todo lo que quita series: quitar, bajar, cambiar, rehacer, borrar, dejar de hacer y repartir los días; y si se quita de la tarjeta, se va",async app=>{
+      await listo(app,F.dueno,d=>{d.rp_pain={};});const L=lista(app,"gym_tiron"),R=/(Baja sus series de la semana y no llega|Bajan sus series de la semana y no llegan) a su meta: /;
+      async function mira(c){const a=series(app),antes=rp();expect([c.tipo,await prueba(app,c)]).toEqual([c.tipo,""]);const p=pie(app).filter(x=>R.test(x));expect([c.tipo,p.length]).toEqual([c.tipo,1]);
+        await aplica(app);expect([c.tipo,ultima(app).e]).toEqual([c.tipo,"hecho"]);const q=bajan(app,a,series(app));expect([c.tipo,q.length>0]).toEqual([c.tipo,true]);
+        q.slice(0,1).forEach(m=>expect([c.tipo,q.length>4||p[0].indexOf(nombre(app,m).toLowerCase()+" de ")>0]).toEqual([c.tipo,true]));toca(app,"Deshacer");expect([c.tipo,cambio(antes)]).toEqual([c.tipo,[]]);}
+      for(const c of [quita("gym_tiron","pec_deck_inverso"),{tipo:"dosis",rutina:"gym_empuje",ejercicio_id:"press_banca_db",series:2,descanso_s:null},{tipo:"no_hacer",ejercicio_id:"pec_deck_inverso",motivo:"gusto"},
+          {tipo:"plan_semana",dias:[{dia:app.ev("DOWLONG")[app.leer("rp_plan").indexOf("gym_tiron")],toca:"descanso"}]},rehace("gym_tiron",todos(...L.filter(x=>x!=="pec_deck_inverso")))])await mira(c);
+      /* una que creo, y con ella llegaba */
+      expect(await prueba(app,rutina("Completa",CUERPO(),{dias:["domingo"],a_proposito:true}))).toBe("");expect(pie(app)).toEqual([]);await aplica(app);await mira({tipo:"cambiar_rutina",rutina:nueva(app)[0],accion:"borrar",nombre:null});toca(app,"Deshacer");
+      app.w.__iaFalsa.cola.length=0;await di(app,"dos cosas",propon(quita("gym_tiron","pec_deck_inverso"),{tipo:"ajuste",cual:"tema",valor:"claro"}));expect(tarjeta(app)).toMatch(R);suelta(app);app.$$("#entLog .entcard").pop().querySelector(".entcam .del").click();expect(tarjeta(app)).not.toMatch(R);});
+
+    test("lo que pidió subir y no sube se dice, con sus palabras; si sube, o si no lo pidió, no",async app=>{
+      const f=await listo(app,F.dueno,d=>{d.rp_pain={};});f.piensa=true;const P=t=>pie(app).filter(x=>/^Pediste más/.test(x)),pesa=(k,id,s)=>({tipo:"dosis",rutina:k,ejercicio_id:id,series:s,descanso_s:null});
+      await di(app,"quiero que me crezca más la espalda, cámbiame a tres días",propon(semana()),propon(semana()));expect(vuelve(f)).toMatch(/Pediste más y no sube: espalda de [\d,]+ a [\d,]+ \(meta 16\)/);expect(P()[0]).toMatch(/^Pediste más y no sube: espalda de [\d,]+ a [\d,]+/);
+      /* dicho una vez: no sale otra vez entre los que bajan */
+      expect(pie(app).filter(x=>/espalda/.test(x)).length).toBe(1);
+      toca(app,"Ahora no");await di(app,"mejor súbele a la espalda en tirón",propon(pesa("gym_tiron","jalon_pecho",app.w.dose("gym_tiron","jalon_pecho",true).sets+1)));expect(P()).toEqual([]);
+      /* lo que ya se aplico, o lo que pregunto antes, no se le recuerda en un cambio suelto; en una semana si cuenta */
+      await aplica(app);await di(app,"y quita el curl predicador",propon(quita("gym_tiron","curl_predicador")));expect(P()).toEqual([]);toca(app,"Ahora no");
+      await di(app,"¿cómo hago para que me crezca más el pecho?",dice("Con más series."));await di(app,"quita el curl predicador",propon(quita("gym_tiron","curl_predicador")));expect(P()).toEqual([]);toca(app,"Ahora no");
+      await di(app,"bueno, ármame los tres días",propon(semana()),propon(semana()));expect(P()[0]).toMatch(/^Pediste más y no sube: pecho de /);
+      const mas=t=>app.ev("entMas")({vista:[{q:"yo",t:t}]});
+      for(const [t,m] of [["cuatro días con prioridad en el hombro lateral",["delt_lateral"]],["quiero brazos más grandes",["biceps triceps"]],["dale más a la pierna",["cuadriceps isquios gluteo"]],["que crezcan los glúteos",["gluteo"]],["enfócate en el pecho",["pecho"]],
+        ["cámbiame a tres días de cuerpo entero",[]],["me duele más la espalda",[]],["no quiero más pierna",[]],["pasa la pierna al domingo",[]],["más corto el día de pecho",[]],["media hora de empuje, no más",[]],["hoy hice pecho y más tarde espalda",[]]])expect([t,mas(t)]).toEqual([t,m]);});
+
+    test("lo que la app no pone sola en gimnasio, si lo pide por su nombre entra, con su aviso; por iniciativa del modelo, no",async app=>{
+      const f=await listo(app,F.dueno,d=>{d.rp_pain={};}),A=/Peso muerto rumano: en gimnasio la app no lo propone, porque hay máquinas y poleas para ese músculo\. Va porque lo pediste\./,c=pone("gym_pierna","peso_muerto_rumano_db");
+      expect(await prueba(app,c,"dame algo para el femoral")).toMatch(/la app no pone Peso muerto rumano en rutinas de gimnasio.*salvo que ella lo pida por su nombre/);expect(await prueba(app,c,"no me pongas peso muerto rumano con mancuernas")).toContain("la app no pone");
+      expect(await prueba(app,c,"agrégame peso muerto rumano con mancuernas, que es lo que más me gusta")).toBe("");expect(pie(app).join(" ")).toMatch(A);const antes=rp();
+      await aplica(app);expect(ultima(app).e).toBe("hecho");expect(lista(app,"gym_pierna").indexOf("peso_muerto_rumano_db")>0).toBe(true);
+      /* ya puesto, subirle series no se le niega ni se le repite */
+      expect(await prueba(app,{tipo:"dosis",rutina:"gym_pierna",ejercicio_id:"peso_muerto_rumano_db",series:4,descanso_s:null},"súbele una serie")).toBe("");expect(pie(app).join(" ")).not.toMatch(A);app.$("#entMas").click();toca(app,"Deshacer");app.ev("entPanel(false)");expect(cambio(antes)).toEqual([]);
+      /* con el nombre con que se conoce, en lugar de otro, y en casa sin aviso */
+      expect(await prueba(app,{tipo:"cambiar_ejercicio",rutina:"gym_tiron",ejercicio_id:"remo_maquina",por_id:"remo_db",series:null},"cambia el remo en máquina por el remo a una mano")).toBe("");expect(pie(app).join(" ")).toMatch(/Remo con mancuerna: en gimnasio la app no lo propone/);
+      const nom=(t,id)=>app.ev("entNombra")({vista:[{q:"yo",t:t}]},id);await app.w.bibCarga();
+      for(const [t,id,si] of [["quiero remo con mancuerna","remo_db",true],["ponme el serrucho","remo_db",true],["métele rumano con mancuernas","peso_muerto_rumano_db",true],["agrega encogimientos con mancuernas","encogimientos_db",true],["un remo","remo_db",false],["ponme remo en máquina","remo_db",false],["algo con mancuernas para la espalda","remo_db",false],["peso muerto rumano con barra","peso_muerto_rumano_db",false],["¿cuánto peso le pongo?","peso_muerto_rumano_db",false]])expect([t,nom(t,id)]).toEqual([t,si]);});
+
+    test("el sitio lo dice la tarjeta: del mensaje se quita lo que diga de él, y se le cuenta al modelo; si lo pidió la persona, se queda",async app=>{
+      const f=await listo(app),x=uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"});
+      await di(app,"métele face pull",con("Te propongo el face pull en Tirón, después del jalón: es para el hombro de atrás y todavía pide fuerza, por eso va antes de los remos.",x));
+      expect(dicho(app)).toBe("Te propongo el face pull en Tirón: es para el hombro de atrás y todavía pide fuerza.");expect(tarjeta(app)).toContain("después de Contractora inversa");
+      await di(app,"¿y dónde va?",dice("Tras la contractora."));expect(JSON.stringify(f.ll[1].messages.slice(-1)[0])).toContain("por eso va antes de los remos");
+      const C=(t,c)=>app.ev("entCuadra")(t,{c:[c||x],v:[{ori:[false,true]}],bm:[]},{});
+      for(const [t,q] of [["Lo puse antes del curl, el jalón y los remos. Hazlo sin prisa.","Hazlo sin prisa."],["Va después del jalón, para llegar con fuerza.",""],["Lo sumo en Tirón, antes de las sentadillas en silla.","Lo sumo en Tirón."],["Entra en Tirón, después de lo de brazos.","Entra en Tirón."],["Queda al final, con 3 series.","Queda al final, con 3 series."],["Queda al principio. Son 3 series.","Son 3 series."],["Descansa 1,5 min entre series y para dos repeticiones antes de fallar.","Descansa 1,5 min entre series y para dos repeticiones antes de fallar."],["Son 13,5 series, dos más que antes.","Son 13,5 series, dos más que antes."]])expect([t,C(t)]).toEqual([t,q]);
+      expect(C("Lo puse antes del jalón.",pone("gym_tiron","face_pull","remo_maquina"))).toBe("Lo puse antes del jalón.");});
+  });
+
   escenario("Crear · lo que ve la persona (HU-90)",F.dueno,()=>{
     test("a 320 px y con la letra al 130 % las tarjetas caben a lo ancho, los pliegues se tocan bien y lo de la rutina cabe entero",async app=>{
       await listo(app);app.frame.style.width="320px";app.doc.documentElement.style.fontSize="130%";await app.espera(50);
-      try{for(const c of [uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"}),rutina("Cuerpo completo del sábado",CUERPO(),{dias:["sábado"],a_proposito:true}),rehace("gym_empuje",todos("caminadora","press_banca_db","press_hombro_db","elevaciones_laterales"),{minutos:null})]){
+      try{for(const c of [uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"}),rutina("Cuerpo completo del sábado",CUERPO(),{dias:["sábado"],a_proposito:true}),
+          /* HU-111: si bajan muchos músculos, van en su pliegue */
+          {tipo:"plan_semana",dias:app.leer("rp_plan").map((k,i)=>[k,i]).filter(x=>/^gym_(tiron|pierna)$/.test(x[0])).map(x=>({dia:app.ev("DOWLONG")[x[1]],toca:"descanso"}))},rehace("gym_empuje",todos("caminadora","press_banca_db","press_hombro_db","elevaciones_laterales"),{minutos:null})]){
         await di(app,"x",propon(c));app.$$("#entLog .entcard details").forEach(d=>{d.open=true;});await app.espera(30);const L=app.$("#entLog"),t=app.$$("#entLog .entcard").pop();
+        if(c.tipo==="plan_semana"){const u=t.querySelector(".entcu details ul");expect([u.children.length>4,u.getBoundingClientRect().left-t.querySelector(".entcu").getBoundingClientRect().left<1]).toEqual([true,true]);}
         expect([c.tipo,L.scrollWidth<=L.clientWidth]).toEqual([c.tipo,true]);[...t.querySelectorAll("li,summary,.fh,b")].forEach(x=>{const r=x.getBoundingClientRect(),z=t.getBoundingClientRect();expect([x.textContent,r.right<=z.right+.5&&r.left>=z.left-.5]).toEqual([x.textContent,true]);});
         [...t.querySelectorAll("summary")].forEach(x=>expect([x.textContent,x.getBoundingClientRect().height>=43.5]).toEqual([x.textContent,true]));}
         /* la ultima, ya aplicada, con sus dos botones */

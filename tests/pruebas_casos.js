@@ -85,7 +85,9 @@
     pone=(k,id,d,s)=>({tipo:"poner_ejercicio",rutina:k,ejercicio_id:id,detras_de:d||null,series:s||null}),dosis=(k,id,s)=>({tipo:"dosis",rutina:k,ejercicio_id:id,series:s,descanso_s:null}),cambia=(k,a,b,s)=>({tipo:"cambiar_ejercicio",rutina:k,ejercicio_id:a,por_id:b,series:s||null}),
     veces=(n,kg,r)=>Array(n).fill({peso_kg:kg,reps:r,podia_mas:null});
   /* ---- la conversacion ---- */
-  function falsa(app){const f={cola:[],ll:[],Anthropic:{APIError:class extends Error{}}},crea=async b=>{f.ll.push(JSON.parse(JSON.stringify(b)));const r=f.cola.shift();if(!r)throw new Error("el modelo de mentira no tenia mas respuestas");return r;};
+  /* HU-111: si un cambio recorta mucho, la app se lo devuelve una vez; este modelo lo manda igual. Con f.piensa, contesta lo de la cola */
+  const insiste=(f,b)=>!f.piensa&&[].concat(b.messages[b.messages.length-1].content).some(x=>x.type==="tool_result"&&/^No se enseñó todavía\. /.test(x.content))&&f.r;
+  function falsa(app){const f={cola:[],ll:[],Anthropic:{APIError:class extends Error{}}},crea=async b=>{f.ll.push(JSON.parse(JSON.stringify(b)));const r=f.r=insiste(f,b)||f.cola.shift();if(!r)throw new Error("el modelo de mentira no tenia mas respuestas");return r;};
     f.cliente={messages:{create:crea},beta:{messages:{create:crea}},models:{list:async()=>({data:[]})}};app.w.__iaFalsa=f;return f;}
   const suelta=app=>app.ev("sordoT=-Infinity;hojaT=-Infinity;typeof entToque==='undefined'||(entToque=-Infinity)"),llano=t=>t.replace(/\s+/g," ").trim();
   async function listo(app,n,cambia){const d=CASOS[n].datos();if(cambia)cambia(d);d.__crudo={ia_clave:CLAVE};d.ia_ajustes={consentimiento:{v:3,fecha:"2026-12-01"}};await app.arrancar(d);const f=falsa(app);
