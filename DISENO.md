@@ -1367,6 +1367,12 @@ versión 3 y se pide otra vez, porque el entrenador envía más que las funcione
   (`entCuidaHTML`, `entLibera`). Leer «ya no me duele» falló de todas las formas: hablaba de la otra rodilla, de la zona de
   al lado o de solo un rato, y levantaba lo que no era. Ahora esa frase enseña dónde se quita. Una hernia, una cirugía o un
   mareo se quitan con «Ya me vio un médico». Y como una falsa alarma cuesta un toque, ante la duda se cuida.
+- **Lo de hace años no es lo de ayer (v59).** «Me operaron la rodilla izquierda en 2019, tenlo en cuenta» cuidaba todo el
+  cuerpo y rechazaba hasta un curl. `entHaceAnos` la trata como una molestia: cuida esa zona, y se quita con la ✕. Es una
+  lista cerrada, como `ENT_NOTIENE`: la frase entera dice qué fue, en qué brazo o pierna y cuándo (dos años atrás o más, o
+  «de niño»), y el resto del mensaje es un saludo o un pedido. La primera versión buscaba una fecha vieja y descartaba con
+  una lista de señales («todavía», «ahora»): de 59 frases que eran de médico se colaban 50 («hace 3 años que no entreno»,
+  «y se me traba»). Lo que no encaja cuida todo, como antes; cuesta un toque.
 - **Mandar al médico pasa siempre**; decir que no hace falta, nunca (`ENT_MANDA`, `ENT_NOMANDA`). Con dolor tampoco salen
   remedios, con qué cambiarlo ni «se te pasa».
 - **Dos pestañas:** cada cambio de rutinas lee antes lo guardado (`conLista`), porque la memoria puede ser de antes y
@@ -2696,7 +2702,8 @@ claves de la copia con las del teléfono y registrar a mano no tenía vuelta atr
   su sitio de abajo, donde caía sobre «Registrar rutina» o la barra. En Calendario el hueco que hay
   siempre es la leyenda: al abrir la hoja de registrar queda a la vista, y el texto es una palabra
   para que quepa en una línea a 320 px con la letra al 130 %.
-- `abreHoja(id)` abre todas las hojas y retira el aviso que hubiera: taparía sus opciones.
+- `abreHoja(id)` abre todas las hojas y retira el aviso que hubiera: taparía sus opciones. Y las abre por arriba (v59): el
+  navegador guarda el desplazamiento de la anterior, y el día se abría sin su título.
 - El aviso de copia de Inicio va en tinta neutra: el rojo es para lo que duele o se borra (§2).
 
 **«Continuar» va al siguiente sin hacer y la lista dice lo mismo** (HU-62). Con los tres primeros

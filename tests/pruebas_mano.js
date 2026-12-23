@@ -260,6 +260,25 @@
       oye(app);app.w.setInc(5);expect(app.texto("#incchip")).toBe("Sube de a 5 kg");expect(app.texto("#toast")).toBe("Ahora sube de a 5 kg");
       oye(app);app.w.setInc(5);expect(app.texto("#incchip")).toBe("¿De a cuánto sube?");expect(app.texto("#toast")).toBe("Vuelve a subir como antes");await app.cierraMas();
       const n=app.w.ofertaVetos().length;app.w.show("settings");app.w.renderSettings();if(n)expect(txt(app.$("#setBody"))).toContain("¿Quitamos "+n+"?");expect(txt(app.$("#setBody"))).not.toContain("por decidir");app.reiniciarMemoria();app.sembrar({});});
+    /* el segundo toque de uno doble caia en el − o el + que se acababa de abrir debajo, y cambiaba la dosis sin decir nada */
+    test("en «Editar rutina», dos toques seguidos sobre un ejercicio lo abren y no le cambian nada (v59)",async app=>{
+      const mal=[];let n=0;await aCada(app,[[390,844]],[100,130],async q=>{pon(app,F.dueno());oye(app);app.w.openEditor(E);
+        const de=()=>JSON.stringify([app.leer("rp_rutinas"),app.leer("rp_prefs")]),toca=(x,y,d)=>{const el=app.doc.elementFromPoint(x,y);if(el)el.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,clientX:x,clientY:y,detail:d}));};
+        for(let i=0;i<app.$$("#editor .edt").length;i++)for(const f of [.15,.5,.85]){oye(app);if(app.ev("edId"))app.w.edToca(app.ev("edId"));oye(app);
+          const el=app.$$("#editor .edt")[i];el.scrollIntoView({block:"center"});const r=el.getBoundingClientRect(),x=r.left+r.width*f,y=r.top+r.height*f,a=de();toca(x,y,1);const id=app.ev("edId");toca(x,y,2);n++;
+          if(de()!==a||app.$("#swapov").classList.contains("show")||app.ev("edId")!==id||!id)mal.push(q+" fila "+i+" a "+f+": "+(de()!==a?"cambia la dosis":"abre otra cosa o se cierra"));}});
+      app.reiniciarMemoria();app.sembrar({});expect([n>20,mal]).toEqual([true,[]]);});
+    test("dos toques seguidos en «Cerrar» cierran la hoja y no tocan el − o el + que queda debajo (v59)",async app=>{
+      const mal=[];let sobre=0;await aCada(app,[[390,844]],[100],async()=>{pon(app,F.dueno());const h=()=>app.$("#swapov"),de=()=>JSON.stringify([app.leer("rp_rutinas"),app.leer("rp_prefs"),app.$("#editor").textContent]);
+        for(const k of [E,T,P])for(const id of app.w.effList(k).filter(x=>app.ev("EX")[x].tag!=="calent").slice(1,4))for(const abre of [()=>app.w.openAlt(id),()=>app.w.openAddEx(k)])for(const n of [0,1]){
+          /* el − o el + de la dosis, justo donde va a estar «Cerrar» */
+          oye(app);app.w.openEditor(k,id,true);const b=()=>app.$$('#editor .ex[data-ex="'+id+'"] .eddosis .rep')[n];
+          b().scrollIntoView({block:"end"});app.w.scrollBy(0,60);oye(app);abre();app.quieto();await app.espera(20);oye(app);
+          const a=de(),c=h().querySelector(".ovpie .btn").getBoundingClientRect(),r=b().getBoundingClientRect(),x=r.left+r.width/2,y=Math.max(c.top+4,Math.min(c.bottom-4,r.top+r.height/2)),
+            toca=d=>{const el=app.doc.elementFromPoint(x,y);if(el)el.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,clientX:x,clientY:y,detail:d}));};
+          toca(1);await app.hasta(()=>!h().classList.contains("show"),3000,"que cierre");app.quieto();await app.espera(5);
+          if(b().contains(app.doc.elementFromPoint(x,y)))sobre++;toca(2);if(de()!==a)mal.push(k+" "+id+" "+n);}});
+      app.reiniciarMemoria();app.sembrar({});expect([sobre>5,mal]).toEqual([true,[]]);});
     /* se cerraba a media lista y la siguiente salia desplazada: sin titulo y sin «pasarlo a otro dia» */
     test("una hoja se abre siempre por arriba, aunque la anterior se cerrara a media lista (v59)",async app=>{
       const mal=[];await aCada(app,[[320,480]],[130],async()=>{pon(app,F.dueno());app.w.show("home");app.w.renderHome();
