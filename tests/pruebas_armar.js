@@ -357,6 +357,14 @@
       pon(app,masa(duelen(["hack_squat"])));const x=mira(app,sem(4,60)),p=x.R.filter(r=>/^Pierna/.test(r.n));expect(x.R.length).toBe(4);expect(p.length).toBe(1);
       /* y ese dia de pierna es de pierna */
       expect(Object.keys(p[0].su).filter(z=>["cuadriceps","isquios","gluteo","gemelo","aductores"].indexOf(z)<0)).toEqual([]);expect(x.n).toContain("Van de empuje, tirón, pierna y torso: con lo que te molesta, lo que queda de pierna no da para dos días.");});
+    /* con 20 minutos, en casa y con el gluteo mal, el «Pierna 2» traia hombro, brazo, marcha y equilibrio */
+    test("un día que se llama Pierna lleva pierna, también con poco tiempo, cuatro días seguidos y sin máquinas (HU-120)",async app=>{
+      await carga(app);const mal=[],PI=/^(rodilla|cadera|zancada|aisla_(cuadriceps|isquios|gluteo)|aductores)/;let n=0;
+      for(const [mat,eq] of [["casa",null],["gimnasio",["mancuerna","banda","silla","wall"]]])for(const d of ["puente_gluteo_banda","abduccion_banda","sentadilla_goblet","peso_muerto_rumano_db"])for(const q of [[2,3,4,5],[0,1,2,3]])for(const min of [20,30])for(let v=0;v<3;v++){
+        pon(app,{rp_prefs:Object.assign({goal:"masa",material:mat,visto:true},eq?{equipo:eq}:{}),rp_pain:{[d]:[F.fecha(0)]}});
+        const r=app.w.arArma({que:"semana",dias:4,quiere:q,min:min,mas:"",["d_"+d]:"si"},v,[]);if(r.e)continue;
+        r.card.c[0].rutinas.filter(x=>/^Pierna/.test(x.nombre)).forEach(x=>{n++;if(!x.lista.some(y=>y.series&&PI.test(app.w.patronDe(y.ejercicio))))mal.push([mat,d,q.join(""),min,v,x.nombre,x.lista.map(y=>y.ejercicio).join(" ")].join(" "));});}
+      expect(n).toBeGreaterThan(20);expect(mal).toEqual([]);});
     test("una molestia quita lo que la carga y no el músculo entero: con el press de hombro queda tríceps, y con el jalón, espalda y bíceps (HU-120)",async app=>{
       await carga(app);const g=(l,d,m)=>{pon(app,masa(duelen(l)));return mira(app,sem(d,m));};
       const a=g(["press_hombro_db"],3,75);expect(a.nom.some(n=>/^Empuje/.test(n))).toBe(false);expect(a.g.triceps[0]>=6).toBe(true);expect(a.g.pecho[0]>=9).toBe(true);expect(a.g.espalda[0]>=12).toBe(true);

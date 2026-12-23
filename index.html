@@ -450,6 +450,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .addrow input,.bwrow input{flex:1 1 10em;min-width:0;text-align:left;background:var(--sunk);
     border:1px solid var(--ctl-line);border-radius:var(--r-sm);padding:12px;font-size:var(--t-campo);font-weight:var(--w-med)}
   .addrow input{flex-basis:8em}
+  #se_w{width:3.6em} .bwrow input::placeholder,.addsearch::placeholder{font-size:var(--t-sm)}   /* «142,5» y «Último 102,4» caben con la letra ancha de algunos Android (HU-125) */
   .numin::-webkit-outer-spin-button,.numin::-webkit-inner-spin-button,
   .setin::-webkit-outer-spin-button,.setin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 
@@ -619,22 +620,22 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .flip .exgroup .ex:not(.checked):not(.next){background:var(--card)}
   .flip .exgroup.sobre{position:relative;z-index:1}
   .flip.va .exgroup,.flip.va .exgroup~*,.flip.va .exgroup .ex{transition:transform var(--dur-screen) var(--ease-std)}
-  .setline.pr{background:var(--energy-tint);border-color:var(--energy);flex-wrap:wrap;row-gap:2px}
+  .setline.pr{position:relative;background:var(--energy-tint);border-color:var(--energy)}
   .setline.pr .n{color:var(--energy-ink)}
   /* parte dentro de su hueco: con «c/u» y la reserva no cabe a 320 px, y entera
      mandaba la X a la linea de la marca */
   .setline.pr .v{flex:1 1 0;min-width:0}
   /* al registrarla se ilumina un momento (HU-74): una capa ambar entre el fondo
      y el texto, que solo cambia de opacidad y acaba dentro de la confirmacion */
-  .setline.pop.pr{position:relative;isolation:isolate}
+  .setline.pop.pr{isolation:isolate}
   .setline.pop.pr::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
     background:var(--energy);opacity:0;pointer-events:none;animation:prluz var(--dur-pop) linear}
-  /* que se supero va en su propia linea, bajo el valor: a 360 px no cabe al
-     lado de "32.5 kg × 6 · reserva 2" sin partir los dos */
+  /* HU-125: solo el trofeo, en la esquina y sin quitar ancho. Que se supero ya lo dijo el aviso; escrito
+     aqui otra vez, en su propia linea, la fila crecia y movia lo de encima */
   /* no es un control: la X de 44 px (HU-54) baja 10 px por su linea, y sin
      esto la marca, pintada despues, se quedaba ese trozo del toque */
-  .prtag{flex-basis:100%;padding-left:calc(var(--t-sm)*52/12.5 + var(--s2));color:var(--energy-ink);display:flex;align-items:center;gap:4px;
-    font-size:var(--t-2xs);font-weight:var(--w-bold);text-transform:uppercase;letter-spacing:.6px;pointer-events:none}
+  .prtag{position:absolute;top:-10px;left:-9px;padding:2px;border-radius:var(--r-pill);background:var(--energy-tint);border:1px solid var(--energy);
+    color:var(--energy-ink);display:flex;pointer-events:none}
 
   /* aviso flotante: la unica pieza que faltaba para poder celebrar algo.
      Centrado con left/right 0 y margen auto, no con left:50%: asi solo
@@ -657,7 +658,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* el aviso con Deshacer en el guiado: bajo la barra del guiado (Paso
      anterior, Salir), sobre el nombre y la figura, que no son controles */
   .toast.arriba{bottom:auto;top:calc(66px + env(safe-area-inset-top));transform:translateY(-16px)}
-  .toast.arriba.show{transform:translateY(0)}
+  .toast.sube{transform:translateY(16px)} .toast.arriba.show{transform:translateY(0)}   /* sube: el que busco sitio desde abajo entra y sale por abajo */
   .toast .ic{color:var(--hero-accent);flex:0 0 auto}
   /* el del record (HU-74): el trofeo salta mientras el aviso entra */
   .toast.pr .ic{color:var(--energy-hero);animation:prpop var(--dur-pop) var(--ease-spring)}
@@ -1027,9 +1028,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gpt{position:relative;flex:1;min-width:0;max-height:100%;overflow:hidden;padding:10px 0 var(--s2)}
   /* 44 px para el dedo y uno de texto para la vista */
   .gpb .gvl{position:static;display:flex;align-items:center;justify-content:flex-start;width:100%;margin:-10px 0 -11px;padding:0;color:var(--mut);font-size:var(--t-sm)}
+  /* HU-125: los 44 px del rotulo se solapan con el primer paso, su texto no: lo que sobra de los 44
+     por debajo depende de la letra, y −11 px fijos la metian en el paso desde el 130 % */
+  .gpb button.gvl{margin-bottom:min(0px,calc((1.3em - 44px)/2 + 2px));white-space:nowrap}
   .gpb .gvl b{display:inline} .gpb div.gvl{min-height:0;margin:0 0 var(--s1)}
   .gvl i{display:none;margin-left:auto;font-style:normal;font-weight:var(--w-bold);color:var(--primary-ink);text-decoration:underline;text-underline-offset:3px}
   .gpt.mas .gvl i{display:inline}
+  /* si no caben los dos en una linea, queda «Ver todo» con su bombillo; el nombre completo sigue en su aria-label */
+  @container (max-width:calc(10.2em + 50px)){.gpb .gpt.mas .gvl b{display:none}}
   .gpt ol{list-style:none;margin:0;padding:0;counter-reset:p;color:var(--tx);font-size:var(--t-base);line-height:1.35}
   .gpt.g1 ol{font-size:var(--t-md)} .gpt.g2 ol{font-size:var(--t-lg)}
   .gpt li{position:relative;padding-left:1.35em;overflow-wrap:anywhere} .gpt li+li{margin-top:.35em}
@@ -1062,7 +1068,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gacc .exact{color:var(--primary-ink)}
   .ghoy{text-align:center;margin:0}
   /* la serie manda: pastilla en vez de linea de texto */
-  .setlab{display:inline-flex;align-items:center;gap:6px;background:var(--primary-tint);
+  /* cifras del mismo ancho: «Serie 2 de 3» media mas que «Serie 1 de 3» y al 130 % bajaba el musculo de linea (HU-125) */
+  .setlab{font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px;background:var(--primary-tint);
     color:var(--primary-ink);padding:6px 13px;border-radius:var(--r-pill);
     font-size:var(--t-xs);font-weight:var(--w-bold);letter-spacing:1.1px;
     text-transform:uppercase}
@@ -1321,30 +1328,33 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .previo u{color:var(--primary-ink);font-weight:var(--w-bold);text-decoration:none}
   .gchart{margin:var(--s2) 0 0;display:none}
   .gchart.show{display:block}
-  /* las de hoy, de dos en dos si caben: con el numero basta para saber cual es. La
-     que se corrige y la del record, enteras */
+  /* las de hoy, de dos en dos si caben: con el numero basta para saber cual es. La que se corrige,
+     entera. .porhacer guarda el sitio de las que faltan (HU-125) */
   .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.6rem),1fr));gap:6px}
   .sets:empty{display:none}
-  .sets>.hueco,.sets>.pr,.sets>[data-editing]{grid-column:1/-1}
+  .sets>.hueco,.sets>[data-editing]{grid-column:1/-1}
+  .porhacer{border:1px dashed var(--line);border-radius:var(--r-sm)}
+  .porhacer>:not(.n){visibility:hidden}
+  .porhacer[hidden],.sets:not(:has(>:not([hidden]))){display:none}
   #guided .sets .np{display:none} #guided .sets .n{min-width:0}
   /* 8 px del borde y los 8 que el paso recien pintado aun baja (stageIn) */
   .hueco{flex:0 0 auto;scroll-margin-top:calc(2*var(--s2) + env(safe-area-inset-top))}
-  .setline{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);padding:9px 11px}
+  .setline,.porhacer{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);padding:9px 11px}
   /* «Serie 1» no se parte: la columna mide al menos sus 52 px de la letra de
      serie y crece si la letra es mas ancha (DejaVu Sans a 320 px desde el
      115 %: «Serie / 1» en dos lineas) */
-  .setline .n{color:var(--mut);font-weight:var(--w-bold);min-width:calc(52em/12.5);white-space:nowrap;flex:0 0 auto}
-  .setline .v{font-weight:var(--w-semi);cursor:pointer}
+  :is(.setline,.porhacer) .n{color:var(--mut);font-weight:var(--w-bold);min-width:calc(52em/12.5);white-space:nowrap;flex:0 0 auto}
+  :is(.setline,.porhacer) .v{font-weight:var(--w-semi);cursor:pointer}
   /* pequeno y fino (HU-42): a 320 px, el hueco entre la cifra y la X es donde
      cabe Deshacer */
-  .setline .cu{font-size:var(--t-2xs);font-weight:var(--w-body)}
+  :is(.setline,.porhacer) .cu{font-size:var(--t-2xs);font-weight:var(--w-body)}
   .setline .ck{margin-left:auto;color:var(--primary-ink);font-weight:var(--w-bold)}
   /* La X mide 44 de caja, no de pseudo-elemento: la zona ampliada de 23 px
      se metia 10 px a la izquierda, por encima del hueco, y a 320 px de ancho
      se comia el borde del visto de guardar (le dejaba 39). Con caja, el flex
      garantiza el hueco con lo de al lado. Los margenes negativos la dejan
      donde estaba y la fila no crece. */
-  .setline .del{margin:-12px -11px -12px auto;width:44px;height:44px;flex:0 0 auto;
+  :is(.setline,.porhacer) .del{margin:-12px -11px -12px auto;width:44px;height:44px;flex:0 0 auto;
     display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
   .setline .ck~.del{margin-left:var(--s2)}
 
@@ -1549,10 +1559,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #progBody .pgfila>summary{flex-wrap:nowrap}
   #progBody .pgfila>summary:after{color:var(--mut)}
   div.pgfila{padding-right:calc(17px + var(--s3))}   /* lo que ocupa la flecha de las que se abren */ div.pgfila.vacia{padding:12px 0}
-  .pgn{flex:1 1 7em;min-width:0;font-size:var(--t-base);font-weight:var(--w-semi)}
+  /* min-content sin partir palabras: «Constanci / a» a 320 px y 130 % (HU-125) */
+  .pgn{flex:1 1 7em;min-width:min-content;overflow-wrap:break-word;font-size:var(--t-base);font-weight:var(--w-semi)}
   .pgn small{display:block;font-size:var(--t-xs);font-weight:var(--w-med);color:var(--mut)}
   /* con la letra grande, el valor debajo del nombre y no a su lado: «Esta / seman / a», «7 a media / s» (HU-119) */
-  @container (max-width:15em){#progBody .pgfila>summary{flex-wrap:wrap} .pgn{flex-basis:calc(100% - 17px - var(--s3))} #progBody .pgfila .pgv{order:1;flex:1 0 100%;text-align:left}
+  @container (max-width:15em){#progBody .pgfila>summary{flex-wrap:wrap} .pgn{flex-basis:calc(100% - 17px - var(--s3));min-width:0} #progBody .pgfila .pgv{order:1;flex:1 0 100%;text-align:left}
     .cthead{flex-wrap:wrap} .cthead .ct{flex-basis:100%}}
   .pgv{flex:0 1 auto;text-align:right;color:var(--mut)}
   .pgv b{font-size:var(--t-lg);font-weight:var(--w-bold);color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1737,6 +1748,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #masov .ovcard,#planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
     max-width:600px;max-height:84vh;max-height:84dvh;overflow:auto}
   #finov .ovcard{max-height:88vh;max-height:88dvh}
+  /* HU-125: la de agregar mide siempre lo mismo (su tope). Encogia con cada letra: con dos resultados el
+     buscador bajaba media pantalla mientras se escribia. «Cerrar» se queda abajo aunque la lista sea corta */
+  #swapov .ovcard:has(#addq){height:100vh;height:100dvh;display:flex;flex-direction:column} #swapov .ovcard:has(#addq)>*{flex:none} #swapov .ovcard:has(#addq)>.ovpie{margin-top:auto}
   .ovhead{display:flex;align-items:center;gap:var(--s3);padding:14px;border-bottom:1px solid var(--line)}
   .ovhead .t{font-weight:var(--w-bold);font-size:var(--t-md);flex:1;overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap}
@@ -1844,7 +1858,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .edasa{cursor:grab;touch-action:none}
   .edt{flex:1;min-width:0;min-height:56px;padding:9px 0;display:flex;flex-direction:column;justify-content:center;gap:2px;
     background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-  .edt .meta{margin:0}
+  .edt .meta{margin:0} .edt:focus-visible{position:relative;z-index:1}
   /* con la letra grande el asa va al borde, y al 200 % la flecha deja su sitio al nombre: abre la fila entera (HU-119) */
   @container (max-width:15em){.exgroup .edf .top{padding-inline:0;gap:0}}
   @container (max-width:12em){.edmas{display:none} .edt{padding-right:12px}}
@@ -1852,6 +1866,19 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .edf.abierta{background:var(--card2)}
   .edf .exsitio{padding-left:44px}
   .edops{display:flex;flex-wrap:wrap;gap:0;padding:0 6px var(--s1)}
+  /* HU-125: la dosis, como «Series» de «Más»: que es a la izquierda, − 3 + a la derecha. «4:45 min» y
+     «Repeticiones» piden 6,6 y 6,7em con la letra ancha; sin sitio para los dos, las tres se ponen debajo a la vez */
+  .eddosis{display:grid;gap:var(--s1);padding:0 var(--s2) var(--s2);container-type:inline-size}
+  .eddosis .stepper.sunk{container-type:normal;display:grid;grid-template-columns:minmax(0,1fr) calc(96px + 6.6em);align-items:center;gap:0 var(--s2);padding:3px 3px 3px var(--s3);border-radius:var(--r-sm)}
+  .eddosis .lab{text-align:left;text-transform:none;letter-spacing:0;font-size:var(--t-sm);font-weight:var(--w-semi);color:var(--tx2)}
+  .eddosis .stepper .row{flex-wrap:nowrap;margin:0}
+  .eddosis .stepper .row>b{order:0;flex:1 1 0;font-size:var(--t-lg);letter-spacing:0;cursor:default;white-space:nowrap}
+  .eddosis .row small{font-size:var(--t-sm);font-weight:var(--w-semi)}
+  @container (max-width:calc(96px + 15.1em)){.eddosis .stepper.sunk{grid-template-columns:minmax(0,1fr);padding:3px} .eddosis .lab{padding:var(--s1) var(--s2) 0} .eddosis .row small{font-size:var(--t-xs)}}
+  @container (max-width:10.5em){.eddosis .stepper .row>b{font-size:var(--t-md)}}
+  .eddosis .sq[aria-disabled]{color:var(--mut);opacity:.55;cursor:default}
+  .edqueda{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-height:44px;padding:0 var(--s1)}
+  .edqueda .serpie{flex:1 1 9em;align-self:center} .edqueda .minibtn{margin:0;min-height:44px;white-space:normal}
   .edops .exact{flex:1 1 auto;flex-direction:column;justify-content:center;gap:3px;min-width:56px;min-height:56px;padding:0 var(--s1)}
   .edops .exact[aria-disabled]{color:var(--mut);opacity:.55;cursor:default} .edops .quita{color:var(--tx2)}
   .moviendo{user-select:none;-webkit-user-select:none} .moviendo .exgroup{overflow:visible}
@@ -2414,6 +2441,6 @@ function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod
     document.body.appendChild(d);}
   d.firstChild.innerHTML=(tarda?'<b>La app está tardando en descargarse.</b> Si la conexión es lenta, espera un poco. Si no, vuelve a intentarlo.':'<b>La app no terminó de descargarse.</b> Revisa la conexión y vuelve a intentarlo.')+' Tus datos siguen guardados.';}
 function hayCodigo(){clearTimeout(esperaCod);if(sinCod)document.body.removeChild(sinCod);sinCod=null;}</script>
-<script src="app-v58.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
+<script src="app-v59.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
 </body>
 </html>

@@ -3094,7 +3094,7 @@
       if(app.$("#guided .gbtn.rest"))app.w.skipRest();}}
   const prs=app=>((app.leer("rp_session")||{}).pr||[]).map(p=>[p.w,p.reps,p.i,p.kind]);
   const lineas=app=>app.$$("#guided .setline").map(l=>[l.id.replace("sl_"+PECHO+"_",""),l.classList.contains("pr"),
-    l.querySelector(".prtag")?l.querySelector(".prtag").textContent.trim():""]);
+    l.querySelector(".prtag")?l.querySelector(".prtag").getAttribute("aria-label"):""]);
   const sinAviso=app=>{app.$("#toast").innerHTML="";};
 
   escenario("Récord en la propia serie",F.vacio,()=>{
@@ -3105,14 +3105,14 @@
       app.reiniciarMemoria();});
     test("cada record dice que se supero, en la serie y en la pantalla de fin",async app=>{limpio(app,base());
       await anotar(app,[[32.5,6],[30,10],[25,11]]);
-      const tipos=["Peso máximo","Mejor 1RM est.","Más reps con 25 kg"];
+      const tipos=["Peso máximo","Mejor 1RM est.","Más reps con 25 kg"],dichos=["Peso máximo","Más fuerza","Más reps con 25 kg"];   /* HU-125: lo guardado no cambia, lo que se lee si */
       expect(prs(app)).toEqual([[32.5,6,0,tipos[0]],[30,10,1,tipos[1]],[25,11,2,tipos[2]]]);
-      expect(lineas(app).map(l=>l[2])).toEqual(tipos);
+      expect(lineas(app).map(l=>l[2])).toEqual(dichos);
       app.w.finish();
       /* con HU-09 terminar con ejercicios sin hacer guarda lo hecho y dice
          "Guardada · X de Y", nunca "Completada": aqui solo se hizo el pecho */
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 1 de 14 ejercicios");
-      expect(app.$$("#guided .doneprs .r .k").map(k=>k.textContent)).toEqual(tipos);
+      expect(app.$$("#guided .doneprs .r .k").map(k=>k.textContent)).toEqual(dichos);expect(app.texto("#guided")).not.toContain("1RM");
       expect(app.texto("#guided .doneprs")).toContain("32,5 kg c/u × 6");
       expect(app.leer("rp_history")[0].pr.map(p=>[p.i,p.kind])).toEqual([[0,tipos[0]],[1,tipos[1]],[2,tipos[2]]]);
       app.reiniciarMemoria();});
@@ -3169,7 +3169,7 @@
       /* 32.5 x 8: nuevo maximo de e1RM */
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
       expect(app.leer("rp_session").pr.map(p=>p.lvl)).toEqual([1,2]);
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg c/u × 8");
+      expect(app.texto("#toast")).toBe("Récord de peso: 32,5 kg c/u × 8");
       await app.espera(400);
       app.reiniciarMemoria();});
     /* el nivel se mide contra lo mismo que la etiqueta: historial y las
@@ -3178,7 +3178,7 @@
     test("una serie ligera tras otra fuerte que bate el historial es nivel 1, sin aviso flotante",async app=>{limpio(app,base());
       app.w.openRoutine("gym_empuje");app.w.startRoutine(PECHO);
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg c/u × 8");
+      expect(app.texto("#toast")).toBe("Récord de peso: 32,5 kg c/u × 8");
       await app.espera(400);app.w.skipRest();
       sinAviso(app);app.ev("curW=30;curReps=10");app.w.logSet();
       const lvls=()=>app.leer("rp_session").pr.map(p=>[p.w,p.reps,p.i,p.lvl,p.kind]);
@@ -3433,7 +3433,7 @@
         limpio(app);});});
 
     test("la ficha: se lee el lastre, y dice que la fuerza cuenta el peso corporal",async app=>{
-      const L=fondos([9,[0,10]],[2,[5,8]]),cs=()=>app.$("#planBody .exprog .cs").textContent,cuerpo=()=>app.$("#planBody").textContent.replace(/\s+/g," ");
+      const L=fondos([9,[0,10]],[2,[5,8]]),cs=()=>app.$("#planBody .exprog .cs").textContent.replace(/\u00a0/g," "),cuerpo=()=>app.$("#planBody").textContent.replace(/\s+/g," ");
       const abre=(bw,m)=>{pon(app,L,bw);if(m)app.w.prefSet("chartMetric",m);app.$('.nav .tab[data-v="progress"]').click();app.progreso("ejercicios");
           Array.from(app.$$("#ejHechos .prrow")).find(x=>x.dataset.ex===FP).click();},cierra=async()=>{app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"cerrar la ficha");await app.calma();};
       abre([[20,74]]);expect(cs()).toBe("Récord 79 kg con tu peso corporal · última 5 kg × 8 · 2 entrenos");

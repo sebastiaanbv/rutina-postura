@@ -106,7 +106,7 @@
       /* el 1RM, con bestE1: solo las series dentro del rango. 26 × 12 es el
          mejor y cuenta la primera vez que se hizo */
       const e1=Math.max(...l.map(r=>app.w.bestE1("press_banca_db",r)));expect(e1).toBeCloseTo(26*(1+12/30),5);
-      expect(cifras(app)).toEqual(["30 kgPeso máximo"+dm(F.fecha(9)),num(e1)+" kg1RM estimado"+dm(F.fecha(33)),"12 vecesEn totalúltima hace 5 días"]);
+      expect(cifras(app)).toEqual(["30 kgPeso máximo"+dm(F.fecha(9)),num(e1)+" kgFuerza estimada"+dm(F.fecha(33)),"12 vecesEn totalúltima hace 5 días"]);
       expect(app.$$("#planBody .fcifras .rec")).toHaveLength(2);
       expect(txt(app.$("#planBody .exprog .ct"))).toBe("Tu progreso");expect(!!app.$("#planBody .exprog svg")).toBe(true);
       /* solo repeticiones registradas, con el peso mas alto de cada una y la primera fecha en que se hizo */
@@ -130,13 +130,13 @@
       ir(app,salud(L));abre(app,"press_banca_db");
       expect(cifras(app)).toEqual(["2 vecesEn los últimos 28 días","3 vecesEn totalúltima hace 3 días","5 kgPeso máximo"+dm(F.fecha(3))]);
       expect(app.$$("#planBody .rec")).toHaveLength(0);
-      const t=cuerpo(app);expect(t.indexOf("1RM estimado")).toBeGreaterThan(t.indexOf("Tu mejor peso por repeticiones"));
-      expect(t).toContain("1RM estimado: 6,7 kg.");});
+      const t=cuerpo(app);expect(t.indexOf("Fuerza estimada")).toBeGreaterThan(t.indexOf("Tu mejor peso por repeticiones"));
+      expect(t).toContain("Fuerza estimada: 6,7 kg.");});
 
     test("sin peso: «Más repeticiones», la curva en reps, y ni 1RM ni tabla",app=>{
       ir(app,masa({fondos_paralelas:[reg(20,[0,8],[0,7]),reg(6,[0,11],[0,9]),reg(2,[0,10])]}));abre(app,"fondos_paralelas");
       expect(cifras(app)[0]).toBe("11 repsMás repeticiones"+dm(F.fecha(6)));
-      expect(cuerpo(app)).not.toContain("1RM");expect(app.$("#planBody table")).toBe(null);
+      expect(cuerpo(app)).not.toMatch(/1RM|uerza estimada/);expect(app.$("#planBody table")).toBe(null);
       expect(txt(app.$("#planBody .exprog"))).toContain("Récord 11 reps");});
 
     test("solo con visto: «N veces», sin curva, sin récords y sin tabla",app=>{
@@ -151,7 +151,7 @@
       const id=Object.keys(app.w.warmIds()).find(x=>app.ev("EX")[x].type==="reps");expect(!!id).toBe(true);
       ir(app,masa({[id]:[reg(20,[5,10]),reg(3,[6,10])]}));abre(app,id);
       expect(app.$("#planBody table")).toBe(null);expect(app.$$("#planBody .rec")).toHaveLength(0);
-      expect(cuerpo(app)).not.toContain("1RM");expect(app.$$("#planBody .fses li")).toHaveLength(2);});
+      expect(cuerpo(app)).not.toMatch(/1RM|uerza estimada/);expect(app.$$("#planBody .fses li")).toHaveLength(2);});
 
     test("un ejercicio propio borrado conserva su nombre, su lista y su ficha",app=>{
       const D=F.dueno(),l=D.rp_logs.u_l8k2x1;D.rp_custom.u_l8k2x1.del=true;D.rp_extras={};ir(app,D);
