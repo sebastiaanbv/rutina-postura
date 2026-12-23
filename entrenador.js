@@ -1553,10 +1553,12 @@ function crHechos(c){const o=((c||{}).d||[]).filter(x=>x.s),R=o.find(x=>x.k==="r
 const crCambio=x=>entCambios().find(c=>c.id===x.cid);
 /* para el modelo: como se llama ahora lo que propuso sin clave */
 function crClaves(x){const h=crHechos(crCambio(x)),l=h.r.map(k=>k+" es "+entRut(k)).concat(h.e.map(id=>id+" es "+entNom(id)));return l.length?" (claves nuevas: "+l.join("; ")+")":"";}
-/* «Ver la rutina», si el cambio es de una sola */
-function crBoton(x){const c=x.c[0],h=x.c.length===1&&/^(crear|rehacer)_/.test(c.tipo)?c.rutina||crHechos(crCambio(x)).r:"",k=Array.isArray(h)?h.length===1&&h[0]:h;
-  return k&&hayRutina(k)?` <button type="button" class="minibtn" onclick="crVer('${k}')">Ver la rutina</button>`:"";}
-function crVer(k){if(entDoble())return;alVolver=()=>{if(hayRutina(k))openRoutine(k);};history.back();}
+/* «Ver la rutina», si el cambio es de una sola. Con un ejercicio, hasta su fila (HU-95): si se
+   turna con otro, la de ese; si ya existia, crNuevo dice cual es */
+function crBoton(x){const c=x.c[0],h=x.c.length===1&&/^(crear|rehacer)_/.test(c.tipo)?c.rutina||crHechos(crCambio(x)).r:"",k=Array.isArray(h)?h.length===1&&h[0]:h,
+    id=k&&c.tipo==="crear_ejercicio"?c.como==="alternativa"?c.con:crNuevo(c,Object.assign({},c.z),c).id:"";
+  return k&&hayRutina(k)?` <button type="button" class="minibtn" onclick="crVer('${k}','${esEj(id)?id:""}')">Ver la rutina</button>`:"";}
+function crVer(k,id){if(entDoble())return;alVolver=()=>{if(hayRutina(k)){openRoutine(k);if(id)veFila(id);}};history.back();}
 /* a medias hoy no se deshace: se perderia lo hecho */
 function crEnUso(c){const h=crHechos(c),s=loadSess();return s&&(h.r.indexOf(s.key)>=0&&!!sessStats(s.key,s.date).exDone||h.e.some(id=>(sessLog(s.key)[id]||[]).length))?"la sesión de hoy":"";}
 /* deshacer lo que ya se uso: deja de salir, pero el calendario conserva su nombre */

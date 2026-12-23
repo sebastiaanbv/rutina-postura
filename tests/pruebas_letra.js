@@ -546,6 +546,22 @@
           t.filter(x=>x!==min&&pisa(x.c,min.c)).forEach(x=>mal.push(pct+" %: "+min.x+" con "+x.x));d.remove();}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
+    /* en el indice de fuerza, el ultimo punto, que era el mas alto, caia encima de «114,7 pts» */
+    test("en la curva, el punto final y el del récord no pisan las cifras; si no estorban, la cifra sigue en su esquina",async app=>{
+      const mal=[],curvas={"acaba en lo más alto":[100,104,109,114.7],"acaba en lo más bajo":[30,28,26,22.5],"dos iguales arriba":[20,30,28,30],"casi arriba":[20,30,29.6,29.8],"el récord, penúltimo":[20,24,30,26],"dos puntos":[80,92.5]};
+      try{for(const pct of [100,130,200]){await telefono(app,375,pct);
+          for(const [que,l] of Object.entries(curvas))for(const datos of [l,l.map((v,i)=>({date:F.fecha(40-i*9),v:v}))]){
+            const d=app.doc.createElement("div");d.innerHTML=app.w.chart(datos,"pts",{fmt:app.w.fmtC});app.$("#home").appendChild(d);const W=300;
+            const t=Array.from(d.querySelectorAll("svg text")).filter(x=>/pts$/.test(x.textContent)),c=Array.from(d.querySelectorAll("circle")).filter(x=>+x.getAttribute("r")>=4);
+            expect(t).toHaveLength(2);
+            t.forEach(x=>{const b=x.getBBox();if(b.x<0||b.x+b.width>W)mal.push(pct+" %, "+que+": «"+x.textContent+"» se sale");
+              c.forEach(o=>{const r=+o.getAttribute("r")+(o.getAttribute("stroke-width")||0)/2,cx=+o.getAttribute("cx"),cy=+o.getAttribute("cy");
+                if(cx+r>b.x&&cx-r<b.x+b.width&&cy+r>b.y&&cy-r<b.y+b.height)mal.push(pct+" %, "+que+": el punto pisa «"+x.textContent+"»");});});
+            d.remove();}}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);
+      const x=(l,i)=>+[...app.w.chart(l,"kg").matchAll(/<text x="([\d.]+)"[^>]*text-anchor="end"/g)][i][1];
+      expect([x([30,20,25],0),x([30,20,25],1),x([20,30,25],0)]).toEqual([294,294,294]);expect(x([20,25,30],0)<290).toBe(true);});
     /* El stepper del guiado, la pieza que se toca en cada serie. En cada
        fila de steppers: los botones miden 48 px y van en la misma linea, y la
        cifra o esta encima de los dos o entre ellos con 4 px de aire a cada

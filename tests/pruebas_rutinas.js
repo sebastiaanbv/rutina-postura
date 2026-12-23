@@ -479,6 +479,34 @@
       /* ya creada, la proxima vez sale entre los parecidos y no otra vez de la biblioteca */
       app.w.openSwap(E,H);expect(!!app.$('#swapBody .planopt[data-ex="'+id+'"]')).toBe(true);expect(app.$$("#cambioBib .planopt").map(txt).some(t=>t.includes("Press de hombro en máquina"))).toBe(false);
       app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    /* con el banco ocupado, la hoja enseñaba solo flexiones y las maquinas quedaban plegadas debajo */
+    const APT=/^(maquina|polea|barra|mancuerna)$/,eqDe=(app,x)=>x.dataset.bib?app.w.BIB.find(b=>b.s===x.dataset.bib).eq:(app.ev("ZONAS")[x.dataset.ex]||{}).eq,
+      aLaVista=app=>app.$$("#swapBody .planopt").filter(x=>x.checkVisibility()),claveDe=x=>x.dataset.ex||x.dataset.bib;
+    test("en el gimnasio, lo que se hace con máquina, polea, barra o mancuernas sale a la vista y delante de las flexiones",async app=>{
+      siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);
+      for(const [o,sin,mia,una] of [["press_banca_db","flexiones","fondos_banco",/^Press de pecho en máquina/],["fondos_paralelas","fondos_banco","flexiones",/^Press de banca con agarre cerrado/]]){
+        app.ev("hojaT=-Infinity");app.w.openSwap(E,o);const v=aLaVista(app),l=v.map(claveDe);
+        expect([o,l[0],APT.test(eqDe(app,v[1])),app.$("#cambioBib details").open]).toEqual([o,o,true,true]);expect(txt(v[1])).toMatch(una);
+        /* las del programa siguen, detras; y en la propia biblioteca el aparato va antes que el suelo */
+        const q=v.filter(x=>x.dataset.bib).map(x=>APT.test(eqDe(app,x)));expect([o,l.indexOf(sin)>v.map(x=>!!x.dataset.bib).lastIndexOf(true)]).toEqual([o,true]);
+        expect([o,q.filter(Boolean).length>=3,q.indexOf(false)<0||q.indexOf(false)>=3]).toEqual([o,true,true]);
+        /* la que eligio la persona va por delante de todo */
+        expect(app.w.ponAlt(E,o,[mia])).toEqual({ok:true});app.w.pintaCambio(E,o);const w=aLaVista(app);expect(w.map(claveDe).slice(0,2)).toEqual([o,mia]);expect(txt(w[2])).toMatch(una);expect(app.w.ponAlt(E,o,[])).toEqual({ok:true});
+        app.w.closeSwap();await sinHojas(app);}
+      app.reiniciarMemoria();});
+    test("ningún puesto de las rutinas de gimnasio esconde lo que tiene aparato",async app=>{
+      siembra(app,{});await app.w.bibCarga();const R=app.ev("ROUTINES"),mal=[];let con=0;app.w.openRoutine(E);app.w.openSwap(E,"press_banca_db");
+      for(const k of [E,T,P])for(const o of R[k].list){app.w.pintaCambio(k,o);const todas=app.$$("#swapBody .planopt").filter(x=>x.dataset.ex!==o);
+        if(!todas.some(x=>APT.test(eqDe(app,x))))continue;con++;
+        if(!todas.filter(x=>x.checkVisibility()).slice(0,1).some(x=>APT.test(eqDe(app,x))))mal.push(k+" · "+o+": "+todas.filter(x=>x.checkVisibility()).map(claveDe).join(", "));}
+      expect(mal).toEqual([]);expect(con>=20).toBe(true);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    test("si la biblioteca llega con la hoja ya abierta y se pone delante, el toque que iba a otra fila no la elige",async app=>{
+      siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);const B=app.w.BIB,carga=app.w.bibCarga;let llega;
+      try{app.w.BIB=undefined;app.w.bibCarga=()=>new Promise(r=>{llega=()=>{app.w.BIB=B;r();};});app.w.openSwap(E,"press_banca_db");expect(aLaVista(app).map(claveDe)).toEqual(["press_banca_db","flexiones"]);
+        app.ev("hojaT=sordoT=-Infinity");llega();await null;await null;const v=aLaVista(app);expect(!!v[1].dataset.bib).toBe(true);
+        v[1].click();v[v.length-1].click();expect([app.leer("rp_custom"),app.leer("rp_session"),app.$("#swapov").classList.contains("show")]).toEqual([null,null,true]);
+        await app.espera(app.ev("SERIE_MS")+20);v[1].click();await sinHojas(app);expect(Object.keys(app.leer("rp_custom")||{})).toHaveLength(1);}
+      finally{app.w.BIB=B;app.w.bibCarga=carga;}app.reiniciarMemoria();});
     test("si el cambio por uno de la biblioteca no cabe, tampoco queda creado",async app=>{
       siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);const s=app.w.parecidosBib(E,"press_hombro_db")[0].s,P=app.w.Storage.prototype,o=P.setItem,n=[];
       app.ev("hojaT=-Infinity");app.w.openSwap(E,"press_hombro_db");app.ev("hojaT=sordoT=-Infinity");

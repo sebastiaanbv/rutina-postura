@@ -87,6 +87,21 @@
       await di(app,"el jalón siempre está ocupado",propon(uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron",como:"alternativa",con:"jalon_pecho"})));
       expect(tarjeta(app)).toContain("se turna con Jalón al pecho");await aplica(app);expect(lista(app,"gym_tiron").length).toBe(n);expect(app.w.altDe("gym_tiron","jalon_pecho")[0]).toBe(propios(app)[0]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
 
+    /* a quien le toca el destello, y los fotogramas que tarda en llegar, con el reloj de verdad */
+    const cuadros=app=>Pruebas.tiempoReal(async()=>{for(let i=0;i<4;i++)await new Promise(ok=>app.w.requestAnimationFrame(ok));});
+    const destellos=(app,v)=>{const l=[];new app.w.MutationObserver(m=>m.forEach(x=>{if(x.target.classList.contains("justdone"))l.push(x.target.dataset.ex);})).observe(app.$("#"+v),{subtree:true,attributes:true,attributeFilter:["class"]});return l;};
+    /* «Ver la rutina» dejaba arriba del todo, y el recien agregado cuatro pantallas mas abajo */
+    test("«Ver la rutina» baja hasta el ejercicio que se agregó, por encima del botón, y lo resalta; el que ya existía y la alternativa, igual",async app=>{
+      const ve=async(k,id)=>{const l=destellos(app,"routine");toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");const f=()=>app.$('#routine .ex[data-ex="'+id+'"]');
+        await cuadros(app);const q=f().getBoundingClientRect(),c=app.$("#routCta").getBoundingClientRect();
+        expect([app.ev("curRoutine"),q.top>=0&&q.bottom<=c.top+1,[...new Set(l)]]).toEqual([k,true,Pruebas.reducido?[]:[id]]);};
+      await listo(app);await di(app,"agrega face pull a la de espalda",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"})));await aplica(app);await ve("gym_tiron",propios(app)[0]);
+      await listo(app);await di(app,"agrega pec deck a empuje",propon(uno("Pec deck",{rutina:"gym_empuje"})));await aplica(app);expect(propios(app)).toEqual([]);await ve("gym_empuje","pec_deck");
+      await listo(app);await di(app,"que el jalón se turne",propon(uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron",como:"alternativa",con:"jalon_pecho"})));await aplica(app);await ve("gym_tiron","jalon_pecho");
+      /* una rutina entera se ve desde arriba, como siempre */
+      await listo(app);await di(app,"rutina",propon(rutina("Completa",CUERPO())));await aplica(app);const l=destellos(app,"routine");toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");await cuadros(app);
+      expect([app.w.scrollY,l]).toEqual([0,[]]);});
+
     test("dos a la vez en la misma rutina, y quitar uno de la tarjeta deja el otro",async app=>{
       await listo(app);await di(app,"agrega face pull y dominadas",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"}),uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron"})));
       expect(ultima(app).c.length).toBe(2);suelta(app);app.$("#entLog .entcam .del").click();await aplica(app);expect(propios(app).map(i=>app.leer("rp_custom")[i].fig)).toEqual(["pull-up"]);});
@@ -110,6 +125,13 @@
       ["hack_squat","remo_maquina","curl_femoral_sentado"].forEach(id=>{const a=app.w.misAlt(k,id);expect([id,a.length<=2,a.every(x=>app.ev("ZONAS")[x].eq!=="maquina"&&app.w.mismaFuncion(id,x,true)&&!app.w.vetoGym(k,x))]).toEqual([id,true,true]);});expect(app.w.misAlt(k,"hack_squat").length>0).toBe(true);
       expect(JSON.stringify(app.leer("rp_rutinas"))).not.toMatch(/kg/i);
       toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(app.ev("JSON.stringify(Object.keys(ROUTINES).map(k=>[k,ROUTINES[k].list]))")).toBe(R);});
+
+    test("lo que trae una rutina recién creada no sale como «ajustado»; en una de la app que cambió la persona, sí",async app=>{
+      await listo(app);await di(app,"ármame un cuerpo completo",propon(rutina("Cuerpo completo",CUERPO())));await aplica(app);const [k]=nueva(app);
+      expect(Object.keys(app.leer("rp_doses")[k]).length).toBeGreaterThan(1);toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
+      expect(app.$$("#routine .ex .chip.tiny").map(x=>llano(x.textContent))).toEqual([]);
+      app.w.jset("rp_doses",Object.assign(app.leer("rp_doses"),{gym_empuje:{press_banca_db:{sets:5}}}));app.w.openRoutine("gym_empuje");
+      expect(app.$$("#routine .ex .chip.tiny").map(x=>[x.closest(".ex").dataset.ex,llano(x.textContent)])).toEqual([["press_banca_db","ajustado"]]);});
 
     test("con ejercicios de la biblioteca, uno descrito y otro de la app; los que crea arrancan en esa rutina, y la tarjeta ofrece verla",async app=>{
       await listo(app);await di(app,"torso",propon(rutina("Torso raro",todos("caminadora","press_banca_db",ej("pull-up",{series:4,reps:6}),ej("Empuje de foca",{series:2,reps:14}),"elevaciones_laterales"),
