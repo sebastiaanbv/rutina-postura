@@ -356,6 +356,15 @@
       for(const m of ["gimnasio","casa"])for(const id of ["","hack_squat","press_hombro_db"])for(const n of [2,4,5,6])for(const min of [30,60]){pon(app,masa(Object.assign({rp_prefs:{goal:"masa",material:m,visto:true}},id?{rp_pain:{[id]:[F.fecha(0)]}}:{})));
         const v=app.ev(VE+"("+JSON.stringify(sem(n,min))+")"),es=[m,id,n,min];if(!v.n||v.n.indexOf(LLEGA)>=0)continue;
         expect([es,v.n,{tope:/en su máximo/.test(v.n),rato:/no cabe otro/.test(v.n),otro:/no queda otro/.test(v.n),lleno:/ya lleva \d+ ejercicios/.test(v.n)}]).toEqual([es,v.n,v.hay]);}});
+    test("con objetivo salud, lo suave tampoco va donde duele: con el cuello no pone nada de cuello, pregunta si sigue y lo dice en la tarjeta (HU-126)",async app=>{await app.ev("entCarga()");
+      const mal=[],CUELLO="movilidad_cervical trapecio_superior chin_tuck cuello_flexion_supina cuello_extension_manual cuello_lateral_manual isometricos_cervicales".split(" "),L=CUELLO.concat(app.ev("AR_MOVIL").split(" "),"flexor_cadera","respiracion_diafragmatica","encogimientos_db").filter((x,i,a)=>a.indexOf(x)===i);
+      for(const m of ["casa","gimnasio"])for(const id of L){const d=salud();d.rp_prefs=Object.assign({},d.rp_prefs,{material:m});d.rp_pain={[id]:[F.fecha(0)]};pon(app,d);if(app.ev("arDuelen()").indexOf(id)<0)mal.push([m,id,"no pregunta"]);
+        for(const n of [2,3,5])for(const min of [30,45,60]){const x=mira(app,sem(n,min));if(x.e){mal.push([m,id,n,min,x.e]);continue;}
+          x.R.forEach(r=>r.T.concat(r.W).forEach(y=>{if(y===id||!app.ev("arSano("+JSON.stringify(y)+",["+JSON.stringify(id)+"])")||CUELLO.indexOf(id)>=0&&CUELLO.indexOf(y)>=0)mal.push([m,id,n,min,r.n,y]);}));}}
+      expect(mal).toEqual([]);
+      const d=salud();d.rp_pain={movilidad_cervical:[F.fecha(0)]};await abre(app,d);expect(llano(hoja(app).textContent)).toContain("Movilidad cervical, hoy: ¿sigue molestando?");
+      pide(app,"3","45");arma(app);const t=dice(app);expect(t).toContain("consúltalo");expect(t).toContain("Movilidad cervical");expect(t).not.toContain("trapecio");
+      toca(app,"Aplicar");expect(Object.keys(app.leer("rp_rutinas")||{}).filter(k=>/cervical|trapecio/.test(JSON.stringify(app.leer("rp_rutinas")[k].list||[])))).toEqual([]);app.reiniciarMemoria();});
     test("con algo que duele arma lo que se pueda: el texto que es para el modelo no sale nunca, y un día sin equilibrio no se llama así",async app=>{await app.ev("entCarga()");
       for(const lado of ["elevaciones_laterales","curl_martillo_cruzado","curl_biceps_db"])for(const n of [4,5,6])for(const min of [20,30]){const d=salud();d.rp_pain=Object.assign({},...["abduccion_banda",lado].map(id=>({[id]:[F.fecha(0)]})));pon(app,d);
         const x=mira(app,sem(n,min)),es=[lado,n,min];expect([es,x.e||""]).toEqual([es,""]);

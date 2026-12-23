@@ -502,6 +502,7 @@ en la misma hoja.
   ya lo haga. **Lo que sobra** (HU-126, `arSobra`) va a marcha, a una serie más de equilibrio y a movilidad, y no a más fuerza: pedir
   45 daba días de 20. La marcha va delante, así que no pasa de un tercio del rato ni de 15 minutos en el sitio (20 en la caminadora).
   Si aun así dura menos de lo pedido, se dice que ya trae todo eso.
+- **Lo suave tampoco va donde duele** (HU-126). Con objetivo salud, la movilidad y lo de soltar (`AR_MOVIL`, `AR_SUELTA`) cuentan al mirar las molestias: se pregunta si sigue y la tarjeta lo dice. El cuello es una sola articulación, aunque cada ejercicio lleve otro músculo: con uno anotado, ninguno de cuello.
 - **Dice a qué no llega.** Con 45 minutos dos días no se cumplen las metas, y la tarjeta lo pone («No llegan a su meta de la
   semana: gemelo (0 de 6)…»). También si algo se quedó sin series por una molestia o por falta de aparato, y si una dura menos
   de lo pedido, con la razón comprobada: la semana ya llega a sus metas, lo de ese día ya tiene sus series, ya lleva los ejercicios que rinden

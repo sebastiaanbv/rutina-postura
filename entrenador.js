@@ -2222,6 +2222,7 @@ const AR_TIT="Que la app la arme",AR_MIN=[20,30,45,60,75],AR_DIAMAX=10,   /* ser
   /* si de un gesto no queda nada, con cual se cubre */
   AR_SINO={rodilla:"zancada cuadriceps",zancada:"rodilla",cadera:"abductor",femoral:"cadera",empuje_h:"pecho",empuje_v:"lateral",jalon:"remo dorsal",remo:"jalon dorsal",silla:"rodilla zancada"},
   AR_MOVIL="wall_angels movilidad_cervical extension_toracica pec_puerta trapecio_superior gato_camello piernas_pared",
+  AR_SUELTA="flexor_cadera respiracion_diafragmatica",
   /* lo que en salud no se propone: pide mucha fuerza, o caer con el peso encima */
   AR_DURO="flexiones hack_squat sentadilla_smith sentadilla_bulgara fondos_paralelas remo_invertido press_frances".split(" "),
   AR_TODO="pecho espalda cuadriceps isquios gluteo delt_lateral delt_posterior delt_anterior biceps triceps gemelo aductores",
@@ -2267,11 +2268,14 @@ function arReparto(n,min,salud,casa,v){
 /* las molestias de l, como si no estuvieran, mientras dura fn: las que dijo que ya pasaron. Lo anotado no se toca */
 const arSin=(l,fn)=>{if(!l||!l.length)return fn();const P=loadPain;loadPain=()=>{const p=P();l.forEach(id=>{delete p[id];});return p;};try{return fn();}finally{loadPain=P;}};
 [["rodilla","zancada aisla_cuadriceps"],["aisla_hombro","circulos_brazos wall_angels"],["peso_muerto_rumano_db","hiperextension_banco bisagra_cadera_pie gato_camello_pie gato_camello bird_dog"]].forEach(([a,l])=>l.split(" ").forEach(p=>{AR_DUELE[p]=AR_DUELE[a];}));
+/* el cuello es una sola articulacion aunque cada ejercicio lleve otro musculo: con uno anotado, ninguno */
+{const c="movilidad_cervical trapecio_superior elevador_escapula chin_tuck cuello_flexion_supina cuello_extension_manual cuello_lateral_manual isometricos_cervicales encogimientos_db";c.split(" ").forEach(p=>{AR_DUELE[p]="- / "+c;});}
 /* si id no carga nada de l, lo que duele (AR_DUELE) */
 const arSano=(id,l)=>l.every(d=>{const [si,no]=(AR_DUELE[d]||AR_DUELE[patronDe(d)]||"").split("/").map(t=>t.trim().split(" ")),en=q=>!!q&&(q.indexOf(id)>=0||q.indexOf(patronDe(id))>=0);
   return id!==d&&!en(no)&&(sinDolor(id,[d])||en(si)&&!arIgual(id,d));}),
-  /* las molestias que cambian lo que se arma, la mas reciente delante: la del cuello, por ejemplo, no quita nada */
-  arDuelen=()=>{const l=[].concat(...Object.keys(AR_EJ).map(p=>AR_EJ[p].join(" ")),Object.keys(AR_CAL).map(t=>AR_CAL[t])).join(" ").split(" ").filter(esEj).filter(sinRepetir),P=loadPain(),u=d=>P[d].slice().sort().pop();
+  /* las molestias que cambian lo que se arma, la mas reciente delante. La del cuello, para ganar musculo, no quita nada; en salud, si:
+     lo suave que se añade (AR_MOVIL y lo de soltar) tambien cuenta */
+  arDuelen=()=>{const l=[].concat(...Object.keys(AR_EJ).map(p=>AR_EJ[p].join(" ")),Object.keys(AR_CAL).map(t=>AR_CAL[t]),goalPref()==="salud"?[AR_MOVIL,AR_SUELTA]:[]).join(" ").split(" ").filter(esEj).filter(sinRepetir),P=loadPain(),u=d=>P[d].slice().sort().pop();
     return dolidos().filter(d=>l.some(id=>!arSano(id,[d]))).sort((a,b)=>u(a)<u(b)?1:-1);};
 /* lo que hace falta saber de la persona, una vez: su sitio, su objetivo y que ejercicios le valen */
 function arQuien(){const l=equipo(),salud=goalPref()==="salud",g=sitioMio()==="Gimnasio"&&(!l||l.some(q=>q!=="banco"&&CR_OCUPA.indexOf(q)>=0))?"Gimnasio":"Casa",casa=g==="Casa",tiene=crTiene(null,g),D=arDuelen(),
@@ -2312,7 +2316,7 @@ function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,una=o.que==="r
     const c=(gym?["caminadora","marcha_sitio"]:["marcha_sitio"]).find(Q.vale),k=min<=20?1:corto?(gym?1:3):min<60?2:min<75?3:4;
     if(c)s.l.push({id:c,w:1,seg:c==="caminadora"?(min<=20?120:min<60?180:300):0});
     AR_CAL[s.t].split(" ").filter(id=>Q.vale(id)&&esDeCalentar(id,Q.g)).slice(0,k).forEach(id=>s.l.push({id:id,w:1}));
-    if(salud&&min>20)["flexor_cadera","respiracion_diafragmatica"].filter(Q.vale).forEach(id=>s.l.push({id:id,w:1}));
+    if(salud&&min>20)AR_SUELTA.split(" ").filter(Q.vale).forEach(id=>s.l.push({id:id,w:1}));
     /* los gestos del dia; con un musculo pedido, los suyos delante */
     const suyo=p=>(ej[p]||[]).slice(0,1).some(id=>mas.some(m=>(MUSC[id]||{})[m]===1))?0:1;
     const b=s.b.map((p,i)=>[salud||min<=20?0:suyo(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]),n0=salud||corto?2:3,
