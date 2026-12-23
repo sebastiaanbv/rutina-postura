@@ -1368,9 +1368,11 @@ versión 3 y se pide otra vez, porque el entrenador envía más que las funcione
   al lado o de solo un rato, y levantaba lo que no era. Ahora esa frase enseña dónde se quita. Una hernia, una cirugía o un
   mareo se quitan con «Ya me vio un médico». Y como una falsa alarma cuesta un toque, ante la duda se cuida.
 - **Lo de hace años no es lo de ayer (v59).** «Me operaron la rodilla izquierda en 2019, tenlo en cuenta» cuidaba todo el
-  cuerpo y rechazaba hasta un curl. Si es un brazo o una pierna, dice cuándo fue (dos años atrás o más, o «de niño») y nada
-  de que siga, `entHaceAnos` la trata como una molestia: cuida esa zona, y se quita con la ✕. Lo del año pasado para acá, lo
-  del tronco, lo que no dice dónde y todo lo que suene a que sigue («todavía», «a veces», «se me duerme») cuida todo, como antes.
+  cuerpo y rechazaba hasta un curl. `entHaceAnos` la trata como una molestia: cuida esa zona, y se quita con la ✕. Es una
+  lista cerrada, como `ENT_NOTIENE`: la frase entera dice qué fue, en qué brazo o pierna y cuándo (dos años atrás o más, o
+  «de niño»), y el resto del mensaje es un saludo o un pedido. La primera versión buscaba una fecha vieja y descartaba con
+  una lista de señales («todavía», «ahora»): de 59 frases que eran de médico se colaban 50 («hace 3 años que no entreno»,
+  «y se me traba»). Lo que no encaja cuida todo, como antes; cuesta un toque.
 - **Mandar al médico pasa siempre**; decir que no hace falta, nunca (`ENT_MANDA`, `ENT_NOMANDA`). Con dolor tampoco salen
   remedios, con qué cambiarlo ni «se te pasa».
 - **Dos pestañas:** cada cambio de rutinas lee antes lo guardado (`conLista`), porque la memoria puede ser de antes y

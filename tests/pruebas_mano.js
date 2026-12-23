@@ -260,6 +260,14 @@
       oye(app);app.w.setInc(5);expect(app.texto("#incchip")).toBe("Sube de a 5 kg");expect(app.texto("#toast")).toBe("Ahora sube de a 5 kg");
       oye(app);app.w.setInc(5);expect(app.texto("#incchip")).toBe("¿De a cuánto sube?");expect(app.texto("#toast")).toBe("Vuelve a subir como antes");await app.cierraMas();
       const n=app.w.ofertaVetos().length;app.w.show("settings");app.w.renderSettings();if(n)expect(txt(app.$("#setBody"))).toContain("¿Quitamos "+n+"?");expect(txt(app.$("#setBody"))).not.toContain("por decidir");app.reiniciarMemoria();app.sembrar({});});
+    /* el segundo toque de uno doble caia en el − o el + que se acababa de abrir debajo, y cambiaba la dosis sin decir nada */
+    test("en «Editar rutina», dos toques seguidos sobre un ejercicio lo abren y no le cambian nada (v59)",async app=>{
+      const mal=[];let n=0;await aCada(app,[[390,844]],[100,130],async q=>{pon(app,F.dueno());oye(app);app.w.openEditor(E);
+        const de=()=>JSON.stringify([app.leer("rp_rutinas"),app.leer("rp_prefs")]),toca=(x,y,d)=>{const el=app.doc.elementFromPoint(x,y);if(el)el.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,clientX:x,clientY:y,detail:d}));};
+        for(let i=0;i<app.$$("#editor .edt").length;i++)for(const f of [.15,.5,.85]){oye(app);if(app.ev("edId"))app.w.edToca(app.ev("edId"));oye(app);
+          const el=app.$$("#editor .edt")[i];el.scrollIntoView({block:"center"});const r=el.getBoundingClientRect(),x=r.left+r.width*f,y=r.top+r.height*f,a=de();toca(x,y,1);const id=app.ev("edId");toca(x,y,2);n++;
+          if(de()!==a||app.$("#swapov").classList.contains("show")||app.ev("edId")!==id||!id)mal.push(q+" fila "+i+" a "+f+": "+(de()!==a?"cambia la dosis":"abre otra cosa o se cierra"));}});
+      app.reiniciarMemoria();app.sembrar({});expect([n>20,mal]).toEqual([true,[]]);});
     /* se cerraba a media lista y la siguiente salia desplazada: sin titulo y sin «pasarlo a otro dia» */
     test("una hoja se abre siempre por arriba, aunque la anterior se cerrara a media lista (v59)",async app=>{
       const mal=[];await aCada(app,[[320,480]],[130],async()=>{pon(app,F.dueno());app.w.show("home");app.w.renderHome();

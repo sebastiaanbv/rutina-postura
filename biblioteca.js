@@ -732,6 +732,8 @@ function figuraPara(d){d=d||{};
   /* «Pecho» o «Glúteo en máquina» no nombran ningun ejercicio; «Aductores» si */
   /* doblar la rodilla puede ser un curl o una sentadilla; las «flexiones de rodillas» si son una */
   if(/^flexion de (la |las )?(rodilla|pierna)s?\b/.test(bibLlano(d.nombre).trim()))return null;
+  /* girar el tronco sentado y sin peso no es el giro ruso: echado atras y con balon, a la espalda le pide otra cosa */
+  if(/^(giros?|rotacion(es)?) de(l)? (tronco|torso|cintura)\b/.test(bibLlano(d.nombre).trim())&&!/\brus[oa]|balon|disco/.test(bibLlano(d.nombre)))return null;
   /* con la barra arriba no es la copa, aunque «overhead» sea copa en los triceps */
   if(/(sentadilla|squat).*(overhead|sobre la cabeza|arranque)|(overhead|arranque).*squat/.test(bibLlano(d.nombre)))return null;
   if(q.every(w=>BIB_MUS.has(w)||BIB_APARATO[w])&&!q.some(w=>/^(abdominal|aductor)$/.test(w)))return null;

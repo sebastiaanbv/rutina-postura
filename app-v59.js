@@ -3727,8 +3727,8 @@ function edFoco(q){const f=edId&&edFila(edId),b=f&&f.querySelector(q);if(b)b.foc
 function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.filter(x=>x.w).length,
     fila=(x,i)=>{const ab=x.id===edId,b=(d,t,icono)=>`<button type="button" class="exact" data-d="${d}" onclick="edMueve(${d})"${edPaso(k,l,i,d)?"":' aria-disabled="true"'}>${ic(icono,"xs")} ${t}</button>`;
       return `<div class="ex edf${ab?" abierta":""}" data-ex="${x.id}"><div class="top"><div class="edasa" onpointerdown="edCoge(event)" aria-hidden="true">${ic("grip")}</div>
-        <button type="button" class="edt" aria-expanded="${ab}" onclick="edToca('${x.id}')"><span class="nm">${esc(EX[x.id].name)}</span><span class="meta">${edMeta(k,x.id)}</span></button>
-        <button type="button" class="edmas" tabindex="-1" aria-hidden="true" onclick="edToca('${x.id}')">${ic("abre","sm")}</button></div>${sitioHTML(k,x.id)}
+        <button type="button" class="edt" aria-expanded="${ab}" onclick="edToca('${x.id}',event)"><span class="nm">${esc(EX[x.id].name)}</span><span class="meta">${edMeta(k,x.id)}</span></button>
+        <button type="button" class="edmas" tabindex="-1" aria-hidden="true" onclick="edToca('${x.id}',event)">${ic("abre","sm")}</button></div>${sitioHTML(k,x.id)}
         ${ab?`<div class="edcaja">${edDosisHTML(k,x.id)}<div class="exacts edops" role="group" aria-label="${esc(EX[x.id].name)}">${b(-1,"Subir","arriba")}${b(1,"Bajar","abajo")}
           <button type="button" class="exact" onclick="openAlt('${x.id}')">${ic("swap","xs")} Alternativas</button>
           <button type="button" class="exact quita" onclick="quitaYPinta('${k}','${x.id}')">${ic("close","xs")} Quitar</button></div></div>`:""}</div>`;},
@@ -3748,7 +3748,8 @@ function openCorta(k){pushHist({ov:"plan"});$("planTitle").textContent="Más cor
   $("planBody").innerHTML=med?`<div class="finempty">Tienes ${esc(ROUTINES[k].name)} a medias: termínala o descártala antes de acortarla.</div>
     <button type="button" class="btn sec" onclick="closePlan()">Volver</button>`:"";
   abreHoja("planov");if(!med)armaAbre(null,k);}
-function edToca(id){edDe=null;edId=edId===id?null:id;const y=scrollY;pintaEditor();scrollTo(0,y);const f=edFila(id);if(f){f.querySelector(".edt").focus({preventScroll:true});if(edId)aLaVista(f);}}
+/* con el dedo, el segundo toque de uno doble caia en el − o el + que se acababa de abrir debajo */
+function edToca(id,e){if(e&&e.detail)sordo(e);edDe=null;edId=edId===id?null:id;const y=scrollY;pintaEditor();scrollTo(0,y);const f=edFila(id);if(f){f.querySelector(".edt").focus({preventScroll:true});if(edId)aLaVista(f);}}
 /* a donde va el puesto i de l un paso arriba (-1) o abajo (1), {i, calienta}, o null.
    Al calentamiento solo pasa lo que sirve para calentar */
 function edPaso(k,l,i,d){const W=l.filter(x=>x.w).length,x=l[i],j=i+d;
