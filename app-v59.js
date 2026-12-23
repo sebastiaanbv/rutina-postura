@@ -4271,7 +4271,10 @@ function fijaSerie(){const g=document.querySelector("#guided .stage:not(.isrest)
   if(serieAlto.id!==s.id)serieAlto={id:s.id,m:{}};
   const c=[innerWidth,innerHeight,getComputedStyle(document.documentElement).fontSize,steps.filter(x=>x.id===s.id).length].join(),
     f=document.querySelector("#guided .stage>.gver"),z=[...g.querySelectorAll(".sets>*")],falta=z.filter(x=>x.className==="porhacer"),
-    alto=()=>f?Math.floor(f.getBoundingClientRect().height):0,ve=n=>falta.forEach(x=>{x.hidden=z.indexOf(x)>=n;});
+    alto=()=>f?Math.floor(f.getBoundingClientRect().height):0,num=x=>parseInt(x.firstChild.textContent,10),
+    /* HU-128: si no caben todas, la ultima a la vista dice cuales faltan: «3 y 4», «2 a 5» */
+    ve=n=>{let u=null;falta.forEach(x=>{x.hidden=z.indexOf(x)>=n;x.firstChild.textContent=num(x);delete x.dataset.a;if(!x.hidden)u=x;});if(!u||u===falta[falta.length-1])return;
+      const a=num(u),b=num(falta[falta.length-1]);u.dataset.a=b;u.firstChild.textContent=a+(b-a>1?" a ":" y ")+b;};
   let q=serieAlto.m[c];g.style.minHeight=g.style.alignSelf="";if(f)f.style.flex=f.style.maxHeight="";
   if(!q){const min=!f?0:f.matches(".gpasos")?1/0:FIG_MIN;let n=z.length;
     /* en ancho la figura va en su columna y quitarlas no le da nada: solo sobran si no cabe la pagina (tumbado) */
@@ -6025,9 +6028,9 @@ function cambieDeBanda(id){const s=loadSess(),u=lastLog(id),antes=bandaDesde(id)
   pintaLista(id,"Banda nueva: empiezas otra vez en "+rangoEn(curRoutine,id)[0],()=>ponBanda(id,antes),id);}
 function serieExtra(){gAdjSets(1);curW=null;curReps=null;renderStep();}
 /* HU-125: el sitio de las series que faltan, desde la primera: la lista crecia con cada una y la figura
-   encogia. Por dentro van como la suya, con lo que toca ahora sin verse: asi miden lo que medira ella. La
-   ultima no se llega a ver aqui: tras ella se pasa de ejercicio */
-function huecosHTML(s,n){const t=steps.filter(x=>x.id===s.id).length-1;let h="";for(let i=n;i<t;i++)h+=`<div class="porhacer" aria-hidden="true"><span class="n">${i+1}</span><span class="v">${valorSerie({w:curW,reps:curReps,a:conAyuda(s.id)?curW:null},s.id)}</span><span class="del"></span></div>`;return h;}
+   encogia. Por dentro van como la suya, con lo que toca ahora sin verse: asi miden lo que medira ella. Tambien
+   la ultima, aunque no se llegue a ver llena: «Serie 1 de 4» con tres casillas parecia un fallo (HU-128) */
+function huecosHTML(s,n){const t=steps.filter(x=>x.id===s.id).length;let h="";for(let i=n;i<t;i++)h+=`<div class="porhacer" aria-hidden="true"><span class="n">${i+1}</span><span class="v">${valorSerie({w:curW,reps:curReps,a:conAyuda(s.id)?curW:null},s.id)}</span><span class="del"></span></div>`;return h;}
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
 let ejPintado=null;   /* el ejercicio del ultimo paso pintado */
 let prop=null;   /* lo que la app propuso en el: lo que nadie toco se puede rehacer */

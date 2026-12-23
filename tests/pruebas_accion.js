@@ -143,4 +143,19 @@
         app.$$("#planBody summary,#planBody button,#planBody .mano[open] input").forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&(r.height<43.5||r.width<(e.matches("input")?40:43.5)))mal.push(q+txt(e)+" "+Math.round(r.width)+"x"+Math.round(r.height));});await cierra(app,"planov");});
       app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
   });
+
+  /* ---------- 3. tantas casillas como series ---------- */
+  escenario("La acción a la vista (HU-128) · las casillas de la serie",F.dueno,()=>{
+    /* los numeros que dicen las casillas a la vista: «3», «3 y 4», «2 a 5» */
+    const dicen=app=>app.$$("#guided .sets>*:not([hidden])").filter(e=>e.matches(".setline,.porhacer")).map(e=>txt(e.querySelector(".n")).replace(/^Serie /,"").split(/ [ya] /).map(Number)).reduce((l,[a,b])=>{for(let i=a;i<=(b||a);i++)l.push(i);return l;},[]);
+    test("«Serie 1 de 4» enseña las cuatro, y donde no caben la última dice cuáles faltan: nunca una menos",async app=>{
+      const mal=[];let todas=0,juntas=0;const R=app.doc.documentElement.style;R.scrollbarWidth="none";
+      await aCada(app,[[320,568,100],[360,740,100],[360,740,130],[375,667,100],[390,844,100],[412,915,100],[844,390,100],[1440,900,100]],async q=>{siembra(app,F.dueno);app.w.openRoutine(E);const EX=app.ev("EX");
+        for(const id of app.w.effList(E).filter(id=>EX[id].load!=null&&app.w.dose(E,id).sets>1&&!/hold/.test(EX[id].type)).slice(0,6)){app.ev("sessionLog={}");app.w.startRoutine(id);const n=app.ev("steps.filter(s=>s.id==='"+id+"').length");
+          for(let i=0;i<n;i++){app.ev("sessionLog={'"+id+"':Array.from({length:"+i+"},(x,j)=>({w:20,reps:10,t:j+1}))};stepi=steps.findIndex(s=>s.id==='"+id+"'&&s.setNo==="+(i+1)+");renderStep()");app.quieto();
+            const d=dicen(app),v=app.$$("#guided .sets>.porhacer:not([hidden])").length;if(!v)continue;   /* sin sitio para ninguna no hay cuenta que descuadre */
+            if(String(d)!==String(Array.from({length:n},(x,j)=>j+1)))mal.push(q+id+" serie "+(i+1)+" de "+n+": "+d);if(d.length===app.$$("#guided .sets>*:not([hidden])").length)todas++;else juntas++;}}
+        app.ev("sessionLog={}");});
+      R.scrollbarWidth="";app.reiniciarMemoria();app.sembrar({});expect(mal.slice(0,8)).toEqual([]);expect([todas>20,juntas>5]).toEqual([true,true]);});
+  });
 })();
