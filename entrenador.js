@@ -974,11 +974,14 @@ function entDif(F,G){const out=[];
     if(!esObj(b)||a!==undefined&&!esObj(a))o.t=entTrozo(a,b);
     else{const lv=ENT_LEVE[k]||[];o.s={};Object.keys(Object.assign({},a,b)).forEach(c=>{if(lv.indexOf(c)<0&&JSON.stringify((a||{})[c])!==JSON.stringify(b[c]))o.s[c]=entTrozo((a||{})[c],b[c]);});
       if(a&&Object.keys(a).some((c,i)=>Object.keys(b)[i]!==c))o.orden=Object.keys(a);
-      if(!Object.keys(o.s).length&&!o.nueva)return;if(k==="rp_session"&&o.s.startedAt)o.f=Object.keys(b);}
+      if(!Object.keys(o.s).length&&!o.nueva)return;if(k==="rp_session"&&o.s.startedAt)o.f=Object.keys(b);if(k==="rp_semana"){o.r=Object.keys(b);o.p=entHuella(loadPlan());}}
     out.push(o);});
   return out;}
 /* o.f: los datos con que nacio la sesion. Si despues la adapto o le puso una nota, quitar solo aquellos la dejaria sin dueño */
-const entSigue=o=>{const v=entLee(localStorage.getItem(o.k));if(o.f&&Object.keys(v||{}).some(q=>o.f.concat(ENT_LEVE[o.k]).indexOf(q)<0))return false;return o.t?entIgual(o.t,v):Object.keys(o.s).every(q=>entIgual(o.s[q],(v||{})[q]));};
+const entSigue=o=>{const v=entLee(localStorage.getItem(o.k));
+  /* HU-115: con otro plan, la semana de descanso sumo dias (ponPlan): quitar solo los de entonces la dejaria a medias */
+  if(o.r&&o.p!==entHuella(loadPlan())&&Object.keys(v||{}).some(q=>o.r.indexOf(q)<0&&v[q]==="rest"&&semDescanso(q)&&Object.keys(o.s).some(z=>lunDe(z)===lunDe(q))))return false;
+  if(o.f&&Object.keys(v||{}).some(q=>o.f.concat(ENT_LEVE[o.k]).indexOf(q)<0))return false;return o.t?entIgual(o.t,v):Object.keys(o.s).every(q=>entIgual(o.s[q],(v||{})[q]));};
 /* que se toco despues, o "" si se puede deshacer entero. La racha sale del
    calendario: si cambio, se recuenta */
 function entPisado(c){const u=crEnUso(c);if(u)return u;const m=c.d.find(o=>o.k!=="rp_streak"&&!entSigue(o));return m?ENT_CLAVE[m.k]||"eso mismo":"";}
@@ -1173,16 +1176,31 @@ function entHerramientas(){return entHerT=entHerT||ENT_VER.map(v=>({name:v[0],de
 /* {card} con lo que se ve, o {e} con todo lo que falla, para que lo arregle de una vez. entOye: lo
    que dijo la persona, solo mientras se mira lo que propone el modelo */
 let entOye=null;
+const entSuelta=x=>x&&x.tipo==="dias_sueltos"?1:0,ENT_PLAN_=/^(plan_semana|crear_)/;
+/* unas fechas sueltas con la semana que la misma tarjeta deja puesta (HU-115). Las que con la de ahora eran
+   una semana de descanso y con la nueva no, vuelven al modelo: la tarjeta diria una cosa y quedaria otra */
+function entTrasPlan(c,pl){const l=entSueltos(c),ls=l.e?[]:Object.keys(l.d).map(lunDe).filter(sinRepetir),cero=()=>ponSemana(l.d)?ls.filter(f=>metaViva(f)===0):[],A=l.e?[]:crEnsaya(cero);
+  return crEnsaya(()=>{entCallado(()=>pl.forEach(x=>entTipo(x).h(x)));
+    const no=l.e?[]:crEnsaya(()=>{const B=cero();return [].concat(...A.filter(f=>B.indexOf(f)<0).map(f=>DIAS7.map(i=>masDias(f,i)).filter(g=>g>=today()&&esFuerza(planCrudo(g)))));});
+    return no.length?entE("con la semana nueva, para que esas fechas sean de descanso faltan "+no.join(", ")):entTipo(c).v(c);});}
+function entMiraUno(c,cs){const pl=entSuelta(c)?cs.filter(y=>ENT_PLAN_.test(y.tipo)):[];return pl.length?entTrasPlan(c,pl):entTipo(c).v(c);}
+/* las fechas sueltas de una tarjeta que espera, otra vez: se le pudo quitar la semana nueva, o cambiar la de
+   siempre a mano. Pone lo que dirian ahora y devuelve "" si es lo mismo, o que paso */
+function entRemira(x){const l=v=>JSON.stringify([v.t,v.l,v.n]);let q="";
+  x.c.forEach((c,i)=>{if(!entSuelta(c))return;let v;try{v=entMiraUno(c,x.c);}catch(e){v={e:"?"};}
+    if(v.e){q="no";x.v[i].n=["Tu semana de siempre no cambia."];}else if(l(v)!==l(x.v[i])){q=q||"otra";x.v[i]=v;}});
+  return q;}
 function entPropone(o,oidas){entOye=oidas;try{return entMira(o,oidas);}finally{entOye=null;}}
 function entMira(o,oidas){const l=o&&o.cambios;if(!Array.isArray(l)||!l.length||l.length>25)return {e:"«cambios» es una lista de 1 a 25"};
   const mal=[],cs=[],vs=[],visto={};
-  l.forEach((x,i)=>{const T=entTipo(x);if(!T){mal.push((i+1)+": "+(x&&Object.prototype.hasOwnProperty.call(ENT_TIPOS,x.tipo)?x.tipo+" no está disponible en esta versión de la app":"ese tipo no existe")+". Valen: "+entTiposHoy().join(", "));return;}
+  /* las fechas sueltas van encima de la semana de siempre: si la misma tarjeta la cambia, detras */
+  l.map((x,i)=>[x,i]).sort((a,b)=>entSuelta(a[0])-entSuelta(b[0])||a[1]-b[1]).forEach(([x,i])=>{const T=entTipo(x);if(!T){mal.push((i+1)+": "+(x&&Object.prototype.hasOwnProperty.call(ENT_TIPOS,x.tipo)?x.tipo+" no está disponible en esta versión de la app":"ese tipo no existe")+". Valen: "+entTiposHoy().join(", "));return;}
     const c={tipo:x.tipo};Object.keys(T.p).forEach(k=>{if(x[k]!==undefined)c[k]=x[k];});
     /* cuantas mas podia mueve el peso de la proxima vez: si la persona no hablo del
        esfuerzo, no se apunta. Al corregir puede venir de lo ya guardado */
     if(!oidas.esf&&c.tipo!=="corregir_series"&&Array.isArray(c.ejercicios))c.ejercicios=c.ejercicios.map(e=>e&&Array.isArray(e.series)?Object.assign({},e,{series:e.series.map(s=>s?Object.assign({},s,{podia_mas:null}):s)}):e);
     const q=[c.tipo,c.dia,c.rutina,c.nombre,c.ejercicio_id,c.cual,c.actividad,c.hora,c.tipo==="borrar_actividad"?c.minutos:""].join("|");let v;
-    if(visto[q])v={e:"está dos veces: júntalos en uno"};else try{v=T.v(c);}catch(e){v={e:"faltan datos o no tienen la forma pedida"};}
+    if(visto[q])v={e:"está dos veces: júntalos en uno"};else try{v=entMiraUno(c,cs);}catch(e){v={e:"faltan datos o no tienen la forma pedida"};}
     visto[q]=1;if(v.e)mal.push((i+1)+" ("+c.tipo+"): "+v.e);else{const r=entRaras(c,oidas);if(r)v.n.unshift(r);cs.push(c);vs.push(v);}});
   return mal.length?{e:"No se enseñó nada. Falla:\n- "+mal.join("\n- ")+(mal.some(x=>/ carga la zona /.test(x))?"\n"+entQueja():"")}
     :{card:entSaldo({q:"prop",id:"p"+Date.now().toString(36)+(++entCuenta).toString(36),dia:today(),m:entTexto(o.mensaje),c:cs,v:vs,e:"pend",
@@ -1195,12 +1213,14 @@ let entCuenta=0;
 const ENT_SUMA=/^(dosis|(poner|quitar|cambiar|crear)_ejercicio|plan_semana)$/,ENT_ARMA_=/^((crear|rehacer)_(rutina|semana)|plan_semana)$/,ENT_PESA=/^(cambiar_rutina|alternativas|no_hacer)$/;
 /* los que la app no pone sola en gimnasio, y estan: [rutina+id, id] */
 const entFueraGym=()=>[].concat(...Object.keys(ROUTINES).filter(k=>!ROUTINES[k].del&&ROUTINES[k].group==="Gimnasio").map(k=>[].concat(...puestosFijos(k).map(x=>[x.id].concat(misAlt(k,x.o)))).filter(noGym).map(id=>[k+" "+id,id])));
-function entCuentas(x){const cs=x.c,l=cs.filter(c=>ENT_SUMA.test(c.tipo)),t=cs.filter(c=>[ENT_SUMA,ENT_ARMA_,ENT_PESA].some(r=>r.test(c.tipo))),no={cu:[],mu:null,ba:"",bm:[]};if(!t.length)return no;
-  try{return crEnsaya(()=>{const ks=l.map(c=>c.rutina).filter(entHayR).filter(sinRepetir),M=ks.map(crMin),s0=crSemana0(),p0=loadPlan(),P=crPlan(),g0=entFueraGym().map(y=>y[0]);
+function entCuentas(x){const cs=x.c,l=cs.filter(c=>ENT_SUMA.test(c.tipo)),t=cs.filter(c=>[ENT_SUMA,ENT_ARMA_,ENT_PESA].some(r=>r.test(c.tipo))||entSuelta(c)&&cs.some(y=>ENT_PLAN_.test(y.tipo))),no={cu:[],mu:null,ba:"",bm:[]};if(!t.length)return no;
+  try{return crEnsaya(()=>{const ks=l.map(c=>c.rutina).filter(entHayR).filter(sinRepetir),M=ks.map(crMin),s0=crSemana0(),p0=loadPlan(),P=crPlan(),d0=semDescanso(today()),g0=entFueraGym().map(y=>y[0]);
     /* excluir a mano pone al dia la sesion abierta: aqui basta con apuntarlo */
     t.forEach(c=>c.tipo==="no_hacer"?jset("rp_excluidos",Object.assign({},excluidosGuardados(),{[c.ejercicio_id]:{date:today(),motivo:c.motivo}})):entTipo(c).h(c));
     const f=l.length?crFlojo(p0,loadPlan()):"",h=!l.length||cs.some(c=>/^(plan|crear)_(semana|rutina)$/.test(c.tipo))?"":crHacer(s0,P),b=crBaja(s0,x.mas),g=entFueraGym().filter(y=>g0.indexOf(y[0])<0).map(y=>sinParentesis(y[1])).filter(sinRepetir);
-    return {cu:ks.map((k,i)=>[k,M[i],crMin(k)]).filter(y=>y[1]!==y[2]).map(y=>entRut(y[0])+" pasa de "+y[1]+" min a "+y[2]+" min.")
+    /* HU-115: el plan nuevo no toca una semana que ya era de descanso (ponPlan) */
+    const sigue=d0&&semDescanso(today())&&JSON.stringify(p0)!==JSON.stringify(loadPlan());
+    return {cu:(sigue?["Esta semana sigue de descanso."]:[]).concat(ks.map((k,i)=>[k,M[i],crMin(k)]).filter(y=>y[1]!==y[2]).map(y=>entRut(y[0])+" pasa de "+y[1]+" min a "+y[2]+" min."))
       .concat(g.length?crLista(g)+": en gimnasio la app no "+plural(g.length,"lo","los")+" propone, porque hay máquinas y poleas para "+plural(g.length,"ese músculo. Va porque lo","esos músculos. Van porque los")+" pediste.":[],b.t,(l.length?crSemana(s0):[]).concat(f||[],h||[]).map(y=>"Ojo: "+y+".")),mu:b.l,ba:b.mucho?b.todo:"",bm:b.m};});}catch(e){return no;}}
 /* ---- HU-106: si lo que se cuenta suma en la semana, y en cuanto queda ----
    Se ensaya la tarjeta entera en la memoria (crEnsaya) y se cuenta con la regla de siempre
@@ -1379,7 +1399,7 @@ const entCard=id=>entS&&entS.vista.find(x=>x.q==="prop"&&x.id===id);
 /* si el modelo ya recibio el resultado de esa tarjeta, lo nuevo va en el siguiente mensaje */
 function entNovedad(x,t){if(!entS.pend.some(p=>p.card===x.id)&&entS.msgs.length)entS.nov=(entS.nov||[]).concat("[Después, la persona "+t+": "+x.v.map(v=>v.t).join("; ")+"]");entGuardaCharla();}
 function entQuita(id,i){const x=entCard(id);if(!x||x.e!=="pend"||entDoble())return;
-  x.fuera=(x.fuera||[]).concat(x.v[i].t);x.c.splice(i,1);x.v.splice(i,1);entSaldo(x);if(!x.c.length)x.e="no";x.err="";entNovedad(x,"quitó una parte de la propuesta");entPinta();}
+  x.fuera=(x.fuera||[]).concat(x.v[i].t);x.c.splice(i,1);x.v.splice(i,1);entRemira(x);entSaldo(x);if(!x.c.length)x.e="no";x.err="";entNovedad(x,"quitó una parte de la propuesta");entPinta();}
 /* la hizo entera o solo una parte: lo dijo el modelo, y con un toque se cambia */
 function entParte(id,i,v){const x=entCard(id);if(!x||x.e!=="pend"||x.v[i].el===v||entDoble())return;
   x.c[i].completa=v;x.err="";entSaldo(x);entNovedad(x,"cambió «"+x.v[i].t+"»: "+(v?"cuenta como entreno completo":"hizo solo una parte"));entPinta();}
@@ -1392,6 +1412,8 @@ async function entSi(id){const x=entCard(id);if(!x||x.e!=="pend"||entDoble())ret
   /* sin permiso, los avisos se quedan fuera y lo demas sigue: por uno no se pierde todo */
   const sin=remPermitido()?[]:x.v.filter(v=>v.avisos).map(v=>v.t),fuera=sin.length&&sin.length<x.v.length;
   if(fuera){x.c=x.c.filter((c,i)=>!x.v[i].avisos);x.v=x.v.filter(v=>!v.avisos);entSaldo(x);}
+  const otra=entRemira(x);
+  if(otra){entSaldo(x);x.err="Tu semana cambió mientras tanto"+(otra==="no"?" y ya no quedaría como dice aquí. Pídelo otra vez.":". Mira cómo queda ahora y vuelve a tocar «Aplicar».");entGuardaCharla();entPinta();entFoco(id);return;}
   const r=entAplica(x.c,x.v.map(v=>v.t+(v.l.length===1?": "+v.l[0].filter(Boolean).join(" → "):"")));
   x.err=[fuera?"Quedó fuera: "+crLista(sin)+". "+ENT_SINPERMISO:"",r.e||""].filter(Boolean).join(" ");if(fuera)entS.nov=(entS.nov||[]).concat("[Al aplicar quedó fuera: "+sin.join("; ")+". El teléfono no dio permiso para los avisos]");
   if(!r.e){x.e="hecho";x.cid=r.id;if(x.sem){const m=gymSessionsByWeek();x.sem.w.forEach(w=>{w[2]=m[w[0]]||0;});}entNovedad(x,"aplicó"+crClaves(x));Mov.vibra("serie");if("serviceWorker" in navigator)figurasSinRed();}

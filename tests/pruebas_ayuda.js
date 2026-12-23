@@ -198,6 +198,10 @@
       expect(mejora(app,[igual(6,20,8),igual(3,15,8)])).toEqual([1,1]);expect(mejora(app,[igual(6,20,8),igual(3,20,9)])).toEqual([1,1]);
       expect(mejora(app,[igual(6,15,8),igual(3,20,8)])).toEqual([1,0]);expect(mejora(app,[igual(6,5,8),igual(3,0,8)])).toEqual([1,1]);
       expect(mejora(app,[igual(6,null,8),igual(3,0,20)])).toEqual([0,0]);expect(mejora(app,[igual(6,20,8),igual(3,null,20)])).toEqual([0,0]);});
+    test("si la vez anterior no llegó al mínimo, la fila de Sobrecarga lo dice en vez de restar la ayuda",app=>{
+      const fila=(...l)=>{mete(app,{[U]:l,[J]:[8,1].map(n=>Object.assign(igual(n,null,9),{sets:[{w:50,reps:9}]}))});
+        return txt(app.progreso("ejercicios").querySelector('#pgSobreMas .prrow[data-ex="'+U+'"] .ejd b'));},m=app.w.repRange(U)[0];
+      expect(fila(igual(6,35,m-1),igual(3,35,m+1))).toBe("↑ Llegaste al mínimo");expect(fila(igual(6,35,m+1),igual(3,30,m+1))).toBe("↑ −5 kg de ayuda");});
     test("estancado: cuatro sesiones sin mejorar entran, y quien baja la ayuda no; la salida es más ayuda, y se deshace",async app=>{
       const L=[igual(18,20,9),igual(13,20,8),igual(8,20,8),igual(3,20,8)];
       expect(parado(app,L)).toEqual(["ay"]);expect(parado(app,[igual(18,20,9),igual(13,20,9),igual(8,15,8),igual(3,10,8)])).toEqual([]);
