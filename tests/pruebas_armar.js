@@ -26,7 +26,7 @@
         expect(elegido(app)).toEqual(["Mi semana","3","75","Nada en especial"]);
         expect(llano(hoja(app).textContent)).toContain("ganar músculo");expect(rp()).toEqual(antes);
         pide(app,"4","60");arma(app);expect(rp()).toEqual(antes);
-        expect(app.$("#planov .ovpie").offsetParent!==null).toBe(true);   /* se puede cerrar sin aplicar */
+        expect([app.$("#planov .ovpie").offsetParent,app.$("#planov .ovhead .x").offsetParent!==null]).toEqual([null,true]);   /* HU-128: abajo va «Aplicar», y se cierra sin aplicar con la × */
         const t=dice(app);expect(t).toContain("Tu semana, con 4 rutinas nuevas");expect(t).toContain("Las rutinas que ya tenías siguen guardadas.");expect(t).toContain("La meta pasa a 4 días de fuerza por semana.");
         expect(t).toContain("Torso 1");expect(t).toContain("Pierna 2");
         toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(red).toEqual([]);

@@ -1768,7 +1768,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      secundario que hace algo y no es una salida (hoja de conflicto) */
   .ovpie{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);
     margin-top:calc(-1*env(safe-area-inset-bottom));padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom))}
-  .planbody:has(.btn.sec:not(.hace))+.ovpie{display:none}
+  .planbody:has(.btn.sec:not(.hace),.ordpie)+.ovpie{display:none}
+  /* HU-128: donde la hoja pide una accion, ese sitio es de la accion (.ordpie): con «Cerrar» fijo, «Aplicar» quedaba
+     dos pantallas mas abajo. Cerrar es la ×, que entonces no se va al desplazar */
+  .ovcard:has(.ordpie){scroll-padding-top:5rem} .ovcard:has(.ordpie)>.ovhead{position:sticky;top:0;z-index:3;background:var(--card)}
+  .ordpie{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:var(--s2);background:var(--card);border-top:1px solid var(--line);
+    margin:0 calc(-1*var(--s3));padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom))}
+  .ordpie:last-child{margin-bottom:calc(-1*var(--s4) - env(safe-area-inset-bottom))}
+  .ordpie .btn{margin:0;flex:1 1 auto;flex:1 1 min-content;min-width:0;height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25} .ordpie>.acterr,.ordpie>.caveatbox{flex:1 0 100%;margin:0}
   #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   /* la hoja de conflicto nombra dos rutinas en un boton: puede ir a dos lineas */
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
@@ -1889,8 +1896,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ordl li:before{content:counter(n);min-width:1.4em;font-variant-numeric:tabular-nums;font-size:var(--t-sm)}
   .ordl li>span:first-of-type{flex:1;min-width:0} .ordl li.mov{color:var(--tx);font-weight:var(--w-semi);background:var(--primary-tint)}
   .ordl li.corte{margin-top:var(--s2)}
-  .ordpie{position:sticky;bottom:0;display:flex;gap:var(--s2);background:var(--card);padding:var(--s2) 0 calc(var(--s3) + env(safe-area-inset-bottom));margin-bottom:calc(-1*var(--s4) - env(safe-area-inset-bottom))}
-  .ordpie .btn{margin:0;flex:1}
   /* HU-38: «Ver» y, en los propios, «Editar»; si no caben, bajan de linea */
   #addList .planopt,#addBib .planopt,#cx_ya .planopt{flex-wrap:wrap}
   #addList .fdat,#addBib .fdat,#cx_ya .fdat{flex:1 1 min(8em,100% - 57px);min-width:0}
@@ -2038,6 +2043,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcam details,.entcu details{margin-top:6px} .crpasos{margin:0;padding-left:1.4em} .crpasos li{display:list-item} .crpasos li+li{margin-top:4px}
   .entcard .acc{display:flex;flex-wrap:wrap;gap:var(--s2)}
   .entcard .acc .btn{flex:2 1 9em;width:auto;margin:0;height:auto;min-height:50px;padding:var(--s2) var(--s3)} .entcard .acc .btn.sec{flex:1 1 7em}
+  /* la de «Que la app la arme», que va en su hoja: el pie es el de la tarjeta */
+  .entcard .acc.ordpie{margin:0 -14px -14px;padding:var(--s2) 14px calc(14px + env(safe-area-inset-bottom));background:var(--card2);border-radius:0 0 var(--r-lg) var(--r-lg)} .entcard .acc.ordpie .btn{flex:1 1 auto;flex:1 1 min-content}
   .entest{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;font-weight:var(--w-bold);color:var(--tx2)}
   .entest .minibtn{margin:0 0 0 auto;min-height:44px;white-space:nowrap}
   /* HU-117: lo que se pregunta antes de armarla */
@@ -2159,7 +2166,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .planopt .em.none{background:var(--sunk);color:var(--mut)}
   .planopt .optck{margin-left:auto;color:var(--primary-ink);display:flex;align-items:center}
   /* hoja de resumen */
-  .finsum{display:flex;gap:var(--s2);margin:0 0 var(--s3)}
+  .finsum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s3)}
   /* la copia trae menos que el telefono (HU-67): peso y tinta plena, sin rojo */
   .copiamenos{display:flex;align-items:center;justify-content:center;gap:var(--s2);margin:0 0 var(--s3);
     font-size:var(--t-md);font-weight:var(--w-bold);color:var(--tx);line-height:1.35}

@@ -779,7 +779,7 @@ function sobreBarra(el){const c=document.querySelector("#masov.show .ovpie")||do
 function colocaLibre(el,cs,cr,antes){
   const b=el.querySelector(".tact"),x0=el.offsetLeft,h=el.offsetHeight,
     /* los de abajo que lo tendrian delante: en ancho la barra va a un lado, y no estorba */
-    pie=Math.min(innerHeight,...cajasQuietas(!b&&hojaArriba()?".hoja.show .ovpie .btn":".view.active .gpie .gbtn,.view.active .cta .btn,#nav .tab").filter(r=>r.w>0&&r.t>innerHeight/2&&r.l<x0+el.offsetWidth&&r.r>x0).map(r=>r.t)),
+    pie=Math.min(innerHeight,...cajasQuietas(!b&&hojaArriba()?".hoja.show .ovpie .btn,.hoja.show .ordpie .btn":".view.active .gpie .gbtn,.view.active .cta .btn,#nav .tab").filter(r=>r.w>0&&r.t>innerHeight/2&&r.l<x0+el.offsetWidth&&r.r>x0).map(r=>r.t)),
     fin=Math.floor(pie-el.getBoundingClientRect().height),y0=Math.min(el.offsetTop,fin);
   el.style.bottom="";el.classList.add("arriba");el.style.top="calc(var(--s2) + env(safe-area-inset-top))";const tope=el.offsetTop;
   const lado=Math.max(0,Math.min(x0,document.documentElement.clientWidth-x0-el.offsetWidth)-8);
@@ -2233,7 +2233,7 @@ function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"re
       <label><span>Video de YouTube${opc}</span><input id="cx_video" type="url" inputmode="url" maxlength="500" autocomplete="off" value="${vid?(vid.vert?"https://youtube.com/shorts/":"https://youtu.be/")+vid.id:""}" placeholder="Pega el enlace"></label>
       <label>Pasos o notas <span class="optsub">(uno por línea, opcional)</span><textarea id="cx_steps" rows="3" maxlength="600">${esc((c.steps||[]).join("\n"))}</textarea></label>
     </div></details>
-    <button class="btn" onclick="saveCustom('${k}'${id?`,'${id}'`:""})">${ic("check","sm")} ${id?"Guardar cambios":"Crear y agregar a la rutina"}</button>
+    <div class="ordpie"><button class="btn" onclick="saveCustom('${k}'${id?`,'${id}'`:""})">${ic("check","sm")} ${id?"Guardar cambios":"Crear y agregar a la rutina"}</button></div>
     ${!id&&iaDisponible()?`<button type="button" class="minibtn" onclick="cxEntrena()">${ic("chat","sm")} Que lo complete el entrenador</button>`:""}
     ${id?`<button class="minibtn danger" onclick="delCustom('${k}','${id}')">Borrar este ejercicio</button>`:""}
   </div>`;
@@ -3820,7 +3820,7 @@ function openNueva(){pushHist({ov:"plan"});$("planTitle").textContent="Nueva rut
     <div class="cxf"><label>Nombre<input id="nrNom" maxlength="40" autocomplete="off" placeholder="Ej. Torso en casa"></label>
     <label>Empezar con<select id="nrDe" onchange="nuevaDesde()">${op("","Una vacía: elijo los ejercicios")+[].concat(...gruposVisibles().map(g=>g.keys)).map(k=>op(k,"Una copia de "+ROUTINES[k].name)).join("")}</select></label>
     <label id="nrVal">Va con las de<select id="nrVa">${GROUPS.map(grupoDe).map(g=>op(g,g,g===(casa?"Casa":"Gimnasio"))).join("")}</select></label>
-    <button type="button" class="btn" onclick="creaNueva()">${ic("check","sm")} Crear</button></div>`;abreHoja("planov");}
+    <div class="ordpie"><button type="button" class="btn" onclick="creaNueva()">${ic("check","sm")} Crear</button></div></div>`;abreHoja("planov");}
 /* HU-117: la que arma la app, sin clave ni conexion. El que elige va en entrenador.js, que se baja al usarlo y queda guardado.
    quiere: los dias ya marcados en «¿Qué días entrenas?». corta: no arma, acorta esa rutina (HU-120) */
 async function armaAbre(quiere,corta){const b=$("planBody");
@@ -5163,7 +5163,7 @@ function pideSemana(){const p=loadPlan(),g=ruedaMia(),l=diasDeEntreno(p),otra=p.
     <div class="semcaja"><div class="semdias" role="group" aria-labelledby="planTitle">${DIAS7.map(i=>`<button type="button" aria-pressed="${semD.m[i]}" aria-label="${mayus(DOWLONG[i])}" onclick="semDia(${i},this)">${DOW[i]}</button>`).join("")}</div></div>
     <div id="semQue" class="semque" role="status"></div>`
     +(otra?`<button type="button" class="minibtn vertodas" id="semRueda" aria-pressed="false" onclick="semPasa(this)">Pasar las de ${ROTA[otra]} a ${ROTA[g]}</button>`:"")
-    +`<button type="button" class="btn" id="semOk" onclick="guardaSem()">Listo</button>
+    +`<div class="ordpie"><button type="button" class="btn" id="semOk" onclick="guardaSem()">Listo</button></div>
     <button type="button" class="minibtn vertodas" onclick="armaAbre(DIAS7.filter(i=>semD.m[i]))">Que la app arme las rutinas</button>`;
   pintaSem();enfocaTitulo($("planov"));}
 function semDia(i,b){semD.m[i]=!semD.m[i];b.setAttribute("aria-pressed",semD.m[i]);pintaSem();}
@@ -5568,7 +5568,7 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
     const v=a.length?a.map(x=>junta(fmtSet(x,id))).join("  ·  "):`${ic("check","xs")} hecho`;
     rows+=`<div class="setline fin"><span class="n">${esc(sinParentesis(id))}</span><span class="v">${v}</span></div>`;});
   if(rows)h+=`<div class="finlist">${rows}</div>`;
-  h+=`<button class="btn" onclick="confirmFinish()">${ic("flag","sm")} Finalizar y guardar</button>
+  h+=`<div class="ordpie"><button class="btn" onclick="confirmFinish()">${ic("flag","sm")} Finalizar y guardar</button></div>
     <button class="btn sec" onclick="closeFinish()">${finRescue||enInicio()?"Ahora no":"Seguir entrenando"}</button>
     <button class="gbtn fin rojo" onclick="pideDescartar()">Descartar sin guardar</button>`;
   $("finBody").innerHTML=h;}
@@ -6737,7 +6737,7 @@ function openActLog(){if(!calSel||calSel>today())return;
     <div><div class="actq" id="actQI">¿Podías hablar mientras tanto?</div>
       <div class="optsub">Si te costaba, fue intensa y sus minutos cuentan doble.</div>
       <div class="actops" role="group" aria-labelledby="actQI">${op("int","","Sí")}${op("int","intensa","Me costaba")}</div></div>
-    <button type="button" class="btn" onclick="actGuarda()">Guardar</button></div>`;
+    <div class="ordpie"><button type="button" class="btn" onclick="actGuarda()">Guardar</button></div></div>`;
   abreHoja("planov");}
 function actElige(c,v){if(!actSel)return;actSel[c]=v;
   document.querySelectorAll('#planBody [data-c="'+c+'"]').forEach(b=>{const on=b.dataset.v===v;
@@ -6986,7 +6986,7 @@ function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
     ${(r.sets||[]).map((s,i)=>filaSerie(i+1,ay?"ayuda":conPeso?"kg":"",ay?ayudaDe(s):s.w||0,e.type&&e.type.indexOf("hold")===0?"seg":"reps",s.reps||0,"this.parentNode.remove()")).join("")}
     <label>Nota de ese día<textarea id="sefNota" maxlength="${NOTAMAX}" rows="2" placeholder="Sin nota">${esc(notaDe(r))}</textarea></label>
     ${(r.sets||[]).length?`<div class="hint">Si quitas todas las series se borra el registro entero, también la nota.</div>
-    <button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar corrección</button>
+    <div class="ordpie"><button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar corrección</button></div>
     <button class="minibtn danger" onclick="saveSetEdit('${id}',${ri},true)">Borrar todo este registro</button>`
     :`<button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar nota</button>`}</div>`;
   abreHoja("planov");}
@@ -7063,8 +7063,8 @@ async function manoAbre(k,mid){const D=calSel,x=(histIndex()[D]||[]).find(e=>e.m
       <div class="bwrow"><button type="button" class="minibtn" onclick="manoMas(this)">Añadir serie</button><button type="button" class="minibtn" onclick="manoNo(this)">No lo hice</button></div></div></details>`;});
   aMano={k:k,D:D,mid:mid,parte:x.completa===false};
   b.innerHTML=`<div class="cxf" id="manoL" oninput="manoPinta()"><div class="hint">${filas.some(h=>h.indexOf('data-on="1"')>0)?"Con lo de la última vez ya puesto. Toca un ejercicio para corregirlo o decir que no lo hiciste.":"Toca los que hiciste y pon sus series."}</div>${filas.join("")}
-    <div><button type="button" class="btn" id="manoGo" onclick="manoGuarda()"></button><div class="acterr" id="manoErr" role="alert"></div></div>
-    ${iaDisponible()?`<button type="button" class="minibtn" onclick="manoCuenta('${k}')">Mejor se lo cuento al entrenador</button>`:""}</div>`;
+    ${iaDisponible()?`<button type="button" class="minibtn" onclick="manoCuenta('${k}')">Mejor se lo cuento al entrenador</button>`:""}
+    <div class="ordpie"><div class="acterr" id="manoErr" role="alert"></div><button type="button" class="btn" id="manoGo" onclick="manoGuarda()"></button></div></div>`;
   manoPinta();}
 const manoL=()=>[...document.querySelectorAll("#manoL .mano")],manoFilas=e=>[...e.querySelectorAll(".sefrow")];
 /* lo escrito en un ejercicio, como lo pide entEjs, y que le falta: {l, i: la fila, m: el motivo} */

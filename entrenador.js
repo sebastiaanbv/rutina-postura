@@ -1633,17 +1633,21 @@ function entAtras(cid,id){if(entDoble())return;const r=entDeshace(cid),x=[arX].c
   if(x){x.err=r.e||"";if(!r.e){x.e="atras";entNovedad(x,"deshizo");}else entGuardaCharla();}
   if(entS.panel)entS.perr=r.e?{id:cid,t:r.e}:null;
   entPinta();if(!entS.panel&&id)entFoco(id);}
-function entFoco(id){const c=$("ent_"+id);if(c)c.focus({preventScroll:true});}
+function entFoco(id){const c=$("ent_"+id);if(!c)return;c.focus({preventScroll:true});
+  /* «Aplicar» se toca desde cualquier altura: que se vea que quedo hecho, y su Deshacer */
+  const h=c.closest("#planBody")&&c.querySelector(".entest");if(h)aLaVista(h,true);}
 /* una cifra no se separa de su unidad al cambiar de linea */
 const entJunto=t=>esc(t).replace(/ (?=(×|kg|c\/u|reps|min|cm|s)(?![\wáéíóúñ]))/g,"\u00a0").replace(/× (?=\d)/g,"×\u00a0");
 function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),cu=(x.cu||[]).concat(p&&!hoy?[]:entSemT(x)),
     fila=l=>`<li><span class="q">${esc(l[0])}</span><span class="v">${l[1]?`<span class="a">${entJunto(l[1])}</span> <span role="img" aria-label="pasa a">${ic("right","xs")}</span> `:""}<b>${entJunto(l[2])}</b></span></li>`,
-    est={hecho:ic("checkc","sm")+" Hecho",no:"No se cambió nada",atras:ic("refresh","sm")+" Deshecho"}[x.e],vivo=x.e==="hecho"&&entCambios().some(c=>c.id===x.cid);
+    est={hecho:ic("checkc","sm")+" Hecho",no:"No se cambió nada",atras:ic("refresh","sm")+" Deshecho"}[x.e],vivo=x.e==="hecho"&&entCambios().some(c=>c.id===x.cid),
+    /* en su hoja el boton va fijo abajo (HU-128), y lo que falle se dice con el */
+    err=x.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.err)}</div>`:"";
   return `<div class="entcard${p?"":" cerrada"}" id="ent_${x.id}" tabindex="-1" role="group" aria-label="Cambios propuestos">
     ${x.v.map((v,i)=>`<div class="entcam${v.peligro?" peligro":""}"><div class="entcab"><b>${esc(v.t)}</b>${p&&n>1?`<button type="button" class="del" onclick="entQuita('${x.id}',${i})" aria-label="Quitar: ${esc(v.t)}">${ic("close","xs")}</button>`:""}</div>
       ${crDibujo(v)}<ul>${v.l.map(fila).join("")}</ul>${crDibHTML(x,i,p&&hoy)}${v.n.map(t=>`<div class="fh">${esc(t)}</div>`).join("")}${crPliega(v)}${p&&hoy&&typeof v.el==="boolean"?`<div class="mchips cuando" role="group" aria-label="Cuánto hiciste de ${esc(entRut(x.c[i].rutina))}">${[[true,"Cuenta como entreno completo"],[false,"Solo una parte"]].map(([b,t])=>`<button type="button" class="mchip${b===v.el?" on":""}" aria-pressed="${b===v.el}" onclick="entParte('${x.id}',${i},${b})">${t}</button>`).join("")}</div>`:""}</div>`).join("")}${cu.length?`<div class="entcu">${cu.map(t=>`<div class="fh">${entJunto(t)}</div>`).join("")}${x.mu?crPliega({det:[{t:"Los "+x.mu.length+" que bajan, en series por semana",l:x.mu}]}):""}</div>`:""}
-    ${x.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.err)}</div>`:""}
-    ${p?(hoy?`<div class="acc"><button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button>${x.corta?`<button type="button" class="btn sec" onclick="closePlan()">Dejarla así</button>`:x.ar?`<button type="button" class="btn sec hace" onclick="arHaz(true)">Otra propuesta</button>`:`<button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button>`}</div>`
+    ${p&&hoy&&x.ar?"":err}
+    ${p?(hoy?`<div class="acc${x.ar?" ordpie":""}">${x.ar?err:""}<button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button>${x.corta?`<button type="button" class="btn sec" onclick="closePlan()">Dejarla así</button>`:x.ar?`<button type="button" class="btn sec hace" onclick="arHaz(true)">Otra propuesta</button>`:`<button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button>`}</div>`
         :`<div class="fh">Es de otro día: si todavía lo quieres, pídelo otra vez.</div>`)
       :`<div class="entest" role="status">${est}${vivo?` <button type="button" class="minibtn" onclick="entAtras('${x.cid}','${x.id}')">Deshacer</button>`+crBoton(x):""}</div>`}</div>`;}
 
@@ -2396,7 +2400,7 @@ function arPinta(){const b=$("planBody");if(arD&&arD.que==="corta"){if($("planov
       +arFila("que","Qué quieres",[["semana","Mi semana"],["rutina","Una rutina"]],true)+arFila("dias","Cuántos días",[1,2,3,4,5,6].map(n=>[n,n]),arD.que==="semana")
       +arFila("de","De qué",salud?[["todo","Cuerpo entero"],["equilibrio","Equilibrio"]]:Object.keys(AR_DE).map(k=>[k,AR_DE[k]]),arD.que==="rutina")+arFila("min","Cuántos minutos",AR_MIN.map(m=>[m,m]),true)
       +arFila("mas","Más de",[["","Nada en especial"]].concat(Object.keys(AR_MAS).map(k=>[k,AR_MAS[k][0]])),true)
-      +(arD.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(arD.err)}</div>`:"")+`<button type="button" class="btn" onclick="arHaz()">${ic("check","sm")} Armar</button>`;}
+      +`<div class="ordpie">${arD.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(arD.err)}</div>`:""}<button type="button" class="btn" onclick="arHaz()">${ic("check","sm")} Armar</button></div>`;}
 /* la siguiente que no haya visto. Al acabarse, vuelve a la primera y lo dice */
 function arBusca(){for(let i=0;i<6;i++){const r=arArma(arD,arD.v++,arD.ya);if(!r.repe)return r;}return null;}
 function arHaz(otra){if(entDoble())return;if(!otra){arD.v=0;arD.ya=[];}
