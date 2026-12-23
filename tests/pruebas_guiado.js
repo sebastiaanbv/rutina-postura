@@ -953,8 +953,8 @@
       abre(app,F.vacio,A,SS);await app.espera(320);expect(cambiaPor(app)).toBeFalsy();molestia(app).click();
       const b=await app.hasta(()=>cambiaPor(app,app.$("#masBody")),4000,"que se ofrezca otro");expect(b.textContent.trim()).toBe("Cambiar por "+app.ev("sinParentesis")(PU));
       expect(app.texto("#masBody")).toContain("No le pide lo mismo a esa articulación. Si también te molesta, para.");expect(b.getBoundingClientRect().height>=44).toBe(true);
-      /* quitarla lo quita */
-      await app.espera(320);molestia(app).click();expect(cambiaPor(app,app.$("#masBody"))).toBeFalsy();await app.espera(320);molestia(app).click();
+      /* quitarla lo quita. Si entrenador.js acaba de llegar, «Molestia» no se toca en 700 ms (DOBLE_MS) */
+      await app.espera(720);molestia(app).click();expect(cambiaPor(app,app.$("#masBody"))).toBeFalsy();await app.espera(320);molestia(app).click();
       await app.espera(620);cambiaPor(app,app.$("#masBody")).click();await app.espera(620);boton(app,SOLO,"#swapBody").click();await sinHoja(app);
       expect(paso(app)[0]).toBe(PU);expect(ids(app,A)).not.toContain(SS);expect(app.leer("rp_swaps")).toBeFalsy();app.reiniciarMemoria();});
     test("lo que se ofrece por una molestia no carga esa zona ni otra anotada, trabaja lo mismo, y en casa no pide más (HU-127)",async app=>{
