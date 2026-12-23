@@ -4262,12 +4262,15 @@ function fijaSerie(){const g=document.querySelector("#guided .stage:not(.isrest)
   const c=[innerWidth,innerHeight,getComputedStyle(document.documentElement).fontSize,steps.filter(x=>x.id===s.id).length].join(),
     f=document.querySelector("#guided .stage>.gver"),z=[...g.querySelectorAll(".sets>*")],falta=z.filter(x=>x.className==="porhacer"),
     alto=()=>f?Math.floor(f.getBoundingClientRect().height):0,ve=n=>falta.forEach(x=>{x.hidden=z.indexOf(x)>=n;});
-  let q=serieAlto.m[c];g.style.minHeight="";if(f)f.style.flex="";
+  let q=serieAlto.m[c];g.style.minHeight=g.style.alignSelf="";if(f)f.style.flex=f.style.maxHeight="";
   if(!q){const min=!f?0:f.matches(".gpasos")?1/0:FIG_MIN;let n=z.length;
-    /* en ancho la figura va en su columna, y quitarlas no le da nada */
-    if(f&&f.getBoundingClientRect().bottom<=g.getBoundingClientRect().top)while(n>z.length-falta.length&&alto()<min)ve(--n);
-    q=serieAlto.m[c]={n:n,f:alto(),h:Math.floor(g.getBoundingClientRect().height)};}
-  ve(q.n);if(f)f.style.flex="0 0 "+q.f+"px";g.style.minHeight=q.h+"px";}
+    /* en ancho la figura va en su columna y quitarlas no le da nada: solo sobran si no cabe la pagina (tumbado) */
+    const lado=!f||f.getBoundingClientRect().bottom>g.getBoundingClientRect().top;
+    while(n>z.length-falta.length&&(lado?document.documentElement.scrollHeight>innerHeight+1:alto()<min))ve(--n);
+    /* ahi lo de la derecha va abajo del todo: arriba, para que lo que llegue crezca hacia abajo */
+    if(lado&&n<z.length)g.style.alignSelf="start";
+    q=serieAlto.m[c]={n:n,a:g.style.alignSelf,f:alto(),h:Math.floor(g.getBoundingClientRect().height)};}
+  ve(q.n);if(f){f.style.flex="0 0 "+q.f+"px";f.style.maxHeight=q.f+"px";}g.style.minHeight=q.h+"px";g.style.alignSelf=q.a;}
 addEventListener("resize",fijaSerie);
 const pasosOjo=typeof ResizeObserver==="undefined"?null:new ResizeObserver(cabenPasos);
 /* un nombre largo empuja la cuenta bajo el boton: lo que falte lo cede esta caja y, si ni
