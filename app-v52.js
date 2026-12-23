@@ -4593,7 +4593,7 @@ function pasaA(g){const f=pasaDe;if(!f)return;pasaDe=null;
   const n=nomEn(f),w=g?tocaEn(g):null,hay=esEntreno(w),d={[f]:hay?w:"rest"};if(g)d[g]=tocaEn(f);
   guardaDias(d,()=>{if(!g)return mayus(paraDia(f))+": descanso";
     const q=nomEn(g);if(q===n)return esc(n)+" queda para "+paraDia(g)+(hay?" y "+esc(nomEn(f))+" para "+paraDia(f):"");
-    const x=losQueVienen().find(y=>nomEn(y)===n);return (x?esc(n)+" queda para "+paraDia(x)+"; "+paraDia(g):mayus(paraDia(g)))+", "+esc(q);});}
+    const x=losQueVienen().find(y=>nomEn(y)===n);return (x?esc(n)+" queda para "+paraDia(x)+"; "+paraDia(g):mayus(paraDia(g)))+", "+esc(q)+(hay?"; "+paraDia(f)+", "+esc(nomEn(f)):"");});}
 function semanaSiempre(){const d={};Object.keys(loadSemana()).forEach(f=>{if(f>=today())d[f]=undefined;});guardaDias(d,"Tu semana de siempre");}
 /* de la tarjeta al ejercicio en un toque. Pasa por el detalle para que el
    atras del telefono vaya del guiado a la lista y de la lista a Inicio. La
@@ -6431,11 +6431,13 @@ function showNotif(title,body,opts){const o=Object.assign({body:body,icon:"icon-
    entrenados. De un dia que no es hoy se mira que tocara si hasta entonces no se
    entrena: el aviso queda escrito al programarlo, y al entrenar se reprograma */
 function remText(f){const hoy=f===today(),hechas=histIndex()[f]||[],plan=remModo(loadRem())==="plan",
-    v=hoy&&rutinaHoy()||planDe(f,hayNext()?rotaCtx(f):null),s=hoy&&loadSess(),min=k=>estMinutes(k,hoy?undefined:null)+" min";
-  if(plan&&(hechas.length||!ROUTINES[v]))return null;
+    v=hoy&&rutinaHoy()||planDe(f,hayNext()?rotaCtx(f):null),s=hoy&&loadSess(),min=k=>estMinutes(k,hoy?undefined:null)+" min",
+    /* la postura de la mañana no calla la fuerza de la tarde */
+    lista=hechas.length&&(!esFuerza(v)||hechas.some(x=>esFuerza(x.key)));
+  if(plan&&(lista||!ROUTINES[v]))return null;
   if(s&&s.date===f&&ROUTINES[s.key]){const st=sessStats(s.key),n=st.exTotal-st.hechos;
     if(st.exDone)return n>0?`Te ${plural(n,"queda","quedan")} ${n} ${plural(n,"ejercicio","ejercicios")} de ${planShort(s.key)}`:"Te falta finalizar "+planShort(s.key);}
-  if(hechas.length)return "Hoy ya hiciste "+hechas[0].name;
+  if(lista)return "Hoy ya hiciste "+hechas[0].name;
   if(ROUTINES[v])return "Hoy toca "+planShort(v)+" · ~"+min(v);
   const k=rutinaSuave();return ROUTINES[k].name+" · "+min(k);}
 /* con la app abierta, un temporizador por hora que mira al sonar si toca. En
@@ -7160,7 +7162,7 @@ function iaRevDatos(LOGS){const todos=LOGS||loadLogs(),logs=sinDiasDescarga(todo
       rir=[].concat(...rs.map(r=>r.sets.map(rirDe))).filter(v=>v!=null);
     filas.push({k:k,id:id,sets:sets,veces:Math.max(1,prox.filter(v=>v===k).length),n:del,
       marca:ps.length<2?"sin datos":ps[ps.length-1]>ps[0]*1.005?"sube":ps[ps.length-1]<ps[0]*0.995?"baja":"igual",
-      est:est.indexOf(id)>=0,dolor:molestiasDe(id)>0,rir:rir.length?rir.reduce((a,v)=>a+v,0)/rir.length:null});});});
+      est:est.indexOf(id)>=0,dolor:!sinDolor(id),rir:rir.length?rir.reduce((a,v)=>a+v,0)/rir.length:null});});});
   return {dias:dias,meta:meta,ult:ult,media:m=>(tot[m]||0)*7/utiles,filas:filas,descarga:enDl(7)?2:enDl(dias)?1:0};}
 function iaTextoRev(D){const una=x=>fmtC(Math.round(x*10)/10),w=weekStats(),lun=wkMonday(new Date()),ms={};lun.setDate(lun.getDate()-7);
   D.filas.forEach(f=>Object.keys(MUSC[f.id]).forEach(m=>{ms[m]=1;}));

@@ -6,7 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v52 · A tu ritmo | en revisión | Inicio y Calendario → «Pasar a otro día» · el entrenador · Progreso → Músculos |
+| v52 · A tu ritmo | publicada | Inicio y Calendario → «Pasar a otro día» · el entrenador · Progreso → Músculos |
 | v51 · Más rápida | publicada | Al abrir la app y al entrar en Progreso |
 | v50 · Tu entrenador | publicada | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Asistente con Claude |
 | v49 · Tus rutinas, a tu medida | publicada | Agregar ejercicio (busca «landmine») · Editar rutina · Nueva rutina · «Cambiar ejercicio» en la serie |
@@ -32,6 +32,9 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **Progreso no pide lo que tu rutina no da.** Antes parecía que te faltaba entrenar. Ahora distingue: «con tu plan completo llegas» o «tu plan da 4 de 6 · Completar», y ese botón te enseña qué agregar y en qué rutina.
 - **La duración se acerca más a la real.** Ya cuenta las series de aproximación y el paso de una máquina a otra: tus rutinas de gimnasio marcan unos 8 minutos más, pero son las mismas. Las filas no entran en la cuenta.
 - Un ejercicio de la biblioteca ya no se puede agregar dos veces por tener su nombre de antes.
+- **Donde duele, no se suma.** Si anotaste una molestia, la app y el entrenador ya no te proponen más series en lo que cargue esa zona, aunque la molestia fuera con otro ejercicio. A mano puedes hacerlo.
+- **La postura de la mañana ya no tapa el gimnasio:** Inicio lo sigue mostrando y el recordatorio de la tarde suena igual.
+- Los estiramientos y el cardio que agregues de la biblioteca ya no cuentan como series de fuerza.
 
 **Tus datos** no cambian de forma. Se añade una nota con los días que muevas, que también va en la copia de seguridad.
 
