@@ -1589,16 +1589,33 @@ function gestoRacha(n){if(aInicio||!$("home").classList.contains("active"))retur
    grupo con el nombre de sus rutinas. Con un solo grupo no hay nada que plegar.
    grAbiertos: los que se abrieron, hasta cerrar la app */
 let grAbiertos={};
-function listaRutinas(l){const filas=g=>g.keys.map(k=>{const r=ROUTINES[k];
+/* HU-127: que va delante en Inicio y que se recoge en «Otras rutinas». Delante, el grupo de su sitio (y la postura, con objetivo salud) y
+   el que tenga alguna suya: hecha en los 90 dias antes de su ultimo entreno, puesta en la semana, creada o cambiada. Se cuenta desde el
+   ultimo entreno y no desde hoy: parar no mueve nada. De un grupo de mas de cuatro salen las de la app que no usa.
+   Con los grupos elegidos en Ajustes manda eso, y no se recoge nada */
+const MUCHAS=4,USO_DIAS=90;
+function repartoInicio(){if(gruposVisibles().length<GROUPS.length)return [gruposVisibles(),[]];
+  const hoy=today(),H=histRows().filter(h=>h.date<=hoy),ult=H.reduce((m,h)=>h.date>m?h.date:m,""),desde=ult&&masDias(ult,-USO_DIAS),s=loadSemana(),lun=lunDe(hoy),uso={},pon=v=>[].concat(esNext(v)?rotaKeys(esNext(v)):v||[]).forEach(k=>{uso[k]=1;});
+  H.forEach(h=>{if(h.date>=desde)uso[h.key]=1;});rutinasDelPlan().forEach(pon);Object.keys(s).forEach(f=>{if(f>=lun)pon(s[f]);});Object.keys(rutinasGuardadas()).forEach(pon);
+  const su=[sitioMio()].concat(goalPref()==="salud"?["Postura"]:[]),van=[],otras=[];
+  GROUPS.forEach(g=>{const n=grupoDe(g),usa=g.keys.filter(k=>uso[k]);
+    if(!usa.length&&su.indexOf(n)<0){otras.push(g);return;}
+    const fuera=usa.length&&g.keys.length>MUCHAS?g.keys.filter(k=>!uso[k]):[];
+    van.push(fuera.length?{keys:usa,title:g.title}:g);if(fuera.length)otras.push({keys:fuera,title:""});});
+  return [van,otras];}
+function listaRutinas(l,otras){const filas=g=>g.keys.map(k=>{const r=ROUTINES[k];
     return `<div class="rcard" onclick="openRoutine('${k}')" role="button" tabindex="0">
         <div class="em ${r.cls}">${ic(routIcon(k))}</div>
         <div class="t"><div class="nm">${esc(r.name)}</div><div class="ds">${esc(r.desc)}</div></div>
         <div class="rt">${estMinutes(k)}′</div>
         <div class="go">${ic("right","sm")}</div></div>`;}).join("");
-  if(l.length===1)return `<h2 class="grouptitle">${esc(l[0].title)}</h2><div class="rlist">${filas(l[0])}</div>`;
-  return `<h2 class="grouptitle">Rutinas</h2><div class="rlist">`+l.map(g=>{const id=grupoDe(g),k=g.keys[0];
-    return g.keys.length===1?filas(g):`<details class="rgrupo"${grAbiertos[id]?" open":""} ontoggle="grAbiertos['${id}']=this.open"><summary><div class="em ${ROUTINES[k].cls}">${ic(routIcon(k))}</div>
-      <div class="t"><h3 class="nm">${esc(g.title.split(" (")[0])}</h3><div class="ds">${g.keys.map(planShort).map(esc).join(" · ")}</div></div></summary>${filas(g)}</details>`;}).join("")+`</div>`;}
+  otras=otras||[];if(l.length===1&&!otras.length)return `<h2 class="grouptitle">${esc(l[0].title)}</h2><div class="rlist">${filas(l[0])}</div>`;
+  const nom=g=>g.title.split(" (")[0],cortas=g=>g.keys.map(planShort).join(" · "),todas=[].concat(...otras.map(g=>g.keys)),
+    pliega=(id,n,ds,em,h)=>`<details class="rgrupo"${grAbiertos[id]?" open":""} ontoggle="grAbiertos['${id}']=this.open"><summary>${em}
+      <div class="t"><h3 class="nm">${esc(n)}</h3><div class="ds">${esc(ds)}</div></div></summary>${h}</details>`;
+  return `<h2 class="grouptitle">Rutinas</h2><div class="rlist">`+l.map(g=>{const k=g.keys[0];
+    return g.keys.length===1?filas(g):pliega(grupoDe(g),nom(g),cortas(g),`<div class="em ${ROUTINES[k].cls}">${ic(routIcon(k))}</div>`,filas(g));}).join("")
+    +(todas.length<2?otras.map(filas).join(""):pliega("otras","Otras rutinas",otras.map(g=>nom(g)||cortas(g)).join(" · "),`<div class="em n">${ic("list")}</div>`,otras.map(filas).join("")))+`</div>`;}
 function renderHome(){
   const w=weekStats();
   $("stCount").textContent=w.racha;gestoRacha(w.racha);
@@ -1613,7 +1630,7 @@ function renderHome(){
   sp.innerHTML=salud?`Postura: <b>${posturaSemana()} de 7</b> días esta semana`:"";
   renderTodayCard(w);renderRecap(w.goal);renderWeek();
   $("hoyEs").textContent=mayus(diaLargo(today()));$("copiaCard").innerHTML=backupNag();
-  $("routines").innerHTML=listaRutinas(verTodas?GROUPS:gruposVisibles())+enlaceTodas("cambiaVerTodas()",verTodas)+`<button type="button" class="addexbtn nuevar" onclick="openNueva()">${ic("plus","sm")} Nueva rutina</button>`;
+  $("routines").innerHTML=(verTodas?listaRutinas(GROUPS):listaRutinas(...repartoInicio()))+enlaceTodas("cambiaVerTodas()",verTodas)+`<button type="button" class="addexbtn nuevar" onclick="openNueva()">${ic("plus","sm")} Nueva rutina</button>`;
   bienvenida();
 }
 
@@ -7225,7 +7242,7 @@ const TEMAS={
   grupos:{n:"Rutinas que usas",i:"list",v:()=>{const n=gruposVisibles().length;return n===GROUPS.length?"Todas":n+" de "+GROUPS.length;},
     h:()=>`<div class="ajgrupo" id="setGrupos">${GROUPS.map(g=>{const n=grupoDe(g);
         return ajFilaTog("",n,"",ajTog("","cambiaGrupo('"+n+"')",gruposVisibles().indexOf(g)>=0,n,` data-g="${n}"`));}).join("")}</div>`
-      +ajNota("Las apagadas dejan de salir en Inicio y al elegir rutina. No se borra nada: lo que ya hiciste, lo que está en tu semana y lo que dejaste a medias se sigue viendo.")},
+      +ajNota("Las apagadas dejan de salir en Inicio y al elegir rutina. No se borra nada: lo que ya hiciste, lo que está en tu semana y lo que dejaste a medias se sigue viendo. Con todas encendidas, Inicio junta las que no usas en «Otras rutinas».")},
   nohago:{n:"Ejercicios que no haces",i:"ban",v:()=>{const n=noHago().length,o=ofertaVetos().length;return o?`¿Quitamos ${o}?`:n?String(n):"Ninguno";},h:noHagoHTML},
   descarga:{n:"Semana de descarga",i:"moon",v:()=>{const d=descargaViva(),h=today();
       return d?d.from>h?"Empieza mañana":d.to===h?"Termina hoy":"Hasta el "+dmLabel(d.to):goalPref()==="salud"?null:"No";},
