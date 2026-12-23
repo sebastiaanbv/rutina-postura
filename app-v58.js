@@ -5879,13 +5879,18 @@ function renderStep(keep){cuidaFoco();clearTimer();sigDesc=null;serieAbierta=tru
   ponPasos();abreHueco();
   if(masAbierta()){if(mas.id!==s.id)cierraMas();else pintaMas();}}
 /* lo que se dice de la serie de ahora: la propuesta (sg), su porque y lo de la
-   ultima vez en esta rutina (ll). Lo propuesto sale de lo ultimo que se hizo, en
-   la rutina que fuera: si no es ll, se dice cual manda (otra) */
-function datosSerie(s){const ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id),de=(ds.length||!ll)?null:partida(curRoutine,s.id,loadLogs(),1)[0],
+   ultima vez en esta rutina (ll). Si lo propuesto sale de otra (de), el porque lo dice (vezDe) o se
+   dice detras (otra), y lo de esta es «aqui». Y si aqui va mas ligero que en otra, cuanto va en esa
+   (HU-122): que se vea, y con ponerlo una vez vuelven a ir juntas */
+function datosSerie(s){const ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id),t=sg.target||{},de=ll?partida(curRoutine,s.id,loadLogs(),1)[0]:null,fuera=!!de&&de.k!==ll.k,
+    en=r=>ROUTINES[r.k]?"en "+esc(planShort(r.k)):"otro día",
+    /* con lo que hoy va suave no se anima a mas */
+    mas=!de||fuera||ds.length||t.dolor||t.vuelta||t.descarga||t.fallos||t.frena||t.mantiene||t.hoyDuele?null:lastLogs(s.id,LOGMAX).find(r=>r.k&&r.k!==de.k&&mismoRango(rangoRec(s.id,r),rangoRec(s.id,de))),
     f=(x,i)=>i===s.setNo-1?"<b>"+esc(fmtSet(x,s.id))+"</b>":esc(fmtSet(x,s.id));
   return {ll:ll,ds:ds,sg:sg,why:sg.why?esc(pegaPct(conComa(sg.why))):"",
-    otra:(de&&de.k!==ll.k&&!de.desde)?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"",
-    lastTxt:ll?"La última vez: "+ll.sets.map(f).join(", "):s.load===true?"Primera vez — registra tu peso":"Primera vez — registra tus repeticiones"};}
+    otra:fuera?ds.length||de.desde||/^En /.test(sg.why)?"":` Lo último fue ${en(de)}: ${esc(fmtSet(de.sets[0],s.id))}.`
+      :mas&&ROUTINES[mas.k]&&floja(s.id,de,mas)&&sg.w<kgPri(mas)-1e-9?` En ${esc(planShort(mas.k))} vas con ${esc(fmtSet(seriePri(mas),s.id))}.`:"",
+    lastTxt:ll?"La última vez"+(fuera?" aquí":"")+": "+ll.sets.map(f).join(", "):s.load===true?"Primera vez — registra tu peso":"Primera vez — registra tus repeticiones"};}
 /* HU-101: con que se compara un relevo sin historial: lo que se mueve en el que esta en su sitio
    (el de siempre o el original). Tal cual: los kilos de una maquina no son los de otra, y
    convertirlos seria inventar. Un lastre no se compara */
@@ -8780,6 +8785,8 @@ function sinQuitarAyuda(id,t,u){const f=u.find(s=>ayudaDe(s)!=null)||{},a0=ayuda
   if(a!==t.a||r!==t.reps||!(t.dolor||t.vuelta||t.descarga||t.fallos))n.why=dueleAqui(id)+fmtSet({w:0,a:a,reps:r},id)+", sin subir";
   return n;}
 const dueleAqui=id=>"Molestia anotada hoy"+((loadPain()[id]||[]).indexOf(today())<0?" en esa zona":"")+": ";
+/* de donde sale lo de hoy: «La vez pasada 10» o, si lo que manda se hizo en otra rutina, «En Tirón, 60 kg × 10» (HU-122) */
+function vezDe(k,id,r){const x=seriePri(r);return r.k&&r.k!==k&&ROUTINES[r.k]?"En "+planShort(r.k)+", "+fmtSet(x,id):"La vez pasada "+repsDe(x);}
 function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
   const R=reglaObjetivo(),logs=LOGS||loadLogs(),rng=rangoEn(k,id),d=dose(k,id,normal),
         /* HU-40: con una banda nueva solo cuentan las sesiones desde ese dia */
@@ -8957,7 +8964,7 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
       ?{w:0,reps:r1,mantiene:true,masDificil:true,why:ya+"mantenerlo es un logro. Para más, hazlo más lento o más exigente"}
       :conSerie({w:0,reps:r1,masDificil:true,why:ya+"hazlo más difícil, más lento o con la variante más exigente"});
     const mas=sobra&&r1<t,o=Math.min(r1<t?t:t+2,Math.max(rng[0],(r1||rng[0])+(mas?R.repsSobra:1)));
-    return conSerie({w:0,reps:o,why:"La vez pasada "+r1+(mas?" con reserva 3+":"")+": hoy "+o});}
+    return conSerie({w:0,reps:o,why:vezDe(k,id,ll)+(mas?" con reserva 3+":"")+": hoy "+o});}
   /* 7 · la progresion doble de siempre, con carga */
   /* (a) HU-13: en masa (R.rirAlFalloSube), con el rango lleno y reserva 0 en
      TODAS las series, donde se iba a estirar a tope+2 se sube ya al siguiente
@@ -9020,10 +9027,10 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
      +R.repsSobra (2) en vez de +1, sin pasar del tope. Sin reserva anotada,
      la regla de siempre tal cual */
   if(sobra&&r1<rng[1]){const o=Math.min(rng[1],Math.max(rng[0],(r1||rng[0])+R.repsSobra));
-    return {w:w0,reps:o,why:"La vez pasada "+r1+" con reserva 3+: hoy "+o+(sinPeso?"":" con el mismo peso")};}
+    return {w:w0,reps:o,why:vezDe(k,id,ll)+" con reserva 3+: hoy "+o+(sinPeso?"":" con el mismo peso")};}
   const objetivo=Math.min(rng[1],Math.max(rng[0],(r1||rng[0])+1));
   return {w:w0,reps:objetivo,
-    why:"La vez pasada "+r1+": hoy "+objetivo+" con el mismo peso"};}
+    why:vezDe(k,id,ll)+": hoy "+objetivo+" con el mismo peso"};}
 /* HU-104: lo de hoy en una asistida cuya ultima sesion trae la ayuda. Las filas de todayTarget y en su
    orden, con la carga al reves: aflojar es mas ayuda y apretar, menos. Va aparte porque alli todo cuenta
    con «por encima de 0» y «el siguiente mas pesado», y darles la vuelta tocaria a todos los demas. No
@@ -9057,7 +9064,7 @@ function pideAyuda(k,id,x){const R=x.R,ll=x.ll,ult=x.ult,min=x.rng[0],tope=x.rng
     if(a0>0){const a=saltoAyuda(id,k,a0,-1);return o(a,min,"Llenaste el rango entero: "+(a>0?"baja a ":"prueba ")+kgAyuda(a)+" y vuelve a "+min,{subeCarga:true});}
     return o(0,r1,"Haces "+r1+" sin ayuda: ya puedes pasar a las dominadas normales",{mantiene:true,masDificil:true});}
   const n=Math.min(tope,Math.max(min,(r1||min)+(sobra&&r1<tope?R.repsSobra:1)));
-  return o(a0,n,"La vez pasada "+r1+(sobra&&r1<tope?" con reserva 3+":"")+": hoy "+n+" "+(a0>0?"con la misma ayuda":"sin ayuda"));}
+  return o(a0,n,vezDe(k,id,ll)+(sobra&&r1<tope?" con reserva 3+":"")+": hoy "+n+" "+(a0>0?"con la misma ayuda":"sin ayuda"));}
 /* Mejor serie de una sesion, en e1RM. Guardarrail: si las reps caen por debajo
    del minimo del rango no cuenta como progreso, aunque el e1RM salga mayor.
    Sin eso, la mecanica premiaria subir peso a costa del rango. */

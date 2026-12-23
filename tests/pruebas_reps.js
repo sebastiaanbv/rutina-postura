@@ -177,6 +177,23 @@
       /* la ayuda: con mas ayuda en una, la otra no la sube */
       pon(app,{[U]:junta([ses(9,GT,0,10,{n:3,a:20}),ses(5,GT,0,9,{n:3,a:20}),ses(2,OTRA,0,10,{n:3,a:30})])});const t=app.w.todayTarget(GT,U);expect([t.a,t.reps]).toEqual([20,10]);
       app.reiniciarMemoria();});
+    test("la propuesta y «La última vez» dicen de dónde sale el número: de la otra rutina con su nombre, o de aquí",async app=>{
+      const dice=async(k,l,o)=>{pon(app,{[RM]:junta(...l)},o);app.w.openRoutine(k);app.w.startRoutine(RM);await app.espera(320);app.calma();
+        const r=[app.texto("#lw")+" × "+app.texto("#lr"),app.masTexto(".qwhy"),app.masTexto(".last.tap").replace(/Última nota.*/,"")];app.w.exitGuided&&app.w.exitGuided();return r;};
+      /* Tiron parte de lo suyo: las dos lineas hablan de sus 60 */
+      expect(await dice(GT,[PES(2,60,{n:1}),LIG(2,55,10,{n:1})])).toEqual(["60 × 10","La vez pasada 9: hoy 10 con el mismo peso","La última vez: 60 kg × 9"]);
+      /* a Empuje le toca lo de Tiron: se dice de donde sale, y «aqui» es lo de Empuje */
+      expect(await dice(GE,[ses(9,GE,60,8,{n:1}),ses(4,GT,60,10,{n:1})])).toEqual(["60 × 11","En Tirón, 60 kg × 10: hoy 11 con el mismo peso","La última vez aquí: 60 kg × 8"]);
+      /* cuando el porque no lleva la cifra, va detras */
+      expect((await dice(GE,[ses(9,GE,60,8),ses(4,GT,60,12)]))[1]).toMatch(/^Llenaste el rango entero: sube a .* y vuelve a 8\. Lo último fue en Tirón: 60 kg × 12\.$/);
+      /* y en su dia ligero, Empuje sale de lo suyo y dice cuanto va en Tiron */
+      expect(await dice(GE,[PES(4,60,{n:1}),[25,18,11].map(d=>ses(d,GE,55,10,{n:1}))])).toEqual(["55 × 11","La vez pasada 10: hoy 11 con el mismo peso. En Tirón vas con 60 kg × 9.","La última vez: 55 kg × 10"]);
+      /* con molestia no se anima a mas */
+      expect((await dice(GE,[PES(4,60,{n:1}),[25,18,11].map(d=>ses(d,GE,55,10,{n:1}))],{x:{rp_pain:{[RM]:[f(0)]}}}))[1]).not.toContain("En Tirón vas");
+      /* lo que lee el entrenador, igual; y en una asistida, su ayuda */
+      pon(app,{[RM]:[ses(9,GE,60,8),ses(4,GT,60,10)],[U]:[ses(2,GT,0,9,{n:3,a:20})]});expect(por(app,GE,RM)).toBe("En Tirón, 60 kg × 10: hoy 11 con el mismo peso");
+      expect(por(app,OTRA,U)).toBe("En Tirón, 20 kg de ayuda × 9: hoy 10 con la misma ayuda");
+      app.reiniciarMemoria();app.sembrar({});});
     /* al azar: con una rutina, o con molestia, sale lo de siempre (todo compartido); y con la regla nunca se pide mas que lo mayor hecho */
     test("con el ejercicio en una sola rutina no cambia nada, y con molestia nunca se pide más que lo último",app=>{
       let a=122;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},n=(x,y)=>x+Math.floor(rnd()*(y-x+1)),mal=[];let dif=0;
