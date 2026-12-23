@@ -127,6 +127,14 @@
       expect([app.w.histIndex()[D].filter(x=>x.key===P).length,h.iso,h.exDone,h.sets,h.vol]).toEqual([1,h0.iso,3,6+n,h0.vol+640+n*360]);
       expect(txt(app.$("#toast"))).toContain("Series guardadas");expect(L[a].map(x=>x.date)).toEqual(L[a].map(x=>x.date).sort());
       app.$$("#toast button").find(x=>txt(x)==="Deshacer").click();await app.espera(30);expect(foto()).toBe(antes);expect(!!boton(app)).toBe(true);app.reiniciarMemoria();});
+    /* HU-141: lo añadido despues llevaba la hora de inicio, y salia en medio como si se hubiera hecho alli */
+    test("lo que se añade después va detrás de lo que ya había, y al entrenador no se le dice que se hizo en ese puesto",async app=>{
+      siembra(app,limpia(F.dueno));await app.w.entCarga();const [c,b,a,d]=pesos(app,P).filter(id=>app.w.iaMedida(id)==="peso"),ss=[[40,10],[40,9]];
+      anota(app,P,[[a,ss],[b,ss]]);const filas=()=>app.w.dayRows(D,P,Date.parse(ent(app,P).iso)).map(r=>r.id),otra=(id,s)=>expect(app.w.entCallado(()=>app.w.manoSuma({D:D,k:P,iso:ent(app,P).iso},app.w.entEjs([{ejercicio_id:id,series:ser(app,id,s)}]).l))).toBe(true);
+      expect(filas()).toEqual([a,b]);otra(c,ss);expect(filas()).toEqual([a,b,c]);otra(a,[[40,8]]);expect(filas()).toEqual([a,b,c]);
+      expect(app.leer("rp_logs")[a].find(r=>r.date===D).sets.map(s=>s.reps)).toEqual([10,9,8]);
+      app.w.eval("sessCommitted=0");expect(app.ev("ENT_TIPOS").corregir_series.h({tipo:"corregir_series",dia:D,rutina:P,ejercicio_id:d,series:ser(app,d,ss),hora:null})).toBe(true);expect(filas()).toEqual([a,b,c,d]);
+      const t=app.w.entDiaTxt(D,ent(app,P));expect(t).toContain("en el orden en que se apuntó");expect(t).not.toContain("en que lo hizo");app.reiniciarMemoria();});
     test("completarla la hace contar en la semana y en la racha de semanas, y con una serie de más en cada uno los ejercicios siguen siendo los mismos",async app=>{
       siembra(app,limpia(F.dueno));await app.w.entCarga();const l=pesos(app,E),ss=[[20,10],[20,10],[20,10]],sem=()=>{const m=app.w.gymSessionsByWeek();return m[app.w.wkKey(new Date(D+"T12:00:00"))]||0;},s0=sem();
       anota(app,E,l.slice(0,3).map(id=>[id,ss]));expect([app.w.quedaMedia(ent(app,E)),sem()]).toEqual([true,s0]);const x0=ent(app,E);

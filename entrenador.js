@@ -363,7 +363,7 @@ function entHistEj(id,n,de,a){const s=loadSess(),l=(loadLogs()[id]||[]).filter(r
   return "Historial de "+entNom(id)+":\n"+(l.join("\n")||"sin registros");}
 function entDiaTxt(f,x){const st=x.iso?Date.parse(x.iso):0,rows=dayRows(f,x.key,st);
   return f+" "+entDow(f)+" · "+entRut(x.key)+" ("+x.key+")"+(x.time?" a las "+x.time:"")+(x.dur>0?", "+x.dur+" min":"")+(x.manual?", marcada a mano sin series":"")+(quedaMedia(x)?", a medias":"")+":"
-    +(x.manual||!rows.length?" sin detalle":(rows.filter(r=>r.sets.some(s=>s.t)).length>1?" (en el orden en que lo hizo)":"")+"\n"+rows.map(r=>"  - "+r.id+": "+entSeries(r.id,r.sets)+(r.nota?" · nota "+entCita(r.nota):"")).join("\n"));}
+    +(x.manual||!rows.length?" sin detalle":(rows.filter(r=>r.sets.some(s=>s.t)).length>1?" (en el orden en que se apuntó)":"")+"\n"+rows.map(r=>"  - "+r.id+": "+entSeries(r.id,r.sets)+(r.nota?" · nota "+entCita(r.nota):"")).join("\n"));}
 function entVerHistorial(o){const de=o.desde==null?null:fechaDe(o.desde),a=o.hasta==null?null:fechaDe(o.hasta);
   if(de===""||a==="")return {e:"las fechas van como AAAA-MM-DD"};
   if(o.ejercicio_id!=null){if(!entHay(o.ejercicio_id)&&!(loadLogs()[o.ejercicio_id]||[]).length)return {e:entFalta(o.ejercicio_id)};return entTope(entHistEj(o.ejercicio_id,de?40:12,de,a));}
@@ -500,7 +500,9 @@ function entCorrige(c){let q=entQue(c);if(q.e)return false;const id=c.ejercicio_
       sessionLog[id]=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||Date.now()+i}));touchSess(null);prRecalc(id);
       const v=hecho||l.length>=(doseHoy(k,id).sets||1);if(v!==isChecked(k,id)&&(v||!l.length))markCheck(k,id,v);
       return !soloEnMemoria(k);}finally{curRoutine=cu;}}
-  let sin=false;const L=jget("rp_logs",{}),a=L[id]||(L[id]=[]),ss=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||q.t+i}));
+  let sin=false;const L=jget("rp_logs",{}),a=L[id]||(L[id]=[]),
+    /* lo que no estaba va detras de lo ultimo (HU-141); en un registro viejo, sin horas, todo sigue junto */
+    n=q.antes.length&&!q.antes[0].t?q.t:finSeries(q.D,q.t)+1,ss=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||n+i}));
   if(q.ri<0){const r=conReps(k,id,{date:q.D,sets:ss,k:k,t:q.t});if(!ss.length)r.checked=true;entPonRegistro(a,r);}
   else if(!ss.length&&!hecho){a.splice(q.ri,1);sin=true;}
   else{a[q.ri].sets=ss;if(ss.length)delete a[q.ri].checked;}
