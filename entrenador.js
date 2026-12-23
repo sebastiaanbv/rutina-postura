@@ -2392,7 +2392,9 @@ function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,una=o.que==="r
          basico van al final segun llegan: esos, del derecho (con el hombro mal, el pecho se quedaba el ultimo) */
       z=x=>{const f=MUSC[x.id]||{},m=Object.keys(f).sort((a,b)=>f[b]-f[a])[0],n=Object.keys(AR_PESO).indexOf(m)+(suyos(s.c).indexOf(m)>=0?0:20);
         return x.w||!m||esGrande(x.id)?-1:l.some(y=>!y.w&&esGrande(y.id)&&zonasEj(y.id).indexOf(musculoDe(x.id))>=0)?n:100-n;},
-      q=l.map((x,i)=>[z(x),i,x]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);return {falta:falta,l:q,M:mide(q)};};
+      q=l.map((x,i)=>[z(x),i,x]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);
+      /* lo que dura, en el orden en que la app los va a poner: el descanso entre dos depende de cual va al lado (HU-132) */
+      return {falta:falta,l:q,M:mide(ordenRecomendado(null,q.map(x=>x.id),Q.g).list.map(id=>q.find(x=>x.id===id)))};};
   let tarde={},mas_=0,sin=false,va0=null;const CHICOS="delt_lateral delt_posterior biceps triceps gemelo".split(" "),
     toca=(s,m)=>s.m.indexOf(m)>=0||!una&&!salud&&(mas_>0&&CHICOS.indexOf(m)>=0||mas_>1&&AR_PESO[m]>=.9);
   for(let i=0;i<300;i++){const n=va();let mejor=null;tarde={};
@@ -2586,7 +2588,7 @@ function arRecorta(k,n){let hondo=0;const r=ROUTINES[k],b=routineBuckets(k,SIEMP
   /* de todas las formas de que quepa, la que menos cuesta. Va de la que no toca nada a la que mas, y deja lo que ya cuesta mas que otra */
   const base=dura(C.concat(T))-T.reduce((a,x)=>a+x.t[0],0),resto=T.map((x,i)=>T.slice(i).reduce((a,y)=>a+Math.min(...y.t),0)).concat(0),
     vale=N=>T.every((x,i)=>!x.g||N[i]===x.s||T.every((y,j)=>y.g||y.m!==x.m||(N[i]?N[j]<=y.min:!N[j]||y.fijo))),
-    busca=(cal,gana)=>{let mejor=null,vueltas=0;const sigue=(i,N,f,t,e)=>{const c=pesa(f)+e;if(++vueltas>6e4||mejor&&c>=mejor.c||base-gana+t+resto[i]>n+1.5)return;
+    busca=(cal,gana)=>{let mejor=null,vueltas=0;const sigue=(i,N,f,t,e)=>{const c=pesa(f)+e;if(++vueltas>6e4||mejor&&c>=mejor.c||base-gana+t+resto[i]>n+4)return;   /* cuatro minutos de margen: lo que ahorra quitar uno depende del que queda al lado (HU-132) */
         if(i<T.length)T[i].op.forEach((s,j)=>sigue(i+1,N.concat(s),M.map((m,z)=>f[z]+(T[i].f[m]||0)*(T[i].s-s)),t+T[i].t[j],e+T[i].e*(T[i].s-s)));
         else if(vale(N)&&dura(cal.concat(T.map((x,j)=>con(x,N[j])).filter((x,j)=>N[j])))<=n)mejor={c:c,N:N,cal:cal,f:f};};
       sigue(0,[],M.map(()=>0),0,0);return mejor;};
