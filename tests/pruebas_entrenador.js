@@ -115,12 +115,38 @@
     test("las metas que lee el entrenador son las de la app, y las que en salud no hay se dicen (HU-100)",async app=>{
       const f=await listo(app,F.madre);await di(app,"¿cómo voy?",usa(["ver_progreso",{}]),dice("Bien."));
       const G=app.ev("MUSCGOAL_SALUD"),N=app.ev("MUSCNAME"),t=res(f,1);expect(Object.keys(G).filter(m=>!G[m]).length).toBe(3);
-      Object.keys(G).forEach(m=>expect(t.split("\\n").join("\n")).toMatch(new RegExp(N[m].replace("/",".")+": [\\d,]+ \\| [\\d,]+ \\| [\\d,]+ \\| "+(G[m]||"sin meta")+"(?:\\n|$)")));
+      Object.keys(G).forEach(m=>expect(t.split("\\n").join("\n")).toMatch(new RegExp(N[m].replace("/",".")+": [\\d,]+ \\| [\\d,]+ \\| "+(G[m]||"sin meta")+" \\| [\\d,]+ \\| (?:\\d+ %|aún no se sabe|no lo trabaja) \\| (?:sí|no)(?:\\n|$)")));
       const l=f.ll[0].system.map(x=>x.text).join("\n").split("\n").find(x=>x.indexOf("Metas de la app.")===0),s=l.slice(l.indexOf("Salud:")+7),o={};
       s.split(";")[0].replace(/([^\d]+) (\d)/g,(x,q,n)=>q.split(/, | y /).filter(Boolean).forEach(y=>{o[y.trim()]=Number(n);}));
       expect(o).toEqual({pecho:G.pecho,espalda:G.espalda,"cuádriceps":G.cuadriceps,"glúteo":G.gluteo,isquios:G.isquios,hombros:G.delt_lateral,"bíceps":G.biceps,"tríceps":G.triceps});
       expect([G.delt_posterior,G.delt_anterior]).toEqual([G.delt_lateral,G.delt_lateral]);
       expect(s).toMatch(/gemelo, aductores y trapecio, sin meta/);});
+
+    /* HU-105: a quien hace menos del 80 % de lo que su plan pone de pecho (10 de 13), Progreso le dice que lo complete;
+       de cuadriceps lo hace entero y no le llega: ahi si ofrece sumar */
+    const SANO=()=>{const D=F.dueno();D.rp_pain={};return D;},sube=(k,id,n)=>({tipo:"dosis",rutina:k,ejercicio_id:id,series:n,descanso_s:null}),
+      OJO=/Ojo: tu plan ya pone series que no haces, de pecho \(10 de 13 a la semana\): completarlas te acerca más que sumar\./;
+    test("lo que lee dice, músculo a músculo, lo mismo que Progreso: cuánto da el plan, cuánto de él hace y si toca sumar (HU-105)",async app=>{
+      for(const D of [SANO,F.dueno,F.madre]){const f=await listo(app,D);await di(app,"¿subo series?",usa(["ver_progreso",{}]),dice("Bien."));
+        const t=res(f,1).split("\\n").join("\n").split("\n"),N=app.ev("MUSCNAME"),G=app.w.muscGoal(),de=m=>t.find(x=>x.indexOf(N[m]+": ")===0).split(": ")[1].split(" | ").slice(2);
+        expect(t.join("\n")).toContain("| meta | lo que da su plan completo | cuánto de ese plan hace, en semanas enteras | sumar)");
+        if(D===SANO){expect(de("pecho")).toEqual(["14","13","76 %","no"]);expect(de("cuadriceps")).toEqual(["12","10","100 %","sí"]);}
+        app.w.history.back();await app.hasta(()=>!app.$("#entov").classList.contains("show"),3000,"cerrar");suelta(app);app.progresoEntero();
+        /* sin meta (salud) se puede agregar, pero nada lo pide */
+        const of=app.$$("#progress [data-mas]").map(b=>b.dataset.mas).filter(m=>G[m]).sort();expect(Object.keys(G).filter(m=>de(m)[3]==="sí").sort()).toEqual([...new Set(of)]);}
+      /* y la regla con la que ajusta por su cuenta es esa */
+      expect(app.ev("ENT_CRITERIO")).toMatch(/máximo \+2 semanales por músculo, y solo si progresa, se recupera y ver_progreso dice «sí» en sumar; si dice «no», primero que complete su plan/);});
+
+    test("si propone sumar donde Progreso no lo pediría, la tarjeta lo avisa y la persona decide; donde sí toca, no hay aviso (HU-105)",async app=>{
+      const f=await listo(app,SANO),t=()=>app.$$("#entLog .entcard").pop().textContent.replace(/\s+/g," ");
+      await di(app,"súbeme el press",propon([sube("gym_empuje","press_banca_db",5)]));expect(t()).toMatch(OJO);
+      await aplica(app);expect(app.w.dose("gym_empuje","press_banca_db",true).sets).toBe(5);
+      await di(app,"y en pierna",propon([sube("gym_pierna","hack_squat",app.w.dose("gym_pierna","hack_squat",true).sets+1)]));expect(t()).not.toContain("Ojo: tu plan ya pone");
+      /* bajar, descansar mas o sumar un ejercicio de lo que si toca, tampoco; otro ejercicio de pecho, si */
+      await di(app,"baja",propon([sube("gym_empuje","press_banca_db",4)]));expect(t()).not.toContain("Ojo: tu plan ya pone");
+      const nuevo=app.w.effList("gym_empuje").indexOf("aperturas_db")<0?"aperturas_db":"flexiones";
+      await di(app,"otro de pecho",propon([{tipo:"poner_ejercicio",rutina:"gym_empuje",ejercicio_id:nuevo,detras_de:null,series:3}]));expect(t()).toMatch(/Ojo: tu plan ya pone series que no haces, de pecho \(/);
+      expect(f.ll.length).toBe(4);});
 
     test("la petición: modelo y esfuerzo explícitos, sin thinking, caché al final del sistema y del último mensaje, y nunca la clave",async app=>{
       const f=await listo(app);await di(app,"hola",usa(["ver_semana",{}]),dice("Hola."));
@@ -696,6 +722,15 @@
       const f=app.w.__iaFalsa;await di(app,"terminé",propon([{tipo:"registrar_sesion",dia:F.fecha(0),rutina:k,ejercicios:ej,hora:null,minutos:null,otra_vez:false}]),propon([{tipo:"series_hoy",rutina:k,ejercicios:[],terminar:true,minutos:50}]));
       expect(res(f,2)).toContain("series_hoy");await aplica(app);expect(app.leer("rp_history").length).toBe(h0+1);expect(app.leer("rp_history")[0].dur).toBe(50);expect(app.leer("rp_session")).toBe(null);});
 
+    /* salia «No cupo en el teléfono»: no habia nada nuevo que guardar */
+    test("«ya terminé», con lo de hoy ya guardado: el modelo recibe que ya está, y no que no cabe",async app=>{
+      const f=await listo(app),k="gym_tiron",id="jalon_pecho",p=l=>propon([{tipo:"series_hoy",rutina:k,ejercicios:[{ejercicio_id:id,series:l}],terminar:true,minutos:null}]);
+      app.w.markCheck(k,id,true);expect(!!app.w.finishSession(k,"sheet")).toBe(true);const h=app.leer("rp_history").length,antes=rp();
+      await di(app,"ya terminé, hice jalón",p([]),dice("Ya lo tenías guardado."));
+      expect(res(f,1)).toMatch(/ya está guardado/);expect(res(f,1)).not.toMatch(/No cupo/);expect(app.leer("rp_history").length).toBe(h);expect(cambio(antes)).toEqual([]);
+      /* con series nuevas, o con otro ejercicio, si se guarda */
+      await di(app,"hice 2 de 10 más con 40",p(veces(2,s(40,10))));await aplica(app);expect(app.leer("rp_history").length).toBe(h+1);});
+
     test("si falta el peso de verdad, el modelo recibe que lo pregunte; en lo que va sin peso, no",async app=>{
       const f=await listo(app),D=F.fecha(libre(app,"gym_empuje",2)),antes=rp();
       await di(app,"hice press 4 de 10 y fondos 3 de 12",propon([ses(D,[{ejercicio_id:"press_banca_db",series:veces(4,s(null,10))},EMP[1]])]),dice("¿Con cuánto hiciste el press?"));
@@ -845,6 +880,27 @@
       await di(app,"hoy 30 minutos",propon([{tipo:"adaptar_hoy",rutina:"gym_empuje",ajustes:[{ejercicio_id:"press_hombro_db",accion:"quitar",series:null,por_id:null},{ejercicio_id:o,accion:"series",series:2,por_id:null}]}]));
       expect(app.$$("#entLog .entcard").pop().textContent).toMatch(/min/);await aplica(app);expect(app.w.campoSess(app.w.adaptDe("gym_empuje"),"quitar").press_hombro_db).toBeTruthy();toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
 
+    test("«la hack está ocupada, déjala para después»: solo con el entreno abierto, vuelve tras el siguiente, y se deshace (HU-107)",async app=>{
+      const K="gym_pierna",H="hack_squat",c={tipo:"dejar_despues",ejercicio_id:H},f=await listo(app),l=app.w.effList(K),sig=l[l.indexOf(H)+1],o=l.slice();o.splice(o.indexOf(H),2,sig,H);
+      const v=x=>app.ev("ENT_TIPOS").dejar_despues.v(x),nom=id=>app.ev("EX")[id].name;
+      /* sin nada abierto no hay orden que cambiar */
+      await di(app,"la hack está ocupada",propon([c]),dice("Abre la rutina y lo hacemos."));expect(!!ultima(app)).toBe(false);expect(res(f,1)).toContain("no hay un entreno de hoy abierto");
+      app.w.openRoutine(K);app.w.startRoutine(H);const paso=()=>app.ev("[steps[stepi].id,steps[stepi].setNo]");
+      /* recien abierto, sin series; y con una hecha */
+      for(const n of [0,1]){if(n){app.w.startRoutine(H);app.ev("curW=50;curReps=9;curRir=null");app.w.logSet(app.w.doseHoy(K,H).rest);app.w.clearTimer();app.w.advance();}
+        const antes=rp(),P=paso();expect(P).toEqual([H,n+1]);await di(app,"la hack está ocupada, déjala para después",propon([c]));expect(cambio(antes)).toEqual([]);
+        const t=app.$$("#entLog .entcard").pop().textContent;expect(t).toContain(nom(H));expect(t).toContain("vuelve después de "+nom(sig));expect(t.indexOf("se conserva")>=0).toBe(!!n);
+        await aplica(app);expect([n,ultima(app).e,app.w.effList(K),paso()]).toEqual([n,"hecho",o,[sig,1]]);expect(app.leer("rp_session").order).toEqual(o);expect(app.w.effList(K,app.ev("SIEMPRE"))).toEqual(l);
+        expect((app.w.sessLog(K)[H]||[]).length).toBe(n);
+        /* lo que ve despues: el orden de hoy */
+        expect(app.w.entVerRutina({rutina:K})).toContain("aplazado hoy");
+        toca(app,"Deshacer");expect([n,app.w.effList(K),paso()]).toEqual([n,l,[H,n+1]]);
+        expect(cambio(antes).filter(x=>x[0]!=="rp_session")).toEqual([]);expect((app.leer("rp_session")||{}).order).toBe(undefined);}
+      /* el último, uno ya hecho o uno de otra rutina no; el error dice qué queda */
+      expect(v({ejercicio_id:l[l.length-1]}).e).toContain("es el último");expect(v({ejercicio_id:"press_banca_db"}).e).toContain("no queda por hacer");expect(v({ejercicio_id:"no_existe"}).e).toContain("no queda por hacer");
+      /* y desde fuera del guiado, con la sesión a medias, igual */
+      app.w.history.back();await app.hasta(()=>!app.$("#entov.show"),3000,"que cierre");app.w.guidedExit();await app.hasta(()=>app.activa()!=="guided",3000,"que salga");expect(v({ejercicio_id:H}).l[0][2]).toBe("vuelve después de "+nom(sig));app.reiniciarMemoria();});
+
     test("recordatorios: sin permiso de avisos no se encienden y lo dice; con permiso, sí",async app=>{
       await listo(app);const N=app.w.Notification,pon=p=>{const C=function(){};C.permission=p;C.requestPermission=async()=>p;app.w.Notification=C;},c={tipo:"recordatorios",encendidos:true,horas:["06:30"],dias:"entreno"},antes=rp();
       try{pon("denied");await di(app,"avísame a las 6:30",propon([c]));await aplica(app);expect(cambio(antes)).toEqual([]);expect(app.texto("#entLog .entcard [role=alert]")).toContain("no dio permiso");
@@ -870,6 +926,95 @@
     test("con objetivo de salud: no ofrece descarga y el texto que ve no trae jerga suya",async app=>{
       const f=await listo(app,F.madre);await di(app,"x",propon([{tipo:"descarga",accion:"empezar"}]),dice("No hace falta."));expect(res(f,1)).toContain("salud");
       expect(charla(app)).not.toMatch(/\b(rir|hipertrofia|volumen|al fallo)\b/i);});
+  });
+
+  /* la hoja del entrenador se abre encima del guiado: lo que aplica no puede cortar lo que corre debajo */
+  escenario("Entrenador · un cambio en plena rutina no toca el reloj (HU-107)",F.dueno,()=>{
+    const K="gym_pierna",PI="prensa_inclinada",HK="hack_squat",nom=(app,id)=>app.ev("EX")[id].name,paso=app=>app.ev("[steps[stepi].id,steps[stepi].setNo]");
+    const serie=async(app,w,r)=>{await app.espera(320);app.calma();app.ev("curW="+w+";curReps="+r+";curRir=null");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");};
+    /* descansando tras n series de id */
+    const descansa=async(app,id,n)=>{app.w.openRoutine(K);app.w.startRoutine(id);for(let i=0;i<n;i++){if(i)app.w.skipRest();await serie(app,50,10);}};
+    const reloj=app=>[app.ev("restEnds"),app.ev("tId"),app.$("#guided .ring.rest")],mismo=(app,a)=>reloj(app).map((x,i)=>x===a[i]),sigue=app=>app.texto("#guided .gsig .nextup").replace(/\s+/g," ");
+    /* la segunda persona, sin nada a medias */
+    const libreM=()=>{const D=F.madre();delete D.rp_session;return D;};
+    const hoyAd=(id,accion,o)=>({tipo:"adaptar_hoy",rutina:K,ajustes:[Object.assign({ejercicio_id:id,accion:accion,series:null,por_id:null},o||{})]}),
+      suplente=(app,id)=>{const D=app.w.iaAdDatos(K),f=D.filas.find(y=>y.id===id);return D.perm.find(y=>f.sirve(y));};
+    /* [que, series hechas, el cambio, lo que se anuncia, el paso que abre al acabar] */
+    const L=[
+      ["agrega uno a otra rutina",1,a=>{const c=id=>({tipo:"poner_ejercicio",rutina:"gym_tiron",ejercicio_id:id,detras_de:null,series:null});return c(Object.keys(a.ev("EX")).find(id=>!a.ev("ENT_TIPOS").poner_ejercicio.v(c(id)).e));},a=>/^Sigue: Serie 2 de 3/,a=>[PI,2]],
+      ["las series de otro, para siempre",1,a=>({tipo:"dosis",rutina:K,ejercicio_id:"extension_cuadriceps",series:2,descanso_s:null}),a=>/^Sigue: Serie 2 de 3/,a=>[PI,2]],
+      ["una serie menos de este",1,a=>hoyAd(PI,"series",{series:2}),a=>/^Sigue: Serie 2 de 2/,a=>[PI,2]],
+      ["este se queda en las que ya van",2,a=>hoyAd(PI,"series",{series:2}),(a,x)=>new RegExp("^Después: Serie 1 de \\d · "+nom(a,x.det).replace(/[()]/g,"\\$&")),(a,x)=>[x.det,1]],
+      ["este se hace con otro",1,(a,x)=>hoyAd(PI,"cambiar",{por_id:x.por}),(a,x)=>new RegExp("^Después: Serie 1 de \\d · "+nom(a,x.por).replace(/[()]/g,"\\$&")),(a,x)=>[x.por,1]],
+      ["este se deja para después",1,a=>({tipo:"dejar_despues",ejercicio_id:PI}),(a,x)=>new RegExp("^Después: Serie 1 de \\d · "+nom(a,x.det).replace(/[()]/g,"\\$&")),(a,x)=>[x.det,1]]];
+    L.forEach(([que,n,cambioDe,anuncia,abre])=>test("descansando, "+que+": el reloj y su aviso siguen, y se anuncia lo que viene de verdad; también al deshacer",async app=>{
+      await listo(app);const W=app.w,not=[],or={c:W.clearRestNotif,s:W.scheduleRestNotif,b:W.beep};
+      try{await descansa(app,PI,n);const l=W.effList(K),x={det:l[l.indexOf(PI)+1],por:suplente(app,PI)},a=reloj(app),t0=sigue(app),antes=rp();expect(t0).toMatch(/^Sigue: Serie /);
+        W.clearRestNotif=()=>not.push("quita");W.scheduleRestNotif=()=>not.push("pone");
+        await di(app,"cambia",propon([cambioDe(app,x)]));await aplica(app);expect([que,ultima(app).e]).toEqual([que,"hecho"]);
+        expect([que,mismo(app,a),not]).toEqual([que,[true,true,true],[]]);expect(sigue(app)).toMatch(anuncia(app,x));
+        /* cerrada la app aqui, se retoma en lo que se anuncia */
+        const ss=app.leer("rp_session").paso;expect([ss.id,ss.setNo]).toEqual(abre(app,x));
+        toca(app,"Deshacer");expect([que,mismo(app,a),not,sigue(app)]).toEqual([que,[true,true,true],[],t0]);
+        expect(cambio(antes).filter(z=>z[0]!=="rp_session")).toEqual([]);expect(app.leer("rp_session").paso.id).toBe(PI);
+        /* y otra vez, hasta el final del descanso: suena, avisa y abre esa serie */
+        await di(app,"otra vez",propon([cambioDe(app,x)]));await aplica(app);W.beep=()=>not.push("suena");
+        app.ev("restEnds=Date.now()-1;tickFn()");expect([que,not,paso(app)]).toEqual([que,["suena","quita"],abre(app,x)]);
+        /* el que se acabo queda hecho; el que se dejo a medias, no */
+        expect([que,W.isChecked(K,PI)]).toEqual([que,n===2]);expect(W.sessLog(K)[PI]).toHaveLength(n);
+      }finally{W.clearRestNotif=or.c;W.scheduleRestNotif=or.s;W.beep=or.b;}app.reiniciarMemoria();}));
+
+    test("descansando, si quita justo el que venía, el descanso sigue y anuncia el siguiente",async app=>{
+      await listo(app);await descansa(app,PI,3-1);const l=app.w.effList(K),d1=l[l.indexOf(PI)+1],d2=l[l.indexOf(PI)+2];
+      await di(app,"dos series",propon([hoyAd(PI,"series",{series:2})]));await aplica(app);const a=reloj(app);expect(sigue(app)).toContain(nom(app,d1));
+      await di(app,"y quita ese",propon([hoyAd(d1,"quitar")]));await aplica(app);expect(mismo(app,a)).toEqual([true,true,true]);expect(sigue(app)).toContain(nom(app,d2));
+      app.w.skipRest();expect(paso(app)).toEqual([d2,1]);expect(app.w.isChecked(K,PI)).toBe(true);app.reiniciarMemoria();});
+
+    test("en la serie, un cambio en otra parte no borra lo puesto ni «Corrigiendo la serie»; tampoco al deshacer",async app=>{
+      await listo(app);await descansa(app,PI,1);app.w.skipRest();const c={tipo:"dosis",rutina:K,ejercicio_id:"extension_cuadriceps",series:2,descanso_s:null},ve=()=>[app.texto("#lw"),app.texto("#lr"),app.ev("curRir"),app.texto("#guided .corrige")];
+      app.ev("curW=62.5;curReps=7");app.w.renderStep(true);app.w.setRir(1);let v=ve();expect(v).toEqual(["62,5","7",1,""]);
+      await di(app,"x",propon([c]));await aplica(app);expect([paso(app),ve()]).toEqual([[PI,2],v]);toca(app,"Deshacer");expect([paso(app),ve()]).toEqual([[PI,2],v]);
+      app.w.guidedBack();app.ev("curReps=9");app.w.renderStep(true);v=ve();expect(v[3]).toContain("Corrigiendo la serie 1");
+      await di(app,"x",propon([c]));await aplica(app);expect([paso(app),ve()]).toEqual([[PI,1],v]);toca(app,"Deshacer");expect([paso(app),ve()]).toEqual([[PI,1],v]);
+      /* y sigue siendo una correccion: no se anota otra */
+      await app.espera(320);app.calma();app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");expect(app.w.sessLog(K)[PI].map(x=>[x.w,x.reps])).toEqual([[50,9]]);
+      app.reiniciarMemoria();});
+
+    test("con la cuenta de un sostén en marcha, tampoco se para ni se pierde",async app=>{
+      await listo(app);const E="salud_equilibrio",G="caminata_granjero";app.w.openRoutine(E);app.w.startRoutine(G);app.$("#startT").click();const a=()=>[app.ev("tEnds"),app.ev("tId"),app.$("#guided .ring"),app.$("#pareT")],x=a();
+      await di(app,"x",propon([{tipo:"dosis",rutina:K,ejercicio_id:"extension_cuadriceps",series:2,descanso_s:null}]));await aplica(app);expect(a().map((y,i)=>y===x[i])).toEqual([true,true,true,true]);
+      toca(app,"Deshacer");expect(a().map((y,i)=>y===x[i])).toEqual([true,true,true,true]);
+      app.ev("tEnds=Date.now()-1;tickFn()");expect(app.w.holdsDe(G).slice(-1)[0].ok).toBe(true);app.w.clearTimer();app.reiniciarMemoria();});
+
+    test("en casa, con sostenes y con lados: si ya van las que quedan, viene el siguiente y el de ahora queda hecho; si no, su serie",async app=>{
+      await listo(app,libreM);const E="salud_equilibrio",W=app.w;W.openRoutine(E);const l=W.effList(E);
+      for(const G of ["caminata_granjero","equilibrio_unipodal"]){const n=W.doseHoy(E,G).sets,det=l[l.indexOf(G)+1];expect(n>1).toBe(true);
+        W.startRoutine(G);const acaba=()=>{app.calma();app.$("#startT")&&app.$("#startT").click();app.ev("tEnds=Date.now()-1;tickFn()");};acaba();if(!app.$("#guided .ring.rest"))acaba();expect([G,!!app.$("#guided .ring.rest")]).toEqual([G,true]);
+        const a=reloj(app),t0=sigue(app);expect(t0).toContain("2");await di(app,"solo una",propon([{tipo:"dosis",rutina:E,ejercicio_id:G,series:1,descanso_s:null}]));await aplica(app);
+        expect([G,mismo(app,a),sigue(app).indexOf(nom(app,det))>=0]).toEqual([G,[true,true,true],true]);toca(app,"Deshacer");expect([G,mismo(app,a),sigue(app)]).toEqual([G,[true,true,true],t0]);
+        await di(app,"solo una",propon([{tipo:"dosis",rutina:E,ejercicio_id:G,series:1,descanso_s:null}]));await aplica(app);W.skipRest();expect([G,paso(app)[0],W.isChecked(E,G)]).toEqual([G,det,true]);}
+      app.reiniciarMemoria();});
+
+    test("aplazar por el entrenador el sostén que está contando lo para y pasa al siguiente",async app=>{
+      await listo(app,libreM);const E="salud_equilibrio",G="caminata_granjero",W=app.w;W.openRoutine(E);const l=W.effList(E),det=l[l.indexOf(G)+1];W.startRoutine(G);app.$("#startT").click();
+      await di(app,"después",propon([{tipo:"dejar_despues",ejercicio_id:G}]));await aplica(app);expect([paso(app)[0],app.ev("tId")]).toEqual([det,null]);
+      toca(app,"Deshacer");expect(paso(app)[0]).toBe(G);app.reiniciarMemoria();});
+
+    test("en el repaso de lo que faltó, el descanso anuncia el que sigue en el repaso",async app=>{
+      await listo(app);const W=app.w,l=W.effList(K);await descansa(app,l[l.length-1],1);W.skipRest();const r=[HK,"maquina_gluteo"];app.ev("sessRepaso="+JSON.stringify(r));W.startRoutine(HK);await serie(app,50,10);const a=reloj(app);
+      await di(app,"cámbiala",propon([hoyAd(HK,"cambiar",{por_id:suplente(app,HK)})]));await aplica(app);const por=W.effList(K).find(x=>l.indexOf(x)<0);expect([mismo(app,a),sigue(app).indexOf(nom(app,por))>=0]).toEqual([[true,true,true],true]);
+      await di(app,"y quítala",propon([hoyAd(por,"quitar")]));await aplica(app);expect([mismo(app,a),sigue(app).indexOf(nom(app,"maquina_gluteo"))>=0]).toEqual([[true,true,true],true]);app.reiniciarMemoria();});
+
+    test("«me molesta»: anotada por el entrenador quita la subida de hoy en la serie y sin parar el descanso, y al deshacer vuelve",async app=>{
+      await listo(app);app.w.openRoutine(K);app.w.startRoutine(PI);const v=()=>[app.texto("#lw"),app.texto("#lr"),app.texto("#guided .duele span")],a=v(),u=app.w.lastLog(PI).sets[0],HOY=F.fecha(0),M={tipo:"molestia",dia:HOY,ejercicio_id:PI,molesto:true};
+      await di(app,"me molesta en la prensa",propon([M]));await aplica(app);
+      expect([app.leer("rp_pain")[PI].slice(-1)[0],v()]).toEqual([HOY,[app.w.fmtC(u.w),String(u.reps),"Si te duele, para aquí"]]);toca(app,"Deshacer");expect(v()).toEqual(a);
+      await serie(app,50,10);const r=reloj(app);await di(app,"me molesta en la prensa",propon([M]));await aplica(app);expect(mismo(app,r)).toEqual([true,true,true]);app.w.skipRest();expect(v()).toEqual(["50","10","Si te duele, para aquí"]);app.reiniciarMemoria();});
+
+    test("si lo que se aplica cierra o descarta el entreno, ya no hay descanso que conservar",async app=>{
+      await listo(app);await descansa(app,PI,1);const q=app.w.clearRestNotif;let n=0;app.w.clearRestNotif=()=>{n++;q();};
+      try{await di(app,"descártalo",propon([{tipo:"descartar_hoy"}]));await aplica(app);}finally{app.w.clearRestNotif=q;}
+      expect([app.leer("rp_session"),app.$("#guided .ring.rest"),app.ev("tId"),n>0]).toEqual([null,null,null,true]);app.reiniciarMemoria();});
   });
 
   /* lo que se podia a mano y no por aqui */
@@ -1000,6 +1145,121 @@
       v.length=0;await aplica(app);expect(v).toEqual([["gym_empuje","pec_deck",{}]]);expect(app.texto("#entLog .entcard [role=alert]")).toContain("La rutina ya está llena.");expect(cambio(antes)).toEqual([]);
       app.w.ponEnRutina=(k,id)=>{const e=app.leer("rp_extras")||{};(e[k]=e[k]||[]).push(id);app.w.jset("rp_extras",e);return {ok:true};};
       await aplica(app);expect(app.leer("rp_extras").gym_empuje).toEqual(["pec_deck"]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
+  });
+
+  escenario("Entrenador · lo contado cuenta en la semana, y si no, se dice (HU-106)",F.vacio,()=>{
+    const E="gym_empuje",T="gym_tiron",M="postura_movilidad",LA="Cuenta como entreno completo",UNA="Solo una parte",
+      base=()=>({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:[E,null,T,null,"gym_pierna",null,null]}),
+      reg=(k,ej,o)=>Object.assign({tipo:"registrar_sesion",dia:F.fecha(0),rutina:k,ejercicios:ej,hora:null,minutos:null,otra_vez:false,completa:null},o||{}),
+      hoy=(k,ej,o)=>Object.assign({tipo:"series_hoy",rutina:k,ejercicios:ej,terminar:true,minutos:null,completa:null},o||{}),
+      /* los principales de k, que son los del 60 % (aqui Tiron tiene 10 y hacen falta 6), del a al b, con sus series */
+      prin=(app,k)=>{const b=app.w.routineBuckets(k);return b.ent.concat(b.se,b.fin.filter(x=>!x.calienta)).map(x=>x.id);},
+      conSer=(app,k,a,b)=>prin(app,k).slice(a,b).map(id=>({ejercicio_id:id,series:app.w.iaRegistrable(id)?veces(3,s(app.ev("EX")[id].load?20:null,10)):[]})),
+      card=app=>app.$$("#entLog .entcard").pop(),tarjeta=app=>card(app).textContent.replace(/\s+/g," ").trim(),
+      chips=app=>[...card(app).querySelectorAll(".mchip")].map(b=>[b.textContent.trim(),b.getAttribute("aria-pressed")]),
+      hechas=app=>app.w.weekStats().hechas,inicio=app=>{app.w.renderHome();return app.texto("#todayCard").replace(/\s+/g," ");},mem=app=>app.ev("JSON.stringify([sessionLogKey,sessionLog,sessCommitted,curRoutine])");
+
+    test("«hoy hice tirón» con menos del 60 % de los ejercicios suma igual que marcarlo a mano, y la tarjeta dice en cuánto queda antes de aplicar",async app=>{
+      await listo(app,base);const antes=rp(),cinco=conSer(app,T,0,5);expect(app.w.minimoSemana(prin(app,T).length)).toBe(6);
+      await di(app,"hoy hice tirón: cinco ejercicios, 3 de 10 con 20",propon([reg(T,cinco,{completa:true})]));
+      expect(chips(app)).toEqual([[LA,"true"],[UNA,"false"]]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");expect(tarjeta(app)).not.toContain("no suma");
+      expect(cambio(antes)).toEqual([]);await aplica(app);expect([hechas(app),app.w.histRows()[0].media]).toEqual([1,false]);
+      expect(chips(app)).toEqual([]);expect(tarjeta(app)).toContain("Tu semana quedó en 1 de 3.");expect(inicio(app)).toContain("Completaste Tirón");
+      /* lo que dijo es lo guardado: cinco, no la rutina entera */
+      const e=app.leer("rp_history")[0];expect([e.exDone,e.exBaseDone,e.completa]).toEqual([5,5,true]);
+      /* a mano, el mismo visto y la misma rueda */
+      const mira=()=>[hechas(app),Object.values(app.w.cumplidos([F.fecha(0)],[T])),(app.w.rotaCtx().ult.gym||{}).k,app.w.adherence().done],conDetalle=mira();
+      toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(tarjeta(app)).not.toContain("Tu semana");
+      const [y,m,d]=F.fecha(0).split("-");app.w.jset("rp_history",[{key:T,name:"Tirón",iso:new Date().toISOString(),date:d+"/"+m+"/"+y,time:"",manual:true,mid:1}]);expect(mira()).toEqual(conDetalle);});
+
+    test("«hice una parte» queda a medias y lo dice; un toque lo cambia, sin guardar nada, y el entrenador se entera",async app=>{
+      const f=await listo(app,base),antes=rp(),cuatro=conSer(app,T,0,4);
+      await di(app,"hoy hice una parte de tirón: 3 de 10 con 20",propon([reg(T,cuatro,{completa:false})]));
+      expect(chips(app)).toEqual([[LA,"false"],[UNA,"true"]]);expect(tarjeta(app)).toContain("Tirón, a medias: no suma en la semana.");expect(tarjeta(app)).toContain("Tu semana sigue en 0 de 3.");
+      const g=card(app).querySelector(".mchips");expect([g.getAttribute("role"),g.getAttribute("aria-label")]).toEqual(["group","Cuánto hiciste de Tirón"]);
+      toca(app,LA);expect(chips(app)).toEqual([[LA,"true"],[UNA,"false"]]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");expect(tarjeta(app)).not.toContain("a medias");
+      toca(app,UNA);expect(tarjeta(app)).toContain("Tu semana sigue en 0 de 3.");expect(cambio(antes)).toEqual([]);
+      await aplica(app);expect([hechas(app),app.w.histRows()[0].media]).toEqual([0,true]);expect(tarjeta(app)).toContain("Tirón, a medias: no suma en la semana.");
+      const c=inicio(app);expect(c).toContain("Hiciste 4 de ");expect(c).toContain("no suma en la semana");expect(c).not.toContain("Completaste");
+      await di(app,"¿y ahora?",dice("Sigue."));expect(res(f,1)).toContain("Tirón, a medias: no suma en la semana. Tu semana quedó en 0 de 3.");});
+
+    test("sin el dato, o con uno que no vale, se mide con el 60 % como hasta ahora: y también se puede cambiar",async app=>{
+      for(const mal of [undefined,null,"sí",1]){await listo(app,base);const c=reg(T,conSer(app,T,0,5));if(mal===undefined)delete c.completa;else c.completa=mal;
+        await di(app,"tirón: 3 de 10 con 20",propon([c]));expect([mal,chips(app)]).toEqual([mal,[[LA,"false"],[UNA,"true"]]]);await aplica(app);expect([mal,hechas(app),"completa" in app.leer("rp_history")[0]]).toEqual([mal,0,false]);}
+      /* y si llega al 60 % pero dijo que fue una parte, manda lo que dijo; seguirla el mismo dia la completa */
+      for(const [v,n] of [[null,1],[true,1],[false,0]]){await listo(app,base);await di(app,"tirón: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,7),{completa:v})]));
+        expect([v,chips(app)]).toEqual([v,[[LA,String(!!n)],[UNA,String(!n)]]]);expect(tarjeta(app)).toContain("Tu semana "+(n?"quedará en 1":"sigue en 0")+" de 3.");await aplica(app);expect([v,hechas(app)]).toEqual([v,n]);}
+      expect(inicio(app)).toContain("Para que cuente, registra al menos 1 más.");app.w.openRoutine(T);app.w.markCheck(T,prin(app,T)[8],true);app.w.finishSession(T,"manual");expect(hechas(app)).toBe(1);});
+
+    test("solo el nombre de la rutina suma, como siempre; si dijo que hizo una parte, no",async app=>{
+      await listo(app,base);await di(app,"hoy hice tirón",propon([reg(T,[])]));expect(chips(app)).toEqual([[LA,"true"],[UNA,"false"]]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");await aplica(app);expect(hechas(app)).toBe(1);
+      expect("completa" in app.leer("rp_history")[0]).toBe(false);
+      await listo(app,base);await di(app,"hoy hice algo de tirón, no me acuerdo de qué",propon([reg(T,[],{completa:false})]));expect(tarjeta(app)).toContain("Tirón, a medias: no suma en la semana.");await aplica(app);
+      expect([hechas(app),app.w.histRows()[0].media]).toEqual([0,true]);expect(inicio(app)).toContain("Hiciste una parte: no suma en la semana.");
+      /* y contarle despues las series no quita lo que ya habia marcado a mano */
+      await listo(app,base);const [y,m,d]=F.fecha(0).split("-");app.w.jset("rp_history",[{key:T,name:"Tirón",iso:new Date().toISOString(),date:d+"/"+m+"/"+y,time:"",manual:true,mid:1}]);
+      await di(app,"registra las series de tirón de hoy: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,3))]));expect(tarjeta(app)).toContain("Sustituye a la que marcaste a mano");expect(chips(app)[0]).toEqual([LA,"true"]);expect(tarjeta(app)).toContain("Tu semana sigue en 1 de 3.");
+      await aplica(app);expect([hechas(app),app.leer("rp_history").length]).toEqual([1,1]);});
+
+    test("con la de hoy abierta: mirar cuánto queda no toca la sesión ni lo que está en pantalla, y al terminarla cuenta lo que dijo",async app=>{
+      await listo(app,()=>Object.assign(base(),{rp_session:{v:1,key:T,date:F.fecha(0),startedAt:F.inicio(20),lastAt:Date.now(),stepi:2,src:"guided",log:{jalon_pecho:[{w:50,reps:10,t:F.inicio(15)}]}}}));
+      app.ev("curRoutine='"+T+"'");app.w.joinSessionLog(T,app.w.loadSess());const antes=rp(),m0=mem(app),otros=prin(app,T).filter(x=>x!=="jalon_pecho").slice(0,2),
+        ej=conSer(app,T,0,13).filter(x=>otros.indexOf(x.ejercicio_id)>=0);
+      /* a mitad del entreno no se da nada por acabado: ni cifra ni pregunta */
+      await di(app,"3 de 10 con 20",propon([hoy(T,ej,{terminar:false})]));expect(chips(app)).toEqual([]);expect(tarjeta(app)).not.toContain("semana");
+      await di(app,"y ya terminé tirón: 3 de 10 con 20",propon([hoy(T,ej,{completa:true})]));expect(chips(app)[0]).toEqual([LA,"true"]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");
+      toca(app,UNA);expect(tarjeta(app)).toContain("Tirón, a medias: no suma en la semana.");toca(app,LA);expect([cambio(antes),mem(app)]).toEqual([[],m0]);
+      await aplica(app);expect([hechas(app),app.leer("rp_session"),app.leer("rp_history")[0].exDone,app.leer("rp_history")[0].completa]).toEqual([1,null,3,true]);
+      toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);
+      /* y otra rutina, que no tocaba, con esta abierta: cuenta igual y la abierta sigue */
+      await di(app,"ayer hice empuje: 3 de 10 con 20",propon([reg(E,conSer(app,E,0,3),{dia:F.fecha(1),completa:true})]));expect(tarjeta(app)).toMatch(/quedará en 1 de 3\./);expect(cambio(antes)).toEqual([]);await aplica(app);
+      expect([app.leer("rp_session").key,app.w.histRows()[0].cuenta]).toEqual([T,1]);});
+
+    test("con la versión corta de hoy o uno de fuera de la rutina, la cifra de antes es la que queda después",async app=>{
+      const abierta=o=>()=>Object.assign(base(),{rp_session:Object.assign({v:1,key:T,date:F.fecha(0),startedAt:F.inicio(20),lastAt:Date.now(),stepi:0,src:"guided",log:{jalon_pecho:[{w:50,reps:10,t:F.inicio(15)}]}},o)});
+      for(const [q,o,n] of [["entera",{},5],["entera",{},6],["corta",{recorte:{min:30}},4],["corta",{recorte:{min:30}},2]]){await listo(app,abierta(o));const ej=conSer(app,T,0,n).filter(x=>x.ejercicio_id!=="jalon_pecho").concat({ejercicio_id:"hack_squat",series:veces(3,s(80,10))});
+        await di(app,"terminé: 3 de 10 con 20 y con 80",propon([hoy(T,ej)]));const v=+/semana (?:quedará|sigue) en (\d) de 3/.exec(tarjeta(app))[1];await aplica(app);expect([q,n,v]).toEqual([q,n,hechas(app)]);expect(tarjeta(app)).toContain("Tu semana quedó en "+v+" de 3.");}});
+
+    test("con la de ayer sin cerrar, la cifra cuenta también esa, en la semana que le toca",async app=>{
+      const ayer=(app,n)=>{const log={};prin(app,E).slice(0,n).forEach(id=>{log[id]=[{w:20,reps:10,t:F.momento(1,12,5).getTime()}];});app.w.jset("rp_session",{v:1,key:E,date:F.fecha(1),startedAt:F.momento(1,12,0).getTime(),lastAt:F.momento(1,12,30).getTime(),stepi:0,src:"guided",log:log});};
+      for(const n of [9,2]){await listo(app,base);ayer(app,n);const antes=rp();await di(app,"hoy hice tirón: 3 de 10 con 20",propon([hoy(T,conSer(app,T,0,3),{completa:true})]));
+        expect(tarjeta(app)).toContain("quedó abierta ayer");expect(cambio(antes)).toEqual([]);const w=ultima(app).sem.w.map(x=>[x[0],x[2]]);await aplica(app);
+        const g=app.w.gymSessionsByWeek();expect([n,Object.values(g).reduce((a,b)=>a+b,0)]).toEqual([n,n===9?2:1]);expect(w.map(x=>[x[0],g[x[0]]||0])).toEqual(w);}});
+
+    test("dos mitades el mismo día suman una; la postura y la actividad dicen que van aparte",async app=>{
+      await listo(app,base);app.w.openRoutine(T);prin(app,T).slice(0,3).forEach(id=>app.w.markCheck(T,id,true));app.w.finishSession(T,"manual");expect(hechas(app)).toBe(0);
+      await di(app,"por la tarde hice el resto de tirón: 3 de 10 con 20",propon([reg(T,conSer(app,T,3,6),{otra_vez:true,completa:false})]));expect(chips(app)).toEqual([]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");await aplica(app);expect(hechas(app)).toBe(1);
+      await di(app,"y movilidad, y 30 min de bici",propon([reg(M,[]),{tipo:"actividad",dia:F.fecha(0),actividad:"bici",minutos:30,intensa:false}]));
+      expect(tarjeta(app)).toContain("Postura — Movilidad va aparte: en la semana suman los entrenos de fuerza.");expect(tarjeta(app)).toContain("Una actividad suma minutos, no entrenos.");expect(tarjeta(app)).toContain("Tu semana sigue en 1 de 3.");expect(chips(app)).toEqual([]);
+      await aplica(app);expect(hechas(app)).toBe(1);});
+
+    test("lo de ayer cuenta en la semana de ayer; quitar uno de la lista, corregir y borrar también dicen en cuánto queda",async app=>{
+      await listo(app,base);await app.enZona("UTC",async()=>{
+        await di(app,"ayer hice tirón y hoy empuje: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,4),{dia:"2026-10-04",completa:true}),reg(E,conSer(app,E,0,2),{dia:"2026-10-05",completa:true})]));
+        expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");expect(tarjeta(app)).toContain("La semana pasada quedará en 1 de 3.");
+        suelta(app);[...card(app).querySelectorAll(".entcab .del")].pop().click();expect(tarjeta(app)).not.toContain("Tu semana");expect(tarjeta(app)).toContain("La semana pasada quedará en 1 de 3.");await aplica(app);
+        /* la tarjeta cerrada sigue siendo verdad cuando pasa la semana */
+        expect(tarjeta(app)).toContain("La semana pasada quedó en 1 de 3.");},"2026-10-05T12:00:00Z");
+      await listo(app,base);await di(app,"tirón, una parte: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,5),{completa:false})]));await aplica(app);expect(hechas(app)).toBe(0);
+      const otro=conSer(app,T,5,6)[0];await di(app,"también hice otro, 3 de 10 con 20",propon([{tipo:"corregir_series",dia:F.fecha(0),rutina:T,ejercicio_id:otro.ejercicio_id,series:otro.series.length?otro.series:veces(1,s(null,10)),hora:null}]));
+      expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");await aplica(app);expect(hechas(app)).toBe(1);
+      await di(app,"bórralo",propon([{tipo:"borrar_sesion",dia:F.fecha(0),rutina:T,hora:null}]));expect(tarjeta(app)).toContain("Tu semana quedará en 0 de 3.");await aplica(app);expect(hechas(app)).toBe(0);});
+
+    test("una conversación guardada de antes se abre igual: la tarjeta pendiente dice su cifra y la cerrada no inventa ninguna",async app=>{
+      await app.arrancar(conIA(base));const viejo=reg(T,[{ejercicio_id:"jalon_pecho",series:veces(3,s(50,10))}]);delete viejo.completa;
+      const v={t:"Registrar Tirón, hoy",l:[["Jalón al pecho",null,"3 series de 50 kg × 10"]],n:[]},t=(id,e)=>({q:"prop",id:id,dia:F.fecha(0),m:"Te propongo.",c:[viejo],v:[v],cu:[],e:e});
+      app.w.jset("ia_charla",{v:1,vista:[{q:"yo",t:"hoy hice tirón"},t("p1","hecho"),t("p2","pend")],msgs:[],pend:[],dia:F.fecha(0),t:Date.now()});falsa(app);await abre(app);
+      const [a,b]=app.$$("#entLog .entcard").map(x=>x.textContent.replace(/\s+/g," "));expect(a).toContain("Hecho");expect(a).not.toMatch(/semana|undefined/);
+      expect(b).toContain("Tu semana sigue en 0 de 3.");toca(app,LA);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");await aplica(app);expect(hechas(app)).toBe(1);});
+
+    test("los dos botones se dejan tocar y la tarjeta cabe en 320 px con la letra al doble; el foco se queda donde estaba",async app=>{
+      const f=app.frame;await listo(app,base);await di(app,"tirón, una parte: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,3),{completa:false})]));
+      try{for(const [w,pct] of [[320,100],[320,200],[360,130]]){f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");const c=card(app).getBoundingClientRect();
+        [...card(app).querySelectorAll(".mchip,.entcu .fh")].forEach(x=>{const r=x.getBoundingClientRect();expect([w,pct,x.textContent,r.left>=c.left&&r.right<=c.right+.5]).toEqual([w,pct,x.textContent,true]);});
+        /* offsetHeight: la hoja aun esta subiendo y su caja en pantalla puede dar 43,99999 */
+        [...card(app).querySelectorAll(".mchip")].forEach(x=>expect(x.offsetHeight).toBeGreaterThan(43));}}
+      finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");}
+      suelta(app);const b=card(app).querySelector(".mchip");b.focus();b.click();await app.espera(30);expect((app.doc.activeElement||{}).textContent).toBe(LA);});
   });
 
   escenario("Entrenador · con el SDK de verdad (HU-89)",F.dueno,()=>{

@@ -107,16 +107,16 @@
       const n=M.find(x=>{const rc=app.w.calculaRecorte(E,x);return rc&&!rc.series[PB]&&rc.quitar.indexOf(PB)<0;});expect(!!n).toBe(true);
       expect(app.w.ponRecorte(E,n)).toBe(true);expect([app.w.doseHoy(E,PB).sets,app.w.doseHoy(E,PB).ajustada]).toEqual([mas,true]);
       app.w.ponRecorte(E);expect(ids(app,E)).toEqual(l);app.reiniciarMemoria();});
-    test("con la máquina ocupada (dejado para el final): el primero de la rutina sigue siendo de los que no se quitan, y el orden vuelve",app=>{
+    test("con la máquina ocupada (dejado para después): el primero de la rutina sigue siendo de los que no se quitan, y el orden vuelve",app=>{
       siembra(app,()=>sinHoy(F.dueno()));app.w.openRoutine(E);app.w.startRoutine(PB);app.w.guidedDejar();
-      const l=ids(app,E);expect(l[l.length-1]).toBe(PB);
+      const l=ids(app,E),sig=app.ev("steps[stepi].id");expect(l.indexOf(PB)).toBe(l.indexOf(sig)+1);
       expect(app.w.ponRecorte(E,20)).toBe(true);const r=ids(app,E);
-      expect(r[r.length-1]).toBe(PB);expect(rec(app).quitar.indexOf(PB)).toBe(-1);expect(app.w.estMinutes(E)<=20).toBe(true);
+      expect(r.indexOf(PB)).toBe(r.indexOf(sig)+1);expect(rec(app).quitar.indexOf(PB)).toBe(-1);expect(app.w.estMinutes(E)<=20).toBe(true);
       expect(app.w.ponRecorte(E)).toBe(true);expect(ids(app,E)).toEqual(l);
-      /* y al reves: recortada y despues uno para el final */
+      /* y al reves: recortada y despues uno para despues */
       siembra(app,()=>sinHoy(F.dueno()));const orden=ids(app,E);app.w.ponRecorte(E,45);app.w.openRoutine(E);app.w.startRoutine(FP);app.w.guidedDejar();
-      const q=ids(app,E);expect(q[q.length-1]).toBe(FP);
-      app.w.ponRecorte(E);expect(ids(app,E)).toEqual(orden.filter(id=>id!==FP).concat(FP));
+      const q=ids(app,E),va=app.ev("steps[stepi].id");expect(q.indexOf(FP)).toBe(q.indexOf(va)+1);
+      app.w.ponRecorte(E);const v=orden.filter(id=>id!==FP);v.splice(v.indexOf(va)+1,0,FP);expect(ids(app,E)).toEqual(v);
       app.reiniciarMemoria();});
     test("un agregado es lo primero de lo suelto que sale, y agregar otro con la rutina recortada se respeta",app=>{
       siembra(app,()=>Object.assign(sinHoy(F.dueno()),{rp_extras:{[E]:["curl_martillo_cruzado"]}}));

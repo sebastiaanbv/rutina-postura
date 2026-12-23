@@ -1,4 +1,4 @@
-const CACHE = "mi-rutina-v42";
+const CACHE = "mi-rutina-v43";
 /* Las figuras de los ejercicios (figs/, HU-85) son datos que no cambian: una por
    archivo, primero la copia, y en una caja suya que no depende de la version. Asi
    una actualizacion no las vuelve a bajar, y jubila no la borra. Si algun dia se
@@ -7,7 +7,7 @@ const FIGURAS = "figuras-mi-rutina-1";
 /* index.html es codigo y va red primero. anatomia.js (el cuerpo) y biblioteca.js (los
    ejercicios para agregar, HU-85) se guardan al instalar y cambian con la version.
    entrenador.js (HU-89) se carga al usarlo, pero es codigo: red primero, como index.html */
-const ASSETS = ["./", "index.html", "app-v54.js", "anatomia.js", "biblioteca.js", "entrenador.js",
+const ASSETS = ["./", "index.html", "app-v55.js", "anatomia.js", "biblioteca.js", "entrenador.js",
   "manifest.webmanifest", "icon-192-v25.png", "icon-512-v25.png",
   "icon-maskable-512-v25.png", "icon-mono-512-v25.png",
   "apple-touch-icon-v25.png", "favicon.ico"];

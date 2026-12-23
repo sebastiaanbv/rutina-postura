@@ -20,6 +20,35 @@
     toca(app,f);await sinHojas(app);await app.espera(60);app.calma();expect(app.ev("steps[stepi].id")).toBe(id);};
   const series=app=>app.ev("steps.filter(s=>s.id===steps[stepi].id).length");
 
+  /* un campo type=number tira la coma si el telefono esta en ingles: «22,5» se guardaba como 225.
+     Lo encontro el revisor de la v54 */
+  escenario("Pesos · la coma y el punto valen igual en los campos con decimales",F.vacio,()=>{
+    const pone=(app,i,t)=>{i.value=t;i.dispatchEvent(new app.w.Event("input",{bubbles:true}));},cierra=(app,i)=>i.dispatchEvent(new app.w.Event("blur"));
+    test("en la serie, al corregirla y en el calendario: 22,5 y 22.5 son 22,5, y así se leen",async app=>{
+      for(const t of ["22,5","22.5"]){
+        await abre(app,F.dueno(),E,PB);app.w.editNum("w");let i=app.$("#numin");expect([i.type,i.inputMode]).toEqual(["text","decimal"]);
+        pone(app,i,t);cierra(app,i);expect([t,app.ev("curW"),txt(app.$("#lw"))]).toEqual([t,22.5,"22,5"]);
+        app.w.editNum("w");expect(app.$("#numin").value).toBe("22,5");cierra(app,app.$("#numin"));expect(app.ev("curW")).toBe(22.5);
+        app.w.openSetEdit(PB,0);i=app.$("#sefix .sefrow input");expect(i.type).toBe("text");pone(app,i,t);app.w.saveSetEdit(PB,0);
+        expect([t,app.leer("rp_logs")[PB][0].sets[0].w]).toEqual([t,22.5]);await sinHojas(app);}
+      app.reiniciarMemoria();});
+    test("corregir una serie ya registrada en la rutina abierta",async app=>{
+      for(const t of ["27,5","27.5"]){siembra(app,Object.assign({},F.dueno(),{rp_session:ses(E,{log:{[PB]:[{w:22.5,reps:9,t:Date.now()}]}})}));
+        app.w.openRoutine(E);app.w.startRoutine(PB);await app.espera(320);app.calma();app.w.editSet(PB,"s",-1,0,-1,0);const i=app.$("#se_w");expect([i.type,i.value]).toEqual(["text","22,5"]);
+        pone(app,i,t);app.w.saveSet(PB,"s",-1,0,-1);expect([t,app.ev("sessionLog")[PB][0].w]).toEqual([t,27.5]);}
+      app.reiniciarMemoria();});
+    test("lo que no es un número no cambia el peso",async app=>{
+      await abre(app,F.dueno(),E,PB);const w=app.ev("curW");expect(w>0).toBe(true);
+      for(const t of [""," ","abc","-5","2,2,5",",","1e3"]){app.w.editNum("w");const i=app.$("#numin");pone(app,i,t);cierra(app,i);expect([t,app.ev("curW")]).toEqual([t,w]);}
+      app.reiniciarMemoria();});
+    test("el peso corporal y las medidas",app=>{
+      for(const t of ["80,4","80.4"]){siembra(app,F.dueno());app.w.irA("progress");app.ev("progV=\"cuerpo\"");app.w.renderProgress();
+        pone(app,app.$("#bwin"),t);app.w.addBW();expect([t,app.leer("rp_bw").find(x=>x.date===HOY).kg]).toEqual([t,80.4]);
+        const m=app.$('[id^="med_"]'),k=m.id.slice(4);pone(app,m,t);app.w.addMed();expect([t,app.leer("rp_medidas").find(x=>x.date===HOY)[k]]).toEqual([t,80.4]);
+        expect(app.$$('input[type="number"]').filter(i=>i.inputMode==="decimal")).toHaveLength(0);}
+      app.reiniciarMemoria();});
+  });
+
   escenario("Relevo · conserva las series del puesto (HU-101)",F.vacio,()=>{
     test("cambiar la prensa, el press o el remo deja las mismas series, solo hoy y para siempre; sin cambio, cada uno las suyas",async app=>{
       for(const [k,o,id,n,suyas] of [[P,PR,GO,3,2],[E,PB,PD,4,3],[T,RM,RP,5,4],[E,PB,FL,4,2]]){
@@ -64,6 +93,12 @@
       siembra(app,{rp_swaps:{[E]:{[PB]:PD}},rp_pain:{[PB]:[F.fecha(2)]}});expect(app.ev("sinDolor")(PD)).toBe(false);expect(app.w.dose(E,PD).sets).toBe(3);
       /* y si el puesto pide menos, esas */
       siembra(app,Object.assign({},D,{rp_doses:{[E]:{[PB]:{sets:2}}}}));expect(app.w.dose(E,PD).sets).toBe(2);app.reiniciarMemoria();});
+    test("cambiar a uno que duele a media rutina no le pasa las series que se subieron hoy; a uno que no, sí",app=>{
+      for(const [duele,extra,n] of [[false,{recorte:{min:45,quitar:[],series:{[PB]:3}}},6],[true,{},2]]){
+        const D=[F.fecha(2)];siembra(app,{rp_pain:duele?{[PB]:D,[PD]:D}:{},rp_session:ses(E,Object.assign({dosis:{[PB]:6}},extra))});app.w.openRoutine(E);
+        expect(app.w.doseHoy(E,PB).sets).toBe(6);expect(app.w.cambiaEj(E,PB,PD,true)).toBe(true);
+        expect([duele,app.w.doseHoy(E,PD).sets]).toEqual([duele,n]);}
+      app.reiniciarMemoria();});
     test("«Más» dice de dónde salen, y «Volver a las sugeridas» vuelve a las del puesto",async app=>{
       await abre(app,{rp_swaps:{[P]:{[PR]:GO}},rp_doses:{[P]:{[PR]:{sets:4}}}},P,GO);
       const pie=()=>app.$$("#guided .stepper").concat([app.mas(".stepper.sunk")]).map(txt).find(t=>/^Series/.test(t));
