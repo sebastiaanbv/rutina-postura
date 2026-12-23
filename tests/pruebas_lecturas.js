@@ -665,7 +665,7 @@
     test("si el aparato elegido deja fuera lo que buscas, lo dice en vez de invitar a crearlo",app=>{
       const K="gym_empuje";limpio(app,F.vacio);agregar(app,K);
       chip(app,"Pared").click();busca(app,K,"hack");expect(filas(app)).toEqual([]);
-      expect(txt(app.$("#addList"))).toBe("Hay uno más con otro aparato: quita el filtro «Pared» para verlo.");
+      expect(txt(app.$("#addList"))).toBe("Hay 2 más con otro aparato: quita el filtro «Pared» para verlos.");
       busca(app,K,"zzzz");expect(txt(app.$("#addList"))).toBe("Nada con «zzzz». Créalo con el botón de arriba.");busca(app,K,"");
       /* sin nada que agregar con ese aparato no queda un hueco */
       const n=filas(app);cierra(app);limpio(app,()=>({rp_prefs:{goal:"masa"},rp_extras:{[K]:n}}));agregar(app,K);chip(app,"Pared").click();

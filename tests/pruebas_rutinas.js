@@ -330,7 +330,7 @@
     test("quitar ejercicios hoy no completa una semana que se quedó a medias, ni agregarlos deshace una cumplida",app=>{
       const n=app.ev("FABRICA")[E].list.length-5,h=(d,x)=>({date:F.fecha(d),key:E,name:"Empuje",exDone:x,exTotal:n+5,exBase:n+5,exBaseDone:x,sets:9,min:40}),sem=()=>JSON.stringify(app.w.gymSessionsByWeek());
       siembra(app,{rp_history:[h(8,5),h(15,Math.ceil((n+5)*.65))]});const antes=sem();expect(Object.values(app.w.gymSessionsByWeek()).reduce((a,b)=>a+b,0)).toBe(1);
-      [FP,EL,"cruce_poleas","press_hombro_db","extension_triceps_polea"].forEach(id=>expect(app.w.quitaDeRutina(E,id).ok).toBe(true));expect(sem()).toBe(antes);
+      [FP,EL,"cruce_poleas","press_hombro_db","extension_triceps_sobrecabeza_polea"].forEach(id=>expect(app.w.quitaDeRutina(E,id).ok).toBe(true));expect(sem()).toBe(antes);
       siembra(app,{rp_history:[h(8,5),h(15,Math.ceil((n+5)*.65))]});["dead_bug","press_frances","curl_barra","hack_squat","pec_deck"].forEach(id=>expect(app.w.ponEnRutina(E,id).ok).toBe(true));expect(sem()).toBe(antes);app.reiniciarMemoria();});
     test("«Volver a la original» deja la de la app como venía, con las series ajustadas",app=>{
       siembra(app,{rp_extras:{[E]:["dead_bug"]},rp_swaps:{[E]:{[PB]:"flexiones"}},rp_doses:{[E]:{[EL]:{sets:5}}}});app.w.mueveEnRutina(E,EL,6);expect(app.ev("cambioDeOrigen")(E)).toBe(true);
@@ -433,7 +433,7 @@
       expect(mal).toEqual([]);});
     test("agregar desde la rutina: entra en su sitio, dice por qué, y de ahí se mueve o se turna con el que hace lo mismo",async app=>{
       siembra(app,{});app.w.openRoutine(E);app.w.agregaYPinta(E,"press_frances");await quieto(app);const f=app.$('#routine .ex[data-ex="press_frances"]');
-      expect(txt(f.querySelector(".exsitio p"))).toBe("Va junto a Extensión de tríceps en polea: los dos trabajan el tríceps.");expect(txt(app.$("#toast"))).toMatch(/agregado · ahora ~\d+ min/);
+      expect(txt(f.querySelector(".exsitio p"))).toBe("Va junto a Extensión de tríceps sobre la cabeza en polea: los dos trabajan el tríceps.");expect(txt(app.$("#toast"))).toMatch(/agregado · ahora ~\d+ min/);
       toca(app,app.$$("#routine .exsitio button").find(b=>/^Turnarlo con/.test(txt(b))));await quieto(app);
       expect(puestos(app,E)).not.toContain("press_frances");expect(app.w.altDe(E,"extension_triceps_polea")).toEqual(["press_frances"]);
       await deshaz(app);expect(puestos(app,E)).toContain("press_frances");

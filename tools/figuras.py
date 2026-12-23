@@ -4,6 +4,8 @@
 Uso, desde la raiz del repo, con una copia de https://github.com/bryllim/workout-guide:
     python tools/figuras.py RUTA/workout-guide            los 302
     python tools/figuras.py RUTA/workout-guide squat dip  solo esos
+Y con una de https://github.com/everkinetic/data, los que workout-guide no trae (HU-143):
+    python tools/figuras.py --everkinetic RUTA/data [slug ...]
 
 Los dibujos son de Bryl Lim, derivados de Everkinetic, bajo CC BY-SA 4.0: el credito
 y los cambios que se les hacen estan en LICENSE. Lo que hace con cada uno:
@@ -64,6 +66,44 @@ FOTOS = {
     "seated-forward-fold-stretch": "1", "cross-body-shoulder-stretch": "1", "wall-calf-stretch": "1", "butterfly-stretch": "1",
     "towel-hamstring-curl": "1",
 }
+
+# Los de Everkinetic, el origen de los de workout-guide y con su misma licencia: slug nuestro y
+# numero suyo. Traen dos dibujos, relajado y en tension. Con «:t», quieto se ve el segundo.
+EVERKINETIC = {
+    # pecho
+    "incline-dumbbell-fly": "0062", "decline-dumbbell-fly": "0053", "incline-hammer-press": "0059",
+    "one-arm-dumbbell-bench-press": "0068", "smith-machine-incline-bench-press": "0081",
+    "dumbbell-pullover": "0079",
+    # hombro
+    "seated-military-press": "0004", "cable-shrug": "0009", "cable-upright-row": "0015:t", "dumbbell-upright-row": "0016:t",
+    "cable-internal-rotation": "0034", "one-arm-dumbbell-shoulder-press": "0038", "seated-cable-rear-delt-raise": "0035:t",
+    # espalda y cadera
+    "underhand-lat-pulldown": "0093", "dumbbell-deadlift": "0107", "stability-ball-back-extension": "0104:t",
+    "smith-machine-good-morning": "0102:t",
+    # pierna
+    "barbell-lunge": "0114:t", "standing-leg-curl": "0120:t", "barbell-hack-squat": "0125", "dumbbell-squat": "0130",
+    "barbell-box-squat": "0133", "barbell-step-up": "0134:t", "cable-standing-hip-adduction": "0135",
+    "overhead-squat": "0151", "wide-stance-squat": "0160", "zercher-squat": "0161",
+    "bodyweight-standing-leg-curl": "0111:t",
+    # gemelo
+    "seated-barbell-calf-raise": "0272", "seated-one-leg-calf-raise": "0276", "band-calf-raise": "0274",
+    # triceps
+    "lying-cable-tricep-extension": "0165", "jm-press": "0175", "reverse-grip-tricep-pushdown": "0189",
+    "seated-barbell-tricep-extension": "0193", "smith-machine-close-grip-bench-press": "0195", "tate-press": "0203",
+    "machine-tricep-extension": "0210", "incline-barbell-tricep-extension": "0174",
+    # biceps
+    "barbell-curl": "0211", "cable-preacher-curl": "0217", "lying-cable-curl": "0232:t", "machine-preacher-curl": "0236",
+    "machine-bicep-curl": "0253", "dumbbell-preacher-curl": "0249", "one-arm-dumbbell-preacher-curl": "0237",
+    "hammer-preacher-curl": "0240", "seated-dumbbell-curl": "0243:t", "one-arm-cable-curl": "0247:t", "zottman-curl": "0251:t",
+    "overhead-cable-curl": "0238", "prone-incline-dumbbell-curl": "0225",
+    # abdomen
+    "stability-ball-crunch": "0295", "cross-body-crunch": "0289:t", "legs-on-ball-crunch": "0290:t",
+    "stability-ball-side-bend": "0208",
+    # movilidad
+    "ankle-circles": "0270", "knee-circles": "0277",
+}
+REHECHAS = {"cable-standing-hip-adduction": "cable-standing-hip-adduction-2"}      # FIGNUEVA en la app
+ESCALA_EK = 2      # sus lienzos van de 162 a 300 de lado; asi los puntos se redondean igual de fino
 
 NUM = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
 NARG = {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "a": 7}
@@ -192,8 +232,11 @@ def escribe(trazos):
     return "".join(sale)
 
 
-def convierte(d):
-    t = [entero(s) for s in subtrazos(d) if area(s) >= MOTA]
+def convierte(d, k=1):
+    t = subtrazos(d)
+    if k != 1:
+        t = [((x * k, y * k), [tuple(v * k for v in p) for p in tr]) for (x, y), tr in t]
+    t = [entero(s) for s in t if area(s) >= MOTA]
     return [s for s in t if s[1]]
 
 
@@ -247,7 +290,30 @@ def grosores(figs):
     return json.loads(r.stdout.split("@@")[1])
 
 
+def guarda(figs, g, otro=None):
+    total = 0
+    for s, f in figs.items():
+        total += (RAIZ / "figs" / ((otro or {}).get(s, s) + ".js")).write_text('(window.FIGS=window.FIGS||{})["%s"]=%s;\n' % (s, json.dumps({"g": g[s], **f}, separators=(",", ":"))), "utf-8")
+    return total // 1024
+
+
+def everkinetic(base, pide):
+    """La tinta va en el grupo gris (#333); el blanco es el relleno, que aqui no se usa."""
+    figs = {}
+    for s in pide or EVERKINETIC:
+        n, _, q = EVERKINETIC[s].partition(":")
+        fotos = []
+        for cual in ("relaxation", "tension"):
+            t = (base / "dist/svg" / f"{n}-{cual}.svg").read_text("utf-8")
+            tinta = " ".join(re.findall(r'<g fill="#333">(.*?)</g>', t, re.S))      # puede venir en varios grupos
+            fotos.append(convierte(" ".join(re.findall(r' d="([^"]*)"', tinta)), ESCALA_EK))
+        figs[s] = {"c": caja(fotos), "q": int(q == "t"), "d": [escribe(f) for f in fotos]}
+    print(len(figs), "figuras de Everkinetic,", guarda(figs, grosores(figs), REHECHAS), "KB")
+
+
 def main():
+    if sys.argv[1] == "--everkinetic":
+        return everkinetic(Path(sys.argv[2]), sys.argv[3:])
     base = Path(sys.argv[1])
     base = base / "packages/workout-guide" if (base / "packages").is_dir() else base
     slugs = [e["slug"] for e in json.loads((base / "manifest.json").read_text("utf-8"))]
@@ -265,10 +331,7 @@ def main():
         figs.update(dos)
         g.update(grosores(dos))
     (RAIZ / "figs").mkdir(exist_ok=True)
-    total = 0
-    for s, f in figs.items():
-        total += (RAIZ / "figs" / (s + ".js")).write_text('(window.FIGS=window.FIGS||{})["%s"]=%s;\n' % (s, json.dumps({"g": g[s], **f}, separators=(",", ":"))), "utf-8")
-    print(len(figs), "figuras,", total // 1024, "KB;", len(dos), "con dos fotogramas por el grosor:", " ".join(dos))
+    print(len(figs), "figuras,", guarda(figs, g), "KB;", len(dos), "con dos fotogramas por el grosor:", " ".join(dos))
 
 
 if __name__ == "__main__":

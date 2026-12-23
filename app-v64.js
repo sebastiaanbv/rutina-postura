@@ -221,20 +221,44 @@ sentadilla_aire:"bodyweight-squat",sentadilla_bulgara:"bulgarian-split-squat",
 sentadilla_goblet:"goblet-squat",sentadilla_silla:"bodyweight-squat",
 sentadilla_smith:"smith-machine-squat",
 vuelos_posteriores_ligeros:"bent-over-rear-delt-raise",zancada_estatica:"split-squat",
-zancadas_db:"walking-lunge"};
+zancadas_db:"walking-lunge",
+apertura_toracica_rack:"rack-chest-opener",
+balanceo_pierna_lateral:"side-leg-swing",
+bisagra_cadera_pie:"standing-hip-hinge",
+gato_camello_pie:"standing-cat-cow",
+pec_deck_inverso:"reverse-machine-fly",
+rotacion_externa_db:"dumbbell-external-rotation",
+wall_angels:"wall-angel",
+piernas_pared:"legs-up-the-wall",
+extension_toracica:"thoracic-extension",
+face_yoga:"face-yoga",
+mewing_lengua:"tongue-posture",
+tmj_mandibula:"jaw-mobility",
+mandibula_platisma:"platysma-jaw-tension",
+cruce_poleas:"low-to-high-cable-fly",
+equilibrio_unipodal:"single-leg-balance",
+trapecio_superior:"upper-trap-stretch",
+elevador_escapula:"levator-scapulae-stretch",
+cuello_lateral_manual:"manual-neck-side-flexion",
+isometricos_cervicales:"neck-isometrics",
+respiracion_diafragmatica:"diaphragmatic-breathing",
+cuello_extension_manual:"manual-neck-extension",
+chin_tuck:"chin-tuck",
+movilidad_cervical:"neck-mobility",
+cuello_flexion_supina:"lying-neck-flexion"};
 /* HU-99: donde se hace cada uno. «eq» solo dice «maquina» o «polea», y la prensa y la hack son
    dos: con una ocupada, la otra resuelve. Aqui, por su dibujo, solo los que comparten sitio; el
    que no sale tiene el suyo. Las poleas son la misma torre, menos la del remo sentado */
 const ESTACION={};
-[["jalon","maquina","lat-pulldown close-grip-lat-pulldown wide-grip-lat-pulldown"],["asistidas","maquina","assisted-pull-up assisted-chin-up"],
- ["prensa","maquina","leg-press leg-press-calf-raise"],["contractora","maquina","pec-deck reverse-pec-deck pec_deck_inverso"],["caminadora","maquina","walking running treadmill-incline-walk"],
- ["smith","maquina barra","smith-machine-squat smith-machine-bench-press smith-machine-romanian-deadlift smith-machine-bulgarian-split-squat smith-machine-reverse-lunge smith-machine-split-squat"],
- ["remo bajo","polea","seated-row"],["rack","barra","squat front-squat good-morning rack-pull overhead-press push-press"],["banca","barra","bench-press close-grip-bench-press"],["scott","barra","preacher-curl spider-curl"],
+[["jalon","maquina","lat-pulldown close-grip-lat-pulldown wide-grip-lat-pulldown underhand-lat-pulldown"],["asistidas","maquina","assisted-pull-up assisted-chin-up"],
+ ["prensa","maquina","leg-press leg-press-calf-raise"],["contractora","maquina","pec-deck reverse-pec-deck reverse-machine-fly"],["caminadora","maquina","walking running treadmill-incline-walk"],
+ ["smith","maquina barra","smith-machine-squat smith-machine-bench-press smith-machine-romanian-deadlift smith-machine-bulgarian-split-squat smith-machine-reverse-lunge smith-machine-split-squat smith-machine-incline-bench-press smith-machine-close-grip-bench-press smith-machine-good-morning"],
+ ["remo bajo","polea","seated-row"],["rack","barra","squat front-squat good-morning rack-pull overhead-press push-press barbell-box-squat wide-stance-squat zercher-squat overhead-squat barbell-lunge barbell-step-up seated-military-press"],["banca","barra","bench-press close-grip-bench-press jm-press"],["scott","barra mancuerna polea","preacher-curl spider-curl dumbbell-preacher-curl one-arm-dumbbell-preacher-curl hammer-preacher-curl cable-preacher-curl"],
  ["barra anclada","barra","landmine-press landmine-squat landmine-romanian-deadlift meadows-row"],
- ["barra suelta","barra","deadlift sumo-deadlift romanian-deadlift barbell-row pendlay-row shrug upright-row barbell-glute-bridge hip-thrust ez-bar-curl drag-curl reverse-curl wrist-curl skull-crusher"],
+ ["barra suelta","barra","deadlift sumo-deadlift romanian-deadlift barbell-row pendlay-row shrug upright-row barbell-glute-bridge hip-thrust ez-bar-curl drag-curl reverse-curl wrist-curl skull-crusher barbell-curl barbell-hack-squat seated-barbell-calf-raise seated-barbell-tricep-extension incline-barbell-tricep-extension"],
  ["barra fija","pullbar","pull-up weighted-pull-up chin-up weighted-chin-up neutral-grip-pull-up commando-pull-up l-sit-pull-up negative-pull-up towel-pull-up scapular-pull-up dead-hang active-hang hanging-leg-raise hanging-knee-raise"],
- ["paralelas","pullbar","dip chest-dip weighted-dip l-sit-hold seated-knee-tuck seal-jack"],["romano","banco","back-extension glute-focused-back-extension"],["declinado","banco barra mancuerna","decline-sit-up decline-bench-press decline-dumbbell-press"],
- ["banco","banco mancuerna","dumbbell-bench-press incline-dumbbell-press dumbbell-fly incline-dumbbell-curl dumbbell-skull-crusher single-dumbbell-skullcrusher tricep-kickback prone-t-raise dumbbell-hip-thrust bench-dip bulgarian-split-squat copenhagen-plank"]
+ ["paralelas","pullbar","dip chest-dip weighted-dip l-sit-hold seated-knee-tuck seal-jack"],["romano","banco","back-extension glute-focused-back-extension"],["declinado","banco barra mancuerna","decline-sit-up decline-bench-press decline-dumbbell-press decline-dumbbell-fly"],
+ ["banco","banco mancuerna","dumbbell-bench-press incline-dumbbell-press dumbbell-fly incline-dumbbell-curl dumbbell-skull-crusher single-dumbbell-skullcrusher tricep-kickback prone-t-raise dumbbell-hip-thrust bench-dip bulgarian-split-squat copenhagen-plank incline-dumbbell-fly incline-hammer-press one-arm-dumbbell-bench-press dumbbell-pullover tate-press seated-dumbbell-curl prone-incline-dumbbell-curl"]
 ].forEach(([n,q,l])=>l.split(" ").forEach(x=>{ESTACION[x]={n:n,q:q.split(" ")};}));
 
 /* sinPasarTope (HU-79): un ejercicio sin carga cuya indicacion pide no subir
@@ -4239,7 +4263,7 @@ function figuraDe(id){const e=EX[id]||{};return FIGSLUG[id]||e.fig||(e.par||{}).
 const pareceA=n=>"Parecida a: "+esc(n),parecida=id=>!FIGSLUG[id]&&(EX[id]||{}).par?pareceA(EX[id].par.n):"";
 /* HU-140: un dibujo rehecho va en otro archivo, que el de antes ya lo tienen guardado los telefonos y
    sw.js no lo vuelve a pedir. El slug no cambia: es lo que llevan la biblioteca y los ejercicios propios */
-const FIGNUEVA={"hack-squat":"hack-squat-2"},figArchivo=sl=>FIGNUEVA[sl]||sl;
+const FIGNUEVA={"hack-squat":"hack-squat-2","cable-standing-hip-adduction":"cable-standing-hip-adduction-2"},figArchivo=sl=>FIGNUEVA[sl]||sl;
 /* pide un dibujo y dice si llego. Un fallo se recuerda un rato: sin conexion,
    cada pintado volveria a pedir lo mismo */
 function figuraLista(sl){

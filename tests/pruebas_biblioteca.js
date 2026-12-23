@@ -5,7 +5,7 @@
   const PAT="empuje_h empuje_v traccion_h traccion_v rodilla cadera zancada aisla_pecho aisla_espalda aisla_hombro aisla_biceps aisla_triceps aisla_cuadriceps aisla_isquios aisla_gluteo aductores gemelo core lumbar cuello antebrazo cardio movilidad estiramiento postura equilibrio".split(" ");
   const ESTIRA=/^(hold|hold_side)$/;
   /* sin dibujo a proposito: la ilustracion que traian era de otro ejercicio */
-  const VACIAS=["cable-standing-hip-adduction","reverse-hyperextension","commando-pull-up"];
+  const VACIAS=["reverse-hyperextension","commando-pull-up"];
 
   escenario("Biblioteca · los datos",F.dueno,()=>{
     test("no se carga al abrir la app; al pedirla llega una vez, y si falla se puede volver a pedir",async app=>{
@@ -14,9 +14,9 @@
       try{const a=w.bibCarga();pedidos[0].onerror();expect(await a).toEqual([]);const b=w.bibCarga(),c=w.bibCarga();
         expect(pedidos.map(x=>x.getAttribute("src"))).toEqual(["biblioteca.js","biblioteca.js"]);expect(b===c).toBe(true);pedidos[1].onerror();await b;}
       finally{delete h.appendChild;}
-      const B=await w.bibCarga();expect(B).toHaveLength(302);expect(await w.bibCarga()===B).toBe(true);});
+      const B=await w.bibCarga();expect(B).toHaveLength(383);expect(await w.bibCarga()===B).toBe(true);});
     test("claves de la app, sin huecos ni repetidos",async app=>{
-      const B=await app.w.bibCarga(),Z=app.ev("CXZONAS"),EQ=app.ev("EQ"),mal=[],vis={},nom={};
+      const B=await app.w.bibCarga(),Z=app.ev("CXZONAS"),ZN=app.ev("ZNAME"),EQ=app.ev("EQ"),mal=[],vis={},nom={};
       B.forEach(b=>{const no=t=>mal.push(b.s+": "+t);
         if(vis[b.s])no("slug repetido");vis[b.s]=1;
         const n=b.n.toLowerCase();if(nom[n]&&!(b.yaEs&&nom[n]===b.yaEs))no("nombre repetido");nom[n]=b.yaEs||b.s;
@@ -24,7 +24,8 @@
         if(PAT.indexOf(b.pat)<0)no("patron "+b.pat);if(b.eq!==""&&!EQ[b.eq])no("aparato "+b.eq);
         if(["reps","reps_side","hold","hold_side","cardio"].indexOf(b.t)<0)no("tipo "+b.t);
         /* las de EX pueden ser mas finas (flexor de cadera, gemelo y cuadriceps de la caminadora) */
-        if(!b.p.length||b.p.concat(b.s2).some(m=>Z.indexOf(m)<0&&m!=="flexor_cadera")||b.s2.some(m=>b.p.indexOf(m)>=0))no("musculos "+b.p+">"+b.s2);
+        /* y las de cara y cuello, que no se eligen a mano */
+        if(!b.p.length||b.p.concat(b.s2).some(m=>b.yaEs?!ZN[m]:Z.indexOf(m)<0&&m!=="flexor_cadera")||b.s2.some(m=>b.p.indexOf(m)>=0))no("musculos "+b.p+">"+b.s2);
         if(typeof b.load!=="boolean"||!(b.sets>=1&&b.sets<=5)||!(b.rest>=0&&b.rest<=180)||[1,2,3].indexOf(b.dif)<0)no("dosis");
         if(ESTIRA.test(b.t)||b.t==="cardio"?!(b.holdSec>=10&&b.holdSec<=900)||b.reps!=null:!(b.reps>=1&&b.reps<=30)||b.holdSec!=null)no("cuanto: "+b.t+" "+b.reps+" "+b.holdSec);
         if(b.t==="cardio"&&b.holdSec<60)no("cardio de menos de un minuto");
@@ -41,9 +42,9 @@
       ya.forEach(b=>{const e=EX[b.yaEs];expect([b.s,!!e]).toEqual([b.s,true]);
         expect([b.s,b.n,b.t,b.load,b.p,b.pasos]).toEqual([b.s,e.name,e.type,!!e.load,Z[b.yaEs].p,e.steps]);
         expect([b.s,ya.some(x=>x.yaEs===b.yaEs&&x.s===FS[b.yaEs])]).toEqual([b.s,true]);});
-      /* y al reves: toda figura de EX esta marcada. La bisagra sin peso va sin figura: la de los buenos dias
-         lleva una barra cargada a la espalda, y es otro ejercicio */
-      expect(FS.bisagra_cadera_pie).toBe(undefined);
+      /* y al reves: toda figura de EX esta marcada. La bisagra sin peso lleva la suya: la de los buenos dias
+         carga una barra a la espalda, y es otro ejercicio */
+      expect(FS.bisagra_cadera_pie).toBe("standing-hip-hinge");
       const marca=ya.map(b=>b.s);expect([...new Set(Object.values(FS))].filter(s=>marca.indexOf(s)<0)).toEqual([]);
       const nom={};Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{nom[EX[id].name.toLowerCase()]=id;});expect(B.filter(b=>!b.yaEs&&nom[b.n.toLowerCase()]).map(b=>b.s)).toEqual([]);});
     test("cada uno tiene su figura, y todas se pintan dentro de su recuadro",async app=>{
@@ -75,8 +76,8 @@
       Object.keys(M).forEach(id=>expect([id,!!EX[id]]).toEqual([id,true]));
       /* tiene reparto y nunca registra series: es de postura. Si aparece otro, hay que mirarlo */
       expect(mudo).toEqual(["reverse_fly"]);});
-    test("los 302 de la biblioteca traen músculo, y al agregarlos suman a su barra los de fuerza: estirar, moverse, el equilibrio y el cardio no",async app=>{
-      app.sembrar({});app.w.mergeCustom();const w=app.w,B=await w.bibCarga(),Z=app.ev("ZONAS"),M=app.ev("MUSC"),EX=app.ev("EX"),G=app.ev("MUSCGOAL"),mal=[],NO=["estiramiento","movilidad","cardio","equilibrio"];expect(B).toHaveLength(302);let n=0,no=0;
+    test("los 383 de la biblioteca traen músculo, y al agregarlos suman a su barra los de fuerza: estirar, moverse, el equilibrio y el cardio no",async app=>{
+      app.sembrar({});app.w.mergeCustom();const w=app.w,B=await w.bibCarga(),Z=app.ev("ZONAS"),M=app.ev("MUSC"),EX=app.ev("EX"),G=app.ev("MUSCGOAL"),mal=[],NO=["estiramiento","movilidad","cardio","equilibrio"];expect(B).toHaveLength(383);let n=0,no=0;
       B.forEach(b=>{if(!app.ev("ZNAME")[(b.p||[])[0]])mal.push(b.s+": sin músculo");if(b.yaEs){if(!EX[b.yaEs])mal.push(b.s+": no es "+b.yaEs);return;}
         const id=w.creaEjercicio({fig:b.s,de:"gym_tiron"});if(typeof id!=="string"){mal.push(b.s+": "+id.motivo);return;}
         const p=(Z[id].p||[])[0];n++;if(!p)mal.push(b.s+": creado sin músculo");else if(NO.indexOf(b.pat)>=0){no++;if(M[id])mal.push(b.s+": suma, y no es de fuerza");}else if(G[p]!=null&&(M[id]||{})[p]!==1)mal.push(b.s+": no suma a "+p);});
@@ -105,7 +106,7 @@
       const a=q("",{p:"biceps"});expect(a.length).toBeGreaterThan(8);a.forEach(b=>expect(b.p).toContain("biceps"));
       const n=q("",{eq:""});expect(n.length).toBeGreaterThan(60);n.forEach(b=>expect([b.s,b.eq,b.mat]).toEqual([b.s,"",undefined]));
       const v=q("press",{eq:["mancuerna","barra"],p:"pecho",pat:"empuje_h"});expect(v.length).toBeGreaterThan(4);v.forEach(b=>expect([/^(mancuerna|barra)$/.test(b.eq),b.pat]).toEqual([true,"empuje_h"]));
-      expect(q("curl",{eq:"polea"}).map(b=>b.s)).toEqual(["cable-curl","rope-hammer-curl"]);
+      expect(q("curl",{eq:"polea"}).map(b=>b.s).sort()).toEqual(["cable-curl","cable-preacher-curl","lying-cable-curl","one-arm-cable-curl","overhead-cable-curl","rope-hammer-curl"]);
       /* sin texto, todos una vez: los dos dibujos del curl femoral son el mismo */
       const t=q("");expect(t).toHaveLength(B.length-1);const ya=t.map(b=>b.yaEs).filter(Boolean);expect(new Set(ya).size).toBe(ya.length);});
     test("cada uno sale el primero al buscarlo por su nombre",async app=>{
@@ -119,21 +120,37 @@
     test("acierta con el nombre dicho de otra forma, y el aparato decide entre dos iguales",async app=>{
       const l=[["Press inclinado con mancuernas en banco",{},"incline-dumbbell-press"],["Jalón al pecho",{eq:"polea"},"lat-pulldown"],["Press de banca",{eq:"barra"},"bench-press"],["Press de banca",{eq:"mancuerna"},"dumbbell-bench-press"],
         ["Elevaciones laterales",{eq:"polea"},"cable-lateral-raise"],["Elevaciones laterales",{eq:"maquina"},"machine-lateral-raise"],["Hip thrust con barra",{eq:"barra",p:["gluteo"],pat:"cadera"},"hip-thrust"],
-        ["Remo con barra T",{},"t-bar-row"],["Remo",{eq:"polea"},"seated-row"],["Curl de bíceps",{eq:"barra"},"ez-bar-curl"],["Prensa de piernas",{},"leg-press"],["Lat pulldown",{},"lat-pulldown"],["Sentadilla",{eq:"barra"},"squat"],["Sentadilla",{eq:""},"bodyweight-squat"],["Aductores",{},"hip-adduction-machine"]];
+        ["Remo con barra T",{},"t-bar-row"],["Remo",{eq:"polea"},"seated-row"],["Curl de bíceps",{eq:"barra"},"ez-bar-curl"],["Prensa de piernas",{},"leg-press"],["Lat pulldown",{},"lat-pulldown"],["Sentadilla",{eq:"barra"},"squat"],["Sentadilla",{eq:""},"bodyweight-squat"],["Aductores",{},"hip-adduction-machine"],
+        ["Pec deck inverso",{},"reverse-machine-fly"],["Rotación externa de hombro con mancuerna",{},"dumbbell-external-rotation"],["Aperturas inclinadas con mancuernas",{},"incline-dumbbell-fly"],["Peso muerto con mancuernas",{},"dumbbell-deadlift"],
+        ["Curl predicador con mancuerna",{},"dumbbell-preacher-curl"],["Pullover con mancuerna",{},"dumbbell-pullover"],["Aducción de cadera en polea",{eq:"polea"},"cable-standing-hip-adduction"],["Press inclinado en Smith",{},"smith-machine-incline-bench-press"]];
       expect(await para(app,l)).toEqual(l.map(x=>[x[0],x[2]]));});
     test("null si nada es de verdad ese ejercicio: otro sentido, otro aparato, otro músculo o solo se parece",async app=>{
-      const l=[["Cruce de poleas de abajo hacia arriba"],["Pec deck inverso"],["Rotación externa de hombro con mancuerna"],["Aperturas inclinadas con mancuernas"],["Zancadas caminando con barra"],["Dominadas con banda"],["Prensa a una pierna"],
-        ["Peso muerto con mancuernas"],["Curl predicador con mancuerna"],["Thruster con barra"],["Pullover con mancuerna"],["Estiramiento de cuello"],["Retracción cervical"],["Saltos al cajón"],["Yoga"],["Pecho"],["Glúteo en máquina"],[""],[null],
-        ["Press de banca",{eq:"banda"}],["Plancha",{p:["biceps"]}],["Remo con barra",{pat:"cardio"}],["Aducción de cadera en polea",{eq:"polea"}]];
+      const l=[["Cruce de poleas de abajo hacia arriba"],["Zancadas caminando con barra"],["Dominadas con banda"],["Prensa a una pierna"],
+        ["Thruster con barra"],["Estiramiento de cuello"],["Retracción cervical"],["Saltos al cajón"],["Yoga"],["Pecho"],["Glúteo en máquina"],[""],[null],
+        ["Press de banca",{eq:"banda"}],["Plancha",{p:["biceps"]}],["Remo con barra",{pat:"cardio"}]]];
       expect(await para(app,l)).toEqual(l.map(x=>[x[0],null]));expect(app.w.figuraPara()).toBe(null);});
     test("los de la app: la suya o ninguna, nunca la de otro",async app=>{
       await app.w.bibCarga();const EX=app.ev("EX"),FS=app.ev("FIGSLUG"),Z=app.ev("ZONAS"),B=app.w.BIB,mal=[],igual=(a,b)=>a===b||B.some(x=>x.s===a&&x.yaEs&&B.some(y=>y.s===b&&y.yaEs===x.yaEs));let n=0;
       Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{const s=app.w.figuraPara({nombre:EX[id].name,p:Z[id].p,eq:Z[id].eq});if(s)n++;
         /* «Remo con banda» a secas es el de pie; el de la app se hace sentado */
         if(s&&id!=="remo_banda"&&!igual(s,FS[id]))mal.push([id,s]);});
-      /* su unico dibujo va en otro sentido: antes el mapa que enseñarlo mal */
-      ["cruce_poleas","pec_deck_inverso","balanceo_pierna_lateral"].forEach(id=>expect([id,FS[id],/<svg/.test(app.w.zonaSVG(id,"mini")),app.w.figuraFila(id)===app.w.zonaSVG(id,"mini")]).toEqual([id,undefined,true,true]));
+      /* el que no tiene dibujo enseña el mapa: antes eso que enseñarlo mal */
+      ["chin_tuck","open_book","equilibrio_unipodal"].forEach(id=>expect([id,FS[id],/<svg/.test(app.w.zonaSVG(id,"mini")),app.w.figuraFila(id)===app.w.zonaSVG(id,"mini")]).toEqual([id,undefined,true,true]));
       expect(mal).toEqual([]);expect(n).toBeGreaterThan(55);});
+    test("todo lo que traen las rutinas del gimnasio se ve en movimiento: el dibujo de cada uno llega y se pinta, y los nuevos traen tres cuadros distintos (HU-142)",async app=>{
+      const w=app.w,R=app.ev("ROUTINES"),FS=app.ev("FIGSLUG"),mal=[],ids=[...new Set([].concat(...["gym_empuje","gym_tiron","gym_pierna"].map(k=>R[k].list.concat(R[k].extras||[],...Object.values(R[k].swaps||{})))))];
+      const NUEVOS=["apertura_toracica_rack","balanceo_pierna_lateral","bisagra_cadera_pie","cruce_poleas","gato_camello_pie","pec_deck_inverso","rotacion_externa_db","wall_angels"];
+      expect(NUEVOS.filter(id=>!ids.includes(id))).toEqual([]);expect(ids.filter(id=>!FS[id])).toEqual([]);
+      await Promise.all(ids.map(id=>w.figuraLista(FS[id])));
+      ids.forEach(id=>{if(!w.figuraSVG(FS[id],true))mal.push(id+": no se pinta");});
+      NUEVOS.forEach(id=>{const f=w.FIGS[FS[id]];if(f.d.length!==3||new Set(f.d).size!==3)mal.push(id+": "+f.d.length+" cuadros");
+        if(!/ corre/.test(w.figuraAnim(id)))mal.push(id+": no se mueve");});
+      expect(mal).toEqual([]);});
+    test("cada dibujo nuevo es el de su ejercicio y no se le presta a otro parecido (HU-142)",async app=>{
+      await app.w.bibCarga();const w=app.w,FS=app.ev("FIGSLUG"),va=n=>w.figuraPara({nombre:n});
+      expect([va("Cruce de poleas de arriba hacia abajo"),va("Contractora de pecho"),va("Balanceo de pierna al frente"),va("Buenos días con barra"),va("Press de pecho en máquina")].filter(s=>[FS.cruce_poleas,FS.pec_deck_inverso,FS.balanceo_pierna_lateral,FS.bisagra_cadera_pie].includes(s))).toEqual([]);
+      expect([w.mismaEstacion("pec_deck_inverso","pec_deck"),w.mismaEstacion("cruce_poleas","extension_triceps_polea")]).toEqual([true,true]);
+      const q=t=>(w.buscaTodo(t)[0]||{}).id;expect(["cruce de poleas bajas","pájaros en máquina","manguito rotador con mancuerna","bisagra sin peso","gato vaca de pie","wall slides"].map(q)).toEqual(["cruce_poleas","pec_deck_inverso","rotacion_externa_db","bisagra_cadera_pie","gato_camello_pie","wall_angels"]);});
   });
 
   escenario("Biblioteca · nombres en español (HU-95)",F.dueno,()=>{
