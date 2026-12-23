@@ -383,9 +383,9 @@
       pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true},rp_pain:{peso_muerto_rumano_db:[F.fecha(0)]}}));expect(mira(app,sem(4,60)).R.some(r=>r.T.indexOf("reverse_fly")>=0)).toBe(false);
       const s=salud();delete s.rp_logs;pon(app,s);expect(mira(app,sem(3,60)).R.some(r=>r.T.indexOf("reverse_fly")>=0)).toBe(false);app.reiniciarMemoria();});
     test("con algo que duele arma lo que se pueda: el texto que es para el modelo no sale nunca, y un día sin equilibrio no se llama así",async app=>{await app.ev("entCarga()");
-      for(const lado of ["elevaciones_laterales","curl_martillo_cruzado","curl_biceps_db"])for(const n of [4,5,6])for(const min of [20,30]){const d=salud();d.rp_pain=Object.assign({},...["abduccion_banda",lado].map(id=>({[id]:[F.fecha(0)]})));pon(app,d);
+      for(const lado of ["abduccion_banda","elevaciones_laterales","curl_martillo_cruzado","curl_biceps_db"])for(const n of [3,4,5,6])for(const min of [20,30]){const d=salud();d.rp_pain=Object.assign({},...["abduccion_banda",lado].map(id=>({[id]:[F.fecha(0)]})));pon(app,d);
         const x=mira(app,sem(n,min)),es=[lado,n,min];expect([es,x.e||""]).toEqual([es,""]);
-        x.R.forEach(r=>{expect([es,r.n,r.M<=min&&r.T.length>0]).toEqual([es,r.n,true]);if(/^Equilibrio/.test(r.n))expect([es,r.n,r.T.concat(r.W).some(id=>app.ev("patronDe('"+id+"')")==="equilibrio"||id==="caminata_granjero"||id==="sentadilla_silla"||/dead_bug|bird_dog|pallof/.test(id))]).toEqual([es,r.n,true]);
+        x.R.forEach(r=>{expect([es,r.n,r.M<=min&&r.T.length>0]).toEqual([es,r.n,true]);if(/^Equilibrio/.test(r.n))expect([es,r.n,r.T.concat(r.W).some(id=>app.ev("patronDe('"+id+"')")==="equilibrio")]).toEqual([es,r.n,true]);
           if(DUELE[lado])r.T.concat(r.W).forEach(id=>expect([es,id,duele(app,id)||""]).toEqual([es,id,""]));});}
       /* y si la puerta de siempre la rechazara por lo que fuera, se dice con palabras de persona */
       pon(app,salud());const y=app.ev("(function(){const E=entMira;entMira=()=>({e:'No se enseñó nada. Falla:\\n- 1 (crear_semana): algo'});try{return arArma({que:'semana',dias:3,min:30,mas:null},0,[]);}finally{entMira=E;}})()");
