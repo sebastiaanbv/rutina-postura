@@ -284,6 +284,19 @@
       expect(await prueba(app,rehace("gym_empuje",con({press_banca_db:120})))).toContain("queda igual que ahora: ni ejercicios, ni series, ni descansos");
       expect(await prueba(app,rutina("Completa",CUERPO(),{a_proposito:true}))).toBe("");expect(tarjeta(app)).toContain("Calentar: Caminadora (3 min)");});
 
+    /* HU-119: 31 de 30 devolvía la semana entera al modelo, y era otra llamada por un minuto que nadie nota */
+    test("pasarse un minuto o dos de lo pedido no vuelve al modelo, y la tarjeta dice los minutos de verdad; tres, sí",async app=>{
+      await listo(app);const n=()=>app.$$("#entLog .entcard").length;
+      expect(await prueba(app,rutina("Medida",CUERPO(),{a_proposito:true}))).toBe("");const M=+/Rutina nueva: Medida, (\d+) min/.exec(tarjeta(app))[1];expect(M>=35&&M<60).toBe(true);
+      for(const [t,pasa] of [[M,true],[M-1,true],[M-2,true],[M-3,false]]){const c=n(),r=await prueba(app,rutina("Corta "+t,CUERPO(),{minutos:t,a_proposito:true}));
+        expect([t,n()-c,/dura \d+ min y pidió/.test(r)]).toEqual([t,pasa?1:0,!pasa]);
+        if(pasa){expect(tarjeta(app)).toContain("Rutina nueva: Corta "+t+", "+M+" min");expect([t,/Dura \d+ min, no los/.test(tarjeta(app))]).toEqual([t,t<M]);if(t<M)expect(tarjeta(app)).toContain("Dura "+M+" min, no los "+t+" que pediste");}}
+      /* una semana entera: una llamada, y dice de cual habla */
+      const g=await listo(app,F.dueno,d=>{delete d.rp_plan;});await di(app,"dos días de "+(M-1)+" minutos",propon({tipo:"crear_semana",rutinas:["Uno","Dos"].map(q=>({nombre:q,minutos:q==="Uno"?M-1:M+5,lista:CUERPO(),primero:null})),grupo:"Gimnasio",aparatos:null,nuevos:[],
+        reparto:[{dia:"sábado",toca:"Uno"},{dia:"domingo",toca:"Dos"}],a_proposito:true}));
+      expect([g.ll.length,g.ll.length>1?vuelve(g):""]).toEqual([1,""]);const t=tarjeta(app);expect(t).toContain("Uno dura "+M+" min, no los "+(M-1)+" que pediste");expect(t).not.toContain("Dos dura");
+      /* con 5 % cuando es mas que dos: una de 90 puede llegar a 94 y no a 96 */
+      expect([30,40,60,90,120].map(x=>app.ev("crTope("+x+")"))).toEqual([32,42,63,94,126]);});
     test("«hazla de 40 minutos»: dice cuánto dura antes y después, qué sale y qué entra, conserva su orden y las demás no cambian",async app=>{
       await listo(app);const antes=rp(),M0=app.w.estMinutes("gym_empuje",null),l0=lista(app,"gym_empuje"),otra=JSON.stringify(lista(app,"gym_tiron"));
       /* recorta de mas y deja musculos por debajo de su meta: vuelve una vez */
