@@ -504,6 +504,21 @@
       await en(app,"23:50",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,3));});const foto=JSON.stringify(app.leer("rp_session"));
       await en(app,"00:04",async()=>{app.reiniciarMemoria();await app.w.entCarga();app.ev("entS={nov:[],m:[]}");expect(app.w.entContexto()).toContain("Ahora: domingo 2026-12-20, 00:04, pasada la medianoche: su entreno de hoy empezó antes y sigue abierto.");app.ev("entS=null");app.w.resumeSessionCheck();app.w.renderHome();expect(app.$("#finov").classList.contains("show")).toBe(false);
         expect(app.w.sessActive(K)).toBe(true);expect(app.texto("#todayCard")).toContain("Continuar");expect(JSON.stringify(app.leer("rp_session"))).toBe(foto);},"2026-12-21");app.reiniciarMemoria();});
+    test("con uno abierto pasada la medianoche, lo que el entrenador registra «hoy» queda entero en el domingo, sin hora inventada, y borrarlo se lleva sus series",async app=>{
+      const E="gym_empuje",sello=x=>app.w.ds(new app.w.Date(x));
+      for(const con of [true,false]){const D=sin(F.dueno());app.reiniciarMemoria();
+        await en(app,"23:20",()=>{app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,3));});
+        await en(app,"00:20",async()=>{await app.w.entCarga();const id=app.w.effList(E).find(i=>app.ev("EX")[i].load===true);
+          app.ev("entAplica")([{tipo:"registrar_sesion",dia:L,rutina:E,ejercicios:con?[{ejercicio_id:id,series:[{peso_kg:30,reps:10,rir:null}]}]:[],hora:null,minutos:null,otra_vez:false,completa:true}],["x"]);
+          const h=app.leer("rp_history").filter(x=>x.key===E);expect(h).toHaveLength(1);expect([sello(h[0].iso),h[0].date,h[0].time]).toEqual([L,"20/12/2026",""]);
+          const r=(app.leer("rp_logs")[id]||[]);expect(r.map(x=>[x.date,sello(x.t)])).toEqual(con?[[L,L]]:[]);
+          app.w.finish();app.w.exitToHome();expect([app.w.today(),app.w.weekStats().hechas]).toEqual(["2026-12-21",0]);
+          const c=app.w.__respuestaConfirm;app.w.__respuestaConfirm=true;try{app.w.show("history");app.w.calSessDel(h[0].iso,E);}finally{app.w.__respuestaConfirm=c;}
+          expect([app.leer("rp_history").some(x=>x.key===E),!!(app.leer("rp_logs")[id]||[]).length]).toEqual([false,false]);},"2026-12-21");}
+      app.reiniciarMemoria();app.sembrar({});});
+    test("lo que se empieza desde la pantalla de fin, pasada la medianoche, ya es del lunes",async app=>{
+      const de=await entrena(app,"23:40","00:30");
+      await en(app,"00:31",()=>{expect(app.w.today()).toBe(L);const s=app.w.startSess("gym_empuje","guided");expect([s.date,app.w.ds(new app.w.Date(s.startedAt)),app.w.today()]).toEqual([de,de,de]);},de);app.reiniciarMemoria();app.sembrar({});});
     test("dejado sin cerrar más de tres horas, o visto por la mañana, ya es el día nuevo; y sin entreno abierto, siempre",async app=>{
       const D=sin(F.dueno()),dia=(h,d)=>en(app,h,()=>app.w.today(),d||"2026-12-21");app.reiniciarMemoria();
       await en(app,"23:50",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,3));});

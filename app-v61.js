@@ -4525,6 +4525,7 @@ function startSess(key,src){let s=loadSess();
      nueva nunca lleva el de la ultima cerrada, aunque nazca en el mismo
      milisegundo. Desde HU-63 un visto crea la sesion, y cerrar una y marcar
      en otra rutina en el mismo milisegundo daba la segunda por ya guardada */
+  finDe=null;   /* desde la pantalla de fin, ya es el dia del reloj (HU-136) */
   const t0=Math.max(Date.now(),sessCommitted+1);
   s={v:1,key:key,date:today(),startedAt:t0,lastAt:t0,stepi:0,src:src||"check",log:{}};
   jset("rp_session",s);return s;}

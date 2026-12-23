@@ -436,8 +436,11 @@ function entEjs(a){const out=[];
       const o={w:m==="peso"?v.serie.peso_kg:0,reps:v.serie.reps};if(m==="ayuda"&&v.serie.peso_kg!=null)o.a=v.serie.peso_kg;if(v.serie.rir!=null)o.rir=v.serie.rir;l.push(o);}
     const ya=out.find(y=>y.id===id);if(ya)ya.l=ya.l.concat(l);else out.push({id:id,l:l});}
   return {l:out};}
-/* una hora que no dijo no se inventa: queda sin ella, a mediodia para el orden */
-function entSello(D,hora){let t=hora?new Date(D+"T"+hora+":00").getTime():D===today()?Date.now():dlocal(D).getTime()+43200000;
+/* una hora que no dijo no se inventa: queda sin ella, a mediodia para el orden.
+   Con el de ayer aun abierto pasada la medianoche (HU-136), «hoy» es ayer y la
+   hora de ahora ya no es suya: va al final de ese dia, detras del abierto */
+const entEsYa=D=>D===ds(new Date());
+function entSello(D,hora){let t=hora?new Date(D+"T"+hora+":00").getTime():entEsYa(D)?Date.now():dlocal(D).getTime()+(D===today()?86340000:43200000);
   const ya={[sessCommitted]:1},L=loadLogs();loadHist().forEach(x=>{ya[histStamp(x)]=1;});
   Object.keys(L).forEach(id=>L[id].forEach(r=>{if(r.date===D)ya[r.t]=1;}));
   while(ya[t])t++;return t;}
@@ -464,7 +467,7 @@ function entGuarda(k,D,ejs,hora,min,toda){const t=entSello(D,hora),hoy=D===today
   if(!ok)return false;
   const L=jget("rp_logs",{}),h=jget("rp_history",[]),e=h.shift();
   sum.ids.forEach(id=>{const a=L[id]||[],i=a.findIndex(r=>r.t===t&&r.date===D);if(i>=0)entPonRegistro(a,a.splice(i,1)[0]);});
-  if(!hora&&!hoy)e.time="";
+  if(!hora&&!entEsYa(D))e.time="";
   if(typeof toda==="boolean")e.completa=toda;
   let i=0;while(i<h.length&&histStamp(h[i])>t)i++;h.splice(i,0,e);
   if(!jset("rp_logs",L)||!jset("rp_history",h.slice(0,HISTMAX))||antes&&!markLogged(D,k,Object.keys(antes)))return false;
