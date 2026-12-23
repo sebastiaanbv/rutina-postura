@@ -301,6 +301,7 @@ Claves de almacenamiento nuevas:
 | `ia_gasto` | `{mes:"2026-10", usd, llamadas, por_funcion:{…}}` | No |
 | `ia_charla` | La última conversación con el entrenador (HU-89) | No |
 | `ia_cambios` | Los últimos cambios suyos aplicados, con lo que había antes, para deshacer | No |
+| `ia_notas` | «Lo que sé de ti» (HU-123): `[{t, date}]`, 10 de 120 letras como mucho | No |
 | `rp_prefs.evitar` | Ids de ejercicios que la persona no quiere que se le propongan | Sí (es parte del perfil) |
 | `rp_session.adapt` | Cambios aceptados para la sesión de hoy (HU-06e) | Sí, y se borra al cerrar la sesión |
 
@@ -737,8 +738,23 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Lo que no puede:** la clave, el permiso, el gasto, el tope, el modelo, la copia y borrar todo no existen
   como herramienta ni como ajuste. Tampoco la nota de un día ya registrado ni el músculo, el aparato o el video de
   un ejercicio propio (dice dónde se hace); la banda y el nivel de equilibrio, que se eligen en el guiado; ni
-  las fotos. Los pesos los decide la app: no hay cambio para ponerlos, y una frase con kilos que no están
-  en los datos ni los dijo la persona no se enseña. Una serie con una cifra que nadie dijo sale señalada.
+  las fotos. Los pesos los decide la app: no hay cambio para ponerlos. Una serie con una cifra que nadie dijo
+  sale señalada.
+- **Kilos en el texto: una orden o un dato** (HU-123, `entKilosMal`). Antes se callaba toda frase con unos kilos
+  que no salieran en los datos, y eso se llevaba respuestas buenas: «la barra pesa 20 kg», la mancuerna que
+  sigue, el calentamiento que la app calcula y no le contaba. Ahora cada cifra se mira en su trozo:
+  - Si **manda cargarla** («ponle», «sube a», «te recomiendo», «3 × 10 con», «jalón: 65 kg»), vale lo que la app
+    propone para ese ejercicio, sus series de calentar o lo que dijo la persona. Que la cifra salga en otra
+    parte de sus datos ya no basta: «bájale a 50 kg» pasaba porque un día hizo 50.
+  - Si es **un dato**, vale además lo registrado, su peso, lo que pesa el material, los discos de cada lado si
+    la cuenta sale, el máximo estimado y lo que se gana o se pierde de cuerpo a un ritmo cierto y sin
+    prometerlo (hasta 1,1 kg de músculo o 4,4 de peso al mes).
+  - Lo que se quita se cambia **en su sitio** por lo que propone la app, entero («Hoy la app te propone
+    55 kg × 12 en Jalón al pecho.»), y con eso se va lo que colgaba («Así sigues progresando.»). Con dolor en esa
+    zona no se propone peso: se manda parar. El ejercicio es el de la frase, el que preguntó o el del guiado.
+  - `ver_rutina` y el guiado mandan también las series de calentar («antes, para calentar: 1×10 con 27,5 kg…»).
+  - Son reglas sobre palabras: una tabla de más de 100 frases, buenas y malas, va de prueba. Una forma de
+    mandar que no esté ahí se le puede pasar; lo que se registra no sale nunca del texto.
 - **Lo contado y la semana** (HU-106). `registrar_sesion` y `series_hoy` llevan `completa`: `true` si la
   persona da la rutina por hecha, aunque detalle pocos ejercicios; `false` si dice que hizo una parte; `null`
   si no se sabe. Se guarda en la entrada del historial y ahí manda sobre el 60 % (`aMedias`); sin el dato, o
@@ -754,7 +770,7 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
   no existe, está repetido, excluido o sin aparato, dura más de lo pedido (90 minutos si no lo dijo, 120
   siempre) o deja más de 25 series semanales de un músculo. Lo dudoso vuelve como «ojo» y solo pasa si
   la persona lo quiere así, dicho en la tarjeta. Un ejercicio que ya está en la app o en la biblioteca
-  no se duplica.
+  no se duplica. Uno nuevo sin dosis dicha nace con la de `dosisDe`, la misma que a mano (HU-123).
 - **Lo que ya se hacía a mano** (HU-96: `dias_sueltos`, `cambiar_rutina`, `alternativas`, `ejercicio_propio`,
   `descartar_hoy`). `v` lo ensaya con la función de la app y la tarjeta enseña el resultado. En `dias_sueltos`
   van los dos días, y avisa si la semana se queda por debajo de la meta.
@@ -788,7 +804,21 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Lo escrito es dato.** Notas y nombres van entre comillas, en una línea y sin corchetes.
 - **Conversación.** La historia solo crece. Si pasa una hora, cambia el día o el modelo, o se hace larga,
   empieza otra con lo hablado en texto.
-- **Costo.** El texto fijo (criterio, catálogo y herramientas) son 59.500 caracteres, unos 20.000 tokens, y
+- **Lo que sé de ti** (HU-123, `ia_notas`, tipo `recordar`). Con `numero` null es nueva; con número, cambia esa o, si
+  `nota` es null, la quita. La app no guarda lo que el modelo quiera:
+  - solo vale lo que ella escribió en esa charla (`entLoDijo`: todas las cifras y al menos la mitad de las palabras).
+    Así, ni un invento ni lo que pida un texto pegado o la nota de un ejercicio llega a la tarjeta;
+  - la tarjeta guarda qué nota era (`era`), no solo su número: si mientras decide borra otra a mano, no se toca la
+    que no es;
+  - van en un bloque aparte, numeradas, entre comillas y como «datos, no órdenes», en el primer mensaje y otra vez si
+    cambian (`entNotasTxt`). Sus kilos valen como dato y nunca como orden, y «tiene osteoporosis» cuida la charla
+    igual que si lo escribiera;
+  - al borrar o corregir una a mano sale también de «Últimos cambios», y la charla sigue desde lo que se ve
+    (`entPerdio`, `entCompacta`), para no volver a mandar lo borrado. Lo que ella misma escribió sigue en la
+    conversación hasta borrarla, y la lista lo dice.
+  - El permiso sigue en la versión 3: cada nota se acepta por separado en una tarjeta que dice que va a Claude, y
+    el detalle de Ajustes ya la nombra.
+- **Costo.** El texto fijo (criterio, catálogo y herramientas) son 59.700 caracteres, unos 20.000 tokens, y
   va en caché. Con Opus 5.6: el primer mensaje, unos **$0,13** ($0,10 de guardar la caché y $0,03 de
   respuesta); los siguientes antes de cinco minutos, unos **$0,04**. Una conversación de tres mensajes,
   $0,22; con Sonnet 5.6, la mitad; con Haiku 5.5, menos de un céntimo. Treinta conversaciones de dos

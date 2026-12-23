@@ -412,6 +412,12 @@ sitio, que se explica bajo su fila.
   sin ninguna teniendo la biblioteca 302. Los datos salen del nombre y no de la prestada; los pasos quedan vacíos, porque los
   de otro aparato enseñarían otra cosa. Elegida a mano, es la suya si el ejercicio es ese, y si no, también dice «Parecida a».
   Cambiar el aparato vuelve a buscarla. «Quitar» se recuerda (`sinFig`); no encontrarla no se apunta.
+- **La dosis no cambia según la puerta** (HU-123, `dosisDe`). «Remo Kroc» a mano salía con 3 × 10 y 2 min, y pedido al
+  entrenador, con 2 × 12 y 40 s: copiaba la del ejercicio más parecido, que era de Casa. Ahora las dos puertas usan la misma función
+  cuando nadie dice series, repeticiones ni descanso. Parte del patrón (un remo, 3 × 10 y 2 min) y cambia con el sitio y el objetivo,
+  como en las rutinas de la app: en Casa, 12 repeticiones en vez de 10 y minuto y medio como mucho; con objetivo de salud, dos
+  series y hasta 75 s, o 45 s en Casa. El sitio es el de la rutina en la que entra. Lo que se dice manda, los de la biblioteca traen
+  la suya y los ya creados no cambian. La tarjeta guarda la dosis que enseñó: si se aplica más tarde, entra esa.
 - **Si el nombre no dice el músculo, no se adivina: se pregunta solo eso**, con un toque, entre los que pueden ser («Press
   hammer»: pecho u hombro) o entre los más corrientes, con «Otro» y «No lo sé». Sale al dejar de escribir; al tocar «Crear» sin
   contestar se crea en cuanto se contesta. Cardio, movilidad, estirar y equilibrio no preguntan: no suman series.
@@ -801,6 +807,11 @@ Si cambia uno, se repasa el otro.
   - **El mensaje no contradice la tarjeta** (HU-111). Se escribe antes de que la app calcule el sitio y las series, así que
     lo que diga de eso («va antes de los fondos», «pecho y brazos se mantienen» si bajan) se quita, acierte o no: ya lo
     dice la tarjeta. Si el sitio lo pidió la persona, se queda.
+  - **Contesta lo que se le pregunta** (HU-123). Cuánto pesa una barra, cómo calentar o cuánto músculo se gana se
+    leen enteros. Si manda cargar unos kilos que no son los de la app, en el sitio de esa frase va el dato de la app:
+    «Hoy la app te propone 55 kg × 12 en Jalón al pecho.» Nunca media respuesta ni «los kilos los decide la app» a
+    secas, salvo que no se sepa de qué ejercicio habla. Las series por semana siguen la misma idea: se calla la cifra
+    que no queda, no el consejo («dos días con 10 series»).
   - **Lo que la app no pone sola en gimnasio, si lo pide por su nombre, va** (HU-111), con una línea: «Peso muerto rumano:
     en gimnasio la app no lo propone, porque hay máquinas y poleas para ese músculo. Va porque lo pediste.» El veto
     (`VETO_GYM`) es de lo que la app propone; a mano ya se podía agregar. El modelo no se lo salta por su cuenta.
@@ -825,7 +836,15 @@ Si cambia uno, se repasa el otro.
   - **«La hack está ocupada, déjala para después»** (HU-107) es lo mismo que «Dejar para después» del guiado, y
     solo con el entreno de hoy abierto: la tarjeta dice detrás de cuál vuelve. Aplicar o deshacer en pleno
     descanso no para el reloj (§9).
-  - **«Cambios»** guarda los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
+  - **«Lo que sé de ti»** (HU-123). Cada charla empezaba de cero: había que repetirle que solo se puede antes de las
+    seis. Si la persona cuenta algo que vale para otras veces, el entrenador propone recordarlo con su tarjeta, y
+    solo entra al tocar «Aplicar», con Deshacer. Está en «Cambios» y al abrir una charla nueva: la lista entera,
+    «Corregir» en su sitio, «Borrar» (con Deshacer) y «Escribir una»; también con el entrenador apagado. Caben 10
+    notas de 120 letras: es una lista corta que se lee de un vistazo, no un expediente. Como puede haber algo de
+    salud, la tarjeta y la lista dicen dónde se guarda y a quién se le envía: solo en el teléfono, fuera de la
+    copia (como la conversación, que es de donde sale) y a Claude en cada charla, con el permiso ya dado.
+    Cambiar de teléfono las pierde: se vuelven a escribir en un minuto, y una copia se manda por correo.
+  - **«Cambios»** guarda también los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
     tocado, y borrar la conversación.
   - Con dolor, la línea de consulta va antes que la respuesta. Una señal de alarma la contesta la app sola.
 - **Dictar series (HU-06i).** «Dictar series» va bajo el título de cada rutina, donde se ven las
@@ -2419,7 +2438,8 @@ pedir y validar. Cómo se ve, en §8 «Entrenador».
   consentimiento:{v, fecha}}`) e `ia_gasto` (`{mes, usd, llamadas, por_funcion}`) no empiezan por
   `rp_`: `exportData()` no las lleva e `importData()` no las toca, tampoco al volver atrás tras un
   error, sin cambiar ese código. «Borrar todos mis datos» sí las borra, y su confirmación lo dice.
-  Ninguna clave `rp_` nueva.
+  Ninguna clave `rp_` nueva. Lo mismo vale para `ia_charla`, `ia_cambios` (HU-89) e `ia_notas`, «Lo que sé de ti»
+  (HU-123: `[{t, date}]`; la limpia `entNotas` al leer, porque `LIMPIA` es de lo que va en la copia).
 - **El SDK oficial, en `vendor/`.** `@anthropic-ai/sdk` 1.24.0 empaquetado fuera del repo en un
   módulo ESM (versión, huella y tamaño en `docs/ia-claude.md` §8.2), con sus licencias al lado, y
   cargado con `import()` solo la primera vez que se usa. `sw.js` no lo mete en `ASSETS` (su fallo
@@ -4666,5 +4686,6 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 
   Quita del nombre lo que no cambia ni el gesto ni la postura (`BIB_MATIZ`: Hammer, Smith, pausa, pies altos, a una mano,
   agarres…), de menos a más, y vuelve a preguntar a `figuraPara`; lo que nadie previó la hace callar. Si el nombre dice sentado,
   de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 508
-  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. **`deduceEj(nombre,{zona,eq,casa})`** da
-  sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser.
+  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. **`deduceEj(nombre,{zona,eq,casa,salud})`** da
+  sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser. Las series, las
+  repeticiones y el descanso los pone **`dosisDe(pat,{casa,salud,load,hold})`** (HU-123), la misma que usa `crNuevo` del entrenador.
