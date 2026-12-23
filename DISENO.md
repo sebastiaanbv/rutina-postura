@@ -418,6 +418,16 @@ sitio, que se explica bajo su fila.
 - **La animación se puede elegir a mano, cambiar o quitar.** Elegida a mano, el nombre ya no la cambia. A un ejercicio que
   ya existía no le toca sus series ni sus pasos.
 
+### Dejarla en 60 min (HU-120)
+Las rutinas de la app duran entre 70 y 76 minutos con todo, y había que recortarlas cada día con «¿Menos tiempo?». «Editar rutina» ofrece
+**«Dejarla en 60 min»** cuando una de fuerza pasa de 60, con 45 en la misma hoja. Va ahí, al pie, junto a «Orden recomendado», porque es un
+cambio para siempre; lo de solo hoy sigue en la rutina.
+- **La misma regla que «¿Menos tiempo?»** (`calculaRecorte`, con `siempre`): sobre la rutina de siempre, sin mirar lo de hoy. La
+  única diferencia es que lo que sobra también se le devuelve al bloque secundario: un día sin gemelo no es nada, y para siempre sí.
+- **La misma tarjeta que las propuestas** (`rehacer_rutina`): cuánto duraba y cuánto queda, qué sale, cómo queda y a qué metas de la semana no
+  llega. Sin clave ni red. Aplicar y deshacer, los de siempre, también desde Entrenador, «Cambios».
+- **Las de fábrica no cambian solas**: quien ya las usa las sigue viendo iguales. A medias no se acorta: se perdería lo hecho.
+
 ### Que la app la arme (HU-117)
 Sin clave, «Nueva rutina» solo daba una vacía o una copia: quien no usa el entrenador armaba a mano. Ahora la app sola,
 sin clave, sin permiso y sin conexión, arma una rutina o la semana entera. Va primero en «Nueva rutina» y como botón

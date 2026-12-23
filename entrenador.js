@@ -1051,6 +1051,7 @@ function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y
   if(v==="home")renderHome();else if(v==="history"){const s=c.dia;if(s){calSel=s;calY=+s.slice(0,4);calM=+s.slice(5,7)-1;}renderHistory();}
   else if(v==="progress")renderProgress();else if(v==="settings")renderSettings();
   else if(v==="routine"&&ROUTINES[curRoutine])openRoutine(curRoutine,true);
+  else if(v==="editor"&&hayRutina(curRoutine))pintaEditor();
   else if(v==="guided"&&ROUTINES[curRoutine]&&toca(/^rp_(session|swaps|doses|extras|excluidos|rutinas|custom|inc|history|logs|pain|deload)$/)&&!$("iaFinBox")){const k=curRoutine;
     joinSessionLog(k,loadSess());if(!document.querySelector("#guided .stage")||!guiadoAlDia()){if(enDescanso())clearRestNotif();resumeGuided(k);}}
   window.scrollTo(0,y);iaRefresca();}
@@ -1453,7 +1454,7 @@ function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),cu
     ${x.v.map((v,i)=>`<div class="entcam${v.peligro?" peligro":""}"><div class="entcab"><b>${esc(v.t)}</b>${p&&n>1?`<button type="button" class="del" onclick="entQuita('${x.id}',${i})" aria-label="Quitar: ${esc(v.t)}">${ic("close","xs")}</button>`:""}</div>
       ${crDibujo(v)}<ul>${v.l.map(fila).join("")}</ul>${v.n.map(t=>`<div class="fh">${esc(t)}</div>`).join("")}${crPliega(v)}${p&&hoy&&typeof v.el==="boolean"?`<div class="mchips cuando" role="group" aria-label="Cuánto hiciste de ${esc(entRut(x.c[i].rutina))}">${[[true,"Cuenta como entreno completo"],[false,"Solo una parte"]].map(([b,t])=>`<button type="button" class="mchip${b===v.el?" on":""}" aria-pressed="${b===v.el}" onclick="entParte('${x.id}',${i},${b})">${t}</button>`).join("")}</div>`:""}</div>`).join("")}${cu.length?`<div class="entcu">${cu.map(t=>`<div class="fh">${entJunto(t)}</div>`).join("")}${x.mu?crPliega({det:[{t:"Los "+x.mu.length+" que bajan, en series por semana",l:x.mu}]}):""}</div>`:""}
     ${x.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.err)}</div>`:""}
-    ${p?(hoy?`<div class="acc"><button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button>${x.ar?`<button type="button" class="btn sec hace" onclick="arHaz(true)">Otra propuesta</button>`:`<button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button>`}</div>`
+    ${p?(hoy?`<div class="acc"><button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button>${x.corta?`<button type="button" class="btn sec" onclick="closePlan()">Dejarla así</button>`:x.ar?`<button type="button" class="btn sec hace" onclick="arHaz(true)">Otra propuesta</button>`:`<button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button>`}</div>`
         :`<div class="fh">Es de otro día: si todavía lo quieres, pídelo otra vez.</div>`)
       :`<div class="entest" role="status">${est}${vivo?` <button type="button" class="minibtn" onclick="entAtras('${x.cid}','${x.id}')">Deshacer</button>`+crBoton(x):""}</div>`}</div>`;}
 
@@ -1828,7 +1829,7 @@ Object.assign(ENT_TIPOS,{
           return [a.d[id]!==q?[sinParentesis(id),a.d[id],q]:0,a.r[id]!==s?[sinParentesis(id)+", descanso",crDesc(a.r[id]),crDesc(s)]:0].filter(Boolean);}));
       const al=crTurnos(k),tu=ids.filter(id=>a.ids.indexOf(id)>=0&&al[id]!==a.al[id]).map(id=>[sinParentesis(id)+", o "+al[id],"",""]);
       if(!en.length&&!sa.length&&!se.length&&!tu.length&&a.o===JSON.stringify(ids))r.e.push("queda igual que ahora: ni ejercicios, ni series, ni descansos, ni orden, ni alternativas"+((c.lista||[]).some(x=>x&&(x.alternativas||[]).length)?", porque las que mandaste ya las tiene. Para que otro ocupe el puesto, cambiar_ejercicio":". Manda la lista con lo que tiene que cambiar"));
-      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0)),co:r.co,t:"Rehacer "+entRut(k),l:[],
+      return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0)),co:r.co,t:(c.ar?"Más corta: ":"Rehacer ")+entRut(k),l:[],
         ej:[["Dura",a.M+" min",r.M+" min"],sa.length?["Sale: "+crLista(sa.map(sinParentesis)),"",""]:0,en.length?["Entra: "+crLista(en.map(sinParentesis)),"",""]:0].filter(Boolean).concat(se,tu.length?[["Para turnarse:","",""]].concat(tu):[]),
         n:[crPasa(r.M,c.minutos),"Para siempre. Lo que ya registraste se queda."].filter(Boolean).map(t=>t.replace(/([^.])$/,"$1.")),det:[{t:"Cómo queda",l:crFilas(k)},crMas(k)]};})});
 
@@ -1841,7 +1842,7 @@ const crCambio=x=>entCambios().find(c=>c.id===x.cid);
 function crClaves(x){const h=crHechos(crCambio(x)),l=h.r.map(k=>k+" es "+entRut(k)).concat(h.e.map(id=>id+" es "+entNom(id)));return l.length?" (claves nuevas: "+l.join("; ")+")":"";}
 /* «Ver la rutina», si el cambio es de una sola. Con un ejercicio, hasta su fila (HU-95): si se
    turna con otro, la de ese; si ya existia, crNuevo dice cual es */
-function crBoton(x){const c=x.c[0],h=x.c.length===1&&/^(crear|rehacer)_/.test(c.tipo)?c.rutina||crHechos(crCambio(x)).r:"",k=Array.isArray(h)?h.length===1&&h[0]:h,
+function crBoton(x){if(x.corta)return "";const c=x.c[0],h=x.c.length===1&&/^(crear|rehacer)_/.test(c.tipo)?c.rutina||crHechos(crCambio(x)).r:"",k=Array.isArray(h)?h.length===1&&h[0]:h,
     id=k&&c.tipo==="crear_ejercicio"?c.como==="alternativa"?c.con:crNuevo(c,Object.assign({},c.z),c).id:"";
   return k&&hayRutina(k)?` <button type="button" class="minibtn" onclick="crVer('${k}','${esEj(id)?id:""}')">Ver la rutina</button>`:"";}
 function crVer(k,id){if(entDoble())return;alVolver=()=>{if(hayRutina(k)){openRoutine(k);if(id)veFila(id);}};history.back();}
@@ -2126,8 +2127,19 @@ function arAbre(quiere){const salud=goalPref()==="salud",n=(quiere||loadPlan().f
   arDuelen().forEach(id=>{arD["d_"+id]="si";});arPinta();enfocaTitulo($("planov"));}
 const arFila=(k,t,l,ve)=>`<div class="arq" id="ar_${k}" role="group" aria-label="${t}"${ve?"":" hidden"}><div class="arqt">${t}</div><div class="mchips cuando">${l.map(([v,n])=>`<button type="button" class="mchip${arD[k]===v?" on":""}" aria-pressed="${arD[k]===v}" onclick="arPon('${k}',${typeof v==="number"?v:`'${v}'`},this)">${n}</button>`).join("")}</div></div>`;
 function arPon(k,v,b){arD[k]=v;b.parentNode.querySelectorAll(".mchip").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});
+  if(arD.que==="corta"){arX=arAcorta(arD.k,arD.min);arPinta();return;}
   if(k==="que"){$("ar_dias").hidden=v!=="semana";$("ar_de").hidden=v==="semana";}}
-function arPinta(){const b=$("planBody");if(!arD||!$("planov").classList.contains("show")||$("planTitle").textContent!==AR_TIT&&arX)return;
+/* ---- una rutina larga, mas corta para siempre (HU-120) ----
+   La misma tarjeta de rehacer_rutina, con lo que deja el recorte de «¿Menos tiempo?» sobre la rutina de siempre */
+function arAcorta(k,n){if(!entS)entS=entCargaCharla();const rc=calculaRecorte(k,n,true),x=rc?entMira({mensaje:"",cambios:[{tipo:"rehacer_rutina",rutina:k,minutos:n,aparatos:null,nuevos:[],primero:null,a_proposito:true,
+      lista:puestosFijos(k).filter(x=>rc.quitar.indexOf(x.o)<0).map(x=>({ejercicio:x.id,series:rc.series[x.id]||null,reps:null,segundos:rc.cardioMin&&EX[x.id].type==="cardio"?Math.min(dose(k,x.id,true).holdSec,rc.cardioMin*60):null,descanso_s:null,alternativas:null}))}]},{ar:{}}):{};
+  if(x.card)x.card.ar=x.card.corta=true;return x.card||null;}
+function arCorta(k){arD={que:"corta",k:k,min:CORTAS[0]};arX=arAcorta(k,arD.min);arPinta();enfocaTitulo($("planov"));}
+function arPintaCorta(b){const p=!arX||arX.e==="pend";cuidaFoco(null,"planBody");
+  b.innerHTML=(p?`<div class="hint">Para siempre. Para un día con prisa, «¿Menos tiempo?», en la rutina.</div>`+arFila("min","Cuántos minutos",CORTAS.map(m=>[m,m]),true):"")
+    +(arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"&&entSeVe()?`<div class="hint">Para deshacerlo más tarde: Entrenador, «Cambios».</div>`:""}`:`<div class="caveatbox" role="alert">${ic("alert","xs")} En ${arD.min} min no cabe lo que la rutina no puede perder. Quita tú lo que menos te sirva.</div>`);}
+function arPinta(){const b=$("planBody");if(arD&&arD.que==="corta"){if($("planov").classList.contains("show"))arPintaCorta(b);return;}
+  if(!arD||!$("planov").classList.contains("show")||$("planTitle").textContent!==AR_TIT&&arX)return;
   const salud=goalPref()==="salud",Q=arX?null:arQuien();$("planTitle").textContent=AR_TIT;cuidaFoco(null,"planBody");
   b.innerHTML=arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"&&entSeVe()?`<div class="hint">Para deshacerlo más tarde: Entrenador, «Cambios».</div>`:""}<div class="bwrow">${arX.e==="hecho"?"":`<button type="button" class="minibtn" onclick="arVuelve()">Cambiar lo que pedí</button>`}${iaClave()&&iaConsentido()&&arX.e!=="atras"?`<button type="button" class="minibtn" onclick="arHabla()">${ic("chat","xs")} Cámbialo hablando</button>`:""}</div>`
     :`<div class="hint">${salud?"Para tu salud":"Para ganar músculo"}, ${Q.casa?"en casa":"en el gimnasio"}. Sin lo que no haces, lo que te molesta ni lo que no tienes.</div>`
