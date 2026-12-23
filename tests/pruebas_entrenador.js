@@ -557,7 +557,7 @@
         toca(app,"Deshacer");expect([q,cambio(antes)]).toEqual([q,[]]);}
       /* la de hoy de otra rutina sigue sin dejar, y se dice de hoy; sin nada abierto, no hay aviso */
       const f=await listo(app,F.aMedias);await di(app,"x",propon([hoy("gym_tiron",PR)]),dice("¿La terminamos?"));expect(res(f,1)).toContain("hoy tiene Empuje");
-      await listo(app);await di(app,"x",propon([hoy(K,PR)]));expect(app.texto("#entLog .entcard")).not.toContain("quedó abierta");});
+      await listo(app);await di(app,"x",propon([hoy(K,PR)]));expect(app.texto("#entLog .entcard")).not.toMatch(/quedó abiert/);});
 
     test("dos sesiones del mismo día y rutina, a horas distintas, se borran juntas; la misma dos veces, no",async app=>{
       await listo(app);const D=F.fecha(libre(app,K,2)),bo=h=>({tipo:"borrar_sesion",dia:D,rutina:K,hora:h}),hay=()=>(app.w.histIndex()[D]||[]).filter(x=>x.key===K).length,f=app.w.__iaFalsa;

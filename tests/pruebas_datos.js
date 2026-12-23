@@ -1432,7 +1432,7 @@
         expect(app.activa()).toBe("guided");
         expect(app.ev("steps[stepi].id")).toBe("jalon_pecho");
         sinAviso(app);app.w.logSet();
-        expect(app.texto("#toast")).toContain("Empuje sigue abierta");
+        expect(app.texto("#toast")).toContain("Empuje sigue abierto");
         expect(app.foto()).toEqual(antes);
         await app.espera(400);
         await salirDelGuiado(app);
