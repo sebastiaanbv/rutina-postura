@@ -627,7 +627,7 @@ const SECDOSE={
 };
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v62 · nada se pierde";
+const VERSION="v63 · en su sitio";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -1372,8 +1372,11 @@ let finDe=null,nocheTxt=null,nocheS=null;
 function today(){const n=new Date(),h=ds(n);return n.getHours()<6&&deAnoche(n)||h;}
 function deAnoche(n){const a=new Date(n);a.setDate(a.getDate()-1);const ayer=ds(a);if(finDe===ayer)return ayer;
   let t=null;try{t=localStorage.getItem("rp_session");}catch(e){}
-  if(t!==nocheTxt){nocheTxt=t;nocheS=null;const s=t&&loadSess();if(s)nocheS={f:s.date,t:Math.max(+s.startedAt||0,+s.lastAt||0,...horasDe(s.log))};}
-  return nocheS&&nocheS.f===ayer&&n-nocheS.t<QUIETA_MS?ayer:null;}
+  if(t!==nocheTxt||nocheS&&nocheS.repaso){nocheTxt=t;nocheS=null;const s=t&&loadSess();if(s)nocheS={f:s.date,t:Math.max(+s.startedAt||0,+s.lastAt||0,...horasDe(s.log)),repaso:soloRepaso(s)};}
+  return nocheS&&!nocheS.repaso&&nocheS.f===ayer&&n-nocheS.t<QUIETA_MS?ayer:null;}
+/* se volvio a abrir la que ese dia ya se guardo y no hay nada nuevo: no es un entreno, y no sujeta el dia */
+function soloRepaso(s){const g=loggedOn(s.date,s.key);
+  return Object.keys(g).length>0&&!Object.keys(s.log||{}).some(id=>s.log[id].length)&&!Object.keys(checksOn(s.date,s.key)).some(id=>!g[id]);}
 /* ese dia, como fecha: para la semana, el mes y lo que se cuenta hacia atras */
 function diaHoy(){return dlocal(today());}
 /* "AAAA-MM-DD" a medianoche LOCAL. new Date("2026-09-23") la lee como UTC, y
@@ -2603,8 +2606,8 @@ function sitioDe(id,F,g){const p=patronDe(id),m=musculoDe(id),W=F.filter(x=>x.w)
   if(esGrande(id)){const comun=x=>loSuyo(id).find(z=>loSuyo(x.id).indexOf(z)>=0),mio=x=>esGrande(x.id)&&(!!comun(x)||patronDe(x.id)===p),
       a0=F.findIndex((x,q)=>q>=W&&mio(x)),a1=ult(x=>esGrande(x.id)&&!!comun(x),W,c),a=a1<0?ult(mio,W,c):a1,g0=ult(x=>esGrande(x.id),W,c),fuerza=x=>"Va antes de "+n(x)+": pide más fuerza, y conviene llegar con ella.";let i,porque;
     if(a>=0){const j=F.findIndex((x,q)=>q>=W&&q<c&&mio(x)&&pesoEj(id)>=pesoEj(x.id)+30);
-      if(j>=0)return pon(j,fuerza(F[j]));
-      i=a+1;porque="Va después de "+n(F[a])+": "+(comun(F[a])?"los dos son para "+elMusculo(comun(F[a])):"el movimiento es parecido")+(pesoEj(F[a].id)>=pesoEj(id)+30?", y ese pide más.":".");}
+      /* j puede ser uno agregado al final: la mirada de abajo, a quien cansa antes, vale igual (HU-139) */
+      i=j>=0?j:a+1;porque=j>=0?fuerza(F[j]):"Va después de "+n(F[a])+": "+(comun(F[a])?"los dos son para "+elMusculo(comun(F[a])):"el movimiento es parecido")+(pesoEj(F[a].id)>=pesoEj(id)+30?", y ese pide más.":".");}
     else if(js>=0){const j=F.findIndex((x,q)=>q>=c&&junto(x)&&!esGrande(x.id));
       return j>=0?pon(j,fuerza(F[j])):pon(js+1,"Va junto a "+n(F[js])+", que también trabaja "+elMusculo(m)+".");}
     else if(g0>=0){i=g0+1;porque="Va con los que mueven varios músculos, antes de los que trabajan uno solo.";}
@@ -4237,6 +4240,9 @@ const FIG_MS=3000,figPide={},figTarde={};
    mismo gesto (HU-124), que se dice donde se ve grande: enseña el movimiento, no el aparato */
 function figuraDe(id){const e=EX[id]||{};return FIGSLUG[id]||e.fig||(e.par||{}).s||null;}
 const pareceA=n=>"Parecida a: "+esc(n),parecida=id=>!FIGSLUG[id]&&(EX[id]||{}).par?pareceA(EX[id].par.n):"";
+/* HU-140: un dibujo rehecho va en otro archivo, que el de antes ya lo tienen guardado los telefonos y
+   sw.js no lo vuelve a pedir. El slug no cambia: es lo que llevan la biblioteca y los ejercicios propios */
+const FIGNUEVA={"hack-squat":"hack-squat-2"},figArchivo=sl=>FIGNUEVA[sl]||sl;
 /* pide un dibujo y dice si llego. Un fallo se recuerda un rato: sin conexion,
    cada pintado volveria a pedir lo mismo */
 function figuraLista(sl){
@@ -4246,7 +4252,7 @@ function figuraLista(sl){
       fin=()=>{const si=!!(window.FIGS||{})[sl];clearTimeout(t);s.remove();
         if(si){delete figPide[sl];delete figTarde[sl];}else{figTarde[sl]=true;setTimeout(()=>{delete figPide[sl];},FIG_MS);}
         figurasListas(sl);ok(si);};
-    s.src="figs/"+sl+".js";s.onload=s.onerror=fin;document.head.appendChild(s);}));}
+    s.src="figs/"+figArchivo(sl)+".js";s.onload=s.onerror=fin;document.head.appendChild(s);}));}
 /* lo que ya se ve y esperaba este dibujo. Solo el dibujo: repintar el paso
    entero tiraria lo que se este escribiendo */
 function figurasListas(sl){
@@ -4316,7 +4322,7 @@ function bibCarga(){
 function figurasSinRed(){
   const l=new Set();Object.values(ROUTINES).forEach(r=>(r.list||[]).concat(r.extras||[],...Object.values(r.swaps||{})).forEach(id=>l.add(figuraDe(id))));
   Object.keys(EX).forEach(id=>{if(EX[id].custom&&!EX[id].del)l.add(figuraDe(id));});l.delete(null);
-  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({tipo:"figuras",lista:[...l]})).catch(()=>{});
+  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({tipo:"figuras",lista:[...l].map(figArchivo)})).catch(()=>{});
 }
 /* ==== fin [S-FIG] ========================================================= */
 
@@ -4784,9 +4790,9 @@ function ofrecerDeshacer(u,foco){
 /* sin desplazar: con el dedo el foco no se ve, y la pantalla no debe saltar */
 function enfocarGuiado(){const b=document.querySelector("#guided.active .gbtn");if(b)b.focus({preventScroll:true});}
 function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
-  const foco=$("toast").contains(document.activeElement);let n=0;const ids=[];
+  const foco=$("toast").contains(document.activeElement);let n=0,no=0;const ids=[];
   pila.slice().reverse().forEach(u=>{
-    if(u.src==="s"){if(sessionLogKey!==u.k)return;   /* la sesion ya se cerro */
+    if(u.src==="s"){if(sessionLogKey!==u.k){no++;return;}   /* la sesion ya se cerro */
       /* si se habia ido su ultima serie, el ejercicio vuelve a su puesto: el
          orden de la sesion es el de rp_session y el del historial */
       if(!sessionLog[u.id]){const o=Object.assign({},sessionLog);Object.keys(o).forEach(k=>{delete sessionLog[k];});
@@ -4797,7 +4803,8 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
       else{const r=a[u.ri];if(r&&r.sets)r.sets.splice(Math.min(u.si,r.sets.length),0,u.x);}});
     n++;});
   /* el foco lo pone deshacer al final: el aviso que se va ya no lo mueve */
-  if(n){toastFin=null;toast(ic("check","sm")+" "+(n===1?"Serie recuperada":n+" series recuperadas"));}else toastFuera();
+  if(n){toastFin=null;toast(ic("check","sm")+" "+(n===1?"Serie recuperada":n+" series recuperadas"));}
+  else if(no)toast("Ese entreno ya se cerró: "+(no===1?"la serie no volvió. Puedes ponerla":"las series no volvieron. Puedes ponerlas")+" desde el Calendario.",7000);else toastFuera();
   /* se guarda despues del aviso: si no cabe, el de "No cupo" queda encima.
      Los records siguen a sus series (HU-10): se rehacen los de cada
      ejercicio devuelto, y la serie se pinta despues, ya con su marca */
@@ -6956,9 +6963,11 @@ function calSessDel(iso,key){const h=loadHist(),x=h.find(e=>e.iso===iso&&e.key==
 /* HU-137: quitado un entreno del dia D, lo suyo vuelve a estar sin hacer: con sus vistos y su marca de volcado
    ahi, repetirlo ese dia no guardaba lo hecho solo con visto. Se queda lo de otro rato de k que siga guardado y lo
    marcado en el que este abierto. Va despues de quitarlo de rp_history. a: el dia al que se llevo, si no se borro */
-function quitaVistos(D,k,a){const C=loadChecks(),G=loadLogged(),c=(C[D]||{})[k]||{},g=(G[D]||{})[k]||{},abierta=sesionDe(k,D),log=abierta?sessLog(k):{},queda={};
-  (histIndex()[D]||[]).forEach(x=>{if(x.key===k)idsDe(x.ids).forEach(id=>{queda[id]=1;});});
-  const saca=(o,v,sigue)=>{const van=Object.keys(v).filter(id=>!queda[id]&&!sigue(id));if(!van.length)return false;
+function quitaVistos(D,k,a,solo){const C=loadChecks(),G=loadLogged(),c=(C[D]||{})[k]||{},g=(G[D]||{})[k]||{},abierta=sesionDe(k,D),log=abierta?sessLog(k):{},queda={};
+  /* solo: se quito el registro de un ejercicio, no el entreno; se queda si tiene otro ese dia */
+  if(solo){if((loadLogs()[solo]||[]).some(r=>r.date===D&&r.k===k))return true;}
+  else (histIndex()[D]||[]).forEach(x=>{if(x.key===k)idsDe(x.ids).forEach(id=>{queda[id]=1;});});
+  const saca=(o,v,sigue)=>{const van=Object.keys(v).filter(id=>(!solo||id===solo)&&!queda[id]&&!sigue(id));if(!van.length)return false;
     van.forEach(id=>{if(a){o[a]=o[a]||{};o[a][k]=Object.assign({},o[a][k],{[id]:v[id]});}delete v[id];});
     if(!Object.keys(v).length)delete o[D][k];if(!Object.keys(o[D]).length)delete o[D];return true;},
     dc=saca(C,c,id=>abierta&&(!g[id]||log[id])),dg=saca(G,g,()=>false);
@@ -7062,7 +7071,10 @@ function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),
   let rows=stamp?pick(true):[];
   if(!rows.length)rows=pick(false);
   rows.sort((a,b)=>(a.pos<0?99:a.pos)-(b.pos<0?99:b.pos));
-  return rows;}
+  /* HU-139: y los que tienen series, en el orden en que se hicieron, por la hora de la primera. Los de solo visto no
+     guardan la suya: se quedan en el puesto que les da la rutina */
+  const ini=r=>Math.min(...r.sets.map(s=>+s.t||Infinity)),con=rows.filter(r=>ini(r)<Infinity).sort((a,b)=>ini(a)-ini(b));
+  return rows.map(r=>ini(r)<Infinity?con.shift():r);}
 function dayTotals(x,rows){if(x.sets!=null){const ne=x.exDone||rows.length;
     return `${ne} ${plural(ne,"ejercicio","ejercicios")} · ${x.sets} ${plural(x.sets,"serie","series")}`
       +((x.vol>0)?" · "+kgTotal(x.vol)+" kg":"")+((x.dur>0)?" · "+x.dur+" min":"");}
@@ -7306,11 +7318,11 @@ function saveSetEdit(id,ri,all){const logs=jget("rp_logs",{}),arr=logs[id]||[],r
   /* HU-33: un registro de solo visto sigue ahi aunque se quede sin nota */
   const n=limpiaNota($("sefNota").value),solo=!all&&n!==n0&&JSON.stringify(sets)===JSON.stringify(r.sets||[]);
   if(n)r.note=n;else delete r.note;
-  if(sets.length)r.sets=sets;else if(all||!visto)arr.splice(ri,1);
+  const fuera=!sets.length&&(all||!visto);if(sets.length)r.sets=sets;else if(fuera)arr.splice(ri,1);
   if(!arr.length)delete logs[id];
-  const foto=fotoClaves(["rp_logs","rp_history","rp_streak"]),nota=solo||visto&&!all,x=!nota&&r.t&&loadHist().find(e=>e.key===r.k&&Date.parse(e.iso)===r.t);
+  const foto=fotoClaves(["rp_logs","rp_history","rp_streak","rp_checks","rp_logged"]),nota=solo||visto&&!all,x=!nota&&r.t&&loadHist().find(e=>e.key===r.k&&Date.parse(e.iso)===r.t);
   /* sin sitio no se guardo nada: la hoja se queda, con lo escrito */
-  if(!jset("rp_logs",logs)||x&&!entRehaz(x,r.date,r.k,id)){volverA(foto);toast("No cupo en el teléfono: la corrección no se guardó.",7000);return;}
+  if(!jset("rp_logs",logs)||x&&!entRehaz(x,r.date,r.k,id)||fuera&&r.k&&!quitaVistos(r.date,r.k,null,id)){volverA(foto);toast("No cupo en el teléfono: la corrección no se guardó.",7000);return;}
   if(!nota)recalcStreak();
   closePlan();setTimeout(renderHistory,0);
   if(nota)toast(n?`${ic("check","sm")} Nota guardada`:"Nota borrada");else avisoFoto(sets.length?"Series corregidas":"Registro borrado",foto,"Como estaba",renderHistory);}

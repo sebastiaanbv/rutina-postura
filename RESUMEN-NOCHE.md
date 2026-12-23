@@ -6,7 +6,8 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v62 · Nada se pierde | en revisión | Acabar un entreno pasada la medianoche · borrar un entreno y «Deshacer» · borrar el de hoy y repetirlo · «pon el press a 12 repeticiones» al entrenador |
+| v63 · En su sitio | en revisión | Agregar un remo a Tirón · un día en el Calendario, en el orden en que lo hiciste · Pierna, el hack squat |
+| v62 · Nada se pierde | publicada | Acabar un entreno pasada la medianoche · borrar un entreno y «Deshacer» · borrar el de hoy y repetirlo · «pon el press a 12 repeticiones» al entrenador |
 | v61 · De corrido | publicada | Acabar un ejercicio y pasar al siguiente · salir y «Continuar» · corregir una serie · «Más» → «Me molesta» · un día pasado vacío en el Calendario |
 | v60 · A la vista | publicada | La app en un computador · en casa, «Cambiar ejercicio» · Progreso, «Qué hacer ahora» · el final de un entreno · armar una semana de 45 o 60 min |
 | v59 · Sin trabas | publicada | «Que la app la arme» con una molestia anotada · «Editar rutina» (tocar un ejercicio, y «Dejarla en 60 min») · Calendario → «Añadir series» · un ejercicio tuyo sin animación |
@@ -32,6 +33,20 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v63 en palabras simples
+
+**Qué cambia**
+
+- **Lo nuevo va donde debe.** Si habías agregado un remo hace tiempo y quedó al final, el siguiente se ponía detrás de los curls, con el bíceps ya cansado. Ahora va antes.
+- **Cada día se lee en el orden en que lo hiciste:** en el Calendario, al compartirlo y cuando le preguntas al entrenador. Lo marcado solo con el visto no guarda la hora, y sigue donde lo pone la rutina.
+- **«Zancada búlgara» ya es la sentadilla búlgara,** con su animación. Antes el entrenador creaba un ejercicio repetido y sin dibujo.
+- **El dibujo del hack squat se ve entero.** Le faltaban trozos de la máquina.
+- **Arreglos pequeños:** repasar de noche algo ya guardado no retrasa el día siguiente, borrar un solo ejercicio de hoy lo deja sin hacer, y si ya no se puede deshacer una serie, la app lo dice.
+
+**Tus datos** entran igual.
+
+**Sin comprobar:** un teléfono de verdad y el entrenador con una clave de verdad.
 
 ## v62 en palabras simples
 
