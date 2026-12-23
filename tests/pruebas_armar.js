@@ -233,6 +233,23 @@
           L.filter(x=>x[3]&&(Q[x[0]]||0)<x[1]).forEach(x=>L.filter(y=>!y[3]&&y[2]===x[2]).forEach(y=>expect([es,x[0],y[0],(Q[y[0]]||0)<=(Q[x[0]]?2:0)]).toEqual([es,x[0],y[0],true])));
           if(!todas&&k==="gym_tiron"){expect([es,Q.elevaciones_laterales,!!Q.pec_deck]).toEqual([es,3,true]);expect(B.biceps[0]<=13&&B.biceps[0]>=12).toBe(true);expect(B.delt_lateral[0]).toBe(A.delt_lateral[0]);}
           if(!todas&&k==="gym_pierna")expect([es,Q.elevaciones_laterales,B.delt_lateral[0]]).toEqual([es,2,A.delt_lateral[0]]);}}});
+    /* lo que no sale nunca, por mucho que se acorte: se mira en lo que decide arRecorta, con cada uno puesto de primero */
+    test("nunca saca uno de los dos primeros; en casa, tampoco el calentamiento ni los de equilibrio; y cuenta las veces que la rutina toca por semana",async app=>{
+      const L=["curl_barra","curl_predicador","press_banca_db","jalon_pecho","remo_maquina","elevaciones_laterales","curl_biceps_db","curl_concentrado","curl_femoral_sentado","extension_cuadriceps","elevacion_pantorrilla"],
+        corte=(k,n)=>app.ev("(()=>{const T=puestosFijos('"+k+"').filter(x=>!x.w).map(x=>x.id),r=arRecorta('"+k+"',"+n+");return r?[T.slice(0,2).filter(x=>r.quitar.indexOf(x)>=0),r.quitar.filter(x=>NO_SE_QUITAN.indexOf(x)>=0||puestosFijos('"+k+"').some(y=>y.w&&y.id===x)),r.quitar.length]:null;})()");
+      await app.w.entCarga();let n=0,q=0;
+      for(let i=0;i<L.length;i++){app.sembrar(masa({rp_plan:P}));app.reiniciarMemoria();app.w.mergeCustom();const k=app.w.guardaRutina({name:"R"+i,group:"Gimnasio",list:L.slice(i).concat(L.slice(0,i)),ordena:false});
+        for(const m of [45,35,25]){const r=corte(k,m);if(r){n++;q+=r[2];expect([i,m,r[0]]).toEqual([i,m,[]]);}}}
+      expect([n>L.length,q>n]).toEqual([true,true]);n=q=0;
+      /* y con el calentamiento largo, que es cuando tienta quitarlo */
+      for(const largo of [false,true])for(const k of ["salud_fuerza_a","salud_fuerza_b","salud_equilibrio"]){app.sembrar(F.madre());app.reiniciarMemoria();app.w.mergeCustom();
+        if(largo)app.w.jset("rp_doses",{[k]:Object.fromEntries(app.ev("puestosFijos('"+k+"').filter(x=>x.w).map(x=>x.id)").map(x=>[x,{sets:4}]))});
+        for(const f of [.9,.8,.7,.6,.5,.4]){const m=Math.round(min(app,k)*f),r=corte(k,m);if(r){n++;q+=r[2];expect([k,largo,m,r[0],r[1]]).toEqual([k,largo,m,[],[]]);}}}
+      expect([n>8,q>n]).toEqual([true,true]);
+      /* dos dias de Tiron: cada serie que sale falta dos veces */
+      for(const k of ["gym_tiron","gym_empuje","gym_pierna"])for(const m of [60,45]){await edita(app,k,masa({rp_plan:[k,"rest","gym_empuje",k,"gym_pierna","rest","rest"]}));const A=app.ev(SEM);await corta(app);if(m===45)toca(app,"45");toca(app,"Aplicar");const B=app.ev(SEM);
+        expect([k,m,Object.keys(A).filter(x=>A[x][0]>=A[x][1]&&B[x][0]<B[x][1])]).toEqual([k,m,[]]);}
+      app.reiniciarMemoria();});
     test("si no cabe sin bajar de una meta que se cumplía, la tarjeta lo dice; y si solo sale lo que sobra, también",async app=>{
       const k="gym_pierna";await edita(app,k,F.dueno());const A=app.ev(SEM);await corta(app);toca(app,"45");const t=dice(app);toca(app,"Aplicar");const B=app.ev(SEM),de=Object.keys(A).filter(m=>A[m][0]>=A[m][1]&&B[m][0]<B[m][1]);
       expect(de.length>0).toBe(true);expect(t).toMatch(/Dejan? de llegar a su meta, porque sin eso no cabe: /);de.forEach(m=>expect(t.split("sin eso no cabe: ")[1].split(").")[0]).toContain(app.ev("crMus('"+m+"')")));

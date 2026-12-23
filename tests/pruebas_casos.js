@@ -426,7 +426,9 @@
       app.w.eval("entS.duele=null;entS.queja=null");const t="me operaron la rodilla izquierda en "+(A-7);await di(app,t,dice("Listo."));
       const c=app.$("#entov").textContent;expect(c).toContain("Cuidando:");expect(c).not.toContain("todo el cuerpo");expect(c).not.toContain("Ya me vio un médico");
       expect([app.w.entCargaZona("sentadilla_goblet"),app.w.entCargaZona("curl_biceps_db")]).toEqual([true,false]);
-      const b=app.$$("#entov button").find(x=>/ya no me duele/.test(x.getAttribute("aria-label")||""));b.click();expect(app.ev("entS").duele).toBe(null);app.reiniciarMemoria();});
+      const b=app.$$("#entov button").find(x=>/ya no me duele/.test(x.getAttribute("aria-label")||""));b.click();expect(app.ev("entS").duele).toBe(null);
+      /* y no quita lo que ya cuidaba todo el cuerpo */
+      await di(app,"estoy embarazada",dice("Listo."));await di(app,t,dice("Listo."));expect(app.$("#entCuida").textContent).toContain("todo el cuerpo");expect([app.w.entCargaZona("sentadilla_goblet"),app.w.entCargaZona("curl_biceps_db")]).toEqual([true,true]);app.reiniciarMemoria();});
     test("el bloqueo dice de qué se queja y de qué frase salió, y solo lo quita la persona, con un toque",async app=>{
       const f=await listo(app,14,d=>{delete d.rp_pain;}),c=dosis("gym_empuje","elevaciones_laterales",5),v=async t=>{const n=tarjetas(app).length;f.cola.length=0;await di(app,t,propon(c),dice("No se puede."));return tarjetas(app).length>n?"":vuelve(f);},
         cuida=()=>app.texto("#entCuida").replace(/\s+/g," ").trim(),bot=t=>app.$$("#entCuida button").find(b=>b.textContent.indexOf(t)>=0),quita=async t=>{app.ev("entToque=-Infinity");bot(t).click();},
