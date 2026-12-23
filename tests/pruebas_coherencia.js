@@ -351,4 +351,61 @@
       const R=app.ev("ROUTINES"),s=n=>{R.r_x={name:n,cls:"g",list:[],group:"Gimnasio"};try{return app.w.planSigla("r_x");}finally{delete R.r_x;}};
       expect(["Mi Empuje","Pecho y espalda","Pecho y brazos","Rutina 2","Mi","Tren superior"].map(s)).toEqual(["Emp","PE","PB","2","Mi","Sup"]);});
   });
+
+  escenario("La app no se contradice · lo que no cuenta en la semana, se dice (HU-106)",F.vacio,()=>{
+    const A="salud_fuerza_a",hoy=app=>limpio(app.$("#todayCard").textContent),boton=app=>app.$("#todayCard .today-go"),
+      /* los que cuentan para el 60 %: los principales, sin calentar ni estirar */
+      base=(app,k)=>{const b=app.w.routineBuckets(k);return b.ent.concat(b.se,b.fin.filter(x=>!x.calienta)).map(x=>x.id);},
+      /* termina k con esos vistos, por el camino de siempre */
+      termina=(app,k,ids)=>{app.w.openRoutine(k);ids.forEach(id=>app.w.markCheck(k,id,true));app.w.show("guided");app.w.finish();},
+      inicio=app=>{app.w.show("home");app.w.renderHome();},
+      planTodo=k=>({rp_prefs:{goal:k===A?"salud":"masa",material:k===A?"casa":"gimnasio"},rp_plan:Array(7).fill(k)});
+    [[T,"el gimnasio"],[A,"casa"]].forEach(([k,d])=>test("en "+d+", terminar a medias no dice «Completaste»: dice que no suma, cuánto falta y sigue por lo pendiente; al completarlo, sí suma",app=>{
+      pon(app,planTodo(k));const l=base(app,k),min=app.w.minimoSemana(l.length),n=app.ev("ROUTINES")[k].name,tot=app.w.effList(k).length;
+      termina(app,k,l.slice(0,min-1));
+      /* la pantalla de fin lo dice al lado de la cifra que no subio */
+      expect(app.texto("#guided .donest")).toMatch(/^Esta semana: 0 de \d$/);expect(lee(app.$("#guided .done"))).toContain("A medias: no suma en la semana.");
+      inicio(app);const antes=app.foto();app.w.renderHome();
+      expect(hoy(app)).toContain("Hiciste "+(min-1)+" de "+tot+" ejercicios: no suma en la semana. Para que cuente, registra al menos 1 más.");
+      expect([lee(app.$("#todayCard .kick")),lee(app.$("#todayCard .tt"))]).toEqual(["Guardado a medias",n]);
+      expect(hoy(app)).not.toMatch(/Completaste|Listo por hoy|semanas? cumplida/);expect(app.w.weekStats().hechas).toBe(0);expect(app.foto()).toEqual(antes);
+      /* el boton sigue por el primero que falta, no empieza de cero */
+      expect(lee(boton(app))).toBe("Seguir entrenando");boton(app).click();
+      expect([app.activa(),app.ev("curRoutine")]).toEqual(["guided",k]);expect(l.slice(0,min-1).indexOf(app.ev("steps[stepi].id"))).toBe(-1);
+      const h=app.leer("rp_history")[0];termina(app,k,l.slice(min-1,min));
+      expect(app.texto("#guided .donest")).toMatch(/^Esta semana: 1 de \d$/);expect(lee(app.$("#guided .done"))).not.toContain("no suma");
+      inicio(app);expect([lee(app.$("#todayCard .tt")),lee(app.$("#todayCard .mt"))]).toEqual(["Listo por hoy","Completaste "+n]);expect(app.w.weekStats().hechas).toBe(1);
+      /* lo de antes sigue tal cual: cuentan juntas, no se reescribe */
+      expect(app.leer("rp_history")[1]).toEqual(h);app.reiniciarMemoria();}));
+
+    test("la postura de después no tapa la de fuerza que no sumó; si otra de fuerza ya contó, se dice lo último que se hizo",app=>{
+      const tt=()=>lee(app.$("#todayCard .tt"));
+      pon(app,planTodo(T));const l=base(app,T);termina(app,T,l.slice(0,2));termina(app,M,app.w.effList(M));inicio(app);
+      expect(tt()).toBe("Tirón");expect(hoy(app)).toContain("Hiciste 2 de ");expect(hoy(app)).toContain("no suma en la semana");
+      pon(app,planTodo(T));termina(app,E,app.w.effList(E));inicio(app);expect(hoy(app)).toContain("Completaste Empuje");
+      termina(app,T,l.slice(0,2));inicio(app);expect(tt()).toBe("Tirón");expect(app.w.weekStats().hechas).toBe(1);
+      termina(app,M,app.w.effList(M));inicio(app);expect(hoy(app)).toContain("Completaste Postura — Movilidad");app.reiniciarMemoria();});
+
+    test("la postura a medias tampoco se da por completa, y de la semana no se habla, que cuenta la fuerza; en dos ratos, completa",app=>{
+      pon(app,planTodo(M));const l=base(app,M);termina(app,M,l.slice(0,1));expect(lee(app.$("#guided .done"))).not.toContain("no suma");inicio(app);
+      expect(lee(app.$("#todayCard .kick"))).toBe("Guardado a medias");expect(lee(app.$("#todayCard .mt"))).toMatch(/^Hiciste 1 de \d+ ejercicios\.$/);expect(hoy(app)).not.toContain("Completaste");
+      termina(app,M,l.slice(1));inicio(app);expect(lee(app.$("#todayCard .mt"))).toBe("Completaste Postura — Movilidad");app.reiniciarMemoria();});
+
+    test("lo añadido a mano cuenta entero, como siempre; con cero semanas cumplidas no se dice, y con alguna sí",async app=>{
+      const mano=(k,n)=>{const d=F.momento(n,12,0),q=F.ds(d).split("-");return {key:k,name:k,iso:d.toISOString(),date:q[2]+"/"+q[1]+"/"+q[0],time:"",manual:true,mid:n+1};};
+      pon(app,Object.assign(planTodo(T),{rp_history:[mano(T,0)]}));inicio(app);
+      expect([lee(app.$("#todayCard .tt")),lee(app.$("#todayCard .mt"))]).toEqual(["Listo por hoy","Completaste "+T]);
+      /* en «Tu semana» y en Progreso la cifra se queda: ahi se explica */
+      expect(app.texto("#stCount")).toBe("0");
+      await enJueves(app,()=>({rp_prefs:{goal:"masa"},rp_plan:PG,rp_history:[mano(T,0),mano(P,8),mano(T,9),mano(E,10)]}),()=>{inicio(app);
+        expect(lee(app.$("#todayCard .mt"))).toBe("Completaste "+T+" · 1 semana cumplida · mejor 1");});app.reiniciarMemoria();});
+
+    test("con la letra al doble en 320 px la tarjeta cabe, y sus botones se dejan tocar",app=>{
+      const f=app.frame;pon(app,planTodo(A));termina(app,A,base(app,A).slice(0,2));
+      try{for(const [w,pct] of [[320,100],[320,200],[360,130]]){f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");inicio(app);
+        const c=app.$("#todayCard .today").getBoundingClientRect();expect([w,pct,app.doc.documentElement.scrollWidth<=w]).toEqual([w,pct,true]);
+        app.$$("#todayCard .today *").filter(x=>x.getClientRects().length).forEach(x=>{const r=x.getBoundingClientRect();expect([w,pct,x.tagName,r.left>=c.left-.5&&r.right<=c.right+.5]).toEqual([w,pct,x.tagName,true]);});
+        app.$$("#todayCard button").forEach(b=>expect(b.getBoundingClientRect().height>=44).toBe(true));}}
+      finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");app.reiniciarMemoria();}});
+  });
 })();

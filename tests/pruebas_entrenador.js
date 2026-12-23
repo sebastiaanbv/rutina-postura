@@ -1028,6 +1028,121 @@
       await aplica(app);expect(app.leer("rp_extras").gym_empuje).toEqual(["pec_deck"]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
   });
 
+  escenario("Entrenador · lo contado cuenta en la semana, y si no, se dice (HU-106)",F.vacio,()=>{
+    const E="gym_empuje",T="gym_tiron",M="postura_movilidad",LA="Cuenta como entreno completo",UNA="Solo una parte",
+      base=()=>({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:[E,null,T,null,"gym_pierna",null,null]}),
+      reg=(k,ej,o)=>Object.assign({tipo:"registrar_sesion",dia:F.fecha(0),rutina:k,ejercicios:ej,hora:null,minutos:null,otra_vez:false,completa:null},o||{}),
+      hoy=(k,ej,o)=>Object.assign({tipo:"series_hoy",rutina:k,ejercicios:ej,terminar:true,minutos:null,completa:null},o||{}),
+      /* los principales de k, que son los del 60 % (aqui Tiron tiene 10 y hacen falta 6), del a al b, con sus series */
+      prin=(app,k)=>{const b=app.w.routineBuckets(k);return b.ent.concat(b.se,b.fin.filter(x=>!x.calienta)).map(x=>x.id);},
+      conSer=(app,k,a,b)=>prin(app,k).slice(a,b).map(id=>({ejercicio_id:id,series:app.w.iaRegistrable(id)?veces(3,s(app.ev("EX")[id].load?20:null,10)):[]})),
+      card=app=>app.$$("#entLog .entcard").pop(),tarjeta=app=>card(app).textContent.replace(/\s+/g," ").trim(),
+      chips=app=>[...card(app).querySelectorAll(".mchip")].map(b=>[b.textContent.trim(),b.getAttribute("aria-pressed")]),
+      hechas=app=>app.w.weekStats().hechas,inicio=app=>{app.w.renderHome();return app.texto("#todayCard").replace(/\s+/g," ");},mem=app=>app.ev("JSON.stringify([sessionLogKey,sessionLog,sessCommitted,curRoutine])");
+
+    test("«hoy hice tirón» con menos del 60 % de los ejercicios suma igual que marcarlo a mano, y la tarjeta dice en cuánto queda antes de aplicar",async app=>{
+      await listo(app,base);const antes=rp(),cinco=conSer(app,T,0,5);expect(app.w.minimoSemana(prin(app,T).length)).toBe(6);
+      await di(app,"hoy hice tirón: cinco ejercicios, 3 de 10 con 20",propon([reg(T,cinco,{completa:true})]));
+      expect(chips(app)).toEqual([[LA,"true"],[UNA,"false"]]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");expect(tarjeta(app)).not.toContain("no suma");
+      expect(cambio(antes)).toEqual([]);await aplica(app);expect([hechas(app),app.w.histRows()[0].media]).toEqual([1,false]);
+      expect(chips(app)).toEqual([]);expect(tarjeta(app)).toContain("Tu semana quedó en 1 de 3.");expect(inicio(app)).toContain("Completaste Tirón");
+      /* lo que dijo es lo guardado: cinco, no la rutina entera */
+      const e=app.leer("rp_history")[0];expect([e.exDone,e.exBaseDone,e.completa]).toEqual([5,5,true]);
+      /* a mano, el mismo visto y la misma rueda */
+      const mira=()=>[hechas(app),Object.values(app.w.cumplidos([F.fecha(0)],[T])),(app.w.rotaCtx().ult.gym||{}).k,app.w.adherence().done],conDetalle=mira();
+      toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(tarjeta(app)).not.toContain("Tu semana");
+      const [y,m,d]=F.fecha(0).split("-");app.w.jset("rp_history",[{key:T,name:"Tirón",iso:new Date().toISOString(),date:d+"/"+m+"/"+y,time:"",manual:true,mid:1}]);expect(mira()).toEqual(conDetalle);});
+
+    test("«hice una parte» queda a medias y lo dice; un toque lo cambia, sin guardar nada, y el entrenador se entera",async app=>{
+      const f=await listo(app,base),antes=rp(),cuatro=conSer(app,T,0,4);
+      await di(app,"hoy hice una parte de tirón: 3 de 10 con 20",propon([reg(T,cuatro,{completa:false})]));
+      expect(chips(app)).toEqual([[LA,"false"],[UNA,"true"]]);expect(tarjeta(app)).toContain("Tirón, a medias: no suma en la semana.");expect(tarjeta(app)).toContain("Tu semana sigue en 0 de 3.");
+      const g=card(app).querySelector(".mchips");expect([g.getAttribute("role"),g.getAttribute("aria-label")]).toEqual(["group","Cuánto hiciste de Tirón"]);
+      toca(app,LA);expect(chips(app)).toEqual([[LA,"true"],[UNA,"false"]]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");expect(tarjeta(app)).not.toContain("a medias");
+      toca(app,UNA);expect(tarjeta(app)).toContain("Tu semana sigue en 0 de 3.");expect(cambio(antes)).toEqual([]);
+      await aplica(app);expect([hechas(app),app.w.histRows()[0].media]).toEqual([0,true]);expect(tarjeta(app)).toContain("Tirón, a medias: no suma en la semana.");
+      const c=inicio(app);expect(c).toContain("Hiciste 4 de ");expect(c).toContain("no suma en la semana");expect(c).not.toContain("Completaste");
+      await di(app,"¿y ahora?",dice("Sigue."));expect(res(f,1)).toContain("Tirón, a medias: no suma en la semana. Tu semana quedó en 0 de 3.");});
+
+    test("sin el dato, o con uno que no vale, se mide con el 60 % como hasta ahora: y también se puede cambiar",async app=>{
+      for(const mal of [undefined,null,"sí",1]){await listo(app,base);const c=reg(T,conSer(app,T,0,5));if(mal===undefined)delete c.completa;else c.completa=mal;
+        await di(app,"tirón: 3 de 10 con 20",propon([c]));expect([mal,chips(app)]).toEqual([mal,[[LA,"false"],[UNA,"true"]]]);await aplica(app);expect([mal,hechas(app),"completa" in app.leer("rp_history")[0]]).toEqual([mal,0,false]);}
+      /* y si llega al 60 % pero dijo que fue una parte, manda lo que dijo; seguirla el mismo dia la completa */
+      for(const [v,n] of [[null,1],[true,1],[false,0]]){await listo(app,base);await di(app,"tirón: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,7),{completa:v})]));
+        expect([v,chips(app)]).toEqual([v,[[LA,String(!!n)],[UNA,String(!n)]]]);expect(tarjeta(app)).toContain("Tu semana "+(n?"quedará en 1":"sigue en 0")+" de 3.");await aplica(app);expect([v,hechas(app)]).toEqual([v,n]);}
+      expect(inicio(app)).toContain("Para que cuente, registra al menos 1 más.");app.w.openRoutine(T);app.w.markCheck(T,prin(app,T)[8],true);app.w.finishSession(T,"manual");expect(hechas(app)).toBe(1);});
+
+    test("solo el nombre de la rutina suma, como siempre; si dijo que hizo una parte, no",async app=>{
+      await listo(app,base);await di(app,"hoy hice tirón",propon([reg(T,[])]));expect(chips(app)).toEqual([[LA,"true"],[UNA,"false"]]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");await aplica(app);expect(hechas(app)).toBe(1);
+      expect("completa" in app.leer("rp_history")[0]).toBe(false);
+      await listo(app,base);await di(app,"hoy hice algo de tirón, no me acuerdo de qué",propon([reg(T,[],{completa:false})]));expect(tarjeta(app)).toContain("Tirón, a medias: no suma en la semana.");await aplica(app);
+      expect([hechas(app),app.w.histRows()[0].media]).toEqual([0,true]);expect(inicio(app)).toContain("Hiciste una parte: no suma en la semana.");
+      /* y contarle despues las series no quita lo que ya habia marcado a mano */
+      await listo(app,base);const [y,m,d]=F.fecha(0).split("-");app.w.jset("rp_history",[{key:T,name:"Tirón",iso:new Date().toISOString(),date:d+"/"+m+"/"+y,time:"",manual:true,mid:1}]);
+      await di(app,"registra las series de tirón de hoy: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,3))]));expect(tarjeta(app)).toContain("Sustituye a la que marcaste a mano");expect(chips(app)[0]).toEqual([LA,"true"]);expect(tarjeta(app)).toContain("Tu semana sigue en 1 de 3.");
+      await aplica(app);expect([hechas(app),app.leer("rp_history").length]).toEqual([1,1]);});
+
+    test("con la de hoy abierta: mirar cuánto queda no toca la sesión ni lo que está en pantalla, y al terminarla cuenta lo que dijo",async app=>{
+      await listo(app,()=>Object.assign(base(),{rp_session:{v:1,key:T,date:F.fecha(0),startedAt:F.inicio(20),lastAt:Date.now(),stepi:2,src:"guided",log:{jalon_pecho:[{w:50,reps:10,t:F.inicio(15)}]}}}));
+      app.ev("curRoutine='"+T+"'");app.w.joinSessionLog(T,app.w.loadSess());const antes=rp(),m0=mem(app),otros=prin(app,T).filter(x=>x!=="jalon_pecho").slice(0,2),
+        ej=conSer(app,T,0,13).filter(x=>otros.indexOf(x.ejercicio_id)>=0);
+      /* a mitad del entreno no se da nada por acabado: ni cifra ni pregunta */
+      await di(app,"3 de 10 con 20",propon([hoy(T,ej,{terminar:false})]));expect(chips(app)).toEqual([]);expect(tarjeta(app)).not.toContain("semana");
+      await di(app,"y ya terminé tirón: 3 de 10 con 20",propon([hoy(T,ej,{completa:true})]));expect(chips(app)[0]).toEqual([LA,"true"]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");
+      toca(app,UNA);expect(tarjeta(app)).toContain("Tirón, a medias: no suma en la semana.");toca(app,LA);expect([cambio(antes),mem(app)]).toEqual([[],m0]);
+      await aplica(app);expect([hechas(app),app.leer("rp_session"),app.leer("rp_history")[0].exDone,app.leer("rp_history")[0].completa]).toEqual([1,null,3,true]);
+      toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);
+      /* y otra rutina, que no tocaba, con esta abierta: cuenta igual y la abierta sigue */
+      await di(app,"ayer hice empuje: 3 de 10 con 20",propon([reg(E,conSer(app,E,0,3),{dia:F.fecha(1),completa:true})]));expect(tarjeta(app)).toMatch(/quedará en 1 de 3\./);expect(cambio(antes)).toEqual([]);await aplica(app);
+      expect([app.leer("rp_session").key,app.w.histRows()[0].cuenta]).toEqual([T,1]);});
+
+    test("con la versión corta de hoy o uno de fuera de la rutina, la cifra de antes es la que queda después",async app=>{
+      const abierta=o=>()=>Object.assign(base(),{rp_session:Object.assign({v:1,key:T,date:F.fecha(0),startedAt:F.inicio(20),lastAt:Date.now(),stepi:0,src:"guided",log:{jalon_pecho:[{w:50,reps:10,t:F.inicio(15)}]}},o)});
+      for(const [q,o,n] of [["entera",{},5],["entera",{},6],["corta",{recorte:{min:30}},4],["corta",{recorte:{min:30}},2]]){await listo(app,abierta(o));const ej=conSer(app,T,0,n).filter(x=>x.ejercicio_id!=="jalon_pecho").concat({ejercicio_id:"hack_squat",series:veces(3,s(80,10))});
+        await di(app,"terminé: 3 de 10 con 20 y con 80",propon([hoy(T,ej)]));const v=+/semana (?:quedará|sigue) en (\d) de 3/.exec(tarjeta(app))[1];await aplica(app);expect([q,n,v]).toEqual([q,n,hechas(app)]);expect(tarjeta(app)).toContain("Tu semana quedó en "+v+" de 3.");}});
+
+    test("con la de ayer sin cerrar, la cifra cuenta también esa, en la semana que le toca",async app=>{
+      const ayer=(app,n)=>{const log={};prin(app,E).slice(0,n).forEach(id=>{log[id]=[{w:20,reps:10,t:F.momento(1,12,5).getTime()}];});app.w.jset("rp_session",{v:1,key:E,date:F.fecha(1),startedAt:F.momento(1,12,0).getTime(),lastAt:F.momento(1,12,30).getTime(),stepi:0,src:"guided",log:log});};
+      for(const n of [9,2]){await listo(app,base);ayer(app,n);const antes=rp();await di(app,"hoy hice tirón: 3 de 10 con 20",propon([hoy(T,conSer(app,T,0,3),{completa:true})]));
+        expect(tarjeta(app)).toContain("quedó abierta ayer");expect(cambio(antes)).toEqual([]);const w=ultima(app).sem.w.map(x=>[x[0],x[2]]);await aplica(app);
+        const g=app.w.gymSessionsByWeek();expect([n,Object.values(g).reduce((a,b)=>a+b,0)]).toEqual([n,n===9?2:1]);expect(w.map(x=>[x[0],g[x[0]]||0])).toEqual(w);}});
+
+    test("dos mitades el mismo día suman una; la postura y la actividad dicen que van aparte",async app=>{
+      await listo(app,base);app.w.openRoutine(T);prin(app,T).slice(0,3).forEach(id=>app.w.markCheck(T,id,true));app.w.finishSession(T,"manual");expect(hechas(app)).toBe(0);
+      await di(app,"por la tarde hice el resto de tirón: 3 de 10 con 20",propon([reg(T,conSer(app,T,3,6),{otra_vez:true,completa:false})]));expect(chips(app)).toEqual([]);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");await aplica(app);expect(hechas(app)).toBe(1);
+      await di(app,"y movilidad, y 30 min de bici",propon([reg(M,[]),{tipo:"actividad",dia:F.fecha(0),actividad:"bici",minutos:30,intensa:false}]));
+      expect(tarjeta(app)).toContain("Postura — Movilidad va aparte: en la semana suman los entrenos de fuerza.");expect(tarjeta(app)).toContain("Una actividad suma minutos, no entrenos.");expect(tarjeta(app)).toContain("Tu semana sigue en 1 de 3.");expect(chips(app)).toEqual([]);
+      await aplica(app);expect(hechas(app)).toBe(1);});
+
+    test("lo de ayer cuenta en la semana de ayer; quitar uno de la lista, corregir y borrar también dicen en cuánto queda",async app=>{
+      await listo(app,base);await app.enZona("UTC",async()=>{
+        await di(app,"ayer hice tirón y hoy empuje: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,4),{dia:"2026-10-04",completa:true}),reg(E,conSer(app,E,0,2),{dia:"2026-10-05",completa:true})]));
+        expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");expect(tarjeta(app)).toContain("La semana pasada quedará en 1 de 3.");
+        suelta(app);[...card(app).querySelectorAll(".entcab .del")].pop().click();expect(tarjeta(app)).not.toContain("Tu semana");expect(tarjeta(app)).toContain("La semana pasada quedará en 1 de 3.");await aplica(app);
+        /* la tarjeta cerrada sigue siendo verdad cuando pasa la semana */
+        expect(tarjeta(app)).toContain("La semana pasada quedó en 1 de 3.");},"2026-10-05T12:00:00Z");
+      await listo(app,base);await di(app,"tirón, una parte: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,5),{completa:false})]));await aplica(app);expect(hechas(app)).toBe(0);
+      const otro=conSer(app,T,5,6)[0];await di(app,"también hice otro, 3 de 10 con 20",propon([{tipo:"corregir_series",dia:F.fecha(0),rutina:T,ejercicio_id:otro.ejercicio_id,series:otro.series.length?otro.series:veces(1,s(null,10)),hora:null}]));
+      expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");await aplica(app);expect(hechas(app)).toBe(1);
+      await di(app,"bórralo",propon([{tipo:"borrar_sesion",dia:F.fecha(0),rutina:T,hora:null}]));expect(tarjeta(app)).toContain("Tu semana quedará en 0 de 3.");await aplica(app);expect(hechas(app)).toBe(0);});
+
+    test("una conversación guardada de antes se abre igual: la tarjeta pendiente dice su cifra y la cerrada no inventa ninguna",async app=>{
+      await app.arrancar(conIA(base));const viejo=reg(T,[{ejercicio_id:"jalon_pecho",series:veces(3,s(50,10))}]);delete viejo.completa;
+      const v={t:"Registrar Tirón, hoy",l:[["Jalón al pecho",null,"3 series de 50 kg × 10"]],n:[]},t=(id,e)=>({q:"prop",id:id,dia:F.fecha(0),m:"Te propongo.",c:[viejo],v:[v],cu:[],e:e});
+      app.w.jset("ia_charla",{v:1,vista:[{q:"yo",t:"hoy hice tirón"},t("p1","hecho"),t("p2","pend")],msgs:[],pend:[],dia:F.fecha(0),t:Date.now()});falsa(app);await abre(app);
+      const [a,b]=app.$$("#entLog .entcard").map(x=>x.textContent.replace(/\s+/g," "));expect(a).toContain("Hecho");expect(a).not.toMatch(/semana|undefined/);
+      expect(b).toContain("Tu semana sigue en 0 de 3.");toca(app,LA);expect(tarjeta(app)).toContain("Tu semana quedará en 1 de 3.");await aplica(app);expect(hechas(app)).toBe(1);});
+
+    test("los dos botones se dejan tocar y la tarjeta cabe en 320 px con la letra al doble; el foco se queda donde estaba",async app=>{
+      const f=app.frame;await listo(app,base);await di(app,"tirón, una parte: 3 de 10 con 20",propon([reg(T,conSer(app,T,0,3),{completa:false})]));
+      try{for(const [w,pct] of [[320,100],[320,200],[360,130]]){f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");const c=card(app).getBoundingClientRect();
+        [...card(app).querySelectorAll(".mchip,.entcu .fh")].forEach(x=>{const r=x.getBoundingClientRect();expect([w,pct,x.textContent,r.left>=c.left&&r.right<=c.right+.5]).toEqual([w,pct,x.textContent,true]);});
+        /* offsetHeight: la hoja aun esta subiendo y su caja en pantalla puede dar 43,99999 */
+        [...card(app).querySelectorAll(".mchip")].forEach(x=>expect(x.offsetHeight).toBeGreaterThan(43));}}
+      finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");}
+      suelta(app);const b=card(app).querySelector(".mchip");b.focus();b.click();await app.espera(30);expect((app.doc.activeElement||{}).textContent).toBe(LA);});
+  });
+
   escenario("Entrenador · con el SDK de verdad (HU-89)",F.dueno,()=>{
     test("la respuesta por partes se junta, las herramientas llegan enteras y el gasto se cuenta",async app=>{
       await app.arrancar(conIA(F.dueno));const Anthropic=(await import("../vendor/anthropic-sdk-1.24.0.js")).default,vistas=[];

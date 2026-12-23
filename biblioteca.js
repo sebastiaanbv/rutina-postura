@@ -753,7 +753,7 @@ function figuraPara(d){d=d||{};
 const BIB_DICE=[
   [/\bbanda (caminadora|sin fin|trotadora)\b/,":cardio"],[/\brodillas? al pecho\b.*\b(acostad|boca arriba|tumbad)/,"lumbar:estiramiento"],
   [/\bestira/,":estiramiento"],[/\bmovilidad|\bcirculos?\b|\brespira|^mover\b|^movimiento/,":movilidad"],[/\bequilibrio\b/,":equilibrio"],
-  [/\b(spinning|elipticas?|bici|bicis|bicicletas?|trote|trotar|correr|caminar|caminata|caminadora|escaladora|nadar|natacion|baile|bailar|bailoterapia|zumba|rumba|aerobicos?|cardio|maquina de remo|remoergometro|saltar (la |el )?(cuerda|lazo|soga))\b/,":cardio",/punt(as|illas)\b|abdom|granjer|zancad|desplant|estocad|banda|press|curl|\boso\b|cangrej|monstruo|lateral|\blado\b|pared|peso|mancuern|pantorr/],
+  [/\b(spinning|elipticas?|bici|bicis|bicicletas?|trote|trotar|correr|caminar|caminata|caminadora|escaladora|nadar|natacion|baile|bailar|bailoterapia|zumba|rumba|aerobicos?|cardio|maquina de remo|remoergometro|saltar (la |el )?(cuerda|lazo|soga))\b/,":cardio",/\bpuntas\b|\bpuntillas\b|abdom|granjer|zancad|desplant|estocad|banda|press|curl|\boso\b|cangrej|monstruo|lateral|\blado\b|pared|peso|mancuern|pantorr/],
   /* dos gestos en uno: cual cuenta lo dice quien lo hace */
   [/(sentadill|zancad|estocad|desplant|peso muerto).*\b(press|curl|remo|elevacion|flexion|lagartija)|\bplancha.*\b(remo|press|curl)|\b(press|curl|remo)\b.*\b(plancha|sentadill|zancad)/,"?"],
   [/pantorrill|gemelo|soleo|\b(eleva|sub|levanta|alza).*\btalon|\b(par|pon|camin|march).*\bpunt(as|illas)\b/,"gemelo:gemelo",/tibial/],

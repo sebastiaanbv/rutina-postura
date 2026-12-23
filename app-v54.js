@@ -1367,14 +1367,23 @@ function mediasHoy(k,t){const s={};(histIndex()[t||today()]||[]).filter(x=>x.key
    ejercicio tambien da por hecho el original */
 function idsConOriginal(x){const h=campoSess(x,"swapHoy"),ids=x.ids||[];
   return ids.concat(Object.keys(h).filter(o=>ids.indexOf(h[o])>=0&&ids.indexOf(o)<0));}
+/* cuantos principales faltan para el 60 %, con ids y lo ya guardado a medias ese dia. 0 o menos: llega */
+function faltaSemana(k,ids,t){const b=cuentaBase(k,ids.concat(mediasHoy(k,t)),t);
+  b.exBase=Math.min(b.exBase,...(histIndex()[t||today()]||[]).filter(x=>x.key===k).map(baseCorta));return b.exBase?minimoSemana(b.exBase)-b.exBaseDone:0;}
+/* HU-106: lo guardado de k ese dia quedo a medias. En fuerza, lo que dice la semana (histRows); la
+   postura no es suya, y ahi basta con que lo de los dos ratos junto no llegue */
+function quedoAMedias(k,t){const l=histRows().filter(r=>r.date===(t||today())&&r.key===k);
+  return l.length>0&&l.every(r=>r.media)&&(l.length===1||GYMKEYS.indexOf(k)>=0||faltaSemana(k,[],t)>0);}
 /* HU-103: el de otro dia (rescate) solo se puede guardar o descartar: no se le pide hacer mas, se dice que pasa */
-function avisoSemana(k,ids,t,rescate){if(GYMKEYS.indexOf(k)<0)return "";const b=cuentaBase(k,ids.concat(mediasHoy(k,t)),t);
-  b.exBase=Math.min(b.exBase,...(histIndex()[t||today()]||[]).filter(x=>x.key===k).map(baseCorta));const falta=minimoSemana(b.exBase)-b.exBaseDone;
-  return (b.exBase&&falta>0)?`<div class="last semaviso">${ic("bulb","xs")} ${rescate?"Se guarda como un entreno a medias: lo hecho queda en tu historial y en tu progreso, aunque no suma en la semana.":`Para que cuente en tu semana, registra al menos ${falta} ${plural(falta,"ejercicio","ejercicios")} más`}</div>`:"";}
+function avisoSemana(k,ids,t,rescate){const falta=GYMKEYS.indexOf(k)<0?0:faltaSemana(k,ids,t);
+  return falta>0?`<div class="last semaviso">${ic("bulb","xs")} ${rescate?"Se guarda como un entreno a medias: lo hecho queda en tu historial y en tu progreso, aunque "+NO_SUMA+".":`Para que cuente en tu semana, registra al menos ${falta} ${plural(falta,"ejercicio","ejercicios")} más`}</div>`:"";}
 /* cuenta como sesion si se registro la mayoria del trabajo, no por abrirla.
    HU-65: de los ejercicios principales (exBase), sin calentamientos; las
    sesiones de antes de v38 no lo traen y siguen con el total */
-function aMedias(r){const tot=r.exBase||r.exTotal,hecho=r.exBase?r.exBaseDone:r.exDone;
+/* HU-106: lo contado al entrenador puede traer completa, lo que dijo la persona, y manda en los dos
+   sentidos: detallar solo una parte no lo deja a medias. Lo guardado sin ese dato no cambia */
+function aMedias(r){if(typeof r.completa==="boolean")return !r.completa;
+  const tot=r.exBase||r.exTotal,hecho=r.exBase?r.exBaseDone:r.exDone;
   return !!(tot&&hecho<minimoSemana(tot));}
 /* HU-47: si una de ese dia era la version corta, o la adaptada (HU-06e), la medida
    es la suya: terminarla en dos ratos cuenta igual que de una vez */
@@ -1384,8 +1393,9 @@ function baseCorta(r){return (r.recorte||r.adaptada)&&r.exBase||Infinity;}
 function mediasJuntas(){const medias={},ok={};
   loadHist().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0||!r.exBase||!r.ids||!aMedias(r))return;
     const g=r.key+"|"+r.date,x=medias[g]=medias[g]||{k:wkKey(new Date(r.iso)),key:r.key,t:ds(new Date(r.iso)),ids:{},n:Infinity,base:0,ratos:0,juntas:0};x.n=Math.min(x.n,baseCorta(r));x.base=Math.max(x.base,r.exBase);idsConOriginal(r).forEach(id=>x.ids[id]=1);
-    x.ratos++;x.juntas=r.juntas||x.juntas;});
-  Object.keys(medias).forEach(g=>{const x=medias[g],b=cuentaBase(x.key,Object.keys(x.ids),x.t);
+    x.ratos++;x.juntas=r.juntas||x.juntas;x.parte=r.completa===false;});
+  Object.keys(medias).forEach(g=>{const x=medias[g];if(x.ratos===1&&x.parte)return;   /* dijo que fue solo una parte: hace falta la otra */
+    const b=cuentaBase(x.key,Object.keys(x.ids),x.t);
     /* HU-86: acortar hoy la rutina no completa una sesion de antes */
     if((ROUTINES[x.key]||{}).hecha)b.exBase=Math.max(b.exBase,x.base);
     if(b.exBase&&b.exBaseDone>=minimoSemana(Math.min(b.exBase,x.n))||x.juntas&&x.ratos>=x.juntas)ok[g]=x.k;});
@@ -4157,7 +4167,7 @@ function finishSession(k,from){
   if(mine)clearSess();
   scheduleRem(!dOver);   /* HU-28: el de hoy ya no toca */
   /* HU-41: los sostenes van aparte, no son series */
-  return {streak:streak,summary:sum,rescued:!!dOver,tiempos:mine?subeTiempos(k,mine):[],
+  return {streak:streak,summary:sum,rescued:!!dOver,dia:dOver||today(),tiempos:mine?subeTiempos(k,mine):[],
     holds:[].concat(...Object.keys(campoSess(mine,"holds")).map(id=>holdsSesion(mine,id)))};}
 /* ==== fin [S1] ============================================================ */
 const DOW=["L","M","X","J","V","S","D"], DOWLONG=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
@@ -5867,6 +5877,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
       <div class="finin" style="--i:2">${terceraCifra(k,sum.vol,sum.dur)}</div></div>`:""}
     ${hoHTML}${prHTML}
     <div class="finin" style="--i:${prs.length||hoHTML?4:3}"><div class="donest"><span class="wkring" aria-hidden="true">${ringSVG(w.goal?w.hechas/w.goal:0,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span></div>
+    ${GYMKEYS.indexOf(k)>=0&&quedoAMedias(k,res.dia)?`<p class="donemed">A medias: ${NO_SUMA}.</p>`:""}
     ${w.semanaOK&&!ya?`<div class="doneok">${ic("flame","xs")} Semana cumplida · ${w.racha} ${plural(w.racha,"seguida","seguidas")}</div>`:""}
     <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"entreno","entrenos")} en total</p>
     <div id="iaFinBox" aria-live="polite">${iaFinHTML()}</div></div>
@@ -5955,16 +5966,26 @@ function renderTodayCard(w){tarjetaDia=today();tarjetaDesde=sinCerrarDesde();esp
   /* hecha la de hoy, salvo que haya otra elegida y sin hacer. La postura de la mañana no es
      haber hecho la de fuerza que toca */
   else if(done.length&&(hoy?done.some(x=>x.key===hoy):hoyHecho())){w=w||weekStats();
-    /* "mejor 0" al lado de "0 semanas" no dice nada: sale cuando hay alguna.
-       Con dos rutinas hoy, la ultima (el historial va de nuevo a viejo) */
-    tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} Listo por hoy</div>
-    <div class="mt">Completaste ${esc(done[0].name)} · ${ic("flame","xs")} ${w.racha} ${plural(w.racha,"semana cumplida","semanas cumplidas")}${w.mejor?" · mejor "+w.mejor:""}</div>
+    /* con dos rutinas hoy, la ultima (el historial va de nuevo a viejo); pero la postura de despues
+       no tapa que la de fuerza no sumo (HU-106) */
+    const fz=done.filter(x=>GYMKEYS.indexOf(x.key)>=0),x=fz.length&&fz.every(y=>quedoAMedias(y.key))?fz[0]:done[0];
+    /* con cero semanas cumplidas no se dice: el primer dia, debajo de «Listo por hoy», desanima */
+    tc=quedoAMedias(x.key)?tarjetaAMedias(x,enlaces):`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} Listo por hoy</div>
+    <div class="mt">Completaste ${esc(x.name)}${w.racha?` · ${ic("flame","xs")} ${w.racha} ${plural(w.racha,"semana cumplida","semanas cumplidas")} · mejor ${w.mejor}`:""}</div>
     <button class="today-go sec" onclick="openHoy()">Hacer otra rutina</button></div>`;}
   else{tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${esc(ROUTINES[sk].name)}</div>
     <div class="mt">${esc(ROUTINES[sk].desc)}</div>${descargaMt(sk)}
     <button class="today-go" onclick="goToday('${sk}')">${ic("play","sm solid")} Empezar</button>${enlaces(sk,true)}</div>`;}
   const el=$("todayCard");if(el){el.innerHTML=tc;const t=el.firstElementChild;
     (t.querySelector(".tlinks")||t).insertAdjacentHTML("beforeend",faltaHoy());}}
+/* HU-106: la de hoy se guardo a medias. Ni «Completaste» ni reproche: lo hecho, que no suma y cuanto
+   falta. Seguirla hoy mismo junta los dos ratos (mediasJuntas) */
+function tarjetaAMedias(x,enlaces){const k=x.key,hay=!!ROUTINES[k]&&!borrada(k),n=hay?hechosVista(k).length:0,tot=hay?effList(k).length:0,fz=GYMKEYS.indexOf(k)>=0,
+    /* si llega al 60 % y ella dijo «una parte», con otro rato basta */
+    falta=fz&&n<tot?Math.max(1,faltaSemana(k,[])):0;
+  return `<div class="today"><div class="kick">Guardado a medias</div><div class="tt">${esc(x.name)}</div>
+    <div class="mt">Hiciste ${n?`${n} de ${tot} ejercicios`:"una parte"}${fz?": "+NO_SUMA:""}.${falta>0?` Para que cuente, registra al menos ${falta} más.`:""}</div>
+    ${hay?`<button class="today-go sec" onclick="goToday('${k}')">Seguir entrenando</button>${enlaces(k,true)}`:`<button class="today-go sec" onclick="openHoy()">Hacer otra rutina</button>`}</div>`;}
 /* HU-69: lo que le falta a la tarjeta de hoy, un enlace mas entre los suyos. Sin
    dia puesto hoy ni otra elegida, lo que propone sale del material; sin ningun
    dia puesto, falta la semana */
@@ -8945,7 +8966,7 @@ function bajoObjetivoMes(logs){const h=today(),dia=+h.slice(8,10),G=muscGoal();i
    que: junto a cada cuenta van los que quedaron asi, y la regla, una vez, donde se abre el detalle */
 const mediasDe=rows=>rows.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0).length;
 const aMediasN=n=>n?n+"\u00a0a\u00a0medias":"";   /* no se parte entre dos lineas */
-const CUENTA_DESDE="cuenta un entreno desde el 60\u00a0% de sus ejercicios";
+const NO_SUMA="no suma en la semana",CUENTA_DESDE="cuenta un entreno desde el 60\u00a0% de sus ejercicios";
 function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
     cur=ds(t).slice(0,7),pd=new Date(t.getFullYear(),t.getMonth()-1,1),prev=ds(pd).slice(0,7),
     inM=(d,m)=>d&&d.slice(0,7)===m&&+d.slice(8,10)<=dia,feed=prReales(70,logs);

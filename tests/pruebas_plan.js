@@ -161,7 +161,8 @@
       app.w.openRoutine(GE);app.w.openFinish(GE);app.w.confirmFinish();
       expect(app.leer("rp_history")[0].key).toBe(GE);expect(app.w.aMedias(app.leer("rp_history")[0])).toBe(true);
       app.w.show("home");app.w.renderHome();
-      expect(titulo(app)).toBe("Listo por hoy");expect(par(app)).toEqual([GE,GE]);
+      /* HU-106: y la tarjeta no la da por completa */
+      expect([app.texto("#todayCard .kick"),titulo(app)]).toEqual(["Guardado a medias","Empuje"]);expect(app.texto("#todayCard")).toContain("no suma en la semana");expect(par(app)).toEqual([GE,GE]);
       await app.recargar();expect(par(app)).toEqual([GE,GE]);});
     test("terminada entera, hoy sigue siendo Empuje y mañana Tirón, también al recargar; borrarla lo devuelve",async app=>{
       pon(app,enMarcha());
