@@ -727,7 +727,7 @@ const ENT_TIPOS={
       if(s>d.sets&&entVeto(id,k))return entE(entVeto(id,k));
       if(s>d.sets&&!sinDolor(id))return entE("hay una molestia anotada en lo que trabaja "+entNom(id)+": no se le suma hasta que mejore. Si ya pasó, lo sube a mano en la rutina");
       if(r!=null&&r<d.rest&&entCarga(id))return entE("descansar menos carga más, y "+entNom(id)+" carga la zona de la que se queja");
-      if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(r!=null&&r!==d.rest)l.push(["Descanso",d.rest+" s",r+" s"]);
+      if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(r!=null&&r!==d.rest)l.push(["Descanso",crSeg(d.rest),crSeg(r)]);
       return l.length?{t:entNom(id)+", en "+entRut(k),l:l,n:["Para siempre."]}:entE("ya está así");},
     h(c){const p={};if(c.series!=null)p.sets=c.series;if(c.descanso_s!=null)p.rest=c.descanso_s;return setDose(c.rutina,c.ejercicio_id,p);}},
   plan_semana:{d:"Lo que toca cada día de todas las semanas. Solo los días que cambian. La meta de la semana sale de aquí.",
@@ -1518,9 +1518,9 @@ const crNo=(c,l)=>[l.some(r=>r.minutos!=null&&!crBien(r.minutos))?"la app arma s
   Array.isArray(c.aparatos)&&c.aparatos.some(q=>!EQ[q])?"aparatos: "+Object.keys(EQ).join(", "):"",crMalTexto(l.map(r=>String(r.nombre||"")))].filter(Boolean);
 
 /* ---- enseñar ---- */
-const crSeg=s=>s>=60&&s%30===0?fmtC(s/60)+" min":s+" s",crDesc=s=>s?crSeg(s):"sin descanso",crLista=l=>l.length>1?l.slice(0,-1).join(", ")+" y "+l[l.length-1]:l.join("");
+const crSeg=s=>enMin(s)||(s===60?"1 min":s+" s"),crDesc=s=>s?crSeg(s):"sin descanso",crLista=l=>l.length>1?l.slice(0,-1).join(", ")+" y "+l[l.length-1]:l.join("");
 function crCuanto(id,d){const e=EX[id],s=d.sets||1,l=/side$/.test(e.type)?" por lado":"";
-  return crPorTiempo(id)?(s>1?s+" × ":"")+crSeg(d.holdSec)+l:s+" × "+d.reps+l;}
+  return crPorTiempo(id)?(s>1?s+" × ":"")+crSeg(+d.holdSec)+l:s+" × "+d.reps+l;}
 /* los ejercicios de k, con el calentamiento en una linea */
 function crFilas(k){const l=puestosFijos(k),w=l.filter(x=>x.w);return (w.length?[["Calentar: "+crLista(w.map(x=>sinParentesis(x.id)+" ("+crCuanto(x.id,dose(k,x.id,true))+")")),"",""]]:[]).concat(l.filter(x=>!x.w).map(x=>[sinParentesis(x.id),"",crCuanto(x.id,dose(k,x.id,true))]));}
 /* lo que no cabe a la vista: cuanto se descansa y con que se cambia si esta ocupado */

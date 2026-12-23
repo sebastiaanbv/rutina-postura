@@ -623,7 +623,6 @@ const SECDOSE={
 "salud_fuerza_b": {"gato_camello": {"reps": 8}, "extension_toracica": {"sets": 1}, "peso_muerto_rumano_db": {"sets": 2, "rest": 45, "startKg": 3}, "remo_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "remo_inclinado": {"startKg": 2}, "elevaciones_laterales": {"sets": 2, "rest": 40, "startKg": 1}, "trapecio_superior": {"sets": 1}, "extension_triceps_db": {"sets": 2, "rest": 40, "startKg": 1}},
 "salud_equilibrio": {"wall_angels": {"sets": 1}, "dead_bug": {"sets": 2, "rest": 25}}
 };
-const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
 const VERSION="v54 · con criterio";
@@ -1686,9 +1685,12 @@ function backupNag(){if(loadHist().length+loadAct().length<5)return "";const d=d
 /* ---------- ROUTINE DETAIL ---------- */
 /* d es la dosificacion efectiva; si no se pasa, se cae a la del programa para
    que los sitios que aun no tienen la clave de rutina sigan funcionando. */
-function metaOf(e,d){d=d||e;return e.type==="cardio"?`${Math.round(d.holdSec/60)} min`:
-  e.type==="hold"?`${d.sets} × ${d.holdSec}s`:e.type==="hold_side"?`${d.sets} × ${d.holdSec}s / lado`+conNivel(e,d.nivel):
+function metaOf(e,d){d=d||e;const m=enMin(d.holdSec),t=(m&&+d.sets===1?"":d.sets+" × ")+(m||d.holdSec+"s");
+  return e.type==="cardio"?m||Math.round(d.holdSec/60)+" min":e.type==="hold"?t:e.type==="hold_side"?t+" / lado"+conNivel(e,d.nivel):
   e.type==="reps_side"?`${d.sets} × ${d.reps} / lado`:`${d.sets} × ${d.reps}`;}
+/* HU-108: una duracion que se lee. Desde 90 s, en minutos («1:30 min», «10 min»); por debajo, "", y quien
+   la escribe pone los segundos como siempre. Lo guardado y lo que se edita siguen en segundos */
+function enMin(s){s=Math.round(s);return s>=90?Math.floor(s/60)+(s%60?":"+String(s%60).padStart(2,"0"):"")+" min":"";}
 /* HU-41: el escalon de un sosten que se alarga (EX.progTime), « · ojos cerrados» */
 function conNivel(e,n){const t=e&&e.progTime&&e.progTime.niveles[n];return t?" · "+t:"";}
 /* ---- opcionales: sustitutos (swap) y extras ---- */
@@ -2147,7 +2149,7 @@ function cxSabe(ya){const el=$("cx_pide"),n=$("cx_name").value.trim();if(!el||!c
 function cxLinea(){const el=$("cx_lin");if(!el||!cx)return;
   const v=f=>$(f).value,z=v("cx_zona"),q=EQ[v("cx_eq")],s=+v("cx_rest"),t=v("cx_type"),n=v("cx_amt"),on=Array.from(document.querySelectorAll('#swapBody .cxz .mchip[aria-pressed="true"]')).map(b=>zonaLabel(b.dataset.z).toLowerCase());
   el.textContent=cx.nuevo&&!v("cx_name").trim()?"Más detalles":[z?zonaLabel(z):cx.nose?"Sin músculo: no suma a tu semana":"",on.length?"también "+on.slice(0,-1).join(", ")+(on.length>1?" y ":"")+on[on.length-1]:"",q?q[1]:"",
-    metaOf({type:t},{sets:v("cx_sets"),reps:n,holdSec:n}),s>0?"descanso "+(s<60?s+" s":Math.floor(s/60)+(s%60?":"+String(s%60).padStart(2,"0"):"")+" min"):""].filter(Boolean).join(" · ");
+    metaOf({type:t},{sets:v("cx_sets"),reps:n,holdSec:n}),s>0?"descanso "+(enMin(s)||(s===60?"1 min":s+" s")):""].filter(Boolean).join(" · ");
   const m=[z,on,v("cx_eq")].join();if(m!==cx.mapa){cx.mapa=m;cxPintaFig();}}
 /* lo unico que se pregunta: el musculo, si el nombre no lo dice. Sin el no suma a la semana
    ni tiene relevos. Lo que se estira o es cardio no lo necesita */
@@ -3321,9 +3323,9 @@ function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,fin=
   ctx.next=siguienteEj(k);
   /* HU-62: la etiqueta de familia sale una vez, en la cabecera del bloque.
      El bloque de calentamiento y el de opcionales ya lo dicen en el titulo
-     (antes cada fila del calentamiento decia "Calentamiento") */
-  const familias=arr=>arr.map(x=>(EX[x.id]||{}).tag).filter((t,i,a)=>t&&TAG[t]&&a.indexOf(t)===i&&["calent","opcional","propio"].indexOf(t)<0)
-    .map(t=>`<span class="badge ${TAG[t][1]}">${TAG[t][0]}</span>`).join("");
+     (antes cada fila del calentamiento decia "Calentamiento"). HU-108: solo si todo el bloque es de diario.
+     Bastaba un estiramiento, y en una de fuerza se leia «haz fuerza todos los dias» */
+  const familias=arr=>GYMKEYS.indexOf(k)<0&&arr.every(x=>(EX[x.id]||{}).tag==="diario")?'<span class="badge b-diario">Se puede a diario</span>':"";
   const bloque=(titulo,icono,arr,isW,isExtra,nota)=>arr.length?
     `<div class="exgroup"><div class="blockt"><h2 class="btit">${ic(icono,"xs")} ${titulo}</h2>${(isW||isExtra)?"":familias(arr)}</div>`
     +(nota?`<div class="bnota">${nota}</div>`:"")
@@ -7178,7 +7180,7 @@ function iaUsarModelo(id){const d=iaD||iaF||iaR;if(!IA_MODELOS[id])return;iaGuar
 function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,quita=campoSess(adaptDe(iaD.k),"quitar")[id],fuera=!quita&&listaEntera(iaD.k).indexOf(id)<0&&!origenHoy(iaD.k,id),
     num=v=>v==null||(typeof v==="number"&&isNaN(v))?"":esc(String(v).replace(".",","));
   let c;
-  if(!iaRegistrable(id))c=`<span>${med==="tiempo"?(f.segundos!=null?num(f.segundos)+" s · ":""):(f.reps!=null?num(f.reps)+" "+plural(f.reps,"rep","reps")+" · ":"")}se marca como hecho</span>`;
+  if(!iaRegistrable(id))c=`<span>${med==="tiempo"?(f.segundos!=null?(enMin(f.segundos)||num(f.segundos)+" s")+" · ":""):(f.reps!=null?num(f.reps)+" "+plural(f.reps,"rep","reps")+" · ":"")}se marca como hecho</span>`;
   else c=(med==="peso"?`<input type="text" inputmode="decimal" value="${num(f.peso_kg)}" aria-label="Peso de la serie ${n} en kg" oninput="iaCampo(${i},'peso_kg',this.value)"><span>kg ×</span>`:"")
     +`<input type="text" inputmode="numeric" value="${num(f.reps)}" aria-label="Repeticiones de la serie ${n}" oninput="iaCampo(${i},'reps',this.value)"><span>reps</span>`;
   return `<div class="iafila" data-i="${i}" data-id="${id}"><div class="iafila1"><span class="n">${n}</span>
@@ -7196,7 +7198,7 @@ function iaEligeEj(id){const d=iaD;if(!d||d.elige==null)return;const f=d.filas[d
 function iaQuitaFila(i){if(!iaD)return;iaD.filas.splice(i,1);iaPinta();}
 function iaVolverTexto(){if(!iaD)return;iaD.fase="texto";iaD.error="";iaD.elige=null;iaPinta();}
 function iaDescribe(s){const id=s&&s.ejercicio_id,c=v=>String(v).slice(0,12),p=[];
-  if(s&&s.peso_kg!=null)p.push(c(s.peso_kg)+" kg");if(s&&s.reps!=null)p.push(c(s.reps)+" "+plural(s.reps,"rep","reps"));if(s&&s.segundos!=null)p.push(c(s.segundos)+" s");
+  if(s&&s.peso_kg!=null)p.push(c(s.peso_kg)+" kg");if(s&&s.reps!=null)p.push(c(s.reps)+" "+plural(s.reps,"rep","reps"));if(s&&s.segundos!=null)p.push(enMin(c(s.segundos))||c(s.segundos)+" s");
   return ((typeof id==="string"&&EX[id])?EX[id].name:"Un ejercicio que no está en tu lista")+(p.length?" ("+p.join(" × ")+")":"");}
 async function iaEnviar(){const d=iaD;if(!d||d.fase==="pensando")return;
   const t=$("iaTexto");if(t)d.texto=t.value;

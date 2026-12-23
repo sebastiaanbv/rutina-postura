@@ -1323,8 +1323,10 @@
             const etiquetas=[...tx.querySelectorAll(".badge,.chip:not([role=button])")];
             if(etiquetas.length>1)malos.push(k+" · "+id+": "+etiquetas.length+" etiquetas");
             [...tx.querySelectorAll(".badge")].forEach(b=>malos.push(k+" · "+id+": etiqueta de familia en la fila «"+b.textContent+"»"));
-            const t=(app.ev("EX")[id]||{}).tag,TAG=app.ev("TAG");
-            if(!/Calentamiento|Opcionales/.test(titulo)&&TAG[t]&&["calent","opcional","propio"].indexOf(t)<0&&fam.indexOf(TAG[t][0])<0)malos.push(k+" · "+id+": su familia no esta en la cabecera");
+            const t=(app.ev("EX")[id]||{}).tag;
+            /* HU-108: la etiqueta habla del bloque entero, y en una de fuerza se leia «haz fuerza todos los dias» */
+            if(fam.length&&(app.ev("GYMKEYS").indexOf(k)>=0||t!=="diario"))malos.push(k+" · "+titulo+" · "+id+": dice «"+fam+"» y no es de diario");
+            if(k==="postura_movilidad"&&!/Calentamiento|Opcionales/.test(titulo)&&fam.indexOf("Se puede a diario")<0)malos.push(k+" · "+id+": su familia no esta en la cabecera");
             const ch=[...tx.querySelectorAll(".chip")].find(c=>/swap/.test(c.getAttribute("onclick")||""));
             if(ch&&ch.textContent.trim()!=="Cambiar")malos.push(k+" · "+id+": el chip dice «"+ch.textContent.trim()+"»");
             const l=tx.querySelector(".exl");if(!l||!l.offsetHeight)return;
@@ -2415,4 +2417,41 @@
           try{expect(app.w.monthSummary(app.w.histRows(),app.w.loadLogs())).not.toContain("Bajo objetivo");}finally{app.w.muscGoal=G;}});});
     });
   })();
+
+  /* ---- HU-108: un cardio hecho a mano decia «1 × 600s» donde la biblioteca dice «10 min» ---- */
+  escenario("Duraciones y etiquetas que se entienden (HU-108)",F.vacio,()=>{
+    const texto=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+    const SEG=/(^|[^\d:.,])(9\d|\d{3,}) ?s(?![a-z])/;   /* 90 segundos o mas, escritos en segundos */
+    const mio={u_bici:{name:"Bici suave",type:"hold",sets:1,holdSec:600,rest:0,load:false,zona:"cuadriceps",pat:"cardio"},u_plancha:{name:"Plancha larga",type:"hold",sets:3,holdSec:90,rest:60,load:false,zona:"core"}};
+    test("desde 90 segundos, en minutos; por debajo, en segundos; con una sola serie larga, sin «1 ×»",app=>{
+      const m=(type,sets,holdSec)=>app.w.metaOf({type},{sets,holdSec});
+      expect([8,45,60,89].map(s=>m("hold",3,s))).toEqual(["3 × 8s","3 × 45s","3 × 60s","3 × 89s"]);expect(m("hold",1,45)).toBe("1 × 45s");
+      expect([90,95,120,150,600].map(s=>m("hold",3,s))).toEqual(["3 × 1:30 min","3 × 1:35 min","3 × 2 min","3 × 2:30 min","3 × 10 min"]);
+      expect([90,120,600].map(s=>m("hold",1,s))).toEqual(["1:30 min","2 min","10 min"]);
+      expect([m("hold_side",2,30),m("hold_side",2,90),m("hold_side",1,120)]).toEqual(["2 × 30s / lado","2 × 1:30 min / lado","2 min / lado"]);
+      expect([60,90,180,300,330].map(s=>m("cardio",1,s))).toEqual(["1 min","1:30 min","3 min","5 min","5:30 min"]);
+      /* lo que se escribe en el formulario llega como texto */
+      expect(app.w.metaOf({type:"hold"},{sets:"1",holdSec:"600"})).toBe("10 min");});
+    test("un cardio hecho a mano dice lo mismo que la biblioteca en la lista, al agregar, en el editor y en el formulario; lo guardado y el campo siguen en segundos",async app=>{
+      app.reiniciarMemoria();app.sembrar({rp_custom:mio,rp_extras:{gym_pierna:["u_bici","u_plancha"]}});app.w.mergeCustom();
+      app.w.openRoutine("gym_pierna");const fila=(caja,id)=>texto(app.$(caja+' .ex[data-ex="'+id+'"] .meta'));
+      expect([fila("#routine","u_bici"),fila("#routine","u_plancha")]).toEqual(["10 min","3 × 1:30 min"]);
+      app.w.openEditor("gym_pierna");expect(fila("#editor","u_bici")).toContain("10 min");
+      app.w.openRoutine("gym_empuje");app.w.openAddEx("gym_empuje");app.$("#addq").value="bici suave";app.$("#addq").dispatchEvent(new app.w.Event("input"));await app.espera(60);
+      expect(app.$$("#addList .planopt").map(texto).find(t=>/Bici suave/.test(t))).toMatch(/· 10 min$|10 min/);app.w.closeSwap();await app.espera(700);
+      app.w.openCustomForm("gym_pierna","u_bici");expect(app.$("#cx_amt").value).toBe("600");expect(texto(app.$("#cx_lin"))).toContain("10 min");app.w.closeSwap();await app.espera(700);
+      expect(app.leer("rp_custom").u_bici.holdSec).toBe(600);app.reiniciarMemoria();});
+    test("en ninguna rutina ni en lo que falta por hacer se lee una duración larga en segundos",app=>{
+      app.reiniciarMemoria();app.sembrar({});const mal=[],K=Object.keys(app.ev("ROUTINES"));
+      K.forEach(k=>{app.w.openRoutine(k);app.$$("#routine .meta").map(texto).filter(t=>SEG.test(t)).forEach(t=>mal.push(k+": "+t));if(app.ev("GYMKEYS").indexOf(k)<0)return;app.w.openEditor(k);app.$$("#editor .meta").map(texto).filter(t=>SEG.test(t)).forEach(t=>mal.push(k+" (editor): "+t));});
+      expect(mal).toEqual([]);app.w.openRoutine("salud_fuerza_a");expect(texto(app.$('#routine .ex[data-ex="respiracion_diafragmatica"] .meta'))).toBe("2 min");});
+    test("el entrenador y lo dictado, igual: «1:30 min», no «1,5 min» ni «90 s»",async app=>{
+      app.reiniciarMemoria();app.sembrar({rp_custom:mio});app.w.mergeCustom();await app.w.entCarga();
+      expect([45,60,89,90,120,150,600].map(s=>app.ev("crSeg("+s+")"))).toEqual(["45 s","1 min","89 s","1:30 min","2 min","2:30 min","10 min"]);
+      expect([["u_bici",600,1],["u_plancha",90,3]].map(([id,holdSec,sets])=>app.w.crCuanto(id,{sets,holdSec}))).toEqual(["10 min","3 × 1:30 min"]);
+      expect(app.w.iaDescribe({ejercicio_id:"u_bici",segundos:600})).toBe("Bici suave (10 min)");expect(app.w.iaDescribe({ejercicio_id:"u_plancha",segundos:45})).toBe("Plancha larga (45 s)");app.reiniciarMemoria();});
+    test("«Se puede a diario» sale solo donde todo el bloque es de diario: ni en las de fuerza, ni en las de postura y cuello que llevan peso",app=>{
+      app.reiniciarMemoria();app.sembrar({});const v={};Object.keys(app.ev("ROUTINES")).forEach(k=>{app.w.openRoutine(k);v[k]=app.$$("#routine .blockt .badge").map(texto);});
+      expect(v).toEqual({cuello_rostro:[],postura_completa:[],postura_movilidad:["Se puede a diario"],gym_empuje:[],gym_pierna:[],gym_tiron:[],salud_equilibrio:[],salud_fuerza_a:[],salud_fuerza_b:[]});});
+  });
 })();
