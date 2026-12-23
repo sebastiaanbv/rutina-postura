@@ -2285,7 +2285,7 @@ const arHuella=S=>S.map(s=>s.l.filter(x=>!x.w).map(x=>x.id).sort().join(" ")).so
 /* que le falta a un dia para ser lo que dice, o "": su gesto, o casi todo. Con algo que duele se pide mas: cuatro ejercicios y la
    mitad del rato. «corto», y ese vale si no hay otra: no llega al 60 % y a algo de ese dia le faltan series. Con 40 minutos ya vale */
 const arCon=(Q,m)=>Object.keys(Q.ej).some(p=>Q.ej[p].some(id=>(MUSC[id]||{})[m]>=1)),AR_GESTO={empuje:[/^empuje/,"sin empujes"],tiron:[/^traccion/,"sin remo ni jalón"],
-    pierna:[/^(rodilla|cadera|zancada|aisla_(cuadriceps|isquios|gluteo)|aductores)/,"sin nada de pierna"]},
+    pierna:[/^(rodilla|cadera|zancada|aisla_cuadriceps|aisla_isquios|aisla_gluteo|aductores)/,"sin nada de pierna"]},
   arCojo=(s,o,Q)=>{const F=s.l.filter(x=>!x.w&&MUSC[x.id]),g=AR_GESTO[s.t],corto=p=>s.M<Math.min(o.min*p,40);return s.t==="equilibrio"?"":g&&!F.some(x=>g[0].test(patronDe(x.id)))?g[1]:F.length<(o.min<=20?2:Q.D.length&&o.min>30?4:3)||Q.D.length&&corto(.5)?"casi vacío":Q.D.length&&corto(.6)&&s.falta.some(m=>arCon(Q,m))?"corto":"";},
   /* cuanto cubre de las metas de la semana. Las primeras series de un musculo rinden mas: uno a medias pesa mas que otro completo */
   arCubre=S=>{const G=muscGoal();return Object.keys(G).reduce((a,m)=>{const x=G[m]?Math.min(1,(S.va[m]||0)/G[m]):0;return a+(AR_PESO[m]||0)*x*(2-x);},0);},

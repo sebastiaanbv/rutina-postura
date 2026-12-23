@@ -174,7 +174,7 @@
       chip.click();
       expect(app.$("#incpick").hidden).toBe(false);
       expect(chip.getAttribute("aria-expanded")).toBe("true");
-      expect(opciones(app).map(b=>b.textContent)).toEqual(["1","2","2.5","4.5","5","7","10"]);
+      expect(opciones(app).map(b=>b.textContent)).toEqual(["1","2","2,5","4,5","5","7","10"]);
       expect(opciones(app).every(b=>b.getAttribute("aria-pressed")==="false")).toBe(true);
       opciones(app)[4].click();
       expect(app.leer("rp_inc")).toEqual({jalon_pecho:5});
