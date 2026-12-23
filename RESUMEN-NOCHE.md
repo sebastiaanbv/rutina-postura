@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v57 · Con cabeza | en revisión | Calendario → un día que viene → «Descansar toda la semana» · «¿Menos tiempo?» · la propuesta de peso · Progreso → «Estancado» |
 | v56 · A prueba de todo | en revisión | Calendario → un entreno a medias · Inicio → «Tu semana» · «Agregar ejercicio» con una molestia anotada |
 | v55 · Pulido | publicada | Inicio → «Poner tu semana» · «Dejar para después» en plena rutina · contarle al entrenador lo que hiciste |
 | v54 · Con criterio | publicada | «Cambiar ejercicio» con la prensa ocupada · «Crear uno propio» con solo el nombre · Inicio → «Tu semana» |
@@ -26,6 +27,22 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v57 en palabras simples
+
+**Qué cambia**
+
+- **Unas vacaciones ya no borran tu racha.** En el Calendario, toca un día que viene y «Descansar toda la semana», o díselo al entrenador. Esa semana ni suma ni corta. Las vacaciones que ya pasaron no se corrigen hacia atrás.
+- **Las repeticiones que pone la rutina son las que se piden.** Antes la lista decía 12 y la app pedía 10.
+- **Si el primer peso se queda corto, se corrige en días.** Si anotas que te sobraban 3 o más, la app te ofrece subir en la serie siguiente. No te obliga.
+- **«Estancado» se equivoca menos.** Subir de peso y volver a menos repeticiones ya no cuenta como ir a peor. Si se frenan cuatro ejercicios o más, sale una sola cosa que hacer en vez de una lista.
+- **Con 30 minutos queda un entreno de verdad.** Se acortan antes el calentamiento y las series; quitar un músculo es lo último, y si se quedan fuera dos o más, lo dice antes de que elijas.
+- **El entrenador te avisa de lo que pierdes.** Si un cambio deja algún músculo por debajo de su meta de la semana, sale antes de «Aplicar».
+- **Recargar con una hoja abierta** te deja donde estabas.
+
+**Tus datos** entran igual.
+
+**Sin comprobar:** un teléfono de verdad y el entrenador con una clave de verdad.
 
 ## v56 en palabras simples
 

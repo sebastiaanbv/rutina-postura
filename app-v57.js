@@ -627,7 +627,7 @@ const SECDOSE={
 };
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v56 · a prueba de todo";
+const VERSION="v57 · con cabeza";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -4806,14 +4806,21 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
   if(today() in d)localStorage.removeItem("rp_hoy");
   return true;}
 /* la semana de siempre. El dia que cambia (y dia, aunque se elija lo que ya tenia) suelta lo
-   que hubiera solo para esa fecha: si no, el riel seguiria enseñando lo otro */
-function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),n=Object.keys(s).length;
+   que hubiera solo para esa fecha: si no, el riel seguiria enseñando lo otro. HU-115: los descansos de
+   otra semana se quedan, que son unas vacaciones y no lo que se esta mirando; y la que era toda de
+   descanso lo sigue siendo con los dias nuevos. La de ahora, igual, y tambien con los que ya pasaron: el
+   martes que hoy, miercoles, pasa a ser de fuerza se deberia sin poder hacerlo. Solo despierta dia, si aun
+   esta por venir. Donde se paso un entreno de un dia a otro, no: sin su otra mitad se perderia */
+function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),crudo=JSON.stringify(s),n=today(),l0=lunDe(n),
+    sem=Object.keys(s).filter(f=>f>=n).map(lunDe).filter(sinRepetir).filter(l=>DIAS7.every(i=>(s[masDias(l,i)]||"rest")==="rest")),
+    libres=sem.filter(l=>metaViva(l)===0),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0;
   /* HU-110: el primero que se pone lleva su fecha (metaViva). Vaciarlo y volver a ponerlo la misma semana
      no es poner uno: se deben los mismos dias */
   const habia=a.some(esFuerza),hasta=prefGet("planHasta","");
   if(habia!==p.some(esFuerza)&&(habia||!FECHA.test(hasta)||wkKey(dlocal(hasta))!==wkKey(new Date()))&&!prefSet(habia?"planHasta":"planDesde",today()))return false;
-  Object.keys(s).forEach(f=>{const i=dowDe(f);if(f>=today()&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
-  return jset("rp_plan",p)&&(Object.keys(s).length===n||guardaSemana(s));}
+  Object.keys(s).forEach(f=>{const i=dowDe(f);if(toca(f)||f>=n&&quedan.indexOf(lunDe(f))<0&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
+  libres.forEach(l=>DIAS7.forEach(i=>{const f=masDias(l,i);if(esFuerza(p[i])&&!toca(f))s[f]="rest";}));
+  return jset("rp_plan",p)&&(JSON.stringify(s)===crudo||guardaSemana(s));}
 /* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----
    "next:gym" o "next:casa" en rp_plan: ese dia toca la que sigue, en el orden de
    su grupo, a la ultima que se hizo. Un dia perdido se aplaza, no se salta.
@@ -6365,7 +6372,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
    semana, la racha y todo lo demas. Solo la fuerza, que es lo que cuenta la semana. eraParte: contado a mano, y si
    antes se habia dicho que fue solo una parte, para poder volver a eso mismo */
 function cuentaDe(x){if(!x.iso||GYMKEYS.indexOf(x.key)<0)return 0;
-  return aMedias(x)?(mediasJuntas()[x.key+"|"+x.date]?0:1):x.completa===true&&(typeof x.eraParte==="boolean"||aMedias(Object.assign({},x,{completa:null})))?2:0;}
+  return aMedias(x)?(mediasJuntas()[x.key+"|"+x.date]?0:1):x.completa===true&&(x.eraParte===true||aMedias(Object.assign({},x,{completa:null})))?2:0;}
 function calCuenta(iso,key,mid){const h=jget("rp_history",[]),x=h.find(e=>e.iso===iso&&e.key===key&&(Number(e.mid)||0)===mid);if(!x)return;
   const foto=fotoClaves(["rp_history"]),va=aMedias(x),
     pinta=()=>{renderHistory();scheduleRem();const b=document.querySelector(`#histBody .comp[data-c="${iso} ${key}"]`)||$("calRut");if(b)b.focus({preventScroll:true});};
@@ -8634,13 +8641,21 @@ function todayTarget(k,id,LOGS,normal){const t=metaDe(k,id,LOGS,normal);return t
    la ultima de cualquiera, se parte de esa: tal cual si sus reps ya caben en el rango y, si no, con el
    peso que da el mismo 1RM estimado a las del minimo, en uno que exista; lo que de verdad se hizo
    queda en desde. Hacia arriba, no mas de un 20 % (la formula se va con muchas reps), y nada en salud
-   ni con molestia, que tampoco pide mas reps de las que salieron. Sin repeticiones puestas en
-   ninguna, son las n ultimas, como siempre */
-function partida(k,id,logs,n){const l=lastLogs(id,LOGMAX,logs),u=l[0],rng=rangoEn(k,id),min=rng[0],suyas=l.filter(r=>mismoRango(rangoRec(id,r),rng)),R=reglaObjetivo();
-  if(!u||suyas[0]&&diasEntre(suyas[0].date,u.date)<=R.paronDias)return suyas.slice(0,n);
-  const s=u.sets.find(x=>ayudaDe(x)!=null)||u.sets[0],a=ayudaDe(s),r=repsDe(s),w=Number(s.w)||0,f=(30+r)/(30+min);
+   ni con molestia, que tampoco pide mas reps de las que salieron. El cuerpo es uno: si dolio desde la
+   ultima de aqui, y aqui se iba con mas que en la ultima de cualquiera, tambien se parte de esa. Sin
+   repeticiones puestas en ninguna, son las n ultimas, como siempre */
+const seriePri=r=>r.sets.find(x=>ayudaDe(x)!=null)||r.sets[0];
+/* la primera serie de a pide mas que la de b: mas peso (menos ayuda), o mas en 1RM o en repeticiones */
+function masDura(id,a,b){const x=seriePri(a),y=seriePri(b),p=pesoEn(today()),v=cargaEf(id,x,"",p),w=cargaEf(id,y,"",p),i=repsDe(x),j=repsDe(y);
+  return (ayudaDe(x)==null)!==(ayudaDe(y)==null)||v>w+1e-9||(v>0?e1rm(v,i)>e1rm(w,j)+1e-9:i>j);}
+function partida(k,id,logs,n){const l=lastLogs(id,LOGMAX,logs),u=l[0],rng=rangoEn(k,id),min=rng[0],suyas=l.filter(r=>mismoRango(rangoRec(id,r),rng)),R=reglaObjetivo(),
+    mia=u&&suyas[0]&&diasEntre(suyas[0].date,u.date)<=R.paronDias?suyas[0]:null;
+  if(!u||mia===u)return suyas.slice(0,n);
+  const duele=dueleHoy(id)||trasMolestia([].concat(loadPain()[id]||[]),fechaCon(logs[id],(mia||u).date));
+  if(mia&&!(duele&&masDura(id,mia,u)))return suyas.slice(0,n);
+  const s=seriePri(u),a=ayudaDe(s),r=repsDe(s),w=Number(s.w)||0,f=(30+r)/(30+min);
   if(!r||r>=min&&r<=rng[1])return [u];
-  const duele=dueleHoy(id)||trasMolestia([].concat(loadPain()[id]||[]),fechaCon(logs[id],u.date)),sube=r>min&&!duele&&R.objetivo!=="salud",x={w:w,reps:min};
+  const sube=r>min&&!duele&&R.objetivo!=="salud",x={w:w,reps:min};
   if(a!=null){const meta=(40+a)/Math.min(f,1.2)-40;let y;x.a=a;
     if(r<min)while(x.a<meta-1e-9)x.a=saltoAyuda(id,k,x.a,1);
     else while(sube&&x.a>0&&(y=saltoAyuda(id,k,x.a,-1))>=meta-1e-9)x.a=y;}
@@ -8668,6 +8683,7 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
         /* HU-40: con una banda nueva solo cuentan las sesiones desde ese dia */
         banda=bandaDesde(id),
         ult=partida(k,id,logs,Math.max(2,R.llenasParaSalir,R.fallosSesiones)).filter(r=>!banda||conBanda(banda,r)),ll=ult[0],
+        u0=lastLogs(id,1,logs)[0],otra=!!ll&&(ll!==u0||!mismoRango(rangoRec(id,ll),rng)),   /* no sale de la ultima vez, o fue con otras repeticiones: se dice cuanto es */
         /* las reps del porque, con plural(): la vuelta y el freno pueden pedir una */
         rs=n=>n+" "+plural(n,"rep","reps"),rt=n=>n+" "+plural(n,"repetición","repeticiones");
   /* HU-45: la serie de mas es desde que se eligio; cada sesion de antes estaba
@@ -8698,9 +8714,9 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
      sobre una articulacion que avisa es justo lo que no hay que hacer. Tras un
      paron (2'), el peso y las reps de la vuelta: lo de antes seria la
      propuesta mas agresiva de las dos */
-  const pain=[].concat(loadPain()[id]||[]),duele=trasMolestia(pain,fechaCon(logs[id],(lastLogs(id,1,logs)[0]||ll).date));
+  const pain=[].concat(loadPain()[id]||[]),duele=trasMolestia(pain,fechaCon(logs[id],(u0||ll).date));
   /* HU-104: con la ayuda anotada la ultima vez, lo de hoy lo dice pideAyuda */
-  if(conA(ll))return pideAyuda(k,id,{R:R,rng:rng,d:d,ult:ult,ll:ll,vuelta:vuelta,largo:hueco>R.paronLargo,pain:pain,duele:duele,normal:normal,pedia:pedia,logs:logs});
+  if(conA(ll))return pideAyuda(k,id,{R:R,rng:rng,d:d,ult:ult,ll:ll,otra:otra,vuelta:vuelta,largo:hueco>R.paronLargo,pain:pain,duele:duele,normal:normal,pedia:pedia,logs:logs});
   /* 3' · semana de descarga (HU-44): el peso de antes x0,9 bajado a un peso real
      y el minimo del rango. Con la misma holgura que el paron: si el redondeo
      quitaria mucho mas (2 kg → 1), se mantiene y solo bajan las reps. Lo que
@@ -8725,7 +8741,7 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
           :pre+(vuelta.bajo?"vuelve con ":"sigue con ")+fmtW(vuelta.w)+" kg y "+rs(r)};}
     return {w:Number(f0.w)||0,reps:repsDe(f0)||rng[0],dolor:true,
       why:rep?"Molestia repetida en este ejercicio: no subas y plantéate cambiarlo por otro"
-             :"La vez pasada anotaste molestia: "+(ll.desde&&!sinPeso?fmtW(w1)+" kg × "+repsDe(f0):e.load===false?"mismas repeticiones":"mismo peso")+" y sin forzar"};}
+             :"La vez pasada anotaste molestia: "+(otra?sinPeso?rt(repsDe(f0)):fmtW(w1)+" kg × "+repsDe(f0):e.load===false?"mismas repeticiones":"mismo peso")+" y sin forzar"};}
   /* 3 · paron, sin molestia: el peso y las reps de la vuelta */
   if(vuelta){const pre="Llevas "+vuelta.sem+" sin hacerlo: ",r=vuelta.reps;
     return {w:vuelta.w,reps:r,vuelta:true,
@@ -8920,7 +8936,7 @@ function pideAyuda(k,id,x){const R=x.R,ll=x.ll,ult=x.ult,min=x.rng[0],tope=x.rng
     return o(a,min,"Semana de descarga"+(x.duele?" y molestia la última vez":"")+": "+kgAyuda(a)+" y "+rs(min)+", sin forzar",{descarga:true,dolor:x.duele});}
   const elegida=x.normal?null:bajadaPendiente(id,ll,k);
   if(elegida!=null)return o(elegida,min+1,"Elegiste más ayuda: "+kgAyuda(elegida)+" y busca "+(min+1)+(x.duele?", sin forzar":""),{fallos:true,dolor:x.duele});
-  if(x.duele)return o(a0,r1||min,rep?"Molestia repetida en este ejercicio: no quites ayuda y plantéate cambiarlo por otro":"La vez pasada anotaste molestia: "+(ll.desde?conLaAyuda(a0)+" × "+r1:"misma ayuda")+" y sin forzar",{dolor:true});
+  if(x.duele)return o(a0,r1||min,rep?"Molestia repetida en este ejercicio: no quites ayuda y plantéate cambiarlo por otro":"La vez pasada anotaste molestia: "+(x.otra?conLaAyuda(a0)+" × "+r1:"misma ayuda")+" y sin forzar",{dolor:true});
   if(ll.desde)return o(a0,r1,"Aquí son "+min+" "+plural(min,"repetición","repeticiones")+" y venías de "+fmtSet(ll.desde,id)+": "+(a0===ayudaDe(ll.desde)?"misma ayuda":"hoy "+(a0>0?fmtW(a0)+" kg":"sin ayuda")),{cambio:true});
   const fallos=ult.slice(0,R.fallosSesiones),dos=fallos.length>=R.fallosSesiones&&fallos.every(r=>ayudaDe(pri(r))===a0&&repsDe(pri(r))<min),
     sobra=rirDe(f0)!=null&&rirDe(f0)>=R.rirSobra,m=rirMin(ll),pen=ult[1];
@@ -9032,7 +9048,7 @@ function overloadIndex(days,LOGS,ST){const logs=LOGS||loadLogs(),warm=warmIds(),
     if(!ok&&dueleEl(id,ult.date,P))return;
     tot++;if(ok)prog++;
     /* kg: lo que subio (en una asistida, la ayuda que quito) */
-    detalle.push(Object.assign({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m},est?{est:true}:{},subePeso(id,ult,[ant])?{kg:pesoEnRango(id,ult)-pesoEnRango(id,ant)}:{}));});
+    detalle.push(Object.assign({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m},est?{est:true}:{},subePeso(id,ult,[ant])&&pesoEnRango(id,ant)>0?{kg:pesoEnRango(id,ult)-pesoEnRango(id,ant)}:{}));});
   return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle,sostiene:sost};}
 /* el primer registro de recs (sesiones con series, en orden) despues de la
    ultima vuelta: un hueco de mas de R.paronDias entre dos sesiones (HU-15), o
@@ -9387,13 +9403,14 @@ function porEjercicio(prs){const m=new Map();prs.forEach(p=>{const q=m.get(p.id)
 
 /* --- constancia --- */
 /* previsto: lo que pide el plan (el de ahora o p) en esos 28 dias, desde que se puso; lo que se hizo
-   antes de ponerlo va en los dos lados (HU-110). Los descansos de solo esa vez no se prevén (HU-115) */
+   antes de ponerlo, o ese dia sin que tocara, va en los dos lados (HU-110, como en metaViva). Los
+   descansos de solo esa vez no se prevén (HU-115) */
 function adherence(p){const from=dOffset(27),plan=p||loadPlan(),de=planDesde(),rows=histRows().filter(r=>GYMKEYS.indexOf(r.key)>=0&&r.date>=from),
     suma=l=>l.reduce((n,r)=>n+r.cuenta,0),s=loadSemana(),sem={};
   Array.from({length:28},(x,i)=>dOffset(i)).filter(f=>f>=de&&esFuerza(plan[dowDe(f)])).forEach(f=>{const x=sem[lunDe(f)]=sem[lunDe(f)]||{n:0,q:0};x.n++;if(!esFuerza(planCrudo(f,s,plan)))x.q++;});
   const n=Object.keys(sem).reduce((t,l)=>t+(semDescanso(l)?0:sem[l].n-Math.min(sem[l].q,noSeDeben(l,plan,s))),0);
   /* recien puesto y sin llegar al primer dia, uno: cero seria no tener plan */
-  const planned=plan.some(esFuerza)?Math.max(1,n+suma(rows.filter(r=>r.date<de))):0,done=suma(rows);
+  const planned=plan.some(esFuerza)?Math.max(1,n+suma(rows.filter(r=>r.date<de||r.date===de&&!esFuerza(plan[dowDe(de)])))):0,done=suma(rows);
   return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}
 /* a: solo actividad fuera de la app. Si ese dia tambien hubo rutina, manda ella */
 function heatCells(act){const rows=histRows(),map={};
@@ -9638,7 +9655,8 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs,c.st),
                 +(c.st.length?' Mira «Estancado», en Resumen, antes de forzar.':'')))
     +(sostiene?' '+sostiene+'.':'')+'</div>';
   /* en cuales: los que no subieron, primero */
-  const pct=d=>{if(d.kg)return d.m==="ay"?"↑ −"+fmtC(d.kg)+" kg de ayuda":"↑ +"+fmtC(d.kg)+" kg";
+  const pct=d=>{if(!(d.hoy>0&&d.antes>0))return d.hoy>0?"↑ Llegaste al mínimo":"↓ Sin llegar al mínimo";   /* sin una serie en el rango no hay cifra que comparar */
+    if(d.kg)return d.m==="ay"?"↑ −"+fmtC(d.kg)+" kg de ayuda":"↑ +"+fmtC(d.kg)+" kg";
       const x=d.m==="reps"?d.hoy-d.antes:Math.round(1000*(d.hoy/d.antes-1))/10,n=Math.abs(x);
       /* mejoro sin tocar su mejor serie: son las demas */
       return d.ok&&!(x>.5)?"↑ Más repeticiones":n>.5?(x>0?"↑ +":"↓ −")+(d.m==="reps"?n+" "+plural(n,"rep","reps"):fmtC(n)+" %"):"Igual";};

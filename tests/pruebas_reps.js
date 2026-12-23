@@ -84,6 +84,26 @@
       /* y con molestia tampoco se piden mas reps que las que salieron cuando el peso no puede bajar */
       for(const n of [0,2]){pon(app,{[FP]:[ses(2,FA,0,9,{n:2})]},{reps:{[FA]:{[FP]:{reps:15}}},x:{rp_pain:{[FP]:[f(n)]}}});expect([n].concat(pide(app,FA,FP))).toEqual([n,0,9]);}
       app.reiniciarMemoria();});
+    /* cada rutina sigue por su lado, pero el cuerpo es uno: lo que dolio en una manda en la otra */
+    test("si dolió en la otra rutina, aquí no se pide más que ese día, aunque aquí se viniera con más peso",app=>{
+      const R={[GE]:{[PB]:{reps:8}},[GT]:{[PB]:{reps:12}}},E=[ses(11,GE,30,8,{r:8}),ses(4,GE,30,9,{r:8})],T=[ses(8,GT,24,12,{r:12}),ses(1,GT,24,12,{r:12})],junta=(...l)=>[].concat(...l).sort((x,y)=>x.date<y.date?-1:1),
+        L={[PB]:junta(E,T)},va=(L,n,o)=>{pon(app,L,Object.assign({reps:R,x:{rp_pain:{[PB]:[].concat(n).map(d=>f(d))}}},o));return app.w.todayTarget(GE,PB);};
+      for(const goal of ["masa","salud"])for(const n of [1,0]){const t=va(L,n,{goal:goal});expect([goal,n,t.w,t.reps]).toEqual([goal,n,24,12]);expect(t.why).toContain("24 kg × 12");expect(t.why).not.toContain("mismo peso");}
+      /* repetida: «no subas», y no sube */
+      let t=va(L,[1,8]);expect([t.w,t.reps]).toEqual([24,12]);expect(t.why).toContain("no subas");
+      /* dolio despues de la ultima de aqui, y la siguiente de alli ya no: se sigue desde esa, no desde los 30 */
+      t=va({[PB]:junta(E,[ses(2,GT,24,12,{r:12}),ses(1,GT,24,12,{r:12})])},2);expect(t.w<=26.5).toBe(true);
+      /* lo de aqui iba mas suave: eso se queda, y se dice cuanto es */
+      pon(app,{[PB]:junta([ses(4,GT,24,12,{r:12})],[ses(1,GE,40,8,{r:8})])},{reps:R,x:{rp_pain:{[PB]:[f(1)]}}});t=app.w.todayTarget(GT,PB);expect([t.w,t.reps]).toEqual([24,12]);expect(t.why).toBe("La vez pasada anotaste molestia: 24 kg × 12 y sin forzar");
+      /* mismo peso y mas repeticiones tambien es mas */
+      pon(app,{[PB]:junta([ses(4,GT,24,14,{r:12})],[ses(1,GE,24,8,{r:8})])},{reps:R,x:{rp_pain:{[PB]:[f(1)]}}});t=app.w.todayTarget(GT,PB);expect(t.w<24||t.reps<=8).toBe(true);
+      /* sin molestia, cada una por su lado, como estaba */
+      t=va(L,[]);expect([t.w,t.reps]).toEqual([30,10]);
+      /* sin carga y con ayuda */
+      const RF={[GE]:{[FP]:{reps:8}},[FA]:{[FP]:{reps:12}}};pon(app,{[FP]:[ses(4,FA,0,14,{n:2,r:12}),ses(1,GE,0,8,{n:2,r:8})]},{reps:RF,x:{rp_pain:{[FP]:[f(1)]}}});expect(pide(app,FA,FP)).toEqual([0,8]);
+      const RU={[GT]:{[U]:{reps:8}},[OTRA]:{[U]:{reps:12}}},ay=(n,k,a,r,p)=>ses(n,k,0,r,{n:3,a:a,r:p});
+      for(const n of [1,0]){pon(app,{[U]:[ay(4,GT,10,8,8),ay(1,OTRA,25,12,12)]},{reps:RU,x:{rp_pain:{[U]:[f(n)]}}});t=app.w.todayTarget(GT,U);expect([n,t.a,t.reps]).toEqual([n,25,12]);}
+      app.reiniciarMemoria();});
     test("lo de hace más de un parón con esas repeticiones ya no manda, y el parón se cuenta con las dos",app=>{
       const R={[OTRA]:{[PB]:{reps:12}}};
       /* lleva mes y medio sin la de 12 y sigue con la otra: se parte de la ultima, no de los 24 de entonces, y no es un paron */
