@@ -3,7 +3,7 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 20:25 (Colombia)
+## En marcha: 22-dic-2026, 20:50 (Colombia)
 
 Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
@@ -12,7 +12,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | **publicada** a las 17:46 (PR 132 y 133, `main` 5d3956d); issues e hito cerrados | nada |
 | v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | **publicada** a las 18:03 (PR 134 y 135, `main` e5c4cad); issues e hito cerrados | nada |
 | v50 · tu entrenador (hito 20) | **PUBLICADA** 22-dic 19:48 (main e088904) | 2108 bien, 0 fallos; revisión: 3 rechazos y aprobada | nada; si falla con la clave real, va primero |
-| v52 · a tu ritmo (HU-96 y HU-97, hito 21) | `sprint/v52` e0a4baf. El código se edita en `union/v52` (dentro de index.html) y `trabajo/sube52.sh "<mensaje>"` lo separa y lo sube | suite de a96bae1 VERDE (2150); la de e0a4baf y la revisión independiente, en marcha | veredicto; `pr_v52.md`; poner «publicada» en `textos52.py`; publicar con `lanza.sh`; cerrar 137, 138 y el hito 21 |
+| v52 · a tu ritmo (HU-96 y HU-97, hito 21) | `sprint/v52` e8115cb. El código se edita en `union/v52` (dentro de index.html) y `trabajo/sube52.sh "<mensaje>"` lo separa y lo sube | primera revisión RECHAZADA (2 caminos que cargaban donde duele): arreglado todo; segunda revisión y suite, en marcha | veredicto; `pr_v52.md`; «publicada» en `textos52.py`; publicar con `lanza.sh`; cerrar 137, 138 y el hito 21 |
+| v53 · se ve y se encuentra (hito 22, tareas 143, 144 y 145) | ramas `hu/98-letra`, `hu/99-buscar`, `hu/100-orden`, desde `sprint/v52` e8115cb, un agente en cada una; reglas en `trabajo/BRIEF53.md` | en desarrollo | unir las tres en `sprint/v53`, renombrar `app-v52.js` → `app-v53.js`, `CACHE` v41, RESUMEN, suite, revisión y publicar |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**

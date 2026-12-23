@@ -59,7 +59,7 @@ s=s[:i]+'''<script>/* sin su codigo la pagina no hace nada: se dice, y se deja r
    corto a la mitad de una actualizacion, o si no termina; los datos no se tocan. Reintentar pide antes
    el archivo sin la cache del navegador: si guardo un error, recargar solo lo repetia */
 var sinCod=null,esperaCod=setTimeout(function(){faltaCodigo(true);},15000);
-function faltaCodigo(tarda){var d=sinCod;if(!d){d=sinCod=document.createElement("div");d.className="sincod";d.setAttribute("role","alert");
+function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod=document.createElement("div");d.className="sincod";d.setAttribute("role","alert");
     d.innerHTML='<p></p><button type="button" class="btn">Reintentar</button>';
     d.lastChild.onclick=function(){var r=function(){location.reload();};setTimeout(r,8000);fetch(document.querySelector('script[src^="app-"]').src,{cache:"reload"}).then(r,r);};
     document.body.appendChild(d);}
@@ -79,7 +79,8 @@ cam("tests/pruebas_sw.js",[('''      app.w.faltaCodigo();const d=app.$(".sincod"
         app.w.setTimeout=()=>0;app.w.fetch=(u,o)=>{p.push([u,o]);return new Promise(()=>{});};d.querySelector("button").click();
         expect(p).toEqual([[g.src,{cache:"reload"}]]);}finally{app.w.fetch=pide;app.w.setTimeout=st;app.w.hayCodigo();}
       expect(!!app.$(".sincod")).toBe(false);});
-    test("si el código tarda, lo dice sin dar nada por perdido; si luego falla, lo cambia; y si llega, el aviso se va",app=>{
+    test("si el código tarda, lo dice sin dar nada por perdido; si luego falla, lo cambia; y si llega, el aviso se va",async app=>{
+      app.ev("esperaCod=setTimeout(()=>{window.__tarde=1;},30)");app.w.faltaCodigo();await app.espera(60);expect(app.w.__tarde).toBe(undefined);
       app.w.faltaCodigo(true);expect(app.texto(".sincod")).toContain("está tardando en descargarse");expect(app.texto(".sincod")).toContain("Tus datos siguen guardados");
       app.w.faltaCodigo();expect(app.$$(".sincod").length).toBe(1);expect(app.texto(".sincod")).toContain("no terminó de descargarse");
       app.w.hayCodigo();expect(app.$$(".sincod").length).toBe(0);app.w.hayCodigo();});''')])
