@@ -1192,7 +1192,9 @@
     CAMBIOS_HU40={
     madreMasa:{"salud_fuerza_a abduccion_banda":conBanda(12,true),"salud_fuerza_b remo_banda":remo(conBanda(12,true))},
     madre:{"salud_fuerza_a abduccion_banda":conBanda(12),"salud_fuerza_b remo_banda":remo(conBanda(12))}};
-  const CAMBIOS_OBJETIVOS={
+  const LIGERO="gym_tiron remo_maquina",CAMBIOS_OBJETIVOS={
+    /* HU-122: Tiron iba con 60 × 10 y lo ultimo fue el Empuje, mas ligero, con 55 × 10: v36 le pedia 55 × 11. Sale de Tiron */
+    dueno:{[LIGERO]:{w:60,reps:11,why:"La vez pasada 10: hoy 11 con el mismo peso"}},
     madreMasa:Object.assign({},CAMBIOS_HU79.madreMasa,CAMBIOS_HU40.madreMasa),
     madre:Object.assign({
       /* HU-16: en salud el rango lleno solo en la ultima sesion se mantiene.
@@ -1208,6 +1210,11 @@
       "salud_fuerza_b remo_db":mantenido(2,12,"2 kg × 12")},CAMBIOS_HU40.madre)};
   /* HU-93: pasos que el programa ganó después de v36 */
   const PASOS_NUEVOS=["salud_fuerza_a equilibrio_unipodal","salud_fuerza_b equilibrio_unipodal"];
+  /* HU-122: lo pedido es lo de v36, y el porque nombra la rutina de la que sale cuando no es la de hoy: con el nombre y
+     la primera serie de la ultima vez, y sin cambiar nada mas de la frase */
+  const deDonde=(app,juego,c,t)=>{const [k,id]=c.split(" "),u=(juego().rp_logs[id]||[]).filter(r=>(r.sets||[]).length).pop(),m=t&&/^La vez pasada (\d+)(?=.*: hoy )/.exec(t.why||"");
+    if(!m||!u||!u.k||u.k===k||c===LIGERO)return t;expect([c,+m[1]]).toEqual([c,u.sets[0].reps]);
+    return Object.assign({},t,{why:"En "+app.w.planShort(u.k)+", "+app.w.fmtSet(u.sets[0],id)+t.why.slice(m[0].length)});};
   escenario("Lógica · objetivos de hoy igual que v36 salvo lo previsto (referencia guardada)",F.vacio,()=>{
     JUEGOS_OBJ.forEach(([nombre,juego])=>{
       test("todayTarget de todas las rutinas coincide con v36 ("+nombre+")",async app=>{
@@ -1217,7 +1224,7 @@
         expect(PASOS_NUEVOS.filter(c=>!(c in r.objetivos))).toEqual([]);
         /* que la comparacion no sea entre vacios */
         expect(Object.keys(ref.objetivos).filter(c=>ref.objetivos[c]&&!ref.objetivos[c].nuevo).length).toBeGreaterThan(10);
-        Object.keys(ref.objetivos).forEach(c=>{const esperado=c in cambios?cambios[c]:ref.objetivos[c];
+        Object.keys(ref.objetivos).forEach(c=>{const esperado=deDonde(app,juego,c,c in cambios?cambios[c]:ref.objetivos[c]);
           expect({[c]:r.objetivos[c]}).toEqual({[c]:esperado});});
         /* un cambio previsto es de verdad un cambio, y de un objetivo que existe */
         Object.keys(cambios).forEach(c=>{expect(c in ref.objetivos).toBe(true);
@@ -1231,7 +1238,7 @@
         expect(JSON.stringify(juego())).toContain('"rir"');
         expect(JSON.stringify(sinRir())).not.toContain('"rir"');
         const ref=REFERENCIA_OBJETIVOS_V36[nombre],r=await fotoObjetivos(app,sinRir),cambios=CAMBIOS_OBJETIVOS[nombre]||{};
-        Object.keys(ref.objetivos).forEach(c=>{const esperado=c in cambios?cambios[c]:ref.objetivos[c];
+        Object.keys(ref.objetivos).forEach(c=>{const esperado=deDonde(app,juego,c,c in cambios?cambios[c]:ref.objetivos[c]);
           expect({[c]:r.objetivos[c]}).toEqual({[c]:esperado});});
         app.reiniciarMemoria();app.sembrar(F.vacio);});});
   });
@@ -3087,7 +3094,7 @@
       if(app.$("#guided .gbtn.rest"))app.w.skipRest();}}
   const prs=app=>((app.leer("rp_session")||{}).pr||[]).map(p=>[p.w,p.reps,p.i,p.kind]);
   const lineas=app=>app.$$("#guided .setline").map(l=>[l.id.replace("sl_"+PECHO+"_",""),l.classList.contains("pr"),
-    l.querySelector(".prtag")?l.querySelector(".prtag").textContent.trim():""]);
+    l.querySelector(".prtag")?l.querySelector(".prtag").getAttribute("aria-label"):""]);
   const sinAviso=app=>{app.$("#toast").innerHTML="";};
 
   escenario("Récord en la propia serie",F.vacio,()=>{
@@ -3098,14 +3105,14 @@
       app.reiniciarMemoria();});
     test("cada record dice que se supero, en la serie y en la pantalla de fin",async app=>{limpio(app,base());
       await anotar(app,[[32.5,6],[30,10],[25,11]]);
-      const tipos=["Peso máximo","Mejor 1RM est.","Más reps con 25 kg"];
+      const tipos=["Peso máximo","Mejor 1RM est.","Más reps con 25 kg"],dichos=["Peso máximo","Más fuerza","Más reps con 25 kg"];   /* HU-125: lo guardado no cambia, lo que se lee si */
       expect(prs(app)).toEqual([[32.5,6,0,tipos[0]],[30,10,1,tipos[1]],[25,11,2,tipos[2]]]);
-      expect(lineas(app).map(l=>l[2])).toEqual(tipos);
+      expect(lineas(app).map(l=>l[2])).toEqual(dichos);
       app.w.finish();
       /* con HU-09 terminar con ejercicios sin hacer guarda lo hecho y dice
          "Guardada · X de Y", nunca "Completada": aqui solo se hizo el pecho */
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 1 de 14 ejercicios");
-      expect(app.$$("#guided .doneprs .r .k").map(k=>k.textContent)).toEqual(tipos);
+      expect(app.$$("#guided .doneprs .r .k").map(k=>k.textContent)).toEqual(dichos);expect(app.texto("#guided")).not.toContain("1RM");
       expect(app.texto("#guided .doneprs")).toContain("32,5 kg c/u × 6");
       expect(app.leer("rp_history")[0].pr.map(p=>[p.i,p.kind])).toEqual([[0,tipos[0]],[1,tipos[1]],[2,tipos[2]]]);
       app.reiniciarMemoria();});
@@ -3162,7 +3169,7 @@
       /* 32.5 x 8: nuevo maximo de e1RM */
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
       expect(app.leer("rp_session").pr.map(p=>p.lvl)).toEqual([1,2]);
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg c/u × 8");
+      expect(app.texto("#toast")).toBe("Récord de peso: 32,5 kg c/u × 8");
       await app.espera(400);
       app.reiniciarMemoria();});
     /* el nivel se mide contra lo mismo que la etiqueta: historial y las
@@ -3171,7 +3178,7 @@
     test("una serie ligera tras otra fuerte que bate el historial es nivel 1, sin aviso flotante",async app=>{limpio(app,base());
       app.w.openRoutine("gym_empuje");app.w.startRoutine(PECHO);
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg c/u × 8");
+      expect(app.texto("#toast")).toBe("Récord de peso: 32,5 kg c/u × 8");
       await app.espera(400);app.w.skipRest();
       sinAviso(app);app.ev("curW=30;curReps=10");app.w.logSet();
       const lvls=()=>app.leer("rp_session").pr.map(p=>[p.w,p.reps,p.i,p.lvl,p.kind]);
@@ -3426,7 +3433,7 @@
         limpio(app);});});
 
     test("la ficha: se lee el lastre, y dice que la fuerza cuenta el peso corporal",async app=>{
-      const L=fondos([9,[0,10]],[2,[5,8]]),cs=()=>app.$("#planBody .exprog .cs").textContent,cuerpo=()=>app.$("#planBody").textContent.replace(/\s+/g," ");
+      const L=fondos([9,[0,10]],[2,[5,8]]),cs=()=>app.$("#planBody .exprog .cs").textContent.replace(/\u00a0/g," "),cuerpo=()=>app.$("#planBody").textContent.replace(/\s+/g," ");
       const abre=(bw,m)=>{pon(app,L,bw);if(m)app.w.prefSet("chartMetric",m);app.$('.nav .tab[data-v="progress"]').click();app.progreso("ejercicios");
           Array.from(app.$$("#ejHechos .prrow")).find(x=>x.dataset.ex===FP).click();},cierra=async()=>{app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"cerrar la ficha");await app.calma();};
       abre([[20,74]]);expect(cs()).toBe("Récord 79 kg con tu peso corporal · última 5 kg × 8 · 2 entrenos");
@@ -3484,7 +3491,12 @@
   escenario("Lógica · récords iguales que en v36 (referencia guardada)",F.vacio,()=>{
     JUEGOS_R.forEach(([nombre,juego,sesion])=>{
       test("isPR, prLevel y prKind devuelven lo mismo que en v36 ("+nombre+")",async app=>{
-        const ref=REFERENCIA_RECORDS_V36[nombre],r=await fotoRecords(app,juego,sesion);
+        /* HU-122: la referencia, entera, sin la regla del dia ligero. Con ella, lo unico que cambia es lo que deja de
+           celebrarse: «mas reps» (nivel 1) con menos kilos que en la otra rutina */
+        const ref=REFERENCIA_RECORDS_V36[nombre],w=app.w,nota=await fotoRecords(app,juego,sesion),orig=w.floja;let r;
+        w.floja=()=>false;try{r=await fotoRecords(app,juego,sesion);}finally{w.floja=orig;}
+        ["sin"].concat(sesion?["con"]:[]).forEach(c=>Object.keys(ref[c]).filter(x=>JSON.stringify(nota[c][x])!==JSON.stringify(ref[c][x])).forEach(x=>{
+          expect({[x]:nota[c][x]}).toEqual({[x]:[false].concat(ref[c][x].slice(1))});expect([x,ref[c][x][1],/^Más reps( con|$)/.test(ref[c][x][2])]).toEqual([x,1,true]);}));
         expect(r.hoy).toBe("2026-10-14");
         ["sin"].concat(sesion?["con"]:[]).forEach(c=>{const k=Object.keys(ref[c]);
           /* que la comparacion no sea entre vacios: hay records y no records, y de los dos niveles */

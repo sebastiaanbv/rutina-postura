@@ -248,7 +248,7 @@
           h=[mitad(ids.slice(m)),mitad(ids.slice(0,m))],
           historial=()=>txt(app.$("#pgHistorial"));
         ["salud","masa"].forEach(g=>{
-          pinta(app,datos(g,null,h));const antes=historial();expect(antes).toContain("2 entrenos · 2 de fuerza");
+          pinta(app,datos(g,null,h));const antes=historial();expect(antes).toContain("2 entrenos de fuerza");
           pinta(app,datos(g,[A("2026-10-13",40),A("2026-10-13",20),A("2026-10-12",30)],h));expect(historial()).toBe(antes);});
         pinta(app,datos("salud",[A("2026-10-13",40)],h));
         expect(hero(app)).toBe("Esta semana: 1 de 3 entrenos · 64 de 150 minutos");
@@ -291,7 +291,7 @@
       const D={rp_history:[],rp_act:[act(0,"caminar",40),act(0,"yoga",20)]};
       D.rp_history.push(Object.assign(F.conHoy(F.madre(),{hecha:["salud_fuerza_a","Casa — Fuerza A"]}).rp_history[0]));
       enCal(app,D);
-      expect(app.texto("#histBody .calsum")).toMatch(/: 1 entreno · 1 de fuerza · 2 actividades$/);
+      expect(app.texto("#histBody .calsum")).toMatch(/: 1 entreno de fuerza · 2 actividades$/);
       expect(app.$$("#histBody .callegend span").map(txt)).toEqual(["Postura y cuello","Fuerza","Actividad"]);
       const col=e=>app.w.getComputedStyle(e).backgroundColor,ley=app.$$("#histBody .callegend .cdot").map(col);
       expect(new Set(ley).size).toBe(3);

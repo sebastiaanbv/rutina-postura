@@ -6,6 +6,8 @@
    rp_logs     {exId:[{date:"AAAA-MM-DD",sets:[{w,reps,t,rir?,a?}],k:rutina,t:selloInicio,checked?,note?}]}
                a (HU-104): kilos de ayuda en las dominadas asistidas, con w en 0. 0 es sin ayuda; sin a, sin anotar
    rp_history  [{key,name,iso,day,date:"dd/mm/aaaa",time:"HH:MM",sets,vol,exDone,exTotal,dur,ids,pr?}] (nuevo primero)
+               exBase,exBaseDone los principales de ese dia y los hechos (v38); serBase,serBaseDone sus
+               series, las que tocaban y las hechas (HU-121). Los juegos de datos no los traen
    rp_session  {v:1,key,date,startedAt,lastAt,stepi,src,log:{exId:[{w,reps,t}]},pr?,notes?:{exId:texto},
                saltados?:[exId],repaso?:[exId]} (las dos listas, v36; los juegos
                de datos no las traen, como una sesion de v35)
