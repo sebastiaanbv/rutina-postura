@@ -215,7 +215,7 @@ Anota solo lo que dijo. Si falta un dato que cambia el registro (peso, series, q
 /* HU-90: como se usan los cuatro cambios de crear (al final de este archivo) */
 const ENT_ARMA=`# Crear ejercicios, rutinas y semanas
 - Lo que ya existe no se crea otra vez. Una rutina se arma con los ejercicios de la lista y con los de la biblioteca, por su clave: búscalos con buscar_ejercicio, por músculo o por nombre, antes de describir uno nuevo.
-- La app pone el orden, los pesos y, si no las das, las alternativas de otro aparato; también calcula los minutos. No escribas kilos en nombres ni en pasos. Tú eliges ejercicios, series, repeticiones y descansos. No des «primero» salvo que pida empezar por uno.
+- La app pone el orden, los pesos y, si no las das, las alternativas de otro aparato; también calcula los minutos. No escribas kilos en nombres ni en pasos. Tú eliges ejercicios, series, repeticiones y descansos. En «primero», el que pidió para empezar por él o el que es el motivo de la rutina: si le cuesta levantarse de la silla, sentarse y levantarse. Si no, null.
 - Mete el calentamiento en la lista. Una caminadora corta va con segundos.
 - Si dijo minutos, ponlos siempre: con eso se comprueba. Apunta al 95 %: ni pasarte ni dejarle media hora libre.
 - «Hazla de 40 minutos», «sin poleas» o «más de espalda» sobre una que ya tiene es rehacer_rutina: mira antes ver_rutina y manda la lista entera como debe quedar, con null en lo que no cambia. Conserva lo que ya progresa y quita primero lo secundario. Para solo hoy, adaptar_hoy.
@@ -1545,7 +1545,7 @@ const crS=(t,n)=>ENT_J.nul(ENT_J.s(t)),crI=t=>ENT_J.nul(ENT_J.i(t)),
   CR_LISTA=ENT_J.l(ENT_J.o(Object.assign({ejercicio:ENT_J.s("Id, clave de la biblioteca o nombre de uno de nuevos.")},CR_DOSIS,{alternativas:ENT_J.nul(ENT_J.l(ENT_J.s(""),"Hasta 3 que hagan lo mismo con otro aparato."))})),"Todos, con el calentamiento. Lo que vaya en null queda como lo tiene la app."),
   CR_MINUTOS=crI("Los que tiene. null si no lo dijo."),CR_APARATOS=ENT_J.nul(ENT_J.l(ENT_J.e(Object.keys(EQ),""),"Solo si para esto cuenta con otros. Vacía: sin aparatos.")),
   /* sin repetir en cada uno los valores, que ya van en crear_ejercicio: la lista fija se paga en cada vuelta */
-  CR_NUEVOS=ENT_J.l(ENT_J.o(Object.fromEntries(Object.keys(CR_DEF).map(k=>[k,Object.assign({type:CR_DEF[k].type},CR_DEF[k].items?{items:{type:"string"}}:{})]))),"Los que no están en la app ni en la biblioteca, con los campos y los valores de crear_ejercicio. Casi siempre, vacía."),CR_PRIMERO=crS("Solo si pidió empezar por ese."),
+  CR_NUEVOS=ENT_J.l(ENT_J.o(Object.fromEntries(Object.keys(CR_DEF).map(k=>[k,Object.assign({type:CR_DEF[k].type},CR_DEF[k].items?{items:{type:"string"}}:{})]))),"Los que no están en la app ni en la biblioteca, con los campos y los valores de crear_ejercicio. Casi siempre, vacía."),CR_PRIMERO=crS("El que pidió primero, o el motivo de la rutina."),
   CR_ADREDE=ENT_J.b("true solo si ya viste un «ojo» y la persona lo quiere así.");
 Object.assign(ENT_TIPOS,{
   crear_ejercicio:crTipo("Crea un ejercicio que no está en la app, o trae uno de la biblioteca, y lo pone en una rutina. De la biblioteca basta el nombre y la clave. También sirve para que uno que ya está en la app sea alternativa o reemplazo de otro: nombre es su id, y lo demás null.",

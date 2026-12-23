@@ -284,6 +284,19 @@
       expect(q[0]).toBe("caminadora");expect(q.indexOf("curl_barra")>q.indexOf(RM)).toBe(true);expect(q.slice(-1)).toEqual(["pec_puerta"]);expect(q.slice().sort()).toEqual(l.slice().sort());
       expect(app.w.propuestaOrden(b)).toBe(null);
       expect(app.w.estMinutes(b)).toBeGreaterThan(10);expect(r.desc).toMatch(/^[A-ZÁÉÍÓÚ].*(pecho|espalda|bíceps)/i);});
+    /* HU-100: iba delante el musculo con mas series, y dos remos se ponian antes que el hack squat */
+    test("el básico más pesado va primero, aunque otro músculo sume más series; a igual peso, el que más trabaja la rutina",app=>{
+      siembra(app,{});const O=(g,...l)=>app.w.ordenRecomendado(null,l,g).list;
+      expect(O("Gimnasio","remo_maquina","remo_polea",PB,"hack_squat","curl_femoral",EL)).toEqual(["hack_squat","remo_maquina","remo_polea",PB,"curl_femoral",EL]);
+      /* la prensa descansa menos que el hack squat y ayuda a un solo musculo, pero es la que mas mueve */
+      expect(O("Gimnasio",RM,"jalon_pecho",PB,"prensa_inclinada")).toEqual(["prensa_inclinada",RM,"jalon_pecho",PB]);
+      expect(O("Gimnasio","press_hombro_db","hip_thrust_db","jalon_pecho")[0]).toBe("hip_thrust_db");
+      /* en casa: el equilibrio sin cansancio, y sentarse y levantarse antes que la pared y la banda */
+      expect(O("Casa","flexiones_pared","remo_banda","sentadilla_silla","equilibrio_unipodal","bird_dog")).toEqual(["equilibrio_unipodal","sentadilla_silla","flexiones_pared","remo_banda","bird_dog"]);
+      /* el press de hombro trae el descanso del gimnasio: en casa no por eso va antes que las piernas, como en la de la app */
+      expect(O("Casa","press_hombro_db","flexiones_pared","zancada_estatica","sentadilla_silla").slice(0,2).sort()).toEqual(["sentadilla_silla","zancada_estatica"]);
+      /* sin pierna, como siempre: a igual peso manda lo que mas trabaja */
+      expect(O("Gimnasio","press_hombro_db",PB,"fondos_paralelas",EL)).toEqual([PB,"fondos_paralelas","press_hombro_db",EL]);});
     test("una copia lleva lo que se ve de la otra: cambios, agregados, dosis y alternativas; y cada una va por su lado",app=>{
       siembra(app,{rp_swaps:{[E]:{[PB]:"flexiones"}},rp_extras:{[E]:["dead_bug"]},rp_doses:{[E]:{[EL]:{sets:5}}}});const l=mapa(app,E),k=app.w.guardaRutina({name:"Mi empuje",de:E});
       expect(mapa(app,k)).toEqual(l);expect(app.w.dose(k,EL).sets).toBe(5);expect(app.w.altDe(k,"flexiones")).toContain(PB);

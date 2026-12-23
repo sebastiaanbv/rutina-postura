@@ -2293,13 +2293,17 @@ function colocaEn(k,id){return hayRutina(k)&&esEj(id)?sitioDe(id,puestosDe(k).fi
 function gemeloEn(k,id){const l=puestosDe(k).filter(x=>x.id!==id&&!x.w),d=colocaEn(k,id),g=x=>mismaFuncion(x.id,id)&&/^(empuje|traccion|aisla|rodilla|cadera|zancada|aductores|gemelo)/.test(patronDe(id));
   return l.find(x=>g(x)&&d&&x.id===d.antes)||l.find(g)||null;}
 /* el orden recomendado de una lista: los de la app, en el suyo, y los demas donde
-   van, primero los grandes (delante, los del musculo que mas trabaja la rutina).
+   van, primero los grandes: delante el que mas pide y, a igualdad, el del musculo que
+   mas trabaja la rutina (HU-100: al reves, dos remos se ponian antes que el hack squat).
+   La pierna mueve mas kilos y mas musculo de lo que dice pesoEj, que cuenta igual el
+   gluteo que el triceps: por eso pide mas. En casa se descansa lo mismo en todo, y el
+   descanso que trae cada uno es el del gimnasio: ahi no cuenta.
    {list, warm}. k: la rutina, o ninguna; g: su grupo */
 function ordenRecomendado(k,l,g){const r=ROUTINES[k]||{},f=FABRICA[k]||FABRICA[r.de]||{},vol={},de=o=>r.list?delPrograma(k,o):o;g=g||r.group;
   l.forEach(o=>loSuyo(de(o)).forEach(z=>{vol[z]=(vol[z]||0)+(EX[de(o)].sets||1);}));
   const F=(f.list||[]).filter(o=>l.indexOf(o)>=0).map(o=>({o:o,id:de(o),w:(f.warm||[]).indexOf(o)>=0||EX[o].tag==="calent",s:(f.secondary||[]).indexOf(o)>=0})),
-    prio=id=>Math.max(0,...loSuyo(id).map(z=>vol[z]||0)),tipo=id=>esGrande(id)?0:/^aisla|aductores/.test(patronDe(id))?1:2;
-  l.filter(o=>!F.some(x=>x.o===o)).map(o=>({o:o,id:de(o)})).sort((a,b)=>tipo(a.id)-tipo(b.id)||(tipo(a.id)?0:prio(b.id)-prio(a.id)||pesoEj(b.id)-pesoEj(a.id)))
+    prio=id=>Math.max(0,...loSuyo(id).map(z=>vol[z]||0)),pide=id=>pesoEj(id)-(g==="Casa"?EX[id].rest||0:0)+(/^(rodilla|cadera|zancada)$/.test(patronDe(id))?30:0),tipo=id=>esGrande(id)?0:/^aisla|aductores/.test(patronDe(id))?1:2;
+  l.filter(o=>!F.some(x=>x.o===o)).map(o=>({o:o,id:de(o)})).sort((a,b)=>tipo(a.id)-tipo(b.id)||(tipo(a.id)?0:pide(b.id)-pide(a.id)||prio(b.id)-prio(a.id)))
     .forEach(x=>{const c=sitioDe(x.id,F,g);F.splice(c.i,0,Object.assign(x,{w:c.calienta,s:!c.calienta&&F.slice(0,c.i).some(y=>y.s)&&CIERRA.indexOf(patronDe(x.id))<0}));});
   return {list:F.map(x=>x.o),warm:F.filter(x=>x.w).map(x=>x.o)};}
 /* lo que cambiaria en k con ese orden: {list, warm, movidos: los que dejan su sitio,

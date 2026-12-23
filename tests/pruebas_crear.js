@@ -145,6 +145,13 @@
       const l=lista(app,"gym_empuje"),w=app.w.puestosFijos("gym_empuje").filter(x=>x.w).length;await di(app,"en empuje, primero el hombro",propon(rehace("gym_empuje",todos(...l),{primero:"press_hombro_db"})));await aplica(app);
       const q=lista(app,"gym_empuje");expect(q[w]).toBe("press_hombro_db");expect(q.filter(x=>x!=="press_hombro_db")).toEqual(l.filter(x=>x!=="press_hombro_db"));});
 
+    test("el motivo de la rutina va el primero, y al entrenador se le dice así",async app=>{
+      const f=await listo(app,F.madre),SS="sentadilla_silla";await di(app,"una rutina en casa, que me cuesta levantarme de la silla",
+        propon(rutina("Levantarme mejor",todos("marcha_sitio","peso_muerto_rumano_db","puente_gluteo_banda","remo_banda","flexiones_pared",SS),{grupo:"Casa",minutos:null,primero:SS,a_proposito:true})));
+      expect(tarjeta(app)).toMatch(/Marcha en el sitio.*Sentarse y levantarse.*Peso muerto/);await aplica(app);expect(lista(app,nueva(app)[0]).slice(0,3)).toEqual(["marcha_sitio",SS,"peso_muerto_rumano_db"]);
+      const b=f.ll[0],regla=b.system.map(x=>x.text).join("\n").split("\n").find(l=>l.indexOf("«primero»")>=0),d=b.tools.map(t=>JSON.stringify(t)).join("").match(/"primero":\{[^}]*"description":"([^"]*)"/)[1];
+      expect(regla).not.toMatch(/No des «primero» salvo/);[regla,d].forEach(t=>{expect(t).toMatch(/pidió/);expect(t).toMatch(/motivo/);});});
+
     test("respuestas malas: ids inventados, de más de tres horas, excluidos, repetidos y dosis imposibles vuelven con todo lo que falla, y nada se enseña",async app=>{
       await listo(app,F.dueno,d=>{d.rp_excluidos={fondos_paralelas:{date:F.fecha(3),motivo:"gusto"}};});
       const mal=async(c,...re)=>{const r=await prueba(app,c);re.forEach(x=>expect([x.test(r),r]).toEqual([true,r]));};
