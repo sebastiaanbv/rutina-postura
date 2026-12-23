@@ -3570,4 +3570,21 @@
         expect(l.join("\n")).not.toMatch(/undefined|NaN|null|[<>]/);});
       expect(app.foto()).toEqual(antes);limpio(app);}));
   });
+
+  /* HU-144: una hora, tres dias por semana o cuatro. Los minutos son los de la app (minutosDe) */
+  escenario("Las tres del gimnasio, en una hora (HU-144)",Fixtures.vacio,()=>{
+    const G=["gym_empuje","gym_pierna","gym_tiron"];
+    test("ninguna pasa de 60 minutos ni se queda corta",app=>{
+      G.forEach(k=>{const m=app.w.estMinutes(k,null);expect([k,m<=60,m>=50]).toEqual([k,true,true]);});});
+    test("en tres dias, 10 series o mas para lo grande y 6 para el resto",app=>{
+      const M=app.ev("MUSC"),v={};
+      G.forEach(k=>{const r=app.ev("ROUTINES."+k);r.list.filter(x=>r.warm.indexOf(x)<0).forEach(x=>
+        Object.keys(M[x]).forEach(z=>{v[z]=(v[z]||0)+M[x][z]*app.w.dose(k,x).sets;}));});
+      ["pecho","espalda","cuadriceps","biceps"].forEach(z=>expect([z,v[z]>=10]).toEqual([z,true]));
+      ["triceps","delt_lateral","delt_posterior","gluteo","isquios","gemelo"].forEach(z=>expect([z,v[z]>=6]).toEqual([z,true]));});
+    test("lo que salio sigue a mano en los extras, y ninguno esta dos veces",app=>{
+      const E={gym_empuje:["extension_triceps_polea","elevacion_pantorrilla"],gym_pierna:["curl_femoral","elevaciones_laterales","pec_deck_inverso"],gym_tiron:["curl_predicador"]};
+      G.forEach(k=>{const r=app.ev("ROUTINES."+k);E[k].forEach(x=>expect([x,r.extras.indexOf(x)>=0]).toEqual([x,true]));
+        expect(r.extras.filter(x=>r.list.indexOf(x)>=0)).toEqual([]);});});
+  });
 })();

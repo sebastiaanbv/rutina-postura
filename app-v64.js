@@ -458,72 +458,65 @@ const otroNombre=id=>{const e=EX[id]||{},b=e.custom&&e.fig&&(window.BIB||[]).fin
 const ROUTINES={
 cuello_rostro:{name:"Cuello y rostro",group:"Cuello y rostro",cls:"n",desc:"Fuerza de cuello y estética facial",
   list:["movilidad_cervical", "cuello_flexion_supina", "cuello_extension_manual", "cuello_lateral_manual", "encogimientos_db", "reverse_fly", "mewing_lengua", "mandibula_platisma"]},
-/* Pecho: press plano (medio) + fondos (inferior) + cruce bajo-alto (clavicular).
-   El inclinado, que seria lo obvio para la porcion clavicular, le molesta el
-   manguito, y el cruce da ese mismo vector sin compresion; cuando no hay dos
+/* HU-144: las tres del gimnasio caben en una hora (lo mira una prueba), que con tres
+   dias son unas 70 series a la semana. Salio lo que repetia estimulo --el segundo
+   triceps, el segundo curl femoral, el segundo curl de biceps y dos complementos de
+   Pierna--, que sigue en los extras. Con cuatro dias, la rueda repite la que toca.
+   Pecho: press plano (medio) + fondos (inferior) + cruce bajo-alto (clavicular).
+   El inclinado seria lo obvio para la porcion clavicular; el cruce da ese mismo
+   vector con menos compresion del hombro, y cuando no hay dos
    poleas libres se hace a un brazo por vez, que es la misma curva.
-   Fuera el pec deck de aqui: el pecho semanal estaba en 15 series contra 5 de
-   remo, y ese 3:1 tira justo del hombro hacia adelante en una app que existe
-   por la postura. Conserva frecuencia 2x con el pec deck del dia de tiron.
-   Y el bloque secundario pasa de jalon a remo: el tiron vertical ya iba sobrado
-   con 7 series semanales y el horizontal se quedaba en 5. */
+   Fuera el pec deck de aqui: mucho mas pecho que remo tira del hombro hacia
+   adelante en una app que existe por la postura. Conserva frecuencia 2x con el
+   pec deck del dia de tiron. Y el bloque secundario es remo, no jalon: el
+   tiron horizontal es el que se quedaba corto. */
 gym_empuje:{name:"Empuje",group:"Gimnasio",cls:"g",desc:"Pecho, hombro y tríceps",
-  list:["caminadora", "circulos_brazos", "wall_angels", "rotacion_externa_db", "flexiones_inclinadas", "press_banca_db", "fondos_paralelas", "cruce_poleas", "press_hombro_db", "elevaciones_laterales", "extension_triceps_sobrecabeza_polea", "extension_triceps_polea", "remo_maquina", "elevacion_pantorrilla"],
+  list:["caminadora", "circulos_brazos", "wall_angels", "rotacion_externa_db", "flexiones_inclinadas", "press_banca_db", "fondos_paralelas", "cruce_poleas", "press_hombro_db", "elevaciones_laterales", "extension_triceps_sobrecabeza_polea", "remo_maquina"],
   warm:["caminadora", "circulos_brazos", "wall_angels", "rotacion_externa_db", "flexiones_inclinadas"],
-  secondary:["remo_maquina", "elevacion_pantorrilla"],
+  secondary:["remo_maquina"],
   swaps:{"extension_triceps_sobrecabeza_polea": ["extension_triceps_db"], "fondos_paralelas": ["fondos_banco"], "cruce_poleas": ["aperturas_db"], "press_banca_db": ["flexiones"], "remo_maquina": ["remo_polea"]},
-  extras:["reverse_fly", "press_frances"],
+  extras:["extension_triceps_polea", "elevacion_pantorrilla", "reverse_fly", "press_frances"],
   why:{press_banca_db:"el más pesado del día para el pecho, por eso va primero",
     fondos_paralelas:"pecho y tríceps a la vez, con más trabajo en la parte baja del pecho",
     cruce_poleas:"llega a la parte alta del pecho, que el press plano trabaja menos",
     press_hombro_db:"el principal para el hombro, empujando hacia arriba",
     elevaciones_laterales:"trabaja el lateral del hombro, que en el press de hombro solo acompaña",
     extension_triceps_sobrecabeza_polea:"el tríceps con el brazo arriba, que es donde más se estira",
-    extension_triceps_polea:"el tríceps con el brazo abajo: completa el de brazo arriba",
-    remo_maquina:"algo de espalda en un día de empuje, para no dejarla toda en Tirón",
-    elevacion_pantorrilla:"unas series de gemelo también hoy, para no dejarlas todas en Pierna"}},
-/* Fuera el peso muerto rumano, que no lo hace. Sin el, los isquios se quedaban
-   en 3 series contra 11 del cuadriceps: los dos curl femorales, sentado y
-   acostado, los devuelven a 7 sin repetir estimulo.
-   Pero las 7 eran todas flexion de rodilla: faltaba extension de cadera con el
+    remo_maquina:"algo de espalda en un día de empuje, para no dejarla toda en Tirón"}},
+/* Fuera el peso muerto rumano, que no lo hace. De los dos curl femorales queda el
+   sentado, que trabaja el isquio mas estirado (HU-144); el acostado, en los extras.
+   Pero el curl es solo flexion de rodilla: faltaba extension de cadera con el
    isquio alargado, que es la funcion que el rumano cubria y que la maquina de
    gluteo no toca por llevar la rodilla flexionada. La hiperextension en banco
    romano la devuelve sin ser un rumano. */
 gym_pierna:{name:"Pierna",group:"Gimnasio",cls:"g",desc:"Pierna completa",
-  list:["caminadora", "sentadilla_aire", "balanceo_pierna_frontal", "balanceo_pierna_lateral", "bisagra_cadera_pie", "elevacion_talones_pie", "hack_squat", "prensa_inclinada", "maquina_gluteo", "hiperextension_banco", "curl_femoral_sentado", "extension_cuadriceps", "curl_femoral", "elevacion_pantorrilla", "elevaciones_laterales", "pec_deck_inverso"],
+  list:["caminadora", "sentadilla_aire", "balanceo_pierna_frontal", "balanceo_pierna_lateral", "bisagra_cadera_pie", "elevacion_talones_pie", "hack_squat", "prensa_inclinada", "maquina_gluteo", "hiperextension_banco", "curl_femoral_sentado", "extension_cuadriceps", "elevacion_pantorrilla"],
   warm:["caminadora", "sentadilla_aire", "balanceo_pierna_frontal", "balanceo_pierna_lateral", "bisagra_cadera_pie", "elevacion_talones_pie"],
-  secondary:["elevaciones_laterales", "pec_deck_inverso"],
   swaps:{"hack_squat": ["sentadilla_smith"], "maquina_gluteo": ["hip_thrust_db"]},
-  extras:["sentadilla_bulgara", "aductores_maquina", "abductores_maquina"],
+  extras:["curl_femoral", "elevaciones_laterales", "pec_deck_inverso", "sentadilla_bulgara", "aductores_maquina", "abductores_maquina"],
   why:{hack_squat:"tu sentadilla pesada: va primero, con las piernas descansadas",
     prensa_inclinada:"más cuádriceps y glúteo, con más repeticiones que la primera",
     maquina_gluteo:"aquí manda el glúteo, que en la sentadilla y la prensa solo acompaña",
-    hiperextension_banco:"extiende la cadera con la pierna estirada, lo que no hacen los dos curl",
+    hiperextension_banco:"extiende la cadera con la pierna estirada, lo que no hace el curl",
     curl_femoral_sentado:"los isquios doblando la rodilla sentado, que es como más se estiran",
     extension_cuadriceps:"el cuádriceps solo, sin ayuda del glúteo",
-    curl_femoral:"los isquios otra vez, ahora con la cadera recta: completa el curl sentado",
-    elevacion_pantorrilla:"el gemelo tiene aquí su día principal: en Empuje y en Tirón es un complemento",
-    elevaciones_laterales:"unas series de hombro también hoy, para repartirlas en la semana",
-    pec_deck_inverso:"la parte de atrás del hombro, para no dejarla toda en Tirón"}},
+    elevacion_pantorrilla:"el gemelo tiene aquí su día principal: en Tirón es un complemento"}},
 /* Fuera el remo con mancuerna (no lo hace y se pisaba con el remo sentado) y
-   los encogimientos. Para que la semana no quedara en 11 series de tiron
-   vertical contra 4 de horizontal, el remo sentado sube a 5 y entra el
-   pullover, que es extension de hombro y no repite ninguno de los dos.
-   Los gemelos entran como secundario aqui y en empuje, 2 series en cada uno:
-   estaban en 4 series semanales de un solo dia, y es el musculo que mejor
-   responde a frecuencia alta y el mas barato en tiempo (45 s de descanso). */
+   los encogimientos. Con el remo de Empuje, la semana tira tanto hacia el cuerpo
+   como desde arriba, y el pullover, que es extension de hombro, no repite ninguno
+   de los dos. Los gemelos entran como secundario aqui: con los de Pierna son dos
+   dias, y es el musculo mas barato en tiempo (45 s de descanso). */
 gym_tiron:{name:"Tirón",group:"Gimnasio",cls:"g",desc:"Espalda y bíceps",
-  list:["caminadora", "gato_camello_pie", "apertura_toracica_rack", "colgado_escapular", "vuelos_posteriores_ligeros", "jalon_pecho", "remo_maquina", "pullover_polea", "pec_deck_inverso", "curl_barra", "curl_predicador", "curl_martillo_cruzado", "pec_deck", "elevaciones_laterales", "elevacion_pantorrilla"],
+  list:["caminadora", "gato_camello_pie", "apertura_toracica_rack", "colgado_escapular", "vuelos_posteriores_ligeros", "jalon_pecho", "remo_maquina", "pullover_polea", "pec_deck_inverso", "curl_barra", "curl_martillo_cruzado", "pec_deck", "elevaciones_laterales", "elevacion_pantorrilla"],
   warm:["caminadora", "gato_camello_pie", "apertura_toracica_rack", "colgado_escapular", "vuelos_posteriores_ligeros"],
   secondary:["pec_deck", "elevaciones_laterales", "elevacion_pantorrilla"],
   swaps:{"curl_barra": ["curl_biceps_db"], "pec_deck_inverso": ["reverse_fly"], "remo_maquina": ["remo_polea", "remo_invertido"]},
-  extras:["curl_concentrado"],
+  extras:["curl_predicador", "curl_concentrado"],
   why:{jalon_pecho:"tirar desde arriba, para la espalda: de lo más pesado, por eso va primero",
     remo_maquina:"tirar hacia ti: completa el jalón, que tira desde arriba",
     pullover_polea:"espalda sin ayuda del bíceps: no repite ni el jalón ni el remo",
     pec_deck_inverso:"aquí manda la parte de atrás del hombro, que en el remo solo acompaña",
     curl_barra:"ahora manda el bíceps, que en el jalón y el remo solo ayudó",
-    curl_predicador:"bíceps con el brazo apoyado: sin balanceo que ayude",
     curl_martillo_cruzado:"con el agarre neutro, el antebrazo ayuda más al bíceps",
     pec_deck:"el pecho otra vez en la semana, además de Empuje",
     elevaciones_laterales:"unas series de hombro también hoy, para no dejarlas todas en Empuje",
@@ -620,7 +613,9 @@ const PATRON={empuje_h:"flexiones flexiones_inclinadas flexiones_pared fondos_ba
    historial: sin el, en casa decide arranquePropio y en el gimnasio lo elige la
    persona (HU-101). */
 const SECDOSE={
-"gym_empuje": {"remo_maquina": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_tiron": {"elevaciones_laterales": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_pierna": {"elevaciones_laterales": {"sets": 2}, "pec_deck_inverso": {"sets": 2}},
+"gym_empuje": {"wall_angels": {"sets": 1}, "rotacion_externa_db": {"sets": 1}, "remo_maquina": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}},
+"gym_tiron": {"colgado_escapular": {"sets": 1}, "remo_maquina": {"sets": 4}, "pullover_polea": {"sets": 2}, "curl_martillo_cruzado": {"sets": 2}, "pec_deck": {"sets": 2, "rest": 60}, "elevaciones_laterales": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}},
+"gym_pierna": {"maquina_gluteo": {"sets": 2}, "hiperextension_banco": {"sets": 2}, "elevaciones_laterales": {"sets": 2}, "pec_deck_inverso": {"sets": 2}},
 "salud_fuerza_a": {"gato_camello": {"reps": 8}, "circulos_brazos": {"reps": 12}, "press_hombro_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "dead_bug": {"sets": 2, "rest": 25}, "flexor_cadera": {"sets": 1}, "elevacion_pantorrilla": {"sets": 2, "rest": 30, "startKg": 2}, "pec_puerta": {"sets": 1}},
 "salud_fuerza_b": {"gato_camello": {"reps": 8}, "extension_toracica": {"sets": 1}, "peso_muerto_rumano_db": {"sets": 2, "rest": 45, "startKg": 3}, "remo_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "remo_inclinado": {"startKg": 2}, "elevaciones_laterales": {"sets": 2, "rest": 40, "startKg": 1}, "trapecio_superior": {"sets": 1}, "extension_triceps_db": {"sets": 2, "rest": 40, "startKg": 1}},
 "salud_equilibrio": {"wall_angels": {"sets": 1}, "dead_bug": {"sets": 2, "rest": 25}}
