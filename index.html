@@ -1172,10 +1172,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .stepper.sunk{background:var(--sunk);border:1px solid var(--line);box-shadow:none}
   .stepper .lab{text-align:center}
   /* HU-42: «Peso · por mancuerna» es una frase y en versales y negrita no cabe
-     en media pantalla de 320 px: la fila entera va en minusculas y mas fina.
-     Con la letra grande parte por el punto; desde ahi las dos etiquetas guardan
+     en media pantalla de 320 px: va en minusculas y mas fina, y asi todas las de
+     la serie, para que no cambien de voz de un ejercicio a otro (HU-95).
+     Con la letra grande la frase parte por el punto; desde ahi las dos etiquetas guardan
      dos lineas, parta o no, y las dos cifras quedan a la misma altura */
-  .logrow.frase .lab{text-transform:none;letter-spacing:0;font-weight:var(--w-body)}
+  .logrow .lab{text-transform:none;letter-spacing:0;font-weight:var(--w-body)}
   .logrow.frase .lab span{display:inline-block;max-width:100%}
   @container (max-width:7.2em){.logrow.frase .lab{min-height:2.9em;align-content:end}}
   .stepper .row{display:flex;align-items:center;justify-content:space-between;gap:var(--s2) var(--s1);margin-top:6px}
@@ -6705,7 +6706,11 @@ function chart(data,unit,opt){opt=opt||{};   /* opt.goal: linea de objetivo (HU-
   const dots=vals.map((v,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i===n-1?4:2.6}" fill="var(--primary)"/>`).join("");
   const rec=(n>1&&max>min)?`<circle cx="${X(iMax).toFixed(1)}" cy="${Y(max).toFixed(1)}" r="6" fill="none" stroke="var(--primary)" stroke-width="1.5" opacity=".5"/>`:"";
   const f1=(10*k).toFixed(1),f2=(9.5*k).toFixed(1),yd=(h-5*k).toFixed(1);
-  const lab=(v,y)=>`<text x="${w-padR}" y="${y.toFixed(1)}" text-anchor="end" font-size="${f1}" font-weight="700" fill="var(--mut)">${(opt.fmt||fmtW)(v)} ${unit==="reps"?plural(v,"rep","reps"):unit}</text>`;
+  /* HU-95: la cifra va en su esquina, y se aparta a la izquierda del punto final o del aro
+     del maximo si le caen encima. El ancho del texto se calcula por lo alto */
+  const gordos=[[n-1,4]].concat(rec?[[iMax,6.75]]:[]),lab=(v,y)=>{const t=(opt.fmt||fmtW)(v)+" "+(unit==="reps"?plural(v,"rep","reps"):unit),a=t.length*6.3*k;let x=w-padR;
+    gordos.forEach(([i,r])=>{const cx=X(i),cy=Y(vals[i]);if(cx+r>x-a&&cx-r<x&&cy+r>y-9.7*k&&cy-r<y+2.5*k)x=Math.max(padL+a,cx-r-2);});
+    return `<text x="${+x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="end" font-size="${f1}" font-weight="700" fill="var(--mut)">${t}</text>`;};
   let dl="";
   if(dated&&n>1)dl=`<text x="${padL}" y="${yd}" font-size="${f2}" font-weight="700" fill="var(--mut)">${diaFicha(String(data[0].date))}</text>`
     +`<text x="${w-padR}" y="${yd}" text-anchor="end" font-size="${f2}" font-weight="700" fill="var(--mut)">${diaFicha(String(data[n-1].date))}</text>`;

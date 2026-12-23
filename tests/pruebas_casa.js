@@ -426,6 +426,12 @@
       expect([o.hoy,o.fin,o.done,o.lista]).toEqual(["22,5 kg c/u × 8",["22,5 kg c/u × 8"],["22,5 kg c/u × 8"],"22,5 kg c/u × 8"]);
       expect(o.dia).toContain("22,5 kg c/u × 8");expect(o.curva).toContain("última 22,5 kg c/u × 8");
       expect(o.ficha).toEqual(["22,5 kg c/u × 8","20 kg c/u × 8, 20 kg c/u × 7"]);});
+    /* «Peso · Reps» iba en minusculas con mancuernas y en versales con maquina, una serie tras otra */
+    test("las etiquetas de la serie se escriben igual con mancuernas, con máquina, por lado y sin peso",async app=>{
+      const formas={},EX=app.ev("EX");
+      for(const [k,id] of [[GE,PB],["gym_tiron","jalon_pecho"],[GE,"rotacion_externa_db"],["gym_tiron","colgado_escapular"]]){await abre(app,()=>F.vacio(),k,id);const l=app.$$("#guided .logrow .lab");expect([id,l.length]).toEqual([id,EX[id].load===true?2:1]);
+        l.forEach(e=>{const c=app.w.getComputedStyle(e),f=[c.textTransform,c.fontWeight,c.letterSpacing,c.fontSize,c.color].join(" ");(formas[f]=formas[f]||[]).push(id+": "+txt(e));});}
+      expect([Object.keys(formas).length,JSON.stringify(formas)]).toEqual([1,JSON.stringify(formas)]);expect(Object.keys(formas)[0]).toMatch(/^none /);app.reiniciarMemoria();});
     test("con una sola mancuerna, «Peso (kg)» y sin «c/u»: no hay otra que contar",async app=>{
       const o=await recorre(app,con(A,"sentadilla_goblet",9,[10,10],{rp_extras:{[A]:["sentadilla_goblet"]}}),A,"sentadilla_goblet",9,11);
       expect([o.labs,o.previo,o.ultima,o.hoy,o.fin,o.lista,o.ficha[0]]).toEqual([["Peso (kg)","Reps"],"9 kg × 10","La última vez: 9 kg × 10, 9 kg × 10","9 kg × 11",["9 kg × 11"],"9 kg × 11","9 kg × 11"]);

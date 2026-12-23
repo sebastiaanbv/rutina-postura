@@ -983,6 +983,8 @@ por fuera; por dentro, una serie nula o un `rp_rem` sin horas dejaban Ajustes o 
   - **El riel de la semana parte el nombre con guion** en vez de cortarlo: «Descanso» no cabe en una línea ni a
     412 px, y «Fuerza A» y «Fuerza B» se leían igual. La columna gana una línea solo cuando hace falta.
   - **En la curva, el mínimo del eje y la última fecha tienen 4 px más entre sí**: van en la misma esquina.
+  - **La cifra se aparta del punto** (HU-95). El máximo y el mínimo se escriben a la derecha; si el punto final
+    o el aro del máximo caen ahí («114,7 pts»), la cifra pasa a su izquierda.
   - **«Fuerza est.» no pinta un cero cuando no puede estimar.** La regla sigue igual (series con peso de 12
     repeticiones o menos), pero la sesión que no la cumple se queda fuera de la curva y debajo se dice cuántas son.
     Antes bajaba a 0 kg, como si se hubiera perdido la fuerza. La mini curva, sin dos sesiones que estimar, usa el peso.
@@ -1322,7 +1324,8 @@ terminar; y el equilibrio a una pierna sube de 5 en 5 s hasta 45 y de ahí pasa 
 quien un día anotaba las dos mancuernas y otro una veía la curva partirse por la mitad (§11).
   - **También en el récord, el calendario, Progreso y la ficha**, no solo en el guiado: es el mismo `fmtSet`.
     El porqué de la propuesta se queda como estaba, que ya dice «tu mancuerna de 3 kg».
-  - **La etiqueta va en minúsculas y fina** cuando es una frase: en versales no cabía en media pantalla. Con
+  - **La etiqueta va en minúsculas y fina**, sea una frase o no (HU-95: con máquina iba en versales y al pasar
+    de un ejercicio a otro parecía otra pantalla). La frase, en versales no cabía en media pantalla. Con
     la letra grande guarda dos líneas, para que las dos cifras sigan a la misma altura.
   - **«c/u», pequeño en las series de hoy.** A 320 px el aviso de borrar busca sitio entre la cifra y la X, y
     con «c/u» a tamaño normal Deshacer ya no cabía ahí.
