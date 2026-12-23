@@ -2954,6 +2954,13 @@
       expect(app.texto("#guided .doneprs")).toContain("32,5 kg c/u × 6");
       expect(app.leer("rp_history")[0].pr.map(p=>[p.i,p.kind])).toEqual([[0,tipos[0]],[1,tipos[1]],[2,tipos[2]]]);
       app.reiniciarMemoria();});
+    test("a quien entrena por salud el 1RM se le dice «Tu mejor marca», en la serie y en la pantalla de fin; lo guardado no cambia (HU-98)",async app=>{
+      limpio(app,Object.assign(base(),{rp_prefs:{goal:"salud"}}));await anotar(app,[[30,10],[32.5,6]]);
+      expect(prs(app).map(p=>p[3])).toEqual(["Mejor 1RM est.","Peso máximo"]);
+      expect(lineas(app).map(l=>l[2])).toEqual(["Tu mejor marca","Peso máximo"]);app.w.finish();
+      expect(app.$$("#guided .doneprs .r .k").map(k=>k.textContent)).toEqual(["Tu mejor marca","Peso máximo"]);
+      expect(app.texto("#guided")).not.toContain("1RM");expect(app.leer("rp_history")[0].pr[0].kind).toBe("Mejor 1RM est.");
+      app.reiniciarMemoria();});
     test("borrar la serie record (delSet) quita su record de la sesión y de la pantalla de fin",async app=>{limpio(app,base());
       await anotar(app,[[35,8],[30,8]]);
       expect(prs(app)).toEqual([[35,8,0,"Peso máximo"]]);

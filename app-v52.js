@@ -962,6 +962,9 @@ function prKind(id,w,reps,i){w=w||0;reps=reps||0;
   if(w>0&&prev.every(x=>x.w<w))return "Peso máximo";
   if(w>0&&reps>=repRange(id)[0]&&e1rm(cargaEf(id,w,today()),reps)>e1Previo(prev)*1.005)return "Mejor 1RM est.";
   return w>0?"Más reps con "+fmtW(w)+" "+((EX[id]||{}).unit||"kg"):"Más reps";}
+/* como se dice en pantalla. Lo guardado (rp_session, rp_history) no cambia: a quien
+   entrena por salud, un «1RM» de 1 kg no le dice nada (HU-98) */
+const prDice=t=>/1RM/.test(t)&&goalPref()==="salud"?"Tu mejor marca":conComa(t);
 /* Tres niveles, porque celebrar todo igual devalua la senal: un logro trivial
    no construye nada. El de rango es el fuerte, porque es el que dispara la
    subida de carga de la sesion siguiente. Contra las mismas series
@@ -4392,7 +4395,7 @@ function entraSerie(s,i){const x=(sessionLog[s.id]||[])[i],caja=document.querySe
 function prsHoy(){const sv=sessActive(curRoutine)?loadSess():null;return (sv&&sv.pr)||[];}
 function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),
     valor=esc(fmtSet(x,s.id)).replace(" c/u",' <small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
-  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}
+  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(prDice(pr.kind||"Récord"))}</span>`:""}</div>`;}
 /* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
    dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
    del guiado, o null fuera de el */
@@ -5648,7 +5651,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];iaFinNuevo(k,sum);
   const prHTML=prs.length?`<div class="doneprs finin" style="--i:3"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
-    +prs.map(p=>`<div class="r"><span>${esc(nombreEj(p.id))}${p.kind?`<small class="k">${esc(conComa(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
+    +prs.map(p=>`<div class="r"><span>${esc(nombreEj(p.id))}${p.kind?`<small class="k">${esc(prDice(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
   /* los sostenes (HU-41), a la vez que los records: van justo encima */
   const ho=finHolds(res),hoHTML=ho?`<div class="finin" style="--i:3">${ho}</div>`:"";
   $("guided").innerHTML=`<div class="done">${doneHero(pend?sum.exDone/sum.exTotal:1)}
@@ -5666,9 +5669,11 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
     <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p>
     <div id="iaFinBox" aria-live="polite">${iaFinHTML()}</div></div>
     <button class="gbtn fin" onclick="comparteTexto(sessionShareText(loadHist()[0]))">${ic("external","sm")} Compartir</button></div>`+pie;beep("fin");}
-/* HU-41: los sostenes, aparte de las series, y el que se alarga */
-function finHolds(res){const h=res.holds||[],c=h.filter(x=>x.ok===true).length;
-  return (h.length?`<p class="donesub">${h.length} ${plural(h.length,"sostén","sostenes")} · ${c} ${plural(c,"completo","completos")}</p>`:"")
+/* HU-41: los sostenes, aparte de las series, y el que se alarga. En pantalla no se
+   llaman asi, que aqui es ropa interior; y si ninguno llego al final se dice el tiempo,
+   no «0 completos»: parar antes tambien cuenta (HU-98) */
+function finHolds(res){const h=res.holds||[],n=h.length,c=h.filter(x=>x.ok===true).length;
+  return (n?`<p class="donesub">Aguantaste ${n} ${plural(n,"vez","veces")}, ${c?(c<n?c+" ":n>1?"todas ":"")+"hasta el final":durHablada(h.reduce((t,x)=>t+x.sec,0))+(n>1?" en total":"")}</p>`:"")
     +(res.tiempos||[]).map(t=>`<div class="doneok">${ic("clock","xs")} ${esc(EX[t.id].name)}: la próxima, ${t.sec} s${esc(conNivel(EX[t.id],t.nivel))}</div>`).join("");}
 /* HU-65: «Volver al inicio» lleva a Inicio de verdad. Del guiado la pila es
    Inicio > rutina > guiado, y de la hoja de la rutina, Inicio > rutina (la

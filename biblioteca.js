@@ -172,7 +172,7 @@ b("decline-dumbbell-press","Press declinado con mancuernas","pecho inferior con 
 b("smith-machine-bench-press","Press de banca en máquina Smith","press en smith|press guiado|multipower","pecho>triceps,delt_anterior","maquina","empuje_h",
   ["Centra el banco para que la barra baje a la mitad del pecho y pon los topes de seguridad.","Gira la barra para soltarla y bájala con control hasta el pecho.","Empuja hasta estirar los brazos y vuelve a engancharla al terminar."]);
 b("landmine-press","Press con barra anclada a una mano","landmine|press landmine|press en punta","delt_anterior,pecho>triceps,core","barra","empuje_v",
-  ["Con un extremo de la barra fijo en el piso, sostén el otro a la altura del hombro, con un pie adelantado.","Empuja hacia arriba y al frente hasta estirar el brazo, sin girar el tronco.","Vuelve despacio al hombro. Termina un lado y cambia."],{t:"reps_side",rest:90,mat:"Anclaje de barra",dif:2});
+  ["Con un extremo de la barra fijo en el piso, sujeta el otro a la altura del hombro, con un pie adelantado.","Empuja hacia arriba y al frente hasta estirar el brazo, sin girar el tronco.","Vuelve despacio al hombro. Termina un lado y cambia."],{t:"reps_side",rest:90,mat:"Anclaje de barra",dif:2});
 b("chest-dip","Fondos para pecho","fondos inclinado al frente|paralelas para pecho","pecho>triceps,delt_anterior","pullbar","empuje_h",
   ["Súbete a las paralelas con los brazos estirados y las piernas dobladas hacia atrás.","Inclina el torso al frente y baja con los codos algo abiertos, hasta que el brazo quede paralelo al piso.","Empuja hasta estirar los brazos, sin perder la inclinación."],{reps:8,dif:3});
 b("weighted-dip","Fondos con peso","fondos lastrados|dips con lastre","triceps,pecho>delt_anterior","pullbar","empuje_h",
@@ -277,7 +277,7 @@ b("dumbbell-lateral-lunge","Zancada lateral con mancuernas","desplante lateral|e
 b("dumbbell-curtsy-lunge","Zancada cruzada con mancuernas","reverencia|curtsy|zancada cruzada atrás","gluteo>cuadriceps,aductores","mancuerna","zancada",
   ["De pie, con una mancuerna en cada mano.","Lleva un pie atrás y cruzado por detrás del otro, y baja como en una reverencia.","La cadera sigue mirando al frente. Empuja con el pie de adelante para volver y cambia al terminar."],{dif:2});
 b("landmine-squat","Sentadilla con barra anclada","sentadilla landmine|sentadilla en punta","cuadriceps>gluteo,core","barra","rodilla",
-  ["Con un extremo de la barra fijo en el piso, sostén el otro con las dos manos contra el pecho.","Baja la cadera entre las piernas, con el pecho arriba.","Sube empujando con todo el pie, sin separar la barra del pecho."],{rest:120,mat:"Anclaje de barra"});
+  ["Con un extremo de la barra fijo en el piso, sujeta el otro con las dos manos contra el pecho.","Baja la cadera entre las piernas, con el pecho arriba.","Sube empujando con todo el pie, sin separar la barra del pecho."],{rest:120,mat:"Anclaje de barra"});
 b("landmine-romanian-deadlift","Peso muerto rumano con barra anclada","rumano landmine","isquios,gluteo>lumbar","barra","cadera",
   ["Con un extremo de la barra fijo en el piso, toma el otro con las dos manos delante de los muslos.","Lleva la cadera atrás y baja la barra con la espalda recta.","Sube empujando la cadera al frente y apretando los glúteos."],{rest:120,mat:"Anclaje de barra"});
 b("kettlebell-swing","Balanceo con pesa rusa","swing|kettlebell swing|columpio ruso","gluteo,isquios>core,lumbar","mancuerna","cadera",
@@ -326,7 +326,7 @@ b("crunch","Abdominales con las piernas en el banco","crunch|encogimientos abdom
 b("reverse-crunch","Abdominal inverso","crunch inverso|elevación de cadera acostado|abdomen inferior","core>flexor_cadera","","core",
   ["Boca arriba, con los brazos a los lados y las rodillas dobladas.","Lleva las rodillas hacia el pecho y despega la cadera del piso enrollando la pelvis.","Baja despacio, sin impulso y sin arquear la espalda baja."]);
 b("russian-twist","Giro ruso con balón medicinal","russian twist|giros de tronco|oblicuos con balón","core>flexor_cadera","","core",
-  ["Sentado, con las rodillas dobladas, inclina el torso hacia atrás con la espalda recta y sostén el balón al frente.","Gira el tronco y lleva el balón a un lado de la cadera.","Vuelve al centro y gira al otro lado, moviendo los hombros y no solo los brazos."],{reps:20,mat:"Balón medicinal"});
+  ["Sentado, con las rodillas dobladas, inclina el torso hacia atrás con la espalda recta y sujeta el balón al frente.","Gira el tronco y lleva el balón a un lado de la cadera.","Vuelve al centro y gira al otro lado, moviendo los hombros y no solo los brazos."],{reps:20,mat:"Balón medicinal"});
 b("bicycle-crunch","Abdominales bicicleta","bicicleta en el piso|crunch cruzado|oblicuos en el piso","core>flexor_cadera","","core",
   ["Boca arriba, con las manos a los lados de la cabeza y las piernas en el aire.","Lleva un codo hacia la rodilla contraria mientras estiras la otra pierna.","Cambia de lado a ritmo lento, sin tirar del cuello."],{reps:20});
 b("mountain-climber","Escaladores","mountain climbers|escalador|rodillas al pecho en plancha","core>flexor_cadera,delt_anterior,cuadriceps","","core",
@@ -350,7 +350,7 @@ b("decline-sit-up","Abdominales en banco declinado","sit up declinado|abdominal 
 b("weighted-crunch","Abdominales con disco","abdominales con peso|sit up con disco|crunch con peso","core>flexor_cadera","mancuerna","core",
   ["Boca arriba, con las rodillas dobladas y un disco sujeto contra el pecho.","Sube enrollando la espalda, con el disco siempre pegado al pecho.","Baja despacio, vértebra por vértebra."],{mat:"Disco",dif:2});
 b("weighted-russian-twist","Giro ruso con mancuerna","russian twist con peso|oblicuos con mancuerna","core>flexor_cadera","mancuerna","core",
-  ["Sentado, con las rodillas dobladas, inclina el torso hacia atrás con la espalda recta y sostén la mancuerna con las dos manos.","Gira el tronco y lleva la mancuerna a un lado de la cadera.","Vuelve al centro y gira al otro lado, sin redondear la espalda."],{reps:20,dif:2});
+  ["Sentado, con las rodillas dobladas, inclina el torso hacia atrás con la espalda recta y sujeta la mancuerna con las dos manos.","Gira el tronco y lleva la mancuerna a un lado de la cadera.","Vuelve al centro y gira al otro lado, sin redondear la espalda."],{reps:20,dif:2});
 b("dumbbell-side-bend","Flexión lateral con mancuerna","inclinación lateral|oblicuos con mancuerna de pie|side bend","core>lumbar","mancuerna","core",
   ["De pie, con una mancuerna en una mano y la otra detrás de la cabeza.","Inclínate hacia el lado de la mancuerna, sin irte al frente ni atrás.","Vuelve apretando el costado contrario. Termina un lado y cambia."],{t:"reps_side"});
 
@@ -589,7 +589,7 @@ b("worlds-greatest-stretch","Zancada con giro de tronco","el mejor estiramiento 
   ["Da un paso largo al frente y apoya la mano del lado contrario en el piso, junto al pie.","Lleva el otro codo hacia el pie de adelante.","Gira el tronco y sube ese brazo hacia el techo, siguiéndolo con la mirada. Termina un lado y cambia."],{t:"reps_side",reps:6});
 ya("leg-swings-stretch","balanceo_pierna_frontal","balanceo de piernas|leg swings|péndulo","movilidad");
 b("torso-twist-stretch","Giro ruso con disco","russian twist con disco|giros con disco","core>flexor_cadera","mancuerna","core",
-  ["Sentado, con las rodillas dobladas, inclina el torso hacia atrás con la espalda recta y sostén un disco con las dos manos.","Gira el tronco y lleva el disco hacia un lado con los brazos casi rectos.","Vuelve al centro y gira al otro lado."],{reps:20,mat:"Disco",dif:2});
+  ["Sentado, con las rodillas dobladas, inclina el torso hacia atrás con la espalda recta y sujeta un disco con las dos manos.","Gira el tronco y lleva el disco hacia un lado con los brazos casi rectos.","Vuelve al centro y gira al otro lado."],{reps:20,mat:"Disco",dif:2});
 ya("doorway-chest-stretch","pec_puerta","estiramiento de pecho|pectoral en el marco","estiramiento");
 b("childs-pose","Postura del niño","child's pose|balasana|estiramiento de espalda","espalda>lumbar,gluteo","","estiramiento",
   ["De rodillas, siéntate sobre los talones y lleva el pecho hacia los muslos.","Estira los brazos al frente y apoya la frente en el piso.","Respira hondo y deja que la espalda se suelte."],{sets:1,holdSec:45});
