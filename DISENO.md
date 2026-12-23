@@ -427,6 +427,8 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **Una molestia se anota en cualquier ejercicio de repeticiones, y sirve de algo** (HU-20). Sale con carga y sin ella, no en los de tiempo. La sesión siguiente de ese ejercicio pide **una serie menos** (nunca menos de una) y no sube ni peso ni repeticiones; la otra, si no se vuelve a anotar, es la de siempre. La dosis no se toca: debajo del ajuste de series dice «Hoy, una serie menos por la molestia de la última vez», y con − y + se cambia solo por hoy. La lista de la rutina dice las mismas series. Con dos molestias en 28 días, debajo de la nota aparece «Cambiar por …» con la alternativa que la rutina declara, y abre la hoja de cambio ya en ella; si la rutina no declara ninguna, no sale. El texto dice lo que hará la app, nunca qué le pasa a nadie.
 
+**Y manda desde ese momento** (HU-107). Antes la pantalla seguía en «La vez pasada 10: hoy 11» con la molestia recién anotada. Ahora ese ejercicio, y los de hoy que cargan la misma zona (la misma regla de «Con molestia: no sumes aún», `sinDolor`), no piden más que la última vez: ni peso, ni repeticiones, ni una variante más difícil, ni los segundos de más del equilibrio. Lo que ya pedía menos se queda, y lo que se había puesto a mano también. En el sitio de la línea de ayuda se lee **«Si te duele, para aquí»** con **«Saltar por hoy»**, también con series hechas y en los de tiempo; corrigiendo una serie, no. Al quitar la molestia vuelve lo de antes. **Parar no es fallar**: ese día no cuenta como estancado, ni como serie que no llegó al mínimo, ni baja la sobrecarga de Progreso; si aun así se superó la marca, esa sí cuenta.
+
 **La nota de hoy** (HU-33). Bajo el ajuste de series, un campo de texto de hasta 120 caracteres para lo de ese día: «molestaba el hombro», «asiento en 4». No es la nota fija de la máquina, que sigue más arriba con su «Editar». Se guarda mientras se escribe, en `rp_session.notes`, y una línea dice en cada momento qué pasará con ella: «Guardada: la verás la próxima vez»; «Aún sin series ni visto: si finalizas así, esta nota no se guarda»; o que no cupo en el teléfono. Al finalizar va en el registro (`rp_logs[id][n].note`) y la próxima vez sale, entre comillas, junto a «La última vez»; la de un ejercicio que solo se marcó como hecho, en su propia línea y con su fecha. No viaja a la IA ni cambia ninguna propuesta: es para quien la escribió.
 
 **El tiempo no se edita.** Descansos y sostenes los fija el programa: el criterio para ponerlos ya está tomado y ofrecer un stepper solo invita a deshacerlo sin datos. Cambiar las series, en cambio, responde a algo que solo sabes tú — cómo te sientes hoy y cuánto tiempo tienes. **La excepción la mueve la app, no un control** (HU-41): el equilibrio a una pierna, el único con `progTime` en `EX`, sube solo cuando ya se domina. Los estiramientos, la respiración, las piernas en la pared, el cuello y el cardio no se alargan: más tiempo ahí no es más progreso.
@@ -1972,6 +1974,11 @@ pospuesto a medias cuenta como pendiente en «Lo que queda», en el aviso final 
     (`sePropone`), que ahora también respeta lo guardado en «No proponer» (`rp_prefs.evitar`).
   - Los de tiempo con carga dejan de enseñar el botón de molestia: el criterio lo pide solo en
     repeticiones.
+  - **Hoy** (HU-107): `lejosDe(id, lista)` es la regla de `sinDolor` con la lista que se le dé, y `dueleEl(id, fecha)` la usa
+    con lo anotado ese día (`dueleHoy`). `todayTarget` pasa por `sinSubir`, que recorta a la última vez; con `normal`
+    (el radar, `appMantiene`), no. `stalled`, los dos fallos y `overloadIndex` miran el día de cada registro: no hay dato nuevo.
+  - La referencia de Progreso de v35 se compara con la molestia de sus datos anotada al día siguiente, porque
+    entonces esos dos ejercicios sí salían estancados.
 
 **Series de aproximación por músculo** (HU-23). `warmupHTML` mira `yaTrabajado(k, id)`: lo hecho con
 carga en esta sesión o, sin nada hecho, lo que va delante en el orden de hoy, con los músculos de

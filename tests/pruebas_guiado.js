@@ -734,6 +734,86 @@
       app.reiniciarMemoria();});
   });
 
+  /* ==== HU-107: una molestia manda ya hoy ==== */
+  escenario("Guiado · una molestia quita la subida de hoy (HU-107)",F.dueno,()=>{
+    const G="gym_pierna",PI="prensa_inclinada",HK="hack_squat",EC="extension_cuadriceps",CF="curl_femoral",EL="elevaciones_laterales",E="salud_equilibrio",UN="equilibrio_unipodal",A="salud_fuerza_a",FP="flexiones_pared";
+    const reg=(k,dias,n,w,r)=>({date:F.fecha(dias),k:k,t:F.momento(dias,9,0).getTime(),sets:Array.from({length:n},()=>({w:w,reps:r}))});
+    /* logs {id:[[dias,series,peso,reps]…]}, pain {id:[dias…]} */
+    const con=(k,logs,pain,extra)=>()=>{const D=F.vacio();D.rp_logs={};D.rp_pain={};Object.keys(logs).forEach(id=>D.rp_logs[id]=logs[id].map(x=>reg(k,...x)));
+        Object.keys(pain||{}).forEach(id=>D.rp_pain[id]=pain[id].map(d=>F.fecha(d)));return Object.assign(D,extra||{});};
+    const anota=async app=>{await app.espera(320);const b=()=>app.$('#masBody [onclick*="togglePain"]');app.abreMas();b().click();const t=b().textContent.replace(/\s+/g," ").trim();await app.cierraMas();return t;},
+      pide=app=>[app.texto("#lw"),app.texto("#lr")],aviso=app=>app.texto("#guided .duele span"),salta=app=>app.$("#guided .duele button"),sigue=app=>app.texto("#guided .gsig .nextup").replace(/\s+/g," ");
+    test("al anotarla se quita la repetición de más, se lee «Si te duele, para aquí» y se puede saltar; al quitarla, vuelve lo de antes",async app=>{
+      for(const [k,id,w,r] of [[G,PI,40,8],[A,FP,0,9]]){
+        abre(app,con(k,{[id]:[[7,3,w,r]]}),k,id);const antes=[pide(app),app.texto("#guided .gayuda")],sube=app.w.todayTarget(k,id);expect([id,sube.w>w||sube.reps>r]).toEqual([id,true]);expect(aviso(app)).toBe("");
+        expect(await anota(app)).toMatch(/^Molestia anotada hoy: hoy sin subir; la próxima vez, (una serie menos y )?sin subir · quitar$/);
+        expect([id,app.texto("#lr"),aviso(app)]).toEqual([id,String(r),"Si te duele, para aquí"]);if(w)expect(app.texto("#lw")).toBe(String(w));
+        const b=salta(app);expect(b.textContent.trim()).toBe("Saltar por hoy");expect(b.getBoundingClientRect().height>=44).toBe(true);expect(app.texto("#guided .gayuda")).toBe("");
+        const t=app.w.todayTarget(k,id);expect([t.w,t.reps,!!t.dolor]).toEqual([w,r,false]);expect(t.why).toContain("Molestia anotada hoy");expect(t.why).not.toMatch(/hoy \d+$/);
+        await anota(app);expect([pide(app),app.texto("#guided .gayuda")]).toEqual(antes);expect(aviso(app)).toBe("");
+        /* y saltar pasa al siguiente sin pedirlo al final */
+        await anota(app);await app.espera(320);salta(app).click();expect(paso(app)[0]).not.toBe(id);expect(app.w.pendientes(k,true)).not.toContain(id);expect(app.ev("sessSaltados")).toEqual([id]);}
+      app.reiniciarMemoria();});
+    test("lo que se había puesto a mano se queda, y con series hechas también se puede parar",async app=>{
+      abre(app,con(G,{[PI]:[[7,3,40,8]]}),G,PI);app.w.adjR(1);const v=pide(app);await anota(app);expect(pide(app)).toEqual(v);await anota(app);expect(pide(app)).toEqual(v);
+      await registra(app,40,8);await anota(app);expect([pide(app),aviso(app)]).toEqual([["40","8"],"Si te duele, para aquí"]);await app.espera(320);salta(app).click();
+      expect(paso(app)[0]).not.toBe(PI);expect(reps(app,PI)).toEqual(["40x8"]);expect(app.w.pendientes(G,true)).not.toContain(PI);
+      /* corrigiendo una serie manda la correccion */
+      abre(app,con(G,{[PI]:[[7,3,40,8]]}),G,PI);await registra(app,40,8);await anota(app);app.w.guidedBack();expect(app.texto("#guided .corrige")).toContain("Corrigiendo la serie 1");expect(aviso(app)).toBe("");app.reiniciarMemoria();});
+    test("también en los que cargan esa zona, con la regla de siempre, y en los demás no",async app=>{
+      const L={};[PI,HK,EC,CF,EL].forEach(id=>L[id]=[[7,3,20,8]]);abre(app,con(G,L),G,PI);const sin=id=>app.ev("sinDolor("+JSON.stringify(id)+")"),l=[HK,EC,CF,EL],t0=l.map(id=>app.w.todayTarget(G,id));
+      await anota(app);l.forEach((id,i)=>{const t=app.w.todayTarget(G,id),toca=!sin(id);if(!toca){expect([id,t]).toEqual([id,t0[i]]);return;}
+        expect([id,t.w<=20,t.reps<=8,t.why.indexOf("Molestia anotada hoy")]).toEqual([id,true,true,0]);});
+      expect([HK,EC,EL].map(sin)).toEqual([false,false,true]);
+      app.w.startRoutine(HK);expect(aviso(app)).toBe("Si te duele, para aquí");app.w.startRoutine(EL);expect(aviso(app)).toBe("");
+      /* la de otro dia no manda hoy en los demas */
+      app.sembrar(con(G,L,{[PI]:[3]})());expect(app.w.todayTarget(G,HK)).toEqual(t0[0]);app.reiniciarMemoria();});
+    test("con molestia hoy nunca se pide más que la última vez, en ningún ejercicio ni objetivo, y lo que ya bajaba sigue bajando",app=>{
+      const EX=app.ev("EX");let n=0,b=0;
+      [K,"gym_tiron",G,A,"salud_fuerza_b"].forEach(k=>ids(app,k).filter(id=>EX[id].load===true||EX[id].load===false).forEach(id=>["masa","salud"].forEach(g=>[[7,4],[7,8],[7,12],[7,20],[40,12]].forEach(([d,r])=>{
+        const w=EX[id].load?20:0,D=con(k,{[id]:[[d+7,5,w,r],[d,5,w,r]]},{},{rp_prefs:{goal:g}})();app.sembrar(D);const a=app.w.todayTarget(k,id);D.rp_pain={[id]:[HOY]};app.sembrar(D);const t=app.w.todayTarget(k,id);n++;
+        expect([id,g,d,r,t.w<=w,t.w<w||t.reps<=r,!!(t.subeCarga||t.extiende||t.serie||t.alt||t.banda||t.masDificil)]).toEqual([id,g,d,r,true,true,false]);
+        if(a.w<w){b++;expect([id,t.w,t.reps]).toEqual([id,a.w,a.reps]);}}))));
+      expect(n).toBeGreaterThan(100);expect(b).toBeGreaterThan(5);app.reiniciarMemoria();});
+    test("la primera vez y la semana de descarga dicen lo mismo de siempre, sin inventar cifras",app=>{
+      app.sembrar(con(G,{},{[PI]:[0]})());expect(app.w.todayTarget(G,PI).nuevo).toBe(true);abre(app,con(G,{},{[PI]:[0]}),G,PI);expect(aviso(app)).toBe("Si te duele, para aquí");app.reiniciarMemoria();});
+    test("parar o saltar por molestia no es fallar: ni estancado, ni dos fallos, ni progreso perdido",async app=>{
+      const n=[[40,3,40,10],[33,3,40,10],[26,3,40,12],[20,3,40,10],[13,3,40,10],[6,1,40,8]];
+      /* sin molestia, tres sin superar la marca es estancarse; si la ultima fue con molestia (en la zona), son dos */
+      const D={[EC]:n};app.sembrar(con(G,D,{},{rp_prefs:{goal:"masa"}})());expect(app.w.stalled().map(x=>x.id)).toEqual([EC]);expect(app.w.overloadIndex(9).total).toBe(1);
+      app.sembrar(con(G,D,{[PI]:[6]},{rp_prefs:{goal:"masa"}})());expect(app.w.stalled()).toEqual([]);expect(app.w.overloadIndex(9).total).toBe(0);
+      /* y si aun asi se supero, se cuenta */
+      app.sembrar(con(G,{[EC]:[[13,3,40,10],[6,3,40,12]]},{[PI]:[6]},{rp_prefs:{goal:"masa"}})());expect([app.w.overloadIndex(9).prog,app.w.overloadIndex(9).total]).toEqual([1,1]);
+      const m=app.w.repRange(EC)[0],F2={[EC]:[[20,3,40,m+1],[13,3,40,m-2],[6,1,40,m-2]]};
+      app.sembrar(con(G,F2)());expect(app.w.todayTarget(G,EC).fallos).toBe(true);
+      app.sembrar(con(G,F2,{[PI]:[6]})());const t=app.w.todayTarget(G,EC);expect([!!t.fallos,t.w]).toEqual([false,40]);
+      /* la propia, como siempre: mismo peso y sin forzar */
+      app.sembrar(con(G,F2,{[EC]:[13]})());expect(app.w.todayTarget(G,EC).dolor).toBe(true);
+      /* saltado sin series: no queda registro ni se cuenta como pendiente */
+      abre(app,con(G,{[PI]:[[7,3,40,8]]}),G,PI);await anota(app);await app.espera(320);salta(app).click();await registra(app,20,9);app.w.finish();expect(app.leer("rp_logs")[PI]).toHaveLength(1);
+      app.reiniciarMemoria();});
+    test("en los de tiempo y en los que solo se marcan también se lee y se salta; el equilibrio no estrena los segundos de más",async app=>{
+      const H=(d,s)=>["izq","der","izq","der"].map(side=>({date:F.fecha(d),sec:s,ok:true,side:side})),D=(pain)=>con(E,{},pain,{rp_holds:{[UN]:H(9,20).concat(H(4,20))},rp_doses:{[E]:{[UN]:{holdSec:25}}}});
+      abre(app,D({}),E,UN);const seg=()=>app.ev("steps[stepi].seconds");expect([seg(),aviso(app)]).toEqual([25,""]);expect(app.texto("#guided .gayuda")).toContain("ahora 25 s");
+      const otro=Object.keys(app.ev("EX")).find(id=>/^reps/.test(app.ev("EX")[id].type)&&(app.ev("ZONAS")[id]||{p:[]}).p[0]==="core");
+      abre(app,D({[otro]:[0]}),E,UN);expect([seg(),aviso(app)]).toEqual([20,"Si te duele, para aquí"]);expect(app.leer("rp_doses")[E][UN].holdSec).toBe(25);
+      await app.espera(320);app.$("#startT").click();app.calma();salta(app).click();expect([paso(app)[0]===UN,app.ev("tId")]).toEqual([false,null]);
+      const wu=app.w.buildSteps(E).find(x=>x.kind==="count"&&x.load==null);app.w.jset("rp_pain",{[wu.id]:[HOY]});app.w.startRoutine(wu.id);expect(aviso(app)).toBe("Si te duele, para aquí");
+      app.reiniciarMemoria();});
+    test("anotada descansando, el reloj sigue y la serie que viene no sube; retomada la app, igual",async app=>{
+      abre(app,con(G,{[PI]:[[7,3,40,8]],[HK]:[[7,3,20,8]]}),G,PI);
+      app.abreMas();const n=app.$("#masBody #notaHoy");n.focus();app.ev("curW=40;curReps=8");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");n.blur();const a=app.ev("restEnds");app.calma();
+      app.$('#masBody [onclick*="togglePain"]').click();expect([app.ev("restEnds"),!!app.$("#guided .ring.rest"),sigue(app)]).toEqual([a,true,"Sigue: Serie 2 de 3 · 40 kg × 8"]);await app.cierraMas();
+      app.w.startRoutine(HK);expect([pide(app),aviso(app)]).toEqual([["20","8"],"Si te duele, para aquí"]);await registra(app,20,8);
+      app.reiniciarMemoria();app.w.resumeGuided(G);expect([paso(app)[0],pide(app),aviso(app)]).toEqual([HK,["20","8"],"Si te duele, para aquí"]);app.reiniciarMemoria();});
+    test("cabe a 360×740 con la letra al 130 %, con el botón de 44 px y sin partirse, para la segunda persona",async app=>{
+      const pantalla=async(w,h,pct)=>{app.frame.style.width=w+"px";app.frame.style.height=h+"px";app.doc.documentElement.style.fontSize=pct?pct+"%":"";await app.espera(60);};
+      try{await pantalla(360,740,130);for(const [k,id] of [[A,FP],[A,"sentadilla_silla"],[E,UN]]){const D=F.madre();delete D.rp_session;D.rp_pain={[id]:[HOY]};abre(app,D,k,id);app.quieto();
+          const d=app.$("#guided .duele"),r=d.getBoundingClientRect(),b=salta(app).getBoundingClientRect(),go=app.$("#guided .gbtn.go").getBoundingClientRect();
+          expect([id,r.left>=0,r.right<=360,b.height>=44,b.right<=360,b.bottom<=go.top+.5,d.scrollWidth<=d.clientWidth+1]).toEqual([id,true,true,true,true,true,true]);}
+      }finally{app.frame.style.width=app.frame.style.height="";app.doc.documentElement.style.fontSize="";}app.reiniciarMemoria();});
+  });
+
   /* ==== HU-20: molestias en cualquier ejercicio de repeticiones ==== */
   escenario("Guiado · molestia en cualquier ejercicio y cambiarlo (HU-20)",F.dueno,()=>{
     const A="salud_fuerza_a",B="salud_fuerza_b",RBa="remo_banda",FP="flexiones_pared",EL="elevaciones_laterales";

@@ -970,6 +970,12 @@
       await di(app,"cámbiala",propon([hoyAd(HK,"cambiar",{por_id:suplente(app,HK)})]));await aplica(app);const por=W.effList(K).find(x=>l.indexOf(x)<0);expect([mismo(app,a),sigue(app).indexOf(nom(app,por))>=0]).toEqual([[true,true,true],true]);
       await di(app,"y quítala",propon([hoyAd(por,"quitar")]));await aplica(app);expect([mismo(app,a),sigue(app).indexOf(nom(app,"maquina_gluteo"))>=0]).toEqual([[true,true,true],true]);app.reiniciarMemoria();});
 
+    test("«me molesta»: anotada por el entrenador quita la subida de hoy en la serie y sin parar el descanso, y al deshacer vuelve",async app=>{
+      await listo(app);app.w.openRoutine(K);app.w.startRoutine(PI);const v=()=>[app.texto("#lw"),app.texto("#lr"),app.texto("#guided .duele span")],a=v(),u=app.w.lastLog(PI).sets[0],HOY=F.fecha(0),M={tipo:"molestia",dia:HOY,ejercicio_id:PI,molesto:true};
+      await di(app,"me molesta en la prensa",propon([M]));await aplica(app);
+      expect([app.leer("rp_pain")[PI].slice(-1)[0],v()]).toEqual([HOY,[app.w.fmtC(u.w),String(u.reps),"Si te duele, para aquí"]]);toca(app,"Deshacer");expect(v()).toEqual(a);
+      await serie(app,50,10);const r=reloj(app);await di(app,"me molesta en la prensa",propon([M]));await aplica(app);expect(mismo(app,r)).toEqual([true,true,true]);app.w.skipRest();expect(v()).toEqual(["50","10","Si te duele, para aquí"]);app.reiniciarMemoria();});
+
     test("si lo que se aplica cierra o descarta el entreno, ya no hay descanso que conservar",async app=>{
       await listo(app);await descansa(app,PI,1);await di(app,"descártalo",propon([{tipo:"descartar_hoy"}]));await aplica(app);
       expect([app.leer("rp_session"),app.$("#guided .ring.rest"),app.ev("tId")]).toEqual([null,null,null]);app.reiniciarMemoria();});

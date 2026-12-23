@@ -2041,9 +2041,12 @@ const NO_FUERZA=SIN_SERIES.concat("core"),MAT_CASERO=/silla|toalla|apoyo|soporte
 function dolidos(){return Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id));}
 const dueleEn=(m,l)=>l.some(id=>zonasEj(id).concat(Object.keys(MUSC[id]||{})).indexOf(m)>=0);
 /* lo que trabaja, aunque sea de paso, lo que otro anoto que duele: no se propone ni se le suma */
-const cargaDolida=zs=>dolidos().some(x=>((ZONAS[x]||{}).p||[]).some(z=>zs.indexOf(z)>=0));
+const cargaDolida=(zs,l)=>(l||dolidos()).some(x=>((ZONAS[x]||{}).p||[]).some(z=>zs.indexOf(z)>=0));
 /* ni lo que trabaja de frente un musculo que lo que duele carga de paso: Progreso dice «con molestia» en los dos */
-const sinDolor=id=>!molestiasDe(id)&&!cargaDolida(zonasEj(id))&&!((ZONAS[id]||{}).p||[]).some(m=>dueleEn(m,dolidos()));
+const lejosDe=(id,l)=>l.indexOf(id)<0&&!cargaDolida(zonasEj(id),l)&&!((ZONAS[id]||{}).p||[]).some(m=>dueleEn(m,l)),sinDolor=id=>lejosDe(id,dolidos());
+/* HU-107: la misma regla con lo anotado un dia. El de hoy no sube, y parar o saltar ese dia no es fallar */
+function dueleEl(id,f,P){const p=P||loadPain(),l=Object.keys(p).filter(x=>EX[x]&&Array.isArray(p[x])&&p[x].indexOf(f)>=0);return l.length>0&&!lejosDe(id,l);}
+const dueleHoy=id=>dueleEl(id,today());
 function valeMus(k,p,zs,eq,nom){return NO_FUERZA.indexOf(p)<0&&!EXPLOSIVO.test(iaLlano(nom))&&!(!equipo()&&ROUTINES[k].group==="Casa"&&EQ[eq]&&EQ_CASA.indexOf(eq)<0)
   &&!cargaDolida(zs);}
 function paraMus(id,m,k){return (MUSC[id]||{})[m]===1&&EX[id].load!=null&&!warmIds()[id]&&!vetoGym(k,id)&&!molestiasDe(id)
@@ -3049,7 +3052,7 @@ function guiadoAlDia(a,quieto){const k=curRoutine,q=x=>document.querySelector("#
   /* la serie de la que se descansa ya no esta: el entreno se cerro o se descarto */
   if(desc&&cifras&&!hechas){resumeGuided(k);return true;}
   const dejado=!desc&&ss&&ss.paso&&ss.paso.id!==p.id&&reDejados().indexOf(p.id)>=0;
-  if(!desc&&vive&&!dejado&&(tickFn||serieTO||quieto)){steps=st;if(corrige&&corrige.stepi===stepi)corrige.stepi=i;stepi=i;cuenta();return true;}
+  if(!desc&&vive&&!dejado&&(tickFn||serieTO||quieto)){steps=st;if(corrige&&corrige.stepi===stepi)corrige.stepi=i;stepi=i;cuenta();if(!quieto&&masAbierta())pintaMas();return true;}
   const mismo=!desc&&!a&&!dejado&&vive,
     corr=mismo&&corrige&&corrige.stepi===stepi&&(log[p.id]||[])[corrige.i];
   let n=mismo?i:a?pasoDe(st,a,k):-1;
@@ -5588,14 +5591,14 @@ function renderStep(keep){cuidaFoco();clearTimer();sigDesc=null;serieAbierta=tru
       <div class="sets">${setsTxt}</div>`;
       pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
       <button class="gbtn go" data-falta="${faltaPeso()}" onclick="logSet()">${goTxt(faltaPeso())}</button>`;
-    }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>`;
+    }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>`+dueleHTML(s);
       pie=`<button class="gbtn go" onclick="bajoElDedo();afterAction()">${ic("check","sm")} Serie completada</button>`;}
   }
   else{const C=(2*Math.PI*90).toFixed(1);
     inner=`<div class="ring"><svg width="200" height="200" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
-      <div class="val n${fmtDur(s.seconds).length}"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
+      <div class="val n${fmtDur(s.seconds).length}"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+(esHold(s.id)?"":dueleHTML(s))+holdsHTML(s);
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
   $("guided").innerHTML=frame(inner,{pie:pie});
   /* HU-98: antes de «Iniciar» el anillo solo repite los segundos del boton; si no hay
@@ -5623,7 +5626,9 @@ function pistaRelevo(k,id){const o=relevaA(k,id),kg=x=>EX[x]&&EX[x].load===true&
    cambia el plan de hoy (molestia, paron, descarga, dos fallos, el techo); la
    aproximacion, que es lo que toca hacer ya; y si no, el porque de lo propuesto */
 function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${x}</span>${ic("right","xs")}</button>`;}
-function ayudaHTML(s){if(corrige)return "";const d=datosSerie(s),t=d.sg.target||{};
+/* HU-107: en vez de esa linea, con una molestia anotada hoy en lo que carga */
+function dueleHTML(s){return dueleHoy(s.id)&&!s.hecho?`<div class="duele"><span>${ic("alert","sm")} Si te duele, para aquí</span><button type="button" class="minibtn" onclick="bajoElDedo();sordo();guidedSkipExercise()">Saltar por hoy</button></div>`:"";}
+function ayudaHTML(s){if(corrige)return "";const x=dueleHTML(s);if(x)return x;const d=datosSerie(s),t=d.sg.target||{};
   if(d.ds.length)return previoHTML(s);
   if(!d.ll)return lineaAyuda("bulb",s.load===true?pistaRelevo(curRoutine,s.id)||"Primera vez: elige un peso cómodo":"Primera vez: haz las que salgan limpias","como");
   const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.alt||t.banda?[]:aproxDe(s.id,curW);
@@ -5765,10 +5770,11 @@ function holdsDatos(s){
     f=antes.length?antes[antes.length-1].date:"",l=x=>x.map(h=>Math.round(h.sec)+" s").join(" · "),
     pq=!e.progTime?"":d.nivel?mayus(e.progTime.niveles[d.nivel])+": ten la mano cerca de la pared"
       :d.bajo?"Con los ojos abiertos: "+s.seconds+" s, y no sube solo"
+      :s.seconds<d.holdSec&&dueleHoy(s.id)?"Molestia anotada hoy: "+s.seconds+" s, sin subir"
       :subioSolo(antes,e,d)?"Aguantaste todo dos entrenos: ahora "+s.seconds+" s":"";
   return {pq:esc(pq),nivel:nivelHTML(s.id,e.progTime,d),ult:f?`La última vez: <b>${l(antes.filter(h=>h.date===f))}</b>`:"",hoy:hoy.length?l(hoy):""};}
 function holdsHTML(s){if(!esHold(s.id))return "";const h=holdsDatos(s);
-  return (h.pq?lineaAyuda("bulb",h.pq):h.ult?lineaAyuda("clock",h.ult):"")+h.nivel+(h.hoy?`<div class="last ghoy">Hoy: <b>${h.hoy}</b></div>`:"");}
+  return (dueleHTML(s)||(h.pq?lineaAyuda("bulb",h.pq):h.ult?lineaAyuda("clock",h.ult):""))+h.nivel+(h.hoy?`<div class="last ghoy">Hoy: <b>${h.hoy}</b></div>`:"");}
 function holdsMas(s){if(!esHold(s.id))return "";const h=holdsDatos(s);
   return (h.pq?`<div class="qwhy">${ic("bulb","xs")} ${h.pq}</div>`:"")+(h.ult?`<div class="last">${h.ult}</div>`:"");}
 /* con los ojos cerrados lo que esta en juego es una caida: se vuelve atras en la
@@ -5812,7 +5818,7 @@ function subioSolo(a,e,d){const P=e.progTime,sec=d.holdSec-P.paso;
    semana de descarga (HU-44) no sube nada en las de fuerza, y sus dias, a mitad
    de series, no cortan las dos seguidas */
 function subeTiempos(k,s){const out=[],dl=descargas();if(GYMKEYS.indexOf(k)>=0&&enDescarga(s.date,dl))return out;
-  Object.keys(campoSess(s,"holds")).forEach(id=>{const e=EX[id]||{},P=e.progTime;if(!P)return;
+  Object.keys(campoSess(s,"holds")).forEach(id=>{const e=EX[id]||{},P=e.progTime;if(!P||dueleEl(id,s.date))return;
     const d=dose(k,id),dias=diasLlenos(holdsDe(id),e,d,d.holdSec,dl).slice(-2);
     if(dias.length<2||dias[1].f!==s.date||!dias.every(x=>x.ok))return;
     const sube=d.holdSec<P.hasta,sec=sube?Math.min(P.hasta,d.holdSec+P.paso):P.desde,niv=d.nivel+(sube?0:1);
@@ -6359,13 +6365,13 @@ function setInc(v){const s=steps[stepi];if(!s)return;const all=loadInc(),sg=sugg
   toast(quita?"Salto quitado: vuelven los de siempre":`${ic("check","sm")} Salto de ${fmtW(v)} kg guardado`);}
 /* ---- molestia articular (v35) ----
    RP Hypertrophy pregunta por dolor articular tras cada ejercicio. Aqui es un
-   toque: se guarda la fecha en rp_pain y la sugerencia de la proxima vez no
+   toque: se guarda la fecha en rp_pain, y ni hoy (dueleHoy) ni la proxima vez se
    sube carga. Pensado para el manguito rotador.
    HU-20: en todos los de repeticiones, con carga o sin ella; la sesion
    siguiente pide una serie menos (doseHoy) y, repetida, sale con que cambiarlo */
 function loadPain(){return jget("rp_pain",{});}
 function painHTML(id){if(!/^reps/.test((EX[id]||{}).type))return "";const on=(loadPain()[id]||[]).indexOf(today())>=0;
-  return `<button type="button" class="exnote${on?" pain":" add"}" onclick="bajoElDedo();togglePain('${id}')" aria-pressed="${on}">${ic("alert","xs")} ${on?"Molestia anotada hoy: la próxima vez, "+(dose(curRoutine,id,true).sets>1?"una serie menos y ":"")+"sin subir · <u>quitar</u>":"¿Molestia en alguna articulación? Anótala"}</button>`;}
+  return `<button type="button" class="exnote${on?" pain":" add"}" onclick="bajoElDedo();togglePain('${id}')" aria-pressed="${on}">${ic("alert","xs")} ${on?"Molestia anotada hoy: hoy sin subir; la próxima vez, "+(dose(curRoutine,id,true).sets>1?"una serie menos y ":"")+"sin subir · <u>quitar</u>":"¿Molestia en alguna articulación? Anótala"}</button>`;}
 function cambiaPorHTML(id){const k=curRoutine,a=alternaDe(k,id);if(!a)return "";
   return `<button type="button" class="minibtn cambiapor" onclick="bajoElDedo();openSwap('${k}','${origenDe(k,id)}','${a}')">${ic("swap","xs")} Cambiar por ${esc(shortName(a))}</button>`;}
 /* la molestia que manda: la del ultimo registro (u) o una posterior, que se
@@ -6387,6 +6393,8 @@ function conMolestia(id,LOGS){const p=loadPain()[id];if(!Array.isArray(p)||!p.le
    siempre: las de los demas dias; por o adapt: la causa de que hoy sean menos */
 function doseHoy(k,id,LOGS,rec){const d=dose(k,id),s=sesionDe(k),rc=rec===undefined?recorteDe(s):rec,dl=descargaHoy(k),
     ad=seriesAdapt(k,id)&&campoSess(adaptDe(k),"series")[id],mol=!dl&&!ad&&d.sets>1&&conMolestia(id,LOGS);
+  /* HU-107: con molestia hoy en lo que carga, los segundos de antes de la ultima subida */
+  const P=(EX[id]||{}).progTime;if(P&&dueleHoy(id)&&subioSolo(holdsDe(id).filter(h=>h.date<today()),EX[id],d))d.holdSec-=P.paso;
   if(rc&&(EX[id]||{}).type==="cardio"&&rc.cardioMin>0)d.holdSec=Math.min(d.holdSec,rc.cardioMin*60);
   if(!dl&&(!mol&&!rc&&!ad||(EX[id]||{}).type==="cardio"))return d;
   const n=Number(campoSess(s,"dosis")[id]),v=ad||(mol?d.sets-1:d.sets),m=rc?Math.floor(Number(campoSess(rc,"series")[id])):0,corto=m>=1&&m<v,hoy=corto?m:v;
@@ -6397,8 +6405,9 @@ function doseHoy(k,id,LOGS,rec){const d=dose(k,id),s=sesionDe(k),rc=rec===undefi
 /* su propio boton no se mueve de sitio: quitarla no espera */
 function togglePain(id){dolorT=-Infinity;const all=loadPain(),a=(all[id]||[]).slice(),i=a.indexOf(today());
   if(i<0)a.push(today());else a.splice(i,1);if(a.length)all[id]=a.slice(-30);else delete all[id];
-  /* con lo que ya se habia puesto: anotarla hoy no cambia la propuesta de hoy */
-  jset("rp_pain",all);repinta();}
+  /* HU-107: hoy ya no sube; lo que se habia puesto a mano se queda. Los pasos tambien: el
+     equilibrio que viene pierde los segundos de mas */
+  jset("rp_pain",all);guiadoAlDia();}
 /* ---- series de aproximacion (v35; por musculo desde HU-23) ----
    En el primer ejercicio con carga, que es el pesado y el que calienta la
    articulacion, 50 % × 10 y 70 % × 5. En el primero de un musculo que hoy no ha
@@ -8271,7 +8280,17 @@ function escalon(k,id,d){const h=((ROUTINES[k]||{}).harder||{})[id],o=h?origenDe
    solo hasta el tope (HU-79) · 7 la progresion doble de siempre,
    con la reserva como modificador (HU-13: (a) al fallo sube, (b) 3+ pide +2).
    normal: lo que pediria sin la semana de descarga (el radar, appMantiene) */
-function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
+function todayTarget(k,id,LOGS,normal){const t=metaDe(k,id,LOGS,normal);return t&&!normal&&dueleHoy(id)?sinSubir(id,t,LOGS):t;}
+/* HU-107: anotada una molestia hoy, en ese o en otro que carga la misma zona, no se pide mas que
+   la ultima vez: ni peso, ni reps, ni una variante mas dificil. Lo que ya pedia menos (un paron,
+   la descarga, dos fallos) se queda, y la primera vez no hay de que bajar */
+function sinSubir(id,t,LOGS){const u=(lastLogs(id,1,LOGS||loadLogs())[0]||{}).sets,f=u&&u[0];if(!f||t.nuevo)return t;
+  const w1=Number(f.w)||0,r1=repsDe(f),sube=t.w>w1+1e-9,w=sube?w1:t.w,r=r1&&(sube||Math.abs(t.w-w1)<1e-9)?Math.min(r1,sube?r1:t.reps):t.reps,
+    n={w:w,reps:r,hoyDuele:true},suave=t.dolor||t.vuelta||t.descarga||t.fallos;
+  ["dolor","vuelta","descarga","fallos"].forEach(x=>{if(t[x])n[x]=true;});
+  n.why=suave&&w===t.w&&r===t.reps?t.why:"Molestia anotada hoy"+((loadPain()[id]||[]).indexOf(today())<0?" en esa zona":"")+": "+(w>0?fmtW(w)+" kg × "+r:r+" "+plural(r,"repetición","repeticiones"))+", sin subir";
+  return n;}
+function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==false)return null;
   const R=reglaObjetivo(),logs=LOGS||loadLogs(),rng=repRange(id),d=dose(k,id,normal),
         /* HU-40: con una banda nueva solo cuentan las sesiones desde ese dia */
         banda=bandaDesde(id),
@@ -8359,11 +8378,13 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      ultima (HU-13) tampoco se baja: la persona dice que el peso no le
      pesaba, y sigue la regla normal con +2 */
   const fallos=ult.slice(0,R.fallosSesiones),
-        dosFallos=fallos.length>=R.fallosSesiones&&fallos.every(r=>{const s=r.sets[0]||{};
+        dos=fallos.length>=R.fallosSesiones&&fallos.every(r=>{const s=r.sets[0]||{};
           return repsDe(s)<rng[0]&&Math.abs((Number(s.w)||0)-w0)<1e-9;});
-  if(dosFallos&&fallos.some(r=>pain.indexOf(r.date)>=0))
+  if(dos&&fallos.some(r=>pain.indexOf(r.date)>=0))
     return {w:w0,reps:r1||rng[0],dolor:true,
       why:"Hace dos entrenos anotaste molestia: "+(sinPeso?"mismas repeticiones":"mismo peso")+" y sin forzar"};
+  /* ni es fallar quedarse corto el dia que dolia esa zona (HU-107) */
+  const dosFallos=dos&&!fallos.some(r=>dueleEl(id,r.date));
   const sobra=rirDe(first)!=null&&rirDe(first)>=R.rirSobra;
   /* 5 · freno por reserva (HU-13 c): con R.frenoRir (solo salud), alguna serie
      con reserva <= 1 pide mismo peso y mismas reps, en cada sesion: no se
@@ -8550,9 +8571,10 @@ function appMantiene(id,rec,LOGS){const t=todayTarget(rec.k,id,LOGS,true);
    vuelta empieza mas suave a proposito (HU-15). En salud, quedarse en el
    tope o por encima sin superar la anterior es sostener: ni progreso ni en
    el total, y se cuenta aparte (sostiene). El peso corporal, el mismo en las
-   dos (HU-51): amanecer con medio kilo mas no es progresar */
+   dos (HU-51): amanecer con medio kilo mas no es progresar. No superar la anterior el dia
+   que dolia esa zona (HU-107) no cuenta: parar no es fallar */
 function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(days||7),R=reglaObjetivo();
-  let prog=0,tot=0,sost=0;const detalle=[],marcas=sinDescarga(logs);
+  let prog=0,tot=0,sost=0;const detalle=[],marcas=sinDescarga(logs),P=loadPain();
   Object.keys(marcas).forEach(id=>{if(warm[id])return;
     const recs=marcas[id].filter(r=>r.sets&&r.sets.length);
     if(recs.length<2)return;
@@ -8565,6 +8587,7 @@ function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),fro
     if(cambioBanda(id,ant,ult))return;
     const ok=hoy.v>antes.v*1.005;
     if(!ok&&!R.estancadoEnTope&&enTope(id,ult)){sost++;return;}
+    if(!ok&&dueleEl(id,ult.date,P))return;
     tot++;if(ok)prog++;
     detalle.push({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m});});
   return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle,sostiene:sost};}
@@ -8611,10 +8634,11 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
    ella misma propone mantener, no forzar o volver suave (enTechoSinCarga,
    appMantiene).
    HU-51: en salud, el peso corporal es el de la ultima sesion en todas: bajar
-   de peso haciendo lo mismo no es perder fuerza */
-function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo(),marcas=sinDescarga(logs);
+   de peso haciendo lo mismo no es perder fuerza.
+   HU-107: el dia que dolia esa zona no es una marca: parar no es estancarse */
+function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo(),marcas=sinDescarga(logs),P=loadPain();
   Object.keys(marcas).forEach(id=>{if(warm[id])return;
-    let recs=marcas[id].filter(r=>r.sets&&r.sets.length&&r.date>=from);
+    let recs=marcas[id].filter(r=>r.sets&&r.sets.length&&r.date>=from&&!dueleEl(id,r.date,P));
     recs=recs.slice(inicioTramo(id,recs,R,logs[id],logs));
     if(!recs.length)return;
     const ultima=recs[recs.length-1];
