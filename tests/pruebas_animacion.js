@@ -57,7 +57,7 @@ Extensión de cuádriceps a una pierna|~leg-extension; Extensión de cuádriceps
 Curl femoral de pie|-; Curl femoral con mancuerna|-; Curl femoral con pelota|-; Peso muerto con mancuernas|-|~deadlift; Peso muerto con pausa|~deadlift
 Peso muerto en déficit|~deadlift; Peso muerto a una pierna con mancuerna|=single-leg-romanian-deadlift|~single-leg-romanian-deadlift
 Peso muerto piernas rígidas|~romanian-deadlift|-|=romanian-deadlift; Peso muerto rumano con pausa|~dumbbell-romanian-deadlift|~romanian-deadlift
-Buenos días en Smith|~good-morning; Buenos días sentado|-; Hip thrust con pausa|~hip-thrust|~dumbbell-hip-thrust; Hip thrust a una pierna|~hip-thrust|~dumbbell-hip-thrust
+Buenos días en Smith|~good-morning; Buenos días sentado|-; Hip thrust con pausa|~hip-thrust|~dumbbell-hip-thrust; Hip thrust a una pierna|-
 Hip thrust con barra y banda|~hip-thrust|~banded-hip-thrust; Puente de glúteo con pies elevados|~glute-bridge; Patada de glúteo en polea|=cable-kickback|~cable-kickback
 Patada de glúteo en máquina|=machine-glute-kickback; Abducción de cadera de pie en polea|=cable-standing-hip-abduction
 Gemelos en prensa a una pierna|~leg-press-calf-raise; Gemelos sentado en máquina con pausa|~seated-calf-raise; Gemelos de pie en Smith|~standing-calf-raise|~calf-raise
@@ -173,6 +173,136 @@ Paused back squat|~squat; Incline smith press|~incline-bench-press; Dumbbell sea
 Standing leg curl|-; Kneeling lat pulldown|~lat-pulldown|-; Reverse grip lat pulldown|~lat-pulldown|~close-grip-lat-pulldown; Deficit push up|~push-up|-
 Spanish squat|-; Tibialis raise|-; Overhead squat|-; Larsen press|-|~bench-press; Z press|-`.split(/[;\n]/).map(l=>l.trim().split("|"));
 
+  /* HU-130: los que mas se escriben, en español de Colombia y en ingles de gimnasio. Lo que debia salir se
+     escribio antes que el arreglo y mirando las figuras: 31 no encontraban la suya («Landmine press arrodillado», «Military
+     press», «Dumbbell curl», «Step ups») y dos daban otra («Sit ups», «Press francés»). Los primeros van a hacer trampa. «Curl de bíceps con mancuernas» es el de la app, que va en banco inclinado */
+  const NOMBRES2=
+`Extensión de tríceps agarre supino|~tricep-pushdown|-; Extensión de tríceps con agarre supino|~tricep-pushdown|-; Hip thrust unilateral|-; Single leg hip thrust|-; Empuje de cadera a una pierna|-|~single-leg-glute-bridge|=single-leg-glute-bridge; Hip thrust en máquina a una pierna|-; Giro ruso|=russian-twist; Russian twist sentado en silla|-; Step up a una pierna|~step-up|-; Sentadilla en Smith a una pierna|-; Abducción de cadera a una pierna en polea|=cable-standing-hip-abduction|~cable-standing-hip-abduction; Extensión de tríceps agarre invertido en polea|~tricep-pushdown; Extensión de tríceps agarre neutro|-|~tricep-pushdown
+Press banca con mancuernas en el piso|-; Floor press|-; Dumbbell floor press|-; Standing overhead press|=overhead-press|~overhead-press|-
+Standing shoulder press|=standing-dumbbell-press|=overhead-press; Seated military press|-|=seated-dumbbell-press; Military press machine|=machine-shoulder-press|~machine-shoulder-press|-
+Smith military press|-; Kneeling landmine row|-; Kneeling landmine squat|-; Landmine clean and press|-; Landmine push press|-; Landmine thruster|-; Press landmine con salto|-
+Kneeling cable crunch|-|~cable-crunch; Kneeling overhead press|-; Kneeling shoulder press|-; Flat dumbbell fly|=dumbbell-fly|~dumbbell-fly; Flat back row|-|~barbell-row|=barbell-row
+Flat push up|-|=push-up; Underhand barbell row|~barbell-row|-; Underhand curl|-|=bicep-curl; Overhand curl|-|~reverse-curl
+Copa con polea|-|=overhead-tricep-extension|~overhead-tricep-extension
+Copa con mancuerna a una mano|=single-arm-dumbbell-tricep-extension|~dumbbell-overhead-tricep-extension|~single-arm-dumbbell-tricep-extension; Curl con mancuernas acostado|-
+Curl con mancuernas en banco inclinado|=incline-dumbbell-curl; Curl con mancuernas de pie|=bicep-curl|~bicep-curl; Curl con mancuernas martillo|=hammer-curl
+Curl con mancuernas inverso|-|~reverse-curl; Curl de muñeca inverso|-|=wrist-extension; Curl de muñeca con mancuernas|-|~wrist-curl; Curl de muñeca por detrás|-; Dumbbell curl to press|-
+Dumbbell curl squat|-; Step ups con salto|-; Lateral step ups|-|~step-up; Step up lateral|-|~step-up; RDL a una pierna|=single-leg-romanian-deadlift; RDL con barra|=romanian-deadlift
+RDL en Smith|=smith-machine-romanian-deadlift; RDL con banda|-; RDL con pesa rusa|=kettlebell-romanian-deadlift|~kettlebell-romanian-deadlift
+B stance RDL|-|~romanian-deadlift|~dumbbell-romanian-deadlift; Sit ups con peso|=weighted-crunch; Sit up declinado|=decline-sit-up; Decline sit ups|=decline-sit-up
+Weighted sit ups|=weighted-crunch; Tuck sit ups|-; Adductor cable|-; Cable adductor|-; Adductor stretch|-|=butterfly-stretch; Giro ruso en polea|-; Giro ruso de pie|-
+Triceps con polea alta sobre la cabeza|-|=overhead-tricep-extension|~overhead-tricep-extension; Patada de tríceps en polea alta|-|~tricep-kickback
+Crunch de rodillas en polea alta|-|~cable-crunch; Abdominales en polea alta de pie|-; Abdominal en V|=v-up|-
+Press francés con mancuerna|=single-dumbbell-skullcrusher|=dumbbell-skull-crusher; Press francés de pie|-; Press francés sentado|-; Press francés inclinado|-
+Press francés en banco declinado|-; Bent over barbell row underhand grip|~barbell-row|-; Bent over fly|-|=rear-delt-fly|=bent-over-rear-delt-raise|~rear-delt-fly
+Captains chair leg raise|-|=captains-chair-knee-raise; Woodchopper con banda|=banded-woodchop; Woodchopper con mancuerna|-; Extensión de rodilla con banda|-
+Extensión de rodilla a una pierna en máquina|~leg-extension; Extensión de rodilla sentado|-; Romanian split squat|-; Romanian chair|-
+Silla romana|-|=captains-chair-knee-raise|=back-extension; 45 degree back extension|-|=back-extension|~back-extension; 45 degree calf raise|-|~calf-raise; Hombros con pesa|-
+Empuje de trineo|-; Press Bradford|-; Tate press|-; Curl de cable tumbado|-
+Landmine press arrodillado|~landmine-press; Press landmine de rodillas a una mano|~landmine-press; Half kneeling landmine press|~landmine-press
+Press con barra anclada arrodillado|~landmine-press; Press en landmine|=landmine-press; Press landmine unilateral|=landmine-press|~landmine-press; Landmine squat|=landmine-squat
+Sentadilla en landmine|=landmine-squat; Sentadilla con landmine|=landmine-squat; Remo landmine|=meadows-row; Meadows row|=meadows-row; Landmine row|=meadows-row|~t-bar-row|-
+Peso muerto rumano landmine|=landmine-romanian-deadlift; Landmine RDL|=landmine-romanian-deadlift|-; Giro landmine|-; Landmine twist|-; Rotación en landmine|-; Hack squat landmine|-
+Press landmine sentado|-; Bench press|=bench-press; Barbell bench press|=bench-press; Flat bench press|=bench-press|~bench-press; Dumbbell bench press|=dumbbell-bench-press
+Flat dumbbell press|=dumbbell-bench-press|~dumbbell-bench-press; Incline dumbbell fly|-; Dumbbell flyes|=dumbbell-fly; Cable fly|=cable-fly; Low to high cable fly|-
+Incline cable fly|=incline-cable-fly; Pec deck fly|=pec-deck; Machine fly|=pec-deck|~pec-deck|-; Decline bench press|=decline-bench-press; Push ups|=push-up; Knee push ups|=knee-push-up
+Diamond push ups|=diamond-push-up; Wide push ups|=wide-push-up; Decline push ups|=decline-push-up; Pike push ups|=pike-push-up; Handstand push ups|=handstand-push-up; Pull ups|=pull-up
+Weighted pull ups|=weighted-pull-up; Neutral grip pull ups|=neutral-grip-pull-up; Lat pulldown|=lat-pulldown; Wide grip lat pulldown|=wide-grip-lat-pulldown
+Close grip lat pulldown|=close-grip-lat-pulldown; Underhand lat pulldown|~lat-pulldown; Straight arm pulldown|=straight-arm-pulldown; Barbell row|=barbell-row
+Bent over row|=barbell-row|~barbell-row|=dumbbell-bent-over-row; Bent over barbell row|=barbell-row|~barbell-row
+Dumbbell row|=one-arm-dumbbell-row|~one-arm-dumbbell-row|=dumbbell-bent-over-row; One arm dumbbell row|=one-arm-dumbbell-row; T bar row|=t-bar-row; Seated cable row|=seated-row
+Chest supported row|=chest-supported-row; Inverted row|=inverted-row; Pendlay row|=pendlay-row; Cable row|=seated-row; Machine row|=machine-row; Seated machine row|=machine-row|~machine-row
+Overhead press|=overhead-press; Military press|=overhead-press; Standing military press|=overhead-press|~overhead-press
+Dumbbell shoulder press|=standing-dumbbell-press|=seated-dumbbell-press|~standing-dumbbell-press|~seated-dumbbell-press; Arnold press|=arnold-press; Lateral raises|=lateral-raise
+Dumbbell lateral raise|=lateral-raise; Machine lateral raise|=machine-lateral-raise; Cable lateral raise|=cable-lateral-raise; Front raise|=front-raise; Dumbbell front raise|=front-raise
+Plate front raise|=plate-front-raise; Cable front raise|=cable-front-raise; Rear delt fly|=rear-delt-fly; Reverse fly|=rear-delt-fly|~rear-delt-fly|=bent-over-rear-delt-raise
+Bent over reverse fly|=rear-delt-fly|~rear-delt-fly|=bent-over-rear-delt-raise; Cable rear delt fly|=cable-rear-delt-fly; Face pulls|=face-pull; Upright row|=upright-row
+Barbell upright row|=upright-row; Shrugs|=shrug; Barbell shrugs|=shrug; Dumbbell shrugs|=dumbbell-shrug; Push press|=push-press; Barbell curl|=ez-bar-curl|~ez-bar-curl
+EZ bar curl|=ez-bar-curl; Biceps curl|=bicep-curl; Dumbbell curl|=bicep-curl; Dumbbell bicep curl|=incline-dumbbell-curl; Preacher curl|=preacher-curl
+Incline dumbbell curl|=incline-dumbbell-curl; Concentration curl|=concentration-curl; Cable curl|=cable-curl; Spider curl|=spider-curl; Drag curl|=drag-curl; Reverse curl|=reverse-curl
+Zottman curl|-; Wrist curl|=wrist-curl; Reverse wrist curl|=wrist-extension; Triceps pushdown|=tricep-pushdown; Tricep pushdown|=tricep-pushdown; Rope pushdown|=rope-tricep-pushdown
+Skull crushers|=skull-crusher; Dumbbell skull crushers|=dumbbell-skull-crusher; Overhead tricep extension|=overhead-tricep-extension|=dumbbell-overhead-tricep-extension
+Dumbbell overhead tricep extension|=dumbbell-overhead-tricep-extension; Tricep dips|=dip|~dip|=bench-dip|-; Dips|=dip; Bench dips|=bench-dip; Close grip bench press|=close-grip-bench-press
+Tricep kickback|=tricep-kickback; JM press|-; Squat|=squat|=bodyweight-squat; Barbell squat|=squat; Back squat|=squat|~squat; Front squat|=front-squat; Goblet squat|=goblet-squat
+Hack squat|=hack-squat; Reverse hack squat|-; Pendulum squat|-; Smith machine squat|=smith-machine-squat; Bulgarian split squat|=bulgarian-split-squat
+Dumbbell bulgarian split squat|=bulgarian-split-squat|~bulgarian-split-squat; Split squat|=split-squat; Sissy squat|=sissy-squat; Pistol squat|=pistol-squat; Belt squat|=belt-squat
+Leg press|=leg-press; 45 degree leg press|=leg-press|~leg-press; Leg extension|=leg-extension; Leg extensions|=leg-extension; Leg curl|=leg-curl|=lying-leg-curl
+Seated leg curl|=seated-leg-curl; Lying leg curl|=lying-leg-curl|=leg-curl; Nordic curl|=nordic-hamstring-curl; Reverse nordic curl|-
+Romanian deadlift|=romanian-deadlift|=dumbbell-romanian-deadlift; RDL|=romanian-deadlift|=dumbbell-romanian-deadlift; Dumbbell RDL|=dumbbell-romanian-deadlift
+Single leg RDL|=single-leg-romanian-deadlift; Sumo deadlift|=sumo-deadlift; Trap bar deadlift|=trap-bar-deadlift; Deadlift|=deadlift; Rack pull|=rack-pull; Good mornings|=good-morning
+Hip thrust|=hip-thrust|=dumbbell-hip-thrust; Barbell hip thrust|=hip-thrust; Smith machine hip thrust|=smith-machine-hip-thrust; Glute bridge|=glute-bridge; Cable kickbacks|=cable-kickback
+Glute kickback|=cable-kickback|=machine-glute-kickback|=donkey-kick|-; Cable pull through|=cable-pull-through; Hip abduction machine|=hip-abduction-machine
+Hip adduction machine|=hip-adduction-machine; Abductor machine|=hip-abduction-machine; Adductor machine|=hip-adduction-machine; Calf raise|=calf-raise|=standing-calf-raise
+Seated calf raise|=seated-calf-raise; Leg press calf raise|=leg-press-calf-raise; Walking lunges|=walking-lunge; Reverse lunges|=reverse-lunge; Lateral lunge|=lateral-lunge
+Curtsy lunge|=curtsy-lunge; Step ups|=step-up; Dumbbell step up|=step-up; Copenhagen plank|=copenhagen-plank; Plank|=plank; Side plank|=side-plank; Russian twist|=russian-twist
+Bicycle crunch|=bicycle-crunch; Hanging leg raise|=hanging-leg-raise; Hanging knee raise|=hanging-knee-raise; Captains chair|=captains-chair-knee-raise; Ab wheel|=ab-wheel
+Ab wheel rollout|=ab-wheel; Cable crunch|=cable-crunch; Cable woodchopper|=cable-woodchop; Pallof press|=pallof-press; Dead bug|=dead-bug; Bird dog|=bird-dog
+Mountain climbers|=mountain-climber; V ups|=v-up; Sit ups|-; Leg raises|=lying-leg-raise|~lying-leg-raise|-; Hollow hold|=hollow-body-hold; Burpees|=burpee; Jumping jacks|=jumping-jack
+Jump rope|=jump-rope; Battle ropes|=battle-ropes; Kettlebell swings|=kettlebell-swing; Farmers walk|=farmer-carry; Farmers carry|=farmer-carry; Sled push|-; Box jumps|-; Wall sit|=wall-sit
+Bear crawl|=bear-crawl; Rowing machine|=rowing; Ski erg|=skierg; Assault bike|=assault-bike; Elliptical|=elliptical; Stair climber|=stair-climber; Stairmaster|=stair-climber
+Treadmill|=walking|=treadmill-incline-walk; Incline treadmill walk|=treadmill-incline-walk; Press banca|=bench-press; Press plano|=bench-press|~bench-press|=dumbbell-bench-press
+Press plano con mancuernas|=dumbbell-bench-press; Press de pecho con mancuernas|=dumbbell-bench-press; Press inclinado|=incline-bench-press|=incline-dumbbell-press
+Press inclinado con barra|=incline-bench-press; Press inclinado mancuernas|=incline-dumbbell-press; Press declinado|=decline-bench-press|=decline-dumbbell-press
+Press de pecho en máquina|=machine-chest-press; Press en máquina|=machine-chest-press|-; Pec deck|=pec-deck; Mariposa|=pec-deck|-; Contractora de pecho|=pec-deck
+Aperturas con mancuernas|=dumbbell-fly; Aperturas en máquina|=pec-deck; Cruce de poleas|=cable-fly; Cruces en polea|=cable-fly; Cruce en polea alta|=cable-fly|~cable-fly
+Crossover|=cable-fly|-; Lagartijas|=push-up; Flexiones de pecho|=push-up; Flexiones diamante|=diamond-push-up; Flexiones inclinadas|=incline-push-up; Fondos|=dip; Fondos en paralelas|=dip
+Fondos en banco|=bench-dip; Fondos en silla|=chair-dip; Jalón al pecho|=lat-pulldown; Polea al pecho|=lat-pulldown|~lat-pulldown|-; Jalón en polea alta|~lat-pulldown|=lat-pulldown
+Jalón agarre cerrado|=close-grip-lat-pulldown; Jalón agarre abierto|=wide-grip-lat-pulldown; Jalón agarre supino|~lat-pulldown; Dominadas|=pull-up; Dominadas asistidas|=assisted-pull-up
+Dominadas lastradas|=weighted-pull-up; Dominadas supinas|=chin-up; Dominadas agarre neutro|=neutral-grip-pull-up; Remo con barra|=barbell-row
+Remo con barra inclinado|=barbell-row|~barbell-row; Remo con mancuerna|=one-arm-dumbbell-row|~one-arm-dumbbell-row; Remo a una mano|=one-arm-dumbbell-row|~one-arm-dumbbell-row|-
+Remo a una mano con mancuerna|=one-arm-dumbbell-row; Remo serrucho|=one-arm-dumbbell-row|-; Remo en polea baja|=seated-row; Remo sentado en polea|=seated-row; Remo en máquina|=machine-row
+Remo barra T|=t-bar-row; Remo en barra T|=t-bar-row; Pullover en polea|=straight-arm-pulldown; Hiperextensiones|=back-extension; Hiperextensión lumbar|=back-extension
+Extensión lumbar en banco romano|=back-extension; Press militar|=overhead-press
+Press militar con mancuernas|=standing-dumbbell-press|=seated-dumbbell-press|~standing-dumbbell-press|~seated-dumbbell-press
+Press de hombro con mancuernas|=standing-dumbbell-press|=seated-dumbbell-press; Press de hombro en máquina|=machine-shoulder-press; Press Arnold|=arnold-press
+Elevaciones laterales|=lateral-raise; Elevaciones laterales con mancuernas|=lateral-raise; Laterales con mancuernas|=lateral-raise|-; Laterales en polea|=cable-lateral-raise|-
+Vuelos laterales con mancuerna|=lateral-raise; Vuelos frontales|=front-raise; Elevación frontal con disco|=plate-front-raise; Elevaciones frontales en polea|=cable-front-raise
+Pájaros con mancuernas|=rear-delt-fly|=bent-over-rear-delt-raise; Vuelos posteriores|=rear-delt-fly|=bent-over-rear-delt-raise; Hombro posterior en polea|=cable-rear-delt-fly|-
+Face pull en polea|=face-pull; Remo al mentón|=upright-row; Remo al mentón con barra|=upright-row; Remo al cuello|=upright-row|~upright-row
+Encogimientos de hombros con mancuernas|=dumbbell-shrug; Encogimientos con barra|=shrug; Encogimiento de trapecio|=shrug|=dumbbell-shrug|-; Curl con mancuernas|=bicep-curl
+Curl de bíceps con mancuernas|=incline-dumbbell-curl; Curl con barra Z|=ez-bar-curl; Curl de bíceps con barra|=ez-bar-curl|~ez-bar-curl; Curl martillo|=hammer-curl
+Curl martillo con mancuernas|=hammer-curl; Curl martillo en polea|=rope-hammer-curl; Curl predicador|=preacher-curl; Curl en banco Scott|=preacher-curl; Curl concentrado|=concentration-curl
+Curl en polea|=cable-curl; Curl en polea baja|=cable-curl; Curl araña|=spider-curl; Curl inclinado|=incline-dumbbell-curl; Curl inverso|=reverse-curl; Curl de muñeca|=wrist-curl
+Tríceps con lazo|=rope-tricep-pushdown|~rope-tricep-pushdown|-; Tríceps con cuerda|=rope-tricep-pushdown|~rope-tricep-pushdown|-
+Tríceps en polea con cuerda|=rope-tricep-pushdown|~rope-tricep-pushdown|~tricep-pushdown; Extensión de tríceps en polea|=tricep-pushdown
+Extensión de tríceps en polea alta|=tricep-pushdown|~tricep-pushdown; Extensión de tríceps en polea con lazo|=rope-tricep-pushdown|~rope-tricep-pushdown; Press francés|=skull-crusher
+Press francés con barra Z|=skull-crusher|~skull-crusher; Rompecráneos|=skull-crusher; Copa de tríceps|=dumbbell-overhead-tricep-extension
+Copa a una mano|=single-arm-dumbbell-tricep-extension|-; Copa con mancuerna|=dumbbell-overhead-tricep-extension; Patada de tríceps|=tricep-kickback
+Patada de tríceps con mancuerna|=tricep-kickback; Press cerrado|=close-grip-bench-press; Press de banca agarre cerrado|=close-grip-bench-press; Sentadilla|=squat|=bodyweight-squat
+Sentadilla libre|=squat|~squat|=bodyweight-squat; Sentadilla con barra|=squat; Sentadilla en Smith|=smith-machine-squat; Sentadilla Smith|=smith-machine-squat
+Sentadilla en multipower|=smith-machine-squat; Sentadilla hack|=hack-squat; Hack|=hack-squat|-; Hacka|=hack-squat|-; Sentadilla goblet|=goblet-squat; Sentadilla copa|=goblet-squat
+Sentadilla en copa con mancuerna|=goblet-squat; Sentadilla sumo|=dumbbell-sumo-squat|~dumbbell-sumo-squat; Sentadilla sumo con mancuerna|=dumbbell-sumo-squat
+Sentadilla búlgara|=bulgarian-split-squat; Búlgara|=bulgarian-split-squat|-; Sentadilla búlgara en Smith|=smith-machine-bulgarian-split-squat; Sentadilla frontal|=front-squat
+Sentadilla con salto|=jump-squat; Sentadilla en la pared|=wall-sit|-; Prensa|=leg-press; Prensa de piernas|=leg-press; Prensa inclinada|=leg-press|~leg-press
+Extensión de cuádriceps|=leg-extension; Extensión de piernas|=leg-extension; Extensión de rodilla en máquina|=leg-extension; Sillón de cuádriceps|=leg-extension|-
+Curl femoral|=leg-curl|=lying-leg-curl; Curl femoral acostado|=leg-curl|=lying-leg-curl; Curl femoral sentado|=seated-leg-curl; Femoral acostado|=leg-curl|=lying-leg-curl
+Femoral sentado|=seated-leg-curl; Femoral en máquina|=leg-curl|=lying-leg-curl|~leg-curl|=seated-leg-curl|-; Camilla de femoral|=leg-curl|=lying-leg-curl|-
+Curl nórdico|=nordic-hamstring-curl; Peso muerto|=deadlift; Peso muerto convencional|=deadlift|~deadlift; Peso muerto con barra|=deadlift
+Peso muerto rumano|=romanian-deadlift|=dumbbell-romanian-deadlift; Peso muerto rumano con barra|=romanian-deadlift; Peso muerto rumano con mancuernas|=dumbbell-romanian-deadlift
+Rumano con mancuernas|=dumbbell-romanian-deadlift; Peso muerto a una pierna|=single-leg-romanian-deadlift|~single-leg-romanian-deadlift; Peso muerto sumo|=sumo-deadlift
+Peso muerto con barra hexagonal|=trap-bar-deadlift; Buenos días|=good-morning; Buenos días con barra|=good-morning; Hip thrust con barra|=hip-thrust
+Hip thrust en Smith|=smith-machine-hip-thrust; Empuje de cadera|=hip-thrust|=dumbbell-hip-thrust|=glute-bridge; Puente de glúteo|=glute-bridge
+Puente de glúteos a una pierna|=single-leg-glute-bridge; Patada de glúteo|=cable-kickback|=donkey-kick|=machine-glute-kickback|-; Patada en polea|=cable-kickback|-
+Patada de burro|=donkey-kick; Abductores|=hip-abduction-machine; Abductores en máquina|=hip-abduction-machine; Abductora|=hip-abduction-machine|-; Aductores en máquina|=hip-adduction-machine
+Aductora|=hip-adduction-machine|-; Abducción de cadera en máquina|=hip-abduction-machine; Abducción en polea|=cable-standing-hip-abduction|~cable-standing-hip-abduction|-
+Pantorrilla de pie|=standing-calf-raise|=calf-raise; Pantorrilla sentado|=seated-calf-raise; Pantorrilla en prensa|=leg-press-calf-raise
+Pantorrillas en máquina|=standing-calf-raise|=seated-calf-raise|~standing-calf-raise|-; Gemelos de pie|=standing-calf-raise|=calf-raise; Gemelos sentado|=seated-calf-raise
+Elevación de talones|=calf-raise|=standing-calf-raise; Zancadas|=walking-lunge|=forward-lunge; Zancadas con mancuernas|=walking-lunge|=forward-lunge; Estocadas|=walking-lunge|=forward-lunge
+Desplantes|=walking-lunge|=forward-lunge; Zancada inversa|=reverse-lunge; Zancadas hacia atrás|=reverse-lunge; Zancada lateral|=lateral-lunge; Subidas al cajón|=step-up
+Subida al banco|=step-up; Step up con mancuernas|=step-up; Plancha|=plank; Plancha abdominal|=plank; Plancha lateral|=side-plank; Abdominales|=crunch; Crunch|=crunch
+Crunch en polea|=cable-crunch; Crunch en polea alta|=cable-crunch|~cable-crunch; Abdominal bicicleta|=bicycle-crunch; Elevación de piernas|=lying-leg-raise|-
+Elevación de piernas acostado|=lying-leg-raise; Elevación de piernas colgado|=hanging-leg-raise; Elevación de rodillas colgado|=hanging-knee-raise; Giros rusos|=russian-twist
+Rueda abdominal|=ab-wheel; Leñador en polea|=cable-woodchop; Press Pallof|=pallof-press; Bicho muerto|=dead-bug; Escaladores|=mountain-climber; Saltos de tijera|=jumping-jack
+Saltar lazo|=jump-rope; Lazo|=jump-rope|-; Caminadora|=walking|=treadmill-incline-walk; Trotadora|=running|=walking|=treadmill-incline-walk; Elíptica|=elliptical; Bicicleta estática|=cycling
+Spinning|=cycling|-; Escaladora|=stair-climber; Máquina de remo|=rowing; Remoergómetro|=rowing; Caminata del granjero|=farmer-carry; Paseo del granjero|=farmer-carry
+Columpio con pesa rusa|=kettlebell-swing|-; Swing con pesa rusa|=kettlebell-swing; Cuerdas de batalla|=battle-ropes; Sentadilla isométrica|=wall-sit|-
+Peso muerto con mancuernas piernas rígidas|~dumbbell-romanian-deadlift|=dumbbell-romanian-deadlift|-; Press de banca con mancuernas|=dumbbell-bench-press
+Remo con mancuernas inclinado|=dumbbell-bent-over-row; Press de hombro sentado con mancuernas|=seated-dumbbell-press; Press sentado con mancuernas|=seated-dumbbell-press
+Hombro en máquina|-|=machine-shoulder-press; Rotación externa en polea|-; Sentadilla cosaca|=cossack-squat; Pistola|=pistol-squat|-; Bisagra de cadera con bastón|-; Halo con pesa rusa|-
+Turkish get up|-; Press Svend|-; Pullover con mancuerna en banco|-; Remo en banco inclinado con barra|-|~chest-supported-row; Jalón de tríceps|=tricep-pushdown|~tricep-pushdown
+Curl femoral en polea de pie|-; Kickback en polea|=cable-kickback|-; Curl Zottman|-; Press a una mano en polea|-
+Prensa de pantorrillas sentado|-|=seated-calf-raise|=leg-press-calf-raise|~leg-press-calf-raise`.split(/[;\n]/).map(l=>l.trim().split("|"));
+
   escenario("Animación · la figura de cada nombre (HU-124)",F.vacio,()=>{
     test("a 511 nombres de verdad: la suya, la del mismo gesto o ninguna; nunca la de otro",async app=>{
       await app.w.bibCarga();const otra=[],falta=[],que=r=>r?(r.igual?"=":"~")+r.s:"-";expect(NOMBRES).toHaveLength(511);
@@ -180,6 +310,12 @@ Spanish squat|-; Tibialis raise|-; Overhead squat|-; Larsen press|-|~bench-press
       expect(otra).toEqual([]);expect(falta).toEqual([]);
       /* todas existen y se pintan */
       const B=app.w.BIB,mal=[].concat(...NOMBRES.map(x=>x.slice(1))).filter(x=>x!=="-"&&!B.some(b=>b.s===x.slice(1)));expect(mal).toEqual([]);});
+    test("y a 542 más, como se dicen en el gimnasio, en español y en inglés; sin tildes y en mayúsculas, lo mismo",async app=>{
+      await app.w.bibCarga();const mal=[],que=n=>{const r=app.w.figuraSuya({nombre:n});return r?(r.igual?"=":"~")+r.s:"-";};expect(NOMBRES2).toHaveLength(542);
+      NOMBRES2.forEach(([n,...e])=>{const r=que(n);if(e.indexOf(r)<0)mal.push(n+": "+r+", y no "+e.join(" o "));});
+      NOMBRES.concat(NOMBRES2).forEach(([n])=>{const r=que(n),s=que(n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase());if(r!==s)mal.push(n+" sin tildes y en mayúsculas: "+s+", y no "+r);});
+      expect(mal).toEqual([]);
+      const mal2=[].concat(...NOMBRES2.map(x=>x.slice(1))).filter(x=>x!=="-"&&!app.w.BIB.some(b=>b.s===x.slice(1)));expect(mal2).toEqual([]);});
     test("con su aparato, su músculo y su patrón: afinan, y lo que no cuadra se queda en el mapa",async app=>{
       await app.w.bibCarga();const f=(n,o)=>{const r=app.w.figuraSuya(Object.assign({nombre:n},o));return r?(r.igual?"=":"~")+r.s:"-";};
       [["Press inclinado en Smith",{eq:"maquina",p:["pecho"],pat:"empuje_h"},"~incline-bench-press"],["Remo en máquina Hammer",{eq:"maquina",p:["espalda"],pat:"traccion_h"},"~machine-row"],

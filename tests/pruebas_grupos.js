@@ -66,7 +66,8 @@
     test("con rp_prefs de v35, sin 'grupos', o con un valor que no vale, salen los cuatro y ningún enlace",async app=>{
       for(const v of [undefined,null,[],"Casa",{Casa:1},["Yoga"],[null,5],TODOS]){
         const D=F.madre();D.rp_prefs=Object.assign({},D.rp_prefs);if(v!==undefined)D.rp_prefs.grupos=v;
-        inicio(app,D);expect([v,deInicio(app)]).toEqual([v,nombres(app,TODOS)]);
+        /* HU-127: estan todas: delante la postura y la casa, que son las suyas, y detras lo que no usa */
+        inicio(app,D);expect([v,deInicio(app)]).toEqual([v,nombres(app,["Postura","Casa"]).concat(nombres(app,["Cuello y rostro","Gimnasio"]))]);
         expect(app.$$("#routines button").map(x=>x.textContent.trim())).toEqual(["Nueva rutina"]);
         app.w.openPlan(0);expect(deHoja(app)).toEqual(delPlan(app,TODOS));
         expect(app.$$("#planBody button").map(txt)).toEqual(["Cambiar mis días de entreno"]);   /* HU-108 */
@@ -84,6 +85,58 @@
         const m=G[mat]||(goal==="salud"?"Casa":"Gimnasio");
         expect(app.w.rutinasParaHoy().map(k=>grupo(app,k)).filter((g,i,a)=>a.indexOf(g)===i).sort()).toEqual([m,"Cuello y rostro","Postura"].sort());
         expect(app.w.rutinaSuave()).toBe("postura_movilidad");}));});
+  });
+
+  /* HU-127: sin elegir grupos, delante lo de la persona y el resto recogido en «Otras rutinas» */
+  escenario("Inicio · las rutinas de la persona delante y el resto en «Otras rutinas» (HU-127)",F.vacio,()=>{
+    const OT="Otras rutinas",casa={goal:"salud",material:"casa"},gym={goal:"masa",material:"gimnasio"},
+      fila=(k,n)=>{const [a,m,d]=F.fecha(n).split("-");return {key:k,name:k,date:d+"/"+m+"/"+a,dur:30};},hist=l=>({rp_history:l.map(x=>fila(x[0],x[1]))}),
+      mia=(n,g)=>Object.fromEntries(Array.from({length:n},(_,i)=>["r_m"+i,{name:"Mía "+i,group:g||"Gimnasio",propia:true,list:["press_banca_db","remo_maquina"]}])),
+      /* [lo de delante, lo recogido] por titulo de grupo; una rutina suelta, por su nombre */
+      pinta=(app,D)=>{app.reiniciarMemoria();app.sembrar(D);app.w.mergeRutinas();app.ev("verTodas=false");app.ajuste();tab(app,"home");return app.$$("#routines .rlist>*").map(e=>txt(e.querySelector(".nm")));},
+      dentro=app=>{const d=app.$$("#routines .rgrupo").find(d=>txt(d.querySelector("h3"))===OT);return d?Array.from(d.querySelectorAll(".rcard .nm")).map(txt):null;},
+      claves=(app,ks)=>ks.map(k=>R(app)[k].name);
+    test("quien empieza ve lo que eligió al principio, y lo demás en una fila",app=>{
+      expect(pinta(app,{rp_prefs:casa})).toEqual(["Postura","Casa",OT]);expect(dentro(app)).toEqual(nombres(app,["Cuello y rostro","Gimnasio"]));
+      expect(pinta(app,{rp_prefs:gym})).toEqual(["Gimnasio",OT]);expect(dentro(app)).toEqual(nombres(app,["Postura","Cuello y rostro","Casa"]));
+      /* sin decir donde, por el objetivo, como lo que se le propone */
+      expect(pinta(app,{rp_prefs:{goal:"salud"}})).toEqual(["Postura","Casa",OT]);expect(pinta(app,{})).toEqual(["Gimnasio",OT]);
+      expect(txt(app.$("#routines .rgrupo:last-of-type .ds"))).toBe("Postura · Cuello y rostro · Casa");});
+    test("lo usado, lo que está en la semana, y lo creado o cambiado van delante, sea de donde sea",app=>{
+      const P=pv=>{const p=[null,null,null,null,null,null,null];p[2]=pv;return {rp_plan:p};},v=(D,p)=>pinta(app,Object.assign({rp_prefs:p||casa},D));
+      expect(v(hist([["gym_tiron",12]]))).toEqual(["Postura","Gimnasio","Casa",claves(app,["cuello_rostro"])[0]]);   /* una sola por recoger: es esa, sin plegar */
+      for(const x of ["gym_pierna","next:gym",["postura_movilidad","gym_empuje"]])expect([x,v(P(x)).includes("Gimnasio")]).toEqual([x,true]);
+      expect(v({rp_semana:{[app.w.masDias(app.ev("lunDe(today())"),6)]:"gym_pierna"}})).toContain("Gimnasio");
+      expect(v({rp_semana:{[app.w.masDias(app.ev("lunDe(today())"),-1)]:"gym_pierna"}})).toEqual(["Postura","Casa",OT]);
+      expect(v({rp_rutinas:{v:1,r:mia(1)}})).toContain("Gimnasio");
+      expect(v({rp_rutinas:{v:1,r:{gym_tiron:{name:"Tirón",group:"Gimnasio",list:["jalon_pecho","remo_maquina"]}}}})).toContain("Gimnasio");
+      expect(v(P("salud_fuerza_a"),gym)).toEqual(["Gimnasio","Casa",OT]);
+      expect(v(hist([["cuello_rostro",3]]),gym)).toEqual([claves(app,["cuello_rostro"])[0],"Gimnasio",OT]);});
+    test("con muchas en un grupo, las de la app que no usa se recogen; las suyas, nunca",app=>{
+      const D=Object.assign({rp_prefs:gym,rp_rutinas:{v:1,r:mia(4)}},hist([["r_m0",2],["gym_tiron",5]]));
+      expect(pinta(app,D)).toEqual(["Gimnasio",OT]);
+      expect(app.$$("#routines .rgrupo")[0].querySelectorAll(".rcard").length).toBe(5);expect(dentro(app)).toEqual(nombres(app,["Postura","Cuello y rostro"]).concat(claves(app,["gym_empuje","gym_pierna"]),nombres(app,["Casa"])));
+      expect(txt(app.$("#routines .rgrupo:last-of-type .ds"))).toBe("Postura · Cuello y rostro · "+["gym_empuje","gym_pierna"].map(k=>app.w.planShort(k)).join(" · ")+" · Casa");
+      /* con cuatro caben */
+      expect(pinta(app,{rp_prefs:gym,rp_rutinas:{v:1,r:mia(1)}})).toEqual(["Gimnasio",OT]);expect(dentro(app)).toEqual(nombres(app,["Postura","Cuello y rostro","Casa"]));});
+    test("no se mueve de un día a otro: parar no recoge nada, y solo entrenar cambia la lista",app=>{
+      const K=Object.keys(R(app)),mal=[];let sem=11;const az=n=>{sem=(sem*1103515245+12345)%2147483648;return Math.floor(sem/2147483648*n);};
+      for(let n=0;n<40;n++){const h=Array.from({length:az(9)},()=>[K[az(K.length)],az(300)]),p=az(2)?casa:gym,v=q=>JSON.stringify(pinta(app,Object.assign({rp_prefs:p},hist(h.map(x=>[x[0],x[1]+q])))));
+        const antes=v(0);for(const q of [1,2,7,89,91,400])if(v(q)!==antes)mal.push([n,q]);
+        /* a los 90 dias justos de su ultimo entreno sigue; a los 91, ya no */
+        }
+      expect(mal).toEqual([]);
+      const l=n=>pinta(app,Object.assign({rp_prefs:casa},hist([["salud_fuerza_a",0],["gym_pierna",n]]))).includes("Gimnasio");expect([l(90),l(91)]).toEqual([true,false]);});
+    test("todas siguen ahí: la recogida se abre con un toque, se queda abierta y lleva a la rutina",async app=>{
+      inicio(app,{rp_prefs:casa});app.quieto();const g=()=>app.$$("#routines .rgrupo").find(d=>txt(d.querySelector("h3"))===OT),f=app.foto();
+      expect(app.$$("#routines .rcard").length).toBe(Object.keys(R(app)).length);expect(g().open).toBe(false);expect(app.$$("#routines button").map(txt)).toEqual(["Nueva rutina"]);
+      g().querySelector("summary").click();await app.espera(30);tab(app,"progress");tab(app,"home");expect(g().open).toBe(true);expect(g().querySelector("summary").getBoundingClientRect().height>=44).toBe(true);
+      Array.from(g().querySelectorAll(".rcard")).find(c=>txt(c.querySelector(".nm"))===R(app).gym_pierna.name).click();expect(app.activa()).toBe("routine");tab(app,"home");
+      expect(app.foto()).toEqual(f);g().querySelector("summary").click();await app.espera(30);app.reiniciarMemoria();});
+    test("si eligió los grupos en Ajustes, manda eso: sin «Otras»",app=>{
+      expect(pinta(app,{rp_prefs:Object.assign({grupos:["Casa","Gimnasio"]},casa)})).toEqual(["Gimnasio","Casa"]);
+      app.w.cambiaVerTodas();expect(grupos(app)).toEqual(TODOS);app.w.cambiaVerTodas();
+      app.reiniciarMemoria();app.sembrar({});app.w.mergeRutinas();});
   });
 
   escenario("Rutinas que usas · nada queda fuera de alcance (HU-21)",F.dueno,()=>{

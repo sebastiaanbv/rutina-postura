@@ -112,7 +112,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
        funden en un bulto. Da 3,35:1 contra el fondo del diagrama y 3,30:1
        contra la tinta cercana, asi que se lee como cuerpo y no como sombra. */
     --map-piel:#e0e6ed; --map-musculo:#c2ccd8; --map-ayuda:#8aabf2;
-    --map-c1:#a9c1f5; --map-c2:#7aa0f0; --map-c3:#4377ea; --map-c4:#1c4cc0;
+    --map-c1:#a9c1f5; --map-c2:#7aa0f0; --map-c3:#4377ea; --map-c4:#1d4ed8;
     --diagram-bg:#f1f4f8; --ring-track:#e2e7ee;
     --nav-bg:rgba(255,255,255,.94); --page-grad:#ffffff;
     /* la superficie invertida. Degradado para que tenga materia y no parezca un
@@ -177,9 +177,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     --load:#a78bfa; --load2:#8b6df0; --load-tint:#241a44; --load-ink:#c3b3fb;
     --danger:#fca5a5; --danger-tint:#2a1414; --danger-ink:#fca5a5; --danger-hero:#fca5a5;
     --move:#2dd4bf; --move-tint:#0f302d; --move-ink:#5eead4;
-    --diagram-ink:#cfe0f5; --diagram-hi:#60a5fa;
-    --map-piel:#1b2637; --map-musculo:#33445a; --map-ayuda:#3f74b3;
-    --map-c1:#35608f; --map-c2:#4178b5; --map-c3:#5a9be6; --map-c4:#93c5ff;
+    /* HU-130: sobre oscuro, mas trabajo es un azul mas vivo, no mas claro: el de antes acababa
+       casi blanco, con menos color que el tono anterior. La ayuda, a media voz */
+    --diagram-ink:#cfe0f5; --diagram-hi:#3b8dff;
+    --map-piel:#1b2637; --map-musculo:#2c3c51; --map-ayuda:#3d6796;
+    --map-c1:#3a5478; --map-c2:#3a6aa8; --map-c3:#3b7bd3; --map-c4:#3b8dff;
     --diagram-bg:#101827; --ring-track:#243349;
     --nav-bg:rgba(10,16,32,.94); --page-grad:#132038;
     /* el fallo mas grande de la auditoria: el hero tenia 1,02:1 contra una
@@ -284,6 +286,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     font-size:var(--t-2xs);font-weight:var(--w-bold);letter-spacing:1.3px;
     text-transform:uppercase;color:var(--mut)}
   .grouptitle{margin:var(--s5) var(--gut) var(--s2)}
+  #homeLado:empty{display:none}
   .sect .grouptitle{margin-inline:0} /* .sect ya pone el margen lateral */
   .blockt{margin:var(--s5) 2px var(--s2)}
 
@@ -318,7 +321,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gbtn.rest{background:var(--energy-strong);color:var(--energy-on);box-shadow:none}
   .minibtn,.vbtn{background:var(--card2);border:1px solid var(--line);color:var(--tx);
     border-radius:var(--r-sm);font-size:var(--t-sm);font-weight:var(--w-semi);padding:10px 14px}
-  .minibtn{margin-top:var(--s2)}
+  .minibtn{margin-top:var(--s2)} .cambiapor{min-height:44px}
   .vbtn{display:inline-flex;align-items:center;gap:var(--s2);margin-top:var(--s3)}
   .minibtn.danger,.danger{color:var(--danger-ink);border:1px solid var(--danger);background:var(--danger-tint)}
   .skip{display:block;width:100%;text-align:center;background:none;border:none;color:var(--mut);
@@ -334,6 +337,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* las salidas de una fila de «Estancado» (HU-45), alineadas con su nombre */
   .salidas{justify-content:flex-start;gap:var(--s2);margin:var(--s1) 0 0}
   .salidas .exact{padding:0 12px;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm)}
+  .salidas .exact.no{padding:0;background:none;border-color:transparent;color:var(--tx2)}   /* «Ahora no» (HU-129): pesa menos, y a 390 px cabe en la fila de los otros dos */
   .hechonota{margin:var(--s3) 0 0;font-size:var(--t-sm);color:var(--mut);text-align:center}
   /* botones de icono cuadrados */
   .icbtn{width:44px;height:44px;border-radius:var(--r-sm);background:var(--card);
@@ -685,14 +689,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .toast.conboton{flex-wrap:wrap;justify-content:flex-end} .toast.conboton .tmsg{flex:1 1 0;min-width:min-content;max-width:calc(100% - 26px);hyphens:manual}
 
   /* pantalla de fin */
-  .done .hero{margin:0 auto var(--s4);width:104px;height:104px;display:block}
+  /* la ilustracion cede sitio en un telefono bajo: lo que sigue (HU-129) ocupa de una a tres lineas mas que lo que habia, y la pantalla no crece */
+  .done .hero{margin:0 auto var(--s2);width:clamp(64px,10vh,104px);height:clamp(64px,10vh,104px);display:block}
   /* HU-76: cifras, records y racha, una tras otra (--i, de 0 a 4 como mucho: la
      ultima acaba a los 480 ms) mientras se dibuja la ilustracion. Solo se ven
      llegar: el boton de volver no espera */
   .finin{animation:stageIn var(--dur-pop) var(--ease-enter) both;animation-delay:calc(var(--i)*var(--dur-step))}
   /* tres cajas iguales mientras quepan; si "12450" o "EJERCICIOS" no caben
      (letra grande a 320 px), la tercera baja a su linea en vez de desbordar */
-  .donesum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s5) 0 0}
+  .donesum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s4) 0 0}
   .donesum div{flex:1 1 0;min-width:max-content;background:var(--card);border-radius:var(--r-md);padding:12px 6px;box-shadow:var(--sh-card);border:1px solid var(--hairline)}
   .donesum b{display:block;font-size:var(--t-title);font-weight:var(--w-bold);
     font-variant-numeric:tabular-nums;line-height:1.15}
@@ -711,7 +716,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      "Semana cumplida" va en ambar, porque eso si es un logro. Con letra
      grande en 320 px la cifra no cabe al lado y baja entera a la linea de
      abajo, en vez de partirse en "2 de" / "3" */
-  .donest{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin-top:var(--s5);
+  .donest{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin-top:var(--s4);
     font-weight:var(--w-bold);font-size:var(--t-base)}
   .donest .wkring{display:inline-flex}
   .donest .n{font-size:var(--t-display);letter-spacing:-1px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1025,6 +1030,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gpasos{min-height:max(100px,calc(228px - 8rem))}
   .gpb{position:absolute;inset:0;display:flex;align-items:center;gap:var(--s3);padding:0 var(--s3)}
   .gpb .gvf{position:static;flex:0 0 clamp(52px,24%,140px);height:calc(100% - 2*var(--s2));max-height:320px}
+  /* HU-130: con la letra ya elegida, el cuerpo coge lo que sobra: al lado mas ancho o, con ancho y
+     alto de sobra, los dos lados encima de los pasos. Lo prueba cabenPasos(): nunca a costa de la letra */
+  .gpb .gm2{display:none}
+  .gpb.grande .gvf{flex-basis:clamp(52px,37%,230px);max-height:none}
+  .gpb.alto{flex-direction:column;justify-content:center;gap:var(--s2);padding:var(--s4) var(--s4) var(--s2)}
+  .gpb.alto .gvf{flex:1 1 0;width:100%;height:auto;min-height:260px;max-height:460px}
+  .gpb.alto .gm1{display:none} .gpb.alto .gm2{display:block}
+  .gpb.alto .gpt{flex:0 1 auto;max-width:min(100%,34em)}
   .gpt{position:relative;flex:1;min-width:0;max-height:100%;overflow:hidden;padding:10px 0 var(--s2)}
   /* 44 px para el dedo y uno de texto para la vista */
   .gpb .gvl{position:static;display:flex;align-items:center;justify-content:flex-start;width:100%;margin:-10px 0 -11px;padding:0;color:var(--mut);font-size:var(--t-sm)}
@@ -1086,93 +1099,36 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exinfo-b{padding-bottom:var(--s2)}
   .exname{font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.9px;
     margin:6px 0 0;line-height:1.1;text-wrap:balance}
-  /* ============ la ficha: texto · figura · mapa ============
-     Tres piezas en 307 px utiles (343 menos 2x18 de relleno). El reparto esta
-     calculado, no tanteado, y suma exacto:
-       mapa   48 px  -- una silueta mide 46x100, asi que a 96 px de alto ocupa
-                        44 de ancho y la etiqueta "Espalda" 38. Va UNA silueta:
-                        dos pedirian 98 px de columna y le comerian el 41% a la
-                        figura, y a la fuerza en 48 px darian cuerpos de 21 px
-                        -- la mitad del sello que ya se retiro por ilegible.
-       texto 112 px minimo -- lo que mide "Banda elastica" con su glifo sin
-                        partirse; el aparato es el dato que peor aguanta un
-                        salto de linea.
-       figura el resto, techo del 40% = 123 px.
-       112 + 12 + 123 + 12 + 48 = 307.
-     El panel sube de 172 a 196 porque los 60 px del mapa no pueden salir solo
-     del ancho: sacandolos de ahi, bird-dog caia a 97 px de alto, menos de los
-     109 que tenia SIN mapa. Pagar un rediseño para empeorar el caso peor. */
-  .gdiag{width:100%;height:196px;background:var(--diagram-bg);border-radius:var(--r-md);
-    display:flex;align-items:center;gap:var(--s3);
-    padding:14px 18px;margin-bottom:6px}
-  .gdiag .ginfo{flex:1 1 auto;min-width:112px;display:flex;flex-direction:column;
-    justify-content:center}
+  /* El panel de «Cómo se hace»: arriba, en una fila, que musculo, con que y cuales ayudan; debajo,
+     la figura HACIENDO el ejercicio y, a su lado, el mapa que dice DONDE se nota (HU-130). Con el
+     texto en su propia columna de 112 px el cuerpo se quedaba en 48 px de ancho, y solo ganaba la
+     figura apaisada, que ya iba asi. En una fila para todas, los 244 px de alto dejan 160 utiles o
+     mas: la figura no pierde nada y el cuerpo pasa de 89 a unos 150 px. Una vista en el telefono, con su
+     etiqueta de lado; con sitio, las dos, que son otros 230 px de ancho y ya no le quitan nada */
+  .gdiag{width:100%;height:calc(196px + 3rem);background:var(--diagram-bg);border-radius:var(--r-md);
+    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+    gap:var(--s2) var(--s3);padding:14px 16px;margin-bottom:6px}
+  /* «También» ocupa su fila entera: el aparato no se parte contra ella */
+  .gdiag .ginfo{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px var(--s3);align-items:center}
   .gdiag .gz1{font-size:var(--t-xs);font-weight:var(--w-bold);letter-spacing:1.1px;
     text-transform:uppercase;color:var(--tx);text-wrap:balance}
-  .gdiag .gz2{font-size:var(--t-sm);color:var(--mut);margin-top:3px}
-  .gdiag .gz3{font-size:var(--t-sm);color:var(--tx2);margin-top:var(--s2);
+  .gdiag .gz2{grid-column:1/-1;grid-row:2;font-size:var(--t-sm);color:var(--mut)}
+  .gdiag .gz3{grid-column:2;grid-row:1;font-size:var(--t-sm);color:var(--tx2);
     display:flex;align-items:center;gap:6px}
-
-  /* el techo va en el envoltorio y no en el SVG: como hijo directo del panel,
-     su % mide contra los 307 px utiles, que son un numero definido. Dentro de
-     .gfig el SVG solo tiene que caber. */
-  .gdiag .gfig{flex:0 1 auto;height:100%;max-width:40%;min-width:0;
-    display:flex;align-items:center;justify-content:center}
+  .gdiag .gfig,.gdiag .gmap{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
   .gdiag .gfig svg{height:100%;width:auto;max-width:100%}
-
-  /* El mapa de apoyo: el mismo dibujo de UNA vista que la fila de 76 px, a 96
-     de alto, con su etiqueta de lado debajo. La etiqueta va en caja baja: en
-     mayusculas con letter-spacing, "ESPALDA" mide 49 px y desborda la columna. */
-  .gdiag .gmap{flex:0 0 48px;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:var(--s1);min-width:max-content}
-  /* min-width (HU-66): con la letra al 130 %, «Espalda» mide mas que la
-     columna de 40 px de un movil de 320 y se salia del panel; el sitio lo
-     cede la figura (.gfig encoge). Con la letra de serie todo sigue igual:
-     cabe sin encoger, y el dibujo del mapa mide 44 y la etiqueta menos */
-  .gdiag .gmap svg{height:96px;width:auto;max-width:100%}
+  .gdiag .gmap{flex-direction:column;gap:var(--s1)}
+  .gdiag .gmap svg{flex:0 1 auto;height:152px;min-height:0;width:auto}
+  .gdiag .gm2{display:none}
   .gdiag .gmlab{font-size:var(--t-2xs);font-weight:var(--w-med);color:var(--mut);
     line-height:1;white-space:nowrap}
-
-  /* Los que no tienen ilustracion: el mapa ES la figura, sale a dos vistas y se queda
-     el hueco entero. No se le añade ademas un mapa chico, porque eso si seria
-     decir dos veces lo mismo. De paso ganan tamaño: los de cuerpo pasan de
-     147x144 a 160x157, y los 12 de busto de 112x144 a 131x168. */
-  .gdiag.solomapa .gfig{max-width:52%}
-  /* HU-85: el dibujo viene de camino. El panel ya ocupa su sitio, pero su
-     contenido sale de una vez: el texto va al lado o encima segun la figura, y
-     pintarlo antes lo haria saltar */
+  /* sin ilustracion, el mapa ES la figura: sale a dos vistas y se queda el hueco entero */
+  .gdiag.solomapa .gfig{grid-column:1/-1}
+  /* HU-85: el dibujo viene de camino. El panel ya ocupa su sitio, pero su contenido sale de una vez */
   .gdiag.espera>*{visibility:hidden}
-
-  /* Los apaisados (caja mas ancha que alta: tumbados, cuadrupedia, prensa).
-     Con el texto al lado, bird-dog se quedaba en 78 px de alto; con el texto
-     arriba sube a 121, mas de los 109 que tenia antes de existir el mapa, y
-     glute-bridge gana un 44%. El corte en "ar >= 1" no es redondo por gusto:
-     es donde las dos maquetas empatan (123/ar = 121).
-     .ginfo pasa a rejilla para que "Tambien:" ocupe la fila entera y no se
-     parta contra el aparato: asi la fila de texto mide 39 px SIEMPRE y la de
-     la figura no depende de cuantas secundarias tenga el ejercicio. */
-  .gdiag.gancha{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,auto);
-    grid-template-rows:auto minmax(0,1fr);column-gap:var(--s3);row-gap:var(--s2);
-    align-items:center}
-  .gdiag.gancha .ginfo{grid-column:1/-1;grid-row:1;display:grid;
-    grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3);align-items:center}
-  .gdiag.gancha .gz1{grid-column:1;grid-row:1}
-  .gdiag.gancha .gz3{grid-column:2;grid-row:1;margin-top:0}
-  .gdiag.gancha .gz2{grid-column:1/-1;grid-row:2}
-  .gdiag.gancha .gfig{grid-column:1;grid-row:2;max-width:none;width:100%}
-  .gdiag.gancha .gmap{grid-column:2;grid-row:2}
-
-  /* A 320 px el panel util baja a 252 y el reparto de arriba pide 281: 29 px
-     de desbordamiento que se comerian el aparato. Se recortan relleno, hueco y
-     mapa (40 px de columna, 84 de alto: aun 2,3 veces el sello de la lista) y
-     el texto recupera sus 112. Es el primer punto de ruptura por ancho del
-     archivo, y se paga a conciencia. */
-  @media (max-width:359px){
-    .gdiag{padding:14px;gap:var(--s2)}
-    .gdiag .gfig{max-width:38%}
-    .gdiag .gmap{flex:0 0 40px}
-    .gdiag .gmap svg{height:84px}
-    .gdiag.gancha{grid-template-columns:minmax(0,1fr) minmax(40px,auto)}
+  @media (min-width:640px) and (min-height:600px){
+    .gdiag{height:calc(276px + 3rem);gap:var(--s3) var(--s4);padding:16px 18px} .gdiag .gmap svg{height:236px}
+    .gdiag .gm1{display:none} .gdiag .gm2{display:block} .gdiag .gm1~.gmlab{display:none}
   }
 
   /* ============ la figura en movimiento ============
@@ -1219,6 +1175,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* el descanso: pantalla propia, con el mismo anillo que el sosten */
   .stage.isrest{padding-top:var(--s2)}
   .gsig{flex:1 1 auto;display:flex;flex-direction:column}
+  .mas30{display:block;margin:var(--s2) auto 0;min-width:88px;min-height:44px;font-size:var(--t-base)}
+  .mas30[hidden]{display:none}
+  /* con poco alto le quitaria el sitio a los pasos de lo que viene: arriba, en la esquina que deja el circulo */
+  @media (max-width:639px) and (max-height:700px){.stage.isrest .gctl{position:relative} .isrest .phaselab{text-align:left} .mas30{position:absolute;top:0;right:0;margin:0}}
   .ring #arc,.ring #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
   .ring.rest .val b{letter-spacing:-2px;color:var(--energy-ink)}
   .ring.rest.last .val b{color:var(--energy-strong)}
@@ -1335,6 +1295,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .sets>.hueco,.sets>[data-editing]{grid-column:1/-1}
   .porhacer{border:1px dashed var(--line);border-radius:var(--r-sm)}
   .porhacer>:not(.n){visibility:hidden}
+  .porhacer[data-a]>.v{width:0;overflow:hidden;white-space:nowrap}
   .porhacer[hidden],.sets:not(:has(>:not([hidden]))){display:none}
   #guided .sets .np{display:none} #guided .sets .n{min-width:0}
   /* 8 px del borde y los 8 que el paso recien pintado aun baja (stageIn) */
@@ -1379,9 +1340,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .timer{font-size:var(--t-mega);font-weight:var(--w-bold);text-align:center;margin:var(--s5) 0 var(--s1)}
 
   /* pantalla final */
-  .done{text-align:center;padding:calc(var(--s6) + env(safe-area-inset-top)) var(--s5) 46px}
+  .done{text-align:center;padding:calc(var(--s5) + env(safe-area-inset-top)) var(--s5) 46px}
   .gtop+.done{padding-top:var(--s3)}
-  .done h2{font-size:var(--t-xl);margin:var(--s3) 0 var(--s1);font-weight:var(--w-bold);letter-spacing:-.6px}
+  .done h2{font-size:var(--t-xl);margin:var(--s2) 0 var(--s1);font-weight:var(--w-bold);letter-spacing:-.6px}
+  .done h2+.mut{margin:var(--s1) 0 0}
   .done .big{font-size:var(--t-mega);font-weight:var(--w-bold);color:var(--primary-ink);margin:var(--s4) 0 0}
   /* HU-65: «Volver al inicio» siempre a la vista, con records o sin ellos */
   .donepie{position:sticky;bottom:0;padding:var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom));
@@ -1588,7 +1550,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .filtros{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0}
   #ejHechos .filtros{margin-bottom:var(--s1)} #ejFilas>.prrow:first-child{border-top:none}
   .filtros .minibtn{margin-top:0}
-  .callout .minibtn{margin-top:var(--s2)}
+  .callout .minibtn{margin-top:var(--s2)} #pgAhora .minibtn{min-height:44px}
   .bwrow{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
   /* registrar es lo primero de la tarjeta (HU-81) */
   #pgPeso .bwrow{margin:0 0 var(--s3)} #pgPeso .bwrow .minibtn{background:var(--primary-tint);color:var(--primary-ink)}
@@ -1768,8 +1730,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      secundario que hace algo y no es una salida (hoja de conflicto) */
   .ovpie{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);
     margin-top:calc(-1*env(safe-area-inset-bottom));padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom))}
-  .planbody:has(.btn.sec:not(.hace))+.ovpie{display:none}
-  #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .planbody:has(.btn.sec:not(.hace),.ordpie)+.ovpie{display:none}
+  /* HU-128: donde la hoja pide una accion, ese sitio es de la accion (.ordpie): con «Cerrar» fijo, «Aplicar» quedaba
+     dos pantallas mas abajo. Cerrar es la ×, que entonces no se va al desplazar */
+  .ovcard:has(.ordpie){scroll-padding-top:5rem} .ovcard:has(.ordpie)>.ovhead{position:sticky;top:0;z-index:3;background:var(--card)}
+  .ordpie{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:var(--s2);background:var(--card);border-top:1px solid var(--line);
+    margin:0 calc(-1*var(--s3));padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom))}
+  .ordpie:last-child{margin-bottom:calc(-1*var(--s4) - env(safe-area-inset-bottom))}
+  .ordpie .btn{margin:0;flex:1 1 auto;flex:1 1 min-content;min-width:0;height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25} .ordpie>.acterr,.ordpie>.caveatbox{flex:1 0 100%;margin:0}
+  #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(max(76px,5rem) + env(safe-area-inset-bottom))}
   /* la hoja de conflicto nombra dos rutinas en un boton: puede ir a dos lineas */
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
   .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;overflow-wrap:anywhere;
@@ -1835,7 +1804,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxmas>.cxf{padding-top:var(--s2)}
   /* HU-102: el titulo de lo plegado es lo que lleva puesto, y se lee como texto */
   .cxmas>summary>span:first-child{flex:1 1 0;min-width:0;color:var(--tx);font-weight:var(--w-med);line-height:1.4} .cxmas>summary{gap:var(--s2)}
-  #cx_ya:empty,#cx_pide:empty{display:none} .cxpide{font-size:var(--t-base);font-weight:var(--w-bold)} #cx_pide .mchips{margin:var(--s2) 0 0;gap:6px} #cx_pide .mchip{min-height:44px;font-family:inherit;font-size:var(--t-sm)}
+  #cx_ya:empty,#cx_pide:empty{display:none} .cxpide{font-size:var(--t-base);font-weight:var(--w-bold)} #cx_pide .mchips{margin:var(--s2) 0 0;gap:6px} #cx_pide .mchip{min-height:44px;font-family:inherit;font-size:var(--t-sm)} #cx_pide .optsub b{color:var(--tx)}
   /* HU-87: elegir entre los de un puesto, viendo su figura */
   .filaopc .diag{flex:0 0 46px;width:46px;height:46px}
   .filaopc .fdat{flex:1;min-width:0} .filaopc .optck{flex:0 0 20px}
@@ -1889,8 +1858,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ordl li:before{content:counter(n);min-width:1.4em;font-variant-numeric:tabular-nums;font-size:var(--t-sm)}
   .ordl li>span:first-of-type{flex:1;min-width:0} .ordl li.mov{color:var(--tx);font-weight:var(--w-semi);background:var(--primary-tint)}
   .ordl li.corte{margin-top:var(--s2)}
-  .ordpie{position:sticky;bottom:0;display:flex;gap:var(--s2);background:var(--card);padding:var(--s2) 0 calc(var(--s3) + env(safe-area-inset-bottom));margin-bottom:calc(-1*var(--s4) - env(safe-area-inset-bottom))}
-  .ordpie .btn{margin:0;flex:1}
   /* HU-38: «Ver» y, en los propios, «Editar»; si no caben, bajan de linea */
   #addList .planopt,#addBib .planopt,#cx_ya .planopt{flex-wrap:wrap}
   #addList .fdat,#addBib .fdat,#cx_ya .fdat{flex:1 1 min(8em,100% - 57px);min-width:0}
@@ -1976,8 +1943,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mano>summary>span{flex:1;min-width:0} .mano>summary b{font-weight:var(--w-semi)} .mano .optsub{display:block;font-variant-numeric:tabular-nums}
   .mano>summary:after{content:"";flex:0 0 auto;margin:0 4px 0 0;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-2px,-2px)}
   .mano[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}
-  .mano[data-on="0"]>:is(summary,span){color:var(--mut)}
-  .mano>.cxf{padding:4px 0 12px} .mano .bwrow{margin:0} .mano .bwrow .minibtn{min-height:44px}
+  .mano[data-on="0"]:not([data-ya])>:is(summary,span){color:var(--mut)}
+  /* HU-128: la que ya estaba, escrita y sin campos */
+  .serya{display:flex;gap:var(--s2);font-variant-numeric:tabular-nums;color:var(--tx2);font-size:var(--t-base)} .serya b{flex:0 0 22px;color:var(--mut)}
+  .mano>.cxf{padding:4px 0 12px} .mano .bwrow{margin:0} .mano .bwrow .minibtn{min-height:44px;height:auto;white-space:normal;max-width:100%}
   /* entrenador (HU-89): su boton, en la barra y arriba en rutina y guiado, y su
      hoja: casi toda la pantalla, con la conversacion que se desplaza y el pie
      quieto. Lo demas esta en entrenador.js, que se baja al usarlo */
@@ -2038,8 +2007,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcam details,.entcu details{margin-top:6px} .crpasos{margin:0;padding-left:1.4em} .crpasos li{display:list-item} .crpasos li+li{margin-top:4px}
   .entcard .acc{display:flex;flex-wrap:wrap;gap:var(--s2)}
   .entcard .acc .btn{flex:2 1 9em;width:auto;margin:0;height:auto;min-height:50px;padding:var(--s2) var(--s3)} .entcard .acc .btn.sec{flex:1 1 7em}
+  /* la de «Que la app la arme», que va en su hoja: el pie es el de la tarjeta */
+  .entcard .acc.ordpie{margin:0 -14px -14px;padding:var(--s2) 14px calc(14px + env(safe-area-inset-bottom));background:var(--card2);border-radius:0 0 var(--r-lg) var(--r-lg)} .entcard .acc.ordpie .btn{flex:1 1 auto;flex:1 1 min-content}
   .entest{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;font-weight:var(--w-bold);color:var(--tx2)}
   .entest .minibtn{margin:0 0 0 auto;min-height:44px;white-space:nowrap}
+  /* en el sitio de «Aplicar» y no mas estrecho, que «Deshacer» no quede bajo el mismo dedo */
+  .ordpie>.entest{flex:1 1 auto;flex:1 1 min-content;min-height:54px;font-size:var(--t-lg)} .entcard .ordpie>.entest+.btn{flex:0 1 auto;flex:0 1 min-content}
   /* HU-117: lo que se pregunta antes de armarla */
   .arq{margin:0 2px var(--s2)} .arq[hidden]{display:none} .arqt{font-size:var(--t-base);font-weight:var(--w-bold);margin-bottom:6px}
   .arq .cuando{gap:6px} .arq .mchip{min-width:44px;justify-content:center;font-size:var(--t-sm)} #planBody>.planopt+.cxf{margin-top:var(--s3)} #arCard+.bwrow .minibtn,#planBody>.vertodas{white-space:normal;max-width:100%}
@@ -2159,7 +2132,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .planopt .em.none{background:var(--sunk);color:var(--mut)}
   .planopt .optck{margin-left:auto;color:var(--primary-ink);display:flex;align-items:center}
   /* hoja de resumen */
-  .finsum{display:flex;gap:var(--s2);margin:0 0 var(--s3)}
+  .finsum{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s3)}
   /* la copia trae menos que el telefono (HU-67): peso y tinta plena, sin rojo */
   .copiamenos{display:flex;align-items:center;justify-content:center;gap:var(--s2);margin:0 0 var(--s3);
     font-size:var(--t-md);font-weight:var(--w-bold);color:var(--tx);line-height:1.35}
@@ -2181,6 +2154,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .planbody .hint{margin:0 2px var(--s1);font-size:var(--t-sm)}
   .finhead{font-size:var(--t-sm);color:var(--mut);margin:0 0 var(--s3)}
   .donesub{font-size:var(--t-sm);color:var(--mut);margin-top:var(--s3)} .donemed{font-size:var(--t-base);color:var(--tx2);margin-top:var(--s2)}
+  .donesig{color:var(--tx2);margin-top:var(--s2)} .donesig b{color:var(--tx)}
 
   /* ============================ foco ============================ */
   /* un contorno y no una sombra: no cambia la forma del control ni desaparece
@@ -2214,6 +2188,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     .gacc>#masBtn:only-child{width:44px;height:44px;padding:0}
     .gacc>#masBtn:only-child span{display:none}
     .stage:has(.gacc>#masBtn:only-child) .gserie{min-height:40px;padding-right:52px}
+    /* HU-127: con «Cambiar ejercicio» tambien, el musculo no cabe al lado de «cada lado» y su linea la paga la figura; se lee en «Cómo se hace» */
+    .stage:has(.gacc>#masBtn:not(:only-child)) .gserie.lado .zonatag{display:none}
   }
   /* ==================== PANTALLA ANCHA (HU-84) ====================
      Tableta, ordenador y telefono tumbado. La barra de abajo pasa a riel a la
@@ -2221,10 +2197,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      se lee de corrido (Calendario, Progreso, Ajustes) sigue en una de 600 px. Va al
      final para ganar a las reglas de telefono sin subir de peso */
   @media (min-width:640px){
-    :root{--barra:var(--s5);--riel:calc(5.5rem + env(safe-area-inset-left))}
+    :root{--barra:var(--s5);--riel:calc(5.5rem + env(safe-area-inset-left));--ancho:1040px}
     body{max-width:none}
     .view{max-width:600px;margin-inline:auto}
-    #home,#routine,#guided{max-width:1040px}
+    #home,#routine,#guided{max-width:var(--ancho)}
     .app{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
     .app:has(+.nav:not(.hide)){padding-left:var(--riel)}
     /* Inicio: hoy y, a su lado, la semana */
@@ -2255,7 +2231,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* Calendario y Progreso, desde que sus dos columnas caben junto al riel (la consulta de
      .pgcols pide 46em). En el Calendario, el dia elegido va al lado del mes */
   @media (min-width:860px){
-    #history,#progress{max-width:1040px}
+    #history,#progress{max-width:var(--ancho)}
     #histBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;column-gap:var(--s4);align-items:start}
     #histBody>*{grid-column:1} #histBody>.callegend{margin-top:0}
     #histBody>#calDay{grid-area:2/2/4/3} .caldayhead{margin-top:0}
@@ -2267,7 +2243,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided.active:has(>.stage){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);column-gap:var(--s4);
       grid-template-rows:auto auto auto minmax(auto,1fr) auto auto;padding-inline:var(--gut)}
     /* el aviso, sobre la figura: a la derecha esta todo lo que se toca */
-    body:has(#guided.active>.stage) .toast{left:max(env(safe-area-inset-left),(100vw - 1040px)/2);right:50%;max-width:min(44vw,31rem)}
+    body:has(#guided.active>.stage) .toast{left:max(env(safe-area-inset-left),(100vw - var(--ancho))/2);right:50%;max-width:min(44vw,31rem)}
     #guided>.gtop,#guided>.gpista{grid-column:1/-1;margin-inline:0;padding-inline:0}
     #guided>.gtop{margin-bottom:calc(-1*var(--s1))}
     #guided>.stage{display:contents}
@@ -2281,6 +2257,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .gsig .gver{max-height:none}
     #guided .stage.isrest .gctl{align-self:center}
     #guided>.gpie{grid-area:6/2;padding:var(--s1) 0 max(var(--s2),env(safe-area-inset-bottom))}
+  }
+  /* con poco alto, bajo el anillo no cabe: «+30 s», a su lado */
+  @media (min-width:640px) and (orientation:landscape) and (max-height:480px){
+    #guided .stage.isrest .gctl{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;column-gap:var(--s3)}
+    #guided .stage.isrest .gctl>:is(.phaselab,.nextup){grid-column:1/-1}
+    #guided .mas30{margin:0}
   }
   /* con poco alto (667x375), «Cambiar ejercicio» y «Más» no caben sobre la accion:
      van bajo el nombre, y se ven tambien con series hechas. La figura cede el sitio */
@@ -2302,6 +2284,74 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .gctl{grid-area:4/2}
     #guided .stage>.gver{grid-area:3/1/7/2;max-height:none}
     .exname{font-size:var(--t-display)}
+  }
+  /* ---------- 1000 px o mas (HU-130) ----------
+     Hasta 1040 px la app era una isla en medio de la pantalla. El ancho no estira lo que habia: trae
+     al lado lo que en el telefono esta a un toque. Lo que va aqui lo pinta ancha() en el JS */
+  @media (min-width:1000px){
+    /* dos columnas: hoy y la semana; las rutinas y los musculos de hoy; y sus ejercicios, a lo ancho */
+    #home.active{grid-template-rows:repeat(5,auto) 1fr;column-gap:0}
+    #homeLado{display:contents} #routines{grid-area:4/1/6/2} .hlq{grid-area:5/2} .hle{grid-area:6/1/7/3}
+    .hlq,.hle{padding:0 var(--gut) var(--s4)} :is(.hlq,.hle)>.grouptitle{margin:var(--s3) 0 var(--s2)}
+    .hlcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:var(--s3)}
+    .hlt{padding:0 var(--s1)} .hlt b{display:block;font-size:var(--t-lg);line-height:1.25} .hlt span{font-size:var(--t-sm);color:var(--mut)}
+    .hlm{display:flex;flex-direction:column;align-items:center;gap:var(--s2);background:var(--diagram-bg);border-radius:var(--r-md);margin-top:var(--s3);padding:var(--s3)}
+    .hlm svg{height:12.5rem;width:auto;max-width:100%} .hlm span{font-size:var(--t-xs);color:var(--mut)}
+    /* de arriba abajo, en su orden, y luego la otra columna */
+    .hll{columns:2;column-gap:var(--s5);padding-block:var(--s1)}
+    .hlf{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:54px;padding:3px var(--s1);break-inside:avoid;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+    .hlf:last-child{border-bottom-color:transparent}
+    .hlf .diag{color:var(--mut)} .hlf .nm{flex:1;min-width:0;font-size:var(--t-base);font-weight:var(--w-semi);line-height:1.3;overflow-wrap:anywhere}
+    .hlf .meta{flex:none;font-size:var(--t-sm);color:var(--mut);font-variant-numeric:tabular-nums} .hlv{flex:none;color:var(--primary-ink)}
+    /* el Calendario: el mes, con nombres; al lado, el dia y su semana */
+    #histBody{grid-template-columns:minmax(0,5fr) minmax(0,3fr);column-gap:var(--s5)}
+    .calgrid{gap:var(--s1)} .calgrid .wd{font-size:var(--t-xs);text-align:left;padding-left:var(--s2)}
+    .calcell{min-height:clamp(76px,(100dvh - 17rem)/6,128px);align-items:stretch;justify-content:flex-start;gap:3px;padding:var(--s1);border:1px solid var(--line);border-radius:var(--r-sm)}
+    .calcell.sel .cn.toca{background:var(--card)} .calcell.sel{border-color:var(--primary);background:var(--primary-tint)} .calcell .dnum{width:28px;height:28px;flex:none}
+    .cn{display:block;min-width:0;padding:2px 6px;border-radius:calc(var(--r-sm)/2);font-size:var(--t-xs);font-weight:var(--w-semi);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
+    .cn.g{background:var(--load-tint);color:var(--load-ink)} .cn.p{background:var(--primary-tint);color:var(--primary-ink)} .cn.a{background:var(--move-tint);color:var(--move-ink)}
+    .cn.toca{background:none;border:1px dashed var(--line2);color:var(--tx2);font-weight:var(--w-med)} .cn.mas{color:var(--mut)}
+    .callegend .cdot.toca{background:none;border:1px dashed var(--mut)}
+    #calSem{margin-top:var(--s5)} #calSem .grouptitle{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2)} #calSem .grouptitle span{font-size:var(--t-xs);font-weight:var(--w-med);color:var(--mut);letter-spacing:0;text-transform:none}
+    .csl{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:var(--s1)}
+    .csl button{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:44px;padding:var(--s1) var(--s2);border:0;border-radius:var(--r-sm);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+    .csl button[aria-pressed=true]{background:var(--sunk)} .csl .d{flex:0 0 3.4em;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--tx2)} .csl [aria-current] .d{color:var(--primary-ink)}
+    .csl .q{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:var(--s1)} .csl .cn{font-size:var(--t-sm);white-space:normal} .csl i{font-style:normal;font-size:var(--t-sm);color:var(--mut)}
+    #calor{flex-basis:clamp(9rem,42%,16rem)}
+    /* los dos botones de la rutina, juntos en medio: de lado a lado eran dos franjas de 900 y 400 px */
+    #routine .cta{padding-inline:max(var(--gut),(100% - 760px)/2)}
+  }
+  @media (min-width:1000px) and (max-width:1199.9px){.calcell{padding:2px} .calcell .cn{padding-inline:4px;font-size:var(--t-2xs)}}
+  @media (min-width:1200px){
+    :root{--ancho:1320px}
+    /* tres columnas: hoy, la semana y lo de hoy por dentro */
+    #home.active:has(#homeLado:not(:empty)){grid-template-columns:repeat(3,minmax(0,1fr))}
+    #home.active:has(#homeLado:not(:empty)) .hlq{grid-area:3/3/5/4} #home.active:has(#homeLado:not(:empty)) .hle{grid-area:5/2/7/4}
+    #home.active:has(#homeLado:not(:empty)) #routines{grid-area:4/1/7/2}
+  }
+  @media (min-width:1300px){.exwrap{columns:3}}
+  @media (min-width:1800px){:root{--ancho:1480px}}
+  /* la guia: la figura en su columna, mas alta, y en el hueco los musculos y los pasos */
+  @media (min-width:1000px) and (orientation:landscape) and (min-height:680px){
+    #guided.active:has(>.stage){grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto;column-gap:var(--s6);padding-block:max(0px,(100dvh - 62rem)/2)}
+    #guided .stage>.gver{grid-area:3/1/8/2} #guided .gsig{grid-area:3/1/8/2}
+    #guided .glado{grid-area:4/2} #guided .gctl{grid-area:5/2} #guided .gacts{grid-area:6/2} #guided>.gpie{grid-area:7/2}
+    #guided .stage.isrest .gctl{grid-area:4/2/6/3}
+    /* el descanso se mira de lejos: con toda la columna para el, la cuenta crece */
+    .isrest .ring{width:min(17rem*var(--fk),42dvh)}
+    .glado{container-type:size;min-height:0;overflow:hidden;display:flex;align-items:center;gap:var(--s4);margin:var(--s2) 0;padding:var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
+    .glm{flex:0 0 auto;align-self:stretch;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);background:var(--diagram-bg);border-radius:var(--r-md);padding:var(--s3)}
+    .glm svg{flex:none;width:auto;height:13rem;height:clamp(5rem,min(100cqh - 6rem,42cqw),24rem)} .glm small{max-width:15rem;font-size:var(--t-xs);line-height:1.3;color:var(--mut);text-align:center}
+    .glp{flex:1;min-width:0;max-height:100%;overflow:hidden} .glp:first-child{padding-inline:var(--s4)} .glp ol{list-style:none;margin:0;padding:0;counter-reset:p;font-size:var(--t-base);line-height:1.4;color:var(--tx);max-width:32em}
+    .glado.g1 ol{font-size:var(--t-md)} .glado.g2 ol{font-size:var(--t-lg)} .glado.g3 ol{font-size:var(--t-xl)}
+    .glp li{position:relative;padding-left:1.6em;overflow-wrap:anywhere} .glp li+li{margin-top:.6em} .glp .gvv{margin-top:var(--s3)}
+    .glp li:before{counter-increment:p;content:counter(p);position:absolute;left:0;top:0;font-weight:var(--w-bold);color:var(--primary-ink)}
+    .glm .gm1{display:none}
+    /* con poco ancho, un solo lado y sin pie: el cuerpo gana alto y los pasos, ancho */
+    @container (max-width:520px){.glm .gm1{display:block} .glm :is(.gm2,small){display:none} .glm svg{height:clamp(5rem,100cqh - 3rem,24rem)}}
+    /* HU-98: con la cuenta en marcha no se ofrece el video; su sitio se guarda, que los pasos no salten */
+    #guided:has(.ring):not(:has(#startT)) .glado .gvv{visibility:hidden}
+    .glado.solo .glm{display:none} .glado.nada{visibility:hidden}
   }
 </style>
 <!-- la consulta del stepper (seccion steppers): reservaCifra() la reescribe con
@@ -2332,6 +2382,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
       </div>
       <div id="copiaCard"></div>
     </div>
+    <div id="homeLado"></div>
     <div id="routines"></div>
   </section>
 
@@ -2441,6 +2492,6 @@ function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod
     document.body.appendChild(d);}
   d.firstChild.innerHTML=(tarda?'<b>La app está tardando en descargarse.</b> Si la conexión es lenta, espera un poco. Si no, vuelve a intentarlo.':'<b>La app no terminó de descargarse.</b> Revisa la conexión y vuelve a intentarlo.')+' Tus datos siguen guardados.';}
 function hayCodigo(){clearTimeout(esperaCod);if(sinCod)document.body.removeChild(sinCod);sinCod=null;}</script>
-<script src="app-v59.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
+<script src="app-v60.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
 </body>
 </html>

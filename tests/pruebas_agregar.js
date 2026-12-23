@@ -364,7 +364,8 @@
       expect(app.ev("MUSC")[id]).toEqual({pecho:1,delt_anterior:.5,triceps:.5});expect(app.w.mismaFuncion(id,"press_banca_db")).toBe(true);expect(lista(app)).toContain(id);app.reiniciarMemoria();});
     test("«Crear» sin músculo no crea a medias: pregunta, y al contestar crea; «No lo sé» también vale",async app=>{
       limpio(app,masa());const crea=()=>app.$("#swapBody .cxf .btn").click(),toca=t=>app.$$("#cx_pide .mchip").find(b=>txt(b)===t).click();
-      await form(app);escribe(app,"cx_name","Press hammer");crea();expect(propios(app)).toEqual([]);expect(visible(app,"swapov")).toBe(true);expect(app.texto("#toast")).toBe("Toca el músculo que más trabaja y queda creado.");expect(app.doc.activeElement===app.$("#cx_pide .mchip")).toBe(true);
+      await form(app);escribe(app,"cx_name","Press hammer");crea();expect(propios(app)).toEqual([]);expect(visible(app,"swapov")).toBe(true);/* HU-128: lo que falta se dice en la pregunta; el aviso caia encima de ella */
+      expect([app.$("#toast").classList.contains("show"),app.texto("#cx_pide .optsub"),app.texto("#cx_voz")]).toEqual([false,"Toca uno y queda creado.","Toca el músculo que más trabaja y queda creado."]);expect(app.doc.activeElement===app.$("#cx_pide .mchip")).toBe(true);
       toca("Pecho");await seCierra(app,"swapov");await app.espera(30);expect(propios(app).map(c=>[c.name,c.zona,c.pat,c.eq,c.rest])).toEqual([["Press hammer","pecho","empuje_h","maquina",120]]);
       app.reiniciarMemoria();limpio(app,masa());await form(app);escribe(app,"cx_name","Ejercicio del profe");crea();toca("No lo sé");await seCierra(app,"swapov");await app.espera(30);
       expect(propios(app).map(c=>[c.name,c.zona,"pat" in c])).toEqual([["Ejercicio del profe","",false]]);

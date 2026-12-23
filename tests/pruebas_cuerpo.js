@@ -5,6 +5,10 @@
   const F=Fixtures;
   const luz=c=>{const v=(c.match(/[\d.]+/g)||[]).slice(0,3).map(x=>{x=x/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);});return .2126*v[0]+.7152*v[1]+.0722*v[2];};
   const contraste=(a,b)=>{const x=luz(a),y=luz(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+  /* lo claro (l) y lo vivo (c) de un color, como los ve el ojo (OKLab): el contraste solo mide lo claro */
+  const oklab=q=>{const v=(q.match(/[\d.]+/g)||[]).slice(0,3).map(x=>{x=x/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);}),
+    [l,m,s]=[[.41222,.53633,.05145],[.2119,.6807,.1074],[.0883,.28172,.62998]].map(f=>Math.cbrt(f[0]*v[0]+f[1]*v[1]+f[2]*v[2]));
+    return {l:.21045*l+.79362*m-.00407*s,c:Math.hypot(1.978*l-2.42859*m+.45059*s,.0259*l+.78277*m-.80868*s)};};
   /* una caja a la vista donde medir */
   const enCaja=(app,html,fn)=>{const d=app.doc.createElement("div");d.style.cssText="position:absolute;left:0;top:0;width:200px;height:200px";d.innerHTML=html;
     app.doc.body.appendChild(d);try{return fn(d.querySelector("svg"),d);}finally{d.remove();}};
@@ -87,6 +91,16 @@
         const base=col(""),l=["mc1","mc2","mc3","mc4"].map(k=>contraste(col(k),base));
         if(!(contraste(col("m1"),base)>=3))mal.push([t,"m1",contraste(col("m1"),base)]);
         if(!(l[0]>1.1&&l[1]>l[0]*1.15&&l[2]>l[1]*1.15&&l[3]>l[2]*1.15))mal.push([t,l]);});});}
+      finally{w.applyTheme(antes);}
+      expect(mal).toEqual([]);});
+    /* HU-130: en oscuro el ultimo tono era casi blanco: mas claro que los demas y con menos color, cuando la leyenda dice «Más color, más cerca» */
+    test("más color es más color: cada tono es más vivo que el anterior, el músculo que más trabaja es el más vivo y ninguno acaba en blanco",app=>{
+      const w=app.w,antes=w.loadTheme(),mal=[];
+      try{["light","dark"].forEach(t=>{w.applyTheme(t);enCaja(app,app.w.cuerpoCalor({}),svg=>{const u=svg.querySelectorAll("use")[2],col=k=>{u.setAttribute("class",k);return oklab(w.getComputedStyle(u).fill);};
+        const l=["","mc1","mc2","mc3","mc4"].map(col),m1=col("m1"),m2=col("m2");
+        l.forEach((x,i)=>{if(i&&!(x.c>l[i-1].c+.02))mal.push([t,"mc"+i+" no es más vivo",x.c,l[i-1].c]);if(x.l>(t==="dark"?.72:.88))mal.push([t,"mc"+i+" casi blanco",x.l]);});
+        if(!(m1.c>=m2.c*1.6))mal.push([t,"la ayuda compite con el principal",m1.c,m2.c]);
+        if(!(m1.c>=.18&&l[4].c>=.18))mal.push([t,"apagados",m1.c,l[4].c]);});});}
       finally{w.applyTheme(antes);}
       expect(mal).toEqual([]);});
   });

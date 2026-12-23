@@ -809,22 +809,23 @@
 
     /* apuntar un entreno pasado con «Registrar rutina» lo dejaba en «Sin series anotadas ese día», sin mas salida */
     /* HU-121: a mano se puede siempre; contarselo es un boton mas de esa hoja */
-    const conBoton=app=>app.$$("#histBody button").find(b=>b.textContent.trim()==="Añadir series"),contar=app=>app.$$("#planBody button").find(b=>b.textContent.trim()==="Mejor se lo cuento al entrenador"),
-      cuenta=async app=>{suelta(app);conBoton(app).click();await app.hasta(()=>app.$("#manoGo"),5000,"la hoja");suelta(app);contar(app).click();};
+    /* HU-128: otra sesion de ese dia que ya tenga series tambien lo lleva: se mira el de la rutina apuntada */
+    const conBoton=(app,k)=>app.$$("#histBody button").find(b=>b.textContent.trim()==="Añadir series"&&(!k||b.getAttribute("onclick").indexOf("manoAbre('"+k+"'")===0)),contar=app=>app.$$("#planBody button").find(b=>b.textContent.trim()==="Mejor se lo cuento al entrenador"),
+      cuenta=async(app,k)=>{suelta(app);conBoton(app,k).click();await app.hasta(()=>app.$("#manoGo"),5000,"la hoja");suelta(app);contar(app).click();};
     test("un día apuntado a mano ofrece contarle las series al entrenador: abre la charla con la frase empezada y, al contarlo, las guarda ahí",async app=>{
-      const k="gym_pierna",sale=()=>app.hasta(()=>!app.$("#planov").classList.contains("show")&&conBoton(app),3000,"el botón"),
-        apunta=D=>{app.w.show("history");suelta(app);app.w.calPick(D);expect(!!conBoton(app)).toBe(false);app.w.openCalLog();suelta(app);app.w.calLogPick(k);};
+      const k="gym_pierna",sale=()=>app.hasta(()=>!app.$("#planov").classList.contains("show")&&conBoton(app,k),3000,"el botón"),
+        apunta=D=>{app.w.show("history");suelta(app);app.w.calPick(D);expect(!!conBoton(app,k)).toBe(false);app.w.openCalLog();suelta(app);app.w.calLogPick(k);};
       await app.arrancar(conIA(F.dueno));falsa(app);const n=libre(app,k,2),D=F.fecha(n);
-      apunta(D);await sale();await cuenta(app);await app.hasta(()=>app.$("#entTxt")&&app.$("#entTxt").value,5000,"la frase");
+      apunta(D);await sale();await cuenta(app,k);await app.hasta(()=>app.$("#entTxt")&&app.$("#entTxt").value,5000,"la frase");
       const el=app.$("#entTxt"),frase="Registra las series de Pierna del "+app.w.diaLargo(D)+": ";
       expect([el.value,el.selectionStart,app.doc.activeElement===el,app.$("#entGo").getAttribute("aria-disabled"),app.$("#planov").classList.contains("show")]).toEqual([frase,frase.length,true,"false",false]);
       await di(app,frase+"hack 3 de 10 con 80",propon([ses(D,[{ejercicio_id:"hack_squat",series:veces(3,s(80,10))}],{rutina:k})]));await aplica(app);
       expect((app.w.histIndex()[D]||[]).filter(x=>x.key===k).map(x=>!!x.manual)).toEqual([false]);
       /* lo que estaba a medio escribir no se pisa */
       const cierra=()=>{app.w.history.back();return app.hasta(()=>!app.$("#entov").classList.contains("show"),3000,"que cierre");};
-      await cierra();await app.espera(60);apunta(F.fecha(libre(app,k,n+1)));await sale();suelta(app);app.$("#entTxt").value="oye, una duda";await cuenta(app);
+      await cierra();await app.espera(60);apunta(F.fecha(libre(app,k,n+1)));await sale();suelta(app);app.$("#entTxt").value="oye, una duda";await cuenta(app,k);
       await app.hasta(()=>app.$("#entov").classList.contains("show"),3000,"la hoja");await app.espera(60);expect(app.$("#entTxt").value).toBe("oye, una duda");});
-    test("«Añadir series» no sale si ya hay series ni en postura; y contárselo al entrenador, solo si puede responder",async app=>{
+    test("«Añadir series» no sale en postura, ni si las series que hay no son de esa sesión; y contárselo al entrenador, solo si puede responder",async app=>{
       const D=F.fecha(1),iso=D+"T17:00:00.000Z",
         ve=async(aj,k,cambia)=>{const d=conIA(F.vacio,aj);d.rp_history=[{key:k||"gym_pierna",name:"X",iso:iso,day:"",date:D.split("-").reverse().join("/"),time:"",manual:true,mid:7}];
           if(cambia)cambia(d);await app.arrancar(d);app.w.show("history");app.w.calPick(D);if(!conBoton(app))return false;suelta(app);conBoton(app).click();await app.hasta(()=>app.$("#manoGo"),5000,"la hoja");return contar(app)?"con entrenador":"a mano";};
@@ -833,7 +834,10 @@
       expect(await ve(null,null,d=>{d.__crudo={};})).toBe("a mano");expect(await ve({consentimiento:{v:2,fecha:"2026-12-01"}})).toBe("a mano");
       expect(await ve(null,null,d=>{d.rp_history[0].manual=false;})).toBe(false);
       expect(await ve(null,null,d=>{d.rp_logs={hack_squat:[{date:D,k:"gym_pierna",t:Date.parse(iso),sets:[{w:80,reps:10}]}]};})).toBe(false);
-      expect(app.texto("#histBody")).toContain("80");});
+      expect(app.texto("#histBody")).toContain("80");
+      /* las que son suyas (mismo sello): se completa ahi mismo (HU-128) */
+      expect(await ve(null,null,d=>{d.rp_history[0].manual=false;d.rp_logs={hack_squat:[{date:D,k:"gym_pierna",t:Date.parse(iso),sets:[{w:80,reps:10}]}]};})).toBe("a mano");
+      expect(app.$$("#manoL .mano[data-ya]").map(e=>e.dataset.id)).toEqual(["hack_squat"]);});
 
     /* HU-99: buscar uno que no esta en ninguna lista no tenia mas salida que escribirlo entero */
     const pide=app=>app.$$("#addFin button").find(b=>b.textContent.trim()==="Pedírselo al entrenador"),K="gym_empuje",
@@ -1584,6 +1588,11 @@
       /* en su sitio va lo que dice la app, y el numero que mandaba no queda en ninguna parte */
       expect(m.filter(([q,t,r])=>r===t||!/te propone|Los kilos los decide la app/.test(r))).toEqual([]);
       expect(lee(app,"¿cuánto hago en la hack?","Lo mismo que en la prensa.")).toBe("La app te propone 70 kg × 10 en Sentadilla en máquina inclinada.");});
+    test("«inclinado» en el nombre de un ejercicio no convierte los kilos en grados; los grados del banco sí se leen (v60)",async app=>{
+      await inicia(app);const mal=[];
+      for(const q of ["¿cuánto le pongo al press inclinado?","¿cuánto en la prensa inclinada?","¿cuánto hago en la sentadilla en máquina inclinada?"])for(const v of ["Sube a 83.","A 83.","Hazlo a 83 × 8.","Llévalo hasta 83."])if(/\b83\b/.test(lee(app,q,v)))mal.push([q,v]);
+      expect(mal).toEqual([]);
+      for(const [q,v] of [["¿a cuánto inclino el banco?","A 30."],["¿inclinación del banco?","Entre 30 y 45 grados."],["¿cómo pongo el banco en el press inclinado?","Pon el banco a 30 grados."],["¿cuánta inclinación?","A 30."]])expect([q,lee(app,q,v)]).toEqual([q,v]);});
 
     test("los números de una tarjeta, de un ejercicio sin kilos y de quien entrena en casa se leen; en casa, una mancuerna que no toca, no",async app=>{
       await inicia(app);const pasa=l=>l.map(([q,t])=>[t,lee(app,q,t,/duele/.test(q)?["codo"]:null)]);

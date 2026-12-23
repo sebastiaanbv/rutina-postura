@@ -263,15 +263,15 @@
 
   /* ---- HU-11: una sola racha, la de semanas cumplidas (weekStats) ----
      Se termina una rutina entera y se leen Inicio, la pantalla de fin,
-     «Listo por hoy», Progreso y Ajustes. rp_streak se sigue guardando, pero
-     de el solo se muestra el total de sesiones. */
+     «Listo por hoy», Progreso y Ajustes. rp_streak se sigue guardando; su total
+     ya no sale en la pantalla de fin (HU-129). */
   const DIAS_SEGUIDOS=/d[ií]as? seguid[oa]s?/i;
   const semanas=n=>n+" "+(n===1?"semana cumplida":"semanas cumplidas");
   const sesiones=n=>n+" "+(n===1?"entreno":"entrenos");
   /* «R semanas cumplidas · mejor M»; sin ninguna semana cumplida, sin «mejor 0» */
   const conMejor=w=>semanas(w.racha)+(w.mejor?" · mejor "+w.mejor:"");
-  /* «Mejor racha: M semanas · N sesiones en total», o solo el total si M es 0 */
-  const pieFin=(w,total)=>(w.mejor?"Mejor racha: "+w.mejor+" "+(w.mejor===1?"semana":"semanas")+" · ":"")+sesiones(total)+" en total";
+  /* sin series apuntadas no hay con que volver (HU-129): «Mejor racha: M semanas», o ninguna linea si M es 0 */
+  const pieFin=w=>w.mejor?["Mejor racha: "+w.mejor+" "+(w.mejor===1?"semana":"semanas")]:[],pieDe=app=>app.$$("#guided .donesub").map(e=>e.textContent.trim());
   /* lunes de esta semana a medianoche local. Primero el dia y despues la
      hora: con setHours(0) antes, un dia sin medianoche (el cambio de hora de
      Santiago de Chile, el 6 de septiembre de 2026) quedaba a la 01:00 y
@@ -318,9 +318,9 @@
         /* «Semana cumplida» solo en la sesion que la cumple */
         expect(!!app.$("#guided .doneok")).toBe(w.semanaOK&&!antes.semanaOK);
         if(w.semanaOK)expect(app.texto("#guided .doneok")).toBe("Semana cumplida · "+w.racha+" "+(w.racha===1?"seguida":"seguidas"));
-        /* el total de sesiones sigue saliendo de rp_streak, una mas que antes */
+        /* el total de sesiones se sigue guardando en rp_streak, una mas que antes, y aqui no se dice */
         expect(s.total).toBe(total+1);
-        expect(app.texto("#guided .donesub")).toBe(pieFin(w,s.total));});
+        expect(pieDe(app)).toEqual(pieFin(w));expect(app.texto("#guided")).not.toMatch(/en total/);});
       test("pantalla de fin a 320 px con la letra un 30 % mayor: «N de M» no se parte",async app=>{
         terminar(app,o.rutina);
         const f=app.frame,ancho=f.style.width,r=app.doc.documentElement.style,
@@ -417,7 +417,7 @@
       expect([w.hechas,w.racha]).toEqual([w0.hechas+1,w0.racha]);
       expect(app.texto("#guided .donest")).toBe("Esta semana: "+w.hechas+" de "+w.goal);
       expect(app.$("#guided .doneok")).toBeFalsy();
-      expect(app.texto("#guided .donesub")).toContain("Mejor racha: "+w.mejor+" ");
+      expect(pieDe(app)).toEqual(pieFin(w));expect(w.mejor).toBeGreaterThan(0);
       terminar(app,"postura_movilidad",true);
       w=app.w.weekStats();
       expect(w.hechas).toBe(w0.hechas+1);
@@ -428,13 +428,13 @@
   /* la primera sesion, sin ninguna semana cumplida: nada de «mejor 0» ni de
      «Mejor racha: 0 semanas», y los plurales en singular donde toca */
   escenario("Racha única · primera sesión (Fixtures.vacio)",F.vacio,()=>{
-    test("pantalla de fin: «Esta semana: 1 de 3» y solo «1 sesión en total»",app=>{
+    test("pantalla de fin: «Esta semana: 1 de 3» y ni racha ni total debajo",app=>{
       terminar(app,"gym_empuje");const w=app.w.weekStats();
       expect([w.hechas,w.goal,w.racha,w.mejor]).toEqual([1,3,0,0]);
       expect(app.texto("#guided .donest")).toBe("Esta semana: 1 de 3");
       expect(app.$("#guided .doneok")).toBeFalsy();
-      expect(app.texto("#guided .donesub")).toBe("1 entreno en total");
-      expect(app.texto("#guided")).not.toMatch(/mejor|0 semanas/i);});
+      expect(pieDe(app)).toEqual([]);
+      expect(app.texto("#guided")).not.toMatch(/mejor|0 semanas|en total/i);});
     test("«Listo por hoy», «Tu historial» y Ajustes: sin «mejor 0» y con «1 sesión»",app=>{
       terminar(app,"gym_empuje");tab(app,"home");
       expect(app.texto("#todayCard .mt").trim()).toBe("Completaste Empuje");
@@ -470,7 +470,7 @@
           terminar(app,"gym_pierna");
           expect(app.texto("#guided .donest")).toBe("Esta semana: 3 de 3");
           expect(app.texto("#guided .doneok")).toBe("Semana cumplida · 4 seguidas");
-          expect(app.texto("#guided .donesub")).toMatch(/^Mejor racha: 8 semanas · \d+ entrenos en total$/);
+          expect(pieDe(app)).toEqual(["Mejor racha: 8 semanas"]);
           tab(app,"home");
           expect(app.texto("#stCount")).toBe("4");
           expect(app.texto("#todayCard")).toContain("4 semanas cumplidas · mejor 8");
@@ -761,8 +761,10 @@
       finally{app.frame.style.width="400px";}
       app.reiniciarMemoria();});
     test("cada X dice qué serie borra",app=>{abrir(app);
-      expect(app.$$("#guided .sets .del").map(d=>d.getAttribute("aria-label"))).toEqual(["Borrar serie 1","Borrar serie 2","Borrar serie 3"]);
-      app.$$("#guided .sets .del").forEach(d=>{expect(d.getAttribute("role")).toBe("button");expect(d.getAttribute("tabindex")).toBe("0");});
+      /* la casilla de la que falta no lleva X: solo su sitio, sin verse (HU-128) */
+      expect(app.$$("#guided .sets .porhacer .del").map(d=>[d.textContent,d.getAttribute("role"),d.getAttribute("tabindex"),app.w.getComputedStyle(d).visibility])).toEqual([["",null,null,"hidden"]]);
+      expect(app.$$("#guided .sets .setline .del").map(d=>d.getAttribute("aria-label"))).toEqual(["Borrar serie 1","Borrar serie 2","Borrar serie 3"]);
+      app.$$("#guided .sets .setline .del").forEach(d=>{expect(d.getAttribute("role")).toBe("button");expect(d.getAttribute("tabindex")).toBe("0");});
       app.reiniciarMemoria();});
     test("el aviso se anuncia, habla como la app y usa el rojo destructivo en los dos temas",app=>{
       const raiz=app.doc.documentElement,tema=raiz.getAttribute("data-theme");
@@ -2459,5 +2461,79 @@
     test("«Se puede a diario» sale solo donde todo el bloque es de diario: ni en las de fuerza, ni en las de postura y cuello que llevan peso",app=>{
       app.reiniciarMemoria();app.sembrar({});const v={};Object.keys(app.ev("ROUTINES")).forEach(k=>{app.w.openRoutine(k);v[k]=app.$$("#routine .blockt .badge").map(texto);});
       expect(v).toEqual({cuello_rostro:[],postura_completa:[],postura_movilidad:["Se puede a diario"],gym_empuje:[],gym_pierna:[],gym_tiron:[],salud_equilibrio:[],salud_fuerza_a:[],salud_fuerza_b:[]});});
+  });
+
+  /* ==== HU-129: al terminar, que sigue ====
+     «25 entrenos en total» no sirve para nada en ese momento; con cuanto se vuelve, si. La cifra es la misma
+     propuesta que se vera al volver (todayTarget): si no coincidieran, seria peor que callar */
+  escenario("Pantalla de fin · dice con qué se vuelve la próxima vez (HU-129)",F.vacio,()=>{
+    const P=["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],limpio=t=>String(t||"").replace(/\s+/g," ").trim(),
+      sub=app=>app.$$("#guided .donesub").map(e=>limpio(e.textContent)),
+      zona=Intl.DateTimeFormat().resolvedOptions().timeZone,
+      /* dentro de n dias, a mediodia */
+      en=(app,n,fn)=>app.enZona(zona,fn,F.momento(-n,12,0).toISOString()),
+      pone=(app,o,goal)=>{app.reiniciarMemoria();app.sembrar(Object.assign({rp_plan:P,rp_prefs:{goal:goal||"masa"}},o));app.w.mergeCustom();},
+      ses=(n,k,w,...r)=>({date:F.fecha(n),k:k,sets:r.map(x=>({w:w,reps:x}))}),
+      /* hace hoy k con esas series, y termina */
+      haz=(app,k,H)=>{app.w.openRoutine(k);app.w.startRoutine();Object.keys(H).forEach(id=>{H[id].forEach(s=>app.w.apuntaSerie(id,s.w,s.reps,s.rir,null,s.a));app.w.markCheck(k,id,true);});app.w.finish();},
+      /* lo que pide al volver, y si es otra cosa que la primera serie de hoy */
+      pide=(app,k,id)=>{const t=app.w.suggestLoad(id,k);return {w:t.w||0,a:t.a,reps:t.reps};},
+      num=x=>String(x).replace(".",",");
+    const GT="gym_tiron",JA="jalon_pecho",RM="remo_maquina";
+
+    test("sale lo que cambia, de uno a tres, con el peso y las reps que pedirá, y no sale «N entrenos en total»",async app=>{
+      const T=app.ev("effList('gym_tiron')").filter(id=>app.ev("EX")[id].load===true),VL="vuelos_posteriores_ligeros",L=T.filter(id=>id!==VL);expect(T[0]).toBe(VL);expect(L).toContain(JA);
+      pone(app,{});const [,max]=app.w.rangoEn(GT,JA);
+      /* llena el rango en uno: sube el peso */
+      haz(app,GT,{[JA]:[1,2,3,4].map(()=>({w:55,reps:max}))});
+      const t=sub(app);expect(t).toHaveLength(1);const p=await en(app,7,()=>pide(app,GT,JA));expect(p.w).toBeGreaterThan(55);
+      expect(t[0]).toBe("La próxima vez: "+app.w.nombreEj(JA).replace(/\s*\(.*?\)/g,"")+" "+num(p.w)+" kg × "+p.reps);
+      expect(app.texto("#guided")).not.toMatch(/en total/);
+      /* y es lo que se ve al abrir la rutina a la semana */
+      await en(app,7,()=>{app.w.openRoutine(GT);app.w.startRoutine(JA);const v=[app.texto("#lw"),app.texto("#lr")];app.w.guidedExit();expect(v).toEqual([num(p.w),String(p.reps)]);});
+      /* con seis que cambian, tres; delante los que suben de peso, y el calentamiento, que va el primero, al final */
+      pone(app,{});const H={[VL]:[{w:4,reps:12}]};L.slice(0,5).forEach((id,i)=>{const r=app.w.rangoEn(GT,id);H[id]=[1,2,3,4].map(()=>({w:60,reps:i<3?r[0]:r[1]}));});expect(Object.keys(H)).toHaveLength(6);haz(app,GT,H);
+      const u=sub(app)[0].split(" · ");expect(u).toHaveLength(3);const corto=id=>app.w.nombreEj(id).replace(/\s*\(.*?\)/g,"");
+      expect(u[0]).toContain(corto(L[3]));expect(u[1]).toContain(corto(L[4]));expect(u[2]).toContain(corto(L[0]));app.reiniciarMemoria();});
+
+    test("con historias al azar, lo que dice al terminar es lo que pide al volver, en masa y en salud, y no se calla ninguno que cambie",async app=>{
+      let s=7;const az=n=>{s=(s*16807)%2147483647;return s%n;};let dichos=0,callados=0;
+      for(let v=0;v<36;v++){const goal=v%3===2?"salud":"masa",k=goal==="salud"?["salud_fuerza_a","salud_fuerza_b"][v%2]:P[[0,2,4][v%3===0?az(3):1]];
+        pone(app,{},goal);const EX=app.ev("EX"),L=app.w.effList(k).filter(id=>EX[id].load===true||EX[id].load===false),logs={},H={};
+        L.forEach(id=>{const r=app.w.rangoEn(k,id),w=EX[id].load?(goal==="salud"?[2,3,4]:[20,25,40])[az(3)]:0,rep=()=>Math.max(1,r[0]-2+az(r[1]-r[0]+4)),serie=()=>{const x={w:w,reps:rep()};if(az(2))x.rir=az(4);return x;};
+          if(az(4))logs[id]=[21,14,7].slice(az(3)).map(n=>({date:F.fecha(n),k:az(5)?k:P[az(3)*2],sets:[serie(),serie(),serie()]}));
+          if(az(5))H[id]=[serie(),serie(),serie()];});
+        pone(app,{rp_logs:logs},goal);haz(app,k,H);const t=sub(app).filter(x=>/^La próxima vez/.test(x))[0]||"",tope=goal==="salud"?2:3,dias=2+az(9),
+          piezas=t?t.replace("La próxima vez: ","").split(" · "):[];
+        const cambia=await en(app,dias,()=>L.filter(id=>H[id]).map(id=>({id:id,p:pide(app,k,id)})).filter(x=>{const h=H[x.id][0];return x.p.w!==h.w||x.p.reps!==h.reps;}));
+        expect([v,piezas.length]).toEqual([v,Math.min(tope,cambia.length)]);
+        piezas.forEach(z=>{const c=cambia.filter(x=>z.indexOf(app.w.nombreEj(x.id).replace(/\s*\(.*?\)/g,""))===0).sort((a,b)=>app.w.nombreEj(b.id).length-app.w.nombreEj(a.id).length)[0];expect([v,z,!!c]).toEqual([v,z,true]);
+          const cifras=z.slice(app.w.nombreEj(c.id).replace(/\s*\(.*?\)/g,"").length).match(/\d+(,\d+)?/g);expect([v,z].concat(cifras)).toEqual([v,z].concat(c.p.w?[num(c.p.w)]:[],String(c.p.reps)));dichos++;});
+        if(!piezas.length)callados++;}
+      expect(dichos).toBeGreaterThan(40);app.reiniciarMemoria();});
+
+    test("en salud, en palabras: «3 kg en cada mano y 9 repeticiones», dos como mucho",app=>{
+      const K="salud_fuerza_a";pone(app,{},"salud");const EX=app.ev("EX"),L=app.w.effList(K).filter(id=>EX[id].load===true||EX[id].load===false),m=L.find(id=>EX[id].load&&app.w.porMancuerna(id)),z=L.find(id=>!EX[id].load);
+      expect([!!m,!!z]).toEqual([true,true]);const H={};L.forEach(id=>{H[id]=[1,2,3].map(()=>({w:EX[id].load?3:0,reps:app.w.rangoEn(K,id)[0],rir:3}));});haz(app,K,H);
+      const t=sub(app)[0];expect(t).toMatch(/^La próxima vez: /);expect(t).not.toMatch(/×|c\/u|reps\b/);expect(t.split(" · ")).toHaveLength(2);expect(t).toMatch(/\d repeticiones/);
+      const una={};una[m]=H[m];pone(app,{},"salud");haz(app,K,una);expect(sub(app)[0]).toMatch(/, 3 kg en cada mano y \d+ repeticiones/);
+      const sin={};sin[z]=H[z];pone(app,{},"salud");haz(app,K,sin);expect(sub(app)[0]).toMatch(/^La próxima vez: [^,]+, \d+ repeticiones/);app.reiniciarMemoria();});
+
+    test("no promete lo que no se verá: ni lo que hoy molesta, ni en descarga, ni sin series; ahí queda la mejor racha, o nada",app=>{
+      const todo=()=>{const r=app.w.rangoEn(GT,JA);return {[JA]:[1,2,3,4].map(()=>({w:55,reps:r[1]}))};};
+      pone(app,{});haz(app,GT,todo());expect(sub(app)[0]).toMatch(/^La próxima vez/);
+      pone(app,{rp_pain:{[JA]:[F.fecha(0)]}});haz(app,GT,todo());expect(sub(app)).toEqual([]);
+      for(const [a,b] of [[3,-3],[-1,-7]]){pone(app,{rp_deload:{from:F.fecha(a),to:F.fecha(b),hist:[]}});haz(app,GT,todo());expect([a,sub(app)]).toEqual([a,[]]);}
+      /* solo vistos, y postura */
+      for(const k of [GT,"postura_movilidad"]){pone(app,{});app.w.openRoutine(k);app.w.effList(k).forEach(id=>app.w.markCheck(k,id,true));app.w.show("guided");app.w.finish();expect([k,sub(app)]).toEqual([k,[]]);}
+      app.reiniciarMemoria();});
+
+    test("a 390 px, con cuatro récords y tres ejercicios, la pantalla de fin sigue cabiendo en 844",async app=>{
+      const f=app.frame,w=f.style.width,h=f.style.height;try{f.style.width="390px";f.style.height="844px";
+        pone(app,{});const L=app.ev("effList('gym_tiron')").filter(id=>app.ev("EX")[id].load===true).slice(1,5),logs={},H={};
+        L.forEach(id=>{const r=app.w.rangoEn(GT,id);logs[id]=[ses(7,GT,60,r[0],r[0],r[0])];H[id]=[1,2,3,4,5].map(()=>({w:60,reps:r[0]+2}));});pone(app,{rp_logs:logs});haz(app,GT,H);await app.espera(40);
+        expect(app.$$("#guided .doneprs .r")).toHaveLength(4);expect(sub(app)[0].split(" · ")).toHaveLength(3);
+        expect(app.doc.documentElement.scrollHeight).not.toBeGreaterThan(844);
+      }finally{f.style.width=w;f.style.height=h;app.reiniciarMemoria();app.sembrar({});}});
   });
 })();
