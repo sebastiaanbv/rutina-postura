@@ -3105,14 +3105,14 @@
       app.reiniciarMemoria();});
     test("cada record dice que se supero, en la serie y en la pantalla de fin",async app=>{limpio(app,base());
       await anotar(app,[[32.5,6],[30,10],[25,11]]);
-      const tipos=["Peso máximo","Mejor 1RM est.","Más reps con 25 kg"];
+      const tipos=["Peso máximo","Mejor 1RM est.","Más reps con 25 kg"],dichos=["Peso máximo","Más fuerza","Más reps con 25 kg"];   /* HU-125: lo guardado no cambia, lo que se lee si */
       expect(prs(app)).toEqual([[32.5,6,0,tipos[0]],[30,10,1,tipos[1]],[25,11,2,tipos[2]]]);
-      expect(lineas(app).map(l=>l[2])).toEqual(tipos);
+      expect(lineas(app).map(l=>l[2])).toEqual(dichos);
       app.w.finish();
       /* con HU-09 terminar con ejercicios sin hacer guarda lo hecho y dice
          "Guardada · X de Y", nunca "Completada": aqui solo se hizo el pecho */
       expect(app.texto("#guided .done .mut")).toBe("Guardada · 1 de 14 ejercicios");
-      expect(app.$$("#guided .doneprs .r .k").map(k=>k.textContent)).toEqual(tipos);
+      expect(app.$$("#guided .doneprs .r .k").map(k=>k.textContent)).toEqual(dichos);expect(app.texto("#guided")).not.toContain("1RM");
       expect(app.texto("#guided .doneprs")).toContain("32,5 kg c/u × 6");
       expect(app.leer("rp_history")[0].pr.map(p=>[p.i,p.kind])).toEqual([[0,tipos[0]],[1,tipos[1]],[2,tipos[2]]]);
       app.reiniciarMemoria();});

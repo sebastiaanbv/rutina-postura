@@ -9884,7 +9884,7 @@ function bajoObjetivoMes(logs){const h=today(),dia=+h.slice(8,10),G=muscGoal();i
    que: junto a cada cuenta van los que quedaron asi, y la regla, una vez, donde se abre el detalle */
 const mediasDe=rows=>rows.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0).length;
 /* HU-125: «13 entrenos · 9 de fuerza, 6 a medias» parecia una suma que no da. f: como va cada cifra */
-function cuentaEntrenos(n,fz,med,f){return f(n)+" "+plural(n,"entreno","entrenos")+(!fz?"":fz===n?" de fuerza":", "+f(fz)+" de fuerza")+(med?" · "+f(med)+"\u00a0"+plural(med,"quedó","quedaron")+"\u00a0a\u00a0medias":"");}
+function cuentaEntrenos(n,fz,med,f){return f(n)+" "+plural(n,"entreno","entrenos")+(!fz?"":fz===n?" de fuerza":", "+f(fz)+" de fuerza")+(med?" · "+f(med)+"\u00a0"+plural(med,"quedó","quedaron")+" a\u00a0medias":"");}   /* toda pegada no cabia a 320 px al 200 % y partia «medias» */
 const aMediasN=n=>n?n+"\u00a0a\u00a0medias":"";   /* no se parte entre dos lineas */
 const NO_SUMA="no suma en la semana",CUENTA_DESDE="cuenta un entreno desde el 60\u00a0% de sus ejercicios o de sus series";
 function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
