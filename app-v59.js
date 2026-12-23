@@ -10247,13 +10247,14 @@ function mediasHTML(l){const largas=l.filter(x=>minutosCon(x.k,null,true)>CORTAS
     +'<div class="cs">'+(largas.length?'¿'+(una?'La':'Las')+' dejamos en '+CORTAS[0]+' min? Primero ves qué cambia.':'Quita lo que casi nunca haces: con lo demás, tu semana cuenta.')+'</div>'
     +'<div class="exacts salidas">'+v.map(x=>largas.length?b("acortaDesde('"+x.k+"')",una?'Dejarla en '+CORTAS[0]+' min':n(x)+' en '+CORTAS[0],una?'':'Dejar '+n(x)+' en '+CORTAS[0]+' min')
       :b("openEditor('"+x.k+"')",una?'Editar rutina':'Editar '+n(x))).join("")+b("noAcorta("+esc(JSON.stringify(t.map(x=>x.k)))+")",'Ahora no',""," no")+'</div>'};}
-/* un no vale ocho semanas, y se deshace. Cerrar la propuesta sin aplicarla, o deshacerla ahi mismo, tambien lo es: ya la vio */
+/* un no vale ocho semanas, y se deshace. «Dejarla así», en la propuesta, tambien lo es; cerrarla sin mas, no: solo se miro, y mirar no guarda nada (HU-109) */
 function noAcorta(ks){const foto=fotoClaves(["rp_prefs"]),no=Object.assign({},prefGet("mediasNo",{}));ks.forEach(k=>{no[k]=today();});sordo();
   if(!prefSet("mediasNo",no)){volverA(foto);toast(NO_CUPO_LISTA,7000);return;}
   pintaMedias();avisoFoto(plural(ks.length,"Se queda","Se quedan")+" como "+plural(ks.length,"está","están"),foto,"Como estaba",pintaMedias);}
 function pintaMedias(){renderProgress(true);($("pgAhora")||$("pv-resumen")).focus({preventScroll:true});}
-function acortaDesde(k){const hay=()=>typeof arD!=="undefined";if(hay())arD=arX=null;openCorta(k);
-  alVolver=()=>{if(hay()&&arD&&arD.que==="corta"&&arD.k===k&&!(arX&&arX.e==="hecho"))noAcorta([k]);else pintaMedias();};}
+let dejaAsi=false;
+$("planBody").addEventListener("click",e=>{const x=e.target.closest(".entcard [onclick]");if(x&&x.getAttribute("onclick")==="closePlan()")dejaAsi=true;},true);
+function acortaDesde(k){dejaAsi=false;openCorta(k);alVolver=()=>{if(dejaAsi)noAcorta([k]);else pintaMedias();};}
 function progAhora(c){const rev=iaRevHTML(c.logs),l=[],d=c.debil,caja=(h,cls)=>'<div id="iaRevCaja"'+(cls?' class="'+cls+'"':'')+' aria-live="polite">'+h+'</div>';let uno=0;
   const med=casiAMedias(c.rows);if(med.length)l.push(Object.assign({k:"medias",p:0},mediasHTML(med)));
   if(rev)l.push({k:"rev",p:iaR.fase==="pensando"||iaR.error||rev.indexOf("iaRevAplica(")>=0?1:iaRevGuardada()?6:4,h:caja(rev,"acc")});

@@ -1384,9 +1384,9 @@
       /* tampoco las guardadas antes de la v38, que solo dicen cuantos ejercicios tenia entera */
       pone(app,[]);const N=app.ev("effList('gym_tiron',SIEMPRE).length"),viejas=n=>SEIS("e","m","e").map(x=>x[1]===GT?x.concat({exBase:undefined,exBaseDone:undefined,exTotal:n}):x);
       expect(ve(app,viejas(N))).toContain("queda a medias Tirón");expect(ve(app,viejas(N+1))).toBe("");
-      /* aplicarla y deshacerla ahi mismo es un no */
+      /* aplicada y deshecha ahi mismo, la pregunta sigue en pie, y cerrar no guarda nada */
       ve(app,SEIS("e","m","e"));const M=min();oye(app);app.$("#medias button").click();await app.hasta(carta,5000,"la tarjeta");for(const t of ["Aplicar","Deshacer"]){oye(app);const b=app.$$("#planBody button").find(x=>texto(x)===t);expect([t,!!b]).toEqual([t,true]);b.click();}
-      expect(min()).toBe(M);oye(app);app.w.closePlan();await cerrada(app);expect([app.$("#medias"),app.leer("rp_prefs").mediasNo]).toEqual([null,{gym_tiron:F.fecha(0)}]);app.reiniciarMemoria();});
+      expect(min()).toBe(M);oye(app);app.w.closePlan();await cerrada(app);expect([botones(app),app.leer("rp_prefs")]).toEqual([["Dejarla en 60 min","Ahora no"],{goal:"masa"}]);app.reiniciarMemoria();});
 
     test("con más de tres a medias, tres botones, y «Ahora no» las calla todas",app=>{
       app.reiniciarMemoria();app.sembrar({rp_prefs:{goal:"masa"}});app.w.mergeCustom();const L=app.ev("effList('gym_tiron')"),U=[1,2,3,4].map(n=>app.w.guardaRutina({name:"Larga "+n,group:"Gimnasio",list:L}));
@@ -1416,14 +1416,18 @@
       /* ni una rutina que ya no esta en su semana, ni la postura */
       expect(ve(app,L,{rp_plan:[GE,null,GP,null,null,null,null]})).toBe("");expect(ve(app,L.map(x=>[x[0],"postura_movilidad","m"]))).toBe("");});
 
-    test("«Ahora no» no insiste en ocho semanas, se deshace, y cerrar la propuesta sin aplicarla también es un no",async app=>{
+    test("«Ahora no» no insiste en ocho semanas, se deshace, y «Dejarla así» en la propuesta también es un no; cerrarla sin más no guarda nada",async app=>{
       ve(app,SEIS("e","m","m"));const f=app.foto(),h=F.fecha(0);oye(app);app.$$("#medias button").pop().click();
       expect(app.$("#medias")).toBe(null);expect(app.leer("rp_prefs")).toEqual({goal:"masa",mediasNo:{gym_tiron:h,gym_pierna:h}});expect(app.texto("#toast")).toContain("Deshacer");
       oye(app);app.$("#toast .tact").click();expect(app.foto()).toEqual(f);expect(botones(app)).toHaveLength(3);
       /* solo la que se rechazo, y vuelve a las ocho semanas si sigue igual */
       const p=n=>ve(app,SEIS("e","m","m"),{rp_prefs:{goal:"masa",mediasNo:{gym_tiron:F.fecha(n)}}});expect(p(0)).toContain("queda a medias Pierna 5 de");expect(p(55)).toContain("queda a medias Pierna 5 de");expect(p(56)).toContain("Tirón y Pierna");
-      /* se mira la propuesta y se cierra */
-      ve(app,SEIS("e","m","e"));await app.w.entCarga();oye(app);app.$("#medias button").click();await app.hasta(()=>app.$("#planBody .entcard"),5000,"la tarjeta");
+      /* se mira la propuesta y se cierra: con Escape o con la X, solo se miro (la regla del mono, HU-109) */
+      ve(app,SEIS("e","m","e"));await app.w.entCarga();const antes=app.foto();
+      for(const cierra of [()=>app.doc.activeElement.dispatchEvent(new app.w.KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true})),()=>app.w.closePlan()]){
+        oye(app);app.$("#medias button").click();await app.hasta(()=>app.$("#planov").classList.contains("show")&&app.$("#planBody .entcard"),5000,"la tarjeta");oye(app);cierra();await cerrada(app);expect(app.foto()).toEqual(antes);expect(botones(app)).toHaveLength(2);}
+      /* y con «Dejarla así» se dijo que no */
+      oye(app);app.$("#medias button").click();await app.hasta(()=>app.$("#planBody .entcard"),5000,"la tarjeta");
       oye(app);app.$$("#planBody button").find(x=>texto(x)==="Dejarla así").click();await cerrada(app);
       expect(app.$("#medias")).toBe(null);expect(app.leer("rp_prefs").mediasNo).toEqual({gym_tiron:h});expect(app.texto("#toast")).toContain("Deshacer");
       /* una copia editada a mano no la rompe */
