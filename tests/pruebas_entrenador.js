@@ -785,8 +785,10 @@
       ["grupos",null,a=>a.w.gruposVisibles().length===1],
       ["no hacer",{tipo:"no_hacer",ejercicio_id:"fondos_paralelas",motivo:"gusto"},a=>!!a.w.noHaces().fondos_paralelas],
       ["dosis",{tipo:"dosis",rutina:"gym_empuje",ejercicio_id:"press_banca_db",series:5,descanso_s:150},a=>a.w.dose("gym_empuje","press_banca_db",true).sets===5&&a.w.dose("gym_empuje","press_banca_db",true).rest===150]];
+    /* sin molestias anotadas: la del hombro frena subir el press de pecho, y eso se prueba aparte */
+    const sano=()=>{const D=F.dueno();delete D.rp_pain;return D;};
     L.forEach(([n,c,ok])=>test("cambia y deshace: "+n,async app=>{
-      const f=await listo(app),x=c||{tipo:"rutinas_visibles",grupos:[app.ev("grupoDe(GROUPS[0])")]},antes=rp();
+      const f=await listo(app,sano),x=c||{tipo:"rutinas_visibles",grupos:[app.ev("grupoDe(GROUPS[0])")]},antes=rp();
       await di(app,"cambia",propon([x]));expect([res(f,0)||"",!!ultima(app)]).toEqual(["",true]);expect(cambio(antes)).toEqual([]);
       await aplica(app);expect([charla(app).slice(-200),ok(app)]).toEqual([charla(app).slice(-200),true]);
       toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);
@@ -888,7 +890,10 @@
       const o=await vuelta(app,R("original",K),()=>{expect(JSON.stringify(app.w.effList(K))).toBe(orden);});expect(o).toContain("como venía en la app");expect(o).toContain("Sale");
       /* con dolor, como venia no vuelve si trae lo que carga esa zona; si no lo trae, si */
       app.w.quitaDeRutina(K,"press_banca_db");app.ev("entS").duele=["pecho"];expect(mal(app,R("original",K))).toContain("carga la zona de la que se queja");
-      app.ev("entS").duele=["gemelo"];expect(app.ev("ENT_TIPOS").cambiar_rutina.v(R("original",K)).e).toBe(undefined);app.ev("entS").duele=null;app.w.rutinaOriginal(K);app.w.mueveEnRutina(K,l[l.length-1],0);app.w.ponEnRutina(K,"pec_deck");expect(!!app.$$("#entLog .entcard .entcam.peligro").pop()).toBe(true);
+      app.ev("entS").duele=["gemelo"];expect(app.ev("ENT_TIPOS").cambiar_rutina.v(R("original",K)).e).toBe(undefined);app.ev("entS").duele=null;app.w.rutinaOriginal(K);
+      /* ni con osteoporosis si trae lo que dobla la espalda */
+      const P="salud_fuerza_b",dobla=app.w.effList(P).find(i=>app.w.entDobla(i));expect(typeof dobla).toBe("string");app.w.quitaDeRutina(P,dobla);expect(app.ev("ENT_TIPOS").cambiar_rutina.v(R("original",P)).e).toBe(undefined);
+      app.ev("entS").hueso=true;expect(mal(app,R("original",P))).toContain("con osteoporosis no");app.ev("entS").hueso=false;app.w.rutinaOriginal(P);app.w.mueveEnRutina(K,l[l.length-1],0);app.w.ponEnRutina(K,"pec_deck");expect(!!app.$$("#entLog .entcard .entcam.peligro").pop()).toBe(true);
       /* una suya, puesta en la semana y en un dia suelto */
       const k=app.w.guardaRutina({name:"La mía",group:"Gimnasio",list:["press_banca_db","fondos_paralelas"]});const p=app.leer("rp_plan");p[(app.w.todayDow()+3)%7]=k;app.w.jset("rp_plan",p);app.w.ponSemana({[f(1)]:k});app.w.weekStats();
       expect(mal(app,R("original",k))).toContain("la creó ella");
@@ -899,6 +904,12 @@
       await listo(app,limpio());const k=app.w.guardaRutina({name:"La mía",group:"Gimnasio",list:["press_banca_db"]});app.w.cierraHoja("entov");app.w.openRoutine(k);await abre(app);
       await di(app,"bórrala",propon([{tipo:"cambiar_rutina",rutina:k,accion:"borrar",nombre:null}]));await aplica(app);expect(ultima(app).e).toBe("hecho");
       suelta(app);app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"Inicio");});
+
+    test("no sube series donde hay una molestia anotada, aunque fuera con otro ejercicio de esa zona; bajar sí, y pasado un mes también subir",async app=>{
+      const T=limpio(),con=async p=>listo(app,()=>{const D=T();D.rp_pain=p;return D;}),d=(id,n)=>({tipo:"dosis",rutina:K,ejercicio_id:id,series:app.w.dose(K,id,true).sets+n,descanso_s:null}),L="elevaciones_laterales",ok=c=>app.ev("ENT_TIPOS").dosis.v(c).e;
+      await con({});expect(ok(d(L,1))).toBe(undefined);
+      for(const p of [{[L]:[F.fecha(3)]},{encogimientos_db:[F.fecha(3)]}]){await con(p);expect(ok(d(L,1))).toContain("molestia anotada");expect(ok(d(L,-1))).toBe(undefined);}
+      await con({[L]:[F.fecha(40)]});expect(ok(d(L,1))).toBe(undefined);});
 
     test("alternativas de un puesto: la lista entera de las suyas; las de la app se quedan y lo que no vale lo dice",async app=>{
       await listo(app,limpio());const id="press_banca_db",A=(...con)=>({tipo:"alternativas",rutina:K,ejercicio_id:id,con:con}),o=app.w.puestoDe(K,id),app0=app.w.altDe(K,id);

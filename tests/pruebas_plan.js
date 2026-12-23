@@ -322,8 +322,9 @@
         pon(app,D(P,[],rem("plan")));const f=app.foto();
         expect(semana()).toEqual([toca(app,GE),null,toca(app,GT),null,toca(app,GP),null,toca(app,PM)]);
         expect(app.foto()).toEqual(f);
-        /* con una sesion hoy, sea la del plan, otra o a medias, hoy ya no */
-        [ses(GT,14),ses(PM,14),ses(GE,14,2)].forEach(x=>{pon(app,D(P,[x],rem("plan")));
+        /* con una de fuerza hoy, sea la del plan, otra o a medias, hoy ya no. La postura de la mañana no la calla */
+        pon(app,D(P,[ses(PM,14)],rem("plan")));expect(semana()[2]).toBe(toca(app,GT));
+        [ses(GT,14),ses(GE,14,2)].forEach(x=>{pon(app,D(P,[x],rem("plan")));
           expect([x.key,semana()]).toEqual([x.key,[toca(app,GE),null,null,null,toca(app,GP),null,toca(app,PM)]]);});
         /* la de ayer no cuenta para hoy */
         pon(app,D(P,[ses(GE,13)],rem("plan")));expect(app.w.remText(dia(14))).toBe(toca(app,GT));
@@ -572,6 +573,8 @@
       await en(app,12,async()=>{pon(app,D([NG,null,NG,null,NG,null,null],[ses(GP,11)]));app.w.pideDia(dia(12));app.w.pasaA(dia(15));await cierra(app);
         expect([12,14,15,16].map(n=>app.w.planShort(app.w.planDe(dia(n))))).toEqual(["Descanso","Empuje","Tirón","Pierna"]);
         expect(app.texto("#toast")).toContain("Empuje queda para el miércoles 14; el jueves 15, Tirón");
+        /* si se cambia con otra, tambien dice la que llega a hoy */
+        pon(app,D([NG,null,NG,null,GP,null,null],[ses(GP,11)]));app.w.pideDia(dia(12));app.w.pasaA(dia(16));await cierra(app);expect(app.texto("#toast")).toContain("; hoy, Pierna");
         /* si nada la adelanta, lo de siempre */
         pon(app,D([NG,null,NG,null,NG,null,null],[ses(GP,11)]));app.w.pideDia(dia(12));app.w.pasaA(dia(13));await cierra(app);expect(app.texto("#toast")).toContain("Empuje queda para mañana");expect(app.texto("#toast")).not.toContain(";");});
       app.reiniciarMemoria();});
@@ -620,6 +623,9 @@
       await en(app,14,()=>{expect(hoy(GT,PO)).toEqual([true,true]);expect(hoy(GT,GT)).toEqual([false,false]);
         /* e Inicio la sigue ofreciendo */
         hoy(GT,PO);app.w.show("home");app.w.renderHome();expect(titulo(app)).toBe(app.ev("ROUTINES")[GT].name);hoy(GT,GT);app.w.show("home");app.w.renderHome();expect(titulo(app)).toBe("Listo por hoy");
+        /* ni calla el recordatorio de la tarde */
+        const rec=(v,k,m)=>{pon(app,D([GE,null,v,null,GP,null,"rest"],[ses(k,14,10,"06:00")],rem(m)));return app.w.remText(dia(14));};
+        expect([rec(GT,PO,"plan"),rec(GT,GT,"plan"),rec(PO,PO,"plan"),rec(GT,PO,"diario")]).toEqual([toca(app,GT),null,null,toca(app,GT)]);expect(rec(GT,GT,"diario")).toContain("Hoy ya hiciste");
         /* si lo que toca es postura, haberla hecho sí cuenta */
         expect(hoy(PO,PO)).toEqual([false,false]);});
       app.reiniciarMemoria();});

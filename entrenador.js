@@ -724,7 +724,9 @@ const ENT_TIPOS={
     v(c){const k=c.rutina,id=c.ejercicio_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id)||effList(k,SIEMPRE).indexOf(id)<0)return entE(id+" no está en esa rutina");
       const d=dose(k,id,true),s=c.series,r=c.descanso_s,l=[];
       if(s!=null&&!iaEnRango(s,1,6,true)||r!=null&&!iaEnRango(r,0,300,true))return entE("las series van de 1 a 6 y el descanso de 0 a 300 segundos");
-      if(s>d.sets&&entVeto(id,k))return entE(entVeto(id,k));if(r!=null&&r<d.rest&&entCarga(id))return entE("descansar menos carga más, y "+entNom(id)+" carga la zona de la que se queja");
+      if(s>d.sets&&entVeto(id,k))return entE(entVeto(id,k));
+      if(s>d.sets&&!sinDolor(id))return entE("hay una molestia anotada en lo que trabaja "+entNom(id)+": no se le suma hasta que mejore. Si ya pasó, lo sube a mano en la rutina");
+      if(r!=null&&r<d.rest&&entCarga(id))return entE("descansar menos carga más, y "+entNom(id)+" carga la zona de la que se queja");
       if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(r!=null&&r!==d.rest)l.push(["Descanso",d.rest+" s",r+" s"]);
       return l.length?{t:entNom(id)+", en "+entRut(k),l:l,n:["Para siempre."]}:entE("ya está así");},
     h(c){const p={};if(c.series!=null)p.sets=c.series;if(c.descanso_s!=null)p.rest=c.descanso_s;return setDose(c.rutina,c.ejercicio_id,p);}},
@@ -815,6 +817,8 @@ const ENT_TIPOS={
           original:()=>[r.n!==R?["Nombre",R,r.n]:0,sa.length?["Sale",nom(sa),"—"]:0,en.length?["Entra",null,nom(en)]:0,ia.filter(x=>ib.indexOf(x)>=0).join()!==ib.filter(x=>ia.indexOf(x)>=0).join()?["Orden","el tuyo","el de la app"]:0,al?["Para turnarse","lo que pusiste","lo de la app"]:0].filter(Boolean),
           borrar:()=>[[R,A.length+" "+plural(A.length,"ejercicio","ejercicios"),"—"]].concat(D.length?[[mayus(D.join(", ")),R,"Sin asignar"]]:[])}[q]();
       if(dl.length)return entE("como venía trae lo que carga la zona de la que se queja: "+crLista(dl.map(entNom)));
+      const hu=q==="original"&&entS&&entS.hueso?en.filter(entDobla):[];
+      if(hu.length)return entE("como venía trae "+crLista(hu.map(entNom))+", que dobla o gira la espalda, o salta: con osteoporosis no");
       return {t:({nombre:"Nombre de la rutina",ordenar:"Ordenar "+R,original:R+", como venía en la app",borrar:"Borrar "+R})[q],l:f.length?f:[["Cambios","los tuyos","—"]],n:q==="borrar"?["Lo que ya hiciste con ella sigue en el calendario."]:q==="original"?["Los ajustes de series se quedan."]:[],peligro:q==="borrar"||q==="original"};},
     h:c=>entOk(ENT_RUTINA[c.accion](c))},
   ejercicio_propio:{d:"Uno que creó ella: cambia lo que no sea null, o lo borra de todas sus rutinas.",p:{ejercicio_id:ENT_ID,nombre:ENT_J.nul(ENT_J.s("")),dibujo:ENT_J.nul(ENT_J.s("Clave de la biblioteca.")),pasos:ENT_J.nul(ENT_J.l(ENT_J.s(""),"De 1 a 8, todos.")),borrar:ENT_J.b("")},
