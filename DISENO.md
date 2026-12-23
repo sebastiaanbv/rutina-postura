@@ -539,8 +539,11 @@ charla, lo que se dicta, los comentarios y las revisiones son del mismo. «Asist
 del tema en Ajustes, los comentarios del código y las historias de abajo. Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
 ni huecos. Se activa en su tema de Ajustes, «Entrenador con Claude»: el estado y dónde
 está cada ayuda, en pocas líneas, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
-que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
-mes con lo gastado. «Qué se envía» es un resumen (HU-80: cuándo, qué, qué nunca, quién lo recibe) y,
+que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con lo que cuesta y el tope del
+mes con lo gastado. Sin clave, activarlo son **tres pasos numerados** (HU-102): crearla, poner saldo y un límite de gasto, y
+pegarla, con los enlaces a esas dos páginas de Anthropic (se abren fuera, `rel="noopener"`). **El costo se dice en centavos por
+conversación** de tres mensajes, no por millón: sale de `IA_CHARLA` con los precios de cada modelo, redondeado de cinco en
+cinco, y una prueba ata `IA_CHARLA` a lo que de verdad se manda. Los precios de Anthropic quedan plegados en «De dónde sale esta cuenta». «Qué se envía» es un resumen (HU-80: cuándo, qué, qué nunca, quién lo recibe) y,
 plegado en la misma tarjeta y encima de «Acepto», el detalle entero función por función (`IA_ENVIA`).
 Si cambia uno, se repasa el otro.
 
@@ -2008,7 +2011,7 @@ pedir y validar. Cómo se ve, en §8 «Entrenador».
   cobra el `usage` aunque la respuesta se descarte. Los errores del SDK pasan, de la clase más
   concreta a la más general, a un mensaje fijo sin su contenido. Nada se escribe en la consola.
 - **Decisión de producto:** Opus 5.6 por defecto, con Sonnet 5.6 y Haiku 5.5 en el selector y su
-  precio a la vista (los 5.6 cuestan lo mismo que los 5.5; la tabla del estudio está al día), y un
+  costo a la vista (por conversación desde la HU-102; los 5.6 cuestan lo mismo que los 5.5; la tabla del estudio está al día), y un
   tope de $10 al mes. El permiso solo vale en la versión vigente (`IA_CONSENT`): si cambia lo que se
   envía, se vuelve a pedir. No hay interruptor aparte: se apaga retirando el permiso o quitando la
   clave. Una clave se acepta con 20 caracteres o más y sin espacios, sin exigir su prefijo, para que

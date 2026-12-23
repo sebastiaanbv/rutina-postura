@@ -77,10 +77,21 @@
       app.ajuste("asistente");
       expect(!!app.$("#iaClaveIn")).toBe(true);
       expect(app.texto("#iaEstado")).toBe("Apagado: falta la clave.");
-      ["Clave de la API","Qué se envía","Modelo","Tope de gasto del mes"].forEach(t=>expect(app.texto("#setBody")).toContain(t));
+      ["Actívalo en tres pasos","Qué se envía","Modelo","Tope de gasto del mes"].forEach(t=>expect(app.texto("#setBody")).toContain(t));
       /* en palabras de la app: ni tokens ni RIR */
       expect(app.w.iaAjustesHTML().replace(/<[^>]*>/g," ")).not.toMatch(/token|\bRIR\b/i);
       expect(iaClaves()).toEqual([]);});
+
+    /* HU-102: decia «créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto», sin enlace ni pasos */
+    test("activarlo son tres pasos cortos, con el enlace a las claves fuera de la app, el límite de gasto, dónde se guarda y lo que cuesta una conversación",async app=>{
+      app.sembrar(F.dueno());app.ajuste("asistente");const li=app.$$("#setBody ol.iapasos>li"),t=li.map(x=>x.textContent.replace(/\s+/g," ").trim()),a=app.$$("#setBody ol.iapasos a");
+      expect(li).toHaveLength(3);t.forEach(x=>expect([x,x.length<190]).toEqual([x,true]));
+      expect(a.map(x=>[x.getAttribute("href"),x.target,x.rel])).toEqual([["https://platform.claude.com/settings/keys","_blank","noopener"],["https://platform.claude.com/spending/spend-limits","_blank","noopener"]]);
+      a.forEach(x=>expect([x.textContent,x.getBoundingClientRect().height>=44]).toEqual([x.textContent,true]));
+      expect(t[0]).toContain("solo se ve una vez");expect(t[1]).toContain("límite de gasto");expect(t[2]).toContain("Pégala aquí");expect(t[2]).toContain("solo en este teléfono");expect(li[2].contains(app.$("#iaClaveIn"))).toBe(true);
+      expect(app.texto("#setBody")).toContain("unos 20 centavos de dólar");expect(app.texto("#setBody")).not.toMatch(/espacio de trabajo/);
+      /* con la clave puesta, los pasos sobran */
+      app.sembrar(conIA(F.dueno));app.ajuste("asistente");expect(app.$$("#setBody ol.iapasos")).toHaveLength(0);expect(app.texto("#setBody")).toContain("Clave de la API");});
 
     test("disponible solo con clave, permiso vigente, tope sin gastar y conexión",async app=>{
       const d=ajustes=>{app.sembrar(Object.assign(F.dueno(),ajustes));return app.w.iaDisponible();};
@@ -125,6 +136,9 @@
         ["claude-sonnet-5-6",A=>new A.BadRequestError("x"),"peticion"],["claude-haiku-5-5",A=>new A.BadRequestError("x"),"peticion"],
         ["claude-opus-5-6",A=>new A.NotFoundError("x"),"modelo"],
         ["claude-opus-5-6",A=>{const e=new A.RateLimitError("x");e.errorCode="enforced_spend_limit_reached";return e;},"gastocuenta"],
+        /* el limite que pone la persona (HU-102: se le aconseja) llega como un 400, no como un 429 */
+        ["claude-opus-5-6",A=>new A.BadRequestError("You have reached your specified API usage limits. You will regain access on 2026-09-01 at 00:00 UTC."),"gastocuenta"],
+        ["claude-haiku-5-5",A=>new A.BadRequestError("You have reached your specified workspace API usage limits."),"gastocuenta"],
         ["claude-opus-5-6",A=>new A.RateLimitError("x"),"limite"],["claude-opus-5-6",A=>new A.APIConnectionTimeoutError("x"),"lento"]];
       for(const [m,e,t] of casos){app.sembrar(conIA(F.dueno,{modelo:m}));f.resp=e;
         expect([m,t,await tipo(app.w.iaPedir("prueba",pedido()))]).toEqual([m,t,t]);}
@@ -190,10 +204,14 @@
       boton(app,"Retirar el permiso").click();
       expect(app.w.iaDisponible()).toBe(false);expect(!!boton(app,"Acepto")).toBe(true);});
 
-    test("el modelo: Opus 5.6 por defecto, los tres con su precio, y la elección se guarda por teléfono",async app=>{
+    test("el modelo: Opus 5.6 por defecto, los tres con lo que cuesta una conversación, y la elección se guarda por teléfono",async app=>{
       app.sembrar(conIA(F.dueno));app.ajuste("asistente");
       expect(app.w.iaModelo()).toBe("claude-opus-5-6");
-      [["Opus 5.6","$4 / $20"],["Sonnet 5.6","$2 / $10"],["Haiku 5.5","$0,10 / $0,50"]].forEach(([m,p])=>expect(boton(app,m).textContent).toContain(p));
+      [["Opus 5.6","unos 20 centavos"],["Sonnet 5.6","unos 10 centavos"],["Haiku 5.5","menos de 1 centavo"]].forEach(([m,p])=>expect(boton(app,m).textContent).toContain(p));
+      expect(app.texto("#setBody")).toContain("Centavos de dólar por una conversación de tres mensajes");
+      /* los precios de donde sale, plegados y no en la lista */
+      const d=app.$("#iaPrecios");expect(d.open).toBe(false);["Opus 5.6: $4 y $20","Sonnet 5.6: $2 y $10","Haiku 5.5: $0,10 y $0,50"].forEach(t=>expect(d.textContent).toContain(t));
+      app.$$("#setBody .bvopt").forEach(b=>expect(b.textContent).not.toContain("$"));
       expect(boton(app,"Opus 5.6").getAttribute("aria-pressed")).toBe("true");
       boton(app,"Haiku 5.5").click();
       expect(app.leer("ia_ajustes").modelo).toBe("claude-haiku-5-5");

@@ -632,7 +632,9 @@
     test("lo que se manda de fijo y lo que cambia caben en lo previsto",async app=>{
       const f=await listo(app);await di(app,"¿cómo voy?",dice("Bien."));const b=f.ll[0],fijo=JSON.stringify([b.system,b.tools]).length,var_=JSON.stringify(b.messages).length;
       /* ~3,3 letras por token en español: 60 000 son unos 18 000 tokens de lectura en cache */
-      expect([fijo<60000,fijo]).toEqual([true,fijo]);expect([var_<14000,var_]).toEqual([true,var_]);});
+      expect([fijo<60000,fijo]).toEqual([true,fijo]);expect([var_<14000,var_]).toEqual([true,var_]);
+      /* HU-102: Ajustes dice lo que cuesta una conversacion con esos mismos tamaños. Si se quedan cortos o largos, la cifra miente */
+      const c=app.ev("IA_CHARLA").cache_creation_input_tokens,real=(fijo+var_)/3;expect([c>=real*.9&&c<=real*1.15,c,Math.round(real)]).toEqual([true,c,Math.round(real)]);});
   });
 
   escenario("Entrenador · contarle lo que hice (HU-91)",F.dueno,()=>{

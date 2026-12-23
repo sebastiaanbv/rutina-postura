@@ -6578,6 +6578,12 @@ function iaGasto(){const g=jget("ia_gasto",null);
 function iaCostoUSD(modelo,u){const M=IA_MODELOS[modelo]||IA_MODELOS[IA_DEFECTO];u=u||{};
   return ((u.input_tokens||0)*M.in+(u.output_tokens||0)*M.out
     +(u.cache_creation_input_tokens||0)*M.escribe+(u.cache_read_input_tokens||0)*M.lee)/1e6;}
+/* HU-102: lo que cuesta una conversacion de tres mensajes seguidos, en trozos de texto: con el
+   primero se guarda en cache lo fijo del entrenador y la ficha (medido en pruebas_entrenador.js), los
+   otros dos lo releen, y cada respuesta, con lo que razona, son unos 1500. La cuenta: docs/ia-claude.md */
+const IA_CHARLA={cache_creation_input_tokens:22000,cache_read_input_tokens:44000,output_tokens:4500};
+/* de cinco en cinco: es una cuenta gruesa, y «21» prometeria mas de lo que sabe */
+function iaCharlaTxt(modelo){const c=iaCostoUSD(modelo,IA_CHARLA)*100;return c<1?"menos de 1 centavo":"unos "+Math.max(5,Math.round(c/5)*5)+" centavos";}
 /* solo importes y numero de llamadas: nada de lo que se dijo */
 function iaSumarGasto(fn,modelo,u){const g=iaGasto(),c=iaCostoUSD(modelo,u),pf=g.por_funcion||{},f=pf[fn]||{usd:0,llamadas:0};
   g.usd+=c;g.llamadas=(g.llamadas||0)+1;f.usd+=c;f.llamadas++;pf[fn]=f;g.por_funcion=pf;jset("ia_gasto",g);}
@@ -6633,6 +6639,8 @@ function iaTraduce(e,A,modelo){if(e instanceof IaError)return e;
      5.5 no lo piden), y la API, con el saldo agotado */
   if(es("BadRequestError")){const t=String(e.apiMessage||e.message||"");
     if(/credit balance/i.test(t))return new IaError("saldo");
+    /* el limite que se puso la propia persona llega asi; el de la cuenta, como un 429 */
+    if(/reached your specified .*usage limits/i.test(t))return new IaError("gastocuenta");
     if(modelo==="claude-opus-5-6"&&/retention/i.test(t))return new IaError("retencion");
     return new IaError("peticion");}
   if(es("APIError"))return new IaError(e.status===402?"saldo":"servicio");
@@ -6698,15 +6706,19 @@ const IA_ENVIA=[
    tarjeta, encima de «Acepto» */
 const IA_RASGO={"claude-opus-5-6":"El que mejor entiende","claude-sonnet-5-6":"Término medio","claude-haiku-5-5":"El más rápido y barato"};
 function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGasto(),tope=iaTope(),M=IA_MODELOS,si=iaConsentido();
-  const usd=v=>iaUSD(v).replace(",00","");
+  const usd=v=>iaUSD(v).replace(",00",""),fuera=(u,t)=>`<a class="minibtn" target="_blank" rel="noopener" href="${u}">${t} ${ic("external","xs")}</a>`;
   return `<div class="field"><div class="fh" id="iaEstado">${iaEstadoHTML()}</div>
       <div class="fh">${k&&si?"Nunca":"Un entrenador al que preguntarle, contarle lo que hiciste o pedirle un cambio. Es opcional y nunca"} guarda nada sin que lo confirmes.</div></div>
-    <div class="field"><div class="fl">Clave de la API</div>${k
+    <div class="field"><div class="fl">${k?"Clave de la API":"Actívalo en tres pasos"}</div>${k
       ?`<div class="fh">Guardada: <b>····${esc(k.slice(-4))}</b>. Solo vive en este teléfono: la copia no la lleva.</div>
       <div class="ofbtns"><button class="minibtn" onclick="iaProbarClave(this)">Probar clave</button>
         <button class="minibtn danger" onclick="iaQuitarClave()">Quitar clave</button></div>`
-      :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
-      <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
+      :`<ol class="iapasos">
+        <li class="fh">Crea una clave en la página de Anthropic, la empresa de Claude. Cópiala entera, que solo se ve una vez.<br>${fuera("https://platform.claude.com/settings/keys","Abrir la página de claves")}</li>
+        <li class="fh">Tu cuenta de Anthropic necesita saldo. Ponle también un límite de gasto al mes, para no pagar más de lo que decidas.<br>${fuera("https://platform.claude.com/spending/spend-limits","Poner el límite")}</li>
+        <li class="fh">Pégala aquí. Se guarda solo en este teléfono: ni la copia de seguridad la lleva.
+          <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div></li></ol>
+      <div class="fh">Una conversación con ${M[iaModelo()].nombre} cuesta ${iaCharlaTxt(iaModelo())} de dólar, más o menos. Se lo pagas a Anthropic, no a la app.</div>`}</div>
     <div class="field"><div class="fl">Qué se envía</div>
       <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, cuando le hablas y le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
       <details class="cxz" id="iaDetalle"><summary>Leer el detalle completo</summary>
@@ -6719,8 +6731,9 @@ function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGast
       :`<button class="minibtn" onclick="iaAceptar()">${ic("check","sm")} Acepto</button>`}</div>
     ${k&&si&&goalPref()==="salud"?`<div class="ajgrupo">${ajFilaTog("","Revisión de la semana","En Progreso, una vez por semana, puede proponerte una serie más donde un grupo grande de músculos no llega a lo recomendado. Tú decides cada cambio.",
       ajTog("iaRevTog","iaRevCambia()",iaRevActiva(),"Revisión de la semana"))}</div>`:""}
-    ${ajTitulo("Modelo")}${ajOpciones("Modelo",iaModelo(),"iaElegirModelo",Object.keys(M).map(id=>[id,"",M[id].nombre,(IA_RASGO[id]?IA_RASGO[id]+" · ":"")+'<span class="junto">'+usd(M[id].in)+" / "+usd(M[id].out)+"</span>"]))}
-    ${ajNota("El precio es por cada millón de trozos de texto: lo que se envía / lo que responde.")}
+    ${ajTitulo("Modelo")}${ajOpciones("Modelo",iaModelo(),"iaElegirModelo",Object.keys(M).map(id=>[id,"",M[id].nombre,(IA_RASGO[id]?IA_RASGO[id]+" · ":"")+'<span class="junto">'+iaCharlaTxt(id)+"</span>"]))}
+    ${ajNota("Centavos de dólar por una conversación de tres mensajes, más o menos. Lo que llevas gastado de verdad está aquí debajo.")}
+    <details class="cxz" id="iaPrecios"><summary>De dónde sale esta cuenta</summary>${ajNota("Anthropic cobra por cada millón de trozos de texto, lo que se envía y lo que responde. "+Object.keys(M).map(id=>M[id].nombre+": "+usd(M[id].in)+" y "+usd(M[id].out)).join(". ")+". La cuenta es con tres mensajes seguidos y respuestas de largo normal.")}</details>
     ${ajTitulo("Tope de gasto del mes")}<div class="field">
       <div class="fh">Este mes: ${iaUSD(g.usd)} de ${iaUSD(tope)} · ${g.llamadas||0} ${plural(g.llamadas||0,"llamada","llamadas")}. Al llegar, se apaga hasta el mes que viene. Es orientativo: la cifra que vale es la de la Consola.</div>
       <div class="bwrow"><input id="iaTopeIn" inputmode="decimal" value="${esc(String(tope).replace(".",","))}" aria-label="Tope de gasto del mes en dólares"><button class="minibtn" onclick="iaGuardarTope()">Guardar</button></div></div>`;}
