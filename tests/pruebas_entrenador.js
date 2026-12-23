@@ -579,7 +579,7 @@
       const l=t.split("\n").filter(x=>/^[a-z_0-9]+ \| /.test(x)&&E[x.split(" | ")[0]]);expect(l.length).toBeGreaterThan(60);
       expect(l.filter(x=>(/ \*$/.test(x.split(" | ")[1]))!==app.w.vetoGym("gym_tiron",x.split(" | ")[0]))).toEqual([]);expect(l.filter(x=>/ \* \|/.test(x)).length).toBeGreaterThan(3);
       /* los botones que nombra, con esas palabras, estan en la app */
-      const h=await app.w.fetch("index.html").then(r=>r.text());["Otra rutina hoy","Qué hacer ahora","Editar rutina","Deshacer"].forEach(b=>{expect([b,t.indexOf("«"+b+"»")>=0,h.split(b).length>1]).toEqual([b,true,true]);});
+      const h=await app.w.fetch("index.html").then(r=>r.text());[...t.split("\n").find(x=>/^- Lo que no esté entre los cambios/.test(x)).matchAll(/«([^»]+)»/g)].map(x=>x[1]).concat("Qué hacer ahora").forEach(b=>{expect([b,t.indexOf("«"+b+"»")>=0,h.split(b).length>1]).toEqual([b,true,true]);});
       expect(res(f,1)).toContain("ganar músculo");});
     test("lo que se manda de fijo y lo que cambia caben en lo previsto",async app=>{
       const f=await listo(app);await di(app,"¿cómo voy?",dice("Bien."));const b=f.ll[0],fijo=JSON.stringify([b.system,b.tools]).length,var_=JSON.stringify(b.messages).length;
@@ -801,6 +801,53 @@
     test("con objetivo de salud: no ofrece descarga y el texto que ve no trae jerga suya",async app=>{
       const f=await listo(app,F.madre);await di(app,"x",propon([{tipo:"descarga",accion:"empezar"}]),dice("No hace falta."));expect(res(f,1)).toContain("salud");
       expect(charla(app)).not.toMatch(/\b(rir|hipertrofia|volumen|al fallo)\b/i);});
+  });
+
+  /* lo que se podia a mano y no por aqui */
+  escenario("Entrenador · mover un día, rutinas enteras y ejercicios propios (HU-96)",F.dueno,()=>{
+    const K="gym_empuje",f=n=>F.fecha(-n),tarjeta=app=>app.$$("#entLog .entcard").pop().textContent.replace(/\s+/g," "),alerta=app=>{const x=app.$$("#entLog .entcard").pop().querySelector("[role=alert]");return x?x.textContent:"";};
+    /* hoy Empuje, mañana descanso, pasado Pierna; hoy sin nada hecho */
+    const limpio=(v)=>()=>{const D=F.dueno(),d=(F.momento(0,12,0).getDay()+6)%7;D.rp_plan=Array(7).fill(null);D.rp_plan[d]=v||K;D.rp_plan[(d+1)%7]="rest";D.rp_plan[(d+2)%7]="gym_pierna";
+      const h=F.fecha(0).split("-").reverse().join("/");D.rp_history=D.rp_history.filter(x=>x.date!==h);delete D.rp_session;delete D.rp_hoy;delete D.rp_swaps;delete D.rp_extras;return D;};
+    const suelta1=(...l)=>({tipo:"dias_sueltos",dias:l.map(([dia,toca])=>({dia:dia,toca:toca}))});
+    /* aplica, mira y deshace: tiene que quedar byte a byte como estaba */
+    async function vuelta(app,c,mira){const antes=rp();await di(app,"hazlo",propon([].concat(c)));expect(cambio(antes)).toEqual([]);const t=tarjeta(app);
+      await aplica(app);expect([alerta(app),ultima(app).e]).toEqual(["","hecho"]);await mira(t);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);return t;}
+    const mal=(app,c)=>{const r=app.ev("ENT_TIPOS")[c.tipo].v(c);if(!r||typeof r.e!=="string")throw new Error("tenía que fallar: "+JSON.stringify(c)+" → "+JSON.stringify(r));return r.e;};
+
+    test("«hoy no puedo, pásalo a mañana»: sabe lo que toca cada día, y Inicio y el Calendario lo enseñan; se deshace",async app=>{
+      const fl=await listo(app,limpio()),plan=localStorage.getItem("rp_plan");
+      await vuelta(app,suelta1([f(0),"descanso"],[f(1),K]),t=>{
+        expect(t).toContain("Solo esta vez");expect(t).toMatch(/HoyEmpuje .*Descanso/);expect(t).toMatch(/MañanaDescanso .*Empuje/);expect(t).toContain("no cambia");
+        expect(app.leer("rp_semana")).toEqual({[f(0)]:"rest",[f(1)]:K});expect(localStorage.getItem("rp_plan")).toBe(plan);
+        expect(app.texto("#todayCard .tt")).toBe("Día de descanso");app.w.calPick(f(1));app.w.renderHistory();expect(app.texto("#calDay")).toContain("Empuje");});
+      expect(JSON.stringify(fl.ll[0].messages)).toContain("hoy "+app.ev("DAYS")[new Date().getDay()]+" "+f(0)+" "+K);
+      /* lo que ve despues lo dice */
+      app.w.ponSemana({[f(0)]:"rest"});await di(app,"¿y ahora?",usa(["ver_semana",{}]),dice("Hoy descansas."));expect(res(fl,fl.ll.length-1)).toMatch(new RegExp(f(0)+": descanso, solo esta vez"));});
+
+    test("con «Siguiente de…», dos entrenos que se cambian y volver al de siempre; dice si la semana se queda corta",async app=>{
+      await listo(app,limpio("next:gym"));const k=app.w.planDe(f(0));
+      await vuelta(app,suelta1([f(0),"descanso"],[f(1),"siguiente_gimnasio"]),t=>{expect(app.w.planDe(f(1))).toBe(k);expect(t).toContain(app.ev("ROUTINES")[k].name);});
+      await vuelta(app,suelta1([f(0),"gym_pierna"],[f(2),K]),()=>{expect([app.w.planDe(f(0)),app.w.planDe(f(2))]).toEqual(["gym_pierna",K]);});
+      app.w.ponSemana({[f(0)]:"rest"});await vuelta(app,suelta1([f(0),"como_siempre"]),()=>{expect(app.leer("rp_semana")).toBe(null);});
+      expect(localStorage.getItem("rp_semana")).toBe(JSON.stringify({[f(0)]:"rest"}));app.w.localStorage.removeItem("rp_semana");
+      const D=limpio()();D.rp_history=[];D.rp_logs={};await listo(app,()=>D);expect((await vuelta(app,suelta1([f(0),"descanso"]),()=>{}))).toContain("Esta semana quedaría en ");});
+
+    test("lo que no se puede mover vuelve al modelo con el motivo, y con dolor no entra lo que carga esa zona",async app=>{
+      await listo(app,limpio());
+      expect(mal(app,suelta1([F.fecha(1),K]))).toContain("ya pasó");expect(mal(app,suelta1([f(14),K]))).toContain("plan_semana");expect(mal(app,suelta1([f(1),"no_existe"]))).toContain("no es una rutina");
+      expect(mal(app,suelta1([f(1),K],[f(1),"nada"]))).toContain("dos veces");expect(mal(app,suelta1(["mañana",K]))).toContain("AAAA-MM-DD");expect(mal(app,{tipo:"dias_sueltos",dias:[]})).toContain("faltan");expect(mal(app,suelta1([f(1),"descanso"]))).toBe("ya está así");
+      const H=()=>{const D=F.conHoy(F.dueno(),{plan:K,hecha:[K,"Empuje"]});return D;};await listo(app,H);expect(mal(app,suelta1([f(0),"descanso"],[f(1),K]))).toContain("hoy ya entrenó");
+      const g=await listo(app,limpio());await di(app,"me duele el hombro",dice("Consulta."));await di(app,"pasa Empuje a mañana",propon([suelta1([f(0),"descanso"],[f(1),K])]),dice("Mejor no."));expect(res(g,g.ll.length-1)).toContain("carga la zona");expect(ultima(app)).toBe(undefined);});
+
+    test("plan_semana suelta lo de esa fecha: lo que dice la tarjeta es lo que se ve",async app=>{
+      await listo(app,limpio());app.w.ponSemana({[f(0)]:"rest",[f(1)]:K});const d=app.w.todayDow();
+      await vuelta(app,{tipo:"plan_semana",dias:[{dia:app.ev("DOWLONG")[d],toca:"gym_tiron"}]},()=>{expect(app.leer("rp_semana")).toEqual({[f(1)]:K});expect(app.w.planDe(f(0))).toBe("gym_tiron");});});
+
+    test("la clave, el gasto, el tope, el permiso y los datos enteros siguen fuera de su alcance",async app=>{
+      const g=await listo(app);await di(app,"hola",dice("Hola."));const T=JSON.stringify(g.ll[0].tools);
+      expect(T).not.toMatch(/ia_clave|consentimiento|tope_usd|restaurar|importar|borrar_todo/);
+      Object.keys(app.ev("ENT_TIPOS")).forEach(t=>expect([t,/clave|tope|gasto|permiso|copia|restaura/.test(t)]).toEqual([t,false]));});
   });
 
   escenario("Entrenador · sitio para las rutinas (HU-86, HU-90)",F.dueno,()=>{
