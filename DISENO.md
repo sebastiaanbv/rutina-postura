@@ -4552,6 +4552,11 @@ que no puede representar.
 | Zona **secundaria** | `--map-ayuda` |
 | Intensidad, de menos a más | `--map-c1` … `--map-c4` |
 
+**Más color es más color, también en oscuro** (HU-130). Cada tono de `--map-c1` a `--map-c4` es más **vivo** que el anterior
+(croma OKLab), no solo más claro: sobre fondo oscuro los de antes acababan en `#93c5ff`, casi blanco y con menos color que
+el tercero, y la leyenda («Más color, más cerca») decía lo contrario de lo que se veía. El principal y el último tono son
+el azul más vivo; la ayuda no llega a la mitad de su color, para que no compita. Lo miden dos pruebas: contraste y croma.
+
 **Qué región se enciende lo decide el JS**; el CSS solo pone color. Por eso cambiar de tema no toca una línea de
 JavaScript.
 
