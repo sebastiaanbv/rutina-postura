@@ -2085,7 +2085,7 @@ function cxToca(e){if(!cx)return;if(e.target.id)cx.toco[e.target.id]=1;cx.va=fal
 const bibDe=sl=>sl&&(window.BIB||[]).find(b=>b.s===sl)||null;
 /* el dibujo que casa con el nombre, si es claro; si no, ninguno: uno equivocado enseña mal.
    El que eligio la persona se queda, y si lo quito, el nombre no lo vuelve a poner */
-function cxBusca(){cxYa();if(!cx||!cx.nuevo||cx.mano&&cx.fig)return;
+function cxBusca(){cxYa();cxSabe();if(!cx||!cx.nuevo||cx.mano&&cx.fig)return;
   const n=$("cx_name").value.trim();cxPon(!cx.mano&&n.length>3&&typeof figuraPara==="function"&&figuraPara({nombre:n})||"");}
 /* HU-99: si ese nombre es, dicho de otra forma, uno que ya existe, primero ese: con dos
    iguales el historial queda partido */
@@ -2111,7 +2111,14 @@ function cxPon(sl){const n=$("cx_name").value.trim();if(sl!==cx.fig){cx.fig=sl;c
   if(!cx.toco.cx_otros)document.querySelectorAll("#swapBody .cxz .mchip").forEach(x=>x.setAttribute("aria-pressed",String(mas.indexOf(x.dataset.z)>=0)));
   cxPeso();cxCuerpo();cxOtros();cxPide();}
 /* elegir a mano el musculo o el aparato cambia lo que depende de el, si nadie lo ha tocado */
-function cxDijo(e){cx.toco[e.id]=1;if(cx.nuevo&&!cx.fig)cxPon("");else cxOtros();}
+function cxDijo(e){cx.toco[e.id]=1;if(cx.nuevo&&!cx.fig)cxPon("");else{cxOtros();cxSabe();}}
+/* en uno que ya estaba, sin musculo y con un nombre que lo dice, se ofrece; ya: ponerlo. Nada
+   mas cambia: las series y el descanso los puso la persona */
+function cxSabe(ya){const el=$("cx_pide"),n=$("cx_name").value.trim();if(!el||!cx||cx.nuevo)return;
+  const d=n&&!$("cx_zona").value&&typeof deduceEj==="function"?deduceEj(n,{eq:$("cx_eq").value}):null,z=d&&CXZONAS.indexOf(d.p[0])>=0?d.p[0]:"",q=z&&!$("cx_eq").value&&EQ[d.eq]?d.eq:"";
+  if(ya&&z){$("cx_zona").value=z;if(q)$("cx_eq").value=q;if(!document.querySelector('#swapBody .cxz .mchip[aria-pressed="true"]'))document.querySelectorAll("#swapBody .cxz .mchip").forEach(x=>x.setAttribute("aria-pressed",String(d.s2.indexOf(x.dataset.z)>=0)));
+    el.innerHTML="";cxOtros();$("cx_zona").focus({preventScroll:true});return;}
+  el.innerHTML=z?`<div class="cxpide">Sin músculo no suma a tu semana</div><div class="optsub">Por su nombre: ${esc(zonaLabel(z))}${q?" · "+esc(EQ[q][1]):""}.</div> <button type="button" class="minibtn" onclick="cxSabe(true)">Ponerlo</button>`:"";}
 /* todo lo puesto, en una linea: es el titulo de lo plegado */
 function cxLinea(){const el=$("cx_lin");if(!el||!cx)return;
   const v=f=>$(f).value,z=v("cx_zona"),q=EQ[v("cx_eq")],s=+v("cx_rest"),t=v("cx_type"),n=v("cx_amt"),on=Array.from(document.querySelectorAll('#swapBody .cxz .mchip[aria-pressed="true"]')).map(b=>zonaLabel(b.dataset.z).toLowerCase());

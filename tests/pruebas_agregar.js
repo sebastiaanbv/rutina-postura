@@ -256,6 +256,19 @@
       for(const t of ["Remo con mancuerna a una mano","caminar","Curl en máquina","Ejercicio del profe"]){escribe(app,"cx_name",t);await app.espera(1000);
         expect([t,app.texto("#cx_ya"),app.texto("#cx_voz"),app.texto("#cx_pide"),campos(),app.texto("#cx_fig")]).toEqual([t,"","","",antes,"Sin animación: se verá el mapa de músculos Elegir animaciónPoner un video"]);}
       await abre(app,"gym_tiron");busca(app,"remo mancuerna");expect(salen(app).slice(0,2).sort()).toEqual(["remo_db","u_x"]);app.reiniciarMemoria();});
+    /* los que se crearon antes de que el nombre dijera el musculo no suman a la semana, y nada lo decia */
+    test("al editar uno tuyo sin músculo ofrece el que dice su nombre: con un toque, y sin tocar lo demás",async app=>{
+      const abre1=async c=>{limpio(app,masa({rp_custom:{u_x:Object.assign({name:"Curl en máquina",type:"reps",sets:4,reps:9,rest:75,load:true},c)},rp_extras:{[K]:["u_x"]}}));
+        app.w.openRoutine(K);app.w.openEditCustom(K,"u_x");oye(app);await app.w.bibCarga();await null;};
+      await abre1();expect(app.texto("#cx_pide")).toBe("Sin músculo no suma a tu semanaPor su nombre: Bíceps · Máquina. Ponerlo");
+      app.$("#cx_pide button").click();expect([v(app,"cx_zona"),v(app,"cx_eq"),v(app,"cx_sets"),v(app,"cx_amt"),v(app,"cx_rest"),app.texto("#cx_pide")]).toEqual(["biceps","maquina","4","9","75",""]);
+      /* nada se guarda hasta «Guardar cambios» */
+      expect(app.leer("rp_custom").u_x.zona).toBe(undefined);app.w.saveCustom(K,"u_x");const c=app.leer("rp_custom").u_x;expect([c.zona,c.eq,c.sets,c.reps,c.rest]).toEqual(["biceps","maquina",4,9,75]);
+      /* el aparato que ya tenia se respeta */
+      await abre1({name:"Curl de bíceps",eq:"polea"});app.$("#cx_pide button").click();expect([v(app,"cx_zona"),v(app,"cx_eq")]).toEqual(["biceps","polea"]);
+      /* si el nombre no lo aclara, o ya lo tiene, no dice nada; y elegirlo a mano lo quita */
+      for(const c of [{name:"Ejercicio del profe"},{name:"Press hammer"},{zona:"espalda"}]){await abre1(c);expect([c,app.texto("#cx_pide")]).toEqual([c,""]);}
+      await abre1();app.$("#cx_zona").value="espalda";app.$("#cx_zona").dispatchEvent(new app.w.Event("change",{bubbles:true}));expect(app.texto("#cx_pide")).toBe("");app.reiniciarMemoria();});
     test("en «Alternativas» también busca palabra por palabra",async app=>{
       const H="press_hombro_db";limpio(app,masa());await app.w.bibCarga();app.w.openRoutine(K);app.w.openEditor(K,H);app.w.openAlt(H);oye(app);
       const l=t=>{app.$("#altq").value=t;app.w.pintaAlt();return app.$$("#altList .planopt").map(f=>f.dataset.ex||f.dataset.bib);};

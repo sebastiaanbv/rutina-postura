@@ -368,6 +368,8 @@ sitio, que se explica bajo su fila.
 - **El formulario propio cabe en una pantalla.** Al escribir el nombre busca su dibujo (`figuraPara`) y, con él, viene
   puesto lo demás. Lo que la persona ya tocó no se le cambia. Todo se lee en **una línea** («Cuádriceps · también glúteo ·
   Máquina · 3 × 10 · descanso 2:30 min») que es el título de lo plegado: «Cambiar» la abre. Se abre sola si hay un error dentro.
+- **Los propios de antes, sin músculo, se completan al editarlos**: si el nombre lo dice, «Ponerlo» pone el músculo y el
+  aparato que falten, y no toca las series ni el descanso (`cxSabe`).
 - **Los datos no dependen del dibujo** (HU-102). Casi ningún nombre de gimnasio tiene uno que sea de verdad el suyo, y sin él
   quedaba sin músculo: no sumaba a la semana ni tenía relevos. Sin dibujo, `deduceEj` saca de las palabras el músculo, el
   aparato y el patrón, y del patrón, las series, el descanso y los otros músculos (los que comparte la mayoría de los suyos en la
