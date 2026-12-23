@@ -2310,7 +2310,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .glado{grid-area:4/2} #guided .gctl{grid-area:5/2} #guided .gacts{grid-area:6/2} #guided>.gpie{grid-area:7/2}
     #guided .stage.isrest .gctl{grid-area:4/2/6/3}
     /* el descanso se mira de lejos: con toda la columna para el, la cuenta crece */
-    .isrest .ring{width:min(20rem*var(--fk),42dvh)} .isrest .ring .val b{font-size:calc(var(--t-mega)*1.4)}
+    .isrest .ring{width:min(17rem*var(--fk),42dvh)}
     .glado{container-type:size;min-height:0;overflow:hidden;display:flex;align-items:center;gap:var(--s4);margin:var(--s2) 0;padding:var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
     .glm{flex:0 0 auto;align-self:stretch;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);background:var(--diagram-bg);border-radius:var(--r-md);padding:var(--s3)}
     .glm svg{flex:none;width:auto;height:13rem;height:clamp(5rem,min(100cqh - 6rem,42cqw),24rem)} .glm small{max-width:15rem;font-size:var(--t-xs);line-height:1.3;color:var(--mut);text-align:center}
@@ -2319,7 +2319,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     .glp li{position:relative;padding-left:1.6em;overflow-wrap:anywhere} .glp li+li{margin-top:.6em} .glp .gvv{margin-top:var(--s3)}
     .glp li:before{counter-increment:p;content:counter(p);position:absolute;left:0;top:0;font-weight:var(--w-bold);color:var(--primary-ink)}
     .glm .gm1{display:none}
-    @container (max-width:520px){.glm .gm1{display:block} .glm .gm2{display:none}}
+    /* con poco ancho, un solo lado y sin pie: el cuerpo gana alto y los pasos, ancho */
+    @container (max-width:520px){.glm .gm1{display:block} .glm :is(.gm2,small){display:none} .glm svg{height:clamp(5rem,100cqh - 3rem,24rem)}}
     /* HU-98: con la cuenta en marcha no se ofrece el video; su sitio se guarda, que los pasos no salten */
     #guided:has(.ring):not(:has(#startT)) .glado .gvv{visibility:hidden}
     .glado.solo .glm{display:none} .glado.nada{visibility:hidden}

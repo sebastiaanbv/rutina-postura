@@ -58,6 +58,8 @@
         expect([app.$("#routine").classList.contains("active"),app.ev("curRoutine")]).toEqual([true,E]);
         pon(app,F.dueno,{rp_history:[],rp_plan:plan([0,"rest"],[1,"rest"],[2,P])});await inicio(app);
         expect(txt(app.$("#homeLado h2"))).toBe("Lo próximo");expect(txt(app.$("#homeLado .hlt"))).toContain(w.mayus(w.diaLargo(w.masDias(w.today(),2))));expect(app.$$("#homeLado .hlf").map(x=>x.dataset.ex)).toEqual(w.effList(P));
+        /* elegir otra solo para hoy cambia la tarjeta, y esto con ella */
+        w.openHoy();w.setHoy(T);app.quieto();expect([txt(app.$("#homeLado h2")),app.$$("#homeLado .hlf").map(x=>x.dataset.ex)]).toEqual(["Lo de hoy",w.effList(T)]);await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");
         pon(app,F.dueno,{rp_history:[],rp_plan:plan([0,"rest"])});await inicio(app);expect(app.$("#homeLado").children).toHaveLength(0);
         expect(caja(app.$("#home .hlado")).right).toBeGreaterThan(caja(app.$("#home")).right-40);});
       siembra(app,{});});
@@ -66,7 +68,7 @@
         pon(app,F.dueno,{rp_history:[],rp_plan:plan([0,E])});w.openRoutine(E);w.startRoutine(PB);app.ev("curW=20;curReps=10;serieAbierta=true;sordoT=-Infinity");w.logSet();app.quieto();w.clearTimer();await inicio(app);
         expect(txt(app.$("#homeLado h2"))).toBe("Lo de hoy");const v=app.$$("#homeLado .hlf").filter(x=>x.querySelector(".hlv")).map(x=>x.dataset.ex);expect(v).toEqual(w.hechosVista(E));
         app.$$("#homeLado .hlv").forEach(x=>expect([x.getAttribute("role"),x.getAttribute("aria-label")]).toEqual(["img","Hecho"]));
-        fr.width="900px";await app.espera(120);expect(app.$("#homeLado").children).toHaveLength(0);fr.width="1300px";await app.espera(120);expect(app.$$("#homeLado .hlf").length).toBeGreaterThan(3);}
+        fr.width="900px";await app.hasta(()=>!app.$("#homeLado").children.length,3000,"que se vaya lo de hoy");expect(app.$("#homeLado").children).toHaveLength(0);fr.width="1300px";await app.hasta(()=>app.$("#homeLado").children.length,3000,"que vuelva lo de hoy");expect(app.$$("#homeLado .hlf").length).toBeGreaterThan(3);}
       finally{fr.width=w0;fr.height=h0;await app.espera(80);siembra(app,{});}});
   });
   escenario("Ancho (HU-130) · Calendario y rutina",F.vacio,()=>{
@@ -121,13 +123,13 @@
     test.pintado("de una serie a otra nada cambia de sitio, y al estrechar la ventana lo del lado se va sin perder lo puesto",async app=>{
       const w=app.w;await aTam(app,[[1440,900]],async()=>{abre(app,F.dueno,E,PB);await app.espera(60);const mide=()=>[".gver",".glado",".logrow",".gpie"].map(x=>{const r=caja(app.$("#guided "+x));return [Math.round(r.top),Math.round(r.height)].join();}),a=mide();
         app.ev("curW=20;curReps=10;serieAbierta=true;sordoT=-Infinity");w.logSet();app.quieto();w.skipRest();app.quieto();await app.espera(60);expect(app.ev("steps[stepi].setNo")).toBe(2);expect(mide()).toEqual(a);
-        w.adjR(1);const v=app.ev("curReps");app.frame.style.width="900px";await app.espera(120);expect(app.$("#guided .glado")).toBe(null);expect(app.ev("curReps")).toBe(v);
-        app.frame.style.width="1440px";await app.espera(120);expect(ve(app.$("#guided .glado"))).toBe(true);});
+        w.adjR(1);const v=app.ev("curReps");app.frame.style.width="900px";await app.hasta(()=>!app.$("#guided .glado"),3000,"que se vaya lo del lado");expect(app.$("#guided .glado")).toBe(null);expect(app.ev("curReps")).toBe(v);
+        app.frame.style.width="1440px";await app.hasta(()=>app.$("#guided .glado"),3000,"que vuelva lo del lado");expect(ve(app.$("#guided .glado"))).toBe(true);});
       siembra(app,{});});
     test.pintado("sin dibujo, el cuerpo grande a la izquierda por los dos lados y los pasos a la derecha; al estrechar vuelven juntos",async app=>{
       await aTam(app,[[1440,900]],async()=>{abre(app,F.dueno,T,GA);await app.espera(60);const n=app.ev("steps[stepi].steps").length;
         expect([app.$$("#guided .gver li").length,app.$$("#guided .glado li").length,app.$$("#guided .glado svg.mapa").length]).toEqual([0,n,0]);expect(dibujado(app,"#guided .gver svg").height).toBeGreaterThan(450);
-        app.frame.style.width="900px";await app.espera(120);expect([app.$$("#guided .gver li").length,!!app.$("#guided .glado")]).toEqual([n,false]);});
+        app.frame.style.width="900px";await app.hasta(()=>!app.$("#guided .glado"),3000,"que se vaya lo del lado");expect([app.$$("#guided .gver li").length,!!app.$("#guided .glado")]).toEqual([n,false]);});
       siembra(app,{});});
   });
 })();

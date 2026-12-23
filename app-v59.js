@@ -5246,7 +5246,7 @@ function pintaHoy(todas){
     +(todas?"":enlaceTodas("pintaHoy(true);focoHoja()"));}
 function setHoy(k){if(!k)localStorage.removeItem("rp_hoy");
   else if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
-  closePlan();renderTodayCard();}
+  closePlan();renderTodayCard();renderLado();}
 /* ---- HU-96: pasar el entreno de un dia a otro ----
    Si el otro dia ya tenia uno, se cambian; si no, el de salida queda en descanso. Desde la
    hoja del riel, «Otra rutina hoy» y el Calendario */
