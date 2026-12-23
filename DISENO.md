@@ -290,7 +290,7 @@ solo (`QUIETO_MS`).
 ## 8. Pantallas
 
 ### Inicio
-Manda la **tarjeta de hoy**: superficie oscura, título a 30 px, icono de la familia y una sola acción a ancho completo, con lo demás en enlaces de texto. Debajo, **«Tu semana» en una sola tarjeta** (`.semcard`, HU-84): la racha en una línea con la llama en ámbar y el anillo de la semana, el **riel continuo** con hoy resaltado (con la letra grande en un teléfono estrecho, cada día lleva el icono de su rutina; §10) y la semana pasada. Después el aviso de copia, si toca, en una línea con su botón, y las **rutinas en una lista**: una fila por grupo, plegada, que dice cuáles tiene; un grupo de una sola rutina es esa rutina. Lo que se abre sigue abierto mientras la app lo esté. En pantallas anchas la semana va al lado de la tarjeta de hoy.
+Manda la **tarjeta de hoy**: superficie oscura, título a 30 px, icono de la familia y una sola acción a ancho completo, con lo demás en enlaces de texto. Debajo, **«Tu semana» en una sola tarjeta** (`.semcard`, HU-84): la racha en una línea con la llama en ámbar y el anillo de la semana, el **riel continuo** con hoy resaltado (cada día cumplido lleva un visto, y con la letra grande en un teléfono estrecho, su rutina va en siglas; §10) y la semana pasada. Después el aviso de copia, si toca, en una línea con su botón, y las **rutinas en una lista**: una fila por grupo, plegada, que dice cuáles tiene; un grupo de una sola rutina es esa rutina. Lo que se abre sigue abierto mientras la app lo esté. En pantallas anchas la semana va al lado de la tarjeta de hoy.
 
 **La semana pasada, en una línea que se abre** (HU-29, `weekRecap`; plegada desde HU-84). Es la última fila de «Tu semana» y dice lo principal, «Semana pasada: 3 de 3 entrenos». Al abrirla, el resto, «Compartir» y «Quitar»: «3 de 3 entrenos · 42 series (+6), 17,4 t en total · 2 récords · Isquios se quedó corto · peso medio +0,2 kg», y debajo una frase que acaba en qué hacer esta semana. Cinco datos como mucho, y el que no existe no sale. Con salud van los minutos en vez de los kg (los de Progreso: rutinas más actividades, con lo intenso por dos), y ningún músculo. Está hasta que se toca «Quitar» y vuelve el lunes siguiente; sin actividad la semana anterior no aparece, tampoco a quien empieza.
 
@@ -299,6 +299,8 @@ Con objetivo salud la racha lleva una segunda línea: «Postura: N de 7 días es
 Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cerrar desde (la misma sesión, tras 3 h sin hacer nada: §9) · ya entrenaste · día de descanso. Un día sin plan, «hoy toca» es la siguiente rutina del grupo del material elegido que aún no se hizo esta semana y, hechas todas o sin material, la movilidad; en un día de descanso, «Entrenar igual» empieza la movilidad.
 
 **«Empezar» empieza** (HU-64): un toque de la tarjeta al primer ejercicio, y el atrás del teléfono va del guiado a la lista y de la lista a Inicio. «Continuar» y «Entrenar igual», lo mismo; con todo marcado y sin cerrar, «Continuar» va a la lista, donde se finaliza. «Ver ejercicios» abre la lista sin empezar.
+
+**El visto dice cuáles son los «N de M»** (HU-103, `cumplidos`). Ponía «1 de 3» y no se sabía cuál. Un día de fuerza lo lleva si lo que se hizo cuenta en la semana, con la misma regla (`histRows`), tocara ese día o no; uno de postura, solo si era lo que tocaba, y en su color: hacerla cada mañana no llena la semana de vistos ni infla la cifra de al lado. Ese día dice lo que se hizo, no lo que tocaba, y también en su `aria-label` («Lunes: Empuje, hecho»). Lo que faltó, o quedó a medias, se queda como estaba: ni rojo ni marca. Su hoja sigue diciendo lo que toca todas las semanas.
 
 **Cambiar hoy no es cambiar la semana.** «Otra rutina hoy» abre una hoja con tus rutinas y la elegida ocupa la tarjeta hasta medianoche, sin tocar el plan; tras entrenar, «Hacer otra rutina» abre la misma hoja, sin las que ya se hicieron. En un día de descanso con otra elegida, la hoja empieza por «Volver a mi plan». Tocar un día del riel sí cambia el plan de todas las semanas, y su hoja lo dice: «Todos los jueves», con la línea «Para cambiar solo hoy, usa «Otra rutina hoy»».
 
@@ -720,8 +722,10 @@ apunta una serie**: lo que se registra, se registra mirando.
     lo decide: el título de una hoja.
   - **Cuando el texto no cabe, la pieza cambia de forma, no encoge la letra.** Son consultas de
     contenedor en `em` del propio bloque, que miden a la vez el ancho y el tamaño de letra:
-    - **Riel de la semana** (por debajo de 19 em): cada día muestra el icono de su rutina en vez
-      de «Em…». Con la letra de serie no salta.
+    - **Riel de la semana** (por debajo de 19 em): cada día muestra la sigla de su rutina en vez
+      de «Em…»: «A», «B», «Equ», o las iniciales si son varias palabras (`planSigla`). Hasta la v53 era
+      un icono, y no decía cuál de las tres era (HU-103). Por debajo de 15 em, dos letras; de 13, el visto
+      del día cumplido baja al pie, porque no cabe junto a la letra. Con la letra de serie no salta.
     - **Lista de ejercicios**: la figura grande de la fila «siguiente» vuelve a 46 px cuando no
       deja los 7 em de «Calentamiento» (a 320 px ya pasaba de su columna). Por debajo de 20 em
       (320 a 390 px al 130 %) el sitio sale de la flecha y los márgenes, **no del dibujo**

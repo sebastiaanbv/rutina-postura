@@ -4541,11 +4541,21 @@ function resolveNext(g,f,c){c=c||rotaCtx();f=f||c.hoy;
 function planDe(f,c){const v=planCrudo(f),g=esNext(v);return g&&resolveNext(g,f,c)||v;}
 function planDias(fs){const c=hayNext()?rotaCtx():null;return fs.map(f=>planDe(f,c));}
 function planShort(v){if(v==="rest")return "Descanso";if(esNext(v))return "Siguiente";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\s+/i,"");}return "+";}
-function renderWeek(){const p=planDias([0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)));let h=`<div class="week">`;
-  for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v]||esNext(v))cls.push("d-"+routColor(v));
-    const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):esNext(v)?"refresh":"plus";
+/* HU-103: lo que cabe de la rutina en el riel con letra grande: «A», «Emp», y las iniciales si son
+   varias palabras. Hasta entonces, un icono, que no decia cual de las tres era */
+function planSigla(v){const p=planShort(v).split(/\s+/),w=p.filter(x=>!/^(mi|y|e|de|del|la|el|con)$/i.test(x)),u=w[w.length-1]||p[0];
+  return mayus(w.length>1&&u.length>2?w.slice(0,3).map(x=>[...x][0]).join("").toUpperCase():[...u].slice(0,3).join(""));}
+/* HU-103: que rutina cumple cada dia de esta semana, {fecha: rutina}. De fuerza, las que suman en
+   «N de M» (cuenta: la misma regla), tocara o no ese dia; de postura, solo si era lo que tocaba, que
+   va aparte de esa cifra. p: lo que toca de lunes a domingo */
+function cumplidos(fs,p){const o={};histRows().forEach(r=>{const i=fs.indexOf(r.date),v=p[i];if(i<0||!ROUTINES[r.key]||o[r.date]===v&&v)return;
+    if(GYMKEYS.indexOf(r.key)>=0?r.cuenta:!o[r.date]&&ROUTINES[v]&&GYMKEYS.indexOf(v)<0)o[r.date]=r.key;});return o;}
+function renderWeek(){const fs=[0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)),p=planDias(fs),ya=cumplidos(fs,p);let h=`<div class="week">`;
+  /* un dia cumplido dice lo que se hizo, que es lo que lleva el visto; su hoja, lo que toca siempre */
+  for(let d=0;d<7;d++){const ok=ya[fs[d]],v=ok||p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v]||esNext(v))cls.push("d-"+routColor(v));
+    const icn=v==="rest"?"moon":esNext(v)?"refresh":"plus",sg=v&&ROUTINES[v]?planSigla(v):"";
     const q=planShort(v);
-    h+=`<div class="${cls.join(' ')}" onclick="openPlan(${d})" role="button" tabindex="0"${d===todayDow()?' aria-current="date"':""} aria-label="${mayus(DOWLONG[d])}: ${q==="+"?"sin asignar":esc(esNext(v)?"Siguiente de "+ROTA[esNext(v)]:q)}. Cambiar"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}
+    h+=`<div class="${cls.join(' ')}" onclick="openPlan(${d})" role="button" tabindex="0"${d===todayDow()?' aria-current="date"':""} aria-label="${mayus(DOWLONG[d])}: ${q==="+"?"sin asignar":esc(esNext(v)?"Siguiente de "+ROTA[esNext(v)]:q)}${ok?", hecho":""}. Cambiar"><div class="d">${DOW[d]}${ok?ic("check","xs"):""}</div><div class="tag"><span class="tx">${esc(q)}</span>${sg?`<span class="ab">${esc(sg.slice(0,2))}<i>${esc(sg.slice(2))}</i></span>`:ic(icn,"xs")}</div></div>`;}
   h+=`</div>`;
   /* DISENO 9: un estado vacio explica que hacer. Sin plan, el riel eran siete
      "+" sin decir para que servian, y de el dependen la meta semanal, la racha

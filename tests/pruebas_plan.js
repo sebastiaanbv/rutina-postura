@@ -85,8 +85,8 @@
       await en(app,12,()=>{pon(app,D(P));
         expect(riel(app)).toEqual(["Empuje","+","Tirón","+","Pierna","+","Descanso"]);
         expect(titulo(app)).toBe(app.ev("ROUTINES")[GE].name);
-        [0,2,4].forEach(d=>{expect(color(app,d)).toEqual(["d-g"]);
-          expect(!!app.$$("#weekCard .day")[d].querySelector(".ic")).toBe(true);});});
+        [0,2,4].forEach((d,i)=>{expect(color(app,d)).toEqual(["d-g"]);
+          expect(app.$$("#weekCard .day")[d].querySelector(".ab").textContent).toBe(["Emp","Tir","Pie"][i]);});});
       /* el miercoles, con el lunes hecho */
       await en(app,14,()=>{pon(app,D(P,[ses(GE,12)]));
         expect(riel(app)).toEqual(["Empuje","+","Tirón","+","Pierna","+","Descanso"]);

@@ -517,12 +517,12 @@
       a.f.forEach((f,i)=>expect(b.f[i]).toBeCloseTo(f*1.3,1));
       /* la curva gana el alto de las etiquetas mas grandes, no lo pierde */
       expect(b.h).toBeGreaterThan(a.h);});
-    test("el riel de la semana: nombres con la letra de serie, iconos cuando ya no caben ni cuatro letras",async app=>{
-      const riel=()=>app.$$("#weekCard .day .tag").map(t=>{const tx=t.querySelector(".tx"),i=t.querySelector(".ic");
-        return (tx&&tx.getClientRects().length?"texto":"")+(i&&i.getClientRects().length?"icono":"");});
+    test("el riel de la semana: nombres con la letra de serie; cuando ya no caben ni cuatro letras, la sigla de cada rutina, y un icono en el descanso y sin asignar",async app=>{
+      const ve=(t,c)=>{const x=t.querySelector("."+c);return !!x&&x.getClientRects().length>0;},
+        riel=()=>app.$$("#weekCard .day .tag").map(t=>(ve(t,"tx")?"texto":"")+(ve(t,"ab")?"sigla":"")+(ve(t,"ic")?"icono":""));
       try{await telefono(app,375,100);expect(riel()).toEqual(Array(7).fill("texto"));
         await telefono(app,320,100);expect(riel()).toEqual(Array(7).fill("texto"));
-        await telefono(app,320,130);expect(riel()).toEqual(Array(7).fill("icono"));
+        await telefono(app,320,130);expect(riel()).toEqual(["sigla","sigla","sigla","icono","sigla","icono","icono"]);
         await telefono(app,430,130);expect(riel()).toEqual(Array(7).fill("texto"));}
       finally{deVuelta(app);}
       /* el nombre sigue ahi para quien lo necesite: la hoja del plan lo dice entero */

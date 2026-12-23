@@ -772,13 +772,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .day .d{font-size:var(--t-xs);font-weight:var(--w-bold);color:var(--mut)}
   .day .tag{font-size:var(--t-2xs);font-weight:var(--w-semi);margin-top:4px;color:var(--mut);
     line-height:1.1;overflow:hidden;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
-  /* Cada dia lleva el nombre y el icono de su rutina, y se ve uno de los dos.
-     Siete columnas a 320 px con la letra al 130 % dejaban "Em…", "De…": con
-     el riel por debajo de 19 em de su letra, la columna no da ni para cuatro
-     letras y el icono de la rutina dice mas. Con la letra de serie no salta:
+  /* Cada dia lleva el nombre de su rutina y su sigla (planSigla), y se ve uno de
+     los dos. Siete columnas a 320 px con la letra al 130 % dejaban "Em…", "De…":
+     con el riel por debajo de 19 em de su letra, la columna no da para el nombre
+     y va la sigla; en el descanso y sin asignar, su icono. Con la letra de serie no salta:
      el nombre que no cabe en una linea ("Descanso" no cabe ni a 412 px) se parte */
-  .day .tag .ic{display:none}
-  @container (max-width:19em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px}}
+  .day .tag :is(.ic,.ab){display:none}
+  .day .tag .ab{font-size:var(--t-xs);white-space:nowrap} .day .tag .ab i{font-style:normal}
+  @container (max-width:19em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px} .day .tag .ab{display:inline-block}}
+  @container (max-width:15em){.day .tag .ab i{display:none}}
+  /* HU-103: el dia cumplido, con el visto al lado de su letra y en el color de su rutina */
+  .day .d{white-space:nowrap}
+  .day .d .ic{width:.9em;height:.9em;margin-left:.1em;stroke-width:3.4;vertical-align:-.08em;color:var(--primary-ink)}
+  .day.d-g .d .ic{color:var(--load-ink)} .day.d-n .d .ic{color:var(--accent-ink)}
+  /* con la letra al 200 % no caben los dos en la misma linea: el visto baja al pie del dia */
+  @container (max-width:13em){.week .day{display:flex;flex-direction:column;align-items:center} .day .d{display:contents} .day .d .ic{order:1;margin:3px 0 0}}
   /* el dia de hoy se marca con el tinte del riel (.week .day.on), no tambien
      con un anillo: dos senales para lo mismo se leen como un error */
   .day.on .d{color:var(--primary-ink)}

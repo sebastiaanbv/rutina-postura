@@ -163,4 +163,63 @@
       const de=kgw=>{const d=app.doc.createElement("div");d.innerHTML=app.w.progPeso({bw:[],rate:{cur:70,kgw:kgw,pct:kgw/.7},salud:false});return d.querySelector(".delta").textContent;};
       expect([de(.24),de(.01),de(-.01),de(0),de(-.31)]).toEqual(["+0,2 kg/sem","0 kg/sem","0 kg/sem","0 kg/sem","−0,3 kg/sem"]);});
   });
+
+  /* ---- HU-103: una pantalla no dice lo contrario que otra, ni que ella misma ---- */
+  const ZONA="UTC",JUEVES="2026-10-08T12:00:00Z",E="gym_empuje",T="gym_tiron",P="gym_pierna",M="postura_movilidad";
+  const pon=(app,D)=>{app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();};
+  /* fn con la app en ese jueves; de: el juego de datos, hecho como si hoy fuera ese dia */
+  const enJueves=(app,de,fn)=>app.enZona(ZONA,()=>{pon(app,Pruebas.conReloj(ZONA,JUEVES,de));return fn();},JUEVES);
+  const limpio=t=>t.replace(/\s+/g," ").trim();
+  /* una entrada del historial de hace n dias: hechos de base ejercicios principales */
+  const entreno=(k,n,hechos,base,mas)=>{const d=F.momento(n,18,30),q=F.ds(d).split("-");
+    return Object.assign({key:k,name:k,iso:d.toISOString(),day:"x",date:q[2]+"/"+q[1]+"/"+q[0],time:"18:30",sets:hechos*3,vol:0,exDone:hechos,exTotal:base,exBase:base,exBaseDone:hechos,dur:40,ids:[]},mas);};
+
+  escenario("La app no se contradice · tu semana (HU-103)",F.vacio,()=>{
+    const PLAN=[E,M,T,null,P,"rest","rest"],
+      dias=app=>app.$$("#weekCard .day"),con=app=>dias(app).map((d,i)=>d.querySelector(".d .ic")?i:-1).filter(i=>i>=0),
+      dice=(app,i)=>dias(app)[i].getAttribute("aria-label"),pone=(app,i)=>limpio(dias(app)[i].querySelector(".tx").textContent);
+    test("lleva un visto cada día cumplido, también para quien no ve la pantalla; los que faltaron, nada, y mirar no escribe",app=>enJueves(app,F.dueno,()=>{
+      app.w.renderHome();const antes=app.foto();app.w.renderHome();
+      /* lunes Empuje entero; martes Movilidad; el Tiron del miercoles quedo en 7 de 17 */
+      expect(app.texto("#stWeek")).toContain("1 de 3");expect(con(app)).toEqual([0,1]);
+      expect([dice(app,0),dice(app,1),dice(app,2),dice(app,5)]).toEqual(["Lunes: Empuje, hecho. Cambiar","Martes: Movilidad, hecho. Cambiar","Miércoles: Tirón. Cambiar","Sábado: Descanso. Cambiar"]);
+      const v=dias(app)[2];expect(limpio(v.querySelector(".d").textContent)).toBe("X");
+      expect(css(app,v.querySelector(".tag")).color).toBe(css(app,dias(app)[4].querySelector(".tag")).color);
+      expect(app.foto()).toEqual(antes);}));
+    test("los vistos de fuerza son los de «N de M»: también lo hecho un día sin asignar, y dos ratos que juntos llegan",app=>enJueves(app,()=>{
+        const l=app.w.routineBuckets(T).ent.map(x=>x.id);
+        return {rp_prefs:{goal:"masa"},rp_plan:PLAN,rp_history:[
+          entreno(E,0,6,6),                                                      /* jueves, sin asignar */
+          entreno(T,1,4,8,{ids:l.slice(4,8)}),entreno(T,1,4,8,{ids:l.slice(0,4)}),  /* miercoles, en dos ratos */
+          entreno(P,2,6,6),                                                      /* martes, que tocaba Movilidad */
+          entreno(E,3,2,8)]};},()=>{                                             /* lunes, a medias */
+      app.w.renderHome();expect(app.w.weekStats().hechas).toBe(3);expect(con(app)).toEqual([1,2,3]);
+      /* el dia dice lo que se hizo, no lo que tocaba: «Movilidad» con un visto seria mentira */
+      expect([1,2,3].map(i=>pone(app,i))).toEqual(["Pierna","Tirón","Empuje"]);expect(dice(app,3)).toBe("Jueves: Empuje, hecho. Cambiar");
+      expect(app.leer("rp_plan")).toEqual(PLAN);
+      /* y su hoja sigue diciendo lo que toca todos los martes */
+      app.w.openPlan(1);expect(limpio(app.$("#planBody .planopt.sel").textContent)).toContain("Movilidad");app.w.closePlan();}));
+    test("la postura solo lleva visto el día que tocaba: hacerla cada mañana no llena la semana de vistos",app=>enJueves(app,()=>({
+        rp_prefs:{goal:"salud"},rp_plan:PLAN,rp_history:[0,1,2,3].map(n=>entreno(M,n,9,9))}),()=>{
+      app.w.renderHome();expect(con(app)).toEqual([1]);}));
+    test("con letra grande cada rutina lleva su sigla, dos distintas no se confunden y nada se sale",app=>{
+      const f=app.frame,ancho=(w,pct)=>{f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");},mal=[];
+      const ve=()=>app.$$("#weekCard .day").map(d=>[...d.querySelectorAll(".tag>*")].filter(x=>x.getClientRects().length).map(x=>x.classList.contains("ab")?x.innerText.trim():x.tagName.toLowerCase()).join("+"));
+      pon(app,{rp_plan:["salud_fuerza_a",null,"salud_fuerza_b",E,"salud_equilibrio",P,"rest"],rp_history:[]});
+      try{ancho(360,130);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Emp","Equ","Pie","svg"]);
+        ancho(320,200);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Em","Eq","Pi","svg"]);
+        ancho(390,100);app.w.renderHome();expect(app.$$("#weekCard .ab").filter(x=>x.getClientRects().length)).toEqual([]);
+        const ks=Object.keys(app.ev("ROUTINES")),S=ks.map(k=>app.w.planSigla(k));expect(new Set(S).size).toBe(ks.length);
+        /* todos con su visto, que tambien tiene que caber al lado de la letra del dia */
+        for(const [w,pct] of [[320,130],[320,200],[360,130],[360,200],[390,130],[390,200],[320,100]]){ancho(w,pct);
+          for(let i=0;i<ks.length;i+=7){app.w.jset("rp_plan",[0,1,2,3,4,5,6].map(j=>ks[(i+j)%ks.length]));app.w.renderWeek();
+            app.$$("#weekCard .day").forEach(d=>{const l=d.querySelector(".d");if(!l.querySelector(".ic"))l.insertAdjacentHTML("beforeend",app.w.ic("check","xs"));const c=d.getBoundingClientRect();
+              [l.querySelector(".ic"),d.querySelector(".ab")].filter(x=>x.getClientRects().length).forEach(x=>{const r=x.getBoundingClientRect();
+                if(r.left<c.left-.5||r.right>c.right+.5||x.getClientRects().length>1)mal.push(w+" al "+pct+" %: "+(x.textContent||"visto")+" "+[c.left,r.left,r.right,c.right].map(Math.round));});});}}}
+      finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");}
+      expect(mal).toEqual([]);});
+    test("las siglas de las rutinas propias: «Mi» no cuenta, y con varias palabras van sus iniciales",app=>{
+      const R=app.ev("ROUTINES"),s=n=>{R.r_x={name:n,cls:"g",list:[],group:"Gimnasio"};try{return app.w.planSigla("r_x");}finally{delete R.r_x;}};
+      expect(["Mi Empuje","Pecho y espalda","Pecho y brazos","Rutina 2","Mi","Tren superior"].map(s)).toEqual(["Emp","PE","PB","2","Mi","Sup"]);});
+  });
 })();
