@@ -3707,7 +3707,7 @@ confirmar ni vuelta atrás, y la cifra de al lado, que abre la edición, se toca
 - **«Serie borrada · Deshacer»** durante siete segundos (`DESHACER_MS`). Deshacer la vuelve a
   poner en su índice y la sesión queda idéntica, byte a byte: si era la última serie de su
   ejercicio, el ejercicio vuelve a su puesto en `rp_session`. Lo que se borra con el aviso a la vista se apila:
-  un doble toque en la X se lleva dos series —la de abajo sube al sitio de la borrada— y el aviso
+  dos series borradas aparte (el segundo toque de uno doble ya no borra otra, v59) y el aviso
   pasa a «2 series borradas»; Deshacer devuelve las dos. Anotar otra mientras tanto no estorba: la
   borrada vuelve a su sitio y la nueva se queda, y deshacer en el descanso no saca del descanso.
   Aunque la nueva sea récord de nivel 2: el aviso de récord no tapa al de Deshacer (lo cerraba y

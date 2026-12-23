@@ -4617,12 +4617,12 @@ function saveSet(id,src,ri,si,n){
 /* Borrar una serie es un toque, y con prisa y las manos sudadas un toque
    fallido la borraba sin aviso, y con ella records, 1RM e indice de fuerza.
    No pide confirmacion (DISENO 10 guarda confirm() para lo grave): se
-   deshace. Lo que se borra con el aviso a la vista se apila -- un doble
-   toque en la X se lleva dos series, porque la de abajo sube a su sitio -- y
-   Deshacer lo devuelve todo, en orden inverso y cada serie a su indice. */
+   deshace. Lo que se borra con el aviso a la vista se apila, y Deshacer lo
+   devuelve todo, en orden inverso y cada serie a su indice. El segundo toque
+   de uno doble no borra otra (v59): la de abajo sube justo a su sitio. */
 const DESHACER_MS=7000;
 let deshacer=[];
-function delSet(id,src,ri,si,n){
+function delSet(id,src,ri,si,n){sordoCierre();
   const ae=document.activeElement,foco=!!(ae&&ae.classList&&ae.classList.contains("del"));
   let x=null,rec=null,orden=null,pr=null;
   if(src==="s"){useSessionLog(curRoutine);const a=sessionLog[id];orden=Object.keys(sessionLog);pr=prFoto();
