@@ -396,6 +396,8 @@
   /* ---- HU-109: lo que escribe la persona puede ser una sola palabra muy larga ---- */
   const LARGO=()=>{const D=F.dueno(),a="a".repeat(60),link="https://www.youtube.com/watch?v=abcdefghijk&list=PLabcdefghijklmnopqrstuvwxyz0123456789";
     D.rp_custom=Object.assign(D.rp_custom||{},{u_largo:{name:a,type:"reps",sets:2,reps:"10",rest:60,load:false,zona:"core",eq:"ninguno",steps:[link]}});
+    /* el que ya tiene agregado en Tiron, fuera de su sitio: sale «… iría mejor en otro sitio», con «Ordenar» */
+    D.rp_custom.u_l8k2x1.name="g".repeat(60);
     D.rp_rutinas={v:1,r:{r_larga:{name:"m".repeat(40),desc:"",group:"Gimnasio",list:["u_largo",PB],warm:[],alt:{},propia:true}}};
     D.rp_notes={u_largo:link,press_banca_db:link};D.rp_history.slice(0,2).forEach(h=>{h.key="r_larga";h.name="m".repeat(40);});return D;};
   escenario("Robustez · un nombre o un enlace sin espacios (HU-109)",LARGO,()=>{
@@ -405,7 +407,7 @@
       try{for(const [px,pct] of [[360,100],[360,130],[820,130]]){app.frame.style.width=px+"px";app.doc.documentElement.style.fontSize=pct+"%";
         tab("home");mide("Inicio");await hoja("Otra rutina hoy",()=>w.openHoy());tab("history");mide("Calendario");tab("progress");app.progreso("ejercicios");mide("Progreso");
         await hoja("la ficha",()=>app.$('#progress [data-ex="'+PB+'"]').click());
-        w.openRoutine("r_larga");mide("la rutina");w.openEditor("r_larga");mide("Editar rutina");w.openRoutine("r_larga");
+        w.openRoutine("gym_tiron");expect(app.texto("#routine .ordena")).toContain("ggg");mide("Ordenar");w.openRoutine("r_larga");mide("la rutina");w.openEditor("r_larga");mide("Editar rutina");w.openRoutine("r_larga");
         w.startRoutine("u_largo");mide("el guiado");await hoja("Más",()=>app.$("#masBtn").click());w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"salir del guiado");}
       }finally{app.frame.style.width="400px";app.doc.documentElement.style.fontSize="";app.reiniciarMemoria();}
       expect(mal).toEqual([]);});
