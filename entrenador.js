@@ -633,7 +633,8 @@ const ENT_TIPOS={
       const aj=x.l.filter(y=>lista.indexOf(y.id)<0).map(y=>entNom(y.id));
       return {t:"Registrar "+entRut(k)+", "+entCual(D)+(c.hora?" a las "+c.hora:""),l:x.l.length?x.l.map(y=>[entNom(y.id),null,entSerT(y.id,y.l)]):[["Solo el día",null,"sin series"]],
         n:[c.minutos?"Duró "+c.minutos+" min.":"",ya.some(y=>y.manual)?"Sustituye a la que marcaste a mano ese día.":"",aj.length?aj.join(" y ")+" no "+plural(aj.length,"es","son")+" de esa rutina: "+plural(aj.length,"queda","quedan")+" solo en ese día.":"",x.l.length?"":"Sin cifras cuenta para el calendario, no para tu progreso."].filter(Boolean)};},
-    h(c){const D=fechaDe(c.dia),k=c.rutina,l=entEjs(c.ejercicios).l,h=jget("rp_history",[]),sin=h.filter(y=>!(y.manual&&y.key===k&&(histIndex()[D]||[]).some(z=>z.mid===y.mid&&z.manual))),
+    /* mid: cual de las marcadas a mano se sustituye, si viene del Calendario (manoGuarda); el modelo no lo manda */
+    h(c){const D=fechaDe(c.dia),k=c.rutina,l=entEjs(c.ejercicios).l,h=jget("rp_history",[]),sin=h.filter(y=>!(y.manual&&y.key===k&&(c.mid==null||y.mid===c.mid)&&(histIndex()[D]||[]).some(z=>z.mid===y.mid&&z.manual))),
         /* la que marco a mano ya contaba: ponerle las series no se la quita */
         toda=typeof c.completa==="boolean"?c.completa:h.some(y=>sin.indexOf(y)<0&&!aMedias(y))||null;
       if(l.length)return (sin.length===h.length||jset("rp_history",sin))&&entGuarda(k,D,l,c.hora,c.minutos,toda);

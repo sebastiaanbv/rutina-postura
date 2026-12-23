@@ -6429,7 +6429,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
       <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow${r.sets.length?" series":""}"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
-      ${x.manual?`${tag}${!rows.length&&esDeFuerza((ROUTINES[x.key]||{}).group)&&iaDisponible()?`<button type="button" class="exact" onclick="calSeries('${x.key}')">Añadir las series</button>`:""}<button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
+      ${x.manual?`${tag}${!rows.length&&puedeMano(x,calSel)?`<button type="button" class="exact" onclick="manoAbre('${x.key}',${Number(x.mid)||0})">Añadir series</button>`:""}<button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
         :(x.iso?`${tag}<button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar entreno</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
     return `<div class="dayblock actblock"><div class="hitem"><div class="dot a">${ic("walk","sm")}</div>
@@ -6456,8 +6456,8 @@ function tocaCal(f){const h=today(),fuera=f<h||f>masDias(h,SUELTOS)||f===h&&hoyH
   const bt=(fn,t)=>`<button type="button" class="exact" onclick="${fn}">${t}</button>`,b=(sePasa(f)?bt(`pideDia('${f}')`,"Pasar a otro día"):"")+(suelto||sd&&Object.keys(loadSemana()).some(g=>g>=h&&lunDe(g)===lunDe(f))?bt("semanaSiempre()","Volver a mi semana de siempre"):sePasa(f)?bt(`descansaSemana('${f}')`,descansoDe(f)):"");
   return `<div class="dayblock tocablock"><div class="hitem"><div class="dot ${v==="rest"?"rest":routColor(v)}">${ic(v==="rest"?"moon":routIcon(v),"sm")}</div>
       <div style="flex:1;min-width:0"><div class="nm">${v==="rest"?"Descanso":esc(ROUTINES[v].name)}</div><div class="dt">${sd&&v==="rest"?"Semana de descanso":(f===h?"Toca hoy":"Toca este día")+(una?" · solo esta vez":"")}</div></div></div>${b?`<div class="mrow dos">${b}</div>`:""}</div>`;}
-/* HU-95: el dia apuntado a mano se quedaba en «Sin series anotadas». El entrenador ya
-   sabe guardarlas ahi: se le deja la frase empezada, salvo que haya otra a medias */
+/* HU-95: las series de un dia apuntado a mano, contadas al entrenador: se le deja la frase
+   empezada, salvo que haya otra a medias. A mano, en manoAbre (HU-121) */
 function calSeries(k){return entFrase("Registra las series de "+ROUTINES[k].name+(calSel===today()?" de hoy: ":" del "+diaLargo(calSel)+": "));}
 async function entFrase(t){await entHabla();const el=$("entTxt");if(!el||el.value.trim()||!$("entov").classList.contains("show"))return;
   el.value=t;el.focus();el.oninput();el.setSelectionRange(t.length,t.length);}
@@ -6795,14 +6795,16 @@ function guardaNota(id,borrar){const all=loadNotes(),t=borrar?"":(($("notaTxt")|
    Un "100" tecleado en vez de "10" inflaba para siempre records, fuerza
    estimada e indice de fuerza, porque todo eso se calcula de rp_logs. Se
    corrige el registro en su sitio; todo lo derivado se recalcula solo. */
+/* una serie en la hoja, para corregirla: la n, con su columna de kilos («kg», «ayuda» o ninguna) */
+function filaSerie(n,col,w,uni,reps,quita){return `<div class="sefrow"><b>${n}</b>
+      ${col?`<label>${col}<input type="text" inputmode="decimal" maxlength="7" autocomplete="off"${col==="ayuda"?' aria-label="Kilos de ayuda"':""} value="${w==null?"":fmtC(w)}"></label>`:""}
+      <label>${uni}<input type="number" inputmode="numeric" step="1" min="0" value="${reps}"></label>
+      <button type="button" class="minibtn danger" onclick="${quita}" aria-label="Quitar serie ${n}">${ic("close","sm")}</button></div>`;}
 function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
   pushHist({ov:"plan"});const e=EX[id]||{},p=r.date.split("-"),ay=conAyuda(id)||conA(r),conPeso=ay||e.load||(r.sets||[]).some(s=>(s.w||0)>0);
   $("planTitle").textContent=shortName(id)+" · "+p[2]+"/"+p[1];
   $("planBody").innerHTML=`<div class="cxf" id="sefix" data-w="${ay?"a":conPeso?1:0}">
-    ${(r.sets||[]).map((s,i)=>`<div class="sefrow"><b>${i+1}</b>
-      ${conPeso?`<label>${ay?"ayuda":"kg"}<input type="text" inputmode="decimal" maxlength="7" autocomplete="off"${ay?' aria-label="Kilos de ayuda"':""} value="${!ay?fmtC(s.w||0):ayudaDe(s)==null?"":fmtC(ayudaDe(s))}"></label>`:""}
-      <label>${e.type&&e.type.indexOf("hold")===0?"seg":"reps"}<input type="number" inputmode="numeric" step="1" min="0" value="${s.reps||0}"></label>
-      <button type="button" class="minibtn danger" onclick="this.parentNode.remove()" aria-label="Quitar serie ${i+1}">${ic("close","sm")}</button></div>`).join("")}
+    ${(r.sets||[]).map((s,i)=>filaSerie(i+1,ay?"ayuda":conPeso?"kg":"",ay?ayudaDe(s):s.w||0,e.type&&e.type.indexOf("hold")===0?"seg":"reps",s.reps||0,"this.parentNode.remove()")).join("")}
     <label>Nota de ese día<textarea id="sefNota" maxlength="${NOTAMAX}" rows="2" placeholder="Sin nota">${esc(notaDe(r))}</textarea></label>
     ${(r.sets||[]).length?`<div class="hint">Si quitas todas las series se borra el registro entero, también la nota.</div>
     <button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar corrección</button>
@@ -6829,6 +6831,72 @@ function saveSetEdit(id,ri,all){const logs=jget("rp_logs",{}),arr=logs[id]||[],r
   if(!jset("rp_logs",logs)){toast("No cupo en el teléfono: la corrección no se guardó.",7000);return;}
   closePlan();setTimeout(renderHistory,0);
   toast(solo||visto&&!all?(n?`${ic("check","sm")} Nota guardada`:"Nota borrada"):sets.length?`${ic("check","sm")} Series corregidas`:"Registro borrado");}
+/* ---- HU-121: las series de un dia apuntado a mano ----
+   «Sin series anotadas ese día» solo se arreglaba contandoselo al entrenador: sin clave no habia salida. Salen los
+   ejercicios de esa rutina con lo de la ultima vez ya puesto, se corrige y se guarda por el camino de
+   registrar_sesion, asi que lo que se proponga despues es lo mismo que contandoselo a el. De lo que nunca se anoto
+   no se da nada por hecho: hay que tocarlo. El calentamiento no sale: ni cuenta ni hay quien lo recuerde. Lo escrito
+   vive en la hoja (.mano, data-on: lo hizo); aMano dice de que sesion es */
+let aMano=null;
+/* en curso, se sigue; no se apunta otra encima */
+function puedeMano(x,D){const s=loadSess();
+  return esDeFuerza((ROUTINES[x.key]||{}).group)&&!(s&&s.key===x.key&&s.date===D&&sessStats(x.key,D).exDone);}
+/* la ultima vez antes de ese dia, mejor en esa rutina (como ultimaDe); si no la hay, la primera de despues */
+function vezDe(k,id,D){const l=marcasDe(loadLogs()[id]),a=l.filter(r=>r.date<=D),b=a.length?a:l.slice(0,1);
+  return b.filter(r=>r.k===k).pop()||b.pop()||null;}
+async function manoAbre(k,mid){const D=calSel,x=(histIndex()[D]||[]).find(e=>e.manual&&e.key===k&&(Number(e.mid)||0)===mid),b=$("planBody");if(!x)return;
+  pushHist({ov:"plan"});$("planTitle").textContent=ROUTINES[k].name+" · "+dmLabel(D);b.innerHTML=`<div class="hint" role="status">Abriendo…</div>`;abreHoja("planov");
+  if(typeof entGuarda!=="function"){try{await entCarga();}catch(e){}
+    if(!b.closest(".show"))return;
+    if(typeof entGuarda!=="function"){b.innerHTML=`<div class="caveatbox" role="alert">${ic("alert","xs")} No se pudo abrir. ${navigator.onLine===false?"La primera vez necesita internet.":"Cierra y vuelve a intentarlo."}</div>`;return;}}
+  const g=routineBuckets(k,D),pr=g.ent.concat(g.se,g.fin).filter(f=>!f.calienta).map(f=>f.id),L=loadLogs(),filas=effList(k,D).filter(id=>pr.indexOf(id)>=0).map(id=>{
+    if(!iaRegistrable(id)){const si=(L[id]||[]).length>0;return `<label class="ck mano" data-id="${id}" data-on="${si?1:0}"><input type="checkbox"${si?" checked":""} onchange="this.parentNode.dataset.on=this.checked?1:0;manoPinta()"><span>${esc(EX[id].name)}</span></label>`;}
+    const m=iaMedida(id),r=vezDe(k,id,D),d=dose(k,id),col=m==="peso"?"kg":m==="ayuda"?"ayuda":"",
+      ss=r?r.sets.slice(0,20):Array.from({length:d.sets},()=>({w:null,reps:parseInt(d.reps,10)||""}));
+    return `<details class="mano" data-id="${id}" data-on="${r?1:0}" data-r="${r?1:0}" ontoggle="manoToca(this)"><summary><span><b>${esc(EX[id].name)}</b><span class="optsub"></span></span></summary>
+      <div class="cxf" role="group" aria-label="${esc(EX[id].name)}" data-w="${col?1:0}">${ss.map((s,i)=>filaSerie(i+1,col,m==="ayuda"?ayudaDe(s):s.w,"reps",s.reps,"manoQuita(this)")).join("")}
+      <div class="bwrow"><button type="button" class="minibtn" onclick="manoMas(this)">Añadir serie</button><button type="button" class="minibtn" onclick="manoNo(this)">No lo hice</button></div></div></details>`;});
+  aMano={k:k,D:D,mid:mid,parte:x.completa===false};
+  b.innerHTML=`<div class="cxf" id="manoL" oninput="manoPinta()"><div class="hint">${filas.some(h=>h.indexOf('data-on="1"')>0)?"Con lo de la última vez ya puesto. Toca un ejercicio para corregirlo o decir que no lo hiciste.":"Toca los que hiciste y pon sus series."}</div>${filas.join("")}
+    <div><button type="button" class="btn" id="manoGo" onclick="manoGuarda()"></button><div class="acterr" id="manoErr" role="alert"></div></div>
+    ${iaDisponible()?`<button type="button" class="minibtn" onclick="manoCuenta('${k}')">Mejor se lo cuento al entrenador</button>`:""}</div>`;
+  manoPinta();}
+const manoL=()=>[...document.querySelectorAll("#manoL .mano")],manoFilas=e=>[...e.querySelectorAll(".sefrow")];
+/* lo escrito en un ejercicio, como lo pide entEjs, y que le falta: {l, i: la fila, m: el motivo} */
+function manoLee(e){const id=e.dataset.id,o={l:[]};
+  manoFilas(e).forEach((f,i)=>{const v=[...f.querySelectorAll("input")].map(x=>x.value.trim()===""?null:numDe(x.value)),
+      s={peso_kg:v.length<2?null:v[0]==null&&EX[id].bw?0:v[0],reps:v[v.length-1],podia_mas:null},m=iaValidaSerie(Object.assign({ejercicio_id:id},s),[id]).motivo;
+    if(m&&!o.m){o.m=m;o.i=i;}o.l.push(s);});return o;}
+/* el resumen de cada uno y cuantos se guardan. Lo que se corrige quita el aviso de antes */
+function manoPinta(){if(!aMano)return;const l=manoL();$("manoErr").textContent="";
+  l.forEach(e=>{const t=e.querySelector(".optsub");if(!t)return;const o=manoLee(e),n=o.l.length;
+    t.textContent=e.dataset.on!=="1"?(e.dataset.r==="1"?"No lo hiciste":"Toca para poner sus series"):o.m?n+" "+plural(n,"serie","series")+": "+o.m
+      :entSerT(e.dataset.id,o.l.map(s=>iaMedida(e.dataset.id)==="ayuda"&&s.peso_kg!=null?{w:0,a:s.peso_kg,reps:s.reps}:{w:s.peso_kg||0,reps:s.reps}));});
+  const n=l.filter(e=>e.dataset.on==="1").length;$("manoGo").innerHTML=ic("check","sm")+" Guardar"+(n?" "+n+" "+plural(n,"ejercicio","ejercicios"):"");}
+function manoToca(e){if(e.open&&e.dataset.on!=="1"){e.dataset.on=1;manoPinta();}}
+function manoNo(b){const e=b.closest(".mano");e.dataset.on=0;e.dataset.r=1;e.open=false;manoPinta();e.querySelector("summary").focus();}
+/* quitar la unica es que no lo hizo */
+function manoQuita(b){const e=b.closest(".mano"),f=b.parentNode,q=f.nextElementSibling;if(manoFilas(e).length<2){manoNo(b);return;}
+  f.remove();manoFilas(e).forEach((x,i)=>{x.querySelector("b").textContent=i+1;x.querySelector(".minibtn").setAttribute("aria-label","Quitar serie "+(i+1));});manoPinta();
+  (q.classList.contains("sefrow")?q:manoFilas(e).pop()).querySelector(".minibtn").focus();}
+/* otra como la de arriba */
+function manoMas(b){const e=b.closest(".mano"),l=manoFilas(e),f=l[l.length-1],n=f.cloneNode(true);if(l.length>=20)return;
+  n.querySelector("b").textContent=l.length+1;n.querySelector(".minibtn").setAttribute("aria-label","Quitar serie "+(l.length+1));
+  f.querySelectorAll("input").forEach((x,i)=>{n.querySelectorAll("input")[i].value=x.value;});f.after(n);manoPinta();}
+function manoCuenta(k){alVolver=()=>calSeries(k);sordo();history.back();}
+function manoGuarda(){const m=aMano,l=manoL().filter(e=>e.dataset.on==="1"),mal=t=>{$("manoErr").textContent=t;};if(!m)return;
+  if(!l.length){mal("Toca al menos un ejercicio de los que hiciste.");return;}
+  const ejs=[];
+  for(const e of l){const id=e.dataset.id,o=manoLee(e);
+    if(o.m){e.open=true;const c=manoFilas(e)[o.i].querySelectorAll("input");c[/repet/.test(o.m)?c.length-1:0].focus();mal(EX[id].name+", serie "+(o.i+1)+": "+o.m+".");return;}
+    ejs.push({ejercicio_id:id,series:o.l});}
+  const no=entSueltas(),F=entFoto(),com=sessCommitted;if(no){mal(no);return;}
+  /* «solo una parte», si lo dijo, se respeta; y la que ya contaba sigue contando (registrar_sesion) */
+  let ok=false;try{ok=entCallado(()=>ENT_TIPOS.registrar_sesion.h({dia:m.D,rutina:m.k,ejercicios:ejs,hora:null,minutos:null,completa:m.parte?false:null,mid:m.mid||null}))===true;}catch(e){}
+  if(!ok){const t=entVuelve(F,loadSess());sessCommitted=com;mal(t||NO_CUPO_AJ);return;}
+  aMano=null;const foto={};Object.keys(F).forEach(k=>{if(localStorage.getItem(k)!==F[k])foto[k]=F[k];});
+  const pinta=()=>{sessCommitted=0;renderHistory();scheduleRem();$("calRut").focus({preventScroll:true});};
+  closePlan();renderHistory();scheduleRem();avisoFoto("Series guardadas",foto,"Como estaba",pinta);}
 
 /* ---------- SETTINGS / REMINDERS ---------- */
 function loadRem(){return jget("rp_rem",{enabled:false,times:[]});}

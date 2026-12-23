@@ -1925,11 +1925,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxf .iafila2 input:not([type=checkbox]){width:7em;flex:0 0 auto;text-align:center}
   .ianoent{margin:4px 0 0;padding-left:1.2em;font-size:var(--t-sm);color:var(--mut)}
   .sefrow{display:grid;grid-template-columns:22px 1fr 1fr 44px;gap:var(--s2);align-items:end}
-  #sefix[data-w="0"] .sefrow{grid-template-columns:22px 1fr 44px}
+  .cxf[data-w="0"]>.sefrow{grid-template-columns:22px 1fr 44px}
   .sefrow b{padding-bottom:13px;color:var(--mut)}
   /* «142.5» entero a 320 px con la letra al 130 % */
   .cxf .sefrow input{padding-left:6px;padding-right:4px}
   .sefrow .minibtn{height:46px;display:flex;align-items:center;justify-content:center;padding:0}
+  /* HU-121: las series de un dia apuntado a mano, un ejercicio por tarjeta y las cifras dentro */
+  .cxf .mano{border-radius:var(--r-sm);background:var(--sunk);border:1px solid var(--line);padding:0 12px;overflow-wrap:anywhere}
+  .cxf label.mano{min-height:48px;box-sizing:border-box;padding:6px 12px;gap:12px;font-weight:var(--w-semi)}
+  .mano>summary{list-style:none;display:flex;align-items:center;gap:var(--s3);min-height:48px;padding:8px 0;box-sizing:border-box;cursor:pointer;color:var(--tx);font-size:var(--t-base)}
+  .mano>summary::-webkit-details-marker{display:none}
+  .mano>summary>span{flex:1;min-width:0} .mano>summary b{font-weight:var(--w-semi)} .mano .optsub{display:block;font-variant-numeric:tabular-nums}
+  .mano>summary:after{content:"";flex:0 0 auto;margin:0 4px 0 0;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-2px,-2px)}
+  .mano[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}
+  .mano[data-on="0"]>:is(summary,span){color:var(--mut)}
+  .mano>.cxf{padding:4px 0 12px} .mano .bwrow{margin:0} .mano .bwrow .minibtn{min-height:44px}
   /* entrenador (HU-89): su boton, en la barra y arriba en rutina y guiado, y su
      hoja: casi toda la pantalla, con la conversacion que se desplaza y el pie
      quieto. Lo demas esta en entrenador.js, que se baja al usarlo */

@@ -588,4 +588,104 @@
         expect(W.histRows().reduce((n,x)=>n+x.cuenta,0)).toBe(Object.values(d).reduce((n,x)=>n+x,0));}
       expect(iguales).toBe(100);expect(suben).toBeGreaterThan(20);app.reiniciarMemoria();});
   });
+  /* apuntado a mano, un entreno se quedaba en «Sin series anotadas ese día»: con clave se le contaba al entrenador, y sin ella no habia salida */
+  escenario("Calendario · añadir las series a mano (HU-121)",F.dueno,()=>{
+    const N=3,D=F.fecha(N),K="gym_pierna",A="salud_fuerza_a",CLAVES=["rp_history","rp_logs","rp_streak","rp_checks","rp_logged","rp_session","rp_weekgoal"],
+      foto=app=>CLAVES.map(k=>localStorage.getItem(k)),txt=e=>limpio(e?e.textContent:""),
+      boton=app=>app.$$("#histBody button").find(b=>txt(b)==="Añadir series"),
+      /* el dia D sin nada de k y la sesion marcada a mano, que es como lo deja «Registrar rutina» */
+      siembra=async(app,k,de,mas)=>{app.reiniciarMemoria();const d=Object.assign((de||F.dueno)(),{rp_session:null,rp_checks:{}},mas);delete d.rp_session;d.rp_history=(d.rp_history||[]).filter(x=>x.date!==D.split("-").reverse().join("/"));
+        Object.keys(d.rp_logs||{}).forEach(id=>{d.rp_logs[id]=d.rp_logs[id].filter(r=>r.date!==D);});app.sembrar(d);app.w.mergeCustom();
+        app.w.show("history");app.w.calPick(D);app.w.openCalLog();app.w.calLogPick(k||K);await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"que cierre");await app.espera(60);app.calma();},
+      abre=async app=>{app.w.renderHistory();const b=boton(app);expect(!!b).toBe(true);b.click();await app.hasta(()=>app.$("#manoGo"),5000,"la hoja");},
+      lista=app=>app.$$("#planBody .mano"),de=(app,id)=>app.$('#planBody .mano[data-id="'+id+'"]'),
+      dice=(app,id)=>txt(de(app,id).querySelector(".optsub")),
+      despliega=async(app,id)=>{const e=de(app,id);e.querySelector("summary").click();await app.hasta(()=>e.open&&e.dataset.on==="1",2000,"que se abra "+id);return e;},
+      pone=(app,i,v)=>{i.value=v;i.dispatchEvent(new app.w.Event("input",{bubbles:true}));},
+      guarda=async app=>{app.$("#manoGo").click();await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"que cierre");await app.espera(0);},
+      hoja=app=>app.$("#planov").classList.contains("show"),
+      principales=(app,k)=>{const b=app.w.routineBuckets(k,D),l=b.ent.concat(b.se,b.fin).filter(x=>!x.calienta).map(x=>x.id);return app.w.effList(k,D).filter(id=>l.indexOf(id)>=0);},
+      sale=async app=>{if(hoja(app)){app.w.history.back();await app.hasta(()=>!hoja(app),3000,"que cierre");}app.reiniciarMemoria();};
+
+    test("sin clave, «Añadir series» abre los ejercicios de la rutina con lo de la última vez puesto, y al guardar quedan en ese día",async app=>{
+      await siembra(app);const ult=id=>{const l=app.leer("rp_logs")[id]||[];return l.filter(r=>(r.sets||[]).length&&r.date<D).pop();};
+      await abre(app);const ids=principales(app,K);expect(lista(app).map(e=>e.dataset.id)).toEqual(ids);
+      const con=ids.filter(id=>app.w.iaRegistrable(id)&&ult(id));expect(con.length).toBeGreaterThan(3);
+      con.forEach(id=>expect([id,de(app,id).dataset.on,app.$$('#planBody .mano[data-id="'+id+'"] .sefrow').map(r=>[...r.querySelectorAll("input")].map(i=>i.value))])
+        .toEqual([id,"1",ult(id).sets.map(s=>app.ev("EX")[id].load?[app.w.fmtC(s.w),String(s.reps)]:[String(s.reps)])]));
+      expect(txt(app.$("#planTitle"))).toBe("Pierna · "+D.slice(8)+"/"+D.slice(5,7));
+      const n=lista(app).filter(e=>e.dataset.on==="1").length;expect(txt(app.$("#manoGo"))).toBe("Guardar "+n+" ejercicios");
+      await guarda(app);const h=app.w.histIndex()[D].filter(x=>x.key===K);expect(h.length).toBe(1);
+      expect([!!h[0].manual,h[0].exDone,h[0].sets,h[0].time,app.w.aMedias(h[0])]).toEqual([false,n,con.reduce((a,id)=>a+ult(id).sets.length,0),"",false]);
+      expect(boton(app)).toBe(undefined);expect(txt(app.$("#histBody"))).not.toContain("Sin series anotadas");expect(txt(app.$("#toast"))).toContain("Series guardadas");
+      app.reiniciarMemoria();});
+    test("lo guardado es lo mismo que habría guardado el entrenador con registrar_sesion: las propuestas no pueden salir distintas",async app=>{
+      for(const [k,d] of [[K,F.dueno],[A,F.madre],["gym_empuje",F.dosAnos]]){
+        await siembra(app,k,d);const antes=foto(app);await abre(app);
+        const ejs=lista(app).filter(e=>e.dataset.on==="1").map(e=>{const id=e.dataset.id,ld=app.w.iaMedida(id)!=="reps";
+          return {ejercicio_id:id,series:!app.w.iaRegistrable(id)?[]:[...e.querySelectorAll(".sefrow")].map(r=>{const i=[...r.querySelectorAll("input")].map(x=>x.value===""?null:Number(x.value.replace(",",".")));return {peso_kg:ld?i[0]:null,reps:i[i.length-1],podia_mas:null};})};});
+        expect(ejs.length).toBeGreaterThan(3);await guarda(app);const mio=foto(app),sug=ejs.map(x=>JSON.stringify(app.w.todayTarget(k,x.ejercicio_id)));
+        CLAVES.forEach((c,i)=>{if(antes[i]==null)localStorage.removeItem(c);else localStorage.setItem(c,antes[i]);});app.w.eval("sessCommitted=0");
+        const c={tipo:"registrar_sesion",dia:D,rutina:k,ejercicios:ejs,hora:null,minutos:null,otra_vez:false,completa:null};
+        expect(app.ev("ENT_TIPOS").registrar_sesion.v(c).e).toBe(undefined);expect(app.ev("ENT_TIPOS").registrar_sesion.h(c)).toBe(true);
+        expect(foto(app)).toEqual(mio);expect(ejs.map(x=>JSON.stringify(app.w.todayTarget(k,x.ejercicio_id)))).toEqual(sug);}
+      app.reiniciarMemoria();});
+    test("se corrige un peso, se quita una serie, se añade otra y se quita un ejercicio; Deshacer lo deja todo como estaba",async app=>{
+      await siembra(app);const antes=foto(app),con=principales(app,K).filter(id=>app.ev("EX")[id].load===true&&(app.leer("rp_logs")[id]||[]).some(r=>(r.sets||[]).length>2)),[a,b]=con;
+      await abre(app);const e=await despliega(app,a),n=e.querySelectorAll(".sefrow").length;
+      pone(app,e.querySelector(".sefrow input"),"82,5");expect(dice(app,a)).toContain("82,5 kg");
+      e.querySelectorAll(".sefrow .minibtn")[1].click();expect([...e.querySelectorAll(".sefrow b")].map(txt)).toEqual(Array.from({length:n-1},(x,i)=>String(i+1)));
+      const mas=[...e.querySelectorAll("button")].find(x=>txt(x)==="Añadir serie");mas.click();mas.click();expect(e.querySelectorAll(".sefrow").length).toBe(n+1);
+      const f=await despliega(app,b);[...f.querySelectorAll("button")].find(x=>txt(x)==="No lo hice").click();expect([f.dataset.on,f.open,dice(app,b)]).toEqual(["0",false,"No lo hiciste"]);
+      expect(app.doc.activeElement).toBe(f.querySelector("summary"));
+      await guarda(app);const L=app.leer("rp_logs"),r=L[a].find(x=>x.date===D);
+      expect([r.sets.length,r.sets[0].w,r.k]).toEqual([n+1,82.5,K]);expect(r.sets[n].w).toBe(r.sets[n-1].w);expect((L[b]||[]).some(x=>x.date===D)).toBe(false);
+      /* en su sitio, no al final: lo ultimo sigue siendo lo ultimo */
+      const f0=L[a].map(x=>x.date);expect(f0).toEqual(f0.slice().sort());
+      app.$$("#toast button").find(x=>txt(x)==="Deshacer").click();expect(foto(app)).toEqual(antes);expect(!!boton(app)).toBe(true);
+      app.reiniciarMemoria();});
+    test("de lo que nunca se anotó no se inventa nada: hay que tocarlo, y si falta el peso dice cuál y no guarda",async app=>{
+      await siembra(app,K,F.vacio);const antes=foto(app);await abre(app);
+      expect(lista(app).map(e=>e.dataset.on||String(e.querySelector("input").checked)).filter(x=>x!=="0"&&x!=="false")).toEqual([]);expect(txt(app.$("#manoGo"))).toBe("Guardar");
+      app.$("#manoGo").click();expect(txt(app.$("#manoErr"))).toBe("Toca al menos un ejercicio de los que hiciste.");
+      const id=principales(app,K).find(x=>app.ev("EX")[x].load===true&&!app.ev("EX")[x].bw),e=await despliega(app,id),filas=()=>[...e.querySelectorAll(".sefrow")];
+      expect(filas().length).toBe(app.w.dose(K,id).sets);expect(filas().map(r=>r.querySelector("input").value).join("")).toBe("");
+      e.querySelector("summary").click();await app.hasta(()=>!e.open,2000,"que se pliegue");expect(dice(app,id)).toContain("falta el peso");
+      app.$("#manoGo").click();expect(txt(app.$("#manoErr"))).toBe(app.ev("EX")[id].name+", serie 1: falta el peso.");expect([e.open,app.doc.activeElement===filas()[0].querySelector("input"),hoja(app)]).toEqual([true,true,true]);
+      expect(foto(app)).toEqual(antes);
+      filas().forEach(r=>pone(app,r.querySelector("input"),"900"));app.$("#manoGo").click();expect(txt(app.$("#manoErr"))).toContain("el peso no cuadra");expect(foto(app)).toEqual(antes);
+      filas().forEach(r=>pone(app,r.querySelector("input"),"40"));expect(txt(app.$("#manoErr"))).toBe("");expect(txt(app.$("#manoGo"))).toBe("Guardar 1 ejercicio");await guarda(app);
+      expect(app.leer("rp_logs")[id][0].sets.map(s=>s.w)).toEqual(filas().map(()=>40));
+      /* a mano ya contaba, y ponerle las series de uno solo no se la quita */
+      const h=app.w.histIndex()[D][0];expect([h.exDone,h.completa,app.w.aMedias(h)]).toEqual([1,true,false]);app.reiniciarMemoria();});
+    test("lo que en casa no lleva cifras se marca, y «solo una parte» sigue siendo solo una parte",async app=>{
+      await siembra(app,A,F.madre);const h=app.leer("rp_history"),i=h.findIndex(x=>x.manual);h[i].completa=false;app.w.jset("rp_history",h);
+      await abre(app);const sin=lista(app).filter(e=>!app.w.iaRegistrable(e.dataset.id));expect(sin.length).toBeGreaterThan(0);
+      const c=sin[0].querySelector("input");expect([c.type,c.checked]).toEqual(["checkbox",true]);c.click();const n=lista(app).filter(e=>e.dataset.on==="1").length;expect(txt(app.$("#manoGo"))).toBe("Guardar "+n+" ejercicios");
+      await guarda(app);const x=app.w.histIndex()[D].find(y=>y.key===A);
+      expect([!!x.manual,x.exDone,x.completa,app.w.cuentaDe(x),x.ids.indexOf(sin[0].dataset.id)]).toEqual([false,n,false,1,-1]);app.reiniciarMemoria();});
+    test("no sale si ya hay series, ni en postura, ni si esa misma rutina está en curso; y dos a mano el mismo día se rellenan por separado",async app=>{
+      await siembra(app,"postura_completa");app.w.renderHistory();expect(boton(app)).toBe(undefined);
+      await siembra(app);const h=app.leer("rp_history"),i=h.findIndex(x=>x.manual),otra=Object.assign({},h[i],{mid:7});h.splice(i,0,otra);app.w.jset("rp_history",h);
+      await abre(app);await guarda(app);expect(app.w.histIndex()[D].filter(x=>x.key===K).map(x=>[!!x.manual,x.mid===7]).sort()).toEqual([[false,false],[true,false]].sort());
+      const HOY=F.fecha(0);app.reiniciarMemoria();app.sembrar(Object.assign(F.vacio(),{rp_session:{v:1,key:K,date:HOY,startedAt:F.inicio(20),lastAt:F.inicio(5),stepi:0,src:"guided",log:{hack_squat:[{w:80,reps:10,t:F.inicio(9)}]}},
+        rp_history:[{key:K,name:"Pierna",iso:new Date(F.inicio(60)).toISOString(),day:"",date:HOY.split("-").reverse().join("/"),time:"",manual:true,mid:9}]}));
+      app.w.show("history");app.w.calPick(HOY);expect(boton(app)).toBe(undefined);app.reiniciarMemoria();});
+    test("si no cabe, o si entrenador.js no llega, lo dice y no se pierde nada",async app=>{
+      await siembra(app);const antes=foto(app),W=app.w,g=W.entGuarda,c=W.entCarga,S=W.Storage.prototype.setItem;
+      try{W.entGuarda=undefined;W.entCarga=()=>Promise.reject();W.renderHistory();boton(app).click();await app.hasta(()=>app.$("#planBody .caveatbox"),3000,"el aviso");expect(txt(app.$("#planBody"))).toContain("No se pudo abrir.");}
+      finally{if(g)W.entGuarda=g;else delete W.entGuarda;W.entCarga=c;}
+      W.history.back();await app.hasta(()=>!hoja(app),3000,"que cierre");await app.espera(60);
+      await abre(app);try{W.Storage.prototype.setItem=function(k,v){if(k==="rp_logs")throw new W.DOMException("x","QuotaExceededError");return S.call(this,k,v);};app.$("#manoGo").click();}finally{W.Storage.prototype.setItem=S;}
+      expect(hoja(app)).toBe(true);expect(txt(app.$("#manoErr"))).toContain("No cupo en el teléfono");expect(foto(app)).toEqual(antes);await sale(app);});
+    test.pintado("a 320 px, también con la letra al 200 %, nada se sale y todo se toca con 44 px",async app=>{
+      const f=app.frame,mal=[];
+      try{for(const [w,pct] of [[320,100],[320,130],[320,200],[390,100]]){f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");
+        await siembra(app);await abre(app);const id=principales(app,K).find(x=>app.ev("EX")[x].load===true);await despliega(app,id);
+        const c=app.$("#planBody"),r=c.getBoundingClientRect();if(c.scrollWidth>c.clientWidth+1)mal.push([w,pct,"se desborda"]);
+        app.$$("#planBody summary,#planBody button,#planBody label.ck,#planBody .mano[open] input").forEach(e=>{const q=e.getBoundingClientRect();if(!q.width)return;if(q.height<43.5||q.width<(e.matches("input")?40:43.5)||q.right>r.right+1||q.left<r.left-1||e.scrollWidth>e.clientWidth+1&&!e.matches("input"))mal.push([w,pct,txt(e)||e.getAttribute("aria-label")||e.type,Math.round(q.width),Math.round(q.height)]);});
+        await sale(app);}}
+      finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");app.reiniciarMemoria();}
+      expect(mal).toEqual([]);});
+  });
 })();
