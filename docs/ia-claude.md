@@ -771,8 +771,13 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
     zona no se propone peso: se manda parar. El ejercicio es el de la frase, el que preguntó o el del guiado.
   - `ver_rutina` y el guiado mandan también las series de calentar («antes, para calentar: 1×10 con 27,5 kg…»).
   - Los **pasos** de un ejercicio nuevo pasan por la misma regla (`entPasoPesa`): «Pon un disco de 20 por lado.» no se guarda.
-  - Más de 1.200 frases van de prueba. **Si se cuela una orden, no se añade su forma:** se mira qué dueño se le dio a su
+  - Si contó que tiene, compró o quiere usar un peso que no es el suyo («me regalaron una de 6 kilos»), un «sí» o un «úsala
+    en el remo» es mandárselo, y se calla. Lo que se dice junto a una tarjeta pasa por el mismo filtro.
+  - Más de 1.500 frases van de prueba. **Si se cuela una orden, no se añade su forma:** se mira qué dueño se le dio a su
     cifra y se le quita. Si se calla un dato, se añade su dueño a la lista. Lo que se registra no sale nunca del texto.
+  - Medido con cinco tandas de frases nuevas, cada una a la primera: se leen 12 de 150 órdenes en el gimnasio y 8 de 100 en
+    casa, y se callan 3 de 100 datos y 8 de 50. De las 20 que se colaron, 16 no llevaban cifra («pásate», «yo lo haría»):
+    lo que queda por cubrir está sobre todo ahí. Las frases las escribió quien hizo la regla: con las de otro será algo más.
 - **Lo contado y la semana** (HU-106). `registrar_sesion` y `series_hoy` llevan `completa`: `true` si la
   persona da la rutina por hecha, aunque detalle pocos ejercicios; `false` si dice que hizo una parte; `null`
   si no se sabe. Se guarda en la entrada del historial y ahí manda sobre el 60 % (`aMedias`); sin el dato, o
