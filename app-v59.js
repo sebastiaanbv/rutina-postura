@@ -891,7 +891,12 @@ document.getElementById("toast").addEventListener("click",toastToca);
    sitio: el foco ya se movio, y un Intro repetido caeria en otro control */
 const SORDO_MS=600,MISMO_PX=40;let sordoT=-Infinity,sordoEn=null;
 function sordo(e){sordoT=performance.now();sordoEn=e&&e.detail?{x:e.clientX,y:e.clientY}:null;}
-document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS&&(!sordoEn||!e.detail||Math.hypot(e.clientX-sordoEn.x,e.clientY-sordoEn.y)<MISMO_PX)){e.stopPropagation();e.preventDefault();}},true);
+document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS&&(!sordoEn||!e.detail||Math.hypot(e.clientX-sordoEn.x,e.clientY-sordoEn.y)<MISMO_PX)){e.stopPropagation();e.preventDefault();}
+  else if(e.detail)toque={t:performance.now(),e:{detail:1,clientX:e.clientX,clientY:e.clientY}};},true);
+/* el toque que cierra una hoja: el segundo de uno doble caia en lo que quedaba debajo (v59: en «Editar rutina», en un − o un +).
+   No recorta un sordo() entero que ya haya puesto quien la cierra */
+let toque=null;
+function sordoCierre(){const t=performance.now();if(toque&&t-toque.t<SORDO_MS&&(sordoEn||t-sordoT>=SORDO_MS))sordo(toque.e);}
 /* el aviso con boton es de su pantalla: al salir de ella se retira ya */
 function toastFuera(){if(!toastFin)return;clearTimeout(toastT);toastCierra();
   const el=$("toast");if(el)el.classList.remove("show");}
@@ -957,7 +962,7 @@ document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.repeat||e.isCompo
    cancelan y no quita nada */
 function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))return;
   const a=hojasAb.find(x=>x.id===id);cuidaFoco(a&&a.de);
-  c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();recolocaAviso();
+  c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();recolocaAviso();sordoCierre();
   Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
 /* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
    bajar el teclado, y se perderia lo escrito; la nota de hoy no cuenta, que se
