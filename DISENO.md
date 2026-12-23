@@ -1004,6 +1004,12 @@ gráfica, el dictado, la copia y el entrenador. Guardarla como un peso normal ce
 negativo, restaría kilos movidos. Lo honesto es un campo aparte en la serie y enseñárselo a todos esos sitios de una vez.
 Mientras, cuentan las repeticiones, y la nota del ejercicio sirve para apuntar la ayuda.
 
+### Publicar v55
+
+`VERSION` pasa a «v55 · pulido», el código a `app-v55.js` y **`CACHE` sube a `mi-rutina-v43`**. Ninguna clave nueva, y dos
+campos: `a`, los kilos de ayuda, en las series de `rp_logs` y en `rp_reset` (HU-104), y `completa`, en las entradas de
+`rp_history` (HU-106). Una copia de antes entra igual; una de ahora abierta en la v54 no da error y conserva los dos.
+
 ### Publicar v54
 
 `VERSION` pasa a «v54 · con criterio», el código a `app-v54.js` y **`CACHE` sube a `mi-rutina-v42`**. Ninguna clave nueva:
