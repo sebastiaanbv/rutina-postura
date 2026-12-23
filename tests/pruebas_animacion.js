@@ -57,7 +57,7 @@ Extensión de cuádriceps a una pierna|~leg-extension; Extensión de cuádriceps
 Curl femoral de pie|-; Curl femoral con mancuerna|-; Curl femoral con pelota|-; Peso muerto con mancuernas|-|~deadlift; Peso muerto con pausa|~deadlift
 Peso muerto en déficit|~deadlift; Peso muerto a una pierna con mancuerna|=single-leg-romanian-deadlift|~single-leg-romanian-deadlift
 Peso muerto piernas rígidas|~romanian-deadlift|-|=romanian-deadlift; Peso muerto rumano con pausa|~dumbbell-romanian-deadlift|~romanian-deadlift
-Buenos días en Smith|~good-morning; Buenos días sentado|-; Hip thrust con pausa|~hip-thrust|~dumbbell-hip-thrust; Hip thrust a una pierna|~hip-thrust|~dumbbell-hip-thrust
+Buenos días en Smith|~good-morning; Buenos días sentado|-; Hip thrust con pausa|~hip-thrust|~dumbbell-hip-thrust; Hip thrust a una pierna|-
 Hip thrust con barra y banda|~hip-thrust|~banded-hip-thrust; Puente de glúteo con pies elevados|~glute-bridge; Patada de glúteo en polea|=cable-kickback|~cable-kickback
 Patada de glúteo en máquina|=machine-glute-kickback; Abducción de cadera de pie en polea|=cable-standing-hip-abduction
 Gemelos en prensa a una pierna|~leg-press-calf-raise; Gemelos sentado en máquina con pausa|~seated-calf-raise; Gemelos de pie en Smith|~standing-calf-raise|~calf-raise
@@ -177,7 +177,8 @@ Spanish squat|-; Tibialis raise|-; Overhead squat|-; Larsen press|-|~bench-press
      escribio antes que el arreglo y mirando las figuras: 31 no encontraban la suya («Landmine press arrodillado», «Military
      press», «Dumbbell curl», «Step ups») y dos daban otra («Sit ups», «Press francés»). Los primeros van a hacer trampa. «Curl de bíceps con mancuernas» es el de la app, que va en banco inclinado */
   const NOMBRES2=
-`Press banca con mancuernas en el piso|-; Floor press|-; Dumbbell floor press|-; Standing overhead press|=overhead-press|~overhead-press|-
+`Extensión de tríceps agarre supino|~tricep-pushdown|-; Extensión de tríceps con agarre supino|~tricep-pushdown|-; Hip thrust unilateral|-; Single leg hip thrust|-; Empuje de cadera a una pierna|-|~single-leg-glute-bridge|=single-leg-glute-bridge; Hip thrust en máquina a una pierna|-; Giro ruso|=russian-twist; Russian twist sentado en silla|-; Step up a una pierna|~step-up|-; Sentadilla en Smith a una pierna|-; Abducción de cadera a una pierna en polea|=cable-standing-hip-abduction|~cable-standing-hip-abduction; Extensión de tríceps agarre invertido en polea|~tricep-pushdown; Extensión de tríceps agarre neutro|-|~tricep-pushdown
+Press banca con mancuernas en el piso|-; Floor press|-; Dumbbell floor press|-; Standing overhead press|=overhead-press|~overhead-press|-
 Standing shoulder press|=standing-dumbbell-press|=overhead-press; Seated military press|-|=seated-dumbbell-press; Military press machine|=machine-shoulder-press|~machine-shoulder-press|-
 Smith military press|-; Kneeling landmine row|-; Kneeling landmine squat|-; Landmine clean and press|-; Landmine push press|-; Landmine thruster|-; Press landmine con salto|-
 Kneeling cable crunch|-|~cable-crunch; Kneeling overhead press|-; Kneeling shoulder press|-; Flat dumbbell fly|=dumbbell-fly|~dumbbell-fly; Flat back row|-|~barbell-row|=barbell-row
@@ -309,8 +310,8 @@ Prensa de pantorrillas sentado|-|=seated-calf-raise|=leg-press-calf-raise|~leg-p
       expect(otra).toEqual([]);expect(falta).toEqual([]);
       /* todas existen y se pintan */
       const B=app.w.BIB,mal=[].concat(...NOMBRES.map(x=>x.slice(1))).filter(x=>x!=="-"&&!B.some(b=>b.s===x.slice(1)));expect(mal).toEqual([]);});
-    test("y a 529 más, como se dicen en el gimnasio, en español y en inglés; sin tildes y en mayúsculas, lo mismo",async app=>{
-      await app.w.bibCarga();const mal=[],que=n=>{const r=app.w.figuraSuya({nombre:n});return r?(r.igual?"=":"~")+r.s:"-";};expect(NOMBRES2).toHaveLength(529);
+    test("y a 542 más, como se dicen en el gimnasio, en español y en inglés; sin tildes y en mayúsculas, lo mismo",async app=>{
+      await app.w.bibCarga();const mal=[],que=n=>{const r=app.w.figuraSuya({nombre:n});return r?(r.igual?"=":"~")+r.s:"-";};expect(NOMBRES2).toHaveLength(542);
       NOMBRES2.forEach(([n,...e])=>{const r=que(n);if(e.indexOf(r)<0)mal.push(n+": "+r+", y no "+e.join(" o "));});
       NOMBRES.concat(NOMBRES2).forEach(([n])=>{const r=que(n),s=que(n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase());if(r!==s)mal.push(n+" sin tildes y en mayúsculas: "+s+", y no "+r);});
       expect(mal).toEqual([]);

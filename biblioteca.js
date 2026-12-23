@@ -787,6 +787,8 @@ const BIB_MATIZ=(function(){
   ["(serie(s)? de )?(21s?|veintiunos?)","","curl"],["altern[a-z]*|intercalad[oa]s?"],["plan[oa]s?|flat","","press|apertura|\\bfly","polea|cable|hombro|shoulder|militar|pierna|\\bleg","="],["frontal","al pecho","jalon|pull ?down",0,"="],["cuello","menton","remo",0,"="],["(hacia |para )?(atras|adelante)","","circulo"],["por (detras|delante)( del cuerpo)?","","lateral"],["yates","","remo.*barra"],
   /* quien hizo la maquina no dice que se hace en ella. El «curl hammer» es el martillo */
   ["((en|de|la) )*(hammer( strength)?|technogym|life fitness|matrix|cybex|precor|panatta|convergente)( machine)?"," maquina ",0,"\\bcurl"],
+  /* el agarre se dice de la barra de la polea, no de la copa, que se coge con las dos manos */
+  ["(con |de )?agarre (supin|pron|invers|invertid|neutr)[a-z]*","en polea","extension.*tricep","polea|copa|cabeza|nuca|frances|mancuerna|barra|maquina|acostad"],
   ["(con |de )?(agarre|manos|grip) "+AG,"",0,"\\bcurl.*(pron|inver)|flexion|lagartija|push|plancha"],["(wide|close|narrow|neutral|reverse|underhand|overhand) grip","",0,"\\bcurl"],["underhand|overhand","","\\brow|pull ?down"],
   ["(con )?(la )?(barra (v|z|w|recta|corta|larga)|v bar|triangulo|cuerda|lazo|soga|rope|maneral|manerales|estribos?|agarradera)","","polea|jalon|pull ?down|push ?down|cable|face ?pull|remo|gironda"],
   ["(con )?(la )?(cuerda|soga|rope|barra v|v bar)","en polea","tricep|pull ?over","polea|cable"],
@@ -794,8 +796,9 @@ const BIB_MATIZ=(function(){
   ["(con )?(los |las )?(pies|piernas|feet|foot|stance) "+PIE,"","prensa|leg ?press|smith|hack|sentadilla|squat","una pierna"],["sumo","","prensa|leg ?press"],["(a )?45( grados?| degrees?)?","","prensa|leg ?press"],
   ["(con )?(los )?pies (elevados|en alto)","","puente|fondos? en banco|bench dip"],["(en |con )?deficit","","peso muerto|deadlift"],
   /* a una mano se dobla el tronco igual; en el piso o colgado, no: es otro ejercicio */
-  ["(a |con )?una? (sola )?(mano|brazo)|unilateral(es)?|(single|one) arm","",0,"flexion|lagartija|push ?up|dominada|pull ?up|chin ?up|planch|plank|fondo|dip|pino|colgad|remo.*barra"],
-  ["single(?= leg ?press)"],["(a |con |por )?una (sola )?pierna|unilateral(es)?|(single|one) leg","","prensa|press|cuadricep|extension de rodilla|curl|femoral|gemelo|pantorr|talon|hip ?thrust|abduct|aduct|smith|subida|step","puente|sentadilla|squat|equilibrio"],
+  ["(a |con )?una? (sola )?(mano|brazo)|unilateral(es)?|(single|one) arm","",0,"flexion|lagartija|push ?up|dominada|pull ?up|chin ?up|planch|plank|fondo|dip|pino|colgad|remo.*barra|hip ?thrust|empuje de cadera"],
+  /* en el empuje de cadera la pierna en el aire es el ejercicio, y el dibujo tiene las dos en el piso: calla (HU-130) */
+  ["single(?= leg ?press)"],["(a |con |por )?una (sola )?pierna|unilateral(es)?|(single|one) leg","","prensa|press|cuadricep|extension de rodilla|curl|femoral|gemelo|pantorr|talon|abduc|aduc|smith|subida|step","puente|hip ?thrust|empuje de cadera|sentadilla|squat|equilibrio"],
   /* el jalon de rodillas lleva el tronco y los brazos como el sentado, y lo que se enseña es el tiron */
   ["arrodillad[oa]s?|de rodillas|kneeling","","jalon|pull ?down","cara|face"],
   /* con la barra anclada, igual: el tronco y el brazo van como de pie, y las piernas no hacen nada (HU-130) */
