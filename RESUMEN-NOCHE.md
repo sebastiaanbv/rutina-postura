@@ -6,7 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v53 · Se ve y se encuentra | en revisión | La lista y el modo guiado con letra grande · «Agregar ejercicio» · Progreso → Músculos, en salud |
+| v53 · Se ve y se encuentra | publicada | La lista y el modo guiado con letra grande · «Agregar ejercicio» · Progreso → Músculos, en salud |
 | v52 · A tu ritmo | publicada | Inicio y Calendario → «Pasar a otro día» · el entrenador · Progreso → Músculos |
 | v51 · Más rápida | publicada | Al abrir la app y al entrar en Progreso |
 | v50 · Tu entrenador | publicada | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Entrenador con Claude |
