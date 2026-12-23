@@ -337,6 +337,16 @@
       await form(app,CASA);escribe(app,"cx_name","Remo raro del profe");const q=app.$("#cx_eq"),pon=t=>{q.value=t;q.dispatchEvent(new app.w.Event("change",{bubbles:true}));return app.$("#cx_load").checked;};
       expect([app.$("#cx_load").checked,pon("mancuerna"),pon("banda"),pon("mancuerna")]).toEqual([false,true,false,true]);escribe(app,"cx_kg","4");escribe(app,"cx_name","Remo raro");expect(app.$("#cx_load").checked).toBe(true);
       app.$$("#cx_fig .minibtn")[1].click();expect([app.$("#cx_mas").open,app.doc.activeElement.id]).toEqual([true,"cx_video"]);});
+    test("con el entrenador activo, «Que lo complete el entrenador» le deja la frase; sin clave no sale",async app=>{
+      const pide=()=>app.$$("#swapBody .cxf .minibtn").find(b=>txt(b)==="Que lo complete el entrenador");
+      limpio(app,masa());await form(app);expect(pide()).toBe(undefined);
+      limpio(app,masa({ia_clave:"@@prueba-0000-no-es-una-clave-abcd",ia_ajustes:{consentimiento:{v:app.ev("IA_CONSENT"),fecha:F.fecha(1)}}}));app.w.localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
+      await form(app);expect(app.w.iaDisponible()).toBe(true);expect(!!pide()).toBe(true);
+      escribe(app,"cx_name","");pide().click();expect(visible(app,"swapov")).toBe(true);expect(app.doc.activeElement.id).toBe("cx_name");
+      escribe(app,"cx_name","Press hammer");pide().click();await app.hasta(()=>app.$("#entTxt")&&app.$("#entTxt").value,3000,"la frase");
+      expect(app.$("#entTxt").value).toBe("Agrega a "+app.ev("ROUTINES")[K].name+" este ejercicio: Press hammer. ");expect(app.leer("rp_custom")||{}).toEqual({});
+      /* editando uno tuyo tampoco: el entrenador haria otro */
+      app.w.history.back();await app.espera(400);app.reiniciarMemoria();app.sembrar({});});
     test("a 320 px y con la letra al 200 %, la línea y la pregunta caben y se tocan bien",async app=>{
       const fr=app.frame,an=fr.style.width,raiz=app.doc.documentElement,mal=[];
       try{fr.style.width="320px";for(const z of ["100%","130%","200%"]){raiz.style.fontSize=z;for(const t of ["Press de hombro hammer","Ejercicio del profe"]){limpio(app,masa());await form(app);escribe(app,"cx_name",t);await app.espera(800);
