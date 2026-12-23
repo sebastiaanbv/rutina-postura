@@ -153,7 +153,9 @@
       expect(va(app,PB,[igual(3,GE,12,8,2)])).toEqual([12,9]);expect(va(app,PB,[igual(3,GE,12,8)])).toEqual([12,9]);
       expect(va(app,PB,[igual(10,GE,12,8,2),igual(3,GE,12,8,3)])).toEqual([12,10]);expect(va(app,PB,[igual(10,GE,12,8),igual(3,GE,12,8,3)])).toEqual([12,10]);
       /* ni si las ultimas series del dia ya iban justas o se quedaron cortas */
-      expect(va(app,PB,[una(3,GE,[[12,8,3],[12,8,2],[12,8,1],[12,7,1]])])).toEqual([12,10]);expect(va(app,PB,[una(3,GE,[[12,8,3],[12,8,3],[12,5,null]])])).toEqual([12,10]);app.reiniciarMemoria();});
+      expect(va(app,PB,[una(3,GE,[[12,8,3],[12,8,2],[12,8,2],[12,7,1]])])).toEqual([12,10]);
+      /* con una sola de sobra antes de la ultima serie, ni esas (HU-116) */
+      expect(va(app,PB,[una(3,GE,[[12,8,3],[12,8,2],[12,8,1],[12,7,1]])])).toEqual([12,8]);expect(va(app,PB,[una(3,GE,[[12,8,3],[12,8,3],[12,5,null]])])).toEqual([12,10]);app.reiniciarMemoria();});
     test("el salto es el del aparato y nunca pasa del 20 % ni de lo que da para el mínimo; si no cabe, dos repeticiones más",app=>{
       /* 5 kg en cada mano son un 25 % mas que 4, por muchas que haga; y el tope sale de REGLAS */
       expect(va(app,EL,[igual(3,GE,4,15,3)])).toEqual([4,17]);expect(va(app,EL,[igual(3,GE,4,19,3)])).toEqual([4,20]);

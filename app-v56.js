@@ -6581,8 +6581,9 @@ function notaVez(id,ll){const a=loadLogs()[id]||[],n=notaDe(ll),q=t=>`<span clas
    Opcional y de un toque: cuantas mas podias hacer al terminar la serie. Se
    guarda como s.rir dentro de la serie, que persistSession copia entera a
    rp_logs. Sale con carga y sin carga (HU-13), y mueve la progresion: en masa
-   el rango lleno con reserva 0 en todas sube, 3+ en la primera pide +2 reps,
-   y en salud una reserva <= 1 mantiene peso y reps (todayTarget). */
+   el rango lleno con reserva 0 en todas sube, 3+ en la primera pide +2 reps y
+   al limite no se suma ninguna (HU-116); en salud una reserva <= 1 mantiene
+   peso y reps (todayTarget). */
 let curRir=null;
 function rirHTML(){return `<div class="rirrow" role="group" aria-label="¿Cuántas más podías hacer? 0 = ninguna más"><span>¿Cuántas más podías hacer? <small>0 = ninguna más</small></span><div class="rirbs">`
   +[0,1,2,3].map(n=>`<button type="button" class="rirb${curRir===n?" on":""}" onclick="setRir(${n})" aria-pressed="${curRir===n}">${n===3?"3+":n}</button>`).join("")+`</div></div>`;}
@@ -8458,7 +8459,8 @@ const REGLAS={
   },
   masa:{
     llenasParaSalir:1,     /* sesiones seguidas con el rango lleno AL MISMO PESO antes de estirar o subir */
-    frenoRir:null,         /* freno por reserva: apagado */
+    frenoRir:null,         /* el freno de salud, apagado: aqui es por serie ... */
+    frenoSerie:true,       /* ... y solo quita la rep de mas (HU-116, alLimite) */
     sobraSube:true,        /* en los primeros entrenos, con 3+ se sube de peso y no de reps (HU-112) */
     rirAlFalloSube:true,   /* rango lleno con reserva 0 en todas las series: sube aunque el salto pase del 10 % */
     paronDias:21,paronLargo:42,
@@ -8541,6 +8543,15 @@ function rirDe(s){if(!s||s.rir==null||s.rir==="")return null;const n=Number(s.ri
 function alFallo(rec){const a=(rec&&rec.sets)||[];return a.length>0&&a.every(s=>rirDe(s)===0);}
 /* alguna serie trae reserva <= lim */
 function algunaAlLimite(rec,lim){return ((rec&&rec.sets)||[]).some(s=>{const r=rirDe(s);return r!=null&&r<=lim;});}
+/* ---- HU-116: en musculo, no pedir mas a quien llego al limite ----
+   La progresion doble suma una rep cada vez, y en su peso eso acaba en el fallo casi en cada serie. Para
+   ganar musculo se trabaja con 1 a 3 en reserva: una mas solo se pide si tras ella aun quedaria alguna.
+   Frena un 0 o un 1 en cualquier serie que no sea la ultima; en la ultima, que ya llega cansada, solo un
+   0, y en un aislamiento ni eso: alli el fallo cansa menos y algun consejo lo pide. Devuelve la menor
+   reserva que frena (0 o 1) entre las series que cumplen vale, o null */
+function esAislado(id){return /^(aisla|aductores|gemelo|antebrazo)/.test(patronDe(id));}
+function alLimite(id,rec,vale){const l=rec.sets,ult=esAislado(id)?-1:0;let m=null;
+  l.forEach((s,i)=>{const r=rirDe(s);if(r!=null&&vale(s)&&r<=(i<l.length-1?1:ult)&&(m==null||r<m))m=r;});return m;}
 /* la menor reserva anotada en la sesion, null si ninguna serie la trae */
 function rirMin(rec){let m=null;((rec&&rec.sets)||[]).forEach(s=>{const r=rirDe(s);if(r!=null&&(m==null||r<m))m=r;});return m;}
 /* ---- HU-112: los primeros entrenos ----
@@ -8616,8 +8627,26 @@ function escalon(k,id,d){const h=((ROUTINES[k]||{}).harder||{})[id],o=h?origenDe
    tope+2 y luego mas dificil; los calentamientos y lo marcado sinPasarTope,
    solo hasta el tope (HU-79) · 7 la progresion doble de siempre,
    con la reserva como modificador (HU-13: (a) al fallo sube, (b) 3+ pide +2).
+   A lo que salga de ahi, en masa y al limite, se le quita la rep de mas (HU-116, sinApretar).
    normal: lo que pediria sin la semana de descarga (el radar, appMantiene) */
-function todayTarget(k,id,LOGS,normal){const t=metaDe(k,id,LOGS,normal);return t&&!normal&&dueleHoy(id)?sinSubir(k,id,t,LOGS):t;}
+function todayTarget(k,id,LOGS,normal){const m=metaDe(k,id,LOGS,normal),t=m&&sinApretar(k,id,m,LOGS);return t&&!normal&&dueleHoy(id)?sinSubir(k,id,t,LOGS):t;}
+/* HU-116: lo que pide metaDe, sin la rep de mas si a ese peso se llego al limite (alLimite). Si fue ya la
+   primera serie y con 0, una menos: repetir lo que salio al fallo es volver al fallo. Nunca por debajo del
+   minimo, que tiene su regla (HU-14). Subir de peso al llenar el rango sigue: vuelve al minimo y ahi ya hay
+   reserva (HU-13 a). Con la misma reserva 1 dos veces seguidas en lo mismo se prueba con otra, como en
+   salud: sin eso, quien siempre anota 1 no avanzaria nunca */
+function sinApretar(k,id,t,LOGS){if(!reglaObjetivo().frenoSerie||t.nuevo||t.subeCarga||t.mantiene||t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio)return t;
+  const [u,p]=partida(k,id,LOGS||loadLogs(),2),vale=x=>t.a!=null?ayudaDe(x)===t.a:Math.abs((Number(x.w)||0)-t.w)<1e-9,
+    s=u&&u.sets.find(vale),m=s?alLimite(id,u,vale):null,min=rangoEn(k,id)[0],r1=repsDe(s),q=p&&p.sets.find(vale);
+  if(m==null||Math.max(min,r1)>=t.reps||m>0&&q&&repsDe(q)===r1&&alLimite(id,p,vale)===m)return t;
+  const r=m===0&&rirDe(s)===0?Math.max(min,r1-1):r1,menos=r<r1,n={w:t.w,reps:r,frena:true},
+    que=t.a!=null?kgAyuda(t.a)+" × "+r:t.w>0?fmtW(t.w)+" kg × "+r:r+" "+plural(r,"repetición","repeticiones"),
+    /* en el techo, el escalon se sigue ofreciendo: «Usa una banda más dura, o …» */
+    paso=t.alt||t.banda?t.why.split(", o ")[0]+", o ":"";
+  ["a","alt","banda"].forEach(x=>{if(t[x]!=null)n[x]=t[x];});
+  n.why=paso?paso+"repite "+que+(m?"":" y deja una o dos sin hacer")
+    :m?"Solo te quedaba una más: repite "+que+" hasta que te sobren dos":"Llegaste al límite"+(menos?" con "+r1+": hoy ":": repite ")+que+" y deja una o dos sin hacer";
+  return n;}
 /* HU-112: las n ultimas sesiones de las que sale lo de hoy en k, la mas nueva delante. El historial es
    uno, pero seis repeticiones y quince no son el mismo trabajo: cuentan las hechas con el rango de
    ahora, y cada rutina sube por su lado. Si no hay ninguna, o la ultima es R.paronDias mas vieja que
