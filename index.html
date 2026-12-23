@@ -970,6 +970,28 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gvl{position:absolute;right:0;bottom:0;display:inline-flex;align-items:flex-end;justify-content:flex-end;gap:4px;min-width:44px;min-height:44px;
     padding:0 10px 7px;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-xs);cursor:pointer}
   .gvl b{font-weight:var(--w-semi)}
+  /* HU-95: sin dibujo, los pasos a la vista junto al mapa, que va mas pequeño. La letra
+     y cuantos se ven los decide cabenPasos() */
+  .gpasos{min-height:max(100px,calc(228px - 8rem))}
+  .gpb{position:absolute;inset:0;display:flex;align-items:center;gap:var(--s3);padding:0 var(--s3)}
+  .gpb .gvf{position:static;flex:0 0 clamp(52px,24%,140px);height:calc(100% - 2*var(--s2));max-height:320px}
+  .gpt{position:relative;flex:1;min-width:0;max-height:100%;overflow:hidden;padding:10px 0 var(--s2)}
+  /* 44 px para el dedo y uno de texto para la vista */
+  .gpb .gvl{position:static;display:flex;align-items:center;justify-content:flex-start;width:100%;margin:-10px 0 -11px;padding:0;color:var(--mut);font-size:var(--t-sm)}
+  .gpb .gvl b{display:inline} .gpb div.gvl{min-height:0;margin:0 0 var(--s1)}
+  .gvl i{display:none;margin-left:auto;font-style:normal;font-weight:var(--w-bold);color:var(--primary-ink);text-decoration:underline;text-underline-offset:3px}
+  .gpt.mas .gvl i{display:inline}
+  .gpt ol{list-style:none;margin:0;padding:0;counter-reset:p;color:var(--tx);font-size:var(--t-base);line-height:1.35}
+  .gpt.g1 ol{font-size:var(--t-md)} .gpt.g2 ol{font-size:var(--t-lg)}
+  .gpt li{position:relative;padding-left:1.35em;overflow-wrap:anywhere} .gpt li+li{margin-top:.35em}
+  .gpt li[hidden]{display:none} .gpt li.sigue:after{content:" …"}
+  .gpt li:before{counter-increment:p;content:counter(p);position:absolute;left:0;top:0;font-weight:var(--w-bold);color:var(--primary-ink)}
+  .gpt li.corta{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+  /* sin sitio, manda el texto: el mapa esta en «Cómo se hace». Y en una pantalla baja el
+     anillo no crece con la letra a costa de los pasos */
+  .gpb.solo .gvf{display:none}
+  @container (max-height:112px){.gpb .gvf{display:none}}
+  .stage:has(.gpasos) .ring{width:max(200px,min(12.5rem*var(--fk),100%,50dvh - 120px))}
   .gctl,.gacts{display:flex;flex-direction:column;gap:var(--s2)}
   /* la linea de ayuda: texto y nada mas; lo que hay detras, en «Más» */
   .gayuda,#guided .previo{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:44px;margin:0;padding:3px 2px;
@@ -2081,6 +2103,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .gctl{grid-area:3/2/6/3}
     #guided .gacts{grid-area:4/1;padding:var(--s2) 0 0}
     #guided .stage>.gver{grid-area:5/1/7/2;min-height:max(60px,calc(228px - 8rem));max-height:calc(100dvh - 14rem)}
+    #guided .stage>.gpasos{min-height:100px}
+    /* con el nombre largo la columna crece: la cuenta, arriba, que el boton no la tape */
+    #guided .stage:has(.gpasos) .gctl{align-self:start}
   }
   @media (min-width:640px){#guided>:is(.done,.donepie){width:100%;max-width:600px;margin-inline:auto}}
   /* con alto de sobra, nombre y serie tambien a la derecha, y la figura se queda con
@@ -2456,13 +2481,13 @@ abductores_maquina:{name:"Abductores en máquina",tag:"carga",type:"reps",sets:3
 aductores_maquina:{name:"Aductores en máquina",tag:"carga",type:"reps",sets:3,reps:15,rest:45,load:true,unit:"kg",coach:"Cierra con control y abre despacio hasta sentir el estiramiento.",
   steps:["Siéntate en la máquina y posiciona las almohadillas por dentro de los muslos, cerca de las rodillas, con las piernas abiertas.","Presiona las almohadillas juntas usando los músculos internos del muslo, mantén 1 segundo en la contracción máxima.","Abre lentamente las piernas para regresar al inicio, manteniendo tensión constante."]},
 apertura_toracica_rack:{name:"Apertura torácica en rack",tag:"calent",type:"reps",sets:1,reps:8,rest:15,coach:"Aguanta unos cinco segundos en cada repetición.",
-  steps:["Manos en la barra del rack, a la altura de la cadera.","Camina atrás hasta estirar los brazos por completo.","Hunde el pecho hacia el suelo sin arquear la lumbar."]},
+  steps:["Ponte frente a una barra a la altura de la cadera y agárrala con las manos separadas como los hombros.","Camina hacia atrás doblando la cadera, hasta que los brazos queden estirados y el pecho mire al suelo.","Hunde el pecho hacia el suelo, sin arquear la cintura, y vuelve."]},
 aperturas_db:{name:"Aperturas con mancuernas",tag:"carga",type:"reps",sets:4,reps:12,rest:90,load:true,unit:"kg",coach:"Aislamiento de pecho. Carga ligera, estiramiento controlado, tensión constante para estrés metabólico.",
   steps:["Acuéstate en el banco con brazos extendidos arriba del pecho","Baja las mancuernas en un arco amplio manteniendo los brazos semiflexionados","Siente el estiramiento en el pecho y regresa al punto de inicio"]},
 balanceo_pierna_frontal:{name:"Balanceo de pierna al frente",tag:"calent",type:"reps_side",sets:1,reps:12,rest:10,coach:"Sustituye al estiramiento de psoas del suelo, y de pie.",
   steps:["Sujétate del rack con una mano, apoyo en una pierna.","Balancea la otra pierna adelante y atrás, relajada.","Aumenta el rango poco a poco; el tronco quieto."]},
 balanceo_pierna_lateral:{name:"Balanceo de pierna lateral",tag:"calent",type:"reps_side",sets:1,reps:12,rest:10,coach:"Abre la cadera en el plano que la sentadilla va a usar.",
-  steps:["Sujétate del rack de frente, peso sobre una pierna.","Cruza la otra pierna por delante y ábrela al lado.","Cadera mirando al frente; no gires el tronco."]},
+  steps:["Ponte de frente a una pared, una silla firme o un poste, agárrate con las dos manos y apóyate en una pierna.","Balancea la otra pierna estirada: crúzala por delante y ábrela hacia el lado, sin tirones.","El pecho y la cadera miran siempre al frente."]},
 banda_pull_apart:{name:"Aperturas con banda",tag:"calent",type:"reps",sets:1,reps:15,rest:15,coach:"Abre hasta juntar los omóplatos, sin encoger los hombros.",
   steps:["Sujeta la banda con los brazos estirados al frente, a la altura del pecho.","Sepáralos abriendo la banda hasta llevar las manos a los lados.","Cierra despacio en tres segundos, controlando la vuelta."]},
 bird_dog:{name:"Bird dog",tag:"diario",type:"reps_side",sets:2,reps:8,rest:25,
@@ -2474,7 +2499,7 @@ caminadora:{name:"Caminadora",tag:"calent",type:"cardio",sets:1,holdSec:300,rest
 caminata_granjero:{name:"Caminata del granjero",tag:"carga",type:"hold",sets:2,holdSec:30,rest:45,coach:"El peso no debe balancearse: es el core el que trabaja.",
   steps:["Una mancuerna en cada mano, brazos relajados a los lados.","Camina en línea recta con el pecho alto y los hombros atrás.","Pasos cortos y firmes durante el tiempo marcado, sin encoger el cuello."]},
 chin_tuck:{name:"Retracción cervical",tag:"diario",type:"reps",sets:2,reps:10,rest:20,
-  steps:["Mirada al frente, hombros relajados.","Lleva la barbilla hacia atrás (sale doble papada), sin bajar la cabeza.","Aguanta 3–5 s y suelta despacio. Repite."]},
+  steps:["Siéntate o ponte de pie, derecho, mirando al frente y con los hombros sueltos.","Lleva la cabeza hacia atrás, sin subir ni bajar la barbilla, como si sacaras papada.","Aguanta de 3 a 5 segundos, suelta despacio y repite."]},
 circulos_brazos:{name:"Círculos de brazos",tag:"calent",type:"reps",sets:1,reps:15,rest:15,coach:"Quince hacia delante y quince hacia atrás, sin prisa.",
   steps:["De pie, brazos extendidos en cruz, palmas abajo.","Haz círculos pequeños que van creciendo hasta amplios.","Mantén los hombros lejos de las orejas."]},
 colgado_escapular:{name:"Colgado con retracción escapular",tag:"carga",type:"reps",sets:2,reps:8,rest:45,load:false,unit:"kg",coach:"Calentamiento: sin doblar codos, hunde los hombros y aguanta 2 s.",
@@ -2482,11 +2507,11 @@ colgado_escapular:{name:"Colgado con retracción escapular",tag:"carga",type:"re
 cruce_poleas:{name:"Cruce de poleas de abajo hacia arriba",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"Sube las manos hasta la altura de los ojos y júntalas como si abrazaras a alguien, con los hombros abajo. Si no hay dos poleas libres, hazlo a un brazo por vez en una sola: mismo vector y más rango.",
   steps:["Pon las dos poleas en la posición más baja, toma un agarre en cada mano y da un paso al frente con el torso algo inclinado y los codos apenas flexionados.","Lleva las manos hacia arriba y hacia el centro en diagonal, hasta juntarlas frente al rostro, y aprieta el pecho un segundo.","Regresa controlado por la misma diagonal hasta sentir el estiramiento, sin dejar que los hombros roten hacia adelante."]},
 cuello_extension_manual:{name:"Extensión cervical con resistencia manual",tag:"diario",type:"reps",sets:2,reps:10,rest:30,load:false,unit:"kg",sinPasarTope:true,coach:"Extensores y esplenio: es lo que da grosor a la parte de atrás del cuello. Sube la presión de las manos, no las repeticiones.",
-  steps:["Sentado erguido, entrelaza las manos detrás de la cabeza (sobre el hueso occipital), codos abiertos.","Empuja la cabeza hacia atrás contra las manos y deja que ellas cedan lento hasta mirar ligeramente arriba.","Vuelve al inicio resistiendo con las manos durante 3 s. Fuerza media, respira, nunca hasta el dolor."]},
+  steps:["Siéntate derecho y entrelaza las manos detrás de la cabeza, con los codos abiertos.","Empuja la cabeza hacia atrás contra las manos, que ceden despacio, hasta mirar un poco hacia arriba.","Vuelve al frente en 3 segundos, sin dejar de empujar. Fuerza media, respirando y nunca hasta el dolor."]},
 cuello_flexion_supina:{name:"Flexión cervical tumbado",tag:"diario",type:"reps",sets:2,reps:12,rest:40,load:false,unit:"kg",coach:"Flexores profundos + esternocleidomastoideo (el músculo que marca el frente del cuello). Semana 1–2 empieza con 8 reps si aparece temblor.",
-  steps:["Boca arriba en la esterilla, rodillas flexionadas, hombros y lumbar pegados al suelo.","Primero mete la barbilla (doble papada) y solo entonces despega la cabeza 3–4 cm, sin sacar el mentón al frente.","Aguanta 1–2 s arriba y baja en 3 s sin llegar a apoyar del todo. Si la mandíbula se aprieta o tiembla, corta la serie."]},
+  steps:["Acuéstate boca arriba, con las rodillas dobladas y la espalda apoyada en el suelo.","Mete la barbilla, como si sacaras papada, y solo entonces levanta la cabeza 3 o 4 centímetros.","Aguanta 1 o 2 segundos y baja en 3, sin apoyar la cabeza del todo y sin adelantar la barbilla.","Si aprietas la mandíbula o la cabeza tiembla, termina ahí la serie."]},
 cuello_lateral_manual:{name:"Inclinación lateral de cuello con resistencia",tag:"diario",type:"reps_side",sets:2,reps:8,rest:15,load:false,unit:"kg",coach:"8 por lado. Da anchura al cuello visto de frente. Descanso corto porque cada lado descansa mientras trabaja el otro.",
-  steps:["Sentado erguido, apoya la palma sobre la sien y la oreja del lado que vas a trabajar.","Lleva la oreja hacia el hombro empujando contra la mano, que cede despacio (3 s de bajada).","Regresa al centro resistiendo otros 3 s. Hombro abajo y cara al frente, sin girar. Cambia de lado."]},
+  steps:["Siéntate derecho y pon la palma de la mano en un lado de la cabeza, sobre la oreja.","Empuja la cabeza contra la mano, que cede despacio, y acerca la oreja al hombro en 3 segundos.","Vuelve al centro en otros 3, sin dejar de empujar. La cara mira al frente y el hombro no sube. Luego, el otro lado."]},
 curl_barra:{name:"Curl con barra de pie",tag:"carga",type:"reps",sets:3,reps:10,rest:60,load:true,unit:"kg",coach:"Codos quietos al costado, baja en 3 s y sin balanceo.",
   steps:["De pie con pies al ancho de hombros, toma la barra con las palmas hacia adelante","Flexiona codos hacia el pecho manteniendo espalda recta","Baja controlado hasta extensión completa con tensión"]},
 curl_biceps_db:{name:"Curl de bíceps con mancuernas",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"En banco inclinado para estirar el bíceps abajo; gira un poco la muñeca al subir.",
@@ -2513,17 +2538,17 @@ elevacion_talones_pie:{name:"Elevación de talones de pie",tag:"calent",type:"re
 elevaciones_laterales:{name:"Elevaciones laterales",tag:"carga",type:"reps",sets:4,reps:15,rest:60,load:true,unit:"kg",coach:"Poco peso y cero impulso; sube hasta la altura del hombro.",
   steps:["De pie, brazos a los lados con mancuernas, codos ligeramente flexionados.","Sube los brazos lateralmente hasta la altura de los hombros formando una «T».","Baja controlado. Evita usar momentum; movimiento limpio y controlado."]},
 elevador_escapula:{name:"Estiramiento elevador de la escápula",tag:"diario",type:"hold_side",sets:1,reps:30,holdSec:30,rest:0,
-  steps:["Baja el hombro del lado a estirar (sujeta la silla).","Gira la cabeza ~45° al lado contrario (mira a la axila) y baja la barbilla.","Con la otra mano guía suave hacia abajo. Mantén sin rebotes."]},
+  steps:["Siéntate en una silla y agárrate del asiento con la mano del lado que vas a estirar.","Gira la cabeza a medias hacia el otro lado y baja la barbilla, como si miraras la axila.","Con la otra mano acompaña la cabeza hacia abajo, muy suave. Quieto y sin rebotes."]},
 encogimientos_db:{name:"Encogimientos de hombros con mancuernas",tag:"diario",type:"reps",sets:4,reps:12,rest:60,load:true,unit:"kg",coach:"Las mancuernas más pesadas que tengas. Es el ejercicio que más cambia la silueta hombro-cuello. Sube peso cuando llegues a 15 reps limpias.",
   steps:["De pie, una mancuerna pesada en cada mano a los costados, brazos rectos y barbilla metida.","Sube los hombros recto hacia las orejas lo más alto que puedas, sin rotarlos ni tirar del cuello.","Aprieta arriba 2 s y baja en 3 s hasta el estiramiento completo del trapecio."]},
 equilibrio_unipodal:{name:"Equilibrio a una pierna",tag:"diario",type:"hold_side",sets:2,holdSec:20,rest:20,coach:"Con dos sesiones aguantando todo, el tiempo sube 5 s. Después de los 45 s, repites con los ojos cerrados; si no te sientes firme, vuelve a abrirlos.",
   /* HU-41: el unico al que la app le alarga el tiempo (subeTiempos) */
   progTime:{desde:20,paso:5,hasta:45,niveles:["","ojos cerrados"],baja:"Volver a ojos abiertos",sube:"Probar con ojos cerrados"},
-  steps:["De pie junto a una pared, con la mano cerca por si acaso.","Levanta un pie hasta la altura del tobillo contrario y mira un punto fijo.","Aguanta el tiempo marcado respirando normal. Cambia de lado."]},
+  steps:["Ponte de pie junto a una pared o una silla firme, con la mano cerca para agarrarte.","Levanta un pie hasta el tobillo del otro y mira un punto fijo.","Aguanta derecho, respirando normal. Luego, con el otro pie."]},
 extension_cuadriceps:{name:"Extensión de cuádriceps",tag:"carga",type:"reps",sets:3,reps:12,rest:75,load:true,unit:"kg",coach:"Pausa 1 s arriba; la última serie al fallo técnico.",
   steps:["Siéntate con la espalda contra el respaldo y los muslos apoyados","Levanta la plataforma extendiendo las rodillas de forma controlada","Baja la plataforma hasta la posición inicial sin bloquear los muslos"]},
 extension_toracica:{name:"Extensión torácica sobre bloque",tag:"diario",type:"reps",sets:2,reps:10,rest:20,coach:"Calentamiento: abre la espalda alta sin forzar la lumbar.",
-  steps:["Coloca un bloque de yoga (o una toalla enrollada) cruzado bajo la espalda media, rodillas flexionadas.","Entrelaza las manos tras la cabeza para sostenerla.","Arquéate hacia atrás sobre el bloque abriendo el pecho; vuelve. Mueve la zona media, no la lumbar."]},
+  steps:["Pon en el suelo una toalla enrollada o un bloque de yoga, atravesado, y acuéstate con la espalda alta encima.","Dobla las rodillas y sujétate la cabeza con las manos.","Deja caer la espalda alta hacia atrás, despacio, abriendo el pecho, y vuelve. La cintura no se arquea."]},
 extension_triceps_db:{name:"Extensión de tríceps sobre la cabeza",tag:"carga",type:"reps",sets:3,reps:12,rest:65,load:true,unit:"kg",coach:"Sobre la cabeza: estira bien abajo, ahí crece la porción larga.",
   steps:["Sujeta la mancuerna con ambas manos sobre la cabeza.","Baja tras la nuca doblando solo los codos.","Extiende los brazos sin abrir los codos."]},
 extension_triceps_polea:{name:"Extensión de tríceps en polea",tag:"carga",type:"reps",sets:3,reps:15,rest:60,load:true,unit:"kg",coach:"Pega los codos a las costillas y no los muevas: solo debe abrirse el antebrazo.",
@@ -2534,7 +2559,7 @@ extension_triceps_polea:{name:"Extensión de tríceps en polea",tag:"carga",type
 extension_triceps_sobrecabeza_polea:{name:"Extensión de tríceps sobre la cabeza en polea",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"Deja que los codos se vayan bien atrás de la cabeza al bajar: ese estiramiento es todo el punto del ejercicio.",
   steps:["Pon la polea a la altura baja, toma la cuerda, gírate de espaldas a la máquina y da un paso al frente con los brazos flexionados detrás de la nuca.","Estira los codos hacia adelante y arriba hasta bloquear los brazos, separando las manos al final.","Regresa lento hasta que las manos queden detrás de la cabeza, sin abrir los codos hacia los lados."]},
 face_yoga:{name:"Face yoga (facial)",tag:"opcional",type:"reps",sets:1,reps:10,rest:0,
-  steps:["Sonríe con labios cerrados y sube las mejillas.","Coloca los dedos suave sobre las mejillas como resistencia.","Mantén 5 s y relaja. Movimientos suaves."]},
+  steps:["Sonríe con los labios cerrados y sube las mejillas todo lo que puedas.","Pon las yemas de los dedos sobre las mejillas, suave, para que tengan que hacer fuerza.","Aguanta 5 segundos, relaja la cara y repite."]},
 flexiones:{name:"Flexiones de pecho",tag:"carga",type:"reps",sets:2,reps:12,rest:40,load:false,unit:"kg",coach:"Calentamiento suave, sin llegar al fallo. Si sustituye al press: 4 series duras con pies elevados.",
   coachCasa:"Es el paso que sigue a la pared. Si no salen limpias, vuelve a ella.",
   steps:["Apoya las manos bajo los hombros","Baja el pecho con los codos cerca","Empuja hasta extender sin arquear"]},
@@ -2561,21 +2586,21 @@ hip_thrust_db:{name:"Hip thrust con mancuerna",tag:"carga",type:"reps",sets:4,re
 hiperextension_banco:{name:"Hiperextensión en banco romano",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:false,unit:"kg",coach:"Termina apretando el glúteo, no arqueando la espalda baja.",
   steps:["Colócate en el banco con las caderas justo por delante del apoyo y los tobillos asegurados.","Baja el torso doblando la cadera hasta sentir el estiramiento en isquios y glúteo.","Sube hasta alinear el torso con las piernas, sin pasarte de la línea recta."]},
 isometricos_cervicales:{name:"Isométricos cervicales",tag:"diario",type:"hold",sets:3,reps:8,holdSec:8,rest:15,
-  steps:["Palma en la frente: empuja la cabeza contra la mano sin que se mueva.","Repite con la mano en cada lado de la cabeza.","Termina con la mano en la nuca. Fuerza suave-media, respira."]},
+  steps:["Siéntate derecho y pon la palma de la mano en la frente.","Empuja la cabeza contra la mano y la mano contra la cabeza: haces fuerza, pero nada se mueve.","Repite con la mano en cada lado de la cabeza y termina con la mano en la nuca. Poca fuerza y sin aguantar el aire."]},
 jalon_pecho:{name:"Jalón al pecho",tag:"carga",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Primer pesado: baja los omóplatos y lleva la barra al pecho alto, subida controlada. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
   steps:["Siéntate con la espalda recta en la máquina, agarra la barra con los brazos extendidos.","Jala la barra hacia tu pecho, contrayendo los músculos de la espalda.","Deja subir la barra despacio hasta estirar los brazos, sin levantarte del asiento."]},
 mandibula_platisma:{name:"Tensión de platisma y mandíbula",tag:"diario",type:"reps",sets:2,reps:8,rest:15,load:false,unit:"kg",coach:"8 contracciones de 5–8 s. Cierra la rutina. Efecto estético modesto (ver notas).",
-  steps:["Sentado erguido, mirada al frente, hombros bajos y relajados.","Baja las comisuras de los labios enseñando los dientes de abajo hasta marcar los cordones del cuello (platisma).","Sostén la tensión 5–8 s y relaja del todo. No subas los hombros ni eches la cabeza hacia atrás."]},
+  steps:["Siéntate derecho, mirando al frente y con los hombros sueltos.","Baja las comisuras de la boca y enseña los dientes de abajo, hasta que se marquen los cordones del cuello.","Aguanta de 5 a 8 segundos y relaja del todo, sin subir los hombros ni echar la cabeza atrás."]},
 maquina_gluteo:{name:"Empuje de cadera en máquina",tag:"carga",type:"reps",sets:3,reps:10,rest:90,load:true,unit:"kg",coach:"Empuja con el talón y bloquea la cadera 1 s arriba sin arquear la lumbar.",
   steps:["Apoya la espalda alta en el respaldo y pon la barra o la almohadilla de la máquina sobre la cadera, con los pies al ancho de la cadera.","Empuja con los talones y sube la cadera hasta alinear tronco y muslos.","Baja despacio, sin relajar del todo los glúteos."]},
 marcha_sitio:{name:"Marcha en el sitio",tag:"calent",type:"cardio",sets:1,holdSec:120,rest:0,coach:"Ritmo fácil: tienes que poder hablar sin cortar frases.",
   steps:["De pie, marcha levantando las rodillas a media altura.","Acompaña el movimiento con los brazos, hombros sueltos.","Dos minutos suaves: buscas entrar en calor, no cansarte."]},
 mewing_lengua:{name:"Postura de lengua (mewing)",tag:"diario",type:"hold",sets:1,holdSec:45,rest:0,load:false,unit:"kg",coach:"45 s de mantenimiento. Su valor real está en repetirlo durante el día, no en esta serie.",
-  steps:["Labios cerrados y dientes juntos sin apretar; cabeza neutra con la barbilla ligeramente metida.","Apoya TODA la lengua contra el paladar (punta, centro y base) y traga una vez para fijar la posición.","Mantén respirando solo por la nariz. Esto es un hábito de todo el día, la serie solo te enseña la posición."]},
+  steps:["Cierra los labios y junta los dientes sin apretar, con la cabeza derecha y la barbilla un poco metida.","Pega toda la lengua al paladar: la punta, el centro y la base. Traga una vez para que quede en su sitio.","Quédate así, respirando solo por la nariz."]},
 movilidad_cervical:{name:"Movilidad cervical",tag:"diario",type:"reps",sets:1,reps:8,rest:0,coach:"Calentamiento obligatorio antes de cargar el cuello: 8 repeticiones por dirección, rango cómodo.",
-  steps:["Sentado erguido, hombros relajados.","Haz «sí» (flexo-extensión), luego «no» (rotaciones), luego oreja-hombro.","Rango cómodo sin dolor; ~8 por dirección."]},
+  steps:["Siéntate derecho, con los hombros sueltos. Son tres movimientos: haz todas las repeticiones de cada uno.","Baja y sube la cabeza, como diciendo que sí; después gírala a los lados, como diciendo que no.","Al final, acerca una oreja a su hombro y luego la otra, sin subir los hombros.","Despacio y solo hasta donde sea cómodo."]},
 open_book:{name:"Open book (rotación torácica)",tag:"diario",type:"reps_side",sets:1,reps:8,rest:30,
-  steps:["De lado, caderas y rodillas a 90°, brazos juntos al frente.","Abre el brazo de arriba hacia el otro lado siguiéndolo con la mirada.","Lleva el omóplato al piso y regresa. Rodillas quietas."]},
+  steps:["Acuéstate de lado, con la cabeza en una almohada, las rodillas dobladas y los brazos estirados al frente, palma con palma.","Levanta el brazo de arriba y llévalo al otro lado, como quien abre un libro, siguiéndolo con la mirada.","Llega hasta donde puedas sin mover las rodillas y regresa despacio."]},
 pallof_banda:{name:"Press Pallof con banda",tag:"carga",type:"reps_side",sets:2,reps:10,rest:30,load:false,unit:"kg",coach:"La banda quiere girarte: tu trabajo es que no lo consiga.",
   steps:["Ancla la banda a la altura del pecho y ponte de lado, pies al ancho de cadera.","Sujétala con las dos manos en el pecho y estira los brazos al frente.","Aguanta 2 s sin dejar que el tronco gire y regresa. Cambia de lado."]},
 pec_deck:{name:"Contractora de pecho (pec deck / mariposa)",tag:"carga",type:"reps",sets:3,reps:12,rest:75,load:true,unit:"kg",coach:"Aprieta 1 s al juntar y abre lento; no lleves los codos más atrás del hombro.",
@@ -2587,7 +2612,7 @@ pec_puerta:{name:"Estiramiento de pectoral en la puerta",tag:"diario",type:"hold
 peso_muerto_rumano_db:{name:"Peso muerto rumano",tag:"carga",type:"reps",sets:3,reps:12,rest:90,load:true,unit:"kg",coach:"Cadera atrás, espalda recta, baja hasta sentir el isquio. No busques el suelo.",
   steps:["Sujeta las mancuernas frente a los muslos","Lleva la cadera atrás con la espalda recta","Sube apretando los glúteos sin arquear la espalda"]},
 piernas_pared:{name:"Piernas en la pared",tag:"diario",type:"hold",sets:1,holdSec:120,rest:0,coach:"Cierre del día: baja pulsaciones y descarga las piernas.",
-  steps:["Túmbate en el tapete con la cadera cerca de la pared.","Sube las piernas apoyadas en la pared, rodillas algo blandas.","Dos minutos respirando lento por la nariz, brazos abiertos."]},
+  steps:["Siéntate en el suelo de lado, con la cadera pegada a la pared.","Acuéstate boca arriba y sube las piernas a la pared, con las rodillas algo dobladas.","Abre los brazos y respira lento por la nariz. Para salir, dobla las rodillas y rueda a un lado."]},
 prensa_inclinada:{name:"Prensa inclinada",tag:"carga",type:"reps",sets:3,reps:11,rest:120,load:true,unit:"kg",coach:"Rango completo sin despegar la lumbar; no bloquees la rodilla arriba.",
   steps:["Ajusta el asiento y apoya la espalda contra el respaldo","Baja las plataformas flexionando rodillas hasta formar ángulo de 90 grados","Empuja hacia arriba extendiendo piernas sin bloquear las rodillas"]},
 press_banca_db:{name:"Press de pecho con mancuernas",tag:"carga",type:"reps",sets:4,reps:8,rest:120,load:true,unit:"kg",coach:"Lo más pesado del día: baja en 2-3 s y deja 1-2 repeticiones en reserva. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
@@ -2620,7 +2645,7 @@ remo_maquina:{name:"Remo sentado en máquina",tag:"carga",type:"reps",sets:5,rep
 remo_polea:{name:"Remo en polea baja",tag:"opcional",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Torso firme, no tires con la lumbar ni te eches atrás.",
   steps:["Siéntate con los pies en la plataforma y las rodillas algo dobladas, y toma el asa con los brazos rectos.","Jala el asa hacia tu pecho, llevando los codos lo más atrás posible.","Controla la extensión y regresa al punto de partida manteniendo la tensión."]},
 respiracion_diafragmatica:{name:"Respiración diafragmática",tag:"diario",type:"hold",sets:1,holdSec:120,rest:0,coach:"Cierra siempre así: entrenar deja el cuerpo acelerado y esto lo baja.",
-  steps:["Túmbate en el tapete con las rodillas dobladas y una mano en la barriga.","Inhala por la nariz 4 s notando cómo sube la mano, no el pecho.","Exhala por la boca 6 s. Dos minutos sin forzar."]},
+  steps:["Acuéstate boca arriba, con las rodillas dobladas y una mano en la barriga.","Toma aire por la nariz en 4 segundos: sube la mano, no el pecho.","Suéltalo por la boca en 6 segundos, sin forzar, y sigue así."]},
 reverse_fly:{name:"Reverse fly con mancuernas",tag:"carga",type:"reps",sets:2,reps:12,rest:75,coach:"Deltoides posterior: hombros más redondos y menos caídos hacia delante. Peso ligero, 1 s de apriete escapular.",
   steps:["Bisagra de cadera ~45° con espalda plana (o boca abajo), mancuernas colgando.","Sube los brazos a los lados formando una «T», codos casi rectos.","Aprieta los omóplatos 1 s y baja lento. Poco peso."]},
 rotacion_externa_db:{name:"Rotación externa de hombro con mancuerna",tag:"carga",type:"reps_side",sets:2,reps:12,rest:30,load:true,unit:"kg",coach:"Calentamiento: peso mínimo, codo pegado al costado. Solo activar el hombro.",
@@ -2637,13 +2662,13 @@ sentadilla_silla:{name:"Sentarse y levantarse",tag:"carga",type:"reps",sets:2,re
 sentadilla_smith:{name:"Sentadilla en barra guiada (Smith)",tag:"carga",type:"reps",sets:4,reps:8,rest:180,load:true,unit:"kg",coach:"Alternativa guiada: pies un paso adelante, baja a la paralela con el pecho alto.",
   steps:["Coloca la barra guiada sobre los trapecios y adelanta los pies un paso respecto a la cadera.","Baja controlado hasta que el muslo quede paralelo al suelo, con el pecho alto y el abdomen firme.","Empuja con el medio del pie para subir, sin bloquear del todo las rodillas."]},
 tmj_mandibula:{name:"Movilidad de mandíbula (TMJ)",tag:"diario",type:"reps",sets:1,reps:8,rest:0,
-  steps:["Punta de la lengua en el paladar, tras los dientes.","Abre y cierra la boca despacio manteniendo la lengua arriba.","Luego mueve la mandíbula suave a los lados. Sin forzar chasquidos."]},
+  steps:["Pon la punta de la lengua en el paladar, detrás de los dientes de arriba.","Abre y cierra la boca despacio, sin despegar la lengua.","Después mueve la mandíbula un poco a cada lado, suave. Si suena, abre menos."]},
 trapecio_superior:{name:"Estiramiento del trapecio superior",tag:"diario",type:"hold_side",sets:2,holdSec:30,rest:0,
-  steps:["Siéntate erguido; ancla una mano para bajar ese hombro.","Inclina la cabeza llevando la oreja al hombro contrario.","Con la mano libre guía suave sobre la cabeza. No gires el cuello."]},
+  steps:["Siéntate derecho y agárrate del asiento con una mano, para que ese hombro no suba.","Inclina la cabeza hacia el otro lado, acercando la oreja al hombro, sin girarla.","Pon la mano libre sobre la cabeza y deja solo su peso, sin tirar."]},
 vuelos_posteriores_ligeros:{name:"Vuelos posteriores ligeros",tag:"calent",type:"reps",sets:1,reps:15,rest:15,load:true,unit:"kg",coach:"Peso mínimo: esto despierta el hombro, no lo entrena.",
   steps:["De pie, bisagra de cadera suave, espalda plana.","Sube los brazos a los lados hasta la altura del hombro.","Baja controlado; no encojas los hombros."]},
 wall_angels:{name:"Wall angels",tag:"diario",type:"reps",sets:2,reps:10,rest:30,coach:"Calentamiento: espalda y brazos pegados a la pared, sube y baja sin despegar.",
-  steps:["Espalda a la pared: cabeza, espalda alta y glúteos en contacto; pies algo adelante.","Pega brazos y dorso de las manos a la pared en forma de «W».","Sube a «Y» sin despegar y baja. Si despegas la lumbar, reduce el rango."]},
+  steps:["Apoya la espalda en una pared: la cabeza, la espalda alta y los glúteos la tocan. Los pies, un paso adelante.","Abre los brazos con los codos doblados, como una «W», y pega el dorso de las manos a la pared.","Súbelos despacio hasta formar una «Y» y vuelve a bajar. Si algo se despega de la pared, sube menos."]},
 zancada_estatica:{name:"Zancada estática con apoyo",tag:"carga",type:"reps_side",sets:2,reps:10,rest:45,load:true,unit:"kg",startKg:0,coach:"La rodilla de delante no pasa de la punta del pie.",
   steps:["Un pie delante y otro detrás, una mano en la pared o en el respaldo de una silla.","Baja recto hasta que la rodilla de atrás quede cerca del suelo.","Empuja con la pierna de delante para subir. Termina las 10 y cambia de lado."]},
 zancadas_db:{name:"Zancadas con mancuernas",tag:"carga",type:"reps_side",sets:3,reps:10,rest:90,load:true,unit:"kg",coach:"Extra: 10 por pierna, paso largo y bajada controlada.",
@@ -5880,9 +5905,31 @@ function figurasSinRed(){
    el descanso es la de lo que viene, sin nada que tocar */
 function figuraGuiado(id){const fig=figuraAnim(id);if(fig)return fig;
   const sl=figuraDe(id),viene=figuraViene(sl),mapa=viene?"":zonaSVG(id,"guiado");return viene||figTarde[sl]?figHueco(sl,id,"g",mapa):mapa;}
-function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
+function gverHTML(s,quieta){const sl=figuraDe(s.id),f=figuraGuiado(s.id);if(!f)return "";
+  /* HU-95: el mapa dice donde se nota y no como se hace. Sin dibujo, los pasos se leen ahi */
+  if((!sl||(window.FIGS||{})[sl]&&!FIGS[sl].d.length)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
+    return `<div class="gver gpasos" data-ex="${esc(s.id)}"${quieta?"":` onclick="openMas('como')"`}><div class="gpb"><span class="gvf">${zonaSVG(s.id,"apoyo")}</span><div class="gpt">${quieta?`<div class="gvl">${r}</div>`
+      :`<button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}. Ver todo">${r}<i>Ver todo</i></button>`}<ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div></div></div>`;}
   return quieta?`<div class="gver" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
     :`<div class="gver" data-ex="${esc(s.id)}" onclick="openMas('como')"><span class="gvf">${f}</span><button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}">${ic("bulb","sm")}<b>Cómo se hace</b></button></div>`;}
+
+/* con la letra mas grande en que caben todos los pasos junto al mapa; si no, solos; y si
+   ni asi, los primeros enteros y «Ver todo». Tambien al girar o si el hueco cambia */
+function cabenPasos(){const b=document.querySelector("#guided .gpb");if(!b)return;
+  const t=b.lastElementChild,l=[...t.querySelectorAll("li")],cabe=()=>t.scrollHeight<=t.clientHeight+1,
+    pon=(g,solo)=>{t.className="gpt"+g;b.classList.toggle("solo",solo);return cabe();};
+  l.forEach(x=>{x.hidden=false;x.className="";x.style.webkitLineClamp="";});
+  if(pon(" g2",false)||pon(" g1",false)||pon("",false)||pon("",true))return;
+  /* cuantos primeros entran enteros; sin el mapa, solo si asi son mas */
+  const entran=solo=>{pon(" mas",solo);let n=l.length;
+    do{n=Math.max(1,n-1);l.forEach((x,i)=>{x.hidden=i>=n;x.className=i===n-1?"sigue":"";});}while(n>1&&!cabe());
+    return cabe()?n:0;};
+  const sin=entran(true)||1;if(entran(false)<sin)entran(true);
+  /* ni el primero: las lineas que quepan */
+  if(!cabe()){l[0].className="corta";
+    l[0].style.webkitLineClamp=Math.max(1,Math.floor((t.clientHeight-l[0].offsetTop-4)/parseFloat(getComputedStyle(l[0]).lineHeight)));}}
+const pasosOjo=typeof ResizeObserver==="undefined"?null:new ResizeObserver(cabenPasos);
+function ponPasos(){cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
 
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
@@ -7358,7 +7405,7 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
       <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
       <div class="val n${fmtDur(s.seconds).length}"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
-  $("guided").innerHTML=frame(inner,{pie:pie});abreHueco();
+  $("guided").innerHTML=frame(inner,{pie:pie});ponPasos();abreHueco();
   if(masAbierta()){if(mas.id!==s.id)cierraMas();else pintaMas();}}
 /* lo que se dice de la serie de ahora: la propuesta (sg), su porque y lo de la
    ultima vez en esta rutina (ll). Lo propuesto sale de lo ultimo que se hizo, en
@@ -7597,7 +7644,7 @@ function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;diezV=false;restR=sec
       <div class="val n${fmtDur(sec).length}"><b id="rv">${fmtDur(restR,sec)}</b><span>${sec>=120?"minutos":"segundos"}</span></div></div>
     ${holdRecien()}`,{rest:true,sigue:sigueHTML(),
     pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
-  dice("Descanso de "+durHablada(sec)+". "+hablado(nextStepLabel()));
+  ponPasos();dice("Descanso de "+durHablada(sec)+". "+hablado(nextStepLabel()));
   const arc=$("rarc"),CC=2*Math.PI*90;
   const upd=()=>{const ms=restEnds-Date.now();restR=Math.max(0,Math.ceil(ms/1000));const el=$("rv");
     if(el)el.textContent=fmtDur(restR,sec);
