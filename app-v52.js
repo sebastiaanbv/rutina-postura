@@ -1974,7 +1974,8 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
   boton=(n,v)=>v<n?`<button type="button" class="minibtn vertodas" onclick="verBib('${k}')">${v?"Ver los "+n:"Ver "+n+" ejercicios más"}</button>`:"";
   /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
   $("addNueva").hidden=hay||igual||!!addMus;
-  $("addFin").innerHTML=hay&&!igual&&!addMus?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
+  $("addFin").innerHTML=(hay&&!igual&&!addMus?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"")
+    +((nada||casi)&&!addMus&&iaDisponible()?`<button type="button" class="minibtn vertodas" onclick="addPide('${k}')">${ic("chat","sm")} Pedírselo al entrenador</button>`:"");
   $("addList").innerHTML=(mas?`<div class="planopt" onclick="addSerieTo('${mas.k}','${mas.id}')" role="button" tabindex="0"><div class="diag">${figuraMini(figuraDe(mas.id),mas.id)}</div>
       <div class="fdat"><div>Sumar 1 serie a ${esc(nombreEj(mas.id))}</div><div class="optsub">Ya lo haces en ${esc(planShort(mas.k))}</div></div><div class="optck">${ic("plus","sm")}</div></div>`:"")
     +nota(fuera&&enNoHaces(fuera))
@@ -1987,6 +1988,8 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
         :q||mine.length||bib.length?"":addMus?window.BIB&&"Con lo que tienes no queda ninguno por agregar."+(mat&&addSolo?" Mira en «Ver todos».":"")
         :addEq!=null&&`Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.`));
   $("addBib").innerHTML=!bib.length?"":`<h2 class="blockt">De la biblioteca</h2>`+bib.slice(0,verB).map(b=>filaAgregaBib(k,b)).join("")+boton(bib.length,verB);}
+/* HU-99: lo que no esta en ninguna lista lo sabe armar el entrenador: se le deja la frase */
+function addPide(k){const t=$("addq").value.trim();alVolver=()=>entFrase("Agrega a "+ROUTINES[k].name+" este ejercicio: "+t+". ");sordo();history.back();}
 const zonaBib=b=>({p:b.p,s:b.s2,eq:b.eq});
 /* ---- HU-97: que sirve para completar un musculo ----
    Lo que lo trabaja de lleno y cuenta sus series (MUSC), y es de fuerza: ni estirar ni
@@ -5841,9 +5844,9 @@ function tocaCal(f){const h=today(),v=f<h||f>masDias(h,13)||f===h&&hoyHecho()?nu
       <div style="flex:1"><div class="nm">${v==="rest"?"Descanso":esc(ROUTINES[v].name)}</div><div class="dt">${f===h?"Toca hoy":"Toca este día"}${una?" · solo esta vez":""}</div></div></div>${b?`<div class="mrow dos">${b}</div>`:""}</div>`;}
 /* HU-95: el dia apuntado a mano se quedaba en «Sin series anotadas». El entrenador ya
    sabe guardarlas ahi: se le deja la frase empezada, salvo que haya otra a medias */
-async function calSeries(k){const D=calSel;await entHabla();const el=$("entTxt");if(!el||el.value.trim()||!$("entov").classList.contains("show"))return;
-  el.value="Registra las series de "+ROUTINES[k].name+(D===today()?" de hoy: ":" del "+diaLargo(D)+": ");
-  el.focus();el.oninput();el.setSelectionRange(el.value.length,el.value.length);}
+function calSeries(k){return entFrase("Registra las series de "+ROUTINES[k].name+(calSel===today()?" de hoy: ":" del "+diaLargo(calSel)+": "));}
+async function entFrase(t){await entHabla();const el=$("entTxt");if(!el||el.value.trim()||!$("entov").classList.contains("show"))return;
+  el.value=t;el.focus();el.oninput();el.setSelectionRange(t.length,t.length);}
 /* ---- registrar a mano una rutina que no se anoto ese dia ---- */
 /* el historial se guarda de mas nuevo a mas viejo y se recorta a 200: por eso
    una sesion retroactiva se inserta en su sitio y no al principio */

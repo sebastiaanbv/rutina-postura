@@ -357,6 +357,8 @@ sitio, que se explica bajo su fila.
   búsquedas de verdad en la prueba, y ahí se añade la que falle. Lo mismo en «Alternativas».
 - **Si ninguno lo tiene todo, «¿Es este?»** con los seis más parecidos, en vez de un vacío. «Nada con…» queda para cuando de
   verdad no hay nada: coincidir solo en el aparato no es parecerse.
+- **Sin un resultado claro, «Pedírselo al entrenador»**, con la frase puesta y sin enviar (`entFrase`, la misma de «Añadir
+  las series»: no pisa lo que estuviera a medias). Solo si el asistente puede responder (`iaDisponible`).
 - **Crear uno que ya existe parte el historial en dos.** Si el nombre es claramente el de uno que ya tienes, dicho de otra
   forma (`mismoEj`), el formulario lo pone delante, bajo «¿Es este?», y tocarlo agrega ese. Un nombre que puede ser
   cualquiera («remo») no pregunta. No impide crear el propio.
