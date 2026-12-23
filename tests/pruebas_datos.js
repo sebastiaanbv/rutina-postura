@@ -480,33 +480,66 @@
       app.reiniciarMemoria();});
   });
 
+/* ==== HU-136: el entreno que pasa de las 00:00 es uno, y es del dia en que empezo ==== */
+  escenario("Entrenar pasada la medianoche (HU-136)",F.vacio,()=>{
+    const K="gym_pierna",Z="America/Bogota",L="2026-12-20",/* domingo */ en=(app,h,fn,d)=>app.enZona(Z,fn,(d||L)+"T"+h+":00-05:00"),
+      sin=(D,mas)=>{["rp_session","rp_checks","rp_logged","rp_hoy","rp_semana"].forEach(k=>{delete D[k];});return Object.assign(D,{rp_history:[],rp_logs:{},rp_plan:["gym_empuje",K,"rest","gym_tiron","rest","rest","rest"]},mas);},
+      hechas=()=>["2026-12-15","2026-12-17"].map((d,i)=>({date:d,name:"x",key:i?"gym_tiron":"gym_empuje",iso:d+"T23:00:00.000Z",exDone:12,exTotal:12,sets:30,vol:1})),
+      ids=app=>app.ev("steps").map(x=>x.id).filter((x,i,l)=>l.indexOf(x)===i),
+      marca=(app,l)=>l.forEach(id=>{const e=app.ev("EX")[id];if(e.load===true||e.load===false)for(let i=app.w.doseHoy(K,id).sets;i>0;i--)app.w.apuntaSerie(id,e.load?40:0,10,null,null);app.w.markCheck(K,id,true);});
+    /* un entreno de Pierna que empieza a h1 y acaba a h2, del dia siguiente si pasa de las 12 */
+    const entrena=async(app,h1,h2)=>{const D=sin(F.dueno(),{rp_history:hechas()}),de=h2<h1?"2026-12-21":L;let l;app.reiniciarMemoria();
+      await en(app,h1,async()=>{app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(K);app.w.enterGuided();l=ids(app);marca(app,l.slice(0,5));expect(app.leer("rp_session").date).toBe(L);});
+      await en(app,h2,async()=>{marca(app,l.slice(5));app.w.finish();},de);return de;};
+    test("empezado el domingo a las 23:40 y acabado el lunes a las 00:30: un solo entreno, del domingo, y la semana cumplida; igual que a las 20:00",async app=>{
+      const ve=async(h1,h2)=>{const de=await entrena(app,h1,h2);let r;
+        await en(app,h2,async()=>{const h=app.leer("rp_history").filter(x=>x.key===K),fin=app.texto("#guided").replace(/\s+/g," ");
+          expect(fin).toContain("Completada");expect(fin).toContain("Esta semana: 3 de 3");expect(fin).toContain("Semana cumplida");app.w.exitToHome();
+          r=[h.length,app.w.ds(new app.w.Date(h[0].iso)),h[0].exDone===h[0].exTotal,Object.values(app.leer("rp_logs")).every(l=>l.every(x=>x.date===L)),app.leer("rp_session"),app.leer("rp_streak").last];},de);return r;};
+      const bien=await ve("19:00","20:00");expect(bien.slice(0,4)).toEqual([1,L,true,true]);expect(await ve("23:40","00:30")).toEqual(bien);
+      /* y el lunes es lunes: su rutina, y la semana nueva a cero, con la pasada contada */
+      await en(app,"00:31",()=>{expect([app.w.today(),app.w.rutinaTarjeta(),app.w.weekStats().hechas,app.w.weekStats().racha>0]).toEqual(["2026-12-21","gym_empuje",0,true]);},"2026-12-21");app.reiniciarMemoria();});
+    test("si el teléfono recarga la app a las 00:04, sigue donde iba y no pide cerrarlo",async app=>{
+      const D=sin(F.dueno());app.reiniciarMemoria();
+      await en(app,"23:50",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,3));});const foto=JSON.stringify(app.leer("rp_session"));
+      await en(app,"00:04",async()=>{app.reiniciarMemoria();await app.w.entCarga();app.ev("entS={nov:[],m:[]}");expect(app.w.entContexto()).toContain("Ahora: domingo 2026-12-20, 00:04, pasada la medianoche: su entreno de hoy empezó antes y sigue abierto.");app.ev("entS=null");app.w.resumeSessionCheck();app.w.renderHome();expect(app.$("#finov").classList.contains("show")).toBe(false);
+        expect(app.w.sessActive(K)).toBe(true);expect(app.texto("#todayCard")).toContain("Continuar");expect(JSON.stringify(app.leer("rp_session"))).toBe(foto);},"2026-12-21");app.reiniciarMemoria();});
+    test("dejado sin cerrar más de tres horas, o visto por la mañana, ya es el día nuevo; y sin entreno abierto, siempre",async app=>{
+      const D=sin(F.dueno()),dia=(h,d)=>en(app,h,()=>app.w.today(),d||"2026-12-21");app.reiniciarMemoria();
+      await en(app,"23:50",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,3));});
+      expect([await dia("00:01"),await dia("02:40"),await dia("03:10"),await dia("07:00"),await dia("00:30","2026-12-22")]).toEqual([L,L,"2026-12-21","2026-12-21","2026-12-22"]);
+      app.w.localStorage.removeItem("rp_session");expect(await dia("00:01")).toBe("2026-12-21");
+      app.w.localStorage.setItem("rp_session","{roto");expect(await dia("00:01")).toBe("2026-12-21");app.reiniciarMemoria();app.sembrar({});});
+  });
+
   /* registrar justo pasada la medianoche cierra la sesion de ayer (touchSess
      abre la de hoy) y con ella se vacia la memoria: el numero de la serie se
      leia despues, de una lista que ya no estaba, y un record daba TypeError */
   escenario("Registrar una serie al cruzar la medianoche",F.vacio,()=>{
-    test("un récord a las 00:00 se registra sin error y no se marca en una serie que no está en la sesión",async app=>{
+    /* seguido es el mismo entreno (HU-136); dejado mas de tres horas, el de ayer se cierra */
+    for(const seguido of [true,false])test("un récord a las 00:00 se registra sin error y no se marca en una serie que no está en la sesión"+(seguido?", entrenando seguido":", tras más de tres horas"),async app=>{
       await aLaSerie(app,{reducido:true});
       const RD=app.w.Date;let t=0;
       app.w.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(t);}static now(){return t;}};
       try{
         /* el dia antes que la hora: un dia sin medianoche no se la lleva */
-        const noche=new Date(),madrugada=new Date();noche.setHours(23,59,50,0);
+        const noche=new Date(),madrugada=new Date();noche.setHours(seguido?23:20,59,50,0);
         madrugada.setDate(madrugada.getDate()+1);madrugada.setHours(0,0,10,0);
         const ayer=F.ds(noche);
         t=noche.getTime();app.w.logSet();
         expect(app.leer("rp_session").date).toBe(ayer);
         app.w.skipRest();await app.espera(350);
         expect(app.ev("steps[stepi].setNo")).toBe(2);
-        t=madrugada.getTime();expect(app.w.today()).toBe(F.ds(madrugada));
+        t=madrugada.getTime();expect(app.w.today()).toBe(seguido?ayer:F.ds(madrugada));
         app.ev("curW=62.5;curReps=8");expect(app.w.isPR("press_banca_db",62.5,8)).toBe(true);
         app.w.logSet();
+        if(seguido){const s=app.leer("rp_session");expect([s.date,s.log.press_banca_db.map(x=>x.w+"x"+x.reps),(s.pr||[]).some(p=>p.i===1),(s.pr||[]).every(p=>(s.log[p.id]||[])[p.i])]).toEqual([ayer,["60x8","62.5x8"],true,true]);return;}
         /* las dos series quedan guardadas, en la sesion de ayer, que se cerro */
         const l=app.leer("rp_logs").press_banca_db.filter(r=>r.date===ayer);
         expect(l.map(r=>r.sets.map(x=>x.w+"x"+x.reps))).toEqual([["60x8","62.5x8"]]);
         const s=app.leer("rp_session")||{log:{}};
         expect((s.pr||[]).filter(p=>!(s.log[p.id]||[])[p.i])).toEqual([]);
-      }finally{app.w.Date=RD;}
-      app.reiniciarMemoria();});
+      }finally{app.w.Date=RD;app.reiniciarMemoria();}});
   });
 
   /* almacenamiento dañado: la app tiene que seguir abriendo */

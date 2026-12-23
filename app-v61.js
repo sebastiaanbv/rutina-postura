@@ -1082,7 +1082,7 @@ function show(v){if(!$(v).classList.contains("active")){focoVista=true;cuidaFoco
   document.title=[{history:"Calendario",progress:"Progreso",settings:"Ajustes"}[v]||v!=="home"&&(ROUTINES[curRoutine]||{}).name,"Mi Rutina"].filter(Boolean).join(" · ");
   document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$(v).classList.add("active");
   /* la pantalla de primera vez solo tapa Inicio */
-  if(v!=="home")verBienvenida(false);
+  if(v!=="home")verBienvenida(false);if(v!=="guided")finDe=null;
   if(v!=="routine"&&v!=="editor")recien=null;if(v!=="editor")cierraBorrador();
   if(v==="guided")requestWake();else{releaseWake();clearRestNotif();toastFuera();iaFinFuera();}
   document.querySelectorAll(".nav .tab").forEach(t=>{const on=t.dataset.v===v;if(on)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");});
@@ -1362,12 +1362,23 @@ const LIMPIA={
 function limpia(k,v){const f=LIMPIA[k];if(!f||v==null)return v;
   try{return f(v);}catch(e){return v;}}
 function ds(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-function today(){return ds(new Date());}
+/* HU-136: el dia lo pone el entreno, no el reloj. Mientras hay uno abierto que empezo ayer y no se ha dejado
+   (QUIETA_MS desde lo ultimo), sigue siendo ayer para toda la app; tambien en su pantalla de fin (finDe). Con el dia
+   cambiando a las 00:00, seguir entrenando lo partia en dos mitades «a medias»: ninguna contaba y se perdia la racha.
+   Solo de madrugada: el resto del dia ni se mira. Lo que se lee se guarda hasta que cambia, que today() se llama mucho */
+let finDe=null,nocheTxt=null,nocheS=null;
+function today(){const n=new Date(),h=ds(n);return n.getHours()<6&&deAnoche(n)||h;}
+function deAnoche(n){const a=new Date(n);a.setDate(a.getDate()-1);const ayer=ds(a);if(finDe===ayer)return ayer;
+  let t=null;try{t=localStorage.getItem("rp_session");}catch(e){}
+  if(t!==nocheTxt){nocheTxt=t;nocheS=null;const s=t&&loadSess();if(s)nocheS={f:s.date,t:Math.max(+s.startedAt||0,+s.lastAt||0,...horasDe(s.log))};}
+  return nocheS&&nocheS.f===ayer&&n-nocheS.t<QUIETA_MS?ayer:null;}
+/* ese dia, como fecha: para la semana, el mes y lo que se cuenta hacia atras */
+function diaHoy(){return dlocal(today());}
 /* "AAAA-MM-DD" a medianoche LOCAL. new Date("2026-09-23") la lee como UTC, y
    en UTC-5 eso cae el dia anterior a las 19:00: el pesaje de hoy no entraba
    en la media y el domingo se salia de su semana. */
 function dlocal(s){return new Date(s+"T00:00:00");}
-function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return ds(d);}
+function yesterday(){const d=diaHoy();d.setDate(d.getDate()-1);return ds(d);}
 function loadStreak(){return jget("rp_streak",{count:0,best:0,last:null,total:0});}
 function completeDay(){const s=loadStreak(),t=today();if(s.last!==t){s.count=(s.last===yesterday())?s.count+1:1;s.last=t;s.total=(s.total||0)+1;}s.best=Math.max(s.best||0,s.count);jset("rp_streak",s);return s;}
 
@@ -1485,7 +1496,7 @@ function gymSessionsByWeek(){const m={},j=mediasJuntas();
   return m;}
 /* dias de esta semana (lunes a hoy) con alguna rutina que no es de fuerza:
    la misma cuenta que el bloque "Postura y cuello" de Progreso */
-function posturaSemana(){const desde=wkKey(new Date()),dias={};
+function posturaSemana(){const desde=wkKey(diaHoy()),dias={};
   histRows().forEach(r=>{if(GYMKEYS.indexOf(r.key)<0&&r.date>=desde)dias[r.date]=1;});
   return Object.keys(dias).length;}
 function weekGoal(){const p=loadPlan();
@@ -1498,7 +1509,7 @@ function planDesde(){const d=prefGet("planDesde","");return FECHA.test(d)&&d<=to
    hecho, tambien ese dia, sin pasar de la de siempre. HU-115: lo puesto en descanso solo para su fecha, tampoco. 0: semana
    de descanso o, puesto el plan sin dias suyos por delante, una que aun no empieza (HU-119): se leia «0 de 1» sin poder hacerlo.
    HU-121: en esa no se debe nada, pero lo que se entrene la cumple: puesto el sabado, el domingo entrenado no sumaba */
-function metaViva(l,s){l=l||wkKey(new Date());const n=weekGoal(),d=planDesde(),p=loadPlan(),q=noSeDeben(l,p,s||loadSemana());if(d<=l||!p.some(esFuerza))return n-q;
+function metaViva(l,s){l=l||wkKey(diaHoy());const n=weekGoal(),d=planDesde(),p=loadPlan(),q=noSeDeben(l,p,s||loadSemana());if(d<=l||!p.some(esFuerza))return n-q;
   const quedan=p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length;if(!quedan&&lunDe(d)===l)return Math.min(n,gymSessionsByWeek()[l]||0);
   const ya=histRows().reduce((s,r)=>s+(GYMKEYS.indexOf(r.key)>=0&&r.date>=l&&(r.date<d||r.date===d&&!esFuerza(p[dowDe(d)]))?r.cuenta:0),0);
   return Math.min(n,ya+quedan)-q;}
@@ -1510,7 +1521,7 @@ function noSeDeben(l,p,s){const d=planDesde(),fs=DIAS7.map(i=>masDias(l,i));if(!
   const n=v=>fs.filter(f=>f>=d&&esFuerza(v(f))).length;return Math.max(0,n(f=>p[dowDe(f)])-n(f=>planCrudo(f,s,p)));}
 /* la semana de la fecha f no pide nada: si ya paso, lo dice su foto. semDescanso: por descansos; porEmpezar: porque el
    plan se puso cuando ya no le quedaban dias (HU-119), y no se le llama descanso a lo que nadie marco */
-function sinMeta(f){const l=lunDe(f);return (l<wkKey(new Date())?jget("rp_weekgoal",{})[l]:metaViva(l))===0;}
+function sinMeta(f){const l=lunDe(f);return (l<wkKey(diaHoy())?jget("rp_weekgoal",{})[l]:metaViva(l))===0;}
 function porEmpezar(f){const l=lunDe(f),d=planDesde();return d>l&&lunDe(d)===l&&!noSeDeben(l,loadPlan(),loadSemana())&&sinMeta(f);}
 function semDescanso(f){return sinMeta(f)&&!porEmpezar(f);}
 /* la meta de la semana k, de su foto (gs; m: lo hecho en cada una). HU-121: la que no empezaba y se entreno, guardada con 0
@@ -1525,7 +1536,7 @@ function empiezas(){const f=porEmpezar(today())&&Array.from({length:14},(x,i)=>m
    semanas anteriores a v35 no tienen foto y siguen con la meta actual.
    HU-115: con meta 0 fue de descanso, y ni suma ni corta. La que paso sin abrir la app no
    tiene foto: si llevaba dias sueltos se le hace ahora, antes de que cambie el plan */
-function weekStats(){const m=gymSessionsByWeek(),goal=metaViva(),hoy=new Date();
+function weekStats(){const m=gymSessionsByWeek(),goal=metaViva(),hoy=diaHoy();
   const actual=wkKey(hoy),hechas=m[actual]||0,gs=jget("rp_weekgoal",{}),nuevas=gs[actual]!==goal?{[actual]:goal}:{};
   Object.keys(loadSemana()).map(lunDe).forEach(k=>{if(k<actual&&gs[k]==null)nuevas[k]=metaViva(k);});
   if(Object.keys(nuevas).length)jset("rp_weekgoal",Object.assign(gs,nuevas));
@@ -1695,7 +1706,7 @@ function recapCierre(r,meta){const m=meta?meta+" "+plural(meta,"entreno","entren
   if(r.hechas<r.meta)return (r.hechas||r.series?"Lo hecho cuenta":"Moverte también cuenta")+". Esta semana: "+m+(r.salud?", sin forzar.":".");
   if(r.salud)return "Meta cumplida. Esta semana: "+m+", que lo importante es la constancia.";
   return "Meta cumplida. Esta semana: "+m+" y "+(r.musculo?"más series de "+MUSCNAME[r.musculo].toLowerCase():"una repetición más por serie")+".";}
-function renderRecap(meta){const k=masDias(wkKey(new Date()),-7),r=prefGet("weekRecap","")===k?null:weekRecap(k);
+function renderRecap(meta){const k=masDias(wkKey(diaHoy()),-7),r=prefGet("weekRecap","")===k?null:weekRecap(k);
   const l=r?recapDatos(r):[];
   $("recapCard").innerHTML=r?`<details class="recap"><summary><span><b>Semana pasada:</b> ${l[0]}</span></summary>
     <div class="tx">${l.slice(1).join(" · ")}<p>${recapCierre(r,meta)}</p></div>
@@ -4615,14 +4626,17 @@ function finishSession(k,from){
   sessCommitted=startedAt||Date.now();
   /* solo la propia: la de otra rutina que no cupo al empezar esta sigue
      en rp_session con sus series; borrarla aqui la perdia sin avisar */
-  if(mine)clearSess();
+  if(mine){if(!dOver)finDe=mine.date;clearSess();}
   scheduleRem(!dOver);   /* HU-28: el de hoy ya no toca */
   /* HU-41: los sostenes van aparte, no son series */
-  return {streak:streak,summary:sum,rescued:!!dOver,dia:dOver||today(),tiempos:mine?subeTiempos(k,mine):[],
-    holds:[].concat(...Object.keys(campoSess(mine,"holds")).map(id=>holdsSesion(mine,id)))};}
+  const r={streak:streak,summary:sum,rescued:!!dOver,dia:dOver||today(),tiempos:mine?subeTiempos(k,mine):[],
+    holds:[].concat(...Object.keys(campoSess(mine,"holds")).map(id=>holdsSesion(mine,id)))};
+  /* con pantalla de fin, el dia del entreno sigue hasta salir de ella (show) */
+  if(from!=="guided"&&from!=="sheet")finDe=null;
+  return r;}
 /* ==== fin [S1] ============================================================ */
 const DOW=["L","M","X","J","V","S","D"], DOWLONG=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
-function todayDow(){return (new Date().getDay()+6)%7;}
+function todayDow(){return (diaHoy().getDay()+6)%7;}
 function loadLogs(){return jlee("rp_logs",{});}   /* solo para leer: ver jlee */
 function logsWrite(fn){const logs=jget("rp_logs",{});fn(logs);jset("rp_logs",logs);return logs;}
 /* las n ultimas sesiones CON series, la mas nueva primero: los registros de
@@ -5801,7 +5815,7 @@ function vuelveALista(){if(history.scrollRestoration!=="manual"||!$("routine").c
 /* entrar no crea sesion: nace con lo primero que se registra. Solo une la de
    hoy de esta rutina con la memoria. Una de otro dia no se puede continuar:
    se guarda con su fecha al entrar, como antes de HU-63 */
-function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())closeSess();
+function enterGuided(from){prime();finDe=null;const s0=loadSess();if(s0&&s0.date!==today())closeSess();
   const s=sessActive(curRoutine)?loadSess():null;
   joinSessionLog(curRoutine,s);
   curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;steps=buildSteps(curRoutine);stepi=0;progPrevio=null;conBib={};
@@ -6644,7 +6658,7 @@ function rutinaSuave(){const m="postura_movilidad";
 const GRUPO_MATERIAL={gimnasio:"Gimnasio",casa:"Casa"};
 function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],suave=rutinaSuave(),
     g=m||!seVe(suave)?grupoFuerza(m):null;
-  if(g){const desde=wkKey(new Date()),hechas={};histRows().forEach(r=>{if(r.date>=desde)hechas[r.key]=1;});
+  if(g){const desde=wkKey(diaHoy()),hechas={};histRows().forEach(r=>{if(r.date>=desde)hechas[r.key]=1;});
     const k=g.keys.find(k=>ROUTINES[k]&&!hechas[k]);if(k)return k;
     if(!seVe(suave))return g.keys[0];}
   return suave;}
@@ -6661,7 +6675,9 @@ function semArmada(){const R=rutinasGuardadas(),l=loadPlan().filter(esFuerza);re
    app y, con Inicio a la vista, al pasar la medianoche (1 s de margen) */
 let tarjetaDia=null,tarjetaDesde=0,diaT=null;
 function miraDia(){if($("home").classList.contains("active")&&(tarjetaDia!==today()||tarjetaDesde!==sinCerrarDesde()))renderHome();else esperaDia();}
-function esperaDia(){clearTimeout(diaT);const a=new Date(),m=new Date(a);m.setHours(24,0,1,0);diaT=setTimeout(miraDia,m-a);}
+function esperaDia(){clearTimeout(diaT);const a=new Date(),m=new Date(a);m.setHours(24,0,1,0);
+  /* con el entreno de anoche abierto el dia aun no cambio: se vuelve a mirar */
+  diaT=setTimeout(miraDia,ds(a)===today()?m-a:6e5);}
 /* ---------- EL ANCHO QUE SOBRABA (HU-130) ----------
    Desde 1000 px sale al lado lo que en el telefono esta a un toque: en Inicio, lo de hoy; en el Calendario,
    los nombres y la semana; en la guia, los musculos y los pasos. Por debajo no se pinta: ni cuesta ni lo
@@ -6759,7 +6775,7 @@ function calShift(d){calM+=d;if(calM<0){calM=11;calY--;}if(calM>11){calM=0;calY+
 /* HU-69: el detalle del dia sale debajo del mes y en un telefono pequeno no se
    veia: al tocar un dia, la pagina baja sola hasta el */
 function calPick(k){calSel=k;renderHistory();aLaVista($("calDay"));}
-function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
+function renderHistory(){const s=loadStreak(),idx=histIndex(),now=diaHoy();
   if(calY==null){calY=now.getFullYear();calM=now.getMonth();}
   if(calSel==null)calSel=today();
   const mesIdx=Object.keys(idx).filter(d=>d.slice(0,7)===calY+"-"+String(calM+1).padStart(2,"0"));
@@ -6985,7 +7001,7 @@ function calActDel(date,t){const l=jget("rp_act",[]),i=l.findIndex(x=>actOK(x)&&
 /* al anadir o quitar dias sueltos la racha deja de coincidir con lo guardado:
    se recuenta desde el historial, que es la fuente real de que dias hubo */
 function recalcStreak(){const s=loadStreak(),idx=histIndex(),keys=Object.keys(idx).sort();
-  let d=new Date(),n=0;
+  let d=diaHoy(),n=0;
   if(!idx[ds(d)])d.setDate(d.getDate()-1);
   while(idx[ds(d)]&&n<1000){n++;d.setDate(d.getDate()-1);}
   let run=0,best=0,prev=null;
@@ -8357,7 +8373,7 @@ function iaRevDatos(LOGS){const todos=LOGS||loadLogs(),logs=sinDiasDescarga(todo
   const sal=goalPref()==="salud"?musculosEn(0,logs):null,media=m=>Math.max((tot[m]||0)*7/utiles,sal?sal(m).avg:0),de=planPara(todos),plan={};
   Object.keys(meta).forEach(m=>{plan[m]=de(m,media(m));});
   return {dias:dias,meta:meta,ult:ult,media:media,plan:plan,filas:filas,descarga:enDl(7)?2:enDl(dias)?1:0};}
-function iaTextoRev(D){const una=x=>fmtC(Math.round(x*10)/10),w=weekStats(),lun=wkMonday(new Date()),ms={};lun.setDate(lun.getDate()-7);
+function iaTextoRev(D){const una=x=>fmtC(Math.round(x*10)/10),w=weekStats(),lun=wkMonday(diaHoy()),ms={};lun.setDate(lun.getDate()-7);
   D.filas.forEach(f=>Object.keys(MUSC[f.id]).forEach(m=>{ms[m]=1;}));
   return iaObjetivo()+"\nSesiones de fuerza: "+w.hechas+" esta semana"+(w.goal?"":empiezas()?", que aún no le tocaban":", que es de descanso")+", "+(gymSessionsByWeek()[ds(lun)]||0)+" la semana pasada"+(semDescanso(ds(lun))?", que fue de descanso":"")+"; meta "+(w.goal||weekGoal())+"."
     +(D.descarga?"\nHubo una semana de descarga, con la mitad de series a propósito: la media no la cuenta"+(D.descarga>1?", pero los últimos 7 días sí la tocan. Fíjate en la media.":"."):"")
@@ -8411,7 +8427,7 @@ function iaValidaRev(r,D,datos){if(!r||typeof r!=="object"||!Array.isArray(r.pro
   return {resumen:ok.length===r.propuestas.length?texto(r.resumen,240):"",p:ok};}
 /* la de esta semana y este objetivo, o null */
 function iaRevGuardada(){const g=iaAjustes().revision;
-  return g&&typeof g==="object"&&g.semana===wkKey(new Date())&&g.obj===goalPref()&&Array.isArray(g.p)?g:null;}
+  return g&&typeof g==="object"&&g.semana===wkKey(diaHoy())&&g.obj===goalPref()&&Array.isArray(g.p)?g:null;}
 let iaR=null;   /* {fase, error, tipo, ctrl, n, no: {indice: 1}, vista, t} */
 function iaRevNuevo(){if(iaR){iaR.n++;if(iaR.ctrl)try{iaR.ctrl.abort();}catch(e){}}
   iaR={fase:"boton",error:"",tipo:null,ctrl:null,n:0,no:{},vista:false,t:-Infinity};}
@@ -8446,7 +8462,7 @@ function iaRevPinta(){const b=$("iaRevCaja");if(b){const h=iaRevHTML();if(b.inne
 async function iaRevisar(){const R=iaR;if(R.fase==="pensando"||!iaDisponible()||iaRevGuardada()||iaRevDoble())return;
   const D=iaRevDatos();
   if(!D.filas.length){R.error="No hay ejercicios que el entrenador pueda usar contigo.";iaRevPinta();return;}
-  const listo=r=>{R.no={};R.vista=true;iaGuardaAjustes({revision:{semana:wkKey(new Date()),obj:goalPref(),resumen:r.resumen,p:r.p}});};
+  const listo=r=>{R.no={};R.vista=true;iaGuardaAjustes({revision:{semana:wkKey(diaHoy()),obj:goalPref(),resumen:r.resumen,p:r.p}});};
   /* por salud solo se suma: si a nada se le puede, cualquier respuesta se descartaria. No se paga por ella */
   if(!D.filas.some(f=>[1,-1].some(n=>iaRevVale({k:f.k,id:f.id,de:f.sets,a:f.sets+n},D)))){listo({resumen:"",p:[]});R.error="";iaRefresca();return;}
   const n=++R.n,ctrl=new AbortController(),datos=iaTextoRev(D);let r=null,e=null;
@@ -8944,7 +8960,7 @@ function cambiaGrupo(n){const antes=gruposVisibles(),on=!antes.some(g=>grupoDe(g
   const t=document.querySelector('#setGrupos .toggle[data-g="'+n+'"]');
   if(t){t.classList.toggle("on",on);t.setAttribute("aria-checked",String(on));}}
 
-function dOffset(n){const d=new Date();d.setDate(d.getDate()-n);return ds(d);}
+function dOffset(n){const d=diaHoy();d.setDate(d.getDate()-n);return ds(d);}
 /* uno que en una tuya se puso a calentar sin ser de eso no pierde por ello su historial */
 function warmIds(){const s={};GYMKEYS.forEach(k=>{const r=ROUTINES[k]||{};(r.warm||[]).forEach(id=>{if(!r.hecha||esDeCalentar(id,r.group))s[id]=1;});});return s;}
 /* cuenta: lo que suma en gymSessionsByWeek. Dos medias que juntas llegan, una vez */
@@ -10052,7 +10068,7 @@ function bwRate(arr){const pts=[];for(let i=27;i>=0;i--){const d=dOffset(i),m=ma
   return {kgw:kgw,pct:100*kgw/cur,cur:cur};}
 
 /* --- series por musculo --- */
-function weekStart(off){const d=new Date();const dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow-7*off);return ds(d);}
+function weekStart(off){const d=diaHoy();const dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow-7*off);return ds(d);}
 function muscleSets(fromDate,toDate,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),m={};
   Object.keys(logs).forEach(id=>{const f=MUSC[id];if(!f)return;
     logs[id].forEach(r=>{if(r.date<fromDate||r.date>toDate)return;
@@ -10157,7 +10173,7 @@ const mediasDe=rows=>rows.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0).length;
 function cuentaEntrenos(n,fz,med,f){return f(n)+" "+plural(n,"entreno","entrenos")+(!fz?"":fz===n?" de fuerza":", "+f(fz)+" de fuerza")+(med?" · "+f(med)+"\u00a0"+plural(med,"quedó","quedaron")+" a\u00a0medias":"");}   /* toda pegada no cabia a 320 px al 200 % y partia «medias» */
 const aMediasN=n=>n?n+"\u00a0a\u00a0medias":"";   /* no se parte entre dos lineas */
 const NO_SUMA="no suma en la semana",CUENTA_DESDE="cuenta un entreno desde el 60\u00a0% de sus ejercicios o de sus series";
-function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
+function monthSummary(rows,logs){const t=diaHoy(),dia=t.getDate(),
     cur=ds(t).slice(0,7),pd=new Date(t.getFullYear(),t.getMonth()-1,1),prev=ds(pd).slice(0,7),
     inM=(d,m)=>d&&d.slice(0,7)===m&&+d.slice(8,10)<=dia,feed=prReales(70,logs);
   const calc=m=>{let ses=0,fz=0;const med=mediasDe(rows.filter(r=>inM(r.date,m)));
