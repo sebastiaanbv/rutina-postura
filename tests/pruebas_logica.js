@@ -1221,7 +1221,7 @@
   const deDonde=(app,juego,c,t)=>{const [k,id]=c.split(" "),u=(juego().rp_logs[id]||[]).filter(r=>(r.sets||[]).length).pop(),m=t&&/^La vez pasada (\d+)(?=.*: hoy )/.exec(t.why||"");
     if(!m||!u||!u.k||u.k===k||c===LIGERO)return t;expect([c,+m[1]]).toEqual([c,u.sets[0].reps]);
     return Object.assign({},t,{why:"En "+app.w.planShort(u.k)+", "+app.w.fmtSet(u.sets[0],id)+t.why.slice(m[0].length)});};
-  escenario("Lógica · objetivos de hoy igual que v36 salvo lo previsto (referencia guardada)",F.vacio,()=>{
+  escenario("Lógica · objetivos de hoy igual que v36 salvo lo previsto (referencia guardada)",Fixtures.largo(F.vacio),()=>{
     JUEGOS_OBJ.forEach(([nombre,juego])=>{
       test("todayTarget de todas las rutinas coincide con v36 ("+nombre+")",async app=>{
         const ref=REFERENCIA_OBJETIVOS_V36[nombre],r=await fotoObjetivos(app,juego),cambios=CAMBIOS_OBJETIVOS[nombre]||{};
@@ -2890,7 +2890,7 @@
   /* una serie real en el press de pecho: registrar, dejar pasar el gesto y saltar el descanso */
   async function unaSerie(app){avanzarHasta(app,"press_banca_db");app.w.logSet();await app.espera(400);app.w.skipRest();}
 
-  escenario("Pendientes al final del guiado (dueño)",F.dueno,()=>{
+  escenario("Pendientes al final del guiado (dueño)",Fixtures.largo(F.dueno),()=>{
     test("empezar por el 4.º y llegar al final: avisa de los 3 sin series ni visto y no cierra",app=>{
       app.reiniciarMemoria();app.sembrar(F.dueno);const antes=app.leer("rp_history").length;
       const c=contarCierres(app);let l;
@@ -3103,7 +3103,7 @@
     l.querySelector(".prtag")?l.querySelector(".prtag").getAttribute("aria-label"):""]);
   const sinAviso=app=>{app.$("#toast").innerHTML="";};
 
-  escenario("Récord en la propia serie",F.vacio,()=>{
+  escenario("Récord en la propia serie",Fixtures.largo(F.vacio),()=>{
     test("dos series iguales que baten la marca: solo la primera lleva la clase pr",async app=>{limpio(app,base());
       await anotar(app,[[32.5,8],[32.5,8]]);
       expect(prs(app)).toEqual([[32.5,8,0,"Peso máximo"]]);

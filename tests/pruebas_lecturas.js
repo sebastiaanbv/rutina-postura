@@ -22,7 +22,7 @@
   /* va con «Cómo se hace», en «Más» (HU-83) */
   const linea=app=>Array.from(app.mas().querySelectorAll(".porque"));
 
-  escenario("Lecturas · por qué está en tu rutina (HU-35)",F.dueno,()=>{
+  escenario("Lecturas · por qué está en tu rutina (HU-35)",Fixtures.largo(F.dueno),()=>{
     test("cada ejercicio de fuerza que no es calentamiento tiene su frase, y ninguna frase es de otro",app=>{
       const R=app.ev("ROUTINES"),GK=app.ev("GYMKEYS");expect(GK.slice().sort()).toEqual(FUERZA.slice().sort());
       FUERZA.forEach(k=>expect(Object.keys(R[k].why).sort()).toEqual(principales(app,k).slice().sort()));
@@ -126,7 +126,7 @@
     app.w.importData({files:[new app.w.File([t],"copia.json",{type:"application/json"})],value:"copia.json"});await app.cargo();await app.espera(60);
     const desp=app.foto();return Object.keys(antes).filter(k=>k!=="rp_lastexport"&&k!=="rp_weekgoal"&&antes[k]!==desp[k]);}
 
-  escenario("Lecturas · del punto débil a sumar una serie (HU-36)",F.vacio,()=>{
+  escenario("Lecturas · del punto débil a sumar una serie (HU-36)",Fixtures.largo(F.vacio),()=>{
     test("plannedSets suma las series de cada rutina del plan por su parte en el músculo, sin calentamientos",app=>{
       const M=app.ev("MUSC"),W=app.w,cuenta=(k,m)=>{const w=W.warmIds();
         return W.effList(k).reduce((n,id)=>n+(w[id]?0:((M[id]||{})[m]||0)*W.dose(k,id).sets),0);};
@@ -347,7 +347,7 @@
   const rutinas=app=>{const f=app.foto();return ["rp_rutinas","rp_extras","rp_swaps","rp_custom","rp_doses","rp_plan","rp_logs"].map(q=>[q,f[q]]);};
   const enProgreso=app=>app.$("#progress").classList.contains("active");
 
-  escenario("Lecturas · completar el plan que no llega (HU-97)",F.vacio,()=>{
+  escenario("Lecturas · completar el plan que no llega (HU-97)",Fixtures.largo(F.vacio),()=>{
     test("con todo el plan hecho, Casa y Gimnasio: el músculo al que el plan no llega dice lo que da y se puede tocar",app=>{
       [[DFLOJA(),"salud"],[DGYM(),"masa"]].forEach(([D,g])=>{semana(app,D,[1,2,3,4]);const antes=rutinas(app);ve(app);const W=app.w,G=W.muscGoal(),N=app.ev("MUSCNAME");
         expect(cortas(app).length).toBeGreaterThan(0);let cortosDePlan=0;

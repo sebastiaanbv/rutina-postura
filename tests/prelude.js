@@ -22,6 +22,8 @@
      import() del modulo) lo ve el registro de recursos. Las pruebas dejan su
      cliente falso en window.__iaFalsa. __fetchReal es el fetch sin veto: solo
      para mirar la politica, con mode same-origin, que nunca sale a otro origen.
+   - programa largo: con &largo=1 (Fixtures.largo), las tres rutinas del
+     gimnasio de antes de HU-144.
    - reloj: el del arnes (lib.js), hoy a las 12:00 locales y avanzando desde
      ahi, con el mismo desfase: lo que siembra el arnes y lo que lee la app
      son de la misma hora. Sin arnes (la app abierta a mano), el de siempre. */
@@ -82,6 +84,13 @@
   if(typeof des==="number")W.Date=(function(Base){return class extends Base{
     constructor(...a){if(a.length)super(...a);else super(Base.now()+des);}
     static now(){return Base.now()+des;}};})(W.Date);
+  /* Fixtures.largo: el programa largo, puesto en cuanto la app ha declarado el suyo y
+     antes de que lea nada. ROUTINES y SECDOSE son const: se alcanzan por su nombre */
+  if(/[?&]largo=1/.test(location.search)&&W.parent.PROGRAMA_LARGO){var SP=Storage.prototype,lee0=SP.getItem;
+    SP.getItem=function(){var R=null,D;try{R=(0,eval)("ROUTINES");D=(0,eval)("SECDOSE");}catch(e){R=null;}
+      if(R){SP.getItem=lee0;var P=JSON.parse(JSON.stringify(W.parent.PROGRAMA_LARGO));
+        Object.keys(P.rutinas).forEach(function(k){Object.keys(R[k]).forEach(function(c){delete R[k][c];});Object.assign(R[k],P.rutinas[k]);D[k]=P.dosis[k];});}
+      return lee0.apply(this,arguments);};}
   try{if(navigator.serviceWorker)navigator.serviceWorker.register=function(){
     return Promise.reject(new Error("service worker desactivado en pruebas"));};}catch(e){}
 })();

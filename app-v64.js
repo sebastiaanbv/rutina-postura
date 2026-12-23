@@ -245,7 +245,8 @@ respiracion_diafragmatica:"diaphragmatic-breathing",
 cuello_extension_manual:"manual-neck-extension",
 chin_tuck:"chin-tuck",
 movilidad_cervical:"neck-mobility",
-cuello_flexion_supina:"lying-neck-flexion"};
+cuello_flexion_supina:"lying-neck-flexion",
+open_book:"open-book"};
 /* HU-99: donde se hace cada uno. «eq» solo dice «maquina» o «polea», y la prensa y la hack son
    dos: con una ocupada, la otra resuelve. Aqui, por su dibujo, solo los que comparten sitio; el
    que no sale tiene el suyo. Las poleas son la misma torre, menos la del remo sentado */

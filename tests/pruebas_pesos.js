@@ -49,7 +49,7 @@
       app.reiniciarMemoria();});
   });
 
-  escenario("Relevo · conserva las series del puesto (HU-101)",F.vacio,()=>{
+  escenario("Relevo · conserva las series del puesto (HU-101)",Fixtures.largo(F.vacio),()=>{
     test("cambiar la prensa, el press o el remo deja las mismas series, solo hoy y para siempre; sin cambio, cada uno las suyas",async app=>{
       for(const [k,o,id,n,suyas] of [[P,PR,GO,3,2],[E,PB,PD,4,3],[T,RM,RP,5,4],[E,PB,FL,4,2]]){
         siembra(app,{});expect([id,app.w.dose(k,id).sets]).toEqual([id,suyas]);expect(app.w.dose(k,o).sets).toBe(n);

@@ -1,4 +1,4 @@
-/* Biblioteca de ejercicios (HU-85): 383, uno por dibujo de figs/. La carga
+/* Biblioteca de ejercicios (HU-85): 384, uno por dibujo de figs/. La carga
    bibCarga() de app-<version>.js, y solo cuando se busca uno para agregar.
    window.BIB = [{s:slug de la figura, n:nombre, al:[otros nombres], p:[musculos
    principales], s2:[secundarios], eq:aparato (clave de EQ, "" sin aparato),
@@ -611,6 +611,7 @@ ya("rack-chest-opener","apertura_toracica_rack","apertura de pecho en barra|esti
 b("childs-pose","Postura del niño","child's pose|balasana|estiramiento de espalda","espalda>lumbar,gluteo","","estiramiento",
   ["De rodillas, siéntate sobre los talones y lleva el pecho hacia los muslos.","Estira los brazos al frente y apoya la frente en el piso.","Respira hondo y deja que la espalda se suelte."],{sets:1,holdSec:45});
 ya("kneeling-hip-flexor-stretch","flexor_cadera","psoas|estiramiento de psoas|flexores de cadera","estiramiento");
+ya("open-book","open_book","rotación torácica acostado|abrir el libro","movilidad");
 ya("neck-mobility","movilidad_cervical","movilidad de cuello|girar el cuello|neck mobility","movilidad");
 ya("diaphragmatic-breathing","respiracion_diafragmatica","respirar con el abdomen|respiración abdominal|diaphragmatic breathing","estiramiento");
 ya("levator-scapulae-stretch","elevador_escapula","mirar a la axila|levator scapulae stretch","estiramiento");

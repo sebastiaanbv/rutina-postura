@@ -240,7 +240,7 @@
   });
 
   /* ---------- 6. dicho como lo diria una persona ---------- */
-  escenario("A mano (HU-125) · las palabras",F.dueno,()=>{
+  escenario("A mano (HU-125) · las palabras",Fixtures.largo(F.dueno),()=>{
     const pon=(app,D)=>{app.reiniciarMemoria();app.sembrar(D);},lee=e=>txt(e).replace(/\u00a0/g," ");
     test("ni «1RM» ni «Sobrecarga»: «Más fuerza», «Fuerza estimada» y «Subidas de la semana»; lo guardado no cambia",app=>{
       pon(app,F.dueno());const dice=app.ev("prDice");expect([dice("Mejor 1RM est."),dice("Peso máximo"),dice("Más reps con 22.5 kg")]).toEqual(["Más fuerza","Peso máximo","Más reps con 22,5 kg"]);

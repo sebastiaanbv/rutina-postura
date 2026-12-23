@@ -496,7 +496,7 @@
       finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");app.reiniciarMemoria();}
       expect(mal).toEqual([]);});
   });
-  escenario("La app no se contradice · un entreno también cuenta por el trabajo hecho (HU-121)",F.vacio,()=>{
+  escenario("La app no se contradice · un entreno también cuenta por el trabajo hecho (HU-121)",Fixtures.largo(F.vacio),()=>{
     const A="salud_fuerza_a",ENT=[E,T,P,A,"salud_fuerza_b","salud_equilibrio"],boton=app=>app.$("#todayCard .today-go"),hoy=app=>limpio(app.$("#todayCard").textContent),
       filas=(app,k)=>{const b=app.w.routineBuckets(k);return b.ent.concat(b.se,b.fin).filter(x=>!x.calienta).map(x=>x.id);},
       suma=(app,l)=>l.reduce((n,id)=>n+app.w.doseHoy(app.ev("curRoutine"),id).sets,0),
@@ -608,7 +608,7 @@
       expect(iguales).toBe(100);expect(suben).toBeGreaterThan(20);app.reiniciarMemoria();});
   });
   /* apuntado a mano, un entreno se quedaba en «Sin series anotadas ese día»: con clave se le contaba al entrenador, y sin ella no habia salida */
-  escenario("Calendario · añadir las series a mano (HU-121)",F.dueno,()=>{
+  escenario("Calendario · añadir las series a mano (HU-121)",Fixtures.largo(F.dueno),()=>{
     const N=3,D=F.fecha(N),K="gym_pierna",A="salud_fuerza_a",CLAVES=["rp_history","rp_logs","rp_streak","rp_checks","rp_logged","rp_session","rp_weekgoal"],
       foto=app=>CLAVES.map(k=>localStorage.getItem(k)),txt=e=>limpio(e?e.textContent:""),
       boton=app=>app.$$("#histBody button").find(b=>txt(b)==="Añadir series"),

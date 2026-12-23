@@ -135,7 +135,7 @@
       app.reiniciarMemoria();});
   });
 
-  escenario("Ayer y hoy (HU-133) · «Lo hice»",F.dueno,()=>{
+  escenario("Ayer y hoy (HU-133) · «Lo hice»",Fixtures.largo(F.dueno),()=>{
     /* el dueño, con el entreno de hace unos dias sin anotar */
     const N=4,D=F.fecha(N),dm=D.split("-").reverse().join("/"),
       falta=(app,k,de)=>{const d=(de||F.dueno)(),pl=Array(7).fill(null);pl[app.ev("dowDe")(D)]=k;delete d.rp_session;d.rp_checks={};delete d.rp_semana;d.rp_plan=pl;d.rp_planes=[[F.fecha(20),pl]];

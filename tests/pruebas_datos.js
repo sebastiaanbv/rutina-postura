@@ -989,7 +989,7 @@
 
   /* v36: los saltados y el repaso de pendientes viven en rp_session. La copia
      los lleva, y al volver el guiado sigue donde estaba y en el mismo orden. */
-  escenario("Copia de seguridad · sesión repasando pendientes (dueño)",F.dueno,()=>{
+  escenario("Copia de seguridad · sesión repasando pendientes (dueño)",Fixtures.largo(F.dueno),()=>{
     test("exportar → importar conserva saltados y repaso, y el guiado retoma en el mismo paso",async app=>{
       const R="gym_empuje",l=app.w.effList(R),id=()=>app.ev("steps[stepi].id");
       const avanzarHasta=x=>{for(let n=0;n<300&&id()!==x;n++)app.w.advance();expect(id()).toBe(x);};
@@ -1186,7 +1186,7 @@
       log:{press_banca_db:[{w:40,reps:8,t:t+30000},{w:40,reps:8,t:t+40000}]},pr:[{id:"press_banca_db",w:40,reps:8,lvl:2}]};
     return D;}
   const TIPOS=/Peso máximo|Mejor 1RM|Más reps/;
-  escenario("Récords de v35 (sin i ni kind)",prV35,()=>{
+  escenario("Récords de v35 (sin i ni kind)",Fixtures.largo(prV35),()=>{
     test("el guiado y la pantalla de fin se pintan sin errores y sin etiqueta de tipo",app=>{
       app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");
       expect(app.$$("#guided .setline").length).toBe(2);
@@ -1213,7 +1213,7 @@
 
   /* almacenamiento lleno: jset devuelve false. Lo critico avisa y no pierde
      el dato: ni la serie en memoria ni la sesion guardada. */
-  escenario("Almacenamiento lleno · anotar y terminar en el guiado",F.vacio,()=>{
+  escenario("Almacenamiento lleno · anotar y terminar en el guiado",Fixtures.largo(F.vacio),()=>{
     test("anotar una serie sin espacio avisa y la serie sigue; al haber espacio se guarda",async app=>{
       app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");sinAviso(app);
       const libera=lleno(app,{margen:0});
@@ -1364,7 +1364,7 @@
   const activa=(app,v)=>app.$("#"+v).classList.contains("active");
   async function salirDelGuiado(app){app.w.guidedExit();
     await app.hasta(()=>activa(app,"routine"),3000,"la pantalla de la rutina");}
-  escenario("Almacenamiento lleno · salir del guiado y volver",F.vacio,()=>{
+  escenario("Almacenamiento lleno · salir del guiado y volver",Fixtures.largo(F.vacio),()=>{
     test("la serie que no cupo sobrevive a salir y volver a entrar; con espacio se guarda",async app=>{
       app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");
       /* HU-63: entrar no crea la sesion; el primer visto si, y queda en disco
@@ -1436,7 +1436,7 @@
      la guardaba como terminada. Ahora sale una hoja y nada cambia hasta elegir. */
   const fila=(app,id)=>app.$('#routine .ex[data-ex="'+id+'"]');
   async function cerrarHoja(app){app.w.history.back();await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");}
-  escenario("Otra rutina con Empuje a medias",F.aMedias,()=>{
+  escenario("Otra rutina con Empuje a medias",Fixtures.largo(F.aMedias),()=>{
     test("de partida: Empuje a medias, 3 de 14, y en curso en Inicio",app=>{
       expect(app.leer("rp_session").key).toBe("gym_empuje");
       const st=app.w.sessStats("gym_empuje");
@@ -1732,7 +1732,7 @@
     return {log:copia(app.ev("sessionLog")),ses:sinSello(app),crudo:crudo(),filas:filas(app)};}
   const borrar=(app,i)=>app.$("#sl_press_banca_db_"+i+" .del").click();
   const deshacer=app=>app.$("#toast .tact").click();
-  escenario("Borrar una serie en el guiado",conSerie,()=>{
+  escenario("Borrar una serie en el guiado",Fixtures.largo(conSerie),()=>{
     test("borrar y deshacer deja la sesión idéntica",app=>{
       const antes=abrir(app);
       expect(antes.filas).toHaveLength(3);

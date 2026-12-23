@@ -14,7 +14,7 @@
       try{const a=w.bibCarga();pedidos[0].onerror();expect(await a).toEqual([]);const b=w.bibCarga(),c=w.bibCarga();
         expect(pedidos.map(x=>x.getAttribute("src"))).toEqual(["biblioteca.js","biblioteca.js"]);expect(b===c).toBe(true);pedidos[1].onerror();await b;}
       finally{delete h.appendChild;}
-      const B=await w.bibCarga();expect(B).toHaveLength(383);expect(await w.bibCarga()===B).toBe(true);});
+      const B=await w.bibCarga();expect(B).toHaveLength(384);expect(await w.bibCarga()===B).toBe(true);});
     test("claves de la app, sin huecos ni repetidos",async app=>{
       const B=await app.w.bibCarga(),Z=app.ev("CXZONAS"),ZN=app.ev("ZNAME"),EQ=app.ev("EQ"),mal=[],vis={},nom={};
       B.forEach(b=>{const no=t=>mal.push(b.s+": "+t);
@@ -76,8 +76,8 @@
       Object.keys(M).forEach(id=>expect([id,!!EX[id]]).toEqual([id,true]));
       /* tiene reparto y nunca registra series: es de postura. Si aparece otro, hay que mirarlo */
       expect(mudo).toEqual(["reverse_fly"]);});
-    test("los 383 de la biblioteca traen músculo, y al agregarlos suman a su barra los de fuerza: estirar, moverse, el equilibrio y el cardio no",async app=>{
-      app.sembrar({});app.w.mergeCustom();const w=app.w,B=await w.bibCarga(),Z=app.ev("ZONAS"),M=app.ev("MUSC"),EX=app.ev("EX"),G=app.ev("MUSCGOAL"),mal=[],NO=["estiramiento","movilidad","cardio","equilibrio"];expect(B).toHaveLength(383);let n=0,no=0;
+    test("los 384 de la biblioteca traen músculo, y al agregarlos suman a su barra los de fuerza: estirar, moverse, el equilibrio y el cardio no",async app=>{
+      app.sembrar({});app.w.mergeCustom();const w=app.w,B=await w.bibCarga(),Z=app.ev("ZONAS"),M=app.ev("MUSC"),EX=app.ev("EX"),G=app.ev("MUSCGOAL"),mal=[],NO=["estiramiento","movilidad","cardio","equilibrio"];expect(B).toHaveLength(384);let n=0,no=0;
       B.forEach(b=>{if(!app.ev("ZNAME")[(b.p||[])[0]])mal.push(b.s+": sin músculo");if(b.yaEs){if(!EX[b.yaEs])mal.push(b.s+": no es "+b.yaEs);return;}
         const id=w.creaEjercicio({fig:b.s,de:"gym_tiron"});if(typeof id!=="string"){mal.push(b.s+": "+id.motivo);return;}
         const p=(Z[id].p||[])[0];n++;if(!p)mal.push(b.s+": creado sin músculo");else if(NO.indexOf(b.pat)>=0){no++;if(M[id])mal.push(b.s+": suma, y no es de fuerza");}else if(G[p]!=null&&(M[id]||{})[p]!==1)mal.push(b.s+": no suma a "+p);});

@@ -26,7 +26,7 @@
   const sinSitio=async(app,fn)=>{const S=app.w.Storage.prototype,orig=S.setItem;
     S.setItem=function(){throw new app.w.DOMException("sin espacio","QuotaExceededError");};try{await fn();}finally{S.setItem=orig;}};
 
-  escenario("Casa · qué sigue cuando ya no se puede subir más (HU-40)",F.vacio,()=>{
+  escenario("Casa · qué sigue cuando ya no se puede subir más (HU-40)",Fixtures.largo(F.vacio),()=>{
     const CAMBIA="Cambiar a Flexiones de pecho",BANDA="Cambié de banda",SERIE="Una serie más, si quieres";
     test("dos sesiones de 12 flexiones en la pared: el porqué nombra la variante y el botón la deja en la rutina; Deshacer la devuelve",async app=>{
       await abre(app,llenas(A,FP,2,12),A,FP);

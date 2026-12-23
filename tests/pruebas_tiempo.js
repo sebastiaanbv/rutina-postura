@@ -24,7 +24,7 @@
   const claves=(app,l)=>l.map(k=>localStorage.getItem(k));
   const PROGRAMA=["rp_doses","rp_swaps","rp_extras","rp_rutinas","rp_excluidos"];
 
-  escenario("¿Menos tiempo? · con lo que ya cambia la lista de hoy (HU-47)",F.dueno,()=>{
+  escenario("¿Menos tiempo? · con lo que ya cambia la lista de hoy (HU-47)",Fixtures.largo(F.dueno),()=>{
     test("en Casa nunca se quitan el equilibrio a una pierna ni la caminata del granjero, ni con su sitio ocupado hoy por otro",app=>{
       const N=["equilibrio_unipodal","caminata_granjero"];
       siembra(app,()=>sinHoy(F.madre()));expect(app.w.opcionesRecorte(Q).map(x=>x.min)).toEqual([20]);
@@ -196,7 +196,7 @@
       app.reiniciarMemoria();});
   });
 
-  escenario("¿Menos tiempo? · a mitad de la sesión y al cerrarla (HU-47)",F.dueno,()=>{
+  escenario("¿Menos tiempo? · a mitad de la sesión y al cerrarla (HU-47)",Fixtures.largo(F.dueno),()=>{
     test("recortar y volver a la completa a mitad: ninguna serie se pierde, lo hecho no se esconde y el guiado sigue donde iba",app=>{
       /* ya hechos: el ultimo aislamiento, y dos de cuatro del press */
       const D=()=>Object.assign(sinHoy(F.dueno()),{rp_session:sesion(E,{[PB]:[[30,8],[30,8]],[EP]:[[25,12]]},{paso:{id:PB,setNo:3},stepi:9}),
@@ -282,7 +282,7 @@
       app.reiniciarMemoria();});
   });
 
-  escenario("¿Menos tiempo? · la pantalla (HU-47)",F.dueno,()=>{
+  escenario("¿Menos tiempo? · la pantalla (HU-47)",Fixtures.largo(F.dueno),()=>{
     test("el chip, la hoja con lo que cabe, y volver a la completa",async app=>{
       siembra(app,()=>sinHoy(F.dueno()));app.w.renderHome();const m=app.w.estMinutes(E),M=ids(app,E).length;app.w.openRoutine(E);
       const sub=()=>txt(app.$("#routine .subttl"));

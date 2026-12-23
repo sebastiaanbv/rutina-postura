@@ -65,7 +65,7 @@
     siembra(app,{});return o;}
   Pruebas.fotoRutinas=()=>JSON.stringify(fotoRutinas(Pruebas.app));
 
-  escenario("Rutinas · sin rp_rutinas, las listas son las de v47 (referencia guardada)",F.vacio,()=>{
+  escenario("Rutinas · sin rp_rutinas, las listas son las de v47 (referencia guardada)",Fixtures.largo(F.vacio),()=>{
     test("los bloques de todas las rutinas, hoy y siempre, y sus minutos",app=>{
       /* con las rutinas de v47: se mide como se arma una lista, no la que trae la app */
       const ref=REFERENCIA_RUTINAS_V47,FA=app.ev("FABRICA"),C=["list","warm","secondary","extras","swaps"],de=Object.fromEntries(Object.keys(FA).map(k=>[k,Object.fromEntries(C.map(c=>[c,FA[k][c]]))]));let r;
@@ -216,7 +216,7 @@
   });
 
   /* ---------- cambiar rutinas, sin pantalla ---------- */
-  escenario("Rutinas · poner, mover, quitar y ordenar (HU-86)",F.vacio,()=>{
+  escenario("Rutinas · poner, mover, quitar y ordenar (HU-86)",Fixtures.largo(F.vacio),()=>{
     test("poner lo deja donde dice colocaEn, los demás siguen en su orden y quitarlo deja la de la app, sin rastro",app=>{
       RUTS(app).forEach(k=>["dead_bug","press_frances","caminadora","sentadilla_goblet","pec_puerta"].filter(id=>puestos(app,k).indexOf(id)<0).forEach(id=>{
         siembra(app,{});const l=mapa(app,k),c=app.w.colocaEn(k,id),r=app.w.ponEnRutina(k,id);
@@ -283,7 +283,7 @@
       expect(Object.keys(app.ev("EX")).filter(id=>/^u_/.test(id))).toEqual([]);});
   });
 
-  escenario("Rutinas · las tuyas: crear, copiar, renombrar y borrar (HU-86)",F.vacio,()=>{
+  escenario("Rutinas · las tuyas: crear, copiar, renombrar y borrar (HU-86)",Fixtures.largo(F.vacio),()=>{
     const grupo=(app,k)=>app.ev("GROUPS").filter(g=>g.keys.indexOf(k)>=0).map(g=>g.title.split(" (")[0]);
     test("de cero: en el orden que se da, o en el recomendado; entra en su grupo y cuenta como de fuerza",app=>{
       siembra(app,{});const l=["curl_barra","caminadora",PB,"pec_puerta",RM,"dead_bug"],a=app.w.guardaRutina({name:"  Torso   corto ",group:"Gimnasio",list:l});
@@ -389,7 +389,7 @@
       expect(mal).toEqual([]);app.reiniciarMemoria();});
   });
 
-  escenario("Rutinas · el editor (HU-86)",F.vacio,()=>{
+  escenario("Rutinas · el editor (HU-86)",Fixtures.largo(F.vacio),()=>{
     const abre=async(app,k,D)=>{siembra(app,D||{});app.w.openRoutine(k);toca(app,boton(app,"Editar rutina"));await app.espera(30);expect(app.activa()).toBe("editor");};
     test("subir y bajar con botones: el foco se queda en el botón, se anuncia, y en el borde lo dice sin moverse",async app=>{
       await abre(app,E);const l=enEditor(app);expect(l).toEqual(puestos(app,E));
@@ -499,7 +499,7 @@
   });
 
   /* ---------- HU-87: varios para el mismo puesto ---------- */
-  escenario("Rutinas · varios ejercicios para el mismo puesto (HU-87)",F.vacio,()=>{
+  escenario("Rutinas · varios ejercicios para el mismo puesto (HU-87)",Fixtures.largo(F.vacio),()=>{
     const RP="remo_polea",RI="remo_invertido",dia=n=>F.fecha(n);
     const reg=(n,k,...s)=>({date:dia(n),k,t:1,sets:s.map(([w,reps])=>({w,reps}))}),his=(n,k,o)=>Object.assign({date:dia(n),key:k,name:"Tirón",exDone:9,exTotal:10,exBase:10,exBaseDone:9,sets:20,min:60},o);
     test("las alternativas elegidas salen las primeras al cambiar, y se eligen de un toque solo por hoy",async app=>{
