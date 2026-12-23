@@ -944,7 +944,7 @@
 
   /* la hoja del entrenador se abre encima del guiado: lo que aplica no puede cortar lo que corre debajo */
   escenario("Entrenador · un cambio en plena rutina no toca el reloj (HU-107)",F.dueno,()=>{
-    const K="gym_pierna",PI="prensa_inclinada",HK="hack_squat",nom=(app,id)=>app.ev("EX")[id].name,paso=app=>app.ev("[steps[stepi].id,steps[stepi].setNo]");
+    const K="gym_pierna",PI="prensa_inclinada",HK="hack_squat",nom=(app,id)=>app.ev("sinParentesis")(id),paso=app=>app.ev("[steps[stepi].id,steps[stepi].setNo]");
     const serie=async(app,w,r)=>{await app.espera(320);app.calma();app.ev("curW="+w+";curReps="+r+";curRir=null");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");};
     /* descansando tras n series de id */
     const descansa=async(app,id,n)=>{app.w.openRoutine(K);app.w.startRoutine(id);for(let i=0;i<n;i++){if(i)app.w.skipRest();await serie(app,50,10);}};
@@ -966,9 +966,9 @@
       ["agrega uno a otra rutina",1,a=>{const c=id=>({tipo:"poner_ejercicio",rutina:"gym_tiron",ejercicio_id:id,detras_de:null,series:null});return c(Object.keys(a.ev("EX")).find(id=>!a.ev("ENT_TIPOS").poner_ejercicio.v(c(id)).e));},a=>/^Sigue: Serie 2 de 3/,a=>[PI,2]],
       ["las series de otro, para siempre",1,a=>({tipo:"dosis",rutina:K,ejercicio_id:"extension_cuadriceps",series:2,descanso_s:null}),a=>/^Sigue: Serie 2 de 3/,a=>[PI,2]],
       ["una serie menos de este",1,a=>hoyAd(PI,"series",{series:2}),a=>/^Sigue: Serie 2 de 2/,a=>[PI,2]],
-      ["este se queda en las que ya van",2,a=>hoyAd(PI,"series",{series:2}),(a,x)=>new RegExp("^Después: Serie 1 de \\d · "+nom(a,x.det).replace(/[()]/g,"\\$&")),(a,x)=>[x.det,1]],
-      ["este se hace con otro",1,(a,x)=>hoyAd(PI,"cambiar",{por_id:x.por}),(a,x)=>new RegExp("^Después: Serie 1 de \\d · "+nom(a,x.por).replace(/[()]/g,"\\$&")),(a,x)=>[x.por,1]],
-      ["este se deja para después",1,a=>({tipo:"dejar_despues",ejercicio_id:PI}),(a,x)=>new RegExp("^Después: Serie 1 de \\d · "+nom(a,x.det).replace(/[()]/g,"\\$&")),(a,x)=>[x.det,1]]];
+      ["este se queda en las que ya van",2,a=>hoyAd(PI,"series",{series:2}),(a,x)=>new RegExp("^Después: "+nom(a,x.det)+", "),(a,x)=>[x.det,1]],
+      ["este se hace con otro",1,(a,x)=>hoyAd(PI,"cambiar",{por_id:x.por}),(a,x)=>new RegExp("^Después: "+nom(a,x.por)+", "),(a,x)=>[x.por,1]],
+      ["este se deja para después",1,a=>({tipo:"dejar_despues",ejercicio_id:PI}),(a,x)=>new RegExp("^Después: "+nom(a,x.det)+", "),(a,x)=>[x.det,1]]];
     L.forEach(([que,n,cambioDe,anuncia,abre])=>test("descansando, "+que+": el reloj y su aviso siguen, y se anuncia lo que viene de verdad; también al deshacer",async app=>{
       await listo(app);const W=app.w,not=[],or={c:W.clearRestNotif,s:W.scheduleRestNotif,b:W.beep};
       try{await descansa(app,PI,n);const l=W.effList(K),x={det:l[l.indexOf(PI)+1],por:suplente(app,PI)},a=reloj(app),t0=sigue(app),antes=rp();expect(t0).toMatch(/^Sigue: Serie /);

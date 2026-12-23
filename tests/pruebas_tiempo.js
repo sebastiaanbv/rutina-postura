@@ -64,7 +64,9 @@
       X.forEach(id=>{expect(l.indexOf(id)).toBe(-1);expect(rec(app).quitar.indexOf(id)).toBe(-1);});
       expect(app.w.estMinutes(E)<=45).toBe(true);
       /* excluir uno que se hace hoy: entra su alternativa, con las series recortadas */
-      siembra(app,()=>sinHoy(F.dueno()));expect(app.w.ponRecorte(E,45)).toBe(true);
+      /* con un minuto mas de descanso en los fondos: sin el, a 45 a este no le toca perder ninguna */
+      siembra(app,()=>{const d=sinHoy(F.dueno()),D=d.rp_doses=Object.assign({},d.rp_doses);D[E]=Object.assign({},D[E]);D[E][FP]=Object.assign({},D[E][FP],{rest:app.w.dose(E,FP).rest+20});return d;});
+      expect(app.w.ponRecorte(E,45)).toBe(true);
       const n=rec(app).series[ES],a=ids(app,E);expect(n).toBe(app.w.dose(E,ES).sets-1);
       expect(app.w.excluir([ES],"gusto")).toBe(true);
       expect(ids(app,E)).toEqual(a.map(id=>id===ES?"extension_triceps_db":id));expect(app.w.doseHoy(E,"extension_triceps_db").sets).toBe(n);

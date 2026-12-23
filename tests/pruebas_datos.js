@@ -225,8 +225,9 @@
       :orig.call(w,q);};}
   /* juego de datos de gimnasio, primera serie del press con una marca que es
      récord seguro. o.series:1 la deja como ultima serie, sin descanso detras */
+  /* con series, la ultima no tiene descanso detras: tampoco el de cambiar de ejercicio (HU-132), que el siguiente descansa 0 */
   async function aLaSerie(app,o){await app.arrancar(F.dueno);movimiento(app,o.reducido);
-    if(o.series)app.w.setDose("gym_empuje","press_banca_db",{sets:o.series});
+    if(o.series){const l=app.w.effList("gym_empuje");app.w.setDose("gym_empuje","press_banca_db",{sets:o.series});app.w.setDose("gym_empuje",l[l.indexOf("press_banca_db")+1],{rest:0});}
     app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");
     expect(app.ev("steps[stepi].setNo")).toBe(1);
     app.ev("curW=60;curReps=8");

@@ -218,7 +218,7 @@
     test("en «Editar rutina» de una larga: la tarjeta dice cuánto dura, qué sale y a qué metas no llega; aplica y deshace, sin red y sin tocar las demás",async app=>{
       const red=[],f0=app.w.fetch;try{for(const k of P.filter(x=>x!=="rest")){await edita(app,k);const antes=rp(),n=app.ev("ROUTINES")[k].name,M=min(app,k),ids=app.ev("puestosFijos('"+k+"').map(x=>x.id)");expect(M>60).toBe(true);
         app.w.fetch=(...a)=>{red.push(String(a[0]));return Promise.reject(new Error("sin red"));};
-        await corta(app);const t=dice(app);expect(t).toContain("Más corta: "+n);expect(t).toContain("Dura"+M+" min");expect(t).toMatch(/Sale: /);expect([k,/no llegan? a su meta/.test(t),t.indexOf(SOBRA)>=0]).toEqual([k,k!=="gym_tiron",k==="gym_tiron"]);expect(t).toContain("Para siempre. Lo que ya registraste se queda.");expect(t).toContain("Cómo queda");expect(rp()).toEqual(antes);
+        await corta(app);const t=dice(app);expect(t).toContain("Más corta: "+n);expect(t).toContain("Dura"+M+" min");expect(t).toMatch(/Sale: /);expect([k,/no llegan? a su meta/.test(t),t.indexOf(SOBRA)>=0]).toEqual([k,true,false]);expect(t).toContain("Para siempre. Lo que ya registraste se queda.");expect(t).toContain("Cómo queda");expect(rp()).toEqual(antes);
         expect(app.$("#planBody").textContent).toContain("«¿Menos tiempo?»");
         expect(boton(app,"Otra propuesta")).toBe(undefined);toca(app,"Dejarla así");await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"la hoja cerrada");expect(rp()).toEqual(antes);await corta(app);toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(red).toEqual([]);
         const T=app.ev("puestosFijos('"+k+"').filter(x=>!x.w).map(x=>x.id)"),m=min(app,k);expect([k,m<=60&&m>=50,T.length>=6&&T.length<=9]).toEqual([k,true,true]);
@@ -270,7 +270,8 @@
     test("si no cabe sin bajar de una meta que se cumplía, la tarjeta lo dice; y si solo sale lo que sobra, también",async app=>{
       const k="gym_pierna";await edita(app,k,F.dueno());const A=app.ev(SEM);await corta(app);toca(app,"45");const t=dice(app);toca(app,"Aplicar");const B=app.ev(SEM),de=Object.keys(A).filter(m=>A[m][0]>=A[m][1]&&B[m][0]<B[m][1]);
       expect(de.length>0).toBe(true);expect(t).toMatch(/Dejan? de llegar a su meta, porque sin eso no cabe: /);de.forEach(m=>expect(t.split("sin eso no cabe: ")[1].split(").")[0]).toContain(app.ev("crMus('"+m+"')")));
-      const q="gym_tiron";await edita(app,q,F.dosAnos());const a=app.ev(SEM);await corta(app);const z=dice(app);toca(app,"Aplicar");const b=app.ev(SEM);
+      /* con los dos grandes a 90 s de descanso: a 120, y descansando tambien entre ejercicios (HU-132), ya no sobra tanto */
+      const q="gym_tiron";await edita(app,q,Object.assign(F.dosAnos(),{rp_doses:{[q]:{jalon_pecho:{rest:90},remo_maquina:{rest:90}}}}));const a=app.ev(SEM);await corta(app);const z=dice(app);toca(app,"Aplicar");const b=app.ev(SEM);
       expect([min(app,q)<=60,Object.keys(a).filter(x=>b[x][0]<a[x][0]&&b[x][0]<b[x][1])]).toEqual([true,[]]);expect(z).toContain(SOBRA);expect(z).not.toMatch(/no llegan? a su meta/);app.reiniciarMemoria();});
     test("solo se ofrece si pasa de 60 min y es de fuerza; a medias hoy no se acorta, y lo dice; una tuya también, y lo de solo hoy no cuenta",async app=>{
       await edita(app,"postura_movilidad");expect(boton(app,"Dejarla en","#editor")).toBe(undefined);
@@ -359,7 +360,7 @@
       /* con la rodilla mal no hay con que hacer cuadriceps, toque el dia que toque; al hombro posterior le faltan, y la contractora inversa pasaria la espalda de 20 */
       const a=con("gimnasio","hack_squat",6,60);expect(a).not.toContain("cuádriceps");expect(a).toContain("lo que queda para hombro posterior también carga espalda, que ya está en su máximo");expect(a.replace(/\(.*?\)/,"()")).toContain("lo que falta () toca la víspera");
       /* en 30 minutos falta y hay con que: lo que no hay es rato */
-      const b=con("casa","press_hombro_db",2,30);expect(b).toContain("en lo que queda no cabe otro ejercicio");
+      const b=con("casa","press_hombro_db",4,30);expect(b).toContain("en lo que queda no cabe otro ejercicio");
       /* y donde de verdad no hay otro, se sigue diciendo */
       expect(con("casa","",4,45)).toContain("no queda otro ejercicio distinto que sume");
       /* contado aparte, dia por dia: cada razon sale si le pasa a alguno, y solo entonces */
