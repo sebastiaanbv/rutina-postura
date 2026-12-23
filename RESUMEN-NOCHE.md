@@ -6,7 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v61 · De corrido | en revisión | Acabar un ejercicio y pasar al siguiente · salir y «Continuar» · corregir una serie · «Más» → «Me molesta» · un día pasado vacío en el Calendario |
+| v61 · De corrido | publicada | Acabar un ejercicio y pasar al siguiente · salir y «Continuar» · corregir una serie · «Más» → «Me molesta» · un día pasado vacío en el Calendario |
 | v60 · A la vista | publicada | La app en un computador · en casa, «Cambiar ejercicio» · Progreso, «Qué hacer ahora» · el final de un entreno · armar una semana de 45 o 60 min |
 | v59 · Sin trabas | publicada | «Que la app la arme» con una molestia anotada · «Editar rutina» (tocar un ejercicio, y «Dejarla en 60 min») · Calendario → «Añadir series» · un ejercicio tuyo sin animación |
 | v58 · A tu medida | publicada | «Nueva rutina» → «Que la app la arme» · la propuesta de una serie que hiciste al límite · la app con la letra al doble |
