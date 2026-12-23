@@ -766,7 +766,15 @@ Si cambia uno, se repasa el otro.
   - **«La hack está ocupada, déjala para después»** (HU-107) es lo mismo que «Dejar para después» del guiado, y
     solo con el entreno de hoy abierto: la tarjeta dice detrás de cuál vuelve. Aplicar o deshacer en pleno
     descanso no para el reloj (§9).
-  - **«Cambios»** guarda los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
+  - **«Lo que sé de ti»** (HU-123). Cada charla empezaba de cero: había que repetirle que solo se puede antes de las
+    seis. Si la persona cuenta algo que vale para otras veces, el entrenador propone recordarlo con su tarjeta, y
+    solo entra al tocar «Aplicar», con Deshacer. Está en «Cambios» y al abrir una charla nueva: la lista entera,
+    «Corregir» en su sitio, «Borrar» (con Deshacer) y «Escribir una»; también con el entrenador apagado. Caben 10
+    notas de 120 letras: es una lista corta que se lee de un vistazo, no un expediente. Como puede haber algo de
+    salud, la tarjeta y la lista dicen dónde se guarda y a quién se le envía: solo en el teléfono, fuera de la
+    copia (como la conversación, que es de donde sale) y a Claude en cada charla, con el permiso ya dado.
+    Cambiar de teléfono las pierde: se vuelven a escribir en un minuto, y una copia se manda por correo.
+  - **«Cambios»** guarda también los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
     tocado, y borrar la conversación.
   - Con dolor, la línea de consulta va antes que la respuesta. Una señal de alarma la contesta la app sola.
 - **Dictar series (HU-06i).** «Dictar series» va bajo el título de cada rutina, donde se ven las
@@ -2360,7 +2368,8 @@ pedir y validar. Cómo se ve, en §8 «Entrenador».
   consentimiento:{v, fecha}}`) e `ia_gasto` (`{mes, usd, llamadas, por_funcion}`) no empiezan por
   `rp_`: `exportData()` no las lleva e `importData()` no las toca, tampoco al volver atrás tras un
   error, sin cambiar ese código. «Borrar todos mis datos» sí las borra, y su confirmación lo dice.
-  Ninguna clave `rp_` nueva.
+  Ninguna clave `rp_` nueva. Lo mismo vale para `ia_charla`, `ia_cambios` (HU-89) e `ia_notas`, «Lo que sé de ti»
+  (HU-123: `[{t, date}]`; la limpia `entNotas` al leer, porque `LIMPIA` es de lo que va en la copia).
 - **El SDK oficial, en `vendor/`.** `@anthropic-ai/sdk` 1.24.0 empaquetado fuera del repo en un
   módulo ESM (versión, huella y tamaño en `docs/ia-claude.md` §8.2), con sus licencias al lado, y
   cargado con `import()` solo la primera vez que se usa. `sw.js` no lo mete en `ASSETS` (su fallo

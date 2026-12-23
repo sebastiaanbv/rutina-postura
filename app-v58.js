@@ -7073,7 +7073,7 @@ function scheduleRem(hecho){remTimers.forEach(t=>clearTimeout(t));const yo=remTi
    vistos, plan y peso corporal intactos. Y el asistente (HU-06a): quien deja
    el telefono en blanco espera que la clave se vaya con todo */
 function wipe(){const hay=loadFotos().length;
-  if(!confirm("Esto borra TODO de este teléfono: racha, historial, actividades, pesos registrados, vistos, plan semanal, peso corporal, "+(hay?"fotos de progreso, ":"")+"recordatorios y la clave del entrenador.\n\n¿Seguro? Haz antes una copia de seguridad si no quieres perderlo."))return;
+  if(!confirm("Esto borra TODO de este teléfono: racha, historial, actividades, pesos registrados, vistos, plan semanal, peso corporal, "+(hay?"fotos de progreso, ":"")+"recordatorios, la clave del entrenador y lo que sabe de ti.\n\n¿Seguro? Haz antes una copia de seguridad si no quieres perderlo."))return;
   if(!confirm("Última confirmación: no hay vuelta atrás."))return;
   const indice=loadFotos();
   Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0||k.indexOf("ia_")===0).forEach(k=>localStorage.removeItem(k));
@@ -7242,7 +7242,7 @@ function iaEstadoHTML(){const t=iaEstadoTexto(),i=(t+" ").indexOf(". ")+1;return
    para lo mismo ni una cuenta con lo que ya se envia, como lo que da el plan, que son esas series por esas veces (HU-105);
    pero se dicen */
 const IA_ENVIA=[
-  ["Hablar con el entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y el entreno que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
+  ["Hablar con el entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, lo que aceptaste que recuerde de ti, los días y la hora de lo registrado y el entreno que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
   ["Dictar series","el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso."],
   ["Adaptar el entreno de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
   ["Preguntas sobre un ejercicio","lo que preguntas (300 caracteres como mucho) y lo que ya preguntaste hoy sobre él con sus respuestas, tu objetivo, lo que la app dice de ese ejercicio (su nombre, sus pasos, su consejo, sus músculos y su equipo) y las repeticiones de tu última serie, con cuántas más podías."],
@@ -7266,7 +7266,7 @@ function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGast
           <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div></li></ol>
       <div class="fh">Una conversación con ${M[iaModelo()].nombre} cuesta ${iaCharlaTxt(iaModelo())} de dólar, más o menos. Se lo pagas a Anthropic, no a la app.</div>`}</div>
     <div class="field"><div class="fl">Qué se envía</div>
-      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, cuando le hablas y le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
+      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, cuando le hablas, recibe además lo que aceptaste que recuerde de ti y, si le hace falta para contestarte, mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
       <details class="cxz" id="iaDetalle"><summary>Leer el detalle completo</summary>
       <div class="fh">Cada función envía a Anthropic, la empresa de Claude, solo lo suyo y solo cuando la usas:</div>
       ${IA_ENVIA.map(x=>`<div class="fh"><b>${x[0]}:</b> ${x[1]}</div>`).join("")}

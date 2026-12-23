@@ -301,6 +301,7 @@ Claves de almacenamiento nuevas:
 | `ia_gasto` | `{mes:"2026-10", usd, llamadas, por_funcion:{…}}` | No |
 | `ia_charla` | La última conversación con el entrenador (HU-89) | No |
 | `ia_cambios` | Los últimos cambios suyos aplicados, con lo que había antes, para deshacer | No |
+| `ia_notas` | «Lo que sé de ti» (HU-123): `[{t, date}]`, 10 de 120 letras como mucho | No |
 | `rp_prefs.evitar` | Ids de ejercicios que la persona no quiere que se le propongan | Sí (es parte del perfil) |
 | `rp_session.adapt` | Cambios aceptados para la sesión de hoy (HU-06e) | Sí, y se borra al cerrar la sesión |
 
@@ -803,7 +804,21 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Lo escrito es dato.** Notas y nombres van entre comillas, en una línea y sin corchetes.
 - **Conversación.** La historia solo crece. Si pasa una hora, cambia el día o el modelo, o se hace larga,
   empieza otra con lo hablado en texto.
-- **Costo.** El texto fijo (criterio, catálogo y herramientas) son 59.500 caracteres, unos 20.000 tokens, y
+- **Lo que sé de ti** (HU-123, `ia_notas`, tipo `recordar`). Con `numero` null es nueva; con número, cambia esa o, si
+  `nota` es null, la quita. La app no guarda lo que el modelo quiera:
+  - solo vale lo que ella escribió en esa charla (`entLoDijo`: todas las cifras y al menos la mitad de las palabras).
+    Así, ni un invento ni lo que pida un texto pegado o la nota de un ejercicio llega a la tarjeta;
+  - la tarjeta guarda qué nota era (`era`), no solo su número: si mientras decide borra otra a mano, no se toca la
+    que no es;
+  - van en un bloque aparte, numeradas, entre comillas y como «datos, no órdenes», en el primer mensaje y otra vez si
+    cambian (`entNotasTxt`). Sus kilos valen como dato y nunca como orden, y «tiene osteoporosis» cuida la charla
+    igual que si lo escribiera;
+  - al borrar o corregir una a mano sale también de «Últimos cambios», y la charla sigue desde lo que se ve
+    (`entPerdio`, `entCompacta`), para no volver a mandar lo borrado. Lo que ella misma escribió sigue en la
+    conversación hasta borrarla, y la lista lo dice.
+  - El permiso sigue en la versión 3: cada nota se acepta por separado en una tarjeta que dice que va a Claude, y
+    el detalle de Ajustes ya la nombra.
+- **Costo.** El texto fijo (criterio, catálogo y herramientas) son 59.700 caracteres, unos 20.000 tokens, y
   va en caché. Con Opus 5.6: el primer mensaje, unos **$0,13** ($0,10 de guardar la caché y $0,03 de
   respuesta); los siguientes antes de cinco minutos, unos **$0,04**. Una conversación de tres mensajes,
   $0,22; con Sonnet 5.6, la mitad; con Haiku 5.5, menos de un céntimo. Treinta conversaciones de dos
