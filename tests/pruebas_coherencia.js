@@ -225,10 +225,10 @@
       for(const [g,s,v] of [["salud","Últimos 28 días · 9 a medias","0 de 12 entrenos"],["masa","28 días: 0 % de tu plan · 9 a medias","0 de 3 entrenos"]])await enJueves(app,()=>D(g,[3]),()=>{const antes=app.leer("rp_history");app.w.irA("progress");
         expect(fila(app,"pgConstancia")).toEqual([s,v]);
         const t=lee(app.bloqueProg("pgConstancia"));expect(t).toContain("Y 9 que quedaron a medias: están en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios o de sus series.");
-        expect(t).toContain("9 entrenos · 9 de fuerza, 9 a medias");
+        expect(t).toContain("9 entrenos de fuerza · 9 quedaron a medias");
         /* del 1 al 8 de octubre van tres; en septiembre, del 1 al 8, ninguno */
         expect(fila(app,"pgMes")[1]).toBe("3 entrenos");expect(fila(app,"pgMes")[0]).toMatch(/^3 a medias · \+3 que en septiembre$/);expect(lee(app.bloqueProg("pgMes"))).toContain("3 entrenos de fuerza, 3 a medias.");
-        app.w.show("history");app.w.renderHistory();expect(lee(app.$("#histBody .calsum"))).toBe("Octubre: 3 entrenos · 3 de fuerza, 3 a medias");app.w.irA("progress");
+        app.w.show("history");app.w.renderHistory();expect(lee(app.$("#histBody .calsum"))).toBe("Octubre: 3 entrenos de fuerza · 3 quedaron a medias");app.w.irA("progress");
         if(g==="salud"){const h=lee(app.bloqueProg("pgSemana"));expect(h).toContain("0 de 3 entrenos · 2 a medias");expect(h).toContain("Para la meta cuenta un entreno desde el 60 % de sus ejercicios o de sus series. Los minutos suman siempre.");}
         expect(app.leer("rp_history")).toEqual(antes);});app.reiniciarMemoria();});
     test("si hay postura, el mes dice cuántos fueron de fuerza: los que cuenta Constancia",async app=>{

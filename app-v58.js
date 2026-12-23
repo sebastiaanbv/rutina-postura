@@ -1008,7 +1008,7 @@ function prKind(id,w,reps,i,a){w=w||0;reps=reps||0;
   return w>0?"Más reps con "+fmtW(w)+" "+((EX[id]||{}).unit||"kg"):"Más reps";}
 /* como se dice en pantalla. Lo guardado (rp_session, rp_history) no cambia: a quien
    entrena por salud, un «1RM» de 1 kg no le dice nada (HU-98) */
-const prDice=t=>/1RM/.test(t)&&goalPref()==="salud"?"Tu mejor marca":conComa(t);
+const prDice=t=>/1RM/.test(t)?goalPref()==="salud"?"Tu mejor marca":"Más fuerza":conComa(t);   /* HU-125: «Mejor 1RM est.» no lo dice nadie */
 /* HU-125: el aviso es donde el record se dice, y dice de que es; en el guiado el nombre esta en pantalla */
 const prAviso=t=>"Récord"+(/^Peso/.test(t)?" de peso":/^Menos/.test(t)?", con menos ayuda":/1RM/.test(t)?" de fuerza":" de reps");
 /* Tres niveles, porque celebrar todo igual devalua la senal: un logro trivial
@@ -6515,7 +6515,7 @@ function renderTodayCard(w){tarjetaDia=today();tarjetaDesde=sinCerrarDesde();esp
     tc=quedoAMedias(x.key)?tarjetaAMedias(x,enlaces):`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} Listo por hoy</div>
     <div class="mt">Completaste ${esc(x.name)}${w.racha?` · ${ic("flame","xs")} ${w.racha} ${plural(w.racha,"semana cumplida","semanas cumplidas")} · mejor ${w.mejor}`:""}</div>
     <button class="today-go sec" onclick="openHoy()">Hacer otra rutina</button></div>`;}
-  else{tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${esc(ROUTINES[sk].name)}</div>
+  else{tc=`<div class="today"><div class="kick">Hoy · unos\u00a0${estMinutes(sk)}\u00a0min</div><div class="tt">${esc(ROUTINES[sk].name)}</div>
     <div class="mt">${esc(ROUTINES[sk].desc)}</div>${descargaMt(sk)}
     <button class="today-go" onclick="goToday('${sk}')">${ic("play","sm solid")} Empezar</button>${enlaces(sk,true)}</div>`;}
   const el=$("todayCard");if(el){el.innerHTML=tc;const t=el.firstElementChild;
@@ -6564,7 +6564,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
   /* HU-26: las actividades se cuentan aparte. Sin ninguna, nada cambia aqui */
   const acts=loadAct(),aIdx={};acts.forEach(x=>{(aIdx[x.date]=aIdx[x.date]||[]).push(x);});
   const elMes=x=>x.date.slice(0,7)===calY+"-"+String(calM+1).padStart(2,"0"),nAct=acts.filter(elMes).length,med=mediasDe(histRows().filter(elMes));
-  let b=`<div class="calsum">${mayus(MONTHS[calM])}: <b>${ses}</b> ${plural(ses,"entreno","entrenos")}${gym?` · <b>${gym}</b> de fuerza${med?`, <b>${med}</b>\u00a0a\u00a0medias`:""}`:""}${nAct?` · <b>${nAct}</b> ${plural(nAct,"actividad","actividades")}`:""}</div>`;
+  let b=`<div class="calsum">${mayus(MONTHS[calM])}: ${cuentaEntrenos(ses,gym,med,x=>`<b>${x}</b>`)}${nAct?` · <b>${nAct}</b> ${plural(nAct,"actividad","actividades")}`:""}</div>`;
   b+=`<div class="cal"><div class="calhead"><div class="calnav" onclick="calShift(-1)" role="button" tabindex="0" aria-label="Mes anterior">${ic("left","sm")}</div>
     <div class="m">${mayus(MONTHS[calM])} ${calY}</div>
     <div class="calnav" onclick="calShift(1)" role="button" tabindex="0" aria-label="Mes siguiente">${ic("right","sm")}</div></div><div class="calgrid">`;
@@ -6857,9 +6857,9 @@ function setRir(n){curRir=curRir===n?null:n;
    Ajustes: ahi la lista ya dice que pesos existen. Tampoco en casa con la
    lista, en lo que alli se hace con mancuernas (availDB con la rutina). */
 function incChipHTML(id){if(availDB(id,curRoutine))return "";const v=incFor(id,curRoutine);
-  return `<button type="button" class="chip incchip${v?"":" add"}" id="incchip" onclick="toggleIncPick()" aria-expanded="false" aria-controls="incpick">${v?"Salto "+fmtW(v)+" kg":conAyuda(id)?"¿De cuánto cambia?":"¿De cuánto sube?"}</button>`;}
+  return `<button type="button" class="chip incchip${v?"":" add"}" id="incchip" onclick="toggleIncPick()" aria-expanded="false" aria-controls="incpick">${v?(conAyuda(id)?"Cambia":"Sube")+" de a "+fmtW(v)+" kg":conAyuda(id)?"¿De a cuánto cambia?":"¿De a cuánto sube?"}</button>`;}
 function incPickHTML(id){if(availDB(id,curRoutine))return "";const v=incFor(id,curRoutine);
-  return `<div class="incpick" id="incpick" role="group" aria-label="De cuánto en cuánto ${conAyuda(id)?"cambia la ayuda":"sube el peso"}" hidden><span>De cuánto en cuánto ${conAyuda(id)?"cambia la ayuda":"sube"}, en kg${v?" (toca el marcado para quitarlo)":""}</span><div class="mchips">`
+  return `<div class="incpick" id="incpick" role="group" aria-label="De a cuánto ${conAyuda(id)?"cambia la ayuda":"sube el peso"}" hidden><span>De a cuánto ${conAyuda(id)?"cambia la ayuda":"sube"}, en kg${v?" (toca el marcado para quitarlo)":""}</span><div class="mchips">`
     +SALTOS.map(x=>`<button type="button" class="mchip${v===x?" on":""}" onclick="setInc(${x})" aria-pressed="${v===x}">${fmtW(x)}</button>`).join("")+`</div></div>`;}
 function toggleIncPick(){const p=$("incpick"),b=$("incchip");if(!p)return;p.hidden=!p.hidden;
   if(b)b.setAttribute("aria-expanded",String(!p.hidden));}
@@ -6872,7 +6872,7 @@ function setInc(v){const s=steps[stepi];if(!s)return;const all=loadInc(),sg=sugg
   repinta();
   /* el foco vuelve al chip: con teclado no se pierde al repintar */
   const c=$("incchip");if(c)try{c.focus({preventScroll:true});}catch(e){}
-  toast(quita?"Salto quitado: vuelven los de siempre":`${ic("check","sm")} Salto de ${fmtW(v)} kg guardado`);}
+  const va=conAyuda(s.id)?"cambia":"sube";toast(quita?`Vuelve a ${va==="sube"?"subir":"cambiar"} como antes`:`${ic("check","sm")} Ahora ${va} de a ${fmtW(v)} kg`);}
 /* ---- molestia articular (v35) ----
    RP Hypertrophy pregunta por dolor articular tras cada ejercicio. Aqui es un
    toque: se guarda la fecha en rp_pain, y ni hoy (dueleHoy) ni la proxima vez se
@@ -7198,7 +7198,7 @@ const TEMAS={
     h:()=>`<div class="ajgrupo" id="setGrupos">${GROUPS.map(g=>{const n=grupoDe(g);
         return ajFilaTog("",n,"",ajTog("","cambiaGrupo('"+n+"')",gruposVisibles().indexOf(g)>=0,n,` data-g="${n}"`));}).join("")}</div>`
       +ajNota("Las apagadas dejan de salir en Inicio y al elegir rutina. No se borra nada: lo que ya hiciste, lo que está en tu semana y lo que dejaste a medias se sigue viendo.")},
-  nohago:{n:"Ejercicios que no haces",i:"ban",v:()=>{const n=noHago().length,o=ofertaVetos().length;return o?o+" por decidir":n?String(n):"Ninguno";},h:noHagoHTML},
+  nohago:{n:"Ejercicios que no haces",i:"ban",v:()=>{const n=noHago().length,o=ofertaVetos().length;return o?`¿Quitamos ${o}?`:n?String(n):"Ninguno";},h:noHagoHTML},
   descarga:{n:"Semana de descarga",i:"moon",v:()=>{const d=descargaViva(),h=today();
       return d?d.from>h?"Empieza mañana":d.to===h?"Termina hoy":"Hasta el "+dmLabel(d.to):goalPref()==="salud"?null:"No";},
     h:()=>{const u=descargaUI("Empezar semana de descarga");
@@ -9883,6 +9883,8 @@ function bajoObjetivoMes(logs){const h=today(),dia=+h.slice(8,10),G=muscGoal();i
 /* HU-103: los de fuerza que quedaron a medias. Progreso decia «0 de 12 entrenos» y «9 sesiones» sin decir por
    que: junto a cada cuenta van los que quedaron asi, y la regla, una vez, donde se abre el detalle */
 const mediasDe=rows=>rows.filter(r=>r.media&&GYMKEYS.indexOf(r.key)>=0).length;
+/* HU-125: «13 entrenos · 9 de fuerza, 6 a medias» parecia una suma que no da. f: como va cada cifra */
+function cuentaEntrenos(n,fz,med,f){return f(n)+" "+plural(n,"entreno","entrenos")+(!fz?"":fz===n?" de fuerza":", "+f(fz)+" de fuerza")+(med?" · "+f(med)+"\u00a0"+plural(med,"quedó","quedaron")+"\u00a0a\u00a0medias":"");}
 const aMediasN=n=>n?n+"\u00a0a\u00a0medias":"";   /* no se parte entre dos lineas */
 const NO_SUMA="no suma en la semana",CUENTA_DESDE="cuenta un entreno desde el 60\u00a0% de sus ejercicios o de sus series";
 function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
@@ -10071,7 +10073,7 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs,c.st),
     /* HU-116: por debajo solo porque en varios tocaba repetir no es ir mal, y se dice */
     rp=ov.detalle.filter(d=>d.repite).length,toco=ov.pct<40&&rp>0&&(ov.prog+rp)/ov.total>=.4,
     sostiene=ov.sostiene?'Mantienes '+ov.sostiene+' '+plural(ov.sostiene,"ejercicio","ejercicios")+' en el tope del rango':'';
-  let b='<h2 class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</h2>';
+  let b='<h2 class="grouptitle">'+ic("up","xs")+' Subidas de la semana</h2>';
   if(ov.total<2&&enDescarga(today()))return b+tarjetaVacia('En semana de descarga no se mide: vuelve al retomar tus pesos.','',explica("sobrecarga"),"pgSobrecarga");
   if(ov.total<2)return b+(sostiene?tarjetaVacia(sostiene+': mantener también cuenta.','',explica("sobrecarga"),"pgSobrecarga")
     :tarjetaVacia('Con dos entrenos del mismo ejercicio ya te digo en cuáles estás subiendo.',botonLlenar(c),explica("sobrecarga"),"pgSobrecarga"));
@@ -10360,15 +10362,15 @@ function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS
       :cifra(top.reps+' '+plural(top.reps,"rep","reps"),'Más repeticiones',diaFicha(top.date),true)):'',
     total=n?cifra(veces(n),'En total','última '+haceDias(ult.date)):'',reciente=cifra(veces(mes),'En los últimos 28 días'),
     que='s lo que podrías levantar una sola vez, calculado con tus series: no hace falta probarlo.'+(cuentaCuerpo(id)?' Aquí cuenta tu peso corporal más el lastre.':'');
-  hoja.push('<div class="fcifras">'+(salud||!marca?reciente+total+marca:marca+(uno?cifra(uno,'1RM estimado',diaFicha(e1.date),true):'')+total)+'</div>');
-  if(uno&&!salud)hoja.push('<div class="hint">El 1RM estimado e'+que+'</div>');
+  hoja.push('<div class="fcifras">'+(salud||!marca?reciente+total+marca:marca+(uno?cifra(uno,'Fuerza estimada',diaFicha(e1.date),true):'')+total)+'</div>');
+  if(uno&&!salud)hoja.push('<div class="hint">La fuerza estimada e'+que+'</div>');
   hoja.push(recs.length?exChart(id,LOGS):'<div class="exempty">'+(/^reps/.test((EX[id]||{type:"reps"}).type)
     ?'Lo has marcado como hecho sin anotar series. Anótalas al entrenar y aquí verás cómo evolucionas.'
     :'Se marca como hecho, sin peso ni repeticiones: lo que cuenta es repetirlo.')+'</div>');
   const reps=cal?[]:Object.keys(porReps).map(Number).sort((a,b)=>a-b);
   if(reps.length)hoja.push('<table class="ftabla"><caption>'+(ay?'Tu menor ayuda':'Tu mejor peso')+' por repeticiones</caption><thead><tr><th scope="col">Reps</th><th scope="col">'+(ay?'Ayuda':'Peso')+'</th><th scope="col">Fecha</th></tr></thead><tbody>'
     +reps.map(r=>'<tr><th scope="row">'+r+'</th><td>'+cto(porReps[r])+'</td><td>'+diaFicha(porReps[r].date)+'</td></tr>').join("")+'</tbody></table>');
-  if(uno&&salud)hoja.push('<div class="hint">1RM estimado: '+uno+'. E'+que+'</div>');
+  if(uno&&salud)hoja.push('<div class="hint">Fuerza estimada: '+uno+'. E'+que+'</div>');
   const ses=todas.slice(-10).reverse();
   if(ses.length)hoja.push(titulo(ses.length<n?'Últimos '+ses.length+' entrenos':'Tus entrenos')+'<ul class="fses">'+ses.map(r=>'<li><span>'+diaFicha(r.date)+'</span> <b>'
     +((r.sets||[]).length?r.sets.map(s=>junta(fmtSet(s,id,true))).join(", "):'hecho, sin series')+'</b></li>').join("")+'</ul>');
@@ -10623,7 +10625,7 @@ function progHistorial(c){const sem=c.sem,total=Math.max(loadStreak().total||0,c
     nser=Object.keys(c.logs).reduce((a,k)=>a+c.logs[k].reduce((x,r)=>x+(r.sets||[]).length,0),0),med=mediasDe(c.rows);
   if(!total&&!nser&&!c.rows.length)return '';
   return '<h3 class="grouptitle">Tu historial</h3><div class="cs" id="pgHistorial">'+sem.racha+' '+plural(sem.racha,"semana cumplida","semanas cumplidas")+(sem.mejor?' · mejor '+sem.mejor:'')
-    +'<br>'+total+' '+plural(total,"entreno","entrenos")+' · '+c.rows.filter(r=>GYMKEYS.indexOf(r.key)>=0).length+' de fuerza'+(med?', '+aMediasN(med):'')
+    +'<br>'+cuentaEntrenos(total,c.rows.filter(r=>GYMKEYS.indexOf(r.key)>=0).length,med,x=>x)
     +'<br>'+nser+' '+plural(nser,"serie registrada","series registradas")+'</div>';}
 
 /* quieto: se repinta porque se acaba de tocar algo de «Qué hacer ahora» */

@@ -238,4 +238,32 @@
           expect([k,id,!!app.$("#guided .rirrow")]).toEqual([k,id,!cal]);if(cal)c++;else s++;});}
       expect([c>4,s>15]).toEqual([true,true]);app.reiniciarMemoria();app.sembrar({});});
   });
+
+  /* ---------- 6. dicho como lo diria una persona ---------- */
+  escenario("A mano (HU-125) · las palabras",F.dueno,()=>{
+    const pon=(app,D)=>{app.reiniciarMemoria();app.sembrar(D);},lee=e=>txt(e).replace(/\u00a0/g," ");
+    test("ni «1RM» ni «Sobrecarga»: «Más fuerza», «Fuerza estimada» y «Subidas de la semana»; lo guardado no cambia",app=>{
+      pon(app,F.dueno());const dice=app.ev("prDice");expect([dice("Mejor 1RM est."),dice("Peso máximo"),dice("Más reps con 22.5 kg")]).toEqual(["Más fuerza","Peso máximo","Más reps con 22,5 kg"]);
+      for(const D of [F.dueno,F.madre,F.dosAnos])for(const g of ["masa","salud"]){const d=D();d.rp_prefs=Object.assign({},d.rp_prefs,{goal:g});delete d.rp_session;pon(app,d);app.w.show("progress");
+        for(const v of ["resumen","ejercicios","cuerpo"]){app.progreso(v);expect(lee(app.$("#progBody"))).not.toMatch(/1RM|Sobrecarga/);}
+        app.progreso("ejercicios");expect(lee(app.$("#progBody"))).toContain("Subidas de la semana");
+        for(const id of Object.keys(app.leer("rp_logs")).filter(id=>app.ev("EX")[id]).slice(0,12)){const h=app.w.fichaHTML(id,app.leer("rp_logs"));expect(h).not.toMatch(/1RM/);}}
+      pon(app,F.dueno());expect(app.w.fichaHTML(PB,app.leer("rp_logs"))).toContain("La fuerza estimada es lo que podrías levantar una sola vez");app.reiniciarMemoria();app.sembrar({});});
+    test("cuántos entrenos, cuántos de fuerza y cuántos a medias: una frase que no parece una suma, en el Calendario y en tu historial",app=>{
+      const W=app.w,C=(n,f,m)=>W.cuentaEntrenos(n,f,m,x=>x).replace(/\u00a0/g," ");
+      expect([C(13,9,6),C(9,9,1),C(1,1,1),C(4,0,0),C(3,1,0),C(0,0,0)]).toEqual(["13 entrenos, 9 de fuerza · 6 quedaron a medias","9 entrenos de fuerza · 1 quedó a medias","1 entreno de fuerza · 1 quedó a medias","4 entrenos","3 entrenos, 1 de fuerza","0 entrenos"]);
+      pon(app,F.dueno());W.show("history");W.renderHistory();expect(lee(app.$("#histBody .calsum"))).toMatch(/^\S+: \d+ entrenos?( de fuerza|, \d+ de fuerza)?( · \d+ qued\S+ a medias)?( · \d+ actividad\S*)?$/);
+      W.show("progress");app.progreso("resumen");expect(lee(app.$("#pgHistorial"))).toMatch(/\d+ entrenos( de fuerza|, \d+ de fuerza)/);app.reiniciarMemoria();app.sembrar({});});
+    test("de a cuánto sube, y si falta quitar ejercicios: se pregunta y se contesta con las mismas palabras",async app=>{
+      const D=F.dueno();delete D.rp_session;delete D.rp_inc;pon(app,D);app.w.openRoutine("gym_pierna");app.w.startRoutine("prensa_inclinada");app.abreMas();
+      expect(app.texto("#incchip")).toBe("¿De a cuánto sube?");expect(app.$("#incpick").getAttribute("aria-label")).toBe("De a cuánto sube el peso");expect(app.texto("#incpick span")).toBe("De a cuánto sube, en kg");
+      oye(app);app.w.setInc(5);expect(app.texto("#incchip")).toBe("Sube de a 5 kg");expect(app.texto("#toast")).toBe("Ahora sube de a 5 kg");
+      oye(app);app.w.setInc(5);expect(app.texto("#incchip")).toBe("¿De a cuánto sube?");expect(app.texto("#toast")).toBe("Vuelve a subir como antes");await app.cierraMas();
+      const n=app.w.ofertaVetos().length;app.w.show("settings");app.w.renderSettings();if(n)expect(txt(app.$("#setBody"))).toContain("¿Quitamos "+n+"?");expect(txt(app.$("#setBody"))).not.toContain("por decidir");app.reiniciarMemoria();app.sembrar({});});
+    test("la tarjeta de hoy dice cuánto dura, lo mismo que la lista de rutinas, y no crece",async app=>{
+      const mal=[];await aCada(app,[[320,640],[390,844],[1440,900]],[100,130,200],async (q,w,pc)=>{for(const [D,k] of [[F.dueno,E],[F.madre,A]]){const d=D();delete d.rp_session;d.rp_history=[];d.rp_checks={};d.rp_plan=[k,k,k,k,k,k,k];pon(app,d);app.w.show("home");app.w.renderHome();
+        const c=app.$("#todayCard .kick"),m=app.w.estMinutes(k);if(lee(c)!=="Hoy · unos "+m+" min")mal.push(q+k+": «"+lee(c)+"»");if(pc<200&&lineas(app,c)>1)mal.push(q+k+" en "+lineas(app,c)+" lineas");
+        if(app.doc.documentElement.scrollWidth>app.doc.documentElement.clientWidth)mal.push(q+k+" desborda");}});
+      app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
+  });
 })();
