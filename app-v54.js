@@ -3241,7 +3241,7 @@ function pintaMas(){const s=steps[stepi];if(!s||!mas||masEscribe())return;
 function masHTML(s){const k=curRoutine,sig=s.hecho?null:trasDejar(k,s.id),h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
     b=(f,i,t)=>`<button type="button" class="minibtn" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${t}</button>`;
   return h("Este ejercicio",s.hecho?"":`<div class="gacc">${sig?b("guidedDejar()","clock","Dejar para después"):""}${b("guidedSkipExercise()","skip","Saltar ejercicio")}</div>`
-      +(sig?`<div class="fh vuelve">Si lo dejas, vuelve después de ${esc(shortName(sig))}.</div>`:pendientes(k,true).indexOf(s.id)>=0?'<div class="fh vuelve">Es el último que queda: no hay otro para hacer antes.</div>':"")
+      +(sig?`<div class="fh vuelve">Si lo dejas, vuelve después de ${esc(sinParentesis(sig))}.</div>`:pendientes(k,true).indexOf(s.id)>=0?'<div class="fh vuelve">Es el último que queda: no hay otro para hacer antes.</div>':"")
       +seriesBox(s)+(s.load===true?incChipHTML(s.id)+incPickHTML(s.id):""))
     +h("El porqué y la última vez",serieMas(s))
     +h("Notas y molestias",exNoteHTML(s.id)+notaHoyHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id))
@@ -5366,13 +5366,15 @@ function dejaDespues(k,id){const sig=trasDejar(k,id);if(!sig)return null;
   if(!ok){volverA(foto);return false;}
   if(r&&sessionLogKey===k)sessRepaso=s.repaso;
   aplazados={de:s.startedAt,l:van.concat(id).filter(sinRepetir)};return sig;}
-function avisaVuelve(id,sig){toast(ic("clock","sm")+" "+esc(shortName(id))+" vuelve después de "+esc(shortName(sig)));}
+/* sin el nombre del que se deja: se acaba de tocar, y con dos largos y la letra al 200 % no cabia.
+   salta: se eligio otro en «Lo que queda», y hay que decir que el de ahora no se pierde */
+function avisaVuelve(sig,salta){toast(ic("clock","sm")+(salta?" El que dejas vuelve":" Vuelve")+" después de "+esc(sinParentesis(sig)));}
 function guidedDejar(){const k=curRoutine,id=steps[stepi].id,sig=dejaDespues(k,id);if(sig===null)return;
   if(!sig){toast("No cupo en el teléfono: el ejercicio sigue en su sitio. Libera espacio y vuelve a intentarlo.",7000);return;}
-  useSessionLog(k);if(enDescanso()){guiadoAlDia();avisaVuelve(id,sig);return;}
+  useSessionLog(k);if(enDescanso()){guiadoAlDia();avisaVuelve(sig);return;}
   clearTimer();steps=buildSteps(k);stepi=pasoDe(steps,sig);
   curW=null;curReps=null;curRir=null;corrige=null;llega=null;trasCorregir=false;gInfoOpen=null;gVidOn=false;
-  touchSess(stepi);renderStep();avisaVuelve(id,sig);}
+  touchSess(stepi);renderStep();avisaVuelve(sig);}
 /* ir a uno de mas adelante sin acabar el de ahora: pasa delante del primero que queda por
    hacer, y ese vuelve en cuanto se acabe en vez de quedarse para el final. Uno de calentar no:
    despues de la carga ya no calienta. Devuelve el que espera, o null si no se mueve nada */
@@ -5443,7 +5445,7 @@ function quedaIr(id,sinHoja){const i=pasoDe(steps,id);bajoElDedo();if(!sinHoja)h
   const k=curRoutine,cur=steps[stepi].id,x=adelanta(k,cur,id);
   if(x)steps=buildSteps(k);
   stepi=x?pasoDe(steps,id):i;gInfoOpen=null;gVidOn=false;touchSess(stepi);renderStep();
-  if(x===cur)avisaVuelve(cur,id);}
+  if(x===cur)avisaVuelve(id,true);}
 function quedaTerminar(){cierraHojaFin();finish();}
 
 /* ficha de "como se hace": figura, avisos, pasos y video. Cierra la hoja «Más»,

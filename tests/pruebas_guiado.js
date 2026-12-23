@@ -561,14 +561,17 @@
     const orden=app=>app.ev("steps.map(s=>s.id).filter((x,i,a)=>a.indexOf(x)===i)");
     /* l con id justo detras de tras */
     const mueve=(l,id,tras)=>{const q=l.filter(x=>x!==id);q.splice(q.indexOf(tras)+1,0,id);return q;};
-    const nom=(app,id)=>app.w.shortName(id),vuelve=(app,id,tras)=>nom(app,id)+" vuelve después de "+nom(app,tras);
+    const nom=(app,id)=>app.ev("sinParentesis("+JSON.stringify(id)+")"),vuelve=(app,tras)=>"Vuelve después de "+nom(app,tras);
 
+    test("un nombre largo se lee entero, sin puntos suspensivos, antes y después de dejarlo",async app=>{
+      const A="salud_fuerza_a",Z="Zancada estática con apoyo";abre(app,F.vacio,A,"sentadilla_silla");expect(app.masTexto(".vuelve")).toBe("Si lo dejas, vuelve después de "+Z+".");
+      await deja(app);expect(app.texto("#toast")).toContain("Vuelve después de "+Z);app.reiniciarMemoria();});
     test("en una rutina de 6, dejar el 2.º lo pone entero detrás del 3.º, lo dice, y vuelve solo al acabarlo; la sesión guarda el orden",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[0]);await todas(app,30,8);expect(paso(app)).toEqual([L[1],1]);
       const n=app.ev("steps.length"),sw=app.leer("rp_swaps"),R=JSON.stringify(app.ev("ROUTINES."+SEIS)),o=mueve(L,L[1],L[2]);
       expect(app.masTexto(".vuelve")).toBe("Si lo dejas, vuelve después de "+nom(app,L[2])+".");
       await deja(app);
-      expect(paso(app)).toEqual([L[2],1]);expect(app.texto("#toast")).toContain(vuelve(app,L[1],L[2]));
+      expect(paso(app)).toEqual([L[2],1]);expect(app.texto("#toast")).toContain(vuelve(app,L[2]));
       expect(app.leer("rp_session").order).toEqual(o);
       expect(orden(app)).toEqual(o);expect(ids(app,SEIS)).toEqual(o);
       const d=app.w.dose(SEIS,L[1]).sets;expect(app.ev("steps.length")).toBe(n);
@@ -580,7 +583,7 @@
     test("otro toque lo aplaza uno más, y sigue sin irse al final",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[0]);await deja(app);await todas(app,20,10);expect(paso(app)).toEqual([L[0],1]);
       await deja(app);expect(paso(app)).toEqual([L[2],1]);expect(ids(app,SEIS)).toEqual([L[1],L[2],L[0],L[3],L[4],L[5]]);
-      expect(app.texto("#toast")).toContain(vuelve(app,L[0],L[2]));}));
+      expect(app.texto("#toast")).toContain(vuelve(app,L[2]));}));
     test("con series ya hechas, se conservan y al volver solo salen las que faltan, una vez cada una",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await registra(app,30,7);await deja(app);
       expect(paso(app)).toEqual([L[1],1]);expect(reps(app,L[0])).toEqual(["30x8","30x7"]);
@@ -621,7 +624,7 @@
       app.reiniciarMemoria();});
     test("dos ocupados seguidos: no se vuelve al que se acaba de dejar, y cada uno sale después del que se dijo; agregar o quitar uno no los mueve",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[1]);await deja(app);expect(paso(app)).toEqual([L[2],1]);await deja(app);
-      expect(paso(app)).toEqual([L[3],1]);expect(app.texto("#toast")).toContain(vuelve(app,L[2],L[3]));
+      expect(paso(app)).toEqual([L[3],1]);expect(app.texto("#toast")).toContain(vuelve(app,L[3]));
       expect(ids(app,SEIS)).toEqual([L[0],L[3],L[2],L[1],L[4],L[5]]);
       app.w.jset("rp_extras",{[SEIS]:["pec_deck"]});
       expect(ids(app,SEIS)).toEqual([L[0],L[3],L[2],L[1],L[4],L[5],"pec_deck"]);
@@ -684,7 +687,7 @@
       const va=async id=>{await app.espera(320);app.$("#guided .gcount").click();app.calma();app.$('#planBody .planopt[onclick*="'+id+'"]').click();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre «Lo que queda»");await app.espera(320);};
       abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await va(L[3]);
       const o=[L[3],L[0],L[1],L[2],L[4],L[5]];expect(paso(app)).toEqual([L[3],1]);expect(ids(app,SEIS)).toEqual(o);
-      expect(app.texto("#toast")).toContain(vuelve(app,L[0],L[3]));
+      expect(app.texto("#toast")).toContain("El que dejas vuelve después de "+nom(app,L[3]));
       /* cerrada a la fuerza, sigue igual */
       app.reiniciarMemoria();app.w.resumeGuided(SEIS);expect([paso(app),orden(app)]).toEqual([[L[3],1],o]);
       await todas(app,20,10);expect(paso(app)).toEqual([L[0],2]);await todas(app,30,8);expect(paso(app)).toEqual([L[1],1]);
