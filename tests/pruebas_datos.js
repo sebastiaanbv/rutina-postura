@@ -1517,6 +1517,9 @@
       await app.recargar();
       expect(hoja(app)).toBe(false);
       expect(app.foto()).toEqual(antes);
+      /* HU-115: donde se estaba, y no en Inicio; ahi sigue diciendo la que esta en curso */
+      expect([app.activa(),app.ev("curRoutine")]).toEqual(["routine","gym_tiron"]);
+      app.w.exitToHome();await app.hasta(()=>!app.ev("aInicio")&&(app.w.history.state||{}).v==="home",3000,"Inicio");
       expect(app.activa()).toBe("home");
       expect(app.texto("#todayCard")).toContain("En curso");
       expect(app.texto("#todayCard")).toContain("Empuje");

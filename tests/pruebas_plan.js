@@ -839,7 +839,8 @@
       await en(app,12,()=>{pon(app,D(P,antes(dia(12),2)));app.w.ponSemana(nada([12,14,16].map(dia)));});
       await en(app,15,()=>{app.w.jset("rp_history",junta(app.leer("rp_history"),[ses(GE,15)]));abre(app);expect(w(app)).toEqual([1,0,2,2]);expect(meta(app)).toBe("Semana de descanso");});
       await en(app,19,()=>{abre(app);expect(w(app)).toEqual([0,3,2,2]);expect(app.texto("#recapCard summary")).toBe("Semana pasada: descanso, con 1 entreno");expect(app.texto("#recapCard p")).toBe("Era una semana de descanso. Esta semana: 3 entrenos.");
-        expect(app.w.weekShareText(dia(12))).toContain("\n1 entreno · ");});
+        /* ni se le echa en cara un musculo corto */
+        expect(app.texto("#recapCard .tx")).not.toContain("se quedó");expect(app.w.weekShareText(dia(12))).toContain("\n1 entreno · ");});
       app.reiniciarMemoria();});
     test("marcarlo después de fallar no la salva: un día que ya pasó no se toca ni a mano ni con el entrenador",async app=>{
       await app.w.entCarga();const suelta=l=>app.ev("ENT_TIPOS").dias_sueltos.v({tipo:"dias_sueltos",dias:l.map(n=>({dia:dia(n),toca:"descanso"}))});
