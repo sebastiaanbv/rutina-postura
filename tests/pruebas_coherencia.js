@@ -227,13 +227,21 @@
         const t=lee(app.bloqueProg("pgConstancia"));expect(t).toContain("Y 9 que quedaron a medias: están en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios o de sus series.");
         expect(t).toContain("9 entrenos de fuerza · 9 quedaron a medias");
         /* del 1 al 8 de octubre van tres; en septiembre, del 1 al 8, ninguno */
-        expect(fila(app,"pgMes")[1]).toBe("3 entrenos");expect(fila(app,"pgMes")[0]).toMatch(/^3 a medias · \+3 que en septiembre$/);expect(lee(app.bloqueProg("pgMes"))).toContain("3 entrenos de fuerza, 3 a medias.");
+        expect(fila(app,"pgMes")).toEqual(["3 a medias","3 entrenos +3 que en septiembre"]);expect(lee(app.bloqueProg("pgMes"))).toContain("3 entrenos de fuerza, 3 a medias.");
         app.w.show("history");app.w.renderHistory();expect(lee(app.$("#histBody .calsum"))).toBe("Octubre: 3 entrenos de fuerza · 3 quedaron a medias");app.w.irA("progress");
         if(g==="salud"){const h=lee(app.bloqueProg("pgSemana"));expect(h).toContain("0 de 3 entrenos · 2 a medias");expect(h).toContain("Para la meta cuenta un entreno desde el 60 % de sus ejercicios o de sus series. Los minutos suman siempre.");}
         expect(app.leer("rp_history")).toEqual(antes);});app.reiniciarMemoria();});
     test("si hay postura, el mes dice cuántos fueron de fuerza: los que cuenta Constancia",async app=>{
       await enJueves(app,()=>{const d=D("salud",[9]);d.rp_history.unshift(entreno(M,1,5,5),entreno(M,2,5,5));return d;},()=>{app.w.irA("progress");
-        expect(fila(app,"pgMes")).toEqual(["3 de fuerza · +5 que en septiembre","5 entrenos"]);expect(fila(app,"pgConstancia")[1]).toBe("9 de 12 entrenos");});app.reiniciarMemoria();});
+        expect(fila(app,"pgMes")).toEqual(["3 de fuerza","5 entrenos +5 que en septiembre"]);expect(fila(app,"pgConstancia")[1]).toBe("9 de 12 entrenos");});app.reiniciarMemoria();});
+    /* HU-137: «7 de fuerza · −1 que en noviembre» se leia como que bajo la fuerza, y el −1 es de todos los entrenos */
+    test("«−1 que en septiembre» va bajo el total, que es lo que compara, y no pegado a los de fuerza; la fila no crece",async app=>{
+      const fr=app.frame.style,an=fr.width,al=fr.height;
+      try{fr.width="390px";fr.height="844px";await enJueves(app,()=>{const d=D("salud",[9]);d.rp_history.unshift(entreno(M,1,5,5));[31,32,33,34,35].forEach(n=>d.rp_history.push(entreno(M,n,5,5)));return d;},()=>{app.w.irA("progress");
+        /* de fuerza, tres mas; en total, uno menos */
+        expect(fila(app,"pgMes")).toEqual(["3 de fuerza","4 entrenos −1 que en septiembre"]);const f=app.$("#pgMes>summary"),[v,c]=[f.querySelector(".pgv b"),f.querySelector(".pgv small")].map(e=>e.getBoundingClientRect());
+        expect(c.top>=v.bottom-6&&Math.abs(c.right-f.querySelector(".pgv").getBoundingClientRect().right)<1).toBe(true);expect(f.getBoundingClientRect().height<=57).toBe(true);});
+      }finally{fr.width=an;fr.height=al;}app.reiniciarMemoria();});
     test("con todos enteros no se habla de medias; con uno, en singular",async app=>{
       await enJueves(app,()=>D("salud",[9]),()=>{app.w.irA("progress");expect(fila(app,"pgConstancia")).toEqual(["Últimos 28 días","9 de 12 entrenos"]);expect(app.progresoEntero().textContent).not.toMatch(/a medias|60 %/);});
       await enJueves(app,()=>D("salud",[9,9,9,9,9,9,9,9,3]),()=>{app.w.irA("progress");expect(fila(app,"pgConstancia")).toEqual(["Últimos 28 días · 1 a medias","8 de 12 entrenos"]);

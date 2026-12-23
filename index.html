@@ -1523,7 +1523,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   div.pgfila{padding-right:calc(17px + var(--s3))}   /* lo que ocupa la flecha de las que se abren */ div.pgfila.vacia{padding:12px 0}
   /* min-content sin partir palabras: «Constanci / a» a 320 px y 130 % (HU-125) */
   .pgn{flex:1 1 7em;min-width:min-content;overflow-wrap:break-word;font-size:var(--t-base);font-weight:var(--w-semi)}
-  .pgn small{display:block;font-size:var(--t-xs);font-weight:var(--w-med);color:var(--mut)}
+  .pgn small,.pgv small{display:block;font-size:var(--t-xs);font-weight:var(--w-med);color:var(--mut)}
   /* con la letra grande, el valor debajo del nombre y no a su lado: «Esta / seman / a», «7 a media / s» (HU-119) */
   @container (max-width:15em){#progBody .pgfila>summary{flex-wrap:wrap} .pgn{flex-basis:calc(100% - 17px - var(--s3));min-width:0} #progBody .pgfila .pgv{order:1;flex:1 0 100%;text-align:left}
     .cthead{flex-wrap:wrap} .cthead .ct{flex-basis:100%}}

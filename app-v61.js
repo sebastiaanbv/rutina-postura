@@ -10190,8 +10190,9 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
     return `<div class="mscell"><b>${f(v)}</b><span>${lab}</span>${pv||v?`<i class="delta ${d>=0?"up":"down"}">${d>=0?"+":"−"}${f(Math.abs(d))}</i>`:""}</div>`;};
   /* el mes anterior puede ser mas corto: el 31 de marzo se compara hasta el 28 */
   const ult=Math.min(dia,new Date(t.getFullYear(),t.getMonth(),0).getDate()),d=a.ses-p.ses,ant=MESES[pd.getMonth()];
-  return filaPlega("pgMes",{n:mayus(MESES[t.getMonth()])+" hasta hoy",s:[a.fz&&a.fz<a.ses?a.fz+" de fuerza":"",aMediasN(a.med)].filter(Boolean).map((x,i,l)=>x+(i<l.length-1?", ":" · ")).join("")+(d?(d>0?"+":"−")+Math.abs(d)+" que":"igual que")+" en "+ant,
-      v:"<b>"+a.ses+"</b> "+plural(a.ses,"entreno","entrenos")},
+  return filaPlega("pgMes",{n:mayus(MESES[t.getMonth()])+" hasta hoy",s:[a.fz&&a.fz<a.ses?a.fz+" de fuerza":"",aMediasN(a.med)].filter(Boolean).join(", "),
+      /* HU-137: bajo el total, que es lo que compara. Detras de «7 de fuerza», el −1 se leia como que bajo la fuerza */
+      v:"<b>"+a.ses+"</b> "+plural(a.ses,"entreno","entrenos")+" <small>"+(d?(d>0?"+":"−")+Math.abs(d)+" que":"igual que")+" en "+ant+"</small>"},
     `<div class="msum">${cell(a.ses,p.ses,plural(a.ses,"entreno","entrenos"))}${cell(a.sets,p.sets,plural(a.sets,"serie","series"))}${cell(a.vol,p.vol,"levantado",tonKg)}${cell(a.prs,p.prs,plural(a.prs,"récord","récords"))}</div>
     <div class="cs">Comparado con ${ult>1?"los días 1 al "+ult:"el 1"} de ${ant}${a.fz?" · "+a.fz+" "+plural(a.fz,"entreno","entrenos")+" de fuerza"+(a.med?", "+aMediasN(a.med):""):""}.</div>${bajoObjetivoMes(logs)}`);}
 /* la frase bajo el indice de fuerza. Hasta v36 hablaba siempre de masa, y con
