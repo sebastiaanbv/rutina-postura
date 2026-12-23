@@ -1616,7 +1616,7 @@ function renderHome(){
      fuerza, y en ella lo que importa es la frecuencia */
   const sp=$("stPost"),salud=goalPref()==="salud";sp.hidden=!salud;
   sp.innerHTML=salud?`Postura: <b>${posturaSemana()} de 7</b> días esta semana`:"";
-  renderTodayCard(w);renderRecap(w.goal);renderWeek();
+  renderTodayCard(w);renderRecap(w.goal);renderWeek();renderLado();
   $("hoyEs").textContent=mayus(diaLargo(today()));$("copiaCard").innerHTML=backupNag();
   $("routines").innerHTML=listaRutinas(verTodas?GROUPS:gruposVisibles())+enlaceTodas("cambiaVerTodas()",verTodas)+`<button type="button" class="addexbtn nuevar" onclick="openNueva()">${ic("plus","sm")} Nueva rutina</button>`;
   bienvenida();
@@ -4236,10 +4236,10 @@ function figurasSinRed(){
 function figuraGuiado(id){const fig=figuraAnim(id),p=parecida(id);if(fig)return p?`<span class="gvp">${fig}<span class="gpar">${p}</span></span>`:fig;
   const sl=figuraDe(id),viene=figuraViene(sl),mapa=viene?"":zonaSVG(id,"guiado");return viene||figTarde[sl]?figHueco(sl,id,"g",mapa):mapa;}
 const sinDibujo=id=>{const sl=figuraDe(id);return !sl||!!(window.FIGS||{})[sl]&&!FIGS[sl].d.length;};
-function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
+function gverHTML(s,quieta,alLado){const f=figuraGuiado(s.id);if(!f)return "";
   /* HU-95: el mapa dice donde se nota y no como se hace. Sin dibujo, los pasos se leen ahi,
      y si caben enteros, debajo se ofrece el video (HU-98) */
-  if(sinDibujo(s.id)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
+  if(!alLado&&sinDibujo(s.id)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
     return `<div class="gver gpasos" data-ex="${esc(s.id)}"${quieta?"":` onclick="openMas('como')"`}><div class="gpb"><span class="gvf">${dosMapas(s.id)}</span><div class="gpt">${quieta?`<div class="gvl">${r}</div>`
       :`<button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}. Ver todo">${r}<i>Ver todo</i></button>`}<ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>${quieta||!vidInfo(s.id)?"":`<button type="button" class="gvv" onclick="event.stopPropagation();verVideo()">${ic("play","sm solid")} Ver video</button>`}</div></div></div>`;}
   const c=parecida(s.id)?"gver par":"gver";return quieta?`<div class="${c}" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
@@ -4283,7 +4283,7 @@ function fijaSerie(){const g=document.querySelector("#guided .stage:not(.isrest)
     q=serieAlto.m[c]={n:n,a:g.style.alignSelf,f:alto(),h:Math.floor(g.getBoundingClientRect().height)};}
   ve(q.n);if(f){f.style.flex="0 0 "+q.f+"px";f.style.maxHeight=q.f+"px";}g.style.minHeight=q.h+"px";g.style.alignSelf=q.a;}
 addEventListener("resize",fijaSerie);
-const pasosOjo=typeof ResizeObserver==="undefined"?null:new ResizeObserver(cabenPasos);
+const pasosOjo=typeof ResizeObserver==="undefined"?null:new ResizeObserver(()=>{cabenPasos();cabeLado();});
 /* un nombre largo empuja la cuenta bajo el boton: lo que falte lo cede esta caja y, si ni
    con una linea basta, el anillo. Fuera del ojo: cambiarla mientras el la mide seria otro aviso */
 function cedenPasos(){const g=document.querySelector("#guided .stage>.gpasos"),c=document.querySelector("#guided :is(.ring,.target,.logrow)");if(!g||!c)return;
@@ -4292,7 +4292,26 @@ function cedenPasos(){const g=document.querySelector("#guided .stage>.gpasos"),c
   g.style.minHeight=Math.max(60,g.offsetHeight-falta())+"px";
   if(falta()>0&&c.matches(".ring"))c.style.width=Math.max(160,c.offsetWidth-falta())+"px";}
 addEventListener("resize",cedenPasos);
-function ponPasos(){cedenPasos();fijaSerie();cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
+/* HU-130: con la figura en su columna, entre el nombre y los controles quedaba media pantalla vacia. Ahi van los
+   musculos, por los dos lados, y los pasos. Sin dibujo, el cuerpo grande va a la izquierda y aqui solo los pasos.
+   Lo pone y lo quita el mismo, sin repintar la serie: lo que se estaba poniendo sigue igual */
+const conLado=()=>ancha()&&innerHeight>=680&&innerWidth>innerHeight;
+function ponLado(){const st=document.querySelector("#guided .stage:not(.isrest)"),s=steps[stepi],g=st&&st.querySelector(".gver"),l=st&&st.querySelector(".glado");if(!g||!s||!(s.steps||[]).length||!!l===conLado())return;
+  const sin=sinDibujo(s.id);
+  if(l){l.remove();if(sin)g.outerHTML=gverHTML(s);return;}
+  const sec=((ZONAS[s.id]||{}).s||[]).map(k=>ZNAME[k]||k).join(" · ");
+  g.insertAdjacentHTML("afterend",`<div class="glado">${sin?"":`<div class="glm">${dosMapas(s.id)}${sec?`<small>También: ${esc(sec)}</small>`:""}</div>`}<div class="glp"><ol aria-label="Cómo se hace">${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>${sin&&vidInfo(s.id)?`<button type="button" class="gvv" onclick="verVideo()">${ic("play","sm solid")} Ver video</button>`:""}</div></div>`);
+  if(sin)g.outerHTML=gverHTML(s,false,true);}
+/* la letra mas grande con la que cabe todo; si no, sin el mapa o sin los pasos, que estan en «Cómo se hace».
+   Sin dibujo los pasos no se pierden: si aqui no caben, vuelven junto al mapa */
+function cabeLado(){const l=document.querySelector("#guided .glado");if(!l)return;const p=l.querySelector(".glp"),m=l.querySelector(".glm"),
+    pon=c=>{l.className="glado"+c;return l.clientHeight>=(m&&c!==" solo"?120:60)&&p.scrollHeight<=p.clientHeight+1&&(!m||m.scrollHeight<=m.clientHeight+1);};
+  if(pon(" g3")||pon(" g2")||pon(" g1")||pon("")||m&&pon(" solo"))return;
+  if(m){l.className="glado nada";return;}
+  const g=document.querySelector("#guided .stage>.gver");l.remove();g.outerHTML=gverHTML(steps[stepi]);ojoPasos();}
+addEventListener("resize",()=>{ponLado();ojoPasos();cabeLado();});
+function ojoPasos(){cabenPasos();if(pasosOjo){pasosOjo.disconnect();document.querySelectorAll("#guided .gpb,#guided .glado").forEach(b=>pasosOjo.observe(b));}}
+function ponPasos(){ponLado();cedenPasos();fijaSerie();ojoPasos();cabeLado();}
 
 /* HU-130: el mapa de apoyo, a un lado (.gm1) y a los dos (.gm2). El CSS enseña el que cabe */
 const dosMapas=id=>zonaSVG(id,"apoyo").replace('"mapa"','"mapa gm1"')+zonaSVG(id,"guiado").replace('"mapa"','"mapa gm2"');
@@ -6483,6 +6502,25 @@ function rutinaTarjeta(){const pv=rutinaHoy()||planDe(today());
 let tarjetaDia=null,tarjetaDesde=0,diaT=null;
 function miraDia(){if($("home").classList.contains("active")&&(tarjetaDia!==today()||tarjetaDesde!==sinCerrarDesde()))renderHome();else esperaDia();}
 function esperaDia(){clearTimeout(diaT);const a=new Date(),m=new Date(a);m.setHours(24,0,1,0);diaT=setTimeout(miraDia,m-a);}
+/* ---------- EL ANCHO QUE SOBRABA (HU-130) ----------
+   Desde 1000 px sale al lado lo que en el telefono esta a un toque: en Inicio, lo de hoy; en el Calendario,
+   los nombres y la semana; en la guia, los musculos y los pasos. Por debajo no se pinta: ni cuesta ni lo
+   repite el lector. Al cruzar el corte (girar, estirar la ventana) se repinta lo que se ve */
+const ancha=()=>innerWidth>=1000;let eraAncha=ancha();
+addEventListener("resize",()=>{if(eraAncha===ancha())return;eraAncha=ancha();const v=id=>$(id).classList.contains("active");
+  renderLado();if(v("history"))renderHistory();});
+/* cuanto pide una rutina a cada musculo: sus series, y la mitad si solo ayuda. {musculo: 0..1} */
+function cargaDe(k,l){const m={};l.forEach(id=>{const z=ZONAS[id]||{},n=dose(k,id).sets||1;(z.p||[]).forEach(x=>{m[x]=(m[x]||0)+n;});(z.s||[]).forEach(x=>{m[x]=(m[x]||0)+n/2;});});
+  const t=Math.max(...Object.values(m),1);Object.keys(m).forEach(x=>{m[x]/=t;});return m;}
+/* la de hoy (o la que quedo abierta); hecha o en descanso, la proxima que haya puesta; si no hay, nada */
+function ladoHoy(){const h=today(),s=loadSess(),st=s&&s.date===h&&ROUTINES[s.key]&&sessStats(s.key);if(st&&st.exDone)return [s.key,h];
+  const hoy=rutinaHoy(),done=histIndex()[h]||[],k=done.length&&(hoy?done.some(x=>x.key===hoy):hoyHecho())?null:rutinaTarjeta();if(k)return [k,h];
+  const fs=[];for(let i=1;i<=SUELTOS;i++)fs.push(masDias(h,i));const p=planDias(fs),i=p.findIndex(v=>ROUTINES[v]);return i<0?null:[p[i],fs[i]];}
+function renderLado(){const e=$("homeLado"),x=ancha()&&ladoHoy();if(!x){if(e.firstChild)e.innerHTML="";return;}
+  const [k,f]=x,hoy=f===today(),l=effList(k),ya=hoy?hechosVista(k):[],LOGS=loadLogs(),mapa=cuerpoCalor(cargaDe(k,l));
+  e.innerHTML=`<div class="hlq"><h2 class="grouptitle">${hoy?"Lo de hoy":"Lo próximo"}</h2><div class="hlcard"><div class="hlt"><b>${esc(ROUTINES[k].name)}</b><span>${hoy?"":mayus(diaLargo(f))+" · "}${l.length} ${plural(l.length,"ejercicio","ejercicios")} · unos\u00a0${estMinutes(k)}\u00a0min</span></div>
+    ${/class="mc/.test(mapa)?`<div class="hlm">${mapa}<span>Más color, más series.</span></div>`:""}</div></div>
+    <div class="hle"><h2 class="grouptitle">Sus ejercicios</h2><div class="hlcard hll">${l.map(id=>`<button type="button" class="hlf" data-ex="${esc(id)}" onclick="openRoutine('${k}');veFila('${id}')"><span class="diag">${figuraFila(id)}</span><span class="nm">${esc(EX[id].name)}</span>${ya.indexOf(id)>=0?`<span class="hlv" role="img" aria-label="Hecho">${ic("check","sm")}</span>`:`<span class="meta">${metaOf(EX[id],doseHoy(k,id,LOGS))}</span>`}</button>`).join("")}</div></div>`;}
 /* w: weekStats() si ya se calculo; la racha que se ve es la de semanas */
 /* lo que se dice de la sesion abierta, igual en Inicio y en el Calendario: desde cuando (h, o null si va en
    marcha), cuanto lleva y a donde va seguir; con todo hecho no hay ejercicio al que ir: a la lista, a finalizar */
@@ -6574,6 +6612,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
     <div class="m">${mayus(MONTHS[calM])} ${calY}</div>
     <div class="calnav" onclick="calShift(1)" role="button" tabindex="0" aria-label="Mes siguiente">${ic("right","sm")}</div></div><div class="calgrid">`;
   ["L","M","X","J","V","S","D"].forEach(w=>b+=`<div class="wd">${w}</div>`);
+  const an=ancha(),dice=an&&nombresCal(idx,aIdx);
   const first=new Date(calY,calM,1),lead=(first.getDay()+6)%7,dim=new Date(calY,calM+1,0).getDate();
   for(let i=0;i<lead;i++)b+=`<div class="calcell empty"></div>`;
   for(let d=1;d<=dim;d++){const key=calY+"-"+String(calM+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
@@ -6583,9 +6622,9 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
     if(aIdx[key])cols.push("a");
     const dots=cols.map(c=>`<span class="cdot ${c}"></span>`).join("");
     const nA=(aIdx[key]||[]).length,hubo=(sess.length?", "+sess.length+" "+plural(sess.length,"entreno","entrenos"):"")+(nA?", "+nA+" "+plural(nA,"actividad","actividades"):"");
-    b+=`<div class="${cls.join(" ")}" onclick="calPick('${key}')" role="button" tabindex="0"${key===today()?' aria-current="date"':""} aria-pressed="${key===calSel}" aria-label="${mayus(diaLargo(key))}${hubo}"><span class="dnum">${d}</span><span class="dots">${dots}</span></div>`;}
+    b+=`<div class="${cls.join(" ")}" onclick="calPick('${key}')" role="button" tabindex="0"${key===today()?' aria-current="date"':""} aria-pressed="${key===calSel}" aria-label="${mayus(diaLargo(key))}${hubo}${an?dice.toca(key):""}"><span class="dnum">${d}</span>${an?dice(key):`<span class="dots">${dots}</span>`}</div>`;}
   b+=`</div></div>`;
-  b+=`<div class="callegend"><span><i class="cdot p"></i>Postura y cuello</span><span><i class="cdot g"></i>Fuerza</span>${acts.length?'<span><i class="cdot a"></i>Actividad</span>':""}</div>`;
+  b+=`<div class="callegend"><span><i class="cdot p"></i>Postura y cuello</span><span><i class="cdot g"></i>Fuerza</span>${acts.length?'<span><i class="cdot a"></i>Actividad</span>':""}${an?'<span><i class="cdot toca"></i>Lo que toca</span>':""}</div>`;
   const sel=idx[calSel]||[],selA=aIdx[calSel]||[],futuro=calSel>today();
   b+=`<div id="calDay"><div class="caldayhead"><div class="cdt">${mayus(diaLargo(calSel))}</div>
     ${futuro?"":`<div class="caladds"><button type="button" class="calladd" id="calRut" onclick="openCalLog()">${ic("plus")} Registrar rutina</button>
@@ -6608,7 +6647,20 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
     return `<div class="dayblock actblock"><div class="hitem"><div class="dot a">${ic("walk","sm")}</div>
       <div style="flex:1;min-width:0"><div class="nm">${n}</div><div class="dt">${m}${x.int==="intensa"?" · intensa, cuenta "+actMin(x):""}</div></div></div>
       <div class="mrow"><span class="mtag">Fuera de la app</span><button type="button" class="mdel" onclick="calActDel('${x.date}',${Number(x.t)||0})" aria-label="Quitar ${n}, ${m}">Quitar</button></div></div>`;}).join("");
-  $("histBody").innerHTML=b+"</div>";recolocaAviso(true);}
+  $("histBody").innerHTML=b+(an?semanaCal(dice):"")+"</div>";recolocaAviso(true);}
+/* HU-130: con sitio, cada dia dice que se hizo y, de hoy en adelante, que toca (lo mismo que tocaCal). dice(f):
+   sus rotulos, dos y «+1»; dice.toca(f), para el lector. El descanso no se escribe: seria la mitad del mes */
+function nombresCal(idx,aIdx){const h=today(),fs=[];for(let i=0;i<=SUELTOS;i++)fs.push(masDias(h,i));
+  const p=planDias(fs),q=f=>{const i=fs.indexOf(f),v=i<0||!i&&hoyHecho()?null:!i&&rutinaHoy()||p[i];return ROUTINES[v]?v:null;},
+    l=f=>(idx[f]||[]).map(x=>[routColor(x.key)==="g"?"g":"p",ROUTINES[x.key]?planShort(x.key):x.name]).concat((aIdx[f]||[]).map(x=>["a",actNombre(x.tipo)]),q(f)?[["toca "+(routColor(q(f))==="g"?"g":"p"),planShort(q(f))]]:[]),
+    r=f=>{const x=l(f);return x.slice(0,x.length>2?1:2).map(([c,t])=>`<span class="cn ${c}">${esc(t)}</span>`).join("")+(x.length>2?`<span class="cn mas">+${x.length-1}</span>`:"");};
+  r.toca=f=>q(f)?", toca "+esc(planShort(q(f))):"";r.todo=l;return r;}
+/* la semana del dia elegido, dia a dia, para moverse por ella sin volver al mes */
+function semanaCal(dice){const l=lunDe(calSel),fs=[0,1,2,3,4,5,6].map(i=>masDias(l,i)),n=fs.filter(f=>dice.todo(f).some(x=>!/^toca/.test(x[0]))).length,esta=l===lunDe(today()),des=f=>semDescanso(f)||planDe(f)==="rest";
+  return `<div id="calSem"><h2 class="grouptitle">${esta?"Esta semana":"Esa semana"}<span>${n?n+" "+plural(n,"día","días")+" con algo hecho":""}</span></h2><div class="csl">${fs.map(f=>{const t=dice.todo(f),d=dlocal(f);
+    return `<button type="button" data-d="${f}" aria-label="${mayus(diaLargo(f))}: ${t.length?t.map(([c,x])=>(/^toca/.test(c)?"toca ":"")+esc(x)).join(", "):des(f)?"descanso":"nada"}" aria-pressed="${f===calSel}"${f===today()?' aria-current="date"':""} onclick="calDeSemana('${f}')"><span class="d">${DOW[dowDe(f)]} ${d.getDate()}</span><span class="q">${t.length?t.map(([c,x])=>`<span class="cn ${c}">${esc(x)}</span>`).join(""):`<i>${des(f)?"Descanso":"—"}</i>`}</span></button>`;}).join("")}</div></div>`;}
+/* el mes sigue al dia, y el foco se queda en la semana */
+function calDeSemana(f){calSel=f;calY=+f.slice(0,4);calM=+f.slice(5,7)-1;renderHistory();const b=document.querySelector(`#calSem [data-d="${f}"]`);if(b)b.focus({preventScroll:true});}
 
 /* HU-110: lo que falta por apuntar no siempre falta por hacer. 1: quedo a medias y no suma; 2: se conto como
    completo sin llegar, aqui o con el entrenador. Es el mismo dato (completa, HU-106), asi que lo leen igual la

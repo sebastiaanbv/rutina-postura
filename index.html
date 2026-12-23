@@ -286,6 +286,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     font-size:var(--t-2xs);font-weight:var(--w-bold);letter-spacing:1.3px;
     text-transform:uppercase;color:var(--mut)}
   .grouptitle{margin:var(--s5) var(--gut) var(--s2)}
+  #homeLado:empty{display:none}
   .sect .grouptitle{margin-inline:0} /* .sect ya pone el margen lateral */
   .blockt{margin:var(--s5) 2px var(--s2)}
 
@@ -2174,10 +2175,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      se lee de corrido (Calendario, Progreso, Ajustes) sigue en una de 600 px. Va al
      final para ganar a las reglas de telefono sin subir de peso */
   @media (min-width:640px){
-    :root{--barra:var(--s5);--riel:calc(5.5rem + env(safe-area-inset-left))}
+    :root{--barra:var(--s5);--riel:calc(5.5rem + env(safe-area-inset-left));--ancho:1040px}
     body{max-width:none}
     .view{max-width:600px;margin-inline:auto}
-    #home,#routine,#guided{max-width:1040px}
+    #home,#routine,#guided{max-width:var(--ancho)}
     .app{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
     .app:has(+.nav:not(.hide)){padding-left:var(--riel)}
     /* Inicio: hoy y, a su lado, la semana */
@@ -2208,7 +2209,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* Calendario y Progreso, desde que sus dos columnas caben junto al riel (la consulta de
      .pgcols pide 46em). En el Calendario, el dia elegido va al lado del mes */
   @media (min-width:860px){
-    #history,#progress{max-width:1040px}
+    #history,#progress{max-width:var(--ancho)}
     #histBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;column-gap:var(--s4);align-items:start}
     #histBody>*{grid-column:1} #histBody>.callegend{margin-top:0}
     #histBody>#calDay{grid-area:2/2/4/3} .caldayhead{margin-top:0}
@@ -2220,7 +2221,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided.active:has(>.stage){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);column-gap:var(--s4);
       grid-template-rows:auto auto auto minmax(auto,1fr) auto auto;padding-inline:var(--gut)}
     /* el aviso, sobre la figura: a la derecha esta todo lo que se toca */
-    body:has(#guided.active>.stage) .toast{left:max(env(safe-area-inset-left),(100vw - 1040px)/2);right:50%;max-width:min(44vw,31rem)}
+    body:has(#guided.active>.stage) .toast{left:max(env(safe-area-inset-left),(100vw - var(--ancho))/2);right:50%;max-width:min(44vw,31rem)}
     #guided>.gtop,#guided>.gpista{grid-column:1/-1;margin-inline:0;padding-inline:0}
     #guided>.gtop{margin-bottom:calc(-1*var(--s1))}
     #guided>.stage{display:contents}
@@ -2256,6 +2257,73 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .stage>.gver{grid-area:3/1/7/2;max-height:none}
     .exname{font-size:var(--t-display)}
   }
+  /* ---------- 1000 px o mas (HU-130) ----------
+     Hasta 1040 px la app era una isla en medio de la pantalla. El ancho no estira lo que habia: trae
+     al lado lo que en el telefono esta a un toque. Lo que va aqui lo pinta ancha() en el JS */
+  @media (min-width:1000px){
+    /* dos columnas: hoy y la semana; las rutinas y los musculos de hoy; y sus ejercicios, a lo ancho */
+    #home.active{grid-template-rows:repeat(5,auto) 1fr;column-gap:0}
+    #homeLado{display:contents} #routines{grid-area:4/1/6/2} .hlq{grid-area:5/2} .hle{grid-area:6/1/7/3}
+    .hlq,.hle{padding:0 var(--gut) var(--s4)} :is(.hlq,.hle)>.grouptitle{margin:var(--s3) 0 var(--s2)}
+    .hlcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:var(--s3)}
+    .hlt{padding:0 var(--s1)} .hlt b{display:block;font-size:var(--t-lg);line-height:1.25} .hlt span{font-size:var(--t-sm);color:var(--mut)}
+    .hlm{display:flex;flex-direction:column;align-items:center;gap:var(--s2);background:var(--diagram-bg);border-radius:var(--r-md);margin-top:var(--s3);padding:var(--s3)}
+    .hlm svg{height:12.5rem;width:auto;max-width:100%} .hlm span{font-size:var(--t-xs);color:var(--mut)}
+    /* de arriba abajo, en su orden, y luego la otra columna */
+    .hll{columns:2;column-gap:var(--s5);padding-block:var(--s1)}
+    .hlf{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:54px;padding:3px var(--s1);break-inside:avoid;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+    .hlf:last-child{border-bottom-color:transparent}
+    .hlf .diag{color:var(--mut)} .hlf .nm{flex:1;min-width:0;font-size:var(--t-base);font-weight:var(--w-semi);line-height:1.3;overflow-wrap:anywhere}
+    .hlf .meta{flex:none;font-size:var(--t-sm);color:var(--mut);font-variant-numeric:tabular-nums} .hlv{flex:none;color:var(--primary-ink)}
+    /* el Calendario: el mes, con nombres; al lado, el dia y su semana */
+    #histBody{grid-template-columns:minmax(0,5fr) minmax(0,3fr);column-gap:var(--s5)}
+    .calgrid{gap:var(--s1)} .calgrid .wd{font-size:var(--t-xs);text-align:left;padding-left:var(--s2)}
+    .calcell{min-height:clamp(76px,(100dvh - 17rem)/6,128px);align-items:stretch;justify-content:flex-start;gap:3px;padding:var(--s1);border:1px solid var(--line);border-radius:var(--r-sm)}
+    .calcell.sel .cn.toca{background:var(--card)} .calcell.sel{border-color:var(--primary);background:var(--primary-tint)} .calcell .dnum{width:28px;height:28px;flex:none}
+    .cn{display:block;min-width:0;padding:2px 6px;border-radius:calc(var(--r-sm)/2);font-size:var(--t-xs);font-weight:var(--w-semi);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
+    .cn.g{background:var(--load-tint);color:var(--load-ink)} .cn.p{background:var(--primary-tint);color:var(--primary-ink)} .cn.a{background:var(--move-tint);color:var(--move-ink)}
+    .cn.toca{background:none;border:1px dashed var(--line2);color:var(--tx2);font-weight:var(--w-med)} .cn.mas{color:var(--mut)}
+    .callegend .cdot.toca{background:none;border:1px dashed var(--mut)}
+    #calSem{margin-top:var(--s5)} #calSem .grouptitle{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2)} #calSem .grouptitle span{font-size:var(--t-xs);font-weight:var(--w-med);color:var(--mut);letter-spacing:0;text-transform:none}
+    .csl{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:var(--s1)}
+    .csl button{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:44px;padding:var(--s1) var(--s2);border:0;border-radius:var(--r-sm);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+    .csl button[aria-pressed=true]{background:var(--sunk)} .csl .d{flex:0 0 3.4em;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--tx2)} .csl [aria-current] .d{color:var(--primary-ink)}
+    .csl .q{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:var(--s1)} .csl .cn{font-size:var(--t-sm);white-space:normal} .csl i{font-style:normal;font-size:var(--t-sm);color:var(--mut)}
+    #calor{flex-basis:clamp(9rem,42%,16rem)}
+    /* los dos botones de la rutina, juntos en medio: de lado a lado eran dos franjas de 900 y 400 px */
+    #routine .cta{padding-inline:max(var(--gut),(100% - 760px)/2)}
+  }
+  @media (min-width:1000px) and (max-width:1199.9px){.calcell{padding:2px} .calcell .cn{padding-inline:4px;font-size:var(--t-2xs)}}
+  @media (min-width:1200px){
+    :root{--ancho:1320px}
+    /* tres columnas: hoy, la semana y lo de hoy por dentro */
+    #home.active:has(#homeLado:not(:empty)){grid-template-columns:repeat(3,minmax(0,1fr))}
+    #home.active:has(#homeLado:not(:empty)) .hlq{grid-area:3/3/5/4} #home.active:has(#homeLado:not(:empty)) .hle{grid-area:5/2/7/4}
+    #home.active:has(#homeLado:not(:empty)) #routines{grid-area:4/1/7/2}
+  }
+  @media (min-width:1300px){.exwrap{columns:3}}
+  @media (min-width:1800px){:root{--ancho:1480px}}
+  /* la guia: la figura en su columna, mas alta, y en el hueco los musculos y los pasos */
+  @media (min-width:1000px) and (orientation:landscape) and (min-height:680px){
+    #guided.active:has(>.stage){grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto;column-gap:var(--s6);padding-block:max(0px,(100dvh - 62rem)/2)}
+    #guided .stage>.gver{grid-area:3/1/8/2} #guided .gsig{grid-area:3/1/8/2}
+    #guided .glado{grid-area:4/2} #guided .gctl{grid-area:5/2} #guided .gacts{grid-area:6/2} #guided>.gpie{grid-area:7/2}
+    #guided .stage.isrest .gctl{grid-area:4/2/6/3}
+    /* el descanso se mira de lejos: con toda la columna para el, la cuenta crece */
+    .isrest .ring{width:min(20rem*var(--fk),42dvh)} .isrest .ring .val b{font-size:calc(var(--t-mega)*1.4)}
+    .glado{container-type:size;min-height:0;overflow:hidden;display:flex;align-items:center;gap:var(--s4);margin:var(--s2) 0;padding:var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
+    .glm{flex:0 0 auto;align-self:stretch;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);background:var(--diagram-bg);border-radius:var(--r-md);padding:var(--s3)}
+    .glm svg{flex:none;width:auto;height:13rem;height:clamp(5rem,min(100cqh - 6rem,42cqw),24rem)} .glm small{max-width:15rem;font-size:var(--t-xs);line-height:1.3;color:var(--mut);text-align:center}
+    .glp{flex:1;min-width:0;max-height:100%;overflow:hidden} .glp:first-child{padding-inline:var(--s4)} .glp ol{list-style:none;margin:0;padding:0;counter-reset:p;font-size:var(--t-base);line-height:1.4;color:var(--tx);max-width:32em}
+    .glado.g1 ol{font-size:var(--t-md)} .glado.g2 ol{font-size:var(--t-lg)} .glado.g3 ol{font-size:var(--t-xl)}
+    .glp li{position:relative;padding-left:1.6em;overflow-wrap:anywhere} .glp li+li{margin-top:.6em} .glp .gvv{margin-top:var(--s3)}
+    .glp li:before{counter-increment:p;content:counter(p);position:absolute;left:0;top:0;font-weight:var(--w-bold);color:var(--primary-ink)}
+    .glm .gm1{display:none}
+    @container (max-width:520px){.glm .gm1{display:block} .glm .gm2{display:none}}
+    /* HU-98: con la cuenta en marcha no se ofrece el video; su sitio se guarda, que los pasos no salten */
+    #guided:has(.ring):not(:has(#startT)) .glado .gvv{visibility:hidden}
+    .glado.solo .glm{display:none} .glado.nada{visibility:hidden}
+  }
 </style>
 <!-- la consulta del stepper (seccion steppers): reservaCifra() la reescribe con
      "142.5" medido en la letra real; hasta entonces, una reserva holgada -->
@@ -2285,6 +2353,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
       </div>
       <div id="copiaCard"></div>
     </div>
+    <div id="homeLado"></div>
     <div id="routines"></div>
   </section>
 
