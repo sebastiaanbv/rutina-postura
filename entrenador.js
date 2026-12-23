@@ -227,7 +227,7 @@ const ENT_ARMA=`# Crear ejercicios, rutinas y semanas
    casi nunca hace falta buscar. Los propios van en la ficha de cada charla */
 const entFila=id=>[id,entNom(id)+(noGym(id)?" *":""),(ZONAS[id]&&ZONAS[id].p||[]).map(m=>ZNAME[m]||m).join(" y ")||"—",
   (EQ[(ZONAS[id]||{}).eq]||[0,"sin aparato"])[1].toLowerCase(),entMide(id)].join(" | ");
-const entMide=id=>!iaRegistrable(id)?"solo hecho":iaMedida(id)==="peso"?(EX[id].bw?"peso añadido y repeticiones":"peso y repeticiones"):"repeticiones";
+const entMide=id=>!iaRegistrable(id)?"solo hecho":conAyuda(id)?"repeticiones y, en peso_kg, la ayuda si la dice (0 es sin ayuda; si no la dice, null). Menos ayuda es progreso":iaMedida(id)==="peso"?(EX[id].bw?"peso añadido y repeticiones":"peso y repeticiones"):"repeticiones";
 const entCatalogo=()=>`# Ejercicios de la app
 id | nombre (* no va en rutinas de gimnasio) | músculo principal | aparato | cómo se anota
 `+Object.keys(EX).filter(id=>!EX[id].custom&&!EX[id].del).map(entFila).join("\n");
@@ -323,7 +323,7 @@ function entVerRutina(o){const k=o.rutina;if(!entHayR(k))return {e:entSinR};
   const r=ROUTINES[k],b=routineBuckets(k),L=loadLogs(),ck=checksFor(k),bl=[["Calentamiento",b.cal],["Entrenamiento",b.ent],["Bloque secundario",b.se],["Al final",b.fin]];let n=0;
   const linea=x=>{const id=x.id,d=doseHoy(k,id),u=ultimaDe(k,id),t=iaRegistrable(id)?todayTarget(k,id,L):null,h=huecoDe(x);
     return (++n)+". "+id+" | "+entDosis(id,d)+(d.siempre&&d.siempre!==d.sets?" (siempre "+d.siempre+")":"")+(u?" | última vez "+u.date+": "+entSeries(id,u.sets):" | nunca con cifras")
-      +(t&&!t.nuevo?" | hoy pide "+fmtSet({w:t.w,reps:t.reps},id)+(t.why?": "+conComa(t.why):""):"")+(h!==id?" | en lugar de "+h:"")+(x.added?" | lo agregó ella":"")+(ck[id]||x.hecho?" | hecho hoy":"")+(molestiasDe(id)?" | con molestia reciente":"");};
+      +(t&&!t.nuevo?" | hoy pide "+fmtSet(t,id)+(t.why?": "+conComa(t.why):""):"")+(h!==id?" | en lugar de "+h:"")+(x.added?" | lo agregó ella":"")+(ck[id]||x.hecho?" | hecho hoy":"")+(molestiasDe(id)?" | con molestia reciente":"");};
   const ex=(r.extras||[]).filter(id=>EX[id]&&!EX[id].del&&extrasOn(k).indexOf(id)<0),sw=r.swaps||{};
   return entTope([entRut(k)+" ("+k+"): "+(r.desc||"")+". Unos "+estMinutes(k)+" min."].concat(bl.filter(x=>x[1].length).map(x=>x[0]+":\n"+x[1].map(linea).join("\n")),
     b.ocu.length?"Fuera, porque no los hace: "+b.ocu.map(x=>x.id).join(", ")+".":"",ex.length?"Opcionales sin agregar: "+ex.join(", ")+".":"",
@@ -407,8 +407,8 @@ function entEjs(a){const out=[];
     if(iaRegistrable(id))for(let i=0;i<ss.length;i++){const s=ss[i]||{},v=iaValidaSerie({ejercicio_id:id,peso_kg:s.peso_kg==null&&EX[id].bw?0:s.peso_kg,reps:s.reps,rir:s.podia_mas},[id]),
         do_="en "+entNom(id)+" ("+id+"), serie "+(i+1)+": ";
       if(v.motivo)return entE(do_+v.motivo+(/^falta/.test(v.motivo)?". Pregúntaselo a la persona, no lo pongas tú":""));
-      if(iaMedida(id)==="reps"&&s.peso_kg>0)return entE(do_+"ese ejercicio se anota sin peso. Quita peso_kg o usa el que lleva carga");
-      const o={w:iaMedida(id)==="peso"?v.serie.peso_kg:0,reps:v.serie.reps};if(v.serie.rir!=null)o.rir=v.serie.rir;l.push(o);}
+      const m=iaMedida(id);if(m==="reps"&&s.peso_kg>0)return entE(do_+"ese ejercicio se anota sin peso. Quita peso_kg o usa el que lleva carga");
+      const o={w:m==="peso"?v.serie.peso_kg:0,reps:v.serie.reps};if(m==="ayuda"&&v.serie.peso_kg!=null)o.a=v.serie.peso_kg;if(v.serie.rir!=null)o.rir=v.serie.rir;l.push(o);}
     const ya=out.find(y=>y.id===id);if(ya)ya.l=ya.l.concat(l);else out.push({id:id,l:l});}
   return {l:out};}
 /* una hora que no dijo no se inventa: queda sin ella, a mediodia para el orden */
@@ -467,7 +467,7 @@ function entSerieHoy(k,ejs,fin,min){const c=curRoutine;let ok=true;
   try{const s0=loadSess();if(s0&&s0.date!==today()&&!closeSess())return false;
     curRoutine=k;joinSessionLog(k,sessActive(k)?loadSess():null);
     const no=noHaces(),quita=campoSess(adaptDe(k),"quitar"),nuevos=ejs.map(x=>x.id).filter(id=>!no[id]&&!quita[id]&&listaEntera(k).indexOf(id)<0);
-    ejs.forEach(x=>x.l.forEach(s=>apuntaSerie(x.id,s.w,s.reps,s.rir,null)));
+    ejs.forEach(x=>x.l.forEach(s=>apuntaSerie(x.id,s.w,s.reps,s.rir,null,s.a)));
     ejs.forEach(x=>{if(!x.l.length||(sessLog(k)[x.id]||[]).length>=(doseHoy(k,x.id).sets||1)){markCheck(k,x.id,true);ok=ok&&isChecked(k,x.id);}});
     ok=ok&&!soloEnMemoria(k)&&nuevos.every(id=>origenHoy(k,id)?dejaHecho(k,id):ponEnRutina(k,id).ok);
     if(ok&&fin){const r=finishSession(k,"entrenador");ok=!!r&&!r.lleno;
@@ -758,7 +758,7 @@ const ENT_TIPOS={
       const b=l.map(fmtC).join(", ");return a===b?entE("ya está así"):{t:"Mancuernas que tienes",l:[["Kilos",a||null,b||"sin lista"]],n:[]};},
     h:c=>PON.mancuernas(entKilos(c))},
   salto_maquina:{d:"De cuánto en cuánto sube el peso de una máquina o polea. null lo quita.",p:{ejercicio_id:ENT_ID,kg:ENT_J.nul(ENT_J.n("kg"))},
-    v(c){const id=c.ejercicio_id,a=loadInc()[id];if(!entHay(id)||EX[id].load!==true)return entE(entHay(id)?id+" no lleva peso":entFalta(id));
+    v(c){const id=c.ejercicio_id,a=loadInc()[id];if(!entHay(id)||EX[id].load!==true&&!conAyuda(id))return entE(entHay(id)?id+" no lleva peso":entFalta(id));
       if(c.kg!=null&&!iaEnRango(c.kg,.25,50))return entE("el salto va de 0,25 a 50 kg");
       return (a||null)===c.kg?entE("ya está así"):{t:"Salto de "+entNom(id),l:[["Sube de",a?entKg(a):null,c.kg==null?"el de siempre":entKg(c.kg)]],n:[]};},
     h(c){const o=loadInc();if(c.kg==null)delete o[c.ejercicio_id];else o[c.ejercicio_id]=Math.round(c.kg*100)/100;return jset("rp_inc",o);}},

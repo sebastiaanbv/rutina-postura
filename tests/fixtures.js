@@ -3,7 +3,8 @@
    tengan siempre datos vivos, y todo es determinista (sin Math.random).
 
    Formas (ver index.html):
-   rp_logs     {exId:[{date:"AAAA-MM-DD",sets:[{w,reps,t,rir?}],k:rutina,t:selloInicio,checked?,note?}]}
+   rp_logs     {exId:[{date:"AAAA-MM-DD",sets:[{w,reps,t,rir?,a?}],k:rutina,t:selloInicio,checked?,note?}]}
+               a (HU-104): kilos de ayuda en las dominadas asistidas, con w en 0. 0 es sin ayuda; sin a, sin anotar
    rp_history  [{key,name,iso,day,date:"dd/mm/aaaa",time:"HH:MM",sets,vol,exDone,exTotal,dur,ids,pr?}] (nuevo primero)
    rp_session  {v:1,key,date,startedAt,lastAt,stepi,src,log:{exId:[{w,reps,t}]},pr?,notes?:{exId:texto},
                saltados?:[exId],repaso?:[exId]} (las dos listas, v36; los juegos
@@ -36,7 +37,7 @@
                telefono de v40; rp_prefs.evitar:[exId] es la misma lista, de antes
    rp_deload   {from:fecha,to:fecha,hist:[{from,to}]} (v43) la semana de descarga: la
                de ahora o la ultima, y las anteriores. Los juegos de datos no la traen
-   rp_reset    {exId:{accion:"bajar"|"serie"|"cambiar",date,w?,t?}} (v43) lo elegido en
+   rp_reset    {exId:{accion:"bajar"|"serie"|"cambiar",date,w?,a?,t?}} (v43) lo elegido en
                «Estancado». «serie» deja en rp_doses until (fecha) y antes (series
                que habia). Los juegos de datos no traen ni una cosa ni la otra
    rp_checks   {fecha:{rutina:{exId:true}}}   rp_logged {fecha:{rutina:{exId:1}}}

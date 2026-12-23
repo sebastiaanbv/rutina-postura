@@ -954,13 +954,16 @@ document.querySelectorAll(".hoja").forEach(h=>h.addEventListener("click",e=>{
    corporal (HU-51), la domina con el lastre o con la carga efectiva: repetir
    lo de siempre pesando medio kilo mas no es un record.
    i: cuantas series de hoy cuentan como anteriores (todas si no viene) */
-function isPR(id,w,reps,i){w=w||0;reps=reps||0;if(!reps||warmIds()[id])return false;
-  if(!fueraDescarga(loadLogs()[id]||[]).length||descargaHoy(curRoutine))return false;
-  const e=cargaEf(id,w,today());
-  return !previas(id,i).some(x=>x.reps>=reps&&(x.w>=w||x.e>=e));}
-/* las series anteriores a la i de hoy, con su carga efectiva (e) */
-function previas(id,i){const hoy=sessLog(curRoutine)[id]||[],out=[],
-    pon=(st,d)=>(st||[]).forEach(x=>out.push({w:x.w||0,reps:x.reps||0,e:cargaEf(id,x.w,d)}));
+/* a: la ayuda (HU-104). Sin nada antes de su clase (con ayuda anotada o sin ella) no hay marca que batir */
+function isPR(id,w,reps,i,a){w=w||0;reps=reps||0;if(!reps||warmIds()[id])return false;
+  const h=fueraDescarga(loadLogs()[id]||[]),st=[].concat(...h.map(r=>r.sets||[]));if(!h.length||descargaHoy(curRoutine))return false;
+  if((a!=null||st.length)&&!st.some(x=>(ayudaDe(x)==null)===(a==null)))return false;
+  const e=cargaEf(id,a!=null?{a:a}:w,today()),p=a!=null?-a:w;
+  return !previas(id,i,a).some(x=>x.reps>=reps&&(x.w>=p||x.e>=e));}
+/* las series anteriores a la i de hoy, con su carga efectiva (e). Con ayuda (a), solo las que la
+   traen, y su w es la ayuda en negativo: menos es mas; sin ella, solo las que no */
+function previas(id,i,a){const hoy=sessLog(curRoutine)[id]||[],out=[],
+    pon=(st,d)=>(st||[]).forEach(x=>{const y=ayudaDe(x);if((y==null)===(a==null))out.push({w:y!=null?-y:x.w||0,reps:x.reps||0,e:cargaEf(id,x,d)});});
   fueraDescarga(loadLogs()[id]||[]).forEach(r=>pon(r.sets,r.date));pon(i==null?hoy:hoy.slice(0,i),today());
   return out;}
 /* el e1RM mas alto de unas series, todas: sin el guardarrail del rango de
@@ -972,8 +975,9 @@ function e1Previo(sets){let b=0;(sets||[]).forEach(s=>{b=Math.max(b,e1rm((s.e==n
    nuevo se entiende sin explicar nada; el e1RM, con el guardarrail del rango
    en la serie nueva, contra el de todas las anteriores (e1Previo) y con el
    margen de prLevel; si no, son mas reps con ese peso. */
-function prKind(id,w,reps,i){w=w||0;reps=reps||0;
-  const prev=previas(id,i);
+function prKind(id,w,reps,i,a){w=w||0;reps=reps||0;
+  const prev=previas(id,i,a);
+  if(a!=null)return prev.every(x=>x.w<-a)?"Menos ayuda":"Más reps "+conLaAyuda(a);
   if(w>0&&prev.every(x=>x.w<w))return "Peso máximo";
   if(w>0&&reps>=repRange(id)[0]&&e1rm(cargaEf(id,w,today()),reps)>e1Previo(prev)*1.005)return "Mejor 1RM est.";
   return w>0?"Más reps con "+fmtW(w)+" "+((EX[id]||{}).unit||"kg"):"Más reps";}
@@ -986,30 +990,30 @@ const prDice=t=>/1RM/.test(t)&&goalPref()==="salud"?"Tu mejor marca":conComa(t);
    anteriores que prKind (historial y las de hoy antes de la i): medido solo
    contra el historial, una serie ligera tras otra fuerte salia de nivel 2,
    con aviso flotante, y su etiqueta decia "Mas reps con X kg". */
-function prLevel(id,w,reps,i){const rng=repRange(id),mejorE1=e1Previo(previas(id,i));
-  const e1=(reps>=rng[0])?e1rm(cargaEf(id,w,today()),reps):0;
+function prLevel(id,w,reps,i,a){const rng=repRange(id),mejorE1=e1Previo(previas(id,i,a));
+  const e1=(reps>=rng[0])?e1rm(cargaEf(id,a!=null?{a:a}:w,today()),reps):0;
   if(e1>0&&e1>mejorE1*1.005)return 2;                    /* nuevo maximo de e1RM */
   return 1;}                                             /* mejor para esas reps */
 /* i: numero de la serie en la sesion (0 la primera). Con el, la marca va a
    esa serie y no a todas las que pesen y repitan lo mismo. Los pr de v35 no
    lo traen, ni kind: se leen igual, solo que sin etiqueta. */
-function prEntry(id,w,reps,i){return {id:id,w:w,reps:reps,lvl:prLevel(id,w,reps,i),i:i,kind:prKind(id,w,reps,i)};}
+function prEntry(id,w,reps,i,a){return Object.assign({id:id,w:w,reps:reps,lvl:prLevel(id,w,reps,i,a),i:i,kind:prKind(id,w,reps,i,a)},a!=null?{a:a}:{});}
 /* ejercicios cuyo record no cupo en rp_session: solo vivia en el objeto que
    se iba a escribir y se perdia para siempre. Se rehacen desde las series
    (prRecalc) en cuanto estas caben (touchSess), o al finalizar */
 let prSinGuardar={};
 /* solo en la sesion de esta rutina: con la de otra abierta (HU-63, no cupo
    al cambiar) el record no se apunta en la ajena */
-function markPR(id,w,reps,i){const sv=sessActive(curRoutine)?loadSess():null;
+function markPR(id,w,reps,i,a){const sv=sessActive(curRoutine)?loadSess():null;
   if(!sv){if(enMemoria(curRoutine))prSinGuardar[id]=1;return;}
-  const p=prEntry(id,w,reps,i),lvl=p.lvl;
+  const p=prEntry(id,w,reps,i,a),lvl=p.lvl;
   /* con las series de memoria, como prRecalc: el pr va numerado sobre ellas.
      Sin duplicar el que ya hubiera rehecho touchSess para esta serie */
   if(sessionLogKey===curRoutine)sv.log=logSinVacios();
   sv.pr=(sv.pr||[]).filter(q=>!(q.id===id&&q.i===i));sv.pr.push(p);
   /* si no cabe, el aviso de "No cupo" no lo tapa el de record */
   if(!jset("rp_session",sv)){prSinGuardar[id]=1;avisoLleno();return;}
-  const marca=fmtSet({w:w,reps:reps},id,true);
+  const marca=fmtSet(p,id,true);
   /* la marca ya esta guardada: lo que sigue es solo para verla y sentirla.
      Nivel 1 no lanza aviso flotante ni vibra distinto: se ve en la propia serie y ya. Con
      un aviso con boton a la vista (Deshacer, HU-54) tampoco el de nivel 2:
@@ -1032,7 +1036,7 @@ function prRecalc(id){const sv=sessActive(curRoutine)?loadSess():null;if(!sv)ret
   if(jset("rp_session",sv))delete prSinGuardar[id];else{prSinGuardar[id]=1;avisoLleno();}}
 /* los records de pr con los de id rehechos desde sus series de hoy */
 function prDeHoy(pr,id){const out=(pr||[]).filter(p=>p.id!==id);
-  (sessLog(curRoutine)[id]||[]).forEach((x,i)=>{if(isPR(id,x.w,x.reps,i))out.push(prEntry(id,x.w,x.reps,i));});
+  (sessLog(curRoutine)[id]||[]).forEach((x,i)=>{const a=ayudaDe(x);if(isPR(id,x.w,x.reps,i,a))out.push(prEntry(id,x.w,x.reps,i,a));});
   return out;}
 /* ==== fin [S5] ============================================================ */
 let curRoutine=null, steps=[], stepi=0, tId=null, actx=null, remTimers=[];
@@ -1872,6 +1876,9 @@ const CXZONAS=["pecho","espalda","delt_anterior","delt_lateral","delt_posterior"
 /* lo que no es de fuerza no suma series a ningun musculo: diez estiramientos de isquios no son diez series */
 const SIN_SERIES=["estiramiento","movilidad","cardio","equilibrio"];
 const CXKG=500;   /* tope de «Peso para empezar» */
+/* HU-104: las maquinas de dominadas que quitan peso. Se saben por su dibujo de la biblioteca, que ya
+   llevan las creadas antes: nada que migrar. Con «Lleva peso» puesto a mano se anota como un peso */
+const CON_AYUDA=["assisted-pull-up","assisted-chin-up"];
 function loadCustom(){return jget("rp_custom",{});}
 let fundidos=[];   /* los que puso el fundido: el que ya no esta (se deshizo crearlo) sale */
 function mergeCustom(){const all=loadCustom();fundidos.forEach(id=>{if(!all[id])[EX,ZONAS,MUSC].forEach(m=>{delete m[id];});});
@@ -1890,6 +1897,7 @@ function mergeCustom(){const all=loadCustom();fundidos.forEach(id=>{if(!all[id])
   if(/^[a-z][a-z0-9-]{0,60}$/.test(c.fig)&&!(c.fig in {}))EX[id].fig=c.fig;
   if(typeof c.pat==="string"&&PATRON[c.pat]!=null&&!(c.pat in {}))EX[id].pat=c.pat;
   if(c.load&&c.bw===true)EX[id].bw=true;
+  if(!c.load&&CON_AYUDA.indexOf(c.fig)>=0)EX[id].ayuda=true;
   const otros=CXZONAS.filter(z=>z!==c.zona&&Array.isArray(c.zonasS)&&c.zonasS.indexOf(z)>=0),m={};
   ZONAS[id]={p:c.zona?[c.zona]:[],s:otros,eq:c.eq||""};
   if(c.zona&&MUSCGOAL[c.zona]!=null)m[c.zona]=1;
@@ -3173,7 +3181,7 @@ function pintaMas(){const s=steps[stepi];if(!s||!mas||masEscribe())return;
 function masHTML(s){const k=curRoutine,h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
     b=(f,i,t)=>`<button type="button" class="minibtn" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${t}</button>`;
   return h("Este ejercicio",s.hecho?"":`<div class="gacc">${trasDejar(k,s.id)?b("guidedDejar()","clock","Dejar para después"):""}${b("guidedSkipExercise()","skip","Saltar ejercicio")}</div>`
-      +seriesBox(s)+(s.load===true?incChipHTML(s.id)+incPickHTML(s.id):""))
+      +seriesBox(s)+(s.load===true||conAyuda(s.id)?incChipHTML(s.id)+incPickHTML(s.id):""))
     +h("El porqué y la última vez",serieMas(s))
     +h("Notas y molestias",exNoteHTML(s.id)+notaHoyHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id))
     +fichaEjercicio(s);}
@@ -3629,8 +3637,15 @@ const METRICS=[{k:"w",n:"Peso máx"},{k:"e1rm",n:"Fuerza est."},{k:"vol",n:"Volu
 function loadPrefs(){return jget("rp_prefs",{});}
 function prefGet(k,d){const p=loadPrefs();return (p&&p[k]!=null)?p[k]:d;}
 function prefSet(k,v){const p=loadPrefs();p[k]=v;return jset("rp_prefs",p);}
+/* HU-104: en una asistida, las sesiones con la ayuda anotada y las de antes son dos curvas distintas, y
+   nunca se juntan. Se ve la de la ayuda en cuanto tiene dos; hasta entonces la de antes, que no se pierde.
+   Lo demas no trae ayuda y pasa entero */
+const conA=r=>((r&&r.sets)||[]).some(x=>ayudaDe(x)!=null);
+function tramoAyuda(id,recs){const con=recs.filter(conA);
+  return (EX[id]||{}).load!==true&&(con.length>1||con.length===recs.length)?con:recs.filter(r=>!conA(r));}
+const METRICS_AY=[{k:"w",n:"Ayuda"},{k:"reps",n:"Reps"}];
 function exSeries(id,metric,LOGS){const e=EX[id]||{},u=e.unit||"kg";
-  const recs=marcasDe((LOGS||loadLogs())[id]);
+  const recs=tramoAyuda(id,marcasDe((LOGS||loadLogs())[id]));
   let unit=u;const out=[];
   recs.forEach(r=>{let v=0;
     if(metric==="vol"){r.sets.forEach(s=>{v+=(s.w||0)*(s.reps||0);});unit="kg";}
@@ -3638,7 +3653,8 @@ function exSeries(id,metric,LOGS){const e=EX[id]||{},u=e.unit||"kg";
       /* con mas de 12 repeticiones o sin peso no hay estimacion: no es un 0. exChart dice cuantas faltan */
       if(!v)return;v=Math.round(v*10)/10;}
     else if(metric==="reps"){r.sets.forEach(s=>{if((s.reps||0)>v)v=s.reps;});unit="reps";}
-    else{const b=bestSet(r.sets);v=b?cargaEf(id,b.w,r.date):0;unit=u;}
+    /* la ayuda, en negativo: que la curva suba es mejorar. Se pinta sin signo (exChart) */
+    else{const b=bestSet(r.sets),a=ayudaDe(b);v=a!=null?-a:b?cargaEf(id,b.w,r.date):0;unit=a!=null?"kg de ayuda":u;}
     out.push({date:r.date,v:v});});
   return {data:out,unit:unit};}
 /* HU-48: el periodo de las curvas, el mismo en la ficha, el guiado y el peso
@@ -3652,11 +3668,12 @@ function enRango(data){const m=rangoDe().m,desde=m&&haceMeses(m);return m?data.f
 function porSemanas(data){if(data.length<=60)return data;
   const m=new Map();data.forEach(d=>{const k=wkKey(dlocal(d.date)),a=m.get(k);if(!a||d.v>a.v)m.set(k,d);});return Array.from(m.values());}
 /* los botones y, debajo, la curva de lo que cae en el periodo elegido */
-function curvaRango(data,unit,que){const R=rangoDe(),v=enRango(data),l=porSemanas(v);
+function curvaRango(data,unit,que,ay){const R=rangoDe(),v=enRango(data),l=porSemanas(v);
   return `<div class="mchips rango" role="group" aria-label="Periodo de la curva">`+RANGOS.map(r=>`<button type="button" class="mchip${r===R?" on":""}" onclick="setRango('${r.k}')" aria-pressed="${r===R}">${r.n}</button>`).join("")+`</div>`
-    +(l.length>1?chart(l,unit,{fmt:kgTotal})+(l.length<v.length?'<div class="cs">Un punto por semana: el más alto.</div>':"")
+    +(l.length>1?chart(l,unit,ay?{fmt:v=>kgTotal(Math.abs(v)),mejor:"la menor ayuda"}:{fmt:kgTotal})+(l.length<v.length?`<div class="cs">Un punto por semana: ${ay?"el de menos ayuda":"el más alto"}.</div>`:"")
       :`<div class="exempty">${v.length?"Solo "+que+" en ":"Nada en "}${R.t}. Elige un periodo más largo para ver lo anterior.</div>`);}
-function exMetric(id,LOGS){const recs=marcasDe((LOGS||loadLogs())[id]);
+function exMetric(id,LOGS){const recs=tramoAyuda(id,marcasDe((LOGS||loadLogs())[id]));
+  if(recs.some(conA))return prefGet("chartMetric","w")==="reps"?"reps":"w";
   const loaded=recs.some(r=>r.sets.some(x=>(x.w||0)>0));
   return loaded?prefGet("chartMetric","w"):"reps";}
 function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
@@ -3666,18 +3683,19 @@ function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
     const hechas=all.length;
     return `<div class="exprog" id="exprog_${esc(id)}">${head}</div>
       <div class="exempty">${hechas?("Lo has hecho "+hechas+" "+plural(hechas,"vez","veces")+" sin anotar series. "):""}Registra tus series y aquí verás cómo evolucionas.</div></div>`;}
-  const loaded=recs.some(r=>r.sets.some(x=>(x.w||0)>0)),metric=exMetric(id,LOGS);
+  const l=tramoAyuda(id,recs),ayu=l.some(conA),loaded=ayu||recs.some(r=>r.sets.some(x=>(x.w||0)>0)),metric=exMetric(id,LOGS),ay=ayu&&metric==="w";
   const s=exSeries(id,metric,LOGS),vals=s.data.map(d=>d.v);
   /* el cambio es el de lo que se ve; el record, el de siempre */
   const best=Math.max.apply(null,vals),vis=enRango(s.data).map(d=>d.v),last=vis[vis.length-1],first=vis[0];
   const delta=Math.round((last-first)*10)/10;
-  const bs=bestSet(recs[recs.length-1].sets),sinDato=recs.length-vals.length;
-  const chips=loaded?`<div class="mchips">`+METRICS.map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
-  return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vis.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${delta>0?"↑ +":"↓ "}${kgTotal(Math.abs(delta))}</span>`:""}</div>
-    <div class="cs">${vals.length?`Récord ${kgTotal(best)} ${s.unit==="reps"?plural(best,"rep","reps"):s.unit}`+((metric==="w"||metric==="e1rm")&&cuentaCuerpo(id)?" con tu peso corporal":""):"Sin estimar"}${(bs&&loaded)?" · última "+(bs.w>0?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"entreno","entrenos")}</div>
+  const bs=bestSet((l[l.length-1]||recs[recs.length-1]).sets),sinDato=recs.length-vals.length;
+  const chips=loaded?`<div class="mchips">`+(ayu?METRICS_AY:METRICS).map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
+  return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vis.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${ay?kgTotal(Math.abs(delta))+" kg "+(delta>0?"menos":"más"):(delta>0?"↑ +":"↓ ")+kgTotal(Math.abs(delta))}</span>`:""}</div>
+    <div class="cs">${vals.length?`Récord ${ay?kgAyuda(-best):kgTotal(best)+" "+(s.unit==="reps"?plural(best,"rep","reps"):s.unit)}`+((metric==="w"||metric==="e1rm")&&cuentaCuerpo(id)?" con tu peso corporal":""):"Sin estimar"}${(bs&&loaded)?" · última "+(bs.w>0||ayu?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"entreno","entrenos")}</div>
     ${chips}
-    ${vals.length>1?curvaRango(s.data,s.unit,"un entreno"):vals.length?'<div class="exempty">Registra otro entreno y aparecerá la curva.</div>':""}
-    ${sinDato?`<div class="exempty">${vals.length?sinDato+" "+plural(sinDato,"entreno no sale","entrenos no salen"):"Ningún entreno sale"} aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.</div>`:""}</div>`;}
+    ${vals.length>1?(ay?'<div class="cs">La curva sube cuando usas menos ayuda.</div>':"")+curvaRango(s.data,s.unit,"un entreno",ay):vals.length?'<div class="exempty">Registra otro entreno y aparecerá la curva.</div>':""}
+    ${sinDato&&(ayu||recs.some(conA))?`<div class="exempty">${sinDato} ${plural(sinDato,"entreno no sale","entrenos no salen")} aquí: ${ayu?"no "+plural(sinDato,"tiene","tienen")+" la ayuda anotada":"con la ayuda anotada, la curva empieza en el segundo"}.</div>`
+      :sinDato?`<div class="exempty">${vals.length?sinDato+" "+plural(sinDato,"entreno no sale","entrenos no salen"):"Ningún entreno sale"} aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.</div>`:""}</div>`;}
 function setMetric(id,m){prefSet("chartMetric",m);pintaCurvas(".mchip.on");}
 function setRango(k){prefSet("chartRange",k);pintaCurvas(".rango .mchip.on");}
 /* todas las curvas a la vez: la de la ficha o el guiado y la del peso. Al
@@ -4168,11 +4186,11 @@ function progStep(w){return w<10?1:(w<20?2:2.5);}
 function suggestLoad(id,k){const e=EX[id]||{},kk=k!=null?k:curRoutine,d=dose(kk,id),
   tgt=d.reps||10,loaded=e.load===true;
   const ds=sessLog(curRoutine)[id]||[];
-  if(ds.length){const l=ds[ds.length-1];return {w:l.w,reps:l.reps,why:""};}
+  if(ds.length){const l=ds[ds.length-1];return {w:l.w,a:ayudaDe(l),reps:l.reps,why:""};}
   /* la progresion doble manda cuando hay historial: dice el objetivo de hoy,
      no solo repite lo de la vez pasada */
   const t=todayTarget(kk,id);
-  if(t&&!t.nuevo)return {w:loaded?t.w:0,reps:t.reps,why:t.why,target:t};
+  if(t&&!t.nuevo)return {w:loaded?t.w:0,a:t.a,reps:t.reps,why:t.why,target:t};
   const ll=lastLog(id);
   /* primera vez: con el salto declarado, el peso real que no pasa del de
      arranque, y nunca menos de una placa (startKg:0 sigue siendo sin peso).
@@ -4194,14 +4212,14 @@ function suggestLoad(id,k){const e=EX[id]||{},kk=k!=null?k:curRoutine,d=dose(kk,
 /* series de hoy = las de la sesion en curso + las ya registradas hoy */
 function todaySets(k,id){const out=[],t=today(),logs=loadLogs()[id]||[];
   logs.forEach((r,ri)=>{if(r.date===t&&(!r.k||r.k===k)&&r.sets&&r.sets.length)
-    r.sets.forEach((s,si)=>out.push({w:s.w||0,reps:s.reps||0,src:"l",ri:ri,si:si}));});
-  (sessLog(k)[id]||[]).forEach((s,si)=>out.push({w:s.w||0,reps:s.reps||0,src:"s",ri:-1,si:si}));
+    r.sets.forEach((s,si)=>out.push({w:s.w||0,a:ayudaDe(s),reps:s.reps||0,src:"l",ri:ri,si:si}));});
+  (sessLog(k)[id]||[]).forEach((s,si)=>out.push({w:s.w||0,a:ayudaDe(s),reps:s.reps||0,src:"s",ri:-1,si:si}));
   return out;}
 /* tocar el valor de una serie la deja editable en el sitio */
 function setValue(id,src,ri,si){let s=null;
   if(src==="s")s=(sessLog(curRoutine)[id]||[])[si];
   else{const rec=(loadLogs()[id]||[])[ri];s=(rec&&rec.sets)?rec.sets[si]:null;}
-  return s?{w:s.w||0,reps:s.reps||0}:{w:0,reps:0};}
+  return s?{w:s.w||0,a:ayudaDe(s),reps:s.reps||0}:{w:0,a:null,reps:0};}
 function editSet(id,src,ri,si,n,idx){const line=$("sl_"+id+"_"+idx);if(!line||line.dataset.editing)return;
   /* con «Serie registrada» a la vista, la pantalla cambia enseguida y se lo llevaria */
   if(serieTO)return;
@@ -4209,8 +4227,8 @@ function editSet(id,src,ri,si,n,idx){const line=$("sl_"+id+"_"+idx);if(!line||li
   line.dataset.editing="1";
   /* deja de ser un boton: lleva los campos dentro */
   ["role","tabindex","aria-label"].forEach(a=>v.removeAttribute(a));
-  const e=EX[id]||{},loaded=e.load===true,cur=setValue(id,src,ri,si);
-  v.innerHTML=(loaded?`<input class="setin" id="se_w" aria-label="Kilos" type="number" inputmode="decimal" step="any" min="0" value="${fmtW(cur.w)}"> × `:"")
+  const e=EX[id]||{},cur=setValue(id,src,ri,si),ay=conAyuda(id)||cur.a!=null,loaded=e.load===true||ay;
+  v.innerHTML=(loaded?`<input class="setin" id="se_w"${ay?' data-ay="1"':""} aria-label="${ay?"Kilos de ayuda":"Kilos"}" type="number" inputmode="decimal" step="any" min="0" value="${!ay?fmtW(cur.w):cur.a==null?"":fmtW(cur.a)}">${ay?" de ayuda":""} × `:"")
     +`<input class="setin" id="se_r" aria-label="Repeticiones" type="number" inputmode="numeric" step="1" min="1" value="${cur.reps}">`
     +`<button class="setok" aria-label="Guardar la serie" onclick="event.stopPropagation();saveSet('${id}','${src}',${ri},${si},${n})">${ic("check","xs")}</button>`;
   const f=$(loaded?"se_w":"se_r");if(f){f.focus();try{f.select();}catch(x){}
@@ -4218,13 +4236,15 @@ function editSet(id,src,ri,si,n,idx){const line=$("sl_"+id+"_"+idx);if(!line||li
 /* el unico sitio que cambia una serie ya anotada de hoy: corregirla en su
    linea o con la flecha desde el descanso (HU-66). Los records se rehacen */
 function ponSerie(id,i,cambios,entera){useSessionLog(curRoutine);const a=sessionLog[id];
-  if(a&&a[i]){if(entera)a[i]=cambios;else Object.assign(a[i],cambios);}touchSess();prRecalc(id);}
+  if(a&&a[i]){if(entera)a[i]=cambios;else Object.assign(a[i],cambios);if(a[i].a==null)delete a[i].a;}touchSess();prRecalc(id);}
 function saveSet(id,src,ri,si,n){
-  const w=parseFloat(($("se_w")||{}).value),r=parseInt(($("se_r")||{}).value,10);
-  const nw=isNaN(w)?null:Math.max(0,Math.round(w*100)/100),nr=isNaN(r)?null:Math.max(1,r);
-  if(src==="s"){const c={};if(nw!=null)c.w=nw;if(nr!=null)c.reps=nr;ponSerie(id,si,c);}
-  else logsWrite(logs=>{const rec=(logs[id]||[])[ri];
-    if(rec&&rec.sets&&rec.sets[si]){if(nw!=null)rec.sets[si].w=nw;if(nr!=null)rec.sets[si].reps=nr;}});
+  const ew=$("se_w")||{},w=parseFloat(ew.value),r=parseInt(($("se_r")||{}).value,10);
+  const nw=isNaN(w)?null:Math.max(0,Math.round(w*100)/100),nr=isNaN(r)?null:Math.max(1,r),c={};
+  /* la ayuda vacia es sin anotar (HU-104); el peso vacio, el que habia */
+  if(ew.dataset&&ew.dataset.ay)c.a=nw;else if(nw!=null)c.w=nw;if(nr!=null)c.reps=nr;
+  if(src==="s")ponSerie(id,si,c);
+  else logsWrite(logs=>{const rec=(logs[id]||[])[ri],x=rec&&rec.sets&&rec.sets[si];
+    if(x){Object.assign(x,c);if(x.a==null)delete x.a;}});
   renderStep();
   const l=$("sl_"+id+"_"+si);if(l)l.querySelector(".v").focus({preventScroll:true});}
 /* Borrar una serie es un toque, y con prisa y las manos sudadas un toque
@@ -4383,7 +4403,12 @@ const UNA_MANCUERNA=["curl_concentrado","extension_triceps_db","hip_thrust_db","
 /* en los de la biblioteca y los propios lo dicen sus pasos o su nombre */
 function porMancuerna(id){if((ZONAS[id]||{}).eq!=="mancuerna"||UNA_MANCUERNA.indexOf(id)>=0)return false;const e=EX[id]||{};if(!e.custom)return true;
   const t=(e.name+" "+(e.steps||[]).join(" ")).toLowerCase();return /mancuernas|cada mano/.test(t)||!/una mano|un brazo|goblet|\bcopa\b|\bdisco\b|pesa rusa|kettlebell|(la|una) mancuerna\b/.test(t);}
-function fmtSet(x,id,conPeso){const e=EX[id]||{},n=+x.reps||0,lado=e.type==="reps_side"?" por lado":"";
+/* HU-104: la ayuda de una serie en kilos: 0 es sin ayuda y null, sin anotar (lo de antes, o quien no la
+   puso). Es la serie la que dice de que clase es, no el ejercicio: asi las de antes se siguen leyendo igual */
+function ayudaDe(s){const v=s?s.a:null,n=typeof v==="string"&&v.trim()?+v:v;return typeof n==="number"&&isFinite(n)&&n>=0?n:null;}
+const conAyuda=id=>(EX[id]||{}).ayuda===true,kgAyuda=a=>a>0?fmtC(a)+" kg de ayuda":"sin ayuda",conLaAyuda=a=>(a>0?"con ":"")+kgAyuda(a);
+function fmtSet(x,id,conPeso){const e=EX[id]||{},n=+x.reps||0,lado=e.type==="reps_side"?" por lado":"",a=ayudaDe(x);
+  if(a!=null)return kgAyuda(a)+" × "+n+lado;
   return ((conPeso||e.load!==false)&&(+x.w||0)>0)?fmtC(x.w)+" "+(e.unit||"kg")+(porMancuerna(id)?" c/u":"")+" × "+n+lado
     :n+" "+plural(n,"rep","reps")+lado;}
 function plural(n,sing,pl){return (Math.abs(n)===1)?sing:pl;}
@@ -4396,7 +4421,8 @@ function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s
      texto se concatenaba */
   const c=Number(curW)||0;
   /* por elegir (HU-101): los dos empiezan en lo mas ligero que hay, y de ahi − lo deja sin peso */
-  if(curW==null)curW=l?l.find(x=>x>0):incFor(s.id,curRoutine)||2.5;
+  if(conAyuda(s.id))curW=curW==null?incFor(s.id,curRoutine)||AYUDA_PASO:saltoAyuda(s.id,curRoutine,c,d);
+  else if(curW==null)curW=l?l.find(x=>x>0):incFor(s.id,curRoutine)||2.5;
   else if(l){const n=d>0?l.filter(x=>x>c+1e-9)[0]:l.filter(x=>x<c-1e-9).pop();curW=n!=null?n:c;}
   else if(incFor(s.id,curRoutine))curW=nextW(s.id,c,d,curRoutine);
   else curW=Math.max(0,Math.round((c+(d>0?2.5:-2.5))*100)/100);pintaW();dice(dichoW());}
@@ -4405,20 +4431,20 @@ function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s
    la unidad, "102.5 kg" parte la fila en dos lineas en un movil de 390 px.
    La forma de la fila no depende de la cifra (DISENO 10): cambiarla no
    mueve nada */
-function pintaW(){const el=$("lw");if(el){el.textContent=cifraTxt();el.classList.toggle("pide",curW==null);el.setAttribute("aria-label",etiqW());}pintaGo(curW==null);}
+function pintaW(){const el=$("lw");if(el){el.textContent=cifraTxt();el.classList.toggle("pide",faltaPeso());el.setAttribute("aria-label",etiqW());}pintaGo(faltaPeso());}
 /* HU-101: sin historial el peso esta por elegir, y se dice con palabras: una cifra pareceria un
    consejo. Mientras falta, el boton lleva a escribirlo y no registra nada */
 const faltaPeso=()=>curW==null&&(steps[stepi]||{}).load===true;
-const cifraTxt=()=>curW==null?"Elige":fmtC(curW);
-function cifraW(){return `<b id="lw"${curW==null?' class="pide"':""} onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${cifraTxt()}</b>`;}
+const cifraTxt=()=>curW==null?conAyuda((steps[stepi]||{}).id)?"—":"Elige":fmtC(curW);
+function cifraW(){return `<b id="lw"${faltaPeso()?' class="pide"':""} onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir ${conAyuda((steps[stepi]||{}).id)?"la ayuda exacta":"el peso exacto"}">${cifraTxt()}</b>`;}
 const goTxt=falta=>falta?ic("dumbbell","sm")+" Elige el peso":ic("check","sm")+" Registrar serie";
 function pintaGo(falta){const b=document.querySelector("#guided .gbtn.go:not(.done)"),f=String(falta);if(b&&b.dataset.falta!==f){b.dataset.falta=f;b.innerHTML=goTxt(falta);}}
 function pintaR(){const el=$("lr");if(el){el.textContent=curReps;el.setAttribute("aria-label",etiqR());}}
 /* HU-59: la etiqueta sustituye a la cifra para el lector, asi que la lleva; y
    al cambiarla con − o +, que no tienen el foco en ella, se dice */
-function dichoW(){const s=steps[stepi]||{};return fmtC(curW)+" "+(s.unit||"kg")+(porMancuerna(s.id)?" por mancuerna":"");}
+function dichoW(){const s=steps[stepi]||{};return conAyuda(s.id)?curW==null?"ayuda sin anotar":kgAyuda(curW):fmtC(curW)+" "+(s.unit||"kg")+(porMancuerna(s.id)?" por mancuerna":"");}
 function dichoR(){return curReps+" "+plural(curReps,"repetición","repeticiones")+((steps[stepi]||{}).perSide?" por lado":"");}
-function etiqW(){return curW==null?"Peso: por elegir. Escribir el peso":"Peso: "+dichoW()+". Escribir otro";}
+function etiqW(){return conAyuda((steps[stepi]||{}).id)?"Ayuda: "+(curW==null?"sin anotar":curW>0?fmtC(curW)+" kg":"sin ayuda")+". Escribir "+(curW==null?"la ayuda":"otra"):curW==null?"Peso: por elegir. Escribir el peso":"Peso: "+dichoW()+". Escribir otro";}
 function etiqR(){return "Repeticiones: "+dichoR()+". Escribir otras";}
 /* La reserva de la cifra del stepper (CSS, seccion steppers): "142.5" medido
    en #cifraRef con la letra del telefono, en em del stepper. Asi apilar o no
@@ -4439,15 +4465,15 @@ reservaCifra();
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(reservaCifra).observe(document.querySelector("#cifraRef b"));
 /* ---- HU-24: la misma serie de la ultima vez, y copiarla ----
    En semana de descarga no se ofrece el peso de antes: hoy toca menos */
-function previoDe(s){if(s.load===true&&descargaHoy(curRoutine))return null;
-  const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-1];return x&&repsDe(x)?x:null;}
+function previoDe(s){const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-1];
+  return x&&repsDe(x)&&!((s.load===true||ayudaDe(x)!=null)&&descargaHoy(curRoutine))?x:null;}
 function previoHTML(s,enMas){const x=previoDe(s);if(!x)return "";
   const k=ultimaDe(curRoutine,s.id).k,en=(k!==curRoutine&&ROUTINES[k])?" (en "+esc(ROUTINES[k].name)+")":"";
   return `<button type="button" class="previo" onclick="${enMas?"cierraMas();":""}usaPrevio()"><span>Serie ${s.setNo||1} la última vez: <b>${esc(fmtSet(x,s.id))}</b>${en} · <u>usar</u></span></button>`;}
 /* solo cambia lo que se ve en los dos controles: ni registra ni repinta */
 function usaPrevio(){const s=steps[stepi],x=s&&previoDe(s);if(!x)return;
-  if(s.load===true){curW=Number(x.w)||0;pintaW();}
-  curReps=repsDe(x);pintaR();dice((s.load===true?dichoW()+", ":"")+dichoR());}
+  const ay=conAyuda(s.id),w=s.load===true||ay;if(w){curW=ay?ayudaDe(x):Number(x.w)||0;pintaW();}
+  curReps=repsDe(x);pintaR();dice((w?dichoW()+", ":"")+dichoR());}
 function adjR(d){curReps=Math.max(1,curReps+d);pintaR();dice(dichoR());}
 /* ---- HU-25: mantener pulsado − o + del peso y de las reps ----
    A los 400 ms repite cada 120, por el mismo camino que un toque (adjW, adjR):
@@ -4513,8 +4539,9 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   const c=(corrige&&corrige.stepi===stepi&&(sessionLog[s.id]||[])[corrige.i]===corrige.rec)?corrige:null;corrige=null;trasCorregir=!!c;
   /* corrigiendo (HU-66), la serie se sustituye en su sitio, como al editarla,
      y conserva su hora: es la misma serie */
-  if(c){const rec={w:s.load===true?curW:0,reps:curReps,t:sessionLog[s.id][c.i].t};if(rir!=null)rec.rir=rir;ponSerie(s.id,c.i,rec,true);}
-  else apuntaSerie(s.id,s.load===true?curW:0,curReps,rir,stepi);
+  const w=s.load===true?curW:0,a=conAyuda(s.id)?curW:null;
+  if(c){const rec={w:w,reps:curReps,t:sessionLog[s.id][c.i].t};if(a!=null)rec.a=a;if(rir!=null)rec.rir=rir;ponSerie(s.id,c.i,rec,true);}
+  else apuntaSerie(s.id,w,curReps,rir,stepi,a);
   entraSerie(s,c?c.i:(sessionLog[s.id]||[]).length-1);
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
      que habia pasado algo era una vibracion corta, que con el movil apoyado
@@ -4545,28 +4572,29 @@ function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),
   return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(prDice(pr.kind||"Récord"))}</span>`:""}</div>`;}
 /* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
    dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
-   del guiado, o null fuera de el */
-function apuntaSerie(id,w,reps,rir,st){useSessionLog(curRoutine);
-  const pr=isPR(id,w,reps);
-  const rec={w:w,reps:reps,t:Date.now()};if(rir!=null)rec.rir=rir;
+   del guiado, o null fuera de el. a: la ayuda, o nada si no se anota */
+function apuntaSerie(id,w,reps,rir,st,a){useSessionLog(curRoutine);
+  const pr=isPR(id,w,reps,null,a);
+  const rec={w:w,reps:reps,t:Date.now()};if(a!=null)rec.a=a;if(rir!=null)rec.rir=rir;
   const lista=(sessionLog[id]=sessionLog[id]||[]),i=lista.push(rec)-1;
   touchSess(st,rec.t);
   /* pasada la medianoche, touchSess cierra la sesion de ayer con esta serie
      dentro y vacia la memoria: el record no se marca en la de hoy, que no la tiene */
-  if(pr&&(sessionLog[id]||[])[i]===rec)markPR(id,w,reps,i);}
-function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
+  if(pr&&(sessionLog[id]||[])[i]===rec)markPR(id,w,reps,i,a);}
+function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr"),ay=isW&&conAyuda((steps[stepi]||{}).id);if(!el)return;
   const val=isW?curW:curReps;
-  el.outerHTML=`<input id="numin" class="numin" aria-label="${isW?"Peso en "+esc((steps[stepi]||{}).unit||"kg"):"Repeticiones"}" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val==null?"":val}">`;
+  el.outerHTML=`<input id="numin" class="numin" aria-label="${ay?"Kilos de ayuda":isW?"Peso en "+esc((steps[stepi]||{}).unit||"kg"):"Repeticiones"}" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val==null?"":val}">`;
   const i=$("numin");if(!i)return;i.focus();try{i.select();}catch(e){}
   let done=false;
   const commit=()=>{if(done)return;done=true;const v=parseFloat(i.value);
     if(!isNaN(v)&&v>=0){if(isW)curW=Math.round(v*100)/100;else curReps=Math.max(1,Math.round(v));}
-    const s=steps[stepi];
-    if(isW)pintaGo(curW==null);
+    /* la ayuda es opcional: vaciarla la deja sin anotar */
+    else if(ay&&!i.value&&!(i.validity||{}).badInput)curW=null;
+    if(isW)pintaGo(faltaPeso());
     i.outerHTML=isW?cifraW()
                    :`<b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b>`;};
   /* el boton dice ya lo que hara el toque que lo cierra */
-  if(isW)i.addEventListener("input",()=>pintaGo(curW==null&&!(parseFloat(i.value)>=0)));
+  if(isW)i.addEventListener("input",()=>pintaGo(faltaPeso()&&!(parseFloat(i.value)>=0)));
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();$(isW?"lw":"lr").focus({preventScroll:true});}});}
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]).map(v=>borrada(v)?null:v);}
@@ -4768,15 +4796,17 @@ function semanaSiempre(){const d={};Object.keys(loadSemana()).forEach(f=>{if(f>=
    son de esta misma rutina muchas veces, y contarian como hechas hoy */
 function goToday(k){const s=loadSess();if(s&&s.date!==today())closeSess();
   openRoutine(k);startRoutine();}
-/* la mejor serie: la de mas peso y, con el mismo, la de mas repeticiones */
-function bestSet(sets){let b=null;(sets||[]).forEach(x=>{const d=b?(x.w||0)-(b.w||0):1;if(d>0||(!d&&(x.reps||0)>(b.reps||0)))b=x;});return b;}
+/* la mejor serie: la de mas peso y, con el mismo, la de mas repeticiones. HU-104: con ayuda, la de
+   menos; y las que la traen van por delante de las que no la anotaron */
+const pesaSerie=x=>{const a=ayudaDe(x);return a!=null?1000-a:x.w||0;};
+function bestSet(sets){let b=null;(sets||[]).forEach(x=>{const d=b?pesaSerie(x)-pesaSerie(b):1;if(d>0||(!d&&(x.reps||0)>(b.reps||0)))b=x;});return b;}
 /* acepta [numero,...] (espaciado uniforme, como antes) o [{date,v},...],
    que reparte los puntos por fecha real: un parón de tres semanas se ve */
 function dmLabel(d){const p=String(d).split("-");return p.length>2?(+p[2])+"/"+(+p[1]):esc(d);}
 /* cuanto crece la letra sobre la de serie (14 px de texto normal): las
    etiquetas de la curva son SVG y no heredan la escala en rem del CSS */
 function letraK(){const f=parseFloat(getComputedStyle(document.body).fontSize);return f>0?f/14:1;}
-function chart(data,unit,opt){opt=opt||{};   /* opt.goal: linea de objetivo (HU-46) */
+function chart(data,unit,opt){opt=opt||{};   /* opt.goal: linea de objetivo (HU-46); opt.mejor: como se dice lo mas alto */
   if(!data||!data.length)return "";
   const dated=(typeof data[0]==="object"&&data[0]!==null);
   const vals=dated?data.map(d=>+d.v||0):data.map(v=>+v||0);
@@ -4818,7 +4848,7 @@ function chart(data,unit,opt){opt=opt||{};   /* opt.goal: linea de objetivo (HU-
     +`<text x="${w-padR}" y="${yd}" text-anchor="end" font-size="${f2}" font-weight="700" fill="var(--mut)">${diaFicha(String(data[n-1].date))}</text>`;
   /* HU-59: lo que se ve de un vistazo, dicho: de donde a donde, y lo mas alto */
   const di=v=>((opt.fmt||fmtW)(v)+" "+unit).trim(),el=i=>di(vals[i])+(dated?" el "+diaFicha(String(data[i].date)):""),
-    dicho="Curva de evolución: "+(n>1?"de "+el(0)+" a "+el(n-1)+"; lo más alto, "+el(iMax):el(0))+(goal===null?"":"; objetivo, "+di(goal));
+    dicho="Curva de evolución: "+(n>1?"de "+el(0)+" a "+el(n-1)+"; "+(opt.mejor||"lo más alto")+", "+el(iMax):el(0))+(goal===null?"":"; objetivo, "+di(goal));
   return `<svg viewBox="0 0 ${w} ${h.toFixed(1)}" width="100%" height="${h.toFixed(1)}" role="img" aria-label="${esc(dicho)}">${grid}${area}${base}${meta}${line}${rec}${dots}
     ${lab(hi,padT-4*k)}${lab(lo,h-padB+11*k)}${dl}</svg>`;}
 function volumeByDate(){const logs=loadLogs(),m={};
@@ -4890,13 +4920,14 @@ function csvTxt(v){let s=String(v==null?"":v).replace(/\s+/g," ").trim();if(/^[=
 /* sin dato, vacia: nunca «undefined» ni un cero que nadie anoto */
 function csvNum(v){const n=typeof v==="string"&&v.trim()?+v:v;return typeof n==="number"&&isFinite(n)?String(Math.round(n*100)/100).replace(".",","):"";}
 function csvDe(filas){return "\ufeff"+filas.map(f=>f.join(";")+"\r\n").join("");}
-/* una fila por serie de rp_logs, de la mas antigua a la mas nueva */
-function seriesCSV(){const L=loadLogs(),l=[];
+/* una fila por serie de rp_logs, de la mas antigua a la mas nueva. La ayuda (HU-104), en su columna al
+   final, que no mueve las demas, y solo si hay alguna: casi nadie la usa */
+function seriesCSV(){const L=loadLogs(),l=[];let ay=false;
   Object.keys(L).forEach(id=>(Array.isArray(L[id])?L[id]:[]).forEach(r=>{if(!r||!FECHA.test(r.date)||!Array.isArray(r.sets))return;
-    const s=r.sets.filter(x=>x&&typeof x==="object");if(s.length)l.push({r:r,s:s,id:id,t:s[0].t||r.t||0});}));
+    const s=r.sets.filter(x=>x&&typeof x==="object");ay=ay||conA(r);if(s.length)l.push({r:r,s:s,id:id,t:s[0].t||r.t||0});}));
   l.sort((a,b)=>a.r.date<b.r.date?-1:a.r.date>b.r.date?1:a.t-b.t);
-  return csvDe([["Fecha","Rutina","Ejercicio","Serie","Kg","Reps","Reserva","Seg"]].concat(l.flatMap(({r,s,id})=>
-    s.map((x,i)=>[r.date,csvTxt((ROUTINES[r.k]||{}).name||r.k),csvTxt(nombreEj(id)),i+1].concat([x.w,x.reps,x.rir,x.seg].map(csvNum))))));}
+  return csvDe([["Fecha","Rutina","Ejercicio","Serie","Kg","Reps","Reserva","Seg"].concat(ay?"Ayuda (kg)":[])].concat(l.flatMap(({r,s,id})=>
+    s.map((x,i)=>[r.date,csvTxt((ROUTINES[r.k]||{}).name||r.k),csvTxt(nombreEj(id)),i+1].concat([x.w,x.reps,x.rir,x.seg].concat(ay?[ayudaDe(x)]:[]).map(csvNum))))));}
 /* una fila por dia con pesaje o medidas */
 function cuerpoCSV(){const m={};["rp_bw","rp_medidas"].forEach(k=>jget(k,[]).forEach(x=>{if(x&&FECHA.test(x.date))m[x.date]=Object.assign(m[x.date]||{},x);}));
   return csvDe([["Fecha","Peso (kg)"].concat(MEDIDAS.map(([,n])=>n+" (cm)"))].concat(Object.keys(m).sort().map(d=>
@@ -5468,18 +5499,19 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
     if(s.hecho&&llega==null&&!(corrige&&corrige.stepi===stepi))llega=serieDe(stepi);
     if(corrige&&(corrige.stepi!==stepi||a[corrige.i]!==corrige.rec))corrige=null;
     if(llega!=null&&a[llega]){const x=a[llega];corrige={stepi:stepi,i:llega,rec:x};
-      if(s.load===true)curW=x.w;curReps=x.reps;curRir=x.rir!=null?x.rir:null;}
+      if(s.load===true)curW=x.w;else if(conAyuda(s.id))curW=ayudaDe(x);curReps=x.reps;curRir=x.rir!=null?x.rir:null;}
     llega=null;}
   if(s.kind==="count"){
     if(s.load===true||s.load===false){
       /* una sola rama para con carga y sin carga: antes eran dos casi
          identicas y cada arreglo habia que hacerlo dos veces */
-      const cargado=(s.load===true),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id);
-      if(cargado&&curW==null)curW=sg.w;
+      const ay=conAyuda(s.id),cargado=(s.load===true)||ay,ds=sessionLog[s.id]||[],sg=suggestLoad(s.id);
+      /* corrigiendo una serie sin ayuda anotada no se le pone la de otra (HU-104) */
+      if(ay){if(curW==null&&!corrige&&sg.a!=null)curW=sg.a;}else if(cargado&&curW==null)curW=sg.w;
       if(curReps==null)curReps=sg.reps;
       const prs=prsHoy(),setsTxt=ds.map((x,i)=>lineaSerie(s,x,i,prs)).join("");
       const manc=cargado&&porMancuerna(s.id);
-      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button>${cifraW()}<button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div></div>`:'';
+      const pesoStep=cargado?`<div class="stepper"><div class="lab">${ay?"Ayuda (kg)":manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="${ay?"Menos ayuda":"Bajar peso"}">−</button>${cifraW()}<button class="sq rep" onclick="adjW(1)" aria-label="${ay?"Más ayuda":"Subir peso"}">+</button></div></div>`:'';
       const repsStep=`<div class="stepper${cargado?'':' solo'}"><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${ayudaHTML(s)}${rirHTML()}
       <div class="sets">${setsTxt}</div>`;
@@ -5522,7 +5554,7 @@ function pistaRelevo(k,id){const o=relevaA(k,id),kg=x=>EX[x]&&EX[x].load===true&
 function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${x}</span>${ic("right","xs")}</button>`;}
 function ayudaHTML(s){if(corrige)return "";const d=datosSerie(s),t=d.sg.target||{};
   if(d.ds.length)return previoHTML(s);
-  if(!d.ll)return lineaAyuda("bulb",s.load===true?pistaRelevo(curRoutine,s.id)||"Primera vez: elige un peso cómodo":"Primera vez: haz las que salgan limpias","como");
+  if(!d.ll)return lineaAyuda("bulb",s.load===true?pistaRelevo(curRoutine,s.id)||"Primera vez: elige un peso cómodo":conAyuda(s.id)?"Primera vez: elige la ayuda con la que salgan limpias":"Primera vez: haz las que salgan limpias","como");
   const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.alt||t.banda?[]:aproxDe(s.id,curW);
   if(a.length)return lineaAyuda("flame","Calienta antes: "+a.map(p=>fmtC(p[0])+"\u00a0kg\u00a0×\u00a0"+p[1]).join(" y "));
   return d.why?lineaAyuda(t.dolor?"alert":"bulb",d.why+(d.otra?"."+d.otra:"")):previoHTML(s);}
@@ -5573,7 +5605,7 @@ function avisoVivo(){const pon=document.hidden&&descansando()&&restNotifyOn()&&r
    hacer o, corrigiendo (HU-66), lo que ya tiene anotado */
 function sigueTexto(){const n=steps[stepi+1];if(!n)return "";
   return "Sigue: "+n.label.replace(" · cada lado","")+" · "+shortName(n.id)+" "+sigueCarga(n);}
-function sigueCarga(n){const j=trasCorregir?serieDe(stepi+1):null,x=j!=null?sessionLog[n.id][j]:{w:curW,reps:curReps!=null?curReps:n.reps};
+function sigueCarga(n){const j=trasCorregir?serieDe(stepi+1):null,x=j!=null?sessionLog[n.id][j]:{w:conAyuda(n.id)?0:curW,a:conAyuda(n.id)?curW:null,reps:curReps!=null?curReps:n.reps};
   return n.kind==="timer"?fmtDur(n.seconds)+(n.seconds>=120?" min":" s"):fmtSet(x,n.id);}
 /* «Saltar descanso» desde la notificacion (sw.js). Salta y nada mas: nunca apunta
    una serie. fin dice que descanso era: con la app congelada el mensaje llega al
@@ -6236,9 +6268,9 @@ function setRir(n){curRir=curRir===n?null:n;
    Ajustes: ahi la lista ya dice que pesos existen. Tampoco en casa con la
    lista, en lo que alli se hace con mancuernas (availDB con la rutina). */
 function incChipHTML(id){if(availDB(id,curRoutine))return "";const v=incFor(id,curRoutine);
-  return `<button type="button" class="chip incchip${v?"":" add"}" id="incchip" onclick="toggleIncPick()" aria-expanded="false" aria-controls="incpick">${v?"Salto "+fmtW(v)+" kg":"¿De cuánto sube?"}</button>`;}
+  return `<button type="button" class="chip incchip${v?"":" add"}" id="incchip" onclick="toggleIncPick()" aria-expanded="false" aria-controls="incpick">${v?"Salto "+fmtW(v)+" kg":conAyuda(id)?"¿De cuánto cambia?":"¿De cuánto sube?"}</button>`;}
 function incPickHTML(id){if(availDB(id,curRoutine))return "";const v=incFor(id,curRoutine);
-  return `<div class="incpick" id="incpick" role="group" aria-label="De cuánto en cuánto sube el peso" hidden><span>De cuánto en cuánto sube, en kg${v?" (toca el marcado para quitarlo)":""}</span><div class="mchips">`
+  return `<div class="incpick" id="incpick" role="group" aria-label="De cuánto en cuánto ${conAyuda(id)?"cambia la ayuda":"sube el peso"}" hidden><span>De cuánto en cuánto ${conAyuda(id)?"cambia la ayuda":"sube"}, en kg${v?" (toca el marcado para quitarlo)":""}</span><div class="mchips">`
     +SALTOS.map(x=>`<button type="button" class="mchip${v===x?" on":""}" onclick="setInc(${x})" aria-pressed="${v===x}">${fmtW(x)}</button>`).join("")+`</div></div>`;}
 function toggleIncPick(){const p=$("incpick"),b=$("incchip");if(!p)return;p.hidden=!p.hidden;
   if(b)b.setAttribute("aria-expanded",String(!p.hidden));}
@@ -6247,7 +6279,7 @@ function toggleIncPick(){const p=$("incpick"),b=$("incchip");if(!p)return;p.hidd
 function setInc(v){const s=steps[stepi];if(!s)return;const all=loadInc(),sg=suggestLoad(s.id),quita=all[s.id]===v;
   if(quita)delete all[s.id];else all[s.id]=v;
   if(!jset("rp_inc",all)){toast("No cupo en el teléfono: el salto no quedó guardado.");return;}
-  if(curW===sg.w)curW=null;if(curReps===sg.reps)curReps=null;
+  if(curW===(conAyuda(s.id)?sg.a:sg.w))curW=null;if(curReps===sg.reps)curReps=null;
   renderStep(true);
   /* el foco vuelve al chip: con teclado no se pierde al repintar */
   const c=$("incchip");if(c)try{c.focus({preventScroll:true});}catch(e){}
@@ -6347,11 +6379,11 @@ function guardaNota(id,borrar){const all=loadNotes(),t=borrar?"":(($("notaTxt")|
    estimada e indice de fuerza, porque todo eso se calcula de rp_logs. Se
    corrige el registro en su sitio; todo lo derivado se recalcula solo. */
 function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
-  pushHist({ov:"plan"});const e=EX[id]||{},p=r.date.split("-"),conPeso=e.load||(r.sets||[]).some(s=>(s.w||0)>0);
+  pushHist({ov:"plan"});const e=EX[id]||{},p=r.date.split("-"),ay=conAyuda(id)||conA(r),conPeso=ay||e.load||(r.sets||[]).some(s=>(s.w||0)>0);
   $("planTitle").textContent=shortName(id)+" · "+p[2]+"/"+p[1];
-  $("planBody").innerHTML=`<div class="cxf" id="sefix" data-w="${conPeso?1:0}">
+  $("planBody").innerHTML=`<div class="cxf" id="sefix" data-w="${ay?"a":conPeso?1:0}">
     ${(r.sets||[]).map((s,i)=>`<div class="sefrow"><b>${i+1}</b>
-      ${conPeso?`<label>kg<input type="number" inputmode="decimal" step="any" min="0" value="${fmtW(s.w||0)}"></label>`:""}
+      ${conPeso?`<label>${ay?"ayuda":"kg"}<input type="number" inputmode="decimal" step="any" min="0"${ay?' aria-label="Kilos de ayuda"':""} value="${!ay?fmtW(s.w||0):ayudaDe(s)==null?"":fmtW(ayudaDe(s))}"></label>`:""}
       <label>${e.type&&e.type.indexOf("hold")===0?"seg":"reps"}<input type="number" inputmode="numeric" step="1" min="0" value="${s.reps||0}"></label>
       <button type="button" class="minibtn danger" onclick="this.parentNode.remove()" aria-label="Quitar serie ${i+1}">${ic("close","sm")}</button></div>`).join("")}
     <label>Nota de ese día<textarea id="sefNota" maxlength="${NOTAMAX}" rows="2" placeholder="Sin nota">${esc(notaDe(r))}</textarea></label>
@@ -6363,11 +6395,14 @@ function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
 function saveSetEdit(id,ri,all){const logs=jget("rp_logs",{}),arr=logs[id]||[],r=arr[ri];if(!r){closePlan();return;}
   const n0=notaDe(r),visto=!(r.sets||[]).length;
   if(all){if(!confirm("¿Borrar todas las series de este ejercicio ese día?"+(n0?" También se borra su nota.":"")))return;}
-  const wOn=$("sefix").dataset.w==="1",sets=all?[]:[...document.querySelectorAll("#sefix .sefrow")].map((row,i)=>{
+  const dw=$("sefix").dataset.w,wOn=dw!=="0",sets=all?[]:[...document.querySelectorAll("#sefix .sefrow")].map((row,i)=>{
     const ins=row.querySelectorAll("input"),old=(r.sets||[])[+row.querySelector("b").textContent-1]||{},
-      w=wOn?Math.max(0,Math.round(parseFloat(ins[0].value)*100)/100||0):(old.w||0),
+      v=wOn?Math.max(0,Math.round(parseFloat(ins[0].value)*100)/100||0):0,w=dw==="1"?v:(old.w||0),
       reps=Math.max(0,Math.round(parseFloat(ins[wOn?1:0].value))||0);
-    return Object.assign({},old,{w:w,reps:reps});}).filter(s=>s.reps>0);
+    const x=Object.assign({},old,{w:w,reps:reps});
+    /* vacia, sin anotar; 0 es sin ayuda (HU-104) */
+    if(dw==="a"){if(ins[0].value.trim()==="")delete x.a;else x.a=v;}
+    return x;}).filter(s=>s.reps>0);
   /* HU-33: un registro de solo visto sigue ahi aunque se quede sin nota */
   const n=limpiaNota($("sefNota").value),solo=!all&&n!==n0&&JSON.stringify(sets)===JSON.stringify(r.sets||[]);
   if(n)r.note=n;else delete r.note;
@@ -6927,9 +6962,10 @@ function iaMotivoId(id,perm){if(typeof id!=="string"||!EX[id]||EX[id].del)return
 /* lo que se puede proponer: sin lo que no hace ni lo que molesta a menudo */
 function permitidos(primera){const no=noHaces();return iaCandidatos(primera).filter(id=>!no[id]&&molestiasDe(id)<2);}
 function iaEnRango(v,min,max,entero){return typeof v==="number"&&isFinite(v)&&v>=min&&v<=max&&(!entero||Math.floor(v)===v);}
-/* como se registra cada uno: con peso y reps, solo reps o por tiempo */
+/* como se registra cada uno: con peso y reps, solo reps, reps y la ayuda si la dice (HU-104: va en
+   peso_kg, que asi no cambia lo que se le pide al modelo) o por tiempo */
 function iaMedida(id){const e=EX[id]||{};
-  return (e.type==="hold"||e.type==="hold_side"||e.type==="cardio")?"tiempo":(e.load===true?"peso":"reps");}
+  return (e.type==="hold"||e.type==="hold_side"||e.type==="cardio")?"tiempo":(e.load===true?"peso":e.ayuda?"ayuda":"reps");}
 /* lo posible, no lo sensato: aqui se cazan los errores de oido o del modelo */
 const IA_RANGOS={peso:[0,500],reps:[1,100],segundos:[1,3600],rir:[0,10]};
 /* una serie {ejercicio_id, peso_kg, reps, segundos, rir} -> {serie} con null
@@ -6944,6 +6980,7 @@ function iaValidaSerie(s,perm,op){op=op||{};if(!s||typeof s!=="object")return {m
     if(!iaEnRango(v,rg[0],rg[1],ent))return false;o[k]=k==="peso_kg"?Math.round(v*100)/100:v;return true;};
   if(med==="tiempo"){if(!campo("segundos",R.segundos,true,"falta el tiempo"))return {motivo:"el tiempo no cuadra"};}
   else{if(med==="peso"&&!campo("peso_kg",R.peso,false,"falta el peso"))return {motivo:"el peso no cuadra"};
+    if(med==="ayuda"&&s.peso_kg!=null&&!campo("peso_kg",R.peso,false,""))return {motivo:"la ayuda no cuadra"};
     if(!campo("reps",R.reps,true,"faltan las repeticiones"))return {motivo:"las repeticiones no cuadran"};}
   if(s.rir!=null){if(!iaEnRango(s.rir,R.rir[0],R.rir[1],true))return {motivo:"lo de cuántas más podías no cuadra"};o.rir=Math.min(3,s.rir);}
   if(falta.length&&!op.huecos)return {motivo:falta[0]};
@@ -7006,13 +7043,13 @@ const IA_SIS_DICTAR=["Eres el asistente de registro de la app de entrenamiento M
   "Reglas:",
   "- Usa solo los ids de la lista de ejercicios que se te da. Elige el que corresponda a lo que dijo, aunque lo diga con otras palabras, abreviado o con errores del dictado por voz. Si no puedes saber cuál es, no lo adivines: copia ese fragmento en no_entendi.",
   "- Una entrada en series por cada serie: «tres series de 10» son tres entradas iguales.",
-  "- peso_kg solo en los ejercicios que se miden en peso y repeticiones, en kilos; si dice libras, pásalas a kilos con dos decimales. «Sin peso» o «sin lastre» es 0. reps en los que se miden en peso y repeticiones y en los de repeticiones. segundos solo en los de tiempo; un minuto son 60. Pon null en lo que no aplica.",
+  "- peso_kg solo en los ejercicios que se miden en peso y repeticiones, o con la ayuda de la máquina en los que la llevan, en kilos; si dice libras, pásalas a kilos con dos decimales. «Sin peso» o «sin lastre» es 0. reps en los que se miden en peso y repeticiones y en los de repeticiones. segundos solo en los de tiempo; un minuto son 60. Pon null en lo que no aplica.",
   "- En los que se miden «por lado», reps y segundos son los de un lado, como en el registro a mano: «12 por lado» es reps 12, y los dos lados juntos son una sola serie.",
   "- rir es la reserva: cuántas repeticiones más podía hacer («RIR 1», «me quedaban dos»). Si la dice para una serie concreta («la última a RIR 1»), ponla solo en esa; si no la dice, null.",
   "- Los números pueden venir en letras («cuarenta kilos», «doce y medio») o con coma decimal («22,5»).",
   "- No calcules, no corrijas y no propongas pesos ni repeticiones: copia lo que se dijo. Si falta un dato que la serie necesita, pon la serie con ese campo en null: la persona lo completa al revisar. Si un número es dudoso, ponlo en null y copia el fragmento en no_entendi.",
   "- Todo lo que no sea una serie (comentarios, preguntas, dolores) va en no_entendi tal cual, sin responder a ello. No eres un profesional de la salud y no das consejos."].join("\n");
-const IA_MEDIDA={peso:"peso y repeticiones",reps:"repeticiones",tiempo:"tiempo"};
+const IA_MEDIDA={peso:"peso y repeticiones",reps:"repeticiones",ayuda:"repeticiones y, si la dice, la ayuda de la máquina, en peso_kg («sin ayuda» es 0; si no la dice, null)",tiempo:"tiempo"};
 function iaCatalogo(perm){return "Ejercicios que se pueden registrar (id | nombre | se mide en):\n"
   +perm.map(id=>id+" | "+EX[id].name+" | "+IA_MEDIDA[iaMedida(id)]+(/_side$/.test(EX[id].type)?" por lado":"")).join("\n");}
 /* los ids van como enum: el formato de salida no deja inventar uno. Sin
@@ -7105,7 +7142,7 @@ function iaFilaHTML(f,i){const id=f.ejercicio_id,med=iaMedida(id),n=i+1,quita=ca
     num=v=>v==null||(typeof v==="number"&&isNaN(v))?"":esc(String(v).replace(".",","));
   let c;
   if(!iaRegistrable(id))c=`<span>${med==="tiempo"?(f.segundos!=null?num(f.segundos)+" s · ":""):(f.reps!=null?num(f.reps)+" "+plural(f.reps,"rep","reps")+" · ":"")}se marca como hecho</span>`;
-  else c=(med==="peso"?`<input type="text" inputmode="decimal" value="${num(f.peso_kg)}" aria-label="Peso de la serie ${n} en kg" oninput="iaCampo(${i},'peso_kg',this.value)"><span>kg ×</span>`:"")
+  else c=(med!=="reps"?`<input type="text" inputmode="decimal" value="${num(f.peso_kg)}" aria-label="${med==="ayuda"?"Ayuda":"Peso"} de la serie ${n} en kg" oninput="iaCampo(${i},'peso_kg',this.value)"><span>kg ${med==="ayuda"?"de ayuda ":""}×</span>`:"")
     +`<input type="text" inputmode="numeric" value="${num(f.reps)}" aria-label="Repeticiones de la serie ${n}" oninput="iaCampo(${i},'reps',this.value)"><span>reps</span>`;
   return `<div class="iafila" data-i="${i}" data-id="${id}"><div class="iafila1"><span class="n">${n}</span>
       <b class="iaej">${esc(EX[id].name)}</b>
@@ -7189,7 +7226,7 @@ function iaGuardar(){const d=iaD;if(!d||d.guardado||d.fase!=="confirmar"||!d.fil
   joinSessionLog(k,sessActive(k)?loadSess():null);
   const hechos=[];
   ok.forEach(s=>{const id=s.ejercicio_id;
-    if(iaRegistrable(id))apuntaSerie(id,iaMedida(id)==="peso"?s.peso_kg:0,s.reps,s.rir,null);
+    if(iaRegistrable(id))apuntaSerie(id,iaMedida(id)==="peso"?s.peso_kg:0,s.reps,s.rir,null,conAyuda(id)?s.peso_kg:null);
     if(hechos.indexOf(id)<0)hechos.push(id);});
   /* como en el guiado: hecho al llegar a las series previstas. De lo que el
      guiado no apunta cifras (por tiempo, sin carga declarada) el visto es lo
@@ -7259,6 +7296,7 @@ const IA_SIS_FIN=IA_SIS_COMUN+"\n"+["Tu tarea: comentar en pocas frases la sesi�
   "- puntos: de 1 a 3, de 160 caracteres como mucho cada uno, el más útil primero. tipo es logro, atencion o proxima_vez. ejercicio_id es el del ejercicio del que habla, o null si habla de toda la sesión.",
   "- Cita solo pesos que estén en los datos, con cifras y en kg. No calcules totales ni porcentajes, y no estimes nada que no esté.",
   "- Si un ejercicio no tiene vez anterior, no digas que subió ni que bajó.",
+  "- «kg de ayuda» es lo que quita la máquina en las dominadas asistidas: menos ayuda es mejorar. Si la vez anterior no la dice, no las compares.",
   "- Si un ejercicio tiene molestia hoy, no propongas nada para él la próxima vez."].join("\n");
 /* lo que se acaba de guardar: el ultimo registro de cada ejercicio en esa
    rutina (persistSession los pone al final; la de otro dia, igual) y la vez
@@ -7282,7 +7320,7 @@ function iaEsquemaFin(ids){return {type:"object",additionalProperties:false,requ
 function iaValidaFin(r,ses){if(!r||typeof r!=="object"||!Array.isArray(r.puntos))return null;
   const ids=ses.map(x=>x.id),duele=ses.some(x=>x.dolor),
     vale=(t,xs)=>!!t&&iaHabla(t)&&!iaCitaAjeno(t,ids)
-      &&iaPesosOk(t,[].concat(...xs.map(x=>x.hoy.concat(x.antes))).map(s=>Math.round((+s.w||0)*100)/100)),
+      &&iaPesosOk(t,[].concat(...xs.map(x=>x.hoy.concat(x.antes))).map(s=>Math.round((ayudaDe(s)||+s.w||0)*100)/100)),
     tit=iaLimpia(r.titular,true),
     puntos=r.puntos.map(p=>{if(!p||["logro","atencion","proxima_vez"].indexOf(p.tipo)<0)return null;
       const x=ses.find(y=>y.id===p.ejercicio_id),t=iaLimpia(p.texto);
@@ -7952,8 +7990,11 @@ function pesoEn(day){let s=null;try{s=localStorage.getItem("rp_bw");}catch(e){}
   for(let i=pesosBW.length-1;i>=0;i--)if(pesosBW[i].date<=day)return +pesosBW[i].kg;
   return pesosBW.length?+pesosBW[0].kg:0;}
 function cuentaCuerpo(id){return (EX[id]||{}).bw===true&&pesoEn(today())>0;}
-/* peso: el corporal que cuenta, en vez del de ese dia */
-function cargaEf(id,w,day,peso){return (EX[id]||{}).bw===true?Math.round(((+w||0)+(peso==null?pesoEn(day):peso))*100)/100:(w||0);}
+/* peso: el corporal que cuenta, en vez del de ese dia. w puede ser la serie entera: con ayuda anotada
+   (HU-104) sale una medida que solo ordena, mas alta cuanta menos ayuda. No son kilos y no se enseña:
+   el 40 hace que 5 kg de ayuda pesen lo que unas tres repeticiones, como en un cuerpo de 60 a 80 kg, sin
+   depender de que se haya pesado ni restarle a nadie */
+function cargaEf(id,w,day,peso){if(esObj(w)){const a=ayudaDe(w);if(a!=null)return 4000/(40+a);w=w.w;}return (EX[id]||{}).bw===true?Math.round(((+w||0)+(peso==null?pesoEn(day):peso))*100)/100:(w||0);}
 function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 
 /* ==== [S7] PROGRESION, SOBRECARGA Y ESTANCAMIENTO ========================= */
@@ -8030,6 +8071,10 @@ function roundDownTo(id,w,k){const s=incFor(id,k);if(!s)return w;
    tecleado fuera de la escala (42,5 en saltos de 5) sube a 45 y baja a 40 */
 function nextW(id,w,dir,k){const b=roundDownTo(id,w,k),s=stepFor(id,w,k);
   return Math.max(0,Math.round((dir>0?b+s:(b<w-1e-6?b:b-s))*100)/100);}
+/* HU-104: un salto mas (d>0) o menos de ayuda: el declarado de la maquina o, sin declarar, 5 kg, la
+   placa de casi todas. Por debajo de 0 no hay nada: es sin ayuda */
+const AYUDA_PASO=5;
+function saltoAyuda(id,k,a,d){return incFor(id,k)?nextW(id,a,d,k):Math.max(0,Math.round((a+(d>0?AYUDA_PASO:-AYUDA_PASO))*100)/100);}
 /* ---- umbrales de la progresion por objetivo (Sprint 2, HU-16) ----
    UN solo sitio: todo umbral de la progresion que cambia con el objetivo sale
    de aqui y ninguna rama escribe un numero propio. Cambiar un numero aqui
@@ -8202,6 +8247,8 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      paron (2'), el peso y las reps de la vuelta: lo de antes seria la
      propuesta mas agresiva de las dos */
   const pain=[].concat(loadPain()[id]||[]),duele=trasMolestia(pain,fechaCon(logs[id],ll.date));
+  /* HU-104: con la ayuda anotada la ultima vez, lo de hoy lo dice pideAyuda */
+  if(conA(ll))return pideAyuda(k,id,{R:R,rng:rng,d:d,ult:ult,ll:ll,vuelta:vuelta,largo:hueco>R.paronLargo,pain:pain,duele:duele,normal:normal,pedia:pedia});
   /* 3' · semana de descarga (HU-44): el peso de antes x0,9 bajado a un peso real
      y el minimo del rango. Con la misma holgura que el paron: si el redondeo
      quitaria mucho mas (2 kg → 1), se mantiene y solo bajan las reps. Lo que
@@ -8302,7 +8349,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
      las reps, y sin mas escalones mantenerlo ya es el objetivo. En masa sin
      escalones siguen las reglas de abajo y se ofrece una serie mas */
   const mancs=e.load===true?availDB(id,k):null,
-        sinMas=e.load===false?!(warmIds()[id]||e.sinPasarTope):!!mancs&&!mancs.some(x=>x>w0+1e-9),
+        sinMas=e.load===false?!(warmIds()[id]||e.sinPasarTope||e.ayuda):!!mancs&&!mancs.some(x=>x>w0+1e-9),
         pasos=sinMas&&completo&&tope&&!!ult[1]&&rangoLleno(e,rng,{sets:pedia(ult[1])},ult[1],w0)&&ult[1].sets.every(x=>repsDe(x)>=rng[1])?escalon(k,id,d):null,
         conSerie=x=>pasos&&pasos.serie?Object.assign(x,{serie:true}):x,
         que=!pasos?"":pasos.banda?"Usa una banda más dura":pasos.alt?"Ya dominas este: prueba "+sinParentesis(pasos.alt):"";
@@ -8326,6 +8373,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
     if(r1>=t&&!completo)return {w:0,reps:r1,mantiene:true,why:ya+"hoy completa las "+doseHoy(k,id,logs).sets+" series"+(fijo?"":" antes de ir a más")};
     if(fijo&&r1>=t)return {w:0,reps:r1,mantiene:true,
       why:ya+(calent?"es calentamiento, mantenlas sin buscar cansancio":"mantén esas repeticiones y sigue la indicación")};
+    if(r1>=t+2&&e.ayuda)return {w:0,reps:r1,mantiene:true,masDificil:true,why:ya+"quita un poco de ayuda y anótala"};
     if(r1>=t+2)return R.objetivo==="salud"
       ?{w:0,reps:r1,mantiene:true,masDificil:true,why:ya+"mantenerlo es un logro. Para más, hazlo más lento o más exigente"}
       :conSerie({w:0,reps:r1,masDificil:true,why:ya+"hazlo más difícil, más lento o con la variante más exigente"});
@@ -8397,12 +8445,42 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
   const objetivo=Math.min(rng[1],Math.max(rng[0],(r1||rng[0])+1));
   return {w:w0,reps:objetivo,
     why:"La vez pasada "+r1+": hoy "+objetivo+" con el mismo peso"};}
+/* HU-104: lo de hoy en una asistida cuya ultima sesion trae la ayuda. Las filas de todayTarget y en su
+   orden, con la carga al reves: aflojar es mas ayuda y apretar, menos. Va aparte porque alli todo cuenta
+   con «por encima de 0» y «el siguiente mas pesado», y darles la vuelta tocaria a todos los demas. No
+   estira a tope+2 antes de quitarla: 5 kg menos frente al cuerpo entero no pasan del 10 %. Una serie sin
+   anotar dentro de esa sesion cuenta por sus reps. x: lo que todayTarget ya sabia */
+function pideAyuda(k,id,x){const R=x.R,ll=x.ll,ult=x.ult,min=x.rng[0],tope=x.rng[1],pain=x.pain,pri=r=>((r&&r.sets)||[]).find(s=>ayudaDe(s)!=null)||{},
+    f0=pri(ll),a0=ayudaDe(f0),r1=repsDe(f0),mas=a=>saltoAyuda(id,k,a,1),rs=n=>n+" "+plural(n,"rep","reps"),
+    o=(a,n,why,m)=>Object.assign({w:0,a:a,reps:n,why:why},m),rep=pain.filter(d=>d>=dOffset(28)).length>=2;
+  if(x.vuelta){const a=x.largo?mas(mas(a0)):mas(a0),n=x.vuelta.reps,s=x.vuelta.sem+" sin hacerlo: ";
+    return o(a,n,x.duele&&rep?"Molestia repetida y "+s+"vuelve suave o cámbialo por otro":(x.duele?"Molestia la última vez y ":"Llevas ")+s+"vuelve "+conLaAyuda(a)+" y "+rs(n)+(x.duele?"":", sin forzar"),{vuelta:true,dolor:x.duele});}
+  if(!x.normal&&descargaHoy(k)){const a=esDescarga(ll)?a0:mas(a0);
+    return o(a,min,"Semana de descarga"+(x.duele?" y molestia la última vez":"")+": "+kgAyuda(a)+" y "+rs(min)+", sin forzar",{descarga:true,dolor:x.duele});}
+  const elegida=x.normal?null:bajadaPendiente(id,ll,k);
+  if(elegida!=null)return o(elegida,min+1,"Elegiste más ayuda: "+kgAyuda(elegida)+" y busca "+(min+1)+(x.duele?", sin forzar":""),{fallos:true,dolor:x.duele});
+  if(x.duele)return o(a0,r1||min,rep?"Molestia repetida en este ejercicio: no quites ayuda y plantéate cambiarlo por otro":"La vez pasada anotaste molestia: misma ayuda y sin forzar",{dolor:true});
+  const fallos=ult.slice(0,R.fallosSesiones),dos=fallos.length>=R.fallosSesiones&&fallos.every(r=>ayudaDe(pri(r))===a0&&repsDe(pri(r))<min),
+    sobra=rirDe(f0)!=null&&rirDe(f0)>=R.rirSobra,m=rirMin(ll),pen=ult[1];
+  if(dos&&fallos.some(r=>pain.indexOf(r.date)>=0))return o(a0,r1||min,"Hace dos entrenos anotaste molestia: misma ayuda y sin forzar",{dolor:true});
+  if(dos&&!sobra)return o(mas(a0),min+1,"Dos veces por debajo de "+min+": sube a "+kgAyuda(mas(a0))+" y busca "+(min+1),{fallos:true});
+  if(R.frenoRir!=null&&algunaAlLimite(ll,R.frenoRir)&&!(m>0&&!!pen&&rirMin(pen)===m&&ayudaDe(pri(pen))===a0&&repsDe(pri(pen))===r1))
+    return o(a0,r1||min,(m===0?"Llegaste al fallo: ":"Te quedó solo "+m+": ")+"repite "+rs(r1||min)+" "+(a0>0?"con la misma ayuda":"sin ayuda")+", busca dejar 1 en reserva",{mantiene:true});
+  /* llena: todas las que tocaban, en el tope y sin pedir mas ayuda que la primera. Tras una molestia se pidio una menos */
+  const menos=x.d.sets>1&&pain.some(q=>q<ll.date&&(!pen||q>=pen.date))?1:0,
+    llena=(r,n)=>r.sets.length>=n&&ayudaDe(pri(r))===a0&&r.sets.every(s=>repsDe(s)>=tope&&!(ayudaDe(s)>a0));
+  if(llena(ll,x.d.sets-menos||1)){const N=R.llenasParaSalir;
+    if(ult.length<N||!ult.slice(1,N).every(r=>llena(r,x.pedia(r))))return o(a0,r1,"Rango completo: "+kgAyuda(a0)+" × "+r1+". Mantenerlo es un logro, repítelo",{mantiene:true});
+    if(a0>0){const a=saltoAyuda(id,k,a0,-1);return o(a,min,"Llenaste el rango entero: "+(a>0?"baja a ":"prueba ")+kgAyuda(a)+" y vuelve a "+min,{subeCarga:true});}
+    return o(0,r1,"Haces "+r1+" sin ayuda: ya puedes pasar a las dominadas normales",{mantiene:true,masDificil:true});}
+  const n=Math.min(tope,Math.max(min,(r1||min)+(sobra&&r1<tope?R.repsSobra:1)));
+  return o(a0,n,"La vez pasada "+r1+(sobra&&r1<tope?" con reserva 3+":"")+": hoy "+n+" "+(a0>0?"con la misma ayuda":"sin ayuda"));}
 /* Mejor serie de una sesion, en e1RM. Guardarrail: si las reps caen por debajo
    del minimo del rango no cuenta como progreso, aunque el e1RM salga mayor.
    Sin eso, la mecanica premiaria subir peso a costa del rango. */
 function bestE1(id,rec,peso){const rng=repRange(id);let b=0;
   (rec.sets||[]).forEach(s=>{if((s.reps||0)<rng[0])return;
-    b=Math.max(b,e1rm(cargaEf(id,s.w,rec.date,peso),s.reps||0));});return b;}
+    b=Math.max(b,e1rm(cargaEf(id,s,rec.date,peso),s.reps||0));});return b;}
 /* Marca de una sesion para sobrecarga y estancamiento (HU-17). Si alguna
    serie lleva peso, el e1RM de la mejor (bestE1); si ninguna, las reps de la
    mejor: con bandas y con el propio cuerpo el progreso son las repeticiones,
@@ -8411,8 +8489,10 @@ function bestE1(id,rec,peso){const rng=repRange(id);let b=0;
    cuenta. m dice en que se mide; un e1RM y unas reps no se comparan.
    Los records no usan esta marca: isPR compara peso y reps, y prKind y
    prLevel el e1rm de la serie (con el guardarrail) contra el de todas las
-   anteriores (e1Previo, sin el). peso: ver cargaEf */
+   anteriores (e1Previo, sin el). peso: ver cargaEf. Con ayuda anotada (HU-104), otra medida
+   mas («ay»): ni con las reps de antes ni con un peso */
 function perfE(id,rec,peso){const sets=(rec&&rec.sets)||[];
+  if(conA(rec))return {m:"ay",v:bestE1(id,rec,peso)};
   if(sets.some(s=>cargaEf(id,s.w,rec.date,peso)>0))return {m:"e1",v:bestE1(id,rec,peso)};
   const min=repRange(id)[0];let b=0;
   sets.forEach(s=>{if((s.reps||0)>=min)b=Math.max(b,s.reps);});
@@ -8430,7 +8510,7 @@ function enTope(id,rec){const t=repRange(id)[1];return ((rec&&rec.sets)||[]).eve
    la app propone mantener esas reps y hacerlo mas dificil, y lo marcado
    sinPasarTope se queda en el tope. Seguirla no es estancarse (M3) */
 function enTechoSinCarga(id,rec){const e=EX[id]||{};if(e.load!==false)return false;
-  const s=((rec&&rec.sets)||[])[0]||{};
+  const s=((rec&&rec.sets)||[])[0]||{};if(ayudaDe(s)>0)return false;   /* aun queda ayuda que quitar */
   return !!e.sinPasarTope||(Number(s.reps)||0)>=repRange(id)[1]+2;}
 /* la app no pide avanzar en la proxima sesion: propone mantener (reserva al
    limite, la mancuerna mas pesada superada, sin carga en su techo), no forzar
@@ -8472,7 +8552,7 @@ function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),fro
    la vuelta (revision del Sprint 2, M4). 0 si no hay ninguna vuelta. todas:
    los registros con los de descarga, que no estan en recs pero no son paron */
 function inicioTramo(id,recs,R,todas,LOGS){let i0=0;const hueco=(a,b)=>{const f=fechaCon(todas,a,b),d=diasEntre(f,b);return d>R.paronDias?sinTurnos(id,f,b,d,LOGS||loadLogs()):d;}, min=repRange(id)[0],n=R.fallosSesiones,
-    p=r=>{const s=r.sets[0]||{};return {w:Number(s.w)||0,reps:Number(s.reps)||0};};
+    p=r=>{const s=r.sets[0]||{};return {w:-ayudaDe(s)||Number(s.w)||0,reps:Number(s.reps)||0};};
   for(let i=1;i<recs.length;i++){
     if(hueco(recs[i-1].date,recs[i].date)>R.paronDias||cambioBanda(id,recs[i-1],recs[i])){i0=i;continue;}
     if(i<n)continue;const a=recs.slice(i-n,i).map(p),w=a[0].w,wi=p(recs[i]).w;
@@ -8487,7 +8567,7 @@ function inicioTramo(id,recs,R,todas,LOGS){let i0=0;const hueco=(a,b)=>{const f=
 function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[],
     s=(fallos[fallos.length-1].sets||[])[0];
   if(fallos.some(r=>pain.indexOf(r.date)>=0))return false;
-  if(rirDe(s)!=null&&rirDe(s)>=R.rirSobra)return false;
+  if(rirDe(s)!=null&&rirDe(s)>=R.rirSobra||ayudaDe(s)!=null)return false;   /* mas ayuda siempre hay */
   if(e.load!==true||w<=0)return true;
   const real=unSaltoMenos(id,w,k),base=bajarA(id,w,w,k)||w;
   return !(real!=null&&real<w&&real>=base*(1-R.fallosBajadaMax)-1e-9);}
@@ -8772,20 +8852,22 @@ function prFeed(days,LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds
     /* HU-94: comparar cada serie con todas las anteriores era la mitad de lo que tardaba
        Inicio con dos años de datos. Basta con las que ninguna otra iguala en kg, carga y
        reps a la vez (la): lo que gane a una de las quitadas lo gana tambien la que la quito */
-    let la=[],e1Max=0;const conKg=new Map();
+    /* HU-104: en una asistida, lo que trae la ayuda y lo que no son dos cuentas, cada una desde su primera sesion */
+    const nueva=ri=>({la:[],e1Max:0,conKg:new Map(),ri:ri}),alguna=recs.some(conA),F={};
     recs.forEach((r,ri)=>{(r.sets||[]).forEach(s=>{
-      const loaded=e.load===true,c=cargaEf(id,s.w,r.date),e1=e1rm(c,s.reps||0);
-      const dom=la.some(p=>loaded?((p.w>=s.w||p.e>=c)&&p.reps>=s.reps):(p.reps>=s.reps));
-      if(!dom&&ri>0&&r.date>=from){
-        const bestSame=conKg.get(s.w)||0;
+      const a=ayudaDe(s),q=a!=null?"a":"w",f=F[q]=F[q]||nueva(alguna?ri:0),kg=a!=null?-a:s.w;let la=f.la,e1Max=f.e1Max;const conKg=f.conKg;
+      const loaded=e.load===true||a!=null,c=cargaEf(id,s,r.date),e1=e1rm(c,s.reps||0);
+      const dom=la.some(p=>loaded?((p.w>=kg||p.e>=c)&&p.reps>=s.reps):(p.reps>=s.reps));
+      if(!dom&&ri>f.ri&&r.date>=from){
+        const bestSame=conKg.get(kg)||0;
         /* a 0 kg, las reps sin mas: «+1 reps a 0 kg» no se entiende */
-        const mas=s.reps-bestSame,txt=loaded&&s.w>0?(bestSame?("+"+mas+" "+plural(mas,"rep","reps")+" a "+fmtC(s.w)+" kg"):fmtSet(s,id))
+        const mas=s.reps-bestSame,txt=a!=null?(bestSame?"+"+mas+" "+plural(mas,"rep","reps")+" "+conLaAyuda(a):fmtSet(s,id)):loaded&&s.w>0?(bestSame?("+"+mas+" "+plural(mas,"rep","reps")+" a "+fmtC(s.w)+" kg"):fmtSet(s,id))
           :fmtSet({reps:s.reps},id);
         const lvl=s.reps>=min&&(c>0?e1>e1Max*1.005:!e1Max)?2:1;
         out.push({id:id,name:e.name,date:r.date,txt:txt,lvl:lvl,n:out.length});}
-      const n={w:s.w||0,reps:s.reps||0,e:c},gana=(a,b)=>a.w>=b.w&&a.e>=b.e&&a.reps>=b.reps;
+      const n={w:kg||0,reps:s.reps||0,e:c},gana=(a,b)=>a.w>=b.w&&a.e>=b.e&&a.reps>=b.reps;
       if(!la.some(p=>gana(p,n))){la=la.filter(p=>!gana(n,p));la.push(n);}
-      conKg.set(n.w,Math.max(conKg.get(n.w)||0,n.reps));e1Max=Math.max(e1Max,e1);});});});
+      conKg.set(n.w,Math.max(conKg.get(n.w)||0,n.reps));f.la=la;f.e1Max=Math.max(e1Max,e1);});});});
   return out.sort((a,b)=>a.date<b.date?1:-1);}
 /* los que cuenta Progreso, en la lista y en el resumen del mes (Q-13): contar
    tambien «una repeticion mas con ese peso» daba decenas al mes */
@@ -9046,8 +9128,8 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs),
 
 /* ==== SALIR DE UN ESTANCAMIENTO (HU-45) ===================================
    Cada fila del radar aplica su salida con un toque y recuerda cual fue:
-   rp_reset = {exId:{accion:"bajar"|"serie"|"cambiar",date,w?,t?}} (w y t, la
-   hora, solo en «bajar»). Con una elegida hace menos de SALIDA_AVISO dias la
+   rp_reset = {exId:{accion:"bajar"|"serie"|"cambiar",date,w?,a?,t?}} (w, el peso, o
+   a, la ayuda, y t, la hora, solo en «bajar»). Con una elegida hace menos de SALIDA_AVISO dias la
    fila solo la dice; pasados, si sigue en el radar, avisa y vuelve a ofrecer.
    Una de antes de las 8 semanas que mira stalled ya no es de este estancamiento */
 const SALIDA_DIAS=21,SALIDA_AVISO=28;
@@ -9062,28 +9144,31 @@ function pesoBajado(id,w,k){const real=bajarA(id,w,w*0.9,k),base=bajarA(id,w,w,k
   return real!=null&&real<w&&real>=base*(1-reglaObjetivo().fallosBajadaMax)-1e-9?real:null;}
 /* el peso elegido y sin gastar, puesto en uno de la rutina k. ll: la ultima
    sesion. La del mismo dia cuenta como posterior si su primera serie lo es */
-function bajadaPendiente(id,ll,k){const r=salidaDe(id),w=r&&r.accion==="bajar"?Number(r.w):0;
-  if(!(w>0)||ll.date>r.date||(ll.date===r.date&&Number(ll.sets[0].t||ll.t)>r.t))return null;
-  return bajarA(id,w,w,k);}
+/* en una asistida, la ayuda elegida (a, HU-104), que solo vale si sigue siendolo */
+function bajadaPendiente(id,ll,k){const r=salidaDe(id),b=r&&r.accion==="bajar",w=b?Number(r.w):0,a=b&&conAyuda(id)?ayudaDe(r):null;
+  if(!(w>0)&&a==null||ll.date>r.date||(ll.date===r.date&&Number(ll.sets[0].t||ll.t)>r.t))return null;
+  return a!=null?a:bajarA(id,w,w,k);}
 /* donde se cambia: la rutina de la ultima vez o la primera que lo lleva */
 function rutinaSalida(id,ks,LOGS){const u=lastLogs(id,1,LOGS)[0]||{};return ks.indexOf(u.k)>=0?u.k:ks[0];}
 function opcionesRadar(k,o,id,LOGS){return opcionesCambio(k,o,LOGS).filter(x=>x!==id&&!vetoGym(k,x));}
 function salidasHTML(x,LOGS,rut){const id=x.id,s=salidaDe(id),n=s?diasDesde(s.date):0,u=lastLogs(id,1,LOGS)[0];let h="";
   if(s){const w=u&&bajadaPendiente(id,u,u.k),d=dmLabel(s.date);
-    h='<div class="cs salida">'+(s.accion==="bajar"?"Bajaste el "+d:s.accion==="serie"?"Una serie más desde el "+d:"Lo cambiaste el "+d)
-      +(n>=SALIDA_AVISO?" y sigue estancado: prueba otra salida":w?(descargaViva()&&GYMKEYS.indexOf(u.k)>=0?": al acabar la descarga, ":": la próxima vez, ")+fmtC(w)+" kg":"")+'.</div>';
+    h='<div class="cs salida">'+(s.accion==="bajar"?(ayudaDe(s)!=null?"Más ayuda desde el ":"Bajaste el ")+d:s.accion==="serie"?"Una serie más desde el "+d:"Lo cambiaste el "+d)
+      +(n>=SALIDA_AVISO?" y sigue estancado: prueba otra salida":w!=null&&(w||ayudaDe(s)!=null)?(descargaViva()&&GYMKEYS.indexOf(u.k)>=0?": al acabar la descarga, ":": la próxima vez, ")+(ayudaDe(s)!=null?kgAyuda(w):fmtC(w)+" kg"):"")+'.</div>';
     if(n<SALIDA_AVISO)return h;}
   const ks=rut.filter(r=>r.ids.indexOf(id)>=0).map(r=>r.k);if(!ks.length)return h;
   const k=rutinaSalida(id,ks,LOGS),o=origenDe(k,id,SIEMPRE),w1=u?Number(u.sets[0].w)||0:0,
     b=(a,t,mas)=>'<button type="button" class="exact" onclick="eligeSalida(\''+esc(id)+'\',\''+a+'\')" aria-label="'+t+(mas||'')+': '+esc(nombreEj(id))+'">'+t+'</button>';
-  return h+'<div class="exacts salidas">'+(x.m!=="reps"&&w1>0&&pesoBajado(id,w1,u.k)?b("bajar","Bajar 10 %"):"")
+  return h+'<div class="exacts salidas">'+(x.m==="ay"?conA(u)?b("bajar","Más ayuda"):"":x.m!=="reps"&&w1>0&&pesoBajado(id,w1,u.k)?b("bajar","Bajar 10 %"):"")
     +(sinDolor(id)?b("serie","Una serie más"," (3 semanas)"):"")+(o&&opcionesRadar(k,o,id,LOGS).length?b("cambiar","Cambiar"):"")+'</div>';}
 function eligeSalida(id,accion){const ks=Object.keys(ROUTINES).filter(k=>effList(k,SIEMPRE).indexOf(id)>=0),h=today(),
     foto=fotoClaves(["rp_reset","rp_doses"]),ya=salidaDe(id);let ok=false,t="";
   if(ya&&diasDesde(ya.date)<SALIDA_AVISO)return;   /* ya hay una en marcha */
   if(accion==="cambiar"){const k=rutinaSalida(id,ks),o=k&&origenDe(k,id,SIEMPRE);if(o)openSwap(k,o,null,id);return;}
   sordo();
-  if(accion==="bajar"){const u=lastLog(id),w=u&&pesoBajado(id,Number(u.sets[0].w)||0,u.k);if(!w)return;
+  if(accion==="bajar"&&conA(lastLog(id))){const u=lastLog(id),a=saltoAyuda(id,u.k,ayudaDe(u.sets.find(x=>ayudaDe(x)!=null)),1);
+    ok=guardaSalida(id,{accion:accion,a:a,date:h,t:Date.now()});t=esc(shortName(id))+": la próxima vez, "+kgAyuda(a);}
+  else if(accion==="bajar"){const u=lastLog(id),w=u&&pesoBajado(id,Number(u.sets[0].w)||0,u.k);if(!w)return;
     ok=guardaSalida(id,{accion:accion,w:w,date:h,t:Date.now()});t=esc(shortName(id))+": la próxima vez, "+fmtC(w)+" kg";}
   else{const hasta=masDias(h,SALIDA_DIAS);t=esc(shortName(id))+": una serie más hasta el "+dmLabel(hasta);
     /* con una todavia en marcha solo se alarga: no se suman dos */
@@ -9113,11 +9198,12 @@ function filasEstancado(c){const rut=Object.keys(ROUTINES).map(k=>({k:k,ids:effL
   return c.st.map((x,i)=>'<div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(nombreEj(x.id))+'</span>'
     +'<span class="prd">'+(x.m==="reps"?x.mejor+' '+plural(x.mejor,"rep","reps")+' · ':'')+x.sesiones+' '+plural(x.sesiones,"entreno","entrenos")+'</span>'+ic("right","xs ir")+'</div>'
     +(i?'':explica("estancado"))+salidasHTML(x,c.logs,rut));}
-function consejoEstancado(c){const enReps=c.st.some(x=>x.m==="reps"),conPeso=c.st.some(x=>x.m!=="reps"),u=descargaUI("Semana de descarga");
+function consejoEstancado(c){const enReps=c.st.some(x=>x.m==="reps"),conPeso=c.st.some(x=>x.m==="e1"),conAy=c.st.some(x=>x.m==="ay"),u=descargaUI("Semana de descarga");
   return '<div class="acc"><div class="cs">En los estancados, elige tú:</div>'
     +'<div class="callout">Añadir una serie unas semanas · '
-    +(conPeso?'bajar el peso un 10\u00a0% y reconstruir'+(enReps?' (en los de peso)':'')+' · ':'')
-    +(enReps?'pasar a una variante más fácil'+(conPeso?' (en los sin peso)':'')+' · ':'')
+    +(conPeso?'bajar el peso un 10\u00a0% y reconstruir'+(enReps||conAy?' (en los de peso)':'')+' · ':'')
+    +(conAy?'usar más ayuda y volver a quitarla'+(conPeso||enReps?' (en las asistidas)':'')+' · ':'')
+    +(enReps?'pasar a una variante más fácil'+(conPeso||conAy?' (en los sin peso)':'')+' · ':'')
     +'o cambiarlo por otro al entrenar, con «Cambiar ejercicio» en su serie.</div>'+(u?'<div class="cs">'+u.t+'</div>'+u.b:'')+'</div>';}
 
 /* ---- HU-81: que hacer ahora ----
@@ -9197,10 +9283,11 @@ function pintaEjFilas(){const el=$("ejFilas"),logs=loadLogs();if(el)el.innerHTML
 /* la misma otra vez la quita, como en «Agregar ejercicio» */
 function ejZona(z){ejZ=ejZ===z?null:z;pintaEjercicios();const b=document.querySelector('#ejHechos [data-z="'+z+'"]');if(b)b.focus({preventScroll:true});}
 /* de la mejor serie de la primera sesion de las ultimas 8 semanas (la ventana
-   del radar) a la de la ultima: en peso o, con el mismo, en repeticiones */
-function cambio8(recs){const l=recs.filter(r=>r.date>=dOffset(56));if(l.length<2)return "";
-  const a=bestSet(l[0].sets),b=bestSet(l[l.length-1].sets),w=(b.w||0)-(a.w||0),r=(b.reps||0)-(a.reps||0),d=w||r,n=Math.abs(d);
-  return (d?(d>0?"+":"−")+(w?fmtC(n)+" kg":n+" "+plural(n,"rep","reps")):"igual")+" en 8 semanas";}
+   del radar) a la de la ultima: en peso o, con el mismo, en repeticiones. HU-104: solo entre las que
+   traen ayuda o entre las que no, segun la ultima; y la ayuda se dice con su signo, «−10 kg de ayuda» */
+function cambio8(recs){const ay=conA(recs[recs.length-1]),l=recs.filter(r=>r.date>=dOffset(56)&&conA(r)===ay);if(l.length<2)return "";
+  const a=bestSet(l[0].sets),b=bestSet(l[l.length-1].sets),w=pesaSerie(b)-pesaSerie(a),r=(b.reps||0)-(a.reps||0),d=w||r,n=Math.abs(d);
+  return (d?((ay&&w?d<0:d>0)?"+":"−")+(w?fmtC(n)+" kg"+(ay?" de ayuda":""):n+" "+plural(n,"rep","reps")):"igual")+" en 8 semanas";}
 /* solo la tarjeta: el resto de Progreso no cambia */
 function pintaEjercicios(){const el=$("ejHechos");if(!el)return;
   const t=document.createElement("div");t.innerHTML=progEjercicios({logs:loadLogs()});if(t.lastElementChild)el.replaceWith(t.lastElementChild);}
@@ -9263,13 +9350,18 @@ function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS
   const cifra=(v,t,sub,rec)=>'<div class="mscell"><b'+(rec&&!salud?' class="rec"':'')+'>'+v+'</b><span>'+t+'</span>'+(sub?'<span>'+sub+'</span>':'')+'</div>',
     veces=x=>x+' '+plural(x,"vez","veces"),titulo=t=>'<h3 class="ftit">'+t+'</h3>';
   /* lo mejor de lo registrado; con la misma marca, la primera vez */
-  let top=null,e1={v:0};const porReps={};
-  recs.forEach(r=>{const b=bestSet(r.sets),v=bestE1(id,r);
+  let top=null,e1={v:0};const porReps={},ay=conAyuda(id)&&recs.some(conA);
+  /* HU-104: con ayuda anotada, la menor y la tabla son de las que la traen; no hay 1RM que estimar */
+  recs.forEach(r=>{const b=bestSet(r.sets);if(ay){if(!conA(r))return;
+      if(!top||ayudaDe(b)<top.a)top={a:ayudaDe(b),reps:b.reps,date:r.date};
+      r.sets.forEach(s=>{const a=ayudaDe(s);if(a!=null&&s.reps>0&&!(porReps[s.reps]&&porReps[s.reps].a<=a))porReps[s.reps]={a:a,date:r.date};});return;}
+    const v=conA(r)?0:bestE1(id,r);
     if(!top||(b.w||0)>top.w||(!top.w&&!b.w&&b.reps>top.reps))top={w:b.w||0,reps:b.reps,date:r.date};
     if(v>e1.v)e1={v:v,date:r.date};
     r.sets.forEach(s=>{if(s.w>0&&s.reps>0&&!(porReps[s.reps]&&porReps[s.reps].w>=s.w))porReps[s.reps]={w:s.w,date:r.date};});});
+  const cto=x=>ay?x.a>0?fmtC(x.a)+' kg':'sin ayuda':fmtC(x.w)+' kg';
   const uno=e1.v&&!cal?fmtC(Math.round(e1.v*10)/10)+' kg':'',
-    marca=top&&!cal?(top.w?cifra(fmtC(top.w)+' kg','Peso máximo',diaFicha(top.date),true)
+    marca=top&&!cal?(ay?cifra(top.a>0?cto(top):'0 kg','Menor ayuda',diaFicha(top.date),true):top.w?cifra(fmtC(top.w)+' kg','Peso máximo',diaFicha(top.date),true)
       :cifra(top.reps+' '+plural(top.reps,"rep","reps"),'Más repeticiones',diaFicha(top.date),true)):'',
     total=n?cifra(veces(n),'En total','última '+haceDias(ult.date)):'',reciente=cifra(veces(mes),'En los últimos 28 días'),
     que='s lo que podrías levantar una sola vez, calculado con tus series: no hace falta probarlo.'+(cuentaCuerpo(id)?' Aquí cuenta tu peso corporal más el lastre.':'');
@@ -9279,8 +9371,8 @@ function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS
     ?'Lo has marcado como hecho sin anotar series. Anótalas al entrenar y aquí verás cómo evolucionas.'
     :'Se marca como hecho, sin peso ni repeticiones: lo que cuenta es repetirlo.')+'</div>');
   const reps=cal?[]:Object.keys(porReps).map(Number).sort((a,b)=>a-b);
-  if(reps.length)hoja.push('<table class="ftabla"><caption>Tu mejor peso por repeticiones</caption><thead><tr><th scope="col">Reps</th><th scope="col">Peso</th><th scope="col">Fecha</th></tr></thead><tbody>'
-    +reps.map(r=>'<tr><th scope="row">'+r+'</th><td>'+fmtC(porReps[r].w)+' kg</td><td>'+diaFicha(porReps[r].date)+'</td></tr>').join("")+'</tbody></table>');
+  if(reps.length)hoja.push('<table class="ftabla"><caption>'+(ay?'Tu menor ayuda':'Tu mejor peso')+' por repeticiones</caption><thead><tr><th scope="col">Reps</th><th scope="col">'+(ay?'Ayuda':'Peso')+'</th><th scope="col">Fecha</th></tr></thead><tbody>'
+    +reps.map(r=>'<tr><th scope="row">'+r+'</th><td>'+cto(porReps[r])+'</td><td>'+diaFicha(porReps[r].date)+'</td></tr>').join("")+'</tbody></table>');
   if(uno&&salud)hoja.push('<div class="hint">1RM estimado: '+uno+'. E'+que+'</div>');
   const ses=todas.slice(-10).reverse();
   if(ses.length)hoja.push(titulo(ses.length<n?'Últimos '+ses.length+' entrenos':'Tus entrenos')+'<ul class="fses">'+ses.map(r=>'<li><span>'+diaFicha(r.date)+'</span> <b>'
