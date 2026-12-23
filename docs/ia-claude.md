@@ -752,14 +752,21 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
     «el lunes, 65 kg» puede ser el que viene. También valen su peso hablando de su peso, lo que pesa el material (no
     si es «la tuya»), los discos de cada lado si la cuenta sale con lo que la app pide, el máximo estimado y lo que se
     gana o se pierde de cuerpo a un ritmo cierto y sin prometerlo (hasta 1,1 kg de músculo o 4,4 de peso al mes).
-  - **Sin decir «kg» también** (`entSinKg`): el pin en 67, dos discos de 20 por lado o «67» a secas se miran igual.
-    «Sube un 10 %», «dobla el peso» o «dos placas más» no se leen nunca; «baja una placa», sí.
-  - Si no se sabe de qué ejercicio habla, solo pasa lo que toca hoy en la rutina de delante.
+  - **Un número sin dueño es un peso** (`entPesos`). «Ponle 65», «sesenta y listo», «las del 14»: el que no es
+    claramente repeticiones, series, tiempo, una fecha, grados, gramos o un puesto en una lista pasa a llevar «kg» y se
+    mira como los demás. No en un ejercicio sin kilos, ni si preguntó cuántas series o cuánto descanso.
+  - **Mandar más sin una cifra que comprobar no se lee** (`entSinCifra`): «sube un 10 %», «dobla el peso», «dos placas
+    más», «la décima placa», «la mitad de lo que pesas», «lo mismo que en la prensa». «Baja una placa», sí; y subir un
+    escalón cuando complete las repeticiones, también: es lo que hace la app.
+  - Si no se sabe de qué ejercicio habla, solo pasa lo que toca hoy en la rutina de delante, con sus repeticiones, y
+    nada si nombra un aparato o un músculo que no se reconoce («me toca la polea al pecho»).
+  - De qué ejercicio habla cada trozo se guarda mientras se mira la respuesta, y una frase con más de 80 cifras no se lee:
+    mirarla crecía al cuadrado (2,7 s con 8.000 letras; ahora, centésimas).
   - Lo que se quita se cambia **en su sitio** por lo que propone la app, entero («Hoy la app te propone
     55 kg × 12 en Jalón al pecho.»), y con eso se va lo que colgaba («Así sigues progresando.»). Con dolor en esa
     zona no se propone peso: se manda parar. El ejercicio es el de la frase, el que preguntó o el del guiado.
   - `ver_rutina` y el guiado mandan también las series de calentar («antes, para calentar: 1×10 con 27,5 kg…»).
-  - Son reglas sobre palabras: una tabla de más de 500 frases, buenas y malas, va de prueba. Con frases que no había
+  - Son reglas sobre palabras: una tabla de más de 700 frases, buenas y malas, va de prueba. Con frases que no había
     visto se le pasa alguna orden y se calla algún dato bueno; lo que se registra no sale nunca del texto.
 - **Lo contado y la semana** (HU-106). `registrar_sesion` y `series_hoy` llevan `completa`: `true` si la
   persona da la rutina por hecha, aunque detalle pocos ejercicios; `false` si dice que hizo una parte; `null`
