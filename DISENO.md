@@ -501,6 +501,10 @@ en la misma hoja.
   la tarjeta: «Si te molesta, para».
 - **Si la semana ya estaba cumplida y el plan nuevo la deja pendiente, lo dice** (HU-120): «Esta semana queda en 3 de 4: falta el
   sábado». Se puede cumplir, y por eso se debe; pero la racha queda en el aire y nadie lo había pedido.
+- **Lo que falla se dice en palabras de persona** (HU-126). Si la puerta de siempre la rechaza, el motivo está escrito para el modelo («1
+  (crear_semana)…») y llegaba a la pantalla: en salud, con 20 minutos y lo que duele quitando el equilibrio y la fuerza de un día, ese día
+  se quedaba solo con el calentamiento. Ahora ese día lleva marcha y movilidad y se llama **Movilidad**, y si de verdad no hay con qué, se
+  dice qué revisar (`AR_NADA`). Con el hombro o el pecho mal, la movilidad tampoco lleva ángeles en la pared ni el estiramiento en la puerta.
 - **Si un día se queda hueco, se reparte de otra forma**: hueco es sin su gesto (un empuje sin empujes), con menos de cuatro
   ejercicios o con menos de la mitad del rato. Se prueban los otros repartos de esos días, también con un solo
   día de pierna, y queda el que más cubre de la semana. Un día algo corto con todo lo suyo vale más que un día menos; si aun así queda uno

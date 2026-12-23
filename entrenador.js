@@ -2308,7 +2308,7 @@ function arViejas(){const R=rutinasGuardadas(),L=loadLogs(),C=loadChecks(),S=loa
 const arSalen=c=>{const p=loadPlan(),D=(Array.isArray(c.reparto)?c.reparto:[]).map(x=>DOWLONG.indexOf(x.dia));return arViejas().filter(k=>p.every((v,i)=>v!==k||D.indexOf(i)>=0));},
   arFoto=c=>entHuella(c.tipo==="crear_semana"?[loadPlan(),arSalen(c)]:c.tipo==="rehacer_rutina"?arComo(c.rutina):0);
 /* como se llaman: el que toca, y con numero si hay varios o si ya tiene una que se llama asi, tambien en el riel */
-function arNombra(S,V){const libre=n=>!Object.keys(ROUTINES).some(k=>V.indexOf(k)<0&&(mismoNombre(ROUTINES[k].name,n)||mismoNombre(planShort(k),n))),B={todo:"Cuerpo entero",torso:"Torso",pierna:"Pierna",empuje:"Empuje",tiron:"Tirón",fuerza:"Fuerza",equilibrio:"Equilibrio"};
+function arNombra(S,V){const libre=n=>!Object.keys(ROUTINES).some(k=>V.indexOf(k)<0&&(mismoNombre(ROUTINES[k].name,n)||mismoNombre(planShort(k),n))),B={todo:"Cuerpo entero",torso:"Torso",pierna:"Pierna",empuje:"Empuje",tiron:"Tirón",fuerza:"Fuerza",equilibrio:"Equilibrio",movilidad:"Movilidad"};
   Object.keys(B).forEach(t=>{const l=S.filter(s=>s.t===t),b=B[t];if(!l.length)return;if(l.length===1&&libre(b)){l[0].n=b;return;}
     let i=l.length>1?1:2;while(!l.every((s,j)=>libre(b+" "+(i+j))))i++;l.forEach((s,j)=>{s.n=b+" "+(i+j);});});}
 /* la propuesta, ya en una tarjeta: {card} o {e}. Va por la misma puerta que las del entrenador. ya: las que ya vio, para que
@@ -2353,6 +2353,8 @@ function arArma0(o,v,ya,sin,baja){if(!entS)entS=entCargaCharla();mergeCustom();
   if(r.fuera)menos+=(menos?" ":"")+"No van en los días que marcaste: son seguidos y repetirían músculo sin descanso.";
   else if(!una&&(o.quiere||[]).length===7&&r.n===6)menos+=(menos?" ":"")+"Marcaste los siete: "+DOWLONG[DIAS7.find(i=>r.D.indexOf(i)<0)]+" queda libre para descansar.";
   if(r.S.every(s=>s.l.filter(x=>!x.w&&MUSC[x.id]).length<2)&&r.S.some(s=>s.t!=="equilibrio"))return {e:AR_NADA};
+  /* un dia de equilibrio sin nada de equilibrio, por lo que duele, no se llama asi */
+  r.S.forEach(s=>{if(s.t==="equilibrio"&&s.l.every(x=>x.w))s.t="movilidad";});
   const S=r.S,h=arHuella(S);if((ya||[]).indexOf(h)>=0)return {repe:true};arNombra(S,una?[]:arViejas());
   const lista=s=>s.l.map(x=>({ejercicio:x.id,series:x.w?null:x.s,reps:null,segundos:x.seg||null,descanso_s:x.w||!MUSC[x.id]?null:Q.d(x.id,1,o.min).rest,alternativas:null})),
     /* el musculo que pidio, primero, si ese dia hay un basico que lo trabaje */
@@ -2362,7 +2364,7 @@ function arArma0(o,v,ya,sin,baja){if(!entS)entS=entCargaCharla();mergeCustom();
       :{tipo:"crear_semana",rutinas:R,grupo:Q.g,aparatos:null,nuevos:[],a_proposito:true,
         /* los dias que quedan: el de fuerza de antes, a descanso; la postura y lo demas, como estan */
         reparto:DIAS7.map(i=>{const s=S.find(s=>s.toca.some(j=>r.D[j]===i));return s?{dia:DOWLONG[i],toca:s.n}:esFuerza(p[i])?{dia:DOWLONG[i],toca:"descanso"}:null;}).filter(Boolean)};
-  const x=entMira({mensaje:"",cambios:[c]},{ar:{sin:sin}});if(x.e)return {e:x.e};
+  const x=entMira({mensaje:"",cambios:[c]},{ar:{sin:sin}});if(x.e)return {e:AR_NADA};   /* lo de x.e es para el modelo */
   x.card.v[0].n=[menos].concat(x.card.v[0].n.filter(t=>!/la semana no trabaja/.test(t)),arNotas(o,x.card.c[0],S,Q,sin,baja)).filter(Boolean);x.card.ar=true;x.card.h=h;
   x.card.r=S.map(s=>s.n+": "+s.l.map(y=>y.id+(y.w?"":" "+y.s+" series")).join(", ")).join(". ");return x;}
 /* esta semana ya esta cumplida; y, con el plan nuevo, en cuanto queda y que falta: armar cinco un viernes con tres de tres deja
