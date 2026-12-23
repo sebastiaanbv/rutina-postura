@@ -286,6 +286,18 @@
       await di(app,"y con 50 libras",propon(c(22.7,12)));expect(app.$$("#entLog .entcard").pop().textContent).not.toContain("No lo encontré");
       await di(app,"así",propon(c(77,11)));expect(app.$$("#entLog .entcard").pop().textContent).toContain("No lo encontré en lo que dijiste, revísalo: Press de pecho con mancuernas (77 kg, 11 reps)");});
 
+    /* HU-102: el dictado del teléfono escribe «57 y medio», y salía la falsa alarma con 57,5 kg */
+    test("«57 y medio» es 57,5, en cifras o en letras y también detrás de «kilos»; «y media hora» no le suma nada a lo de antes",async app=>{
+      await listo(app);const mal=[];
+      for(const [t,x] of [["57 y medio",[57.5]],["22 y media",[22.5]],["hice press con 57 y medio, 3 de 10",[57.5,3,10]],["57 y medio kilos por 8",[57.5,8]],["Peso 57 kilos y medio.",[57.5]],["80 kg y medio hoy",[80.5]],["50 libras y media",[50.5]],["treinta y dos y medio",[32.5]],["cincuenta y siete kilos y medio",[57.5]],["40 kg, 3 y media horas",[40,3.5]],
+        ["3 series y media hora de bici",[3]],["hice 12 y media hora de caminata",[12]],["tres series de doce y media hora de bici",[3,12]],["40 kilos y media hora de bici",[40]],["10 y medio minuto de descanso",[10]],["22.5 y medio",[22.5]],["57,5",[57.5]],["8 y mediana",[8]]]){
+        const n=app.ev("entNums")(app.w.entDigitos(t));if(n.join()!==x.join())mal.push([t,n]);}
+      expect(mal).toEqual([]);expect(app.w.entDigitos("Hoy 57 y medio, bien")).toBe("hoy 57.5, bien");
+      const k=libre(app,"gym_empuje",2),D=F.fecha(k),c=(kg,r)=>[{tipo:"registrar_sesion",dia:D,rutina:"gym_empuje",ejercicios:[{ejercicio_id:"press_banca_db",series:veces(3,s(kg,r))}],hora:null,minutos:null,otra_vez:false}];
+      await di(app,"hice press, 3 series de 10 con 57 y medio, y media hora de bici",propon(c(57.5,10)));expect(app.texto("#entLog .entcard")).not.toContain("No lo encontré");
+      /* y lo que no dijo se sigue señalando */
+      await di(app,"y ayer 3 de 12 y media hora de bici",propon(c(12.5,12)));expect(app.$$("#entLog .entcard").pop().textContent).toContain("(12,5 kg)");});
+
     /* cuántas más podía cambia el peso que la app pide la próxima vez */
     test("«podía 2 más» solo se apunta si la persona habló del esfuerzo; al corregir, lo guardado se respeta",async app=>{
       await listo(app);const n=libre(app,"gym_empuje",2),D=F.fecha(n),c=(tipo,mas)=>[tipo==="corregir_series"?{tipo:tipo,dia:D,rutina:"gym_empuje",ejercicio_id:"press_banca_db",series:veces(3,s(30,10,mas)),hora:null}
