@@ -412,7 +412,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      fila reserva a la cifra es el de su texto, y con un borde de verdad un
      "142.5" no cabria en el campo. Lo que sea mas largo se desplaza dentro
      del campo. */
-  .numin{flex:1 1 0;min-width:0;height:1.45em;font-family:inherit;font-size:var(--t-xl);letter-spacing:calc(-1em/26);
+  /* y 44 de alto, el minimo para el dedo (HU-119): lo que pasa del alto de la cifra se lo quita al aire de arriba
+     y de abajo, con margen negativo, y la fila no se entera */
+  .numin{flex:1 1 0;min-width:0;height:max(44px,1.45em);margin-block:min(0px,(1.45em - 44px)/2);font-family:inherit;font-size:var(--t-xl);letter-spacing:calc(-1em/26);
     padding:0;border:0;box-shadow:inset 0 0 0 2px var(--primary)}
   /* 44 de alto: van en la misma fila que la X de borrar. La fila pierde su
      relleno vertical mientras se edita para no crecer mas que antes. El

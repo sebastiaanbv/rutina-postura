@@ -674,8 +674,21 @@ W.openEditor(k,null,true);ve(q+"editor "+k);}DIAS(q);}
        de botones, de cada boton, de cada cifra (o su campo) y de "Registrar
        serie" */
     function forma(app){const caja=e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.width,b.height];},f=app.$("#guided .logrow");
-      return [caja(f),...[...f.querySelectorAll(".stepper .row,.sq,.row>b,.numin")].map(caja),caja(app.$("#guided .gbtn.go"))];}
+      /* del campo, el sitio que ocupa en la fila: con sus margenes, que son negativos (HU-119) */
+      const sitio=e=>{const c=caja(e),s=app.w.getComputedStyle(e),a=parseFloat(s.marginTop),b=parseFloat(s.marginBottom);return [c[0],c[1]-a,c[2],c[3]+a+b];};
+      return [caja(f),...[...f.querySelectorAll(".stepper .row,.sq,.row>b,.numin")].map(sitio),caja(app.$("#guided .gbtn.go"))];}
     const misma=(a,b)=>a.length===b.length&&a.every((x,i)=>x.every((v,j)=>Math.abs(v-b[i][j])<.5));
+    /* HU-119: medía 38. El sitio que la fila le reserva no cambia: crece hacia el aire de arriba y de abajo */
+    test("el campo abierto del peso y de las reps mide 44 px o más de alto y no pisa ni el rótulo ni los botones (HU-119)",async app=>{
+      const mal=[],W=app.w;
+      try{W.openRoutine("gym_pierna");W.startRoutine("prensa_inclinada");
+        for(const an of [320,375,412,430])for(const pct of [100,130,200])for(const k of ["w","r"]){await telefono(app,an,pct);W.renderStep(true);W.editNum(k);
+          const i=app.$("#numin"),c=i.getBoundingClientRect(),st=i.closest(".stepper"),l=st.querySelector(".lab").getBoundingClientRect(),que=an+"/"+pct+" "+k;
+          if(c.height<44)mal.push(que+": "+c.height.toFixed(1)+" de alto");
+          st.querySelectorAll(".sq").forEach(b=>{const q=b.getBoundingClientRect();if(q.left<c.right&&q.right>c.left&&q.top<c.bottom&&q.bottom>c.top)mal.push(que+": pisa un botón");});
+          if(l.left<c.right&&l.right>c.left&&l.bottom>c.top+1&&l.top<c.bottom)mal.push(que+": pisa el rótulo");i.blur();}}
+      finally{deVuelta(app);app.reiniciarMemoria();}
+      expect(mal).toEqual([]);});
     test("el stepper del peso: botones de 48 px y la cifra encima o con 4 px de aire, de 320 a 430 px y hasta el 130 %",async app=>{
       /* una cifra de cada largo: bajo 10 kg ("7.5"), de 10 a 100 ("57.5") y
          desde 100 ("142.5"); y tambien mientras se escribe el peso o las
