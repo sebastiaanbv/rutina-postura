@@ -3408,8 +3408,8 @@ function pickRecorte(k,n){sordo();const ok=ponRecorte(k,n);closePlan();
 /* lo que hoy se queda fuera, al pie de la lista: recortar no es perderlo. Lo del
    calentamiento va aparte: no es lo que se echa en falta */
 function fueraHoyHTML(k){const l=recorteDe(sesionDe(k))?effList(k):null,f=l?filasDe(k,undefined,undefined,null).filter(x=>l.indexOf(x.id)<0):[],
-    n=c=>f.filter(x=>esCalor(k,x)===c).map(x=>esc(shortName(x.id))).join(", "),q=n(false),c=n(true);
-  return f.length?`<div class="last" id="fueraHoy">${q?`Hoy quedan fuera, por tiempo: ${q}.`:""}${c?`${q?" <br>Del":"Hoy quedan fuera, por tiempo, del"} calentamiento: ${c}.`:""}</div>`:"";}
+    n=c=>f.filter(x=>esCalor(k,x)===c).map(x=>esc(shortName(x.id))).join(", ").replace(/([^…])$/,"$1."),q=n(false),c=n(true);
+  return f.length?`<div class="last" id="fueraHoy">${q?`Hoy quedan fuera, por tiempo: ${q}`:""}${c?`${q?" <br>Del":"Hoy quedan fuera, por tiempo, del"} calentamiento: ${c}`:""}</div>`:"";}
 
 /* La pantalla de rutina se arma en tres piezas para poder rehacer cada una
    por separado: cabecera, lista de ejercicios y barra de accion. */
@@ -7827,7 +7827,7 @@ const IA_SIS_AD=IA_SIS_COMUN+"\n"+["Tu tarea: ajustar la sesión de hoy a un imp
   "- quitar: solo si no tiene ninguna serie hecha. Deja al menos un ejercicio de calentamiento.",
   "- series: cuántas hará hoy, menos que las que tiene y no menos que las que ya hizo. Nunca subas series. En las demás acciones, null.",
   "- cambiar: por_id es uno de los cambios posibles de ese ejercicio que no use el equipo que falta; no repitas el mismo dos veces. En las demás acciones, null.",
-  "- Si falta tiempo, usa los minutos que ocupa cada uno para acercarte a los que tiene; empieza por el bloque secundario y por el final de la lista, y conserva los primeros del entrenamiento.",
+  "- Si falta tiempo, usa los minutos que ocupa cada uno para acercarte a los que tiene; primero quita el bloque secundario y el calentamiento que no prepara lo primero, luego baja series (hasta 2) desde el final, luego quita lo que repite músculo, y solo si no basta deja un músculo sin su ejercicio. Los dos primeros del entrenamiento se quedan.",
   "- equipo_no_disponible: el equipo que dice que falta o está ocupado; vacío si no habla de ninguno. minutos_objetivo: los minutos que dice que tiene, o null si no lo dice.",
   "- consultar_profesional: true si cuenta un dolor, una molestia, una lesión o que se encuentra mal; si no, false. Con true, solo quitar o series.",
   "- motivo: una frase de 140 caracteres como mucho que explique por qué. nota: una frase de 200 caracteres como mucho que resuma el ajuste. Cita solo cifras que estén en los datos, sin hacer cuentas nuevas: la duración nueva la calcula la app."].join("\n");

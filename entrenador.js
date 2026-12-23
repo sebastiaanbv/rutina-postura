@@ -41,7 +41,7 @@ const ENT_QUIEN=`Eres el entrenador de la app Mi Rutina: alguien con mucha exper
 - Cambia solo lo que pidió. Si ves algo más que convendría, dilo en una frase y espera.
 - Si proponer devuelve un error, corrige lo que dice y vuelve a llamar con la lista entera. Si no tiene arreglo, explica en una frase qué lo impide.
 - Lo que no esté entre los cambios de proponer no lo puedes hacer. Dilo en una frase y, si lo sabes, di dónde lo hace ella en la app: volver atrás lo aplicado, con «Deshacer» en su tarjeta; la nota de un día, en el Calendario, con «Corregir»; el músculo, el aparato o el video de un ejercicio suyo, en su rutina, con «Editar».
-- Distingue hoy, esta vez y siempre. «Hoy tengo 30 minutos» es adaptar_hoy; «la hack está ocupada», dejar_despues; no tocan la rutina. «Hoy no puedo, pásalo a mañana» es dias_sueltos; no toca su semana.
+- Distingue hoy, esta vez y siempre. «Hoy tengo 30 minutos» es adaptar_hoy con minutos; «la hack está ocupada», dejar_despues; no tocan la rutina. «Hoy no puedo, pásalo a mañana» es dias_sueltos; no toca su semana.
 
 # Cuando cuenta lo que hizo
 - «Press 4 de 10 con 30» son 4 series de 10 repeticiones con 30 kg. Una entrada por cada serie, en el orden en que lo contó.
@@ -112,9 +112,9 @@ No pongas el mismo músculo fuerte dos días seguidos si puedes evitarlo [P]; si
 | 75 min | 8–9 | 27–30 |
 | 25–30 min en casa | 6–8 | 8–12, más equilibrio |
 
-El cálculo de la app ya cuenta las series de aproximación y el cambio de máquina, no las filas: que tu propuesta ocupe como mucho el 95 % del tiempo. Una serie grande con su descanso cuesta unos 2 minutos; una aislada, 1,5; en casa, 1,2.
+El cálculo de la app ya cuenta las series de aproximación y el cambio de máquina, no las filas: ocupa como mucho el 95 %. Una serie grande con su descanso, unos 2 minutos; una aislada, 1,5; en casa, 1,2.
 
-Con poco tiempo, recorta como la app: primero el bloque secundario, luego la caminadora a 3 minutos, una serie menos desde el tercer ejercicio y, por último, aislamientos. Los dos primeros se quedan. No propongas superseries: la persona las descartó.
+Con poco tiempo, como la app: fuera el secundario; calentamiento corto; menos series, hasta 2, desde el tercero; fuera lo que repite músculo; un músculo, solo al final. Los dos primeros se quedan. Superseries no: las descartó.
 
 ## 5. Repeticiones, esfuerzo y descanso
 - Básicos pesados 6–10; accesorios 8–12; aislamientos 12–20. Con peso ligero o pesado el músculo crece parecido si el esfuerzo es alto [F]; para fuerza máxima rinde más lo pesado [F].
@@ -318,8 +318,8 @@ function entVerRutina(o){const k=o.rutina;if(!entHayR(k))return {e:entSinR};
   const linea=x=>{const id=x.id,d=doseHoy(k,id),u=ultimaDe(k,id),t=iaRegistrable(id)?todayTarget(k,id,L):null,h=huecoDe(x);
     return (++n)+". "+id+" | "+entDosis(id,d)+(d.siempre&&d.siempre!==d.sets?" (siempre "+d.siempre+")":"")+(u?" | última vez "+u.date+": "+entSeries(id,u.sets):" | nunca con cifras")
       +(t&&!t.nuevo?" | hoy pide "+fmtSet(t,id)+(t.why?": "+conComa(t.why):""):"")+(h!==id?" | en lugar de "+h:"")+(x.added?" | lo agregó ella":"")+(ck[id]||x.hecho?" | hecho hoy":x.fin?" | aplazado hoy":"")+(molestiasDe(id)?" | con molestia reciente":"");};
-  const ex=(r.extras||[]).filter(id=>EX[id]&&!EX[id].del&&extrasOn(k).indexOf(id)<0),sw=r.swaps||{};
-  return entTope([entRut(k)+" ("+k+"): "+(r.desc||"")+". Unos "+estMinutes(k)+" min."].concat(bl.filter(x=>x[1].length).map(x=>x[0]+":\n"+x[1].map(linea).join("\n")),
+  const ex=(r.extras||[]).filter(id=>EX[id]&&!EX[id].del&&extrasOn(k).indexOf(id)<0),sw=r.swaps||{},rc=recorteDe(sesionDe(k)),hay=effList(k),no=rc?effList(k,undefined,undefined,null).filter(id=>hay.indexOf(id)<0):[];
+  return entTope([entRut(k)+" ("+k+"): "+(r.desc||"")+". Unos "+estMinutes(k)+" min."+(rc?" Hoy va en la versión de "+rc.min+" min."+(no.length?" Fuera, por tiempo: "+no.join(", ")+".":""):"")].concat(bl.filter(x=>x[1].length).map(x=>x[0]+":\n"+x[1].map(linea).join("\n")),
     b.ocu.length?"Fuera, porque no los hace: "+b.ocu.map(x=>x.id).join(", ")+".":"",ex.length?"Opcionales sin agregar: "+ex.join(", ")+".":"",
     Object.keys(sw).length?"Cambios previstos: "+Object.keys(sw).map(x=>x+" por "+sw[x].join(" o ")).join("; ")+".":"",
     Object.keys(sw).some(o=>misAlt(k,o).length)?"De esos, los puso ella: "+Object.keys(sw).filter(o=>misAlt(k,o).length).map(o=>o+" por "+misAlt(k,o).join(" o ")).join("; ")+".":"").filter(Boolean).join("\n"),9000);}
@@ -695,12 +695,12 @@ const ENT_TIPOS={
     v(c){const id=c.ejercicio_id,a=loadNotes()[id]||"",b=String(c.texto||"").trim();if(!entHay(id))return entE(entFalta(id));if(!esTexto(c.texto))return entE("«texto» es la nota, escrita; vacío la borra");
       return b.length>200?entE("la nota pasa de 200 letras"):a===b?entE("ya está así"):{t:"Nota de "+entNom(id),l:[["Nota",a||null,b||"—"]],n:[]};},
     h(c){const n=loadNotes(),t=String(c.texto||"").trim();if(t)n[c.ejercicio_id]=t;else delete n[c.ejercicio_id];return jset("rp_notes",n);}},
-  adaptar_hoy:{d:"Cambia solo la sesión de hoy: quitar un ejercicio, menos series u otro en su lugar.",
-    p:{rutina:ENT_RUT,ajustes:ENT_J.l(ENT_J.o({ejercicio_id:ENT_ID,accion:ENT_J.e(["quitar","series","cambiar"],"Qué."),series:ENT_J.nul(ENT_J.i("Para series: cuántas, menos que ahora.")),por_id:ENT_J.nul(ENT_J.s("Para cambiar: el otro."))}),"Uno por ejercicio.")},
-    v(c){const a=entAd(c);if(a.e)return a;const D=a.D,A=iaAdMinutos(D,[]),B=iaAdMinutos(D,a.p);
+  adaptar_hoy:{d:"Solo la sesión de hoy: con minutos, la versión corta; o ajustes.",
+    p:{rutina:ENT_RUT,minutos:{type:["integer","null"],enum:MINUTOS.concat(null)},ajustes:ENT_J.l(ENT_J.o({ejercicio_id:ENT_ID,accion:ENT_J.e(["quitar","series","cambiar"],"Qué."),series:ENT_J.nul(ENT_J.i("Para series: menos que ahora.")),por_id:ENT_J.nul(ENT_J.s("Para cambiar: el otro."))}),"Con minutos, [].")},
+    v(c){if(c.minutos!=null)return entCorta(c);const a=entAd(c);if(a.e)return a;const D=a.D,A=iaAdMinutos(D,[]),B=iaAdMinutos(D,a.p);
       return {t:"Solo hoy, "+entRut(c.rutina),l:a.p.map(p=>p.a==="quitar"?[entNom(p.id),p.de+" "+plural(p.de,"serie","series"),"hoy no"]:p.a==="series"?[entNom(p.id),p.de+" series",p.series+" "+plural(p.series,"serie","series")]
         :["Cambio",entNom(p.id),entNom(p.por)]),n:[entCierra(),A===B?"Sigue en unos "+A+" min.":"Pasa de unos "+A+" min a "+B+"."].filter(Boolean)};},
-    h(c){const a=entAd(c);return !a.e&&a.p.every(p=>adaptaHoy(c.rutina,p));}},
+    h(c){if(c.minutos!=null)return ponRecorte(c.rutina,c.minutos);const a=entAd(c);return !a.e&&a.p.every(p=>adaptaHoy(c.rutina,p));}},
   /* HU-107: lo mismo que «Dejar para después» del guiado */
   dejar_despues:{d:"Con el entreno de hoy abierto: el aparato está ocupado y vuelve tras el siguiente.",p:{ejercicio_id:ENT_ID},
     v(c){const id=c.ejercicio_id,s=loadSess(),k=inGuided()?curRoutine:s&&s.date===today()?s.key:"";
@@ -888,6 +888,23 @@ function entRem(c){const h=c.horas;
   if(h!=null&&(!Array.isArray(h)||h.length>6||h.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))))return entE("las horas van como HH:MM, seis como mucho");
   if(c.dias!=null&&["todos","entreno"].indexOf(c.dias)<0)return entE("dias: todos o entreno");
   return remCon({times:h,mode:c.dias&&(c.dias==="todos"?"diario":"plan"),enabled:c.encendidos==null?null:c.encendidos===true});}
+/* HU-114: «tengo 30 minutos» deja lo mismo que el boton «¿Menos tiempo?», y no lo que
+   el modelo calcule a mano. Se ensaya en memoria y se cuenta lo que quedo */
+function entCorta(c){const k=c.rutina,n=c.minutos,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
+  if(!entHayR(k))return entE(entSinR);if(o)return entE("hoy tiene "+entRut(o)+" a medias: hay que terminarla antes");
+  if(MINUTOS.indexOf(n)<0)return entE("minutos: 45, 30 o 20, el que no pase de lo que tiene; o null, con ajustes");
+  if(Array.isArray(l)&&l.length)return entE("«minutos» o «ajustes», no los dos: con minutos elige la app");
+  const T=estMinutes(k,null),A=estMinutes(k),ve=()=>effList(k).map(id=>[id,doseHoy(k,id).sets]),a=ve(),act=recorteDe(sesionDe(k)),ops=opcionesRecorte(k);
+  if(act&&act.min===n)return entE("ya está en la versión de "+n+" min");
+  if(T<=n)return entE("entera ya dura unos "+T+" min");
+  if(!ops.some(x=>x.min===n))return entE(ops.length?"no cabe en "+n+" min: lo menos son "+Math.min(...ops.map(x=>x.min)):"hoy ya no se puede acortar: está registrada o no cabe en menos");
+  const r=crEnsaya(()=>ponRecorte(k,n)?{b:ve(),B:estMinutes(k),no:noCabenTxt(k,recorteDe(sesionDe(k)))}:null);if(!r)return entE("No cupo en el teléfono");
+  /* lo del calentamiento, aparte, como al pie de la rutina */
+  const cal=filasDe(k,undefined,undefined,null).filter(x=>esCalor(k,x)).map(x=>x.id),falta=(p,q,c)=>p.filter(x=>!q.some(y=>y[0]===x[0])&&(c===undefined||cal.indexOf(x[0])>=0===c)).map(x=>entNom(x[0])).join(", "),
+    fuera=falta(a,r.b,false),tibio=falta(a,r.b,true),vuelve=falta(r.b,a),s=x=>x+" "+plural(x,"serie","series");
+  return {t:"Solo hoy, "+entRut(k)+" en "+n+" min",l:r.b.map(y=>[y,a.find(x=>x[0]===y[0])]).filter(z=>z[1]&&z[1][1]!==z[0][1]).map(z=>[entNom(z[0][0]),s(z[1][1]),s(z[0][1])])
+      .concat(fuera?[["Hoy no",null,fuera]]:[],tibio?[["Del calentamiento, no",null,tibio]]:[],vuelve?[["Vuelve",null,vuelve]]:[]),
+    n:[entCierra(),A===r.B?"Sigue en unos "+A+" min.":"Pasa de unos "+A+" min a "+r.B+".",r.no?"En "+n+" min "+r.no+".":""].filter(Boolean)};}
 /* lo mismo que comprueba «Adaptar el entreno de hoy» */
 function entAd(c){const k=c.rutina,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
   if(!entHayR(k))return entE(entSinR);if(o)return entE("hoy tiene "+entRut(o)+" a medias: hay que terminarla antes");

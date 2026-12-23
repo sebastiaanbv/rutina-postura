@@ -972,6 +972,12 @@
         expect([que,W.isChecked(K,PI)]).toEqual([que,n===2]);expect(W.sessLog(K)[PI]).toHaveLength(n);
       }finally{W.clearRestNotif=or.c;W.scheduleRestNotif=or.s;W.beep=or.b;}app.reiniciarMemoria();}));
 
+    test("descansando, la versión corta pedida al entrenador: el reloj sigue, lo hecho se queda y se deshace (HU-114)",async app=>{
+      await listo(app);const W=app.w;await descansa(app,HK,2);const a=reloj(app),t0=sigue(app),antes=rp(),l0=W.effList(K);
+      await di(app,"solo tengo 45 minutos",propon([{tipo:"adaptar_hoy",rutina:K,minutos:45,ajustes:[]}]));expect(cambio(antes)).toEqual([]);await aplica(app);expect(ultima(app).e).toBe("hecho");
+      expect(mismo(app,a)).toEqual([true,true,true]);expect(sigue(app)).toMatch(/^Sigue: Serie 3 de \d/);expect(W.sessLog(K)[HK]).toHaveLength(2);expect(app.leer("rp_session").recorte.min).toBe(45);expect(W.effList(K).length<l0.length).toBe(true);
+      toca(app,"Deshacer");expect([mismo(app,a),sigue(app),W.effList(K),W.sessLog(K)[HK].length]).toEqual([[true,true,true],t0,l0,2]);expect(cambio(antes).filter(x=>x!=="rp_session"&&x[0]!=="rp_session")).toEqual([]);app.reiniciarMemoria();});
+
     test("descansando, si quita justo el que venía, el descanso sigue y anuncia el siguiente",async app=>{
       await listo(app);await descansa(app,PI,3-1);const l=app.w.effList(K),d1=l[l.indexOf(PI)+1],d2=l[l.indexOf(PI)+2];
       await di(app,"dos series",propon([hoyAd(PI,"series",{series:2})]));await aplica(app);const a=reloj(app);expect(sigue(app)).toContain(nom(app,d1));

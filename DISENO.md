@@ -340,7 +340,7 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **Los ejercicios que no haces** (HU-18). La fila de quien ocupa el sitio de uno excluido lo dice encima del nombre: «Excluido: Remo sentado en máquina · ahora:». Los que no tienen alternativa no dejan hueco: debajo de la lista, «Oculto en esta rutina: 1 · ver» los abre con «Volver a incluir» y «Elegir otro», y una línea dice qué series por semana se van («Isquios: −2 series/semana con este cambio»). Lo que ya se hizo hoy de un excluido sigue en su sitio, hecho y con la etiqueta «excluido».
 
-**«¿Menos tiempo?»** (HU-47). El chip de la cabecera ofrece 45, 30 y 20 min, solo por debajo de lo que dura la rutina y solo si caben. Al elegir, la cabecera dice los minutos que salen («~28 min · Recortado hoy»), el anillo cuenta sobre la lista corta y al pie se lee qué queda fuera hoy: recortar no es perderlo. El recorte sigue siempre el mismo orden y para en cuanto cabe: el bloque secundario; la caminadora, a 3 min; una serie menos, mínimo 2, desde el tercer ejercicio y empezando por el final; el último ejercicio de un solo músculo, y el siguiente. Los dos primeros no se van nunca, ni en Casa el equilibrio a una pierna y la caminata del granjero, ni nada que hoy ya tenga algo hecho. Vive en `rp_session.recorte`: el programa no cambia, − y + valen solo hoy, «Volver a la completa» lo trae todo sin perder series, y mañana la rutina sale entera.
+**«¿Menos tiempo?»** (HU-47). El chip de la cabecera ofrece 45, 30 y 20 min, solo por debajo de lo que dura la rutina y solo si caben. Al elegir, la cabecera dice los minutos que salen («~30 min · Recortado hoy»), el anillo cuenta sobre la lista corta y al pie se lee qué queda fuera hoy, con lo del calentamiento aparte: recortar no es perderlo. El recorte sigue siempre el mismo orden y para en cuanto cabe (HU-114): el bloque secundario; el calentamiento, con la caminadora a 3 min y sin lo que no prepara los dos primeros, nunca por debajo de 5 min; una serie menos, mínimo 2, desde el tercer ejercicio y empezando por el final; lo que repite músculo, primero lo aislado; las demás series, hasta 2, los dos primeros al final; y solo entonces un músculo, el que más trabajan los otros de rebote. Lo que sobra se devuelve: primero un músculo, luego series. Los dos primeros no se van nunca, ni en Casa el equilibrio a una pierna y la caminata del granjero, ni nada que hoy ya tenga algo hecho. **Si dos o más músculos principales se quedan sin su ejercicio, se dice**: «No caben los ejercicios de isquios y gemelo», en la opción, antes de elegir, y arriba de la rutina; con uno basta el pie. Vive en `rp_session.recorte`: el programa no cambia, − y + valen solo hoy, «Volver a la completa» lo trae todo sin perder series, y mañana la rutina sale entera.
 
 **«Continuar» va a lo que falta.** «Hecho», donde se lee, es lo que la lista enseña con visto (`vistosHoy`, HU-95): con dos vistos y el tercero por la serie 2, son dos. El anillo, el botón («Continuar · 2 de 14 hechos», 2/14), Inicio, «Lo que queda», la hoja de otra rutina a medias, la de importar y el aviso del día dicen la misma cifra; sin ninguno hecho, el botón va sin ella. Lo que se guarda y la regla del 60 % siguen contando lo que tiene alguna serie (`exDone`), y con eso habla también la hoja de fin («3/14 ejercicios»). La fila que destaca es la que abre el botón: la primera sin hacer en el orden que se ve (`firstPending`), salvo que la sesión guardada esté a mitad de un ejercicio sin visto (con alguna serie, o pasada su primera serie), que se retoma ahí (`pasoContinuar`).
 
@@ -1356,8 +1356,17 @@ final, y la sesión salía «guardada a medias». Ahora la app recorta, con un o
 importante (§8 Detalle de rutina), y la versión corta hecha entera cuenta como lo que es.
   - **Se calcula al elegirla y se queda.** Si después agregas, cambias o subes una serie, eso manda y la
     cabecera dice los minutos reales. Rehacer el recorte a cada cambio quitaría cosas sin pedirlo.
-  - **Dos pasos más que los de la historia**, solo si con los cuatro no cabe (20 min de gimnasio): el último
-    que quede desde el tercero y, al final, las series de los dos primeros, hasta 2.
+  - **Con 30 min queda un entreno, no dos ejercicios** (HU-114). El orden de la v46 dejaba el calentamiento
+    entero y quitaba ejercicios desde el final antes que series: Pierna a 30 min eran 10 min de calentamiento y
+    dos ejercicios, 7 series, sin nada de isquios ni gemelo. Ahora se acorta antes lo que prepara poco, se bajan
+    series antes que perder un músculo y sale primero lo repetido: 4 o 5 ejercicios y 11 series, que es lo que
+    pide la guía del entrenador para 30 min. La cuenta de minutos (`minutosDe`, HU-97) no cambió.
+  - **Las series de aproximación no se quitan**: en una sesión corta son lo que de verdad prepara el primero.
+  - **En Casa el calentamiento no pierde ningún movimiento**: allí son parte del trabajo. Con objetivo de salud,
+    en el gimnasio, sale alguno solo si sin eso se perdía un músculo, y nunca quedan menos de 5 min.
+  - **Lo que agregó la persona sale antes que lo del programa**: son los «si tienes tiempo».
+  - **El entrenador usa este mismo recorte** (HU-114): «tengo 30 minutos» es `adaptar_hoy` con `minutos`, y deja lo
+    que deja el botón. Antes el modelo hacía la cuenta a mano y por los dos caminos salían entrenos distintos.
   - **La propuesta de peso no se fía de una sesión corta**: `todayTarget` sigue midiendo con las series del
     programa, así que con una serie de menos no propone subir.
   - **Dos ratos el mismo día** se juntan como siempre (`mediasJuntas`), y si uno fue recortado se miden con
