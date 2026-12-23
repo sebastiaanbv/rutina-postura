@@ -104,7 +104,7 @@ b("front-squat","Sentadilla frontal con barra","sentadilla delantera","cuadricep
   ["Apoya la barra delante, sobre los hombros, con los brazos cruzados y los codos altos.","Baja recto, con el pecho arriba, hasta que el muslo quede paralelo al piso.","Sube empujando con todo el pie, sin dejar caer los codos."],{sets:4,reps:8,dif:3});
 ya("hack-squat","hack_squat","jaca|sentadilla hack|hack","rodilla");
 ya("leg-press","prensa_inclinada","prensa de pierna|prensa 45","rodilla");
-ya("bulgarian-split-squat","sentadilla_bulgara","búlgara|zancada con pie elevado","zancada",2);
+ya("bulgarian-split-squat","sentadilla_bulgara","búlgara|zancada con pie elevado|zancada búlgara|estocada búlgara|desplante búlgaro|sentadilla dividida búlgara|split búlgaro","zancada",2);
 ya("walking-lunge","zancadas_db","estocadas|desplantes|lunges|zancadas caminando","zancada");
 b("step-up","Subida al banco con mancuernas","subida al cajón|step up|escalón|subir y bajar escalón","cuadriceps,gluteo>isquios,gemelo","mancuerna","zancada",
   ["De pie frente a un banco firme, con una mancuerna en cada mano, apoya un pie entero encima.","Sube empujando con ese pie, sin impulsarte con el de abajo.","Baja despacio con la misma pierna. Termina un lado y cambia."],{t:"reps_side",mat:"Banco o cajón"});

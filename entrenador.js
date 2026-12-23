@@ -363,7 +363,7 @@ function entHistEj(id,n,de,a){const s=loadSess(),l=(loadLogs()[id]||[]).filter(r
   return "Historial de "+entNom(id)+":\n"+(l.join("\n")||"sin registros");}
 function entDiaTxt(f,x){const st=x.iso?Date.parse(x.iso):0,rows=dayRows(f,x.key,st);
   return f+" "+entDow(f)+" · "+entRut(x.key)+" ("+x.key+")"+(x.time?" a las "+x.time:"")+(x.dur>0?", "+x.dur+" min":"")+(x.manual?", marcada a mano sin series":"")+(quedaMedia(x)?", a medias":"")+":"
-    +(x.manual||!rows.length?" sin detalle":"\n"+rows.map(r=>"  - "+r.id+": "+entSeries(r.id,r.sets)+(r.nota?" · nota "+entCita(r.nota):"")).join("\n"));}
+    +(x.manual||!rows.length?" sin detalle":(rows.filter(r=>r.sets.some(s=>s.t)).length>1?" (en el orden en que lo hizo)":"")+"\n"+rows.map(r=>"  - "+r.id+": "+entSeries(r.id,r.sets)+(r.nota?" · nota "+entCita(r.nota):"")).join("\n"));}
 function entVerHistorial(o){const de=o.desde==null?null:fechaDe(o.desde),a=o.hasta==null?null:fechaDe(o.hasta);
   if(de===""||a==="")return {e:"las fechas van como AAAA-MM-DD"};
   if(o.ejercicio_id!=null){if(!entHay(o.ejercicio_id)&&!(loadLogs()[o.ejercicio_id]||[]).length)return {e:entFalta(o.ejercicio_id)};return entTope(entHistEj(o.ejercicio_id,de?40:12,de,a));}

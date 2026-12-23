@@ -2606,8 +2606,8 @@ function sitioDe(id,F,g){const p=patronDe(id),m=musculoDe(id),W=F.filter(x=>x.w)
   if(esGrande(id)){const comun=x=>loSuyo(id).find(z=>loSuyo(x.id).indexOf(z)>=0),mio=x=>esGrande(x.id)&&(!!comun(x)||patronDe(x.id)===p),
       a0=F.findIndex((x,q)=>q>=W&&mio(x)),a1=ult(x=>esGrande(x.id)&&!!comun(x),W,c),a=a1<0?ult(mio,W,c):a1,g0=ult(x=>esGrande(x.id),W,c),fuerza=x=>"Va antes de "+n(x)+": pide más fuerza, y conviene llegar con ella.";let i,porque;
     if(a>=0){const j=F.findIndex((x,q)=>q>=W&&q<c&&mio(x)&&pesoEj(id)>=pesoEj(x.id)+30);
-      if(j>=0)return pon(j,fuerza(F[j]));
-      i=a+1;porque="Va después de "+n(F[a])+": "+(comun(F[a])?"los dos son para "+elMusculo(comun(F[a])):"el movimiento es parecido")+(pesoEj(F[a].id)>=pesoEj(id)+30?", y ese pide más.":".");}
+      /* j puede ser uno agregado al final: la mirada de abajo, a quien cansa antes, vale igual (HU-139) */
+      i=j>=0?j:a+1;porque=j>=0?fuerza(F[j]):"Va después de "+n(F[a])+": "+(comun(F[a])?"los dos son para "+elMusculo(comun(F[a])):"el movimiento es parecido")+(pesoEj(F[a].id)>=pesoEj(id)+30?", y ese pide más.":".");}
     else if(js>=0){const j=F.findIndex((x,q)=>q>=c&&junto(x)&&!esGrande(x.id));
       return j>=0?pon(j,fuerza(F[j])):pon(js+1,"Va junto a "+n(F[js])+", que también trabaja "+elMusculo(m)+".");}
     else if(g0>=0){i=g0+1;porque="Va con los que mueven varios músculos, antes de los que trabajan uno solo.";}
@@ -7068,7 +7068,10 @@ function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),
   let rows=stamp?pick(true):[];
   if(!rows.length)rows=pick(false);
   rows.sort((a,b)=>(a.pos<0?99:a.pos)-(b.pos<0?99:b.pos));
-  return rows;}
+  /* HU-139: y los que tienen series, en el orden en que se hicieron, por la hora de la primera. Los de solo visto no
+     guardan la suya: se quedan en el puesto que les da la rutina */
+  const ini=r=>Math.min(...r.sets.map(s=>+s.t||Infinity)),con=rows.filter(r=>ini(r)<Infinity).sort((a,b)=>ini(a)-ini(b));
+  return rows.map(r=>ini(r)<Infinity?con.shift():r);}
 function dayTotals(x,rows){if(x.sets!=null){const ne=x.exDone||rows.length;
     return `${ne} ${plural(ne,"ejercicio","ejercicios")} · ${x.sets} ${plural(x.sets,"serie","series")}`
       +((x.vol>0)?" · "+kgTotal(x.vol)+" kg":"")+((x.dur>0)?" · "+x.dur+" min":"");}

@@ -176,6 +176,13 @@
         [A,"pec_puerta","flexor_cadera","respiracion_diafragmatica",/^Va al cierre/]];
       CASOS.forEach(([k,id,a,d,re])=>{const c=app.w.colocaEn(k,id);expect([k,id,c.antes,c.despues]).toEqual([k,id,a,d]);expect(c.porque).toMatch(re);
         const l=puestos(app,k);expect([l[c.i-1]||null,l[c.i]||null]).toEqual([a,d]);});});
+    /* HU-139: con un remo agregado hace tiempo detras de los curls, el nuevo se ponia delante de el, y detras de los curls */
+    test("un remo pesado va con los remos y antes de los curls, aunque haya otro remo agregado al final",app=>{
+      const V={name:"Remo en T",type:"reps",sets:3,reps:10,rest:90,load:true,zona:"espalda",eq:"barra"},J=Object.assign({},V,{name:"Remo Pendlay",rest:120,pat:"traccion_h",zonasS:["biceps","delt_posterior","lumbar"]});
+      for(const ex of [["u_t"],[]]){siembra(app,{rp_custom:{u_p:J,u_t:V},rp_extras:{[T]:ex}});const l=puestos(app,T),c=app.w.colocaEn(T,"u_p"),curl=l.findIndex(id=>app.w.musculoDe(id)==="biceps");
+        if(ex.length)expect(l.indexOf("u_t")>curl).toBe(true);
+        expect([ex,c.i>app.ev("ROUTINES")[T].warm.length-1&&c.i<=curl,c.i>=l.indexOf("jalon_pecho")]).toEqual([ex,true,true]);expect(frase(c.porque)).toBe(true);}
+      siembra(app,{});});
     test("en cualquier rutina, los ejercicios de la app cumplen las reglas, y preguntar no escribe nada",app=>{
       siembra(app,{});const g0=guardado(app),mal=[],{patronDe,musculoDe,colocaEn,puestosDe,esDeCalentar}=app.w,zonasEj=app.ev("zonasEj"),R=app.ev("ROUTINES"),
         G=x=>["empuje_h","empuje_v","traccion_h","traccion_v","rodilla","cadera","zancada"].indexOf(patronDe(x))>=0;let n=0;

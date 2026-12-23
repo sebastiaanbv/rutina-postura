@@ -71,6 +71,20 @@
         if(como==="mano"){app.calma();app.$("#toast .tact").click();expect(foto(app)).toBe(antes);app.w.saveSetEdit(id,app.leer("rp_logs")[id].findIndex(r=>r.date===h),(app.w.__respuestaConfirm=true));app.w.__respuestaConfirm=false;}
         expect([como,(haz(app,T,[id])||{}).ids,L().length]).toEqual([como,[id],1]);}
       app.reiniciarMemoria();});
+    /* HU-139: el puesto en que se hizo estaba guardado, y el dia se leia siempre en el orden de la rutina */
+    test("el día se lee en el orden en que se hizo: en el Calendario, al compartir y para el entrenador; lo hecho sin series sigue en su sitio",async app=>{
+      limpia(app);await app.w.entCarga();const h=F.fecha(0),E=app.ev("EX"),l=app.w.effList(T).filter(i=>E[i].load===true).slice(0,3),al=l.slice().reverse(),cal=app.w.effList(T)[0],ROT=x=>x.map(id=>app.w.nombreEj(id));
+      app.w.openRoutine(T);app.w.enterGuided();app.w.markCheck(T,cal,true);const R=app.w.Date.now;let t=R.call(app.w.Date)-3e6;
+      try{app.w.Date.now=()=>(t+=60000);al.concat(al[0]).forEach(id=>app.w.apuntaSerie(id,20,10,null,null));}finally{app.w.Date.now=R;}
+      app.w.finishSession(T,"check");const x=de(app,T)[0],filas=app.w.dayRows(h,T,Date.parse(x.iso)).map(r=>r.id);expect(filas).toEqual([cal].concat(al));
+      const en=t=>ROT(al).map(n=>t.indexOf(n)),sube=v=>v.every((n,i)=>n>=0&&(!i||n>v[i-1]));app.w.show("history");app.ev("calSel='"+h+"'");app.w.renderHistory();
+      expect([sube(en(app.texto("#calDay"))),sube(en(app.w.sessionShareText(app.w.loadHist().find(y=>y.iso===x.iso))))]).toEqual([true,true]);
+      const c=app.w.entDiaTxt(h,x);expect(sube(al.map(id=>c.indexOf("- "+id+":")))).toBe(true);expect(c).toContain("en el orden en que lo hizo");
+      /* contado al entrenador, el orden en que se conto; sin horas guardadas, el de la rutina */
+      limpia(app);expect(app.ev("entAplica")([{tipo:"registrar_sesion",dia:F.fecha(1),rutina:T,ejercicios:al.map(id=>({ejercicio_id:id,series:[{peso_kg:20,reps:10,rir:null}]})),hora:null,minutos:null,otra_vez:true,completa:null}],["x"]).e).toBe(undefined);
+      const y=(app.w.histIndex()[F.fecha(1)]||[]).filter(z=>z.key===T)[0],st=Date.parse(y.iso);expect(app.w.dayRows(F.fecha(1),T,st).map(r=>r.id)).toEqual(al);
+      const L=app.leer("rp_logs");al.forEach(id=>L[id].forEach(r=>{if(r.date===F.fecha(1))r.sets.forEach(s=>{delete s.t;});}));app.w.jset("rp_logs",L);expect(app.w.dayRows(F.fecha(1),T,st).map(r=>r.id)).toEqual(l);
+      app.reiniciarMemoria();});
     test("lo de otra rutina ese día, lo del otro rato de la misma y lo de otro día no se toca",async app=>{
       limpia(app);const l=app.w.effList(EQ),m=marcas;haz(app,MV);haz(app,EQ,l.slice(0,2));haz(app,EQ,l.slice(2));const mv=m(app,MV),[b,a]=de(app,EQ);expect([a.ids.length,b.ids.length]).toEqual([2,l.length-2]);
       borra(app,a);const q=l.slice(2).sort();expect(m(app,EQ)).toEqual([q,q]);expect(m(app,MV)).toEqual(mv);
