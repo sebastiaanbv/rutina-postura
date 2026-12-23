@@ -123,7 +123,7 @@
     const seVe=e=>!!e&&e.getClientRects().length>0&&caja(e).height>0;
     /* lo que dice la caja y si algo se corta, se tapa o se sale */
     function mira(app,que,mal){const g=app.$("#guided .gver"),c=caja(g),l=app.$$("#guided .gver ol li"),ver=l.filter(seVe),b=app.$("#guided .gvl b"),
-        cuenta=caja(app.$("#guided :is(.ring,.target,.logrow)")),boton=caja(app.$("#guided .gpie .gbtn")),H=app.w.innerHeight,di=(ok,t)=>{if(!ok)mal.push(que+": "+t);};
+        cuenta=caja(app.$("#guided :is(.ring,.target,.logrow)")),boton=caja(app.$("#guided .gpie .gbtn")),pie=caja(app.$("#guided .gpie")),H=app.w.innerHeight,di=(ok,t)=>{if(!ok)mal.push(que+": "+t);};
       di(seVe(b)&&txt(b)==="Cómo se hace","no dice «Cómo se hace»");
       di(ver.length>0,"ningún paso a la vista");if(!ver.length)return;
       di(ver.every((x,i)=>x===l[i]),"los pasos no van en orden");
@@ -131,11 +131,14 @@
       const falta=ver.length<l.length||ver.some(x=>x.scrollHeight>x.clientHeight+1);
       di(seVe(app.$("#guided .gvl i"))===falta,falta?"faltan pasos y no hay «Ver todo»":"sobra «Ver todo»");
       di(Math.min(cuenta.bottom,c.bottom)-Math.max(cuenta.top,c.top)<=.5||Math.min(cuenta.right,c.right)-Math.max(cuenta.left,c.left)<=.5,"los pasos tapan la cuenta");
-      di(cuenta.top>=0&&(cuenta.bottom<=boton.top+.5||cuenta.right<=boton.left),"el botón tapa la cuenta");di(boton.top>=0&&boton.bottom<=H,"el botón no se ve");
+      di(cuenta.top>=0&&(cuenta.bottom<=pie.top+.5||cuenta.right<=pie.left),"el botón tapa la cuenta");di(boton.top>=0&&boton.bottom<=H,"el botón no se ve");
       di(desborda(app)<=0,"se sale por el lado");}
     [[360,640],[390,844],[844,390],[667,375]].forEach(([w,h])=>test("a "+w+"×"+h+", y con la letra al 130 %, los que no tienen dibujo dicen cómo se hacen sin tocar nada: pasos enteros, o los primeros y «Ver todo», sin tapar la cuenta ni el botón",async app=>{
       const mal=[],l=sinDibujo(app);expect(l.length).toBeGreaterThan(20);
-      try{for(const pct of [100,130]){await pantalla(app,w,h,pct);for(const [k,id] of l){pon(app,k,id);expect(app.ev("steps[stepi].id")).toBe(id);mira(app,id+" al "+pct+" %",mal);}}}
+      try{for(const pct of [100,130]){await pantalla(app,w,h,pct);for(const [k,id] of l){pon(app,k,id);expect(app.ev("steps[stepi].id")).toBe(id);mira(app,id+" al "+pct+" %",mal);}
+          /* un nombre de tres lineas, que tambien lo son los de ahora con otra letra (GitHub) o uno propio */
+          for(const id of ["elevador_escapula","mewing_lengua"]){pon(app,l.find(x=>x[1]===id)[0],id);
+            app.ev("steps.forEach(s=>{if(s.id==='"+id+"')s.name='Estiramiento del elevador de la escápula del otro lado'});renderStep()");app.w.clearTimer();app.quieto();mira(app,id+", nombre largo, al "+pct+" %",mal);}}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);}));
 

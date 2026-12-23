@@ -990,7 +990,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* sin sitio, manda el texto: el mapa esta en «Cómo se hace». Y en una pantalla baja el
      anillo no crece con la letra a costa de los pasos */
   .gpb.solo .gvf{display:none}
-  @container (max-height:112px){.gpb .gvf{display:none}}
+  @container (max-height:112px){.gpb .gvf{display:none} .gpt{padding:var(--s1) 0}}
   .stage:has(.gpasos) .ring{width:max(200px,min(12.5rem*var(--fk),100%,50dvh - 120px))}
   .gctl,.gacts{display:flex;flex-direction:column;gap:var(--s2)}
   /* la linea de ayuda: texto y nada mas; lo que hay detras, en «Más» */
@@ -5943,7 +5943,13 @@ function cabenPasos(){const b=document.querySelector("#guided .gpb");if(!b)retur
   if(!cabe()){l[0].className="corta";
     l[0].style.webkitLineClamp=Math.max(1,Math.floor((t.clientHeight-l[0].offsetTop-4)/parseFloat(getComputedStyle(l[0]).lineHeight)));}}
 const pasosOjo=typeof ResizeObserver==="undefined"?null:new ResizeObserver(cabenPasos);
-function ponPasos(){cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
+/* un nombre de tres lineas empuja la cuenta bajo el boton: lo que falte lo cede esta caja.
+   Fuera del ojo: cambiarla mientras el la mide seria otro aviso */
+function cedenPasos(){const g=document.querySelector("#guided .stage>.gpasos"),c=document.querySelector("#guided :is(.ring,.target,.logrow)");if(!g||!c)return;g.style.minHeight="";
+  const a=c.getBoundingClientRect(),s=Math.ceil(a.bottom+scrollY-innerHeight+document.querySelector("#guided .gpie").offsetHeight);
+  if(s>0&&g.getBoundingClientRect().right>a.left)g.style.minHeight=Math.max(60,g.offsetHeight-s)+"px";}
+addEventListener("resize",cedenPasos);
+function ponPasos(){cedenPasos();cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
 
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
