@@ -891,7 +891,12 @@ document.getElementById("toast").addEventListener("click",toastToca);
    sitio: el foco ya se movio, y un Intro repetido caeria en otro control */
 const SORDO_MS=600,MISMO_PX=40;let sordoT=-Infinity,sordoEn=null;
 function sordo(e){sordoT=performance.now();sordoEn=e&&e.detail?{x:e.clientX,y:e.clientY}:null;}
-document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS&&(!sordoEn||!e.detail||Math.hypot(e.clientX-sordoEn.x,e.clientY-sordoEn.y)<MISMO_PX)){e.stopPropagation();e.preventDefault();}},true);
+document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS&&(!sordoEn||!e.detail||Math.hypot(e.clientX-sordoEn.x,e.clientY-sordoEn.y)<MISMO_PX)){e.stopPropagation();e.preventDefault();}
+  else if(e.detail)toque={t:performance.now(),e:{detail:1,clientX:e.clientX,clientY:e.clientY}};},true);
+/* el toque que cierra una hoja: el segundo de uno doble caia en lo que quedaba debajo (v59: en «Editar rutina», en un − o un +).
+   No recorta un sordo() entero que ya haya puesto quien la cierra */
+let toque=null;
+function sordoCierre(){const t=performance.now();if(toque&&t-toque.t<SORDO_MS&&(sordoEn||t-sordoT>=SORDO_MS))sordo(toque.e);}
 /* el aviso con boton es de su pantalla: al salir de ella se retira ya */
 function toastFuera(){if(!toastFin)return;clearTimeout(toastT);toastCierra();
   const el=$("toast");if(el)el.classList.remove("show");}
@@ -957,7 +962,7 @@ document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.repeat||e.isCompo
    cancelan y no quita nada */
 function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))return;
   const a=hojasAb.find(x=>x.id===id);cuidaFoco(a&&a.de);
-  c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();recolocaAviso();
+  c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();recolocaAviso();sordoCierre();
   Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
 /* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
    bajar el teclado, y se perderia lo escrito; la nota de hoy no cuenta, que se
@@ -3727,8 +3732,8 @@ function edFoco(q){const f=edId&&edFila(edId),b=f&&f.querySelector(q);if(b)b.foc
 function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.filter(x=>x.w).length,
     fila=(x,i)=>{const ab=x.id===edId,b=(d,t,icono)=>`<button type="button" class="exact" data-d="${d}" onclick="edMueve(${d})"${edPaso(k,l,i,d)?"":' aria-disabled="true"'}>${ic(icono,"xs")} ${t}</button>`;
       return `<div class="ex edf${ab?" abierta":""}" data-ex="${x.id}"><div class="top"><div class="edasa" onpointerdown="edCoge(event)" aria-hidden="true">${ic("grip")}</div>
-        <button type="button" class="edt" aria-expanded="${ab}" onclick="edToca('${x.id}')"><span class="nm">${esc(EX[x.id].name)}</span><span class="meta">${edMeta(k,x.id)}</span></button>
-        <button type="button" class="edmas" tabindex="-1" aria-hidden="true" onclick="edToca('${x.id}')">${ic("abre","sm")}</button></div>${sitioHTML(k,x.id)}
+        <button type="button" class="edt" aria-expanded="${ab}" onclick="edToca('${x.id}',event)"><span class="nm">${esc(EX[x.id].name)}</span><span class="meta">${edMeta(k,x.id)}</span></button>
+        <button type="button" class="edmas" tabindex="-1" aria-hidden="true" onclick="edToca('${x.id}',event)">${ic("abre","sm")}</button></div>${sitioHTML(k,x.id)}
         ${ab?`<div class="edcaja">${edDosisHTML(k,x.id)}<div class="exacts edops" role="group" aria-label="${esc(EX[x.id].name)}">${b(-1,"Subir","arriba")}${b(1,"Bajar","abajo")}
           <button type="button" class="exact" onclick="openAlt('${x.id}')">${ic("swap","xs")} Alternativas</button>
           <button type="button" class="exact quita" onclick="quitaYPinta('${k}','${x.id}')">${ic("close","xs")} Quitar</button></div></div>`:""}</div>`;},
@@ -3748,7 +3753,8 @@ function openCorta(k){pushHist({ov:"plan"});$("planTitle").textContent="Más cor
   $("planBody").innerHTML=med?`<div class="finempty">Tienes ${esc(ROUTINES[k].name)} a medias: termínala o descártala antes de acortarla.</div>
     <button type="button" class="btn sec" onclick="closePlan()">Volver</button>`:"";
   abreHoja("planov");if(!med)armaAbre(null,k);}
-function edToca(id){edDe=null;edId=edId===id?null:id;const y=scrollY;pintaEditor();scrollTo(0,y);const f=edFila(id);if(f){f.querySelector(".edt").focus({preventScroll:true});if(edId)aLaVista(f);}}
+/* con el dedo, el segundo toque de uno doble caia en el − o el + que se acababa de abrir debajo */
+function edToca(id,e){if(e&&e.detail)sordo(e);edDe=null;edId=edId===id?null:id;const y=scrollY;pintaEditor();scrollTo(0,y);const f=edFila(id);if(f){f.querySelector(".edt").focus({preventScroll:true});if(edId)aLaVista(f);}}
 /* a donde va el puesto i de l un paso arriba (-1) o abajo (1), {i, calienta}, o null.
    Al calentamiento solo pasa lo que sirve para calentar */
 function edPaso(k,l,i,d){const W=l.filter(x=>x.w).length,x=l[i],j=i+d;
