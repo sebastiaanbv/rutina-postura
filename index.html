@@ -1230,7 +1230,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ytlink{display:inline-block;color:var(--accent-ink);font-size:var(--t-sm);
     margin:var(--s2) 2px 0;text-decoration:none;font-weight:var(--w-med)}
   .target{text-align:center;font-size:var(--t-xl);font-weight:var(--w-bold);margin:var(--s3) 0}
-  @container paso (max-width:13.5em){.target{font-size:var(--t-lg)} .exname{font-size:var(--t-md);letter-spacing:-.3px}}   /* «repeticiones» e «Hiperextensión» enteras a 320 px y al 200 % */
+  @container paso (max-width:13em){.target{font-size:var(--t-lg)} .exname{font-size:var(--t-md);letter-spacing:-.3px}}   /* «repeticiones» e «Hiperextensión» enteras a 320 px y al 200 % */
   .target small{display:block;color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-med);margin-top:var(--s1)}
 
   /* steppers: el ancla visual de la pantalla */
@@ -2382,6 +2382,6 @@ function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod
     document.body.appendChild(d);}
   d.firstChild.innerHTML=(tarda?'<b>La app está tardando en descargarse.</b> Si la conexión es lenta, espera un poco. Si no, vuelve a intentarlo.':'<b>La app no terminó de descargarse.</b> Revisa la conexión y vuelve a intentarlo.')+' Tus datos siguen guardados.';}
 function hayCodigo(){clearTimeout(esperaCod);if(sinCod)document.body.removeChild(sinCod);sinCod=null;}</script>
-<script src="app-v56.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
+<script src="app-v57.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
 </body>
 </html>
