@@ -2750,6 +2750,7 @@ function ponEnRutina(k,id,op){if(!hayRutina(k))return noHay;const no=noCabe(k,id
   const r=cambiaRutinas(c=>{const y=puestosFijos(k).find(x=>x.o===id),e=fija(k,c);
     /* un cambio de cuando este puesto existia: sin quitarlo, entraria el otro (HU-144) */
     if(!y&&c.sw[k]&&c.sw[k][id]){delete c.sw[k][id];if(!Object.keys(c.sw[k]).length)delete c.sw[k];}
+    if(!y&&c.s&&c.s.key===k&&campoSess(c.s,"swapHoy")[id])ponSess(c.s,"swapHoy",m=>{delete m[id];});
     if(y){cede(k,c,e,id,y.id);["list","warm"].forEach(q=>{e[q]=e[q].map(x=>x===id?y.id:x);});}
     e.list.splice(d.i,0,id);if(d.calienta)e.warm.push(id);suelta(k,c);});
   return r.ok?Object.assign({ok:true,id:id},d):r;}

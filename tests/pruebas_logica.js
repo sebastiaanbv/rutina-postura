@@ -3598,10 +3598,18 @@
       expect(app.w.ponEnRutina("gym_empuje","extension_triceps_polea").ok).toBe(true);
       const l=app.w.effList("gym_empuje");
       expect([l.includes("extension_triceps_polea"),l.includes("press_frances"),l.includes("flexiones"),l.includes("press_banca_db")]).toEqual([true,false,true,false]);
+      /* ni uno de «solo hoy» */
+      app.sembrar({rp_session:{v:1,key:"gym_empuje",date:Fixtures.fecha(0),startedAt:Date.now()-6e5,lastAt:Date.now()-6e4,src:"routine",log:{press_banca_db:[{w:20,reps:8}]},swapHoy:{extension_triceps_polea:"press_frances"}}});app.w.mergeCustom();
+      expect(app.w.ponEnRutina("gym_empuje","extension_triceps_polea").ok).toBe(true);const h=app.w.effList("gym_empuje");
+      expect([h.includes("extension_triceps_polea"),h.includes("press_frances")]).toEqual([true,false]);
       app.sembrar({});app.w.mergeCustom();});
     test("lo que se pregunta de un ejercicio que salió se contesta con lo suyo",async app=>{
       const s=[{w:40,reps:13}];app.sembrar({rp_logs:{curl_femoral:[{date:Fixtures.fecha(3),k:"gym_pierna",t:1,sets:s}],curl_barra:[{date:Fixtures.fecha(3),k:"gym_tiron",t:1,sets:s}]}});app.w.mergeCustom();await app.w.entCarga();
-      expect(app.w.entBusca("¿cuánto llevo de curl femoral?",[])).toContain("curl_femoral");
+      const q="¿cuánto llevo de curl femoral?";expect(app.w.entBusca(q,[])).toEqual(["curl_femoral"]);
+      /* con Pierna delante gana el de su lista, que no tiene registros: los dos */
+      app.w.openRoutine("gym_pierna");expect(app.w.entBusca(q,[]).sort()).toEqual(["curl_femoral","curl_femoral_sentado"]);
+      /* con una sola palabra no se salta a otro musculo por tenerlos */
+      expect(app.w.entBusca("¿cuánto pongo en el curl?",[])).toEqual(["curl_femoral_sentado"]);
       expect(app.w.entBusca("¿cuánto llevo de curl femoral sentado?",[])).toEqual(["curl_femoral_sentado"]);app.sembrar({});});
   });
   /* quien actualiza con el entreno a medias: lo hecho de lo que salio de la lista (HU-144) */
