@@ -244,6 +244,18 @@
       const ay=(n,k,a)=>ses(n,k,0,10,{n:3,a:a});pon(app,{[U]:junta([26,19,12,5].map(d=>ay(d,GT,20)),[23,16,9,2].map(d=>ay(d,OTRA,30)))},{x:{rp_reset:{[U]:{accion:"bajar",a:25,date:f(1),t:Date.parse(f(1)+"T17:00:00Z")}}}});
       expect([GT,OTRA].map(k=>app.w.todayTarget(k,U)).map(t=>[t.a,t.reps])).toEqual([[25,9],[30,11]]);
       app.reiniciarMemoria();app.sembrar({});});
+    test("en salud, quedarse corto en la otra manda en las dos, también con menos kilos",app=>{
+      const va=(goal,k,l)=>{pon(app,{[PB]:junta(...l)},{goal:goal});return pide(app,k,PB);},C=(...l)=>["salud","masa"].map(g=>va(g,GE,l));
+      expect(C(ses(9,GE,12.5,10),ses(6,GT,10,10),ses(4,GE,12.5,10),ses(2,GT,10,5))[0]).toEqual([10,6]);
+      /* dos cortas seguidas alli son dos fallos; en masa, un dia ligero corto sigue sin contar */
+      const [s,m]=C(ses(9,GE,12.5,10),ses(5,GT,8,5),ses(2,GT,8,5));expect(s).toEqual([7,7]);expect(m[0]).toBeGreaterThan(12);
+      /* si alli ya salio despues, lo ultimo es eso; y si aqui se volvio a hacer lo de siempre, se acabo */
+      expect(va("salud",GE,[ses(9,GE,12.5,10),ses(5,GT,8,5),ses(2,GT,8,10)])).toEqual([8,10]);
+      expect(va("salud",GE,[ses(9,GE,12.5,10),ses(6,GT,8,5),ses(4,GE,12.5,9),ses(2,GT,8,10)])).toEqual([12.5,10]);
+      /* y en el dia ligero: una corta alli con lo de aqui o menos, manda; con mas kilos, no sube lo de aqui */
+      const L=[ses(20,GT,12.5,10),ses(18,GE,10,10),ses(13,GT,12.5,10),ses(11,GE,10,10),ses(6,GT,12.5,10),ses(4,GE,10,9)];
+      expect([[8,5],[10,5],[12.5,5],[12.5,10]].map(([w,r])=>va("salud",GE,L.concat(ses(2,GT,w,r))))).toEqual([[8,6],[10,6],[10,10],[10,10]]);
+      app.reiniciarMemoria();app.sembrar({});});
     /* al azar: con una rutina, o con molestia, sale lo de siempre (todo compartido); y con la regla nunca se pide mas que lo mayor hecho */
     test("con el ejercicio en una sola rutina no cambia nada, y con molestia nunca se pide más que lo último",app=>{
       let a=122;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},n=(x,y)=>x+Math.floor(rnd()*(y-x+1)),mal=[];let dif=0;

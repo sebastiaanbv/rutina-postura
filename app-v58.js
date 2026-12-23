@@ -8941,7 +8941,7 @@ const seriePri=r=>r.sets.find(x=>ayudaDe(x)!=null)||r.sets[0];
 /* ---- HU-122: un dia ligero no le baja la carga al pesado ----
    x fue floja al lado de y, de otra rutina y con el mismo rango, que si llego al minimo: con menos kilos (o mas
    ayuda) o, en masa, sin llegar. Un dia ligero, otro sitio en la rutina o un mal dia: nada de eso es perder
-   fuerza. En salud, quedarse corto manda en todas.
+   fuerza.
    No lo es si ese dia dolia, si la app mando bajar («Bajar 10 %», otra banda) o tras un paron. c: lo que se lee
    del telefono, una vez por lista y no por sesion (HU-118) */
 const kgPri=r=>{const s=seriePri(r),a=ayudaDe(s);return a!=null?-a:Number(s.w)||0;},menosKg=(x,y)=>kgPri(x)<kgPri(y)-1e-9;
@@ -8956,10 +8956,13 @@ function sinFlojas(id,l){const u={},c={};return l.filter(r=>{const m=rangoRec(id
 /* de l (la mas nueva delante), las que valen para la propuesta de k: sin las flojas de otras al lado de la ultima
    de aqui (la que se quedo corta, solo si aun se parte de aqui: de la otra no se escoge la buena y se calla la
    mala). Y si aqui se fue flojo R.ligeraVeces seguidas, siempre al lado de la ultima de otra, es que aqui toca
-   asi: solo las de aqui. Se acaba la primera vez que aqui se iguala a la otra. Lo demas se comparte, como siempre */
-function carril(k,id,l){const R=reglaObjetivo(),out=[],c={};let mia=null,otra=null,n=0;
-  l.slice().reverse().forEach(x=>{if(x.k===k){n=floja(id,x,otra,c)?n+1:0;mia=x;}
-    else if(x.k){otra=x;if(n>=R.ligeraVeces||floja(id,x,mia,c)&&(menosKg(x,mia)||out[0]===mia))return;}
+   asi: solo las de aqui. Se acaba la primera vez que aqui se iguala a la otra. Lo demas se comparte, como siempre.
+   En salud, quedarse corto en otra manda (cae), tambien con menos kilos que aqui, y desde ahi lo que se haga alli
+   hasta que se vuelva a hacer aqui; con mas kilos que aqui, no: seria subir */
+function carril(k,id,l){const R=reglaObjetivo(),out=[],c={};let mia=null,otra=null,n=0,cae=false;
+  l.slice().reverse().forEach(x=>{if(x.k===k){n=floja(id,x,otra,c)?n+1:0;mia=x;cae=false;}
+    else if(x.k){otra=x;cae=!R.cortaFloja&&!!mia&&!menosKg(mia,x)&&(cae||repsDe(seriePri(x))<rangoRec(id,x)[0]);
+      if(!cae&&(n>=R.ligeraVeces||floja(id,x,mia,c)&&(menosKg(x,mia)||out[0]===mia)))return;}
     out.unshift(x);});
   return out;}
 /* la primera serie de a pide mas que la de b: mas peso (menos ayuda), o mas en 1RM o en repeticiones */
