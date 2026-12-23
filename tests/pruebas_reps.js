@@ -97,6 +97,8 @@
       pon(app,{[PB]:junta([ses(4,GT,24,12,{r:12})],[ses(1,GE,40,8,{r:8})])},{reps:R,x:{rp_pain:{[PB]:[f(1)]}}});t=app.w.todayTarget(GT,PB);expect([t.w,t.reps]).toEqual([24,12]);expect(t.why).toBe("La vez pasada anotaste molestia: 24 kg × 12 y sin forzar");
       /* mismo peso y mas repeticiones tambien es mas */
       pon(app,{[PB]:junta([ses(4,GT,24,14,{r:12})],[ses(1,GE,24,8,{r:8})])},{reps:R,x:{rp_pain:{[PB]:[f(1)]}}});t=app.w.todayTarget(GT,PB);expect(t.w<24||t.reps<=8).toBe(true);
+      /* mas peso, aunque a menos repeticiones salga menos en 1RM, tambien es mas */
+      t=va({[PB]:junta([ses(4,GE,30,3,{r:8})],[ses(1,GT,24,12,{r:12})])},1);expect([t.w,t.reps]).toEqual([24,12]);
       /* sin molestia, cada una por su lado, como estaba */
       t=va(L,[]);expect([t.w,t.reps]).toEqual([30,10]);
       /* sin carga y con ayuda */
@@ -228,11 +230,13 @@
       await abre(app);await hace(app,12,8,3);expect(txt(sirve(app))).toBe(T);expect(sirve(app).tagName).toBe("BUTTON");expect(sirve(app).getBoundingClientRect().height>=44).toBe(true);
       expect(txt(app.$("#guided .nextup"))).toContain("12 kg c/u × 8");
       /* sin tocarlo, la serie que viene es la de siempre, y ahi se vuelve a ofrecer */
-      app.w.skipRest();app.calma();expect(lee(app)).toEqual(["12","8"]);expect(txt(sirve(app))).toBe(T);toca(app,sirve(app));expect(lee(app)).toEqual(["14","6"]);
+      app.w.skipRest();app.calma();expect(lee(app)).toEqual(["12","8"]);expect(txt(sirve(app))).toBe(T);sirve(app).focus();toca(app,sirve(app));expect(lee(app)).toEqual(["14","6"]);
+      /* aceptada, ya no se ofrece, y quien iba con el teclado no pierde el sitio */
+      expect([sirve(app),app.doc.activeElement.className]).toEqual([null,"gbtn go"]);
       /* 14 × 6 y aun sobran: 16 no le daria para seis, asi que no se ofrece; con ocho, si */
       await hace(app,14,6,3);expect(app.leer("rp_session").log[PB].map(x=>[x.w,x.reps])).toEqual([[12,8],[14,6]]);expect(sirve(app)).toBe(null);
       app.w.skipRest();app.calma();await hace(app,14,8,3);
-      expect(txt(sirve(app))).toContain("16 kg c/u × 6");toca(app,sirve(app));expect(txt(app.$("#guided .nextup"))).toContain("16 kg c/u × 6");
+      expect(txt(sirve(app))).toContain("16 kg c/u × 6");toca(app,sirve(app));expect(txt(app.$("#guided .nextup"))).toContain("16 kg c/u × 6");expect(sirve(app)).toBe(null);
       /* aceptado en el descanso, al llegar ya no se ofrece otra vez */
       app.w.skipRest();app.calma();expect(lee(app)).toEqual(["16","6"]);expect(sirve(app)).toBe(null);fuera(app);});
     test("no se ofrece si no sobraron, si bajó el peso, si no llegó al mínimo, ni en salud, con molestia, tras un parón o en descarga",async app=>{

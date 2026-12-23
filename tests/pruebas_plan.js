@@ -895,6 +895,15 @@
         /* y quitar uno de los suyos tampoco despierta los otros */
         app.w.openPlan(4);app.w.setPlan("rest");abre(app);expect([app.w.planDe(dia(16)),meta(app)]).toEqual(["rest","Semana de descanso"]);});
       app.reiniciarMemoria();});
+    test("con media semana en descanso, un día que ya pasó y hoy se vuelve de fuerza no se debe; mover uno fallado a otro que ya pasó no lo perdona",async app=>{
+      const G={[mas(dia(12),-7)]:3},base=(h,des)=>{pon(app,D(P,junta(antes(dia(12),1),h.map(n=>ses(GE,n))),{rp_weekgoal:G}));app.w.ponSemana(nada(des.map(dia)));};
+      await en(app,12,()=>base([12],[14,16]));
+      await en(app,14,()=>{abre(app);expect(w(app).slice(0,3)).toEqual([1,1,2]);app.w.openPlan(1);app.w.setPlan(GT);abre(app);expect([w(app).slice(0,3),app.w.weekGoal()]).toEqual([[1,1,2],4]);});
+      await en(app,19,()=>{abre(app);expect(w(app)[2]).toBe(2);});
+      /* el lunes no se hizo; pasarlo al martes, que tambien paso, no lo borra */
+      await en(app,12,()=>base([],[16]));
+      await en(app,14,()=>{abre(app);expect(w(app).slice(0,2)).toEqual([0,2]);app.w.ponPlan([null,GE,GT,null,GP,null,"rest"]);abre(app);expect(w(app).slice(0,2)).toEqual([0,2]);});
+      app.reiniciarMemoria();});
     test("marcarlo después de fallar no la salva: un día que ya pasó no se toca ni a mano ni con el entrenador",async app=>{
       await app.w.entCarga();const suelta=l=>app.ev("ENT_TIPOS").dias_sueltos.v({tipo:"dias_sueltos",dias:l.map(n=>({dia:dia(n),toca:"descanso"}))});
       await en(app,16,async()=>{pon(app,D(P,antes(dia(12),2)));expect(suelta([14,16]).e).toContain("ya pasó");expect(app.ev("sePasa")(dia(14))).toBe(false);

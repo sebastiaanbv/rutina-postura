@@ -4645,7 +4645,10 @@ function ofertaHTML(s){const o=oferta(s);if(!o||(o.a!=null?curW!=null&&curW<=o.a
   return `<button type="button" class="previo oferta" onclick="usaOferta()"><span>Te sobraron 3 o más: prueba con <b>${esc(fmtSet(o,s.id))}</b> · <u>usar</u></span></button>`;}
 function usaOferta(){const des=enDescanso(),s=steps[des?sigPaso():stepi],o=s&&oferta(s);if(!o)return;
   curW=o.a!=null?o.a:o.w;curReps=o.reps;const b=des&&document.querySelector("#guided .nextup b");
-  if(b)b.textContent=sigueCarga(s);else{pintaW();pintaR();}dice(dichoW()+", "+dichoR());}
+  if(b)b.textContent=sigueCarga(s);else{pintaW();pintaR();}
+  /* aceptada, se quita; el foco, a lo que sigue */
+  const q=document.querySelector("#guided .oferta"),g=document.querySelector("#guided .gbtn.go")||document.querySelector("#guided .gbtn"),fo=q&&q===document.activeElement;if(q)q.remove();if(fo&&g)g.focus({preventScroll:true});
+  dice(dichoW()+", "+dichoR());}
 /* solo cambia lo que se ve en los dos controles: ni registra ni repinta */
 function usaPrevio(){const s=steps[stepi],x=s&&previoDe(s);if(!x)return;
   const ay=conAyuda(s.id),w=s.load===true||ay;if(w){curW=ay?ayudaDe(x):Number(x.w)||0;pintaW();}
@@ -4802,15 +4805,19 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
    otra semana se quedan, que son unas vacaciones y no lo que se esta mirando; y la que era toda de
    descanso lo sigue siendo con los dias nuevos. La de ahora, igual, y tambien con los que ya pasaron: el
    martes que hoy, miercoles, pasa a ser de fuerza se deberia sin poder hacerlo. Solo despierta dia, si aun
-   esta por venir. Donde se paso un entreno de un dia a otro, no: sin su otra mitad se perderia */
+   esta por venir. Con media semana en descanso, el que ya paso y es nuevo tampoco se debe, salvo que ocupe el
+   sitio de uno que se fallo. Donde se paso un entreno de un dia a otro, no: sin su otra mitad se perderia */
 function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),crudo=JSON.stringify(s),n=today(),l0=lunDe(n),
     sem=Object.keys(s).filter(f=>f>=n).map(lunDe).filter(sinRepetir).filter(l=>DIAS7.every(i=>(s[masDias(l,i)]||"rest")==="rest")),
-    libres=sem.filter(l=>metaViva(l)===0),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0;
+    libres=sem.filter(l=>metaViva(l)===0),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0,
+    ido=sem.indexOf(l0)<0||libres.indexOf(l0)>=0?[]:DIAS7.map(i=>masDias(l0,i)).filter(f=>f<n),debia=f=>esFuerza(planCrudo(f,s,a)),
+    nuevos=ido.filter(f=>esFuerza(p[dowDe(f)])&&!debia(f)).slice(ido.filter(f=>debia(f)&&!esFuerza(p[dowDe(f)])).length);
   /* HU-110: el primero que se pone lleva su fecha (metaViva). Vaciarlo y volver a ponerlo la misma semana
      no es poner uno: se deben los mismos dias */
   const habia=a.some(esFuerza),hasta=prefGet("planHasta","");
   if(habia!==p.some(esFuerza)&&(habia||!FECHA.test(hasta)||wkKey(dlocal(hasta))!==wkKey(new Date()))&&!prefSet(habia?"planHasta":"planDesde",today()))return false;
   Object.keys(s).forEach(f=>{const i=dowDe(f);if(toca(f)||f>=n&&quedan.indexOf(lunDe(f))<0&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
+  nuevos.forEach(f=>{s[f]="rest";});
   libres.forEach(l=>DIAS7.forEach(i=>{const f=masDias(l,i);if(esFuerza(p[i])&&!toca(f))s[f]="rest";}));
   return jset("rp_plan",p)&&(JSON.stringify(s)===crudo||guardaSemana(s));}
 /* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----

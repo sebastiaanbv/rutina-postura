@@ -1097,6 +1097,9 @@
       await aplica(app);expect(alerta(app)).toContain("Tu semana cambió mientras tanto. Mira cómo queda ahora y vuelve a tocar «Aplicar».");expect([ultima(app).e,cambio(antes)]).toEqual(["pend",[]]);
       expect(tarjeta(app)).not.toContain("De descanso");expect(tarjeta(app)).toContain("pasa de 4 a 1 día de fuerza.");
       await aplica(app);expect([alerta(app),ultima(app).e,meta()]).toEqual(["","hecho",1]);
+      /* o lo puso a mano mientras tanto: ya esta hecho, y se dice asi */
+      await listo(app,D);await di(app,"me voy",propon([va(0,2,4)]));app.w.ponSemana(Object.fromEntries([0,2,4].map(i=>[f(l+i),"rest"])));app.w.renderHome();antes=rp();
+      await aplica(app);expect(alerta(app)).toContain("Eso ya está así: no hay nada que aplicar.");expect(cambio(antes)).toEqual([]);
       /* con las dos partes, y el sabado de fuerza a mano: con la semana nueva faltaria el sabado */
       await listo(app,D);await di(app,"hazlo",propon([plan,va(0,1,2,3,4)]));aMano(app,5);antes=rp();
       await aplica(app);expect([ultima(app).e,cambio(antes)]).toEqual(["pend",[]]);expect(tarjeta(app)).not.toContain("De descanso");expect(alerta(app)).toContain("Tu semana cambió mientras tanto");});

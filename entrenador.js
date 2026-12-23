@@ -1188,7 +1188,7 @@ function entMiraUno(c,cs){const pl=entSuelta(c)?cs.filter(y=>ENT_PLAN_.test(y.ti
    siempre a mano. Pone lo que dirian ahora y devuelve "" si es lo mismo, o que paso */
 function entRemira(x){const l=v=>JSON.stringify([v.t,v.l,v.n]);let q="";
   x.c.forEach((c,i)=>{if(!entSuelta(c))return;let v;try{v=entMiraUno(c,x.c);}catch(e){v={e:"?"};}
-    if(v.e){q="no";x.v[i].n=["Tu semana de siempre no cambia."];}else if(l(v)!==l(x.v[i])){q=q||"otra";x.v[i]=v;}});
+    if(v.e){q=v.e==="ya está así"?q||"ya":"no";if(q==="no")x.v[i].n=["Tu semana de siempre no cambia."];}else if(l(v)!==l(x.v[i])){q=q==="no"?q:"otra";x.v[i]=v;}});
   return q;}
 function entPropone(o,oidas){entOye=oidas;try{return entMira(o,oidas);}finally{entOye=null;}}
 function entMira(o,oidas){const l=o&&o.cambios;if(!Array.isArray(l)||!l.length||l.length>25)return {e:"«cambios» es una lista de 1 a 25"};
@@ -1413,7 +1413,7 @@ async function entSi(id){const x=entCard(id);if(!x||x.e!=="pend"||entDoble())ret
   const sin=remPermitido()?[]:x.v.filter(v=>v.avisos).map(v=>v.t),fuera=sin.length&&sin.length<x.v.length;
   if(fuera){x.c=x.c.filter((c,i)=>!x.v[i].avisos);x.v=x.v.filter(v=>!v.avisos);entSaldo(x);}
   const otra=entRemira(x);
-  if(otra){entSaldo(x);x.err="Tu semana cambió mientras tanto"+(otra==="no"?" y ya no quedaría como dice aquí. Pídelo otra vez.":". Mira cómo queda ahora y vuelve a tocar «Aplicar».");entGuardaCharla();entPinta();entFoco(id);return;}
+  if(otra){entSaldo(x);x.err=otra==="ya"?x.c.length>1?"«Solo esta vez» ya está así: quítalo con la X y aplica lo demás.":"Eso ya está así: no hay nada que aplicar.":"Tu semana cambió mientras tanto"+(otra==="no"?" y ya no quedaría como dice aquí. Pídelo otra vez.":". Mira cómo queda ahora y vuelve a tocar «Aplicar».");entGuardaCharla();entPinta();entFoco(id);return;}
   const r=entAplica(x.c,x.v.map(v=>v.t+(v.l.length===1?": "+v.l[0].filter(Boolean).join(" → "):"")));
   x.err=[fuera?"Quedó fuera: "+crLista(sin)+". "+ENT_SINPERMISO:"",r.e||""].filter(Boolean).join(" ");if(fuera)entS.nov=(entS.nov||[]).concat("[Al aplicar quedó fuera: "+sin.join("; ")+". El teléfono no dio permiso para los avisos]");
   if(!r.e){x.e="hecho";x.cid=r.id;if(x.sem){const m=gymSessionsByWeek();x.sem.w.forEach(w=>{w[2]=m[w[0]]||0;});}entNovedad(x,"aplicó"+crClaves(x));Mov.vibra("serie");if("serviceWorker" in navigator)figurasSinRed();}
