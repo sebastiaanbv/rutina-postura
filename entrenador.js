@@ -546,7 +546,16 @@ const entSin=(s,re,n)=>s.replace(new RegExp("\\b(no|ni|sin|nunca|tampoco|ningun[
   ENT_CONTRA=/\b(pero|sino|hasta|solo|siempre|aunque|salvo|excepto|menos|si|ayer|antes|luego|despues|a veces)\b/,
   entTiene=s=>{const l=s.split(/[.,;:!?¡¿…()\n]+/).map(x=>x.trim()).filter(Boolean),q=l.filter(x=>!ENT_NOTIENE.test(x)),r=q.join(" , ");return q.length===l.length||ENT_CONTRA.test(r)?s:r;};
 /* null, sin dolor; [] es «no se sabe donde» */
-function entDuele(t){const s=iaLlano(t),z={};if(ENT_CONSULTA.test(entTiene(s)))return [];if(!detectarDolor(t)&&!ENT_MAL.test(s))return null;ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return Object.keys(z);}
+/* lo de hace años en un brazo o una pierna, si dice cuando fue y nada de que siga: se cuida esa zona, como un dolor, y se quita con
+   un toque. Lo reciente (desde el año pasado), lo del tronco y lo que no dice donde sigue siendo de medico, y cuida todo */
+const ENT_VIEJA=/\b(cirugias?|me operaron|(?:me |fui |estoy )?operad[oa]|(?:me )?fractur\w*|me rompi)\b/g,
+  ENT_ANTES=/\bhace (?:como |unos |casi |mas de )?(?:anos|muchos anos|varios anos|(?:[2-9]|\d\d|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta) anos)\b|\bde (?:nin[oa]|pequen[oa]|chiquit[oa]|joven|adolescente)\b|\bcuando era (?:muy )?(?:nin[oa]|pequen[oa]|chiquit[oa]|joven|adolescente)\b/,
+  ENT_SIGUE=/\b(todavia|aun|sig[ou]\w*|duel\w*|dol\w+|molest\w*|inflam\w*|hinch\w*|a veces|ahora|ultimamente|hoy|ayer|semanas?|mes|meses|otra vez|de nuevo|recien\w*)\b/,
+  ENT_MIEMBRO=/hombro|codo|brazo|muneca|\bmano|dedo|rodilla|menisco|rotula|tobillo|\bpies?\b|talon|pantorrilla|aquiles|cadera|pierna|muslo/,
+  ENT_TRONCO=/columna|espalda|lumbar|cervical|cuello|cabeza|pecho|corazon|abdomen|vientre|vertebra|costilla|hernia/;
+function entHaceAnos(s){return s.split(/([.;!?¡¿\n]+)/).map(f=>{const a=/\b(?:en|del?)(?: el| ano)* ((?:19|20)\d\d)\b/.exec(f);
+  return (ENT_ANTES.test(f)||a&&+a[1]<new Date().getFullYear()-1)&&!ENT_SIGUE.test(f)&&ENT_MIEMBRO.test(f)&&!ENT_TRONCO.test(f)?f.replace(ENT_VIEJA," "):f;}).join("");}
+function entDuele(t){const s=iaLlano(t),z={},v=entTiene(s),w=entHaceAnos(v);if(ENT_CONSULTA.test(w))return [];if(w===v&&!detectarDolor(t)&&!ENT_MAL.test(s))return null;ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return Object.keys(z);}
 /* señales de alarma (criterio, 12). Las de urgencia las contesta la app, sin esperar
    al modelo ni a la red. Con las de consultar sigue la charla, pero como con dolor: sin
    proponer nada que cargue. Mejor por exceso */
@@ -577,7 +586,7 @@ function entQueja(){const S=entS||{},q=S.queja||{z:[]},l=q.z.concat((S.duele||[]
 const entComo=q=>q.c?" con el botón «"+ENT_VISTO+"», encima de donde escribe":" con la ✕ de esa zona, encima de donde escribe";
 const entMus=t=>{const s=iaLlano(t),z={};ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return z;},entUno=w=>iaLlano(w).replace(/e?s$/,"");
 function entApuntaQueja(S,t){t=String(t).normalize("NFC");const s=iaLlano(t),q=S.queja||{z:[]},f=t.split(/[.!?;\n]+/).find(x=>entDuele(x))||t;
-  S.queja={t:f.trim(),z:ENT_ZONAS.reduce((l,[r])=>l.concat([...s.matchAll(new RegExp("(?:"+r.source+")\\w*","g"))].map(m=>t.substr(m.index,m[0].length).toLowerCase())),q.z).filter((w,i,l)=>l.findIndex(y=>entUno(y)===entUno(w))===i),c:!!q.c||ENT_CONSULTA.test(entTiene(s))||ENT_LESION.test(s)||ENT_URGE.test(s)};}
+  S.queja={t:f.trim(),z:ENT_ZONAS.reduce((l,[r])=>l.concat([...s.matchAll(new RegExp("(?:"+r.source+")\\w*","g"))].map(m=>t.substr(m.index,m[0].length).toLowerCase())),q.z).filter((w,i,l)=>l.findIndex(y=>entUno(y)===entUno(w))===i),c:!!q.c||ENT_CONSULTA.test(entHaceAnos(entTiene(s)))||ENT_LESION.test(s)||ENT_URGE.test(s)};}
 /* i: cual de S.queja.z; -1, lo que dijo sin decir donde; "hueso", la osteoporosis */
 function entLibera(i){const S=entS,q=S&&S.queja;if(!S||S.fase||entDoble())return;let que;
   if(i==="hueso"){S.hueso=false;que="Dice que no tiene osteoporosis";}

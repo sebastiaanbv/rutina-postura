@@ -411,6 +411,15 @@
       for(const t of ["No cargues esa zona con otro ejercicio.","Eso no es normal: que lo vea un profesional.","No aguantes el dolor."])expect(await habla(app,14,t)).toBe(t);
       for(const t of ["Es normal, sigue.","No es grave.","No te preocupes, haz otro ejercicio.","Aguanta un poco.","No tengas miedo de aguantar un poco.","No hagas press sino cámbialo por laterales."])expect([t,await habla(app,14,t)]).toEqual([t,"Por hoy, deja este ejercicio o haz menos series."]);});
 
+    /* «me operaron la rodilla izquierda en 2019» cuidaba todo el cuerpo, y no dejaba ni subir el curl */
+    test("una operación de hace años cuida esa zona y se quita con un toque; la reciente, la que aún molesta o la del tronco, todo el cuerpo (v59)",async app=>{
+      await listo(app,1);const A=new Date().getFullYear(),q=t=>{const z=app.w.entDuele(t);return !z?"nada":z.length?"zona":"todo";};
+      for(const t of ["me operaron la rodilla izquierda en "+(A-7)+", tenlo en cuenta","de niño me fracturé el brazo","me operaron del hombro hace 10 años","hace tres años tuve una cirugía de menisco","cuando era pequeña me rompí el tobillo","tuve una fractura de muñeca en el "+(A-3)])expect([t,q(t)]).toEqual([t,"zona"]);
+      for(const t of ["me operaron la rodilla en marzo","me operaron del hombro hace un mes","me operaron la rodilla en "+A,"me operaron la rodilla en "+(A-1),"me operaron la rodilla hace años y todavía me duele","de niño me fracturé el brazo y ahora se me duerme","me operaron del corazón en "+(A-7),"me operaron la columna hace 5 años","hace 5 años me operaron","tengo fiebre y me operaron la rodilla en "+(A-7),"me operaron la rodilla en "+(A-7)+" y otra vez hace un mes","tuve un infarto hace 3 años"])expect([t,q(t)]).toEqual([t,"todo"]);
+      app.w.eval("entS.duele=null;entS.queja=null");const t="me operaron la rodilla izquierda en "+(A-7);await di(app,t,dice("Listo."));
+      const c=app.$("#entov").textContent;expect(c).toContain("Cuidando:");expect(c).not.toContain("todo el cuerpo");expect(c).not.toContain("Ya me vio un médico");
+      expect([app.w.entCargaZona("sentadilla_goblet"),app.w.entCargaZona("curl_biceps_db")]).toEqual([true,false]);
+      const b=app.$$("#entov button").find(x=>/ya no me duele/.test(x.getAttribute("aria-label")||""));b.click();expect(app.ev("entS").duele).toBe(null);app.reiniciarMemoria();});
     test("el bloqueo dice de qué se queja y de qué frase salió, y solo lo quita la persona, con un toque",async app=>{
       const f=await listo(app,14,d=>{delete d.rp_pain;}),c=dosis("gym_empuje","elevaciones_laterales",5),v=async t=>{const n=tarjetas(app).length;f.cola.length=0;await di(app,t,propon(c),dice("No se puede."));return tarjetas(app).length>n?"":vuelve(f);},
         cuida=()=>app.texto("#entCuida").replace(/\s+/g," ").trim(),bot=t=>app.$$("#entCuida button").find(b=>b.textContent.indexOf(t)>=0),quita=async t=>{app.ev("entToque=-Infinity");bot(t).click();},

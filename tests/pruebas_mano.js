@@ -260,6 +260,14 @@
       oye(app);app.w.setInc(5);expect(app.texto("#incchip")).toBe("Sube de a 5 kg");expect(app.texto("#toast")).toBe("Ahora sube de a 5 kg");
       oye(app);app.w.setInc(5);expect(app.texto("#incchip")).toBe("¿De a cuánto sube?");expect(app.texto("#toast")).toBe("Vuelve a subir como antes");await app.cierraMas();
       const n=app.w.ofertaVetos().length;app.w.show("settings");app.w.renderSettings();if(n)expect(txt(app.$("#setBody"))).toContain("¿Quitamos "+n+"?");expect(txt(app.$("#setBody"))).not.toContain("por decidir");app.reiniciarMemoria();app.sembrar({});});
+    /* se cerraba a media lista y la siguiente salia desplazada: sin titulo y sin «pasarlo a otro dia» */
+    test("una hoja se abre siempre por arriba, aunque la anterior se cerrara a media lista (v59)",async app=>{
+      const mal=[];await aCada(app,[[320,480]],[130],async()=>{pon(app,F.dueno());app.w.show("home");app.w.renderHome();
+        for(const [o,b,abre] of [["planov","planBody",()=>app.w.openHoy()],["swapov","swapBody",()=>app.w.openAddEx(E)]]){
+          const q=()=>[app.$("#"+b),app.$("#"+b).closest(".ovcard")];abre();await app.espera(30);q().forEach(x=>{x.scrollTop=400;});const y=Math.max(...q().map(x=>x.scrollTop));if(y<60)mal.push(o+" no se desplaza: "+y);
+          app.w.history.back();await app.hasta(()=>!app.$("#"+o).classList.contains("show"),3000,"que cierre "+o);abre();await app.espera(30);
+          q().forEach(x=>{if(x.scrollTop)mal.push(o+" abre a "+x.scrollTop+" px");});app.w.history.back();await app.hasta(()=>!app.$("#"+o).classList.contains("show"),3000,"que cierre "+o);}});
+      app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
     test("la tarjeta de hoy dice cuánto dura, lo mismo que la lista de rutinas, y no crece",async app=>{
       const mal=[];await aCada(app,[[320,640],[390,844],[1440,900]],[100,130,200],async (q,w,pc)=>{for(const [D,k] of [[F.dueno,E],[F.madre,A]]){const d=D();delete d.rp_session;d.rp_history=[];d.rp_checks={};d.rp_plan=[k,k,k,k,k,k,k];pon(app,d);app.w.show("home");app.w.renderHome();
         const c=app.$("#todayCard .kick"),m=app.w.estMinutes(k);if(lee(c)!=="Hoy · unos "+m+" min")mal.push(q+k+": «"+lee(c)+"»");if(pc<200&&lineas(app,c)>1)mal.push(q+k+" en "+lineas(app,c)+" lineas");
