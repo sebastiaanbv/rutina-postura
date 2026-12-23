@@ -1834,6 +1834,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entyo{align-self:flex-end;max-width:86%;background:var(--primary-tint);color:var(--primary-ink);border-radius:var(--r-lg);padding:10px 14px;white-space:pre-wrap}
   .entpiensa{color:var(--mut)}
   #entCuida{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);padding:var(--s2) var(--gut);font-size:var(--t-base);color:var(--tx2)} #entCuida[hidden]{display:none}
+  @media (max-height:500px){#entCuida{flex:none;flex-wrap:nowrap;overflow-x:auto;padding-bottom:0} #entCuida>*{flex:none} #entLog{padding-block:var(--s2)}}
   #entCuida .minibtn{margin:0;min-height:44px;display:inline-flex;align-items:center;gap:4px}
   .entpiensa::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:var(--s2)}
   .entno{margin:auto 0;display:flex;flex-direction:column;gap:var(--s3)}

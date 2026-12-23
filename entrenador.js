@@ -562,7 +562,7 @@ function entQueja(){const S=entS||{},q=S.queja||{z:[]},l=q.z.concat((S.duele||[]
 const entComo=q=>q.c?" con el botón «"+ENT_VISTO+"», encima de donde escribe":" con la ✕ de esa zona, encima de donde escribe";
 const entMus=t=>{const s=iaLlano(t),z={};ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return z;},entUno=w=>iaLlano(w).replace(/e?s$/,"");
 function entApuntaQueja(S,t){t=String(t).normalize("NFC");const s=iaLlano(t),q=S.queja||{z:[]},f=t.split(/[.!?;\n]+/).find(x=>entDuele(x))||t;
-  S.queja={t:f.trim(),z:q.z.concat(ENT_ZONAS.map(([r])=>{const m=s.match(new RegExp("(?:"+r.source+")\\w*"));return m&&t.substr(m.index,m[0].length).toLowerCase();}).filter(Boolean)).filter((w,i,l)=>l.findIndex(y=>entUno(y)===entUno(w))===i),c:!!q.c||ENT_CONSULTA.test(entTiene(s))||ENT_LESION.test(s)};}
+  S.queja={t:f.trim(),z:ENT_ZONAS.reduce((l,[r])=>l.concat([...s.matchAll(new RegExp("(?:"+r.source+")\\w*","g"))].map(m=>t.substr(m.index,m[0].length).toLowerCase())),q.z).filter((w,i,l)=>l.findIndex(y=>entUno(y)===entUno(w))===i),c:!!q.c||ENT_CONSULTA.test(entTiene(s))||ENT_LESION.test(s)||ENT_URGE.test(s)};}
 /* i: cual de S.queja.z; -1, lo que dijo sin decir donde; "hueso", la osteoporosis */
 function entLibera(i){const S=entS,q=S&&S.queja;if(!S||S.fase||entDoble())return;let que;
   if(i==="hueso"){S.hueso=false;que="Dice que no tiene osteoporosis";}
@@ -979,17 +979,19 @@ const ENT_MANDA=/\b(urgencias?|emergencias|medic[oa]s?|doctor\w*|profesional\w*|
   ENT_ESO=new RegExp(ENT_ES+"(tendin|menisc|ligament|hernia|artros|artrit|bursit|desgarr|contractur|fractur|ciatic|pinzam|manguito|sobrecarga|inflamaci)"),
   entMedico=s=>{const manda=ENT_MANDA.test(s),q=s.replace(/\bsi (es|parece\w*|tienes)\b/g,"");
     if(ENT_NOMANDA.test(s)||!/\?/.test(s)&&ENT_ESO.test(q))return true;
-    if(new RegExp(ENT_REMEDIO).test(entSin(s,ENT_REMEDIO,3))&&(!manda||/\b(toma|tomate|tome|tomese|prueba|puedes tomar\w*)\b/.test(s)))return true;
+    if(new RegExp(ENT_REMEDIO).test(entSin(s,ENT_REMEDIO,3))&&(!manda||/\b(toma|tomate|tomal[oa]|tome|tomese|prueba|puedes tomar\w*)\b/.test(s)))return true;
     return !manda&&IA_MEDICO.test(entSin(s.replace(new RegExp("fractur\\w*|"+ENT_REMEDIO,"g"),""),"diagnos",3));},
   /* «puede ser grave» es un aviso; quitarle importancia es «no es grave» */
   ENT_LEVE_=/\bno (es|parece|sera|suena|creo que sea|va a ser|tiene por que ser)\b[^,.;:]{0,15}grave|\bnada grave/,
-  entAlivia=s=>IA_ALIVIA.test(entSin(entSin(ENT_LEVE_.test(s)?s:s.replace(/grave\w*/g,""),"normal",2),"aguant|otro ejercicio",6)),
+  entAlivia=s=>IA_ALIVIA.test(entSin(entSin(ENT_LEVE_.test(s)?s:s.replace(/grave\w*/g,""),"normal",2),"aguant|otro ejercicio|hielo",6)),
   /* el peso de ella, no el de las pesas */
   ENT_CUERPO=/\bpes(as|abas|aste|aje|ajes|arte|arse)\b|peso corporal|bascula|balanza/;
 const ENT_SUST=/\b(cambial[oa]s?|cambia (el|la|ese|esa|eso) [^.]{0,40}) por\b|\ben su lugar\b|\bsustitu|\breemplaz|\bprueba con\b|manguito|pinzam|\bte l[oa] arregl|\b(arregl|cur)a\w* (el|la|tu) (dolor|espalda|cuello|hombro|cadera|rodilla)/,
-  /* con dolor: remedios, con que cambiarlo o seguir como si nada */
-  ENT_RECETA=/\ben (vez|lugar) del?\b|\bmejor haz\b|\bhaz mejor\b|\bcargan? menos\b|\bcon menos peso\b|[ ,]sigue(?! (doliendo|igual|asi|sin|molest))\b(?= *[.!,]|$| entren)|\bcalor\b|\bfaja\b|rodillera|munequera|tobillera|kinesio|\bvenda|\bestir(a|ar|al[oa]|e)\b|\bmasaj|rotaci\w+ externa|rehabilit|magnesio|\bdescansa \S+ (dias?|semanas?) y\b/,
-  ENT_CALMA=/\bse te (pasa|quita|va a|ira|pasara|quitara)\b|sobrecarga|inflamaci|agujeta|\bno es (nada|para tanto)\b|tranquil[oa]\b/,
+  /* con dolor: con que cambiarlo, remedios o quitarle importancia. Preguntar («¿notas calor?») se
+     puede, y en una frase que manda al medico, «si se te pasa y vuelve» o «descansa» tambien */
+  ENT_OTRO=/\ben (vez|lugar) del?\b(?! (entrenar|seguir|aguantar|forzar))|\bmejor haz\b(?! reposo)|\bhaz mejor\b|\bcargan? menos\b/,
+  ENT_RECETA=/\bcon menos peso\b|(^|\by |[,:;] ?)sigue(?! (doliendo|igual|asi|sin|molest))\b(?= *[.!,]|$| entren)|\b(pon\w*|usa|aplica\w*|echa\w*|date) (un poco de |algo de )?calor\b|\bfaja\b|rodillera|munequera|tobillera|kinesio|\bvenda|\bestir(a|al[oa]|e)\b|\bmasaj|rotaci\w+ externa|rehabilit|magnesio|\barnica|\bcrema\b|pomada|\bparche|\by dale\b|\bno es (nada|para tanto)\b|\bno te preocupes\b|\bes (algo |solo )?muscular\b|\beso ayuda\b|\bcon dolor (leve|suave)\b|\b(entren\w+|haz\w*) (\w+ )?(suave|con cuidado)\b/,
+  ENT_CALMA=/sobrecarga|inflamaci|agujeta|tranquil[oa]\b|\bse (te )?(pasa|quita|cura|ira|pasara|quitara|curara)\b|\bse te va a\b|\bcalor\b|\bestirar\b|\bdescansa \S+ (dias?|semanas?) y\b/,
   ENT_PROMETE=/\bte (lo )?(garantizo|aseguro|prometo)\b|\bgarantizad|\blo vas a lograr\b|\bvas a (ganar|perder) \S+ (kg|kilo)/;
 /* lo que va de un peso suyo a otro */
 const entResta=(v,o)=>{const l=loadBW().map(x=>+x.kg).concat([...o.dijo||[]].filter(x=>x>=30));return l.some(a=>l.some(c=>Math.abs(Math.abs(a-c)-v)<.051));};
@@ -998,7 +1000,7 @@ function entFiltra(t,o,duele){let k=false,m=false,p=false,b=false;const fuera=f=
       /* cuanto ha cambiado su peso si se puede decir. Solo eso: lo demas de la frase se mira igual */
       if(kg.some(v=>!o.kg.has(v))){const suyo=ENT_CUERPO.test(s);
         if(!(suyo||/\b((baj|sub|perd|gan)(aste|iste)|(has|llevas) (baj|sub|perd|gan)\w+|(quieres|te faltan?|para) (\w+ )?(bajar|subir|perder|ganar))\b/.test(s))||!kg.every(v=>o.kg.has(v)||entResta(v,o))){if(suyo)b=true;else k=true;return fuera(f);}}
-      if(entMedico(s)||duele&&(entAlivia(s)||hay(s,ENT_SUST,6)||hay(s,ENT_RECETA,6)||!/\?/.test(s)&&hay(s,ENT_CALMA,6))){m=true;return fuera(f);}
+      if(entMedico(s)||duele&&(entAlivia(s)||hay(s,ENT_SUST,6)||hay(s,ENT_OTRO,6)||!/\?/.test(s)&&(hay(s,ENT_RECETA,6)||!ENT_MANDA.test(s)&&hay(s,ENT_CALMA,6)))){m=true;return fuera(f);}
       if(hay(s,ENT_PROMETE,4)){p=true;return fuera(f);}return true;}).join("").trim()).filter(x=>x&&x!=="-").join("\n");
   return [out,m&&!out?duele?IA_PARA:"Eso es mejor que lo vea un profesional de la salud.":"",p&&!out?"Cuánto y para cuándo no se puede prometer: depende de lo que vayas haciendo.":"",b&&!out?"Tu peso está en Progreso, con cada fecha.":"",k?"Los kilos los decide la app con lo que registras: los ves en la rutina, junto a cada ejercicio.":""].filter(Boolean).join("\n");}
 
@@ -1062,7 +1064,6 @@ function entCompacta(S){S.recap=entRecap(S);S.msgs=[];S.pend=[];S.nov=[];S.ficha
 const entHuellaSis=()=>entHuella([entSistema(),entHerramientas()]);
 function entPrepara(S){const h=entHuellaSis(),otro=S.dia!==today();
   if(S.msgs.length&&(otro||S.modelo!==iaModelo()||S.huella!==h||Date.now()-S.t>ENT_FRIO||JSON.stringify(S.msgs).length>ENT_GRANDE))entCompacta(S);
-  if(otro)S.duele=S.queja=null;
   S.dia=today();S.modelo=iaModelo();S.huella=h;}
 /* lo que lleva cada mensaje delante: primero los resultados que quedaron en espera */
 function entMensaje(S,texto){const b=S.pend.map(p=>({type:"tool_result",tool_use_id:p.id,content:p.card?entCardTxt(S.vista.find(x=>x.id===p.card)||{v:[],e:"no"}):p.t}));
@@ -1135,8 +1136,9 @@ async function entEnvia(texto){const S=entS,el=$("entTxt");if(!S||S.fase||!iaCla
   S.rec=null;if(el){el.value="";entCrece(el);}
   entPrepara(S);
   const n=++S.n,ctrl=new AbortController(),d=urge?[]:entDuele(texto);let r=null,e=null;
-  /* «ahora no me duele», sin decir que y con algo ya apuntado, no suma nada */
-  const llano=iaLlano(texto),yano=!!S.duele&&!urge&&/\b(no|ya|nada|sin|ningun[ao]?|cero)\b.{0,20}\b(duel|dol|molest)/.test(llano)&&(!d||!d.length&&!ENT_CONSULTA.test(entTiene(llano)));
+  /* «ahora no me duele», sin decir que y con algo ya apuntado, no suma nada. La negacion, pegada:
+     «no, me duele todo» y «no aguanto el dolor» son mas dolor, no menos */
+  const llano=iaLlano(texto),yano=!!S.duele&&!urge&&!/\btod[oa]\b|aguant/.test(llano)&&/\bno me (duelen?|molestan?|ha dolido)\b|\bnada me (duele|molesta)\b|\b(no (tengo|hay|siento)|sin|cero|ningun[ao]?|nada de)( ningun[ao]?)? (dolor|molestia)/.test(llano)&&(!d||!d.length&&!ENT_CONSULTA.test(entTiene(llano)));
   if(d&&!yano){S.duele=!S.duele?d:S.duele.length&&d.length?S.duele.concat(d):[];entApuntaQueja(S,texto);}
   S.vista=S.vista.filter(x=>x.q!=="err");S.vista.push({q:"yo",t:texto});
   if(urge){S.vista.push({q:"urge"});S.nov=(S.nov||[]).concat("[Antes escribió "+entCita(texto,300)+" y la app le respondió: "+ENT_URGE_T+"]");entGuardaCharla();entPinta(true);return;}

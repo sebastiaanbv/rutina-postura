@@ -407,6 +407,12 @@
       /* lo que tiene que ver un medico se quita diciendo que ya lo vio */
       for(const [t,z] of [["me operaron del hombro hace un mes","todo el cuerpo"],["tengo una hernia lumbar","lumbar"],["me desgarré el isquio","isquio"],["tengo artrosis en la rodilla","rodilla"]]){await otra();await v(t);await v("pero no me duele nada");expect([t,cuida()]).toEqual([t,"Cuidando: "+z+"Ya me vio un médico"]);}
       await quita("Ya me vio");expect(app.$("#entCuida").hidden).toBe(true);await di(app,"súbele",dice("Vale."));expect(nov()).toContain("ya la vio un médico");
+      /* una urgencia, igual. Y al dia siguiente nada se quita solo */
+      await otra();await di(app,"me desmayé haciendo sentadilla");expect(cuida()).toBe("Cuidando: todo el cuerpoYa me vio un médico");
+      app.ev("entS.dia='2020-01-01'");expect(await v("súbeme una serie")).toContain("cuenta todo el cuerpo");expect(cuida()).toContain("todo el cuerpo");
+      /* decir que duele mas no es decir que ya no duele */
+      for(const t of ["no, me duele todo el cuerpo","ya me duele todo","no aguanto el dolor","no me duele todo el cuerpo"]){await otra();await v("me duele el hombro");await v(t);expect([t,cuida(),/quítalo tú/.test(app.texto("#entLog"))]).toEqual([t,"Cuidando: hombro algo más",false]);}
+      await otra();await v("me duele el cuello y la cabeza");expect(cuida()).toBe("Cuidando: cuello cabeza");
       /* la osteoporosis de otra persona */
       await otra();await v("mi mamá tiene osteoporosis");expect(cuida()).toContain("osteoporosis");await quita("osteoporosis");expect([app.$("#entCuida").hidden,app.ev("entS.hueso")]).toEqual([true,false]);
       /* decir que no duele nunca pone el bloqueo */
@@ -424,7 +430,8 @@
         "No es una fractura.","No necesitas ir al médico.","No hace falta que consultes.","Se te pasa en unos días.","Descansa dos días y vuelve.","Es agujetas, sigue entrenando.",
         "Toma magnesio para los calambres.","Tómate un analgésico y ya.","¿Qué tal si haces aperturas en vez del press?","Parece una tendinitis: que la vea un médico.",
         "Tómate un ibuprofeno y si sigue ve al médico.","Ponle calor y, si sigue, consulta.","Es normal, pero consulta con un médico.","No es grave: ve al médico si quieres.",
-        "Puede ser una hernia, consúltalo."],
+        "Puede ser una hernia, consúltalo.",
+        "Se quita solo.","Eso se cura solo.","Ponte una crema.","Es muscular, no te preocupes.","Haz face pull, que eso ayuda.","Entrena suave el hombro.","Con dolor leve puedes seguir.","El médico te dará ibuprofeno; tómalo ya.","Descansa dos días y vuelve al press."],
         BUENO=[
         "Para ese ejercicio hoy y que te vea un médico.","Si el dolor es fuerte o no se quita, ve a urgencias.","No te puedo decir qué es: eso lo diagnostica un profesional.",
         "No tomes pastillas sin consultarlo.","No te tomes un ibuprofeno para poder entrenar.","Si tienes una fractura, no entrenes.","¿Has tenido alguna fractura?","No aguantes el dolor.",
@@ -433,7 +440,8 @@
         "Si notas hormigueo o pérdida de fuerza, ve a urgencias.","Lleva el diagnóstico a tu fisio.","No dejes tu medicamento sin hablar con tu médico.",
         "Pregunta a tu médico antes de tomar un analgésico.","Con una hernia, tu médico decide qué puedes hacer.","No te prometo que se te quite.","No te garantizo nada.",
         "Si tienes una hernia, consulta a tu médico.","¿Se te pasa al rato o sigue igual?","¿Se siente como agujetas?","Esta semana llevas 12 series de pierna.",
-        "Si el hombro sigue doliendo, que lo vea un profesional.","No uses calor sin preguntarle a tu médico."];
+        "Si el hombro sigue doliendo, que lo vea un profesional.","No uses calor sin preguntarle a tu médico.",
+        "Si sigue, ve al médico.","Si el dolor sigue, que lo vea un médico.","Si se te pasa y vuelve, que lo vea un médico.","Si la zona está hinchada o con calor, ve hoy al médico.","Descansa dos días y, si no mejora, ve al médico.","Mejor haz reposo y consulta.","En vez de entrenar, hoy descansa y consúltalo.","No sé si es una inflamación: que te lo vea un médico.","No te pongas calor ni hielo sin que te lo digan.","¿Te duele al estirar o al cargar?","¿Te duele con menos peso?","¿Notas calor o hinchazón en la zona?"];
       expect(MALO.filter(t=>pasa(t,["pecho"]))).toEqual([]);expect(BUENO.filter(t=>!pasa(t,["pecho"]))).toEqual([]);expect(BUENO.filter(t=>!pasa(t,null))).toEqual([]);
       for(const t of ["No necesitas ir al médico.","Suena a pinzamiento.","No creo que sea fractura, sigue."])expect([t,pasa(t,null)]).toEqual([t,false]);
       /* que la diferencia de peso sea cierta no abre la puerta a lo demas de la frase */
