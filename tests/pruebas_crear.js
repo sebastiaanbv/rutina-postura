@@ -126,6 +126,13 @@
       expect(JSON.stringify(app.leer("rp_rutinas"))).not.toMatch(/kg/i);
       toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(app.ev("JSON.stringify(Object.keys(ROUTINES).map(k=>[k,ROUTINES[k].list]))")).toBe(R);});
 
+    test("lo que trae una rutina recién creada no sale como «ajustado»; en una de la app que cambió la persona, sí",async app=>{
+      await listo(app);await di(app,"ármame un cuerpo completo",propon(rutina("Cuerpo completo",CUERPO())));await aplica(app);const [k]=nueva(app);
+      expect(Object.keys(app.leer("rp_doses")[k]).length).toBeGreaterThan(1);toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
+      expect(app.$$("#routine .ex .chip.tiny").map(x=>llano(x.textContent))).toEqual([]);
+      app.w.jset("rp_doses",Object.assign(app.leer("rp_doses"),{gym_empuje:{press_banca_db:{sets:5}}}));app.w.openRoutine("gym_empuje");
+      expect(app.$$("#routine .ex .chip.tiny").map(x=>[x.closest(".ex").dataset.ex,llano(x.textContent)])).toEqual([["press_banca_db","ajustado"]]);});
+
     test("con ejercicios de la biblioteca, uno descrito y otro de la app; los que crea arrancan en esa rutina, y la tarjeta ofrece verla",async app=>{
       await listo(app);await di(app,"torso",propon(rutina("Torso raro",todos("caminadora","press_banca_db",ej("pull-up",{series:4,reps:6}),ej("Empuje de foca",{series:2,reps:14}),"elevaciones_laterales"),
         {minutos:null,nuevos:[Object.assign({},RARO,{nombre:"Empuje de foca",musculo:"pecho",ayudan:["triceps"],aparato:"polea",funcion:"aisla_pecho"})]})));

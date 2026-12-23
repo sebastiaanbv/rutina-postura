@@ -355,7 +355,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .delta{padding:3px 9px;font-size:var(--t-xs);flex:0 0 auto;background:var(--line);color:var(--tx2)}
   .delta.up{background:var(--primary-tint);color:var(--primary-ink)}
   .b-diario{background:var(--accent-tint);color:var(--accent-ink)}
-  .b-carga{background:var(--load-tint);color:var(--load-ink)}
   .b-calent,.b-opcional{background:var(--sunk);color:var(--mut)}
   .zonatag{color:var(--accent-ink);border-radius:0;font-size:var(--t-xs);margin:0 0 var(--s2)}
   /* área de toque cómoda sin agrandar el control */
@@ -2823,7 +2822,7 @@ const SECDOSE={
 "salud_fuerza_b": {"gato_camello": {"reps": 8}, "extension_toracica": {"sets": 1}, "peso_muerto_rumano_db": {"sets": 2, "rest": 45, "startKg": 3}, "remo_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "remo_inclinado": {"startKg": 2}, "elevaciones_laterales": {"sets": 2, "rest": 40, "startKg": 1}, "trapecio_superior": {"sets": 1}, "extension_triceps_db": {"sets": 2, "rest": 40, "startKg": 1}},
 "salud_equilibrio": {"wall_angels": {"sets": 1}, "dead_bug": {"sets": 2, "rest": 25}}
 };
-const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],carga:["Carga 3–4×/sem","b-carga"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
+const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
 const VERSION="v50 · tu entrenador";
@@ -5315,6 +5314,8 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!isExtra&&esAgrega
     const origin=isExtra?null:x.origin||x.ext,swapped=!!origin&&origin!==id&&!x.hecho,
       alts=origin&&!x.hecho?(swapped?[origin]:ctx.swaps[origin]||[]):null,
       soloHoy=swapped&&ctx.hoy[origin]===id&&delPrograma(k,origin)!==id;
+    /* «ajustado»: distinto de lo que trae la app. En una rutina propia no hay con que
+       compararlo, y recien creada salia en todas las filas (HU-95) */
     /* HU-62: la familia va una vez en la cabecera del bloque. En la fila solo
        quedan sus acciones: Cambiar, o Quitar (y Editar en el que creaste tu,
        que ya dice que es tuyo) en un opcional agregado */
@@ -5326,7 +5327,7 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!isExtra&&esAgrega
         <div class="exck" onclick="event.stopPropagation();toggleCheck('${id}',${n})" role="checkbox" tabindex="0" aria-checked="${done?'true':'false'}" aria-label="Hecho: ${esc(e.name)}">${ic("check")}</div>
         <div class="diag${(id===ctx.next)?' big':''}" onclick="startRoutine('${id}')">${
           figuraFila(id,id===ctx.next)}</div>
-        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm" role="button" tabindex="0">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":x.origin||x.ext?"cambiado hoy":"solo hoy"}</span>`:''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
+        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm" role="button" tabindex="0">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom&&!ROUTINES[k].propia?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":x.origin||x.ext?"cambiado hoy":"solo hoy"}</span>`:''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
         ${isExtra?`<div class="exadd" onclick="event.stopPropagation();agregaYPinta('${k}','${id}',true)" role="button" tabindex="0" aria-label="Agregar ${esc(e.name)}">${ic("plus")}</div>`
                  :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por ${esc(e.name)}">${ic("right","sm")}</div>`}
       </div>${isExtra?"":sitioHTML(k,id)}</div>`;}
@@ -6605,7 +6606,7 @@ function renderWeek(){const p=planDias([0,1,2,3,4,5,6].map(d=>dOffset(todayDow()
   /* DISENO 9: un estado vacio explica que hacer. Sin plan, el riel eran siete
      "+" sin decir para que servian, y de el dependen la meta semanal, la racha
      y la adherencia. La frase solo sale mientras no haya ni un dia puesto. */
-  if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;
+  if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu constancia.</div>`;
   const el=$("weekCard");if(el)el.innerHTML=h;}
 /* la fila de una rutina en las hojas de elegir: la del riel, la de solo hoy y
    la de registrar en el calendario. fn: la funcion que recibe la elegida */

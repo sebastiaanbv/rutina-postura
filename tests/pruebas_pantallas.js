@@ -1289,6 +1289,10 @@
         const nx=app.$("#routine .ex.next .exstart"),otro=app.$("#routine .ex:not(.next):not(.checked) .exstart");
         expect(app.w.getComputedStyle(nx).backgroundColor).toBe(app.w.getComputedStyle(otro).backgroundColor);});
       app.doc.documentElement.setAttribute("data-theme","dark");app.reiniciarMemoria();});
+    test("las etiquetas se leen con palabras: ni «×/sem» ni otra clave",async app=>{
+      desdeCero(app);const mal=[];
+      for(const k of Object.keys(app.ev("ROUTINES"))){app.w.openRoutine(k);app.$$("#routine .badge,#routine .chip").map(b=>b.textContent.trim()).filter(t=>/[×/\d]/.test(t)).forEach(t=>mal.push(k+": "+t));}
+      expect(mal).toEqual([]);app.reiniciarMemoria();});
     test("cada fila: nombre, objetivo y como mucho una etiqueta; la familia, una vez en la cabecera del bloque; el cambio dice «Cambiar»",async app=>{
       desdeCero(app);const malos=[];
       for(const k of Object.keys(app.ev("ROUTINES"))){app.w.openRoutine(k);await app.espera(30);
