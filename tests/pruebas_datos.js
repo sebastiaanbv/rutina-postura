@@ -6,6 +6,8 @@
   async function exportar(app){const n=app.w.__descargas.length;app.w.exportData();
     await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,5000,"el archivo de la copia");
     return app.w.__descargas[n];}
+  /* lo que hay en el telefono tal como va en la copia: igual, con la fecha de esta y no la de la anterior (HU-137) */
+  const comoCopia=app=>Object.assign(app.foto(),{rp_lastexport:JSON.stringify(app.w.today())});
   /* importa con la funcion real, como si el archivo viniera del selector, y
      contesta a la hoja (HU-67) cuando sale: llega al terminar FileReader, y no
      sale si el archivo no vale ni en un telefono sin datos */
@@ -38,7 +40,7 @@
 
   escenario("Copia de seguridad (datos del dueño)",F.dueno,()=>{
     test("exportData → importData real: todas las claves rp_* vuelven identicas",async app=>{
-      const antes=app.foto();
+      const antes=comoCopia(app);
       expect(Object.keys(antes).length).toBeGreaterThan(15);
       const d=await exportar(app),data=JSON.parse(d.texto);
       expect(d.nombre).toBe("mi-rutina-"+app.w.today()+".json");
@@ -57,6 +59,19 @@
       localStorage.removeItem("otra_app");
       expect(app.activa()).toBe("home");
       expect(app.$$(".rcard").length).toBe(9);});
+    /* HU-137: la fecha se apuntaba despues de armar el archivo, y la copia de hoy llevaba la de la anterior */
+    test("la copia lleva su propia fecha: restaurada en otro teléfono, Inicio no dice que hace 20 días que no hay; si no sale, este no la apunta",async app=>{
+      const D=Object.assign(F.dueno(),{rp_lastexport:F.fecha(20)});app.sembrar(D);app.w.renderHome();expect(app.texto("#copiaCard")).toContain("Sin copia desde hace 20 días");
+      const d=await exportar(app);expect(JSON.parse(JSON.parse(d.texto).store.rp_lastexport)).toBe(F.fecha(0));
+      localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+      expect([app.leer("rp_lastexport"),app.activa(),app.texto("#copiaCard")]).toEqual([F.fecha(0),"home",""]);
+      /* cancelar el menu, o que no se pueda armar, no cuenta */
+      app.sembrar(D);sinAviso(app);const w=app.w,nav=w.navigator,mm=w.matchMedia,B=w.Blob,manda=[];w.matchMedia=function(q){return /pointer/.test(q)?{matches:true,media:q}:mm.call(w,q);};
+      Object.defineProperty(nav,"canShare",{value:()=>true,configurable:true});Object.defineProperty(nav,"share",{value:o=>{manda.push(o.files[0]);return Promise.reject(new w.DOMException("no","AbortError"));},configurable:true});
+      try{w.exportData();await app.hasta(()=>/No se guardó la copia/.test(app.texto("#toast")),3000,"el aviso");expect(manda).toHaveLength(1);expect(app.leer("rp_lastexport")).toBe(F.fecha(20));
+        w.Blob=function(){throw new w.Error("sin memoria");};w.exportData();expect(app.texto("#toast")).toContain("No se pudo hacer la copia");expect(app.leer("rp_lastexport")).toBe(F.fecha(20));
+      }finally{w.Blob=B;w.matchMedia=mm;delete nav.canShare;delete nav.share;}
+      app.sembrar(F.dueno);});
     test("un ejercicio propio vuelve entero: otros músculos, video, peso para empezar y de qué rutina salió (HU-43)",async app=>{
       const c={u_uno:{name:"Remo <b>x</b>",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"mancuerna",steps:["uno"],zonasS:["biceps","delt_posterior"],video:"aqz-KE_bpKQ|v",startKg:2.5,de:"salud_fuerza_b"},
         u_dos:{name:"Sin nada",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"pecho",eq:"",steps:[]}};
@@ -250,7 +265,7 @@
   escenario("Copia · el sonido elegido (HU-31)",F.dueno,()=>{
     test("exportar e importar conserva rp_prefs.sound, y sin él no se inventa",async app=>{
       for(const v of ["nada","vibra","todo",undefined]){await app.arrancar(F.dueno);if(v)app.w.prefSet("sound",v);
-        const antes=app.foto(),d=await exportar(app);localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
+        const antes=comoCopia(app),d=await exportar(app);localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
         expect(app.foto()).toEqual(antes);expect(app.leer("rp_prefs").sound).toBe(v);expect(app.w.sonido()).toBe(v||"todo");}});
   });
 
@@ -380,7 +395,7 @@
       /* rp_planes, desde cuando esta la semana puesta, la pone el arranque (HU-133) */
       const base=Object.keys(F.dueno()).concat("rp_schema","rp_planes").sort();
       expect(app.claves()).toEqual(base.concat("rp_session").sort());
-      const idaYVuelta=async()=>{const antes=app.foto(),d=await exportar(app);
+      const idaYVuelta=async()=>{const antes=comoCopia(app),d=await exportar(app);
         expect(JSON.parse(d.texto).store).toEqual(antes);
         localStorage.clear();
         const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
@@ -519,6 +534,11 @@
     test("lo que se empieza desde la pantalla de fin, pasada la medianoche, ya es del lunes",async app=>{
       const de=await entrena(app,"23:40","00:30");
       await en(app,"00:31",()=>{expect(app.w.today()).toBe(L);const s=app.w.startSess("gym_empuje","guided");expect([s.date,app.w.ds(new app.w.Date(s.startedAt)),app.w.today()]).toEqual([de,de,de]);},de);app.reiniciarMemoria();app.sembrar({});});
+    test("con el Calendario abierto a las 00:00 y el entreno sin acabar, sigue en el domingo; al acabarlo, pasa al lunes",async app=>{
+      const D=sin(F.dueno()),ve=()=>[app.ev("calSel"),(app.$('#history [aria-current="date"]')||{}).getAttribute("aria-label").split(",")[0].split(".")[0].trim()];app.reiniciarMemoria();
+      await en(app,"23:50",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,3));app.w.exitToHome();app.ev("calSel=calDia=calY=calM=null");app.w.irA("history");expect(ve()[0]).toBe(L);});
+      await en(app,"00:10",()=>{app.w.miraDia();expect(ve()[0]).toBe(L);expect(ve()[1]).toContain("Domingo 20");app.w.openRoutine(K);app.w.enterGuided();app.w.finish();app.w.exitToHome();app.w.irA("history");expect(ve()[0]).toBe("2026-12-21");expect(ve()[1]).toContain("Lunes 21");},"2026-12-21");
+      app.reiniciarMemoria();app.sembrar({});});
     test("dejado sin cerrar más de tres horas, o visto por la mañana, ya es el día nuevo; y sin entreno abierto, siempre",async app=>{
       const D=sin(F.dueno()),dia=(h,d)=>en(app,h,()=>app.w.today(),d||"2026-12-21");app.reiniciarMemoria();
       await en(app,"23:50",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,3));});
@@ -663,7 +683,7 @@
       Object.assign(D.rp_prefs,{banda:{remo_banda:a},equipo:[],grupos:["Gimnasio"],pesosDB:[1.25,4]});
       Object.assign(D,{rp_holds:{equilibrio_unipodal:[{date:a,sec:20,ok:true},{date:h,sec:25,ok:false}]},
         rp_reset:{curl_barra:{accion:"bajar",date:a,w:20,t:1}},rp_deload:{from:a,to:h,hist:[{from:F.fecha(60),to:F.fecha(54)}]}});
-      await app.arrancar(D);const antes=app.foto(),d=await exportar(app);
+      await app.arrancar(D);const antes=comoCopia(app),d=await exportar(app);
       localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
       expect(app.foto()).toEqual(antes);});
   });
@@ -734,7 +754,7 @@
   const SALTOS_GIMNASIO={jalon_pecho:5,extension_triceps_polea:4.5,pec_deck:7,remo_maquina:2.5};
   escenario("Copia de seguridad con saltos de máquina (rp_inc)",()=>Object.assign(F.dueno(),{rp_inc:SALTOS_GIMNASIO}),()=>{
     test("exportar → importar conserva rp_inc con sus valores",async app=>{
-      const antes=app.foto();
+      const antes=comoCopia(app);
       expect(app.leer("rp_inc")).toEqual(SALTOS_GIMNASIO);
       const d=await exportar(app),data=JSON.parse(d.texto);
       expect(JSON.parse(data.store.rp_inc)).toEqual(SALTOS_GIMNASIO);
@@ -754,7 +774,7 @@
 
   escenario("Copia de seguridad (datos de la madre)",F.madre,()=>{
     test("ida y vuelta idéntica, con la sesión en curso y rp_schema",async app=>{
-      const antes=app.foto();
+      const antes=comoCopia(app);
       expect(antes.rp_schema).toBe(String(app.ev("SCHEMA")));
       expect(antes.rp_session).toBeTruthy();
       const d=await exportar(app),data=JSON.parse(d.texto);
@@ -797,7 +817,7 @@
     return D;};
   escenario("Copia de seguridad con reserva en series sin carga (HU-13)",conReservaSinCarga,()=>{
     test("exportar → importar conserva s.rir en las series sin carga, también el 0 y la serie sin anotar",async app=>{
-      const antes=app.foto(),rirs=()=>{const l=app.leer("rp_logs");
+      const antes=comoCopia(app),rirs=()=>{const l=app.leer("rp_logs");
         return ["flexiones_pared","remo_banda"].map(id=>l[id].map(r=>r.sets.map(s=>s.rir===undefined?"-":s.rir)));};
       const esperado=rirs(),prop=()=>[["salud_fuerza_a","flexiones_pared"],["salud_fuerza_b","remo_banda"]].map(([k,id])=>app.w.todayTarget(k,id)),
         propAntes=prop();
@@ -940,7 +960,7 @@
       hastaElFinal();app.w.hacerPendientes();avanzarHasta(l[1]);
       const paso=app.ev("stepi"),s=app.leer("rp_session");
       expect([s.stepi,s.saltados,s.repaso]).toEqual([paso,["press_banca_db"],l.slice(0,3)]);
-      const antes=app.foto(),d=await exportar(app);
+      const antes=comoCopia(app),d=await exportar(app);
       expect(JSON.parse(JSON.parse(d.texto).store.rp_session)).toEqual(s);
       localStorage.clear();
       const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
@@ -972,7 +992,7 @@
       app.w.openRoutine(E);expect(app.w.ponRecorte(E,30)).toBe(true);
       const rc=app.leer("rp_session").recorte,l=app.w.effList(E),m=app.w.estMinutes(E),series=l.map(id=>app.w.doseHoy(E,id).sets);
       expect([rc.min,rc.quitar.length>0,m<=30]).toEqual([30,true,true]);
-      const antes=app.foto(),d=await exportar(app);localStorage.clear();
+      const antes=comoCopia(app),d=await exportar(app);localStorage.clear();
       const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
       expect(app.foto()).toEqual(antes);
       expect(app.leer("rp_session").recorte).toEqual(rc);expect(app.leer("rp_history")[0].recorte).toBe(45);
@@ -984,7 +1004,7 @@
 
   escenario("Copia de seguridad · el periodo de las curvas (HU-48)",F.dueno,()=>{
     test("exportar → importar conserva rp_prefs.chartRange",async app=>{
-      app.w.setRango("todo");const antes=app.foto(),p=app.leer("rp_prefs");expect(p.chartRange).toBe("todo");
+      app.w.setRango("todo");const antes=comoCopia(app),p=app.leer("rp_prefs");expect(p.chartRange).toBe("todo");
       const d=await exportar(app);localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
       expect(app.foto()).toEqual(antes);expect(app.leer("rp_prefs")).toEqual(p);expect(app.w.rangoDe().k).toBe("todo");});
   });
@@ -1108,7 +1128,7 @@
       expect(app.w.finishSession("gym_empuje","guided").summary.sets).toBe(1);
       const pr=app.leer("rp_history")[0].pr;
       expect(pr.map(p=>[p.id,p.w,p.reps,p.i,p.kind])).toEqual([["press_banca_db",60,8,0,"Peso máximo"]]);
-      const antes=app.foto(),d=await exportar(app);
+      const antes=comoCopia(app),d=await exportar(app);
       expect(JSON.parse(JSON.parse(d.texto).store.rp_history)[0].pr).toEqual(pr);
       localStorage.clear();
       const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
@@ -2018,7 +2038,7 @@
   escenario("Fotos de progreso · la copia y el borrado (HU-52)",F.dueno,()=>{
     real("exportar → importar en un teléfono nuevo devuelve el índice rp_fotos y cada foto",async app=>{
       const puse=await conFotos(app,F.dueno,TRES(),810,1080);app.w.apuntaPlan();   /* como al abrir la app (HU-133) */
-      const antes=app.foto(),n=app.w.__descargas.length;
+      const antes=comoCopia(app),n=app.w.__descargas.length;
       app.w.exportData();
       expect(aviso(app)).toBe("Preparando la copia con tus 3 fotos…");
       await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,9000,"el archivo");
@@ -2165,7 +2185,7 @@
           expect(b.querySelectorAll(".fotosola button").length).toBe(1);
           ["home","history","settings"].forEach(v=>{app.$('.nav .tab[data-v="'+v+'"]').click();expect([v,/fotos?/i.test(app.texto("#"+v).replace(VER,""))]).toEqual([v,false]);});
           app.ajustes().forEach(v=>{app.ajuste(v);expect([v,/fotos?/i.test(app.texto("#settings").replace(VER,""))]).toEqual([v,false]);});
-          app.w.migrarDatos();const antes=app.foto(),n=app.w.__descargas.length;app.w.exportData();expect(aviso(app)).toMatch(/^Copia lista: /);
+          app.w.migrarDatos();const antes=comoCopia(app),n=app.w.__descargas.length;app.w.exportData();expect(aviso(app)).toMatch(/^Copia lista: /);
           await app.hasta(()=>app.w.__descargas[n].texto!=null,9000,"el archivo");
           const d=JSON.parse(app.w.__descargas[n].texto);expect(Object.keys(d).sort()).toEqual(["_app","_date","_v","store"]);
           expect(d.store).toEqual(antes);Object.keys(D()).forEach(k=>expect([k,k in d.store]).toEqual([k,true]));}
