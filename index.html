@@ -5282,9 +5282,9 @@ function aislado(id){return Object.keys(MUSC[id]||{}).length<2;}
    uno para el final de hoy no lo vuelve el menos importante */
 function calculaRecorte(k,n){const r=ROUTINES[k],b=routineBuckets(k,undefined,undefined,null),log=sessLog(k),ck=checksFor(k),
     orden=r.list.concat(extrasOn(k)),pos=x=>x.added?orden.lastIndexOf(x.o):orden.indexOf(x.o),
-    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map(x=>({id:x.id,o:huecoDe(x),added:x.added,d:doseHoy(k,x.id,null,null),
+    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map((x,i)=>({i:i,id:x.id,o:huecoDe(x),added:x.added,d:doseHoy(k,x.id,null,null),
       n:(log[x.id]||[]).length,visto:!!ck[x.id],cal:!!x.calienta||b.cal.indexOf(x)>=0,sec:!x.added&&(r.secondary||[]).indexOf(x.origin)>=0})).sort((a,c)=>pos(a)-pos(c)),
-    rc={min:n,quitar:[],series:{}},cabe=()=>minutosDe(l)<=n,pr=()=>l.filter(x=>!x.cal&&!x.sec),
+    rc={min:n,quitar:[],series:{}},cabe=()=>minutosDe(l.slice().sort((a,c)=>a.i-c.i),k)<=n,pr=()=>l.filter(x=>!x.cal&&!x.sec),
     libre=x=>!x.n&&!x.visto&&!(r.group==="Casa"&&[x.id,x.o].some(y=>NO_SE_QUITAN.indexOf(y)>=0))&&!l.some(y=>y!==x&&y.o===x.o),
     quita=x=>{l.splice(l.indexOf(x),1);rc.quitar.push(x.o);},
     menos=x=>{const v=Math.max(2,x.n,x.d.sets-1);if(x.visto||v>=x.d.sets)return false;x.d.sets=rc.series[x.id]=v;return true;},
@@ -8238,16 +8238,18 @@ function togglePain(id){dolorT=-Infinity;const all=loadPain(),a=(all[id]||[]).sl
    No se registran: son preparacion, no trabajo. */
 function warmupHTML(id,w){const s=aproxDe(id,w);
   return s.length?`<div class="qwhy warmup">${ic("flame","xs")} Antes de la primera serie, aproximación (no se registra): ${s.map(p=>"1×"+p[1]+" con "+fmtC(p[0])+" kg").join(" · ")}</div>`:"";}
+/* cuantas tocan segun lo ya trabajado (yaTrabajado), y como son: [parte del peso, reps] */
+const APROX={1:[[.6,6]],2:[[.5,10],[.7,5]]};
+/* sin zona (un ejercicio propio) no se sabe que musculo es: solo si es el primero */
+function cuantasAprox(id,t){const m=musculosDe(id);return !t.n?2:!m.length||m.some(z=>t.m[z])?0:1;}
 /* [[kg,reps]], o nada si no toca */
 function aproxDe(id,w){const e=EX[id]||{},k=curRoutine;if(e.load!==true||!(w>=8)||!llevaAprox(k,id))return [];
-  const t=yaTrabajado(k,id),m=musculosDe(id);
-  /* sin zona (un ejercicio propio) no se sabe que musculo es: solo si es el primero */
-  if(t.n&&(!m.length||m.some(z=>t.m[z])))return [];
+  const s=cuantasAprox(id,yaTrabajado(k,id));if(!s)return [];
   const l=availDB(id,k),inc=incFor(id,k),st=w>=20?2.5:1,menos=unSaltoMenos(id,w,k),
     rd=x=>l?(l.filter(v=>v<=x+1e-9).pop()||l[0])
       :inc?Math.max(inc,roundDownTo(id,x,k)):Math.max(st,Math.round(x/st)*st);
   let antes=0;
-  return (t.n?[[.6,6]]:[[.5,10],[.7,5]]).map(p=>[rd(w*p[0]),p[1]]).filter(p=>{
+  return APROX[s].map(p=>[rd(w*p[0]),p[1]]).filter(p=>{
     if(menos==null||p[0]>=menos-1e-9||p[0]<=antes)return false;antes=p[0];return true;});}
 function musculosDe(id){const z=ZONAS[id]||{};return (z.p||[]).concat(z.s||[]);}
 /* de carga y en la rutina, sin los calentamientos */
@@ -9725,18 +9727,34 @@ function trasVolver(){const f=alVolver;alVolver=null;if(f)f();}
    la de hoy. l: [{id,d}] */
 function dosisMin(k,id,rc){return rc||seriesAdapt(k,id)?doseHoy(k,id,null,rc):dose(k,id);}
 function estMinutes(key,rec){if(!ROUTINES[key])return 0;const rc=rec===undefined?recorteDe(sesionDe(key)):rec;
-  return minutosDe(filasDe(key,undefined,undefined,rc).filter(x=>!x.hecho).map(x=>({id:x.id,d:dosisMin(key,x.id,rc)})));}
+  return minutosDe(filasDe(key,undefined,undefined,rc).filter(x=>!x.hecho).map(x=>({id:x.id,o:x.origin,d:dosisMin(key,x.id,rc)})),key);}
 /* HU-06d y HU-06e: como quedaria. con {id: series}: con esas; siempre: la rutina
    sin nada de lo de hoy; filas: otra lista en vez de la de hoy */
 function minutosCon(key,con,siempre,filas){if(!ROUTINES[key])return 0;const rc=recorteDe(sesionDe(key));
   return minutosDe((filas||filasDe(key,siempre?SIEMPRE:undefined)).filter(x=>!x.hecho).map(x=>{const d=siempre?dose(key,x.id,true):dosisMin(key,x.id,rc);
-    if(con&&con[x.id]!=null)d.sets=con[x.id];return {id:x.id,d:d};}));}
-function minutosDe(l){var sec=0;
+    if(con&&con[x.id]!=null)d.sets=con[x.id];return {id:x.id,o:x.origin,d:d};}),key);}
+/* La cuenta, la misma en todas las pantallas y en el entrenador. l: [{id,o,d}] en el
+   orden en que se hacen (o: el puesto que ocupa, si es otro); k: su rutina.
+   HU-97. Antes no contaba dos cosas que en el gimnasio pasan siempre, y la cifra se
+   quedaba unos 10 minutos corta. El supuesto, que nadie ha medido con reloj:
+     - pasar al siguiente ejercicio cuesta 15 s; en el gimnasio, si lleva peso, 45:
+       llegar al aparato, ajustarlo y cargarlo
+     - alli, las series de aproximacion que la app propone (cuantasAprox), cada una con
+       sus repeticiones y 30 s de respiro. Sin mirar los kilos: la cifra de una rutina
+       no puede saltar porque un dia el peso pase de 7 a 8
+   En casa no se suman: no hay a donde ir y con mancuernas ligeras la app no propone
+   aproximacion. Uno suelto se mide sin la suya: no se sabe que lleva delante. Las
+   filas para una maquina siguen fuera. */
+const TIEMPO={paso:15,pasoGym:45,aprox:30};
+function minutosDe(l,k){var sec=0,r=ROUTINES[k]||{},gym=r.group==="Gimnasio",ya={n:0,m:{}};
   l.forEach(function(x){var e=EX[x.id],d=x.d;if(!e)return;
+    if(gym&&e.load===true&&e.tag!=="calent"&&(r.warm||[]).indexOf(x.o||x.id)<0){sec+=TIEMPO.pasoGym-TIEMPO.paso;
+      if(l.length>1)(APROX[cuantasAprox(x.id,ya)]||[]).forEach(function(p){sec+=p[1]*3.5+TIEMPO.aprox;});
+      ya.n++;musculosDe(x.id).forEach(function(z){ya.m[z]=1;});}
     if(e.type==="cardio"){sec+=(d.holdSec||0)+10;return;}
     var sets=d.sets||1,side=(e.type==="reps_side"||e.type==="hold_side")?2:1,work;
     if(e.type==="hold"||e.type==="hold_side"){work=(d.holdSec||30)*side;}else{work=(d.reps||10)*3.5*side;}
-    sec+=sets*work+(sets>1?(sets-1)*d.rest:0)+15;});
+    sec+=sets*work+(sets>1?(sets-1)*d.rest:0)+TIEMPO.paso;});
   return Math.max(1,Math.round(sec/60));}
 document.querySelectorAll(".nav .tab").forEach(a=>a.onclick=()=>{const v=a.dataset.v;if(!$(v).classList.contains("active"))pushHist({v:v});show(v);if(v==="home")renderHome();if(v==="history")renderHistory();if(v==="progress")renderProgress();if(v==="settings")listaAjustes();});
 let deferred=null;
