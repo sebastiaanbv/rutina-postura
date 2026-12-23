@@ -1362,7 +1362,7 @@
       cerrada=async app=>{await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"la hoja cerrada");await app.espera(30);};
 
     test("con dos rutinas que casi nunca se terminan, es lo primero, por delante de un estancado, y con un botón para cada una",app=>{
-      const D=F.dueno();delete D.rp_session;app.reiniciarMemoria();app.sembrar(D);const t=ve(app);
+      const D=F.dueno();delete D.rp_session;app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();const t=ve(app);
       expect(app.w.stalled().length).toBeGreaterThan(0);const l=app.$$("#pgAhora .acc").filter(x=>x.children.length);
       expect(l[0].id).toBe("medias");expect(!!l[1].querySelector(".prrow")).toBe(true);
       expect(t).toContain("Casi siempre quedan a medias");expect(texto(app.$("#medias h3"))).toBe("Casi siempre quedan a medias");expect(texto(app.$("#medias .accn"))).toBe("Tirón y Pierna");expect(t).toContain("¿Las dejamos en 60 min?");
@@ -1381,6 +1381,9 @@
       oye(app);app.$$("#planBody button").find(x=>texto(x)==="Aplicar").click();expect(min()<=60).toBe(true);
       oye(app);app.w.closePlan();await cerrada(app);expect([app.activa(),app.$("#medias")]).toEqual(["progress",null]);expect(app.leer("rp_prefs").mediasNo).toBe(undefined);
       expect(app.w.casiAMedias(app.w.histRows())).toEqual([]);
+      /* tampoco las guardadas antes de la v38, que solo dicen cuantos ejercicios tenia entera */
+      pone(app,[]);const N=app.ev("effList('gym_tiron',SIEMPRE).length"),viejas=n=>SEIS("e","m","e").map(x=>x[1]===GT?x.concat({exBase:undefined,exBaseDone:undefined,exTotal:n}):x);
+      expect(ve(app,viejas(N))).toContain("queda a medias Tirón");expect(ve(app,viejas(N+1))).toBe("");
       /* aplicarla y deshacerla ahi mismo es un no */
       ve(app,SEIS("e","m","e"));const M=min();oye(app);app.$("#medias button").click();await app.hasta(carta,5000,"la tarjeta");for(const t of ["Aplicar","Deshacer"]){oye(app);const b=app.$$("#planBody button").find(x=>texto(x)===t);expect([t,!!b]).toEqual([t,true]);b.click();}
       expect(min()).toBe(M);oye(app);app.w.closePlan();await cerrada(app);expect([app.$("#medias"),app.leer("rp_prefs").mediasNo]).toEqual([null,{gym_tiron:F.fecha(0)}]);app.reiniciarMemoria();});

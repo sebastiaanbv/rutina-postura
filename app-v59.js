@@ -10226,13 +10226,14 @@ let ahoraOrden=[];
    fuerza que casi siempre quedan a medias (media, la regla de la semana): 4 de sus ultimas 5 veces o, si entre todas son 5 de las
    6 ultimas, las que mas quedan asi; con menos no es costumbre (a quien le pasa una de cada diez veces le saldria al 3 % en
    medio año; a quien no termina nunca, a los cinco entrenos). Un dia con molestia o de descarga no dice que sea larga, y lo hecho
-   cuando tenia mas ejercicios o mas series no dice nada de como es ahora: recien acortada, empieza de cero. rows: histRows() */
+   cuando tenia mas ejercicios o mas series no dice nada de como es ahora (las de antes de la v38, sin exBase, por exTotal):
+   recien acortada, empieza de cero. rows: histRows() */
 const MEDIAS_DIAS=56;   /* lo que se mira hacia atras, y lo que dura un «Ahora no»: las ocho semanas de Estancado */
 function casiAMedias(rows){const no=prefGet("mediasNo",{}),P=rutinasDelPlan(),dl=descargas(),duele=[].concat(...Object.values(loadPain())),desde=dOffset(MEDIAS_DIAS),M={},D={},l=[],
-    mide=k=>{const b=routineBuckets(k,SIEMPRE),q=b.ent.concat(b.se,b.fin).filter(x=>!x.calienta);return {n:q.length,s:q.reduce((a,x)=>a+dose(k,x.id,true).sets,0)};},
+    mide=k=>{const b=routineBuckets(k,SIEMPRE),q=b.ent.concat(b.se,b.fin).filter(x=>!x.calienta);return {n:q.length,t:effList(k,SIEMPRE).length,s:q.reduce((a,x)=>a+dose(k,x.id,true).sets,0)};},
     son=q=>q.filter(x=>x.m).length;
   rows.forEach(r=>{const k=r.key,x=r.de,g=k+"|"+r.date;if(!hayRutina(k)||!esDeFuerza(ROUTINES[k].group)||r.date<=desde||enDescarga(r.date,dl)||duele.indexOf(r.date)>=0)return;
-    const m=M[k]=M[k]||mide(k);if(x.exBase>m.n||x.serBase>m.s*1.1)return;   /* el margen, por «Una serie más» */
+    const m=M[k]=M[k]||mide(k);if((x.exBase?x.exBase>m.n:x.exTotal>m.t)||x.serBase>m.s*1.1)return;   /* el margen, por «Una serie más» */
     if(!D[g])l.push(D[g]={k:k,f:r.date,m:true});if(!r.media)D[g].m=false;});
   l.sort((a,b)=>a.f<b.f?1:a.f>b.f?-1:0);const todas=son(l.slice(0,6))>=5;
   return Object.keys(M).map(k=>{const q=l.filter(x=>x.k===k).slice(0,5);return {k:k,de:q.length,m:son(q)};})
