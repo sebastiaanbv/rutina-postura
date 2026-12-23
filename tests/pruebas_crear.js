@@ -41,7 +41,7 @@
   async function prueba(app,c,t){const f=app.w.__iaFalsa,antes=rp(),n=app.$$("#entLog .entcard").length;f.cola.length=0;await di(app,t||"hazlo",propon(c),dice("No se puede."));
     expect(cambio(antes)).toEqual([]);return app.$$("#entLog .entcard").length>n?"":vuelve(f);}
 
-  escenario("Crear · un ejercicio (HU-90)",F.dueno,()=>{
+  escenario("Crear · un ejercicio (HU-90)",Fixtures.largo(F.dueno),()=>{
     test("de la biblioteca: la tarjeta dice dónde va y por qué, al proponer no se escribe nada, y al aplicar entra entero en su sitio y se deshace",async app=>{
       const f=await listo(app),antes=rp(),n=lista(app,"gym_tiron").length,M=app.w.estMinutes("gym_tiron",null);
       await di(app,"agrega face pull a la rutina de espalda",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"})));
@@ -312,7 +312,7 @@
       await mal(semana([Object.assign(E("E1"),{lista:todos("caminadora",ej("remo_maquina"),ej("jalon_pecho"))})],[["lunes","E1"],["martes","descanso"],["miércoles","descanso"],["jueves","descanso"],["viernes","descanso"]]),/ojo: la semana no trabaja el pecho/);});
   });
 
-  escenario("Crear · rehacer una que ya tiene (HU-90)",F.dueno,()=>{
+  escenario("Crear · rehacer una que ya tiene (HU-90)",Fixtures.largo(F.dueno),()=>{
     const CORTA=()=>todos(ej("caminadora",{segundos:180}),"elevaciones_laterales","press_hombro_db","press_banca_db",ej("fondos_paralelas",{series:2}),"extension_triceps_db");
     test("los descansos que cambian se ven con el de antes, también si es lo único; y calentar dice cuánto",async app=>{
       await listo(app);const l=lista(app,"gym_empuje"),d=id=>app.w.dose("gym_empuje",id,true).rest,con=o=>l.map(x=>ej(x,o[x]?{descanso_s:o[x]}:{})),antes=rp();
@@ -378,7 +378,7 @@
       expect(await prueba(app,{tipo:"crear_rutina",nombre:"Fuerte",grupo:"Casa",minutos:null,aparatos:null,lista:todos("marcha_sitio","sentadilla_silla","pistol-squat"),nuevos:[],dias:null,hoy:false,primero:null,a_proposito:false})).toMatch(/es de los avanzados/);});
   });
 
-  escenario("Crear · lo que se lee antes de aplicar es lo que queda (HU-111)",F.dueno,()=>{
+  escenario("Crear · lo que se lee antes de aplicar es lo que queda (HU-111)",Fixtures.largo(F.dueno),()=>{
     /* tres dias de cuerpo entero de una hora, que recortan casi todo */
     const D3=[["lunes","Cuerpo A"],["martes","descanso"],["miércoles","Cuerpo B"],["jueves","descanso"],["viernes","Cuerpo C"],["sábado","descanso"],["domingo","descanso"]],
       TRES=()=>[["Cuerpo A",["press_banca_db","jalon_pecho","elevaciones_laterales","curl_predicador"]],["Cuerpo B",["prensa_inclinada","press_hombro_db","remo_maquina","curl_femoral_sentado","extension_triceps_polea"]],["Cuerpo C",["hip_thrust_db","fondos_paralelas","remo_polea","extension_cuadriceps","elevacion_pantorrilla"]]].map(x=>({nombre:x[0],minutos:null,primero:null,lista:todos(ej("caminadora",{segundos:180}),"hack_squat",...x[1])})),

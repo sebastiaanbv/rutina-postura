@@ -18,7 +18,7 @@
   const libresDe=app=>DIAS.filter(i=>!app.w.esFuerza((app.leer("rp_plan")||[])[i])),DIAS=[0,1,2,3,4,5,6];
   const carga=async app=>{if(app.ev("typeof arArma")!=="function")await app.w.entCarga();};
 
-  escenario("Armar sin clave · la hoja (HU-117)",masa,()=>{
+  escenario("Armar sin clave · la hoja (HU-117)",Fixtures.largo(masa),()=>{
     test("con molestia en el pullover tampoco sale estirar el pecho en la puerta ni colgarse: es el mismo hombro (HU-131)",async app=>{await carga(app);
       for(const d of [masa(),salud()]){app.sembrar(d);for(const x of ["pec_puerta","wall_angels","colgado_escapular"])expect([x,app.ev("arSano("+JSON.stringify(x)+",['pullover_polea'])")]).toEqual([x,false]);
         for(const x of ["remo_maquina","pec_deck_inverso","extension_triceps_polea"])expect([x,app.ev("arSano("+JSON.stringify(x)+",['pullover_polea'])")]).toEqual([x,true]);}
@@ -210,7 +210,7 @@
   });
 
   /* ---- una rutina larga, mas corta para siempre (HU-120) ---- */
-  escenario("Dejarla en 60 min · acortar una rutina para siempre (HU-120)",masa,()=>{
+  escenario("Dejarla en 60 min · acortar una rutina para siempre (HU-120)",Fixtures.largo(masa),()=>{
     const SOBRA="Solo sale lo que le sobra a tu semana: a ningún músculo le falta por esto.",P=["gym_empuje","rest","gym_tiron","rest","gym_pierna","rest","rest"],edita=async(app,k,d)=>{
         /* la hoja, cerrada: con ella abierta de antes no se veia que se pintaba antes de abrirla */
         if(app.$("#planov").classList.contains("show")){app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"la hoja cerrada");}app.sembrar(d||masa({rp_plan:P}));app.reiniciarMemoria();app.w.mergeCustom();app.w.weekStats();app.w.openRoutine(k);suelta(app);app.w.openEditor(k);suelta(app);},
@@ -415,7 +415,7 @@
       expect(y.e).toContain("no queda con qué armarla");expect(y.e).not.toMatch(/crear_semana|Falla/);app.reiniciarMemoria();});
   });
 
-  escenario("Armar sin clave · lo que arma (HU-117)",masa,()=>{
+  escenario("Armar sin clave · lo que arma (HU-117)",Fixtures.largo(masa),()=>{
     test("masa en gimnasio, de 1 a 6 días y de 20 a 75 minutos: cabe, va en orden, no deja un grande en cero y cubre más cuanto más tiempo hay",async app=>{
       await carga(app);const mal=[],cubre={};for(let d=1;d<=6;d++)for(const m of [20,30,45,60,75]){pon(app,masa());const o=sem(d,m),x=mira(app,o);mal.push(...falla(app,o,x));if(x.e)continue;
           if(d*m>=60)GRANDES.forEach(z=>{if(!(x.g[z][0]>0))mal.push(d+" días de "+m+": "+z+" en cero");});if(d*m>=180)GRANDES.concat("delt_lateral","biceps","triceps").forEach(z=>{if(!(x.g[z][0]>=2))mal.push(d+" días de "+m+": "+z+" casi en cero");});

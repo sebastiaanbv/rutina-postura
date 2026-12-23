@@ -236,7 +236,7 @@
       expect(app.w.seriesQueSeVan(B,["bird_dog"])).toBe("");app.reiniciarMemoria();});
   });
 
-  escenario("Ejercicios que no haces · desde la serie y con la sesión a medias (HU-18)",F.dueno,()=>{
+  escenario("Ejercicios que no haces · desde la serie y con la sesión a medias (HU-18)",Fixtures.largo(F.dueno),()=>{
     test("en la ficha: la hoja dice qué pasa en cada rutina que lo lleva, y al aceptar se sigue en el que ocupa su sitio",async app=>{
       abre(app,F.dueno,T,RM);const f=app.foto(),t=await excluye(app);
       expect(t).toContain("Tirónentra "+app.ev("EX."+RP+".name"));expect(t).toContain("Empujeentra "+app.ev("EX."+RP+".name"));expect(t).not.toContain("Pierna");

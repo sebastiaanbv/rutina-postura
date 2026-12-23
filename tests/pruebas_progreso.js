@@ -404,7 +404,7 @@
     expect(v.mes).toContain(" "+n+(n===1?" récord":" récords")+(n||del(previo)?" "+(d<0?"−":"+")+Math.abs(d):"")+" Comparado");
     const L=app.leer("rp_logs"),d30=new Date(Date.parse(r.hoy)-30*864e5).toISOString().slice(0,10),cal=app.w.warmIds();
     expect(v.records).toBe(listaRecords(r.calculos,r.hoy,Object.keys(L).filter(id=>app.ev("EX")[id]&&!cal[id]&&L[id].some(x=>x.date>=d30&&(x.sets||[]).length)).length));}
-  escenario("Progreso · igual que v35 (referencia guardada)",F.vacio,()=>{
+  escenario("Progreso · igual que v35 (referencia guardada)",Fixtures.largo(F.vacio),()=>{
     /* HU-107: lo hecho el mismo dia que dolia esa zona ya no cuenta como estancado, y v35 lo contaba. Aqui la
        molestia de los datos se anota al dia siguiente, que en lo demas es lo mismo: la referencia sigue entera */
     const alOtroDia=j=>()=>{const D=j(),p=D.rp_pain||{};Object.keys(p).forEach(id=>p[id]=p[id].map(f=>new Date(Date.parse(f)+864e5).toISOString().slice(0,10)));return D;};
@@ -1355,7 +1355,7 @@
 
   /* ==== HU-129: casi siempre a medias ====
      El consejo hablaba de la contractora mientras Tiron y Pierna se quedaban siempre sin terminar */
-  escenario("Progreso · si las rutinas casi siempre quedan a medias, eso va primero (HU-129)",F.vacio,()=>{
+  escenario("Progreso · si las rutinas casi siempre quedan a medias, eso va primero (HU-129)",Fixtures.largo(F.vacio),()=>{
     const texto=el=>el?el.textContent.replace(/\s+/g," ").trim():"",P=["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],GE="gym_empuje",GT="gym_tiron",GP="gym_pierna",
       oye=app=>app.ev("sordoT=hojaT=-Infinity;typeof entToque==='undefined'||(entToque=-Infinity)"),
       /* la de hace n dias en k: «m», a medias (un tercio); «e», entera; o: lo demas de la entrada */

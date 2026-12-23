@@ -191,7 +191,7 @@
       app.reiniciarMemoria();app.w.show("home");});
   });
 
-  escenario("HU-34 · la sesión de hoy que quedó abierta",F.vacio,()=>{
+  escenario("HU-34 · la sesión de hoy que quedó abierta",Fixtures.largo(F.vacio),()=>{
     const pinta=(app,D,h,fn)=>alas(app,h,async()=>{deLaSesion(app,D);app.w.show("home");app.w.renderHome();return fn&&fn();});
     const tarjeta=app=>app.texto("#todayCard");
     const hoja=app=>app.$("#finov").classList.contains("show");

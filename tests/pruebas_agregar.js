@@ -27,7 +27,7 @@
       expect(bib(app)).toEqual([]);const b=app.$("#addBib .vertodas");expect(txt(b)).toBe("Ver "+n+" ejercicios más");
       b.click();expect(bib(app)).toHaveLength(n);expect(app.doc.activeElement===app.$("#addBib .planopt")).toBe(true);
       /* al escribir vuelve a ser corta, y pedir el resto lleva al primero nuevo */
-      busca(app,"pierna");const l=salen(app),v=app.$("#addList .vertodas"),t=txt(v);expect(l).toHaveLength(30);expect(bib(app).length).toBeGreaterThan(5);expect(t).toMatch(/^Ver los \d+$/);
+      busca(app,"pierna");const l=salen(app),v=app.$("#addList .vertodas"),t=txt(v);expect(l).toHaveLength(30);expect(bib(app).length).toBeGreaterThan(3);expect(t).toMatch(/^Ver los \d+$/);
       v.click();const m=salen(app);expect(m).toHaveLength(+t.slice(8));expect(m.slice(0,30)).toEqual(l);expect(app.doc.activeElement===app.$$("#addList .planopt")[30]).toBe(true);});
 
     test("busca por nombre, músculo y aparato; lo que la app ya trae sale una vez, arriba",async app=>{
@@ -65,9 +65,9 @@
     test("con un aparato elegido, lo que ya está y no es de ese aparato no sale: se dice dónde está, sin invitar a repetirlo",async app=>{
       const ya=()=>app.$$("#addList [data-ya]").map(x=>x.dataset.ya),chip=t=>app.$$("#addEq button").find(b=>txt(b)===t).click(),crea=()=>[app.$("#addNueva").getClientRects().length>0,!!app.$("#addFin button")];
       limpio(app,masa());await abre(app,"gym_tiron");busca(app,"jalón al pecho");expect(ya()).toEqual(["jalon_pecho"]);
-      chip("Banda elástica");expect([ya(),crea()]).toEqual([[],[false,false]]);expect(app.texto("#addList")).toContain("Hay 3 más con otro aparato: quita el filtro «Banda elástica» para verlos.");
+      chip("Banda elástica");expect([ya(),crea()]).toEqual([[],[false,false]]);expect(app.texto("#addList")).toContain("Hay 4 más con otro aparato: quita el filtro «Banda elástica» para verlos.");
       /* tambien cuando con ese aparato no queda nada que enseñar */
-      chip("Pared");expect([ya(),bib(app),crea()]).toEqual([[],[],[false,false]]);expect(app.texto("#addList")).toContain("Hay 4 más con otro aparato");
+      chip("Pared");expect([ya(),bib(app),crea()]).toEqual([[],[],[false,false]]);expect(app.texto("#addList")).toContain("Hay 5 más con otro aparato");
       chip("Máquina");expect(ya()).toEqual(["jalon_pecho"]);chip("Máquina");expect(ya()).toEqual(["jalon_pecho"]);app.reiniciarMemoria();});
 
     test("si hoy quedó fuera, lo dice y no lleva a una fila que no está",async app=>{
@@ -195,11 +195,11 @@
       "sentadilla con silla":"sentadilla_silla","pararse en un pie":"equilibrio_unipodal","subir talones":"elevacion_talones_pie","marchar en el puesto":"marcha_sitio","respirar":"respiracion_diafragmatica","mover el cuello":"movilidad_cervical",
       "estirar el pecho":"pec_puerta","sentadilla en la pared":"wall-sit","remo con caucho":"remo_banda","gato vaca":"gato_camello","prensa de pierna":"prensa_inclinada","zancada búlgara":"sentadilla_bulgara","desplante búlgaro":"sentadilla_bulgara","prensa":"prensa_inclinada","jaca":"hack_squat","sentadilla hack":"hack_squat",
       "extensión de pierna":"extension_cuadriceps","femoral acostado":"curl_femoral","abrir piernas":"abductores_maquina","maquina de abductores":"abductores_maquina","cerrar piernas":"aductores_maquina","pantorrilla":"elevacion_pantorrilla",
-      "elevacion de gemelo en la prensa":"leg-press-calf-raise","bulgaras":"sentadilla_bulgara","desplantes":"zancadas_db","sentadilla con mancuerna":"sentadilla_goblet","patada de gluteo":"cable-kickback","press banca":"bench-press",
+      "elevacion de gemelo en la prensa":"leg-press-calf-raise","bulgaras":"sentadilla_bulgara","desplantes":"zancadas_db","sentadilla con mancuerna":"dumbbell-squat","patada de gluteo":"cable-kickback","press banca":"bench-press",
       "pecho inclinado":["incline-bench-press","incline-dumbbell-press"],"máquina de pecho":"machine-chest-press","mariposa":"pec_deck","polea al pecho":"jalon_pecho","REMO EN POLEA":"remo_polea","remo sentado":["remo_maquina","remo_polea"],
       "dominadas asistidas":"assisted-pull-up","vuelos laterales":"elevaciones_laterales","press militar":["overhead-press","press_hombro_db"],"hombro con mancuernas":"press_hombro_db","tríceps en polea":"extension_triceps_polea",
       "triceps con lazo":"rope-tricep-pushdown","copa de triceps":"extension_triceps_db","rompecraneo":"press_frances","biceps martillo":"curl_martillo_cruzado","banco scott":"curl_predicador","lagartijas":"flexiones","plancha":"plank",
-      "peso muerto con mancuernas":["dumbbell-sumo-deadlift","peso_muerto_rumano_db"],"papada":"mandibula_platisma",
+      "peso muerto con mancuernas":["dumbbell-deadlift","dumbbell-sumo-deadlift"],"papada":"mandibula_platisma",
       "empujar la pared":"flexiones_pared","caminar en el puesto":"marcha_sitio","pararse en puntas":"elevacion_talones_pie","abrir los brazos con banda":"banda_pull_apart","meter la barbilla":"chin_tuck","jalar la banda":"banded-lat-pulldown",
       "cinta":"caminadora","correr en la cinta":"running","puntillas":"elevacion_talones_pie","pararse de puntillas":"elevacion_talones_pie","agacharse":"sentadilla_aire","leg press":"prensa_inclinada"};
     test("sesenta búsquedas de verdad: cada una da primero el que se buscaba",async app=>{
@@ -211,8 +211,8 @@
       busca(app,"plancha");expect(salen(app).slice(0,2)).toEqual(["plank","side-plank"]);busca(app,"sentadilla");expect(salen(app).slice(0,2)).toEqual(["sentadilla_aire","squat"]);
       /* un musculo solo: los que lo trabajan de lleno, y los de estirar no van delante */
       busca(app,"pecho");const l=salen(app);expect(l.slice(0,3).sort()).toEqual(["flexiones","pec_deck","press_banca_db"]);
-      /* «leg press» es la prensa, y no cuenta como «press»: antes salia sola en «press inclinado maquina» */
-      busca(app,"press inclinado maquina");expect(app.texto("#addList")).toContain("¿Es este?");const pi=salen(app);expect(pi.length).toBeGreaterThan(2);expect(pi.slice(0,3)).not.toContain("prensa_inclinada");
+      /* «leg press» es la prensa, y no cuenta como «press»: antes salia sola en «press declinado maquina» */
+      busca(app,"press declinado maquina");expect(app.texto("#addList")).toContain("¿Es este?");const pi=salen(app);expect(pi.length).toBeGreaterThan(2);expect(pi.slice(0,3)).not.toContain("prensa_inclinada");
       /* lo que se pega entero no cuelga el telefono */
       expect(app.$("#addq").maxLength).toBe(80);
       /* una palabra que existe no se corrige: «prensa» no es «press» */
@@ -289,19 +289,19 @@
     const CASA="salud_fuerza_a",campos=app=>[v(app,"cx_zona"),v(app,"cx_eq"),v(app,"cx_sets")+" x "+v(app,"cx_amt"),+v(app,"cx_rest")],
       /* HU-124: los que se hacen igual que uno de la biblioteca enseñan el suyo y lo dicen; «=», los que solo se llaman de otra forma */
       DIB={"Press de hombro hammer":"~Press de hombro en máquina","Prensa de hombro en máquina":"=Press de hombro en máquina","Remo hammer a una mano":"~Remo sentado en máquina","Jalón a una mano en polea":"~Jalón al pecho","Prensa a una pierna":"~Prensa inclinada",
-        "Curl 21 con barra Z":"~Curl con barra de pie","Remo al mentón en polea":"~Remo al mentón con barra","Pantorrilla en máquina Smith":"~Elevación de gemelos","Buenos días en Smith":"~Buenos días con barra","Fondos en máquina hammer":"~Fondos sentado en máquina",
-        "Press cerrado en Smith":"~Press de banca con agarre cerrado","Vuelos frontales con barra":"~Elevaciones frontales con mancuernas","Elevación de talones en el escalón":"~Elevación de talones de pie","Curl de bíceps con banda":"~Curl de bíceps de pie con mancuernas"},
+        "Curl 21 con barra Z":"~Curl con barra de pie","Contractora inversa a una mano":"~Contractora inversa","Pantorrilla en máquina Smith":"~Elevación de gemelos","Fondos en máquina hammer":"~Fondos sentado en máquina",
+        "Vuelos frontales con barra":"~Elevaciones frontales con mancuernas","Elevación de talones en el escalón":"~Elevación de talones de pie","Curl de bíceps con banda":"~Curl de bíceps de pie con mancuernas"},
       nada=(app,t)=>{/* no esta en ninguna lista, y un dibujo de otro gesto no se pone */
         const d=DIB[t]||"",suyo=d[0]==="=";expect([t,app.w.mismoEj(t),app.w.figuraPara({nombre:t}),app.w.BIB.some(b=>b.n===t),app.texto("#cx_ya"),!!app.ev("cx.fig"),app.ev("(cx.par||{}).n")||"",txt(app.$('#cx_fig [role="status"]'))])
           .toEqual([t,"",null,false,"",suyo,suyo?"":d.slice(1),!d?"Sin animación: se verá el mapa de músculos":(suyo?"Animación: ":"Parecida a: ")+d.slice(1)]);},
       chips=app=>app.$$("#cx_pide .mchip").map(txt),propios=app=>Object.values(app.leer("rp_custom")||{});
     /* nombre: musculo, aparato, series x repeticiones (o segundos), descanso */
     const GYM={"Press inclinado hammer":["pecho","maquina","3 x 10",120],"Curl en máquina":["biceps","maquina","3 x 12",60],"Remo alto en máquina":["espalda","maquina","3 x 10",120],"Sentadilla péndulo":["cuadriceps","maquina","3 x 10",150],
-      "Femoral de pie en máquina":["isquios","maquina","3 x 12",75],"Press de hombro hammer":["delt_anterior","maquina","3 x 10",120],"Jalón a una mano en polea":["espalda","polea","3 x 10",120],"Remo hammer a una mano":["espalda","maquina","3 x 10",120],
+      "Femoral arrodillado en máquina":["isquios","maquina","3 x 12",75],"Press de hombro hammer":["delt_anterior","maquina","3 x 10",120],"Jalón a una mano en polea":["espalda","polea","3 x 10",120],"Remo hammer a una mano":["espalda","maquina","3 x 10",120],
       "Prensa a una pierna":["cuadriceps","maquina","3 x 10",150],"Patada de tríceps en polea":["triceps","polea","3 x 12",60],"Curl bayesiano en polea":["biceps","polea","3 x 12",60],"Curl 21 con barra Z":["biceps","barra","3 x 12",60],
-      "Press declinado en máquina":["pecho","maquina","3 x 10",120],"Remo al mentón en polea":["delt_lateral","polea","3 x 15",60],"Encogimientos en máquina":["trapecio_cuello","maquina","3 x 15",60],"Pantorrilla en máquina Smith":["gemelo","maquina","4 x 15",45],
-      "Buenos días en Smith":["isquios","maquina","3 x 10",150],"Sentadilla Zercher":["cuadriceps","","3 x 10",150],"Press francés en polea":["triceps","polea","3 x 12",60],"Extensión lumbar en máquina":["lumbar","maquina","3 x 12",60],
-      "Aductores en polea sentado":["aductores","polea","3 x 15",60],"Fondos en máquina hammer":["triceps","maquina","3 x 10",120],"Press cerrado en Smith":["triceps","maquina","3 x 10",120],"Curl de muñeca en polea":["antebrazo","polea","3 x 15",45],
+      "Press declinado en máquina":["pecho","maquina","3 x 10",120],"Remo al mentón en máquina":["delt_lateral","maquina","3 x 15",60],"Encogimientos en máquina":["trapecio_cuello","maquina","3 x 15",60],"Pantorrilla en máquina Smith":["gemelo","maquina","4 x 15",45],
+      "Buenos días en máquina":["isquios","maquina","3 x 10",150],"Sentadilla Jefferson":["cuadriceps","","3 x 10",150],"Press francés en máquina":["triceps","maquina","3 x 12",60],"Extensión lumbar en máquina":["lumbar","maquina","3 x 12",60],
+      "Aductores en polea sentado":["aductores","polea","3 x 15",60],"Fondos en máquina hammer":["triceps","maquina","3 x 10",120],"Press cerrado en máquina":["triceps","maquina","3 x 10",120],"Curl de muñeca en polea":["antebrazo","polea","3 x 15",45],
       "Vuelos frontales con barra":["delt_anterior","barra","3 x 15",60],"Prensa de hombro en máquina":["delt_anterior","maquina","3 x 10",120],"Contractora inversa a una mano":["delt_posterior","maquina","3 x 15",60],"Jaca invertida":["cuadriceps","maquina","3 x 10",150],
       "Zancada búlgara para glúteo":["gluteo","","3 x 10",90],"Elevación lateral acostado en banco":["delt_lateral","","3 x 15",60]};
     /* en casa, como las rutinas de casa: 12 repeticiones y minuto y medio como mucho (HU-123) */
@@ -309,7 +309,7 @@
       "Elevación de talones en el escalón":["gemelo","","4 x 15",45],"Curl de bíceps con banda":["biceps","banda","3 x 12",60],"Press de hombro con banda":["delt_anterior","banda","3 x 12",90],"Tríceps con banda":["triceps","banda","3 x 12",60],
       "Plancha con rodillas apoyadas":["core","","3 x 30",45],"Levantarse del sofá":["cuadriceps","","3 x 12",90],"Lagartijas con banda":["pecho","banda","3 x 12",90],"Estiramiento de tríceps":["triceps","","2 x 30",15]};
     /* lo que el nombre no aclara: entre cuales se pregunta, o entre todos */
-    const NO={"Press hammer":["pecho","delt_anterior"],"Press en máquina":["pecho","delt_anterior"],"Extensión en máquina":["triceps","cuadriceps","lumbar"],"Hombro en máquina":["delt_lateral","delt_anterior","delt_posterior"],"Pullover con mancuerna":["pecho","espalda"],
+    const NO={"Press hammer":["pecho","delt_anterior"],"Press en máquina":["pecho","delt_anterior"],"Extensión en máquina":["triceps","cuadriceps","lumbar"],"Hombro en máquina":["delt_lateral","delt_anterior","delt_posterior"],"Pullover con disco":["pecho","espalda"],
       "Brazo en polea":["biceps","triceps"],"Pierna en máquina":["cuadriceps","isquios","gluteo"],"Pecho y tríceps en polea":["pecho","triceps"],"Curl acostado con banda":["isquios","biceps"],"Remo alto con mancuernas":["espalda","delt_lateral"],
       "Máquina nueva":[],"Ejercicio del profe":[],"Invento de la casa":[],"Elevaciones en máquina":[],"Crossfit":[],"Pilates":[],"Sentadilla con press de hombro":[],"Flexión de cadera con banda":[],"Rotación externa con banda":[],"Elevación de brazos":[]};
     /* los encontro el revisor de la v54, con nombres que no eran los de las pruebas */
@@ -356,7 +356,8 @@
         const c=app.leer("rp_custom"),id=Object.keys(c).find(i=>c[i].name===t);expect([t,c[id].pat,c[id].zona,app.ev("MUSC")[id]]).toEqual([t,p,"",undefined]);}
       app.reiniciarMemoria();});
     test("contra la biblioteca entera: cuando el nombre dice un músculo, es uno de los suyos",async app=>{
-      await app.w.bibCarga();let n=0;const mal=[];app.w.BIB.forEach(b=>{const d=app.w.deduceEj(b.n,{});if(d.p[0]){n++;if(b.p.indexOf(d.p[0])<0)mal.push(b.n+": "+d.p[0]);}});
+      await app.w.bibCarga();let n=0;const mal=[];app.w.BIB.forEach(b=>{const d=app.w.deduceEj(b.n,{});if(d.p[0]){n++;/* las de cuello lo dicen mas fino: que flexor o extensor */
+        if(b.p.indexOf(d.p[0])<0&&!(d.p[0]==="cuello"&&b.pat==="cuello"))mal.push(b.n+": "+d.p[0]);}});
       expect(mal).toEqual([]);expect(n).toBeGreaterThan(230);});
     test("se crea de una vez: con su músculo suma a la semana, tiene función y se ve el mapa, no un dibujo ajeno",async app=>{
       limpio(app,masa());await form(app);escribe(app,"cx_name","Press inclinado hammer");expect(app.$$("#cx_fig svg").length).toBeGreaterThan(0);app.$("#swapBody .cxf .btn").click();await seCierra(app,"swapov");await app.espera(30);

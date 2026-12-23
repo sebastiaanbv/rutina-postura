@@ -101,7 +101,7 @@
       delete app.w.__iaFalsa;});
   });
 
-  escenario("Entrenador · la conversación (HU-89)",F.dueno,()=>{
+  escenario("Entrenador · la conversación (HU-89)",Fixtures.largo(F.dueno),()=>{
     test("varias vueltas: mira la rutina y el historial, contesta corto, y la segunda pregunta lleva lo hablado sin repetir la ficha",async app=>{
       const f=await listo(app),antes=rp();
       await di(app,"¿cómo voy en press de pecho?",usa(["ver_historial",{ejercicio_id:"press_banca_db",desde:null,hasta:null}]),usa(["ver_rutina",{rutina:"gym_empuje"}],["ver_progreso",{}]),dice("Vas subiendo. **Sigue** así."));
@@ -336,7 +336,7 @@
       for(const t of ["me quedaron 2 en la última","podía hacer dos más","llegué al fallo"]){await di(app,t,propon(c("registrar_sesion",2)));expect(ult()).toContain("podía 2 más");await listo(app);}});
   });
 
-  escenario("Entrenador · dolor y señales de alarma (HU-89)",F.dueno,()=>{
+  escenario("Entrenador · dolor y señales de alarma (HU-89)",Fixtures.largo(F.dueno),()=>{
     test("señales de alarma: contesta la app al momento, sin gastar ni esperar, y manda a urgencias",async app=>{
       const f=await listo(app);
       for(const t of ["ayer haciendo pierna sentí una presión en el pecho que me bajaba al brazo, ¿le bajo al peso?","me duele el pecho","casi me desmayo en la prensa","me falta el aire subiendo escaleras","no siento un lado de la cara","se me escapa la orina desde que me duele la espalda","después de entrenar la orina me sale oscura","tengo dormida la entrepierna"]){
@@ -1246,7 +1246,7 @@
       await aplica(app);expect(app.leer("rp_extras").gym_empuje).toEqual(["pec_deck"]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
   });
 
-  escenario("Entrenador · lo contado cuenta en la semana, y si no, se dice (HU-106)",F.vacio,()=>{
+  escenario("Entrenador · lo contado cuenta en la semana, y si no, se dice (HU-106)",Fixtures.largo(F.vacio),()=>{
     const E="gym_empuje",T="gym_tiron",M="postura_movilidad",LA="Cuenta como entreno completo",UNA="Solo una parte",
       base=()=>({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:[E,null,T,null,"gym_pierna",null,null]}),
       reg=(k,ej,o)=>Object.assign({tipo:"registrar_sesion",dia:F.fecha(0),rutina:k,ejercicios:ej,hora:null,minutos:null,otra_vez:false,completa:null},o||{}),
@@ -1387,7 +1387,7 @@
 
   /* HU-123: preguntaba cuánto pesa una barra o cómo calentar y leía «Los kilos los decide la app…», que no contesta. El filtro sigue
      quitando la carga de trabajo que el modelo se inventa; lo demás pasa, y lo que se quita se cambia por el dato de la app */
-  escenario("Entrenador · los kilos: una orden inventada no, un dato sí (HU-123)",F.dueno,()=>{
+  escenario("Entrenador · los kilos: una orden inventada no, un dato sí (HU-123)",Fixtures.largo(F.dueno),()=>{
     /* lo que se lee si a q el modelo contesta t. d: el dolor del que habla la charla */
     const lee=(app,q,t,d)=>{const S=app.ev("entS");S.vista=[{q:"yo",t:q}];S.duele=d||null;try{return app.w.entFiltra(t,app.w.entOidas(S,[]),S.duele);}finally{S.vista=[];S.duele=null;}},
       JALON="¿con cuánto hago el jalón?",CAL="¿cómo caliento para el jalón?",P="Hoy la app te propone 55 kg × 12 en Jalón al pecho.",C="Para calentar en Jalón al pecho, la app te propone 1×10 con 27,5 kg y 1×5 con 37,5 kg.",

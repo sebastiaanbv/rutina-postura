@@ -13,7 +13,7 @@
   const cierra=async(app,id)=>{if(!app.$("#"+id).classList.contains("show"))return;oye(app);app.w.history.back();await app.hasta(()=>!app.$("#"+id).classList.contains("show"),3000,"que cierre "+id);await app.espera(30);};
 
   /* ---------- 1. la accion, a la vista ---------- */
-  escenario("La acción a la vista (HU-128) · el pie de las hojas",F.dueno,()=>{
+  escenario("La acción a la vista (HU-128) · el pie de las hojas",Fixtures.largo(F.dueno),()=>{
     const D=F.fecha(3),dueno=()=>{const d=F.dueno();delete d.rp_session;d.rp_checks={};return d;},
       ultimo=app=>{const L=app.leer("rp_logs"),id=Object.keys(L).find(x=>app.ev("EX")[x]&&app.ev("EX")[x].load===true&&(L[x][L[x].length-1].sets||[]).length>2);return [id,L[id].length-1,L[id][L[id].length-1].date];};
     /* lo que hay en el pie de una propuesta ya aplicada */
@@ -232,7 +232,7 @@
   });
 
   /* ---------- 5. «¿Menos tiempo?» con un punto medio ---------- */
-  escenario("La acción a la vista (HU-128) · «¿Menos tiempo?» en una rutina larga",F.dueno,()=>{
+  escenario("La acción a la vista (HU-128) · «¿Menos tiempo?» en una rutina larga",Fixtures.largo(F.dueno),()=>{
     test("una de más de una hora ofrece 60: cabe, se queda con más que la de 45 y es la misma regla; una de menos, no",async app=>{
       const D=()=>{const d=F.dueno();delete d.rp_session;d.rp_checks={};return d;};let largas=0;
       for(const k of [E,T,P]){siembra(app,D);const M=app.w.estMinutes(k,null),n=rc=>app.w.effList(k,undefined,undefined,rc),ser=rc=>n(rc).reduce((a,id)=>a+app.w.doseHoy(k,id,null,rc).sets,0);if(M>60)largas++;

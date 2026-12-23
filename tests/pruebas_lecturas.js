@@ -23,10 +23,11 @@
   const linea=app=>Array.from(app.mas().querySelectorAll(".porque"));
 
   escenario("Lecturas · por qué está en tu rutina (HU-35)",F.dueno,()=>{
+    /* los que la app saco de la lista (HU-144) la conservan: quien los agrega, o edito su rutina, la sigue leyendo */
     test("cada ejercicio de fuerza que no es calentamiento tiene su frase, y ninguna frase es de otro",app=>{
       const R=app.ev("ROUTINES"),GK=app.ev("GYMKEYS");expect(GK.slice().sort()).toEqual(FUERZA.slice().sort());
-      FUERZA.forEach(k=>expect(Object.keys(R[k].why).sort()).toEqual(principales(app,k).slice().sort()));
-      Object.keys(R).forEach(k=>Object.keys(R[k].why||{}).forEach(id=>{expect(R[k].list).toContain(id);expect((R[k].warm||[]).indexOf(id)).toBe(-1);}));});
+      FUERZA.forEach(k=>expect(Object.keys(R[k].why).filter(id=>(R[k].extras||[]).indexOf(id)<0).sort()).toEqual(principales(app,k).slice().sort()));
+      Object.keys(R).forEach(k=>Object.keys(R[k].why||{}).forEach(id=>{expect(R[k].list.concat(R[k].extras||[])).toContain(id);expect((R[k].warm||[]).indexOf(id)).toBe(-1);}));});
 
     test("las frases son cortas, sin exclamaciones y sin motivos de salud; las de Casa dicen para qué sirven",app=>{
       const R=app.ev("ROUTINES"),no=/salud|lesi[oó]n|dolor|duel|molest|manguito|hernia|opera|cirug|m[eé]dic|terap|rehab|recuper|artr|protes|v[eé]rtig|ca[ií]da|sano|cuid|proteg|veto|perfil|lumbar|cuello|cervical|postura|[!¡]/i;
@@ -85,7 +86,7 @@
         return Array.from(d.querySelectorAll(".hint")).map(h=>h.innerHTML.replace(/<br>/g,"|")).filter(t=>/^Está en/.test(t));};
       limpio(app,F.dueno);
       expect(est("remo_maquina")).toEqual(["Está en: Empuje, Tirón"]);
-      expect(est("elevaciones_laterales")).toEqual(["Está en: Empuje, Pierna, Tirón, Casa — Fuerza B"]);
+      expect(est("elevaciones_laterales")).toEqual(["Está en: Empuje, Tirón, Casa — Fuerza B"]);
       expect(est("aperturas_db")).toEqual(["Está en: Empuje|Sustituye a "+EX.cruce_poleas.name+" en Empuje"]);
       expect(est("u_l8k2x1")).toEqual(["Está en: Tirón"]);
       /* cambiado para siempre ya no esta, y lo que no esta en ninguna no dice nada */
@@ -126,7 +127,7 @@
     app.w.importData({files:[new app.w.File([t],"copia.json",{type:"application/json"})],value:"copia.json"});await app.cargo();await app.espera(60);
     const desp=app.foto();return Object.keys(antes).filter(k=>k!=="rp_lastexport"&&k!=="rp_weekgoal"&&antes[k]!==desp[k]);}
 
-  escenario("Lecturas · del punto débil a sumar una serie (HU-36)",F.vacio,()=>{
+  escenario("Lecturas · del punto débil a sumar una serie (HU-36)",Fixtures.largo(F.vacio),()=>{
     test("plannedSets suma las series de cada rutina del plan por su parte en el músculo, sin calentamientos",app=>{
       const M=app.ev("MUSC"),W=app.w,cuenta=(k,m)=>{const w=W.warmIds();
         return W.effList(k).reduce((n,id)=>n+(w[id]?0:((M[id]||{})[m]||0)*W.dose(k,id).sets),0);};
@@ -347,7 +348,7 @@
   const rutinas=app=>{const f=app.foto();return ["rp_rutinas","rp_extras","rp_swaps","rp_custom","rp_doses","rp_plan","rp_logs"].map(q=>[q,f[q]]);};
   const enProgreso=app=>app.$("#progress").classList.contains("active");
 
-  escenario("Lecturas · completar el plan que no llega (HU-97)",F.vacio,()=>{
+  escenario("Lecturas · completar el plan que no llega (HU-97)",Fixtures.largo(F.vacio),()=>{
     test("con todo el plan hecho, Casa y Gimnasio: el músculo al que el plan no llega dice lo que da y se puede tocar",app=>{
       [[DFLOJA(),"salud"],[DGYM(),"masa"]].forEach(([D,g])=>{semana(app,D,[1,2,3,4]);const antes=rutinas(app);ve(app);const W=app.w,G=W.muscGoal(),N=app.ev("MUSCNAME");
         expect(cortas(app).length).toBeGreaterThan(0);let cortosDePlan=0;
@@ -573,10 +574,11 @@
       botonDe(app,"#addFil","Solo mi material").click();expect(filas(app)).toEqual(pocos);
       botonDe(app,"#addFil","Ver todos").click();cierra(app);agregar(app,K);expect(filas(app)).toEqual(pocos);cierra(app);});
 
-    test("buscar uno que pide otro material dice dónde está, en vez de «Nada con»",app=>{
-      const K="salud_fuerza_a";limpio(app,conEquipo(F.vacio,CASA));agregar(app,K);
-      busca(app,K,"hack");expect(filas(app)).toEqual([]);expect(txt(app.$("#addList"))).toBe("Hay uno más que pide otro material: búscalo en «Ver todos».");
-      botonDe(app,"#addFil","Ver todos").click();expect(filas(app)).toEqual(["hack_squat"]);
+    test("buscar uno que pide otro material dice dónde está, en vez de «Nada con»",async app=>{
+      const K="salud_fuerza_a";limpio(app,conEquipo(F.vacio,CASA));await app.w.bibCarga();agregar(app,K);
+      busca(app,K,"hack");expect(filas(app)).toEqual([]);expect(txt(app.$("#addList"))).toBe("Hay 2 más que piden otro material: búscalos en «Ver todos».");
+      /* el de la app y, detras, el de la biblioteca, que no tiene id */
+      botonDe(app,"#addFil","Ver todos").click();expect(filas(app)).toEqual(["hack_squat",null]);
       botonDe(app,"#addFil","Solo mi material").click();busca(app,K,"zzzz");expect(txt(app.$("#addList"))).toContain("Nada con «zzzz»");cierra(app);});
 
     test("las rutinas no cambian: la misma lista con y sin material, sea cual sea",app=>{
@@ -662,10 +664,10 @@
       /* nada de esto se guarda, y la hoja vuelve a abrir sin filtro */
       chip(app,"Polea").click();expect(app.foto()).toEqual(antes);cierra(app);agregar(app,K);expect(filas(app)).toEqual(todo);cierra(app);});
 
-    test("si el aparato elegido deja fuera lo que buscas, lo dice en vez de invitar a crearlo",app=>{
-      const K="gym_empuje";limpio(app,F.vacio);agregar(app,K);
+    test("si el aparato elegido deja fuera lo que buscas, lo dice en vez de invitar a crearlo",async app=>{
+      const K="gym_empuje";limpio(app,F.vacio);await app.w.bibCarga();agregar(app,K);
       chip(app,"Pared").click();busca(app,K,"hack");expect(filas(app)).toEqual([]);
-      expect(txt(app.$("#addList"))).toBe("Hay uno más con otro aparato: quita el filtro «Pared» para verlo.");
+      expect(txt(app.$("#addList"))).toBe("Hay 2 más con otro aparato: quita el filtro «Pared» para verlos.");
       busca(app,K,"zzzz");expect(txt(app.$("#addList"))).toBe("Nada con «zzzz». Créalo con el botón de arriba.");busca(app,K,"");
       /* sin nada que agregar con ese aparato no queda un hueco */
       const n=filas(app);cierra(app);limpio(app,()=>({rp_prefs:{goal:"masa"},rp_extras:{[K]:n}}));agregar(app,K);chip(app,"Pared").click();

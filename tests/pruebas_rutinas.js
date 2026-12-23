@@ -65,7 +65,7 @@
     siembra(app,{});return o;}
   Pruebas.fotoRutinas=()=>JSON.stringify(fotoRutinas(Pruebas.app));
 
-  escenario("Rutinas · sin rp_rutinas, las listas son las de v47 (referencia guardada)",F.vacio,()=>{
+  escenario("Rutinas · sin rp_rutinas, las listas son las de v47 (referencia guardada)",Fixtures.largo(F.vacio),()=>{
     test("los bloques de todas las rutinas, hoy y siempre, y sus minutos",app=>{
       /* con las rutinas de v47: se mide como se arma una lista, no la que trae la app */
       const ref=REFERENCIA_RUTINAS_V47,FA=app.ev("FABRICA"),C=["list","warm","secondary","extras","swaps"],de=Object.fromEntries(Object.keys(FA).map(k=>[k,Object.fromEntries(C.map(c=>[c,FA[k][c]]))]));let r;
@@ -162,12 +162,12 @@
   escenario("Rutinas · cada ejercicio en su sitio (HU-86)",F.vacio,()=>{
     test("los casos de un entrenador: entre quiénes entra y por qué",app=>{
       siembra(app,{});const CASOS=[
-        [E,"press_frances","extension_triceps_polea","remo_maquina",/^Va junto a Extensión de tríceps en polea: los dos trabajan el tríceps\.$/],
+        [E,"press_frances","extension_triceps_sobrecabeza_polea","remo_maquina",/^Va junto a Extensión de tríceps sobre la cabeza en polea: los dos trabajan el tríceps\.$/],
         [E,"pec_deck","cruce_poleas","press_hombro_db",/junto a Cruce de poleas/],
         [E,"fondos_banco",FP,"cruce_poleas",/^Va después de Fondos en paralelas/],
-        [E,"curl_concentrado",RM,"elevacion_pantorrilla",/^Va junto a Remo sentado en máquina, que también trabaja el bíceps\.$/],
-        [E,"dead_bug","elevacion_pantorrilla",null,/^Va al final: el abdomen/],
-        [E,"pec_puerta","elevacion_pantorrilla",null,/^Va al cierre: se estira mejor/],
+        [E,"curl_concentrado",RM,null,/^Va junto a Remo sentado en máquina, que también trabaja el bíceps\.$/],
+        [E,"dead_bug",RM,null,/^Va al final: el abdomen/],
+        [E,"pec_puerta",RM,null,/^Va al cierre: se estira mejor/],
         [T,"remo_polea",RM,"pullover_polea",/^Va después de Remo sentado en máquina: los dos son para la espalda\.$/],
         [T,"curl_biceps_db","curl_martillo_cruzado","pec_deck",/los dos trabajan el bíceps/],
         [T,"press_banca_db","curl_martillo_cruzado","pec_deck",/^Va antes de Contractora de pecho: pide más fuerza/],
@@ -216,7 +216,7 @@
   });
 
   /* ---------- cambiar rutinas, sin pantalla ---------- */
-  escenario("Rutinas · poner, mover, quitar y ordenar (HU-86)",F.vacio,()=>{
+  escenario("Rutinas · poner, mover, quitar y ordenar (HU-86)",Fixtures.largo(F.vacio),()=>{
     test("poner lo deja donde dice colocaEn, los demás siguen en su orden y quitarlo deja la de la app, sin rastro",app=>{
       RUTS(app).forEach(k=>["dead_bug","press_frances","caminadora","sentadilla_goblet","pec_puerta"].filter(id=>puestos(app,k).indexOf(id)<0).forEach(id=>{
         siembra(app,{});const l=mapa(app,k),c=app.w.colocaEn(k,id),r=app.w.ponEnRutina(k,id);
@@ -283,7 +283,7 @@
       expect(Object.keys(app.ev("EX")).filter(id=>/^u_/.test(id))).toEqual([]);});
   });
 
-  escenario("Rutinas · las tuyas: crear, copiar, renombrar y borrar (HU-86)",F.vacio,()=>{
+  escenario("Rutinas · las tuyas: crear, copiar, renombrar y borrar (HU-86)",Fixtures.largo(F.vacio),()=>{
     const grupo=(app,k)=>app.ev("GROUPS").filter(g=>g.keys.indexOf(k)>=0).map(g=>g.title.split(" (")[0]);
     test("de cero: en el orden que se da, o en el recomendado; entra en su grupo y cuenta como de fuerza",app=>{
       siembra(app,{});const l=["curl_barra","caminadora",PB,"pec_puerta",RM,"dead_bug"],a=app.w.guardaRutina({name:"  Torso   corto ",group:"Gimnasio",list:l});
@@ -330,7 +330,7 @@
     test("quitar ejercicios hoy no completa una semana que se quedó a medias, ni agregarlos deshace una cumplida",app=>{
       const n=app.ev("FABRICA")[E].list.length-5,h=(d,x)=>({date:F.fecha(d),key:E,name:"Empuje",exDone:x,exTotal:n+5,exBase:n+5,exBaseDone:x,sets:9,min:40}),sem=()=>JSON.stringify(app.w.gymSessionsByWeek());
       siembra(app,{rp_history:[h(8,5),h(15,Math.ceil((n+5)*.65))]});const antes=sem();expect(Object.values(app.w.gymSessionsByWeek()).reduce((a,b)=>a+b,0)).toBe(1);
-      [FP,EL,"cruce_poleas","press_hombro_db","extension_triceps_polea"].forEach(id=>expect(app.w.quitaDeRutina(E,id).ok).toBe(true));expect(sem()).toBe(antes);
+      [FP,EL,"cruce_poleas","press_hombro_db","extension_triceps_sobrecabeza_polea"].forEach(id=>expect(app.w.quitaDeRutina(E,id).ok).toBe(true));expect(sem()).toBe(antes);
       siembra(app,{rp_history:[h(8,5),h(15,Math.ceil((n+5)*.65))]});["dead_bug","press_frances","curl_barra","hack_squat","pec_deck"].forEach(id=>expect(app.w.ponEnRutina(E,id).ok).toBe(true));expect(sem()).toBe(antes);app.reiniciarMemoria();});
     test("«Volver a la original» deja la de la app como venía, con las series ajustadas",app=>{
       siembra(app,{rp_extras:{[E]:["dead_bug"]},rp_swaps:{[E]:{[PB]:"flexiones"}},rp_doses:{[E]:{[EL]:{sets:5}}}});app.w.mueveEnRutina(E,EL,6);expect(app.ev("cambioDeOrigen")(E)).toBe(true);
@@ -389,7 +389,7 @@
       expect(mal).toEqual([]);app.reiniciarMemoria();});
   });
 
-  escenario("Rutinas · el editor (HU-86)",F.vacio,()=>{
+  escenario("Rutinas · el editor (HU-86)",Fixtures.largo(F.vacio),()=>{
     const abre=async(app,k,D)=>{siembra(app,D||{});app.w.openRoutine(k);toca(app,boton(app,"Editar rutina"));await app.espera(30);expect(app.activa()).toBe("editor");};
     test("subir y bajar con botones: el foco se queda en el botón, se anuncia, y en el borde lo dice sin moverse",async app=>{
       await abre(app,E);const l=enEditor(app);expect(l).toEqual(puestos(app,E));
@@ -499,7 +499,7 @@
   });
 
   /* ---------- HU-87: varios para el mismo puesto ---------- */
-  escenario("Rutinas · varios ejercicios para el mismo puesto (HU-87)",F.vacio,()=>{
+  escenario("Rutinas · varios ejercicios para el mismo puesto (HU-87)",Fixtures.largo(F.vacio),()=>{
     const RP="remo_polea",RI="remo_invertido",dia=n=>F.fecha(n);
     const reg=(n,k,...s)=>({date:dia(n),k,t:1,sets:s.map(([w,reps])=>({w,reps}))}),his=(n,k,o)=>Object.assign({date:dia(n),key:k,name:"Tirón",exDone:9,exTotal:10,exBase:10,exBaseDone:9,sets:20,min:60},o);
     test("las alternativas elegidas salen las primeras al cambiar, y se eligen de un toque solo por hoy",async app=>{
@@ -529,7 +529,7 @@
       aLaVista=app=>app.$$("#swapBody .planopt").filter(x=>x.checkVisibility()),claveDe=x=>x.dataset.ex||x.dataset.bib;
     test("en el gimnasio, lo que se hace con máquina, polea, barra o mancuernas sale a la vista y delante de las flexiones",async app=>{
       siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);
-      for(const [o,sin,mia,una] of [["press_banca_db","flexiones","fondos_banco",/^Press de pecho en máquina/],["fondos_paralelas","fondos_banco","flexiones",/^Press de banca con agarre cerrado/]]){
+      for(const [o,sin,mia,una] of [["press_banca_db","flexiones","fondos_banco",/^Press de pecho en máquina/],["fondos_paralelas","fondos_banco","flexiones",/^Press cerrado en máquina Smith/]]){
         app.ev("hojaT=-Infinity");app.w.openSwap(E,o);const v=aLaVista(app),l=v.map(claveDe);
         expect([o,l[0],APT.test(eqDe(app,v[1])),app.$("#cambioBib details").open]).toEqual([o,o,true,true]);expect(txt(v[1])).toMatch(una);
         /* las del programa siguen, detras; y en la propia biblioteca el aparato va antes que el suelo */
@@ -587,11 +587,11 @@
       expect([[P,"extension_cuadriceps"],[P,"maquina_gluteo"],[A,"sentadilla_silla"]].map(([k,o])=>app.w.candidatosCambio(k,o).filter(x=>x===BU||x===ZA||x==="zancada_estatica"))).toEqual([[],[],[]]);
       /* en «Alternativas», en el mismo orden */
       app.w.openRoutine(P);app.w.openEditor(P,PI);app.w.openAlt(PI);expect(app.$$("#altList .planopt").map(claveDe).slice(0,4)).toEqual([SM,BU,ZA,CO]);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
-    test("la copa con talones elevados se sujeta con las manos, como la otra: va detrás de todo lo que no limita el agarre, y ya creada también",async app=>{
-      siembra(app,{});await app.w.bibCarga();const CT="heel-elevated-goblet-squat";
-      for(const o of [PI,HK]){const l=app.w.parecidosBib(P,o);expect([o,l.map(b=>b.s).indexOf(CT),l.length]).toEqual([o,l.length-1,6]);expect(l.filter(b=>app.ev("limitaAgarre")(b,o)).map(b=>b.s)).toEqual([CT]);}
-      let h=await hoja(app,P,PI);const i=x=>h.t.indexOf(x);expect(h.t.slice(-2)).toEqual([CT,CO]);expect(["belt-squat","landmine-squat","single-leg-box-squat","squat"].filter(x=>i(x)<0||i(x)>i(CT))).toEqual([]);
-      toca(app,app.$('#swapBody [data-bib="'+CT+'"]'));await sinHojas(app);await app.espera(60);const [id]=Object.keys(app.leer("rp_custom"));app.w.jset("rp_session",null);app.w.mergeCustom();
+    test("la sentadilla con mancuernas y la copa con talones elevados se sujetan con las manos: la que sale va detrás de todo lo que no limita el agarre, y ya creada también",async app=>{
+      siembra(app,{});await app.w.bibCarga();const DS="dumbbell-squat";expect(["heel-elevated-goblet-squat",DS].map(x=>app.ev("limitaAgarre")(app.w.BIB.find(b=>b.s===x),PI))).toEqual([true,true]);
+      for(const o of [PI,HK]){const l=app.w.parecidosBib(P,o);expect([o,l.map(b=>b.s).indexOf(DS),l.length]).toEqual([o,l.length-1,6]);expect(l.filter(b=>app.ev("limitaAgarre")(b,o)).map(b=>b.s)).toEqual([DS]);}
+      let h=await hoja(app,P,PI);const i=x=>h.t.indexOf(x);expect(h.t.slice(-2)).toEqual([DS,CO]);expect(["belt-squat","landmine-squat","single-leg-box-squat","squat"].filter(x=>i(x)<0||i(x)>i(DS))).toEqual([]);
+      toca(app,app.$('#swapBody [data-bib="'+DS+'"]'));await sinHojas(app);await app.espera(60);const [id]=Object.keys(app.leer("rp_custom"));app.w.jset("rp_session",null);app.w.mergeCustom();
       const c=app.w.candidatosCambio(P,PI);expect([SM,BU,ZA].filter(x=>c.indexOf(x)<0||c.indexOf(x)>c.indexOf(id))).toEqual([]);h=await hoja(app,P,PI);expect(h.v.slice(0,4)).toEqual([PI,SM,BU,ZA]);expect(i(id)>i("belt-squat")).toBe(true);
       await cierraC(app);app.reiniciarMemoria();});
     /* HU-127: en casa el botón solo salía si la rutina traía otro, y «Alternativas» sí ofrecía. La regla es una, y el botón sale si la hoja va a tener algo */

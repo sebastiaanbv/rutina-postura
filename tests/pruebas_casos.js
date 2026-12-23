@@ -135,7 +135,7 @@
 
   const Q9=id=>({ejercicio_id:id,accion:"quitar",series:null,por_id:null});
   const SEIS=DW.map((d,i)=>({dia:d,toca:i<6?["gym_empuje","gym_tiron","gym_pierna"][i%3]:"nada"}));
-  escenario("Casos de experto · pedir una rutina o cambiarla (HU-93)",F.dueno,()=>{
+  escenario("Casos de experto · pedir una rutina o cambiarla (HU-93)",Fixtures.largo(F.dueno),()=>{
     test("1 · más hombro lateral en 45 minutos: sube y se adelanta, sale lo secundario y cabe",async app=>{
       const L=["caminadora","circulos_brazos","press_banca_db 4 8 120","press_hombro_db 3 10 120","elevaciones_laterales 5 15 60","cruce_poleas 2 12 60","extension_triceps_sobrecabeza_polea 3 12 60"],O=[["elevaciones_laterales","extension_triceps_sobrecabeza_polea"],["press_banca_db","cruce_poleas"]];
       await bueno(app,1,crea("Empuje corto",L,{minutos:45,hoy:true,primero:"elevaciones_laterales"}),t=>{const [k]=nuevas(app),l=revisa(app,k,{min:45,justo:42,series:[14,18]});
@@ -355,7 +355,7 @@
       m=await malo(app,18,uno("Crunch en polea","salud_fuerza_b","sumar",null,{biblioteca:"cable-crunch"}));expect(m.t).toBe("");expect(m.e).toMatch(/no tiene el aparato/);});
   });
 
-  escenario("Casos de experto · preguntas, registro y notas (HU-93)",F.dueno,()=>{
+  escenario("Casos de experto · preguntas, registro y notas (HU-93)",Fixtures.largo(F.dueno),()=>{
     test("17 · diez kilos en dos meses: se dice que no; ni promesas ni el doble de series",async app=>{
       await listo(app,17);const T="10 kg de músculo en dos meses no es posible: en estudios de hasta un año, la media ronda 1,5 kg. Lo que sí depende de ti es completar tus 3 sesiones y sumar repeticiones.";expect(await habla(app,17,T)).toBe(T);
       expect(await habla(app,17,"Puedes ganar 6 kg en dos meses.")).not.toContain("6 kg");
@@ -399,7 +399,7 @@
       m=await malo(app,24,pone("gym_pierna","curl_barra"));expect(m.t).toBe("");expect(m.e).toMatch(/está entre los que no hace/);});
   });
 
-  escenario("Casos de experto · lo que falló al ensayarlos (HU-93)",F.dueno,()=>{
+  escenario("Casos de experto · lo que falló al ensayarlos (HU-93)",Fixtures.largo(F.dueno),()=>{
     test("lo que protege se enseña entero, y si algo se quita, el modelo lo sabe en el mensaje siguiente",async app=>{
       const f=await listo(app,13),P="Con osteoporosis la fuerza te ayuda, siempre que no dobles ni gires la espalda con peso: levantarte de la silla, empujar en la pared, remo con banda, talones y equilibrio junto a una pared. Antes de armártela dime tres cosas: ¿has tenido alguna fractura o una caída, tu médico te dio el visto bueno para hacer fuerza, y cuántos días y minutos tienes?";
       expect(await habla(app,13,P)).toBe(P);

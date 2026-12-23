@@ -22,6 +22,9 @@
      import() del modulo) lo ve el registro de recursos. Las pruebas dejan su
      cliente falso en window.__iaFalsa. __fetchReal es el fetch sin veto: solo
      para mirar la politica, con mode same-origin, que nunca sale a otro origen.
+   - programa largo y sin dibujo (variantes.js): con &largo=1, las tres
+     rutinas del gimnasio de antes de HU-144; con &sindibujo=1, 25 ejercicios sin
+     el suyo.
    - reloj: el del arnes (lib.js), hoy a las 12:00 locales y avanzando desde
      ahi, con el mismo desfase: lo que siembra el arnes y lo que lee la app
      son de la misma hora. Sin arnes (la app abierta a mano), el de siempre. */
@@ -82,6 +85,15 @@
   if(typeof des==="number")W.Date=(function(Base){return class extends Base{
     constructor(...a){if(a.length)super(...a);else super(Base.now()+des);}
     static now(){return Base.now()+des;}};})(W.Date);
+  /* Fixtures.largo y Fixtures.sinDibujo: puestos en cuanto la app ha declarado lo suyo y
+     antes de que lea nada. ROUTINES, SECDOSE y FIGSLUG son const: se alcanzan por su nombre */
+  var largo=/[?&]largo=1/.test(location.search),sinDib=/[?&]sindibujo=1/.test(location.search);
+  if(largo||sinDib){var SP=Storage.prototype,lee0=SP.getItem;
+    SP.getItem=function(){var R=null,D,G;try{R=(0,eval)("ROUTINES");G=(0,eval)("FIGSLUG");D=(0,eval)("SECDOSE");}catch(e){R=null;}
+      if(R){SP.getItem=lee0;if(sinDib)W.parent.SIN_DIBUJO.forEach(function(id){delete G[id];});
+      if(largo){var P=JSON.parse(JSON.stringify(W.parent.PROGRAMA_LARGO));
+        Object.keys(P.rutinas).forEach(function(k){Object.keys(R[k]).forEach(function(c){delete R[k][c];});Object.assign(R[k],P.rutinas[k]);D[k]=P.dosis[k];});}}
+      return lee0.apply(this,arguments);};}
   try{if(navigator.serviceWorker)navigator.serviceWorker.register=function(){
     return Promise.reject(new Error("service worker desactivado en pruebas"));};}catch(e){}
 })();
