@@ -14,7 +14,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v50 · tu entrenador (hito 20) | **PUBLICADA** 22-dic 19:48 (main e088904) | 2108 bien, 0 fallos; revisión: 3 rechazos y aprobada | nada; si falla con la clave real, va primero |
 | v52 · a tu ritmo (HU-96 y HU-97) | `main` 2b7b9d5, PR 146 y 147, Pages verde | **PUBLICADA** el 22-dic a las 21:40; avisado; 137, 138 e hito 21 cerrados | nada. Un arreglo suyo ya va en la v53 |
 | v53 · se ve y se encuentra (HU-98, 99 y 100) | `main` eaabb5f, PR 151 y 152, Pages verde | **PUBLICADA** el 22-dic a las 22:09; avisado; 143, 144, 145 e hito 22 cerrados | nada; lo que dejó su revisión ya está en `sprint/v54` |
-| v54 · con criterio (hito 23, tareas 148, 149 y 150) | `sprint/v54` con lo que dejó la revisión de la v53, la HU-102 unida y «Ponerlo» (propios de antes sin músculo); faltan `hu/101-pesos` y `hu/103-coherente`, un agente en cada una; reglas en `trabajo/BRIEF54.md` | en desarrollo | unir las dos, `version54.py`, resumen, suite, revisión, publicar |
+| v54 · con criterio (hito 23, tareas 148, 149 y 150) | `sprint/v54` 90cb0d4: las tres HU unidas, `app-v54.js`, `CACHE` v42, resumen puesto | suite en `suite54b.txt`; revisor a98109112e53d5986 sobre 90cb0d4 (copia `wt/rev54`) | arreglar lo que diga, `textos54.py publicada`, llenar `trabajo/pr_v54.md`, PR a `desarrollo`, `lanza.sh`, avisar |
+| v55 · pulido (hito 24, tareas 153 y 154) | `hu/104-ayuda` (agente a821d99f3c9071ba2) y `hu/105-revision` (agente a4965fa7a3ae9e47d), desde 90cb0d4; reglas en `trabajo/BRIEF55.md`; crítico de la v54: a7e1452be6a4231c1 (copia `wt/crit54`) | en desarrollo | sumar lo que encuentre el crítico |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
