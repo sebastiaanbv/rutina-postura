@@ -71,9 +71,10 @@
       const ref=REFERENCIA_RUTINAS_V47,FA=app.ev("FABRICA"),C=["list","warm","secondary","extras","swaps"],de=Object.fromEntries(Object.keys(FA).map(k=>[k,Object.fromEntries(C.map(c=>[c,FA[k][c]]))]));let r;
       Object.keys(ref.fabrica).forEach(k=>C.forEach(c=>{FA[k][c]=ref.fabrica[k][c];}));
       /* y con los minutos como se contaban en v47, sin cambio de aparato ni aproximacion (HU-97): aqui
-         vigilan que la lista sea la misma; lo que suman ahora lo miran «estMinutes» y el guiado */
-      const T=app.ev("TIEMPO"),A=app.ev("APROX"),t0=Object.assign({},T),a0=Object.assign({},A);T.pasoGym=T.paso;A[1]=[];A[2]=[];
-      try{r=fotoRutinas(app);}finally{Object.assign(T,t0);Object.assign(A,a0);Object.keys(de).forEach(k=>C.forEach(c=>{if(de[k][c]===undefined)delete FA[k][c];else FA[k][c]=de[k][c];}));}
+         vigilan que la lista sea la misma; lo que suman ahora lo miran «estMinutes» y el guiado. Ni con
+         las series del puesto en el relevo (HU-101), que miran pruebas_pesos.js */
+      const T=app.ev("TIEMPO"),rel=app.w.relevaA,A=app.ev("APROX"),t0=Object.assign({},T),a0=Object.assign({},A);T.pasoGym=T.paso;A[1]=[];A[2]=[];app.w.relevaA=()=>null;
+      try{r=fotoRutinas(app);}finally{app.w.relevaA=rel;Object.assign(T,t0);Object.assign(A,a0);Object.keys(de).forEach(k=>C.forEach(c=>{if(de[k][c]===undefined)delete FA[k][c];else FA[k][c]=de[k][c];}));}
       /* que no se compare entre vacios: hay de todo lo que mueve una lista */
       const todo=JSON.stringify(ref);["+","*","~","$","<"].forEach(m=>expect(todo).toContain(m));
       expect(Object.keys(ref["sin nada"]).length).toBe(9);

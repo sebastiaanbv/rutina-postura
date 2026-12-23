@@ -1785,8 +1785,9 @@ function descargaMt(k){return descargaHoy(k)?'<div class="mt">Semana de descarga
    Mismo patron que rp_swaps: por rutina, porque el mismo ejercicio vive en
    varias con dosis distintas. Solo se guarda el campo que el usuario toco, asi
    que si manana cambia la recomendacion del programa, lo no tocado la sigue.
-   Se indexa por el ejercicio que SE EJECUTA, no por el hueco de la rutina:
-   cambiar el press por flexiones no debe arrastrarle "5 series". */
+   Se indexa por el ejercicio que SE EJECUTA: el descanso y las reps son suyos.
+   Las series no: son lo que la rutina le pide a ese puesto, y las hereda quien
+   lo ocupe (HU-101, seriesPuesto) mientras no se le ajusten a el. */
 function loadDoses(){return jget("rp_doses",{});}
 /* HU-45: «Una serie más» deja las series con fecha de fin (until, incluida) y
    las que habia puesto el usuario en antes. Pasado ese dia vuelven esas, o las
@@ -1813,14 +1814,36 @@ function setDose(k,id,patch){const all=loadDoses();all[k]=all[k]||{};
 function secDose(k,id){const r=ROUTINES[k]||{},a=(SECDOSE[k]||SECDOSE[r.de]||{})[id];
   if(a||!r.propia||r.group!=="Casa")return a||{};
   const c=Object.keys(SECDOSE).find(x=>FABRICA[x].group==="Casa"&&SECDOSE[x][id]);return c?SECDOSE[c][id]:{};}
-function progDose(k,id){const e=EX[id]||{},s=secDose(k,id);
-  return {sets:s.sets!=null?s.sets:e.sets, reps:s.reps!=null?s.reps:e.reps,
+/* HU-101: a quien releva id en k (hoy, antes de otro cambio de hoy o siempre), o null si
+   esta en su sitio o no es de la rutina */
+function relevaA(k,id){const r=ROUTINES[k];if(!r||esDeRutina(k,id))return null;
+  const x=extrasOn(k);if(x.indexOf(id)>=0)return null;
+  const l=(r.list||[]).concat(x),s=sesionDe(k),de=m=>l.find(o=>m[o]===id),a=campoSess(s,"cambiados")[id],
+    o=de(campoSess(s,"swapHoy"))||(l.indexOf(a)>=0?a:null)||de(loadSwaps()[k]||{});
+  if(o)return o;
+  /* o cubre a uno que no se hace: eso solo lo sabe la lista armada */
+  if(!l.some(y=>((r.swaps||{})[y]||[]).indexOf(id)>=0)||!Object.keys(noHaces()).length)return null;
+  const f=filasDe(k).find(y=>y.id===id&&y.por);return f?huecoDe(f):null;}
+/* HU-101: las series que id hace en el puesto de o, las de siempre de ese puesto: cambiar la prensa
+   porque esta ocupada no baja el trabajo de pierna. null si no se heredan: por lado cuentan
+   igual, pero cuatro series de press no son cuatro sostenes. Con molestia en lo que trabaja,
+   nunca mas de las suyas. prog: sin lo que la persona ajusto en el puesto */
+const mismoConteo=(a,b)=>{const t=x=>((EX[x]||{}).type||"").split("_")[0];return t(a)===t(b)&&/^(reps|hold)$/.test(t(a));};
+function seriesPuesto(k,id,o,prog){if(!o||o===id||!mismoConteo(id,o))return null;
+  const v=prog?null:doseOv(k,o),n=v&&v.sets!=null?v.sets:progDose(k,o,null).sets,s=progDose(k,id,null).sets;
+  return n==null?null:n>s&&!sinDolor(id)?s:n;}
+/* las de id si no se le ha ajustado nada a el: a lo que vuelve «Volver a las sugeridas» */
+function seriesSug(k,id){const n=seriesPuesto(k,id,relevaA(k,id));return n!=null?n:progDose(k,id).sets;}
+/* o: a quien releva, para mirar un cambio antes de hacerlo; null, en su sitio */
+function progDose(k,id,o){const e=EX[id]||{},s=secDose(k,id),h=seriesPuesto(k,id,o===undefined?relevaA(k,id):o,true);
+  return {sets:h!=null?h:s.sets!=null?s.sets:e.sets, reps:s.reps!=null?s.reps:e.reps,
     holdSec:s.holdSec!=null?s.holdSec:e.holdSec,
     rest:s.rest!=null?s.rest:e.rest,
     startKg:s.startKg!=null?s.startKg:e.startKg};}
 /* normal: sin la semana de descarga (HU-44), que solo pide la mitad de series */
-function dose(k,id,normal){const b=progDose(k,id),o=(k&&doseOv(k,id))||{},
-  p=(a,c,d)=>a!=null?a:(c!=null?c:d),n=p(o.sets,b.sets,1),
+function dose(k,id,normal,rel){const de=rel===undefined?relevaA(k,id):rel,b=progDose(k,id,de),o=(k&&doseOv(k,id))||{},
+  h=o.sets==null?seriesPuesto(k,id,de):null,v=h!=null&&doseOv(k,de)||o,
+  p=(a,c,d)=>a!=null?a:(c!=null?c:d),n=p(p(o.sets,h),b.sets,1),
   /* HU-41: el tiempo de este lo sube la app, no es un ajuste de la persona */
   P=(EX[id]||{}).progTime;
   return {sets:!normal&&descargaHoy(k)?Math.ceil(n/2):n,reps:p(o.reps,b.reps,10),
@@ -1830,7 +1853,7 @@ function dose(k,id,normal){const b=progDose(k,id),o=(k&&doseOv(k,id))||{},
        en uno propio, a arranquePropio) */
     startKg:b.startKg,
     /* el ultimo dia de «Una serie más» (HU-45), si la hay */
-    ...(FECHA.test(o.until)?{hasta:o.until}:{}),
+    ...(FECHA.test(v.until)&&v.sets===n?{hasta:v.until}:{}),
     nivel:P?(Number.isInteger(o.nivel)&&P.niveles[o.nivel]?o.nivel:0):undefined,
     /* el dia en que la persona volvio un escalon atras (bajaNivel) */
     ...(P&&FECHA.test(o.bajo)?{bajo:o.bajo}:{}),
@@ -2404,9 +2427,12 @@ function entrada(k,c){return c.R[k]=c.R[k]||(borrador&&borrador.k===k?{name:borr
 function fija(k,c){const e=entrada(k,c),l=puestosFijos(k);
   l.filter(x=>x.pasa).forEach(x=>cede(k,c,e,x.pasa,x.id));
   e.list=l.map(x=>x.o);e.warm=l.filter(x=>x.w).map(x=>x.o);delete c.ex[k];return e;}
-/* el puesto o pasa a llamarse como quien lo ocupa (id), con sus alternativas y lo que
-   hoy se le cambio; asi o queda libre para entrar aparte */
-function cede(k,c,e,o,id){const a=(ROUTINES[k].swaps[o]||[]).filter(y=>y!==id).slice(0,ALTMAX),
+/* HU-101: id ya no releva a o, tiene puesto propio en k: se queda con las series que hacia en de */
+function llevaSeries(k,c,de,o,id){const n=seriesPuesto(de,id,o,FECHA.test((doseOv(de,o)||{}).until)),d=c.ds[k]||{};
+  if(n!=null&&n!==progDose(de,id,null).sets&&(d[id]||{}).sets==null)c.ds[k]=Object.assign(d,{[id]:Object.assign({},d[id],{sets:n})});}
+/* el puesto o pasa a llamarse como quien lo ocupa (id), con sus alternativas, sus series y
+   lo que hoy se le cambio; asi o queda libre para entrar aparte */
+function cede(k,c,e,o,id){llevaSeries(k,c,k,o,id);const a=(ROUTINES[k].swaps[o]||[]).filter(y=>y!==id).slice(0,ALTMAX),
     pasa=m=>{if(m[o]!=null){m[id]=m[o];delete m[o];}};
   e.alt=e.alt||{};delete e.alt[o];if(a.length)e.alt[id]=a;if(c.sw[k])delete c.sw[k][o];
   if(!c.s||c.s.key!==k)return;
@@ -2514,6 +2540,7 @@ function guardaRutina(def){def=esObj(def)?def:{};const nueva=def.k==null,k=nueva
       if(de){const raiz=FABRICA[de]?de:ROUTINES[de].de,a={};if(raiz)e.de=raiz;
         P.forEach(y=>{const l=(y.id===y.o?misAlt(de,y.o):[y.o].concat(ROUTINES[de].swaps[y.o]||[])).filter(z=>z!==y.id&&!P.some(w=>w.id===z));if(l.length)a[y.id]=l;});
         if(Object.keys(a).length)e.alt=a;if(c.ds[de])c.ds[k]=JSON.parse(JSON.stringify(c.ds[de]));
+        P.forEach(y=>{const o=y.pasa||y.o;if(o!==y.id)llevaSeries(k,c,de,o,y.id);});
         e.list=P.map(y=>y.id);e.warm=P.filter(y=>y.w).map(y=>y.id);}}
     else if(group!==r.group)e.group=group;
     if(name&&name!==(FABRICA[k]||{}).name)e.name=name;else if(name)delete e.name;
@@ -2843,8 +2870,10 @@ function pasaEnSesion(s,k,o,act,nuevo,p0){const n=(sessLog(k)[act]||[]).length,c
   if(s.repaso)s.repaso=rep(idsDe(s.repaso));
   /* HU-22: el nuevo ocupa el sitio del que cambia, tambien al final */
   if(Array.isArray(s.order)&&act&&nuevo&&act!==nuevo)s.order=s.order.filter(x=>x!==nuevo).map(x=>x===act?nuevo:x);
-  /* HU-47: y sus series recortadas */
-  const rc=recorteDe(s);if(rc&&act&&nuevo&&act!==nuevo&&campoSess(rc,"series")[act])rc.series[nuevo]=rc.series[act];
+  /* HU-47: y sus series de hoy, si son menos (o las que se dejaron con − y +, sin subirlas en lo que duele) */
+  const rc=recorteDe(s),lleva=(c,q)=>{const n=campoSess(c,q)[act];if(n)ponSess(c,q,m=>{m[nuevo]=n;});};
+  if(act&&nuevo&&act!==nuevo){if(rc)lleva(rc,"series");
+    if(mismoConteo(act,nuevo)){if(s.adapt)lleva(s.adapt,"series");if(sinDolor(nuevo)||!(campoSess(s,"dosis")[act]>dose(k,nuevo,false,o).sets))lleva(s,"dosis");}}
   if(!jset("rp_session",s))return false;
   /* el paso guardado: el mismo, o el primero sin hacer del nuevo */
   if(p0){const st=buildSteps(k),i=(p0.id===act&&act!==nuevo)?pasoDe(st,nuevo,k):st.findIndex(x=>x.id===p0.id&&x.setNo===p0.setNo&&x.side===p0.side);
@@ -2858,7 +2887,7 @@ function pasaEnSesion(s,k,o,act,nuevo,p0){const n=(sessLog(k)[act]||[]).length,c
 function adaptaHoy(k,p){const foto=fotoClaves(["rp_session","rp_swaps"]),
     mete=(a,c,x,v)=>{a[c]=Object.assign({},campoSess(a,c));if(v==null)delete a[c][x];else a[c][x]=v;if(!Object.keys(a[c]).length)delete a[c];},
     /* si ya se subieron para siempre, una cifra que no baja de esas vale como − y + */
-    pon=f=>conLista(s=>{if(p.a==="series")ponSess(s,"dosis",m=>{if(p.series<dose(k,p.id).sets)delete m[p.id];else m[p.id]=p.series;});ponSess(s,"adapt",f);return jset("rp_session",s);});
+    pon=f=>conLista(s=>{if(p.a==="cambiar")ponSess(s,"dosis",m=>{delete m[p.por];});if(p.a==="series")ponSess(s,"dosis",m=>{if(p.series<dose(k,p.id).sets)delete m[p.id];else m[p.id]=p.series;});ponSess(s,"adapt",f);return jset("rp_session",s);});
   let ok=!!ensureSess(k,"check")&&!!sesionDe(k);
   if(ok&&p.a==="cambiar"){const de=ocupa(k,p.o),ya=campoSess(adaptDe(k),"cambiar")[p.o];
     ok=cambiaEj(k,p.o,p.por,true)&&pon(a=>{mete(a,"cambiar",p.o,[Array.isArray(ya)?ya[0]:de,p.por]);
@@ -5266,16 +5295,16 @@ function fichaCuerpo(s){
    control que este. Vive en «Más», dentro del ejercicio, porque es justo ahi, a
    mitad de la cuarta serie, donde te das cuenta de que te sobra o te falta una. */
 function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
-  const k=curRoutine,d=doseHoy(k,s.id),base=progDose(k,s.id),ov=(doseOv(k,s.id)||{});
-  const ajustada=ov.sets!=null&&ov.sets!==base.sets,causa=d.adapt?": adaptaste la sesión":d.por?" por "+d.por:"";
+  const k=curRoutine,d=doseHoy(k,s.id),base=seriesSug(k,s.id),ov=(doseOv(k,s.id)||{}),de=relevaA(k,s.id);
+  const ajustada=ov.sets!=null&&ov.sets!==base,causa=d.adapt?": adaptaste la sesión":d.por?" por "+d.por:"";
   return `<div class="stepper sunk"><div class="lab">Series</div><div class="row">
       <button class="sq" onclick="gAdjSets(-1)" aria-label="Una serie menos">−</button>
       <b style="cursor:default" aria-live="polite">${d.sets}</b>
       <button class="sq" onclick="gAdjSets(1)" aria-label="Una serie más">+</button></div>
     ${d.descarga?`<div class="serpie">${d.ajustada?"Solo por hoy":causa?"Hoy, menos series"+causa:"Semana de descarga: la mitad de series"}. Siempre: ${d.siempre}\u00a0${plural(d.siempre,"serie","series")}</div>`
       :d.siempre?`<div class="serpie">${causa&&d.sets<d.siempre?`Hoy, ${d.siempre-d.sets===1?"una serie menos":d.siempre-d.sets+" series menos"}${causa}`:`Solo por hoy. Siempre: ${d.siempre}\u00a0${plural(d.siempre,"serie","series")}`}</div>`
-      :(d.hasta?`<div class="serpie">Una serie más hasta el ${dmLabel(d.hasta)}</div>`:"")+(ajustada?`<button class="minibtn" onclick="gResetSets()">Volver a las sugeridas · ${base.sets}</button>`
-              :`<div class="serpie">Sugeridas por el programa: ${base.sets}\u00a0${plural(base.sets,"serie","series")}</div>`)}</div>`;}
+      :(d.hasta?`<div class="serpie">Una serie más hasta el ${dmLabel(d.hasta)}</div>`:"")+(ajustada?`<button class="minibtn" onclick="gResetSets()">Volver a las sugeridas · ${base}</button>`
+              :`<div class="serpie">${de&&base===dose(k,de,true,null).sets&&mismoConteo(de,s.id)?"Las mismas que en "+esc(shortName(de)):"Sugeridas por el programa"}: ${base}\u00a0${plural(base,"serie","series")}</div>`)}</div>`;}
 function gAdjSets(delta){const s=steps[stepi];if(!s)return;
   const k=curRoutine,d=doseHoy(k,s.id);
   /* suelo doble: ni por debajo de lo ya registrado hoy, ni por debajo de la
@@ -7286,7 +7315,7 @@ iaRevNuevo();
    aplicaria la siguiente o desharia la recien aplicada */
 function iaDoble(d){const t=performance.now(),si=t-d.t<DOBLE_MS;if(!si)d.t=t;return si;}
 const iaRevDoble=()=>iaDoble(iaR);
-function iaRevFila(p,i){const n=EX[p.id].name,ru=planShort(p.k),base=progDose(p.k,p.id).sets;
+function iaRevFila(p,i){const n=EX[p.id].name,ru=planShort(p.k),base=seriesSug(p.k,p.id);
   if(p.hecha)return `<div class="iaprop" data-i="${i}"><b>${esc(n)}</b><div class="cambio">${ic("check","xs")} Hecho: ahora ${p.a} ${plural(p.a,"serie","series")} en ${esc(ru)}</div>
     ${p.a!==base?`<div class="acc"><button class="minibtn" onclick="iaRevVuelve(${i})">Volver a las sugeridas · ${base}</button></div>`:""}</div>`;
   const de=minutosCon(p.k,null,true),a=minutosCon(p.k,{[p.id]:p.a},true);
@@ -7409,7 +7438,7 @@ function iaValidaAd(r,D,x){if(!r||typeof r!=="object"||!Array.isArray(r.cambios)
     if(!f){if(typeof c.por_id==="string"&&EX[c.por_id])fuera.push(c.por_id);return;}
     p.o=f.o;p.de=f.sets;
     /* el nuevo, con sus series y nunca mas de las que quedaban */
-    if(p.a==="cambiar")p.series=Math.min(dose(D.k,p.por).sets,Math.max(1,f.sets-f.n));
+    if(p.a==="cambiar")p.series=Math.min(dose(D.k,p.por,false,p.o).sets,Math.max(1,f.sets-f.n));
     p.motivo=frase(c.motivo,140,hoy.concat(p.por||[]),[p.series]);
     o.p.push(p);});
   /* la nota no nombra lo que se descarto: con dolor, seria proponerlo igual */

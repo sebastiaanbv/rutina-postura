@@ -1330,10 +1330,11 @@
       expect(await pasa(prop(K,PB,4,5,"Mejor que las flexiones en la pared."))).toBe(false);expect(await pasa(prop(K,PB,4,5,""))).toBe(false);
       expect(await pasa(prop(K,PB,4,5,"Tu meta de pecho son 14 series y con 5 aquí te acercas."))).toBe(true);});
 
+    /* las aperturas releva al cruce de poleas, de 3 series: en ese puesto hacen 3, no sus 4 (HU-101) */
     test("como mucho 4 propuestas, sin repetir, y no más de 2 series por músculo y semana aunque otra baje",async app=>{
       const D=()=>conIA(DR);
       /* pecho: 1 + 1 llega a 2; la tercera se descarta aunque la de fondos baje una */
-      await revisa(app,D(),[prop(K,FP,3,2),prop(K,PB,4,5),prop(K,"aperturas_db",4,5),prop(K,PB,4,5),prop(GT,"pec_deck",3,2),prop(GT,"jalon_pecho",4,5)]);
+      await revisa(app,D(),[prop(K,FP,3,2),prop(K,PB,4,5),prop(K,"aperturas_db",3,4),prop(K,PB,4,5),prop(GT,"pec_deck",3,2),prop(GT,"jalon_pecho",4,5)]);
       expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([FP,PB,"aperturas_db","pec_deck"].map(id=>app.ev("EX")[id].name));
       app.ev("EX.zz_prueba={name:'Prueba',type:'reps',sets:3,reps:10,rest:60,load:true}");
       try{const d=app.w.iaRevDatos(),f=(id,m)=>{app.ev("MUSC")[id]=m;return {k:K,id:id,sets:3,veces:1,n:4,est:false,dolor:false};};
@@ -1347,7 +1348,7 @@
     test("un músculo que ya pasa de 1,25 veces su meta no sube; bajar sí",async app=>{
       const D=conIA(DR),muchas=n=>({date:F.fecha(n),k:K,sets:Array.from({length:18},(_,i)=>({w:20,reps:8+i%3}))});
       D.rp_logs.aperturas_db=[24,17,10,3].map(muchas);
-      await revisa(app,D,[prop(K,PB,4,5),prop(K,"aperturas_db",4,3,"Va muy por encima de su meta.")]);
+      await revisa(app,D,[prop(K,PB,4,5),prop(K,"aperturas_db",3,2,"Va muy por encima de su meta.")]);
       expect(app.w.iaRevDatos().media("pecho")>1.25*14).toBe(true);
       expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX.aperturas_db.name")]);});
 

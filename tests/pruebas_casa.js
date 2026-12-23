@@ -61,12 +61,12 @@
         app.sembrar(Object.assign(F.vacio(),{rp_prefs:Object.assign({goal:"salud"},prefs),rp_logs:w==null?{}:{[SS]:[reg(2,A,[12,12],w)]}}));return app.w.suggestLoad(GO,A).w;};
       expect([va(null),va(0),va(3),va(3,{pesosDB:[1,2,3]}),va(4,{pesosDB:[1,2,3]})]).toEqual([2,2,3,3,3]);app.reiniciarMemoria();});
     test("con la serie temporal del radar en marcha no se ofrece otra, que la volvería fija; ni en un calentamiento",async app=>{
-      const con=until=>Object.assign({rp_swaps:{[GT]:{remo_maquina:RI}}},until?{rp_doses:{[GT]:{[RI]:{sets:4,until}}}}:{});
-      await abre(app,llenas(GT,RI,3,12,"masa",con(null)),GT,RI);expect(techo(app)).toEqual([SERIE]);
-      await abre(app,llenas(GT,RI,3,12,"masa",con(F.fecha(-20))),GT,RI);expect(techo(app)).toEqual([]);
-      expect(app.leer("rp_doses")[GT][RI]).toEqual({sets:4,until:F.fecha(-20)});
+      const con=until=>Object.assign({rp_swaps:{[GT]:{remo_maquina:RI}}},until?{rp_doses:{[GT]:{[RI]:{sets:6,until}}}}:{});
+      await abre(app,llenas(GT,RI,5,12,"masa",con(null)),GT,RI);expect(techo(app)).toEqual([SERIE]);
+      await abre(app,llenas(GT,RI,5,12,"masa",con(F.fecha(-20))),GT,RI);expect(techo(app)).toEqual([]);
+      expect(app.leer("rp_doses")[GT][RI]).toEqual({sets:6,until:F.fecha(-20)});
       /* ni si hoy se hacen menos a proposito: en la version corta se repetia sin fin */
-      const D=llenas(GT,RI,3,12,"masa",con(null))();app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(GT);
+      const D=llenas(GT,RI,5,12,"masa",con(null))();app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(GT);
       const m=Math.max(...app.w.opcionesRecorte(GT).map(x=>x.min));expect(app.w.ponRecorte(GT,m)).toBe(true);
       const s=app.leer("rp_session");s.recorte.series[RI]=2;s.recorte.quitar=s.recorte.quitar.filter(x=>x!=="remo_maquina");localStorage.setItem("rp_session",JSON.stringify(s));
       app.w.startRoutine(RI);expect(paso(app)).toEqual([RI,1]);expect(app.w.doseHoy(GT,RI).sets).toBe(2);expect(techo(app)).toEqual([]);
@@ -116,13 +116,14 @@
       await abre(app,llenas(B,RB,2,12),B,RB);await registra(app,12);
       expect(paso(app)).toEqual([RB,2]);expect(techo(app)).toEqual([]);app.reiniciarMemoria();});
     test("en masa y sin más escalones, una serie más, opcional y una sola vez; se quita con «Volver a las sugeridas»",async app=>{
-      const sw={rp_swaps:{[GT]:{remo_maquina:RI}}};await abre(app,llenas(GT,RI,3,12,"masa",sw),GT,RI);
-      expect(techo(app)).toEqual([SERIE]);const n=()=>app.ev("steps.filter(s=>s.id==='"+RI+"').length");expect(n()).toBe(3);
+      /* en el puesto del remo en maquina hace sus 5 (HU-101) */
+      const sw={rp_swaps:{[GT]:{remo_maquina:RI}}};await abre(app,llenas(GT,RI,5,12,"masa",sw),GT,RI);
+      expect(techo(app)).toEqual([SERIE]);const n=()=>app.ev("steps.filter(s=>s.id==='"+RI+"').length");expect(n()).toBe(5);
       enMas(app,SERIE).click();
-      expect(app.leer("rp_doses")).toEqual({[GT]:{[RI]:{sets:4}}});expect(n()).toBe(4);expect(paso(app)).toEqual([RI,1]);expect(techo(app)).toEqual([]);
-      await app.espera(320);enMas(app,"Volver a las sugeridas · 3").click();expect(app.leer("rp_doses")).toEqual({});expect(techo(app)).toEqual([SERIE]);
+      expect(app.leer("rp_doses")).toEqual({[GT]:{[RI]:{sets:6}}});expect(n()).toBe(6);expect(paso(app)).toEqual([RI,1]);expect(techo(app)).toEqual([]);
+      await app.espera(320);enMas(app,"Volver a las sugeridas · 5").click();expect(app.leer("rp_doses")).toEqual({});expect(techo(app)).toEqual([SERIE]);
       /* en salud, nada que pulsar: el logro */
-      await abre(app,llenas(GT,RI,3,12,"salud",sw),GT,RI);
+      await abre(app,llenas(GT,RI,5,12,"salud",sw),GT,RI);
       expect(techo(app)).toEqual([]);expect(porque(app)).toContain("Estás en tu techo con este material: mantenerlo ya es el objetivo");app.reiniciarMemoria();});
     test("una variante que no haces no sale ni en el texto ni en el botón",async app=>{
       const ex=id=>({rp_excluidos:{[id]:{date:F.fecha(3),motivo:"perfil"}}});
