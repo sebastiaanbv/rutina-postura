@@ -740,34 +740,44 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
   un ejercicio propio (dice dónde se hace); la banda y el nivel de equilibrio, que se eligen en el guiado; ni
   las fotos. Los pesos los decide la app: no hay cambio para ponerlos. Una serie con una cifra que nadie dijo
   sale señalada.
-- **Kilos en el texto: una orden o un dato** (HU-123, `entKilosMal`). Antes se callaba toda frase con unos kilos
-  que no salieran en los datos, y eso se llevaba respuestas buenas: «la barra pesa 20 kg», la mancuerna que
-  sigue, el calentamiento que la app calcula y no le contaba. Ahora cada cifra se mira en su trozo:
-  - **De entrada es una orden.** Hay mil formas de mandar («atrévete con», «la próxima serían», «tu peso de trabajo
-    son») y buscarlas una a una dejaba pasar las que faltaban. Vale lo que la app propone para **ese** ejercicio, sus
-    series de calentar o lo que dijo la persona. Que la cifra salga en otra parte de sus datos no basta: «para el
-    jalón, la próxima serían 65 kg» pasaba porque hizo 65 en la hack.
-  - Lo demás tiene que demostrar que es **un dato**. Lo registrado vale si la frase habla de lo que ya pasó
-    («hiciste», «hace un mes», «tu récord», o ella preguntó qué hizo) y es de ese ejercicio. Un día suelto no basta:
-    «el lunes, 65 kg» puede ser el que viene. También valen su peso hablando de su peso, lo que pesa el material (no
-    si es «la tuya»), los discos de cada lado si la cuenta sale con lo que la app pide, el máximo estimado y lo que se
-    gana o se pierde de cuerpo a un ritmo cierto y sin prometerlo (hasta 1,1 kg de músculo o 4,4 de peso al mes).
-  - **Un número sin dueño es un peso** (`entPesos`). «Ponle 65», «sesenta y listo», «las del 14»: el que no es
-    claramente repeticiones, series, tiempo, una fecha, grados, gramos o un puesto en una lista pasa a llevar «kg» y se
-    mira como los demás. No en un ejercicio sin kilos, ni si preguntó cuántas series o cuánto descanso.
-  - **Mandar más sin una cifra que comprobar no se lee** (`entSinCifra`): «sube un 10 %», «dobla el peso», «dos placas
-    más», «la décima placa», «la mitad de lo que pesas», «lo mismo que en la prensa». «Baja una placa», sí; y subir un
-    escalón cuando complete las repeticiones, también: es lo que hace la app.
-  - Si no se sabe de qué ejercicio habla, solo pasa lo que toca hoy en la rutina de delante, con sus repeticiones, y
-    nada si nombra un aparato o un músculo que no se reconoce («me toca la polea al pecho»).
+- **Kilos en el texto: lista cerrada de lo que SÍ se lee** (HU-123, `entKilosMal`). Los pesos los decide la app; el
+  modelo no manda ninguno. Hasta aquí se buscaban las formas de mandarlo, y no se acaban: con frases nuevas se leía una
+  orden inventada de cada cuatro en el gimnasio y cuatro de cada diez en casa («clavija en 35», «llena la mochila con seis
+  kilos»). Ahora es al revés: **toda cifra de una frase es un peso, y se calla, salvo que tenga dueño conocido.** Un dato que
+  se calla cuesta poco, porque en su sitio sale lo que dice la app; una orden inventada puede hacer daño.
+  - **Qué es una cifra** (`entCifras`): también «medio kilo», «litro y medio», «un par de», «doscientos». Los litros de un
+    envase y los gramos de una lata cuentan como kilos; los de agua al día y los de proteína, no.
+  - **Con dueño, no es un peso** (`entPesos`): lleva al lado su palabra (repeticiones, series, minutos, una fecha, grados,
+    «serie 2», «RIR 2», «× 11»: `ENT_COSA`, `ENT_PUESTO`), contesta a «¿cuántas series?», o son repeticiones dichas como
+    se dicen («busca 12», «las 12 en todas»). Una cifra que podría ser subirle (hasta dos veces y media lo que mueve) no se
+    da por repeticiones, salvo que sean las que pide la app: con 8 kg en las laterales, «llega a 10» no se sabe qué es.
+  - **Es un peso y se lee** si es lo que la app propone para **ese** ejercicio, con sus series de calentar y las de hoy
+    (`entValen`); si ya pasó, lo dice la frase o la pregunta y está en su historial de ese ejercicio; si lo dijo ella y no
+    pasa de lo que ya hace; o si es un **dato** de `entDato`: «X pesa N», los litros con sus kilos, la equivalencia con las
+    libras, los discos de cada lado si la cuenta sale, el máximo estimado, la diferencia entre dos pesos suyos, su peso, o lo
+    que se gana o se pierde de cuerpo a un ritmo cierto (hasta 1,1 kg de músculo o 4,4 de peso al mes).
+  - **Lo que preguntó cuenta** (`entPide1`). «20 kg la olímpica» vale si preguntó cuánto pesa la barra, no si preguntó con
+    cuánto hacer el curl.
+  - **Más o menos sin una cifra que comprobar, tampoco** (`entSinCifra`): «súbele», «un disquito extra», «la mitad», «un
+    10 %», «las siguientes», «la mancuerna gorda», «lo mismo que en la prensa». Se quedan lo que dice que hará la app, subir
+    un escalón cuando complete las repeticiones, bajar un poco si no puede, calentar con la mitad y hablar de cómo moverse
+    («baja un poco más los codos», `ENT_TECNICA`): los pasos de toda la biblioteca van de prueba.
+  - Sin saber de qué ejercicio habla solo pasa lo que hoy toca, con sus repeticiones y de 20 kg para arriba: en casa, 3 kg
+    los pide cualquier otro. El nombre de una rutina no es un ejercicio («agrega un press al Empuje»).
   - De qué ejercicio habla cada trozo se guarda mientras se mira la respuesta, y una frase con más de 80 cifras no se lee:
-    mirarla crecía al cuadrado (2,7 s con 8.000 letras; ahora, centésimas).
+    8.000 letras tardan una décima.
   - Lo que se quita se cambia **en su sitio** por lo que propone la app, entero («Hoy la app te propone
     55 kg × 12 en Jalón al pecho.»), y con eso se va lo que colgaba («Así sigues progresando.»). Con dolor en esa
     zona no se propone peso: se manda parar. El ejercicio es el de la frase, el que preguntó o el del guiado.
   - `ver_rutina` y el guiado mandan también las series de calentar («antes, para calentar: 1×10 con 27,5 kg…»).
-  - Son reglas sobre palabras: una tabla de más de 700 frases, buenas y malas, va de prueba. Con frases que no había
-    visto se le pasa alguna orden y se calla algún dato bueno; lo que se registra no sale nunca del texto.
+  - Los **pasos** de un ejercicio nuevo pasan por la misma regla (`entPasoPesa`): «Pon un disco de 20 por lado.» no se guarda.
+  - Si contó que tiene, compró o quiere usar un peso que no es el suyo («me regalaron una de 6 kilos»), un «sí» o un «úsala
+    en el remo» es mandárselo, y se calla. Lo que se dice junto a una tarjeta pasa por el mismo filtro.
+  - Más de 1.500 frases van de prueba. **Si se cuela una orden, no se añade su forma:** se mira qué dueño se le dio a su
+    cifra y se le quita. Si se calla un dato, se añade su dueño a la lista. Lo que se registra no sale nunca del texto.
+  - Medido con cinco tandas de frases nuevas, cada una a la primera: se leen 12 de 150 órdenes en el gimnasio y 8 de 100 en
+    casa, y se callan 3 de 100 datos y 8 de 50. De las 20 que se colaron, 16 no llevaban cifra («pásate», «yo lo haría»):
+    lo que queda por cubrir está sobre todo ahí. Las frases las escribió quien hizo la regla: con las de otro será algo más.
 - **Lo contado y la semana** (HU-106). `registrar_sesion` y `series_hoy` llevan `completa`: `true` si la
   persona da la rutina por hecha, aunque detalle pocos ejercicios; `false` si dice que hizo una parte; `null`
   si no se sabe. Se guarda en la entrada del historial y ahí manda sobre el 60 % (`aMedias`); sin el dato, o
