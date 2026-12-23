@@ -4090,6 +4090,8 @@ function dose(k,id,normal){const b=progDose(k,id),o=(k&&doseOv(k,id))||{},
    siga teniendo nombre, y solo desaparece de las listas. */
 const CXZONAS=["pecho","espalda","delt_anterior","delt_lateral","delt_posterior","biceps","triceps",
   "antebrazo","cuadriceps","isquios","gluteo","gemelo","aductores","core","lumbar","trapecio_cuello","cuello"];
+/* lo que no es de fuerza no suma series a ningun musculo: diez estiramientos de isquios no son diez series */
+const SIN_SERIES=["estiramiento","movilidad","cardio","equilibrio"];
 const CXKG=500;   /* tope de «Peso para empezar» */
 function loadCustom(){return jget("rp_custom",{});}
 let fundidos=[];   /* los que puso el fundido: el que ya no esta (se deshizo crearlo) sale */
@@ -4113,7 +4115,7 @@ function mergeCustom(){const all=loadCustom();fundidos.forEach(id=>{if(!all[id])
   ZONAS[id]={p:c.zona?[c.zona]:[],s:otros,eq:c.eq||""};
   if(c.zona&&MUSCGOAL[c.zona]!=null)m[c.zona]=1;
   otros.forEach(z=>{if(MUSCGOAL[z]!=null)m[z]=.5;});
-  if(Object.keys(m).length)MUSC[id]=m;else delete MUSC[id];});mergeRutinas();}
+  if(Object.keys(m).length&&SIN_SERIES.indexOf(EX[id].pat)<0)MUSC[id]=m;else delete MUSC[id];});mergeRutinas();}
 /* con que peso arranca el que no lo dice. El de siempre son 10 kg, y asi siguen
    los propios que ya existian (sin «de», la rutina desde la que se creo). Los
    nuevos, en la mancuerna mas ligera que hay (availDB); y sin lista, los creados
@@ -4242,7 +4244,7 @@ const zonaBib=b=>({p:b.p,s:b.s2,eq:b.eq});
    Lo que lo trabaja de lleno y cuenta sus series (MUSC), y es de fuerza: ni estirar ni
    moverse, ni saltos. Lo que carga un musculo con molestia anotada, no; lo que no se hace
    ya lo quita la hoja. En casa, los faciles y, sin material dicho, el de casa; en salud, sin los avanzados */
-const NO_FUERZA=["estiramiento","movilidad","cardio","equilibrio","core"],MAT_CASERO=/silla|toalla|apoyo|soporte/i;
+const NO_FUERZA=SIN_SERIES.concat("core"),MAT_CASERO=/silla|toalla|apoyo|soporte/i;
 function dolidos(){return Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id));}
 const dueleEn=(m,l)=>l.some(id=>zonasEj(id).concat(Object.keys(MUSC[id]||{})).indexOf(m)>=0);
 function valeMus(k,p,zs,eq,nom){return NO_FUERZA.indexOf(p)<0&&!EXPLOSIVO.test(iaLlano(nom))&&!(!equipo()&&ROUTINES[k].group==="Casa"&&EQ[eq]&&EQ_CASA.indexOf(eq)<0)
