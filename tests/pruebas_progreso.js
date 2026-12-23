@@ -284,7 +284,7 @@
        nueva es la de v35 menos esas, contadas aqui sobre el historial del juego */
     o.constancia=o.constancia.replace(/^(\d+) de (\d+) (.*?) \d+ % (Según tu plan semanal\.)/,(_,v,p,q,s)=>{const {total,med}=deFuerza28(app);
       expect(total).toBe(+v);expect(med).toBeGreaterThan(0);
-      return (v-med)+" de "+p+" "+q+" "+Math.round(100*(v-med)/p)+" % "+s+" Y "+med+" que quedaron a medias: están en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios.";});
+      return (v-med)+" de "+p+" "+q+" "+Math.round(100*(v-med)/p)+" % "+s+" Y "+med+" que quedaron a medias: están en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios o de sus series.";});
     /* HU-103: una sola palabra, «entrenos», y detras de los de fuerza, cuantos quedaron a medias */
     Object.keys(o).forEach(k=>{o[k]=o[k].replace(/sesiones/g,"entrenos").replace(/sesión/g,"entreno");});
     const conMedias=(t,desde)=>{const {total,med}=deFuerza(app,desde);expect(t).toContain(total+" entrenos de fuerza");return med?t.replace(" de fuerza"," de fuerza, "+med+" a medias"):t;};
