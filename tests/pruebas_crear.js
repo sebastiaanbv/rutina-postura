@@ -131,6 +131,11 @@
   });
 
   escenario("Crear · una rutina (HU-90)",F.dueno,()=>{
+    test("la alternativa que pone la app no carga lo anotado con molestia, aunque sea una vez (HU-117)",async app=>{
+      const alt=async()=>{await di(app,"rutina",propon(rutina("Con remo",CUERPO(),{minutos:null,a_proposito:true})));await aplica(app);const k=nueva(app)[0];return app.ev("misAlt('"+k+"',puestosFijos('"+k+"').find(x=>x.id==='remo_maquina').o)");};
+      await listo(app);expect((await alt()).indexOf("remo_polea")>=0).toBe(true);
+      await listo(app,null,d=>{d.rp_pain={remo_polea:[F.fecha(2)]};});expect((await alt()).indexOf("remo_polea")).toBe(-1);});
+
     test("el orden, los minutos y las alternativas los pone la app; lo que dice la tarjeta es lo que queda, y se deshace entero",async app=>{
       await listo(app);const antes=rp(),R=app.ev("JSON.stringify(Object.keys(ROUTINES).map(k=>[k,ROUTINES[k].list]))");
       await di(app,"ármame un cuerpo completo de una hora para los sábados",propon(rutina("Cuerpo completo",CUERPO(),{dias:["sábado"],a_proposito:true})));
@@ -284,6 +289,19 @@
       expect(await prueba(app,rehace("gym_empuje",con({press_banca_db:120})))).toContain("queda igual que ahora: ni ejercicios, ni series, ni descansos");
       expect(await prueba(app,rutina("Completa",CUERPO(),{a_proposito:true}))).toBe("");expect(tarjeta(app)).toContain("Calentar: Caminadora (3 min)");});
 
+    /* HU-119: 31 de 30 devolvía la semana entera al modelo, y era otra llamada por un minuto que nadie nota */
+    test("pasarse un minuto o dos de lo pedido no vuelve al modelo, y la tarjeta dice los minutos de verdad; tres, sí",async app=>{
+      await listo(app);const n=()=>app.$$("#entLog .entcard").length;
+      expect(await prueba(app,rutina("Medida",CUERPO(),{a_proposito:true}))).toBe("");const M=+/Rutina nueva: Medida, (\d+) min/.exec(tarjeta(app))[1];expect(M>=35&&M<60).toBe(true);
+      for(const [t,pasa] of [[M,true],[M-1,true],[M-2,true],[M-3,false]]){const c=n(),r=await prueba(app,rutina("Corta "+t,CUERPO(),{minutos:t,a_proposito:true}));
+        expect([t,n()-c,/dura \d+ min y pidió/.test(r)]).toEqual([t,pasa?1:0,!pasa]);
+        if(pasa){expect(tarjeta(app)).toContain("Rutina nueva: Corta "+t+", "+M+" min");expect([t,/Dura \d+ min, no los/.test(tarjeta(app))]).toEqual([t,t<M]);if(t<M)expect(tarjeta(app)).toContain("Dura "+M+" min, no los "+t+" que pediste");}}
+      /* una semana entera: una llamada, y dice de cual habla */
+      const g=await listo(app,F.dueno,d=>{delete d.rp_plan;});await di(app,"dos días de "+(M-1)+" minutos",propon({tipo:"crear_semana",rutinas:["Uno","Dos"].map(q=>({nombre:q,minutos:q==="Uno"?M-1:M+5,lista:CUERPO(),primero:null})),grupo:"Gimnasio",aparatos:null,nuevos:[],
+        reparto:[{dia:"sábado",toca:"Uno"},{dia:"domingo",toca:"Dos"}],a_proposito:true}));
+      expect([g.ll.length,g.ll.length>1?vuelve(g):""]).toEqual([1,""]);const t=tarjeta(app);expect(t).toContain("Uno dura "+M+" min, no los "+(M-1)+" que pediste");expect(t).not.toContain("Dos dura");
+      /* con 5 % cuando es mas que dos: una de 90 puede llegar a 94 y no a 96 */
+      expect([30,40,60,90,120].map(x=>app.ev("crTope("+x+")"))).toEqual([32,42,63,94,126]);});
     test("«hazla de 40 minutos»: dice cuánto dura antes y después, qué sale y qué entra, conserva su orden y las demás no cambian",async app=>{
       await listo(app);const antes=rp(),M0=app.w.estMinutes("gym_empuje",null),l0=lista(app,"gym_empuje"),otra=JSON.stringify(lista(app,"gym_tiron"));
       /* recorta de mas y deja musculos por debajo de su meta: vuelve una vez */
@@ -372,6 +390,22 @@
       for(const [t,m] of [["cuatro días con prioridad en el hombro lateral",["delt_lateral"]],["quiero brazos más grandes",["biceps triceps"]],["dale más a la pierna",["cuadriceps isquios gluteo"]],["que crezcan los glúteos",["gluteo"]],["enfócate en el pecho",["pecho"]],["súbele a las piernas",["cuadriceps isquios gluteo"]],["súbele el peso a la espalda",[]],
         ["cámbiame a tres días de cuerpo entero",[]],["me duele más la espalda",[]],["no quiero más pierna",[]],["pasa la pierna al domingo",[]],["más corto el día de pecho",[]],["media hora de empuje, no más",[]],["hoy hice pecho y más tarde espalda",[]]])expect([t,mas(t)]).toEqual([t,m]);});
 
+    /* HU-119: el mensaje decía 18 series de espalda y quedaban 19,5, y la tarjeta callaba cuánto subía lo que se pidió subir */
+    test("lo que pidió subir y sube, la tarjeta dice cuánto; y una cifra de series que no es la que queda no se lee",async app=>{
+      await listo(app,F.dueno,d=>{d.rp_pain={};});const W=app.w,n=m=>W.plannedSets(m),D=W.dose("gym_tiron","jalon_pecho",true).sets,una=x=>app.ev("fmtC")(x),
+        dos=s=>({tipo:"dosis",rutina:"gym_tiron",ejercicio_id:"jalon_pecho",series:s,descanso_s:null}),a=n("espalda");
+      /* cuanto queda de verdad, puesto a mano */
+      const antes=rp();W.setDose("gym_tiron","jalon_pecho",{sets:D+1});const b=n("espalda"),b1=n("biceps");W.jset("rp_doses",JSON.parse(antes.rp_doses||"{}"));expect(b>=a+1).toBe(true);expect(n("espalda")).toBe(a);
+      const dilo=async(m,t)=>{await di(app,t||"súbele series a la espalda",con(m,dos(D+1)));const r=dicho(app),p=pie(app).filter(x=>/^Sube:/.test(x));toca(app,"Ahora no");return [r,p];},S="Sube: espalda de "+una(a)+" a "+una(b)+", en series por semana.";
+      expect((await dilo("Va una serie más al jalón."))[1]).toEqual([S]);
+      expect((await dilo("Va una serie más al jalón.","ponle una serie más al jalón"))[1]).toEqual([]);   /* si no pidio subir un musculo, no */
+      for(const [m,q] of [["Va una serie más al jalón. Tu espalda queda en "+una(b+3)+" series a la semana. Es lo que más te falta.","Va una serie más al jalón. Es lo que más te falta."],
+        ["Hecho. Tu espalda queda en veintinueve series por semana.","Hecho."],["Listo. Subo la espalda de "+una(a)+" a "+una(b+2)+" series.","Listo."],["Listo. La espalda queda en 2 series a la semana.","Listo."],["Más espalda para ti. Queda en 29 series.","Más espalda para ti."],["Te agrego una serie al jalón, así la espalda queda en 29 series.","Te agrego una serie al jalón."],["Va más espalda: 29 series de espalda y 12 de pecho.","Va más espalda."],["Listo. Son 4 días de 60 minutos con 29 series de espalda y 12 de pecho por semana.","Listo."],
+        ["Subo la espalda de "+una(a)+" a "+una(b)+" series a la semana.",null],["La espalda sube a unas "+Math.round(b)+" series semanales.",null],["Tu espalda pide 16 series por semana y ya las tiene.",null],
+        ["Le sumo 1 serie al jalón: 4 series de 8 a 12 repeticiones para la espalda, con 2 minutos de descanso.",null],["Con 3 días por semana y 60 minutos, la espalda recibe más series.",null],["Los bíceps quedan en "+una(b1)+" series.",null],["Esta semana llevas 9 series de espalda.",null],["Tirón queda con 14 series de espalda.",null],["La espalda crece con 10 a 20 series a la semana.",null],["Subo el jalón de 3 a 4 series para la espalda.",null],["Tu espalda lo agradece: el jalón va dos veces por semana.",null]])
+        expect([m,(await dilo(m))[0]]).toEqual([m,q===null?m:q]);
+      app.reiniciarMemoria();});
+
     test("lo que la app no pone sola en gimnasio, si lo pide por su nombre entra, con su aviso; por iniciativa del modelo, no",async app=>{
       const f=await listo(app,F.dueno,d=>{d.rp_pain={};}),A=/Peso muerto rumano: en gimnasio la app no lo propone, porque hay máquinas y poleas para ese músculo\. Va porque lo pediste\./,c=pone("gym_pierna","peso_muerto_rumano_db");
       expect(await prueba(app,c,"dame algo para el femoral")).toMatch(/la app no pone Peso muerto rumano en rutinas de gimnasio.*salvo que ella lo pida por su nombre/);expect(await prueba(app,c,"no me pongas peso muerto rumano con mancuernas")).toContain("la app no pone");
@@ -383,6 +417,22 @@
       expect(await prueba(app,{tipo:"cambiar_ejercicio",rutina:"gym_tiron",ejercicio_id:"remo_maquina",por_id:"remo_db",series:null},"cambia el remo en máquina por el remo a una mano")).toBe("");expect(pie(app).join(" ")).toMatch(/Remo con mancuerna: en gimnasio la app no lo propone/);
       const nom=(t,id)=>app.ev("entNombra")({vista:[{q:"yo",t:t}]},id);await app.w.bibCarga();
       for(const [t,id,si] of [["quiero remo con mancuerna","remo_db",true],["ponme el serrucho","remo_db",true],["métele rumano con mancuernas","peso_muerto_rumano_db",true],["agrega encogimientos con mancuernas","encogimientos_db",true],["pon encogimientos","encogimientos_db",true],["un remo","remo_db",false],["quiero trabajar más el trapecio","encogimientos_db",false],["ponme remo en máquina","remo_db",false],["algo con mancuernas para la espalda","remo_db",false],["peso muerto rumano con barra","peso_muerto_rumano_db",false],["¿cuánto peso le pongo?","peso_muerto_rumano_db",false]])expect([t,nom(t,id)]).toEqual([t,si]);});
+
+    /* HU-119: para siempre ya entraba y para solo hoy no, que es donde menos cuesta */
+    test("para solo hoy, igual: si lo pide por su nombre entra, con su aviso, y la rutina no cambia; por iniciativa del modelo, no",async app=>{
+      await listo(app,F.dueno,d=>{d.rp_pain={};});const K="gym_tiron",hoy=por=>({tipo:"adaptar_hoy",rutina:K,minutos:null,ajustes:[{ejercicio_id:"remo_maquina",accion:"cambiar",series:null,por_id:por}]}),
+        fijo=()=>app.w.effList(K,"9999-12-31").join(),l0=fijo(),antes=rp();
+      expect(app.w.effList(K).indexOf("remo_maquina")>0).toBe(true);
+      expect(await prueba(app,hoy("remo_db"),"hoy el remo en máquina está ocupado, cámbiamelo")).toMatch(/la app no pone Remo con mancuerna en rutinas de gimnasio.*salvo que ella lo pida por su nombre/);
+      expect(await prueba(app,hoy("remo_db"),"hoy no quiero remo con mancuerna, cámbiame el de máquina")).toContain("la app no pone");
+      expect(await prueba(app,hoy("remo_db"),"solo por hoy, cambia el remo en máquina por el remo a una mano")).toBe("");
+      expect(tarjeta(app)).toMatch(/Remo con mancuerna: en gimnasio la app no lo propone, porque hay máquinas y poleas para ese músculo\. Va porque lo pediste\./);
+      await aplica(app);expect(ultima(app).e).toBe("hecho");const l=app.w.effList(K);expect([l.indexOf("remo_db")>0,l.indexOf("remo_maquina"),fijo()]).toEqual([true,-1,l0]);
+      /* ya puesto hoy, bajarle una serie no se niega ni se repite */
+      expect(await prueba(app,{tipo:"adaptar_hoy",rutina:K,minutos:null,ajustes:[{ejercicio_id:"remo_db",accion:"series",series:1,por_id:null}]},"y bájale series a ese")).toBe("");expect(tarjeta(app)).not.toContain("la app no lo propone");toca(app,"Ahora no");
+      /* lo que ni aun nombrado vale en ese puesto, sigue sin valer */
+      expect(await prueba(app,{tipo:"adaptar_hoy",rutina:"gym_empuje",minutos:null,ajustes:[{ejercicio_id:"press_banca_db",accion:"cambiar",series:null,por_id:"remo_db"}]},"hoy cambia el press de pecho por remo con mancuerna")).not.toBe("");
+      app.reiniciarMemoria();});
 
     test("el sitio lo dice la tarjeta: del mensaje se quita lo que diga de él, y se le cuenta al modelo; si lo pidió la persona, se queda",async app=>{
       const f=await listo(app),x=uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"});

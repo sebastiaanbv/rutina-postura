@@ -308,7 +308,9 @@
     /* los encontro el revisor de la v54, con nombres que no eran los de las pruebas */
     test("nombres corrientes que salían con el músculo, el aparato o el dibujo de otro",async app=>{
       limpio(app,masa());await app.w.bibCarga();const W=app.w,d=t=>{const x=W.deduceEj(t,{});return [x.p[0]||"",x.eq,x.pat];};
-      expect([d("Remo al cuello"),d("Remo al cuello con barra")]).toEqual([["delt_lateral","","aisla_hombro"],["delt_lateral","barra","aisla_hombro"]]);expect(d("Cuello con banda")).toEqual(["cuello","banda","cuello"]);
+      expect([d("Remo al cuello"),d("Remo al cuello con barra")]).toEqual([["delt_lateral","barra","aisla_hombro"],["delt_lateral","barra","aisla_hombro"]]);
+      /* HU-119: dicho a secas es el de barra, como en la biblioteca; con otro aparato, ese */
+      expect(["Remo al mentón","Remo vertical","Remo al cuello con mancuernas","Remo al cuello en polea","Remo al cuello con banda"].map(t=>d(t)[1])).toEqual(["barra","barra","mancuerna","polea","banda"]);expect(d("Cuello con banda")).toEqual(["cuello","banda","cuello"]);
       /* la banda de caminar no es una liga */
       ["Banda caminadora","Banda sin fin","Banda trotadora"].forEach(t=>expect([t,d(t),W.mismoEj(t)]).toEqual([t,["","maquina","cardio"],"caminadora"]));expect(d("Curl con banda")[1]).toBe("banda");
       expect(d("Caminar en puntas")).toEqual(["gemelo","","gemelo"]);expect(d("Caminar rápido")[2]).toBe("cardio");

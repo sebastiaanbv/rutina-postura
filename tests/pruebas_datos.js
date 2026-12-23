@@ -1670,6 +1670,21 @@
       const mas=app.$("#guided [onclick*=openMas]");mas.click();
       expect([!!app.$(".hoja.show"),filas(app).length]).toEqual([false,3]);
       await app.espera(app.ev("SORDO_MS")+20);mas.click();expect(app.$(".hoja.show").id).toBe("masov");await app.cierraMas();app.reiniciarMemoria();});
+    /* HU-119: con el dedo, en su punto. Lo de antes ensordecia la app entera, y «Registrar serie» tocado al
+       volver la serie se perdia sin aviso */
+    test("tras Deshacer, un toque en otro sitio cuenta en el acto; en el mismo, no, aunque el dedo se corra unos píxeles (HU-119)",async app=>{
+      const punto=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];},
+        toca=(x,y)=>{const el=app.doc.elementFromPoint(x,y);el.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,composed:true,view:app.w,detail:1,clientX:x,clientY:y}));return el;},
+        van=()=>app.ev("sessionLog").press_banca_db.length;
+      abrir(app);borrar(app,1);app.calma();app.quieto();let p=punto(app.$("#toast .tact"));toca(...p);expect(van()).toBe(3);
+      const go=app.$("#guided .gpie .gbtn.go");expect(go.textContent).toContain("Registrar serie");toca(...punto(go));expect(van()).toBe(4);
+      /* el segundo de uno doble: en el punto, y con el dedo corrido hasta 20 px a cada lado, no llega a nadie */
+      let oidos=0;const oye=()=>{oidos++;};app.$("#guided").addEventListener("click",oye);app.$("#toast").addEventListener("click",oye);
+      try{for(const [dx,dy] of [[0,0],[-20,0],[20,0],[0,-20],[0,20]]){abrir(app);borrar(app,1);app.calma();app.quieto();p=punto(app.$("#toast .tact"));toca(...p);oidos=0;
+          toca(p[0]+dx,p[1]+dy);expect([dx,dy,oidos,van(),!!app.$(".hoja.show")]).toEqual([dx,dy,0,3,false]);}
+        /* y pasado el rato, el mismo sitio vuelve a oir */
+        await app.espera(app.ev("SORDO_MS")+20);toca(...p);expect(oidos>0).toBe(true);}
+      finally{app.$("#guided").removeEventListener("click",oye);app.$("#toast").removeEventListener("click",oye);if(app.$("#masov.show"))await app.cierraMas();app.reiniciarMemoria();}});
     test("borrar y no deshacer la deja sin la serie",async app=>{
       const antes=abrir(app),ms=app.ev("DESHACER_MS");
       expect(ms).toBeGreaterThan(3999);

@@ -404,13 +404,14 @@
         ["font-size","font"].forEach(p=>{const v=r.style.getPropertyValue(p);if(/\d(\.\d+)?px/.test(v))malos.push(r.selectorText+" {"+p+":"+v+"}");});
         /* la escala va en rem; el unico px es el suelo de 16 de --t-campo */
         [...r.style].filter(p=>/^--t-/.test(p)).forEach(p=>{const v=r.style.getPropertyValue(p);
+          if(p==="--t-barra"){if(!/^\s*min\(var\(--t-2xs\),\s*4\.7cqw\)\s*$/.test(v))malos.push(p+": "+v);return;}   /* el unico tope, el de los nombres de la barra (HU-119) */
           if(p==="--t-campo"?!/^\s*max\(16px,\s*var\(--t-md\)\)\s*$/.test(v):/px/.test(v))malos.push(r.selectorText+" {"+p+":"+v+"}");});});
       [...app.doc.styleSheets].forEach(s=>ver(s.cssRules));
       expect(malos).toEqual([]);});
     test("todo tamaño de letra del CSS es un paso de la escala, ni px ni rem sueltos",app=>{
       /* la prueba de arriba no ve un calc(1.5rem) escrito a mano: crece con
          la letra, pero queda fuera de los once pasos de DISENO 3 */
-      const PASO=/^var\(--t-(mega|display|xl|title|lg|md|lead|base|sm|xs|2xs|campo)\)$/;
+      const PASO=/^var\(--t-(mega|display|xl|title|lg|md|lead|base|sm|xs|2xs|campo|barra)\)$/;
       const malos=[];let vistos=0;
       const ver=rs=>[...rs].forEach(r=>{if(r.cssRules)ver(r.cssRules);if(!r.style)return;
         const v=r.style.getPropertyValue("font-size").trim();if(!v)return;vistos++;
@@ -512,6 +513,49 @@
         for(const v of ["rest",null].concat(Object.keys(app.ev("ROUTINES")))){app.w.jset("rp_plan",Array(7).fill(v));app.w.renderHome();
           const t=app.$("#todayCard .tt");if(t)expect({v,sale:Math.max(0,t.scrollWidth-t.clientWidth)}).toEqual({v,sale:0});}}
       finally{app.w.jset("rp_plan",plan);deVuelta(app);app.w.renderHome();}});
+    /* HU-119: «Inici/o», «Calendar/io». El nombre crece hasta donde los cuatro caben enteros con el entrenador al lado, y ahí se queda */
+    test("a 320 y 360 px y hasta el 200 % los cuatro nombres de la barra se leen enteros, en una línea y dentro, con el entrenador puesto (HU-119)",async app=>{
+      const W=app.w,mal=[],r=app.doc.createRange(),letra={};W.localStorage.setItem("ia_clave","sk-ant-de-mentira");W.iaRefresca();
+      try{expect(app.$("#nav .entrb").hidden).toBe(false);
+        for(const an of [320,360])for(const pct of [100,130,160,200])for(const v of ["home","history","progress","settings"]){await telefono(app,an,pct);tab(app,v);const que=an+" "+pct+" "+v;
+          app.$$("#nav .tab").forEach(b=>{r.selectNodeContents(b.lastChild);const c=[...r.getClientRects()].filter(q=>q.width>.5),m=b.getBoundingClientRect(),t=b.textContent.trim();letra[an+" "+pct]=px(app,b);
+            if(c.length!==1)mal.push(que+": «"+t+"» en "+c.length+" líneas");
+            if(c[0].left<m.left-.5||c[c.length-1].right>m.right+.5)mal.push(que+": «"+t+"» se sale de su botón");
+            if(m.left<0||m.right>an+.5||m.height<44||m.width<44)mal.push(que+": «"+t+"» "+[m.left,m.right,m.width,m.height].map(Math.round));
+            if((b.dataset.v===v)!==(b.getAttribute("aria-current")==="page")||(b.dataset.v===v)===(W.getComputedStyle(b).backgroundColor==="rgba(0, 0, 0, 0)"))mal.push(que+": «"+t+"» no dice si es la de ahora");});}
+        /* en el riel de la izquierda (desde 640 px) no hay tope: van uno bajo otro */
+        for(const pct of [100,200]){await telefono(app,820,pct);expect(px(app,app.$("#nav .tab"))).toBe(pct/10);}
+        /* hasta el 130 % es la de siempre; de ahí en adelante crece y no vuelve atrás */
+        for(const an of [320,360]){expect([letra[an+" 100"],letra[an+" 130"]]).toEqual([10,13]);expect(letra[an+" 200"]>=letra[an+" 160"]&&letra[an+" 160"]>13).toBe(true);}}
+      finally{W.localStorage.removeItem("ia_clave");W.iaRefresca();deVuelta(app);tab(app,"home");}
+      expect(mal).toEqual([]);});
+    /* HU-119: las palabras de cada pantalla, enteras. Con guion solo puede ir la que no cabe ni sola en su línea: de doce letras o más,
+       y donde el CSS deja ponerlo. Se mira todo lo que hay a la vista, no una lista de sitios */
+    const enteras=(app,que,raiz,mal)=>{const W=app.w,r=app.doc.createRange(),w=app.doc.createTreeWalker(raiz,W.NodeFilter.SHOW_TEXT);let n,vistas=0;
+      while(n=w.nextNode()){const e=n.parentElement;if(!n.data.trim()||!e.getClientRects().length||e.closest(".soloVoz,script,style,svg,textarea,select"))continue;const cs=W.getComputedStyle(e);if(cs.visibility==="hidden")continue;
+        const re=/[^\s\u00a0\-–—/·]+/g;for(let m;m=re.exec(n.data);){r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);vistas++;
+          const c=[...r.getClientRects()].filter(q=>q.width>.5);if(c.length<2||Math.max(...c.map(q=>q.top))-Math.min(...c.map(q=>q.top))<c[0].height/2)continue;
+          if(m[0].length<12||cs.hyphens!=="auto")mal.push(que+": «"+m[0]+"» de «"+n.data.trim().slice(0,30)+"»");}}
+      const d=app.doc.documentElement;if(d.scrollWidth>d.clientWidth+1)mal.push(que+": la página se sale "+(d.scrollWidth-d.clientWidth)+" px");return vistas;};
+    test("a 320 y 360 px y al 160 y 200 % ninguna palabra se parte: rutina, editor, calendario, ajustes, progreso, biblioteca y avisos; y al 130 %, los ejercicios (HU-119)",async app=>{
+      const W=app.w,antes=app.foto(),mal=[],act=()=>app.$(".view.active"),suelta=()=>app.ev("sordoT=hojaT=-Infinity");let vistas=0;const ve=(q,r)=>{vistas+=enteras(app,q,r||act(),mal);};
+      await W.bibCarga();
+      const DIAS=q=>{W.show("history");W.renderHistory();for(const d of [2,5,7]){W.calPick(W.dOffset(d));app.$$("#calDay .hitem[aria-expanded]").forEach(b=>b.click());ve(q+"día "+d,app.$("#calDay"));}};
+      try{for(const an of [320,360]){const q=an+"/130 ";await telefono(app,an,130);
+          for(const k of ["gym_empuje","gym_tiron","postura_completa","cuello_rostro"]){W.show("home");W.openRoutine(k,true);if(an===320)ve(q+k,app.$("#routine .bar"));app.$$("#routine .ex:not(.off)").forEach(e=>ve(q+k,e));   /* las opcionales llevan además su «+»: con la letra más ancha «mancuernas» no cabe ahí ni sola */
+W.openEditor(k,null,true);ve(q+"editor "+k);}DIAS(q);}
+        for(const [an,pct] of [[320,160],[320,200],[360,160],[360,200]]){const q=an+"/"+pct+" ";await telefono(app,an,pct);W.show("home");W.renderHome();ve(q+"inicio");
+          for(const k of ["gym_empuje","gym_pierna","postura_movilidad","salud_fuerza_a","salud_equilibrio","cuello_rostro"]){W.show("home");W.openRoutine(k,true);ve(q+k);W.openEditor(k,null,true);ve(q+"editor "+k);}
+          DIAS(q);ve(q+"calendario",app.$("#history .bar"));W.show("settings");W.verAjuste(null);ve(q+"ajustes",app.$("#setBody"));for(const t of app.$$("#setBody .ajfila[data-t]").map(f=>f.dataset.t)){W.verAjuste(t);ve(q+"ajuste "+t,app.$("#setBody"));}W.verAjuste(null);
+          tab(app,"progress");for(const v of ["resumen","ejercicios","cuerpo"]){app.progreso(v);app.$$("#progBody details").forEach(d=>{d.open=true;});await app.espera(20);ve(q+"progreso "+v);}
+          if(!app.$("#swapov.show")){W.show("home");W.openRoutine("gym_empuje",true);suelta();W.openAddEx("gym_empuje");}   /* una vez: cerrarla en cada medida gasta el historial, y Chrome lo frena */
+          ve(q+"agregar",app.$("#swapBody"));for(const b of ["press","elevaciones","desplazamiento","contractora","encogimientos","hiperextension","diafragmatica"]){app.$("#addq").value=b;W.addExList("gym_empuje");ve(q+"agregar "+b,app.$("#swapBody"));}
+          for(const t of ["Semana de descanso puesta","Serie borrada","Elevaciones laterales fuera de la rutina","Hiperextensión en banco romano fuera de la rutina"]){
+            W.toast(W.ic("checkc","sm")+'<span class="tmsg">'+t+'</span><button type="button" class="tact">Deshacer</button>',9000,()=>{});ve(q+"aviso",app.$("#toast"));
+            const a=app.$("#toast").getBoundingClientRect(),b=app.$("#toast .tact").getBoundingClientRect();if(b.right>a.right-8||b.bottom>a.bottom-8||a.right>an)mal.push(q+"«Deshacer» se sale del aviso");}
+          W.toastFuera();}}
+      finally{deVuelta(app);suelta();W.toastFuera();if(app.$("#swapov.show")){W.closeSwap();await app.hasta(()=>!app.$("#swapov.show"),3000,"que se cierre la hoja");}suelta();W.show("home");app.sembrar({__crudo:antes});}
+      expect(vistas).toBeGreaterThan(4000);expect(mal).toEqual([]);});
     /* HU-109: lo que no cabe se parte, y con la letra al doble partia palabras de todos los dias, letra a letra */
     test("a 320 y 360 px y al 200 % ninguna palabra corriente se parte: el aviso de copia, las rutinas, la serie y su contador",async app=>{
       const W=app.w,antes=app.foto(),mal=[],r=app.doc.createRange(),
@@ -630,8 +674,21 @@
        de botones, de cada boton, de cada cifra (o su campo) y de "Registrar
        serie" */
     function forma(app){const caja=e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.width,b.height];},f=app.$("#guided .logrow");
-      return [caja(f),...[...f.querySelectorAll(".stepper .row,.sq,.row>b,.numin")].map(caja),caja(app.$("#guided .gbtn.go"))];}
+      /* del campo, el sitio que ocupa en la fila: con sus margenes, que son negativos (HU-119) */
+      const sitio=e=>{const c=caja(e),s=app.w.getComputedStyle(e),a=parseFloat(s.marginTop),b=parseFloat(s.marginBottom);return [c[0],c[1]-a,c[2],c[3]+a+b];};
+      return [caja(f),...[...f.querySelectorAll(".stepper .row,.sq,.row>b,.numin")].map(sitio),caja(app.$("#guided .gbtn.go"))];}
     const misma=(a,b)=>a.length===b.length&&a.every((x,i)=>x.every((v,j)=>Math.abs(v-b[i][j])<.5));
+    /* HU-119: medía 38. El sitio que la fila le reserva no cambia: crece hacia el aire de arriba y de abajo */
+    test("el campo abierto del peso y de las reps mide 44 px o más de alto y no pisa ni el rótulo ni los botones (HU-119)",async app=>{
+      const mal=[],W=app.w;
+      try{W.openRoutine("gym_pierna");W.startRoutine("prensa_inclinada");
+        for(const an of [320,375,412,430])for(const pct of [100,130,200])for(const k of ["w","r"]){await telefono(app,an,pct);W.renderStep(true);W.editNum(k);
+          const i=app.$("#numin"),c=i.getBoundingClientRect(),st=i.closest(".stepper"),l=st.querySelector(".lab").getBoundingClientRect(),que=an+"/"+pct+" "+k;
+          if(c.height<44)mal.push(que+": "+c.height.toFixed(1)+" de alto");
+          st.querySelectorAll(".sq").forEach(b=>{const q=b.getBoundingClientRect();if(q.left<c.right&&q.right>c.left&&q.top<c.bottom&&q.bottom>c.top)mal.push(que+": pisa un botón");});
+          if(l.left<c.right&&l.right>c.left&&l.bottom>c.top+1&&l.top<c.bottom)mal.push(que+": pisa el rótulo");i.blur();}}
+      finally{deVuelta(app);app.reiniciarMemoria();}
+      expect(mal).toEqual([]);});
     test("el stepper del peso: botones de 48 px y la cifra encima o con 4 px de aire, de 320 a 430 px y hasta el 130 %",async app=>{
       /* una cifra de cada largo: bajo 10 kg ("7.5"), de 10 a 100 ("57.5") y
          desde 100 ("142.5"); y tambien mientras se escribe el peso o las

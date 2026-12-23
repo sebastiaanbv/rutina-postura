@@ -772,10 +772,15 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
   ejercicio que coloca la app, y las frases que dicen que se mantiene un músculo que baja. Se quitan siempre, sin mirar si
   aciertan, porque comparar nombres sueltos («las sentadillas en silla») con la lista falla. El modelo sabe en el siguiente
   mensaje qué no se leyó.
+- **Cuántas series quedan** (HU-119). Si pidió subir un músculo y sube, el pie lo dice («Sube: espalda de 16 a 19,5»). Y si el
+  mensaje da para ese músculo unas series de la semana que no son las de antes, las de después, su meta ni la diferencia
+  (`entSerieMal`), esa frase no se lee. No se juzga lo que es de un ejercicio (6 series como mucho), de un día, de lo ya
+  hecho o un consejo general: ahí el modelo puede tener razón y la app no tiene con qué compararlo.
 - **El veto de gimnasio** (HU-111). `entVeto` lo aplica solo a lo que propone el modelo, y lo levanta si la persona nombró
   ese ejercicio en sus tres últimos mensajes (`entNombra`: el gesto y casi todo lo demás de su nombre o de un alias de la
   biblioteca, sin nombrar otro aparato; «encogimientos» a secas basta, porque ningún otro se llama así; «no me pongas…» no
-  cuenta). Al aplicar no se vuelve a mirar. Para solo hoy (`adaptar_hoy`) sigue sin poderse, como en la hoja «Cambiar».
+  cuenta). Al aplicar no se vuelve a mirar. Para solo hoy (`adaptar_hoy`), lo mismo (HU-119): `iaAdDatos` recibe a quién nombró. En la
+  hoja «Cambiar» y en «Adaptar el entreno de hoy» sigue sin salir, porque ahí es la app quien propone.
 - **Dejar para después** (HU-107: `dejar_despues`). Lo mismo que el botón del guiado, por la misma función
   (`dejaDespues`). Solo con el entreno de hoy abierto, y no con el último que queda.
 - **Dolor.** Las señales de alarma (`ENT_URGE`) las contesta la app sin llamar a nadie. Con dolor, `entVeto`

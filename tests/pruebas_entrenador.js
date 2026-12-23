@@ -657,6 +657,12 @@
       /* los botones que nombra, con esas palabras, estan en la app */
       const h=await Pruebas.fuente();[...t.split("\n").find(x=>/^- Lo que no esté entre los cambios/.test(x)).matchAll(/«([^»]+)»/g)].map(x=>x[1]).concat("Qué hacer ahora").forEach(b=>{expect([b,t.indexOf("«"+b+"»")>=0,h.split(b).length>1]).toEqual([b,true,true]);});
       expect(res(f,1)).toContain("ganar músculo");});
+    test("con una serie al límite, el entrenador recibe lo mismo que se ve en la serie, y la regla (HU-116)",async app=>{
+      const D=F.dueno();D.rp_logs={press_banca_db:[{date:F.fecha(3),k:"gym_empuje",t:1,sets:Array.from({length:4},()=>({w:30,reps:8,rir:0}))}]};
+      const f=await listo(app,()=>D),q=app.w.suggestLoad("press_banca_db","gym_empuje").why;expect(q).toBe("Llegaste al límite con 8: hoy 30 kg × 7 y deja una o dos sin hacer");
+      expect(app.w.entVerRutina({rutina:"gym_empuje"}).split("\n").find(x=>x.indexOf("press_banca_db")>=0)).toContain("hoy pide 30 kg c/u × 7: "+q);
+      await di(app,"¿por qué me baja una?",dice("Porque llegaste al límite."));
+      expect(f.ll[0].system.map(x=>x.text).join("\n")).toMatch(/- Músculo: [^\n]*si sobró 0 o 1, suele repetir o quitar una/);});
     test("lo que se manda de fijo y lo que cambia caben en lo previsto",async app=>{
       const f=await listo(app);await di(app,"¿cómo voy?",dice("Bien."));const b=f.ll[0],fijo=JSON.stringify([b.system,b.tools]).length,var_=JSON.stringify(b.messages).length;
       /* ~3,3 letras por token en español: 60 000 son unos 18 000 tokens de lectura en cache */
@@ -1097,6 +1103,9 @@
       await aplica(app);expect(alerta(app)).toContain("Tu semana cambió mientras tanto. Mira cómo queda ahora y vuelve a tocar «Aplicar».");expect([ultima(app).e,cambio(antes)]).toEqual(["pend",[]]);
       expect(tarjeta(app)).not.toContain("De descanso");expect(tarjeta(app)).toContain("pasa de 4 a 1 día de fuerza.");
       await aplica(app);expect([alerta(app),ultima(app).e,meta()]).toEqual(["","hecho",1]);
+      /* o lo puso a mano mientras tanto: ya esta hecho, y se dice asi */
+      await listo(app,D);await di(app,"me voy",propon([va(0,2,4)]));app.w.ponSemana(Object.fromEntries([0,2,4].map(i=>[f(l+i),"rest"])));app.w.renderHome();antes=rp();
+      await aplica(app);expect(alerta(app)).toContain("Eso ya está así: no hay nada que aplicar.");expect(cambio(antes)).toEqual([]);
       /* con las dos partes, y el sabado de fuerza a mano: con la semana nueva faltaria el sabado */
       await listo(app,D);await di(app,"hazlo",propon([plan,va(0,1,2,3,4)]));aMano(app,5);antes=rp();
       await aplica(app);expect([ultima(app).e,cambio(antes)]).toEqual(["pend",[]]);expect(tarjeta(app)).not.toContain("De descanso");expect(alerta(app)).toContain("Tu semana cambió mientras tanto");});
