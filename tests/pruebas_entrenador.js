@@ -939,6 +939,14 @@
     const libreM=()=>{const D=F.madre();delete D.rp_session;return D;};
     const hoyAd=(id,accion,o)=>({tipo:"adaptar_hoy",rutina:K,ajustes:[Object.assign({ejercicio_id:id,accion:accion,series:null,por_id:null},o||{})]}),
       suplente=(app,id)=>{const D=app.w.iaAdDatos(K),f=D.filas.find(y=>y.id===id);return D.perm.find(y=>f.sirve(y));};
+    test("corrigiendo una serie, un cambio que no toca la rutina no la duplica; tampoco al deshacerlo",async app=>{
+      const cifras=()=>app.ev("sessionLog")[PI].map(x=>x.w+"x"+x.reps),registra=async(w,r)=>{await app.espera(320);app.calma();app.ev("curW="+w+";curReps="+r+";curRir=null");app.w.logSet();await app.espera(700);app.calma();};
+      for(const deshace of [false,true]){
+        await listo(app);await descansa(app,PI,2);app.w.skipRest();app.calma();app.w.guidedBack();expect(app.texto("#guided .corrige")).toContain("Corrigiendo la serie 2");
+        await di(app,"el martes descanso",propon([{tipo:"plan_semana",dias:[{dia:"martes",toca:"descanso"}]}]));await aplica(app);expect(ultima(app).e).toBe("hecho");
+        if(deshace)toca(app,"Deshacer");
+        expect(app.texto("#guided .corrige")).toContain("Corrigiendo la serie 2");
+        await registra(50,11);expect([deshace,cifras()]).toEqual([deshace,["50x10","50x11"]]);app.reiniciarMemoria();}});
     /* [que, series hechas, el cambio, lo que se anuncia, el paso que abre al acabar] */
     const L=[
       ["agrega uno a otra rutina",1,a=>{const c=id=>({tipo:"poner_ejercicio",rutina:"gym_tiron",ejercicio_id:id,detras_de:null,series:null});return c(Object.keys(a.ev("EX")).find(id=>!a.ev("ENT_TIPOS").poner_ejercicio.v(c(id)).e));},a=>/^Sigue: Serie 2 de 3/,a=>[PI,2]],

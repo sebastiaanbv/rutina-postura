@@ -155,6 +155,18 @@
       expect([lw(app),app.ev("curW"),pie(app)]).toEqual(["60",60,"Registrar serie"]);
       await pulsa(app);expect(hechas(app)).toEqual([[60,app.ev("curReps")]]);await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();
       expect([lw(app),pie(app)]).toEqual(["60","Registrar serie"]);app.reiniciarMemoria();});
+    /* HU-110: el segundo toque no contaba, pero al bajar el dedo le quitaba el foco al campo: se abria y se cerraba solo */
+    test("dos toques seguidos en «Elige el peso» dejan el campo abierto y no registran; con el peso escrito, el toque lo cierra y registra",async app=>{
+      const go=()=>app.$("#guided .gpie .gbtn.go"),
+        /* lo que hace el navegador: al apretar, el foco se va del campo salvo que alguien lo impida; luego, el click */
+        dedo=()=>{const a=app.doc.activeElement,sigue=go().dispatchEvent(new app.w.MouseEvent("mousedown",{bubbles:true,cancelable:true,detail:1}));if(sigue&&a!==go())a.blur();go().click();return sigue;};
+      await abre(app,{},P,PR);app.ev("barraT=-Infinity");await app.espera(320);app.calma();dedo();const i=app.$("#numin");expect(app.doc.activeElement===i).toBe(true);
+      for(const ms of [0,60,250,800]){await app.espera(ms);dedo();expect([ms,app.$("#numin")===i,app.doc.activeElement===i,pie(app),hechas(app)]).toEqual([ms,true,true,"Elige el peso",[]]);}
+      expect(app.leer("rp_session")).toBe(null);
+      escribe(app,"60");app.ev("barraT=-Infinity");await app.espera(320);expect(dedo()).toBe(true);expect([!!app.$("#numin"),hechas(app)]).toEqual([false,[[60,app.ev("curReps")]]]);
+      /* escribiendo las repeticiones, el toque si cierra ese campo y abre el del peso */
+      await abre(app,{},P,PR);app.w.editNum("r");escribe(app,"12");app.ev("barraT=-Infinity");await app.espera(320);dedo();
+      expect([app.ev("curReps"),app.texto("#lr"),app.$("#numin").inputMode,hechas(app)]).toEqual([12,"12","decimal",[]]);app.reiniciarMemoria();});
     test("− y + empiezan en lo más ligero que hay y desde ahí se puede dejar sin peso; con la lista, en la más ligera",async app=>{
       const van=async(D,k,id,...d)=>{await abre(app,D,k,id);return d.map(x=>{app.w.adjW(x);return app.ev("curW");});};
       expect(await van({},P,PR,1,1)).toEqual([2.5,5]);expect(await van({},P,PR,-1,-1,-1)).toEqual([2.5,0,0]);
