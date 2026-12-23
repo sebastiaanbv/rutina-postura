@@ -10239,21 +10239,22 @@ function casiAMedias(rows){const no=prefGet("mediasNo",{}),P=rutinasDelPlan(),dl
     .filter(x=>(x.m>=4||todas&&x.m*2>x.de)&&(!P.length||P.indexOf(x.k)>=0)&&!(no[x.k]>desde&&no[x.k]<=today()))
     .sort((a,b)=>P.indexOf(a.k)-P.indexOf(b.k));}
 /* la que pasa de 60 min se acorta con la hoja de «Editar rutina» (openCorta, HU-120), que enseña que sale antes de cambiar nada;
-   la que ya es corta no: ahi lo que sobra es lo que no hace */
-function mediasHTML(l){const largas=l.filter(x=>minutosCon(x.k,null,true)>CORTAS[0]),v=largas.length?largas:l,una=v.length===1,n=x=>esc(planShort(x.k)),
-    b=(f,t,v)=>'<button type="button" class="exact" onclick="'+f+'"'+(v?' aria-label="'+v+'"':'')+'>'+t+'</button>';
-  return '<div class="accn"><b>'+(una?n(v[0])+' casi siempre queda a medias':'Casi siempre quedan a medias')+'</b> <span>'+(una?v[0].m+' de las últimas '+v[0].de+' veces':enLista(v.map(n)))+'</span></div>'
-    +'<div class="cs">'+(largas.length?'¿'+(una?'La':'Las')+' dejamos en '+CORTAS[0]+' min? Antes de cambiar nada ves qué sale.':'Quita lo que casi nunca haces: con lo demás, tu semana cuenta.')+'</div>'
-    +'<div class="exacts salidas">'+v.map(x=>largas.length?b("acortaDesde('"+x.k+"')",una?'Dejarla en '+CORTAS[0]+' min':n(x)+' en '+CORTAS[0]+' min',una?'':'Dejar '+n(x)+' en '+CORTAS[0]+' min')
-      :b("openEditor('"+x.k+"')",una?'Editar rutina':'Editar '+n(x))).join("")+b("noAcorta("+esc(JSON.stringify(v.map(x=>x.k)))+")",'Ahora no')+'</div>';}
-/* un no vale ocho semanas, y se deshace. Cerrar la propuesta sin aplicarla tambien lo es: ya la vio */
+   la que ya es corta no: ahi lo que sobra es lo que no hace. Con mas de tres, las tres que menos termina; las otras, despues */
+function mediasHTML(l){const largas=l.filter(x=>minutosCon(x.k,null,true)>CORTAS[0]),t=largas.length?largas:l,v=t.length>3?t.slice().sort((a,b)=>b.m/b.de-a.m/a.de).slice(0,3):t,una=v.length===1,n=x=>esc(planShort(x.k)),
+    b=(f,t,v,c)=>'<button type="button" class="exact'+(c||"")+'" onclick="'+f+'"'+(v?' aria-label="'+v+'"':'')+'>'+t+'</button>';
+  return {t:una?'Casi siempre queda a medias':'Casi siempre quedan a medias',h:'<div class="accn"><b>'+(t.length>3?v.map(n).join(", ")+" y "+(t.length-3)+" más":enLista(v.map(n)))+'</b>'+(una?' <span>'+v[0].m+' de las últimas '+v[0].de+' veces</span>':'')+'</div>'
+    +'<div class="cs">'+(largas.length?'¿'+(una?'La':'Las')+' dejamos en '+CORTAS[0]+' min? Primero ves qué cambia.':'Quita lo que casi nunca haces: con lo demás, tu semana cuenta.')+'</div>'
+    +'<div class="exacts salidas">'+v.map(x=>largas.length?b("acortaDesde('"+x.k+"')",una?'Dejarla en '+CORTAS[0]+' min':n(x)+' en '+CORTAS[0],una?'':'Dejar '+n(x)+' en '+CORTAS[0]+' min')
+      :b("openEditor('"+x.k+"')",una?'Editar rutina':'Editar '+n(x))).join("")+b("noAcorta("+esc(JSON.stringify(t.map(x=>x.k)))+")",'Ahora no',""," no")+'</div>'};}
+/* un no vale ocho semanas, y se deshace. Cerrar la propuesta sin aplicarla, o deshacerla ahi mismo, tambien lo es: ya la vio */
 function noAcorta(ks){const foto=fotoClaves(["rp_prefs"]),no=Object.assign({},prefGet("mediasNo",{}));ks.forEach(k=>{no[k]=today();});sordo();
   if(!prefSet("mediasNo",no)){volverA(foto);toast(NO_CUPO_LISTA,7000);return;}
   pintaMedias();avisoFoto(plural(ks.length,"Se queda","Se quedan")+" como "+plural(ks.length,"está","están"),foto,"Como estaba",pintaMedias);}
 function pintaMedias(){renderProgress(true);($("pgAhora")||$("pv-resumen")).focus({preventScroll:true});}
-function acortaDesde(k){openCorta(k);alVolver=()=>{const x=typeof arX==="undefined"?null:arX;if(x&&x.e==="pend"&&arD&&arD.k===k)noAcorta([k]);else pintaMedias();};}
+function acortaDesde(k){const hay=()=>typeof arD!=="undefined";if(hay())arD=arX=null;openCorta(k);
+  alVolver=()=>{if(hay()&&arD&&arD.que==="corta"&&arD.k===k&&!(arX&&arX.e==="hecho"))noAcorta([k]);else pintaMedias();};}
 function progAhora(c){const rev=iaRevHTML(c.logs),l=[],d=c.debil,caja=(h,cls)=>'<div id="iaRevCaja"'+(cls?' class="'+cls+'"':'')+' aria-live="polite">'+h+'</div>';let uno=0;
-  const med=casiAMedias(c.rows);if(med.length)l.push({k:"medias",p:0,t:"Lo primero",h:mediasHTML(med)});
+  const med=casiAMedias(c.rows);if(med.length)l.push(Object.assign({k:"medias",p:0},mediasHTML(med)));
   if(rev)l.push({k:"rev",p:iaR.fase==="pensando"||iaR.error||rev.indexOf("iaRevAplica(")>=0?1:iaRevGuardada()?6:4,h:caja(rev,"acc")});
   const v=variosFrenados(c.st,c.logs,c.quieto&&ahoraOrden.indexOf("varios")>=0);
   if(v)l.push({k:"varios",p:2,t:"Estancado",h:'<div class="accn"><b>'+c.st.length+' ejercicios a la vez</b></div><div class="cs">No suele ser cosa del ejercicio. '+v.t+'</div>'+v.b

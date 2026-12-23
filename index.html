@@ -334,6 +334,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* las salidas de una fila de «Estancado» (HU-45), alineadas con su nombre */
   .salidas{justify-content:flex-start;gap:var(--s2);margin:var(--s1) 0 0}
   .salidas .exact{padding:0 12px;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm)}
+  .salidas .exact.no{padding:0;background:none;border-color:transparent;color:var(--tx2)}   /* «Ahora no» (HU-129): pesa menos, y a 390 px cabe en la fila de los otros dos */
   .hechonota{margin:var(--s3) 0 0;font-size:var(--t-sm);color:var(--mut);text-align:center}
   /* botones de icono cuadrados */
   .icbtn{width:44px;height:44px;border-radius:var(--r-sm);background:var(--card);
@@ -1590,7 +1591,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .filtros{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0}
   #ejHechos .filtros{margin-bottom:var(--s1)} #ejFilas>.prrow:first-child{border-top:none}
   .filtros .minibtn{margin-top:0}
-  .callout .minibtn{margin-top:var(--s2)}
+  .callout .minibtn{margin-top:var(--s2)} #pgAhora .minibtn{min-height:44px}
   .bwrow{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
   /* registrar es lo primero de la tarjeta (HU-81) */
   #pgPeso .bwrow{margin:0 0 var(--s3)} #pgPeso .bwrow .minibtn{background:var(--primary-tint);color:var(--primary-ink)}
