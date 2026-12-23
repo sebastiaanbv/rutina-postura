@@ -713,40 +713,65 @@
       /* unipodal por lado a 4 series: 3 huecos de 20 s = 1 min exacto */
       expect(m({equilibrio_unipodal:{sets:4}})-m({equilibrio_unipodal:{sets:4,rest:0}})).toBe(1);});
 
-    /* ---------- HU-47: la rutina recortada a N minutos ---------- */
-    test("calculaRecorte: cabe en N en todas las rutinas, con el orden fijo y parando en cuanto cabe",app=>{
-      const R=app.ev("ROUTINES"),EX=app.ev("EX"),MUSC=app.ev("MUSC"),N=[45,30,20],suelto=id=>Object.keys(MUSC[id]||{}).length<2;
-      Object.keys(R).forEach(k=>{limpio(app);const r=R[k],M=app.w.estMinutes(k),l=app.w.effList(k),d=Object.fromEntries(l.map(id=>[id,app.w.dose(k,id).sets]));
-        const princ=l.filter(id=>(r.warm||[]).indexOf(id)<0&&EX[id].tag!=="calent"&&(r.secondary||[]).indexOf(id)<0),sec=l.filter(id=>(r.secondary||[]).indexOf(id)>=0);
-        /* se ofrece todo lo que dure menos que entera, y todo cabe */
+    /* ---------- HU-47, HU-114: la rutina recortada a N minutos ---------- */
+    /* lo que tiene que cumplir el recorte de k a n minutos, sea la rutina que sea. Se mide
+       con la cuenta de la app (estMinutes con otro recorte), no con la de calculaRecorte */
+    const cumple=(app,k,n)=>{const w=app.w,casa=app.ev("ROUTINES")[k].group!=="Gimnasio",salud=w.goalPref()==="salud",r=app.ev("ROUTINES")[k],MUSC=app.ev("MUSC"),Z=app.ev("ZONAS"),rc=w.calculaRecorte(k,n),t=(...x)=>[k,n].concat(x);
+      if(!rc)return null;
+      const suyos=id=>Object.keys(MUSC[id]||{}).filter(z=>MUSC[id][z]>=1),filas=w.filasDe(k),hay=w.effList(k,undefined,undefined,rc),ser=(id,q)=>w.doseHoy(k,id,null,q||rc).sets,
+        cal=filas.filter(x=>(r.warm||[]).indexOf(x.origin)>=0||!r.hecha&&app.ev("EX")[x.id].tag==="calent").map(x=>x.id),sec=filas.filter(x=>(r.secondary||[]).indexOf(x.origin)>=0).map(x=>x.id),
+        pr=filas.filter(x=>cal.indexOf(x.id)<0&&sec.indexOf(x.id)<0).map(x=>x.id),dos=pr.slice(0,2),quedan=pr.filter(id=>hay.indexOf(id)>=0),fuera=pr.filter(id=>hay.indexOf(id)<0),
+        minCal=q=>w.minutosDe(filas.filter(x=>cal.indexOf(x.id)>=0&&(!q||hay.indexOf(x.id)>=0)).map(x=>({id:x.id,o:x.origin,d:w.doseHoy(k,x.id,null,q||null)})),k),
+        fijo=id=>r.group==="Casa"&&["equilibrio_unipodal","caminata_granjero"].indexOf(id)>=0,cubre=(z,l)=>l.some(id=>suyos(id).indexOf(z)>=0);
+      expect(t("cabe",w.estMinutes(k,rc)<=n)).toEqual(t("cabe",true));
+      if(w.estMinutes(k,null)<=n){expect(t(rc)).toEqual(t({min:n,quitar:[],series:{}}));return rc;}
+      /* 1 · sin el bloque secundario */
+      expect(t("sec",sec.filter(id=>hay.indexOf(id)>=0))).toEqual(t("sec",[]));
+      /* 2 · del calentamiento sale solo lo que no prepara los dos primeros, y quedan 5 minutos. En casa, entero */
+      const calFuera=cal.filter(id=>hay.indexOf(id)<0),prepara=id=>Z[id].p.some(z=>dos.some(d=>w.musculosDe(d).indexOf(z)>=0));
+      expect(t("cal",casa?calFuera:calFuera.filter(prepara))).toEqual(t("cal",[]));
+      if(calFuera.length||casa||salud)expect(t("minCal",minCal(rc)>=Math.min(5,minCal()))).toEqual(t("minCal",true));
+      /* los dos primeros se quedan, y nadie baja de 2 series ni sube de las suyas */
+      dos.concat(pr.filter(fijo)).forEach(id=>expect(t(id,hay.indexOf(id)>=0)).toEqual(t(id,true)));
+      hay.forEach(id=>{const e=w.dose(k,id).sets;expect(t(id,ser(id)>=Math.min(2,e)&&ser(id)<=e)).toEqual(t(id,true));});
+      /* 4 · un musculo principal solo se pierde si, con todo a 2 series y sin nada que se repita, su ejercicio no cabia */
+      let q=quedan.slice();[true,false].forEach(a=>quedan.slice(2).reverse().forEach(id=>{const o=q.filter(y=>y!==id);if(q.length>o.length&&!fijo(id)&&(!a||w.aislado(id))&&suyos(id).every(z=>cubre(z,o)))q=o;}));
+      fuera.filter(id=>suyos(id).some(z=>!cubre(z,quedan))).forEach(id=>expect(t("no cabia",id,w.estMinutes(k,Object.assign({},rc,{quitar:rc.quitar.filter(x=>x!==id).concat(quedan.filter(y=>q.indexOf(y)<0)),
+        series:Object.fromEntries(pr.map(y=>[y,2]))}))>n)).toEqual(t("no cabia",id,true)));
+      /* 5 · lo que sobra se devuelve: ni una serie mas cabe */
+      quedan.filter(id=>ser(id)<w.dose(k,id).sets).forEach(id=>expect(t("una mas",id,w.estMinutes(k,Object.assign({},rc,{series:Object.assign({},rc.series,{[id]:ser(id)+1})}))>n)).toEqual(t("una mas",id,true)));
+      return rc;};
+    test("calculaRecorte: en todas las rutinas y con los dos objetivos cabe en N, con el orden fijo, y lo que falta es porque no cabía",app=>{
+      const N=[45,30,20];
+      ["masa","salud"].forEach(goal=>Object.keys(app.ev("ROUTINES")).forEach(k=>{limpio(app,{rp_prefs:{goal:goal}});const M=app.w.estMinutes(k);
+        /* se ofrece todo lo que dure menos que entera */
         expect([k,app.w.opcionesRecorte(k).map(x=>x.min)]).toEqual([k,N.filter(n=>n<M)]);
-        N.filter(n=>n<M).forEach(n=>{limpio(app);expect(app.w.ponRecorte(k,n)).toBe(true);
-          const rc=app.leer("rp_session").recorte,hay=app.w.effList(k),fuera=princ.filter(id=>hay.indexOf(id)<0),t=[k,n];
-          expect(t.concat(app.w.estMinutes(k)<=n)).toEqual(t.concat(true));
-          /* 1 · sin el bloque secundario; 2 · la caminadora a 3 min; el resto del calentamiento, entero */
-          expect(t.concat(sec.filter(id=>hay.indexOf(id)>=0))).toEqual(t);
-          if(l.indexOf("caminadora")>=0)expect(t.concat(app.w.doseHoy(k,"caminadora").holdSec)).toEqual(t.concat(180));
-          expect(l.filter(id=>princ.indexOf(id)<0&&sec.indexOf(id)<0&&hay.indexOf(id)<0)).toEqual([]);
-          /* los dos primeros se quedan siempre */
-          princ.slice(0,2).forEach(id=>expect(t.concat(hay.indexOf(id)>=0)).toEqual(t.concat(true)));
-          /* 3 · antes de quitar nada, todos los que podian van con una serie menos, nunca bajo 2 */
-          princ.slice(2).filter(id=>hay.indexOf(id)>=0&&fuera.length).forEach(id=>expect(t.concat(id,app.w.doseHoy(k,id).sets<=Math.max(Math.min(2,d[id]),d[id]-1))).toEqual(t.concat(id,true)));
-          hay.forEach(id=>expect(t.concat(id,app.w.doseHoy(k,id).sets>=Math.min(2,d[id]))).toEqual(t.concat(id,true)));
-          /* 4 · se van los aislamientos, del ultimo hacia delante; otro solo cuando no queda ninguno */
-          const libres=princ.slice(2).filter(id=>!(r.group==="Casa"&&["equilibrio_unipodal","caminata_granjero"].indexOf(id)>=0)),a=libres.filter(suelto),fa=fuera.filter(suelto);
-          expect(t.concat(fa)).toEqual(t.concat(fa.length?a.slice(-fa.length):[]));
-          if(fuera.length>fa.length)expect(t.concat(fa.length)).toEqual(t.concat(a.length));});});});
+        N.concat(60,M,M+5).forEach(n=>expect([k,n,!!cumple(app,k,n)]).toEqual([k,n,true]));}));});
+    test("calculaRecorte: con rutinas propias al azar nunca queda vacío, no se pasa del tiempo ni pierde un músculo habiendo sitio",app=>{
+      let s=114;const azar=n=>{s=(s*1103515245+12345)%2147483648;return Math.floor(s/2147483648*n);},EX=app.ev("EX"),R=app.ev("ROUTINES");
+      const saca=(l,n)=>{const o=l.slice(),v=[];while(n--&&o.length)v.push(o.splice(azar(o.length),1)[0]);return v;};let no=0,si=0;
+      for(let i=0;i<60;i++){const g=i%3?"Gimnasio":"Casa",ks=Object.keys(R).filter(k=>R[k].group===g&&!R[k].propia),cal=[...new Set([].concat(...ks.map(k=>R[k].warm)))],
+          resto=[...new Set([].concat(...ks.map(k=>R[k].list.concat(R[k].extras))))].filter(id=>cal.indexOf(id)<0),w=saca(cal,azar(6)),l=saca(resto,2+azar(11)),goal=azar(3)?"masa":"salud",
+          dosis=Object.fromEntries(l.filter(()=>!azar(3)).map(id=>[id,{sets:1+azar(6)}]));
+        limpio(app,{rp_prefs:{goal:goal},rp_rutinas:{v:1,r:{r_azar:{name:"Al azar",group:g,propia:true,list:w.concat(l),warm:w}}},rp_doses:{r_azar:dosis}});app.w.mergeCustom();
+        [45,30,20].forEach(n=>{const rc=cumple(app,"r_azar",n);rc?si++:no++;if(rc)expect(app.w.effList("r_azar",undefined,undefined,rc).filter(id=>w.indexOf(id)<0).length>1).toBe(true);});}
+      /* no caber es lo raro: solo con dos muy largos delante, a 20 min */
+      expect([si>150,no<12]).toEqual([true,true]);limpio(app);app.w.mergeCustom();});
     test("calculaRecorte: los pasos de Empuje, uno a uno, y las series desde el final",app=>{limpio(app);
-      const K="gym_empuje",pasos=n=>app.w.calculaRecorte(K,n);
-      /* el secundario, la caminadora, una serie menos a todos y, como aun no cabe, el ultimo aislamiento */
-      const a=pasos(45);expect([a.quitar.sort(),a.cardioMin]).toEqual([["elevacion_pantorrilla","extension_triceps_polea","remo_maquina"],3]);
-      const c=pasos(55);expect([c.quitar.sort(),c.cardioMin]).toEqual([["elevacion_pantorrilla","remo_maquina"],3]);
+      const K="gym_empuje",pasos=n=>app.w.calculaRecorte(K,n),SEC=["elevacion_pantorrilla","remo_maquina"];
+      /* basta el bloque secundario: el paso siguiente no se da */
+      expect(pasos(60)).toEqual({min:60,quitar:SEC.slice().reverse(),series:{}});
+      /* la caminadora y lo que no prepara el press ni los fondos, del ultimo al primero, antes de tocar una serie */
+      const c=pasos(55);expect([c.quitar.sort(),c.series,c.cardioMin]).toEqual([SEC.concat("rotacion_externa_db").sort(),{},3]);
+      /* los circulos se quedan: sin ellos serian menos de 5 minutos. Las flexiones inclinadas preparan el press */
+      const d=pasos(48);expect([d.quitar.sort(),d.cardioMin]).toEqual([SEC.concat("rotacion_externa_db","wall_angels").sort(),3]);
       /* cabe antes de llegar al tercero: los del final van con una menos y los de delante, enteros */
-      const orden=["cruce_poleas","press_hombro_db","elevaciones_laterales","extension_triceps_sobrecabeza_polea","extension_triceps_polea"],con=orden.filter(id=>c.series[id]);
-      expect(con.length>0&&con.length<orden.length).toBe(true);expect(con).toEqual(orden.slice(-con.length));con.forEach(id=>expect(c.series[id]).toBe(app.w.dose(K,id).sets-1));
-      /* con 55 de margen bastaria el secundario: el paso siguiente no se da */
-      limpio(app,{rp_doses:{[K]:Object.fromEntries(orden.map(id=>[id,{sets:2}]))}});
-      const b=pasos(55);expect([b.quitar.sort(),b.series,b.cardioMin]).toEqual([["elevacion_pantorrilla","remo_maquina"],{},app.w.estMinutes(K,{min:55,quitar:b.quitar,series:{}})>55?3:undefined]);
+      const orden=["cruce_poleas","press_hombro_db","elevaciones_laterales","extension_triceps_sobrecabeza_polea","extension_triceps_polea"],con=orden.filter(id=>d.series[id]);
+      expect(con.length>0&&con.length<orden.length).toBe(true);expect(con).toEqual(orden.slice(-con.length));con.forEach(id=>expect(d.series[id]).toBe(app.w.dose(K,id).sets-1));
+      /* a 30: fuera los dos de triceps y el cruce, que repiten lo del press y los fondos. El hombro, frontal y lateral, se queda */
+      const e=pasos(30);orden.forEach(id=>expect([id,e.quitar.indexOf(id)>=0]).toEqual([id,/cruce|triceps/.test(id)]));
+      /* a 20 no caben los dos: sale el frontal, que en el press y en los fondos trabaja de rebote mas que el lateral en ninguno */
+      const f=pasos(20);expect([f.quitar.indexOf("press_hombro_db")>=0,f.quitar.indexOf("elevaciones_laterales")]).toEqual([true,-1]);
       /* sin que haga falta, nada */
       expect(app.w.calculaRecorte("postura_movilidad",20)).toEqual({min:20,quitar:[],series:{}});});
 

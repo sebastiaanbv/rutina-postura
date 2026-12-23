@@ -3318,30 +3318,63 @@ function recorteDe(s){const r=campoSess(s,"recorte");return MINUTOS.indexOf(r.mi
 const NO_SE_QUITAN=["equilibrio_unipodal","caminata_granjero"];
 /* de un solo musculo, o de ninguno de los que se cuentan (nucleo, estiramientos) */
 function aislado(id){return Object.keys(MUSC[id]||{}).length<2;}
+/* los musculos de los que es ejercicio (cuentan entero), no los que solo ayuda a trabajar */
+const suyosDe=id=>Object.keys(MUSC[id]||{}).filter(z=>MUSC[id][z]>=1);
+/* si es del calentamiento de k, este hoy donde este */
+function esCalor(k,x){const r=ROUTINES[k];return !x.added&&((r.warm||[]).indexOf(huecoDe(x))>=0||!r.hecha&&EX[x.id].tag==="calent");}
 /* el recorte de k a n minutos, o null si no cabe. Un orden fijo, y para en
-   cuanto cabe:
-   1 el bloque secundario; 2 la caminadora, a 3 min; 3 una serie menos (minimo
-   2) desde el tercer ejercicio, empezando por el final; 4 fuera el ultimo
-   aislamiento, y el siguiente. Si ni asi (20 min de gimnasio), 5 el ultimo que
-   quede desde el tercero y 6 las series de los dos primeros, hasta 2.
-   Esos dos no se van nunca, ni nada que hoy tenga ya algo hecho, y las series
-   no bajan de las hechas. El tercero y el ultimo son los del programa: dejar
-   uno para el final de hoy no lo vuelve el menos importante */
-function calculaRecorte(k,n){const r=ROUTINES[k],b=routineBuckets(k,undefined,undefined,null),log=sessLog(k),ck=checksFor(k),
-    orden=r.list.concat(extrasOn(k)),pos=x=>x.added?orden.lastIndexOf(x.o):orden.indexOf(x.o),
-    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map((x,i)=>({i:i,id:x.id,o:huecoDe(x),added:x.added,d:doseHoy(k,x.id,null,null),
-      n:(log[x.id]||[]).length,visto:!!ck[x.id],cal:!!x.calienta||b.cal.indexOf(x)>=0,sec:!x.added&&(r.secondary||[]).indexOf(x.origin)>=0})).sort((a,c)=>pos(a)-pos(c)),
-    rc={min:n,quitar:[],series:{}},cabe=()=>minutosDe(l.slice().sort((a,c)=>a.i-c.i),k)<=n,pr=()=>l.filter(x=>!x.cal&&!x.sec),
+   cuanto cabe (HU-47; el orden, de HU-114):
+   1 el bloque secundario; 2 el calentamiento: la caminadora, a 3 min, y fuera lo
+   que no prepara los dos primeros, sin bajar de 5 min en total; 3 una serie menos
+   (minimo 2) desde el tercer ejercicio, empezando por el final; 4 fuera lo que
+   repite musculo, o no es de ninguno, primero los aislamientos; 5 las demas
+   series, hasta 2, los dos primeros al final; 6 y solo entonces un musculo: el que
+   mas trabajan los otros de rebote y, a igualdad, el ultimo. Lo que sobre se
+   devuelve: un musculo que quepa con 2 series, luego serie a serie desde el
+   principio y, si aun queda sitio, algo de lo que se repetia.
+   Los dos primeros no se van nunca, ni nada que hoy tenga ya algo hecho, y las
+   series no bajan de las hechas. El tercero y el ultimo son los del programa, y
+   el calentamiento tambien: dejar uno para despues, o hacerlo antes, no lo vuelve
+   otra cosa. En casa el calentamiento no pierde ningun movimiento, que alli son
+   parte del trabajo; por salud, en el gimnasio, solo entre 5 y 6, por no perder un
+   musculo. En los dos la caminadora baja solo si quedan 5 min. Las series de
+   aproximacion no se quitan: son lo que de verdad prepara el primero */
+function calculaRecorte(k,n){const r=ROUTINES[k],b=routineBuckets(k,undefined,undefined,null),log=sessLog(k),ck=checksFor(k),suave=r.group!=="Gimnasio"||goalPref()==="salud",
+    orden=r.list.concat(extrasOn(k)),pos=x=>x.added?orden.lastIndexOf(x.o):orden.indexOf(x.o),ord=(a,c)=>pos(a)-pos(c),
+    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map((x,i)=>{const o=huecoDe(x),d=doseHoy(k,x.id,null,null);return {i:i,id:x.id,o:o,added:x.added,d:d,s:d.sets,h:d.holdSec,
+      n:(log[x.id]||[]).length,visto:!!ck[x.id],cal:esCalor(k,x),sec:!x.added&&(r.secondary||[]).indexOf(x.origin)>=0};}).sort(ord),
+    rc={min:n,quitar:[],series:{}},fuera=[],dura=q=>minutosDe(q.sort((a,c)=>a.i-c.i),k),cabe=()=>dura(l.slice())<=n,cal=no=>dura(l.filter(x=>x.cal&&x!==no)),pr=()=>l.filter(x=>!x.cal&&!x.sec),
     libre=x=>!x.n&&!x.visto&&!(r.group==="Casa"&&[x.id,x.o].some(y=>NO_SE_QUITAN.indexOf(y)>=0))&&!l.some(y=>y!==x&&y.o===x.o),
-    quita=x=>{l.splice(l.indexOf(x),1);rc.quitar.push(x.o);},
-    menos=x=>{const v=Math.max(2,x.n,x.d.sets-1);if(x.visto||v>=x.d.sets)return false;x.d.sets=rc.series[x.id]=v;return true;},
-    ultimos=f=>{for(let x;!cabe()&&(x=pr().slice(2).filter(y=>libre(y)&&f(y)).pop());)quita(x);};
+    quita=x=>{l.splice(l.indexOf(x),1);fuera.push(x);},
+    pon=(x,v)=>{x.d.sets=v;if(v<x.s)rc.series[x.id]=v;else delete rc.series[x.id];return true;},
+    menos=x=>{const v=Math.max(2,x.n,x.d.sets-1);return !x.visto&&v<x.d.sets&&pon(x,v);},
+    mas=x=>{const v=x.d.sets;return v<x.s&&pon(x,v+1)&&(cabe()||!pon(x,v));},
+    vuelve=x=>{pon(x,Math.min(2,x.s));l.push(x);l.sort(ord);if(!cabe())l.splice(l.indexOf(x),1);},
+    /* las series que los demas que quedan le dan a z, y si alguno es suyo tambien */
+    otros=(x,z)=>l.filter(y=>y!==x&&!y.cal).map(y=>((MUSC[y.id]||{})[z]||0)*y.d.sets).reduce((a,c)=>a+c,0),
+    repite=x=>x.added||suyosDe(x.id).every(z=>l.some(y=>y!==x&&!y.cal&&suyosDe(y.id).indexOf(z)>=0)),
+    rebote=x=>Math.min(...suyosDe(x.id).map(z=>otros(x,z))),
+    ultimos=f=>{for(let x;!cabe()&&(x=pr().slice(2).filter(libre).filter(f).pop());)quita(x);},
+    sube=()=>{while(pr().filter(mas).length);},tibio=()=>l.filter(x=>x.cal&&libre(x)&&!prepara(x)).reverse().forEach(x=>{if(!cabe()&&cal(x)>=5)quita(x);}),
+    pesan=[].concat(...pr().slice(0,2).map(x=>musculosDe(x.id))),prepara=x=>((ZONAS[x.id]||{}).p||[]).some(z=>pesan.indexOf(z)>=0);
   if(!cabe())l.filter(x=>x.sec&&libre(x)).forEach(quita);
-  if(!cabe())l.forEach(x=>{if(EX[x.id].type==="cardio"&&!x.visto&&x.d.holdSec>180)x.d.holdSec=(rc.cardioMin=3)*60;});
+  if(!cabe())for(let m=3;m<6;m++){l.forEach(x=>{if(EX[x.id].type==="cardio"&&!x.visto&&x.h>180)x.d.holdSec=Math.min(x.h,(rc.cardioMin=m)*60);});if(!suave||cal()>=5)break;}
+  if(!suave)tibio();
   pr().slice(2).reverse().forEach(x=>{if(!cabe())menos(x);});
-  ultimos(x=>aislado(x.id));ultimos(()=>true);
+  ultimos(x=>aislado(x.id)&&repite(x));ultimos(repite);
   while(!cabe()&&pr().reverse().some(menos));
-  return cabe()?rc:null;}
+  if(r.group==="Gimnasio")tibio();
+  ultimos((x,i,a)=>a.every(y=>rebote(y)<=rebote(x)));
+  if(!cabe())return null;
+  const van=fuera.filter(x=>!x.cal&&!x.sec).reverse();
+  van.forEach(x=>{if(!repite(x))vuelve(x);});sube();
+  van.forEach(x=>{if(l.indexOf(x)<0)vuelve(x);});sube();
+  rc.quitar=fuera.filter(x=>l.indexOf(x)<0).map(x=>x.o);return rc;}
+/* los musculos principales de k que con el recorte rc se quedan sin su ejercicio */
+function sinSuEjercicio(k,rc){const s=(ROUTINES[k]||{}).secondary||[],de=q=>[].concat(...q.map(x=>suyosDe(x.id))),hay=de(filasDe(k,undefined,undefined,rc));
+  return de(filasDe(k,undefined,undefined,null).filter(x=>!x.added&&!esCalor(k,x)&&s.indexOf(x.origin)<0)).filter(sinRepetir).filter(z=>hay.indexOf(z)<0);}
+/* con uno basta el pie de la lista; con dos o mas se dice arriba, y antes de elegir */
+function noCabenTxt(k,rc){const m=rc?sinSuEjercicio(k,rc):[];return m.length>1?"no caben los ejercicios de "+enLista(m.map(z=>zonaLabel(z).toLowerCase())):"";}
 /* lo que se ofrece: menos de lo que dura entera, y donde cabe. Con la rutina ya
    registrada hoy no se ofrece nada: su tiempo ya paso */
 function opcionesRecorte(k){const t=estMinutes(k,null);
@@ -3365,16 +3398,18 @@ function openRecorte(k){pushHist({ov:"plan"});$("planTitle").textContent="¿Meno
   $("planBody").innerHTML=otra?`<div class="finempty">Tienes ${esc(ROUTINES[otra].name)} a medias: el tiempo de hoy se elige con esta rutina en marcha.</div>
       <button class="btn sec" onclick="closePlan()">Volver</button>`
     :`<div class="finhead">Una versión más corta, solo por hoy. Tu programa no cambia.</div>`
-      +opcionesRecorte(k).map(rc=>{const sel=!!act&&act.min===rc.min,x=sel?act:rc;return fila(sel,rc.min,rc.min+" min",`~${estMinutes(k,x)} min · ${n(x)} de ${M} ejercicios`);}).join("")
+      +opcionesRecorte(k).map(rc=>{const sel=!!act&&act.min===rc.min,x=sel?act:rc,q=noCabenTxt(k,x);return fila(sel,rc.min,rc.min+" min",`~${estMinutes(k,x)} min · ${n(x)} de ${M} ejercicios${q?`<br>${mayus(esc(q))}`:""}`);}).join("")
       +(act?fila(false,0,"Volver a la completa",`~${estMinutes(k,null)} min · ${M} ${plural(M,"ejercicio","ejercicios")}`):"");
   abreHoja("planov");focoHoja();}
 function pickRecorte(k,n){sordo();const ok=ponRecorte(k,n);closePlan();
   if(!ok){toast("No cupo en el teléfono: la rutina sigue como estaba. Libera espacio y vuelve a intentarlo.",7000);return;}
   openRoutine(k,true);const b=$("menosT");if(b)b.focus({preventScroll:true});
   toast(ic("check","sm")+(n?` Versión de ${n} min, solo por hoy`:" Vuelve la rutina completa"));}
-/* lo que hoy se queda fuera, al pie de la lista: recortar no es perderlo */
-function fueraHoyHTML(k){const l=recorteDe(sesionDe(k))?effList(k):null,q=l?listaEntera(k).filter(id=>l.indexOf(id)<0):[];
-  return q.length?`<div class="last" id="fueraHoy">Hoy ${plural(q.length,"queda","quedan")} fuera, por tiempo: ${q.map(id=>esc(shortName(id))).join(", ")}.</div>`:"";}
+/* lo que hoy se queda fuera, al pie de la lista: recortar no es perderlo. Lo del
+   calentamiento va aparte: no es lo que se echa en falta */
+function fueraHoyHTML(k){const l=recorteDe(sesionDe(k))?effList(k):null,f=l?filasDe(k,undefined,undefined,null).filter(x=>l.indexOf(x.id)<0):[],
+    n=c=>f.filter(x=>esCalor(k,x)===c).map(x=>esc(shortName(x.id))).join(", "),q=n(false),c=n(true);
+  return f.length?`<div class="last" id="fueraHoy">${q?`Hoy quedan fuera, por tiempo: ${q}.`:""}${c?`${q?" <br>Del":"Hoy quedan fuera, por tiempo, del"} calentamiento: ${c}.`:""}</div>`:"";}
 
 /* La pantalla de rutina se arma en tres piezas para poder rehacer cada una
    por separado: cabecera, lista de ejercicios y barra de accion. */
@@ -3385,10 +3420,10 @@ function ringSVG(pct,size,w){const {r,C,off}=ringGeo(pct,size,w);
 function routineAvance(k){const N=effList(k).length,n=vistosHoy(k).length;return {p:N?n/N:0,t:n+"/"+N};}
 const hechosDicho=t=>t.replace("/"," de ")+" ejercicios hechos";
 function routineProgressHTML(k){const a=routineAvance(k);return ringSVG(a.p,46)+`<b>${a.t}</b>`;}
-function routineHead(k,r){const rc=recorteDe(sesionDe(k));
+function routineHead(k,r){const rc=recorteDe(sesionDe(k)),falta=noCabenTxt(k,rc);
   return `<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl${r.name.length>9?" larga":""}" tabindex="-1">${esc(r.name)}</h1>${entIco()}<div id="routProg" class="rring" role="img" aria-label="${hechosDicho(routineAvance(k).t)}">${routineProgressHTML(k)}</div></div>
     <div class="subttl">${esc(r.desc)} · ~${estMinutes(k)} min${rc?" · Recortado hoy":""}${rc||opcionesRecorte(k).length?` <button type="button" class="chip menost" id="menosT" onclick="openRecorte('${k}')">${ic("clock","xs")} ${rc?"Cambiar el tiempo":"¿Menos tiempo?"}</button>`:""}</div>
-    ${adaptHTML(k)}
+    ${falta?`<div class="adaptada" id="sinMus">En ${rc.min} min ${esc(falta)}.</div>`:""}${adaptHTML(k)}
     <div class="exwrap">`;}
 /* La tarjeta ya no despliega nada: tocarla mete DENTRO del ejercicio, que es
    donde estan los pasos, la figura, el video, la curva y el ajuste de series.
