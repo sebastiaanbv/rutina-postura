@@ -1103,7 +1103,7 @@ function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y
    Los kilos los decide la app con el historial, y lo que se registra lo dice la
    persona: el modelo no pone ninguno de su cosecha. Lo que dijo (en cifras, en
    palabras o en libras) y lo que devolvieron las herramientas son las que valen. Una
-   orden con otros kilos no se enseña (ver «una orden de carga, o un dato»), y una serie
+   orden con otros kilos no se enseña (ver «los kilos: lista cerrada»), y una serie
    con otra cifra sale señalada en la tarjeta. Lo que va entre «» lo escribio alguien en una nota: no cuenta */
 const ENT_N={un:1,una:1,ciento:100,doscientos:200,trescientos:300};"cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve".split(" ").forEach((w,i)=>{ENT_N[w]=i;});
 "treinta cuarenta cincuenta sesenta setenta ochenta noventa cien".split(" ").forEach((w,i)=>{ENT_N[w]=30+i*10;});
