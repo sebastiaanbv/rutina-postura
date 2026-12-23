@@ -9056,8 +9056,11 @@ function overloadIndex(days,LOGS,ST){const logs=LOGS||loadLogs(),warm=warmIds(),
     if(!ok&&!R.estancadoEnTope&&enTope(id,ult)){sost++;return;}
     if(!ok&&dueleEl(id,ult.date,P))return;
     tot++;if(ok)prog++;
+    /* HU-116: no fue a mas porque la vez anterior llego al limite y tocaba repetir, y lo hizo */
+    const p=ok||est||!R.frenoSerie?null:todayTarget(ult.k,id,{[id]:logs[id].slice(0,logs[id].indexOf(ult))},true),s0=ult.sets[0],
+      repite=!!p&&!!p.frena&&repsDe(s0)>=p.reps&&(p.a!=null?ayudaDe(s0)<=p.a:(Number(s0.w)||0)>=p.w-1e-9);
     /* kg: lo que subio (en una asistida, la ayuda que quito) */
-    detalle.push(Object.assign({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m},est?{est:true}:{},subePeso(id,ult,[ant])?{kg:pesoEnRango(id,ult)-pesoEnRango(id,ant)}:{}));});
+    detalle.push(Object.assign({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m},est?{est:true}:{},repite?{repite:true}:{},subePeso(id,ult,[ant])?{kg:pesoEnRango(id,ult)-pesoEnRango(id,ant)}:{}));});
   return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle,sostiene:sost};}
 /* el primer registro de recs (sesiones con series, en orden) despues de la
    ultima vuelta: un hueco de mas de R.paronDias entre dos sesiones (HU-15), o
@@ -9650,19 +9653,21 @@ function zonasNota(zn,zp){const l=Object.keys(FUERZA_ZONAS);if(!l.some(z=>zn[z])
    debajo del 40 %, la frase lo dice. Solo remite a «Estancado» si tiene filas
    (revision del Sprint 2, D2) */
 function progSobrecarga(c){const ov=overloadIndex(9,c.logs,c.st),
+    /* HU-116: por debajo solo porque en varios tocaba repetir no es ir mal, y se dice */
+    rp=ov.detalle.filter(d=>d.repite).length,toco=ov.pct<40&&rp>0&&(ov.prog+rp)/ov.total>=.4,
     sostiene=ov.sostiene?'Mantienes '+ov.sostiene+' '+plural(ov.sostiene,"ejercicio","ejercicios")+' en el tope del rango':'';
   let b='<h2 class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</h2>';
   if(ov.total<2&&enDescarga(today()))return b+tarjetaVacia('En semana de descarga no se mide: vuelve al retomar tus pesos.','',explica("sobrecarga"),"pgSobrecarga");
   if(ov.total<2)return b+(sostiene?tarjetaVacia(sostiene+': mantener también cuenta.','',explica("sobrecarga"),"pgSobrecarga")
     :tarjetaVacia('Con dos entrenos del mismo ejercicio ya te digo en cuáles estás subiendo.',botonLlenar(c),explica("sobrecarga"),"pgSobrecarga"));
   b+='<div class="chartcard" id="pgSobrecarga" tabindex="-1"><div class="cthead"><div class="ct cifra">Progresaste en <b>'+ov.prog+' de '+ov.total+'</b></div>'
-    +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+' %</span></div>';
+    +'<span class="delta '+(ov.pct>=40?'up':toco?'':'down')+'">'+ov.pct+' %</span></div>';
   b+='<div class="ovbar"><i style="--p:'+Math.min(100,ov.pct)/100+'"></i>'
     +'<u style="left:40%;width:20%"></u></div>';
   b+='<div class="cs">'+(ov.pct>=40&&ov.pct<=70
     ?'Ritmo normal. La franja marcada es lo esperable en un intermedio.'
     :(ov.pct>70?'Semana muy buena. No esperes que se repita cada semana.'
-               :(c.salud?'Mantener también cuenta: repetir lo que ya haces es un logro.':'Por debajo de lo esperable.')
+               :(c.salud?'Mantener también cuenta: repetir lo que ya haces es un logro.':toco?'En '+rp+' tocaba repetir, porque ibas al límite: también cuenta.':'Por debajo de lo esperable.')
                 +(c.st.length?' Mira «Estancado», en Resumen, antes de forzar.':'')))
     +(sostiene?' '+sostiene+'.':'')+'</div>';
   /* en cuales: los que no subieron, primero */
@@ -9671,7 +9676,7 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs,c.st),
       /* mejoro sin tocar su mejor serie: son las demas */
       return d.ok&&!(x>.5)?"↑ Más repeticiones":n>.5?(x>0?"↑ +":"↓ −")+(d.m==="reps"?n+" "+plural(n,"rep","reps"):fmtC(n)+" %"):"Igual";};
   b+=plega("pgSobreMas","Ver cada ejercicio",explica("sobrecarga")
-    +ov.detalle.slice().sort((x,y)=>x.ok-y.ok).map(d=>filaEj(d.id,c.logs,'<b>'+pct(d)+'</b>',d.est?"estancado: sin pasar tu mejor marca":"")).join(""));
+    +ov.detalle.slice().sort((x,y)=>x.ok-y.ok).map(d=>filaEj(d.id,c.logs,'<b>'+pct(d)+'</b>',d.est?"estancado: sin pasar tu mejor marca":d.repite?"ibas al límite: tocaba repetir":"")).join(""));
   return b+'</div>';}
 
 /* ==== SALIR DE UN ESTANCAMIENTO (HU-45) ===================================

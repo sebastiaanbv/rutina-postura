@@ -637,6 +637,21 @@
       const S=B(1).map(([d,...x],i)=>[[42,35,28,15,8,1][i],...x]);expect([baja(S),baja(S,"salud")]).toEqual([false,true]);
       app.reiniciarMemoria();});
 
+    test("«Progresaste en 1 de 4» no regaña a quien repitió porque la app se lo pidió, y cada fila lo dice (HU-116)",app=>{
+      const s=(n,k,w,r,q)=>({date:F.fecha(n),k:k,t:F.momento(n,18,0).getTime(),sets:Array.from({length:3},()=>Object.assign({w:w,reps:r},q==null?{}:{rir:q}))}),
+        ver=(q,hizo)=>{app.sembrar(gym({rp_logs:{[PB]:[s(8,K,30,8,q),s(1,K,30,hizo,1)],jalon_pecho:[s(8,"gym_tiron",50,9,q&&1),s(1,"gym_tiron",50,9,1)],remo_maquina:[s(8,"gym_tiron",50,9,2),s(1,"gym_tiron",50,9,1)],curl_barra:[s(8,"gym_tiron",25,9),s(1,"gym_tiron",25,10)]}}));app.reiniciarMemoria();
+          const p=app.progreso("ejercicios"),c=p.querySelector("#pgSobrecarga");return [app.w.overloadIndex(9),txt(c.querySelector(".ct")),txt(c.querySelector(".cs")),Object.fromEntries(Array.from(c.querySelectorAll(".prrow")).map(f=>[f.dataset.ex,txt(f)])),c.querySelector(".delta").className];};
+      /* al limite con 8 pedia 7, y las hizo; en el jalon, con 9, pedia 8 y volvio a hacer 9 */
+      let [o,ct,cs,f,d]=ver(0,7);expect([o.prog,o.total]).toEqual([1,4]);expect(ct).toBe("Progresaste en 1 de 4");
+      expect(o.detalle.filter(x=>x.repite).map(x=>x.id).sort()).toEqual(["jalon_pecho",PB]);
+      [o,ct,cs,f,d]=ver(1,8);expect(o.detalle.filter(x=>x.repite).map(x=>x.id).sort()).toEqual(["jalon_pecho",PB]);
+      expect(cs).toBe("En 2 tocaba repetir, porque ibas al límite: también cuenta.");expect(d).not.toMatch(/down/);
+      expect(f[PB]).toContain("ibas al límite: tocaba repetir");expect(f.remo_maquina).not.toContain("tocaba");expect(f.curl_barra).not.toContain("tocaba");
+      /* quien hizo menos de lo que se le pidio no repitio; y sin anotar la reserva, lo de siempre */
+      expect(ver(1,6)[0].detalle.filter(x=>x.repite).map(x=>x.id)).toEqual(["jalon_pecho"]);
+      [o,ct,cs]=ver(null,8);expect(o.detalle.filter(x=>x.repite)).toEqual([]);expect(cs).toMatch(/^Por debajo de lo esperable\./);
+      app.reiniciarMemoria();});
+
     test("a quien deja de mejorar, o va a peor, lo caza",app=>{
       app.sembrar(gym(salto));app.reiniciarMemoria();
       /* mejora 16 semanas y luego se frena o baja: semanas hasta la primera vez que sale */
