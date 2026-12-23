@@ -4249,7 +4249,8 @@ function dolidos(){return Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe
 const dueleEn=(m,l)=>l.some(id=>zonasEj(id).concat(Object.keys(MUSC[id]||{})).indexOf(m)>=0);
 /* lo que trabaja, aunque sea de paso, lo que otro anoto que duele: no se propone ni se le suma */
 const cargaDolida=zs=>dolidos().some(x=>((ZONAS[x]||{}).p||[]).some(z=>zs.indexOf(z)>=0));
-const sinDolor=id=>!molestiasDe(id)&&!cargaDolida(zonasEj(id));
+/* ni lo que trabaja de frente un musculo que lo que duele carga de paso: Progreso dice «con molestia» en los dos */
+const sinDolor=id=>!molestiasDe(id)&&!cargaDolida(zonasEj(id))&&!((ZONAS[id]||{}).p||[]).some(m=>dueleEn(m,dolidos()));
 function valeMus(k,p,zs,eq,nom){return NO_FUERZA.indexOf(p)<0&&!EXPLOSIVO.test(iaLlano(nom))&&!(!equipo()&&ROUTINES[k].group==="Casa"&&EQ[eq]&&EQ_CASA.indexOf(eq)<0)
   &&!cargaDolida(zs);}
 function paraMus(id,m,k){return (MUSC[id]||{})[m]===1&&EX[id].load!=null&&!warmIds()[id]&&!vetoGym(k,id)&&!molestiasDe(id)

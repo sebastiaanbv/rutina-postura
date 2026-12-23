@@ -250,6 +250,16 @@
       limpio(app,lateral({rp_pain:{press_hombro_db:[F.fecha(40)]}}));app.w.renderProgress();
       expect(!!boton(app)).toBe(true);expect(app.texto("#debil")).not.toContain("molestia");});
 
+    test("la misma pantalla no se contradice: si un músculo dice «con molestia», nada que lo trabaje de frente ofrece otra serie",app=>{
+      const Z=app.ev("ZONAS"),sin=id=>app.ev("sinDolor")(id),con=(id,n)=>limpio(app,()=>{const D=F.dueno();D.rp_pain=id?{[id]:[F.fecha(n)]}:{};return D;}),
+        T=app.ev("GYMKEYS").reduce((a,k)=>a.concat(app.w.effList(k)),[]).filter((x,i,l)=>Z[x]&&l.indexOf(x)===i),mal=[];
+      /* el press de hombro carga el hombro lateral de paso: las elevaciones, que lo trabajan de frente, esperan */
+      con("press_hombro_db",1);expect([sin("elevaciones_laterales"),sin("elevacion_pantorrilla")]).toEqual([false,true]);
+      con("press_hombro_db",40);expect(sin("elevaciones_laterales")).toBe(true);
+      con();expect(T.filter(x=>!sin(x))).toEqual([]);
+      T.forEach(d=>{con(d,1);T.forEach(x=>{if(sin(x)&&Z[x].p.some(m=>app.ev("dueleEn")(m,[d])))mal.push(d+" → "+x);});});
+      expect(mal).toEqual([]);});
+
     test("ni uno que carga de paso la zona con molestia, por ningún camino: completar, punto débil, estancado y el techo del guiado",app=>{
       const Z=app.ev("ZONAS"),GY=["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],con=p=>limpio(app,()=>Object.assign(F.vacio(),{rp_prefs:{goal:"masa"},rp_plan:GY,rp_pain:p})),mal=[];
       con({});expect(app.w.queSumar("cuadriceps").id).toBe("hack_squat");
