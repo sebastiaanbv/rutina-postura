@@ -1344,4 +1344,79 @@
       expect([!!w.guardaMedidas({brazo:36,otra:4},d),!!w.guardaMedidas({cintura:80.04},d)]).toEqual([true,true]);
       expect(app.leer("rp_medidas")).toEqual([{date:d,brazo:36,cintura:80}]);});
   });
+
+  /* ==== HU-129: casi siempre a medias ====
+     El consejo hablaba de la contractora mientras Tiron y Pierna se quedaban siempre sin terminar */
+  escenario("Progreso · si las rutinas casi siempre quedan a medias, eso va primero (HU-129)",F.vacio,()=>{
+    const texto=el=>el?el.textContent.replace(/\s+/g," ").trim():"",P=["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],GE="gym_empuje",GT="gym_tiron",GP="gym_pierna",
+      oye=app=>app.ev("sordoT=-Infinity"),
+      /* la de hace n dias en k: «m», a medias (un tercio); «e», entera; o: lo demas de la entrada */
+      ses=(app,n,k,como,o)=>{const d=F.momento(n,18,0),b=app.w.cuentaBase(k,[]).exBase,h=como==="m"?Math.floor(b/3):b,p=x=>String(x).padStart(2,"0");
+        return Object.assign({key:k,name:k,iso:d.toISOString(),day:"",date:p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear(),time:"18:00",sets:h*3,vol:0,exDone:h,exTotal:b,exBase:b,exBaseDone:h,dur:55,ids:[]},o);},
+      /* l: [dias, rutina, como, mas], la mas nueva delante */
+      pone=(app,l,o)=>{app.reiniciarMemoria();app.sembrar({rp_plan:P,rp_prefs:{goal:"masa"}});app.w.mergeCustom();const h=l.map(x=>ses(app,...x));app.sembrar(Object.assign({rp_plan:P,rp_prefs:{goal:"masa"},rp_history:h},o));app.reiniciarMemoria();},
+      ve=(app,l,o)=>{if(l)pone(app,l,o);tab(app,"home");tab(app,"progress");return texto(app.$("#medias"));},
+      botones=app=>app.$$("#medias button").map(texto),
+      /* seis semanas de lunes, miercoles y viernes, como cada una */
+      SEIS=(e,t,p)=>[].concat(...[0,1,2,3,4,5].map(i=>[[2+7*i,GP,p],[4+7*i,GT,t],[6+7*i,GE,e]])),
+      cerrada=async app=>{await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"la hoja cerrada");await app.espera(30);};
+
+    test("con dos rutinas que casi nunca se terminan, es lo primero, por delante de un estancado, y con un botón para cada una",app=>{
+      const D=F.dueno();delete D.rp_session;app.reiniciarMemoria();app.sembrar(D);const t=ve(app);
+      expect(app.w.stalled().length).toBeGreaterThan(0);const l=app.$$("#pgAhora .acc").filter(x=>x.children.length);
+      expect(l[0].id).toBe("medias");expect(!!l[1].querySelector(".prrow")).toBe(true);
+      expect(t).toContain("Casi siempre quedan a medias");expect(t).toContain("Tirón y Pierna");expect(t).toContain("¿Las dejamos en 60 min?");
+      expect(botones(app)).toEqual(["Tirón en 60 min","Pierna en 60 min","Ahora no"]);
+      /* una sola, por su nombre y con la cuenta */
+      const u=ve(app,SEIS("e","m","e"));expect(u).toContain("Tirón casi siempre queda a medias");expect(u).toContain("5 de las últimas 5 veces");expect(u).toContain("¿La dejamos en 60 min?");
+      expect(botones(app)).toEqual(["Dejarla en 60 min","Ahora no"]);});
+
+    test("el botón abre «Más corta» de esa rutina; al aplicar deja de salir, y lo hecho con la larga no cuenta contra la corta",async app=>{
+      ve(app,SEIS("e","m","e"));await app.w.entCarga();oye(app);app.$("#medias button").click();
+      const carta=()=>app.$("#planBody .entcard"),min=()=>app.ev("minutosCon('gym_tiron',null,true)");
+      await app.hasta(carta,5000,"la tarjeta");expect(app.texto("#planTitle")).toBe("Más corta");expect(texto(carta())).toContain("Tirón");expect(min()).toBeGreaterThan(60);
+      oye(app);app.$$("#planBody button").find(x=>texto(x)==="Aplicar").click();expect(min()<=60).toBe(true);
+      oye(app);app.w.closePlan();await cerrada(app);expect([app.activa(),app.$("#medias")]).toEqual(["progress",null]);expect(app.leer("rp_prefs").mediasNo).toBe(undefined);
+      expect(app.w.casiAMedias(app.w.histRows())).toEqual([]);app.reiniciarMemoria();});
+
+    test("a quien se quedó a medias una o dos veces no le sale; hacen falta cuatro de cinco en una, o cinco de seis entre todas",app=>{
+      const F0=SEIS("e","e","e"),con=(...i)=>F0.map((x,j)=>i.indexOf(j)>=0?[x[0],x[1],"m"]:x);
+      expect(ve(app,F0)).toBe("");for(let i=0;i<9;i++)for(let j=i;j<9;j++)expect([i,j,ve(app,con(i,j))]).toEqual([i,j,""]);
+      /* Tiron es 1, 4, 7, 10 y 13 */
+      expect(ve(app,con(1,4,7))).toBe("");expect(ve(app,con(1,4,7,13))).toContain("4 de las últimas 5 veces");expect(ve(app,con(4,7,10,13))).toContain("Tirón casi siempre");expect(ve(app,con(4,7,10,16))).toBe("");
+      /* quien empieza y no termina ninguna: a los cinco entrenos, no antes */
+      const T=[[1,GP,"m"],[3,GT,"m"],[5,GE,"m"],[8,GP,"m"],[10,GT,"m"],[12,GE,"m"]],entera=(...i)=>T.map((x,j)=>i.indexOf(j)>=0?[x[0],x[1],"e"]:x);
+      expect(ve(app,T.slice(0,4))).toBe("");expect(ve(app,T.slice(0,5))).toContain("Empuje, Tirón y Pierna");expect(ve(app,entera(2))).toContain("Tirón y Pierna");expect(ve(app,entera(0,2))).toBe("");});
+
+    test("no cuentan los días con molestia ni la semana de descarga, lo de hace más de ocho semanas, los ratos que se completan ni lo hecho con la rutina más larga",app=>{
+      const L=SEIS("e","m","e"),dias=L.filter(x=>x[1]===GT).map(x=>F.fecha(x[0]));expect(ve(app,L)).toContain("Tirón");
+      expect(ve(app,L,{rp_pain:{remo_maquina:dias.slice(0,3)}})).toBe("");expect(ve(app,L,{rp_deload:{from:F.fecha(26),to:F.fecha(3),hist:[]}})).toBe("");
+      expect(ve(app,L.map(x=>[x[0]+50].concat(x.slice(1))))).toBe("");
+      /* dos ratos el mismo dia: con uno entero, ese dia no quedo a medias; con los dos a medias, es uno */
+      expect(ve(app,[].concat(...L.map(x=>x[1]===GT?[x,[x[0],GT,"e"]]:[x])))).toBe("");
+      expect(ve(app,[[4,GT,"m"],[4,GT,"m"],[11,GT,"m"],[11,GT,"m"]])).toBe("");
+      /* se le quitaron ejercicios o series despues */
+      expect(ve(app,L.map(x=>x[1]===GT?x.concat({exBase:40}):x))).toBe("");expect(ve(app,L.map(x=>x[1]===GT?x.concat({serBase:90,serBaseDone:9}):x))).toBe("");
+      /* ni una rutina que ya no esta en su semana, ni la postura */
+      expect(ve(app,L,{rp_plan:[GE,null,GP,null,null,null,null]})).toBe("");expect(ve(app,L.map(x=>[x[0],"postura_movilidad","m"]))).toBe("");});
+
+    test("«Ahora no» no insiste en ocho semanas, se deshace, y cerrar la propuesta sin aplicarla también es un no",async app=>{
+      ve(app,SEIS("e","m","m"));const f=app.foto(),h=F.fecha(0);oye(app);app.$$("#medias button").pop().click();
+      expect(app.$("#medias")).toBe(null);expect(app.leer("rp_prefs")).toEqual({goal:"masa",mediasNo:{gym_tiron:h,gym_pierna:h}});expect(app.texto("#toast")).toContain("Deshacer");
+      oye(app);app.$("#toast .tact").click();expect(app.foto()).toEqual(f);expect(botones(app)).toHaveLength(3);
+      /* solo la que se rechazo, y vuelve a las ocho semanas si sigue igual */
+      const p=n=>ve(app,SEIS("e","m","m"),{rp_prefs:{goal:"masa",mediasNo:{gym_tiron:F.fecha(n)}}});expect(p(0)).toContain("Pierna casi siempre");expect(p(55)).toContain("Pierna casi siempre");expect(p(56)).toContain("Tirón y Pierna");
+      /* se mira la propuesta y se cierra */
+      ve(app,SEIS("e","m","e"));await app.w.entCarga();oye(app);app.$("#medias button").click();await app.hasta(()=>app.$("#planBody .entcard"),5000,"la tarjeta");
+      oye(app);app.$$("#planBody button").find(x=>texto(x)==="Dejarla así").click();await cerrada(app);
+      expect(app.$("#medias")).toBe(null);expect(app.leer("rp_prefs").mediasNo).toEqual({gym_tiron:h});expect(app.texto("#toast")).toContain("Deshacer");
+      /* una copia editada a mano no la rompe */
+      expect(app.w.limpia("rp_prefs",{mediasNo:{a:"x",b:h,c:3}}).mediasNo).toEqual({b:h});expect("mediasNo" in app.w.limpia("rp_prefs",{mediasNo:[1]})).toBe(false);app.reiniciarMemoria();});
+
+    test("la que ya dura menos de 60 min no se puede dejar en 60: se ofrece quitar lo que no hace, y lleva a editarla",app=>{
+      const D=F.madre();delete D.rp_session;delete D.rp_checks;app.reiniciarMemoria();app.sembrar(D);
+      const t=ve(app);expect(t).toContain("Casi siempre quedan a medias");expect(t).not.toContain("60 min");expect(t).toContain("Quita lo que casi nunca haces");
+      expect(botones(app)).toEqual(["Editar Fuerza A","Editar Fuerza B","Editar Equilibrio","Ahora no"]);
+      oye(app);app.$("#medias button").click();expect([app.activa(),app.ev("curRoutine")]).toEqual(["editor","salud_fuerza_a"]);app.reiniciarMemoria();app.sembrar({});});
+  });
 })();

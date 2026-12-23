@@ -1344,6 +1344,7 @@ const LIMPIA={
     if(("from" in d||"to" in d)&&!ok(d)){delete d.from;delete d.to;}
     if("hist" in d)d.hist=listaDe(d.hist,ok);return d;},
   rp_prefs:p=>{sinMalos(p,["banda"],esObj);sinMalos(p,["planDesde","planHasta"],fechaDe);if("planQuita" in p)p.planQuita=listaDe(p.planQuita,fechaDe);if(p.banda)solo(p.banda,esTexto);
+    sinMalos(p,["mediasNo"],esObj);if(p.mediasNo)solo(p.mediasNo,fechaDe);
     /* una lista en la que no queda nada legible no es «ninguno»: es como no haber elegido */
     ["equipo","grupos","pesosDB"].forEach(c=>{if(!(c in p))return;const l=listaDe(p[c],c==="pesosDB"?x=>esNum(x)&&x>0:esTexto);
       if(l.length||(Array.isArray(p[c])&&!p[c].length))p[c]=l;else delete p[c];});return p;}};
@@ -8685,7 +8686,7 @@ function warmIds(){const s={};GYMKEYS.forEach(k=>{const r=ROUTINES[k]||{};(r.war
 function histRows(){const juntas=mediasJuntas(),vistas={};return loadHist().map(x=>{let d=null;const g=x.key+"|"+x.date,am=aMedias(x);
    if(x.iso){try{d=ds(new Date(x.iso));}catch(e){}}
    if(!d&&x.date&&x.date.indexOf("/")>0){const p=x.date.split("/");d=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
-   return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0),media:am&&!juntas[g],cuenta:!am?1:juntas[g]&&!vistas[g]?(vistas[g]=1):0}:null;}).filter(Boolean);}
+   return d?{key:x.key,name:x.name,date:d,dur:Math.max(0,Number(x.dur)||0),media:am&&!juntas[g],cuenta:!am?1:juntas[g]&&!vistas[g]?(vistas[g]=1):0,de:x}:null;}).filter(Boolean);}
 function e1rm(w,r){return w*(1+r/30);}
 /* HU-51: en lo que se hace con el propio cuerpo (bw:true) la fuerza se mide
    con el lastre mas el peso corporal, y asi de 0 a 5 kg no hay un salto. Solo
@@ -10200,6 +10201,7 @@ function consejoEstancado(c,sinDl){const enReps=c.st.some(x=>x.m==="reps"),conPe
 /* ---- HU-81: que hacer ahora ----
    Lo que pide una decision, en el mismo formato: que es, por que y sus botones.
    Dos a la vista, lo mas importante primero, y el resto en «Ver más»:
+     0 las rutinas que casi siempre quedan a medias (HU-129)
      1 la revision del asistente, si espera respuesta o la esta escribiendo
      2 el primer estancado sin salida elegida
      3 el punto debil, si hay algo que sumar (si no, va en Series por musculo)
@@ -10209,7 +10211,38 @@ function consejoEstancado(c,sinDl){const enReps=c.st.some(x=>x.m==="reps"),conPe
    c.quieto: se repinta porque se acaba de tocar uno, y cada cual sigue en su
    sitio, para que nada cambie bajo el dedo */
 let ahoraOrden=[];
+/* HU-129: hablar de un estancado o de un musculo corto a quien no termina ningun dia es empezar por el final. Las rutinas de
+   fuerza que casi siempre quedan a medias (media, la regla de la semana): 4 de sus ultimas 5 veces o, si entre todas son 5 de las
+   6 ultimas, las que mas quedan asi; con menos no es costumbre (a quien le pasa una de cada diez veces le saldria al 3 % en
+   medio año; a quien no termina nunca, a los cinco entrenos). Un dia con molestia o de descarga no dice que sea larga, y lo hecho
+   cuando tenia mas ejercicios o mas series no dice nada de como es ahora: recien acortada, empieza de cero. rows: histRows() */
+const MEDIAS_DIAS=56;   /* lo que se mira hacia atras, y lo que dura un «Ahora no»: las ocho semanas de Estancado */
+function casiAMedias(rows){const no=prefGet("mediasNo",{}),P=rutinasDelPlan(),dl=descargas(),duele=[].concat(...Object.values(loadPain())),desde=dOffset(MEDIAS_DIAS),M={},D={},l=[],
+    mide=k=>{const b=routineBuckets(k,SIEMPRE),q=b.ent.concat(b.se,b.fin).filter(x=>!x.calienta);return {n:q.length,s:q.reduce((a,x)=>a+dose(k,x.id,true).sets,0)};},
+    son=q=>q.filter(x=>x.m).length;
+  rows.forEach(r=>{const k=r.key,x=r.de,g=k+"|"+r.date;if(!hayRutina(k)||!esDeFuerza(ROUTINES[k].group)||r.date<=desde||enDescarga(r.date,dl)||duele.indexOf(r.date)>=0)return;
+    const m=M[k]=M[k]||mide(k);if(x.exBase>m.n||x.serBase>m.s*1.1)return;   /* el margen, por «Una serie más» */
+    if(!D[g])l.push(D[g]={k:k,f:r.date,m:true});if(!r.media)D[g].m=false;});
+  l.sort((a,b)=>a.f<b.f?1:a.f>b.f?-1:0);const todas=son(l.slice(0,6))>=5;
+  return Object.keys(M).map(k=>{const q=l.filter(x=>x.k===k).slice(0,5);return {k:k,de:q.length,m:son(q)};})
+    .filter(x=>(x.m>=4||todas&&x.m*2>x.de)&&(!P.length||P.indexOf(x.k)>=0)&&!(no[x.k]>desde&&no[x.k]<=today()))
+    .sort((a,b)=>P.indexOf(a.k)-P.indexOf(b.k));}
+/* la que pasa de 60 min se acorta con la hoja de «Editar rutina» (openCorta, HU-120), que enseña que sale antes de cambiar nada;
+   la que ya es corta no: ahi lo que sobra es lo que no hace */
+function mediasHTML(l){const largas=l.filter(x=>minutosCon(x.k,null,true)>CORTAS[0]),v=largas.length?largas:l,una=v.length===1,n=x=>esc(planShort(x.k)),
+    b=(f,t,v)=>'<button type="button" class="exact" onclick="'+f+'"'+(v?' aria-label="'+v+'"':'')+'>'+t+'</button>';
+  return '<div class="accn"><b>'+(una?n(v[0])+' casi siempre queda a medias':'Casi siempre quedan a medias')+'</b> <span>'+(una?v[0].m+' de las últimas '+v[0].de+' veces':enLista(v.map(n)))+'</span></div>'
+    +'<div class="cs">'+(largas.length?'¿'+(una?'La':'Las')+' dejamos en '+CORTAS[0]+' min? Antes de cambiar nada ves qué sale.':'Quita lo que casi nunca haces: con lo demás, tu semana cuenta.')+'</div>'
+    +'<div class="exacts salidas">'+v.map(x=>largas.length?b("acortaDesde('"+x.k+"')",una?'Dejarla en '+CORTAS[0]+' min':n(x)+' en '+CORTAS[0]+' min',una?'':'Dejar '+n(x)+' en '+CORTAS[0]+' min')
+      :b("openEditor('"+x.k+"')",una?'Editar rutina':'Editar '+n(x))).join("")+b("noAcorta("+esc(JSON.stringify(v.map(x=>x.k)))+")",'Ahora no')+'</div>';}
+/* un no vale ocho semanas, y se deshace. Cerrar la propuesta sin aplicarla tambien lo es: ya la vio */
+function noAcorta(ks){const foto=fotoClaves(["rp_prefs"]),no=Object.assign({},prefGet("mediasNo",{}));ks.forEach(k=>{no[k]=today();});sordo();
+  if(!prefSet("mediasNo",no)){volverA(foto);toast(NO_CUPO_LISTA,7000);return;}
+  pintaMedias();avisoFoto(plural(ks.length,"Se queda","Se quedan")+" como "+plural(ks.length,"está","están"),foto,"Como estaba",pintaMedias);}
+function pintaMedias(){renderProgress(true);($("pgAhora")||$("pv-resumen")).focus({preventScroll:true});}
+function acortaDesde(k){openCorta(k);alVolver=()=>{const x=typeof arX==="undefined"?null:arX;if(x&&x.e==="pend"&&arD&&arD.k===k)noAcorta([k]);else pintaMedias();};}
 function progAhora(c){const rev=iaRevHTML(c.logs),l=[],d=c.debil,caja=(h,cls)=>'<div id="iaRevCaja"'+(cls?' class="'+cls+'"':'')+' aria-live="polite">'+h+'</div>';let uno=0;
+  const med=casiAMedias(c.rows);if(med.length)l.push({k:"medias",p:0,t:"Lo primero",h:mediasHTML(med)});
   if(rev)l.push({k:"rev",p:iaR.fase==="pensando"||iaR.error||rev.indexOf("iaRevAplica(")>=0?1:iaRevGuardada()?6:4,h:caja(rev,"acc")});
   const v=variosFrenados(c.st,c.logs,c.quieto&&ahoraOrden.indexOf("varios")>=0);
   if(v)l.push({k:"varios",p:2,t:"Estancado",h:'<div class="accn"><b>'+c.st.length+' ejercicios a la vez</b></div><div class="cs">No suele ser cosa del ejercicio. '+v.t+'</div>'+v.b
@@ -10222,7 +10255,7 @@ function progAhora(c){const rev=iaRevHTML(c.logs),l=[],d=c.debil,caja=(h,cls)=>'
   /* sola, la revision va como siempre, con su titulo; y vacia, para cuando llegue */
   if(!l.length||l.length===1&&rev)return caja(rev);
   /* el rotulo no se repite si el de encima es el mismo */
-  const pon=(x,i)=>!x.t?x.h:'<div class="acc"'+(x.k==="debil"?' id="debil" tabindex="-1"':'')+'>'+(i&&i!==2&&l[i-1].t===x.t?'':'<h3 class="grouptitle">'+x.t+'</h3> ')+x.h+'</div>',
+  const pon=(x,i)=>!x.t?x.h:'<div class="acc"'+(x.k==="debil"?' id="debil" tabindex="-1"':x.k==="medias"?' id="medias"':'')+'>'+(i&&i!==2&&l[i-1].t===x.t?'':'<h3 class="grouptitle">'+x.t+'</h3> ')+x.h+'</div>',
     h=l.map(pon),n=l.length-2,resto=h.slice(2).join("")+(c.st.length&&!v?consejoEstancado(c):'');
   return '<h2 class="grouptitle">Qué hacer ahora</h2><div class="chartcard" id="pgAhora" tabindex="-1">'+(rev?'':caja('',"acc"))
     +h.slice(0,2).join("")+(resto?plega("ahoraMas",n>0?'Ver más ('+n+')':'Más opciones',resto):'')+'</div>';}
