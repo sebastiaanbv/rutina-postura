@@ -6937,7 +6937,7 @@ function openImport(fecha){pushHist({ov:"plan"});$("planTitle").textContent="Res
     ${trae<aqui?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${aqui-trae} ${plural(aqui-trae,"entreno","entrenos")} menos</div>`:""}
     ${actC<actA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${actA-actC} ${plural(actA-actC,"actividad","actividades")} menos</div>`:""}
     ${fotC<fotA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${fotA-fotC} ${plural(fotA-fotC,"foto","fotos")} menos</div>`:""}
-    ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")})</div>`:""}
+    ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.sets?st.sets+" "+plural(st.sets,"serie apuntada","series apuntadas"):st.hechos+" de "+st.exTotal+" "+plural(st.hechos,"hecho","hechos")})</div>`:""}
     <div class="finempty">${sale} y ${entra}. ${actA||actC?`Actividades anotadas: ${actA||"ninguna"} aquí y ${actC||"ninguna"} en la copia. `:""}${fotA||fotC?`Fotos de progreso: ${fotA||"ninguna"} aquí y ${fotC||"ninguna"} en la copia. `:""}${fotM?(fotM===1?"Una foto de la copia no se pudo leer y no entra. ":fotM+" fotos de la copia no se pudieron leer y no entran. "):""}No se puede deshacer.<br>Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.</div>
     <button class="btn" onclick="closePlan();copiaReemplaza()">${ic("up","sm")} Reemplazar con la copia</button>
     <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;

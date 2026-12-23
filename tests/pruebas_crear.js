@@ -91,7 +91,7 @@
     const cuadros=app=>Pruebas.tiempoReal(async()=>{for(let i=0;i<4;i++)await new Promise(ok=>app.w.requestAnimationFrame(ok));});
     const destellos=(app,v)=>{const l=[];new app.w.MutationObserver(m=>m.forEach(x=>{if(x.target.classList.contains("justdone"))l.push(x.target.dataset.ex);})).observe(app.$("#"+v),{subtree:true,attributes:true,attributeFilter:["class"]});return l;};
     /* «Ver la rutina» dejaba arriba del todo, y el recien agregado cuatro pantallas mas abajo */
-    test("«Ver la rutina» baja hasta el ejercicio que se agregó, por encima del botón, y lo resalta; el que ya existía y la alternativa, igual",async app=>{
+    test.pintado("«Ver la rutina» baja hasta el ejercicio que se agregó, por encima del botón, y lo resalta; el que ya existía y la alternativa, igual",async app=>{
       const ve=async(k,id)=>{const l=destellos(app,"routine");toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");const f=()=>app.$('#routine .ex[data-ex="'+id+'"]');
         await cuadros(app);const q=f().getBoundingClientRect(),c=app.$("#routCta").getBoundingClientRect();
         expect([app.ev("curRoutine"),q.top>=0&&q.bottom<=c.top+1,[...new Set(l)]]).toEqual([k,true,Pruebas.reducido?[]:[id]]);};
