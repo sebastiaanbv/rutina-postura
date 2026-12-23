@@ -512,6 +512,20 @@
         for(const v of ["rest",null].concat(Object.keys(app.ev("ROUTINES")))){app.w.jset("rp_plan",Array(7).fill(v));app.w.renderHome();
           const t=app.$("#todayCard .tt");if(t)expect({v,sale:Math.max(0,t.scrollWidth-t.clientWidth)}).toEqual({v,sale:0});}}
       finally{app.w.jset("rp_plan",plan);deVuelta(app);app.w.renderHome();}});
+    /* HU-109: lo que no cabe se parte, y con la letra al doble partia palabras de todos los dias, letra a letra */
+    test("a 320 y 360 px y al 200 % ninguna palabra corriente se parte: el aviso de copia, las rutinas, la serie y su contador",async app=>{
+      const W=app.w,antes=app.foto(),mal=[],r=app.doc.createRange(),
+        mira=(que,...ss)=>ss.forEach(s=>{const es=app.$$(s).filter(e=>e.getClientRects().length);if(!es.length)mal.push(que+": no está "+s);
+          es.forEach(e=>{const w=app.doc.createTreeWalker(e,W.NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){const re=/[^\s\u00a0·—–-]+/g;for(let m;m=re.exec(n.data);){r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);
+            if(new Set([...r.getClientRects()].filter(q=>q.width>.5).map(q=>Math.round(q.top))).size>1)mal.push(que+": «"+m[0]+"» en "+s);}}
+            if(e.scrollWidth>e.clientWidth+1)mal.push(que+": se sale "+s+" «"+e.textContent.trim().slice(0,30)+"»");});});
+      try{W.jset("rp_lastexport",W.dOffset(20));
+        for(const an of [320,360]){await telefono(app,an,200);tab(app,"home");W.renderHome();app.$$("#home details").forEach(d=>{d.open=true;});await app.espera(30);
+          mira(an+" inicio",".bknag",".rlist .nm",".rlist .ds");
+          for(const [k,id] of [["gym_pierna","hiperextension_banco"],["gym_pierna","curl_femoral_sentado"],["postura_movilidad","bisagra_cadera_pie"]]){
+            W.show("home");W.openRoutine(k);W.startRoutine(id);app.calma();await app.espera(30);mira(an+" "+id,"#guided .gcount","#guided .exname",...(k==="gym_pierna"?[]:["#guided .target"]));}}}
+      finally{deVuelta(app);W.show("home");app.sembrar({__crudo:antes});}
+      expect(mal).toEqual([]);});
     test("las etiquetas de las curvas (SVG) crecen con la letra y su margen tambien",async app=>{
       const curva=()=>{tab(app,"progress");app.progreso("cuerpo");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
         return {h:parseFloat(s.getAttribute("height")),f:[...s.querySelectorAll("text")].map(t=>parseFloat(t.getAttribute("font-size")))};};
