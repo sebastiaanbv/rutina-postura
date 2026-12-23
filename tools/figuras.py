@@ -71,7 +71,7 @@ FOTOS = {
 # numero suyo. Traen dos dibujos, relajado y en tension. Con «:t», quieto se ve el segundo.
 EVERKINETIC = {
     # pecho
-    "incline-dumbbell-fly": "0062", "decline-dumbbell-fly": "0053", "incline-hammer-press": "0059",
+    "incline-dumbbell-fly": "0062", "decline-dumbbell-fly": "0053", "neutral-grip-incline-press": "0059",
     "one-arm-dumbbell-bench-press": "0068", "smith-machine-incline-bench-press": "0081",
     "dumbbell-pullover": "0079",
     # hombro

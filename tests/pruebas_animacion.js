@@ -8,7 +8,7 @@
      Una figura de otro gesto o de otra postura es peor que el mapa: ninguna puede salir */
   const NOMBRES=
 `Press de banca con pausa|~bench-press; Press plano con barra|=bench-press; Press de banca agarre ancho|~bench-press; Press inclinado en Smith|=smith-machine-incline-bench-press
-Press de banca en Smith|=smith-machine-bench-press; Press declinado en Smith|~decline-bench-press; Press inclinado con mancuernas agarre neutro|=incline-hammer-press
+Press de banca en Smith|=smith-machine-bench-press; Press declinado en Smith|~decline-bench-press; Press inclinado con mancuernas agarre neutro|=neutral-grip-incline-press
 Press plano con mancuernas a una mano|=one-arm-dumbbell-bench-press; Press de pecho en máquina Hammer|~machine-chest-press|=machine-chest-press; Press inclinado en máquina Hammer|-
 Press declinado en máquina|-; Chest press|=machine-chest-press; Incline bench press|=incline-bench-press; Incline dumbbell press|=incline-dumbbell-press
 Paused bench press|~bench-press; Spoto press|-; Press de pecho en el piso con mancuernas|-; Aperturas inclinadas con mancuernas|=incline-dumbbell-fly; Cruce de poleas a una mano|~cable-fly

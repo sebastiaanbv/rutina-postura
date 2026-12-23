@@ -573,8 +573,8 @@
       botonDe(app,"#addFil","Solo mi material").click();expect(filas(app)).toEqual(pocos);
       botonDe(app,"#addFil","Ver todos").click();cierra(app);agregar(app,K);expect(filas(app)).toEqual(pocos);cierra(app);});
 
-    test("buscar uno que pide otro material dice dónde está, en vez de «Nada con»",app=>{
-      const K="salud_fuerza_a";limpio(app,conEquipo(F.vacio,CASA));agregar(app,K);
+    test("buscar uno que pide otro material dice dónde está, en vez de «Nada con»",async app=>{
+      const K="salud_fuerza_a";limpio(app,conEquipo(F.vacio,CASA));await app.w.bibCarga();agregar(app,K);
       busca(app,K,"hack");expect(filas(app)).toEqual([]);expect(txt(app.$("#addList"))).toBe("Hay 2 más que piden otro material: búscalos en «Ver todos».");
       /* el de la app y, detras, el de la biblioteca, que no tiene id */
       botonDe(app,"#addFil","Ver todos").click();expect(filas(app)).toEqual(["hack_squat",null]);
@@ -663,8 +663,8 @@
       /* nada de esto se guarda, y la hoja vuelve a abrir sin filtro */
       chip(app,"Polea").click();expect(app.foto()).toEqual(antes);cierra(app);agregar(app,K);expect(filas(app)).toEqual(todo);cierra(app);});
 
-    test("si el aparato elegido deja fuera lo que buscas, lo dice en vez de invitar a crearlo",app=>{
-      const K="gym_empuje";limpio(app,F.vacio);agregar(app,K);
+    test("si el aparato elegido deja fuera lo que buscas, lo dice en vez de invitar a crearlo",async app=>{
+      const K="gym_empuje";limpio(app,F.vacio);await app.w.bibCarga();agregar(app,K);
       chip(app,"Pared").click();busca(app,K,"hack");expect(filas(app)).toEqual([]);
       expect(txt(app.$("#addList"))).toBe("Hay 2 más con otro aparato: quita el filtro «Pared» para verlos.");
       busca(app,K,"zzzz");expect(txt(app.$("#addList"))).toBe("Nada con «zzzz». Créalo con el botón de arriba.");busca(app,K,"");
