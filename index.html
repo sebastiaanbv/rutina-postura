@@ -5968,11 +5968,13 @@ function cabenPasos(){const b=document.querySelector("#guided .gpb");if(!b)retur
   if(!cabe()){l[0].className="corta";
     l[0].style.webkitLineClamp=Math.max(1,Math.floor((t.clientHeight-l[0].offsetTop-4)/parseFloat(getComputedStyle(l[0]).lineHeight)));}}
 const pasosOjo=typeof ResizeObserver==="undefined"?null:new ResizeObserver(cabenPasos);
-/* un nombre de tres lineas empuja la cuenta bajo el boton: lo que falte lo cede esta caja.
-   Fuera del ojo: cambiarla mientras el la mide seria otro aviso */
-function cedenPasos(){const g=document.querySelector("#guided .stage>.gpasos"),c=document.querySelector("#guided :is(.ring,.target,.logrow)");if(!g||!c)return;g.style.minHeight="";
-  const a=c.getBoundingClientRect(),s=Math.ceil(a.bottom+scrollY-innerHeight+document.querySelector("#guided .gpie").offsetHeight);
-  if(s>0&&g.getBoundingClientRect().right>a.left)g.style.minHeight=Math.max(60,g.offsetHeight-s)+"px";}
+/* un nombre largo empuja la cuenta bajo el boton: lo que falte lo cede esta caja y, si ni
+   con una linea basta, el anillo. Fuera del ojo: cambiarla mientras el la mide seria otro aviso */
+function cedenPasos(){const g=document.querySelector("#guided .stage>.gpasos"),c=document.querySelector("#guided :is(.ring,.target,.logrow)");if(!g||!c)return;
+  const falta=()=>Math.ceil(c.getBoundingClientRect().bottom+scrollY-innerHeight+document.querySelector("#guided .gpie").offsetHeight);
+  g.style.minHeight=c.style.width="";if(falta()<=0||g.getBoundingClientRect().right<=c.getBoundingClientRect().left)return;
+  g.style.minHeight=Math.max(60,g.offsetHeight-falta())+"px";
+  if(falta()>0&&c.matches(".ring"))c.style.width=Math.max(160,c.offsetWidth-falta())+"px";}
 addEventListener("resize",cedenPasos);
 function ponPasos(){cedenPasos();cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
 
