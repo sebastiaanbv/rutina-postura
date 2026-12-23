@@ -9221,6 +9221,14 @@ function faltaPorque(o,logs){const l=Object.values(logs).reduce((a,x)=>a.concat(
   if([1,2,3,4].some(n=>(m[weekStart(n)]||0)<meta))por.push("de sesiones no hechas");
   if(loadHist().some(r=>{const d=ds(new Date(r.iso));return (r.recorte||r.adaptada)&&d>=de&&d<a;}))por.push("de sesiones cortas o adaptadas");
   return por;}
+/* HU-103: a quien hace bastante menos de lo que su plan ya pone para un musculo no se le pide mas plan.
+   Bastante es menos del 80 %, el mismo corte con el que el entrenador no propone mas dias (crFlojo), en
+   la media de las cuatro semanas de antes: solo las enteras desde que empezo y sin las de descarga. Con
+   menos de dos no se juzga: una semana floja no es una costumbre. Devuelve (musculo, lo que pone) => si */
+const PLAN_HECHO=.8;
+function sinCompletar(logs){let ini="9";Object.keys(logs).forEach(id=>{if(MUSC[id])[].concat(logs[id]||[]).forEach(r=>{if(r&&r.date<ini)ini=r.date;});});
+  const dl=descargas(),l=[1,2,3,4].map(n=>[n,weekStart(n)]).filter(([n,a])=>a>=ini&&!dl.some(d=>d.from<=masDias(a,6)&&d.to>=a)).map(([n])=>seriesSemana(n,logs));
+  return (m,pone)=>l.length>1&&l.reduce((s,x)=>s+(x[m]||0),0)/l.length<pone*PLAN_HECHO-1e-9;}
 /* bajo «Tu punto debil»: si lo que falta es programa, semanas o sesiones. Sin plan, nada */
 function porQueDebil(o,logs){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return "";
   const n=plannedSets(o.key),r=Math.round(n*10)/10;
@@ -9232,6 +9240,7 @@ function porQueDebil(o,logs){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return ""
   /* en descarga no se ofrece sumar: la semana es para lo contrario. Con una molestia anotada en
      ese musculo, aunque fuera con otro ejercicio, tampoco: la misma regla que en planMus */
   if(dueleEn(o.key,dolidos()))return '<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>';
+  if(sinCompletar(logs)(o.key,n))return '<div class="cmas">Tu programa ya pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana. Completarlo es lo que más te acerca; sumar viene después.</div>';
   const q=descargaViva()?null:queSumar(o.key);
   return '<div class="cmas">'+(n?'Tu programa pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana'+(goalPref()==="salud"?'.':': no llega al objetivo.'):'Tu programa no trabaja ese músculo.')+'</div>'
     +(q?'<button class="minibtn" onclick="sumaSerie(\''+q.k+"','"+q.id+"'"+(q.extra?",true":"")+')">'+ic("plus","xs")+' '
@@ -9258,10 +9267,11 @@ function pintaSuma(){renderProgress(true);const m=sumaMus&&(document.querySelect
    todo el plan se llega. Lo segundo no se arregla entrenando mas: se completa el plan, y un
    toque abre la hoja de agregar con lo que lo trabaja, para esa rutina.
    null sin plan. n: series que da; falta: no llega; duele: no llega, pero primero que mejore; suma: se ofrece completarlo, que en
-   descarga o con una molestia anotada en ese musculo no toca; mas: lo mismo, llegue o no (HU-100) */
+   descarga o con una molestia anotada en ese musculo no toca; mas: lo mismo, llegue o no (HU-100);
+   poco: no llega, y ademas hace bastante menos de lo que ya pone: primero, completarlo (HU-103) */
 const dondeSumar=()=>rutinasDelPlan().filter(sinRepetir).filter(k=>hayRutina(k)&&GYMKEYS.indexOf(k)>=0&&puestosFijos(k).length<RUTMAX);
-function planMus(m){if(!rutinasDelPlan().some(hayRutina))return null;const n=plannedSets(m),falta=n<muscGoal()[m],duele=dueleEn(m,dolidos()),mas=!duele&&!descargaViva()&&dondeSumar().length>0;
-  return {n:n,falta:falta,duele:falta&&duele,suma:falta&&mas,mas:mas};}
+function planMus(m,sin){if(!rutinasDelPlan().some(hayRutina))return null;const n=plannedSets(m),falta=n<muscGoal()[m],duele=dueleEn(m,dolidos()),mas=!duele&&!descargaViva()&&dondeSumar().length>0,poco=falta&&!duele&&(sin||sinCompletar(loadLogs()))(m,n);
+  return {n:n,falta:falta,duele:falta&&duele,poco:poco,suma:falta&&mas&&!poco,mas:mas};}
 /* donde encaja otro de ese musculo, entre las de fuerza del plan. Primero, que quede alguno
    que esa rutina no lleve ya (con la biblioteca cargada). Luego la que mas lo trabaja, si ese
    dia aun le caben series (pasadas unas 11 ya casi no suman, y uno nuevo trae 3); si no, la
@@ -9273,13 +9283,13 @@ function rutinaPara(m){addSolo=true;const z=Object.values(FUERZA_ZONAS).map(z=>z
     .sort((a,b)=>b.hay-a.hay||a.t-b.t||(a.t?a.m-b.m:b.m-a.m)||b.z-a.z||a.min-b.min)[0]||{k:null}).k;}
 function completaMus(m){sordo();return bibCarga().then(()=>{const k=$("progress").classList.contains("active")&&rutinaPara(m);if(!k)return;addMus={m:m,k:k};abreAgregar(k);});}
 const cortosDe=l=>l.filter(x=>x.avg<x.goal).slice(0,3),abreMas=m=>' data-mas="'+m+'" onclick="completaMus(\''+m+'\')"';
-function filaCorta(x,debil){const p=planMus(x.key),v=fmtC(Math.round(x.avg*10)/10)+' de '+x.goal,da=p&&(!p.falta?'Con tu plan completo llegas':p.duele?'Con molestia: no sumes aún':p.n?'Tu plan da '+fmtC(Math.round(p.n*10)/10):'Tu plan no lo trabaja');
+function filaCorta(x,debil,sin){const p=planMus(x.key,sin),v=fmtC(Math.round(x.avg*10)/10)+' de '+x.goal,da=p&&(!p.falta?'Con tu plan completo llegas':p.duele?'Con molestia: no sumes aún':p.poco?'Con tu plan completo haces '+fmtC(Math.round(p.n*10)/10):p.n?'Tu plan da '+fmtC(Math.round(p.n*10)/10):'Tu plan no lo trabaja');
   return '<div class="mrow corta"'+(p&&p.suma?' role="button" tabindex="0" aria-label="'+x.name+': '+v+' series. '+da+'. Completar"'+abreMas(x.key):debil?' tabindex="-1"':'')+(debil?' id="debil"':'')+'><span class="mn">'+x.name+'</span> <span class="mtrack"><i class="mfill" style="width:'+Math.round(100*x.avg/x.goal)+'%"></i></span> <span class="mv">'
     +v+'</span>'+(da?' <span class="mplan">'+(p.suma?ic("plus","xs")+' '+da+' · Completar':da)+'</span>':'')+'</div>';}
 /* los demas a los que el plan no llega, tambien los que no toca, en una linea dentro del plegado.
    En salud, con los que no tienen meta y el plan no lleva, y para quien quiera mas: nada falta */
-function masCortos(logs){const l=musculosHoy(logs),G=muscGoal(),ya=cortosDe(l).concat(l.filter(x=>x.avg>=x.goal)).map(x=>x.key),
-    q=Object.keys(G).filter(m=>ya.indexOf(m)<0).map(m=>({m:m,p:planMus(m)})).filter(x=>x.p&&(x.p.suma||!G[x.m]&&!x.p.n&&x.p.mas));
+function masCortos(logs){const l=musculosHoy(logs),G=muscGoal(),sin=sinCompletar(logs),ya=cortosDe(l).concat(l.filter(x=>x.avg>=x.goal)).map(x=>x.key),
+    q=Object.keys(G).filter(m=>ya.indexOf(m)<0).map(m=>({m:m,p:planMus(m,sin)})).filter(x=>x.p&&(x.p.suma||!G[x.m]&&!x.p.n&&x.p.mas));
   return q.length?'<div class="cs">'+(goalPref()==="salud"?'Si quieres más, toca uno para agregarlo a tu plan:':'Tu plan tampoco llega en estos. Toca uno para completarlo:')+'</div><div class="filtros">'+q.map(x=>'<button type="button" class="minibtn"'+abreMas(x.m)+'>'+ic("plus","xs")+' '+MUSCNAME[x.m]
     +(G[x.m]?' '+fmtC(Math.round(x.p.n*10)/10)+' de '+G[x.m]:'')+'</button>').join("")+'</div>':'';}
 
@@ -9302,9 +9312,9 @@ function puntoDebil(l,logs){const d=l[0];if(!d||d.goal-d.avg<=1)return null;
   const por=porQueDebil(d,logs);return Object.assign({por:por,accion:por.indexOf("<button")>=0},d);}
 /* a la vista, cuantos cumplen y los tres mas cortos; todos, plegados. #calor: el
    cuerpo coloreado, si la app sabe dibujarlo (cuerpoCalor) */
-function progMusculos(c){const l=c.mus,con=l.filter(x=>x.goal),logs=c.logs,d=c.debil,cortos=cortosDe(l),de={},
+function progMusculos(c){const l=c.mus,con=l.filter(x=>x.goal),logs=c.logs,d=c.debil,cortos=cortosDe(l),de={},sin=sinCompletar(logs),
     /* con una molestia, y en salud siempre, lo dice su fila, que ya es la primera: sin repetirlo debajo */
-    enFila=!!d&&!d.arriba&&(c.salud||!!(planMus(d.key)||{}).duele);
+    enFila=!!d&&!d.arriba&&(c.salud||!!(planMus(d.key,sin)||{}).duele);
   let b='<div id="musBloque" tabindex="-1"><h2 class="grouptitle">Series por músculo</h2>';
   if(!l.length&&!Object.keys(muscleSets(weekStart(MUS_SEMANAS-1),today(),logs)).length){musSem=0;
     return b+tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar())+'</div>';}
@@ -9314,7 +9324,7 @@ function progMusculos(c){const l=c.mus,con=l.filter(x=>x.goal),logs=c.logs,d=c.d
       +'<div class="cs">Media de las últimas 4 semanas.'+(calor?' Más color, más cerca.':'')+'</div>'
       :'<div class="cs">Sin series de fuerza esta semana ni en las tres anteriores.</div>'+botonLlenar())
     +'<div class="mcuerpo"><div id="calor">'+calor+'</div>'
-    +(cortos.length?'<div class="mbars">'+cortos.map(x=>filaCorta(x,enFila&&x.key===d.key)).join("")+'</div>':'')+'</div>'
+    +(cortos.length?'<div class="mbars">'+cortos.map(x=>filaCorta(x,enFila&&x.key===d.key,sin)).join("")+'</div>':'')+'</div>'
     +(d&&!d.arriba&&!enFila?'<div class="cs" id="debil" tabindex="-1">Tu punto débil: <b>'+d.name+'</b> '+deSeries(d)+'.'+d.por+'</div>':'');
   return b+plega("musTodos",l.length?'Ver '+(l.length>1?'los '+l.length+' músculos':'el músculo')+', por semanas':'Ver otras semanas',musSemana(logs))+'</div></div>';}
 /* la semana elegida, con sus flechas y todas las barras */

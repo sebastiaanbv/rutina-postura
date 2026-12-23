@@ -1506,7 +1506,7 @@ const crEquil=l=>l.some(k=>hayRutina(k)&&effList(k,SIEMPRE).some(id=>patronDe(id
 /* mas dias de fuerza de los que viene completando, con un mes de historia: lo que hizo, o "". Si no hizo
    ninguna es que vuelve, y eso es otra cosa */
 function crFlojo(p0,p){const n=x=>x.filter(esFuerza).length,q=n(p0)*4,d=adherence().done;
-  return d&&n(p)*4>q&&d<q*.8&&histRows().some(r=>r.date<dOffset(27))?"en 4 semanas hiciste "+fmtC(d)+" de "+q+" sesiones. Más días no ayudan si no los completas":"";}
+  return d&&n(p)*4>q&&d<q*PLAN_HECHO&&histRows().some(r=>r.date<dOffset(27))?"en 4 semanas hiciste "+fmtC(d)+" de "+q+" sesiones. Más días no ayudan si no los completas":"";}
 /* el grupo en el que sale: el que diga o, si no, por donde entrena y con que */
 const crGrupo=c=>GROUPS.some(g=>grupoDe(g)===c.grupo)?c.grupo:Array.isArray(c.aparatos)?c.aparatos.some(q=>q!=="banco"&&CR_OCUPA.indexOf(q)>=0)?"Gimnasio":"Casa":goalPref()==="salud"||loadPrefs().material==="casa"?"Casa":"Gimnasio";
 const crNo=(c,l)=>[l.some(r=>r.minutos!=null&&!crBien(r.minutos))?"la app arma sesiones de 5 a "+CR_MAX+" minutos: dile por qué más no conviene y propón menos":"",

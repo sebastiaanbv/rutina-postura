@@ -234,10 +234,11 @@
     /* la celda de los records del mes, «16 récords +5» */
     CELDA=/ \d+ récords?(?: [+−]\d+)?(?= Comparado)/;
   const DESCARGA="Siete días con la mitad de series y un 10 % menos de peso en las rutinas de fuerza, para recuperarte. Cuentan como entrenados, y después sigues desde donde ibas. Semana de descarga";
-  const HU36={dueno:"Tu programa pone 9,5 series/semana: no llega al objetivo. Sumar 1 serie a Elevaciones laterales en Empuje",
+  /* HU-103: los dos hacen la mitad de lo que su plan ya pone para el hombro lateral. Primero, completarlo: sin boton */
+  const HU36={dueno:"Tu programa ya pone 9,5 series/semana. Completarlo es lo que más te acerca; sumar viene después.",
     /* en salud eso ya no se dice (HU-100): solo sirve para leer lo guardado */
     madre:"Tu programa pone 4 series/semana: no llega al objetivo.",
-    dosAnos:"Tu programa pone 10,5 series/semana: no llega al objetivo. Sumar 1 serie a Elevaciones laterales en Empuje"};
+    dosAnos:"Tu programa ya pone 10,5 series/semana. Completarlo es lo que más te acerca; sumar viene después."};
   /* HU-39: tras la media, las tres zonas; y, en el veredicto, la que va por detras */
   const HU39={dueno:[" Empuje 118 Tirón 112 ↑ +4 Pierna 117 Con su cambio en 4 semanas. Las elevaciones laterales cuentan en empuje.",""],
     madre:["",""],
@@ -336,7 +337,7 @@
     if(salvo.indexOf("sobrecarga")<0){const l=v.sobrecarga.slice(b.sobrecarga.length);v.sobrecarga=v.sobrecarga.slice(0,b.sobrecarga.length);
       r.calculos.ov.detalle.forEach(d=>expect(l).toContain(" "+app.w.nombreEj(d.id)+" "));}
     /* el punto debil y su porque: con boton, en «Qué hacer ahora»; sin el, en su tarjeta */
-    const m=/^Tu punto débil: (.*?) — (\S+) series\/semana, objetivo (\d+)\.(.*?(?:no llega al objetivo\.)(?: Sumar 1 serie a .*? en (?:Empuje|Tirón|Pierna))?) (.*)$/.exec(viejo.musculos),MN=app.ev("MUSCNAME");
+    const m=/^Tu punto débil: (.*?) — (\S+) series\/semana, objetivo (\d+)\.(.*?(?:no llega al objetivo|sumar viene después)\.(?: Sumar 1 serie a .*? en (?:Empuje|Tirón|Pierna))?) (.*)$/.exec(viejo.musculos),MN=app.ev("MUSCNAME");
     /* v52: con una molestia anotada en ese musculo (la de los datos, con el reloj de la referencia) ya no
        ofrece sumarle, y lo dice su fila: ni acto arriba ni parrafo debajo */
     const duele=app.ev("dueleEn")(Object.keys(MN).find(k=>MN[k]===m[1]),Object.keys(app.w.loadPain())),
@@ -1187,7 +1188,8 @@
 
     /* ---- que hacer ahora ---- */
     const PB="press_banca_db",JP="jalon_pecho",PI="prensa_inclinada",
-      quieto=(id,k)=>[40,33,26,16,5].map((n,i)=>({date:F.fecha(n),k:k,t:F.momento(n,18,0).getTime(),sets:Array.from({length:10},()=>({w:50,reps:i?9:12}))})),
+      /* en menos de dos semanas enteras: aun no se sabe si completa su plan, y el punto debil ofrece sumar (HU-103) */
+      quieto=(id,k)=>[12,10,8,6,4].map((n,i)=>({date:F.fecha(n),k:k,t:F.momento(n,18,0).getTime(),sets:Array.from({length:10},()=>({w:50,reps:i?9:12}))})),
       TRES=()=>({rp_prefs:{goal:"masa"},rp_plan:["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],
         rp_logs:{[PB]:quieto(PB,"gym_empuje"),[JP]:quieto(JP,"gym_tiron"),[PI]:quieto(PI,"gym_pierna"),
           /* el hombro lateral, el mas corto y con algo que sumarle */

@@ -174,6 +174,48 @@
   const entreno=(k,n,hechos,base,mas)=>{const d=F.momento(n,18,30),q=F.ds(d).split("-");
     return Object.assign({key:k,name:k,iso:d.toISOString(),day:"x",date:q[2]+"/"+q[1]+"/"+q[0],time:"18:30",sets:hechos*3,vol:0,exDone:hechos,exTotal:base,exBase:base,exBaseDone:hechos,dur:40,ids:[]},mas);};
 
+  /* todo lo del plan en las semanas de ns (1, la pasada), y un registro de hace nueve para que las cuatro de antes cuenten */
+  const PG=[E,null,T,null,P,null,null],conPlan=(app,ns,mas)=>{const D=Object.assign({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:PG},mas);pon(app,D);const W=app.w,EX=app.ev("EX"),L={};
+    [9].concat(ns).forEach(n=>PG.forEach((k,i)=>{if(k)W.effList(k,app.ev("SIEMPRE")).forEach(id=>{if(EX[id].load!=null)(L[id]=L[id]||[]).push({date:W.masDias(W.weekStart(n),i),k:k,sets:Array(W.dose(k,id,true).sets).fill({w:EX[id].load?10:0,reps:10})});});}));
+    Object.values(L).forEach(l=>l.sort((a,b)=>a.date<b.date?-1:1));pon(app,Object.assign({rp_logs:L},D));app.w.irA("progress");app.w.renderProgress();};
+  const lee=x=>limpio(x.textContent),filaMus=(app,m)=>app.$$("#musBloque .mrow.corta").find(r=>lee(r.querySelector(".mn"))===app.ev("MUSCNAME")[m]);
+
+  escenario("La app no se contradice · completar antes que sumar (HU-103)",F.vacio,()=>{
+    test("quien hace la mitad de su plan lee que lo complete, sin botón de sumar; quien lo hace entero, el botón de siempre",app=>{
+      conPlan(app,[1,3]);const W=app.w,antes=app.foto(),n=W.plannedSets("delt_lateral");app.w.renderProgress();
+      const d=W.puntoDebil(W.musculosHoy(W.loadLogs()),W.loadLogs());expect([d.goal>W.plannedSets(d.key),d.accion]).toEqual([true,false]);
+      const n1=W.fmtC(Math.round(W.plannedSets(d.key)*10)/10);
+      expect(lee(app.$("#debil .cmas"))).toBe("Tu programa ya pone "+n1+" series/semana. Completarlo es lo que más te acerca; sumar viene después.");
+      expect(app.$("#debil button")).toBe(null);expect(app.progresoEntero().textContent).not.toMatch(/Sumar 1 serie/);app.progreso("resumen");
+      app.$$("#musBloque .mrow.corta").forEach(r=>expect([/^Con tu plan completo (llegas|haces \d+(,\d)?)$/.test(lee(r.querySelector(".mplan"))),r.getAttribute("role")]).toEqual([true,null]));
+      /* abajo, solo los que su plan no lleva: esos no se completan haciendolo */
+      app.$$("#musTodos [data-mas]").forEach(b=>expect([b.dataset.mas,W.plannedSets(b.dataset.mas)]).toEqual([b.dataset.mas,0]));
+      expect(app.foto()).toEqual(antes);
+      conPlan(app,[1,2,3,4]);expect(W.plannedSets("delt_lateral")).toBe(n);
+      expect(lee(app.$("#debil button"))).toMatch(/^Sumar 1 serie a /);expect(app.$$("#musBloque .mrow.corta[data-mas]").length).toBeGreaterThan(0);
+      app.reiniciarMemoria();});
+
+    test("el corte es el 80 % de las semanas completas; una de descarga no cuenta, y con menos de dos no se juzga",app=>{
+      const no=(ns,mas,m)=>{conPlan(app,ns,mas);const W=app.w;return W.sinCompletar(W.loadLogs())(m||"delt_lateral",W.plannedSets(m||"delt_lateral"));};
+      expect([no([1,2,3,4]),no([1,2,3]),no([2,4]),no([])]).toEqual([false,true,true,true]);
+      const W=app.w,l=n=>W.weekStart(n),dl=n=>({rp_deload:{from:l(n),to:W.masDias(l(n),6)}});
+      expect([no([1,3,4],dl(2)),no([1,3],dl(2))]).toEqual([false,true]);
+      /* justo en el corte no: cuatro de cada cinco es hacerlo */
+      conPlan(app,[1,2,3,4]);const f=W.sinCompletar(W.loadLogs()),h=W.seriesSemana(1,W.loadLogs()).pecho;expect([f("pecho",h/.8),f("pecho",h/.79)]).toEqual([false,true]);
+      /* un musculo que el plan no lleva no se completa haciendolo */
+      expect(f("aductores",0)).toBe(false);
+      /* empezo la semana pasada: aun no se sabe */
+      const L={elevaciones_laterales:[{date:l(1),k:E,sets:[{w:8,reps:12}]}]};pon(app,{rp_prefs:{goal:"masa"},rp_plan:PG,rp_logs:L});expect(W.sinCompletar(W.loadLogs())("delt_lateral",9)).toBe(false);
+      app.reiniciarMemoria();});
+
+    test("la molestia manda: donde duele se dice eso, y no que complete ni que sume",app=>{
+      conPlan(app,[1,3]);const W=app.w,M=app.ev("MUSC"),d=W.puntoDebil(W.musculosHoy(W.loadLogs()),W.loadLogs()),id=W.effList(PG.find(k=>k&&W.effList(k).some(x=>(M[x]||{})[d.key]===1))).find(x=>M[x]&&M[x][d.key]===1);
+      expect(lee(filaMus(app,d.key).querySelector(".mplan"))).toMatch(/^Con tu plan completo haces /);
+      conPlan(app,[1,3],{rp_pain:{[id]:[F.fecha(2)]}});
+      expect(lee(filaMus(app,d.key).querySelector(".mplan"))).toBe("Con molestia: no sumes aún");
+      expect(W.porQueDebil(d,W.loadLogs())).toBe('<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>');app.reiniciarMemoria();});
+  });
+
   escenario("La app no se contradice · tu semana (HU-103)",F.vacio,()=>{
     const PLAN=[E,M,T,null,P,"rest","rest"],
       dias=app=>app.$$("#weekCard .day"),con=app=>dias(app).map((d,i)=>d.querySelector(".d .ic")?i:-1).filter(i=>i>=0),
