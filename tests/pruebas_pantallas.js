@@ -841,8 +841,8 @@
           expect(app.ev("sessionLog").press_banca_db).toHaveLength(2);
           app.$("#toast .tact").click();
           expect(app.ev("sessionLog").press_banca_db).toHaveLength(3);
-          /* el aviso sin boton tampoco deja pasar el toque: lo cierra */
-          app.w.toast(app.w.ic("check","sm")+" Salto de 4.5 kg guardado");quieta(app);
+          /* el aviso sin boton tampoco deja pasar el toque: lo cierra. Es otro toque, no el segundo de uno doble (sordo, HU-109) */
+          app.ev("sordoT=-Infinity");app.w.toast(app.w.ic("check","sm")+" Salto de 4.5 kg guardado");quieta(app);
           const antes2=datos();
           expect([ancho,pct,tocaAviso(app)]).toEqual([ancho,pct,[]]);
           expect(app.$("#toast").classList.contains("show")).toBe(false);
