@@ -1027,6 +1027,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gpasos{min-height:max(100px,calc(228px - 8rem))}
   .gpb{position:absolute;inset:0;display:flex;align-items:center;gap:var(--s3);padding:0 var(--s3)}
   .gpb .gvf{position:static;flex:0 0 clamp(52px,24%,140px);height:calc(100% - 2*var(--s2));max-height:320px}
+  /* HU-130: con la letra ya elegida, el cuerpo coge lo que sobra: al lado mas ancho o, con ancho y
+     alto de sobra, los dos lados encima de los pasos. Lo prueba cabenPasos(): nunca a costa de la letra */
+  .gpb .gm2{display:none}
+  .gpb.grande .gvf{flex-basis:clamp(52px,37%,230px);max-height:none}
+  .gpb.alto{flex-direction:column;justify-content:center;gap:var(--s2);padding:var(--s4) var(--s4) var(--s2)}
+  .gpb.alto .gvf{flex:1 1 0;width:100%;height:auto;min-height:260px;max-height:460px}
+  .gpb.alto .gm1{display:none} .gpb.alto .gm2{display:block}
+  .gpb.alto .gpt{flex:0 1 auto;max-width:min(100%,34em)}
   .gpt{position:relative;flex:1;min-width:0;max-height:100%;overflow:hidden;padding:10px 0 var(--s2)}
   /* 44 px para el dedo y uno de texto para la vista */
   .gpb .gvl{position:static;display:flex;align-items:center;justify-content:flex-start;width:100%;margin:-10px 0 -11px;padding:0;color:var(--mut);font-size:var(--t-sm)}
@@ -1088,93 +1096,36 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exinfo-b{padding-bottom:var(--s2)}
   .exname{font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.9px;
     margin:6px 0 0;line-height:1.1;text-wrap:balance}
-  /* ============ la ficha: texto · figura · mapa ============
-     Tres piezas en 307 px utiles (343 menos 2x18 de relleno). El reparto esta
-     calculado, no tanteado, y suma exacto:
-       mapa   48 px  -- una silueta mide 46x100, asi que a 96 px de alto ocupa
-                        44 de ancho y la etiqueta "Espalda" 38. Va UNA silueta:
-                        dos pedirian 98 px de columna y le comerian el 41% a la
-                        figura, y a la fuerza en 48 px darian cuerpos de 21 px
-                        -- la mitad del sello que ya se retiro por ilegible.
-       texto 112 px minimo -- lo que mide "Banda elastica" con su glifo sin
-                        partirse; el aparato es el dato que peor aguanta un
-                        salto de linea.
-       figura el resto, techo del 40% = 123 px.
-       112 + 12 + 123 + 12 + 48 = 307.
-     El panel sube de 172 a 196 porque los 60 px del mapa no pueden salir solo
-     del ancho: sacandolos de ahi, bird-dog caia a 97 px de alto, menos de los
-     109 que tenia SIN mapa. Pagar un rediseño para empeorar el caso peor. */
-  .gdiag{width:100%;height:196px;background:var(--diagram-bg);border-radius:var(--r-md);
-    display:flex;align-items:center;gap:var(--s3);
-    padding:14px 18px;margin-bottom:6px}
-  .gdiag .ginfo{flex:1 1 auto;min-width:112px;display:flex;flex-direction:column;
-    justify-content:center}
+  /* El panel de «Cómo se hace»: arriba, en una fila, que musculo, con que y cuales ayudan; debajo,
+     la figura HACIENDO el ejercicio y, a su lado, el mapa que dice DONDE se nota (HU-130). Con el
+     texto en su propia columna de 112 px el cuerpo se quedaba en 48 px de ancho, y solo ganaba la
+     figura apaisada, que ya iba asi. En una fila para todas, los 244 px de alto dejan 160 utiles o
+     mas: la figura no pierde nada y el cuerpo pasa de 89 a unos 150 px. Una vista en el telefono, con su
+     etiqueta de lado; con sitio, las dos, que son otros 230 px de ancho y ya no le quitan nada */
+  .gdiag{width:100%;height:calc(196px + 3rem);background:var(--diagram-bg);border-radius:var(--r-md);
+    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+    gap:var(--s2) var(--s3);padding:14px 16px;margin-bottom:6px}
+  /* «También» ocupa su fila entera: el aparato no se parte contra ella */
+  .gdiag .ginfo{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px var(--s3);align-items:center}
   .gdiag .gz1{font-size:var(--t-xs);font-weight:var(--w-bold);letter-spacing:1.1px;
     text-transform:uppercase;color:var(--tx);text-wrap:balance}
-  .gdiag .gz2{font-size:var(--t-sm);color:var(--mut);margin-top:3px}
-  .gdiag .gz3{font-size:var(--t-sm);color:var(--tx2);margin-top:var(--s2);
+  .gdiag .gz2{grid-column:1/-1;grid-row:2;font-size:var(--t-sm);color:var(--mut)}
+  .gdiag .gz3{grid-column:2;grid-row:1;font-size:var(--t-sm);color:var(--tx2);
     display:flex;align-items:center;gap:6px}
-
-  /* el techo va en el envoltorio y no en el SVG: como hijo directo del panel,
-     su % mide contra los 307 px utiles, que son un numero definido. Dentro de
-     .gfig el SVG solo tiene que caber. */
-  .gdiag .gfig{flex:0 1 auto;height:100%;max-width:40%;min-width:0;
-    display:flex;align-items:center;justify-content:center}
+  .gdiag .gfig,.gdiag .gmap{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
   .gdiag .gfig svg{height:100%;width:auto;max-width:100%}
-
-  /* El mapa de apoyo: el mismo dibujo de UNA vista que la fila de 76 px, a 96
-     de alto, con su etiqueta de lado debajo. La etiqueta va en caja baja: en
-     mayusculas con letter-spacing, "ESPALDA" mide 49 px y desborda la columna. */
-  .gdiag .gmap{flex:0 0 48px;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:var(--s1);min-width:max-content}
-  /* min-width (HU-66): con la letra al 130 %, «Espalda» mide mas que la
-     columna de 40 px de un movil de 320 y se salia del panel; el sitio lo
-     cede la figura (.gfig encoge). Con la letra de serie todo sigue igual:
-     cabe sin encoger, y el dibujo del mapa mide 44 y la etiqueta menos */
-  .gdiag .gmap svg{height:96px;width:auto;max-width:100%}
+  .gdiag .gmap{flex-direction:column;gap:var(--s1)}
+  .gdiag .gmap svg{flex:0 1 auto;height:152px;min-height:0;width:auto}
+  .gdiag .gm2{display:none}
   .gdiag .gmlab{font-size:var(--t-2xs);font-weight:var(--w-med);color:var(--mut);
     line-height:1;white-space:nowrap}
-
-  /* Los que no tienen ilustracion: el mapa ES la figura, sale a dos vistas y se queda
-     el hueco entero. No se le añade ademas un mapa chico, porque eso si seria
-     decir dos veces lo mismo. De paso ganan tamaño: los de cuerpo pasan de
-     147x144 a 160x157, y los 12 de busto de 112x144 a 131x168. */
-  .gdiag.solomapa .gfig{max-width:52%}
-  /* HU-85: el dibujo viene de camino. El panel ya ocupa su sitio, pero su
-     contenido sale de una vez: el texto va al lado o encima segun la figura, y
-     pintarlo antes lo haria saltar */
+  /* sin ilustracion, el mapa ES la figura: sale a dos vistas y se queda el hueco entero */
+  .gdiag.solomapa .gfig{grid-column:1/-1}
+  /* HU-85: el dibujo viene de camino. El panel ya ocupa su sitio, pero su contenido sale de una vez */
   .gdiag.espera>*{visibility:hidden}
-
-  /* Los apaisados (caja mas ancha que alta: tumbados, cuadrupedia, prensa).
-     Con el texto al lado, bird-dog se quedaba en 78 px de alto; con el texto
-     arriba sube a 121, mas de los 109 que tenia antes de existir el mapa, y
-     glute-bridge gana un 44%. El corte en "ar >= 1" no es redondo por gusto:
-     es donde las dos maquetas empatan (123/ar = 121).
-     .ginfo pasa a rejilla para que "Tambien:" ocupe la fila entera y no se
-     parta contra el aparato: asi la fila de texto mide 39 px SIEMPRE y la de
-     la figura no depende de cuantas secundarias tenga el ejercicio. */
-  .gdiag.gancha{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,auto);
-    grid-template-rows:auto minmax(0,1fr);column-gap:var(--s3);row-gap:var(--s2);
-    align-items:center}
-  .gdiag.gancha .ginfo{grid-column:1/-1;grid-row:1;display:grid;
-    grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3);align-items:center}
-  .gdiag.gancha .gz1{grid-column:1;grid-row:1}
-  .gdiag.gancha .gz3{grid-column:2;grid-row:1;margin-top:0}
-  .gdiag.gancha .gz2{grid-column:1/-1;grid-row:2}
-  .gdiag.gancha .gfig{grid-column:1;grid-row:2;max-width:none;width:100%}
-  .gdiag.gancha .gmap{grid-column:2;grid-row:2}
-
-  /* A 320 px el panel util baja a 252 y el reparto de arriba pide 281: 29 px
-     de desbordamiento que se comerian el aparato. Se recortan relleno, hueco y
-     mapa (40 px de columna, 84 de alto: aun 2,3 veces el sello de la lista) y
-     el texto recupera sus 112. Es el primer punto de ruptura por ancho del
-     archivo, y se paga a conciencia. */
-  @media (max-width:359px){
-    .gdiag{padding:14px;gap:var(--s2)}
-    .gdiag .gfig{max-width:38%}
-    .gdiag .gmap{flex:0 0 40px}
-    .gdiag .gmap svg{height:84px}
-    .gdiag.gancha{grid-template-columns:minmax(0,1fr) minmax(40px,auto)}
+  @media (min-width:640px) and (min-height:600px){
+    .gdiag{height:calc(276px + 3rem);gap:var(--s3) var(--s4);padding:16px 18px} .gdiag .gmap svg{height:236px}
+    .gdiag .gm1{display:none} .gdiag .gm2{display:block} .gdiag .gm1~.gmlab{display:none}
   }
 
   /* ============ la figura en movimiento ============

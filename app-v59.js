@@ -4240,7 +4240,7 @@ function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
   /* HU-95: el mapa dice donde se nota y no como se hace. Sin dibujo, los pasos se leen ahi,
      y si caben enteros, debajo se ofrece el video (HU-98) */
   if(sinDibujo(s.id)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
-    return `<div class="gver gpasos" data-ex="${esc(s.id)}"${quieta?"":` onclick="openMas('como')"`}><div class="gpb"><span class="gvf">${zonaSVG(s.id,"apoyo")}</span><div class="gpt">${quieta?`<div class="gvl">${r}</div>`
+    return `<div class="gver gpasos" data-ex="${esc(s.id)}"${quieta?"":` onclick="openMas('como')"`}><div class="gpb"><span class="gvf">${dosMapas(s.id)}</span><div class="gpt">${quieta?`<div class="gvl">${r}</div>`
       :`<button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}. Ver todo">${r}<i>Ver todo</i></button>`}<ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>${quieta||!vidInfo(s.id)?"":`<button type="button" class="gvv" onclick="event.stopPropagation();verVideo()">${ic("play","sm solid")} Ver video</button>`}</div></div></div>`;}
   const c=parecida(s.id)?"gver par":"gver";return quieta?`<div class="${c}" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
     :`<div class="${c}" data-ex="${esc(s.id)}" onclick="openMas('como')"><span class="gvf">${f}</span><button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}">${ic("bulb","sm")}<b>Cómo se hace</b></button></div>`;}
@@ -4249,11 +4249,12 @@ function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
    ni asi, los primeros enteros y «Ver todo». Tambien al girar o si el hueco cambia */
 function cabenPasos(){const b=document.querySelector("#guided .gpb");if(!b)return;
   const t=b.lastElementChild,l=[...t.querySelectorAll("li")],v=t.querySelector(".gvv"),an=document.querySelector("#guided .stage .ring:not(.espera)"),cabe=()=>t.scrollHeight<=t.clientHeight+1,
-    pon=(g,solo)=>{t.className="gpt"+g;b.classList.toggle("solo",solo);return cabe();};
+    pon=(g,solo)=>{t.className="gpt"+g;b.className="gpb"+(solo?" solo":"");return cabe();},
+    crece=()=>{for(const c of b.clientWidth>=420&&b.clientHeight>=480?["alto","grande"]:["grande"]){b.className="gpb "+c;if(cabe())return true;}b.className="gpb";return true;};
   l.forEach(x=>{x.hidden=false;x.className="";x.style.webkitLineClamp="";});
   /* con la cuenta en marcha no se ofrece el video; antes, solo si no le quita sitio a los pasos */
   for(const con of v&&!an?[true,false]:[false]){if(v)v.hidden=!con;
-    if(pon(" g2",false)||pon(" g1",false)||pon("",false)||pon("",true))return;}
+    if((pon(" g2",false)||pon(" g1",false)||pon("",false))&&crece()||pon("",true))return;}
   /* cuantos primeros entran enteros; sin el mapa, solo si asi son mas */
   const entran=solo=>{pon(" mas",solo);let n=l.length;
     do{n=Math.max(1,n-1);l.forEach((x,i)=>{x.hidden=i>=n;x.className=i===n-1?"sigue":"";});}while(n>1&&!cabe());
@@ -4293,6 +4294,8 @@ function cedenPasos(){const g=document.querySelector("#guided .stage>.gpasos"),c
 addEventListener("resize",cedenPasos);
 function ponPasos(){cedenPasos();fijaSerie();cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
 
+/* HU-130: el mapa de apoyo, a un lado (.gm1) y a los dos (.gm2). El CSS enseña el que cabe */
+const dosMapas=id=>zonaSVG(id,"apoyo").replace('"mapa"','"mapa gm1"')+zonaSVG(id,"guiado").replace('"mapa"','"mapa gm2"');
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
    que justifica que enseñe una: la etiqueta cuesta 15 px de alto y la segunda
@@ -4304,18 +4307,11 @@ function vistaTexto(id){
   return v==="espalda"?"Espalda":"Frente";
 }
 
-/* El panel de 196 px: a la izquierda que musculo, por que lado y con que
-   aparato; en el centro la figura HACIENDO el ejercicio; a la derecha, mas
-   pequeña y con su etiqueta, el mapa que dice DONDE se nota. Son dos dibujos
-   con dos trabajos distintos -- uno enseña el gesto, el otro el musculo -- y
-   por eso ninguno sustituye al otro.
-   Dos excepciones, las dos decididas con datos que ya estan, sin medir nada en
-   pantalla:
-   · solomapa: los que no tienen ilustracion. Ahi el mapa ES la figura y se queda
-     el hueco entero; ponerle ademas un mapa chico si seria repetirse.
-   · gancha: las cajas mas anchas que altas (tumbados, cuadrupedia, prensa).
-     Con el texto al lado, bird-dog se quedaba en 78 px de alto; con el texto
-     arriba sube a 121. El ratio sale de la caja con la que se recorta. */
+/* El panel de «Cómo se hace»: arriba que musculo y con que aparato; debajo la figura HACIENDO el
+   ejercicio y, a su lado, el mapa que dice DONDE se nota. Son dos dibujos con dos trabajos
+   distintos -- uno enseña el gesto, el otro el musculo -- y por eso ninguno sustituye al otro.
+   solomapa: los que no tienen ilustracion. Ahi el mapa ES la figura y se queda el hueco entero;
+   ponerle ademas un mapa chico si seria repetirse. */
 function panelZona(id){
   var sl=figuraDe(id),fig=figuraAnim(id),viene=!fig&&figuraViene(sl),p=fig||viene?parecida(id):"";
   return panelHTML(ZONAS[id]||{p:[],s:[]},id,zonaTexto(id),fig,sl,viene,' data-ex="'+esc(id)+'"'+(viene||figTarde[sl]?' data-fig="'+sl+'"':''))+
@@ -4330,8 +4326,7 @@ function panelBib(b){
 function panelHTML(z,id,zona,fig,sl,viene,attrs){
   var sec=(z.s||[]).map(function(k){return ZNAME[k]||k;}).join(" · ");
   var e=z.eq?EQ[z.eq]:null;
-  var c=fig?FIGS[sl].c:null;
-  var modo=fig?((c[2]/c[3]>=1)?" gancha":""):" solomapa"+(viene?" espera":"");
+  const modo=fig?"":" solomapa"+(viene?" espera":"");
   return '<div class="gdiag'+modo+'"'+attrs+'>'+
     '<div class="ginfo">'+
       '<div class="gz1">'+esc(zona)+'</div>'+
@@ -4339,7 +4334,7 @@ function panelHTML(z,id,zona,fig,sl,viene,attrs){
       (e?'<div class="gz3">'+ic(e[0],"sm")+' '+esc(e[1])+'</div>':'')+
     '</div>'+
     '<div class="gfig">'+(fig||zonaSVG(id,"guiado"))+'</div>'+
-    (fig?'<div class="gmap">'+zonaSVG(id,"apoyo")+
+    (fig?'<div class="gmap">'+dosMapas(id)+
          '<div class="gmlab">'+vistaTexto(id)+'</div></div>':'')+
   '</div>';
 }
