@@ -1475,6 +1475,9 @@ kg pasaba a medir 5: la app no veía la mayor parte de la carga.
     se estrena la báscula.
   - **La casilla solo sale con «Lleva peso».** Sin kg que anotar, la medida son las repeticiones.
 
+**El descanso anuncia adonde va** (HU-119). `sigPaso()` se salta lo ya hecho igual que `advance()`: con una serie
+dictada al entrenador delante de la que estaba abierta se leía «Sigue: Serie 3 de 3» y se pasaba a otro ejercicio.
+
 **El guiado, al día sin parar lo que corre** (HU-107). `guiadoAlDia(a,quieto)` es el único camino cuando algo
 cambia la rutina o la sesión con el guiado abierto; antes cada uno repintaba la serie, y `renderStep` empieza por `clearTimer`.
   - **Descansando** no toca `restEnds`, `tickFn`, `tId` ni la notificación de fin. Rehace los pasos y deja en `sigDesc` el

@@ -535,6 +535,15 @@
       abre(app);const o=ids(app,K);app.w.openExcluir(PB);await app.espera(320);boton(app,"No volver a proponer","#swapBody").click();await sinHoja(app);const en=paso(app)[0];expect(en).not.toBe(PB);
       await descansa(app,20,9);a=reloj(app);const t=app.$("#toast .tact");expect(t.textContent).toBe("Deshacer");t.click();
       expect(mismo(app,a)).toEqual(T);expect(sigue(app)).toMatch(new RegExp("^Después: Serie 1 de "+D));app.w.skipRest();expect(paso(app)).toEqual([PB,1]);expect(reps(app,en).map(x=>x.split("x")[1])).toEqual(["9"]);app.reiniciarMemoria();});
+    /* HU-119: se decia «Sigue: Serie 3 de 3» y al acabar el descanso se pasaba a otro ejercicio. Lo destapo un paseo al azar */
+    test("con series dictadas al entrenador delante de la serie abierta, el descanso anuncia adonde va de verdad (HU-119)",async app=>{
+      abre(app);const D=app.w.doseHoy(K,PB).sets,va=()=>app.ev("steps[stepi].name"),dicta=n=>{for(let i=0;i<n;i++)app.w.apuntaSerie(PB,30,8,null,null);app.w.repinta();};
+      /* quedan menos: con la segunda y la tercera ya dichas, la que viene es la cuarta y no la tercera */
+      expect(D).toBe(4);await descansa(app,30,8);app.w.skipRest();dicta(1);await descansa(app,30,8);
+      expect(sigue(app)).toMatch(/^Sigue: Serie 4 de 4/);app.w.skipRest();expect(paso(app)).toEqual([PB,4]);
+      /* ya no queda ninguna: viene otro ejercicio, y se anuncia ese */
+      abre(app);await descansa(app,30,8);app.w.skipRest();dicta(2);await descansa(app,30,8);const s=sigue(app);
+      expect(s).toMatch(/^Después: Serie 1 de \d/);expect(app.leer("rp_session").paso.id).not.toBe(PB);app.w.skipRest();expect(paso(app)[0]).not.toBe(PB);expect(s).toContain(va());app.reiniciarMemoria();});
     test("con «Más» abierta escribiendo la nota: series, salto y molestia no paran el descanso ni la cierran",async app=>{
       abre(app);const D=app.w.doseHoy(K,PB).sets;app.abreMas();const n=app.$("#masBody #notaHoy");n.focus();n.value="codo a 45";n.dispatchEvent(new app.w.Event("input",{bubbles:true}));
       app.ev("curW=30;curReps=8");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");n.blur();app.calma();const a=reloj(app),Q=q=>app.$("#masBody "+q);

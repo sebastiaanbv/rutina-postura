@@ -3108,7 +3108,9 @@ function pasosAlDia(){if(!inGuided()||!steps.length)return;
        acaba de aplazar, a la que toque.
    a: el ejercicio al que ir. quieto: si la serie sigue, no se repinta. false si no queda nada */
 let sigDesc=null;   /* {i: el paso que viene, p: el que se acaba de hacer, ok: si p quedo entero} */
-const enDescanso=()=>!!(tickFn&&$("rarc")&&inGuided()),sigPaso=()=>sigDesc?sigDesc.i:stepi+1;
+/* sigPaso: adonde ira advance(). Con una serie dictada delante de la abierta, el paso de detras ya esta
+   hecho: se anunciaba «Serie 3 de 3» y se iba a otro ejercicio (HU-119) */
+const enDescanso=()=>!!(tickFn&&$("rarc")&&inGuided()),sigPaso=()=>sigDesc?sigDesc.i:trasCorregir?stepi+1:pasoLibre(stepi+1,steps,sessionLog);
 function guiadoAlDia(a,quieto){const k=curRoutine,q=x=>document.querySelector("#guided "+x),s=loadSess(),ss=s&&s.key===k?s:null,log=sessLog(k),desc=enDescanso(),
     viejo=steps,p=desc&&sigDesc?sigDesc.p:steps[Math.min(stepi,steps.length-1)],w=desc&&steps[sigPaso()]||p,st=buildSteps(k),i=pasoExacto(p,st),
     cifras=p.kind==="count"&&(p.load===true||p.load===false),hechas=(log[p.id]||[]).length,sirve=x=>x>=0&&x<st.length&&!st[x].hecho,vive=i>=0&&(p.hecho||!st[i].hecho),
@@ -6077,7 +6079,7 @@ function sigueHTML(){const n=steps[sigPaso()],mismo=n&&n.id===(sigDesc?sigDesc.p
 function renderRest(sec,t){cuidaFoco();clearTimer();sigDesc=null;ticR=4;diezV=false;restR=sec;restEnds=Date.now()+sec*1000;
   /* mientras descansa, el paso guardado es la serie que viene: el aviso de fin
      de descanso (#retomar) abre ahi. Solo hay descanso con otra serie detras */
-  touchSess(Math.min(stepi+1,steps.length-1),t);if(!masEscribe())cierraMas();
+  touchSess(Math.min(sigPaso(),steps.length-1),t);if(!masEscribe())cierraMas();
   clearRestNotif();scheduleRestNotif(sec*1000);
   const C=(2*Math.PI*90).toFixed(1);
   $("guided").innerHTML=frame(`<h1 class="phaselab" tabindex="-1">Descanso</h1>
