@@ -443,7 +443,23 @@ en la misma hoja.
   ya lo haga.
 - **Dice a qué no llega.** Con 45 minutos dos días no se cumplen las metas, y la tarjeta lo pone («No llegan a su meta de la
   semana: gemelo (0 de 6)…»). También si algo se quedó sin series por una molestia o por falta de aparato, y si una dura menos
-  de lo pedido, que es porque más series ese día ya no suman.
+  de lo pedido, con la razón comprobada: lo de ese día ya tiene sus series, o no queda otro ejercicio que sume. Decía siempre
+  «más series ese día ya no suman», también con el tríceps en 2 de 12 (HU-120).
+- **Con una molestia anotada, lo pregunta ahí mismo** (HU-120): «Press de hombro, hace 2 días: ¿sigue molestando?», ya contestado
+  «Sigue», que es lo prudente. Solo las de los últimos 28 días que cambian lo que se arma. La molestia pasa y la rutina se queda:
+  antes una de hace tres semanas dejaba el tirón sin espalda para siempre. «Ya no» la deja fuera de esta cuenta **y no borra lo
+  anotado**: quitarla (el botón del ejercicio, o pedírselo al entrenador) es para corregir un error, y esto es que ya pasó. Por eso
+  la tarjeta lo dice y la próxima vez ese ejercicio sigue pidiendo una serie menos (HU-20).
+- **«Sigue» quita lo que carga esa articulación, no el músculo entero** (`AR_DUELE`, a mano, por gesto). La regla general
+  (`sinDolor`) quita todo lo que comparte músculo: con el press de hombro, también la polea de tríceps; con el jalón, todos los
+  remos y el bíceps. Aquí se parte de ella y se escribe qué se salva porque le pide otra cosa a la articulación, y qué cae aunque el
+  músculo sea otro (con el hombro mal, colgarse o el pullover). Ante la duda, fuera. Lo que trabaja cerca se nombra en la
+  tarjeta: «Si te molesta, para».
+- **Si un día se queda hueco, se reparte de otra forma**: hueco es sin su gesto (un empuje sin empujes), con menos de cuatro
+  ejercicios o con menos de la mitad del rato. Se prueban los otros repartos de esos días y queda el que más cubre de la
+  semana; si ninguno vale, un día menos, hasta tres de cuerpo entero. La tarjeta dice por qué. Antes se rellenaba: un «Empuje» con
+  extensión de cuádriceps y flexiones en la pared en un gimnasio. Lo de casa (`AR_CASERO`) ya no sale en el gimnasio para ganar
+  músculo, salvo que ya lo haga.
 - **«Otra propuesta»** gira los ejercicios de cada gesto y, donde hay dos repartos buenos, los alterna. Al acabarse las
   distintas vuelve a la primera y lo dice. **«Cámbialo hablando»** sale solo con el entrenador activo: la misma tarjeta pasa a la
   conversación y el modelo recibe lo que lleva cada rutina.
