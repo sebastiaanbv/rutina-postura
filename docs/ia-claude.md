@@ -214,7 +214,7 @@ ejercicios **permitidos**, de modo que las restricciones nunca salen en claro).
 | Función | Datos que se envían |
 |---|---|
 | Comentario de fin de sesión | Nombre de la rutina; por ejercicio hecho hoy: nombre, series (peso × repeticiones y reserva), primera serie de la vez anterior, si hubo récord y si se anotó molestia hoy (sí/no); objetivo (masa o salud). |
-| Revisión semanal | Objetivo; series por músculo de la última semana y media de 4 semanas frente a la meta; por ejercicio de tus rutinas: series programadas, sesiones hechas, tendencia de fuerza (sube, igual, baja), si está estancado, número de molestias en 28 días y reserva media; sesiones por semana frente a la meta. |
+| Revisión semanal | Objetivo; series por músculo de la última semana y media de 4 semanas frente a la meta, con lo que da el plan completo, cuánto de él se hace y si toca sumar (HU-105); por ejercicio de tus rutinas: series programadas, sesiones hechas, tendencia de fuerza (sube, igual, baja), si está estancado, número de molestias en 28 días y reserva media; sesiones por semana frente a la meta. |
 | Adaptar el entreno | Lista de ejercicios permitidos (nombre, equipo, músculo principal); la rutina de hoy con sus series; los cambios ya previstos en esa rutina; tu texto; ejercicios con molestia reciente. |
 | Preguntas de técnica | El ejercicio (nombre, pasos, consejo, músculos, equipo), tu última serie y tu pregunta. |
 
@@ -229,7 +229,9 @@ gasto ni el permiso.
 - El asistente viene **apagado**. Para encenderlo hay que pegar una clave **y** aceptar en Ajustes
   una pantalla que lista, en lenguaje llano, la tabla de arriba y a quién se envía.
 - El consentimiento se guarda con un número de versión. Si cambia lo que se envía, la app vuelve a
-  pedirlo antes de la siguiente llamada.
+  pedirlo antes de la siguiente llamada. Lo que cuenta es un dato nuevo: una cuenta con lo que ya se enviaba
+  (HU-105, lo que da el plan completo: las series de cada ejercicio por las veces que toca a la semana) se
+  añade a la lista sin volver a pedirlo, igual que otra palabra para lo mismo.
 - Se puede retirar en cualquier momento (apagar el asistente o quitar la clave).
 - Es por teléfono: no viaja en la copia de seguridad, para que restaurar la copia de una persona
   en otro teléfono no dé por aceptado nada en nombre de nadie.
@@ -567,12 +569,15 @@ funciones que cambian algo muestran cada cambio con "Aplicar" y "Ahora no".
 - **Qué resuelve:** lo que hace RP Hypertrophy cada semana: mirar el volumen por músculo frente a
   la meta y proponer ajustes pequeños, con su motivo.
 - **Para quién:** el dueño (objetivo masa). Con objetivo salud viene apagada; si se enciende, usa las
-  metas de `MUSCGOAL_SALUD` y solo propone para que cada grupo grande llegue a su mínimo.
+  metas de `MUSCGOAL_SALUD` y solo propone para que cada grupo grande llegue a su mínimo. Si el plan ya
+  lleva a todos, o se hace menos del 80 %, no hay nada que proponer y no se llama al modelo (HU-105).
 - **Cuándo:** tarjeta en Progreso, una vez por semana, con al menos 2 semanas de registros.
 - **Entradas:** `muscleSets()` de los últimos 7 y 28 días frente a `muscGoal()`; por ejercicio de
   las rutinas del teléfono: `dose(k,id).sets`, sesiones en 4 semanas, tendencia de `bestE1`,
   pertenencia a `stalled()`, molestias en 28 días (`rp_pain`), reserva media (`s.rir`); y
-  `weekStats()`. Unos 3.500 tokens de datos.
+  `weekStats()`. Unos 3.500 tokens de datos. Desde la HU-105, por músculo también lo que da el plan completo
+  (`plannedSets`), cuánto de él se hace en las semanas enteras y si toca sumar (`planPara`, con la misma
+  cuenta que Progreso).
 - **Esfuerzo y tamaño:** `effort: "medium"`, `max_tokens: 12000`. Sin caché.
 - **Salida:**
 
@@ -601,8 +606,13 @@ funciones que cambian algo muestran cada cambio con "Aplicar" y "Ahora no".
   - `series_actuales` coincide con `dose(rutina, id).sets`; si no, el modelo leyó mal y se descarta.
   - Cambio de exactamente ±1 serie; resultado entre 1 y 6 (o el valor actual, si ya era mayor).
   - No se sube en ejercicios con molestia en 28 días ni en los de `stalled()`.
+  - No se sube donde Progreso no lo pediría (HU-105): si el plan completo ya llega a la meta, si se hace menos
+    del 80 % de lo que pone, con una molestia en ese músculo, en descarga o con una que empieza mañana. Lo decide
+    `planMus`, que es quien pinta Progreso; no hay copia de la regla. En un ejercicio con dos músculos principales
+    basta con que le toque a uno.
   - No se sube un músculo cuya media de 4 semanas ya pasa de 1,25 veces su meta.
   - Como mucho +2 series netas por músculo y semana (sumando con las fracciones de `MUSC`).
+  - Si no queda ninguna, la app dice por qué con sus propios datos (`iaRevSinNada`), sin llamar otra vez.
   - Como mucho 4 propuestas; con cada una se muestra la duración estimada de la rutina antes y
     después (`estMinutes`), calculada por la app.
 - **Escribe datos:** solo al pulsar "Aplicar" en una propuesta, con `setDose(rutina, id, {sets})`,
@@ -740,6 +750,10 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Lo que ya se hacía a mano** (HU-96: `dias_sueltos`, `cambiar_rutina`, `alternativas`, `ejercicio_propio`,
   `descartar_hoy`). `v` lo ensaya con la función de la app y la tarjeta enseña el resultado. En `dias_sueltos`
   van los dos días, y avisa si la semana se queda por debajo de la meta.
+- **Sumar series** (HU-105). `ver_progreso` lleva, por músculo, las mismas tres columnas que la revisión de la
+  semana (`planPara`): lo que da el plan completo, cuánto de él se hace y si toca sumar; y el criterio dice que por
+  su cuenta solo suma donde dice «sí». Lo que pide la persona se hace, pero si un músculo sube sin que haga lo que
+  su plan ya pone, la tarjeta lo avisa (`crHacer`), lo diga o no el modelo.
 - **Dolor.** Las señales de alarma (`ENT_URGE`) las contesta la app sin llamar a nadie. Con dolor, `entVeto`
   rechaza lo que cargue esa zona en toda la conversación.
 - **Lo escrito es dato.** Notas y nombres van entre comillas, en una línea y sin corchetes.
@@ -999,6 +1013,7 @@ Criterios de aceptación:
 - Cada propuesta se aplica por separado con `setDose`; se deshace con "Volver a las sugeridas";
   rechazar no escribe nada.
 - Una propuesta cuyo `series_actuales` no coincide con `dose()` se descarta.
+- Nunca suma donde Progreso dice que primero se complete el plan; si por eso no queda ninguna, lo dice (HU-105).
 
 Tareas:
 
