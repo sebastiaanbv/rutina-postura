@@ -1073,7 +1073,7 @@ siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro no
 campo: `reps`, las repeticiones que tenía puestas la rutina, en los registros de `rp_logs` (HU-112; un entero de 1 a 100, y lo
 que no lo sea lo quita `LIMPIA`). Sin él, el rango del ejercicio, como antes. Cambia de significado un 0 en `rp_weekgoal`: es
 una semana de descanso (HU-115); antes no se guardaba ninguno. `rp_semana` conserva cuatro semanas en vez de una. Una copia de
-ahora abierta en la v56 no da error, pero allí una semana de descanso vuelve a cortar la racha.
+ahora abierta en la v56 no da error, pero allí una semana de descanso suma en la racha en vez de no contar.
 
 ### Publicar v56
 
