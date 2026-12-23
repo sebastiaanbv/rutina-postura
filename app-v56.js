@@ -3498,10 +3498,11 @@ function pintaRutina(k,t,foto,id){const v=$("editor").classList.contains("active
   if(va!==null)Mov.tras(()=>scrollTo({top:va,behavior:Mov.quieto?"auto":"smooth"}));
   if(t)avisaLista(t,foto&&vuelveRutinas(foto));}
 function noSePudo(r){toast(ic("alert","sm")+" "+esc(r.motivo),7000);}
-/* desde + la lista no se va a otra parte: puede agregar mas de uno seguido */
+/* desde + la lista no se va a otra parte: puede agregar mas de uno seguido. sordo(): donde estaba el +
+   queda «Empezar por…», y el segundo toque de uno doble abria la rutina (HU-115) */
 function pintaAgregado(k,id,r,foto,que,quieta){const g=gemeloEn(k,id);recien={k:k,id:id,porque:r.porque,con:g?g.id:null};
   pintaRutina(k,`${esc(shortName(id))} ${que||"agregado"} · ahora ~${estMinutes(k)} min`,foto,quieta?"":id);}
-function agregaYPinta(k,id,quieta){const foto=fotoRutinas(),r=ponEnRutina(k,id);if(r.ok)pintaAgregado(k,id,r,foto,"",quieta);else noSePudo(r);}
+function agregaYPinta(k,id,quieta){if(quieta)sordo();const foto=fotoRutinas(),r=ponEnRutina(k,id);if(r.ok)pintaAgregado(k,id,r,foto,"",quieta);else noSePudo(r);}
 function quitaYPinta(k,id){const foto=fotoRutinas(),r=quitaDeRutina(k,id);if(!r.ok){noSePudo(r);return;}
   edId=null;pintaRutina(k,`${esc(shortName(id))} fuera de la rutina`,foto);}
 /* lo recien agregado y el que hace lo mismo, en un solo puesto */
@@ -3593,7 +3594,7 @@ function openAlt(id){altId=id;pushHist({ov:"swap"});$("swapTitle").textContent="
   const k=curRoutine,o=puestoDe(k,id),de=altDe(k,id).filter(x=>misAlt(k,o).indexOf(x)<0),l=(o!==id?[o]:[]).concat(de).map(x=>nombreEj(x));
   $("swapBody").innerHTML=`<div class="hint">En lugar de ${esc(sinParentesis(id))}, con la máquina ocupada o por variar. Salen al tocar «Cambiar ejercicio».${l.length?" La app ya trae "+esc(l.join(", "))+".":""}</div>
     <input id="altq" class="addsearch" type="search" maxlength="80" placeholder="Buscar otro…" aria-label="Buscar otro ejercicio" oninput="pintaAlt()"><div id="altList" class="planbody" style="padding:0"></div>`;
-  pintaAlt();if(!window.BIB)bibCarga().then(()=>{if(altId===id&&$("altList"))pintaAlt();});alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");}
+  pintaAlt();if(!window.BIB)bibCarga().then(()=>{if(altId===id&&$("altList"))pintaAlt();});alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");sordo();}
 function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=$("altq").value.trim(),H=q?hallaEj(q):null,se=sePropone(k,o),sinApt=sinAparatos(k),
     ya=altDe(k,id).concat(o,id),ord=x=>2*resuelve(k,x,id)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
     mas=H?H.filter(x=>x.id&&ya.indexOf(x.id)<0&&se(x.id)).map(x=>x.id).slice(0,H.casi?PARECIDOS:20):Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)

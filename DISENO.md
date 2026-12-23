@@ -1924,7 +1924,9 @@ próximo, se limpia la única puerta por la que entran datos de fuera.
 
 **El segundo toque no elige.** Un toque doble en un día del riel o en «Otra rutina hoy» abría la hoja y
 elegía la opción que quedaba bajo el dedo. Al abrirlas, la hoja no recibe toques durante la ventana de
-siempre (`sordo`).
+siempre (`sordo`). Desde HU-115, también «Alternativas» de Editar rutina, donde además creaba el de la
+biblioteca, y el + de un opcional: en su sitio queda «Empezar por…», y se abría el guiado o «Tienes … a
+medias».
 
 **Cuatro ejercicios de gimnasio no sumaban a ningún músculo.** El curl femoral sentado, la hiperextensión,
 el pullover y la extensión sobre la cabeza entraron al programa sin entrar en `MUSC`: Progreso contaba 4,5
