@@ -1933,7 +1933,10 @@
       rt=r=>r+(r===1?" repetición":" repeticiones"),rs=r=>r+(r===1?" rep":" reps"),
       freno=(w,r,m,sinPeso)=>({w:w,reps:r,mantiene:true,why:m===0
         ?"Llegaste al fallo: "+(sinPeso?(r===1?"misma ":"mismas ")+rt(r):"mismo peso y "+rs(r))+", busca dejar 1 en reserva"
-        :"Te quedó solo "+m+": repite "+(sinPeso?rt(r):rs(r)+" con el mismo peso")+", busca dejar 1 en reserva"});
+        :"Te quedó solo "+m+": repite "+(sinPeso?rt(r):rs(r)+" con el mismo peso")+", busca dejar 1 en reserva"}),
+      /* HU-116, en masa: r, las de la primera serie; menos, las que se quitan */
+      limite=(w,r,m,menos)=>Object.assign(menos?{menos:true}:{},{w:w,reps:r-(menos||0),frena:true,why:(m?"Solo te quedaba una más: ":"Llegaste al límite"+(menos?" con "+r:"")+": ")+(menos?"hoy ":"repite ")
+        +(w>0?w+" kg × "+(r-(menos||0)):rt(r-(menos||0)))+(m?" hasta que te sobren dos":" y deja una o dos sin hacer")});
     test("criterio 1 (masa): rango lleno con reserva 0 en todas las series y salto > 10 % → sube con el salto minimo y el porque dice «reserva 0»",app=>{
       const n=app.w.dose(GE,EL).sets||4;
       expect(app.w.repRange(EL)).toEqual([12,20]);
@@ -1960,16 +1963,21 @@
       const n=app.w.dose(GE,EL).sets||4,estira={w:8,reps:22,extiende:true,why:"El salto de peso sería más del 10 %: estira el rango a 22 reps"};
       /* una serie sin anotar: no es «al fallo» (las series sin reserva no cuentan como 0) */
       const casi=todas(n,8,20,0);casi[n-1][2]=null;
-      limpio(app,con("masa",{[EL]:[regR(2,GE,casi)]}));expect(tt(app,EL,GE)).toEqual(estira);
+      /* HU-116: y al limite tampoco se estira; antes pedia 22 */
+      limpio(app,con("masa",{[EL]:[regR(2,GE,casi)]}));expect(tt(app,EL,GE)).toEqual(limite(8,20,0,1));
       /* reserva 1 en una: tampoco */
       const una=todas(n,8,20,0);una[1][2]=1;
-      limpio(app,con("masa",{[EL]:[regR(2,GE,una)]}));expect(tt(app,EL,GE)).toEqual(estira);
-      /* reserva 0 en todas pero el rango sin llenar: la rep de mas de siempre */
+      limpio(app,con("masa",{[EL]:[regR(2,GE,una)]}));expect(tt(app,EL,GE)).toEqual(limite(8,20,0,1));
+      /* con 2 en todas si se estira */
+      limpio(app,con("masa",{[EL]:[regR(2,GE,todas(n,8,20,2))]}));expect(tt(app,EL,GE)).toEqual(estira);
+      /* reserva 0 en todas pero el rango sin llenar: ni una mas de las que salieron al limite (HU-116) */
       limpio(app,con("masa",{[EL]:[regR(2,GE,todas(n,8,18,0))]}));
-      expect(tt(app,EL,GE)).toEqual({w:8,reps:19,why:"La vez pasada 18: hoy 19 con el mismo peso"});
-      /* con la mancuerna mas pesada no hay siguiente: solo estira */
+      expect(tt(app,EL,GE)).toEqual(limite(8,18,0,1));
+      /* con la mancuerna mas pesada no hay siguiente: estira, pero no al limite (HU-116) */
       const nh=app.w.dose(FA,PH).sets||2;
       limpio(app,{rp_prefs:{goal:"masa",pesosDB:[1,2,3]},rp_logs:{[PH]:[regR(2,FA,todas(nh,3,12,0))]}});
+      expect(tt(app,PH,FA)).toEqual(limite(3,12,0,1));
+      limpio(app,{rp_prefs:{goal:"masa",pesosDB:[1,2,3]},rp_logs:{[PH]:[regR(2,FA,todas(nh,3,12,2))]}});
       expect(tt(app,PH,FA)).toEqual({w:3,reps:14,extiende:true,why:"Ya usas tu mancuerna más pesada: estira a 14 reps"});
       /* salto de hasta el 10 %: ya subia, con el texto de siempre */
       limpio(app,con("masa",{[PB]:[regR(2,GE,todas(4,40,10,0))]}));
@@ -1987,7 +1995,7 @@
         expect(tt(app,EL,GE)).toEqual({w:8,reps:22,extiende:true,why:"El salto de peso sería más del 10 %: estira el rango a 22 reps"});
         app.ev("REGLAS.salud.rirAlFalloSube=true");
         expect(tt(app,EL,GE)).toEqual(alFallo(9,12));
-        app.ev("REGLAS.masa.rirAlFalloSube=false");
+        app.ev("REGLAS.masa.rirAlFalloSube=false;REGLAS.masa.frenoSerie=false");
         limpio(app,con("masa",logs));
         expect(tt(app,EL,GE).extiende).toBe(true);
       }finally{const o=JSON.parse(guarda);["comun","masa","salud"].forEach(g=>{Object.keys(R[g]).forEach(c=>delete R[g][c]);Object.assign(R[g],o[g]);});}
@@ -2073,7 +2081,7 @@
       const f=tt(app,FP,FA);expect(f).toEqual(freno(0,9,0,true));expect(f.why).not.toMatch(/peso|kg|pesad/i);
       limpio(app,con("salud",{[SS]:[regR(2,FA,[[0,9],[0,8,1]])]}));
       const s=tt(app,SS,FA);expect(s).toEqual(freno(0,9,1,true));expect(s.why).not.toMatch(/peso|kg|pesad/i);
-      /* masa no frena: la rep de mas de siempre */
+      /* en masa, la ultima serie con 1 no frena: la rep de mas de siempre (HU-116) */
       limpio(app,con("masa",{[PB]:[ses(2,8,1)]}));
       expect(tt(app,PB,GE)).toEqual({w:30,reps:9,why:"La vez pasada 8: hoy 9 con el mismo peso"});});
     test("criterio 3: la madre siguiendo la app con reserva 0 se queda en 2 × 10; sale al anotar 2 o mas, o al no anotarla",app=>{
@@ -2159,8 +2167,9 @@
       const n=app.w.dose(FA,PH).sets||2,r1=d=>regR(d,FA,todas(n,2,6).map((s,i)=>i===n-1?[2,6,1]:s));
       limpio(app,{rp_prefs:{goal:"salud",pesosDB:[1,2,3]},rp_logs:{[PH]:[r1(5),r1(2)]}});
       expect(tt(app,PH,FA)).toEqual({w:2,reps:8,fallos:true,why:"Dos veces por debajo de 8: bajar es demasiado, sigue con 2 kg y busca 8"});
-      /* en masa nada de esto: la rep de mas */
-      limpio(app,con("masa",{[PB]:[ses(5,30,8,0),ses(2,30,8,0)]}));expect(tt(app,PB,GE)).toEqual(normal);});
+      /* en masa, la ultima al limite tampoco suma (HU-116), y con 1 en ella, si */
+      limpio(app,con("masa",{[PB]:[ses(5,30,8,0),ses(2,30,8,0)]}));expect(tt(app,PB,GE)).toEqual(limite(30,8,0));
+      limpio(app,con("masa",{[PB]:[ses(5,30,8,0),ses(2,30,8,1)]}));expect(tt(app,PB,GE)).toEqual(normal);});
     test("B4: rirDe redondea hacia abajo: una reserva con decimales es el entero de debajo",app=>{
       expect([1.5,"2.7",0.5,3.9,"0.99",2,"1"].map(v=>app.w.rirDe({rir:v}))).toEqual([1,2,0,3,0,2,1]);
       const ses=rir=>{const s=todas(4,30,8);s[3][2]=rir;return regR(2,GE,s);};
@@ -2194,7 +2203,7 @@
       try{casos.forEach(([id,k,logs])=>extras.forEach(ex=>["masa","salud"].forEach(g=>{
           const datos=con(g,sinRir(logs),ex);if(ex.rp_prefs)datos.rp_prefs=Object.assign({},ex.rp_prefs,{goal:g});
           limpio(app,datos);const ahora=tt(app,id,k);
-          app.ev("REGLAS.comun.rirSobra=Infinity;REGLAS.masa.rirAlFalloSube=false;REGLAS.salud.frenoRir=null");
+          app.ev("REGLAS.comun.rirSobra=Infinity;REGLAS.masa.rirAlFalloSube=false;REGLAS.salud.frenoRir=null;REGLAS.masa.frenoSerie=false");
           const antes=tt(app,id,k);
           const o=JSON.parse(guarda);["comun","masa","salud"].forEach(x=>Object.assign(R[x],o[x]));
           expect({[id+" "+g+" "+JSON.stringify(logs[logs.length-1].sets[0])]:ahora}).toEqual({[id+" "+g+" "+JSON.stringify(logs[logs.length-1].sets[0])]:antes});n++;})));
@@ -2220,7 +2229,9 @@
         [caso("masa",null,pri(102.75,18,3),regR(9,GE,todas(n,102.75,17))),sobra(102.75,18,20)],
         [caso("masa",null,pri(102.75,18,3)),{w:112.75,reps:12,subeCarga:true,why:"Te sobraron 3 o más con 102.75 kg: sube a 112.75 kg y busca 12"}],
         [caso("masa",null,[[92.75,18,3],[102.75,18,3],[112.75,3]]),{w:102.75,reps:20,why:"Llegaste a 102.75 kg × 18 con reserva 3+: hoy 20 con ese peso"}],
-        [caso("masa",null,pri(0,18,3)),sobra(0,18,20,true)]];
+        [caso("masa",null,pri(0,18,3)),sobra(0,18,20,true)],
+        [caso("masa",null,pri(102.75,18,0)),limite(102.75,18,0,1)],[caso("masa",null,todas(n,102.75,18,1)),limite(102.75,18,1)],
+        [caso("masa",null,todas(n,102.75,12,0)),limite(102.75,12,0)],[caso("masa",null,pri(0,18,0)),limite(0,18,0,1)],[caso("masa",null,todas(n,0,18,1)),limite(0,18,1)]];
       todos.forEach(([t,esperado])=>{expect(t).toEqual(esperado);expect({[t.why]:t.why.length<=80}).toEqual({[t.why]:true});});});
     test("criterio 7: datos de v35 sin reserva (y reservas raras) no rompen nada, no escriben nada y no crean claves",app=>{
       [F.dueno,F.madre].forEach(fx=>{const D=sinRir(fx());delete (D.rp_prefs||{}).goal;limpio(app,D);
@@ -2239,6 +2250,100 @@
         expect({[g+" "+v]:tt(app,PB,GE)}).toEqual({[g+" "+v]:v!==7?normal:g==="salud"?sobra(30,8,10)
           :{w:32.5,reps:6,subeCarga:true,why:"Te sobraron 3 o más con 30 kg: sube a 32.5 kg y busca 6"}});}));
       expect([undefined,"",null,"x",-1,0,"1",2,3,7].map(v=>app.w.rirDe({rir:v}))).toEqual([null,null,null,null,null,0,1,2,3,3]);});
+  });
+
+  /* ---------- HU-116: en musculo, no pedir mas a quien llego al limite ----------
+     La progresion doble sumaba una rep sin mirar lo anotado, y en su peso casi todas las series acababan
+     al fallo. l: la reserva de cada serie de la ultima vez */
+  escenario("Lógica · en músculo, la propuesta respeta la reserva (HU-116)",F.vacio,()=>{
+    const PB="press_banca_db",GE="gym_empuje",EL="elevaciones_laterales",EC="extension_cuadriceps",GP="gym_pierna",FP="flexiones_pared",RB="remo_banda",FA="salud_fuerza_a",FB="salud_fuerza_b",
+      ses=(n,k,w,r,l)=>{const x=reg(n,k,l.map((q,i)=>[w,Array.isArray(r)?r[i]:r]));x.sets.forEach((s,i)=>{if(l[i]!=null)s.rir=l[i];});return x;},
+      va=(app,id,k,logs,o)=>{o=o||{};limpio(app,Object.assign({rp_prefs:Object.assign({goal:o.goal||"masa"},o.prefs)},o.x,{rp_logs:{[id]:logs}}));return tt(app,id,k);},
+      kr=t=>[t.w,t.reps],PASA=(r)=>({w:30,reps:r+1,why:"La vez pasada "+r+": hoy "+(r+1)+" con el mismo peso"});
+    test("en un básico frenan un 0 o un 1 en cualquier serie menos la última, y en la última solo el 0; con la primera al límite pide una menos",app=>{
+      const p=l=>va(app,PB,GE,[ses(2,GE,30,8,l)]);
+      [[2,2,2,2],[2,2,2,1],[null,null,null,1],[2,null,null,null]].forEach(l=>{const t=p(l);expect({[l]:[t.frena||false,t.reps>8]}).toEqual({[l]:[false,true]});});
+      expect(p([2,2,2,1])).toEqual(PASA(8));
+      [[2,1,2,2],[1,1,1,1],[1,null,null,null]].forEach(l=>expect({[l]:p(l)}).toEqual({[l]:{w:30,reps:8,frena:true,why:"Solo te quedaba una más: repite 30 kg × 8 hasta que te sobren dos"}}));
+      [[2,2,1,0],[2,0,2,2],[1,1,1,0],[null,null,null,0]].forEach(l=>expect({[l]:p(l)}).toEqual({[l]:{w:30,reps:8,frena:true,why:"Llegaste al límite: repite 30 kg × 8 y deja una o dos sin hacer"}}));
+      [[0,0,0,0],[0,null,null,null],[0,1,2,2]].forEach(l=>expect({[l]:p(l)}).toEqual({[l]:{w:30,reps:7,frena:true,menos:true,why:"Llegaste al límite con 8: hoy 30 kg × 7 y deja una o dos sin hacer"}}));
+      expect(sug(app,PB,GE)).toEqual({w:30,reps:7,why:tt(app,PB,GE).why});
+      /* las demas series, mas cortas por el cansancio: manda la primera */
+      expect(kr(va(app,PB,GE,[ses(2,GE,30,[9,8,8,7],[2,1,1,0])]))).toEqual([30,9]);
+      /* el minimo no se baja, y por debajo de el se pide el minimo otra vez, como siempre: a la segunda, HU-14 */
+      expect(kr(va(app,PB,GE,[ses(2,GE,30,6,[0,0,0,0])]))).toEqual([30,6]);
+      expect(va(app,PB,GE,[ses(2,GE,30,5,[0,0,0,0])])).toEqual({w:30,reps:6,why:"La vez pasada 5: hoy 6 con el mismo peso"});
+      expect(va(app,PB,GE,[ses(5,GE,30,5,[0,0,0,0]),ses(2,GE,30,5,[0,0,0,0])]).fallos).toBe(true);});
+    /* v58: 24 kg × 9, 9, 9 y 14 al maximo se leia «Llegaste al límite: repite 9», para siempre. A 9 le sobraban cinco */
+    test("lo que una serie hizo de más sobre la primera también le sobraba: la última al máximo no deja clavado",app=>{
+      const p=(r,l,id,k)=>va(app,id||PB,k||GE,[ses(2,k||GE,30,r,l)]);
+      [[[8,8,8,14],[2,2,2,0]],[[8,8,8,14],[null,null,null,0]],[[8,8,8,9],[2,2,2,0]],[[8,8,8,10],[1,1,1,0]],[[8,8,10,8],[2,2,0,2]],[[8,10,8,8],[0,2,1,0]]].forEach(([r,l])=>expect({[r+" @ "+l]:p(r,l)}).toEqual({[r+" @ "+l]:PASA(8)}));
+      expect(kr(va(app,EC,GP,[ses(2,GP,35,9,[1,1,0]),ses(1,GP,35,[9,9,14],[1,1,0])]))).toEqual([35,10]);
+      /* una mas en una serie del medio, al limite: a la primera le quedaba una */
+      expect(p([8,9,8,8],[2,0,2,2]).why).toBe("Solo te quedaba una más: repite 30 kg × 8 hasta que te sobren dos");
+      /* y lo de siempre: con menos o las mismas que la primera, el limite es el limite */
+      expect(p([8,8,8,8],[2,2,2,0]).frena).toBe(true);expect(p([8,8,7,6],[2,1,1,0]).frena).toBe(true);
+      /* otro peso no cuenta: el 14 fue con menos kilos */
+      const otro=ses(2,GE,30,[8,8,8,14],[2,2,0,0]);otro.sets[3].w=20;expect(va(app,PB,GE,[otro]).frena).toBe(true);
+      /* siguiendo la app, con la ultima siempre al maximo y la fuerza quieta en 14: sube, no se queda */
+      const L=[];let t={w:30,reps:8};for(let i=0;i<4;i++){L.forEach((x,j)=>{const d=F.fecha(3*(4-j));x.date=d;x.t=Date.parse(d+"T18:00:00");});L.push(ses(0,GE,t.w,[t.reps,t.reps,t.reps,14],[2,2,2,0]));t=va(app,PB,GE,L);}
+      expect(t.w).toBeGreaterThan(30);});
+    test("en un aislamiento la última serie puede ir al límite, que es lo que dice su consejo; las demás, no",app=>{
+      expect(app.w.esAislado(EC)).toBe(true);expect(app.w.esAislado(EL)).toBe(true);expect(app.w.esAislado(PB)).toBe(false);expect(app.w.esAislado("remo_maquina")).toBe(false);
+      expect(app.ev("EX."+EC).coach).toContain("la última serie al fallo técnico");
+      const p=l=>va(app,EC,GP,[ses(2,GP,35,9,l)]);
+      expect(kr(p([2,2,0]))).toEqual([35,10]);expect(p([2,2,0]).frena).toBeFalsy();
+      expect(kr(p([2,1,0]))).toEqual([35,9]);expect(p([2,1,0]).frena).toBe(true);
+      expect(kr(p([0,0,0]))).toEqual([35,8]);
+      /* el mismo 0 en la ultima de un basico si frena */
+      expect(va(app,PB,GE,[ses(2,GE,30,8,[2,2,2,0])]).frena).toBe(true);});
+    test("una sola más dos veces seguidas en lo mismo: se prueba con otra, para no quedarse ahí quien siempre anota 1; con 0, no",app=>{
+      const uno=[1,1,1,1],cero=[2,2,2,0];
+      expect(va(app,PB,GE,[ses(5,GE,30,8,uno),ses(2,GE,30,8,uno)])).toEqual(PASA(8));
+      expect(kr(va(app,PB,GE,[ses(5,GE,30,8,cero),ses(2,GE,30,8,cero)]))).toEqual([30,8]);
+      expect(va(app,PB,GE,[ses(5,GE,30,8,cero),ses(2,GE,30,8,uno)]).frena).toBe(true);
+      expect(va(app,PB,GE,[ses(5,GE,30,7,uno),ses(2,GE,30,8,uno)]).frena).toBe(true);
+      expect(va(app,PB,GE,[ses(5,GE,27.5,8,uno),ses(2,GE,30,8,uno)]).frena).toBe(true);
+      /* ni si alguna llego a 0, aunque ese no frene: la ultima de un aislamiento */
+      expect(va(app,EC,GP,[ses(5,GP,35,9,[1,1,0]),ses(2,GP,35,9,[1,1,0])]).frena).toBe(true);expect(kr(va(app,EC,GP,[ses(5,GP,35,9,[1,1,1]),ses(2,GP,35,9,[1,1,1])]))).toEqual([35,10]);
+      /* siguiendola, avanza: 6, 6, 7, 7, 8, 8 */
+      const L=[],hizo=[];let r=6;for(let i=0;i<6;i++){L.forEach(x=>{const d=F.fecha(3*(6-L.indexOf(x)));x.date=d;x.t=Date.parse(d+"T18:00:00");});L.push(ses(0,GE,30,r,uno));hizo.push(r);r=va(app,PB,GE,L).reps;}
+      expect(hizo).toEqual([6,6,7,7,8,8]);});
+    test("llenar el rango sigue subiendo de peso; lo que no hace al límite es estirarlo",app=>{
+      expect(va(app,PB,GE,[ses(2,GE,30,10,[0,0,0,0])]).w).toBe(32.5);expect(va(app,PB,GE,[ses(2,GE,30,10,[2,1,1,0])]).w).toBe(32.5);
+      const n=app.w.dose(GE,EL).sets,l=x=>Array(n).fill(x);
+      expect(kr(va(app,EL,GE,[ses(2,GE,8,20,l(0))]))).toEqual([9,12]);
+      expect(kr(va(app,EL,GE,[ses(2,GE,8,20,l(1))]))).toEqual([8,20]);expect(kr(va(app,EL,GE,[ses(2,GE,8,20,l(2))]))).toEqual([8,22]);
+      /* las repeticiones de la rutina ponen el minimo del que no se baja */
+      const doce=o=>{const s=ses(2,GE,30,o,[0,0,0,0]);s.reps=12;return kr(va(app,PB,GE,[s],{x:{rp_doses:{[GE]:{[PB]:{reps:12}}}}}));};
+      expect(doce(13)).toEqual([30,12]);expect(doce(12)).toEqual([30,12]);});
+    test("van antes la primera vez, la molestia, el parón, la descarga y los dos fallos; y los primeros entrenos siguen buscando el peso",app=>{
+      const L=[ses(2,GE,40,8,[0,0,0,0])],q=(o,l)=>{const t=va(app,PB,GE,l||L,o);return [t.frena||false].concat(kr(t));};
+      expect(q({x:{rp_pain:{[PB]:[F.fecha(2)]}}})).toEqual([false,40,8]);expect(tt(app,PB,GE).dolor).toBe(true);
+      expect(q({},[ses(30,GE,40,8,[0,0,0,0])])).toEqual([false,35,6]);
+      expect(q({x:{rp_deload:{from:F.fecha(0),to:F.fecha(-6),hist:[]}}})).toEqual([false,35,6]);
+      expect(q({},[ses(5,GE,40,5,[0,0,0,0]),ses(2,GE,40,5,[0,0,0,0])])).toEqual([false,37.5,7]);
+      /* molestia de hoy: se queda en lo que pedia el freno */
+      expect(kr(va(app,PB,GE,L,{x:{rp_pain:{[PB]:[F.fecha(0)]}}}))).toEqual([40,7]);
+      /* HU-112: fue subiendo y la mas pesada no salio: se queda en la que si, que iba sobrada */
+      const sube=reg(2,GE,[[12,8],[14,6],[16,6]]);sube.sets.forEach((s,i)=>{s.rir=[3,3,0][i];});expect(kr(va(app,PB,GE,[sube]))).toEqual([14,8]);
+      /* y si en esa ya iba justa, el peso si y la rep de mas no */
+      const justa=reg(2,GE,[[12,8],[14,6],[14,6],[14,6]]);justa.sets.forEach((s,i)=>{s.rir=[3,1,1,1][i];});
+      expect(va(app,PB,GE,[justa])).toEqual({w:14,reps:6,frena:true,why:"Solo te quedaba una más: repite 14 kg × 6 hasta que te sobren dos"});});
+    test("sin carga habla de repeticiones, y en el techo la banda más dura se sigue ofreciendo",app=>{
+      expect(va(app,FP,FA,[ses(2,FA,0,10,[1,0])])).toEqual({w:0,reps:10,frena:true,why:"Llegaste al límite: repite 10 repeticiones y deja una o dos sin hacer"});
+      const t=va(app,RB,FB,[ses(9,FB,0,12,[1,1]),ses(2,FB,0,12,[2,0])]);
+      expect([t.reps,t.banda,t.why]).toEqual([12,true,"Usa una banda más dura, o repite 12 repeticiones y deja una o dos sin hacer"]);});
+    test("sin anotar la reserva, y en salud, nada cambia: 3.000 historiales al azar igual que con la regla apagada",app=>{
+      let a=20261116;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},el=l=>l[Math.floor(rnd()*l.length)],
+        R=app.ev("REGLAS"),casos=[[PB,GE],[EL,GE],[EC,GP],[FP,FA],[RB,FB],["prensa_inclinada",GP]];let n=0,otras=0;
+      try{for(let i=0;i<3000;i++){const [id,k]=el(casos),rg=app.w.repRange(id),sin=i%2===0,goal=sin?"masa":"salud",m=1+Math.floor(rnd()*3),w=EL===id?el([4,8]):FP===id||RB===id?0:el([12,30,80]),l=[];
+          for(let j=m;j>0;j--)l.push(ses(j*4-1,k,w,rg[0]-1+Math.floor(rnd()*7),Array.from({length:4},()=>sin||rnd()<.3?null:Math.floor(rnd()*4))));
+          const ahora=va(app,id,k,l,{goal:goal});R.masa.frenoSerie=false;R.salud.frenoSerie=false;const antes=tt(app,id,k);R.masa.frenoSerie=true;delete R.salud.frenoSerie;
+          if(JSON.stringify(ahora)!==JSON.stringify(antes))otras++;n++;}
+      }finally{R.masa.frenoSerie=true;delete R.salud.frenoSerie;}
+      expect([n,otras]).toEqual([3000,0]);
+      expect(app.w.reglaObjetivo("salud").frenoSerie).toBeFalsy();});
   });
 
   /* ---------- HU-79: ejercicios sin carga ----------
@@ -2470,9 +2575,11 @@
           limpio(app,con(g,{[id]:logs},dolor?{rp_pain:{[id]:dolor.map(F.fecha)}}:null));const t=tt(app,id,k),s=sug(app,id,k);n++;
           const c=id+" "+g+" "+nombre+" "+r+" → "+JSON.stringify(t);
           if(!t||!(t.reps>=1)||Math.round(t.reps)!==t.reps||t.w!==0||s.reps!==t.reps||s.why!==t.why){malos.push("roto: "+c);return;}
-          if(t.reps<r&&!t.vuelta)malos.push("baja sin motivo: "+c);
+          /* en masa, la primera serie al limite pide una menos, y solo una, sin bajar del minimo (HU-116) */
+          const una=t.frena&&g==="masa"&&nombre==="reserva 0"&&t.reps===r-1&&t.reps>=app.w.repRange(id)[0];
+          if(t.reps<r&&!t.vuelta&&!una)malos.push("baja sin motivo: "+c);
           if(PESO.test(t.why))malos.push("habla de peso: "+c);
-          if(t.reps<r)baja.push(nombre);
+          if(t.reps<r&&!una)baja.push(nombre);
           const marcas=["dolor","vuelta","fallos","mantiene","masDificil"].filter(f=>t[f]);
           (marcas.length?marcas:[t.reps>r?"mas":"igual"]).forEach(f=>{vistos[f]=(vistos[f]||0)+1;});}));});
       expect(malos.slice(0,10)).toEqual([]);

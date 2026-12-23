@@ -209,7 +209,7 @@
         app.calma();app.$("#guided .gbtn.rest").click();expect(app.ev("stepi")).toBe(i0+1);
         expect(app.$("#guided .pbar").getAttribute("aria-valuenow")).toBe(""+Math.round((i0+1)/app.ev("steps.length")*100));
       }finally{w.requestAnimationFrame=raf;fin(app);}});
-    test("el anillo del sostén va como el del descanso: los colores de la app en los dos temas y el mismo paso lineal",async app=>{
+    test("el anillo del sostén va como el del descanso: los colores de la app en los dos temas y el mismo paso, a saltos de medio punto",async app=>{
       try{cero(app);const R=app.ev("ROUTINES"),
           kk=Object.keys(R).find(x=>app.w.buildSteps(x).some(s=>s.kind==="timer"&&s.restAfter>0)),s=app.w.buildSteps(kk).find(x=>x.kind==="timer"&&x.restAfter>0);
         app.w.openRoutine(kk);app.w.startRoutine(s.id);await app.espera(20);
@@ -222,13 +222,15 @@
         app.doc.documentElement.setAttribute("data-theme",tema);
         const tr=el=>{const c=app.w.getComputedStyle(el);return [c.transitionProperty,c.transitionDuration,c.transitionTimingFunction];},t=tr(arc);
         expect(t).toEqual(["stroke-dashoffset",Pruebas.reducido?"0s":"0.25s","linear"]);
+        /* HU-118: en marcha, ni un fotograma de mas; el sosten y el descanso, con la misma cuenta */
+        const saltos=(el,sec)=>expect(tr(el)).toEqual([t[0],t[1],"steps("+Math.ceil(2*Math.PI*90*.5/sec)+")"]);
         /* se vacia con el tiempo exacto: a mitad de un segundo, a mitad de su paso */
         const C=2*Math.PI*90,off=el=>parseFloat(el.style.strokeDashoffset);
-        app.w.startTimer();const S=app.ev("steps[stepi].seconds");
+        app.w.startTimer();const S=app.ev("steps[stepi].seconds");saltos(arc,S);
         [S-1,S-1.5,S-1.75,.2].forEach(q=>{app.ev("tEnds=Date.now()+"+q*1000+";tickFn()");
           expect(Math.abs(off(arc)-C*(1-q/S))).toBeLessThan(C*.05/S+.1);expect(app.texto("#tv")).toBe(app.w.fmtDur(Math.ceil(q),S));});
-        app.ev("tEnds=Date.now();tickFn()");const r=app.$("#rarc");expect(!!r).toBe(true);expect(tr(r)).toEqual(t);
-        const D=app.ev("steps[stepi].restAfter");
+        app.ev("tEnds=Date.now();tickFn()");const r=app.$("#rarc");expect(!!r).toBe(true);
+        const D=app.ev("steps[stepi].restAfter");saltos(r,D);
         [D-1.5,.2].forEach(q=>{app.ev("restEnds=Date.now()+"+q*1000+";tickFn()");expect(Math.abs(off(r)-C*(1-q/D))).toBeLessThan(C*.05/D+.1);});
       }finally{fin(app);}});
     test("ninguna transición mueve el ancho",async()=>{const s=await fuente();
