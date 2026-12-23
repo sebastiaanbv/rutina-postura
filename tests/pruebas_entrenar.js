@@ -50,7 +50,8 @@
         finally{deVuelta(app);}
         expect(mal).toEqual([]);expect(pasos).toBeGreaterThan(40);}));
 
-    test("con series ya hechas sigue cabiendo: la figura cede el sitio, y nada se mueve bajo el dedo al registrar",async app=>{
+    /* HU-125: antes la figura cedia el sitio de cada serie hecha, y los − y + subian con ella */
+    test("con series ya hechas sigue cabiendo: la figura no encoge, y nada se mueve bajo el dedo al registrar",async app=>{
       const mal=[];
       try{await pantalla(app,390,844);abre(app);app.quieto();const alto=[];
         for(let n=0;n<3;n++){alto.push(caja(app.$("#guided .gver")).height);
@@ -58,7 +59,7 @@
           if(Math.abs(caja(app.$("#guided .logrow")).top-y)>.5)mal.push("serie "+(n+1)+": los controles se mueven al registrar");
           await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.calma();app.w.skipRest();app.quieto();
           if(sobra(app)>0)mal.push("con "+(n+1)+" series se desplaza "+sobra(app));}
-        expect(alto[2]).toBeLessThan(alto[0]);}
+        expect(alto).toEqual([alto[0],alto[0],alto[0]]);expect(alto[0]).toBeGreaterThan(149);}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
 

@@ -1006,6 +1006,8 @@ function prKind(id,w,reps,i,a){w=w||0;reps=reps||0;
 /* como se dice en pantalla. Lo guardado (rp_session, rp_history) no cambia: a quien
    entrena por salud, un «1RM» de 1 kg no le dice nada (HU-98) */
 const prDice=t=>/1RM/.test(t)&&goalPref()==="salud"?"Tu mejor marca":conComa(t);
+/* HU-125: el aviso es donde el record se dice, y dice de que es; en el guiado el nombre esta en pantalla */
+const prAviso=t=>"Récord"+(/^Peso/.test(t)?" de peso":/^Menos/.test(t)?", con menos ayuda":/1RM/.test(t)?" de fuerza":" de reps");
 /* Tres niveles, porque celebrar todo igual devalua la senal: un logro trivial
    no construye nada. El de rango es el fuerte, porque es el que dispara la
    subida de carga de la sesion siguiente. Contra las mismas series
@@ -1041,7 +1043,7 @@ function markPR(id,w,reps,i,a){const sv=sessActive(curRoutine)?loadSess():null;
      un aviso con boton a la vista (Deshacer, HU-54) tampoco el de nivel 2:
      lo cerraria y la serie borrada ya no se podria recuperar */
   if(lvl>=2)Mov.vibra("record");
-  if(lvl>=2&&!toastFin)toast(ic("trophy","sm")+" R\u00e9cord en "+esc(shortName(id))+": <b>"+marca+"</b>",0,null,true);}
+  if(lvl>=2&&!toastFin)toast(ic("trophy","sm")+" "+prAviso(p.kind)+(inGuided()?"":" en "+esc(sinParentesis(id)))+": <b>"+marca+"</b>",0,null,true);}
 /* borrar o corregir una serie de hoy rehace los records de ese ejercicio:
    cada serie se vuelve a medir contra el historial y las anteriores. Sin
    esto la marca seguia en una serie borrada, o en una que ya no lo es, y
@@ -4159,6 +4161,23 @@ function cabenPasos(){const b=document.querySelector("#guided .gpb");if(!b)retur
   /* ni el primero: las lineas que quepan */
   if(!cabe()){l[0].className="corta";
     l[0].style.webkitLineClamp=Math.max(1,Math.floor((t.clientHeight-l[0].offsetTop-4)/parseFloat(getComputedStyle(l[0]).lineHeight)));}}
+/* HU-125: de una serie a otra del mismo ejercicio la figura no encoge ni los − y + cambian de sitio. La primera
+   vez se guarda el de las series que faltan (.porhacer), quitando de las ultimas las que dejen la figura en menos
+   de FIG_MIN o los pasos escritos sin sitio: esas, al llegar, bajan «Mas» y no lo de arriba. Lo que midio entonces
+   vale para todas. Por ejercicio, series, pantalla y letra: con el teclado abierto es otra pantalla */
+let serieAlto={id:null,m:{}};const FIG_MIN=150;
+function fijaSerie(){const g=document.querySelector("#guided .stage:not(.isrest)>.gctl"),s=steps[stepi];if(!g||!s||s.kind!=="count")return;
+  if(serieAlto.id!==s.id)serieAlto={id:s.id,m:{}};
+  const c=[innerWidth,innerHeight,getComputedStyle(document.documentElement).fontSize,steps.filter(x=>x.id===s.id).length].join(),
+    f=document.querySelector("#guided .stage>.gver"),z=[...g.querySelectorAll(".sets>*")],falta=z.filter(x=>x.className==="porhacer"),
+    alto=()=>f?Math.floor(f.getBoundingClientRect().height):0,ve=n=>falta.forEach(x=>{x.hidden=z.indexOf(x)>=n;});
+  let q=serieAlto.m[c];g.style.minHeight="";if(f)f.style.flex="";
+  if(!q){const min=!f?0:f.matches(".gpasos")?1/0:FIG_MIN;let n=z.length;
+    /* en ancho la figura va en su columna, y quitarlas no le da nada */
+    if(f&&f.getBoundingClientRect().bottom<=g.getBoundingClientRect().top)while(n>z.length-falta.length&&alto()<min)ve(--n);
+    q=serieAlto.m[c]={n:n,f:alto(),h:Math.floor(g.getBoundingClientRect().height)};}
+  ve(q.n);if(f)f.style.flex="0 0 "+q.f+"px";g.style.minHeight=q.h+"px";}
+addEventListener("resize",fijaSerie);
 const pasosOjo=typeof ResizeObserver==="undefined"?null:new ResizeObserver(cabenPasos);
 /* un nombre largo empuja la cuenta bajo el boton: lo que falte lo cede esta caja y, si ni
    con una linea basta, el anillo. Fuera del ojo: cambiarla mientras el la mide seria otro aviso */
@@ -4168,7 +4187,7 @@ function cedenPasos(){const g=document.querySelector("#guided .stage>.gpasos"),c
   g.style.minHeight=Math.max(60,g.offsetHeight-falta())+"px";
   if(falta()>0&&c.matches(".ring"))c.style.width=Math.max(160,c.offsetWidth-falta())+"px";}
 addEventListener("resize",cedenPasos);
-function ponPasos(){cedenPasos();cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
+function ponPasos(){cedenPasos();fijaSerie();cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
 
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
@@ -4825,15 +4844,16 @@ function entraSerie(s,i){const x=(sessionLog[s.id]||[])[i],caja=document.querySe
   /* la figura cede el sitio de la linea nueva en la pantalla siguiente, no ahora:
      nada se mueve bajo el dedo que acaba de registrar */
   if(g)g.style.flex="0 0 "+g.offsetHeight+"px";
-  if(ya)ya.outerHTML=h;else caja.insertAdjacentHTML("beforeend",h);}
+  const z=caja.querySelector(".porhacer");
+  if(ya)ya.outerHTML=h;else if(z)z.outerHTML=h;else caja.insertAdjacentHTML("beforeend",h);}
 /* la linea de una serie de hoy en el guiado. El record se ve en su propia
    serie, por su numero (i): dos series iguales que baten la marca solo cuentan
    la primera. Solo de la sesion de hoy de esta rutina, la misma en la que
    apunta markPR (prsHoy). nueva: la que se acaba de registrar */
 function prsHoy(){const sv=sessActive(curRoutine)?loadSess():null;return (sv&&sv.pr)||[];}
-function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),
-    valor=esc(juntaX(fmtSet(x,s.id))).replace("\u00a0c/u",'\u00a0<small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
-  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(prDice(pr.kind||"Récord"))}</span>`:""}</div>`;}
+function valorSerie(x,id){return esc(juntaX(fmtSet(x,id))).replace("\u00a0c/u",'\u00a0<small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');}
+function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),valor=valorSerie(x,s.id);
+  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span>${pr?`<span class="prtag" role="img" aria-label="${esc(prDice(pr.kind||"Récord"))}">${ic("trophy","xs")}</span>`:""}<span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span></div>`;}
 /* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
    dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
    del guiado, o null fuera de el. a: la ayuda, o nada si no se anota */
@@ -5891,6 +5911,10 @@ function cambieDeBanda(id){const s=loadSess(),u=lastLog(id),antes=bandaDesde(id)
   if(!ponBanda(id,f)){toast(NO_CUPO_LISTA,7000);return;}
   pintaLista(id,"Banda nueva: empiezas otra vez en "+rangoEn(curRoutine,id)[0],()=>ponBanda(id,antes),id);}
 function serieExtra(){gAdjSets(1);curW=null;curReps=null;renderStep();}
+/* HU-125: el sitio de las series que faltan, desde la primera: la lista crecia con cada una y la figura
+   encogia. Por dentro van como la suya, con lo que toca ahora sin verse: asi miden lo que medira ella. La
+   ultima no se llega a ver aqui: tras ella se pasa de ejercicio */
+function huecosHTML(s,n){const t=steps.filter(x=>x.id===s.id).length-1;let h="";for(let i=n;i<t;i++)h+=`<div class="porhacer" aria-hidden="true"><span class="n">${i+1}</span><span class="v">${valorSerie({w:curW,reps:curReps,a:conAyuda(s.id)?curW:null},s.id)}</span><span class="del"></span></div>`;return h;}
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
 let ejPintado=null;   /* el ejercicio del ultimo paso pintado */
 let prop=null;   /* lo que la app propuso en el: lo que nadie toco se puede rehacer */
@@ -5920,8 +5944,8 @@ function renderStep(keep){cuidaFoco();clearTimer();sigDesc=null;serieAbierta=tru
       const manc=cargado&&porMancuerna(s.id);
       const pesoStep=cargado?`<div class="stepper"><div class="lab">${ay?"Ayuda (kg)":manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="${ay?"Menos ayuda":"Bajar peso"}">−</button>${cifraW()}<button class="sq rep" onclick="adjW(1)" aria-label="${ay?"Más ayuda":"Subir peso"}">+</button></div></div>`:'';
       const repsStep=`<div class="stepper${cargado?'':' solo'}"><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
-      inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${ayudaHTML(s)}${rirHTML()}
-      <div class="sets">${setsTxt}</div>`;
+      inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${ayudaHTML(s)}${esCalor(curRoutine,{id:s.id,origin:s.o})?"":rirHTML()}
+      <div class="sets">${setsTxt+huecosHTML(s,ds.length)}</div>`;
       pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
       <button class="gbtn go" data-falta="${faltaPeso()}" onclick="logSet()">${goTxt(faltaPeso())}</button>`;
     }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>`+dueleHTML(s);

@@ -139,7 +139,7 @@
     test("se apunta, se dice y se rehace al corregir la serie, y llega así a la pantalla de fin y a la lista de récords",async app=>{
       await abre(app,[igual(3,20,8)]);escribe(app,"15");app.ev("curReps=8;pintaR()");await registra(app);
       const p=app.leer("rp_session").pr;expect(p.map(x=>[x.a,x.w,x.reps,x.kind,x.lvl])).toEqual([[15,0,8,"Menos ayuda",2]]);
-      expect(app.texto("#toast")).toContain("15 kg de ayuda × 8");salta(app);expect(app.texto("#guided .prtag")).toBe("Menos ayuda");
+      expect(app.texto("#toast")).toBe("Récord, con menos ayuda: 15 kg de ayuda × 8");salta(app);expect(app.$("#guided .prtag").getAttribute("aria-label")).toBe("Menos ayuda");
       app.w.editSet(U,"s",-1,0,-1,0);app.$("#se_w").value="25";app.w.saveSet(U,"s",-1,0,-1);expect(app.leer("rp_session").pr||[]).toEqual([]);
       app.w.editSet(U,"s",-1,0,-1,0);app.$("#se_w").value="10";app.w.saveSet(U,"s",-1,0,-1);expect(app.leer("rp_session").pr[0].a).toBe(10);
       const o=app.w.cierraSesion(T,"guided");app.w.doneScreen(o,T);app.w.show("guided");expect(app.texto("#guided .doneprs")).toContain("10 kg de ayuda × 8");

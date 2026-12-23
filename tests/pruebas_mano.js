@@ -88,9 +88,9 @@
     const Q=["button","[role=button]","[role=switch]","[role=checkbox]","input","select","textarea","summary","a"].map(x=>".view.active "+x).join(",")+",#nav .tab";
     const cajas=(app,q)=>app.$$(q||Q).map(e=>{const r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,n:(e.getAttribute("aria-label")||txt(e)).slice(0,30)};}).filter(r=>r.r-r.l>0);
     const pisa=(t,cs)=>cs.filter(c=>c.l<t.right-1&&c.r>t.left+1&&c.t<t.bottom-1&&c.b>t.top+1).map(c=>c.n);
-    /* lo que tapa el aviso, si habia donde ponerlo sin tapar nada (de 2 en 2) */
+    /* lo que tapa el aviso, si habia donde ponerlo sin tapar nada (de 2 en 2), ni rozarlo */
     const tapa=(app,q)=>{app.quieto();const el=app.$("#toast"),t=el.getBoundingClientRect(),cs=cajas(app,q),mal=pisa(t,cs);if(!mal.length)return "";
-      const H=app.w.innerHeight;let hay=null;for(let y=8;y+t.height<=H&&hay==null;y+=2)if(!pisa({left:t.left,right:t.right,top:y,bottom:y+t.height},cs).length)hay=y;
+      const H=app.w.innerHeight;let hay=null;for(let y=8;y+t.height<=H&&hay==null;y+=2)if(!pisa({left:t.left-1,right:t.right+1,top:y-1,bottom:y+t.height+1},cs).length)hay=y;
       return hay==null?"":"tapa "+mal.join(", ")+" en "+Math.round(t.top)+", con sitio en "+hay;};
     const AVISOS={salta:app=>app.w.avisaVuelve(PB,true),vuelve:app=>app.w.avisaVuelve("extension_triceps_sobrecabeza_polea"),lleno:app=>app.w.toast(app.ev("NO_CUPO_LISTA"),7000),salto:app=>app.w.toast(app.w.ic("check","sm")+" Salto de 2,5 kg guardado"),deshacer:app=>app.w.avisaLista("Se queda en esta rutina",()=>true)};
     const calla=app=>{app.ev("clearTimeout(toastT);toastCierra()");app.$("#toast").classList.remove("show");};
@@ -195,5 +195,47 @@
         app.$$("#addEq button").forEach(b=>{b.click();if(y()!==y0)mal.push(q+"con el filtro «"+txt(b)+"»: "+y());b.click();});
         const p=app.$("#swapov .ovpie").getBoundingClientRect(),c=app.$("#swapov .ovcard").getBoundingClientRect();if(Math.abs(p.bottom-c.bottom)>2)mal.push(q+"«Cerrar» no está abajo");await cierra(app);});
       app.reiniciarMemoria();expect(mal).toEqual([]);});
+  });
+
+  /* ---------- 5. la serie, quieta ---------- */
+  escenario("A mano (HU-125) · la serie, quieta",F.dueno,()=>{
+    const limpia=(app,D)=>{app.reiniciarMemoria();const d=D();delete d.rp_session;app.sembrar(d);};
+    const donde=app=>{app.quieto();const g=app.$("#guided .gver").getBoundingClientRect(),y=app.w.scrollY;return [g.top+y,g.height].concat(app.$$("#guided .stepper .sq").map(b=>b.getBoundingClientRect().top+y)).map(v=>Math.round(v));};
+    const hechas=(app,id,n,w)=>app.ev("sessionLog['"+id+"']=Array.from({length:"+n+"},(_,i)=>({w:"+(w||20)+",reps:8,t:i+1}));stepi=steps.findIndex(s=>s.id==='"+id+"'&&s.setNo==="+(n+1)+");renderStep()");
+    test("de una serie a otra del mismo ejercicio, la figura mide lo mismo y los − y + no se mueven",async app=>{
+      /* en un telefono la barra de desplazar no quita ancho; en este marco si, y partia el nombre */
+      const mal=[],R=app.doc.documentElement.style;let vistos=0;R.scrollbarWidth="none";await aCada(app,[[320,568],[320,640],[360,740],[375,667],[390,844],[412,915],[844,390],[820,1180],[1366,768]],[100,130],async q=>{
+        for(const [D,k] of [[F.dueno,E],[F.dueno,P],[F.madre,A]]){limpia(app,D);app.w.openRoutine(k);const EX=app.ev("EX"),ids=app.w.effList(k).filter(id=>EX[id].load!=null&&app.w.dose(k,id).sets>1&&!/hold/.test(EX[id].type)).slice(0,4);
+          for(const id of ids){app.ev("sessionLog={}");app.w.startRoutine(id);const n=app.ev("steps.filter(s=>s.id==='"+id+"').length");let y0=null;
+            for(let i=0;i<n;i++){hechas(app,id,i);const y=donde(app);vistos++;if(!y0)y0=y;else if(y.some((v,j)=>Math.abs(v-y0[j])>1))mal.push(q+id+" serie "+(i+1)+": "+y+", era "+y0);}
+            /* y al volver a la primera, igual */
+            hechas(app,id,0);if(String(donde(app))!==String(y0))mal.push(q+id+" al volver: "+donde(app)+", era "+y0);}
+          app.ev("sessionLog={}");}});
+      R.scrollbarWidth="";app.reiniciarMemoria();app.sembrar({});expect(vistos).toBeGreaterThan(200);expect(mal).toEqual([]);});
+    test("lo que falta se ve como hueco, no se anuncia ni se toca, y lo registrado lo ocupa",async app=>{
+      const R=app.doc.documentElement.style,fr=app.frame.style,h0=fr.height;R.scrollbarWidth="none";fr.height="1000px";limpia(app,F.dueno);app.w.openRoutine(E);app.w.startRoutine(PB);const n=app.ev("steps.filter(s=>s.id==='"+PB+"').length"),h=()=>app.$$("#guided .sets .porhacer:not([hidden])"),f=()=>app.$$("#guided .sets .setline");
+      for(let i=0;i<n;i++){hechas(app,PB,i);expect([i,f().length,h().length]).toEqual([i,i,n-1-i]);h().forEach((x,j)=>expect([x.getAttribute("aria-hidden"),x.querySelector("button,[role],[tabindex]"),x.innerText.trim()]).toEqual(["true",null,String(i+j+1)]));}
+      hechas(app,PB,1);const y=app.$("#guided .sets").getBoundingClientRect().height;oye(app);app.ev("serieAbierta=true");app.w.logSet();app.quieto();
+      expect([f().length,h().length]).toEqual([2,n-3]);expect(Math.abs(app.$("#guided .sets").getBoundingClientRect().height-y)).toBeLessThan(1);
+      /* y en el descanso, la cuenta va en su sitio: lo guardado es de la serie */
+      app.ev("serieTO&&clearTimeout(serieTO)");app.w.renderRest(90);expect(app.$("#guided .gctl").style.minHeight).toBe("");app.w.skipRest();R.scrollbarWidth="";fr.height=h0;app.reiniciarMemoria();app.sembrar({});});
+    test("el sitio de las que faltan no deja la figura pequeña: ahí no se guarda, y arriba tampoco se mueve nada",async app=>{
+      const mal=[],vis=()=>app.$$("#guided .sets .porhacer:not([hidden])").length;let sin=0;await aCada(app,[[320,568],[360,740],[375,667],[390,844]],[100,130],async q=>{limpia(app,F.dueno);app.w.openRoutine(E);
+        for(const id of app.w.effList(E).filter(id=>/^reps/.test(app.ev("EX")[id].type)&&app.ev("EX")[id].load!=null)){app.w.startRoutine(id);const g=app.$("#guided .gver");if(!g||g.matches(".gpasos"))continue;
+          const n=app.ev("steps.filter(s=>s.id==='"+id+"').length")-1,h=g.getBoundingClientRect().height;if(vis()<n)sin++;if(vis()&&h<149)mal.push(q+id+": guarda "+vis()+" y la figura mide "+h);}});
+      app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);expect(sin).toBeGreaterThan(5);});
+    test("un récord se dice una vez, en su aviso: su fila lleva el trofeo, mide lo mismo que las demás y el lector lo oye",async app=>{
+      const mal=[];await aCada(app,[[360,740],[390,844]],[100,130],async q=>{limpia(app,F.dueno);app.w.openRoutine(E);app.w.startRoutine(PB);app.ev("curW=90;curReps=10;serieAbierta=true");oye(app);app.w.logSet();app.quieto();
+        expect(app.texto("#toast")).toBe("Récord de peso: 90 kg c/u × 10");const l=app.$("#guided .setline.pr"),t=l.querySelector(".prtag");expect(!!t.querySelector("svg.ic")).toBe(true);
+        expect([t.getAttribute("role"),t.getAttribute("aria-label"),txt(t)]).toEqual(["img","Peso máximo",""]);
+        app.ev("sessionLog['"+PB+"'].push({w:20,reps:8,t:9});stepi=steps.findIndex(s=>s.id==='"+PB+"'&&s.setNo===3);renderStep()");const [a,b]=app.$$("#guided .setline").map(x=>x.getBoundingClientRect().height);
+        if(Math.abs(a-b)>1)mal.push(q+"la fila del récord mide "+a+" y la otra "+b);
+        const x=app.$("#guided .setline.pr .del").getBoundingClientRect(),c=app.$("#guided .setline.pr").getBoundingClientRect();if(x.right>c.right+1||x.width<43.5)mal.push(q+"la X se sale");});
+      app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
+    test("«¿Cuántas más podías hacer?» no se pregunta al calentar; en lo demás, sí",app=>{
+      let c=0,s=0;for(const [D,k] of [[F.dueno,E],[F.dueno,T],[F.dueno,P],[F.madre,A],[F.madre,"salud_fuerza_b"]]){limpia(app,D);app.w.openRoutine(k);app.w.startRoutine();const EX=app.ev("EX"),W=app.ev("ROUTINES")[k].warm||[];
+        app.w.effList(k).filter(id=>EX[id].load!=null&&/^reps/.test(EX[id].type)).forEach(id=>{app.ev("stepi=steps.findIndex(s=>s.id==='"+id+"');renderStep()");const cal=W.indexOf(id)>=0||EX[id].tag==="calent";
+          expect([k,id,!!app.$("#guided .rirrow")]).toEqual([k,id,!cal]);if(cal)c++;else s++;});}
+      expect([c>4,s>15]).toEqual([true,true]);app.reiniciarMemoria();app.sembrar({});});
   });
 })();

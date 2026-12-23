@@ -620,22 +620,22 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .flip .exgroup .ex:not(.checked):not(.next){background:var(--card)}
   .flip .exgroup.sobre{position:relative;z-index:1}
   .flip.va .exgroup,.flip.va .exgroup~*,.flip.va .exgroup .ex{transition:transform var(--dur-screen) var(--ease-std)}
-  .setline.pr{background:var(--energy-tint);border-color:var(--energy);flex-wrap:wrap;row-gap:2px}
+  .setline.pr{position:relative;background:var(--energy-tint);border-color:var(--energy)}
   .setline.pr .n{color:var(--energy-ink)}
   /* parte dentro de su hueco: con «c/u» y la reserva no cabe a 320 px, y entera
      mandaba la X a la linea de la marca */
   .setline.pr .v{flex:1 1 0;min-width:0}
   /* al registrarla se ilumina un momento (HU-74): una capa ambar entre el fondo
      y el texto, que solo cambia de opacidad y acaba dentro de la confirmacion */
-  .setline.pop.pr{position:relative;isolation:isolate}
+  .setline.pop.pr{isolation:isolate}
   .setline.pop.pr::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
     background:var(--energy);opacity:0;pointer-events:none;animation:prluz var(--dur-pop) linear}
-  /* que se supero va en su propia linea, bajo el valor: a 360 px no cabe al
-     lado de "32.5 kg × 6 · reserva 2" sin partir los dos */
+  /* HU-125: solo el trofeo, en la esquina y sin quitar ancho. Que se supero ya lo dijo el aviso; escrito
+     aqui otra vez, en su propia linea, la fila crecia y movia lo de encima */
   /* no es un control: la X de 44 px (HU-54) baja 10 px por su linea, y sin
      esto la marca, pintada despues, se quedaba ese trozo del toque */
-  .prtag{flex-basis:100%;padding-left:calc(var(--t-sm)*52/12.5 + var(--s2));color:var(--energy-ink);display:flex;align-items:center;gap:4px;
-    font-size:var(--t-2xs);font-weight:var(--w-bold);text-transform:uppercase;letter-spacing:.6px;pointer-events:none}
+  .prtag{position:absolute;top:-10px;left:-9px;padding:2px;border-radius:var(--r-pill);background:var(--energy-tint);border:1px solid var(--energy);
+    color:var(--energy-ink);display:flex;pointer-events:none}
 
   /* aviso flotante: la unica pieza que faltaba para poder celebrar algo.
      Centrado con left/right 0 y margen auto, no con left:50%: asi solo
@@ -1058,7 +1058,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gacc .exact{color:var(--primary-ink)}
   .ghoy{text-align:center;margin:0}
   /* la serie manda: pastilla en vez de linea de texto */
-  .setlab{display:inline-flex;align-items:center;gap:6px;background:var(--primary-tint);
+  /* cifras del mismo ancho: «Serie 2 de 3» media mas que «Serie 1 de 3» y al 130 % bajaba el musculo de linea (HU-125) */
+  .setlab{font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px;background:var(--primary-tint);
     color:var(--primary-ink);padding:6px 13px;border-radius:var(--r-pill);
     font-size:var(--t-xs);font-weight:var(--w-bold);letter-spacing:1.1px;
     text-transform:uppercase}
@@ -1317,30 +1318,33 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .previo u{color:var(--primary-ink);font-weight:var(--w-bold);text-decoration:none}
   .gchart{margin:var(--s2) 0 0;display:none}
   .gchart.show{display:block}
-  /* las de hoy, de dos en dos si caben: con el numero basta para saber cual es. La
-     que se corrige y la del record, enteras */
+  /* las de hoy, de dos en dos si caben: con el numero basta para saber cual es. La que se corrige,
+     entera. .porhacer guarda el sitio de las que faltan (HU-125) */
   .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.6rem),1fr));gap:6px}
   .sets:empty{display:none}
-  .sets>.hueco,.sets>.pr,.sets>[data-editing]{grid-column:1/-1}
+  .sets>.hueco,.sets>[data-editing]{grid-column:1/-1}
+  .porhacer{border:1px dashed var(--line);border-radius:var(--r-sm)}
+  .porhacer>:not(.n){visibility:hidden}
+  .porhacer[hidden],.sets:not(:has(>:not([hidden]))){display:none}
   #guided .sets .np{display:none} #guided .sets .n{min-width:0}
   /* 8 px del borde y los 8 que el paso recien pintado aun baja (stageIn) */
   .hueco{flex:0 0 auto;scroll-margin-top:calc(2*var(--s2) + env(safe-area-inset-top))}
-  .setline{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);padding:9px 11px}
+  .setline,.porhacer{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);padding:9px 11px}
   /* «Serie 1» no se parte: la columna mide al menos sus 52 px de la letra de
      serie y crece si la letra es mas ancha (DejaVu Sans a 320 px desde el
      115 %: «Serie / 1» en dos lineas) */
-  .setline .n{color:var(--mut);font-weight:var(--w-bold);min-width:calc(52em/12.5);white-space:nowrap;flex:0 0 auto}
-  .setline .v{font-weight:var(--w-semi);cursor:pointer}
+  :is(.setline,.porhacer) .n{color:var(--mut);font-weight:var(--w-bold);min-width:calc(52em/12.5);white-space:nowrap;flex:0 0 auto}
+  :is(.setline,.porhacer) .v{font-weight:var(--w-semi);cursor:pointer}
   /* pequeno y fino (HU-42): a 320 px, el hueco entre la cifra y la X es donde
      cabe Deshacer */
-  .setline .cu{font-size:var(--t-2xs);font-weight:var(--w-body)}
+  :is(.setline,.porhacer) .cu{font-size:var(--t-2xs);font-weight:var(--w-body)}
   .setline .ck{margin-left:auto;color:var(--primary-ink);font-weight:var(--w-bold)}
   /* La X mide 44 de caja, no de pseudo-elemento: la zona ampliada de 23 px
      se metia 10 px a la izquierda, por encima del hueco, y a 320 px de ancho
      se comia el borde del visto de guardar (le dejaba 39). Con caja, el flex
      garantiza el hueco con lo de al lado. Los margenes negativos la dejan
      donde estaba y la fila no crece. */
-  .setline .del{margin:-12px -11px -12px auto;width:44px;height:44px;flex:0 0 auto;
+  :is(.setline,.porhacer) .del{margin:-12px -11px -12px auto;width:44px;height:44px;flex:0 0 auto;
     display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
   .setline .ck~.del{margin-left:var(--s2)}
 

@@ -752,7 +752,7 @@
           app.$("#guided .sets").scrollIntoView({block:"center"});
           const l=app.$("#sl_press_banca_db_0");
           expect(l.classList.contains("pr")).toBe(true);
-          expect(app.texto("#sl_press_banca_db_0 .prtag")).toBe("Peso máximo");
+          expect(app.$("#sl_press_banca_db_0 .prtag").getAttribute("aria-label")).toBe("Peso máximo");
           expect(zona(app,l.querySelector(".v"))).toEqual(z44);
           expect(zona(app,l.querySelector(".del"))).toEqual(z44);
           /* la de debajo, sin marca, sigue entera */

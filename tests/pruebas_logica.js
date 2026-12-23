@@ -3087,7 +3087,7 @@
       if(app.$("#guided .gbtn.rest"))app.w.skipRest();}}
   const prs=app=>((app.leer("rp_session")||{}).pr||[]).map(p=>[p.w,p.reps,p.i,p.kind]);
   const lineas=app=>app.$$("#guided .setline").map(l=>[l.id.replace("sl_"+PECHO+"_",""),l.classList.contains("pr"),
-    l.querySelector(".prtag")?l.querySelector(".prtag").textContent.trim():""]);
+    l.querySelector(".prtag")?l.querySelector(".prtag").getAttribute("aria-label"):""]);
   const sinAviso=app=>{app.$("#toast").innerHTML="";};
 
   escenario("Récord en la propia serie",F.vacio,()=>{
@@ -3162,7 +3162,7 @@
       /* 32.5 x 8: nuevo maximo de e1RM */
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
       expect(app.leer("rp_session").pr.map(p=>p.lvl)).toEqual([1,2]);
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg c/u × 8");
+      expect(app.texto("#toast")).toBe("Récord de peso: 32,5 kg c/u × 8");
       await app.espera(400);
       app.reiniciarMemoria();});
     /* el nivel se mide contra lo mismo que la etiqueta: historial y las
@@ -3171,7 +3171,7 @@
     test("una serie ligera tras otra fuerte que bate el historial es nivel 1, sin aviso flotante",async app=>{limpio(app,base());
       app.w.openRoutine("gym_empuje");app.w.startRoutine(PECHO);
       sinAviso(app);app.ev("curW=32.5;curReps=8");app.w.logSet();
-      expect(app.texto("#toast")).toBe("Récord en "+app.w.shortName(PECHO)+": 32,5 kg c/u × 8");
+      expect(app.texto("#toast")).toBe("Récord de peso: 32,5 kg c/u × 8");
       await app.espera(400);app.w.skipRest();
       sinAviso(app);app.ev("curW=30;curReps=10");app.w.logSet();
       const lvls=()=>app.leer("rp_session").pr.map(p=>[p.w,p.reps,p.i,p.lvl,p.kind]);

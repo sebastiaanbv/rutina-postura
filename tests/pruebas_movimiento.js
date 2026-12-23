@@ -527,7 +527,7 @@
       const ms=el=>animado(app.w.getComputedStyle(el)).reduce((m,a)=>Math.max(m,a.ms),0);
       try{serie(app,{rp_logs:{[PB]:marca}},40,8);app.w.logSet();
         const t=aviso(app),i=t.querySelector(".ic"),cs=app.w.getComputedStyle(i);
-        expect(t.classList.contains("pr")).toBe(true);expect(t.textContent).toContain("Récord en");
+        expect(t.classList.contains("pr")).toBe(true);expect(t.textContent).toContain("Récord de peso: ");
         expect([cs.animationName,cs.animationIterationCount]).toEqual(["prpop","1"]);expect(mueve(app,"prpop")).toEqual(["transform"]);
         const c=app.doc.createElement("i");c.style.animationTimingFunction="var(--ease-spring)";t.appendChild(c);
         expect(cs.animationTimingFunction).toBe(app.w.getComputedStyle(c).animationTimingFunction);c.remove();
