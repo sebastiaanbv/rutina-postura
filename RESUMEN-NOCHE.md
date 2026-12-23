@@ -7,7 +7,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
 | v57 · Con cabeza | publicada | Calendario → un día que viene → «Descansar toda la semana» · «¿Menos tiempo?» · la propuesta de peso · Progreso → «Estancado» |
-| v56 · A prueba de todo | en revisión | Calendario → un entreno a medias · Inicio → «Tu semana» · «Agregar ejercicio» con una molestia anotada |
+| v56 · A prueba de todo | publicada | Calendario → un entreno a medias · Inicio → «Tu semana» · «Agregar ejercicio» con una molestia anotada |
 | v55 · Pulido | publicada | Inicio → «Poner tu semana» · «Dejar para después» en plena rutina · contarle al entrenador lo que hiciste |
 | v54 · Con criterio | publicada | «Cambiar ejercicio» con la prensa ocupada · «Crear uno propio» con solo el nombre · Inicio → «Tu semana» |
 | v53 · Se ve y se encuentra | publicada | La lista y el modo guiado con letra grande · «Agregar ejercicio» · Progreso → Músculos, en salud |
