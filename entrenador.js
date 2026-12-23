@@ -115,7 +115,7 @@ No pongas el mismo músculo fuerte dos días seguidos si puedes evitarlo [P]; si
 | 75 min | 8–9 | 27–30 |
 | 25–30 min en casa | 6–8 | 8–12, más equilibrio |
 
-El cálculo de la app no cuenta las series de aproximación, los cambios de máquina ni las filas: que tu propuesta ocupe como mucho el 85 % del tiempo. Una serie grande con su descanso cuesta unos 2 minutos; una aislada, 1,5; en casa, 1,2.
+El cálculo de la app ya cuenta las series de aproximación y el cambio de máquina, no las filas: que tu propuesta ocupe como mucho el 95 % del tiempo. Una serie grande con su descanso cuesta unos 2 minutos; una aislada, 1,5; en casa, 1,2.
 
 Con poco tiempo, recorta como la app: primero el bloque secundario, luego la caminadora a 3 minutos, una serie menos desde el tercer ejercicio y, por último, aislamientos. Los dos primeros se quedan. No propongas superseries: la persona las descartó.
 
@@ -217,7 +217,7 @@ const ENT_ARMA=`# Crear ejercicios, rutinas y semanas
 - Lo que ya existe no se crea otra vez. Una rutina se arma con los ejercicios de la lista y con los de la biblioteca, por su clave: búscalos con buscar_ejercicio, por músculo o por nombre, antes de describir uno nuevo.
 - La app pone el orden, los pesos y, si no las das, las alternativas de otro aparato; también calcula los minutos. No escribas kilos en nombres ni en pasos. Tú eliges ejercicios, series, repeticiones y descansos. No des «primero» salvo que pida empezar por uno.
 - Mete el calentamiento en la lista. Una caminadora corta va con segundos.
-- Si dijo minutos, ponlos siempre: con eso se comprueba. Apunta al 85 %: ni pasarte ni dejarle media hora libre.
+- Si dijo minutos, ponlos siempre: con eso se comprueba. Apunta al 95 %: ni pasarte ni dejarle media hora libre.
 - «Hazla de 40 minutos», «sin poleas» o «más de espalda» sobre una que ya tiene es rehacer_rutina: mira antes ver_rutina y manda la lista entera como debe quedar, con null en lo que no cambia. Conserva lo que ya progresa y quita primero lo secundario. Para solo hoy, adaptar_hoy.
 - Pidió una rutina: crear_rutina, con dias solo si los dijo. Pidió la semana o varias: crear_semana, todas en una llamada. Lo que ya tiene no se borra; si algún día deja de tocarle, díselo.
 - «Agrega face pull»: crear_ejercicio con su clave y la rutina que más le cuadre; si está en la lista, poner_ejercicio. Si la máquina suele estar ocupada, como alternativa. Si le gusta más que otro, como reemplazo: el de antes queda para turnarse.
@@ -1473,7 +1473,7 @@ const crMin=k=>minutosCon(k,null,true),crMus=z=>zonaLabel(z).toLowerCase(),crBie
 /* lo que no puede ser (e) y lo que se le pregunta (ojo). a: como estaba, si se rehace */
 function crMira(k,r,q,z,a){const e=[],ojo=[],l=puestosFijos(k),T=l.filter(x=>!x.w),M=crMin(k),t=r.minutos,n=entRut(k),fu=esDeFuerza(ROUTINES[k].group),su=crSuma(k),salud=goalPref()==="salud",
     de=id=>z[EX[id].fig]||(window.BIB||[]).find(b=>b.s===EX[id].fig)||{};
-  if(M>(t||CR_LIBRE)){const c=l.map(x=>[minutosDe([{id:x.id,d:dose(k,x.id,true)}]),x.id]).sort((p,s)=>s[0]-p[0]).slice(0,4);
+  if(M>(t||CR_LIBRE)){const c=l.map(x=>[minutosDe([{id:x.id,d:dose(k,x.id,true)}],k),x.id]).sort((p,s)=>s[0]-p[0]).slice(0,4);
     e.push(n+" dura "+M+" min y "+(t?"pidió "+t:"sin que diga cuánto tiempo tiene no pasa de "+CR_LIBRE)+": quita ejercicios o series. Lo que más ocupa: "+c.map(x=>entNom(x[1])+" "+x[0]).join(", "));}
   else if(t&&M<t*.6)e.push(n+" se queda en "+M+" min de los "+t+" que pidió: agrega series o ejercicios");
   if(fu&&T.length>14)e.push(n+" tiene "+T.length+" ejercicios: catorce como mucho");
@@ -1483,8 +1483,8 @@ function crMira(k,r,q,z,a){const e=[],ojo=[],l=puestosFijos(k),T=l.filter(x=>!x.
   const visto={};T.forEach(x=>{const g=T.filter(y=>mismaFuncion(x.id,y.id)&&/^(empuje|traccion|aisla|rodilla|cadera|zancada)/.test(patronDe(x.id)));
     if(g.length>2&&!visto[x.id]&&!(a&&g.every(y=>a.ids.indexOf(y.id)>=0))){g.forEach(y=>{visto[y.id]=1;});ojo.push(g.length+" hacen lo mismo: "+g.map(y=>sinParentesis(y.id)).join(", "));}});
   l.forEach(x=>{const b=de(x.id);if(a&&a.ids.indexOf(x.id)>=0)return;if(salud&&b.dif>2)ojo.push(sinParentesis(x.id)+" es de los avanzados");
-    if(b.mat&&(Array.isArray(q.ap)||ROUTINES[k].group==="Casa")&&!/silla|toalla|apoyo|soporte/i.test(b.mat))ojo.push(sinParentesis(x.id)+" pide algo más: "+b.mat.toLowerCase());});
-  return {e:e,ojo:ojo,M:M,co:ROUTINES[k].group==="Gimnasio"&&t&&M>=t*.6&&(M<t*.75||a&&M<t*.8&&crBaja(a.s0))?[n+" dura "+M+" min de los "+t+" que tiene"]:[]};}
+    if(b.mat&&(Array.isArray(q.ap)||ROUTINES[k].group==="Casa")&&!MAT_CASERO.test(b.mat))ojo.push(sinParentesis(x.id)+" pide algo más: "+b.mat.toLowerCase());});
+  return {e:e,ojo:ojo,M:M,co:ROUTINES[k].group==="Gimnasio"&&t&&M>=t*.6&&(M<t*.85||a&&M<t*.88&&crBaja(a.s0))?[n+" dura "+M+" min de los "+t+" que tiene"]:[]};}
 /* las series de la semana, si pasan de las que rinden y suben con el cambio: una frase con todos
    los musculos. no: las que ya no pueden ser, uno a uno, para el modelo */
 const crSemana0=()=>Object.fromEntries(Object.keys(MUSCGOAL).map(m=>[m,plannedSets(m)]));
@@ -1576,7 +1576,7 @@ Object.assign(ENT_TIPOS,{
       return Object.assign(a,{p0:p0,pr:pr,s0:s0,q:q});},
     (c,a)=>{const k=a.k,r=crMira(k,c,a.q,c.z),p=loadPlan(),d=crDias(a.p0,p);
       return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0),crFlojo(a.p0,p)||[],goalPref()==="salud"&&a.g==="Casa"&&!crEquil([k].concat(rutinasDelPlan()))?"ni esta rutina ni su semana traen equilibrio":[]),co:r.co,t:"Rutina nueva: "+entRut(k)+", "+r.M+" min",ej:crFilas(k),l:d,
-        n:[c.minutos&&r.M>c.minutos*.85?"Va justo de tiempo: esperar máquina no entra en la cuenta.":"",c.hoy===true?"Queda como la de hoy.":d.length?"":"No va en tu semana. Si la quieres ahí, dime qué días."].filter(Boolean).concat(crMeta(a.p0,p),crVio(a.pr,a.g)),
+        n:[c.minutos&&r.M>c.minutos*.95?"Va justo de tiempo: esperar máquina no entra en la cuenta.":"",c.hoy===true?"Queda como la de hoy.":d.length?"":"No va en tu semana. Si la quieres ahí, dime qué días."].filter(Boolean).concat(crMeta(a.p0,p),crVio(a.pr,a.g)),
         det:[crMas(k)]};}),
   crear_semana:crTipo("Arma varias rutinas de una vez y las reparte en los días. Las que ya tiene se quedan guardadas, y los días que no estén en el reparto, igual.",{
       rutinas:ENT_J.l(ENT_J.o({nombre:ENT_J.s("Corto, distinto en cada una."),minutos:CR_MINUTOS,lista:CR_LISTA,primero:CR_PRIMERO}),"De 1 a 6."),grupo:ENT_J.nul(ENT_J.e(GROUPS.map(grupoDe),"Con cuáles salen.")),aparatos:CR_APARATOS,nuevos:CR_NUEVOS,

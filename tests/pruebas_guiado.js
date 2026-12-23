@@ -510,8 +510,14 @@
         ((D.rp_extras||{})[k]||[]).forEach(id=>{if(EX[id]&&!v[id]){v[id]=1;b[1].push(id);}});return b[0].concat(b[1],b[2]);};
       [F.dueno,F.madre,F.sinCerrar].forEach(f=>{const D=f();app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();
         Object.keys(R).forEach(k=>{const l=lista(k,D);expect([k,ids(app,k)]).toEqual([k,l]);
+          /* HU-97: en el gimnasio, 30 s mas por cambiar de aparato en cada ejercicio con peso y su aproximacion:
+             dos en el primero (95 y 47,5 s), una en el primero de un musculo nuevo (51 s) */
+          const Z=app.ev("ZONAS"),gym=R[k].group==="Gimnasio",ya=[];let van=0;
+          const mas=id=>{const o=Object.entries((D.rp_swaps||{})[k]||{}).find(x=>x[1]===id),z=(Z[id]||{p:[]}).p.concat((Z[id]||{}).s||[]);
+            if(!gym||EX[id].load!==true||EX[id].tag==="calent"||(R[k].warm||[]).indexOf(o?o[0]:id)>=0)return 0;
+            const s=!van?10*3.5+30+5*3.5+30:!z.length||z.some(m=>ya.indexOf(m)>=0)?0:6*3.5+30;van++;ya.push(...z);return 30+s;};
           const seg=l.reduce((a,id)=>{const e=EX[id],d=app.w.dose(k,id),n=d.sets||1,ld=/_side$/.test(e.type)?2:1;
-            return a+(e.type==="cardio"?(d.holdSec||0)+10:n*(/^hold/.test(e.type)?(d.holdSec||30)*ld:(d.reps||10)*3.5*ld)+(n>1?(n-1)*d.rest:0)+15);},0);
+            return a+mas(id)+(e.type==="cardio"?(d.holdSec||0)+10:n*(/^hold/.test(e.type)?(d.holdSec||30)*ld:(d.reps||10)*3.5*ld)+(n>1?(n-1)*d.rest:0)+15);},0);
           expect([k,app.w.estMinutes(k)]).toEqual([k,Math.max(1,Math.round(seg/60))]);
           expect([k,[...new Set(app.w.buildSteps(k).map(s=>s.id))],app.w.sessStats(k).exTotal]).toEqual([k,l,l.length]);});});
       app.reiniciarMemoria();});

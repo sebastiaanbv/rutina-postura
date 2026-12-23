@@ -179,12 +179,12 @@
       expect(ids(app,E).length).toBe(M);app.w.openRoutine(E,true);expect(txt(app.$("#routCta .ctanote"))).toContain("versión de 30 min");expect(!!app.$("#menosT")).toBe(false);
       app.reiniciarMemoria();});
     test("la recortada en dos ratos del mismo día cuenta igual que de una vez",app=>{
-      siembra(app,()=>sinHoy(F.vacio()));app.w.openRoutine(E);app.w.ponRecorte(E,30);
+      siembra(app,()=>sinHoy(F.vacio()));app.w.openRoutine(E);app.w.ponRecorte(E,45);
       const b=app.w.routineBuckets(E),l=b.ent.map(x=>x.id),k=app.w.wkKey(new app.w.Date());expect(l.length).toBeGreaterThan(2);
       const uno=l.slice(0,1),dos=l.slice(1,app.w.minimoSemana(l.length));
       uno.forEach(id=>app.w.markCheck(E,id,true));app.w.finishSession(E,"sheet");expect(app.w.gymSessionsByWeek()[k]||0).toBe(0);
       dos.forEach(id=>app.w.markCheck(E,id,true));expect(app.w.avisoSemana(E,app.w.sessStats(E).ids)).toBe("");
-      app.w.finishSession(E,"sheet");expect(app.leer("rp_history").map(x=>x.recorte)).toEqual([undefined,30]);
+      app.w.finishSession(E,"sheet");expect(app.leer("rp_history").map(x=>x.recorte)).toEqual([undefined,45]);
       expect(app.w.gymSessionsByWeek()[k]).toBe(1);
       app.reiniciarMemoria();});
     test("la de ayer sin cerrar se guarda con su lista recortada",app=>{

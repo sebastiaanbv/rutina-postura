@@ -403,6 +403,8 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **Un descanso de 0 s es 0 s.** Lo traen los calentamientos encadenados y lo puede elegir la persona al crear un ejercicio propio: la serie siguiente entra directa, sin pantalla de descanso, y la duración estimada de la rutina no le suma nada. `dose()` ya pone el descanso por defecto cuando nadie lo declara, así que `buildSteps` y `estMinutes` lo usan tal cual, nunca con `||`.
 
+**Los minutos cuentan lo que pasa entre series** (HU-97). Una sola cuenta, `minutosDe`, para todas las pantallas, las versiones cortas y el entrenador. Pasar al ejercicio siguiente son 15 s; en el gimnasio, si lleva peso, 45, y se suman las series de aproximación que la guía enseña (`cuantasAprox`, la misma regla para las dos), sin mirar los kilos. En casa no se añade nada. Es un supuesto (`TIEMPO`), no un dato medido: Empuje pasa de 62 a 70 min, Pierna de 68 a 76 y Tirón de 64 a 73. Las filas siguen fuera, y por eso el entrenador deja libre un 5 % (antes, un 15 %).
+
 **Un ejercicio propio puede decir tres cosas más, todas opcionales** (HU-43). **Otros músculos**: cada uno cuenta media serie en la semana y sale en el mapa como secundario; van plegados, que son diecisiete, y el que pasa a principal sale de la lista. **Video de YouTube**: se pega el enlace que da «Compartir» y solo se guarda el identificador (once caracteres, y `|v` si es un Short); lo que no es de YouTube avisa y no se guarda. Al pintar se vuelve a comprobar, porque el dato también llega de una copia: el enlace pegado no se guarda ni se pinta nunca. **Peso para empezar**, solo si lleva peso. Sin decirlo, la primera vez propone la mancuerna más ligera de «las mancuernas que tienes»; sin lista y creado desde una rutina de casa, el arranque más bajo de esa rutina (o de las de casa, si esa no declara ninguno); y en otro caso, los 10 kg de siempre. Uno del catálogo que llega a una rutina de casa por un cambio o agregado, o a cualquiera que no sea del gimnasio con objetivo salud, arranca también en ese mínimo: nunca en 10 kg por mancuerna; y la variante más difícil (HU-40), no menos de lo que ya se movía en el ejercicio que deja.
 
 Subir o bajar series rehace la lista de pasos entera, así que `reanclar()` te devuelve a la misma serie del mismo ejercicio (o a la última que quede, si la recortaste) y conserva el peso y las reps que ya tenías marcados. No se puede bajar por debajo de lo ya registrado hoy ni por debajo de la serie en curso.
@@ -467,6 +469,10 @@ El radar de estancamiento respeta el objetivo: en salud mantener es un logro, as
 **Cada fila de «Estancado» aplica su salida con un toque** (HU-45): «Bajar 10 %» (solo con peso, y si hay uno que no quite más de un cuarto), «Una serie más» (tres semanas) y «Cambiar», que abre la hoja de siempre con una sola pregunta, «Siempre en Empuje», y sin ninguno de los que las rutinas de Gimnasio no llevan. Todas se deshacen. Elegida una, la fila la dice con su fecha («Bajaste el 14/10: la próxima vez, 45 kg») y no ofrece otra hasta las 4 semanas: si entonces sigue en el radar, avisa y vuelve a ofrecer.
 
 **Series por músculo dice cuántos cumplen y enseña los tres más cortos** (HU-81), junto al cuerpo coloreado (`cuerpoCalor`); los demás, en «Ver los N músculos, por semanas». **Ahí se mira también hacia atrás** (HU-46): las flechas llevan hasta 11 semanas atrás («semana del 6 oct»); en los extremos se quedan apagadas, sin moverse de sitio. Las filas y su orden son los de esta semana en todas, para comparar sin buscar. El color de cada barra es la media de esa semana y las tres de antes: cobalto si llega al objetivo y neutro (`--ctl-line`) si no; lo largo que es ya dice cuánto falta, y un rojo por no llegar regañaría; «Tu punto débil» habla siempre de hoy. Tocar un músculo abre sus 12 semanas ahí mismo, con la línea del objetivo y «Media 6,8 · objetivo 16 · 3 de 12 semanas cumplidas». La semana en curso y las que no tienen series cuentan: es la media de lo que se ve dibujado. La semana y las curvas abiertas viven en memoria y no se guardan. En el resumen del mes, «Bajo objetivo este mes: Isquios (6/sem)» lista los que no llegan, el más corto primero, desde el día 7 y si hubo alguna serie de fuerza.
+
+**Que falten sesiones no es lo mismo que un plan que no llega** (HU-97). Bajo cada una de esas barras, una línea: «Con tu plan completo llegas» o, si ni haciéndolo entero (`plannedSets`) se alcanza la meta, «+ Tu plan da 4 · Completar», y la fila entera es el botón. Los demás a los que el plan no llega, también los que ni toca, salen en una línea al pie del plegado. El toque abre la hoja de «Agregar ejercicio», sin salir de Progreso, con solo lo que trabaja ese músculo de lleno y su material (`paraMus`, `bibMus`), y ya con rutina: la de su plan que más lo trabaja si ese día aún le caben series, si no la de su zona (`rutinaPara`). Ganando músculo, lo primero es «Sumar 1 serie a…». La persona elige, y el aviso trae «Deshacer». **No se ofrece** en la semana de descarga ni si hay una molestia anotada en ese músculo; lo que no hace y lo que carga una zona con molestia no salen. Nada cambia solo: ni las rutinas de fábrica ni las guardadas.
+
+**La meta orienta, no examina.** Al pie de las barras, donde se explica la marca: «La meta busca el máximo: desde unas 4 series ya se nota» o, en salud, «No hace falta llegar a todas: cada serie suma». No se habla de déficit ni de mínimos.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
@@ -1120,7 +1126,8 @@ Decisiones:
 
   - **Equilibrio en las tres rutinas de Casa**, no solo en una: la OMS (2020) y las guías de caídas (2022) piden tres o
     más días por semana. Va al acabar de calentar, antes del cansancio, y suma 2 minutos.
-  - **`press_frances` y `vuelos_posteriores_ligeros` ya cuentan en Progreso**: faltaban en `MUSC`.
+  - **`press_frances` y `vuelos_posteriores_ligeros` ya cuentan en Progreso**: faltaban en `MUSC`. Desde HU-97 una prueba
+    recorre los de la app y los 302 de la biblioteca: ninguno sin músculo, y el que registra series suma al suyo.
   - **Las metas de series son un norte, no un mínimo.** El efecto se nota desde unas 4 por semana; 10 o más es lo que se
     recomienda para buscar el máximo.
 
@@ -1278,7 +1285,7 @@ código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
   - **A quién se le suma** (`queSumar`): del bloque de entrenamiento, con carga y ese músculo de principal, sin
     molestias repetidas. Primero el que menos lleva sumadas, para repartir. Tope: `SUMA_MAX`, dos.
   - **Se lleva con la descarga y con las salidas del radar.** El plan se cuenta con las series de siempre, no
-    con la mitad; durante la descarga no se ofrece sumar, y después el aviso dice que parte del déficit es
+    con la mitad; durante la descarga no se ofrece sumar, y después el aviso dice que parte de lo que falta es
     suyo. Al que está probando una salida de «Estancado» no se le suma: su serie temporal se volvería fija.
   - Con las series ya sumadas el aviso añade «o de antes de sumar series»: las cuatro semanas que mira son
     las de antes y sin eso acusaría en falso.

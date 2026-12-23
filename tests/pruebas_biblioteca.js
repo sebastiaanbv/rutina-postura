@@ -60,6 +60,28 @@
       expect(mal).toEqual([]);});
   });
 
+  escenario("Reparto de músculos · todo suma (HU-97)",F.vacio,()=>{
+    /* uno nuevo sin su reparto no contaria para nada, y nadie lo veria: la barra solo saldria corta */
+    test("todo ejercicio de la app dice qué trabaja, y el que registra series suma a su músculo",app=>{
+      app.sembrar({});app.w.mergeCustom();const EX=app.ev("EX"),Z=app.ev("ZONAS"),M=app.ev("MUSC"),G=app.ev("MUSCGOAL"),N=app.ev("ZNAME"),mal=[],mudo=[];
+      const ids=Object.keys(EX);expect(ids.length).toBeGreaterThan(90);
+      ids.forEach(id=>{const z=Z[id]||{},f=M[id]||{},p=(z.p||[])[0],carga=EX[id].load!=null;
+        if(!p||!N[p]||(z.p.concat(z.s||[])).some(x=>!N[x]))mal.push(id+": sin músculo que la app conozca");
+        Object.keys(f).forEach(m=>{if(G[m]==null||!(f[m]===1||f[m]===.5))mal.push(id+": "+m+" "+f[m]);});
+        if(carga&&G[p]!=null&&!(f[p]>0))mal.push(id+": registra series y no suma a "+p);
+        if(!carga&&Object.keys(f).length)mudo.push(id);});
+      expect(mal).toEqual([]);
+      Object.keys(M).forEach(id=>expect([id,!!EX[id]]).toEqual([id,true]));
+      /* tiene reparto y nunca registra series: es de postura. Si aparece otro, hay que mirarlo */
+      expect(mudo).toEqual(["reverse_fly"]);});
+    test("los 302 de la biblioteca traen músculo, y al agregarlos suman a su barra",async app=>{
+      app.sembrar({});app.w.mergeCustom();const w=app.w,B=await w.bibCarga(),Z=app.ev("ZONAS"),M=app.ev("MUSC"),EX=app.ev("EX"),G=app.ev("MUSCGOAL"),mal=[];expect(B).toHaveLength(302);let n=0;
+      B.forEach(b=>{if(!app.ev("ZNAME")[(b.p||[])[0]])mal.push(b.s+": sin músculo");if(b.yaEs){if(!EX[b.yaEs])mal.push(b.s+": no es "+b.yaEs);return;}
+        const id=w.creaEjercicio({fig:b.s,de:"gym_tiron"});if(typeof id!=="string"){mal.push(b.s+": "+id.motivo);return;}
+        const p=(Z[id].p||[])[0];n++;if(!p)mal.push(b.s+": creado sin músculo");else if(G[p]!=null&&(M[id]||{})[p]!==1)mal.push(b.s+": no suma a "+p);});
+      expect(mal).toEqual([]);expect(n).toBeGreaterThan(230);app.sembrar({});w.mergeCustom();});
+  });
+
   escenario("Biblioteca · buscar",F.dueno,()=>{
     const busca=async(app,t,f)=>{await app.w.bibCarga();return app.w.buscaBib(t,f).map(b=>b.s);};
     test("encuentra por palabras sueltas, sin tildes ni mayúsculas, por otros nombres y en inglés",async app=>{
