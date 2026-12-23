@@ -1595,16 +1595,33 @@ function gestoRacha(n){if(aInicio||!$("home").classList.contains("active"))retur
    grupo con el nombre de sus rutinas. Con un solo grupo no hay nada que plegar.
    grAbiertos: los que se abrieron, hasta cerrar la app */
 let grAbiertos={};
-function listaRutinas(l){const filas=g=>g.keys.map(k=>{const r=ROUTINES[k];
+/* HU-127: que va delante en Inicio y que se recoge en «Otras rutinas». Delante, el grupo de su sitio (y la postura, con objetivo salud) y
+   el que tenga alguna suya: hecha en los 90 dias antes de su ultimo entreno, puesta en la semana, creada o cambiada. Se cuenta desde el
+   ultimo entreno y no desde hoy: parar no mueve nada. De un grupo de mas de cuatro salen las de la app que no usa.
+   Con los grupos elegidos en Ajustes manda eso, y no se recoge nada */
+const MUCHAS=4,USO_DIAS=90;
+function repartoInicio(){if(gruposVisibles().length<GROUPS.length)return [gruposVisibles(),[]];
+  const hoy=today(),H=histRows().filter(h=>h.date<=hoy),ult=H.reduce((m,h)=>h.date>m?h.date:m,""),desde=ult&&masDias(ult,-USO_DIAS),s=loadSemana(),lun=lunDe(hoy),uso={},pon=v=>[].concat(esNext(v)?rotaKeys(esNext(v)):v||[]).forEach(k=>{uso[k]=1;});
+  H.forEach(h=>{if(h.date>=desde)uso[h.key]=1;});rutinasDelPlan().forEach(pon);Object.keys(s).forEach(f=>{if(f>=lun)pon(s[f]);});Object.keys(rutinasGuardadas()).forEach(pon);
+  const su=[sitioMio()].concat(goalPref()==="salud"?["Postura"]:[]),van=[],otras=[];
+  GROUPS.forEach(g=>{const n=grupoDe(g),usa=g.keys.filter(k=>uso[k]);
+    if(!usa.length&&su.indexOf(n)<0){otras.push(g);return;}
+    const fuera=usa.length&&g.keys.length>MUCHAS?g.keys.filter(k=>!uso[k]):[];
+    van.push(fuera.length?{keys:usa,title:g.title}:g);if(fuera.length)otras.push({keys:fuera,title:""});});
+  return [van,otras];}
+function listaRutinas(l,otras){const filas=g=>g.keys.map(k=>{const r=ROUTINES[k];
     return `<div class="rcard" onclick="openRoutine('${k}')" role="button" tabindex="0">
         <div class="em ${r.cls}">${ic(routIcon(k))}</div>
         <div class="t"><div class="nm">${esc(r.name)}</div><div class="ds">${esc(r.desc)}</div></div>
         <div class="rt">${estMinutes(k)}′</div>
         <div class="go">${ic("right","sm")}</div></div>`;}).join("");
-  if(l.length===1)return `<h2 class="grouptitle">${esc(l[0].title)}</h2><div class="rlist">${filas(l[0])}</div>`;
-  return `<h2 class="grouptitle">Rutinas</h2><div class="rlist">`+l.map(g=>{const id=grupoDe(g),k=g.keys[0];
-    return g.keys.length===1?filas(g):`<details class="rgrupo"${grAbiertos[id]?" open":""} ontoggle="grAbiertos['${id}']=this.open"><summary><div class="em ${ROUTINES[k].cls}">${ic(routIcon(k))}</div>
-      <div class="t"><h3 class="nm">${esc(g.title.split(" (")[0])}</h3><div class="ds">${g.keys.map(planShort).map(esc).join(" · ")}</div></div></summary>${filas(g)}</details>`;}).join("")+`</div>`;}
+  otras=otras||[];if(l.length===1&&!otras.length)return `<h2 class="grouptitle">${esc(l[0].title)}</h2><div class="rlist">${filas(l[0])}</div>`;
+  const nom=g=>g.title.split(" (")[0],cortas=g=>g.keys.map(planShort).join(" · "),todas=[].concat(...otras.map(g=>g.keys)),
+    pliega=(id,n,ds,em,h)=>`<details class="rgrupo"${grAbiertos[id]?" open":""} ontoggle="grAbiertos['${id}']=this.open"><summary>${em}
+      <div class="t"><h3 class="nm">${esc(n)}</h3><div class="ds">${esc(ds)}</div></div></summary>${h}</details>`;
+  return `<h2 class="grouptitle">Rutinas</h2><div class="rlist">`+l.map(g=>{const k=g.keys[0];
+    return g.keys.length===1?filas(g):pliega(grupoDe(g),nom(g),cortas(g),`<div class="em ${ROUTINES[k].cls}">${ic(routIcon(k))}</div>`,filas(g));}).join("")
+    +(todas.length<2?otras.map(filas).join(""):pliega("otras","Otras rutinas",otras.map(g=>nom(g)||cortas(g)).join(" · "),`<div class="em n">${ic("list")}</div>`,otras.map(filas).join("")))+`</div>`;}
 function renderHome(){
   const w=weekStats();
   $("stCount").textContent=w.racha;gestoRacha(w.racha);
@@ -1619,7 +1636,7 @@ function renderHome(){
   sp.innerHTML=salud?`Postura: <b>${posturaSemana()} de 7</b> días esta semana`:"";
   renderTodayCard(w);renderRecap(w.goal);renderWeek();
   $("hoyEs").textContent=mayus(diaLargo(today()));$("copiaCard").innerHTML=backupNag();
-  $("routines").innerHTML=listaRutinas(verTodas?GROUPS:gruposVisibles())+enlaceTodas("cambiaVerTodas()",verTodas)+`<button type="button" class="addexbtn nuevar" onclick="openNueva()">${ic("plus","sm")} Nueva rutina</button>`;
+  $("routines").innerHTML=(verTodas?listaRutinas(GROUPS):listaRutinas(...repartoInicio()))+enlaceTodas("cambiaVerTodas()",verTodas)+`<button type="button" class="addexbtn nuevar" onclick="openNueva()">${ic("plus","sm")} Nueva rutina</button>`;
   bienvenida();
 }
 
@@ -2502,13 +2519,23 @@ function otraEstacion(a,b){const x=estacionDe(a),y=estacionDe(b);return x===null
 /* HU-101: en el puesto de una prensa o un hack squat, una sentadilla con la mancuerna en las manos
    la acaba el agarre antes que la pierna. Vale, pero detras de lo que se puede cargar parecido.
    HU-108: a una pierna no: con la mitad del peso ya trabaja lo suyo */
+/* girar el hombro y abrirlo llevan el mismo musculo y no son lo mismo (HU-108, HU-127) */
+const gira=id=>/rotacion (externa|interna)/.test(iaLlano((EX[id]||{}).name));
 const pesadoPierna=id=>(EX[id]||{}).load===true&&patronDe(id)==="rodilla"&&/^(maquina|barra)$/.test(eqDe(id)),
   limitaAgarre=(x,id)=>pesadoPierna(id)&&eqDe(x)==="mancuerna"&&(typeof x==="object"?x.pat:patronDe(x))!=="zancada",
   /* id vale por o: hace lo mismo o, en ese puesto, es la bulgara o la zancada de siempre. Cargan la rodilla
      de una en una: con molestia ahi, no */
-  releva=(id,o)=>mismaFuncion(id,o)||pesadoPierna(o)&&!!eqDe(id)&&mismaFuncion(id,o,true)&&sinDolor(id),
+  releva=(id,o)=>mismaFuncion(id,o)&&gira(id)===gira(o)||pesadoPierna(o)&&!!eqDe(id)&&mismaFuncion(id,o,true)&&sinDolor(id),
   /* un opcional de la rutina que vale por o: ya es suyo, asi que va antes que lo de fuera */
   opcionalDe=(k,id,o)=>((ROUTINES[k]||{}).extras||[]).indexOf(id)>=0&&relevable(o)&&releva(id,o);
+/* HU-127: en casa, cuanto pide cada uno: 0, con apoyo (la pared, la silla, la mano); 2, el que carga el cuerpo o la espalda sin el; los
+   demas, 1. x: un id, o uno de la biblioteca (por su dibujo). De la pared al suelo no es un relevo igual: se dice, y va detras */
+const EXIGE={flexiones_pared:0,sentadilla_silla:0,zancada_estatica:0,glute_bridge:0,puente_gluteo_banda:0,flexiones:2,sentadilla_goblet:2,remo_inclinado:2,cuello_flexion_supina:2,cuello_extension_manual:2,"chair-dip":2,"banded-frog-pump":2},
+  exigeDe=x=>{const b=typeof x==="object",v=EXIGE[b?x.s:x in EXIGE?x:(EX[x]||{}).fig];return v!=null?v:b&&x.dif||1;},
+  masExige=(k,x,o)=>(ROUTINES[k]||{}).group!=="Gimnasio"&&exigeDe(x)>exigeDe(o);
+/* si en el puesto o, con id, va en el calentamiento. En casa, un calentamiento que hace lo mismo que el del puesto ocupa el
+   puesto: las aperturas con banda por los pajaros se hacen donde iban los pajaros */
+function deCalor(k,o,id){return EX[id].tag==="calent"&&!(id!==o&&EX[o]&&EX[o].tag!=="calent"&&(ROUTINES[k]||{}).group!=="Gimnasio"&&releva(id,o));}
 /* cuanto resuelve id con o ocupado: lo que hace lo mismo en otra estacion, antes que nada */
 function resuelve(k,id,o){const m=mismaFuncion(id,o),op=opcionalDe(k,id,o);
   return !releva(id,o)?0:!otraEstacion(id,o)||limitaAgarre(id,o)?1:m?op?5:4:op?3:2;}
@@ -2606,7 +2633,7 @@ function propuestaOrden(k){const l=puestosFijos(k),a=l.map(x=>x.o),p=ordenRecome
    ocupa el suyo, y el del cambio pasa a ser el nuevo (pasa: de quien era) */
 function puestosFijos(k){const r=ROUTINES[k],l=filasDe(k,SIEMPRE,{},null);
   return l.map(x=>{const h=huecoDe(x),otro=!x.added&&l.some(y=>y.added&&huecoDe(y)===h);
-    return Object.assign({o:otro?x.id:h,id:x.id,w:!x.added&&((r.warm||[]).indexOf(h)>=0||(!r.hecha&&EX[x.id].tag==="calent"))},otro?{pasa:h}:{});});}
+    return Object.assign({o:otro?x.id:h,id:x.id,w:!x.added&&((r.warm||[]).indexOf(h)>=0||(!r.hecha&&deCalor(k,h,x.id)))},otro?{pasa:h}:{});});}
 /* el puesto de id en k (o si ya es un puesto, o lo ocupa solo hoy), o null */
 function puestoDe(k,id){const l=puestosFijos(k),h=campoSess(sesionDe(k),"swapHoy"),x=l.find(x=>x.id===id)||l.find(x=>x.o===id)||l.find(x=>h[x.o]===id);return x?x.o:null;}
 const C_RUTINAS={R:"rp_rutinas",ex:"rp_extras",sw:"rp_swaps",ds:"rp_doses",plan:"rp_plan",hoy:"rp_hoy",sem:"rp_semana",cu:"rp_custom"};
@@ -2884,7 +2911,7 @@ function routineBuckets(k,t,no,rec){const r=ROUTINES[k];if(!r)return {cal:[],ent
       const van=alts(o).filter(x=>EX[x]&&!EX[x].del&&!no[x]&&!vistos[x]&&suyo(x,o)&&!vetoGym(k,x)),yaVa=vivo&&van.find(hizo);
       id=yaVa||((ck[por]||(log[por]&&log[por].length>=doseHoy(k,por).sets))?null:van[0]||null);
       if(id)tomados[id]=o;}
-    const calienta=warm.indexOf(o)>=0||!r.hecha&&EX[id||por].tag==="calent",dest=extra?ent:calienta?cal:(sec.indexOf(o)>=0?se:ent),
+    const calienta=warm.indexOf(o)>=0||!r.hecha&&deCalor(k,o,id||por),dest=extra?ent:calienta?cal:(sec.indexOf(o)>=0?se:ent),
       deja=x=>{vistos[x]=1;dest.push(Object.assign({id:x,hecho:true},extra?{origin:null,added:true,ext:o}:{origin:o}));};
     dejados.forEach(x=>{if(antes[x]!==o||x===id||vistos[x]||!EX[x]||!hizo(x))return;deja(x);});
     if(vivo)[x0].concat(alts(o)).forEach(x=>{if(no[x]&&EX[x]&&!vistos[x]&&suyo(x,o)&&hizo(x))deja(x);});
@@ -2946,10 +2973,20 @@ function ocupa(k,o){const x=enHueco(k,o);return x?x.id:delPrograma(k,o);}
 function enHueco(k,o){return filasDe(k,undefined,undefined,null).find(f=>huecoDe(f)===o&&!f.hecho)||null;}
 /* HU-20: la alternativa que se ofrece con molestias repetidas en id, o null.
    Solo de lo que la rutina declara y con los mismos vetos que la hoja; si el que
-   molesta ya era el sustituto, primero el original */
+   molesta ya era el sustituto, primero el original. En casa, nunca uno que exija mas (HU-127) */
 function alternaDe(k,id){const o=molestiasDe(id)>=2?origenDe(k,id):null,dec=o&&(ROUTINES[k].swaps||{})[o];if(!dec||!dec.length)return null;
   const c=candidatosCambio(k,o);
-  return (id!==o&&sePropone(k,o)(o)?[o]:[]).concat(dec.filter(x=>x!==id&&c.indexOf(x)>=0))[0]||null;}
+  return (id!==o&&sePropone(k,o)(o)?[o]:[]).concat(dec.filter(x=>x!==id&&c.indexOf(x)>=0)).filter(x=>!masExige(k,x,id))[0]||null;}
+/* HU-127: con una molestia en id, de hoy o repetida, el que trabaja algo de lo mismo sin cargar igual esa articulacion, o null. Que carga
+   cada uno lo dice arSano, la regla con que la app arma (HU-120): hace falta entrenador.js. Vale el del mismo musculo principal o uno
+   grande que tambien lo trabaja: por la sentadilla, el puente; por un remo, un curl no. En casa, sin pedir peso ni exigir mas */
+const conDolor=id=>molestiasDe(id)>1||(loadPain()[id]||[]).indexOf(today())>=0;
+function sanaDe(k,id){const o=relevable(id)&&/^reps/.test(EX[id].type)&&conDolor(id)?origenDe(k,id):null;if(!o||((ROUTINES[k]||{}).warm||[]).indexOf(o)>=0||typeof arSano!=="function")return null;
+  const z=musculosDe(id),m=musculoDe(id),casa=(ROUTINES[k]||{}).group!=="Gimnasio",se=sePropone(k,o),sinApt=sinAparatos(k),L=loadLogs(),D=dolidos(),aisla=x=>/^aisla/.test(patronDe(x)),
+    v=x=>(musculoDe(x)===m?0:4)+(aisla(x)?2:0)+(L[x]&&L[x].length?0:1);
+  return Object.keys(EX).filter(x=>x!==id&&se(x)&&relevable(x)&&/^reps/.test(EX[x].type)&&(musculoDe(x)===m||!aisla(x)&&(z.indexOf(musculoDe(x))>=0||musculosDe(x).indexOf(m)>=0))
+      &&sinApt.indexOf(eqDe(x))<0&&aptoEquipo(x)&&!(casa&&(EX[x].load&&!EX[id].load||masExige(k,x,id)))&&arSano(x,D))
+    .sort((a,b)=>v(a)-v(b)||EX[a].name.localeCompare(EX[b].name,"es"))[0]||null;}
 /* el original que hoy se hace con otro y no esta en la lista: lo dictado de el
    se queda en el, sin agregarlo a la rutina */
 function origenHoy(k,id){const h=campoSess(sesionDe(k),"swapHoy");
@@ -2982,15 +3019,19 @@ function sinAparatos(k){return (ROUTINES[k]||{}).group==="Gimnasio"?["banda","si
    la del original es la que suele estar ocupada. Uno propio que hace lo mismo vale aunque uno
    lleve peso y el otro no (HU-99): la dominada asistida salia para el jalon solo la primera vez.
    HU-108: en el gimnasio, contar por lado no lo hace otro ejercicio, si vale por el original. En lo pequeño, solo uno
-   propio o un opcional: girar el hombro y abrirlo llevan el mismo musculo y no son lo mismo */
-function candidatosCambio(k,o,LOGS){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=LOGS||loadLogs(),cal=id=>EX[id].tag==="calent",
+   propio o un opcional.
+   HU-127: fuera del gimnasio, ademas, todo lo que hace lo mismo (enCasa), que es lo que ofrecia «Alternativas»: la regla es
+   esta para las dos hojas. A un calentamiento solo lo releva otro, y por uno sin peso no se pide peso, salvo calentando,
+   que es el minimo. Lo que exige mas va detras */
+function candidatosCambio(k,o,LOGS){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=LOGS||loadLogs(),cal=id=>EX[id].tag==="calent",casa=r.group!=="Gimnasio",
+    enCasa=id=>casa&&releva(id,o)&&(cal(id)||!cal(o))&&(!EX[id].load||e.load||cal(o))&&sinApt.indexOf(eqDe(id))<0,duro=id=>masExige(k,id,o)?1:0,
     igual=id=>resuelve(k,id,o),suya=id=>EX[id].custom&&relevable(o)&&mismaFuncion(id,o)&&(r.group==="Gimnasio"||!EX[id].load),
     sinApt=sinAparatos(k),
     se=sePropone(k,o),vale=id=>id!==o&&se(id),dec=((r.swaps||{})[o]||[]).filter(vale);
   if(!e||!zona(o))return dec;
-  return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&(EX[id].type===e.type||r.group==="Gimnasio"&&relevable(o)&&mismoConteo(id,o)&&releva(id,o)&&(esGrande(o)||EX[id].custom||opcionalDe(k,id,o)))&&(EX[id].load===e.load||suya(id))
-      &&cal(id)===cal(o)&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0)&&aptoEquipo(id))
-    .sort((a,b)=>igual(b)-igual(a)||(L[b]&&L[b].length?1:0)-(L[a]&&L[a].length?1:0)||EX[a].name.localeCompare(EX[b].name,"es")).slice(0,5));}
+  return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&(enCasa(id)||zona(id)===zona(o)&&(EX[id].type===e.type||!casa&&relevable(o)&&mismoConteo(id,o)&&releva(id,o)&&(esGrande(o)||EX[id].custom||opcionalDe(k,id,o)))&&(EX[id].load===e.load||suya(id))
+      &&cal(id)===cal(o))&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0)&&aptoEquipo(id))
+    .sort((a,b)=>duro(a)-duro(b)||igual(b)-igual(a)||(L[b]&&L[b].length?1:0)-(L[a]&&L[a].length?1:0)||EX[a].name.localeCompare(EX[b].name,"es")).slice(0,5));}
 /* original (salvo que hoy o en el programa este en otro hueco), el de ahora si
    no es ninguno de los que se ofrecen, y candidatos. Un excluido no sale ni
    siendo el original (HU-18) */
@@ -3024,19 +3065,20 @@ function tuyosLlano(){const t={};Object.keys(EX).forEach(id=>{if(esEj(id))t[iaLl
 /* si a ese puesto se le puede buscar relevo */
 const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"||patronDe(id)==="cardio");
 function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
-    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?9:0)+(b.dif>2?6:0)+(b.dif||1)/4+(dueleBib(b)?40:0);
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?9:0)+(b.dif>2?6:0)+(masExige(k,b,id)?8:0)+(b.dif||1)/4+(dueleBib(b)?40:0);
   return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!esTuyo(ya,b)
       &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
-function filaBib(b,attrs){return `<div class="planopt filaopc" data-bib="${b.s}" ${attrs} tabindex="0"><div class="diag">${figuraMini(b.s,zonaBib(b))}</div>
-    <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${avisoMol(dueleBib(b))}${b.dif>2?"Avanzado · ":""}${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
+const DURO=si=>si?"Más exigente · ":"";
+function filaBib(b,attrs,mas){return `<div class="planopt filaopc" data-bib="${b.s}" ${attrs} tabindex="0"><div class="diag">${figuraMini(b.s,zonaBib(b))}</div>
+    <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${avisoMol(dueleBib(b))}${mas||""}${b.dif>2?"Avanzado · ":""}${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
 /* los pinta en su sitio de la hoja cuando la biblioteca llega, si la hoja sigue ahi. Con
    #cambioAntes (HU-95) y algun aparato que ofrecer, ese sitio es delante de lo del suelo; si
    llega tarde baja las filas que ya se veian, y el toque que iba a una no elige otra */
 function pintaCambioBib(k,o,cur,hoy,abre){const el=$("cambioBib"),pinta=tarde=>{const l=el.isConnected?parecidosBib(k,EX[o]?o:cur):[],antes=$("cambioAntes");
-    if(antes&&l.some(b=>APARATO.test(b.eq)&&otraEstacion(b,cur))){antes.replaceWith(el);abre=true;if(tarde)hojaT=performance.now();}
+    if(antes&&l.some(b=>antes.dataset.nivel?exigeDe(b)<antes.dataset.nivel:APARATO.test(b.eq)&&otraEstacion(b,cur))){antes.replaceWith(el);abre=true;if(tarde)hojaT=performance.now();}
     if(!l.length&&abre==="solo")el.innerHTML='<div class="optsub">No hay otro que haga lo mismo. En «Editar rutina» → «Alternativas» puedes poner el que quieras.</div>';
-    if(l.length)el.innerHTML=`<details class="cxz parecidos"${abre?" open":""}><summary>De la biblioteca</summary>${l.map(b=>filaBib(b,`role="button" onclick="tocaCambioBib('${k}','${o}','${b.s}',${hoy})"`)).join("")}</details>`;};
+    if(l.length)el.innerHTML=`<details class="cxz parecidos"${abre?" open":""}><summary>De la biblioteca</summary>${l.map(b=>filaBib(b,`role="button" onclick="tocaCambioBib('${k}','${o}','${b.s}',${hoy})"`,DURO(masExige(k,b,cur)))).join("")}</details>`;};
   if(!el)return;if(window.BIB)pinta();else bibCarga().then(()=>pinta(true));}
 function tocaCambioBib(k,o,sl,hoy){if(performance.now()-hojaT<SERIE_MS)return;const foto=fotoRutinas(),x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id;
   if(!id){noSePudo(x);return;}
@@ -3046,10 +3088,11 @@ function filaOpc(k,id,on,attrs,mas){const q=(ZONAS[id]||{}).eq;
     <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${avisoMol(!sinDolor(id))}${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(junta(ultimaVezTxt(k,id)))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
 function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delPrograma(k,o)||!!(enHueco(k,o)||{}).por,otra=sessConflict(k),n=(sessLog(k)[cur]||[]).length,
     siempre=!!otra||cambioSiempre,l=cambioRadar?opcionesRadar(k,o,cambioRadar):opcionesCambio(k,o),
-    fila=id=>filaOpc(k,id,id===cur,`role="button" onclick="${id===cur&&(igual||!siempre)?"closeSwap()":cambioRadar?`bajoElDedo();pideCambio('${k}','${o}','${id}')`:`tocaCambio('${k}','${o}','${id}',${!siempre})`}"`,id===o?"Ejercicio principal · ":op(id)?"Opcional de esta rutina · ":""),
+    fila=id=>filaOpc(k,id,id===cur,`role="button" onclick="${id===cur&&(igual||!siempre)?"closeSwap()":cambioRadar?`bajoElDedo();pideCambio('${k}','${o}','${id}')`:`tocaCambio('${k}','${o}','${id}',${!siempre})`}"`,(id===o?"Ejercicio principal · ":op(id)?"Opcional de esta rutina · ":"")+DURO(masExige(k,id,cur))),
     /* los del puesto y los opcionales de la rutina que valen por el (HU-108), y aparte los que solo se le parecen */
     dec=id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0,op=id=>!cambioRadar&&!dec(id)&&opcionalDe(k,id,o),
-    suyos=l.filter(id=>dec(id)||op(id)),otros=l.filter(id=>suyos.indexOf(id)<0),
+    /* HU-127: en casa todos hacen lo mismo: una sola lista, de lo mas llevadero a lo que mas exige */
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",suyos=casa&&!cambioRadar?l.slice().sort((a,b)=>exigeDe(a)-exigeDe(b)):l.filter(id=>dec(id)||op(id)),otros=l.filter(id=>suyos.indexOf(id)<0),
     /* HU-95: en el gimnasio, con la maquina ocupada se busca otra. Si a la vista no queda
        ninguna que haga lo mismo (HU-99), la biblioteca va delante, detras de lo que eligio la persona */
     como=pesadoPierna(o)?o:cur,pesa=id=>id!==cur&&(APARATO.test(eqDe(id))||op(id))&&releva(id,como)&&otraEstacion(id,cur)&&!limitaAgarre(id,como),
@@ -3058,13 +3101,14 @@ function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delProgr
     mio=id=>id===o||id===cur||misAlt(k,o).indexOf(id)>=0,pierna=!cambioRadar&&pesadoPierna(o)&&!suyos.some(id=>id!==o&&dec(id)&&pesa(id)),
     pocos=pierna||suyos.filter(dec).length<2,aVista=pocos?l:suyos,
     mios=cambioRadar?suyos:suyos.filter(mio).concat(pierna?l.filter(id=>!mio(id)&&pesa(id)):[]),
-    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&(pierna||!aVista.some(pesa));
+    /* HU-127: en casa, igual si la biblioteca trae uno mas llevadero que los de la app (nivel): de la pared se pasa a las rodillas, no al suelo */
+    nivel=Math.min(...suyos.filter(id=>!mio(id)).map(exigeDe)),delante=!cambioRadar&&(casa?nivel<9:pierna||!aVista.some(pesa));
   $("swapTitle").textContent="Cambiar ejercicio";
   $("swapBody").innerHTML=(cambioRadar?`<div class="finhead">${esc(EX[cambioRadar].name)}</div>`
       :(otra?`<div class="last">Tienes ${esc(ROUTINES[otra].name)} a medias: el cambio de solo hoy se elige con esta rutina en marcha.</div>`
         :`<div class="mchips cuando" role="group" aria-label="Hasta cuándo vale el cambio">${[[false,"Solo hoy"],[true,"Siempre en esta rutina"]].map(([v,t])=>`<button type="button" class="mchip${v===siempre?" on":""}" aria-pressed="${v===siempre}" onclick="cambioSiempre=${v};pintaCambio('${k}','${o}');document.querySelector('#swapBody .mchip.on').focus()">${t}</button>`).join("")}</div>`)
         +(n?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc(EX[cur].name)}.</div>`:""))
-    +mios.map(fila).join("")+(delante?'<div id="cambioAntes"></div>':"")+suyos.filter(id=>mios.indexOf(id)<0).map(fila).join("")
+    +mios.map(fila).join("")+(delante?`<div id="cambioAntes" data-nivel="${casa?nivel:""}"></div>`:"")+suyos.filter(id=>mios.indexOf(id)<0).map(fila).join("")
     +(otros.some(id=>mios.indexOf(id)<0)?`<details class="cxz parecidos"${pocos?" open":""}><summary>Otros parecidos</summary>${otros.filter(id=>mios.indexOf(id)<0).map(fila).join("")}</details>`:"")
     +(cambioRadar?"":'<div id="cambioBib"></div>')
     /* HU-18: el original excluido no se ofrece, pero se puede traer de vuelta */
@@ -3376,8 +3420,13 @@ function closeSwap(){history.back();}
 /* lo dictado de un original que hoy se hace con otro: hecho en el suyo */
 function dejaHecho(k,id){const o=origenHoy(k,id),s=sesionDe(k);if(!o||!s)return false;
   s.cambiados=Object.assign({},campoSess(s,"cambiados"));s.cambiados[id]=o;return jset("rp_session",s);}
-/* bajo la serie, solo «Cambiar ejercicio» (la maquina ocupada es lo de cada dia: en el
-   gimnasio sale aunque el programa no traiga otro, que para eso esta la biblioteca)
+/* HU-127: si la hoja de cambiar tendra algo que ofrecer (traer de vuelta un excluido lo es). Lo de la biblioteca se mira una vez, al llegar al ejercicio: si entra con la
+   serie a la vista, el boton no aparece bajo el dedo, sale al volver. En el gimnasio no se la espera, que la maquina ocupada es lo
+   de cada dia: sin ella sale igual */
+let conBib={};
+function hayCambio(k,o){if(opcionesCambio(k,o).length>1||noHaces()[o]&&EX[o])return true;const q=k+" "+o;
+  if(conBib.q!==q)conBib={q:q,si:window.BIB?parecidosBib(k,o).length>0:(ROUTINES[k]||{}).group==="Gimnasio"&&relevable(o)};return conBib.si;}
+/* bajo la serie, solo «Cambiar ejercicio», si hay por cual,
    y «Más»; lo demas del ejercicio, en esa hoja (HU-83). En lo que ya se cambio hoy
    solo se corrige: se vuelve al nuevo */
 const MASBTN=()=>`<button type="button" class="minibtn" id="masBtn" aria-label="Más" onclick="openMas()">${ic("more","sm")} <span>Más</span></button>`;
@@ -3388,7 +3437,7 @@ function accionesEj(s){const k=curRoutine;
       /* si la version corta dejo fuera al nuevo, no hay adonde ir */
       +`<div class="gacc">${a&&a!==s.id&&pasoDe(steps,a)>=0?`<button class="minibtn exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(sinParentesis(a))}</button>`:""}${MASBTN()}</div>`;}
   const o=origenDe(k,s.id);
-  return `<div class="gacc">${o&&(opcionesCambio(k,o).length>1||(ROUTINES[k]||{}).group==="Gimnasio"&&relevable(o))?`<button type="button" class="minibtn" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","sm")} Cambiar ejercicio</button>`:""}${MASBTN()}</div>`;}
+  return `<div class="gacc">${o&&hayCambio(k,o)?`<button type="button" class="minibtn" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","sm")} Cambiar ejercicio</button>`:""}${MASBTN()}</div>`;}
 /* ==== [HU-83] «Más»: la hoja de la serie ====================================
    La serie se queda con lo que se toca o se mira en cada una; el resto esta aqui,
    en orden: el ejercicio de hoy, el porque y la ultima vez, notas y molestias, y
@@ -3398,7 +3447,7 @@ function accionesEj(s){const k=curRoutine;
 let mas=null,masPend=false;
 function masAbierta(){return $("masov").classList.contains("show");}
 function openMas(que){const s=steps[stepi];if(!s||masAbierta())return;bajoElDedo();restaura("manual");pushHist({ov:"mas"});
-  mas={id:s.id,como:que==="como"};pintaMas();pideOferta([s.id],()=>{if(mas&&mas.id===s.id&&masAbierta())pintaMas();});abreHoja("masov");$("masov").querySelector(".ovcard").scrollTop=0;}
+  mas={id:s.id,como:que==="como"};pintaMas();pideOferta([s.id],()=>{if(mas&&mas.id===s.id&&masAbierta())pintaMas();});pideSana(s.id);abreHoja("masov");$("masov").querySelector(".ovcard").scrollTop=0;}
 function closeMas(){history.back();}
 /* lo que se hace desde ella y sigue en la serie: la hoja se va ya, y el atras que
    gasta su entrada del historial no hace nada mas (popstate) */
@@ -3441,7 +3490,7 @@ function aislado(id){return Object.keys(MUSC[id]||{}).length<2;}
 /* los musculos de los que es ejercicio (cuentan entero), no los que solo ayuda a trabajar */
 const suyosDe=id=>Object.keys(MUSC[id]||{}).filter(z=>MUSC[id][z]>=1);
 /* si es del calentamiento de k, este hoy donde este */
-function esCalor(k,x){const r=ROUTINES[k];return !x.added&&((r.warm||[]).indexOf(huecoDe(x))>=0||!r.hecha&&EX[x.id].tag==="calent");}
+function esCalor(k,x){const r=ROUTINES[k];return !x.added&&((r.warm||[]).indexOf(huecoDe(x))>=0||!r.hecha&&deCalor(k,huecoDe(x),x.id));}
 /* el recorte de k a n minutos, o null si no cabe. Un orden fijo, y para en
    cuanto cabe (HU-47; el orden, de HU-114):
    1 el bloque secundario; 2 el calentamiento: la caminadora, a 3 min, y fuera lo
@@ -3806,12 +3855,13 @@ function openAlt(id){altId=id;pushHist({ov:"swap"});$("swapTitle").textContent="
   pintaAlt();if(!window.BIB)bibCarga().then(()=>{if(altId===id&&$("altList"))pintaAlt();});alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");sordo();}
 function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=$("altq").value.trim(),H=q?hallaEj(q):null,se=sePropone(k,o),sinApt=sinAparatos(k),
     ya=altDe(k,id).concat(o,id),ord=x=>2*resuelve(k,x,id)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
-    mas=H?H.filter(x=>x.id&&ya.indexOf(x.id)<0&&se(x.id)).map(x=>x.id).slice(0,H.casi?PARECIDOS:20):Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",
+    mas=H?H.filter(x=>x.id&&ya.indexOf(x.id)<0&&se(x.id)).map(x=>x.id).slice(0,H.casi?PARECIDOS:20):casa?candidatosCambio(k,o,L).filter(x=>ya.indexOf(x)<0&&mias.indexOf(x)<0):Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)
       &&releva(x,id)&&(EX[x].custom||sinApt.indexOf(eqDe(x))<0)&&aptoEquipo(x)).sort((a,b)=>ord(b)-ord(a)||nom(a,b)).slice(0,8),
-    fila=on=>x=>filaOpc(k,x,on,`role="checkbox" aria-checked="${on}" onclick="marcaAlt('${x}')"`),tuyos=tuyosLlano(),
+    fila=on=>x=>filaOpc(k,x,on,`role="checkbox" aria-checked="${on}" onclick="marcaAlt('${x}')"`,DURO(masExige(k,x,id))),tuyos=tuyosLlano(),
     bib=!window.BIB?[]:H?H.filter(x=>x.b&&!esTuyo(tuyos,x.b)).map(x=>x.b).slice(0,H.casi?PARECIDOS-Math.min(mas.length,3):10):parecidosBib(k,id);
   $("altList").innerHTML=mias.filter(esEj).map(fila(true)).join("")+(H&&H.casi&&mas.length+bib.length?`<h2 class="blockt">¿Es este?</h2>`:"")+mas.map(fila(false)).join("")
-    +(bib.length?`<h2 class="blockt">De la biblioteca</h2>`+bib.map(b=>filaBib(b,`role="checkbox" aria-checked="false" onclick="marcaAltBib('${b.s}')"`)).join(""):"")
+    +(bib.length?`<h2 class="blockt">De la biblioteca</h2>`+bib.map(b=>filaBib(b,`role="checkbox" aria-checked="false" onclick="marcaAltBib('${b.s}')"`,DURO(masExige(k,b,id)))).join(""):"")
     +(mas.length||bib.length?"":`<div class="optsub" style="padding:8px 4px">${q?"Nada con «"+esc(q)+"». Si no está en la lista, créalo desde «Agregar ejercicio».":"No hay otro que haga lo mismo. Busca el que quieras."}</div>`);}
 function marcaAlt(x){const k=curRoutine,l=misAlt(k,puestoDe(k,altId)),r=ponAlt(k,altId,l.indexOf(x)>=0?l.filter(y=>y!==x):l.concat(x));
   if(!r.ok){noSePudo(r);return;}pintaAlt();focoAlt(x);}
@@ -5672,7 +5722,8 @@ function vuelveALista(){if(history.scrollRestoration!=="manual"||!$("routine").c
 function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())closeSess();
   const s=sessActive(curRoutine)?loadSess():null;
   joinSessionLog(curRoutine,s);
-  curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;steps=buildSteps(curRoutine);stepi=0;progPrevio=null;
+  curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;steps=buildSteps(curRoutine);stepi=0;progPrevio=null;conBib={};
+  bibCarga();
   /* lo cambiado hoy con solo el visto no tiene series que corregir */
   if(from&&!steps.some(x=>x.id===from))from=null;
   if(from){const i=steps.findIndex(x=>x.id===from);
@@ -6000,7 +6051,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${barraGuiado(prog)}
     <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button>${entIco()}<button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
     ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu entreno se guarda solo · la flecha vuelve un paso</div>`:""}
-    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="gcab"><div class="gserie"><span class="setlab">${s.label}</span>${zonaTexto(s.id)?`<span class="zonatag">${esc(zonaTexto(s.id))}</span>`:""}</div>
+    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="gcab"><div class="gserie${s.perSide?" lado":""}"><span class="setlab">${s.label}</span>${zonaTexto(s.id)?`<span class="zonatag">${esc(zonaTexto(s.id))}</span>`:""}</div>
       <h1 class="exname" tabindex="-1">${esc(s.name)}</h1><div class="gnota" id="gnota">${gnotaTxt(s.id)}</div></div>${gverHTML(s)}`}
     <div class="gctl">${inner}</div>${opt.rest?opt.sigue:`<div class="gacts">${accionesEj(s)}</div>`}</div>
     <div class="gpie">${opt.pie}</div>`;}
@@ -6904,8 +6955,12 @@ function setInc(v){const s=steps[stepi];if(!s)return;const all=loadInc(),sg=sugg
 function loadPain(){return jget("rp_pain",{});}
 function painHTML(id){if(!/^reps/.test((EX[id]||{}).type))return "";const on=(loadPain()[id]||[]).indexOf(today())>=0;
   return `<button type="button" class="exnote${on?" pain":" add"}" onclick="bajoElDedo();togglePain('${id}')" aria-pressed="${on}">${ic("alert","xs")} ${on?"Molestia anotada hoy: hoy sin subir; la próxima vez, "+(dose(curRoutine,id,true).sets>1?"una serie menos y ":"")+"sin subir · <u>quitar</u>":"¿Molestia en alguna articulación? Anótala"}</button>`;}
-function cambiaPorHTML(id){const k=curRoutine,a=alternaDe(k,id);if(!a)return "";
-  return `<button type="button" class="minibtn cambiapor" onclick="bajoElDedo();openSwap('${k}','${origenDe(k,id)}','${a}')">${ic("swap","xs")} Cambiar por ${esc(sinParentesis(a))}</button>`;}
+function cambiaPorHTML(id){const k=curRoutine,sana=sanaDe(k,id),a=sana||alternaDe(k,id);if(!a)return "";
+  return `<button type="button" class="minibtn cambiapor" onclick="bajoElDedo();openSwap('${k}','${origenDe(k,id)}','${a}')">${ic("swap","xs")} Cambiar por ${esc(sinParentesis(a))}</button>${sana?'<div class="fh">No le pide lo mismo a esa articulación. Si también te molesta, para.</div>':""}`;}
+/* quien sabe que carga cada ejercicio es entrenador.js: se pide al hacer falta y, si llega con la hoja abierta, lo que baja no recibe el
+   toque que iba a otra cosa */
+function pideSana(id){if(typeof arSano==="function"||!relevable(id)||!conDolor(id))return;
+  entCarga().then(()=>{if(mas&&mas.id===id&&masAbierta()&&sanaDe(curRoutine,id)){bajoElDedo();pintaMas();}}).catch(()=>{});}
 /* la molestia que manda: la del ultimo registro (u) o una posterior, que se
    anoto y no se llego a hacer. La de hoy, solo si ya hay registro de hoy: la
    serie menos es la proxima vez, no en mitad de esta */
@@ -6939,7 +6994,7 @@ function togglePain(id){dolorT=-Infinity;const all=loadPain(),a=(all[id]||[]).sl
   if(i<0)a.push(today());else a.splice(i,1);if(a.length)all[id]=a.slice(-30);else delete all[id];
   /* HU-107: hoy ya no sube; lo que se habia puesto a mano se queda. Los pasos tambien: el
      equilibrio que viene pierde los segundos de mas */
-  jset("rp_pain",all);guiadoAlDia();}
+  jset("rp_pain",all);guiadoAlDia();pideSana(id);}
 /* ---- series de aproximacion (v35; por musculo desde HU-23) ----
    En el primer ejercicio con carga, que es el pesado y el que calienta la
    articulacion, 50 % × 10 y 70 % × 5. En el primero de un musculo que hoy no ha
@@ -7219,7 +7274,7 @@ const TEMAS={
   grupos:{n:"Rutinas que usas",i:"list",v:()=>{const n=gruposVisibles().length;return n===GROUPS.length?"Todas":n+" de "+GROUPS.length;},
     h:()=>`<div class="ajgrupo" id="setGrupos">${GROUPS.map(g=>{const n=grupoDe(g);
         return ajFilaTog("",n,"",ajTog("","cambiaGrupo('"+n+"')",gruposVisibles().indexOf(g)>=0,n,` data-g="${n}"`));}).join("")}</div>`
-      +ajNota("Las apagadas dejan de salir en Inicio y al elegir rutina. No se borra nada: lo que ya hiciste, lo que está en tu semana y lo que dejaste a medias se sigue viendo.")},
+      +ajNota("Las apagadas dejan de salir en Inicio y al elegir rutina. No se borra nada: lo que ya hiciste, lo que está en tu semana y lo que dejaste a medias se sigue viendo. Con todas encendidas, Inicio junta las que no usas en «Otras rutinas».")},
   nohago:{n:"Ejercicios que no haces",i:"ban",v:()=>{const n=noHago().length,o=ofertaVetos().length;return o?`¿Quitamos ${o}?`:n?String(n):"Ninguno";},h:noHagoHTML},
   descarga:{n:"Semana de descarga",i:"moon",v:()=>{const d=descargaViva(),h=today();
       return d?d.from>h?"Empieza mañana":d.to===h?"Termina hoy":"Hasta el "+dmLabel(d.to):goalPref()==="salud"?null:"No";},
