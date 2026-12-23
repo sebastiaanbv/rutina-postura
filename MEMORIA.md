@@ -18,7 +18,7 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v55 · pulido (HU-104 a 108) | `main` a613436, PR 162 y 163, Pages verde | **PUBLICADA** el 23-dic a la 1:53; avisado; 153 a 157 e hito 24 cerrados | nada; lo que dejó su revisión ya está en `sprint/v56` |
 | v56 · a prueba de todo (HU-109, HU-110) | `main` 3eb55e9, PR 173 y 174, Pages verde | **PUBLICADA** el 23-dic a las 3:58; avisado; 160 y 161 e hito 25 cerrados | nada; todo lo suyo ya está unido en `sprint/v57` |
 | v57 · con cabeza (HU-111 a HU-115) | `main` a64a162, PR 175 y 176, Pages verde | **PUBLICADA** el 23-dic a las 4:24; avisado; 164 a 168 e hito 26 cerrados | nada; sus detalles menores van en `sprint/v58` |
-| v58 · a tu medida (hito 27, tareas 169 a 172) | `sprint/v58` sobre la v57 (carpeta `wt/v58`): unidas HU-116, HU-117 y lo que hay de HU-118 | faltan cerrar HU-118 y HU-119 (agentes en marcha) | unirlas, `version58.py` (`app-v58.js`, `CACHE` v46), textos, suite, revisión independiente, publicar antes de las 14:00 |
+| v58 · a tu medida (hito 27, tareas 169 a 172) | `sprint/v58` d360f97 (carpeta `wt/v58`): las cuatro partes unidas, versión y textos puestos | suite completa en GitHub, revisión independiente (`wt/rev58`) y crítico de los 12 puntos (`wt/crit58`) en marcha | unir lo último de HU-118 y HU-119, rellenar `pr_v58.md`, publicar antes de las 14:00; del crítico sale la v59 |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
