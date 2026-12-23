@@ -19,6 +19,10 @@
   const carga=async app=>{if(app.ev("typeof arArma")!=="function")await app.w.entCarga();};
 
   escenario("Armar sin clave · la hoja (HU-117)",masa,()=>{
+    test("con molestia en el pullover tampoco sale estirar el pecho en la puerta ni colgarse: es el mismo hombro (HU-131)",async app=>{await carga(app);
+      for(const d of [masa(),salud()]){app.sembrar(d);for(const x of ["pec_puerta","wall_angels","colgado_escapular"])expect([x,app.ev("arSano("+JSON.stringify(x)+",['pullover_polea'])")]).toEqual([x,false]);
+        for(const x of ["remo_maquina","pec_deck_inverso","extension_triceps_polea"])expect([x,app.ev("arSano("+JSON.stringify(x)+",['pullover_polea'])")]).toEqual([x,true]);}
+      app.reiniciarMemoria();});
     test("los días que la semana armada deja libres son de descanso: Inicio no propone otra rutina, tampoco con una armada antes; la de postura sigue (HU-131)",async app=>{await carga(app);
       for(const [d,g] of [[masa(),"gym_empuje"],[salud(),"salud_fuerza_a"]]){
         app.sembrar(Object.assign({},d,{rp_plan:[null,null,null,null,null,"cuello_rostro",null]}));

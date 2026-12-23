@@ -2287,7 +2287,7 @@ const AR_TIT="Que la app la arme",AR_MIN=[20,30,45,60,75],AR_DIAMAX=10,   /* ser
     aisla_pecho:"extension_triceps_polea / empuje_v press_frances extension_triceps_sobrecabeza_polea extension_triceps_db wall_angels pec_puerta colgado_escapular pullover_polea",
     traccion_v:"remo_maquina remo_polea remo_db pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pec_puerta",
     traccion_h:"jalon_pecho pullover_polea pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado",
-    aisla_espalda:"remo_maquina remo_polea remo_db pec_deck_inverso extension_triceps_polea / empuje_v",
+    aisla_espalda:"remo_maquina remo_polea remo_db pec_deck_inverso extension_triceps_polea / empuje_v pec_puerta wall_angels colgado_escapular",
     aisla_hombro:"jalon_pecho remo_maquina remo_polea remo_db remo_banda / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pullover_polea aperturas_db elevaciones_laterales colgado_escapular wall_angels pec_puerta",
     aisla_biceps:"remo_maquina remo_polea remo_db / colgado_escapular caminata_granjero",aisla_triceps:"pullover_polea / colgado_escapular",
     rodilla:"maquina_gluteo hip_thrust_db puente_gluteo_banda abductores_maquina abduccion_banda / gato_camello bird_dog",cadera:"curl_femoral_sentado curl_femoral / aductores_maquina",
