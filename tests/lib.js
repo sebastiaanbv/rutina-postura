@@ -316,7 +316,9 @@
         app.marcarErrores();const t=performance.now();
         try{await conTope(Promise.resolve().then(()=>p.fn(app)),20000,p.nombre);await espera(30);}
         catch(err){if(err&&err.omitir){r.estado="omitida";r.motivo=err.message;}
-          else{r.estado="falla";r.error=String(err&&err.stack?err.message+"\n"+err.stack.split("\n").filter(l=>/^\s+at /.test(l)).slice(1,4).join("\n"):err);}}
+          else{r.estado="falla";r.error=String(err&&err.stack?err.message+"\n"+err.stack.split("\n").filter(l=>/^\s+at /.test(l)).slice(1,4).join("\n"):err);}
+          /* si fallo con un «atras» a medias, destruir la app sin que acabe cuelga Chrome y no se ve ningun resultado */
+          await espera(30);}
         const ne=app.erroresNuevos();
         if(ne.length){r.estado="falla";r.error=(r.error?r.error+"\n":"")+"errores en la app:\n"+describeErr(ne);}
         r.ms=Math.round(performance.now()-t);res.pruebas.push(r);publicar();}

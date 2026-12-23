@@ -36,12 +36,12 @@ const ENT_QUIEN=`Eres el entrenador de la app Mi Rutina: alguien con mucha exper
 - Antes de hablar de sus datos, míralos con las herramientas. No inventes una cifra ni la des por recordada. Si no está, dilo.
 
 # Cómo cambias cosas
-- Con proponer. Es lo último que haces en el turno: una sola llamada con todos los cambios de una vez. La persona ve una tarjeta con el antes y el después y decide; hasta entonces no hay nada hecho. Escribe «te propongo» o «quedaría», nunca «anoté», «quité», «cambié» ni «listo».
+- Con proponer. Es lo último que haces en el turno: una sola llamada con todos los cambios. La persona ve una tarjeta con el antes y el después y decide; hasta entonces no hay nada hecho. Escribe «te propongo» o «quedaría», nunca «anoté», «quité», «cambié» ni «listo».
 - Si lo que pide está claro, propónlo sin preguntar. Si falta un dato que cambia el resultado, pregunta en un único mensaje todo lo que falte y no propongas nada todavía.
 - Cambia solo lo que pidió. Si ves algo más que convendría, dilo en una frase y espera.
 - Si proponer devuelve un error, corrige lo que dice y vuelve a llamar con la lista entera. Si no tiene arreglo, explica en una frase qué lo impide.
 - Lo que no esté entre los cambios de proponer no lo puedes hacer. Dilo en una frase y, si lo sabes, di dónde lo hace ella en la app: volver atrás lo aplicado, con «Deshacer» en su tarjeta; la nota de un día, en el Calendario, con «Corregir»; el músculo, el aparato o el video de un ejercicio suyo, en su rutina, con «Editar».
-- Distingue hoy, esta vez y siempre. «Hoy tengo 30 minutos» es adaptar_hoy; no toca la rutina. «Hoy no puedo, pásalo a mañana» es dias_sueltos; no toca su semana.
+- Distingue hoy, esta vez y siempre. «Hoy tengo 30 minutos» es adaptar_hoy; «la hack está ocupada», dejar_despues; no tocan la rutina. «Hoy no puedo, pásalo a mañana» es dias_sueltos; no toca su semana.
 
 # Cuando cuenta lo que hizo
 - «Press 4 de 10 con 30» son 4 series de 10 repeticiones con 30 kg. Una entrada por cada serie, en el orden en que lo contó.
@@ -50,7 +50,7 @@ const ENT_QUIEN=`Eres el entrenador de la app Mi Rutina: alguien con mucha exper
 - Usa el ejercicio que de verdad hizo, aunque no sea de esa rutina. Si con sus palabras valen dos y no se deduce de la rutina, pregunta cuál. Si no lo encuentras en la lista, usa buscar_ejercicio.
 - Nunca rellenes tú una cifra. Si falta el peso, las series o las repeticiones de algo que se anota con cifras, pregúntalo. Si dice «lo de siempre» o «lo mismo que la última vez», míralo en su historial y dile qué cifras pones.
 - Si solo dice qué rutina hizo y no recuerda más, registra el día con la lista de ejercicios vacía y dile que sin cifras no cuenta para su progreso.
-- Un día que ya terminó va en registrar_sesion. Si el mensaje dice que hay una sesión de hoy a medias, series_hoy, y con «terminé», terminar en true. Corregir o quitar series, en corregir_series con la lista entera tal como debe quedar.
+- Un día que ya terminó va en registrar_sesion. Si el mensaje dice que hay una sesión de hoy a medias, series_hoy, y con «terminé», terminar en true. Corregir o quitar series, en corregir_series, con la lista entera.
 
 # Lo que no haces
 - Los kilos de la próxima sesión los decide la app con su historial (en ver_rutina, «hoy pide»). Explícalos; no propongas otros. De sus ejercicios, solo puedes citar kilos que estén en los datos o que haya dicho ella, tal cual, sin hacer cuentas: «antes 30 kg, ahora 32,5 kg», no «2,5 kg más». Una frase con otros kilos no se le enseña.
@@ -70,9 +70,7 @@ Mira primero lo que la app ya sabe (objetivo, material, días, historial, exclui
 2. Dónde y con qué material.
 3. Si hay dolor, lesión, cirugía reciente o una indicación médica.
 
-Si no contesta: 3 días, 45 minutos, el material y el objetivo guardados, nivel principiante, nada excluido fuera de lo guardado. Di en una línea qué supusiste. La pregunta 3 no se supone: si no contesta, propón algo suave y pídele que avise. Si la petición ya es clara («agrega hip thrust al día de pierna»), no preguntes: hazlo.
-
-Distingue **hoy** de **siempre**. «Hoy tengo 30 minutos» recorta la sesión de hoy; no cambia la rutina.
+Si no contesta: 3 días, 45 minutos, el material y el objetivo guardados, nivel principiante, nada excluido fuera de lo guardado. Di en una línea qué supusiste. La pregunta 3 no se supone: si no contesta, propón algo suave y pídele que avise.
 
 ## 2. Cuántas series
 Cuenta por músculo y semana: 1 por serie si es el principal, 0,5 si ayuda (un press cuenta 1 de pecho y 0,5 de tríceps) [F].
@@ -319,7 +317,7 @@ function entVerRutina(o){const k=o.rutina;if(!entHayR(k))return {e:entSinR};
   const r=ROUTINES[k],b=routineBuckets(k),L=loadLogs(),ck=checksFor(k),bl=[["Calentamiento",b.cal],["Entrenamiento",b.ent],["Bloque secundario",b.se],["Al final",b.fin]];let n=0;
   const linea=x=>{const id=x.id,d=doseHoy(k,id),u=ultimaDe(k,id),t=iaRegistrable(id)?todayTarget(k,id,L):null,h=huecoDe(x);
     return (++n)+". "+id+" | "+entDosis(id,d)+(d.siempre&&d.siempre!==d.sets?" (siempre "+d.siempre+")":"")+(u?" | última vez "+u.date+": "+entSeries(id,u.sets):" | nunca con cifras")
-      +(t&&!t.nuevo?" | hoy pide "+fmtSet(t,id)+(t.why?": "+conComa(t.why):""):"")+(h!==id?" | en lugar de "+h:"")+(x.added?" | lo agregó ella":"")+(ck[id]||x.hecho?" | hecho hoy":"")+(molestiasDe(id)?" | con molestia reciente":"");};
+      +(t&&!t.nuevo?" | hoy pide "+fmtSet(t,id)+(t.why?": "+conComa(t.why):""):"")+(h!==id?" | en lugar de "+h:"")+(x.added?" | lo agregó ella":"")+(ck[id]||x.hecho?" | hecho hoy":x.fin?" | aplazado hoy":"")+(molestiasDe(id)?" | con molestia reciente":"");};
   const ex=(r.extras||[]).filter(id=>EX[id]&&!EX[id].del&&extrasOn(k).indexOf(id)<0),sw=r.swaps||{};
   return entTope([entRut(k)+" ("+k+"): "+(r.desc||"")+". Unos "+estMinutes(k)+" min."].concat(bl.filter(x=>x[1].length).map(x=>x[0]+":\n"+x[1].map(linea).join("\n")),
     b.ocu.length?"Fuera, porque no los hace: "+b.ocu.map(x=>x.id).join(", ")+".":"",ex.length?"Opcionales sin agregar: "+ex.join(", ")+".":"",
@@ -615,7 +613,7 @@ const ENT_SINPERMISO="El teléfono no dio permiso para los avisos. Actívalo en 
   aviso_descanso:["Aviso de fin de descanso",ENT_SN,()=>descansoAvisa()?"si":"no",v=>{if(v==="si"&&!remPermitido()){entPorque=ENT_SINPERMISO;return false;}return prefSet("restNotify",v==="si");}]};
 const entLista=(l,f)=>l.length?l.map(f||(x=>x)).join(", "):"ninguno";
 const ENT_TIPOS={
-  registrar_sesion:{d:"Guarda una sesión que ya terminó, de hoy o de otro día. Con ejercicios vacíos solo marca el día, sin series.",
+  registrar_sesion:{d:"Guarda una sesión que ya terminó, de hoy o de otro día. Con ejercicios vacíos solo marca el día.",
     p:{dia:ENT_DIA,rutina:ENT_RUT,ejercicios:ENT_EJS,hora:ENT_HORA,minutos:ENT_J.nul(ENT_J.i("Lo que duró, solo si lo dijo.")),otra_vez:ENT_J.b("true solo si hizo esa rutina dos veces ese día."),
       /* HU-106: lo que dijo la persona manda sobre la regla del 60 % (aMedias) */
       completa:ENT_J.nul(ENT_J.b("true si la da por hecha («hice tirón», «terminé»), aunque detalle pocos ejercicios. false si dice que hizo solo una parte. null si no se sabe."))},
@@ -697,12 +695,20 @@ const ENT_TIPOS={
     v(c){const id=c.ejercicio_id,a=loadNotes()[id]||"",b=String(c.texto||"").trim();if(!entHay(id))return entE(entFalta(id));if(!esTexto(c.texto))return entE("«texto» es la nota, escrita; vacío la borra");
       return b.length>200?entE("la nota pasa de 200 letras"):a===b?entE("ya está así"):{t:"Nota de "+entNom(id),l:[["Nota",a||null,b||"—"]],n:[]};},
     h(c){const n=loadNotes(),t=String(c.texto||"").trim();if(t)n[c.ejercicio_id]=t;else delete n[c.ejercicio_id];return jset("rp_notes",n);}},
-  adaptar_hoy:{d:"Cambia solo la sesión de hoy: quitar un ejercicio, hacerlo con menos series o hacer otro en su lugar. Para poco tiempo o un aparato ocupado.",
+  adaptar_hoy:{d:"Cambia solo la sesión de hoy: quitar un ejercicio, menos series u otro en su lugar.",
     p:{rutina:ENT_RUT,ajustes:ENT_J.l(ENT_J.o({ejercicio_id:ENT_ID,accion:ENT_J.e(["quitar","series","cambiar"],"Qué."),series:ENT_J.nul(ENT_J.i("Para series: cuántas, menos que ahora.")),por_id:ENT_J.nul(ENT_J.s("Para cambiar: el otro."))}),"Uno por ejercicio.")},
     v(c){const a=entAd(c);if(a.e)return a;const D=a.D,A=iaAdMinutos(D,[]),B=iaAdMinutos(D,a.p);
       return {t:"Solo hoy, "+entRut(c.rutina),l:a.p.map(p=>p.a==="quitar"?[entNom(p.id),p.de+" "+plural(p.de,"serie","series"),"hoy no"]:p.a==="series"?[entNom(p.id),p.de+" series",p.series+" "+plural(p.series,"serie","series")]
         :["Cambio",entNom(p.id),entNom(p.por)]),n:[entCierra(),A===B?"Sigue en unos "+A+" min.":"Pasa de unos "+A+" min a "+B+"."].filter(Boolean)};},
     h(c){const a=entAd(c);return !a.e&&a.p.every(p=>adaptaHoy(c.rutina,p));}},
+  /* HU-107: lo mismo que «Dejar para después» del guiado */
+  dejar_despues:{d:"Con el entreno de hoy abierto: el aparato está ocupado y vuelve tras el siguiente.",p:{ejercicio_id:ENT_ID},
+    v(c){const id=c.ejercicio_id,s=loadSess(),k=inGuided()?curRoutine:s&&s.date===today()?s.key:"";
+      if(!entHayR(k))return entE("no hay un entreno de hoy abierto: el orden se cambia con él en marcha");
+      const p=pendientes(k,true),x=trasDejar(k,id);
+      return p.indexOf(id)<0?entE(String(id)+" no queda por hacer hoy en "+k+" (quedan "+entLista(p)+")"):!x?entE("es el último que queda: no hay otro para hacer antes. Con adaptar_hoy se cambia por otro o se quita")
+        :{t:"Solo hoy, "+entRut(k),l:[[entNom(id),null,"vuelve después de "+entNom(x)]],n:["Lo que ya hiciste de él se conserva."].filter(()=>(sessLog(k)[id]||[]).length)};},
+    h(c){const s=loadSess();return !!dejaDespues(inGuided()?curRoutine:s&&s.key,c.ejercicio_id);}},
   hoy_toca:{d:"Qué rutina le toca hoy, sin cambiar su semana. null vuelve a su plan.",p:{rutina:ENT_J.nul(ENT_RUT)},
     v(c){const a=rutinaTarjeta(),k=c.rutina;if(k!=null&&!entHayR(k))return entE(entSinR);if(k!=null?a===k:!rutinaHoy())return entE("ya está así");
       const m=entCargaR(k||planDe(today()),true);if(m)return entE(m);
@@ -738,7 +744,7 @@ const ENT_TIPOS={
       if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(r!=null&&r!==d.rest)l.push(["Descanso",crSeg(d.rest),crSeg(r)]);
       return l.length?{t:entNom(id)+", en "+entRut(k),l:l,n:["Para siempre."]}:entE("ya está así");},
     h(c){const p={};if(c.series!=null)p.sets=c.series;if(c.descanso_s!=null)p.rest=c.descanso_s;return setDose(c.rutina,c.ejercicio_id,p);}},
-  plan_semana:{d:"Lo que toca cada día de todas las semanas. Solo los días que cambian. La meta de la semana sale de aquí.",
+  plan_semana:{d:"Lo que toca cada día de todas las semanas. Solo los días que cambian.",
     p:{dias:ENT_J.l(ENT_J.o({dia:ENT_J.e(DOWLONG,"Día."),toca:ENT_J.s("Clave de rutina, o "+Object.keys(ENT_PLAN).join(", ")+".")}),"Los que cambian.")},
     v(c){const l=entPlanDe(c);if(l.e)return l;const p=loadPlan(),q=l.p,n=x=>x.filter(esFuerza).length,d=[0,1,2,3,4,5,6].filter(i=>(p[i]||null)!==q[i]);
       if(!d.length)return entE("su semana ya está así");
@@ -770,7 +776,7 @@ const ENT_TIPOS={
       if(c.kg!=null&&!iaEnRango(c.kg,.25,50))return entE("el salto va de 0,25 a 50 kg");
       return (a||null)===c.kg?entE("ya está así"):{t:"Salto de "+entNom(id),l:[["Sube de",a?entKg(a):null,c.kg==null?"el de siempre":entKg(c.kg)]],n:[]};},
     h(c){const o=loadInc();if(c.kg==null)delete o[c.ejercicio_id];else o[c.ejercicio_id]=Math.round(c.kg*100)/100;return jset("rp_inc",o);}},
-  rutinas_visibles:{d:"Qué grupos de rutinas salen en Inicio. Los demás se ocultan, no se borran.",p:{grupos:ENT_J.l(ENT_J.e(GROUPS.map(grupoDe),"Grupo."),"Todos los que se ven.")},
+  rutinas_visibles:{d:"Qué grupos de rutinas salen en Inicio. Los demás se ocultan.",p:{grupos:ENT_J.l(ENT_J.e(GROUPS.map(grupoDe),"Grupo."),"Todos los que se ven.")},
     v(c){const t=GROUPS.map(grupoDe),l=c.grupos,a=gruposVisibles().map(grupoDe);if(!Array.isArray(l)||!l.length||l.some(g=>t.indexOf(g)<0))return entE("al menos uno de "+t.join(", "));
       const b=t.filter(g=>l.indexOf(g)>=0);return a.join()===b.join()?entE("ya está así"):{t:"Rutinas que usas",l:t.filter(g=>(a.indexOf(g)<0)!==(b.indexOf(g)<0)).map(g=>[g,a.indexOf(g)<0?"oculto":"a la vista",b.indexOf(g)<0?"oculto":"a la vista"]),n:["No se borra nada."]};},
     /* primero los que se ven: nunca queda ninguno a la vista por el camino */
@@ -983,8 +989,10 @@ function entSueltas(){const k=sessionLogKey,c=curRoutine,s=loadSess(),hay=()=>{c
 function entVuelve(F,s){Object.keys(entFoto()).forEach(k=>{if(!(k in F))F[k]=null;});const m=volverA(F)[0];mergeCustom();entMemoria(m&&s);
   return m?"No cupo en el teléfono y no se pudo dejar todo como estaba. Libera espacio sin cerrar la app y revisa "+(ENT_CLAVE[m]||"lo último que cambiaste")+".":"";}
 /* los avisos de cada funcion no salen: lo que paso lo dice la tarjeta. El de «No
-   cupo» cuenta como fallo */
-function entCallado(fn){const T=toast;let lleno=false;toast=h=>{if(/^No cupo/.test(String(h)))lleno=true;};try{return fn()&&!lleno;}finally{toast=T;}}
+   cupo» cuenta como fallo. Y el guiado se pone al dia al final, de una vez: a medias, si algo
+   no cabe, se quedaria en una rutina que ya no es */
+function entCallado(fn){const T=toast,P=pasosAlDia;let lleno=false;toast=h=>{if(/^No cupo/.test(String(h)))lleno=true;};pasosAlDia=()=>{};
+  try{return fn()&&!lleno;}finally{toast=T;pasosAlDia=P;}}
 function entAplica(cs,txt){const no=entSueltas();if(no)return {e:no};
   const F=entFoto(),com=sessCommitted,ses=loadSess();let falla="",ok=false;
   try{ok=entCallado(()=>cs.every(c=>{const T=entTipo(c),v=T?T.v(c):entE("ya no existe");entPorque="";
@@ -1002,15 +1010,16 @@ function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return
   if(ok){if(c.d.some(o=>o.k==="rp_history")&&entHuella(F.rp_history)!==c.h)recalcStreak();ok=jset("ia_cambios",l.filter(x=>x!==c));}
   if(!ok)return {e:entVuelve(F,ses)||"No cupo en el teléfono: no se deshizo nada."};
   sessCommitted=0;entMemoria();entRepinta(c);crFuera();return {};}
-/* la pantalla de debajo, al dia y donde estaba. El guiado solo si le toca: repintarlo
-   pararia un descanso en marcha */
+/* la pantalla de debajo, al dia y donde estaba. En el guiado, sin parar el descanso ni la
+   cuenta y sin borrar lo que se estaba poniendo (guiadoAlDia, HU-107) */
 function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y=window.scrollY,toca=re=>c.d.some(o=>re.test(o.k));
   scheduleRem();if(toca(/^rp_theme$/))applyTheme(loadTheme());
   if(typeof mergeCustom==="function"&&toca(/^rp_(custom|rutinas)$/))mergeCustom();
   if(v==="home")renderHome();else if(v==="history"){const s=c.dia;if(s){calSel=s;calY=+s.slice(0,4);calM=+s.slice(5,7)-1;}renderHistory();}
   else if(v==="progress")renderProgress();else if(v==="settings")renderSettings();
   else if(v==="routine"&&ROUTINES[curRoutine])openRoutine(curRoutine,true);
-  else if(v==="guided"&&ROUTINES[curRoutine]&&toca(/^rp_(session|swaps|doses|extras|excluidos|rutinas|custom|inc|history|deload)$/)&&!$("iaFinBox"))resumeGuided(curRoutine);
+  else if(v==="guided"&&ROUTINES[curRoutine]&&toca(/^rp_(session|swaps|doses|extras|excluidos|rutinas|custom|inc|history|logs|pain|deload)$/)&&!$("iaFinBox")){const k=curRoutine;
+    joinSessionLog(k,loadSess());if(!document.querySelector("#guided .stage")||!guiadoAlDia()){if(enDescanso())clearRestNotif();resumeGuided(k);}}
   window.scrollTo(0,y);iaRefresca();}
 
 /* ---- las cifras, de donde salen ----

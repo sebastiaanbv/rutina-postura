@@ -28,6 +28,26 @@
   const escribe=(app,v)=>{app.$("#lw").click();const i=app.$("#numin");i.value=v;i.dispatchEvent(new app.w.Event("input"));i.dispatchEvent(new app.w.Event("blur"));};
   const guardadas=app=>app.leer("rp_session").log[U].map(x=>[x.w,"a" in x?x.a:null,x.reps]);
 
+  /* HU-104 con HU-107: las dos reglas a la vez */
+  escenario("Ayuda · con una molestia anotada hoy, y con un cambio en pleno descanso",F.vacio,()=>{
+    test("no pide menos ayuda ni más repeticiones que la última vez, y no pierde los kilos; al quitarla, lo de antes",app=>{
+      const HOY={rp_pain:{[U]:[f(0)]}},ZONA={rp_pain:{[J]:[f(0)]}},q=(L,x)=>pide(app,L,x).slice(0,3);
+      /* rango lleno dos veces: pediria 15; con 9, pediria 10 */
+      mete(app,{});const [min,M]=app.w.repRange(U),lleno=[igual(9,20,M),igual(2,20,M)],sube=[igual(2,20,9)];
+      expect(q(lleno).slice(0,2)).toEqual([15,min]);expect(q(sube).slice(0,2)).toEqual([20,10]);
+      for(const [x,donde] of [[HOY,""],[ZONA," en esa zona"]]){
+        expect(q(lleno,x)).toEqual([20,M,"Molestia anotada hoy"+donde+": 20 kg de ayuda × "+M+", sin subir"]);
+        expect(q(sube,x)).toEqual([20,9,"Molestia anotada hoy"+donde+": 20 kg de ayuda × 9, sin subir"]);}
+      /* sin ayuda ya, y lo que pedia mas ayuda (dos veces por debajo) se queda */
+      expect(q([igual(2,0,8)],HOY)).toEqual([0,8,"Molestia anotada hoy: sin ayuda × 8, sin subir"]);
+      const dos=[igual(9,20,6),igual(2,20,6)],n=q(dos);expect(n[0]>20).toBe(true);expect(q(dos,HOY).slice(0,2)).toEqual(n.slice(0,2));app.reiniciarMemoria();});
+    test("un cambio en pleno descanso no para el reloj, y lo que sigue se lee con su ayuda",async app=>{
+      await abre(app,[igual(2,25,9)]);await registra(app);expect(!!app.$("#rarc")).toBe(true);const fin=app.ev("restEnds"),lee=()=>txt(app.$("#guided .gsig"));expect(lee()).toContain("25 kg de ayuda × 10");
+      expect(app.w.ponEnRutina(T,"plancha").ok||app.w.ponEnRutina(T,"flexiones").ok).toBe(true);app.w.repinta();app.calma();
+      expect([app.ev("restEnds"),!!app.$("#rarc")]).toEqual([fin,true]);expect(lee()).toContain("25 kg de ayuda × 10");salta(app);
+      expect(txt(app.$("#lw"))).toBe("25");app.reiniciarMemoria();});
+  });
+
   escenario("Ayuda · qué ejercicios la llevan y cómo se lee (HU-104)",F.vacio,()=>{
     test("las dos dominadas asistidas de la biblioteca, también las ya creadas y sin tocar sus datos; los fondos asistidos y lo demás, no",app=>{
       mete(app,{});const antes=localStorage.getItem("rp_custom"),EX=app.ev("EX");

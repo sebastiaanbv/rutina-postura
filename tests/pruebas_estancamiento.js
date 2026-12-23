@@ -542,7 +542,10 @@
       expect(app.leer("rp_reset")).toEqual(D.rp_reset);expect(app.leer("rp_doses").gym_tiron.jalon_pecho).toEqual({sets:4,until:h,antes:3});
       await rechaza(app,"rp_reset","[]");});
     test("con datos de v35, mirar no escribe nada y cada fila del radar ofrece sus salidas",async app=>{
-      await app.arrancar(F.dueno());const antes=app.foto();["progress","settings","home","progress"].forEach(v=>tab(app,v));
+      /* HU-107: lo hecho el dia mismo de la molestia no cuenta como estancado. Con la de los datos la vispera, salen de los dos */
+      const D=F.dueno();Object.keys(D.rp_pain).forEach(id=>D.rp_pain[id]=D.rp_pain[id].map(d=>new Date(Date.parse(d)-864e5).toISOString().slice(0,10)));
+      await app.arrancar(F.dueno());expect(app.w.stalled().every(x=>app.ev("sinDolor")(x.id))).toBe(true);
+      await app.arrancar(D);const antes=app.foto();["progress","settings","home","progress"].forEach(v=>tab(app,v));
       expect(app.foto()).toEqual(antes);expect(localStorage.getItem("rp_reset")).toBe(null);
       const st=app.w.stalled();expect(st.length).toBeGreaterThan(0);const sin=x=>app.ev("sinDolor")(x.id);
       /* la serie de mas, solo donde no hay una molestia anotada: los datos traen de los dos */

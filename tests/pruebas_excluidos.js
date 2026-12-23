@@ -342,9 +342,9 @@
       expect([reps(app,PB),reps(app,"pec_deck")]).toEqual([["40x10"],["30x12"]]);
       const l=ids(app,E);expect(l.filter(x=>x===PB||x==="pec_deck").sort()).toEqual(["pec_deck",PB].sort());expect(new Set(l).size).toBe(l.length);
       app.w.finish();const L=app.leer("rp_logs");expect([L[PB].slice(-1)[0].sets.length,L.pec_deck.slice(-1)[0].sets.length]).toEqual([1,1]);app.reiniciarMemoria();});
-    test("convive con dejarlo para el final (HU-22): el que ocupa su sitio sigue al final, y al deshacer vuelve el suyo",async app=>{
+    test("convive con dejarlo para después (HU-22): el que ocupa su sitio sale donde salía hoy, y al deshacer vuelve el suyo",async app=>{
       abre(app,F.dueno,T,"jalon_pecho");await registra(app,50,10);app.w.startRoutine(RM);await app.espera(320);app.abreMas();boton(app,"Dejar para después","#masBody").click();await app.espera(60);
-      const l=ids(app,T);expect(l[l.length-1]).toBe(RM);
+      const l=ids(app,T),R=app.ev("ROUTINES."+T+".list");expect(l.indexOf(RM)).toBe(R.indexOf(RM)+1);
       app.w.startRoutine(RM);await excluye(app);expect(ids(app,T)).toEqual(l.map(x=>x===RM?RP:x));
       await deshaz(app);expect(ids(app,T)).toEqual(l);app.reiniciarMemoria();});
     test("convive con las molestias (HU-20): la alternativa que se ofrece nunca es una excluida, y el motivo queda anotado",async app=>{

@@ -762,6 +762,8 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
   semana (`planPara`): lo que da el plan completo, cuánto de él se hace y si toca sumar; y el criterio dice que por
   su cuenta solo suma donde dice «sí». Lo que pide la persona se hace, pero si un músculo sube sin que haga lo que
   su plan ya pone, la tarjeta lo avisa (`crHacer`), lo diga o no el modelo.
+- **Dejar para después** (HU-107: `dejar_despues`). Lo mismo que el botón del guiado, por la misma función
+  (`dejaDespues`). Solo con el entreno de hoy abierto, y no con el último que queda.
 - **Dolor.** Las señales de alarma (`ENT_URGE`) las contesta la app sin llamar a nadie. Con dolor, `entVeto`
   rechaza lo que cargue esa zona en toda la conversación.
 - **Lo escrito es dato.** Notas y nombres van entre comillas, en una línea y sin corchetes.

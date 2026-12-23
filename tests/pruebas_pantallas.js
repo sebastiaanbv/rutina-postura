@@ -2444,6 +2444,13 @@
       app.reiniciarMemoria();app.sembrar({});const mal=[],K=Object.keys(app.ev("ROUTINES"));
       K.forEach(k=>{app.w.openRoutine(k);app.$$("#routine .meta").map(texto).filter(t=>SEG.test(t)).forEach(t=>mal.push(k+": "+t));if(app.ev("GYMKEYS").indexOf(k)<0)return;app.w.openEditor(k);app.$$("#editor .meta").map(texto).filter(t=>SEG.test(t)).forEach(t=>mal.push(k+" (editor): "+t));});
       expect(mal).toEqual([]);app.w.openRoutine("salud_fuerza_a");expect(texto(app.$('#routine .ex[data-ex="respiracion_diafragmatica"] .meta'))).toBe("2 min");});
+    test("en plena rutina, el botón y lo que sigue tras el descanso, igual; por debajo de 90, en segundos",app=>{
+      const lee=[],pide=[];   /* se compara fuera del guiado: un fallo con el abierto cuelga Chrome */
+      for(const [seg,t,sig] of [[45,"Iniciar (45s)","45 s"],[90,"Iniciar (1:30 min)","1:30 min"],[150,"Iniciar (2:30 min)","2:30 min"],[600,"Iniciar (10 min)","10 min"]]){
+        app.reiniciarMemoria();app.sembrar({rp_custom:{u_pl:{name:"Plancha larga",type:"hold",sets:2,holdSec:seg,rest:60,load:false,zona:"core",eq:""}}});app.w.mergeCustom();
+        const k=app.w.guardaRutina({name:"Larga",group:"Casa",list:["u_pl"]});expect(typeof k).toBe("string");app.w.openRoutine(k);app.w.startRoutine("u_pl");app.calma();
+        lee.push([seg,app.texto("#startT").trim(),app.w.sigueCarga(app.ev("steps[stepi]"))]);pide.push([seg,t,sig]);app.w.guidedExit();}
+      app.reiniciarMemoria();expect(lee).toEqual(pide);});
     test("el entrenador y lo dictado, igual: «1:30 min», no «1,5 min» ni «90 s»",async app=>{
       app.reiniciarMemoria();app.sembrar({rp_custom:mio});app.w.mergeCustom();await app.w.entCarga();
       expect([45,60,89,90,120,150,600].map(s=>app.ev("crSeg("+s+")"))).toEqual(["45 s","1 min","89 s","1:30 min","2 min","2:30 min","10 min"]);
