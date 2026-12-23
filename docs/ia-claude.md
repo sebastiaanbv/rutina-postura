@@ -24,7 +24,7 @@ no hay red.
 2. Después, el **comentario al terminar la sesión** (para las dos personas): es la función más
    barata, no cambia ningún dato y sirve para comprobar que todo funciona.
 3. Luego, para el dueño, la **revisión semanal de series por músculo** (estilo RP Hypertrophy) y,
-   para los dos, **adaptar la sesión de hoy** cuando hay un imprevisto.
+   para los dos, **adaptar el entreno de hoy** cuando hay un imprevisto.
 4. Las **preguntas de técnica** al final, si las anteriores se usan.
 5. **Opus 5.5 por defecto.** Con este uso, el precio no es lo que limita: la diferencia entre
    modelos es de céntimos a pocos dólares al mes. En Ajustes queda un selector para cambiar a
@@ -49,7 +49,7 @@ Cuatro reglas que no se negocian en ninguna fase:
 |---|---|---|---|---|
 | **Comentario al terminar la sesión** | Los dos | Un resumen en palabras de lo que hiciste y qué mirar la próxima vez | No | Sí, primera |
 | **Revisión semanal de series por músculo** | Dueño | Propone subir o bajar una serie en ejercicios concretos según el volumen de la semana, el estancamiento, las molestias y las repeticiones en reserva | Solo si aceptas cada propuesta | Sí |
-| **Adaptar la sesión de hoy** | Los dos | "Tengo 30 minutos", "no está libre la polea", "hoy no hay banco": la sesión ajustada solo con ejercicios tuyos. Si cuentas un dolor, solo quita o acorta y te recomienda consultar | Solo para hoy, y si aceptas | Sí |
+| **Adaptar el entreno de hoy** | Los dos | "Tengo 30 minutos", "no está libre la polea", "hoy no hay banco": la sesión ajustada solo con ejercicios tuyos. Si cuentas un dolor, solo quita o acorta y te recomienda consultar | Solo para hoy, y si aceptas | Sí |
 | **Preguntas de técnica** | Los dos (sobre todo la madre) | Dudas sobre un ejercicio, con sus pasos y su consejo como contexto | No | Sí, al final |
 | Mensajes de motivación sueltos | Madre | — | — | **Descartada** |
 | Que la IA decida los pesos | — | — | — | **Descartada** |
@@ -214,8 +214,8 @@ ejercicios **permitidos**, de modo que las restricciones nunca salen en claro).
 | Función | Datos que se envían |
 |---|---|
 | Comentario de fin de sesión | Nombre de la rutina; por ejercicio hecho hoy: nombre, series (peso × repeticiones y reserva), primera serie de la vez anterior, si hubo récord y si se anotó molestia hoy (sí/no); objetivo (masa o salud). |
-| Revisión semanal | Objetivo; series por músculo de la última semana y media de 4 semanas frente a la meta; por ejercicio de tus rutinas: series programadas, sesiones hechas, tendencia de fuerza (sube, igual, baja), si está estancado, número de molestias en 28 días y reserva media; sesiones por semana frente a la meta. |
-| Adaptar la sesión | Lista de ejercicios permitidos (nombre, equipo, músculo principal); la rutina de hoy con sus series; los cambios ya previstos en esa rutina; tu texto; ejercicios con molestia reciente. |
+| Revisión semanal | Objetivo; series por músculo de la última semana y media de 4 semanas frente a la meta, con lo que da el plan completo, cuánto de él se hace y si toca sumar (HU-105); por ejercicio de tus rutinas: series programadas, sesiones hechas, tendencia de fuerza (sube, igual, baja), si está estancado, número de molestias en 28 días y reserva media; sesiones por semana frente a la meta. |
+| Adaptar el entreno | Lista de ejercicios permitidos (nombre, equipo, músculo principal); la rutina de hoy con sus series; los cambios ya previstos en esa rutina; tu texto; ejercicios con molestia reciente. |
 | Preguntas de técnica | El ejercicio (nombre, pasos, consejo, músculos, equipo), tu última serie y tu pregunta. |
 
 *Desde HU-89 (permiso v3):* el **entrenador** envía más, y el permiso se vuelve a pedir. Con cada
@@ -229,7 +229,9 @@ gasto ni el permiso.
 - El asistente viene **apagado**. Para encenderlo hay que pegar una clave **y** aceptar en Ajustes
   una pantalla que lista, en lenguaje llano, la tabla de arriba y a quién se envía.
 - El consentimiento se guarda con un número de versión. Si cambia lo que se envía, la app vuelve a
-  pedirlo antes de la siguiente llamada.
+  pedirlo antes de la siguiente llamada. Lo que cuenta es un dato nuevo: una cuenta con lo que ya se enviaba
+  (HU-105, lo que da el plan completo: las series de cada ejercicio por las veces que toca a la semana) se
+  añade a la lista sin volver a pedirlo, igual que otra palabra para lo mismo.
 - Se puede retirar en cualquier momento (apagar el asistente o quitar la clave).
 - Es por teléfono: no viaja en la copia de seguridad, para que restaurar la copia de una persona
   en otro teléfono no dé por aceptado nada en nombre de nadie.
@@ -259,7 +261,7 @@ gasto ni el permiso.
   series en un ejercicio con molestia reciente.
 - **Con dolor, ningún ejercicio nuevo.** La app no puede saber por un texto libre qué ejercicios
   cargan la zona que duele (una rodilla afecta a sentadillas, zancadas, prensa y extensiones). Por
-  eso, cuando la persona cuenta un dolor, "Adaptar la sesión" solo puede quitar ejercicios o bajar
+  eso, cuando la persona cuenta un dolor, "Adaptar el entreno" solo puede quitar ejercicios o bajar
   series: el código descarta cualquier cambio por otro ejercicio, diga lo que diga el modelo
   (sección 9.3).
 - **Nada de pesos ni superseries.** El modelo no puede proponer pesos (los calcula la app) ni
@@ -475,7 +477,7 @@ function iaCostoUSD(modelo, u){ const M = IA_MODELOS[modelo];
   sesión de hoy, el texto de la persona). Nada de fechas, horas ni identificadores en el sistema.
 - La caché dura 5 minutos y escribir en ella cuesta 1,25 veces la entrada, así que solo compensa
   cuando hay una segunda llamada con el mismo prefijo en ese plazo. Se marca `cache_control` solo en
-  **adaptar la sesión** (la segunda opción reutiliza sistema + catálogo) y en **preguntas de
+  **adaptar el entreno** (la segunda opción reutiliza sistema + catálogo) y en **preguntas de
   técnica** (la conversación crece). En las funciones de una sola llamada no se marca: pagaría la
   escritura sin lectura.
 - El mínimo cacheable en los tres modelos es de 512 tokens; el prefijo de "adaptar" ronda 3.500.
@@ -567,12 +569,15 @@ funciones que cambian algo muestran cada cambio con "Aplicar" y "Ahora no".
 - **Qué resuelve:** lo que hace RP Hypertrophy cada semana: mirar el volumen por músculo frente a
   la meta y proponer ajustes pequeños, con su motivo.
 - **Para quién:** el dueño (objetivo masa). Con objetivo salud viene apagada; si se enciende, usa las
-  metas de `MUSCGOAL_SALUD` y solo propone para que cada grupo grande llegue a su mínimo.
+  metas de `MUSCGOAL_SALUD` y solo propone para que cada grupo grande llegue a su mínimo. Si el plan ya
+  lleva a todos, o se hace menos del 80 %, no hay nada que proponer y no se llama al modelo (HU-105).
 - **Cuándo:** tarjeta en Progreso, una vez por semana, con al menos 2 semanas de registros.
 - **Entradas:** `muscleSets()` de los últimos 7 y 28 días frente a `muscGoal()`; por ejercicio de
   las rutinas del teléfono: `dose(k,id).sets`, sesiones en 4 semanas, tendencia de `bestE1`,
   pertenencia a `stalled()`, molestias en 28 días (`rp_pain`), reserva media (`s.rir`); y
-  `weekStats()`. Unos 3.500 tokens de datos.
+  `weekStats()`. Unos 3.500 tokens de datos. Desde la HU-105, por músculo también lo que da el plan completo
+  (`plannedSets`), cuánto de él se hace en las semanas enteras y si toca sumar (`planPara`, con la misma
+  cuenta que Progreso).
 - **Esfuerzo y tamaño:** `effort: "medium"`, `max_tokens: 12000`. Sin caché.
 - **Salida:**
 
@@ -601,15 +606,20 @@ funciones que cambian algo muestran cada cambio con "Aplicar" y "Ahora no".
   - `series_actuales` coincide con `dose(rutina, id).sets`; si no, el modelo leyó mal y se descarta.
   - Cambio de exactamente ±1 serie; resultado entre 1 y 6 (o el valor actual, si ya era mayor).
   - No se sube en ejercicios con molestia en 28 días ni en los de `stalled()`.
+  - No se sube donde Progreso no lo pediría (HU-105): si el plan completo ya llega a la meta, si se hace menos
+    del 80 % de lo que pone, con una molestia en ese músculo, en descarga o con una que empieza mañana. Lo decide
+    `planMus`, que es quien pinta Progreso; no hay copia de la regla. En un ejercicio con dos músculos principales
+    basta con que le toque a uno.
   - No se sube un músculo cuya media de 4 semanas ya pasa de 1,25 veces su meta.
   - Como mucho +2 series netas por músculo y semana (sumando con las fracciones de `MUSC`).
+  - Si no queda ninguna, la app dice por qué con sus propios datos (`iaRevSinNada`), sin llamar otra vez.
   - Como mucho 4 propuestas; con cada una se muestra la duración estimada de la rutina antes y
     después (`estMinutes`), calculada por la app.
 - **Escribe datos:** solo al pulsar "Aplicar" en una propuesta, con `setDose(rutina, id, {sets})`,
   la misma función que usa el selector de series del modo guiado. Deshacer es su botón "Volver a las
   sugeridas". Rechazar no escribe nada.
 
-### 9.3 Adaptar la sesión de hoy (HU-06e)
+### 9.3 Adaptar el entreno de hoy (HU-06e)
 
 - **Qué resuelve:** los imprevistos reales: poco tiempo, una máquina ocupada o que no existe, en
   palabras de la persona. No sirve para entrenar alrededor de un dolor (ver "Modo dolor").
@@ -740,6 +750,10 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Lo que ya se hacía a mano** (HU-96: `dias_sueltos`, `cambiar_rutina`, `alternativas`, `ejercicio_propio`,
   `descartar_hoy`). `v` lo ensaya con la función de la app y la tarjeta enseña el resultado. En `dias_sueltos`
   van los dos días, y avisa si la semana se queda por debajo de la meta.
+- **Sumar series** (HU-105). `ver_progreso` lleva, por músculo, las mismas tres columnas que la revisión de la
+  semana (`planPara`): lo que da el plan completo, cuánto de él se hace y si toca sumar; y el criterio dice que por
+  su cuenta solo suma donde dice «sí». Lo que pide la persona se hace, pero si un músculo sube sin que haga lo que
+  su plan ya pone, la tarjeta lo avisa (`crHacer`), lo diga o no el modelo.
 - **Dolor.** Las señales de alarma (`ENT_URGE`) las contesta la app sin llamar a nadie. Con dolor, `entVeto`
   rechaza lo que cargue esa zona en toda la conversación.
 - **Lo escrito es dato.** Notas y nombres van entre comillas, en una línea y sin corchetes.
@@ -774,7 +788,7 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 |---|---|---:|---:|---:|---:|
 | Comentario de fin de sesión | low | 2.200 (sistema 1.200 + datos 1.000) | 1.000 (600 + 400) | 16 + 13 = 29 | 29 |
 | Revisión semanal | medium | 5.000 (1.500 + 3.500) | 3.800 (3.000 + 800) | 4,5 + 4,5 = 9 | 9 |
-| Adaptar la sesión | medium | 4.400 por llamada (1.500 + catálogo 2.000 + rutina 800 + texto 100) | 3.100 por llamada (2.500 + 600) | 6 + 4 = 10 | 13 (un 30 % pide "otra opción") |
+| Adaptar el entreno | medium | 4.400 por llamada (1.500 + catálogo 2.000 + rutina 800 + texto 100) | 3.100 por llamada (2.500 + 600) | 6 + 4 = 10 | 13 (un 30 % pide "otra opción") |
 | Preguntas de técnica | low | 3.400 (dos turnos: 1.400 + 2.000) | 1.600 (dos turnos de 500 + 300) | 4 + 6 = 10 | 20 turnos |
 
 **Tokens al mes.**
@@ -817,7 +831,7 @@ Con Sonnet 5.5 el peor caso es la mitad (≈ $4,75) y con Haiku 5.5, $0,24.
 
 **Lo que esto significa para elegir modelo.** Con este uso, pasar de Opus 5.5 a Haiku 5.5 ahorra
 unos $3 al mes. La decisión debería guiarse por la calidad de las propuestas y por la espera en el
-gimnasio, no por el precio. Si Opus 5.5 resulta lento para "adaptar la sesión", hay dos palancas
+gimnasio, no por el precio. Si Opus 5.5 resulta lento para "adaptar el entreno", hay dos palancas
 antes de cambiar de modelo: bajar el esfuerzo de esa función a `low` o probar Sonnet 5.5.
 
 **Caché.** En "adaptar", la segunda opción reutiliza unos 3.500 tokens: marcar la caché encarece
@@ -999,6 +1013,7 @@ Criterios de aceptación:
 - Cada propuesta se aplica por separado con `setDose`; se deshace con "Volver a las sugeridas";
   rechazar no escribe nada.
 - Una propuesta cuyo `series_actuales` no coincide con `dose()` se descarta.
+- Nunca suma donde Progreso dice que primero se complete el plan; si por eso no queda ninguna, lo dice (HU-105).
 
 Tareas:
 
@@ -1011,7 +1026,7 @@ Tareas:
 | Variante para objetivo salud (apagada por defecto) | 1 |
 | Pruebas simuladas | 3 |
 
-### HU-06e · Adaptar la sesión de hoy
+### HU-06e · Adaptar el entreno de hoy
 
 *Prioridad media · para los dos · 22 h*
 

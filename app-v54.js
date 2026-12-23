@@ -2663,7 +2663,7 @@ function creaEjercicio(def,op){def=esObj(def)?def:{};const b=(window.BIB||[]).fi
    en la lista, hecho y delante del nuevo, con sus series; cambiar un
    ejercicio nunca mueve ni esconde lo que ya se registro.
    adapt {quitar:{id:1}, series:{id:n}, cambiar:{original:[de,a]}, otra:1}: lo
-   que se acepto en «Adaptar la sesion de hoy» (HU-06e), solo ids y numeros.
+   que se acepto en «Adaptar el entreno de hoy» (HU-06e), solo ids y numeros.
    t: el dia de la sesion que se mira (la de ayer sin cerrar), hoy si no viene */
 function sesionDe(k,t){const s=loadSess();return s&&s.key===k&&s.date===(t||today())?s:null;}
 function campoSess(s,c){const v=s&&s[c];return v&&typeof v==="object"&&!Array.isArray(v)?v:{};}
@@ -2965,7 +2965,7 @@ function sinAdaptar(k){const a=adaptDe(k),c=campoSess(a,"cambiar"),foto=fotoClav
     ok=conLista(s=>{if(s)ponSess(s,"adapt",m=>{delete m.quitar;});return !s||jset("rp_session",s);})
       &&Object.keys(c).every(o=>!(Array.isArray(c[o])&&EX[c[o][0]]&&ocupa(k,o)===c[o][1])||cambiaEj(k,o,c[o][0],true))
       &&conLista(s=>{if(s){if(a.otra)s.adapt={otra:1};else delete s.adapt;return jset("rp_session",s);}return true;});
-  if(!ok){volverA(foto);toast("No cupo en el teléfono: la sesión sigue adaptada. Libera espacio y vuelve a intentarlo.",7000);return;}
+  if(!ok){volverA(foto);toast("No cupo en el teléfono: el entreno sigue adaptado. Libera espacio y vuelve a intentarlo.",7000);return;}
   /* lo propuesto se puede volver a aplicar sin pedirlo otra vez */
   if(iaAdAntes&&iaAdAntes.k===k)(iaAdAntes.p||[]).forEach(p=>{delete p.hecha;});
   openRoutine(k,true);toast("Hoy, tu rutina de siempre.");}
@@ -5409,7 +5409,7 @@ function fichaCuerpo(s){
    mitad de la cuarta serie, donde te das cuenta de que te sobra o te falta una. */
 function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
   const k=curRoutine,d=doseHoy(k,s.id),base=seriesSug(k,s.id),ov=(doseOv(k,s.id)||{}),de=relevaA(k,s.id);
-  const ajustada=ov.sets!=null&&ov.sets!==base,causa=d.adapt?": adaptaste la sesión":d.por?" por "+d.por:"";
+  const ajustada=ov.sets!=null&&ov.sets!==base,causa=d.adapt?": adaptaste el entreno":d.por?" por "+d.por:"";
   return `<div class="stepper sunk"><div class="lab">Series</div><div class="row">
       <button class="sq" onclick="gAdjSets(-1)" aria-label="Una serie menos">−</button>
       <b style="cursor:default" aria-live="polite">${d.sets}</b>
@@ -6847,17 +6847,19 @@ function iaEstadoTexto(){
   if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
   if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
   const rev=iaRevActiva();
-  return "Listo. «Entrenador» es el botón redondo del menú. También ayuda en cada rutina («Dictar series», «Adaptar la sesión de hoy»), en cada ejercicio («Preguntar una duda»)"+(rev?", al terminar y en Progreso («Revisión de la semana»).":" y al terminar.");}
+  return "Listo. «Entrenador» es el botón redondo del menú. También ayuda en cada rutina («Dictar series», «Adaptar el entreno de hoy»), en cada ejercicio («Preguntar una duda»)"+(rev?", al terminar y en Progreso («Revisión de la semana»).":" y al terminar.");}
 /* como esta, en negrita; lo que hay que hacer o donde se encuentra, detras */
 function iaEstadoHTML(){const t=iaEstadoTexto(),i=(t+" ").indexOf(". ")+1;return `<b>${esc(t.slice(0,i))}</b>${esc(t.slice(i))}`;}
-/* lo que envia cada funcion, tal como se acepta: si aqui cambia algo, sube IA_CONSENT */
+/* lo que envia cada funcion, tal como se acepta: con un dato nuevo, sube IA_CONSENT. No lo son otra palabra
+   para lo mismo ni una cuenta con lo que ya se envia, como lo que da el plan, que son esas series por esas veces (HU-105);
+   pero se dicen */
 const IA_ENVIA=[
-  ["Hablar con el entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y la sesión que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
+  ["Hablar con el entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y el entreno que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
   ["Dictar series","el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso."],
-  ["Adaptar la sesión de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
+  ["Adaptar el entreno de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
   ["Preguntas sobre un ejercicio","lo que preguntas (300 caracteres como mucho) y lo que ya preguntaste hoy sobre él con sus respuestas, tu objetivo, lo que la app dice de ese ejercicio (su nombre, sus pasos, su consejo, sus músculos y su equipo) y las repeticiones de tu última serie, con cuántas más podías."],
   ["Comentario al terminar","el nombre de la rutina, tu objetivo y, de cada ejercicio que hiciste, su nombre, sus series (peso, repeticiones y cuántas más podías), la primera serie de la vez anterior, si hubo récord y si anotaste una molestia (sí o no)."],
-  ["Revisión de la semana","tu objetivo, tus sesiones de esta semana y de la anterior con tu meta, tus series por músculo (los últimos 7 días, la media de las últimas semanas y su meta) y, de cada ejercicio de tus rutinas, su nombre, sus series, cuántas veces por semana toca, cuántas lo hiciste en 4 semanas, si tu marca sube o baja, si está estancado, si anotaste una molestia (sí o no) y cuántas repeticiones más podías hacer, de media."]];
+  ["Revisión de la semana","tu objetivo, tus entrenos de esta semana y de la anterior con tu meta, tus series por músculo (los últimos 7 días, la media de las últimas semanas, su meta, lo que da tu plan completo, cuánto de él haces y si toca sumar) y, de cada ejercicio de tus rutinas, su nombre, sus series, cuántas veces por semana toca, cuántas lo hiciste en 4 semanas, si tu marca sube o baja, si está estancado, si anotaste una molestia (sí o no) y cuántas repeticiones más podías hacer, de media."]];
 /* HU-80: el resumen dice lo esencial y el detalle entero va plegado en la misma
    tarjeta, encima de «Acepto» */
 const IA_RASGO={"claude-opus-5-6":"El que mejor entiende","claude-sonnet-5-6":"Término medio","claude-haiku-5-5":"El más rápido y barato"};
@@ -6885,7 +6887,7 @@ function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGast
       ${si?`<div class="fh"><b>Aceptado el ${esc(String(c.fecha||"").split("-").reverse().join("/"))}.</b> Puedes retirarlo cuando quieras.</div>
       <button class="minibtn" onclick="iaRetirar()">Retirar el permiso</button>`
       :`<button class="minibtn" onclick="iaAceptar()">${ic("check","sm")} Acepto</button>`}</div>
-    ${k&&si&&goalPref()==="salud"?`<div class="ajgrupo">${ajFilaTog("","Revisión de la semana","En Progreso, una vez por semana, puede proponerte una serie más donde un grupo grande de músculos no llega a lo recomendado. Tú decides cada cambio.",
+    ${k&&si&&goalPref()==="salud"?`<div class="ajgrupo">${ajFilaTog("","Revisión de la semana","En Progreso, una vez por semana, puede proponerte una serie más donde tu plan no llega a lo recomendado para un grupo grande de músculos. Tú decides cada cambio.",
       ajTog("iaRevTog","iaRevCambia()",iaRevActiva(),"Revisión de la semana"))}</div>`:""}
     ${ajTitulo("Modelo")}${ajOpciones("Modelo",iaModelo(),"iaElegirModelo",Object.keys(M).map(id=>[id,"",M[id].nombre,(IA_RASGO[id]?IA_RASGO[id]+" · ":"")+iaCharlaTxt(id)]))}
     ${ajNota("Centavos de dólar por una conversación de tres mensajes, más o menos. Lo que llevas gastado de verdad está aquí debajo.")}
@@ -7070,7 +7072,7 @@ function iaVozCtor(){return window.SpeechRecognition||window.webkitSpeechRecogni
    charla y tienen su rejilla para corregir */
 function iaBotonDictar(){return (iaDisponible()&&ROUTINES[curRoutine])
   ?`<button class="minibtn" onclick="iaDictarAbrir()">${ic("mic","sm")} Dictar series</button>${
-    iaPuedeAdaptar(curRoutine)?`<button class="minibtn" onclick="iaAdAbrir()">${ic("swap","sm")} Adaptar la sesión de hoy</button>`:""}`:"";}
+    iaPuedeAdaptar(curRoutine)?`<button class="minibtn" onclick="iaAdAbrir()">${ic("swap","sm")} Adaptar el entreno de hoy</button>`:""}`:"";}
 let iaD=null;   /* la hoja abierta: {k, fase, texto, error, tipo, filas, noEnt, perm, dolor, ctrl, n, rec, elige, guardado} */
 /* tras cerrar la hoja, el toque que llega tarde (un doble toque en Guardar)
    no cae en lo de debajo: la rutina no recibe toques durante SERIE_MS */
@@ -7101,7 +7103,7 @@ function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
   const vista=d.fase+"|"+d.elige,arriba=d.vista!==vista;d.vista=vista;
   const err=d.error?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(d.error)}</div>`:"";
   if(d.modo==="pregunta"){$("iaTitle").textContent="Preguntar una duda";h=iaPregHTML(d);}
-  else if(d.modo){$("iaTitle").textContent="Adaptar la sesión de hoy";h=iaAdHTML(d);}
+  else if(d.modo){$("iaTitle").textContent="Adaptar el entreno de hoy";h=iaAdHTML(d);}
   else if(d.fase==="confirmar"&&d.elige!=null){const f=d.filas[d.elige]||{};
     $("iaTitle").textContent="Ejercicio de la serie "+(d.elige+1);
     h=d.perm.map(x=>`<div class="planopt${x===f.ejercicio_id?" sel":""}" onclick="iaEligeEj('${x}')" role="button" tabindex="0" data-id="${x}"><div style="flex:1;min-width:0">${esc(EX[x].name)}</div></div>`).join("")
@@ -7369,9 +7371,10 @@ const IA_GRANDES=["pecho","espalda","cuadriceps","gluteo","isquios"];
 const IA_SIS_REV=IA_SIS_COMUN+"\n"+["Tu tarea: revisar las series de la semana por músculo y proponer, solo donde haga falta, sumar o quitar una serie de un ejercicio.",
   "- propuestas: de 0 a 4, la más útil primero. Cada una cambia un ejercicio de una rutina en exactamente una serie, más o menos. series_actuales es la cifra de «series» de su fila, copiada tal cual; series_nuevas es esa cifra más 1 o menos 1, entre 1 y 6.",
   "- Si nada lo pide, deja la lista vacía: no propongas por proponer.",
+  "- Suma solo en un ejercicio cuyo músculo principal, el que más cuenta en cada serie, tenga «sí» en la columna «sumar». Si dice «no», casi siempre es que lo que falta ya está en su plan: el plan completo ya llega a la meta, o hace menos del 80 % de lo que el plan pone. Ahí no se suma: lo que se recomienda es completar el plan, y eso ya se lo dice la app, no lo repitas en el resumen.",
   "- No sumes en un ejercicio con molestia, estancado o que no se hizo en las últimas semanas, ni a un músculo que ya pasa de su meta. Entre todas las propuestas, no sumes más de 2 series por semana a un mismo músculo: cuenta cuántas veces por semana toca la rutina.",
   "- Quitar tiene sentido con molestia, con un estancamiento en el que ya no podía hacer más, o con un músculo muy por encima de su meta.",
-  "- Con objetivo salud y mantenimiento propón solo sumar, y solo donde pecho, espalda, cuádriceps, glúteo o isquios no llegan a su meta.",
+  "- Con objetivo salud y mantenimiento propón solo sumar, y solo donde pecho, espalda, cuádriceps, glúteo o isquios tengan «sí» en «sumar».",
   "- motivo: una frase de 160 caracteres como mucho que explique por qué. resumen: una frase de 200 caracteres como mucho sobre cómo va la semana, sin adelantar las propuestas.",
   "- Cita solo cifras que estén en los datos, sin hacer cuentas nuevas."].join("\n");
 function iaRevActiva(){return goalPref()!=="salud"||iaAjustes().revision_salud===true;}
@@ -7387,9 +7390,9 @@ function iaRevDias(logs){const hoy=today(),d28=dOffset(27),sem={};let ini=null,n
 /* rp_logs sin los dias de descarga, de ninguna rutina */
 function sinDiasDescarga(logs){const l=descargas();if(!l.length)return logs;
   const o={};Object.keys(logs).forEach(id=>{o[id]=[].concat(logs[id]||[]).filter(r=>r&&!enDescarga(r.date,l));});return o;}
-/* lo que se mira: por musculo, los ultimos 7 dias y la media semanal; por
-   ejercicio, lo que se hace siempre en cada rutina (sin lo de hoy ni el
-   calentamiento) */
+/* lo que se mira: por musculo, los ultimos 7 dias, la media semanal y lo que
+   da el plan (HU-105); por ejercicio, lo que se hace siempre en cada rutina
+   (sin lo de hoy ni el calentamiento) */
 function iaRevDatos(LOGS){const todos=LOGS||loadLogs(),logs=sinDiasDescarga(todos),hoy=today(),dias=iaRevDias(logs)||28,desde=dOffset(dias-1),d28=dOffset(27),dl=descargas(),
     enDl=n=>{let c=0;while(n--)if(enDescarga(dOffset(n),dl))c++;return c;},utiles=Math.max(7,dias-enDl(dias)),
     perm=permitidos(),meta=muscGoal(),est=stalled(todos).map(x=>x.id),ult=muscleSets(dOffset(6),hoy,todos),tot=muscleSets(desde,hoy,logs),
@@ -7404,14 +7407,15 @@ function iaRevDatos(LOGS){const todos=LOGS||loadLogs(),logs=sinDiasDescarga(todo
       marca:ps.length<2?"sin datos":ps[ps.length-1]>ps[0]*1.005?"sube":ps[ps.length-1]<ps[0]*0.995?"baja":"igual",
       est:est.indexOf(id)>=0,dolor:!sinDolor(id),rir:rir.length?rir.reduce((a,v)=>a+v,0)/rir.length:null});});});
   /* en salud, la semana a medias no resta, como en Progreso: si no, uno daba la meta por cumplida y el otro pedia sumar */
-  const sal=goalPref()==="salud"?musculosEn(0,logs):null;
-  return {dias:dias,meta:meta,ult:ult,media:m=>Math.max((tot[m]||0)*7/utiles,sal?sal(m).avg:0),filas:filas,descarga:enDl(7)?2:enDl(dias)?1:0};}
+  const sal=goalPref()==="salud"?musculosEn(0,logs):null,media=m=>Math.max((tot[m]||0)*7/utiles,sal?sal(m).avg:0),de=planPara(todos),plan={};
+  Object.keys(meta).forEach(m=>{plan[m]=de(m,media(m));});
+  return {dias:dias,meta:meta,ult:ult,media:media,plan:plan,filas:filas,descarga:enDl(7)?2:enDl(dias)?1:0};}
 function iaTextoRev(D){const una=x=>fmtC(Math.round(x*10)/10),w=weekStats(),lun=wkMonday(new Date()),ms={};lun.setDate(lun.getDate()-7);
   D.filas.forEach(f=>Object.keys(MUSC[f.id]).forEach(m=>{ms[m]=1;}));
   return iaObjetivo()+"\nSesiones de fuerza: "+w.hechas+" esta semana, "+(gymSessionsByWeek()[ds(lun)]||0)+" la semana pasada; meta "+w.goal+"."
     +(D.descarga?"\nHubo una semana de descarga, con la mitad de series a propósito: la media no la cuenta"+(D.descarga>1?", pero los últimos 7 días sí la tocan. Fíjate en la media.":"."):"")
-    +"\nSeries por músculo y semana (músculo | últimos 7 días | media de las últimas "+una(D.dias/7)+" semanas | meta):\n"
-    +Object.keys(D.meta).filter(m=>ms[m]).map(m=>[MUSCNAME[m]||m,una(D.ult[m]||0),una(D.media(m)),D.meta[m]||"sin meta"].join(" | ")).join("\n")
+    +"\nSeries por músculo y semana (músculo | últimos 7 días | media de las últimas "+una(D.dias/7)+" semanas | meta | lo que da su plan completo | cuánto de ese plan hace, en semanas enteras | sumar):\n"
+    +Object.keys(D.meta).filter(m=>ms[m]).map(m=>[MUSCNAME[m]||m,una(D.ult[m]||0),una(D.media(m)),D.meta[m]||"sin meta",D.plan[m].txt].join(" | ")).join("\n")
     +"\nEjercicios (rutina | id | nombre | músculos y cuánto cuenta cada serie | series | veces por semana que toca la rutina | sesiones en las últimas 4 semanas | marca | estancado | molestia | repeticiones de más que podía hacer, de media):\n"
     +D.filas.map(f=>[f.k,f.id,EX[f.id].name,Object.keys(MUSC[f.id]).map(m=>(MUSCNAME[m]||m)+" "+una(MUSC[f.id][m])).join(", "),f.sets,f.veces,f.n,f.marca,
       f.est?"sí":"no",f.dolor?"sí":"no",f.rir==null?"sin anotar":una(f.rir)].join(" | ")).join("\n");}
@@ -7428,13 +7432,21 @@ const IA_MEDICO=/tendin|menisc|ligament|hernia|artros|artrit|bursit|desgarr|cont
    pesos, cifras u otros ejercicios que los de ids */
 function iaFrase(v,max,ids,datos,mas){const t=iaLimpia(v);
   return t&&iaHabla(t)&&!IA_MEDICO.test(iaLlano(t))&&iaPesosOk(t,[])&&!iaCitaAjeno(t,ids)&&iaCifrasOk(t,datos,mas)?iaCorta(t,max):"";}
-/* una propuesta por si sola, con los datos de ahora: {k, id, de, a} */
+/* una propuesta por si sola, con los datos de ahora: {k, id, de, a}. Sumar, solo donde Progreso lo pediria: lo dice
+   planMus, no una copia de su regla (HU-105) */
 function iaRevVale(p,D){const f=p&&D.filas.find(x=>x.k===p.k&&x.id===p.id),salud=goalPref()==="salud";
   if(!f||f.sets!==p.de||!iaEnRango(p.a,1,Math.max(6,p.de),true)||Math.abs(p.a-p.de)!==1)return false;
   if(p.a<p.de)return !salud;
   if(f.dolor||f.est)return false;
   const M=MUSC[p.id],top=Math.max(...Object.keys(M).map(m=>M[m])),suyos=Object.keys(M).filter(m=>M[m]===top);
-  return salud?suyos.some(m=>IA_GRANDES.indexOf(m)>=0&&D.media(m)<D.meta[m]):suyos.every(m=>D.meta[m]==null||D.media(m)<=1.25*D.meta[m]);}
+  return suyos.some(m=>(D.plan[m]||{}).pide&&(!salud||IA_GRANDES.indexOf(m)>=0))&&(salud||suyos.every(m=>D.meta[m]==null||D.media(m)<=1.25*D.meta[m]));}
+/* sin propuestas: si lo que va corto ya esta en su plan y no lo hizo entero, eso, que lo sabe la app sin preguntar otra vez.
+   Primero, cuanto hace de todo el plan, si es bastante menos: de cada musculo cuenta hasta lo que el plan pone, que pasarse
+   en uno no tapa el que falta. Si no, el musculo al que mas le falta */
+function iaRevSinNada(D){const P=D.plan,l=Object.keys(P).filter(m=>P[m].hacer).sort((a,b)=>D.meta[b]-D.media(b)-D.meta[a]+D.media(a)),
+    en=Object.keys(P).filter(m=>P[m].n&&P[m].hace!=null),pone=en.reduce((s,m)=>s+P[m].n,0),hace=en.reduce((s,m)=>s+Math.min(P[m].n,P[m].hace),0);
+  return !l.length?"Tus series se quedan como están.":en.length&&vaCorto(hace,pone)?"En las últimas semanas hiciste el "+Math.floor(100*hace/pone+1e-6)+" % de las series de tu plan: complétalo antes de sumar."
+    :"Tu plan ya trae series de "+(MUSCNAME[l[0]]||l[0]).toLowerCase()+" que aún no haces: complétalo antes de sumar.";}
 /* el tope de 2 series por musculo cuenta solo lo que sube: cada propuesta se
    aplica por separado, y la que baja puede quedarse sin aplicar. Si algo se
    descarta, el resumen puede hablar de ello: tampoco sale */
@@ -7473,10 +7485,10 @@ function iaRevHTML(LOGS){if(!iaClave()||!iaConsentido()||!iaRevActiva()||enDesca
         &&(x.p.hecha?dose(x.p.k,x.p.id,true).sets===x.p.a:iaRevVale(x.p,D))),
       quedan=v.some(x=>!x.p.hecha),duele=v.some(x=>molestiasDe(x.p.id)>0)||detectarDolor([g.resumen].concat(v.map(x=>x.p.motivo)).join(" "));
     if(!quedan&&!R.vista)return "";
-    return caja((duele?iaConsultaHTML():"")+`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${g.resumen?": "+esc(g.resumen):""}</div>`
+    return caja((duele?iaConsultaHTML():"")+(g.resumen||v.length?`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${g.resumen?": "+esc(g.resumen):""}</div>`:"")
       +v.map(x=>iaRevFila(x.p,x.i)).join("")
       +(quedan?`<div class="expl">Nada cambia hasta que toques «Aplicar». Lo que dejes con «Ahora no» puede volver a salir hasta el domingo.</div>`
-        :`<div class="expl">${v.length?"No queda nada más por decidir.":"Tus series se quedan como están."} La próxima revisión, desde el lunes.</div>`));}
+        :`<div class="expl">${v.length?"No queda nada más por decidir.":Object.keys(R.no).length?"Tus series se quedan como están.":iaRevSinNada(D)} La próxima revisión, desde el lunes.</div>`));}
   if(R.fase==="pensando")return caja(iaPensandoHTML("iaRevCancela()"));
   const e=iaErrorHTML(R),hay=iaDisponible();
   if(!e&&!hay||!iaRevDias(sinDiasDescarga(logs)))return "";
@@ -7486,13 +7498,16 @@ function iaRevPinta(){const b=$("iaRevCaja");if(b){const h=iaRevHTML();if(b.inne
 async function iaRevisar(){const R=iaR;if(R.fase==="pensando"||!iaDisponible()||iaRevGuardada()||iaRevDoble())return;
   const D=iaRevDatos();
   if(!D.filas.length){R.error="No hay ejercicios que el entrenador pueda usar contigo.";iaRevPinta();return;}
+  const listo=r=>{R.no={};R.vista=true;iaGuardaAjustes({revision:{semana:wkKey(new Date()),obj:goalPref(),resumen:r.resumen,p:r.p}});};
+  /* por salud solo se suma: si a nada se le puede, cualquier respuesta se descartaria. No se paga por ella */
+  if(!D.filas.some(f=>[1,-1].some(n=>iaRevVale({k:f.k,id:f.id,de:f.sets,a:f.sets+n},D)))){listo({resumen:"",p:[]});R.error="";iaRefresca();return;}
   const n=++R.n,ctrl=new AbortController(),datos=iaTextoRev(D);let r=null,e=null;
   R.ctrl=ctrl;R.fase="pensando";R.error="";R.tipo=null;iaRevPinta();
   try{r=await iaPedir("revision",{sistema:IA_SIS_REV,variable:datos,esquema:iaEsquemaRev(D),esfuerzo:"medium",maxTokens:12000,senal:ctrl.signal});}catch(x){e=x;}
   if(iaR!==R||R.n!==n)return;
   if(!e&&!(r=iaValidaRev(r,iaRevDatos(),datos)))e=new IaError("esquema");
   R.ctrl=null;R.fase="boton";R.tipo=e&&e.tipo||null;R.error=e?iaMensaje(e,true):"";
-  if(!e){R.no={};R.vista=true;iaGuardaAjustes({revision:{semana:wkKey(new Date()),obj:goalPref(),resumen:r.resumen,p:r.p}});}
+  if(!e)listo(r);
   iaRefresca();}
 function iaRevCancela(){const R=iaR;if(R.fase!=="pensando"||iaRevDoble())return;R.n++;
   if(R.ctrl)try{R.ctrl.abort();}catch(e){}
@@ -7507,7 +7522,7 @@ function iaRevNo(i){if(iaRevDoble())return;iaR.no[i]=1;iaR.vista=true;iaRevPinta
 function iaRevVuelve(i){if(iaRevDoble())return;const g=iaRevGuardada(),p=g&&g.p[i];
   if(p&&p.hecha){setDose(p.k,p.id,{sets:null});delete p.hecha;iaGuardaAjustes({revision:g});}
   iaRevPinta();}
-/* ---- HU-06e: adaptar la sesion de hoy ----
+/* ---- HU-06e: adaptar el entreno de hoy ----
    Un imprevisto contado en una frase (poco tiempo, un aparato que falta) y la
    sesion ajustada con los ejercicios de siempre. Lo que propone el modelo se
    comprueba al llegar, al pintarlo y al aplicarlo; lo que se acepta vive en
@@ -7610,10 +7625,10 @@ const iaAdQuedan=(d,D)=>d.p.filter(p=>!p.hecha&&!p.no&&iaAdVale(p,D,d));
 function iaAdFila(p,i,D){const n=EX[p.id].name,ser=p.series+" "+plural(p.series,"serie","series"),f=D.filas.find(y=>y.id===p.id),
     que=p.a==="quitar"?"Fuera por hoy":p.a==="series"?(p.hecha?"Hoy, "+ser:`Hoy, de ${p.de} a ${ser}`):`Hoy, ${esc(EX[p.por].name)} · ${ser}`;
   return `<div class="iaprop" data-i="${i}"><b>${esc(n)}</b><div class="cambio">${p.hecha?ic("check","xs")+" Hecho: "+que.charAt(0).toLowerCase()+que.slice(1):que}</div>
-    ${p.hecha?"":`<div>${esc(p.motivo||"Para ajustar la sesión a lo que contaste.")}</div>
+    ${p.hecha?"":`<div>${esc(p.motivo||"Para ajustar el entreno a lo que contaste.")}</div>
     ${p.a==="cambiar"&&f&&f.n?`<div class="fh">${f.n===1?"La serie ya hecha se queda":`Las ${f.n} series ya hechas se quedan`} en ${esc(n)}.</div>`:""}
     <div class="acc"><button class="minibtn" onclick="iaAdAplica(${i})" aria-label="Aplicar: ${esc(n)}">${ic("check","sm")} Aplicar</button><button class="minibtn" onclick="iaAdNo(${i})" aria-label="Ahora no: ${esc(n)}">Ahora no</button></div>`}</div>`;}
-function iaAdDura(d,D,l){const a=iaAdMinutos(D,[]),b=iaAdMinutos(D,l),que=D.empezada?"Lo que te queda":"La sesión";
+function iaAdDura(d,D,l){const a=iaAdMinutos(D,[]),b=iaAdMinutos(D,l),que=D.empezada?"Lo que te queda":"El entreno";
   return (!l.length?`${que} ocupa unos ${a} min.`:a===b?`${que} sigue en unos ${a} min.`:`${que} pasa de unos ${a} min a ${b} min${l.length>1?" si aplicas todo":""}.`)
     +(d.min&&b>d.min?` Así queda en ${b} min, no en ${d.min}.`:"");}
 function iaAdHTML(d){const err=iaErrorHTML(Object.assign({},d,d.fase==="pensando"?{tipo:null}:{}));
@@ -7628,7 +7643,7 @@ function iaAdHTML(d){const err=iaErrorHTML(Object.assign({},d,d.fase==="pensando
   return (d.dolor?iaConsultaHTML():"")+err
     +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${d.nota?": "+esc(d.nota):""}</div>`
     +(v.length?`<div class="fh" aria-live="polite">${iaAdDura(d,D,q)}</div>`+v.map(x=>iaAdFila(x.p,x.i,D)).join("")
-      :`<div class="finempty">${d.p.length?"Tu sesión se queda como está.":"No encontró nada que cambiar en lo que te queda hoy."}</div>`)
+      :`<div class="finempty">${d.p.length?"Tu entreno se queda como está.":"No encontró nada que cambiar en lo que te queda hoy."}</div>`)
     +(q.length>1?`<button class="btn" onclick="iaAdTodo()">${ic("check","sm")} Aplicar todo</button>`:"")
     +(otra?`<button class="btn sec" onclick="iaAdEnviar(true)">Otra opción</button>`:"")
     +`<button class="btn sec" onclick="iaAdVuelve()">Corregir el texto</button><button class="btn sec" onclick="iaCerrar()">${v.some(x=>x.p.hecha)&&!q.length?"Listo":"Cerrar"}</button>`;}
@@ -7657,7 +7672,7 @@ function iaAdHaz(d,l){const o=sessConflict(d.k),foto=fotoClaves(["rp_session","r
   if(d.fecha!==today()){d.fase="texto";d.p=[];d.error="Ya es otro día: vuelve a pedirlo.";return false;}
   if(o){d.error=iaAdOcupada(o);return false;}
   for(const p of l)if(p&&!p.hecha&&!p.no&&iaAdVale(p,iaAdDatos(d.k),d)){
-    if(!adaptaHoy(d.k,p)){volverA(foto);d.error="No cupo en el teléfono: la sesión sigue como estaba. Libera espacio y vuelve a intentarlo.";return false;}
+    if(!adaptaHoy(d.k,p)){volverA(foto);d.error="No cupo en el teléfono: el entreno sigue como estaba. Libera espacio y vuelve a intentarlo.";return false;}
     van.push(p);}
   van.forEach(p=>{p.hecha=true;});d.error="";
   if(van.length){d.aplicado=true;if(d.otra)iaAdMarcaOtra(d);}
@@ -9452,24 +9467,26 @@ function faltaPorque(o,logs){const l=Object.values(logs).reduce((a,x)=>a.concat(
 /* HU-103: a quien hace bastante menos de lo que su plan ya pone para un musculo no se le pide mas plan.
    Bastante es menos del 80 %, el mismo corte con el que el entrenador no propone mas dias (crFlojo), en
    la media de las cuatro semanas de antes: solo las enteras desde que empezo y sin las de descarga. Con
-   menos de dos no se juzga: una semana floja no es una costumbre. Devuelve (musculo, lo que pone) => si */
-const PLAN_HECHO=.8;
-function sinCompletar(logs){let ini="9";Object.keys(logs).forEach(id=>{if(MUSC[id])[].concat(logs[id]||[]).forEach(r=>{if(r&&r.date<ini)ini=r.date;});});
+   menos de dos no se juzga: una semana floja no es una costumbre. Devuelve (musculo, lo que pone) => si.
+   planHecho: esa media, musculo => series, o null si no se juzga */
+const PLAN_HECHO=.8,vaCorto=(x,pone)=>x!=null&&x<pone*PLAN_HECHO-1e-9;
+function sinCompletar(logs){const h=planHecho(logs);return (m,pone)=>vaCorto(h(m),pone);}
+function planHecho(logs){let ini="9";Object.keys(logs).forEach(id=>{if(MUSC[id])[].concat(logs[id]||[]).forEach(r=>{if(r&&r.date<ini)ini=r.date;});});
   const dl=descargas(),l=[1,2,3,4].map(n=>[n,weekStart(n)]).filter(([n,a])=>a>=ini&&!dl.some(d=>d.from<=masDias(a,6)&&d.to>=a)).map(([n])=>seriesSemana(n,logs));
-  return (m,pone)=>l.length>1&&l.reduce((s,x)=>s+(x[m]||0),0)/l.length<pone*PLAN_HECHO-1e-9;}
-/* bajo «Tu punto debil»: si lo que falta es programa, semanas o sesiones. Sin plan, nada */
-function porQueDebil(o,logs){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return "";
-  const n=plannedSets(o.key),r=Math.round(n*10)/10;
-  if(n>=o.goal){const por=faltaPorque(o,logs);
+  return m=>l.length>1?l.reduce((s,x)=>s+(x[m]||0),0)/l.length:null;}
+/* bajo «Tu punto debil»: si lo que falta es programa, semanas o sesiones. Sin plan, nada. Lo decide planMus */
+function porQueDebil(o,logs){const p=planMus(o.key,sinCompletar(logs));if(!p)return "";
+  const n=p.n,r=Math.round(n*10)/10;
+  if(!p.falta){const por=faltaPorque(o,logs);
     if(plannedSets(o.key,true)<o.goal)por.push("de antes de sumar series");
     if(descargas().some(d=>d.from<=today()&&d.to>=weekStart(3)))por.push("de la semana de descarga");
     if(!por.length)por.push("de series que quedaron sin hacer");
     const u=por.pop();return '<div class="cmas">Tu programa ya cubre '+o.name+'; lo que falta viene '+(por.length?por.join(", ")+" o ":"")+u+'.</div>';}
   /* en descarga no se ofrece sumar: la semana es para lo contrario. Con una molestia anotada en
-     ese musculo, aunque fuera con otro ejercicio, tampoco: la misma regla que en planMus */
-  if(dueleEn(o.key,dolidos()))return '<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>';
-  if(sinCompletar(logs)(o.key,n))return '<div class="cmas">Tu programa ya pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana. Completarlo es lo que más te acerca; sumar viene después.</div>';
-  const q=descargaViva()?null:queSumar(o.key);
+     ese musculo, aunque fuera con otro ejercicio, tampoco */
+  if(p.duele)return '<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>';
+  if(p.poco)return '<div class="cmas">Tu programa ya pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana. Completarlo es lo que más te acerca; sumar viene después.</div>';
+  const q=p.toca?queSumar(o.key):null;
   return '<div class="cmas">'+(n?'Tu programa pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana'+(goalPref()==="salud"?'.':': no llega al objetivo.'):'Tu programa no trabaja ese músculo.')+'</div>'
     +(q?'<button class="minibtn" onclick="sumaSerie(\''+q.k+"','"+q.id+"'"+(q.extra?",true":"")+')">'+ic("plus","xs")+' '
       +(q.extra?'Agregar ':'Sumar 1 serie a ')+esc(nombreEj(q.id))+(q.extra?' a ':' en ')+esc(planShort(q.k))+'</button>':'');}
@@ -9494,12 +9511,22 @@ function pintaSuma(){renderProgress(true);const m=sumaMus&&(document.querySelect
    Un musculo va corto por dos cosas distintas: porque faltan sesiones o porque ni haciendo
    todo el plan se llega. Lo segundo no se arregla entrenando mas: se completa el plan, y un
    toque abre la hoja de agregar con lo que lo trabaja, para esa rutina.
-   null sin plan. n: series que da; falta: no llega; duele: no llega, pero primero que mejore; suma: se ofrece completarlo, que en
-   descarga o con una molestia anotada en ese musculo no toca; mas: lo mismo, llegue o no (HU-100);
-   poco: no llega, y ademas hace bastante menos de lo que ya pone: primero, completarlo (HU-103) */
+   null sin plan. n: series que da; falta: no llega; duele: no llega, pero primero que mejore;
+   poco: no llega, y ademas hace bastante menos de lo que ya pone: primero, completarlo (HU-103);
+   toca: le toca sumar, que en descarga o con una molestia anotada en ese musculo no; suma: y se ofrece, que hay
+   donde; mas: hay donde y no estorba, llegue o no (HU-100).
+   Es el unico sitio que lo decide: las filas, el punto debil, la revision con IA y el entrenador (HU-105) */
 const dondeSumar=()=>rutinasDelPlan().filter(sinRepetir).filter(k=>hayRutina(k)&&GYMKEYS.indexOf(k)>=0&&puestosFijos(k).length<RUTMAX);
-function planMus(m,sin){if(!rutinasDelPlan().some(hayRutina))return null;const n=plannedSets(m),falta=n<muscGoal()[m],duele=dueleEn(m,dolidos()),mas=!duele&&!descargaViva()&&dondeSumar().length>0,poco=falta&&!duele&&(sin||sinCompletar(loadLogs()))(m,n);
-  return {n:n,falta:falta,duele:falta&&duele,poco:poco,suma:falta&&mas&&!poco,mas:mas};}
+function planMus(m,sin){if(!rutinasDelPlan().some(hayRutina))return null;const n=plannedSets(m),falta=n<muscGoal()[m],duele=dueleEn(m,dolidos()),libre=!duele&&!descargaViva(),mas=libre&&dondeSumar().length>0,poco=falta&&!duele&&(sin||sinCompletar(loadLogs()))(m,n),toca=falta&&libre&&!poco;
+  return {n:n,falta:falta,duele:falta&&duele,poco:poco,toca:toca,suma:toca&&mas,mas:mas};}
+/* lo mismo para quien no ve la pantalla, la revision con IA y el entrenador. va: la media de series que lleva. Suma
+   parte: cuanto de lo que da el plan hace, en las semanas enteras (null, no se sabe); pide: va por debajo de su meta y
+   le toca sumar, que es a quien Progreso se lo ofrece; hacer: va por debajo y lo que le falta ya esta en su plan, sin
+   molestia ahi; txt: las tres columnas que lee el modelo. El tanto por ciento, hacia abajo: un 79,6 no puede leerse
+   como el 80 del corte */
+function planPara(logs){const h=planHecho(logs),sin=(m,pone)=>vaCorto(h(m),pone);
+  return (m,va)=>{const p=planMus(m,sin)||{n:0},x=h(m),parte=x==null||!p.n?null:x/p.n,va0=va<muscGoal()[m],pide=!!p.toca&&va0,hacer=va0&&p.n>0&&(!p.falta||p.poco)&&!(parte>.999)&&!dueleEn(m,dolidos());
+    return Object.assign({},p,{hace:x,parte:parte,pide:pide,hacer:hacer,txt:[fmtC(Math.round(p.n*10)/10),!p.n?"no lo trabaja":parte==null?"aún no se sabe":Math.floor(parte*100+1e-6)+" %",pide?"sí":"no"].join(" | ")});};}
 /* donde encaja otro de ese musculo, entre las de fuerza del plan. Primero, que quede alguno
    que esa rutina no lleve ya (con la biblioteca cargada). Luego la que mas lo trabaja, si ese
    dia aun le caben series (pasadas unas 11 ya casi no suman, y uno nuevo trae 3); si no, la

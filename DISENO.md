@@ -494,7 +494,7 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 
 **Las curvas tienen periodo** (HU-48): «3 m», «1 año» o «Todo», el mismo para la ficha, el guiado y el peso corporal, en `rp_prefs.chartRange`; sin elegir, 3 m. Una fecha de otro año lleva el año («22/12/25»). El cambio que acompaña a la curva es el de lo que se ve; el récord, el de siempre. Lo de fuera del periodo no se borra: si no hay nada dentro, la tarjeta lo dice y remite a uno más largo. Con más de 60 puntos sale uno por semana, el más alto, y lo dice al pie. La del peso es la media de 7 días de cada pesaje.
 
-**El punto débil dice de quién es la falta y qué hacer** (HU-36). Bajo «Tu punto débil: Hombro lateral, 4,5 de 12 series/semana» se mira lo que pone el plan (`plannedSets`, con el mismo reparto por músculo que `muscleSets`). Si llega al objetivo, no hay nada que sumar y se dice qué falta: cuatro semanas completas (se empezó hace menos), que acabe esta (las cuatro de antes sí llegaban), sesiones, si de verdad faltan, o que se hicieron cortas o adaptadas. Si no llega, un botón: «Sumar 1 serie a Elevaciones laterales en Empuje», como mucho dos sobre las del programa. En salud no se suben series: se agrega un opcional de la rutina. Se deshace en el aviso, o con «Volver a las sugeridas». Con botón va en «Qué hacer ahora»; sin él, al pie de Series por músculo. **Primero se completa, después se suma** (HU-103, `sinCompletar`): a quien hace menos del 80 % de lo que su plan ya pone para ese músculo no se le ofrece más, ni aquí ni en las filas de abajo («Con tu plan completo haces 9,5»), y se le dice que completarlo es lo que más le acerca. Es el corte con el que el entrenador deja de proponer más días (`PLAN_HECHO`), sobre la media de las semanas enteras de las cuatro anteriores, desde que empezó y sin las de descarga; con menos de dos no se juzga, porque una semana floja no es una costumbre. De paso frena al que acaba de sumar: hasta que lo haga, no se le pide otra. La molestia manda sobre todo esto. En salud el pie no sale (HU-100): lo dice su fila, una vez, y en ninguna parte se lee «no llega al objetivo».
+**El punto débil dice de quién es la falta y qué hacer** (HU-36). Bajo «Tu punto débil: Hombro lateral, 4,5 de 12 series/semana» se mira lo que pone el plan (`plannedSets`, con el mismo reparto por músculo que `muscleSets`). Si llega al objetivo, no hay nada que sumar y se dice qué falta: cuatro semanas completas (se empezó hace menos), que acabe esta (las cuatro de antes sí llegaban), sesiones, si de verdad faltan, o que se hicieron cortas o adaptadas. Si no llega, un botón: «Sumar 1 serie a Elevaciones laterales en Empuje», como mucho dos sobre las del programa. En salud no se suben series: se agrega un opcional de la rutina. Se deshace en el aviso, o con «Volver a las sugeridas». Con botón va en «Qué hacer ahora»; sin él, al pie de Series por músculo. **Primero se completa, después se suma** (HU-103, `sinCompletar`): a quien hace menos del 80 % de lo que su plan ya pone para ese músculo no se le ofrece más, ni aquí ni en las filas de abajo («Con tu plan completo haces 9,5»), y se le dice que completarlo es lo que más le acerca. Es el corte con el que el entrenador deja de proponer más días (`PLAN_HECHO`), sobre la media de las semanas enteras de las cuatro anteriores, desde que empezó y sin las de descarga; con menos de dos no se juzga, porque una semana floja no es una costumbre. De paso frena al que acaba de sumar: hasta que lo haga, no se le pide otra. **Si a un músculo le toca sumar lo decide un solo sitio, `planMus`** (HU-105): lo leen las filas, el punto débil, la revisión de la semana y el entrenador, que antes podían pedir lo contrario en la misma pantalla. La molestia manda sobre todo esto. En salud el pie no sale (HU-100): lo dice su fila, una vez, y en ninguna parte se lee «no llega al objetivo».
 
 El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo** (o de un cambio de banda, HU-40): el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada por cuenta propia, que no viene de un parón ni de dos fallos, no corta. Las sesiones de una **semana de descarga** (HU-44) no entran en la cuenta, ni para marcar ni para cortar. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
@@ -596,7 +596,8 @@ Si cambia uno, se repasa el otro.
   - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
     la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
     semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso
-    así empieza por «Ojo:». Hecho, «Ver la rutina» junto a «Deshacer»; si fue un ejercicio, baja hasta su
+    así empieza por «Ojo:», y también sumar a un músculo del que no hace lo que su plan ya pone (HU-105): avisa, no
+    lo impide, porque lo pide la persona. Hecho, «Ver la rutina» junto a «Deshacer»; si fue un ejercicio, baja hasta su
     fila y la resalta con el destello de la recién marcada (`veFila`, HU-95).
   - **Lo que se hace a mano, también aquí** (HU-96): pasar un entreno a otro día solo esa vez, el nombre, el
     orden, el original y el borrado de una rutina, con quién se turna un puesto, el nombre, los pasos y el
@@ -623,6 +624,10 @@ Si cambia uno, se repasa el otro.
   que toca. Cada propuesta es una fila: el ejercicio, la
   rutina con las series de antes y de después, el motivo, la duración calculada por la app y dos botones
   del mismo tamaño, «Aplicar» y «Ahora no». Aplicada, dice «Hecho» y deja «Volver a las sugeridas».
+  Sin propuestas (HU-105), una línea de la app, sin el rótulo de la sugerencia si el entrenador no dijo nada:
+  «En las últimas semanas hiciste el 50 % de las series de tu plan: complétalo antes de sumar» («series», porque
+  Constancia dice «33 % de tu plan» y son entrenos), «Tu plan ya trae series de pecho que aún no haces: complétalo
+  antes de sumar» o, si no hay nada que completar, «Tus series se quedan como están».
 
 
 ---
@@ -819,7 +824,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Mayúscula solo al principio.** "Finalizar rutina", no "Finalizar Rutina".
 - **Sin signos de exclamación** en texto de sistema. Se reservan para el momento de terminar una rutina.
 - **Plurales siempre correctos**: "1 semana cumplida", no "1 semanas cumplidas". Hay un helper `plural()`; usarlo.
-- **Una sola palabra para lo que se hace: «entreno»** (HU-103). Había tres («sesión», «entreno», «entrenamiento») y parecían cosas distintas. Vale para todo lo que se lee o se oye, también los avisos y las tarjetas del entrenador; por dentro (`rp_session`, los textos para el modelo) sigue «sesión». Queda «Adaptar la sesión de hoy», el nombre de esa ayuda del asistente, porque va en lo que se acepta al activarlo. «Entrenamiento» es solo el bloque central de una rutina.
+- **Una sola palabra para lo que se hace: «entreno»** (HU-103). Había tres («sesión», «entreno», «entrenamiento») y parecían cosas distintas. Vale para todo lo que se lee o se oye, también los avisos y las tarjetas del entrenador; por dentro (`rp_session`, los textos para el modelo) sigue «sesión». «Adaptar el entreno de hoy» y lo que se acepta al activar el asistente la dicen desde la HU-105: es otra palabra para lo mismo, no se envía nada distinto, y por eso no se vuelve a pedir el permiso. «Entrenamiento» es solo el bloque central de una rutina.
 - **El número primero, la unidad después**: "22,5 kg × 8", "3 de 10".
 - **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10" (con una sola, como la sentadilla copa, "9 kg × 10": `UNA_MANCUERNA` en los de la app; en los de la biblioteca y los propios lo dicen sus pasos o su nombre, `porMancuerna`); en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
 - **"1 rep"**, como cualquier otro plural.
@@ -998,7 +1003,7 @@ página lo vuelve a leer en cada apertura. Con dos años de datos y en un comput
 instalar y va por la red primero, como `index.html`. Los datos no cambian de forma. El permiso del asistente pasa a la
 versión 3 y se pide otra vez, porque el entrenador envía más que las funciones de antes.
 
-- **En la rutina, arriba queda un solo acceso a la IA.** «Dictar series» y «Adaptar la sesión de hoy» bajan al pie, junto
+- **En la rutina, arriba queda un solo acceso a la IA.** «Dictar series» y «Adaptar el entreno de hoy» bajan al pie, junto
   a «Editar rutina». No se quitan: gastan unas cinco veces menos que una charla y tienen su propia rejilla para corregir.
 - **«Tirón» es una lesión y también una rutina.** El aviso de dolor lo contaba siempre como lesión, y no se podía pedir
   nada para ese día. `detectarDolor` quita lo que de seguro es la rutina («el día de tirón») y lo que queda es dolor si se
@@ -1367,14 +1372,19 @@ asistente propone en Progreso sumar o quitar una serie, cuatro propuestas como m
     baja puede quedarse sin aplicar. Una rutina que toca dos veces por semana cuenta doble.
   - **Se guarda la revisión, no las negativas.** Vive en `ia_ajustes`, fuera de la copia, para no perderla al
     cerrar la app ni pagar otra. «Ahora no» no escribe nada, y por eso puede volver a salir hasta el domingo.
-  - **Con objetivo salud viene apagada.** Se enciende en Ajustes y solo suma, y solo donde un grupo grande no
-    llega a su mínimo.
+  - **Con objetivo salud viene apagada.** Se enciende en Ajustes y solo suma, y solo donde el plan no lleva a un
+    grupo grande a su mínimo. Si a nada se le puede sumar, lo dice sin llamar al modelo: cualquier respuesta se
+    descartaría, y se pagaría por ella (HU-105). Con el plan de fábrica es lo normal, porque llega a todo.
+  - **Primero se completa, después se suma, también aquí** (HU-105). El modelo recibe por músculo lo que da el
+    plan completo, cuánto de él se hace y si toca sumar, y la app descarta lo que sume donde Progreso no lo pediría
+    (`planMus`, la misma función). Si no queda nada, la frase la calcula la app al pintar, sin otra llamada. El
+    tanto por ciento va hacia abajo, para que un 79,6 no se lea como el 80 del corte.
   - **En semana de descarga no sale**, y después sus días no entran en la media: son la mitad de series a
     propósito y pediría sumar. A quien prueba una salida de «Estancado» no se le toca ese ejercicio: su serie
     temporal quedaría fija.
   - **`minutosCon` cuenta con otras series o con la rutina de siempre**, para decir cómo quedaría sin tocar nada.
 
-**Adaptar la sesión de hoy** (HU-06e). Un imprevisto contado en una frase («solo tengo 30 minutos», «la polea
+**Adaptar el entreno de hoy** (HU-06e). Un imprevisto contado en una frase («solo tengo 30 minutos», «la polea
 está ocupada») y la sesión ajustada con los ejercicios de siempre: qué quitar, bajar o cambiar, y por qué.
   - **Vive en la sesión** (`rp_session.adapt`, solo ids y números) y se va con ella al finalizar o descartar.
     Los cambios usan el «Solo hoy» que ya existía. `rp_swaps`, `rp_doses` y lo registrado no se tocan.
@@ -2081,7 +2091,8 @@ pedir y validar. Cómo se ve, en §8 «Entrenador».
 - **Decisión de producto:** Opus 5.6 por defecto, con Sonnet 5.6 y Haiku 5.5 en el selector y su
   costo a la vista (por conversación desde la HU-102; los 5.6 cuestan lo mismo que los 5.5; la tabla del estudio está al día), y un
   tope de $10 al mes. El permiso solo vale en la versión vigente (`IA_CONSENT`): si cambia lo que se
-  envía, se vuelve a pedir. No hay interruptor aparte: se apaga retirando el permiso o quitando la
+  envía, se vuelve a pedir. Una cuenta con datos que ya se enviaban no lo es: se añade a «Qué se envía» y el
+  permiso sigue (HU-105, lo que da el plan completo, que son esas series por esas veces a la semana). No hay interruptor aparte: se apaga retirando el permiso o quitando la
   clave. Una clave se acepta con 20 caracteres o más y sin espacios, sin exigir su prefijo, para que
   pasar a un intermediario (la opción b del estudio) no obligue a tocar esto.
 - **Pruebas** en `tests/pruebas_asistente.js` (nuevo), escenario «Asistente · base»: apagado de

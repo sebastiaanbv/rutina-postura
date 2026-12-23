@@ -93,7 +93,7 @@ Metas de la app. Músculo: pecho 14, espalda 16, cuádriceps, hombro lateral, b�
 Límites al proponer:
 - 2 a 4 series por ejercicio; 5 si está estancado; nunca más de 6.
 - Hasta 8–10 por músculo y sesión. Pasadas unas 11 no se detecta ventaja [D]: reparte en otro día.
-- Al ajustar por tu cuenta, máximo +2 semanales por músculo, y solo si progresa, se recupera y está bajo la meta. Subir series por costumbre no ha dado más músculo [D].
+- Al ajustar por tu cuenta, máximo +2 semanales por músculo, y solo si progresa, se recupera y ver_progreso dice «sí» en sumar; si dice «no», primero que complete su plan. Subir series por costumbre no ha dado más músculo [D].
 
 ## 3. Cómo repartir los días
 Con las mismas series, repartirlas en uno u otro número de días da casi el mismo músculo [F]. Busca dos toques semanales por músculo: caben más series buenas y ayuda a la fuerza.
@@ -350,9 +350,9 @@ function entVerHistorial(o){const de=o.desde==null?null:fechaDe(o.desde),a=o.has
   out.sort((x,y)=>x.f<y.f?1:x.f>y.f?-1:0);
   return "Del "+D+" al "+H+", lo más reciente primero:\n"+(entTope(out.map(x=>x.t).join("\n"),9000)||"nada registrado");}
 function entVerProgreso(){const hoy=muscleSets(dOffset(6),today()),ant=muscleSets(dOffset(34),dOffset(7)),g=muscGoal(),es=stalled(),pr=porEjercicio(prReales(30)),B=loadLogs(),
-    pain=Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id));
-  return ["Series por músculo (últimos 7 días | media de las 4 semanas de antes | lo que da su semana | meta):",
-    Object.keys(g).map(m=>MUSCNAME[m]+": "+fmtC(hoy[m]||0)+" | "+fmtC((ant[m]||0)/4)+" | "+fmtC(plannedSets(m))+" | "+(g[m]||"sin meta")).join("\n"),
+    pain=Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id)),P=crPlan();
+  return ["Series por músculo (últimos 7 días | media de las 4 semanas de antes | meta | lo que da su plan completo | cuánto de ese plan hace, en semanas enteras | sumar):",
+    Object.keys(g).map(m=>MUSCNAME[m]+": "+fmtC(hoy[m]||0)+" | "+fmtC((ant[m]||0)/4)+" | "+(g[m]||"sin meta")+" | "+P[m].txt).join("\n"),
     "Récords en 30 días: "+(pr.slice(0,8).map(p=>entNom(p.id)+" "+conComa(p.txt)+" ("+p.date+")").join("; ")||"ninguno")+".",
     "Estancados: "+(es.map(x=>x.id+" ("+x.sesiones+" sesiones, última "+entSeries(x.id,((B[x.id]||[]).slice(-1)[0]||{}).sets)+")").join("; ")||"ninguno")+".",
     pain.length?"Con molestia anotada en 4 semanas: "+pain.map(id=>id+" ("+molestiasDe(id)+" "+plural(molestiasDe(id),"vez","veces")+")").join(", ")+".":"Sin molestias anotadas en 4 semanas."].join("\n");}
@@ -874,7 +874,7 @@ function entRem(c){const h=c.horas;
   if(h!=null&&(!Array.isArray(h)||h.length>6||h.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))))return entE("las horas van como HH:MM, seis como mucho");
   if(c.dias!=null&&["todos","entreno"].indexOf(c.dias)<0)return entE("dias: todos o entreno");
   return remCon({times:h,mode:c.dias&&(c.dias==="todos"?"diario":"plan"),enabled:c.encendidos==null?null:c.encendidos===true});}
-/* lo mismo que comprueba «Adaptar la sesion de hoy» */
+/* lo mismo que comprueba «Adaptar el entreno de hoy» */
 function entAd(c){const k=c.rutina,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
   if(!entHayR(k))return entE(entSinR);if(o)return entE("hoy tiene "+entRut(o)+" a medias: hay que terminarla antes");
   if(!Array.isArray(l)||!l.length)return entE("faltan los ajustes");
@@ -1106,11 +1106,11 @@ let entCuenta=0;
    Los de crear ya lo dicen. Se ensaya entero, y otra vez si la persona quita uno */
 const ENT_SUMA=/^(dosis|(poner|quitar|cambiar|crear)_ejercicio|plan_semana)$/;
 function entCuentas(cs){const l=cs.filter(c=>ENT_SUMA.test(c.tipo));if(!l.length)return [];
-  try{return crEnsaya(()=>{const ks=l.map(c=>c.rutina).filter(entHayR).filter(sinRepetir),M=ks.map(crMin),s0=crSemana0(),p0=loadPlan();
+  try{return crEnsaya(()=>{const ks=l.map(c=>c.rutina).filter(entHayR).filter(sinRepetir),M=ks.map(crMin),s0=crSemana0(),p0=loadPlan(),P=crPlan();
     cs.forEach(c=>{if(ENT_SUMA.test(c.tipo)||/^(crear|rehacer)_/.test(c.tipo))entTipo(c).h(c);});
-    const f=crFlojo(p0,loadPlan()),b=cs.some(c=>/^(plan|crear)_(semana|rutina)$/.test(c.tipo))?"":crBaja(s0);
+    const f=crFlojo(p0,loadPlan()),otra=cs.some(c=>/^(plan|crear)_(semana|rutina)$/.test(c.tipo)),b=otra?"":crBaja(s0),h=otra?"":crHacer(s0,P);
     return ks.map((k,i)=>[k,M[i],crMin(k)]).filter(x=>x[1]!==x[2]).map(x=>entRut(x[0])+" pasa de "+x[1]+" min a "+x[2]+" min.")
-      .concat(b||[],crSemana(s0).concat(f||[]).map(t=>"Ojo: "+t+"."));});}catch(e){return [];}}
+      .concat(b||[],crSemana(s0).concat(f||[],h||[]).map(t=>"Ojo: "+t+"."));});}catch(e){return [];}}
 /* lo que dice el modelo, como texto llano: sin marcas, con las lineas que traiga */
 const entTexto=t=>typeof t==="string"?t.split(/\n+/).map(x=>iaLimpia(x.replace(/^\s*(#+|>)\s*/,"").replace(/^\s*[*•–]\s+/,"- "))).filter(Boolean).join("\n").slice(0,4000):"";
 
@@ -1507,6 +1507,11 @@ function crSemana(s0,no){const l=Object.keys(MUSCGOAL).map(m=>[m,plannedSets(m)]
 /* los musculos que pierden series y quedan por debajo de su meta de la semana, o "" */
 function crBaja(s0){const G=muscGoal(),l=Object.keys(G).map(m=>[m,s0[m],plannedSets(m)]).filter(([m,a,b])=>b<=a-1&&b<G[m]);
   return l.length?"Bajan sus series de la semana y no llegan a su meta: "+l.map(([m,a,b])=>crMus(m)+" de "+fmtC(a)+" a "+fmtC(b)+" (meta "+G[m]+")").join(", ")+".":"";}
+/* lo que dice Progreso de cada musculo. Y los que suben sin hacer lo que su plan ya pone, o "": se avisa y decide la
+   persona, que es quien lo pide (HU-105). P, de antes del cambio */
+const crPlan=()=>{const B=loadLogs(),de=planPara(B),va=musculosEn(0,B);return Object.fromEntries(Object.keys(MUSCGOAL).map(m=>[m,de(m,va(m).avg)]));};
+function crHacer(s0,P){const una=x=>fmtC(Math.round(x*10)/10),l=Object.keys(s0).filter(m=>plannedSets(m)>=s0[m]+1).map(m=>[m,P[m]]).filter(([m,p])=>p.hacer&&p.hace!=null);
+  return l.length?"tu plan ya pone series que no haces, de "+crLista(l.map(([m,p])=>crMus(m)+" ("+una(p.hace)+" de "+una(p.n)+" a la semana)"))+": completarlas te acerca más que sumar":"";}
 const crEquil=l=>l.some(k=>hayRutina(k)&&effList(k,SIEMPRE).some(id=>patronDe(id)==="equilibrio"));
 /* mas dias de fuerza de los que viene completando, con un mes de historia: lo que hizo, o "". Si no hizo
    ninguna es que vuelve, y eso es otra cosa */

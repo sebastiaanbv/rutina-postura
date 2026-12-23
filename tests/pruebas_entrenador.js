@@ -115,12 +115,38 @@
     test("las metas que lee el entrenador son las de la app, y las que en salud no hay se dicen (HU-100)",async app=>{
       const f=await listo(app,F.madre);await di(app,"¿cómo voy?",usa(["ver_progreso",{}]),dice("Bien."));
       const G=app.ev("MUSCGOAL_SALUD"),N=app.ev("MUSCNAME"),t=res(f,1);expect(Object.keys(G).filter(m=>!G[m]).length).toBe(3);
-      Object.keys(G).forEach(m=>expect(t.split("\\n").join("\n")).toMatch(new RegExp(N[m].replace("/",".")+": [\\d,]+ \\| [\\d,]+ \\| [\\d,]+ \\| "+(G[m]||"sin meta")+"(?:\\n|$)")));
+      Object.keys(G).forEach(m=>expect(t.split("\\n").join("\n")).toMatch(new RegExp(N[m].replace("/",".")+": [\\d,]+ \\| [\\d,]+ \\| "+(G[m]||"sin meta")+" \\| [\\d,]+ \\| (?:\\d+ %|aún no se sabe|no lo trabaja) \\| (?:sí|no)(?:\\n|$)")));
       const l=f.ll[0].system.map(x=>x.text).join("\n").split("\n").find(x=>x.indexOf("Metas de la app.")===0),s=l.slice(l.indexOf("Salud:")+7),o={};
       s.split(";")[0].replace(/([^\d]+) (\d)/g,(x,q,n)=>q.split(/, | y /).filter(Boolean).forEach(y=>{o[y.trim()]=Number(n);}));
       expect(o).toEqual({pecho:G.pecho,espalda:G.espalda,"cuádriceps":G.cuadriceps,"glúteo":G.gluteo,isquios:G.isquios,hombros:G.delt_lateral,"bíceps":G.biceps,"tríceps":G.triceps});
       expect([G.delt_posterior,G.delt_anterior]).toEqual([G.delt_lateral,G.delt_lateral]);
       expect(s).toMatch(/gemelo, aductores y trapecio, sin meta/);});
+
+    /* HU-105: a quien hace menos del 80 % de lo que su plan pone de pecho (10 de 13), Progreso le dice que lo complete;
+       de cuadriceps lo hace entero y no le llega: ahi si ofrece sumar */
+    const SANO=()=>{const D=F.dueno();D.rp_pain={};return D;},sube=(k,id,n)=>({tipo:"dosis",rutina:k,ejercicio_id:id,series:n,descanso_s:null}),
+      OJO=/Ojo: tu plan ya pone series que no haces, de pecho \(10 de 13 a la semana\): completarlas te acerca más que sumar\./;
+    test("lo que lee dice, músculo a músculo, lo mismo que Progreso: cuánto da el plan, cuánto de él hace y si toca sumar (HU-105)",async app=>{
+      for(const D of [SANO,F.dueno,F.madre]){const f=await listo(app,D);await di(app,"¿subo series?",usa(["ver_progreso",{}]),dice("Bien."));
+        const t=res(f,1).split("\\n").join("\n").split("\n"),N=app.ev("MUSCNAME"),G=app.w.muscGoal(),de=m=>t.find(x=>x.indexOf(N[m]+": ")===0).split(": ")[1].split(" | ").slice(2);
+        expect(t.join("\n")).toContain("| meta | lo que da su plan completo | cuánto de ese plan hace, en semanas enteras | sumar)");
+        if(D===SANO){expect(de("pecho")).toEqual(["14","13","76 %","no"]);expect(de("cuadriceps")).toEqual(["12","10","100 %","sí"]);}
+        app.w.history.back();await app.hasta(()=>!app.$("#entov").classList.contains("show"),3000,"cerrar");suelta(app);app.progresoEntero();
+        /* sin meta (salud) se puede agregar, pero nada lo pide */
+        const of=app.$$("#progress [data-mas]").map(b=>b.dataset.mas).filter(m=>G[m]).sort();expect(Object.keys(G).filter(m=>de(m)[3]==="sí").sort()).toEqual([...new Set(of)]);}
+      /* y la regla con la que ajusta por su cuenta es esa */
+      expect(app.ev("ENT_CRITERIO")).toMatch(/máximo \+2 semanales por músculo, y solo si progresa, se recupera y ver_progreso dice «sí» en sumar; si dice «no», primero que complete su plan/);});
+
+    test("si propone sumar donde Progreso no lo pediría, la tarjeta lo avisa y la persona decide; donde sí toca, no hay aviso (HU-105)",async app=>{
+      const f=await listo(app,SANO),t=()=>app.$$("#entLog .entcard").pop().textContent.replace(/\s+/g," ");
+      await di(app,"súbeme el press",propon([sube("gym_empuje","press_banca_db",5)]));expect(t()).toMatch(OJO);
+      await aplica(app);expect(app.w.dose("gym_empuje","press_banca_db",true).sets).toBe(5);
+      await di(app,"y en pierna",propon([sube("gym_pierna","hack_squat",app.w.dose("gym_pierna","hack_squat",true).sets+1)]));expect(t()).not.toContain("Ojo: tu plan ya pone");
+      /* bajar, descansar mas o sumar un ejercicio de lo que si toca, tampoco; otro ejercicio de pecho, si */
+      await di(app,"baja",propon([sube("gym_empuje","press_banca_db",4)]));expect(t()).not.toContain("Ojo: tu plan ya pone");
+      const nuevo=app.w.effList("gym_empuje").indexOf("aperturas_db")<0?"aperturas_db":"flexiones";
+      await di(app,"otro de pecho",propon([{tipo:"poner_ejercicio",rutina:"gym_empuje",ejercicio_id:nuevo,detras_de:null,series:3}]));expect(t()).toMatch(/Ojo: tu plan ya pone series que no haces, de pecho \(/);
+      expect(f.ll.length).toBe(4);});
 
     test("la petición: modelo y esfuerzo explícitos, sin thinking, caché al final del sistema y del último mensaje, y nunca la clave",async app=>{
       const f=await listo(app);await di(app,"hola",usa(["ver_semana",{}]),dice("Hola."));
