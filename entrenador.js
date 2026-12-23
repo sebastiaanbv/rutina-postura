@@ -326,7 +326,7 @@ function entVerRutina(o){const k=o.rutina;if(!entHayR(k))return {e:entSinR};
 function entVerSemana(){const w=weekStats(),a=adherence(),d=descargaViva(),t=todayDow(),fs=[0,1,2,3,4,5,6].map(i=>dOffset(t-i)),p=planDias(fs),pl=fs.map(f=>planCrudo(f)),so=loadSemana(),idx=histIndex(),lej=Object.keys(so).filter(f=>f>fs[6]).sort();
   return ["Esta semana (día: plan; hecho):",fs.map((f,i)=>DOWLONG[i]+" "+f+": "+(esNext(pl[i])?entPlanId(pl[i])+(ROUTINES[p[i]]?" ("+p[i]+")":""):entPlanId(pl[i]))+(f in so?", solo esta vez":"")+"; "+((idx[f]||[]).map(x=>x.key+(aMedias(x)?" a medias":"")).join(", ")||(f>today()?"por venir":f<planDesde()?"aún sin plan":"nada"))).join("\n"),
     lej.length?"Más adelante, solo esas fechas: "+lej.map(f=>f+" "+entPlanId(so[f])).join("; ")+".":"",
-    (w.goal?"Días de fuerza: "+w.hechas+" de "+w.goal:"Semana de descanso: ni suma ni corta la racha")+". Semanas seguidas cumplidas: "+w.racha+" (la mejor racha, "+w.mejor+").",
+    (w.goal?"Días de fuerza: "+w.hechas+" de "+w.goal:empiezas()?"Días de fuerza: aún no le toca ninguno, el plan empieza el "+empiezas().split(" ").pop()+": esta semana ni suma ni corta la racha":"Semana de descanso: ni suma ni corta la racha")+". Semanas seguidas cumplidas: "+w.racha+" (la mejor racha, "+w.mejor+").",
     a.planned?"En 4 semanas cumplió "+a.done+" de "+a.planned+" sesiones de fuerza previstas.":"",
     rutinaHoy()?"Para hoy eligió "+rutinaHoy()+".":"",d?"Semana de descarga del "+d.from+" al "+d.to+".":"No está en semana de descarga."].filter(Boolean).join("\n");}
 function entHistEj(id,n,de,a){const s=loadSess(),l=(loadLogs()[id]||[]).filter(r=>(!de||r.date>=de)&&(!a||r.date<=a)).slice(-n).reverse()
@@ -1179,7 +1179,7 @@ let entOye=null;
 const entSuelta=x=>x&&x.tipo==="dias_sueltos"?1:0,ENT_PLAN_=/^(plan_semana|crear_)/;
 /* unas fechas sueltas con la semana que la misma tarjeta deja puesta (HU-115). Las que con la de ahora eran
    una semana de descanso y con la nueva no, vuelven al modelo: la tarjeta diria una cosa y quedaria otra */
-function entTrasPlan(c,pl){const l=entSueltos(c),ls=l.e?[]:Object.keys(l.d).map(lunDe).filter(sinRepetir),cero=()=>ponSemana(l.d)?ls.filter(f=>metaViva(f)===0):[],A=l.e?[]:crEnsaya(cero);
+function entTrasPlan(c,pl){const l=entSueltos(c),ls=l.e?[]:Object.keys(l.d).map(lunDe).filter(sinRepetir),cero=()=>ponSemana(l.d)?ls.filter(semDescanso):[],A=l.e?[]:crEnsaya(cero);
   return crEnsaya(()=>{entCallado(()=>pl.forEach(x=>entTipo(x).h(x)));
     const no=l.e?[]:crEnsaya(()=>{const B=cero();return [].concat(...A.filter(f=>B.indexOf(f)<0).map(f=>DIAS7.map(i=>masDias(f,i)).filter(g=>g>=today()&&esFuerza(planCrudo(g)))));});
     return no.length?entE("con la semana nueva, para que esas fechas sean de descanso faltan "+no.join(", ")):entTipo(c).v(c);});}

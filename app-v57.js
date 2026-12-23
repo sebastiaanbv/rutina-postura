@@ -1430,18 +1430,25 @@ function weekGoal(){const p=loadPlan();
 function planDesde(){const d=prefGet("planDesde","");return FECHA.test(d)&&d<=today()?d:"";}
 /* la meta de la semana en curso (o la del lunes l; s: los dias sueltos, si no son los guardados). En la
    que se puso el plan, lo de antes de ese dia no se debe: cuentan los que quedaban y lo que ya se hubiera
-   hecho, tambien ese dia, sin pasar de la de siempre. HU-115: lo puesto en descanso solo para su fecha, tampoco. 0: semana de descanso */
+   hecho, tambien ese dia, sin pasar de la de siempre. HU-115: lo puesto en descanso solo para su fecha, tampoco. 0: semana
+   de descanso o, puesto el plan sin dias suyos por delante, una que aun no empieza (HU-119): se leia «0 de 1» sin poder hacerlo */
 function metaViva(l,s){l=l||wkKey(new Date());const n=weekGoal(),d=planDesde(),p=loadPlan(),q=noSeDeben(l,p,s||loadSemana());if(d<=l||!p.some(esFuerza))return n-q;
   const ya=histRows().reduce((s,r)=>s+(GYMKEYS.indexOf(r.key)>=0&&r.date>=l&&(r.date<d||r.date===d&&!esFuerza(p[dowDe(d)]))?r.cuenta:0),0);
-  return Math.max(1,Math.min(n,ya+p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length))-q;}
+  return Math.min(n,ya+p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length)-q;}
 /* HU-115: cuantos dias de fuerza de la semana l se quitaron solo por esa vez. El que paso a otro dia de la
    misma semana se sigue debiendo. No hay que mirar cuando se marco: un dia que ya paso no se puede cambiar.
    Sin plan no hay dias suyos: la meta son tres, y baja si los descansos no dejan sitio */
 function noSeDeben(l,p,s){const d=planDesde(),fs=DIAS7.map(i=>masDias(l,i));if(!fs.some(f=>f in s))return 0;
   if(!p.some(esFuerza))return Math.max(0,weekGoal()-fs.filter(f=>s[f]!=="rest").length);
   const n=v=>fs.filter(f=>f>=d&&esFuerza(v(f))).length;return Math.max(0,n(f=>p[dowDe(f)])-n(f=>planCrudo(f,s,p)));}
-/* la fecha f cae en una semana de descanso: si ya paso, lo dice su foto */
-function semDescanso(f){const l=lunDe(f);return (l<wkKey(new Date())?jget("rp_weekgoal",{})[l]:metaViva(l))===0;}
+/* la semana de la fecha f no pide nada: si ya paso, lo dice su foto. semDescanso: por descansos; porEmpezar: porque el
+   plan se puso cuando ya no le quedaban dias (HU-119), y no se le llama descanso a lo que nadie marco */
+function sinMeta(f){const l=lunDe(f);return (l<wkKey(new Date())?jget("rp_weekgoal",{})[l]:metaViva(l))===0;}
+function porEmpezar(f){const l=lunDe(f),d=planDesde();return d>l&&lunDe(d)===l&&!noSeDeben(l,loadPlan(),loadSemana())&&sinMeta(f);}
+function semDescanso(f){return sinMeta(f)&&!porEmpezar(f);}
+/* «Empiezas el lunes», o "" si esta semana no es de esas */
+function empiezas(){const f=porEmpezar(today())&&Array.from({length:14},(x,i)=>masDias(today(),i+1)).find(f=>esFuerza(planCrudo(f)));
+  return f?"Empiezas el "+DOWLONG[dowDe(f)]:"";}
 /* La meta de cada semana se congela en rp_weekgoal mientras la semana esta
    viva. Antes todas las semanas se median con el plan de HOY: pasar de 3 a 4
    dias volvia incumplidas las semanas viejas y la racha caia a 0. Las
@@ -1541,7 +1548,7 @@ function renderHome(){
   /* el anillo de la semana en curso: el gradiente de meta tira mas cuanto mas
      cerca esta el objetivo, y la semana viva nunca resta */
   $("stWeek").innerHTML=w.goal?`<span class="wkring">${ringSVG(w.hechas/w.goal,26,3.5)}</span>`
-    +`<span><b>${w.hechas} de ${w.goal}</b> esta semana</span>`:`<span class="wkmoon">${ic("moon","sm")}</span><b>Semana de descanso</b>`;
+    +`<span><b>${w.hechas} de ${w.goal}</b> esta semana</span>`:empiezas()?`<b>${empiezas()}</b>`:`<span class="wkmoon">${ic("moon","sm")}</span><b>Semana de descanso</b>`;
   /* con objetivo salud la postura va aparte: no cuenta para la meta de
      fuerza, y en ella lo que importa es la frecuencia */
   const sp=$("stPost"),salud=goalPref()==="salud";sp.hidden=!salud;
@@ -1596,8 +1603,8 @@ function recapDatos(r){const n=(x,a,b)=>x+" "+plural(x,a,b),dif=d=>d?" ("+(d>0?"
   return l;}
 /* la frase que cierra, con las reglas de veredictoFuerza: lee el objetivo, no
    culpa y acaba en que hacer. meta: la de la semana que empieza */
-function recapCierre(r,meta){const m=meta?meta+" "+plural(meta,"entreno","entrenos"):"descanso";
-  if(!meta||!r.meta)return (r.meta?r.hechas<r.meta?"Lo hecho cuenta":"Meta cumplida":"Era una semana de descanso")+". Esta semana: "+m+".";
+function recapCierre(r,meta){const m=meta?meta+" "+plural(meta,"entreno","entrenos"):empiezas().toLowerCase()||"descanso";
+  if(!meta||!r.meta)return (r.meta?r.hechas<r.meta?"Lo hecho cuenta":"Meta cumplida":porEmpezar(masDias(today(),-7))?"Aún no empezaba tu plan":"Era una semana de descanso")+". Esta semana: "+m+".";
   if(r.hechas<r.meta)return (r.hechas||r.series?"Lo hecho cuenta":"Moverte también cuenta")+". Esta semana: "+m+(r.salud?", sin forzar.":".");
   if(r.salud)return "Meta cumplida. Esta semana: "+m+", que lo importante es la constancia.";
   return "Meta cumplida. Esta semana: "+m+" y "+(r.musculo?"más series de "+MUSCNAME[r.musculo].toLowerCase():"una repetición más por serie")+".";}
@@ -4810,7 +4817,7 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
    esta por venir. Donde se paso un entreno de un dia a otro, no: sin su otra mitad se perderia */
 function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),crudo=JSON.stringify(s),n=today(),l0=lunDe(n),
     sem=Object.keys(s).filter(f=>f>=n).map(lunDe).filter(sinRepetir).filter(l=>DIAS7.every(i=>(s[masDias(l,i)]||"rest")==="rest")),
-    libres=sem.filter(l=>metaViva(l)===0),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0;
+    libres=sem.filter(semDescanso),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0;
   /* HU-110: el primero que se pone lleva su fecha (metaViva). Vaciarlo y volver a ponerlo la misma semana
      no es poner uno: se deben los mismos dias */
   const habia=a.some(esFuerza),hasta=prefGet("planHasta","");
@@ -6174,7 +6181,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
       <div class="finin" style="--i:1"><b>${sum.sets}</b><span>${plural(sum.sets,"serie","series")}</span></div>
       <div class="finin" style="--i:2">${terceraCifra(k,sum.vol,sum.dur)}</div></div>`:""}
     ${hoHTML}${prHTML}
-    <div class="finin" style="--i:${prs.length||hoHTML?4:3}"><div class="donest">${w.goal?`<span class="wkring" aria-hidden="true">${ringSVG(w.hechas/w.goal,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span>`:`${ic("moon","sm")} Semana de descanso`}</div>
+    <div class="finin" style="--i:${prs.length||hoHTML?4:3}"><div class="donest">${w.goal?`<span class="wkring" aria-hidden="true">${ringSVG(w.hechas/w.goal,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span>`:empiezas()||`${ic("moon","sm")} Semana de descanso`}</div>
     ${GYMKEYS.indexOf(k)>=0&&quedoAMedias(k,res.dia)?`<p class="donemed">A medias: ${NO_SUMA}.</p>`:""}
     ${w.semanaOK&&!ya?`<div class="doneok">${ic("flame","xs")} Semana cumplida · ${w.racha} ${plural(w.racha,"seguida","seguidas")}</div>`:""}
     <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"entreno","entrenos")} en total</p>
@@ -7754,7 +7761,7 @@ function iaRevDatos(LOGS){const todos=LOGS||loadLogs(),logs=sinDiasDescarga(todo
   return {dias:dias,meta:meta,ult:ult,media:media,plan:plan,filas:filas,descarga:enDl(7)?2:enDl(dias)?1:0};}
 function iaTextoRev(D){const una=x=>fmtC(Math.round(x*10)/10),w=weekStats(),lun=wkMonday(new Date()),ms={};lun.setDate(lun.getDate()-7);
   D.filas.forEach(f=>Object.keys(MUSC[f.id]).forEach(m=>{ms[m]=1;}));
-  return iaObjetivo()+"\nSesiones de fuerza: "+w.hechas+" esta semana"+(w.goal?"":", que es de descanso")+", "+(gymSessionsByWeek()[ds(lun)]||0)+" la semana pasada"+(semDescanso(ds(lun))?", que fue de descanso":"")+"; meta "+(w.goal||weekGoal())+"."
+  return iaObjetivo()+"\nSesiones de fuerza: "+w.hechas+" esta semana"+(w.goal?"":empiezas()?", que aún no le tocaban":", que es de descanso")+", "+(gymSessionsByWeek()[ds(lun)]||0)+" la semana pasada"+(semDescanso(ds(lun))?", que fue de descanso":"")+"; meta "+(w.goal||weekGoal())+"."
     +(D.descarga?"\nHubo una semana de descarga, con la mitad de series a propósito: la media no la cuenta"+(D.descarga>1?", pero los últimos 7 días sí la tocan. Fíjate en la media.":"."):"")
     +"\nSeries por músculo y semana (músculo | últimos 7 días | media de las últimas "+una(D.dias/7)+" semanas | meta | lo que da su plan completo | cuánto de ese plan hace, en semanas enteras | sumar):\n"
     +Object.keys(D.meta).filter(m=>ms[m]).map(m=>[MUSCNAME[m]||m,una(D.ult[m]||0),una(D.media(m)),D.meta[m]||"sin meta",D.plan[m].txt].join(" | ")).join("\n")
@@ -9584,7 +9591,7 @@ function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.dat
     conMin=l.filter(r=>r.dur),med=mediasDe(l);
   const nota=t=>'<div class="hsub">'+t+'</div>',barra=x=>'<span class="ovbar" aria-hidden="true"><i style="--p:'+Math.min(1,x||0)+'"></i></span>';
   return '<div class="heroP" id="pgSemana"><div class="hkick">Tu constancia</div><div class="hsem"><div>Esta semana</div> '+(w.goal?'<span><b>'+w.hechas+' de '+w.goal+'</b> '
-    +plural(w.goal,"entreno","entrenos")+(med?' · '+aMediasN(med):'')+barra(w.hechas/w.goal):'<span class="hdes"><b>Descanso</b> no corta tu racha')+'</span> <span><b>'+m.total+' de '+MIN_SEMANA+'</b> minutos'+barra(m.total/MIN_SEMANA)+'</span></div>'
+    +plural(w.goal,"entreno","entrenos")+(med?' · '+aMediasN(med):'')+barra(w.hechas/w.goal):'<span class="hdes">'+(empiezas()?'<b>'+empiezas()+'</b>':'<b>Descanso</b> no corta tu racha'))+'</span> <span><b>'+m.total+' de '+MIN_SEMANA+'</b> minutos'+barra(m.total/MIN_SEMANA)+'</span></div>'
     +(l.length||!w.goal?'':botonLlenar(c,"today-go"))
     +plega("pgSemanaMas","Cómo se cuenta",
       (med?nota('Para la meta '+CUENTA_DESDE+'.'+(mediasDe(conMin)?' Los minutos suman siempre.':'')):'')
@@ -9999,7 +10006,7 @@ function faltaPorque(o,logs){const l=Object.values(logs).reduce((a,x)=>a.concat(
   if(l[0]>weekStart(4))return ["de que aún no hay cuatro semanas completas"];
   if([1,2,3,4].reduce((s,n)=>s+(seriesSemana(n,logs)[o.key]||0),0)/4>=o.goal-1e-9)return ["de que esta semana va a medias"];
   const m=gymSessionsByWeek(),meta=weekGoal(),de=weekStart(4),a=weekStart(0),por=[];
-  if([1,2,3,4].some(n=>!semDescanso(weekStart(n))&&(m[weekStart(n)]||0)<meta))por.push("de entrenos no hechos");
+  if([1,2,3,4].some(n=>!sinMeta(weekStart(n))&&(m[weekStart(n)]||0)<meta))por.push("de entrenos no hechos");
   if([1,2,3,4].some(n=>semDescanso(weekStart(n))))por.push("de una semana de descanso");
   if(loadHist().some(r=>{const d=ds(new Date(r.iso));return (r.recorte||r.adaptada)&&d>=de&&d<a;}))por.push("de entrenos cortos o adaptados");
   return por;}
@@ -10011,7 +10018,7 @@ function faltaPorque(o,logs){const l=Object.values(logs).reduce((a,x)=>a.concat(
 const PLAN_HECHO=.8,vaCorto=(x,pone)=>x!=null&&x<pone*PLAN_HECHO-1e-9;
 function sinCompletar(logs){const h=planHecho(logs);return (m,pone)=>vaCorto(h(m),pone);}
 function planHecho(logs){let ini="9";Object.keys(logs).forEach(id=>{if(MUSC[id])[].concat(logs[id]||[]).forEach(r=>{if(r&&r.date<ini)ini=r.date;});});
-  const dl=descargas(),l=[1,2,3,4].map(n=>[n,weekStart(n)]).filter(([n,a])=>a>=ini&&!semDescanso(a)&&!dl.some(d=>d.from<=masDias(a,6)&&d.to>=a)).map(([n])=>seriesSemana(n,logs));
+  const dl=descargas(),l=[1,2,3,4].map(n=>[n,weekStart(n)]).filter(([n,a])=>a>=ini&&!sinMeta(a)&&!dl.some(d=>d.from<=masDias(a,6)&&d.to>=a)).map(([n])=>seriesSemana(n,logs));
   return m=>l.length>1?l.reduce((s,x)=>s+(x[m]||0),0)/l.length:null;}
 /* bajo «Tu punto debil»: si lo que falta es programa, semanas o sesiones. Sin plan, nada. Lo decide planMus */
 function porQueDebil(o,logs){const p=planMus(o.key,sinCompletar(logs));if(!p)return "";
@@ -10155,13 +10162,15 @@ function progConstancia(c){const ad=adherence(),med=mediasDe(c.rows.filter(r=>r.
     de=[m.ses&&m.fuera?m.ses+' de tus rutinas y '+m.fuera+' de lo que anotaste':'',m.intensas?'lo intenso cuenta doble':''].filter(Boolean),sem=c.sem,
     semana='<div class="cs">Pon tus días de entreno y aquí verás cuántos cumples.</div><button class="minibtn" onclick="ponerSemana()">'+ic("plus","xs")+' Poner tu semana</button>',
     n=ad.planned||ad.done,dias=ad.done+(ad.planned?' de '+ad.planned:''),ent=plural(n,"entreno","entrenos"),
+    /* sin nada previsto todavia, «0 de 1» y «0 %» no son una falta (HU-119) */
+    emp=empiezas(),aun=!!emp&&!ad.done,
     /* en salud la semana ya va arriba, en el hero */
-    fila=c.salud?{n:"Constancia",s:"Últimos 28 días"+a,v:'<b>'+dias+'</b> '+ent}
-      :{n:"Esta semana",s:"28 días: "+(ad.planned?ad.pct+" % de tu plan":dias+" "+ent)+a,v:sem.goal?'<b>'+sem.hechas+' de '+sem.goal+'</b> '+plural(sem.goal,"entreno","entrenos"):'<b>Descanso</b>'};
+    fila=c.salud?{n:"Constancia",s:"Últimos 28 días"+a,v:aun?'<b>'+emp+'</b>':'<b>'+dias+'</b> '+ent}
+      :{n:"Esta semana",s:aun?"Últimos 28 días"+a:"28 días: "+(ad.planned?ad.pct+" % de tu plan":dias+" "+ent)+a,v:sem.goal?'<b>'+sem.hechas+' de '+sem.goal+'</b> '+plural(sem.goal,"entreno","entrenos"):'<b>'+(emp||'Descanso')+'</b>'};
   if(!cel.some(x=>x.t)){if(!ad.planned)return '<div class="pgfila vacia" id="pgConstancia">'+semana+progHistorial(c)+'</div>';
     fila.s="Cada día que entrenes se pinta aquí";return filaPlega("pgConstancia",fila,progHistorial(c));}
-  let b='<div class="cthead"><div class="ct">'+dias+' '+ent+' de fuerza</div>'
-    +(ad.pct!==null?'<span class="delta '+(ad.pct>=85?"up":(ad.pct>=60?"":"down"))+'">'+ad.pct+' %</span>':'')+'</div>';
+  let b='<div class="cthead"><div class="ct">'+(aun?emp:dias+' '+ent+' de fuerza')+'</div>'
+    +(ad.pct!==null&&!aun?'<span class="delta '+(ad.pct>=85?"up":(ad.pct>=60?"":"down"))+'">'+ad.pct+' %</span>':'')+'</div>';
   b+=ad.planned?'<div class="cs">En 28 días, según tu plan semanal.</div>':semana;
   if(med)b+='<div class="cs">Y '+med+' que '+plural(med,"quedó","quedaron")+' a medias: '+plural(med,"está","están")+' en el mapa y en tu progreso. Para la semana '+CUENTA_DESDE+'.</div>';
   if(!c.salud&&c.act.length)b+='<div class="cs">Actividad: <b>'+m.total+' de '+MIN_SEMANA+'</b> min esta semana (referencia OMS: '+MIN_SEMANA+' min moderados)'
