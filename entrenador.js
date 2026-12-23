@@ -1420,7 +1420,7 @@ function crMira(k,r,q,z,a){const e=[],ojo=[],l=puestosFijos(k),T=l.filter(x=>!x.
   const visto={};T.forEach(x=>{const g=T.filter(y=>mismaFuncion(x.id,y.id)&&/^(empuje|traccion|aisla|rodilla|cadera|zancada)/.test(patronDe(x.id)));
     if(g.length>2&&!visto[x.id]&&!(a&&g.every(y=>a.ids.indexOf(y.id)>=0))){g.forEach(y=>{visto[y.id]=1;});ojo.push(g.length+" hacen lo mismo: "+g.map(y=>sinParentesis(y.id)).join(", "));}});
   l.forEach(x=>{const b=de(x.id);if(a&&a.ids.indexOf(x.id)>=0)return;if(salud&&b.dif>2)ojo.push(sinParentesis(x.id)+" es de los avanzados");
-    if(b.mat&&(Array.isArray(q.ap)||ROUTINES[k].group==="Casa")&&!/silla|toalla|apoyo|soporte/i.test(b.mat))ojo.push(sinParentesis(x.id)+" pide algo más: "+b.mat.toLowerCase());});
+    if(b.mat&&(Array.isArray(q.ap)||ROUTINES[k].group==="Casa")&&!MAT_CASERO.test(b.mat))ojo.push(sinParentesis(x.id)+" pide algo más: "+b.mat.toLowerCase());});
   return {e:e,ojo:ojo,M:M,co:ROUTINES[k].group==="Gimnasio"&&t&&M>=t*.6&&(M<t*.85||a&&M<t*.88&&crBaja(a.s0))?[n+" dura "+M+" min de los "+t+" que tiene"]:[]};}
 /* las series de la semana, si pasan de las que rinden y suben con el cambio: una frase con todos
    los musculos. no: las que ya no pueden ser, uno a uno, para el modelo */
