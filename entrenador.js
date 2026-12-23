@@ -1253,7 +1253,8 @@ function entValen(o){if(o.valen)return o.valen;const L=loadLogs(),V=o.valen={},T
 /* de que ejercicios habla un texto. Entre los de delante, y si no entre los de su semana, basta la primera palabra («el jalón») o la de su parentesis («la hack»);
    entre todos, casi todo el nombre. Si con esa palabra hay varios («el curl»), el de ya: de lo que se venia hablando, o los que ha
    hecho. Si aun asi son mas de dos, es no saber. Manda el que mas palabras acierta, y delante solo desempata: con el tiron delante,
-   «el curl femoral» era el curl con barra. El nombre entero gana: la T de «remo en T» no cuenta como palabra */
+   «el curl femoral» era el curl con barra. El nombre entero gana: la T de «remo en T» no cuenta como palabra. Si el que gana no
+   tiene registros y otro que encaja igual de bien si, habla de los dos: preguntar por lo hecho no puede dar «aún no hay» (HU-144) */
 let entVisto=null;   /* mientras se mira una respuesta, lo ya buscado: el mismo trozo se pregunta varias veces por cifra */
 function entDeQue(t,ya){const c=t+"|"+(ya||[]).join();if(!entVisto)return entBusca(t,ya);if(!entVisto.has(c))entVisto.set(c,entBusca(t,ya));return entVisto.get(c).slice();}
 function entBusca(t,ya){
@@ -1261,10 +1262,10 @@ function entBusca(t,ya){
   const ll=Object.keys(ROUTINES).reduce((x,k)=>{const n=iaLlano(entRut(k)).replace(/[^a-z0-9ñ ]/g,".");return n&&x.indexOf(n)>=0?x.replace(new RegExp("\\b(al?|en|del?|rutina|dia)( el| la| de)* "+n+"\\b(?! de [a-z])","g")," "):x;},iaLlano(t)),d=entPal(ll),k=entDelante(),H=k?effList(k).filter(iaRegistrable):[],L=loadLogs(),out=[],
     N=id=>{const [a,b]=String(EX[id].name).split("(");return {w:entPal(a),x:entPal(b||"").filter(w=>w.length>3)};},hay=w=>d.indexOf(w)>=0,g=id=>N(id).w[0],
     v=id=>{const n=N(id);return n.x.some(hay)?n.w.length:!hay(n.w[0])||n.w[0]==="peso"&&!hay(n.w[1])?0:n.w.filter(hay).length;},
-    G={},mete=(l,b)=>l.forEach(id=>{const n=v(id),p=n&&n+b+(ll.indexOf(iaLlano(EX[id].name.split("(")[0]).trim())>=0?1:0),x=g(id);if(n){if(!G[x]||p>G[x].p)G[x]={p:p,l:[id]};else if(p===G[x].p)G[x].l.push(id);}}),
+    G={},R={},mete=(l,b)=>l.forEach(id=>{const n=v(id),p=n&&n+b+(ll.indexOf(iaLlano(EX[id].name.split("(")[0]).trim())>=0?1:0),x=g(id);if(n){if(!G[x]||p>G[x].p)G[x]={p:p,l:[id]};else if(p===G[x].p)G[x].l.push(id);if((L[id]||[]).length)(R[x]=R[x]||[]).push([id,p-b]);}}),
     S=[].concat(...rutinasDelPlan().map(q=>effList(q,SIEMPRE))).filter((id,i,l)=>iaRegistrable(id)&&l.indexOf(id)===i&&H.indexOf(id)<0);
   mete(H,.5);mete(S,.25);mete(Object.keys(EX).filter(id=>entHay(id)&&iaRegistrable(id)&&H.indexOf(id)<0&&S.indexOf(id)<0&&v(id)>=N(id).w.length*.66),0);
-  Object.keys(G).forEach(x=>{const l=G[x].l,q=[l.filter(id=>(ya||[]).indexOf(id)>=0),l.filter(id=>(L[id]||[]).length),l].find(y=>y.length);if(q.length<3)out.push(...q);});
+  Object.keys(G).forEach(x=>{let l=G[x].l;if(!l.some(id=>(L[id]||[]).length))l=l.concat((R[x]||[]).filter(r=>r[1]===Math.floor(G[x].p)).map(r=>r[0]));const q=[l.filter(id=>(ya||[]).indexOf(id)>=0),l.filter(id=>(L[id]||[]).length),l].find(y=>y.length);if(q.length<3)out.push(...q);});
   return out.length>5?[]:out;}
 /* la frase con cada cifra en numeros, tambien las que no lo parecen: «medio kilo», «litro y medio», «un par de placas», «una de kilo» */
 const entCifras=f=>entDigitos(iaLlano(f).replace(/\bmedi[oa] (?=(?:kil|litr|libr))/g,"0.5 ").replace(/\b(?:una? )?(kil[io]\w*|litro|libra) y medi[oa]\b/g,(m,u)=>/s$/.test(u)?m:"1.5 "+u).replace(/\bkilo y (?:pico|algo)\b/g,"1.2 kilos").replace(/(^\W*|\b(?:a|de|cada|con) )(kilo|litro|galon)\b/g,"$1 1 $2")

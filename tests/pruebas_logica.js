@@ -615,6 +615,10 @@
       expect(app.w.effList("gym_empuje")).toEqual(["caminadora","circulos_brazos","wall_angels","rotacion_externa_db","flexiones_inclinadas",
         "press_banca_db","fondos_paralelas","cruce_poleas","press_hombro_db","elevaciones_laterales",
         "extension_triceps_sobrecabeza_polea","remo_maquina"]);
+      expect(app.w.effList("gym_pierna")).toEqual(["caminadora","sentadilla_aire","balanceo_pierna_frontal","balanceo_pierna_lateral","bisagra_cadera_pie","elevacion_talones_pie",
+        "hack_squat","prensa_inclinada","maquina_gluteo","hiperextension_banco","curl_femoral_sentado","extension_cuadriceps","elevacion_pantorrilla"]);
+      expect(app.w.effList("gym_tiron")).toEqual(["caminadora","gato_camello_pie","apertura_toracica_rack","colgado_escapular","vuelos_posteriores_ligeros",
+        "jalon_pecho","remo_maquina","pullover_polea","pec_deck_inverso","curl_barra","curl_martillo_cruzado","pec_deck","elevaciones_laterales","elevacion_pantorrilla"]);
       expect(app.w.effList("no_existe")).toEqual([]);});
     test("effList: cambio en su sitio, opcionales al final del entrenamiento, sin duplicados",app=>{
       limpio(app,{rp_swaps:{gym_empuje:{press_banca_db:"flexiones"}},rp_extras:{gym_empuje:["reverse_fly","cruce_poleas","no_existe"]}});
@@ -3588,5 +3592,25 @@
       const E={gym_empuje:["extension_triceps_polea","elevacion_pantorrilla"],gym_pierna:["curl_femoral","elevaciones_laterales","pec_deck_inverso"],gym_tiron:["curl_predicador"]};
       G.forEach(k=>{const r=app.ev("ROUTINES."+k);E[k].forEach(x=>expect([x,r.extras.indexOf(x)>=0]).toEqual([x,true]));
         expect(r.extras.filter(x=>r.list.indexOf(x)>=0)).toEqual([]);});});
+    test("un cambio «Siempre» de un puesto que salió no se cuela al volver a agregarlo",app=>{
+      app.sembrar({rp_swaps:{gym_empuje:{extension_triceps_polea:"press_frances",press_banca_db:"flexiones"}}});app.w.mergeCustom();
+      expect(app.w.effList("gym_empuje").indexOf("press_frances")).toBe(-1);
+      expect(app.w.ponEnRutina("gym_empuje","extension_triceps_polea").ok).toBe(true);
+      const l=app.w.effList("gym_empuje");
+      expect([l.includes("extension_triceps_polea"),l.includes("press_frances"),l.includes("flexiones"),l.includes("press_banca_db")]).toEqual([true,false,true,false]);
+      app.sembrar({});app.w.mergeCustom();});
+    test("lo que se pregunta de un ejercicio que salió se contesta con lo suyo",async app=>{
+      const s=[{w:40,reps:13}];app.sembrar({rp_logs:{curl_femoral:[{date:Fixtures.fecha(3),k:"gym_pierna",t:1,sets:s}],curl_barra:[{date:Fixtures.fecha(3),k:"gym_tiron",t:1,sets:s}]}});app.w.mergeCustom();await app.w.entCarga();
+      expect(app.w.entBusca("¿cuánto llevo de curl femoral?",[])).toContain("curl_femoral");
+      expect(app.w.entBusca("¿cuánto llevo de curl femoral sentado?",[])).toEqual(["curl_femoral_sentado"]);app.sembrar({});});
+  });
+  /* quien actualiza con el entreno a medias: lo hecho de lo que salio de la lista (HU-144) */
+  escenario("La lista de la app cambia con un entreno a medias (HU-144)",()=>{const h=Fixtures.fecha(0);
+    return {rp_session:{v:1,key:"gym_empuje",date:h,startedAt:Date.now()-18e5,lastAt:Date.now()-6e4,src:"routine",log:{press_banca_db:[{w:20,reps:8},{w:20,reps:8}],extension_triceps_polea:[{w:15,reps:12},{w:15,reps:12}]}},rp_checks:{[h]:{gym_empuje:{elevacion_pantorrilla:1}}}};},()=>{
+    test("lo ya hecho sigue a la vista y cuenta, y no hay más hechos que ejercicios",app=>{
+      const l=app.w.effList("gym_empuje"),st=app.w.sessStats("gym_empuje");
+      expect([l.includes("extension_triceps_polea"),l.includes("elevacion_pantorrilla"),l.length]).toEqual([true,true,14]);
+      expect([st.sets,st.exDone,st.exTotal]).toEqual([4,3,14]);
+      app.w.openRoutine("gym_empuje");expect(app.texto("#view-routine")||app.doc.body.textContent).toContain(app.ev("EX.extension_triceps_polea.name"));});
   });
 })();

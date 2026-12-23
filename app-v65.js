@@ -251,7 +251,7 @@ const ESTACION={};
 [["jalon","maquina","lat-pulldown close-grip-lat-pulldown wide-grip-lat-pulldown underhand-lat-pulldown"],["asistidas","maquina","assisted-pull-up assisted-chin-up"],
  ["prensa","maquina","leg-press leg-press-calf-raise"],["contractora","maquina","pec-deck reverse-pec-deck reverse-machine-fly"],["caminadora","maquina","walking running treadmill-incline-walk"],
  ["smith","maquina barra","smith-machine-squat smith-machine-bench-press smith-machine-romanian-deadlift smith-machine-bulgarian-split-squat smith-machine-reverse-lunge smith-machine-split-squat smith-machine-incline-bench-press smith-machine-close-grip-bench-press smith-machine-good-morning"],
- ["remo bajo","polea","seated-row"],["rack","barra","squat front-squat good-morning rack-pull overhead-press push-press barbell-box-squat wide-stance-squat zercher-squat overhead-squat barbell-lunge barbell-step-up seated-military-press"],["banca","barra","bench-press close-grip-bench-press jm-press"],["scott","barra mancuerna polea","preacher-curl spider-curl dumbbell-preacher-curl one-arm-dumbbell-preacher-curl hammer-preacher-curl cable-preacher-curl"],
+ ["remo bajo","polea","seated-row"],["rack","barra","squat front-squat good-morning rack-pull overhead-press push-press barbell-box-squat wide-stance-squat zercher-squat overhead-squat barbell-lunge barbell-step-up seated-military-press"],["banca","barra","bench-press close-grip-bench-press"],["scott","barra mancuerna polea","preacher-curl spider-curl dumbbell-preacher-curl one-arm-dumbbell-preacher-curl hammer-preacher-curl cable-preacher-curl"],
  ["barra anclada","barra","landmine-press landmine-squat landmine-romanian-deadlift meadows-row"],
  ["barra suelta","barra","deadlift sumo-deadlift romanian-deadlift barbell-row pendlay-row shrug upright-row barbell-glute-bridge hip-thrust ez-bar-curl drag-curl reverse-curl wrist-curl skull-crusher barbell-curl barbell-hack-squat seated-barbell-calf-raise seated-barbell-tricep-extension incline-barbell-tricep-extension"],
  ["barra fija","pullbar","pull-up weighted-pull-up chin-up weighted-chin-up neutral-grip-pull-up commando-pull-up l-sit-pull-up negative-pull-up towel-pull-up scapular-pull-up dead-hang active-hang hanging-leg-raise hanging-knee-raise"],
@@ -276,7 +276,7 @@ aperturas_db:{name:"Aperturas con mancuernas",tag:"carga",type:"reps",sets:4,rep
 balanceo_pierna_frontal:{name:"Balanceo de pierna al frente",tag:"calent",type:"reps_side",sets:1,reps:12,rest:10,coach:"Sustituye al estiramiento de psoas del suelo, y de pie.",
   steps:["Sujétate del rack con una mano, apoyo en una pierna.","Balancea la otra pierna adelante y atrás, relajada.","Aumenta el rango poco a poco; el tronco quieto."]},
 balanceo_pierna_lateral:{name:"Balanceo de pierna lateral",tag:"calent",type:"reps_side",sets:1,reps:12,rest:10,coach:"Abre la cadera en el plano que la sentadilla va a usar.",
-  steps:["Ponte de frente a una pared, una silla firme o un poste, agárrate con las dos manos y apóyate en una pierna.","Balancea la otra pierna estirada: crúzala por delante y ábrela hacia el lado, sin tirones.","El pecho y la cadera miran siempre al frente."]},
+  steps:["Agárrate de algo firme, como dos sillas a los lados o una pared, y apóyate en una pierna.","Balancea la otra pierna estirada: crúzala por delante y ábrela hacia el lado, sin tirones.","El pecho y la cadera miran siempre al frente."]},
 banda_pull_apart:{name:"Aperturas con banda",tag:"calent",type:"reps",sets:1,reps:15,rest:15,coach:"Abre hasta juntar los omóplatos, sin encoger los hombros.",
   steps:["Sujeta la banda con los brazos estirados al frente, a la altura del pecho.","Sepáralos abriendo la banda hasta llevar las manos a los lados.","Cierra despacio en tres segundos, controlando la vuelta."]},
 bird_dog:{name:"Perro de caza (bird dog)",tag:"diario",type:"reps_side",sets:2,reps:8,rest:25,
@@ -434,7 +434,7 @@ remo_maquina:{name:"Remo sentado en máquina",tag:"carga",type:"reps",sets:5,rep
 remo_polea:{name:"Remo en polea baja",tag:"opcional",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Torso firme, no tires con la lumbar ni te eches atrás.",
   steps:["Siéntate con los pies en la plataforma y las rodillas algo dobladas, y toma el asa con los brazos rectos.","Jala el asa hacia tu pecho, llevando los codos lo más atrás posible.","Controla la extensión y regresa al punto de partida manteniendo la tensión."]},
 respiracion_diafragmatica:{name:"Respiración diafragmática",tag:"diario",type:"hold",sets:1,holdSec:120,rest:0,coach:"Cierra siempre así: entrenar deja el cuerpo acelerado y esto lo baja.",
-  steps:["Acuéstate boca arriba, con las rodillas dobladas y una mano en la barriga.","Toma aire por la nariz en 4 segundos: sube la mano, no el pecho.","Suéltalo por la boca en 6 segundos, sin forzar, y sigue así."]},
+  steps:["Acuéstate boca arriba, con las rodillas dobladas, una mano en la barriga y la otra en el pecho.","Toma aire por la nariz en 4 segundos: sube la mano, no el pecho.","Suéltalo por la boca en 6 segundos, sin forzar, y sigue así."]},
 reverse_fly:{name:"Pájaros con mancuernas (reverse fly)",tag:"carga",type:"reps",sets:2,reps:12,rest:75,coach:"Deltoides posterior: hombros más redondos y menos caídos hacia delante. Peso ligero, 1 s de apriete escapular.",
   steps:["Bisagra de cadera ~45° con espalda plana (o boca abajo), mancuernas colgando.","Sube los brazos a los lados formando una «T», codos casi rectos.","Aprieta los omóplatos 1 s y baja lento. Poco peso."]},
 rotacion_externa_db:{name:"Rotación externa de hombro con mancuerna",tag:"carga",type:"reps_side",sets:2,reps:12,rest:30,load:true,unit:"kg",coach:"Calentamiento: peso mínimo, codo pegado al costado. Solo activar el hombro.",
@@ -504,7 +504,9 @@ gym_empuje:{name:"Empuje",group:"Gimnasio",cls:"g",desc:"Pecho, hombro y trícep
     press_hombro_db:"el principal para el hombro, empujando hacia arriba",
     elevaciones_laterales:"trabaja el lateral del hombro, que en el press de hombro solo acompaña",
     extension_triceps_sobrecabeza_polea:"el tríceps con el brazo arriba, que es donde más se estira",
-    remo_maquina:"algo de espalda en un día de empuje, para no dejarla toda en Tirón"}},
+    extension_triceps_polea:"el tríceps con el brazo abajo: completa el de brazo arriba",
+    remo_maquina:"algo de espalda en un día de empuje, para no dejarla toda en Tirón",
+    elevacion_pantorrilla:"unas series de gemelo también hoy, para no dejarlas todas en Pierna"}},
 /* Fuera el peso muerto rumano, que no lo hace. De los dos curl femorales queda el
    sentado, que trabaja el isquio mas estirado (HU-144); el acostado, en los extras.
    Pero el curl es solo flexion de rodilla: faltaba extension de cadera con el
@@ -514,6 +516,7 @@ gym_empuje:{name:"Empuje",group:"Gimnasio",cls:"g",desc:"Pecho, hombro y trícep
 gym_pierna:{name:"Pierna",group:"Gimnasio",cls:"g",desc:"Pierna completa",
   list:["caminadora", "sentadilla_aire", "balanceo_pierna_frontal", "balanceo_pierna_lateral", "bisagra_cadera_pie", "elevacion_talones_pie", "hack_squat", "prensa_inclinada", "maquina_gluteo", "hiperextension_banco", "curl_femoral_sentado", "extension_cuadriceps", "elevacion_pantorrilla"],
   warm:["caminadora", "sentadilla_aire", "balanceo_pierna_frontal", "balanceo_pierna_lateral", "bisagra_cadera_pie", "elevacion_talones_pie"],
+  secondary:["elevaciones_laterales", "pec_deck_inverso"],
   swaps:{"hack_squat": ["sentadilla_smith"], "maquina_gluteo": ["hip_thrust_db"]},
   extras:["curl_femoral", "elevaciones_laterales", "pec_deck_inverso", "sentadilla_bulgara", "aductores_maquina", "abductores_maquina"],
   why:{hack_squat:"tu sentadilla pesada: va primero, con las piernas descansadas",
@@ -522,7 +525,10 @@ gym_pierna:{name:"Pierna",group:"Gimnasio",cls:"g",desc:"Pierna completa",
     hiperextension_banco:"extiende la cadera con la pierna estirada, lo que no hace el curl",
     curl_femoral_sentado:"los isquios doblando la rodilla sentado, que es como más se estiran",
     extension_cuadriceps:"el cuádriceps solo, sin ayuda del glúteo",
-    elevacion_pantorrilla:"el gemelo tiene aquí su día principal: en Tirón es un complemento"}},
+    curl_femoral:"los isquios otra vez, ahora con la cadera recta: completa el curl sentado",
+    elevacion_pantorrilla:"el gemelo tiene aquí su día principal: en Tirón es un complemento",
+    elevaciones_laterales:"unas series de hombro también hoy, para repartirlas en la semana",
+    pec_deck_inverso:"la parte de atrás del hombro, para no dejarla toda en Tirón"}},
 /* Fuera el remo con mancuerna (no lo hace y se pisaba con el remo sentado) y
    los encogimientos. Con el remo de Empuje, la semana tira tanto hacia el cuerpo
    como desde arriba, y el pullover, que es extension de hombro, no repite ninguno
@@ -539,6 +545,7 @@ gym_tiron:{name:"Tirón",group:"Gimnasio",cls:"g",desc:"Espalda y bíceps",
     pullover_polea:"espalda sin ayuda del bíceps: no repite ni el jalón ni el remo",
     pec_deck_inverso:"aquí manda la parte de atrás del hombro, que en el remo solo acompaña",
     curl_barra:"ahora manda el bíceps, que en el jalón y el remo solo ayudó",
+    curl_predicador:"bíceps con el brazo apoyado: sin balanceo que ayude",
     curl_martillo_cruzado:"con el agarre neutro, el antebrazo ayuda más al bíceps",
     pec_deck:"el pecho otra vez en la semana, además de Empuje",
     elevaciones_laterales:"unas series de hombro también hoy, para no dejarlas todas en Empuje",
@@ -2741,6 +2748,8 @@ function ponEnRutina(k,id,op){if(!hayRutina(k))return noHay;const no=noCabe(k,id
   if(Number.isInteger(i)&&i!==d.i){const l=puestosDe(k),W=l.filter(x=>x.w).length,w=d.calienta&&(i<W||i===W&&op.calienta!==false),j=Math.min(l.length,Math.max(w?0:W,i));
     d={i:j,calienta:w,antes:j?l[j-1].id:null,despues:j<l.length?l[j].id:null,porque:""};}
   const r=cambiaRutinas(c=>{const y=puestosFijos(k).find(x=>x.o===id),e=fija(k,c);
+    /* un cambio de cuando este puesto existia: sin quitarlo, entraria el otro (HU-144) */
+    if(!y&&c.sw[k]&&c.sw[k][id]){delete c.sw[k][id];if(!Object.keys(c.sw[k]).length)delete c.sw[k];}
     if(y){cede(k,c,e,id,y.id);["list","warm"].forEach(q=>{e[q]=e[q].map(x=>x===id?y.id:x);});}
     e.list.splice(d.i,0,id);if(d.calienta)e.warm.push(id);suelta(k,c);});
   return r.ok?Object.assign({ok:true,id:id},d):r;}
@@ -3238,6 +3247,12 @@ function adaptHTML(k){const a=adaptDe(k),l=effList(k),c=campoSess(a,"cambiar"),n
   return `<div class="adaptada">Adaptada solo por hoy.${fuera.length?" Fuera: "+n(fuera)+".":""}${menos.length?" Con menos series: "+n(menos)+".":""}${
     van.length?" "+plural(van.length,"Cambiado","Cambiados")+": "+van.map(o=>n([c[o][0]])+" por "+n([c[o][1]])).join(", ")+".":""}
     <button class="exact" onclick="bajoElDedo();sinAdaptar('${k}')">Volver a la de siempre</button></div>`;}
+/* HU-144: la app cambio su lista con un entreno a medias. Lo ya hecho de lo que salio
+   sigue a la vista y cuenta, como lo dejado por si mismo; si no, se cuentan series que
+   no se ven y salen «16/13 ejercicios». Al abrir, y solo escribe si hay algo suelto */
+function recogeSueltos(){const s=loadSess(),k=s&&s.key;if(!k||!ROUTINES[k]||ROUTINES[k].del)return;
+  const l=effList(k,s.date),log=sessLog(k),ck=checksOn(s.date,k),x=Object.keys(Object.assign({},ck,log)).filter(id=>EX[id]&&l.indexOf(id)<0&&(ck[id]||(log[id]||[]).length));
+  if(x.length){ponSess(s,"cambiados",m=>x.forEach(id=>{m[id]=id;}));jset("rp_session",s);}}
 /* ---- HU-18: excluir y volver a incluir ----
    Los unicos sitios que cambian la lista. fn escribe; la sesion de hoy que este
    en marcha se pone al dia hueco por hueco, como en un cambio. Todo o nada.
@@ -3847,7 +3862,7 @@ function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.fi
     <div class="edpie">${l.length&&propuestaOrden(k)?`<button type="button" class="minibtn" onclick="verOrden('${k}')">${ic("list","xs")} Orden recomendado</button>`:""}
     ${esDeFuerza(r.group)&&esLarga(k)?`<button type="button" class="minibtn" onclick="openCorta('${k}')">${ic("clock","xs")} Dejarla en ${CORTAS[0]} min</button>`:""}
     ${r.propia&&l.length?`<button type="button" class="minibtn danger" onclick="edBorra()">Borrar esta rutina</button>`:cambioDeOrigen(k)?`<button type="button" class="minibtn" onclick="edOriginal()">${ic("refresh","xs")} Volver a la original</button>`:""}</div></div>`;}
-/* HU-120: las de la app duran unos 75 min y habia que recortarlas cada dia. Aqui, una vez y para siempre: sale antes lo que le
+/* HU-120: las de la app duraban unos 75 min (HU-144 las dejo en una hora) y habia que recortarlas cada dia. Aqui, una vez y para siempre: sale antes lo que le
    sobra a la semana (arRecorta), y la tarjeta de las propuestas dice lo que sale y a que metas no llega (arCorta) */
 const CORTAS=[60,45],esLarga=k=>minutosCon(k,null,true)>CORTAS[0]+2;   /* por uno o dos minutos no se ofrece: seria pedir dos veces lo mismo */
 function openCorta(k){pushHist({ov:"plan"});$("planTitle").textContent="Más corta";const s=loadSess(),med=s&&s.key===k&&sessStats(k,s.date).exDone;
@@ -11046,7 +11061,7 @@ function renderProgress(quieto){diaVisto=today();
 /* pedir almacenamiento persistente: sin esto el navegador puede vaciar
    localStorage si el telefono se queda sin espacio */
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
-mergeCustom();applyTheme(loadTheme());apuntaPlan();renderHome();
+mergeCustom();recogeSueltos();applyTheme(loadTheme());apuntaPlan();renderHome();
 /* aparte y pedido aqui: Inicio pinta sin el, y no compite por la red con la propia pagina */
 (function(){const s=document.createElement("script");s.src="anatomia.js";document.body.appendChild(s);})();
 /* recargada con una hoja abierta: la pantalla de debajo, y al acabar de cargar se gasta la entrada de

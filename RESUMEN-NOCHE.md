@@ -40,13 +40,14 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 **Tus rutinas de gimnasio caben en una hora.** Empuje 58 min, Pierna 60 y Tirón 60, con el calentamiento y los descansos; las colas de las máquinas no cuentan. Antes eran 71, 77 y 75.
 
-- Salió lo que repetía trabajo: el segundo tríceps, el segundo curl femoral, el segundo curl de bíceps y dos complementos de Pierna. Siguen en «Opcionales», a un toque.
+- Salió lo que repetía trabajo: el segundo tríceps y el gemelo de Empuje, el segundo curl femoral, el segundo curl de bíceps y dos complementos de Pierna. Siguen en «Opcionales», a un toque. Algún otro ejercicio lleva una serie menos.
 - Pensadas para tres días. Con cuatro, la semana sigue por la rutina que toque.
-- Si habías cambiado una rutina a tu gusto, la tuya manda. Para tener la nueva: «Editar rutina» → «Volver a la original».
+- En una hora no cabe todo: con tres días, varios músculos quedan algo por debajo de su meta en Progreso.
+- Si habías cambiado una rutina a tu gusto, tu lista se queda como está; solo baja alguna serie. Para tener la nueva: «Editar rutina» → «Volver a la original».
 
-**Todos los ejercicios de la app se ven en movimiento.** Faltaban 25: cuello, cara, respiración, postura y varios del gimnasio. Los sostenes se ven quietos, en su postura.
+**Todos los ejercicios de la app se ven en movimiento.** Faltaban 25: cuello, cara, respiración, postura y varios del gimnasio. Los que son de aguantar se ven quietos, en su postura.
 
-**57 ejercicios más en la biblioteca**, casi todos de gimnasio: son 384. Búscalos en «Agregar ejercicio», o díselos al entrenador, que también los conoce.
+**56 ejercicios más en la biblioteca**, casi todos de gimnasio: son 383. Búscalos en «Agregar ejercicio», o díselos al entrenador, que también los conoce.
 
 **Tus registros** no cambian.
 

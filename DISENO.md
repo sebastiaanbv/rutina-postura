@@ -1780,7 +1780,7 @@ Decisiones:
   - **Equilibrio en las tres rutinas de Casa**, no solo en una: la OMS (2020) y las guías de caídas (2022) piden tres o
     más días por semana. Va al acabar de calentar, antes del cansancio, y suma 2 minutos.
   - **`press_frances` y `vuelos_posteriores_ligeros` ya cuentan en Progreso**: faltaban en `MUSC`. Desde HU-97 una prueba
-    recorre los de la app y los 384 de la biblioteca: ninguno sin músculo, y el que registra series suma al suyo.
+    recorre los de la app y los 383 de la biblioteca: ninguno sin músculo, y el que registra series suma al suyo.
   - **Las metas de series son un norte, no un mínimo.** El efecto se nota desde unas 4 por semana; 10 o más es lo que se
     recomienda para buscar el máximo.
 
@@ -4662,7 +4662,7 @@ ese movimiento.
 brazo o una cabeza, se articula y se completa a mano lo que queda abierto. Reglas que hicieron falta: lo que no
 se mueve es idéntico en los tres cuadros; el ángulo se exagera si a 150 px no se nota; en cuello, cara y
 respiración va solo el busto o el cuerpo entero, nunca cortado por la cintura; y ninguno entra sin haberlo mirado
-ampliado contra los pasos de su ejercicio. Los sostenes se ven quietos (`q`).
+ampliado contra los pasos de su ejercicio. Los de aguantar se ven quietos (`q`); la respiración, no: sube la barriga.
 
 Uno **creado** puede no tener dibujo. En el guiado lleva los pasos a la vista: de dos a cuatro frases, que digan en
 qué postura, qué se mueve, hasta dónde y de qué agarrarse, para quien no lo ha hecho nunca. Eso se prueba con
@@ -4828,7 +4828,7 @@ cuerpos encima y necesitaba un parche dedicado en el CSS; este no necesita ningu
 **Es más pesado que la v31, no menos: 730 KB comprimidos frente a 300.** El motor 3D se fue y
 liberó 300, pero las ilustraciones cuestan 651. No hay forma honesta de contarlo como un ahorro.
 
-**Desde HU-85 van una a una.** Son 384 (8 MB, 2,9 comprimidos) y nadie las necesita todas:
+**Desde HU-85 van una a una.** Son 383 (8 MB, 3,1 comprimidos) y nadie las necesita todas:
 
 | Primera apertura, comprimido | v48 | HU-85 |
 |---|---|---|
@@ -4867,7 +4867,7 @@ Lo que sí se comprueba, y se hizo:
    comprobación que cazó el fallo del `<clipPath>`, que ninguna inspección del DOM detectaba.
 3. **Cobertura de las figuras**: que cada ejercicio dé **una** de las dos cosas y nunca las dos ni
    ninguna, que ninguna se quede con el `viewBox` sin recortar, y que el ritmo salga del `type`
-   correcto. Las 384 se pintan y se miden en `tests/pruebas_biblioteca.js`.
+   correcto. Las 383 se pintan y se miden en `tests/pruebas_biblioteca.js`.
 4. **Que la animación no solape dos fotogramas**: leyendo la opacidad calculada de los tres a lo
    largo del ciclo. Sale `1/0/0 → 0/1/0 → 0/0/1 → 0/0/1 → 0/1/0`, siempre uno visible. Y con la
    animación desactivada queda exactamente uno, que es la prueba de que el movimiento reducido no
@@ -4899,9 +4899,9 @@ biblioteca. `sinFig:true` es que la persona no la quiso: no se le vuelve a ofrec
 
 ### La biblioteca (HU-85)
 
-`biblioteca.js` trae los 384 ejercicios de esos dibujos en español, para agregarlos ya hechos (302 de workout-guide,
-57 que solo tenía Everkinetic (HU-143) y los 25 de HU-142): nombre
-y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 KB comprimidos, va en
+`biblioteca.js` trae los 383 ejercicios de esos dibujos en español, para agregarlos ya hechos (302 de workout-guide,
+56 que solo tenía Everkinetic (HU-143) y los 25 de HU-142): nombre
+y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 47 KB comprimidos, va en
 `ASSETS` para tenerla sin conexión y solo se carga con `bibCarga()`.
 
 - **Nombres y pasos se escribieron mirando cada figura**, no traduciendo. Si se añade uno, igual.
@@ -4919,8 +4919,8 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 
   inglés («Military press», «Dumbbell curl», «Step ups»), que se arreglan con otro nombre en su ficha o una palabra en `BIB_IGUAL`,
   no aflojando la nota. Dos salían con otra y ahora no: «Sit ups» (el dibujo del piso es el abdominal corto) y «Press francés». «Landmine
   press arrodillado» usa la de pie, con su «Parecida a»: el tronco y el brazo van igual. El empuje de
-  cadera **a una pierna** calla: la pierna en el aire es el ejercicio, y el dibujo tiene las dos en el piso. Los que siguen sin figura, de los
-  de siempre, son los 24 que se miraron en HU-95: se volvieron a comparar y ninguna enseña ese movimiento.
+  cadera **a una pierna** calla: la pierna en el aire es el ejercicio, y el dibujo tiene las dos en el piso. De los de
+  siempre, ninguno sigue sin figura desde HU-142.
   **`deduceEj(nombre,{zona,eq,casa,salud})`** da
   sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser. Las series, las
   repeticiones y el descanso los pone **`dosisDe(pat,{casa,salud,load,hold})`** (HU-123), la misma que usa `crNuevo` del entrenador.
