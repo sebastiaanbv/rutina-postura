@@ -134,6 +134,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
        iOS amplia la pantalla al enfocarlos, y desde que el viewport deja
        ampliar ya no hay maximum-scale que lo impida. */
     --t-campo:max(16px,var(--t-md));
+    /* los nombres de la barra de abajo con la letra muy grande: hasta donde los cuatro
+       caben enteros en el ancho de la barra (HU-119) */
+    --t-barra:min(var(--t-2xs),4.7cqw);
     /* --- pesos: el texto normal deja de ir en negrita --- */
     --w-body:400; --w-med:600; --w-semi:700; --w-bold:800;
     /* --- espaciado --- */
@@ -554,6 +557,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   @container (max-width:20em){.exgroup .exstart{display:none} .exgroup .ex .top{gap:var(--s2);padding-inline:10px}}
   @container (max-width:calc(110px + 7em)){.ex .diag{display:none}}
   @container (max-width:calc(164px + 6em)){.ex.off .diag{display:none}}
+  @container (max-width:11em){.exgroup .ex.off .top{flex-wrap:wrap} .ex.off .ext{flex-basis:calc(100% - 36px)} .ex.off .exadd{margin-left:auto}}   /* el «+», debajo (HU-119) */
   .exgroup .blockt{margin:0;padding:10px 14px;background:var(--sunk);
     border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
   .exgroup .ex{margin:0;border-radius:0;box-shadow:none;background:none;border:none;
@@ -662,7 +666,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      en una linea (letra grande), se parte el texto y el boton se queda
      entero dentro del aviso: con nowrap se salia por la derecha. */
   .toast .ic.borrado{color:var(--danger-hero)}
-  .toast .tmsg{min-width:0}
+  .toast .tmsg{min-width:0;hyphens:auto;hyphenate-limit-chars:12}
   .toast .tact{flex:0 0 auto;background:none;border:none;padding:0;margin-left:var(--s1);font:inherit;
     font-weight:var(--w-bold);color:var(--hero-accent);cursor:pointer;visibility:hidden}
   .toast.show .tact{visibility:visible;pointer-events:auto}
@@ -674,6 +678,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      en vw: fijo, el % es de la ventana sin la barra de scroll, y en un
      ordenador con barra de 15 px el aviso no llega al borde */
   .toast.conboton{max-width:calc(100% - 2*var(--s2))}
+  /* si al lado del boton no cabe la palabra mas larga (al 200 % a 320 px, «descan/so»), el boton baja a su fila (HU-119) */
+  .toast.conboton{flex-wrap:wrap;justify-content:flex-end} .toast.conboton .tmsg{flex:1 1 0;min-width:min-content;max-width:calc(100% - 26px)}
 
   /* pantalla de fin */
   .done .hero{margin:0 auto var(--s4);width:104px;height:104px;display:block}
@@ -734,15 +740,17 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .nav.hide{display:none}
   .nav .tab{flex:1;text-align:center;color:var(--mut);font-size:var(--t-2xs);
     font-weight:var(--w-semi);padding:7px 2px;border-radius:var(--r-sm);margin:0 3px}
-  /* a 320 px con la letra al 200 % las cuatro no caben con sus margenes, y la
-     barra ensanchaba la pagina: las hojas se cortaban por la derecha. El titulo
-     de la pantalla (.bar .ttl) baja un paso por lo mismo */
+  /* con la letra muy grande los cuatro nombres no caben junto al entrenador. Se
+     partian («Inici/o»); ahora crecen hasta donde caben enteros en el ancho que hay
+     (con la letra mas ancha que se conoce, DejaVu) y ahi se quedan: una palabra se
+     entiende mejor que un icono solo (HU-119) */
   .nav,.bar{container-type:inline-size}
-  @container (max-width:13em){.nav .tab{flex:1 1 auto;min-width:0;margin:0;padding-left:0;padding-right:0;letter-spacing:-.05em;overflow-wrap:anywhere}}
+  @media (max-width:639.98px){@container (max-width:16em){.nav .tab{flex:1 1 auto;padding-left:0;padding-right:0;letter-spacing:-.05em;font-size:var(--t-barra)} .nav .tab:first-child{min-width:44px}}}   /* el riel de la izquierda es estrecho y los pone uno bajo otro */
   .nav .tab.on{color:var(--primary-ink);background:var(--primary-tint)}
   .nav .tab .i{display:block;margin-bottom:2px}
   .nav .tab .i svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;
     stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
+  @media (max-width:639.98px){@container (max-width:16em){.nav .tab .i svg{width:28px;height:28px}}}
 
   /* =========================== INICIO =========================== */
   .head{padding:calc(14px + env(safe-area-inset-top)) var(--gut) 0;display:flex;align-items:center;gap:var(--s3)}
@@ -788,8 +796,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      el nombre que no cabe en una linea ("Descanso" no cabe ni a 412 px) se parte */
   .day .tag :is(.ic,.ab){display:none}
   .day .tag .ab{font-size:var(--t-xs);white-space:nowrap} .day .tag .ab i{font-style:normal}
-  /* en dos filas (menos de 315 px) la columna es casi el doble, y el nombre aguanta hasta 11 em */
-  @container ((min-width:315px) and (max-width:19em)) or (max-width:11em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px} .day .tag .ab{display:inline-block}}
+  /* en dos filas (menos de 315 px) la columna es casi el doble, y el nombre aguanta hasta 13,5 em («Des-canso» al 160 %, HU-119) */
+  @container ((min-width:315px) and (max-width:19em)) or (max-width:13.5em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px} .day .tag .ab{display:inline-block}}
   @container (min-width:315px) and (max-width:15em){.day .tag .ab i{display:none}}
   /* HU-103: el dia cumplido, con el visto al lado de su letra y en el color de su rutina */
   .day .d{white-space:nowrap}
@@ -841,6 +849,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      que no cabe se parte con guion donde el idioma lo permite. */
   .ex .nm{font-weight:var(--w-semi);font-size:var(--t-lead);line-height:1.2;letter-spacing:-.2px;
     overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:10}
+  @container (max-width:18.5em){.ex .nm{hyphenate-limit-chars:12}}   /* con la letra grande, guion solo en la que no cabe ni sola: «re-tracción» cabía en la línea de abajo (HU-119) */
+  .ex .ext{flex:1;min-width:0}
   .ex .meta{color:var(--mut);font-size:var(--t-sm);margin-top:3px}
   .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
   /* la miniatura de 46 px era ilegible por aritmetica: el SVG mide ~255
@@ -912,7 +922,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ocultos>summary::-webkit-details-marker{display:none}
   .ocufila,.nohago{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);padding:var(--s1) 0;border-top:1px solid var(--line)}
   .ocufila b,.nohago span{flex:1 1 9em;min-width:0;font-size:var(--t-base);font-weight:var(--w-semi)}
-  .nohago{margin-top:var(--s2);padding-top:var(--s2)}
+  .nohago{margin-top:var(--s2);padding-top:var(--s2)} :is(.nohago span,#ofertaVetos li){hyphens:auto;hyphenate-limit-chars:12}
   .nohago .minibtn,#ofertaVetos .minibtn{margin-top:0}
   .last.ocuaviso{margin:var(--s2) 0 var(--s3)}
   #ofertaVetos{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
@@ -1449,6 +1459,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* con series, debajo y a todo el ancho: al lado dejaban el nombre sin sitio */
   .ddrow.series{flex-wrap:wrap;row-gap:0}
   .ddrow.series .dv{order:1;flex:1 0 100%;text-align:left}
+  /* con la letra grande, el nombre a todo el ancho y «Corregir» debajo de las series: al lado lo partia («hom-bro», «está-tica», HU-119) */
+  .daydet{container-type:inline-size}
+  @container (max-width:17em){.ddrow .dn{hyphenate-limit-chars:12}}
+  @container (max-width:11.8em){.ddrow{flex-wrap:wrap;row-gap:0} .ddrow .dn{flex-basis:7em} .ddrow.series .dn{flex-basis:100%} .ddrow .ddfix{order:2;margin-top:var(--s1)}}
   .empty{color:var(--mut);text-align:center;font-size:var(--t-sm);padding:36px 10px;line-height:1.65}
 
   /* ========================= PROGRESO ========================= */
@@ -1525,6 +1539,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   div.pgfila{padding-right:calc(17px + var(--s3))}   /* lo que ocupa la flecha de las que se abren */ div.pgfila.vacia{padding:12px 0}
   .pgn{flex:1 1 7em;min-width:0;font-size:var(--t-base);font-weight:var(--w-semi)}
   .pgn small{display:block;font-size:var(--t-xs);font-weight:var(--w-med);color:var(--mut)}
+  /* con la letra grande, el valor debajo del nombre y no a su lado: «Esta / seman / a», «7 a media / s» (HU-119) */
+  @container (max-width:15em){#progBody .pgfila>summary{flex-wrap:wrap} .pgn{flex-basis:calc(100% - 17px - var(--s3))} #progBody .pgfila .pgv{order:1;flex:1 0 100%;text-align:left}
+    .cthead{flex-wrap:wrap} .cthead .ct{flex-basis:100%}}
   .pgv{flex:0 1 auto;text-align:right;color:var(--mut)}
   .pgv b{font-size:var(--t-lg);font-weight:var(--w-bold);color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
   .pgfila .pgc{padding:2px 0 var(--s3)}
@@ -1573,6 +1590,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .musdet{margin:var(--s2) 0 var(--s3)}
   .musnav{display:flex;align-items:flex-start;gap:var(--s2);margin-bottom:var(--s2)}
   .musnav h3{flex:1;min-width:0;align-self:center;margin:0;font-size:var(--t-sm);font-weight:var(--w-bold);overflow-wrap:anywhere}
+  @container (max-width:13em){.musnav{flex-wrap:wrap} .musnav h3{order:1;flex:1 0 100%}}   /* «sema/na» junto a los tres botones */
   /* los que van cortos: el final de la pista es su objetivo. El nombre y la
      cifra encima, para caber al lado del cuerpo */
   .mrow.corta{flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px var(--s2);padding:3px 0}
@@ -1634,6 +1652,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:var(--sunk);color:var(--primary-ink)}
   .ajt{flex:1 1 8em;min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:1px var(--s3);line-height:1.3}
   .ajfila .n{font-size:var(--t-lead);font-weight:var(--w-med)}
+  .ajgrupo{container-type:inline-size}
+  @container (max-width:12em){.ajfila .aji{display:none} .ajt{hyphens:auto;hyphenate-limit-chars:12}}   /* el dibujo deja su sitio a «Recordatorios» (HU-119) */
   .ajfila .v{font-size:var(--t-sm);color:var(--mut)}
   .ajfila .v.av{color:var(--tx);font-weight:var(--w-semi)}
   .ajfila .v .ic,.ajfila .x .ic{vertical-align:-3px}
@@ -1754,7 +1774,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .bvopt{width:100%;text-align:left;line-height:1.3}
   .bvopt .em{color:var(--primary-ink)}
   .bvopt .bvt{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:break-word}
-  @container (max-width:11em){.bvopt .bvt{hyphens:auto}}   /* «mantenimiento» no cabe a 320 px y al 200 % */
+  @container (max-width:13.5em){.bvopt .bvt{hyphens:auto;hyphenate-limit-chars:12}}
+  @container (max-width:12em){.bvopt .em{display:none}}   /* «mantenimiento» no cabe junto al dibujo a 320 px y al 200 % */
   .bvopt .bvn{font-weight:var(--w-bold);font-size:var(--t-lead)}
   .bvopt .optck{visibility:hidden}
   .bvopt.on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
@@ -1811,6 +1832,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .edt{flex:1;min-width:0;min-height:56px;padding:9px 0;display:flex;flex-direction:column;justify-content:center;gap:2px;
     background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
   .edt .meta{margin:0}
+  /* con la letra grande el asa va al borde, y al 200 % la flecha deja su sitio al nombre: abre la fila entera (HU-119) */
+  @container (max-width:15em){.exgroup .edf .top{padding-inline:0;gap:0}}
+  @container (max-width:12em){.edmas{display:none} .edt{padding-right:12px}}
   .edmas .ic{transition:transform var(--dur-tap) var(--ease-std)} .edf.abierta .edmas .ic{transform:rotate(180deg)}
   .edf.abierta{background:var(--card2)}
   .edf .exsitio{padding-left:44px}
@@ -1831,6 +1855,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #addList .planopt,#addBib .planopt,#cx_ya .planopt{flex-wrap:wrap}
   #addList .fdat,#addBib .fdat,#cx_ya .fdat{flex:1 1 min(8em,100% - 57px);min-width:0}
   #addList .fbot,#addBib .fbot,#cx_ya .fbot{display:flex;align-items:center;gap:var(--s2);margin-left:auto}
+  /* con la letra grande el nombre va debajo, a todo el ancho, y arriba el dibujo con sus botones: «Desplazamient/o» (HU-119) */
+  #addList,#addBib,#cx_ya{container-type:inline-size}
+  @container (max-width:13.5em){.planopt:has(>.fbot)>.fdat{order:1;flex:1 0 100%} .planopt .fdat{hyphens:auto;hyphenate-limit-chars:12}}
   #addList .blockt,#addBib .blockt,#cx_ya .blockt{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);margin:10px 2px 2px}
   .cxf{display:flex;flex-direction:column;gap:var(--s3)}
   .cxf label{display:flex;flex-direction:column;gap:5px;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut)}
@@ -1912,6 +1939,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      mas, el nombre largo de una rutina («Casa — Fuerza B») baja un paso */
   @container (max-width:18em){.nav .tab{margin:0 1px} .nav .entrb{flex-basis:46px;width:46px;height:46px;margin:0 1px} .bar .ttl:has(+.entr){font-size:var(--t-xl);overflow-wrap:anywhere;hyphens:auto}}
   @container (max-width:24em){.bar .ttl.larga:has(+.entr){font-size:var(--t-title);letter-spacing:-.5px}}
+  /* HU-119: con la letra grande, junto a «Volver», el entrenador y el anillo no quedaba ancho ni para
+     una palabra («E/m/puje»): el nombre de la rutina baja a su propia fila */
+  .bar:has(>.rring){flex-wrap:wrap}
+  @container (max-width:17em){.bar .ttl:has(~.rring){order:1;flex:1 0 100%;font-size:var(--t-xl)} .bar .ttl.larga:has(~.rring){font-size:var(--t-title);letter-spacing:-.5px}
+    .bar .ttl+*{margin-left:auto}}
   .icbtn.entr{color:var(--primary-ink)}
   #entov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;max-width:600px;height:92vh;height:calc(92dvh - var(--tecla,0px));margin-bottom:var(--tecla,0px);display:flex;flex-direction:column}
   #entBody{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -2016,8 +2048,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mscell b{font-size:var(--t-lg);font-variant-numeric:tabular-nums}
   .mscell span{font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-semi)}
   .mscell .delta{align-self:flex-start;font-style:normal}
+  @container (max-width:12em){.msum{grid-template-columns:minmax(0,1fr)} .mscell{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--s2)}}   /* «levanta/do» */
   .bwlist{font-size:var(--t-sm)}
-  .bwlist .medrow{padding:9px 0}
+  .bwlist .medrow{padding:9px 0;flex-wrap:wrap}   /* a 320 px y al 200 %, «Quitar» se salía de la página con una letra ancha */
   .medrow{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--t-sm)}
   .medrow>span:first-child{flex:1;font-weight:var(--w-semi)}
   .medrow b{font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -784,8 +784,22 @@
         await app.w.entCarga();const l=app.ev("entVerSemana()").split("\n");
         expect(l[1]).toBe("lunes "+dia(12)+": descanso; aún sin plan");expect(l[4]).toBe("jueves "+dia(15)+": siguiente_gimnasio (gym_empuje); por venir");expect(l[8]).toContain("Días de fuerza: 0 de 2.");});
       app.reiniciarMemoria();});
-    test("lo hecho antes de poner el plan cuenta, y la meta nunca pasa de la de siempre ni baja de uno",async app=>{
-      for(const [hoy,ds,h,n] of [[14,[0,2,4],[ses(GE,12)],"1 de 3"],[14,[1,3,5],[ses(GE,12)],"1 de 3"],[17,[0,2,4],[],"0 de 1"],[16,[0,2,4],[ses(GT,14),ses(GE,13),ses(GP,12)],"3 de 3"],[12,[0,2,4],[],"0 de 3"],[16,[4],[],"0 de 1"]])
+    /* HU-119: puesto el domingo se leia «0 de 1» sin ningun dia por delante, y el lunes la racha estaba cortada */
+    test("puesto cuando ya no quedan días de esa semana: «Empiezas el lunes», y ni suma ni corta (HU-119)",async app=>{
+      await app.w.entCarga();const v=app=>{const w=app.w.weekStats();return [w.hechas,w.goal,w.racha,w.semanaOK];},cons=app=>{app.w.show("progress");app.w.renderProgress();return txt(app.$("#progress"));};
+      for(const [hoy,ds,dice] of [[18,[0,2,4],"Empiezas el lunes"],[17,[0,2,4],"Empiezas el lunes"],[18,[2,4],"Empiezas el miércoles"]])for(const meta of ["masa","salud"]){let P,R;
+        const antes=[[5,GE],[6,GT],[7,GP]].map(([n,k])=>ses(k,n)).reverse(),q={goal:meta,material:"gimnasio"};
+        await en(app,hoy,async()=>{pon(app,{rp_prefs:q,rp_history:antes});app.w.ponerSemana();soloEstos(app,...ds);await acepta(app);
+          expect([hoy,ds,app.texto("#stWeek"),v(app)]).toEqual([hoy,ds,dice,[0,0,1,false]]);const t=cons(app);expect(t).toContain(dice);expect(t).not.toMatch(/0 de \d entreno|Descanso no corta/);
+          expect(app.ev("entVerSemana()")).toContain("el plan empieza el "+dice.split(" ").pop()+": esta semana ni suma ni corta la racha");
+          app.w.show("history");app.w.renderHistory();app.w.calPick(dia(13));expect(txt(app.$("#calDay"))).not.toContain("Semana de descanso");
+          P=app.leer("rp_prefs");R=app.leer("rp_plan");expect(app.leer("rp_weekgoal")[dia(12)]).toBe(0);
+          /* si aun asi entrena ese dia, cuenta: es la suya */
+          pon(app,{rp_prefs:P,rp_plan:R,rp_history:[ses(GE,hoy)].concat(antes)});expect([v(app),app.texto("#stWeek")]).toEqual([[1,1,2,true],"1 de 1 esta semana"]);});
+        await en(app,19,()=>{pon(app,{rp_prefs:P,rp_plan:R,rp_history:antes,rp_weekgoal:{[dia(12)]:0}});expect(v(app)).toEqual([0,ds.length,1,false]);GOAL(app,"0 de "+ds.length);});}
+      app.reiniciarMemoria();});
+    test("lo hecho antes de poner el plan cuenta, y la meta nunca pasa de la de siempre",async app=>{
+      for(const [hoy,ds,h,n] of [[14,[0,2,4],[ses(GE,12)],"1 de 3"],[14,[1,3,5],[ses(GE,12)],"1 de 3"],[16,[0,2,4],[ses(GT,14),ses(GE,13),ses(GP,12)],"3 de 3"],[12,[0,2,4],[],"0 de 3"],[16,[4],[],"0 de 1"]])
         await en(app,hoy,async()=>{pon(app,{rp_prefs:GIM,rp_history:h});app.w.ponerSemana();soloEstos(app,...ds);await acepta(app);expect([hoy,ds,app.texto("#stWeek")]).toEqual([hoy,ds,n+" esta semana"]);});
       app.reiniciarMemoria();});
     test("un día suelto en el riel también es poner el plan; cambiarlo después no mueve la fecha, y deshacer la quita",async app=>{
@@ -935,8 +949,8 @@
       await en(app,12,()=>{const S=n=>nada(Array.from({length:n},(x,i)=>dia(12+i)));[[7,0],[6,1],[4,3],[1,3]].forEach(([n,g])=>{pon(app,{rp_history:antes(dia(12),2),rp_semana:S(n)});expect([n,w(app)]).toEqual([n,[0,g,2,2]]);});});
       app.reiniciarMemoria();});
     test("quien no marca descansos no nota nada: 600 historiales al azar dan la misma semana, racha y constancia que antes, también con entrenos pasados a otro día",async app=>{
-      const V56={meta:"function(){const n=weekGoal(),d=planDesde(),l=wkKey(new Date()),p=loadPlan();if(d<=l||!p.some(esFuerza))return n;const ya=histRows().reduce((s,r)=>s+(GYMKEYS.indexOf(r.key)>=0&&r.date>=l&&r.date<d?r.cuenta:0),0);return Math.max(1,Math.min(n,ya+p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length));}",
-        sem:"function(meta){const m=gymSessionsByWeek(),goal=meta(),hoy=new Date(),actual=wkKey(hoy),hechas=m[actual]||0,gs=Object.assign({},jget('rp_weekgoal',{}));gs[actual]=goal;const gOf=k=>gs[k]!=null?gs[k]:weekGoal();let racha=0,cur=wkMonday(hoy);for(;;){cur.setDate(cur.getDate()-7);const k=ds(cur);if((m[k]||0)>=gOf(k))racha++;else break;if(racha>200)break;}if(hechas>=goal)racha++;let mejor=racha,run=0,prev=null;Object.keys(m).sort().forEach(k=>{if(m[k]<gOf(k)){run=0;prev=k;return;}if(prev){const sig=dlocal(prev);sig.setDate(sig.getDate()+7);run=(ds(sig)===k&&m[prev]>=gOf(prev))?run+1:1;}else run=1;prev=k;mejor=Math.max(mejor,run);});return [hechas,goal,racha,mejor,hechas>=goal,Object.keys(m).length];}",
+      const V56={meta:"function(){const n=weekGoal(),d=planDesde(),l=wkKey(new Date()),p=loadPlan();if(d<=l||!p.some(esFuerza))return n;const ya=histRows().reduce((s,r)=>s+(GYMKEYS.indexOf(r.key)>=0&&r.date>=l&&r.date<d?r.cuenta:0),0);return Math.min(n,ya+p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length);}",   /* sin el uno de minimo: HU-119 */
+        sem:"function(meta){const m=gymSessionsByWeek(),goal=meta(),hoy=new Date(),actual=wkKey(hoy),hechas=m[actual]||0,gs=Object.assign({},jget('rp_weekgoal',{}));gs[actual]=goal;const gOf=k=>gs[k]!=null?gs[k]:weekGoal();let racha=0,cur=wkMonday(hoy);for(;;){cur.setDate(cur.getDate()-7);const k=ds(cur);if((m[k]||0)>=gOf(k))racha++;else break;if(racha>200)break;}if(goal&&hechas>=goal)racha++;let mejor=racha,run=0,prev=null;Object.keys(m).sort().forEach(k=>{if(m[k]<gOf(k)){run=0;prev=k;return;}if(prev){const sig=dlocal(prev);sig.setDate(sig.getDate()+7);run=(ds(sig)===k&&m[prev]>=gOf(prev))?run+1:1;}else run=1;prev=k;mejor=Math.max(mejor,run);});return [hechas,goal,racha,mejor,goal>0&&hechas>=goal,Object.keys(m).length];}",
         adh:"function(){const from=dOffset(27),plan=loadPlan(),de=planDesde(),rows=histRows().filter(r=>GYMKEYS.indexOf(r.key)>=0&&r.date>=from),suma=l=>l.reduce((n,r)=>n+r.cuenta,0),n=Array.from({length:28},(x,i)=>dOffset(i)).filter(f=>f>=de&&esFuerza(plan[dowDe(f)])).length;const planned=plan.some(esFuerza)?Math.max(1,n+suma(rows.filter(r=>r.date<de||r.date===de&&!esFuerza(plan[dowDe(de)])))):0,done=suma(rows);return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}"};
       const v={};Object.keys(V56).forEach(k=>{v[k]=app.ev("("+V56[k]+")");});
       let q=115;const az=n=>{q=(q*1103515245+12345)%2147483648;return Math.floor(q/2147483648*n);},uno=l=>l[az(l.length)],T=[GE,GT,GP,NG,FA,PM,null,"rest",null,"rest"];

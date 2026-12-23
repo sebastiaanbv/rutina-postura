@@ -141,6 +141,13 @@ letra del teléfono y nada crecería— y el texto base se pone en `body`. Cada 
 de 16, iOS amplía la pantalla al enfocar el campo; antes lo impedía `maximum-scale=1`, que ya no
 está (§10). El campo de corregir una serie iba a 12,5 px.
 
+**`--t-barra`** es `--t-2xs` con tope: el 4,7 % del ancho de la barra de abajo (HU-119). Es la única letra
+que deja de crecer, y solo donde los cuatro nombres ya no caben junto al entrenador: a 320 px se para en 14,5 px
+(el 145 %) y a 360, en 16,4. Antes la palabra se partía («Inici/o», «Calendar/io»). Dejar solo los iconos daba más
+aire, pero una gráfica y un engranaje no los reconoce todo el mundo y la palabra sí; los iconos crecen de 23 a 28 px.
+El 4,7 sale de DejaVu Sans, la letra más ancha con la que se prueba. Sigue tocándose en 44 px, y la de ahora lleva
+su fondo y su color.
+
 **El diseño no depende de una letra concreta.** La app pinta con la letra del sistema
 (`-apple-system, …, Roboto, system-ui, sans-serif`): SF en iOS, Roboto en Android, Segoe en
 Windows, y en Linux la que diga fontconfig —Inter en el contenedor donde se escribe, DejaVu Sans
@@ -150,7 +157,7 @@ px de una letra:
 - **Lo que tiene que caber se mide con la letra que pinta**, no se escribe en em como si todas
   midieran lo mismo. La reserva de la cifra del stepper la mide `reservaCifra()` (§10).
 - **Si algo no cabe con una letra ancha, la pieza se reparte o el texto se acorta** (§10, §11):
-  nunca se recorta un texto que da información ni se encoge la letra.
+  nunca se recorta un texto que da información ni se encoge la letra. La barra de abajo es la excepción (`--t-barra`).
 - **Las pruebas comprueban invariantes**, no px ni líneas de una letra: nada se solapa ni se
   sale, la cifra va entre − y + donde «142.5» cabe con su aire, el aviso usa su 86 % antes de
   partirse y, si su texto cabe en el sitio que le deja, va en una línea. Y la CI se corre con
@@ -312,7 +319,7 @@ Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cer
 - Guarda en `rp_plan` lo mismo que la hoja de cada día, con `ponPlan`: ninguna clave nueva, así que el riel, el Calendario, los recordatorios y el entrenador no se enteran. Lo cambiado solo para una fecha (HU-96) se suelta en los días que cambian y sigue en los demás.
 - Con una semana ya puesta parte de ella, desde «Cambiar mis días de entreno» en la hoja de cualquier día. Un día marcado conserva lo de fuerza que tuviera, fijo o «Siguiente de…»; uno sin marcar conserva la postura; y lo que sale se dice antes («Se quita: Empuje (lunes)»). Los que son «Siguiente de…» del otro sitio se quedan, y un botón los pasa todos al suyo: cambiar de gimnasio a casa era ir día por día.
 - La meta no se pregunta: es el número de días de fuerza del plan (`weekGoal`), y si cambia la hoja lo dice con la frase del entrenador. Con uno, dos o siete días funciona igual; con siete dice que se deje uno libre y deja aceptar. Con ninguno, «Listo» espera.
-- **Lo de antes de poner el plan no se debe** (HU-110, `metaViva`). Quien ponía lunes, miércoles y viernes un miércoles veía «0 de 3», hacía los dos que quedaban y el lunes leía «2 de 3»: un fallo que no era suyo. `ponPlan` apunta el día en que pasa de no haber días de fuerza a haberlos (`rp_prefs.planDesde`; no había ninguna fecha guardada que lo dijera), y esa semana la meta son los que quedaban más lo que ya se hubiera hecho, sin pasar de la de siempre ni bajar de uno. Constancia y el entrenador, igual. El riel no cambia: enseña el plan, y un día que pasó nunca llevó marca. Lo hecho ese mismo día cuenta aunque el plan no lo ponga. Cambiar un plan ya puesto no mueve la fecha, o tocar un día borraría lo que faltó; vaciarlo y volver a ponerlo la misma semana tampoco (`planHasta`, el día en que se vació): el domingo, con 1 de 3, bastaba con quitarlo y reponerlo para leer «1 de 1»; y sin ella (los datos de antes) todo sigue como estaba.
+- **Lo de antes de poner el plan no se debe** (HU-110, `metaViva`). Quien ponía lunes, miércoles y viernes un miércoles veía «0 de 3», hacía los dos que quedaban y el lunes leía «2 de 3»: un fallo que no era suyo. `ponPlan` apunta el día en que pasa de no haber días de fuerza a haberlos (`rp_prefs.planDesde`; no había ninguna fecha guardada que lo dijera), y esa semana la meta son los que quedaban más lo que ya se hubiera hecho, sin pasar de la de siempre. **Si no quedaba ninguno** (HU-119: lunes, miércoles y viernes puestos un domingo) la meta es cero, como en una semana de descanso, pero no se le llama así, porque nadie la marcó: se lee «Empiezas el lunes» (`porEmpezar`, `empiezas`) donde antes ponía «0 de 1», que no se podía cumplir y cortaba la racha. Si aun así entrena ese día, es «1 de 1» y suma. Constancia y el entrenador, igual. El riel no cambia: enseña el plan, y un día que pasó nunca llevó marca. Lo hecho ese mismo día cuenta aunque el plan no lo ponga. Cambiar un plan ya puesto no mueve la fecha, o tocar un día borraría lo que faltó; vaciarlo y volver a ponerlo la misma semana tampoco (`planHasta`, el día en que se vació): el domingo, con 1 de 3, bastaba con quitarlo y reponerlo para leer «1 de 1»; y sin ella (los datos de antes) todo sigue como estaba.
 - Los siete van en una fila de 44 px o más, y por debajo de 350 px, en dos.
 
 **Unas vacaciones no cortan la racha** (HU-115, `noSeDeben`). Con dos semanas puestas en descanso, siete cumplidas pasaban a 0. Lo de fuerza puesto en descanso **solo para su fecha** (`rp_semana`) ya no se debe: la meta de esa semana baja en esos días. Si no queda ninguno es una **semana de descanso**: ni suma ni corta, y se lee así, nunca «0 de 0», en Inicio, la semana pasada, la pantalla de fin, Progreso, el Calendario y lo que recibe el entrenador. Con dos de tres en descanso se pide el que queda, y si no se hace, se corta. **Cambiar la semana de siempre no las deshace** (`ponPlan`): los descansos de otras semanas se quedan, y la que era toda de descanso lo sigue siendo con los días nuevos. La de ahora también, incluidos los días que ya pasaron: el martes que un miércoles pasa a ser de fuerza se debería sin poder hacerlo. Solo se suelta el día que se toca en el riel, si aún está por venir, que es lo que se está viendo. En una tarjeta con semana nueva y fechas sueltas, las fechas se comprueban y se aplican encima de la semana nueva (`entTrasPlan`), y si por eso dejan de ser una semana de descanso, vuelve al modelo con los días que faltan. La tarjeta que espera se vuelve a mirar al quitarle una parte y al aplicarla (`entRemira`): si ya no quedaría lo que dice, cambia el texto y pide otro toque. Deshacer unas vacaciones que ya siguieron a otro plan se niega, porque las dejaría a medias.
@@ -898,12 +905,20 @@ apunta una serie**: lo que se registra, se registra mirando.
       del día cumplido baja al pie, porque no cabe junto a la letra. Con la letra de serie no salta.
       Con menos de 315 px, que son siete días de 44 y sus líneas (un teléfono de 320 px, o la media pantalla con la
       letra al doble), va en dos filas de cuatro y tres (HU-110), como «¿Qué días entrenas?»: medía
-      40 px por día. La columna es allí casi el doble, y el nombre aguanta hasta 11 em.
+      40 px por día. La columna es allí casi el doble, y el nombre aguanta hasta 13,5 em.
     - **Lista de ejercicios**: la figura grande de la fila «siguiente» vuelve a 46 px cuando no
       deja los 7 em de «Calentamiento» (a 320 px ya pasaba de su columna). Por debajo de 20 em
       (320 a 390 px al 130 %) el sitio sale de la flecha y los márgenes, **no del dibujo**
       (HU-98): es lo que dice cuál es el ejercicio a quien más lo necesita. Solo se va donde
       junto a él no quedan 7 em para el nombre: 320 px al 200 %.
+    - **Ninguna palabra se parte a la vista** (HU-119), de 320 a 360 px y del 130 al 200 %. Primero se le hace
+      sitio y solo después va el guion, y solo en la que no cabe ni sola en su línea (doce letras o más,
+      `hyphenate-limit-chars`): «re-tracción» se partía cabiendo en la línea de abajo. Lo que cambia de forma: el
+      nombre de la rutina baja a su propia fila bajo «Volver», el entrenador y el anillo (por debajo de 17 em: a
+      320 px desde el 130 %; se leía «E / m / puje»); en el Calendario, «Corregir» va debajo de las series; al agregar,
+      el nombre va bajo el dibujo y sus botones; en Progreso, el valor va bajo su nombre; en Ajustes se van los dibujos
+      (dicen lo mismo que el nombre) y en el editor, la flecha (la fila entera abre); y el botón de un aviso baja a su
+      fila si a su lado no cabe la palabra más larga. Al 100 % no se mueve nada. Lo mira una prueba en cada pantalla, con la letra de la CI también.
     - **Stepper del guiado**: la cifra va entre − y + si cabe con 4 px de aire a cada lado
       **la más larga que puede tener**, «142.5» (las reps de tres cifras ocupan menos); si no,
       sube a su propia línea y los botones quedan debajo, en los extremos. Lo que mide «142.5»
@@ -1538,6 +1553,9 @@ kg pasaba a medir 5: la app no veía la mayor parte de la carga.
     se estrena la báscula.
   - **La casilla solo sale con «Lleva peso».** Sin kg que anotar, la medida son las repeticiones.
 
+**El descanso anuncia adonde va** (HU-119). `sigPaso()` se salta lo ya hecho igual que `advance()`: con una serie
+dictada al entrenador delante de la que estaba abierta se leía «Sigue: Serie 3 de 3» y se pasaba a otro ejercicio.
+
 **El guiado, al día sin parar lo que corre** (HU-107). `guiadoAlDia(a,quieto)` es el único camino cuando algo
 cambia la rutina o la sesión con el guiado abierto; antes cada uno repintaba la serie, y `renderStep` empieza por `clearTimer`.
   - **Descansando** no toca `restEnds`, `tickFn`, `tId` ni la notificación de fin. Rehace los pasos y deja en `sigDesc` el
@@ -2079,7 +2097,7 @@ meta). Cambia lo que enseña Progreso, también de semanas pasadas, porque se ca
 recorre el programa: un ejercicio de carga nuevo que no sume, falla.
 
 **A 320 px con la letra al 200 %, la barra de abajo y el título del Calendario ensanchaban la página**, y
-el de la tarjeta de hoy se salía de ella. Las pestañas se reparten el ancho y parten la palabra si no cabe;
+el de la tarjeta de hoy se salía de ella. Las pestañas se reparten el ancho (partían la palabra si no cabía, hasta HU-119);
 los títulos bajan a `--t-xl`.
 
 Publicar v42: `VERSION` pasa a «v42 · tu semana, sola» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
@@ -2294,7 +2312,10 @@ en Inicio y en cada hoja, y al revés.
 **Un toque doble no deshace lo guardado.** Al guardar en el calendario, el «Deshacer» del aviso o un
 «Quitar» de la página quedaban bajo el mismo dedo y el segundo toque lo borraba. `sordo()` deja la
 app sin recibir toques 600 ms después de guardar desde una hoja, y después de tocar el botón de
-un aviso (`toastToca`, HU-109): el que queda es más corto y el segundo toque caía en lo de debajo. El aviso de hacer una copia cuenta
+un aviso (`toastToca`, HU-109): el que queda es más corto y el segundo toque caía en lo de debajo. Tras el botón de un
+aviso solo no se oye **el mismo sitio**, a menos de 40 px del primer toque (HU-119): quien deshacía y tocaba «Registrar
+serie» enseguida perdía la serie sin que nada lo dijera. Al cerrar una hoja sigue sorda la app entera: ahí el segundo
+toque caía en otra opción de la misma hoja, que aún se está yendo. El aviso de hacer una copia cuenta
 también las actividades.
 
 Publicar v39: `VERSION` pasa a «v39 · tus paseos y solo tus rutinas» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
