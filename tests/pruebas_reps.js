@@ -224,6 +224,26 @@
       /* «Bajar 10 %» del radar es de lo que se estanco, no del dia ligero que vino despues */
       pone([[33,26,19,12,5].map((d,i)=>ses(d,GT,60,i?9:10)),[30,23,16,9,2].map(d=>ses(d,GE,50,10))]);app.w.eligeSalida(RM,"bajar");expect(app.leer("rp_reset")[RM].w).toBe(app.w.pesoBajado(RM,60,GT));
       app.reiniciarMemoria();app.sembrar({});});
+    /* lo pesado que se dejo hace mas de un paron (14 dias en salud, 21 en masa), contados hasta hoy y no hasta lo ultimo de la
+       otra: tras no hacerlo se volvia con mas que lo ultimo hecho */
+    test("lo pesado de hace más de un parón ya no manda: sale de lo último hecho, también al volver y al «Bajar 10 %»",app=>{
+      const va=(goal,k,l,x)=>{pon(app,{[PB]:junta(...l)},{goal:goal,x:x});return pide(app,k,PB);};
+      expect(va("salud",GE,[ses(43,GE,12.5,10),ses(30,GT,8,10)])).toEqual([6,6]);expect(por(app,GE,PB)).toBe("Llevas 4 semanas sin hacerlo: vuelve con 6 kg y 6 reps, sin forzar");
+      expect(va("salud",GE,[ses(28,GE,12.5,10),ses(21,GT,7.5,10),ses(14,GT,7.5,10)])).toEqual([7.5,12]);
+      expect(va("masa",GE,[ses(40,GE,25,9),ses(32,GT,20,9),ses(20,GT,20,9)])).toEqual([20,10]);
+      /* el dia justo aun manda lo de aqui; al siguiente, ya no */
+      expect([21,22].map(d=>va("masa",GE,[ses(d,GE,25,9),ses(2,GT,20,9)]))).toEqual([[25,10],[20,10]]);
+      expect([14,15].map(d=>va("salud",GE,[ses(d,GE,25,9),ses(2,GT,20,9)]))).toEqual([[25,10],[20,10]]);
+      /* y el dia ligero no anima con lo de la otra si ya es viejo */
+      const dice=(goal,n)=>{pon(app,{[RM]:junta(ses(n,GT,60,10),[n-3,n-7,2].map(d=>ses(d,GE,50,10)))},{goal:goal});app.ev('curRoutine="'+GE+'"');return /En Tirón vas con/.test(app.w.datosSerie({id:RM,setNo:1,load:true}).otra);};
+      expect([dice("masa",21),dice("masa",22),dice("salud",14),dice("salud",15)]).toEqual([true,false,true,false]);
+      /* «Bajar 10 %» de los 60 estancados en Tiron son 52,5: Tiron baja a eso, y al que va con 50 (Empuje, o Tiron si dejo lo suyo) no lo sube */
+      const T=[33,26,19,12,5],E=[30,23,16,9,2],baja=(t,e)=>{pon(app,{[RM]:junta(t.map((d,i)=>ses(d,GT,60,i?9:10)),e.map(d=>ses(d,GE,50,10)))});app.w.eligeSalida(RM,"bajar");return [app.leer("rp_reset")[RM].w,pide(app,GT,RM),pide(app,GE,RM)];};
+      expect(baja(T,E)).toEqual([52.5,[52.5,9],[50,11]]);expect(baja(T.map(d=>d+18),[20,13,6,2])).toEqual([52.5,[50,11],[50,11]]);
+      /* en una asistida, con la ayuda: 30 kg en el dia ligero no bajan a 25 */
+      const ay=(n,k,a)=>ses(n,k,0,10,{n:3,a:a});pon(app,{[U]:junta([26,19,12,5].map(d=>ay(d,GT,20)),[23,16,9,2].map(d=>ay(d,OTRA,30)))},{x:{rp_reset:{[U]:{accion:"bajar",a:25,date:f(1),t:Date.parse(f(1)+"T17:00:00Z")}}}});
+      expect([GT,OTRA].map(k=>app.w.todayTarget(k,U)).map(t=>[t.a,t.reps])).toEqual([[25,9],[30,11]]);
+      app.reiniciarMemoria();app.sembrar({});});
     /* al azar: con una rutina, o con molestia, sale lo de siempre (todo compartido); y con la regla nunca se pide mas que lo mayor hecho */
     test("con el ejercicio en una sola rutina no cambia nada, y con molestia nunca se pide más que lo último",app=>{
       let a=122;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},n=(x,y)=>x+Math.floor(rnd()*(y-x+1)),mal=[];let dif=0;
