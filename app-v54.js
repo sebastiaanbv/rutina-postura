@@ -4228,7 +4228,7 @@ function editSet(id,src,ri,si,n,idx){const line=$("sl_"+id+"_"+idx);if(!line||li
   /* deja de ser un boton: lleva los campos dentro */
   ["role","tabindex","aria-label"].forEach(a=>v.removeAttribute(a));
   const e=EX[id]||{},cur=setValue(id,src,ri,si),ay=conAyuda(id)||cur.a!=null,loaded=e.load===true||ay;
-  v.innerHTML=(loaded?`<input class="setin" id="se_w"${ay?' data-ay="1"':""} aria-label="${ay?"Kilos de ayuda":"Kilos"}" type="number" inputmode="decimal" step="any" min="0" value="${!ay?fmtW(cur.w):cur.a==null?"":fmtW(cur.a)}">${ay?" de ayuda":""} × `:"")
+  v.innerHTML=(loaded?`<input class="setin" id="se_w"${ay?' data-ay="1"':""} aria-label="${ay?"Kilos de ayuda":"Kilos"}" type="text" inputmode="decimal" maxlength="7" autocomplete="off" value="${!ay?fmtC(cur.w):cur.a==null?"":fmtC(cur.a)}">${ay?" de ayuda":""} × `:"")
     +`<input class="setin" id="se_r" aria-label="Repeticiones" type="number" inputmode="numeric" step="1" min="1" value="${cur.reps}">`
     +`<button class="setok" aria-label="Guardar la serie" onclick="event.stopPropagation();saveSet('${id}','${src}',${ri},${si},${n})">${ic("check","xs")}</button>`;
   const f=$(loaded?"se_w":"se_r");if(f){f.focus();try{f.select();}catch(x){}
@@ -4238,7 +4238,7 @@ function editSet(id,src,ri,si,n,idx){const line=$("sl_"+id+"_"+idx);if(!line||li
 function ponSerie(id,i,cambios,entera){useSessionLog(curRoutine);const a=sessionLog[id];
   if(a&&a[i]){if(entera)a[i]=cambios;else Object.assign(a[i],cambios);if(a[i].a==null)delete a[i].a;}touchSess();prRecalc(id);}
 function saveSet(id,src,ri,si,n){
-  const ew=$("se_w")||{},w=parseFloat(ew.value),r=parseInt(($("se_r")||{}).value,10);
+  const ew=$("se_w")||{},w=numDe(ew.value),r=parseInt(($("se_r")||{}).value,10);
   const nw=isNaN(w)?null:Math.max(0,Math.round(w*100)/100),nr=isNaN(r)?null:Math.max(1,r),c={};
   /* la ayuda vacia es sin anotar (HU-104); el peso vacio, el que habia */
   if(ew.dataset&&ew.dataset.ay)c.a=nw;else if(nw!=null)c.w=nw;if(nr!=null)c.reps=nr;
@@ -4386,6 +4386,10 @@ function fmtW(w){return String(Math.round((+w||0)*100)/100);}
 /* la misma cifra para leer, con coma decimal: 22,5. Los campos siguen con
    fmtW, porque un input numerico solo entiende el punto (HU-68) */
 function fmtC(w){return fmtW(w).replace(".",",");}
+/* lo escrito en un campo con decimales, con coma o con punto; NaN si no es un numero. Van en
+   type=text con inputmode=decimal: en type=number, un telefono en ingles tira la coma, y
+   «22,5» se guardaba como 225 */
+function numDe(t){const s=String(t==null?"":t).trim().replace(",",".");return /^(\d+\.?\d*|\.\d+)$/.test(s)?parseFloat(s):NaN;}
 /* HU-66: el peso y las series se escriben igual en el guiado, «La ultima
    vez», la hoja y la pantalla de fin y el calendario: coma decimal y con su
    unidad, «22,5 kg × 8»; sin carga, «12 reps» */
@@ -4583,18 +4587,18 @@ function apuntaSerie(id,w,reps,rir,st,a){useSessionLog(curRoutine);
   if(pr&&(sessionLog[id]||[])[i]===rec)markPR(id,w,reps,i,a);}
 function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr"),ay=isW&&conAyuda((steps[stepi]||{}).id);if(!el)return;
   const val=isW?curW:curReps;
-  el.outerHTML=`<input id="numin" class="numin" aria-label="${ay?"Kilos de ayuda":isW?"Peso en "+esc((steps[stepi]||{}).unit||"kg"):"Repeticiones"}" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val==null?"":val}">`;
+  el.outerHTML=`<input id="numin" class="numin" aria-label="${ay?"Kilos de ayuda":isW?"Peso en "+esc((steps[stepi]||{}).unit||"kg"):"Repeticiones"}" ${isW?'type="text" maxlength="7" autocomplete="off"':'type="number" step="1" min="0"'} inputmode="${isW?"decimal":"numeric"}" value="${val==null?"":isW?fmtC(val):val}">`;
   const i=$("numin");if(!i)return;i.focus();try{i.select();}catch(e){}
   let done=false;
-  const commit=()=>{if(done)return;done=true;const v=parseFloat(i.value);
+  const commit=()=>{if(done)return;done=true;const v=isW?numDe(i.value):parseFloat(i.value);
     if(!isNaN(v)&&v>=0){if(isW)curW=Math.round(v*100)/100;else curReps=Math.max(1,Math.round(v));}
     /* la ayuda es opcional: vaciarla la deja sin anotar */
-    else if(ay&&!i.value&&!(i.validity||{}).badInput)curW=null;
+    else if(ay&&!i.value.trim())curW=null;
     if(isW)pintaGo(faltaPeso());
     i.outerHTML=isW?cifraW()
                    :`<b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b>`;};
   /* el boton dice ya lo que hara el toque que lo cierra */
-  if(isW)i.addEventListener("input",()=>pintaGo(faltaPeso()&&!(parseFloat(i.value)>=0)));
+  if(isW)i.addEventListener("input",()=>pintaGo(faltaPeso()&&!(numDe(i.value)>=0)));
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();$(isW?"lw":"lr").focus({preventScroll:true});}});}
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]).map(v=>borrada(v)?null:v);}
@@ -6383,7 +6387,7 @@ function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
   $("planTitle").textContent=shortName(id)+" · "+p[2]+"/"+p[1];
   $("planBody").innerHTML=`<div class="cxf" id="sefix" data-w="${ay?"a":conPeso?1:0}">
     ${(r.sets||[]).map((s,i)=>`<div class="sefrow"><b>${i+1}</b>
-      ${conPeso?`<label>${ay?"ayuda":"kg"}<input type="number" inputmode="decimal" step="any" min="0"${ay?' aria-label="Kilos de ayuda"':""} value="${!ay?fmtW(s.w||0):ayudaDe(s)==null?"":fmtW(ayudaDe(s))}"></label>`:""}
+      ${conPeso?`<label>${ay?"ayuda":"kg"}<input type="text" inputmode="decimal" maxlength="7" autocomplete="off"${ay?' aria-label="Kilos de ayuda"':""} value="${!ay?fmtC(s.w||0):ayudaDe(s)==null?"":fmtC(ayudaDe(s))}"></label>`:""}
       <label>${e.type&&e.type.indexOf("hold")===0?"seg":"reps"}<input type="number" inputmode="numeric" step="1" min="0" value="${s.reps||0}"></label>
       <button type="button" class="minibtn danger" onclick="this.parentNode.remove()" aria-label="Quitar serie ${i+1}">${ic("close","sm")}</button></div>`).join("")}
     <label>Nota de ese día<textarea id="sefNota" maxlength="${NOTAMAX}" rows="2" placeholder="Sin nota">${esc(notaDe(r))}</textarea></label>
@@ -6397,7 +6401,7 @@ function saveSetEdit(id,ri,all){const logs=jget("rp_logs",{}),arr=logs[id]||[],r
   if(all){if(!confirm("¿Borrar todas las series de este ejercicio ese día?"+(n0?" También se borra su nota.":"")))return;}
   const dw=$("sefix").dataset.w,wOn=dw!=="0",sets=all?[]:[...document.querySelectorAll("#sefix .sefrow")].map((row,i)=>{
     const ins=row.querySelectorAll("input"),old=(r.sets||[])[+row.querySelector("b").textContent-1]||{},
-      v=wOn?Math.max(0,Math.round(parseFloat(ins[0].value)*100)/100||0):0,w=dw==="1"?v:(old.w||0),
+      v=wOn?Math.max(0,Math.round(numDe(ins[0].value)*100)/100||0):0,w=dw==="1"?v:(old.w||0),
       reps=Math.max(0,Math.round(parseFloat(ins[wOn?1:0].value))||0);
     const x=Object.assign({},old,{w:w,reps:reps});
     /* vacia, sin anotar; 0 es sin ayuda (HU-104) */
@@ -8670,7 +8674,7 @@ function medidasHTML(){const a=loadMed(),salud=goalPref()==="salud",ult=k=>a.fil
     +(salud?'La cintura es el mejor indicador de salud: mejor si baja o se mantiene.'
            :'El brazo y el pecho cuentan el músculo mejor que la báscula; la cintura avisa si sobra grasa.')+'</div>';
   b+=plega("medForm",ic("plus","sm")+' '+(hoy?'Corregir las medidas de hoy':'Registrar medidas'),'<div class="medgrid">'+MEDIDAS.map(([k,n])=>{const u=ult(k);
-      return '<label>'+n+' (cm)<input id="med_'+k+'" type="number" inputmode="decimal" step="0.5" min="0" placeholder="'+(u?fmtC(u[k]):"cm")+'"></label>';}).join("")
+      return '<label>'+n+' (cm)<input id="med_'+k+'" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="'+(u?fmtC(u[k]):"cm")+'"></label>';}).join("")
     +'</div><button class="minibtn" onclick="addMed()">Guardar medidas de hoy</button>',"mas alta");
   MEDIDAS.forEach(([k,n])=>{const v=a.filter(x=>x[k]>0);if(!v.length)return;
     const u=v[v.length-1],p=v[0],d=Math.round((u[k]-p[k])*10)/10,f=p.date.split("-"),
@@ -8684,7 +8688,7 @@ function guardaMedidas(m,dia){const e={};MEDIDAS.forEach(([k])=>{const v=Number(
   const arr=jget("rp_medidas",[]),t=dia||today(),i=arr.findIndex(x=>x.date===t);
   if(i>=0)Object.assign(arr[i],e);else arr.push(Object.assign({date:t},e));
   return jset("rp_medidas",arr);}
-function addMed(){const m={},foto=fotoClaves(["rp_medidas"]);MEDIDAS.forEach(([k])=>{m[k]=parseFloat(($("med_"+k)||{}).value);});
+function addMed(){const m={},foto=fotoClaves(["rp_medidas"]);MEDIDAS.forEach(([k])=>{m[k]=numDe(($("med_"+k)||{}).value);});
   if(!MEDIDAS.some(([k])=>m[k]>0&&m[k]<300)){toast("Escribe al menos una medida en cm.");return;}
   if(!guardaMedidas(m)){toast(NO_CUPO_LISTA,7000);return;}
   sordo();const f=$("medForm");if(f)f.open=false;   /* renderProgress lo deja como esta */
@@ -8830,7 +8834,7 @@ function guardaPeso(kg,dia){if(!(kg>=BW_MIN&&kg<=BW_MAX))return false;
   const arr=loadBW(),t=dia||today(),v=Math.round(kg*10)/10,i=arr.findIndex(x=>x.date===t);
   if(i>=0)arr[i].kg=v;else arr.push({date:t,kg:v});
   return jset("rp_bw",arr);}
-function addBW(){const el=$("bwin");if(!el)return;const v=parseFloat(el.value),foto=fotoClaves(["rp_bw"]);
+function addBW(){const el=$("bwin");if(!el)return;const v=numDe(el.value),foto=fotoClaves(["rp_bw"]);
   if(!(v>=BW_MIN&&v<=BW_MAX)){toast("Escribe tu peso en kilos, entre "+BW_MIN+" y "+BW_MAX+".",5000);el.focus();return;}
   if(!guardaPeso(v)){toast(NO_CUPO_LISTA,7000);return;}
   sordo();renderProgress();avisoFoto("Peso de hoy: "+fmtC(Math.round(v*10)/10)+" kg",foto,"Como estaba",renderProgress);}
@@ -9407,7 +9411,7 @@ function curvaPeso(bw){const l=bw.map((x,i)=>({date:x.date,v:ma7(bw.slice(Math.m
 function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10),kgw=rate?Math.round(rate.kgw*10):0;
   const u=bw[bw.length-1],hoy=!!u&&u.date===today();
   let b='<h2 class="grouptitle">Peso corporal</h2><div class="chartcard" id="pgPeso" tabindex="-1">'
-    +'<div class="bwrow"><input id="bwin" aria-label="Peso de hoy en kg" type="number" inputmode="decimal" step="0.1" placeholder="'
+    +'<div class="bwrow"><input id="bwin" aria-label="Peso de hoy en kg" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="'
     +(hoy?'Hoy: '+fmtC(u.kg)+' kg':u?'Hoy (último, '+fmtC(u.kg)+')':'Peso hoy (kg)')+'"><button class="minibtn" onclick="addBW()">'+(hoy?'Corregir':'Guardar')+'</button></div>';
   if(rate){
     /* con objetivo de salud el peso estable es el exito, no "vas lento para ganar masa" */

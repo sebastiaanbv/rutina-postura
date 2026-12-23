@@ -1869,7 +1869,7 @@
       expect(app.texto("#sl_"+EL+"_0 .v")).toContain("1,25 kg");
       /* corregir solo las reps deja el peso tal cual */
       app.w.editSet(EL,"s",-1,0,-1,0);
-      expect(app.$("#se_w").value).toBe("1.25");
+      expect(app.$("#se_w").value).toBe("1,25");
       app.$("#se_r").value="14";app.$("#sl_"+EL+"_0 .setok").click();
       expect([app.ev("sessionLog")[EL][0].w,app.ev("sessionLog")[EL][0].reps]).toEqual([1.25,14]);
       expect(app.leer("rp_session").log[EL][0].w).toBe(1.25);
@@ -1883,7 +1883,7 @@
       const ri=app.leer("rp_logs")[EL].length-1;
       app.w.openSetEdit(EL,ri);
       const ins=app.$$("#sefix .sefrow input");
-      expect(ins.map(x=>x.value)).toEqual(["3.75","12","1.25","10"]);
+      expect(ins.map(x=>x.value)).toEqual(["3,75","12","1,25","10"]);
       ins[3].value="11";app.w.saveSetEdit(EL,ri);
       expect(app.leer("rp_logs")[EL][ri].sets.map(x=>[x.w,x.reps])).toEqual([[3.75,12],[1.25,11]]);
       app.reiniciarMemoria();});
