@@ -8638,14 +8638,14 @@ function escalon(k,id,d){const h=((ROUTINES[k]||{}).harder||{})[id],o=h?origenDe
    normal: lo que pediria sin la semana de descarga (el radar, appMantiene) */
 function todayTarget(k,id,LOGS,normal){const m=metaDe(k,id,LOGS,normal),t=m&&sinApretar(k,id,m,LOGS);return t&&!normal&&dueleHoy(id)?sinSubir(k,id,t,LOGS):t;}
 /* HU-116: lo que pide metaDe, sin la rep de mas si a ese peso se llego al limite (alLimite). Si fue ya la
-   primera serie y con 0, una menos: repetir lo que salio al fallo es volver al fallo. Nunca por debajo del
-   minimo, que tiene su regla (HU-14). Subir de peso al llenar el rango sigue: vuelve al minimo y ahi ya hay
+   primera serie y con 0, una menos: repetir lo que salio al fallo es volver al fallo. Nada de esto por debajo
+   del minimo, que tiene su regla (HU-14). Subir de peso al llenar el rango sigue: vuelve al minimo y ahi ya hay
    reserva (HU-13 a). Con la misma reserva 1 dos veces seguidas en lo mismo se prueba con otra, como en
    salud: sin eso, quien siempre anota 1 no avanzaria nunca */
 function sinApretar(k,id,t,LOGS){if(!reglaObjetivo().frenoSerie||t.nuevo||t.subeCarga||t.mantiene||t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio)return t;
   const [u,p]=partida(k,id,LOGS||loadLogs(),2),vale=x=>t.a!=null?ayudaDe(x)===t.a:Math.abs((Number(x.w)||0)-t.w)<1e-9,
     s=u&&u.sets.find(vale),m=s?alLimite(id,u,vale):null,min=rangoEn(k,id)[0],r1=repsDe(s),q=p&&p.sets.find(vale);
-  if(m==null||Math.max(min,r1)>=t.reps||rirMin(u)>0&&q&&repsDe(q)===r1&&alLimite(id,p,vale)===m)return t;
+  if(m==null||r1<min||r1>=t.reps||rirMin(u)>0&&q&&repsDe(q)===r1&&alLimite(id,p,vale)===m)return t;
   const r=m===0&&rirDe(s)===0?Math.max(min,r1-1):r1,menos=r<r1,n={w:t.w,reps:r,frena:true},
     que=t.a!=null?kgAyuda(t.a)+" × "+r:t.w>0?fmtW(t.w)+" kg × "+r:r+" "+plural(r,"repetición","repeticiones"),
     /* en el techo, el escalon se sigue ofreciendo: «Usa una banda más dura, o …» */

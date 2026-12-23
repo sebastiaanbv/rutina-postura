@@ -85,6 +85,22 @@
       for(const n of [0,2]){pon(app,{[FP]:[ses(2,FA,0,9,{n:2})]},{reps:{[FA]:{[FP]:{reps:15}}},x:{rp_pain:{[FP]:[f(n)]}}});expect([n].concat(pide(app,FA,FP))).toEqual([n,0,9]);}
       app.reiniciarMemoria();});
     /* cada rutina sigue por su lado, pero el cuerpo es uno: lo que dolio en una manda en la otra */
+    /* HU-116: el freno por la reserva solo quita. Dos rutinas con repeticiones distintas, y a ratos molestia, paron,
+       descarga o ayuda: con el freno nunca sale otro peso ni una repeticion mas, y lo que ya va suave no lo toca */
+    test("llegar al límite nunca pide más que sin mirarlo, ni cambia lo de una molestia, un parón o una descarga (HU-116)",app=>{
+      let a=116;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},n=(x,y)=>x+Math.floor(rnd()*(y-x+1)),R=app.ev("REGLAS.masa"),
+        mal=[],vistos={};
+      try{for(let i=0;i<1500;i++){const id=i%4===3?U:PB,A=GT,B=id===U?OTRA:GE,D={[A]:{[id]:{reps:8}},[B]:{[id]:{reps:12}}},l=[];
+          for(let d=n(1,rnd()<.1?30:4),j=n(1,5);j--;d+=n(1,rnd()<.1?25:6)){const k=rnd()<.5?A:B,r=k===A?8:12,o={n:n(1,4),r:r};if(id===U)o.a=[0,10,20][n(0,2)];
+            const x=ses(d,k,[24,27.5,30][n(0,2)],r+n(-2,5),o);x.sets.forEach(y=>{if(rnd()<.8)y.rir=n(0,3);});l.unshift(x);}
+          const X={};if(rnd()<.4)X.rp_pain={[id]:[rnd()<.4?f(0):l[n(0,l.length-1)].date]};if(rnd()<.1)X.rp_deload={from:f(1),to:f(-5)};
+          pon(app,{[id]:l},{reps:D,x:X});
+          for(const k of [A,B]){const con=app.w.todayTarget(k,id);R.frenoSerie=false;const sin=app.w.todayTarget(k,id);R.frenoSerie=true;
+            const suave=["dolor","vuelta","descarga","fallos","cambio","subeCarga"].filter(q=>sin[q]);suave.concat(con.frena?"frena":[],con.hoyDuele?"hoy":[]).forEach(q=>{vistos[q]=1;});
+            if(con.w!==sin.w||con.a!==sin.a||con.reps>sin.reps||con.reps<sin.reps&&con.reps<Math.min(sin.reps,k===A?8:12)||suave.length&&JSON.stringify(con)!==JSON.stringify(sin))mal.push([k,con,sin]);}}
+      }finally{R.frenoSerie=true;}
+      expect(mal.slice(0,3)).toEqual([]);expect(Object.keys(vistos).sort()).toEqual(["cambio","descarga","dolor","fallos","frena","hoy","subeCarga","vuelta"]);
+      app.reiniciarMemoria();});
     test("si dolió en la otra rutina, aquí no se pide más que ese día, aunque aquí se viniera con más peso",app=>{
       const R={[GE]:{[PB]:{reps:8}},[GT]:{[PB]:{reps:12}}},E=[ses(11,GE,30,8,{r:8}),ses(4,GE,30,9,{r:8})],T=[ses(8,GT,24,12,{r:12}),ses(1,GT,24,12,{r:12})],junta=(...l)=>[].concat(...l).sort((x,y)=>x.date<y.date?-1:1),
         L={[PB]:junta(E,T)},va=(L,n,o)=>{pon(app,L,Object.assign({reps:R,x:{rp_pain:{[PB]:[].concat(n).map(d=>f(d))}}},o));return app.w.todayTarget(GE,PB);};
