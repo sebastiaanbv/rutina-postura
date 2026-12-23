@@ -3481,7 +3481,8 @@ function edCoge(e){const asa=e.currentTarget,fila=asa.closest(".ex"),caja=$("edi
       const foto=fotoRutinas(),r=mueveEnRutina(k,id,i,{calienta:cal});if(!r.ok){noSePudo(r);return;}
       recien=null;const y=scrollY;pintaEditor();scrollTo(0,y);avisaLista(`${esc(shortName(id))}, ahora el ${r.i+1}`,vuelveRutinas(foto));};
   f.classList.add("coge");caja.classList.add("moviendo");["pointermove","pointerup","pointercancel"].forEach(n=>document.addEventListener(n,n==="pointermove"?va:fin));raf=requestAnimationFrame(corre);}
-function edNombre(el){const k=curRoutine,foto=fotoRutinas(),r=guardaRutina({k:k,name:el.value});
+/* al salir con el nombre a medio escribir, el campo avisa con la pantalla ya cambiada: una nueva sin ejercicios ya se olvido */
+function edNombre(el){const k=curRoutine;if(!hayRutina(k))return;const foto=fotoRutinas(),r=guardaRutina({k:k,name:el.value});
   if(r.ok===false){noSePudo(r);el.value=(borrador&&borrador.k===k?borrador:ROUTINES[k]).name;return;}
   el.value=ROUTINES[k].name;if(rutinasGuardadas()[k])avisaLista("Nombre cambiado",vuelveRutinas(foto));}
 function edOriginal(){const k=curRoutine,foto=fotoRutinas(),r=rutinaOriginal(k);edId=recien=null;if(r.ok)pintaRutina(k,"Como venía en la app",foto);else noSePudo(r);}
