@@ -335,8 +335,10 @@
     if(salvo.indexOf("sobrecarga")<0){const l=v.sobrecarga.slice(b.sobrecarga.length);v.sobrecarga=v.sobrecarga.slice(0,b.sobrecarga.length);
       r.calculos.ov.detalle.forEach(d=>expect(l).toContain(" "+app.w.nombreEj(d.id)+" "));}
     /* el punto debil y su porque: con boton, en «Qué hacer ahora»; sin el, en su tarjeta */
-    const m=/^Tu punto débil: (.*?) — (\S+) series\/semana, objetivo (\d+)\.(.*?(?:no llega al objetivo\.)(?: Sumar 1 serie a .*? en (?:Empuje|Tirón|Pierna))?) (.*)$/.exec(viejo.musculos),
-      sumar=/ Sumar 1 serie/.test(m[4]),debil=m[1]+" "+m[2]+" de "+m[3]+" series/semana",mus=saca("musculos"),ah=v.ahora||"";delete v.ahora;
+    const m=/^Tu punto débil: (.*?) — (\S+) series\/semana, objetivo (\d+)\.(.*?(?:no llega al objetivo\.)(?: Sumar 1 serie a .*? en (?:Empuje|Tirón|Pierna))?) (.*)$/.exec(viejo.musculos),MN=app.ev("MUSCNAME");
+    /* v52: con una molestia anotada en ese musculo (la de los datos, con el reloj de la referencia) ya no ofrece sumarle, y lo dice */
+    if(app.ev("dueleEn")(Object.keys(MN).find(k=>MN[k]===m[1]),Object.keys(app.w.loadPain())))m[4]=m[4].replace(/ Sumar 1 serie.*$/," Anotaste una molestia ahí: primero que mejore.");
+    const sumar=/ Sumar 1 serie/.test(m[4]),debil=m[1]+" "+m[2]+" de "+m[3]+" series/semana",mus=saca("musculos"),ah=v.ahora||"";delete v.ahora;
     expect(sumar?ah:mus).toContain("Tu punto débil"+(sumar?" "+debil+" ":": "+debil+".")+m[4]);
     expect((sumar?mus:ah).indexOf("Tu punto débil")).toBe(-1);
     expect(mus).toContain(" "+m[1]+" "+m[2]+" de "+m[3]+" ");
