@@ -140,6 +140,13 @@
       for(const id in ANTES){const r=w.creaEjercicio({name:ANTES[id],zona:"core"});if(!r||r.ok!==false||r.id!==id)mal.push("crear: "+ANTES[id]);
         if(app.ev("FIGSLUG")[id]&&!w.buscaBib(ANTES[id].replace(/\s*\(.*?\)/g,"")).slice(0,3).some(b=>b.yaEs===id))mal.push("biblioteca: "+ANTES[id]);}
       expect(mal).toEqual([]);app.reiniciarMemoria();});
+    test("uno de la biblioteca no se repite: ni con su nombre de antes ni con el de ahora, se agregara cuando se agregara",async app=>{
+      const w=app.w,B=await w.bibCarga(),b=B.find(x=>x.s==="banded-dead-bug");expect(!!b.antes&&b.antes!==b.n).toBe(true);
+      for(const puesto of [b.antes,b.n]){
+        app.sembrar({rp_custom:{u_a:{name:puesto,type:"reps",sets:3,reps:10,rest:60,zona:"core",fig:b.s}}});w.mergeCustom();
+        for(const def of [{fig:b.s},{name:b.antes,zona:"core"},{name:b.n,zona:"core"}]){const r=w.creaEjercicio(def);expect([puesto,JSON.stringify(def),r.ok,r.id]).toEqual([puesto,JSON.stringify(def),false,"u_a"]);}
+        [b.antes,b.n].forEach(t=>expect(app.ev("nombresEj")("u_a")).toContain(t));}
+      app.sembrar({});w.mergeCustom();app.reiniciarMemoria();});
     test("el que ya se agregó de la biblioteca con su nombre de antes no se vuelve a ofrecer con el nuevo",async app=>{
       const w=app.w;await w.bibCarga();const ofrece=()=>{w.openAddEx("cuello_rostro");w.addVer("cuello_rostro",false);app.$("#addq").value="dead bug con banda";w.addExList("cuello_rostro");return !!app.$('#addBib [data-bib="banded-dead-bug"]');};
       app.sembrar({});w.openRoutine("cuello_rostro");expect(ofrece()).toBe(true);

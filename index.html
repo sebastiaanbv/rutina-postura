@@ -2684,8 +2684,11 @@ zancadas_db:{name:"Zancadas con mancuernas",tag:"carga",type:"reps_side",sets:3,
 const NOMBRE_ANTES={wall_angels:"Wall angels",dead_bug:"Dead bug",bird_dog:"Bird dog",open_book:"Open book (rotación torácica)",
   reverse_fly:"Reverse fly con mancuernas",face_yoga:"Face yoga (facial)",tmj_mandibula:"Movilidad de mandíbula (TMJ)",pec_deck_inverso:"Pec deck inverso",
   hip_thrust_db:"Hip thrust con mancuerna",sentadilla_goblet:"Sentadilla goblet",apertura_toracica_rack:"Apertura torácica en rack"};
-const nombresEj=id=>(EX[id]||{}).name+(NOMBRE_ANTES[id]?" "+NOMBRE_ANTES[id]:""),
-  seLlama=(id,n)=>mismoNombre(EX[id].name,n)||!!NOMBRE_ANTES[id]&&mismoNombre(NOMBRE_ANTES[id],n);
+/* el otro nombre: el de antes. Uno de la biblioteca pudo entrar con cualquiera de los dos */
+const otroNombre=id=>{const e=EX[id]||{},b=e.custom&&e.fig&&(window.BIB||[]).find(x=>x.s===e.fig&&x.antes);
+    return NOMBRE_ANTES[id]||(b&&(mismoNombre(e.name,b.antes)?b.n:mismoNombre(e.name,b.n)?b.antes:""))||"";},
+  nombresEj=id=>{const o=otroNombre(id);return (EX[id]||{}).name+(o?" "+o:"");},
+  seLlama=(id,n)=>{const o=otroNombre(id);return mismoNombre(EX[id].name,n)||!!o&&mismoNombre(o,n);};
 /* why (HU-35): por que esta cada ejercicio en esa rutina, en una frase corta que se
    puede comprobar con el catalogo y la propia rutina; en Casa, para que sirve en el
    dia a dia. Todos menos los de calentamiento. Va a la pantalla: nunca un motivo
