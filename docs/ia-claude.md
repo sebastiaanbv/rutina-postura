@@ -743,18 +743,24 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Kilos en el texto: una orden o un dato** (HU-123, `entKilosMal`). Antes se callaba toda frase con unos kilos
   que no salieran en los datos, y eso se llevaba respuestas buenas: «la barra pesa 20 kg», la mancuerna que
   sigue, el calentamiento que la app calcula y no le contaba. Ahora cada cifra se mira en su trozo:
-  - Si **manda cargarla** («ponle», «sube a», «te recomiendo», «3 × 10 con», «jalón: 65 kg»), vale lo que la app
-    propone para ese ejercicio, sus series de calentar o lo que dijo la persona. Que la cifra salga en otra
-    parte de sus datos ya no basta: «bájale a 50 kg» pasaba porque un día hizo 50.
-  - Si es **un dato**, vale además lo registrado, su peso, lo que pesa el material, los discos de cada lado si
-    la cuenta sale, el máximo estimado y lo que se gana o se pierde de cuerpo a un ritmo cierto y sin
-    prometerlo (hasta 1,1 kg de músculo o 4,4 de peso al mes).
+  - **De entrada es una orden.** Hay mil formas de mandar («atrévete con», «la próxima serían», «tu peso de trabajo
+    son») y buscarlas una a una dejaba pasar las que faltaban. Vale lo que la app propone para **ese** ejercicio, sus
+    series de calentar o lo que dijo la persona. Que la cifra salga en otra parte de sus datos no basta: «para el
+    jalón, la próxima serían 65 kg» pasaba porque hizo 65 en la hack.
+  - Lo demás tiene que demostrar que es **un dato**. Lo registrado vale si la frase habla de lo que ya pasó
+    («hiciste», «hace un mes», «tu récord», o ella preguntó qué hizo) y es de ese ejercicio. Un día suelto no basta:
+    «el lunes, 65 kg» puede ser el que viene. También valen su peso hablando de su peso, lo que pesa el material (no
+    si es «la tuya»), los discos de cada lado si la cuenta sale con lo que la app pide, el máximo estimado y lo que se
+    gana o se pierde de cuerpo a un ritmo cierto y sin prometerlo (hasta 1,1 kg de músculo o 4,4 de peso al mes).
+  - **Sin decir «kg» también** (`entSinKg`): el pin en 67, dos discos de 20 por lado o «67» a secas se miran igual.
+    «Sube un 10 %», «dobla el peso» o «dos placas más» no se leen nunca; «baja una placa», sí.
+  - Si no se sabe de qué ejercicio habla, solo pasa lo que toca hoy en la rutina de delante.
   - Lo que se quita se cambia **en su sitio** por lo que propone la app, entero («Hoy la app te propone
     55 kg × 12 en Jalón al pecho.»), y con eso se va lo que colgaba («Así sigues progresando.»). Con dolor en esa
     zona no se propone peso: se manda parar. El ejercicio es el de la frase, el que preguntó o el del guiado.
   - `ver_rutina` y el guiado mandan también las series de calentar («antes, para calentar: 1×10 con 27,5 kg…»).
-  - Son reglas sobre palabras: una tabla de más de 100 frases, buenas y malas, va de prueba. Una forma de
-    mandar que no esté ahí se le puede pasar; lo que se registra no sale nunca del texto.
+  - Son reglas sobre palabras: una tabla de más de 500 frases, buenas y malas, va de prueba. Con frases que no había
+    visto se le pasa alguna orden y se calla algún dato bueno; lo que se registra no sale nunca del texto.
 - **Lo contado y la semana** (HU-106). `registrar_sesion` y `series_hoy` llevan `completa`: `true` si la
   persona da la rutina por hecha, aunque detalle pocos ejercicios; `false` si dice que hizo una parte; `null`
   si no se sabe. Se guarda en la entrada del historial y ahí manda sobre el 60 % (`aMedias`); sin el dato, o

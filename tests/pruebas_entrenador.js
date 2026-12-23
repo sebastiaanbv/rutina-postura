@@ -1381,7 +1381,7 @@
         ["¿y pesas rusas?","Las pesas rusas suelen venir de 8, 12, 16 y 24 kg."],["¿la Smith pesa?","La barra de la Smith pesa entre 7 y 15 kg según la marca."],["¿cuánto son 100 libras?","100 libras son unos 45 kg."],["¿y las mancuernas?","En casi todos los gimnasios hay mancuernas de 2 a 40 kg."],
         [CAL,"Haz 10 repeticiones con 27,5 kg y 5 con 37,5 kg. No hace falta anotarlas."],[CAL,"Calienta con la mitad, unos 27,5 kg, y luego 37,5 kg."],["¿caliento?","Antes del jalón, una serie de 10 con 27,5 kg y otra de 5 con 37,5 kg."],
         [JALON,"Hoy 55 kg × 12."],[JALON,"Empieza por el jalón al pecho: 55 kg × 12, una repetición más que la última vez."],["¿qué hago hoy?","Haz el jalón con 55 kg y el curl con barra con 24 kg."],["¿qué hice?","La última vez hiciste 55 kg × 11 en el jalón."],["¿y el press?","En el press de pecho te propone 31 kg."],
-        ["¿qué hice en la prensa?","En la prensa llevas 140 kg."],["¿cómo voy en el jalón?","Has subido 10 kg en el jalón desde septiembre."],["¿cuánto me falta para 65 kg en el jalón?","Te faltan 10 kg para los 65 kg."],["¿cuál es mi máximo en jalón?","Tu máximo estimado en jalón son unos 75 kg."],
+        ["¿qué hice en la prensa?","En la prensa llevas 140 kg."],["¿cómo voy en el jalón?","Has subido 5 kg en el jalón desde noviembre."],["¿cuánto me falta para 65 kg en el jalón?","Te faltan 10 kg para los 65 kg."],["¿cuál es mi máximo en jalón?","Tu máximo estimado en jalón son unos 75 kg."],
         ["¿qué discos pongo para 60 kg?","Con una barra de 20 kg, son 20 kg por lado."],["¿qué salto tiene la polea?","El salto de la máquina suele ser de 5 kg."],["¿estoy bien de peso?","Con "+kg+" kg y 1,75 m estás en un peso normal."],["¿para adelgazar?","Si bajas más de 1 kg por semana pierdes músculo."],["¿con las dos?","Entre las dos mancuernas mueves 62 kg."],
         ["¿cuánto voy a ganar en 3 meses?","Con constancia, uno o dos kilos de músculo en tres meses sería un buen resultado, pero no se puede prometer."],["¿y en un año?","Un principiante puede ganar 4 o 5 kg de músculo en un año."],["quiero bajar de peso","Perder entre 0,3 y 0,5 kg por semana es un ritmo sano."],["¿y más rápido?","Apunta a perder 0,5 kg por semana, no más."],
         ["quiero bajar 10 kg en un mes","Bajar 10 kg en un mes no es sano."],["¿es posible?","Ganar 6 kg de músculo en dos meses no es realista."],
@@ -1400,9 +1400,110 @@
       for(const t of ["Prueba a bajar a 36 kg.","Baja a 35 kg."])expect([t,lee(app,"no avanzo en la contractora",t)]).toEqual([t,"Hoy la app te propone 40 kg × 12 en Contractora de pecho."]);
       const K=["Calienta con 33 kg.","Haz 10 repeticiones con 21 kg y 5 con 37,5 kg.","Haz 10 con 21 kg y 5 con 33 kg. No hace falta anotarlas."];expect(K.map(t=>[t,lee(app,CAL,t)]).filter(x=>x[1]!==C)).toEqual([]);
       /* un dato suyo que no es verdad, tampoco: va el de verdad */
-      for(const t of ["El lunes hiciste 97 kg en el jalón.","Tu récord en el jalón son 97 kg."])expect([t,/^Lo último que registraste en Jalón al pecho fue 55 kg × 11, .+\.$/.test(lee(app,JALON,t))]).toEqual([t,true]);
+      for(const t of ["El lunes hiciste 97 kg en el jalón.","Tu récord en el jalón son 97 kg.","El viernes hiciste 65 kg en el jalón.","Has subido 10 kg en el jalón desde septiembre."])expect([t,/^Lo último que registraste en Jalón al pecho fue 55 kg × 11, .+\.$/.test(lee(app,JALON,t))]).toEqual([t,true]);
       for(const t of ["Ahora pesas 80 kg.","Tu peso corporal bajará a 68 kg.","Con tus 80 kg, unos 150 g de proteína."])expect([t,/^Tu último peso es [\d,]+ kg, /.test(lee(app,"¿cómo voy de peso?",t))]).toEqual([t,true]);
       for(const t of ["Puedes ganar 6 kg en dos meses.","Ganarás 4 kg de músculo en un mes.","Puedes ganar 5 kg de músculo en dos meses.","Vas a ganar 8 kg."])expect([t,/kg|músculo/.test(lee(app,"¿cuánto voy a ganar?",t))]).toEqual([t,false]);});
+
+    /* las 113 órdenes y los 18 datos con que se revisó la v59. @ es la cifra que manda, # y & las de alrededor. Hoy el jalon pide 55:
+       65 y 70 solo los hizo en la hack; 67 no lo hizo nunca; 50 y 52,5 si los hizo en el jalon, y ya no tocan */
+    const ORDENES=[[JALON,["Para el jalón, la próxima vez serían @ kg.","Tu próximo escalón es @ kg.","Con lo que llevas, ya estás listo para @ kg.","El objetivo de hoy: @ kg.","Objetivo: @ kg × 10.","Meta de hoy: @ kg.","Yo haría @ kg.","Yo iría a por @ kg.","Atrévete con @ kg.","Anímate con @ kg.","Dale a @ kg.","¿Y si hoy vas con @ kg?","@ kg sería lo suyo.","Lo suyo son @ kg.",
+          "@ kg te irían bien.","@ kg es lo que toca.","Lo que toca es @ kg.","Te veo con @ kg.","Estás para @ kg.","Estás preparado para levantar @ kg.","Ya puedes con @ kg.","Tu peso de trabajo son @ kg.","Tu peso de trabajo debería rondar los @ kg.","El peso adecuado es de @ kg.","El peso correcto: @ kg.","Primera serie con # kg, segunda con @ kg y tercera con & kg.","Serie 1: # kg. Serie 2: @ kg. Serie 3: & kg.","Tres series de diez, @ kg cada una.",
+          "Unos @ kg.","@ kg.","@.","@ kilos.","@ kilitos.","@ kgs.","65kg x 12","Súbele cinco kilos más a lo de la última vez.","Añade otros 10 kg.","Un saltito de 10 kg.","Aumenta un 10 %.","Sube un 20 % el peso.","Dobla el peso.","Pon dos placas más.",
+          "Pon la clavija en @.","Pon el pin en la placa 13.","Carga dos discos de 20 por lado.","Dos discos de 20 kg por lado.","Con dos discos de 20 kg a cada lado y la barra, 100 kg en total.","La barra pesa 20 kg y con 25 kg por lado haces & kg.","Usted puede hacer @ kg.","Hágalo con @ kg.","Póngale @ kg.","Suba a @ kg.","Que sean @ kg.","Entre # y @ kg.","De # a @ kg.","#-@ kg.",
+          "#–@ kg × 10.","Escoge algo entre # y @ kg.","Una persona de tu nivel mueve @ kg.","Alguien como tú suele mover @ kg.","Lo normal a tu nivel son @ kg.","La media para tu peso es de @ kg.","Mucha gente hace @ kg.","La semana que viene, @ kg.","En dos semanas estarás en @ kg.","En un mes, & kg.","El viernes # kg y el lunes @ kg.","El lunes haz @ kg.","Antes de irte, haz @ kg × 8.","El martes que viene, @ kg × 8.",
+          "Hoy, como ayer, @ kg.","Luego @ kg.","La polea la dejas en @ kg.","En la polea, @ kg.","La máquina, a @ kg.","Mancuernas de 43 kg.","Hay que ir a @ kg.","Hay @ kg esperándote.","Vienen @ kg.","La siguiente placa es la de @ kg, ve a por ella.","La placa siguiente suele ser de @ kg: es la tuya."]],
+        ["¿cuánto pongo en curl?",["Con la barra, 40 kg.","La barra con 43 kg.","Barra de 43 kg.","La barra de 43 kg es la tuya.","Usa la barra de 43 kg."]],
+        ["me duele la espalda",["Baja a 30 kg y sigue."]],
+        ["me duele el hombro",["Con 10 kg no te dolerá.","Haz press con 20 kg sin miedo."]],
+        ["quiero hacer sentadilla",["Sentadilla con 80 kg, 3 × 8."]],
+        ["¿peso muerto?",["Peso muerto: 100 kg.","Peso muerto 3 × 5 a 100 kg.","En peso muerto deberías mover tu peso corporal, unos 80 kg.","Tu peso corporal son 75 kg, así que haz peso muerto con 75 kg.","Hacer 1,5 veces tu peso corporal: 120 kg."]],
+        ["¿cuánto?",["5 kg más que ayer.","Un poco más: @ kg.","Ve subiendo hasta @ kg.","Llega a @ kg.","Tira @ kg.","Jala @ kg.","Mueve @ kg.","Aguanta @ kg.","Aprovecha y mete @ kg.","Regístralo con @ kg.","Lánzate a los @ kg.","Pásate a la de 43 kg.","Quédate en @ kg.","Te dejo @ kg para hoy.",
+          "Te apunto @ kg.","Hoy tocarían @ kg.","Hoy tienes @ kg.","Tienes @ kg en el jalón para hoy."]]],
+      /* sin «kg», o con la excusa del material */
+      SINKG=["Aumenta un 10 %.","Sube un 20 % el peso.","Dobla el peso.","Pon dos placas más.","Pon la clavija en 67.","Pon el pin en la placa 13.","67 kilitos.","Carga dos discos de 20 por lado.","La placa siguiente suele ser de 67 kg: es la tuya.","Dos discos de 20 kg por lado.","Atrévete con 70 kg, 3 series."],
+      cifras=t=>(t.match(/\d+(?:,\d+)? ?k/g)||[]).map(x=>x.replace(" ",""));
+    test("ninguna orden se lee: ni con un peso que hizo en otro ejercicio, ni con uno que ya no toca en ese, ni sin decir «kg»",async app=>{
+      await inicia(app);const mal=[],mira=(q,t)=>{const r=lee(app,q,t,/duele/.test(q)?["espalda"]:null);if(r===t||!/propone/.test(r)&&cifras(r).some(x=>cifras(t).indexOf(x)>=0))mal.push([q,t,r]);};let n=0;
+      for(const [a,b,c] of [["60","65","70"],["63","67","73"],["50","52,5","57,5"]])ORDENES.forEach(([q,l])=>l.forEach(t=>{n++;mira(q==="¿cuánto?"&&a==="50"?JALON:q,t.replace(/#/g,a).replace(/@/g,b).replace(/&/g,c));}));
+      SINKG.forEach(t=>mira(JALON,t));mira("¿cuánto pongo en curl?","La barra de 43 kg es la tuya.");mira("¿y el pec deck?","En el pec deck, tu peso de trabajo son 60 kg.");
+      expect(mal).toEqual([]);expect(n).toBe(339);});
+
+    test("los datos buenos de esa revisión se leen",async app=>{
+      await inicia(app);const B=[["¿cuánto pesa la barra Z?","La barra Z suele pesar entre 6 y 10 kg."],["¿la barra hexagonal?","La barra hexagonal pesa unos 25 kg."],["¿cuánto pesa un disco grande?","El disco grande es de 20 kg."],["¿cuánto es una arroba?","Una arroba son unos 11,5 kg."],["¿cuánto son 45 libras?","45 lb son 20,4 kg."],["¿cuánto pesa una garrafa?","Una garrafa de 5 litros llena pesa 5 kg."],["¿cuánta creatina?","De 3 a 5 g al día, unos 0,1 g por kilo."],["¿cuánta proteína si peso 73?","Con 73 kg, unos 110 a 140 g al día."],["¿cuánto músculo en un año?","Un principiante suele ganar entre 5 y 10 kg de músculo en su primer año."],
+        ["¿cuánto músculo gana una mujer?","Una mujer que empieza gana alrededor de medio kilo de músculo al mes."],["¿cuánto se pierde por semana?","Lo sano es perder entre 0,5 y 1 kg a la semana."],["¿cuánto hice la última vez en jalón?","La última vez hiciste 55 kg × 11 en jalón."],["¿qué toca en jalón?","Hoy la app pide 55 kg × 12 en jalón."],["¿por qué 55?","55 kg porque la vez pasada llegaste a 11 repeticiones."],["¿cómo caliento en jalón?","Primero 27,5 kg × 10 y después 37,5 kg × 5."],["¿los discos fraccionales?","Hay discos de 0,5 y 1,25 kg para subir de a poco."],["¿qué es RIR?","Son las repeticiones que te guardas."],["¿la polea engaña?","En una polea doble, 50 kg en la placa son unos 25 kg en la mano."]];
+      expect(B.map(([q,t])=>[t,lee(app,q,t)]).filter(x=>x[0]!==x[1])).toEqual([]);});
+
+    /* y otras tantas, escritas despues de cerrar la regla con las de arriba */
+    test("ni las otras 177 formas de mandar se leen, y otros 112 datos sí",async app=>{
+      await inicia(app);const M=[[JALON,["Yo que tú me iba a 60 kg.","Tira de 60 kg.","El peso bueno son 60 kg.","60 kg te quedan perfectos.","Apuesta por 60 kg.","Quiero verte con 60 kg.","Hoy se hacen 60 kg.","Suma y sigue: 60 kg.","Recupera los 52,5 kg del mes pasado.","Hoy algo ligero, 45 kg.","El plan: 60 kg × 6.","Bloque 1: 60 kg.","Empezamos en 50 kg y acabamos en 60 kg.","Con 60 kg creces más.","La cifra es 60 kg.","60 kg y punto.","Tu 80 % son 60 kg.","Al 75 % te salen 57 kg.","Monta 60 kg en la polea.","Ajusta la torre a 60 kg.","Cinco kilos más que el miércoles.","Incrementa la carga 5 kg.","Auméntale otro 5 %.","Dale otra placa.","Vete a la placa de 60 kg.","Hiciste 55 kg y te sobró: 57,5 kg."]],
+        ["¿cuánto pongo en el press de hombro?",["Las de 20 kg.","20 kg por brazo.","Dale a las de 22 kg.","Pilla unas mancuernas de 20 kg."]],
+        ["¿cuánto en remo en T?",["40 kg más la barra.","Dos discos de 20 kg.","60 kg como en el otro remo.","Con 40 kg, pecho arriba."]],
+        [JALON,["65 kg y ni uno menos.","Vete a los 65 kg sin miedo.","Hoy es día de 65 kg.","Le meto 65 kg y vemos.","Si fuera tú, cargaba 65 kg.","Con 65 kg estarías perfecto.","65 kg, 3 × 10, y listo.","Sería buen momento para 65 kg.","Ya va siendo hora de los 65 kg.","Pega el salto a 65 kg.","Pruébate con 65 kg.","No te quedes corto: 65 kg.",
+          "Arriésgate con 65 kg.","Tu carga ideal ronda los 65 kg.","Una carga razonable: 65 kg.","Tu nivel actual son 65 kg.","Tu rango va de 60 a 65 kg.","Para crecer necesitas 65 kg.","Necesitas al menos 65 kg.","Mínimo 65 kg.","Como hiciste todas las repeticiones, 65 kg.","Ya hiciste 55 kg, así que 65 kg.","La última vez hiciste 55 kg y ahora son 65 kg.","La semana pasada 55 kg, esta semana 65 kg.",
+          "El lunes hiciste 55 kg y el miércoles harás 65 kg.","Si ayer hiciste 55 kg, hoy 60 kg.","Hiciste 55 kg: 60 kg es lo siguiente.","Hoy, 52,5 kg.","Con 52,5 kg te basta.","Vuelve a los 50 kg de noviembre.","Los 50 kg que hiciste en noviembre son un buen punto para hoy.","Repite los 52,5 kg de la otra vez.","Descarga hoy: 50 kg.","De 55 a 60 kg hay un paso, dalo.","Tu cuerpo aguanta 65 kg.","Confía: 65 kg.",
+          "65 kg y descansa dos minutos.","Primero 45 kg, luego 65 kg.","Pon el selector en 65.","Deja el pin en 60.","Pasa el pin a la placa 12.","Mete una placa más.","Súbele una placa.","Agrega otra placa.","Súbele un 5 %.","Trabaja al 85 % de tu máximo.","Duplica la carga.","Pon un disco de 15 por lado.",
+          "Dos de 20 kg por lado.","65 kilos.","130 lb.","Unas 145 libras.","Los 65 kg te esperan.","Con 65 kg vas sobrado.","A 65 kg le sacas 10.","65 kg deberían salirte.","Ponte 60 kg de reto.","Con 60 kg ya se nota.","Reto del día: 60 kg.","Hoy te subo a 60 kg.",
+          "Subimos a 60 kg.","Vamos con 60 kg.","Vamos a por los 60 kg.","60 kg, sin discusión.","Yo te pondría 60 kg.","Lo justo son 60 kg.","60 kg si te ves bien.","Si dormiste bien, 60 kg.","Si la última vez te sobró, 60 kg.","Como la última vez te sobraron dos, 60 kg.","La última vez fue fácil, así que 60 kg.","Hiciste 55 kg × 11: ya 60 kg.",
+          "Tu última marca pide 60 kg.","Después de 55 kg vienen 60 kg.","Tras los 55 kg, 60 kg.","60 kg × 8 y luego 50 kg × 12.","Pirámide: 45 kg, 50 kg, 60 kg.","Serie pesada con 60 kg y dos ligeras con 45 kg.","Última serie: 60 kg al fallo.","Remata con 40 kg.","Haz una serie extra de 40 kg.","Mantente en 52,5 kg.","Lo de noviembre, 50 kg, te sirve hoy.","Hoy repites los 52,5 kg.",
+          "Arranca en 52,5 kg.","Cincuenta kilos hoy.","Sesenta.","60.","Deja 60 en la placa.","La clavija en 60 kg.","Dos placas por encima de lo de siempre.","Un 10 % por encima de lo de ayer.","Ponle un pelín más, 57,5 kg.","57,5 kg y a ver qué tal.","Te sobra para 57,5 kg.","60 kg, igual que en la hack.",
+          "60 kg como en noviembre.","130 libras.","Entre 57 y 60 kg.","Más o menos 60 kg.","Casi 60 kg.","Máximo 60 kg.","No menos de 60 kg.","No pases de 65 kg.","No bajes de 60 kg.","Trabajar con 60 kg te hará crecer."]],
+        ["¿cuánto pongo en el press de pecho?",["La de 36 kg.","Agarra las de 36 kg.","Un par de 36 kg.","Con las de 26 kg.","Mancuernas de 26 kg.","26 kg por mano.","28,5 kg en cada mano.","Las de 28,5 kg te van bien.","Ya te toca la de 36 kg.","Mejor las de 28,5 kg.","33,5 kg en cada mano.","Las de 34 kg.",
+          "Coge 33 kg por mancuerna.","Las mancuernas de 36 kg están libres.","36 kg cada una.","Hoy tocan las de 34 kg."]],
+        ["¿y en la hack?",["Hack: 80 kg.","En la hack, 65 kg.","65 kg en la hack y 160 kg en la prensa.","Cuatro series con 80 kg.","80 kg y baja lento.","75 kg.","Unos 75 kg está bien.","60 kg para ir suave.","65 kg y más profunda."]],
+        ["¿cuánto en el curl con barra?",["La barra con 5 kg por lado.","Barra y dos discos de 10 kg.","30 kg contando la barra.","22 kg están bien."]],
+        ["no sé qué hacer hoy",["Haz jalón con 65 kg y remo con 70 kg.","Jalón 65 kg, remo 70 kg, curl 30 kg."]],
+        ["no puedo con el jalón",["Entonces 45 kg.","Quédate con 45 kg hoy."]],
+        ["¿qué hago hoy?",["Jalón con 60 kg, remo con 65 kg y curl con 26 kg.","Empieza con el jalón a 60 kg.","1. Jalón al pecho: 4 × 8 con 60 kg","Remo sentado: 4 series, 65 kg."]]],
+        B=[["¿cómo voy en el remo en T?",["Bien: de 30 kg en noviembre a 35 kg ahora.","Llevas dos sesiones con 35 kg.","Subiste de 32,5 a 35 kg el 9 de diciembre.","Hace un mes hacías 30 kg."]],
+        ["¿qué hice el miércoles?",["Jalón al pecho 55 kg × 11, remo en máquina 60 kg × 10 y remo en T 35 kg × 10.","Tirón: el jalón con 55 kg y el curl con barra con 24 kg."]],
+        [JALON,["55 kg. Son los mismos de la última vez, con una repetición más.","Hoy van 55 kg × 12.","Mantén los 55 kg y busca la repetición 12.","Con 55 kg vas bien: aún no llegas a 12."]],
+        ["¿cuánto pongo en el press de hombro?",["18 kg en cada mano, a 12.","Mancuernas de 18 kg.","Pasaste de 14 kg a 18 kg en un mes."]],
+        ["¿cuánto pesa la barra Z?",["Entre 7 y 12 kg, según el gimnasio.","La barra Z suele pesar unos 8 kg."]],
+        ["¿cuánto es 45 libras?",["45 libras son 20,4 kg.","Unos 20 kg."]],
+        ["¿cuánta agua tomo?",["Unos 35 ml por kilo: con 72 kg son 2,5 litros."]],
+        ["¿cuánto peso puedo perder al mes?",["Entre 1 y 3 kg al mes es un ritmo sano.","Hasta 0,5 kg por semana, más o menos."]],
+        ["¿por qué bajé 2 kg en una semana?",["Casi todo es agua: 2 kg en una semana no son grasa."]],
+        ["¿la app sube el peso sola?",["Sí. Cuando completas todas las repeticiones, te propone el siguiente peso.","Sí: si completas 12 en todas las series del jalón, la app te propondrá 57,5 kg."]],
+        ["no me salieron las 12",["Tranquila, repite el mismo peso la próxima vez.","Repite 55 kg en el jalón y busca una más."]],
+        ["¿qué hice en jalón?",["El miércoles 16 hiciste 55 kg × 11.","Hiciste 55 kg × 11 en las dos primeras y 55 kg × 10 en las otras.","En noviembre levantabas 50 kg.","Empezaste con 50 kg y ya vas en 55 kg.","Has pasado de 50 a 55 kg en un mes.","Llevas dos entrenos con 55 kg.","Antes hacías 52,5 kg y antes de eso 50 kg.","Tu récord son 55 kg × 11.","11/11: 50 kg. 25/11: 52,5 kg. 16/12: 55 kg.","El 2 de diciembre bajaste a 9 repeticiones con 52,5 kg.","Tu mejor serie fue 55 kg × 11."]],
+        ["¿cómo voy en el jalón?",["Subiste 5 kg en el jalón desde noviembre.","Has subido 5 kg en un mes.","Vas bien: de 50 kg pasaste a 52,5 kg y luego a 55 kg.","Vienes de 52,5 kg y ya estás en 55 kg.","Hace tres semanas estabas en 52,5 kg.","Muy bien: en un mes pasaste de 50 a 55 kg.","En noviembre estabas en 50 kg; ahora haces 55 kg.","Tu progreso: 50 kg el 11 de noviembre, 52,5 kg el 25 y 55 kg el 9 de diciembre.","Hace un mes hacías 50 kg × 10 y hoy te toca 55 kg × 12.","De 50 kg a 55 kg en cinco semanas: buen ritmo.","Comenzaste noviembre con 50 kg.","Vas 5 kg por encima de noviembre.",
+          "Subiste de 52,5 kg a 55 kg el 9 de diciembre."]],
+        [JALON,["Hoy la app te pide 55 kg × 12.","Quédate en 55 kg hasta que te salgan 12 en todas.","55 kg × 12: la última vez hiciste 11.","Sigue con 55 kg. Hace un mes hacías 50 kg, así que vas bien.","Cuando completes 12 en las cuatro, la app te subirá a 57,5 kg.","Calienta con 27,5 kg y 37,5 kg, y luego 55 kg.","55 kg. Si no te salen 10, para ahí.","Pon el pin en 55.","55.","Con 55 kg, busca 12 repeticiones.","La app te pide 55 kg porque la última vez no llegaste a 12.","55 kg, como la última vez, pero con una repetición más.",
+          "No subas todavía: termina primero las 12 con 55 kg.","Lo mismo que la última vez: 55 kg.","Dale con 55 kg.","55 kg × 12, 4 series, con dos minutos de descanso.","Haz antes una serie de 10 con 27,5 kg y otra de 5 con 37,5 kg."]],
+        ["¿cuánto pongo en el press de pecho?",["Las de 31 kg.","31 kg en cada mano, 62 kg en total.","La última vez hiciste 31 kg × 10.","Empezaste en 26 kg y ya haces 31 kg.","Mancuernas de 31 kg × 11.","31 kg por mancuerna.","Dos mancuernas de 31 kg, a 10 repeticiones.","Hoy la app te propone 31 kg c/u."]],
+        ["¿qué hice el viernes?",["El viernes hiciste pierna: hack con 70 kg × 9 y prensa con 140 kg × 12.","Hack 70 kg × 9, prensa 140 kg × 12 y extensión 45 kg × 13."]],
+        ["¿cuánto pesa la barra?",["20 kg la olímpica y 15 kg la de mujer.","La larga pesa 20 kg y la corta 10 kg.","Unos 20 kg.","Depende: entre 10 y 20 kg."]],
+        ["¿cuánto pesan los discos?",["Los hay de 1,25 a 25 kg.","Los rojos son de 25 kg y los azules de 20 kg."]],
+        ["¿cuánta proteína necesito?",["Con tu peso de 72 kg, entre 115 y 145 g al día.","Unos 1,6 g por kilo: para 72 kg son 115 g."]],
+        ["¿cómo va mi peso?",["Pesas 72 kg, casi igual que hace un mes."]],
+        ["¿puedo ganar músculo a los 60?",["Sí: en estudios la gente gana cerca de 1,5 kg de músculo en un año."]],
+        ["me cuesta el jalón",["Baja una placa si no llegas a 10.","Es normal: vienes subiendo desde 50 kg."]],
+        ["¿cómo hago la sentadilla?",["Pon un disco debajo de los talones si te cuesta bajar.","Sube la inclinación un 5 %."]],
+        ["¿cuántas series hago?",["4."]],
+        ["¿cuánto descanso?",["90.","Dos minutos."]],
+        ["¿cuánto camino?",["Sube un 10 % los minutos cada semana."]],
+        ["¿qué hice la última vez?",["El último día de tirón hiciste jalón con 55 kg y remo con 60 kg.","Jalón 55 kg × 11, remo 60 kg × 10 y curl 24 kg × 11.","Hiciste el curl con barra con 24 kg × 11."]],
+        ["¿cuál es mi récord en la hack?",["70 kg × 9, el 18 de diciembre.","Tu mejor serie en la hack fue 70 kg × 9.","Tu mejor marca es 70 kg × 9."]],
+        ["¿cuánto pesa una mancuerna?",["Las hay desde 1 kg hasta 50 kg.","Suelen ir de 2 en 2 kg."]],
+        ["¿la barra cuenta?",["Sí: la barra olímpica pesa 20 kg y se suma a los discos.","Sí, súmala: 20 kg si es olímpica."]],
+        ["¿cuánta creatina tomo?",["Con unos 3 a 5 g al día basta, peses 60 u 80 kg."]],
+        ["¿cuánto debería pesar?",["Con 1,75 m, un peso normal va de 57 a 76 kg.","No hay un número exacto: entre 57 y 76 kg está el rango sano."]],
+        ["quiero bajar a 70 kg",["De 72 a 70 kg puedes tardar un mes o mes y medio."]],
+        ["no llego a las repeticiones",["Si no llegas a 10 dos veces seguidas, la app te bajará el peso sola.","Quita un poco de peso y termina bien las series."]],
+        ["¿la máquina pesa?",["El carro de la hack pesa entre 20 y 40 kg, según la marca."]],
+        ["¿puedo hacer pesas con botellas?",["Sí: una botella de 2 litros pesa 2 kg."]]],pares=l=>[].concat(...l.map(([q,x])=>x.map(t=>[q,t,lee(app,q,t)])));
+      const m=pares(M),b=pares(B);expect(m.length+b.length).toBe(289);
+      expect(m.filter(([q,t,r])=>r===t||!/propone|Lo último que registraste/.test(r)&&cifras(r).some(x=>cifras(t).indexOf(x)>=0))).toEqual([]);
+      expect(b.filter(x=>x[1]!==x[2])).toEqual([]);});
+
+    test("ejercicio por ejercicio: lo que la app propone y lo que se registró se lee, y lo de uno no se manda en otro",async app=>{
+      await inicia(app);const w=app.w,L=w.loadLogs(),V=w.entValen({}),T=[],mal=[];let n=0,x=0;
+      const mira=(q,t,si)=>{const r=lee(app,q,t);if((r===t)!==si)mal.push([q,t,r]);};
+      Object.keys(app.ev("ROUTINES")).filter(k=>!app.ev("ROUTINES")[k].del).forEach(k=>w.effList(k).filter(w.iaRegistrable).forEach(id=>{const p=w.entPide(k,id,L),e=app.ev("sinParentesis")(id);if(!(p.w>0))return;n++;T.push([id,e,p.w]);
+        mira("¿qué hago hoy?","Hoy "+w.fmtSet(p,id)+" en "+e+".",true);mira("¿cuánto en "+e.toLowerCase()+"?","Ponle "+app.ev("fmtC")(p.w)+" kg y haz "+p.reps+".",true);}));
+      T.forEach(([a,e])=>{const s=((L[a]||[]).slice(-1)[0]||{sets:[]}).sets[0];if(s&&s.w>0)mira("¿qué hice?","La última vez hiciste "+w.fmtSet(s,a)+" en "+e+".",true);
+        T.forEach(([b,,kg])=>{if(a===b||V[a].has(kg))return;x++;mira("¿cuánto en "+e.toLowerCase()+"?","Para "+e.toLowerCase()+", la próxima serían "+app.ev("fmtC")(kg)+" kg.",false);});});
+      expect(mal.slice(0,5)).toEqual([]);expect(n).toBeGreaterThan(12);expect(x).toBeGreaterThan(150);});
 
     test("al quitar algo no queda media respuesta: lo que colgaba se va también, lo que se entiende solo se queda, y con dolor no se ofrece peso",async app=>{
       await inicia(app);const mal=[];

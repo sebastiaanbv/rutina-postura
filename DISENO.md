@@ -816,7 +816,8 @@ Si cambia uno, se repasa el otro.
     lo que diga de eso («va antes de los fondos», «pecho y brazos se mantienen» si bajan) se quita, acierte o no: ya lo
     dice la tarjeta. Si el sitio lo pidió la persona, se queda.
   - **Contesta lo que se le pregunta** (HU-123). Cuánto pesa una barra, cómo calentar o cuánto músculo se gana se
-    leen enteros. Si manda cargar unos kilos que no son los de la app, en el sitio de esa frase va el dato de la app:
+    leen enteros. Unos kilos que no son los que la app pide hoy en ese ejercicio solo se leen si cuentan lo que ya hizo en
+    él («hace un mes hacías 50 kg»): lo que levantó en otro no vale. Si no, en el sitio de esa frase va el dato de la app:
     «Hoy la app te propone 55 kg × 12 en Jalón al pecho.» Nunca media respuesta ni «los kilos los decide la app» a
     secas, salvo que no se sepa de qué ejercicio habla. Las series por semana siguen la misma idea: se calla la cifra
     que no queda, no el consejo («dos días con 10 series»).
