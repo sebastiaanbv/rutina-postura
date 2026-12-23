@@ -1160,6 +1160,12 @@ perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro
 - **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
   horas y la descarga (al volver a abrir, dos archivos).
 
+### Publicar v58
+
+`VERSION` pasa a «v58 · a tu medida», el código a `app-v58.js` y **`CACHE` sube a `mi-rutina-v46`**. Ninguna clave nueva de
+guardado y ningún campo nuevo: lo que arma la app (HU-117) se guarda como cualquier rutina, y la reserva que frena (HU-116) ya
+se anotaba. Una copia de ahora abierta en la v57 entra entera.
+
 ### Publicar v57
 
 `VERSION` pasa a «v57 · con cabeza», el código a `app-v57.js` y **`CACHE` sube a `mi-rutina-v45`**. Ninguna clave nueva, y un

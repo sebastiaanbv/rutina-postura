@@ -627,7 +627,7 @@ const SECDOSE={
 };
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v57 · con cabeza";
+const VERSION="v58 · a tu medida";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
