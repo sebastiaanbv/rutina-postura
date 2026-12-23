@@ -3735,21 +3735,25 @@ function figurasSinRed(){
    el descanso es la de lo que viene, sin nada que tocar */
 function figuraGuiado(id){const fig=figuraAnim(id);if(fig)return fig;
   const sl=figuraDe(id),viene=figuraViene(sl),mapa=viene?"":zonaSVG(id,"guiado");return viene||figTarde[sl]?figHueco(sl,id,"g",mapa):mapa;}
-function gverHTML(s,quieta){const sl=figuraDe(s.id),f=figuraGuiado(s.id);if(!f)return "";
-  /* HU-95: el mapa dice donde se nota y no como se hace. Sin dibujo, los pasos se leen ahi */
-  if((!sl||(window.FIGS||{})[sl]&&!FIGS[sl].d.length)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
+const sinDibujo=id=>{const sl=figuraDe(id);return !sl||!!(window.FIGS||{})[sl]&&!FIGS[sl].d.length;};
+function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
+  /* HU-95: el mapa dice donde se nota y no como se hace. Sin dibujo, los pasos se leen ahi,
+     y si caben enteros, debajo se ofrece el video (HU-98) */
+  if(sinDibujo(s.id)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
     return `<div class="gver gpasos" data-ex="${esc(s.id)}"${quieta?"":` onclick="openMas('como')"`}><div class="gpb"><span class="gvf">${zonaSVG(s.id,"apoyo")}</span><div class="gpt">${quieta?`<div class="gvl">${r}</div>`
-      :`<button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}. Ver todo">${r}<i>Ver todo</i></button>`}<ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div></div></div>`;}
+      :`<button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}. Ver todo">${r}<i>Ver todo</i></button>`}<ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>${quieta||!vidInfo(s.id)?"":`<button type="button" class="gvv" onclick="event.stopPropagation();verVideo()">${ic("play","sm solid")} Ver video</button>`}</div></div></div>`;}
   return quieta?`<div class="gver" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
     :`<div class="gver" data-ex="${esc(s.id)}" onclick="openMas('como')"><span class="gvf">${f}</span><button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}">${ic("bulb","sm")}<b>Cómo se hace</b></button></div>`;}
 
 /* con la letra mas grande en que caben todos los pasos junto al mapa; si no, solos; y si
    ni asi, los primeros enteros y «Ver todo». Tambien al girar o si el hueco cambia */
 function cabenPasos(){const b=document.querySelector("#guided .gpb");if(!b)return;
-  const t=b.lastElementChild,l=[...t.querySelectorAll("li")],cabe=()=>t.scrollHeight<=t.clientHeight+1,
+  const t=b.lastElementChild,l=[...t.querySelectorAll("li")],v=t.querySelector(".gvv"),an=document.querySelector("#guided .stage .ring:not(.espera)"),cabe=()=>t.scrollHeight<=t.clientHeight+1,
     pon=(g,solo)=>{t.className="gpt"+g;b.classList.toggle("solo",solo);return cabe();};
   l.forEach(x=>{x.hidden=false;x.className="";x.style.webkitLineClamp="";});
-  if(pon(" g2",false)||pon(" g1",false)||pon("",false)||pon("",true))return;
+  /* con la cuenta en marcha no se ofrece el video; antes, solo si no le quita sitio a los pasos */
+  for(const con of v&&!an?[true,false]:[false]){if(v)v.hidden=!con;
+    if(pon(" g2",false)||pon(" g1",false)||pon("",false)||pon("",true))return;}
   /* cuantos primeros entran enteros; sin el mapa, solo si asi son mas */
   const entran=solo=>{pon(" mas",solo);let n=l.length;
     do{n=Math.max(1,n-1);l.forEach((x,i)=>{x.hidden=i>=n;x.className=i===n-1?"sigue":"";});}while(n>1&&!cabe());
@@ -5193,14 +5197,16 @@ function fichaCuerpo(s){
      de serlo: sin aviso */
   const opt=(ROUTINES[curRoutine]&&(ROUTINES[curRoutine].warm||[]).indexOf(s.id)>=0)
         ?'<div class="optbox warm">'+ic("flame","xs")+' Calentamiento — peso ligero, sin llegar al fallo.</div>':'';
-  return `${panelZona(s.id)}
+  const que=`${panelZona(s.id)}
     ${consejo(curRoutine,s.id)}
     ${porQue(curRoutine,s.id)}
-    ${caveat}${opt}
-    <ul class="glist">${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+    ${caveat}${opt}`,
+    pasos=`<ul class="glist">${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
     ${vid?`<div class="vbtn" onclick="toggleGVid()" role="button" tabindex="0">${ic("play","sm solid")} Ver video</div>
     <div id="gvid" class="videobox${vid.vert?" vert":""}"></div>
-    <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(vid)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:``}
+    <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(vid)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:``}`;
+  /* HU-98: sin dibujo, lo que dice como se hace son los pasos y el video: van primero */
+  return `${sinDibujo(s.id)?pasos+que:que+pasos}
     <div id="iaPregBox" data-ex="${s.id}">${iaBotonPreg(s.id)}</div>
     ${noHaces()[s.id]?"":`<button type="button" class="minibtn nopro" onclick="bajoElDedo();openExcluir('${s.id}')">${ic("close","xs")} No volver a proponer</button>`}`;}
 /* ---- lo unico ajustable a mano: cuantas series haces ----
@@ -5325,7 +5331,11 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
       <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
       <div class="val n${fmtDur(s.seconds).length}"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
-  $("guided").innerHTML=frame(inner,{pie:pie});ponPasos();abreHueco();
+  $("guided").innerHTML=frame(inner,{pie:pie});
+  /* HU-98: antes de «Iniciar» el anillo solo repite los segundos del boton; si no hay
+     dibujo, en el telefono su sitio es para leer los pasos. Sale con la cuenta (startTimer) */
+  {const an=document.querySelector("#guided .gpasos~.gctl .ring");if(an)an.classList.add("espera");}
+  ponPasos();abreHueco();
   if(masAbierta()){if(mas.id!==s.id)cierraMas();else pintaMas();}}
 /* lo que se dice de la serie de ahora: la propuesta (sg), su porque y lo de la
    ultima vez en esta rutina (ll). Lo propuesto sale de lo ultimo que se hizo, en
@@ -5407,6 +5417,8 @@ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",
 
 let gVidOn=false;
 function toggleGVid(){if(!$("gvid"))return;gVidOn=!gVidOn;marcoVideo("gvid",gVidOn&&steps[stepi].id);}
+/* desde la serie, sin dibujo: la hoja, ya en el video */
+function verVideo(){openMas("como");if(!gVidOn)toggleGVid();const v=$("gvid");if(v)v.scrollIntoView({block:"nearest"});}
 /* el video de id dentro de la caja; sin id, fuera. El marco se pone y se quita entero:
    vaciar su src deja una entrada en el historial, y cada video visto costaba un toque
    mas en «Salir» y en el atras */
@@ -5421,6 +5433,7 @@ function fmtDur(sec,total){return (total!=null?total:sec)>=120
    LADO_S segundos (HU-31) */
 const LADO_S=5;
 function startTimer(lado){ensureSess(curRoutine,"guided");
+  const an=document.querySelector("#guided .espera");if(an){an.classList.remove("espera");ponPasos();}
   const s=steps[stepi],C=2*Math.PI*90,btn=$("startT"),tu=$("tu"),unidad=tu?tu.textContent:"",foco=btn&&document.activeElement===btn;ticR=4;diezV=false;
   /* con la cuenta en marcha queda «Paré antes» (HU-41), en el sitio de «Iniciar» y con su
      guarda. Tambien en el cardio (HU-95): sin el, cinco minutos de caminadora no se podian

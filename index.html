@@ -993,11 +993,17 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gpt li{position:relative;padding-left:1.35em;overflow-wrap:anywhere} .gpt li+li{margin-top:.35em}
   .gpt li[hidden]{display:none} .gpt li.sigue:after{content:" …"}
   .gpt li:before{counter-increment:p;content:counter(p);position:absolute;left:0;top:0;font-weight:var(--w-bold);color:var(--primary-ink)}
+  .gvv{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:var(--s1) 0 0;padding:0 var(--s3);background:var(--card);
+    border:1px solid var(--line2);border-radius:var(--r-sm);color:var(--primary-ink);font:inherit;font-size:var(--t-sm);font-weight:var(--w-bold);cursor:pointer}
+  .gvv[hidden]{display:none}
   .gpt li.corta{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
   /* sin sitio, manda el texto: el mapa esta en «Cómo se hace». Y en una pantalla baja el
      anillo no crece con la letra a costa de los pasos */
   .gpb.solo .gvf{display:none}
   @container (max-height:112px){.gpb .gvf{display:none} .gpt{padding:var(--s1) 0}}
+  /* HU-98: en el telefono, hasta «Iniciar» no sale el anillo (.espera), que solo repite
+     los segundos del boton: su alto es de los pasos. Con mas ancho hay sitio para los dos */
+  @media (max-width:639.9px){.ring.espera{display:none} .stage:has(.espera) .gpasos{max-height:70vh;max-height:70dvh}}
   .stage:has(.gpasos) .ring{width:max(200px,min(12.5rem*var(--fk),100%,50dvh - 120px))}
   .gctl,.gacts{display:flex;flex-direction:column;gap:var(--s2)}
   /* la linea de ayuda: texto y nada mas; lo que hay detras, en «Más» */
@@ -1176,7 +1182,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* cada paso del guiado entra con un gesto corto en vez de aparecer de golpe */
   .stage{animation:stageIn var(--dur-tap) var(--ease-enter)}
   @keyframes stageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .videobox{margin:var(--s3) 0 2px;border-radius:var(--r-md);overflow:hidden;background:#000;display:none}
+  .videobox{width:100%;margin:var(--s3) 0 2px;border-radius:var(--r-md);overflow:hidden;background:#000;display:none}
   .videobox.show{display:block}
   .ratio{position:relative;width:100%;padding-top:56.25%}
   .ratio iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
