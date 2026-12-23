@@ -77,10 +77,21 @@
       app.ajuste("asistente");
       expect(!!app.$("#iaClaveIn")).toBe(true);
       expect(app.texto("#iaEstado")).toBe("Apagado: falta la clave.");
-      ["Clave de la API","Qué se envía","Modelo","Tope de gasto del mes"].forEach(t=>expect(app.texto("#setBody")).toContain(t));
+      ["Actívalo en tres pasos","Qué se envía","Modelo","Tope de gasto del mes"].forEach(t=>expect(app.texto("#setBody")).toContain(t));
       /* en palabras de la app: ni tokens ni RIR */
       expect(app.w.iaAjustesHTML().replace(/<[^>]*>/g," ")).not.toMatch(/token|\bRIR\b/i);
       expect(iaClaves()).toEqual([]);});
+
+    /* HU-102: decia «créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto», sin enlace ni pasos */
+    test("activarlo son tres pasos cortos, con el enlace a las claves fuera de la app, el límite de gasto, dónde se guarda y lo que cuesta una conversación",async app=>{
+      app.sembrar(F.dueno());app.ajuste("asistente");const li=app.$$("#setBody ol.iapasos>li"),t=li.map(x=>x.textContent.replace(/\s+/g," ").trim()),a=app.$$("#setBody ol.iapasos a");
+      expect(li).toHaveLength(3);t.forEach(x=>expect([x,x.length<190]).toEqual([x,true]));
+      expect(a.map(x=>[x.getAttribute("href"),x.target,x.rel])).toEqual([["https://platform.claude.com/settings/keys","_blank","noopener"],["https://platform.claude.com/spending/spend-limits","_blank","noopener"]]);
+      a.forEach(x=>expect([x.textContent,x.getBoundingClientRect().height>=44]).toEqual([x.textContent,true]));
+      expect(t[0]).toContain("solo se ve una vez");expect(t[1]).toContain("límite de gasto");expect(t[2]).toContain("Pégala aquí");expect(t[2]).toContain("solo en este teléfono");expect(li[2].contains(app.$("#iaClaveIn"))).toBe(true);
+      expect(app.texto("#setBody")).toContain("unos 20 centavos de dólar");expect(app.texto("#setBody")).not.toMatch(/espacio de trabajo/);
+      /* con la clave puesta, los pasos sobran */
+      app.sembrar(conIA(F.dueno));app.ajuste("asistente");expect(app.$$("#setBody ol.iapasos")).toHaveLength(0);expect(app.texto("#setBody")).toContain("Clave de la API");});
 
     test("disponible solo con clave, permiso vigente, tope sin gastar y conexión",async app=>{
       const d=ajustes=>{app.sembrar(Object.assign(F.dueno(),ajustes));return app.w.iaDisponible();};
@@ -125,6 +136,9 @@
         ["claude-sonnet-5-6",A=>new A.BadRequestError("x"),"peticion"],["claude-haiku-5-5",A=>new A.BadRequestError("x"),"peticion"],
         ["claude-opus-5-6",A=>new A.NotFoundError("x"),"modelo"],
         ["claude-opus-5-6",A=>{const e=new A.RateLimitError("x");e.errorCode="enforced_spend_limit_reached";return e;},"gastocuenta"],
+        /* el limite que pone la persona (HU-102: se le aconseja) llega como un 400, no como un 429 */
+        ["claude-opus-5-6",A=>new A.BadRequestError("You have reached your specified API usage limits. You will regain access on 2026-09-01 at 00:00 UTC."),"gastocuenta"],
+        ["claude-haiku-5-5",A=>new A.BadRequestError("You have reached your specified workspace API usage limits."),"gastocuenta"],
         ["claude-opus-5-6",A=>new A.RateLimitError("x"),"limite"],["claude-opus-5-6",A=>new A.APIConnectionTimeoutError("x"),"lento"]];
       for(const [m,e,t] of casos){app.sembrar(conIA(F.dueno,{modelo:m}));f.resp=e;
         expect([m,t,await tipo(app.w.iaPedir("prueba",pedido()))]).toEqual([m,t,t]);}
@@ -190,10 +204,14 @@
       boton(app,"Retirar el permiso").click();
       expect(app.w.iaDisponible()).toBe(false);expect(!!boton(app,"Acepto")).toBe(true);});
 
-    test("el modelo: Opus 5.6 por defecto, los tres con su precio, y la elección se guarda por teléfono",async app=>{
+    test("el modelo: Opus 5.6 por defecto, los tres con lo que cuesta una conversación, y la elección se guarda por teléfono",async app=>{
       app.sembrar(conIA(F.dueno));app.ajuste("asistente");
       expect(app.w.iaModelo()).toBe("claude-opus-5-6");
-      [["Opus 5.6","$4 / $20"],["Sonnet 5.6","$2 / $10"],["Haiku 5.5","$0,10 / $0,50"]].forEach(([m,p])=>expect(boton(app,m).textContent).toContain(p));
+      [["Opus 5.6","unos 20 centavos"],["Sonnet 5.6","unos 10 centavos"],["Haiku 5.5","menos de 1 centavo"]].forEach(([m,p])=>expect(boton(app,m).textContent).toContain(p));
+      expect(app.texto("#setBody")).toContain("Centavos de dólar por una conversación de tres mensajes");
+      /* los precios de donde sale, plegados y no en la lista */
+      const d=app.$("#iaPrecios");expect(d.open).toBe(false);["Opus 5.6: $4 y $20","Sonnet 5.6: $2 y $10","Haiku 5.5: $0,10 y $0,50"].forEach(t=>expect(d.textContent).toContain(t));
+      app.$$("#setBody .bvopt").forEach(b=>expect(b.textContent).not.toContain("$"));
       expect(boton(app,"Opus 5.6").getAttribute("aria-pressed")).toBe("true");
       boton(app,"Haiku 5.5").click();
       expect(app.leer("ia_ajustes").modelo).toBe("claude-haiku-5-5");
@@ -1330,10 +1348,11 @@
       expect(await pasa(prop(K,PB,4,5,"Mejor que las flexiones en la pared."))).toBe(false);expect(await pasa(prop(K,PB,4,5,""))).toBe(false);
       expect(await pasa(prop(K,PB,4,5,"Tu meta de pecho son 14 series y con 5 aquí te acercas."))).toBe(true);});
 
+    /* las aperturas releva al cruce de poleas, de 3 series: en ese puesto hacen 3, no sus 4 (HU-101) */
     test("como mucho 4 propuestas, sin repetir, y no más de 2 series por músculo y semana aunque otra baje",async app=>{
       const D=()=>conIA(DR);
       /* pecho: 1 + 1 llega a 2; la tercera se descarta aunque la de fondos baje una */
-      await revisa(app,D(),[prop(K,FP,3,2),prop(K,PB,4,5),prop(K,"aperturas_db",4,5),prop(K,PB,4,5),prop(GT,"pec_deck",3,2),prop(GT,"jalon_pecho",4,5)]);
+      await revisa(app,D(),[prop(K,FP,3,2),prop(K,PB,4,5),prop(K,"aperturas_db",3,4),prop(K,PB,4,5),prop(GT,"pec_deck",3,2),prop(GT,"jalon_pecho",4,5)]);
       expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([FP,PB,"aperturas_db","pec_deck"].map(id=>app.ev("EX")[id].name));
       app.ev("EX.zz_prueba={name:'Prueba',type:'reps',sets:3,reps:10,rest:60,load:true}");
       try{const d=app.w.iaRevDatos(),f=(id,m)=>{app.ev("MUSC")[id]=m;return {k:K,id:id,sets:3,veces:1,n:4,est:false,dolor:false};};
@@ -1347,7 +1366,7 @@
     test("un músculo que ya pasa de 1,25 veces su meta no sube; bajar sí",async app=>{
       const D=conIA(DR),muchas=n=>({date:F.fecha(n),k:K,sets:Array.from({length:18},(_,i)=>({w:20,reps:8+i%3}))});
       D.rp_logs.aperturas_db=[24,17,10,3].map(muchas);
-      await revisa(app,D,[prop(K,PB,4,5),prop(K,"aperturas_db",4,3,"Va muy por encima de su meta.")]);
+      await revisa(app,D,[prop(K,PB,4,5),prop(K,"aperturas_db",3,2,"Va muy por encima de su meta.")]);
       expect(app.w.iaRevDatos().media("pecho")>1.25*14).toBe(true);
       expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX.aperturas_db.name")]);});
 
@@ -1399,6 +1418,17 @@
       await revisa(app,conIA(DR),[prop(K,PH,3,2,"Lo anotaste como molesto: con menos series descansa.")]);
       expect(app.$("#iaRevCaja .chartcard").firstElementChild.textContent.trim()).toBe(app.ev("IA_CONSULTA"));expect(filasRev(app)).toHaveLength(1);
       await revisa(app,conIA(DR),[prop(K,PB,4,5)]);expect(app.texto("#iaRevCaja")).not.toContain(app.ev("IA_CONSULTA"));});
+
+    /* HU-103: la de arriba sale por lo que dice el motivo. Esta, solo por la molestia anotada: ni el motivo
+       ni el resumen hablan de dolor, y sin anotarla la linea no esta */
+    test("basta la molestia anotada: la línea de consulta va primero aunque el entrenador no la nombre",async app=>{
+      const M="Con menos series llegas más fresco a lo demás.",R="Vas bien de volumen esta semana.",C=app.ev("IA_CONSULTA"),primera=()=>app.$("#iaRevCaja .chartcard").firstElementChild.textContent.trim();
+      const con=pain=>conIA(()=>Object.assign(F.dueno(),{rp_pain:pain}));
+      expect([M,R].map(t=>app.w.detectarDolor(t))).toEqual([false,false]);
+      await revisa(app,con({[PH]:[F.fecha(2)]}),[prop(K,PH,3,2,M)],R);
+      expect(filasRev(app)).toHaveLength(1);expect(primera()).toBe(C);
+      await revisa(app,con({}),[prop(K,PH,3,2,M)],R);
+      expect(filasRev(app)).toHaveLength(1);expect(app.texto("#iaRevCaja")).not.toContain(C);});
 
     test("con objetivo salud viene apagada; encendida, solo suma donde un grupo grande no llega a su mínimo, y sin jerga",async app=>{
       const D=()=>{const d=conIA(F.madre);return d;},A="salud_fuerza_a",SS="sentadilla_silla",FP="flexiones_pared";

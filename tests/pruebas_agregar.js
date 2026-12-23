@@ -199,7 +199,8 @@
       "dominadas asistidas":"assisted-pull-up","vuelos laterales":"elevaciones_laterales","press militar":["overhead-press","press_hombro_db"],"hombro con mancuernas":"press_hombro_db","tríceps en polea":"extension_triceps_polea",
       "triceps con lazo":"rope-tricep-pushdown","copa de triceps":"extension_triceps_db","rompecraneo":"press_frances","biceps martillo":"curl_martillo_cruzado","banco scott":"curl_predicador","lagartijas":"flexiones","plancha":"plank",
       "peso muerto con mancuernas":["dumbbell-sumo-deadlift","peso_muerto_rumano_db"],"papada":"mandibula_platisma",
-      "empujar la pared":"flexiones_pared","caminar en el puesto":"marcha_sitio","pararse en puntas":"elevacion_talones_pie","abrir los brazos con banda":"banda_pull_apart","meter la barbilla":"chin_tuck","jalar la banda":"banded-lat-pulldown"};
+      "empujar la pared":"flexiones_pared","caminar en el puesto":"marcha_sitio","pararse en puntas":"elevacion_talones_pie","abrir los brazos con banda":"banda_pull_apart","meter la barbilla":"chin_tuck","jalar la banda":"banded-lat-pulldown",
+      "cinta":"caminadora","correr en la cinta":"running","puntillas":"elevacion_talones_pie","pararse de puntillas":"elevacion_talones_pie","agacharse":"sentadilla_aire","leg press":"prensa_inclinada"};
     test("sesenta búsquedas de verdad: cada una da primero el que se buscaba",async app=>{
       limpio(app,masa());await abre(app,"cuello_rostro");const mal=[];expect(Object.keys(REAL).length).toBeGreaterThan(60);
       for(const t in REAL){busca(app,t);const l=salen(app),x=[].concat(REAL[t]);if(l.slice(0,x.length).sort().join()!==x.slice().sort().join()||/¿Es este|Nada con/.test(app.texto("#addList")))mal.push([t,l.slice(0,3)]);}
@@ -209,6 +210,10 @@
       busca(app,"plancha");expect(salen(app).slice(0,2)).toEqual(["plank","side-plank"]);busca(app,"sentadilla");expect(salen(app).slice(0,2)).toEqual(["sentadilla_aire","squat"]);
       /* un musculo solo: los que lo trabajan de lleno, y los de estirar no van delante */
       busca(app,"pecho");const l=salen(app);expect(l.slice(0,3).sort()).toEqual(["flexiones","pec_deck","press_banca_db"]);
+      /* «leg press» es la prensa, y no cuenta como «press»: antes salia sola en «press inclinado maquina» */
+      busca(app,"press inclinado maquina");expect(app.texto("#addList")).toContain("¿Es este?");const pi=salen(app);expect(pi.length).toBeGreaterThan(2);expect(pi.slice(0,3)).not.toContain("prensa_inclinada");
+      /* lo que se pega entero no cuelga el telefono */
+      expect(app.$("#addq").maxLength).toBe(80);
       /* una palabra que existe no se corrige: «prensa» no es «press» */
       busca(app,"prensa horizontal");expect(app.texto("#addList")).toContain("¿Es este?");expect(salen(app)[0]).toBe("prensa_inclinada");});
     test("si ninguno lo tiene todo, enseña los más parecidos bajo «¿Es este?»; solo sin nada parecido dice «Nada con»",async app=>{
@@ -246,7 +251,24 @@
     test("editando uno tuyo no pregunta si es otro",async app=>{
       limpio(app,masa({rp_custom:{u_x:{name:"Remo mancuerna",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"mancuerna"}},rp_extras:{[K]:["u_x"]}}));
       app.w.openRoutine(K);app.w.openEditCustom(K,"u_x");oye(app);await app.w.bibCarga();await null;expect(app.texto("#cx_ya")).toBe("");
+      /* ni al escribirle el nombre, que tampoco le cambia nada de lo suyo ni le pregunta el musculo */
+      const campos=()=>["cx_type","cx_sets","cx_amt","cx_rest","cx_zona","cx_eq","cx_steps"].map(i=>v(app,i)),antes=campos();
+      for(const t of ["Remo con mancuerna a una mano","caminar","Curl en máquina","Ejercicio del profe"]){escribe(app,"cx_name",t);await app.espera(1000);
+        expect([t,app.texto("#cx_ya"),app.texto("#cx_voz"),app.texto("#cx_pide"),campos(),app.texto("#cx_fig")]).toEqual([t,"","","",antes,"Sin animación: se verá el mapa de músculos Elegir animaciónPoner un video"]);}
       await abre(app,"gym_tiron");busca(app,"remo mancuerna");expect(salen(app).slice(0,2).sort()).toEqual(["remo_db","u_x"]);app.reiniciarMemoria();});
+    /* los que se crearon antes de que el nombre dijera el musculo no suman a la semana, y nada lo decia */
+    test("al editar uno tuyo sin músculo ofrece el que dice su nombre: con un toque, y sin tocar lo demás",async app=>{
+      const abre1=async c=>{limpio(app,masa({rp_custom:{u_x:Object.assign({name:"Curl en máquina",type:"reps",sets:4,reps:9,rest:75,load:true},c)},rp_extras:{[K]:["u_x"]}}));
+        app.w.openRoutine(K);app.w.openEditCustom(K,"u_x");oye(app);await app.w.bibCarga();await null;};
+      await abre1();expect(app.texto("#cx_pide")).toBe("Sin músculo no suma a tu semanaPor su nombre: Bíceps · Máquina. Ponerlo");
+      app.$("#cx_pide button").click();expect([v(app,"cx_zona"),v(app,"cx_eq"),v(app,"cx_sets"),v(app,"cx_amt"),v(app,"cx_rest"),app.texto("#cx_pide")]).toEqual(["biceps","maquina","4","9","75",""]);
+      /* nada se guarda hasta «Guardar cambios» */
+      expect(app.leer("rp_custom").u_x.zona).toBe(undefined);app.w.saveCustom(K,"u_x");const c=app.leer("rp_custom").u_x;expect([c.zona,c.eq,c.sets,c.reps,c.rest]).toEqual(["biceps","maquina",4,9,75]);
+      /* el aparato que ya tenia se respeta */
+      await abre1({name:"Curl de bíceps",eq:"polea"});app.$("#cx_pide button").click();expect([v(app,"cx_zona"),v(app,"cx_eq")]).toEqual(["biceps","polea"]);
+      /* si el nombre no lo aclara, o ya lo tiene, no dice nada; y elegirlo a mano lo quita */
+      for(const c of [{name:"Ejercicio del profe"},{name:"Press hammer"},{zona:"espalda"}]){await abre1(c);expect([c,app.texto("#cx_pide")]).toEqual([c,""]);}
+      await abre1();app.$("#cx_zona").value="espalda";app.$("#cx_zona").dispatchEvent(new app.w.Event("change",{bubbles:true}));expect(app.texto("#cx_pide")).toBe("");app.reiniciarMemoria();});
     test("en «Alternativas» también busca palabra por palabra",async app=>{
       const H="press_hombro_db";limpio(app,masa());await app.w.bibCarga();app.w.openRoutine(K);app.w.openEditor(K,H);app.w.openAlt(H);oye(app);
       const l=t=>{app.$("#altq").value=t;app.w.pintaAlt();return app.$$("#altList .planopt").map(f=>f.dataset.ex||f.dataset.bib);};
@@ -258,5 +280,108 @@
       try{fr.style.width="320px";for(const z of ["100%","200%"]){raiz.style.fontSize=z;await abre(app);busca(app,"curl nordico invertido raro");mira(z,"parecidos");busca(app,"remo mancuerna");mira(z,"remo");
         app.w.openCustomForm(K);await app.w.bibCarga();await null;expect(app.$$("#cx_ya .planopt")).toHaveLength(1);mira(z,"form");app.$$("#cx_ya .planopt,#cx_ya .chip").forEach(b=>{const h=Math.max(b.getBoundingClientRect().height,parseFloat(app.w.getComputedStyle(b,":after").height)||0);if(h<44)mal.push([z,"bajo",b.className,h]);});}
       }finally{raiz.style.fontSize="";fr.style.width=an;}expect(mal).toEqual([]);app.reiniciarMemoria();});
+  });
+
+  /* «Con su nombre basta: lo demás viene puesto», y de 11 nombres de gimnasio que no estan en el
+     catalogo 10 quedaban sin musculo, sin aparato y en 3 x 10 */
+  escenario("Crear · completo con su nombre (HU-102)",F.vacio,()=>{
+    const CASA="salud_fuerza_a",campos=app=>[v(app,"cx_zona"),v(app,"cx_eq"),v(app,"cx_sets")+" x "+v(app,"cx_amt"),+v(app,"cx_rest")],
+      nada=(app,t)=>{/* no esta en ninguna lista, y un dibujo ajeno no se pone */
+        expect([t,app.w.mismoEj(t),app.w.figuraPara({nombre:t}),app.w.BIB.some(b=>b.n===t),app.texto("#cx_ya"),app.ev("cx.fig"),/Sin animación/.test(app.texto("#cx_fig"))]).toEqual([t,"",null,false,"","",true]);},
+      chips=app=>app.$$("#cx_pide .mchip").map(txt),propios=app=>Object.values(app.leer("rp_custom")||{});
+    /* nombre: musculo, aparato, series x repeticiones (o segundos), descanso */
+    const GYM={"Press inclinado hammer":["pecho","maquina","3 x 10",120],"Curl en máquina":["biceps","maquina","3 x 12",60],"Remo alto en máquina":["espalda","maquina","3 x 10",120],"Sentadilla péndulo":["cuadriceps","maquina","3 x 10",150],
+      "Femoral de pie en máquina":["isquios","maquina","3 x 12",75],"Press de hombro hammer":["delt_anterior","maquina","3 x 10",120],"Jalón a una mano en polea":["espalda","polea","3 x 10",120],"Remo hammer a una mano":["espalda","maquina","3 x 10",120],
+      "Prensa a una pierna":["cuadriceps","maquina","3 x 10",150],"Patada de tríceps en polea":["triceps","polea","3 x 12",60],"Curl bayesiano en polea":["biceps","polea","3 x 12",60],"Curl 21 con barra Z":["biceps","barra","3 x 12",60],
+      "Press declinado en máquina":["pecho","maquina","3 x 10",120],"Remo al mentón en polea":["delt_lateral","polea","3 x 15",60],"Encogimientos en máquina":["trapecio_cuello","maquina","3 x 15",60],"Pantorrilla en máquina Smith":["gemelo","maquina","4 x 15",45],
+      "Buenos días en Smith":["isquios","maquina","3 x 10",150],"Sentadilla Zercher":["cuadriceps","","3 x 10",150],"Press francés en polea":["triceps","polea","3 x 12",60],"Extensión lumbar en máquina":["lumbar","maquina","3 x 12",60],
+      "Aductores en polea sentado":["aductores","polea","3 x 15",60],"Fondos en máquina hammer":["triceps","maquina","3 x 10",120],"Press cerrado en Smith":["triceps","maquina","3 x 10",120],"Curl de muñeca en polea":["antebrazo","polea","3 x 15",45],
+      "Vuelos frontales con barra":["delt_anterior","barra","3 x 15",60],"Prensa de hombro en máquina":["delt_anterior","maquina","3 x 10",120],"Contractora inversa a una mano":["delt_posterior","maquina","3 x 15",60],"Jaca invertida":["cuadriceps","maquina","3 x 10",150],
+      "Zancada búlgara para glúteo":["gluteo","","3 x 10",90],"Elevación lateral acostado en banco":["delt_lateral","","3 x 15",60]};
+    const HOGAR={"Sentadilla con garrafa de agua":["cuadriceps","","3 x 10",150],"Remo con garrafa":["espalda","","3 x 10",120],"Zancada con banda":["cuadriceps","banda","3 x 10",90],"Puente de glúteo en el sofá":["gluteo","","3 x 15",60],
+      "Elevación de talones en el escalón":["gemelo","","4 x 15",45],"Curl de bíceps con banda":["biceps","banda","3 x 12",60],"Press de hombro con banda":["delt_anterior","banda","3 x 10",90],"Tríceps con banda":["triceps","banda","3 x 12",60],
+      "Plancha con rodillas apoyadas":["core","","3 x 30",45],"Levantarse del sofá":["cuadriceps","","3 x 10",90],"Lagartijas con banda":["pecho","banda","3 x 10",90],"Estiramiento de tríceps":["triceps","","2 x 30",15]};
+    /* lo que el nombre no aclara: entre cuales se pregunta, o entre todos */
+    const NO={"Press hammer":["pecho","delt_anterior"],"Press en máquina":["pecho","delt_anterior"],"Extensión en máquina":["triceps","cuadriceps","lumbar"],"Hombro en máquina":["delt_lateral","delt_anterior","delt_posterior"],"Pullover con mancuerna":["pecho","espalda"],
+      "Brazo en polea":["biceps","triceps"],"Pierna en máquina":["cuadriceps","isquios","gluteo"],"Pecho y tríceps en polea":["pecho","triceps"],"Curl acostado con banda":["isquios","biceps"],"Remo alto con mancuernas":["espalda","delt_lateral"],
+      "Máquina nueva":[],"Ejercicio del profe":[],"Invento de la casa":[],"Elevaciones en máquina":[],"Crossfit":[],"Pilates":[],"Sentadilla con press de hombro":[],"Flexión de cadera con banda":[],"Rotación externa con banda":[],"Elevación de brazos":[]};
+    test("42 nombres de gimnasio y de casa que no están en el catálogo salen con su músculo, su aparato, sus series y su descanso",async app=>{
+      limpio(app,masa());let n=0;
+      for(const [k,L] of [[K,GYM],[CASA,HOGAR]]){await form(app,k);
+        for(const t in L){n++;escribe(app,"cx_name",t);nada(app,t);expect([t,campos(app),app.w.cxFalta()]).toEqual([t,L[t],false]);
+          /* y se lee entero en la linea */
+          const l=app.texto("#cx_lin");expect([t,l.indexOf(app.w.zonaLabel(L[t][0]))===0,!L[t][1]||l.includes(app.ev("EQ")[L[t][1]][1]),l.includes(L[t][2].replace("x","×")),/descanso/.test(l)]).toEqual([t,true,true,true,true]);}
+        expect(app.$("#cx_mas").open).toBe(false);}
+      expect(n).toBe(42);
+      /* de un lado, por tiempo, con kilos o sin ellos */
+      const mira=(k,t)=>{escribe(app,"cx_name",t);return [v(app,"cx_type"),app.$("#cx_load").checked&&!/^hold/.test(v(app,"cx_type"))];};
+      for(const [t,x] of [["Sentadilla con garrafa de agua",["reps",true]],["Levantarse del sofá",["reps",false]],["Plancha con rodillas apoyadas",["hold",false]],["Zancada con banda",["reps",false]]])expect([t,mira(CASA,t)]).toEqual([t,x]);
+      await form(app);for(const [t,x] of [["Prensa a una pierna",["reps_side",true]],["Sentadilla Zercher",["reps",true]],["Dominada lastrada con cadena",["reps",true]]])expect([t,mira(K,t)]).toEqual([t,x]);
+      expect(app.$("#cx_bw").checked).toBe(true);});
+    test("lo que el nombre no dice no se adivina: pregunta solo el músculo, entre los que pueden ser",async app=>{
+      limpio(app,masa());await form(app);expect(Object.keys(NO)).toHaveLength(20);
+      for(const t in NO){escribe(app,"cx_name",t);nada(app,t);expect([t,v(app,"cx_zona"),app.w.cxFalta(),app.ev("cx.d.entre")]).toEqual([t,"",true,NO[t]]);}
+      /* a media palabra no salta: espera a que se pare */
+      escribe(app,"cx_name","Press");escribe(app,"cx_name","");expect(chips(app)).toEqual([]);
+      escribe(app,"cx_name","Press hammer");expect(chips(app)).toEqual([]);await app.espera(800);expect(app.texto("#cx_pideT")).toBe("¿Qué músculo trabaja más?");expect(chips(app)).toEqual(["Pecho","Hombro frontal","Otro","No lo sé"]);
+      /* con todos, los mas corrientes; «Otro» los enseña enteros, con el foco en el primero */
+      app.$$("#cx_pide .mchip")[2].click();expect(chips(app)).toHaveLength(app.ev("CXZONAS").length+1);expect(app.doc.activeElement===app.$("#cx_pide .mchip")).toBe(true);
+      /* y se quita sola si el nombre ya lo dice */
+      escribe(app,"cx_name","Press hammer de pecho");expect(chips(app)).toEqual([]);expect(v(app,"cx_zona")).toBe("pecho");});
+    test("cardio, movilidad y equilibrio no preguntan músculo ni suman series",async app=>{
+      limpio(app,masa());for(const [t,p] of [["Caminar en el parque","cardio"],["Movilidad de tobillo","movilidad"],["Estirar los brazos","estiramiento"],["Equilibrio con ojos cerrados","equilibrio"]]){
+        await form(app);escribe(app,"cx_name",t);await app.espera(800);expect([t,chips(app),app.w.cxFalta()]).toEqual([t,[],false]);app.w.saveCustom(K);await seCierra(app,"swapov");await app.espera(30);
+        const c=app.leer("rp_custom"),id=Object.keys(c).find(i=>c[i].name===t);expect([t,c[id].pat,c[id].zona,app.ev("MUSC")[id]]).toEqual([t,p,"",undefined]);}
+      app.reiniciarMemoria();});
+    test("contra la biblioteca entera: cuando el nombre dice un músculo, es uno de los suyos",async app=>{
+      await app.w.bibCarga();let n=0;const mal=[];app.w.BIB.forEach(b=>{const d=app.w.deduceEj(b.n,{});if(d.p[0]){n++;if(b.p.indexOf(d.p[0])<0)mal.push(b.n+": "+d.p[0]);}});
+      expect(mal).toEqual([]);expect(n).toBeGreaterThan(230);});
+    test("se crea de una vez: con su músculo suma a la semana, tiene función y se ve el mapa, no un dibujo ajeno",async app=>{
+      limpio(app,masa());await form(app);escribe(app,"cx_name","Press inclinado hammer");expect(app.$$("#cx_fig svg").length).toBeGreaterThan(0);app.$("#swapBody .cxf .btn").click();await seCierra(app,"swapov");await app.espera(30);
+      const c=app.leer("rp_custom"),id=Object.keys(c)[0];expect([c[id].name,c[id].zona,c[id].zonasS.slice().sort(),c[id].eq,c[id].pat,"fig" in c[id]]).toEqual(["Press inclinado hammer","pecho",["delt_anterior","triceps"],"maquina","empuje_h",false]);
+      expect(app.ev("MUSC")[id]).toEqual({pecho:1,delt_anterior:.5,triceps:.5});expect(app.w.mismaFuncion(id,"press_banca_db")).toBe(true);expect(lista(app)).toContain(id);app.reiniciarMemoria();});
+    test("«Crear» sin músculo no crea a medias: pregunta, y al contestar crea; «No lo sé» también vale",async app=>{
+      limpio(app,masa());const crea=()=>app.$("#swapBody .cxf .btn").click(),toca=t=>app.$$("#cx_pide .mchip").find(b=>txt(b)===t).click();
+      await form(app);escribe(app,"cx_name","Press hammer");crea();expect(propios(app)).toEqual([]);expect(visible(app,"swapov")).toBe(true);expect(app.texto("#toast")).toBe("Toca el músculo que más trabaja y queda creado.");expect(app.doc.activeElement===app.$("#cx_pide .mchip")).toBe(true);
+      toca("Pecho");await seCierra(app,"swapov");await app.espera(30);expect(propios(app).map(c=>[c.name,c.zona,c.pat,c.eq,c.rest])).toEqual([["Press hammer","pecho","empuje_h","maquina",120]]);
+      app.reiniciarMemoria();limpio(app,masa());await form(app);escribe(app,"cx_name","Ejercicio del profe");crea();toca("No lo sé");await seCierra(app,"swapov");await app.espera(30);
+      expect(propios(app).map(c=>[c.name,c.zona,"pat" in c])).toEqual([["Ejercicio del profe","",false]]);
+      /* contestar mientras se escribe no crea: solo lo pone, y el foco queda en la linea */
+      app.reiniciarMemoria();limpio(app,masa());await form(app);escribe(app,"cx_name","Press hammer");await app.espera(800);toca("Hombro frontal");expect(propios(app)).toEqual([]);expect(chips(app)).toEqual([]);
+      expect([v(app,"cx_zona"),v(app,"cx_rest"),app.doc.activeElement===app.$("#cx_mas>summary")]).toEqual(["delt_anterior","120",true]);expect(app.texto("#cx_lin")).toBe("Hombro frontal · también hombro lateral y tríceps · Máquina · 3 × 10 · descanso 2 min");app.reiniciarMemoria();});
+    test("la línea se corrige: lo tocado se queda, lo demás sigue al músculo elegido, y quitar el dibujo vuelve a lo del nombre",async app=>{
+      limpio(app,masa());await form(app);expect(app.texto("#cx_lin")).toBe("Más detalles");escribe(app,"cx_name","Sentadilla péndulo");expect(app.texto("#cx_lin")).toBe("Cuádriceps · también glúteo · Máquina · 3 × 10 · descanso 2:30 min");
+      escribe(app,"cx_sets","5");expect(app.texto("#cx_lin")).toContain("5 × 10");const z=app.$("#cx_zona");z.value="gluteo";z.dispatchEvent(new app.w.Event("change",{bubbles:true}));
+      expect([v(app,"cx_zona"),v(app,"cx_sets"),app.texto("#cx_otros")]).toEqual(["gluteo","5","(opcional)"]);escribe(app,"cx_name","Curl en máquina");expect([v(app,"cx_zona"),v(app,"cx_sets")]).toEqual(["gluteo","5"]);
+      await form(app);escribe(app,"cx_name","Press con landmine");expect(app.ev("cx.fig")).toBe("landmine-press");app.$$("#cx_fig .minibtn")[1].click();expect(app.ev("cx.fig")).toBe("");
+      escribe(app,"cx_name","Curl en máquina");expect([app.ev("cx.fig"),v(app,"cx_zona"),v(app,"cx_eq")]).toEqual(["","biceps","maquina"]);
+      /* con otro aparato, los kilos van con el; el peso ya escrito no se pierde */
+      await form(app,CASA);escribe(app,"cx_name","Remo raro del profe");const q=app.$("#cx_eq"),pon=t=>{q.value=t;q.dispatchEvent(new app.w.Event("change",{bubbles:true}));return app.$("#cx_load").checked;};
+      expect([app.$("#cx_load").checked,pon("mancuerna"),pon("banda"),pon("mancuerna")]).toEqual([false,true,false,true]);escribe(app,"cx_kg","4");escribe(app,"cx_name","Remo raro");expect(app.$("#cx_load").checked).toBe(true);
+      app.$$("#cx_fig .minibtn")[1].click();expect([app.$("#cx_mas").open,app.doc.activeElement.id]).toEqual([true,"cx_video"]);});
+    test("«¿Es este?» se anuncia una vez, al dejar de escribir, y no con cada tecla",async app=>{
+      limpio(app,masa());await form(app);const el=app.$("#cx_voz"),dijo=[];expect(el.getAttribute("role")).toBe("status");
+      const o=new app.w.MutationObserver(()=>{if(el.textContent)dijo.push(el.textContent);});o.observe(el,{childList:true,characterData:true,subtree:true});
+      try{const t="remo mancuerna";for(let i=1;i<=t.length;i++){escribe(app,"cx_name",t.slice(0,i));await app.espera(60);}
+        expect(app.texto("#cx_ya h2")).toBe("¿Es este?");expect(dijo).toEqual([]);await app.espera(1000);const una=["¿Es este? "+app.ev("EX").remo_db.name+", debajo del nombre."];expect(dijo).toEqual(una);
+        /* seguir escribiendo el mismo, o pasar por otro y volver, no lo repite */
+        for(const x of ["remo mancuerna a","remo mancuerna a una","remo mancuerna a una mano"]){escribe(app,"cx_name",x);await app.espera(1000);}expect(app.texto("#cx_ya h2")).toBe("¿Es este?");expect(dijo).toEqual(una);
+        escribe(app,"cx_name","Invento de la casa");await app.espera(1000);expect(el.textContent).toBe("");}finally{o.disconnect();}});
+    test("con el entrenador activo, «Que lo complete el entrenador» le deja la frase; sin clave no sale",async app=>{
+      const pide=()=>app.$$("#swapBody .cxf .minibtn").find(b=>txt(b)==="Que lo complete el entrenador");
+      limpio(app,masa());await form(app);expect(pide()).toBe(undefined);
+      limpio(app,masa({ia_clave:"@@prueba-0000-no-es-una-clave-abcd",ia_ajustes:{consentimiento:{v:app.ev("IA_CONSENT"),fecha:F.fecha(1)}}}));app.w.localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
+      await form(app);expect(app.w.iaDisponible()).toBe(true);expect(!!pide()).toBe(true);
+      escribe(app,"cx_name","");pide().click();expect(visible(app,"swapov")).toBe(true);expect(app.doc.activeElement.id).toBe("cx_name");
+      escribe(app,"cx_name","Press hammer");pide().click();await app.hasta(()=>app.$("#entTxt")&&app.$("#entTxt").value,3000,"la frase");
+      expect(app.$("#entTxt").value).toBe("Agrega a "+app.ev("ROUTINES")[K].name+" este ejercicio: Press hammer. ");expect(app.leer("rp_custom")||{}).toEqual({});
+      /* editando uno tuyo tampoco: el entrenador haria otro */
+      app.w.history.back();await app.espera(400);app.reiniciarMemoria();app.sembrar({});});
+    test("a 320 px y con la letra al 200 %, la línea y la pregunta caben y se tocan bien",async app=>{
+      const fr=app.frame,an=fr.style.width,raiz=app.doc.documentElement,mal=[];
+      try{fr.style.width="320px";for(const z of ["100%","130%","200%"]){raiz.style.fontSize=z;for(const t of ["Press de hombro hammer","Ejercicio del profe"]){limpio(app,masa());await form(app);escribe(app,"cx_name",t);await app.espera(800);
+        app.$$("#swapBody .cxf>*,#cx_pide *,#cx_fig :not(svg *),#cx_mas>summary *").forEach(e=>{const b=e.getBoundingClientRect();if(b.width&&(b.right>320.5||b.left<-.5)&&!e.closest("svg"))mal.push([z,t,e.tagName,e.className]);});
+        app.$$("#cx_pide .mchip,#cx_mas>summary").forEach(b=>{const r=b.getBoundingClientRect();if(r.height<43.5||r.width<43.5)mal.push([z,"bajo",txt(b),r.height]);});}}
+      }finally{raiz.style.fontSize="";fr.style.width=an;}expect(mal).toEqual([]);app.reiniciarMemoria();app.sembrar({});});
   });
 })();

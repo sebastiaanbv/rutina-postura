@@ -163,4 +163,192 @@
       const de=kgw=>{const d=app.doc.createElement("div");d.innerHTML=app.w.progPeso({bw:[],rate:{cur:70,kgw:kgw,pct:kgw/.7},salud:false});return d.querySelector(".delta").textContent;};
       expect([de(.24),de(.01),de(-.01),de(0),de(-.31)]).toEqual(["+0,2 kg/sem","0 kg/sem","0 kg/sem","0 kg/sem","−0,3 kg/sem"]);});
   });
+
+  /* ---- HU-103: una pantalla no dice lo contrario que otra, ni que ella misma ---- */
+  const ZONA="UTC",JUEVES="2026-10-08T12:00:00Z",E="gym_empuje",T="gym_tiron",P="gym_pierna",M="postura_movilidad";
+  const pon=(app,D)=>{app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();};
+  /* fn con la app en ese jueves; de: el juego de datos, hecho como si hoy fuera ese dia */
+  const enJueves=(app,de,fn)=>app.enZona(ZONA,()=>{pon(app,Pruebas.conReloj(ZONA,JUEVES,de));return fn();},JUEVES);
+  const limpio=t=>t.replace(/\s+/g," ").trim();
+  /* una entrada del historial de hace n dias: hechos de base ejercicios principales */
+  const entreno=(k,n,hechos,base,mas)=>{const d=F.momento(n,18,30),q=F.ds(d).split("-");
+    return Object.assign({key:k,name:k,iso:d.toISOString(),day:"x",date:q[2]+"/"+q[1]+"/"+q[0],time:"18:30",sets:hechos*3,vol:0,exDone:hechos,exTotal:base,exBase:base,exBaseDone:hechos,dur:40,ids:[]},mas);};
+
+  /* todo lo del plan en las semanas de ns (1, la pasada), y un registro de hace nueve para que las cuatro de antes cuenten */
+  const PG=[E,null,T,null,P,null,null],conPlan=(app,ns,mas)=>{const D=Object.assign({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:PG},mas);pon(app,D);const W=app.w,EX=app.ev("EX"),L={};
+    [9].concat(ns).forEach(n=>PG.forEach((k,i)=>{if(k)W.effList(k,app.ev("SIEMPRE")).forEach(id=>{if(EX[id].load!=null)(L[id]=L[id]||[]).push({date:W.masDias(W.weekStart(n),i),k:k,sets:Array(W.dose(k,id,true).sets).fill({w:EX[id].load?10:0,reps:10})});});}));
+    Object.values(L).forEach(l=>l.sort((a,b)=>a.date<b.date?-1:1));pon(app,Object.assign({rp_logs:L},D));app.w.irA("progress");app.w.renderProgress();};
+  const lee=x=>limpio(x.textContent),filaMus=(app,m)=>app.$$("#musBloque .mrow.corta").find(r=>lee(r.querySelector(".mn"))===app.ev("MUSCNAME")[m]);
+
+  escenario("La app no se contradice · completar antes que sumar (HU-103)",F.vacio,()=>{
+    test("quien hace la mitad de su plan lee que lo complete, sin botón de sumar; quien lo hace entero, el botón de siempre",app=>{
+      conPlan(app,[1,3]);const W=app.w,antes=app.foto(),n=W.plannedSets("delt_lateral");app.w.renderProgress();
+      const d=W.puntoDebil(W.musculosHoy(W.loadLogs()),W.loadLogs());expect([d.goal>W.plannedSets(d.key),d.accion]).toEqual([true,false]);
+      const n1=W.fmtC(Math.round(W.plannedSets(d.key)*10)/10);
+      expect(lee(app.$("#debil .cmas"))).toBe("Tu programa ya pone "+n1+" series/semana. Completarlo es lo que más te acerca; sumar viene después.");
+      expect(app.$("#debil button")).toBe(null);expect(app.progresoEntero().textContent).not.toMatch(/Sumar 1 serie/);app.progreso("resumen");
+      app.$$("#musBloque .mrow.corta").forEach(r=>expect([/^Con tu plan completo (llegas|haces \d+(,\d)?)$/.test(lee(r.querySelector(".mplan"))),r.getAttribute("role")]).toEqual([true,null]));
+      /* abajo, solo los que su plan no lleva: esos no se completan haciendolo */
+      app.$$("#musTodos [data-mas]").forEach(b=>expect([b.dataset.mas,W.plannedSets(b.dataset.mas)]).toEqual([b.dataset.mas,0]));
+      expect(app.foto()).toEqual(antes);
+      conPlan(app,[1,2,3,4]);expect(W.plannedSets("delt_lateral")).toBe(n);
+      expect(lee(app.$("#debil button"))).toMatch(/^Sumar 1 serie a /);expect(app.$$("#musBloque .mrow.corta[data-mas]").length).toBeGreaterThan(0);
+      app.reiniciarMemoria();});
+
+    test("el corte es el 80 % de las semanas completas; una de descarga no cuenta, y con menos de dos no se juzga",app=>{
+      const no=(ns,mas,m)=>{conPlan(app,ns,mas);const W=app.w;return W.sinCompletar(W.loadLogs())(m||"delt_lateral",W.plannedSets(m||"delt_lateral"));};
+      expect([no([1,2,3,4]),no([1,2,3]),no([2,4]),no([])]).toEqual([false,true,true,true]);
+      const W=app.w,l=n=>W.weekStart(n),dl=n=>({rp_deload:{from:l(n),to:W.masDias(l(n),6)}});
+      expect([no([1,3,4],dl(2)),no([1,3],dl(2))]).toEqual([false,true]);
+      /* justo en el corte no: cuatro de cada cinco es hacerlo */
+      conPlan(app,[1,2,3,4]);const f=W.sinCompletar(W.loadLogs()),h=W.seriesSemana(1,W.loadLogs()).pecho;expect([f("pecho",h/.8),f("pecho",h/.79)]).toEqual([false,true]);
+      /* un musculo que el plan no lleva no se completa haciendolo */
+      expect(f("aductores",0)).toBe(false);
+      /* empezo la semana pasada: aun no se sabe */
+      const L={elevaciones_laterales:[{date:l(1),k:E,sets:[{w:8,reps:12}]}]};pon(app,{rp_prefs:{goal:"masa"},rp_plan:PG,rp_logs:L});expect(W.sinCompletar(W.loadLogs())("delt_lateral",9)).toBe(false);
+      app.reiniciarMemoria();});
+
+    test("la molestia manda: donde duele se dice eso, y no que complete ni que sume",app=>{
+      conPlan(app,[1,3]);const W=app.w,M=app.ev("MUSC"),d=W.puntoDebil(W.musculosHoy(W.loadLogs()),W.loadLogs()),id=W.effList(PG.find(k=>k&&W.effList(k).some(x=>(M[x]||{})[d.key]===1))).find(x=>M[x]&&M[x][d.key]===1);
+      expect(lee(filaMus(app,d.key).querySelector(".mplan"))).toMatch(/^Con tu plan completo haces /);
+      conPlan(app,[1,3],{rp_pain:{[id]:[F.fecha(2)]}});
+      expect(lee(filaMus(app,d.key).querySelector(".mplan"))).toBe("Con molestia: no sumes aún");
+      expect(W.porQueDebil(d,W.loadLogs())).toBe('<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>');app.reiniciarMemoria();});
+  });
+
+  escenario("La app no se contradice · «entrenos», y los que quedaron a medias (HU-103)",F.vacio,()=>{
+    /* nueve de fuerza en 28 dias, ninguno llega al 60 %: ni uno cuenta para la semana */
+    const NUEVE=[1,3,6,8,10,13,15,17,20],D=(goal,hechos,ks)=>({rp_prefs:{goal:goal,material:goal==="masa"?"gimnasio":"casa"},rp_plan:goal==="masa"?PG:["salud_fuerza_a",null,"salud_fuerza_b",null,"salud_equilibrio",null,null],
+        rp_history:NUEVE.map((n,i)=>entreno((ks||(goal==="masa"?[E,T,P]:["salud_fuerza_a","salud_fuerza_b","salud_equilibrio"]))[i%3],n,hechos[i%hechos.length],9))}),
+      fila=(app,id)=>{const f=app.bloqueProg(id).querySelector(".pgn").parentElement;return [lee(f.querySelector(".pgn small")),lee(f.querySelector(".pgv"))];};
+    test("«0 de 12 entrenos» dice al lado cuántos quedaron a medias, y al abrirlo por qué; el mes y el historial, lo mismo",async app=>{
+      for(const [g,s,v] of [["salud","Últimos 28 días · 9 a medias","0 de 12 entrenos"],["masa","28 días: 0 % de tu plan · 9 a medias","0 de 3 entrenos"]])await enJueves(app,()=>D(g,[3]),()=>{const antes=app.leer("rp_history");app.w.irA("progress");
+        expect(fila(app,"pgConstancia")).toEqual([s,v]);
+        const t=lee(app.bloqueProg("pgConstancia"));expect(t).toContain("Y 9 que quedaron a medias: están en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios.");
+        expect(t).toContain("9 entrenos · 9 de fuerza, 9 a medias");
+        /* del 1 al 8 de octubre van tres; en septiembre, del 1 al 8, ninguno */
+        expect(fila(app,"pgMes")[1]).toBe("3 entrenos");expect(fila(app,"pgMes")[0]).toMatch(/^3 a medias · \+3 que en septiembre$/);expect(lee(app.bloqueProg("pgMes"))).toContain("3 entrenos de fuerza, 3 a medias.");
+        app.w.show("history");app.w.renderHistory();expect(lee(app.$("#histBody .calsum"))).toBe("Octubre: 3 entrenos · 3 de fuerza, 3 a medias");app.w.irA("progress");
+        if(g==="salud"){const h=lee(app.bloqueProg("pgSemana"));expect(h).toContain("0 de 3 entrenos · 2 a medias");expect(h).toContain("Para la meta cuenta un entreno desde el 60 % de sus ejercicios. Los minutos suman siempre.");}
+        expect(app.leer("rp_history")).toEqual(antes);});app.reiniciarMemoria();});
+    test("si hay postura, el mes dice cuántos fueron de fuerza: los que cuenta Constancia",async app=>{
+      await enJueves(app,()=>{const d=D("salud",[9]);d.rp_history.unshift(entreno(M,1,5,5),entreno(M,2,5,5));return d;},()=>{app.w.irA("progress");
+        expect(fila(app,"pgMes")).toEqual(["3 de fuerza · +5 que en septiembre","5 entrenos"]);expect(fila(app,"pgConstancia")[1]).toBe("9 de 12 entrenos");});app.reiniciarMemoria();});
+    test("con todos enteros no se habla de medias; con uno, en singular",async app=>{
+      await enJueves(app,()=>D("salud",[9]),()=>{app.w.irA("progress");expect(fila(app,"pgConstancia")).toEqual(["Últimos 28 días","9 de 12 entrenos"]);expect(app.progresoEntero().textContent).not.toMatch(/a medias|60 %/);});
+      await enJueves(app,()=>D("salud",[9,9,9,9,9,9,9,9,3]),()=>{app.w.irA("progress");expect(fila(app,"pgConstancia")).toEqual(["Últimos 28 días · 1 a medias","8 de 12 entrenos"]);
+      expect(lee(app.bloqueProg("pgConstancia"))).toContain("Y 1 que quedó a medias: está en el mapa y en tu progreso.");});app.reiniciarMemoria();});
+    /* lo que se lee y lo que oye el lector, en todas las pantallas. «Adaptar la sesión de hoy» es del asistente, y
+       su nombre va en lo que se acepta al activarlo: sin clave, como aqui, no sale */
+    ["dueno","madre","sinCerrar"].forEach(j=>test("una sola palabra: con los datos de «"+j+"» en ninguna pantalla se lee «sesión»",async app=>{
+      const mal=[],mira=(donde,el)=>{const t=[el.textContent].concat([...el.querySelectorAll("[aria-label],[placeholder],[title]")].map(x=>["aria-label","placeholder","title"].map(a=>x.getAttribute(a)||"").join(" "))).join(" ").replace(/\s+/g," "),m=t.match(/.{0,30}(sesi[oó]n|entrenamiento sin cerrar).{0,20}/i);if(m)mal.push(donde+": "+m[0]);};
+      await app.arrancar(F[j]);const w=app.w,K=j==="madre"?"salud_equilibrio":E;
+      if(app.$("#finov").classList.contains("show")){mira("rescate",app.$("#finov"));w.pideDescartar();mira("descartar",app.$("#finov"));w.renderFinish();app.$("#finBody .btn").click();mira("fin del rescate",app.$("#guided"));}
+      mira("inicio",app.$("#home"));w.show("history");w.renderHistory();mira("calendario",app.$("#history"));
+      app.$$("#history .cday,#history [data-d]").slice(0,40).forEach(x=>{x.click();});mira("un día",app.$("#history"));
+      w.irA("progress");mira("progreso",app.progresoEntero());
+      Object.keys(app.ev("PROG_EXPLICA")).forEach(k=>mira(k,Object.assign(app.doc.createElement("p"),{textContent:app.ev("PROG_EXPLICA")[k]})));
+      ["objetivo","material","datos","acerca","avisos","sonido"].forEach(t=>{try{app.ajuste(t);}catch(e){return;}mira("ajustes "+t,app.$("#settings"));});
+      w.openRoutine(K);mira("rutina",app.$("#routine"));w.startRoutine();const n=app.ev("steps.length");
+      for(let i=0;i<n;i++){app.ev("stepi="+i);w.renderStep();mira("guiado",app.$("#guided"));}
+      Object.keys(app.leer("rp_logs")||{}).slice(0,12).forEach(id=>{const d=app.doc.createElement("div");d.innerHTML=w.fichaHTML(id,w.loadLogs());mira("ficha",d);});
+      w.openFinish();mira("finalizar",app.$("#finov"));w.cierraHoja("finov");w.finish();mira("fin",app.$("#guided"));
+      expect(mal.filter((x,i,l)=>l.indexOf(x)===i)).toEqual([]);app.reiniciarMemoria();}));
+  });
+
+  escenario("La app no se contradice · los récords, por ejercicio (HU-103)",F.vacio,()=>{
+    /* sube 2,5 kg cada dos dias en tres ejercicios, y en otro no mejora: decenas de records, tres ejercicios */
+    const PB="press_banca_db",EL="elevaciones_laterales",FO="fondos_paralelas",JA="jalon_pecho",sube=(k,w0,mas)=>[27,25,23,21,19,17,15,13,11,9,7,5,3,1].map((n,i)=>({date:F.fecha(n),k:k,sets:[{w:w0+mas*i,reps:10},{w:w0+mas*i,reps:mas?12:10}]})),
+      D=()=>({rp_prefs:{goal:"masa",material:"gimnasio"},rp_logs:{[PB]:sube(E,20,2.5),[EL]:sube(E,5,2.5),[FO]:sube(E,0,2.5),[JA]:sube(T,40,0)}});
+    test("Progreso dice cuántos ejercicios mejoraron, de los que hiciste, y de cada uno su récord de ahora",app=>{
+      pon(app,D());const W=app.w;expect(W.prReales(30).length).toBeGreaterThan(30);app.w.irA("progress");app.bloqueProg("pgRecords");const antes=app.foto();W.renderProgress();
+      const c=app.bloqueProg("pgRecords"),filas=[...c.querySelectorAll(".prrow")];
+      expect(lee(c.querySelector(".ct"))).toBe("3 de 4 ejercicios con récord en 30 días");
+      expect(filas.map(f=>f.dataset.ex).sort()).toEqual([EL,FO,PB].sort());
+      /* la marca de ahora, no la primera del dia ni la de hace un mes */
+      filas.forEach(f=>{expect(lee(f)).toContain("hace 1 día");expect(lee(f.querySelector(".prv"))).toMatch(/^\+2 reps a (52,5|37,5|32,5) kg$/);});
+      expect(app.foto()).toEqual(antes);
+      /* sin ninguno, el vacio de siempre */
+      const s=D();delete s.rp_logs[PB];delete s.rp_logs[EL];delete s.rp_logs[FO];pon(app,s);app.w.irA("progress");expect(app.bloqueProg("pgRecords").textContent).toContain("Cuando superes tu mejor marca aparecerá aquí.");app.reiniciarMemoria();});
+    test("el mes y la semana pasada cuentan igual: un ejercicio, un récord",async app=>{
+      await enJueves(app,()=>Object.assign(D(),{rp_history:[entreno(E,2,9,9),entreno(E,8,9,9)]}),()=>{const W=app.w,ids=(a,b)=>new Set(W.prReales(70).filter(p=>p.date>=a&&p.date<=b).map(p=>p.id)).size,l=W.weekStart(1);
+        const r=W.weekRecap(l);expect([r.records,r.dRecords]).toEqual([ids(l,W.masDias(l,6)),ids(l,W.masDias(l,6))-ids(W.weekStart(2),W.masDias(l,-1))]);expect(r.records).toBe(3);
+        const m=app.doc.createElement("div");m.innerHTML=W.monthSummary(W.histRows(),W.loadLogs());
+        expect(lee([...m.querySelectorAll(".mscell")].find(x=>/récord/.test(x.textContent)).querySelector("b"))).toBe("3");});app.reiniciarMemoria();});
+    test("Progreso vacío: un solo botón para empezar en cada vista, en lo primero que se lee",app=>{
+      ["masa","salud"].forEach(g=>["resumen","ejercicios"].forEach(v=>{pon(app,{rp_prefs:{goal:g,material:g==="masa"?"gimnasio":"casa"}});app.w.irA("progress");app.progreso(v);
+        const b=app.$$("#progBody button").filter(x=>/openRoutine/.test(x.getAttribute("onclick")));
+        expect([g,v,b.map(lee)]).toEqual([g,v,["Empezar la de hoy"]]);
+        if(v==="resumen")expect(!!b[0].closest(".heroP")).toBe(true);}));app.reiniciarMemoria();});
+  });
+
+  escenario("La app no se contradice · al día siguiente, sin cerrar (HU-103)",F.vacio,()=>{
+    const ayer=()=>F.fecha(1),aviso=app=>{const x=app.$("#finBody .semaviso");return x&&lee(x);},
+      /* n principales de Empuje hechos ayer y nada cerrado */
+      abierta=(app,n,mas)=>{const D=F.sinCerrar();pon(app,D);const l=app.w.routineBuckets(E).ent.map(x=>x.id).slice(0,n);
+        D.rp_session.log={};l.forEach((id,i)=>{D.rp_session.log[id]=[{w:10,reps:10,t:D.rp_session.startedAt+6e4*i}];});pon(app,Object.assign(D,mas));app.w.resumeSessionCheck();return l;},
+      MEDIAS="Se guarda como un entreno a medias: lo hecho queda en tu historial y en tu progreso, aunque no suma en la semana.";
+    test("no pide registrar más, que ahí no se puede: dice cómo se guarda. Si ya cuenta, nada; y sin escribir",app=>{
+      abierta(app,2);const antes=app.foto();app.w.renderFinish();
+      expect(aviso(app)).toBe(MEDIAS);expect(app.texto("#finBody")).not.toMatch(/registra/i);expect(app.foto()).toEqual(antes);
+      app.$("#finBody .btn").click();expect(app.w.aMedias(app.leer("rp_history")[0])).toBe(true);expect(app.w.gymSessionsByWeek()).toEqual({});
+      const todos=app.w.routineBuckets(E).ent.length;abierta(app,todos);expect(aviso(app)).toBe(null);app.reiniciarMemoria();});
+    test("cuenta con lo guardado a medias de ese día, no con lo de hoy",app=>{
+      const base=(app,f,l)=>({id:"x",key:E,name:"Empuje",iso:f+"T12:00:00.000Z",date:f,exDone:l.length,exTotal:12,exBase:12,exBaseDone:l.length,ids:l});
+      const l=abierta(app,2),b=app.w.routineBuckets(E),resto=b.ent.concat(b.se,b.fin.filter(x=>!x.calienta)).map(x=>x.id).filter(id=>l.indexOf(id)<0);
+      abierta(app,2,{rp_history:[base(app,app.w.today(),resto)]});expect(aviso(app)).toBe(MEDIAS);
+      abierta(app,2,{rp_history:[base(app,ayer(),resto.slice(0,5))]});expect(aviso(app)).toBe(null);app.reiniciarMemoria();});
+    test("el de hoy, que sí se puede seguir, dice cuántos faltan, como siempre",app=>{
+      const D=F.vacio();pon(app,D);app.w.openRoutine(E);app.w.startRoutine("press_banca_db");app.ev("curW=10");app.w.logSet();app.ev("clearTimer()");app.w.openFinish();
+      expect(aviso(app)).toMatch(/^Para que cuente en tu semana, registra al menos \d+ ejercicios más$/);app.reiniciarMemoria();});
+  });
+
+  escenario("La app no se contradice · tu semana (HU-103)",F.vacio,()=>{
+    const PLAN=[E,M,T,null,P,"rest","rest"],
+      dias=app=>app.$$("#weekCard .day"),con=app=>dias(app).map((d,i)=>d.querySelector(".d .ic")?i:-1).filter(i=>i>=0),
+      dice=(app,i)=>dias(app)[i].getAttribute("aria-label"),pone=(app,i)=>limpio(dias(app)[i].querySelector(".tx").textContent);
+    test("lleva un visto cada día cumplido, también para quien no ve la pantalla; los que faltaron, nada, y mirar no escribe",app=>enJueves(app,F.dueno,()=>{
+      app.w.renderHome();const antes=app.foto();app.w.renderHome();
+      /* lunes Empuje entero; martes Movilidad; el Tiron del miercoles quedo en 7 de 17 */
+      expect(app.texto("#stWeek")).toContain("1 de 3");expect(con(app)).toEqual([0,1]);
+      expect([dice(app,0),dice(app,1),dice(app,2),dice(app,5)]).toEqual(["Lunes: Empuje, hecho. Cambiar","Martes: Movilidad, hecho. Cambiar","Miércoles: Tirón. Cambiar","Sábado: Descanso. Cambiar"]);
+      const v=dias(app)[2];expect(limpio(v.querySelector(".d").textContent)).toBe("X");
+      expect(css(app,v.querySelector(".tag")).color).toBe(css(app,dias(app)[4].querySelector(".tag")).color);
+      expect(app.foto()).toEqual(antes);}));
+    test("los vistos de fuerza son los de «N de M»: también lo hecho un día sin asignar, y dos ratos que juntos llegan",app=>enJueves(app,()=>{
+        const l=app.w.routineBuckets(T).ent.map(x=>x.id);
+        return {rp_prefs:{goal:"masa"},rp_plan:PLAN,rp_history:[
+          entreno(E,0,6,6),                                                      /* jueves, sin asignar */
+          entreno(T,1,4,8,{ids:l.slice(4,8)}),entreno(T,1,4,8,{ids:l.slice(0,4)}),  /* miercoles, en dos ratos */
+          entreno(P,2,6,6),                                                      /* martes, que tocaba Movilidad */
+          entreno(E,3,2,8)]};},()=>{                                             /* lunes, a medias */
+      app.w.renderHome();expect(app.w.weekStats().hechas).toBe(3);expect(con(app)).toEqual([1,2,3]);
+      /* el dia dice lo que se hizo, no lo que tocaba: «Movilidad» con un visto seria mentira */
+      expect([1,2,3].map(i=>pone(app,i))).toEqual(["Pierna","Tirón","Empuje"]);expect(dice(app,3)).toBe("Jueves: Empuje, hecho. Cambiar");
+      expect(app.leer("rp_plan")).toEqual(PLAN);
+      /* y su hoja sigue diciendo lo que toca todos los martes */
+      app.w.openPlan(1);expect(limpio(app.$("#planBody .planopt.sel").textContent)).toContain("Movilidad");app.w.closePlan();}));
+    test("la postura solo lleva visto el día que tocaba: hacerla cada mañana no llena la semana de vistos",app=>enJueves(app,()=>({
+        rp_prefs:{goal:"salud"},rp_plan:PLAN,rp_history:[0,1,2,3].map(n=>entreno(M,n,9,9))}),()=>{
+      app.w.renderHome();expect(con(app)).toEqual([1]);}));
+    test("con letra grande cada rutina lleva su sigla, dos distintas no se confunden y nada se sale",app=>{
+      const f=app.frame,ancho=(w,pct)=>{f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");},mal=[];
+      const ve=()=>app.$$("#weekCard .day").map(d=>[...d.querySelectorAll(".tag>*")].filter(x=>x.getClientRects().length).map(x=>x.classList.contains("ab")?x.innerText.trim():x.tagName.toLowerCase()).join("+"));
+      pon(app,{rp_plan:["salud_fuerza_a",null,"salud_fuerza_b",E,"salud_equilibrio",P,"rest"],rp_history:[]});
+      try{ancho(360,130);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Emp","Equ","Pie","svg"]);
+        ancho(320,200);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Em","Eq","Pi","svg"]);
+        ancho(390,100);app.w.renderHome();expect(app.$$("#weekCard .ab").filter(x=>x.getClientRects().length)).toEqual([]);
+        const ks=Object.keys(app.ev("ROUTINES")),S=ks.map(k=>app.w.planSigla(k));expect(new Set(S).size).toBe(ks.length);
+        /* todos con su visto, que tambien tiene que caber al lado de la letra del dia */
+        for(const [w,pct] of [[320,130],[320,200],[360,130],[360,200],[390,130],[390,200],[320,100]]){ancho(w,pct);
+          for(let i=0;i<ks.length;i+=7){app.w.jset("rp_plan",[0,1,2,3,4,5,6].map(j=>ks[(i+j)%ks.length]));app.w.renderWeek();
+            app.$$("#weekCard .day").forEach(d=>{const l=d.querySelector(".d");if(!l.querySelector(".ic"))l.insertAdjacentHTML("beforeend",app.w.ic("check","xs"));const c=d.getBoundingClientRect();
+              [l.querySelector(".ic"),d.querySelector(".ab")].filter(x=>x.getClientRects().length).forEach(x=>{const r=x.getBoundingClientRect();
+                if(r.left<c.left-.5||r.right>c.right+.5||x.getClientRects().length>1)mal.push(w+" al "+pct+" %: "+(x.textContent||"visto")+" "+[c.left,r.left,r.right,c.right].map(Math.round));});});}}}
+      finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");}
+      expect(mal).toEqual([]);});
+    test("las siglas de las rutinas propias: «Mi» no cuenta, y con varias palabras van sus iniciales",app=>{
+      const R=app.ev("ROUTINES"),s=n=>{R.r_x={name:n,cls:"g",list:[],group:"Gimnasio"};try{return app.w.planSigla("r_x");}finally{delete R.r_x;}};
+      expect(["Mi Empuje","Pecho y espalda","Pecho y brazos","Rutina 2","Mi","Tren superior"].map(s)).toEqual(["Emp","PE","PB","2","Mi","Sup"]);});
+  });
 })();

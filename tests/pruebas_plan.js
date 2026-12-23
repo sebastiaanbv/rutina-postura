@@ -53,8 +53,11 @@
       const P=[GE,null,NG,null,NG,null,null];
       await en(app,14,()=>{
         pon(app,D(P,[ses(GE,12)]));expect(riel(app)).toEqual(["Empuje","+","Tirón","+","Pierna","+","+"]);
-        /* el lunes tocaba Empuje y se hizo Pierna: el miercoles vuelve a Empuje */
-        pon(app,D(P,[ses(GP,12)]));expect(riel(app)).toEqual(["Empuje","+","Empuje","+","Tirón","+","+"]);
+        /* el lunes tocaba Empuje y se hizo Pierna: el miercoles vuelve a Empuje. HU-103: el lunes,
+           ya cumplido, dice lo que se hizo, que es lo que lleva el visto; el plan guardado no cambia */
+        pon(app,D(P,[ses(GP,12)]));expect(riel(app)).toEqual(["Pierna","+","Empuje","+","Tirón","+","+"]);
+        expect(app.$$("#weekCard .day").map(x=>/, hecho\. Cambiar$/.test(x.getAttribute("aria-label")))).toEqual([true,false,false,false,false,false,false]);
+        expect(app.leer("rp_plan")).toEqual(P);
         /* y si no se fue, la que seguia a la ultima de la semana pasada */
         pon(app,D(P,[ses(GE,9)]));expect(titulo(app)).toBe(app.ev("ROUTINES")[GT].name);});
       /* visto desde el lunes, el fijo aun sin hacer ya cuenta para lo de despues */
@@ -85,8 +88,8 @@
       await en(app,12,()=>{pon(app,D(P));
         expect(riel(app)).toEqual(["Empuje","+","Tirón","+","Pierna","+","Descanso"]);
         expect(titulo(app)).toBe(app.ev("ROUTINES")[GE].name);
-        [0,2,4].forEach(d=>{expect(color(app,d)).toEqual(["d-g"]);
-          expect(!!app.$$("#weekCard .day")[d].querySelector(".ic")).toBe(true);});});
+        [0,2,4].forEach((d,i)=>{expect(color(app,d)).toEqual(["d-g"]);
+          expect(app.$$("#weekCard .day")[d].querySelector(".ab").textContent).toBe(["Emp","Tir","Pie"][i]);});});
       /* el miercoles, con el lunes hecho */
       await en(app,14,()=>{pon(app,D(P,[ses(GE,12)]));
         expect(riel(app)).toEqual(["Empuje","+","Tirón","+","Pierna","+","Descanso"]);
@@ -262,6 +265,15 @@
     adherence:'function(){const rows=histRows(),from=dOffset(27),plan=loadPlan();const planned=plan.filter(v=>GYMKEYS.indexOf(v)>=0).length*4;'
       +'const seen={};rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)>=0&&r.date>=from&&!r.media)seen[r.key+"|"+r.date]=1;});const done=Object.keys(seen).length;'
       +'return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}'};
+  /* HU-103: el riel de ahora contra el de v41, letra a letra. Lo declarado, y nada mas: donde iba el icono
+     de la rutina va su sigla (se comprueba cual y se vuelve al icono), y un dia ya hecho lleva su visto y
+     dice lo que se hizo (se cuenta y se deja aparte; esos los mira pruebas_coherencia.js) */
+  const contraV41=(app,v41)=>{const a=app.$("#weekCard").cloneNode(true),b=app.doc.createElement("div"),p=app.w.loadPlan();let hechos=0;
+    b.innerHTML=v41.renderWeek(v41.planShort);const B=[...b.querySelectorAll(".day")],A=[...a.querySelectorAll(".day")];expect([A.length,B.length]).toEqual([7,7]);
+    A.forEach((d,i)=>{if(/, hecho\. Cambiar$/.test(d.getAttribute("aria-label"))){hechos++;d.replaceWith(B[i].cloneNode(true));return;}
+      const s=d.querySelector(".ab");if(!s)return;
+      expect(s.textContent).toBe(app.w.planSigla(p[i]));s.outerHTML=app.w.ic(app.w.routIcon(p[i]),"xs");});
+    return {igual:a.innerHTML===b.innerHTML,hechos:hechos};};
   escenario("Siguiente de… · los planes de antes (HU-27)",F.dueno,()=>{
     test("con un plan de v35 (rutinas, descanso o nada), planShort, renderWeek, weekGoal y adherence dan lo mismo que antes",app=>{
       const v41={};Object.keys(V41).forEach(k=>{v41[k]=app.ev("("+V41[k]+")");});
@@ -272,8 +284,11 @@
       [F.dueno,F.madre,F.aMedias,F.vacio].forEach(base=>planes.forEach(p=>{const E=base();delete E.rp_plan;if(p)E.rp_plan=p;pon(app,E);
         /* el titulo va fuera del riel desde HU-84, con la racha en medio */
         expect(app.texto("#home .hlado>h2")).toBe("Tu semana");
-        expect([p,app.$("#weekCard").innerHTML===v41.renderWeek(v41.planShort)]).toEqual([p,true]);
-        expect([p,app.w.weekGoal(),app.w.adherence()]).toEqual([p,v41.weekGoal(),v41.adherence()]);}));});
+        expect([p,contraV41(app,v41).igual]).toEqual([p,true]);
+        expect([p,app.w.weekGoal(),app.w.adherence()]).toEqual([p,v41.weekGoal(),v41.adherence()]);
+        /* sin nada hecho esta semana, los siete dias son los de v41 y ninguno lleva visto */
+        E.rp_history=(E.rp_history||[]).filter(h=>app.w.ds(new Date(h.iso))<app.w.weekStart(0));pon(app,E);
+        expect([p,contraV41(app,v41)]).toEqual([p,{igual:true,hechos:0}]);}));});
     test("un next: que no se conoce sale como «+» y la tarjeta propone lo de siempre, sin errores; así vería next:gym una versión anterior",app=>{
       const v41={};Object.keys(V41).forEach(k=>{v41[k]=app.ev("("+V41[k]+")");});
       const E=F.conHoy(F.dueno(),{plan:null});pon(app,E);const libre=titulo(app);

@@ -117,6 +117,8 @@
   /* con una sesion de hace dos meses: ya hay cuatro semanas completas que mirar */
   const espalda=(...ks)=>Object.assign({rp_prefs:{goal:"masa"},rp_plan:plan(...ks),
     rp_logs:{remo_maquina:[serie(60,"remo_maquina","gym_tiron"),serie(8,"remo_maquina","gym_tiron")].map(x=>x.remo_maquina[0])}});
+  /* la misma, recien empezada: sin dos semanas enteras no se sabe si completa su plan, y se le ofrece sumar (HU-103) */
+  const espaldaNueva=()=>Object.assign(espalda("gym_tiron"),{rp_logs:serie(8,"remo_maquina","gym_tiron")});
   const EL="elevaciones_laterales",EMP="gym_empuje",TIR="gym_tiron";
   async function idaYVuelta(app){const n=app.w.__descargas.length,antes=app.foto();app.w.exportData();
     await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,5000,"el archivo de la copia");
@@ -153,11 +155,11 @@
       expect(app.w.effList("postura_completa")).toContain("reverse_fly");expect(EX.reverse_fly.load==null).toBe(true);expect(M.reverse_fly.delt_posterior).toBe(1);
       expect(app.w.plannedSets("delt_posterior")).toBe(app.w.dose("postura_completa","remo_inclinado").sets*.5);});
 
-    test("con un plan que ya cumple, el déficit es de sesiones no hechas y no hay botón",app=>{
+    test("con un plan que ya cumple, el déficit es de entrenos no hechos y no hay botón",app=>{
       limpio(app,()=>espalda(TIR,null,TIR));app.w.renderProgress();
       expect(app.w.plannedSets("espalda")>=app.ev("MUSCGOAL").espalda).toBe(true);
       expect(txt(debil(app))).toMatch(/^Tu punto débil: Espalda 0,3 de 16 series\/semana\./);
-      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de sesiones no hechas."]);expect(boton(app)).toBe(null);});
+      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de entrenos no hechos."]);expect(boton(app)).toBe(null);});
 
     test("no culpa a las sesiones si se hicieron todas: o faltan semanas, o la de hoy va a medias",app=>{
       const dice=x=>["Tu programa ya cubre Espalda; lo que falta viene "+x+"."],W=app.w;
@@ -174,15 +176,15 @@
       /* tres semanas enteras y la de hoy por empezar siguen sin ser cuatro */
       expect([todo([1,2,3])]).toEqual(dice("de que aún no hay cuatro semanas completas"));
       expect([todo([1,2,3,4,5,6])]).toEqual(dice("de que esta semana va a medias"));
-      expect([todo([1,2,3,4,5,6],[2,3])]).toEqual(dice("de sesiones no hechas"));
+      expect([todo([1,2,3,4,5,6],[2,3])]).toEqual(dice("de entrenos no hechos"));
       /* con todas las sesiones en el historial y menos series: la causa no son las sesiones */
-      expect([todo([1,2,3,4,5,6],[2,3],{recorte:30})]).toEqual(dice("de sesiones cortas o adaptadas"));
-      expect([todo([1,2,3,4,5,6],[2,3],{adaptada:true})]).toEqual(dice("de sesiones cortas o adaptadas"));
+      expect([todo([1,2,3,4,5,6],[2,3],{recorte:30})]).toEqual(dice("de entrenos cortos o adaptados"));
+      expect([todo([1,2,3,4,5,6],[2,3],{adaptada:true})]).toEqual(dice("de entrenos cortos o adaptados"));
       expect([todo([1,2,3,4,5,6],[2,3],{})]).toEqual(dice("de series que quedaron sin hacer"));});
 
     test("con un plan por debajo, el botón suma una serie a uno de ese músculo, con carga y del entrenamiento; un toque doble suma una sola",app=>{
       const M=app.ev("MUSC"),EX=app.ev("EX");
-      [["espalda",()=>espalda(TIR)],["delt_lateral",lateral()]].forEach(([m,semilla])=>{limpio(app,semilla);app.w.irA("progress");app.w.renderProgress();
+      [["espalda",espaldaNueva],["delt_lateral",lateral()]].forEach(([m,semilla])=>{limpio(app,semilla);app.w.irA("progress");app.w.renderProgress();
         const q=app.w.queSumar(m),b=boton(app),antes=app.w.dose(q.k,q.id).sets,n=app.w.plannedSets(m);
         expect(txt(b)).toBe("Sumar 1 serie a "+EX[q.id].name+" en "+(q.k===TIR?"Tirón":"Empuje"));
         expect(M[q.id][m]).toBe(1);expect(EX[q.id].load).toBe(true);
@@ -211,13 +213,15 @@
       expect(con([]).id).toBe("jalon_pecho");expect(con(T.slice(0,1)).id).toBe("remo_maquina");
       expect(con(T.slice(0,2)).id).toBe("pullover_polea");expect(con(T.slice(1)).id).toBe("jalon_pecho");expect(con(T)).toBe(null);
       /* sumando de una en una se reparten antes de repetir */
-      limpio(app,()=>espalda(TIR));app.w.renderProgress();pulsa(app);pulsa(app);
+      limpio(app,espaldaNueva);app.w.renderProgress();pulsa(app);pulsa(app);
       expect(Object.keys(app.leer("rp_doses").gym_tiron)).toEqual(["jalon_pecho","remo_maquina"]);});
 
     test("con las series ya sumadas, el déficit puede ser de antes, y lo dice",app=>{
-      limpio(app,()=>espalda(TIR));app.w.renderProgress();for(let i=0;i<3&&boton(app);i++)pulsa(app);
-      expect(app.w.plannedSets("espalda")).toBe(16.5);
-      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de sesiones no hechas o de antes de sumar series."]);expect(boton(app)).toBe(null);});
+      limpio(app,espaldaNueva);app.w.renderProgress();for(let i=0;i<3&&boton(app);i++)pulsa(app);
+      expect(app.w.plannedSets("espalda")).toBe(16.5);const sumadas=app.leer("rp_doses");expect(boton(app)).toBe(null);
+      /* lo mismo, con cuatro semanas que mirar */
+      limpio(app,()=>Object.assign(espalda(TIR),{rp_doses:sumadas}));app.w.renderProgress();expect(app.w.plannedSets("espalda")).toBe(16.5);
+      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de entrenos no hechos o de antes de sumar series."]);expect(boton(app)).toBe(null);});
 
     test("con la semana de descarga: el plan se cuenta entero, no se ofrece sumar durante ella, y después se dice que parte del déficit es suyo",app=>{
       const viva={from:F.fecha(1),to:F.fecha(-5)},pasada={from:F.fecha(12),to:F.fecha(6)};
@@ -227,7 +231,7 @@
       expect(mas(app)).toHaveLength(1);expect(boton(app)).toBe(null);
       const s=app.w.dose(TIR,"jalon_pecho",true).sets;app.w.sumaSerie(TIR,"jalon_pecho");oye(app);expect(app.leer("rp_doses")).toEqual({[TIR]:{jalon_pecho:{sets:s+1}}});
       limpio(app,()=>Object.assign(espalda(TIR,null,TIR),{rp_deload:pasada}));app.w.renderProgress();
-      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de sesiones no hechas o de la semana de descarga."]);});
+      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de entrenos no hechos o de la semana de descarga."]);});
 
     test("no suma al que está probando una salida de «Estancado»: su serie temporal no se vuelve fija",app=>{
       const con=(id,n)=>()=>Object.assign(espalda(TIR),{rp_reset:{[id]:{accion:"serie",date:F.fecha(n)}}});
@@ -354,7 +358,10 @@
       /* espalda con dos dias de Tiron: el plan cubre de sobra y solo hay una serie hecha */
       limpio(app,()=>espalda(TIR,null,TIR));ve(app);let r=fila(app,"espalda");
       expect([txt(r.querySelector(".mplan")),r.getAttribute("role"),!!r.querySelector("svg")]).toEqual(["Con tu plan completo llegas",null,false]);
-      limpio(app,()=>espalda(TIR));ve(app);r=fila(app,"espalda");expect(r.dataset.mas).toBe("espalda");
+      limpio(app,espaldaNueva);ve(app);r=fila(app,"espalda");expect(r.dataset.mas).toBe("espalda");
+      /* con un solo dia no llega, pero de 13,5 hizo una serie: primero, hacerlo (HU-103) */
+      limpio(app,()=>espalda(TIR));ve(app);r=fila(app,"espalda");
+      expect([txt(r.querySelector(".mplan")),r.getAttribute("role"),r.dataset.mas,!!r.querySelector("svg")]).toEqual(["Con tu plan completo haces 13,5",null,undefined,false]);
       limpio(app,()=>{const D=espalda(TIR);delete D.rp_plan;return D;});ve(app);r=fila(app,"espalda");
       expect([r.querySelector(".mplan"),r.getAttribute("role"),app.$("#musTodos [data-mas]")]).toEqual([null,null,null]);});
 
@@ -399,8 +406,9 @@
       semana(app,DCASA({rp_prefs:{goal:"masa",material:"casa",equipo:["mancuerna","banda","silla","wall"]}}),[1,2,3,4]);ve(app);const antes=rutinas(app),K="salud_fuerza_b",X="remo_inclinado",n=app.w.plannedSets("espalda");await abreMus(app,"espalda");
       await elige(app,app.$$('#addList .planopt').find(f=>f.getAttribute("onclick").indexOf(X)>0));
       expect(enProgreso(app)).toBe(true);expect(app.w.effList(K)).toContain(X);expect(txt(app.$("#toast .tmsg"))).toBe(app.ev("EX")[X].name+" agregado a Fuerza B");
-      const da=app.w.plannedSets("espalda");expect(da).toBe(n+app.w.dose(K,X,true).sets);expect(txt(fila(app,"espalda").querySelector(".mplan"))).toBe("Tu plan da "+da+" · Completar");
-      expect(app.doc.activeElement).toBe(fila(app,"espalda"));expect(app.leer("rp_doses")).toBe(null);
+      const da=app.w.plannedSets("espalda");expect(da).toBe(n+app.w.dose(K,X,true).sets);expect(txt(fila(app,"espalda").querySelector(".mplan"))).toBe("Con tu plan completo haces "+da);
+      /* recien agregado, lo que toca es hacerlo: la fila ya no pide otro (HU-103) y el foco va a su bloque */
+      expect(fila(app,"espalda").getAttribute("role")).toBe(null);expect(app.doc.activeElement).toBe(app.$("#musBloque"));expect(app.leer("rp_doses")).toBe(null);
       app.$("#toast .tact").click();expect(app.w.effList(K)).not.toContain(X);expect(rutinas(app)).toEqual(antes);
       expect(txt(fila(app,"espalda").querySelector(".mplan"))).toBe("Tu plan da "+n+" · Completar");
       /* por salud, con uno ya llega: lo dice, deja de ofrecerlo y el foco no se pierde */
@@ -467,6 +475,14 @@
       /* lo que se deja de hacer si se nota: faltan dos de las cuatro */
       semana(app,DCASA(),[1,2]);ve(app);expect(cortas(app)).toHaveLength(3);expect(txt(fila(app,"pecho").querySelector(".mplan"))).toBe("Con tu plan completo llegas");
       expect(txt(app.$("#musBloque"))).not.toContain("punto débil");});
+
+    test("la revisión de la semana mide igual que Progreso: donde da la meta por cumplida, no deja sumar",app=>{
+      const W=app.w,vale=()=>{const D=W.iaRevDatos();return {D:D,l:D.filas.filter(y=>W.iaRevVale({k:y.k,id:y.id,de:y.sets,a:y.sets+1},D)).map(y=>y.id)};};
+      /* la semana de hoy sin empezar o a medias, tras cuatro enteras */
+      [[1,2,3,4],[0,1,2,3,4]].forEach(ns=>{semana(app,DCASA(),ns);const r=vale();expect(r.D.filas.length).toBeGreaterThan(5);
+        GRANDES.forEach(m=>expect([m,r.D.media(m)>=4]).toEqual([m,true]));expect(r.l).toEqual([]);});
+      /* y donde de verdad falta, si */
+      semana(app,DFLOJA(),[1,2,3,4]);expect(vale().l.length).toBeGreaterThan(0);});
 
     test("si el plan da menos, lo dice la fila una vez y ofrece completarlo; ni párrafo debajo ni «no llega»",app=>{
       semana(app,DFLOJA(),[1,2,3,4]);ve(app);const r=fila(app,"espalda");
