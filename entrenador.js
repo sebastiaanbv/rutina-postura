@@ -14,7 +14,7 @@
    - notas, nombres e historial le llegan como datos de una herramienta.
    HU-90 (ejercicios, rutinas y semanas) añade sus filas a ENT_TIPOS, al final.
    Diseño y costo: docs/ia-claude.md */
-const ENT_MAX=12000,        /* tokens de cada respuesta, con lo que razona */
+const ENT_MAX=20000,        /* tokens de cada respuesta, con lo que razona: una semana entera no cabia holgada en 12000 */
   ENT_VUELTAS=8,            /* llamadas por mensaje; la ultima, sin herramientas */
   ENT_FALLOS=3,             /* propuestas que no valen antes de pedirle que lo explique */
   ENT_ESPERA=240000,ENT_LARGO=2000,ENT_CAMBIOS_MAX=20,

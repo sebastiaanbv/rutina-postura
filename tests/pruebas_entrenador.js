@@ -71,6 +71,32 @@
       suelta(app);app.$("#entGo").click();await app.hasta(()=>/necesita internet/.test(app.texto("#toast")),2000,"el aviso");expect([el.value,app.ev("entS.vista.length"),app.ev("entS.fase"),f.ll.length]).toEqual(["hola",0,"",0]);
       delete n.onLine;app.w.dispatchEvent(new app.w.Event("online"));
       expect(app.$("#entGo").disabled).toBe(false);expect(app.$("#entTxt").value).toBe("hola");expect(f.ll.length).toBe(0);});
+
+    /* el SDK de vendor/ de verdad, con las respuestas en trozos como las manda la API y un
+       fetch de mentira. La API rechaza una charla a la que se le cambio algo de atras: cada
+       peticion lleva la anterior identica delante, con la firma de lo que razono */
+    test("con el SDK de verdad: la respuesta llega por trozos, la charla solo crece y una respuesta cortada no se aplica",async app=>{
+      const Anthropic=(await import("../vendor/anthropic-sdk-1.24.0.js")).default,vistas=[],cola=[],ev=(t,o)=>"event: "+t+"\ndata: "+JSON.stringify(Object.assign({type:t},o))+"\n\n";
+      let firma=0;const trozos=(r,corta)=>ev("message_start",{message:{id:"m",type:"message",role:"assistant",model:"claude-opus-5-6",content:[],stop_reason:null,stop_sequence:null,usage:Object.assign({},USO,{output_tokens:1})}})
+        +r.content.map((b,i)=>{const x=b.type==="tool_use"?JSON.stringify(b.input):b.text||"",parte=t=>b.type==="tool_use"?{type:"input_json_delta",partial_json:t}:{type:"text_delta",text:t};
+          return ev("content_block_start",{index:i,content_block:b.type==="tool_use"?{type:b.type,id:b.id,name:b.name,input:{}}:b.type==="text"?{type:"text",text:""}:{type:"thinking",thinking:"",signature:""}})
+            +(b.type==="thinking"?ev("content_block_delta",{index:i,delta:{type:"signature_delta",signature:"firma"+(++firma)}}):[x.slice(0,7),x.slice(7)].map(t=>ev("content_block_delta",{index:i,delta:parte(t)})).join(""))+ev("content_block_stop",{index:i});}).join("")
+        +(corta?"":ev("message_delta",{delta:{stop_reason:r.stop_reason,stop_sequence:null},usage:{output_tokens:400}})+ev("message_stop",{}));
+      await app.arrancar(conIA(F.dueno));
+      const falso=async(u,o)=>{vistas.push(JSON.parse(o.body));return new Response(cola.shift(),{status:200,headers:{"content-type":"text/event-stream"}});};
+      app.w.__iaFalsa={Anthropic:Anthropic,cliente:new Anthropic({apiKey:CLAVE,dangerouslyAllowBrowser:true,fetch:falso,maxRetries:0})};await abre(app);
+      const habla=async(t,...r)=>{r.forEach(x=>cola.push(typeof x==="string"?x:trozos(x)));suelta(app);const el=app.$("#entTxt");el.value=t;el.dispatchEvent(new app.w.Event("input"));app.$("#entGo").click();await app.hasta(()=>!app.ev("entS.fase"),5000,"la respuesta");};
+      await habla("llama Espalda a tirón",usa(["ver_semana",{}]),propon([{tipo:"nombre_rutina_de_mentira"}]),propon([{tipo:"ajuste",cual:"objetivo",valor:"salud"}]));
+      await habla("¿cómo voy?",dice("Vas bien."));
+      expect(charla(app)).toContain("Vas bien.");expect(ultima(app).c.map(c=>c.tipo)).toEqual(["ajuste"]);
+      expect(vistas.length).toBe(4);const sin=x=>JSON.stringify(x,(k,v)=>k==="cache_control"?undefined:v);
+      for(let i=1;i<vistas.length;i++){const a=vistas[i-1],b=vistas[i];expect(b.stream).toBe(true);expect(sin([b.system,b.tools])===sin([a.system,a.tools])).toBe(true);
+        expect(b.messages.length>a.messages.length).toBe(true);expect(sin(b.messages.slice(0,a.messages.length))===sin(a.messages)).toBe(true);}
+      expect(vistas[3].messages.filter(m=>m.role==="assistant").map(m=>m.content[0].signature)).toEqual(["firma1","firma2","firma3"]);
+      /* se corta a mitad de una propuesta: ni tarjeta ni nada en la historia, y lo escrito vuelve */
+      const n=app.ev("entS.msgs.length"),antes=ultima(app).id;await habla("ponme en masa",trozos(propon([{tipo:"ajuste",cual:"objetivo",valor:"musculo"}]),true));
+      expect([app.ev("entS.msgs.length"),ultima(app).id,app.$$("#entov .ent-err, #entLog [role=alert]").length>0||/no responde/.test(charla(app))]).toEqual([n,antes,true]);
+      delete app.w.__iaFalsa;});
   });
 
   escenario("Entrenador · la conversación (HU-89)",F.dueno,()=>{
