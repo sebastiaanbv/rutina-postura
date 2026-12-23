@@ -38,6 +38,9 @@
       expect([arriba(),!!fin()]).toEqual([true,false]);busca(app,"remo");expect([arriba(),!!fin()]).toEqual([false,true]);
       busca(app,"zzzz");expect([arriba(),!!fin()]).toEqual([true,false]);busca(app,"pendlay");fin().click();expect(app.texto("#swapTitle")).toBe("Nuevo ejercicio");expect(v(app,"cx_name")).toBe("pendlay");});
 
+    /* a quien le toca el destello, y los fotogramas que tarda en llegar, con el reloj de verdad */
+    const cuadros=app=>Pruebas.tiempoReal(async()=>{for(let i=0;i<4;i++)await new Promise(ok=>app.w.requestAnimationFrame(ok));});
+    const destellos=(app,v)=>{const l=[];new app.w.MutationObserver(m=>m.forEach(x=>{if(x.target.classList.contains("justdone"))l.push(x.target.dataset.ex);})).observe(app.$("#"+v),{subtree:true,attributes:true,attributeFilter:["class"]});return l;};
     /* buscar «jalón al pecho» en Tirón enseñaba solo los parecidos y ofrecia crear otro igual */
     test("lo que ya está en la rutina se dice arriba y lleva hasta él, sin invitar a crear un repetido",async app=>{
       const T="gym_tiron",J="jalon_pecho",filas=()=>app.$$("#addList [data-ya]"),crea=()=>[app.$("#addNueva").getClientRects().length>0,!!app.$("#addFin button")];
@@ -49,8 +52,9 @@
       /* lo que no esta, como siempre */
       busca(app,"press landmine");expect([filas().length,crea()]).toEqual([0,[false,true]]);busca(app,"zzzz");expect([filas().length,crea()]).toEqual([0,[true,false]]);
       /* un toque cierra la hoja y baja hasta su fila, sin escribir nada; tambien desde el editor */
-      const v=()=>app.activa(),llega=async()=>{busca(app,"jalón al pecho");filas()[0].click();await seCierra(app,"swapov");const f=()=>app.$("#"+v()+' .ex[data-ex="'+J+'"]');
-        await app.hasta(()=>{const q=f().getBoundingClientRect(),c=v()==="routine"?app.$("#routCta").getBoundingClientRect().top:app.w.innerHeight;return q.top>=0&&q.bottom<=c+1&&(Pruebas.reducido||f().classList.contains("justdone"));},2000,"que se vea en "+v());};
+      const v=()=>app.activa(),llega=async()=>{const l=destellos(app,v());busca(app,"jalón al pecho");filas()[0].click();await seCierra(app,"swapov");const f=()=>app.$("#"+v()+' .ex[data-ex="'+J+'"]');
+        await cuadros(app);const q=f().getBoundingClientRect(),c=v()==="routine"?app.$("#routCta").getBoundingClientRect().top:app.w.innerHeight;
+        expect([v(),q.top>=0&&q.bottom<=c+1,[...new Set(l)]]).toEqual([v(),true,Pruebas.reducido?[]:[J]]);};
       await llega();expect(v()).toBe("routine");app.w.openEditor(T);oye(app);app.w.openAddEx(T);oye(app);await llega();expect(v()).toBe("editor");expect(app.foto()).toEqual(antes);});
 
     test("si hoy quedó fuera, lo dice y no lleva a una fila que no está",async app=>{
