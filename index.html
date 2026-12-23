@@ -632,7 +632,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     bottom:calc(80px + env(safe-area-inset-bottom));
     transform:translateY(16px);background:var(--hero);color:var(--hero-tx);
     /* en una linea sigue siendo una pastilla; en cuatro, con --r-pill era un ovalo que se comia las esquinas del texto */
-    border-radius:24px;padding:12px 20px;font-size:var(--t-sm);font-weight:var(--w-semi);
+    border-radius:var(--r-xl);padding:12px 20px;font-size:var(--t-sm);font-weight:var(--w-semi);
     z-index:70;display:flex;align-items:center;gap:9px;max-width:86vw;opacity:0;pointer-events:none;
     box-shadow:0 10px 30px -10px rgba(0,0,0,.5);
     transition:opacity var(--dur-sheet-out) var(--ease-exit),transform var(--dur-sheet-out) var(--ease-exit)}
