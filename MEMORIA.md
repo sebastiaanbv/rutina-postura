@@ -3,9 +3,12 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 22:11 (Colombia)
+## Terminado: 23-dic-2026, 13:30 (Colombia)
 
-Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
+El encargo de 12 puntos está entregado con la v64 en `main`. No queda nada en marcha y la tarea programada de control se borró. Límites conocidos:
+24 ejercicios sin animación (se miraron en HU-95 y ninguno de los 302 dibujos los enseña bien; el hack squat probó que se puede rehacer uno a mano,
+unos 15 minutos cada uno); hombro y equilibrio en casa sin cambio de ejercicio; nada probado en un teléfono de verdad ni con una clave real.
+Esperan al dueño: HU-06g (#32) y HU-06h (#62, opcional). El repositorio `oficina-agentes` no se toca.
 
 | Versión | Rama | Estado | Qué falta |
 |---|---|---|---|
