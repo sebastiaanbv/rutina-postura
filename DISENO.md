@@ -1265,8 +1265,8 @@ siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro no
 **En casa, la misma ayuda** (HU-127). «Cambiar ejercicio» callaba en el remo con mancuerna, la abducción con banda, los
 pájaros o las aperturas con banda, y «Alternativas» sí ofrecía para ellos. HU-108 lo dejó así porque en casa no hay máquina
 que se ocupe, el remo a una mano va apoyado y el inclinado no, y el botón le quita alto a la figura. Pero en casa se cambia
-por otra cosa: falta la banda, algo molesta o cansa. Lo del apoyo se dice, no se esconde; y la figura cede 27 px solo con la
-letra al 130 % en 360×740.
+por otra cosa: falta la banda, algo molesta o cansa. Lo del apoyo se dice, no se esconde. Y la figura solo cede con la letra
+grande en un teléfono estrecho, sin bajar de 120 px: ahí, junto a «cada lado», se quita el músculo, que ocupaba una línea.
 
 - **Una sola regla.** Fuera del gimnasio, `candidatosCambio` admite todo lo que `releva`, y `pintaAlt` sale de ella. A un
   calentamiento solo lo releva otro, y por uno sin peso no se pide peso, salvo calentando. Girar el hombro y abrirlo dejan de
@@ -1277,7 +1277,7 @@ letra al 130 % en 360×740.
   allí se cambia de máquina, y el peso ya lo gradúa.
 - **El botón sale si la hoja tendrá algo** (`hayCambio`), también en el gimnasio: en la hiperextensión abría una hoja vacía.
   Lo de la biblioteca se mira una vez, al llegar al ejercicio (`conBib`): si entra tarde, el botón no aparece bajo el dedo.
-  Se pide al empezar. Sin ella, en el gimnasio sale igual, como siempre.
+  Se pide al empezar a entrenar. Mientras no está, en el gimnasio el botón sale igual, como siempre.
 - **El calentamiento que ocupa un puesto de trabajo se queda en él** (`deCalor`): las aperturas con banda por los pájaros se
   iban al principio de la lista.
 - **Sin relevo**: press de hombro, elevaciones laterales, perro de caza, Pallof, caminata del granjero, equilibrio a una

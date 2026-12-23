@@ -3086,7 +3086,7 @@ function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delProgr
     /* los del puesto y los opcionales de la rutina que valen por el (HU-108), y aparte los que solo se le parecen */
     dec=id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0,op=id=>!cambioRadar&&!dec(id)&&opcionalDe(k,id,o),
     /* HU-127: en casa todos hacen lo mismo: una sola lista, de lo mas llevadero a lo que mas exige */
-    casa=(ROUTINES[k]||{}).group!=="Gimnasio",suyos=casa?l.slice().sort((a,b)=>exigeDe(a)-exigeDe(b)):l.filter(id=>dec(id)||op(id)),otros=l.filter(id=>suyos.indexOf(id)<0),
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",suyos=casa&&!cambioRadar?l.slice().sort((a,b)=>exigeDe(a)-exigeDe(b)):l.filter(id=>dec(id)||op(id)),otros=l.filter(id=>suyos.indexOf(id)<0),
     /* HU-95: en el gimnasio, con la maquina ocupada se busca otra. Si a la vista no queda
        ninguna que haga lo mismo (HU-99), la biblioteca va delante, detras de lo que eligio la persona */
     como=pesadoPierna(o)?o:cur,pesa=id=>id!==cur&&(APARATO.test(eqDe(id))||op(id))&&releva(id,como)&&otraEstacion(id,cur)&&!limitaAgarre(id,como),
@@ -5716,7 +5716,7 @@ function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())
   const s=sessActive(curRoutine)?loadSess():null;
   joinSessionLog(curRoutine,s);
   curW=null;curReps=null;corrige=null;llega=null;trasCorregir=false;steps=buildSteps(curRoutine);stepi=0;progPrevio=null;conBib={};
-  if((ROUTINES[curRoutine]||{}).group!=="Gimnasio")bibCarga();
+  bibCarga();
   /* lo cambiado hoy con solo el visto no tiene series que corregir */
   if(from&&!steps.some(x=>x.id===from))from=null;
   if(from){const i=steps.findIndex(x=>x.id===from);
@@ -6044,7 +6044,7 @@ function frame(inner,opt){opt=opt||{};const s=steps[stepi],prog=Math.round(stepi
     ${barraGuiado(prog)}
     <button class="gcount" onclick="openQueda()" aria-label="Lo que queda: ejercicio ${s.exI} de ${s.exN}">${s.exI}/${s.exN}</button>${entIco()}<button class="gsalir" onclick="guidedExit()" aria-label="Salir (se guarda solo)">${ic("close","sm")} Salir</button></div>
     ${pistaGuiado()?`<div class="gpista">${ic("bulb","xs")} Tu entreno se guarda solo · la flecha vuelve un paso</div>`:""}
-    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="gcab"><div class="gserie"><span class="setlab">${s.label}</span>${zonaTexto(s.id)?`<span class="zonatag">${esc(zonaTexto(s.id))}</span>`:""}</div>
+    <div class="stage${opt.rest?" isrest":""}">${opt.rest?"":`<div class="gcab"><div class="gserie${s.perSide?" lado":""}"><span class="setlab">${s.label}</span>${zonaTexto(s.id)?`<span class="zonatag">${esc(zonaTexto(s.id))}</span>`:""}</div>
       <h1 class="exname" tabindex="-1">${esc(s.name)}</h1><div class="gnota" id="gnota">${gnotaTxt(s.id)}</div></div>${gverHTML(s)}`}
     <div class="gctl">${inner}</div>${opt.rest?opt.sigue:`<div class="gacts">${accionesEj(s)}</div>`}</div>
     <div class="gpie">${opt.pie}</div>`;}

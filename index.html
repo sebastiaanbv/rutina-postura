@@ -2214,6 +2214,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     .gacc>#masBtn:only-child{width:44px;height:44px;padding:0}
     .gacc>#masBtn:only-child span{display:none}
     .stage:has(.gacc>#masBtn:only-child) .gserie{min-height:40px;padding-right:52px}
+    /* HU-127: con «Cambiar ejercicio» tambien, el musculo no cabe al lado de «cada lado» y su linea la paga la figura; se lee en «Cómo se hace» */
+    .stage:has(.gacc>#masBtn:not(:only-child)) .gserie.lado .zonatag{display:none}
   }
   /* ==================== PANTALLA ANCHA (HU-84) ====================
      Tableta, ordenador y telefono tumbado. La barra de abajo pasa a riel a la
