@@ -344,11 +344,13 @@ function entVerHistorial(o){const de=o.desde==null?null:fechaDe(o.desde),a=o.has
   out.sort((x,y)=>x.f<y.f?1:x.f>y.f?-1:0);
   return "Del "+D+" al "+H+", lo más reciente primero:\n"+(entTope(out.map(x=>x.t).join("\n"),9000)||"nada registrado");}
 function entVerProgreso(){const hoy=muscleSets(dOffset(6),today()),ant=muscleSets(dOffset(34),dOffset(7)),g=muscGoal(),es=stalled(),pr=porEjercicio(prReales(30)),B=loadLogs(),
-    pain=Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id)),P=crPlan();
+    pain=Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id)),P=crPlan(),
+    /* HU-113: lo mismo que lee en Progreso, tambien la salida que ya esta probando */
+    va=variosFrenados(es,B),prueba=id=>enPrueba(id)?", probando «"+{bajar:"bajar 10 %",serie:"una serie más",cambiar:"cambiarlo"}[salidaDe(id).accion]+"» desde "+salidaDe(id).date:"";
   return ["Series por músculo (últimos 7 días | media de las 4 semanas de antes | meta | lo que da su plan completo | cuánto de ese plan hace, en semanas enteras | sumar):",
     Object.keys(g).map(m=>MUSCNAME[m]+": "+fmtC(hoy[m]||0)+" | "+fmtC((ant[m]||0)/4)+" | "+(g[m]||"sin meta")+" | "+P[m].txt).join("\n"),
     "Récords en 30 días: "+(pr.slice(0,8).map(p=>entNom(p.id)+" "+conComa(p.txt)+" ("+p.date+")").join("; ")||"ninguno")+".",
-    "Estancados: "+(es.map(x=>x.id+" ("+x.sesiones+" sesiones, última "+entSeries(x.id,((B[x.id]||[]).slice(-1)[0]||{}).sets)+")").join("; ")||"ninguno")+".",
+    "Estancados: "+(es.map(x=>x.id+" ("+x.sesiones+" sesiones, última "+entSeries(x.id,((B[x.id]||[]).slice(-1)[0]||{}).sets)+prueba(x.id)+")").join("; ")||"ninguno")+"."+(va?" Son "+es.length+" a la vez, y la app dice: "+va.t:""),
     pain.length?"Con molestia anotada en 4 semanas: "+pain.map(id=>id+" ("+molestiasDe(id)+" "+plural(molestiasDe(id),"vez","veces")+")").join(", ")+".":"Sin molestias anotadas en 4 semanas."].join("\n");}
 function entVerCuerpo(){const p=loadBW(),r=bwRate(p),m=loadMed();
   return ["Peso: "+(p.slice(-12).reverse().map(x=>x.date+" "+entKg(x.kg)).join("; ")||"sin pesajes")+".",r?"Ritmo de las últimas semanas: "+(r.kgw>0?"+":"")+fmtC(r.kgw)+" kg por semana.":"",

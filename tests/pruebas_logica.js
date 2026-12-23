@@ -3263,8 +3263,11 @@
       pon(app,igual,[[50,75]]);expect(st()).toEqual([[FP,"e1",5]]);
       pon(app,igual,[[50,72],[15,73],[5,76]]);expect(st()).toEqual([]);
       /* sin lastre y con lastre es la misma medida: no se parte en dos */
+      const quita=fondos([40,[5,12]],[30,[5,12]],[20,[0,12]],[10,[0,12]],[3,[0,12]]);
+      pon(app,quita);expect(st()).toEqual([]);pon(app,quita,[[50,75]]);expect(st()).toEqual([[FP,"e1",5]]);
+      /* HU-113: llenar el rango y poner lastre es lo que pide la app, no estancarse, aunque el 1RM estimado baje un punto */
       const paso=fondos([40,[0,12]],[30,[0,12]],[20,[5,9]],[10,[5,9]],[3,[5,9]]);
-      pon(app,paso);expect(st()).toEqual([]);pon(app,paso,[[50,75]]);expect(st()).toEqual([[FP,"e1",5]]);
+      pon(app,paso);expect(st()).toEqual([]);pon(app,paso,[[50,75]]);expect(st()).toEqual([]);
       pon(app,igual,[[50,80],[25,78],[5,76]],"salud");expect(st()).toEqual([]);
       const baja=fondos([40,[5,11]],[30,[5,11]],[20,[5,9]],[10,[5,9]],[3,[5,9]]);
       pon(app,baja,[[50,76],[5,80]],"salud");expect(st()).toEqual([[FP,"e1",5]]);
