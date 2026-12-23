@@ -484,16 +484,29 @@ en la misma hoja.
   que más lejos está de su meta por minuto que cuesta, sin pasar de la meta ni de diez series de un músculo en un día. Un
   músculo se repite en un día que no es suyo solo con ejercicios sueltos y si no le toca ni la víspera ni al día siguiente. Nunca
   dos casi iguales el mismo día: el otro queda de alternativa. Lo que ya hace va delante, porque su peso se conoce.
+- **Usa los minutos mientras a algo le falten series** (HU-126). Pidiendo cuatro días de una hora, «Pierna 2» salía de 34 minutos con hombro,
+  brazo y espalda sin llegar: a la pierna ya le bastaba, y lo demás tocaba la víspera. Con lo de antes puesto y quieto, el rato que queda
+  se llena en dos vueltas más. En la primera, algo suelto de hombro, brazo o gemelo aunque toquen el día de al lado: son pocas series y se
+  recuperan. En la segunda, solo en casa, también un ejercicio de lo grande, con tres series como mucho si toca la víspera o al otro día:
+  allí el peso es poco, y solo hay una forma de remar o de empujar por día. En gimnasio lo grande sigue sin ir dos días seguidos, y la
+  tarjeta lo dice («lo que falta (pecho) toca la víspera o al otro día»). Los topes no cambian: los minutos, diez series de un músculo en
+  un día, cuatro por ejercicio y los ejercicios que caben. **Al llegar a las metas se para**: no rellena por rellenar.
+  Como solo suma a lo que ya salía, ningún músculo queda con menos que antes. Por eso qué reparto conviene (`arCojo`, `arCubre`) se mira
+  antes de esas vueltas (`sano`, `va0`): un día de pierna no deja de estar hueco por llevar brazo.
 - **«Más de» trae un ejercicio de cada músculo que pide** (HU-120). «Brazos» en 45 minutos de cuerpo entero daba tríceps y nada de
   bíceps: los gestos del día se llevaban el rato. Si en una primera vuelta falta alguno, se arma otra vez con los suyos dentro, a dos
   series, bajando a dos las de los demás y, si aun así no cabe, sin el último gesto; quedan siempre dos. Si no cabe (en 20 minutos) o no
   hay con qué, la tarjeta lo dice.
 - **En salud**, dos días de fuerza que no van seguidos y el resto de equilibrio. Equilibrio al empezar, con la cabeza
   fresca, y sentarse y levantarse todos los días. No propone lo que pide mucha fuerza o deja el peso encima (`AR_DURO`), salvo que
-  ya lo haga.
+  ya lo haga. **Lo que sobra** (HU-126, `arSobra`) va a marcha, a una serie más de equilibrio y a movilidad, y no a más fuerza: pedir
+  45 daba días de 20. La marcha va delante, así que no pasa de un tercio del rato ni de 15 minutos en el sitio (20 en la caminadora).
+  Si aun así dura menos de lo pedido, se dice que ya trae todo eso.
 - **Dice a qué no llega.** Con 45 minutos dos días no se cumplen las metas, y la tarjeta lo pone («No llegan a su meta de la
   semana: gemelo (0 de 6)…»). También si algo se quedó sin series por una molestia o por falta de aparato, y si una dura menos
-  de lo pedido, con la razón comprobada: lo de ese día ya tiene sus series, o no queda otro ejercicio que sume. Decía siempre
+  de lo pedido, con la razón comprobada: la semana ya llega a sus metas, lo de ese día ya tiene sus series, ya lleva los ejercicios que rinden
+  en un día, lo que queda carga de más otro músculo que ya está en su máximo, no cabe en el rato, o no queda otro distinto que sume (HU-126).
+  Cada razón sale solo si le pasa a algún día: la prueba lo cuenta aparte. Decía siempre
   «más series ese día ya no suman», también con el tríceps en 2 de 12 (HU-120).
 - **Con una molestia anotada, lo pregunta ahí mismo** (HU-120): «Press de hombro, hace 2 días: ¿sigue molestando?», ya contestado
   «Sigue», que es lo prudente. Solo las de los últimos 28 días que cambian lo que se arma. La molestia pasa y la rutina se queda:
@@ -509,6 +522,10 @@ en la misma hoja.
   la tarjeta: «Si te molesta, para».
 - **Si la semana ya estaba cumplida y el plan nuevo la deja pendiente, lo dice** (HU-120): «Esta semana queda en 3 de 4: falta el
   sábado». Se puede cumplir, y por eso se debe; pero la racha queda en el aire y nadie lo había pedido.
+- **Lo que falla se dice en palabras de persona** (HU-126). Si la puerta de siempre la rechaza, el motivo está escrito para el modelo («1
+  (crear_semana)…») y llegaba a la pantalla: en salud, con 20 minutos y lo que duele quitando el equilibrio y la fuerza de un día, ese día
+  se quedaba solo con el calentamiento. Ahora ese día lleva marcha y movilidad y se llama **Movilidad**, y si de verdad no hay con qué, se
+  dice qué revisar (`AR_NADA`). Con el hombro o el pecho mal, la movilidad tampoco lleva ángeles en la pared ni el estiramiento en la puerta.
 - **Si un día se queda hueco, se reparte de otra forma**: hueco es sin su gesto (un empuje sin empujes), con menos de cuatro
   ejercicios o con menos de la mitad del rato. Se prueban los otros repartos de esos días, también con un solo
   día de pierna, y queda el que más cubre de la semana. Un día algo corto con todo lo suyo vale más que un día menos; si aun así queda uno
