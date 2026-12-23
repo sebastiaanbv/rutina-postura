@@ -396,9 +396,12 @@
     const L=app.leer("rp_logs"),d30=new Date(Date.parse(r.hoy)-30*864e5).toISOString().slice(0,10),cal=app.w.warmIds();
     expect(v.records).toBe(listaRecords(r.calculos,r.hoy,Object.keys(L).filter(id=>app.ev("EX")[id]&&!cal[id]&&L[id].some(x=>x.date>=d30&&(x.sets||[]).length)).length));}
   escenario("Progreso · igual que v35 (referencia guardada)",F.vacio,()=>{
+    /* HU-107: lo hecho el mismo dia que dolia esa zona ya no cuenta como estancado, y v35 lo contaba. Aqui la
+       molestia de los datos se anota al dia siguiente, que en lo demas es lo mismo: la referencia sigue entera */
+    const alOtroDia=j=>()=>{const D=j(),p=D.rp_pain||{};Object.keys(p).forEach(id=>p[id]=p[id].map(f=>new Date(Date.parse(f)+864e5).toISOString().slice(0,10)));return D;};
     JUEGOS.forEach(([nombre,juego])=>{
       test("las cifras de Progreso coinciden con las de v35 midiendo como v35, en e1RM ("+nombre+")",async app=>{
-        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await midiendoComoV35(app,()=>foto(app,juego));
+        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await midiendoComoV35(app,()=>foto(app,alOtroDia(juego)));
         expect(r.hoy).toBe("2026-10-14");
         /* que la comparacion no sea entre vacios */
         expect(r.visible.musculos).toContain("Series por músculo");
@@ -415,7 +418,7 @@
         expect(Object.keys(r.calculos).sort()).toEqual(Object.keys(ref.calculos).sort());
         app.sembrar(F.vacio);});
       test("con las reps de lo que va sin peso, solo cambian sobrecarga y estancado ("+nombre+")",async app=>{
-        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await foto(app,juego),c=r.calculos,R=ref.calculos,logs=app.leer("rp_logs");
+        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await foto(app,alOtroDia(juego)),c=r.calculos,R=ref.calculos,logs=app.leer("rp_logs");
         expect(r.hoy).toBe("2026-10-14");
         /* el resto de la pantalla y de los calculos, como en v35. HU-17 cambia
            la tarjeta de la sobrecarga y, entero, el estancado (en casa aparece) */
@@ -434,6 +437,11 @@
         /* en salud (madre) las dos de banda se quedan en su tope: sostienen (M5) */
         expect(c.ov.sostiene).toBe(nombre==="madre"?2:0);
         expect(r.visible.sobrecarga).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+" %");
+        /* HU-107: con la molestia el mismo dia, solo se van los que cargan esa zona, y en la sobrecarga
+           solo lo que no supero la vez anterior */
+        {const d=await foto(app,juego),duele=x=>app.ev("dueleEl")(x.id,logs[x.id].filter(y=>(y.sets||[]).length).slice(-1)[0].date);
+          expect(d.calculos.st).toEqual(c.st.filter(x=>!duele(x)));expect(d.calculos.ov.detalle).toEqual(c.ov.detalle.filter(x=>x.ok||!duele(x)));
+          expect(c.st.length-d.calculos.st.length).toBe(nombre==="dueno"?2:0);}
         /* estancado: lo de v35 sigue igual; lo nuevo, en reps y sin peso */
         const stE1=c.st.filter(x=>x.m==="e1"),stReps=c.st.filter(x=>x.m==="reps");
         expect(stE1.map(x=>quita(x,"m","mejor"))).toEqual(R.st);
@@ -1056,12 +1064,13 @@
         /* un plan solo de postura no lleva a postura: ahi no se llena la fuerza */
         abre({rp_plan:plan("postura_movilidad","postura_movilidad","postura_movilidad",null,null,null,null)},GE,"Empezar Empuje");},M);
       app.reiniciarMemoria();app.w.show("progress");});
-    test("«Poner tu semana» lleva a la semana de Inicio, con hoy enfocado; con plan ya no sale",app=>{
+    test("«Poner tu semana» lleva a la semana de Inicio y pregunta los días; al cerrar, hoy enfocado; con plan ya no sale",async app=>{
       limpio(app,{rp_prefs:{goal:"masa",material:"gimnasio"}});tab(app,"progress");
       const b=botones(app).find(x=>/ponerSemana/.test(x.getAttribute("onclick")));
       expect(texto(b)).toBe("Poner tu semana");b.click();
       expect(app.activa()).toBe("home");
-      const dia=app.$("#weekCard .day.on");expect(app.doc.activeElement===dia).toBe(true);
+      expect([app.$("#planov").classList.contains("show"),app.texto("#planTitle")]).toEqual([true,"¿Qué días entrenas?"]);await app.espera(30);app.w.closePlan();
+      const dia=app.$("#weekCard .day.on");await app.hasta(()=>app.doc.activeElement===dia,1000,"el foco en hoy");
       const r=dia.getBoundingClientRect();expect(r.top>=0&&r.bottom<=app.w.innerHeight).toBe(true);
       /* con historial y sin plan tambien esta; con plan no */
       const D=F.dueno();delete D.rp_plan;limpio(app,D);app.w.renderProgress();
@@ -1082,6 +1091,9 @@
       expect(curvas.length).toBeGreaterThan(3);expect(curvas.some(x=>/\d,\d/.test(x))).toBe(true);
       /* la curva de la ficha del ejercicio no es de esta historia: como estaba */
       expect(app.w.chart([22.5,25],"kg")).toContain(">22.5 kg<");});
+    test("dos récords del mismo ejercicio el mismo día: cuenta el último, que es la marca de ahora",app=>{
+      const p=(id,n,date)=>({id,n,date:date||"2026-12-01"});
+      expect(app.ev("porEjercicio")([p("a",1),p("a",3),p("a",2),p("b",4)]).map(x=>[x.id,x.n])).toEqual([["a",3],["b",4]]);});
     test("plurales en singular: 1 récord, 1 punto, 1 pesaje, 1 ejercicio, 1 serie/semana, hace 1 día",app=>{
       /* tres sesiones a 40 × 8 y una mejor ayer */
       limpio(app,{rp_prefs:{goal:"masa"},rp_bw:[{date:F.fecha(1),kg:72.5}],

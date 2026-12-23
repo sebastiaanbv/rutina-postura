@@ -177,16 +177,18 @@
   /* ---- 2 · enlaces a lo que falta ---- */
   const falta=app=>app.$$("#todayCard .falta").map(txt);
   const GIM={goal:"masa",material:"gimnasio"};
+  /* HU-108: la hoja de los dias va encima de la semana, con el foco en su titulo; al cerrarla, en hoy */
+  const cierraDias=async app=>{const t=app.$("#planTitle");expect([app.$("#planov").classList.contains("show"),txt(t),app.doc.activeElement===t]).toEqual([true,"¿Qué días entrenas?",true]);
+    await app.espera(30);app.w.closePlan();await app.hasta(()=>app.doc.activeElement===app.$("#weekCard .day.on"),1000,"el foco en hoy");};
   escenario("Mapa · enlaces a lo que falta",F.vacio,()=>{
-    test("sin ningún día puesto, la tarjeta de hoy lleva en un toque a «Tu semana», con hoy enfocado",async app=>{
+    test("sin ningún día puesto, la tarjeta de hoy lleva en un toque a «Tu semana» con «¿Qué días entrenas?» encima; al cerrarla, hoy enfocado",async app=>{
       await telefono(app,320,568);
       try{pon(app,{rp_prefs:GIM});expect(falta(app)).toEqual(["Poner tu semana"]);
         const antes=app.foto(),m=anota(app,false);
         try{app.$("#todayCard .falta").click();}finally{m.fin();}
         expect(app.activa()).toBe("home");expect(m.l).toEqual(["smooth"]);
         expect(app.$$("#weekCard .day").every(d=>seVe(app,d))).toBe(true);
-        expect(app.doc.activeElement===app.$("#weekCard .day.on")).toBe(true);
-        expect(app.foto()).toEqual(antes);
+        await cierraDias(app);expect(app.foto()).toEqual(antes);
       }finally{deVuelta(app);}});
     test("sin día puesto hoy ni material elegido, abre «Material y pesos» de Ajustes; el atrás vuelve a Inicio",async app=>{
       await telefono(app,320,568);
@@ -229,7 +231,7 @@
       try{pon(app,{rp_prefs:GIM});tab(app,"progress");app.w.scrollTo(0,9999);
         app.$$("#progBody button").find(b=>txt(b)==="Poner tu semana").click();
         expect(app.activa()).toBe("home");expect(app.$$("#weekCard .day").every(d=>seVe(app,d))).toBe(true);
-        expect(app.doc.activeElement===app.$("#weekCard .day.on")).toBe(true);
+        await cierraDias(app);
       }finally{deVuelta(app);}});
     test("con menos movimiento pedido, ningún enlace desliza la página; entre pestañas el salto es seco",app=>{
       const pulsa=(b,reducido)=>{const m=anota(app,reducido);try{b.click();}finally{m.fin();}return m.l;};

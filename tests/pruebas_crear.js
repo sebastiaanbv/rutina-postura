@@ -66,7 +66,7 @@
       await listo(app,F.dueno,d=>{delete d.rp_prefs;});await di(app,"créame un remo de foca",propon(uno(RARO.nombre,Object.assign({},RARO,{rutina:"gym_pierna",series:3,reps:9,descanso_s:100}))),dice("x"));
       expect(tarjeta(app)).toBe("");   /* espalda con mancuernas en el gimnasio: la app no la pone */
       await di(app,"créame un remo de foca",propon(uno(RARO.nombre,Object.assign({},RARO,{rutina:"salud_fuerza_a",series:3,reps:9,descanso_s:100}))));
-      expect(tarjeta(app)).toContain("3 × 9, descansa 100 s");expect(tarjeta(app)).toContain("Sin dibujo todavía");expect(tarjeta(app)).not.toMatch(/kg/);
+      expect(tarjeta(app)).toContain("3 × 9, descansa 1:40 min");expect(tarjeta(app)).toContain("Sin dibujo todavía");expect(tarjeta(app)).not.toMatch(/kg/);
       await aplica(app);const id=propios(app)[0],c=app.leer("rp_custom")[id];expect([c.name,c.type,c.sets,c.reps,c.rest,c.load,c.fig,c.startKg,c.de]).toEqual([RARO.nombre,"reps",3,9,100,true,undefined,undefined,"salud_fuerza_a"]);
       expect(c.zonasS).toEqual(["biceps","delt_posterior"]);expect(lista(app,"salud_fuerza_a").indexOf(id)>0).toBe(true);expect(app.leer("rp_doses")&&app.leer("rp_doses").salud_fuerza_a&&app.leer("rp_doses").salud_fuerza_a[id]).toBeFalsy();
       expect(app.w.arranquePropio(id,"salud_fuerza_a")<10).toBe(true);});

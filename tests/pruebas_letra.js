@@ -212,8 +212,10 @@
 
   /* HU-06d: la tarjeta de Progreso con el boton, pensando, con dos propuestas y
      con una ya aplicada, si los datos dan para dos semanas de registros */
-  async function revision(app,mira){
-    if(app.w.goalPref()==="salud"){app.ajuste("asistente");expect(!!app.$("#iaRevTog")).toBe(true);app.w.iaRevCambia();}
+  async function revision(app,mira){const dosis=localStorage.getItem("rp_doses");
+    if(app.w.goalPref()==="salud"){app.ajuste("asistente");expect(!!app.$("#iaRevTog")).toBe(true);app.w.iaRevCambia();
+      /* con su plan de siempre llega a todo y no hay que sumar: con una serie de pecho cada dia, si (HU-105) */
+      ["salud_fuerza_a","salud_equilibrio"].forEach(k=>app.w.setDose(k,"flexiones_pared",{sets:1}));}
     if(!app.w.iaRevDias(app.w.loadLogs()))return;
     tab(app,"progress");expect(!!app.$("#iaRevCaja button")).toBe(true);await mira("Progreso, con la revisión");
     app.ev("iaR.fase='pensando';iaRevPinta()");await mira("Progreso, revisando");app.ev("iaR.fase='boton'");
@@ -221,10 +223,13 @@
       motivo:"Este músculo ya pasa de su meta de la semana y la marca lleva varias sesiones igual: con una serie menos recuperas mejor y no pierdes lo ganado."})).filter(x=>app.w.iaRevVale(x,D))
       .sort((a,b)=>app.ev("EX")[b.id].name.length-app.ev("EX")[a.id].name.length).slice(0,2);
     expect(p.length).toBe(2);
+    /* HU-105: sin nada que proponer, con el resumen y lo que dice la app debajo */
+    app.w.iaGuardaAjustes({revision:{semana:app.w.wkKey(new app.w.Date()),obj:app.w.goalPref(),resumen:"El pecho va cerca de su meta, pero la espalda y las piernas se quedaron cortas esta semana.",p:[]}});
+    app.ev("iaR.vista=true;iaRevPinta()");expect(app.texto("#iaRevCaja")).toContain("La próxima revisión, desde el lunes.");await mira("Progreso, sin propuestas");
     app.w.iaGuardaAjustes({revision:{semana:app.w.wkKey(new app.w.Date()),obj:app.w.goalPref(),resumen:"El pecho va cerca de su meta, pero la espalda y las piernas se quedaron cortas esta semana.",p:p}});
     app.w.iaRevPinta();expect(app.$$("#iaRevCaja .iaprop").length).toBe(2);await mira("Progreso, con las propuestas");
     app.ev("iaR.t=-Infinity");app.w.iaRevAplica(0);expect(app.texto("#iaRevCaja")).toContain("Hecho: ahora");await mira("Progreso, con una propuesta aplicada");
-    app.ev("iaRevNuevo()");}
+    if(dosis===null)localStorage.removeItem("rp_doses");else localStorage.setItem("rp_doses",dosis);app.ev("iaRevNuevo()");}
 
   /* HU-06c: la pantalla de fin con el aviso mas largo y con un comentario al
      limite, con la linea de consulta. Se pinta el estado, sin pedir nada */
@@ -885,6 +890,18 @@
       const pide=entero<=util+0.5?1:Math.ceil(entero/util)+1;
       if(lineas>pide)out.push(txt+": "+lineas+" lineas para "+entero.toFixed(0)+" px de texto con "+util.toFixed(0)+" px de sitio (pide "+pide+")");
       return out;}
+    test("un aviso largo con «Deshacer» no se vuelve un óvalo que recorta su texto",async app=>{
+      const fuera=[];
+      for(const [an,z] of [[320,200],[320,130],[390,100]]){await telefono(app,an,z);
+        try{app.w.toast(app.w.ic("checkc","sm")+" Solo hoy: Sentadilla búlgara con mancuernas en lugar de Prensa inclinada a una pierna",{t:"Deshacer",f:()=>{}});await app.espera(30);
+          const t=app.$("#toast"),c=t.getBoundingClientRect(),r=Math.min(parseFloat(app.w.getComputedStyle(t).borderTopLeftRadius),c.height/2,c.width/2),R=app.doc.createRange();R.selectNodeContents(t.querySelector(".tmsg"));
+          /* las cuatro esquinas de cada renglon, dentro de la forma */
+          [...R.getClientRects()].forEach(q=>[[q.left,q.top],[q.right,q.top],[q.left,q.bottom],[q.right,q.bottom]].forEach(([x,y])=>{
+            const dx=Math.max(c.left+r-x,x-c.right+r,0),dy=Math.max(c.top+r-y,y-c.bottom+r,0);if(dx&&dy&&Math.hypot(dx,dy)>r+1)fuera.push([an,z,Math.round(x-c.left),Math.round(y-c.top)]);}));
+          /* corto sigue siendo una pastilla */
+          expect(r).toBeGreaterThan(20);
+        }finally{app.w.toastFuera();}}
+      expect(fuera).toEqual([]);});
     test("el aviso flotante es un solo bloque de texto y usa el ancho de la pantalla",async app=>{
       /* con left:50% el aviso solo tenia media pantalla, y suelto cada <b> era
          otra columna: «Récord en / Jalón al / pecho:» al lado de «55 / kg ×» */

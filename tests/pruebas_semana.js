@@ -235,7 +235,8 @@
       await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
       app.calma();boton(app,"#guided","Volver al inicio").click();
       await app.hasta(()=>app.activa()==="home",3000,"volver a Inicio");
-      expect(tarjeta(app)).toContain("Listo por hoy");
+      /* HU-106: uno de catorce se guarda, pero no se da por completo */
+      expect(app.texto("#todayCard .kick")).toBe("Guardado a medias");expect(tarjeta(app)).toContain("Hiciste 1 de 14 ejercicios: no suma en la semana.");
       app.reiniciarMemoria();});
 
     test("un toque doble en «Guardar» no guarda ni descarta nada: solo abre la hoja",async app=>{
