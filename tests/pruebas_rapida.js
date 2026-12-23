@@ -15,6 +15,23 @@
   const PANTALLAS={"La rutina":app=>app.w.openRoutine(K),Inicio:app=>app.w.renderHome(),"Progreso, Resumen":app=>app.progreso("resumen"),
     "Progreso, Ejercicios":app=>app.progreso("ejercicios"),"Progreso, Cuerpo":app=>app.progreso("cuerpo"),Calendario:app=>app.w.renderHistory()};
 
+  escenario("Rápida · agregar un ejercicio (HU-118)",F.dueno,()=>{
+    const abre=app=>{limpio(app,F.dueno());app.w.openRoutine(K);app.ev("sordoT=-Infinity");app.w.openAddEx(K);},
+      cierra=app=>{app.w.history.back();return app.hasta(()=>!app.$("#swapov.show"),3000,"que se cierre");};
+    test("abrir la hoja con la biblioteca ya cargada pinta la lista una sola vez",async app=>{
+      await app.w.bibCarga();abre(app);const f=app.$("#addList .planopt");expect(!!f).toBe(true);await app.w.bibCarga();await null;await null;
+      expect(app.$("#addList .planopt")===f).toBe(true);await cierra(app);});
+  });
+
+  /* cada fila volvia a leer lo anotado, y la lista entera otras tres veces */
+  escenario("Rápida · lo que duele, en la hoja de agregar (HU-118)",()=>{const D=F.dueno();D.rp_pain={press_banca_db:[F.fecha(2),F.fecha(0)]};return D;},()=>{
+    test("las molestias se leen una vez por lista y no una por fila",async app=>{
+      await app.w.bibCarga();app.reiniciarMemoria();app.w.openRoutine(K);app.ev("sordoT=-Infinity");const n=lee(app,()=>app.w.openAddEx(K));
+      expect(app.$$("#addList .mol").length).toBeGreaterThan(3);expect(app.$$("#addList .planopt").length).toBeGreaterThan(40);
+      expect(n.rp_pain).toBeLessThan(app.$$("#addList .planopt").length/2);
+      app.w.history.back();await app.hasta(()=>!app.$("#swapov.show"),3000,"que se cierre");});
+  });
+
   /* de cero: el buscador se prepara con la primera letra */
   escenario("Rápida · la primera letra del buscador (HU-118)",F.dueno,()=>{
     test("se prepara sin repasar todas las frases en cada nombre",async app=>{

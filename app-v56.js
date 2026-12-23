@@ -2001,7 +2001,9 @@ function pintaAddFil(k){$("addFil").innerHTML=equipo()?`<div class="filtros" rol
 let addMus=null;
 function openAddEx(k){addMus=null;abreAgregar(k);}
 function abreAgregar(k){addSolo=true;addEq=null;pushHist({ov:"swap"});pintaAgregar(k);abreHoja("swapov");}
-function pintaAgregar(k){$("swapTitle").textContent=addMus?"Completar "+zonaLabel(addMus.m).toLowerCase():"Agregar ejercicio";bibTodos=false;bibCarga().then(()=>{if($("addBib"))addExList(k);});
+function pintaAgregar(k){$("swapTitle").textContent=addMus?"Completar "+zonaLabel(addMus.m).toLowerCase():"Agregar ejercicio";bibTodos=false;
+  /* si la biblioteca ya estaba, la lista de abajo ya la lleva: pintarla otra vez era el doble (HU-118) */
+  if(!window.BIB)bibCarga().then(()=>{if($("addBib"))addExList(k);});
   $("swapBody").innerHTML=(addMus?`<div class="finhead">Se agrega a ${esc(planShort(k))}, que ahora dura unos ${minutosCon(k,null,true)} min. Tu plan da ${fmtC(Math.round(plannedSets(addMus.m)*10)/10)} ${muscGoal()[addMus.m]?"de "+muscGoal()[addMus.m]+" ":""}series por semana.</div>`:"")
     +`<input id="addq" class="addsearch" type="search" maxlength="80" placeholder="Nombre o músculo" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
     <div id="addFil"></div><div id="addEq"></div>
@@ -2014,16 +2016,16 @@ function pintaAgregar(k){$("swapTitle").textContent=addMus?"Completar "+zonaLabe
 function hallaEj(q){if(window.BIB)return buscaTodo(q);
   const w=iaLlano(q).split(/[^a-z0-9]+/).filter(x=>x&&!/^(de|del|con|en|el|la|los|las|un|una|al|a|y|o|para)$/.test(x)),en=(t,l)=>l.every(x=>iaLlano(t).indexOf(x)>=0);
   return Object.keys(EX).filter(id=>esEj(id)&&w.length&&en(nombresEj(id)+" "+zonaTexto(id),w)).map(id=>({id:id,nom:en(nombresEj(id),w)}));}
-/* las filas de la hoja: uno de la app o tuyo, uno de la biblioteca y uno que ya esta en k */
-const filaAgrega=(k,id)=>{const e=EX[id];
+/* las filas de la hoja: uno de la app o tuyo, uno de la biblioteca y uno que ya esta en k. D: lo que duele, leido una vez para toda la lista */
+const filaAgrega=(k,id,D)=>{const e=EX[id];
     return `<div class="planopt" onclick="addExTo('${k}','${id}')" role="button" tabindex="0">
       <div class="diag">${figuraMini(figuraDe(id),id)}</div><div class="fdat"><div>${esc(e.name)}</div>
-      <div class="optsub">${avisoMol(!sinDolor(id))}${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
+      <div class="optsub">${avisoMol(!sinDolor(id,D))}${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
       <div class="fbot"><button type="button" class="chip" data-ex="${esc(id)}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(e.name)}">Ver</button>
       ${e.custom&&!addMus?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;},
-  filaAgregaBib=(k,b)=>`<div class="planopt" onclick="addBibTo('${k}','${b.s}')" role="button" tabindex="0">
+  filaAgregaBib=(k,b,D)=>`<div class="planopt" onclick="addBibTo('${k}','${b.s}')" role="button" tabindex="0">
       <div class="diag">${figuraMini(b.s,zonaBib(b))}</div><div class="fdat"><div>${esc(b.n)}</div>
-      <div class="optsub">${avisoMol(dueleBib(b))}${esc(ZNAME[b.p[0]]||"")} · ${metaOf(Object.assign({type:b.t},b))}${b.mat?" · "+esc(b.mat):""}</div></div>
+      <div class="optsub">${avisoMol(dueleBib(b,D))}${esc(ZNAME[b.p[0]]||"")} · ${metaOf(Object.assign({type:b.t},b))}${b.mat?" · "+esc(b.mat):""}</div></div>
       <div class="fbot"><button type="button" class="chip" data-bib="${b.s}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(b.n)}">Ver</button><div class="optck">${ic("plus","sm")}</div></div></div>`,
   filaYa=id=>{const v=$("editor").classList.contains("active")?"editor":"routine",se=!!document.querySelector(`#${v} .ex[data-ex="${id}"]`);
     return `<div class="planopt" data-ya="${id}"${se?` onclick="addVerYa('${id}')" role="button" tabindex="0"`:""}><div class="diag">${figuraFila(id)}</div>
@@ -2054,7 +2056,7 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
   sale=ya=>H.filter(x=>x.b?B.indexOf(x.b)>=0&&mioB(x.b)&&esEqB(x.b):A.indexOf(x)>=0&&(on.indexOf(x.id)>=0?esEq(x.id)&&(x.nom||ya):fit(x.id))),
   T=!q?[]:sale(casi).length?sale(casi):sale(true),L=casi?T.slice(0,PARECIDOS):T,ver=bibTodos?L.length:Math.min(L.length,BIB_CORTA),hay=L.length>0,nada=!!q&&!hay&&!fuera&&!otros&&!masEq,
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
-  mal=id=>!sinDolor(id),mine=q?[]:detrasSi(Object.keys(loadCustom()).filter(id=>casa(id)&&fit(id)).sort(byName),mal),
+  D=dolidos(),mal=id=>!sinDolor(id,D),mine=q?[]:detrasSi(Object.keys(loadCustom()).filter(id=>casa(id)&&fit(id)).sort(byName),mal),
   /* completando un musculo, delante los que esa rutina ya tiene de repuesto y, en el gimnasio, los de peso */
   suyo=id=>!addMus?0:(ROUTINES[k].extras||[]).indexOf(id)>=0?0:ROUTINES[k].group==="Casa"||EX[id].load===true?1:2,mas=addMus&&!q&&goalPref()==="masa"?queSumar(addMus.m):null,
   cat=q?[]:detrasSi(A.map(x=>x.id).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||byName(a,b)),mal),
@@ -2069,13 +2071,13 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
     +nota(fuera&&enNoHaces(fuera))
     +nota(otros&&`${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».`)
     +nota(masEq&&`${masEq===1?"Hay uno más":"Hay "+masEq+" más"} con otro aparato: quita el filtro «${nomEq(addEq)}» para ${masEq===1?"verlo":"verlos"}.`)
-    +(casi&&hay?`<h2 class="blockt">¿Es este?</h2>`:"")+L.slice(0,ver).map(x=>x.b?filaAgregaBib(k,x.b):on.indexOf(x.id)>=0?filaYa(x.id):filaAgrega(k,x.id)).join("")+boton(L.length,ver)
-    +(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(id=>filaAgrega(k,id)).join(""):"")
-    +(cat.length?`<h2 class="blockt">Del catálogo</h2>`+cat.map(id=>filaAgrega(k,id)).join("")
+    +(casi&&hay?`<h2 class="blockt">¿Es este?</h2>`:"")+L.slice(0,ver).map(x=>x.b?filaAgregaBib(k,x.b,D):on.indexOf(x.id)>=0?filaYa(x.id):filaAgrega(k,x.id,D)).join("")+boton(L.length,ver)
+    +(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(id=>filaAgrega(k,id,D)).join(""):"")
+    +(cat.length?`<h2 class="blockt">Del catálogo</h2>`+cat.map(id=>filaAgrega(k,id,D)).join("")
       :nota(nada?`Nada con «${esc(q)}»${addMus?" para este músculo.":". Créalo con el botón de arriba."}`
         :q||mine.length||bib.length?"":addMus?window.BIB&&"Con lo que tienes no queda ninguno por agregar."+(mat&&addSolo?" Mira en «Ver todos».":"")
         :addEq!=null&&`Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.`));
-  $("addBib").innerHTML=!bib.length?"":`<h2 class="blockt">De la biblioteca</h2>`+bib.slice(0,verB).map(b=>filaAgregaBib(k,b)).join("")+boton(bib.length,verB);}
+  $("addBib").innerHTML=!bib.length?"":`<h2 class="blockt">De la biblioteca</h2>`+bib.slice(0,verB).map(b=>filaAgregaBib(k,b,D)).join("")+boton(bib.length,verB);}
 /* HU-99: lo que no esta en ninguna lista lo sabe armar el entrenador: se le deja la frase */
 function addPide(k,n){const t=n||$("addq").value.trim();alVolver=()=>entFrase("Agrega a "+ROUTINES[k].name+" este ejercicio: "+t+". ");sordo();history.back();}
 const zonaBib=b=>({p:b.p,s:b.s2,eq:b.eq});
@@ -2090,9 +2092,9 @@ const dueleEn=(m,l)=>l.some(id=>zonasEj(id).concat(Object.keys(MUSC[id]||{})).in
 const cargaDolida=(zs,l)=>(l||dolidos()).some(x=>((ZONAS[x]||{}).p||[]).some(z=>zs.indexOf(z)>=0));
 /* ni lo que trabaja de frente un musculo que lo que duele carga de paso: Progreso dice «con molestia» en los dos */
 const zonaDolida=(p,s,l)=>cargaDolida(p.concat(s),l)||p.some(m=>dueleEn(m,l)),
-  lejosDe=(id,l)=>l.indexOf(id)<0&&!zonaDolida((ZONAS[id]||{}).p||[],(ZONAS[id]||{}).s||[],l),sinDolor=id=>lejosDe(id,dolidos()),
+  lejosDe=(id,l)=>l.indexOf(id)<0&&!zonaDolida((ZONAS[id]||{}).p||[],(ZONAS[id]||{}).s||[],l),sinDolor=(id,l)=>lejosDe(id,l||dolidos()),
   /* HU-110: en lo que se ofrece para elegir no se esconde: se dice en su fila y, si es la app la que ordena, va detras */
-  dueleBib=b=>zonaDolida(b.p,b.s2||[],dolidos()),avisoMol=si=>si?`<span class="mol">${ic("alert","xs")} Molestia anotada en esa zona</span> `:"",
+  dueleBib=(b,l)=>zonaDolida(b.p,b.s2||[],l||dolidos()),avisoMol=si=>si?`<span class="mol">${ic("alert","xs")} Molestia anotada en esa zona</span> `:"",
   detrasSi=(l,mal)=>l.filter(x=>!mal(x)).concat(l.filter(mal));
 /* HU-107: la misma regla con lo anotado un dia. El de hoy no sube, y parar o saltar ese dia no es fallar */
 function dueleEl(id,f,P){const p=P||loadPain(),l=Object.keys(p).filter(x=>EX[x]&&Array.isArray(p[x])&&p[x].indexOf(f)>=0);return l.length>0&&!lejosDe(id,l);}
