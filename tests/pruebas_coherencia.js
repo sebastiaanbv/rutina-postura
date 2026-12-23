@@ -445,6 +445,10 @@
         /* lo hecho no se toca: solo se apunta lo que dijo */
         expect(app.leer("rp_history")).toEqual(antes.map(x=>x.key===T?Object.assign({},x,{completa:true,eraParte:false}):x));});
       app.reiniciarMemoria();});
+    test("contado como completo y luego terminado de verdad: ya no se ofrece «Volver a medias», que no quitaría nada",async app=>{
+      await enJueves(app,()=>dos(17,17),()=>{cal(app,1);boton(app).click();const h=app.leer("rp_history"),x=h.find(e=>e.eraParte===false);expect(!!x).toBe(true);
+        x.exDone=x.exTotal;if(x.exBase)x.exBaseDone=x.exBase;app.w.jset("rp_history",h);cal(app,1);expect([app.w.weekStats().hechas,!!boton(app)]).toEqual([2,false]);});
+      app.reiniciarMemoria();});
     test("se deshace en el aviso y también después, y un toque doble no lo pone y lo quita",async app=>{
       await enJueves(app,()=>dos(17,17),()=>{const antes=crudo(app);cal(app,1);boton(app).click();boton(app).click();expect([app.leer("rp_history")[0].completa,app.w.weekStats().hechas]).toEqual([true,2]);
         app.calma();app.$("#toast .tact").click();expect([crudo(app),app.w.weekStats().hechas,limpio(boton(app).textContent)]).toEqual([antes,1,"Contarlo como completo"]);expect(app.doc.activeElement===boton(app)).toBe(true);
