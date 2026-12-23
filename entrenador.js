@@ -1961,9 +1961,12 @@ function arQuien(){const l=equipo(),salud=goalPref()==="salud",g=sitioMio()==="G
 const arIgual=(a,b)=>patronDe(a)===patronDe(b)&&musculoDe(a)===musculoDe(b);
 /* las series que un dia le da a cada musculo */
 const arSuma=l=>{const m={};l.forEach(x=>{const f=x.w||EX[x.id].load==null?{}:MUSC[x.id]||{};Object.keys(f).forEach(z=>{m[z]=(m[z]||0)+f[z]*x.s;});});return m;};
+/* trabaja m de lleno, y no de paso. Y los gestos que no son de un musculo */
+const directo=(id,m)=>(MUSC[id]||{})[m]===1,AR_SOLO=["silla","equilibrio","agarre","core"];
 /* que rutinas y con que. o: {que, dias, de, min, mas}; v: la vuelta; D7: que dias de la semana. Da [{t,l:[{id,s,w}],toca:[dias],falta}]: falta,
-   los musculos de ese dia que no llegan a su meta y a los que aun les cabria trabajo; en tarde, los que no cupieron por tiempo */
-function arElige(o,v,Q,cods,D7){const {salud,ej}=Q,min=o.min,G=Object.assign({},muscGoal()),mas=(AR_MAS[o.mas]||[0,""])[1].split(" ").filter(Boolean),gym=!Q.casa,
+   los musculos de ese dia que no llegan a su meta y a los que aun les cabria trabajo; en tarde, los que no cupieron por tiempo. pide: los
+   musculos de «Mas de», si en una primera vuelta alguno se quedo sin un ejercicio suyo */
+function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,G=Object.assign({},muscGoal()),mas=(AR_MAS[o.mas]||[0,""])[1].split(" ").filter(Boolean),gym=!Q.casa,
     S=[],suyos=c=>AR_DIA[c][2].split(" "),pega=(i,m)=>cods.some((c,j)=>j!==i&&Math.min((D7[j]-D7[i]+7)%7,(D7[i]-D7[j]+7)%7)<2&&suyos(c).indexOf(m)>=0),usa={},enSem={},peso=m=>(AR_PESO[m]||0)*(mas.indexOf(m)>=0?2.5:1),
     ref=gym?"gym_empuje":"salud_fuerza_a",tope=min*.95,corto=min<=30,
     nMax=salud||!gym?9:Math.round(min/7.5),mide=l=>minutosDe(l.map(x=>({id:x.id,d:Object.assign(Q.d(x.id,x.s,min),x.seg?{holdSec:x.seg}:{})})),ref);
@@ -1983,10 +1986,16 @@ function arElige(o,v,Q,cods,D7){const {salud,ej}=Q,min=o.min,G=Object.assign({},
     if(salud&&min>20)["flexor_cadera","respiracion_diafragmatica"].filter(Q.vale).forEach(id=>s.l.push({id:id,w:1}));
     /* los gestos del dia; con un musculo pedido, los suyos delante */
     const suyo=p=>(ej[p]||[]).slice(0,1).some(id=>mas.some(m=>(MUSC[id]||{})[m]===1))?0:1;
-    s.b.map((p,i)=>[salud||min<=20?0:suyo(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(x=>pon(s,x[2],salud||corto?2:3));});
+    const b=s.b.map((p,i)=>[salud||min<=20?0:suyo(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]),n0=salud||corto?2:3,
+      /* HU-120: «Mas de: Brazos» en 45 min daba triceps y nada de biceps, porque los gestos del dia se llevaban el rato. Entran con
+         dos series: primero bajando a dos las de los demas y, si aun no cabe, sin el ultimo gesto. Quedan siempre dos */
+      suyas=(pide||[]).filter(m=>suyos(s.c).indexOf(m)>=0&&!S.some(x=>x.l.some(y=>directo(y.id,m)))),l0=s.l.slice(),u0=Object.assign({},usa),e0=Object.assign({},enSem),
+      prueba=(b,n)=>{s.l=l0.slice();[[usa,u0],[enSem,e0]].forEach(([a,z])=>{Object.keys(a).forEach(k=>{delete a[k];});Object.assign(a,z);});b.forEach(p=>pon(s,p,n));
+        suyas.forEach(m=>{const g=Object.keys(ej).filter(p=>AR_SOLO.indexOf(p)<0&&directo(ej[p][0],m)).sort((a,b)=>esGrande(ej[a][0])-esGrande(ej[b][0]))[0];if(g&&!s.l.some(x=>directo(x.id,m)))pon(s,g,2);});return suyas.every(m=>s.l.some(x=>directo(x.id,m)));};
+    if(!prueba(b,n0)&&!prueba(b,2)&&!salud){let i=b.length-1;while(i>=2&&!prueba(b.slice(0,i),2))i--;}});
   /* lo que falta: la serie o el ejercicio que mas acerca a las metas por minuto que cuesta */
   const gana=(n,f,s,t)=>Object.keys(f).reduce((a,m)=>{const x=n[m]||0,y=x+f[m]*s*t,g=G[m]||0,h=z=>g?Math.min(z,g)-Math.min(z,g)*Math.min(z,g)/(2*g):0;return a+peso(m)*(h(y)-h(x))-.25*Math.max(0,y-Math.max(g+.5,x));},0),
-    llenan=Object.keys(AR_EJ).filter(p=>["silla","equilibrio","agarre","core"].indexOf(p)<0);
+    llenan=Object.keys(AR_EJ).filter(p=>AR_SOLO.indexOf(p)<0);
   let tarde={};
   for(let i=0;i<200;i++){const n=va();let mejor=null;tarde={};
     S.forEach(s=>{if(!s.m.length)return;const M=s.T[""]=s.T[""]||mide(s.l),hoy=arSuma(s.l),F=s.l.filter(x=>!x.w),cabe=(f,k)=>Object.keys(f).every(m=>(hoy[m]||0)+f[m]*k<=(salud?6:AR_DIAMAX)&&(n[m]||0)+f[m]*k*s.toca.length<=CR_SEMANA[0]),
@@ -2001,7 +2010,8 @@ function arElige(o,v,Q,cods,D7){const {salud,ej}=Q,min=o.min,G=Object.assign({},
     mejor.s.T={};   /* lo que dura cada opcion solo cambia en el dia que se toco */
     if(mejor.nuevo){mejor.s.l.push(mejor.x);usa[mejor.x.g]=(usa[mejor.x.g]||0)+1;enSem[mejor.x.id]=(enSem[mejor.x.id]||0)+1;}else mejor.x.s+=mejor.k;}
   /* un dia que se queda corto porque ya no falta nada no necesita calentar como uno largo */
-  const fin=va(),meta=muscGoal();
+  const fin=va(),meta=muscGoal(),sin=mas.filter(m=>!S.some(s=>s.l.some(x=>directo(x.id,m)))&&S.some(s=>suyos(s.c).indexOf(m)>=0)&&Object.keys(ej).some(p=>AR_SOLO.indexOf(p)<0&&directo(ej[p][0],m)));
+  if(sin.length&&!pide)return arElige(o,v,Q,cods,D7,mas);
   const R=S.map(s=>{const hoy=arSuma(s.l);s.falta=suyos(s.c).filter(m=>meta[m]&&(fin[m]||0)<meta[m]-1&&(hoy[m]||0)<=(salud?6:AR_DIAMAX)-1);
     const k=mide(s.l),n=salud?9:k<=45?3:k<=60?4:5;let w=0;s.l=s.l.filter(x=>!x.w||++w<=n);
     /* la app pone cada suelto justo detras de los basicos de su musculo (sitioDe), asi que el ultimo que llega queda primero: se
@@ -2094,6 +2104,9 @@ function arNotas(o,c,S,Q,sin,baja){const G=muscGoal(),out=[],D=Q.D,Q0=D.length?a
     if(mol.length)out.push("Sin series para "+nom(mol)+": lo que "+plural(mol.length,"lo","los")+" trabaja carga lo que te molesta.");
     if(otros.length)out.push("Sin series para "+nom(otros)+": con lo que no haces y tus aparatos no queda con qué.");
     if(r.length)out.push(plural(r.length,"No llega","No llegan")+" a su meta de la semana: "+crLista(r.slice(0,4).map(x=>crMus(x[0])+" ("+fmtC(x[1])+" de "+x[2]+")").concat(r.length>4?r.length-4+" más":[]))+"."+(!cortas.length&&!D.length&&r.every(x=>S.tarde[x[0]])?" Para eso hace falta más tiempo o más días.":""));}
+  /* en una suelta no hay metas que lo digan: de lo que pidio, lo que no trae */
+  else if(o.mas){const f=AR_MAS[o.mas][1].split(" ").filter(m=>S.some(s=>AR_DIA[s.c][2].split(" ").indexOf(m)>=0&&!s.l.some(x=>directo(x.id,m)))),no=f.filter(m=>!arCon(Q,m)),si=f.filter(m=>no.indexOf(m)<0);
+    if(si.length)out.push("En "+o.min+" min no cupo uno propio para "+nom(si)+".");if(no.length)out.push("No queda con qué hacer uno propio para "+nom(no)+".");}
   if(cortas.length){const f=[].concat(...cortas.map(s=>s.falta)),por=[cortas.some(s=>!s.falta.length)?"lo de ese día ya tiene sus series":"",f.length?"no queda otro ejercicio que sume"+(f.some(m=>D.length&&arMenos(m,Q,Q0))?" sin cargar lo que te molesta":""):""].filter(Boolean);
     out.push((o.que==="rutina"?"Dura":"Si alguna dura")+" menos de "+o.min+" min"+(o.que==="rutina"?" porque ":", es porque ")+por.join(" o porque ")+".");}
   if(D.length){const l=[].concat(...S.map(s=>s.l.map(x=>x.id))).filter(sinRepetir).filter(id=>!sinDolor(id,D));

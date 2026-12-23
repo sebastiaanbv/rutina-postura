@@ -443,6 +443,10 @@ en la misma hoja.
   que más lejos está de su meta por minuto que cuesta, sin pasar de la meta ni de diez series de un músculo en un día. Un
   músculo se repite en un día que no es suyo solo con ejercicios sueltos y si no le toca ni la víspera ni al día siguiente. Nunca
   dos casi iguales el mismo día: el otro queda de alternativa. Lo que ya hace va delante, porque su peso se conoce.
+- **«Más de» trae un ejercicio de cada músculo que pide** (HU-120). «Brazos» en 45 minutos de cuerpo entero daba tríceps y nada de
+  bíceps: los gestos del día se llevaban el rato. Si en una primera vuelta falta alguno, se arma otra vez con los suyos dentro, a dos
+  series, bajando a dos las de los demás y, si aun así no cabe, sin el último gesto; quedan siempre dos. Si no cabe (en 20 minutos) o no
+  hay con qué, la tarjeta lo dice.
 - **En salud**, dos días de fuerza que no van seguidos y el resto de equilibrio. Equilibrio al empezar, con la cabeza
   fresca, y sentarse y levantarse todos los días. No propone lo que pide mucha fuerza o deja el peso encima (`AR_DURO`), salvo que
   ya lo haga.

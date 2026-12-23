@@ -280,6 +280,19 @@
       await carga(app);pon(app,masa(duelen(["press_hombro_db"])));const x=mira(app,rut("empuje",60));expect(mala(app,["press_hombro_db"],x)).toEqual([]);expect(x.nom).toEqual(["Torso"]);expect(x.n).toContain("un día de empuje se queda sin empujes");
       pon(app,masa(duelen(["press_hombro_db"])));expect(mira(app,rut("tiron",60)).nom).toEqual(["Tirón"].map(n=>n+" 2"));});
 
+    /* «Más de: Brazos», 45 min, cuerpo entero: salía tríceps 2 × 15 y nada de bíceps */
+    test("«Más de» trae un ejercicio de cada músculo que pide, si ese día lo lleva: en brazos, bíceps y tríceps; y sigue siendo de cuerpo entero (HU-120)",async app=>{
+      await carga(app);const M={pecho:["pecho"],espalda:["espalda"],hombro:["delt_lateral","delt_posterior"],brazos:["biceps","triceps"],pierna:["cuadriceps","isquios"],gluteo:["gluteo"]},LLEVA={todo:/./,torso:/pecho|espalda|delt|ceps$/,pierna:/cuad|isq|glu/,empuje:/pecho|lateral|triceps/,tiron:/espalda|posterior|biceps/},mal=[];
+      const MU=app.ev("MUSC"),dir=(x,m)=>x.R.reduce((a,r)=>a+r.T.filter(id=>(MU[id]||{})[m]===1).length,0),P=q=>masa({rp_prefs:{goal:"masa",material:q,visto:true}});
+      for(const mas of Object.keys(M))for(const m of [30,45,60,75])for(const v of [0,1]){for(const de of Object.keys(LLEVA)){pon(app,P("gimnasio"));const o=rut(de,m,mas),x=mira(app,o,v),q=[de,m,mas,"v"+v].join(" ")+": ";mal.push(...falla(app,o,x));if(x.e)continue;
+          M[mas].filter(z=>LLEVA[de].test(z)&&z!=="cuadriceps"||z==="cuadriceps"&&/todo|pierna/.test(de)).filter(z=>!dir(x,z)).forEach(z=>mal.push(q+"sin "+z));
+          if(de==="todo"){const p=x.R[0].P.join(" ");if([/rodilla|cadera|zancada/,/empuje/,/traccion/].filter(r=>r.test(p)).length<(m>=45?3:2))mal.push(q+"ya no es de cuerpo entero: "+p);}}
+        for(const d of [1,2,3,4]){pon(app,P("gimnasio"));const o=sem(d,m,mas),x=mira(app,o,v);mal.push(...falla(app,o,x));if(!x.e)M[mas].filter(z=>!dir(x,z)).forEach(z=>mal.push(d+" días de "+m+" "+mas+" v"+v+": sin "+z));}
+        if(mas==="brazos"){pon(app,P("casa"));const o=rut("todo",m,mas),x=mira(app,o,v);mal.push(...falla(app,o,x));M[mas].filter(z=>!dir(x,z)).forEach(z=>mal.push("casa "+m+" v"+v+": sin "+z));}}
+      expect(mal).toEqual([]);
+      /* si no cabe o no hay con que, lo dice */
+      pon(app,P("gimnasio"));expect(mira(app,rut("todo",20,"hombro")).n).toContain("En 20 min no cupo uno propio para hombro posterior.");pon(app,P("casa"));expect(mira(app,rut("torso",45,"hombro")).n).toContain("No queda con qué hacer uno propio para hombro posterior.");
+      pon(app,P("gimnasio"));expect(mira(app,rut("todo",45,"brazos")).n).not.toContain("propio");});
     /* los dias que marco en «¿Qué días entrenas?»: marcaba lunes y martes y salian miercoles y sabado sin decirlo */
     test("los días marcados se respetan, también seguidos, sin repetir músculo de un día al otro; si el reparto cambia por eso, lo dice (HU-120)",async app=>{
       await carga(app);const mal=[],L=[[3],[0,1],[5,6],[0,6],[1,4],[0,1,2],[4,5,6],[0,1,6],[1,3,4],[0,1,2,3],[0,3,5,6],[2,3,4,5],[0,1,2,3,4],[0,1,2,4,6],[0,2,3,5,6],[1,2,3,4,5,6],[0,1,3,4,5,6]],CASOS={masa:[()=>masa(),[45,75]],casa:[()=>masa({rp_prefs:{goal:"masa",material:"casa",visto:true}}),[45]],salud:[()=>salud(),[30]]},D="LMXJVSD";
