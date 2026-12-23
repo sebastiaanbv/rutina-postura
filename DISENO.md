@@ -434,6 +434,11 @@ en la misma hoja.
   Empuje, Tirón y Pierna, que es el de fábrica. Cuatro, torso y pierna dos veces. Cinco, torso, pierna, empuje, tirón y
   pierna. Seis, el de tres dos veces. En casa, cuerpo entero hasta tres y luego torso y pierna: con lo que hay en casa, un
   día de tirón son dos ejercicios. Si un día se queda sin con qué, van tres de cuerpo entero y se dice.
+- **Los días marcados mandan** (HU-120). Desde «¿Qué días entrenas?», quien marcaba lunes y martes recibía miércoles y sábado sin que se
+  dijera. Ahora se cambia el orden de las rutinas y, si no basta, el reparto (viernes, sábado y domingo: torso y pierna), y la tarjeta dice
+  por qué. En salud, con solo dos días seguidos, uno pasa a ser de equilibrio: son los días que tiene, y la fuerza pide uno en
+  medio. Si luego pide menos días salen de los marcados; con los siete, uno queda libre y se dice cuál. Lo que no se hace nunca es juntar dos
+  días con el mismo músculo. Sin marcar nada, como antes.
 - **Dentro del día**, primero los gestos que no pueden faltar, con lo grande delante. El tiempo que queda va, serie a serie, a lo
   que más lejos está de su meta por minuto que cuesta, sin pasar de la meta ni de diez series de un músculo en un día. Un
   músculo se repite en un día que no es suyo solo con ejercicios sueltos y si no le toca ni la víspera ni al día siguiente. Nunca
@@ -455,6 +460,8 @@ en la misma hoja.
   remos y el bíceps. Aquí se parte de ella y se escribe qué se salva porque le pide otra cosa a la articulación, y qué cae aunque el
   músculo sea otro (con el hombro mal, colgarse o el pullover). Ante la duda, fuera. Lo que trabaja cerca se nombra en la
   tarjeta: «Si te molesta, para».
+- **Si la semana ya estaba cumplida y el plan nuevo la deja pendiente, lo dice** (HU-120): «Esta semana queda en 3 de 4: falta el
+  sábado». Se puede cumplir, y por eso se debe; pero la racha queda en el aire y nadie lo había pedido.
 - **Si un día se queda hueco, se reparte de otra forma**: hueco es sin su gesto (un empuje sin empujes), con menos de cuatro
   ejercicios o con menos de la mitad del rato. Se prueban los otros repartos de esos días y queda el que más cubre de la
   semana; si ninguno vale, un día menos, hasta tres de cuerpo entero. La tarjeta dice por qué. Antes se rellenaba: un «Empuje» con
