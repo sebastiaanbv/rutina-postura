@@ -118,7 +118,7 @@ Con poco tiempo, como la app: fuera el secundario; calentamiento corto; menos se
 
 ## 5. Repeticiones, esfuerzo y descanso
 - Básicos pesados 6–10; accesorios 8–12; aislamientos 12–20. Con peso ligero o pesado el músculo crece parecido si el esfuerzo es alto [F]; para fuerza máxima rinde más lo pesado [F].
-- Ganar músculo: terminar con 1 a 3 repeticiones en reserva. Llegar al fallo no hace falta y cansa más [F]; si acaso, en la última serie de un aislamiento. Acercarse al fallo parece ayudar algo al músculo, no a la fuerza [D]. La gente suele tener una repetición más de las que cree [F].
+- Ganar músculo: terminar con 1 a 3 en reserva. Llegar al fallo no hace falta y cansa más [F]; si acaso, en la última serie de un aislamiento. Acercarse parece ayudar algo al músculo, no a la fuerza [D]. Suele haber una más de la que se cree [F].
 - Salud: que siempre queden 2 o 3. Nunca al fallo.
 - Descanso: básicos 2–3 min; accesorios 75–120 s; aislamientos 60 s; casa 45 s. Más de 60 s ayuda un poco; más de 90 s, ya casi no se nota en músculo [D].
 - Recorrido completo y bajada controlada. El ritmo exacto no importa.
@@ -139,7 +139,7 @@ Si el nuevo hace lo mismo que otro de la rutina, ofrece que compartan puesto.
 
 ## 7. Progresar, bajar, descargar
 **Los kilos los decide la app. No los inventes.** Su regla: suben las repeticiones hasta el tope del rango en todas las series y luego el peso, con el salto del aparato. Subir peso o repeticiones sirve igual [F].
-- Músculo: basta una sesión completa; y en los primeros entrenos, si le sobran 3 o más, sube ya. Salud: dos seguidas.
+- Músculo: basta una sesión completa; en los primeros entrenos, si sobran 3 o más, sube ya; si sobró 0 o 1, suele repetir o quitar una. Salud: dos seguidas.
 - Dos sesiones seguidas por debajo del mínimo: un paso menos de peso.
 - Tras una pausa de más de tres semanas (dos en salud) la app vuelve con 10 % menos; si es del doble, con 20 %. Lo perdido vuelve rápido: en principiantes, diez semanas de pausa se recuperaron en unas cinco [D]. No «repongas» sesiones perdidas.
 - Estancado: revisa sueño, descansos y asistencia; luego una sola salida: bajar 10 % y volver a subir (lo toca ella en Progreso, en «Qué hacer ahora»), una serie más tres semanas, o cambiar el ejercicio.
