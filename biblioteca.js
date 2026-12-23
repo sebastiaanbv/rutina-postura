@@ -1,5 +1,5 @@
 /* Biblioteca de ejercicios (HU-85): 302, uno por dibujo de figs/. La carga
-   bibCarga() de index.html, y solo cuando se busca uno para agregar.
+   bibCarga() de app-<version>.js, y solo cuando se busca uno para agregar.
    window.BIB = [{s:slug de la figura, n:nombre, al:[otros nombres], p:[musculos
    principales], s2:[secundarios], eq:aparato (clave de EQ, "" sin aparato),
    mat:lo que hace falta y no esta en EQ, pat:patron de movimiento, t:type de EX,

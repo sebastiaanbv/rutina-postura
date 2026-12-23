@@ -60,6 +60,28 @@
       expect(mal).toEqual([]);});
   });
 
+  escenario("Reparto de músculos · todo suma (HU-97)",F.vacio,()=>{
+    /* uno nuevo sin su reparto no contaria para nada, y nadie lo veria: la barra solo saldria corta */
+    test("todo ejercicio de la app dice qué trabaja, y el que registra series suma a su músculo",app=>{
+      app.sembrar({});app.w.mergeCustom();const EX=app.ev("EX"),Z=app.ev("ZONAS"),M=app.ev("MUSC"),G=app.ev("MUSCGOAL"),N=app.ev("ZNAME"),mal=[],mudo=[];
+      const ids=Object.keys(EX);expect(ids.length).toBeGreaterThan(90);
+      ids.forEach(id=>{const z=Z[id]||{},f=M[id]||{},p=(z.p||[])[0],carga=EX[id].load!=null;
+        if(!p||!N[p]||(z.p.concat(z.s||[])).some(x=>!N[x]))mal.push(id+": sin músculo que la app conozca");
+        Object.keys(f).forEach(m=>{if(G[m]==null||!(f[m]===1||f[m]===.5))mal.push(id+": "+m+" "+f[m]);});
+        if(carga&&G[p]!=null&&!(f[p]>0))mal.push(id+": registra series y no suma a "+p);
+        if(!carga&&Object.keys(f).length)mudo.push(id);});
+      expect(mal).toEqual([]);
+      Object.keys(M).forEach(id=>expect([id,!!EX[id]]).toEqual([id,true]));
+      /* tiene reparto y nunca registra series: es de postura. Si aparece otro, hay que mirarlo */
+      expect(mudo).toEqual(["reverse_fly"]);});
+    test("los 302 de la biblioteca traen músculo, y al agregarlos suman a su barra",async app=>{
+      app.sembrar({});app.w.mergeCustom();const w=app.w,B=await w.bibCarga(),Z=app.ev("ZONAS"),M=app.ev("MUSC"),EX=app.ev("EX"),G=app.ev("MUSCGOAL"),mal=[];expect(B).toHaveLength(302);let n=0;
+      B.forEach(b=>{if(!app.ev("ZNAME")[(b.p||[])[0]])mal.push(b.s+": sin músculo");if(b.yaEs){if(!EX[b.yaEs])mal.push(b.s+": no es "+b.yaEs);return;}
+        const id=w.creaEjercicio({fig:b.s,de:"gym_tiron"});if(typeof id!=="string"){mal.push(b.s+": "+id.motivo);return;}
+        const p=(Z[id].p||[])[0];n++;if(!p)mal.push(b.s+": creado sin músculo");else if(G[p]!=null&&(M[id]||{})[p]!==1)mal.push(b.s+": no suma a "+p);});
+      expect(mal).toEqual([]);expect(n).toBeGreaterThan(230);app.sembrar({});w.mergeCustom();});
+  });
+
   escenario("Biblioteca · buscar",F.dueno,()=>{
     const busca=async(app,t,f)=>{await app.w.bibCarga();return app.w.buscaBib(t,f).map(b=>b.s);};
     test("encuentra por palabras sueltas, sin tildes ni mayúsculas, por otros nombres y en inglés",async app=>{
@@ -140,6 +162,13 @@
       for(const id in ANTES){const r=w.creaEjercicio({name:ANTES[id],zona:"core"});if(!r||r.ok!==false||r.id!==id)mal.push("crear: "+ANTES[id]);
         if(app.ev("FIGSLUG")[id]&&!w.buscaBib(ANTES[id].replace(/\s*\(.*?\)/g,"")).slice(0,3).some(b=>b.yaEs===id))mal.push("biblioteca: "+ANTES[id]);}
       expect(mal).toEqual([]);app.reiniciarMemoria();});
+    test("uno de la biblioteca no se repite: ni con su nombre de antes ni con el de ahora, se agregara cuando se agregara",async app=>{
+      const w=app.w,B=await w.bibCarga(),b=B.find(x=>x.s==="banded-dead-bug");expect(!!b.antes&&b.antes!==b.n).toBe(true);
+      for(const puesto of [b.antes,b.n]){
+        app.sembrar({rp_custom:{u_a:{name:puesto,type:"reps",sets:3,reps:10,rest:60,zona:"core",fig:b.s}}});w.mergeCustom();
+        for(const def of [{fig:b.s},{name:b.antes,zona:"core"},{name:b.n,zona:"core"}]){const r=w.creaEjercicio(def);expect([puesto,JSON.stringify(def),r.ok,r.id]).toEqual([puesto,JSON.stringify(def),false,"u_a"]);}
+        [b.antes,b.n].forEach(t=>expect(app.ev("nombresEj")("u_a")).toContain(t));}
+      app.sembrar({});w.mergeCustom();app.reiniciarMemoria();});
     test("el que ya se agregó de la biblioteca con su nombre de antes no se vuelve a ofrecer con el nuevo",async app=>{
       const w=app.w;await w.bibCarga();const ofrece=()=>{w.openAddEx("cuello_rostro");w.addVer("cuello_rostro",false);app.$("#addq").value="dead bug con banda";w.addExList("cuello_rostro");return !!app.$('#addBib [data-bib="banded-dead-bug"]');};
       app.sembrar({});w.openRoutine("cuello_rostro");expect(ofrece()).toBe(true);
