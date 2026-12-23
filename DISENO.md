@@ -406,7 +406,12 @@ sitio, que se explica bajo su fila.
   quedaba sin músculo: no sumaba a la semana ni tenía relevos. Sin dibujo, `deduceEj` saca de las palabras el músculo, el
   aparato y el patrón, y del patrón, las series, el descanso y los otros músculos (los que comparte la mayoría de los suyos en la
   biblioteca). **Manda lo que dice el nombre, no el más parecido del buscador**: a «Curl en máquina» le sale el curl femoral.
-  Un dibujo ajeno no se pone nunca: se ve el mapa, con «Elegir animación» y «Poner un video».
+  Un dibujo de otro gesto no se pone nunca: se ve el mapa, con «Elegir animación» y «Poner un video».
+- **Si no hay el suyo, el de otro del mismo gesto, y se dice** (HU-124): «Parecida a: Press inclinado con barra». Hasta aquí era
+  «un dibujo ajeno no se pone nunca», y no alcanzó: las variantes corrientes (en Smith, en Hammer, a una mano, con pausa) salían
+  sin ninguna teniendo la biblioteca 302. Los datos salen del nombre y no de la prestada; los pasos quedan vacíos, porque los
+  de otro aparato enseñarían otra cosa. Elegida a mano, es la suya si el ejercicio es ese, y si no, también dice «Parecida a».
+  Cambiar el aparato vuelve a buscarla. «Quitar» se recuerda (`sinFig`); no encontrarla no se apunta.
 - **Si el nombre no dice el músculo, no se adivina: se pregunta solo eso**, con un toque, entre los que pueden ser («Press
   hammer»: pecho u hombro) o entre los más corrientes, con «Otro» y «No lo sé». Sale al dejar de escribir; al tocar «Crear» sin
   contestar se crea en cuanto se contesta. Cardio, movilidad, estirar y equilibrio no preguntan: no suman series.
@@ -4587,6 +4592,6 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 
   ejercicios son el mismo. **`figuraSuya(…)`** (HU-124) da `{s, igual}`: la suya o, con `igual:false`, la del **mismo gesto**.
   Quita del nombre lo que no cambia ni el gesto ni la postura (`BIB_MATIZ`: Hammer, Smith, pausa, pies altos, a una mano,
   agarres…), de menos a más, y vuelve a preguntar a `figuraPara`; lo que nadie previó la hace callar. Si el nombre dice sentado,
-  de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 440
+  de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 456
   nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. **`deduceEj(nombre,{zona,eq,casa})`** da
   sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser.

@@ -59,7 +59,7 @@ Peso muerto en déficit|~deadlift; Peso muerto a una pierna con mancuerna|=singl
 Peso muerto piernas rígidas|~romanian-deadlift|-|=romanian-deadlift; Peso muerto rumano con pausa|~dumbbell-romanian-deadlift|~romanian-deadlift
 Buenos días en Smith|~good-morning; Buenos días sentado|-; Hip thrust con pausa|~hip-thrust|~dumbbell-hip-thrust; Hip thrust a una pierna|~hip-thrust|~dumbbell-hip-thrust
 Hip thrust con barra y banda|~hip-thrust|~banded-hip-thrust; Puente de glúteo con pies elevados|~glute-bridge; Patada de glúteo en polea|=cable-kickback|~cable-kickback
-Patada de glúteo en máquina|-|~machine-glute-kickback; Abducción de cadera de pie en polea|=cable-standing-hip-abduction
+Patada de glúteo en máquina|=machine-glute-kickback; Abducción de cadera de pie en polea|=cable-standing-hip-abduction
 Gemelos en prensa a una pierna|~leg-press-calf-raise; Gemelos sentado en máquina con pausa|~seated-calf-raise; Gemelos de pie en Smith|~standing-calf-raise|~calf-raise
 Elevación de talones sentado|=seated-calf-raise|~seated-calf-raise; Pantorrilla a una pierna con mancuerna|~single-leg-calf-raise; Plancha con peso|~plank; Plancha alta|-
 Plancha lateral con rodillas apoyadas|-; Elevación de piernas en paralelas|-|~seated-knee-tuck; Crunch en polea arrodillado|-; Crunch en máquina|-
@@ -151,11 +151,14 @@ Superman con pausa|~superman|~superman-hold; Caminar de lado con banda|=banded-l
 Caminadora inclinada|=treadmill-incline-walk|~treadmill-incline-walk|-; Bicicleta spinning|-|=cycling|~cycling; Sentarse y levantarse sin manos|-
 Marcha en el puesto con apoyo|-|~high-knees; Elevación de brazos con botellas|-; Remo sentado en silla con banda|-|~seated-row
 Estiramiento de pecho en la puerta|=doorway-chest-stretch|~doorway-chest-stretch; Estiramiento de cuádriceps apoyado en la pared|-|~standing-quad-stretch
-Estiramiento de glúteo sentado|-; Rotación de cadera de pie|-; Pararse en puntas y talones|-`.split(/[;\n]/).map(l=>l.trim().split("|"));
+Estiramiento de glúteo sentado|-; Rotación de cadera de pie|-; Pararse en puntas y talones|-
+  Jalón en polea|=lat-pulldown; Jalón al pecho en polea|=lat-pulldown; Jalón a una mano en polea|~lat-pulldown; Jalón a la cara en polea|=face-pull; Jalón a la cara|=face-pull
+  Prensa de hombros|=machine-shoulder-press; Tríceps en polea|~tricep-pushdown; Pantorrilla en Smith|~standing-calf-raise; Pantorrilla sentado en Smith|-; Elevación de talones en el escalón|~calf-raise
+  Colgado pasivo en barra|=dead-hang; Colgado activo en barra|=active-hang; Flexiones inclinadas en barra|=incline-push-up; Barra fija|=pull-up; Curl con barra|=ez-bar-curl; Contractora inversa|-`.split(/[;\n]/).map(l=>l.trim().split("|"));
 
   escenario("Animación · la figura de cada nombre (HU-124)",F.vacio,()=>{
-    test("a 440 nombres de verdad: la suya, la del mismo gesto o ninguna; nunca la de otro",async app=>{
-      await app.w.bibCarga();const otra=[],falta=[],que=r=>r?(r.igual?"=":"~")+r.s:"-";expect(NOMBRES).toHaveLength(440);
+    test("a 456 nombres de verdad: la suya, la del mismo gesto o ninguna; nunca la de otro",async app=>{
+      await app.w.bibCarga();const otra=[],falta=[],que=r=>r?(r.igual?"=":"~")+r.s:"-";expect(NOMBRES).toHaveLength(456);
       NOMBRES.forEach(([n,...e])=>{const r=que(app.w.figuraSuya({nombre:n}));if(e.indexOf(r)>=0)return;(r==="-"?falta:otra).push(n+": "+r+", y no "+e.join(" o "));});
       expect(otra).toEqual([]);expect(falta).toEqual([]);
       /* todas existen y se pintan */
@@ -214,5 +217,43 @@ Estiramiento de glúteo sentado|-; Rotación de cadera de pie|-; Pararse en punt
           if(t.some(r=>pisa(p,r)))n("pisa «Cómo se hace»");if(R.scrollWidth>a)n("desborda");}}
       finally{fr.style.width=an[0];fr.style.height=an[1];R.style.fontSize="";vacia(app);}
       expect(mal).toEqual([]);});
+  });
+
+  const oye=app=>app.ev("sordoT=hojaT=-Infinity"),ve=(app,id)=>app.$("#"+id).classList.contains("show"),cierra=(app,id)=>app.hasta(()=>!ve(app,id),3000,"cerrar "+id),
+    escribe=(app,id,v)=>{const e=app.$("#"+id);e.value=v;e.dispatchEvent(new app.w.Event("input",{bubbles:true}));},val=(app,id)=>app.$("#"+id).value,
+    cambia=(app,id,v)=>{const e=app.$("#"+id);e.value=v;e.dispatchEvent(new app.w.Event("change",{bubbles:true}));},
+    form=async(app,id)=>{["planov","swapov"].forEach(i=>app.$("#"+i).classList.remove("show","sale"));oye(app);app.w.openRoutine(K);if(id)app.w.openEditCustom(K,id);else{app.w.openAddEx(K);oye(app);app.w.openCustomForm(K);}oye(app);await app.w.bibCarga();await null;},
+    boton=(app,t)=>app.$$("#cx_fig .minibtn").find(b=>txt(b)===t),dice=app=>txt(app.$('#cx_fig [role="status"]')),
+    guarda=async(app,id)=>{app.w.saveCustom(K,id);await cierra(app,"swapov");await app.espera(30);const c=app.leer("rp_custom");return id?c[id]:Object.values(c).pop();},
+    elige=async(app,b,q,s)=>{b.click();oye(app);if(q)escribe(app,"figq",q);app.$('#figList [data-fig="'+s+'"]').click();await cierra(app,"planov");oye(app);};
+
+  escenario("Animación · creando a mano (HU-124)",F.vacio,()=>{
+    test("el nombre trae la suya o la parecida, y lo demás sale de lo que dice el nombre, no de la prestada",async app=>{
+      vacia(app);await form(app);
+      for(const [n,d,z,q] of [["Press inclinado en Smith","Parecida a: Press inclinado con barra","pecho","maquina"],["Remo en máquina Hammer","Parecida a: Remo sentado en máquina","espalda","maquina"],["Prensa a una pierna","Parecida a: Prensa inclinada","cuadriceps","maquina"],
+        ["Remo en T con agarre ancho","Parecida a: Remo en T","espalda","maquina"],["Press con landmine","Animación: "+app.w.BIB.find(b=>b.s==="landmine-press").n,"delt_anterior",null],["Sentadilla péndulo","Sin animación: se verá el mapa de músculos","cuadriceps","maquina"]]){
+        escribe(app,"cx_name",n);expect([n,dice(app),val(app,"cx_zona"),q===null?null:val(app,"cx_eq")]).toEqual([n,d,z,q]);}
+      /* los pasos de otra máquina enseñarian otra cosa */
+      escribe(app,"cx_name","Press inclinado en Smith");expect(val(app,"cx_steps")).toBe("");expect(app.w.cxFalta()).toBe(false);
+      const c=await guarda(app);expect([c.name,c.par,"fig" in c,"sinFig" in c,c.zona,c.eq,c.pat]).toEqual(["Press inclinado en Smith",PAR,false,false,"pecho","maquina","empuje_h"]);
+      await form(app);escribe(app,"cx_name","Press con landmine");const e=await guarda(app);expect([e.fig,"par" in e]).toEqual(["landmine-press",false]);vacia(app);});
+    test("cambiar el aparato cambia la figura; con uno que no cuadra, el mapa",async app=>{
+      vacia(app);await form(app);escribe(app,"cx_name","Press de banca con pausa");expect(app.ev("cx.par.s")).toBe("bench-press");
+      cambia(app,"cx_eq","mancuerna");expect(app.ev("cx.par.s")).toBe("dumbbell-bench-press");cambia(app,"cx_eq","banda");expect([app.ev("cx.par"),dice(app)]).toEqual([null,"Sin animación: se verá el mapa de músculos"]);
+      escribe(app,"cx_name","Press de banca");cambia(app,"cx_eq","mancuerna");expect(app.ev("cx.fig")).toBe("dumbbell-bench-press");vacia(app);});
+    test("elegida a mano se queda aunque cambie el nombre, y dice a cuál se parece si no es ese ejercicio",async app=>{
+      vacia(app);await form(app);escribe(app,"cx_name","Curl raro del profe");await elige(app,boton(app,"Elegir animación"),"curl martillo","hammer-curl");
+      const n=app.w.BIB.find(b=>b.s==="hammer-curl").n;expect(dice(app)).toBe("Parecida a: "+n);expect([val(app,"cx_zona"),val(app,"cx_eq")]).toEqual(["biceps","mancuerna"]);
+      escribe(app,"cx_name","Curl martillo cruzado");expect(dice(app)).toBe("Animación: "+n);escribe(app,"cx_name","Remo en T");expect(dice(app)).toBe("Parecida a: "+n);
+      escribe(app,"cx_name","Curl raro del profe");const c=await guarda(app);expect([c.par,"fig" in c]).toEqual([{s:"hammer-curl",n:n},false]);vacia(app);});
+    test("«Quitar» se recuerda: no vuelve con el nombre ni al editar, y elegir otra lo olvida",async app=>{
+      vacia(app);await form(app);escribe(app,"cx_name","Press inclinado en Smith");boton(app,"Quitar").click();expect(dice(app)).toContain("Sin animación");expect(txt(app.doc.activeElement)).toBe("Elegir animación");
+      escribe(app,"cx_name","Press inclinado en Smith con pausa");expect(dice(app)).toContain("Sin animación");const c=await guarda(app);expect([c.sinFig,"par" in c,"fig" in c]).toEqual([true,false,false]);
+      const id=Object.keys(app.leer("rp_custom"))[0];await form(app,id);const d=await guarda(app,id);expect(d.sinFig).toBe(true);
+      await form(app,id);await elige(app,boton(app,"Elegir animación"),"press inclinado con barra",PAR.s);const e=await guarda(app,id);expect([e.par,"sinFig" in e]).toEqual([PAR,false]);
+      /* editar sin tocarla la deja como estaba */
+      await form(app,id);expect(dice(app)).toBe("Parecida a: "+PAR.n);escribe(app,"cx_name","Otro nombre");expect((await guarda(app,id)).par).toEqual(PAR);vacia(app);});
+    test("no encontrarla no es decir que no: sin figura no queda apuntado nada",async app=>{
+      vacia(app);await form(app);escribe(app,"cx_name","Sentadilla péndulo");const c=await guarda(app);expect(["fig","par","sinFig"].filter(k=>k in c)).toEqual([]);vacia(app);});
   });
 })();

@@ -2138,14 +2138,16 @@ function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoj
    mapa y, si el nombre no dice el musculo, se pregunta solo eso. Todo se lee en una linea,
    que al tocarla se abre. Lo que la persona toca ya no se le cambia.
    cx: {fig: el dibujo puesto o "", mano: lo eligio la persona, toco:{campo:1}, d: lo deducido
-   sin dibujo, nose: dijo «No lo sé», mas: pidio ver todos los musculos, va: toco «Crear»} */
+   sin dibujo, nose: dijo «No lo sé», mas: pidio ver todos los musculos, va: toco «Crear»}
+   HU-124: par, el de otro del mismo gesto si no hay el suyo ({s,n}, como se guarda); eli, el que
+   eligio la persona; no: dijo que ninguno */
 let cx=null;
 function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"reps",
     hold=t==="hold"||t==="hold_side",opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`,
     otros=id?ZONAS[id].s:[],e=(id&&EX[id])||{},vid=videoOK(e.video)?vidInfo(id):null,opc=' <span class="optsub">(opcional)</span>',
     /* lo que se buscaba y no estaba es, casi siempre, el nombre */
     nombre=id?c.name||"":(($("addq")||{}).value||"").trim();
-  cx={fig:c.fig||"",mano:!!id,toco:{},nuevo:!id,k:k,ya:"",d:null};clearTimeout(cxT);clearTimeout(cxV);
+  cx={fig:e.fig||"",par:e.par||null,eli:"",no:c.sinFig===true,mano:!!id,toco:{},nuevo:!id,k:k,ya:"",d:null};clearTimeout(cxT);clearTimeout(cxV);
   $("swapTitle").textContent=id?"Editar ejercicio":"Nuevo ejercicio";
   $("swapBody").innerHTML=`<div class="cxf" oninput="cxToca(event)" onchange="cxToca(event)">
     <label>Nombre<input id="cx_name" maxlength="60" value="${esc(nombre)}" placeholder="Ej. Remo en T" autocomplete="off" oninput="cxBusca()"></label>
@@ -2176,10 +2178,14 @@ function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"re
   if(!id)setTimeout(()=>{const n=$("cx_name");if(n)n.focus();},60);}
 function cxToca(e){if(!cx)return;if(e.target.id)cx.toco[e.target.id]=1;cx.va=false;cxLinea();}
 const bibDe=sl=>sl&&(window.BIB||[]).find(b=>b.s===sl)||null;
-/* el dibujo que casa con el nombre, si es claro; si no, ninguno: uno equivocado enseña mal.
-   El que eligio la persona se queda, y si lo quito, el nombre no lo vuelve a poner */
-function cxBusca(){cxYa();cxSabe();if(!cx||!cx.nuevo||cx.mano&&cx.fig)return;
-  const n=$("cx_name").value.trim();cxPon(!cx.mano&&n.length>3&&typeof figuraPara==="function"&&figuraPara({nombre:n})||"");}
+const parDe=sl=>({s:sl,n:bibDe(sl).n.replace(/\s*\(.*?\)/g,"").trim()});
+/* el dibujo que casa con el nombre, o el de otro del mismo gesto; si no es claro, ninguno: uno
+   equivocado enseña mal. El que eligio la persona se queda, y si lo quito, el nombre no lo vuelve
+   a poner. El elegido es suyo si es esa variante: de otro se dice a cual se parece */
+function cxBusca(){cxYa();cxSabe();if(!cx||!cx.nuevo&&!cx.eli)return;
+  const n=$("cx_name").value.trim(),q=cx.toco.cx_eq?$("cx_eq").value:"",f=(cx.eli||!cx.mano&&n.length>3)&&typeof figuraSuya==="function"&&figuraSuya({nombre:n,eq:q})||{};
+  if(cx.eli){const suyo=!n||f.igual&&f.s===cx.eli||mismoNombre(n,bibDe(cx.eli).n);cxPon(suyo?cx.eli:"",suyo?null:parDe(cx.eli));}
+  else cxPon(f.igual?f.s:"",f.s&&!f.igual?parDe(f.s):null);}
 /* HU-99: si ese nombre es, dicho de otra forma, uno que ya existe, primero ese: con dos
    iguales el historial queda partido */
 function cxYa(){const el=$("cx_ya"),n=$("cx_name").value.trim();if(!el||!cx||!cx.nuevo)return;
@@ -2192,10 +2198,14 @@ function cxYa(){const el=$("cx_ya"),n=$("cx_name").value.trim();if(!el||!cx||!cx
   cxV=setTimeout(()=>{if(cx&&cx.ya===x&&cx.dicho!==x&&$("cx_voz")){cx.dicho=x;$("cx_voz").textContent=t;}},900);}
 let cxT=0,cxV=0;
 const CX_NADA={t:"reps",sets:3,reps:10,rest:60,load:true,p:[],s2:[],eq:"",pat:"",pasos:[],entre:[]};
-/* pone un dibujo, o ninguno, y en uno nuevo lo suyo en lo que nadie ha tocado */
-function cxPon(sl){const n=$("cx_name").value.trim();if(sl!==cx.fig){cx.fig=sl;cx.mapa=null;}if(!cx.nuevo){cxLinea();return;}
-  cx.d=sl?null:n&&typeof deduceEj==="function"?deduceEj(n,{zona:cx.toco.cx_zona?$("cx_zona").value:"",eq:cx.toco.cx_eq?$("cx_eq").value:"",casa:(ROUTINES[cx.k]||{}).group==="Casa"}):CX_NADA;
-  const b=bibDe(sl)||cx.d||CX_NADA,t=b.t==="cardio"?"hold":b.t,hold=/^hold/.test(t),
+/* pone un dibujo, o ninguno, y en uno nuevo lo suyo en lo que nadie ha tocado. Con uno prestado por
+   el nombre, lo que dice el nombre: es otra variante, y sus pasos son de otro aparato */
+function cxPon(sl,par){const n=$("cx_name").value.trim(),pa=par||null;if(sl!==cx.fig||(pa||{}).s!==(cx.par||{}).s){cx.fig=sl;cx.par=pa;cx.mapa=null;}if(!cx.nuevo){cxLinea();return;}
+  const de=eq=>n&&typeof deduceEj==="function"?deduceEj(n,{zona:cx.toco.cx_zona?$("cx_zona").value:"",eq:eq,casa:(ROUTINES[cx.k]||{}).group==="Casa"}):CX_NADA,y=pa&&!cx.eli&&bibDe(pa.s);
+  cx.d=sl||cx.eli?null:de(cx.toco.cx_eq?$("cx_eq").value:"");
+  /* lo que el nombre no dice, el aparato o el musculo, si es de la que se enseña */
+  if(y&&cx.d&&!cx.d.eq&&!cx.toco.cx_eq&&y.eq)cx.d=de(y.eq);if(y&&cx.d&&!cx.d.p.length)cx.d=Object.assign({},cx.d,{p:y.p,s2:y.s2,pat:y.pat,entre:null});
+  const b=bibDe(sl||cx.eli)||cx.d||CX_NADA,t=b.t==="cardio"?"hold":b.t,hold=/^hold/.test(t),
     pon=(f,v)=>{if(!cx.toco[f])$(f).value=v;},zona=CXZONAS.indexOf(b.p[0])>=0?b.p[0]:"",mas=b.p.slice(1).concat(b.s2);
   if(!cx.toco.cx_type&&$("cx_type").value!==t){const a=$("cx_amt").value;$("cx_type").value=t;cxType();if(cx.toco.cx_amt)$("cx_amt").value=a;}
   const h2=/^hold/.test($("cx_type").value);
@@ -2204,7 +2214,7 @@ function cxPon(sl){const n=$("cx_name").value.trim();if(sl!==cx.fig){cx.fig=sl;c
   if(!cx.toco.cx_otros)document.querySelectorAll("#swapBody .cxz .mchip").forEach(x=>x.setAttribute("aria-pressed",String(mas.indexOf(x.dataset.z)>=0)));
   cxPeso();cxCuerpo();cxOtros();cxPide();}
 /* elegir a mano el musculo o el aparato cambia lo que depende de el, si nadie lo ha tocado */
-function cxDijo(e){cx.toco[e.id]=1;if(cx.nuevo&&!cx.fig)cxPon("");else{cxOtros();cxSabe();}}
+function cxDijo(e){cx.toco[e.id]=1;if(cx.nuevo&&(!cx.fig||!cx.mano&&e.id==="cx_eq"))cxBusca();else{cxOtros();cxSabe();}}
 /* en uno que ya estaba, sin musculo y con un nombre que lo dice, se ofrece; ya: ponerlo. Nada
    mas cambia: las series y el descanso los puso la persona */
 function cxSabe(ya){const el=$("cx_pide"),n=$("cx_name").value.trim();if(!el||!cx||cx.nuevo)return;
@@ -2230,15 +2240,15 @@ function cxPide(ya){clearTimeout(cxT);const el=$("cx_pide");if(!el)return;if(!cx
   el.innerHTML=`<div role="group" aria-labelledby="cx_pideT"><div class="cxpide" id="cx_pideT">¿Qué músculo trabaja más?</div><div class="optsub">El nombre no lo dice, y con él suma a tu semana.</div>
     <div class="mchips">${l.map(z=>b(esc(zonaLabel(z)),"cxMus('"+z+"')")).join("")}${cx.mas?"":b("Otro","cx.mas=true;cxPide(true);$('cx_pide').querySelector('button').focus()")}${b("No lo sé","cxMus('')")}</div></div>`;}
 /* contestada, sigue lo que se habia pedido: si fue al tocar «Crear», se crea */
-function cxMus(z){const va=cx.va;if(z){$("cx_zona").value=z;cx.toco.cx_zona=1;}else cx.nose=true;cxPon("");
+function cxMus(z){const va=cx.va;if(z){$("cx_zona").value=z;cx.toco.cx_zona=1;}else cx.nose=true;cxPon("",cx.par);
   if(va)saveCustom(cx.k);else $("cx_mas").querySelector("summary").focus({preventScroll:true});}
 function cxEntrena(){const n=$("cx_name").value.trim().replace(/\s+/g," ");if(!n){toast("Ponle un nombre al ejercicio.");$("cx_name").focus();return;}addPide(cx.k,n);}
-function cxPintaFig(){const el=$("cx_fig"),b=bibDe(cx.fig),hay=!!cx.fig,z=$("cx_zona").value;if(!el)return;
-  el.innerHTML=`<div class="cxfig"><div class="diag">${hay?figuraSVG(cx.fig)||figHueco(cx.fig,"",false,ic("dumbbell")):z?zonaSVG({p:[z],s:Array.from(document.querySelectorAll('#swapBody .cxz .mchip[aria-pressed="true"]')).map(b=>b.dataset.z),eq:$("cx_eq").value},"mini"):ic("dumbbell","lg")}</div>
-    <div><div role="status">${hay?`Animación: <b>${esc(b?b.n:"puesta")}</b>`:"Sin animación: se verá el mapa de músculos"}</div>
-      <button type="button" class="minibtn" onclick="abreFigs(this)">${hay?"Cambiar":"Elegir animación"}</button>${hay?`<button type="button" class="minibtn" onclick="cx.mano=true;cxPon('');$('cx_fig').querySelector('button').focus()">Quitar</button>`
+function cxPintaFig(){const el=$("cx_fig"),sl=cx.fig||(cx.par||{}).s||"",b=bibDe(sl),hay=!!sl,z=$("cx_zona").value;if(!el)return;
+  el.innerHTML=`<div class="cxfig"><div class="diag">${hay?figuraSVG(sl)||figHueco(sl,"",false,ic("dumbbell")):z?zonaSVG({p:[z],s:Array.from(document.querySelectorAll('#swapBody .cxz .mchip[aria-pressed="true"]')).map(b=>b.dataset.z),eq:$("cx_eq").value},"mini"):ic("dumbbell","lg")}</div>
+    <div><div role="status">${cx.par?`Parecida a: <b>${esc(cx.par.n)}</b>`:hay?`Animación: <b>${esc(b?b.n:"puesta")}</b>`:"Sin animación: se verá el mapa de músculos"}</div>
+      <button type="button" class="minibtn" onclick="abreFigs(this)">${hay?"Cambiar":"Elegir animación"}</button>${hay?`<button type="button" class="minibtn" onclick="cx.mano=cx.no=true;cx.eli='';cxPon('');$('cx_fig').querySelector('button').focus()">Quitar</button>`
         :`<button type="button" class="minibtn" onclick="$('cx_mas').open=true;$('cx_video').focus()">Poner un video</button>`}</div></div>`;
-  if(hay&&!figuraSVG(cx.fig)){const sl=cx.fig;figuraLista(sl).then(ok=>{if(ok&&cx&&cx.fig===sl)cxPintaFig();});}}
+  if(hay&&!figuraSVG(sl))figuraLista(sl).then(ok=>{if(ok&&cx&&(cx.fig||(cx.par||{}).s)===sl)cxPintaFig();});}
 /* elegirla a mano: la biblioteca entera, encima del formulario, que sigue como estaba */
 let figsTodas=false;
 function abreFigs(el){pushHist({ov:"plan"});ficha={id:"",el:el,y:window.scrollY,m:prefGet("chartMetric","w"),tras:null};figsTodas=false;
@@ -2255,7 +2265,7 @@ function pintaFigs(){const el=$("figList"),q=$("figq").value.trim();if(typeof bu
       <div style="flex:1;min-width:0"><div>${esc(b.n)}</div><div class="optsub">${esc(ZNAME[b.p[0]]||"")}</div></div></div>`).join("")
     +(ver<l.length?`<button type="button" class="minibtn vertodas" onclick="verFigs()">Ver las ${l.length}</button>`:"");}
 function verFigs(){const n=document.querySelectorAll("#figList .planopt").length;figsTodas=true;pintaFigs();const f=document.querySelectorAll("#figList .planopt")[n];if(f)f.focus({preventScroll:true});}
-function eligeFig(sl){fichaElige(()=>{if(!cx||!$("cx_fig"))return;cx.mano=true;cxPon(sl);$("cx_fig").querySelector("button").focus({preventScroll:true});});}
+function eligeFig(sl){fichaElige(()=>{if(!cx||!$("cx_fig"))return;cx.mano=true;cx.no=false;cx.eli=sl;cxBusca();$("cx_fig").querySelector("button").focus({preventScroll:true});});}
 /* el peso para empezar solo se pide si el ejercicio lleva peso */
 function cxPeso(){$("cx_kgl").style.display=$("cx_loadl").style.display!=="none"&&$("cx_load").checked?"":"none";}
 /* el peso corporal se suma al lastre: sin kg que registrar, no se pregunta */
@@ -2290,7 +2300,7 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
   const all=loadCustom(),isNew=!id,ya=all[id]||{},de=isNew?k:ya.de,foto=fotoRutinas();if(de)c.de=de;
   if(c.load&&$("cx_bw").checked)c.bw=true;
   /* la funcion viene del dibujo, o del nombre, si es del mismo musculo; si no, sigue la que tenia */
-  const b=bibDe(cx.fig)||cx.d;if(cx.fig)c.fig=cx.fig;if(b&&b.pat&&(b.p[0]||"")===c.zona)c.pat=b.pat;else if(ya.pat&&ya.zona===c.zona)c.pat=ya.pat;
+  const b=bibDe(cx.fig||cx.eli)||cx.d;if(cx.fig)c.fig=cx.fig;else if(cx.par)c.par=cx.par;else if(cx.no)c.sinFig=true;if(b&&b.pat&&(b.p[0]||"")===c.zona)c.pat=b.pat;else if(ya.pat&&ya.zona===c.zona)c.pat=ya.pat;
   if(isNew)id=claveNueva("u_",x=>all[x]);
   const lleno=()=>{volverA(foto);mergeCustom();toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);};
   all[id]=c;if(!jset("rp_custom",all)){lleno();return;}
