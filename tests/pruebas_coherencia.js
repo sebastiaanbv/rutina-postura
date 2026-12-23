@@ -216,6 +216,27 @@
       expect(W.porQueDebil(d,W.loadLogs())).toBe('<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>');app.reiniciarMemoria();});
   });
 
+  escenario("La app no se contradice · al día siguiente, sin cerrar (HU-103)",F.vacio,()=>{
+    const ayer=()=>F.fecha(1),aviso=app=>{const x=app.$("#finBody .semaviso");return x&&lee(x);},
+      /* n principales de Empuje hechos ayer y nada cerrado */
+      abierta=(app,n,mas)=>{const D=F.sinCerrar();pon(app,D);const l=app.w.routineBuckets(E).ent.map(x=>x.id).slice(0,n);
+        D.rp_session.log={};l.forEach((id,i)=>{D.rp_session.log[id]=[{w:10,reps:10,t:D.rp_session.startedAt+6e4*i}];});pon(app,Object.assign(D,mas));app.w.resumeSessionCheck();return l;},
+      MEDIAS="Se guarda como un entreno a medias: lo hecho queda en tu historial y en tu progreso, aunque no suma en la semana.";
+    test("no pide registrar más, que ahí no se puede: dice cómo se guarda. Si ya cuenta, nada; y sin escribir",app=>{
+      abierta(app,2);const antes=app.foto();app.w.renderFinish();
+      expect(aviso(app)).toBe(MEDIAS);expect(app.texto("#finBody")).not.toMatch(/registra/i);expect(app.foto()).toEqual(antes);
+      app.$("#finBody .btn").click();expect(app.w.aMedias(app.leer("rp_history")[0])).toBe(true);expect(app.w.gymSessionsByWeek()).toEqual({});
+      const todos=app.w.routineBuckets(E).ent.length;abierta(app,todos);expect(aviso(app)).toBe(null);app.reiniciarMemoria();});
+    test("cuenta con lo guardado a medias de ese día, no con lo de hoy",app=>{
+      const base=(app,f,l)=>({id:"x",key:E,name:"Empuje",iso:f+"T12:00:00.000Z",date:f,exDone:l.length,exTotal:12,exBase:12,exBaseDone:l.length,ids:l});
+      const l=abierta(app,2),b=app.w.routineBuckets(E),resto=b.ent.concat(b.se,b.fin.filter(x=>!x.calienta)).map(x=>x.id).filter(id=>l.indexOf(id)<0);
+      abierta(app,2,{rp_history:[base(app,app.w.today(),resto)]});expect(aviso(app)).toBe(MEDIAS);
+      abierta(app,2,{rp_history:[base(app,ayer(),resto.slice(0,5))]});expect(aviso(app)).toBe(null);app.reiniciarMemoria();});
+    test("el de hoy, que sí se puede seguir, dice cuántos faltan, como siempre",app=>{
+      const D=F.vacio();pon(app,D);app.w.openRoutine(E);app.w.startRoutine("press_banca_db");app.w.logSet();app.ev("clearTimer()");app.w.openFinish();
+      expect(aviso(app)).toMatch(/^Para que cuente en tu semana, registra al menos \d+ ejercicios más$/);app.reiniciarMemoria();});
+  });
+
   escenario("La app no se contradice · tu semana (HU-103)",F.vacio,()=>{
     const PLAN=[E,M,T,null,P,"rest","rest"],
       dias=app=>app.$$("#weekCard .day"),con=app=>dias(app).map((d,i)=>d.querySelector(".d .ic")?i:-1).filter(i=>i>=0),

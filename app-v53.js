@@ -1356,16 +1356,17 @@ function cuentaBase(k,ids,t){const b=routineBuckets(k,t),f=b.ent.concat(b.se,b.f
   return {exBase:base.length,exBaseDone:base.filter(hay).length};}
 /* el aviso de la hoja: cuantos principales faltan para que la sesion cuente
    en la semana. Solo en las rutinas de fuerza, que son las que cuentan */
-/* lo guardado hoy de k en sesiones que no llegaron al 60 %: cuenta con la
+/* lo guardado ese dia (o hoy) de k en sesiones que no llegaron al 60 %: cuenta con la
    de ahora (gymSessionsByWeek las suma igual) */
-function mediasHoy(k){const s={};(histIndex()[today()]||[]).filter(x=>x.key===k&&x.exBase&&x.ids&&aMedias(x)).forEach(x=>idsConOriginal(x).forEach(id=>s[id]=1));return Object.keys(s);}
+function mediasHoy(k,t){const s={};(histIndex()[t||today()]||[]).filter(x=>x.key===k&&x.exBase&&x.ids&&aMedias(x)).forEach(x=>idsConOriginal(x).forEach(id=>s[id]=1));return Object.keys(s);}
 /* HU-19: lo hecho en una sesion guardada. Lo que solo ese dia se hizo con otro
    ejercicio tambien da por hecho el original */
 function idsConOriginal(x){const h=campoSess(x,"swapHoy"),ids=x.ids||[];
   return ids.concat(Object.keys(h).filter(o=>ids.indexOf(h[o])>=0&&ids.indexOf(o)<0));}
-function avisoSemana(k,ids,t){if(GYMKEYS.indexOf(k)<0)return "";const b=cuentaBase(k,ids.concat(mediasHoy(k)),t);
+/* HU-103: el de otro dia (rescate) solo se puede guardar o descartar: no se le pide hacer mas, se dice que pasa */
+function avisoSemana(k,ids,t,rescate){if(GYMKEYS.indexOf(k)<0)return "";const b=cuentaBase(k,ids.concat(mediasHoy(k,t)),t);
   b.exBase=Math.min(b.exBase,...(histIndex()[t||today()]||[]).filter(x=>x.key===k).map(baseCorta));const falta=minimoSemana(b.exBase)-b.exBaseDone;
-  return (b.exBase&&falta>0)?`<div class="last semaviso">${ic("bulb","xs")} Para que cuente en tu semana, registra al menos ${falta} ${plural(falta,"ejercicio","ejercicios")} más</div>`:"";}
+  return (b.exBase&&falta>0)?`<div class="last semaviso">${ic("bulb","xs")} ${rescate?"Se guarda como un entreno a medias: lo hecho queda en tu historial y en tu progreso, aunque no suma en la semana.":`Para que cuente en tu semana, registra al menos ${falta} ${plural(falta,"ejercicio","ejercicios")} más`}</div>`:"";}
 /* cuenta como sesion si se registro la mayoria del trabajo, no por abrirla.
    HU-65: de los ejercicios principales (exBase), sin calentamientos; las
    sesiones de antes de v38 no lo traen y siguen con el total */
@@ -4931,7 +4932,7 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   h+=`<div class="finsum">
     <div class="fs"><b>${st.exDone}<span class="mut" style="font-size:var(--t-sm)">/${st.exTotal}</span></b><span>ejercicios</span></div>
     <div class="fs"><b>${st.sets}</b><span>${plural(st.sets,"serie","series")}</span></div>
-    <div class="fs">${terceraCifra(k,st.vol,st.dur)}</div></div>`+avisoSemana(k,st.ids,fecha);
+    <div class="fs">${terceraCifra(k,st.vol,st.dur)}</div></div>`+avisoSemana(k,st.ids,fecha,!!finRescue);
   let rows="";
   effList(k,fecha).forEach(id=>{const a=log[id]||[],e=EX[id];if(!e)return;
     const marcado=ck[id]&&!done[id];
