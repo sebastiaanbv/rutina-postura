@@ -2297,6 +2297,9 @@ function estacionDe(x){const q=eqDe(x),e=typeof x==="object"?{custom:1,fig:x.s}:
 /* las dos piden la misma, que es lo unico que se afirma; y otra: si no se sabe, otro aparato */
 function mismaEstacion(a,b){const x=estacionDe(a);return !!x&&x===estacionDe(b);}
 function otraEstacion(a,b){const x=estacionDe(a),y=estacionDe(b);return x===null||y===null||!x&&!y?eqDe(a)!==eqDe(b):x!==y;}
+/* HU-101: en el puesto de una prensa o un hack squat, una sentadilla con la mancuerna en las manos
+   la acaba el agarre antes que la pierna. Vale, pero detras de lo que se puede cargar parecido */
+const limitaAgarre=(x,id)=>eqDe(x)==="mancuerna"&&(EX[id]||{}).load===true&&patronDe(id)==="rodilla"&&/^(maquina|barra)$/.test(eqDe(id));
 
 /* ---- donde va ----
    Criterio de entrenador. Se calienta primero (moverse, y luego movilidad); lo que
@@ -2756,7 +2759,7 @@ function sinAparatos(k){return (ROUTINES[k]||{}).group==="Gimnasio"?["banda","si
    la del original es la que suele estar ocupada. Uno propio que hace lo mismo vale aunque uno
    lleve peso y el otro no (HU-99): la dominada asistida salia para el jalon solo la primera vez */
 function candidatosCambio(k,o,LOGS){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=LOGS||loadLogs(),cal=id=>EX[id].tag==="calent",
-    igual=id=>mismaFuncion(id,o)?otraEstacion(id,o)?2:1:0,suya=id=>EX[id].custom&&relevable(o)&&mismaFuncion(id,o)&&(r.group==="Gimnasio"||!EX[id].load),
+    igual=id=>mismaFuncion(id,o)?otraEstacion(id,o)&&!limitaAgarre(id,o)?2:1:0,suya=id=>EX[id].custom&&relevable(o)&&mismaFuncion(id,o)&&(r.group==="Gimnasio"||!EX[id].load),
     sinApt=sinAparatos(k),
     se=sePropone(k,o),vale=id=>id!==o&&se(id),dec=((r.swaps||{})[o]||[]).filter(vale);
   if(!e||!zona(o))return dec;
@@ -2796,7 +2799,7 @@ function tuyosLlano(){const t={};Object.keys(EX).forEach(id=>{if(esEj(id))t[iaLl
 /* si a ese puesto se le puede buscar relevo */
 const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"||patronDe(id)==="cardio");
 function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
-    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(b.dif>2?6:0)+(b.dif||1)/4;
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?5:0)+(b.dif>2?6:0)+(b.dif||1)/4;
   return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!esTuyo(ya,b)
       &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
@@ -2823,15 +2826,19 @@ function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delProgr
     suyos=l.filter(id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0),otros=l.filter(id=>suyos.indexOf(id)<0),
     /* HU-95: en el gimnasio, con la maquina ocupada se busca otra. Si a la vista no queda
        ninguna que haga lo mismo (HU-99), la biblioteca va delante, detras de lo que eligio la persona */
-    mios=cambioRadar?suyos:suyos.filter(id=>id===o||id===cur||misAlt(k,o).indexOf(id)>=0),
-    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&!suyos.concat(suyos.length<2?otros:[]).some(id=>id!==cur&&APARATO.test(eqDe(id))&&mismaFuncion(id,cur)&&otraEstacion(id,cur));
+    aVista=suyos.concat(suyos.length<2?otros:[]),pesa=id=>id!==cur&&APARATO.test(eqDe(id))&&mismaFuncion(id,cur)&&otraEstacion(id,cur)&&!limitaAgarre(id,cur),
+    /* HU-101: si por delante quedaria una que limita el agarre, las que cargan parecido (las suyas y
+       las de la biblioteca) van antes que ella */
+    mio=id=>id===o||id===cur||misAlt(k,o).indexOf(id)>=0,frena=aVista.some(id=>!mio(id)&&limitaAgarre(id,cur)),
+    mios=cambioRadar?suyos:suyos.filter(mio).concat(frena?aVista.filter(id=>!mio(id)&&pesa(id)):[]),
+    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&(frena||!aVista.some(pesa));
   $("swapTitle").textContent="Cambiar ejercicio";
   $("swapBody").innerHTML=(cambioRadar?`<div class="finhead">${esc(EX[cambioRadar].name)}</div>`
       :(otra?`<div class="last">Tienes ${esc(ROUTINES[otra].name)} a medias: el cambio de solo hoy se elige con esta rutina en marcha.</div>`
         :`<div class="mchips cuando" role="group" aria-label="Hasta cuándo vale el cambio">${[[false,"Solo hoy"],[true,"Siempre en esta rutina"]].map(([v,t])=>`<button type="button" class="mchip${v===siempre?" on":""}" aria-pressed="${v===siempre}" onclick="cambioSiempre=${v};pintaCambio('${k}','${o}');document.querySelector('#swapBody .mchip.on').focus()">${t}</button>`).join("")}</div>`)
         +(n?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc(EX[cur].name)}.</div>`:""))
     +mios.map(fila).join("")+(delante?'<div id="cambioAntes"></div>':"")+suyos.filter(id=>mios.indexOf(id)<0).map(fila).join("")
-    +(otros.length?`<details class="cxz parecidos"${suyos.length<2?" open":""}><summary>Otros parecidos</summary>${otros.map(fila).join("")}</details>`:"")
+    +(otros.some(id=>mios.indexOf(id)<0)?`<details class="cxz parecidos"${suyos.length<2?" open":""}><summary>Otros parecidos</summary>${otros.filter(id=>mios.indexOf(id)<0).map(fila).join("")}</details>`:"")
     +(cambioRadar?"":'<div id="cambioBib"></div>')
     /* HU-18: el original excluido no se ofrece, pero se puede traer de vuelta */
     +(cambioRadar?"":no[o]?`<div class="last">${esc(EX[o].name)} está entre los que no haces. <button class="exact" onclick="bajoElDedo();vuelveAIncluir('${o}')">Volver a incluir</button></div>`:"")
