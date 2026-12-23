@@ -1171,6 +1171,19 @@
       abre(app,sinHoy,PI,SQ);for(let i=app.w.doseHoy(PI,PR).sets;i>0;i--)app.w.apuntaSerie(PR,100,9,null,null);
       for(let i=app.w.doseHoy(PI,SQ).sets;i>0;i--){await una(app,50,9);if(i>1)app.w.skipRest();}
       expect([dura(app),sig(app).split(",")[0],app.leer("rp_session").paso.id]).toEqual([45,"Después: Empuje de cadera en máquina",GL]);await sale(app);expect(continua(app)).toEqual([GL,1]);app.reiniciarMemoria();});
+    test("corregida la última serie en ese descanso, se sigue por donde se iba: ni a uno ya hecho ni a la serie 1 de uno empezado, que se pisaba",async app=>{
+      const corrige=async(w,r)=>{app.w.guidedBack();app.calma();expect(app.ev("!!corrige")).toBe(true);await una(app,w,r);},log=id=>app.leer("rp_session").log[id].map(s=>[s.w,s.reps]);
+      /* el que viene lleva dos series: se vuelve a su tercera, y lo que se registre es la tercera */
+      abre(app,sinHoy,PI,SQ);await una(app,60,10);app.w.skipRest();await una(app,60,9);app.w.skipRest();app.w.guidedDejar();app.calma();expect(paso(app)[0]).toBe(PR);
+      for(let i=app.w.doseHoy(PI,PR).sets;i>0;i--){await una(app,100,12);if(i>1)app.w.skipRest();}
+      const va=sig(app);expect(va).toContain("Después: Sentadilla");await corrige(100,11);expect([sig(app),log(PR).pop()]).toEqual([va,[100,11]]);
+      app.w.skipRest();expect([paso(app),app.ev("!!corrige")]).toEqual([[SQ,3],false]);await una(app,60,8);expect(log(SQ)).toEqual([[60,10],[60,9],[60,8]]);
+      /* el de detras ya esta hecho: se anuncia el siguiente que falta, igual que sin corregir */
+      abre(app,sinHoy,PI,SQ);for(let i=app.w.doseHoy(PI,PR).sets;i>0;i--)app.w.apuntaSerie(PR,100,9,null,null);
+      for(let i=app.w.doseHoy(PI,SQ).sets;i>0;i--){await una(app,50,9);if(i>1)app.w.skipRest();}
+      const v2=sig(app),n=log(PR).length;expect(v2).toContain("Después: Empuje de cadera");await corrige(50,8);expect(sig(app)).toBe(v2);app.w.skipRest();expect([paso(app),app.ev("!!corrige"),log(PR).length]).toEqual([[GL,1],false,n]);
+      /* dentro del mismo ejercicio, corregir una de antes sigue llevando a la que va detras */
+      abre(app,sinHoy,PI,SQ);await una(app,60,10);await corrige(60,9);expect(sig(app)).toContain("Sigue: Serie 2");app.w.skipRest();expect(paso(app)).toEqual([SQ,2]);app.reiniciarMemoria();});
     test("la sesión no se alarga con un descanso que se agota horas después con la app fuera",async app=>{
       await acaba(app,PI,SQ);const t=app.leer("rp_session").lastAt,D=app.w.Date,n=D.now;try{D.now=()=>n.call(D)+4*3600e3;app.w.eval("tickFn()");}finally{D.now=n;}
       expect(paso(app)).toEqual([PR,1]);expect([app.leer("rp_session").lastAt,app.w.isChecked(PI,SQ)]).toEqual([t,true]);app.reiniciarMemoria();});

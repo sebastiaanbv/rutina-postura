@@ -5017,7 +5017,10 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   /* antes de apuntarla: si es record, markPR vibra despues y su patron la sustituye */
   Mov.vibra("serie");
   const s=steps[stepi],rir=curRir;curRir=null;useSessionLog(curRoutine);
-  const c=(corrige&&corrige.stepi===stepi&&(sessionLog[s.id]||[])[corrige.i]===corrige.rec)?corrige:null;corrige=null;trasCorregir=!!c;
+  const c=(corrige&&corrige.stepi===stepi&&(sessionLog[s.id]||[])[corrige.i]===corrige.rec)?corrige:null;corrige=null;
+  /* tras corregir se va a la serie de detras, aunque este hecha; de la ultima, a donde se iba (HU-132): la primera del ejercicio
+     siguiente podia estar ya registrada, y lo que se apuntara la sustituia */
+  trasCorregir=!!c&&!!steps[stepi+1]&&steps[stepi+1].id===s.id;
   /* corrigiendo (HU-66), la serie se sustituye en su sitio, como al editarla,
      y conserva su hora: es la misma serie */
   const w=s.load===true?curW:0,a=conAyuda(s.id)?curW:null;
