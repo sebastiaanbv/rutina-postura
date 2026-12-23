@@ -2492,6 +2492,6 @@ function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod
     document.body.appendChild(d);}
   d.firstChild.innerHTML=(tarda?'<b>La app está tardando en descargarse.</b> Si la conexión es lenta, espera un poco. Si no, vuelve a intentarlo.':'<b>La app no terminó de descargarse.</b> Revisa la conexión y vuelve a intentarlo.')+' Tus datos siguen guardados.';}
 function hayCodigo(){clearTimeout(esperaCod);if(sinCod)document.body.removeChild(sinCod);sinCod=null;}</script>
-<script src="app-v60.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
+<script src="app-v61.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
 </body>
 </html>

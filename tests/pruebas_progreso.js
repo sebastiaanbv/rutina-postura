@@ -476,11 +476,11 @@
       /* HU-17 mide en reps lo que va sin peso solo leyendo rp_logs: con los
          datos tal como los dejo v35 (sin rp_schema) no hay claves nuevas, ni
          escribe nada al pintar o al medir. Las claves de v35, mas rp_schema
-         (v36): la misma lista que CLAVES_V35 de pruebas_logica.js */
+         (v36) y rp_planes (HU-133): la misma lista que CLAVES_V35 de pruebas_logica.js */
       test("con los datos de v35, medir en reps no escribe nada ni crea claves",app=>{
         const permitidas=["rp_bw","rp_checks","rp_custom","rp_doses","rp_extras","rp_history","rp_lastexport","rp_logged",
           "rp_logs","rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_session","rp_streak","rp_swaps",
-          "rp_theme","rp_weekgoal","rp_schema"];
+          "rp_theme","rp_weekgoal","rp_schema","rp_planes"];
         expect(app.claves().filter(k=>permitidas.indexOf(k)<0)).toEqual([]);
         expect(app.leer("rp_schema")).toBe(app.ev("SCHEMA"));
         tab(app,"progress");
@@ -907,6 +907,13 @@
         /* HU-103: solo la cuenta el historial, que es de siempre */
         const [c28,siempre]=ct().split("Tu historial");expect(c28).not.toMatch(/a medias|60 %/);expect(siempre).toContain("3 entrenos de fuerza · 1 quedó a medias");},MIE);
       app.reiniciarMemoria();});
+    test("hecho el entreno de hoy, Progreso no invita a otro el mismo día; con uno a medias sí deja seguirlo (HU-131)",async app=>{
+      const hoy=app.w.today(),b=()=>["resumen","ejercicios","cuerpo"].map(v=>{app.progreso(v);return app.$$("#progBody button").filter(x=>/openRoutine/.test(x.getAttribute("onclick"))).length;}),
+        P=(plan,h)=>({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:plan,rp_history:h?[sesion("gym_empuje",hoy,"08:00")]:[]});
+      for(const plan of [Array(7).fill(null),Array(7).fill("gym_empuje")]){
+        limpio(app,P(plan));app.w.irA("progress");expect(b()[0]).toBe(1);
+        limpio(app,P(plan,true));app.w.irA("progress");expect(b()).toEqual([0,0,0]);}
+      app.reiniciarMemoria();});
     test("con «Otra rutina hoy» elegida, «Empezar la de hoy» de Progreso abre esa y no la del plan",async app=>{
       const hoy=app.w.today();
       limpio(app,{rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:Array(7).fill("gym_empuje"),rp_hoy:{date:hoy,key:"gym_pierna"}});
@@ -1058,7 +1065,7 @@
     function F_entrada(d){const p=n=>String(n).padStart(2,"0");
       return {key:"postura_movilidad",name:"Postura — Movilidad",iso:d.toISOString(),day:"",
         date:p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear(),time:"12:00",sets:0,vol:0,exDone:9,exTotal:9,dur:20,ids:[]};}
-    test("el botón de los vacíos abre la rutina de fuerza que toca: la de hoy, la que está a medias o la siguiente",async app=>{
+    test("el botón de los vacíos abre la rutina de fuerza que toca: la de hoy, la que está a medias o, si hoy no toca, la siguiente",async app=>{
       const M=MIE,abre=(datos,k,txt)=>{limpio(app,datos);app.w.renderProgress();
           const b=botones(app).find(x=>/openRoutine/.test(x.getAttribute("onclick")));
           expect(texto(b)).toBe(txt);b.click();
@@ -1070,8 +1077,9 @@
         /* hoy postura o descanso: la siguiente de fuerza del plan, por su nombre */
         abre({rp_plan:P("postura_movilidad")},"gym_pierna","Empezar Pierna");
         abre({rp_plan:P("rest")},"gym_pierna","Empezar Pierna");
-        /* la de hoy ya hecha */
-        abre({rp_plan:P("gym_tiron"),rp_history:[sesion("gym_tiron","2026-10-14","08:00")]},"gym_pierna","Empezar Pierna");
+        /* la de hoy ya hecha: ninguna, otra el mismo dia no se propone (HU-131) */
+        limpio(app,{rp_plan:P("gym_tiron"),rp_history:[sesion("gym_tiron","2026-10-14","08:00")]});app.w.renderProgress();
+        expect(botones(app).filter(x=>/openRoutine/.test(x.getAttribute("onclick"))).length).toBe(0);
         /* a medias */
         const t=Date.parse(M)-6e5;
         abre({rp_plan:P("gym_tiron"),rp_session:{v:1,key:"gym_pierna",date:"2026-10-14",startedAt:t,lastAt:t,stepi:0,src:"guided",log:{}}},

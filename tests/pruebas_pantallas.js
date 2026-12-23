@@ -1847,7 +1847,7 @@
       expect(enPaso(app)).toEqual([PB,4]);
       expect(!!app.$("#guided .last.corrige")).toBe(false);
       app.ev("curW=20;curReps=10");app.w.renderStep(true);await app.espera(750);app.$("#guided .gbtn.go").click();
-      await app.hasta(()=>app.ev("serieTO")===null&&app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
+      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();expect(enPaso(app)[0]).not.toBe(PB);
       expect(anotadas(app)).toHaveLength(4);
       app.w.clearTimer();app.reiniciarMemoria();});
     test("al llegar a un ejercicio con series ya anotadas se sigue por la que falta, y uno completo se pasa de largo",async app=>{
@@ -1895,8 +1895,7 @@
         if(vuelve){app.$("#toast .tact").click();expect(enPaso(app)).toEqual([PB,n]);await app.espera(650);}
         for(let i=anotadas(app).length;i<n;i++){
           expect(enPaso(app)).toEqual([PB,i+1]);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
-          /* entre ejercicios no hay descanso: la ultima pasa sola al siguiente */
-          if(i<n-1){await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso de la serie "+(i+1));app.w.skipRest();}}
+          await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso de la serie "+(i+1));app.w.skipRest();}
         await app.hasta(()=>app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
         expect(anotadas(app)).toHaveLength(n);
         app.w.toastFuera();app.w.clearTimer();app.reiniciarMemoria();}
@@ -1932,7 +1931,7 @@
       app.w.clearTimer();abre(app);anota(app,PB,3,31);anota(app,dos,2,8);app.w.startRoutine(PB);
       expect(enPaso(app)).toEqual([PB,4]);const prs=(app.leer("rp_session").pr||[]).filter(p=>p.id===dos).length;
       app.ev("curW=31;curReps=10");app.w.renderStep(true);await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();
-      await app.hasta(()=>app.ev("serieTO")===null&&app.ev("steps[stepi].id")!==PB,3000,"el ejercicio siguiente");
+      await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.w.skipRest();
       expect(enPaso(app)).toEqual([dos,3]);
       expect([app.ev("curW"),app.ev("curReps")]).toEqual(propuesta(dos));
       await app.espera(350);app.calma();app.$("#guided .gbtn.go").click();await app.hasta(()=>app.ev("serieTO")===null,3000,"la confirmación");
@@ -2166,7 +2165,8 @@
       test("sin descanso detrás, el toque doble en «Registrar serie» no apunta la serie del ejercicio siguiente, "+como,async app=>{
         const mal=[];reducido(app,red);
         try{for(const ms of [60,200,310,350,450,550,600]){
-            abre(app,PB,()=>Object.assign(F.dueno(),{rp_doses:{[K]:{[PB]:{sets:1}}}}));
+            /* el siguiente descansa 0: tampoco hay descanso al cambiar de ejercicio (HU-132) */
+            abre(app,PB,()=>Object.assign(F.dueno(),{rp_doses:{[K]:{[PB]:{sets:1},fondos_paralelas:{rest:0}}}}));
             const sig=app.ev("steps[stepi+1].id"),t0=app.w.performance.now();expect(sig).not.toBe(PB);
             fijo(app).click();await hastaMs(app,t0,ms);fijo(app).click();await hastaMs(app,t0,callado(ms));
             if(app.ev("steps[stepi].id")!==sig||seriesDe(app,PB)!==1||seriesDe(app,sig))mal.push(ms+" ms: "+seriesDe(app,PB)+" y "+seriesDe(app,sig));}}
