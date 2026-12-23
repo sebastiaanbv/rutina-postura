@@ -309,9 +309,10 @@ Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cer
 **La rotación la lleva la app** (HU-27, `resolveNext`). La hoja de un día empieza por la «Siguiente de…» de su sitio, «Descanso» y las rutinas de ese sitio; luego la postura y, al final, «Siguiente de…» y las rutinas del otro (HU-108: a quien entrena en casa la primera opción le decía «Siguiente de Gimnasio»). Su sitio sale del material y, sin elegirlo, del objetivo (`sitioMio`, `ruedaMia`). Con «Siguiente de…», ese día toca la que sigue a la última que se hizo, así que faltar uno lo aplaza y no lo pierde. El riel enseña la que tocará en cada uno de los días que faltan, y la tarjeta ofrece la de hoy por su nombre. Un día ya entrenado dice lo que se hizo; uno que pasó sin entrenar, «Siguiente». En la hoja, lo que hay puesto sale marcado.
 
 **La semana entera se pone de una vez** (HU-108, `pideSemana`). «Poner tu semana» llevaba al riel, que en un teléfono normal ya se veía: no pasaba nada, y quedaban siete días por tocar con trece opciones cada uno. Ahora abre «¿Qué días entrenas?»: siete letras con tres ya marcadas, no seguidas y con hoy entre ellas (si no, el primer día se abriría con «Día de descanso»), y debajo, en palabras, lo que quedará: «Lunes, miércoles y viernes: la siguiente de Casa». Hasta «Listo» no se guarda nada, y se deshace.
-- Guarda en `rp_plan` lo mismo que la hoja de cada día, con `ponPlan`: ni una clave ni un valor nuevos, así que el riel, el Calendario, los recordatorios y el entrenador no se enteran. Lo cambiado solo para una fecha (HU-96) se suelta en los días que cambian y sigue en los demás.
+- Guarda en `rp_plan` lo mismo que la hoja de cada día, con `ponPlan`: ninguna clave nueva, así que el riel, el Calendario, los recordatorios y el entrenador no se enteran. Lo cambiado solo para una fecha (HU-96) se suelta en los días que cambian y sigue en los demás.
 - Con una semana ya puesta parte de ella, desde «Cambiar mis días de entreno» en la hoja de cualquier día. Un día marcado conserva lo de fuerza que tuviera, fijo o «Siguiente de…»; uno sin marcar conserva la postura; y lo que sale se dice antes («Se quita: Empuje (lunes)»). Los que son «Siguiente de…» del otro sitio se quedan, y un botón los pasa todos al suyo: cambiar de gimnasio a casa era ir día por día.
 - La meta no se pregunta: es el número de días de fuerza del plan (`weekGoal`), y si cambia la hoja lo dice con la frase del entrenador. Con uno, dos o siete días funciona igual; con siete dice que se deje uno libre y deja aceptar. Con ninguno, «Listo» espera.
+- **Lo de antes de poner el plan no se debe** (HU-110, `metaViva`). Quien ponía lunes, miércoles y viernes un miércoles veía «0 de 3», hacía los dos que quedaban y el lunes leía «2 de 3»: un fallo que no era suyo. `ponPlan` apunta el día en que pasa de no haber días de fuerza a haberlos (`rp_prefs.planDesde`; no había ninguna fecha guardada que lo dijera), y esa semana la meta son los que quedaban más lo que ya se hubiera hecho, sin pasar de la de siempre ni bajar de uno. Constancia y el entrenador, igual. El riel no cambia: enseña el plan, y un día que pasó nunca llevó marca. Cambiar un plan ya puesto no mueve la fecha, o tocar un día borraría lo que faltó; y sin ella (los datos de antes) todo sigue como estaba.
 - Los siete van en una fila de 44 px o más, y por debajo de 350 px, en dos.
 
 **Lo que falta se dice en la tarjeta de hoy, con un enlace** (HU-69, `faltaHoy`). Como mucho uno, el último de los de debajo de la acción: «Elegir casa o gimnasio» si hoy no tiene nada puesto ni elegido y no hay material, porque entonces la propuesta sale a ciegas; si no, «Poner tu semana» cuando no hay ningún día puesto. Ninguno repite a otro: «Otra rutina hoy» cambia solo la de hoy y «Poner tu semana» lleva al riel y pregunta los días. Con una rutina en curso no sale: esa manda.
@@ -1006,9 +1007,9 @@ Mientras, cuentan las repeticiones, y la nota del ejercicio sirve para apuntar l
 
 ### Publicar v55
 
-`VERSION` pasa a «v55 · pulido», el código a `app-v55.js` y **`CACHE` sube a `mi-rutina-v43`**. Ninguna clave nueva, y dos
-campos: `a`, los kilos de ayuda, en las series de `rp_logs` y en `rp_reset` (HU-104), y `completa`, en las entradas de
-`rp_history` (HU-106). Una copia de antes entra igual; una de ahora abierta en la v54 no da error y conserva los dos.
+`VERSION` pasa a «v55 · pulido», el código a `app-v55.js` y **`CACHE` sube a `mi-rutina-v43`**. Ninguna clave nueva, y tres
+campos: `a`, los kilos de ayuda, en las series de `rp_logs` y en `rp_reset` (HU-104); `completa`, en las entradas de
+`rp_history` (HU-106); y `planDesde`, el día en que se puso el plan, en `rp_prefs` (HU-110). Una copia de antes entra igual; una de ahora abierta en la v54 no da error y conserva los tres.
 
 ### Publicar v54
 

@@ -1317,7 +1317,7 @@ const LIMPIA={
   rp_deload:d=>{const ok=x=>esObj(x)&&!!(x.from=fechaDe(x.from))&&!!(x.to=fechaDe(x.to));
     if(("from" in d||"to" in d)&&!ok(d)){delete d.from;delete d.to;}
     if("hist" in d)d.hist=listaDe(d.hist,ok);return d;},
-  rp_prefs:p=>{sinMalos(p,["banda"],esObj);if(p.banda)solo(p.banda,esTexto);
+  rp_prefs:p=>{sinMalos(p,["banda"],esObj);sinMalos(p,["planDesde"],fechaDe);if(p.banda)solo(p.banda,esTexto);
     /* una lista en la que no queda nada legible no es «ninguno»: es como no haber elegido */
     ["equipo","grupos","pesosDB"].forEach(c=>{if(!(c in p))return;const l=listaDe(p[c],c==="pesosDB"?x=>esNum(x)&&x>0:esTexto);
       if(l.length||(Array.isArray(p[c])&&!p[c].length))p[c]=l;else delete p[c];});return p;}};
@@ -1419,14 +1419,21 @@ function posturaSemana(){const desde=wkKey(new Date()),dias={};
 function weekGoal(){const p=loadPlan();
   const n=p.filter(esFuerza).length;
   return n||3;}
+/* HU-110: el dia en que se puso el plan (lo apunta ponPlan). Los de antes no lo traen: "" */
+function planDesde(){const d=prefGet("planDesde","");return FECHA.test(d)&&d<=today()?d:"";}
+/* la meta de la semana en curso. En la que se puso el plan, lo de antes de ese dia no se debe:
+   cuentan los que quedaban y lo que ya se hubiera hecho, sin pasar de la de siempre */
+function metaViva(){const n=weekGoal(),d=planDesde(),l=wkKey(new Date()),p=loadPlan();if(d<=l||!p.some(esFuerza))return n;
+  const ya=histRows().reduce((s,r)=>s+(GYMKEYS.indexOf(r.key)>=0&&r.date>=l&&r.date<d?r.cuenta:0),0);
+  return Math.max(1,Math.min(n,ya+p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length));}
 /* La meta de cada semana se congela en rp_weekgoal mientras la semana esta
    viva. Antes todas las semanas se median con el plan de HOY: pasar de 3 a 4
    dias volvia incumplidas las semanas viejas y la racha caia a 0. Las
    semanas anteriores a v35 no tienen foto y siguen con la meta actual. */
-function weekStats(){const m=gymSessionsByWeek(),goal=weekGoal(),hoy=new Date();
+function weekStats(){const m=gymSessionsByWeek(),goal=metaViva(),hoy=new Date();
   const actual=wkKey(hoy),hechas=m[actual]||0,gs=jget("rp_weekgoal",{});
   if(gs[actual]!==goal){gs[actual]=goal;jset("rp_weekgoal",gs);}
-  const gOf=k=>gs[k]!=null?gs[k]:goal;
+  const gOf=k=>gs[k]!=null?gs[k]:weekGoal();
   let racha=0,cur=wkMonday(hoy);
   for(;;){cur.setDate(cur.getDate()-7);const k=ds(cur);
     if((m[k]||0)>=gOf(k))racha++;else break;
@@ -4723,6 +4730,8 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
 /* la semana de siempre. El dia que cambia (y dia, aunque se elija lo que ya tenia) suelta lo
    que hubiera solo para esa fecha: si no, el riel seguiria enseñando lo otro */
 function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),n=Object.keys(s).length;
+  /* HU-110: el primero que se pone lleva su fecha (metaViva) */
+  if(!a.some(esFuerza)&&p.some(esFuerza)&&!prefSet("planDesde",today()))return false;
   Object.keys(s).forEach(f=>{const i=dowDe(f);if(f>=today()&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
   return jset("rp_plan",p)&&(Object.keys(s).length===n||guardaSemana(s));}
 /* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----
@@ -4870,7 +4879,7 @@ function pintaSem(){const p=loadPlan(),q=semPlan(),n=q.filter(esFuerza).length,l
   else l.push("Marca al menos un día.");
   $("semQue").innerHTML=l.map(t=>`<p>${t}</p>`).join("");}
 /* se compara dia a dia: un hueco y null son lo mismo, y sin cambios no se escribe ni se avisa */
-function guardaSem(){const p=loadPlan(),q=semPlan(),foto=fotoClaves(["rp_plan","rp_semana"]),igual=q.every((v,i)=>v===p[i]);
+function guardaSem(){const p=loadPlan(),q=semPlan(),foto=fotoClaves(["rp_plan","rp_semana","rp_prefs"]),igual=q.every((v,i)=>v===p[i]);
   if(!q.some(esFuerza))return;
   const ok=igual||ponPlan(q);if(!ok)volverA(foto);
   closePlan();sordo();if(igual)return;
@@ -9135,9 +9144,12 @@ function prReales(days,LOGS){return prFeed(days,LOGS).filter(p=>p.lvl===2);}
 function porEjercicio(prs){const m=new Map();prs.forEach(p=>{const q=m.get(p.id);if(!q||p.n>q.n)m.set(p.id,p);});return [...m.values()];}
 
 /* --- constancia --- */
-function adherence(){const rows=histRows(),from=dOffset(27),plan=loadPlan();
-  const planned=plan.filter(esFuerza).length*4;
-  const done=rows.filter(r=>GYMKEYS.indexOf(r.key)>=0&&r.date>=from).reduce((n,r)=>n+r.cuenta,0);
+/* previsto: lo que pide el plan (el de ahora o p) en esos 28 dias, desde que se puso; lo que se hizo
+   antes de ponerlo va en los dos lados (HU-110) */
+function adherence(p){const from=dOffset(27),plan=p||loadPlan(),de=planDesde(),rows=histRows().filter(r=>GYMKEYS.indexOf(r.key)>=0&&r.date>=from),
+    suma=l=>l.reduce((n,r)=>n+r.cuenta,0),n=Array.from({length:28},(x,i)=>dOffset(i)).filter(f=>f>=de&&esFuerza(plan[dowDe(f)])).length;
+  /* recien puesto y sin llegar al primer dia, uno: cero seria no tener plan */
+  const planned=plan.some(esFuerza)?Math.max(1,n+suma(rows.filter(r=>r.date<de))):0,done=suma(rows);
   return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}
 /* a: solo actividad fuera de la app. Si ese dia tambien hubo rutina, manda ella */
 function heatCells(act){const rows=histRows(),map={};

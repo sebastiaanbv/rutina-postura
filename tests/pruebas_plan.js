@@ -666,7 +666,7 @@
   const acepta=async app=>{app.ev("sordoT=-Infinity");listo(app).click();await cierra(app);};
   escenario("Tu semana de una vez (HU-108)",F.vacio,()=>{
     test("el primer día de cada quien: de las dos preguntas a la semana puesta, con tres días sueltos ya marcados y dicho en palabras",async app=>{
-      for(const [meta,sitio,v,grupo,ks] of [["masa","gimnasio",NG,"Gimnasio",GYM],["salud","casa",NC,"Casa",CASA]])for(const [hoy,dias,dice] of [[14,[0,2,4],"Lunes, miércoles y viernes"],[15,[1,3,5],"Martes, jueves y sábado"],[18,[1,3,6],"Martes, jueves y domingo"]])await en(app,hoy,async()=>{
+      for(const [meta,sitio,v,grupo,ks] of [["masa","gimnasio",NG,"Gimnasio",GYM],["salud","casa",NC,"Casa",CASA]])for(const [hoy,dias,dice,debe] of [[14,[0,2,4],"Lunes, miércoles y viernes",2],[15,[1,3,5],"Martes, jueves y sábado",2],[18,[1,3,6],"Martes, jueves y domingo",1]])await en(app,hoy,async()=>{
         app.reiniciarMemoria();app.sembrar({});app.w.show("home");app.w.renderHome();
         app.w.bvElige("goal",meta);app.w.bvElige("material",sitio);app.$("#bvGo").click();const antes=app.foto();
         app.$("#todayCard .falta").click();
@@ -678,7 +678,7 @@
         expect(app.foto()).toEqual(antes);await acepta(app);
         expect(app.leer("rp_plan")).toEqual(LIBRE.map((x,i)=>dias.includes(i)?v:"rest"));expect([localStorage.getItem("rp_semana"),localStorage.getItem("rp_hoy")]).toEqual([null,null]);
         expect(riel(app).filter(t=>t==="Descanso")).toHaveLength(4);expect(titulo(app)).toBe(app.ev("ROUTINES")[ks[0]].name);expect(app.$$("#todayCard .falta")).toEqual([]);
-        expect(app.texto("#toast")).toContain("Semana puesta");expect(app.texto("#stWeek")).toContain("0 de 3");
+        expect(app.texto("#toast")).toContain("Semana puesta");expect(app.texto("#stWeek")).toBe("0 de "+debe+" esta semana");   /* HU-110: lo de antes de hoy no se debe */
         await app.hasta(()=>app.doc.activeElement===app.$("#weekCard .day.on"),1000,"el foco en hoy");
         app.ev("sordoT=-Infinity");app.$("#toast .tact").click();expect(app.leer("rp_plan")).toBe(null);expect(riel(app)).toEqual(Array(7).fill("+"));});
       app.reiniciarMemoria();});
@@ -691,7 +691,7 @@
           expect(l.filter(t=>/meta/.test(t))).toEqual(["La meta pasa a "+n+(n===1?" día":" días")+" de fuerza por semana."]);
           expect(l.filter(t=>/^Con /.test(t))).toEqual(otra?[otra]:[]);
           await acepta(app);expect(app.leer("rp_plan")).toEqual(LIBRE.map((x,i)=>ds.includes(i)?NC:"rest"));
-          expect(app.w.weekGoal()).toBe(n);expect(app.texto("#stWeek")).toContain("0 de "+n);}
+          expect(app.w.weekGoal()).toBe(n);expect(app.texto("#stWeek")).toBe("0 de "+ds.filter(i=>i>=2).length+" esta semana");}   /* es miercoles (HU-110) */
         pon(app,{rp_prefs:CAS});app.w.ponerSemana();const f=app.foto();soloEstos(app);expect([lineas(app),listo(app).disabled]).toEqual([["Marca al menos un día."],true]);
         app.w.guardaSem();expect([hoja(app),app.foto()]).toEqual([true,f]);marca(app,1);expect(listo(app).disabled).toBe(false);app.w.closePlan();await cierra(app);expect(app.foto()).toEqual(f);});
       app.reiniciarMemoria();});
@@ -752,5 +752,53 @@
         const c=app.$("#planov .ovcard");if(c.scrollWidth>c.clientWidth+1)mal.push([an,pct,"ancho"]);app.w.closePlan();await cierra(app);}}
       finally{app.frame.style.width="400px";h.style.fontSize="";}
       expect(mal).toEqual([]);app.reiniciarMemoria();});
+  });
+
+  /* ---- HU-110: quien pone su semana un miercoles no debe el lunes ---- */
+  escenario("La semana empezada a mitad (HU-110)",F.vacio,()=>{
+    const GOAL=(app,n)=>expect(app.texto("#stWeek")).toBe(n+" esta semana"),pinta=app=>app.w.renderHome();
+    test("de la semana en que se pone el plan solo se deben los días que quedan; con ellos hechos está cumplida, y desde el lunes, la de siempre",async app=>{
+      for(const [prefs,ks] of [[GIM,GYM],[CAS,CASA]]){let H,P;
+        const dia_=(n,h,fn)=>en(app,n,()=>{pon(app,{rp_prefs:P,rp_plan:[0,1,2,3,4,5,6].map(i=>i<5&&i%2===0?prefs===GIM?NG:NC:"rest"),rp_history:h,rp_weekgoal:H});fn();H=app.leer("rp_weekgoal");});
+        await en(app,14,async()=>{pon(app,{rp_prefs:prefs});app.w.ponerSemana();soloEstos(app,0,2,4);
+          /* la meta de siempre es tres: no se habla de otra */
+          expect(lineas(app).some(t=>/meta/.test(t))).toBe(false);await acepta(app);GOAL(app,"0 de 2");
+          /* el riel sigue enseñando los tres dias: es el plan */
+          expect(riel(app).filter(t=>t!=="Descanso")).toHaveLength(3);expect(app.w.weekGoal()).toBe(3);P=app.leer("rp_prefs");H=app.leer("rp_weekgoal");});
+        await dia_(14,[ses(ks[0],14)],()=>{GOAL(app,"1 de 2");expect(app.w.weekStats().racha).toBe(0);expect(app.w.adherence()).toEqual({planned:1,done:1,pct:100});});
+        const dos=[ses(ks[1],16),ses(ks[0],14)];
+        await dia_(16,dos,()=>{GOAL(app,"2 de 2");expect([app.w.weekStats().semanaOK,app.w.weekStats().racha]).toEqual([true,1]);});
+        await dia_(19,dos,()=>{GOAL(app,"0 de 3");expect(app.w.weekStats().racha).toBe(1);expect(app.texto("#recapCard summary")).toBe("Semana pasada: 2 de 2 entrenos");
+          expect(app.w.adherence()).toEqual({planned:3,done:2,pct:67});});}
+      app.reiniciarMemoria();});
+    test("Constancia y el entrenador tampoco piden lo de antes de ponerlo, y con el plan puesto no se pide otra vez",async app=>{
+      const h=[ses(GT,8),ses(GE,6)];
+      await en(app,14,async()=>{pon(app,{rp_prefs:GIM,rp_history:h});app.w.ponerSemana();soloEstos(app,3,4);await acepta(app);
+        /* hoy no toca: aun no hay ninguno previsto, y lo hecho por su cuenta esta en los dos lados */
+        expect(app.w.adherence()).toEqual({planned:2,done:2,pct:100});app.w.show("progress");app.w.renderProgress();expect(txt(app.bloqueProg("pgConstancia"))).toContain("28 días: 100 % de tu plan");
+        const p=app.leer("rp_prefs");pon(app,{rp_prefs:p,rp_plan:["rest","rest","rest",NG,NG,"rest","rest"]});expect(app.w.adherence()).toEqual({planned:1,done:0,pct:0});
+        app.w.show("progress");app.w.renderProgress();const c=txt(app.bloqueProg("pgConstancia"));expect(c).toContain("0 de 2 entrenos");expect(c).not.toContain("Pon tus días");
+        await app.w.entCarga();const l=app.ev("entVerSemana()").split("\n");
+        expect(l[1]).toBe("lunes "+dia(12)+": descanso; aún sin plan");expect(l[4]).toBe("jueves "+dia(15)+": siguiente_gimnasio (gym_empuje); por venir");expect(l[8]).toContain("Días de fuerza: 0 de 2.");});
+      app.reiniciarMemoria();});
+    test("lo hecho antes de poner el plan cuenta, y la meta nunca pasa de la de siempre ni baja de uno",async app=>{
+      for(const [hoy,ds,h,n] of [[14,[0,2,4],[ses(GE,12)],"1 de 3"],[14,[1,3,5],[ses(GE,12)],"1 de 3"],[17,[0,2,4],[],"0 de 1"],[16,[0,2,4],[ses(GT,14),ses(GE,13),ses(GP,12)],"3 de 3"],[12,[0,2,4],[],"0 de 3"],[16,[4],[],"0 de 1"]])
+        await en(app,hoy,async()=>{pon(app,{rp_prefs:GIM,rp_history:h});app.w.ponerSemana();soloEstos(app,...ds);await acepta(app);expect([hoy,ds,app.texto("#stWeek")]).toEqual([hoy,ds,n+" esta semana"]);});
+      app.reiniciarMemoria();});
+    test("un día suelto en el riel también es poner el plan; cambiarlo después no mueve la fecha, y deshacer la quita",async app=>{
+      await en(app,14,async()=>{pon(app,{rp_prefs:GIM});const antes=app.foto();
+        for(const [d,n] of [[2,1],[4,2],[0,2]]){app.w.openPlan(d);app.w.setPlan(GE);await cierra(app);GOAL(app,"0 de "+n);}
+        app.w.jset("rp_plan",null);localStorage.removeItem("rp_plan");app.w.jset("rp_prefs",GIM);pinta(app);
+        app.w.ponerSemana();await acepta(app);expect(app.leer("rp_prefs")).not.toEqual(GIM);app.ev("sordoT=-Infinity");app.$("#toast .tact").click();expect(app.leer("rp_prefs")).toEqual(antes.rp_prefs?JSON.parse(antes.rp_prefs):GIM);});
+      /* al dia siguiente se quita un dia y se pone otro: sigue siendo la que empezo el miercoles */
+      await en(app,15,async()=>{pon(app,D(["rest","rest",NG,"rest",NG,"rest","rest"],[],{rp_prefs:Object.assign({planDesde:dia(14)},GIM)}));
+        app.w.ponerSemana();soloEstos(app,0,1,2,4);await acepta(app);expect(app.leer("rp_prefs").planDesde).toBe(dia(14));GOAL(app,"0 de 2");});
+      app.reiniciarMemoria();});
+    test("un plan de antes, sin esa fecha, se queda como estaba al cambiarlo; y una fecha rara o por venir no cuenta",async app=>{
+      const P=[NG,"rest",NG,"rest",NG,"rest","rest"];
+      await en(app,14,async()=>{pon(app,D(P));GOAL(app,"0 de 3");expect(app.w.adherence().planned).toBe(12);app.w.ponerSemana();soloEstos(app,0,2,4,5);await acepta(app);
+        GOAL(app,"0 de 4");expect(app.leer("rp_prefs")).toEqual(GIM);expect(app.w.adherence().planned).toBe(16);
+        for(const x of [dia(15),"ayer",5,null,{},dia(1)]){pon(app,D(P,[],{rp_prefs:Object.assign({planDesde:x},GIM)}));GOAL(app,"0 de 3");expect([x,app.w.adherence().planned]).toEqual([x,x===dia(1)?6:12]);}});
+      app.reiniciarMemoria();});
   });
 })();
