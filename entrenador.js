@@ -208,10 +208,10 @@ Mitos: quitar grasa de una zona entrenándola, que lo ligero «tonifica» y lo p
 - ¿Se entiende qué cambia, por qué, y se puede deshacer?`;
 /* HU-90: como se usan los cuatro cambios de crear (al final de este archivo) */
 const ENT_ARMA=`# Crear ejercicios, rutinas y semanas
-- Lo que ya existe no se crea otra vez. Una rutina se arma con los ejercicios de la lista y con los de la biblioteca, por su clave: búscalos con buscar_ejercicio, por músculo o por nombre, antes de describir uno nuevo.
-- La app pone el orden, los pesos y, si no las das, las alternativas de otro aparato; también calcula los minutos. No escribas kilos en nombres ni en pasos. Tú eliges ejercicios, series, repeticiones y descansos. En «primero», el que pidió para empezar por él o el que es el motivo de la rutina: si le cuesta levantarse de la silla, sentarse y levantarse. Si no, null.
-- Mete el calentamiento en la lista. Una caminadora corta va con segundos.
-- Si dijo minutos, ponlos siempre: con eso se comprueba. Apunta al 95 %: ni pasarte ni dejarle media hora libre.
+- Lo que ya existe no se crea otra vez. Una rutina se arma con los de la lista y los de la biblioteca, por su clave: búscalos con buscar_ejercicio, por músculo o nombre, antes de describir uno.
+- La app pone el orden, los pesos, los minutos y, si no las das, las alternativas de otro aparato. No escribas kilos en nombres ni en pasos. Tú eliges ejercicios, series, repeticiones y descansos. Las repeticiones son las que le pide el primer día: con «de 12 a 15», 12, y de ahí sube. En «primero», el que pidió para empezar o el que es el motivo de la rutina: si le cuesta levantarse de la silla, sentarse y levantarse. Si no, null.
+- El calentamiento va en la lista; la caminadora, con segundos.
+- Si dijo minutos, ponlos: con eso se comprueba. Apunta al 95 %, sin dejarle media hora libre.
 - «Hazla de 40 minutos», «sin poleas» o «más de espalda» sobre una que ya tiene es rehacer_rutina: mira antes ver_rutina y manda la lista entera como debe quedar, con null en lo que no cambia. Conserva lo que ya progresa y quita primero lo secundario. Para solo hoy, adaptar_hoy.
 - Pidió una rutina: crear_rutina, con dias solo si los dijo. Pidió la semana o varias: crear_semana, todas en una llamada. Lo que ya tiene no se borra; si algún día deja de tocarle, díselo.
 - «Agrega face pull»: crear_ejercicio con su clave y la rutina que más le cuadre; si está en la lista, poner_ejercicio. Si la máquina suele estar ocupada, como alternativa. Si le gusta más que otro, como reemplazo: el de antes queda para turnarse.
@@ -487,7 +487,7 @@ function entCorrige(c){let q=entQue(c);if(q.e)return false;const id=c.ejercicio_
       const v=hecho||l.length>=(doseHoy(k,id).sets||1);if(v!==isChecked(k,id)&&(v||!l.length))markCheck(k,id,v);
       return !soloEnMemoria(k);}finally{curRoutine=cu;}}
   const L=jget("rp_logs",{}),a=L[id]||(L[id]=[]),ss=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||q.t+i}));
-  if(q.ri<0){const r={date:q.D,sets:ss,k:k,t:q.t};if(!ss.length)r.checked=true;entPonRegistro(a,r);}
+  if(q.ri<0){const r=conReps(k,id,{date:q.D,sets:ss,k:k,t:q.t});if(!ss.length)r.checked=true;entPonRegistro(a,r);}
   else if(!ss.length&&!hecho)a.splice(q.ri,1);
   else{a[q.ri].sets=ss;if(ss.length)delete a[q.ri].checked;}
   if(!a.length)delete L[id];
@@ -1508,9 +1508,10 @@ function crRango(x,id){const n=entNom(id),t=crPorTiempo(id),f=(v,a,b)=>v==null||
     :!f(x.descanso_s,0,300)?n+": descanso de 0 a 300 segundos":t&&x.reps!=null&&x.segundos==null?n+" va por tiempo: da segundos, no repeticiones":!t&&x.segundos!=null&&x.reps==null?n+" va por repeticiones, no por tiempo":"";}
 /* b puede ocupar el puesto de a: el mismo gesto o, si no es de los grandes, el mismo musculo */
 const crVale=(a,b)=>mismaFuncion(a,b,true)||!esGrande(b)&&!!musculoDe(a)&&musculoDe(a)===musculoDe(b);
-/* la dosis de id en k: solo lo que se aparta de la que ya tiene */
-function crDosis(k,id,x){const d=dose(k,id,true),p=Object.assign(progDose(k,id),{sets:seriesSug(k,id)}),o={},t=crPorTiempo(id),pon=(c,v)=>{if(v!=null&&v!==d[c])o[c]=v===p[c]?null:v;};
-  pon("sets",x.series);pon("rest",x.descanso_s);if(!t)pon("reps",x.reps);else if(!EX[id].progTime)pon("holdSec",x.segundos);
+/* la dosis de id en k: solo lo que se aparta de la que ya tiene. Si entra ahora (nuevo), sus repeticiones
+   se guardan aunque sean las que trae el ejercicio: las dijeron, y son las que se le piden (HU-112) */
+function crDosis(k,id,x,nuevo){const d=dose(k,id,true),p=Object.assign(progDose(k,id),{sets:seriesSug(k,id)}),o={},t=crPorTiempo(id),pon=(c,v)=>{if(v!=null&&v!==d[c])o[c]=v===p[c]?null:v;};
+  pon("sets",x.series);pon("rest",x.descanso_s);if(!t){if(nuevo&&x.reps>0)o.reps=x.reps;else pon("reps",x.reps);}else if(!EX[id].progTime)pon("holdSec",x.segundos);
   return !Object.keys(o).length||setDose(k,id,o);}
 /* con la maquina ocupada: dos que hagan lo mismo en otra estacion (HU-99: «maquina» no es una maquina) */
 const CR_OCUPA=["maquina","polea","barra","banco","pullbar"],crEq=id=>(ZONAS[id]||{}).eq;
@@ -1540,7 +1541,7 @@ function crArma(r,N,z,k,q){const mal=[],cr=[],oc=[],g=k?ROUTINES[k].group:q.g,kg
     s=guardaRutina({k:k,list:l?l.list:F.map(x=>x.id),warm:l?l.warm:F.filter(x=>x.w).map(x=>x.o)});if(!esTexto(s))return {e:[s.motivo]};}
   if(p1){s=mueveEnRutina(k,p1,0,{calienta:false});if(!s.ok)return {e:[s.motivo]};}
   if(cr.length){const c=loadCustom();cr.forEach(id=>{c[id].de=k;});if(!jset("rp_custom",c))return {e:[NO_CUPO_LISTA]};mergeCustom();}
-  if(!L.every(y=>crDosis(k,y.id,y.x)))return {e:[NO_CUPO_LISTA]};
+  if(!L.every(y=>crDosis(k,y.id,y.x,!era(y.id))))return {e:[NO_CUPO_LISTA]};
   L.forEach(y=>{const a=y.x.alternativas,o=Array.isArray(a)&&a.length;if(!o&&era(y.id)||esDeCalentar(y.id,g))return;
     const l=o?a.slice(0,3).map(t=>da(t)).filter(b=>b&&b!==y.id&&ids.indexOf(b)<0):crOtras(k,y.id,ve);
     if(o)l.forEach(b=>{const m=ve(b)||(crVale(y.id,b)?"":entNom(b)+" no hace lo mismo que "+entNom(y.id)+". Valen: "+entLista(candidatosCambio(k,puestoDe(k,y.id)).filter(ap)));if(m)mal.push(m);else oc.push(crMismo(y.id,b));});
@@ -1642,7 +1643,7 @@ Object.assign(ENT_TIPOS,{
       if(q==="alternativa"){const r=ponAlt(k,c.con,[id].concat(misAlt(k,o)).slice(0,ALTMAX));if(!r.ok)return mal(r.motivo);}
       else if(o){if(!cambiaEj(k,o,id))return mal("no se pudo cambiar");}
       else if(k){const r=a.r=ponEnRutina(k,id);if(!r.ok)return mal(r.motivo);}
-      if(k&&q!=="alternativa"&&!crDosis(k,id,c))return mal(NO_CUPO_LISTA);
+      if(k&&q!=="alternativa"&&!crDosis(k,id,c,true))return mal(NO_CUPO_LISTA);
       return a;},
     (c,a)=>{const {id,k}=a,z=ZONAS[id]||{},f=a.r,al=c.como==="alternativa",d=k&&!al?dose(k,id,true):EX[id],b=c.z[EX[id].fig]||{},g=f&&gemeloEn(k,id);
       return {t:(a.ya?"Agregar ":"Ejercicio nuevo: ")+entNom(id),fig:{s:figuraDe(id),z:{p:z.p||[],s:z.s||[],v:z.v,eq:z.eq||""}},

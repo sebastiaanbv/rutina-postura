@@ -68,7 +68,8 @@
       await di(app,"créame un remo de foca",propon(uno(RARO.nombre,Object.assign({},RARO,{rutina:"salud_fuerza_a",series:3,reps:9,descanso_s:100}))));
       expect(tarjeta(app)).toContain("3 × 9, descansa 1:40 min");expect(tarjeta(app)).toContain("Sin dibujo todavía");expect(tarjeta(app)).not.toMatch(/kg/);
       await aplica(app);const id=propios(app)[0],c=app.leer("rp_custom")[id];expect([c.name,c.type,c.sets,c.reps,c.rest,c.load,c.fig,c.startKg,c.de]).toEqual([RARO.nombre,"reps",3,9,100,true,undefined,undefined,"salud_fuerza_a"]);
-      expect(c.zonasS).toEqual(["biceps","delt_posterior"]);expect(lista(app,"salud_fuerza_a").indexOf(id)>0).toBe(true);expect(app.leer("rp_doses")&&app.leer("rp_doses").salud_fuerza_a&&app.leer("rp_doses").salud_fuerza_a[id]).toBeFalsy();
+      expect(c.zonasS).toEqual(["biceps","delt_posterior"]);expect(lista(app,"salud_fuerza_a").indexOf(id)>0).toBe(true);/* lo demas ya es suyo; las repeticiones dichas se guardan en la rutina, que son las que se piden (HU-112), y no salen como «ajustado» */
+      expect(app.leer("rp_doses").salud_fuerza_a[id]).toEqual({reps:9});expect(app.w.dose("salud_fuerza_a",id).custom).toBe(false);
       expect(app.w.arranquePropio(id,"salud_fuerza_a")<10).toBe(true);});
 
     test("a medio describir, con claves inventadas, con kilos o lesiones, o que no cuadra: vuelve al modelo con lo que falta",async app=>{
@@ -151,7 +152,7 @@
       await listo(app);await di(app,"torso",propon(rutina("Torso raro",todos("caminadora","press_banca_db",ej("pull-up",{series:4,reps:6}),ej("Empuje de foca",{series:2,reps:14}),"elevaciones_laterales"),
         {minutos:null,nuevos:[Object.assign({},RARO,{nombre:"Empuje de foca",musculo:"pecho",ayudan:["triceps"],aparato:"polea",funcion:"aisla_pecho"})]})));
       await aplica(app);const [k]=nueva(app),C=app.leer("rp_custom"),ids=propios(app);expect(ids.map(i=>[C[i].name,C[i].sets,C[i].reps,C[i].de])).toEqual([["Dominadas",4,6,k],["Empuje de foca",2,14,k]]);
-      expect(ids.every(i=>lista(app,k).indexOf(i)>0)).toBe(true);expect((app.leer("rp_doses")||{})[k]).toBe(undefined);
+      expect(ids.every(i=>lista(app,k).indexOf(i)>0)).toBe(true);expect(app.leer("rp_doses")[k]).toEqual({[ids[0]]:{reps:6},[ids[1]]:{reps:14}});
       toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");expect(app.ev("curRoutine")).toBe(k);expect(app.texto("#routine")).toContain("Empuje de foca");});
 
     test("si pide empezar por uno, va el primero tras el calentamiento, también al rehacer",async app=>{
