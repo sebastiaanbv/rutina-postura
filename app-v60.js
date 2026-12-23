@@ -3447,8 +3447,9 @@ function accionesEj(s){const k=curRoutine;
   return `<div class="gacc">${o&&hayCambio(k,o)?`<button type="button" class="minibtn" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","sm")} Cambiar ejercicio</button>`:""}${MASBTN()}</div>`;}
 /* ==== [HU-83] «Más»: la hoja de la serie ====================================
    La serie se queda con lo que se toca o se mira en cada una; el resto esta aqui,
-   en orden: el ejercicio de hoy, el porque y la ultima vez, notas y molestias, y
-   como se hace. Desde la figura, solo «Cómo se hace». Es de UN ejercicio: si el
+   en orden: el ejercicio de hoy, el porque y la ultima vez, notas, y
+   como se hace. HU-133: la molestia estaba con las notas, al fondo, y quien la necesita la
+   necesita ya: va bajo «Saltar ejercicio», sola en su fila. Desde la figura, solo «Cómo se hace». Es de UN ejercicio: si el
    paso pasa a otro (una cuenta que acaba, un cambio) o empieza el descanso, la hoja
    se va; en el mismo se repinta, salvo que se este escribiendo en ella. Abrirla no para ninguna cuenta */
 let mas=null,masPend=false;
@@ -3465,13 +3466,13 @@ function masEscribe(){const a=document.activeElement;return $("masBody").contain
 function masFuera(){gVidOn=false;marcoVideo("gvid");}
 function pintaMas(){const s=steps[stepi];if(!s||!mas||masEscribe())return;
   $("masTitle").textContent=mas.como?"Cómo se hace":s.name;$("masBody").innerHTML=mas.como?`<div class="finhead">${esc(s.name)}</div>${fichaCuerpo(s)}`:masHTML(s);}
-function masHTML(s){const k=curRoutine,sig=s.hecho?null:trasDejar(k,s.id),h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
+function masHTML(s){const k=curRoutine,sig=s.hecho?null:trasDejar(k,s.id),dol=painHTML(s.id)+cambiaPorHTML(s.id),h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
     b=(f,i,t)=>`<button type="button" class="minibtn" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${t}</button>`;
   return h("Este ejercicio",s.hecho?"":`<div class="gacc">${sig?b("guidedDejar()","clock","Dejar para después"):""}${b("guidedSkipExercise()","skip","Saltar ejercicio")}</div>`
       +(sig?`<div class="fh vuelve">Si lo dejas, vuelve después de ${esc(sinParentesis(sig))}.</div>`:pendientes(k,true).indexOf(s.id)>=0?`<div class="fh vuelve">${pendientes(k,true).length>1?"Es el último de la lista: detrás":"Es el último que queda:"} no hay otro para hacer antes.</div>`:"")
-      +seriesBox(s)+(s.load===true||conAyuda(s.id)?incChipHTML(s.id)+incPickHTML(s.id):""))
+      +(dol?`<div class="masdol">${dol}</div>`:"")+seriesBox(s)+(s.load===true||conAyuda(s.id)?incChipHTML(s.id)+incPickHTML(s.id):""))
     +h("El porqué y la última vez",serieMas(s))
-    +h("Notas y molestias",exNoteHTML(s.id)+notaHoyHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id))
+    +h("Notas",exNoteHTML(s.id)+notaHoyHTML(s.id))
     +fichaEjercicio(s);}
 /* todo lo que se sabe de la serie de ahora; en la pantalla solo sale una linea */
 function serieMas(s){if(s.kind!=="count")return holdsMas(s)+notaVez(s.id);
