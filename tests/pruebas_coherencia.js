@@ -299,7 +299,7 @@
       abierta(app,2,{rp_history:[base(app,app.w.today(),resto)]});expect(aviso(app)).toBe(MEDIAS);
       abierta(app,2,{rp_history:[base(app,ayer(),resto.slice(0,5))]});expect(aviso(app)).toBe(null);app.reiniciarMemoria();});
     test("el de hoy, que sí se puede seguir, dice cuántos faltan, como siempre",app=>{
-      const D=F.vacio();pon(app,D);app.w.openRoutine(E);app.w.startRoutine("press_banca_db");app.w.logSet();app.ev("clearTimer()");app.w.openFinish();
+      const D=F.vacio();pon(app,D);app.w.openRoutine(E);app.w.startRoutine("press_banca_db");app.ev("curW=10");app.w.logSet();app.ev("clearTimer()");app.w.openFinish();
       expect(aviso(app)).toMatch(/^Para que cuente en tu semana, registra al menos \d+ ejercicios más$/);app.reiniciarMemoria();});
   });
 
