@@ -7270,9 +7270,14 @@ function valorAj(t){const v=TEMAS[t].v();return Array.isArray(v)?`<span class="v
 function filaAj(t){const T=TEMAS[t];return T.v()==null?"":`<button type="button" class="ajfila" data-t="${t}" onclick="abreAjuste('${t}')"><span class="aji">${ic(T.i)}</span><span class="ajt"><span class="n">${T.n}</span> ${valorAj(t)}</span>${ic("right","xs")}</button>`;}
 /* solo el valor de una fila, si la lista esta a la vista */
 function pintaValor(t){const v=document.querySelector(`#setBody .ajfila[data-t="${t}"] .v`);if(v)v.outerHTML=valorAj(t);}
+/* HU-128: lo aplicado se deshace en Entrenador, «Cambios». A quien oculto ese boton, una semana armada
+   y ya cerrada la hoja no le dejaba ninguna salida: la misma lista, aqui */
+function filaCambios(){const n=entSeVe()?0:jget("ia_cambios",[]).length;
+  return n?`<button type="button" class="ajfila" id="ajCambios" onclick="verCambios()"><span class="aji">${ic("refresh")}</span><span class="ajt"><span class="n">Últimos cambios</span> <span class="v">${n} ${plural(n,"aplicado","aplicados")}</span></span>${ic("right","xs")}</button>`:"";}
+async function verCambios(){await entHabla();if($("entov").classList.contains("show")&&typeof entPanel==="function")entPanel(true);}
 function listaHTML(){const g=(n,h)=>`<section>${ajTitulo(n)}<div class="ajgrupo">${h}</div></section>`,f=l=>l.map(filaAj).join(""),
     sinPermiso=restNotifyOn()&&!remPermitido();
-  return `<div class="ajlista">`+g("Tu entrenamiento",f(["objetivo","material","grupos","nohago","descarga"]))
+  return `<div class="ajlista">`+g("Tu entrenamiento",f(["objetivo","material","grupos","nohago","descarga"])+filaCambios())
     +g("Durante el entreno",ajFilaTog("install","Pantalla encendida","Solo mientras haces una rutina",ajTog("wakeTog","toggleKeepAwake()",keepAwakeOn(),"Mantener la pantalla encendida"))
       +ajFilaTog("clock","Aviso de fin de descanso",sinPermiso?ic("alert","xs")+(avisosNegados()?" Notificaciones bloqueadas en el navegador":" Falta el permiso de notificaciones"):"En otra app o con la pantalla apagada",
         ajTog("restTog","toggleRestNotify()",descansoAvisa(),"Aviso de fin de descanso"))+f(["sonido"]))

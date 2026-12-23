@@ -1785,20 +1785,21 @@ function entNotaPon(){const N=entS.nota,l=entNotas(),t=N?entNotaT(N.v).slice(0,E
   if(!e){if(i>=0)l[i]={t:t,date:today()};else l.push({t:t,date:today()});if(entNotaHaz(l,N.t,"Guardada","Como estaba",i>=0?i:l.length-1))return;}
   N.e=e||"No cupo en el teléfono: libera espacio y vuelve a intentarlo.";entPinta();$("entNota").focus();}
 function entNotaQuita(i){const l=entNotas(),x=l[i];if(!x||entDoble())return;l.splice(i,1);if(!entNotaHaz(l,x.t,"Nota borrada","Nota recuperada",-2))toast("No se pudo borrar. Vuelve a intentarlo.");}
-function entPanelHTML(){const l=entCambios(),g=iaGasto(),f=(g.por_funcion||{}).entrenador||{usd:0},e=entS.perr;
-  return `<div class="entpanel">${entSabeHTML()}<h3 class="fl">Últimos cambios</h3>
+/* con el boton oculto se llega desde Ajustes (HU-128): lo que se vino a deshacer, lo primero, y sin la charla */
+function entPanelHTML(){const ve=entSeVe(),l=entCambios(),g=iaGasto(),f=(g.por_funcion||{}).entrenador||{usd:0},e=entS.perr;
+  return `<div class="entpanel">${ve?entSabeHTML()+`<h3 class="fl">Últimos cambios</h3>`:""}
     ${l.length?`<ul class="enthist">${l.map(c=>{const p=entPisado(c);return `<li><div><b>${c.txt.map(esc).join("<br>")}</b><div class="fh">${esc(mayus(entCual(ds(new Date(c.t)))))} a las ${horaDe(new Date(c.t))}${p?". Después cambió "+p+": ya no se puede deshacer aquí":""}</div>${e&&e.id===c.id?`<div class="caveatbox" role="alert">${esc(e.t)}</div>`:""}</div>${p?"":`<button type="button" class="minibtn" onclick="entAtras('${c.id}')" aria-label="Deshacer: ${esc(c.txt[0]||"")}">Deshacer</button>`}</li>`;}).join("")}</ul>`
       :`<div class="finempty">Todavía no has aplicado ninguno.</div>`}
-    <h3 class="fl">Esta conversación</h3><div class="fh">Se guarda solo en este teléfono y no va en tu copia de seguridad. Este mes, hablar con el entrenador ha costado ${iaUSD(f.usd)}; con sus otras ayudas, ${iaUSD(g.usd)} de ${iaUSD(iaTope())}.</div>
+    ${!ve&&entNotas().length?entSabeHTML():""}${ve?`<h3 class="fl">Esta conversación</h3><div class="fh">Se guarda solo en este teléfono y no va en tu copia de seguridad. Este mes, hablar con el entrenador ha costado ${iaUSD(f.usd)}; con sus otras ayudas, ${iaUSD(g.usd)} de ${iaUSD(iaTope())}.</div>`:""}
     ${entS.vista.length?`<button type="button" class="minibtn danger" onclick="entBorra()">Borrar la conversación</button>`:""}
-    <button type="button" class="btn sec" onclick="entPanel(false)">Volver</button></div>`;}
+    ${ve?`<button type="button" class="btn sec" onclick="entPanel(false)">Volver</button>`:`<button type="button" class="btn sec" onclick="history.back()">Cerrar</button>`}</div>`;}
 function entPanel(v){entS.panel=v;entS.perr=entS.nota=null;entPinta(!v);enfocaTitulo($("entov"));if(v)$("entLog").scrollTop=0;}
 function entBorra(todo){const S=entS;if(!todo&&!confirm("¿Borrar la conversación? Los cambios que ya aplicaste y lo que sé de ti se quedan."))return;
   if(S&&S.ctrl){S.n++;try{S.ctrl.abort();}catch(e){}}
   localStorage.removeItem("ia_charla");entS=entVacia();if(!todo)entPinta();}
 function entPinta(abajo){const S=entS,log=$("entLog");arX&&arPinta();if(!S||!log)return;
   const no=entFalta0(),red=!iaEnLinea(),v=S.vista;let h;
-  $("entTitle").textContent=S.panel?"Cambios y notas":"Entrenador";$("entMas").hidden=S.panel;
+  $("entTitle").textContent=S.panel?entSeVe()?"Cambios y notas":"Últimos cambios":"Entrenador";$("entMas").hidden=S.panel;
   if(S.panel)h=entPanelHTML();
   else{h=v.map(entItem).join("");
     if(no)h+=`<div class="entno"><p><b>${esc(no[0])}</b></p><p>${esc(no[1])}</p><button type="button" class="btn" onclick="entAAjustes()">Ir a Ajustes</button>${iaClave()?"":`<button type="button" class="minibtn" onclick="entOculta()">Ocultar este botón</button>`}</div>`;
@@ -2459,6 +2460,7 @@ let arD=null,arX=null;
 function arAbre(quiere){const salud=goalPref()==="salud",n=(quiere||loadPlan().filter(esFuerza)).length,M=rutinasDelPlan().filter(k=>hayRutina(k)&&esDeFuerza(ROUTINES[k].group)).map(crMin),m=M.length?Math.max(...M):salud?30:60;
   arX=null;arD={que:"semana",dias:n?Math.min(6,n):3,quiere:quiere||null,de:"todo",min:AR_MIN.slice().sort((a,b)=>Math.abs(a-m)-Math.abs(b-m))[0],mas:"",v:0,ya:[],err:""};
   arDuelen().forEach(id=>{arD["d_"+id]="si";});arPinta();enfocaTitulo($("planov"));}
+const arLuego=()=>`<div class="hint">Para deshacerlo más tarde: ${entSeVe()?"Entrenador, «Cambios»":"Ajustes, «Últimos cambios»"}.</div>`;
 const arFila=(k,t,l,ve)=>`<div class="arq" id="ar_${k}" role="group" aria-label="${t}"${ve?"":" hidden"}><div class="arqt">${t}</div><div class="mchips cuando">${l.map(([v,n])=>`<button type="button" class="mchip${arD[k]===v?" on":""}" aria-pressed="${arD[k]===v}" onclick="arPon('${k}',${typeof v==="number"?v:`'${v}'`},this)">${n}</button>`).join("")}</div></div>`;
 function arPon(k,v,b){arD[k]=v;b.parentNode.querySelectorAll(".mchip").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});
   if(arD.que==="corta"){arX=arAcorta(arD.k,arD.min);arPinta();return;}
@@ -2471,11 +2473,11 @@ function arAcorta(k,n){if(!entS)entS=entCargaCharla();const rc=calculaRecorte(k,
 function arCorta(k){arD={que:"corta",k:k,min:CORTAS[0]};arX=arAcorta(k,arD.min);arPinta();enfocaTitulo($("planov"));}
 function arPintaCorta(b){const p=!arX||arX.e==="pend";cuidaFoco(null,"planBody");
   b.innerHTML=(p?`<div class="hint">Para siempre. Para un día con prisa, «¿Menos tiempo?», en la rutina.</div>`+arFila("min","Cuántos minutos",CORTAS.map(m=>[m,m]),true):"")
-    +(arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"&&entSeVe()?`<div class="hint">Para deshacerlo más tarde: Entrenador, «Cambios».</div>`:""}`:`<div class="caveatbox" role="alert">${ic("alert","xs")} En ${arD.min} min no cabe lo que la rutina no puede perder. Quita tú lo que menos te sirva.</div>`);}
+    +(arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"?arLuego():""}`:`<div class="caveatbox" role="alert">${ic("alert","xs")} En ${arD.min} min no cabe lo que la rutina no puede perder. Quita tú lo que menos te sirva.</div>`);}
 function arPinta(){const b=$("planBody");if(arD&&arD.que==="corta"){if($("planov").classList.contains("show"))arPintaCorta(b);return;}
   if(!arD||!$("planov").classList.contains("show")||$("planTitle").textContent!==AR_TIT&&arX)return;
   const salud=goalPref()==="salud",Q=arX?null:arQuien();$("planTitle").textContent=AR_TIT;cuidaFoco(null,"planBody");
-  b.innerHTML=arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"&&entSeVe()?`<div class="hint">Para deshacerlo más tarde: Entrenador, «Cambios».</div>`:""}<div class="bwrow">${arX.e==="hecho"?"":`<button type="button" class="minibtn" onclick="arVuelve()">Cambiar lo que pedí</button>`}${iaClave()&&iaConsentido()&&arX.e!=="atras"?`<button type="button" class="minibtn" onclick="arHabla()">${ic("chat","xs")} Cámbialo hablando</button>`:""}</div>`
+  b.innerHTML=arX?`<div id="arCard">${entCardHTML(arX)}</div>${arX.e==="hecho"?arLuego():""}<div class="bwrow">${arX.e==="hecho"?"":`<button type="button" class="minibtn" onclick="arVuelve()">Cambiar lo que pedí</button>`}${iaClave()&&iaConsentido()&&arX.e!=="atras"?`<button type="button" class="minibtn" onclick="arHabla()">${ic("chat","xs")} Cámbialo hablando</button>`:""}</div>`
     :`<div class="hint">${salud?"Para tu salud":"Para ganar músculo"}, ${Q.casa?"en casa":"en el gimnasio"}. Sin lo que no haces, lo que te molesta ni lo que no tienes.</div>`
       +Object.keys(arD).filter(k=>/^d_/.test(k)).map(k=>{const id=k.slice(2);return arFila(k,esc(sinParentesis(id))+", "+haceDias((loadPain()[id]||[today()]).slice().sort().pop())+": ¿sigue molestando?",[["si","Sigue"],["no","Ya no"]],true);}).join("")
       +arFila("que","Qué quieres",[["semana","Mi semana"],["rutina","Una rutina"]],true)+arFila("dias","Cuántos días",[1,2,3,4,5,6].map(n=>[n,n]),arD.que==="semana")

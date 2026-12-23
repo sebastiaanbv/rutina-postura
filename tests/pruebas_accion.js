@@ -217,4 +217,24 @@
         B[0].click();await app.hasta(()=>!app.$("#swapov").classList.contains("show"),3000,"que se cree");expect(Object.values(app.leer("rp_custom")).map(x=>[x.name,x.zona]).pop()).toEqual(["Press hammer","pecho"]);await app.espera(60);});
       app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
   });
+
+  /* ---------- 7. deshacer la semana armada con el boton del entrenador oculto ---------- */
+  escenario("La acción a la vista (HU-128) · deshacer la semana armada más tarde",F.dueno,()=>{
+    const D=o=>()=>{const d=F.dueno();delete d.rp_session;d.rp_checks={};return Object.assign(d,o);},
+      rp=()=>{const o={};Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0&&k!=="rp_ui_racha").sort().forEach(k=>{o[k]=localStorage.getItem(k);});return o;},
+      fila=app=>app.$("#ajCambios"),hoja=(app,id)=>app.$("#"+id).classList.contains("show"),
+      aplica=async app=>{app.w.openNueva();await app.w.armaAbre();oye(app);app.w.arHaz();toca(app,app.$("#arCard .acc .btn"));await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");};
+    test("con el botón del entrenador oculto, cerrada la hoja sigue habiendo salida: Ajustes, «Últimos cambios», y queda todo como estaba",async app=>{
+      siembra(app,D({ia_ajustes:{sinBoton:true}}));app.w.entBotones();app.ajuste();expect(fila(app)).toBe(null);app.w.show("home");app.w.weekStats();   /* la meta de esta semana se apunta al mirarla */
+      const antes=rp();await aplica(app);
+      expect(txt(app.$("#planBody .hint"))).toBe("Para deshacerlo más tarde: Ajustes, «Últimos cambios».");await cierra(app,"planov");expect(rp()).not.toEqual(antes);
+      expect(app.$$(".entrb,.entr").filter(b=>b.offsetParent).length).toBe(0);app.ajuste();expect(txt(fila(app))).toBe("Últimos cambios 1 aplicado");
+      /* tambien al volver otro dia: la app abre de nuevo, sin entrenador.js cargado todavia */
+      toca(app,fila(app));await app.hasta(()=>app.$("#entLog .enthist"),5000,"los cambios");expect(txt(app.$("#entTitle"))).toBe("Últimos cambios");expect(txt(app.$("#entLog"))).toMatch(/^Tu semana, con \d rutinas? nuevas?/);expect(txt(app.$("#entLog"))).not.toContain("ha costado");
+      toca(app,[...app.$$("#entLog button")].find(b=>txt(b)==="Deshacer"));const q=rp();expect(Object.keys(Object.assign({},q,antes)).filter(k=>q[k]!==antes[k]).map(k=>[k,antes[k],q[k]])).toEqual([]);expect(txt(app.$("#entLog"))).toContain("Todavía no has aplicado ninguno.");
+      toca(app,[...app.$$("#entLog button")].find(b=>txt(b)==="Cerrar"));await app.hasta(()=>!hoja(app,"entov"),3000,"que cierre");await app.espera(40);expect([app.activa(),fila(app)]).toEqual(["settings",null]);app.reiniciarMemoria();app.sembrar({});});
+    test("con el botón a la vista no se repite en Ajustes: está en el entrenador",async app=>{
+      siembra(app,D());app.w.entBotones();await aplica(app);expect(txt(app.$("#planBody .hint"))).toBe("Para deshacerlo más tarde: Entrenador, «Cambios».");await cierra(app,"planov");app.ajuste();expect(fila(app)).toBe(null);
+      await app.w.entHabla();app.w.entPanel(true);expect(txt(app.$("#entLog"))).toContain("ha costado");expect([...app.$$("#entLog button")].some(b=>txt(b)==="Volver")).toBe(true);await cierra(app,"entov");app.reiniciarMemoria();app.sembrar({});});
+  });
 })();

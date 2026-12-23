@@ -511,7 +511,8 @@ en la misma hoja.
   aplicarse cuando la semana ya es otra: borraba las rutinas que se acababan de armar y dejaba días sin rutina. La orden guarda la
   huella de la semana y de las que nombra; si ya no coincide, lo dice y no toca nada. Igual con «Dejarla en 60 min».
 - **Lo demás no se borra.** Las otras rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba, ahí
-  mismo o más tarde en Entrenador, «Cambios», que también sale sin clave. Si esta semana es de descanso (HU-115), lo sigue siendo y la
+  mismo o más tarde en Entrenador, «Cambios», que también sale sin clave. Si ocultaste ese botón, la misma lista está en Ajustes,
+  «Últimos cambios», mientras haya algo que deshacer (HU-128): sin eso, al cerrar la hoja se perdía la salida. Si esta semana es de descanso (HU-115), lo sigue siendo y la
   tarjeta lo dice.
 - **Las alternativas que pone la app respetan las molestias**, también en lo que crea el entrenador: se colaba como
   segunda opción lo que cargaba lo anotado.
