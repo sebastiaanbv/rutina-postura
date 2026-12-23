@@ -4590,6 +4590,13 @@ function previoDe(s){const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-
 function previoHTML(s,enMas){const x=previoDe(s);if(!x)return "";
   const k=ultimaDe(curRoutine,s.id).k,en=(k!==curRoutine&&ROUTINES[k])?" (en "+esc(ROUTINES[k].name)+")":"";
   return `<button type="button" class="previo" onclick="${enMas?"cierraMas();":""}usaPrevio()"><span>Serie ${s.setNo||1} la última vez: <b>${esc(fmtSet(x,s.id))}</b>${en} · <u>usar</u></span></button>`;}
+/* HU-112: en los primeros entrenos, si a la serie le sobraron 3 o mas, la siguiente con mas peso. Se ofrece en
+   el descanso, que es cuando se carga la barra, y en la serie; no se impone, y puesto ya no se repite */
+function ofertaHTML(s){const o=oferta(s);if(!o||(o.a!=null?curW!=null&&curW<=o.a:curW>=o.w))return "";
+  return `<button type="button" class="previo oferta" onclick="usaOferta()"><span>Te sobraron 3 o más: prueba con <b>${esc(fmtSet(o,s.id))}</b> · <u>usar</u></span></button>`;}
+function usaOferta(){const des=enDescanso(),s=steps[des?sigPaso():stepi],o=s&&oferta(s);if(!o)return;
+  curW=o.a!=null?o.a:o.w;curReps=o.reps;const b=des&&document.querySelector("#guided .nextup b");
+  if(b)b.textContent=sigueCarga(s);else{pintaW();pintaR();}dice(dichoW()+", "+dichoR());}
 /* solo cambia lo que se ve en los dos controles: ni registra ni repinta */
 function usaPrevio(){const s=steps[stepi],x=s&&previoDe(s);if(!x)return;
   const ay=conAyuda(s.id),w=s.load===true||ay;if(w){curW=ay?ayudaDe(x):Number(x.w)||0;pintaW();}
@@ -5771,15 +5778,15 @@ function pistaRelevo(k,id){const o=relevaA(k,id),kg=x=>EX[x]&&EX[x].load===true&
     x=o&&[delPrograma(k,o),o].find(kg);
   return x?"En "+esc(shortName(x))+" mueves "+fmtC(kg(x))+" kg"+(porMancuerna(x)?" c/u":"")+". Aquí, elige uno cómodo":"";}
 /* HU-83: UNA linea de ayuda en la serie, la que mas importa en ese momento; las
-   demas estan en «Más». Corrigiendo, la del pie. Con una serie ya hecha, la misma de
-   la ultima vez, para copiarla. Antes de la primera: que es la primera vez; lo que
+   demas estan en «Más». Corrigiendo, la del pie. Con una serie ya hecha, el peso de mas
+   que se le ofrece (HU-112) o la misma de la ultima vez, para copiarla. Antes de la primera: que es la primera vez; lo que
    cambia el plan de hoy (molestia, paron, descarga, dos fallos, otras repeticiones, el techo); la
    aproximacion, que es lo que toca hacer ya; y si no, el porque de lo propuesto */
 function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${x}</span>${ic("right","xs")}</button>`;}
 /* HU-107: en vez de esa linea, con una molestia anotada hoy en lo que carga */
 function dueleHTML(s){return dueleHoy(s.id)&&!s.hecho?`<div class="duele"><span>${ic("alert","sm")} Si te duele, para aquí</span><button type="button" class="minibtn" onclick="bajoElDedo();sordo();guidedSkipExercise()">Saltar por hoy</button></div>`:"";}
 function ayudaHTML(s){if(corrige)return "";const x=dueleHTML(s);if(x)return x;const d=datosSerie(s),t=d.sg.target||{};
-  if(d.ds.length)return previoHTML(s);
+  if(d.ds.length)return ofertaHTML(s)||previoHTML(s);
   if(!d.ll)return lineaAyuda("bulb",s.load===true?pistaRelevo(curRoutine,s.id)||"Primera vez: elige un peso cómodo":conAyuda(s.id)?"Primera vez: elige la ayuda con la que salgan limpias":"Primera vez: haz las que salgan limpias","como");
   const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio||t.alt||t.banda?[]:aproxDe(s.id,curW);
   if(a.length)return lineaAyuda("flame","Calienta antes: "+a.map(p=>fmtC(p[0])+"\u00a0kg\u00a0×\u00a0"+p[1]).join(" y "));
@@ -5992,7 +5999,7 @@ function nextStepLabel(){const n=steps[sigPaso()];if(!n)return "Última serie";
 /* HU-83: lo que viene, con su figura: con la misma maquina, la carga de la serie
    siguiente; si es otra, su nombre, para ir preparandola */
 function sigueHTML(){const n=steps[sigPaso()],mismo=n&&n.id===(sigDesc?sigDesc.p:steps[stepi]).id;
-  return `<div class="gsig"><div class="nextup">${esc(nextStepLabel())}${mismo?` · <b>${esc(sigueCarga(n))}</b>`:""}</div>${n?gverHTML(n,true):""}</div>`;}
+  return `<div class="gsig"><div class="nextup">${esc(nextStepLabel())}${mismo?` · <b>${esc(sigueCarga(n))}</b>`:""}</div>${mismo?ofertaHTML(n):""}${n?gverHTML(n,true):""}</div>`;}
 function renderRest(sec,t){cuidaFoco();clearTimer();sigDesc=null;ticR=4;diezV=false;restR=sec;restEnds=Date.now()+sec*1000;
   /* mientras descansa, el paso guardado es la serie que viene: el aviso de fin
      de descanso (#retomar) abre ahi. Solo hay descanso con otra serie detras */
@@ -8372,6 +8379,8 @@ const REGLAS={
   comun:{
     rirSobra:3,            /* primera serie con reserva 3+ ... */
     repsSobra:2,           /* ... pide +2 reps en vez de +1 (sin pasar del tope) */
+    saltoMax:0.20,         /* en los primeros entrenos con 3+ (HU-112), lo mas que se sube de golpe */
+    sobraSon:4,            /* ... y las que se supone que sobraban: con ese peso ha de salir aun el minimo */
     paronFactor:[0.9,0.8], /* paron: x0,9 pasado paronDias; x0,8 pasado paronLargo */
     paronHolgura:0.20,     /* paron: el redondeo a un peso real no quita mas del 20 % al objetivo */
     fallosSesiones:2,      /* dos sesiones seguidas con la primera serie por debajo del minimo */
@@ -8380,6 +8389,7 @@ const REGLAS={
   masa:{
     llenasParaSalir:1,     /* sesiones seguidas con el rango lleno AL MISMO PESO antes de estirar o subir */
     frenoRir:null,         /* freno por reserva: apagado */
+    sobraSube:true,        /* en los primeros entrenos, con 3+ se sube de peso y no de reps (HU-112) */
     rirAlFalloSube:true,   /* rango lleno con reserva 0 en todas las series: sube aunque el salto pase del 10 % */
     paronDias:21,paronLargo:42,
     estancadoEnTope:true,  /* el radar cuenta tambien lo que esta en el tope */
@@ -8388,6 +8398,7 @@ const REGLAS={
   salud:{
     llenasParaSalir:2,
     frenoRir:1,            /* alguna serie con reserva <= 1: mismo peso y mismas reps */
+    sobraSube:false,       /* con 3 o mas en reserva ya sirve para la salud, y sus saltos son de medio peso */
     rirAlFalloSube:false,
     paronDias:14,paronLargo:28,
     estancadoEnTope:false, /* en salud, mantenerse en el tope no es estancarse */
@@ -8462,6 +8473,43 @@ function alFallo(rec){const a=(rec&&rec.sets)||[];return a.length>0&&a.every(s=>
 function algunaAlLimite(rec,lim){return ((rec&&rec.sets)||[]).some(s=>{const r=rirDe(s);return r!=null&&r<=lim;});}
 /* la menor reserva anotada en la sesion, null si ninguna serie la trae */
 function rirMin(rec){let m=null;((rec&&rec.sets)||[]).forEach(s=>{const r=rirDe(s);if(r!=null&&(m==null||r<m))m=r;});return m;}
+/* ---- HU-112: los primeros entrenos ----
+   Sin historial, el primer peso lo elige la persona, y casi siempre corto. Con «3+ mas» se pedian dos reps
+   mas y luego el salto de siempre: de 12 a 25 kg, 25 semanas. Mientras TODAS sus sesiones de ese ejercicio
+   hayan empezado con 3+ y el minimo hecho, el peso aun se esta buscando: se sube ya, sin llenar antes el
+   rango. Se acaba sola el dia que no, o que no lo dice, y manda HU-13. Solo en masa, y no con molestia
+   reciente en lo que carga. hoy: las series de la sesion abierta */
+function calibra(id,LOGS,hoy){const R=reglaObjetivo(),s=l=>rirDe(l[0])>=R.rirSobra;
+  return R.sobraSube&&!warmIds()[id]&&lastLogs(id,LOGMAX,LOGS).every(r=>s(r.sets)&&repsDe(r.sets[0])>=rangoRec(id,r)[0])&&(!hoy||s(hoy))&&sinDolor(id);}
+/* dos veces corto en un peso al que lo subio la app, y siempre con 3+: lo marca sin mirar, y ese 3+ no le
+   quita la bajada (HU-14). Si el peso lo puso la persona, se le cree, como hasta ahora */
+function subidoDeMas(id,LOGS){const R=reglaObjetivo(),l=lastLogs(id,LOGMAX,LOGS),n=r=>-ayudaDe(r.sets[0])||Number(r.sets[0].w)||0,z=l[R.fallosSesiones];
+  return R.sobraSube&&!!z&&n(z)<n(l[0])-1e-9&&l.every(r=>rirDe(r.sets[0])>=R.rirSobra);}
+/* el salto: lo mas pesado que haya hasta un 10 % mas o, si no hay nada, el siguiente que exista. Con dos
+   topes (M): R.saltoMax, y que con ese peso salga aun el minimo si «3+» fueran R.sobraSon (por el 1RM
+   estimado): de 12 × 8 a 14 × 6 cabe; de 14 × 6 a 16 × 6, no, y antes van dos reps mas. q, las reps
+   hechas. En una asistida (v es la ayuda en negativo), un paso menos. null si no hay */
+function saltoSobra(id,v,q,min,k,R,ay){const M=Math.min(1+R.saltoMax,(30+q+R.sobraSon)/(30+min))+1e-9;
+  if(ay){const b=v<0?saltoAyuda(id,k,-v,-1):null;return b!=null&&(40-v)/(40+b)<=M?-b:null;}
+  if(!(v>0))return null;const n=subirA(id,v,v*Math.min(1.1,M),k);if(n>v)return n;
+  const l=availDB(id,k),s=l?l.filter(x=>x>v+1e-9)[0]:nextW(id,v,1,k);return s<=v*M?s:null;}
+/* de lo hecho en una sesion (l, sus series), que sigue: {c: la serie de la que se parte, v, reps, sube}. Se
+   parte de lo mas pesado que salio con el minimo y sin llegar al fallo (y ahi, de la que mas reps llevo):
+   si fue subiendo, no de la primera. Sube
+   si ahi sobraban 3 o mas y ninguna a ese peso acabo con menos de 2 ni corta, y nunca hasta un peso que
+   ese dia no salio. Si no sube, dos reps mas, o una. null: nada que decir, y manda lo de siempre */
+function trasSobra(k,id,l,rng,R){const ay=l.some(x=>ayudaDe(x)!=null),n=x=>ay?-ayudaDe(x):Number(x.w)||0,vale=x=>repsDe(x)>=rng[0]&&rirDe(x)!==0;l=l.filter(x=>!ay||ayudaDe(x)!=null);
+  const c=l.filter(vale).reduce((m,x)=>!m||n(x)>n(m)+1e-9||n(x)>n(m)-1e-9&&repsDe(x)>repsDe(m)?x:m,null),v=c?n(c):0;if(!c||v<n(l[0])-1e-9||!ay&&v<=0)return null;
+  const sobra=rirDe(c)>=R.rirSobra,s=sobra&&l.every(x=>Math.abs(n(x)-v)>1e-9||vale(x)&&!(rirDe(x)!=null&&rirDe(x)<2))?saltoSobra(id,v,repsDe(c),rng[0],k,R,ay):null;
+  if(s!=null&&!l.some(x=>n(x)>v+1e-9&&n(x)<=s+1e-9))return {c:c,v:s,reps:rng[0],sube:true};
+  return v>n(l[0])+1e-9?{c:c,v:v,reps:Math.max(rng[0],Math.min(rng[1],repsDe(c)+(sobra?R.repsSobra:1))),sobra:sobra}:null;}
+/* lo que se ofrece para la serie siguiente de s, ya con alguna hecha hoy: {w, a, reps} o null. Solo si la
+   ultima fue la mas pesada y le sobraron 3 o mas; ni en la vuelta de un paron ni en descarga */
+function oferta(s){const id=s.id,k=curRoutine,l=sessionLog[id]||[],u=l[l.length-1],R=reglaObjetivo();
+  if(!u||!(rirDe(u)>=R.rirSobra)||corrige||trasCorregir||descargaHoy(k)||s.load!==true&&!conAyuda(id)||!calibra(id,null,l))return null;
+  const t=todayTarget(k,id)||{};if(t.dolor||t.vuelta||t.descarga||t.fallos)return null;
+  const o=trasSobra(k,id,l,rangoEn(k,id),R);if(!o||!o.sube||u.w!==o.c.w||ayudaDe(u)!==ayudaDe(o.c))return null;
+  return Object.assign({w:conA({sets:l})?0:o.v,reps:o.reps},conA({sets:l})?{a:-o.v||0}:{});}
 /* ---- HU-40: que sigue cuando ya no se puede subir mas ----
    rp_prefs.banda {id:fecha}: el dia desde el que se usa una banda mas dura. Las
    sesiones de antes se hicieron con otra y no dicen nada de esta. Si ese dia ya
@@ -8494,7 +8542,7 @@ function escalon(k,id,d){const h=((ROUTINES[k]||{}).harder||{})[id],o=h?origenDe
    semana de descarga (HU-44) y 3'' la bajada elegida en el radar (HU-45), las
    dos con molestia o sin ella · 3''' el paso a otras repeticiones (HU-112) · 4' dos fallos con
    molestia en la penultima · 4 dos fallos (HU-14) · 5 freno por reserva
-   (HU-13) · 6 regla del objetivo (HU-16) · 6' el techo (HU-40) · 7c sin carga, por reps hasta
+   (HU-13) · 5' los primeros entrenos con 3+ (HU-112) · 6 regla del objetivo (HU-16) · 6' el techo (HU-40) · 7c sin carga, por reps hasta
    tope+2 y luego mas dificil; los calentamientos y lo marcado sinPasarTope,
    solo hasta el tope (HU-79) · 7 la progresion doble de siempre,
    con la reserva como modificador (HU-13: (a) al fallo sube, (b) 3+ pide +2).
@@ -8572,7 +8620,7 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
      propuesta mas agresiva de las dos */
   const pain=[].concat(loadPain()[id]||[]),duele=trasMolestia(pain,fechaCon(logs[id],(lastLogs(id,1,logs)[0]||ll).date));
   /* HU-104: con la ayuda anotada la ultima vez, lo de hoy lo dice pideAyuda */
-  if(conA(ll))return pideAyuda(k,id,{R:R,rng:rng,d:d,ult:ult,ll:ll,vuelta:vuelta,largo:hueco>R.paronLargo,pain:pain,duele:duele,normal:normal,pedia:pedia});
+  if(conA(ll))return pideAyuda(k,id,{R:R,rng:rng,d:d,ult:ult,ll:ll,vuelta:vuelta,largo:hueco>R.paronLargo,pain:pain,duele:duele,normal:normal,pedia:pedia,logs:logs});
   /* 3' · semana de descarga (HU-44): el peso de antes x0,9 bajado a un peso real
      y el minimo del rango. Con la misma holgura que el paron: si el redondeo
      quitaria mucho mas (2 kg → 1), se mantiene y solo bajan las reps. Lo que
@@ -8646,7 +8694,7 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
   const m=rirMin(ll),pen=ult[1],p1=(pen&&pen.sets[0])||{},
         repite=m!=null&&m>0&&!!pen&&rirMin(pen)===m&&Math.abs((Number(p1.w)||0)-w0)<1e-9&&repsDe(p1)===r1,
         frena=R.frenoRir!=null&&algunaAlLimite(ll,R.frenoRir)&&!repite;
-  if(dosFallos&&!sobra){const real=sinPeso?null:unSaltoMenos(id,w0,k),
+  if(dosFallos&&(!sobra||subidoDeMas(id,logs))){const real=sinPeso?null:unSaltoMenos(id,w0,k),
       base=sinPeso?w0:(bajarA(id,w0,w0,k)||w0),
       bajo=real!=null&&real<w0&&real>=base*(1-R.fallosBajadaMax)-1e-9,
       ligera=real==null&&!!availDB(id,k)&&(ZONAS[id]||{}).eq==="mancuerna",
@@ -8660,6 +8708,10 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
     return {w:w0,reps:r,mantiene:true,
       why:m===0?pre+(sinPeso?plural(r,"misma ","mismas ")+rt(r):"mismo peso y "+rs(r))+fin
         :pre+"repite "+(sinPeso?rt(r):rs(r)+" con el mismo peso")+fin};}
+  /* 5' · los primeros entrenos, mientras sobren 3 o mas (HU-112) */
+  const pri=sinPeso||!calibra(id,logs)?null:trasSobra(k,id,ll.sets,rng,R);
+  if(pri){const w=pri.v,c=Number(pri.c.w);return pri.sube?{w:w,reps:pri.reps,subeCarga:true,why:"Te sobraron 3 o más con "+fmtW(c)+" kg: sube a "+fmtW(w)+" kg y busca "+pri.reps}
+    :{w:w,reps:pri.reps,why:"Llegaste a "+fmtW(w)+" kg × "+repsDe(pri.c)+(pri.sobra?" con reserva 3+":"")+": hoy "+pri.reps+" con ese peso"};}
   /* 6 · regla del objetivo (HU-16): con el rango lleno, salir de el (estirar
      o subir) pide R.llenasParaSalir sesiones seguidas llenas al mismo peso.
      En masa es una, como siempre; en salud dos, y la primera se mantiene y se
@@ -8793,9 +8845,12 @@ function pideAyuda(k,id,x){const R=x.R,ll=x.ll,ult=x.ult,min=x.rng[0],tope=x.rng
   const fallos=ult.slice(0,R.fallosSesiones),dos=fallos.length>=R.fallosSesiones&&fallos.every(r=>ayudaDe(pri(r))===a0&&repsDe(pri(r))<min),
     sobra=rirDe(f0)!=null&&rirDe(f0)>=R.rirSobra,m=rirMin(ll),pen=ult[1];
   if(dos&&fallos.some(r=>pain.indexOf(r.date)>=0))return o(a0,r1||min,"Hace dos entrenos anotaste molestia: misma ayuda y sin forzar",{dolor:true});
-  if(dos&&!sobra)return o(mas(a0),min+1,"Dos veces por debajo de "+min+": sube a "+kgAyuda(mas(a0))+" y busca "+(min+1),{fallos:true});
+  if(dos&&(!sobra||subidoDeMas(id,x.logs)))return o(mas(a0),min+1,"Dos veces por debajo de "+min+": sube a "+kgAyuda(mas(a0))+" y busca "+(min+1),{fallos:true});
   if(R.frenoRir!=null&&algunaAlLimite(ll,R.frenoRir)&&!(m>0&&!!pen&&rirMin(pen)===m&&ayudaDe(pri(pen))===a0&&repsDe(pri(pen))===r1))
     return o(a0,r1||min,(m===0?"Llegaste al fallo: ":"Te quedó solo "+m+": ")+"repite "+rs(r1||min)+" "+(a0>0?"con la misma ayuda":"sin ayuda")+", busca dejar 1 en reserva",{mantiene:true});
+  const pri1=calibra(id,x.logs)?trasSobra(k,id,ll.sets,x.rng,R):null;
+  if(pri1){const a=-pri1.v||0,c=ayudaDe(pri1.c);return pri1.sube?o(a,pri1.reps,"Te sobraron 3 o más con "+kgAyuda(c)+": "+(a>0?"baja a "+fmtW(a)+" kg":"prueba sin ayuda")+" y busca "+pri1.reps,{subeCarga:true})
+    :o(a,pri1.reps,"Llegaste a "+fmtSet(pri1.c,id)+(pri1.sobra?" con reserva 3+":"")+": hoy "+pri1.reps);}
   /* llena: todas las que tocaban, en el tope y sin pedir mas ayuda que la primera. Tras una molestia se pidio una menos */
   const menos=x.d.sets>1&&pain.some(q=>q<ll.date&&(!pen||q>=pen.date))?1:0,
     llena=(r,n)=>r.sets.length>=n&&ayudaDe(pri(r))===a0&&r.sets.every(s=>repsDe(s)>=tope&&!(ayudaDe(s)>a0));

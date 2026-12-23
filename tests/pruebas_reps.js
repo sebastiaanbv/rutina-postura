@@ -138,4 +138,92 @@
       /* en una que ya tenia, volver a las del programa es quitar el ajuste */
       c(GE,EL,{reps:n+3});expect(app.leer("rp_doses")[GE][EL].reps).toBe(n+3);expect(app.w.dose(GE,EL).custom).toBe(true);c(GE,EL,{reps:n});expect((app.leer("rp_doses")[GE]||{})[EL]).toBeFalsy();app.reiniciarMemoria();app.sembrar({});});
   });
+
+  /* HU-112, segunda parte: quien empieza con un peso corto y dice «3+» no tarda medio año en llegar al suyo */
+  escenario("Repeticiones · un primer peso corto se corrige pronto (HU-112)",F.vacio,()=>{
+    /* series distintas en una sesion: [kg, reps, reserva] */
+    const una=(n,k,l,o)=>{const r=ses(n,k,0,1,Object.assign({n:l.length},o));l.forEach(([w,reps,rir],i)=>{const x=r.sets[i];if(o&&o.ay)x.a=w;else x.w=w;x.reps=reps;if(rir!=null)x.rir=rir;});return r;},
+      igual=(n,k,w,reps,rir,o)=>una(n,k,Array(4).fill([w,reps,rir]),o),PI="prensa_inclinada",GP="gym_pierna",va=(app,id,l,k,o)=>{pon(app,{[id]:l},o);return pide(app,k||GE,id);};
+    test("la vez siguiente: con 3 o más en reserva sube un salto real, y lo dice; sin ello, lo de siempre",app=>{
+      expect(va(app,PB,[igual(3,GE,12,8,3)])).toEqual([14,6]);expect(por(app,GE,PB)).toBe("Te sobraron 3 o más con 12 kg: sube a 14 kg y busca 6");expect(app.w.todayTarget(GE,PB).subeCarga).toBe(true);
+      /* hasta un 10 %, el mas pesado que exista: 60 → 65, no 62,5; y sigue mientras siga en 3+ */
+      expect(va(app,PI,[igual(3,GP,60,10,3)],GP)[0]).toBe(65);
+      expect(va(app,PB,[igual(10,GE,12,8,3),igual(3,GE,14,8,3)])).toEqual([16,6]);
+      /* en cuanto un dia ya no sobran, se acabo: dos repeticiones mas, como siempre (HU-13), tambien si despues vuelve a 3+ */
+      expect(va(app,PB,[igual(3,GE,12,8,2)])).toEqual([12,9]);expect(va(app,PB,[igual(3,GE,12,8)])).toEqual([12,9]);
+      expect(va(app,PB,[igual(10,GE,12,8,2),igual(3,GE,12,8,3)])).toEqual([12,10]);expect(va(app,PB,[igual(10,GE,12,8),igual(3,GE,12,8,3)])).toEqual([12,10]);
+      /* ni si las ultimas series del dia ya iban justas o se quedaron cortas */
+      expect(va(app,PB,[una(3,GE,[[12,8,3],[12,8,2],[12,8,1],[12,7,1]])])).toEqual([12,10]);expect(va(app,PB,[una(3,GE,[[12,8,3],[12,8,3],[12,5,null]])])).toEqual([12,10]);app.reiniciarMemoria();});
+    test("el salto es el del aparato y nunca pasa del 20 % ni de lo que da para el mínimo; si no cabe, dos repeticiones más",app=>{
+      /* 5 kg en cada mano son un 25 % mas que 4, por muchas que haga; y el tope sale de REGLAS */
+      expect(va(app,EL,[igual(3,GE,4,15,3)])).toEqual([4,17]);expect(va(app,EL,[igual(3,GE,4,19,3)])).toEqual([4,20]);
+      const G=app.ev("REGLAS.comun");G.saltoMax=.3;try{expect(va(app,EL,[igual(3,GE,4,19,3)])).toEqual([5,12]);}finally{G.saltoMax=.2;}
+      /* recien subido a 14 × 6, 16 × 6 no le cabe a quien le sobraron 4: antes, 14 × 8 */
+      expect(va(app,PB,[igual(10,GE,12,8,3),igual(3,GE,14,6,3)])).toEqual([14,8]);G.sobraSon=6;try{expect(pide(app,GE,PB)).toEqual([16,6]);}finally{G.sobraSon=4;}
+      /* si el salto suave no cabe entero, el mas pesado que si: de 60 × 8 a 65 */
+      expect(va(app,PI,[igual(3,GP,60,8,3)],GP)).toEqual([65,8]);
+      /* con su lista: de 10 a 11, si; de 10 a 12 o a 15, no. Con placas de 7: de 70 a 77, si; de 35 a 42, no */
+      const con=l=>va(app,PH,[igual(3,FA,10,8,3)],FA,{prefs:{pesosDB:l}});expect(con([5,10,11,15])).toEqual([11,8]);expect(con([5,10,12,15])).toEqual([10,10]);expect(con([5,10,15])).toEqual([10,10]);
+      const p7={x:{rp_inc:{[JP]:7}}};expect(va(app,JP,[igual(3,GT,70,8,3)],GT,p7)).toEqual([77,8]);expect(va(app,JP,[igual(3,GT,35,8,3)],GT,p7)).toEqual([35,10]);
+      /* a mano en 0: no hay salto que medir */
+      expect(va(app,PB,[igual(3,GE,0,8,3)])).toEqual([0,10]);
+      /* en la asistida, un paso menos de ayuda */
+      pon(app,{[U]:[una(3,GT,[[20,8,3],[20,8,3],[20,8,3]],{ay:true,a:20})]});const t=app.w.todayTarget(GT,U);expect([t.w,t.a,t.reps,t.why]).toEqual([0,15,8,"Te sobraron 3 o más con 20 kg de ayuda: baja a 15 kg y busca 8"]);
+      pon(app,{[U]:[una(3,GT,[[0,8,3],[0,8,3]],{ay:true,a:0})]});const z=app.w.todayTarget(GT,U);expect([z.a,z.reps]).toEqual([0,10]);
+      /* y con las repeticiones que pone la rutina */
+      const doce=(w,r)=>{pon(app,{[PB]:[igual(3,GE,w,r,3,{r:12})]},{reps:DOCE});return pide(app,GE,PB);};expect(doce(30,12)).toEqual([32.5,12]);expect(doce(12,12)).toEqual([12,14]);app.reiniciarMemoria();});
+    test("si ese día ya fue subiendo, se sigue desde lo que levantó, no desde la primera serie",app=>{
+      expect(va(app,PB,[una(3,GE,[[12,8,3],[14,6,3],[16,6,2],[16,6,1]])])).toEqual([16,7]);expect(por(app,GE,PB)).toBe("Llegaste a 16 kg × 6: hoy 7 con ese peso");
+      expect(va(app,PB,[una(3,GE,[[12,8,3],[14,8,3],[16,8,3],[16,8,3]])])).toEqual([18,6]);
+      expect(va(app,PB,[una(3,GE,[[12,8,3],[14,6,3],[16,6,3],[16,6,3]])])).toEqual([16,8]);
+      /* una serie que no salio pone el limite: ni ese peso ni el salto que lo iguale */
+      expect(va(app,PB,[una(3,GE,[[12,8,3],[14,6,3],[16,4,0]])])).toEqual([14,8]);expect(por(app,GE,PB)).toBe("Llegaste a 14 kg × 6 con reserva 3+: hoy 8 con ese peso");
+      expect(va(app,PB,[una(3,GE,[[12,8,3],[14,6,3],[16,6,0]])])).toEqual([14,8]);
+      /* y si bajo despues de una alta que salio, cuenta la alta */
+      expect(va(app,PB,[una(3,GE,[[12,8,3],[14,8,2],[12,8,3]])])).toEqual([14,9]);app.reiniciarMemoria();});
+    test("quien marca 3+ sin mirar no se queda atascado en un peso que no puede",app=>{
+      /* la app lo subio, se quedo corto y aun asi marco 3+: ya no sube mas */
+      expect(va(app,PB,[igual(10,GE,25,8,3),igual(3,GE,27.5,5,3)])).toEqual([27.5,7]);
+      /* y a la segunda se baja, aunque diga que le sobraban: esa subida se la dio la app */
+      expect(va(app,PB,[igual(17,GE,25,8,3),igual(10,GE,27.5,5,3),igual(3,GE,27.5,5,3)])).toEqual([25,7]);expect(por(app,GE,PB)).toBe("Dos veces por debajo de 6: baja a 25 kg y busca 7");
+      /* de vuelta en el suyo, con el paso de siempre: no se le sube otra vez al que no pudo */
+      expect(va(app,PB,[igual(24,GE,25,8,3),igual(17,GE,27.5,5,3),igual(10,GE,27.5,5,3),igual(3,GE,25,7,3)])).toEqual([25,9]);
+      /* si ese peso lo puso la persona, el 3+ se le cree, como antes (HU-13) */
+      expect(va(app,PB,[igual(10,GE,40,5,3),igual(3,GE,40,5,3)])).toEqual([40,7]);
+      /* en la asistida, igual */
+      const y=(n,a,r)=>una(n,GT,[[a,r,3],[a,r,3],[a,r,3]],{ay:true,a:a}),q=l=>{pon(app,{[U]:l});const t=app.w.todayTarget(GT,U);return [t.a,t.reps];};
+      expect(q([y(17,20,9),y(10,15,6),y(3,15,6)])).toEqual([20,9]);expect(q([y(10,15,6),y(3,15,6)])).toEqual([15,8]);app.reiniciarMemoria();});
+    test("no se empuja en salud, con molestia, al volver de un parón ni en descarga",app=>{
+      const L=[igual(3,GE,12,8,3)],no=(o,l)=>{const t=va(app,PB,l||L,GE,o);return t[0]<=12&&!app.w.todayTarget(GE,PB).subeCarga;};
+      expect(va(app,PB,L,GE,{goal:"salud"})).toEqual([12,10]);
+      for(const d of [0,3,20])expect([d,no({x:{rp_pain:{[PB]:[f(d)]}}})]).toEqual([d,true]);
+      /* la de otro ejercicio que carga esa zona tambien */
+      expect(no({x:{rp_pain:{fondos_paralelas:[f(5)]}}})).toBe(true);
+      expect(no({},[igual(30,GE,12,8,3)])).toBe(true);expect(no({x:{rp_deload:{from:f(1),to:f(-5)}}})).toBe(true);app.reiniciarMemoria();});
+    const sirve=app=>app.$("#guided .oferta"),toca=(app,el)=>{app.ev("sordoT=hojaT=pintadoT=barraT=serieT=-Infinity");el.click();},
+      abre=async(app,L,o)=>{pon(app,L||{},o);app.w.openRoutine(GE);app.w.startRoutine(PB);await app.espera(320);app.calma();},
+      hace=async(app,w,reps,rir)=>{app.ev("curW="+w+";curReps="+reps+";curRir="+(rir==null?"null":rir));const id=app.ev("steps[stepi].id");toca(app,app.$("#guided .gbtn.go"));await app.hasta(()=>app.$("#rarc")||app.ev("steps[stepi].id")!==id,3000,"el descanso o el siguiente");app.calma();},
+      lee=app=>[app.texto("#lw"),app.texto("#lr")],T="Te sobraron 3 o más: prueba con 14 kg c/u × 6 · usar",fuera=app=>{app.reiniciarMemoria();app.sembrar({});};
+    test("la primera vez, en el descanso: se ofrece el salto, no se impone; tocarlo cambia lo que viene, y es lo que se registra",async app=>{
+      await abre(app);await hace(app,12,8,3);expect(txt(sirve(app))).toBe(T);expect(sirve(app).tagName).toBe("BUTTON");expect(sirve(app).getBoundingClientRect().height>=44).toBe(true);
+      expect(txt(app.$("#guided .nextup"))).toContain("12 kg c/u × 8");
+      /* sin tocarlo, la serie que viene es la de siempre, y ahi se vuelve a ofrecer */
+      app.w.skipRest();app.calma();expect(lee(app)).toEqual(["12","8"]);expect(txt(sirve(app))).toBe(T);toca(app,sirve(app));expect(lee(app)).toEqual(["14","6"]);
+      /* 14 × 6 y aun sobran: 16 no le daria para seis, asi que no se ofrece; con ocho, si */
+      await hace(app,14,6,3);expect(app.leer("rp_session").log[PB].map(x=>[x.w,x.reps])).toEqual([[12,8],[14,6]]);expect(sirve(app)).toBe(null);
+      app.w.skipRest();app.calma();await hace(app,14,8,3);
+      expect(txt(sirve(app))).toContain("16 kg c/u × 6");toca(app,sirve(app));expect(txt(app.$("#guided .nextup"))).toContain("16 kg c/u × 6");
+      /* aceptado en el descanso, al llegar ya no se ofrece otra vez */
+      app.w.skipRest();app.calma();expect(lee(app)).toEqual(["16","6"]);expect(sirve(app)).toBe(null);fuera(app);});
+    test("no se ofrece si no sobraron, si bajó el peso, si no llegó al mínimo, ni en salud, con molestia, tras un parón o en descarga",async app=>{
+      for(const [w,r,rir] of [[12,8,2],[12,8,null],[12,5,3],[0,8,3]]){await abre(app);await hace(app,w,r,rir);expect([w,r,rir,sirve(app)]).toEqual([w,r,rir,null]);}
+      await abre(app);await hace(app,14,6,3);app.w.skipRest();app.calma();await hace(app,12,8,3);expect(sirve(app)).toBe(null);
+      const L={[PB]:[igual(3,GE,12,8,3)]},casos={salud:[L,{goal:"salud"}],molestia:[L,{x:{rp_pain:{[PB]:[f(3)]}}}],"parón":[{[PB]:[igual(30,GE,12,8,3)]}],descarga:[{},{x:{rp_deload:{from:f(1),to:f(-5)}}}],"ya no son los primeros":[{[PB]:[igual(9,GE,12,8,1),igual(3,GE,12,8,3)]}]};
+      for(const c of Object.keys(casos)){await abre(app,...casos[c]);await hace(app,12,8,3);expect([c,sirve(app)]).toEqual([c,null]);}
+      /* y en los primeros, si */
+      await abre(app,L);await hace(app,14,8,3);expect(txt(sirve(app))).toContain("16 kg c/u × 6");fuera(app);});
+    test("de un lado al otro: ni la última serie ni el ejercicio que sigue llevan la oferta del anterior",async app=>{
+      await abre(app);const n=app.w.dose(GE,PB).sets;for(let i=0;i<n;i++){await hace(app,12,8,3);if(i<n-1){expect(!!sirve(app)).toBe(true);app.w.skipRest();app.calma();}}
+      expect(sirve(app)).toBe(null);if(app.$("#rarc")){app.w.skipRest();app.calma();}expect(app.ev("steps[stepi].id")).not.toBe(PB);expect(sirve(app)).toBe(null);fuera(app);});
+  });
 })();

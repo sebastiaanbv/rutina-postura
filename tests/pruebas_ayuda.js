@@ -153,7 +153,9 @@
   escenario("Ayuda · qué toca hoy (HU-104)",F.vacio,()=>{
     test("sube de una en una con la misma ayuda; con el rango lleno propone menos, con el salto de la máquina, y de 5 pasa a sin ayuda",app=>{
       expect(pide(app,[igual(3,20,9)]).slice(0,2)).toEqual([20,10]);expect(pide(app,[igual(3,20,9)])[2]).toBe("La vez pasada 9: hoy 10 con la misma ayuda");
-      expect(pide(app,[igual(3,20,9,3)]).slice(0,2)).toEqual([20,11]);
+      expect(pide(app,[igual(9,20,8),igual(3,20,9,3)]).slice(0,2)).toEqual([20,11]);
+      /* la primera vez, con 3+ quita ayuda ya (HU-112) */
+      expect(pide(app,[igual(3,20,9,3)]).slice(0,3)).toEqual([15,8,"Te sobraron 3 o más con 20 kg de ayuda: baja a 15 kg y busca 8"]);
       const n=pide(app,[igual(3,20,12)]);expect(n.slice(0,2)).toEqual([15,8]);expect(n[2]).toContain("15 kg de ayuda");
       expect(pide(app,[igual(3,20,12)],{rp_inc:{[U]:7}}).slice(0,2)).toEqual([14,8]);
       /* llena con mas ayuda en la ultima serie no es llena con la primera */
