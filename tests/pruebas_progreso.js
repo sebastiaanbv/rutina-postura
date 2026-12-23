@@ -1056,12 +1056,13 @@
         /* un plan solo de postura no lleva a postura: ahi no se llena la fuerza */
         abre({rp_plan:plan("postura_movilidad","postura_movilidad","postura_movilidad",null,null,null,null)},GE,"Empezar Empuje");},M);
       app.reiniciarMemoria();app.w.show("progress");});
-    test("«Poner tu semana» lleva a la semana de Inicio, con hoy enfocado; con plan ya no sale",app=>{
+    test("«Poner tu semana» lleva a la semana de Inicio y pregunta los días; al cerrar, hoy enfocado; con plan ya no sale",async app=>{
       limpio(app,{rp_prefs:{goal:"masa",material:"gimnasio"}});tab(app,"progress");
       const b=botones(app).find(x=>/ponerSemana/.test(x.getAttribute("onclick")));
       expect(texto(b)).toBe("Poner tu semana");b.click();
       expect(app.activa()).toBe("home");
-      const dia=app.$("#weekCard .day.on");expect(app.doc.activeElement===dia).toBe(true);
+      expect([app.$("#planov").classList.contains("show"),app.texto("#planTitle")]).toEqual([true,"¿Qué días entrenas?"]);await app.espera(30);app.w.closePlan();
+      const dia=app.$("#weekCard .day.on");await app.hasta(()=>app.doc.activeElement===dia,1000,"el foco en hoy");
       const r=dia.getBoundingClientRect();expect(r.top>=0&&r.bottom<=app.w.innerHeight).toBe(true);
       /* con historial y sin plan tambien esta; con plan no */
       const D=F.dueno();delete D.rp_plan;limpio(app,D);app.w.renderProgress();

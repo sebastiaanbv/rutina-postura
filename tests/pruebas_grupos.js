@@ -19,8 +19,10 @@
     app.ev("GROUPS").find(g=>g.keys.some(k=>R(app)[k].name===txt(e.querySelector(".nm")))).title.split(" (")[0]);
   const deHoja=app=>app.$$("#planBody .planopt").map(txt);
   const nombres=(app,gs)=>[].concat(...app.ev("GROUPS").map(g=>g.keys)).filter(k=>gs.indexOf(grupo(app,k))>=0).map(k=>R(app)[k].name);
-  /* la hoja del plan entera: antes, el «Siguiente de…» de cada grupo que rota (HU-27) */
-  const delPlan=(app,gs)=>["Gimnasio","Casa"].filter(g=>gs.indexOf(g)>=0).map(g=>"Siguiente de "+g).concat("Descanso",nombres(app,gs),"Sin asignar");
+  /* la hoja del plan entera: primero lo de su sitio, con su «Siguiente de…» (HU-27) y el descanso, luego
+     la postura y al final lo del otro sitio (HU-108). Aqui siempre es la de casa */
+  const delPlan=(app,gs)=>{const de=g=>gs.indexOf(g)<0?[]:["Siguiente de "+g].concat(g==="Casa"?"Descanso":[],nombres(app,[g]));
+    return de("Casa").concat(nombres(app,gs.filter(g=>g!=="Casa"&&g!=="Gimnasio")),de("Gimnasio"),"Sin asignar");};
   const con=(D,grupos,p)=>{D.rp_prefs=Object.assign({},D.rp_prefs,{grupos:grupos},p);return D;};
   /* el lunes de esta semana es 0; se pone en el dia de hoy */
   const planHoy=(app,D,v)=>{const p=(D.rp_plan||[null,null,null,null,null,null,null]).slice();p[app.w.todayDow()]=v;D.rp_plan=p;return D;};
@@ -66,7 +68,8 @@
         const D=F.madre();D.rp_prefs=Object.assign({},D.rp_prefs);if(v!==undefined)D.rp_prefs.grupos=v;
         inicio(app,D);expect([v,deInicio(app)]).toEqual([v,nombres(app,TODOS)]);
         expect(app.$$("#routines button").map(x=>x.textContent.trim())).toEqual(["Nueva rutina"]);
-        app.w.openPlan(0);expect(deHoja(app)).toEqual(delPlan(app,TODOS));expect(app.$$("#planBody button")).toHaveLength(0);
+        app.w.openPlan(0);expect(deHoja(app)).toEqual(delPlan(app,TODOS));
+        expect(app.$$("#planBody button").map(txt)).toEqual(["Cambiar mis días de entreno"]);   /* HU-108 */
         app.w.closePlan();await cierra(app);
         app.w.openHoy();expect(app.$$("#planBody button")).toHaveLength(0);app.w.closePlan();await cierra(app);}});
     test("sin 'grupos', lo que se propone y se ofrece hoy es lo de siempre, con cada objetivo y material",app=>{

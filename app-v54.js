@@ -4608,6 +4608,9 @@ const esNext=v=>Object.keys(ROTA).find(g=>v==="next:"+g);
 function rotaKeys(g){const x=GROUPS.find(x=>grupoDe(x)===ROTA[g]);return x?x.keys.filter(k=>FABRICA[k]):[];}
 const enRota=k=>FABRICA[k]?k:(ROUTINES[k]||{}).de||k;
 function esFuerza(v){return GYMKEYS.indexOf(v)>=0||!!esNext(v);}
+/* HU-108: el grupo de su material o, sin elegirlo, de su objetivo; y su rueda, tambien con ese grupo oculto */
+const sitioMio=()=>GRUPO_MATERIAL[loadPrefs().material]||GRUPO_MATERIAL[goalPref()==="salud"?"casa":"gimnasio"];
+function ruedaMia(){const g=grupoFuerza(sitioMio());return Object.keys(ROTA).find(x=>ROTA[x]===(g?grupoDe(g):sitioMio()));}
 function rutinasDelPlan(){return [].concat(...loadPlan().map(v=>esNext(v)?rotaKeys(esNext(v)):v||[]));}
 /* lo del historial que hace falta, leido una vez: lo hecho cada dia y la ultima
    de cada grupo que cuenta en la semana (aMedias y mediasJuntas, la regla del
@@ -4675,19 +4678,76 @@ function openPlan(d){pushHist({ov:"plan"});planDay=d;$("planTitle").textContent=
 function focoHoja(){const o=document.querySelector("#planBody .planopt");if(o)o.focus({preventScroll:true});}
 /* HU-27: la fila de lo que hay puesto sale marcada: en el riel, «Empuje» puede
    ser fijo o el de «Siguiente de Gimnasio» */
-function pintaPlan(todas){const l=todas?GROUPS:gruposVisibles(),sel=loadPlan()[planDay]||null,
-    rotan=Object.keys(ROTA).filter(g=>l.some(x=>grupoDe(x)===ROTA[g])),
+function pintaPlan(todas){const sel=loadPlan()[planDay]||null,mia=ruedaMia(),de=x=>Object.keys(ROTA).find(g=>ROTA[g]===grupoDe(x)),
+    /* HU-108: lo de su sitio, arriba; lo del otro, al final */
+    va=x=>de(x)===mia?0:de(x)?2:1,l=(todas?GROUPS:gruposVisibles()).slice().sort((a,b)=>va(a)-va(b)),rotan=l.map(de).filter(Boolean),
+    desc=()=>fila("rest","rest","moon","Descanso"),
     fila=(v,em,icn,t)=>`<div class="planopt${v===sel?" sel":""}" onclick="setPlan(${v?`'${v}'`:v})" role="button" tabindex="0"><div class="em ${em}">${ic(icn)}</div>${t}${v===sel?`<div class="optck">${ic("check","sm")}</div>`:""}</div>`;
   let h=`<div class="hint">Para cambiar solo hoy, usa «Otra rutina hoy».${rotan.length?" «Siguiente de…» pone la que va después de la última que hiciste: si un día no vas, no se salta.":""}</div>`
     +filasPasar(dOffset(todayDow()-planDay))
-    +rotan.map(g=>fila("next:"+g,"g","refresh","Siguiente de "+ROTA[g])).join("")+fila("rest","rest","moon","Descanso");
-  l.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan",k===sel);}));
+    +`<button type="button" class="minibtn vertodas" onclick="pideSemana()">${loadPlan().some(esFuerza)?"Cambiar mis días de entreno":"Poner todos mis días de una vez"}</button>`;
+  if(!l.some(x=>de(x)===mia))h+=desc();
+  l.forEach(x=>{const g=de(x);if(g)h+=fila("next:"+g,"g","refresh","Siguiente de "+ROTA[g]);if(g===mia)h+=desc();
+    x.keys.forEach(k=>{h+=filaRutina(k,"setPlan",k===sel);});});
   h+=fila(null,"none","close","Sin asignar");
   $("planBody").innerHTML=h+(todas?"":enlaceTodas("pintaPlan(true);focoHoja()"));}
 /* la ficha (HU-30) se cierra una vez por toque: el segundo de uno doble daria
    otro atras, o caeria en la fila o la pestaña que queda debajo */
 function closePlan(){if(ficha){if(ficha.fin)return;ficha.fin=true;sordo();}history.back();}
-function setPlan(v){const p=loadPlan();p[planDay]=v;ponPlan(p,planDay);closePlan();renderWeek();renderTodayCard();scheduleRem();}
+function setPlan(v){const p=loadPlan();p[planDay]=v;ponPlan(p,planDay);closePlan();renderHome();scheduleRem();}   /* entera: la meta de «N de M» sale del plan */
+/* ---- HU-108: la semana entera de una vez ----
+   «¿Que dias entrenas?»: siete letras y, antes de guardar, lo que quedara dicho en palabras.
+   Parte de la semana que haya: un dia marcado conserva lo de fuerza que tenga, uno sin marcar
+   conserva la postura, y los demas llevan la siguiente de su sitio o descanso. Lo que sale se
+   dice. Guarda lo mismo que la hoja de cada dia (rp_plan), ni una forma nueva.
+   semD: {m: que dias estan marcados, pasa: las del otro sitio pasan al suyo} */
+let semD=null;
+const TRES_DIAS=[[0,2,4],[1,3,5],[1,3,6]],DIAS7=[0,1,2,3,4,5,6];
+/* los de fuerza que ya tiene o, sin ninguno, tres sueltos sin tocar lo puesto; mejor si uno es
+   hoy, que si no el primer dia abriria con «Dia de descanso» */
+function diasDeEntreno(p){const f=DIAS7.filter(i=>esFuerza(p[i])),h=l=>l.indexOf(todayDow())>=0?1:0;
+  return f.length?f:TRES_DIAS.map(t=>t.filter(i=>!esEntreno(p[i]))).sort((a,b)=>b.length-a.length||h(b)-h(a))[0];}
+function pideSemana(){const p=loadPlan(),g=ruedaMia(),l=diasDeEntreno(p),otra=p.map(esNext).find(x=>x&&x!==g);
+  semD={m:DIAS7.map(i=>l.indexOf(i)>=0),pasa:false};
+  if(!$("planov").classList.contains("show")){pushHist({ov:"plan"});abreHoja("planov");}
+  sordo();$("planTitle").textContent="¿Qué días entrenas?";
+  $("planBody").innerHTML=`<div class="hint">Se repite cada semana. Después puedes cambiar un día suelto.</div>
+    <div class="semdias" role="group" aria-labelledby="planTitle">${DIAS7.map(i=>`<button type="button" aria-pressed="${semD.m[i]}" aria-label="${mayus(DOWLONG[i])}" onclick="semDia(${i},this)">${DOW[i]}</button>`).join("")}</div>
+    <div id="semQue" class="semque" role="status"></div>`
+    +(otra?`<button type="button" class="minibtn vertodas" id="semRueda" aria-pressed="false" onclick="semPasa(this)">Pasar las de ${ROTA[otra]} a ${ROTA[g]}</button>`:"")
+    +`<button type="button" class="btn" id="semOk" onclick="guardaSem()">Listo</button>`;
+  pintaSem();enfocaTitulo($("planov"));}
+function semDia(i,b){semD.m[i]=!semD.m[i];b.setAttribute("aria-pressed",semD.m[i]);pintaSem();}
+function semPasa(b){semD.pasa=!semD.pasa;b.setAttribute("aria-pressed",semD.pasa);b.classList.toggle("on",semD.pasa);pintaSem();}
+function semPlan(){const p=loadPlan(),n="next:"+ruedaMia();
+  return DIAS7.map(i=>semD.m[i]?esFuerza(p[i])&&!(semD.pasa&&esNext(p[i]))?p[i]:n:ROUTINES[p[i]]&&!esFuerza(p[i])?p[i]:"rest");}
+const enLista=l=>l.slice(0,-1).join(", ")+(l.length>1?" y ":"")+l[l.length-1];
+function pintaSem(){const p=loadPlan(),q=semPlan(),n=q.filter(esFuerza).length,l=[],
+    /* pasar un «Siguiente de…» al del otro sitio no es quitarlo */
+    se=(v,i)=>esEntreno(v)&&v!==q[i]&&!(esNext(v)&&esNext(q[i])),
+    dias=f=>{const d=DIAS7.filter(f).map(i=>DOWLONG[i]);return d.length===7?"todos los días":enLista(d);},
+    nom=v=>esNext(v)?"la siguiente de "+ROTA[esNext(v)]:esc(ROUTINES[v].name);
+  $("semOk").disabled=!n;
+  if(n){q.forEach((v,i)=>{if(v!=="rest"&&q.indexOf(v)===i)l.push(`<b>${mayus(dias(j=>q[j]===v))}:</b> ${nom(v)}${esNext(v)?"":", como está"}.`);});
+    if(q.indexOf("rest")>=0)l.push("<b>Los demás días:</b> descanso.");
+    Object.keys(ROTA).filter(g=>q.indexOf("next:"+g)>=0).forEach(g=>l.push(`Se turnan ${esc(enLista(rotaKeys(g).map(planShort)))}. Si un día no vas, esa queda para el siguiente.`));
+    const sale=p.filter((v,i)=>se(v,i)&&p.findIndex((x,j)=>x===v&&se(x,j))===i);
+    if(sale.length)l.push("Se quita: "+enLista(sale.map(v=>`${nom(v)} (${dias(j=>p[j]===v&&se(v,j))})`))+".");
+    if(n!==weekGoal())l.push(`La meta pasa a ${n} ${plural(n,"día","días")} de fuerza por semana.`);
+    if(n===1)l.push("Con uno ya empiezas. Cuando puedas, suma otro.");
+    if(n===7)l.push("Con siete no descansas nunca. Deja uno libre: ahí es cuando el cuerpo mejora.");}
+  else l.push("Marca al menos un día.");
+  $("semQue").innerHTML=l.map(t=>`<p>${t}</p>`).join("");}
+/* se compara dia a dia: un hueco y null son lo mismo, y sin cambios no se escribe ni se avisa */
+function guardaSem(){const p=loadPlan(),q=semPlan(),foto=fotoClaves(["rp_plan","rp_semana"]),igual=q.every((v,i)=>v===p[i]);
+  if(!q.some(esFuerza))return;
+  const ok=igual||ponPlan(q);if(!ok)volverA(foto);
+  closePlan();sordo();if(igual)return;
+  if(!ok){toast(NO_CUPO_LISTA,7000);return;}
+  const pinta=()=>{renderHome();scheduleRem();};pinta();
+  /* la semana puesta, a la vista: despues de que el navegador reponga su desplazamiento */
+  addEventListener("popstate",()=>Mov.tras(()=>aLaVista($("weekCard"))),{once:true});
+  avisoFoto("Semana puesta",foto,"Como estaba",pinta);}
 /* ---- HU-64: otra rutina solo hoy ----
    La elegida ocupa la tarjeta de hoy hasta medianoche y rp_plan no se toca:
    caduca sola porque lleva su fecha. */
@@ -4697,7 +4757,7 @@ function rutinaHoy(){const h=jget("rp_hoy",{});return h.date===today()&&ROUTINES
    la hoja es para hacer otra. De un grupo oculto (HU-21) solo quedan las de tu
    semana y la elegida para hoy; con todas, no se oculta ninguna */
 function rutinasParaHoy(todas){const p=rutinasDelPlan().concat(rutinaHoy()||[]),hechas=(histIndex()[today()]||[]).map(x=>x.key),
-    g=grupoFuerza(GRUPO_MATERIAL[loadPrefs().material]||GRUPO_MATERIAL[goalPref()==="salud"?"casa":"gimnasio"]),
+    g=grupoFuerza(sitioMio()),
     ks=[].concat.apply([],GROUPS.map(g=>g.keys)).filter(k=>hechas.indexOf(k)<0),
     fuerza=k=>GYMKEYS.indexOf(k)>=0;
   if(todas)return ks;
@@ -8948,8 +9008,9 @@ function rutinaParaLlenar(){const sv=loadSess(),hechas=(histIndex()[today()]||[]
 /* HU-103: uno por pintado, en el primer vacio. Todos llevaban al mismo sitio */
 function botonLlenar(c,cls){if(c.llenar)return "";c.llenar=true;const r=rutinaParaLlenar();
   return '<button class="'+(cls||"minibtn")+'" onclick="openRoutine(\''+r.k+'\')">'+ic("play","xs solid")+' '+esc(r.txt)+'</button>';}
-/* a «Tu semana» de Inicio, con el dia de hoy enfocado */
-function ponerSemana(){irA("home","weekCard",".day.on");}
+/* a «Tu semana» de Inicio, y encima «¿Que dias entrenas?» (HU-108); al cerrarla, el foco queda en hoy */
+function ponerSemana(){irA("home","weekCard",".day.on");pideSemana();
+  const h=hojasAb.find(x=>x.id==="planov");if(h)h.de=document.querySelector("#weekCard .day.on");}
 /* un vacio va dentro de su tarjeta: la frase que invita y el boton que lleva
    a llenarlo (DISENO 9) */
 function tarjetaVacia(txt,boton,antes,id){return '<div class="chartcard"'+(id?' id="'+id+'" tabindex="-1"':'')+'>'+(antes||'')+'<div class="cs">'+txt+'</div>'+boton+'</div>';}

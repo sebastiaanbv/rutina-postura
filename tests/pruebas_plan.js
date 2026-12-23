@@ -193,10 +193,10 @@
 
   escenario("Siguiente de… · la hoja del plan y quien lee el plan (HU-27)",F.dueno,()=>{
     const filas=app=>app.$$("#planBody .planopt").map(txt);
-    test("la hoja empieza por las dos opciones; elegir una guarda next:gym, cambia riel y tarjeta y queda marcada",async app=>{
+    test("la hoja empieza por la de su sitio; elegir una guarda next:gym, cambia riel y tarjeta y queda marcada",async app=>{
       const D=F.conHoy(F.dueno(),{plan:PM});pon(app,D);const antes=app.leer("rp_plan"),d=app.w.todayDow();
       app.$$("#weekCard .day")[d].click();
-      expect(filas(app).slice(0,3)).toEqual(["Siguiente de Gimnasio","Siguiente de Casa","Descanso"]);
+      expect(filas(app).slice(0,3)).toEqual(["Siguiente de Gimnasio","Descanso",app.ev("ROUTINES")[GE].name]);
       /* la que hay puesta, y solo esa, sale marcada */
       expect(app.$$("#planBody .planopt.sel").map(txt)).toEqual([app.ev("ROUTINES")[PM].name]);
       app.ev("sordoT=-Infinity");app.$$("#planBody .planopt")[0].click();await cierra(app);
@@ -206,7 +206,7 @@
       expect(titulo(app)).toBe(app.ev("ROUTINES")[k].name);expect(riel(app)[d]).toBe(corto(app,k));
       app.w.openPlan(d);expect(app.$$("#planBody .planopt.sel").map(txt)).toEqual(["Siguiente de Gimnasio"]);
       expect(app.texto("#planBody .hint")).toContain("si un día no vas, no se salta");
-      app.ev("sordoT=-Infinity");app.$$("#planBody .planopt")[1].click();await cierra(app);
+      app.ev("sordoT=-Infinity");app.$$("#planBody .planopt").find(o=>txt(o)==="Siguiente de Casa").click();await cierra(app);
       expect(app.leer("rp_plan")[d]).toBe(NC);expect(CASA.map(k=>app.ev("ROUTINES")[k].name)).toContain(titulo(app));
       /* descanso y sin asignar siguen igual */
       for(const [t,v] of [["Descanso","rest"],["Sin asignar",null]]){app.w.openPlan(d);app.ev("sordoT=-Infinity");
@@ -217,7 +217,8 @@
       pon(app,con(["Casa","Postura"],NG));
       app.w.openPlan(0);expect(filas(app).slice(0,2)).toEqual(["Siguiente de Casa","Descanso"]);
       app.ev("sordoT=-Infinity");app.$$("#planBody button").find(b=>txt(b)==="Ver todas las rutinas").click();
-      expect(filas(app).slice(0,3)).toEqual(["Siguiente de Gimnasio","Siguiente de Casa","Descanso"]);
+      /* HU-108: con Gimnasio oculto, lo suyo es Casa; lo oculto sale debajo */
+      expect(filas(app).slice(0,3)).toEqual(["Siguiente de Casa","Descanso",app.ev("ROUTINES")[FA].name]);expect(filas(app)).toContain("Siguiente de Gimnasio");
       app.w.closePlan();await cierra(app);
       const k=app.w.resolveNext("gym",app.w.today());
       expect(titulo(app)).toBe(app.ev("ROUTINES")[k].name);expect(riel(app)[app.w.todayDow()]).toBe(corto(app,k));
@@ -651,6 +652,103 @@
         app.w.openHoy();app.quieto();mira("hoy",app.$$("#planBody button"));app.w.pideDia(f(0));mira("dias",app.$$("#planBody .planopt"));app.w.closePlan();await cierra(app);
         cal(app,f(2));const bs=app.$$("#calDay .mrow.dos button");expect(bs.length).toBe(2);mira("cal",bs);const [x,y]=bs.map(b=>b.getBoundingClientRect());
         if(x.right>y.left+.5&&x.bottom>y.top+.5)mal.push([an,pct,"se pisan",x.bottom-y.top]);if(h.scrollWidth>h.clientWidth)mal.push([an,pct,"ancho"]);}}
+      finally{app.frame.style.width="400px";h.style.fontSize="";}
+      expect(mal).toEqual([]);app.reiniciarMemoria();});
+  });
+
+  /* ---- HU-108: la semana entera de una vez ---- */
+  const LIBRE=[null,null,null,null,null,null,null],GIM={goal:"masa",material:"gimnasio"},CAS={goal:"salud",material:"casa"};
+  const letras=app=>app.$$("#planBody .semdias button"),marcados=app=>letras(app).map((b,i)=>b.getAttribute("aria-pressed")==="true"?i:-1).filter(i=>i>=0);
+  const lineas=app=>app.$$("#semQue p").map(txt),listo=app=>app.$("#semOk"),nombra=(app,...ks)=>ks.map(k=>app.ev("ROUTINES")[k].name);
+  const marca=(app,...ds)=>{app.ev("sordoT=-Infinity");ds.forEach(d=>letras(app)[d].click());};
+  const soloEstos=(app,...ds)=>marca(app,...[0,1,2,3,4,5,6].filter(i=>marcados(app).includes(i)!==ds.includes(i)));
+  const acepta=async app=>{app.ev("sordoT=-Infinity");listo(app).click();await cierra(app);};
+  escenario("Tu semana de una vez (HU-108)",F.vacio,()=>{
+    test("el primer día de cada quien: de las dos preguntas a la semana puesta, con tres días sueltos ya marcados y dicho en palabras",async app=>{
+      for(const [meta,sitio,v,grupo,ks] of [["masa","gimnasio",NG,"Gimnasio",GYM],["salud","casa",NC,"Casa",CASA]])for(const [hoy,dias,dice] of [[14,[0,2,4],"Lunes, miércoles y viernes"],[15,[1,3,5],"Martes, jueves y sábado"],[18,[1,3,6],"Martes, jueves y domingo"]])await en(app,hoy,async()=>{
+        app.reiniciarMemoria();app.sembrar({});app.w.show("home");app.w.renderHome();
+        app.w.bvElige("goal",meta);app.w.bvElige("material",sitio);app.$("#bvGo").click();const antes=app.foto();
+        app.$("#todayCard .falta").click();
+        expect([hoja(app),app.texto("#planTitle"),app.doc.activeElement===app.$("#planTitle")]).toEqual([true,"¿Qué días entrenas?",true]);
+        expect(letras(app).map(b=>[txt(b),b.getAttribute("aria-label")].join())).toEqual("L,Lunes M,Martes X,Miércoles J,Jueves V,Viernes S,Sábado D,Domingo".split(" "));
+        /* hoy es uno de los tres: el primer dia no acaba en «Día de descanso» */
+        expect(marcados(app)).toEqual(dias);expect(lineas(app)).toEqual([dice+": la siguiente de "+grupo+".","Los demás días: descanso.",
+          "Se turnan "+ks.slice(0,2).map(k=>corto(app,k)).join(", ")+" y "+corto(app,ks[2])+". Si un día no vas, esa queda para el siguiente."]);
+        expect(app.foto()).toEqual(antes);await acepta(app);
+        expect(app.leer("rp_plan")).toEqual(LIBRE.map((x,i)=>dias.includes(i)?v:"rest"));expect([localStorage.getItem("rp_semana"),localStorage.getItem("rp_hoy")]).toEqual([null,null]);
+        expect(riel(app).filter(t=>t==="Descanso")).toHaveLength(4);expect(titulo(app)).toBe(app.ev("ROUTINES")[ks[0]].name);expect(app.$$("#todayCard .falta")).toEqual([]);
+        expect(app.texto("#toast")).toContain("Semana puesta");expect(app.texto("#stWeek")).toContain("0 de 3");
+        await app.hasta(()=>app.doc.activeElement===app.$("#weekCard .day.on"),1000,"el foco en hoy");
+        app.ev("sordoT=-Infinity");app.$("#toast .tact").click();expect(app.leer("rp_plan")).toBe(null);expect(riel(app)).toEqual(Array(7).fill("+"));});
+      app.reiniciarMemoria();});
+    test("uno, dos, cinco o siete días: el texto, la meta y lo guardado dicen lo mismo; con ninguno no se puede aceptar",async app=>{
+      await en(app,14,async()=>{
+        for(const [ds,dice,otra] of [[[5],"Sábado","Con uno ya empiezas. Cuando puedas, suma otro."],[[0,3],"Lunes y jueves",null],[[0,1,2,3,4],"Lunes, martes, miércoles, jueves y viernes",null],
+          [[0,1,2,3,4,5,6],"Todos los días","Con siete no descansas nunca. Deja uno libre: ahí es cuando el cuerpo mejora."]]){
+          pon(app,{rp_prefs:CAS});app.w.ponerSemana();soloEstos(app,...ds);const l=lineas(app),n=ds.length;
+          expect(l[0]).toBe(dice+": la siguiente de Casa.");expect(l.includes("Los demás días: descanso.")).toBe(n<7);
+          expect(l.filter(t=>/meta/.test(t))).toEqual(["La meta pasa a "+n+(n===1?" día":" días")+" de fuerza por semana."]);
+          expect(l.filter(t=>/^Con /.test(t))).toEqual(otra?[otra]:[]);
+          await acepta(app);expect(app.leer("rp_plan")).toEqual(LIBRE.map((x,i)=>ds.includes(i)?NC:"rest"));
+          expect(app.w.weekGoal()).toBe(n);expect(app.texto("#stWeek")).toContain("0 de "+n);}
+        pon(app,{rp_prefs:CAS});app.w.ponerSemana();const f=app.foto();soloEstos(app);expect([lineas(app),listo(app).disabled]).toEqual([["Marca al menos un día."],true]);
+        app.w.guardaSem();expect([hoja(app),app.foto()]).toEqual([true,f]);marca(app,1);expect(listo(app).disabled).toBe(false);app.w.closePlan();await cierra(app);expect(app.foto()).toEqual(f);});
+      app.reiniciarMemoria();});
+    test("con un plan puesto parte de él: los días fijos y los de postura siguen, y lo que sale se dice antes",async app=>{
+      const P=[GE,PM,null,"rest",NG,PM,null],[nE,nP]=nombra(app,GE,PM);
+      await en(app,14,async()=>{pon(app,D(P));app.w.openPlan(2);const b=app.$$("#planBody button").find(x=>txt(x)==="Cambiar mis días de entreno");app.ev("sordoT=-Infinity");b.click();
+        expect([app.texto("#planTitle"),marcados(app)]).toEqual(["¿Qué días entrenas?",[0,4]]);
+        expect(lineas(app).slice(0,4)).toEqual(["Lunes: "+nE+", como está.","Martes y sábado: "+nP+", como está.","Viernes: la siguiente de Gimnasio.","Los demás días: descanso."]);
+        /* se suma el miercoles; la postura que se marca y el fijo que se quita, dichos */
+        marca(app,2);expect(lineas(app)).toContain("Miércoles y viernes: la siguiente de Gimnasio.");expect(lineas(app)).toContain("La meta pasa a 3 días de fuerza por semana.");expect(lineas(app).some(t=>/^Se quita/.test(t))).toBe(false);
+        marca(app,0,5);expect(lineas(app)).toContain("Se quita: "+nE+" (lunes) y "+nP+" (sábado).");expect(lineas(app)).toContain("La meta pasa a 3 días de fuerza por semana.");
+        const antes=app.foto();expect(app.leer("rp_plan")).toEqual(P);await acepta(app);expect(app.leer("rp_plan")).toEqual(["rest",PM,NG,"rest",NG,NG,"rest"]);
+        app.ev("sordoT=-Infinity");app.$("#toast .tact").click();expect(app.leer("rp_plan")).toEqual(P);
+        /* volver a marcar lo que se desmarco lo deja como estaba, y sin cambios no se escribe ni se avisa */
+        app.$("#toast").classList.remove("show");app.w.ponerSemana();marca(app,0);marca(app,0);const f=app.foto();
+        soloEstos(app,0,4);expect(app.ev("semPlan()")).toEqual([GE,PM,"rest","rest",NG,PM,"rest"]);app.w.closePlan();await cierra(app);expect(app.foto()).toEqual(f);
+        pon(app,D([GE,PM,"rest","rest",NG,PM,"rest"]));app.$("#toast").classList.remove("show");app.w.ponerSemana();const g=app.foto();await acepta(app);expect(app.foto()).toEqual(g);expect(app.$("#toast").classList.contains("show")).toBe(false);});
+      app.reiniciarMemoria();});
+    test("la postura de cada día no se toca al abrir: lo que se marca es lo libre",async app=>{
+      await en(app,14,async()=>{
+        for(const [P,m] of [[Array(7).fill(PM),[]],[[PM,null,PM,null,PM,null,PM],[1,3,5]],[[null,null,PM,null,null,null,null],[1,3,5]],[[null,PM,null,PM,null,PM,PM],[0,2,4]]]){
+          pon(app,D(P));app.w.ponerSemana();expect(marcados(app)).toEqual(m);expect(listo(app).disabled).toBe(!m.length);app.w.closePlan();await cierra(app);}});
+      app.reiniciarMemoria();});
+    test("con «Siguiente de…» del otro sitio en el plan, se conserva y un toque los pasa todos al suyo",async app=>{
+      await en(app,14,async()=>{pon(app,{rp_prefs:CAS,rp_plan:[NG,"rest",NG,"rest",GE,"rest","rest"]});app.w.ponerSemana();marca(app,5);
+        expect(lineas(app).slice(0,3)).toEqual(["Lunes y miércoles: la siguiente de Gimnasio.","Viernes: "+nombra(app,GE)[0]+", como está.","Sábado: la siguiente de Casa."]);
+        const b=app.$("#semRueda");expect([txt(b),b.getAttribute("aria-pressed")]).toEqual(["Pasar las de Gimnasio a Casa","false"]);b.click();
+        expect([b.getAttribute("aria-pressed"),lineas(app)[0]]).toEqual(["true","Lunes, miércoles y sábado: la siguiente de Casa."]);
+        expect(lineas(app).some(t=>/^Se quita/.test(t))).toBe(false);marca(app,2);expect(lineas(app)).toContain("Se quita: la siguiente de Gimnasio (miércoles).");marca(app,2);await acepta(app);
+        expect(app.leer("rp_plan")).toEqual([NC,"rest",NC,"rest",GE,NC,"rest"]);
+        /* si todo es de lo suyo, no hay nada que pasar */
+        app.w.ponerSemana();expect(app.$("#semRueda")).toBe(null);app.w.closePlan();await cierra(app);});
+      app.reiniciarMemoria();});
+    test("lo pasado a otro día esta semana sigue si su día no cambia, y si cambia se suelta",async app=>{
+      await en(app,14,async()=>{pon(app,D([NG,"rest",NG,"rest",NG,"rest","rest"],[],{rp_semana:{[dia(15)]:NG,[dia(16)]:"rest"}}));
+        app.w.ponerSemana();marca(app,3);await acepta(app);expect(app.leer("rp_semana")).toEqual({[dia(16)]:"rest"});});
+      app.reiniciarMemoria();});
+    test("en la hoja de cada día, primero lo de su sitio y al final lo del otro; siguen las trece",async app=>{
+      for(const [prefs,mias,otras,suya,otra] of [[CAS,CASA,GYM,"Casa","Gimnasio"],[GIM,GYM,CASA,"Gimnasio","Casa"],[{goal:"salud"},CASA,GYM,"Casa","Gimnasio"],[{goal:"masa"},GYM,CASA,"Gimnasio","Casa"]]){
+        pon(app,{rp_prefs:prefs});app.w.openPlan(0);
+        expect(app.$$("#planBody .planopt").map(txt)).toEqual(["Siguiente de "+suya,"Descanso"].concat(nombra(app,...mias,"postura_completa",PM,"cuello_rostro"),"Siguiente de "+otra,nombra(app,...otras),"Sin asignar"));
+        expect(app.$$("#planBody button").map(txt)).toEqual(["Poner todos mis días de una vez"]);app.w.closePlan();await cierra(app);}
+      app.reiniciarMemoria();});
+    test("cambiar un día suelto también pone al día el «N de M» de la semana",async app=>{
+      await en(app,14,async()=>{pon(app,D([NG,"rest",NG,"rest",NG,"rest","rest"]));expect(app.texto("#stWeek")).toContain("0 de 3");
+        for(const [v,n] of [[NG,4],["rest",3]]){app.w.openPlan(5);app.w.setPlan(v);await cierra(app);expect(app.texto("#stWeek")).toContain("0 de "+n);}});
+      app.reiniciarMemoria();});
+    test("con el teléfono lleno avisa y no cambia nada",async app=>{
+      pon(app,{rp_prefs:CAS});const antes=app.foto(),S=app.w.Storage.prototype,orig=S.setItem;app.w.ponerSemana();
+      S.setItem=function(k,v){if(k==="rp_plan")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+      try{await acepta(app);}finally{S.setItem=orig;}
+      expect(app.foto()).toEqual(antes);expect(app.texto("#toast")).toContain("No cupo en el teléfono");app.reiniciarMemoria();});
+    test("de 320 px con la letra al 200 % a apaisado: los siete días y «Listo» se tocan en 44 px, nada se sale y los siete se ven iguales",async app=>{
+      const h=app.doc.documentElement,mal=[];
+      try{for(const [an,pct] of [[320,100],[320,130],[320,200],[360,130],[390,100],[844,100]]){app.frame.style.width=an+"px";h.style.fontSize=pct===100?"":pct+"%";pon(app,{rp_prefs:CAS,rp_plan:[NG,null,null,null,null,null,null]});app.w.ponerSemana();app.quieto();
+        const l=letras(app);l.concat(listo(app),app.$("#semRueda")).forEach(b=>{const r=b.getBoundingClientRect();if(r.width<43.5||r.height<43.5||r.left<-.5||r.right>an+.5||b.scrollWidth>b.clientWidth+1)mal.push([an,pct,txt(b),Math.round(r.width),Math.round(r.height)]);});
+        if(new Set(l.map(b=>Math.round(b.getBoundingClientRect().width))).size>1)mal.push([an,pct,"anchos distintos"]);
+        const c=app.$("#planov .ovcard");if(c.scrollWidth>c.clientWidth+1)mal.push([an,pct,"ancho"]);app.w.closePlan();await cierra(app);}}
       finally{app.frame.style.width="400px";h.style.fontSize="";}
       expect(mal).toEqual([]);app.reiniciarMemoria();});
   });

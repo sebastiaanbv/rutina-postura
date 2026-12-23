@@ -1636,6 +1636,13 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .toggle.on i{transform:translateX(20px);background:var(--on-primary)}
   /* «Ver todas las rutinas»: al final de una lista recortada */
   .vertodas{display:block;min-height:44px;margin:var(--s3) auto 0}
+  /* HU-108: los siete en una fila; donde no dan los 44 px, en dos */
+  .semdias{display:grid;grid-template-columns:repeat(7,minmax(44px,1fr));gap:3px;margin:var(--s2) 0 var(--s3)}
+  .semdias button{min-width:0;height:max(52px,2.4em);padding:0;border-radius:var(--r-sm);background:var(--card2);border:1px solid var(--line);color:var(--tx);
+    font-family:inherit;font-size:var(--t-md);font-weight:var(--w-bold);cursor:pointer}
+  .semdias button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+  @media (max-width:350px){.semdias{grid-template-columns:repeat(4,1fr);gap:var(--s2)}}
+  .semque{margin:0 2px var(--s3);font-size:var(--t-base);line-height:1.45} .semque p{margin:0 0 var(--s1)} #semRueda{margin:0 auto var(--s3)}
   #planBody .hint+.vertodas,#planBody .vertodas+.vertodas{margin:0 auto var(--s3)}
   .themeseg{display:inline-flex;flex:0 0 auto;margin-left:auto;background:var(--sunk);
     border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;gap:2px}
