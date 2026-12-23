@@ -657,7 +657,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* el aviso con Deshacer en el guiado: bajo la barra del guiado (Paso
      anterior, Salir), sobre el nombre y la figura, que no son controles */
   .toast.arriba{bottom:auto;top:calc(66px + env(safe-area-inset-top));transform:translateY(-16px)}
-  .toast.arriba.show{transform:translateY(0)}
+  .toast.sube{transform:translateY(16px)} .toast.arriba.show{transform:translateY(0)}   /* sube: el que busco sitio desde abajo entra y sale por abajo */
   .toast .ic{color:var(--hero-accent);flex:0 0 auto}
   /* el del record (HU-74): el trofeo salta mientras el aviso entra */
   .toast.pr .ic{color:var(--energy-hero);animation:prpop var(--dur-pop) var(--ease-spring)}

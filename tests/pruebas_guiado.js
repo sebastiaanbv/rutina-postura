@@ -699,7 +699,7 @@
       const va=async id=>{await app.espera(320);app.$("#guided .gcount").click();app.calma();app.$('#planBody .planopt[onclick*="'+id+'"]').click();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre «Lo que queda»");await app.espera(320);};
       abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await va(L[3]);
       const o=[L[3],L[0],L[1],L[2],L[4],L[5]];expect(paso(app)).toEqual([L[3],1]);expect(ids(app,SEIS)).toEqual(o);
-      expect(app.texto("#toast")).toContain("El que dejas vuelve después de "+nom(app,L[3]));
+      expect(app.texto("#toast")).toBe("Luego, el que dejaste");
       /* cerrada a la fuerza, sigue igual */
       app.reiniciarMemoria();app.w.resumeGuided(SEIS);expect([paso(app),orden(app)]).toEqual([[L[3],1],o]);
       await todas(app,20,10);expect(paso(app)).toEqual([L[0],2]);await todas(app,30,8);expect(paso(app)).toEqual([L[1],1]);

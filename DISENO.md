@@ -885,8 +885,9 @@ apunta una serie**: lo que se registra, se registra mirando.
   con teclado, el foco pasa a «Deshacer», y al caducar vuelve a la acción del guiado (en Calendario,
   al botón que registró). A la vista, el aviso entero recibe los toques: ninguno lo atraviesa hasta
   un control que tape. Tocar el de Deshacer fuera del botón no hace nada; el aviso sin botón se
-  cierra. Escondido no se enfoca ni se pulsa. Dura lo que cuesta leerlo: 60 ms por letra y 4 s como
-  poco; con Deshacer, 7 s.
+  cierra. El que sale justo cuando el dedo ya iba a un control (600 ms, `AVISO_MS`) no se queda ese toque:
+  es del control (HU-125). Escondido no se enfoca ni se pulsa. Dura lo que cuesta leerlo: 1 s y 50 ms por
+  letra, 3 s como poco (hasta HU-125, 60 ms y 4 s); con Deshacer, 7 s.
 - **Movimiento**: `prefers-reduced-motion` respetado, también en los pseudo-elementos (§7). Las pruebas corren enteras dos veces, la segunda con él activado.
 - **Zoom y letra del sistema.** El viewport deja **ampliar con pellizco**: sin `maximum-scale` ni
   `user-scalable=no`, que lo bloqueaban en Android. Y la letra del sistema entra por `1rem` (§3).
@@ -2180,7 +2181,7 @@ empezaba entre 570 y 700 px, fuera de la pantalla, y bajaba con cada serie anota
   las pestañas en 600. Deuda: el doble lento en «Saltar ejercicio»
   (de antes) y un triple en «Continuar» aún pueden anotarla.
 - **El aviso de Deshacer** no baja nunca hasta el botón fijo, ni sin hueco (`colocaLibre`), y el aviso
-  sin botón va encima de la barra (`sobreBarra`). El precio: la barra quita 64 px donde buscar hueco, y hay
+  sin botón parte de encima de la barra (`sobreBarra`). El precio: la barra quita 64 px donde buscar hueco, y hay
   más alturas del desplazamiento en las que el aviso tapa parte de un control mientras dura. Con DejaVu
   Sans a 375×667, de cada 100: con tres series, menos de 1 antes y 1,5 ahora; con seis, ninguna antes
   y 9 ahora (a 320×568, 10). Deshacer sigue libre siempre, y desplazar destapa lo tapado (ver «lo que
@@ -3617,8 +3618,14 @@ confirmar ni vuelta atrás, y la cifra de al lado, que abre la edición, se toca
   Deshacer. Al desplazar sin hueco, el aviso **se queda quieto** en la pantalla mientras Deshacer
   siga libre, y cuando tiene que moverse busca antes un sitio que no tape lo que acaba de tapar:
   buscando cada vez el que menos tapa, perseguía a la cifra más corta de la lista (la serie 2,
-  «22.5 kg × 8», con seis series a 320×568), y desplazar no la sacaba nunca de debajo. Los
-  avisos sin botón siguen abajo, donde siempre.
+  «22.5 kg × 8», con seis series a 320×568), y desplazar no la sacaba nunca de debajo.
+- **Los avisos sin botón también buscan hueco** (HU-125). Se quedaban siempre abajo, donde en el guiado están
+  «¿Cuántas más podías hacer?», los − y + y «Cambiar ejercicio»: a 320, 360 y 390 px, con cualquier letra, todos los
+  avisos de la serie tapaban alguno teniendo sitio libre encima de la figura, y el de saltar desde «Lo que queda» duraba
+  4 s o más. Ahora parten de abajo y suben al hueco más cercano (`colocaLibre`), igual que el de Deshacer; con una hoja abierta,
+  los controles que cuentan son los de la hoja. Solo si no hay hueco (la letra al 200 %, el editor abierto a 320 px) va
+  donde menos tapa, nunca sobre el botón fijo. Se recoloca al desplazar y al cerrarse la hoja. Y el de saltar dice «Luego, el que dejaste»,
+  sin nombrar el que ya se está viendo: así de corto cabe sobre la figura a 320 px y 130 %, sin tapar la pregunta.
 - **Nada atraviesa el aviso.** Solo el botón recibía toques (`pointer-events:none` en el resto):
   tocar el texto o la X roja de «Serie borrada» activaba lo que hubiera debajo sin que se viera
   —con los datos del dueño a 320, 360 y 375 px, el chip «¿De cuánto sube?»; con los de la madre a
@@ -3626,7 +3633,9 @@ confirmar ni vuelta atrás, y la cifra de al lado, que abre la edición, se toca
   sin botón también tapaban controles (en la rutina, «Empezar» o «Finalizar rutina») y dejaban
   pasar el toque. Ahora el aviso a la vista se queda todos los toques (`.toast.show`). Tocar el de
   Deshacer fuera del botón no hace nada, para no perder el Deshacer por rozar el texto; el aviso
-  sin botón se cierra (`toastToca`) y el toque siguiente ya llega a lo de debajo. El clic del
+  sin botón se cierra (`toastToca`) y el toque siguiente ya llega a lo de debajo. La excepción es de
+  HU-125: el dedo que iba hacia un control que **se veía** cuando el aviso le salió encima; en los primeros 600 ms el
+  toque pasa al control (`bajoAviso`), con sus guardas de siempre. El clic del
   propio Deshacer no cuenta como toque en el aviso: sube hasta `#toast` cuando `deshacerSerie()`
   ya ha puesto «Serie recuperada» (sin botón), y lo cerraba en ese mismo clic; `toastToca` ignora
   lo que viene de `.tact` (prueba en `tests/pruebas_datos.js`: tras Deshacer el aviso tiene

@@ -82,4 +82,43 @@
         app.$$("#editor .eddosis [data-v]").forEach(x=>{if(lineas(app,x)>1)mal.push(q+id+" partido "+txt(x));});}});
       app.reiniciarMemoria();expect(mal).toEqual([]);});
   });
+
+  /* ---------- 2. los avisos no tapan ni se comen un toque ---------- */
+  escenario("A mano (HU-125) · los avisos",F.dueno,()=>{
+    const Q=["button","[role=button]","[role=switch]","[role=checkbox]","input","select","textarea","summary","a"].map(x=>".view.active "+x).join(",")+",#nav .tab";
+    const cajas=(app,q)=>app.$$(q||Q).map(e=>{const r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,n:(e.getAttribute("aria-label")||txt(e)).slice(0,30)};}).filter(r=>r.r-r.l>0);
+    const pisa=(t,cs)=>cs.filter(c=>c.l<t.right-1&&c.r>t.left+1&&c.t<t.bottom-1&&c.b>t.top+1).map(c=>c.n);
+    /* lo que tapa el aviso, si habia donde ponerlo sin tapar nada (de 2 en 2) */
+    const tapa=(app,q)=>{app.quieto();const el=app.$("#toast"),t=el.getBoundingClientRect(),cs=cajas(app,q),mal=pisa(t,cs);if(!mal.length)return "";
+      const H=app.w.innerHeight;let hay=null;for(let y=8;y+t.height<=H&&hay==null;y+=2)if(!pisa({left:t.left,right:t.right,top:y,bottom:y+t.height},cs).length)hay=y;
+      return hay==null?"":"tapa "+mal.join(", ")+" en "+Math.round(t.top)+", con sitio en "+hay;};
+    const AVISOS={salta:app=>app.w.avisaVuelve(PB,true),vuelve:app=>app.w.avisaVuelve("extension_triceps_sobrecabeza_polea"),lleno:app=>app.w.toast(app.ev("NO_CUPO_LISTA"),7000),salto:app=>app.w.toast(app.w.ic("check","sm")+" Salto de 2,5 kg guardado"),deshacer:app=>app.w.avisaLista("Se queda en esta rutina",()=>true)};
+    const calla=app=>{app.ev("clearTimeout(toastT);toastCierra()");app.$("#toast").classList.remove("show");};
+    const serie=(app,n)=>{app.reiniciarMemoria();app.sembrar(F.dueno());app.w.openRoutine(E);app.w.startRoutine(PB);
+      if(n)app.ev('sessionLog.'+PB+'=Array.from({length:'+n+'},(_,i)=>({w:30,reps:8,t:i+1}));stepi=steps.findIndex(s=>s.id==="'+PB+'"&&s.setNo==='+(n+1)+');renderStep()');};
+    test("en la serie, ninguno tapa un control si hay dónde ponerlo, con cualquier letra; tampoco al desplazar",async app=>{
+      const mal=[];await aCada(app,[[320,640],[360,740],[390,844]],[100,130,200],async q=>{for(const n of [0,3]){serie(app,n);
+        for(const a in AVISOS){app.w.scrollTo(0,0);AVISOS[a](app);let x=tapa(app);if(x)mal.push(q+a+" con "+n+": "+x);
+          /* ni la pregunta de las que quedaban, ni otro rotulo, si cabe en otra parte */
+          x=tapa(app,Q+",#guided .rirrow>span,"+app.ev("ROTULOS"));if(x)mal.push(q+a+" con "+n+", rótulos: "+x);
+          app.w.scrollTo(0,150);app.w.recolocaAviso(true);x=tapa(app);if(x&&a!=="deshacer")mal.push(q+a+" con "+n+", desplazado: "+x);calla(app);}}});
+      app.reiniciarMemoria();expect(mal).toEqual([]);});
+    test("en la rutina, el editor, el calendario y Ajustes, igual; y nunca encima del botón fijo",async app=>{
+      const mal=[];await aCada(app,[[320,640],[390,844],[820,1180]],[100,130],async q=>{app.reiniciarMemoria();app.sembrar(F.dueno());
+        for(const [v,f] of [["rutina",()=>app.w.openRoutine(E)],["editor",()=>app.w.openEditor(E,PB)],["calendario",()=>{app.w.show("history");app.w.renderHistory();}],["ajustes",()=>{app.w.show("settings");app.w.renderSettings();}]]){f();app.w.scrollTo(0,0);
+          for(const a in AVISOS){AVISOS[a](app);const x=tapa(app),t=app.$("#toast").getBoundingClientRect();if(x)mal.push(q+v+" "+a+": "+x);
+            const fijos=app.$$(".view.active .cta .btn").map(b=>{const r=b.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,n:"el botón fijo"};});
+            if(pisa(t,fijos).length)mal.push(q+v+" "+a+": tapa el botón fijo");calla(app);}}});
+      app.reiniciarMemoria();expect(mal).toEqual([]);});
+    test("el que sale justo cuando el dedo iba a un control no se queda el toque; a la vista un rato, se cierra y nada más",async app=>{
+      serie(app);const t=app.$("#toast"),bot=t=>app.$$("#guided .sq.rep").find(b=>b.getAttribute("aria-label")===t),reps=()=>app.ev("curReps");
+      const encima=(f,b)=>{f();const r=bot(b||"Más reps").getBoundingClientRect();t.classList.add("arriba");t.style.bottom="";t.style.top=(r.top-4)+"px";t.style.left="8px";t.style.right="8px";t.style.minHeight=(r.height+8)+"px";t.style.width="auto";app.quieto();
+        const x=r.left+r.width/2,y=r.top+r.height/2,e=app.doc.elementFromPoint(x,y);expect(t.contains(e)).toBe(true);return ()=>e.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,detail:1,clientX:x,clientY:y}));};
+      try{app.calma();const n=reps();encima(()=>app.w.avisaVuelve(PB,true))();expect([reps(),t.classList.contains("show")]).toEqual([n+1,false]);
+        const pulsa=encima(()=>app.w.avisaVuelve(PB,true));app.calma();pulsa();expect([reps(),t.classList.contains("show")]).toEqual([n+1,false]);
+        /* con Deshacer sigue a la vista: lo que se puede deshacer no se pierde por eso */
+        encima(()=>app.w.avisaLista("Se queda",()=>true),"Menos reps")();expect([reps(),t.classList.contains("show")]).toEqual([n,true]);}
+      finally{t.style.minHeight=t.style.width="";calla(app);app.reiniciarMemoria();}});
+    test("saltar desde «Lo que queda» lo dice corto",app=>{serie(app);app.w.avisaVuelve("extension_triceps_sobrecabeza_polea",true);expect(app.texto("#toast")).toBe("Luego, el que dejaste");calla(app);app.reiniciarMemoria();});
+  });
 })();

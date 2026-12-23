@@ -691,10 +691,10 @@ const RICON={postura_completa:"posture",postura_movilidad:"mobility",cuello_rost
   salud_fuerza_a:"legs",salud_fuerza_b:"pull",salud_equilibrio:"mobility"};
 function routIcon(k){const r=ROUTINES[k];
   return RICON[k]||RICON[r&&r.de]||((r&&r.cls==="n")?"neck":(r&&r.cls==="g")?"dumbbell":"posture");}
-/* aviso flotante. Sin ms, lo que cuesta leerlo: 4 s o mas (HU-59). fin (v36) es para el aviso con boton: se llama al cerrarse,
+/* aviso flotante. Sin ms, lo que cuesta leerlo: 3 s o mas (HU-59; eran 4, HU-125). fin (v36) es para el aviso con boton: se llama al cerrarse,
    por tiempo o porque otro aviso lo pisa, y ahi caduca lo que el boton hacia.
    pr: el de un record, con su propio gesto (HU-74) */
-let toastT=null,toastFin=null;
+let toastT=null,toastFin=null,avisoT=-Infinity;
 function toast(html,ms,fin,pr){const el=$("toast");if(!el)return;
   toastCierra();
   /* el icono va aparte y el texto en UN solo hijo: suelto, cada <b> era otra
@@ -702,9 +702,9 @@ function toast(html,ms,fin,pr){const el=$("toast");if(!el)return;
      aviso con boton ya llega asi (icono, .tmsg y el boton) */
   const m=/^\s*(<svg[\s\S]*?<\/svg>)\s*([\s\S]*)$/.exec(html);
   el.innerHTML=/class="tmsg"/.test(html)?html:m?m[1]+'<span class="tmsg">'+m[2]+"</span>":'<span class="tmsg">'+html+"</span>";
-  el.classList.add("show");el.classList.toggle("conboton",!!el.querySelector(".tact"));el.classList.toggle("pr",!!pr);toastFin=fin||null;
+  el.classList.add("show");el.classList.toggle("conboton",!!el.querySelector(".tact"));el.classList.toggle("pr",!!pr);toastFin=fin||null;avisoT=performance.now();
   colocaAviso(el,!!fin);
-  clearTimeout(toastT);toastT=setTimeout(()=>{toastCierra();el.classList.remove("show");},ms||Math.max(4000,60*el.textContent.trim().length));}
+  clearTimeout(toastT);toastT=setTimeout(()=>{toastCierra();el.classList.remove("show");},ms||Math.max(3000,1000+50*el.textContent.trim().length));}
 /* el aviso con boton, en el guiado, arriba, bajo la barra: abajo su boton
    caia sobre "Registrar serie", el + o "Nota fija", y un toque ahi deshacia.
    Si ahi tambien pisa un control (pagina desplazada hasta la ultima serie),
@@ -746,21 +746,27 @@ let avisoBajo=[];
    barra del guiado (cuanto llevas), que serie de que ejercicio es y los rotulos
    PESO y REPS. Al reves, la figura es un boton y el aviso si puede ir encima
    (HU-83): es grande, se toca por donde asoma y lo que abre esta en «Más» */
-const ROTULOS="#guided .gtop,#guided .gcab,#guided .stepper .lab,#guided .gpie .corrige";
+const ROTULOS="#guided .gtop,#guided .gcab,#guided .stepper .lab,#guided .rirrow>span,#guided .gpie .corrige";
 /* fuera del guiado (HU-67, registrar en el calendario) el aviso con boton
    parte de abajo, donde salen todos, y esquiva los controles de la pantalla y
-   de la barra igual que en el guiado */
-const CONTROLES_VISTA=["button","[role=button]","[role=switch]","[role=checkbox]","input","select","textarea","summary","a"]
-  .map(x=>".view.active "+x).join(",")+",#nav .tab";
+   de la barra igual que en el guiado. HU-125: y el que no lleva boton, tambien. Se quedaba siempre
+   abajo y, con la letra al 130 %, «El que dejas vuelve despues de…» tapaba «¿Cuantas mas podias
+   hacer?» y los − y +. Con una hoja abierta, los controles son los suyos */
+const CONTROLES=["button","[role=button]","[role=switch]","[role=checkbox]","input","select","textarea","summary","a"],
+  CONTROLES_VISTA=CONTROLES.map(x=>".view.active "+x).join(",")+",#nav .tab";
+/* de una hoja, solo lo que se ve de cada uno: lo que se desplaza fuera no estorba */
+function controlesHoja(h){const v=h.querySelector(".planbody,.ovcard")||h,V=v.getBoundingClientRect(),C=h.querySelector(".ovcard").getBoundingClientRect();
+  return cajasQuietas(CONTROLES.map(x=>"#"+h.id+" "+x).join(",")).map(r=>{const q=v.contains(r.el)?V:C,t=Math.max(r.t,q.top),b=Math.min(r.b,q.bottom);return b>t?Object.assign(r,{t:t,b:b}):Object.assign(r,{w:0});});}
 function colocaAviso(el,conBoton,quieto){
-  const g=inGuided(),antes=quieto&&el.classList.contains("arriba")&&el.style.top?{x:el.offsetLeft,y:el.offsetTop,top:el.style.top,l:el.style.left,r:el.style.right}:null;
+  /* el que lleva boton es de la pantalla, aunque la hoja desde la que se hizo aun se este cerrando */
+  const a=!conBoton&&hojaArriba(),h=a&&$(a.id),g=!h&&inGuided(),antes=quieto&&el.classList.contains("arriba")&&el.style.top?{x:el.offsetLeft,y:el.offsetTop,top:el.style.top,l:el.style.left,r:el.style.right}:null;
   if(!antes)avisoBajo=[];
-  el.style.top="";el.style.left=el.style.right="";el.style.bottom="";el.classList.toggle("arriba",conBoton&&g);if(!conBoton){sobreBarra(el);return;}
-  const cs=g?controlesGuiado():cajasQuietas(CONTROLES_VISTA);
+  el.style.top="";el.style.left=el.style.right="";el.style.bottom="";el.classList.toggle("arriba",conBoton&&g);el.classList.toggle("sube",!conBoton);if(!conBoton)sobreBarra(el);
+  const cs=h?controlesHoja(h):g?controlesGuiado():cajasQuietas(CONTROLES_VISTA);
   if(!colocaLibre(el,cs,g?cs.concat(controlesGuiado(ROTULOS)):cs,antes)){
     avisoBajo=[];el.style.top="";el.classList.remove("arriba");sobreBarra(el);}}
-/* HU-66: el aviso sin boton, sobre la barra fija de la vista (la de la
-   rutina, con «Continuar», o la del guiado), no encima de ella */
+/* HU-66: el aviso sin boton parte de encima de la barra fija de la vista (la de la
+   rutina, con «Continuar», o la del guiado), no de encima de ella */
 function sobreBarra(el){const c=document.querySelector("#masov.show .ovpie")||document.querySelector(".view.active .cta,.view.active .gpie");if(!c)return;
   const r=c.getBoundingClientRect(),b=parseFloat(getComputedStyle(el).bottom)||0;
   if(r.height&&r.top<innerHeight&&innerHeight-b>r.top-8)el.style.bottom=Math.ceil(innerHeight-r.top+8)+"px";}
@@ -771,9 +777,11 @@ function sobreBarra(el){const c=document.querySelector("#masov.show .ovpie")||do
    fijo del guiado (HU-25), que se tiene que poder tocar siempre: el sitio que
    menos tapa podia caer en parte sobre el */
 function colocaLibre(el,cs,cr,antes){
-  const b=el.querySelector(".tact"),y0=el.offsetTop,x0=el.offsetLeft,h=el.offsetHeight,pie=controlesGuiado(".view.active .gpie .gbtn")[0],
-    fin=Math.floor((pie&&pie.w>0?pie.t:innerHeight)-el.getBoundingClientRect().height);
-  el.classList.add("arriba");el.style.top="calc(var(--s2) + env(safe-area-inset-top))";const tope=el.offsetTop;
+  const b=el.querySelector(".tact"),x0=el.offsetLeft,h=el.offsetHeight,
+    /* los de abajo que lo tendrian delante: en ancho la barra va a un lado, y no estorba */
+    pie=Math.min(innerHeight,...cajasQuietas(!b&&hojaArriba()?".hoja.show .ovpie .btn":".view.active .gpie .gbtn,.view.active .cta .btn,#nav .tab").filter(r=>r.w>0&&r.t>innerHeight/2&&r.l<x0+el.offsetWidth&&r.r>x0).map(r=>r.t)),
+    fin=Math.floor(pie-el.getBoundingClientRect().height),y0=Math.min(el.offsetTop,fin);
+  el.style.bottom="";el.classList.add("arriba");el.style.top="calc(var(--s2) + env(safe-area-inset-top))";const tope=el.offsetTop;
   const lado=Math.max(0,Math.min(x0,document.documentElement.clientWidth-x0-el.offsetWidth)-8);
   const dxs=[0];for(let d=8;d<=lado;d+=8)dxs.push(-d,d);
   const pon=(dx,y)=>{el.style.top=y+"px";if(dx){el.style.left=dx+"px";el.style.right=(-dx)+"px";}};
@@ -809,7 +817,7 @@ function avisoTapa(el,cs,x,y){const R=x+el.offsetWidth,B=y+el.offsetHeight;
    ("Registrar serie", el +) puede pasar bajo el boton. Se vuelve a colocar
    con cada desplazamiento o cambio de tamano de la ventana */
 function recolocaAviso(quieto){const el=$("toast");
-  if(el&&toastFin&&el.classList.contains("show"))colocaAviso(el,true,quieto===true);}
+  if(el&&el.classList.contains("show"))colocaAviso(el,!!toastFin,quieto===true);}
 addEventListener("scroll",()=>recolocaAviso(true),{passive:true});addEventListener("resize",()=>recolocaAviso());
 /* donde el teclado encoge la pagina, la barra fija sube con el: el campo del
    peso, de las reps o de la nota se queda por encima (su margen, en el CSS) */
@@ -835,8 +843,9 @@ function cajasQuietas(sel){
    con entero, si la cae el aviso entero (con esa zona, que puede asomar).
    Con el aviso en x,y (o donde esta) y offset*, que no ven el translateY de
    la entrada del aviso */
-function avisoPisa(el,cs,entero,b,x,y){b=b||el.querySelector(".tact");if(!b)return false;
+function avisoPisa(el,cs,entero,b,x,y){b=b||el.querySelector(".tact");
   if(x==null){x=el.offsetLeft;y=el.offsetTop;}
+  if(!b)return !!entero&&(cs||controlesGuiado()).some(r=>r.w>0&&r.l<x+el.offsetWidth&&r.r>x&&r.t<y+el.offsetHeight&&r.b>y);
   const cx=x+b.offsetLeft+b.offsetWidth/2,cy=y+b.offsetTop+b.offsetHeight/2,
     mx=Math.max(22,b.offsetWidth/2),my=Math.max(22,b.offsetHeight/2);
   let L=cx-mx,R=cx+mx,T=cy-my,B=cy+my;
@@ -856,7 +865,13 @@ function abreHueco(){const u=deshacer[deshacer.length-1],c=document.querySelecto
   c.insertBefore(h,c.children[u.si]||null);if(!u.hueco)h.scrollIntoView({block:"nearest"});recolocaAviso();
   if(!u.hueco&&!(u.hueco=!avisoPisa(el,null,true))){h.remove();recolocaAviso();}}
 function toastCierra(){const f=toastFin;toastFin=null;if(f)f();}
-/* el aviso a la vista se queda los toques (pointer-events en .toast.show):
+/* HU-125: el dedo que ya iba hacia un control cuando el aviso le salio encima (medio segundo largo) no
+   se pierde: el toque es del control. Pasa por click(), asi que las guardas de siempre cuentan igual */
+const AVISO_MS=600;
+function bajoAviso(el,e){if(!e.detail||performance.now()-avisoT>AVISO_MS)return null;
+  el.style.pointerEvents="none";const x=document.elementFromPoint(e.clientX,e.clientY);el.style.pointerEvents="";
+  return x&&x.closest?x.closest(CONTROLES.join(",")):null;}
+/* despues, el aviso a la vista se queda los toques (pointer-events en .toast.show):
    nada de lo que tapa se activa sin verse. El que no tiene boton se cierra,
    y el siguiente toque ya llega a lo de debajo; el de Deshacer sigue igual,
    para no perder el Deshacer por rozar su texto. El click de su boton
@@ -864,10 +879,9 @@ function toastCierra(){const f=toastFin;toastFin=null;if(f)f();}
    «Serie recuperada», sin boton: no es un toque en ESE aviso y no lo cierra.
    Ese aviso es mas corto: el segundo toque de uno doble caia en lo de debajo.
    Solo ahi (HU-119): lo que se toca en otra parte, como «Registrar serie», es otro toque y cuenta */
-function toastToca(e){const el=e.currentTarget;if(e.target.closest&&e.target.closest(".tact"))sordo(e);
-  if(toastFin||!el.classList.contains("show"))return;
-  if(e.target.closest&&e.target.closest(".tact"))return;
-  clearTimeout(toastT);el.classList.remove("show");}
+function toastToca(e){const el=e.currentTarget,suyo=e.target.closest&&e.target.closest(".tact"),va=!suyo&&el.classList.contains("show")&&bajoAviso(el,e);if(suyo)sordo(e);
+  if(!toastFin&&!suyo&&el.classList.contains("show")){clearTimeout(toastT);el.classList.remove("show");}
+  if(va)va.click();}
 document.getElementById("toast").addEventListener("click",toastToca);
 /* guardar desde una hoja la cierra y deja bajo el mismo dedo el Deshacer del
    aviso o un «Quitar» de la pagina: el segundo toque de un toque doble borraba
@@ -943,7 +957,7 @@ document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.repeat||e.isCompo
    cancelan y no quita nada */
 function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))return;
   const a=hojasAb.find(x=>x.id===id);cuidaFoco(a&&a.de);
-  c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();
+  c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();recolocaAviso();
   Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
 /* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
    bajar el teclado, y se perderia lo escrito; la nota de hoy no cuenta, que se
@@ -5674,7 +5688,7 @@ function dejaDespues(k,id){const sig=trasDejar(k,id);if(!sig)return null;
   aplazados={de:s.startedAt,l:van.concat(id).filter(sinRepetir)};return sig;}
 /* sin el nombre del que se deja: se acaba de tocar, y con dos largos y la letra al 200 % no cabia.
    salta: se eligio otro en «Lo que queda», y hay que decir que el de ahora no se pierde */
-function avisaVuelve(sig,salta){toast(ic("clock","sm")+(salta?" El que dejas vuelve":" Vuelve")+" después de "+esc(sinParentesis(sig)));}
+function avisaVuelve(sig,salta){toast(ic("clock","sm")+(salta?" Luego, el que dejaste":" Vuelve después de "+esc(sinParentesis(sig))));}
 function guidedDejar(){const k=curRoutine,id=steps[stepi].id,sig=dejaDespues(k,id);if(sig===null)return;
   if(!sig){toast("No cupo en el teléfono: el ejercicio sigue en su sitio. Libera espacio y vuelve a intentarlo.",7000);return;}
   useSessionLog(k);if(enDescanso()){guiadoAlDia();avisaVuelve(sig);return;}
