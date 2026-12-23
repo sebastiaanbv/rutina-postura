@@ -4710,6 +4710,9 @@ function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr"),ay=isW&&conAyu
   if(isW)i.addEventListener("input",()=>pintaGo(faltaPeso()&&!(numDe(i.value)>=0)));
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();$(isW?"lw":"lr").focus({preventScroll:true});}});}
+/* HU-110: con el campo del peso abierto y vacio, «Elige el peso» no le quita el foco. El segundo toque de uno
+   doble, que no cuenta, lo cerraba nada mas abrirse, y el teclado subia y bajaba */
+$("guided").addEventListener("mousedown",e=>{if($("numin")&&!$("lw")&&e.target.closest('.gbtn.go[data-falta="true"]'))e.preventDefault();});
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]).map(v=>borrada(v)?null:v);}
 /* ---- HU-96: un dia distinto, solo esta vez ----
    rp_semana: {"AAAA-MM-DD": lo que iria en rp_plan ese dia}. Manda sobre el plan en su
