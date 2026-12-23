@@ -28,7 +28,7 @@ cam("pruebas_coherencia.js", [('''  const fuente=()=>fetch("../index.html",{cach
 cam("pruebas_hojas.js", [(F, 'await Pruebas.fuente()')])
 cam("pruebas_mapa.js", [
     (F, 'await Pruebas.fuente()', 2),
-    ('''(await fetch("../"+a,{cache:"no-store"}).then(r=>r.text()))''', '''(await (a==="index.html"?Pruebas.fuente():lee(a)))'''),
+    ('''(await fetch("../"+a,{cache:"no-store"}).then(r=>r.text()))''', '''(await (a==="index.html"?Pruebas.fuente():fetch("../"+a,{cache:"no-store"}).then(r=>r.text())))'''),
     ('''const s=(await lee("index.html"))''', '''const s=(await Pruebas.fuente())'''),
 ])
 cam("pruebas_movimiento.js", [('''(await lee("index.html"))''', '''(await Pruebas.fuente())''')])
