@@ -81,6 +81,26 @@
       await abre(app,masa());pide(app,"Una rutina","Torso");arma(app);toca(app,"Aplicar");const s=nuevas(app)[0],m=app.w.guardaRutina({name:"Mía",de:"gym_pierna"});app.w.ponPlan([s,null,m,null,null,null,null]);
       await abre(app);pide(app,"4","60");arma(app);expect(dice(app)).not.toContain("Salen las que");expect(dice(app)).toContain("Las rutinas que ya tenías siguen guardadas.");toca(app,"Aplicar");expect([s,m].every(k=>app.w.hayRutina(k))).toBe(true);
       app.reiniciarMemoria();});
+    /* una propuesta vieja, en la charla o en otra pestaña, borraba las de la que se aplico despues y dejaba dias apuntando a nada */
+    test("una propuesta de antes no borra lo que se armó después: si la semana ya no es la que dice, lo dice y no toca nada (HU-120)",async app=>{
+      const con=()=>masa({__crudo:{ia_clave:CLAVE},ia_ajustes:{consentimiento:{v:3,fecha:"2026-12-01"}}}),huerfanos=()=>(app.leer("rp_plan")||[]).filter(k=>/^r_/.test(k||"")&&!app.w.hayRutina(k)),cierra=async q=>{suelta(app);app.w.history.back();await app.hasta(()=>!app.$("#"+q+".show"),3000,"cerrar "+q);await app.espera(60);},NO="Ya no se puede: tu semana o esas rutinas cambiaron desde esta propuesta. Ármala otra vez.";
+      await app.arrancar(con());await abre(app);pide(app,"3","75");arma(app);toca(app,"Cámbialo hablando");await app.hasta(()=>app.$("#entov.show")&&app.$("#entLog .entcard"),5000,"el entrenador con la tarjeta");
+      await cierra("entov");await abre(app);pide(app,"6","60");arma(app);toca(app,"Aplicar");const seis=nuevas(app),antes=rp();expect(seis.length).toBe(6);
+      await cierra("planov");app.ev("entS=null");await app.w.entHabla();await app.hasta(()=>app.$("#entov.show")&&app.$("#entLog .entcard"),5000,"la charla");
+      for(let i=0;i<2;i++){toca(app,"Aplicar","#entov");await app.espera(40);const q=rp();["ia_charla","ia_cambios"].forEach(k=>{delete q[k];});const z=Object.assign({},antes);["ia_charla","ia_cambios"].forEach(k=>{delete z[k];});
+        expect(huerfanos()).toEqual([]);expect(nuevas(app)).toEqual(seis);expect(q).toEqual(z);expect(llano(app.$("#entLog").textContent)).toContain(NO);}
+      /* deshecha la de seis, la semana vuelve a ser la que decia la primera: ahora si */
+      await cierra("entov");expect(app.w.entDeshace(app.leer("ia_cambios")[0].id)).toEqual({});await app.w.entHabla();await app.hasta(()=>app.$("#entLog .entcard"),5000,"la charla");toca(app,"Aplicar","#entov");await app.hasta(()=>/Hecho/.test(app.$("#entLog").textContent),3000,"aplicada");
+      expect([nuevas(app).length,huerfanos()]).toEqual([3,[]]);
+      /* dos pestañas: la otra aplica, o hace o cambia una de las que esta iba a quitar. Ni al primer toque ni al segundo */
+      const OTRA={"cambia la semana":ks=>{localStorage.setItem("rp_plan",JSON.stringify([ks[0],null,"gym_tiron",null,ks[1],null,null]));},
+        "hace una":ks=>app.w.jset("rp_history",[{iso:F.fecha(1)+"T20:00:00.000Z",date:F.fecha(1),key:ks[0],name:"x",sets:9,vol:1,exDone:4,exTotal:5,dur:30,id:F.fecha(1)+"_"+ks[0]}]),
+        "cambia una":ks=>{const d=app.w.loadDoses(),id=app.ev("puestosFijos('"+ks[0]+"').filter(x=>!x.w)[0].id");d[ks[0]]=d[ks[0]]||{};d[ks[0]][id]=Object.assign({},d[ks[0]][id],{sets:5});localStorage.setItem("rp_doses",JSON.stringify(d));}};
+      for(const q of Object.keys(OTRA)){await abre(app,masa());pide(app,"3","75");arma(app);toca(app,"Aplicar");const ks=nuevas(app);await abre(app);pide(app,"4","60");arma(app);expect(dice(app)).toContain("Salen las que");OTRA[q](ks);const a=rp();
+        for(let i=0;i<2;i++){toca(app,"Aplicar");await app.espera(40);expect([q,dice(app).indexOf(NO)>=0,JSON.stringify(rp())===JSON.stringify(a),huerfanos()]).toEqual([q,true,true,[]]);}
+        /* armada otra vez, si */
+        toca(app,"Cambiar lo que pedí");arma(app);toca(app,"Aplicar");expect([q,dice(app).indexOf("Hecho")>=0,huerfanos()]).toEqual([q,true,[]]);}
+      app.reiniciarMemoria();});
     test("la marca de «la armó la app» se limpia si viene mal en una copia, y una sin marca nunca sale sola (HU-120)",async app=>{
       const L=x=>app.w.limpia("rp_rutinas",{v:1,r:{r_a:{name:"A",group:"Gimnasio",list:["hack_squat"],arma:x}}}).r.r_a.arma;expect([L("ab.3"),L(5),L({}),L(null)]).toEqual(["ab.3",undefined,undefined,undefined]);
       await abre(app,masa());pide(app,"3","75");arma(app);toca(app,"Aplicar");const o=app.leer("rp_rutinas");Object.keys(o.r).forEach(k=>{expect(typeof o.r[k].arma).toBe("string");delete o.r[k].arma;});app.w.jset("rp_rutinas",o);app.w.mergeCustom();

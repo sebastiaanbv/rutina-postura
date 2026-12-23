@@ -1914,7 +1914,10 @@ function entFig(id,i,s){const x=entCard(id),c=x&&x.c[i];if(!c||x.e!=="pend"||!s&
    haz lo guarda y da lo que hace falta para enseñarlo, o {e}; mira, sobre lo ya
    guardado, da la tarjeta con lo que falla (e) y lo que conviene pensar (ojo) */
 const crTipo=(d,p,haz,mira)=>({d:d,p:p,
-  v(c){if(!esObj(c.z))c.z={};return arSin((c.ar||{}).sin,()=>crEnsaya(()=>{const a=haz(c),v=a.e?a:mira(c,a),o=v.ojo||[],m=(v.e||[]).concat(c.a_proposito===true?[]:o.map(t=>"ojo: "+t)).filter(sinRepetir),co=v.co||[];delete v.e;delete v.ojo;delete v.co;
+  v(c){if(!esObj(c.z))c.z={};
+    /* HU-120: la que armo la app dice que dias cambian y que rutinas salen; si desde entonces se movio algo de eso, ya no es verdad */
+    if(c.ar){const f=arFoto(c);if(c.ar.foto==null)c.ar.foto=f;else if(c.ar.foto!==f)return entE((c.tipo==="crear_semana"?"tu semana o esas rutinas cambiaron":"la rutina cambió")+" desde esta propuesta. "+(c.tipo==="crear_semana"?"Ármala otra vez":"Cierra y vuelve a abrirla"));}
+    return arSin((c.ar||{}).sin,()=>crEnsaya(()=>{const a=haz(c),v=a.e?a:mira(c,a),o=v.ojo||[],m=(v.e||[]).concat(c.a_proposito===true?[]:o.map(t=>"ojo: "+t)).filter(sinRepetir),co=v.co||[];delete v.e;delete v.ojo;delete v.co;
     /* lo que se queda corto de tiempo vuelve una vez por mensaje, para que lo piense; si insiste, vale y se dice */
     if(co.length&&!c.corto&&c.a_proposito!==true&&entS&&entS.corto!==entS.n){entS.corto=entS.n;m.push(co.join("; ")+": sobra tiempo. Cabe algo más: una serie grande cuesta unos 2 min y una suelta, 1,5. Si así está bien, mándalo igual");}
     c.corto=true;
@@ -1975,7 +1978,7 @@ Object.assign(ENT_TIPOS,{
     c=>{const R=Array.isArray(c.rutinas)?c.rutinas.filter(esObj):[],m=crNo(c,R),p0=loadPlan(),pr=loadPrefs(),s0=crSemana0(),q={g:crGrupo(c),ap:c.aparatos},ks=[],oc=[];
       if(!R.length||R.length>6)m.push("de 1 a 6 rutinas");if(m.length)return {e:m};
       /* HU-120: las que armo la app y no se usaron dejan su nombre a las nuevas; se van al aplicar (h) */
-      const V=c.ar?arViejas():[],Vn=V.map(entRut);if(V.length&&!cambiaRutinas(x=>{V.forEach(k=>{x.R[k].name+=" (la de antes)";});}).ok)return {e:[NO_CUPO_LISTA]};
+      const V=c.ar?arSalen(c):[],Vn=V.map(entRut);if(V.length&&!cambiaRutinas(x=>{V.forEach(k=>{x.R[k].name+=" (la de antes)";});}).ok)return {e:[NO_CUPO_LISTA]};
       R.forEach(r=>{const a=crArma(r,Array.isArray(c.nuevos)?c.nuevos:[],c.z,null,q);if(a.e)m.push(entPlano(r.nombre)+": "+a.e.join("; "));else{ks.push(a.k);oc.push(...a.oc);}});
       if(m.length)return {e:m};
       const nom=t=>ks.find(k=>esTexto(t)&&mismoNombre(ROUTINES[k].name,t))||t,l=(Array.isArray(c.reparto)?c.reparto:[]).filter(esObj).map(x=>({dia:x.dia,toca:nom(x.toca)})),p=entPlanDe({dias:l}),sin=ks.filter(k=>!l.some(x=>x.toca===k));
@@ -2212,6 +2215,9 @@ const arComo=k=>{const e=Object.assign({},rutinasGuardadas()[k]);delete e.arma;r
 function arViejas(){const R=rutinasGuardadas(),L=loadLogs(),C=loadChecks(),S=loadSemana(),s=loadSess()||{},
     usada=k=>s.key===k||rutinaHoy()===k||loadHist().some(x=>x.key===k)||Object.keys(L).some(id=>(L[id]||[]).some(x=>x.k===k))||Object.keys(C).some(f=>Object.keys((C[f]||{})[k]||{}).length)||Object.keys(S).some(f=>S[f]===k);
   return loadPlan().filter(sinRepetir).filter(k=>hayRutina(k)&&(R[k]||{}).arma===arComo(k)&&!usada(k));}
+/* las que quita esta propuesta: de esas, las que no dejan ningun dia en el plan. Y como estaba lo que dice que cambia */
+const arSalen=c=>{const p=loadPlan(),D=(Array.isArray(c.reparto)?c.reparto:[]).map(x=>DOWLONG.indexOf(x.dia));return arViejas().filter(k=>p.every((v,i)=>v!==k||D.indexOf(i)>=0));},
+  arFoto=c=>entHuella(c.tipo==="crear_semana"?[loadPlan(),arSalen(c)]:c.tipo==="rehacer_rutina"?arComo(c.rutina):0);
 /* como se llaman: el que toca, y con numero si hay varios o si ya tiene una que se llama asi, tambien en el riel */
 function arNombra(S,V){const libre=n=>!Object.keys(ROUTINES).some(k=>V.indexOf(k)<0&&(mismoNombre(ROUTINES[k].name,n)||mismoNombre(planShort(k),n))),B={todo:"Cuerpo entero",torso:"Torso",pierna:"Pierna",empuje:"Empuje",tiron:"Tirón",fuerza:"Fuerza",equilibrio:"Equilibrio"};
   Object.keys(B).forEach(t=>{const l=S.filter(s=>s.t===t),b=B[t];if(!l.length)return;if(l.length===1&&libre(b)){l[0].n=b;return;}
