@@ -847,12 +847,20 @@ apunta una serie**: lo que se registra, se registra mirando.
       del día cumplido baja al pie, porque no cabe junto a la letra. Con la letra de serie no salta.
       Con menos de 315 px, que son siete días de 44 y sus líneas (un teléfono de 320 px, o la media pantalla con la
       letra al doble), va en dos filas de cuatro y tres (HU-110), como «¿Qué días entrenas?»: medía
-      40 px por día. La columna es allí casi el doble, y el nombre aguanta hasta 11 em.
+      40 px por día. La columna es allí casi el doble, y el nombre aguanta hasta 13,5 em.
     - **Lista de ejercicios**: la figura grande de la fila «siguiente» vuelve a 46 px cuando no
       deja los 7 em de «Calentamiento» (a 320 px ya pasaba de su columna). Por debajo de 20 em
       (320 a 390 px al 130 %) el sitio sale de la flecha y los márgenes, **no del dibujo**
       (HU-98): es lo que dice cuál es el ejercicio a quien más lo necesita. Solo se va donde
       junto a él no quedan 7 em para el nombre: 320 px al 200 %.
+    - **Ninguna palabra se parte a la vista** (HU-119), de 320 a 360 px y del 130 al 200 %. Primero se le hace
+      sitio y solo después va el guion, y solo en la que no cabe ni sola en su línea (doce letras o más,
+      `hyphenate-limit-chars`): «re-tracción» se partía cabiendo en la línea de abajo. Lo que cambia de forma: el
+      nombre de la rutina baja a su propia fila bajo «Volver», el entrenador y el anillo (por debajo de 17 em: a
+      320 px desde el 130 %; se leía «E / m / puje»); en el Calendario, «Corregir» va debajo de las series; al agregar,
+      el nombre va bajo el dibujo y sus botones; en Progreso, el valor va bajo su nombre; en Ajustes se van los dibujos
+      (dicen lo mismo que el nombre) y en el editor, la flecha (la fila entera abre); y el botón de un aviso baja a su
+      fila si a su lado no cabe la palabra más larga. Al 100 % no se mueve nada. Lo mira una prueba en cada pantalla, con la letra de la CI también.
     - **Stepper del guiado**: la cifra va entre − y + si cabe con 4 px de aire a cada lado
       **la más larga que puede tener**, «142.5» (las reps de tres cifras ocupan menos); si no,
       sube a su propia línea y los botones quedan debajo, en los extremos. Lo que mide «142.5»
