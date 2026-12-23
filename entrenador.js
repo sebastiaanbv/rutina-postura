@@ -706,9 +706,11 @@ const ENT_TIPOS={
         ve=()=>fs.map((f,i)=>di(i===0&&f===today()&&rutinaHoy()||planDe(f))),
         /* los de fuerza de esta semana, con los que faltan */
         n=()=>weekStats().hechas+[0,1,2,3,4,5,6].map(i=>dOffset(todayDow()-i)).filter(f=>(f>today()||f===today()&&!hoyHecho())&&esFuerza(tocaEn(f))).length,
-        A=ve(),a=n(),B=crEnsaya(()=>ponSemana(l.d)?ve().concat(n()):null),b=B&&B.pop(),g=weekGoal();
-      if(!B)return entE(NO_CUPO_LISTA);const f=fs.map((f,i)=>[mayus(paraDia(f)),A[i],B[i]]).filter(x=>x[1]!==x[2]);
-      return f.length?{t:"Solo esta vez",l:f,n:["Tu semana de siempre no cambia.",b<a&&b<g?"Esta semana quedaría en "+b+" de "+g+" días de fuerza.":""].filter(Boolean)}:entE("ya está así");},
+        /* con «Siguiente de…», mover uno corre los demas: se dice */
+        ot=()=>losQueVienen().map(f=>!(f in l.d)&&esNext(tocaEn(f))?paraDia(f)+", "+di(planDe(f)):""),O=ot(),
+        A=ve(),a=n(),r=crEnsaya(()=>ponSemana(l.d)?{B:ve(),b:n(),o:ot()}:null),g=weekGoal();
+      if(!r)return entE(NO_CUPO_LISTA);const B=r.B,b=r.b,co=r.o.filter((x,i)=>x!==O[i]),f=fs.map((f,i)=>[mayus(paraDia(f)),A[i],B[i]]).filter(x=>x[1]!==x[2]);
+      return f.length?{t:"Solo esta vez",l:f,n:["Tu semana de siempre no cambia.",co.length?"Las demás siguen su orden: "+co.slice(0,3).join("; ")+(co.length>3?"; y así las que siguen":"")+".":"",b<a&&b<g?"Esta semana quedaría en "+b+" de "+g+" días de fuerza.":""].filter(Boolean)}:entE("ya está así");},
     h:c=>ponSemana(entSueltos(c).d)},
   cambiar_ejercicio:{d:"Para siempre: en esa rutina, otro ejercicio ocupa el puesto de uno. por_id puede ser el original, para volver.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,por_id:ENT_ID,series:ENT_NSER},
     v(c){const k=c.rutina,id=c.ejercicio_id,por=c.por_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id))return entE(entFalta(id));if(!entHay(por))return entE(entFalta(por));
@@ -808,10 +810,11 @@ const ENT_TIPOS={
       if(q==="original"&&(!FABRICA[k]||!cambioDeOrigen(k)))return entE(FABRICA[k]?"ya está como venía":"la creó ella: no hay una original");
       const p=q==="ordenar"&&propuestaOrden(k);if(q==="ordenar"&&!p)return entE("ya está en el orden recomendado");
       const ve=()=>puestosFijos(k),A=ve(),al=A.some(x=>misAlt(k,x.o).length),r=crEnsaya(()=>{const z=ENT_RUTINA[q](c);return z&&z.ok===false?z:{B:hayRutina(k)?ve():[],n:entRut(k)};});if(r.ok===false)return entE(r.motivo);
-      const ia=A.map(x=>x.id),ib=r.B.map(x=>x.id),en=ib.filter(x=>ia.indexOf(x)<0),sa=ia.filter(x=>ib.indexOf(x)<0),D=loadPlan().map((v,i)=>v===k?DOWLONG[i]:"").filter(Boolean),
+      const ia=A.map(x=>x.id),ib=r.B.map(x=>x.id),en=ib.filter(x=>ia.indexOf(x)<0),dl=q==="original"?en.filter(x=>EX[x].tag!=="calent"&&entCarga(x,true)):[],sa=ia.filter(x=>ib.indexOf(x)<0),D=loadPlan().map((v,i)=>v===k?DOWLONG[i]:"").filter(Boolean),
         en_=(l,o)=>{const i=l.findIndex(x=>x.o===o);return "puesto "+(i+1)+(l[i].w?", calentando":"");},f={nombre:()=>[["Nombre",R,r.n]],ordenar:()=>p.movidos.map(o=>[entNom(A.find(x=>x.o===o).id),en_(A,o),en_(r.B,o)]),
           original:()=>[r.n!==R?["Nombre",R,r.n]:0,sa.length?["Sale",nom(sa),"—"]:0,en.length?["Entra",null,nom(en)]:0,ia.filter(x=>ib.indexOf(x)>=0).join()!==ib.filter(x=>ia.indexOf(x)>=0).join()?["Orden","el tuyo","el de la app"]:0,al?["Para turnarse","lo que pusiste","lo de la app"]:0].filter(Boolean),
           borrar:()=>[[R,A.length+" "+plural(A.length,"ejercicio","ejercicios"),"—"]].concat(D.length?[[mayus(D.join(", ")),R,"Sin asignar"]]:[])}[q]();
+      if(dl.length)return entE("como venía trae lo que carga la zona de la que se queja: "+crLista(dl.map(entNom)));
       return {t:({nombre:"Nombre de la rutina",ordenar:"Ordenar "+R,original:R+", como venía en la app",borrar:"Borrar "+R})[q],l:f.length?f:[["Cambios","los tuyos","—"]],n:q==="borrar"?["Lo que ya hiciste con ella sigue en el calendario."]:q==="original"?["Los ajustes de series se quedan."]:[],peligro:q==="borrar"||q==="original"};},
     h:c=>entOk(ENT_RUTINA[c.accion](c))},
   ejercicio_propio:{d:"Uno que creó ella: cambia lo que no sea null, o lo borra de todas sus rutinas.",p:{ejercicio_id:ENT_ID,nombre:ENT_J.nul(ENT_J.s("")),dibujo:ENT_J.nul(ENT_J.s("Clave de la biblioteca.")),pasos:ENT_J.nul(ENT_J.l(ENT_J.s(""),"De 1 a 8, todos.")),borrar:ENT_J.b("")},
@@ -858,9 +861,10 @@ function entSueltos(c){const l=c.dias,d={};if(!Array.isArray(l)||!l.length)retur
   for(const x of l){const f=fechaDe(x&&x.dia),t=x&&x.toca,fijo=typeof t==="string"&&Object.prototype.hasOwnProperty.call(ENT_PLAN,t);
     if(!f||f in d)return entE(f?"el "+f+" está dos veces":"la fecha va como AAAA-MM-DD y tiene que existir");
     if(f<today()||f>masDias(today(),13))return entE(f<today()?"el "+f+" ya pasó":"solo de hoy a 13 días. Para todas las semanas, plan_semana");
-    if(f===today()&&hoyHecho())return entE("hoy ya entrenó o tiene una sesión a medias: lo de hoy no se mueve");
     if(!fijo&&t!=="como_siempre"&&!entHayR(t))return entE("«"+String(t).slice(0,40)+"» no es una rutina ni "+Object.keys(ENT_PLAN).join(", ")+", como_siempre");
-    d[f]=t==="como_siempre"?undefined:fijo?ENT_PLAN[t]:t;const v=d[f]===undefined?loadPlan()[dowDe(f)]:d[f],m=tocaEn(f)!==v&&entCargaR(v,f===today());if(m)return entE(m);}
+    d[f]=t==="como_siempre"?undefined:fijo?ENT_PLAN[t]:t;const v=d[f]===undefined?loadPlan()[dowDe(f)]:d[f];
+    if(f===today()&&hoyHecho(v))return entE("hoy ya entrenó o tiene una sesión a medias: lo de hoy no se mueve");
+    const m=tocaEn(f)!==v&&entCargaR(v,f===today());if(m)return entE(m);}
   return {d:d};}
 function entRem(c){const h=c.horas;
   if(h!=null&&(!Array.isArray(h)||h.length>6||h.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))))return entE("las horas van como HH:MM, seis como mucho");

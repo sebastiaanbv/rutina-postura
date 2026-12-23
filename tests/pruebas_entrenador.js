@@ -866,6 +866,13 @@
       const H=()=>{const D=F.conHoy(F.dueno(),{plan:K,hecha:[K,"Empuje"]});return D;};await listo(app,H);expect(mal(app,suelta1([f(0),"descanso"],[f(1),K]))).toContain("hoy ya entrenó");
       const g=await listo(app,limpio());await di(app,"me duele el hombro",dice("Consulta."));await di(app,"pasa Empuje a mañana",propon([suelta1([f(0),"descanso"],[f(1),K])]),dice("Mejor no."));expect(res(g,g.ll.length-1)).toContain("carga la zona");expect(ultima(app)).toBe(undefined);});
 
+    test("con «Siguiente de…», la tarjeta dice también los otros días que corren; y con la postura hecha, hoy recibe la fuerza",async app=>{
+      const T=limpio("next:gym"),d=(new Date().getDay()+6)%7;await listo(app,()=>{const D=T();D.rp_plan=Array(7).fill(null);[0,2].forEach(i=>{D.rp_plan[(d+i)%7]="next:gym";});return D;});
+      const n=x=>app.ev("ROUTINES")[x].name,a=app.w.planDe(f(0)),b=app.w.planDe(f(2));
+      await vuelta(app,suelta1([f(0),"descanso"],[f(3),"siguiente_gimnasio"]),t=>{expect([app.w.planDe(f(2)),app.w.planDe(f(3))]).toEqual([a,b]);expect(t).toContain("Las demás siguen su orden");expect(t).toContain(app.ev("paraDia")(f(2))+", "+n(a));});
+      const H=()=>{const D=F.conHoy(F.dueno(),{plan:"rest",hecha:["postura_completa","Postura"]});D.rp_plan[(d+1)%7]=K;return D;};await listo(app,H);
+      expect(await vuelta(app,suelta1([f(0),K],[f(1),"descanso"]),()=>{expect(app.w.planDe(f(0))).toBe(K);})).toMatch(/Hoy.*Empuje/);});
+
     test("plan_semana suelta lo de esa fecha: lo que dice la tarjeta es lo que se ve",async app=>{
       await listo(app,limpio());app.w.ponSemana({[f(0)]:"rest",[f(1)]:K});const d=app.w.todayDow();
       await vuelta(app,{tipo:"plan_semana",dias:[{dia:app.ev("DOWLONG")[d],toca:"gym_tiron"}]},()=>{expect(app.leer("rp_semana")).toEqual({[f(1)]:K});expect(app.w.planDe(f(0))).toBe("gym_tiron");});});
@@ -878,7 +885,10 @@
       /* desordenada y con uno de mas: ordenar dice de donde a donde, y original lo que se pierde */
       const l=app.w.effList(K),orden=JSON.stringify(l);app.w.mueveEnRutina(K,l[l.length-1],0);app.w.ponEnRutina(K,"pec_deck");
       const t=await vuelta(app,R("ordenar",K),()=>{expect(app.w.propuestaOrden(K)).toBe(null);});expect(t).toMatch(/puesto \d+.*puesto \d+/);
-      const o=await vuelta(app,R("original",K),()=>{expect(JSON.stringify(app.w.effList(K))).toBe(orden);});expect(o).toContain("como venía en la app");expect(o).toContain("Sale");expect(!!app.$$("#entLog .entcard .entcam.peligro").pop()).toBe(true);
+      const o=await vuelta(app,R("original",K),()=>{expect(JSON.stringify(app.w.effList(K))).toBe(orden);});expect(o).toContain("como venía en la app");expect(o).toContain("Sale");
+      /* con dolor, como venia no vuelve si trae lo que carga esa zona; si no lo trae, si */
+      app.w.quitaDeRutina(K,"press_banca_db");app.ev("entS").duele=["pecho"];expect(mal(app,R("original",K))).toContain("carga la zona de la que se queja");
+      app.ev("entS").duele=["gemelo"];expect(app.ev("ENT_TIPOS").cambiar_rutina.v(R("original",K)).e).toBe(undefined);app.ev("entS").duele=null;app.w.rutinaOriginal(K);app.w.mueveEnRutina(K,l[l.length-1],0);app.w.ponEnRutina(K,"pec_deck");expect(!!app.$$("#entLog .entcard .entcam.peligro").pop()).toBe(true);
       /* una suya, puesta en la semana y en un dia suelto */
       const k=app.w.guardaRutina({name:"La mía",group:"Gimnasio",list:["press_banca_db","fondos_paralelas"]});const p=app.leer("rp_plan");p[(app.w.todayDow()+3)%7]=k;app.w.jset("rp_plan",p);app.w.ponSemana({[f(1)]:k});app.w.weekStats();
       expect(mal(app,R("original",k))).toContain("la creó ella");
@@ -894,6 +904,7 @@
       await listo(app,limpio());const id="press_banca_db",A=(...con)=>({tipo:"alternativas",rutina:K,ejercicio_id:id,con:con}),o=app.w.puestoDe(K,id),app0=app.w.altDe(K,id);
       const x=Object.keys(app.ev("EX")).find(i=>app.ev("esEj")(i)&&i!==id&&app0.indexOf(i)<0&&app.w.effList(K).indexOf(i)<0&&app.w.mismaFuncion(id,i,true)&&!app.w.entVeto(i,K));expect(typeof x).toBe("string");
       const t=await vuelta(app,A(x),()=>{expect(app.w.misAlt(K,o)).toEqual([x]);app0.forEach(y=>expect(app.w.altDe(K,id)).toContain(y));});expect(t).toContain("Se turna con");
+      app.ev("entS").duele=app.ev("ZONAS")[x].p.slice();expect(mal(app,A(x))).toContain("carga la zona");app.ev("entS").duele=null;
       app.w.ponAlt(K,id,[x]);expect(mal(app,A(x))).toContain("ya está así");expect(app.w.entVerRutina({rutina:K})).toContain("De esos, los puso ella: "+o+" por "+x);
       await vuelta(app,A(),()=>{expect(app.w.misAlt(K,o)).toEqual([]);});
       expect(mal(app,A("hack_squat"))).toContain("no hace lo mismo");expect(mal(app,A("no_existe"))).toContain("no existe");expect(mal(app,Object.assign(A(x),{ejercicio_id:"hack_squat"}))).toContain("no está en esa rutina");if(app0[0])expect(mal(app,A(x,app0[0]))).toContain("viene con la app");});

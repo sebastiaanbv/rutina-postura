@@ -1828,6 +1828,8 @@ function dose(k,id,normal){const b=progDose(k,id),o=(k&&doseOv(k,id))||{},
    siga teniendo nombre, y solo desaparece de las listas. */
 const CXZONAS=["pecho","espalda","delt_anterior","delt_lateral","delt_posterior","biceps","triceps",
   "antebrazo","cuadriceps","isquios","gluteo","gemelo","aductores","core","lumbar","trapecio_cuello","cuello"];
+/* lo que no es de fuerza no suma series a ningun musculo: diez estiramientos de isquios no son diez series */
+const SIN_SERIES=["estiramiento","movilidad","cardio","equilibrio"];
 const CXKG=500;   /* tope de «Peso para empezar» */
 function loadCustom(){return jget("rp_custom",{});}
 let fundidos=[];   /* los que puso el fundido: el que ya no esta (se deshizo crearlo) sale */
@@ -1851,7 +1853,7 @@ function mergeCustom(){const all=loadCustom();fundidos.forEach(id=>{if(!all[id])
   ZONAS[id]={p:c.zona?[c.zona]:[],s:otros,eq:c.eq||""};
   if(c.zona&&MUSCGOAL[c.zona]!=null)m[c.zona]=1;
   otros.forEach(z=>{if(MUSCGOAL[z]!=null)m[z]=.5;});
-  if(Object.keys(m).length)MUSC[id]=m;else delete MUSC[id];});mergeRutinas();}
+  if(Object.keys(m).length&&SIN_SERIES.indexOf(EX[id].pat)<0)MUSC[id]=m;else delete MUSC[id];});mergeRutinas();}
 /* con que peso arranca el que no lo dice. El de siempre son 10 kg, y asi siguen
    los propios que ya existian (sin «de», la rutina desde la que se creo). Los
    nuevos, en la mancuerna mas ligera que hay (availDB); y sin lista, los creados
@@ -1980,11 +1982,14 @@ const zonaBib=b=>({p:b.p,s:b.s2,eq:b.eq});
    Lo que lo trabaja de lleno y cuenta sus series (MUSC), y es de fuerza: ni estirar ni
    moverse, ni saltos. Lo que carga un musculo con molestia anotada, no; lo que no se hace
    ya lo quita la hoja. En casa, los faciles y, sin material dicho, el de casa; en salud, sin los avanzados */
-const NO_FUERZA=["estiramiento","movilidad","cardio","equilibrio","core"],MAT_CASERO=/silla|toalla|apoyo|soporte/i;
+const NO_FUERZA=SIN_SERIES.concat("core"),MAT_CASERO=/silla|toalla|apoyo|soporte/i;
 function dolidos(){return Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id));}
 const dueleEn=(m,l)=>l.some(id=>zonasEj(id).concat(Object.keys(MUSC[id]||{})).indexOf(m)>=0);
+/* lo que trabaja, aunque sea de paso, lo que otro anoto que duele: no se propone ni se le suma */
+const cargaDolida=zs=>dolidos().some(x=>((ZONAS[x]||{}).p||[]).some(z=>zs.indexOf(z)>=0));
+const sinDolor=id=>!molestiasDe(id)&&!cargaDolida(zonasEj(id));
 function valeMus(k,p,zs,eq,nom){return NO_FUERZA.indexOf(p)<0&&!EXPLOSIVO.test(iaLlano(nom))&&!(!equipo()&&ROUTINES[k].group==="Casa"&&EQ[eq]&&EQ_CASA.indexOf(eq)<0)
-  &&!dolidos().some(x=>((ZONAS[x]||{}).p||[]).some(z=>zs.indexOf(z)>=0));}
+  &&!cargaDolida(zs);}
 function paraMus(id,m,k){return (MUSC[id]||{})[m]===1&&EX[id].load!=null&&!warmIds()[id]&&!vetoGym(k,id)&&!molestiasDe(id)
   &&valeMus(k,patronDe(id),zonasEj(id),(ZONAS[id]||{}).eq,EX[id].name);}
 /* de la biblioteca: el musculo, con el nombre que tendra al crearlo (zonaDe) */
@@ -2472,7 +2477,10 @@ function guardaRutina(def){def=esObj(def)?def:{};const nueva=def.k==null,k=nueva
 function borraRutina(k){if(!hayRutina(k))return noHay;const s=loadSess();
   if(FABRICA[k])return {ok:false,motivo:"Las rutinas de la app no se borran. Puedes ocultar su grupo en Ajustes."};
   if(s&&s.key===k&&sessStats(k,s.date).exDone)return {ok:false,motivo:"Tienes "+ROUTINES[k].name+" a medias: finalízala o descártala antes de borrarla."};
-  return cambiaRutinas(c=>{c.R[k].del=true;if(Array.isArray(c.plan))c.plan=c.plan.map(v=>v===k?null:v);if(c.hoy.key===k)c.hoy={};solo(c.sem,v=>v!==k);});}
+  return cambiaRutinas(c=>{c.R[k].del=true;if(Array.isArray(c.plan))c.plan=c.plan.map(v=>v===k?null:v);if(c.hoy.key===k)c.hoy={};
+    /* si ese dia se cambio con otra, la otra ya tiene el suyo: aqui, descanso */
+    Object.keys(c.sem).forEach(f=>{if(c.sem[f]!==k)return;const x=(c.plan||[])[dowDe(f)];
+      if(x&&x!=="rest"&&Object.keys(c.sem).some(g=>c.sem[g]===x))c.sem[f]="rest";else delete c.sem[f];});});}
 /* la de la app, como venia: sin lo que se agrego, quito, movio o cambio en ella. Los
    ajustes de series se quedan */
 function rutinaOriginal(k){if(!FABRICA[k])return noHay;return cambiaRutinas(c=>{delete c.R[k];delete c.ex[k];delete c.sw[k];});}
@@ -4545,15 +4553,15 @@ function setHoy(k){if(!k)localStorage.removeItem("rp_hoy");
    hoja del riel, «Otra rutina hoy» y el Calendario */
 const tocaEn=f=>f===today()&&rutinaHoy()||planCrudo(f),esEntreno=v=>!!ROUTINES[v]||!!esNext(v);
 /* hoy ya no se pasa: hay una sesion a medias, o ya se hizo. La postura de la mañana no es
-   haber hecho la de fuerza que toca */
-function hoyHecho(){const s=loadSess(),fz=esFuerza(tocaEn(today()));
+   haber hecho la de fuerza que toca, ni la que llega de otro dia (v) */
+function hoyHecho(v){const s=loadSess(),fz=esFuerza(tocaEn(today()))||esFuerza(v);
   return (histIndex()[today()]||[]).some(x=>!fz||esFuerza(x.key))||!!(s&&s.date===today()&&ROUTINES[s.key]&&sessStats(s.key).exDone);}
 const sePasa=f=>(f>today()||f===today()&&!hoyHecho())&&esEntreno(tocaEn(f));
 const nomEn=f=>planShort(f===today()&&rutinaHoy()||planDe(f));
 /* siete dias desde hoy, o desde el lunes de esa semana (o tres dias antes, para adelantar el
    del lunes). Uno con lo mismo no vale: cambiarlos no cambiaria nada */
 function diasPara(f){const h=today(),l=masDias(f,-Math.max(3,dowDe(f))),v=tocaEn(f);
-  return [0,1,2,3,4,5,6].map(i=>masDias(l>h?l:h,i)).filter(g=>g!==f&&(g!==h||!hoyHecho())&&tocaEn(g)!==v);}
+  return [0,1,2,3,4,5,6].map(i=>masDias(l>h?l:h,i)).filter(g=>g!==f&&(g!==h||!hoyHecho(v))&&tocaEn(g)!==v);}
 const filaDia=(fn,cls,icn,t,sub)=>`<div class="planopt filaopc" onclick="${fn}" role="button" tabindex="0"><div class="em ${cls}">${ic(icn)}</div><div class="fdat">${t}<div class="optsub">${sub}</div></div></div>`;
 /* los botones del dia f. No son opciones de la lista que va debajo: esas son para siempre */
 function filasPasar(f){const b=(fn,t)=>`<button type="button" class="minibtn vertodas" onclick="${fn}">${t}</button>`;
@@ -4561,6 +4569,7 @@ function filasPasar(f){const b=(fn,t)=>`<button type="button" class="minibtn ver
     +(f>=today()&&f in loadSemana()?b("semanaSiempre()","Volver a mi semana de siempre"):"");}
 const paraDia=g=>g===today()?"hoy":g===masDias(today(),1)?"mañana":"el "+DOWLONG[dowDe(g)]+" "+(+g.slice(8));
 let pasaDe=null;
+const losQueVienen=()=>Array.from({length:14},(x,i)=>masDias(today(),i));
 function pideDia(f){if(!sePasa(f))return;pasaDe=f;const n=esc(nomEn(f)),lun=g=>masDias(g,-dowDe(g));
   if(!$("planov").classList.contains("show")){pushHist({ov:"plan"});abreHoja("planov");}
   sordo();$("planTitle").textContent="Pasar "+nomEn(f);
@@ -4570,15 +4579,21 @@ function pideDia(f){if(!sePasa(f))return;pasaDe=f;const n=esc(nomEn(f)),lun=g=>m
         /^el /.test(q)?mayus(d):mayus(q)+", "+d,(hay?"Toca "+esc(nomEn(g))+": se cambian":v==="rest"?"Descanso":"Libre")+(lun(g)===lun(f)?"":" · cuenta para la otra semana"));}).join("")
     +filaDia("pasaA(null)","rest","moon","No pasarlo",mayus(paraDia(f))+" descansas y "+n+(esNext(tocaEn(f))?" queda para la próxima vez":" no se hace esta vez"));
   enfocaTitulo($("planov"));}
-/* donde se vea: Inicio o el Calendario, con el foco en el dia */
+/* donde se vea: Inicio o el Calendario. El boton que se toco ya no esta: el foco, en ese dia */
 function pintaSemana(){if($("history").classList.contains("active"))renderHistory();else{renderWeek();renderTodayCard();}scheduleRem();}
-function guardaDias(d,t){const foto=fotoClaves(["rp_semana","rp_hoy"]),ok=ponSemana(d);if($("planov").classList.contains("show"))closePlan();sordo();
+function guardaDias(d,t){const foto=fotoClaves(["rp_semana","rp_hoy"]),ok=ponSemana(d);
+  if($("planov").classList.contains("show"))closePlan();sordo();
   if(!ok){toast(NO_CUPO_LISTA,7000);return;}
-  pintaSemana();avisoFoto(t,foto,"Como estaba",pintaSemana);}
+  pintaSemana();const h=hojasAb.find(x=>x.id==="planov");if(h&&$("history").classList.contains("active"))h.de=$("calDay").querySelector("button");
+  avisoFoto(typeof t==="string"?t:t(),foto,"Como estaba",pintaSemana);}
+/* el aviso se escribe con lo que queda: con «Siguiente de…» otro dia puede tomar la que se paso */
 function pasaA(g){const f=pasaDe;if(!f)return;pasaDe=null;
-  const n=esc(nomEn(f)),w=g?tocaEn(g):null,hay=esEntreno(w),d={[f]:hay?w:"rest"},t=g?n+" queda para "+paraDia(g)+(hay?" y "+esc(nomEn(g))+" para "+paraDia(f):""):mayus(paraDia(f))+": descanso";
-  if(g)d[g]=tocaEn(f);
-  guardaDias(d,t);}
+  /* paso la medianoche con la hoja abierta */
+  if(!sePasa(f)||g&&diasPara(f).indexOf(g)<0){closePlan();toast("Ese día ya no se puede mover.",5000);return;}
+  const n=nomEn(f),w=g?tocaEn(g):null,hay=esEntreno(w),d={[f]:hay?w:"rest"};if(g)d[g]=tocaEn(f);
+  guardaDias(d,()=>{if(!g)return mayus(paraDia(f))+": descanso";
+    const q=nomEn(g);if(q===n)return esc(n)+" queda para "+paraDia(g)+(hay?" y "+esc(nomEn(f))+" para "+paraDia(f):"");
+    const x=losQueVienen().find(y=>nomEn(y)===n);return (x?esc(n)+" queda para "+paraDia(x)+"; "+paraDia(g):mayus(paraDia(g)))+", "+esc(q);});}
 function semanaSiempre(){const d={};Object.keys(loadSemana()).forEach(f=>{if(f>=today())d[f]=undefined;});guardaDias(d,"Tu semana de siempre");}
 /* de la tarjeta al ejercicio en un toque. Pasa por el detalle para que el
    atras del telefono vaya del guiado a la lista y de la lista a Inicio. La
@@ -5713,8 +5728,9 @@ function renderTodayCard(w){tarjetaDia=today();tarjetaDesde=sinCerrarDesde();esp
   if(!sk&&!done.length){const k=rutinaSuave();tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("moon","sm")} Día de descanso</div>
     <div class="mt">Hoy toca recuperar. Si quieres, haz algo suave.</div>
     <button class="today-go sec" onclick="goToday('${k}')">Entrenar igual</button>${enlaces(k,true)}</div>`;}
-  /* hecha la de hoy, salvo que haya otra elegida y sin hacer */
-  else if(done.length&&(!hoy||done.some(x=>x.key===hoy))){w=w||weekStats();
+  /* hecha la de hoy, salvo que haya otra elegida y sin hacer. La postura de la mañana no es
+     haber hecho la de fuerza que toca */
+  else if(done.length&&(hoy?done.some(x=>x.key===hoy):hoyHecho())){w=w||weekStats();
     /* "mejor 0" al lado de "0 semanas" no dice nada: sale cuando hay alguna.
        Con dos rutinas hoy, la ultima (el historial va de nuevo a viejo) */
     tc=`<div class="today"><div class="kick">Hoy</div><div class="tt">${ic("checkc","sm")} Listo por hoy</div>
@@ -7925,11 +7941,11 @@ function ponBanda(id,f){const p=loadPrefs(),b=Object.assign({},campoSess(p,"band
    app; {banda} si se hace con banda, una mas dura; {serie} en masa, una serie mas
    sobre las del programa, y una sola vez: ni en un calentamiento, ni con la del
    radar en marcha (HU-45), que ya es esa y tiene fecha de fin, ni si hoy se hacen
-   menos a proposito (version corta, adaptada, molestia: doseHoy) */
+   menos a proposito (version corta, adaptada, molestia: doseHoy), ni si carga lo que duele */
 function escalon(k,id,d){const h=((ROUTINES[k]||{}).harder||{})[id],o=h?origenDe(k,id):null,e=EX[id]||{},r={};
   if(o&&delPrograma(k,o)===id&&sePropone(k,o)(h)&&aptoEquipo(h))r.alt=h;
   if((ZONAS[id]||{}).eq==="banda")r.banda=true;
-  if(!r.alt&&!r.banda&&reglaObjetivo().objetivo!=="salud"&&e.tag==="carga"&&!d.hasta&&!warmIds()[id]&&d.sets<=progDose(k,id).sets&&!doseHoy(k,id).siempre)r.serie=true;
+  if(!r.alt&&!r.banda&&reglaObjetivo().objetivo!=="salud"&&e.tag==="carga"&&!d.hasta&&!warmIds()[id]&&d.sets<=progDose(k,id).sets&&!doseHoy(k,id).siempre&&sinDolor(id))r.serie=true;
   return r;}
 /* Objetivo de hoy: una meta de proceso resoluble hoy, no un resultado lejano.
    Las ramas van en este orden y gana la primera: 1 primera vez · 2 molestia
@@ -8841,7 +8857,7 @@ function salidasHTML(x,LOGS,rut){const id=x.id,s=salidaDe(id),n=s?diasDesde(s.da
   const k=rutinaSalida(id,ks,LOGS),o=origenDe(k,id,SIEMPRE),w1=u?Number(u.sets[0].w)||0:0,
     b=(a,t,mas)=>'<button type="button" class="exact" onclick="eligeSalida(\''+esc(id)+'\',\''+a+'\')" aria-label="'+t+(mas||'')+': '+esc(nombreEj(id))+'">'+t+'</button>';
   return h+'<div class="exacts salidas">'+(x.m!=="reps"&&w1>0&&pesoBajado(id,w1,u.k)?b("bajar","Bajar 10 %"):"")
-    +b("serie","Una serie más"," (3 semanas)")+(o&&opcionesRadar(k,o,id,LOGS).length?b("cambiar","Cambiar"):"")+'</div>';}
+    +(sinDolor(id)?b("serie","Una serie más"," (3 semanas)"):"")+(o&&opcionesRadar(k,o,id,LOGS).length?b("cambiar","Cambiar"):"")+'</div>';}
 function eligeSalida(id,accion){const ks=Object.keys(ROUTINES).filter(k=>effList(k,SIEMPRE).indexOf(id)>=0),h=today(),
     foto=fotoClaves(["rp_reset","rp_doses"]),ya=salidaDe(id);let ok=false,t="";
   if(ya&&diasDesde(ya.date)<SALIDA_AVISO)return;   /* ya hay una en marcha */
@@ -9103,7 +9119,7 @@ function plannedSets(m,sinSumar){const warm=warmIds();
    cambios a la vez no se sabria cual funciono. En salud no se suben series: un opcional de la rutina que lo trabaje */
 const SUMA_MAX=2;
 function queSumar(m){const salud=goalPref()==="salud",no=noHaces(),l=[],
-    libre=id=>!!EX[id]&&!EX[id].del&&!no[id]&&molestiasDe(id)<2&&!enPrueba(id),parte=id=>(MUSC[id]||{})[m]||0;
+    libre=id=>!!EX[id]&&!EX[id].del&&!no[id]&&sinDolor(id)&&!enPrueba(id),parte=id=>(MUSC[id]||{})[m]||0;
   rutinasDelPlan().filter((k,i,a)=>ROUTINES[k]&&a.indexOf(k)===i).forEach(k=>{
     if(salud){const on=effList(k,SIEMPRE);
       (ROUTINES[k].extras||[]).forEach(id=>{if(parte(id)&&on.indexOf(id)<0&&libre(id)&&aptoEquipo(id))l.push({k:k,id:id,extra:true,o:-parte(id)});});return;}

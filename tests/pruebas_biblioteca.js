@@ -74,12 +74,12 @@
       Object.keys(M).forEach(id=>expect([id,!!EX[id]]).toEqual([id,true]));
       /* tiene reparto y nunca registra series: es de postura. Si aparece otro, hay que mirarlo */
       expect(mudo).toEqual(["reverse_fly"]);});
-    test("los 302 de la biblioteca traen músculo, y al agregarlos suman a su barra",async app=>{
-      app.sembrar({});app.w.mergeCustom();const w=app.w,B=await w.bibCarga(),Z=app.ev("ZONAS"),M=app.ev("MUSC"),EX=app.ev("EX"),G=app.ev("MUSCGOAL"),mal=[];expect(B).toHaveLength(302);let n=0;
+    test("los 302 de la biblioteca traen músculo, y al agregarlos suman a su barra los de fuerza: estirar, moverse, el equilibrio y el cardio no",async app=>{
+      app.sembrar({});app.w.mergeCustom();const w=app.w,B=await w.bibCarga(),Z=app.ev("ZONAS"),M=app.ev("MUSC"),EX=app.ev("EX"),G=app.ev("MUSCGOAL"),mal=[],NO=["estiramiento","movilidad","cardio","equilibrio"];expect(B).toHaveLength(302);let n=0,no=0;
       B.forEach(b=>{if(!app.ev("ZNAME")[(b.p||[])[0]])mal.push(b.s+": sin músculo");if(b.yaEs){if(!EX[b.yaEs])mal.push(b.s+": no es "+b.yaEs);return;}
         const id=w.creaEjercicio({fig:b.s,de:"gym_tiron"});if(typeof id!=="string"){mal.push(b.s+": "+id.motivo);return;}
-        const p=(Z[id].p||[])[0];n++;if(!p)mal.push(b.s+": creado sin músculo");else if(G[p]!=null&&(M[id]||{})[p]!==1)mal.push(b.s+": no suma a "+p);});
-      expect(mal).toEqual([]);expect(n).toBeGreaterThan(230);app.sembrar({});w.mergeCustom();});
+        const p=(Z[id].p||[])[0];n++;if(!p)mal.push(b.s+": creado sin músculo");else if(NO.indexOf(b.pat)>=0){no++;if(M[id])mal.push(b.s+": suma, y no es de fuerza");}else if(G[p]!=null&&(M[id]||{})[p]!==1)mal.push(b.s+": no suma a "+p);});
+      expect(mal).toEqual([]);expect(n).toBeGreaterThan(230);expect(no).toBeGreaterThan(10);app.sembrar({});w.mergeCustom();});
   });
 
   escenario("Biblioteca · buscar",F.dueno,()=>{

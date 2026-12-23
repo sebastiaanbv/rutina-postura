@@ -2266,7 +2266,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
    corto a la mitad de una actualizacion, o si no termina; los datos no se tocan. Reintentar pide antes
    el archivo sin la cache del navegador: si guardo un error, recargar solo lo repetia */
 var sinCod=null,esperaCod=setTimeout(function(){faltaCodigo(true);},15000);
-function faltaCodigo(tarda){var d=sinCod;if(!d){d=sinCod=document.createElement("div");d.className="sincod";d.setAttribute("role","alert");
+function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod=document.createElement("div");d.className="sincod";d.setAttribute("role","alert");
     d.innerHTML='<p></p><button type="button" class="btn">Reintentar</button>';
     d.lastChild.onclick=function(){var r=function(){location.reload();};setTimeout(r,8000);fetch(document.querySelector('script[src^="app-"]').src,{cache:"reload"}).then(r,r);};
     document.body.appendChild(d);}
