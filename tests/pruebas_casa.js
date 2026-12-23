@@ -50,8 +50,8 @@
       expect(va(B,RIN,{goal:"salud"})).toBe(2);expect(va(B,RIN,{goal:"salud",pesosDB:[1,2,3]})).toBe(2);
       ["salud","masa"].forEach(goal=>casa.forEach(k=>[].concat(...Object.values(R[k].swaps)).filter(id=>EX[id].load===true)
         .forEach(id=>expect([k,id,va(k,id,{goal})<=3]).toEqual([k,id,true]))));
-      /* en el gimnasio y con masa, como siempre */
-      expect([va(GT,RIN,{goal:"masa"}),va("postura_completa",RIN,{goal:"masa"}),va("postura_completa",RIN,{goal:"salud"})]).toEqual([10,10,1]);
+      /* en el gimnasio y con masa no se sabe: por elegir (HU-101) */
+      expect([va(GT,RIN,{goal:"masa"}),va("postura_completa",RIN,{goal:"masa"}),va("postura_completa",RIN,{goal:"salud"})]).toEqual([null,null,1]);
       await abre(app,llenas(B,RB,2,12),B,RB);[...app.abreMas().querySelectorAll(".techo .exact")].find(b=>/^Cambiar a/.test(b.textContent.trim())).click();
       expect(paso(app)).toEqual([RIN,1]);expect(app.ev("curW")).toBe(2);
       await abre(app,llenas(A,FP,2,12),A,FP);enMas(app,CAMBIA).click();
@@ -61,12 +61,12 @@
         app.sembrar(Object.assign(F.vacio(),{rp_prefs:Object.assign({goal:"salud"},prefs),rp_logs:w==null?{}:{[SS]:[reg(2,A,[12,12],w)]}}));return app.w.suggestLoad(GO,A).w;};
       expect([va(null),va(0),va(3),va(3,{pesosDB:[1,2,3]}),va(4,{pesosDB:[1,2,3]})]).toEqual([2,2,3,3,3]);app.reiniciarMemoria();});
     test("con la serie temporal del radar en marcha no se ofrece otra, que la volvería fija; ni en un calentamiento",async app=>{
-      const con=until=>Object.assign({rp_swaps:{[GT]:{remo_maquina:RI}}},until?{rp_doses:{[GT]:{[RI]:{sets:4,until}}}}:{});
-      await abre(app,llenas(GT,RI,3,12,"masa",con(null)),GT,RI);expect(techo(app)).toEqual([SERIE]);
-      await abre(app,llenas(GT,RI,3,12,"masa",con(F.fecha(-20))),GT,RI);expect(techo(app)).toEqual([]);
-      expect(app.leer("rp_doses")[GT][RI]).toEqual({sets:4,until:F.fecha(-20)});
+      const con=until=>Object.assign({rp_swaps:{[GT]:{remo_maquina:RI}}},until?{rp_doses:{[GT]:{[RI]:{sets:6,until}}}}:{});
+      await abre(app,llenas(GT,RI,5,12,"masa",con(null)),GT,RI);expect(techo(app)).toEqual([SERIE]);
+      await abre(app,llenas(GT,RI,5,12,"masa",con(F.fecha(-20))),GT,RI);expect(techo(app)).toEqual([]);
+      expect(app.leer("rp_doses")[GT][RI]).toEqual({sets:6,until:F.fecha(-20)});
       /* ni si hoy se hacen menos a proposito: en la version corta se repetia sin fin */
-      const D=llenas(GT,RI,3,12,"masa",con(null))();app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(GT);
+      const D=llenas(GT,RI,5,12,"masa",con(null))();app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(GT);
       const m=Math.max(...app.w.opcionesRecorte(GT).map(x=>x.min));expect(app.w.ponRecorte(GT,m)).toBe(true);
       const s=app.leer("rp_session");s.recorte.series[RI]=2;s.recorte.quitar=s.recorte.quitar.filter(x=>x!=="remo_maquina");localStorage.setItem("rp_session",JSON.stringify(s));
       app.w.startRoutine(RI);expect(paso(app)).toEqual([RI,1]);expect(app.w.doseHoy(GT,RI).sets).toBe(2);expect(techo(app)).toEqual([]);
@@ -116,13 +116,14 @@
       await abre(app,llenas(B,RB,2,12),B,RB);await registra(app,12);
       expect(paso(app)).toEqual([RB,2]);expect(techo(app)).toEqual([]);app.reiniciarMemoria();});
     test("en masa y sin más escalones, una serie más, opcional y una sola vez; se quita con «Volver a las sugeridas»",async app=>{
-      const sw={rp_swaps:{[GT]:{remo_maquina:RI}}};await abre(app,llenas(GT,RI,3,12,"masa",sw),GT,RI);
-      expect(techo(app)).toEqual([SERIE]);const n=()=>app.ev("steps.filter(s=>s.id==='"+RI+"').length");expect(n()).toBe(3);
+      /* en el puesto del remo en maquina hace sus 5 (HU-101) */
+      const sw={rp_swaps:{[GT]:{remo_maquina:RI}}};await abre(app,llenas(GT,RI,5,12,"masa",sw),GT,RI);
+      expect(techo(app)).toEqual([SERIE]);const n=()=>app.ev("steps.filter(s=>s.id==='"+RI+"').length");expect(n()).toBe(5);
       enMas(app,SERIE).click();
-      expect(app.leer("rp_doses")).toEqual({[GT]:{[RI]:{sets:4}}});expect(n()).toBe(4);expect(paso(app)).toEqual([RI,1]);expect(techo(app)).toEqual([]);
-      await app.espera(320);enMas(app,"Volver a las sugeridas · 3").click();expect(app.leer("rp_doses")).toEqual({});expect(techo(app)).toEqual([SERIE]);
+      expect(app.leer("rp_doses")).toEqual({[GT]:{[RI]:{sets:6}}});expect(n()).toBe(6);expect(paso(app)).toEqual([RI,1]);expect(techo(app)).toEqual([]);
+      await app.espera(320);enMas(app,"Volver a las sugeridas · 5").click();expect(app.leer("rp_doses")).toEqual({});expect(techo(app)).toEqual([SERIE]);
       /* en salud, nada que pulsar: el logro */
-      await abre(app,llenas(GT,RI,3,12,"salud",sw),GT,RI);
+      await abre(app,llenas(GT,RI,5,12,"salud",sw),GT,RI);
       expect(techo(app)).toEqual([]);expect(porque(app)).toContain("Estás en tu techo con este material: mantenerlo ya es el objetivo");app.reiniciarMemoria();});
     test("una variante que no haces no sale ni en el texto ni en el botón",async app=>{
       const ex=id=>({rp_excluidos:{[id]:{date:F.fecha(3),motivo:"perfil"}}});
@@ -246,6 +247,16 @@
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.openRoutine(Q);app.w.startRoutine("piernas_pared");inicia(app);await para(app,12);app.w.finish();expect(app.texto("#guided .done .donesub")).toBe("Aguantaste 1 vez, 12 segundos");
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.openRoutine(Q);app.w.toggleCheck(FP,0);app.w.openFinish();app.w.confirmFinish();
       expect(app.texto("#guided .done")).not.toContain("Aguantaste");app.reiniciarMemoria();});
+    test("cerrar con segundos aguantados y ningún ejercicio marcado dice lo que se hizo, no «Nada nuevo que guardar» (HU-103)",async app=>{
+      const NO=" No se anota como entreno porque no quedó ningún ejercicio marcado.",fin=()=>app.$$("#guided .done .mut").map(txt);
+      await abre(app,F.vacio,Q,EQ);inicia(app);await para(app,12);await para(app,9);const h=JSON.stringify(holds(app,EQ));expect(holds(app,EQ)).toHaveLength(2);
+      /* la hoja de finalizar, lo mismo */
+      app.w.openFinish();expect(app.texto("#finBody")).toContain("Aguantaste 2 veces, 21 segundos en total, y queda guardado.");expect(app.texto("#finBody")).not.toContain("Todavía no has registrado nada");app.w.cierraHoja("finov");
+      app.w.finish();expect(fin()).toEqual(["Aguantaste 2 veces, 21 segundos en total, y queda guardado."+NO]);
+      expect(app.texto("#guided")).not.toMatch(/Nada nuevo|Completada/);expect(JSON.stringify(holds(app,EQ))).toBe(h);expect(app.leer("rp_history")||[]).toEqual([]);
+      await abre(app,F.vacio,Q,EQ);inicia(app);await acaba(app);app.w.finish();expect(fin()).toEqual(["Aguantaste 1 vez, hasta el final, y queda guardado."+NO]);
+      /* lo de otra rutina, o lo de otro dia, no es de esta */
+      await abre(app,conHolds({[EQ]:eq(3,20)}),Q,EQ);app.w.finish();expect(fin()[0]).toContain("Nada nuevo que guardar");app.reiniciarMemoria();});
     test("«sostén» y «sostenes», que aquí son ropa interior, no salen en ningún texto de la app (HU-98)",async()=>{
       /* el del codigo cambia de nombre en cada version: lo dice la pagina */
       const cod=/<script src="(app-[\w.-]+\.js)"/.exec(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text()))[1];
@@ -272,7 +283,7 @@
       /* con las series que la persona se puso, y sin tocarlas */
       expect(await caso(eq(3,20,true,6),todo.concat([null,null]),{sets:3})).toEqual([25,0]);expect(app.w.dose(Q,EQ).sets).toBe(3);app.reiniciarMemoria();});
     test("equilibrio: «Aguantaste todo dos sesiones» solo si fue así, y no con un tiempo guardado a mano o de antes",async app=>{
-      const DOS="Aguantaste todo dos sesiones",ve=async(h,sec)=>{await abre(app,conHolds(h?{[EQ]:h}:{},{rp_doses:{[Q]:{[EQ]:{holdSec:sec}}}}),Q,EQ);
+      const DOS="Aguantaste todo dos entrenos",ve=async(h,sec)=>{await abre(app,conHolds(h?{[EQ]:h}:{},{rp_doses:{[Q]:{[EQ]:{holdSec:sec}}}}),Q,EQ);
         expect(app.ev("steps[stepi].seconds")).toBe(sec);return app.texto("#guided .stage");};
       const si=eq(5,20).concat(eq(3,20));
       expect(await ve(null,30)).not.toContain(DOS);expect(await ve(eq(3,20),25)).not.toContain(DOS);
@@ -484,6 +495,19 @@
       Object.keys(EX).filter(id=>(Z[id]||{}).eq!=="mancuerna"&&EX[id].type!=="reps_side").forEach(id=>{n++;
         [{w:22.5,reps:8},{w:0,reps:12}].forEach(x=>expect([id,app.w.fmtSet(x,id)]).toEqual([id,antes(x,EX[id])]));});
       expect(n).toBeGreaterThan(40);});
+    /* todo lo que venia de la biblioteca decia «por mancuerna», tambien la copa, la pesa rusa y el disco */
+    test("lo de la biblioteca que se hace con una sola mancuerna, disco o pesa rusa no dice «por mancuerna»; lo de dos, sí",async app=>{
+      app.reiniciarMemoria();app.sembrar(F.vacio);await app.w.bibCarga();
+      const UNA=("dumbbell-glute-bridge dumbbell-side-bend dumbbell-skull-crusher dumbbell-sumo-squat heel-elevated-goblet-squat kettlebell-romanian-deadlift kettlebell-swing plate-front-raise single-arm-dumbbell-tricep-extension "
+        +"single-dumbbell-skullcrusher torso-twist-stretch tricep-kickback weighted-crunch weighted-push-up weighted-russian-twist").split(" "),
+        L=app.w.BIB.filter(b=>b.eq==="mancuerna"&&!b.yaEs),una=[];expect(L.length).toBeGreaterThan(30);
+      L.forEach(b=>{const x=app.w.creaEjercicio({fig:b.s,de:"gym_empuje"}),id=typeof x==="string"?x:x.id;if(!app.w.porMancuerna(id))una.push(b.s);
+        expect([b.s,app.w.fmtSet({w:10,reps:8},id,true).indexOf("c/u")>=0]).toEqual([b.s,UNA.indexOf(b.s)<0]);});
+      expect(una.sort()).toEqual(UNA.slice().sort());
+      /* uno propio, por como lo llamo la persona */
+      [["Remo a una mano con mancuerna",false],["Curl con mancuernas",true],["Press con mancuerna",true],["Sentadilla con pesa rusa",false]].forEach(([n,dos])=>{
+        const x=app.w.creaEjercicio({name:n,eq:"mancuerna",de:"gym_empuje"}),id=typeof x==="string"?x:x.id;expect([n,app.w.porMancuerna(id)]).toEqual([n,dos]);});
+      app.reiniciarMemoria();});
     test("los kg movidos se cuentan igual: lo anotado por las repeticiones, sin doblar por mancuerna ni por lado",app=>{
       app.reiniciarMemoria();app.sembrar(F.dueno);const L=app.leer("rp_logs"),Z=app.ev("ZONAS"),m={};let db=0;
       Object.keys(L).forEach(id=>L[id].forEach(r=>(r.sets||[]).forEach(x=>{const v=(x.w||0)*(x.reps||0);
@@ -538,7 +562,7 @@
       expect(app.w.muscleSets(HOY,HOY,{u_a:[reg(0,GE,[10,10,10,10],5)]})).toEqual({espalda:4,biceps:2});
       const f=app.doc.createElement("div");f.innerHTML=app.w.panelZona("u_a");expect(txt(f)).toMatch(/B[ií]ceps/);
       await limpia(app);});
-    test("los propios de v35, sin esos campos: las mismas entradas y la misma primera propuesta de siempre",async app=>{
+    test("los propios de v35, sin esos campos: las mismas entradas; la primera propuesta, la de cualquiera de esa rutina (HU-101)",async app=>{
       /* mergeCustom tal como era en v35: la referencia */
       const antes=c=>{const hold=c.type==="hold"||c.type==="hold_side",G=app.ev("MUSCGOAL");
         return JSON.stringify([{name:c.name||"Ejercicio propio",tag:"propio",type:c.type||"reps",sets:c.sets||3,
@@ -547,16 +571,18 @@
           {p:c.zona?[c.zona]:[],s:[],eq:c.eq||""},c.zona&&G[c.zona]!=null?{[c.zona]:1}:"nada"]);};
       const C={u_1:propio({}),u_2:propio({zona:"core",eq:""}),u_3:propio({zona:"",load:false}),u_4:{name:"Plancha mía",type:"hold",sets:2,rest:0,holdSec:45,load:false,zona:"core",eq:"",steps:[]},
         u_5:{},u_6:propio({del:true}),u_7:propio({zona:"cuadriceps",eq:"maquina",type:"reps_side"})};
+      /* eran 10 kg en todas: en el gimnasio se elige, y en casa, el arranque ligero de esa rutina */
+      const LIG={[GE]:null,[A]:2,[EQUI]:1};
       for(const k of [GE,A,EQUI]){pon(app,k,C);Object.keys(C).forEach(id=>expect([id,tres(app,id)]).toEqual([id,antes(C[id])]));
-        ["u_1","u_2","u_7"].forEach(id=>expect([k,id,app.w.suggestLoad(id,k).w]).toEqual([k,id,10]));
+        ["u_1","u_2","u_7"].forEach(id=>expect([k,id,app.w.suggestLoad(id,k).w]).toEqual([k,id,LIG[k]]));
         ["u_3","u_5"].forEach(id=>expect([k,id,app.w.suggestLoad(id,k).w]).toEqual([k,id,0]));}
-      /* con la lista de mancuernas, la de hoy: la mas pesada que no pasa de 10 */
-      pon(app,GE,C,{pesosDB:PESOS});expect([app.w.suggestLoad("u_1",GE).w,app.w.suggestLoad("u_7",GE).w]).toEqual([3,10]);
+      /* con la lista de mancuernas, en casa la mas ligera; en el gimnasio, tampoco */
+      pon(app,A,C,{pesosDB:PESOS});expect([app.w.suggestLoad("u_1",A).w,app.w.suggestLoad("u_1",GE).w,app.w.suggestLoad("u_7",GE).w]).toEqual([1,null,null]);
       await limpia(app);});
     test("el formulario guarda los tres, y la ficha abre el reproductor de youtube-nocookie",async app=>{
       app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,A);
       expect(app.texto("#cx_otros")).toBe("(opcional)");expect(app.$("#swapBody .cxz").open).toBe(false);
-      pon1(app,"cx_name","Remo mío");pon1(app,"cx_eq","mancuerna");
+      pon1(app,"cx_name","Uno mío");pon1(app,"cx_eq","mancuerna");
       app.$("#swapBody .cxz").open=true;pastilla(app,"Espalda").click();pastilla(app,"Bíceps").click();pastilla(app,"Tríceps").click();pastilla(app,"Tríceps").click();
       expect(marcadas(app)).toEqual(["Espalda","Bíceps"]);expect(app.texto("#cx_otros")).toBe("· Espalda, Bíceps");
       /* lo que pasa a ser el principal sale de los otros: no cuenta dos veces */
@@ -589,7 +615,7 @@
         "https://www.youtube.com/watch?v=corto","https://www.youtube.com/watch?v="+ID+"X","https://www.youtube.com/watch?xv="+ID,"https://youtube.com.malo.example/watch?v="+ID,"https://malo.example/?u=https://youtu.be/"+ID,
         "https://noyoutube.com/watch?v="+ID,"https://youtube.com@malo.example/watch?v="+ID,"javascript:alert(1)//youtu.be/"+ID,"https://youtu.be/\"><img src=x>"].forEach(t=>expect([t,f(t)]).toEqual([t,""]));});
     test("un enlace que no es de YouTube, o un peso que no se entiende, avisa y no guarda nada; corregido, sí",async app=>{
-      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");pon1(app,"cx_zona","pecho");
       const foto=app.foto();
       for(const t of ["https://vimeo.com/12345678901","abdominales"]){pon1(app,"cx_video",t);await guarda(app);
         expect(app.texto("#toast")).toContain("no es de un video de YouTube");expect(app.foto()).toEqual(foto);
@@ -601,12 +627,12 @@
       const c=Object.values(propios(app));expect(c.map(x=>[x.startKg,x.video])).toEqual([[4,ID+"|v"]]);
       await limpia(app);});
     test("sin nada opcional, el registro no lleva los campos; un toque doble no crea dos ni se sale de la rutina",async app=>{
-      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");pon1(app,"cx_zona","pecho");
       const b=app.$("#swapBody .cxf .btn");b.click();await app.espera(90);b.click();await app.espera(700);
       const c=Object.values(propios(app));expect(c).toHaveLength(1);expect(app.w.puestosFijos(GE).filter(x=>/^u_/.test(x.id))).toHaveLength(1);expect(app.activa()).toBe("routine");
       expect(Object.keys(c[0]).filter(x=>["zonasS","video","startKg"].indexOf(x)>=0)).toEqual([]);await limpia(app);});
     test("si no cabe en la rutina no se crea a medias: lo dice, la hoja sigue y al hacer sitio entra una vez",async app=>{
-      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");const antes=app.foto();
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");pon1(app,"cx_zona","pecho");const antes=app.foto();
       const P=app.w.Storage.prototype,orig=P.setItem;P.setItem=function(k,v){if(k==="rp_rutinas")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
       try{await guarda(app);}finally{P.setItem=orig;}
       expect(app.texto("#toast")).toBe("No cupo en el teléfono: libera espacio y vuelve a intentarlo.");expect(app.foto()).toEqual(antes);
@@ -618,9 +644,9 @@
       expect(ve()).toBe(true);v(app,"cx_load").click();expect(ve()).toBe(false);v(app,"cx_load").click();expect(ve()).toBe(true);
       pon1(app,"cx_type","hold");expect(ve()).toBe(false);pon1(app,"cx_type","reps_side");expect(ve()).toBe(true);
       /* lo escrito y luego escondido no se guarda, ni estorba si esta mal */
-      pon1(app,"cx_name","Uno mío");pon1(app,"cx_kg","dos");pon1(app,"cx_type","hold");await guarda(app);
+      pon1(app,"cx_name","Uno mío");pon1(app,"cx_kg","dos");pon1(app,"cx_zona","pecho");pon1(app,"cx_type","hold");await guarda(app);
       const c=Object.values(propios(app));expect(c.map(x=>[x.type,"startKg" in x])).toEqual([["hold",false]]);await limpia(app);});
-    test("editar enseña lo guardado, lo conserva y lo puede quitar; a uno de antes no le cambia la primera propuesta",async app=>{
+    test("editar enseña lo guardado, lo conserva y lo puede quitar; a uno de antes no le escribe de dónde salió",async app=>{
       pon(app,A,{u_a:propio({zonasS:["biceps"],video:ID+"|v",startKg:2.5,de:A}),u_v:propio({name:"De antes"})});
       app.w.openRoutine(A);app.w.openEditCustom(A,"u_a");await app.espera(60);
       expect([marcadas(app),app.$("#swapBody .cxz").open,v(app,"cx_video").value,v(app,"cx_kg").value]).toEqual([["Bíceps"],true,"https://youtube.com/shorts/"+ID,"2,5"]);
@@ -629,13 +655,13 @@
       const c=propios(app).u_a;expect([c.zonasS,c.video,c.startKg,c.de]).toEqual([undefined,undefined,undefined,A]);
       expect([app.w.vidInfo("u_a"),app.ev("MUSC").u_a,app.w.suggestLoad("u_a",A).w]).toEqual([null,{espalda:1},2]);
       app.w.openEditCustom(A,"u_v");await app.espera(60);await guarda(app);
-      expect("de" in propios(app).u_v).toBe(false);expect(app.w.suggestLoad("u_v",A).w).toBe(10);await limpia(app);});
-    test("sin decir el peso, el más ligero que hay; en casa y sin lista, el arranque más bajo de esa rutina; si lo dices, ese",async app=>{
+      expect("de" in propios(app).u_v).toBe(false);expect(app.w.suggestLoad("u_v",A).w).toBe(2);await limpia(app);});
+    test("sin decir el peso, en casa el más ligero que hay o, sin lista, el arranque más bajo de esa rutina; en el gimnasio, por elegir; si lo dices, ese",async app=>{
       const R=app.ev("ROUTINES"),S=app.ev("SECDOSE"),min=k=>Math.min(...Object.values(S[k]||{}).map(x=>x.startKg).filter(x=>x>0));
       const va=(k,x,prefs)=>{pon(app,k,{u_a:propio(Object.assign({de:k},x))},prefs);return app.w.suggestLoad("u_a",k).w;};
-      expect([va(GE,{},{pesosDB:[3,1,2]}),va(A,{},{pesosDB:PESOS}),va(GE,{},{pesosDB:[1.5,4]})]).toEqual([1,1,1.5]);
-      /* con otro aparato, en el gimnasio la lista no manda */
-      expect([va(GE,{eq:"maquina"},{pesosDB:PESOS}),va(GE,{}),va(GE,{},{pesosDB:PESOS,material:"gimnasio"})]).toEqual([10,10,10]);
+      expect([va(A,{},{pesosDB:[3,1,2]}),va(A,{},{pesosDB:PESOS}),va(B,{},{pesosDB:[1.5,4]})]).toEqual([1,1,1.5]);
+      /* en el gimnasio no se sabe con cual, haya lista o no (HU-101) */
+      expect([va(GE,{},{pesosDB:PESOS}),va(GE,{eq:"maquina"},{pesosDB:PESOS}),va(GE,{}),va(GE,{},{pesosDB:PESOS,material:"gimnasio"})]).toEqual([null,null,null,null]);
       expect([va(A,{}),va(B,{}),va(A,{eq:""})]).toEqual([min(A),min(B),min(A)]);expect(min(A)).toBeGreaterThan(0);
       /* la rutina de equilibrio no declara pesos: el mas bajo de las de casa */
       const casa=Math.min(...Object.keys(R).filter(k=>R[k].group==="Casa").map(min));expect(va(EQUI,{})).toBe(casa);expect(casa).toBeLessThan(10);
@@ -643,7 +669,7 @@
       expect(va(A,{load:false},{pesosDB:PESOS})).toBe(0);
       /* y ya creado desde el formulario, en una rutina de casa con mancuernas desde 1 kg */
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.localStorage.setItem("rp_prefs",JSON.stringify({pesosDB:[1,2,3]}));
-      await nuevo(app,B);pon1(app,"cx_name","Uno mío");pon1(app,"cx_eq","mancuerna");await guarda(app);
+      await nuevo(app,B);pon1(app,"cx_name","Uno mío");pon1(app,"cx_zona","pecho");pon1(app,"cx_eq","mancuerna");await guarda(app);
       const id=Object.keys(propios(app))[0];app.w.startRoutine(id);await app.espera(320);expect(app.ev("curW")).toBe(1);await limpia(app);});
     test("una copia con basura en esos campos no pinta el enlace crudo ni rompe la ficha",async app=>{
       const malos=["https://malo.example/x","https://youtu.be/"+ID,ID+"|v|5",ID+"\" onload=\"x",ID+"\n",[ID],{id:ID},7,true,null,"javascript:1"],c={};
@@ -653,7 +679,7 @@
       await importar(app,JSON.stringify({_app:"rutina-postura",store:S}));
       expect(Object.keys(app.leer("rp_custom"))).toHaveLength(malos.length+2);
       for(const id of Object.keys(c)){
-        expect([id,app.w.vidInfo(id),app.ev("ZONAS")[id].s.filter(z=>z!=="biceps"),app.w.suggestLoad(id,GE).w]).toEqual([id,null,[],10]);}
+        expect([id,app.w.vidInfo(id),app.ev("ZONAS")[id].s.filter(z=>z!=="biceps"),app.w.suggestLoad(id,GE).w]).toEqual([id,null,[],null]);}
       app.w.openRoutine(GE);
       for(const id of ["u_0","u_1","u_3","u_6","u_z"]){app.w.startRoutine(id);expect(app.ev("steps[stepi].id")).toBe(id);
         const m=app.mas();expect([id,m.querySelectorAll(".exinfo").length,m.querySelectorAll(".vbtn,.ytlink,#gvid,b b").length+app.$$("#guided b b").length]).toEqual([id,1,0]);

@@ -772,13 +772,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .day .d{font-size:var(--t-xs);font-weight:var(--w-bold);color:var(--mut)}
   .day .tag{font-size:var(--t-2xs);font-weight:var(--w-semi);margin-top:4px;color:var(--mut);
     line-height:1.1;overflow:hidden;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
-  /* Cada dia lleva el nombre y el icono de su rutina, y se ve uno de los dos.
-     Siete columnas a 320 px con la letra al 130 % dejaban "Em…", "De…": con
-     el riel por debajo de 19 em de su letra, la columna no da ni para cuatro
-     letras y el icono de la rutina dice mas. Con la letra de serie no salta:
+  /* Cada dia lleva el nombre de su rutina y su sigla (planSigla), y se ve uno de
+     los dos. Siete columnas a 320 px con la letra al 130 % dejaban "Em…", "De…":
+     con el riel por debajo de 19 em de su letra, la columna no da para el nombre
+     y va la sigla; en el descanso y sin asignar, su icono. Con la letra de serie no salta:
      el nombre que no cabe en una linea ("Descanso" no cabe ni a 412 px) se parte */
-  .day .tag .ic{display:none}
-  @container (max-width:19em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px}}
+  .day .tag :is(.ic,.ab){display:none}
+  .day .tag .ab{font-size:var(--t-xs);white-space:nowrap} .day .tag .ab i{font-style:normal}
+  @container (max-width:19em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px} .day .tag .ab{display:inline-block}}
+  @container (max-width:15em){.day .tag .ab i{display:none}}
+  /* HU-103: el dia cumplido, con el visto al lado de su letra y en el color de su rutina */
+  .day .d{white-space:nowrap}
+  .day .d .ic{width:.9em;height:.9em;margin-left:.1em;stroke-width:3.4;vertical-align:-.08em;color:var(--primary-ink)}
+  .day.d-g .d .ic{color:var(--load-ink)} .day.d-n .d .ic{color:var(--accent-ink)}
+  /* con la letra al 200 % no caben los dos en la misma linea: el visto baja al pie del dia */
+  @container (max-width:13em){.week .day{display:flex;flex-direction:column;align-items:center} .day .d{display:contents} .day .d .ic{order:1;margin:3px 0 0}}
   /* el dia de hoy se marca con el tinte del riel (.week .day.on), no tambien
      con un anillo: dos senales para lo mismo se leen como un error */
   .day.on .d{color:var(--primary-ink)}
@@ -1221,6 +1229,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .stepper .row .sq{flex:0 0 48px}
   /* -1 px con la letra de serie; en em para que la cifra crezca entera con la
      letra y la consulta de abajo la mida igual a cualquier tamaño */
+  .stepper .row b.pide{color:var(--primary-ink)}
   .stepper .row b{flex:1 1 0;min-width:0;font-size:var(--t-xl);font-weight:var(--w-bold);letter-spacing:calc(-1em/26);cursor:pointer;text-align:center}
   /* Entre los dos botones de 48 px quedan 34 px a 320 de ancho: un "57.5" no
      cabia ya con la letra de serie y, pegado a los botones, empujaba el
@@ -1456,7 +1465,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hverd{font-size:var(--t-base);line-height:1.4;margin:var(--s2) 0;font-weight:var(--w-semi)}
   .heroP .hverd{color:var(--hero-tx)}
   /* la semana en salud (HU-68): sus dos cifras, cada una con lo que falta */
-  .hsem{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:0 var(--s4);margin:4px 0 var(--s2);color:var(--hero-tx);font-size:var(--t-base)}
+  /* 34 %: dos columnas como mucho. En una tableta salian cuatro y «entrenos · 1 a medias» se partia */
+  .hsem{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(8em,34%),1fr));gap:0 var(--s4);margin:4px 0 var(--s2);color:var(--hero-tx);font-size:var(--t-base)}
   .hsem>div{grid-column:1/-1;font-weight:var(--w-semi)}
   .hsem b{display:block;font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.5px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
   .hsem .ovbar{display:block;margin:6px 0 4px;background:rgba(255,255,255,.14)} .hsem .ovbar i{background:var(--hero-accent)}
@@ -1609,7 +1619,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ajfila .x{flex:1 0 100%;font-size:var(--t-sm);color:var(--mut)}
   .ajfila:has(.themeseg){flex-wrap:wrap} .ajfila:has(.themeseg) .ajt{flex-basis:4em}
   .ajnota{margin:var(--s3) 0;font-size:var(--t-sm);line-height:1.5;color:var(--mut)}
-  #iaEstado b{color:var(--tx);font-size:var(--t-base)} .junto{white-space:nowrap}
+  #iaEstado b{color:var(--tx);font-size:var(--t-base)}
+  .iapasos{margin:var(--s2) 0 0;padding-left:1.4em} .ajtema .iapasos .fh+.fh,.ajtema .iapasos+.fh{margin-top:var(--s4)} .iapasos li::marker{color:var(--tx);font-weight:var(--w-bold)}
+  .iapasos .minibtn{min-height:44px;display:inline-flex;align-items:center;gap:6px;text-decoration:none} .ajtema #iaPrecios{margin-bottom:var(--s3)}
   .ajtema .bvopts{margin-inline:0} .ajtema .optsub{font-size:var(--t-sm)}
   .ajtema>.ajgrupo{margin-bottom:var(--s3)}
   .ajtema .field>.timelist:first-child{margin-top:0} .ajtema .field>.timelist:empty+.addrow{margin-top:0}
@@ -1744,6 +1756,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxmas>summary:after{content:"";width:7px;height:7px;margin:0 4px 3px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
   .cxmas[open]>summary:after{margin-bottom:-3px;transform:rotate(-135deg)}
   .cxmas>.cxf{padding-top:var(--s2)}
+  /* HU-102: el titulo de lo plegado es lo que lleva puesto, y se lee como texto */
+  .cxmas>summary>span:first-child{flex:1 1 0;min-width:0;color:var(--tx);font-weight:var(--w-med);line-height:1.4} .cxmas>summary{gap:var(--s2)}
+  #cx_ya:empty,#cx_pide:empty{display:none} .cxpide{font-size:var(--t-base);font-weight:var(--w-bold)} #cx_pide .mchips{margin:var(--s2) 0 0;gap:6px} #cx_pide .mchip{min-height:44px;font-family:inherit;font-size:var(--t-sm)}
   /* HU-87: elegir entre los de un puesto, viendo su figura */
   .filaopc .diag{flex:0 0 46px;width:46px;height:46px}
   .filaopc .fdat{flex:1;min-width:0} .filaopc .optck{flex:0 0 20px}
@@ -1802,7 +1817,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxz>summary{min-height:44px;box-sizing:border-box;cursor:pointer;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);padding:12px 0;overflow-wrap:anywhere}
   .cxz .mchips{gap:6px;margin:0}
   .cxz .mchip{min-height:44px;font-family:inherit}
-  .cxf .minibtn{margin-top:0}
+  .cxf .minibtn{margin-top:0} .cxf .cxfig .minibtn{margin-top:var(--s1)}
   /* la hoja de registrar actividad (HU-26): opciones en rejilla, de 44 px */
   .actq{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);margin-bottom:5px}
   .actq+.optsub{margin:0 0 6px}
@@ -2291,7 +2306,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
 <div id="finov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="finTitle">
-    <div class="ovhead"><h2 class="t" id="finTitle">Resumen de la sesión</h2><div class="x" onclick="closeFinish()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div class="ovhead"><h2 class="t" id="finTitle">Resumen del entreno</h2><div class="x" onclick="closeFinish()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="finBody" class="planbody"></div>
   </div>
 </div>
@@ -2306,6 +2321,6 @@ function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod
     document.body.appendChild(d);}
   d.firstChild.innerHTML=(tarda?'<b>La app está tardando en descargarse.</b> Si la conexión es lenta, espera un poco. Si no, vuelve a intentarlo.':'<b>La app no terminó de descargarse.</b> Revisa la conexión y vuelve a intentarlo.')+' Tus datos siguen guardados.';}
 function hayCodigo(){clearTimeout(esperaCod);if(sinCod)document.body.removeChild(sinCod);sinCod=null;}</script>
-<script src="app-v53.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
+<script src="app-v54.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
 </body>
 </html>

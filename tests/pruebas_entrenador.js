@@ -286,6 +286,18 @@
       await di(app,"y con 50 libras",propon(c(22.7,12)));expect(app.$$("#entLog .entcard").pop().textContent).not.toContain("No lo encontré");
       await di(app,"así",propon(c(77,11)));expect(app.$$("#entLog .entcard").pop().textContent).toContain("No lo encontré en lo que dijiste, revísalo: Press de pecho con mancuernas (77 kg, 11 reps)");});
 
+    /* HU-102: el dictado del teléfono escribe «57 y medio», y salía la falsa alarma con 57,5 kg */
+    test("«57 y medio» es 57,5, en cifras o en letras y también detrás de «kilos»; «y media hora» no le suma nada a lo de antes",async app=>{
+      await listo(app);const mal=[];
+      for(const [t,x] of [["57 y medio",[57.5]],["22 y media",[22.5]],["hice press con 57 y medio, 3 de 10",[57.5,3,10]],["57 y medio kilos por 8",[57.5,8]],["Peso 57 kilos y medio.",[57.5]],["80 kg y medio hoy",[80.5]],["50 libras y media",[50.5]],["treinta y dos y medio",[32.5]],["cincuenta y siete kilos y medio",[57.5]],["40 kg, 3 y media horas",[40,3.5]],
+        ["3 series y media hora de bici",[3]],["hice 12 y media hora de caminata",[12]],["tres series de doce y media hora de bici",[3,12]],["40 kilos y media hora de bici",[40]],["10 y medio minuto de descanso",[10]],["22.5 y medio",[22.5]],["57,5",[57.5]],["8 y mediana",[8]]]){
+        const n=app.ev("entNums")(app.w.entDigitos(t));if(n.join()!==x.join())mal.push([t,n]);}
+      expect(mal).toEqual([]);expect(app.w.entDigitos("Hoy 57 y medio, bien")).toBe("hoy 57.5, bien");
+      const k=libre(app,"gym_empuje",2),D=F.fecha(k),c=(kg,r)=>[{tipo:"registrar_sesion",dia:D,rutina:"gym_empuje",ejercicios:[{ejercicio_id:"press_banca_db",series:veces(3,s(kg,r))}],hora:null,minutos:null,otra_vez:false}];
+      await di(app,"hice press, 3 series de 10 con 57 y medio, y media hora de bici",propon(c(57.5,10)));expect(app.texto("#entLog .entcard")).not.toContain("No lo encontré");
+      /* y lo que no dijo se sigue señalando */
+      await di(app,"y ayer 3 de 12 y media hora de bici",propon(c(12.5,12)));expect(app.$$("#entLog .entcard").pop().textContent).toContain("(12,5 kg)");});
+
     /* cuántas más podía cambia el peso que la app pide la próxima vez */
     test("«podía 2 más» solo se apunta si la persona habló del esfuerzo; al corregir, lo guardado se respeta",async app=>{
       await listo(app);const n=libre(app,"gym_empuje",2),D=F.fecha(n),c=(tipo,mas)=>[tipo==="corregir_series"?{tipo:tipo,dia:D,rutina:"gym_empuje",ejercicio_id:"press_banca_db",series:veces(3,s(30,10,mas)),hora:null}
@@ -463,7 +475,7 @@
       await listo(app,cinco);entra(app,K);const D=F.fecha(libre(app,"gym_tiron",2)),m0=mem(app);await di(app,"x",propon([ses(D,"gym_tiron")]));
       /* otra pestaña se queda el sitio a mitad: la sesion ya no puede crecer */
       const quita=justo(app,1e6,(k,v,a)=>k==="rp_session"&&a!=null&&v.length>a.length);try{await aplica(app);}finally{quita();}
-      expect(alerta(app)).not.toContain("no se cambió nada");expect(alerta(app)).toContain("Libera espacio");expect(alerta(app)).toContain("la sesión de hoy");expect(mem(app)).toBe(m0);
+      expect(alerta(app)).not.toContain("no se cambió nada");expect(alerta(app)).toContain("Libera espacio");expect(alerta(app)).toContain("el entreno de hoy");expect(mem(app)).toBe(m0);
       /* al deshacer, igual */
       await listo(app);const cid=await hazlo(app,ses(D,"gym_tiron")),h1=localStorage.getItem("rp_history");let n=0;
       const q2=justo(app,1e6,(k,v)=>k==="ia_cambios"||k==="rp_logs"&&++n>1);let e;try{e=deshaz(app,cid);}finally{q2();}
@@ -518,7 +530,7 @@
     test("la sesión que creó el entrenador y después se adaptó o lleva una nota no se deshace a medias",async app=>{
       for(const toque of [()=>app.w.adaptaHoy(K,{a:"quitar",id:"press_hombro_db"}),()=>{const x=app.leer("rp_session");x.notes={press_banca_db:"asiento 3"};app.w.jset("rp_session",x);}]){
         await listo(app);const cid=await hazlo(app,hoy(K,[{ejercicio_id:"press_banca_db",series:[s(30,10)]}]));toque();const antes=rp();
-        expect(deshaz(app,cid)).toContain("Después cambió la sesión de hoy");expect(cambio(antes)).toEqual([]);expect(app.leer("rp_session").key).toBe(K);}
+        expect(deshaz(app,cid)).toContain("Después cambió el entreno de hoy");expect(cambio(antes)).toEqual([]);expect(app.leer("rp_session").key).toBe(K);}
       /* mirar y moverse por el guiado no cuenta */
       await listo(app);const a0=rp(),cid=await hazlo(app,hoy(K,[{ejercicio_id:"press_banca_db",series:[s(30,10)]}]));entra(app,K);app.w.touchSess(3);expect(deshaz(app,cid)).toBe("");expect(cambio(a0)).toEqual([]);});
 
@@ -557,7 +569,7 @@
         toca(app,"Deshacer");expect([q,cambio(antes)]).toEqual([q,[]]);}
       /* la de hoy de otra rutina sigue sin dejar, y se dice de hoy; sin nada abierto, no hay aviso */
       const f=await listo(app,F.aMedias);await di(app,"x",propon([hoy("gym_tiron",PR)]),dice("¿La terminamos?"));expect(res(f,1)).toContain("hoy tiene Empuje");
-      await listo(app);await di(app,"x",propon([hoy(K,PR)]));expect(app.texto("#entLog .entcard")).not.toContain("quedó abierta");});
+      await listo(app);await di(app,"x",propon([hoy(K,PR)]));expect(app.texto("#entLog .entcard")).not.toMatch(/quedó abiert/);});
 
     test("dos sesiones del mismo día y rutina, a horas distintas, se borran juntas; la misma dos veces, no",async app=>{
       await listo(app);const D=F.fecha(libre(app,K,2)),bo=h=>({tipo:"borrar_sesion",dia:D,rutina:K,hora:h}),hay=()=>(app.w.histIndex()[D]||[]).filter(x=>x.key===K).length,f=app.w.__iaFalsa;
@@ -620,7 +632,9 @@
     test("lo que se manda de fijo y lo que cambia caben en lo previsto",async app=>{
       const f=await listo(app);await di(app,"¿cómo voy?",dice("Bien."));const b=f.ll[0],fijo=JSON.stringify([b.system,b.tools]).length,var_=JSON.stringify(b.messages).length;
       /* ~3,3 letras por token en español: 60 000 son unos 18 000 tokens de lectura en cache */
-      expect([fijo<60000,fijo]).toEqual([true,fijo]);expect([var_<14000,var_]).toEqual([true,var_]);});
+      expect([fijo<60000,fijo]).toEqual([true,fijo]);expect([var_<14000,var_]).toEqual([true,var_]);
+      /* HU-102: Ajustes dice lo que cuesta una conversacion con esos mismos tamaños. Si se quedan cortos o largos, la cifra miente */
+      const c=app.ev("IA_CHARLA").cache_creation_input_tokens,real=(fijo+var_)/3;expect([c>=real*.9&&c<=real*1.15,c,Math.round(real)]).toEqual([true,c,Math.round(real)]);});
   });
 
   escenario("Entrenador · contarle lo que hice (HU-91)",F.dueno,()=>{

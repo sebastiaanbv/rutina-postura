@@ -66,7 +66,7 @@
       expect(app.leer("rp_custom")).toEqual(c);
       expect([app.w.vidInfo("u_uno").id,app.w.vidInfo("u_uno").vert,app.w.vidInfo("u_dos")]).toEqual(["aqz-KE_bpKQ",true,null]);
       expect(app.ev("MUSC").u_uno).toEqual({espalda:1,delt_posterior:.5,biceps:.5});
-      expect([app.w.suggestLoad("u_uno","gym_empuje").w,app.w.suggestLoad("u_dos","gym_empuje").w]).toEqual([2.5,10]);
+      expect([app.w.suggestLoad("u_uno","gym_empuje").w,app.w.suggestLoad("u_dos","gym_empuje").w]).toEqual([2.5,null]);
       localStorage.removeItem("rp_custom");localStorage.removeItem("rp_extras");});
     test("la copia incluye cualquier clave rp_* nueva y nada ajeno",async app=>{
       localStorage.setItem("rp_futura",JSON.stringify({a:1}));localStorage.setItem("ajena","x");
@@ -175,7 +175,7 @@
   escenario("Sesión de ayer sin cerrar",F.sinCerrar,()=>{
     test("al abrir, la app ofrece cerrar la sesion de ayer",app=>{
       expect(app.$("#finov").classList.contains("show")).toBe(true);
-      expect(app.texto("#finTitle")).toBe("Entrenamiento sin cerrar");
+      expect(app.texto("#finTitle")).toBe("Entreno sin cerrar");
       expect(app.texto("#finBody")).toContain("Press de pecho");});
     test("cerrarla guarda las series con la fecha de AYER y limpia la sesion",async app=>{
       app.ev("confirmFinish()");await app.espera(100);
@@ -193,18 +193,19 @@
     test("registrar una serie la guarda en la sesion y cerrar la pasa a rp_logs",async app=>{
       app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");
       expect(app.activa()).toBe("guided");
-      expect(app.texto("#lw")).toBe("10");
-      app.w.adjW(2.5);app.w.adjR(-2);app.w.setRir(2);
+      /* el primer dia el peso se elige (HU-101): desde lo mas ligero, 2,5 y 5 */
+      expect(app.texto("#lw")).toBe("Elige");
+      app.w.adjW(2.5);app.w.adjW(2.5);app.w.adjR(-2);app.w.setRir(2);
       app.w.logSet();
       await app.hasta(()=>{const s=app.leer("rp_session");return s&&s.log.press_banca_db;},3000,"la serie en rp_session");
       const s=app.leer("rp_session");
       expect([s.key,s.date,s.src]).toEqual(["gym_empuje",app.w.today(),"guided"]);
-      expect(s.log.press_banca_db.map(x=>[x.w,x.reps,x.rir])).toEqual([[12.5,6,2]]);
+      expect(s.log.press_banca_db.map(x=>[x.w,x.reps,x.rir])).toEqual([[5,6,2]]);
       const res=app.w.finishSession("gym_empuje","guided");
       expect(res.summary.sets).toBe(1);
       const l=app.leer("rp_logs").press_banca_db;
       expect(l.length).toBe(1);
-      expect([l[0].date,l[0].k,l[0].sets[0].w,l[0].sets[0].reps,l[0].sets[0].rir]).toEqual([app.w.today(),"gym_empuje",12.5,6,2]);
+      expect([l[0].date,l[0].k,l[0].sets[0].w,l[0].sets[0].reps,l[0].sets[0].rir]).toEqual([app.w.today(),"gym_empuje",5,6,2]);
       expect(app.leer("rp_history")[0].key).toBe("gym_empuje");
       expect(app.leer("rp_session")).toBe(null);
       /* cerrar dos veces la misma sesion no duplica */
@@ -462,9 +463,10 @@
       const st=app.w.buildSteps("gym_empuje"),last=st[st.length-1];
       app.w.effList("gym_empuje").forEach(id=>{if(id!==last.id)app.w.markCheck("gym_empuje",id,true);});
       app.w.startRoutine(last.id);app.ev("stepi=steps.length-1");app.w.renderStep();
+      app.ev("curW=20;curReps=10");app.w.pintaW();
       expect(app.texto("#guided .gbtn.go")).toContain("Registrar");
       const h0=(app.leer("rp_history")||[]).length;
-      app.ev("curW=20;curReps=10");app.w.logSet();app.w.guidedExit();
+      app.w.logSet();app.w.guidedExit();
       await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
       await app.espera(650);
       expect(app.activa()).toBe("routine");
@@ -1102,7 +1104,7 @@
     test("anotar una serie sin espacio avisa y la serie sigue; al haber espacio se guarda",async app=>{
       app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");sinAviso(app);
       const libera=lleno(app,{margen:0});
-      try{app.w.logSet();
+      try{app.ev("curW=10");app.w.logSet();
         expect(app.texto("#toast")).toContain("No cupo en el teléfono");
         expect(app.ev("sessionLog").press_banca_db.length).toBe(1);
         await app.espera(400);   /* deja pasar el paso al descanso */
@@ -1175,7 +1177,7 @@
       expect(s).toBe(null);
       expect(app.foto()).toEqual(antes);
       expect(app.leer("rp_session").key).toBe("salud_fuerza_b");
-      expect(app.texto("#toast")).toContain("sigue abierta");});
+      expect(app.texto("#toast")).toContain("sigue abierto");});
     /* la que no cupo sigue en rp_session: cerrar o descartar la otra rutina
        no puede borrarla de paso (antes clearSess era incondicional) */
     test("finalizar la otra rutina no borra la sesión que no cupo",app=>{
@@ -1258,7 +1260,7 @@
       app.w.markCheck("gym_empuje","caminadora",true);
       expect(app.leer("rp_session").key).toBe("gym_empuje");
       sinAviso(app);const libera=lleno(app,{margen:0});
-      try{app.w.logSet();
+      try{app.ev("curW=10");app.w.logSet();
         expect(app.texto("#toast")).toContain("No cupo en el teléfono");
         expect(app.leer("rp_session").log).toEqual({});
         await app.espera(400);
@@ -1297,7 +1299,7 @@
         expect(hoja(app)).toBe(true);
         expect(app.texto("#toast")).toBe("");
         boton(app,"Guardar Casa — Fuerza B y empezar Casa — Fuerza A").click();
-        expect(app.texto("#toast")).toContain("sigue abierta");
+        expect(app.texto("#toast")).toContain("sigue abierto");
         expect(app.ev("steps[stepi].id")).toBe("sentadilla_silla");
         app.w.logSet();
         expect(app.ev("sessionLog").sentadilla_silla.length).toBe(1);
@@ -1423,7 +1425,7 @@
       app.w.openRoutine("gym_tiron");fila(app,"jalon_pecho").querySelector(".exstart").click();
       const antes=app.foto(),h0=app.leer("rp_history").length;sinAviso(app);const libera=lleno(app,{margen:0});
       try{boton(app,"Guardar Empuje y empezar Tirón").click();
-        expect(app.texto("#toast")).toBe("No cupo en el teléfono: la sesión de Empuje sigue abierta sin guardar. Libera espacio y finalízala.");
+        expect(app.texto("#toast")).toBe("No cupo en el teléfono: el entreno de Empuje sigue abierto sin guardar. Libera espacio y finalízalo.");
         expect(app.foto()).toEqual(antes);
         expect(app.leer("rp_session").key).toBe("gym_empuje");
         expect(app.w.sessStats("gym_empuje").exDone).toBe(3);
@@ -1432,7 +1434,7 @@
         expect(app.activa()).toBe("guided");
         expect(app.ev("steps[stepi].id")).toBe("jalon_pecho");
         sinAviso(app);app.w.logSet();
-        expect(app.texto("#toast")).toContain("Empuje sigue abierta");
+        expect(app.texto("#toast")).toContain("Empuje sigue abierto");
         expect(app.foto()).toEqual(antes);
         await app.espera(400);
         await salirDelGuiado(app);
@@ -1459,7 +1461,7 @@
       expect(hoja(app)).toBe(true);
       const antes=app.foto();sinAviso(app);const libera=lleno(app,{margen:0});
       try{boton(app,"Guardar Empuje y empezar Tirón").click();
-        expect(app.texto("#toast")).toBe("No cupo en el teléfono: la sesión de Empuje sigue abierta sin guardar. Libera espacio y finalízala.");
+        expect(app.texto("#toast")).toBe("No cupo en el teléfono: el entreno de Empuje sigue abierto sin guardar. Libera espacio y finalízalo.");
         /* un visto no tiene memoria donde esperar: no se marca lo que no cabe */
         expect(hoja(app)).toBe(true);
         const f=fila(app,"jalon_pecho");
@@ -1489,7 +1491,7 @@
         expect(hoja(app)).toBe(true);
         expect(app.texto("#planBody")).toContain("Empuje · 3 de 14 hechos · 4 series");
         sinAviso(app);boton(app,"Guardar Empuje y empezar Tirón").click();
-        expect(app.texto("#toast")).toContain("la sesión de Empuje sigue abierta sin guardar");
+        expect(app.texto("#toast")).toContain("el entreno de Empuje sigue abierto sin guardar");
         expect(hoja(app)).toBe(true);
         expect(app.activa()).toBe("routine");
         expect(app.ev("sessionLogKey")).toBe("gym_empuje");
@@ -1572,13 +1574,13 @@
     test("se sigue rescatando al abrir; «Ahora no» la deja y vuelve a salir al recargar",async app=>{
       const antes=app.foto();
       expect(app.$("#finov").classList.contains("show")).toBe(true);
-      expect(app.texto("#finTitle")).toBe("Entrenamiento sin cerrar");
+      expect(app.texto("#finTitle")).toBe("Entreno sin cerrar");
       app.$$("#finBody button").find(b=>b.textContent.indexOf("Ahora no")>=0).click();
       await app.hasta(()=>!app.$("#finov").classList.contains("show"),3000,"que se cierre el rescate");
       expect(app.foto()).toEqual(antes);
       await app.recargar();
       expect(app.$("#finov").classList.contains("show")).toBe(true);
-      expect(app.texto("#finTitle")).toBe("Entrenamiento sin cerrar");});
+      expect(app.texto("#finTitle")).toBe("Entreno sin cerrar");});
     test("no es «a medias»: no abre la hoja de conflicto y, como antes, se guarda con su fecha al entrar",app=>{
       app.ev("$('finov').classList.remove('show')");
       app.w.openRoutine("gym_tiron");

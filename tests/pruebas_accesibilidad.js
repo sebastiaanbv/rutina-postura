@@ -339,7 +339,7 @@
         tab(app,"history");app.w.calPick(app.w.today());const cel=app.$$("#histBody .calcell:not(.empty)");
         expect(cel.filter(c=>c.getAttribute("aria-current")==="date").map(c=>c.className.indexOf("istoday")>=0)).toEqual([true]);
         expect(cel.filter(c=>c.getAttribute("aria-pressed")==="true").map(c=>c.className.indexOf("sel")>=0)).toEqual([true]);
-        cel.forEach(c=>{const l=c.getAttribute("aria-label");expect([l,/\d+ de [a-z]+/.test(l),/sesi|actividad/.test(l)]).toEqual([l,true,c.classList.contains("has")]);});
+        cel.forEach(c=>{const l=c.getAttribute("aria-label");expect([l,/\d+ de [a-z]+/.test(l),/entreno|actividad/.test(l)]).toEqual([l,true,c.classList.contains("has")]);});
         app.ajuste();const T=()=>app.$$("#themeSeg button").map(b=>[b.dataset.th,b.getAttribute("aria-pressed")]);
         for(const t of ["dark","auto"]){app.$('#themeSeg [data-th="'+t+'"]').click();expect(T().filter(x=>x[1]==="true").map(x=>x[0])).toEqual([t]);}}
       finally{recoge(app);}});

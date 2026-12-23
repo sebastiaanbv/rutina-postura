@@ -136,7 +136,7 @@
       expect(l[0]).toBe("caminadora");expect(l.indexOf("elevaciones_laterales")>Math.max(...["hack_squat","press_banca_db","remo_maquina"].map(x=>l.indexOf(x)))).toBe(true);
       expect(app.w.estMinutes(k,null)).toBe(M);expect(filas.length).toBe(l.length);l.slice(1).forEach((id,i)=>{expect(filas[i+1]).toContain(app.ev("sinParentesis('"+id+"')"));expect(filas[i+1]).toContain(app.w.dose(k,id,true).sets+" × "+app.w.dose(k,id,true).reps);});
       expect(app.leer("rp_plan")[5]).toBe(k);expect(app.w.dose(k,"caminadora",true).holdSec).toBe(180);expect(app.w.dose("gym_empuje","caminadora",true).holdSec).toBe(300);
-      ["hack_squat","remo_maquina","curl_femoral_sentado"].forEach(id=>{const a=app.w.misAlt(k,id);expect([id,a.length<=2,a.every(x=>x!==id&&!app.w.mismaEstacion(id,x)&&app.w.otraEstacion(x,id)&&app.w.mismaFuncion(id,x,true)&&!app.w.vetoGym(k,x))]).toEqual([id,true,true]);});expect(["hack_squat","remo_maquina","curl_femoral_sentado"].map(id=>app.w.misAlt(k,id))).toEqual([["prensa_inclinada","sentadilla_goblet"],["u_l8k2x1","remo_polea"],["curl_femoral"]]);
+      ["hack_squat","remo_maquina","curl_femoral_sentado"].forEach(id=>{const a=app.w.misAlt(k,id);expect([id,a.length<=2,a.every(x=>x!==id&&!app.w.mismaEstacion(id,x)&&app.w.otraEstacion(x,id)&&app.w.mismaFuncion(id,x,true)&&!app.w.vetoGym(k,x))]).toEqual([id,true,true]);});expect(["hack_squat","remo_maquina","curl_femoral_sentado"].map(id=>app.w.misAlt(k,id))).toEqual([["prensa_inclinada","sentadilla_smith"],["u_l8k2x1","remo_polea"],["curl_femoral"]]);
       expect(JSON.stringify(app.leer("rp_rutinas"))).not.toMatch(/kg/i);
       toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(app.ev("JSON.stringify(Object.keys(ROUTINES).map(k=>[k,ROUTINES[k].list]))")).toBe(R);});
 
@@ -226,7 +226,7 @@
       await listo(app);await di(app,"rutina",propon(rutina("Completa",CUERPO().filter(x=>x.ejercicio!=="remo_maquina").concat(ej("pull-up",{series:3})),{dias:["domingo"],a_proposito:true})));await aplica(app);
       const [k]=nueva(app),[id]=propios(app),h=app.leer("rp_history"),f=new Date(),L=app.leer("rp_logs");f.setDate(f.getDate()-1);
       /* a medias hoy: no se pierde lo hecho */
-      amedias(app,k,{hack_squat:[{w:40,reps:8}]});let antes=rp();toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(tarjeta(app)).toContain("Después cambió la sesión de hoy");
+      amedias(app,k,{hack_squat:[{w:40,reps:8}]});let antes=rp();toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(tarjeta(app)).toContain("Después cambió el entreno de hoy");
       app.w.localStorage.removeItem("rp_session");h.unshift({date:F.fecha(1).split("-").reverse().join("/"),iso:f.toISOString(),key:k,name:"Completa",sets:3,ids:["hack_squat",id]});app.w.jset("rp_history",h);L[id]=[{date:F.fecha(1),sets:[{reps:5}]}];app.w.jset("rp_logs",L);
       app.$("#entMas").click();toca(app,"Deshacer");expect(nueva(app)).toEqual([]);expect(app.ev("ROUTINES['"+k+"'].name")).toBe("Completa");expect(app.ev("Object.keys(ROUTINES)").indexOf(k)).toBe(-1);
       expect(app.ev("[EX['"+id+"'].name,EX['"+id+"'].del]")).toEqual(["Dominadas",true]);expect(app.leer("rp_plan")[6]).not.toBe(k);});

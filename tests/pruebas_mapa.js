@@ -259,7 +259,7 @@
       app.w.calPick("2026-10-28");app.w.openCalLog();expect(txt(app.$("#planTitle"))).toBe("Registrar hoy");
       app.$("#planov").classList.remove("show");}));
     test("el mes empieza en mayúscula en el resumen y en el calendario",app=>enOctubre(app,()=>{
-      expect(txt(app.$("#histBody .calsum"))).toMatch(/^Octubre: \d+ sesiones/);
+      expect(txt(app.$("#histBody .calsum"))).toMatch(/^Octubre: \d+ entrenos/);
       expect(txt(app.$("#histBody .calhead .m"))).toBe("Octubre 2026");
       app.w.calShift(-1);expect(txt(app.$("#histBody .calhead .m"))).toBe("Septiembre 2026");}));
     [[320,568,100],[320,568,130],[390,844,100]].forEach(([an,al,pct])=>

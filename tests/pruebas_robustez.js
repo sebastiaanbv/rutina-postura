@@ -163,7 +163,7 @@
     test("sin sitio para apartarla se queda donde está y no se empieza otra encima",async app=>{
       const s=await entra(app),suelta=falla(app,"recordSession"),libera=sinSitio(app,["rp_session_huerfana"]);
       try{expect(app.w.closeSess()).toBe(false);}finally{suelta();libera();}
-      expect(app.leer("rp_session")).toEqual(s);expect(aviso(app)).toContain("sigue abierta");});
+      expect(app.leer("rp_session")).toEqual(s);expect(aviso(app)).toContain("sigue abierto");});
     test("si falla después de quedar guardada, no se aparta: ya está en el historial",async app=>{
       const s=await entra(app),n=app.leer("rp_history").length,suelta=falla(app,"scheduleRem");
       try{expect(app.w.closeSess()).toBe(true);}finally{suelta();}

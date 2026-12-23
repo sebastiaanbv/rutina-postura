@@ -750,7 +750,8 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
   respuesta); los siguientes antes de cinco minutos, unos **$0,04**. Una conversación de tres mensajes,
   $0,22; con Sonnet 5.6, la mitad; con Haiku 5.5, menos de un céntimo. Treinta conversaciones de dos
   mensajes al mes: unos $5,30. Son cuentas sobre tamaños medidos, no una factura: falta contrastarlas con
-  el contador en uso real.
+  el contador en uso real. Ajustes la dice con `IA_CHARLA` y los precios de cada modelo, de cinco en cinco
+  centavos («unos 20», «unos 10», «menos de 1»), y una prueba ata esos tamaños a lo que se manda.
 
 ---
 
