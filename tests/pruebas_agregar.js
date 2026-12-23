@@ -305,6 +305,19 @@
     const NO={"Press hammer":["pecho","delt_anterior"],"Press en máquina":["pecho","delt_anterior"],"Extensión en máquina":["triceps","cuadriceps","lumbar"],"Hombro en máquina":["delt_lateral","delt_anterior","delt_posterior"],"Pullover con mancuerna":["pecho","espalda"],
       "Brazo en polea":["biceps","triceps"],"Pierna en máquina":["cuadriceps","isquios","gluteo"],"Pecho y tríceps en polea":["pecho","triceps"],"Curl acostado con banda":["isquios","biceps"],"Remo alto con mancuernas":["espalda","delt_lateral"],
       "Máquina nueva":[],"Ejercicio del profe":[],"Invento de la casa":[],"Elevaciones en máquina":[],"Crossfit":[],"Pilates":[],"Sentadilla con press de hombro":[],"Flexión de cadera con banda":[],"Rotación externa con banda":[],"Elevación de brazos":[]};
+    /* los encontro el revisor de la v54, con nombres que no eran los de las pruebas */
+    test("nombres corrientes que salían con el músculo, el aparato o el dibujo de otro",async app=>{
+      limpio(app,masa());await app.w.bibCarga();const W=app.w,d=t=>{const x=W.deduceEj(t,{});return [x.p[0]||"",x.eq,x.pat];};
+      expect([d("Remo al cuello"),d("Remo al cuello con barra")]).toEqual([["delt_lateral","","aisla_hombro"],["delt_lateral","barra","aisla_hombro"]]);expect(d("Cuello con banda")).toEqual(["cuello","banda","cuello"]);
+      /* la banda de caminar no es una liga */
+      ["Banda caminadora","Banda sin fin","Banda trotadora"].forEach(t=>expect([t,d(t),W.mismoEj(t)]).toEqual([t,["","maquina","cardio"],"caminadora"]));expect(d("Curl con banda")[1]).toBe("banda");
+      expect(d("Caminar en puntas")).toEqual(["gemelo","","gemelo"]);expect(d("Caminar rápido")[2]).toBe("cardio");
+      expect([d("Rodilla al pecho acostada"),d("Rodillas al pecho colgado")]).toEqual([["lumbar","","estiramiento"],["core","","core"]]);
+      /* un dibujo ajeno enseña mal: mejor ninguno */
+      const f=t=>W.figuraPara({nombre:t});expect([f("Escaladores"),f("Mountain climbers"),f("Escaladora"),f("Máquina escaladora")]).toEqual(["mountain-climber","mountain-climber","stair-climber","stair-climber"]);
+      expect([f("Aductores sentado"),W.mismoEj("Aductores sentado")]).not.toContain("butterfly-stretch");expect(f("Estirar ingle")).toBe("butterfly-stretch");
+      expect([f("Flexión de rodillas"),f("Flexión de piernas"),f("Flexiones de rodillas")]).toEqual([null,null,"knee-push-up"]);expect(W.deduceEj("Flexión de rodillas",{}).entre).toEqual(["isquios","cuadriceps"]);
+      app.reiniciarMemoria();});
     test("42 nombres de gimnasio y de casa que no están en el catálogo salen con su músculo, su aparato, sus series y su descanso",async app=>{
       limpio(app,masa());let n=0;
       for(const [k,L] of [[K,GYM],[CASA,HOGAR]]){await form(app,k);
