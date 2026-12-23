@@ -960,7 +960,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      por encima de la barra en vez de quedar detras */
   #guided .stage :is(button,[role=button],input,textarea,summary,a){scroll-margin-bottom:calc(8.5rem + env(safe-area-inset-bottom))}
   .gtop{display:flex;align-items:center;gap:var(--s2);
-    padding:calc(14px + env(safe-area-inset-top)) var(--gut) 6px}
+    padding:calc(14px + env(safe-area-inset-top)) var(--gut) 6px;container-type:inline-size}
+  @container (max-width:11em){.gsalir .ic{display:none}}   /* a 320 px y al 200 % la fila no cabia: queda «Salir», que es lo que se lee */
   .pbar{flex:1;height:8px;background:var(--sunk);border-radius:var(--r-pill);overflow:hidden}
   .pbar>i{display:block;height:100%;background:var(--primary)}
   /* HU-65: el contador abre «Lo que queda»; zona de 44 px */
@@ -1219,7 +1220,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ytlink{display:inline-block;color:var(--accent-ink);font-size:var(--t-sm);
     margin:var(--s2) 2px 0;text-decoration:none;font-weight:var(--w-med)}
   .target{text-align:center;font-size:var(--t-xl);font-weight:var(--w-bold);margin:var(--s3) 0}
-  @container paso (max-width:11em){.target{font-size:var(--t-lg)} .exname{font-size:var(--t-md);letter-spacing:-.3px}}   /* «repeticiones» e «Hiperextensión» enteras a 320 px y al 200 % */
+  @container paso (max-width:12em){.target{font-size:var(--t-lg)} .exname{font-size:var(--t-md);letter-spacing:-.3px}}   /* «repeticiones» e «Hiperextensión» enteras a 320 px y al 200 % */
   .target small{display:block;color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-med);margin-top:var(--s1)}
 
   /* steppers: el ancla visual de la pantalla */
