@@ -332,7 +332,7 @@
       expect(si>=3).toBe(true);});
     test("en salud, lo que sobra va a marcha, equilibrio y movilidad, sin una serie más de fuerza de la que tope el día, y sin pasar de los minutos",async app=>{await app.ev("entCarga()");
       for(const n of [2,3,5])for(const min of [20,30,45,60]){pon(app,salud());const x=mira(app,sem(n,min)),D=dias(x);
-        D.forEach(r=>{const es=[n,min,r.n];expect([es,r.M<=min&&r.M>=Math.min(min*.75,38)]).toEqual([es,true]);Object.keys(r.su).forEach(m=>expect([es,m,r.su[m]<=6]).toEqual([es,m,true]));
+        D.forEach(r=>{const es=[n,min,r.n];expect([es,r.M<=min&&r.M>=Math.min(min*.75,34)]).toEqual([es,true]);Object.keys(r.su).forEach(m=>expect([es,m,r.su[m]<=6]).toEqual([es,m,true]));
           expect(r.W.indexOf("marcha_sitio")>=0||r.W.indexOf("caminadora")>=0).toBe(true);});
         expect(falla(app,sem(n,min),x)).toEqual([]);
         if(min===60)expect(x.n).toMatch(/(ya|cada día) trae equilibrio, marcha y movilidad/);}
@@ -341,8 +341,8 @@
       const con=(m,id,n,min)=>{pon(app,masa(Object.assign({rp_prefs:{goal:"masa",material:m,visto:true}},id?{rp_pain:{[id]:[F.fecha(0)]}}:{})));const x=mira(app,sem(n,min));return (x.n.match(/Si alguna dura menos[^.]*\./)||[""])[0];};
       /* con la rodilla mal no hay con que hacer cuadriceps, toque el dia que toque; al hombro posterior le faltan, y la contractora inversa pasaria la espalda de 20 */
       const a=con("gimnasio","hack_squat",6,60);expect(a).not.toContain("cuádriceps");expect(a).toContain("lo que queda para hombro posterior también carga espalda, que ya está en su máximo");expect(a.replace(/\(.*?\)/,"()")).toContain("lo que falta () toca la víspera");
-      /* en 30 minutos, con 26 puestos, falta biceps y hay curl: lo que no hay es rato */
-      const b=con("casa","press_banca_db",2,30);expect(b).toContain("en lo que queda no cabe otro ejercicio");
+      /* en 30 minutos falta y hay con que: lo que no hay es rato */
+      const b=con("casa","press_hombro_db",2,30);expect(b).toContain("en lo que queda no cabe otro ejercicio");
       /* y donde de verdad no hay otro, se sigue diciendo */
       expect(con("casa","",4,45)).toContain("no queda otro ejercicio distinto que sume");
       /* contado aparte, dia por dia: cada razon sale si le pasa a alguno, y solo entonces */
@@ -365,6 +365,23 @@
       const d=salud();d.rp_pain={movilidad_cervical:[F.fecha(0)]};await abre(app,d);expect(llano(hoja(app).textContent)).toContain("Movilidad cervical, hoy: ¿sigue molestando?");
       pide(app,"3","45");arma(app);const t=dice(app);expect(t).toContain("consúltalo");expect(t).toContain("Movilidad cervical");expect(t).not.toContain("trapecio");
       toca(app,"Aplicar");expect(Object.keys(app.leer("rp_rutinas")||{}).filter(k=>/cervical|trapecio/.test(JSON.stringify(app.leer("rp_rutinas")[k].list||[])))).toEqual([]);app.reiniciarMemoria();});
+    test("con la pierna o la cadera mal, la marcha se queda en lo de calentar y lo dice; sin molestia no pasa de 10 min en el sitio, que va antes del equilibrio; y nada de rodillas en el suelo con la rodilla mal (HU-126)",async app=>{await app.ev("entCarga()");
+      const mal=[],ANDA=(n,min)=>app.ev("(function(){entS=null;mergeCustom();const r=arArma("+JSON.stringify(sem(n,min))+",0,[]);return r.card?{s:r.card.c[0].rutinas.map(r=>r.lista.filter(y=>/marcha_sitio|caminadora/.test(y.ejercicio)).map(y=>[y.ejercicio,y.segundos||EX[y.ejercicio].holdSec])),i:[].concat(...r.card.c[0].rutinas.map(r=>r.lista.map(y=>y.ejercicio))),n:r.card.v[0].n.concat(r.card.cu||[]).join(' ')}:{e:r.e};})()"),FRASE="La marcha se queda en lo de calentar";
+      let larga=0;for(const m of ["casa","gimnasio"])for(const id of ["","abduccion_banda","puente_gluteo_banda","sentadilla_silla","zancada_estatica","elevacion_talones_pie","press_hombro_db"])for(const n of [2,3,5])for(const min of [30,45,60]){const d=salud(),pierna=id&&id!=="press_hombro_db",es=[m,id,n,min];
+        d.rp_prefs=Object.assign({},d.rp_prefs,{material:m});if(id)d.rp_pain={[id]:[F.fecha(0)]};pon(app,d);const x=ANDA(n,min);if(x.e){mal.push(es.concat(x.e));continue;}
+        [].concat(...x.s).forEach(([y,s])=>{if(s>(pierna?y==="caminadora"?300:120:y==="caminadora"?1200:600))mal.push(es.concat(y,s));if(s>=600)larga++;});
+        if(x.n.indexOf(FRASE)>=0!==!!(pierna&&min>=30&&[].concat(...x.s).length))mal.push(es.concat("lo dice",x.n.indexOf(FRASE)>=0));
+        if(/^(sentadilla_silla|zancada_estatica)$/.test(id)&&x.i.some(y=>/^(gato_camello|bird_dog)$/.test(y)))mal.push(es.concat("de rodillas"));}
+      expect(mal).toEqual([]);expect(larga>5).toBe(true);
+      /* el rato lo pone el reloj, no el paso escrito */
+      for(const y of ["marcha_sitio","caminadora"])expect([y,/minutos/.test(app.ev("EX")[y].steps.join(" "))]).toEqual([y,false]);app.reiniciarMemoria();});
+    test("en casa, para ganar músculo, el hombro posterior tiene con qué: no dice que no queda otro ejercicio cuando faltan los pájaros (HU-126)",async app=>{await app.ev("entCarga()");
+      let van=0;for(const n of [3,4,5])for(const min of [45,60]){pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true}}));const x=mira(app,sem(n,min)),p=x.R.some(r=>r.T.indexOf("reverse_fly")>=0);if(p)van++;
+        if(!p&&x.g.delt_posterior[0]<x.g.delt_posterior[1]-1)expect([n,min,x.n]).toEqual([n,min,x.n.replace("no queda otro ejercicio distinto que sume","")]);expect([n,min,falla(app,sem(n,min),x)]).toEqual([n,min,[]]);}
+      expect(van>0).toBe(true);
+      /* inclinado con peso: ni con la espalda baja mal, ni con objetivo salud si no lo viene haciendo */
+      pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true},rp_pain:{peso_muerto_rumano_db:[F.fecha(0)]}}));expect(mira(app,sem(4,60)).R.some(r=>r.T.indexOf("reverse_fly")>=0)).toBe(false);
+      const s=salud();delete s.rp_logs;pon(app,s);expect(mira(app,sem(3,60)).R.some(r=>r.T.indexOf("reverse_fly")>=0)).toBe(false);app.reiniciarMemoria();});
     test("con algo que duele arma lo que se pueda: el texto que es para el modelo no sale nunca, y un día sin equilibrio no se llama así",async app=>{await app.ev("entCarga()");
       for(const lado of ["elevaciones_laterales","curl_martillo_cruzado","curl_biceps_db"])for(const n of [4,5,6])for(const min of [20,30]){const d=salud();d.rp_pain=Object.assign({},...["abduccion_banda",lado].map(id=>({[id]:[F.fecha(0)]})));pon(app,d);
         const x=mira(app,sem(n,min)),es=[lado,n,min];expect([es,x.e||""]).toEqual([es,""]);
@@ -497,7 +514,7 @@
         if(mas==="brazos"){pon(app,P("casa"));const o=rut("todo",m,mas),x=mira(app,o,v);mal.push(...falla(app,o,x));M[mas].filter(z=>!dir(x,z)).forEach(z=>mal.push("casa "+m+" v"+v+": sin "+z));}}
       expect(mal).toEqual([]);
       /* si no cabe o no hay con que, lo dice */
-      pon(app,P("gimnasio"));expect(mira(app,rut("todo",20,"hombro")).n).toContain("En 20 min no cupo uno propio para hombro posterior.");pon(app,P("casa"));expect(mira(app,rut("torso",45,"hombro")).n).toContain("No queda con qué hacer uno propio para hombro posterior.");
+      pon(app,P("gimnasio"));expect(mira(app,rut("todo",20,"hombro")).n).toContain("En 20 min no cupo uno propio para hombro posterior.");pon(app,Object.assign(P("casa"),{rp_excluidos:{reverse_fly:{date:F.fecha(5),motivo:""}}}));expect(mira(app,rut("torso",45,"hombro")).n).toContain("No queda con qué hacer uno propio para hombro posterior.");
       pon(app,P("gimnasio"));expect(mira(app,rut("todo",45,"brazos")).n).not.toContain("propio");});
     /* los dias que marco en «¿Qué días entrenas?»: marcaba lunes y martes y salian miercoles y sabado sin decirlo */
     test("los días marcados se respetan, también seguidos, sin repetir músculo de un día al otro; si el reparto cambia por eso, lo dice (HU-120)",async app=>{

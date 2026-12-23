@@ -2257,7 +2257,7 @@ const AR_TIT="Que la app la arme",AR_MIN=[20,30,45,60,75],AR_DIAMAX=10,   /* ser
     pecho:["cruce_poleas pec_deck / aperturas_db","aperturas_db"],
     dorsal:["pullover_polea",""],
     lateral:["elevaciones_laterales","elevaciones_laterales"],
-    posterior:["pec_deck_inverso",""],
+    posterior:["pec_deck_inverso","reverse_fly"],
     biceps:["curl_barra curl_predicador curl_martillo_cruzado / curl_biceps_db curl_concentrado","curl_martillo_cruzado curl_biceps_db curl_concentrado"],
     triceps:["extension_triceps_sobrecabeza_polea extension_triceps_polea press_frances / extension_triceps_db","extension_triceps_db / fondos_banco"],
     cuadriceps:["extension_cuadriceps",""],
@@ -2273,7 +2273,7 @@ const AR_TIT="Que la app la arme",AR_MIN=[20,30,45,60,75],AR_DIAMAX=10,   /* ser
   AR_MOVIL="wall_angels movilidad_cervical extension_toracica pec_puerta trapecio_superior gato_camello piernas_pared",
   AR_SUELTA="flexor_cadera respiracion_diafragmatica",
   /* lo que en salud no se propone: pide mucha fuerza, o caer con el peso encima */
-  AR_DURO="flexiones hack_squat sentadilla_smith sentadilla_bulgara fondos_paralelas remo_invertido press_frances".split(" "),
+  AR_DURO="flexiones hack_squat sentadilla_smith sentadilla_bulgara fondos_paralelas remo_invertido press_frances reverse_fly".split(" "),
   AR_TODO="pecho espalda cuadriceps isquios gluteo delt_lateral delt_posterior delt_anterior biceps triceps gemelo aductores",
   /* lo que en un gimnasio, para ganar musculo, no hace nadie: es de casa. Solo si ya lo viene haciendo */
   AR_CASERO="flexiones_pared sentadilla_silla remo_banda puente_gluteo_banda abduccion_banda".split(" "),
@@ -2285,16 +2285,18 @@ const AR_TIT="Que la app la arme",AR_MIN=[20,30,45,60,75],AR_DIAMAX=10,   /* ser
   AR_DUELE={empuje_v:"extension_triceps_polea / pec_puerta colgado_escapular flexiones_inclinadas wall_angels pullover_polea apertura_toracica_rack",
     empuje_h:"extension_triceps_polea / wall_angels pec_puerta colgado_escapular pullover_polea",
     aisla_pecho:"extension_triceps_polea / empuje_v press_frances extension_triceps_sobrecabeza_polea extension_triceps_db wall_angels pec_puerta colgado_escapular pullover_polea",
-    traccion_v:"remo_maquina remo_polea remo_db pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db",
+    traccion_v:"remo_maquina remo_polea remo_db pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pec_puerta",
     traccion_h:"jalon_pecho pullover_polea pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado",
     aisla_espalda:"remo_maquina remo_polea remo_db pec_deck_inverso extension_triceps_polea / empuje_v",
     aisla_hombro:"jalon_pecho remo_maquina remo_polea remo_db remo_banda / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pullover_polea aperturas_db elevaciones_laterales colgado_escapular wall_angels pec_puerta",
     aisla_biceps:"remo_maquina remo_polea remo_db / colgado_escapular caminata_granjero",aisla_triceps:"pullover_polea / colgado_escapular",
-    rodilla:"maquina_gluteo hip_thrust_db puente_gluteo_banda abductores_maquina abduccion_banda",cadera:"curl_femoral_sentado curl_femoral / aductores_maquina",
+    rodilla:"maquina_gluteo hip_thrust_db puente_gluteo_banda abductores_maquina abduccion_banda / gato_camello bird_dog",cadera:"curl_femoral_sentado curl_femoral / aductores_maquina",
     aisla_isquios:"maquina_gluteo hip_thrust_db puente_gluteo_banda elevacion_pantorrilla",aisla_gluteo:"hack_squat maquina_gluteo hip_thrust_db / aductores_maquina",
     aductores:" / aisla_gluteo zancada",remo_inclinado:"jalon_pecho pullover_polea pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado / peso_muerto_rumano_db hiperextension_banco",
     /* este y los que van con el, abajo, cargan la espalda baja, no la cadera */
-    peso_muerto_rumano_db:"curl_femoral_sentado curl_femoral maquina_gluteo abductores_maquina abduccion_banda / remo_inclinado remo_polea sentadilla_smith"},
+    peso_muerto_rumano_db:"curl_femoral_sentado curl_femoral maquina_gluteo abductores_maquina abduccion_banda / remo_inclinado remo_polea sentadilla_smith reverse_fly",
+    /* el hombro atras y arriba, sin peso, tambien lo estira */
+    pec_puerta:"- / wall_angels colgado_escapular"},
   /* cada dia: [de que es, los gestos que no faltan, que musculos se completan] */
   AR_DIA={A:["todo","rodilla empuje_h jalon femoral",AR_TODO],B:["todo","cadera remo empuje_h rodilla",AR_TODO],C:["todo","rodilla empuje_v jalon femoral",AR_TODO],
     torso:["torso","empuje_h jalon empuje_v remo","pecho espalda delt_lateral delt_posterior delt_anterior biceps triceps"],
@@ -2418,14 +2420,16 @@ function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,una=o.que==="r
     s.veda=Object.keys(G).filter(m=>AR_PESO[m]>.2&&(fin[m]||0)<muscGoal()[m]-1&&!toca(s,m)&&pega(s.toca[0],m));return s;});
   R.tarde=tarde;R.va0=va0;return R;}
 /* HU-126: en salud la fuerza se acaba pronto, y pedir 45 minutos daba 20. Lo que sobra va a lo que a esa edad mas ayuda y no cansa: marcha,
-   una vuelta mas de equilibrio y movilidad, de pie primero. La marcha, hasta un tercio del rato
-   y no mas de 15 minutos en el sitio o 20 en la caminadora: va delante, y lo demas pide llegar fresco. El dia sin fuerza, que es el de
+   una vuelta mas de equilibrio y movilidad, de pie primero. La marcha, hasta un tercio del rato y no mas de 10 minutos en el sitio o 20
+   en la caminadora: va delante, y el equilibrio pide llegar fresco. Con la pierna o la cadera mal no crece: es apoyarse en una pierna
+   cientos de veces (arCojea). El dia sin fuerza, que es el de
    menos ejercicios, admite mas movilidad */
-const arSuaves=s=>s.t==="equilibrio"?12:9;
+const arSuaves=s=>s.t==="equilibrio"?12:9,AR_PIERNA="gluteo isquios cuadriceps aductores gemelo flexor_cadera".split(" "),
+  arCojea=D=>D.some(d=>((ZONAS[d]||{}).p||[]).some(m=>AR_PIERNA.indexOf(m)>=0));
 function arSobra(s,i,o,Q,cabe){const F=s.l.filter(x=>!x.w),m=s.l.find(x=>x.w&&EX[x.id].type==="cardio"),e=F.find(x=>x.g==="equilibrio"),sube=(x,k,n)=>{const y=x[k];x[k]=n;if(!cabe(s.l)){x[k]=y;return false;}return true;},
     L=AR_MOVIL.split(" ").filter(id=>Q.vale(id)&&!s.l.some(x=>x.id===id)),mueve=()=>{const id=L.splice(L.length?i*2%L.length:0,1)[0];if(id&&s.l.filter(x=>x.w).length<arSuaves(s)&&cabe(s.l.concat({id:id,w:1})))s.l.push({id:id,w:1});};
-  const seg=()=>m?m.seg||EX[m.id].holdSec:0,anda=a=>{while(m&&seg()<a&&sube(m,"seg",seg()+60));};
-  anda(300);if(e)sube(e,"s",3);mueve();mueve();anda(600);mueve();mueve();anda(Math.min(o.min*20,Q.casa?900:1200));
+  const seg=()=>m?m.seg||EX[m.id].holdSec:0,anda=a=>{while(m&&!arCojea(Q.D)&&seg()<a&&sube(m,"seg",seg()+60));};
+  anda(300);if(e)sube(e,"s",3);mueve();mueve();anda(600);mueve();mueve();anda(Math.min(o.min*20,m&&m.id==="caminadora"?1200:600));
   if(s.t==="equilibrio"){mueve();mueve();mueve();}}
 /* las ordenaciones distintas de l, la suya primero; y los grupos de n */
 const arOrdenes=l=>l.length<2?[l]:[].concat(...l.map((x,i)=>l.indexOf(x)<i?[]:arOrdenes(l.filter((y,j)=>j!==i)).map(r=>[x].concat(r)))),
@@ -2539,6 +2543,7 @@ function arNotas(o,c,S,Q,sin,baja){const G=muscGoal(),out=[],D=Q.D,Q0=D.length?a
     out.push((una?"Dura":"Si alguna dura")+" menos de "+o.min+" min"+(una?" porque ":", es porque ")+por.join(", o porque ")+".");}
   if(D.length){const l=[].concat(...S.map(s=>s.l.map(x=>x.id))).filter(sinRepetir).filter(id=>!sinDolor(id,D));
     out.push("No lleva lo que te molesta ni lo que carga igual esa zona: "+crLista(D.slice(0,3).map(sinParentesis))+". Cuando se te pase, ármala otra vez; si sigue, consúltalo.");
+    if(Q.salud&&o.min>20&&arCojea(D)&&S.some(s=>s.l.some(x=>EX[x.id].type==="cardio")))out.push("La marcha se queda en lo de calentar: más rato es apoyarte muchas veces en esa pierna.");
     if(l.length)out.push(crLista(l.slice(0,4).map(sinParentesis).concat(l.length>4?l.length-4+" más":[]))+plural(l.length,": trabaja cerca, con otro gesto. Si te molesta, para.",": trabajan cerca, con otro gesto. Si alguno te molesta, para."));}
   if(sin.length)out.push("Ya no molesta y cuenta como siempre: "+crLista(sin.map(sinParentesis))+"."+(baja.some(id=>S.some(s=>s.l.some(x=>x.id===id)))?" La próxima vez, una serie menos y sin subir.":""));
   return out;}
