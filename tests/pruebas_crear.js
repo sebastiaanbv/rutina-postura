@@ -44,7 +44,7 @@
       const f=await listo(app),antes=rp(),n=lista(app,"gym_tiron").length,M=app.w.estMinutes("gym_tiron",null);
       await di(app,"agrega face pull a la rutina de espalda",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"})));
       expect(f.ll.length).toBe(1);const t=tarjeta(app);expect(cambio(antes)).toEqual([]);expect(enMemoria(app)).toBe(0);
-      expect(t).toContain("después de Pec deck inverso");expect(t).toContain("Va junto a Pec deck inverso");expect(t).toContain("Hombro posterior");expect(t).toMatch(new RegExp(M+" min .*"+(M+5)+" min"));expect(t).toContain("Pon la cuerda en la polea");
+      expect(t).toContain("después de Contractora inversa");expect(t).toContain("Va junto a Contractora inversa");expect(t).toContain("Hombro posterior");expect(t).toMatch(new RegExp(M+" min .*"+(M+5)+" min"));expect(t).toContain("Pon la cuerda en la polea");
       expect(!!app.$("#entLog .crfig svg, #entLog .crfig .fighueco")).toBe(true);
       await aplica(app);const id=propios(app)[0],c=app.leer("rp_custom")[id],l=lista(app,"gym_tiron");
       expect([propios(app).length,c.fig,c.zona,c.eq,c.pat,c.steps.length,c.de,c.load]).toEqual([1,"face-pull","delt_posterior","polea","aisla_hombro",3,"gym_tiron",true]);
@@ -160,7 +160,7 @@
 
     test("el material: solo con lo que tiene, o con lo que dice que hay para esta; y con lo de hoy, queda como la de hoy",async app=>{
       await listo(app,F.dueno,d=>{d.rp_prefs=Object.assign({},d.rp_prefs,{equipo:["banda","silla","wall"],material:"casa"});});
-      expect(await prueba(app,rutina("Casa",todos("marcha_sitio","sentadilla_goblet","remo_banda"),{grupo:"Casa",minutos:null}))).toContain("no tiene el aparato que pide Sentadilla goblet");
+      expect(await prueba(app,rutina("Casa",todos("marcha_sitio","sentadilla_goblet","remo_banda"),{grupo:"Casa",minutos:null}))).toContain("no tiene el aparato que pide Sentadilla copa (goblet)");
       const H=todos("sentadilla_aire","sentadilla_goblet","press_banca_db","remo_db","peso_muerto_rumano_db","elevaciones_laterales"),o={grupo:null,minutos:30,aparatos:["mancuerna"],hoy:true};
       /* con menos de los que hacen falta, no; con mancuernas y banco, si */
       expect(await prueba(app,rutina("Hotel",H.concat(ej("prensa_inclinada")),o))).toContain("Prensa inclinada");

@@ -760,7 +760,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Sin signos de exclamación** en texto de sistema. Se reservan para el momento de terminar una rutina.
 - **Plurales siempre correctos**: "1 semana cumplida", no "1 semanas cumplidas". Hay un helper `plural()`; usarlo.
 - **El número primero, la unidad después**: "22,5 kg × 8", "3 de 10".
-- **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10" (con una sola, como la sentadilla goblet, "9 kg × 10": `UNA_MANCUERNA`); en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
+- **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10" (con una sola, como la sentadilla copa, "9 kg × 10": `UNA_MANCUERNA`); en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
 - **"1 rep"**, como cualquier otro plural.
 - **El % va separado de su cifra**: "10 %", "67 %". Donde la línea puede partirse justo ahí, con espacio duro.
 - **Un cambio lleva su signo, y el cero no**: "+0,2 kg/sem", "−0,3 kg/sem" (con «−», no con guion), "0 kg/sem". El signo sale de la cifra ya redondeada: nunca "−0" ni "+0".
@@ -768,6 +768,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Los estados vacíos invitan**, no se disculpan: "Registra tus series y aquí verás cómo evolucionas".
 - **Explicar el porqué cuando se propone algo**: "Completaste las 4 series: toca subir a 12 kg" en vez de solo el número.
 - **El porqué de un ejercicio, en una frase que se pueda comprobar** (HU-35): qué músculo trabaja y qué le falta sin él, o, en Casa, para qué sirve en el día a día («para levantarte de la silla sin ayuda»). Nunca un motivo de salud ni de quien la usa.
+- **Los ejercicios se llaman en español** (HU-95), con el inglés entre paréntesis solo si ayuda a buscarlo: «Ángeles en la pared (wall angels)». Se quedan los que aquí ya se dicen así (press, curl, pullover). Al cambiar un nombre, el de antes va a `NOMBRE_ANTES` (en la biblioteca, `antes` y un alias): por él se sigue encontrando y no se crea dos veces.
 
 ---
 
