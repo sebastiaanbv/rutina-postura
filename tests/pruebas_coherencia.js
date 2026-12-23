@@ -524,8 +524,17 @@
     test("antes de guardar pide lo mismo que contará: ejercicios si es lo más corto, series si lo son ellas",app=>{
       const aviso=()=>{app.w.openFinish();const x=app.$("#finBody .semaviso");return x&&lee(x);},va=n=>{pon(app,doce());app.w.openRoutine(T);app.w.joinSessionLog(T,null);const l=filas(app,T);n.forEach((v,i)=>{for(let j=0;j<v;j++)app.w.apuntaSerie(l[i],20,10,null,null,null);});return aviso();},
         P0="Para que cuente en tu semana, registra al menos ";
-      expect(va([4,5])).toBe(P0+"6 ejercicios más");expect(va([4,5,3,3,3])).toBe(P0+"3 ejercicios más");expect(va([5,5,4,3,3])).toBe(P0+"2 series más");expect(va([5,5,4,4,3])).toBe(P0+"1 serie más");expect(va([5,5,4,4,4])).toBe(null);
+      expect(va([4,5])).toBe(P0+"5 ejercicios más");expect(va([4,5,3,3,3])).toBe(P0+"2 ejercicios más");expect(va([5,5,4,3,3])).toBe(P0+"2 series más");expect(va([5,5,4,4,3])).toBe(P0+"1 serie más");expect(va([5,5,4,4,4])).toBe(null);
       app.reiniciarMemoria();});
+
+    /* pedia los del 60 % de los ejercicios aunque con menos ya llegaran las series: tres cuando bastaban dos */
+    test("lo que pide es lo justo: con esos, los que menos series llevan, ya cuenta; con uno menos, no (v59)",app=>{
+      let v=0;for(const [k,D] of [[T,doce],[T,gim],[P,gim],[A,casa]])for(let n=1;n<8;n++){
+        const abre=()=>{pon(app,D());app.w.openRoutine(k);const l=filas(app,k);l.slice(0,n).forEach(id=>app.w.markCheck(k,id,true));app.w.openFinish();return l;},
+          l=abre(),x=app.$("#finBody .semaviso"),m=x&&/al menos (\d+) ejercicios? más/.exec(lee(x));if(!m)continue;v++;
+        const q=l.slice(n).sort((a,b)=>suma(app,[a])-suma(app,[b])),con=j=>{abre();q.slice(0,j).forEach(id=>app.w.markCheck(k,id,true));app.w.openFinish();return !app.$("#finBody .semaviso");};
+        expect([k,n,+m[1],con(+m[1]),con(+m[1]-1)]).toEqual([k,n,+m[1],true,false]);}
+      expect(v).toBeGreaterThan(12);app.reiniciarMemoria();});
 
     test("en casa también: los cinco primeros de Fuerza A son diez de sus dieciséis series; con cuatro, no. Lo marcado sin cifras vale las suyas",app=>{
       pon(app,casa());app.w.openRoutine(A);const l=filas(app,A);expect([l.length,suma(app,l),suma(app,l.slice(0,5)),app.w.minimoSemana(l.length)]).toEqual([9,16,10,6]);
@@ -630,6 +639,14 @@
         expect(app.ev("ENT_TIPOS").registrar_sesion.v(c).e).toBe(undefined);expect(app.ev("ENT_TIPOS").registrar_sesion.h(c)).toBe(true);
         expect(foto(app)).toEqual(mio);expect(ejs.map(x=>JSON.stringify(app.w.todayTarget(k,x.ejercicio_id)))).toEqual(sug);}
       app.reiniciarMemoria();});
+    /* las claves que esta hoja estrena (rp_logs, rp_logged…) no estaban en la foto, y Deshacer las dejaba */
+    test("en un teléfono sin un solo registro, Deshacer también quita las series que añadió (v59)",async app=>{
+      const L=app.w.localStorage,todo=()=>JSON.stringify(Object.keys(L).filter(k=>k.indexOf("rp_")===0).sort().map(k=>[k,L.getItem(k)]));
+      await siembra(app,K,F.vacio,{});L.removeItem("rp_logs");const antes=todo(),id=principales(app,K).find(x=>app.ev("EX")[x].load===true);
+      await abre(app);const e=await despliega(app,id);[...e.querySelectorAll(".sefrow")].forEach(r=>{const i=r.querySelectorAll("input");pone(app,i[0],"40");pone(app,i[1],"10");});
+      await guarda(app);expect((app.leer("rp_logs")[id]||[]).length).toBe(1);expect(todo()===antes).toBe(false);
+      app.$("#toast button").click();await app.hasta(()=>todo()===antes,2000,"que vuelva a como estaba").catch(()=>0);
+      expect(todo()).toBe(antes);expect(!!boton(app)).toBe(true);app.reiniciarMemoria();});
     test("se corrige un peso, se quita una serie, se añade otra y se quita un ejercicio; Deshacer lo deja todo como estaba",async app=>{
       await siembra(app);const antes=foto(app),con=principales(app,K).filter(id=>app.ev("EX")[id].load===true&&(app.leer("rp_logs")[id]||[]).some(r=>(r.sets||[]).length>2)),[a,b]=con;
       await abre(app);const e=await despliega(app,a),n=e.querySelectorAll(".sefrow").length;

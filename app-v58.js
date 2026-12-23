@@ -1402,7 +1402,11 @@ function faltaSemana(k,ids,t){const b=cuentaBase(k,ids.concat(mediasHoy(k,t)),t)
 /* lo que falta para que cuente por el camino mas corto, [cuantos, uno, varios]: ejercicios o, si son menos, series
    (HU-121). abierta: la sesion sin guardar, como la deja cuentaBase */
 function faltaCorta(k,ids,t,abierta){const e=faltaSemana(k,ids,t),s=trabajo((histIndex()[t||today()]||[]).filter(x=>x.key===k&&aMedias(x)).concat(abierta||[]));
-  return s<e?[Math.max(0,s),"serie","series"]:[e,"ejercicio","ejercicios"];}
+  if(s<e)return [Math.max(0,s),"serie","series"];
+  /* y de ejercicios, los justos: los que ya juntan esas series aunque sean los que menos llevan */
+  const ya=ids.concat(mediasHoy(k,t)),l=e>1?effList(k,t).filter(id=>ya.indexOf(id)<0).map(id=>cuentaBase(k,[id],t,{})).filter(c=>c.exBaseDone).map(c=>c.serBaseDone).sort((a,b)=>a-b):[];
+  let n=0,j=s;while(j>0&&n<l.length)j-=l[n++];
+  return [j>0||!n?e:Math.min(e,n),"ejercicio","ejercicios"];}
 /* HU-106: lo guardado de k ese dia quedo a medias. En fuerza, lo que dice la semana (histRows); la
    postura no es suya, y ahi basta con que lo de los dos ratos junto no llegue */
 function quedoAMedias(k,t){const l=histRows().filter(r=>r.date===(t||today())&&r.key===k);
@@ -5989,7 +5993,7 @@ function datosSerie(s){const ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[
     f=(x,i)=>i===s.setNo-1?"<b>"+esc(fmtSet(x,s.id))+"</b>":esc(fmtSet(x,s.id));
   return {ll:ll,ds:ds,sg:sg,why:sg.why?esc(pegaPct(conComa(sg.why))):"",
     otra:fuera?ds.length||de.desde||/^En /.test(sg.why)?"":` Lo último fue ${en(de)}: ${esc(fmtSet(de.sets[0],s.id))}.`
-      :mas&&ROUTINES[mas.k]&&floja(s.id,de,mas)&&sg.w<kgPri(mas)-1e-9?` En ${esc(planShort(mas.k))} vas con ${esc(fmtSet(seriePri(mas),s.id))}.`:"",
+      :mas&&ROUTINES[mas.k]&&diasDesde(mas.date)<=reglaObjetivo().paronDias&&floja(s.id,de,mas)&&sg.w<kgPri(mas)-1e-9?` En ${esc(planShort(mas.k))} vas con ${esc(fmtSet(seriePri(mas),s.id))}.`:"",
     lastTxt:ll?"La última vez"+(fuera?" aquí":"")+": "+ll.sets.map(f).join(", "):s.load===true?"Primera vez — registra tu peso":"Primera vez — registra tus repeticiones"};}
 /* HU-101: con que se compara un relevo sin historial: lo que se mueve en el que esta en su sitio
    (el de siempre o el original). Tal cual: los kilos de una maquina no son los de otra, y
@@ -7007,7 +7011,7 @@ function manoGuarda(){const m=aMano,l=manoL().filter(e=>e.dataset.on==="1"),mal=
   /* «solo una parte», si lo dijo, se respeta; y la que ya contaba sigue contando (registrar_sesion) */
   let ok=false;try{ok=entCallado(()=>ENT_TIPOS.registrar_sesion.h({dia:m.D,rutina:m.k,ejercicios:ejs,hora:null,minutos:null,completa:m.parte?false:null,mid:m.mid||null}))===true;}catch(e){}
   if(!ok){const t=entVuelve(F,loadSess());sessCommitted=com;mal(t||NO_CUPO_AJ);return;}
-  aMano=null;const foto={};Object.keys(F).forEach(k=>{if(localStorage.getItem(k)!==F[k])foto[k]=F[k];});
+  aMano=null;const foto={};Object.keys(Object.assign(entFoto(),F)).forEach(k=>{const v=k in F?F[k]:null;if(localStorage.getItem(k)!==v)foto[k]=v;});
   const pinta=()=>{sessCommitted=0;renderHistory();scheduleRem();$("calRut").focus({preventScroll:true});};
   closePlan();renderHistory();scheduleRem();avisoFoto("Series guardadas",foto,"Como estaba",pinta);}
 
@@ -8939,13 +8943,13 @@ function sinApretar(k,id,t,LOGS){if(!reglaObjetivo().frenoSerie||t.nuevo||t.sube
    ni con molestia, que tampoco pide mas reps de las que salieron. El cuerpo es uno: si dolio desde la
    ultima de aqui, y aqui se iba con mas que en la ultima de cualquiera, tambien se parte de esa. Sin
    repeticiones puestas en ninguna, son las n ultimas, como siempre. HU-122: con el mismo rango en dos
-   rutinas y cargas distintas, las de carril; con molestia desde la ultima de aqui, o si es mas vieja que un
-   paron, todas */
+   rutinas y cargas distintas, las de carril; con molestia desde la ultima de aqui, o si hoy hace mas de un
+   paron de ella, todas: lo pesado de entonces no es lo que hay, y al volver pediria mas que lo ultimo */
 const seriePri=r=>r.sets.find(x=>ayudaDe(x)!=null)||r.sets[0];
 /* ---- HU-122: un dia ligero no le baja la carga al pesado ----
    x fue floja al lado de y, de otra rutina y con el mismo rango, que si llego al minimo: con menos kilos (o mas
    ayuda) o, en masa, sin llegar. Un dia ligero, otro sitio en la rutina o un mal dia: nada de eso es perder
-   fuerza. En salud, quedarse corto manda en todas.
+   fuerza.
    No lo es si ese dia dolia, si la app mando bajar («Bajar 10 %», otra banda) o tras un paron. c: lo que se lee
    del telefono, una vez por lista y no por sesion (HU-118) */
 const kgPri=r=>{const s=seriePri(r),a=ayudaDe(s);return a!=null?-a:Number(s.w)||0;},menosKg=(x,y)=>kgPri(x)<kgPri(y)-1e-9;
@@ -8960,10 +8964,13 @@ function sinFlojas(id,l){const u={},c={};return l.filter(r=>{const m=rangoRec(id
 /* de l (la mas nueva delante), las que valen para la propuesta de k: sin las flojas de otras al lado de la ultima
    de aqui (la que se quedo corta, solo si aun se parte de aqui: de la otra no se escoge la buena y se calla la
    mala). Y si aqui se fue flojo R.ligeraVeces seguidas, siempre al lado de la ultima de otra, es que aqui toca
-   asi: solo las de aqui. Se acaba la primera vez que aqui se iguala a la otra. Lo demas se comparte, como siempre */
-function carril(k,id,l){const R=reglaObjetivo(),out=[],c={};let mia=null,otra=null,n=0;
-  l.slice().reverse().forEach(x=>{if(x.k===k){n=floja(id,x,otra,c)?n+1:0;mia=x;}
-    else if(x.k){otra=x;if(n>=R.ligeraVeces||floja(id,x,mia,c)&&(menosKg(x,mia)||out[0]===mia))return;}
+   asi: solo las de aqui. Se acaba la primera vez que aqui se iguala a la otra. Lo demas se comparte, como siempre.
+   En salud, quedarse corto en otra manda (cae), tambien con menos kilos que aqui, y desde ahi lo que se haga alli
+   hasta que se vuelva a hacer aqui; con mas kilos que aqui, no: seria subir */
+function carril(k,id,l){const R=reglaObjetivo(),out=[],c={};let mia=null,otra=null,n=0,cae=false;
+  l.slice().reverse().forEach(x=>{if(x.k===k){n=floja(id,x,otra,c)?n+1:0;mia=x;cae=false;}
+    else if(x.k){otra=x;cae=!R.cortaFloja&&!!mia&&!menosKg(mia,x)&&(cae||repsDe(seriePri(x))<rangoRec(id,x)[0]);
+      if(!cae&&(n>=R.ligeraVeces||floja(id,x,mia,c)&&(menosKg(x,mia)||out[0]===mia)))return;}
     out.unshift(x);});
   return out;}
 /* la primera serie de a pide mas que la de b: mas peso (menos ayuda), o mas en 1RM o en repeticiones */
@@ -8971,7 +8978,7 @@ function masDura(id,a,b){const x=seriePri(a),y=seriePri(b),p=pesoEn(today()),v=c
   return (ayudaDe(x)==null)!==(ayudaDe(y)==null)||v>w+1e-9||(v>0?e1rm(v,i)>e1rm(w,j)+1e-9:i>j);}
 function partida(k,id,logs,n){const l=lastLogs(id,LOGMAX,logs),u=l[0],rng=rangoEn(k,id),min=rng[0],R=reglaObjetivo(),duelen=[].concat(loadPain()[id]||[]),
     todas=l.filter(r=>mismoRango(rangoRec(id,r),rng)),mi=todas.find(r=>r.k===k),
-    suyas=mi&&diasEntre(mi.date,u.date)<=R.paronDias&&!dueleHoy(id)&&!trasMolestia(duelen,fechaCon(logs[id],mi.date))?carril(k,id,todas):todas,
+    suyas=mi&&diasDesde(mi.date)<=R.paronDias&&!dueleHoy(id)&&!trasMolestia(duelen,fechaCon(logs[id],mi.date))?carril(k,id,todas):todas,
     mia=u&&suyas[0]&&diasEntre(suyas[0].date,u.date)<=R.paronDias?suyas[0]:null;
   if(!u||mia===u)return suyas.slice(0,n);
   const duele=dueleHoy(id)||trasMolestia(duelen,fechaCon(logs[id],(mia||u).date));
@@ -10021,13 +10028,14 @@ function guardaSalida(id,r){return jset("rp_reset",Object.assign({},campoSess({x
 function pesoBajado(id,w,k){const real=bajarA(id,w,w*0.9,k),base=bajarA(id,w,w,k)||w;
   return real!=null&&real<w&&real>=base*(1-reglaObjetivo().fallosBajadaMax)-1e-9?real:null;}
 /* el peso elegido y sin gastar, puesto en uno de la rutina k. ll: la ultima
-   sesion. La del mismo dia cuenta como posterior si su primera serie lo es */
+   sesion. La del mismo dia cuenta como posterior si su primera serie lo es. Sale de lo que se estanco
+   (parada): si hoy se parte de otra rutina con menos que eso, no se sube a ello (HU-122) */
 /* en una asistida, la ayuda elegida (a, HU-104), que solo vale si sigue siendolo */
 function bajadaPendiente(id,ll,k){const r=salidaDe(id),b=r&&r.accion==="bajar",w=b?Number(r.w):0,a=b&&conAyuda(id)?ayudaDe(r):null;
   if(!(w>0)&&a==null||ll.date>r.date||(ll.date===r.date&&Number(ll.sets[0].t||ll.t)>r.t)
     /* se eligio sobre unas repeticiones: en la rutina que pide otras no toca (HU-112) */
     ||!mismoRango(rangoRec(id,ll),rangoRec(id,lastLogs(id,LOGMAX).find(x=>x.date<=r.date)||ll)))return null;
-  return a!=null?a:bajarA(id,w,w,k);}
+  const v=a!=null?a:bajarA(id,w,w,k),u=parada(id);return u&&u.k!==ll.k&&conA(ll)===(a!=null)&&(a!=null?-a:v)>kgPri(ll)+1e-9?null:v;}
 /* donde se cambia: la rutina de la ultima vez o la primera que lo lleva */
 const parada=(id,LOGS)=>fuerte(id,marcasDe((LOGS||loadLogs())[id]));   /* la sesion de la que habla el radar: la ultima que no fue un dia ligero (HU-122) */
 function rutinaSalida(id,ks,LOGS){const u=parada(id,LOGS)||{};return ks.indexOf(u.k)>=0?u.k:ks[0];}
