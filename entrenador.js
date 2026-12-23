@@ -324,7 +324,7 @@ function entVerRutina(o){const k=o.rutina;if(!entHayR(k))return {e:entSinR};
     Object.keys(sw).length?"Cambios previstos: "+Object.keys(sw).map(x=>x+" por "+sw[x].join(" o ")).join("; ")+".":"",
     Object.keys(sw).some(o=>misAlt(k,o).length)?"De esos, los puso ella: "+Object.keys(sw).filter(o=>misAlt(k,o).length).map(o=>o+" por "+misAlt(k,o).join(" o ")).join("; ")+".":"").filter(Boolean).join("\n"),9000);}
 function entVerSemana(){const w=weekStats(),a=adherence(),d=descargaViva(),t=todayDow(),fs=[0,1,2,3,4,5,6].map(i=>dOffset(t-i)),p=planDias(fs),pl=fs.map(f=>planCrudo(f)),so=loadSemana(),idx=histIndex();
-  return ["Esta semana (día: plan; hecho):",fs.map((f,i)=>DOWLONG[i]+" "+f+": "+(esNext(pl[i])?entPlanId(pl[i])+(ROUTINES[p[i]]?" ("+p[i]+")":""):entPlanId(pl[i]))+(f in so?", solo esta vez":"")+"; "+((idx[f]||[]).map(x=>x.key+(aMedias(x)?" a medias":"")).join(", ")||(f>today()?"por venir":"nada"))).join("\n"),
+  return ["Esta semana (día: plan; hecho):",fs.map((f,i)=>DOWLONG[i]+" "+f+": "+(esNext(pl[i])?entPlanId(pl[i])+(ROUTINES[p[i]]?" ("+p[i]+")":""):entPlanId(pl[i]))+(f in so?", solo esta vez":"")+"; "+((idx[f]||[]).map(x=>x.key+(aMedias(x)?" a medias":"")).join(", ")||(f>today()?"por venir":f<planDesde()?"aún sin plan":"nada"))).join("\n"),
     "Días de fuerza: "+w.hechas+" de "+w.goal+". Semanas seguidas cumplidas: "+w.racha+" (la mejor racha, "+w.mejor+").",
     a.planned?"En 4 semanas cumplió "+a.done+" de "+a.planned+" sesiones de fuerza previstas.":"",
     rutinaHoy()?"Para hoy eligió "+rutinaHoy()+".":"",d?"Semana de descarga del "+d.from+" al "+d.to+".":"No está en semana de descarga."].filter(Boolean).join("\n");}
@@ -722,7 +722,7 @@ const ENT_TIPOS={
         n=()=>weekStats().hechas+[0,1,2,3,4,5,6].map(i=>dOffset(todayDow()-i)).filter(f=>(f>today()||f===today()&&!hoyHecho())&&esFuerza(tocaEn(f))).length,
         /* con «Siguiente de…», mover uno corre los demas: se dice */
         ot=()=>losQueVienen().map(f=>!(f in l.d)&&esNext(tocaEn(f))?paraDia(f)+", "+di(planDe(f)):""),O=ot(),
-        A=ve(),a=n(),r=crEnsaya(()=>ponSemana(l.d)?{B:ve(),b:n(),o:ot()}:null),g=weekGoal();
+        A=ve(),a=n(),r=crEnsaya(()=>ponSemana(l.d)?{B:ve(),b:n(),o:ot()}:null),g=metaViva();
       if(!r)return entE(NO_CUPO_LISTA);const B=r.B,b=r.b,co=r.o.filter((x,i)=>x!==O[i]),f=fs.map((f,i)=>[mayus(paraDia(f)),A[i],B[i]]).filter(x=>x[1]!==x[2]);
       return f.length?{t:"Solo esta vez",l:f,n:["Tu semana de siempre no cambia.",co.length?"Las demás siguen su orden: "+co.slice(0,3).join("; ")+(co.length>3?"; y así las que siguen":"")+".":"",b<a&&b<g?"Esta semana quedaría en "+b+" de "+g+" días de fuerza.":""].filter(Boolean)}:entE("ya está así");},
     h:c=>ponSemana(entSueltos(c).d)},
@@ -1162,7 +1162,7 @@ function entSemana(cs,vs){vs.forEach(v=>{delete v.el;});if(!cs.some(c=>ENT_CUENT
         suma(de);});return true;});
       cs.forEach((c,i)=>{if(vs[i].el===false){const D=c.dia?fechaDe(c.dia):today();if(quedoAMedias(c.rutina,D))no.push(entRut(c.rutina)+", a medias: "+NO_SUMA+".");}});
       const B=gymSessionsByWeek(),g=jget("rp_weekgoal",{}),n=wkKey(new Date());Object.keys(Object.assign({},A,B)).forEach(k=>{if((A[k]||0)!==(B[k]||0))w[k]=1;});
-      const W=Object.keys(w).sort().reverse().map(k=>[k,A[k]||0,B[k]||0,k!==n&&g[k]!=null?g[k]:weekGoal()]);
+      const W=Object.keys(w).sort().reverse().map(k=>[k,A[k]||0,B[k]||0,k===n?metaViva():g[k]!=null?g[k]:weekGoal()]);
       return W.length?{no:no.filter((t,i)=>no.indexOf(t)===i),w:W}:null;});}
   catch(e){vs.forEach(v=>{delete v.el;});return null;}
   finally{[sessionLog,sessionLogKey,sessSaltados,sessRepaso,prSinGuardar,sesSuelta,sessCommitted]=mem;}}
@@ -1579,8 +1579,8 @@ function crHacer(s0,P){const una=x=>fmtC(Math.round(x*10)/10),l=Object.keys(s0).
 const crEquil=l=>l.some(k=>hayRutina(k)&&effList(k,SIEMPRE).some(id=>patronDe(id)==="equilibrio"));
 /* mas dias de fuerza de los que viene completando, con un mes de historia: lo que hizo, o "". Si no hizo
    ninguna es que vuelve, y eso es otra cosa */
-function crFlojo(p0,p){const n=x=>x.filter(esFuerza).length,q=n(p0)*4,d=adherence().done;
-  return d&&n(p)*4>q&&d<q*PLAN_HECHO&&histRows().some(r=>r.date<dOffset(27))?"en 4 semanas hiciste "+fmtC(d)+" de "+q+" entrenos. Más días no ayudan si no los completas":"";}
+function crFlojo(p0,p){const n=x=>x.filter(esFuerza).length,A=adherence(p0),q=A.planned,d=A.done;
+  return d&&n(p)>n(p0)&&d<q*PLAN_HECHO&&histRows().some(r=>r.date<dOffset(27))?"en 4 semanas hiciste "+fmtC(d)+" de "+q+" entrenos. Más días no ayudan si no los completas":"";}
 /* el grupo en el que sale: el que diga o, si no, por donde entrena y con que */
 const crGrupo=c=>GROUPS.some(g=>grupoDe(g)===c.grupo)?c.grupo:Array.isArray(c.aparatos)?c.aparatos.some(q=>q!=="banco"&&CR_OCUPA.indexOf(q)>=0)?"Gimnasio":"Casa":goalPref()==="salud"||loadPrefs().material==="casa"?"Casa":"Gimnasio";
 const crNo=(c,l)=>[l.some(r=>r.minutos!=null&&!crBien(r.minutos))?"la app arma sesiones de 5 a "+CR_MAX+" minutos: dile por qué más no conviene y propón menos":"",
