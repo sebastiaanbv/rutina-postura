@@ -5440,7 +5440,7 @@ function confirmFinish(){const k=curRoutine,o=cierraSesion(k,"sheet",!!finRescue
   cierraHoja("finov");history.back();}
 function discardSession(){const k=curRoutine;tiraSesion(k);
   finRescue=null;cierraHoja("finov");history.back();
-  if($("routine").classList.contains("active"))openRoutine(k,true);else if(enInicio())renderHome();}
+  if($("routine").classList.contains("active"))openRoutine(k,true);else if(enInicio())renderHome();else if($("history").classList.contains("active"))renderHistory();}
 /* la de k, sin pantalla */
 function tiraSesion(k){iaAdAntes=null;
   /* la sesion se lee ANTES de borrarla: si no, un rescate de ayer limpiaba los vistos de hoy */
@@ -6315,6 +6315,11 @@ let tarjetaDia=null,tarjetaDesde=0,diaT=null;
 function miraDia(){if($("home").classList.contains("active")&&(tarjetaDia!==today()||tarjetaDesde!==sinCerrarDesde()))renderHome();else esperaDia();}
 function esperaDia(){clearTimeout(diaT);const a=new Date(),m=new Date(a);m.setHours(24,0,1,0);diaT=setTimeout(miraDia,m-a);}
 /* w: weekStats() si ya se calculo; la racha que se ve es la de semanas */
+/* lo que se dice de la sesion abierta, igual en Inicio y en el Calendario: desde cuando (h, o null si va en
+   marcha), cuanto lleva y a donde va seguir; con todo hecho no hay ejercicio al que ir: a la lista, a finalizar */
+const abiertaDesde=h=>h?`Sin cerrar desde la${h.getHours()===1?"":"s"} ${horaDe(h)}`:"En curso",
+  abiertaLleva=(st,q)=>`${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")}${q||""}${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}`,
+  abiertaSigue=(k,st)=>`${st.exDone<st.exTotal?"goToday":"openRoutine"}('${k}')`;
 function renderTodayCard(w){tarjetaDia=today();tarjetaDesde=sinCerrarDesde();esperaDia();const done=histIndex()[today()]||[],hoy=rutinaHoy(),sk=rutinaTarjeta();
   let tc;
   /* "Empezar" es el unico boton solido; lo demas, enlaces (HU-64) */
@@ -6324,12 +6329,11 @@ function renderTodayCard(w){tarjetaDia=today();tarjetaDesde=sinCerrarDesde();esp
   const sv=loadSess();
   if(sv&&sv.date===today()&&ROUTINES[sv.key]){const st=sessStats(sv.key);
     if(st.exDone){const el0=$("todayCard"),h=tarjetaDesde?new Date(tarjetaDesde):null,
-        /* con todo hecho no hay ejercicio al que ir: a la lista, a finalizar */
-        sigue=(cls,t)=>`<button class="today-go${cls}" onclick="${st.exDone<st.exTotal?"goToday":"openRoutine"}('${sv.key}')">${t}</button>`;
+        sigue=(cls,t)=>`<button class="today-go${cls}" onclick="${abiertaSigue(sv.key,st)}">${t}</button>`;
       /* HU-34: mas de 3 h sin hacer nada es que se olvido cerrarla. Guardar pasa a
          ser lo primero y seguir queda debajo; la hoja no se abre sola */
-      if(el0)el0.innerHTML=`<div class="today"><div class="kick">${h?`Sin cerrar desde la${h.getHours()===1?"":"s"} ${horaDe(h)}`:"En curso"}</div><div class="tt">${esc(ROUTINES[sv.key].name)}</div>
-        <div class="mt">${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")}${h?"":" \u00b7 sin cerrar"}${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>${descargaMt(sv.key)}
+      if(el0)el0.innerHTML=`<div class="today"><div class="kick">${abiertaDesde(h)}</div><div class="tt">${esc(ROUTINES[sv.key].name)}</div>
+        <div class="mt">${abiertaLleva(st,h?"":" \u00b7 sin cerrar")}</div>${descargaMt(sv.key)}
         ${h?`<button class="today-go" onclick="sordo();curRoutine='${sv.key}';openFinish()">Guardar</button>`+sigue(" sec","Seguir entrenando")
           :sigue("",ic("play","sm solid")+" Continuar")}${enlaces(sv.key)}</div>`;
       return;}}
@@ -6417,7 +6421,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
   b+=`<div id="calDay"><div class="caldayhead"><div class="cdt">${mayus(diaLargo(calSel))}</div>
     ${futuro?"":`<div class="caladds"><button type="button" class="calladd" id="calRut" onclick="openCalLog()">${ic("plus")} Registrar rutina</button>
       <button type="button" class="calladd" id="calAct" onclick="openActLog()">${ic("plus")} Registrar actividad</button></div>`}</div>`;
-  const toca=tocaCal(calSel);b+=toca;
+  const toca=cursoCal(calSel)+tocaCal(calSel);b+=toca;
   if(!sel.length&&!selA.length)b+=toca?"":`<div class="empty" style="padding:16px 10px">${futuro?"Todavía no ha llegado.":semDescanso(calSel)?"Semana de descanso.":"Sin actividad este día."}</div>`;
   else b+=sel.map((x,i)=>{const rows=dayRows(calSel,x.key,x.iso?Date.parse(x.iso):0),tot=dayTotals(x,rows);
     const meta=[x.day||"",x.manual?"":(x.time||"")].filter(Boolean).join(" · "),c=cuentaDe(x),
@@ -6449,6 +6453,13 @@ function calCuenta(iso,key,mid){const h=jget("rp_history",[]),x=h.find(e=>e.iso=
   if(va){x.eraParte=x.completa===false;x.completa=true;}else{if(x.eraParte===true)x.completa=false;else delete x.completa;delete x.eraParte;}sordo();
   if(!jset("rp_history",h)){toast(NO_CUPO_AJ,7000);return;}
   pinta();avisoFoto(va?"Cuenta como completo":"Vuelve a estar a medias",foto,"Como estaba",pinta);}
+/* HU-121: la sesion sin cerrar, en su dia. Inicio decia «En curso» y aqui salia «Sin actividad». Todavia no es un
+   entreno: el mes no la suma ni lleva punto hasta guardarla. La de otro dia no se sigue: se guarda o se descarta */
+function cursoCal(f){const s=loadSess(),st=s&&s.date===f&&ROUTINES[s.key]&&sessStats(s.key,f);if(!st||!st.exDone)return "";
+  const k=s.key,hoy=f===today(),t=hoy&&sinCerrarDesde();
+  return `<div class="dayblock cursoblock"><div class="hitem"><div class="dot ${routColor(k)}">${ic(routIcon(k),"sm")}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(ROUTINES[k].name)}</div><div class="dt">${hoy?abiertaDesde(t?new Date(t):null):"Sin cerrar"} \u00b7 ${abiertaLleva(st)}</div></div></div>
+      <div class="mrow dos"><button type="button" class="exact" onclick="${hoy?abiertaSigue(k,st):`sordo();openFinish('${k}')`}">${hoy?ic("play","sm solid")+" Continuar":"Guardar"}</button></div></div>`;}
 /* HU-96: lo que toca ese dia, lo mismo que en el riel de Inicio, de hoy (si no se entreno) a
    dentro de cuatro semanas; y pasarlo a otro */
 function tocaCal(f){const h=today(),fuera=f<h||f>masDias(h,SUELTOS)||f===h&&hoyHecho(),sd=!fuera&&semDescanso(f),v=fuera?null:f===h&&rutinaHoy()||planDe(f)||(sd?"rest":null),suelto=f in loadSemana(),una=f===h&&!!rutinaHoy()||suelto;

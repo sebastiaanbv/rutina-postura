@@ -688,4 +688,44 @@
       finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");app.reiniciarMemoria();}
       expect(mal).toEqual([]);});
   });
+  /* Inicio decia «En curso, 2 de 13» y el Calendario, el mismo dia, «Sin actividad este día» */
+  escenario("Calendario · la sesión sin cerrar (HU-121)",F.madre,()=>{
+    const txt=e=>limpio(e?e.textContent:""),HOY=F.fecha(0),caja=app=>app.$("#calDay .cursoblock"),bot=app=>caja(app)&&caja(app).querySelector("button"),
+      pon=(app,D)=>{app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();},
+      dia=(app,D)=>{app.w.irA("history");app.w.calPick(D);app.calma();},
+      ses=(k,D,ids,mas)=>Object.assign({v:1,key:k,date:D,startedAt:F.inicio(30),lastAt:F.inicio(4),stepi:0,src:"guided",log:ids.reduce((o,id)=>{o[id]=Array.from({length:6},()=>({w:20,reps:10,t:F.inicio(9)}));return o;},{})},mas),
+      /* «hechos» son los que tienen el visto (HU-95) */
+      vistos=(k,D,ids)=>({[D]:{[k]:ids.reduce((o,id)=>{o[id]=true;return o;},{})}});
+    test("hoy, el Calendario la enseña con las mismas cifras que Inicio, y «Continuar» lleva al mismo sitio, sin contarla antes de tiempo",app=>{
+      pon(app,F.madre());app.w.show("home");app.w.renderHome();expect(txt(app.$("#todayCard .kick"))).toBe("En curso");const mt=txt(app.$("#todayCard .mt")),n=txt(app.$("#todayCard .tt"));
+      app.$("#todayCard .today-go").click();const va=[app.activa(),app.ev("curRoutine"),app.ev("stepi")];
+      pon(app,F.madre());const antes=app.foto();dia(app,HOY);const sum=txt(app.$("#histBody .calsum"));
+      expect(txt(app.$("#calDay"))).not.toContain("Sin actividad este día.");expect(txt(caja(app).querySelector(".nm"))).toBe(n);
+      expect(txt(caja(app).querySelector(".dt"))).toBe("En curso · "+mt.replace(" · sin cerrar",""));expect(txt(bot(app))).toBe("Continuar");
+      expect(app.foto()).toEqual(antes);bot(app).click();expect([app.activa(),app.ev("curRoutine"),app.ev("stepi")]).toEqual(va);expect(va[0]).toBe("guided");
+      /* todavia no es un entreno: el mes no la suma hasta guardarla */
+      const D=F.madre();delete D.rp_session;D.rp_checks={};pon(app,D);dia(app,HOY);expect(txt(app.$("#histBody .calsum"))).toBe(sum);expect(caja(app)).toBe(null);app.reiniciarMemoria();});
+    test("con todo hecho va a la lista a finalizar; abierta y sin nada hecho, el día sigue vacío; y olvidada hace rato dice desde cuándo",async app=>{
+      const k="gym_empuje",l=(pon(app,F.vacio()),app.w.effList(k));
+      pon(app,Object.assign(F.vacio(),{rp_session:ses(k,HOY,l),rp_checks:vistos(k,HOY,l)}));dia(app,HOY);expect(txt(caja(app).querySelector(".dt"))).toContain(l.length+" de "+l.length+" hechos");bot(app).click();expect([app.activa(),app.ev("curRoutine")]).toEqual(["routine",k]);
+      pon(app,Object.assign(F.vacio(),{rp_session:ses(k,HOY,[])}));dia(app,HOY);expect(caja(app)).toBe(null);expect(txt(app.$("#calDay"))).toContain("Sin actividad este día.");
+      await app.enZona("America/Bogota",()=>{const t=h=>new Date("2026-10-08T"+h+":00-05:00").getTime();
+        pon(app,{rp_session:ses(k,"2026-10-08",[l[0]],{startedAt:t("08:00"),lastAt:t("08:20"),log:{[l[0]]:[{w:20,reps:10,t:t("08:20")}]}})});dia(app,"2026-10-08");
+        expect(txt(caja(app).querySelector(".dt"))).toMatch(/^Sin cerrar desde las 08:20 · 0 de \d+ hechos · 1 serie$/);expect(txt(bot(app))).toBe("Continuar");},"2026-10-08T14:00:00-05:00");app.reiniciarMemoria();});
+    test("la de otro día sale en su día y no hoy: se guarda o se descarta, y el Calendario queda al día",async app=>{
+      const k="gym_empuje",AYER=F.fecha(1),l=(pon(app,F.vacio()),app.w.effList(k)).slice(0,3),t=F.momento(1,18,0).getTime(),
+        D=()=>Object.assign(F.vacio(),{rp_session:ses(k,AYER,l,{startedAt:t-6e5,lastAt:t}),rp_checks:vistos(k,AYER,l)});
+      pon(app,D());dia(app,HOY);expect(caja(app)).toBe(null);dia(app,AYER);expect(txt(caja(app).querySelector(".dt"))).toMatch(/^Sin cerrar · 3 de \d+ hechos · 18 series$/);expect(txt(bot(app))).toBe("Guardar");
+      bot(app).click();expect([app.$("#finov").classList.contains("show"),txt(app.$("#finTitle"))]).toEqual([true,"Entreno sin cerrar"]);
+      app.w.pideDescartar();app.w.discardSession();await app.hasta(()=>!app.$("#finov").classList.contains("show"),3000,"que cierre");await app.espera(60);
+      expect([app.activa(),caja(app)]).toEqual(["history",null]);expect(txt(app.$("#calDay"))).toContain("Sin actividad este día.");
+      pon(app,D());dia(app,AYER);bot(app).click();app.calma();app.w.confirmFinish();await app.espera(60);const h=app.leer("rp_history");expect(h.map(x=>[x.key,x.exDone])).toEqual([[k,3]]);expect(app.leer("rp_session")).toBe(null);
+      expect(app.activa()).toBe("guided");app.w.show("home");app.reiniciarMemoria();});
+    test.pintado("a 320 px, también con la letra al 200 %, la tarjeta cabe y su botón mide 44 px",app=>{
+      const f=app.frame,mal=[];
+      try{for(const [w,pct] of [[320,100],[320,200],[360,130]]){f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");pon(app,F.madre());dia(app,HOY);
+        const c=caja(app),r=c.getBoundingClientRect(),b=bot(app).getBoundingClientRect();if(c.scrollWidth>c.clientWidth+1||r.right>w||b.right>r.right||b.height<43.5||b.width<43.5)mal.push([w,pct,Math.round(b.width),Math.round(b.height)]);}}
+      finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");app.reiniciarMemoria();}
+      expect(mal).toEqual([]);});
+  });
 })();
