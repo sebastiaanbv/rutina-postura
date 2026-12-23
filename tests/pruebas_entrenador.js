@@ -1081,6 +1081,39 @@
       /* con los de antes faltan martes y jueves: no se promete, y vuelve al modelo con lo que falta */
       for(const cs of [[va(0,2,4),plan],[plan,va(0,2,4)]]){await listo(app,D);const m=app.w.entPropone({mensaje:"Listo.",cambios:cs},{}).e;expect(m).toContain("con la semana nueva");expect(m).toContain(f(l+1)+", "+f(l+3));}});
 
+    test("la tarjeta de unas vacaciones dice lo que va a quedar también si se le quita una parte o cambia la semana mientras espera",async app=>{
+      const D=()=>{const x=limpio()();x.rp_plan=["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null];return x;},l=7-(new Date().getDay()+6)%7,meta=()=>app.w.metaViva(f(l)),
+        va=(...n)=>suelta1(...n.map(i=>[f(l+i),"descanso"])),plan={tipo:"plan_semana",dias:[["martes","gym_tiron"],["miércoles","descanso"],["jueves","gym_pierna"],["viernes","gym_empuje"]].map(([dia,toca])=>({dia:dia,toca:toca}))},
+        quita=t=>{app.calma();[...app.$$("#entLog .entcard").pop().querySelectorAll(".del")].find(b=>b.getAttribute("aria-label")==="Quitar: "+t).click();};
+      /* sin la semana nueva, el miercoles sigue siendo de fuerza: ya no es de descanso, y lo dice */
+      await listo(app,D);await di(app,"hazlo",propon([plan,va(0,1,3,4)]));expect(tarjeta(app)).toContain("De descanso: la del ");
+      quita("Tu semana");expect(tarjeta(app)).not.toContain("De descanso");expect(tarjeta(app)).toContain("pasa de 3 a 1 día de fuerza.");
+      await aplica(app);expect([alerta(app),ultima(app).e,meta()]).toEqual(["","hecho",1]);
+      /* el martes pasa a ser de fuerza a mano con la tarjeta esperando: no se aplica lo que ya no es verdad */
+      await listo(app,D);await di(app,"me voy",propon([va(0,2,4)]));expect(tarjeta(app)).toContain("De descanso: la del ");
+      app.w.openPlan(1);app.w.setPlan("gym_tiron");let antes=rp();
+      await aplica(app);expect(alerta(app)).toContain("Tu semana cambió mientras tanto. Mira cómo queda ahora y vuelve a tocar «Aplicar».");expect([ultima(app).e,cambio(antes)]).toEqual(["pend",[]]);
+      expect(tarjeta(app)).not.toContain("De descanso");expect(tarjeta(app)).toContain("pasa de 4 a 1 día de fuerza.");
+      await aplica(app);expect([alerta(app),ultima(app).e,meta()]).toEqual(["","hecho",1]);
+      /* con las dos partes, y el sabado de fuerza a mano: con la semana nueva faltaria el sabado */
+      await listo(app,D);await di(app,"hazlo",propon([plan,va(0,1,2,3,4)]));app.w.openPlan(5);app.w.setPlan("gym_tiron");antes=rp();
+      await aplica(app);expect([ultima(app).e,cambio(antes)]).toEqual(["pend",[]]);expect(tarjeta(app)).not.toContain("De descanso");expect(alerta(app)).toContain("Tu semana cambió mientras tanto");});
+
+    test("la semana de ahora en descanso sigue así con el plan nuevo, y lo dice; y unas vacaciones que ya siguieron al plan no se deshacen a medias",async app=>{
+      const hoy=(new Date().getDay()+6)%7,D=()=>{const x=limpio()();x.rp_plan=Array(7).fill(null);[hoy,(hoy+2)%7].forEach(i=>{x.rp_plan[i]="gym_empuje";});return x;},
+        nuevo={tipo:"plan_semana",dias:[{dia:app.ev("DOWLONG")[(hoy+1)%7],toca:"gym_tiron"}]};
+      await listo(app,D);expect(await vuelta(app,nuevo,()=>{})).not.toContain("sigue de descanso");
+      await listo(app,D);app.w.ponSemana(Object.fromEntries([0,1,2,3,4,5,6].filter(i=>i>=hoy).map(i=>[f(i-hoy),"rest"])));app.w.renderHome();expect(app.w.semDescanso(f(0))).toBe(true);
+      const era=[localStorage.getItem("rp_plan"),localStorage.getItem("rp_semana")],prueba=async(cs,si)=>{await di(app,"hazlo",propon(cs));const t=tarjeta(app);await aplica(app);
+        expect([alerta(app),ultima(app).e,app.w.semDescanso(f(0)),t.indexOf("Esta semana sigue de descanso.")>=0]).toEqual(["","hecho",si,si]);toca(app,"Deshacer");expect([localStorage.getItem("rp_plan"),localStorage.getItem("rp_semana")]).toEqual(era);};
+      await prueba([nuevo],true);
+      /* salvo que la misma tarjeta la despierte */
+      await prueba([nuevo,suelta1([f(0),"como_siempre"])],false);
+      const l=7-hoy,ds=Array.from({length:7},(x,i)=>f(l+i)).filter(d=>app.ev("esFuerza")(app.ev("loadPlan()")[app.ev("dowDe")(d)]));
+      await listo(app,D);await di(app,"me voy",propon([suelta1(...ds.map(d=>[d,"descanso"]))]));await aplica(app);expect([alerta(app),ultima(app).e]).toEqual(["","hecho"]);
+      app.w.openPlan((hoy+3)%7);app.w.setPlan("gym_tiron");expect(app.w.metaViva(f(l))).toBe(0);const antes=rp();toca(app,"Deshacer");
+      expect(alerta(app)).toContain("no se puede deshacer sin perderlo");expect(cambio(antes)).toEqual([]);});
+
     test("lo que no se puede mover vuelve al modelo con el motivo, y con dolor no entra lo que carga esa zona",async app=>{
       await listo(app,limpio());
       expect(mal(app,suelta1([F.fecha(1),K]))).toContain("ya pasó");expect(mal(app,suelta1([f(28),K]))).toContain("plan_semana");expect(mal(app,suelta1([f(1),"no_existe"]))).toContain("no es una rutina");

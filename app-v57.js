@@ -4800,17 +4800,18 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
 /* la semana de siempre. El dia que cambia (y dia, aunque se elija lo que ya tenia) suelta lo
    que hubiera solo para esa fecha: si no, el riel seguiria enseñando lo otro. HU-115: los descansos de
    otra semana se quedan, que son unas vacaciones y no lo que se esta mirando; y la que era toda de
-   descanso lo sigue siendo con los dias nuevos (sin dia, el entrenador, tambien la de ahora). Donde
-   se paso un entreno de un dia a otro, no: sin su otra mitad se perderia */
+   descanso lo sigue siendo con los dias nuevos. La de ahora, igual, y tambien con los que ya pasaron: el
+   martes que hoy, miercoles, pasa a ser de fuerza se deberia sin poder hacerlo. Solo despierta dia, si aun
+   esta por venir. Donde se paso un entreno de un dia a otro, no: sin su otra mitad se perderia */
 function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),crudo=JSON.stringify(s),n=today(),l0=lunDe(n),
     sem=Object.keys(s).filter(f=>f>=n).map(lunDe).filter(sinRepetir).filter(l=>DIAS7.every(i=>(s[masDias(l,i)]||"rest")==="rest")),
-    libres=sem.filter(l=>(l>l0||dia==null)&&metaViva(l)===0),quedan=sem.filter(l=>l>l0).concat(libres);
+    libres=sem.filter(l=>metaViva(l)===0),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0;
   /* HU-110: el primero que se pone lleva su fecha (metaViva). Vaciarlo y volver a ponerlo la misma semana
      no es poner uno: se deben los mismos dias */
   const habia=a.some(esFuerza),hasta=prefGet("planHasta","");
   if(habia!==p.some(esFuerza)&&(habia||!FECHA.test(hasta)||wkKey(dlocal(hasta))!==wkKey(new Date()))&&!prefSet(habia?"planHasta":"planDesde",today()))return false;
-  Object.keys(s).forEach(f=>{const i=dowDe(f);if(f>=n&&quedan.indexOf(lunDe(f))<0&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
-  libres.forEach(l=>DIAS7.forEach(i=>{if(esFuerza(p[i])&&masDias(l,i)>=n)s[masDias(l,i)]="rest";}));
+  Object.keys(s).forEach(f=>{const i=dowDe(f);if(toca(f)||f>=n&&quedan.indexOf(lunDe(f))<0&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
+  libres.forEach(l=>DIAS7.forEach(i=>{const f=masDias(l,i);if(esFuerza(p[i])&&!toca(f))s[f]="rest";}));
   return jset("rp_plan",p)&&(JSON.stringify(s)===crudo||guardaSemana(s));}
 /* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----
    "next:gym" o "next:casa" en rp_plan: ese dia toca la que sigue, en el orden de
