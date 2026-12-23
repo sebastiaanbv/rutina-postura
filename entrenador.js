@@ -557,13 +557,13 @@ const ENT_VIEJA=(()=>{const N="(?:[2-9]|[1-6]\\d|dos|tres|cuatro|cinco|seis|siet
     COLA="(?: (?:y )?(?:(?:quedo|quede) (?:(?:muy |super )?bien|perfect[oa]|como nuev[oa])|(?:ya )?(?:esta|estoy) (?:(?:muy |super )?bien|recuperad[oa]|curad[oa])|ya no me (?:duele|molesta)|ten(?:lo|la) en cuenta|por si acaso|por si sirve))*";
     const Y="^(?:(?:hola|buenas|oye|mira|bueno|gracias|y) )*";
     return [new RegExp(Y+C+" "+H+" ("+P+")"+COLA+"$"),new RegExp(Y+H+" ("+P+") "+C+COLA+"$"),new RegExp(Y+H+" "+C+" ("+P+")"+COLA+"$")];})(),
-  /* «¿puedo hacer sentadillas?» no dice como esta. «¿Puedo con dolor?» o «¿… si se me traba?», si */
-  ENT_PUEDO=/^(?:y )?(?:puedo|podria|debo|me conviene) (?:hacer|entrenar|usar|trabajar) (?!.*\b(?:me|se|si|no|ni|sin|ya|que|porque|pero|aunque|cuando|antes|despues|dolor|molestia|clavos?|ferula|cirugia|operacion|rehabilitacion|terapia)\b)\w+(?: \w+){0,4}$/,
+  /* «¿puedo hacer sentadillas?» no dice como esta; «¿puedo entrenar embarazada?», si. Tambien cerrada: solo ejercicios, musculos y material */
+  ENT_PUEDO=/^(?:y )?(?:que ejercicios )?(?:puedo|podria|debo|me conviene)(?: (?:hacer|entrenar|usar|trabajar|levantar))?(?: (?:la|el|las|los|y|o|de|con|un|una|correr|caminar|nadar|sentadillas?|zancadas?|prensa|press|remo|jalon|curl|dominadas?|flexiones|planchas?|abdominales|piernas?|pesas?|peso(?: muerto)?|hip thrust|mancuernas?|barra|bandas?|polea|maquinas?|bicicleta|bici|caminadora|cardio|gluteos?|pecho|espalda|hombros?|brazos?|biceps|triceps|ejercicios?|hack|bulgaras?|profundas?|fuerza))*$/,
   ENT_SUELTO=/^(?:hola|buen[oa]s(?: (?:dias|tardes|noches))?|gracias|tenl[oa] en cuenta|tengo \d\d anos|(?:quiero|quisiera|necesito|armame|hazme|dame|creame)(?: (?:una?|rutina|semana|entreno|plan|de|en|el|la|para|con|y|a|\d+|dos|tres|cuatro|cinco|seis|dias?|minutos?|casa|gimnasio|gym|ganar|musculo|fuerza|salud|suave|empezar|entrenar|bajar|peso))+)$/;
 function entHaceAnos(s){let hay=false;return s.split(/[.;!?¡¿\n()]+/).map(x=>x.replace(/[,:]/g," ").replace(/\s+/g," ").trim()).filter(Boolean).every(f=>{
     for(const r of ENT_VIEJA){const m=r.exec(f);if(!m)continue;const a=m.slice(1).find(y=>/^\d{4}$/.test(y||"")),p=m.slice(1).find(y=>y&&!/^\d{4}$/.test(y))||"";
       if((a&&+a>=new Date().getFullYear()-1)||!ENT_ZONAS.some(z=>z[0].test(p)))return false;hay=true;return true;}
-    return ENT_SUELTO.test(f)||ENT_PUEDO.test(f)||ENT_NOTIENE.test(f);})&&hay;}
+    return ENT_SUELTO.test(f)||ENT_PUEDO.test(f)&&!ENT_CONSULTA.test(f)&&!ENT_MAL.test(f)||ENT_NOTIENE.test(f);})&&hay;}
 function entDuele(t){const s=iaLlano(t),z={},v=entHaceAnos(s);if(!v&&ENT_CONSULTA.test(entTiene(s)))return [];if(!v&&!detectarDolor(t)&&!ENT_MAL.test(s))return null;ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return Object.keys(z);}
 /* señales de alarma (criterio, 12). Las de urgencia las contesta la app, sin esperar
    al modelo ni a la red. Con las de consultar sigue la charla, pero como con dolor: sin
