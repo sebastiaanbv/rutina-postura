@@ -1994,15 +1994,23 @@
       expect(JSON.stringify(app.ev("REGLAS"))).toBe(guarda);});
     test("criterio 2: rango sin llenar y primera serie con reserva 3+ → reps anteriores + 2, sin pasar del tope",app=>{
       expect(app.w.repRange(PB)).toEqual([6,10]);
-      const r3=(r,rir)=>{const s=todas(4,30,r);s[0][2]=rir;return s;};
+      const r3=(r,rir)=>{const s=todas(4,30,r);s[0][2]=rir;return s;},
+        /* HU-112: con una sesion de antes sin 3+ ya no son los primeros entrenos, y rige esta regla en los dos objetivos */
+        pre=regR(9,GE,todas(4,30,7)),sube=(w,w2)=>({w:w2,reps:6,subeCarga:true,why:"Te sobraron 3 o más con "+w+" kg: sube a "+w2+" kg y busca 6"});
       ["masa","salud",null].forEach(g=>{
-        limpio(app,con(g,{[PB]:[regR(2,GE,r3(8,3))]}));
+        limpio(app,con(g,{[PB]:[pre,regR(2,GE,r3(8,3))]}));
         expect(tt(app,PB,GE)).toEqual(sobra(30,8,10));
         expect(sug(app,PB,GE)).toEqual(sobra(30,8,10));
+        /* y si es la primera, en masa se sube ya de peso; en salud, lo mismo que siempre */
+        limpio(app,con(g,{[PB]:[regR(2,GE,r3(8,3))]}));
+        expect({[g]:tt(app,PB,GE)}).toEqual({[g]:g==="salud"?sobra(30,8,10):sube(30,32.5)});
         /* sin pasar del tope: 9 + 2 → 10 */
-        limpio(app,con(g,{[PB]:[regR(2,GE,r3(9,3))]}));
+        limpio(app,con(g,{[PB]:[pre,regR(2,GE,r3(9,3))]}));
         expect(tt(app,PB,GE)).toEqual(sobra(30,9,10));
         /* por debajo del minimo: 4 + 2 = 6 */
+        limpio(app,con(g,{[PB]:[pre,regR(2,GE,r3(4,3))]}));
+        expect(tt(app,PB,GE)).toEqual(sobra(30,4,6));
+        /* corta, tampoco sube la primera vez */
         limpio(app,con(g,{[PB]:[regR(2,GE,r3(4,3))]}));
         expect(tt(app,PB,GE)).toEqual(sobra(30,4,6));});
       /* reserva 2 en la primera, o 3+ solo en otra serie: +1 de siempre */
@@ -2012,8 +2020,10 @@
       limpio(app,con("masa",{[PB]:[regR(2,GE,ultima)]}));
       expect(tt(app,PB,GE)).toEqual({w:30,reps:9,why:"La vez pasada 8: hoy 9 con el mismo peso"});
       /* guardada como texto (una copia editada a mano) cuenta igual */
-      limpio(app,con("masa",{[PB]:[regR(2,GE,r3(8,"3"))]}));
+      limpio(app,con("masa",{[PB]:[pre,regR(2,GE,r3(8,"3"))]}));
       expect(tt(app,PB,GE)).toEqual(sobra(30,8,10));
+      limpio(app,con("masa",{[PB]:[regR(2,GE,r3(8,"3"))]}));
+      expect(tt(app,PB,GE)).toEqual(sube(30,32.5));
       /* sin carga: el mismo +2, sin hablar de peso */
       limpio(app,con("masa",{[FP]:[regR(2,FA,[[0,8,3],[0,8]])]}));
       const f=tt(app,FP,FA);
@@ -2085,8 +2095,13 @@
         expect(tt(app,PB,GE)).toEqual(freno(30,8,2));
         app.ev("REGLAS.salud.frenoRir=1;REGLAS.comun.rirSobra=2;REGLAS.comun.repsSobra=3");
         const pri=todas(4,30,6);pri[0][2]=2;
-        limpio(app,con("masa",{[PB]:[regR(2,GE,pri)]}));
+        limpio(app,con("masa",{[PB]:[regR(9,GE,todas(4,30,6)),regR(2,GE,pri)]}));
         expect(tt(app,PB,GE)).toEqual({w:30,reps:9,why:"La vez pasada 6 con reserva 3+: hoy 9 con el mismo peso"});
+        /* los primeros entrenos (HU-112) leen el mismo umbral, y su interruptor y su tope tambien salen del bloque */
+        const una=()=>{limpio(app,con("masa",{[PB]:[regR(2,GE,pri)]}));return tt(app,PB,GE);};
+        expect(una()).toEqual({w:32.5,reps:6,subeCarga:true,why:"Te sobraron 3 o más con 30 kg: sube a 32.5 kg y busca 6"});
+        app.ev("REGLAS.masa.sobraSube=false");expect(una().w).toBe(30);app.ev("REGLAS.masa.sobraSube=true");
+        pri.forEach(x=>{x[0]=12;x[1]=8;});expect(una().w).toBe(14);app.ev("REGLAS.comun.sobraSon=3");expect(una().w).toBe(12);app.ev("REGLAS.comun.sobraSon=4");app.ev("REGLAS.comun.saltoMax=0.15");expect(una().w).toBe(12);
       }finally{const o=JSON.parse(guarda);["comun","masa","salud"].forEach(g=>{Object.keys(R[g]).forEach(c=>delete R[g][c]);Object.assign(R[g],o[g]);});}
       expect(JSON.stringify(app.ev("REGLAS"))).toBe(guarda);});
     /* revision del Sprint 2 (paquete A) */
@@ -2193,7 +2208,7 @@
       expect(tt(app,EL,GE).extiende).toBe(true);});
     test("los porques nuevos de la reserva: 80 caracteres o menos con el peor caso (102.75 kg, rango [12,20])",app=>{
       const n=app.w.dose(GE,EL).sets||4,
-        caso=(goal,lista,series)=>{limpio(app,{rp_prefs:Object.assign({goal:goal},lista?{pesosDB:lista}:{}),rp_logs:{[EL]:[regR(2,GE,series)]}});return tt(app,EL,GE);},
+        caso=(goal,lista,series,...antes)=>{limpio(app,{rp_prefs:Object.assign({goal:goal},lista?{pesosDB:lista}:{}),rp_logs:{[EL]:antes.concat(regR(2,GE,series))}});return tt(app,EL,GE);},
         pri=(w,r,rir)=>{const s=todas(n,w,r);s[0][2]=rir;return s;};
       const todos=[
         [caso("masa",[102.75,130],todas(n,102.75,20,0)),alFallo(130,12,true)],
@@ -2202,7 +2217,9 @@
         [caso("salud",null,pri(102.75,22,1)),freno(102.75,22,1)],
         [caso("salud",null,pri(0,22,0)),freno(0,22,0,true)],
         [caso("salud",null,pri(0,22,1)),freno(0,22,1,true)],
-        [caso("masa",null,pri(102.75,18,3)),sobra(102.75,18,20)],
+        [caso("masa",null,pri(102.75,18,3),regR(9,GE,todas(n,102.75,17))),sobra(102.75,18,20)],
+        [caso("masa",null,pri(102.75,18,3)),{w:112.75,reps:12,subeCarga:true,why:"Te sobraron 3 o más con 102.75 kg: sube a 112.75 kg y busca 12"}],
+        [caso("masa",null,[[92.75,18,3],[102.75,18,3],[112.75,3]]),{w:102.75,reps:20,why:"Llegaste a 102.75 kg × 18 con reserva 3+: hoy 20 con ese peso"}],
         [caso("masa",null,pri(0,18,3)),sobra(0,18,20,true)]];
       todos.forEach(([t,esperado])=>{expect(t).toEqual(esperado);expect({[t.why]:t.why.length<=80}).toEqual({[t.why]:true});});});
     test("criterio 7: datos de v35 sin reserva (y reservas raras) no rompen nada, no escriben nada y no crean claves",app=>{
@@ -2219,7 +2236,8 @@
       ["",null,"x",-1,7].forEach(v=>["masa","salud"].forEach(g=>{
         const r=reg(2,GE,todas(4,30,8));r.sets.forEach(s=>{s.rir=v;});
         limpio(app,con(g,{[PB]:[r]}));
-        expect({[g+" "+v]:tt(app,PB,GE)}).toEqual({[g+" "+v]:v===7?sobra(30,8,10):normal});}));
+        expect({[g+" "+v]:tt(app,PB,GE)}).toEqual({[g+" "+v]:v!==7?normal:g==="salud"?sobra(30,8,10)
+          :{w:32.5,reps:6,subeCarga:true,why:"Te sobraron 3 o más con 30 kg: sube a 32.5 kg y busca 6"}});}));
       expect([undefined,"",null,"x",-1,0,"1",2,3,7].map(v=>app.w.rirDe({rir:v}))).toEqual([null,null,null,null,null,0,1,2,3,3]);});
   });
 
