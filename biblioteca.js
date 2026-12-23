@@ -779,12 +779,12 @@ const BIB_MATIZ=(function(){
   return [
   ["((con|y|una|la) )*(pausas?|pausad[oa]s?|paused?)( (arriba|abajo|al final|en el pecho|isometrica))?( de [0-9]+ s[a-z]*)?"],
   ["(muy )?(lent[oa]s?|lentamente|despacio|controlad[oa]s?|slow|tempo)"],["excentric[oa]s?","",0,"dominada|pull ?up|chin ?up"],["excentric[oa]s?","negativas","dominada"],
-  ["(serie(s)? de )?(21s?|veintiunos?)","","curl"],["altern[a-z]*|intercalad[oa]s?"],["plan[oa]s?","","press|apertura",0,"="],["frontal","al pecho","jalon|pull ?down",0,"="],["cuello","menton","remo",0,"="],["(hacia |para )?(atras|adelante)","","circulo"],
+  ["(serie(s)? de )?(21s?|veintiunos?)","","curl"],["altern[a-z]*|intercalad[oa]s?"],["plan[oa]s?","","press|apertura","polea|cable","="],["frontal","al pecho","jalon|pull ?down",0,"="],["cuello","menton","remo",0,"="],["(hacia |para )?(atras|adelante)","","circulo"],["por (detras|delante)( del cuerpo)?","","lateral"],["yates","","remo.*barra"],
   /* quien hizo la maquina no dice que se hace en ella. El «curl hammer» es el martillo */
   ["((en|de|la) )*(hammer( strength)?|technogym|life fitness|matrix|cybex|precor|panatta|convergente)( machine)?"," maquina ",0,"\\bcurl"],
   ["(con |de )?(agarre|manos|grip) "+AG,"",0,"\\bcurl.*(pron|inver)|flexion|lagartija|push|plancha"],["(wide|close|narrow|neutral|reverse|underhand|overhand) grip","",0,"\\bcurl"],
   ["(con )?(la )?(barra (v|z|w|recta|corta|larga)|v bar|triangulo|cuerda|lazo|soga|rope|maneral|manerales|estribos?|agarradera)","","polea|jalon|pull ?down|push ?down|cable|face ?pull|remo|gironda"],
-  ["(con )?(la )?(cuerda|soga|rope)","en polea","tricep|pull ?over","polea|cable"],
+  ["(con )?(la )?(cuerda|soga|rope|barra v|v bar)","en polea","tricep|pull ?over","polea|cable"],
   ["barra (z|w|recta|ez|libre|olimpica)|ez bar","barra",0,"polea|cable"],
   ["(con )?(los |las )?(pies|piernas|feet|foot|stance) "+PIE,"","prensa|leg ?press|smith|hack|sentadilla|squat","una pierna"],["sumo","","prensa|leg ?press"],["(a )?45( grados)?","","prensa|leg ?press"],
   ["(con )?(los )?pies (elevados|en alto)","","puente|fondos? en banco|bench dip"],["(en |con )?deficit","","peso muerto|deadlift"],
@@ -805,7 +805,7 @@ const BIB_MATIZ=(function(){
   ["sin (peso|nada|disco|balon)","","\\bgiro"],
   ["(con |en )?(bandas?|ligas?)( elasticas?)?","mancuernas","elevacion(es)? (lateral|frontal)"],["(con |en )?(bandas?|ligas?)( elasticas?)?","de pie con mancuernas","\\bcurl","femoral|pierna|invers|martillo|nordico"],
   ["(asistid[oa]s? )?(con )?(bandas?|ligas?)( elasticas?)?","","dominada|pull ?up|nordico"],["(y|con|mas) (bandas?|ligas?)","","barra|mancuerna"],["(en|sobre) las rodillas|en los tobillos|en la puerta","","banda|liga"],
-  ["trasera|back|libre|profund[oa]|complet[oa]"," barra ","sentadilla|squat"],["barra (baja|alta)|high bar|low bar"," barra ","sentadilla|squat"],
+  ["trasera|back|libre|profund[oa]|complet[oa]"," barra ","sentadilla|squat"],["(barra (baja|alta)|high bar|low bar)( (high|low) bar)?"," barra ","sentadilla|squat"],
   ["sentad[oa]s?|seated","",0,0,"sentado"],["de pie|parad[oa]s?|standing","",0,0,"pie"],["acostad[oa]s?|tumbad[oa]s?|lying","",0,0,"acostado"]]
     .map(m=>({q:new RegExp("(^| )("+m[0]+")(?= |$)"),por:" "+(m[1]||"")+" ",si:m[2]&&new RegExp(m[2]),no:m[3]&&new RegExp(m[3]),pose:m[4]}));})();
 /* la postura de las figuras cuyo nombre no la dice. Solo hacen falta las que la gente nombra con ella */

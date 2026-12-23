@@ -154,11 +154,28 @@ Estiramiento de pecho en la puerta|=doorway-chest-stretch|~doorway-chest-stretch
 Estiramiento de glúteo sentado|-; Rotación de cadera de pie|-; Pararse en puntas y talones|-
   Jalón en polea|=lat-pulldown; Jalón al pecho en polea|=lat-pulldown; Jalón a una mano en polea|~lat-pulldown; Jalón a la cara en polea|=face-pull; Jalón a la cara|=face-pull
   Prensa de hombros|=machine-shoulder-press; Tríceps en polea|~tricep-pushdown; Pantorrilla en Smith|~standing-calf-raise; Pantorrilla sentado en Smith|-; Elevación de talones en el escalón|~calf-raise
-  Colgado pasivo en barra|=dead-hang; Colgado activo en barra|=active-hang; Flexiones inclinadas en barra|=incline-push-up; Barra fija|=pull-up; Curl con barra|=ez-bar-curl; Contractora inversa|-`.split(/[;\n]/).map(l=>l.trim().split("|"));
+  Colgado pasivo en barra|=dead-hang; Colgado activo en barra|=active-hang; Flexiones inclinadas en barra|=incline-push-up; Barra fija|=pull-up; Curl con barra|=ez-bar-curl; Contractora inversa|-
+Press plano con mancuernas agarre neutro|~dumbbell-bench-press; Press pecho sentado en máquina convergente|~machine-chest-press|=machine-chest-press
+Cruce de poleas a la altura del pecho|~cable-fly|-; Aperturas planas en polea|-; Fondos en máquina asistida para pecho|-
+Press de hombros en Smith sentado|~machine-shoulder-press|-; Elevaciones laterales sentado con mancuernas|-
+Elevaciones laterales a una mano en polea por detrás|~cable-lateral-raise; Face pull arrodillado|-|~face-pull; Remo Yates con barra|~barbell-row
+Jalón al pecho con cuerda|~lat-pulldown|~close-grip-lat-pulldown|-; Dominadas con banda elástica|-|~pull-up; Peso muerto déficit|~deadlift
+Peso muerto rumano con pausa abajo|~dumbbell-romanian-deadlift|~romanian-deadlift; Sentadilla con barra baja (low bar)|~squat; Sentadilla con pausa en cajón|-|~squat
+Sentadilla Zercher|-; Prensa horizontal a una pierna|-|~leg-press; Prensa pies juntos|~leg-press; Curl femoral de pie en máquina|-
+Curl femoral tumbado con mancuerna|-|~lying-leg-curl; Hip thrust en máquina|=smith-machine-hip-thrust|~smith-machine-hip-thrust
+Búlgara con barra|~bulgarian-split-squat; Elevación de talones en Smith|~standing-calf-raise|~calf-raise; Curl de bíceps con barra Z agarre ancho|~ez-bar-curl
+Curl inclinado con mancuernas|=incline-dumbbell-curl|~incline-dumbbell-curl; Extensión de tríceps con barra V|~tricep-pushdown
+Extensión de tríceps en polea con agarre supino|~tricep-pushdown; Press francés sentado con barra Z|-; Plancha con brazos estirados|-|~plank
+Abducción de cadera sentado en máquina|=hip-abduction-machine|~hip-abduction-machine; Flexiones con manos en el sofá|~incline-push-up|-
+Sentarse y levantarse de la silla|-; Levantar talones agarrado de la silla|~calf-raise|-; Remo con banda sentado en el piso|-
+Curl de bíceps con botellas de agua|~bicep-curl|-; Marcha sentado en la silla|-; Single arm cable pushdown|~tricep-pushdown; Cable row wide grip|~seated-row
+Paused back squat|~squat; Incline smith press|~incline-bench-press; Dumbbell seated curl|=incline-dumbbell-curl|-; Chest supported dumbbell row|-|~chest-supported-row
+Standing leg curl|-; Kneeling lat pulldown|~lat-pulldown|-; Reverse grip lat pulldown|~lat-pulldown|~close-grip-lat-pulldown; Deficit push up|~push-up|-
+Spanish squat|-; Tibialis raise|-; Overhead squat|-; Larsen press|-|~bench-press; Z press|-`.split(/[;\n]/).map(l=>l.trim().split("|"));
 
   escenario("Animación · la figura de cada nombre (HU-124)",F.vacio,()=>{
-    test("a 456 nombres de verdad: la suya, la del mismo gesto o ninguna; nunca la de otro",async app=>{
-      await app.w.bibCarga();const otra=[],falta=[],que=r=>r?(r.igual?"=":"~")+r.s:"-";expect(NOMBRES).toHaveLength(456);
+    test("a 508 nombres de verdad: la suya, la del mismo gesto o ninguna; nunca la de otro",async app=>{
+      await app.w.bibCarga();const otra=[],falta=[],que=r=>r?(r.igual?"=":"~")+r.s:"-";expect(NOMBRES).toHaveLength(508);
       NOMBRES.forEach(([n,...e])=>{const r=que(app.w.figuraSuya({nombre:n}));if(e.indexOf(r)>=0)return;(r==="-"?falta:otra).push(n+": "+r+", y no "+e.join(" o "));});
       expect(otra).toEqual([]);expect(falta).toEqual([]);
       /* todas existen y se pintan */

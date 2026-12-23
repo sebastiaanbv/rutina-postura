@@ -4601,6 +4601,6 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 
   ejercicios son el mismo. **`figuraSuya(…)`** (HU-124) da `{s, igual}`: la suya o, con `igual:false`, la del **mismo gesto**.
   Quita del nombre lo que no cambia ni el gesto ni la postura (`BIB_MATIZ`: Hammer, Smith, pausa, pies altos, a una mano,
   agarres…), de menos a más, y vuelve a preguntar a `figuraPara`; lo que nadie previó la hace callar. Si el nombre dice sentado,
-  de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 456
+  de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 508
   nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. **`deduceEj(nombre,{zona,eq,casa})`** da
   sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser.
