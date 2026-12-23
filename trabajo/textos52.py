@@ -8,7 +8,7 @@ def cam(p,prs):
     open(B+p,"w",encoding="utf8").write(s)
 cam("app-v52.js",[('const VERSION="v51 · más rápida";','const VERSION="v52 · a tu ritmo";')])
 cam("sw.js",[('const CACHE = "mi-rutina-v39";','const CACHE = "mi-rutina-v40";')])
-cam("RESUMEN-NOCHE.md",[("| v51 · Más rápida |","| v52 · A tu ritmo | en revisión | Inicio y Calendario → «Pasar a otro día» · el entrenador · Progreso → Músculos |\n| v51 · Más rápida |"),
+cam("RESUMEN-NOCHE.md",[("| v51 · Más rápida |","| v52 · A tu ritmo | publicada | Inicio y Calendario → «Pasar a otro día» · el entrenador · Progreso → Músculos |\n| v51 · Más rápida |"),
 ("## v51 en palabras simples","""## v52 en palabras simples
 
 **Qué cambia**
@@ -18,6 +18,9 @@ cam("RESUMEN-NOCHE.md",[("| v51 · Más rápida |","| v52 · A tu ritmo | en rev
 - **Progreso no pide lo que tu rutina no da.** Antes parecía que te faltaba entrenar. Ahora distingue: «con tu plan completo llegas» o «tu plan da 4 de 6 · Completar», y ese botón te enseña qué agregar y en qué rutina.
 - **La duración se acerca más a la real.** Ya cuenta las series de aproximación y el paso de una máquina a otra: tus rutinas de gimnasio marcan unos 8 minutos más, pero son las mismas. Las filas no entran en la cuenta.
 - Un ejercicio de la biblioteca ya no se puede agregar dos veces por tener su nombre de antes.
+- **Donde duele, no se suma.** Si anotaste una molestia, la app y el entrenador ya no te proponen más series en lo que cargue esa zona, aunque la molestia fuera con otro ejercicio. A mano puedes hacerlo.
+- **La postura de la mañana ya no tapa el gimnasio:** Inicio lo sigue mostrando y el recordatorio de la tarde suena igual.
+- Los estiramientos y el cardio que agregues de la biblioteca ya no cuentan como series de fuerza.
 
 **Tus datos** no cambian de forma. Se añade una nota con los días que muevas, que también va en la copia de seguridad.
 
