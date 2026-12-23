@@ -4135,18 +4135,18 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
     .normalize("NFD").replace(/[̀-ͯ]/g,""),
   casa=id=>{const e=EX[id];return !!e&&!e.del&&(!q||(e.name+" "+zonaTexto(id)).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").indexOf(q)>=0);},
   cabe=id=>casa(id)&&on.indexOf(id)<0&&!no[id],mio=id=>cabe(id)&&(!addSolo||aptoEquipo(id)),
-  fit=id=>mio(id)&&(addEq==null||((ZONAS[id]||{}).eq||"")===addEq),
+  esEq=id=>addEq==null||((ZONAS[id]||{}).eq||"")===addEq,fit=id=>mio(id)&&esEq(id),
   /* buscando uno que pide otro material se dice donde esta, para no crearlo otra vez */
   otros=q&&addSolo?Object.keys(EX).filter(id=>cabe(id)&&!aptoEquipo(id)).length:0,
-  /* y lo mismo con el que queda fuera del aparato elegido */
-  masEq=q&&addEq!=null?Object.keys(EX).filter(id=>mio(id)&&!fit(id)).length:0,
   /* HU-18: buscando uno excluido, se dice donde esta en vez de «Nada con» */
   fuera=q?Object.keys(no).filter(casa).length:0,
   /* HU-95: y el que ya esta en la rutina, con todas las palabras en su nombre. Si lo escrito
-     es ya casi el nombre, crear otro seria repetirlo */
+     es ya casi el nombre, crear otro seria repetirlo, aunque el aparato elegido lo deje fuera */
   pal=t=>iaLlano(t).split(/[^a-z0-9]+/).filter(w=>w.length>3),
-  ya=q?on.filter((id,i)=>EX[id]&&on.indexOf(id)===i&&q.split(/\s+/).every(w=>iaLlano(EX[id].name).indexOf(w)>=0)):[],
-  casi=ya.some(id=>pal(q).length*2>pal(EX[id].name).length),
+  puestos=q?on.filter((id,i)=>EX[id]&&on.indexOf(id)===i&&q.split(/\s+/).every(w=>iaLlano(EX[id].name).indexOf(w)>=0)):[],ya=puestos.filter(esEq),
+  casi=puestos.some(id=>pal(q).length*2>pal(EX[id].name).length),
+  /* y lo mismo con el que queda fuera del aparato elegido */
+  masEq=q&&addEq!=null?Object.keys(EX).filter(id=>mio(id)&&!fit(id)).length+puestos.length-ya.length:0,
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
   mine=Object.keys(loadCustom()).filter(fit).sort(byName),
   cat=Object.keys(EX).filter(id=>!EX[id].custom&&fit(id)).sort(byName),
@@ -4161,7 +4161,7 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
       <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">Ya está en esta rutina${se?"":"; hoy queda fuera"}</div></div>${se?`<div class="optck">${ic("right","sm")}</div>`:""}</div>`;},
     deBib=pintaAddBib(k,q),hay=!!q&&mine.length+cat.length+deBib+ya.length>0;
   /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
-  $("addNueva").hidden=hay;$("addFin").innerHTML=hay&&!casi?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
+  $("addNueva").hidden=hay||casi;$("addFin").innerHTML=hay&&!casi?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
   $("addList").innerHTML=ya.map(filaYa).join("")+(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(row).join(""):"")
     +(fuera?`<div class="optsub" style="padding:8px 4px">${fuera===1?"Hay uno más que está":"Hay "+fuera+" más que están"} en «Ejercicios que no haces», en Ajustes.</div>`:"")
     +(otros?`<div class="optsub" style="padding:8px 4px">${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».</div>`:"")

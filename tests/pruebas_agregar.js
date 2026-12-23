@@ -57,6 +57,14 @@
         expect([v(),q.top>=0&&q.bottom<=c+1,[...new Set(l)]]).toEqual([v(),true,Pruebas.reducido?[]:[J]]);};
       await llega();expect(v()).toBe("routine");app.w.openEditor(T);oye(app);app.w.openAddEx(T);oye(app);await llega();expect(v()).toBe("editor");expect(app.foto()).toEqual(antes);});
 
+    test("con un aparato elegido, lo que ya está y no es de ese aparato no sale: se dice dónde está, sin invitar a repetirlo",async app=>{
+      const ya=()=>app.$$("#addList [data-ya]").map(x=>x.dataset.ya),chip=t=>app.$$("#addEq button").find(b=>txt(b)===t).click(),crea=()=>[app.$("#addNueva").getClientRects().length>0,!!app.$("#addFin button")];
+      limpio(app,masa());await abre(app,"gym_tiron");busca(app,"jalón al pecho");expect(ya()).toEqual(["jalon_pecho"]);
+      chip("Banda elástica");expect([ya(),crea()]).toEqual([[],[false,false]]);expect(app.texto("#addList")).toContain("Hay uno más con otro aparato: quita el filtro «Banda elástica» para verlo.");
+      /* tambien cuando con ese aparato no queda nada que enseñar */
+      chip("Pared");expect([ya(),bib(app),crea()]).toEqual([[],[],[false,false]]);expect(app.texto("#addList")).toContain("Hay uno más con otro aparato");
+      chip("Máquina");expect(ya()).toEqual(["jalon_pecho"]);chip("Máquina");expect(ya()).toEqual(["jalon_pecho"]);app.reiniciarMemoria();});
+
     test("si hoy quedó fuera, lo dice y no lleva a una fila que no está",async app=>{
       limpio(app,Object.assign(masa(),{rp_session:{v:1,key:K,date:F.fecha(0),startedAt:Date.now(),lastAt:Date.now(),log:{},recorte:{min:30,quitar:["elevaciones_laterales"],series:{}}}}));await abre(app);
       expect(!!app.$('#routine .ex[data-ex="elevaciones_laterales"]')).toBe(false);busca(app,"elevaciones laterales");const f=app.$('#addList [data-ya="elevaciones_laterales"]');
