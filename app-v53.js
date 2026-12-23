@@ -4926,7 +4926,7 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   let h=`<div class="finhead">${ic(routIcon(k),"sm")} ${esc(r.name)}`
     +(finRescue?` · del ${fecha.split("-").reverse().join("/")}`:"")+(st.dur?` · ${st.dur} min`:"")+`</div>`;
   if(!st.exDone){
-    h+=`<div class="finempty">Todavía no has registrado nada en esta rutina.<br>Marca un ejercicio con ${ic("check","xs")} o registra una serie.</div>
+    h+=`<div class="finempty">${holdsAbiertos(k)||"Todavía no has registrado nada en esta rutina."}<br>Marca un ejercicio con ${ic("check","xs")} o registra una serie.</div>
       <button class="btn sec" onclick="closeFinish()">Volver</button>`;
     $("finBody").innerHTML=h;return;}
   h+=`<div class="finsum">
@@ -5705,8 +5705,8 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
   const pie=`<div class="donepie"><button class="gbtn go" onclick="sordo();exitToHome()">Volver al inicio</button></div>`;
   /* sin nada guardado (pendientes tras "Terminar asi", o todo saltado)
      nunca sale "Completada": no se hizo nada */
-  if(!sum){$("guided").innerHTML=`<div class="done"><h2 tabindex="-1">${esc(nom)}</h2>
-    <p class="mut">Nada nuevo que guardar: en esta sesión no hay series ni ejercicios marcados.</p></div>`+pie;return;}
+  if(!sum){const q=holdsAbiertos(k);$("guided").innerHTML=`<div class="done"><h2 tabindex="-1">${esc(nom)}</h2>
+    <p class="mut">${q?q+" No se anota como entreno porque no quedó ningún ejercicio marcado.":"Nada nuevo que guardar: en esta sesión no hay series ni ejercicios marcados."}</p></div>`+pie;return;}
   /* sin ninguna semana cumplida "Mejor racha: 0 semanas" no dice nada: solo
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];iaFinNuevo(k,sum);
@@ -5732,8 +5732,12 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
 /* HU-41: los sostenes, aparte de las series, y el que se alarga. En pantalla no se
    llaman asi, que aqui es ropa interior; y si ninguno llego al final se dice el tiempo,
    no «0 completos»: parar antes tambien cuenta (HU-98) */
-function finHolds(res){const h=res.holds||[],n=h.length,c=h.filter(x=>x.ok===true).length;
-  return (n?`<p class="donesub">Aguantaste ${n} ${plural(n,"vez","veces")}, ${c?(c<n?c+" ":n>1?"todas ":"")+"hasta el final":durHablada(h.reduce((t,x)=>t+x.sec,0))+(n>1?" en total":"")}</p>`:"")
+function diceHolds(h){const n=h.length,c=h.filter(x=>x.ok===true).length;
+  return n?`Aguantaste ${n} ${plural(n,"vez","veces")}, ${c?(c<n?c+" ":n>1?"todas ":"")+"hasta el final":durHablada(h.reduce((t,x)=>t+x.sec,0))+(n>1?" en total":"")}`:"";}
+/* HU-103: los segundos se guardan al pararlos, tambien si no se llega a marcar nada: cerrar asi no es «nada» */
+function holdsAbiertos(k){const s=loadSess(),t=s&&s.key===k?diceHolds([].concat(...Object.keys(campoSess(s,"holds")).map(id=>holdsSesion(s,id)))):"";return t&&t+", y queda guardado.";}
+function finHolds(res){const t=diceHolds(res.holds||[]);
+  return (t?`<p class="donesub">${t}</p>`:"")
     +(res.tiempos||[]).map(t=>`<div class="doneok">${ic("clock","xs")} ${esc(EX[t.id].name)}: la próxima, ${t.sec} s${esc(conNivel(EX[t.id],t.nivel))}</div>`).join("");}
 /* HU-65: «Volver al inicio» lleva a Inicio de verdad. Del guiado la pila es
    Inicio > rutina > guiado, y de la hoja de la rutina, Inicio > rutina (la

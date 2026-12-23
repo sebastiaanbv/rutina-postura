@@ -246,6 +246,16 @@
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.openRoutine(Q);app.w.startRoutine("piernas_pared");inicia(app);await para(app,12);app.w.finish();expect(app.texto("#guided .done .donesub")).toBe("Aguantaste 1 vez, 12 segundos");
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.openRoutine(Q);app.w.toggleCheck(FP,0);app.w.openFinish();app.w.confirmFinish();
       expect(app.texto("#guided .done")).not.toContain("Aguantaste");app.reiniciarMemoria();});
+    test("cerrar con segundos aguantados y ningún ejercicio marcado dice lo que se hizo, no «Nada nuevo que guardar» (HU-103)",async app=>{
+      const NO=" No se anota como entreno porque no quedó ningún ejercicio marcado.",fin=()=>app.$$("#guided .done .mut").map(txt);
+      await abre(app,F.vacio,Q,EQ);inicia(app);await para(app,12);await para(app,9);const h=JSON.stringify(holds(app,EQ));expect(holds(app,EQ)).toHaveLength(2);
+      /* la hoja de finalizar, lo mismo */
+      app.w.openFinish();expect(app.texto("#finBody")).toContain("Aguantaste 2 veces, 21 segundos en total, y queda guardado.");expect(app.texto("#finBody")).not.toContain("Todavía no has registrado nada");app.w.cierraHoja("finov");
+      app.w.finish();expect(fin()).toEqual(["Aguantaste 2 veces, 21 segundos en total, y queda guardado."+NO]);
+      expect(app.texto("#guided")).not.toMatch(/Nada nuevo|Completada/);expect(JSON.stringify(holds(app,EQ))).toBe(h);expect(app.leer("rp_history")||[]).toEqual([]);
+      await abre(app,F.vacio,Q,EQ);inicia(app);await acaba(app);app.w.finish();expect(fin()).toEqual(["Aguantaste 1 vez, hasta el final, y queda guardado."+NO]);
+      /* lo de otra rutina, o lo de otro dia, no es de esta */
+      await abre(app,conHolds({[EQ]:eq(3,20)}),Q,EQ);app.w.finish();expect(fin()[0]).toContain("Nada nuevo que guardar");app.reiniciarMemoria();});
     test("«sostén» y «sostenes», que aquí son ropa interior, no salen en ningún texto de la app (HU-98)",async()=>{
       /* el del codigo cambia de nombre en cada version: lo dice la pagina */
       const cod=/<script src="(app-[\w.-]+\.js)"/.exec(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text()))[1];
