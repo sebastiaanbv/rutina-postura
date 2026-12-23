@@ -450,7 +450,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .addrow input,.bwrow input{flex:1 1 10em;min-width:0;text-align:left;background:var(--sunk);
     border:1px solid var(--ctl-line);border-radius:var(--r-sm);padding:12px;font-size:var(--t-campo);font-weight:var(--w-med)}
   .addrow input{flex-basis:8em}
-  #se_w{width:3.6em} .bwrow input::placeholder{font-size:var(--t-sm)}   /* «142,5» y «Último 102,4» caben con la letra ancha de algunos Android (HU-125) */
+  #se_w{width:3.6em} .bwrow input::placeholder,.addsearch::placeholder{font-size:var(--t-sm)}   /* «142,5» y «Último 102,4» caben con la letra ancha de algunos Android (HU-125) */
   .numin::-webkit-outer-spin-button,.numin::-webkit-inner-spin-button,
   .setin::-webkit-outer-spin-button,.setin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 
@@ -1734,6 +1734,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #masov .ovcard,#planov .ovcard,#swapov .ovcard,#finov .ovcard,#iaov .ovcard{border-radius:var(--r-xl) var(--r-xl) 0 0;
     max-width:600px;max-height:84vh;max-height:84dvh;overflow:auto}
   #finov .ovcard{max-height:88vh;max-height:88dvh}
+  /* HU-125: la de agregar mide siempre lo mismo (su tope). Encogia con cada letra: con dos resultados el
+     buscador bajaba media pantalla mientras se escribia. «Cerrar» se queda abajo aunque la lista sea corta */
+  #swapov .ovcard:has(#addq){height:100vh;height:100dvh;display:flex;flex-direction:column} #swapov .ovcard:has(#addq)>*{flex:none} #swapov .ovcard:has(#addq)>.ovpie{margin-top:auto}
   .ovhead{display:flex;align-items:center;gap:var(--s3);padding:14px;border-bottom:1px solid var(--line)}
   .ovhead .t{font-weight:var(--w-bold);font-size:var(--t-md);flex:1;overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap}

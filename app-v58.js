@@ -2061,6 +2061,9 @@ const filaAgrega=(k,id,D)=>{const e=EX[id];
    Solo los que faltan: los de la app (yaEs) y los que ya creaste no se repiten. Sin buscar
    ni filtrar son doscientos: se ofrecen, no se vuelcan */
 const BIB_CORTA=30,PARECIDOS=6;let bibTodos=false;
+/* HU-125: los musculos de la rutina, en su orden y sin el calentamiento. La hoja abre por ellos: en orden
+   alfabetico, a un dia de tiron le salia primero «Abduccion de cadera con banda» */
+function musculosRut(k){return [...new Set(listaEntera(k).filter(id=>EX[id]&&!esCalor(k,{id:id})).map(musculoDe).filter(Boolean))];}
 function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"").trim(),H=q?hallaEj(q):null,casi=!!H&&!!H.casi,tuyos=tuyosLlano(),mat=equipo(),
   casa=id=>esEj(id)&&(!addMus||paraMus(id,addMus.m,k)),nota=t=>t?`<div class="optsub" style="padding:8px 4px">${t}</div>`:"",
   cabe=id=>on.indexOf(id)<0&&!no[id],mio=id=>!addSolo||aptoEquipo(id),esEq=id=>addEq==null||((ZONAS[id]||{}).eq||"")===addEq,fit=id=>cabe(id)&&mio(id)&&esEq(id),
@@ -2080,11 +2083,14 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
   sale=ya=>H.filter(x=>x.b?B.indexOf(x.b)>=0&&mioB(x.b)&&esEqB(x.b):A.indexOf(x)>=0&&(on.indexOf(x.id)>=0?esEq(x.id)&&(x.nom||ya):fit(x.id))),
   T=!q?[]:sale(casi).length?sale(casi):sale(true),L=casi?T.slice(0,PARECIDOS):T,ver=bibTodos?L.length:Math.min(L.length,BIB_CORTA),hay=L.length>0,nada=!!q&&!hay&&!fuera&&!otros&&!masEq,
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
-  D=dolidos(),mal=id=>!sinDolor(id,D),mine=q?[]:detrasSi(Object.keys(loadCustom()).filter(id=>casa(id)&&fit(id)).sort(byName),mal),
+  MR=q||addMus?[]:musculosRut(k),va=m=>{const i=MR.indexOf(m);return i<0?MR.length:i;},vaE=id=>esDeCalentar(id,ROUTINES[k].group)?MR.length:va(musculoDe(id)),
+  D=dolidos(),mal=id=>!sinDolor(id,D),mine=q?[]:detrasSi(Object.keys(loadCustom()).filter(id=>casa(id)&&fit(id)).sort((a,b)=>va(musculoDe(a))-va(musculoDe(b))||byName(a,b)),mal),
   /* completando un musculo, delante los que esa rutina ya tiene de repuesto y, en el gimnasio, los de peso */
   suyo=id=>!addMus?0:(ROUTINES[k].extras||[]).indexOf(id)>=0?0:ROUTINES[k].group==="Casa"||EX[id].load===true?1:2,mas=addMus&&!q&&goalPref()==="masa"?queSumar(addMus.m):null,
-  cat=q?[]:detrasSi(A.map(x=>x.id).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||byName(a,b)),mal),
-  bib=q?[]:detrasSi(B.filter(b=>mioB(b)&&esEqB(b)),b=>dueleBib(b,D)),verB=addEq!=null||addMus||bibTodos?bibTodos?bib.length:Math.min(bib.length,BIB_CORTA):0,
+  cat=q?[]:detrasSi(A.map(x=>x.id).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||vaE(a)-vaE(b)||byName(a,b)),mal),
+  /* lo que carga lo que duele no encabeza su musculo, ni en un dia de fuerza lo que es de calentar: va con lo demas */
+  deM=MR.map((m,i)=>[zonaLabel(m),cat.filter(id=>vaE(id)===i&&!mal(id))]).filter(x=>x[1].length),resto=cat.filter(id=>!deM.some(x=>x[1].indexOf(id)>=0)),
+  bib=q?[]:detrasSi(B.filter(b=>mioB(b)&&esEqB(b)).sort((a,b)=>va(a.p[0])-va(b.p[0])),b=>dueleBib(b,D)),verB=addEq!=null||addMus||bibTodos?bibTodos?bib.length:Math.min(bib.length,BIB_CORTA):0,
   boton=(n,v)=>v<n?`<button type="button" class="minibtn vertodas" onclick="verBib('${k}')">${v?"Ver los "+n:"Ver "+n+" ejercicios más"}</button>`:"";
   /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
   $("addNueva").hidden=hay||igual||!!addMus;
@@ -2097,7 +2103,7 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
     +nota(masEq&&`${masEq===1?"Hay uno más":"Hay "+masEq+" más"} con otro aparato: quita el filtro «${nomEq(addEq)}» para ${masEq===1?"verlo":"verlos"}.`)
     +(casi&&hay?`<h2 class="blockt">¿Es este?</h2>`:"")+L.slice(0,ver).map(x=>x.b?filaAgregaBib(k,x.b,D):on.indexOf(x.id)>=0?filaYa(x.id):filaAgrega(k,x.id,D)).join("")+boton(L.length,ver)
     +(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(id=>filaAgrega(k,id,D)).join(""):"")
-    +(cat.length?`<h2 class="blockt">Del catálogo</h2>`+cat.map(id=>filaAgrega(k,id,D)).join("")
+    +(cat.length?deM.concat([[deM.length?"Otros músculos":"Del catálogo",resto]]).map(([t,l])=>l.length?`<h2 class="blockt">${esc(t)}</h2>`+l.map(id=>filaAgrega(k,id,D)).join(""):"").join("")
       :nota(nada?`Nada con «${esc(q)}»${addMus?" para este músculo.":". Créalo con el botón de arriba."}`
         :q||mine.length||bib.length?"":addMus?window.BIB&&"Con lo que tienes no queda ninguno por agregar."+(mat&&addSolo?" Mira en «Ver todos».":"")
         :addEq!=null&&`Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.`));

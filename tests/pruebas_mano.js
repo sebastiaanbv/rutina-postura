@@ -170,4 +170,30 @@
         const e=app.$("#se_w");if(mide(app,e,"142,5")>util(app,e)+.5)mal.push(q+"al corregir una serie «142,5» "+Math.round(mide(app,e,"142,5"))+" en "+Math.round(util(app,e)));app.ev("sessionLog={}");});
       app.reiniciarMemoria();expect(mal).toEqual([]);});
   });
+
+  /* ---------- 4. la hoja de agregar ---------- */
+  escenario("A mano (HU-125) · la hoja de agregar",F.dueno,()=>{
+    const abre=async(app,k,D)=>{app.reiniciarMemoria();const d=D||F.dueno();delete d.rp_session;app.sembrar(d);await app.ev("bibCarga()");app.w.openRoutine(k);oye(app);app.w.openAddEx(k);app.quieto();};
+    const cierra=async app=>{app.w.closeSwap?app.w.closeSwap():app.w.history.back();await app.espera(320);};
+    const grupos=app=>{const o=[];[...app.$("#addList").children].forEach(e=>{if(e.matches("h2"))o.push([txt(e),[]]);else if(e.matches(".planopt")&&o.length)o[o.length-1][1].push(e.querySelector(".chip[data-ex]").dataset.ex);});return o;};
+    test("abre por los músculos de esa rutina, en su orden; lo demás, después; y lo que carga lo que duele no va delante",async app=>{
+      const vistos=[];for(const [k,D] of [[E],[T],[P],[A,F.madre()],[Q,F.madre()]]){await abre(app,k,D);
+        const EX=app.ev("EX"),m=app.ev("musculoDe"),calor=app.ev("ROUTINES")[k].warm||[],M=[...new Set(app.w.effList(k).filter(id=>calor.indexOf(id)<0).map(m).filter(Boolean))],
+          g=grupos(app).filter(x=>x[0]!=="Tus ejercicios"),nom=app.ev("zonaLabel"),tit=g.map(x=>x[0]),mios=M.map(nom).filter(t=>tit.indexOf(t)>=0);
+        expect(g.length).toBeGreaterThan(1);expect([k,tit]).toEqual([k,mios.concat("Otros músculos")]);
+        g.slice(0,-1).forEach(([t,l])=>{l.forEach(id=>expect([k,id,nom(m(id)),app.ev("sinDolor")(id),app.ev("esDeCalentar")(id,app.ev("ROUTINES")[k].group)]).toEqual([k,id,t,true,false]));
+          expect(l).toEqual(l.slice().sort((a,b)=>EX[a].name.localeCompare(EX[b].name,"es")));});
+        /* no se pierde ninguno ni sale dos veces */
+        const todos=[].concat(...g.map(x=>x[1])),ya=app.ev("yaEnK")(k),no=app.ev("noHaces()");expect(todos.length).toBe(new Set(todos).size);
+        const debe=Object.keys(EX).filter(id=>app.ev("esEj")(id)&&!EX[id].custom&&ya.indexOf(id)<0&&!no[id]&&app.ev("aptoEquipo")(id));expect(todos.slice().sort()).toEqual(debe.sort());
+        vistos.push(g[0][0]);await cierra(app);}
+      expect(new Set(vistos).size).toBeGreaterThan(2);app.reiniciarMemoria();});
+    test("al escribir, borrar o filtrar, ni la hoja ni el buscador se mueven, y «Cerrar» sigue abajo",async app=>{
+      const mal=[];await aCada(app,[[320,640],[390,844],[820,1180],[1366,768]],[100,130],async q=>{await abre(app,T);
+        const y=()=>{app.quieto();const r=s=>{const b=app.$(s).getBoundingClientRect();return Math.round(b.top)+"-"+Math.round(b.height);};return [r("#swapov .ovcard"),r("#addq"),r("#addEq"),r("#swapov .ovpie")].join(" ");},y0=y(),i=app.$("#addq");
+        for(const t of ["r","remo","remo gironda","zancada bulgara","zzzzqq",""]){i.value=t;i.dispatchEvent(new app.w.Event("input",{bubbles:true}));if(y()!==y0)mal.push(q+"con «"+t+"»: "+y()+", era "+y0);}
+        app.$$("#addEq button").forEach(b=>{b.click();if(y()!==y0)mal.push(q+"con el filtro «"+txt(b)+"»: "+y());b.click();});
+        const p=app.$("#swapov .ovpie").getBoundingClientRect(),c=app.$("#swapov .ovcard").getBoundingClientRect();if(Math.abs(p.bottom-c.bottom)>2)mal.push(q+"«Cerrar» no está abajo");await cierra(app);});
+      app.reiniciarMemoria();expect(mal).toEqual([]);});
+  });
 })();
