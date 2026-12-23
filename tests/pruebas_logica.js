@@ -15,6 +15,8 @@
   escenario("Lógica central",F.vacio,()=>{
 
     /* ---------- integridad de los datos del programa ---------- */
+    test("las listas dicen «glúteo e isquios», y «y» en lo demás (v60)",async app=>{await app.w.entCarga();
+      for(const f of ["enLista","crLista"])for(const [l,t] of [[["glúteo","isquios"],"glúteo e isquios"],[["pecho","espalda","isquios"],"pecho, espalda e isquios"],[["remo","Hip thrust"],"remo e Hip thrust"],[["isquios","glúteo"],"isquios y glúteo"],[["agua","hielo"],"agua y hielo"],[["pecho"],"pecho"]])expect([f,app.ev(f)(l)]).toEqual([f,t]);});
     test("toda rutina referencia ejercicios que existen en EX y ZONAS",app=>{
       const R=app.ev("ROUTINES"),EX=app.ev("EX"),Z=app.ev("ZONAS"),faltan=[];
       Object.keys(R).forEach(k=>{const r=R[k],ids=[].concat(r.list||[],r.warm||[],r.secondary||[],r.extras||[]);

@@ -2034,7 +2034,7 @@ const crNo=(c,l)=>[l.some(r=>r.minutos!=null&&!crBien(r.minutos))?"la app arma s
   Array.isArray(c.aparatos)&&c.aparatos.some(q=>!EQ[q])?"aparatos: "+Object.keys(EQ).join(", "):"",crMalTexto(l.map(r=>String(r.nombre||"")))].filter(Boolean);
 
 /* ---- enseñar ---- */
-const crSeg=s=>enMin(s)||(s===60?"1 min":s+" s"),crDesc=s=>s?crSeg(s):"sin descanso",crLista=l=>l.length>1?l.slice(0,-1).join(", ")+" y "+l[l.length-1]:l.join("");
+const crSeg=s=>enMin(s)||(s===60?"1 min":s+" s"),crDesc=s=>s?crSeg(s):"sin descanso",crLista=l=>l.length?enLista(l):"";
 function crCuanto(id,d){const e=EX[id],s=d.sets||1,l=/side$/.test(e.type)?" por lado":"";
   return crPorTiempo(id)?(s>1?s+" × ":"")+crSeg(+d.holdSec)+l:s+" × "+d.reps+l;}
 /* los ejercicios de k, con el calentamiento en una linea */
