@@ -1172,7 +1172,7 @@ document.addEventListener("visibilitychange",function(){
   avisoVivo();   /* HU-49 */
   if(document.hidden){scheduleRem();return;}   /* HU-28: lo que suene fuera dice lo de ahora */
   if(tickFn)tickFn();
-  if(inGuided())requestWake();
+  if(quiereLuz)requestWake();
   miraDia();
   /* HU-80: se vuelve de quitar o dar el permiso de avisos en el navegador */
   if($("settings").classList.contains("active")){if(!ajTema)renderSettings();else if(ajTema==="recordatorios")renderTimes();}});
@@ -5358,7 +5358,7 @@ function confirmFinish(){const k=curRoutine,o=cierraSesion(k,"sheet",!!finRescue
        ser la del final, y de el se vuelve a Inicio */
     if(enInicio()){cierraHoja("finov");try{history.replaceState({v:"routine",k:k},"");}catch(e){}}
     else cierraHojaFin();
-    doneScreen(o,k);show("guided");return;}
+    doneScreen(o,k);show("guided");releaseWake();return;}
   cierraHoja("finov");history.back();}
 function discardSession(){const k=curRoutine;tiraSesion(k);
   finRescue=null;cierraHoja("finov");history.back();
@@ -5863,14 +5863,16 @@ function ayudaHTML(s){if(corrige)return "";const x=dueleHTML(s);if(x)return x;co
    contador no se ve. Se resuelve por dos vias, ninguna imprescindible:
    mantener la pantalla despierta mientras dura el guiado, y avisar con una
    notificacion cuando el descanso termina con la app en segundo plano. */
-let wakeLock=null;
+/* quiereLuz: se esta entrenando. El resumen del final tambien es #guided y no cuenta: con el telefono en
+   el banco no se apagaba nunca (HU-118). Se concede un poco despues de pedirla: si ya no hace falta, se devuelve */
+let wakeLock=null,quiereLuz=false;
 function keepAwakeOn(){return prefGet("keepAwake",true)!==false;}
 function restNotifyOn(){return prefGet("restNotify",false)===true;}
-function requestWake(){if(!keepAwakeOn()||wakeLock||document.hidden)return;
+function requestWake(){quiereLuz=true;if(!keepAwakeOn()||wakeLock||document.hidden)return;
   try{if(navigator.wakeLock&&navigator.wakeLock.request)
-    navigator.wakeLock.request("screen").then(l=>{wakeLock=l;
-      l.addEventListener("release",()=>{wakeLock=null;});}).catch(()=>{wakeLock=null;});}catch(e){wakeLock=null;}}
-function releaseWake(){try{if(wakeLock){wakeLock.release();wakeLock=null;}}catch(e){wakeLock=null;}}
+    navigator.wakeLock.request("screen").then(l=>{if(!quiereLuz||wakeLock){l.release();return;}wakeLock=l;
+      l.addEventListener("release",()=>{if(wakeLock===l)wakeLock=null;});}).catch(()=>{wakeLock=null;});}catch(e){wakeLock=null;}}
+function releaseWake(){quiereLuz=false;try{if(wakeLock){wakeLock.release();wakeLock=null;}}catch(e){wakeLock=null;}}
 function inGuided(){const g=$("guided");return !!(g&&g.classList.contains("active"));}
 /* si el navegador soporta disparadores, la notificacion se programa y llega
    aunque la pagina se haya congelado; si no, se lanza al terminar la cuenta */
@@ -6133,7 +6135,7 @@ function finish(){clearTimer();toastFuera();
   if(o.res&&o.res.lleno){$("guided").innerHTML=`<div class="done"><h2 tabindex="-1">No cupo en el teléfono</h2>
     <p class="mut">Tus series siguen aquí, sin guardar. Libera espacio en el teléfono y vuelve a intentarlo; no cierres la app mientras tanto.</p>
     <button class="gbtn go" style="margin-top:22px" onclick="finish()">Intentar de nuevo</button></div>`;return;}
-  doneScreen(o,curRoutine);}
+  doneScreen(o,curRoutine);releaseWake();}
 /* HU-65: un solo final. Lo que se cuenta ANTES de guardar y el guardado: la
    semana de antes ("Semana cumplida" sale en la sesion que la cumple, no en
    las que vienen despues esa misma semana) y los pendientes (con pendientes,
@@ -6782,7 +6784,7 @@ const PON={
     if(!l.length||!GROUPS.some(g=>grupoDe(g)===n))return false;
     if(l.length===GROUPS.length)delete p.grupos;else p.grupos=l.map(grupoDe);
     if(!jset("rp_prefs",p))return false;verTodas=false;return true;},
-  pantalla:on=>{const ok=prefSet("keepAwake",!!on);if(!keepAwakeOn())releaseWake();else if(inGuided())requestWake();return ok;},
+  pantalla:on=>{const ok=prefSet("keepAwake",!!on);if(inGuided()){const q=quiereLuz;releaseWake();if(q)requestWake();}return ok;},
   sonido:v=>Object.keys(SONIDO).indexOf(v)>=0&&prefSet("sound",v),
   /* cuerpo: el que dibuja los músculos, "h" o "m" (HU-82) */
   cuerpo:v=>(v==="h"||v==="m")&&prefSet("cuerpo",v),

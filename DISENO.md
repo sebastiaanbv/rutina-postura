@@ -1082,7 +1082,8 @@ perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro
 - **La prueba cuenta, no cronometra** (`pruebas_rapida.js`): una pantalla no puede leer más veces con dos años que con dos
   meses. Los milisegundos dependen de la máquina; las lecturas, no.
 - **La batería:** con la app quieta solo gastaba el anillo del descanso (`--dur-tick`, §7). Las figuras las mueve la tarjeta
-  gráfica sin despertar a la página, y la pantalla se queda encendida solo dentro del guiado.
+  gráfica sin despertar a la página. **La pantalla se queda encendida hasta el resumen, no con él** (`quiereLuz`): ese
+  también es `#guided`, y con el teléfono en el banco no se apagaba nunca. El ajuste dice «Solo mientras haces una rutina».
 - **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
   horas y la descarga (al volver a abrir, dos archivos).
 

@@ -66,6 +66,27 @@
       app.ev("tickFn();tickFn();tickFn()");expect(o.takeRecords().length).toBe(0);
       app.ev("restEnds-=1000;tickFn()");expect(o.takeRecords().length).toBeGreaterThan(0);o.disconnect();
       expect(app.texto("#rv")).toBe("60");app.reiniciarMemoria();app.w.show("home");});
+    /* el ajuste dice «Solo mientras haces una rutina»: con el resumen puesto y el telefono en el banco no se apagaba nunca */
+    test("la pantalla se queda encendida mientras se entrena y se suelta al salir el resumen, acabe como acabe",async app=>{
+      const w=app.w,n=w.navigator,antes=Object.getOwnPropertyDescriptor(n,"wakeLock"),vivas=new Set(),t=()=>app.espera(20);
+      Object.defineProperty(n,"wakeLock",{configurable:true,value:{request(){const l=new w.EventTarget();vivas.add(l);
+        l.release=()=>{vivas.delete(l);return w.Promise.resolve().then(()=>{l.dispatchEvent(new w.Event("release"));});};return w.Promise.resolve(l);}}});
+      const entra=()=>{app.reiniciarMemoria();app.sembrar(F.dueno());w.openRoutine(K);w.startRoutine("press_banca_db");},
+        anota=()=>w.apuntaSerie("press_banca_db",20,8,null,app.ev("stepi"));
+      try{w.show("home");await t();
+        entra();await t();expect(vivas.size).toBe(1);anota();w.renderRest(60,Date.now());await t();expect(vivas.size).toBe(1);w.clearTimer();
+        w.finish();await t();expect(!!app.$("#guided.active .done")).toBe(true);expect(vivas.size).toBe(0);
+        /* mirar otra cosa y volver al resumen no la enciende; a media rutina, si */
+        w.document.dispatchEvent(new w.Event("visibilitychange"));await t();expect(vivas.size).toBe(0);
+        w.exitToHome();await t();entra();await t();expect(vivas.size).toBe(1);
+        vivas.forEach(l=>l.release());await t();w.document.dispatchEvent(new w.Event("visibilitychange"));await t();expect(vivas.size).toBe(1);
+        /* desde «Finalizar rutina», sin pasar por el guiado */
+        w.show("home");await t();expect(vivas.size).toBe(0);app.reiniciarMemoria();app.sembrar(F.dueno());w.openRoutine(K);w.startRoutine("press_banca_db");anota();w.openRoutine(K);await t();
+        w.openFinish();await t();w.confirmFinish();await app.hasta(()=>!app.$("#finov.show"),3000,"que se cierre la hoja");await t();expect(!!app.$("#guided.active .done")).toBe(true);expect(vivas.size).toBe(0);
+        /* salir antes de que el telefono conteste, y volver a entrar enseguida */
+        w.show("home");w.show("guided");w.show("home");await t();expect(vivas.size).toBe(0);
+        w.show("guided");await t();w.show("home");w.show("guided");await t();w.show("home");await t();expect(vivas.size).toBe(0);
+      }finally{if(antes)Object.defineProperty(n,"wakeLock",antes);else delete n.wakeLock;app.reiniciarMemoria();w.show("home");}});
   });
 
   /* de cero: el buscador se prepara con la primera letra */
