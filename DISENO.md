@@ -936,6 +936,21 @@ mancuernas, la barra fija, las paralelas, el rack, la Smith y las demás de la t
   cinturón, que quedaba plegada. Solo con el gesto de rodilla: el hip thrust con mancuerna la lleva en la cadera, y arriba del
   cuerpo las mancuernas pesan. Lo que eligió la persona sigue delante.
 
+**En la prensa y el hack squat también valen la búlgara y la zancada** (HU-108, `releva`, `resuelve`). Son los relevos de
+siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro nombre en la tabla de patrones.
+
+- **El orden**: la Smith (otra estación, el mismo gesto), la búlgara, la zancada con mancuernas y la sentadilla con cinturón
+  de la biblioteca; la copa, detrás. A una pierna el agarre no manda: con la mitad del peso la pierna ya trabaja lo suyo. En el
+  hack squat, que trae la Smith de fábrica, la zancada queda en «Otros parecidos».
+- **Lo que ya es de la rutina va antes que lo ajeno.** Un opcional que vale por el puesto sale con los suyos y lo dice
+  («Opcional de esta rutina»): la búlgara aquí, el curl concentrado en los curls y el press francés en los tríceps. Mientras
+  ocupa un puesto no está en los opcionales ni se ofrece en otro; si ya se agregó, tiene su sitio y no se ofrece.
+- **Las molestias siguen mandando.** Con una anotada en lo que cargan (`sinDolor`), ni búlgara ni zancada: doblan más la
+  rodilla y de una en una.
+- **Contar por lado ya no deja fuera a uno propio ni, en los ejercicios grandes, a uno de la app.** Un remo a una mano de la
+  biblioteca salía para el remo en máquina solo la primera vez. En lo pequeño el patrón no basta: la rotación externa y las
+  aperturas inversas comparten músculo y no son lo mismo.
+
 **La ayuda de las dominadas asistidas no se guarda, y es a propósito por ahora** (HU-101). En ellas menos es mejor, y todo lo
 que lee un peso supone lo contrario: el récord, el 1RM, la propuesta, el estancado, la descarga, los kilos movidos, la
 gráfica, el dictado, la copia y el entrenador. Guardarla como un peso normal celebraría pasar de 20 a 40 kg de ayuda; en

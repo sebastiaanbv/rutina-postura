@@ -2346,8 +2346,18 @@ function estacionDe(x){const q=eqDe(x),e=typeof x==="object"?{custom:1,fig:x.s}:
 function mismaEstacion(a,b){const x=estacionDe(a);return !!x&&x===estacionDe(b);}
 function otraEstacion(a,b){const x=estacionDe(a),y=estacionDe(b);return x===null||y===null||!x&&!y?eqDe(a)!==eqDe(b):x!==y;}
 /* HU-101: en el puesto de una prensa o un hack squat, una sentadilla con la mancuerna en las manos
-   la acaba el agarre antes que la pierna. Vale, pero detras de lo que se puede cargar parecido */
-const limitaAgarre=(x,id)=>eqDe(x)==="mancuerna"&&(EX[id]||{}).load===true&&patronDe(id)==="rodilla"&&/^(maquina|barra)$/.test(eqDe(id));
+   la acaba el agarre antes que la pierna. Vale, pero detras de lo que se puede cargar parecido.
+   HU-108: a una pierna no: con la mitad del peso ya trabaja lo suyo */
+const pesadoPierna=id=>(EX[id]||{}).load===true&&patronDe(id)==="rodilla"&&/^(maquina|barra)$/.test(eqDe(id)),
+  limitaAgarre=(x,id)=>pesadoPierna(id)&&eqDe(x)==="mancuerna"&&(typeof x==="object"?x.pat:patronDe(x))!=="zancada",
+  /* id vale por o: hace lo mismo o, en ese puesto, es la bulgara o la zancada de siempre. Cargan la rodilla
+     de una en una: con molestia ahi, no */
+  releva=(id,o)=>mismaFuncion(id,o)||pesadoPierna(o)&&!!eqDe(id)&&mismaFuncion(id,o,true)&&sinDolor(id),
+  /* un opcional de la rutina que vale por o: ya es suyo, asi que va antes que lo de fuera */
+  opcionalDe=(k,id,o)=>((ROUTINES[k]||{}).extras||[]).indexOf(id)>=0&&relevable(o)&&releva(id,o);
+/* cuanto resuelve id con o ocupado: lo que hace lo mismo en otra estacion, antes que nada */
+function resuelve(k,id,o){const m=mismaFuncion(id,o),op=opcionalDe(k,id,o);
+  return !releva(id,o)?0:!otraEstacion(id,o)||limitaAgarre(id,o)?1:m?op?5:4:op?3:2;}
 
 /* ---- donde va ----
    Criterio de entrenador. Se calienta primero (moverse, y luego movilidad); lo que
@@ -2805,13 +2815,15 @@ function sePropone(k,o){const no=noHaces(),otros=deOtroHueco(k,o);
 function sinAparatos(k){return (ROUTINES[k]||{}).group==="Gimnasio"?["banda","silla","wall"]:["maquina","polea","barra","pullbar","banco"];}
 /* HU-87: delante, el que hace el mismo movimiento y, de esos, el que se hace en otra estacion:
    la del original es la que suele estar ocupada. Uno propio que hace lo mismo vale aunque uno
-   lleve peso y el otro no (HU-99): la dominada asistida salia para el jalon solo la primera vez */
+   lleve peso y el otro no (HU-99): la dominada asistida salia para el jalon solo la primera vez.
+   HU-108: contar por lado no lo hace otro ejercicio, si vale por el original. En lo pequeño, solo uno
+   propio o un opcional: girar el hombro y abrirlo llevan el mismo musculo y no son lo mismo */
 function candidatosCambio(k,o,LOGS){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=LOGS||loadLogs(),cal=id=>EX[id].tag==="calent",
-    igual=id=>mismaFuncion(id,o)?otraEstacion(id,o)&&!limitaAgarre(id,o)?2:1:0,suya=id=>EX[id].custom&&relevable(o)&&mismaFuncion(id,o)&&(r.group==="Gimnasio"||!EX[id].load),
+    igual=id=>resuelve(k,id,o),suya=id=>EX[id].custom&&relevable(o)&&mismaFuncion(id,o)&&(r.group==="Gimnasio"||!EX[id].load),
     sinApt=sinAparatos(k),
     se=sePropone(k,o),vale=id=>id!==o&&se(id),dec=((r.swaps||{})[o]||[]).filter(vale);
   if(!e||!zona(o))return dec;
-  return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&EX[id].type===e.type&&(EX[id].load===e.load||suya(id))
+  return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&(EX[id].type===e.type||relevable(o)&&mismoConteo(id,o)&&releva(id,o)&&(esGrande(o)||EX[id].custom||opcionalDe(k,id,o)))&&(EX[id].load===e.load||suya(id))
       &&cal(id)===cal(o)&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0)&&aptoEquipo(id))
     .sort((a,b)=>igual(b)-igual(a)||(L[b]&&L[b].length?1:0)-(L[a]&&L[a].length?1:0)||EX[a].name.localeCompare(EX[b].name,"es")).slice(0,5));}
 /* original (salvo que hoy o en el programa este en otro hueco), el de ahora si
@@ -2869,29 +2881,31 @@ function filaOpc(k,id,on,attrs,mas){const q=(ZONAS[id]||{}).eq;
     <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(ultimaVezTxt(k,id))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
 function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delPrograma(k,o)||!!(enHueco(k,o)||{}).por,otra=sessConflict(k),n=(sessLog(k)[cur]||[]).length,
     siempre=!!otra||cambioSiempre,l=cambioRadar?opcionesRadar(k,o,cambioRadar):opcionesCambio(k,o),
-    fila=id=>filaOpc(k,id,id===cur,`role="button" onclick="${id===cur&&(igual||!siempre)?"closeSwap()":cambioRadar?`bajoElDedo();pideCambio('${k}','${o}','${id}')`:`tocaCambio('${k}','${o}','${id}',${!siempre})`}"`,id===o?"Ejercicio principal · ":""),
-    /* los del puesto, y aparte los que solo se le parecen */
-    suyos=l.filter(id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0),otros=l.filter(id=>suyos.indexOf(id)<0),
+    fila=id=>filaOpc(k,id,id===cur,`role="button" onclick="${id===cur&&(igual||!siempre)?"closeSwap()":cambioRadar?`bajoElDedo();pideCambio('${k}','${o}','${id}')`:`tocaCambio('${k}','${o}','${id}',${!siempre})`}"`,id===o?"Ejercicio principal · ":op(id)?"Opcional de esta rutina · ":""),
+    /* los del puesto y los opcionales de la rutina que valen por el (HU-108), y aparte los que solo se le parecen */
+    dec=id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0,op=id=>!cambioRadar&&!dec(id)&&opcionalDe(k,id,o),
+    suyos=l.filter(id=>dec(id)||op(id)),otros=l.filter(id=>suyos.indexOf(id)<0),
     /* HU-95: en el gimnasio, con la maquina ocupada se busca otra. Si a la vista no queda
        ninguna que haga lo mismo (HU-99), la biblioteca va delante, detras de lo que eligio la persona */
-    aVista=suyos.concat(suyos.length<2?otros:[]),pesa=id=>id!==cur&&APARATO.test(eqDe(id))&&mismaFuncion(id,cur)&&otraEstacion(id,cur)&&!limitaAgarre(id,cur),
-    /* HU-101: si por delante quedaria una que limita el agarre, las que cargan parecido (las suyas y
-       las de la biblioteca) van antes que ella */
-    mio=id=>id===o||id===cur||misAlt(k,o).indexOf(id)>=0,frena=aVista.some(id=>!mio(id)&&limitaAgarre(id,cur)),
-    mios=cambioRadar?suyos:suyos.filter(mio).concat(frena?aVista.filter(id=>!mio(id)&&pesa(id)):[]),
-    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&(frena||!aVista.some(pesa));
+    como=pesadoPierna(o)?o:cur,pesa=id=>id!==cur&&(APARATO.test(eqDe(id))||op(id))&&releva(id,como)&&otraEstacion(id,cur)&&!limitaAgarre(id,como),
+    /* HU-101: en un puesto pesado de pierna sin otra del puesto que cargue parecido, las que si (las suyas y
+       las de la biblioteca) van a la vista y antes que la que limita el agarre */
+    mio=id=>id===o||id===cur||misAlt(k,o).indexOf(id)>=0,pierna=!cambioRadar&&pesadoPierna(o)&&!suyos.some(id=>id!==o&&dec(id)&&pesa(id)),
+    pocos=pierna||suyos.filter(dec).length<2,aVista=pocos?l:suyos,
+    mios=cambioRadar?suyos:suyos.filter(mio).concat(pierna?l.filter(id=>!mio(id)&&pesa(id)):[]),
+    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&(pierna||!aVista.some(pesa));
   $("swapTitle").textContent="Cambiar ejercicio";
   $("swapBody").innerHTML=(cambioRadar?`<div class="finhead">${esc(EX[cambioRadar].name)}</div>`
       :(otra?`<div class="last">Tienes ${esc(ROUTINES[otra].name)} a medias: el cambio de solo hoy se elige con esta rutina en marcha.</div>`
         :`<div class="mchips cuando" role="group" aria-label="Hasta cuándo vale el cambio">${[[false,"Solo hoy"],[true,"Siempre en esta rutina"]].map(([v,t])=>`<button type="button" class="mchip${v===siempre?" on":""}" aria-pressed="${v===siempre}" onclick="cambioSiempre=${v};pintaCambio('${k}','${o}');document.querySelector('#swapBody .mchip.on').focus()">${t}</button>`).join("")}</div>`)
         +(n?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc(EX[cur].name)}.</div>`:""))
     +mios.map(fila).join("")+(delante?'<div id="cambioAntes"></div>':"")+suyos.filter(id=>mios.indexOf(id)<0).map(fila).join("")
-    +(otros.some(id=>mios.indexOf(id)<0)?`<details class="cxz parecidos"${suyos.length<2?" open":""}><summary>Otros parecidos</summary>${otros.filter(id=>mios.indexOf(id)<0).map(fila).join("")}</details>`:"")
+    +(otros.some(id=>mios.indexOf(id)<0)?`<details class="cxz parecidos"${pocos?" open":""}><summary>Otros parecidos</summary>${otros.filter(id=>mios.indexOf(id)<0).map(fila).join("")}</details>`:"")
     +(cambioRadar?"":'<div id="cambioBib"></div>')
     /* HU-18: el original excluido no se ofrece, pero se puede traer de vuelta */
     +(cambioRadar?"":no[o]?`<div class="last">${esc(EX[o].name)} está entre los que no haces. <button class="exact" onclick="bajoElDedo();vuelveAIncluir('${o}')">Volver a incluir</button></div>`:"")
     +(!cambioRadar&&EX[cur]&&!no[cur]?`<button class="minibtn nopro" onclick="bajoElDedo();pideExcluir('${cur}','${k}','${o}')">${ic("close","xs")} No volver a proponer ${esc(shortName(cur))}</button>`:"");
-  pintaCambioBib(k,o,cur,!siempre,l.length<2?"solo":l.length<3);}
+  pintaCambioBib(k,o,cur,!siempre,l.length<2?"solo":l.filter(id=>!op(id)).length<3);}
 function pideCambio(k,o,id){const act=ocupa(k,o),n=(sessLog(k)[act]||[]).length,otra=sessConflict(k);
   $("swapBody").innerHTML=`<div class="finhead">${esc((EX[act]||{}).name||act)} ${ic("right","xs")} ${esc(EX[id].name)}</div>`
     +(n&&act!==id?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc((EX[act]||{}).name||act)}.</div>`:"")
@@ -3460,9 +3474,9 @@ function openAlt(id){altId=id;pushHist({ov:"swap"});$("swapTitle").textContent="
     <input id="altq" class="addsearch" type="search" maxlength="80" placeholder="Buscar otro…" aria-label="Buscar otro ejercicio" oninput="pintaAlt()"><div id="altList" class="planbody" style="padding:0"></div>`;
   pintaAlt();if(!window.BIB)bibCarga().then(()=>{if(altId===id&&$("altList"))pintaAlt();});alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");}
 function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=$("altq").value.trim(),H=q?hallaEj(q):null,se=sePropone(k,o),sinApt=sinAparatos(k),
-    ya=altDe(k,id).concat(o,id),ord=x=>(otraEstacion(x,id)?2:0)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
+    ya=altDe(k,id).concat(o,id),ord=x=>2*resuelve(k,x,id)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
     mas=H?H.filter(x=>x.id&&ya.indexOf(x.id)<0&&se(x.id)).map(x=>x.id).slice(0,H.casi?PARECIDOS:20):Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)
-      &&mismaFuncion(x,id)&&(EX[x].custom||sinApt.indexOf(eqDe(x))<0)&&aptoEquipo(x)).sort((a,b)=>ord(b)-ord(a)||nom(a,b)).slice(0,8),
+      &&releva(x,id)&&(EX[x].custom||sinApt.indexOf(eqDe(x))<0)&&aptoEquipo(x)).sort((a,b)=>ord(b)-ord(a)||nom(a,b)).slice(0,8),
     fila=on=>x=>filaOpc(k,x,on,`role="checkbox" aria-checked="${on}" onclick="marcaAlt('${x}')"`),tuyos=tuyosLlano(),
     bib=!window.BIB?[]:H?H.filter(x=>x.b&&!esTuyo(tuyos,x.b)).map(x=>x.b).slice(0,H.casi?PARECIDOS-Math.min(mas.length,3):10):parecidosBib(k,id);
   $("altList").innerHTML=mias.filter(esEj).map(fila(true)).join("")+(H&&H.casi&&mas.length+bib.length?`<h2 class="blockt">¿Es este?</h2>`:"")+mas.map(fila(false)).join("")

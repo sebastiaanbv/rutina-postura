@@ -237,7 +237,7 @@
       app.reiniciarMemoria();});
     test("en el gimnasio nunca se propone lo vetado, lo excluido ni espalda con mancuernas",app=>{
       const EX=app.ev("EX"),Z=app.ev("ZONAS"),R=app.ev("ROUTINES");let vistos=0;
-      const fuera=["remo_polea","aperturas_db","press_frances"];
+      const fuera=["remo_polea","aperturas_db","press_frances"],LADO=["sentadilla_bulgara cuadriceps","zancadas_db cuadriceps","curl_concentrado biceps"];   /* los unicos que relevan por lado a uno que no lo es */
       [null,fuera].forEach(ex=>{app.reiniciarMemoria();const D=F.dueno();D.rp_swaps={};if(ex)D.rp_excluidos=Object.fromEntries(ex.map(id=>[id,{date:AYER,motivo:"gusto"}]));app.sembrar(D);
         GYM.forEach(k=>R[k].list.concat(app.w.extrasOn(k)).forEach(o=>{const c=app.w.candidatosCambio(k,o),lista=ids(app,k),decl=(R[k].swaps||{})[o]||[];vistos+=c.length;
           const mal=c.filter(id=>VETOS.indexOf(id)>=0||(ex||[]).indexOf(id)>=0||(Z[id].eq==="mancuerna"&&Z[id].p[0]==="espalda")||lista.indexOf(id)>=0||!EX[id]||EX[id].del);
@@ -245,9 +245,9 @@
           /* primero los de la rutina, y como mucho cinco mas: mismo musculo, conteo y carga */
           const d=decl.filter(id=>c.indexOf(id)>=0),resto=c.slice(d.length);
           expect(c.slice(0,d.length)).toEqual(d);expect(resto.length).toBeLessThan(6);
-          /* y de esos, delante los que hacen el mismo movimiento (HU-87) */
-          const mf=resto.map(id=>!!app.w.mismaFuncion(id,o)),no=mf.indexOf(false);expect([k,o,no>=0&&mf.lastIndexOf(true)>no]).toEqual([k,o,false]);
-          resto.forEach(id=>expect([id,Z[id].p[0],EX[id].type,EX[id].load]).toEqual([id,Z[o].p[0],EX[o].type,EX[o].load]));}));});
+          /* y de esos, delante los que hacen el mismo movimiento (HU-87) o valen por el: la búlgara y la zancada en una prensa (HU-108) */
+          const mf=resto.map(id=>!!app.ev("releva")(id,o)),no=mf.indexOf(false);expect([k,o,no>=0&&mf.lastIndexOf(true)>no]).toEqual([k,o,false]);
+          resto.forEach(id=>expect([id,Z[id].p[0],EX[id].type,EX[id].load]).toEqual([id,Z[o].p[0],LADO.includes(id+" "+Z[o].p[0])?EX[o].type+"_side":EX[o].type,EX[o].load]));}));});
       expect(vistos).toBeGreaterThan(20);
       app.reiniciarMemoria();});
     test("en casa no se proponen máquinas, poleas ni barras",app=>{
