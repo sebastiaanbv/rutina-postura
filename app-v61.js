@@ -6586,6 +6586,11 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
   if(!sum){const q=holdsAbiertos(k);$("guided").innerHTML=`<div class="done"><h2 tabindex="-1">${esc(nom)}</h2>
     <p class="mut">${q?q+" No se anota como entreno porque no quedó ningún ejercicio marcado.":"Nada nuevo que guardar: en este entreno no hay series ni ejercicios marcados."}</p></div>`+pie;return;}
   const prs=(sum&&sum.pr)||[];iaFinNuevo(k,sum);
+  /* HU-137: el que quedo abierto cuenta en la semana en que se hizo. Cerrado el lunes, «Esta semana: 0 de 3» parecia que no
+     habia contado: se dice como quedo aquella. s: su lunes, o "" si es la de ahora */
+  const s=res.dia<wkKey(new Date())?lunDe(res.dia):"",m=s&&gymSessionsByWeek(),g=s&&metaSem(s,jget("rp_weekgoal",{}),m),
+    [cual,van,meta]=s?[s===masDias(wkKey(new Date()),-7)?"Semana pasada":"Semana del "+dmLabel(s),m[s]||0,g==null?weekGoal():g]:["Esta semana",w.hechas,w.goal],
+    fuerza=GYMKEYS.indexOf(k)>=0,media=fuerza&&quedoAMedias(k,res.dia);
   const prHTML=prs.length?`<div class="doneprs finin" style="--i:3"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
     +prs.map(p=>`<div class="r"><span>${esc(nombreEj(p.id))}${p.kind?`<small class="k">${esc(prDice(p.kind))}</small>`:""}</span><b>${junta(fmtSet(p,p.id))}</b></div>`).join("")+`</div>`:"";
   /* los sostenes (HU-41), a la vez que los records: van justo encima */
@@ -6600,8 +6605,8 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
       <div class="finin" style="--i:1"><b>${sum.sets}</b><span>${plural(sum.sets,"serie","series")}</span></div>
       <div class="finin" style="--i:2">${terceraCifra(k,sum.vol,sum.dur)}</div></div>`:""}
     ${hoHTML}${prHTML}
-    <div class="finin" style="--i:${prs.length||hoHTML?4:3}"><div class="donest">${w.goal?`<span class="wkring" aria-hidden="true">${ringSVG(w.hechas/w.goal,34,4.5)}</span>Esta semana: <span class="n">${w.hechas} de ${w.goal}</span>`:empiezas()||`${ic("moon","sm")} Semana de descanso`}</div>
-    ${GYMKEYS.indexOf(k)>=0&&quedoAMedias(k,res.dia)?`<p class="donemed">A medias: ${NO_SUMA}.</p>`:""}
+    <div class="finin" style="--i:${prs.length||hoHTML?4:3}"><div class="donest">${meta?`<span class="wkring" aria-hidden="true">${ringSVG(van/meta,34,4.5)}</span>${cual}: <span class="n">${van} de ${meta}</span>`:!s&&empiezas()||`${ic("moon","sm")} Semana de descanso`}</div>
+    ${media?`<p class="donemed">A medias: ${NO_SUMA}.</p>`:s&&fuerza?`<p class="donemed">Cuenta para la semana en que lo hiciste.</p>`:""}
     ${w.semanaOK&&!ya?`<div class="doneok">${ic("flame","xs")} Semana cumplida · ${w.racha} ${plural(w.racha,"seguida","seguidas")}</div>`:""}
     ${vuelveHTML(k,res?res.dia:today())||(w.mejor?`<p class="donesub">Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")}</p>`:"")}
     <div id="iaFinBox" aria-live="polite">${iaFinHTML()}</div></div>
