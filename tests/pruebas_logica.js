@@ -1192,7 +1192,9 @@
     CAMBIOS_HU40={
     madreMasa:{"salud_fuerza_a abduccion_banda":conBanda(12,true),"salud_fuerza_b remo_banda":remo(conBanda(12,true))},
     madre:{"salud_fuerza_a abduccion_banda":conBanda(12),"salud_fuerza_b remo_banda":remo(conBanda(12))}};
-  const CAMBIOS_OBJETIVOS={
+  const LIGERO="gym_tiron remo_maquina",CAMBIOS_OBJETIVOS={
+    /* HU-122: Tiron iba con 60 × 10 y lo ultimo fue el Empuje, mas ligero, con 55 × 10: v36 le pedia 55 × 11. Sale de Tiron */
+    dueno:{[LIGERO]:{w:60,reps:11,why:"La vez pasada 10: hoy 11 con el mismo peso"}},
     madreMasa:Object.assign({},CAMBIOS_HU79.madreMasa,CAMBIOS_HU40.madreMasa),
     madre:Object.assign({
       /* HU-16: en salud el rango lleno solo en la ultima sesion se mantiene.
@@ -1208,6 +1210,11 @@
       "salud_fuerza_b remo_db":mantenido(2,12,"2 kg × 12")},CAMBIOS_HU40.madre)};
   /* HU-93: pasos que el programa ganó después de v36 */
   const PASOS_NUEVOS=["salud_fuerza_a equilibrio_unipodal","salud_fuerza_b equilibrio_unipodal"];
+  /* HU-122: lo pedido es lo de v36, y el porque nombra la rutina de la que sale cuando no es la de hoy: con el nombre y
+     la primera serie de la ultima vez, y sin cambiar nada mas de la frase */
+  const deDonde=(app,juego,c,t)=>{const [k,id]=c.split(" "),u=(juego().rp_logs[id]||[]).filter(r=>(r.sets||[]).length).pop(),m=t&&/^La vez pasada (\d+)(?=.*: hoy )/.exec(t.why||"");
+    if(!m||!u||!u.k||u.k===k||c===LIGERO)return t;expect([c,+m[1]]).toEqual([c,u.sets[0].reps]);
+    return Object.assign({},t,{why:"En "+app.w.planShort(u.k)+", "+app.w.fmtSet(u.sets[0],id)+t.why.slice(m[0].length)});};
   escenario("Lógica · objetivos de hoy igual que v36 salvo lo previsto (referencia guardada)",F.vacio,()=>{
     JUEGOS_OBJ.forEach(([nombre,juego])=>{
       test("todayTarget de todas las rutinas coincide con v36 ("+nombre+")",async app=>{
@@ -1217,7 +1224,7 @@
         expect(PASOS_NUEVOS.filter(c=>!(c in r.objetivos))).toEqual([]);
         /* que la comparacion no sea entre vacios */
         expect(Object.keys(ref.objetivos).filter(c=>ref.objetivos[c]&&!ref.objetivos[c].nuevo).length).toBeGreaterThan(10);
-        Object.keys(ref.objetivos).forEach(c=>{const esperado=c in cambios?cambios[c]:ref.objetivos[c];
+        Object.keys(ref.objetivos).forEach(c=>{const esperado=deDonde(app,juego,c,c in cambios?cambios[c]:ref.objetivos[c]);
           expect({[c]:r.objetivos[c]}).toEqual({[c]:esperado});});
         /* un cambio previsto es de verdad un cambio, y de un objetivo que existe */
         Object.keys(cambios).forEach(c=>{expect(c in ref.objetivos).toBe(true);
@@ -1231,7 +1238,7 @@
         expect(JSON.stringify(juego())).toContain('"rir"');
         expect(JSON.stringify(sinRir())).not.toContain('"rir"');
         const ref=REFERENCIA_OBJETIVOS_V36[nombre],r=await fotoObjetivos(app,sinRir),cambios=CAMBIOS_OBJETIVOS[nombre]||{};
-        Object.keys(ref.objetivos).forEach(c=>{const esperado=c in cambios?cambios[c]:ref.objetivos[c];
+        Object.keys(ref.objetivos).forEach(c=>{const esperado=deDonde(app,juego,c,c in cambios?cambios[c]:ref.objetivos[c]);
           expect({[c]:r.objetivos[c]}).toEqual({[c]:esperado});});
         app.reiniciarMemoria();app.sembrar(F.vacio);});});
   });

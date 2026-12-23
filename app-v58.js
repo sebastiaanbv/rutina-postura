@@ -8681,7 +8681,7 @@ function bandaDesde(id){const f=campoSess(loadPrefs(),"banda")[id];
 /* la sesion r es con la banda de f (bandaDesde) y no con la anterior */
 function conBanda(f,r){const p=f.split("+");return r.date>p[0]||(r.date===p[0]&&(p[1]==null||(Number(r.t)||0)>+p[1]));}
 /* entre la sesion a y la b, la siguiente, se cambio de banda */
-function cambioBanda(id,a,b){const f=bandaDesde(id);return !!f&&!conBanda(f,a)&&conBanda(f,b);}
+function cambioBanda(id,a,b,f){if(f==null)f=bandaDesde(id);return !!f&&!conBanda(f,a)&&conBanda(f,b);}
 function ponBanda(id,f){const p=loadPrefs(),b=Object.assign({},campoSess(p,"banda"));
   if(f)b[id]=f;else delete b[id];
   if(Object.keys(b).length)p.banda=b;else delete p.banda;return jset("rp_prefs",p);}
@@ -8743,20 +8743,24 @@ const seriePri=r=>r.sets.find(x=>ayudaDe(x)!=null)||r.sets[0];
    x fue floja al lado de y, de otra rutina y con el mismo rango, que si llego al minimo: con menos kilos (o mas
    ayuda) o, en masa, sin llegar. Un dia ligero, otro sitio en la rutina o un mal dia: nada de eso es perder
    fuerza. En salud, quedarse corto manda en todas.
-   No lo es si ese dia dolia, si la app mando bajar («Bajar 10 %», otra banda) o tras un paron */
+   No lo es si ese dia dolia, si la app mando bajar («Bajar 10 %», otra banda) o tras un paron. c: lo que se lee
+   del telefono, una vez por lista y no por sesion (HU-118) */
 const kgPri=r=>{const s=seriePri(r),a=ayudaDe(s);return a!=null?-a:Number(s.w)||0;},menosKg=(x,y)=>kgPri(x)<kgPri(y)-1e-9;
-function floja(id,x,y){if(!x||!y||!x.k||!y.k||x.k===y.k||conA(x)!==conA(y)||!mismoRango(rangoRec(id,x),rangoRec(id,y)))return false;
-  const R=reglaObjetivo(),min=rangoRec(id,y)[0],s=repsDe(seriePri(y))>=min&&(menosKg(x,y)||R.cortaFloja&&repsDe(seriePri(x))<min)&&(salidaDe(id)||{});
-  return !!s&&!(s.accion==="bajar"&&y.date<=s.date&&x.date>=s.date)&&diasEntre(y.date,x.date)<=R.paronDias&&!dueleEl(id,x.date)&&!cambioBanda(id,y,x);}
+function floja(id,x,y,c){if(!x||!y||!x.k||!y.k||x.k===y.k||conA(x)!==conA(y)||!mismoRango(rangoRec(id,x),rangoRec(id,y)))return false;
+  c=c||{};if(!c.R)Object.assign(c,{R:reglaObjetivo(),s:salidaDe(id)||{},P:loadPain(),f:bandaDesde(id)});
+  const {R,s}=c,min=rangoRec(id,y)[0];
+  return repsDe(seriePri(y))>=min&&(menosKg(x,y)||R.cortaFloja&&repsDe(seriePri(x))<min)&&!(s.accion==="bajar"&&y.date<=s.date&&x.date>=s.date)
+    &&diasEntre(y.date,x.date)<=R.paronDias&&!dueleEl(id,x.date,c.P)&&!cambioBanda(id,y,x,c.f);}
 /* las sesiones de l (con series, la mas vieja delante) que dicen cuanta fuerza hay: sin las flojas al lado de la
    ultima que no lo fue. Es lo que miran los records, la sobrecarga, el radar y el indice. Con una sola rutina, todas */
-function sinFlojas(id,l){const u={};return l.filter(r=>{const m=rangoRec(id,r)[0];if(floja(id,r,u[m]))return false;u[m]=r;return true;});}
+function sinFlojas(id,l){const u={},c={};return l.filter(r=>{const m=rangoRec(id,r)[0];if(floja(id,r,u[m],c))return false;u[m]=r;return true;});}
 /* de l (la mas nueva delante), las que valen para la propuesta de k: sin las flojas de otras al lado de la ultima
-   de aqui (la que se quedo corta, solo si aun se parte de aqui: de la otra no se escoge la buena y se calla la mala). Y si aqui se fue flojo R.ligeraVeces seguidas, siempre al lado de la ultima de otra, es que aqui toca
+   de aqui (la que se quedo corta, solo si aun se parte de aqui: de la otra no se escoge la buena y se calla la
+   mala). Y si aqui se fue flojo R.ligeraVeces seguidas, siempre al lado de la ultima de otra, es que aqui toca
    asi: solo las de aqui. Se acaba la primera vez que aqui se iguala a la otra. Lo demas se comparte, como siempre */
-function carril(k,id,l){const R=reglaObjetivo(),out=[];let mia=null,otra=null,n=0;
-  l.slice().reverse().forEach(x=>{if(x.k===k){n=floja(id,x,otra)?n+1:0;mia=x;}
-    else if(x.k){otra=x;if(n>=R.ligeraVeces||floja(id,x,mia)&&(menosKg(x,mia)||out[0]===mia))return;}
+function carril(k,id,l){const R=reglaObjetivo(),out=[],c={};let mia=null,otra=null,n=0;
+  l.slice().reverse().forEach(x=>{if(x.k===k){n=floja(id,x,otra,c)?n+1:0;mia=x;}
+    else if(x.k){otra=x;if(n>=R.ligeraVeces||floja(id,x,mia,c)&&(menosKg(x,mia)||out[0]===mia))return;}
     out.unshift(x);});
   return out;}
 /* la primera serie de a pide mas que la de b: mas peso (menos ayuda), o mas en 1RM o en repeticiones */
