@@ -1278,7 +1278,7 @@ function entSemana(cs,vs){vs.forEach(v=>{delete v.el;});if(!cs.some(c=>ENT_CUENT
         suma(de);});return true;});
       cs.forEach((c,i)=>{if(vs[i].el===false){const D=c.dia?fechaDe(c.dia):today();if(quedoAMedias(c.rutina,D))no.push(entRut(c.rutina)+", a medias: "+NO_SUMA+".");}});
       const B=gymSessionsByWeek(),g=jget("rp_weekgoal",{}),n=wkKey(new Date());Object.keys(Object.assign({},A,B)).forEach(k=>{if((A[k]||0)!==(B[k]||0))w[k]=1;});
-      const W=Object.keys(w).sort().reverse().map(k=>[k,A[k]||0,B[k]||0,k===n?metaViva():g[k]!=null?g[k]:weekGoal()]);
+      const W=Object.keys(w).sort().reverse().map(k=>[k,A[k]||0,B[k]||0,k===n?metaViva():(z=>z!=null?z:weekGoal())(metaSem(k,g,B))]);
       return W.length?{no:no.filter((t,i)=>no.indexOf(t)===i),w:W}:null;});}
   catch(e){vs.forEach(v=>{delete v.el;});return null;}
   finally{[sessionLog,sessionLogKey,sessSaltados,sessRepaso,prSinGuardar,sesSuelta,sessCommitted]=mem;}}

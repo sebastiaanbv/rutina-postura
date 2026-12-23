@@ -1461,10 +1461,12 @@ function planDesde(){const d=prefGet("planDesde","");return FECHA.test(d)&&d<=to
 /* la meta de la semana en curso (o la del lunes l; s: los dias sueltos, si no son los guardados). En la
    que se puso el plan, lo de antes de ese dia no se debe: cuentan los que quedaban y lo que ya se hubiera
    hecho, tambien ese dia, sin pasar de la de siempre. HU-115: lo puesto en descanso solo para su fecha, tampoco. 0: semana
-   de descanso o, puesto el plan sin dias suyos por delante, una que aun no empieza (HU-119): se leia «0 de 1» sin poder hacerlo */
+   de descanso o, puesto el plan sin dias suyos por delante, una que aun no empieza (HU-119): se leia «0 de 1» sin poder hacerlo.
+   HU-121: en esa no se debe nada, pero lo que se entrene la cumple: puesto el sabado, el domingo entrenado no sumaba */
 function metaViva(l,s){l=l||wkKey(new Date());const n=weekGoal(),d=planDesde(),p=loadPlan(),q=noSeDeben(l,p,s||loadSemana());if(d<=l||!p.some(esFuerza))return n-q;
+  const quedan=p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length;if(!quedan&&lunDe(d)===l)return Math.min(n,gymSessionsByWeek()[l]||0);
   const ya=histRows().reduce((s,r)=>s+(GYMKEYS.indexOf(r.key)>=0&&r.date>=l&&(r.date<d||r.date===d&&!esFuerza(p[dowDe(d)]))?r.cuenta:0),0);
-  return Math.min(n,ya+p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length)-q;}
+  return Math.min(n,ya+quedan)-q;}
 /* HU-115: cuantos dias de fuerza de la semana l se quitaron solo por esa vez. El que paso a otro dia de la
    misma semana se sigue debiendo. No hay que mirar cuando se marco: un dia que ya paso no se puede cambiar.
    Sin plan no hay dias suyos: la meta son tres, y baja si los descansos no dejan sitio */
@@ -1476,6 +1478,9 @@ function noSeDeben(l,p,s){const d=planDesde(),fs=DIAS7.map(i=>masDias(l,i));if(!
 function sinMeta(f){const l=lunDe(f);return (l<wkKey(new Date())?jget("rp_weekgoal",{})[l]:metaViva(l))===0;}
 function porEmpezar(f){const l=lunDe(f),d=planDesde();return d>l&&lunDe(d)===l&&!noSeDeben(l,loadPlan(),loadSemana())&&sinMeta(f);}
 function semDescanso(f){return sinMeta(f)&&!porEmpezar(f);}
+/* la meta de la semana k, de su foto (gs; m: lo hecho en cada una). HU-121: la que no empezaba y se entreno, guardada con 0
+   por la v58 o apuntada despues, se cumplio. Se lee asi y la foto no se toca: si se borra lo apuntado, vuelve a no deberse */
+function metaSem(k,gs,m){return gs[k]===0&&m[k]&&porEmpezar(k)?Math.min(weekGoal(),m[k]):gs[k];}
 /* «Empiezas el lunes», o "" si esta semana no es de esas */
 function empiezas(){const f=porEmpezar(today())&&Array.from({length:14},(x,i)=>masDias(today(),i+1)).find(f=>esFuerza(planCrudo(f)));
   return f?"Empiezas el "+DOWLONG[dowDe(f)]:"";}
@@ -1489,7 +1494,7 @@ function weekStats(){const m=gymSessionsByWeek(),goal=metaViva(),hoy=new Date();
   const actual=wkKey(hoy),hechas=m[actual]||0,gs=jget("rp_weekgoal",{}),nuevas=gs[actual]!==goal?{[actual]:goal}:{};
   Object.keys(loadSemana()).map(lunDe).forEach(k=>{if(k<actual&&gs[k]==null)nuevas[k]=metaViva(k);});
   if(Object.keys(nuevas).length)jset("rp_weekgoal",Object.assign(gs,nuevas));
-  const meta=weekGoal(),gOf=k=>gs[k]!=null?gs[k]:meta;
+  const meta=weekGoal(),gOf=k=>{const g=metaSem(k,gs,m);return g!=null?g:meta;};
   let racha=0,cur=wkMonday(hoy);
   for(;;){cur.setDate(cur.getDate()-7);const k=ds(cur),g=gOf(k);if(g===0)continue;
     if((m[k]||0)>=g)racha++;else break;
@@ -1599,16 +1604,16 @@ function weekRecap(semana){const fin=masDias(semana,6),antes=masDias(semana,-7),
     en=(l,a,b)=>l.filter(x=>x.date>=a&&x.date<=b),hist=histRows(),rows=en(hist,semana,fin),act=loadAct(),
     logs=loadLogs(),s=sumaSeries(logs,d=>d>=semana&&d<=fin);
   if(!rows.length&&!s.sets&&!en(act,semana,fin).length)return null;
-  const salud=goalPref()==="salud",gs=jget("rp_weekgoal",{}),hechas=gymSessionsByWeek()[semana]||0,
+  const salud=goalPref()==="salud",m=gymSessionsByWeek(),g=metaSem(semana,jget("rp_weekgoal",{}),m),hechas=m[semana]||0,
     s0=sumaSeries(logs,d=>d>=antes&&d<=finAntes),prs=prReales(diasDesde(antes),logs),
     bw=loadBW(),p=ma7(bw,fin),p0=ma7(bw,finAntes),dif=(a,b)=>s0.sets?a-b:null,post={};
   rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)<0)post[r.date]=1;});
   const pr=porEjercicio(en(prs,semana,fin)).length;
-  return {salud:salud,hechas:hechas,meta:gs[semana]===0?0:+gs[semana]||weekGoal(),sesiones:rows.length,postura:Object.keys(post).length,
+  return {salud:salud,hechas:hechas,meta:g===0?0:+g||weekGoal(),sesiones:rows.length,postura:Object.keys(post).length,
     min:minutosSemana(hist,act,semana,fin).total,kg:Math.round(s.vol),
     /* contra la semana de antes; si en ella no hubo series no hay con que comparar */
     series:s.sets,dSeries:dif(s.sets,s0.sets),records:pr,dRecords:dif(pr,porEjercicio(en(prs,antes,finAntes)).length),
-    musculo:salud||!hechas||gs[semana]===0?null:musculoCorto(semana,fin,logs,en(hist,masDias(semana,-21),fin)),
+    musculo:salud||!hechas||g===0?null:musculoCorto(semana,fin,logs,en(hist,masDias(semana,-21),fin)),
     peso:p!=null&&p0!=null?Math.round((p-p0)*10)/10:null};}
 /* el musculo al que le faltaron mas series (mas de una, como en Progreso), de los
    que trabajan las rutinas que se usan: las del plan y las hechas en rows */
