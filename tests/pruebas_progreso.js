@@ -328,7 +328,7 @@
     cae("medidas",/ \S+ \(cm\) \[.*$/,"");
     cae("constancia",/ Según tu plan semanal\./," En 28 días, según tu plan semanal.");
     cae("postura",/^(\d+ de 28 días) Aquí .*$/,"Postura y cuello Cuenta la frecuencia, no la carga $1");
-    cae("mes",/^(\S+ hasta hoy) (\d+ entren\S+) ([+−]\d+)/,(_,t,n,d)=>{const m=/(\d+) a medias\./.exec(o.mes),f=/(\d+) entrenos de fuerza/.exec(o.mes)[1],l=(+f<parseInt(n,10)?[f+" de fuerza"]:[]).concat(m?[m[1]+" a medias"]:[]);return t+" "+(l.length?l.join(", ")+" · ":"")+(d==="+0"?"igual que":d+" que")+" en septiembre "+n+" "+n+" "+d;});
+    cae("mes",/^(\S+ hasta hoy) (\d+ entren\S+) ([+−]\d+)/,(_,t,n,d)=>{const m=/(\d+) a medias\./.exec(o.mes),f=/(\d+) entrenos de fuerza/.exec(o.mes)[1],l=(+f<parseInt(n,10)?[f+" de fuerza"]:[]).concat(m?[m[1]+" a medias"]:[]);return t+" "+l.concat("").join(", ").replace(/, $/," ")+n+" "+(d==="+0"?"igual que":d+" que")+" en septiembre "+n+" "+d;});   /* bajo el total (HU-137) */
     x.historial=o.historial;x.records=o.records;
     return x;}
   /* compara la pantalla con la referencia, salvo los bloques que se digan */

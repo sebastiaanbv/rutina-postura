@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v62 · Nada se pierde | en revisión | Acabar un entreno pasada la medianoche · borrar un entreno y «Deshacer» · borrar el de hoy y repetirlo · «pon el press a 12 repeticiones» al entrenador |
 | v61 · De corrido | publicada | Acabar un ejercicio y pasar al siguiente · salir y «Continuar» · corregir una serie · «Más» → «Me molesta» · un día pasado vacío en el Calendario |
 | v60 · A la vista | publicada | La app en un computador · en casa, «Cambiar ejercicio» · Progreso, «Qué hacer ahora» · el final de un entreno · armar una semana de 45 o 60 min |
 | v59 · Sin trabas | publicada | «Que la app la arme» con una molestia anotada · «Editar rutina» (tocar un ejercicio, y «Dejarla en 60 min») · Calendario → «Añadir series» · un ejercicio tuyo sin animación |
@@ -31,6 +32,20 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v62 en palabras simples
+
+**Qué cambia**
+
+- **Entrenar pasada la medianoche cuenta.** Antes, si empezabas a las 11:40 de la noche y acababas a las 12:30, la app partía el entreno en dos mitades «a medias», ninguna contaba y la racha volvía a cero. Ahora es uno solo, del día en que empezó.
+- **Borrar un entreno se puede deshacer.** Y si borras el de hoy y lo repites, se guarda entero.
+- **Lo que hiciste un día no se queda pegado al siguiente.** Si dejas la app abierta, Calendario y Progreso pasan solos al día nuevo.
+- **El entrenador cambia también las repeticiones** de un ejercicio de la rutina, o los segundos si va por tiempo.
+- **Arreglos pequeños:** el resumen del mes dice qué compara, una copia recién restaurada ya no pide otra copia, y «Lo hice» de un día de descarga propone lo que pedía ese día.
+
+**Tus datos** entran igual. Los entrenos que la medianoche ya partió no se unen solos: en el Calendario, «Contarlo como completo» los recupera.
+
+**Sin comprobar:** un teléfono de verdad, un iPad y el entrenador con una clave de verdad.
 
 ## v61 en palabras simples
 

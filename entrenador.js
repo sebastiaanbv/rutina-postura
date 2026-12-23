@@ -286,7 +286,7 @@ function entSesion(){const s=loadSess();if(!s)return "";const l=sessLog(s.key),c
    martes»), donde esta y lo que cambio desde el anterior */
 function entContexto(){const idx=histIndex(),d=new Date(),dias=[0,1,2,3,4,5,6,7].map(n=>{const f=dOffset(n),h=(idx[f]||[]).map(x=>x.key);
     return (n===0?"hoy ":n===1?"ayer ":"")+entDow(f)+" "+f+(h.length?" ("+h.join(", ")+")":"");});
-  return ["[Datos de la app. No los escribió la persona]","Ahora: "+entDow(today())+" "+today()+", "+horaDe(d)+".",
+  return ["[Datos de la app. No los escribió la persona]","Ahora: "+entDow(today())+" "+today()+", "+horaDe(d)+(ds(d)===today()?"":", pasada la medianoche: su entreno de hoy empezó antes y sigue abierto")+".",
     "Días (entre paréntesis, lo registrado): "+dias.join("; ")+".",
     "Próximos (lo que toca): "+[0,-1,-2,-3,-4,-5,-6].map(n=>{const f=dOffset(n);return (n?n===-1?"mañana ":"":"hoy ")+entDow(f)+" "+f+" "+entPlanId(tocaEn(f));}).join("; ")+".","Está viendo "+entPantalla()+"."+entAhora(),entSesion()].concat(entS.nov||[]).filter(Boolean).join("\n");}
 /* la ficha: lo que hace falta casi siempre. Va una vez, al empezar */
@@ -436,8 +436,11 @@ function entEjs(a){const out=[];
       const o={w:m==="peso"?v.serie.peso_kg:0,reps:v.serie.reps};if(m==="ayuda"&&v.serie.peso_kg!=null)o.a=v.serie.peso_kg;if(v.serie.rir!=null)o.rir=v.serie.rir;l.push(o);}
     const ya=out.find(y=>y.id===id);if(ya)ya.l=ya.l.concat(l);else out.push({id:id,l:l});}
   return {l:out};}
-/* una hora que no dijo no se inventa: queda sin ella, a mediodia para el orden */
-function entSello(D,hora){let t=hora?new Date(D+"T"+hora+":00").getTime():D===today()?Date.now():dlocal(D).getTime()+43200000;
+/* una hora que no dijo no se inventa: queda sin ella, a mediodia para el orden.
+   Con el de ayer aun abierto pasada la medianoche (HU-136), «hoy» es ayer y la
+   hora de ahora ya no es suya: va al final de ese dia, detras del abierto */
+const entEsYa=D=>D===ds(new Date());
+function entSello(D,hora){let t=hora?new Date(D+"T"+hora+":00").getTime():entEsYa(D)?Date.now():dlocal(D).getTime()+(D===today()?86340000:43200000);
   const ya={[sessCommitted]:1},L=loadLogs();loadHist().forEach(x=>{ya[histStamp(x)]=1;});
   Object.keys(L).forEach(id=>L[id].forEach(r=>{if(r.date===D)ya[r.t]=1;}));
   while(ya[t])t++;return t;}
@@ -446,9 +449,6 @@ function entPonRegistro(a,rec){let i=a.length;while(i&&(a[i-1].date>rec.date||a[
 /* los records de una sesion guardada, con las reglas de siempre (prDeHoy), que
    miran «hoy» y «lo de antes»: se les presta la fecha D y el historial anterior a t.
    Todo seguido y con vuelta en finally: nadie mas lo ve */
-/* quita los vistos y la marca de volcado de k ese dia: ya no hay sesion que los explique */
-function entSinVistos(D,k,a){return ["rp_checks","rp_logged"].every(c=>{const o=jget(c,{}),v=(o[D]||{})[k];if(!v)return true;
-  delete o[D][k];if(!Object.keys(o[D]).length)delete o[D];if(a){o[a]=o[a]||{};o[a][k]=Object.assign({},o[a][k],v);}return jset(c,o);});}
 /* una sesion entera que ya termino, de hoy o de otro dia. Es la misma que se
    guarda al finalizar: se arma como la abierta, pasa por persistSession y
    recordSession, y la de verdad, si la hay a medias, vuelve como estaba */
@@ -464,7 +464,7 @@ function entGuarda(k,D,ejs,hora,min,toda){const t=entSello(D,hora),hoy=D===today
   if(!ok)return false;
   const L=jget("rp_logs",{}),h=jget("rp_history",[]),e=h.shift();
   sum.ids.forEach(id=>{const a=L[id]||[],i=a.findIndex(r=>r.t===t&&r.date===D);if(i>=0)entPonRegistro(a,a.splice(i,1)[0]);});
-  if(!hora&&!hoy)e.time="";
+  if(!hora&&!entEsYa(D))e.time="";
   if(typeof toda==="boolean")e.completa=toda;
   let i=0;while(i<h.length&&histStamp(h[i])>t)i++;h.splice(i,0,e);
   if(!jset("rp_logs",L)||!jset("rp_history",h.slice(0,HISTMAX))||antes&&!markLogged(D,k,Object.keys(antes)))return false;
@@ -518,7 +518,7 @@ function entLleva(c,a){const D=fechaDe(c.dia),k=c.rutina,x=entUna(D,k,c.hora).x,
   const i=h.findIndex(y=>y.iso===x.iso&&y.key===k),e=h.splice(i,1)[0];
   if(a){const d=new Date(n);e.iso=d.toISOString();e.day=DAYS[d.getDay()];e.date=a.split("-").reverse().join("/");
     let j=0;while(j<h.length&&histStamp(h[j])>n)j++;h.splice(j,0,e);}
-  if(!jset("rp_logs",L)||!jset("rp_history",h)||!entSesiones(D,k).length&&!entSinVistos(D,k,a))return false;
+  if(!jset("rp_logs",L)||!jset("rp_history",h)||!quitaVistos(D,k,a))return false;
   recalcStreak();return true;}
 const entDet=(D,k,x)=>dayRows(D,k,Date.parse(x.iso)).map(r=>[entNom(r.id),entSerT(r.id,r.sets),"—"]);
 
@@ -784,16 +784,23 @@ const ENT_TIPOS={
       const a=dose(k,id,true).sets,b=c.series==null?dose(k,por,true,por===o?null:o).sets:c.series;
       return {t:"Cambio en "+entRut(k),l:[["Ejercicio",entNom(id),entNom(por)]].concat(a!==b?[["Series",String(a),String(b)]]:[]),n:["Para siempre. Lo que ya registraste se queda."]};},
     h:c=>cambiaEj(c.rutina,origenDe(c.rutina,c.ejercicio_id,SIEMPRE),c.por_id)&&entPonSer(c.rutina,c.por_id,c.series)},
-  dosis:{d:"Para siempre: series y descanso de un ejercicio en una rutina. Lo que no cambie, null.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,series:ENT_J.nul(ENT_J.i("De 1 a 6.")),descanso_s:ENT_J.nul(ENT_J.i("Segundos, de 0 a 300."))},
+  dosis:{d:"Para siempre: series, repeticiones y descanso de un ejercicio en una rutina. Lo que no cambie, null.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,series:ENT_J.nul(ENT_J.i("De 1 a 6.")),descanso_s:ENT_J.nul(ENT_J.i("Segundos, de 0 a 300.")),
+      reps:ENT_J.nul(ENT_J.i("Las del primer día: con «de 12 a 15», 12.")),segundos:ENT_J.nul(ENT_J.i("En los que van por tiempo, en vez de reps."))},
     v(c){const k=c.rutina,id=c.ejercicio_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id)||effList(k,SIEMPRE).indexOf(id)<0)return entE(id+" no está en esa rutina");
-      const d=dose(k,id,true),s=c.series,r=c.descanso_s,l=[];
+      const d=dose(k,id,true),s=c.series,r=c.descanso_s,l=[],n=["Para siempre."],mal=crRango(c,id);
       if(s!=null&&!iaEnRango(s,1,6,true)||r!=null&&!iaEnRango(r,0,300,true))return entE("las series van de 1 a 6 y el descanso de 0 a 300 segundos");
+      if(mal)return entE(mal);if(c.segundos!=null&&EX[id].progTime)return entE("el tiempo de "+entNom(id)+" lo sube la app cuando ya lo domina");
+      /* con peso, menos repeticiones es mas kilos; sin el, lo que carga es hacer mas o aguantar mas */
+      const u=crPorTiempo(id)?["holdSec","Tiempo",c.segundos]:["reps","Repeticiones",c.reps],x=u[2],pesa=EX[id].load===true;
+      if(x!=null&&(pesa&&u[0]==="reps"?x<d.reps:x>d[u[0]])){const v=entVeto(id);if(v)return entE(v);
+        if(!sinDolor(id))return entE("hay una molestia anotada en lo que trabaja "+entNom(id)+": "+(pesa&&u[0]==="reps"?"menos repeticiones es más peso":"no se le suma")+" hasta que mejore. Si ya pasó, lo cambia a mano en la rutina");}
       if(s>d.sets&&entVeto(id))return entE(entVeto(id));
       if(s>d.sets&&!sinDolor(id))return entE("hay una molestia anotada en lo que trabaja "+entNom(id)+": no se le suma hasta que mejore. Si ya pasó, lo sube a mano en la rutina");
       if(r!=null&&r<d.rest&&entCargaZona(id))return entE("descansar menos carga más, y "+entNom(id)+" carga la zona de la que se queja");
-      if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(r!=null&&r!==d.rest)l.push(["Descanso",crSeg(d.rest),crSeg(r)]);
-      return l.length?{t:entNom(id)+", en "+entRut(k),l:l,n:["Para siempre."]}:entE("ya está así");},
-    h(c){const p={};if(c.series!=null)p.sets=c.series;if(c.descanso_s!=null)p.rest=c.descanso_s;return setDose(c.rutina,c.ejercicio_id,p);}},
+      if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(x!=null&&x!==d[u[0]]){l.push([u[1],u[0]==="reps"?String(d.reps):crSeg(d.holdSec),u[0]==="reps"?String(x):crSeg(x)]);if(pesa&&u[0]==="reps")n.push("El peso lo pone la app para esas repeticiones.");}
+      if(r!=null&&r!==d.rest)l.push(["Descanso",crSeg(d.rest),crSeg(r)]);
+      return l.length?{t:entNom(id)+", en "+entRut(k),l:l,n:n}:entE("ya está así");},
+    h:c=>crDosis(c.rutina,c.ejercicio_id,c)},
   plan_semana:{d:"Lo que toca cada día de todas las semanas. Solo los días que cambian.",
     p:{dias:ENT_J.l(ENT_J.o({dia:ENT_J.e(DOWLONG,"Día."),toca:ENT_J.s("Clave de rutina, o "+Object.keys(ENT_PLAN).join(", ")+".")}),"Los que cambian.")},
     v(c){const l=entPlanDe(c);if(l.e)return l;const p=loadPlan(),q=l.p,d=[0,1,2,3,4,5,6].filter(i=>(p[i]||null)!==q[i]);
@@ -1095,7 +1102,7 @@ function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return
 function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y=window.scrollY,toca=re=>c.d.some(o=>re.test(o.k));
   weekStats();scheduleRem();if(toca(/^rp_theme$/))applyTheme(loadTheme());
   if(typeof mergeCustom==="function"&&toca(/^rp_(custom|rutinas)$/))mergeCustom();
-  if(v==="home")renderHome();else if(v==="history"){const s=c.dia;if(s){calSel=s;calY=+s.slice(0,4);calM=+s.slice(5,7)-1;}renderHistory();}
+  if(v==="home")renderHome();else if(v==="history"){if(c.dia)calVe(c.dia);renderHistory();}
   else if(v==="progress")renderProgress();else if(v==="settings")renderSettings();
   else if(v==="routine"&&ROUTINES[curRoutine])openRoutine(curRoutine,true);
   else if(v==="editor"&&hayRutina(curRoutine))pintaEditor();
@@ -1593,14 +1600,14 @@ function entSemana(cs,vs){vs.forEach(v=>{delete v.el;});if(!cs.some(c=>ENT_CUENT
         if(suma(true)!==suma(false)){vs[i].el=de===undefined?suma(undefined)===suma(true):de;}
         suma(de);});return true;});
       cs.forEach((c,i)=>{if(vs[i].el===false){const D=c.dia?fechaDe(c.dia):today();if(quedoAMedias(c.rutina,D))no.push(entRut(c.rutina)+", a medias: "+NO_SUMA+".");}});
-      const B=gymSessionsByWeek(),g=jget("rp_weekgoal",{}),n=wkKey(new Date());Object.keys(Object.assign({},A,B)).forEach(k=>{if((A[k]||0)!==(B[k]||0))w[k]=1;});
+      const B=gymSessionsByWeek(),g=jget("rp_weekgoal",{}),n=wkKey(diaHoy());Object.keys(Object.assign({},A,B)).forEach(k=>{if((A[k]||0)!==(B[k]||0))w[k]=1;});
       const W=Object.keys(w).sort().reverse().map(k=>[k,A[k]||0,B[k]||0,k===n?metaViva():(z=>z!=null?z:weekGoal())(metaSem(k,g,B))]);
       return W.length?{no:no.filter((t,i)=>no.indexOf(t)===i),w:W}:null;});}
   catch(e){vs.forEach(v=>{delete v.el;});return null;}
   finally{[sessionLog,sessionLogKey,sessSaltados,sessRepaso,prSinGuardar,sesSuelta,sessCommitted]=mem;}}
 const entSaldo=x=>{Object.assign(x,entCuentas(x));if(x.c.some(c=>c.tipo==="recordar"&&c.nota!=null))x.cu=(x.cu||[]).concat(ENT_SABE_T);x.sem=entSemana(x.c,x.v);return x;};
 /* como se dice. La semana se nombra al pintar: la conversacion se guarda, y el lunes «tu semana» es otra */
-function entSemT(x){const s=x.sem,n=wkKey(new Date());if(!s||x.e!=="pend"&&x.e!=="hecho")return [];
+function entSemT(x){const s=x.sem,n=wkKey(diaHoy());if(!s||x.e!=="pend"&&x.e!=="hecho")return [];
   return s.no.concat(s.w.map(([k,a,b,m])=>(k===n?"Tu semana":k===wkKey(dlocal(masDias(n,-7)))?"La semana pasada":"La semana del "+diaLargo(k).replace(/^\S+ /,""))+(x.e==="hecho"?" quedó en ":a===b?" sigue en ":" quedará en ")+b+(m?" de "+m:plural(b," entreno"," entrenos")+", de descanso")+"."));}
 /* lo que dice el modelo, como texto llano: sin marcas, con las lineas que traiga */
 const entTexto=t=>typeof t==="string"?t.split(/\n+/).map(x=>iaLimpia(x.replace(/^\s*(#+|>)\s*/,"").replace(/^\s*[*•–]\s+/,"- "))).filter(Boolean).join("\n").slice(0,4000):"";
@@ -2520,8 +2527,8 @@ function arArma0(o,v,ya,sin,baja){if(!entS)entS=entCargaCharla();mergeCustom();
   x.card.r=S.map(s=>s.n+": "+s.l.map(y=>y.id+(y.w?"":" "+y.s+" series")).join(", ")).join(". ");return x;}
 /* esta semana ya esta cumplida; y, con el plan nuevo, en cuanto queda y que falta: armar cinco un viernes con tres de tres deja
    «3 de 4» y la racha en el aire hasta el sabado (HU-120) */
-const arHechas=()=>gymSessionsByWeek()[wkKey(new Date())]||0,arVaBien=()=>metaViva()>0&&arHechas()>=metaViva();
-function arFaltan(){const h=arHechas(),m=metaViva(),l=wkKey(new Date()),I=histIndex(),d=DIAS7.map(i=>masDias(l,i)).filter(f=>f>=today()&&esFuerza(planCrudo(f))&&!(I[f]||[]).some(x=>GYMKEYS.indexOf(x.key)>=0));
+const arHechas=()=>gymSessionsByWeek()[wkKey(diaHoy())]||0,arVaBien=()=>metaViva()>0&&arHechas()>=metaViva();
+function arFaltan(){const h=arHechas(),m=metaViva(),l=wkKey(diaHoy()),I=histIndex(),d=DIAS7.map(i=>masDias(l,i)).filter(f=>f>=today()&&esFuerza(planCrudo(f))&&!(I[f]||[]).some(x=>GYMKEYS.indexOf(x.key)>=0));
   return h>=m?"":"Esta semana queda en "+h+" de "+m+": "+(d.length===m-h?plural(d.length,"falta ","faltan ")+crLista(d.map(f=>f===today()?"el de hoy":"el "+DOWLONG[dowDe(f)])):plural(m-h,"falta uno","faltan "+(m-h)))+".";}
 /* lo que se dice de ella: a que no llega y por que, lo que se dejo fuera, y si sobra tiempo. Cada razon, solo si es la de verdad */
 function arNotas(o,c,S,Q,sin,baja){const G=muscGoal(),out=[],D=Q.D,Q0=D.length?arSin(D,arQuien):Q,cortas=S.filter(s=>s.M<o.min*.88),nom=l=>crLista(l.map(x=>crMus(x))),

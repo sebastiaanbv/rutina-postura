@@ -407,11 +407,20 @@
       expect(app.leer("rp_history")[0].exBaseDone).toBe(1);
       expect(ids(app,K)).not.toContain(PD);
       app.reiniciarMemoria();});
-    test("al cruzar la medianoche con «Solo hoy», cada serie se guarda una vez, en el sustituto y en su día, y la lista vuelve al programa",async app=>{
+    test("al cruzar la medianoche seguido, «Solo hoy» dura lo que el entreno: todas las series en el sustituto y en su día (HU-136)",async app=>{
       abre(app,F.vacio);const RD=app.w.Date;let t=0;
       app.w.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(t);}static now(){return t;}};
       try{
-        const noche=new Date(),madrugada=new Date();noche.setHours(23,59,50,0);
+        const noche=new Date(),madrugada=new Date();noche.setHours(23,59,50,0);madrugada.setDate(madrugada.getDate()+1);madrugada.setHours(0,0,10,0);
+        t=noche.getTime();abre(app,F.vacio);await cambia(app,PD,SOLO);await registra(app,40,12);t=madrugada.getTime();await registra(app,40,11);
+        await app.espera(320);app.w.gAdjSets(1);expect(ids(app,K)).toContain(PD);expect(ids(app,K)).not.toContain(PB);app.w.finish();
+        expect((app.leer("rp_logs")||{})[PD].map(r=>[r.date,r.k,r.sets.map(x=>x.w+"x"+x.reps)])).toEqual([[F.ds(noche),K,["40x12","40x11"]]]);expect((app.leer("rp_logs")||{})[PB]).toBeFalsy();
+      }finally{app.w.Date=RD;app.reiniciarMemoria();}});
+    test("dejado más de tres horas y seguido pasada la medianoche con «Solo hoy», cada serie se guarda una vez, en el sustituto y en su día, y la lista vuelve al programa",async app=>{
+      abre(app,F.vacio);const RD=app.w.Date;let t=0;
+      app.w.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(t);}static now(){return t;}};
+      try{
+        const noche=new Date(),madrugada=new Date();noche.setHours(20,59,50,0)
         madrugada.setDate(madrugada.getDate()+1);madrugada.setHours(0,0,10,0);
         t=noche.getTime();abre(app,F.vacio);await cambia(app,PD,SOLO);await registra(app,40,12);
         t=madrugada.getTime();await registra(app,40,11);await registra(app,40,10);

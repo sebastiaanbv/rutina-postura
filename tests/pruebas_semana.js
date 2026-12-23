@@ -547,6 +547,18 @@
       await pon(app,H,"18:12",LUNES,()=>{expect(app.texto("#todayCard .kick")).toBe("En curso");expect(datos(app)).toContain("42 series");});
       limpia(app);});
 
+    /* HU-137: decia «Esta semana: 0 de 3» y parecia que no habia contado */
+    test("cerrado el lunes el que quedó abierto el domingo, el final dice cómo quedó la semana pasada, y que cuenta ahí",async app=>{
+      const DO=suma(SEM,6),dn=t=>app.texto("#guided .donest"),cierraEl=async(D,n,dia,h)=>{let t="";await pon(app,D,h||"09:00",dia,async()=>{const l=app.w.effList(K);D.rp_checks={[D.rp_session.date]:{[K]:Object.fromEntries(l.slice(0,n||l.length).map(id=>[id,true]))}};app.w.jset("rp_checks",D.rp_checks);
+          app.w.openFinish(D.rp_session.date===dia?undefined:K);if(D.rp_session.date===dia)app.ev("curRoutine='"+K+"'");app.w.confirmFinish();t=[dn(),app.$("#guided .done").textContent.replace(/\s+/g," ")];});await app.espera(40);return t;},
+        abre=(f,o)=>{const D=semanas(Object.assign({rp_session:{v:1,key:K,date:f,startedAt:a("18:00",f),lastAt:a("18:50",f),stepi:0,src:"guided",log:{}}},o));D.rp_history=D.rp_history.filter(x=>x.key!=="gym_empuje");return D;};
+      let [n,t]=await cierraEl(abre(DO),0,LUNES);expect(n).toBe("Semana pasada: 3 de 3");expect(t).toContain("Cuenta para la semana en que lo hiciste.");expect(t).not.toContain("Esta semana");
+      /* a medias no suma alli tampoco; de hace dos semanas, cual es; y la de hoy, como siempre */
+      [n,t]=await cierraEl(abre(DO),2,LUNES);expect(n).toBe("Semana pasada: 2 de 3");expect(t).toContain("A medias: no suma en la semana.");expect(t).not.toContain("Cuenta para");
+      [n,t]=await cierraEl(abre(suma(ANTES,6)),0,LUNES);expect(n).toBe("Semana del "+app.w.dmLabel(ANTES)+": 3 de 3");expect(t).toContain("Cuenta para la semana en que lo hiciste.");
+      [n,t]=await cierraEl(abre(suma(LUNES,1)),0,suma(LUNES,2));expect(n).toBe("Esta semana: 1 de 3");expect(t).not.toContain("Cuenta para");
+      limpia(app);});
+
     test("con la app abierta el domingo por la noche, al pasar la medianoche sale la de la semana que acaba",async app=>{
       const vuelve=()=>app.doc.dispatchEvent(new app.w.Event("visibilitychange"));
       const D=semanas({rp_prefs:{goal:"masa",weekRecap:ANTES}});
