@@ -2122,7 +2122,8 @@ en Inicio y en cada hoja, y al revés.
 
 **Un toque doble no deshace lo guardado.** Al guardar en el calendario, el «Deshacer» del aviso o un
 «Quitar» de la página quedaban bajo el mismo dedo y el segundo toque lo borraba. `sordo()` deja la
-app sin recibir toques 600 ms después de guardar desde una hoja. El aviso de hacer una copia cuenta
+app sin recibir toques 600 ms después de guardar desde una hoja, y después de tocar el botón de
+un aviso (`toastToca`, HU-109): el que queda es más corto y el segundo toque caía en lo de debajo. El aviso de hacer una copia cuenta
 también las actividades.
 
 Publicar v39: `VERSION` pasa a «v39 · tus paseos y solo tus rutinas» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los

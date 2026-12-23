@@ -861,8 +861,10 @@ function toastCierra(){const f=toastFin;toastFin=null;if(f)f();}
    y el siguiente toque ya llega a lo de debajo; el de Deshacer sigue igual,
    para no perder el Deshacer por rozar su texto. El click de su boton
    tambien sube hasta aqui, y para entonces deshacerSerie() ya ha puesto
-   «Serie recuperada», sin boton: no es un toque en ESE aviso y no lo cierra */
-function toastToca(e){const el=e.currentTarget;if(toastFin||!el.classList.contains("show"))return;
+   «Serie recuperada», sin boton: no es un toque en ESE aviso y no lo cierra.
+   Ese aviso es mas corto: el segundo toque de uno doble caia en lo de debajo */
+function toastToca(e){const el=e.currentTarget;if(e.target.closest&&e.target.closest(".tact"))sordo();
+  if(toastFin||!el.classList.contains("show"))return;
   if(e.target.closest&&e.target.closest(".tact"))return;
   clearTimeout(toastT);el.classList.remove("show");}
 document.getElementById("toast").addEventListener("click",toastToca);
