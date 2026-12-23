@@ -589,6 +589,12 @@
       S.setItem=function(k,v){if(k==="rp_semana")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
       try{app.w.pideDia(f(0));app.w.pasaA(f(1));await cierra(app);}finally{S.setItem=orig;}
       expect(app.foto()).toEqual(antes);expect(app.texto("#toast")).toContain("No cupo en el teléfono");app.reiniciarMemoria();});
+    test("la postura de la mañana no impide pasar la fuerza de hoy; la de fuerza ya hecha, sí",async app=>{
+      const PO="postura_completa",hoy=(v,k)=>{pon(app,D([GE,null,v,null,GP,null,"rest"],[ses(k,14,10,"06:00")]));return [app.ev("sePasa")(dia(14)),cal(app,dia(14)).indexOf("Pasar a otro día")>=0];};
+      await en(app,14,()=>{expect(hoy(GT,PO)).toEqual([true,true]);expect(hoy(GT,GT)).toEqual([false,false]);
+        /* si lo que toca es postura, haberla hecho sí cuenta */
+        expect(hoy(PO,PO)).toEqual([false,false]);});
+      app.reiniciarMemoria();});
     test("las hojas y el Calendario, de 320 px con la letra al 200 % a apaisado: nada se sale y los botones se tocan en 44 px",async app=>{
       const h=app.doc.documentElement,mal=[];
       try{for(const [an,pct] of [[320,100],[320,130],[320,200],[390,100],[844,100]]){app.frame.style.width=an+"px";h.style.fontSize=pct===100?"":pct+"%";pon(app,desdeHoy(app,GT));app.w.ponSemana({[f(2)]:GE});

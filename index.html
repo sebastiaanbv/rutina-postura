@@ -1355,7 +1355,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hitem .dot.n{background:var(--accent-tint);color:var(--accent-ink)}
   .hitem .dot.g{background:var(--load-tint);color:var(--load-ink)}
   .hitem .dot.a{background:var(--move-tint);color:var(--move-ink)}
-  .hitem .dot.rest{background:var(--rest-tint);color:var(--rest-ink)}
+  .hitem .dot.rest{background:var(--sunk);color:var(--mut)}
   .hitem .dot{width:38px;height:38px;border-radius:var(--r-sm);background:var(--primary-tint);
     color:var(--primary-ink);display:flex;align-items:center;justify-content:center;
     font-size:var(--t-lg);flex:0 0 auto}
@@ -6757,7 +6757,10 @@ function setHoy(k){if(!k)localStorage.removeItem("rp_hoy");
    Si el otro dia ya tenia uno, se cambian; si no, el de salida queda en descanso. Desde la
    hoja del riel, «Otra rutina hoy» y el Calendario */
 const tocaEn=f=>f===today()&&rutinaHoy()||planCrudo(f),esEntreno=v=>!!ROUTINES[v]||!!esNext(v);
-function hoyHecho(){const s=loadSess();return !!histIndex()[today()]||!!(s&&s.date===today()&&ROUTINES[s.key]&&sessStats(s.key).exDone);}
+/* hoy ya no se pasa: hay una sesion a medias, o ya se hizo. La postura de la mañana no es
+   haber hecho la de fuerza que toca */
+function hoyHecho(){const s=loadSess(),fz=esFuerza(tocaEn(today()));
+  return (histIndex()[today()]||[]).some(x=>!fz||esFuerza(x.key))||!!(s&&s.date===today()&&ROUTINES[s.key]&&sessStats(s.key).exDone);}
 const sePasa=f=>(f>today()||f===today()&&!hoyHecho())&&esEntreno(tocaEn(f));
 const nomEn=f=>planShort(f===today()&&rutinaHoy()||planDe(f));
 /* siete dias desde hoy, o desde el lunes de esa semana (o tres dias antes, para adelantar el
