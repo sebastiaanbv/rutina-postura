@@ -2354,7 +2354,8 @@
       test("con datos de v35 se recorre entero sin errores",async app=>{
         for(const D of [F.dueno(),F.madre()]){pon(app,D);
           for(let n=0;n<11;n++)antes(app).click();expect(quieta(antes(app))).toBe(true);app.$$("#musTodos .mrow").map(r=>r.dataset.mus).forEach(k=>toca(app,k));
-          expect(app.$$("#musBloque .musdet svg").length).toBe(app.$$("#musTodos .mrow").length);}});
+          /* una curva por musculo; el icono de «Agregar otro ejercicio» (HU-100) no es una */
+          const c=app.$$("#musBloque .musdet svg:not(.ic)");expect(c.length).toBe(app.$$("#musTodos .mrow").length);expect(c.filter(x=>/NaN|Infinity|undefined/.test(x.outerHTML))).toHaveLength(0);}});
     });
 
     escenario("Series por músculo · la curva de 12 semanas (HU-46)",F.vacio,()=>{
