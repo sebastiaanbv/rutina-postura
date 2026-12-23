@@ -167,7 +167,7 @@
 
     test("un solo nombre, «Entrenador», y Ajustes dice en pocas líneas dónde está y con qué más ayuda (HU-100)",async app=>{
       for(const [j,rev] of [[F.dueno,true],[F.madre,false]]){await app.arrancar(conIA(j));app.ajuste("asistente");const t=app.texto("#iaEstado");
-        expect(t.length).toBeLessThan(230);["«Entrenador» es el botón redondo del menú","«Dictar series»","«Adaptar la sesión de hoy»","«Preguntar una duda»","al terminar"].forEach(x=>expect(t).toContain(x));
+        expect(t.length).toBeLessThan(230);["«Entrenador» es el botón redondo del menú","«Dictar series»","«Adaptar el entreno de hoy»","«Preguntar una duda»","al terminar"].forEach(x=>expect(t).toContain(x));
         expect(t.indexOf("«Revisión de la semana»")>0).toBe(rev);}
       await app.arrancar(F.dueno());});
 
@@ -1483,7 +1483,7 @@
       app.w.confirm=()=>true;app.w.wipe();expect(localStorage.getItem("ia_ajustes")).toBe(null);tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");});
   });
 
-  /* ---- HU-06e: adaptar la sesion de hoy ----
+  /* ---- HU-06e: adaptar el entreno de hoy ----
      En Empuje del dueño: cruce_poleas ya esta cambiado por aperturas_db,
      press_hombro_db tiene una molestia (hoy, 2 series de 3) y
      elevacion_pantorrilla y remo_maquina son el bloque secundario. */
@@ -1491,7 +1491,7 @@
   const camb=(accion,id,o)=>Object.assign({accion:accion,ejercicio_id:id,por_id:null,series:null,motivo:"Ayuda con lo que cuentas."},o),
     quitar=(id,o)=>camb("quitar",id,o),bajar=(id,n,o)=>camb("series",id,Object.assign({series:n},o)),cambiar=(id,por,o)=>camb("cambiar",id,Object.assign({por_id:por},o)),
     adapta=(l,o)=>resp(Object.assign({cambios:l,equipo_no_disponible:[],minutos_objetivo:null,consultar_profesional:false,nota:"Menos trabajo por hoy."},o));
-  const botAd=app=>boton(app,"Adaptar la sesión de hoy","#iaDictarBox"),propAd=app=>app.$$("#iaBody .iaprop"),nomAd=app=>propAd(app).map(x=>x.querySelector("b").textContent),
+  const botAd=app=>boton(app,"Adaptar el entreno de hoy","#iaDictarBox"),propAd=app=>app.$$("#iaBody .iaprop"),nomAd=app=>propAd(app).map(x=>x.querySelector("b").textContent),
     N=(app,id)=>app.ev("EX")[id].name,ejes=(app,k)=>app.w.effList(k||K),libre=app=>{app.calma();app.ev("sordoT=-Infinity;if(iaD)iaD.t=-Infinity");},
     accAd=(app,i,txt)=>{libre(app);Array.from(propAd(app)[i].querySelectorAll("button")).find(b=>b.textContent.trim().indexOf(txt)===0).click();},
     enAd=(app,txt)=>{libre(app);boton(app,txt,"#iaBody").click();},abreAd=app=>{app.ev("iaCierreT=-Infinity");app.calma();botAd(app).click();expect(app.$("#iaov").classList.contains("show")).toBe(true);};
@@ -1507,7 +1507,19 @@
   const ser=n=>Array.from({length:n},(_,i)=>({w:20,reps:10-i,t:Date.now()-5e5+i*1e4}));
   const intactos=app=>JSON.stringify(["rp_swaps","rp_doses","rp_logs","rp_extras","rp_rutinas","rp_excluidos","rp_order"].map(k=>app.leer(k)));
 
-  escenario("Asistente · adaptar la sesión de hoy (HU-06e)",F.dueno,()=>{
+  escenario("Asistente · adaptar el entreno de hoy (HU-06e)",F.dueno,()=>{
+    /* HU-105: una sola palabra tambien aqui. Lo que se envia es lo mismo: quien ya dio su permiso no lo da otra vez */
+    test("«Adaptar el entreno de hoy» se llama igual en todas partes, sin «sesión» en ninguna, y el permiso que ya se dio sigue valiendo",async app=>{
+      const mal=[],mira=(donde,el)=>{const m=[el.textContent].concat([...el.querySelectorAll("[aria-label],[placeholder],[title]")].map(x=>["aria-label","placeholder","title"].map(a=>x.getAttribute(a)||"").join(" "))).join(" ").replace(/\s+/g," ").match(/.{0,30}sesi[oó]n.{0,20}/i);if(m)mal.push(donde+": "+m[0]);};
+      await enSesion(app);const permiso=JSON.stringify(app.leer("ia_ajustes").consentimiento);mira("rutina",app.$("#routine"));
+      const hoja=app.$("#iaov");falsa(app,adapta([bajar(PB,3,{motivo:""}),quitar(EP)]));abreAd(app);expect(app.texto("#iaTitle")).toBe("Adaptar el entreno de hoy");mira("la hoja",hoja);
+      escribe(app,"Tengo 30 minutos");enAd(app,"Proponer cambios");await llega(app);expect(app.texto("#iaBody")).toContain("El entreno pasa de unos");expect(app.texto("#iaBody")).toContain("Para ajustar el entreno a lo que contaste.");mira("lo que propone",hoja);
+      libre(app);while(boton(app,"Ahora no","#iaBody"))enAd(app,"Ahora no");expect(app.texto("#iaBody")).toContain("Tu entreno se queda como está.");mira("sin nada",hoja);await cierraAd(app);
+      app.ajuste("asistente");mira("Ajustes",app.$("#setBody"));app.ev("IA_ENVIA").forEach(([n,t])=>mira(n,Object.assign(app.doc.createElement("p"),{textContent:n+": "+t})));
+      expect(app.ev("IA_ENVIA").map(x=>x[0])).toContain("Adaptar el entreno de hoy");
+      expect(mal).toEqual([]);expect([app.w.iaConsentido(),app.w.iaDisponible(),JSON.stringify(app.leer("ia_ajustes").consentimiento)===permiso,HOY_CONSENT.v]).toEqual([true,true,true,3]);
+      expect(app.texto("#setBody")).toContain("Aceptado el 01/12/2026.");expect(!!boton(app,"Acepto")).toBe(false);});
+
     test("sale en la rutina con el asistente disponible y algo por hacer; si no, no hay nada",async app=>{
       const hay=async(D,si)=>{await enSesion(app,D);expect(!!botAd(app)).toBe(si);};
       await hay(F.dueno(),false);
@@ -1555,7 +1567,7 @@
       expect(t[0]).toContain("Hoy, "+N(app,TD)+" · 3 series");expect(t[0]).toContain("No necesita la polea.");
       expect(t[1]).toContain("Hoy, de 4 a 2 series");expect(t[1]).toContain("dos series bastan");
       expect(t[2]).toContain("Fuera por hoy");expect(t[2]).toContain("Es lo primero que se puede dejar.");
-      const m=app.texto("#iaBody").match(/La sesión pasa de unos (\d+) min a (\d+) min si aplicas todo\. Así queda en (\d+) min, no en 30\./);
+      const m=app.texto("#iaBody").match(/El entreno pasa de unos (\d+) min a (\d+) min si aplicas todo\. Así queda en (\d+) min, no en 30\./);
       expect(!!m).toBe(true);expect(Number(m[1])).toBe(antes);expect(Number(m[2])<antes).toBe(true);expect(m[3]).toBe(m[2]);
       expect(app.leer("rp_session")).toBe(null);
       enAd(app,"Aplicar todo");await cerrada(app);
@@ -1677,7 +1689,7 @@
       app.w.startRoutine();await app.hasta(()=>app.activa()==="guided",3000,"el modo guiado");
       expect(paso()).toEqual([PB,3]);const st=app.ev("steps").filter(x=>!x.rest).map(x=>x.id);
       expect(st.filter(x=>x===PB)).toHaveLength(3);expect(st).toContain(TD);[PH,TS].forEach(id=>expect(st).not.toContain(id));
-      expect(app.masTexto(".serpie")).toContain("Hoy, una serie menos: adaptaste la sesión");
+      expect(app.masTexto(".serpie")).toContain("Hoy, una serie menos: adaptaste el entreno");
       /* el ajuste con − y + de hoy manda sobre lo adaptado, y no toca la dosis de siempre */
       const d=JSON.stringify(app.leer("rp_doses"));app.w.gAdjSets(1);expect(app.w.doseHoy(K,PB).sets).toBe(4);expect(JSON.stringify(app.leer("rp_doses"))).toBe(d);
       expect(app.w.sessLog(K)).toEqual(log);});
@@ -1736,7 +1748,7 @@
       expect(app.leer("rp_session").adapt).toBe(undefined);expect(ejes(app)).toContain(EP);expect(ejes(app)).toContain(TS);});
 
     test("los textos del modelo: sin pesos, cifras ajenas, nombres médicos, parejas ni otros ejercicios, y siempre escapados",async app=>{
-      await enSesion(app);const fijo="Para ajustar la sesión a lo que contaste.";
+      await enSesion(app);const fijo="Para ajustar el entreno a lo que contaste.";
       const con=async(motivo,nota,l,o)=>{if(app.ev("!!iaD"))await cierraAd(app);await pideAd(app,"Tengo 40 minutos",adapta(l||[quitar(EP,{motivo:motivo})],Object.assign({nota:nota||""},o)));return app.texto("#iaBody .iaprop");};
       expect(await con("Con 40 minutos es lo primero que se puede dejar.")).toContain("Con 40 minutos es lo primero");
       for(const m of ["Haz el resto con 60 kg.","Te ahorra 17 minutos.","Puede ser una tendinitis.","Toma un ibuprofeno.","Haz superserie con otro.","Mejor las flexiones en la pared.","",null,7]){
@@ -1863,7 +1875,7 @@
       /* falla a mitad: la segunda vez que se guarda la sesion */
       P.setItem=function(k,x){if(k==="rp_session"&&++n===2)throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,x);};
       try{vuelve();}finally{P.setItem=orig;}
-      expect(n).toBeGreaterThan(1);expect(app.texto("#toast")).toContain("la sesión sigue adaptada");expect(app.foto().rp_session).toEqual(foto.rp_session);
+      expect(n).toBeGreaterThan(1);expect(app.texto("#toast")).toContain("el entreno sigue adaptado");expect(app.foto().rp_session).toEqual(foto.rp_session);
       vuelve();expect(app.texto("#toast")).toBe("Hoy, tu rutina de siempre.");
       expect(ejes(app)).toEqual(antes);const s=app.leer("rp_session");expect([s.adapt,s.swapHoy]).toEqual([undefined,undefined]);expect(app.$("#routine .adaptada")).toBe(null);});
 
@@ -1904,7 +1916,7 @@
       expect(app.w.iaAdDatos(K).filas.find(x=>x.id===PB).sets).toBe(2);
       await pideAd(app,"Estoy cansado",adapta([bajar(PB,1)]));accAd(app,0,"Aplicar");enAd(app,"Listo");await cerrada(app);
       const d=dosis(app,PB);expect([d.sets,d.siempre,d.descarga]).toEqual([1,4,true]);
-      app.w.startRoutine(PB);expect(app.masTexto(".serpie")).toContain("Hoy, menos series: adaptaste la sesión. Siempre: 4 series");});
+      app.w.startRoutine(PB);expect(app.masTexto(".serpie")).toContain("Hoy, menos series: adaptaste el entreno. Siempre: 4 series");});
 
     test("un sustituto que la rutina no declara tiene que estar en «Tu material»; los declarados, siempre",async app=>{
       const pares=app=>{const D=app.w.iaAdDatos(K),o=[];D.filas.forEach(x=>D.perm.forEach(id=>{if(x.sirve(id))o.push([x.id,id,x.dec.indexOf(id)>=0]);}));return o;};

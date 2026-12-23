@@ -874,7 +874,7 @@ function entRem(c){const h=c.horas;
   if(h!=null&&(!Array.isArray(h)||h.length>6||h.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))))return entE("las horas van como HH:MM, seis como mucho");
   if(c.dias!=null&&["todos","entreno"].indexOf(c.dias)<0)return entE("dias: todos o entreno");
   return remCon({times:h,mode:c.dias&&(c.dias==="todos"?"diario":"plan"),enabled:c.encendidos==null?null:c.encendidos===true});}
-/* lo mismo que comprueba «Adaptar la sesion de hoy» */
+/* lo mismo que comprueba «Adaptar el entreno de hoy» */
 function entAd(c){const k=c.rutina,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
   if(!entHayR(k))return entE(entSinR);if(o)return entE("hoy tiene "+entRut(o)+" a medias: hay que terminarla antes");
   if(!Array.isArray(l)||!l.length)return entE("faltan los ajustes");

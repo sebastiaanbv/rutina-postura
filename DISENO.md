@@ -819,7 +819,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Mayúscula solo al principio.** "Finalizar rutina", no "Finalizar Rutina".
 - **Sin signos de exclamación** en texto de sistema. Se reservan para el momento de terminar una rutina.
 - **Plurales siempre correctos**: "1 semana cumplida", no "1 semanas cumplidas". Hay un helper `plural()`; usarlo.
-- **Una sola palabra para lo que se hace: «entreno»** (HU-103). Había tres («sesión», «entreno», «entrenamiento») y parecían cosas distintas. Vale para todo lo que se lee o se oye, también los avisos y las tarjetas del entrenador; por dentro (`rp_session`, los textos para el modelo) sigue «sesión». Queda «Adaptar la sesión de hoy», el nombre de esa ayuda del asistente, porque va en lo que se acepta al activarlo. «Entrenamiento» es solo el bloque central de una rutina.
+- **Una sola palabra para lo que se hace: «entreno»** (HU-103). Había tres («sesión», «entreno», «entrenamiento») y parecían cosas distintas. Vale para todo lo que se lee o se oye, también los avisos y las tarjetas del entrenador; por dentro (`rp_session`, los textos para el modelo) sigue «sesión». «Adaptar el entreno de hoy» y lo que se acepta al activar el asistente la dicen desde la HU-105: es otra palabra para lo mismo, no se envía nada distinto, y por eso no se vuelve a pedir el permiso. «Entrenamiento» es solo el bloque central de una rutina.
 - **El número primero, la unidad después**: "22,5 kg × 8", "3 de 10".
 - **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10" (con una sola, como la sentadilla copa, "9 kg × 10": `UNA_MANCUERNA` en los de la app; en los de la biblioteca y los propios lo dicen sus pasos o su nombre, `porMancuerna`); en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
 - **"1 rep"**, como cualquier otro plural.
@@ -979,7 +979,7 @@ página lo vuelve a leer en cada apertura. Con dos años de datos y en un comput
 instalar y va por la red primero, como `index.html`. Los datos no cambian de forma. El permiso del asistente pasa a la
 versión 3 y se pide otra vez, porque el entrenador envía más que las funciones de antes.
 
-- **En la rutina, arriba queda un solo acceso a la IA.** «Dictar series» y «Adaptar la sesión de hoy» bajan al pie, junto
+- **En la rutina, arriba queda un solo acceso a la IA.** «Dictar series» y «Adaptar el entreno de hoy» bajan al pie, junto
   a «Editar rutina». No se quitan: gastan unas cinco veces menos que una charla y tienen su propia rejilla para corregir.
 - **«Tirón» es una lesión y también una rutina.** El aviso de dolor lo contaba siempre como lesión, y no se podía pedir
   nada para ese día. `detectarDolor` quita lo que de seguro es la rutina («el día de tirón») y lo que queda es dolor si se
@@ -1355,7 +1355,7 @@ asistente propone en Progreso sumar o quitar una serie, cuatro propuestas como m
     temporal quedaría fija.
   - **`minutosCon` cuenta con otras series o con la rutina de siempre**, para decir cómo quedaría sin tocar nada.
 
-**Adaptar la sesión de hoy** (HU-06e). Un imprevisto contado en una frase («solo tengo 30 minutos», «la polea
+**Adaptar el entreno de hoy** (HU-06e). Un imprevisto contado en una frase («solo tengo 30 minutos», «la polea
 está ocupada») y la sesión ajustada con los ejercicios de siempre: qué quitar, bajar o cambiar, y por qué.
   - **Vive en la sesión** (`rp_session.adapt`, solo ids y números) y se va con ella al finalizar o descartar.
     Los cambios usan el «Solo hoy» que ya existía. `rp_swaps`, `rp_doses` y lo registrado no se tocan.

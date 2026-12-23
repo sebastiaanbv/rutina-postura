@@ -238,8 +238,8 @@
       await enJueves(app,()=>D("salud",[9]),()=>{app.w.irA("progress");expect(fila(app,"pgConstancia")).toEqual(["Últimos 28 días","9 de 12 entrenos"]);expect(app.progresoEntero().textContent).not.toMatch(/a medias|60 %/);});
       await enJueves(app,()=>D("salud",[9,9,9,9,9,9,9,9,3]),()=>{app.w.irA("progress");expect(fila(app,"pgConstancia")).toEqual(["Últimos 28 días · 1 a medias","8 de 12 entrenos"]);
       expect(lee(app.bloqueProg("pgConstancia"))).toContain("Y 1 que quedó a medias: está en el mapa y en tu progreso.");});app.reiniciarMemoria();});
-    /* lo que se lee y lo que oye el lector, en todas las pantallas. «Adaptar la sesión de hoy» es del asistente, y
-       su nombre va en lo que se acepta al activarlo: sin clave, como aqui, no sale */
+    /* lo que se lee y lo que oye el lector, en todas las pantallas. Las del asistente, que
+       sin clave no salen, las mira pruebas_asistente.js con «Adaptar el entreno de hoy» (HU-105) */
     ["dueno","madre","sinCerrar"].forEach(j=>test("una sola palabra: con los datos de «"+j+"» en ninguna pantalla se lee «sesión»",async app=>{
       const mal=[],mira=(donde,el)=>{const t=[el.textContent].concat([...el.querySelectorAll("[aria-label],[placeholder],[title]")].map(x=>["aria-label","placeholder","title"].map(a=>x.getAttribute(a)||"").join(" "))).join(" ").replace(/\s+/g," "),m=t.match(/.{0,30}(sesi[oó]n|entrenamiento sin cerrar).{0,20}/i);if(m)mal.push(donde+": "+m[0]);};
       await app.arrancar(F[j]);const w=app.w,K=j==="madre"?"salud_equilibrio":E;

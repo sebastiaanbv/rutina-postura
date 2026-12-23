@@ -24,7 +24,7 @@ no hay red.
 2. Después, el **comentario al terminar la sesión** (para las dos personas): es la función más
    barata, no cambia ningún dato y sirve para comprobar que todo funciona.
 3. Luego, para el dueño, la **revisión semanal de series por músculo** (estilo RP Hypertrophy) y,
-   para los dos, **adaptar la sesión de hoy** cuando hay un imprevisto.
+   para los dos, **adaptar el entreno de hoy** cuando hay un imprevisto.
 4. Las **preguntas de técnica** al final, si las anteriores se usan.
 5. **Opus 5.5 por defecto.** Con este uso, el precio no es lo que limita: la diferencia entre
    modelos es de céntimos a pocos dólares al mes. En Ajustes queda un selector para cambiar a
@@ -49,7 +49,7 @@ Cuatro reglas que no se negocian en ninguna fase:
 |---|---|---|---|---|
 | **Comentario al terminar la sesión** | Los dos | Un resumen en palabras de lo que hiciste y qué mirar la próxima vez | No | Sí, primera |
 | **Revisión semanal de series por músculo** | Dueño | Propone subir o bajar una serie en ejercicios concretos según el volumen de la semana, el estancamiento, las molestias y las repeticiones en reserva | Solo si aceptas cada propuesta | Sí |
-| **Adaptar la sesión de hoy** | Los dos | "Tengo 30 minutos", "no está libre la polea", "hoy no hay banco": la sesión ajustada solo con ejercicios tuyos. Si cuentas un dolor, solo quita o acorta y te recomienda consultar | Solo para hoy, y si aceptas | Sí |
+| **Adaptar el entreno de hoy** | Los dos | "Tengo 30 minutos", "no está libre la polea", "hoy no hay banco": la sesión ajustada solo con ejercicios tuyos. Si cuentas un dolor, solo quita o acorta y te recomienda consultar | Solo para hoy, y si aceptas | Sí |
 | **Preguntas de técnica** | Los dos (sobre todo la madre) | Dudas sobre un ejercicio, con sus pasos y su consejo como contexto | No | Sí, al final |
 | Mensajes de motivación sueltos | Madre | — | — | **Descartada** |
 | Que la IA decida los pesos | — | — | — | **Descartada** |
@@ -215,7 +215,7 @@ ejercicios **permitidos**, de modo que las restricciones nunca salen en claro).
 |---|---|
 | Comentario de fin de sesión | Nombre de la rutina; por ejercicio hecho hoy: nombre, series (peso × repeticiones y reserva), primera serie de la vez anterior, si hubo récord y si se anotó molestia hoy (sí/no); objetivo (masa o salud). |
 | Revisión semanal | Objetivo; series por músculo de la última semana y media de 4 semanas frente a la meta; por ejercicio de tus rutinas: series programadas, sesiones hechas, tendencia de fuerza (sube, igual, baja), si está estancado, número de molestias en 28 días y reserva media; sesiones por semana frente a la meta. |
-| Adaptar la sesión | Lista de ejercicios permitidos (nombre, equipo, músculo principal); la rutina de hoy con sus series; los cambios ya previstos en esa rutina; tu texto; ejercicios con molestia reciente. |
+| Adaptar el entreno | Lista de ejercicios permitidos (nombre, equipo, músculo principal); la rutina de hoy con sus series; los cambios ya previstos en esa rutina; tu texto; ejercicios con molestia reciente. |
 | Preguntas de técnica | El ejercicio (nombre, pasos, consejo, músculos, equipo), tu última serie y tu pregunta. |
 
 *Desde HU-89 (permiso v3):* el **entrenador** envía más, y el permiso se vuelve a pedir. Con cada
@@ -259,7 +259,7 @@ gasto ni el permiso.
   series en un ejercicio con molestia reciente.
 - **Con dolor, ningún ejercicio nuevo.** La app no puede saber por un texto libre qué ejercicios
   cargan la zona que duele (una rodilla afecta a sentadillas, zancadas, prensa y extensiones). Por
-  eso, cuando la persona cuenta un dolor, "Adaptar la sesión" solo puede quitar ejercicios o bajar
+  eso, cuando la persona cuenta un dolor, "Adaptar el entreno" solo puede quitar ejercicios o bajar
   series: el código descarta cualquier cambio por otro ejercicio, diga lo que diga el modelo
   (sección 9.3).
 - **Nada de pesos ni superseries.** El modelo no puede proponer pesos (los calcula la app) ni
@@ -475,7 +475,7 @@ function iaCostoUSD(modelo, u){ const M = IA_MODELOS[modelo];
   sesión de hoy, el texto de la persona). Nada de fechas, horas ni identificadores en el sistema.
 - La caché dura 5 minutos y escribir en ella cuesta 1,25 veces la entrada, así que solo compensa
   cuando hay una segunda llamada con el mismo prefijo en ese plazo. Se marca `cache_control` solo en
-  **adaptar la sesión** (la segunda opción reutiliza sistema + catálogo) y en **preguntas de
+  **adaptar el entreno** (la segunda opción reutiliza sistema + catálogo) y en **preguntas de
   técnica** (la conversación crece). En las funciones de una sola llamada no se marca: pagaría la
   escritura sin lectura.
 - El mínimo cacheable en los tres modelos es de 512 tokens; el prefijo de "adaptar" ronda 3.500.
@@ -609,7 +609,7 @@ funciones que cambian algo muestran cada cambio con "Aplicar" y "Ahora no".
   la misma función que usa el selector de series del modo guiado. Deshacer es su botón "Volver a las
   sugeridas". Rechazar no escribe nada.
 
-### 9.3 Adaptar la sesión de hoy (HU-06e)
+### 9.3 Adaptar el entreno de hoy (HU-06e)
 
 - **Qué resuelve:** los imprevistos reales: poco tiempo, una máquina ocupada o que no existe, en
   palabras de la persona. No sirve para entrenar alrededor de un dolor (ver "Modo dolor").
@@ -774,7 +774,7 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 |---|---|---:|---:|---:|---:|
 | Comentario de fin de sesión | low | 2.200 (sistema 1.200 + datos 1.000) | 1.000 (600 + 400) | 16 + 13 = 29 | 29 |
 | Revisión semanal | medium | 5.000 (1.500 + 3.500) | 3.800 (3.000 + 800) | 4,5 + 4,5 = 9 | 9 |
-| Adaptar la sesión | medium | 4.400 por llamada (1.500 + catálogo 2.000 + rutina 800 + texto 100) | 3.100 por llamada (2.500 + 600) | 6 + 4 = 10 | 13 (un 30 % pide "otra opción") |
+| Adaptar el entreno | medium | 4.400 por llamada (1.500 + catálogo 2.000 + rutina 800 + texto 100) | 3.100 por llamada (2.500 + 600) | 6 + 4 = 10 | 13 (un 30 % pide "otra opción") |
 | Preguntas de técnica | low | 3.400 (dos turnos: 1.400 + 2.000) | 1.600 (dos turnos de 500 + 300) | 4 + 6 = 10 | 20 turnos |
 
 **Tokens al mes.**
@@ -817,7 +817,7 @@ Con Sonnet 5.5 el peor caso es la mitad (≈ $4,75) y con Haiku 5.5, $0,24.
 
 **Lo que esto significa para elegir modelo.** Con este uso, pasar de Opus 5.5 a Haiku 5.5 ahorra
 unos $3 al mes. La decisión debería guiarse por la calidad de las propuestas y por la espera en el
-gimnasio, no por el precio. Si Opus 5.5 resulta lento para "adaptar la sesión", hay dos palancas
+gimnasio, no por el precio. Si Opus 5.5 resulta lento para "adaptar el entreno", hay dos palancas
 antes de cambiar de modelo: bajar el esfuerzo de esa función a `low` o probar Sonnet 5.5.
 
 **Caché.** En "adaptar", la segunda opción reutiliza unos 3.500 tokens: marcar la caché encarece
@@ -1011,7 +1011,7 @@ Tareas:
 | Variante para objetivo salud (apagada por defecto) | 1 |
 | Pruebas simuladas | 3 |
 
-### HU-06e · Adaptar la sesión de hoy
+### HU-06e · Adaptar el entreno de hoy
 
 *Prioridad media · para los dos · 22 h*
 

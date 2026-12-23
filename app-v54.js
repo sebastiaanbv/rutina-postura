@@ -2655,7 +2655,7 @@ function creaEjercicio(def,op){def=esObj(def)?def:{};const b=(window.BIB||[]).fi
    en la lista, hecho y delante del nuevo, con sus series; cambiar un
    ejercicio nunca mueve ni esconde lo que ya se registro.
    adapt {quitar:{id:1}, series:{id:n}, cambiar:{original:[de,a]}, otra:1}: lo
-   que se acepto en «Adaptar la sesion de hoy» (HU-06e), solo ids y numeros.
+   que se acepto en «Adaptar el entreno de hoy» (HU-06e), solo ids y numeros.
    t: el dia de la sesion que se mira (la de ayer sin cerrar), hoy si no viene */
 function sesionDe(k,t){const s=loadSess();return s&&s.key===k&&s.date===(t||today())?s:null;}
 function campoSess(s,c){const v=s&&s[c];return v&&typeof v==="object"&&!Array.isArray(v)?v:{};}
@@ -2957,7 +2957,7 @@ function sinAdaptar(k){const a=adaptDe(k),c=campoSess(a,"cambiar"),foto=fotoClav
     ok=conLista(s=>{if(s)ponSess(s,"adapt",m=>{delete m.quitar;});return !s||jset("rp_session",s);})
       &&Object.keys(c).every(o=>!(Array.isArray(c[o])&&EX[c[o][0]]&&ocupa(k,o)===c[o][1])||cambiaEj(k,o,c[o][0],true))
       &&conLista(s=>{if(s){if(a.otra)s.adapt={otra:1};else delete s.adapt;return jset("rp_session",s);}return true;});
-  if(!ok){volverA(foto);toast("No cupo en el teléfono: la sesión sigue adaptada. Libera espacio y vuelve a intentarlo.",7000);return;}
+  if(!ok){volverA(foto);toast("No cupo en el teléfono: el entreno sigue adaptado. Libera espacio y vuelve a intentarlo.",7000);return;}
   /* lo propuesto se puede volver a aplicar sin pedirlo otra vez */
   if(iaAdAntes&&iaAdAntes.k===k)(iaAdAntes.p||[]).forEach(p=>{delete p.hecha;});
   openRoutine(k,true);toast("Hoy, tu rutina de siempre.");}
@@ -5378,7 +5378,7 @@ function fichaCuerpo(s){
    mitad de la cuarta serie, donde te das cuenta de que te sobra o te falta una. */
 function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
   const k=curRoutine,d=doseHoy(k,s.id),base=seriesSug(k,s.id),ov=(doseOv(k,s.id)||{}),de=relevaA(k,s.id);
-  const ajustada=ov.sets!=null&&ov.sets!==base,causa=d.adapt?": adaptaste la sesión":d.por?" por "+d.por:"";
+  const ajustada=ov.sets!=null&&ov.sets!==base,causa=d.adapt?": adaptaste el entreno":d.por?" por "+d.por:"";
   return `<div class="stepper sunk"><div class="lab">Series</div><div class="row">
       <button class="sq" onclick="gAdjSets(-1)" aria-label="Una serie menos">−</button>
       <b style="cursor:default" aria-live="polite">${d.sets}</b>
@@ -6812,17 +6812,18 @@ function iaEstadoTexto(){
   if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
   if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
   const rev=iaRevActiva();
-  return "Listo. «Entrenador» es el botón redondo del menú. También ayuda en cada rutina («Dictar series», «Adaptar la sesión de hoy»), en cada ejercicio («Preguntar una duda»)"+(rev?", al terminar y en Progreso («Revisión de la semana»).":" y al terminar.");}
+  return "Listo. «Entrenador» es el botón redondo del menú. También ayuda en cada rutina («Dictar series», «Adaptar el entreno de hoy»), en cada ejercicio («Preguntar una duda»)"+(rev?", al terminar y en Progreso («Revisión de la semana»).":" y al terminar.");}
 /* como esta, en negrita; lo que hay que hacer o donde se encuentra, detras */
 function iaEstadoHTML(){const t=iaEstadoTexto(),i=(t+" ").indexOf(". ")+1;return `<b>${esc(t.slice(0,i))}</b>${esc(t.slice(i))}`;}
-/* lo que envia cada funcion, tal como se acepta: si aqui cambia algo, sube IA_CONSENT */
+/* lo que envia cada funcion, tal como se acepta: con un dato nuevo, sube IA_CONSENT. Otra palabra para lo
+   mismo no lo es (HU-105) */
 const IA_ENVIA=[
-  ["Hablar con el entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y la sesión que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
+  ["Hablar con el entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y el entreno que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
   ["Dictar series","el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso."],
-  ["Adaptar la sesión de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
+  ["Adaptar el entreno de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
   ["Preguntas sobre un ejercicio","lo que preguntas (300 caracteres como mucho) y lo que ya preguntaste hoy sobre él con sus respuestas, tu objetivo, lo que la app dice de ese ejercicio (su nombre, sus pasos, su consejo, sus músculos y su equipo) y las repeticiones de tu última serie, con cuántas más podías."],
   ["Comentario al terminar","el nombre de la rutina, tu objetivo y, de cada ejercicio que hiciste, su nombre, sus series (peso, repeticiones y cuántas más podías), la primera serie de la vez anterior, si hubo récord y si anotaste una molestia (sí o no)."],
-  ["Revisión de la semana","tu objetivo, tus sesiones de esta semana y de la anterior con tu meta, tus series por músculo (los últimos 7 días, la media de las últimas semanas y su meta) y, de cada ejercicio de tus rutinas, su nombre, sus series, cuántas veces por semana toca, cuántas lo hiciste en 4 semanas, si tu marca sube o baja, si está estancado, si anotaste una molestia (sí o no) y cuántas repeticiones más podías hacer, de media."]];
+  ["Revisión de la semana","tu objetivo, tus entrenos de esta semana y de la anterior con tu meta, tus series por músculo (los últimos 7 días, la media de las últimas semanas y su meta) y, de cada ejercicio de tus rutinas, su nombre, sus series, cuántas veces por semana toca, cuántas lo hiciste en 4 semanas, si tu marca sube o baja, si está estancado, si anotaste una molestia (sí o no) y cuántas repeticiones más podías hacer, de media."]];
 /* HU-80: el resumen dice lo esencial y el detalle entero va plegado en la misma
    tarjeta, encima de «Acepto» */
 const IA_RASGO={"claude-opus-5-6":"El que mejor entiende","claude-sonnet-5-6":"Término medio","claude-haiku-5-5":"El más rápido y barato"};
@@ -7033,7 +7034,7 @@ function iaVozCtor(){return window.SpeechRecognition||window.webkitSpeechRecogni
    charla y tienen su rejilla para corregir */
 function iaBotonDictar(){return (iaDisponible()&&ROUTINES[curRoutine])
   ?`<button class="minibtn" onclick="iaDictarAbrir()">${ic("mic","sm")} Dictar series</button>${
-    iaPuedeAdaptar(curRoutine)?`<button class="minibtn" onclick="iaAdAbrir()">${ic("swap","sm")} Adaptar la sesión de hoy</button>`:""}`:"";}
+    iaPuedeAdaptar(curRoutine)?`<button class="minibtn" onclick="iaAdAbrir()">${ic("swap","sm")} Adaptar el entreno de hoy</button>`:""}`:"";}
 let iaD=null;   /* la hoja abierta: {k, fase, texto, error, tipo, filas, noEnt, perm, dolor, ctrl, n, rec, elige, guardado} */
 /* tras cerrar la hoja, el toque que llega tarde (un doble toque en Guardar)
    no cae en lo de debajo: la rutina no recibe toques durante SERIE_MS */
@@ -7064,7 +7065,7 @@ function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
   const vista=d.fase+"|"+d.elige,arriba=d.vista!==vista;d.vista=vista;
   const err=d.error?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(d.error)}</div>`:"";
   if(d.modo==="pregunta"){$("iaTitle").textContent="Preguntar una duda";h=iaPregHTML(d);}
-  else if(d.modo){$("iaTitle").textContent="Adaptar la sesión de hoy";h=iaAdHTML(d);}
+  else if(d.modo){$("iaTitle").textContent="Adaptar el entreno de hoy";h=iaAdHTML(d);}
   else if(d.fase==="confirmar"&&d.elige!=null){const f=d.filas[d.elige]||{};
     $("iaTitle").textContent="Ejercicio de la serie "+(d.elige+1);
     h=d.perm.map(x=>`<div class="planopt${x===f.ejercicio_id?" sel":""}" onclick="iaEligeEj('${x}')" role="button" tabindex="0" data-id="${x}"><div style="flex:1;min-width:0">${esc(EX[x].name)}</div></div>`).join("")
@@ -7469,7 +7470,7 @@ function iaRevNo(i){if(iaRevDoble())return;iaR.no[i]=1;iaR.vista=true;iaRevPinta
 function iaRevVuelve(i){if(iaRevDoble())return;const g=iaRevGuardada(),p=g&&g.p[i];
   if(p&&p.hecha){setDose(p.k,p.id,{sets:null});delete p.hecha;iaGuardaAjustes({revision:g});}
   iaRevPinta();}
-/* ---- HU-06e: adaptar la sesion de hoy ----
+/* ---- HU-06e: adaptar el entreno de hoy ----
    Un imprevisto contado en una frase (poco tiempo, un aparato que falta) y la
    sesion ajustada con los ejercicios de siempre. Lo que propone el modelo se
    comprueba al llegar, al pintarlo y al aplicarlo; lo que se acepta vive en
@@ -7572,10 +7573,10 @@ const iaAdQuedan=(d,D)=>d.p.filter(p=>!p.hecha&&!p.no&&iaAdVale(p,D,d));
 function iaAdFila(p,i,D){const n=EX[p.id].name,ser=p.series+" "+plural(p.series,"serie","series"),f=D.filas.find(y=>y.id===p.id),
     que=p.a==="quitar"?"Fuera por hoy":p.a==="series"?(p.hecha?"Hoy, "+ser:`Hoy, de ${p.de} a ${ser}`):`Hoy, ${esc(EX[p.por].name)} · ${ser}`;
   return `<div class="iaprop" data-i="${i}"><b>${esc(n)}</b><div class="cambio">${p.hecha?ic("check","xs")+" Hecho: "+que.charAt(0).toLowerCase()+que.slice(1):que}</div>
-    ${p.hecha?"":`<div>${esc(p.motivo||"Para ajustar la sesión a lo que contaste.")}</div>
+    ${p.hecha?"":`<div>${esc(p.motivo||"Para ajustar el entreno a lo que contaste.")}</div>
     ${p.a==="cambiar"&&f&&f.n?`<div class="fh">${f.n===1?"La serie ya hecha se queda":`Las ${f.n} series ya hechas se quedan`} en ${esc(n)}.</div>`:""}
     <div class="acc"><button class="minibtn" onclick="iaAdAplica(${i})" aria-label="Aplicar: ${esc(n)}">${ic("check","sm")} Aplicar</button><button class="minibtn" onclick="iaAdNo(${i})" aria-label="Ahora no: ${esc(n)}">Ahora no</button></div>`}</div>`;}
-function iaAdDura(d,D,l){const a=iaAdMinutos(D,[]),b=iaAdMinutos(D,l),que=D.empezada?"Lo que te queda":"La sesión";
+function iaAdDura(d,D,l){const a=iaAdMinutos(D,[]),b=iaAdMinutos(D,l),que=D.empezada?"Lo que te queda":"El entreno";
   return (!l.length?`${que} ocupa unos ${a} min.`:a===b?`${que} sigue en unos ${a} min.`:`${que} pasa de unos ${a} min a ${b} min${l.length>1?" si aplicas todo":""}.`)
     +(d.min&&b>d.min?` Así queda en ${b} min, no en ${d.min}.`:"");}
 function iaAdHTML(d){const err=iaErrorHTML(Object.assign({},d,d.fase==="pensando"?{tipo:null}:{}));
@@ -7590,7 +7591,7 @@ function iaAdHTML(d){const err=iaErrorHTML(Object.assign({},d,d.fase==="pensando
   return (d.dolor?iaConsultaHTML():"")+err
     +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${d.nota?": "+esc(d.nota):""}</div>`
     +(v.length?`<div class="fh" aria-live="polite">${iaAdDura(d,D,q)}</div>`+v.map(x=>iaAdFila(x.p,x.i,D)).join("")
-      :`<div class="finempty">${d.p.length?"Tu sesión se queda como está.":"No encontró nada que cambiar en lo que te queda hoy."}</div>`)
+      :`<div class="finempty">${d.p.length?"Tu entreno se queda como está.":"No encontró nada que cambiar en lo que te queda hoy."}</div>`)
     +(q.length>1?`<button class="btn" onclick="iaAdTodo()">${ic("check","sm")} Aplicar todo</button>`:"")
     +(otra?`<button class="btn sec" onclick="iaAdEnviar(true)">Otra opción</button>`:"")
     +`<button class="btn sec" onclick="iaAdVuelve()">Corregir el texto</button><button class="btn sec" onclick="iaCerrar()">${v.some(x=>x.p.hecha)&&!q.length?"Listo":"Cerrar"}</button>`;}
@@ -7619,7 +7620,7 @@ function iaAdHaz(d,l){const o=sessConflict(d.k),foto=fotoClaves(["rp_session","r
   if(d.fecha!==today()){d.fase="texto";d.p=[];d.error="Ya es otro día: vuelve a pedirlo.";return false;}
   if(o){d.error=iaAdOcupada(o);return false;}
   for(const p of l)if(p&&!p.hecha&&!p.no&&iaAdVale(p,iaAdDatos(d.k),d)){
-    if(!adaptaHoy(d.k,p)){volverA(foto);d.error="No cupo en el teléfono: la sesión sigue como estaba. Libera espacio y vuelve a intentarlo.";return false;}
+    if(!adaptaHoy(d.k,p)){volverA(foto);d.error="No cupo en el teléfono: el entreno sigue como estaba. Libera espacio y vuelve a intentarlo.";return false;}
     van.push(p);}
   van.forEach(p=>{p.hecha=true;});d.error="";
   if(van.length){d.aplicado=true;if(d.otra)iaAdMarcaOtra(d);}
