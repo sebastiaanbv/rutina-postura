@@ -527,7 +527,9 @@
         async a=>{tab(a,"progress");},
         async a=>{a.w.__respuestaConfirm=true;a.$$("#histBody .mdel").find(b=>b.textContent==="Quitar").click();a.w.__respuestaConfirm=false;}];
       for(const sal of salidas){enCal(app);registra(app,F.fecha(1));await cierra(app);
-        await sal(app);expect(!!deshacer(app)).toBe(false);
+        await sal(app);expect(aviso(app)).not.toContain("Registrada");
+        /* quitarla a mano trae el suyo (HU-135); en las otras dos no queda ninguno */
+        expect(aviso(app)).toBe(sal===salidas[2]?"Rutina quitadaDeshacer":"");
         const f=app.foto();app.w.calLogDeshace();expect(app.foto()).toEqual(f);}});
     test("con teclado, al deshacer el foco pasa a «Registrar rutina»",async app=>{
       enCal(app);registra(app,F.fecha(1));await cierra(app);

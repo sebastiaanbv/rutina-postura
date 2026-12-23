@@ -6911,14 +6911,16 @@ function calSessDel(iso,key){const h=loadHist(),x=h.find(e=>e.iso===iso&&e.key==
   let porSello=0;Object.keys(logs).forEach(id=>(logs[id]||[]).forEach(r=>{if(r.date===day&&r.t===stamp)porSello++;}));
   const suya=r=>r.date===day&&(porSello?r.t===stamp:r.k===key);
   let n=0;Object.keys(logs).forEach(id=>(logs[id]||[]).forEach(r=>{if(suya(r))n+=(r.sets||[]).length;}));
-  if(!confirm("¿Borrar este entreno de "+x.name+(n?" y sus "+n+" "+plural(n,"serie","series"):"")+"? No se puede deshacer."))return;
+  if(!confirm("¿Borrar este entreno de "+x.name+(n?" y sus "+n+" "+plural(n,"serie","series"):"")+"?"))return;
   Object.keys(logs).forEach(id=>{logs[id]=(logs[id]||[]).filter(r=>!suya(r));if(!logs[id].length)delete logs[id];});
-  jset("rp_logs",logs);jset("rp_history",h.filter(e=>e!==x));recalcStreak();renderHistory();toast("Entreno borrado.");scheduleRem();}
+  calBorra("Entreno borrado","El entreno vuelve",()=>jset("rp_logs",logs)&&jset("rp_history",h.filter(e=>e!==x)));}
+/* borrar del calendario: entero o nada, y con vuelta (HU-135) */
+function calBorra(txt,vuelta,fn){const foto=fotoClaves(["rp_logs","rp_history","rp_streak"]),pinta=()=>{renderHistory();scheduleRem();};sordo();
+  if(!fn()){volverA(foto);pinta();toast(NO_CUPO_LISTA,7000);return;}
+  recalcStreak();pinta();avisoFoto(txt,foto,vuelta,pinta);}
 function calLogDel(mid){if(!mid)return;
   if(!confirm("¿Quitar esta rutina del calendario?"))return;
-  toastFuera();
-  const h=loadHist().filter(x=>!(x.manual&&x.mid===mid));
-  jset("rp_history",h);recalcStreak();renderHistory();scheduleRem();}
+  calBorra("Rutina quitada","La rutina vuelve",()=>jset("rp_history",loadHist().filter(x=>!(x.manual&&x.mid===mid))));}
 /* ==== ACTIVIDAD FUERA DE LA APP (v39, HU-26) ===============================
    Un paseo, la bici, el baile: no son rutinas y tienen su propia clave, rp_act,
    porque rp_history solo lleva rutinas y de el salen la meta de la semana, la

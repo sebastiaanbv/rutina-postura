@@ -444,6 +444,12 @@ sitio, que se explica bajo su fila.
 
 ### Dejarla en 60 min (HU-120)
 Las rutinas de la app duran entre 71 y 77 minutos con todo, y había que recortarlas cada día con «¿Menos tiempo?». «Editar rutina» ofrece
+**Borrar del calendario tiene vuelta (HU-135).** «Borrar entreno» y «Quitar» preguntan igual que antes y después dejan «Deshacer»: `calBorra`
+guarda `rp_logs`, `rp_history` y `rp_streak`, y si algo no cabe lo deja todo como estaba.
+
+**El entrenador cambia las repeticiones (HU-134).** `dosis` lleva también `reps` y `segundos`, con los topes de `crRango` y lo mismo que
+escribe el editor a mano (`crDosis`). Donde hay una molestia no baja las repeticiones de lo que lleva peso (son más kilos) ni sube las de lo que no.
+
 **«Dejarla en 60 min»** cuando una de fuerza pasa de 62 (por uno o dos minutos no se ofrece: las que se acortaron antes de contar el descanso entre ejercicios, HU-132, se leen en 61 o 62), con 45 en la misma hoja. Va ahí, al pie, junto a «Orden recomendado», porque es un
 cambio para siempre; lo de solo hoy sigue en la rutina.
 - **Piensa en la semana, no en el día** (`arRecorta`; antes usaba la regla de «¿Menos tiempo?»). El recorte de hoy salva los gestos de hoy y está

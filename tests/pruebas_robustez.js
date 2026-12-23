@@ -29,6 +29,21 @@
     D.__crudo={rp_logs:t.slice(0,-40)};return D;};
   /* v59: dos ramas estrenaron a la vez una vezDe(); git las une sin decir nada y la segunda pisa a la
      primera. Y entCarga() era en la app «trae el entrenador» y dentro de el «carga la zona que duele» */
+  escenario("Calendario · borrar un entreno se deshace (HU-135)",F.dueno,()=>{
+    const VAN=["rp_logs","rp_history","rp_streak"],foto=app=>JSON.stringify(VAN.map(k=>app.leer(k))),si=(app,f)=>{const n=app.w.__dialogos.length;app.w.__respuestaConfirm=true;try{f();}finally{app.w.__respuestaConfirm=false;}return app.w.__dialogos[n].msg;},
+      va=(app,d)=>{app.w.show("history");app.ev("calSel='"+d+"'");app.w.renderHistory();};
+    test("«Borrar entreno» quita la sesión y sus series, y «Deshacer» lo deja todo como estaba",async app=>{
+      const e=app.w.loadHist().find(x=>x.iso&&/^gym/.test(x.key)),d=app.w.ds(new Date(e.iso));va(app,d);const antes=foto(app),m=si(app,()=>app.$$("#history .mdel").find(b=>b.getAttribute("onclick").indexOf(e.iso)>=0).click());
+      expect(m).toMatch(/^¿Borrar este entreno de .* y sus \d+ series\?$/);expect(app.leer("rp_logs")).not.toEqual(JSON.parse(antes)[0]);expect(m).not.toContain("No se puede deshacer");expect(app.w.loadHist().some(x=>x.iso===e.iso)).toBe(false);expect(foto(app)===antes).toBe(false);
+      expect(app.texto("#toast")).toContain("Entreno borrado");app.calma();app.$("#toast .tact").click();expect(foto(app)).toBe(antes);expect(!!app.$("#history .mdel")).toBe(true);expect(app.texto("#toast")).toContain("El entreno vuelve");app.reiniciarMemoria();});
+    test("quitar una rutina puesta a mano en el calendario también se deshace",async app=>{
+      const d=F.fecha(-2),D=F.dueno();D.rp_history=[{date:d,name:"Gimnasio — Empuje",key:"gym_empuje",manual:true,mid:77}].concat(D.rp_history);app.sembrar(D);app.reiniciarMemoria();va(app,d);
+      const antes=JSON.stringify(app.leer("rp_history"));si(app,()=>app.w.calLogDel(77));expect(app.w.loadHist().some(x=>x.mid===77)).toBe(false);app.calma();app.$("#toast .tact").click();expect(JSON.stringify(app.leer("rp_history"))).toBe(antes);app.reiniciarMemoria();});
+    test("si no cabe lo que queda, no se borra a medias y se dice",async app=>{
+      const e=app.w.loadHist().find(x=>x.iso&&!x.manual);va(app,app.w.ds(new Date(e.iso)));const antes=foto(app),j=app.w.jset;let n=0;app.w.jset=(k,v)=>k==="rp_history"&&!n++?false:j(k,v);
+      try{si(app,()=>app.w.calSessDel(e.iso,e.key));}finally{app.w.jset=j;}expect(foto(app)).toBe(antes);expect(app.texto("#toast")).not.toContain("Entreno borrado");app.reiniciarMemoria();});
+  });
+
   escenario("Un nombre, una sola función",F.vacio,()=>{
     test("ningún nombre de primer nivel se repite en la app, el entrenador y la biblioteca",async app=>{
       const base=app.w.location.href,cod=[...app.w.document.scripts].map(x=>x.src).find(x=>/\/app-v\d+\.js/.test(x)),n={};
