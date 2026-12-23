@@ -566,6 +566,9 @@
       toca(app,app.$('#swapBody [data-bib="'+CT+'"]'));await sinHojas(app);await app.espera(60);const [id]=Object.keys(app.leer("rp_custom"));app.w.jset("rp_session",null);app.w.mergeCustom();
       const c=app.w.candidatosCambio(P,PI);expect([SM,BU,ZA].filter(x=>c.indexOf(x)<0||c.indexOf(x)>c.indexOf(id))).toEqual([]);h=await hoja(app,P,PI);expect(h.v.slice(0,4)).toEqual([PI,SM,BU,ZA]);expect(i(id)>i("belt-squat")).toBe(true);
       await cierraC(app);app.reiniciarMemoria();});
+    test("en casa y en postura no hay máquina que se ocupe: el remo a una mano, apoyado, no cambia por el inclinado, y el guiado no pierde alto por ese botón",app=>{
+      siembra(app,{});for(const [k,o,b] of [["salud_fuerza_b","remo_db","remo_inclinado"],["postura_completa","remo_inclinado","remo_db"]])expect([k,app.w.candidatosCambio(k,o).indexOf(b),app.w.opcionesCambio(k,o)]).toEqual([k,-1,[o]]);
+      app.reiniciarMemoria();});
     test("con molestia en lo que cargan no salen ni la búlgara ni la zancada; con una molestia de brazo, sí",async app=>{
       for(const [duele,salen] of [[HK,false],[PI,false],["extension_cuadriceps",false],[BU,false],["maquina_gluteo",false],["curl_barra",true]])for(const o of [PI,HK]){
         siembra(app,{rp_pain:{[duele]:[AYER]}});const c=app.w.candidatosCambio(P,o);expect([duele,o,c.includes(BU),c.includes(ZA),c.includes(SM)]).toEqual([duele,o,salen,salen,true]);}

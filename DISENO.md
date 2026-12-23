@@ -950,7 +950,8 @@ siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro no
   rodilla y de una en una.
 - **Contar por lado ya no deja fuera a uno propio ni, en los ejercicios grandes, a uno de la app.** Un remo a una mano de la
   biblioteca salía para el remo en máquina solo la primera vez. En lo pequeño el patrón no basta: la rotación externa y las
-  aperturas inversas comparten músculo y no son lo mismo.
+  aperturas inversas comparten músculo y no son lo mismo. Solo en el gimnasio: en casa no hay máquina que se ocupe, el remo a
+  una mano va apoyado y el inclinado no, y el botón le quitaba alto a la figura con la letra grande.
 
 **La ayuda de las dominadas asistidas no se guarda, y es a propósito por ahora** (HU-101). En ellas menos es mejor, y todo lo
 que lee un peso supone lo contrario: el récord, el 1RM, la propuesta, el estancado, la descarga, los kilos movidos, la

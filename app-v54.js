@@ -2818,14 +2818,14 @@ function sinAparatos(k){return (ROUTINES[k]||{}).group==="Gimnasio"?["banda","si
 /* HU-87: delante, el que hace el mismo movimiento y, de esos, el que se hace en otra estacion:
    la del original es la que suele estar ocupada. Uno propio que hace lo mismo vale aunque uno
    lleve peso y el otro no (HU-99): la dominada asistida salia para el jalon solo la primera vez.
-   HU-108: contar por lado no lo hace otro ejercicio, si vale por el original. En lo pequeño, solo uno
+   HU-108: en el gimnasio, contar por lado no lo hace otro ejercicio, si vale por el original. En lo pequeño, solo uno
    propio o un opcional: girar el hombro y abrirlo llevan el mismo musculo y no son lo mismo */
 function candidatosCambio(k,o,LOGS){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=LOGS||loadLogs(),cal=id=>EX[id].tag==="calent",
     igual=id=>resuelve(k,id,o),suya=id=>EX[id].custom&&relevable(o)&&mismaFuncion(id,o)&&(r.group==="Gimnasio"||!EX[id].load),
     sinApt=sinAparatos(k),
     se=sePropone(k,o),vale=id=>id!==o&&se(id),dec=((r.swaps||{})[o]||[]).filter(vale);
   if(!e||!zona(o))return dec;
-  return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&(EX[id].type===e.type||relevable(o)&&mismoConteo(id,o)&&releva(id,o)&&sinApt.indexOf(eqDe(id))<0&&(esGrande(o)||EX[id].custom||opcionalDe(k,id,o)))&&(EX[id].load===e.load||suya(id))
+  return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&(EX[id].type===e.type||r.group==="Gimnasio"&&relevable(o)&&mismoConteo(id,o)&&releva(id,o)&&(esGrande(o)||EX[id].custom||opcionalDe(k,id,o)))&&(EX[id].load===e.load||suya(id))
       &&cal(id)===cal(o)&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0)&&aptoEquipo(id))
     .sort((a,b)=>igual(b)-igual(a)||(L[b]&&L[b].length?1:0)-(L[a]&&L[a].length?1:0)||EX[a].name.localeCompare(EX[b].name,"es")).slice(0,5));}
 /* original (salvo que hoy o en el programa este en otro hueco), el de ahora si
