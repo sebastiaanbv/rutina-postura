@@ -299,9 +299,9 @@
     test("los kilos los decide la app: no hay cómo ponerlos, y una frase con otros no se enseña",async app=>{
       const f=await listo(app),antes=rp();
       await di(app,"¿cuánto le pongo al press?",usa(["ver_rutina",{rutina:"gym_empuje"}]),dice("Sube a 47,5 kg la próxima. Descansa bien."));
-      const t=app.$$("#entLog .entel").pop().textContent;expect(t).not.toContain("47,5");expect(t).toContain("Descansa bien.");expect(t).toContain("Los kilos los decide la app");
-      /* el que pide la app para ese ejercicio si se puede decir */
-      const pide=res(f,1).split("\n").find(l=>l.indexOf("press_banca_db")>=0),kg=(pide.match(/(\d+(?:,\d+)?) kg/)||[])[1];
+      const t=app.$$("#entLog .entel").pop().textContent;expect(t).not.toContain("47,5");expect(t).toContain("Descansa bien.");
+      /* en su sitio, lo que pide la app para ese ejercicio (HU-123): antes, «Los kilos los decide la app…», que no contesta */
+      const pide=res(f,1).split("\n").find(l=>l.indexOf("press_banca_db")>=0),kg=(pide.match(/hoy pide (\d+(?:,\d+)?) kg/)||[])[1];expect(t).toMatch(new RegExp("^La app te propone "+kg+" kg c/u × \\d+ en Press de pecho con mancuernas"));
       await di(app,"¿cuánto?",dice("Hoy "+kg+" kg. Y el fondo con cuarenta y tres kilos. O unas 90 libras."));
       const u=app.$$("#entLog .entel").pop().textContent;expect(u).toContain("Hoy "+kg+" kg.");expect(u).not.toContain("cuarenta y tres");expect(u).not.toContain("90 libras");
       const campos=f.ll[0].tools[8].input_schema.properties.cambios.items.anyOf.filter(x=>/peso_kg|"kg"/.test(JSON.stringify(x))).map(x=>x.properties.tipo.enum[0]);
@@ -1362,5 +1362,91 @@
       expect(vistas.length).toBe(2);expect(vistas[0].u).toMatch(/^https:\/\/api\.anthropic\.com\/v1\/messages/);expect(vistas[0].b.stream).toBe(true);expect(vistas[0].b.betas).toBe(undefined);expect(vistas[0].h["anthropic-beta"]).toContain("server-side-fallback");
       expect(vistas[1].b.messages[2].content[0].tool_use_id).toBe("tu_a");expect(ultima(app).c).toEqual([{tipo:"ajuste",cual:"tema",valor:"claro"}]);
       expect(app.leer("ia_gasto").por_funcion.entrenador.llamadas).toBe(2);expect(Math.abs(app.leer("ia_gasto").usd-2*(200*4+14000*5+120*20)/1e6)<1e-9).toBe(true);});
+  });
+
+  /* HU-123: preguntaba cuánto pesa una barra o cómo calentar y leía «Los kilos los decide la app…», que no contesta. El filtro sigue
+     quitando la carga de trabajo que el modelo se inventa; lo demás pasa, y lo que se quita se cambia por el dato de la app */
+  escenario("Entrenador · los kilos: una orden inventada no, un dato sí (HU-123)",F.dueno,()=>{
+    /* lo que se lee si a q el modelo contesta t. d: el dolor del que habla la charla */
+    const lee=(app,q,t,d)=>{const S=app.ev("entS");S.vista=[{q:"yo",t:q}];S.duele=d||null;try{return app.w.entFiltra(t,app.w.entOidas(S,[]),S.duele);}finally{S.vista=[];S.duele=null;}},
+      JALON="¿con cuánto hago el jalón?",CAL="¿cómo caliento para el jalón?",P="Hoy la app te propone 55 kg × 12 en Jalón al pecho.",C="Para calentar en Jalón al pecho, la app te propone 1×10 con 27,5 kg y 1×5 con 37,5 kg.",
+      /* hoy toca tiron, sea el dia que sea */
+      inicia=app=>listo(app,F.dueno,{},{rp_hoy:{date:F.fecha(0),key:"gym_tiron"}});
+    test("los datos y lo que propone la app se leen enteros: material, su peso, lo registrado, el calentamiento y las metas en meses",async app=>{
+      await inicia(app);const u=app.w.loadBW().slice(-1)[0].kg,kg=app.ev("fmtC")(u);
+      const B=[["¿cuánto pesa la barra?","La barra olímpica pesa 20 kg y la corta suele pesar 10. Anota la suma de barra y discos."],["¿y la barra?","La barra olímpica pesa 20 kg: suma solo los discos."],["¿qué discos hay?","Los discos suelen ser de 1,25, 2,5, 5, 10, 15 y 20 kg."],
+        ["¿qué mancuerna sigue a la de 26?","La siguiente suele ser la de 28 kg."],["¿cuánto pesa la prensa?","El carro de la prensa suele pesar unos 45 kg sin discos."],["¿y la polea?","En la polea cada placa suele ser de 5 kg."],["¿cuánto pesa una banda?","Una banda no pesa: la roja suele equivaler a unos 5 a 15 kg de tensión."],["¿cuál es mi máximo?","Con 55 kg × 12 tu máximo estimado ronda los 77 kg."],["no tengo pesas","Una botella de litro y medio llena pesa 1,5 kg."],
+        ["¿y pesas rusas?","Las pesas rusas suelen venir de 8, 12, 16 y 24 kg."],["¿la Smith pesa?","La barra de la Smith pesa entre 7 y 15 kg según la marca."],["¿cuánto son 100 libras?","100 libras son unos 45 kg."],["¿y las mancuernas?","En casi todos los gimnasios hay mancuernas de 2 a 40 kg."],
+        [CAL,"Haz 10 repeticiones con 27,5 kg y 5 con 37,5 kg. No hace falta anotarlas."],[CAL,"Calienta con la mitad, unos 27,5 kg, y luego 37,5 kg."],["¿caliento?","Antes del jalón, una serie de 10 con 27,5 kg y otra de 5 con 37,5 kg."],
+        [JALON,"Hoy 55 kg × 12."],[JALON,"Empieza por el jalón al pecho: 55 kg × 12, una repetición más que la última vez."],["¿qué hago hoy?","Haz el jalón con 55 kg y el curl con barra con 24 kg."],["¿qué hice?","La última vez hiciste 55 kg × 11 en el jalón."],["¿y el press?","En el press de pecho te propone 31 kg."],
+        ["¿qué hice en la prensa?","En la prensa llevas 140 kg."],["¿cómo voy en el jalón?","Has subido 10 kg en el jalón desde septiembre."],["¿cuánto me falta para 65 kg en el jalón?","Te faltan 10 kg para los 65 kg."],["¿cuál es mi máximo en jalón?","Tu máximo estimado en jalón son unos 75 kg."],
+        ["¿qué discos pongo para 60 kg?","Con una barra de 20 kg, son 20 kg por lado."],["¿qué salto tiene la polea?","El salto de la máquina suele ser de 5 kg."],["¿estoy bien de peso?","Con "+kg+" kg y 1,75 m estás en un peso normal."],["¿para adelgazar?","Si bajas más de 1 kg por semana pierdes músculo."],["¿con las dos?","Entre las dos mancuernas mueves 62 kg."],
+        ["¿cuánto voy a ganar en 3 meses?","Con constancia, uno o dos kilos de músculo en tres meses sería un buen resultado, pero no se puede prometer."],["¿y en un año?","Un principiante puede ganar 4 o 5 kg de músculo en un año."],["quiero bajar de peso","Perder entre 0,3 y 0,5 kg por semana es un ritmo sano."],["¿y más rápido?","Apunta a perder 0,5 kg por semana, no más."],
+        ["quiero bajar 10 kg en un mes","Bajar 10 kg en un mes no es sano."],["¿es posible?","Ganar 6 kg de músculo en dos meses no es realista."],
+        ["¿cuánta proteína?","Entre 1,6 y 2 g por kilo de peso al día; con tus "+kg+" kg, unos 120 a 145 g."],["¿cuánta?","Una persona de 70 kg necesita unos 110 g de proteína al día."],["¿cuánto peso?","Tu último peso es "+kg+" kg."],["quiero hacer 65 kg en el jalón","A 65 kg llegas sumando repeticiones antes que peso."],
+        ["la de 26 me queda grande","Si te quedas en 6 repeticiones, vuelve a la de 26 kg."]];
+      expect(B.map(([q,t])=>[t,lee(app,q,t)]).filter(x=>x[0]!==x[1])).toEqual([]);expect(B.length).toBeGreaterThan(30);});
+
+    test("una carga de trabajo que no sale de la app no se lee, y en su sitio va lo que la app propone",async app=>{
+      await inicia(app);const M=["Sube a 47,5 kg la próxima.","Haz 3 series de 10 con 62,5 kg.","Usa la mancuerna de 44 kg.","Pon 65 kg en el jalón.","Hoy 65 kg × 12.","Te recomiendo 65 kg.","Con 65 kg vas bien.","Puedes probar con 57,5 kg si te sientes fuerte.","Tu siguiente peso es 57,5 kg.","Mañana carga 70 kg a la barra.",
+          "La barra pesa 20 kg, así que ponle 45 kg en discos.","Un principiante suele empezar con 21 kg.","Las mancuernas suelen ser de 43 kg para tu nivel.","El jalón suele ser de 45 kg para tu nivel.","Lo ideal son 48 kg.","Deberías levantar 97 kg en tres meses.","Bájale a 46 kg y haz 12 repeticiones limpias.","Sube 2,5 kg por semana en el jalón.","Mete 5 kg más cada semana.",
+          "Con cuarenta y tres kilos te irá bien.","Súbele a 130 libras.","Te toca el jalón con 58 kg.","65 kg es buen peso para ti.","3 × 10 con 65 kg.","La app te propone 65 kg.","Trabaja con el 80 %, unos 68 kg.","Agarra 65 kg y haz lo que salga.",
+          /* 50 y 31 salen en sus datos, pero el jalon de hoy no pide eso */
+          "Bájale a 50 kg y haz 12 repeticiones.","Ponle 31 kg al jalón."];
+      expect(M.map(t=>[t,lee(app,JALON,t)]).filter(x=>x[1]!==P)).toEqual([]);
+      /* «Bajar 10 %» lo toca ella en Progreso: hasta entonces la app pide lo de siempre */
+      for(const t of ["Prueba a bajar a 36 kg.","Baja a 35 kg."])expect([t,lee(app,"no avanzo en la contractora",t)]).toEqual([t,"Hoy la app te propone 40 kg × 12 en Contractora de pecho."]);
+      const K=["Calienta con 33 kg.","Haz 10 repeticiones con 21 kg y 5 con 37,5 kg.","Haz 10 con 21 kg y 5 con 33 kg. No hace falta anotarlas."];expect(K.map(t=>[t,lee(app,CAL,t)]).filter(x=>x[1]!==C)).toEqual([]);
+      /* un dato suyo que no es verdad, tampoco: va el de verdad */
+      for(const t of ["El lunes hiciste 97 kg en el jalón.","Tu récord en el jalón son 97 kg."])expect([t,/^Lo último que registraste en Jalón al pecho fue 55 kg × 11, .+\.$/.test(lee(app,JALON,t))]).toEqual([t,true]);
+      for(const t of ["Ahora pesas 80 kg.","Tu peso corporal bajará a 68 kg.","Con tus 80 kg, unos 150 g de proteína."])expect([t,/^Tu último peso es [\d,]+ kg, /.test(lee(app,"¿cómo voy de peso?",t))]).toEqual([t,true]);
+      for(const t of ["Puedes ganar 6 kg en dos meses.","Ganarás 4 kg de músculo en un mes.","Puedes ganar 5 kg de músculo en dos meses.","Vas a ganar 8 kg."])expect([t,/kg|músculo/.test(lee(app,"¿cuánto voy a ganar?",t))]).toEqual([t,false]);});
+
+    test("al quitar algo no queda media respuesta: lo que colgaba se va también, lo que se entiende solo se queda, y con dolor no se ofrece peso",async app=>{
+      await inicia(app);const mal=[];
+      for(const [q,t,r] of [[JALON,"Sube a 65 kg. Así sigues progresando. Descansa dos minutos.",P+" Descansa dos minutos."],[JALON,"Descansa dos minutos. Luego sube a 65 kg. Con eso basta.","Descansa dos minutos. "+P],[JALON,"Hoy 55 kg × 12. Si te sobra, sube a 60 kg.","Hoy 55 kg × 12."],
+        [JALON,"Haz esto:\n- Primera serie: 60 kg × 10.\n- Después: 65 kg × 8.\nDescansa dos minutos.","Haz esto:\n- "+P+"\nDescansa dos minutos."],["dame los de hoy","- Jalón al pecho: 60 kg × 12\n- Remo en máquina: 60 kg × 11\n- Curl con barra: 26 kg × 12","- Hoy la app te propone 55 kg × 12 en Jalón al pecho, 55 kg × 11 en Remo sentado en máquina y 24 kg × 12 en Curl con barra de pie."],
+        ["¿cómo caliento?","Haz una serie con 20 kg.",C],["¿cuánto he movido?","Ayer moviste 97 kg.","Lo que has hecho está en Progreso y en el Calendario, con su fecha."],[JALON,"Sube a 65 kg. Y si te duele, para y que lo vea un profesional.",P+" Y si te duele, para y que lo vea un profesional."],
+        ["¿con cuánto empiezo el pullover?","Empieza ligero, entre 10 y 15 kg, y sube cuando te sobren tres.","En Pullover en polea alta aún no hay registros: empieza con un peso cómodo y anótalo. Con eso la app te propone el siguiente."],
+        ["¿cuánto en jalón y en curl con barra?","Jalón, 60 kg. Curl, 30 kg.","Hoy la app te propone 55 kg × 12 en Jalón al pecho y 24 kg × 12 en Curl con barra de pie."],
+        ["no avanzo en la contractora","Llevas 6 entrenos en 40 kg. Prueba a bajar a 36 kg.","Llevas 6 entrenos en 40 kg. Hoy la app te propone 40 kg × 12 en Contractora de pecho."],
+        ["¿cuánto le pongo?","Ponle 65 kg.","Los kilos los decide la app con lo que registras: los ves en la rutina, junto a cada ejercicio."]]){const x=lee(app,q,t);if(x!==r)mal.push([t,x,r]);}
+      expect(mal).toEqual([]);
+      expect(lee(app,"me duele la espalda en el jalón","Baja a 40 kg.",["espalda"])).toBe("Por hoy, deja este ejercicio o haz menos series.");
+      /* en el guiado, sin nombrarlo, es el que tiene delante; y el modelo recibe lo mismo que se ve antes de la primera serie */
+      app.w.history.back();await app.hasta(()=>!app.$("#entov").classList.contains("show"),3000,"cerrar");suelta(app);app.w.openRoutine("gym_tiron");app.w.enterGuided();await app.hasta(()=>app.$("#guided .stage"),3000,"el guiado");
+      const st=app.ev("steps"),i=st.findIndex(x=>x.id==="jalon_pecho"&&x.setNo===1);app.w.eval("stepi="+i+";renderStep()");const V=app.masTexto(".warmup").replace(/\s+/g," ");expect(V).toContain("1×10 con 27,5 kg · 1×5 con 37,5 kg");
+      expect(lee(app,"¿cuánto le pongo?","Ponle 65 kg.")).toBe(P);expect(app.w.entContexto()).toContain("Hoy pide 55 kg × 12. Antes, para calentar: 1×10 con 27,5 kg y 1×5 con 37,5 kg.");
+      expect(app.w.entVerRutina({rutina:"gym_tiron"}).split("\n").find(x=>/jalon_pecho/.test(x))).toContain(" | antes, para calentar: 1×10 con 27,5 kg y 1×5 con 37,5 kg");app.reiniciarMemoria();});
+
+    test("las series por semana: ni un día, ni un consejo, ni un reparto se callan; la cifra que no queda, sí",async app=>{
+      await inicia(app);const se={espalda:[20.5,22.5,16],biceps:[17,17.5,12],pecho:[13,13,14],delt_lateral:[9.5,9.5,12],cuadriceps:[10,10,12],isquios:[10,10,8],gluteo:[8,8,8],triceps:[12.5,12.5,12]},
+        lee2=t=>app.w.entCuadra(t,{c:[{tipo:"dosis"}],v:[{}],bm:[],se:se},{});
+      const B=["Son dos días con 10 series de espalda.","Reparte la espalda en dos días con 11 series cada uno.","En dos días caben 10 series de espalda en cada uno.","Dos días de 8 series de pecho dan más que uno de 14.","Haz 10 series de espalda el lunes y 12 el jueves.","El martes te quedan 9 series de pecho.","La espalda va de 20,5 a 22,5 series por semana.","Tu espalda queda en 22,5 series, sobre su meta de 16.",
+          "Son 2 series más para la espalda.","Con 10 a 14 series de pecho por semana hay de sobra.","Pasar de 25 series de espalda por semana no suma.","Lo normal son 12 a 16 series de espalda a la semana.","Entre 10 y 20 series de espalda por semana es lo que más rinde.","Son 60 minutos y 9 ejercicios, con más espalda.","La espalda la haces en 3 días: 7 series por día.","Ayer hiciste 9 series de espalda.","Cada entreno lleva 8 series de pecho.","El jalón y el remo suman 9 series de espalda en Tirón."],
+        M=["La espalda queda en 18 series.","La espalda queda en 18 series en tres días.","Subo la espalda a 26 series por semana.","Con tres días, la espalda queda en 26 series.","Tu espalda llega a 30 series semanales.","Son 29 series de espalda y 12 de pecho por semana."];
+      expect(B.map(t=>[t,lee2(t)]).filter(x=>x[0]!==x[1])).toEqual([]);expect(M.map(t=>[t,lee2(t)]).filter(x=>x[1]!=="")).toEqual([]);
+      /* las 39 frases con que se reviso la v58, con otras series: callaba dos consejos y dejaba pasar «haces 9 series a la semana» */
+      Object.assign(se,{espalda:[13.5,16.5,16],biceps:[9,10.5,12],pecho:[12,12,14],cuadriceps:[10,14,12],gluteo:[8,9,8],isquios:[8,8,10]});
+      const B2=[
+        "Tu espalda queda en 16,5 series por semana.","La espalda pasa de 13,5 a 16,5 series.","Subo la espalda 3 series a la semana.",
+        "Le faltan 2,5 series a la espalda para llegar a 16.","A tu pecho le faltan 2 series para su meta.","El pecho se queda en 12 series, dos menos que su meta.",
+        "La espalda queda en unas 17 series por semana.","La espalda queda en casi 17 series.","Te pongo 4 series de remo y 4 de jalón, así la espalda llega a su meta.",
+        "Con 8 series más de espalda repartidas en dos días vas bien.","Tu espalda tiene ahora 13,5 series y con el cambio 16,5.","Añado 3 series de espalda: una al jalón y dos al remo.",
+        "El cuádriceps sube de 10 a 14 series y el glúteo de 8 a 9.","Espalda: de 13,5 a 16,5 series. Bíceps: de 9 a 10,5.","Bajo el press a 3 series para que el tríceps descanse 90 segundos.",
+        "Haz 3 series de 12 de curl para el bíceps.","Con 10 repeticiones por serie trabajas bien el pecho.","El hombro lateral tiene 9,5 series y su meta es 12.",
+        "La espalda pasa del 84 % al 103 % de su meta, con 16,5 series.","Los brazos suman 23 series entre bíceps y tríceps.","Tu espalda ya cumple: 16,5 de 16 series.",
+        "Con 20 kg y 10 series a la semana el bíceps responde.","El bíceps sube 1,5 series porque también trabaja en el jalón.","Empuje, tirón y pierna: 12 series de pecho y 16,5 de espalda a la semana.",
+        "La espalda queda en 16 series y media.","Sumas dieciséis series y media de espalda.","Para glúteo quedan 9 series por semana, una más que ahora.",
+        "Le quito una serie al pecho: pasa de 4 a 3 en el press.","Tu espalda llega a 16,5 series: 9 del jalón y 7,5 del remo.",
+        "Con 14 series de pecho a la semana crece bien."],
+      M2=[
+        "Tu espalda queda en 20 series por semana.","La espalda pasa de 13,5 a 18 series.","El pecho sube a 15 series semanales.",
+        "La espalda queda en 19 series y el pecho en 12.","Con esto tienes 22 series de espalda a la semana.","Ahora haces 9 series de espalda a la semana.",
+        "Tu cuádriceps llega a 16 series.","La espalda recibe 21 series cada semana.","Así tu espalda suma 18 series.",
+                "Haces 20 series de pecho por semana.","La espalda queda en 19 series repartidas en dos días.","Con esto la espalda queda en 20 series y vas bien."];
+      expect(B2.map(t=>[t,lee2(t)]).filter(x=>x[0]!==x[1])).toEqual([]);expect(M2.map(t=>[t,lee2(t)]).filter(x=>x[1]!=="")).toEqual([]);
+      /* se va con su encabezado, y lo que si es cierto se queda */
+      expect(lee2("Espalda: 20 series. Pecho: 12 series.")).toBe("Pecho: 12 series.");});
   });
 })();

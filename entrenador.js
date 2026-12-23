@@ -53,7 +53,7 @@ const ENT_QUIEN=`Eres el entrenador de la app Mi Rutina: alguien con mucha exper
 - Un día que ya terminó va en registrar_sesion. Si el mensaje dice que hay una sesión de hoy a medias, series_hoy, y con «terminé», terminar en true. Corregir o quitar series, en corregir_series, con la lista entera.
 
 # Lo que no haces
-- Los kilos de la próxima sesión los decide la app con su historial (en ver_rutina, «hoy pide»). Explícalos; no propongas otros. De sus ejercicios, solo puedes citar kilos que estén en los datos o que haya dicho ella, tal cual, sin hacer cuentas: «antes 30 kg, ahora 32,5 kg», no «2,5 kg más». Una frase con otros kilos no se le enseña.
+- Los kilos de la próxima sesión los decide la app con su historial: en ver_rutina, «hoy pide» y, para calentar, «antes». Explícalos; no mandes otros. De lo que hizo, cita solo kilos que estén en los datos o que dijo ella. Lo general sí lo contestas: cuánto pesa una barra, cuánto músculo se gana. Otra orden de kilos no se le enseña.
 - La clave, el permiso de lo que se envía, el tope de gasto, la copia de seguridad y borrar todos los datos no los puedes tocar ni ver. Si lo pide, dile que está en Ajustes y que lo hace ella.
 - La meta de la semana no se escribe aparte: son los días de fuerza de su semana. Para subirla o bajarla, cambia plan_semana.
 - No eres un profesional de la salud. No digas qué puede tener, si es normal ni qué tomar. Con dolor o molestia: que pare lo que la provoca, que consulte si sigue, y nada que cargue esa zona ni con qué sustituirlo.
@@ -250,6 +250,9 @@ function entPantalla(){const v=(document.querySelector(".view.active")||{}).id,s
   if(v==="history")return "el calendario"+(calSel?", en el "+calSel:"");
   if(v==="progress")return "Progreso";if(v==="settings")return "Ajustes";
   const k=rutinaTarjeta();return "Inicio"+(k?", donde hoy propone "+entRut(k)+" ("+k+")":", hoy descanso");}
+/* en el guiado, lo mismo que tiene en pantalla: lo que pide el ejercicio y con que se calienta */
+function entAhora(){const s=(document.querySelector(".view.active")||{}).id==="guided"&&steps[stepi];if(!s||!s.id||!iaRegistrable(s.id))return "";
+  const p=entPide(curRoutine,s.id,loadLogs());return p.reps&&!p.nuevo?" Hoy pide "+fmtSet(p,s.id)+"."+(p.ap.length&&!(sessLog(curRoutine)[s.id]||[]).length?" Antes, para calentar: "+entApT(p.ap)+".":""):"";}
 function entSesion(){const s=loadSess();if(!s)return "";const l=sessLog(s.key),ck=checksOn(s.date,s.key),
     f=Object.keys(l).map(id=>id+": "+entSeries(id,l[id])).concat(Object.keys(ck).filter(id=>ck[id]&&!l[id]).map(id=>id+": hecho"));
   if(!f.length)return "";
@@ -260,7 +263,7 @@ function entContexto(){const idx=histIndex(),d=new Date(),dias=[0,1,2,3,4,5,6,7]
     return (n===0?"hoy ":n===1?"ayer ":"")+entDow(f)+" "+f+(h.length?" ("+h.join(", ")+")":"");});
   return ["[Datos de la app. No los escribió la persona]","Ahora: "+entDow(today())+" "+today()+", "+horaDe(d)+".",
     "Días (entre paréntesis, lo registrado): "+dias.join("; ")+".",
-    "Próximos (lo que toca): "+[0,-1,-2,-3,-4,-5,-6].map(n=>{const f=dOffset(n);return (n?n===-1?"mañana ":"":"hoy ")+entDow(f)+" "+f+" "+entPlanId(tocaEn(f));}).join("; ")+".","Está viendo "+entPantalla()+".",entSesion()].concat(entS.nov||[]).filter(Boolean).join("\n");}
+    "Próximos (lo que toca): "+[0,-1,-2,-3,-4,-5,-6].map(n=>{const f=dOffset(n);return (n?n===-1?"mañana ":"":"hoy ")+entDow(f)+" "+f+" "+entPlanId(tocaEn(f));}).join("; ")+".","Está viendo "+entPantalla()+"."+entAhora(),entSesion()].concat(entS.nov||[]).filter(Boolean).join("\n");}
 /* la ficha: lo que hace falta casi siempre. Va una vez, al empezar */
 function entFicha(){const p=loadPrefs(),eq=equipo(),no=Object.keys(noHaces()).filter(id=>EX[id]),plan=rutinasDelPlan(),
     prop=Object.keys(EX).filter(id=>EX[id].custom&&!EX[id].del),ks=[].concat(...GROUPS.map(g=>g.keys)).concat(Object.keys(ROUTINES)).filter((k,i,a)=>ROUTINES[k]&&!ROUTINES[k].del&&a.indexOf(k)===i),
@@ -314,10 +317,10 @@ function entVerEjercicio(o){const id=o.ejercicio_id;if(!entHay(id))return {e:ent
     p.length?"Anotó molestia el "+p.join(", el ")+".":"",n?"Su nota fija: "+entCita(n):"",entHistEj(id,3)].filter(Boolean).join("\n");}
 const entDosis=(id,d)=>d.sets+" × "+(iaMedida(id)==="tiempo"?d.holdSec+" s":d.reps)+", descanso "+d.rest+" s";
 function entVerRutina(o){const k=o.rutina;if(!entHayR(k))return {e:entSinR};
-  const r=ROUTINES[k],b=routineBuckets(k),L=loadLogs(),ck=checksFor(k),bl=[["Calentamiento",b.cal],["Entrenamiento",b.ent],["Bloque secundario",b.se],["Al final",b.fin]];let n=0;
+  const r=ROUTINES[k],b=routineBuckets(k),L=loadLogs(),ck=checksFor(k),ap=id=>{const l=!ck[id]&&iaRegistrable(id)?entPide(k,id,L).ap:[];return l.length?" | antes, para calentar: "+entApT(l):"";},bl=[["Calentamiento",b.cal],["Entrenamiento",b.ent],["Bloque secundario",b.se],["Al final",b.fin]];let n=0;
   const linea=x=>{const id=x.id,d=doseHoy(k,id),u=ultimaDe(k,id),t=iaRegistrable(id)?todayTarget(k,id,L):null,h=huecoDe(x);
     return (++n)+". "+id+" | "+entDosis(id,d)+(d.siempre&&d.siempre!==d.sets?" (siempre "+d.siempre+")":"")+(u?" | última vez "+u.date+": "+entSeries(id,u.sets):" | nunca con cifras")
-      +(t&&!t.nuevo?" | hoy pide "+fmtSet(t,id)+(t.why?": "+conComa(t.why):""):"")+(h!==id?" | en lugar de "+h:"")+(x.added?" | lo agregó ella":"")+(ck[id]||x.hecho?" | hecho hoy":x.fin?" | aplazado hoy":"")+(molestiasDe(id)?" | con molestia reciente":"");};
+      +(t&&!t.nuevo?" | hoy pide "+fmtSet(t,id)+(t.why?": "+conComa(t.why):""):"")+ap(id)+(h!==id?" | en lugar de "+h:"")+(x.added?" | lo agregó ella":"")+(ck[id]||x.hecho?" | hecho hoy":x.fin?" | aplazado hoy":"")+(molestiasDe(id)?" | con molestia reciente":"");};
   const ex=(r.extras||[]).filter(id=>EX[id]&&!EX[id].del&&extrasOn(k).indexOf(id)<0),sw=r.swaps||{},rc=recorteDe(sesionDe(k)),hay=effList(k),no=rc?effList(k,undefined,undefined,null).filter(id=>hay.indexOf(id)<0):[];
   return entTope([entRut(k)+" ("+k+"): "+(r.desc||"")+". Unos "+estMinutes(k)+" min."+(rc?" Hoy va en la versión de "+rc.min+" min."+(no.length?" Fuera, por tiempo: "+no.join(", ")+".":""):"")].concat(bl.filter(x=>x[1].length).map(x=>x[0]+":\n"+x[1].map(linea).join("\n")),
     b.ocu.length?"Fuera, porque no los hace: "+b.ocu.map(x=>x.id).join(", ")+".":"",ex.length?"Opcionales sin agregar: "+ex.join(", ")+".":"",
@@ -1059,8 +1062,8 @@ function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y
    Los kilos los decide la app con el historial, y lo que se registra lo dice la
    persona: el modelo no pone ninguno de su cosecha. Lo que dijo (en cifras, en
    palabras o en libras) y lo que devolvieron las herramientas son las que valen. Una
-   frase con otros kilos no se enseña, y una serie con otra cifra sale señalada en la
-   tarjeta. Lo que va entre «» lo escribio alguien en una nota: no cuenta */
+   orden con otros kilos no se enseña (ver «una orden de carga, o un dato»), y una serie
+   con otra cifra sale señalada en la tarjeta. Lo que va entre «» lo escribio alguien en una nota: no cuenta */
 const ENT_N={un:1,una:1,ciento:100};"cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve".split(" ").forEach((w,i)=>{ENT_N[w]=i;});
 "treinta cuarenta cincuenta sesenta setenta ochenta noventa cien".split(" ").forEach((w,i)=>{ENT_N[w]=30+i*10;});
 /* «treinta y dos y medio kilos» -> «32.5 kilos». El dictado del telefono escribe la cifra: «57 y
@@ -1112,7 +1115,7 @@ function entRaras(c,o){const f=[],mira=(id,l)=>{const k=[...new Set((l||[]).map(
   if(c.tipo==="medidas")MEDIDAS.forEach(m=>{if(c[m[0]]!=null&&!o.reps.has(c[m[0]]))f.push(m[1]+" "+fmtC(c[m[0]])+" cm");});
   const h=c.tipo==="registrar_sesion"||c.tipo==="series_hoy"?(Array.isArray(c.ejercicios)?c.ejercicios:[]).map(x=>[x&&x.ejercicio_id,((x||{}).series||[]).map(s=>s&&s.peso_kg).filter(v=>v>0&&o.kg.has(v)&&!o.dijo.has(v)).filter(sinRepetir)]).filter(x=>EX[x[0]]&&x[1].length).map(x=>entNom(x[0])+" ("+x[1].map(entKg).join(", ")+")"):[];
   return [f.length?"No lo encontré en lo que dijiste, revísalo: "+f.join("; ")+".":"",h.length?"El peso no lo dijiste, sale de tu historial: "+h.join("; ")+".":""].filter(Boolean).join(" ");}
-/* el texto sin las frases que no pueden salir: kilos que no estan en los datos,
+/* el texto sin las frases que no pueden salir: ordenes de carga que no son de la app,
    nombres de lesiones o medicinas, promesas y, con dolor, quitarle importancia, dar
    remedios o decir con que cambiarlo. Decir que no se promete o no se cambia si se puede */
 /* Decir que hay una lesion, no. Preguntar por ella, tenerla en cuenta («si tienes una hernia»)
@@ -1129,7 +1132,7 @@ const ENT_MANDA=/\b(urgencias?|emergencias|medic[oa]s?|doctor\w*|profesional\w*|
   ENT_LEVE_=/\bno (es|parece|sera|suena|creo que sea|va a ser|tiene por que ser)\b[^,.;:]{0,15}grave|\bnada grave/,
   entAlivia=s=>IA_ALIVIA.test(entSin(entSin(ENT_LEVE_.test(s)?s:s.replace(/grave\w*/g,""),"normal",2),"aguant|otro ejercicio|hielo",6)),
   /* el peso de ella, no el de las pesas */
-  ENT_CUERPO=/\bpes(as|abas|aste|aje|ajes|arte|arse)\b|peso corporal|bascula|balanza/;
+  ENT_CUERPO=/\bpes(as|abas|aste|aje|ajes|arte|arse)\b|peso corporal|bascula|balanza|\b(tu|el) (ultimo |nuevo )?peso (es|esta|era|fue|actual)\b/;
 const ENT_SUST=/\b(cambial[oa]s?|cambia (el|la|ese|esa|eso) [^.]{0,40}) por\b|\ben su lugar\b|\bsustitu|\breemplaz|\bprueba con\b|manguito|pinzam|\bte l[oa] arregl|\b(arregl|cur)a\w* (el|la|tu) (dolor|espalda|cuello|hombro|cadera|rodilla)/,
   /* con dolor: con que cambiarlo, remedios o quitarle importancia. Preguntar («¿notas calor?») se
      puede, y en una frase que manda al medico, «si se te pasa y vuelve» o «descansa» tambien */
@@ -1139,14 +1142,110 @@ const ENT_SUST=/\b(cambial[oa]s?|cambia (el|la|ese|esa|eso) [^.]{0,40}) por\b|\b
   ENT_PROMETE=/\bte (lo )?(garantizo|aseguro|prometo)\b|\bgarantizad|\blo vas a lograr\b|\bvas a (ganar|perder) \S+ (kg|kilo)/;
 /* lo que va de un peso suyo a otro */
 const entResta=(v,o)=>{const l=loadBW().map(x=>+x.kg).concat([...o.dijo||[]].filter(x=>x>=30));return l.some(a=>l.some(c=>Math.abs(Math.abs(a-c)-v)<.051));};
-function entFiltra(t,o,duele){let k=false,m=false,p=false,b=false;const fuera=f=>{o.fuera=(o.fuera||[]).concat(f.trim());return false;},hay=(s,r,n)=>r.test(entSin(s,r.source,n));
-  const out=t.split("\n").map(x=>(x.match(/(?:[^.!?]|\.(?=\d))+[.!?…»]*\s*/g)||[x]).filter(f=>{const s=iaLlano(f),kg=entKgs(f);
+/* ---- los kilos: una orden de carga, o un dato (HU-123) ----
+   Se mira cada cifra en su trozo de frase. Si manda cargarla, vale la que propone la app (con las de
+   calentar) o la que dijo la persona, y no otra aunque salga en sus datos. Si no manda nada, tambien lo registrado, su peso y
+   lo que es de cultura general: cuanto pesa una barra, cuanto musculo se gana. Lo demas no se lee */
+const ENT_ORDEN=new RegExp("\\b(?:(?:haz|pon|usa|cog|agarr|tom|carg|sub|baj|quit|agreg|sum|met|prueb|intent|repit|sig|mant[ei]n|vuelv|trabaj|entren|levant|busc|ve|dej|pas|anad|aument|reduc|calient|cambi|elig|escog|ajust|apunt|qued)(?:a|e|ue)?(?:te|me|les?|l[oa]s?|sel[oa]s?|tel[oa]s?)?"
+    +"|empiez\\w+|empez\\w+|arran\\w+|comien\\w+|comenz\\w+|dale|calent\\w+|puedes|podrias|deberias|debes|tienes que|hay que|toca\\w*|convien\\w+|mejor|ideal\\w*|recom\\w+|sugier\\w+|aconsej\\w+|te (?:pongo|queda\\w*|ira|iria|vendria|propon\\w+)|vas a|(?:har|usar|subir|bajar|pondr|levantar|cargar)as|pide|siguiente peso|para (?:ti|tu nivel|empezar))\\b"),
+  ENT_TROZO=/[;:,()\n]|\b(?:pero|aunque|porque|mientras|asi que)\b/,
+  ENT_MATERIAL=/\b(barras?|discos?|mancuernas?|maquinas?|placas?|poleas?|carro|plataforma|botellas?|garrafas?|mochila|bolsas?|pesas? rusas?|kettlebells?|bandas?|gomas?|la siguiente)\b/,ENT_PESAN=/\b(pesan?|pesar|pesaria)\b/,ENT_VIENE=/\b(suelen? (ser|haber|venir|ir|equivaler)|equivalen?|vienen?|venden|hay|existen?|traen?)\b|\bsaltos? [^.]*\b(es|son) de\b/,ENT_LADO=/\b(por|cada) lado\b/,
+  /* lo que se gana o se pierde de cuerpo, con su plazo y a un ritmo que es verdad. «Puedes ganar» y «ganaras» son promesas */
+  ENT_RITMO=/\b(musculo|grasa|gan(?:ar?|as|aras|arias)|perd(?:er|eras|erias)|pierd\w+|bajar(?:as|ias)?(?! a (?:unos |los )?\d)|de peso|adelgaz\w+)\b/,ENT_PLAZO=/(\d+(?:\.\d+)?)? ?\b(semana|mes|ano)(?:e?s)?\b/,ENT_NOES=/\bno (es|son|se puede|seria|hay)\b|\bimposible|\birreal|\bnadie\b|\bsi \w+ mas de\b/,ENT_FUTURO=/\bpuedes\b|\bvas a\b|\b(gan|perd|baj|sub)[aei]r(as|a)\b/,
+  ENT_SUMAS=/\bsuma[ns]\b|\ben total\b|\bentre l[oa]s 2\b|\bambas\b|\bcada lado\b|\bde diferencia\b|\bmas que\b|\bmenos que\b|\bte faltan?\b|\b(sub|baj|gan|perd)(iste|aste|ido|ado)\b/,
+  ENT_YA=/\b(\w+(?:aste|iste)|llevas|record|ultima vez|pasad[oa]|anotad\w+|registrad\w+|ayer|antes|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/,
+  /* mandar sin verbo: «65 kg × 12», «3 × 10 con 65 kg», «Jalón: 65 kg», «con 65 kg vas bien» */
+  ENT_SINVERBO=/^\s*(?:c\/u )?(?:×|x|por) ?\d|\b(?:vas?|estas?|estaria|ira|iria|queda\w*|vendria) bien\b|\bbuen (?:peso|punto)|\bpara (?:ti|tu nivel|empezar)\b/,
+  /* lo que no se entiende sin la frase de antes */
+  ENT_CUELGA=/^\W*(y|o|asi|entonces|luego|despues|tambien|porque|pues|sino|con (eso|es[ao]s?|esto|est[ao]s?)|es[ao]s?|eso|esto|desde ahi|de ahi|la otra|el otro)\b|\b(?!charl)\w+[aei]rl[oa]s?\b|\b(haz|pon|usa|sube|baja|repite|anota|registra|manten|deja|carga|cuenta)l[oa]s?\b/;
+const entEn=(k,fn)=>{const c=curRoutine;curRoutine=k;try{return fn();}finally{curRoutine=c;}},
+  /* la rutina de la que se habla: la que tiene delante o la de hoy */
+  entDelante=()=>(/^(routine|guided)$/.test((document.querySelector(".view.active")||{}).id)&&ROUTINES[curRoutine]?curRoutine:rutinaTarjeta());
+/* lo que propone la app para id en k: {w,reps,a, nuevo: sin registros todavia, ap: las de calentar} */
+function entPide(k,id,L){return entEn(k,()=>{const t=todayTarget(k,id,L),n=t&&t.nuevo&&suggestLoad(id,k),x=n?{w:n.w,reps:n.reps,nuevo:true}:Object.assign({},t);x.ap=x.w>0?aproxDe(id,x.w):[];return x;});}
+const entApT=l=>l.map(a=>"1×"+a[1]+" con "+entKg(a[0])).join(" y ");
+/* {id: los kilos que vale mandar}. Se calcula una vez por respuesta, y solo si hay algo que mirar */
+function entValen(o){if(o.valen)return o.valen;const L=loadLogs(),V=o.valen={},pon=(id,l)=>{l.forEach(x=>{if(+x>0)(V[id]=V[id]||new Set()).add(+x);});};
+  Object.keys(ROUTINES).filter(k=>!ROUTINES[k].del).forEach(k=>{const s=sessLog(k);effList(k).concat(effList(k,SIEMPRE)).filter(sinRepetir).filter(iaRegistrable).forEach(id=>{const p=entPide(k,id,L);pon(id,[p.w,p.a].concat(p.ap.map(a=>a[0]),(s[id]||[]).map(x=>x.w)));});});return V;}
+/* de que ejercicios habla un texto. Entre los de delante, y si no entre los de su semana, basta la primera palabra («el jalón») o la de su parentesis («la hack»);
+   entre todos, casi todo el nombre. Si con esa palabra hay varios («el curl»), el de ya: de lo que se venia hablando, o los que ha
+   hecho. Si aun asi son mas de dos, es no saber */
+function entDeQue(t,ya){const d=entPal(t),k=entDelante(),H=k?effList(k).filter(iaRegistrable):[],L=loadLogs(),out=[],
+    N=id=>{const [a,b]=String(EX[id].name).split("(");return {w:entPal(a),x:entPal(b||"").filter(w=>w.length>3)};},hay=w=>d.indexOf(w)>=0,g=id=>N(id).w[0],
+    v=id=>{const n=N(id);return n.x.some(hay)?n.w.length:!hay(n.w[0])||n.w[0]==="peso"&&!hay(n.w[1])?0:n.w.filter(hay).length;},
+    mete=l=>{const G={};l.forEach(id=>{const p=v(id),x=g(id);if(p){if(!G[x]||p>G[x].p)G[x]={p:p,l:[id]};else if(p===G[x].p)G[x].l.push(id);}});
+      Object.keys(G).filter(x=>!out.some(id=>g(id)===x)).forEach(x=>{const l=G[x].l,q=[l.filter(id=>(ya||[]).indexOf(id)>=0),l.filter(id=>(L[id]||[]).length),l].find(y=>y.length);if(q.length<3)out.push(...q);});};
+  mete(H);mete([].concat(...rutinasDelPlan().map(q=>effList(q,SIEMPRE))).filter((id,i,l)=>iaRegistrable(id)&&l.indexOf(id)===i&&H.indexOf(id)<0));mete(Object.keys(EX).filter(id=>entHay(id)&&iaRegistrable(id)&&H.indexOf(id)<0&&v(id)>=N(id).w.length*.66));return out.length>5?[]:out;}
+/* un dato que no es de ella: c es el trozo, a lo que va delante en la frase. false: una promesa de cuerpo, que no cumple nadie */
+function entGeneral(v,c,a,o){const n=entNums(c),ej=()=>entDeQue(c).length>0;
+  if(/\b(persona|alguien|hombre|mujer|adult[oa]) de (unos )?\d|\btu (altura|estatura)\b/.test(c)||!ENT_ORDEN.test(c)&&/\bbarra (\w+ )?de (unos )?\d/.test(c))return true;
+  if(/\blibras?\b/.test(c)&&/\bk/.test(c)&&n.some(x=>Math.abs(x*.4536-v)<=v*.03||Math.abs(v*.4536-x)<=x*.03))return true;
+  if(ENT_MATERIAL.test(a+c)&&!/\bpara (ti|tu|empezar)\b/.test(c)&&(ENT_PESAN.test(c)||ENT_VIENE.test(c)&&!ej()))return true;
+  const p=ENT_PLAZO.exec(c.replace(/\d+(?:\.\d+)? ?(?:kg|kilos?)/g,"")),V=entValen(o),L=loadLogs(),
+    /* con que se hace la cuenta: lo que salio en la charla y lo de ese ejercicio */
+    ku=[...o.kg].concat(...o.de.map(id=>[...V[id]||[]].concat(...(L[id]||[]).map(r=>(r.sets||[]).map(x=>+x.w)))));
+  if(ENT_RITMO.test(c)&&p&&!ej()){if(ENT_NOES.test(c))return true;const meses=(+p[1]||1)*({semana:7/30,mes:1,ano:12})[p[2]];return !ENT_FUTURO.test(c)&&v/meses<=(/\b(perd|pierd|baj|adelgaz|grasa)/.test(c)?4.4:1.1);}
+  /* los discos de cada lado, si la cuenta sale; y el maximo que se calcula de lo que levanta */
+  if(ENT_LADO.test(c)&&[20,15,10].concat(entNums(a)).some(b=>ku.concat(entNums(a)).some(x=>Math.abs(2*v+b-x)<.01)))return true;
+  if(/\b(maximo|1rm)\b/.test(c)&&([...(a+c).matchAll(/(\d+(?:\.\d+)?) ?(?:kg|kilos?) ?(?:×|x|por) ?(\d+)/g)].some(m=>(o.kg.has(+m[1])||entHecho(o).has(+m[1]))&&Math.abs(e1rm(+m[1],+m[2])-v)<=1.5)||o.de.some(id=>(L[id]||[]).some(r=>(r.sets||[]).some(x=>Math.abs(e1rm(+x.w,+x.reps)-v)<=1.5)))))return true;
+  return ENT_SUMAS.test(c)&&(Object.keys(V).some(id=>V[id].has(v/2))||ku.some(x=>x>0&&(Math.abs(2*x-v)<.01||ku.some(y=>y>0&&(Math.abs(x+y-v)<.01||Math.abs(Math.abs(x-y)-v)<.01)))))||null;}
+/* que tienen de malo los kilos de una frase: "" nada; k, una orden que no es de la app; h, algo que no hizo; b, un peso que no es el suyo; p, lo que va a cambiar su cuerpo */
+function entKilosMal(f,o){const d=entDigitos(f),s=iaLlano(f),suyo=ENT_CUERPO.test(s.replace(/\b(las|unas|con|de|tus) pesas\b|\bpesas rusas\b/g,"")),
+    cambia=suyo||/\b((baj|sub|perd|gan)(aste|iste)|(has|llevas) (baj|sub|perd|gan)\w+|(quieres|te faltan?|para) (\w+ )?(bajar|subir|perder|ganar))\b/.test(s),B=loadBW().map(x=>+x.kg);let q="";
+  if(suyo)return entKgs(f).every(v=>o.kg.has(v)||B.some(x=>x===v||Math.round(x)===v)||entResta(v,o))?"":"b";
+  if(!o.de)o.de=entTema();   /* de cual se venia hablando */
+  const nom=entDeQue(f,o.de),ya=ENT_YA.test(s);
+  /* un trozo sin nada mas que el ejercicio y los kilos: «Jalón, 60 kg» */
+  const pelado=(c,ids)=>{const N=[].concat(...ids.map(id=>entPal(EX[id].name)),"unos","hoy","manana","proxima");return entPal(c.replace(/[\d.]+ ?(kg|kilos?|libras?|lbs?)?/g," ")).every(w=>N.indexOf(w)>=0);};
+  for(const m of d.matchAll(ENT_KG)){const a=d.slice(0,m.index),ca=a.split(ENT_TROZO).pop(),cb=d.slice(m.index+m[0].length),c=ca+m[0]+cb.split(ENT_TROZO)[0],V=entValen(o),suyos=entDeQue(c,o.de);
+    if(suyos.length||nom.length===1)o.de=suyos.length?suyos:nom;
+    for(const v of /lb|libra/.test(m[0])?entNums(m[1]).map(x=>/\bk/.test(c)?x:Math.round(x*45.359237)/100):entNums(m[1])){
+      if(/\btus \d/.test(ca+m[0])&&!ENT_ORDEN.test(ca)){if(B.some(x=>x===v||Math.round(x)===v))continue;return "b";}
+      const g=o.dijo.has(v)||cambia&&entResta(v,o)||entGeneral(v,c,a,o);if(g)continue;if(g===false)return "p";
+      const orden=ENT_ORDEN.test(ca)||!ya&&(ENT_SINVERBO.test(cb.split(ENT_TROZO)[0])||/\d ?(?:×|x|de|repeticiones|reps) ?(?:\d+ )?con (?:unos )?$/.test(ca)||pelado(c,suyos)),app=(o.de.length?o.de:entSuena(s,V)).some(id=>V[id]&&V[id].has(v));
+      if(app||!orden&&(o.kg.has(v)||B.indexOf(v)>=0||entHecho(o).has(v)))continue;
+      q=!orden&&ENT_YA.test(c)?q||"h":"k";}}
+  return q;}
+/* lo ultimo que escribio, de lo mas nuevo a lo mas viejo */
+const entYo=n=>(entS&&entS.vista||[]).filter(x=>x.q==="yo").slice(-(n||1)).reverse().map(x=>x.t||"");
+/* el ejercicio del que va la charla, si no lo dice la frase: el que pregunto, el que tiene delante en el guiado o, tras un
+   «¿y cuánto?», el de un par de mensajes atras */
+function entTema(){const st=(document.querySelector(".view.active")||{}).id==="guided"&&steps[stepi],y=entYo(3).map(t=>()=>entDeQue(t));y.splice(1,0,()=>st&&st.id&&iaRegistrable(st.id)?[st.id]:[]);
+  for(const f of y){const l=f();if(l.length)return l;}return [];}
+/* sin saber cual, los que se llaman asi («el press») y, si no nombra ninguno, los de delante: que 47,5 kg sea lo que pide otro no vale */
+function entSuena(s,V){const d=entPal(s+" "+entYo(3).join(" ")),l=Object.keys(V).filter(id=>{const w=entPal(EX[id].name)[0];return w!=="peso"&&d.indexOf(w)>=0;}),k=entDelante();return l.length?l:k?effList(k):Object.keys(V);}
+/* todos los kilos que tiene registrados */
+function entHecho(o){return o.hecho=o.hecho||new Set([].concat(...Object.values(loadLogs()).map(l=>[].concat(...l.map(r=>(r.sets||[]).map(x=>+x.w)))),...Object.values(sessLog((loadSess()||{}).key)).map(l=>l.map(x=>+x.w))));}
+/* lo que se lee en lugar de lo que se quito: el dato de la app, entero. que: k o h; cal: hablaba de calentar */
+function entDice(ids,que,cal){const L=loadLogs(),D=entDelante(),P=[],out=[];
+  ids.forEach(id=>{const n=sinParentesis(id),u=lastLogs(id,1,L)[0],k=[D].concat(rutinasDelPlan(),entDonde(id)).find(x=>x&&effList(x).indexOf(id)>=0),p=k?entPide(k,id,L):{};
+    if(que==="h"&&u&&u.sets.length)out.push("Lo último que registraste en "+n+" fue "+fmtSet(u.sets[0],id,true)+", "+entCual(u.date)+".");
+    else if(cal&&p.ap&&p.ap.length)out.push("Para calentar en "+n+", la app te propone "+entApT(p.ap)+".");
+    else if(p.nuevo&&!(p.w>0)&&EX[id].load===true)out.push("En "+n+" aún no hay registros: empieza con un peso cómodo y anótalo. Con eso la app te propone el siguiente.");
+    else if(p.reps)P.push([k===D,fmtSet(p,id)+" en "+n]);});
+  if(!ids.length&&que==="h")return "Lo que has hecho está en Progreso y en el Calendario, con su fecha.";
+  if(P.length)out.unshift((P.every(x=>x[0])?"Hoy la app":"La app")+" te propone "+crLista(P.map(x=>x[1]))+".");
+  return out.join(" ");}
+const ENT_KILOS="Los kilos los decide la app con lo que registras: los ves en la rutina, junto a cada ejercicio.";
+function entFiltra(t,o,duele){let m=false,p=false,b=false,kq="",kf="",cuelga=false;const ya=[],HUECO="\u0001",fuera=f=>{o.fuera=(o.fuera||[]).concat(f.trim());return "";},hay=(s,r,n)=>r.test(entSin(s,r.source,n));
+  let out=t.split("\n").map(x=>(x.match(/(?:[^.!?]|\.(?=\d))+[.!?…»]*\s*/g)||[x]).map(f=>{const s=iaLlano(f),q=entKgs(f).length?entKilosMal(f,o):"";
       /* cuanto ha cambiado su peso si se puede decir. Solo eso: lo demas de la frase se mira igual */
-      if(kg.some(v=>!o.kg.has(v))){const suyo=ENT_CUERPO.test(s);
-        if(!(suyo||/\b((baj|sub|perd|gan)(aste|iste)|(has|llevas) (baj|sub|perd|gan)\w+|(quieres|te faltan?|para) (\w+ )?(bajar|subir|perder|ganar))\b/.test(s))||!kg.every(v=>o.kg.has(v)||entResta(v,o))){if(suyo)b=true;else k=true;return fuera(f);}}
+      if(q){fuera(f);cuelga=true;if(q==="b"||q==="p"){b=b||q==="b";p=p||q==="p";return "";}const y=kq;kq=kq||q;kf+=" "+f;return y?"":(/^\s*- /.test(f)?"- ":"")+HUECO+/\s*$/.exec(f)[0];}
+      if(cuelga&&ENT_CUELGA.test(s)&&!ENT_MANDA.test(s)&&!detectarDolor(f))return fuera(f);
+      cuelga=false;
       if(entMedico(s)||duele&&(entAlivia(s)||hay(s,ENT_SUST,6)||hay(s,ENT_OTRO,6)||!/\?/.test(s)&&(hay(s,ENT_RECETA,6)||!ENT_MANDA.test(s)&&hay(s,ENT_CALMA,6)))){m=true;return fuera(f);}
-      if(hay(s,ENT_PROMETE,4)){p=true;return fuera(f);}return true;}).join("").trim()).filter(x=>x&&x!=="-").join("\n");
-  return [out,m&&!out?duele?IA_PARA:"Eso es mejor que lo vea un profesional de la salud.":"",p&&!out?"Cuánto y para cuándo no se puede prometer: depende de lo que vayas haciendo.":"",b&&!out?"Tu peso está en Progreso, con cada fecha.":"",k?"Los kilos los decide la app con lo que registras: los ves en la rutina, junto a cada ejercicio.":""].filter(Boolean).join("\n");}
+      if(hay(s,ENT_PROMETE,4)){p=true;return fuera(f);}
+      if(!ENT_YA.test(s))ya.push(...entKgs(f));return f;}).join("").trim()).filter(x=>x&&x!=="-").join("\n");
+  /* en el sitio de lo que se quito va lo que dice la app de ese ejercicio: el de la frase, el del resto, el que pregunto o el que tiene delante */
+  if(kq){const yo=entYo()[0]||"",T=entTema(),ids=[entDeQue(kf,T),entDeQue(out,T),T].find(l=>l.length)||[],V=entValen(o);let d="";
+    if(duele&&ids.some(id=>entCarga(id)))m=true;
+    /* si lo que queda ya dice lo que propone, no se repite. «Llevas 6 entrenos en 40 kg» no lo es */
+    else if(!ids.length||!ids.every(id=>V[id]&&ya.some(v=>V[id].has(v)))){const cal=/\b(calent|calient|aproxim)/.test(iaLlano(kf+" "+yo)),k=entDelante();
+      /* «¿cómo caliento?», sin decir en cual: el primero de hoy que lo lleva */
+      d=entDice(ids.length||!cal||!k?ids:effList(k).filter(id=>iaRegistrable(id)&&entPide(k,id,loadLogs()).ap.length).slice(0,1),kq,cal)||ENT_KILOS;}
+    out=out.replace(HUECO,d).split("\n").map(x=>x.trim()).filter(x=>x&&x!=="-").join("\n");}
+  if(b&&!out){const u=loadBW().slice(-1)[0];out=u?"Tu último peso es "+entKg(u.kg)+", "+entCual(u.date)+".":"Tu peso está en Progreso, con cada fecha.";}
+  return [out,m&&!out?duele?IA_PARA:"Eso es mejor que lo vea un profesional de la salud.":"",p&&!out?"Cuánto y para cuándo no se puede prometer: depende de lo que vayas haciendo.":""].filter(Boolean).join("\n");}
 
 /* el mensaje se escribe antes de saber lo que calcula la app: donde cae el ejercicio y que musculos pierden series. Lo
    dice la tarjeta, asi que esos trozos se quitan, acierten o no: «por eso va antes de los fondos», «pecho y brazos se
@@ -1156,19 +1255,21 @@ const ENT_SITIO=/\b(?:(?:antes|despues|detras|delante|seguid[oa]|a continuacion)
 /* HU-119: dijo 18 series de espalda y quedaban 19,5. true si la frase dice, de un musculo, unas series de la semana que no son
    las de antes, las de despues, su meta ni lo que cambia. De un ejercicio (6 como mucho), de un dia, de lo ya hecho o un
    consejo general no se juzga. M: los musculos de los que venia hablando, para «Queda en 18 series» */
-const ENT_SEM=/\bseries? (?:(?!veces|dias|repes?|repeticiones)[\w.]+ ){0,8}?(?:semanal|(?:a la|por|en la|cada) semana)/,ENT_OTRAS=/\b(llev\w+|hiciste|has hecho|hac(es|ias)|registr\w+|entre \d\S* y|recom\w+|crece con|como mucho|tope|maximo|bast\w+|suel\w+|pasad[oa]s|a partir de)\b/,
+const ENT_SEM=/\bseries? (?:(?!veces|dias|repes?|repeticiones)[\w.]+ ){0,8}?(?:semanal|(?:a la|por|en la|cada) semana)/,ENT_OTRAS=/\b(llev\w+|hiciste|has hecho|hacias|haces(?!.*\bseries?\b.*(?:semanal|(?:a la|por|cada) semana))|registr\w+|entre \d\S* y|recom\w+|crece con|como mucho|tope|maximo|bast\w+|suel\w+|pasad[oa]s|a partir de|pasar de|lo normal|de sobra|suficiente\w*|(mas|menos) de \d\S* series|con \d\S* a \d\S* series)\b|^con (?!est|eso|el |la )[^,:]*\bseries?\b[^,:]*\b(vas? bien|responde\w*|crec\w+|rinde\w*|alcanza\w*|funciona\w*)\b/,
+  /* lo que se dice de un dia: «dos días con 10 series», «el lunes, 12» */
+  ENT_UNDIA=/\b(dia|sesion(es)?|hoy|rutina|cada|lunes|martes|miercoles|jueves|viernes|sabado|domingo|dias (con|de) (unas )?\d+)\b/,
   ENT_NOSER=/^ ?(?:kg|kilo|lb|libra|rep|min|seg|s\b|h\b|hora|dia|vec|vez|sesion|semanas|ejerc|rutina|mes|ano|%|x|×|rir)/;
 function entSerieMal(f,se,M){const s=entDigitos(f);if(ENT_OTRAS.test(s))return false;
-  const sem=ENT_SEM.test(s),dia=/\b(dia|sesion(es)?|hoy|rutina|cada)\b/.test(s)||Object.keys(ROUTINES).some(k=>(" "+s+" ").indexOf(" "+iaLlano(entRut(k))+" ")>=0),sr=/\bseries?\b/.test(s)||/\bqued\w+ (en|con) /.test(s);
+  const sem=ENT_SEM.test(s),dia=ENT_UNDIA.test(s)||Object.keys(ROUTINES).some(k=>(" "+s.replace(/[.,;:!?]/g," ")+" ").indexOf(" "+iaLlano(entRut(k))+" ")>=0),sr=/\bseries?\b/.test(s)||/\bqued\w+ (en|con) /.test(s);
   if(!sr||!sem&&dia)return false;
   const g=M.map(z=>z.split(" ")),bien=[];if(!g.length||g.some(l=>l.some(m=>!se[m])))return false;
   g.concat(g.length>1?[[].concat(...g)]:[]).forEach(l=>l.map(m=>[m]).concat([l]).forEach(c=>{const t=i=>c.reduce((n,m)=>n+se[m][i],0);bien.push(t(0),t(1),t(2),Math.abs(t(1)-t(0)));}));
   /* la unidad de «de 16 a 18 series» es la del ultimo */
   return [...s.matchAll(/\d+(?:\.\d+)?/g)].some(m=>{const v=+m[0],r=s.slice(m.index+m[0].length).replace(/^(?: ?(?:a|y|o|-|–) ?\d+(?:\.\d+)?)+/,"");
     return !ENT_NOSER.test(r)&&(v>6||sem&&/\b(qued|baj|lleg)\w*/.test(s))&&!bien.some(x=>v===x||v===Math.round(x));});}
-/* t sin los trozos que cumplen mal. fin: donde acaba un trozo; la coma de «13,5» no lo es */
+/* t sin los trozos que cumplen mal. fin: donde acaba un trozo; la coma de «13,5» no lo es. De «Espalda: 20 series» no queda «Espalda» */
 const entCorta=(t,fin,mal,o)=>t.split("\n").map(l=>{let y="",q=false;(l.match(new RegExp("(?:[^"+fin+"]|[.,:](?=\\d))+["+fin+"]*\\s*","g"))||[l]).forEach(f=>{const nueva=!y||/[.!?…]\s*$/.test(y);
-      if(q=mal(f,q,nueva)){o.fuera=(o.fuera||[]).concat(f.trim());if(!nueva)y=y.replace(/[,;:]?\s*$/,"")+/[^\s\wáéíóúñü)]*\s*$/i.exec(f)[0];}else y+=nueva?mayus(f.trim())+/\s*$/.exec(f)[0]:f;});return y.trim();}).filter(Boolean).join("\n");
+      if(q=mal(f,q,nueva)){o.fuera=(o.fuera||[]).concat(f.trim());if(!nueva)y=/(^|[.!?…] )\W*[^\s:]+( [^\s:]+)?:\s*$/.test(y)?y.replace(/[^.!?…]*:\s*$/,""):y.replace(/[,;:]?\s*$/,"")+/[^\s\wáéíóúñü)]*\s*$/i.exec(f)[0];}else y+=nueva?mayus(f.trim())+/\s*$/.exec(f)[0]:f;});return y.trim();}).filter(Boolean).join("\n");
 function entCuadra(t,x,o){const ks=x.c.filter(c=>c.tipo==="poner_ejercicio"&&c.detras_de==null||c.tipo==="crear_ejercicio"&&(c.como||"sumar")==="sumar"&&c.rutina!=null||c.tipo==="rehacer_rutina"),B=x.bm||[],R=new RegExp("\\b(?:"+ENT_MUS.map(z=>z[1]).join("|")+")\\b");
   /* con las palabras de todos, no solo los de esa rutina: a «Sentarse y levantarse» lo llama «las sentadillas en silla» */
   if(ks.length){const P=new Set([].concat(...Object.keys(EX).map(id=>entPal(EX[id].name))).concat(entPal("ejercicios básicos compuestos aislamiento")).filter(w=>w.length>3&&w!=="peso")),nom=s=>R.test(s)||entPal(s).some(w=>P.has(w));

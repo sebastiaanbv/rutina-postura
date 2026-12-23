@@ -737,8 +737,23 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Lo que no puede:** la clave, el permiso, el gasto, el tope, el modelo, la copia y borrar todo no existen
   como herramienta ni como ajuste. Tampoco la nota de un día ya registrado ni el músculo, el aparato o el video de
   un ejercicio propio (dice dónde se hace); la banda y el nivel de equilibrio, que se eligen en el guiado; ni
-  las fotos. Los pesos los decide la app: no hay cambio para ponerlos, y una frase con kilos que no están
-  en los datos ni los dijo la persona no se enseña. Una serie con una cifra que nadie dijo sale señalada.
+  las fotos. Los pesos los decide la app: no hay cambio para ponerlos. Una serie con una cifra que nadie dijo
+  sale señalada.
+- **Kilos en el texto: una orden o un dato** (HU-123, `entKilosMal`). Antes se callaba toda frase con unos kilos
+  que no salieran en los datos, y eso se llevaba respuestas buenas: «la barra pesa 20 kg», la mancuerna que
+  sigue, el calentamiento que la app calcula y no le contaba. Ahora cada cifra se mira en su trozo:
+  - Si **manda cargarla** («ponle», «sube a», «te recomiendo», «3 × 10 con», «jalón: 65 kg»), vale lo que la app
+    propone para ese ejercicio, sus series de calentar o lo que dijo la persona. Que la cifra salga en otra
+    parte de sus datos ya no basta: «bájale a 50 kg» pasaba porque un día hizo 50.
+  - Si es **un dato**, vale además lo registrado, su peso, lo que pesa el material, los discos de cada lado si
+    la cuenta sale, el máximo estimado y lo que se gana o se pierde de cuerpo a un ritmo cierto y sin
+    prometerlo (hasta 1,1 kg de músculo o 4,4 de peso al mes).
+  - Lo que se quita se cambia **en su sitio** por lo que propone la app, entero («Hoy la app te propone
+    55 kg × 12 en Jalón al pecho.»), y con eso se va lo que colgaba («Así sigues progresando.»). Con dolor en esa
+    zona no se propone peso: se manda parar. El ejercicio es el de la frase, el que preguntó o el del guiado.
+  - `ver_rutina` y el guiado mandan también las series de calentar («antes, para calentar: 1×10 con 27,5 kg…»).
+  - Son reglas sobre palabras: una tabla de más de 100 frases, buenas y malas, va de prueba. Una forma de
+    mandar que no esté ahí se le puede pasar; lo que se registra no sale nunca del texto.
 - **Lo contado y la semana** (HU-106). `registrar_sesion` y `series_hoy` llevan `completa`: `true` si la
   persona da la rutina por hecha, aunque detalle pocos ejercicios; `false` si dice que hizo una parte; `null`
   si no se sabe. Se guarda en la entrada del historial y ahí manda sobre el 60 % (`aMedias`); sin el dato, o
