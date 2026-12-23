@@ -544,6 +544,9 @@
     test("con datos de v35, mirar no escribe nada y cada fila del radar ofrece sus salidas",async app=>{
       await app.arrancar(F.dueno());const antes=app.foto();["progress","settings","home","progress"].forEach(v=>tab(app,v));
       expect(app.foto()).toEqual(antes);expect(localStorage.getItem("rp_reset")).toBe(null);
-      const st=app.w.stalled();expect(st.length).toBeGreaterThan(0);st.forEach(x=>{expect(dicho(app,x.id)).toBe("");expect(nombres(app,x.id)).toContain("Una serie más");});});
+      const st=app.w.stalled();expect(st.length).toBeGreaterThan(0);const sin=x=>app.ev("sinDolor")(x.id);
+      /* la serie de mas, solo donde no hay una molestia anotada: los datos traen de los dos */
+      expect([st.some(sin),st.every(sin)]).toEqual([true,false]);
+      st.forEach(x=>{const n=nombres(app,x.id);expect(dicho(app,x.id)).toBe("");expect(n.length).toBeGreaterThan(0);expect([x.id,n.indexOf("Una serie más")>=0]).toEqual([x.id,sin(x)]);});});
   });
 })();

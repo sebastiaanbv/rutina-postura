@@ -335,19 +335,32 @@
     if(salvo.indexOf("sobrecarga")<0){const l=v.sobrecarga.slice(b.sobrecarga.length);v.sobrecarga=v.sobrecarga.slice(0,b.sobrecarga.length);
       r.calculos.ov.detalle.forEach(d=>expect(l).toContain(" "+app.w.nombreEj(d.id)+" "));}
     /* el punto debil y su porque: con boton, en «Qué hacer ahora»; sin el, en su tarjeta */
-    const m=/^Tu punto débil: (.*?) — (\S+) series\/semana, objetivo (\d+)\.(.*?(?:no llega al objetivo\.)(?: Sumar 1 serie a .*? en (?:Empuje|Tirón|Pierna))?) (.*)$/.exec(viejo.musculos),
+    const m=/^Tu punto débil: (.*?) — (\S+) series\/semana, objetivo (\d+)\.(.*?(?:no llega al objetivo\.)(?: Sumar 1 serie a .*? en (?:Empuje|Tirón|Pierna))?) (.*)$/.exec(viejo.musculos),MN=app.ev("MUSCNAME");
+    /* v52: con una molestia anotada en ese musculo (la de los datos, con el reloj de la referencia) ya no
+       ofrece sumarle, y lo dice su fila: ni acto arriba ni parrafo debajo */
+    const duele=app.ev("dueleEn")(Object.keys(MN).find(k=>MN[k]===m[1]),Object.keys(app.w.loadPain())),
       sumar=/ Sumar 1 serie/.test(m[4]),debil=m[1]+" "+m[2]+" de "+m[3]+" series/semana",mus=saca("musculos"),ah=v.ahora||"";delete v.ahora;
-    expect(sumar?ah:mus).toContain("Tu punto débil"+(sumar?" "+debil+" ":": "+debil+".")+m[4]);
-    expect((sumar?mus:ah).indexOf("Tu punto débil")).toBe(-1);
+    if(duele){expect(mus).toContain(" "+m[1]+" "+m[2]+" de "+m[3]+" Con molestia: no sumes aún ");expect(ah+mus).not.toContain("Tu punto débil");}
+    else{expect(sumar?ah:mus).toContain("Tu punto débil"+(sumar?" "+debil+" ":": "+debil+".")+m[4]);
+      expect((sumar?mus:ah).indexOf("Tu punto débil")).toBe(-1);}
     expect(mus).toContain(" "+m[1]+" "+m[2]+" de "+m[3]+" ");
     /* y las barras de esta semana, las mismas y en el mismo orden */
-    expect(mus.slice(mus.indexOf(" por semanas Esta semana ")+25)).toBe(m[5]);
+    const barras=mus.slice(mus.indexOf(" por semanas Esta semana ")+25);expect(barras.slice(0,m[5].length)).toBe(m[5]);
+    /* HU-97: detras, y solo eso, que la meta orienta y los demas a los que el plan no llega, con lo que da y su meta */
+    const G=app.w.muscGoal(),N=app.ev("MUSCNAME"),faltan=app.$$("#musTodos .filtros [data-mas]").map(x=>x.dataset.mas);
+    expect(faltan.length).toBeGreaterThan(0);faltan.forEach(k=>expect([k,app.w.plannedSets(k)<G[k]]).toEqual([k,true]));
+    expect(barras.slice(m[5].length)).toBe((salud?" No hace falta llegar a todas: cada serie suma.":" La meta busca el máximo: desde unas 4 series ya se nota.")+" Tu plan tampoco llega en estos. Toca uno para completarlo: "+faltan.map(k=>N[k]+" "+app.w.fmtC(Math.round(app.w.plannedSets(k)*10)/10)+" de "+G[k]).join(" "));
     /* cada estancado, con lo que decia; ahora salen todos, no solo cuatro */
     if(salvo.indexOf("estancado")<0){const e=viejo.estancado;expect(!!e).toBe(!!r.calculos.st.length);
       if(e){const [,exp,filas,cons]=/^(.*? ocho semanas\.) (.*) (Elige tú: .*)$/.exec(e);
         expect(ah).toContain(exp);expect(ah).toContain("En los estancados, elige tú: "+cons.slice(10));
         filas.replace(/ \(3 semanas\)/g,"").split(/(?<=Una serie más(?: Cambiar)?) (?!Cambiar)/).forEach(f=>{const n=/^(.*? \d+ sesiones) (.*)$/.exec(f);
-          expect(ah.replace(" "+exp,"")).toContain(n[1]+" "+n[2]);});
+          
+          /* v52: donde hay una molestia anotada, lo mismo sin «Una serie más» */
+          const x=r.calculos.st.find(y=>n[1]===y.name+" "+y.sesiones+" sesiones"),Z=app.ev("ZONAS"),P=Object.keys(app.w.loadPain()),
+            frena=Z[x.id].p.some(m=>app.ev("dueleEn")(m,P))||P.some(q=>Z[q].p.some(z=>app.ev("zonasEj")(x.id).indexOf(z)>=0));
+          if(frena)expect(ah).not.toContain(n[1]+" "+n[2]);
+          expect(ah.replace(" "+exp,"")).toContain(n[1]+" "+(frena?n[2].replace(" Una serie más",""):n[2]));});
         const sitio=r.calculos.st.map(x=>ah.indexOf(x.name+" "+x.sesiones+" sesi"));expect(sitio.indexOf(-1)).toBe(-1);expect(sitio).toEqual(sitio.slice().sort((x,y)=>x-y));}}
     const cuentan=o=>Object.keys(o).filter(k=>salvo.indexOf(k)<0).sort();
     expect(cuentan(v)).toEqual(cuentan(b));

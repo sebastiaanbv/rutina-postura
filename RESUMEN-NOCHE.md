@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v52 · A tu ritmo | publicada | Inicio y Calendario → «Pasar a otro día» · el entrenador · Progreso → Músculos |
 | v51 · Más rápida | publicada | Al abrir la app y al entrar en Progreso |
 | v50 · Tu entrenador | publicada | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Asistente con Claude |
 | v49 · Tus rutinas, a tu medida | publicada | Agregar ejercicio (busca «landmine») · Editar rutina · Nueva rutina · «Cambiar ejercicio» en la serie |
@@ -21,6 +22,23 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v52 en palabras simples
+
+**Qué cambia**
+
+- **¿Hoy no puedes? Pásalo a otro día.** Desde Inicio, el Calendario o diciéndoselo al entrenador. Vale solo esa vez: tu semana de siempre no cambia, y tu racha y tu meta tampoco. Si el otro día ya tenía entreno, se cambian.
+- **El entrenador arregla rutinas enteras:** les cambia el nombre, las ordena, las deja como venían o borra las que creaste. También edita o borra tus ejercicios, y elige con cuáles se turna cada uno.
+- **Progreso no pide lo que tu rutina no da.** Antes parecía que te faltaba entrenar. Ahora distingue: «con tu plan completo llegas» o «tu plan da 4 de 6 · Completar», y ese botón te enseña qué agregar y en qué rutina.
+- **La duración se acerca más a la real.** Ya cuenta las series de aproximación y el paso de una máquina a otra: tus rutinas de gimnasio marcan unos 8 minutos más, pero son las mismas. Las filas no entran en la cuenta.
+- Un ejercicio de la biblioteca ya no se puede agregar dos veces por tener su nombre de antes.
+- **Donde duele, no se suma.** Si anotaste una molestia, la app y el entrenador ya no te proponen más series en lo que cargue esa zona, aunque la molestia fuera con otro ejercicio. A mano puedes hacerlo.
+- **La postura de la mañana ya no tapa el gimnasio:** Inicio lo sigue mostrando y el recordatorio de la tarde suena igual.
+- Los estiramientos y el cardio que agregues de la biblioteca ya no cuentan como series de fuerza.
+
+**Tus datos** no cambian de forma. Se añade una nota con los días que muevas, que también va en la copia de seguridad.
+
+**Sin comprobar:** el entrenador con una clave de verdad. La duración es un cálculo, no una medida con reloj: si te sale distinta, dilo y la ajusto.
 
 ## v51 en palabras simples
 

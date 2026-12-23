@@ -403,6 +403,8 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **Un descanso de 0 s es 0 s.** Lo traen los calentamientos encadenados y lo puede elegir la persona al crear un ejercicio propio: la serie siguiente entra directa, sin pantalla de descanso, y la duración estimada de la rutina no le suma nada. `dose()` ya pone el descanso por defecto cuando nadie lo declara, así que `buildSteps` y `estMinutes` lo usan tal cual, nunca con `||`.
 
+**Los minutos cuentan lo que pasa entre series** (HU-97). Una sola cuenta, `minutosDe`, para todas las pantallas, las versiones cortas y el entrenador. Pasar al ejercicio siguiente son 15 s; en el gimnasio, si lleva peso, 45, y se suman las series de aproximación que la guía enseña (`cuantasAprox`, la misma regla para las dos), sin mirar los kilos. En casa no se añade nada. Es un supuesto (`TIEMPO`), no un dato medido: Empuje pasa de 62 a 70 min, Pierna de 68 a 76 y Tirón de 64 a 73. Las filas siguen fuera, y por eso el entrenador deja libre un 5 % (antes, un 15 %).
+
 **Un ejercicio propio puede decir tres cosas más, todas opcionales** (HU-43). **Otros músculos**: cada uno cuenta media serie en la semana y sale en el mapa como secundario; van plegados, que son diecisiete, y el que pasa a principal sale de la lista. **Video de YouTube**: se pega el enlace que da «Compartir» y solo se guarda el identificador (once caracteres, y `|v` si es un Short); lo que no es de YouTube avisa y no se guarda. Al pintar se vuelve a comprobar, porque el dato también llega de una copia: el enlace pegado no se guarda ni se pinta nunca. **Peso para empezar**, solo si lleva peso. Sin decirlo, la primera vez propone la mancuerna más ligera de «las mancuernas que tienes»; sin lista y creado desde una rutina de casa, el arranque más bajo de esa rutina (o de las de casa, si esa no declara ninguno); y en otro caso, los 10 kg de siempre. Uno del catálogo que llega a una rutina de casa por un cambio o agregado, o a cualquiera que no sea del gimnasio con objetivo salud, arranca también en ese mínimo: nunca en 10 kg por mancuerna; y la variante más difícil (HU-40), no menos de lo que ya se movía en el ejercicio que deja.
 
 Subir o bajar series rehace la lista de pasos entera, así que `reanclar()` te devuelve a la misma serie del mismo ejercicio (o a la última que quede, si la recortaste) y conserva el peso y las reps que ya tenías marcados. No se puede bajar por debajo de lo ya registrado hoy ni por debajo de la serie en curso.
@@ -432,6 +434,7 @@ Lo ya registrado no se mueve: las series del original se quedan en el original, 
 ### Calendario
 Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión. La leyenda tiene dos entradas para dos colores, «Postura y cuello · Fuerza» (§2), y «Actividad» cuando hay alguna anotada. Los meses empiezan en mayúscula.
 **Tocar un día lleva a su detalle** (HU-69): el título dice el día de la semana («Martes 28 de octubre»; de otro año, también el año) y la página baja sola hasta él, porque a 320×568 queda bajo el mes, tapado por la barra. Solo se mueve al tocar un día, no al abrir ni al cambiar de mes.
+**Hoy y los días que vienen dicen qué toca** (HU-96), hasta dentro de 13 días, con «Pasar a otro día» si es un entreno y «Volver a mi semana de siempre» si ese día se cambió. Pasarlo es un toque más: el día que lo recibe. Si ese día ya tenía uno, se cambian y la fila lo dice antes («Toca Pierna: se cambian»); si no, el de salida queda en descanso. Es solo esa vez: Inicio, el Calendario y el recordatorio dicen lo mismo, y el plan no se toca. También está en «Otra rutina hoy» («Hoy no puedo: pasarlo a otro día») y en la hoja de un día del riel. No sale si hoy ya se hizo o está a medias. La postura de la mañana no cuenta como haber hecho la de fuerza: ese día aún se puede pasar o recibir un entreno, y la tarjeta de hoy lo sigue ofreciendo. Con «Siguiente de…», mover uno corre los demás: el aviso y la tarjeta del entrenador dicen qué sale de verdad y cuándo.
 La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo. Al añadirla sale «Registrada · Deshacer» cinco segundos (HU-67). **Si es de fuerza y no tiene series, su tarjeta lleva «Añadir las series»** (HU-95): abre el entrenador con la frase empezada («Registra las series de Pierna del jueves 17 de diciembre: ») y el cursor al final; al contarlo, sustituye a la marcada a mano. Solo sale si el entrenador puede responder (`iaDisponible()`), y no pisa lo que estuviera a medio escribir.
 La nota de cada ejercicio (HU-33) sale bajo sus series, y «Corregir» la cambia o la borra. Borrar todas las series borra el registro entero con su nota: la hoja lo dice antes. Un ejercicio solo marcado como hecho no tiene «Corregir», salvo que lleve nota.
 A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: caminar, bici, natación, baile, yoga u otra, sus minutos (de 5 a 300) y si costaba hablar, que es lo que la hace intensa. Lleva su propio punto y su tarjeta, «Fuera de la app», con «Quitar», que pregunta. **Una actividad no es una sesión**: el mes la cuenta aparte y no suma a la meta de la semana, la racha, la adherencia, las series ni los récords. Sin ninguna anotada, el Calendario es el de siempre.
@@ -466,6 +469,12 @@ El radar de estancamiento respeta el objetivo: en salud mantener es un logro, as
 **Cada fila de «Estancado» aplica su salida con un toque** (HU-45): «Bajar 10 %» (solo con peso, y si hay uno que no quite más de un cuarto), «Una serie más» (tres semanas) y «Cambiar», que abre la hoja de siempre con una sola pregunta, «Siempre en Empuje», y sin ninguno de los que las rutinas de Gimnasio no llevan. Todas se deshacen. Elegida una, la fila la dice con su fecha («Bajaste el 14/10: la próxima vez, 45 kg») y no ofrece otra hasta las 4 semanas: si entonces sigue en el radar, avisa y vuelve a ofrecer.
 
 **Series por músculo dice cuántos cumplen y enseña los tres más cortos** (HU-81), junto al cuerpo coloreado (`cuerpoCalor`); los demás, en «Ver los N músculos, por semanas». **Ahí se mira también hacia atrás** (HU-46): las flechas llevan hasta 11 semanas atrás («semana del 6 oct»); en los extremos se quedan apagadas, sin moverse de sitio. Las filas y su orden son los de esta semana en todas, para comparar sin buscar. El color de cada barra es la media de esa semana y las tres de antes: cobalto si llega al objetivo y neutro (`--ctl-line`) si no; lo largo que es ya dice cuánto falta, y un rojo por no llegar regañaría; «Tu punto débil» habla siempre de hoy. Tocar un músculo abre sus 12 semanas ahí mismo, con la línea del objetivo y «Media 6,8 · objetivo 16 · 3 de 12 semanas cumplidas». La semana en curso y las que no tienen series cuentan: es la media de lo que se ve dibujado. La semana y las curvas abiertas viven en memoria y no se guardan. En el resumen del mes, «Bajo objetivo este mes: Isquios (6/sem)» lista los que no llegan, el más corto primero, desde el día 7 y si hubo alguna serie de fuerza.
+
+**Que falten sesiones no es lo mismo que un plan que no llega** (HU-97). Bajo cada una de esas barras, una línea: «Con tu plan completo llegas» o, si ni haciéndolo entero (`plannedSets`) se alcanza la meta, «+ Tu plan da 4 · Completar», y la fila entera es el botón. Con una molestia anotada en ese músculo, aunque fuera con otro ejercicio, la fila dice «Con molestia: no sumes aún» y nada propone sumarle, tampoco «Tu punto débil». Y al revés: lo que carga de paso una zona con molestia (`sinDolor`) no se ofrece para sumar series por ningún camino, ni al completar otro músculo, ni en un estancado, ni en el guiado, ni en la revisión de la semana, ni por el entrenador (`dosis`): a mano, sí. Los demás a los que el plan no llega, también los que ni toca, salen en una línea al pie del plegado. El toque abre la hoja de «Agregar ejercicio», sin salir de Progreso, con solo lo que trabaja ese músculo de lleno y su material (`paraMus`, `bibMus`), y ya con rutina: la de su plan que más lo trabaja si ese día aún le caben series, si no la de su zona (`rutinaPara`). Ganando músculo, lo primero es «Sumar 1 serie a…». La persona elige, y el aviso trae «Deshacer». **No se ofrece** en la semana de descarga ni si hay una molestia anotada en ese músculo; lo que no hace y lo que carga una zona con molestia no salen. Nada cambia solo: ni las rutinas de fábrica ni las guardadas.
+
+**Solo suma lo que es de fuerza** (v52). Un ejercicio agregado de estirar, movilidad, equilibrio o cardio (`SIN_SERIES`, por su `pat`) enseña su músculo en el mapa pero no reparte series: diez estiramientos de isquios no son diez series de isquios. Los de la app ya eran así.
+
+**La meta orienta, no examina.** Al pie de las barras, donde se explica la marca: «La meta busca el máximo: desde unas 4 series ya se nota» o, en salud, «No hace falta llegar a todas: cada serie suma». No se habla de déficit ni de mínimos.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
@@ -542,13 +551,17 @@ Si cambia uno, se repasa el otro.
     se quedan abajo. Vacía, tres sugerencias según la pantalla de la que se viene. Lo que dice la persona va
     en globo a la derecha; lo que responde, en texto suelto, sin globo ni avatar.
   - **La tarjeta de cambios** es lo único con borde: por cada cambio, qué es y «antes › después», con × para
-    quitar uno. Un botón principal, «Aplicar», y «Ahora no». Aplicada, queda «Hecho» con «Deshacer». Borrar
-    algo va en rojo. Las que no se decidieron se cierran al llegar otra.
+    quitar uno. Un botón principal, «Aplicar», y «Ahora no». Aplicada, queda «Hecho» con «Deshacer». Lo que
+    borra lo dice su título («Borrar …»), con lo que se pierde debajo. Las que no se decidieron se cierran al llegar otra.
   - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
     la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
     semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso
     así empieza por «Ojo:». Hecho, «Ver la rutina» junto a «Deshacer»; si fue un ejercicio, baja hasta su
     fila y la resalta con el destello de la recién marcada (`veFila`, HU-95).
+  - **Lo que se hace a mano, también aquí** (HU-96): pasar un entreno a otro día solo esa vez, el nombre, el
+    orden, el original y el borrado de una rutina, con quién se turna un puesto, el nombre, los pasos y el
+    dibujo de un ejercicio propio o borrarlo, y descartar la sesión a medias. Lo que no puede está en
+    `docs/ia-claude.md` §9.5.
   - **«Cambios»** guarda los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
     tocado, y borrar la conversación.
   - Con dolor, la línea de consulta va antes que la respuesta. Una señal de alarma la contesta la app sola.
@@ -841,6 +854,17 @@ del banco. Quien busca relevo ahí busca otra máquina. Cuando ninguno de los qu
 o mancuernas, y la biblioteca sí tiene alguno, ella sale abierta y delante; por encima solo quedan el principal, el de ahora
 y los que eligió la persona. En `parecidosBib`, los del suelo van detrás de los demás.
 
+### Publicar v52
+
+`VERSION` pasa a «v52 · a tu ritmo», el código a `app-v52.js` y **`CACHE` sube a `mi-rutina-v40`**. Entra `rp_semana`
+(HU-96): en la copia, en la validación al importar y en «Deshacer». Una copia anterior entra igual.
+
+- **`tests/publicado.py`** corre en cada PR y falla si cambia algo que los teléfonos ya guardaron sin cambiar de nombre o de caja.
+- **Si el código tarda más de 15 s** la página lo dice (`faltaCodigo(true)`), y si al final llega, el aviso se va
+  (`hayCodigo`). «Reintentar» pide antes el archivo sin la caché del navegador: con un error guardado, recargar lo repetía.
+- **Lo que gasta el texto fijo del entrenador** está a unas 500 letras de su tope (60.000, `pruebas_entrenador.js`). Otro
+  tipo de cambio pide antes recortar.
+
 ### Publicar v51
 
 `VERSION` pasa a «v51 · más rápida» y **`CACHE` sube a `mi-rutina-v39`**. El código sale de `index.html` a
@@ -849,6 +873,9 @@ página lo vuelve a leer en cada apertura. Con dos años de datos y en un comput
 
 - **El nombre lleva la versión** y la página pide el suyo: nunca se mezclan una página y un código de versiones distintas.
   `sw.js` guarda los dos juntos o ninguno (v49). Al publicar otra versión se renombra y se cambia en la página y en `ASSETS`.
+- **Lo ya publicado no cambia con el mismo nombre.** El código sale siempre de la copia del teléfono: un arreglo en
+  `app-v51.js` no llegaría nunca a quien ya tiene la v51. Cualquier cambio, por pequeño que sea, lleva versión nueva
+  («v51.1 · …», `app-v51.1.js`) y otra `CACHE`. Lo comprueba `tests/publicado.py` en cada PR, contra `main`.
 - **Si el código no llega,** `faltaCodigo()`, que sí va dentro de la página, lo dice y deja reintentar.
 - **Lo que se queda dentro:** el estilo, el tema antes de pintar y ese aviso.
 - **Descartado:** un solo comparador de nombres en vez de `localeCompare` en cada orden. En Progreso, con dos años de datos,
@@ -1128,7 +1155,8 @@ Decisiones:
 
   - **Equilibrio en las tres rutinas de Casa**, no solo en una: la OMS (2020) y las guías de caídas (2022) piden tres o
     más días por semana. Va al acabar de calentar, antes del cansancio, y suma 2 minutos.
-  - **`press_frances` y `vuelos_posteriores_ligeros` ya cuentan en Progreso**: faltaban en `MUSC`.
+  - **`press_frances` y `vuelos_posteriores_ligeros` ya cuentan en Progreso**: faltaban en `MUSC`. Desde HU-97 una prueba
+    recorre los de la app y los 302 de la biblioteca: ninguno sin músculo, y el que registra series suma al suyo.
   - **Las metas de series son un norte, no un mínimo.** El efecto se nota desde unas 4 por semana; 10 o más es lo que se
     recomienda para buscar el máximo.
 
@@ -1286,7 +1314,7 @@ código, y quien no lo sabe cambia un ejercicio sin saber qué pierde.
   - **A quién se le suma** (`queSumar`): del bloque de entrenamiento, con carga y ese músculo de principal, sin
     molestias repetidas. Primero el que menos lleva sumadas, para repartir. Tope: `SUMA_MAX`, dos.
   - **Se lleva con la descarga y con las salidas del radar.** El plan se cuenta con las series de siempre, no
-    con la mitad; durante la descarga no se ofrece sumar, y después el aviso dice que parte del déficit es
+    con la mitad; durante la descarga no se ofrece sumar, y después el aviso dice que parte de lo que falta es
     suyo. Al que está probando una salida de «Estancado» no se le suma: su serie temporal se volvería fija.
   - Con las series ya sumadas el aviso añade «o de antes de sumar series»: las cuatro semanas que mira son
     las de antes y sin eso acusaría en falso.
@@ -2109,6 +2137,11 @@ mano era el riel, que cambia el plan de todas las semanas.
   de hoy y la rutina existe; `rp_plan` no se escribe. Va en la copia como cualquier `rp_*`. Si la app
   se queda abierta de un día para otro, Inicio se repinta al volver a ella y, si está a la vista, al
   pasar la medianoche (`miraDia`, `esperaDia`).
+- **`rp_semana`** `{"AAAA-MM-DD": lo que iría en rp_plan}` (HU-96): lo que toca en esa fecha, solo esa
+  vez. Lo lee `planCrudo`, por donde pasan el riel, la tarjeta, el Calendario y el recordatorio, y lo
+  escribe `ponSemana`, que quita lo de semanas pasadas. `rp_hoy` manda sobre él. Cambiar el plan de un
+  día de la semana (`ponPlan`) suelta lo de esa fecha: si no, lo nuevo no se vería. La meta, la racha y
+  la constancia salen del plan y del historial, así que mover un día no las cambia.
 - La hoja trae las rutinas de fuerza de tu material (sin elegirlo, las de tu objetivo), lo que haya
   en tu semana y las de postura y cuello; marca la de la tarjeta y no ofrece las hechas hoy. Las de
   otro material siguen en la lista de Inicio.
@@ -3898,7 +3931,7 @@ nada. Y una figura quieta **no lleva el adelgazado**: ese existe solo para igual
 de una animación, así que a 46 px la ilustración recupera su tinta entera, que es lo que la hace
 visible a ese tamaño.
 
-El mapa vive en la constante `MAPA` dentro de `index.html`, y lo montan `zonaSVG(id,tam)` y
+El mapa vive en la constante `MAPA` de `app-<versión>.js`, y lo montan `zonaSVG(id,tam)` y
 `panelZona(id)`; las ilustraciones, en `figs/<slug>.js`, una por archivo (HU-85), y las monta
 `figuraAnim(id,parada)`; `figuraDe(id)` dice cuál le toca, también a un ejercicio propio (`fig`). En la
 lista decide `figuraFila(id,esSiguiente)`: manda el muñeco y el mapa solo entra donde no hay

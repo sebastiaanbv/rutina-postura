@@ -306,10 +306,20 @@
       expect(l).toEqual(["app-"+app.ev("VERSION").split(" ")[0]+".js"]);expect(s.assets).toContain(l[0]);expect(s.assets.filter(a=>/^app-/.test(a))).toEqual(l);});
     test("si el código no llega, la página lo dice y deja reintentar, en vez de quedarse muda",app=>{
       const g=app.doc.querySelector('script[src^="app-"]');expect(g.getAttribute("onerror")).toBe("faltaCodigo()");
-      app.w.faltaCodigo();const d=app.$(".sincod"),r=d.getBoundingClientRect();
+      expect(g.getAttribute("onload")).toBe("hayCodigo()");
+      app.w.faltaCodigo();const d=app.$(".sincod"),r=d.getBoundingClientRect(),pide=app.w.fetch,st=app.w.setTimeout,p=[];
       try{expect(d.getAttribute("role")).toBe("alert");expect(d.textContent).toContain("Tus datos siguen guardados");
         expect(d.querySelector("button").textContent).toBe("Reintentar");expect(d.querySelector("button").getBoundingClientRect().height>=44).toBe(true);
-        expect([r.top,r.left,r.width,r.height]).toEqual([0,0,app.doc.documentElement.clientWidth,app.w.innerHeight]);}finally{d.remove();}});
+        expect([r.top,r.left,r.width,r.height]).toEqual([0,0,app.doc.documentElement.clientWidth,app.w.innerHeight]);
+        /* recargar no basta: si el navegador guardo el error, lo repite. Antes, el archivo sin su cache */
+        app.w.setTimeout=()=>0;app.w.fetch=(u,o)=>{p.push([u,o]);return new Promise(()=>{});};d.querySelector("button").click();
+        expect(p).toEqual([[g.src,{cache:"reload"}]]);}finally{app.w.fetch=pide;app.w.setTimeout=st;app.w.hayCodigo();}
+      expect(!!app.$(".sincod")).toBe(false);});
+    test("si el código tarda, lo dice sin dar nada por perdido; si luego falla, lo cambia; y si llega, el aviso se va",async app=>{
+      app.ev("esperaCod=setTimeout(()=>{window.__tarde=1;},30)");app.w.faltaCodigo();await app.espera(60);expect(app.w.__tarde).toBe(undefined);
+      app.w.faltaCodigo(true);expect(app.texto(".sincod")).toContain("está tardando en descargarse");expect(app.texto(".sincod")).toContain("Tus datos siguen guardados");
+      app.w.faltaCodigo();expect(app.$$(".sincod").length).toBe(1);expect(app.texto(".sincod")).toContain("no terminó de descargarse");
+      app.w.hayCodigo();expect(app.$$(".sincod").length).toBe(0);app.w.hayCodigo();});
     test("con la caché vacía, la primera apertura con red vuelve a guardar todo ASSETS, y la siguiente sin red lo tiene",async()=>{
       const s=await montar({sinCopia:true});
       expect(s.assets).toContain("manifest.webmanifest");expect(s.assets).toContain("icon-192-v25.png");

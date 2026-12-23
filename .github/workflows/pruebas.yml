@@ -33,5 +33,9 @@ jobs:
           python-version: "3.12"
       - name: Pruebas del corredor
         run: python tests/pruebas_run.py
+      # HU-94: el telefono no vuelve a pedir lo que ya guardo. Un arreglo con el mismo nombre no le llega
+      - name: Lo ya publicado cambia de nombre
+        if: github.event_name == 'pull_request'
+        run: git fetch --depth=1 origin main && python tests/publicado.py FETCH_HEAD
       - name: Pruebas automáticas
         run: python tests/run.py --partes 4 ${{ matrix.pasada }}
