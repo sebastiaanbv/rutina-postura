@@ -1664,7 +1664,7 @@
       sigue=(w,min,motivo)=>({w:w,reps:min,fallos:true,why:"Dos veces por debajo de "+min+": "+
         (motivo==="ligera"?"ya es lo más ligero":"bajar es demasiado")+", sigue con "+w+" kg y busca "+min}),
       facil=min=>({w:0,reps:min,fallos:true,why:"Dos veces por debajo de "+min+": prueba una variante algo más fácil y busca "+min}),
-      dolorPen=(w,r,sinPeso)=>({w:w,reps:r,dolor:true,why:"Hace dos sesiones anotaste molestia: "+(sinPeso?"mismas repeticiones":"mismo peso")+" y sin forzar"});
+      dolorPen=(w,r,sinPeso)=>({w:w,reps:r,dolor:true,why:"Hace dos entrenos anotaste molestia: "+(sinPeso?"mismas repeticiones":"mismo peso")+" y sin forzar"});
     test("criterio 1: dos sesiones con 40 kg y la primera serie por debajo del minimo → 37,5 kg y el minimo + 1; con rp_inc 5, 35 kg",app=>{
       expect(app.w.repRange(PB)).toEqual([6,10]);
       limpio(app,con("masa",{[PB]:dos(40,5)}));
@@ -2006,7 +2006,7 @@
       expect(tt(app,PB,GE)).toEqual({w:37.5,reps:7,fallos:true,why:"Dos veces por debajo de 6: baja a 37.5 kg y busca 7"});
       /* molestia en la penultima: fila 4' aunque la ultima traiga 3+ */
       limpio(app,con("masa",{[PB]:[ses(5,5),ses(2,5,3)]},{rp_pain:{[PB]:[F.fecha(5)]}}));
-      expect(tt(app,PB,GE)).toEqual({w:40,reps:5,dolor:true,why:"Hace dos sesiones anotaste molestia: mismo peso y sin forzar"});});
+      expect(tt(app,PB,GE)).toEqual({w:40,reps:5,dolor:true,why:"Hace dos entrenos anotaste molestia: mismo peso y sin forzar"});});
     test("criterio 3 (salud): alguna serie con reserva 0-1 → mismo peso y mismas reps, «busca dejar 1 en reserva»",app=>{
       const ses=(n,r,rir,cual)=>{const s=todas(4,30,r);s[cual==null?3:cual][2]=rir;return regR(n,GE,s);};
       limpio(app,con("salud",{[PB]:[ses(2,8,1)]}));
@@ -2092,7 +2092,7 @@
       limpio(app,lista("masa",{[PH]:dos(2,6,0)}));expect(tt(app,PH,FA)).toEqual(fila4(2,8,"bajar es demasiado"));
       /* con molestia en la penultima, manda la molestia (4') */
       limpio(app,Object.assign(lista("salud",{[PH]:dos(2,6,0)}),{rp_pain:{[PH]:[F.fecha(5)]}}));
-      expect(tt(app,PH,FA)).toEqual({w:2,reps:6,dolor:true,why:"Hace dos sesiones anotaste molestia: mismo peso y sin forzar"});});
+      expect(tt(app,PH,FA)).toEqual({w:2,reps:6,dolor:true,why:"Hace dos entrenos anotaste molestia: mismo peso y sin forzar"});});
     test("M1 (decision del dueno, salud): reserva 1 repetida con el mismo peso y reps → la regla normal; con reserva 0, congelado",app=>{
       const ses=(n,w,r,rir)=>{const s=todas(4,w,r);s[3][2]=rir;return regR(n,GE,s);},normal={w:30,reps:9,why:"La vez pasada 8: hoy 9 con el mismo peso"};
       limpio(app,con("salud",{[PB]:[ses(5,30,8,1),ses(2,30,8,1)]}));expect(tt(app,PB,GE)).toEqual(normal);
@@ -2455,7 +2455,7 @@
         {n:"paron",nueva:true,logs:(k,c,m)=>[c(30,m+1)],es:t=>t.vuelta&&!t.dolor},
         {n:"paron largo",nueva:true,logs:(k,c,m)=>[c(50,m+1)],es:t=>t.vuelta},
         {n:"dos fallos",nueva:true,logs:(k,c,m)=>[c(9,m-1),c(2,m-1)],es:t=>t.fallos},
-        {n:"dos fallos con molestia en la penultima",nueva:true,logs:(k,c,m)=>[c(9,m-1),c(2,m-1)],pain:[9],es:t=>t.dolor&&/dos sesiones/.test(t.why)},
+        {n:"dos fallos con molestia en la penultima",nueva:true,logs:(k,c,m)=>[c(9,m-1),c(2,m-1)],pain:[9],es:t=>t.dolor&&/dos entrenos/.test(t.why)},
         {n:"reserva 0",nueva:true,goal:"salud",logs:(k,c,m)=>[c(2,m+1,0)],es:t=>t.mantiene&&/reserva/.test(t.why)},
         {n:"reserva 1",nueva:true,goal:"salud",logs:(k,c,m)=>[c(2,m+1,1)],es:t=>t.mantiene&&/reserva/.test(t.why)},
         {n:"regla del objetivo",nueva:true,goal:"salud",logs:(k,c,m,t)=>[c(2,t)],es:t=>t.mantiene&&/logro/.test(t.why)},
@@ -3136,7 +3136,7 @@
         remo_banda:[[[0,12]],[[0,11]],[[0,12]],[[0,10]]].map((x,i)=>reg(n[i],"salud_fuerza_b",x)),
         remo_db:[[[2,12]],[[2,11]],[[2,12]],[[2,10]]].map((x,i)=>reg(n[i],"salud_fuerza_b",x))}});
       expect(app.w.stalled().map(x=>[x.id,x.m])).toEqual([["remo_banda","reps"],["remo_db","e1"]]);
-      expect(radar(app)).toEqual([["Remo con banda","12 reps · 4 sesiones"],["Remo con mancuerna","4 sesiones"]]);});
+      expect(radar(app)).toEqual([["Remo con banda","12 reps · 4 entrenos"],["Remo con mancuerna","4 entrenos"]]);});
 
     test("de 0 a 1 kg (sentadilla_silla) la sobrecarga no lo cuenta ni como progreso ni como retroceso",app=>{
       const L=(a,b)=>({rp_logs:{sentadilla_silla:[reg(6,"salud_fuerza_a",a),reg(2,"salud_fuerza_a",b)],
@@ -3276,10 +3276,10 @@
       const L=fondos([9,[0,10]],[2,[5,8]]),cs=()=>app.$("#planBody .exprog .cs").textContent,cuerpo=()=>app.$("#planBody").textContent.replace(/\s+/g," ");
       const abre=(bw,m)=>{pon(app,L,bw);if(m)app.w.prefSet("chartMetric",m);app.$('.nav .tab[data-v="progress"]').click();app.progreso("ejercicios");
           Array.from(app.$$("#ejHechos .prrow")).find(x=>x.dataset.ex===FP).click();},cierra=async()=>{app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),2000,"cerrar la ficha");await app.calma();};
-      abre([[20,74]]);expect(cs()).toBe("Récord 79 kg con tu peso corporal · última 5 kg × 8 · 2 sesiones");
+      abre([[20,74]]);expect(cs()).toBe("Récord 79 kg con tu peso corporal · última 5 kg × 8 · 2 entrenos");
       expect(cuerpo()).toContain("Aquí cuenta tu peso corporal más el lastre.");expect(cuerpo()).toContain("5 kgPeso máximo");expect(app.$("#planBody .fses").textContent).toContain("5\u00a0kg\u00a0×\u00a08");await cierra();
-      abre([[20,74]],"vol");expect(cs()).toBe("Récord 40 kg · última 5 kg × 8 · 2 sesiones");await cierra();
-      abre();expect(cs()).toBe("Récord 5 kg · última 5 kg × 8 · 2 sesiones");expect(cuerpo()).not.toContain("peso corporal");await cierra();limpio(app);});
+      abre([[20,74]],"vol");expect(cs()).toBe("Récord 40 kg · última 5 kg × 8 · 2 entrenos");await cierra();
+      abre();expect(cs()).toBe("Récord 5 kg · última 5 kg × 8 · 2 entrenos");expect(cuerpo()).not.toContain("peso corporal");await cierra();limpio(app);});
   });
 
   /* ---------- records iguales que en v36 (HU-17) ----------

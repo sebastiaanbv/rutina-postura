@@ -100,7 +100,7 @@
         app.ajuste("acerca");expect(app.texto("#setBody")).toContain(app.ev("VERSION"));
         app.ajuste("material");expect(app.$("#pesosDB").value).toBe(o.pesos);
         app.ajuste("objetivo");expect(app.texto('#setBody [aria-pressed="true"] .bvn')).toBe(o.objetivo);
-        app.ajuste("datos");expect(app.texto("#dataInfo")).toMatch(/Guardado: \d+ sesiones/);});
+        app.ajuste("datos");expect(app.texto("#dataInfo")).toMatch(/Guardado: \d+ entrenos/);});
       test("volver a Inicio desde la barra",app=>{
         tab(app,"home");
         expect(app.activa()).toBe("home");
@@ -267,7 +267,7 @@
      de el solo se muestra el total de sesiones. */
   const DIAS_SEGUIDOS=/d[ií]as? seguid[oa]s?/i;
   const semanas=n=>n+" "+(n===1?"semana cumplida":"semanas cumplidas");
-  const sesiones=n=>n+" "+(n===1?"sesión":"sesiones");
+  const sesiones=n=>n+" "+(n===1?"entreno":"entrenos");
   /* «R semanas cumplidas · mejor M»; sin ninguna semana cumplida, sin «mejor 0» */
   const conMejor=w=>semanas(w.racha)+(w.mejor?" · mejor "+w.mejor:"");
   /* «Mejor racha: M semanas · N sesiones en total», o solo el total si M es 0 */
@@ -433,7 +433,7 @@
       expect([w.hechas,w.goal,w.racha,w.mejor]).toEqual([1,3,0,0]);
       expect(app.texto("#guided .donest")).toBe("Esta semana: 1 de 3");
       expect(app.$("#guided .doneok")).toBeFalsy();
-      expect(app.texto("#guided .donesub")).toBe("1 sesión en total");
+      expect(app.texto("#guided .donesub")).toBe("1 entreno en total");
       expect(app.texto("#guided")).not.toMatch(/mejor|0 semanas/i);});
     test("«Listo por hoy», «Tu historial» y Ajustes: sin «mejor 0» y con «1 sesión»",app=>{
       terminar(app,"gym_empuje");tab(app,"home");
@@ -441,10 +441,10 @@
       expect(app.texto("#todayCard")).not.toContain("mejor");
       tab(app,"progress");
       const h=historial(app);
-      expect(h.slice(0,2)).toEqual(["0 semanas cumplidas","1 sesión · 1 de fuerza"]);
+      expect(h.slice(0,2)).toEqual(["0 semanas cumplidas","1 entreno · 1 de fuerza"]);
       expect(h[2]).toMatch(/^\d+ series registradas$/);
       app.ajuste("datos");
-      expect(app.texto("#dataInfo")).toBe("Guardado: 1 sesión · 1 en historial · racha 0 semanas.");});
+      expect(app.texto("#dataInfo")).toBe("Guardado: 1 entreno · 1 en historial · racha 0 semanas.");});
     test("«Tu historial» con una sola serie registrada: «1 serie registrada»",app=>{
       app.sembrar({rp_logs:{press_banca_db:[{date:F.fecha(0),sets:[{w:30,reps:8}],k:"gym_empuje",t:1}]}});
       tab(app,"progress");
@@ -471,7 +471,7 @@
           terminar(app,"gym_pierna");
           expect(app.texto("#guided .donest")).toBe("Esta semana: 3 de 3");
           expect(app.texto("#guided .doneok")).toBe("Semana cumplida · 4 seguidas");
-          expect(app.texto("#guided .donesub")).toMatch(/^Mejor racha: 8 semanas · \d+ sesiones en total$/);
+          expect(app.texto("#guided .donesub")).toMatch(/^Mejor racha: 8 semanas · \d+ entrenos en total$/);
           tab(app,"home");
           expect(app.texto("#stCount")).toBe("4");
           expect(app.texto("#todayCard")).toContain("4 semanas cumplidas · mejor 8");
@@ -554,7 +554,7 @@
 
   escenario("Pantallas · pendientes tras rescatar la sesión de v35 del juego sinCerrar",F.sinCerrar,()=>{
     test("la de ayer se rescata con la hoja y el guiado de hoy avisa y guarda a medias",async app=>{
-      expect(app.texto("#finTitle")).toBe("Entrenamiento sin cerrar");
+      expect(app.texto("#finTitle")).toBe("Entreno sin cerrar");
       const s=app.leer("rp_session");expect([s.saltados,s.repaso]).toEqual([undefined,undefined]);
       app.ev("confirmFinish()");await app.espera(100);
       expect(app.leer("rp_session")).toBe(null);
@@ -1418,7 +1418,7 @@
       expect(c[0].textContent).toContain("1");expect(app.leer("rp_history")[0].key).toBe(K);
       app.reiniciarMemoria();});
     test("el rescate de otro día al abrir la app tambien acaba en la pantalla de fin",async app=>{
-      await app.arrancar(F.sinCerrar);expect(app.texto("#finTitle")).toBe("Entrenamiento sin cerrar");
+      await app.arrancar(F.sinCerrar);expect(app.texto("#finTitle")).toBe("Entreno sin cerrar");
       boton(app,"#finBody .btn","Finalizar y guardar").click();esFinal(app);await asienta(app);app.calma();
       expect(app.leer("rp_session")).toBe(null);
       boton(app,"#guided .donepie button","Volver al inicio").click();await app.espera(60);
@@ -1470,11 +1470,11 @@
         expect(contraste(app.w.getComputedStyle(b).color,app.w.getComputedStyle(b).backgroundColor)).toBeGreaterThan(4.5);});
       app.doc.documentElement.setAttribute("data-theme","dark");
       const n=app.w.__dialogos.length;boton(app,"#finBody button","Descartar sin guardar").click();
-      expect(app.$$("#finBody button").map(b=>b.textContent.trim())).toEqual(["Descartar sesión","Conservar"]);
+      expect(app.$$("#finBody button").map(b=>b.textContent.trim())).toEqual(["Descartar entreno","Conservar"]);
       expect(app.w.__dialogos.length).toBe(n);
       boton(app,"#finBody button","Conservar").click();
       expect(!!boton(app,"#finBody .btn","Finalizar y guardar")).toBe(true);expect(app.w.isChecked(K,"wall_angels")).toBe(true);
-      boton(app,"#finBody button","Descartar sin guardar").click();boton(app,"#finBody button","Descartar sesión").click();
+      boton(app,"#finBody button","Descartar sin guardar").click();boton(app,"#finBody button","Descartar entreno").click();
       await asienta(app);expect(app.w.isChecked(K,"wall_angels")).toBe(false);expect(app.leer("rp_session")).toBe(null);
       app.reiniciarMemoria();});
     test("por debajo del 60 % la hoja dice cuántos faltan, sin contar calentamientos; «Equilibrio» pide 5 de 8",async app=>{
@@ -1570,7 +1570,7 @@
     test("la pista de primera vez sale bajo la barra solo en la primera sesión guiada y se va al primer registro, para siempre",async app=>{
       const pista=()=>app.$("#guided .gpista");
       abre(app,F.vacio);
-      expect(app.texto("#guided .gpista")).toBe("Tu sesión se guarda sola · la flecha vuelve un paso");
+      expect(app.texto("#guided .gpista")).toBe("Tu entreno se guarda solo · la flecha vuelve un paso");
       expect(pista().getBoundingClientRect().top).not.toBeLessThan(app.$("#guided .gtop").getBoundingClientRect().bottom);
       /* sin tutorial: ninguna hoja ni capa encima */
       expect(app.$$(".ov.show,#bienvenida.show").length).toBe(0);
@@ -2402,7 +2402,7 @@
         expect(l.slice().sort()).toEqual(e.map(x=>x.slice(0,2)).sort());
         const falta=l.map(x=>{const y=e.find(z=>z[0]===x[0]);return y[2]-y[1];});expect(falta).toEqual(falta.slice().sort((a,b)=>b-a));
         /* en salud no se dice: la meta esta en lo justo y el redondeo del mes suspenderia a quien cumple (HU-100) */
-        pon(app,datos(L,{rp_prefs:{goal:"salud"}}));expect(esperado(app,HOY).length).toBeGreaterThan(0);expect(txt(app.$("#progBody .msum"))).toContain("sesi");expect(mes(app)).toBe("");
+        pon(app,datos(L,{rp_prefs:{goal:"salud"}}));expect(esperado(app,HOY).length).toBeGreaterThan(0);expect(txt(app.$("#progBody .msum"))).toContain("entreno");expect(mes(app)).toBe("");
         pon(app,datos(L));expect(mes(app)).toContain("Isquios (6/sem)");expect(mes(app)).not.toContain("Pecho");}));
       test("compara la media que se lee: 7,5 redondea a 8 y con objetivo 8 no sale",app=>dia(app,()=>{
         pon(app,datos({[CF]:[reg("2026-10-05",15)]}));expect(mes(app)).not.toContain("Isquios");
@@ -2410,7 +2410,7 @@
       test("no dice nada antes del día 7, sin series de fuerza en el mes ni con todo cumplido",async app=>{
         const L={[PB]:[reg("2026-10-01",3)]};
         for(const [d,si] of [["2026-10-06",false],["2026-10-07",true]])await dia(app,()=>{pon(app,datos(L));expect([d,mes(app)!==""]).toEqual([d,si]);},d);
-        await dia(app,()=>{pon(app,datos({[PB]:[reg("2026-09-28",3)]}));expect(txt(app.$("#progBody .msum"))).toContain("sesión");expect(mes(app)).toBe("");
+        await dia(app,()=>{pon(app,datos({[PB]:[reg("2026-09-28",3)]}));expect(txt(app.$("#progBody .msum"))).toContain("entreno");expect(mes(app)).toBe("");
           pon(app,datos(L));const G=app.w.muscGoal,o={};Object.keys(G()).forEach(k=>{o[k]=0;});app.w.muscGoal=()=>o;
           try{expect(app.w.monthSummary(app.w.histRows(),app.w.loadLogs())).not.toContain("Bajo objetivo");}finally{app.w.muscGoal=G;}});});
     });

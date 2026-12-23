@@ -217,7 +217,7 @@
       const antes=rp(),seis={tipo:"plan_semana",dias:SEIS};
       const m=await malo(app,8,seis);expect(m.t).toMatch(/La meta pasa a 6 días/);
       expect(m.t).toMatch(/Ojo: la semana suma muchas series de [^:]*espalda \([\d,]+\)/);
-      expect(m.t).toMatch(/Ojo: en 4 semanas hiciste \d de 12 sesiones/);
+      expect(m.t).toMatch(/Ojo: en 4 semanas hiciste \d de 12 entrenos/);
       /* si insiste: sesiones cortas, y la primera vez vuelve con las dudas */
       const c={"Empuje A":["caminadora","press_banca_db 4 8 120","press_hombro_db 3 10 120","elevaciones_laterales 3 15 60","extension_triceps_polea 3 15 60"],"Tirón A":["caminadora","jalon_pecho 4 10 120","remo_maquina 3 10 120","pec_deck_inverso 3 15 60","curl_predicador 3 10 60"],
         "Pierna A":["caminadora","hack_squat 4 8 180","prensa_inclinada 3 11 120","curl_femoral_sentado 4 12 75","elevacion_pantorrilla 3 15 45"],"Empuje B":["caminadora","fondos_paralelas 3 9 120","pec_deck 4 12 75","elevaciones_laterales 3 15 60","extension_triceps_sobrecabeza_polea 3 12 60"],

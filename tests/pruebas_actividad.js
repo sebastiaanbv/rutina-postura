@@ -202,27 +202,27 @@
     test("en salud, la tarjeta de la semana suma rutinas y actividades una sola vez, y el texto dice de dónde sale",async app=>{
       await app.enZona(ZONA,()=>{
         pinta(app,datos("salud",[A("2026-10-14",40)]));
-        expect(hero(app)).toBe("Esta semana: 2 de 3 sesiones · 135 de 150 minutos");
-        expect(subs(app)).toEqual(["Postura y cuello suman minutos, pero no sesiones.",
-          "40 minutos son de actividades que anotaste: suman minutos, no sesiones.",
+        expect(hero(app)).toBe("Esta semana: 2 de 3 entrenos · 135 de 150 minutos");
+        expect(subs(app)).toEqual(["Postura y cuello suman minutos; la meta cuenta los entrenos de fuerza.",
+          "40 minutos son de actividades que anotaste: suman minutos, no entrenos.",
           "La OMS recomienda 150 minutos de actividad moderada a la semana."]);
         /* sin anotar nada: se dice donde se anota, y ya no que no se puede */
         pinta(app,datos("salud"));
-        expect(hero(app)).toBe("Esta semana: 2 de 3 sesiones · 95 de 150 minutos");
+        expect(hero(app)).toBe("Esta semana: 2 de 3 entrenos · 95 de 150 minutos");
         expect(subs(app).slice(-1)[0]).toBe("La OMS recomienda 150 minutos de actividad moderada a la semana. Caminar a buen paso también suma: anótalo en Calendario, con «Registrar actividad».");
         expect(app.texto("#progBody")).not.toContain("no se anote");
         /* solo un paseo y ninguna rutina */
         pinta(app,datos("salud",[A("2026-10-13",30)],[]));
-        expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 30 de 150 minutos");
-        expect(subs(app)[0]).toBe("30 minutos son de actividades que anotaste: suman minutos, no sesiones.");},MIE);
+        expect(hero(app)).toBe("Esta semana: 0 de 3 entrenos · 30 de 150 minutos");
+        expect(subs(app)[0]).toBe("30 minutos son de actividades que anotaste: suman minutos, no entrenos.");},MIE);
       app.reiniciarMemoria();});
     test("la intensa cuenta doble y se dice; las de otra semana y las de mañana no entran",async app=>{
       await app.enZona(ZONA,()=>{
         const l=[A("2026-10-15",100),A("2026-10-14",10),A("2026-10-12",15,true),A("2026-10-11",200),A("2026-10-05",200,true)];
         const m=app.w.minutosSemana([],l);expect([m.ses,m.fuera,m.total]).toEqual([0,40,40]);
         pinta(app,datos("salud",l));
-        expect(hero(app)).toBe("Esta semana: 2 de 3 sesiones · 135 de 150 minutos");
-        expect(subs(app)[1]).toBe("40 minutos son de actividades que anotaste (las intensas cuentan doble): suman minutos, no sesiones.");},MIE);
+        expect(hero(app)).toBe("Esta semana: 2 de 3 entrenos · 135 de 150 minutos");
+        expect(subs(app)[1]).toBe("40 minutos son de actividades que anotaste (las intensas cuentan doble): suman minutos, no entrenos.");},MIE);
       app.reiniciarMemoria();});
     test("en masa, Constancia dice «Actividad: 135 de 150 min…» solo si hay actividades anotadas; en salud va en la tarjeta de la semana",async app=>{
       await app.enZona(ZONA,()=>{
@@ -248,10 +248,10 @@
           h=[mitad(ids.slice(m)),mitad(ids.slice(0,m))],
           historial=()=>txt(app.$("#pgHistorial"));
         ["salud","masa"].forEach(g=>{
-          pinta(app,datos(g,null,h));const antes=historial();expect(antes).toContain("2 sesiones · 2 de fuerza");
+          pinta(app,datos(g,null,h));const antes=historial();expect(antes).toContain("2 entrenos · 2 de fuerza");
           pinta(app,datos(g,[A("2026-10-13",40),A("2026-10-13",20),A("2026-10-12",30)],h));expect(historial()).toBe(antes);});
         pinta(app,datos("salud",[A("2026-10-13",40)],h));
-        expect(hero(app)).toBe("Esta semana: 1 de 3 sesiones · 64 de 150 minutos");
+        expect(hero(app)).toBe("Esta semana: 1 de 3 entrenos · 64 de 150 minutos");
         expect(subs(app).join(" ")).not.toContain("a medias");
         /* solo actividades: no hay historial de sesiones que enseñar */
         pinta(app,datos("salud",[A("2026-10-13",40)],[]));expect(txt(app.progresoEntero())).not.toContain("Tu historial");},MIE);
@@ -291,13 +291,13 @@
       const D={rp_history:[],rp_act:[act(0,"caminar",40),act(0,"yoga",20)]};
       D.rp_history.push(Object.assign(F.conHoy(F.madre(),{hecha:["salud_fuerza_a","Casa — Fuerza A"]}).rp_history[0]));
       enCal(app,D);
-      expect(app.texto("#histBody .calsum")).toMatch(/: 1 sesión · 1 de fuerza · 2 actividades$/);
+      expect(app.texto("#histBody .calsum")).toMatch(/: 1 entreno · 1 de fuerza · 2 actividades$/);
       expect(app.$$("#histBody .callegend span").map(txt)).toEqual(["Postura y cuello","Fuerza","Actividad"]);
       const col=e=>app.w.getComputedStyle(e).backgroundColor,ley=app.$$("#histBody .callegend .cdot").map(col);
       expect(new Set(ley).size).toBe(3);
       expect(app.$$("#histBody .calcell.istoday .cdot").map(col)).toEqual([ley[1],ley[2]]);
       enCal(app,{rp_act:[act(0,"caminar",40)]});
-      expect(app.texto("#histBody .calsum")).toMatch(/: 0 sesiones · 1 actividad$/);
+      expect(app.texto("#histBody .calsum")).toMatch(/: 0 entrenos · 1 actividad$/);
       expect(app.$(".calcell.istoday").classList.contains("has")).toBe(true);});
     test("en el mapa de calor, el día con solo actividad va en su propio color; con entreno manda el entreno",app=>{
       const D={rp_history:[],rp_act:[act(0,"caminar",40),act(1,"caminar",40)]};

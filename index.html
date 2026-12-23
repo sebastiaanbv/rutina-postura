@@ -772,13 +772,21 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .day .d{font-size:var(--t-xs);font-weight:var(--w-bold);color:var(--mut)}
   .day .tag{font-size:var(--t-2xs);font-weight:var(--w-semi);margin-top:4px;color:var(--mut);
     line-height:1.1;overflow:hidden;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
-  /* Cada dia lleva el nombre y el icono de su rutina, y se ve uno de los dos.
-     Siete columnas a 320 px con la letra al 130 % dejaban "Em…", "De…": con
-     el riel por debajo de 19 em de su letra, la columna no da ni para cuatro
-     letras y el icono de la rutina dice mas. Con la letra de serie no salta:
+  /* Cada dia lleva el nombre de su rutina y su sigla (planSigla), y se ve uno de
+     los dos. Siete columnas a 320 px con la letra al 130 % dejaban "Em…", "De…":
+     con el riel por debajo de 19 em de su letra, la columna no da para el nombre
+     y va la sigla; en el descanso y sin asignar, su icono. Con la letra de serie no salta:
      el nombre que no cabe en una linea ("Descanso" no cabe ni a 412 px) se parte */
-  .day .tag .ic{display:none}
-  @container (max-width:19em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px}}
+  .day .tag :is(.ic,.ab){display:none}
+  .day .tag .ab{font-size:var(--t-xs);white-space:nowrap} .day .tag .ab i{font-style:normal}
+  @container (max-width:19em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px} .day .tag .ab{display:inline-block}}
+  @container (max-width:15em){.day .tag .ab i{display:none}}
+  /* HU-103: el dia cumplido, con el visto al lado de su letra y en el color de su rutina */
+  .day .d{white-space:nowrap}
+  .day .d .ic{width:.9em;height:.9em;margin-left:.1em;stroke-width:3.4;vertical-align:-.08em;color:var(--primary-ink)}
+  .day.d-g .d .ic{color:var(--load-ink)} .day.d-n .d .ic{color:var(--accent-ink)}
+  /* con la letra al 200 % no caben los dos en la misma linea: el visto baja al pie del dia */
+  @container (max-width:13em){.week .day{display:flex;flex-direction:column;align-items:center} .day .d{display:contents} .day .d .ic{order:1;margin:3px 0 0}}
   /* el dia de hoy se marca con el tinte del riel (.week .day.on), no tambien
      con un anillo: dos senales para lo mismo se leen como un error */
   .day.on .d{color:var(--primary-ink)}
@@ -1457,7 +1465,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hverd{font-size:var(--t-base);line-height:1.4;margin:var(--s2) 0;font-weight:var(--w-semi)}
   .heroP .hverd{color:var(--hero-tx)}
   /* la semana en salud (HU-68): sus dos cifras, cada una con lo que falta */
-  .hsem{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:0 var(--s4);margin:4px 0 var(--s2);color:var(--hero-tx);font-size:var(--t-base)}
+  /* 34 %: dos columnas como mucho. En una tableta salian cuatro y «entrenos · 1 a medias» se partia */
+  .hsem{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(8em,34%),1fr));gap:0 var(--s4);margin:4px 0 var(--s2);color:var(--hero-tx);font-size:var(--t-base)}
   .hsem>div{grid-column:1/-1;font-weight:var(--w-semi)}
   .hsem b{display:block;font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.5px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
   .hsem .ovbar{display:block;margin:6px 0 4px;background:rgba(255,255,255,.14)} .hsem .ovbar i{background:var(--hero-accent)}
@@ -2297,7 +2306,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
 <div id="finov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="finTitle">
-    <div class="ovhead"><h2 class="t" id="finTitle">Resumen de la sesión</h2><div class="x" onclick="closeFinish()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div class="ovhead"><h2 class="t" id="finTitle">Resumen del entreno</h2><div class="x" onclick="closeFinish()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="finBody" class="planbody"></div>
   </div>
 </div>

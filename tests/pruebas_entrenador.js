@@ -475,7 +475,7 @@
       await listo(app,cinco);entra(app,K);const D=F.fecha(libre(app,"gym_tiron",2)),m0=mem(app);await di(app,"x",propon([ses(D,"gym_tiron")]));
       /* otra pestaña se queda el sitio a mitad: la sesion ya no puede crecer */
       const quita=justo(app,1e6,(k,v,a)=>k==="rp_session"&&a!=null&&v.length>a.length);try{await aplica(app);}finally{quita();}
-      expect(alerta(app)).not.toContain("no se cambió nada");expect(alerta(app)).toContain("Libera espacio");expect(alerta(app)).toContain("la sesión de hoy");expect(mem(app)).toBe(m0);
+      expect(alerta(app)).not.toContain("no se cambió nada");expect(alerta(app)).toContain("Libera espacio");expect(alerta(app)).toContain("el entreno de hoy");expect(mem(app)).toBe(m0);
       /* al deshacer, igual */
       await listo(app);const cid=await hazlo(app,ses(D,"gym_tiron")),h1=localStorage.getItem("rp_history");let n=0;
       const q2=justo(app,1e6,(k,v)=>k==="ia_cambios"||k==="rp_logs"&&++n>1);let e;try{e=deshaz(app,cid);}finally{q2();}
@@ -530,7 +530,7 @@
     test("la sesión que creó el entrenador y después se adaptó o lleva una nota no se deshace a medias",async app=>{
       for(const toque of [()=>app.w.adaptaHoy(K,{a:"quitar",id:"press_hombro_db"}),()=>{const x=app.leer("rp_session");x.notes={press_banca_db:"asiento 3"};app.w.jset("rp_session",x);}]){
         await listo(app);const cid=await hazlo(app,hoy(K,[{ejercicio_id:"press_banca_db",series:[s(30,10)]}]));toque();const antes=rp();
-        expect(deshaz(app,cid)).toContain("Después cambió la sesión de hoy");expect(cambio(antes)).toEqual([]);expect(app.leer("rp_session").key).toBe(K);}
+        expect(deshaz(app,cid)).toContain("Después cambió el entreno de hoy");expect(cambio(antes)).toEqual([]);expect(app.leer("rp_session").key).toBe(K);}
       /* mirar y moverse por el guiado no cuenta */
       await listo(app);const a0=rp(),cid=await hazlo(app,hoy(K,[{ejercicio_id:"press_banca_db",series:[s(30,10)]}]));entra(app,K);app.w.touchSess(3);expect(deshaz(app,cid)).toBe("");expect(cambio(a0)).toEqual([]);});
 
@@ -569,7 +569,7 @@
         toca(app,"Deshacer");expect([q,cambio(antes)]).toEqual([q,[]]);}
       /* la de hoy de otra rutina sigue sin dejar, y se dice de hoy; sin nada abierto, no hay aviso */
       const f=await listo(app,F.aMedias);await di(app,"x",propon([hoy("gym_tiron",PR)]),dice("¿La terminamos?"));expect(res(f,1)).toContain("hoy tiene Empuje");
-      await listo(app);await di(app,"x",propon([hoy(K,PR)]));expect(app.texto("#entLog .entcard")).not.toContain("quedó abierta");});
+      await listo(app);await di(app,"x",propon([hoy(K,PR)]));expect(app.texto("#entLog .entcard")).not.toMatch(/quedó abiert/);});
 
     test("dos sesiones del mismo día y rutina, a horas distintas, se borran juntas; la misma dos veces, no",async app=>{
       await listo(app);const D=F.fecha(libre(app,K,2)),bo=h=>({tipo:"borrar_sesion",dia:D,rutina:K,hora:h}),hay=()=>(app.w.histIndex()[D]||[]).filter(x=>x.key===K).length,f=app.w.__iaFalsa;
