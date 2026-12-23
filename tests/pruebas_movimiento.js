@@ -452,7 +452,7 @@
       const alDescanso=async()=>{await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(30);};
       try{serie(app,{},20,8);expect(lineas(app)).toHaveLength(0);
         const entra=(n,i,txt)=>{const l=lineas(app);expect(l).toHaveLength(n);
-          expect(l.map(x=>x.classList.contains("pop"))).toEqual(l.map((x,j)=>j===i));expect(l[i].textContent).toContain(txt);
+          expect(l.map(x=>x.classList.contains("pop"))).toEqual(l.map((x,j)=>j===i));expect(l[i].textContent.replace(/\u00a0/g," ")).toContain(txt);
           const cs=app.w.getComputedStyle(l[i]);expect(cs.animationName).toBe("pop");
           if(Pruebas.reducido){expect([cs.opacity,cs.transform]).toEqual(["1","none"]);expect(cs.animationDuration).toBe("0s");}
           else expect(lista(cs.animationDuration)).toEqual([240]);};

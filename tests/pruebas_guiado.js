@@ -90,7 +90,7 @@
        propuesta. Desde la segunda es la linea de ayuda de la serie (HU-83) */
     const previo=app=>app.$("#guided .previo")||app.mas(".previo"),
       dicePrevio=app=>{const p=previo(app);return p?rot(p):"";},
-      negritas=app=>[...app.mas().querySelectorAll(".last.tap b")].map(b=>b.textContent);
+      negritas=app=>[...app.mas().querySelectorAll(".last.tap b")].map(b=>b.textContent.replace(/\u00a0/g," "));
     /* remo en dos rutinas: 3 series suaves en Empuje y 5 en Tiron, la mas nueva */
     const RM="remo_maquina",dos=()=>{const D=F.dueno();D.rp_logs[RM]=[
       {date:F.fecha(9),k:"gym_empuje",t:1,sets:[{w:50,reps:12},{w:52.5,reps:11},{w:55,reps:9}]},

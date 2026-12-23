@@ -4663,6 +4663,8 @@ function fmtSet(x,id,conPeso){const e=EX[id]||{},n=+x.reps||0,lado=e.type==="rep
 /* HU-125: «60 kg ×» en una linea y «10» en la otra no se lee. En pantalla la cifra, su unidad y las
    reps van de una pieza; fmtSet sigue con espacios normales, que es lo que se comparte y lo que lee el entrenador */
 const junta=t=>String(t).replace(/ (?=(?:kg|reps?|c\/u|×)(?![a-záéíóúñ]))/g,"\u00a0").replace(/× /g,"×\u00a0");
+/* donde el sitio es justo (la fila de la serie, junto a su X, y «la última vez» con letra grande) si parte, pero solo antes de la «×» */
+const juntaX=t=>junta(t).replace(/\u00a0×/g," ×");
 function plural(n,sing,pl){return (Math.abs(n)===1)?sing:pl;}
 function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s.id]||{}).eq!=="mancuerna"?[0].concat(ld):ld;
   /* d solo dice hacia donde. Con mancuernas declaradas, los botones saltan a
@@ -4721,11 +4723,11 @@ function previoDe(s){const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-
   return x&&repsDe(x)&&!((s.load===true||ayudaDe(x)!=null)&&descargaHoy(curRoutine))?x:null;}
 function previoHTML(s,enMas){const x=previoDe(s);if(!x)return "";
   const k=ultimaDe(curRoutine,s.id).k,en=(k!==curRoutine&&ROUTINES[k])?" (en "+esc(ROUTINES[k].name)+")":"";
-  return `<button type="button" class="previo" onclick="${enMas?"cierraMas();":""}usaPrevio()"><span>Serie ${s.setNo||1} la última vez: <b>${esc(junta(fmtSet(x,s.id)))}</b>${en} · <u>usar</u></span></button>`;}
+  return `<button type="button" class="previo" onclick="${enMas?"cierraMas();":""}usaPrevio()"><span>Serie ${s.setNo||1} la última vez: <b>${esc(juntaX(fmtSet(x,s.id)))}</b>${en} · <u>usar</u></span></button>`;}
 /* HU-112: en los primeros entrenos, si a la serie le sobraron 3 o mas, la siguiente con mas peso. Se ofrece en
    el descanso, que es cuando se carga la barra, y en la serie; no se impone, y puesto ya no se repite */
 function ofertaHTML(s){const o=oferta(s);if(!o||(o.a!=null?curW!=null&&curW<=o.a:curW>=o.w))return "";
-  return `<button type="button" class="previo oferta" onclick="usaOferta()"><span>Te sobraron 3 o más: prueba con <b>${esc(junta(fmtSet(o,s.id)))}</b> · <u>usar</u></span></button>`;}
+  return `<button type="button" class="previo oferta" onclick="usaOferta()"><span>Te sobraron 3 o más: prueba con <b>${esc(juntaX(fmtSet(o,s.id)))}</b> · <u>usar</u></span></button>`;}
 function usaOferta(){const des=enDescanso(),s=steps[des?sigPaso():stepi],o=s&&oferta(s);if(!o)return;
   curW=o.a!=null?o.a:o.w;curReps=o.reps;const b=des&&document.querySelector("#guided .nextup b");
   if(b)b.textContent=sigueCarga(s);else{pintaW();pintaR();}
@@ -4830,7 +4832,7 @@ function entraSerie(s,i){const x=(sessionLog[s.id]||[])[i],caja=document.querySe
    apunta markPR (prsHoy). nueva: la que se acaba de registrar */
 function prsHoy(){const sv=sessActive(curRoutine)?loadSess():null;return (sv&&sv.pr)||[];}
 function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),
-    valor=esc(junta(fmtSet(x,s.id))).replace("\u00a0c/u",'\u00a0<small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
+    valor=esc(juntaX(fmtSet(x,s.id))).replace("\u00a0c/u",'\u00a0<small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
   return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(prDice(pr.kind||"Récord"))}</span>`:""}</div>`;}
 /* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
    dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
