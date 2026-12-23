@@ -6912,10 +6912,14 @@ function entRehaz(x,D,k,id){const h=jget("rp_history",[]),e=h.find(y=>y.iso===x.
   if(!ids.length)return true;   /* de antes de los sellos: no se sabe cuales son suyas */
   /* dijo que era una parte y ahora hay mas: vuelve a contar la regla de siempre */
   if(e.completa===false&&ids.length>idsDe(e.ids).length)delete e.completa;
+  const ant=idsDe(e.ids),s0=+e.sets||0;
   e.ids=ids;e.exDone=ids.length;e.sets=ids.reduce((n,q)=>n+log[q].length,0);
   e.vol=Math.round(ids.reduce((n,q)=>n+log[q].reduce((m,s)=>m+(s.w||0)*(s.reps||0),0),0));
-  /* las que tocaban aquel dia no cambian por corregir lo hecho */
-  if(e.exBase!=null){const n=e.serBase;Object.assign(e,cuentaBase(k,ids,D,n!=null&&log));if(n!=null)e.serBase=n;}
+  /* lo que tocaba aquel dia no cambia por corregir lo hecho: la rutina de hoy puede ser otra, y aquel dia pudo ir recortada.
+     Se mueve solo lo de id: si entra o sale, y sus series */
+  if(e.exBase!=null){const va=l=>cuentaBase(k,l,D).exBaseDone,ser=(l,n)=>l.indexOf(id)<0?0:cuentaBase(k,[id],D,{[id]:Array(Math.max(0,n)).fill(0)}).serBaseDone,n=(log[id]||[]).length;
+    e.exBaseDone=Math.max(0,Math.min(e.exBase,ids.length,(+e.exBaseDone||0)+va(ids)-va(ant)));
+    if(e.serBaseDone!=null)e.serBaseDone=Math.max(0,e.serBaseDone+ser(ids,n)-ser(ant,s0-(e.sets-n)));}
   const pr=entRecords(k,D,t,log,(e.pr||[]).filter(p=>p.id!==id),[id]);if(pr.length)e.pr=pr;else delete e.pr;
   return jset("rp_history",h);}
 function saveSetEdit(id,ri,all){const logs=jget("rp_logs",{}),arr=logs[id]||[],r=arr[ri];if(!r){closePlan();return;}
