@@ -1528,12 +1528,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .musnav h3{flex:1;min-width:0;align-self:center;margin:0;font-size:var(--t-sm);font-weight:var(--w-bold);overflow-wrap:anywhere}
   /* los que van cortos: el final de la pista es su objetivo. El nombre y la
      cifra encima, para caber al lado del cuerpo */
-  .mrow.corta{flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px var(--s2);padding:6px 0}
+  .mrow.corta{flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px var(--s2);padding:3px 0}
   .mrow.corta .mn{flex:0 1 auto;font-size:var(--t-sm)} .mrow.corta .mv{flex:0 0 auto;font-size:var(--t-sm);font-weight:var(--w-semi);color:var(--mut)}
   .mrow.corta .mtrack{order:1;flex:1 0 100%;height:8px}
   .mrow.corta .mfill{background:var(--primary)}
   /* HU-97: lo que da el plan, bajo la barra; en color de accion si se puede completar */
   .mrow.corta .mplan{order:2;flex:1 0 100%;font-size:var(--t-xs);color:var(--mut)}
+  /* abierto puede no caber entero: que su titulo no quede a ras del borde de arriba */
+  #musTodos{scroll-margin-top:calc(var(--s2) + env(safe-area-inset-top))}
   #musTodos .filtros .minibtn{min-height:44px;display:inline-flex;align-items:center;gap:4px}
   .mrow.corta[role="button"] .mplan{display:flex;align-items:center;gap:4px;color:var(--primary-ink);font-weight:var(--w-semi)}
   /* el cuerpo coloreado, si lo hay, y a su lado los cortos */
@@ -11371,7 +11373,7 @@ function progMusculos(c){const l=c.mus,logs=c.logs,d=c.debil,cortos=cortosDe(l),
   Object.keys(muscGoal()).forEach(k=>{de[k]=0;});l.forEach(x=>{de[x.key]=Math.min(1,x.avg/x.goal);});
   const calor=l.length&&typeof cuerpoCalor==="function"?cuerpoCalor(de):'';
   b+='<div class="chartcard">'+(l.length?'<div class="ct cifra"><b>'+l.filter(x=>x.avg>=x.goal).length+' de '+l.length+'</b> en su objetivo</div>'
-      +'<div class="cs">Media de las últimas 4 semanas.'+(calor?' Más color, más cerca.':'')+(goalPref()==="salud"?' No hace falta llegar a todas: cada serie suma.':' La meta busca el máximo: desde unas 4 series ya se nota.')+'</div>'
+      +'<div class="cs">Media de las últimas 4 semanas.'+(calor?' Más color, más cerca.':'')+'</div>'
       :'<div class="cs">Sin series de fuerza esta semana ni en las tres anteriores.</div>'+botonLlenar())
     +'<div class="mcuerpo"><div id="calor">'+calor+'</div>'
     +(cortos.length?'<div class="mbars">'+cortos.map(filaCorta).join("")+'</div>':'')+'</div>'
@@ -11390,7 +11392,7 @@ function musSemana(logs){const MG=muscGoal(),hoy=musculosHoy(logs).map(x=>x.key)
     return {name:name,v:x.v,goal:g,cls:x.avg>=g?"ok":(x.avg>=g*0.6?"mid":"low"),
       abre:' role="button" tabindex="0" data-mus="'+k+'" aria-expanded="'+ab+'" aria-label="'+name+': '+fmtC(x.v)+' '+plural(x.v,"serie","series")+', objetivo '+g+'" onclick="abreMusculo(\''+k+'\')"',
       det:ab?doceSemanas(doce.map(w=>({date:w.date,v:w.m[k]||0})),g):''};});
-  return b+bars(items)+'<div class="cs">Barra = series de '+(musSem?'esa':'esta')+' semana · la marca es tu objetivo semanal. Toca un músculo para ver sus 12 semanas.</div>'+(musSem?'':masCortos(logs));}
+  return b+bars(items)+'<div class="cs">Barra = series de '+(musSem?'esa':'esta')+' semana · la marca es tu objetivo semanal. Toca un músculo para ver sus 12 semanas.'+(goalPref()==="salud"?' No hace falta llegar a todas: cada serie suma.':' La meta busca el máximo: desde unas 4 series ya se nota.')+'</div>'+(musSem?'':masCortos(logs));}
 /* la curva de las 12 semanas de un musculo, con la de hoy a medias */
 function doceSemanas(l,g){const m=Math.round(l.reduce((s,x)=>s+x.v,0)/l.length*10)/10;
   return '<div class="musdet">'+chart(l,"",{goal:g,baseline:false,fmt:v=>fmtC(v)+" "+plural(v,"serie","series")})

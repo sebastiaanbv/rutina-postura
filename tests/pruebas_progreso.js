@@ -342,10 +342,10 @@
     expect(mus).toContain(" "+m[1]+" "+m[2]+" de "+m[3]+" ");
     /* y las barras de esta semana, las mismas y en el mismo orden */
     const barras=mus.slice(mus.indexOf(" por semanas Esta semana ")+25);expect(barras.slice(0,m[5].length)).toBe(m[5]);
-    /* HU-97: detras, y solo eso, los demas a los que el plan no llega, con lo que da y su meta */
+    /* HU-97: detras, y solo eso, que la meta orienta y los demas a los que el plan no llega, con lo que da y su meta */
     const G=app.w.muscGoal(),N=app.ev("MUSCNAME"),faltan=app.$$("#musTodos .filtros [data-mas]").map(x=>x.dataset.mas);
     expect(faltan.length).toBeGreaterThan(0);faltan.forEach(k=>expect([k,app.w.plannedSets(k)<G[k]]).toEqual([k,true]));
-    expect(barras.slice(m[5].length)).toBe(" Tu plan tampoco llega en estos. Toca uno para completarlo: "+faltan.map(k=>N[k]+" "+app.w.fmtC(Math.round(app.w.plannedSets(k)*10)/10)+" de "+G[k]).join(" "));
+    expect(barras.slice(m[5].length)).toBe((salud?" No hace falta llegar a todas: cada serie suma.":" La meta busca el máximo: desde unas 4 series ya se nota.")+" Tu plan tampoco llega en estos. Toca uno para completarlo: "+faltan.map(k=>N[k]+" "+app.w.fmtC(Math.round(app.w.plannedSets(k)*10)/10)+" de "+G[k]).join(" "));
     /* cada estancado, con lo que decia; ahora salen todos, no solo cuatro */
     if(salvo.indexOf("estancado")<0){const e=viejo.estancado;expect(!!e).toBe(!!r.calculos.st.length);
       if(e){const [,exp,filas,cons]=/^(.*? ocho semanas\.) (.*) (Elige tú: .*)$/.exec(e);

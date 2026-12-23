@@ -393,6 +393,12 @@
       /* el curl duele: un remo tira del bíceps; el jalon a la cara, no */
       const l=await ver({rp_pain:{curl_biceps_db:[F.fecha(3)]}},"espalda");expect(l).not.toContain("remo_inclinado");expect(l).not.toContain("banded-row");});
 
+    test("en un teléfono bajo, donde el plegado abierto no cabe entero, su título queda separado del borde de arriba",app=>{
+      const fr=app.frame,al=fr.style.height;semana(app,DCASA(),[1,2,3,4]);
+      try{fr.style.height="560px";app.w.show("home");app.w.irA("progress","musTodos");const d=app.$("#musTodos");expect(d.getBoundingClientRect().height).toBeGreaterThan(560);
+        const y=d.querySelector("summary").getBoundingClientRect().top;expect([y>4,y<60]).toEqual([true,true]);}
+      finally{fr.style.height=al;app.reiniciarMemoria();}});
+
     test("si con lo que tiene no queda ninguno, lo dice en vez de una hoja vacía",async app=>{
       limpio(app,DCASA({rp_prefs:{goal:"salud",material:"casa",equipo:["silla"]}}));ve(app);await abreMus(app,"biceps");
       expect(deApp(app).concat(deBib(app))).toEqual([]);expect(app.texto("#addList")).toBe("Con lo que tienes no queda ninguno por agregar. Mira en «Ver todos».");
