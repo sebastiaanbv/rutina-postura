@@ -3574,29 +3574,66 @@ function pickOrden(k){const foto=fotoRutinas(),r=ordenaRutina(k);sordo();recien=
 /* ---- el editor: la lista en su orden, y en la fila que se toca, lo que se le hace ---- */
 let edId=null;   /* el ejercicio con sus botones a la vista */
 /* n: cuantas pantallas hay hasta Inicio (exitToHome) */
-function openEditor(k,id,noPush){curRoutine=k;edId=id||null;if(!noPush)pushHist({v:"editor",k:k,n:$("routine").classList.contains("active")?2:1});
+function openEditor(k,id,noPush){curRoutine=k;edDe=null;edId=id||null;if(!noPush)pushHist({v:"editor",k:k,n:$("routine").classList.contains("active")?2:1});
   show("editor");pintaEditor();const f=id&&edFila(id);
   /* tras una hoja, el navegador aun repone el desplazamiento de la pantalla de antes */
   if(f){f.scrollIntoView({block:"center"});edFoco(".edt");}else if(!noPush)Mov.tras(()=>scrollTo(0,0));}
 const edFila=id=>document.querySelector(`#editor .ex[data-ex="${id}"]`);
+/* ---- HU-125: series, repeticiones (o tiempo) y descanso, a mano ----
+   Las series se cambiaban en «Más» de la serie, y lo demas solo con el entrenador, que pide clave.
+   Se escribe lo mismo que escribe el (crDosis: lo que se aparta de lo que trae la rutina) y con sus
+   topes (crRango; una prueba los compara). Es lo de siempre: ni la descarga ni lo de hoy.
+   [campo, nombre, menos, mas, paso]. El paso cae en redondo: de 25 s se va a 30 o a 15 */
+function edCampos(id){const e=EX[id],l=/_side$/.test(e.type)?" por lado":"";
+  if(e.type==="cardio")return [["holdSec","Tiempo",60,3600,60]];
+  return [["sets","Series",1,6,1]].concat(!/^hold/.test(e.type)?[["reps","Repeticiones"+l,1,60,1]]:e.progTime?[]:[["holdSec","Tiempo"+l,5,300,5]],[["rest","Descanso",0,300,15]]);}
+const edBase=(k,id)=>Object.assign({},dose(k,id,true),JSON.parse(JSON.stringify(progDose(k,id))),{sets:seriesSug(k,id)}),
+  edTiempo=c=>c==="holdSec"||c==="rest",edCifra=(c,v)=>edTiempo(c)?enMin(v)||v+" s":String(v),edGrande=(c,v)=>edCifra(c,v).replace(/ (min|s)$/," <small>$1</small>"),
+  edSuya=(k,id)=>JSON.stringify(Object.entries((loadDoses()[k]||{})[id]||{}).sort());
+let edDe=null;   /* {id, v}: lo que tenia al abrir la fila, para «Deshacer» */
+function edDosisHTML(k,id){if(!edDe||edDe.id!==id)edDe={id:id,v:edSuya(k,id)};const d=dose(k,id,true),e=EX[id];
+  return `<div class="eddosis">${edCampos(id).map(([c,n,a,z])=>{const b=(s,t,no)=>`<button type="button" class="sq rep" data-c="${c}" data-s="${s}" onclick="edDosis('${c}',${s})" aria-label="${s<0?"Menos":"Más"} ${n.toLowerCase()}"${no?' aria-disabled="true"':""}>${t}</button>`;
+      return `<div class="stepper sunk"><div class="lab">${n}</div><div class="row">${b(-1,"−",d[c]<=a)}<b data-v="${c}">${edGrande(c,d[c])}</b>${b(1,"+",d[c]>=z)}</div></div>`;}).join("")}
+    <div class="edqueda">${edQueda(k,id,d)}</div></div>`;}
+/* los minutos de la rutina con eso puesto, y como volver */
+function edQueda(k,id,d){const b=edBase(k,id),C=edCampos(id),otra=C.some(q=>d[q[0]]!==b[q[0]]),p=EX[id].progTime;
+  return `<div class="serpie">La rutina dura ~${minutosCon(k,null,true)} min${d.hasta?`. Una serie más hasta el ${dmLabel(d.hasta)}`:""}${descargaHoy(k)&&C.length>1?". Semana de descarga: hoy se hace la mitad de las series":""}${p?". El tiempo lo sube la app cuando ya lo dominas":""}</div>
+    ${edSuya(k,id)!==edDe.v?`<button type="button" class="minibtn" onclick="edVuelve(true)">Deshacer</button>`:""}${otra?`<button type="button" class="minibtn" onclick="edVuelve()">Como venía: ${metaOf(EX[id],b)}${C.length>1?", descanso "+edCifra("rest",b.rest):""}</button>`:""}`;}
+function edDosis(c,s){const k=curRoutine,id=edId,[,n,a,z,p]=edCampos(id).find(q=>q[0]===c),d=dose(k,id,true),x=d[c],
+    v=s>0?Math.max(x,Math.min(z,(Math.floor(x/p)+1)*p)):Math.min(x,Math.max(a,(Math.ceil(x/p)-1)*p));
+  if(v===x)return;
+  if(!setDose(k,id,{[c]:v===edBase(k,id)[c]?null:v})){toast(NO_CUPO_LISTA,7000);return;}
+  edPinta();dice(n+": "+(edTiempo(c)?durHablada(v):v)+". La rutina dura unos "+minutosCon(k,null,true)+" minutos");}
+/* deshace: como estaba al abrir la fila. Si no, como venia; el nivel del equilibrio es de la app y se queda */
+function edVuelve(deshace){const k=curRoutine,id=edId,a=deshace?Object.fromEntries(JSON.parse(edDe.v)):{},o={};
+  ["sets","reps","rest"].concat(EX[id].progTime?[]:"holdSec",deshace?["until","antes"]:[]).forEach(c=>{o[c]=a[c]==null?null:a[c];});
+  if(!setDose(k,id,o)){toast(NO_CUPO_LISTA,7000);return;}
+  edPinta();edFoco(".edqueda .minibtn");if(!edFila(id).contains(document.activeElement))edFoco(".edt");dice(deshace?"Como estaba":"Como venía");}
+/* solo cambian las cifras: el boton que se mantiene pulsado sigue siendo el mismo, y el foco tambien */
+function edPinta(){const k=curRoutine,id=edId,f=edFila(id),d=dose(k,id,true);if(!f)return;
+  edCampos(id).forEach(([c,,a,z])=>{f.querySelector(`[data-v="${c}"]`).innerHTML=edGrande(c,d[c]);
+    [[-1,d[c]<=a],[1,d[c]>=z]].forEach(([s,no])=>{const b=f.querySelector(`[data-c="${c}"][data-s="${s}"]`);if(no)b.setAttribute("aria-disabled","true");else b.removeAttribute("aria-disabled");});});
+  f.querySelector(".edqueda").innerHTML=edQueda(k,id,d);f.querySelector(".edt .meta").innerHTML=edMeta(k,id);}
+function edMeta(k,id){const no=noHaces(),n=altDe(k,id).filter(y=>!no[y]).length;
+  return (no[id]?"Está entre los que no haces":metaOf(EX[id],dose(k,id,true)))+(n?" · "+n+" "+plural(n,"alternativa","alternativas"):"");}
 function edFoco(q){const f=edId&&edFila(edId),b=f&&f.querySelector(q);if(b)b.focus({preventScroll:true});}
-function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.filter(x=>x.w).length,no=noHaces(),
-    fila=(x,i)=>{const ab=x.id===edId,n=altDe(k,x.id).filter(y=>!no[y]).length,b=(d,t,icono)=>`<button type="button" class="exact" data-d="${d}" onclick="edMueve(${d})"${edPaso(k,l,i,d)?"":' aria-disabled="true"'}>${ic(icono,"xs")} ${t}</button>`;
+function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.filter(x=>x.w).length,
+    fila=(x,i)=>{const ab=x.id===edId,b=(d,t,icono)=>`<button type="button" class="exact" data-d="${d}" onclick="edMueve(${d})"${edPaso(k,l,i,d)?"":' aria-disabled="true"'}>${ic(icono,"xs")} ${t}</button>`;
       return `<div class="ex edf${ab?" abierta":""}" data-ex="${x.id}"><div class="top"><div class="edasa" onpointerdown="edCoge(event)" aria-hidden="true">${ic("grip")}</div>
-        <button type="button" class="edt" aria-expanded="${ab}" onclick="edToca('${x.id}')"><span class="nm">${esc(EX[x.id].name)}</span><span class="meta">${no[x.id]?"Está entre los que no haces":metaOf(EX[x.id],dose(k,x.id))}${n?" · "+n+" "+plural(n,"alternativa","alternativas"):""}</span></button>
+        <button type="button" class="edt" aria-expanded="${ab}" onclick="edToca('${x.id}')"><span class="nm">${esc(EX[x.id].name)}</span><span class="meta">${edMeta(k,x.id)}</span></button>
         <button type="button" class="edmas" tabindex="-1" aria-hidden="true" onclick="edToca('${x.id}')">${ic("abre","sm")}</button></div>${sitioHTML(k,x.id)}
-        ${ab?`<div class="exacts edops" role="group" aria-label="${esc(EX[x.id].name)}">${b(-1,"Subir","arriba")}${b(1,"Bajar","abajo")}
+        ${ab?`<div class="edcaja">${edDosisHTML(k,x.id)}<div class="exacts edops" role="group" aria-label="${esc(EX[x.id].name)}">${b(-1,"Subir","arriba")}${b(1,"Bajar","abajo")}
           <button type="button" class="exact" onclick="openAlt('${x.id}')">${ic("swap","xs")} Alternativas</button>
-          <button type="button" class="exact quita" onclick="quitaYPinta('${k}','${x.id}')">${ic("close","xs")} Quitar</button></div>`:""}</div>`;},
+          <button type="button" class="exact quita" onclick="quitaYPinta('${k}','${x.id}')">${ic("close","xs")} Quitar</button></div></div>`:""}</div>`;},
     bloque=(t,icono,a,z)=>z>a?`<div class="exgroup"><div class="blockt"><h2 class="btit">${ic(icono,"xs")} ${t}</h2></div>${l.slice(a,z).map((x,i)=>fila(x,a+i)).join("")}</div>`:"";
   $("editor").innerHTML=`<div class="bar"><div class="icbtn" onclick="history.back()" role="button" tabindex="0" aria-label="Volver">${ic("left")}</div><h1 class="ttl" tabindex="-1">Editar rutina</h1></div>
     <div class="exwrap"><div class="cxf ednom"><label>Nombre<input id="edNom" maxlength="40" autocomplete="off" value="${esc((borrador&&borrador.k===k?borrador:r).name)}" onchange="edNombre(this)"></label></div>
-    ${l.length?`<div class="hint">Toca un ejercicio para moverlo o cambiarlo, o arrástralo de ${ic("grip","xs")}</div>`:`<div class="finempty">Aún no tiene ejercicios. Agrega los que quieras: la app pone cada uno en su sitio.</div>`}
+    ${l.length?`<div class="hint">Toca un ejercicio para cambiarlo, o arrástralo de ${ic("grip","xs")}</div>`:`<div class="finempty">Aún no tiene ejercicios. Agrega los que quieras: la app pone cada uno en su sitio.</div>`}
     ${bloque("Calentamiento","flame",0,W)}${bloque(W?"Entrenamiento":"Ejercicios","dumbbell",W,l.length)}
     <button class="addexbtn" onclick="openAddEx('${k}')">${ic("plus","sm")} Agregar ejercicio</button>
     <div class="edpie">${l.length&&propuestaOrden(k)?`<button type="button" class="minibtn" onclick="verOrden('${k}')">${ic("list","xs")} Orden recomendado</button>`:""}
     ${r.propia&&l.length?`<button type="button" class="minibtn danger" onclick="edBorra()">Borrar esta rutina</button>`:cambioDeOrigen(k)?`<button type="button" class="minibtn" onclick="edOriginal()">${ic("refresh","xs")} Volver a la original</button>`:""}</div></div>`;}
-function edToca(id){edId=edId===id?null:id;const y=scrollY;pintaEditor();scrollTo(0,y);const f=edFila(id);if(f){f.querySelector(".edt").focus({preventScroll:true});if(edId)aLaVista(f);}}
+function edToca(id){edDe=null;edId=edId===id?null:id;const y=scrollY;pintaEditor();scrollTo(0,y);const f=edFila(id);if(f){f.querySelector(".edt").focus({preventScroll:true});if(edId)aLaVista(f);}}
 /* a donde va el puesto i de l un paso arriba (-1) o abajo (1), {i, calienta}, o null.
    Al calentamiento solo pasa lo que sirve para calentar */
 function edPaso(k,l,i,d){const W=l.filter(x=>x.w).length,x=l[i],j=i+d;
@@ -3612,7 +3649,7 @@ function edMueve(d){const k=curRoutine,l=puestosFijos(k),i=l.findIndex(x=>x.id==
 function edCoge(e){const asa=e.currentTarget,fila=asa.closest(".ex"),caja=$("editor"),k=curRoutine,id=fila.dataset.ex;if(e.button||caja.querySelector(".coge"))return;e.preventDefault();
   try{asa.setPointerCapture(e.pointerId);}catch(x){}
   /* la abierta se cierra sin repintar: el dedo ya esta sobre su asa */
-  const ab=caja.querySelector(".abierta");if(ab){const y=fila.getBoundingClientRect().top;edId=null;ab.classList.remove("abierta");ab.querySelector(".edops").remove();
+  const ab=caja.querySelector(".abierta");if(ab){const y=fila.getBoundingClientRect().top;edId=null;ab.classList.remove("abierta");ab.querySelector(".edcaja").remove();
     ab.querySelector(".edt").setAttribute("aria-expanded","false");scrollBy(0,fila.getBoundingClientRect().top-y);}
   const f=fila,l=[...caja.querySelectorAll(".ex")],m=l.map(x=>{const r=x.getBoundingClientRect();return {y:r.top+scrollY,h:r.height};}),i0=l.indexOf(f),alto=m[i0].h,y0=e.clientY+scrollY,
     P=puestosFijos(k),W=P.filter(x=>x.w).length,x=P[i0],g=caja.querySelectorAll(".exgroup .blockt")[1],corte=W&&g?g.getBoundingClientRect().top+scrollY+g.offsetHeight/2:-1;
@@ -4695,9 +4732,9 @@ function empiezaRep(e){paraRep();repHubo=false;
   const otra=()=>{if(document.hidden||!b.getClientRects().length){paraRep();return;}
     repHubo=true;b.onclick();repTO=setTimeout(otra,REP_CADA);};
   repTO=setTimeout(otra,REP_MS);}
-$("guided").addEventListener("pointerdown",empiezaRep);
-$("guided").addEventListener("click",e=>{if(repHubo&&e.detail&&e.target.closest(".sq.rep")){e.stopPropagation();e.preventDefault();}},true);
-["guided","masov"].forEach(v=>$(v).addEventListener("contextmenu",e=>{if(e.target.closest(".sq"))e.preventDefault();}));
+["guided","editor"].forEach(v=>{$(v).addEventListener("pointerdown",empiezaRep);
+  $(v).addEventListener("click",e=>{if(repHubo&&e.detail&&e.target.closest(".sq.rep")){e.stopPropagation();e.preventDefault();}},true);});
+["guided","editor","masov"].forEach(v=>$(v).addEventListener("contextmenu",e=>{if(e.target.closest(".sq"))e.preventDefault();}));
 document.addEventListener("visibilitychange",paraRep);
 /* Doble toque (v36): un segundo toque durante la confirmacion volvia a entrar
    aqui y metia otra serie y otro afterAction. Una serie por paso pintado
@@ -5746,10 +5783,9 @@ function fichaCuerpo(s){
   return `${sinDibujo(s.id)?pasos+que:que+pasos}
     <div id="iaPregBox" data-ex="${s.id}">${iaBotonPreg(s.id)}</div>
     ${noHaces()[s.id]?"":`<button type="button" class="minibtn nopro" onclick="bajoElDedo();openExcluir('${s.id}')">${ic("close","xs")} No volver a proponer</button>`}`;}
-/* ---- lo unico ajustable a mano: cuantas series haces ----
-   El descanso y los sostenes los fija el programa, asi que aqui no hay mas
-   control que este. Vive en «Más», dentro del ejercicio, porque es justo ahi, a
-   mitad de la cuarta serie, donde te das cuenta de que te sobra o te falta una. */
+/* ---- cuantas series haces, a mitad del entreno ----
+   Aqui solo las series: es a mitad de la cuarta cuando te das cuenta de que te sobra o te
+   falta una. Repeticiones y descanso se cambian con calma, en «Editar rutina» (edDosis). */
 function seriesBox(s){const e=EX[s.id]||{};if(e.type==="cardio")return "";
   const k=curRoutine,d=doseHoy(k,s.id),base=seriesSug(k,s.id),ov=(doseOv(k,s.id)||{}),de=relevaA(k,s.id);
   const ajustada=ov.sets!=null&&ov.sets!==base,causa=d.adapt?": adaptaste el entreno":d.por?" por "+d.por:"";

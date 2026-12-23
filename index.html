@@ -1841,6 +1841,19 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .edf.abierta{background:var(--card2)}
   .edf .exsitio{padding-left:44px}
   .edops{display:flex;flex-wrap:wrap;gap:0;padding:0 6px var(--s1)}
+  /* HU-125: la dosis, como «Series» de «Más»: que es a la izquierda, − 3 + a la derecha. «4:45 min» y
+     «Repeticiones» piden 6,6 y 6,7em con la letra ancha; sin sitio para los dos, las tres se ponen debajo a la vez */
+  .eddosis{display:grid;gap:var(--s1);padding:0 var(--s2) var(--s2);container-type:inline-size}
+  .eddosis .stepper.sunk{container-type:normal;display:grid;grid-template-columns:minmax(0,1fr) calc(96px + 6.6em);align-items:center;gap:0 var(--s2);padding:3px 3px 3px var(--s3);border-radius:var(--r-sm)}
+  .eddosis .lab{text-align:left;text-transform:none;letter-spacing:0;font-size:var(--t-sm);font-weight:var(--w-semi);color:var(--tx2)}
+  .eddosis .stepper .row{flex-wrap:nowrap;margin:0}
+  .eddosis .stepper .row>b{order:0;flex:1 1 0;font-size:var(--t-lg);letter-spacing:0;cursor:default;white-space:nowrap}
+  .eddosis .row small{font-size:var(--t-sm);font-weight:var(--w-semi)}
+  @container (max-width:calc(96px + 15.1em)){.eddosis .stepper.sunk{grid-template-columns:minmax(0,1fr);padding:3px} .eddosis .lab{padding:var(--s1) var(--s2) 0} .eddosis .row small{font-size:var(--t-xs)}}
+  @container (max-width:10.5em){.eddosis .stepper .row>b{font-size:var(--t-md)}}
+  .eddosis .sq[aria-disabled]{color:var(--mut);opacity:.55;cursor:default}
+  .edqueda{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-height:44px;padding:0 var(--s1)}
+  .edqueda .serpie{flex:1 1 9em;align-self:center} .edqueda .minibtn{margin:0;min-height:44px;white-space:normal}
   .edops .exact{flex:1 1 auto;flex-direction:column;justify-content:center;gap:3px;min-width:56px;min-height:56px;padding:0 var(--s1)}
   .edops .exact[aria-disabled]{color:var(--mut);opacity:.55;cursor:default} .edops .quita{color:var(--tx2)}
   .moviendo{user-select:none;-webkit-user-select:none} .moviendo .exgroup{overflow:visible}
