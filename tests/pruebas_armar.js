@@ -366,13 +366,15 @@
       pide(app,"3","45");arma(app);const t=dice(app);expect(t).toContain("consúltalo");expect(t).toContain("Movilidad cervical");expect(t).not.toContain("trapecio");
       toca(app,"Aplicar");expect(Object.keys(app.leer("rp_rutinas")||{}).filter(k=>/cervical|trapecio/.test(JSON.stringify(app.leer("rp_rutinas")[k].list||[])))).toEqual([]);app.reiniciarMemoria();});
     test("con la pierna o la cadera mal, la marcha se queda en lo de calentar y lo dice; sin molestia no pasa de 10 min en el sitio, que va antes del equilibrio; y nada de rodillas en el suelo con la rodilla mal (HU-126)",async app=>{await app.ev("entCarga()");
-      const mal=[],ANDA=(n,min)=>app.ev("(function(){entS=null;mergeCustom();const r=arArma("+JSON.stringify(sem(n,min))+",0,[]);return r.card?{s:r.card.c[0].rutinas.map(r=>r.lista.filter(y=>/marcha_sitio|caminadora/.test(y.ejercicio)).map(y=>[y.ejercicio,y.segundos||EX[y.ejercicio].holdSec])),i:[].concat(...r.card.c[0].rutinas.map(r=>r.lista.map(y=>y.ejercicio))),n:r.card.v[0].n.concat(r.card.cu||[]).join(' ')}:{e:r.e};})()"),FRASE="La marcha se queda en lo de calentar";
-      let larga=0;for(const m of ["casa","gimnasio"])for(const id of ["","abduccion_banda","puente_gluteo_banda","sentadilla_silla","zancada_estatica","elevacion_talones_pie","press_hombro_db"])for(const n of [2,3,5])for(const min of [30,45,60]){const d=salud(),pierna=id&&id!=="press_hombro_db",es=[m,id,n,min];
+      const mal=[],ANDA=(n,min)=>app.ev("(function(){entS=null;mergeCustom();const r=arArma("+JSON.stringify(sem(n,min))+",0,[]);return r.card?{s:r.card.c[0].rutinas.map(r=>r.lista.filter(y=>/marcha_sitio|caminadora/.test(y.ejercicio)).map(y=>[y.ejercicio,y.segundos||EX[y.ejercicio].holdSec])),i:[].concat(...r.card.c[0].rutinas.map(r=>r.lista.map(y=>y.ejercicio))),f:r.card.c[0].rutinas.map(r=>r.lista.filter(y=>!/marcha_sitio|caminadora/.test(y.ejercicio)).length),n:r.card.v[0].n.concat(r.card.cu||[]).join(' ')}:{e:r.e};})()"),FRASE="La marcha se queda en lo de calentar";
+      let larga=0,granjero=0;for(const m of ["casa","gimnasio"])for(const id of ["","abduccion_banda","puente_gluteo_banda","sentadilla_silla","zancada_estatica","elevacion_talones_pie","press_hombro_db"])for(const n of [2,3,5])for(const min of [30,45,60]){const d=salud(),pierna=id&&id!=="press_hombro_db",es=[m,id,n,min];
         d.rp_prefs=Object.assign({},d.rp_prefs,{material:m});if(id)d.rp_pain={[id]:[F.fecha(0)]};pon(app,d);const x=ANDA(n,min);if(x.e){mal.push(es.concat(x.e));continue;}
         [].concat(...x.s).forEach(([y,s])=>{if(s>(pierna?y==="caminadora"?300:120:y==="caminadora"?1200:600))mal.push(es.concat(y,s));if(s>=600)larga++;});
         if(x.n.indexOf(FRASE)>=0!==!!(pierna&&min>=30&&[].concat(...x.s).length))mal.push(es.concat("lo dice",x.n.indexOf(FRASE)>=0));
-        if(/^(sentadilla_silla|zancada_estatica)$/.test(id)&&x.i.some(y=>/^(gato_camello|bird_dog)$/.test(y)))mal.push(es.concat("de rodillas"));}
-      expect(mal).toEqual([]);expect(larga>5).toBe(true);
+        if(/^(sentadilla_silla|zancada_estatica)$/.test(id)&&x.i.some(y=>/^(gato_camello|bird_dog)$/.test(y)))mal.push(es.concat("de rodillas"));
+        /* ni caminar con una mancuerna en cada mano; y el dia no se queda sin nada que hacer */
+        if(pierna&&x.i.indexOf("caminata_granjero")>=0)mal.push(es.concat("camina con peso"));if(!id&&n>2&&x.i.indexOf("caminata_granjero")>=0)granjero++;if(pierna&&x.f.some(k=>k<3))mal.push(es.concat("casi vacío",x.f));}
+      expect(mal).toEqual([]);expect([larga>5,granjero>0]).toEqual([true,true]);
       /* el rato lo pone el reloj, no el paso escrito */
       for(const y of ["marcha_sitio","caminadora"])expect([y,/minutos/.test(app.ev("EX")[y].steps.join(" "))]).toEqual([y,false]);app.reiniciarMemoria();});
     test("en casa, para ganar músculo, el hombro posterior tiene con qué: no dice que no queda otro ejercicio cuando faltan los pájaros (HU-126)",async app=>{await app.ev("entCarga()");

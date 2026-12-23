@@ -2331,7 +2331,7 @@ const arSano=(id,l)=>l.every(d=>{const [si,no]=(AR_DUELE[d]||AR_DUELE[patronDe(d
 /* lo que hace falta saber de la persona, una vez: su sitio, su objetivo y que ejercicios le valen */
 function arQuien(){const l=equipo(),salud=goalPref()==="salud",g=sitioMio()==="Gimnasio"&&(!l||l.some(q=>q!=="banco"&&CR_OCUPA.indexOf(q)>=0))?"Gimnasio":"Casa",casa=g==="Casa",tiene=crTiene(null,g),D=arDuelen(),
     banco=!(l||casa)||(l||EQ_CASA).indexOf("banco")>=0,L=loadLogs(),hace=id=>(L[id]||[]).some(x=>x.date>=dOffset(56)),
-    vale=id=>!!EX[id]&&!EX[id].del&&!entVeto(id,null,tiene)&&arSano(id,D)&&(casa||!noGym(id)&&(salud||AR_CASERO.indexOf(id)<0||hace(id)))&&(banco||estacionDe(id)!=="banco")&&!(salud&&AR_DURO.indexOf(id)>=0&&!hace(id)),
+    vale=id=>!!EX[id]&&!EX[id].del&&!entVeto(id,null,tiene)&&arSano(id,D)&&!(id==="caminata_granjero"&&arCojea(D))&&(casa||!noGym(id)&&(salud||AR_CASERO.indexOf(id)<0||hace(id)))&&(banco||estacionDe(id)!=="banco")&&!(salud&&AR_DURO.indexOf(id)>=0&&!hace(id)),
     /* uno suyo que viene haciendo entra con los de su gesto */
     suyos=Object.keys(EX).filter(id=>EX[id].custom&&EX[id].load!=null&&hace(id)&&vale(id)),mios=x=>suyos.filter(id=>crVale(x,id)&&patronDe(id)===patronDe(x)),
     ej={};
@@ -2422,7 +2422,7 @@ function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,una=o.que==="r
 /* HU-126: en salud la fuerza se acaba pronto, y pedir 45 minutos daba 20. Lo que sobra va a lo que a esa edad mas ayuda y no cansa: marcha,
    una vuelta mas de equilibrio y movilidad, de pie primero. La marcha, hasta un tercio del rato y no mas de 10 minutos en el sitio o 20
    en la caminadora: va delante, y el equilibrio pide llegar fresco. Con la pierna o la cadera mal no crece: es apoyarse en una pierna
-   cientos de veces (arCojea). El dia sin fuerza, que es el de
+   cientos de veces (arCojea). Y menos con una mancuerna en cada mano: la caminata del granjero, fuera (vale). El dia sin fuerza, que es el de
    menos ejercicios, admite mas movilidad */
 const arSuaves=s=>s.t==="equilibrio"?12:9,AR_PIERNA="gluteo isquios cuadriceps aductores gemelo flexor_cadera".split(" "),
   arCojea=D=>D.some(d=>((ZONAS[d]||{}).p||[]).some(m=>AR_PIERNA.indexOf(m)>=0));

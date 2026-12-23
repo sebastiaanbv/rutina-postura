@@ -503,7 +503,7 @@ en la misma hoja.
   fresca, y sentarse y levantarse todos los días. No propone lo que pide mucha fuerza o deja el peso encima (`AR_DURO`), salvo que
   ya lo haga. **Lo que sobra** (HU-126, `arSobra`) va a marcha, a una serie más de equilibrio y a movilidad, y no a más fuerza: pedir
   45 daba días de 20. La marcha va delante, así que no pasa de un tercio del rato ni de 10 minutos en el sitio (20 en la caminadora): después va el
-  equilibrio, que pide llegar fresco. Con la pierna o la cadera mal se queda en lo de calentar (`arCojea`), y la tarjeta lo dice.
+  equilibrio, que pide llegar fresco. Con la pierna o la cadera mal se queda en lo de calentar (`arCojea`) y no hay caminata del granjero, y la tarjeta lo dice.
   Si aun así dura menos de lo pedido, se dice que ya trae todo eso.
 - **Lo suave tampoco va donde duele** (HU-126). Con objetivo salud, la movilidad y lo de soltar (`AR_MOVIL`, `AR_SUELTA`) cuentan al mirar las molestias: se pregunta si sigue y la tarjeta lo dice. El cuello es una sola articulación, aunque cada ejercicio lleve otro músculo: con uno anotado, ninguno de cuello.
 - **Dice a qué no llega.** Con 45 minutos dos días no se cumplen las metas, y la tarjeta lo pone («No llegan a su meta de la

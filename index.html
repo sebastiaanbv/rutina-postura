@@ -1738,7 +1738,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     margin:0 calc(-1*var(--s3));padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom))}
   .ordpie:last-child{margin-bottom:calc(-1*var(--s4) - env(safe-area-inset-bottom))}
   .ordpie .btn{margin:0;flex:1 1 auto;flex:1 1 min-content;min-width:0;height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25} .ordpie>.acterr,.ordpie>.caveatbox{flex:1 0 100%;margin:0}
-  #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(max(76px,5rem) + env(safe-area-inset-bottom))}
   /* la hoja de conflicto nombra dos rutinas en un boton: puede ir a dos lineas */
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
   .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;overflow-wrap:anywhere;
