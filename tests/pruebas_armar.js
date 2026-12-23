@@ -26,7 +26,7 @@
         expect(elegido(app)).toEqual(["Mi semana","3","75","Nada en especial"]);
         expect(llano(hoja(app).textContent)).toContain("ganar músculo");expect(rp()).toEqual(antes);
         pide(app,"4","60");arma(app);expect(rp()).toEqual(antes);
-        expect(app.$("#planov .ovpie").offsetParent!==null).toBe(true);   /* se puede cerrar sin aplicar */
+        expect([app.$("#planov .ovpie").offsetParent,app.$("#planov .ovhead .x").offsetParent!==null]).toEqual([null,true]);   /* HU-128: abajo va «Aplicar», y se cierra sin aplicar con la × */
         const t=dice(app);expect(t).toContain("Tu semana, con 4 rutinas nuevas");expect(t).toContain("Las rutinas que ya tenías siguen guardadas.");expect(t).toContain("La meta pasa a 4 días de fuerza por semana.");
         expect(t).toContain("Torso 1");expect(t).toContain("Pierna 2");
         toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(red).toEqual([]);
@@ -158,7 +158,7 @@
       await abre(app,masa());const antes=rp();arma(app);toca(app,"Aplicar");expect(llano(hoja(app).textContent)).toContain("Para deshacerlo más tarde: Entrenador, «Cambios».");
       await app.arrancar(Object.assign({__crudo:Object.assign({},rp())}));suelta(app);await app.w.entHabla();await app.hasta(()=>boton(app,"Cambios","#entov"),5000,"el entrenador");toca(app,"Cambios","#entov");toca(app,"Deshacer","#entov");
       const q=rp();delete q.ia_cambios;expect(q).toEqual(antes);
-      await abre(app,masa({ia_ajustes:{sinBoton:true}}));arma(app);toca(app,"Aplicar");expect(llano(hoja(app).textContent)).not.toContain("Entrenador");});
+      await abre(app,masa({ia_ajustes:{sinBoton:true}}));arma(app);toca(app,"Aplicar");const t=llano(hoja(app).textContent);expect(t).not.toContain("Entrenador");expect(t).toContain("Para deshacerlo más tarde: Ajustes, «Últimos cambios».");});
 
     test("con esta semana en descanso, la semana nueva empieza después: lo dice antes de aplicar, también en otra propuesta, y al deshacer vuelve todo (HU-115)",async app=>{
       const hoy=(new Date().getDay()+6)%7,plan=Array(7).fill(null);[hoy,(hoy+2)%7].forEach(i=>{plan[i]="gym_empuje";});const F0=n=>F.fecha(-n),LEMA="Esta semana sigue de descanso.";
@@ -260,7 +260,7 @@
       const k="gym_empuje",id=app.ev("puestosFijos('gym_empuje').filter(x=>!x.w)[0].id"),s={v:1,key:k,date:F.fecha(0),startedAt:Date.now()-6e5,lastAt:Date.now(),stepi:6,src:"guided",log:{[id]:[{w:30,reps:8,t:Date.now()}]}};
       await edita(app,k,masa({rp_plan:P,rp_session:s}));const antes=rp();await corta(app);expect(app.$("#planBody").textContent).toContain("a medias");expect(carta(app)).toBe(null);expect(rp()).toEqual(antes);
       /* recortada solo por hoy a 30: la de siempre sigue larga y se ofrece igual, sobre la entera */
-      await edita(app,k);const M=min(app,k),entera=app.ev("JSON.stringify(arRecorta('gym_empuje',60))");expect(app.w.ponRecorte(k,30)).toBe(true);app.w.pintaEditor();expect(min(app,k)).toBe(M);expect(app.ev("JSON.stringify(arRecorta('gym_empuje',60))")).toBe(entera);expect(!!boton(app,"Dejarla en 60 min","#editor")).toBe(true);
+      await app.w.entCarga();await edita(app,k);const M=min(app,k),entera=app.ev("JSON.stringify(arRecorta('gym_empuje',60))");expect(app.w.ponRecorte(k,30)).toBe(true);app.w.pintaEditor();expect(min(app,k)).toBe(M);expect(app.ev("JSON.stringify(arRecorta('gym_empuje',60))")).toBe(entera);expect(!!boton(app,"Dejarla en 60 min","#editor")).toBe(true);
       const l=["hack_squat","prensa_inclinada","press_banca_db","fondos_paralelas","jalon_pecho","remo_maquina","press_hombro_db","elevaciones_laterales","curl_barra","curl_predicador","extension_triceps_polea","curl_femoral_sentado","elevacion_pantorrilla"];
       app.sembrar(masa());app.reiniciarMemoria();app.w.mergeCustom();const m=app.w.guardaRutina({name:"Todo",group:"Gimnasio",list:l,ordena:true});await edita(app,m,masa({rp_rutinas:app.leer("rp_rutinas")}));expect(min(app,m)>75).toBe(true);await corta(app);expect(dice(app)).toContain("Más corta: Todo");toca(app,"Aplicar");
       expect(min(app,m)<=60).toBe(true);expect(app.ev("puestosFijos('"+m+"')").length>=6).toBe(true);app.reiniciarMemoria();});
@@ -311,6 +311,88 @@
       Object.keys(x.g).forEach(m=>{const [n,g]=x.g[m];if(n>20.5)di(m+" suma "+n+" en la semana");
         if(g&&n<g-1&&["delt_anterior","aductores","trapecio_cuello"].indexOf(m)<0&&!/No llegan? a su meta|Bajan? sus series|Sin series para/.test(x.n))di(m+" se queda en "+n+" de "+g+" y no lo dice");});}
     return mal;}
+
+  /* ---- los minutos que se le dan (HU-126) ---- */
+  escenario("Armar sin clave · usa los minutos que se le dan (HU-126)",masa,()=>{
+    /* los que la semana puede completar: sin aparato, el gemelo no; y los de paso no cuentan */
+    const DE="pecho espalda cuadriceps isquios gluteo delt_lateral delt_posterior biceps triceps gemelo".split(" "),falta=(x,tol)=>DE.filter(m=>x.g[m][1]&&x.g[m][0]<x.g[m][1]-(tol||1)),
+      dias=x=>x.d.map(k=>x.R.find(r=>r.k===k)).filter(Boolean),LLEGA="tu semana ya llega a sus metas";
+    test("cuatro días de una hora en gimnasio: el segundo de pierna no se queda en 34 minutos con hombro y brazo sin llegar",async app=>{await app.ev("entCarga()");
+      pon(app,masa());const x=mira(app,sem(4,60)),D=dias(x);expect(D.length).toBe(4);D.forEach(r=>expect([r.n,r.M>=48&&r.M<=60]).toEqual([r.n,true]));expect(falla(app,sem(4,60),x)).toEqual([]);
+      /* al pecho le falta, y solo se puede el dia de torso, que va lleno: lo dice */
+      expect(falta(x)).toEqual(["pecho"]);expect(x.n).toContain("lo que falta (pecho) toca la víspera o al otro día, y necesita descanso");});
+    test("en casa, pidiendo 45, ningún día se queda en 20 con la espalda y el pecho a la mitad",async app=>{await app.ev("entCarga()");
+      for(const n of [3,4]){pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true}}));const x=mira(app,sem(n,45));dias(x).forEach(r=>expect([n,r.n,r.M>=25&&r.M<=45]).toEqual([n,r.n,true]));
+        ["pecho","espalda"].forEach(m=>expect([n,m,x.g[m][0]>=x.g[m][1]*.75]).toEqual([n,m,true]));expect(falla(app,sem(n,45),x)).toEqual([]);}});
+    test("se para al llegar a las metas, y entonces lo dice; si algo no llega, no lo dice",async app=>{await app.ev("entCarga()");let si=0;
+      pon(app,masa());for(const n of [2,4,5,6])for(const min of [45,60,75]){const x=mira(app,sem(n,min)),es=[n,min],corta=dias(x).some(r=>r.M<min*.88),llega=Object.keys(x.g).filter(m=>m!=="trapecio_cuello").every(m=>!x.g[m][1]||x.g[m][0]>=x.g[m][1]-1);
+        expect([es,x.n.indexOf(LLEGA)>=0]).toEqual([es,corta&&llega]);si+=corta&&llega?1:0;if(corta&&!llega)expect(x.n).toMatch(/Si alguna dura menos de \d+ min, es porque /);
+        /* sin rellenar: nada pasa de su meta en mas de lo que da un ejercicio de los grandes de paso */
+        DE.forEach(m=>expect([es,m,x.g[m][0]<=x.g[m][1]+4]).toEqual([es,m,true]));}
+      expect(si>=3).toBe(true);});
+    test("en salud, lo que sobra va a marcha, equilibrio y movilidad, sin una serie más de fuerza de la que tope el día, y sin pasar de los minutos",async app=>{await app.ev("entCarga()");
+      for(const n of [2,3,5])for(const min of [20,30,45,60]){pon(app,salud());const x=mira(app,sem(n,min)),D=dias(x);
+        D.forEach(r=>{const es=[n,min,r.n];expect([es,r.M<=min&&r.M>=Math.min(min*.75,34)]).toEqual([es,true]);Object.keys(r.su).forEach(m=>expect([es,m,r.su[m]<=6]).toEqual([es,m,true]));
+          expect(r.W.indexOf("marcha_sitio")>=0||r.W.indexOf("caminadora")>=0).toBe(true);});
+        expect(falla(app,sem(n,min),x)).toEqual([]);
+        if(min===60)expect(x.n).toMatch(/(ya|cada día) trae equilibrio, marcha y movilidad/);}
+      app.reiniciarMemoria();});
+    test("la razón de que dure menos es la de verdad: ni «la víspera» para lo que no hay con qué, ni «no queda otro» si lo que frena es el máximo o el rato",async app=>{await app.ev("entCarga()");
+      const con=(m,id,n,min)=>{pon(app,masa(Object.assign({rp_prefs:{goal:"masa",material:m,visto:true}},id?{rp_pain:{[id]:[F.fecha(0)]}}:{})));const x=mira(app,sem(n,min));return (x.n.match(/Si alguna dura menos[^.]*\./)||[""])[0];};
+      /* con la rodilla mal no hay con que hacer cuadriceps, toque el dia que toque; al hombro posterior le faltan, y la contractora inversa pasaria la espalda de 20 */
+      const a=con("gimnasio","hack_squat",6,60);expect(a).not.toContain("cuádriceps");expect(a).toContain("lo que queda para hombro posterior también carga espalda, que ya está en su máximo");expect(a.replace(/\(.*?\)/,"()")).toContain("lo que falta () toca la víspera");
+      /* en 30 minutos falta y hay con que: lo que no hay es rato */
+      const b=con("casa","press_hombro_db",2,30);expect(b).toContain("en lo que queda no cabe otro ejercicio");
+      /* y donde de verdad no hay otro, se sigue diciendo */
+      expect(con("casa","",4,45)).toContain("no queda otro ejercicio distinto que sume");
+      /* contado aparte, dia por dia: cada razon sale si le pasa a alguno, y solo entonces */
+      const VE=`(function(o){const N=arNotas;let U;arNotas=function(){U=[].slice.call(arguments);return N.apply(this,arguments);};let r;try{r=arArma(o,0,[]);}finally{arNotas=N;}
+        const S=U[2],Q=U[3],va={},hay={tope:false,rato:false,otro:false,lleno:false},T=[].concat(...Object.keys(Q.ej).map(p=>Q.ej[p])).filter(sinRepetir);
+        S.forEach(s=>{const h=arSuma(s.l);Object.keys(h).forEach(m=>{va[m]=(va[m]||0)+h[m]*s.toca.length;});});
+        S.filter(s=>s.M<o.min*.88&&s.falta.length).forEach(s=>{if(s.lleno){hay.lleno=true;return;}const h=arSuma(s.l),F=s.l.filter(x=>!x.w);s.falta.forEach(m=>{
+          const L=T.filter(id=>(MUSC[id]||{})[m]===1&&!F.some(x=>x.id===id||arIgual(x.id,id))),pasa=id=>Object.keys(MUSC[id]).some(z=>(h[z]||0)+2*MUSC[id][z]>10||(va[z]||0)+2*MUSC[id][z]*s.toca.length>20);
+          if(!L.length)hay.otro=true;else if(L.every(pasa))hay.tope=true;else hay.rato=true;});});
+        return {n:(r.card.v[0].n.join(" ").match(/Si alguna dura menos[^.]*\\./)||[""])[0],hay:hay};})`;
+      for(const m of ["gimnasio","casa"])for(const id of ["","hack_squat","press_hombro_db"])for(const n of [2,4,5,6])for(const min of [30,60]){pon(app,masa(Object.assign({rp_prefs:{goal:"masa",material:m,visto:true}},id?{rp_pain:{[id]:[F.fecha(0)]}}:{})));
+        const v=app.ev(VE+"("+JSON.stringify(sem(n,min))+")"),es=[m,id,n,min];if(!v.n||v.n.indexOf(LLEGA)>=0)continue;
+        expect([es,v.n,{tope:/en su máximo/.test(v.n),rato:/no cabe otro/.test(v.n),otro:/no queda otro/.test(v.n),lleno:/ya lleva \d+ ejercicios/.test(v.n)}]).toEqual([es,v.n,v.hay]);}});
+    test("con objetivo salud, lo suave tampoco va donde duele: con el cuello no pone nada de cuello, pregunta si sigue y lo dice en la tarjeta (HU-126)",async app=>{await app.ev("entCarga()");
+      const mal=[],CUELLO="movilidad_cervical trapecio_superior chin_tuck cuello_flexion_supina cuello_extension_manual cuello_lateral_manual isometricos_cervicales".split(" "),L=CUELLO.concat(app.ev("AR_MOVIL").split(" "),"flexor_cadera","respiracion_diafragmatica","encogimientos_db").filter((x,i,a)=>a.indexOf(x)===i);
+      for(const m of ["casa","gimnasio"])for(const id of L){const d=salud();d.rp_prefs=Object.assign({},d.rp_prefs,{material:m});d.rp_pain={[id]:[F.fecha(0)]};pon(app,d);if(app.ev("arDuelen()").indexOf(id)<0)mal.push([m,id,"no pregunta"]);
+        for(const n of [2,3,5])for(const min of [30,45,60]){const x=mira(app,sem(n,min));if(x.e){mal.push([m,id,n,min,x.e]);continue;}
+          x.R.forEach(r=>r.T.concat(r.W).forEach(y=>{if(y===id||!app.ev("arSano("+JSON.stringify(y)+",["+JSON.stringify(id)+"])")||CUELLO.indexOf(id)>=0&&CUELLO.indexOf(y)>=0)mal.push([m,id,n,min,r.n,y]);}));}}
+      expect(mal).toEqual([]);
+      const d=salud();d.rp_pain={movilidad_cervical:[F.fecha(0)]};await abre(app,d);expect(llano(hoja(app).textContent)).toContain("Movilidad cervical, hoy: ¿sigue molestando?");
+      pide(app,"3","45");arma(app);const t=dice(app);expect(t).toContain("consúltalo");expect(t).toContain("Movilidad cervical");expect(t).not.toContain("trapecio");
+      toca(app,"Aplicar");expect(Object.keys(app.leer("rp_rutinas")||{}).filter(k=>/cervical|trapecio/.test(JSON.stringify(app.leer("rp_rutinas")[k].list||[])))).toEqual([]);app.reiniciarMemoria();});
+    test("con la pierna o la cadera mal, la marcha se queda en lo de calentar y lo dice; sin molestia no pasa de 10 min en el sitio, que va antes del equilibrio; y nada de rodillas en el suelo con la rodilla mal (HU-126)",async app=>{await app.ev("entCarga()");
+      const mal=[],ANDA=(n,min)=>app.ev("(function(){entS=null;mergeCustom();const r=arArma("+JSON.stringify(sem(n,min))+",0,[]);return r.card?{s:r.card.c[0].rutinas.map(r=>r.lista.filter(y=>/marcha_sitio|caminadora/.test(y.ejercicio)).map(y=>[y.ejercicio,y.segundos||EX[y.ejercicio].holdSec])),i:[].concat(...r.card.c[0].rutinas.map(r=>r.lista.map(y=>y.ejercicio))),f:r.card.c[0].rutinas.map(r=>r.lista.filter(y=>!/marcha_sitio|caminadora/.test(y.ejercicio)).length),n:r.card.v[0].n.concat(r.card.cu||[]).join(' ')}:{e:r.e};})()"),FRASE="La marcha se queda en lo de calentar";
+      let larga=0,granjero=0;for(const m of ["casa","gimnasio"])for(const id of ["","abduccion_banda","puente_gluteo_banda","sentadilla_silla","zancada_estatica","elevacion_talones_pie","press_hombro_db"])for(const n of [2,3,5])for(const min of [30,45,60]){const d=salud(),pierna=id&&id!=="press_hombro_db",es=[m,id,n,min];
+        d.rp_prefs=Object.assign({},d.rp_prefs,{material:m});if(id)d.rp_pain={[id]:[F.fecha(0)]};pon(app,d);const x=ANDA(n,min);if(x.e){mal.push(es.concat(x.e));continue;}
+        [].concat(...x.s).forEach(([y,s])=>{if(s>(pierna?y==="caminadora"?300:120:y==="caminadora"?1200:600))mal.push(es.concat(y,s));if(s>=600)larga++;});
+        if(x.n.indexOf(FRASE)>=0!==!!(pierna&&min>=30&&[].concat(...x.s).length))mal.push(es.concat("lo dice",x.n.indexOf(FRASE)>=0));
+        if(/^(sentadilla_silla|zancada_estatica)$/.test(id)&&x.i.some(y=>/^(gato_camello|bird_dog)$/.test(y)))mal.push(es.concat("de rodillas"));
+        /* ni caminar con una mancuerna en cada mano; y el dia no se queda sin nada que hacer */
+        if(pierna&&x.i.indexOf("caminata_granjero")>=0)mal.push(es.concat("camina con peso"));if(!id&&n>2&&x.i.indexOf("caminata_granjero")>=0)granjero++;if(pierna&&x.f.some(k=>k<3))mal.push(es.concat("casi vacío",x.f));}
+      expect(mal).toEqual([]);expect([larga>5,granjero>0]).toEqual([true,true]);
+      /* el rato lo pone el reloj, no el paso escrito */
+      for(const y of ["marcha_sitio","caminadora"])expect([y,/minutos/.test(app.ev("EX")[y].steps.join(" "))]).toEqual([y,false]);app.reiniciarMemoria();});
+    test("en casa, para ganar músculo, el hombro posterior tiene con qué: no dice que no queda otro ejercicio cuando faltan los pájaros (HU-126)",async app=>{await app.ev("entCarga()");
+      let van=0;for(const n of [3,4,5])for(const min of [45,60]){pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true}}));const x=mira(app,sem(n,min)),p=x.R.some(r=>r.T.indexOf("reverse_fly")>=0);if(p)van++;
+        if(!p&&x.g.delt_posterior[0]<x.g.delt_posterior[1]-1)expect([n,min,x.n]).toEqual([n,min,x.n.replace("no queda otro ejercicio distinto que sume","")]);expect([n,min,falla(app,sem(n,min),x)]).toEqual([n,min,[]]);}
+      expect(van>0).toBe(true);
+      /* inclinado con peso: ni con la espalda baja mal, ni con objetivo salud si no lo viene haciendo */
+      pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true},rp_pain:{peso_muerto_rumano_db:[F.fecha(0)]}}));expect(mira(app,sem(4,60)).R.some(r=>r.T.indexOf("reverse_fly")>=0)).toBe(false);
+      const s=salud();delete s.rp_logs;pon(app,s);expect(mira(app,sem(3,60)).R.some(r=>r.T.indexOf("reverse_fly")>=0)).toBe(false);app.reiniciarMemoria();});
+    test("con algo que duele arma lo que se pueda: el texto que es para el modelo no sale nunca, y un día sin equilibrio no se llama así",async app=>{await app.ev("entCarga()");
+      for(const lado of ["abduccion_banda","elevaciones_laterales","curl_martillo_cruzado","curl_biceps_db"])for(const n of [3,4,5,6])for(const min of [20,30]){const d=salud();d.rp_pain=Object.assign({},...["abduccion_banda",lado].map(id=>({[id]:[F.fecha(0)]})));pon(app,d);
+        const x=mira(app,sem(n,min)),es=[lado,n,min];expect([es,x.e||""]).toEqual([es,""]);
+        x.R.forEach(r=>{expect([es,r.n,r.M<=min&&r.T.length>0]).toEqual([es,r.n,true]);if(/^Equilibrio/.test(r.n))expect([es,r.n,r.T.concat(r.W).some(id=>app.ev("patronDe('"+id+"')")==="equilibrio")]).toEqual([es,r.n,true]);
+          if(DUELE[lado])r.T.concat(r.W).forEach(id=>expect([es,id,duele(app,id)||""]).toEqual([es,id,""]));});}
+      /* y si la puerta de siempre la rechazara por lo que fuera, se dice con palabras de persona */
+      pon(app,salud());const y=app.ev("(function(){const E=entMira;entMira=()=>({e:'No se enseñó nada. Falla:\\n- 1 (crear_semana): algo'});try{return arArma({que:'semana',dias:3,min:30,mas:null},0,[]);}finally{entMira=E;}})()");
+      expect(y.e).toContain("no queda con qué armarla");expect(y.e).not.toMatch(/crear_semana|Falla/);app.reiniciarMemoria();});
+  });
 
   escenario("Armar sin clave · lo que arma (HU-117)",masa,()=>{
     test("masa en gimnasio, de 1 a 6 días y de 20 a 75 minutos: cabe, va en orden, no deja un grande en cero y cubre más cuanto más tiempo hay",async app=>{
@@ -434,7 +516,7 @@
         if(mas==="brazos"){pon(app,P("casa"));const o=rut("todo",m,mas),x=mira(app,o,v);mal.push(...falla(app,o,x));M[mas].filter(z=>!dir(x,z)).forEach(z=>mal.push("casa "+m+" v"+v+": sin "+z));}}
       expect(mal).toEqual([]);
       /* si no cabe o no hay con que, lo dice */
-      pon(app,P("gimnasio"));expect(mira(app,rut("todo",20,"hombro")).n).toContain("En 20 min no cupo uno propio para hombro posterior.");pon(app,P("casa"));expect(mira(app,rut("torso",45,"hombro")).n).toContain("No queda con qué hacer uno propio para hombro posterior.");
+      pon(app,P("gimnasio"));expect(mira(app,rut("todo",20,"hombro")).n).toContain("En 20 min no cupo uno propio para hombro posterior.");pon(app,Object.assign(P("casa"),{rp_excluidos:{reverse_fly:{date:F.fecha(5),motivo:""}}}));expect(mira(app,rut("torso",45,"hombro")).n).toContain("No queda con qué hacer uno propio para hombro posterior.");
       pon(app,P("gimnasio"));expect(mira(app,rut("todo",45,"brazos")).n).not.toContain("propio");});
     /* los dias que marco en «¿Qué días entrenas?»: marcaba lunes y martes y salian miercoles y sabado sin decirlo */
     test("los días marcados se respetan, también seguidos, sin repetir músculo de un día al otro; si el reparto cambia por eso, lo dice (HU-120)",async app=>{

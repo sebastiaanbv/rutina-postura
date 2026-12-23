@@ -36,7 +36,7 @@ b("incline-bench-press","Press inclinado con barra","pecho inclinado con barra|p
   ["Pon el banco entre 30 y 45 grados y apoya bien la espalda, con los pies firmes en el piso.","Baja la barra con control hasta la parte alta del pecho, con los codos algo por debajo de los hombros.","Empuja hacia arriba hasta estirar los brazos, sin encoger los hombros."],{sets:4,reps:8,dif:2});
 b("incline-dumbbell-press","Press inclinado con mancuernas","pecho inclinado con mancuernas|pecho superior con mancuernas|banco inclinado","pecho>delt_anterior,triceps","mancuerna","empuje_h",
   ["Pon el banco entre 30 y 45 grados y sube las mancuernas a los lados del pecho.","Empuja hacia arriba hasta estirar los brazos, con las manos por encima de los hombros.","Baja en dos o tres segundos hasta sentir el estiramiento en el pecho."],{dif:2});
-ya("dumbbell-bench-press","press_banca_db","press plano con mancuernas|press de banca con mancuernas","empuje_h",2);
+ya("dumbbell-bench-press","press_banca_db","press plano con mancuernas|press de banca con mancuernas|flat dumbbell press","empuje_h",2);
 b("decline-bench-press","Press declinado con barra","pecho inferior con barra|banco declinado","pecho>triceps,delt_anterior","barra","empuje_h",
   ["Engancha los pies en el banco declinado y acuéstate con la cabeza más baja que la cadera.","Baja la barra con control hasta la parte baja del pecho.","Empuja hasta estirar los brazos. Pide ayuda para sacar y dejar la barra."],{dif:2});
 b("machine-chest-press","Press de pecho en máquina","press sentado en máquina|chest press|press horizontal","pecho>triceps,delt_anterior","maquina","empuje_h",
@@ -72,7 +72,7 @@ b("deadlift","Peso muerto con barra","peso muerto convencional|deadlift","gluteo
   ["Pies al ancho de la cadera, con la barra sobre la mitad del pie. Agáchate y tómala por fuera de las piernas.","Saca el pecho, espalda recta y abdomen firme, y empuja el piso con los pies.","Sube con la barra pegada al cuerpo hasta quedar derecho, sin echarte atrás.","Bájala llevando primero la cadera atrás. Si la espalda se redondea, baja el peso."],{sets:4,reps:6,rest:180,dif:3});
 b("romanian-deadlift","Peso muerto rumano con barra","rumano con barra|rdl","isquios>gluteo,lumbar","barra","cadera",
   ["De pie, con la barra pegada a los muslos y las rodillas apenas flexionadas.","Lleva la cadera atrás y baja la barra rozando las piernas hasta sentir tirantes los isquios.","Sube empujando la cadera al frente y apretando los glúteos. La espalda no cambia de forma."],{rest:120,dif:2});
-b("barbell-row","Remo con barra","remo inclinado con barra|remo a dos manos","espalda>biceps,delt_posterior,lumbar","barra","traccion_h",
+b("barbell-row","Remo con barra","remo inclinado con barra|remo a dos manos|bent over barbell row","espalda>biceps,delt_posterior,lumbar","barra","traccion_h",
   ["Inclina el torso llevando la cadera atrás, con la espalda recta y la barra colgando bajo los hombros.","Tira de la barra hacia el ombligo con los codos cerca del cuerpo.","Aprieta los omóplatos arriba y baja con control, sin levantar el torso para ayudarte."],{sets:4,reps:8,dif:2});
 b("t-bar-row","Remo en T","remo con barra T|remo T","espalda>biceps,delt_posterior,lumbar","maquina","traccion_h",
   ["Párate sobre la plataforma, inclina el torso con la espalda recta y toma el agarre.","Tira hacia el pecho llevando los codos atrás.","Baja hasta estirar los brazos, sin que los discos toquen el piso ni la espalda se redondee."],{dif:2});
@@ -108,7 +108,7 @@ ya("bulgarian-split-squat","sentadilla_bulgara","búlgara|zancada con pie elevad
 ya("walking-lunge","zancadas_db","estocadas|desplantes|lunges|zancadas caminando","zancada");
 b("step-up","Subida al banco con mancuernas","subida al cajón|step up|escalón|subir y bajar escalón","cuadriceps,gluteo>isquios,gemelo","mancuerna","zancada",
   ["De pie frente a un banco firme, con una mancuerna en cada mano, apoya un pie entero encima.","Sube empujando con ese pie, sin impulsarte con el de abajo.","Baja despacio con la misma pierna. Termina un lado y cambia."],{t:"reps_side",mat:"Banco o cajón"});
-ya("leg-extension","extension_cuadriceps","extensión de pierna|sillón de cuádriceps","aisla_cuadriceps");
+ya("leg-extension","extension_cuadriceps","extensión de pierna|sillón de cuádriceps|extensión de rodilla en máquina","aisla_cuadriceps");
 ya("leg-curl","curl_femoral","curl femoral|camilla femoral|femoral acostado|curl de pierna","aisla_isquios");
 ya("seated-leg-curl","curl_femoral_sentado","femoral sentado","aisla_isquios");
 b("hip-thrust","Empuje de cadera con barra (hip thrust)","hip thrust con barra|empuje de cadera con barra|elevación de cadera en banco|puente con barra en banco","gluteo>isquios,cuadriceps","barra","cadera",
@@ -121,7 +121,7 @@ b("seated-calf-raise","Elevación de gemelos sentado","pantorrilla sentado|eleva
   ["Siéntate con la punta de los pies en la plataforma y la almohadilla sobre los muslos, cerca de las rodillas.","Sube los talones todo lo que puedas y aprieta un segundo.","Baja despacio hasta sentir el estiramiento, sin rebotar."]);
 
 /* ---- brazo ---- */
-b("bicep-curl","Curl de bíceps de pie con mancuernas","bíceps con mancuernas|curl alterno|flexión de codo","biceps>antebrazo","mancuerna","aisla_biceps",
+b("bicep-curl","Curl de bíceps de pie con mancuernas","bíceps con mancuernas|curl alterno|flexión de codo|curl con mancuernas","biceps>antebrazo","mancuerna","aisla_biceps",
   ["De pie, con una mancuerna en cada mano y las palmas hacia adelante.","Dobla los codos y sube las mancuernas hasta los hombros, sin mover los codos del costado.","Baja en dos o tres segundos hasta estirar los brazos, sin balancear el cuerpo."]);
 ya("hammer-curl","curl_martillo_cruzado","martillo|curl martillo con mancuernas|bíceps martillo","aisla_biceps");
 ya("preacher-curl","curl_predicador","banco scott|predicador|curl scott","aisla_biceps");
@@ -129,11 +129,11 @@ b("cable-curl","Curl de bíceps en polea baja","bíceps en polea|curl con cable"
   ["Pon la barra corta en la polea baja y tómala con las palmas hacia arriba, a un paso de la máquina.","Sube las manos hasta los hombros con los codos quietos al costado.","Baja despacio hasta estirar los brazos: la polea no deja de tirar."]);
 b("reverse-curl","Curl invertido con barra","curl prono|bíceps agarre inverso|curl inverso","antebrazo>biceps","barra","antebrazo",
   ["De pie, toma la barra con las palmas mirando hacia abajo, al ancho de los hombros.","Dobla los codos y sube la barra sin que las muñecas se quiebren.","Baja con control hasta estirar los brazos. Usa menos peso que en el curl normal."],{reps:12});
-b("wrist-curl","Curl de muñeca de pie con barra","antebrazo con barra|flexión de muñeca","antebrazo>","barra","antebrazo",
+b("wrist-curl","Curl de muñeca de pie con barra","antebrazo con barra|flexión de muñeca|curl de muñeca","antebrazo>","barra","antebrazo",
   ["De pie, toma la barra delante de los muslos con las palmas hacia adelante y los brazos estirados.","Deja que la barra baje hasta la punta de los dedos.","Cierra las manos y dobla las muñecas hacia arriba, sin mover los codos. Baja despacio."]);
 ya("tricep-pushdown","extension_triceps_polea","jalón de tríceps|tríceps en polea|pushdown|polea para tríceps","aisla_triceps");
 ya("overhead-tricep-extension","extension_triceps_sobrecabeza_polea","copa en polea|tríceps tras nuca en polea","aisla_triceps");
-ya("skull-crusher","press_frances","rompecráneos|extensión de tríceps acostado con barra","aisla_triceps");
+ya("skull-crusher","press_frances","press francés|rompecráneos|extensión de tríceps acostado con barra","aisla_triceps");
 b("close-grip-bench-press","Press de banca con agarre cerrado","press cerrado|press para tríceps","triceps>pecho,delt_anterior","barra","empuje_h",
   ["Acuéstate y toma la barra al ancho de los hombros, no más junto: las muñecas sufren.","Bájala hasta la parte baja del pecho con los codos pegados al cuerpo.","Empuja hasta estirar los brazos, pensando en apretar los tríceps."],{reps:8,dif:2});
 ya("dip","fondos_paralelas","fondos|paralelas|dips","empuje_h",3);
@@ -171,7 +171,7 @@ b("decline-dumbbell-press","Press declinado con mancuernas","pecho inferior con 
   ["Engancha los pies en el banco declinado y acuéstate con las mancuernas a los lados del pecho.","Empuja hacia arriba hasta estirar los brazos.","Baja con control hasta la altura del pecho. Pide que te alcancen las mancuernas."],{dif:2});
 b("smith-machine-bench-press","Press de banca en máquina Smith","press en smith|press guiado|multipower","pecho>triceps,delt_anterior","maquina","empuje_h",
   ["Centra el banco para que la barra baje a la mitad del pecho y pon los topes de seguridad.","Gira la barra para soltarla y bájala con control hasta el pecho.","Empuja hasta estirar los brazos y vuelve a engancharla al terminar."]);
-b("landmine-press","Press con barra anclada a una mano","landmine|press landmine|press en punta","delt_anterior,pecho>triceps,core","barra","empuje_v",
+b("landmine-press","Press con barra anclada a una mano","landmine|press landmine|press en punta|press con barra anclada","delt_anterior,pecho>triceps,core","barra","empuje_v",
   ["Con un extremo de la barra fijo en el piso, sujeta el otro a la altura del hombro, con un pie adelantado.","Empuja hacia arriba y al frente hasta estirar el brazo, sin girar el tronco.","Vuelve despacio al hombro. Termina un lado y cambia."],{t:"reps_side",rest:90,mat:"Anclaje de barra",dif:2});
 b("chest-dip","Fondos para pecho","fondos inclinado al frente|paralelas para pecho","pecho>triceps,delt_anterior","pullbar","empuje_h",
   ["Súbete a las paralelas con los brazos estirados y las piernas dobladas hacia atrás.","Inclina el torso al frente y baja con los codos algo abiertos, hasta que el brazo quede paralelo al piso.","Empuja hasta estirar los brazos, sin perder la inclinación."],{reps:8,dif:3});
@@ -189,7 +189,7 @@ b("cable-front-raise","Elevación frontal en polea","frontales en polea|vuelo fr
   ["De espaldas a la polea baja, toma el agarre con una mano, con el brazo estirado abajo.","Sube el brazo al frente, casi recto, hasta la altura del hombro.","Baja despacio. Termina un lado y cambia."],{t:"reps_side",reps:12});
 b("plate-front-raise","Elevación frontal con disco","frontales con disco|volante","delt_anterior>pecho,core","mancuerna","aisla_hombro",
   ["De pie, toma un disco por los lados y déjalo colgar delante de los muslos.","Súbelo al frente con los brazos casi rectos, hasta la altura de los hombros.","Baja despacio, sin balancear el tronco."],{reps:12,mat:"Disco"});
-ya("bent-over-rear-delt-raise","vuelos_posteriores_ligeros","pájaros inclinado|vuelos posteriores inclinado","aisla_hombro");
+ya("bent-over-rear-delt-raise","vuelos_posteriores_ligeros","pájaros inclinado|vuelos posteriores inclinado|bent over reverse fly","aisla_hombro");
 b("cable-rear-delt-fly","Aperturas para hombro posterior en polea","pájaros en polea|vuelos posteriores en polea|cruce inverso","delt_posterior>espalda,trapecio_cuello","polea","aisla_hombro",
   ["Con las poleas arriba, toma cada cable con la mano contraria y crúzalos delante de ti, con el torso algo inclinado.","Abre los brazos casi rectos hacia los lados, hasta la línea de los hombros.","Aprieta atrás un segundo y vuelve despacio."]);
 
@@ -310,13 +310,13 @@ b("dumbbell-skull-crusher","Press francés con mancuerna a dos manos","rompecrá
   ["Acuéstate en el banco y sujeta una mancuerna con las dos manos sobre el pecho, con los brazos casi rectos.","Dobla los codos y baja la mancuerna por detrás de la cabeza, con cuidado.","Estira los brazos para volver, sin abrir los codos."],{mat:"Banco",dif:2});
 b("single-dumbbell-skullcrusher","Extensión de tríceps acostado con mancuerna","rompecráneos con mancuerna|press francés con mancuerna|tríceps acostado","triceps>","mancuerna","aisla_triceps",
   ["Acuéstate en el banco con la mancuerna arriba de los hombros y los brazos estirados.","Sin mover la parte alta del brazo, dobla los codos y baja la mancuerna hasta quedar a un lado de la cabeza o justo detrás.","Estira los brazos y aprieta los tríceps arriba."],{mat:"Banco",dif:2});
-ya("dumbbell-overhead-tricep-extension","extension_triceps_db","copa de tríceps|extensión de tríceps con mancuerna|copa a dos manos|tríceps tras nuca con mancuerna","aisla_triceps");
+ya("dumbbell-overhead-tricep-extension","extension_triceps_db","copa de tríceps|copa con mancuerna|extensión de tríceps con mancuerna|copa a dos manos|tríceps tras nuca con mancuerna","aisla_triceps");
 b("single-arm-dumbbell-tricep-extension","Copa de tríceps a una mano","extensión sobre la cabeza a una mano|tríceps tras nuca a una mano","triceps>","mancuerna","aisla_triceps",
   ["De pie, sube una mancuerna con el brazo estirado por encima de la cabeza y sujeta ese brazo con la otra mano.","Dobla el codo y baja la mancuerna por detrás de la cabeza.","Estira el brazo sin separar el codo de la cabeza. Termina un lado y cambia."],{t:"reps_side"});
 ya("bench-dip","fondos_banco","fondos entre bancos|dips en banco|tríceps en banco","aisla_triceps");
 b("tricep-kickback","Patada de tríceps con mancuerna","patada de tríceps|kickback de tríceps|extensión de tríceps hacia atrás","triceps>delt_posterior","mancuerna","aisla_triceps",
   ["Apoya una mano en el banco, inclina el torso con la espalda recta y pega el codo al costado, doblado a 90 grados.","Estira el brazo hacia atrás hasta dejarlo recto y aprieta un segundo.","Vuelve despacio sin bajar el codo. Termina un lado y cambia."],{t:"reps_side",mat:"Banco"});
-b("wrist-extension","Extensión de muñeca con mancuernas","antebrazo con mancuernas|muñeca hacia arriba","antebrazo>","mancuerna","antebrazo",
+b("wrist-extension","Extensión de muñeca con mancuernas","antebrazo con mancuernas|muñeca hacia arriba|extensión de muñeca","antebrazo>","mancuerna","antebrazo",
   ["De pie, algo inclinado, con los codos doblados y una mancuerna en cada mano, palmas hacia abajo.","Sin mover los antebrazos, sube el dorso de las manos.","Baja despacio. Usa poco peso."]);
 ya("farmer-carry","caminata_granjero","paseo del granjero|caminar con mancuernas|farmer walk|farmer carry","antebrazo");
 
@@ -325,7 +325,7 @@ b("crunch","Abdominales con las piernas en el banco","crunch|encogimientos abdom
   ["Boca arriba, con las pantorrillas apoyadas en un banco y las manos a los lados de la cabeza.","Despega los hombros del piso llevando las costillas hacia la cadera. La espalda baja no se levanta.","Baja despacio, sin tirar del cuello con las manos."],{reps:15,mat:"Banco"});
 b("reverse-crunch","Abdominal inverso","crunch inverso|elevación de cadera acostado|abdomen inferior","core>flexor_cadera","","core",
   ["Boca arriba, con los brazos a los lados y las rodillas dobladas.","Lleva las rodillas hacia el pecho y despega la cadera del piso enrollando la pelvis.","Baja despacio, sin impulso y sin arquear la espalda baja."]);
-b("russian-twist","Giro ruso con balón medicinal","russian twist|giros de tronco|oblicuos con balón","core>flexor_cadera","","core",
+b("russian-twist","Giro ruso con balón medicinal","giro ruso|russian twist|giros de tronco|oblicuos con balón","core>flexor_cadera","","core",
   ["Sentado, con las rodillas dobladas, inclina el torso hacia atrás con la espalda recta y sujeta el balón al frente.","Gira el tronco y lleva el balón a un lado de la cadera.","Vuelve al centro y gira al otro lado, moviendo los hombros y no solo los brazos."],{reps:20,mat:"Balón medicinal"});
 b("bicycle-crunch","Abdominales bicicleta","bicicleta en el piso|crunch cruzado|oblicuos en el piso","core>flexor_cadera","","core",
   ["Boca arriba, con las manos a los lados de la cabeza y las piernas en el aire.","Lleva un codo hacia la rodilla contraria mientras estiras la otra pierna.","Cambia de lado a ritmo lento, sin tirar del cuello."],{reps:20});
@@ -343,7 +343,7 @@ b("cable-pallof-hold","Pallof sostenido en polea","pallof isométrico|antirrotac
   ["De lado a la polea, con el agarre a la altura del pecho, estira los brazos al frente.","Aprieta el abdomen para que el cable no te gire y aguanta respirando.","Vuelve las manos al pecho y cambia de lado."],{t:"hold_side",holdSec:20,load:true});
 b("hanging-knee-raise","Elevación de rodillas colgado","rodillas al pecho en barra|abdominales colgado","core>flexor_cadera,antebrazo","pullbar","core",
   ["Cuélgate de la barra con los brazos estirados y los hombros activos.","Sube las rodillas hacia el pecho y enrolla la pelvis al final.","Baja despacio, sin balancearte."],{reps:10,dif:2});
-b("captains-chair-knee-raise","Elevación de rodillas en silla romana","silla del capitán|rodillas al pecho apoyado|abdominales en torre","core>flexor_cadera","maquina","core",
+b("captains-chair-knee-raise","Elevación de rodillas en silla romana","silla del capitán|captains chair|rodillas al pecho apoyado|abdominales en torre","core>flexor_cadera","maquina","core",
   ["Apoya los antebrazos y la espalda en la máquina y deja colgar las piernas.","Sube las rodillas hacia el pecho, enrollando la pelvis al final.","Baja despacio, sin despegar la espalda ni balancearte."],{load:false});
 b("decline-sit-up","Abdominales en banco declinado","sit up declinado|abdominal en banco inclinado","core>flexor_cadera","banco","core",
   ["Engancha los pies en el banco declinado, con las manos a los lados de la cabeza.","Sube enrollando la espalda, de la cabeza hacia abajo, hasta quedar sentado.","Baja despacio y para antes de tocar el banco. No tires del cuello."],{dif:2});
@@ -616,14 +616,14 @@ B.dosis=DOSIS;return B;
    alguna; casi ninguno la trae, y mirarlas una a una en cada nombre era la mitad de lo que
    tardaba la primera letra (HU-118) */
 const BIB_IGUAL=(function(){
-  const fr=[["maquina de remo|rowing","remoergometro"],["barra guiada","smith"],["(en |de )?puntillas","talon"],["banda (caminadora|sin fin|trotadora)","caminadora"],["escaladore?s?|mountain climbers?","trepador"],["(barra|bar) t|t bar","t"],["(de abajo )?hacia arriba","asciende"],["(de arriba )?hacia abajo","desciende"],["peso muerto|deadlift","pesomuerto"],["hip thrust|(empuje|elevacion) de cadera","hipthrust"],
+  const fr=[["maquina de remo|rowing","remoergometro"],["barra guiada","smith"],["(en |de )?puntillas","talon"],["banda (caminadora|sin fin|trotadora)","caminadora"],["escaladore?s?|mountain climbers?","trepador"],["(barra|bar) t|t bar","t"],["(de abajo )?hacia arriba","asciende"],["(de arriba )?hacia abajo","desciende"],["rdl","romanian deadlift"],["reverse wrist curl","extension muneca"],["peso muerto|deadlift","pesomuerto"],["step ?ups?","stepup"],["hip thrust|(empuje|elevacion) de cadera","hipthrust"],
       ["push ?ups?","flexion"],["pull ?ups?","dominada"],["chin ?ups?","dominada supina"],["maquina de escribir","typewriter"],["sit ?ups?","abdominal"],["sin (equipo|aparatos?|maquinas?|nada)|peso corporal","sinequipo"],["pesas? rusas?|kettlebells?","pesarusa"],
-      ["press militar|press de hombros?","press hombro"],["(a )?un(a)? (sola )?(mano|brazo)|unilateral|single arm|one arm","unamano"],["(a )?una (sola )?pierna|single leg","unapierna"]]
+      ["press militar|military press|press de hombros?","press hombro"],["(a )?un(a)? (sola )?(mano|brazo)|unilateral|single arm|one arm","unamano"],["(a )?una (sola )?pierna|single leg","unapierna"]]
     .map(x=>[new RegExp("\\b(?:"+x[0]+")\\b","g"),x[1]]),
     pal={};
   ["mancuerna pesa dumbbell","barra barbell","maquina machine aparato","polea cable","banda liga caucho elastico band banded","flexion lagartija pushup","dominada pullup chinup","zancada estocada desplante lunge",
    "sentadilla squat cuclilla agacharse agachar","jalon pulldown jalar halar","remo row","isquio femoral isquiotibial hamstring","gemelo pantorrilla calf","gluteo cola nalga glute","abdominal abdomen abs crunch core","biceps bicep","triceps tricep",
-   "pecho pectoral chest","espalda dorsal lat back","hombro deltoide shoulder delt","trapecio trap","cuadriceps quad cuadricep","caminadora trotadora treadmill cinta","elevacion raise vuelo elevar levantar subir","movilidad mover","respiracion respirar","marcha marchar","apertura fly","estiramiento stretch estirar",
+   "pecho pectoral chest","espalda dorsal lat back","hombro deltoide shoulder delt","trapecio trap","cuadriceps quad cuadricep","caminadora trotadora treadmill cinta","elevacion raise vuelo elevar levantar subir","movilidad mover","respiracion respirar","marcha marchar","apertura fly flye flies","aductor adductor","plano flat","pie standing","lenador woodchop woodchopper","estiramiento stretch estirar",
    "lastre lastrado weighted peso","disco plate","asistido assisted ayuda","inclinado incline","declinado decline","sentado seated","acostado lying tumbado","inverso reverse invertido","copa overhead","patada kickback kick","plancha plank","prensa legpress","puente bridge","lateral side lado","frontal front","lazo cuerda rope soga"]
     .forEach(l=>{const w=l.split(" ");w.forEach(x=>{pal[bibRaiz(x)]=bibRaiz(w[0]);});});
   return {fr:fr,pal:pal,hay:new RegExp(fr.map(f=>f[0].source).join("|"))};})();
@@ -757,8 +757,11 @@ function figuraPara(d){d=d||{};
     casaPat=b=>!d.pat||d.pat===b.pat||BIB_FAMILIA.some(l=>l.indexOf(d.pat)>=0&&l.indexOf(b.pat)>=0);
   let mejor=null,nota=0;
   /* «hip thrust» es con la espalda en el banco; el puente, en el piso, tambien se llama elevacion de cadera */
-  const raro=["band","pole"].concat(d.pose&&d.pose.length?"maquin":[]).filter(w=>q.indexOf(w)<0&&(!d.eq||d.eq!==BIB_APARATO[w])),banco=/hip ?thrust/.test(bibLlano(d.nombre));
-  bibFichas().forEach(x=>{const b=x.b;if(banco&&x.nom[0].indexOf("hipthrust")<0||d.pose&&!d.pose.every(k=>BIB_POSE[k].has(b.s)))return;
+  const raro=["band","pole"].concat(d.pose&&d.pose.length?"maquin":[]).filter(w=>q.indexOf(w)<0&&(!d.eq||d.eq!==BIB_APARATO[w])),banco=/hip ?thrust/.test(bibLlano(d.nombre)),
+    /* el «sit up» sube el tronco entero: solo lo enseñan el del banco declinado y el del disco */
+    entero=/\bsit ?ups?\b/.test(bibLlano(d.nombre));
+  if(entero&&!/declin|peso|disco|weight|plate/.test(bibLlano(d.nombre)))return null;
+  bibFichas().forEach(x=>{const b=x.b;if(banco&&x.nom[0].indexOf("hipthrust")<0||entero&&!/^(decline-sit-up|weighted-crunch)$/.test(b.s)||d.pose&&!d.pose.every(k=>BIB_POSE[k].has(b.s)))return;
     if(FIGS_VACIAS.indexOf(b.s)>=0||!casaEq(x)||!casaPat(b)||(p.length&&!p.some(m=>deMus(b,m))))return;
     const {todas,cada}=fig(x),cub=suma(q.filter(w=>todas.has(w)))/suma(q),ajeno=suyo&&!deMus(b,suyo);if(cub<.85)return;
     /* con banda o en polea el montaje es otro: si nadie lo dijo, no es ese. Ni la
@@ -781,28 +784,33 @@ const BIB_MATIZ=(function(){
   return [
   ["((con|y|una|la) )*(pausas?|pausad[oa]s?|paused?)( (arriba|abajo|al final|en el pecho|isometrica))?( de [0-9]+ s[a-z]*)?"],
   ["(muy )?(lent[oa]s?|lentamente|despacio|controlad[oa]s?|slow|tempo)"],["excentric[oa]s?","",0,"dominada|pull ?up|chin ?up"],["excentric[oa]s?","negativas","dominada"],
-  ["(serie(s)? de )?(21s?|veintiunos?)","","curl"],["altern[a-z]*|intercalad[oa]s?"],["plan[oa]s?","","press|apertura","polea|cable","="],["frontal","al pecho","jalon|pull ?down",0,"="],["cuello","menton","remo",0,"="],["(hacia |para )?(atras|adelante)","","circulo"],["por (detras|delante)( del cuerpo)?","","lateral"],["yates","","remo.*barra"],
+  ["(serie(s)? de )?(21s?|veintiunos?)","","curl"],["altern[a-z]*|intercalad[oa]s?"],["plan[oa]s?|flat","","press|apertura|\\bfly","polea|cable|hombro|shoulder|militar|pierna|\\bleg","="],["frontal","al pecho","jalon|pull ?down",0,"="],["cuello","menton","remo",0,"="],["(hacia |para )?(atras|adelante)","","circulo"],["por (detras|delante)( del cuerpo)?","","lateral"],["yates","","remo.*barra"],
   /* quien hizo la maquina no dice que se hace en ella. El «curl hammer» es el martillo */
   ["((en|de|la) )*(hammer( strength)?|technogym|life fitness|matrix|cybex|precor|panatta|convergente)( machine)?"," maquina ",0,"\\bcurl"],
-  ["(con |de )?(agarre|manos|grip) "+AG,"",0,"\\bcurl.*(pron|inver)|flexion|lagartija|push|plancha"],["(wide|close|narrow|neutral|reverse|underhand|overhand) grip","",0,"\\bcurl"],
+  /* el agarre se dice de la barra de la polea, no de la copa, que se coge con las dos manos */
+  ["(con |de )?agarre (supin|pron|invers|invertid|neutr)[a-z]*","en polea","extension.*tricep","polea|copa|cabeza|nuca|frances|mancuerna|barra|maquina|acostad"],
+  ["(con |de )?(agarre|manos|grip) "+AG,"",0,"\\bcurl.*(pron|inver)|flexion|lagartija|push|plancha"],["(wide|close|narrow|neutral|reverse|underhand|overhand) grip","",0,"\\bcurl"],["underhand|overhand","","\\brow|pull ?down"],
   ["(con )?(la )?(barra (v|z|w|recta|corta|larga)|v bar|triangulo|cuerda|lazo|soga|rope|maneral|manerales|estribos?|agarradera)","","polea|jalon|pull ?down|push ?down|cable|face ?pull|remo|gironda"],
   ["(con )?(la )?(cuerda|soga|rope|barra v|v bar)","en polea","tricep|pull ?over","polea|cable"],
   ["barra (z|w|recta|ez|libre|olimpica)|ez bar","barra",0,"polea|cable"],
-  ["(con )?(los |las )?(pies|piernas|feet|foot|stance) "+PIE,"","prensa|leg ?press|smith|hack|sentadilla|squat","una pierna"],["sumo","","prensa|leg ?press"],["(a )?45( grados)?","","prensa|leg ?press"],
+  ["(con )?(los |las )?(pies|piernas|feet|foot|stance) "+PIE,"","prensa|leg ?press|smith|hack|sentadilla|squat","una pierna"],["sumo","","prensa|leg ?press"],["(a )?45( grados?| degrees?)?","","prensa|leg ?press"],
   ["(con )?(los )?pies (elevados|en alto)","","puente|fondos? en banco|bench dip"],["(en |con )?deficit","","peso muerto|deadlift"],
   /* a una mano se dobla el tronco igual; en el piso o colgado, no: es otro ejercicio */
-  ["(a |con )?una? (sola )?(mano|brazo)|unilateral(es)?|(single|one) arm","",0,"flexion|lagartija|push ?up|dominada|pull ?up|chin ?up|planch|plank|fondo|dip|pino|colgad|remo.*barra"],
-  ["single(?= leg ?press)"],["(a |con |por )?una (sola )?pierna|unilateral(es)?|(single|one) leg","","prensa|press|cuadricep|curl|femoral|gemelo|pantorr|talon|hip ?thrust|abduct|aduct|smith|subida|step","puente|sentadilla|squat|equilibrio"],
+  ["(a |con )?una? (sola )?(mano|brazo)|unilateral(es)?|(single|one) arm","",0,"flexion|lagartija|push ?up|dominada|pull ?up|chin ?up|planch|plank|fondo|dip|pino|colgad|remo.*barra|hip ?thrust|empuje de cadera"],
+  /* en el empuje de cadera la pierna en el aire es el ejercicio, y el dibujo tiene las dos en el piso: calla (HU-130) */
+  ["single(?= leg ?press)"],["(a |con |por )?una (sola )?pierna|unilateral(es)?|(single|one) leg","","prensa|press|cuadricep|extension de rodilla|curl|femoral|gemelo|pantorr|talon|abduc|aduc|smith|subida|step","puente|hip ?thrust|empuje de cadera|sentadilla|squat|equilibrio"],
   /* el jalon de rodillas lleva el tronco y los brazos como el sentado, y lo que se enseña es el tiron */
   ["arrodillad[oa]s?|de rodillas|kneeling","","jalon|pull ?down","cara|face"],
+  /* con la barra anclada, igual: el tronco y el brazo van como de pie, y las piernas no hacen nada (HU-130) */
+  ["(half |tall |medio |media )?(arrodillad[oa]s?|de rodillas|kneeling)","","press.*(landmine|anclada|en punta)|(landmine|anclada).*press"],
   ["((en|la) )*(maquina )?(smith|multipower|barra guiada)( machine)?"," barra ",0,"hombro|militar|shoulder|overhead|gemelo|pantorr|talon"],["((en|la) )*(maquina )?(smith|multipower)( machine)?"," de pie en maquina ","gemelo|pantorr|talon","sentad"],
   ["(en|sobre) (el |la |un |una )?(escalon|escalera|grada|anden|borde|step)","de pie","gemelo|pantorr|talon","sentad"],
   /* como se le dice en el gimnasio a lo que la ficha llama de otra forma */
-  ["(en )?(la )?polea( alta)?","","jalon|pull ?down","cara|face|tricep|brazo|rect|estirad|pull ?over","="],["^triceps (en |de )?(la )?polea( alta)?$","jalon de triceps en polea"],["prensa de hombros?( en maquina)?","press de hombro en maquina",0,"smith|mancuerna|barra","="],
+  ["(en )?(la )?polea( alta)?","","jalon|pull ?down","cara|face|tricep|brazo|rect|estirad|pull ?over","="],["polea alta","polea","tricep|crunch|abdominal","copa|cabeza|nuca|overhead|patada","="],["^triceps (en |de )?(la )?polea( alta)?$","jalon de triceps en polea"],["prensa de hombros?( en maquina)?","press de hombro en maquina",0,"smith|mancuerna|barra","="],
   /* el mismo gesto con otro peso en la mano */
   ["pesas? rusas?|kettlebells?","mancuernas",0,"swing|balanceo"],["discos?","mancuernas","lateral"],["barra","mancuernas","frontal|zancada|estocada|desplante|lunge|step ?up|subida","sentadilla"],
   ["mancuernas?|pesas? rusas?|polea( baja)?","barra","menton|\\bcuello"],["mancuernas?|dumbbells?","barra","predicador|scott|arana|preacher|spider"],
-  ["(con )?(una )?(barra|mancuernas?|pesas? rusas?|discos?)","","bulgar|estatic|dividid|split"],
+  ["(con )?(una )?(barra|barbell|mancuernas?|dumbbells?|pesas? rusas?|discos?)","","bulgar|estatic|dividid|split"],
   ["(con |mas )?(peso|lastre|chaleco|discos?|mancuernas?|pesas? rusas?|tobilleras?)","","planch|plank|dead ?bug|bicho muerto|hiper ?extension|fondos? en banco|bench dip|elevacion(es)? de (piernas|rodillas)|una pierna","arrastr|rumano|peso muerto|sentadilla|zancada"],
   ["sin (peso|nada|disco|balon)","","\\bgiro"],
   ["(con |en )?(bandas?|ligas?)( elasticas?)?","mancuernas","elevacion(es)? (lateral|frontal)"],["(con |en )?(bandas?|ligas?)( elasticas?)?","de pie con mancuernas","\\bcurl","femoral|pierna|invers|martillo|nordico"],

@@ -15,6 +15,8 @@
   escenario("Lógica central",F.vacio,()=>{
 
     /* ---------- integridad de los datos del programa ---------- */
+    test("las listas dicen «glúteo e isquios», y «y» en lo demás (v60)",async app=>{await app.w.entCarga();
+      for(const f of ["enLista","crLista"])for(const [l,t] of [[["glúteo","isquios"],"glúteo e isquios"],[["pecho","espalda","isquios"],"pecho, espalda e isquios"],[["remo","Hip thrust"],"remo e Hip thrust"],[["isquios","glúteo"],"isquios y glúteo"],[["agua","hielo"],"agua y hielo"],[["pecho"],"pecho"]])expect([f,app.ev(f)(l)]).toEqual([f,t]);});
     test("toda rutina referencia ejercicios que existen en EX y ZONAS",app=>{
       const R=app.ev("ROUTINES"),EX=app.ev("EX"),Z=app.ev("ZONAS"),faltan=[];
       Object.keys(R).forEach(k=>{const r=R[k],ids=[].concat(r.list||[],r.warm||[],r.secondary||[],r.extras||[]);
@@ -742,11 +744,11 @@
       quedan.filter(id=>ser(id)<w.dose(k,id).sets).forEach(id=>expect(t("una mas",id,w.estMinutes(k,Object.assign({},rc,{series:Object.assign({},rc.series,{[id]:ser(id)+1})}))>n)).toEqual(t("una mas",id,true)));
       return rc;};
     test("calculaRecorte: en todas las rutinas y con los dos objetivos cabe en N, con el orden fijo, y lo que falta es porque no cabía",app=>{
-      const N=[45,30,20];
+      const N=[60,45,30,20];
       ["masa","salud"].forEach(goal=>Object.keys(app.ev("ROUTINES")).forEach(k=>{limpio(app,{rp_prefs:{goal:goal}});const M=app.w.estMinutes(k);
         /* se ofrece todo lo que dure menos que entera */
         expect([k,app.w.opcionesRecorte(k).map(x=>x.min)]).toEqual([k,N.filter(n=>n<M)]);
-        N.concat(60,M,M+5).forEach(n=>expect([k,n,!!cumple(app,k,n)]).toEqual([k,n,true]));}));});
+        N.concat(M,M+5).forEach(n=>expect([k,n,!!cumple(app,k,n)]).toEqual([k,n,true]));}));});
     test("calculaRecorte: con rutinas propias al azar nunca queda vacío, no se pasa del tiempo ni pierde un músculo habiendo sitio",app=>{
       let s=114;const azar=n=>{s=(s*1103515245+12345)%2147483648;return Math.floor(s/2147483648*n);},EX=app.ev("EX"),R=app.ev("ROUTINES");
       const saca=(l,n)=>{const o=l.slice(),v=[];while(n--&&o.length)v.push(o.splice(azar(o.length),1)[0]);return v;};let no=0,si=0;
@@ -754,9 +756,9 @@
           resto=[...new Set([].concat(...ks.map(k=>R[k].list.concat(R[k].extras))))].filter(id=>cal.indexOf(id)<0),w=saca(cal,azar(6)),l=saca(resto,2+azar(11)),goal=azar(3)?"masa":"salud",
           dosis=Object.fromEntries(l.filter(()=>!azar(3)).map(id=>[id,{sets:1+azar(6)}]));
         limpio(app,{rp_prefs:{goal:goal},rp_rutinas:{v:1,r:{r_azar:{name:"Al azar",group:g,propia:true,list:w.concat(l),warm:w}}},rp_doses:{r_azar:dosis}});app.w.mergeCustom();
-        [45,30,20].forEach(n=>{const rc=cumple(app,"r_azar",n);rc?si++:no++;if(rc)expect(app.w.effList("r_azar",undefined,undefined,rc).filter(id=>w.indexOf(id)<0).length>1).toBe(true);});}
+        [60,45,30,20].forEach(n=>{const rc=cumple(app,"r_azar",n);rc?si++:no++;if(rc)expect(app.w.effList("r_azar",undefined,undefined,rc).filter(id=>w.indexOf(id)<0).length>1).toBe(true);});}
       /* no caber es lo raro: solo con dos muy largos delante, a 20 min */
-      expect([si>150,no<12]).toEqual([true,true]);limpio(app);app.w.mergeCustom();});
+      expect([si>210,no<12]).toEqual([true,true]);limpio(app);app.w.mergeCustom();});
     test("calculaRecorte: los pasos de Empuje, uno a uno, y las series desde el final",app=>{limpio(app);
       const K="gym_empuje",pasos=n=>app.w.calculaRecorte(K,n),SEC=["elevacion_pantorrilla","remo_maquina"];
       /* basta el bloque secundario: el paso siguiente no se da */

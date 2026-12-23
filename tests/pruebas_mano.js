@@ -214,15 +214,15 @@
       R.scrollbarWidth="";app.reiniciarMemoria();app.sembrar({});expect(vistos).toBeGreaterThan(200);expect(mal).toEqual([]);});
     test("lo que falta se ve como hueco, no se anuncia ni se toca, y lo registrado lo ocupa",async app=>{
       const R=app.doc.documentElement.style,fr=app.frame.style,h0=fr.height;R.scrollbarWidth="none";fr.height="1000px";limpia(app,F.dueno);app.w.openRoutine(E);app.w.startRoutine(PB);const n=app.ev("steps.filter(s=>s.id==='"+PB+"').length"),h=()=>app.$$("#guided .sets .porhacer:not([hidden])"),f=()=>app.$$("#guided .sets .setline");
-      for(let i=0;i<n;i++){hechas(app,PB,i);expect([i,f().length,h().length]).toEqual([i,i,n-1-i]);h().forEach((x,j)=>expect([x.getAttribute("aria-hidden"),x.querySelector("button,[role],[tabindex]"),x.innerText.trim()]).toEqual(["true",null,String(i+j+1)]));}
+      for(let i=0;i<n;i++){hechas(app,PB,i);expect([i,f().length,h().length]).toEqual([i,i,n-i]);h().forEach((x,j)=>expect([x.getAttribute("aria-hidden"),x.querySelector("button,[role],[tabindex]"),x.innerText.trim()]).toEqual(["true",null,String(i+j+1)]));}
       hechas(app,PB,1);const y=app.$("#guided .sets").getBoundingClientRect().height;oye(app);app.ev("serieAbierta=true");app.w.logSet();app.quieto();
-      expect([f().length,h().length]).toEqual([2,n-3]);expect(Math.abs(app.$("#guided .sets").getBoundingClientRect().height-y)).toBeLessThan(1);
+      expect([f().length,h().length]).toEqual([2,n-2]);expect(Math.abs(app.$("#guided .sets").getBoundingClientRect().height-y)).toBeLessThan(1);
       /* y en el descanso, la cuenta va en su sitio: lo guardado es de la serie */
       app.ev("serieTO&&clearTimeout(serieTO)");app.w.renderRest(90);expect(app.$("#guided .gctl").style.minHeight).toBe("");app.w.skipRest();R.scrollbarWidth="";fr.height=h0;app.reiniciarMemoria();app.sembrar({});});
     test("el sitio de las que faltan no deja la figura pequeña: ahí no se guarda, y arriba tampoco se mueve nada",async app=>{
       const mal=[],vis=()=>app.$$("#guided .sets .porhacer:not([hidden])").length;let sin=0;await aCada(app,[[320,568],[360,740],[375,667],[390,844]],[100,130],async q=>{limpia(app,F.dueno);app.w.openRoutine(E);
         for(const id of app.w.effList(E).filter(id=>/^reps/.test(app.ev("EX")[id].type)&&app.ev("EX")[id].load!=null)){app.w.startRoutine(id);const g=app.$("#guided .gver");if(!g||g.matches(".gpasos"))continue;
-          const n=app.ev("steps.filter(s=>s.id==='"+id+"').length")-1,h=g.getBoundingClientRect().height;if(vis()<n)sin++;if(vis()&&h<149)mal.push(q+id+": guarda "+vis()+" y la figura mide "+h);}});
+          const n=app.ev("steps.filter(s=>s.id==='"+id+"').length"),h=g.getBoundingClientRect().height;if(vis()<n)sin++;if(vis()&&h<149)mal.push(q+id+": guarda "+vis()+" y la figura mide "+h);}});
       app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);expect(sin).toBeGreaterThan(5);});
     test("un récord se dice una vez, en su aviso: su fila lleva el trofeo, mide lo mismo que las demás y el lector lo oye",async app=>{
       const mal=[];await aCada(app,[[360,740],[390,844]],[100,130],async q=>{limpia(app,F.dueno);app.w.openRoutine(E);app.w.startRoutine(PB);app.ev("curW=90;curReps=10;serieAbierta=true");oye(app);app.w.logSet();app.quieto();

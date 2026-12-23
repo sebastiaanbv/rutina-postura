@@ -328,7 +328,7 @@
           const dos=app.$$("#histBody .calladd").map(zona);
           expect(dos.map(x=>x.n)).toEqual(["Registrar rutina","Registrar actividad"]);expect(pisan(dos)).toEqual([]);
           dos.forEach(x=>expect(x.l>=0&&x.r<=320).toBe(true));
-          abre(app,F.fecha(0));await app.espera(50);
+          abre(app,F.fecha(0));await app.espera(50);const c=app.$("#planov .ovcard");c.scrollTop=c.scrollHeight;   /* «Guardar» va fijo abajo (HU-128): se mira donde la lista acaba */
           const l=app.$$("#planBody button").map(zona);expect(l.length).toBeGreaterThan(12);expect(pisan(l)).toEqual([]);
           app.w.closePlan();await cierra(app);}
       }finally{st.remove();app.frame.style.width="400px";app.frame.style.height="800px";app.doc.documentElement.style.fontSize="";}});

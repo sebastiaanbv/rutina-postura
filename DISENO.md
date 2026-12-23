@@ -182,7 +182,16 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 **Margen lateral:** `--gut` 16 px, **uno solo para toda la app**. Cualquier bloque de primer nivel mide 343 px en un móvil de 375. Si una pantalla mide distinto, es un error, no una variante. El título de sección empieza donde empieza su tarjeta: dentro de `.sect`, que ya trae el margen, no lo suma otra vez.
 
-**Ancho** (HU-84). En el teléfono, una columna y la barra abajo. Desde 640 px la barra pasa a la izquierda, a todo el alto; Inicio, la rutina y el guiado (este, solo en apaisado) usan hasta 1040 px en dos columnas, y lo que se lee de corrido se queda en una de 600. La rutina reparte sus bloques en dos columnas desde 800 px, sin partir ninguno. Calendario (el mes, y el día elegido a su lado) y Progreso (sus tres vistas) pasan a dos columnas y hasta 1040 px desde 860, que es donde las dos caben junto a la barra; por debajo, una de 600. Ajustes, siempre en una. Estas reglas van juntas al final del CSS.
+**Ancho** (HU-84). En el teléfono, una columna y la barra abajo. Desde 640 px la barra pasa a la izquierda, a todo el alto; Inicio, la rutina y el guiado (este, solo en apaisado) usan hasta 1040 px en dos columnas (más desde 1000 px de pantalla, abajo), y lo que se lee de corrido se queda en una de 600. La rutina reparte sus bloques en dos columnas desde 800 px, sin partir ninguno. Calendario (el mes, y el día elegido a su lado) y Progreso (sus tres vistas) pasan a dos columnas y hasta 1040 px desde 860, que es donde las dos caben junto a la barra; por debajo, una de 600. Ajustes, siempre en una. Estas reglas van juntas al final del CSS.
+
+**Desde 1000 px el ancho trae algo, no estira** (HU-130). Con 1040 px de tope la app era una isla: a 1440 quedaba vacía media pantalla en Inicio, en el Calendario y en la guía. El tope común (`--ancho`) sube a 1320 px desde 1200 de pantalla y a 1480 desde 1800, y lo ganado se llena con lo que en el teléfono está a un toque, nunca con letra ni botones más anchos (los dos de la rutina se quedan en 760):
+
+- **Inicio**: «Lo de hoy», los músculos que pide la rutina (tono por series: «Más color, más series.») y sus ejercicios con dibujo y dosis, en su orden, con visto en los hechos; tocar uno abre la rutina en él. Con el día hecho o de descanso es «Lo próximo», con su fecha; sin nada puesto no sale y quedan dos columnas (`renderLado`). Entre 1000 y 1199 px van dos columnas y la lista debajo, a lo ancho.
+- **Calendario**: cada día dice **el nombre** de lo hecho y, de hoy a cuatro semanas, el de lo que toca, a trazos; el descanso no se escribe, que sería medio mes. Al lado, el día elegido y **su semana**, de lunes a domingo, para moverse por ella. El lector oye también lo que toca.
+- **La guía** (apaisada y con 680 px de alto o más): la figura llena su columna, y entre el nombre y los controles, donde había un hueco de unos 400 px, van los músculos por los dos lados y los pasos, con la letra más grande que quepa. Sin dibujo, el cuerpo grande va a la izquierda y los pasos a la derecha. Lo pone y lo quita `ponLado` sin repintar la serie; si no cabe, se quedan los pasos solos, y si ni así, nada: siguen en «Cómo se hace». La cuenta del descanso crece, que se mira de lejos.
+- **La rutina** reparte sus bloques en tres columnas desde 1300 px.
+
+Lo decide `ancha()` en el JS, no solo el CSS: por debajo de 1000 px nada de esto se pinta, así que ni cuesta ni se oye dos veces, y ahí no cambia nada. Se descartó estirar la figura o las tarjetas a todo el ancho (más lejos y no más claro), y repetir Progreso dentro de Inicio: ya tiene su pestaña.
 
 **Radios:** `--r-sm` 12 · `--r-md` 16 · `--r-lg` 20 · `--r-xl` 24 · `--r-pill` 999. Las tarjetas van a `--r-lg`, las cajas internas y los azulejos a `--r-sm`, las superficies protagonistas a `--r-xl`. Ningún radio se escribe en px, salvo los cuadritos del mapa de 12 semanas y su leyenda (2 y 3 px); una prueba lo mira.
 
@@ -222,6 +231,8 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 **Listas.** Filas dentro de una tarjeta, separadas por `border-top:1px solid var(--line)`, sin separador en la primera. Nunca N tarjetas seguidas.
 
 **Hojas** (`#planov`, `#swapov`, `#finov`, `#iaov`, `#masov`) — suben desde abajo (con 640 px de ancho y 600 de alto, se quedan en medio) y se cierran con la × de arriba, con atrás y con **«Cerrar»** al final (HU-69): un botón secundario de 54 px pegado al borde de abajo (`.ovpie`), a alcance del pulgar aunque la lista sea larga. Está en la hoja, no en cada lista, así que lo lleva todo lo que se abre en ellas; la que ya trae un botón secundario de salida («Volver», «Listo») no lleva otro; la de conflicto sí, porque su secundario guarda (`.hace`). No hay gestos ocultos: ninguna se cierra deslizando sin que un botón lo diga.
+
+**Si la hoja pide una acción, ese sitio es de la acción** (HU-128, `.ordpie`). En «Que la app la arme», «Más corta», «Añadir series», corregir unas series, anotar una actividad, crear un ejercicio, elegir los días o finalizar, lo fijo era «Cerrar» y «Aplicar» o «Guardar» quedaban hasta dos pantallas más abajo: se cerraba creyendo que ya estaba. Ahora el botón fijo es el que hace algo, con su texto entero, y lo que falta para poder tocarlo se dice pegado a él. Un aviso no va encima de lo que pide: al crear un ejercicio sin decir el músculo, «Toca uno y queda creado» sale dentro de la pregunta, que un aviso tapaba. Se cierra con la ×, que en esas hojas se queda arriba al desplazar, con atrás o tocando fuera. Después de aplicar, en el sitio de «Aplicar» queda «Hecho», que no se toca, y al lado «Deshacer»: con «Cerrar» ahí, el segundo de dos toques seguidos se llevaba la hoja sin que se viera ninguno de los dos. Y donde se tocó el botón fijo de una hoja no se oye otro toque durante 1,2 s (`PIE_MS`): «Armar» deja debajo del dedo «Aplicar», y «Guardar», lo que tapaba la hoja. «Lo que queda» no lo lleva: antes de «Terminar y guardar» hay que haber pasado por lo que falta y por el aviso de si cuenta en la semana.
 
 **Anillo de avance** (`ringSVG`) — el motivo geométrico de la app. Se usa en el temporizador, en la cabecera de la rutina y podrá usarse en Progreso. Transición de `--dur-ring` (§7) sobre `stroke-dashoffset`.
 
@@ -297,7 +308,7 @@ solo (`QUIETO_MS`).
 ## 8. Pantallas
 
 ### Inicio
-Manda la **tarjeta de hoy**: superficie oscura, título a 30 px, icono de la familia y una sola acción a ancho completo, con lo demás en enlaces de texto. Debajo, **«Tu semana» en una sola tarjeta** (`.semcard`, HU-84): la racha en una línea con la llama en ámbar y el anillo de la semana, el **riel continuo** con hoy resaltado (cada día cumplido lleva un visto, y con la letra grande en un teléfono estrecho, su rutina va en siglas; §10) y la semana pasada. Después el aviso de copia, si toca, en una línea con su botón, y las **rutinas en una lista**: una fila por grupo, plegada, que dice cuáles tiene; un grupo de una sola rutina es esa rutina. Lo que se abre sigue abierto mientras la app lo esté. En pantallas anchas la semana va al lado de la tarjeta de hoy.
+Manda la **tarjeta de hoy**: superficie oscura, título a 30 px, icono de la familia y una sola acción a ancho completo, con lo demás en enlaces de texto. Debajo, **«Tu semana» en una sola tarjeta** (`.semcard`, HU-84): la racha en una línea con la llama en ámbar y el anillo de la semana, el **riel continuo** con hoy resaltado (cada día cumplido lleva un visto, y con la letra grande en un teléfono estrecho, su rutina va en siglas; §10) y la semana pasada. Después el aviso de copia, si toca, en una línea con su botón, y las **rutinas en una lista**: una fila por grupo, plegada, que dice cuáles tiene; un grupo de una sola rutina es esa rutina. Lo que la persona no usa va junto en la última, «Otras rutinas» (HU-127). Lo que se abre sigue abierto mientras la app lo esté. En pantallas anchas la semana va al lado de la tarjeta de hoy.
 
 **La semana pasada, en una línea que se abre** (HU-29, `weekRecap`; plegada desde HU-84). Es la última fila de «Tu semana» y dice lo principal, «Semana pasada: 3 de 3 entrenos». Al abrirla, el resto, «Compartir» y «Quitar»: «3 de 3 entrenos · 42 series (+6), 17,4 t en total · 2 récords · Isquios se quedó corto · peso medio +0,2 kg», y debajo una frase que acaba en qué hacer esta semana. Cinco datos como mucho, y el que no existe no sale. Con salud van los minutos en vez de los kg (los de Progreso: rutinas más actividades, con lo intenso por dos), y ningún músculo. Está hasta que se toca «Quitar» y vuelve el lunes siguiente; sin actividad la semana anterior no aparece, tampoco a quien empieza.
 
@@ -337,6 +348,8 @@ Estados de la tarjeta de hoy: hoy toca («Hoy · unos 69 min», los mismos minut
 
 **Solo las rutinas que usas** (HU-21). Con algún grupo apagado en Ajustes, la lista de Inicio, la hoja del plan y «Otra rutina hoy» enseñan el resto y terminan en «Ver todas las rutinas», que las muestra sin cambiar el ajuste. La tarjeta de hoy no se recorta: lo del plan, lo empezado y lo elegido para hoy salen aunque su grupo esté apagado, y lo que se propone un día sin plan sale de los grupos que se ven.
 
+**Delante, las suyas; el resto, en «Otras rutinas»** (HU-127, `repartoInicio`). Quien entrena en casa veía siempre el gimnasio, y al revés; apagarlo en Ajustes lo arregla, pero hay que saber que se puede. Sin nada apagado, van delante el grupo de su sitio, la postura con objetivo salud, y todo grupo con alguna rutina en su semana, creada o cambiada por ella, o hecha en los 90 días antes de su último entreno. Se cuenta desde ese entreno y no desde hoy: parar un mes no mueve nada, y la lista solo cambia por algo que la persona hace. En un grupo de más de cuatro, las de la app que no usa también se recogen; las suyas, nunca. Se abre con un toque y todas siguen ahí. Si solo sobra una, va suelta, que plegarla no ahorra nada. Quien eligió grupos en Ajustes ve los que eligió, como antes. Las hojas del plan y de «Otra rutina hoy» no cambian: ya ponen delante lo de su sitio.
+
 **La primera vez, Inicio pregunta antes.** Con el teléfono sin nada de la app, una pantalla tapa Inicio y la barra con dos preguntas, objetivo (ganar músculo o salud y mantenimiento) y material (gimnasio o en casa, con los pesos de las mancuernas), y un solo primario, «Empezar»: tres toques. Lo elegido va a `rp_prefs` y se cambia en Ajustes. Un teléfono con cualquier dato no la ve y se queda como estaba. Su título va por debajo del nombre de la app (`--t-title`), para que en el teléfono más estrecho con la letra grande se lean las dos respuestas de la primera pregunta sin desplazar. Los pesos se leen como en Ajustes (abajo). Si se restauró una copia desde ella, «Empezar» ya no escribe nada: la copia manda.
 
 ### Detalle de rutina
@@ -356,7 +369,7 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **Los ejercicios que no haces** (HU-18). La fila de quien ocupa el sitio de uno excluido lo dice encima del nombre: «Excluido: Remo sentado en máquina · ahora:». Los que no tienen alternativa no dejan hueco: debajo de la lista, «Oculto en esta rutina: 1 · ver» los abre con «Volver a incluir» y «Elegir otro», y una línea dice qué series por semana se van («Isquios: −2 series/semana con este cambio»). Lo que ya se hizo hoy de un excluido sigue en su sitio, hecho y con la etiqueta «excluido».
 
-**«¿Menos tiempo?»** (HU-47). El chip de la cabecera ofrece 45, 30 y 20 min, solo por debajo de lo que dura la rutina y solo si caben. Al elegir, la cabecera dice los minutos que salen («~30 min · Recortado hoy»), el anillo cuenta sobre la lista corta y al pie se lee qué queda fuera hoy, con lo del calentamiento aparte: recortar no es perderlo. El recorte sigue siempre el mismo orden y para en cuanto cabe (HU-114): el bloque secundario; el calentamiento, con la caminadora a 3 min y sin lo que no prepara los dos primeros, nunca por debajo de 5 min; una serie menos, mínimo 2, desde el tercer ejercicio y empezando por el final; lo que repite músculo, primero lo aislado; las demás series, hasta 2, los dos primeros al final; y solo entonces un músculo, el que más trabajan los otros de rebote. Lo que sobra se devuelve: primero un músculo, luego series. Los dos primeros no se van nunca, ni en Casa el equilibrio a una pierna y la caminata del granjero, ni nada que hoy ya tenga algo hecho. **Si dos o más músculos principales se quedan sin su ejercicio, se dice**: «No caben los ejercicios de isquios y gemelo», en la opción, antes de elegir, y arriba de la rutina; con uno basta el pie. Vive en `rp_session.recorte`: el programa no cambia, − y + valen solo hoy, «Volver a la completa» lo trae todo sin perder series, y mañana la rutina sale entera.
+**«¿Menos tiempo?»** (HU-47). El chip de la cabecera ofrece 60, 45, 30 y 20 min, solo por debajo de lo que dura la rutina y solo si caben. El de 60 llegó con la HU-128: las rutinas de gimnasio duran entre 69 y 83 minutos, y para salir un cuarto de hora antes había que quitarse casi la mitad. Al elegir, la cabecera dice los minutos que salen («~30 min · Recortado hoy»), el anillo cuenta sobre la lista corta y al pie se lee qué queda fuera hoy, con lo del calentamiento aparte: recortar no es perderlo. El recorte sigue siempre el mismo orden y para en cuanto cabe (HU-114): el bloque secundario; el calentamiento, con la caminadora a 3 min y sin lo que no prepara los dos primeros, nunca por debajo de 5 min; una serie menos, mínimo 2, desde el tercer ejercicio y empezando por el final; lo que repite músculo, primero lo aislado; las demás series, hasta 2, los dos primeros al final; y solo entonces un músculo, el que más trabajan los otros de rebote. Lo que sobra se devuelve: primero un músculo, luego series. Los dos primeros no se van nunca, ni en Casa el equilibrio a una pierna y la caminata del granjero, ni nada que hoy ya tenga algo hecho. **Si dos o más músculos principales se quedan sin su ejercicio, se dice**: «No caben los ejercicios de isquios y gemelo», en la opción, antes de elegir, y arriba de la rutina; con uno basta el pie. Vive en `rp_session.recorte`: el programa no cambia, − y + valen solo hoy, «Volver a la completa» lo trae todo sin perder series, y mañana la rutina sale entera.
 
 **«Continuar» va a lo que falta.** «Hecho», donde se lee, es lo que la lista enseña con visto (`vistosHoy`, HU-95): con dos vistos y el tercero por la serie 2, son dos. El anillo, el botón («Continuar · 2 de 14 hechos», 2/14), Inicio, «Lo que queda», la hoja de otra rutina a medias, la de importar y el aviso del día dicen la misma cifra; sin ninguno hecho, el botón va sin ella. Lo que se guarda y la regla del 60 % de los ejercicios siguen contando lo que tiene alguna serie (`exDone`), y con eso habla también la hoja de fin («3/14 ejercicios»). La fila que destaca es la que abre el botón: la primera sin hacer en el orden que se ve (`firstPending`), salvo que la sesión guardada esté a mitad de un ejercicio sin visto (con alguna serie, o pasada su primera serie), que se retoma ahí (`pasoContinuar`).
 
@@ -473,16 +486,31 @@ en la misma hoja.
   que más lejos está de su meta por minuto que cuesta, sin pasar de la meta ni de diez series de un músculo en un día. Un
   músculo se repite en un día que no es suyo solo con ejercicios sueltos y si no le toca ni la víspera ni al día siguiente. Nunca
   dos casi iguales el mismo día: el otro queda de alternativa. Lo que ya hace va delante, porque su peso se conoce.
+- **Usa los minutos mientras a algo le falten series** (HU-126). Pidiendo cuatro días de una hora, «Pierna 2» salía de 34 minutos con hombro,
+  brazo y espalda sin llegar: a la pierna ya le bastaba, y lo demás tocaba la víspera. Con lo de antes puesto y quieto, el rato que queda
+  se llena en dos vueltas más. En la primera, algo suelto de hombro, brazo o gemelo aunque toquen el día de al lado: son pocas series y se
+  recuperan. En la segunda, solo en casa, también un ejercicio de lo grande, con tres series como mucho si toca la víspera o al otro día:
+  allí el peso es poco, y solo hay una forma de remar o de empujar por día. En gimnasio lo grande sigue sin ir dos días seguidos, y la
+  tarjeta lo dice («lo que falta (pecho) toca la víspera o al otro día»). Los topes no cambian: los minutos, diez series de un músculo en
+  un día, cuatro por ejercicio y los ejercicios que caben. **Al llegar a las metas se para**: no rellena por rellenar.
+  Como solo suma a lo que ya salía, ningún músculo queda con menos que antes. Por eso qué reparto conviene (`arCojo`, `arCubre`) se mira
+  antes de esas vueltas (`sano`, `va0`): un día de pierna no deja de estar hueco por llevar brazo.
 - **«Más de» trae un ejercicio de cada músculo que pide** (HU-120). «Brazos» en 45 minutos de cuerpo entero daba tríceps y nada de
   bíceps: los gestos del día se llevaban el rato. Si en una primera vuelta falta alguno, se arma otra vez con los suyos dentro, a dos
   series, bajando a dos las de los demás y, si aun así no cabe, sin el último gesto; quedan siempre dos. Si no cabe (en 20 minutos) o no
   hay con qué, la tarjeta lo dice.
 - **En salud**, dos días de fuerza que no van seguidos y el resto de equilibrio. Equilibrio al empezar, con la cabeza
   fresca, y sentarse y levantarse todos los días. No propone lo que pide mucha fuerza o deja el peso encima (`AR_DURO`), salvo que
-  ya lo haga.
+  ya lo haga. **Lo que sobra** (HU-126, `arSobra`) va a marcha, a una serie más de equilibrio y a movilidad, y no a más fuerza: pedir
+  45 daba días de 20. La marcha va delante, así que no pasa de un tercio del rato ni de 10 minutos en el sitio (20 en la caminadora): después va el
+  equilibrio, que pide llegar fresco. Con la pierna o la cadera mal se queda en lo de calentar (`arCojea`) y no hay caminata del granjero, y la tarjeta lo dice.
+  Si aun así dura menos de lo pedido, se dice que ya trae todo eso.
+- **Lo suave tampoco va donde duele** (HU-126). Con objetivo salud, la movilidad y lo de soltar (`AR_MOVIL`, `AR_SUELTA`) cuentan al mirar las molestias: se pregunta si sigue y la tarjeta lo dice. El cuello es una sola articulación, aunque cada ejercicio lleve otro músculo: con uno anotado, ninguno de cuello.
 - **Dice a qué no llega.** Con 45 minutos dos días no se cumplen las metas, y la tarjeta lo pone («No llegan a su meta de la
   semana: gemelo (0 de 6)…»). También si algo se quedó sin series por una molestia o por falta de aparato, y si una dura menos
-  de lo pedido, con la razón comprobada: lo de ese día ya tiene sus series, o no queda otro ejercicio que sume. Decía siempre
+  de lo pedido, con la razón comprobada: la semana ya llega a sus metas, lo de ese día ya tiene sus series, ya lleva los ejercicios que rinden
+  en un día, lo que queda carga de más otro músculo que ya está en su máximo, no cabe en el rato, o no queda otro distinto que sume (HU-126).
+  Cada razón sale solo si le pasa a algún día: la prueba lo cuenta aparte. Decía siempre
   «más series ese día ya no suman», también con el tríceps en 2 de 12 (HU-120).
 - **Con una molestia anotada, lo pregunta ahí mismo** (HU-120): «Press de hombro, hace 2 días: ¿sigue molestando?», ya contestado
   «Sigue», que es lo prudente. Solo las de los últimos 28 días que cambian lo que se arma. La molestia pasa y la rutina se queda:
@@ -498,6 +526,10 @@ en la misma hoja.
   la tarjeta: «Si te molesta, para».
 - **Si la semana ya estaba cumplida y el plan nuevo la deja pendiente, lo dice** (HU-120): «Esta semana queda en 3 de 4: falta el
   sábado». Se puede cumplir, y por eso se debe; pero la racha queda en el aire y nadie lo había pedido.
+- **Lo que falla se dice en palabras de persona** (HU-126). Si la puerta de siempre la rechaza, el motivo está escrito para el modelo («1
+  (crear_semana)…») y llegaba a la pantalla: en salud, con 20 minutos y lo que duele quitando el equilibrio y la fuerza de un día, ese día
+  se quedaba solo con el calentamiento. Ahora ese día lleva marcha y movilidad y se llama **Movilidad**, y si de verdad no hay con qué, se
+  dice qué revisar (`AR_NADA`). Con el hombro o el pecho mal, la movilidad tampoco lleva ángeles en la pared ni el estiramiento en la puerta.
 - **Si un día se queda hueco, se reparte de otra forma**: hueco es sin su gesto (un empuje sin empujes), con menos de cuatro
   ejercicios o con menos de la mitad del rato. Se prueban los otros repartos de esos días, también con un solo
   día de pierna, y queda el que más cubre de la semana. Un día algo corto con todo lo suyo vale más que un día menos; si aun así queda uno
@@ -518,14 +550,15 @@ en la misma hoja.
   aplicarse cuando la semana ya es otra: borraba las rutinas que se acababan de armar y dejaba días sin rutina. La orden guarda la
   huella de la semana y de las que nombra; si ya no coincide, lo dice y no toca nada. Igual con «Dejarla en 60 min».
 - **Lo demás no se borra.** Las otras rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba, ahí
-  mismo o más tarde en Entrenador, «Cambios», que también sale sin clave. Si esta semana es de descanso (HU-115), lo sigue siendo y la
+  mismo o más tarde en Entrenador, «Cambios», que también sale sin clave. Si ocultaste ese botón, la misma lista está en Ajustes,
+  «Últimos cambios», mientras haya algo que deshacer (HU-128): sin eso, al cerrar la hoja se perdía la salida. Si esta semana es de descanso (HU-115), lo sigue siendo y la
   tarjeta lo dice.
 - **Las alternativas que pone la app respetan las molestias**, también en lo que crea el entrenador: se colaba como
   segunda opción lo que cargaba lo anotado.
 - **En el riel, con letra grande, «Empuje 2» se abrevia «Em2»**: se leía solo «2».
 
 ### Modo guiado
-Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`), y de una serie a otra **ni ella ni los − y + cambian de sitio** (HU-125, `fijaSerie`): hasta entonces cedía el de cada serie hecha, y a 390×844 bajaba de 310 a 216 px, con los botones 94 px más arriba al final que al empezar. El sitio de las series que faltan se guarda desde la primera, con su número y el borde a trazos (`.porhacer`, no se anuncia ni se toca), salvo las que la dejarían en menos de 150 px o a los pasos escritos sin lugar: esas, al llegar, empujan «Cambiar ejercicio» y «Más», que quedan a un desliz, y no lo de arriba. Con el teléfono tumbado, donde la figura va al lado, solo se quitan las que harían desplazar la página. Tocar la figura abre «Cómo se hace». **Sin dibujo, ahí van los pasos** (HU-95), junto al mapa más pequeño: con la letra más grande en que quepan todos; si no caben, sin el mapa; y si ni así, los primeros enteros y «Ver todo» (`cabenPasos`). Si el nombre es largo, cede esta caja y, en último caso, el anillo: la cuenta no queda bajo el botón (`cedenPasos`). En el teléfono **el anillo no sale hasta «Iniciar»** (HU-98): antes solo repite los segundos del botón, y su alto es de los pasos. Debajo de ellos, si caben enteros y el ejercicio lo tiene, «Ver video». Y «Cómo se hace», sin dibujo, empieza por los pasos y el video; el músculo y el porqué, después. **Con letra grande se compactan los controles, no la figura** (HU-98): cada cifra en su fila, entre su − y su + y con su nombre a la izquierda; la reserva, al lado de su pregunta; y «Más», si va solo, un icono arriba a la derecha. A 360×740 y al 130 % la figura pasa de 75 px de alto a unos 170, y todo sigue a la vista. En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha. Con menos de 390 px de alto, «Cambiar ejercicio» y «Más» van bajo el nombre, que sobre la acción no caben.
+Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`), y de una serie a otra **ni ella ni los − y + cambian de sitio** (HU-125, `fijaSerie`): hasta entonces cedía el de cada serie hecha, y a 390×844 bajaba de 310 a 216 px, con los botones 94 px más arriba al final que al empezar. El sitio de las series que faltan se guarda desde la primera, con su número y el borde a trazos (`.porhacer`, no se anuncia ni se toca), salvo las que la dejarían en menos de 150 px o a los pasos escritos sin lugar: esas, al llegar, empujan «Cambiar ejercicio» y «Más», que quedan a un desliz, y no lo de arriba. **Hay tantas casillas como series** (HU-128): la última se quitaba porque no se llega a ver llena, y «Serie 1 de 4» con tres parecía un fallo. Cuesta una fila cuando son tres (a 390×844, la figura pasa de 283 a 237 px); donde no cabe, la última que se ve dice las que faltan: «3 y 4», «2 a 5». Con el teléfono tumbado, donde la figura va al lado, solo se quitan las que harían desplazar la página. Tocar la figura abre «Cómo se hace». **Sin dibujo, ahí van los pasos** (HU-95), junto al mapa: con la letra más grande en que quepan todos, y el mapa con lo que sobre (§15); si no caben, sin el mapa; y si ni así, los primeros enteros y «Ver todo» (`cabenPasos`). Si el nombre es largo, cede esta caja y, en último caso, el anillo: la cuenta no queda bajo el botón (`cedenPasos`). En el teléfono **el anillo no sale hasta «Iniciar»** (HU-98): antes solo repite los segundos del botón, y su alto es de los pasos. Debajo de ellos, si caben enteros y el ejercicio lo tiene, «Ver video». Y «Cómo se hace», sin dibujo, empieza por los pasos y el video; el músculo y el porqué, después. **Con letra grande se compactan los controles, no la figura** (HU-98): cada cifra en su fila, entre su − y su + y con su nombre a la izquierda; la reserva, al lado de su pregunta; y «Más», si va solo, un icono arriba a la derecha. A 360×740 y al 130 % la figura pasa de 75 px de alto a unos 170, y todo sigue a la vista. En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha; desde 1000 px, con los músculos y los pasos entre el nombre y los controles (HU-130, §4). Con menos de 390 px de alto, «Cambiar ejercicio» y «Más» van bajo el nombre, que sobre la acción no caben.
 
 **Una sola línea de ayuda, la más importante** (`ayudaHTML`): lo que cambia el plan de hoy (molestia, vuelta de un parón, descarga, dos fallos, otras repeticiones, una menos por llegar al límite, el techo); si no, «Calienta antes: …»; si no, el porqué de lo propuesto; y la primera vez, que lo es, o lo que mueves en el ejercicio al que releva (HU-101). Con una serie ya hecha, la misma de la última vez, para copiarla. Corrigiendo, ninguna: lo dice la barra.
 
@@ -603,7 +636,7 @@ Entrenos hasta el peso, marcando 3+ hasta llegar (antes → siguiendo la propues
 
 **Aproximación donde entra un músculo nuevo** (HU-23). Antes de la primera serie, y solo con 8 kg o más: en el primer ejercicio con carga, dos (50 % × 10 y 70 % × 5); en el primero de un músculo que hoy no ha trabajado, ni como principal ni como secundario, una (60 % × 6); en los demás, nada. Cuenta lo hecho de verdad, así que lo saltado o pospuesto no calienta a nadie. Se redondea a pesos que existen y se calla la que repite la anterior o queda a un salto o menos del peso de hoy. No se registra nunca. Un ejercicio propio sin zona solo la lleva si es el primero.
 
-**Una molestia se anota en cualquier ejercicio de repeticiones, y sirve de algo** (HU-20). Sale con carga y sin ella, no en los de tiempo. La sesión siguiente de ese ejercicio pide **una serie menos** (nunca menos de una) y no sube ni peso ni repeticiones; la otra, si no se vuelve a anotar, es la de siempre. La dosis no se toca: debajo del ajuste de series dice «Hoy, una serie menos por la molestia de la última vez», y con − y + se cambia solo por hoy. La lista de la rutina dice las mismas series. Con dos molestias en 28 días, debajo de la nota aparece «Cambiar por …» con la alternativa que la rutina declara, y abre la hoja de cambio ya en ella; si la rutina no declara ninguna, no sale. El texto dice lo que hará la app, nunca qué le pasa a nadie.
+**Una molestia se anota en cualquier ejercicio de repeticiones, y sirve de algo** (HU-20). Sale con carga y sin ella, no en los de tiempo. La sesión siguiente de ese ejercicio pide **una serie menos** (nunca menos de una) y no sube ni peso ni repeticiones; la otra, si no se vuelve a anotar, es la de siempre. La dosis no se toca: debajo del ajuste de series dice «Hoy, una serie menos por la molestia de la última vez», y con − y + se cambia solo por hoy. La lista de la rutina dice las mismas series. Al anotarla, y también con dos en 28 días, debajo aparece «Cambiar por …» con un ejercicio que trabaja algo de lo mismo sin cargar igual esa articulación, y abre la hoja de cambio ya en él (HU-127); por sentarse y levantarse, el puente de glúteo con banda. Si no lo hay, no se inventa: con dos molestias queda la alternativa que la rutina declara, y en casa solo si no exige más, que de la pared al suelo es el mismo hombro con más peso. Sin ninguna de las dos, no sale. El texto dice lo que hará la app, nunca qué le pasa a nadie.
 
 **Y manda desde ese momento** (HU-107). Antes la pantalla seguía en «La vez pasada 10: hoy 11» con la molestia recién anotada. Ahora ese ejercicio, y los de hoy que cargan la misma zona (la misma regla de «Con molestia: no sumes aún», `sinDolor`), no piden más que la última vez: ni peso, ni repeticiones, ni una variante más difícil, ni los segundos de más del equilibrio. Lo que ya pedía menos se queda, sin subir por eso las repeticiones (bajar de 40 a 37,5 kg y pedir 7 donde salieron 4 también es pedir más), y lo que se había puesto a mano también. En el sitio de la línea de ayuda se lee **«Si te duele, para aquí»** con **«Saltar por hoy»**, también con series hechas y en los de tiempo; corrigiendo una serie, no. Al quitar la molestia vuelve lo de antes. **Parar no es fallar**: ese día no cuenta como estancado, ni como serie que no llegó al mínimo, ni baja la sobrecarga de Progreso; si aun así se superó la marca, esa sí cuenta.
 
@@ -612,6 +645,8 @@ Entrenos hasta el peso, marcando 3+ hasta llegar (antes → siguiendo la propues
 **Series, repeticiones (o tiempo) y descanso, a mano, en «Editar rutina»** (HU-125, `edDosis`). La regla era «el tiempo no se edita»: el criterio para ponerlo ya estaba tomado. Dejó de sostenerse sola: el entrenador lo cambia, los ejercicios propios lo piden al crearlos, y quien no tiene clave se quedaba sin forma de pasar un press de 4 × 8 a 3 × 12 o de alargar un descanso. Están en la fila abierta, con − y + de 48 px que se pueden mantener pulsados, y se guarda en `rp_doses` lo mismo que guarda el entrenador, con sus mismos topes (1 a 6 series, 1 a 60 repeticiones, 5 a 300 s, descanso de 0 a 300 s; una prueba los compara con `crRango`): solo lo que se aparta de lo que trae la rutina, así que volver con − a lo de antes no deja nada escrito. Las repeticiones mandan en la propuesta (HU-112). **El paso cae en redondo** (15 s de descanso, 5 s de sostén, 1 min de cardio): desde 25 s se va a 30 o a 15. Lo que ya pasaba del tope (ocho series puestas en «Más») no se recorta solo. Debajo, los minutos de la rutina con eso puesto, «Deshacer» (como estaba al abrir la fila) y «Como venía: 4 × 8, descanso 2 min». Van en la fila y no en un aviso: con un aviso por toque se tapaban las filas de al lado. Se cambia lo de siempre: en semana de descarga la fila dice las series enteras y avisa de que hoy se hace la mitad. **A mitad del entreno, en «Más», siguen solo las series**: es lo que responde a cómo te sientes hoy; lo demás se decide con calma. **La excepción la mueve la app, no un control** (HU-41): el equilibrio a una pierna, el único con `progTime` en `EX`, sube solo cuando ya se domina. Los estiramientos, la respiración, las piernas en la pared, el cuello y el cardio no se alargan: más tiempo ahí no es más progreso.
 
 **Un sostén guarda lo que aguantaste** (HU-41). Mientras corre la cuenta, donde estaba «Iniciar» queda «Paré antes»: guarda los segundos de verdad y sigue. Si no se toca, cuenta como aguantado, y el descanso lo dice («Aguanté todo · 30 s»). Bajo el anillo salen lo de hoy y «La última vez: 30 s · 30 s · 22 s», nada si no la hay. Van en `rp_holds` (`{exId:[{date,sec,ok,side?}]}`, 60 por ejercicio), **aparte de `rp_logs`**: sin repeticiones ni peso, ahí contarían como serie, volumen o récord. La pantalla de fin los dice en su propia línea: «Aguantaste 3 veces, 2 hasta el final», o «todas hasta el final»; si ninguna llegó, el tiempo («Aguantaste 3 veces, 37 segundos en total»), que «0 completos» suena a fracaso y parar antes también cuenta. Si se cierra sin ningún ejercicio marcado, los segundos ya están guardados y el final lo dice, en vez de «Nada nuevo que guardar»: «Aguantaste 2 veces, 21 segundos en total, y queda guardado», y por qué no se anota como entreno (HU-103). «Sostén» y «sostenes» son palabras de este documento y del código: en Colombia son ropa interior y **no salen en la app** (HU-98). Repetir uno con la flecha lo sustituye, y descartar la sesión se los lleva. El cardio (la caminadora y la marcha en el sitio) tiene el mismo «Paré antes»: lo da por hecho y sigue, sin anotar los segundos (HU-95). **El equilibrio a una pierna se alarga**: al cerrar la segunda sesión seguida con todas las series y lados aguantados al tiempo de ahora, +5 s, hasta 45 s; de ahí, «ojos cerrados» otra vez con 20 s (`rp_doses[k][id].holdSec` y `nivel`). El paso siguiente se avisa en la pantalla de fin, y con los ojos cerrados el temporizador recuerda tener la mano cerca de la pared. No sale como «ajustado»: no lo cambió la persona. **Y se vuelve atrás con un toque**: con los ojos cerrados, bajo el anillo está «Volver a ojos abiertos», también con la cuenta en marcha. Deja 45 s con los ojos abiertos desde esa misma serie, se deshace en su aviso, y la app no los vuelve a cerrar sola: desde el día siguiente hay un «Probar con ojos cerrados» para quien lo quiera.
+
+**El descanso se alarga con «+30 s»** (HU-128, `masDescanso`), bajo el anillo o, si no hay alto, en su esquina o a su lado: la figura y los pasos de lo que viene no ceden su sitio. Con la máquina ocupada o una serie muy dura solo se podía saltar, y al entrar la serie había que contar de cabeza. Suma a lo que queda y no repinta: la cifra, el anillo, los pitidos, la voz y el aviso de fuera van con la hora nueva; la figura y el foco no se mueven. Va fuera de la barra, que es de una sola acción, para que alargar y saltar no se confundan con el dedo. Es solo esa vez (el de siempre se cambia en «Editar rutina») y llega hasta diez minutos.
 
 **Un descanso de 0 s es 0 s.** Lo traen los calentamientos encadenados y lo puede elegir la persona al crear un ejercicio propio: la serie siguiente entra directa, sin pantalla de descanso, y la duración estimada de la rutina no le suma nada. `dose()` ya pone el descanso por defecto cuando nadie lo declara, así que `buildSteps` y `estMinutes` lo usan tal cual, nunca con `||`.
 
@@ -635,9 +670,15 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **Terminar desde el guiado, y un solo final** (HU-65). El contador de arriba («4/14») es un botón: abre «Lo que queda», con los pendientes (tocar uno lleva a su primera serie) y «Terminar y guardar». Terminar cuesta dos toques desde cualquier paso, también en el descanso o en un sostén. El guiado, «Lo que queda» y la hoja «Finalizar rutina» del detalle acaban en la misma pantalla de fin (`doneScreen`), con el anillo, tres cifras y los récords; su «Volver al inicio» va fijo abajo y lleva a Inicio de verdad: vuelve en la pila hasta Inicio, para que el atrás del teléfono no reabra la rutina ni el guiado. La tercera cifra son los kg movidos («—» si hoy no hubo carga) o, en una rutina sin nada con carga, los minutos; nunca «sin carga». «Descartar sin guardar» va en rojo y pregunta en la misma hoja con botones que dicen lo que pasa: «Descartar entreno» o «Conservar». Por debajo del 60 % de los ejercicios principales, la hoja avisa: «Para que cuente en tu semana, registra al menos N ejercicios más». Al día siguiente, al abrir la app con uno sin cerrar, ya no se puede registrar más: solo guardarlo, dejarlo para luego o descartarlo. Ahí dice lo que pasa: «Se guarda como un entreno a medias: lo hecho queda en tu historial y en tu progreso, aunque no suma en la semana» (HU-103), y si con lo de aquel día ya cuenta, no dice nada. Guardado así, la pantalla de fin lo repite debajo de la cifra que no subió, «A medias: no suma en la semana» (HU-106).
 
+**Al terminar, con qué se vuelve** (HU-129, `loQueSigue`). Donde decía «25 entrenos en total» dice «La próxima vez: Jalón al pecho 57,5 kg × 8 · Remo sentado en máquina 60 kg × 12». Es `todayTarget` con lo de hoy ya guardado, la misma propuesta que se verá al abrir la rutina: aquí no se calcula nada aparte, y una prueba con historias al azar compara las dos.
+- **Qué sale:** lo hecho hoy en esa rutina que cambia, tres como mucho: primero lo que sube de peso o quita ayuda, luego lo que pide más reps, después lo que baja, y el calentamiento al final. En salud, dos, y en palabras: «Sentarse y levantarse, 1 kg y 8 repeticiones», «en cada mano».
+- **Cuándo calla:** lo que hoy molesta y la semana de descarga (al volver ya no será eso), y si solo hubo vistos o postura. Ahí queda «Mejor racha: N semanas» o, sin ninguna, ninguna línea. La mejor racha sigue en Inicio, y el total de entrenos, en «Tu historial».
+- **Un límite:** si ese ejercicio se hace en otra rutina antes de volver a esta, la propuesta puede cambiar con lo que salga allí (HU-122).
+- **No crece:** el texto ocupa de una a tres líneas más, y las ceden la ilustración (10 % del alto, 104 px como mucho) y los márgenes. A 360 px con la letra al 130 %, 940 px donde había 941.
+
 **Compartir la sesión** (HU-32). En la pantalla de fin, bajo las cifras, un botón secundario: el grande sigue siendo «Volver al inicio». Pasa al menú del teléfono un texto plano, sin archivo ni enlace: «Casa — Fuerza A · 28 min · 6 ejercicios · 14 series» y una línea por ejercicio con sus series («hecho» si solo se marcó, «· récord» si lo hubo). Lo que no se sabe no sale, tampoco los minutos de una sesión que no los tiene. Sin menú, el texto se copia y se avisa («Copiado: pégalo donde quieras»); sin portapapeles, sale seleccionado en una hoja. Cerrar el menú sin elegir no dice nada. Compartir solo lee: no guarda ni cambia ningún dato. **Lo lee otra gente: nunca lleva notas ni peso corporal.**
 
-**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de lo que se anota en la serie, junto a «Más»; solo sale si hay por qué cambiarlo. La hoja da los de ese puesto (el original, las alternativas que elegiste y las que trae la rutina), cada uno con su figura, su aparato y «Última vez 45 kg × 10» o «Nuevo para ti». En «Otros parecidos», plegado, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), delante los que hacen lo mismo en otra estación. Si en el gimnasio a la vista no queda ninguno así, la biblioteca va delante (HU-95 y HU-99, «Relevos de la biblioteca»). No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Vale **solo hoy** si no se dice otra cosa: es una máquina ocupada. A la tercera vez seguida con el mismo, el aviso ofrece «Dejarlo fijo». Cada uno conserva su historial y su peso, y turnarse no cuenta como parón (`seTurna`).
+**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de lo que se anota en la serie, junto a «Más»; solo sale si la hoja va a tener algo que ofrecer, en casa y en el gimnasio (HU-127). La hoja da los de ese puesto (el original, las alternativas que elegiste y las que trae la rutina), cada uno con su figura, su aparato y «Última vez 45 kg × 10» o «Nuevo para ti». En «Otros parecidos», plegado, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), delante los que hacen lo mismo en otra estación. Si en el gimnasio a la vista no queda ninguno así, la biblioteca va delante (HU-95 y HU-99, «Relevos de la biblioteca»). No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Vale **solo hoy** si no se dice otra cosa: es una máquina ocupada. A la tercera vez seguida con el mismo, el aviso ofrece «Dejarlo fijo». Cada uno conserva su historial y su peso, y turnarse no cuenta como parón (`seTurna`).
 
 Lo ya registrado no se mueve: las series del original se quedan en el original, la hoja lo dice antes de elegir, y el guiado sigue en la serie 1 del nuevo. La flecha vuelve a esas series solo para corregirlas. «Solo hoy» vive en la sesión y caduca con ella o al cambiar de día. «Siempre» con el ejercicio ya terminado vale desde la próxima vez: hoy no se pide otra vez. Todo o nada: si no cabe en el teléfono, no cambia nada y se avisa.
 
@@ -651,6 +692,8 @@ Resumen del mes arriba, calendario, y las sesiones del día seleccionado con ico
 **Hoy y los días que vienen dicen qué toca** (HU-96), hasta dentro de 27 días (`SUELTOS`; eran 13, y unas vacaciones de dos semanas que empiezan a la otra no cabían: HU-115), con «Pasar a otro día» y «Descansar toda la semana» si es un entreno y «Volver a mi semana de siempre» si ese día se cambió o la semana es de descanso. Pasarlo es un toque más: el día que lo recibe. Si ese día ya tenía uno, se cambian y la fila lo dice antes («Toca Pierna: se cambian»); si no, el de salida queda en descanso. Es solo esa vez: Inicio, el Calendario y el recordatorio dicen lo mismo, y el plan no se toca. También está en «Otra rutina hoy» («Hoy no puedo: pasarlo a otro día») y en la hoja de un día del riel. No sale si hoy ya se hizo o está a medias. La postura de la mañana no cuenta como haber hecho la de fuerza: ese día aún se puede pasar o recibir un entreno, y la tarjeta de hoy lo sigue ofreciendo. Con «Siguiente de…», mover uno corre los demás: el aviso y la tarjeta del entrenador dicen qué sale de verdad y cuándo.
 **La sesión sin cerrar sale en su día** (HU-121, `cursoCal`), con lo mismo que dice Inicio: «En curso · 2 de 13 hechos» y «Continuar», que lleva al mismo sitio. Antes ese día decía «Sin actividad» mientras Inicio decía «En curso». Todavía no es un entreno: el mes no la suma ni pone punto hasta guardarla. Si la olvidaste, dice desde cuándo (HU-34). La que quedó abierta otro día sale en ese día como «Sin cerrar», con «Guardar», que abre su hoja: ahí se guarda o se descarta. Abierta y sin nada hecho no sale, como en Inicio.
 La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Debajo, un día vacío dice «Sin actividad este día.» y nada más (HU-115): el párrafo que seguía explicaba los dos botones que tiene encima; y si hoy ya lleva la tarjeta de lo que toca, ni eso. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo. Al añadirla sale «Registrada · Deshacer» cinco segundos (HU-67). **Si es de fuerza y no tiene series, su tarjeta lleva «Añadir series»** (HU-121, `manoAbre`), con clave o sin ella.
+
+**Y si ya tiene series, el mismo botón la completa** (HU-128, `manoSuma`): faltaba la 4.ª, o un ejercicio que se olvidó apuntar, y solo se podía corregir lo que había. Es la misma hoja: lo que ya estaba sale escrito, sin campos, y no se toca (para eso está «Corregir»); lo demás de la rutina sale sin apuntar y nada se da por hecho. Va a **esa** sesión, con su hora, no a otra encima, y queda igual que si se hubiera apuntado entera: ejercicios, series, kilos, récords, si cuenta en la semana y lo que se propone después (se compara con historiales al azar). Por eso se guarda de un ejercicio en uno: `entRehaz` mueve la cuenta con lo que cambió de cada uno, y con todos ya en el registro contaría de más. Hoy no sale: se sigue desde la rutina y cuenta junto. Tampoco en las de antes de los sellos, donde no se sabe qué series son suyas.
 Abre los ejercicios de esa rutina con **lo de la última vez ya puesto** (la última antes de ese día, mejor en esa rutina), cada uno plegado con sus series en una línea: si fue igual, es un toque en «Guardar 9 ejercicios». Al abrir uno se corrige con las mismas filas que «Corregir», se le añade una serie o se dice «No lo hice». Un sostén no lleva cifras y se marca.
 - **De lo que nunca se anotó no se da nada por hecho**: sale en gris, «Toca para poner sus series», y no se guarda si no se toca. Si falta un peso, se dice en cuál y se abre ahí; ninguno se inventa.
 - **El calentamiento no sale**: no cuenta y nadie recuerda cuánto fue. Tampoco se pregunta «cuántas más podías», que días después es adivinar.
@@ -664,7 +707,14 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 ### Progreso
 **Tres vistas, cada una con una pregunta** (HU-81): **Resumen**, si vas bien y qué hacer ahora; **Ejercicios**, cómo va cada uno; **Cuerpo**, peso, medidas y fotos, con registrar lo primero. El selector (`#progVistas`, pestañas con flechas del teclado) recuerda la última en `rp_prefs.progVista`. Solo se pinta la que se ve, y ninguna pasa de dos pantallas a 390 × 844. Lo que explica o se mira poco va en un plegado (`plega`, `filaPlega`): su fila ya da la cifra, y al repintar sigue como estaba. `irA("progress", id)` abre la vista y el plegado de ese bloque sin cambiar la recordada: un bloque nuevo fuera de Resumen se apunta en `PROG_DONDE`.
 
-**Qué hacer ahora enseña dos cosas como mucho**, la más importante primero, y el resto en «Ver más (N)»: la propuesta del entrenador que espera respuesta, un ejercicio estancado, el punto débil si hay algo que sumar, y la revisión si solo se ofrece. Al tocar una, nada cambia de sitio bajo el dedo; lo resuelto baja la próxima vez que se entra.
+**Qué hacer ahora enseña dos cosas como mucho**, la más importante primero, y el resto en «Ver más (N)»: la propuesta del entrenador que espera respuesta, un ejercicio estancado, el punto débil si hay algo que sumar, y la revisión si solo se ofrece. Al tocar una, nada cambia de sitio bajo el dedo; lo resuelto baja la próxima vez que se entra. Delante de todo, las rutinas que casi siempre quedan a medias (HU-129).
+
+**Lo primero es terminar** (HU-129, `casiAMedias`). A quien dejaba Tirón y Pierna a medias todas las semanas, Progreso le hablaba de la contractora de pecho; y a quien no terminaba ninguna de casa, de nada. Ahora eso va primero: «Casi siempre quedan a medias · Tirón y Pierna. ¿Las dejamos en 60 min?», con un botón por rutina (tres como mucho: las que menos se terminan) que abre «Más corta» (`openCorta`, HU-120: dice qué sale antes de cambiar nada) y «Ahora no».
+- **Cuándo sale.** Por rutina, 4 de sus últimas 5 veces; o, si entre todas son 5 de las 6 últimas, las que más quedan así y se han hecho más de una vez (de una recién puesta decía «1 de las últimas 1 veces»). «A medias» es lo que dice la semana (`media`), no otra cuenta. Simulado medio año a tres por semana: quien se queda a medias una de cada diez veces lo vería en el 3 % de los casos, quien no termina nunca, a los cinco entrenos, y quien solo falla en una rutina, a las cuatro semanas. Con 3 de 4 le salía al 16 % de los primeros.
+- **Qué no cuenta:** los días con molestia, la semana de descarga, lo de hace más de ocho semanas, una rutina que ya no está en el plan, y lo hecho cuando tenía más ejercicios o más series que ahora. Por eso, recién acortada, empieza de cero y no se le insiste.
+- **La que ya dura menos de 60 min** (las de casa, unos 25) no se deja en 60: «Quita lo que casi nunca haces: con lo demás, tu semana cuenta», y el botón abre «Editar rutina».
+- **Un no es un no.** «Ahora no», o «Dejarla así» en la propuesta, la calla ocho semanas; se deshace en el aviso. Cerrar la hoja sin más no: solo se miró, y mirar no guarda nada (HU-109). Va por rutina en `rp_prefs.mediasNo`, `{rutina: fecha}`, con su limpieza y en la copia de siempre.
+- **Lo que ocupa.** Va con el formato de «Estancado» (rótulo, nombre, porqué y salidas), y «Ahora no», sin caja, cabe en la fila de los otros dos: a 390 × 844 Progreso pasa de 1425 a 1557 px, y con la letra ancha de la prueba sigue bajo las dos pantallas.
 
 **Con cuatro estancados o más, una sola cosa que hacer** (HU-113, `EST_VARIOS`). Doce filas con tres botones cada una mandan a lo que menos ayuda: cuando se frenan tantos a la vez no suele ser cosa de cada ejercicio. Van juntos («13 ejercicios a la vez»), con lo más útil en una frase, por este orden: la descarga si ya está en marcha; completar el plan si hace menos del 80 % (la misma cuenta que la revisión semanal, `planCorto`); una semana de descarga con su botón, en masa y si no acabó otra en 28 días; y, si no, dormir, comer y probar una salida en uno o dos (en salud, descansar y seguir sin forzar). La lista queda plegada en «Ver los N», con sus salidas de siempre. El que ya prueba una salida no suma para llegar a cuatro. El entrenador recibe la misma frase (`variosFrenados`).
 
@@ -1267,8 +1317,28 @@ siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro no
   rodilla y de una en una.
 - **Contar por lado ya no deja fuera a uno propio ni, en los ejercicios grandes, a uno de la app.** Un remo a una mano de la
   biblioteca salía para el remo en máquina solo la primera vez. En lo pequeño el patrón no basta: la rotación externa y las
-  aperturas inversas comparten músculo y no son lo mismo. Solo en el gimnasio: en casa no hay máquina que se ocupe, el remo a
-  una mano va apoyado y el inclinado no, y el botón le quitaba alto a la figura con la letra grande.
+  aperturas inversas comparten músculo y no son lo mismo. En casa, desde HU-127, también sale: ver abajo.
+
+**En casa, la misma ayuda** (HU-127). «Cambiar ejercicio» callaba en el remo con mancuerna, la abducción con banda, los
+pájaros o las aperturas con banda, y «Alternativas» sí ofrecía para ellos. HU-108 lo dejó así porque en casa no hay máquina
+que se ocupe, el remo a una mano va apoyado y el inclinado no, y el botón le quita alto a la figura. Pero en casa se cambia
+por otra cosa: falta la banda, algo molesta o cansa. Lo del apoyo se dice, no se esconde. Y la figura solo cede con la letra
+grande en un teléfono estrecho, sin bajar de 120 px: ahí, junto a «cada lado», se quita el músculo, que ocupaba una línea.
+
+- **Una sola regla.** Fuera del gimnasio, `candidatosCambio` admite todo lo que `releva`, y `pintaAlt` sale de ella. A un
+  calentamiento solo lo releva otro, y por uno sin peso no se pide peso, salvo calentando. Girar el hombro y abrirlo dejan de
+  relevarse también en «Alternativas» del gimnasio (`gira`).
+- **«Más exigente» se dice y va detrás** (`EXIGE`, `masExige`). De la pared al suelo no es un relevo igual, y `harder` lo
+  ofrecía sin decirlo. Tres niveles: con apoyo, sentado o acostado; normal; y con el cuerpo encima o la espalda inclinada con peso. Uno propio lleva la dificultad del suyo de la biblioteca. El remo en el marco de la puerta, que es dejarse caer hacia atrás, no se ofrece en casa con objetivo salud. La biblioteca pasa delante si
+  trae uno más llevadero que los de la app: de la pared se va a las rodillas antes que al suelo. En el gimnasio no se dice:
+  allí se cambia de máquina, y el peso ya lo gradúa.
+- **El botón sale si la hoja tendrá algo** (`hayCambio`), también en el gimnasio: en la hiperextensión abría una hoja vacía.
+  Lo de la biblioteca se mira una vez, al llegar al ejercicio (`conBib`): si entra tarde, el botón no aparece bajo el dedo.
+  Se pide al empezar a entrenar. Mientras no está, en el gimnasio el botón sale igual, como siempre.
+- **El calentamiento que ocupa un puesto de trabajo se queda en él** (`deCalor`): las aperturas con banda por los pájaros se
+  iban al principio de la lista.
+- **Sin relevo**: press de hombro, elevaciones laterales, perro de caza, Pallof, caminata del granjero, equilibrio a una
+  pierna y marcha en el sitio. La biblioteca no trae otro fácil y sin material raro que haga lo mismo; sin él, no hay botón.
 
 ### Que siga rápida con los años (HU-118)
 
@@ -1289,6 +1359,11 @@ perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro
   también es `#guided`, y con el teléfono en el banco no se apagaba nunca. El ajuste dice «Solo mientras haces una rutina».
 - **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
   horas y la descarga (al volver a abrir, dos archivos).
+
+### Publicar v60
+
+`VERSION` pasa a «v60 · a la vista», el código a `app-v60.js` y **`CACHE` sube a `mi-rutina-v48`**. Campo nuevo, opcional:
+`rp_prefs.mediasNo` (HU-129), que va en la copia. Una copia de ahora abierta en la v59 entra entera.
 
 ### Publicar v59
 
@@ -2382,6 +2457,10 @@ pospuesto a medias cuenta como pendiente en «Lo que queda», en el aviso final 
     opcional), nunca en `rp_doses`.
   - `alternaDe(k, id)` da la alternativa del botón y pasa por el mismo filtro que la hoja
     (`sePropone`), que ahora también respeta lo guardado en «No proponer» (`rp_prefs.evitar`).
+  - `sanaDe(k, id)` (HU-127) va antes. Que carga cada uno lo dice `arSano`, la regla por articulación con que la app arma
+    (HU-120): una sola tabla, y por eso pide `entrenador.js` al anotar la molestia (`pideSana`). Vale el del mismo músculo
+    principal o uno grande que comparte el principal de uno de los dos: por la prensa, el empuje de cadera; por un remo, un
+    curl no. Tampoco da nada por un calentamiento, ni pide peso en casa por uno que no lo lleva. Sin esa tabla, lo de antes.
   - Los de tiempo con carga dejan de enseñar el botón de molestia: el criterio lo pide solo en
     repeticiones.
   - **Hoy** (HU-107): `lejosDe(id, lista)` es la regla de `sinDolor` con la lista que se le dé, y `dueleEl(id, fecha)` la usa
@@ -2448,7 +2527,8 @@ en Inicio y en cada hoja, y al revés.
 
 - **`rp_prefs.grupos`**, los nombres de grupo de `ROUTINES`, no los títulos que se ven, para que
   cambiar un título no rompa la elección. Sin el campo, o si no queda ninguno que exista, se ven los
-  cuatro; con los cuatro encendidos el campo se quita.
+  cuatro; con los cuatro encendidos el campo se quita. Sin el campo, Inicio recoge lo que no se usa en «Otras rutinas»
+  (HU-127): se calcula al pintar, sin clave nueva.
 - **Recorta listas, no datos.** La tarjeta de hoy, tu semana, el calendario, Progreso y el asistente
   no lo miran: lo del plan de hoy, lo empezado, lo elegido para hoy y lo ya hecho siguen a un toque.
   «Registrar rutina» también las enseña todas, porque lo hecho ya se hizo.
@@ -4466,8 +4546,8 @@ Son **dos sistemas, y cada uno hace el trabajo de su tamaño**:
 |---|---|---|
 | **46 px**, filas de la lista | La ilustración, **quieta** | El mapa solo aparece en los 24 que no tienen ilustración |
 | **76 px**, fila «siguiente» | La ilustración, **animada** | Es la única fila que destaca en toda la pantalla, y la única que se mueve |
-| **196 px**, «Cómo se hace» | La ilustración animada **y** el mapa, más pequeño, con su etiqueta de lado | Por fuera y por dentro a la vez |
-| **Guiado**, la serie y el descanso | La ilustración animada; sin ella, **los pasos escritos** y el mapa al lado (HU-95) | El mapa dice dónde se nota, no cómo se hace |
+| **244 px**, «Cómo se hace» (324 en pantallas anchas) | La ilustración animada **y** el mapa a su lado, con la etiqueta de por dónde se mira o, en ancho, por los dos lados | Por fuera y por dentro a la vez |
+| **Guiado**, la serie y el descanso | La ilustración animada; sin ella, **los pasos escritos** y el mapa, al lado o encima según el sitio (HU-95, HU-130) | El mapa dice dónde se nota, no cómo se hace |
 
 En la lista la figura va **engordada 0,7 px**. A 46 px la caja útil son 36, y una figura vertical
 —extensión de tríceps en polea, encogimientos— se queda en **13 px de ancho**: no es que sea
@@ -4568,6 +4648,11 @@ que no puede representar.
 | Zona **secundaria** | `--map-ayuda` |
 | Intensidad, de menos a más | `--map-c1` … `--map-c4` |
 
+**Más color es más color, también en oscuro** (HU-130). Cada tono de `--map-c1` a `--map-c4` es más **vivo** que el anterior
+(croma OKLab), no solo más claro: sobre fondo oscuro los de antes acababan en `#93c5ff`, casi blanco y con menos color que
+el tercero, y la leyenda («Más color, más cerca») decía lo contrario de lo que se veía. El principal y el último tono son
+el azul más vivo; la ayuda no llega a la mitad de su color, para que no compita. Lo miden dos pruebas: contraste y croma.
+
 **Qué región se enciende lo decide el JS**; el CSS solo pone color. Por eso cambiar de tema no toca una línea de
 JavaScript.
 
@@ -4577,40 +4662,38 @@ JavaScript.
 |---|---|
 | **46 px**, filas | Una sola vista, de cerca, sin secundarias: dos tonos en 36 px útiles no se distinguen |
 | **76 px**, fila «siguiente» | Una sola vista, de cerca si todo cabe, con secundarias |
-| **172 px**, «Cómo se hace» | **Las dos vistas**, con la zona, las secundarias y el aparato a la izquierda |
+| **«Cómo se hace»** y los pasos del guiado | Una vista junto a la figura o a los pasos; **las dos** donde el mapa va solo o hay ancho |
 
-Las dos vistas solo caben a 172 px: en una caja de 76 con su relleno, un viewBox de 102 de ancho
+Las dos vistas no caben más abajo: en una caja de 76 con su relleno, un viewBox de 102 de ancho
 deja la figura en 32 px de alto. La vista se **deduce** del lado al que pertenece la región
 primaria; `ZONAS[id].v` solo aparece donde hay que forzarla (gemelo y trapecio se leen mejor por
 detrás).
 
-### El panel de 196 px: por fuera y por dentro
+### El panel de «Cómo se hace»: por fuera y por dentro
 
-**Tres piezas**: a la izquierda qué músculo, qué secundarios y con qué aparato; en el centro la
-figura **haciendo** el ejercicio; a la derecha, más pequeño y con su etiqueta de lado, el mapa que
-dice **dónde se nota**. Son dos dibujos con dos trabajos distintos, y por eso ninguno sustituye al
-otro. Debajo van el consejo, los pasos y el vídeo.
+**Tres piezas**: arriba, en una fila, qué músculo, con qué aparato y qué secundarios; debajo, la
+figura **haciendo** el ejercicio; y a su lado el mapa que dice **dónde se nota**. Son dos dibujos
+con dos trabajos distintos, y por eso ninguno sustituye al otro. Debajo van el consejo, los pasos y
+el vídeo.
 
-El reparto está calculado y suma exacto sobre los 307 px útiles (343 menos el relleno):
-`112 texto + 12 + 123 figura + 12 + 48 mapa`. El mapa de apoyo va de **una sola silueta**: con dos
-haría falta una columna de 98 px y le comería el 41 % a la figura; metidas a la fuerza en 48, cada
-cuerpo bajaría a 21 px, la mitad del sello que ya se retiró por ilegible. Lo que se pierde al
-enseñar una vista —por qué lado estás mirando— lo dice la etiqueta, que cuesta 15 px de alto en
-vez de 52 de ancho.
+**El mapa mide lo que hace falta para leerlo** (HU-130). Hasta entonces el texto tenía su propia
+columna de 112 px y el panel 196 de alto: al cuerpo le quedaban 48 de ancho y 89 de alto, y en los
+ejercicios de piernas o de hombro se veía una mancha. Con el texto arriba **para todos** (antes solo
+en los tumbados, que por eso tenían maqueta propia) y 48 px más de alto, el cuerpo pasa a 140–150 px
+y la figura también crece. El precio son esos 48 px: a 390×844 los pasos siguen enteros a la vista,
+y a 360×740 con la letra al 130 % empiezan al deslizar. El alto va en rem además de px, para que la
+fila de texto grande no se coma los dibujos, y es fijo: mientras llega la figura, nada salta.
 
-El panel subió de 172 a 196 px porque esos 60 px del mapa no podían salir solo del ancho: sacados
-de ahí, `bird-dog` caía a 97 px de alto, **menos de los 109 que tenía sin mapa**. Y hay dos
-excepciones, las dos decididas con datos que ya existían:
+En el teléfono va **una sola silueta**, la del lado donde está el músculo, y lo que se pierde —por
+qué lado estás mirando— lo dice su etiqueta. Desde 640 px de ancho salen **las dos** (`.gm2`), a
+230 px de alto, sin etiqueta porque ya se ven ambas. Las pinta `dosMapas`, y el CSS enseña la que
+cabe. Sin ilustración (`solomapa`, 24), el mapa **es** la figura: a dos vistas y con el hueco entero.
 
-- **`gancha`** — las 18 cajas más anchas que altas (tumbados, cuadrupedia, prensa): el texto sube a
-  su propia fila y la figura cobra el ancho entero. `glute-bridge` gana un 44 %. El corte en
-  «más ancha que alta» no es redondo por gusto: es donde las dos maquetas empatan.
-- **`solomapa`** — los 24 sin ilustración: el mapa **es** la figura, sale a dos vistas y se queda
-  el hueco entero. Añadirle además un mapa chico sí sería decir dos veces lo mismo.
-
-El precio asumido: diez ejercicios casi cuadrados pierden entre un 7 y un 16 % de alto de figura.
-Es la forma que peor encaja en cualquiera de las dos maquetas. Repararlo costaría subir el panel a
-216 px, y no compensa.
+**En la serie sin dibujo, el cuerpo coge lo que sobra** (HU-130). `cabenPasos` elige primero la
+letra, como siempre; con ella puesta prueba el mapa más ancho al lado (`grande`) o, si la caja es
+ancha y alta, los dos lados encima de los pasos (`alto`), y se queda con el primero que no obligue a
+encogerla. A 390×844 pasa de 145 a unos 240 px; a 360×740 con letra grande no sobra nada y se queda
+como estaba.
 
 ### El movimiento
 
@@ -4743,6 +4826,13 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 
   Quita del nombre lo que no cambia ni el gesto ni la postura (`BIB_MATIZ`: Hammer, Smith, pausa, pies altos, a una mano,
   agarres…), de menos a más, y vuelve a preguntar a `figuraPara`; lo que nadie previó la hace callar. Si el nombre dice sentado,
   de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 508
-  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. **`deduceEj(nombre,{zona,eq,casa,salud})`** da
+  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. Desde HU-130 hay otra de 542:
+  cómo se piden en el gimnasio, en español y en inglés, y también en mayúsculas y sin tildes. Faltaban sobre todo nombres en
+  inglés («Military press», «Dumbbell curl», «Step ups»), que se arreglan con otro nombre en su ficha o una palabra en `BIB_IGUAL`,
+  no aflojando la nota. Dos salían con otra y ahora no: «Sit ups» (el dibujo del piso es el abdominal corto) y «Press francés». «Landmine
+  press arrodillado» usa la de pie, con su «Parecida a»: el tronco y el brazo van igual. El empuje de
+  cadera **a una pierna** calla: la pierna en el aire es el ejercicio, y el dibujo tiene las dos en el piso. Los que siguen sin figura, de los
+  de siempre, son los 24 que se miraron en HU-95: se volvieron a comparar y ninguna enseña ese movimiento.
+  **`deduceEj(nombre,{zona,eq,casa,salud})`** da
   sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser. Las series, las
   repeticiones y el descanso los pone **`dosisDe(pat,{casa,salud,load,hold})`** (HU-123), la misma que usa `crNuevo` del entrenador.
