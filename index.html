@@ -4136,6 +4136,11 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
   masEq=q&&addEq!=null?Object.keys(EX).filter(id=>mio(id)&&!fit(id)).length:0,
   /* HU-18: buscando uno excluido, se dice donde esta en vez de «Nada con» */
   fuera=q?Object.keys(no).filter(casa).length:0,
+  /* HU-95: y el que ya esta en la rutina, con todas las palabras en su nombre. Si lo escrito
+     es ya casi el nombre, crear otro seria repetirlo */
+  pal=t=>iaLlano(t).split(/[^a-z0-9]+/).filter(w=>w.length>3),
+  ya=q?on.filter((id,i)=>EX[id]&&on.indexOf(id)===i&&q.split(/\s+/).every(w=>iaLlano(EX[id].name).indexOf(w)>=0)):[],
+  casi=ya.some(id=>pal(q).length*2>pal(EX[id].name).length),
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
   mine=Object.keys(loadCustom()).filter(fit).sort(byName),
   cat=Object.keys(EX).filter(id=>!EX[id].custom&&fit(id)).sort(byName),
@@ -4145,15 +4150,18 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
       <div class="optsub">${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
       <div class="fbot"><button type="button" class="chip" data-ex="${esc(id)}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(e.name)}">Ver</button>
       ${e.custom?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;};
-  const deBib=pintaAddBib(k,q),hay=!!q&&mine.length+cat.length+deBib>0;
+  const filaYa=id=>{const v=$("editor").classList.contains("active")?"editor":"routine",se=!!document.querySelector(`#${v} .ex[data-ex="${id}"]`);
+    return `<div class="planopt" data-ya="${id}"${se?` onclick="addVerYa('${id}')" role="button" tabindex="0"`:""}><div class="diag">${figuraFila(id)}</div>
+      <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">Ya está en esta rutina${se?"":"; hoy queda fuera"}</div></div>${se?`<div class="optck">${ic("right","sm")}</div>`:""}</div>`;},
+    deBib=pintaAddBib(k,q),hay=!!q&&mine.length+cat.length+deBib+ya.length>0;
   /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
-  $("addNueva").hidden=hay;$("addFin").innerHTML=hay?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
-  $("addList").innerHTML=(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(row).join(""):"")
+  $("addNueva").hidden=hay;$("addFin").innerHTML=hay&&!casi?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
+  $("addList").innerHTML=ya.map(filaYa).join("")+(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(row).join(""):"")
     +(fuera?`<div class="optsub" style="padding:8px 4px">${fuera===1?"Hay uno más que está":"Hay "+fuera+" más que están"} en «Ejercicios que no haces», en Ajustes.</div>`:"")
     +(otros?`<div class="optsub" style="padding:8px 4px">${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».</div>`:"")
     +(masEq?`<div class="optsub" style="padding:8px 4px">${masEq===1?"Hay uno más":"Hay "+masEq+" más"} con otro aparato: quita el filtro «${nomEq(addEq)}» para ${masEq===1?"verlo":"verlos"}.</div>`:"")
     +(cat.length?`<h2 class="blockt">Del catálogo</h2>`+cat.map(row).join("")
-      :(q&&!fuera&&!otros&&!masEq&&!deBib?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:"")
+      :(q&&!fuera&&!otros&&!masEq&&!deBib&&!ya.length?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:"")
       +(!q&&addEq!=null&&!mine.length&&!deBib?`<div class="optsub" style="padding:8px 4px">Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.</div>`:""));}
 /* ---- HU-88: la biblioteca, debajo de lo que ya trae la app ----
    Solo los que faltan: los de la app (yaEs) y los que ya creaste salen arriba. Sin
@@ -4176,6 +4184,7 @@ function verBib(k){const n=document.querySelectorAll("#addBib .planopt").length;
    queda nada. Si ya habia uno con ese nombre, es ese */
 function addBibTo(k,sl){alVolver=()=>{const foto=fotoRutinas(),x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id;
     const r=id?ponEnRutina(k,id):x;if(r.ok)pintaAgregado(k,id,r,foto);else{volverA(foto);mergeCustom();noSePudo(r);}};sordo();history.back();}
+function addVerYa(id){alVolver=()=>veFila(id);sordo();history.back();}
 /* sordo(): el segundo toque de uno doble caeria en la rutina, sobre otro */
 function addExTo(k,id){alVolver=()=>agregaYPinta(k,id);sordo();history.back();}
 function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
