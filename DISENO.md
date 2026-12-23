@@ -1067,6 +1067,14 @@ siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro no
   aperturas inversas comparten músculo y no son lo mismo. Solo en el gimnasio: en casa no hay máquina que se ocupe, el remo a
   una mano va apoyado y el inclinado no, y el botón le quitaba alto a la figura con la letra grande.
 
+### Publicar v57
+
+`VERSION` pasa a «v57 · con cabeza», el código a `app-v57.js` y **`CACHE` sube a `mi-rutina-v45`**. Ninguna clave nueva, y un
+campo: `reps`, las repeticiones que tenía puestas la rutina, en los registros de `rp_logs` (HU-112; un entero de 1 a 100, y lo
+que no lo sea lo quita `LIMPIA`). Sin él, el rango del ejercicio, como antes. Cambia de significado un 0 en `rp_weekgoal`: es
+una semana de descanso (HU-115); antes no se guardaba ninguno. `rp_semana` conserva cuatro semanas en vez de una. Una copia de
+ahora abierta en la v56 no da error, pero allí una semana de descanso vuelve a cortar la racha.
+
 ### Publicar v56
 
 `VERSION` pasa a «v56 · a prueba de todo», el código a `app-v56.js` y **`CACHE` sube a `mi-rutina-v44`**. Ninguna clave nueva, y
