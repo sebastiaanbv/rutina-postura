@@ -136,9 +136,11 @@
     [[360,640],[390,844],[844,390],[667,375]].forEach(([w,h])=>test("a "+w+"×"+h+", y con la letra al 130 %, los que no tienen dibujo dicen cómo se hacen sin tocar nada: pasos enteros, o los primeros y «Ver todo», sin tapar la cuenta ni el botón",async app=>{
       const mal=[],l=sinDibujo(app);expect(l.length).toBeGreaterThan(20);
       try{for(const pct of [100,130]){await pantalla(app,w,h,pct);for(const [k,id] of l){pon(app,k,id);expect(app.ev("steps[stepi].id")).toBe(id);mira(app,id+" al "+pct+" %",mal);}
-          /* un nombre de tres lineas, que tambien lo son los de ahora con otra letra (GitHub) o uno propio */
-          for(const id of ["elevador_escapula","mewing_lengua"]){pon(app,l.find(x=>x[1]===id)[0],id);
-            app.ev("steps.forEach(s=>{if(s.id==='"+id+"')s.name='Estiramiento del elevador de la escápula del otro lado'});renderStep()");app.w.clearTimer();app.quieto();mira(app,id+", nombre largo, al "+pct+" %",mal);}}}
+          /* y con nombres de tres y cuatro lineas: segun la letra del teléfono lo son los de ahora, y puede serlo uno propio */
+          for(const id of ["elevador_escapula","mewing_lengua"]){pon(app,l.find(x=>x[1]===id)[0],id);let n="Estiramiento",alto=0;
+            for(const lineas of [3,4]){do{n+=" del cuello";app.ev("steps.forEach(s=>{if(s.id==='"+id+"')s.name='"+n+"'});renderStep()");const h=app.$("#guided h1");alto=Math.round(caja(h).height/parseFloat(app.w.getComputedStyle(h).lineHeight));}while(alto<lineas);
+              app.w.clearTimer();app.quieto();mira(app,id+", nombre de "+lineas+" líneas, al "+pct+" %",mal);}
+            app.reiniciarMemoria();}}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);}));
 
