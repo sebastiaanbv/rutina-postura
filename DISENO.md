@@ -547,7 +547,8 @@ Si cambia uno, se repasa el otro.
   - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
     la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
     semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso
-    así empieza por «Ojo:». Hecho, «Ver la rutina» junto a «Deshacer».
+    así empieza por «Ojo:». Hecho, «Ver la rutina» junto a «Deshacer»; si fue un ejercicio, baja hasta su
+    fila y la resalta con el destello de la recién marcada (`veFila`, HU-95).
   - **«Cambios»** guarda los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
     tocado, y borrar la conversación.
   - Con dolor, la línea de consulta va antes que la respuesta. Una señal de alarma la contesta la app sola.

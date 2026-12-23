@@ -87,6 +87,18 @@
       await di(app,"el jalón siempre está ocupado",propon(uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron",como:"alternativa",con:"jalon_pecho"})));
       expect(tarjeta(app)).toContain("se turna con Jalón al pecho");await aplica(app);expect(lista(app,"gym_tiron").length).toBe(n);expect(app.w.altDe("gym_tiron","jalon_pecho")[0]).toBe(propios(app)[0]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
 
+    /* «Ver la rutina» dejaba arriba del todo, y el recien agregado cuatro pantallas mas abajo */
+    test("«Ver la rutina» baja hasta el ejercicio que se agregó, por encima del botón, y lo resalta; el que ya existía y la alternativa, igual",async app=>{
+      const ve=async(k,id)=>{toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");const f=()=>app.$('#routine .ex[data-ex="'+id+'"]');
+        await app.hasta(()=>{const q=f().getBoundingClientRect(),c=app.$("#routCta").getBoundingClientRect();return q.top>=0&&q.bottom<=c.top+1&&(Pruebas.reducido||f().classList.contains("justdone"));},2000,"que se vea "+id);
+        expect([app.ev("curRoutine"),app.$$("#routine .justdone").length]).toEqual([k,Pruebas.reducido?0:1]);};
+      await listo(app);await di(app,"agrega face pull a la de espalda",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"})));await aplica(app);await ve("gym_tiron",propios(app)[0]);
+      await listo(app);await di(app,"agrega pec deck a empuje",propon(uno("Pec deck",{rutina:"gym_empuje"})));await aplica(app);expect(propios(app)).toEqual([]);await ve("gym_empuje","pec_deck");
+      await listo(app);await di(app,"que el jalón se turne",propon(uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron",como:"alternativa",con:"jalon_pecho"})));await aplica(app);await ve("gym_tiron","jalon_pecho");
+      /* una rutina entera se ve desde arriba, como siempre */
+      await listo(app);await di(app,"rutina",propon(rutina("Completa",CUERPO())));await aplica(app);toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");await app.espera(80);
+      expect([app.w.scrollY,app.$$("#routine .justdone").length]).toEqual([0,0]);});
+
     test("dos a la vez en la misma rutina, y quitar uno de la tarjeta deja el otro",async app=>{
       await listo(app);await di(app,"agrega face pull y dominadas",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"}),uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron"})));
       expect(ultima(app).c.length).toBe(2);suelta(app);app.$("#entLog .entcam .del").click();await aplica(app);expect(propios(app).map(i=>app.leer("rp_custom")[i].fig)).toEqual(["pull-up"]);});

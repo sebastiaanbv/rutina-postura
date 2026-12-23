@@ -585,7 +585,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      ser la siguiente se ve el doble de ancho un momento */
   .ex.justdone{isolation:isolate}
   .ex.justdone::after,.ex.filo::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:var(--primary)}
-  .ex.justdone::after{z-index:-1;border-radius:inherit;animation:flash var(--dur-ring) linear}
+  .ex.justdone::after{z-index:-1;border-radius:inherit;animation:flash var(--dur-ring) linear var(--tras,0s)}
   .ex.filo::before{right:auto;width:6px;animation:filo var(--dur-ring) linear}
   /* mientras la lista se recoloca (Mov.flip) cada fila lleva su fondo y el
      bloque no la recorta: el bloque ya mide lo de despues y ella aun va de camino */
@@ -5568,8 +5568,13 @@ function siguienteALaVista(seco){filaALaVista(document.querySelector("#routine .
 function filaALaVista(e,seco){const c=$("routCta");if(!e||!c)return;
   const alto=c.offsetHeight,q=e.getBoundingClientRect();if(q.top>=0&&q.bottom<=innerHeight-alto)return;
   $("routine").style.setProperty("--pie",alto+"px");aLaVista(e,seco);}
+/* HU-95: se llega a la rutina a por un ejercicio: su fila a la vista y con el destello de la
+   recien marcada, que espera a que entre la pantalla. Despues de que el navegador reponga
+   su desplazamiento */
+function veFila(id){Mov.tras(()=>{const v=$("editor").classList.contains("active")?"editor":"routine",e=document.querySelector(`#${v} .ex[data-ex="${id}"]`);if(!e)return;
+  (v==="editor"?aLaVista:filaALaVista)(e,true);if(!Mov.quieto){e.style.setProperty("--tras","var(--dur-screen)");e.classList.add("justdone");}});}
 /* el destello y el filo se quitan al acabar, no con un reloj aparte */
-$("routine").addEventListener("animationend",e=>{const c={flash:"justdone",filo:"filo"}[e.animationName];if(c)e.target.classList.remove(c);});
+for(const v of ["routine","editor"])$(v).addEventListener("animationend",e=>{const c={flash:"justdone",filo:"filo"}[e.animationName];if(c)e.target.classList.remove(c);});
 function routineProgressText(k){const l=effList(k),n=hechosHoy(k).length;
   return `${n} de ${l.length} ${plural(n,"hecho","hechos")} hoy`;}
 /* HU-72: el anillo ya pintado gira hasta su nuevo punto. Pintarlo de nuevo le
