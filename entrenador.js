@@ -2132,6 +2132,7 @@ const AR_TIT="Que la app la arme",AR_MIN=[20,30,45,60,75],AR_DIAMAX=10,   /* ser
     core:["dead_bug bird_dog / pallof_banda","dead_bug bird_dog / pallof_banda"]},
   /* si de un gesto no queda nada, con cual se cubre */
   AR_SINO={rodilla:"zancada cuadriceps",zancada:"rodilla",cadera:"abductor",femoral:"cadera",empuje_h:"pecho",empuje_v:"lateral",jalon:"remo dorsal",remo:"jalon dorsal",silla:"rodilla zancada"},
+  AR_MOVIL="wall_angels movilidad_cervical extension_toracica pec_puerta trapecio_superior gato_camello piernas_pared",
   /* lo que en salud no se propone: pide mucha fuerza, o caer con el peso encima */
   AR_DURO="flexiones hack_squat sentadilla_smith sentadilla_bulgara fondos_paralelas remo_invertido press_frances".split(" "),
   AR_TODO="pecho espalda cuadriceps isquios gluteo delt_lateral delt_posterior delt_anterior biceps triceps gemelo aductores",
@@ -2142,13 +2143,13 @@ const AR_TIT="Que la app la arme",AR_MIN=[20,30,45,60,75],AR_DIAMAX=10,   /* ser
      no le pide lo mismo a la articulacion / y lo que ademas no vale, aunque el musculo sea otro, por ejercicio o por gesto: con el
      hombro, apoyarse en los brazos, llevarlos arriba o estirarlo con peso; con la espalda baja, una barra encima o remar sin apoyo.
      Ante la duda, fuera */
-  AR_DUELE={empuje_v:"extension_triceps_polea / colgado_escapular flexiones_inclinadas wall_angels pullover_polea apertura_toracica_rack",
-    empuje_h:"extension_triceps_polea / colgado_escapular pullover_polea",
-    aisla_pecho:"extension_triceps_polea / empuje_v press_frances extension_triceps_sobrecabeza_polea extension_triceps_db colgado_escapular pullover_polea",
+  AR_DUELE={empuje_v:"extension_triceps_polea / pec_puerta colgado_escapular flexiones_inclinadas wall_angels pullover_polea apertura_toracica_rack",
+    empuje_h:"extension_triceps_polea / wall_angels pec_puerta colgado_escapular pullover_polea",
+    aisla_pecho:"extension_triceps_polea / empuje_v press_frances extension_triceps_sobrecabeza_polea extension_triceps_db wall_angels pec_puerta colgado_escapular pullover_polea",
     traccion_v:"remo_maquina remo_polea remo_db pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db",
     traccion_h:"jalon_pecho pullover_polea pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado",
     aisla_espalda:"remo_maquina remo_polea remo_db pec_deck_inverso extension_triceps_polea / empuje_v",
-    aisla_hombro:"jalon_pecho remo_maquina remo_polea remo_db remo_banda / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pullover_polea aperturas_db elevaciones_laterales colgado_escapular wall_angels",
+    aisla_hombro:"jalon_pecho remo_maquina remo_polea remo_db remo_banda / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pullover_polea aperturas_db elevaciones_laterales colgado_escapular wall_angels pec_puerta",
     aisla_biceps:"remo_maquina remo_polea remo_db / colgado_escapular caminata_granjero",aisla_triceps:"pullover_polea / colgado_escapular",
     rodilla:"maquina_gluteo hip_thrust_db puente_gluteo_banda abductores_maquina abduccion_banda",cadera:"curl_femoral_sentado curl_femoral / aductores_maquina",
     aisla_isquios:"maquina_gluteo hip_thrust_db puente_gluteo_banda elevacion_pantorrilla",aisla_gluteo:"hack_squat maquina_gluteo hip_thrust_db / aductores_maquina",
@@ -2205,7 +2206,7 @@ const directo=(id,m)=>(MUSC[id]||{})[m]===1,AR_SOLO=["silla","equilibrio","agarr
 /* que rutinas y con que. o: {que, dias, de, min, mas}; v: la vuelta; D7: que dias de la semana. Da [{t,l:[{id,s,w}],toca:[dias],falta}]: falta,
    los musculos de ese dia que no llegan a su meta y a los que aun les cabria trabajo; en tarde, los que no cupieron por tiempo. pide: los
    musculos de «Mas de», si en una primera vuelta alguno se quedo sin un ejercicio suyo */
-function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,G=Object.assign({},muscGoal()),mas=(AR_MAS[o.mas]||[0,""])[1].split(" ").filter(Boolean),gym=!Q.casa,
+function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,una=o.que==="rutina",G=Object.assign({},muscGoal()),mas=(AR_MAS[o.mas]||[0,""])[1].split(" ").filter(Boolean),gym=!Q.casa,
     S=[],suyos=c=>AR_DIA[c][2].split(" "),pega=(i,m)=>cods.some((c,j)=>j!==i&&Math.min((D7[j]-D7[i]+7)%7,(D7[i]-D7[j]+7)%7)<2&&suyos(c).indexOf(m)>=0),usa={},enSem={},peso=m=>(AR_PESO[m]||0)*(mas.indexOf(m)>=0?2.5:1),
     ref=gym?"gym_empuje":"salud_fuerza_a",tope=min*.95,corto=min<=30,
     nMax=salud||!gym?9:Math.round(min/7.5),mide=l=>minutosDe(l.map(x=>({id:x.id,d:Object.assign(Q.d(x.id,x.s,min),x.seg?{holdSec:x.seg}:{})})),ref);
@@ -2233,33 +2234,55 @@ function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,G=Object.assig
         suyas.forEach(m=>{const g=Object.keys(ej).filter(p=>AR_SOLO.indexOf(p)<0&&directo(ej[p][0],m)).sort((a,b)=>esGrande(ej[a][0])-esGrande(ej[b][0]))[0];if(g&&!s.l.some(x=>directo(x.id,m)))pon(s,g,2);});return suyas.every(m=>s.l.some(x=>directo(x.id,m)));};
     if(!prueba(b,n0)&&!prueba(b,2)&&!salud){let i=b.length-1;while(i>=2&&!prueba(b.slice(0,i),2))i--;}});
   /* lo que falta: la serie o el ejercicio que mas acerca a las metas por minuto que cuesta */
-  const gana=(n,f,s,t)=>Object.keys(f).reduce((a,m)=>{const x=n[m]||0,y=x+f[m]*s*t,g=G[m]||0,h=z=>g?Math.min(z,g)-Math.min(z,g)*Math.min(z,g)/(2*g):0;return a+peso(m)*(h(y)-h(x))-.25*Math.max(0,y-Math.max(g+.5,x));},0),
+  const gana=(n,f,s,t)=>Object.keys(f).reduce((a,m)=>{const x=n[m]||0,y=x+f[m]*s*t,g=G[m]||0,h=z=>g?Math.min(z,g)-Math.min(z,g)*Math.min(z,g)/(2*g):0;return a+peso(m)*(h(y)-h(x))-(mas_?.05:.25)*Math.max(0,y-Math.max(g+.5,x));},0),
     llenan=Object.keys(AR_EJ).filter(p=>AR_SOLO.indexOf(p)<0);
-  let tarde={};
-  for(let i=0;i<200;i++){const n=va();let mejor=null;tarde={};
-    S.forEach(s=>{if(!s.m.length)return;const M=s.T[""]=s.T[""]||mide(s.l),hoy=arSuma(s.l),F=s.l.filter(x=>!x.w),cabe=(f,k)=>Object.keys(f).every(m=>(hoy[m]||0)+f[m]*k<=(salud?6:AR_DIAMAX)&&(n[m]||0)+f[m]*k*s.toca.length<=CR_SEMANA[0]),
+  /* HU-126: en tres vueltas. Con las reglas de siempre un dia se acababa en 35 minutos con cinco musculos sin llegar: a los suyos ya les
+     bastaba, y lo que faltaba tocaba la vispera. Con lo puesto quieto, lo que quede de rato va: 1, a algo suelto de hombro, brazo o gemelo,
+     que de un dia para otro se recuperan; 2, en casa, donde el peso es poco, tambien a uno de lo grande, con tres series si toca la vispera o al
+     otro dia. Los topes de un dia, los mismos */
+  /* como queda un dia: sin calentar de mas si se quedo corto, en su orden, con lo que dura y lo suyo que no llega */
+  const cierra=s=>{const hoy=arSuma(s.l),fin=va(),meta=muscGoal(),falta=suyos(s.c).filter(m=>meta[m]&&(fin[m]||0)<meta[m]-1&&(hoy[m]||0)<=(salud?6:AR_DIAMAX)-1),
+      k=mide(s.l),n=salud?arSuaves(s):k<=45?3:k<=60?4:5;let w=0;const l=s.l.filter(x=>!x.w||++w<=n),
+      /* la app pone cada suelto justo detras de los basicos de su musculo (sitioDe), asi que el ultimo que llega queda primero: se
+         dan del reves, y quedan los musculos grandes, luego hombro y brazo, y al final el segundo toque. Los que ese dia no tienen
+         basico van al final segun llegan: esos, del derecho (con el hombro mal, el pecho se quedaba el ultimo) */
+      z=x=>{const f=MUSC[x.id]||{},m=Object.keys(f).sort((a,b)=>f[b]-f[a])[0],n=Object.keys(AR_PESO).indexOf(m)+(suyos(s.c).indexOf(m)>=0?0:20);
+        return x.w||!m||esGrande(x.id)?-1:l.some(y=>!y.w&&esGrande(y.id)&&zonasEj(y.id).indexOf(musculoDe(x.id))>=0)?n:100-n;},
+      q=l.map((x,i)=>[z(x),i,x]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);return {falta:falta,l:q,M:mide(q)};};
+  let tarde={},mas_=0,sin=false,va0=null;const CHICOS="delt_lateral delt_posterior biceps triceps gemelo".split(" "),
+    toca=(s,m)=>s.m.indexOf(m)>=0||!una&&!salud&&(mas_>0&&CHICOS.indexOf(m)>=0||mas_>1&&AR_PESO[m]>=.9);
+  for(let i=0;i<300;i++){const n=va();let mejor=null;tarde={};
+    S.forEach(s=>{if(!s.m.length)return;const M=s.T[""]=s.T[""]||mide(s.l),hoy=arSuma(s.l),F=s.l.filter(x=>!x.w),cabe=(f,k)=>Object.keys(f).every(m=>(hoy[m]||0)+f[m]*k<=(salud?6:mas_>1&&AR_PESO[m]>=.9&&pega(s.toca[0],m)?3:AR_DIAMAX)&&(n[m]||0)+f[m]*k*s.toca.length<=CR_SEMANA[0]),
         mira=(x,k,nuevo)=>{const f=MUSC[x.id]||{},l=nuevo?s.l.concat(x):s.l.map(y=>y===x?Object.assign({},y,{s:y.s+k}):y),q=x.id+(nuevo?"+":""),T=cabe(f,k)?s.T[q]=s.T[q]||mide(l):Infinity;
           if(T>tope){if(T<Infinity)Object.keys(f).forEach(m=>{tarde[m]=1;});return;}const c=Math.max(1,T-M)+.5,p=gana(n,f,k,s.toca.length)/c*(nuevo&&enSem[x.id]?.85:1)*(!nuevo&&x.s>2&&!gym?.8:1);
           if(p>.004&&(!mejor||p>mejor.p+1e-9))mejor={p:p,s:s,x:x,k:k,nuevo:nuevo};};
       F.forEach(x=>{if(MUSC[x.id]&&x.s<(salud?3:4))mira(x,1);});
       if(F.length<nMax)llenan.forEach(p=>{const id=toma(s,p);if(!id||F.some(y=>arIgual(y.id,id)||s.t==="todo"&&y.g===p))return;const f=MUSC[id]||{},z=Object.keys(f).sort((a,b)=>f[b]-f[a])[0];
         /* el segundo toque, con uno suelto y no con otro basico: no cansa lo de ese dia */
-        if(s.m.indexOf(z)>=0&&(suyos(s.c).indexOf(z)>=0||!esGrande(id)&&!F.some(y=>(MUSC[y.id]||{})[z]===1)))mira({id:id,s:2,g:p},2,true);});});
-    if(!mejor)break;
+        if(toca(s,z)&&(suyos(s.c).indexOf(z)>=0||(!esGrande(id)||mas_>1)&&!F.some(y=>(MUSC[y.id]||{})[z]===1)))mira({id:id,s:2,g:p},2,true);});});
+    if(!mejor){
+      /* si el dia es lo que dice su nombre, y si trae lo de «Mas de», se mira con lo suyo solo: un dia de pierna no lo es por llevar brazo */
+      if(!mas_){va0=va();S.forEach(s=>{s.sano=cierra(s);});
+        sin=mas.some(m=>!S.some(s=>s.l.some(x=>directo(x.id,m)))&&S.some(s=>suyos(s.c).indexOf(m)>=0)&&Object.keys(ej).some(p=>AR_SOLO.indexOf(p)<0&&directo(ej[p][0],m)));if(sin&&!pide)break;}
+      if(salud||mas_>=(gym?1:2))break;mas_++;S.forEach(s=>{s.T={};});continue;}
     mejor.s.T={};   /* lo que dura cada opcion solo cambia en el dia que se toco */
     if(mejor.nuevo){mejor.s.l.push(mejor.x);usa[mejor.x.g]=(usa[mejor.x.g]||0)+1;enSem[mejor.x.id]=(enSem[mejor.x.id]||0)+1;}else mejor.x.s+=mejor.k;}
-  /* un dia que se queda corto porque ya no falta nada no necesita calentar como uno largo */
-  const fin=va(),meta=muscGoal(),sin=mas.filter(m=>!S.some(s=>s.l.some(x=>directo(x.id,m)))&&S.some(s=>suyos(s.c).indexOf(m)>=0)&&Object.keys(ej).some(p=>AR_SOLO.indexOf(p)<0&&directo(ej[p][0],m)));
-  if(sin.length&&!pide)return arElige(o,v,Q,cods,D7,mas);
-  const R=S.map(s=>{const hoy=arSuma(s.l);s.falta=suyos(s.c).filter(m=>meta[m]&&(fin[m]||0)<meta[m]-1&&(hoy[m]||0)<=(salud?6:AR_DIAMAX)-1);
-    const k=mide(s.l),n=salud?9:k<=45?3:k<=60?4:5;let w=0;s.l=s.l.filter(x=>!x.w||++w<=n);
-    /* la app pone cada suelto justo detras de los basicos de su musculo (sitioDe), asi que el ultimo que llega queda primero: se
-       dan del reves, y quedan los musculos grandes, luego hombro y brazo, y al final el segundo toque. Los que ese dia no tienen
-       basico van al final segun llegan: esos, del derecho (con el hombro mal, el pecho se quedaba el ultimo) */
-    const z=x=>{const f=MUSC[x.id]||{},m=Object.keys(f).sort((a,b)=>f[b]-f[a])[0],n=Object.keys(AR_PESO).indexOf(m)+(suyos(s.c).indexOf(m)>=0?0:20);
-      return x.w||!m||esGrande(x.id)?-1:s.l.some(y=>!y.w&&esGrande(y.id)&&zonasEj(y.id).indexOf(musculoDe(x.id))>=0)?n:100-n;};
-    s.l=s.l.map((x,i)=>[z(x),i,x]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);return Object.assign(s,{M:mide(s.l)});});
-  R.tarde=tarde;R.va=fin;return R;}
+  if(sin&&!pide)return arElige(o,v,Q,cods,D7,mas);
+  if(salud)S.forEach((s,i)=>arSobra(s,i,o,Q,l=>mide(l)<=tope));
+  const fin=va(),R=S.map(s=>{Object.assign(s,cierra(s));s.lleno=s.l.filter(x=>!x.w).length>=nMax;
+    /* lo que falta y ese dia no puede llevar: toca la vispera o al otro dia */
+    s.veda=Object.keys(G).filter(m=>AR_PESO[m]>.2&&(fin[m]||0)<muscGoal()[m]-1&&!toca(s,m)&&pega(s.toca[0],m));return s;});
+  R.tarde=tarde;R.va0=va0;return R;}
+/* HU-126: en salud la fuerza se acaba pronto, y pedir 45 minutos daba 20. Lo que sobra va a lo que a esa edad mas ayuda y no cansa: marcha,
+   una vuelta mas de equilibrio y movilidad, de pie primero. La marcha, hasta un tercio del rato
+   y no mas de 15 minutos en el sitio o 20 en la caminadora: va delante, y lo demas pide llegar fresco. El dia sin fuerza, que es el de
+   menos ejercicios, admite mas movilidad */
+const arSuaves=s=>s.t==="equilibrio"?12:9;
+function arSobra(s,i,o,Q,cabe){const F=s.l.filter(x=>!x.w),m=s.l.find(x=>x.w&&EX[x.id].type==="cardio"),e=F.find(x=>x.g==="equilibrio"),sube=(x,k,n)=>{const y=x[k];x[k]=n;if(!cabe(s.l)){x[k]=y;return false;}return true;},
+    L=AR_MOVIL.split(" ").filter(id=>Q.vale(id)&&!s.l.some(x=>x.id===id)),mueve=()=>{const id=L.splice(L.length?i*2%L.length:0,1)[0];if(id&&s.l.filter(x=>x.w).length<arSuaves(s)&&cabe(s.l.concat({id:id,w:1})))s.l.push({id:id,w:1});};
+  const seg=()=>m?m.seg||EX[m.id].holdSec:0,anda=a=>{while(m&&seg()<a&&sube(m,"seg",seg()+60));};
+  anda(300);if(e)sube(e,"s",3);mueve();mueve();anda(600);mueve();mueve();anda(Math.min(o.min*20,Q.casa?900:1200));
+  if(s.t==="equilibrio"){mueve();mueve();mueve();}}
 /* las ordenaciones distintas de l, la suya primero; y los grupos de n */
 const arOrdenes=l=>l.length<2?[l]:[].concat(...l.map((x,i)=>l.indexOf(x)<i?[]:arOrdenes(l.filter((y,j)=>j!==i)).map(r=>[x].concat(r)))),
   arGrupos=(l,n)=>n?[].concat(...l.map((x,i)=>arGrupos(l.slice(i+1),n-1).map(r=>[x].concat(r)))):[[]];
@@ -2295,9 +2318,9 @@ const arHuella=S=>S.map(s=>s.l.filter(x=>!x.w).map(x=>x.id).sort().join(" ")).so
    mitad del rato. «corto», y ese vale si no hay otra: no llega al 60 % y a algo de ese dia le faltan series. Con 40 minutos ya vale */
 const arCon=(Q,m)=>Object.keys(Q.ej).some(p=>Q.ej[p].some(id=>(MUSC[id]||{})[m]>=1)),AR_GESTO={empuje:[/^empuje/,"sin empujes"],tiron:[/^traccion/,"sin remo ni jalón"],
     pierna:[/^(rodilla|cadera|zancada|aisla_cuadriceps|aisla_isquios|aisla_gluteo|aductores)/,"sin nada de pierna"]},
-  arCojo=(s,o,Q)=>{const F=s.l.filter(x=>!x.w&&MUSC[x.id]),g=AR_GESTO[s.t],corto=p=>s.M<Math.min(o.min*p,40);return s.t==="equilibrio"?"":g&&!F.some(x=>g[0].test(patronDe(x.id)))?g[1]:F.length<(o.min<=20?2:Q.D.length&&o.min>30?4:3)||Q.D.length&&corto(.5)?"casi vacío":Q.D.length&&corto(.6)&&s.falta.some(m=>arCon(Q,m))?"corto":"";},
+  arCojo=(d,o,Q)=>{const s=Object.assign({},d,d.sano),F=s.l.filter(x=>!x.w&&MUSC[x.id]),g=AR_GESTO[s.t],corto=p=>s.M<Math.min(o.min*p,40);return s.t==="equilibrio"?"":g&&!F.some(x=>g[0].test(patronDe(x.id)))?g[1]:F.length<(o.min<=20?2:Q.D.length&&o.min>30?4:3)||Q.D.length&&corto(.5)?"casi vacío":Q.D.length&&corto(.6)&&s.falta.some(m=>arCon(Q,m))?"corto":"";},
   /* cuanto cubre de las metas de la semana. Las primeras series de un musculo rinden mas: uno a medias pesa mas que otro completo */
-  arCubre=S=>{const G=muscGoal();return Object.keys(G).reduce((a,m)=>{const x=G[m]?Math.min(1,(S.va[m]||0)/G[m]):0;return a+(AR_PESO[m]||0)*x*(2-x);},0);},
+  arCubre=S=>{const G=muscGoal();return Object.keys(G).reduce((a,m)=>{const x=G[m]?Math.min(1,(S.va0[m]||0)/G[m]):0;return a+(AR_PESO[m]||0)*x*(2-x);},0);},
   arDe=cods=>{const l=cods.map(c=>AR_DE[AR_DIA[c][0]].toLowerCase()).filter(sinRepetir);return crLista(l);};
 /* los otros repartos de n dias; con cuatro y con cinco, tambien uno con un solo dia de pierna, por si lo que queda no da para dos.
    Cuatro de cuerpo entero juntarian dos dias seguidos lo mismo: de ahi en adelante, no */
@@ -2307,6 +2330,7 @@ const arOtros=n=>[["empuje","tiron","pierna","empuje","tiron","pierna"],["torso"
 const arPorque=(de,a,t,m)=>{const n=l=>l.filter(c=>AR_DIA[c][0]===t).length,x=AR_DE[t].toLowerCase();return !n(a)?"un día de "+x+" se queda "+m:n(a)<n(de)?"lo que queda de "+x+" no da para "+["","un día","dos días","tres días"][n(de)]:"repartido en "+arDe(de)+", un día se queda "+m;};
 /* lo que dijo que ya no molesta no cuenta: ni al elegir ni al aplicar (ar.sin) */
 function arArma(o,v,ya){const sin=Object.keys(o).filter(k=>/^d_/.test(k)&&o[k]==="no").map(k=>k.slice(2)),baja=sin.filter(id=>conMolestia(id));return arSin(sin,()=>arArma0(o,v,ya,sin,baja));}
+const AR_NADA="Con lo que no haces, lo que te molesta y los aparatos que marcaste no queda con qué armarla. Revísalo en Ajustes.";
 function arArma0(o,v,ya,sin,baja){if(!entS)entS=entCargaCharla();mergeCustom();
   const Q=arQuien(),una=o.que==="rutina",n0=una?1:o.dias,da=(cods,n,q)=>{const w=una?{D:[0],cods:cods}:arCuando(n,cods,o.quiere),D=w.D,S=arElige(o,v,q||Q,w.cods,D),mal=S.map(s=>arCojo(s,o,Q));
       return {S:S,D:D,n:n,cods:cods,fuera:!!w.fuera,mal:mal,cojo:mal.some(Boolean),hueco:mal.some(x=>x&&x!=="corto")};},
@@ -2324,11 +2348,11 @@ function arArma0(o,v,ya,sin,baja){if(!entS)entS=entCargaCharla();mergeCustom();
     else if(r0.cojo&&!una&&n0>2){r=mas(bien([r0].concat(L)));for(let n=n0-1;n>2&&!r;n--)r=mas(bien(X(arOtros(n),n)));r=r||da(["A","B","C"],3);if(r.cods.join()===r0.cods.join())r=r0;}
     if(r!==r0){const q=r0.cojo&&Q.D.length&&arSin(Q.D,()=>da(r0.cods,n0,arQuien())),va=x=>!!x&&(!r0.hueco||x!=="corto"),
         /* se nombra el dia que peor queda; si lo hay, uno que sin la molestia estaba bien */
-        peor=f=>r0.mal.map((x,i)=>i).filter(i=>va(r0.mal[i])&&f(i)).sort((a,b)=>r0.S[a].M-r0.S[b].M),j=peor(i=>!(q&&va(q.mal[i]))),i=j.concat(peor(()=>true))[0],por=q&&j.length?"con lo que te molesta":"con tus aparatos"+(Q.D.length?", lo que no haces y lo que te molesta":" y lo que no haces");
+        peor=f=>r0.mal.map((x,i)=>i).filter(i=>va(r0.mal[i])&&f(i)).sort((a,b)=>r0.S[a].sano.M-r0.S[b].sano.M),j=peor(i=>!(q&&va(q.mal[i]))),i=j.concat(peor(()=>true))[0],por=q&&j.length?"con lo que te molesta":"con tus aparatos"+(Q.D.length?", lo que no haces y lo que te molesta":" y lo que no haces");
       menos=(una?"Es de "+arDe(r.cods):r.n<n0?"Van "+r.n+" días y no "+n0:"Van de "+arDe(r.cods))+(r0.cojo?": "+por+", "+arPorque(r0.cods,r.cods,r0.S[i].t,r0.mal[i])+".":r0.fuera&&!r.fuera?": marcaste días seguidos, y de "+arDe(r0.cods)+" repetirían músculo sin descanso.":": con lo que te molesta, así se cubre más que con "+arDe(r0.cods)+".");}}
   if(r.fuera)menos+=(menos?" ":"")+"No van en los días que marcaste: son seguidos y repetirían músculo sin descanso.";
   else if(!una&&(o.quiere||[]).length===7&&r.n===6)menos+=(menos?" ":"")+"Marcaste los siete: "+DOWLONG[DIAS7.find(i=>r.D.indexOf(i)<0)]+" queda libre para descansar.";
-  if(r.S.every(s=>s.l.filter(x=>!x.w&&MUSC[x.id]).length<2)&&r.S.some(s=>s.t!=="equilibrio"))return {e:"Con lo que no haces, lo que te molesta y los aparatos que marcaste no queda con qué armarla. Revísalo en Ajustes."};
+  if(r.S.every(s=>s.l.filter(x=>!x.w&&MUSC[x.id]).length<2)&&r.S.some(s=>s.t!=="equilibrio"))return {e:AR_NADA};
   const S=r.S,h=arHuella(S);if((ya||[]).indexOf(h)>=0)return {repe:true};arNombra(S,una?[]:arViejas());
   const lista=s=>s.l.map(x=>({ejercicio:x.id,series:x.w?null:x.s,reps:null,segundos:x.seg||null,descanso_s:x.w||!MUSC[x.id]?null:Q.d(x.id,1,o.min).rest,alternativas:null})),
     /* el musculo que pidio, primero, si ese dia hay un basico que lo trabaje */
@@ -2349,7 +2373,8 @@ function arFaltan(){const h=arHechas(),m=metaViva(),l=wkKey(new Date()),I=histIn
 /* lo que se dice de ella: a que no llega y por que, lo que se dejo fuera, y si sobra tiempo. Cada razon, solo si es la de verdad */
 function arNotas(o,c,S,Q,sin,baja){const G=muscGoal(),out=[],D=Q.D,Q0=D.length?arSin(D,arQuien):Q,cortas=S.filter(s=>s.M<o.min*.88),nom=l=>crLista(l.map(x=>crMus(x))),
     duele=m=>!arCon(Q,m)&&arCon(Q0,m);
-  if(o.que!=="rutina"){let bajan=[];const antes=arVaBien(),l=crEnsaya(()=>{const s0=crSemana0();entTipo(c).h(c);const w=antes&&arFaltan();if(w)out.push(w);bajan=crBajan(s0).map(x=>x[0]);return Object.keys(G).filter(m=>AR_PESO[m]>.2&&G[m]&&plannedSets(m)<G[m]-1).map(m=>[m,plannedSets(m),G[m]]);}),
+  let bien=false;
+  if(o.que!=="rutina"){let bajan=[];const antes=arVaBien(),l=crEnsaya(()=>{const s0=crSemana0();entTipo(c).h(c);const w=antes&&arFaltan();if(w)out.push(w);bajan=crBajan(s0).map(x=>x[0]);bien=Object.keys(G).every(m=>!G[m]||!AR_PESO[m]||plannedSets(m)>=G[m]-(Q.salud?.5:1));return Object.keys(G).filter(m=>AR_PESO[m]>.2&&G[m]&&plannedSets(m)<G[m]-1).map(m=>[m,plannedSets(m),G[m]]);}),
       cero=l.filter(x=>x[1]<1&&!arCon(Q,x[0])).map(x=>x[0]),mol=cero.filter(duele),otros=cero.filter(m=>mol.indexOf(m)<0),r=l.filter(x=>cero.indexOf(x[0])<0&&bajan.indexOf(x[0])<0).sort((a,b)=>a[1]/a[2]-b[1]/b[2]);
     if(mol.length)out.push("Sin series para "+nom(mol)+": lo que "+plural(mol.length,"lo","los")+" trabaja carga lo que te molesta.");
     if(otros.length)out.push("Sin series para "+nom(otros)+": con lo que no haces y tus aparatos no queda con qué.");
@@ -2357,8 +2382,12 @@ function arNotas(o,c,S,Q,sin,baja){const G=muscGoal(),out=[],D=Q.D,Q0=D.length?a
   /* en una suelta no hay metas que lo digan: de lo que pidio, lo que no trae */
   else if(o.mas){const f=AR_MAS[o.mas][1].split(" ").filter(m=>S.some(s=>AR_DIA[s.c][2].split(" ").indexOf(m)>=0&&!s.l.some(x=>directo(x.id,m)))),no=f.filter(m=>!arCon(Q,m)),si=f.filter(m=>no.indexOf(m)<0);
     if(si.length)out.push("En "+o.min+" min no cupo uno propio para "+nom(si)+".");if(no.length)out.push("No queda con qué hacer uno propio para "+nom(no)+".");}
-  if(cortas.length){const f=[].concat(...cortas.map(s=>s.falta)),por=[cortas.some(s=>!s.falta.length)?"lo de ese día ya tiene sus series":"",f.length?"no queda otro ejercicio que sume"+(f.some(m=>D.length&&arMenos(m,Q,Q0))?" sin cargar lo que te molesta":""):""].filter(Boolean);
-    out.push((o.que==="rutina"?"Dura":"Si alguna dura")+" menos de "+o.min+" min"+(o.que==="rutina"?" porque ":", es porque ")+por.join(" o porque ")+".");}
+  /* por que dura menos de lo que pidio. HU-126: si ya no falta nada en la semana, eso, que es lo que quiere saber */
+  if(cortas.length){const una=o.que==="rutina",f=[].concat(...cortas.map(s=>s.falta)),lleno=cortas.filter(s=>s.falta.length&&s.lleno),veda=!una&&!Q.casa&&[].concat(...cortas.map(s=>s.veda)).filter(sinRepetir),
+      trae=Q.salud?[["equilibrio",y=>y.g==="equilibrio"],["marcha",y=>EX[y.id].type==="cardio"],["movilidad",y=>y.w&&AR_MOVIL.split(" ").indexOf(y.id)>=0]].filter(x=>cortas.every(s=>s.l.some(x[1]))).map(x=>x[0]):[],
+      por=!una&&!Q.salud&&bien?["con esto tu semana ya llega a sus metas, y más series casi no suman"]:[cortas.some(s=>!s.falta.length)?trae.length>1?(bien&&!una?"la fuerza de la semana ya está, y cada día ":"ya ")+"trae "+crLista(trae):"lo de ese día ya tiene sus series"+(veda.length?" y lo que falta ("+nom(veda)+") toca la víspera o al otro día, y necesita descanso":""):"",
+        lleno.length?"ya lleva "+lleno[0].l.filter(x=>!x.w).length+" ejercicios, y más en un día rinden poco":"",f.length&&lleno.length<cortas.filter(s=>s.falta.length).length?"no queda otro ejercicio distinto que sume"+(f.some(m=>D.length&&arMenos(m,Q,Q0))?" sin cargar lo que te molesta":""):""].filter(Boolean);
+    out.push((una?"Dura":"Si alguna dura")+" menos de "+o.min+" min"+(una?" porque ":", es porque ")+por.join(" o porque ")+".");}
   if(D.length){const l=[].concat(...S.map(s=>s.l.map(x=>x.id))).filter(sinRepetir).filter(id=>!sinDolor(id,D));
     out.push("No lleva lo que te molesta ni lo que carga igual esa zona: "+crLista(D.slice(0,3).map(sinParentesis))+". Cuando se te pase, ármala otra vez; si sigue, consúltalo.");
     if(l.length)out.push(crLista(l.slice(0,4).map(sinParentesis).concat(l.length>4?l.length-4+" más":[]))+plural(l.length,": trabaja cerca, con otro gesto. Si te molesta, para.",": trabajan cerca, con otro gesto. Si alguno te molesta, para."));}

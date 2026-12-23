@@ -273,6 +273,33 @@
         if(g&&n<g-1&&["delt_anterior","aductores","trapecio_cuello"].indexOf(m)<0&&!/No llegan? a su meta|Bajan? sus series|Sin series para/.test(x.n))di(m+" se queda en "+n+" de "+g+" y no lo dice");});}
     return mal;}
 
+  /* ---- los minutos que se le dan (HU-126) ---- */
+  escenario("Armar sin clave · usa los minutos que se le dan (HU-126)",masa,()=>{
+    /* los que la semana puede completar: sin aparato, el gemelo no; y los de paso no cuentan */
+    const DE="pecho espalda cuadriceps isquios gluteo delt_lateral delt_posterior biceps triceps gemelo".split(" "),falta=(x,tol)=>DE.filter(m=>x.g[m][1]&&x.g[m][0]<x.g[m][1]-(tol||1)),
+      dias=x=>x.d.map(k=>x.R.find(r=>r.k===k)).filter(Boolean),LLEGA="tu semana ya llega a sus metas";
+    test("cuatro días de una hora en gimnasio: el segundo de pierna no se queda en 34 minutos con hombro y brazo sin llegar",async app=>{await app.ev("entCarga()");
+      pon(app,masa());const x=mira(app,sem(4,60)),D=dias(x);expect(D.length).toBe(4);D.forEach(r=>expect([r.n,r.M>=48&&r.M<=60]).toEqual([r.n,true]));expect(falla(app,sem(4,60),x)).toEqual([]);
+      /* al pecho le falta, y solo se puede el dia de torso, que va lleno: lo dice */
+      expect(falta(x)).toEqual(["pecho"]);expect(x.n).toContain("lo que falta (pecho) toca la víspera o al otro día, y necesita descanso");});
+    test("en casa, pidiendo 45, ningún día se queda en 20 con la espalda y el pecho a la mitad",async app=>{await app.ev("entCarga()");
+      for(const n of [3,4]){pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true}}));const x=mira(app,sem(n,45));dias(x).forEach(r=>expect([n,r.n,r.M>=25&&r.M<=45]).toEqual([n,r.n,true]));
+        ["pecho","espalda"].forEach(m=>expect([n,m,x.g[m][0]>=x.g[m][1]*.75]).toEqual([n,m,true]));expect(falla(app,sem(n,45),x)).toEqual([]);}});
+    test("se para al llegar a las metas, y entonces lo dice; si algo no llega, no lo dice",async app=>{await app.ev("entCarga()");let si=0;
+      pon(app,masa());for(const n of [2,4,5,6])for(const min of [45,60,75]){const x=mira(app,sem(n,min)),es=[n,min],corta=dias(x).some(r=>r.M<min*.88),llega=Object.keys(x.g).filter(m=>m!=="trapecio_cuello").every(m=>!x.g[m][1]||x.g[m][0]>=x.g[m][1]-1);
+        expect([es,x.n.indexOf(LLEGA)>=0]).toEqual([es,corta&&llega]);si+=corta&&llega?1:0;if(corta&&!llega)expect(x.n).toMatch(/Si alguna dura menos de \d+ min, es porque /);
+        /* sin rellenar: nada pasa de su meta en mas de lo que da un ejercicio de los grandes de paso */
+        DE.forEach(m=>expect([es,m,x.g[m][0]<=x.g[m][1]+4]).toEqual([es,m,true]));}
+      expect(si>=3).toBe(true);});
+    test("en salud, lo que sobra va a marcha, equilibrio y movilidad, sin una serie más de fuerza de la que tope el día, y sin pasar de los minutos",async app=>{await app.ev("entCarga()");
+      for(const n of [2,3,5])for(const min of [20,30,45,60]){pon(app,salud());const x=mira(app,sem(n,min)),D=dias(x);
+        D.forEach(r=>{const es=[n,min,r.n];expect([es,r.M<=min&&r.M>=Math.min(min*.75,38)]).toEqual([es,true]);Object.keys(r.su).forEach(m=>expect([es,m,r.su[m]<=6]).toEqual([es,m,true]));
+          expect(r.W.indexOf("marcha_sitio")>=0||r.W.indexOf("caminadora")>=0).toBe(true);});
+        expect(falla(app,sem(n,min),x)).toEqual([]);
+        if(min===60)expect(x.n).toMatch(/(ya|cada día) trae equilibrio, marcha y movilidad/);}
+      app.reiniciarMemoria();});
+  });
+
   escenario("Armar sin clave · lo que arma (HU-117)",masa,()=>{
     test("masa en gimnasio, de 1 a 6 días y de 20 a 75 minutos: cabe, va en orden, no deja un grande en cero y cubre más cuanto más tiempo hay",async app=>{
       await carga(app);const mal=[],cubre={};for(let d=1;d<=6;d++)for(const m of [20,30,45,60,75]){pon(app,masa());const o=sem(d,m),x=mira(app,o);mal.push(...falla(app,o,x));if(x.e)continue;
