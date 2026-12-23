@@ -1306,7 +1306,7 @@ const LIMPIA={
     if(s.pr)s.pr=s.pr.filter(esObj);return s;},
   rp_rem:r=>{r.times=(esObj(r.times)?Object.values(r.times):[].concat(r.times)).filter(esTexto);return r;},
   rp_custom:o=>{Object.keys(o).forEach(id=>{const c=o[id]=esObj(o[id])?o[id]:{};sinMalos(c,["name"],esTexto);
-    sinMalos(c,["fig","pat"],esTexto);
+    sinMalos(c,["fig","pat"],esTexto);sinMalos(c,["par"],p=>esObj(p)&&esTexto(p.s)&&esTexto(p.n));sinMalos(c,["sinFig"],x=>x===true);
     sinMalos(c,["sets","reps","holdSec","rest"],n=>n==null||((esNum(n)||esTexto(n))&&Number(n)>=0));
     if("steps" in c)c.steps=esTexto(c.steps)?c.steps.split("\n"):listaDe(c.steps,esTexto);});return o;},
   rp_rutinas:o=>{if(!esObj(o.r)){delete o.r;return o;}
@@ -1942,10 +1942,14 @@ function mergeCustom(){const all=loadCustom();fundidos.forEach(id=>{if(!all[id])
   if(typeof c.startKg==="number"&&c.startKg>=0&&c.startKg<=CXKG)EX[id].startKg=c.startKg;
   if((ROUTINES[c.de]||{}).list||PROPIA.test(c.de))EX[id].de=c.de;
   /* HU-85: el dibujo de la biblioteca que se le puso. Es el nombre de un archivo que se va a cargar */
-  if(/^[a-z][a-z0-9-]{0,60}$/.test(c.fig)&&!(c.fig in {}))EX[id].fig=c.fig;
+  const archivo=s=>esTexto(s)&&/^[a-z][a-z0-9-]{0,60}$/.test(s)&&!(s in {});
+  if(archivo(c.fig))EX[id].fig=c.fig;
+  /* HU-124: par {s: dibujo, n: de cual es}, el de otro del mismo gesto. Va aparte porque fig dice
+     tambien que ejercicio es (no repetirlo, su maquina, su nombre de antes), y este no lo dice */
+  else if(esObj(c.par)&&archivo(c.par.s))EX[id].par={s:c.par.s,n:String(c.par.n||"")};
   if(typeof c.pat==="string"&&PATRON[c.pat]!=null&&!(c.pat in {}))EX[id].pat=c.pat;
   if(c.load&&c.bw===true)EX[id].bw=true;
-  if(!c.load&&CON_AYUDA.indexOf(c.fig)>=0)EX[id].ayuda=true;
+  if(!c.load&&CON_AYUDA.indexOf(EX[id].fig||(EX[id].par||{}).s)>=0)EX[id].ayuda=true;
   const otros=CXZONAS.filter(z=>z!==c.zona&&Array.isArray(c.zonasS)&&c.zonasS.indexOf(z)>=0),m={};
   ZONAS[id]={p:c.zona?[c.zona]:[],s:otros,eq:c.eq||""};
   if(c.zona&&MUSCGOAL[c.zona]!=null)m[c.zona]=1;
@@ -3984,8 +3988,10 @@ function zonaTexto(id){
    parpadearia), y si tarda FIG_MS o falla sale el mapa de musculos. sw.js guarda
    cada una la primera vez. */
 const FIG_MS=3000,figPide={},figTarde={};
-/* el dibujo de un ejercicio: el del catalogo o el que se le puso a uno propio */
-function figuraDe(id){return FIGSLUG[id]||(EX[id]||{}).fig||null;}
+/* el dibujo de un ejercicio: el del catalogo, el que se le puso a uno propio o el de otro del
+   mismo gesto (HU-124), que se dice donde se ve grande: enseña el movimiento, no el aparato */
+function figuraDe(id){const e=EX[id]||{};return FIGSLUG[id]||e.fig||(e.par||{}).s||null;}
+const pareceA=n=>"Parecida a: "+esc(n),parecida=id=>!FIGSLUG[id]&&(EX[id]||{}).par?pareceA(EX[id].par.n):"";
 /* pide un dibujo y dice si llego. Un fallo se recuerda un rato: sin conexion,
    cada pintado volveria a pedir lo mismo */
 function figuraLista(sl){
@@ -4000,7 +4006,7 @@ function figuraLista(sl){
    entero tiraria lo que se este escribiendo */
 function figurasListas(sl){
   document.querySelectorAll('.fighueco[data-fig="'+sl+'"]').forEach(h=>{h.outerHTML=!h.dataset.ex?figuraBib(sl,h.innerHTML):h.dataset.big==="g"?figuraGuiado(h.dataset.ex):figuraFila(h.dataset.ex,h.dataset.big==="1");});
-  document.querySelectorAll('.gdiag[data-fig="'+sl+'"]').forEach(g=>{g.outerHTML=panelZona(g.dataset.ex);});
+  document.querySelectorAll('.gdiag[data-fig="'+sl+'"]').forEach(g=>{const p=g.nextElementSibling;if(p&&p.className==="gparl espera")p.remove();g.outerHTML=panelZona(g.dataset.ex);});
 }
 /* el SVG de un dibujo ya cargado, o "" (tambien el de los tres de la biblioteca
    cuya ilustracion era de otro ejercicio y viene vacia) */
@@ -4073,7 +4079,7 @@ function figurasSinRed(){
    deje la pantalla. Tocarla abre «Cómo se hace»; el boton es solo su rotulo, y asi
    el aviso de Deshacer puede ponerse sobre el dibujo sin tapar ningun control. En
    el descanso es la de lo que viene, sin nada que tocar */
-function figuraGuiado(id){const fig=figuraAnim(id);if(fig)return fig;
+function figuraGuiado(id){const fig=figuraAnim(id),p=parecida(id);if(fig)return p?`<span class="gvp">${fig}<span class="gpar">${p}</span></span>`:fig;
   const sl=figuraDe(id),viene=figuraViene(sl),mapa=viene?"":zonaSVG(id,"guiado");return viene||figTarde[sl]?figHueco(sl,id,"g",mapa):mapa;}
 const sinDibujo=id=>{const sl=figuraDe(id);return !sl||!!(window.FIGS||{})[sl]&&!FIGS[sl].d.length;};
 function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
@@ -4082,8 +4088,8 @@ function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
   if(sinDibujo(s.id)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
     return `<div class="gver gpasos" data-ex="${esc(s.id)}"${quieta?"":` onclick="openMas('como')"`}><div class="gpb"><span class="gvf">${zonaSVG(s.id,"apoyo")}</span><div class="gpt">${quieta?`<div class="gvl">${r}</div>`
       :`<button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}. Ver todo">${r}<i>Ver todo</i></button>`}<ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>${quieta||!vidInfo(s.id)?"":`<button type="button" class="gvv" onclick="event.stopPropagation();verVideo()">${ic("play","sm solid")} Ver video</button>`}</div></div></div>`;}
-  return quieta?`<div class="gver" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
-    :`<div class="gver" data-ex="${esc(s.id)}" onclick="openMas('como')"><span class="gvf">${f}</span><button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}">${ic("bulb","sm")}<b>Cómo se hace</b></button></div>`;}
+  const c=parecida(s.id)?"gver par":"gver";return quieta?`<div class="${c}" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
+    :`<div class="${c}" data-ex="${esc(s.id)}" onclick="openMas('como')"><span class="gvf">${f}</span><button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}">${ic("bulb","sm")}<b>Cómo se hace</b></button></div>`;}
 
 /* con la letra mas grande en que caben todos los pasos junto al mapa; si no, solos; y si
    ni asi, los primeros enteros y «Ver todo». Tambien al girar o si el hueco cambia */
@@ -4137,8 +4143,9 @@ function vistaTexto(id){
      Con el texto al lado, bird-dog se quedaba en 78 px de alto; con el texto
      arriba sube a 121. El ratio sale de la caja con la que se recorta. */
 function panelZona(id){
-  var sl=figuraDe(id),fig=figuraAnim(id),viene=!fig&&figuraViene(sl);
-  return panelHTML(ZONAS[id]||{p:[],s:[]},id,zonaTexto(id),fig,sl,viene,' data-ex="'+esc(id)+'"'+(viene||figTarde[sl]?' data-fig="'+sl+'"':''));
+  var sl=figuraDe(id),fig=figuraAnim(id),viene=!fig&&figuraViene(sl),p=fig||viene?parecida(id):"";
+  return panelHTML(ZONAS[id]||{p:[],s:[]},id,zonaTexto(id),fig,sl,viene,' data-ex="'+esc(id)+'"'+(viene||figTarde[sl]?' data-fig="'+sl+'"':''))+
+    (p?'<p class="gparl'+(viene?" espera":"")+'">'+p+'</p>':"");
 }
 /* el mismo, para uno de la biblioteca. Si su dibujo no ha llegado, se cambia al llegar */
 function panelBib(b){

@@ -170,4 +170,49 @@ Estiramiento de glúteo sentado|-; Rotación de cadera de pie|-; Pararse en punt
     test("la prestada no dice quién es: para no repetir un ejercicio sigue mandando la regla estricta",async app=>{
       await app.w.bibCarga();["Press inclinado en Smith","Remo en máquina Hammer","Prensa pies altos","Press de banca con pausa","Jalón a una mano arrodillado"].forEach(n=>expect([n,app.w.figuraPara({nombre:n}),app.w.mismoEj(n)]).toEqual([n,null,""]));});
   });
+
+  /* uno propio, en una rutina, con lo que se le diga */
+  const PAR={s:"incline-bench-press",n:"Press inclinado con barra"},
+    U=o=>Object.assign({name:"Press inclinado en Smith",type:"reps",sets:3,reps:10,rest:90,load:true,zona:"pecho",eq:"maquina",steps:["Acuéstate en el banco.","Empuja la barra guiada."]},o),
+    pon=(app,o)=>{const D=F.vacio();D.rp_custom={u_p:U(o)};D.rp_extras={[K]:["u_p"]};app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();},
+    guiado=app=>{app.w.openRoutine(K);app.w.enterGuided();app.ev("stepi=steps.findIndex(s=>s.id==='u_p')");app.w.renderStep();},
+    vacia=app=>{app.reiniciarMemoria();app.sembrar({});app.w.mergeCustom();};
+
+  escenario("Animación · la prestada se ve y se dice (HU-124)",F.vacio,()=>{
+    test("en la serie, en el descanso y en «Cómo se hace» dice a cuál se parece; la suya no dice nada",async app=>{
+      const w=app.w;expect(await w.figuraLista(PAR.s)).toBe(true);
+      pon(app,{par:PAR});expect([w.figuraDe("u_p"),app.ev("EX.u_p.fig")]).toEqual([PAR.s,undefined]);
+      guiado(app);expect(app.$$("#guided .gver .figmov")).toHaveLength(1);expect(app.texto("#guided .gver .gpar")).toBe("Parecida a: Press inclinado con barra");
+      w.openMas("como");expect(app.texto("#masBody .gparl")).toBe("Parecida a: Press inclinado con barra");expect(app.$$("#masBody .gdiag .figmov")).toHaveLength(1);await app.cierraMas();
+      const q=app.doc.createElement("div");q.innerHTML=w.gverHTML(app.ev("steps[stepi]"),true);expect(txt(q)).toBe("Parecida a: Press inclinado con barra");
+      pon(app,{fig:PAR.s,par:{s:"leg-press",n:"Prensa"}});expect(w.figuraDe("u_p")).toBe(PAR.s);guiado(app);expect(app.$$("#guided .gver .figmov")).toHaveLength(1);
+      expect(app.$$("#guided .gpar")).toHaveLength(0);expect(w.panelZona("u_p")).not.toContain("Parecida");vacia(app);});
+    test("mientras llega no lo dice de un mapa y al llegar sale con el dibujo, sin que nada salte; si no llega, el mapa solo",async app=>{
+      const w=app.w,FIG=w.FIGS;w.FIGS={};
+      try{pon(app,{par:PAR});guiado(app);w.openMas("como");const como=()=>app.$("#masBody .gparl"),ve=()=>!!como()&&w.getComputedStyle(como()).visibility!=="hidden",alto=()=>app.$("#masBody .gdiag").parentElement.offsetHeight;
+        expect([app.$$("#guided .gpar").length,ve()]).toEqual([0,false]);const a=alto();
+        await w.figuraLista(PAR.s);expect([app.texto("#guided .gpar"),txt(como()),ve(),app.$$("#masBody .gparl").length,alto()]).toEqual(["Parecida a: "+PAR.n,"Parecida a: "+PAR.n,true,1,a]);await app.cierraMas();
+        w.FIGS={};app.ev("figTarde['"+PAR.s+"']=true");w.renderStep();expect(app.$$("#guided .gpar")).toHaveLength(0);expect(w.panelZona("u_p")).not.toContain("Parecida");}
+      finally{app.ev("figTarde['"+PAR.s+"']=false");w.FIGS=FIG;vacia(app);}});
+    test("no es ese ejercicio: ni lo repite ni ocupa su sitio; la máquina que quita peso sí es la misma",async app=>{
+      const w=app.w;await w.bibCarga();pon(app,{par:PAR});expect(w.mismoEj("Press inclinado con barra")).toBe("");expect(w.estacionDe("u_p")).toBe(null);
+      expect(w.creaEjercicio({fig:PAR.s})).toBeTruthy();expect(Object.values(app.leer("rp_custom")).map(c=>c.name)).toEqual(["Press inclinado en Smith","Press inclinado con barra"]);
+      pon(app,{name:"Dominada asistida con pausa",load:false,par:{s:"assisted-pull-up",n:"Dominada asistida en máquina"}});expect(app.ev("EX.u_p.ayuda")).toBe(true);vacia(app);});
+    test("una copia la trae entera; lo que no se entiende no pasa, y un nombre raro no es código",async app=>{
+      const w=app.w,L=o=>w.limpia("rp_custom",{u_p:o}).u_p;expect(L({name:"a",par:PAR,sinFig:true})).toEqual({name:"a",par:PAR,sinFig:true});
+      [{par:"x"},{par:[]},{par:{s:"leg-press"}},{par:{n:"Prensa"}},{par:null},{sinFig:"si"},{sinFig:1}].forEach(o=>expect([JSON.stringify(o),Object.keys(L(Object.assign({name:"a"},o)))]).toEqual([JSON.stringify(o),["name"]]));
+      ["../sw","constructor",""].forEach(s=>{pon(app,{par:{s:s,n:"x"}});expect([s,w.figuraDe("u_p")]).toEqual([s,null]);});
+      await w.figuraLista(PAR.s);pon(app,{par:{s:PAR.s,n:"<i>x</i>"}});guiado(app);expect(app.$$("#guided .gpar i")).toHaveLength(0);expect(app.texto("#guided .gpar")).toBe("Parecida a: <i>x</i>");expect(w.panelZona("u_p")).not.toContain("<i>x");vacia(app);});
+    test.pintado("el rótulo no tapa el dibujo ni «Cómo se hace», del móvil de 320 al escritorio y con la letra grande",async app=>{
+      const w=app.w,fr=app.frame,an=[fr.style.width,fr.style.height],R=app.doc.documentElement,mal=[],L={s:"incline-dumbbell-press",n:"Press inclinado con mancuernas en banco"},c=e=>e.getBoundingClientRect(),
+        letra=e=>{const r=app.doc.createRange();r.selectNodeContents(e);return c(r);},pisa=(x,y)=>x.left<y.right-1&&y.left<x.right-1&&x.top<y.bottom-1&&y.top<x.bottom-1;
+      await w.figuraLista(L.s);
+      try{pon(app,{par:L});for(const [a,h,z] of [[320,640,"200%"],[320,640,"150%"],[320,640,""],[360,740,"200%"],[360,740,"130%"],[390,844,""],[820,1180,""],[1440,900,""]]){
+          fr.style.width=a+"px";fr.style.height=h+"px";R.style.fontSize=z;guiado(app);await app.espera(60);
+          const g=c(app.$("#guided .gver")),p=letra(app.$("#guided .gpar")),f=c(app.$("#guided .gver .figmov")),t=[...app.$("#guided .gvl").children].map(c).filter(r=>r.width),n=x=>mal.push([a,z,x]);
+          if(p.left<g.left-.5||p.right>g.right+.5||p.bottom>g.bottom+.5||p.top<g.top-.5)n("se sale");if(pisa(p,f))n("pisa el dibujo");if(f.height<40)n("dibujo de "+Math.round(f.height));
+          if(t.some(r=>pisa(p,r)))n("pisa «Cómo se hace»");if(R.scrollWidth>a)n("desborda");}}
+      finally{fr.style.width=an[0];fr.style.height=an[1];R.style.fontSize="";vacia(app);}
+      expect(mal).toEqual([]);});
+  });
 })();

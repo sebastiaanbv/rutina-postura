@@ -4558,6 +4558,20 @@ con una expresión regular de números **rompe los paths**. En notación compact
 números y `2.5.5` es `2.5` y `0.5`; una regex los funde y el dibujo sale hecho trizas. Hace falta
 tokenizar de verdad, y así lo hace `tools/figuras.py`.
 
+### La figura prestada (HU-124)
+
+Un ejercicio propio puede llevar la figura de **otro del mismo gesto**: `par:{s:"incline-bench-press",n:"Press inclinado con barra"}`
+en `rp_custom`. Va aparte de `fig` a propósito: `fig` dice también **qué ejercicio es** (no repetirlo, qué estación ocupa, su
+nombre de antes, el que el entrenador ya tiene), y una prestada no lo dice. `n` se guarda para poder nombrarla sin cargar la
+biblioteca. `sinFig:true` es que la persona no la quiso: no se le vuelve a ofrecer. Las dos claves son opcionales, las limpia
+`LIMPIA.rp_custom`, viajan en la copia y una versión anterior las ignora (vuelve el mapa).
+
+- `figuraDe(id)` da la suya o la prestada: quien pinta no distingue. **«Parecida a: …»** se lee donde la figura se ve grande:
+  en la serie, en lo que viene durante el descanso, en «Cómo se hace», en el formulario y en la tarjeta del entrenador. En las
+  filas (46 y 76 px) no: el nombre de al lado ya dice cuál es, y otro nombre debajo se leería como otro ejercicio.
+- El rótulo sale **con** la figura: sobre el mapa sería mentira. En «Cómo se hace» su renglón se guarda desde el principio.
+- La máquina que quita peso (`CON_AYUDA`) también se sabe por la prestada: la dominada asistida con pausa usa la misma.
+
 ### La biblioteca (HU-85)
 
 `biblioteca.js` trae los 302 ejercicios de esos dibujos en español, para agregarlos ya hechos: nombre
