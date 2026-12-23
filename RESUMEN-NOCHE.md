@@ -6,7 +6,8 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v64 · Cada serie en su día | en revisión | Calendario → un día pasado → «Añadir series»: lo añadido queda al final |
+| v65 · Todo se mueve, y en una hora | en revisión | Empuje, Pierna o Tirón: caben en una hora y todos sus ejercicios traen animación |
+| v64 · Cada serie en su día | publicada | Calendario → un día pasado → «Añadir series»: lo añadido queda al final |
 | v63 · En su sitio | publicada | Agregar un remo a Tirón · un día en el Calendario, en el orden en que lo hiciste · Pierna, el hack squat |
 | v62 · Nada se pierde | publicada | Acabar un entreno pasada la medianoche · borrar un entreno y «Deshacer» · borrar el de hoy y repetirlo · «pon el press a 12 repeticiones» al entrenador |
 | v61 · De corrido | publicada | Acabar un ejercicio y pasar al siguiente · salir y «Continuar» · corregir una serie · «Más» → «Me molesta» · un día pasado vacío en el Calendario |
@@ -34,6 +35,22 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v65 en palabras simples
+
+**Tus rutinas de gimnasio caben en una hora.** Empuje 58 min, Pierna 60 y Tirón 60, con el calentamiento y los descansos; las colas de las máquinas no cuentan. Antes eran 71, 77 y 75.
+
+- Salió lo que repetía trabajo: el segundo tríceps, el segundo curl femoral, el segundo curl de bíceps y dos complementos de Pierna. Siguen en «Opcionales», a un toque.
+- Pensadas para tres días. Con cuatro, la semana sigue por la rutina que toque.
+- Si habías cambiado una rutina a tu gusto, la tuya manda. Para tener la nueva: «Editar rutina» → «Volver a la original».
+
+**Todos los ejercicios de la app se ven en movimiento.** Faltaban 25: cuello, cara, respiración, postura y varios del gimnasio. Los sostenes se ven quietos, en su postura.
+
+**57 ejercicios más en la biblioteca**, casi todos de gimnasio: son 384. Búscalos en «Agregar ejercicio», o díselos al entrenador, que también los conoce.
+
+**Tus registros** no cambian.
+
+**Sin comprobar:** un teléfono de verdad.
 
 ## v64 en palabras simples
 

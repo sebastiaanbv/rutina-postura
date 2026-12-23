@@ -179,13 +179,10 @@ const EQ={mancuerna:["dumbbell","Mancuerna"],barra:["barbell","Barra"],
  pullbar:["pullbar","Barra fija"],banco:["bench","Banco"],silla:["bench","Silla"],
  wall:["wall","Pared"]};
 
-/* Que ilustracion le toca a cada ejercicio: figs/<slug>.js. Los que no estan --los
-   de cuello y cara, y drills propios de esta rutina-- no existen en ningun
-   catalogo, y ahi el panel cae al mapa corporal. Tampoco cruce_poleas, porque el
-   unico dibujo va de arriba abajo, ni pec_deck_inverso, porque el suyo tiene la
-   espalda en el respaldo y es el de pecho, ni balanceo_pierna_lateral, porque el
-   que hay va adelante y atras, ni bisagra_cadera_pie, que va sin peso y el que hay
-   lleva una barra cargada a la espalda: enseñarian otra cosa.
+/* Que ilustracion le toca a cada ejercicio: figs/<slug>.js. Desde HU-142 la tienen
+   todos los de la app. 25 no estaban en ningun catalogo --los de cuello y cara, y
+   los que se hacian al reves o en otra postura-- y se armaron con piezas de los
+   otros dibujos. Uno creado puede no tenerla, y ahi el panel cae al mapa corporal.
    Dos comparten dibujo a proposito, y es honesto: sentadilla_silla es una
    sentadilla al aire, y remo_banda se hace sentado, como el de polea. */
 const FIGSLUG={abduccion_banda:"banded-standing-hip-abduction",abductores_maquina:"hip-abduction-machine",
@@ -647,7 +644,7 @@ const SECDOSE={
 };
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v64 · cada serie en su día";
+const VERSION="v65 · todo se mueve, y en una hora";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -1443,7 +1440,7 @@ function cuentaBase(k,ids,t,log){const b=routineBuckets(k,t),f=b.ent.concat(b.se
   r.serBase=suma(base,x=>n(x.id));r.serBaseDone=suma(ids.filter(id=>cal.indexOf(id)<0),id=>(log[id]||[]).length||n(id));return r;}
 /* HU-121: siete ejercicios de doce en 24 series son un entreno de una hora, y el 60 % de los ejercicios lo
    dejaba a medias. Tambien cuenta el 60 % de las series que tocaban ese dia, y nunca hacen falta mas de 22, las
-   de un entreno de una hora en la guia del entrenador: las rutinas que trae la app piden de 17 a 20, pero la que
+   de un entreno de una hora en la guia del entrenador: las rutinas que trae la app piden de 14 a 15, pero la que
    crecio a 37 pedia 23. trabajo: cuantas faltan para eso entre las sesiones l, que son del mismo dia y la misma
    rutina; 0 o menos, llega. La corta o la adaptada de ese dia ponen la medida (baseCorta) y lo que la persona
    dijo que fue «solo una parte» no suma. Las guardadas antes no dicen cuantas tocaban: 22, con las de calentar,
@@ -2216,7 +2213,7 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
   $("addList").innerHTML=(mas?`<div class="planopt" onclick="addSerieTo('${mas.k}','${mas.id}')" role="button" tabindex="0"><div class="diag">${figuraMini(figuraDe(mas.id),mas.id)}</div>
       <div class="fdat"><div>Sumar 1 serie a ${esc(nombreEj(mas.id))}</div><div class="optsub">Ya lo haces en ${esc(planShort(mas.k))}</div></div><div class="optck">${ic("plus","sm")}</div></div>`:"")
     +nota(fuera&&enNoHaces(fuera))
-    +nota(otros&&`${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».`)
+    +nota(otros&&`${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: ${otros===1?"búscalo":"búscalos"} en «Ver todos».`)
     +nota(masEq&&`${masEq===1?"Hay uno más":"Hay "+masEq+" más"} con otro aparato: quita el filtro «${nomEq(addEq)}» para ${masEq===1?"verlo":"verlos"}.`)
     +(casi&&hay?`<h2 class="blockt">¿Es este?</h2>`:"")+L.slice(0,ver).map(x=>x.b?filaAgregaBib(k,x.b,D):on.indexOf(x.id)>=0?filaYa(x.id):filaAgrega(k,x.id,D)).join("")+boton(L.length,ver)
     +(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(id=>filaAgrega(k,id,D)).join(""):"")

@@ -158,7 +158,7 @@
   G.__erroresApp=[];
   const SRC="../index.html?__pruebas=1";
   const app={
-    frame:null,marca:0,largo:false,
+    frame:null,marca:0,largo:false,sinDib:false,
     get w(){return this.frame&&this.frame.contentWindow;},
     get doc(){return this.frame&&this.frame.contentDocument;},
     /* const/let de la app no cuelgan de window: se leen y escriben con eval
@@ -174,11 +174,12 @@
     claves(){return Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0&&k.indexOf("rp_ui_")!==0).sort();},
     foto(){const o={};this.claves().forEach(k=>{o[k]=localStorage.getItem(k);});return o;},
     leer(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return undefined;}},
-    /* __largo: con el programa de antes de HU-144 (Fixtures.largo), tambien al recargar
+    /* __largo y __sinDibujo: con el programa de antes de HU-144 y con 25 ejercicios
+       sin dibujo (Fixtures.largo, Fixtures.sinDibujo), tambien al recargar
        y si la prueba la arranca otra vez.
        __crudo: {clave:"texto tal cual"} para sembrar valores que no son JSON */
     sembrar(datos){localStorage.clear();const d=typeof datos==="function"?datos():(datos||{});
-      Object.keys(d).forEach(k=>{if(k==="__largo")return;if(k==="__crudo")Object.keys(d[k]).forEach(c=>localStorage.setItem(c,d[k][c]));
+      Object.keys(d).forEach(k=>{if(k==="__largo"||k==="__sinDibujo")return;if(k==="__crudo")Object.keys(d[k]).forEach(c=>localStorage.setItem(c,d[k][c]));
         else localStorage.setItem(k,JSON.stringify(d[k]));});},
     /* deja la memoria de la app como recien arrancada sin recargar. Tambien
        el candado de "Registrar serie" (HU-78): sin esto, el primer toque tras
@@ -218,10 +219,10 @@
     cargo(){const f=this.frame;return new Promise(r=>f.addEventListener("load",r,{once:true}));},
     /* extra: lo que se anade a la URL, p. ej. "#retomar" (con lo que sw.js
        abre la app al tocar el aviso de fin de descanso) */
-    async arrancar(semilla,extra){this.destruir();const d=(typeof semilla==="function"?semilla():semilla)||{};if(d.__largo)this.largo=true;this.sembrar(d);
+    async arrancar(semilla,extra){this.destruir();const d=(typeof semilla==="function"?semilla():semilla)||{};if(d.__largo)this.largo=true;if(d.__sinDibujo)this.sinDib=true;this.sembrar(d);
       const f=document.createElement("iframe");f.id="app";f.title="Mi Rutina";
       f.style.cssText="width:400px;height:800px;border:1px solid #ccc";
-      this.frame=f;const c=this.cargo();f.src=SRC+(this.largo?"&largo=1":"")+(extra||"");document.getElementById("zona").appendChild(f);
+      this.frame=f;const c=this.cargo();f.src=SRC+(this.largo?"&largo=1":"")+(this.sinDib?"&sindibujo=1":"")+(extra||"");document.getElementById("zona").appendChild(f);
       await conTope(c,30000,"carga de index.html");await this.listo();},
     async recargar(){const c=this.cargo();this.w.location.reload();await conTope(c,30000,"recarga");await this.listo();},
     async listo(){if(!this.w.__errores)throw new Error("la app cargo sin tests/prelude.js: corre las pruebas con python tests/run.py");
@@ -299,7 +300,7 @@
       const sel=elige(e);
       if(!sel.length)continue;
       let fallo=null;app.marcarErrores();const ta=performance.now();
-      app.largo=false;try{await app.arrancar(e.semilla);await espera(150);}catch(err){fallo=err;}
+      app.largo=app.sinDib=false;try{await app.arrancar(e.semilla);await espera(150);}catch(err){fallo=err;}
       const errs=app.erroresNuevos();
       if(fallo||errs.length)res.pruebas.push({escenario:e.nombre,nombre:"(arranque de la app)",estado:"falla",
         ms:Math.round(performance.now()-ta),error:(fallo?String(fallo.stack||fallo):"")+(errs.length?"\nerrores en la app:\n"+describeErr(errs):"")});

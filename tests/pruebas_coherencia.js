@@ -384,14 +384,14 @@
       termina=(app,k,ids)=>{app.w.openRoutine(k);ids.forEach(id=>app.w.markCheck(k,id,true));app.w.show("guided");app.w.finish();},
       inicio=app=>{app.w.show("home");app.w.renderHome();},
       planTodo=k=>({rp_prefs:{goal:k===A?"salud":"masa",material:k===A?"casa":"gimnasio"},rp_plan:Array(7).fill(k)});
-    /* m: los que faltan. En casa, con cinco de sus seis ya van diez de dieciseis series, y cuenta (HU-121) */
-    [[T,"el gimnasio",1],[A,"casa",2]].forEach(([k,d,m])=>test("en "+d+", terminar a medias no dice «Completaste»: dice que no suma, cuánto falta y sigue por lo pendiente; al completarlo, sí suma",app=>{
+    /* m: los que deja sin hacer; f: los que le faltan para contar. Con uno solo ya van, en Tiron, dieciseis de veinticinco series, y en casa diez de dieciseis, y cuenta (HU-121) */
+    [[T,"el gimnasio",2,1],[A,"casa",2,2]].forEach(([k,d,m,f])=>test("en "+d+", terminar a medias no dice «Completaste»: dice que no suma, cuánto falta y sigue por lo pendiente; al completarlo, sí suma",app=>{
       pon(app,planTodo(k));const l=base(app,k),min=app.w.minimoSemana(l.length),n=app.ev("ROUTINES")[k].name,tot=app.w.effList(k).length;
       termina(app,k,l.slice(0,min-m));
       /* la pantalla de fin lo dice al lado de la cifra que no subio */
       expect(app.texto("#guided .donest")).toMatch(/^Esta semana: 0 de \d$/);expect(lee(app.$("#guided .done"))).toContain("A medias: no suma en la semana.");
       inicio(app);const antes=app.foto();app.w.renderHome();
-      expect(hoy(app)).toContain("Hiciste "+(min-m)+" de "+tot+" ejercicios: no suma en la semana. Para que cuente, registra al menos "+m+" más.");
+      expect(hoy(app)).toContain("Hiciste "+(min-m)+" de "+tot+" ejercicios: no suma en la semana. Para que cuente, registra al menos "+f+" más.");
       expect([lee(app.$("#todayCard .kick")),lee(app.$("#todayCard .tt"))]).toEqual(["Guardado a medias",n]);
       expect(hoy(app)).not.toMatch(/Completaste|Listo por hoy|semanas? cumplida/);expect(app.w.weekStats().hechas).toBe(0);expect(app.foto()).toEqual(antes);
       /* el boton sigue por el primero que falta, no empieza de cero */

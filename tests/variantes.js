@@ -1,9 +1,11 @@
-/* El programa del gimnasio de la v47 a la v64: tres rutinas de mas de una hora, de
+/* Lo que algunos escenarios piden que la app traiga distinto. tests/prelude.js lo
+   pone antes de que arranque.
+
+   El programa del gimnasio de la v47 a la v64: tres rutinas de mas de una hora, de
    14 a 16 ejercicios. El de la app cabe en una hora (HU-144), y muchas pruebas no
    tratan de ese programa sino de lo que se hace con uno largo --acortarlo, dejarlo a
    medias, sus series de aproximacion, cambiar un puesto-- o lo comparan con
-   referencias guardadas de entonces. Un escenario lo pide con F.largo(semilla), y
-   tests/prelude.js lo pone antes de que la app arranque. Lo que comprueba el programa
+   referencias guardadas de entonces. Un escenario lo pide con F.largo(semilla). Lo que comprueba el programa
    de la app va sin el. Los datos son los de app-v64.js, sin tocar. */
 window.PROGRAMA_LARGO={
 rutinas:{
@@ -56,3 +58,8 @@ gym_tiron:{name:"Tirón",group:"Gimnasio",cls:"g",desc:"Espalda y bíceps",
     elevacion_pantorrilla:"unas series de gemelo también hoy, para no dejarlas todas en Pierna"}}},
 dosis:{
 "gym_empuje": {"remo_maquina": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_tiron": {"elevaciones_laterales": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_pierna": {"elevaciones_laterales": {"sets": 2}, "pec_deck_inverso": {"sets": 2}}}};
+
+/* Los 25 que no tuvieron dibujo hasta HU-142. Todos los de la app lo tienen ya, pero
+   uno creado puede no tenerlo: lo que se ve entonces (los pasos y el mapa) se prueba
+   con F.sinDibujo(semilla), que se lo quita a estos. */
+window.SIN_DIBUJO="apertura_toracica_rack balanceo_pierna_lateral bisagra_cadera_pie chin_tuck cruce_poleas cuello_extension_manual cuello_flexion_supina cuello_lateral_manual elevador_escapula equilibrio_unipodal extension_toracica face_yoga gato_camello_pie isometricos_cervicales mandibula_platisma mewing_lengua movilidad_cervical open_book pec_deck_inverso piernas_pared respiracion_diafragmatica rotacion_externa_db tmj_mandibula trapecio_superior wall_angels".split(" ");

@@ -262,9 +262,12 @@ var Fixtures=(function(){
     if(o.hecha)D.rp_history.unshift(entrada(o.hecha[0],o.hecha[1],new Date(inicio(40)),{sets:0,vol:0,exDone:5,exTotal:5,dur:30,ids:[]}));
     return D;}
 
-  /* el mismo juego con el programa del gimnasio de antes de HU-144 (programa_largo.js) */
+  /* el mismo juego con el programa del gimnasio de antes de HU-144 (variantes.js) */
   const largo=s=>()=>Object.assign({},typeof s==="function"?s():s,{__largo:true});
 
-  return {vacio:()=>({}),largo:largo,conHoy:conHoy,dueno:dueno,madre:madre,dosAnos:dosAnos,sinCerrar:sinCerrar,cambioHora:cambioHora,
+  /* y con 25 de la app sin su dibujo, como estaban antes de HU-142 */
+  const sinDibujo=s=>()=>Object.assign({},typeof s==="function"?s():s,{__sinDibujo:true});
+
+  return {vacio:()=>({}),largo:largo,sinDibujo:sinDibujo,conHoy:conHoy,dueno:dueno,madre:madre,dosAnos:dosAnos,sinCerrar:sinCerrar,cambioHora:cambioHora,
     aMedias:aMedias,fecha:fecha,momento:momento,inicio:inicio,ds:ds};
 })();

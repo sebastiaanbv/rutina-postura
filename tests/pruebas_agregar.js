@@ -309,7 +309,7 @@
       "Elevación de talones en el escalón":["gemelo","","4 x 15",45],"Curl de bíceps con banda":["biceps","banda","3 x 12",60],"Press de hombro con banda":["delt_anterior","banda","3 x 12",90],"Tríceps con banda":["triceps","banda","3 x 12",60],
       "Plancha con rodillas apoyadas":["core","","3 x 30",45],"Levantarse del sofá":["cuadriceps","","3 x 12",90],"Lagartijas con banda":["pecho","banda","3 x 12",90],"Estiramiento de tríceps":["triceps","","2 x 30",15]};
     /* lo que el nombre no aclara: entre cuales se pregunta, o entre todos */
-    const NO={"Press hammer":["pecho","delt_anterior"],"Press en máquina":["pecho","delt_anterior"],"Extensión en máquina":["triceps","cuadriceps","lumbar"],"Hombro en máquina":["delt_lateral","delt_anterior","delt_posterior"],"Pullover en máquina":["pecho","espalda"],
+    const NO={"Press hammer":["pecho","delt_anterior"],"Press en máquina":["pecho","delt_anterior"],"Extensión en máquina":["triceps","cuadriceps","lumbar"],"Hombro en máquina":["delt_lateral","delt_anterior","delt_posterior"],"Pullover con disco":["pecho","espalda"],
       "Brazo en polea":["biceps","triceps"],"Pierna en máquina":["cuadriceps","isquios","gluteo"],"Pecho y tríceps en polea":["pecho","triceps"],"Curl acostado con banda":["isquios","biceps"],"Remo alto con mancuernas":["espalda","delt_lateral"],
       "Máquina nueva":[],"Ejercicio del profe":[],"Invento de la casa":[],"Elevaciones en máquina":[],"Crossfit":[],"Pilates":[],"Sentadilla con press de hombro":[],"Flexión de cadera con banda":[],"Rotación externa con banda":[],"Elevación de brazos":[]};
     /* los encontro el revisor de la v54, con nombres que no eran los de las pruebas */

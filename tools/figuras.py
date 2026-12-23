@@ -2,7 +2,7 @@
 """Convierte los dibujos de workout-guide en figs/<slug>.js, uno por ejercicio.
 
 Uso, desde la raiz del repo, con una copia de https://github.com/bryllim/workout-guide:
-    python tools/figuras.py RUTA/workout-guide            los 302
+    python tools/figuras.py RUTA/workout-guide            los suyos
     python tools/figuras.py RUTA/workout-guide squat dip  solo esos
 Y con una de https://github.com/everkinetic/data, los que workout-guide no trae (HU-143):
     python tools/figuras.py --everkinetic RUTA/data [slug ...]

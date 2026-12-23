@@ -36,7 +36,7 @@
     /* ---------- dose / SECDOSE ---------- */
     test("dose: el bloque secundario pesa menos que el mismo ejercicio como principal",app=>{limpio(app);
       expect(app.w.dose("gym_empuje","remo_maquina").sets).toBe(3);
-      expect(app.w.dose("gym_tiron","remo_maquina").sets).toBe(5);
+      expect(app.w.dose("gym_tiron","remo_maquina").sets).toBe(4);
       expect(app.w.dose("gym_empuje","remo_maquina").rest).toBe(120);});
     test("dose: la rutina de casa trae su propia dosis y startKg",app=>{limpio(app);
       expect(app.w.dose("salud_fuerza_a","press_hombro_db")).toEqual({sets:2,reps:12,holdSec:30,rest:45,startKg:2,custom:false});
@@ -614,16 +614,15 @@
     test("effList: calentamiento, entrenamiento y bloque secundario en ese orden",app=>{limpio(app);
       expect(app.w.effList("gym_empuje")).toEqual(["caminadora","circulos_brazos","wall_angels","rotacion_externa_db","flexiones_inclinadas",
         "press_banca_db","fondos_paralelas","cruce_poleas","press_hombro_db","elevaciones_laterales",
-        "extension_triceps_sobrecabeza_polea","extension_triceps_polea","remo_maquina","elevacion_pantorrilla"]);
+        "extension_triceps_sobrecabeza_polea","remo_maquina"]);
       expect(app.w.effList("no_existe")).toEqual([]);});
     test("effList: cambio en su sitio, opcionales al final del entrenamiento, sin duplicados",app=>{
       limpio(app,{rp_swaps:{gym_empuje:{press_banca_db:"flexiones"}},rp_extras:{gym_empuje:["reverse_fly","cruce_poleas","no_existe"]}});
       const l=app.w.effList("gym_empuje");
-      expect(l.slice(5,13)).toEqual(["flexiones","fondos_paralelas","cruce_poleas","press_hombro_db","elevaciones_laterales",
-        "extension_triceps_sobrecabeza_polea","extension_triceps_polea","reverse_fly"]);
-      expect(l.slice(-2)).toEqual(["remo_maquina","elevacion_pantorrilla"]);
+      expect(l.slice(5)).toEqual(["flexiones","fondos_paralelas","cruce_poleas","press_hombro_db","elevaciones_laterales",
+        "extension_triceps_sobrecabeza_polea","reverse_fly","remo_maquina"]);
       expect(l.indexOf("press_banca_db")).toBe(-1);
-      expect(l.length).toBe(15);});
+      expect(l.length).toBe(13);});
     test("effList: un ejercicio propio (rp_custom) entra por rp_extras",app=>{
       limpio(app,{rp_custom:{u_prueba1:{name:"Remo en T",type:"reps",sets:3,reps:10,rest:90,load:true,zona:"espalda",eq:"barra",steps:[]}},
         rp_extras:{gym_tiron:["u_prueba1"]}});
@@ -633,7 +632,7 @@
       expect(app.w.dose("gym_tiron","u_prueba1")).toEqual({sets:3,reps:10,holdSec:30,rest:90,custom:false});});
     test("buildSteps: numero de pasos de cada rutina (linea base)",app=>{limpio(app);
       const n={};Object.keys(app.ev("ROUTINES")).forEach(k=>n[k]=app.w.buildSteps(k).length);
-      expect(n).toEqual({cuello_rostro:16,gym_empuje:35,gym_pierna:37,gym_tiron:38,postura_completa:22,postura_movilidad:15,
+      expect(n).toEqual({cuello_rostro:16,gym_empuje:28,gym_pierna:28,gym_tiron:30,postura_completa:22,postura_movilidad:15,
         salud_equilibrio:21,salud_fuerza_a:23,salud_fuerza_b:23});});
     test("buildSteps: cardio es un solo paso cronometrado sin descanso",app=>{limpio(app);
       const s=app.w.buildSteps("gym_empuje")[0];
@@ -644,7 +643,7 @@
       expect(st.map(s=>s.label)).toEqual(["Serie 1 de 4","Serie 2 de 4","Serie 3 de 4","Serie 4 de 4"]);
       expect(st.map(s=>s.restAfter)).toEqual([120,120,120,0]);
       expect(st.map(s=>s.first)).toEqual([true,false,false,false]);
-      expect([st[0].kind,st[0].reps,st[0].load,st[0].exI,st[0].exN]).toEqual(["count",8,true,6,14]);});
+      expect([st[0].kind,st[0].reps,st[0].load,st[0].exI,st[0].exN]).toEqual(["count",8,true,6,12]);});
     test("buildSteps: por lado y aguantes por lado",app=>{limpio(app);
       const r=app.w.buildSteps("salud_fuerza_b").filter(s=>s.id==="remo_db");
       expect(r.map(s=>s.label)).toEqual(["Serie 1 de 2 · cada lado","Serie 2 de 2 · cada lado"]);
@@ -680,16 +679,16 @@
       expect(app.w.buildSteps("salud_equilibrio").filter(s=>s.id==="caminata_granjero").map(s=>s.restAfter)).toEqual([45,0]);});
     test("estMinutes: minutos estimados de cada rutina (linea base)",app=>{limpio(app);
       const m={};Object.keys(app.ev("ROUTINES")).forEach(k=>m[k]=app.w.estMinutes(k));
-      expect(m).toEqual({cuello_rostro:19,gym_empuje:71,gym_pierna:77,gym_tiron:75,postura_completa:21,postura_movilidad:14,
+      expect(m).toEqual({cuello_rostro:19,gym_empuje:58,gym_pierna:60,gym_tiron:60,postura_completa:21,postura_movilidad:14,
         salud_equilibrio:26,salud_fuerza_a:28,salud_fuerza_b:28});
       expect(app.w.estMinutes("no_existe")).toBe(0);});
     test("estMinutes: sube si el usuario anade series",app=>{
       limpio(app,{rp_doses:{gym_empuje:{press_banca_db:{sets:6}}}});
-      expect(app.w.estMinutes("gym_empuje")).toBeGreaterThan(71);});
+      expect(app.w.estMinutes("gym_empuje")).toBeGreaterThan(58);});
     /* HU-97: lo que en el gimnasio pasa siempre y antes no contaba. HU-132: y el descanso entre dos de fuerza, tambien en casa;
        que sea el mismo que hace la guia lo miran las pruebas del guiado */
     test("estMinutes: cuenta el descanso entre un ejercicio de fuerza y el siguiente y, en el gimnasio, llegar al primero y las series de aproximación que la guía enseña",app=>{limpio(app);
-      const R=app.ev("ROUTINES"),EX=app.ev("EX"),T=app.ev("TIEMPO"),ENTRE={gym_empuje:[90,60,45,45,45,60,45,45],gym_tiron:[90,60,45,45,60,60,45,45,45],gym_pierna:[90,45,45,45,45,45,45,45,45],
+      const R=app.ev("ROUTINES"),EX=app.ev("EX"),T=app.ev("TIEMPO"),ENTRE={gym_empuje:[90,60,45,45,45,45],gym_tiron:[90,60,45,45,60,45,45,45],gym_pierna:[90,45,45,45,45,45],
           salud_equilibrio:[45,45,30],salud_fuerza_a:[45,45,45,30],salud_fuerza_b:[45,40,45,40],postura_completa:[45],cuello_rostro:[45]},
         mas=Object.fromEntries(Object.keys(ENTRE).map(k=>[k,ENTRE[k].reduce((a,s)=>a+s-T.paso,0)]));
       /* lo que enseña la guia con kilos de sobra, por ejercicio, y lo que tarda */
@@ -710,7 +709,7 @@
     test("estMinutes: un descanso de 0 s ajustado se respeta (series)",app=>{
       /* press de banca: 4 series y 120 s, 3 huecos = 6 min exactos */
       limpio(app,{rp_doses:{gym_empuje:{press_banca_db:{rest:0}}}});
-      expect(app.w.estMinutes("gym_empuje")).toBe(71-6);});
+      expect(app.w.estMinutes("gym_empuje")).toBe(58-6);});
     test("estMinutes: un descanso de 0 s ajustado se respeta (aguantes)",app=>{
       const m=d=>{limpio(app,{rp_doses:{salud_equilibrio:d}});return app.w.estMinutes("salud_equilibrio");};
       /* granjero a 3 series: 2 huecos de 45 s y 30 s menos al llegar (con 0 tampoco se descansa antes, HU-132) = 2 min exactos */
@@ -762,24 +761,6 @@
         [60,45,30,20].forEach(n=>{const rc=cumple(app,"r_azar",n);rc?si++:no++;if(rc)expect(app.w.effList("r_azar",undefined,undefined,rc).filter(id=>w.indexOf(id)<0).length>1).toBe(true);});}
       /* no caber es lo raro: solo con dos muy largos delante, a 20 min */
       expect([si>210,no<12]).toEqual([true,true]);limpio(app);app.w.mergeCustom();});
-    test("calculaRecorte: los pasos de Empuje, uno a uno, y las series desde el final",app=>{limpio(app);
-      const K="gym_empuje",pasos=n=>app.w.calculaRecorte(K,n),SEC=["elevacion_pantorrilla","remo_maquina"];
-      /* basta el bloque secundario: el paso siguiente no se da */
-      expect(pasos(60)).toEqual({min:60,quitar:SEC.slice().reverse(),series:{}});
-      /* la caminadora y lo que no prepara el press ni los fondos, del ultimo al primero, antes de tocar una serie */
-      const c=pasos(55);expect([c.quitar.sort(),c.series,c.cardioMin]).toEqual([SEC.concat("rotacion_externa_db").sort(),{},3]);
-      /* los circulos se quedan: sin ellos serian menos de 5 minutos. Las flexiones inclinadas preparan el press */
-      const d=pasos(49);expect([d.quitar.sort(),d.cardioMin]).toEqual([SEC.concat("rotacion_externa_db","wall_angels").sort(),3]);
-      /* cabe antes de llegar al tercero: los del final van con una menos y los de delante, enteros */
-      const orden=["cruce_poleas","press_hombro_db","elevaciones_laterales","extension_triceps_sobrecabeza_polea","extension_triceps_polea"],con=orden.filter(id=>d.series[id]);
-      expect(con.length>0&&con.length<orden.length).toBe(true);expect(con).toEqual(orden.slice(-con.length));con.forEach(id=>expect(d.series[id]).toBe(app.w.dose(K,id).sets-1));
-      /* a 30: fuera los dos de triceps y el cruce, que repiten lo del press y los fondos. El hombro, frontal y lateral, se queda */
-      const e=pasos(30);orden.forEach(id=>expect([id,e.quitar.indexOf(id)>=0]).toEqual([id,/cruce|triceps/.test(id)]));
-      /* a 20 no caben los dos: sale el frontal, que en el press y en los fondos trabaja de rebote mas que el lateral en ninguno */
-      const f=pasos(20);expect([f.quitar.indexOf("press_hombro_db")>=0,f.quitar.indexOf("elevaciones_laterales")]).toEqual([true,-1]);
-      /* sin que haga falta, nada */
-      expect(app.w.calculaRecorte("postura_movilidad",20)).toEqual({min:20,quitar:[],series:{}});});
-
     /* ---------- HU-48: el periodo de las curvas ---------- */
     test("enRango: '3m' solo los últimos 3 meses, '1a' el último año y 'todo' todo; sin elegir o con uno que no existe, '3m'",app=>{
       const pon=(r,otro)=>limpio(app,{rp_prefs:Object.assign({goal:"masa"},r===undefined?{}:{chartRange:r},otro)}),n=F.fecha;
@@ -3572,6 +3553,27 @@
   });
 
   /* HU-144: una hora, tres dias por semana o cuatro. Los minutos son los de la app (minutosDe) */
+  /* con una de mas de una hora: a la de la app, a 60 minutos no le sobra nada (HU-144) */
+  escenario("Lógica central · el recorte de una larga, paso a paso (HU-47)",Fixtures.largo(Fixtures.vacio),()=>{
+    test("calculaRecorte: los pasos de Empuje, uno a uno, y las series desde el final",app=>{limpio(app);
+      const K="gym_empuje",pasos=n=>app.w.calculaRecorte(K,n),SEC=["elevacion_pantorrilla","remo_maquina"];
+      /* basta el bloque secundario: el paso siguiente no se da */
+      expect(pasos(60)).toEqual({min:60,quitar:SEC.slice().reverse(),series:{}});
+      /* la caminadora y lo que no prepara el press ni los fondos, del ultimo al primero, antes de tocar una serie */
+      const c=pasos(55);expect([c.quitar.sort(),c.series,c.cardioMin]).toEqual([SEC.concat("rotacion_externa_db").sort(),{},3]);
+      /* los circulos se quedan: sin ellos serian menos de 5 minutos. Las flexiones inclinadas preparan el press */
+      const d=pasos(49);expect([d.quitar.sort(),d.cardioMin]).toEqual([SEC.concat("rotacion_externa_db","wall_angels").sort(),3]);
+      /* cabe antes de llegar al tercero: los del final van con una menos y los de delante, enteros */
+      const orden=["cruce_poleas","press_hombro_db","elevaciones_laterales","extension_triceps_sobrecabeza_polea","extension_triceps_polea"],con=orden.filter(id=>d.series[id]);
+      expect(con.length>0&&con.length<orden.length).toBe(true);expect(con).toEqual(orden.slice(-con.length));con.forEach(id=>expect(d.series[id]).toBe(app.w.dose(K,id).sets-1));
+      /* a 30: fuera los dos de triceps y el cruce, que repiten lo del press y los fondos. El hombro, frontal y lateral, se queda */
+      const e=pasos(30);orden.forEach(id=>expect([id,e.quitar.indexOf(id)>=0]).toEqual([id,/cruce|triceps/.test(id)]));
+      /* a 20 no caben los dos: sale el frontal, que en el press y en los fondos trabaja de rebote mas que el lateral en ninguno */
+      const f=pasos(20);expect([f.quitar.indexOf("press_hombro_db")>=0,f.quitar.indexOf("elevaciones_laterales")]).toEqual([true,-1]);
+      /* sin que haga falta, nada */
+      expect(app.w.calculaRecorte("postura_movilidad",20)).toEqual({min:20,quitar:[],series:{}});});
+  });
+
   escenario("Las tres del gimnasio, en una hora (HU-144)",Fixtures.vacio,()=>{
     const G=["gym_empuje","gym_pierna","gym_tiron"];
     test("ninguna pasa de 60 minutos ni se queda corta",app=>{

@@ -422,7 +422,7 @@ sitio, que se explica bajo su fila.
   Un dibujo de otro gesto no se pone nunca: se ve el mapa, con «Elegir animación» y «Poner un video».
 - **Si no hay el suyo, el de otro del mismo gesto, y se dice** (HU-124): «Parecida a: Press inclinado con barra». Hasta aquí era
   «un dibujo ajeno no se pone nunca», y no alcanzó: las variantes corrientes (en Smith, en Hammer, a una mano, con pausa) salían
-  sin ninguna teniendo la biblioteca 302. Los datos salen del nombre y no de la prestada; los pasos quedan vacíos, porque los
+  sin ninguna teniendo la biblioteca más de 300. Los datos salen del nombre y no de la prestada; los pasos quedan vacíos, porque los
   de otro aparato enseñarían otra cosa. Elegida a mano, es la suya si el ejercicio es ese, y si no, también dice «Parecida a».
   Cambiar el aparato vuelve a buscarla. «Quitar» se recuerda (`sinFig`); no encontrarla no se apunta.
 - **La dosis no cambia según la puerta** (HU-123, `dosisDe`). «Remo Kroc» a mano salía con 3 × 10 y 2 min, y pedido al
@@ -442,8 +442,17 @@ sitio, que se explica bajo su fila.
 - **La animación se puede elegir a mano, cambiar o quitar.** Elegida a mano, el nombre ya no la cambia. A un ejercicio que
   ya existía no le toca sus series ni sus pasos.
 
+### Las tres del gimnasio, en una hora
+
+**Empuje 58 min, Pierna 60 y Tirón 60 (HU-144)**, con calentamiento, descansos y el paso de un aparato a otro; sin colas. Medían 71, 77 y 75, y se
+hacen tres veces por semana, cuatro como mucho. Salió lo que repetía estímulo --segundo tríceps, segundo curl femoral, segundo curl de bíceps,
+hombro lateral y posterior de Pierna, gemelo de Empuje--, que sigue en `extras`, y bajaron unas series en `SECDOSE`. Las series por semana quedan
+en pecho 12, espalda 14,5, cuádriceps 10, bíceps 10,5, tríceps 9,5, hombro lateral 8,5 y posterior 6,5, glúteo 6,5, isquios 6 y gemelo 6: unas 70, de 91.
+Varios no llegan a su meta con tres días, y Progreso lo dice; el cuarto día repite la rutina que toque. `pruebas_logica.js` mira que ninguna
+pase de la hora. Las pruebas que necesitan una larga la siembran (`Fixtures.largo`).
+
 ### Dejarla en 60 min (HU-120)
-Las rutinas de la app duran entre 71 y 77 minutos con todo, y había que recortarlas cada día con «¿Menos tiempo?». «Editar rutina» ofrece
+Las rutinas de la app duraban entre 71 y 77 minutos con todo (desde HU-144, 58 a 60), y había que recortarlas cada día con «¿Menos tiempo?». Sirve para una propia o ampliada. «Editar rutina» ofrece
 **El día lo pone el entreno, no el reloj (HU-136).** Con uno abierto que empezó ayer y menos de tres horas desde lo último (`QUIETA_MS`), `today()` sigue
 dando ayer, solo entre las 0:00 y las 6:00, y también en su pantalla de fin (`finDe`, que `show` quita al salir). Antes el día cambiaba a las 00:00 en
 mitad de una serie: el entreno quedaba en dos mitades «a medias», ninguna contaba y la racha volvía a cero. Lo que cuente días va con `today()` o
@@ -752,7 +761,7 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 
 **Un entreno también cuenta por el trabajo hecho** (HU-121, `trabajo`). Tirón con 7 de 12 ejercicios, 24 series y 55 minutos decía «A medias: no suma en la semana»: el 60 % contaba ejercicios, y siete en 24 series es justo lo que la guía del entrenador pide para una hora (7–8 ejercicios, 22–25 series). «A medias» sigue existiendo por lo mismo de siempre: que abrir la rutina y hacer dos ejercicios no cumpla la semana, y que «Siguiente de…» repita lo que se dejó. Ahora un entreno suma con una de dos:
 - **el 60 % de los ejercicios principales**, como antes, o **el 60 % de las series que tocaban ese día** en ellos. Es la misma regla con otra medida, y se dice así: «desde el 60 % de sus ejercicios o de sus series».
-- **y nunca hacen falta más de 22** (`SERIES_ENTRENO`), las de una hora. En las rutinas que trae la app el 60 % son de 17 a 20 y el tope no se nota; en la que creció a 37 series pedía 23, y cuantos más ejercicios se agregan más costaba sumar lo mismo.
+- **y nunca hacen falta más de 22** (`SERIES_ENTRENO`), las de una hora. En las rutinas que trae la app el 60 % son 14 o 15 y el tope no se nota; en la que creció a 37 series pedía 23, y cuantos más ejercicios se agregan más costaba sumar lo mismo.
 - **En casa** casi todo va a dos series, así que las dos medidas dan casi igual: en Fuerza A y B cuentan ya los cinco primeros de nueve (10 de 16 series), y los cuatro que quedan llevan 6 entre todos. Los sostenes no se anotan como series: lo marcado vale las que le tocaban.
 - **Con «¿Menos tiempo?» o adaptada, la medida es la versión de ese día**: 4 de los 7 ejercicios de Tirón a 45 min son 13 de 19 series, más que la versión de 30 min entera, y no sumaba. «Dejar para después» no cambia la cuenta: lo pospuesto sigue siendo de la rutina. **El calentamiento no suma** en ninguna de las dos (HU-65).
 - **Nada que ya contaba deja de contar**: es otra puerta, no otra vara. «Solo una parte», si lo dijo la persona, se respeta tenga las series que tenga. Dos ratos del mismo día suman sus series igual que sus ejercicios, y son un entreno.
@@ -1390,6 +1399,11 @@ perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro
 - **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
   horas y la descarga (al volver a abrir, dos archivos).
 
+### Publicar v65
+
+`VERSION` pasa a «v65 · todo se mueve, y en una hora», el código a `app-v65.js` y **`CACHE` sube a `mi-rutina-v53`**. Son 83 archivos nuevos en
+`figs/`; los de antes no cambian y su caja tampoco: el que se rehizo, `cable-standing-hip-adduction-2.js`, va aparte (`FIGNUEVA`). Sin claves nuevas.
+
 ### Publicar v64
 
 `VERSION` pasa a «v64 · cada serie en su día», el código a `app-v64.js` y **`CACHE` sube a `mi-rutina-v52`**. Sin claves nuevas.
@@ -1766,7 +1780,7 @@ Decisiones:
   - **Equilibrio en las tres rutinas de Casa**, no solo en una: la OMS (2020) y las guías de caídas (2022) piden tres o
     más días por semana. Va al acabar de calentar, antes del cansancio, y suma 2 minutos.
   - **`press_frances` y `vuelos_posteriores_ligeros` ya cuentan en Progreso**: faltaban en `MUSC`. Desde HU-97 una prueba
-    recorre los de la app y los 302 de la biblioteca: ninguno sin músculo, y el que registra series suma al suyo.
+    recorre los de la app y los 384 de la biblioteca: ninguno sin músculo, y el que registra series suma al suyo.
   - **Las metas de series son un norte, no un mínimo.** El efecto se nota desde unas 4 por semana; 10 o más es lo que se
     recomienda para buscar el máximo.
 
@@ -4602,7 +4616,7 @@ Son **dos sistemas, y cada uno hace el trabajo de su tamaño**:
 
 | Dónde | Qué se ve | Cómo |
 |---|---|---|
-| **46 px**, filas de la lista | La ilustración, **quieta** | El mapa solo aparece en los 24 que no tienen ilustración |
+| **46 px**, filas de la lista | La ilustración, **quieta** | El mapa solo aparece en uno creado que no la tenga |
 | **76 px**, fila «siguiente» | La ilustración, **animada** | Es la única fila que destaca en toda la pantalla, y la única que se mueve |
 | **244 px**, «Cómo se hace» (324 en pantallas anchas) | La ilustración animada **y** el mapa a su lado, con la etiqueta de por dónde se mira o, en ancho, por los dos lados | Por fuera y por dentro a la vez |
 | **Guiado**, la serie y el descanso | La ilustración animada; sin ella, **los pasos escritos** y el mapa, al lado o encima según el sitio (HU-95, HU-130) | El mapa dice dónde se nota, no cómo se hace |
@@ -4636,14 +4650,23 @@ funcionaba.
 
 **La cuarta no fue dibujar mejor: fue dejar de dibujar.** Las figuras son de
 [workout-guide](https://github.com/bryllim/workout-guide) (Bryl Lim, derivadas de Everkinetic),
-CC BY-SA 4.0, con crédito en Ajustes y en `LICENSE`. Cubren 67 de los 91: los de cuello y cara y
-los drills propios de esta rutina no existen en ningún catálogo, y ahí el panel cae al mapa.
+CC BY-SA 4.0, con crédito en Ajustes y en `LICENSE`. Cubrían 67 de los 91: los de cuello y cara y
+los drills propios de esta rutina no existen en ningún catálogo.
 **El dibujo manda sobre el nombre** (HU-85): el catálogo trae unos cuantos que no son lo que dicen.
 Por eso el cruce de poleas de abajo hacia arriba, el pec deck inverso y el balanceo lateral de
-pierna se quedan con el mapa: su dibujo iba en otro sentido, y una animación equivocada enseña mal.
-En HU-95 se miraron otra vez los 302, pintados, contra los 24 sin dibujo: ninguno enseña exactamente
-ese movimiento. En el guiado, esos 24 llevan los pasos a la vista: de dos a cuatro frases, que digan en
-qué postura, qué se mueve, hasta dónde y de qué agarrarse, para quien no lo ha hecho nunca.
+pierna pasaron meses con el mapa: su dibujo iba en otro sentido, y una animación equivocada enseña mal.
+En HU-95 se miraron otra vez los 302, pintados, contra los que no tenían: ninguno enseñaba exactamente
+ese movimiento.
+
+**Los 25 que faltaban se armaron con piezas de esos dibujos (HU-142)**, no desde cero: se corta un cuerpo, un
+brazo o una cabeza, se articula y se completa a mano lo que queda abierto. Reglas que hicieron falta: lo que no
+se mueve es idéntico en los tres cuadros; el ángulo se exagera si a 150 px no se nota; en cuello, cara y
+respiración va solo el busto o el cuerpo entero, nunca cortado por la cintura; y ninguno entra sin haberlo mirado
+ampliado contra los pasos de su ejercicio. Los sostenes se ven quietos (`q`).
+
+Uno **creado** puede no tener dibujo. En el guiado lleva los pasos a la vista: de dos a cuatro frases, que digan en
+qué postura, qué se mueve, hasta dónde y de qué agarrarse, para quien no lo ha hecho nunca. Eso se prueba con
+`Fixtures.sinDibujo`, que se lo quita a esos 25.
 
 El mapa cubre los 91 sin excepción, porque es geometría plana: no tiene forma de quedar mal. Por
 eso es el suplente en la lista y el acompañante en la ficha, y por eso los que no tienen ilustración no
@@ -4805,7 +4828,7 @@ cuerpos encima y necesitaba un parche dedicado en el CSS; este no necesita ningu
 **Es más pesado que la v31, no menos: 730 KB comprimidos frente a 300.** El motor 3D se fue y
 liberó 300, pero las ilustraciones cuestan 651. No hay forma honesta de contarlo como un ahorro.
 
-**Desde HU-85 van una a una.** Son 302 (8,7 MB, 2,6 comprimidos) y nadie las necesita todas:
+**Desde HU-85 van una a una.** Son 384 (8 MB, 2,9 comprimidos) y nadie las necesita todas:
 
 | Primera apertura, comprimido | v48 | HU-85 |
 |---|---|---|
@@ -4844,7 +4867,7 @@ Lo que sí se comprueba, y se hizo:
    comprobación que cazó el fallo del `<clipPath>`, que ninguna inspección del DOM detectaba.
 3. **Cobertura de las figuras**: que cada ejercicio dé **una** de las dos cosas y nunca las dos ni
    ninguna, que ninguna se quede con el `viewBox` sin recortar, y que el ritmo salga del `type`
-   correcto. Las 302 se pintan y se miden en `tests/pruebas_biblioteca.js`.
+   correcto. Las 384 se pintan y se miden en `tests/pruebas_biblioteca.js`.
 4. **Que la animación no solape dos fotogramas**: leyendo la opacidad calculada de los tres a lo
    largo del ciclo. Sale `1/0/0 → 0/1/0 → 0/0/1 → 0/0/1 → 0/1/0`, siempre uno visible. Y con la
    animación desactivada queda exactamente uno, que es la prueba de que el movimiento reducido no
@@ -4876,7 +4899,8 @@ biblioteca. `sinFig:true` es que la persona no la quiso: no se le vuelve a ofrec
 
 ### La biblioteca (HU-85)
 
-`biblioteca.js` trae los 302 ejercicios de esos dibujos en español, para agregarlos ya hechos: nombre
+`biblioteca.js` trae los 384 ejercicios de esos dibujos en español, para agregarlos ya hechos (302 de workout-guide,
+57 que solo tenía Everkinetic (HU-143) y los 25 de HU-142): nombre
 y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 KB comprimidos, va en
 `ASSETS` para tenerla sin conexión y solo se carga con `bibCarga()`.
 

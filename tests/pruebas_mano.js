@@ -123,7 +123,7 @@
   });
 
   /* ---------- 3. los textos, enteros y sin encimarse ---------- */
-  escenario("A mano (HU-125) · los textos enteros",F.dueno,()=>{
+  escenario("A mano (HU-125) · los textos enteros",F.sinDibujo(F.dueno),()=>{
     const RM="remo_sentado_maquina",entero=(app,id)=>app.w.sinParentesis?app.w.sinParentesis(id):app.ev("sinParentesis('"+id+"')");
     /* lo que sale en mas de una linea de entre lo que casa con re, a la vista */
     const partidos=(app,raiz,re)=>{const out=[],g=app.doc.createRange();app.$$(raiz).forEach(z=>{const w=app.doc.createTreeWalker(z,4);let n;

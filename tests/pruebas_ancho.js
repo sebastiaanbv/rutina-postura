@@ -13,7 +13,7 @@
     aLaVista=(app,e)=>{const r=caja(e);return r.height>0&&r.top>=-1&&r.bottom<=app.w.innerHeight+1;};
 
   /* ---------- 1. el muñeco ---------- */
-  escenario("Ancho (HU-130) · el muñeco, grande",F.vacio,()=>{
+  escenario("Ancho (HU-130) · el muñeco, grande",F.sinDibujo(F.vacio),()=>{
     test.pintado("en «Cómo se hace» el cuerpo mide 140 px o más en el teléfono, sin quitarle alto a la figura, y en grande salen los dos lados",async app=>{
       const w=app.w,mal=[];for(const id of [JA,"prensa_inclinada","vuelos_posteriores_ligeros"])await w.figuraLista(w.figuraDe(id));
       await aTam(app,[[390,844],[360,740,130],[820,1180],[1440,900]],async(q,an)=>{for(const [k,id] of [[T,JA],[P,"prensa_inclinada"],[T,"vuelos_posteriores_ligeros"]]){siembra(app,F.dueno);w.openRoutine(k);w.startRoutine(id);w.openMas("como");await app.espera(60);
@@ -110,7 +110,7 @@
         w.clearTimer();}});
       expect(mal).toEqual([]);siembra(app,{});});
   });
-  escenario("Ancho (HU-130) · la guía",F.vacio,()=>{
+  escenario("Ancho (HU-130) · la guía",F.sinDibujo(F.vacio),()=>{
     const abre=(app,D,k,id)=>{siembra(app,D);app.w.openRoutine(k);app.w.startRoutine(id);app.quieto();},
       /* el mayor hueco de la columna de la derecha, entre lo que se ve */
       hueco=app=>{const x=app.w.innerWidth/2,l=app.$$("#guided .gcab,#guided .glado,#guided .gctl,#guided .gacts,#guided .gpie").filter(e=>ve(e)&&caja(e).left>=x-8&&caja(e).height>1).map(caja).sort((a,b)=>a.top-b.top);let m=0;l.forEach((r,i)=>{if(i)m=Math.max(m,r.top-l[i-1].bottom);});return Math.round(m);};

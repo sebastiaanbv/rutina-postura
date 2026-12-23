@@ -31,11 +31,12 @@ SOFTWARE.
 
 ILUSTRACIONES DE LOS EJERCICIOS
 
-Las figuras que animan los ejercicios (la carpeta figs/, 303 archivos) NO son
+Las figuras que animan los ejercicios (la carpeta figs/, 386 archivos) NO son
 obra propia y NO estan cubiertas por la licencia MIT de arriba. Son de:
 
   workout-guide -- Bryl Lim -- https://github.com/bryllim/workout-guide
   derivadas de Everkinetic (Greg Priday)
+  y Everkinetic -- https://github.com/everkinetic/data
   Licencia: CC BY-SA 4.0 -- https://creativecommons.org/licenses/by-sa/4.0/
 
 CC BY-SA obliga a dos cosas y las dos se cumplen: el credito aparece en la
@@ -48,7 +49,11 @@ con los demas (y tres dibujos que eran de otro ejercicio), recortar el aire y
 emparejar el grosor del trazo. Uno va retocado ademas a mano: hack-squat-2.js
 (el de hack-squat.js, que venia con la maquina a trozos) lleva las tres posturas
 sacadas del fotograma del medio, con las piernas articuladas y el riel, el disco
-y la base completados. Tambien es CC BY-SA 4.0.
+y la base completados. Otras 25 --las de los ejercicios que ninguno de los dos
+trae: cuello, cara, respiracion, postura y varios de calentamiento-- estan
+armadas con piezas de esos mismos dibujos: cuerpos, brazos y cabezas cortados,
+articulados y unidos, con lo que falta completado a mano. Son obras derivadas y
+tambien son CC BY-SA 4.0.
 
 ---
 

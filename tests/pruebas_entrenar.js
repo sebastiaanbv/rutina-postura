@@ -113,7 +113,7 @@
       finally{deVuelta(app);}});
   });
 
-  escenario("Entrenar · sin dibujo, los pasos a la vista (HU-95)",F.dueno,()=>{
+  escenario("Entrenar · sin dibujo, los pasos a la vista (HU-95)",F.sinDibujo(F.dueno),()=>{
     /* todos los de fabrica que no tienen dibujo, tambien los opcionales: [rutina, id] */
     const sinDibujo=app=>{const R=app.ev("ROUTINES"),ya={},l=[];
       Object.keys(R).filter(k=>!R[k].custom).forEach(k=>(R[k].list||[]).concat(R[k].extras||[]).forEach(id=>{if(!ya[id]&&!app.w.figuraDe(id)){ya[id]=1;l.push([k,id]);}}));return l;};
@@ -191,7 +191,7 @@
       expect(mal).toEqual([]);});
   });
 
-  escenario("Entrenar · con la letra grande, los dibujos y los pasos se siguen viendo (HU-98)",F.madre,()=>{
+  escenario("Entrenar · con la letra grande, los dibujos y los pasos se siguen viendo (HU-98)",F.sinDibujo(F.madre),()=>{
     const CASA=["salud_fuerza_a","salud_fuerza_b","salud_equilibrio"],seVe=e=>!!e&&e.getClientRects().length>0&&caja(e).height>0;
     const dibujos=(app,k)=>Promise.all([...new Set(app.w.effList(k).map(id=>app.w.figuraDe(id)))].filter(Boolean).map(x=>app.w.figuraLista(x)));
     const paso=(app,i)=>{app.ev("stepi="+i+";curW=curReps=curRir=null");app.w.renderStep();app.w.clearTimer();app.w.scrollTo(0,0);app.quieto();return app.ev("steps[stepi]");};
