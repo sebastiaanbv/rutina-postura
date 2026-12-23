@@ -7007,7 +7007,7 @@ function manoGuarda(){const m=aMano,l=manoL().filter(e=>e.dataset.on==="1"),mal=
   /* «solo una parte», si lo dijo, se respeta; y la que ya contaba sigue contando (registrar_sesion) */
   let ok=false;try{ok=entCallado(()=>ENT_TIPOS.registrar_sesion.h({dia:m.D,rutina:m.k,ejercicios:ejs,hora:null,minutos:null,completa:m.parte?false:null,mid:m.mid||null}))===true;}catch(e){}
   if(!ok){const t=entVuelve(F,loadSess());sessCommitted=com;mal(t||NO_CUPO_AJ);return;}
-  aMano=null;const foto={};Object.keys(F).forEach(k=>{if(localStorage.getItem(k)!==F[k])foto[k]=F[k];});
+  aMano=null;const foto={};Object.keys(Object.assign(entFoto(),F)).forEach(k=>{const v=k in F?F[k]:null;if(localStorage.getItem(k)!==v)foto[k]=v;});
   const pinta=()=>{sessCommitted=0;renderHistory();scheduleRem();$("calRut").focus({preventScroll:true});};
   closePlan();renderHistory();scheduleRem();avisoFoto("Series guardadas",foto,"Como estaba",pinta);}
 

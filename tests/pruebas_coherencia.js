@@ -630,6 +630,14 @@
         expect(app.ev("ENT_TIPOS").registrar_sesion.v(c).e).toBe(undefined);expect(app.ev("ENT_TIPOS").registrar_sesion.h(c)).toBe(true);
         expect(foto(app)).toEqual(mio);expect(ejs.map(x=>JSON.stringify(app.w.todayTarget(k,x.ejercicio_id)))).toEqual(sug);}
       app.reiniciarMemoria();});
+    /* las claves que esta hoja estrena (rp_logs, rp_logged…) no estaban en la foto, y Deshacer las dejaba */
+    test("en un teléfono sin un solo registro, Deshacer también quita las series que añadió (v59)",async app=>{
+      const L=app.w.localStorage,todo=()=>JSON.stringify(Object.keys(L).filter(k=>k.indexOf("rp_")===0).sort().map(k=>[k,L.getItem(k)]));
+      await siembra(app,K,F.vacio,{});L.removeItem("rp_logs");const antes=todo(),id=principales(app,K).find(x=>app.ev("EX")[x].load===true);
+      await abre(app);const e=await despliega(app,id);[...e.querySelectorAll(".sefrow")].forEach(r=>{const i=r.querySelectorAll("input");pone(app,i[0],"40");pone(app,i[1],"10");});
+      await guarda(app);expect((app.leer("rp_logs")[id]||[]).length).toBe(1);expect(todo()===antes).toBe(false);
+      app.$("#toast button").click();await app.hasta(()=>todo()===antes,2000,"que vuelva a como estaba").catch(()=>0);
+      expect(todo()).toBe(antes);expect(!!boton(app)).toBe(true);app.reiniciarMemoria();});
     test("se corrige un peso, se quita una serie, se añade otra y se quita un ejercicio; Deshacer lo deja todo como estaba",async app=>{
       await siembra(app);const antes=foto(app),con=principales(app,K).filter(id=>app.ev("EX")[id].load===true&&(app.leer("rp_logs")[id]||[]).some(r=>(r.sets||[]).length>2)),[a,b]=con;
       await abre(app);const e=await despliega(app,a),n=e.querySelectorAll(".sefrow").length;
