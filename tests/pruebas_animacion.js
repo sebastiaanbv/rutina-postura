@@ -64,7 +64,7 @@ Gemelos en prensa a una pierna|~leg-press-calf-raise; Gemelos sentado en máquin
 Elevación de talones sentado|=seated-calf-raise|~seated-calf-raise; Pantorrilla a una pierna con mancuerna|~single-leg-calf-raise; Plancha con peso|~plank; Plancha alta|-
 Plancha lateral con rodillas apoyadas|-; Elevación de piernas en paralelas|-|~seated-knee-tuck; Crunch en polea arrodillado|-; Crunch en máquina|-
 Crunch con peso|=weighted-crunch|~weighted-crunch; Rueda abdominal de pie|-; Leñador en polea de abajo hacia arriba|-|~banded-woodchop; Press Pallof sentado|-
-Giro ruso sin peso|~russian-twist|-|~weighted-russian-twist; Dead bug con peso|~dead-bug; Levantarse de la silla|-; Flexiones en la pared con pausa|~wall-push-up
+Giro de tronco sentado|-; Giro de tronco en silla|-; Giros de tronco|-; Giro ruso sin peso|~russian-twist|-|~weighted-russian-twist; Dead bug con peso|~dead-bug; Levantarse de la silla|-; Flexiones en la pared con pausa|~wall-push-up
 Elevación de talones con apoyo en la silla|~calf-raise|-; Remo con banda en la puerta|~banded-row|-; Curl de bíceps con banda|~bicep-curl|-
 Press de hombro con banda|-|~standing-dumbbell-press; Marcha sentado|-; Extensión de rodilla sentado en silla|-; Caminar en casa|-; Equilibrio en un pie|-
 Estiramiento de pantorrilla en la pared|=wall-calf-stretch|~wall-calf-stretch; Bicicleta reclinada|-; Burpees con salto|~burpee|=burpee; Thruster con mancuernas|-
@@ -174,8 +174,8 @@ Standing leg curl|-; Kneeling lat pulldown|~lat-pulldown|-; Reverse grip lat pul
 Spanish squat|-; Tibialis raise|-; Overhead squat|-; Larsen press|-|~bench-press; Z press|-`.split(/[;\n]/).map(l=>l.trim().split("|"));
 
   escenario("Animación · la figura de cada nombre (HU-124)",F.vacio,()=>{
-    test("a 508 nombres de verdad: la suya, la del mismo gesto o ninguna; nunca la de otro",async app=>{
-      await app.w.bibCarga();const otra=[],falta=[],que=r=>r?(r.igual?"=":"~")+r.s:"-";expect(NOMBRES).toHaveLength(508);
+    test("a 511 nombres de verdad: la suya, la del mismo gesto o ninguna; nunca la de otro",async app=>{
+      await app.w.bibCarga();const otra=[],falta=[],que=r=>r?(r.igual?"=":"~")+r.s:"-";expect(NOMBRES).toHaveLength(511);
       NOMBRES.forEach(([n,...e])=>{const r=que(app.w.figuraSuya({nombre:n}));if(e.indexOf(r)>=0)return;(r==="-"?falta:otra).push(n+": "+r+", y no "+e.join(" o "));});
       expect(otra).toEqual([]);expect(falta).toEqual([]);
       /* todas existen y se pintan */

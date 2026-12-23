@@ -891,7 +891,12 @@ document.getElementById("toast").addEventListener("click",toastToca);
    sitio: el foco ya se movio, y un Intro repetido caeria en otro control */
 const SORDO_MS=600,MISMO_PX=40;let sordoT=-Infinity,sordoEn=null;
 function sordo(e){sordoT=performance.now();sordoEn=e&&e.detail?{x:e.clientX,y:e.clientY}:null;}
-document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS&&(!sordoEn||!e.detail||Math.hypot(e.clientX-sordoEn.x,e.clientY-sordoEn.y)<MISMO_PX)){e.stopPropagation();e.preventDefault();}},true);
+document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS&&(!sordoEn||!e.detail||Math.hypot(e.clientX-sordoEn.x,e.clientY-sordoEn.y)<MISMO_PX)){e.stopPropagation();e.preventDefault();}
+  else if(e.detail)toque={t:performance.now(),e:{detail:1,clientX:e.clientX,clientY:e.clientY}};},true);
+/* el toque que cierra una hoja: el segundo de uno doble caia en lo que quedaba debajo (v59: en «Editar rutina», en un − o un +).
+   No recorta un sordo() entero que ya haya puesto quien la cierra */
+let toque=null;
+function sordoCierre(){const t=performance.now();if(toque&&t-toque.t<SORDO_MS&&(sordoEn||t-sordoT>=SORDO_MS))sordo(toque.e);}
 /* el aviso con boton es de su pantalla: al salir de ella se retira ya */
 function toastFuera(){if(!toastFin)return;clearTimeout(toastT);toastCierra();
   const el=$("toast");if(el)el.classList.remove("show");}
@@ -957,7 +962,7 @@ document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.repeat||e.isCompo
    cancelan y no quita nada */
 function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))return;
   const a=hojasAb.find(x=>x.id===id);cuidaFoco(a&&a.de);
-  c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();recolocaAviso();
+  c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();recolocaAviso();sordoCierre();
   Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
 /* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
    bajar el teclado, y se perderia lo escrito; la nota de hoy no cuenta, que se
@@ -3452,11 +3457,11 @@ function esCalor(k,x){const r=ROUTINES[k];return !x.added&&((r.warm||[]).indexOf
    otra cosa. En casa el calentamiento no pierde ningun movimiento, que alli son
    parte del trabajo; por salud, en el gimnasio, solo entre 5 y 6, por no perder un
    musculo. En los dos la caminadora baja solo si quedan 5 min. Las series de
-   aproximacion no se quitan: son lo que de verdad prepara el primero.
-   siempre: sobre la rutina de siempre, sin mirar lo de hoy (HU-120) */
-function calculaRecorte(k,n,siempre){const r=ROUTINES[k],b=routineBuckets(k,siempre?SIEMPRE:undefined,undefined,null),log=siempre?{}:sessLog(k),ck=siempre?{}:checksFor(k),suave=r.group!=="Gimnasio"||goalPref()==="salud",
+   aproximacion no se quitan: son lo que de verdad prepara el primero. Este es el de
+   hoy; el de para siempre mira la semana entera (arRecorta, en entrenador.js) */
+function calculaRecorte(k,n){const r=ROUTINES[k],b=routineBuckets(k,undefined,undefined,null),log=sessLog(k),ck=checksFor(k),suave=r.group!=="Gimnasio"||goalPref()==="salud",
     orden=r.list.concat(extrasOn(k)),pos=x=>x.added?orden.lastIndexOf(x.o):orden.indexOf(x.o),ord=(a,c)=>pos(a)-pos(c),
-    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map((x,i)=>{const o=huecoDe(x),d=siempre?dose(k,x.id,true):doseHoy(k,x.id,null,null);return {i:i,id:x.id,o:o,added:x.added,d:d,s:d.sets,h:d.holdSec,
+    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map((x,i)=>{const o=huecoDe(x),d=doseHoy(k,x.id,null,null);return {i:i,id:x.id,o:o,added:x.added,d:d,s:d.sets,h:d.holdSec,
       n:(log[x.id]||[]).length,visto:!!ck[x.id],cal:esCalor(k,x),sec:!x.added&&(r.secondary||[]).indexOf(x.origin)>=0};}).sort(ord),
     rc={min:n,quitar:[],series:{}},fuera=[],dura=q=>minutosDe(q.sort((a,c)=>a.i-c.i),k),cabe=()=>dura(l.slice())<=n,cal=no=>dura(l.filter(x=>x.cal&&x!==no)),pr=()=>l.filter(x=>!x.cal&&!x.sec),
     libre=x=>!x.n&&!x.visto&&!(r.group==="Casa"&&[x.id,x.o].some(y=>NO_SE_QUITAN.indexOf(y)>=0))&&!l.some(y=>y!==x&&y.o===x.o),
@@ -3481,7 +3486,7 @@ function calculaRecorte(k,n,siempre){const r=ROUTINES[k],b=routineBuckets(k,siem
   if(r.group==="Gimnasio")tibio();
   ultimos((x,i,a)=>a.every(y=>rebote(y)<=rebote(x)));
   if(!cabe())return null;
-  const van=fuera.filter(x=>!x.cal&&(siempre||!x.sec)).reverse();
+  const van=fuera.filter(x=>!x.cal&&!x.sec).reverse();
   van.forEach(x=>{if(!repite(x))vuelve(x);});sube();
   van.forEach(x=>{if(l.indexOf(x)<0)vuelve(x);});sube();
   rc.quitar=fuera.filter(x=>l.indexOf(x)<0).map(x=>x.o);return rc;}
@@ -3727,8 +3732,8 @@ function edFoco(q){const f=edId&&edFila(edId),b=f&&f.querySelector(q);if(b)b.foc
 function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.filter(x=>x.w).length,
     fila=(x,i)=>{const ab=x.id===edId,b=(d,t,icono)=>`<button type="button" class="exact" data-d="${d}" onclick="edMueve(${d})"${edPaso(k,l,i,d)?"":' aria-disabled="true"'}>${ic(icono,"xs")} ${t}</button>`;
       return `<div class="ex edf${ab?" abierta":""}" data-ex="${x.id}"><div class="top"><div class="edasa" onpointerdown="edCoge(event)" aria-hidden="true">${ic("grip")}</div>
-        <button type="button" class="edt" aria-expanded="${ab}" onclick="edToca('${x.id}')"><span class="nm">${esc(EX[x.id].name)}</span><span class="meta">${edMeta(k,x.id)}</span></button>
-        <button type="button" class="edmas" tabindex="-1" aria-hidden="true" onclick="edToca('${x.id}')">${ic("abre","sm")}</button></div>${sitioHTML(k,x.id)}
+        <button type="button" class="edt" aria-expanded="${ab}" onclick="edToca('${x.id}',event)"><span class="nm">${esc(EX[x.id].name)}</span><span class="meta">${edMeta(k,x.id)}</span></button>
+        <button type="button" class="edmas" tabindex="-1" aria-hidden="true" onclick="edToca('${x.id}',event)">${ic("abre","sm")}</button></div>${sitioHTML(k,x.id)}
         ${ab?`<div class="edcaja">${edDosisHTML(k,x.id)}<div class="exacts edops" role="group" aria-label="${esc(EX[x.id].name)}">${b(-1,"Subir","arriba")}${b(1,"Bajar","abajo")}
           <button type="button" class="exact" onclick="openAlt('${x.id}')">${ic("swap","xs")} Alternativas</button>
           <button type="button" class="exact quita" onclick="quitaYPinta('${k}','${x.id}')">${ic("close","xs")} Quitar</button></div></div>`:""}</div>`;},
@@ -3741,14 +3746,15 @@ function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.fi
     <div class="edpie">${l.length&&propuestaOrden(k)?`<button type="button" class="minibtn" onclick="verOrden('${k}')">${ic("list","xs")} Orden recomendado</button>`:""}
     ${esDeFuerza(r.group)&&minutosCon(k,null,true)>CORTAS[0]?`<button type="button" class="minibtn" onclick="openCorta('${k}')">${ic("clock","xs")} Dejarla en ${CORTAS[0]} min</button>`:""}
     ${r.propia&&l.length?`<button type="button" class="minibtn danger" onclick="edBorra()">Borrar esta rutina</button>`:cambioDeOrigen(k)?`<button type="button" class="minibtn" onclick="edOriginal()">${ic("refresh","xs")} Volver a la original</button>`:""}</div></div>`;}
-/* HU-120: las de la app duran unos 75 min y habia que recortarlas cada dia. Aqui, una vez y para siempre, con la regla de «¿Menos
-   tiempo?» (calculaRecorte) y la tarjeta de las propuestas, que dice lo que sale y a que metas no llega (arCorta) */
+/* HU-120: las de la app duran unos 75 min y habia que recortarlas cada dia. Aqui, una vez y para siempre: sale antes lo que le
+   sobra a la semana (arRecorta), y la tarjeta de las propuestas dice lo que sale y a que metas no llega (arCorta) */
 const CORTAS=[60,45];
 function openCorta(k){pushHist({ov:"plan"});$("planTitle").textContent="Más corta";const s=loadSess(),med=s&&s.key===k&&sessStats(k,s.date).exDone;
   $("planBody").innerHTML=med?`<div class="finempty">Tienes ${esc(ROUTINES[k].name)} a medias: termínala o descártala antes de acortarla.</div>
     <button type="button" class="btn sec" onclick="closePlan()">Volver</button>`:"";
   abreHoja("planov");if(!med)armaAbre(null,k);}
-function edToca(id){edDe=null;edId=edId===id?null:id;const y=scrollY;pintaEditor();scrollTo(0,y);const f=edFila(id);if(f){f.querySelector(".edt").focus({preventScroll:true});if(edId)aLaVista(f);}}
+/* con el dedo, el segundo toque de uno doble caia en el − o el + que se acababa de abrir debajo */
+function edToca(id,e){if(e&&e.detail)sordo(e);edDe=null;edId=edId===id?null:id;const y=scrollY;pintaEditor();scrollTo(0,y);const f=edFila(id);if(f){f.querySelector(".edt").focus({preventScroll:true});if(edId)aLaVista(f);}}
 /* a donde va el puesto i de l un paso arriba (-1) o abajo (1), {i, calienta}, o null.
    Al calentamiento solo pasa lo que sirve para calentar */
 function edPaso(k,l,i,d){const W=l.filter(x=>x.w).length,x=l[i],j=i+d;
@@ -4611,12 +4617,12 @@ function saveSet(id,src,ri,si,n){
 /* Borrar una serie es un toque, y con prisa y las manos sudadas un toque
    fallido la borraba sin aviso, y con ella records, 1RM e indice de fuerza.
    No pide confirmacion (DISENO 10 guarda confirm() para lo grave): se
-   deshace. Lo que se borra con el aviso a la vista se apila -- un doble
-   toque en la X se lleva dos series, porque la de abajo sube a su sitio -- y
-   Deshacer lo devuelve todo, en orden inverso y cada serie a su indice. */
+   deshace. Lo que se borra con el aviso a la vista se apila, y Deshacer lo
+   devuelve todo, en orden inverso y cada serie a su indice. El segundo toque
+   de uno doble no borra otra (v59): la de abajo sube justo a su sitio. */
 const DESHACER_MS=7000;
 let deshacer=[];
-function delSet(id,src,ri,si,n){
+function delSet(id,src,ri,si,n){sordoCierre();
   const ae=document.activeElement,foco=!!(ae&&ae.classList&&ae.classList.contains("del"));
   let x=null,rec=null,orden=null,pr=null;
   if(src==="s"){useSessionLog(curRoutine);const a=sessionLog[id];orden=Object.keys(sessionLog);pr=prFoto();

@@ -50,6 +50,13 @@
       app.w.deshacerSerie();expect(n(app)).toBe(D-1);app.w.skipRest();
       expect(paso(app)).toEqual([PB,D]);expect(app.w.isChecked(K,PB)).toBe(false);
       app.reiniciarMemoria();});
+    test("dos toques seguidos en la × borran una sola serie, aunque la de abajo suba a su sitio (v59)",async app=>{
+      await hasta(app,3);const k=n(app),x=app.$("#guided .setline .del");expect([k,!!x]).toEqual([3,true]);x.scrollIntoView({block:"center"});app.calma();
+      const r=x.getBoundingClientRect(),X=r.left+r.width/2,Y=r.top+r.height/2,toca=d=>{const el=app.doc.elementFromPoint(X,Y);el.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,clientX:X,clientY:Y,detail:d}));};
+      toca(1);expect(n(app)).toBe(2);toca(2);expect(n(app)).toBe(2);
+      /* otro toque, ya aparte, si */
+      app.calma();const y=app.$("#guided .setline .del");const q=y.getBoundingClientRect();y.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,clientX:q.left+5,clientY:q.top+5,detail:1}));expect(n(app)).toBe(1);
+      app.reiniciarMemoria();});
     test("borrada una, salir y «Continuar» abre esa misma serie",async app=>{
       const D=app.w.dose(K,PB).sets;await hasta(app,D-1);quita(app,0);quita(app,0);
       app.w.guidedExit();app.w.startRoutine();expect(paso(app)).toEqual([PB,D-2]);
