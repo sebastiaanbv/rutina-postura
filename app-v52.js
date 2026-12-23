@@ -1914,7 +1914,7 @@ let addMus=null;
 function openAddEx(k){addMus=null;abreAgregar(k);}
 function abreAgregar(k){addSolo=true;addEq=null;pushHist({ov:"swap"});pintaAgregar(k);abreHoja("swapov");}
 function pintaAgregar(k){$("swapTitle").textContent=addMus?"Completar "+zonaLabel(addMus.m).toLowerCase():"Agregar ejercicio";bibTodos=false;bibCarga().then(()=>{if($("addBib"))addExList(k);});
-  $("swapBody").innerHTML=(addMus?`<div class="finhead">Se agrega a ${esc(planShort(k))}, que ahora dura unos ${minutosCon(k,null,true)} min. Tu plan da ${fmtC(Math.round(plannedSets(addMus.m)*10)/10)} de ${muscGoal()[addMus.m]} series por semana.</div>`:"")
+  $("swapBody").innerHTML=(addMus?`<div class="finhead">Se agrega a ${esc(planShort(k))}, que ahora dura unos ${minutosCon(k,null,true)} min. Tu plan da ${fmtC(Math.round(plannedSets(addMus.m)*10)/10)} ${muscGoal()[addMus.m]?"de "+muscGoal()[addMus.m]+" ":""}series por semana.</div>`:"")
     +`<input id="addq" class="addsearch" type="search" placeholder="Nombre o músculo" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
     <div id="addFil"></div><div id="addEq"></div>
     <div class="planopt addnew" id="addNueva" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
@@ -7171,7 +7171,7 @@ function iaTextoRev(D){const una=x=>fmtC(Math.round(x*10)/10),w=weekStats(),lun=
   return iaObjetivo()+"\nSesiones de fuerza: "+w.hechas+" esta semana, "+(gymSessionsByWeek()[ds(lun)]||0)+" la semana pasada; meta "+w.goal+"."
     +(D.descarga?"\nHubo una semana de descarga, con la mitad de series a propósito: la media no la cuenta"+(D.descarga>1?", pero los últimos 7 días sí la tocan. Fíjate en la media.":"."):"")
     +"\nSeries por músculo y semana (músculo | últimos 7 días | media de las últimas "+una(D.dias/7)+" semanas | meta):\n"
-    +Object.keys(D.meta).filter(m=>ms[m]).map(m=>[MUSCNAME[m]||m,una(D.ult[m]||0),una(D.media(m)),D.meta[m]].join(" | ")).join("\n")
+    +Object.keys(D.meta).filter(m=>ms[m]).map(m=>[MUSCNAME[m]||m,una(D.ult[m]||0),una(D.media(m)),D.meta[m]||"sin meta"].join(" | ")).join("\n")
     +"\nEjercicios (rutina | id | nombre | músculos y cuánto cuenta cada serie | series | veces por semana que toca la rutina | sesiones en las últimas 4 semanas | marca | estancado | molestia | repeticiones de más que podía hacer, de media):\n"
     +D.filas.map(f=>[f.k,f.id,EX[f.id].name,Object.keys(MUSC[f.id]).map(m=>(MUSCNAME[m]||m)+" "+una(MUSC[f.id][m])).join(", "),f.sets,f.veces,f.n,f.marca,
       f.est?"sí":"no",f.dolor?"sí":"no",f.rir==null?"sin anotar":una(f.rir)].join(" | ")).join("\n");}
@@ -7701,12 +7701,14 @@ const MUSCNAME={pecho:"Pecho",espalda:"Espalda",delt_lateral:"Hombro lateral",de
    grupo una vez. El objetivo refleja lo alcanzable, no lo ideal. */
 const MUSCGOAL={pecho:14,espalda:16,cuadriceps:12,delt_lateral:12,delt_posterior:10,
  delt_anterior:4,biceps:12,triceps:12,gluteo:8,isquios:8,gemelo:6,aductores:3,trapecio_cuello:6};
-/* Salud y mantenimiento (v35), para la instalacion de la madre: mantener
-   musculo pide mucho menos volumen que ganarlo (del orden de un tercio), y la
-   pauta de salud es cada grupo grande dos veces por semana. Con la tabla de
-   hipertrofia sus barras se leian siempre en rojo. Mismas claves. */
-const MUSCGOAL_SALUD={pecho:6,espalda:8,cuadriceps:6,delt_lateral:4,delt_posterior:4,
- delt_anterior:2,biceps:4,triceps:4,gluteo:6,isquios:4,gemelo:3,aductores:2,trapecio_cuello:2};
+/* Salud y mantenimiento (HU-100): desde donde ya rinde, no hasta donde se podria
+   llegar. 4 en los grandes (Iversen 2021), y la mitad en los pequeños, que es lo que
+   esas mismas 4 les dejan de ayuda; los isquios, en medio: son grandes, pero les llega
+   tambien del puente. 0 es sin meta: lo que se haga se ve, y nada lo pide. El plan de
+   Casa las cumple todas, y lo mira una prueba: la app no suspende su propio plan.
+   Mismas claves que MUSCGOAL. */
+const MUSCGOAL_SALUD={pecho:4,espalda:4,cuadriceps:4,delt_lateral:2,delt_posterior:2,
+ delt_anterior:2,biceps:2,triceps:2,gluteo:4,isquios:3,gemelo:0,aductores:0,trapecio_cuello:0};
 function goalPref(){return loadPrefs().goal==="salud"?"salud":"masa";}
 function muscGoal(){return goalPref()==="salud"?MUSCGOAL_SALUD:MUSCGOAL;}
 function setGoalPref(v){if(!PON.objetivo(v)){toast(NO_CUPO_AJ,7000);return;}renderSettings();
@@ -8606,9 +8608,9 @@ function heatmap(cells){const n=t=>cells.filter(c=>c.t===t).length,a=n("a"),
   cells.forEach(c=>{h+='<i class="h-'+(c.t||"n")+'" title="'+c.d+'"></i>';});
   return h+'</div>';}
 function bars(items){let h='<div class="mbars">';
-  items.forEach(it=>{const pct=Math.min(100,Math.round(100*it.v/Math.max(it.goal*1.6,1)));
-    const gmin=Math.round(100*it.goal/Math.max(it.goal*1.6,1));
-    h+='<div class="mrow"'+it.abre+'><span class="mn">'+it.name+'</span><span class="mtrack"><i class="mgoal" style="left:'+gmin+'%"></i>'
+  /* sin meta no hay marca, y la escala es la de uno grande en salud */
+  items.forEach(it=>{const pct=Math.min(100,Math.round(100*it.v/((it.goal||4)*1.6)));
+    h+='<div class="mrow"'+it.abre+'><span class="mn">'+it.name+'</span><span class="mtrack">'+(it.goal?'<i class="mgoal" style="left:63%"></i>':'')
       +'<i class="mfill '+it.cls+'" style="width:'+pct+'%"></i></span><span class="mv">'+fmtC(Math.round(it.v*10)/10)+'</span></div>'+it.det;});
   return h+'</div>';}
 
@@ -8625,8 +8627,10 @@ const tonKg=x=>x>=1000?fmtC(Math.round(x/100)/10)+" t":Math.round(x)+" kg";
 /* HU-46: los musculos cuya media por semana, en lo que va de mes, no llega al
    objetivo; el mas corto, primero. Se compara la media ya redondeada, que es la
    que se lee. Antes del dia 7 no hay una semana que medir, y sin series de
-   fuerza en el mes no hay reparto del que hablar */
-function bajoObjetivoMes(logs){const h=today(),dia=+h.slice(8,10),G=muscGoal();if(dia<7)return "";
+   fuerza en el mes no hay reparto del que hablar. En salud no sale, como el musculo
+   corto del resumen de la semana: con la meta en lo justo, el redondeo del mes
+   suspenderia a quien lo cumple todo (HU-100) */
+function bajoObjetivoMes(logs){const h=today(),dia=+h.slice(8,10),G=muscGoal();if(dia<7||goalPref()==="salud")return "";
   const m=muscleSets(h.slice(0,8)+"01",h,logs);if(!Object.keys(m).length)return "";
   const l=Object.keys(G).map(k=>({k:k,n:Math.round((m[k]||0)*7/dia)})).filter(x=>x.n<G[x.k]).sort((a,b)=>(G[b.k]-b.n)-(G[a.k]-a.n));
   return l.length?'<div class="cs">Bajo objetivo este mes: '+l.map(x=>(MUSCNAME[x.k]||x.k)+' ('+x.n+'/sem)').join(", ")+'.</div>':"";}
@@ -9153,7 +9157,7 @@ function porQueDebil(o,logs){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return ""
      ese musculo, aunque fuera con otro ejercicio, tampoco: la misma regla que en planMus */
   if(dueleEn(o.key,dolidos()))return '<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>';
   const q=descargaViva()?null:queSumar(o.key);
-  return '<div class="cmas">'+(n?'Tu programa pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana: no llega al objetivo.':'Tu programa no trabaja ese músculo.')+'</div>'
+  return '<div class="cmas">'+(n?'Tu programa pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana'+(goalPref()==="salud"?'.':': no llega al objetivo.'):'Tu programa no trabaja ese músculo.')+'</div>'
     +(q?'<button class="minibtn" onclick="sumaSerie(\''+q.k+"','"+q.id+"'"+(q.extra?",true":"")+')">'+ic("plus","xs")+' '
       +(q.extra?'Agregar ':'Sumar 1 serie a ')+esc(nombreEj(q.id))+(q.extra?' a ':' en ')+esc(planShort(q.k))+'</button>':'');}
 /* el boton que queda bajo el dedo ya es el de otro ejercicio: sordo(), para que
@@ -9178,10 +9182,10 @@ function pintaSuma(){renderProgress(true);const m=sumaMus&&(document.querySelect
    todo el plan se llega. Lo segundo no se arregla entrenando mas: se completa el plan, y un
    toque abre la hoja de agregar con lo que lo trabaja, para esa rutina.
    null sin plan. n: series que da; falta: no llega; duele: no llega, pero primero que mejore; suma: se ofrece completarlo, que en
-   descarga o con una molestia anotada en ese musculo no toca */
+   descarga o con una molestia anotada en ese musculo no toca; mas: lo mismo, llegue o no (HU-100) */
 const dondeSumar=()=>rutinasDelPlan().filter(sinRepetir).filter(k=>hayRutina(k)&&GYMKEYS.indexOf(k)>=0&&puestosFijos(k).length<RUTMAX);
-function planMus(m){if(!rutinasDelPlan().some(hayRutina))return null;const n=plannedSets(m),falta=n<muscGoal()[m],duele=falta&&dueleEn(m,dolidos());
-  return {n:n,falta:falta,duele:duele,suma:falta&&!duele&&!descargaViva()&&dondeSumar().length>0};}
+function planMus(m){if(!rutinasDelPlan().some(hayRutina))return null;const n=plannedSets(m),falta=n<muscGoal()[m],duele=dueleEn(m,dolidos()),mas=!duele&&!descargaViva()&&dondeSumar().length>0;
+  return {n:n,falta:falta,duele:falta&&duele,suma:falta&&mas,mas:mas};}
 /* donde encaja otro de ese musculo, entre las de fuerza del plan. Primero, que quede alguno
    que esa rutina no lleve ya (con la biblioteca cargada). Luego la que mas lo trabaja, si ese
    dia aun le caben series (pasadas unas 11 ya casi no suman, y uno nuevo trae 3); si no, la
@@ -9194,13 +9198,14 @@ function rutinaPara(m){addSolo=true;const z=Object.values(FUERZA_ZONAS).map(z=>z
 function completaMus(m){sordo();return bibCarga().then(()=>{const k=$("progress").classList.contains("active")&&rutinaPara(m);if(!k)return;addMus={m:m,k:k};abreAgregar(k);});}
 const cortosDe=l=>l.filter(x=>x.avg<x.goal).slice(0,3),abreMas=m=>' data-mas="'+m+'" onclick="completaMus(\''+m+'\')"';
 function filaCorta(x,debil){const p=planMus(x.key),v=fmtC(Math.round(x.avg*10)/10)+' de '+x.goal,da=p&&(!p.falta?'Con tu plan completo llegas':p.duele?'Con molestia: no sumes aún':p.n?'Tu plan da '+fmtC(Math.round(p.n*10)/10):'Tu plan no lo trabaja');
-  return '<div class="mrow corta"'+(p&&p.suma?' role="button" tabindex="0" aria-label="'+x.name+': '+v+' series. '+da+'. Completar"'+abreMas(x.key):debil?' id="debil" tabindex="-1"':'')+'><span class="mn">'+x.name+'</span> <span class="mtrack"><i class="mfill" style="width:'+Math.round(100*x.avg/x.goal)+'%"></i></span> <span class="mv">'
+  return '<div class="mrow corta"'+(p&&p.suma?' role="button" tabindex="0" aria-label="'+x.name+': '+v+' series. '+da+'. Completar"'+abreMas(x.key):debil?' tabindex="-1"':'')+(debil?' id="debil"':'')+'><span class="mn">'+x.name+'</span> <span class="mtrack"><i class="mfill" style="width:'+Math.round(100*x.avg/x.goal)+'%"></i></span> <span class="mv">'
     +v+'</span>'+(da?' <span class="mplan">'+(p.suma?ic("plus","xs")+' '+da+' · Completar':da)+'</span>':'')+'</div>';}
-/* los demas a los que el plan no llega, tambien los que no toca, en una linea dentro del plegado */
-function masCortos(logs){const l=musculosHoy(logs),ya=cortosDe(l).concat(l.filter(x=>x.avg>=x.goal)).map(x=>x.key),
-    q=Object.keys(muscGoal()).filter(m=>ya.indexOf(m)<0).map(m=>({m:m,p:planMus(m)})).filter(x=>x.p&&x.p.suma);
-  return q.length?'<div class="cs">Tu plan tampoco llega en estos. Toca uno para completarlo:</div><div class="filtros">'+q.map(x=>'<button type="button" class="minibtn"'+abreMas(x.m)+'>'+ic("plus","xs")+' '+MUSCNAME[x.m]+' '
-    +fmtC(Math.round(x.p.n*10)/10)+' de '+muscGoal()[x.m]+'</button>').join("")+'</div>':'';}
+/* los demas a los que el plan no llega, tambien los que no toca, en una linea dentro del plegado.
+   En salud, con los que no tienen meta y el plan no lleva, y para quien quiera mas: nada falta */
+function masCortos(logs){const l=musculosHoy(logs),G=muscGoal(),ya=cortosDe(l).concat(l.filter(x=>x.avg>=x.goal)).map(x=>x.key),
+    q=Object.keys(G).filter(m=>ya.indexOf(m)<0).map(m=>({m:m,p:planMus(m)})).filter(x=>x.p&&(x.p.suma||!G[x.m]&&!x.p.n&&x.p.mas));
+  return q.length?'<div class="cs">'+(goalPref()==="salud"?'Si quieres más, toca uno para agregarlo a tu plan:':'Tu plan tampoco llega en estos. Toca uno para completarlo:')+'</div><div class="filtros">'+q.map(x=>'<button type="button" class="minibtn"'+abreMas(x.m)+'>'+ic("plus","xs")+' '+MUSCNAME[x.m]
+    +(G[x.m]?' '+fmtC(Math.round(x.p.n*10)/10)+' de '+G[x.m]:'')+'</button>').join("")+'</div>':'';}
 
 /* series por musculo. HU-46: las flechas llevan hasta 11 semanas atras y tocar
    un musculo abre sus 12 semanas. Lo elegido vive en memoria: mirar no guarda
@@ -9208,8 +9213,11 @@ function masCortos(logs){const l=musculosHoy(logs),ya=cortosDe(l).concat(l.filte
    buscar; lo que solo se hizo entonces va al final */
 const MUS_SEMANAS=12;let musSem=0;const musAbiertos={};
 function seriesSemana(n,logs){return muscleSets(weekStart(n),n?masDias(weekStart(n),6):today(),logs);}
-/* cada musculo en la semana n (0, la de hoy): sus series y su media con las tres de antes */
-function musculosEn(n,logs){const l=[0,1,2,3].map(w=>seriesSemana(n+w,logs));return k=>({v:l[0][k]||0,avg:l.reduce((s,m)=>s+(m[k]||0),0)/4});}
+/* cada musculo en la semana n (0, la de hoy): sus series y su media con las tres de antes. En salud
+   la de hoy, a medias, no resta: si las cuatro de antes dan mas, valen esas. La meta es lo que pone
+   el plan, y sin esto un miercoles faltaria algo a quien no ha faltado un dia (HU-100) */
+function musculosEn(n,logs){const l=[0,1,2,3].concat(n||goalPref()!=="salud"?[]:4).map(w=>seriesSemana(n+w,logs)),
+    de=(k,a)=>l.slice(a,a+4).reduce((s,m)=>s+(m[k]||0),0)/4;return k=>({v:l[0][k]||0,avg:l[4]?Math.max(de(k,0),de(k,1)):de(k,0)});}
 /* los trabajados en las ultimas cuatro semanas; al que mas le falta, primero */
 function musculosHoy(logs){const MG=muscGoal(),m=musculosEn(0,logs);
   return Object.keys(MG).map(k=>Object.assign({key:k,name:MUSCNAME[k]||k,goal:MG[k]},m(k))).filter(x=>x.avg>0).sort((a,b)=>(b.goal-b.avg)-(a.goal-a.avg));}
@@ -9218,15 +9226,15 @@ function puntoDebil(l,logs){const d=l[0];if(!d||d.goal-d.avg<=1)return null;
   const por=porQueDebil(d,logs);return Object.assign({por:por,accion:por.indexOf("<button")>=0},d);}
 /* a la vista, cuantos cumplen y los tres mas cortos; todos, plegados. #calor: el
    cuerpo coloreado, si la app sabe dibujarlo (cuerpoCalor) */
-function progMusculos(c){const l=c.mus,logs=c.logs,d=c.debil,cortos=cortosDe(l),de={},
-    /* con una molestia lo dice su fila, que ya es la primera: sin repetirlo debajo */
-    enFila=!!d&&!d.arriba&&!!(planMus(d.key)||{}).duele;
+function progMusculos(c){const l=c.mus,con=l.filter(x=>x.goal),logs=c.logs,d=c.debil,cortos=cortosDe(l),de={},
+    /* con una molestia, y en salud siempre, lo dice su fila, que ya es la primera: sin repetirlo debajo */
+    enFila=!!d&&!d.arriba&&(c.salud||!!(planMus(d.key)||{}).duele);
   let b='<div id="musBloque" tabindex="-1"><h2 class="grouptitle">Series por músculo</h2>';
   if(!l.length&&!Object.keys(muscleSets(weekStart(MUS_SEMANAS-1),today(),logs)).length){musSem=0;
     return b+tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar())+'</div>';}
   Object.keys(muscGoal()).forEach(k=>{de[k]=0;});l.forEach(x=>{de[x.key]=Math.min(1,x.avg/x.goal);});
   const calor=l.length&&typeof cuerpoCalor==="function"?cuerpoCalor(de):'';
-  b+='<div class="chartcard">'+(l.length?'<div class="ct cifra"><b>'+l.filter(x=>x.avg>=x.goal).length+' de '+l.length+'</b> en su objetivo</div>'
+  b+='<div class="chartcard">'+(l.length?(con.length?'<div class="ct cifra"><b>'+con.filter(x=>x.avg>=x.goal).length+' de '+con.length+'</b> en su objetivo</div>':'')
       +'<div class="cs">Media de las últimas 4 semanas.'+(calor?' Más color, más cerca.':'')+'</div>'
       :'<div class="cs">Sin series de fuerza esta semana ni en las tres anteriores.</div>'+botonLlenar())
     +'<div class="mcuerpo"><div id="calor">'+calor+'</div>'
@@ -9244,13 +9252,15 @@ function musSemana(logs){const MG=muscGoal(),hoy=musculosHoy(logs).map(x=>x.key)
   const doce=muscles.some(k=>musAbiertos[k])?Array.from({length:MUS_SEMANAS},(x,i)=>MUS_SEMANAS-1-i).map(n=>({date:weekStart(n),m:seriesSemana(n,logs)})):[];
   const items=muscles.map(k=>{const x=ver(k),g=MG[k],name=MUSCNAME[k]||k,ab=!!musAbiertos[k];
     return {name:name,v:x.v,goal:g,cls:x.avg>=g?"ok":(x.avg>=g*0.6?"mid":"low"),
-      abre:' role="button" tabindex="0" data-mus="'+k+'" aria-expanded="'+ab+'" aria-label="'+name+': '+fmtC(x.v)+' '+plural(x.v,"serie","series")+', objetivo '+g+'" onclick="abreMusculo(\''+k+'\')"',
-      det:ab?doceSemanas(doce.map(w=>({date:w.date,v:w.m[k]||0})),g):''};});
-  return b+bars(items)+'<div class="cs">Barra = series de '+(musSem?'esa':'esta')+' semana · la marca es tu objetivo semanal. Toca un músculo para ver sus 12 semanas.'+(goalPref()==="salud"?' No hace falta llegar a todas: cada serie suma.':' La meta busca el máximo: desde unas 4 series ya se nota.')+'</div>'+(musSem?'':masCortos(logs));}
-/* la curva de las 12 semanas de un musculo, con la de hoy a medias */
-function doceSemanas(l,g){const m=Math.round(l.reduce((s,x)=>s+x.v,0)/l.length*10)/10;
+      abre:' role="button" tabindex="0" data-mus="'+k+'" aria-expanded="'+ab+'" aria-label="'+name+': '+fmtC(x.v)+' '+plural(x.v,"serie","series")+(g?', objetivo '+g:'')+'" onclick="abreMusculo(\''+k+'\')"',
+      det:ab?doceSemanas(doce.map(w=>({date:w.date,v:w.m[k]||0})),g,k):''};});
+  return b+bars(items)+'<div class="cs">Barra = series de '+(musSem?'esa':'esta')+' semana · la marca es tu objetivo semanal. Toca un músculo para ver sus 12 semanas.'+(goalPref()==="salud"?' No hace falta llegar a todas, y pasarte también suma.':' La meta busca el máximo: desde unas 4 series ya se nota.')+'</div>'+(musSem?'':masCortos(logs));}
+/* la curva de las 12 semanas de un musculo, con la de hoy a medias. En salud la fila no pide mas
+   al que ya llega; quien lo quiera lo tiene aqui (HU-100) */
+function doceSemanas(l,g,k){const s=goalPref()==="salud",p=s&&planMus(k),m=Math.round(l.reduce((s,x)=>s+x.v,0)/l.length*10)/10;
   return '<div class="musdet">'+chart(l,"",{goal:g,baseline:false,fmt:v=>fmtC(v)+" "+plural(v,"serie","series")})
-    +'<div class="cs">Media '+fmtC(m)+' · objetivo '+g+' · '+l.filter(x=>x.v>=g).length+' de '+l.length+' semanas cumplidas</div></div>';}
+    +'<div class="cs">Media '+fmtC(m)+(g?' · objetivo '+g+(s?'':' · '+l.filter(x=>x.v>=g).length+' de '+l.length+' semanas cumplidas'):' '+plural(m,"serie","series")+' por semana')+'</div>'
+    +(p&&p.mas?'<button type="button" class="minibtn" aria-label="Agregar otro ejercicio: '+MUSCNAME[k]+'"'+abreMas(k)+'>'+ic("plus","xs")+' Agregar otro ejercicio</button>':'')+'</div>';}
 /* repinta solo la semana y deja el foco en lo que se toco */
 function pintaMusculos(sel){const el=document.querySelector("#musTodos .pgc");if(!el)return;
   el.innerHTML=musSemana(loadLogs());const f=el.querySelector(sel);if(f)f.focus({preventScroll:true});}

@@ -1392,18 +1392,20 @@
       await revisa(app,conIA(F.dueno),[prop(K,PB,4,5)]);expect(app.texto("#iaRevCaja")).not.toContain(app.ev("IA_CONSULTA"));});
 
     test("con objetivo salud viene apagada; encendida, solo suma donde un grupo grande no llega a su mínimo, y sin jerga",async app=>{
-      const D=()=>{const d=conIA(F.madre);return d;},A="salud_fuerza_a",SS="sentadilla_silla";
+      const D=()=>{const d=conIA(F.madre);return d;},A="salud_fuerza_a",SS="sentadilla_silla",FP="flexiones_pared";
       await verRev(app,D());expect(cajaRev(app).innerHTML).toBe("");
       app.ajuste("asistente");expect(app.texto("#iaEstado")).not.toContain("Revisión de la semana");
       expect(app.$("#iaRevTog").getAttribute("aria-checked")).toBe("false");app.$("#iaRevTog").click();
       expect(app.$("#iaRevTog").getAttribute("aria-checked")).toBe("true");expect(app.leer("ia_ajustes").revision_salud).toBe(true);expect(app.texto("#iaEstado")).toContain("Revisión de la semana");
       tab(app,"progress");const d=app.w.iaRevDatos();
-      /* cuadriceps, por debajo de su minimo de 6; el hombro no es un grupo grande */
-      expect(d.media("cuadriceps")<6&&d.meta.cuadriceps===6).toBe(true);
-      const f=await revisa(app,null,[prop(A,SS,2,3,"Así tus piernas llegan a lo recomendado."),prop(A,"press_hombro_db",2,3,"Así llegas a lo recomendado."),
+      /* pecho, por debajo de su meta de 4; el cuadriceps ya la cumple (HU-100), y el hombro no es un grupo grande */
+      expect([d.media("pecho")<4,d.meta.pecho,d.media("cuadriceps")>=4,d.meta.cuadriceps]).toEqual([true,4,true,4]);
+      const f=await revisa(app,null,[prop(A,FP,2,3,"Así tu pecho llega a lo recomendado."),prop(A,SS,2,3,"Así tus piernas llegan a lo recomendado."),prop(A,"press_hombro_db",2,3,"Así llegas a lo recomendado."),
         prop("salud_fuerza_b","peso_muerto_rumano_db",2,1,"Con menos basta."),prop("salud_fuerza_b","remo_banda",2,3,"Más volumen para la espalda.")]);
-      expect(f.llamadas[0].b.messages[0].content[0].text).toContain("Objetivo: salud y mantenimiento.");
-      expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX")[SS].name]);
+      const dado=f.llamadas[0].b.messages[0].content[0].text;expect(dado).toContain("Objetivo: salud y mantenimiento.");
+      /* lo que no tiene meta se dice, no va como un 0 */
+      expect(dado).toMatch(/^Pecho \| .* \| 4$/m);expect(dado).not.toMatch(/^[^|\n]+(?: \| [\d,]+){2} \| 0$/m);
+      expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX")[FP].name]);
       app.ajuste("asistente");app.$("#iaRevTog").click();tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");
       /* el dueño no tiene interruptor: la suya esta siempre */
       await app.arrancar(conIA(F.dueno));app.ajuste("asistente");expect(!!app.$("#iaRevTog")).toBe(false);

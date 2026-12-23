@@ -84,11 +84,11 @@ Cuenta por músculo y semana: 1 por serie si es el principal, 0,5 si ayuda (un p
 | Empieza, o vuelve tras meses | 4–8 [P] |
 | Ya entrena seguido y quiere músculo | 10–14 [F] |
 | Uno o dos músculos prioritarios | hasta 16–20 [D] |
-| Salud y mantenimiento | 4–8 en los grandes [P] |
+| Salud y mantenimiento | desde 4 en los grandes; más, si quiere [P] |
 
 Más series dan más músculo, pero cada una añade menos que la anterior [F]. Por encima de 25 casi no hay datos.
 
-Metas de la app. Músculo: pecho 14, espalda 16, cuádriceps, hombro lateral, bíceps y tríceps 12, hombro posterior 10, glúteo e isquios 8, gemelo y trapecio 6, hombro frontal 4, aductores 3. Salud: espalda 8, pecho, cuádriceps y glúteo 6, isquios, bíceps, tríceps, hombro lateral y posterior 4, gemelo 3, hombro frontal, aductores y trapecio 2. Son un norte, no un examen: con pocos días no se llega a todas, y eso no es fallar.
+Metas de la app. Músculo: pecho 14, espalda 16, cuádriceps, hombro lateral, bíceps y tríceps 12, hombro posterior 10, glúteo e isquios 8, gemelo y trapecio 6, hombro frontal 4, aductores 3. Salud: pecho, espalda, cuádriceps y glúteo 4, isquios 3, hombros, bíceps y tríceps 2; gemelo, aductores y trapecio, sin meta. Son un norte, no un examen: con pocos días no se llega a todas, y eso no es fallar.
 
 Límites al proponer:
 - 2 a 4 series por ejercicio; 5 si está estancado; nunca más de 6.
@@ -352,7 +352,7 @@ function entVerHistorial(o){const de=o.desde==null?null:fechaDe(o.desde),a=o.has
 function entVerProgreso(){const hoy=muscleSets(dOffset(6),today()),ant=muscleSets(dOffset(34),dOffset(7)),g=muscGoal(),es=stalled(),pr=prReales(30),B=loadLogs(),
     pain=Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id));
   return ["Series por músculo (últimos 7 días | media de las 4 semanas de antes | lo que da su semana | meta):",
-    Object.keys(g).map(m=>MUSCNAME[m]+": "+fmtC(hoy[m]||0)+" | "+fmtC((ant[m]||0)/4)+" | "+fmtC(plannedSets(m))+" | "+g[m]).join("\n"),
+    Object.keys(g).map(m=>MUSCNAME[m]+": "+fmtC(hoy[m]||0)+" | "+fmtC((ant[m]||0)/4)+" | "+fmtC(plannedSets(m))+" | "+(g[m]||"sin meta")).join("\n"),
     "Récords en 30 días: "+(pr.slice(0,8).map(p=>entNom(p.id)+" "+conComa(p.txt)+" ("+p.date+")").join("; ")||"ninguno")+".",
     "Estancados: "+(es.map(x=>x.id+" ("+x.sesiones+" sesiones, última "+entSeries(x.id,((B[x.id]||[]).slice(-1)[0]||{}).sets)+")").join("; ")||"ninguno")+".",
     pain.length?"Con molestia anotada en 4 semanas: "+pain.map(id=>id+" ("+molestiasDe(id)+" "+plural(molestiasDe(id),"vez","veces")+")").join(", ")+".":"Sin molestias anotadas en 4 semanas."].join("\n");}
