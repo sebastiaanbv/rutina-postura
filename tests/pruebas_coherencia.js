@@ -345,6 +345,8 @@
       const f=app.frame,ancho=(w,pct)=>{f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");},mal=[];
       const ve=()=>app.$$("#weekCard .day").map(d=>[...d.querySelectorAll(".tag>*")].filter(x=>x.getClientRects().length).map(x=>x.classList.contains("ab")?x.innerText.trim():x.tagName.toLowerCase()).join("+"));
       pon(app,{rp_plan:["salud_fuerza_a",null,"salud_fuerza_b",E,"salud_equilibrio",P,"rest"],rp_history:[]});
+      /* sin barra de desplazamiento, como en el telefono: aqui se lleva 15 px, y a 360 serian dos filas */
+      const st=app.doc.createElement("style");st.textContent="*{scrollbar-width:none}";app.doc.head.appendChild(st);
       try{ancho(360,130);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Emp","Equ","Pie","svg"]);
         ancho(360,200);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Em","Eq","Pi","svg"]);
         /* a 320 px van en dos filas (HU-110) y la sigla cabe entera */
@@ -357,7 +359,7 @@
             app.$$("#weekCard .day").forEach(d=>{const l=d.querySelector(".d");if(!l.querySelector(".ic"))l.insertAdjacentHTML("beforeend",app.w.ic("check","xs"));const c=d.getBoundingClientRect();
               [l.querySelector(".ic"),d.querySelector(".ab")].filter(x=>x.getClientRects().length).forEach(x=>{const r=x.getBoundingClientRect();
                 if(r.left<c.left-.5||r.right>c.right+.5||x.getClientRects().length>1)mal.push(w+" al "+pct+" %: "+(x.textContent||"visto")+" "+[c.left,r.left,r.right,c.right].map(Math.round));});});}}}
-      finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");}
+      finally{st.remove();f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");}
       expect(mal).toEqual([]);});
     test("las siglas de las rutinas propias: «Mi» no cuenta, y con varias palabras van sus iniciales",app=>{
       const R=app.ev("ROUTINES"),s=n=>{R.r_x={name:n,cls:"g",list:[],group:"Gimnasio"};try{return app.w.planSigla("r_x");}finally{delete R.r_x;}};

@@ -499,12 +499,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .streak .stpost b{color:var(--tx2);font-weight:var(--w-bold);font-variant-numeric:tabular-nums}
 
   /* la semana pasa de siete tarjetas a un riel */
-  /* HU-110: siete dias de 44 px piden 308. Con menos (un telefono de 320 px, o media pantalla con la
+  /* HU-110: siete dias de 44 px y sus lineas piden 315. Con menos (un telefono de 320 px, o media pantalla con la
      letra al doble) van en dos filas, cuatro y tres, como en «¿Que dias entrenas?». La cuenta va en el
      ancho y no en una @container, que en iOS 15, el ultimo de los de 320 px, no existe */
   .week{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);container-type:inline-size;overflow:hidden}
-  .week .day{flex:1 1 min(25%,max(0px,(308px - 100%)*999));max-width:max(25%,(100% - 307px)*999);min-width:0;border-radius:0;box-shadow:none;background:none;border:none;
-    border-top:1px solid var(--line);border-left:1px solid var(--line);margin:-1px 0 0 -1px;padding:10px 2px 9px}
+  .week .day{flex:1 1 min(25%,max(0px,(315px - 100%)*999));max-width:max(25%,(100% - 314px)*999);min-width:0;border-radius:0;background:none;border:none;
+    border-left:1px solid var(--line);box-shadow:0 -1px 0 var(--line);padding:10px 2px 9px}   /* la sombra es la linea entre las dos filas; la de la primera la recorta .week */
+  .week .day:first-child{border-left:none}
+  @container (max-width:314.9px){.week .day:nth-child(5){border-left-color:transparent}}
   .week .day.on{background:var(--primary-tint)}
   .week .day.on .d{color:var(--primary-ink)}
 
@@ -782,15 +784,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      el nombre que no cabe en una linea ("Descanso" no cabe ni a 412 px) se parte */
   .day .tag :is(.ic,.ab){display:none}
   .day .tag .ab{font-size:var(--t-xs);white-space:nowrap} .day .tag .ab i{font-style:normal}
-  /* en dos filas (menos de 308 px) la columna es casi el doble, y el nombre aguanta hasta 11 em */
-  @container ((min-width:308px) and (max-width:19em)) or (max-width:11em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px} .day .tag .ab{display:inline-block}}
-  @container (min-width:308px) and (max-width:15em){.day .tag .ab i{display:none}}
+  /* en dos filas (menos de 315 px) la columna es casi el doble, y el nombre aguanta hasta 11 em */
+  @container ((min-width:315px) and (max-width:19em)) or (max-width:11em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px} .day .tag .ab{display:inline-block}}
+  @container (min-width:315px) and (max-width:15em){.day .tag .ab i{display:none}}
   /* HU-103: el dia cumplido, con el visto al lado de su letra y en el color de su rutina */
   .day .d{white-space:nowrap}
   .day .d .ic{width:.9em;height:.9em;margin-left:.1em;stroke-width:3.4;vertical-align:-.08em;color:var(--primary-ink)}
   .day.d-g .d .ic{color:var(--load-ink)} .day.d-n .d .ic{color:var(--accent-ink)}
   /* con la letra al 200 % no caben los dos en la misma linea: el visto baja al pie del dia */
-  @container (min-width:308px) and (max-width:13em){.week .day{display:flex;flex-direction:column;align-items:center} .day .d{display:contents} .day .d .ic{order:1;margin:3px 0 0}}
+  @container (min-width:315px) and (max-width:13em){.week .day{display:flex;flex-direction:column;align-items:center} .day .d{display:contents} .day .d .ic{order:1;margin:3px 0 0}}
   /* el dia de hoy se marca con el tinte del riel (.week .day.on), no tambien
      con un anillo: dos senales para lo mismo se leen como un error */
   .day.on .d{color:var(--primary-ink)}
@@ -2086,7 +2088,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   :focus-visible{outline:2px solid var(--foco);outline-offset:2px}
   .toast,.today,.heroP{--foco:var(--hero-accent)}
   /* pegados al borde de una caja que recorta: el contorno, por dentro */
-  .week .day:focus-visible,.rlist :is(.rcard,summary):focus-visible,.recap summary:focus-visible,.gvl:focus-visible,.ajfila:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
+  .week .day:focus-visible,.dayblock .mrow.dos button:focus-visible,.rlist :is(.rcard,summary):focus-visible,.recap summary:focus-visible,.gvl:focus-visible,.ajfila:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
   /* lo que enfoca la app para que el lector empiece ahi no es un control */
   [tabindex="-1"]:not([role="tab"]):focus-visible{outline:none}
   /* ================ LA SERIE CON LETRA GRANDE (HU-98) ================

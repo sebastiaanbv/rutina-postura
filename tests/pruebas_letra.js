@@ -549,11 +549,12 @@
       const mal=[],d=app.doc.documentElement,mide=(q,s)=>{const l=app.$$(s),filas=[...new Set(l.map(b=>Math.round(b.getBoundingClientRect().top)))];expect([q,l.length]).toEqual([q,7]);
         l.forEach((b,i)=>{const r=b.getBoundingClientRect();if(r.width<44||r.height<44||r.left<0||r.right>d.clientWidth)mal.push([q,s,i,r.left,r.width,r.height].join(" "));});
         if(d.scrollWidth>d.clientWidth)mal.push(q+" se sale "+d.scrollWidth);return filas.map(y=>l.filter(b=>Math.round(b.getBoundingClientRect().top)===y).length);};
-      try{for(const D of [F.dueno,F.madre]){app.sembrar(D);
-          for(const w of [320,341,342,360,390,430,820,1180])for(const pct of [100,130,200]){await telefono(app,w,pct);tab(app,"home");app.w.renderHome();const q=w+"/"+pct,f=mide(q,"#weekCard .day");
+      try{for(const D of [F.dueno,F.madre]){app.sembrar(D);app.reiniciarMemoria();tab(app,"home");app.w.pideSemana();   /* una vez: la semana se pinta y se mide igual detras */
+          for(const w of [320,348,349,360,390,430,820,1180])for(const pct of [100,130,200]){await telefono(app,w,pct);app.w.renderHome();const q=w+"/"+pct,f=mide(q,"#weekCard .day");
             /* cuatro y tres, no seis y uno; y en una sola fila en cuanto caben */
-            if(w<342)expect([q,f]).toEqual([q,[4,3]]);else if(w<=430)expect([q,f]).toEqual([q,[7]]);else expect(["4,3","7"]).toContain(f.join());
-            app.w.pideSemana();mide(q,".semdias button");app.calma();app.w.history.back();await app.hasta(()=>!app.$(".ov.show"),1000,"la hoja cerrada");}}}
+            if(w<349)expect([q,f]).toEqual([q,[4,3]]);else if(w<=430)expect([q,f]).toEqual([q,[7]]);else expect(["4,3","7"]).toContain(f.join());
+            mide(q,".semdias button");}
+          app.w.closePlan();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");}}
       finally{app.sembrar(F.dueno);deVuelta(app);}
       expect(mal).toEqual([]);});
     test("en la curva, el mínimo del eje y la última fecha no se pisan",async app=>{
