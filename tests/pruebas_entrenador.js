@@ -14,7 +14,9 @@
   const error=(n,st,m)=>{const E=class extends Error{};Object.defineProperty(E,"name",{value:n});const e=new E(m||"de prueba");e.status=st;return e;};
   /* el cliente falso: va dando lo de la cola, y guarda lo que le mandan */
   const API=class extends Error{constructor(st,m){super(m||"de prueba");this.status=st;}},Mal=class extends API{constructor(m){super(400,m);}};
-  function falsa(app){const f={cola:[],ll:[],Anthropic:{APIError:API,BadRequestError:Mal}},crea=async(b,o)=>{f.ll.push(JSON.parse(JSON.stringify(b)));let r=f.cola.shift();if(typeof r==="function")r=await r(b,o);
+  /* HU-111: si un cambio recorta mucho, la app se lo devuelve una vez; este modelo lo manda igual. Con f.piensa, contesta lo de la cola */
+  const insiste=(f,b)=>!f.piensa&&[].concat(b.messages[b.messages.length-1].content).some(x=>x.type==="tool_result"&&/^No se enseñó todavía\. /.test(x.content))&&f.r;
+  function falsa(app){const f={cola:[],ll:[],Anthropic:{APIError:API,BadRequestError:Mal}},crea=async(b,o)=>{f.ll.push(JSON.parse(JSON.stringify(b)));let r=f.r=insiste(f,b)||f.cola.shift();if(typeof r==="function")r=await r(b,o);
       if(!r)throw new Error("el modelo de mentira no tenia mas respuestas");if(r instanceof Error)throw r;return r;};
     f.cliente={messages:{create:crea},beta:{messages:{create:crea}},models:{list:async()=>({data:[]})}};app.w.__iaFalsa=f;return f;}
   const suelta=app=>app.ev("sordoT=-Infinity;hojaT=-Infinity;typeof entToque==='undefined'||(entToque=-Infinity)");
@@ -420,7 +422,7 @@
       expect(cambio(antes)).toEqual([]);const t=app.texto("#entLog .entcard").replace(/\s+/g," ");["Tema","Oscuro","Claro","Lunes","Empuje","Pierna","Aplicar los 2"].forEach(x=>expect(t).toContain(x));
       await aplica(app);expect(app.leer("rp_theme")).toBe("light");expect(app.leer("rp_plan")[0]).toBe("gym_pierna");expect(charla(app)).toContain("Hecho");
       toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(charla(app)).toContain("Deshecho");
-      await di(app,"¿y ahora?",dice("Como estaba."));expect(JSON.stringify(f.ll[1].messages[2])).toContain("después la deshizo");});
+      await di(app,"¿y ahora?",dice("Como estaba."));expect(JSON.stringify(f.ll[f.ll.length-1].messages.slice(-1)[0])).toContain("después la deshizo");});
 
     test("se puede quitar uno suelto y aplicar el resto; y «Ahora no» no cambia nada",async app=>{
       const f=await listo(app);await di(app,"cambia",propon([AJ,PL]));suelta(app);app.$("#entLog .entcam .del").click();
