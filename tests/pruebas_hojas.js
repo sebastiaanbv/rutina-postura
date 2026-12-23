@@ -117,6 +117,27 @@
           oye(app);h.click();await app.espera(60);expect([elige,abierta(app,"iaov"),app.ev("iaD.filas.length")]).toEqual([elige,true,1]);}
         oye(app);app.$("#iaov .ovhead .x").click();await app.hasta(()=>!abierta(app,"iaov"),3000,"que se cierre con la X");
       }finally{app.ev("iaD=null");limpia(app);app.w.exitToHome();await app.espera(60);}});
+    /* HU-115: la entrada de la hoja no decia que habia debajo, y recargar dejaba en Inicio */
+    test("recargar con una hoja abierta deja en la pantalla de debajo, sin la hoja, y el atrás va a donde iba",async app=>{
+      const v=app=>(app.w.history.state||{}).v||"",otra=(ov,id)=>{app.w.pushHist({ov:ov});app.w.abreHoja(id);},casos=[
+        ["calendario","history",()=>{app.$('.nav .tab[data-v="history"]').click();oye(app);app.w.openCalLog();},"home"],
+        ["rutina","routine",()=>{app.w.openRoutine(K);app.w.openSwap(K,E);},"home"],
+        ["editor","editor",()=>{app.w.openRoutine(K);app.w.openEditor(K,E);app.w.openAlt(E);},"routine"],
+        ["guiado, con «Más»","guided",()=>{app.w.openRoutine(K);app.w.startRoutine(E);app.abreMas();},"routine"],
+        ["guiado, con una que se abrió desde «Más»","guided",()=>{app.w.openRoutine(K);app.w.startRoutine(E);app.abreMas();otra("swap","swapov");},"routine"],
+        ["dos hojas","routine",()=>{app.w.openRoutine(K);app.w.openSwap(K,E);otra("ia","iaov");},"home"],
+        ["Inicio","home",()=>app.w.openPlan(0),null],
+        ["un tema de Ajustes","settings",()=>{app.ajuste("recordatorios");otra("ia","iaov");},"settings"]];
+      try{for(const [n,donde,abrir,antes] of casos){app.sembrar(F.dueno);limpia(app);app.w.exitToHome();await app.espera(60);abrir();oye(app);
+          expect([n,!!(app.w.history.state||{}).ov]).toEqual([n,true]);await app.recargar();
+          await app.hasta(()=>v(app)===donde,3000,"que se gaste la entrada de la hoja: "+n);await app.espera(30);
+          expect([n,app.activa(),app.$$(".hoja.show").length]).toEqual([n,donde,0]);if(donde==="settings")expect(!!app.$("#remTog")).toBe(true);
+          if(antes){app.w.history.back();await app.hasta(()=>v(app)===antes&&app.activa()===antes&&!app.$("#setBody #remTog"),3000,"el atrás desde "+n);}}
+      }finally{limpia(app);app.w.exitToHome();await app.espera(60);}});
+    test("con un entreno de otro día sin cerrar, recargar con una hoja abre su aviso y no se pierde",async app=>{
+      try{await app.arrancar(F.sinCerrar);expect(abierta(app,"finov")).toBe(true);await app.recargar();await app.espera(60);
+        expect([app.activa(),abierta(app,"finov")]).toEqual(["home",true]);expect(!!app.leer("rp_session")).toBe(true);
+      }finally{limpia(app);app.sembrar({});app.w.exitToHome();await app.espera(60);}});
     test("nadie cierra una hoja por su cuenta: todo el código pasa por cierraHoja",async()=>{
       const s=(await Pruebas.fuente()).replace(/\/\*[\s\S]*?\*\//g,"");
       expect(s.match(/\$\(["'](?:planov|swapov|finov|iaov|masov)["']\)\.classList\.(?:add|remove|toggle)/g)).toBe(null);

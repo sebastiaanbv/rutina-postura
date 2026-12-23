@@ -315,9 +315,17 @@ Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cer
 - **Lo de antes de poner el plan no se debe** (HU-110, `metaViva`). Quien ponía lunes, miércoles y viernes un miércoles veía «0 de 3», hacía los dos que quedaban y el lunes leía «2 de 3»: un fallo que no era suyo. `ponPlan` apunta el día en que pasa de no haber días de fuerza a haberlos (`rp_prefs.planDesde`; no había ninguna fecha guardada que lo dijera), y esa semana la meta son los que quedaban más lo que ya se hubiera hecho, sin pasar de la de siempre ni bajar de uno. Constancia y el entrenador, igual. El riel no cambia: enseña el plan, y un día que pasó nunca llevó marca. Cambiar un plan ya puesto no mueve la fecha, o tocar un día borraría lo que faltó; y sin ella (los datos de antes) todo sigue como estaba.
 - Los siete van en una fila de 44 px o más, y por debajo de 350 px, en dos.
 
+**Unas vacaciones no cortan la racha** (HU-115, `noSeDeben`). Con dos semanas puestas en descanso, siete cumplidas pasaban a 0. Lo de fuerza puesto en descanso **solo para su fecha** (`rp_semana`) ya no se debe: la meta de esa semana baja en esos días. Si no queda ninguno es una **semana de descanso**: ni suma ni corta, y se lee así, nunca «0 de 0», en Inicio, la semana pasada, la pantalla de fin, Progreso, el Calendario y lo que recibe el entrenador. Con dos de tres en descanso se pide el que queda, y si no se hace, se corta.
+- **No sirve para tapar un fallo**: un día que ya pasó no se puede cambiar, ni a mano ni con el entrenador, así que lo que faltó antes de marcarla se sigue debiendo. Tampoco para inflarla: entrenar en una semana de descanso se guarda y cuenta en el mes, pero no la hace cumplida.
+- Pasar un entreno a otro día de la misma semana no baja la meta. Pasarlo a la otra, sí: esta pide uno menos y la otra lo de siempre, sin sumarle el de más.
+- **A mano** eran tres toques por cada día. Ahora hay una fila, «Descansar toda la semana», al final de «Pasar a otro día» (se llega desde el riel y desde «Otra rutina hoy»), y un botón igual en el día del Calendario, que sirve también para las que vienen. Dice qué días son y qué pasa con la racha antes de tocarla; empezada la semana es «Descansar el resto de la semana» y dice en cuánto queda. Se deshace, y «Volver a mi semana de siempre» la quita. Sin pantalla nueva ni pregunta de fechas: para dos semanas, una vez en cada una, o decírselo al entrenador.
+- Con el plan vacío la meta son tres: solo baja si los descansos de esa semana no dejan sitio.
+
 **Lo que falta se dice en la tarjeta de hoy, con un enlace** (HU-69, `faltaHoy`). Como mucho uno, el último de los de debajo de la acción: «Elegir casa o gimnasio» si hoy no tiene nada puesto ni elegido y no hay material, porque entonces la propuesta sale a ciegas; si no, «Poner tu semana» cuando no hay ningún día puesto. Ninguno repite a otro: «Otra rutina hoy» cambia solo la de hoy y «Poner tu semana» lleva al riel y pregunta los días. Con una rutina en curso no sale: esa manda.
 
 **Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace. Un ajuste se abre con `irAjuste(tema)`, que muestra ese tema y no la lista (§8).
+
+**Recargar deja donde se estaba, también con una hoja abierta** (HU-115). La entrada de una hoja en el historial no decía qué pantalla tenía debajo, y al recargar (o si el teléfono cierra la app y la vuelve a abrir) se caía en Inicio. Ahora la lleva (`pushHist`, `bajo`), y vuelve esa pantalla **sin la hoja**: lo que estuviera a medio escribir en ella ya no está, y abrirla vacía lo escondería. Su entrada se gasta al cargar, así que el primer atrás va a donde iba.
 
 **Solo las rutinas que usas** (HU-21). Con algún grupo apagado en Ajustes, la lista de Inicio, la hoja del plan y «Otra rutina hoy» enseñan el resto y terminan en «Ver todas las rutinas», que las muestra sin cambiar el ajuste. La tarjeta de hoy no se recorta: lo del plan, lo empezado y lo elegido para hoy salen aunque su grupo esté apagado, y lo que se propone un día sin plan sale de los grupos que se ven.
 
@@ -499,8 +507,8 @@ Lo ya registrado no se mueve: las series del original se quedan en el original, 
 ### Calendario
 Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión. La leyenda tiene dos entradas para dos colores, «Postura y cuello · Fuerza» (§2), y «Actividad» cuando hay alguna anotada. Los meses empiezan en mayúscula.
 **Tocar un día lleva a su detalle** (HU-69): el título dice el día de la semana («Martes 28 de octubre»; de otro año, también el año) y la página baja sola hasta él, porque a 320×568 queda bajo el mes, tapado por la barra. Solo se mueve al tocar un día, no al abrir ni al cambiar de mes.
-**Hoy y los días que vienen dicen qué toca** (HU-96), hasta dentro de 13 días, con «Pasar a otro día» si es un entreno y «Volver a mi semana de siempre» si ese día se cambió. Pasarlo es un toque más: el día que lo recibe. Si ese día ya tenía uno, se cambian y la fila lo dice antes («Toca Pierna: se cambian»); si no, el de salida queda en descanso. Es solo esa vez: Inicio, el Calendario y el recordatorio dicen lo mismo, y el plan no se toca. También está en «Otra rutina hoy» («Hoy no puedo: pasarlo a otro día») y en la hoja de un día del riel. No sale si hoy ya se hizo o está a medias. La postura de la mañana no cuenta como haber hecho la de fuerza: ese día aún se puede pasar o recibir un entreno, y la tarjeta de hoy lo sigue ofreciendo. Con «Siguiente de…», mover uno corre los demás: el aviso y la tarjeta del entrenador dicen qué sale de verdad y cuándo.
-La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo. Al añadirla sale «Registrada · Deshacer» cinco segundos (HU-67). **Si es de fuerza y no tiene series, su tarjeta lleva «Añadir las series»** (HU-95): abre el entrenador con la frase empezada («Registra las series de Pierna del jueves 17 de diciembre: ») y el cursor al final; al contarlo, sustituye a la marcada a mano. Solo sale si el entrenador puede responder (`iaDisponible()`), y no pisa lo que estuviera a medio escribir.
+**Hoy y los días que vienen dicen qué toca** (HU-96), hasta dentro de 27 días (`SUELTOS`; eran 13, y unas vacaciones de dos semanas que empiezan a la otra no cabían: HU-115), con «Pasar a otro día» y «Descansar toda la semana» si es un entreno y «Volver a mi semana de siempre» si ese día se cambió o la semana es de descanso. Pasarlo es un toque más: el día que lo recibe. Si ese día ya tenía uno, se cambian y la fila lo dice antes («Toca Pierna: se cambian»); si no, el de salida queda en descanso. Es solo esa vez: Inicio, el Calendario y el recordatorio dicen lo mismo, y el plan no se toca. También está en «Otra rutina hoy» («Hoy no puedo: pasarlo a otro día») y en la hoja de un día del riel. No sale si hoy ya se hizo o está a medias. La postura de la mañana no cuenta como haber hecho la de fuerza: ese día aún se puede pasar o recibir un entreno, y la tarjeta de hoy lo sigue ofreciendo. Con «Siguiente de…», mover uno corre los demás: el aviso y la tarjeta del entrenador dicen qué sale de verdad y cuándo.
+La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Debajo, un día vacío dice «Sin actividad este día.» y nada más (HU-115): el párrafo que seguía explicaba los dos botones que tiene encima; y si hoy ya lleva la tarjeta de lo que toca, ni eso. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo. Al añadirla sale «Registrada · Deshacer» cinco segundos (HU-67). **Si es de fuerza y no tiene series, su tarjeta lleva «Añadir las series»** (HU-95): abre el entrenador con la frase empezada («Registra las series de Pierna del jueves 17 de diciembre: ») y el cursor al final; al contarlo, sustituye a la marcada a mano. Solo sale si el entrenador puede responder (`iaDisponible()`), y no pisa lo que estuviera a medio escribir.
 La nota de cada ejercicio (HU-33) sale bajo sus series, y «Corregir» la cambia o la borra. Borrar todas las series borra el registro entero con su nota: la hoja lo dice antes. Un ejercicio solo marcado como hecho no tiene «Corregir», salvo que lleve nota.
 A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: caminar, bici, natación, baile, yoga u otra, sus minutos (de 5 a 300) y si costaba hablar, que es lo que la hace intensa. Lleva su propio punto y su tarjeta, «Fuera de la app», con «Quitar», que pregunta. **Una actividad no es un entreno**: el mes la cuenta aparte y no suma a la meta de la semana, la racha, la adherencia, las series ni los récords. Sin ninguna anotada, el Calendario es el de siempre.
 
@@ -941,7 +949,7 @@ Un récord es una serie que **ninguna anterior domina en peso y repeticiones a l
 
 Qué se superó, en este orden: **Peso máximo** (más kilos que nunca en ese ejercicio), **Mejor 1RM est.** (el 1RM estimado sube más de un 0,5 %, sin bajar del mínimo de reps del rango; con el objetivo de salud se lee «Tu mejor marca», HU-98, y lo guardado es lo mismo) o **Más reps con X kg**; sin carga, **Más reps**. En los fondos y donde cuenta el peso corporal (§8 Progreso), el 1RM es con el cuerpo y «Peso máximo» es del lastre; repetir la misma serie pesando más no es un récord. Va en la serie y en la pantalla de fin, con el mismo rótulo. El aviso flotante sigue reservado al nivel 2 (nuevo máximo de 1RM estimado frente al historial y a las series anteriores de hoy): celebrar igual cada récord devalúa la señal.
 
-**Una sola racha: semanas cumplidas.** Toda la app —Inicio, pantalla de fin, «Listo por hoy», Progreso y Ajustes— cuenta la misma cifra, la de `weekStats()`: semanas seguidas con la meta de sesiones de fuerza cumplida. Una racha de días castigaba justo los descansos que pide un programa de tres días. La semana en curso nunca resta y **suma en cuanto se cumple**: si solo contaran las cerradas, la pantalla de fin diría «Semana cumplida · 6 seguidas» e Inicio seguiría en 5 hasta el lunes. El avance de la semana va en primario, como todo progreso; solo «Semana cumplida» va en ámbar, porque eso sí es un logro, y sale una vez por semana: celebrarlo en cada sesión que sobra lo gastaría (§7). La mejor racha cuenta las semanas seguidas **por fecha**, como la racha: restar milisegundos entre dos lunes da 7 días ± 1 h si entre ellos hay cambio de hora, y la partía en dos. «Mejor M» solo sale cuando hay alguna semana cumplida: en la primera sesión, «mejor 0» al lado de «0 semanas cumplidas» no dice nada, y la pantalla de fin se queda con «1 entreno en total» (§11: los estados vacíos invitan). Debajo de «Listo por hoy», con cero semanas cumplidas no se dice nada (HU-106): el primer día desanima, y la cifra ya está en «Tu semana» y en Progreso. `rp_streak` se sigue guardando igual, pero de él solo se muestra el total de sesiones.
+**Una sola racha: semanas cumplidas.** Toda la app —Inicio, pantalla de fin, «Listo por hoy», Progreso y Ajustes— cuenta la misma cifra, la de `weekStats()`: semanas seguidas con la meta de sesiones de fuerza cumplida. Una racha de días castigaba justo los descansos que pide un programa de tres días. La semana en curso nunca resta y **suma en cuanto se cumple**: si solo contaran las cerradas, la pantalla de fin diría «Semana cumplida · 6 seguidas» e Inicio seguiría en 5 hasta el lunes. El avance de la semana va en primario, como todo progreso; solo «Semana cumplida» va en ámbar, porque eso sí es un logro, y sale una vez por semana: celebrarlo en cada sesión que sobra lo gastaría (§7). Una **semana de descanso** (§8 Inicio, HU-115) se salta: ni suma ni corta, tampoco en la mejor. La mejor racha cuenta las semanas seguidas **por fecha**, como la racha: restar milisegundos entre dos lunes da 7 días ± 1 h si entre ellos hay cambio de hora, y la partía en dos. «Mejor M» solo sale cuando hay alguna semana cumplida: en la primera sesión, «mejor 0» al lado de «0 semanas cumplidas» no dice nada, y la pantalla de fin se queda con «1 entreno en total» (§11: los estados vacíos invitan). Debajo de «Listo por hoy», con cero semanas cumplidas no se dice nada (HU-106): el primer día desanima, y la cifra ya está en «Tu semana» y en Progreso. `rp_streak` se sigue guardando igual, pero de él solo se muestra el total de sesiones.
 
 ## 13. Qué falta
 
@@ -1874,7 +1882,8 @@ entreno hecho, y siempre con la misma frase. Un aviso que suena cuando no toca s
   - **`rp_rem.mode`: «plan» o «diario».** En «plan» no suena en descanso, sin rutina puesta ni con una
     sesión ya hecha ese día, sea cual sea. Los recordatorios activados antes de v42 no traen `mode` y
     siguen a diario: nadie deja de recibirlos sin pedirlo. Al apagarlos y encenderlos quedan en «plan», y
-    lo que se elige a mano en Ajustes se respeta.
+    lo que se elige a mano en Ajustes se respeta. En los dos, lo puesto en descanso solo para esa fecha y
+    una semana de descanso no suenan (HU-115): pidió esos días libres.
   - **`remText(fecha)` decide y escribe**, sin guardar nada: «Hoy toca Empuje · ~N min», con «Siguiente
     de…» ya resuelto; «Te quedan N ejercicios de Empuje» a medias; y, a diario, la movilidad si no hay
     rutina y «Hoy ya hiciste…» si se entrenó. Sin emojis y sin nombrar la racha.
@@ -1971,7 +1980,9 @@ próximo, se limpia la única puerta por la que entran datos de fuera.
 
 **El segundo toque no elige.** Un toque doble en un día del riel o en «Otra rutina hoy» abría la hoja y
 elegía la opción que quedaba bajo el dedo. Al abrirlas, la hoja no recibe toques durante la ventana de
-siempre (`sordo`).
+siempre (`sordo`). Desde HU-115, también «Alternativas» de Editar rutina, donde además creaba el de la
+biblioteca, y el + de un opcional: en su sitio queda «Empezar por…», y se abría el guiado o «Tienes … a
+medias».
 
 **Cuatro ejercicios de gimnasio no sumaban a ningún músculo.** El curl femoral sentado, la hiperextensión,
 el pullover y la extensión sobre la cabeza entraron al programa sin entrar en `MUSC`: Progreso contaba 4,5
@@ -2405,9 +2416,11 @@ mano era el riel, que cambia el plan de todas las semanas.
   pasar la medianoche (`miraDia`, `esperaDia`).
 - **`rp_semana`** `{"AAAA-MM-DD": lo que iría en rp_plan}` (HU-96): lo que toca en esa fecha, solo esa
   vez. Lo lee `planCrudo`, por donde pasan el riel, la tarjeta, el Calendario y el recordatorio, y lo
-  escribe `ponSemana`, que quita lo de semanas pasadas. `rp_hoy` manda sobre él. Cambiar el plan de un
+  escribe `ponSemana`, que quita lo de hace más de cuatro semanas (las que mira Constancia; hasta la v56,
+  lo de antes de esta). `rp_hoy` manda sobre él. Cambiar el plan de un
   día de la semana (`ponPlan`) suelta lo de esa fecha: si no, lo nuevo no se vería. La meta, la racha y
-  la constancia salen del plan y del historial, así que mover un día no las cambia.
+  la constancia salen del plan y del historial, así que mover un día no las cambia; quitarlo, sí (HU-115,
+  §8 Inicio).
 - La hoja trae las rutinas de fuerza de tu material (sin elegirlo, las de tu objetivo), lo que haya
   en tu semana y las de postura y cuello; marca la de la tarjeta y no ofrece las hechas hoy. Las de
   otro material siguen en la lista de Inicio.
@@ -3867,7 +3880,10 @@ caché. Las figuras no: se renombran.
 - **Fechas `AAAA-MM-DD` a medianoche local** (`dlocal`). En UTC−5 el pesaje de hoy no entraba en
   la media de 7 días y las series del domingo se salían de su semana en «punto débil».
 - **La meta de cada semana se congela** en `rp_weekgoal` mientras la semana está viva. Cambiar de
-  3 a 4 días ya no vuelve incumplidas las semanas viejas.
+  3 a 4 días ya no vuelve incumplidas las semanas viejas. **Un 0 es una semana de descanso** (HU-115):
+  la misma clave, sin campo nuevo, y ninguna versión anterior lo escribía. La semana que pasó sin abrir
+  la app no tiene foto; si llevaba días sueltos se le hace al volver, y una foto hecha no se cambia. En
+  una versión anterior a la v57, ese 0 se leería como semana cumplida.
 - **Racha al cerrar una sesión de ayer:** se recalcula (`recalcStreak`) en vez de quedarse corta.
 - **Descartar un rescate** lee la sesión antes de borrarla: ya no limpia los vistos de hoy.
 - **Importar valida y deshace:** cada valor tiene que ser JSON válido, y si el teléfono se queda

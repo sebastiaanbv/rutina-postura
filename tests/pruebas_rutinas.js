@@ -672,6 +672,17 @@
       app.$("#altq").value="";const libres=Object.keys(app.ev("EX")).filter(x=>!app.ev("EX")[x].del&&!app.w.altDe(E,H).concat(app.w.puestosDe(E).map(y=>y.id)).includes(x)&&x!==H).slice(0,MAX-1);
       expect(app.w.ponAlt(E,H,l.concat(libres))).toEqual({ok:true});app.w.pintaAlt();const foto=app.foto();toca(app,b()[0]);
       expect(txt(app.$("#toast"))).toContain("Caben "+MAX);expect(app.foto()).toEqual(foto);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    /* HU-115: el segundo toque de uno doble cae donde estaba el primero, sobre lo que acaba de salir */
+    test("un toque doble en «Agregar» no empieza la rutina, ni en «Alternativas» marca la primera; un momento después, sí",async app=>{
+      const O=()=>app.$("#routine .exadd"),oye=()=>app.ev("sordoT=hojaT=-Infinity"),en=()=>[app.activa(),app.$$(".hoja.show").length,JSON.stringify(app.leer("rp_session"))];
+      for(const otra of [true,false]){siembra(app,otra?{rp_session:ses(E,{log:{press_banca_db:ser(10)}})}:{});app.w.openRoutine(A);oye();const id=O().closest(".ex").dataset.ex,a=en();O().click();
+        expect(app.w.puestosFijos(A).some(x=>x.id===id)).toBe(true);const f=()=>app.$('#routine .ex[data-ex="'+id+'"] .exstart'),l=JSON.stringify(app.leer("rp_rutinas"));f().click();if(O())O().click();await app.espera(30);
+        expect(en()).toEqual(a);expect(JSON.stringify(app.leer("rp_rutinas"))).toBe(l);
+        oye();f().click();await app.espera(60);expect(otra?txt(app.$("#planTitle")):app.activa()).toBe(otra?"Tienes Empuje a medias":"guided");app.ev("clearTimer()");if(otra){app.w.closePlan();await sinHojas(app);}}
+      const H="press_hombro_db";siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);app.w.openEditor(E,H);oye();
+      app.$$("#editor button").find(b=>txt(b)==="Alternativas").click();const foto=app.foto();
+      for(const s of ["#altList .planopt","#altList [data-bib]"]){app.$(s).click();expect(app.foto()).toEqual(foto);}
+      oye();app.$("#altList [data-bib]").click();expect(app.w.misAlt(E,H)).toHaveLength(1);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
     test("lo que propone la biblioteca hace lo mismo y se puede hacer ahí: ni saltos, ni barra por un calentamiento, ni nada difícil en Casa",async app=>{
       siembra(app,{});await app.w.bibCarga();const R=app.ev("ROUTINES"),EX=app.ev("EX"),mal=[];let con=0;
       for(const k of Object.keys(R))for(const id of R[k].list||[]){const l=app.w.parecidosBib(k,id),casa=R[k].group!=="Gimnasio",n={};if(l.length)con++;
