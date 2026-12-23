@@ -168,7 +168,7 @@
       expect(app.texto("#lw")).toBe("42,5");
       const chip=app.abreMas().querySelector("#incchip");
       expect(chip).toBeTruthy();
-      expect(app.texto("#incchip")).toBe("¿De cuánto sube?");
+      expect(app.texto("#incchip")).toBe("¿De a cuánto sube?");
       expect([chip.tagName,chip.getAttribute("aria-expanded"),chip.getAttribute("aria-controls")]).toEqual(["BUTTON","false","incpick"]);
       expect(app.$("#incpick").hidden).toBe(true);
       chip.click();
@@ -178,7 +178,7 @@
       expect(opciones(app).every(b=>b.getAttribute("aria-pressed")==="false")).toBe(true);
       opciones(app)[4].click();
       expect(app.leer("rp_inc")).toEqual({jalon_pecho:5});
-      expect(app.texto("#incchip")).toBe("Salto 5 kg");
+      expect(app.texto("#incchip")).toBe("Sube de a 5 kg");
       expect(app.$("#incpick").hidden).toBe(true);
       /* repintar no pierde el foco del teclado */
       expect(app.doc.activeElement.id).toBe("incchip");
@@ -195,7 +195,7 @@
       /* tocar el marcado lo quita y vuelve la propuesta de siempre */
       elige(app,"5");
       expect(app.leer("rp_inc")).toEqual({});
-      expect(app.texto("#incchip")).toBe("¿De cuánto sube?");
+      expect(app.texto("#incchip")).toBe("¿De a cuánto sube?");
       expect([app.texto("#lw"),app.texto("#lr")]).toEqual(["42,5","8"]);
       app.reiniciarMemoria();});
     test("lo tecleado no se redondea: 42,5 con salto 5 se registra y se guarda tal cual",async app=>{
@@ -244,7 +244,7 @@
       const masUno=()=>{app.$$("#guided .logrow .stepper:first-child .sq")[1].click();return app.ev("curW");};
       app.sembrar(datos(true));
       guiado(app,"gym_empuje","elevacion_pantorrilla");
-      expect(app.masTexto("#incchip")).toBe("Salto 5 kg");
+      expect(app.masTexto("#incchip")).toBe("Sube de a 5 kg");
       expect(app.texto("#lw")).toBe("Elige");
       expect([masUno(),masUno()]).toEqual([5,10]);
       guiado(app,"salud_fuerza_a","elevacion_pantorrilla");
@@ -440,7 +440,7 @@
       expect(app.texto("#todayCard .mt").trim()).toBe("Completaste Empuje");
       tab(app,"progress");
       const h=historial(app);
-      expect(h.slice(0,2)).toEqual(["0 semanas cumplidas","1 entreno · 1 de fuerza"]);
+      expect(h.slice(0,2)).toEqual(["0 semanas cumplidas","1 entreno de fuerza"]);
       expect(h[2]).toMatch(/^\d+ series registradas$/);
       app.ajuste("datos");
       expect(app.texto("#dataInfo")).toBe("Guardado: 1 entreno · 1 en historial · racha 0 semanas.");});
@@ -752,7 +752,7 @@
           app.$("#guided .sets").scrollIntoView({block:"center"});
           const l=app.$("#sl_press_banca_db_0");
           expect(l.classList.contains("pr")).toBe(true);
-          expect(app.texto("#sl_press_banca_db_0 .prtag")).toBe("Peso máximo");
+          expect(app.$("#sl_press_banca_db_0 .prtag").getAttribute("aria-label")).toBe("Peso máximo");
           expect(zona(app,l.querySelector(".v"))).toEqual(z44);
           expect(zona(app,l.querySelector(".del"))).toEqual(z44);
           /* la de debajo, sin marca, sigue entera */
@@ -862,7 +862,7 @@
       try{for(const ancho of [320,360,375]){app.frame.style.width=ancho+"px";
           app.w.toastFuera();app.reiniciarMemoria();app.sembrar(conPrensa);
           app.w.openRoutine("gym_pierna");app.w.startRoutine("prensa_inclinada");anchoUtil(app,ancho);
-          expect(app.mas("#incchip").textContent).toBe("¿De cuánto sube?");
+          expect(app.mas("#incchip").textContent).toBe("¿De a cuánto sube?");
           app.$("#guided .setline .del").scrollIntoView({block:"center"});
           app.$("#guided .setline .del").click();quieta(app);
           expect(app.texto("#toast .tmsg")).toBe("Serie borrada");
@@ -1602,8 +1602,8 @@
       await registra(app,22.5,8);app.w.skipRest();
       expect(app.texto("#sl_"+PB+"_0 .v")).toBe("22,5 kg c/u × 8");
       app.w.openFinish();
-      const fila=app.$$("#finov .setline.fin").find(f=>f.querySelector(".n").textContent===app.w.shortName(PB));
-      expect(fila.querySelector(".v").textContent).toBe("22,5 kg c/u × 8");
+      const fila=app.$$("#finov .setline.fin").find(f=>f.querySelector(".n").textContent===app.ev("sinParentesis")(PB));
+      expect(fila.querySelector(".v").textContent.replace(/\s/g," ")).toBe("22,5 kg c/u × 8");
       expect(conPunto(app.texto("#finov .ovcard"))).toBe(false);
       app.$("#finov").classList.remove("show");
       app.w.finish();

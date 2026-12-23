@@ -184,7 +184,7 @@
     /* como si la persona hubiera esperado a que el guiado vuelva a oir
        (DOBLE_MS, HU-25; y la app entera, al irse «Más» por uno de sus botones): para las pruebas que registran series seguidas y no
        tratan de toques repetidos. Las que si, esperan de verdad */
-    calma(){this.ev("barraT=pintadoT=dolorT=sordoT=-Infinity");},
+    calma(){this.ev("barraT=pintadoT=dolorT=sordoT=avisoT=-Infinity");},
     /* como si la animacion en curso (la hoja que sube) ya hubiera acabado: para
        las pruebas que miden donde queda, en el mismo turno. Lo que no tiene
        fin se deja como esta */

@@ -452,7 +452,7 @@
       const alDescanso=async()=>{await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");await app.espera(30);};
       try{serie(app,{},20,8);expect(lineas(app)).toHaveLength(0);
         const entra=(n,i,txt)=>{const l=lineas(app);expect(l).toHaveLength(n);
-          expect(l.map(x=>x.classList.contains("pop"))).toEqual(l.map((x,j)=>j===i));expect(l[i].textContent).toContain(txt);
+          expect(l.map(x=>x.classList.contains("pop"))).toEqual(l.map((x,j)=>j===i));expect(l[i].textContent.replace(/\u00a0/g," ")).toContain(txt);
           const cs=app.w.getComputedStyle(l[i]);expect(cs.animationName).toBe("pop");
           if(Pruebas.reducido){expect([cs.opacity,cs.transform]).toEqual(["1","none"]);expect(cs.animationDuration).toBe("0s");}
           else expect(lista(cs.animationDuration)).toEqual([240]);};
@@ -527,7 +527,7 @@
       const ms=el=>animado(app.w.getComputedStyle(el)).reduce((m,a)=>Math.max(m,a.ms),0);
       try{serie(app,{rp_logs:{[PB]:marca}},40,8);app.w.logSet();
         const t=aviso(app),i=t.querySelector(".ic"),cs=app.w.getComputedStyle(i);
-        expect(t.classList.contains("pr")).toBe(true);expect(t.textContent).toContain("Récord en");
+        expect(t.classList.contains("pr")).toBe(true);expect(t.textContent).toContain("Récord de peso: ");
         expect([cs.animationName,cs.animationIterationCount]).toEqual(["prpop","1"]);expect(mueve(app,"prpop")).toEqual(["transform"]);
         const c=app.doc.createElement("i");c.style.animationTimingFunction="var(--ease-spring)";t.appendChild(c);
         expect(cs.animationTimingFunction).toBe(app.w.getComputedStyle(c).animationTimingFunction);c.remove();

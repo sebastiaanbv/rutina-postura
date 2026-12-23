@@ -327,10 +327,10 @@
       await deshaz(app);expect(ids(app,B)).toEqual(l);expect(app.w.firstPending(B)).toBe(RMR);expect(txt(app.$("#routProg"))).toBe((n-1)+"/"+n);app.reiniciarMemoria();});
     test("desde «Cambiar ejercicio»: excluye el de ahora; el original excluido no se ofrece, pero se puede traer de vuelta",async app=>{
       siembra(app,F.dueno);app.w.openRoutine(E);app.w.openSwap(E,PB);
-      boton(app,NO+" "+app.w.shortName(PB),"#swapBody").click();expect(txt(app.$("#swapTitle"))).toBe(NO);
+      boton(app,NO+" "+app.ev("sinParentesis")(PB),"#swapBody").click();expect(txt(app.$("#swapTitle"))).toBe(NO);
       /* volver deja la hoja de cambio como estaba */
       await app.espera(320);boton(app,"Volver","#swapBody").click();expect(txt(app.$("#swapTitle"))).toBe("Cambiar ejercicio");expect(app.leer("rp_excluidos")).toBe(null);
-      await app.espera(320);boton(app,NO+" "+app.w.shortName(PB),"#swapBody").click();await app.espera(320);boton(app,NO,"#swapBody").click();await sinHoja(app);
+      await app.espera(320);boton(app,NO+" "+app.ev("sinParentesis")(PB),"#swapBody").click();await app.espera(320);boton(app,NO,"#swapBody").click();await sinHoja(app);
       await app.hasta(()=>fila(app,FX),3000,"la lista repintada");expect(fila(app,PB)).toBe(null);
       await app.espera(620);fila(app,FX).querySelector(".chip").click();
       expect(app.$('#swapBody .planopt[data-ex="'+PB+'"]')).toBe(null);expect(app.$('#swapBody .planopt.sel').dataset.ex).toBe(FX);
@@ -510,7 +510,7 @@
       siembra(app,D,lista(X));expect(ids(app,T)).toContain(X);
       const ve=que=>{app.w.openRoutine(T);expect([que,ids(app,T).filter(x=>x===X).length,!!fila(app,X)]).toEqual([que,1,true]);
         expect([que,app.w.sessStats(T).exDone]).toEqual([que,1]);
-        app.w.openFinish(T);expect([que,txt(app.$("#finov")).indexOf(app.w.esc(app.w.shortName(X)))>=0]).toEqual([que,true]);app.$("#finov").classList.remove("show");
+        app.w.openFinish(T);expect([que,txt(app.$("#finov")).indexOf(app.w.esc(app.ev("sinParentesis")(X)))>=0]).toEqual([que,true]);app.$("#finov").classList.remove("show");
         app.w.startRoutine(X);const g=txt(app.$("#guided"));expect([que,app.ev("steps[stepi].id")]).toEqual([que,X]);
         expect([que,/Seguir con/.test(g)]).toEqual([que,false]);return g;};
       expect(ve("excluido")).toContain("Está entre los que no haces");

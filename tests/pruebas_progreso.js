@@ -71,7 +71,7 @@
       tab(app,"progress");
       expect(app.activa()).toBe("progress");
       const todo=app.progresoEntero(),t=todo.textContent;
-      ["hasta hoy","Índice de fuerza","Sobrecarga de la semana","Estancado","Récords recientes","Peso corporal",
+      ["hasta hoy","Índice de fuerza","Subidas de la semana","Estancado","Récords recientes","Peso corporal",
        "Series por músculo","Esta semana","Postura y cuello","Tu historial"].forEach(x=>expect(t).toContain(x));
       expect(todo.querySelector(".hbig").textContent).toMatch(/^\d+$/);
       expect(todo.querySelectorAll(".prrow").length).toBeGreaterThan(3);});
@@ -229,7 +229,7 @@
      pts vs.», «hace N dias» y los bloques en cero, que no salen. Los records
      (la lista y la cifra del mes, ahora solo de nivel 2) se miran aparte */
   const CLAVES={"Tu constancia":"semana","Índice de fuerza":"fuerza","Récords recientes":"records",
-    "Tus ejercicios hechos":"ejercicios","Sobrecarga de la semana":"sobrecarga",
+    "Tus ejercicios hechos":"ejercicios","Subidas de la semana":"sobrecarga","Sobrecarga de la semana":"sobrecarga",   /* asi se llamaba en v35 */
     "Estancado":"estancado","Peso corporal":"peso","Medidas":"medidas","Series por músculo · esta semana":"musculos",
     "Constancia · 28 días":"constancia","Postura y cuello":"postura","Tu historial":"historial"};
   function bloques(v){const o={};let k=null;
@@ -289,7 +289,8 @@
     Object.keys(o).forEach(k=>{o[k]=o[k].replace(/sesiones/g,"entrenos").replace(/sesión/g,"entreno");});
     const conMedias=(t,desde)=>{const {total,med}=deFuerza(app,desde);expect(t).toContain(total+" entrenos de fuerza");return med?t.replace(" de fuerza"," de fuerza, "+med+" a medias"):t;};
     o.mes=conMedias(o.mes,AHORA.slice(0,8)+"01");
-    {const {total,med}=deFuerza(app,"");expect(o.historial).toContain(" · "+total+" de fuerza");if(med)o.historial=o.historial.replace(" de fuerza"," de fuerza, "+med+" a medias");}
+    {const {total,med}=deFuerza(app,"");expect(o.historial).toContain(" · "+total+" de fuerza");/* HU-125: la misma cuenta, dicha en una frase */
+      o.historial=o.historial.replace(/(\d+) entrenos? · (\d+) de fuerza/,(_,n,f)=>n+" entrenos"+(f===n?"":", "+f)+" de fuerza"+(med?" · "+med+(med===1?" quedó":" quedaron")+" a medias":""));}
     return o;}
   /* las de fuerza de los 28 dias hasta AHORA, y las que se quedaron por debajo del 60 % */
   function deFuerza28(app){return deFuerza(app,new Date(Date.parse(AHORA)-27*864e5).toISOString().slice(0,10));}
@@ -761,7 +762,7 @@
       titulos=(app,v)=>Array.from(app.progreso(v).querySelectorAll(".hkick, .grouptitle, .pgn, .pgfila.vacia .cs, .minibtn"))
         .filter(x=>!x.closest("details>.pgc")&&!(x.closest(".acc")&&x.parentElement.id!=="progBody")&&(!x.classList.contains("minibtn")||/Añadir foto/.test(x.textContent)))
         .map(x=>texto(x.firstChild.nodeType===3&&x.matches(".pgn")?{textContent:x.firstChild.data}:x)).map(x=>/ hasta hoy$/.test(x)?"el mes":x),
-      BLOQUE={"Índice de fuerza":"pgFuerza","Récords recientes":"pgRecords","Sobrecarga de la semana":"pgSobrecarga","Estancado":"pgAhora","Peso corporal":"pgPeso",
+      BLOQUE={"Índice de fuerza":"pgFuerza","Récords recientes":"pgRecords","Subidas de la semana":"pgSobrecarga","Estancado":"pgAhora","Peso corporal":"pgPeso",
         "Medidas":"pgMedidas","Series por músculo":"musBloque","Constancia":"pgConstancia","Postura y cuello":"pgPostura","Tu historial":"pgHistorial","El mes":"pgMes"},
       /* el bloque de ese nombre, en la vista que lo lleve */
       tras=(app,tit)=>app.bloqueProg(BLOQUE[tit]),
@@ -773,7 +774,7 @@
       limpio(app,conObjetivo(F.dosAnos,"masa"));
       const t=ver();
       expect(t).toEqual([["Índice de fuerza","Esta semana","Qué hacer ahora","Series por músculo","el mes","Postura y cuello"],
-        ["Sobrecarga de la semana","Récords recientes","Tus ejercicios hechos"],["Peso corporal","Medidas","Añadir foto"]]);
+        ["Subidas de la semana","Récords recientes","Tus ejercicios hechos"],["Peso corporal","Medidas","Añadir foto"]]);
       /* sin objetivo elegido (telefonos de antes de v35), el de masa */
       const D=F.dosAnos();delete D.rp_prefs;limpio(app,D);
       expect(ver()).toEqual(t);});
@@ -786,7 +787,7 @@
       expect(titulos(app,"resumen")).toEqual(["Tu constancia","Constancia","Postura y cuello","Qué hacer ahora","Series por músculo","el mes","Índice de fuerza"]);
       expect(app.$("#progBody .pgcols>div").firstElementChild===app.$("#progBody .heroP")).toBe(true);
       expect(!!app.$("#pgAhora .prrow")).toBe(true);
-      expect(titulos(app,"ejercicios")).toEqual(["Tus ejercicios hechos","Récords recientes","Sobrecarga de la semana"]);
+      expect(titulos(app,"ejercicios")).toEqual(["Tus ejercicios hechos","Récords recientes","Subidas de la semana"]);
       expect(titulos(app,"cuerpo")).toEqual(["Peso corporal","Medidas","Añadir foto"]);
       /* una sola superficie oscura: la de la semana. El indice sigue entero, en su fila */
       app.progreso("resumen");
@@ -904,7 +905,7 @@
         limpio(app,salud([sesion(FA,"2026-10-13","08:00"),sesion(FA,"2026-10-13","18:00"),corta("2026-09-01")]));app.w.renderProgress();
         expect([app.w.adherence().done,app.w.weekStats().hechas]).toEqual([2,2]);
         /* HU-103: solo la cuenta el historial, que es de siempre */
-        const [c28,siempre]=ct().split("Tu historial");expect(c28).not.toMatch(/a medias|60 %/);expect(siempre).toContain("3 entrenos · 3 de fuerza, 1 a medias");},MIE);
+        const [c28,siempre]=ct().split("Tu historial");expect(c28).not.toMatch(/a medias|60 %/);expect(siempre).toContain("3 entrenos de fuerza · 1 quedó a medias");},MIE);
       app.reiniciarMemoria();});
     test("con «Otra rutina hoy» elegida, «Empezar la de hoy» de Progreso abre esa y no la del plan",async app=>{
       const hoy=app.w.today();
@@ -917,7 +918,7 @@
       await app.enZona(ZONA,()=>{
         const D=salud([sesion(FA,"2026-10-13","08:00"),sesion("salud_fuerza_b","2026-10-13","18:00")]);
         D.rp_streak={count:1,best:1,last:"2026-10-13",total:1};limpio(app,D);
-        expect(app.w.progHistorial({sem:app.w.weekStats(),logs:{},rows:app.w.histRows()})).toContain("2 entrenos · 2 de fuerza");},MIE);
+        expect(app.w.progHistorial({sem:app.w.weekStats(),logs:{},rows:app.w.histRows()})).toContain("2 entrenos de fuerza");},MIE);
       app.reiniciarMemoria();});
 
     /* ---- palabras normales ---- */
@@ -930,7 +931,7 @@
         expect(texto(tras(app,"Índice de fuerza"))).toContain(E.fuerza);
         const hay=app.$("#pgAhora .prrow");if(hay)expect(texto(app.$("#pgAhora"))).toContain(E.estancado);
         if(g==="masa"&&juego===F.dosAnos)expect(!!hay).toBe(true);
-        expect(texto(tras(app,"Sobrecarga de la semana"))).toContain(E.sobrecarga);});});
+        expect(texto(tras(app,"Subidas de la semana"))).toContain(E.sobrecarga);});});
     test("ningún texto de Progreso dice «radar», y el veredicto no remite a datos que no se ven",app=>{
       ["masa","salud"].forEach(g=>[F.dosAnos,F.dueno,F.madre,F.vacio].forEach(j=>{
         limpio(app,conObjetivo(j,g));expect(pinta(app)).not.toMatch(/radar/i);}));
@@ -1032,11 +1033,11 @@
         const todo=app.progresoEntero(),t=texto(todo);
         expect(todo.querySelector(".empty")).toBe(null);
         ["Tu historial","Postura y cuello","hasta hoy","Tus ejercicios hechos","Qué hacer ahora"].forEach(x=>expect(t).not.toContain(x));
-        ["Récords recientes","Sobrecarga de la semana","Series por músculo","Constancia","Índice de fuerza"].forEach(x=>{
+        ["Récords recientes","Subidas de la semana","Series por músculo","Constancia","Índice de fuerza"].forEach(x=>{
           const c=tras(app,x),b=c.querySelectorAll("button");
           expect({x:x,tarjeta:!!c.closest(".chartcard, .heroP")||!!c.querySelector(".chartcard")}).toEqual({x:x,tarjeta:true});
           /* HU-103: «Empezar la de hoy» sale una vez por vista, en el primer vacio; los demas dicen que falta y ya */
-          const lleva=x==="Constancia"?"Poner tu semana":(g==="salud"?["Récords recientes"]:["Índice de fuerza","Sobrecarga de la semana"]).indexOf(x)>=0?"Empezar la de hoy":"";
+          const lleva=x==="Constancia"?"Poner tu semana":(g==="salud"?["Récords recientes"]:["Índice de fuerza","Subidas de la semana"]).indexOf(x)>=0?"Empezar la de hoy":"";
           expect({x:x,b:[...b].map(texto)}).toEqual({x:x,b:lleva?[lleva]:[]});
           expect(texto(c).length).toBeGreaterThan(40);});
         /* y en salud, la semana, que es lo primero */

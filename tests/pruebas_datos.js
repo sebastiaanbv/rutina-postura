@@ -1654,8 +1654,8 @@
       deshacer(app);
       expect(app.texto("#toast")).toContain("Serie recuperada");
       expect(app.$("#toast").classList.contains("show")).toBe(true);
-      /* un aviso corto dura 4 s (HU-59) */
-      await app.espera(3500);
+      /* un aviso corto dura 3 s (HU-59 y HU-125; eran 4) */
+      await app.espera(2500);
       expect(app.$("#toast").classList.contains("show")).toBe(true);
       expect(app.texto("#toast")).toContain("Serie recuperada");
       await app.espera(900);

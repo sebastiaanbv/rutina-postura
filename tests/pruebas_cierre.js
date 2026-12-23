@@ -43,7 +43,7 @@
     test("el récord está escrito y a la vista aunque ninguna animación corra",async app=>{
       try{await app.arrancar(F.dueno);CAMINOS.guiado(app);const r=app.$("#guided .doneprs");
         expect(app.leer("rp_history")[0].pr.map(p=>p.id)).toEqual([E]);
-        const dice=()=>{expect(r.textContent).toContain("Récord personal");expect(r.textContent).toContain("200 kg c/u × 8");};
+        const dice=()=>{expect(r.textContent).toContain("Récord personal");expect(r.textContent.replace(/\s/g," ")).toContain("200 kg c/u × 8");};
         dice();app.doc.getAnimations().forEach(a=>a.cancel());dice();
         app.$$("#guided .finin").forEach(e=>{const cs=app.w.getComputedStyle(e);expect([cs.opacity,cs.transform]).toEqual(["1","none"]);});
         expect(r.getBoundingClientRect().height).toBeGreaterThan(30);
