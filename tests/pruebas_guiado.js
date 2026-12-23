@@ -50,6 +50,13 @@
       app.w.deshacerSerie();expect(n(app)).toBe(D-1);app.w.skipRest();
       expect(paso(app)).toEqual([PB,D]);expect(app.w.isChecked(K,PB)).toBe(false);
       app.reiniciarMemoria();});
+    test("dos toques seguidos en la × borran una sola serie, aunque la de abajo suba a su sitio (v59)",async app=>{
+      await hasta(app,3);const k=n(app),x=app.$("#guided .setline .del");expect([k,!!x]).toEqual([3,true]);x.scrollIntoView({block:"center"});app.calma();
+      const r=x.getBoundingClientRect(),X=r.left+r.width/2,Y=r.top+r.height/2,toca=d=>{const el=app.doc.elementFromPoint(X,Y);el.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,clientX:X,clientY:Y,detail:d}));};
+      toca(1);expect(n(app)).toBe(2);toca(2);expect(n(app)).toBe(2);
+      /* otro toque, ya aparte, si */
+      app.calma();const y=app.$("#guided .setline .del");const q=y.getBoundingClientRect();y.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,clientX:q.left+5,clientY:q.top+5,detail:1}));expect(n(app)).toBe(1);
+      app.reiniciarMemoria();});
     test("borrada una, salir y «Continuar» abre esa misma serie",async app=>{
       const D=app.w.dose(K,PB).sets;await hasta(app,D-1);quita(app,0);quita(app,0);
       app.w.guidedExit();app.w.startRoutine();expect(paso(app)).toEqual([PB,D-2]);
@@ -90,7 +97,7 @@
        propuesta. Desde la segunda es la linea de ayuda de la serie (HU-83) */
     const previo=app=>app.$("#guided .previo")||app.mas(".previo"),
       dicePrevio=app=>{const p=previo(app);return p?rot(p):"";},
-      negritas=app=>[...app.mas().querySelectorAll(".last.tap b")].map(b=>b.textContent);
+      negritas=app=>[...app.mas().querySelectorAll(".last.tap b")].map(b=>b.textContent.replace(/\u00a0/g," "));
     /* remo en dos rutinas: 3 series suaves en Empuje y 5 en Tiron, la mas nueva */
     const RM="remo_maquina",dos=()=>{const D=F.dueno();D.rp_logs[RM]=[
       {date:F.fecha(9),k:"gym_empuje",t:1,sets:[{w:50,reps:12},{w:52.5,reps:11},{w:55,reps:9}]},
@@ -103,7 +110,7 @@
       expect(!!app.$("#guided .previo")).toBe(true);expect(app.mas(".previo")).toBe(null);
       expect(dicePrevio(app)).toBe("Serie 2 la última vez: 52,5 kg × 11 · usar");
       /* la linea dice las de esa misma sesion, con la serie en curso en negrita */
-      expect(app.masTexto(".last.tap")).toBe("La última vez: 50 kg × 12, 52,5 kg × 11, 55 kg × 9");
+      expect(app.masTexto(".last.tap")).toBe("La última vez aquí: 50 kg × 12, 52,5 kg × 11, 55 kg × 9");
       expect(negritas(app)).toEqual(["52,5 kg × 11"]);
       abre(app,dos,"gym_tiron",RM);
       expect(dicePrevio(app)).toBe("Serie 1 la última vez: 70 kg × 10 · usar");
@@ -125,7 +132,7 @@
       /* en Empuje, lo ultimo fue en Tiron: el peso sale de ahi y «La última vez» es la de Empuje */
       abre(app,dos,"gym_empuje",RM);
       expect(app.texto("#lw")).toBe("70");
-      expect(app.masTexto(".qwhy")).toContain("Lo último fue en Tirón: 70 kg × 10.");
+      expect(app.masTexto(".qwhy")).toBe("En Tirón, 70 kg × 10: hoy 11 con el mismo peso");
       await registra(app);expect(app.texto("#guided")+app.masTexto()).not.toContain("Lo último fue");
       abre(app,dos,"gym_tiron",RM);expect(app.texto("#guided .gayuda")+app.masTexto()).not.toContain("Lo último fue");
       abre(app,con(1),"gym_empuje",RM);expect(app.texto("#guided .gayuda")+app.masTexto()).not.toContain("Lo último fue");
@@ -162,7 +169,7 @@
       await registra(app);expect(!!previo(app)).toBe(true);
       await registra(app);expect(paso(app)).toEqual([RM,3]);
       expect(previo(app)).toBe(null);
-      expect(app.masTexto(".last.tap")).toContain("La última vez: 50 kg × 12");
+      expect(app.masTexto(".last.tap")).toContain("La última vez aquí: 50 kg × 12");
       expect(negritas(app)).toHaveLength(0);
       app.reiniciarMemoria();});
     test("la propuesta por defecto sigue siendo la de siempre: la pastilla no la cambia",app=>{
@@ -626,7 +633,7 @@
       expect([titulo(PB),fila(PB).textContent.indexOf("aplazado hoy")>=0,fila(sig).textContent.indexOf("aplazado hoy")>=0]).toEqual(["Entrenamiento",true,false]);
       /* tocarlo alli lleva a la serie que falta */
       app.w.startRoutine(PB);expect(paso(app)).toEqual([PB,2]);
-      app.w.openFinish();expect(app.texto("#finBody")).toContain(app.w.shortName(PB));app.$("#finov").classList.remove("show");
+      app.w.openFinish();expect(app.texto("#finBody")).toContain(app.ev("sinParentesis")(PB));app.$("#finov").classList.remove("show");
       expect(app.w.cuentaBase(K,[PB]).exBaseDone).toBe(1);
       const [a,b]=l0.slice(-2);app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);app.w.startRoutine(a);await deja(app);expect(paso(app)[0]).toBe(b);
       app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");expect(filas()).toEqual(mueve(l0,a,b));expect(titulo(a)).toContain("Para el final");
@@ -699,7 +706,7 @@
       const va=async id=>{await app.espera(320);app.$("#guided .gcount").click();app.calma();app.$('#planBody .planopt[onclick*="'+id+'"]').click();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre «Lo que queda»");await app.espera(320);};
       abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await va(L[3]);
       const o=[L[3],L[0],L[1],L[2],L[4],L[5]];expect(paso(app)).toEqual([L[3],1]);expect(ids(app,SEIS)).toEqual(o);
-      expect(app.texto("#toast")).toContain("El que dejas vuelve después de "+nom(app,L[3]));
+      expect(app.texto("#toast")).toBe("Luego, el que dejaste");
       /* cerrada a la fuerza, sigue igual */
       app.reiniciarMemoria();app.w.resumeGuided(SEIS);expect([paso(app),orden(app)]).toEqual([[L[3],1],o]);
       await todas(app,20,10);expect(paso(app)).toEqual([L[0],2]);await todas(app,30,8);expect(paso(app)).toEqual([L[1],1]);
@@ -929,7 +936,7 @@
     test("con dos molestias en 28 días sale «Cambiar por …», que abre la hoja con ese cambio; con una, vieja o sin alternativas, no",async app=>{
       const alt=app.ev("ROUTINES."+K+".swaps."+PB)[0];
       abre(app,con(K,{[PB]:[9,2]},{[PB]:[9,2]}));await app.espera(320);
-      const b=cambiaPor(app,app.abreMas());expect(b.textContent.trim()).toBe("Cambiar por "+app.w.shortName(alt));b.click();
+      const b=cambiaPor(app,app.abreMas());expect(b.textContent.trim()).toBe("Cambiar por "+app.ev("sinParentesis")(alt));b.click();
       expect(app.$("#swapov").classList.contains("show")).toBe(true);expect(app.texto("#swapBody")).toContain(app.ev("EX."+alt+".name"));
       await app.espera(320);boton(app,SOLO,"#swapBody").click();await sinHoja(app);
       expect(paso(app)).toEqual([alt,1]);expect(ids(app,K)).not.toContain(PB);

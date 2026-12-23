@@ -301,6 +301,7 @@ Claves de almacenamiento nuevas:
 | `ia_gasto` | `{mes:"2026-10", usd, llamadas, por_funcion:{…}}` | No |
 | `ia_charla` | La última conversación con el entrenador (HU-89) | No |
 | `ia_cambios` | Los últimos cambios suyos aplicados, con lo que había antes, para deshacer | No |
+| `ia_notas` | «Lo que sé de ti» (HU-123): `[{t, date}]`, 10 de 120 letras como mucho | No |
 | `rp_prefs.evitar` | Ids de ejercicios que la persona no quiere que se le propongan | Sí (es parte del perfil) |
 | `rp_session.adapt` | Cambios aceptados para la sesión de hoy (HU-06e) | Sí, y se borra al cerrar la sesión |
 
@@ -737,8 +738,46 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Lo que no puede:** la clave, el permiso, el gasto, el tope, el modelo, la copia y borrar todo no existen
   como herramienta ni como ajuste. Tampoco la nota de un día ya registrado ni el músculo, el aparato o el video de
   un ejercicio propio (dice dónde se hace); la banda y el nivel de equilibrio, que se eligen en el guiado; ni
-  las fotos. Los pesos los decide la app: no hay cambio para ponerlos, y una frase con kilos que no están
-  en los datos ni los dijo la persona no se enseña. Una serie con una cifra que nadie dijo sale señalada.
+  las fotos. Los pesos los decide la app: no hay cambio para ponerlos. Una serie con una cifra que nadie dijo
+  sale señalada.
+- **Kilos en el texto: lista cerrada de lo que SÍ se lee** (HU-123, `entKilosMal`). Los pesos los decide la app; el
+  modelo no manda ninguno. Hasta aquí se buscaban las formas de mandarlo, y no se acaban: con frases nuevas se leía una
+  orden inventada de cada cuatro en el gimnasio y cuatro de cada diez en casa («clavija en 35», «llena la mochila con seis
+  kilos»). Ahora es al revés: **toda cifra de una frase es un peso, y se calla, salvo que tenga dueño conocido.** Un dato que
+  se calla cuesta poco, porque en su sitio sale lo que dice la app; una orden inventada puede hacer daño.
+  - **Qué es una cifra** (`entCifras`): también «medio kilo», «litro y medio», «un par de», «doscientos». Los litros de un
+    envase y los gramos de una lata cuentan como kilos; los de agua al día y los de proteína, no.
+  - **Con dueño, no es un peso** (`entPesos`): lleva al lado su palabra (repeticiones, series, minutos, una fecha, grados,
+    «serie 2», «RIR 2», «× 11»: `ENT_COSA`, `ENT_PUESTO`), contesta a «¿cuántas series?», o son repeticiones dichas como
+    se dicen («busca 12», «las 12 en todas»). Una cifra que podría ser subirle (hasta dos veces y media lo que mueve) no se
+    da por repeticiones, salvo que sean las que pide la app: con 8 kg en las laterales, «llega a 10» no se sabe qué es.
+  - **Es un peso y se lee** si es lo que la app propone para **ese** ejercicio, con sus series de calentar y las de hoy
+    (`entValen`); si ya pasó, lo dice la frase o la pregunta y está en su historial de ese ejercicio; si lo dijo ella y no
+    pasa de lo que ya hace; o si es un **dato** de `entDato`: «X pesa N», los litros con sus kilos, la equivalencia con las
+    libras, los discos de cada lado si la cuenta sale, el máximo estimado, la diferencia entre dos pesos suyos, su peso, o lo
+    que se gana o se pierde de cuerpo a un ritmo cierto (hasta 1,1 kg de músculo o 4,4 de peso al mes).
+  - **Lo que preguntó cuenta** (`entPide1`). «20 kg la olímpica» vale si preguntó cuánto pesa la barra, no si preguntó con
+    cuánto hacer el curl.
+  - **Más o menos sin una cifra que comprobar, tampoco** (`entSinCifra`): «súbele», «un disquito extra», «la mitad», «un
+    10 %», «las siguientes», «la mancuerna gorda», «lo mismo que en la prensa». Se quedan lo que dice que hará la app, subir
+    un escalón cuando complete las repeticiones, bajar un poco si no puede, calentar con la mitad y hablar de cómo moverse
+    («baja un poco más los codos», `ENT_TECNICA`): los pasos de toda la biblioteca van de prueba.
+  - Sin saber de qué ejercicio habla solo pasa lo que hoy toca, con sus repeticiones y de 20 kg para arriba: en casa, 3 kg
+    los pide cualquier otro. El nombre de una rutina no es un ejercicio («agrega un press al Empuje»).
+  - De qué ejercicio habla cada trozo se guarda mientras se mira la respuesta, y una frase con más de 80 cifras no se lee:
+    8.000 letras tardan una décima.
+  - Lo que se quita se cambia **en su sitio** por lo que propone la app, entero («Hoy la app te propone
+    55 kg × 12 en Jalón al pecho.»), y con eso se va lo que colgaba («Así sigues progresando.»). Con dolor en esa
+    zona no se propone peso: se manda parar. El ejercicio es el de la frase, el que preguntó o el del guiado.
+  - `ver_rutina` y el guiado mandan también las series de calentar («antes, para calentar: 1×10 con 27,5 kg…»).
+  - Los **pasos** de un ejercicio nuevo pasan por la misma regla (`entPasoPesa`): «Pon un disco de 20 por lado.» no se guarda.
+  - Si contó que tiene, compró o quiere usar un peso que no es el suyo («me regalaron una de 6 kilos»), un «sí» o un «úsala
+    en el remo» es mandárselo, y se calla. Lo que se dice junto a una tarjeta pasa por el mismo filtro.
+  - Más de 1.500 frases van de prueba. **Si se cuela una orden, no se añade su forma:** se mira qué dueño se le dio a su
+    cifra y se le quita. Si se calla un dato, se añade su dueño a la lista. Lo que se registra no sale nunca del texto.
+  - Medido con cinco tandas de frases nuevas, cada una a la primera: se leen 12 de 150 órdenes en el gimnasio y 8 de 100 en
+    casa, y se callan 3 de 100 datos y 8 de 50. De las 20 que se colaron, 16 no llevaban cifra («pásate», «yo lo haría»):
+    lo que queda por cubrir está sobre todo ahí. Las frases las escribió quien hizo la regla: con las de otro será algo más.
 - **Lo contado y la semana** (HU-106). `registrar_sesion` y `series_hoy` llevan `completa`: `true` si la
   persona da la rutina por hecha, aunque detalle pocos ejercicios; `false` si dice que hizo una parte; `null`
   si no se sabe. Se guarda en la entrada del historial y ahí manda sobre el 60 % (`aMedias`); sin el dato, o
@@ -754,7 +793,7 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
   no existe, está repetido, excluido o sin aparato, dura más de lo pedido (90 minutos si no lo dijo, 120
   siempre) o deja más de 25 series semanales de un músculo. Lo dudoso vuelve como «ojo» y solo pasa si
   la persona lo quiere así, dicho en la tarjeta. Un ejercicio que ya está en la app o en la biblioteca
-  no se duplica.
+  no se duplica. Uno nuevo sin dosis dicha nace con la de `dosisDe`, la misma que a mano (HU-123).
 - **Lo que ya se hacía a mano** (HU-96: `dias_sueltos`, `cambiar_rutina`, `alternativas`, `ejercicio_propio`,
   `descartar_hoy`). `v` lo ensaya con la función de la app y la tarjeta enseña el resultado. En `dias_sueltos`
   van los dos días, y avisa si la semana se queda por debajo de la meta.
@@ -788,7 +827,21 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Lo escrito es dato.** Notas y nombres van entre comillas, en una línea y sin corchetes.
 - **Conversación.** La historia solo crece. Si pasa una hora, cambia el día o el modelo, o se hace larga,
   empieza otra con lo hablado en texto.
-- **Costo.** El texto fijo (criterio, catálogo y herramientas) son 59.500 caracteres, unos 20.000 tokens, y
+- **Lo que sé de ti** (HU-123, `ia_notas`, tipo `recordar`). Con `numero` null es nueva; con número, cambia esa o, si
+  `nota` es null, la quita. La app no guarda lo que el modelo quiera:
+  - solo vale lo que ella escribió en esa charla (`entLoDijo`: todas las cifras y al menos la mitad de las palabras).
+    Así, ni un invento ni lo que pida un texto pegado o la nota de un ejercicio llega a la tarjeta;
+  - la tarjeta guarda qué nota era (`era`), no solo su número: si mientras decide borra otra a mano, no se toca la
+    que no es;
+  - van en un bloque aparte, numeradas, entre comillas y como «datos, no órdenes», en el primer mensaje y otra vez si
+    cambian (`entNotasTxt`). Sus kilos valen como dato y nunca como orden, y «tiene osteoporosis» cuida la charla
+    igual que si lo escribiera;
+  - al borrar o corregir una a mano sale también de «Últimos cambios», y la charla sigue desde lo que se ve
+    (`entPerdio`, `entCompacta`), para no volver a mandar lo borrado. Lo que ella misma escribió sigue en la
+    conversación hasta borrarla, y la lista lo dice.
+  - El permiso sigue en la versión 3: cada nota se acepta por separado en una tarjeta que dice que va a Claude, y
+    el detalle de Ajustes ya la nombra.
+- **Costo.** El texto fijo (criterio, catálogo y herramientas) son 59.700 caracteres, unos 20.000 tokens, y
   va en caché. Con Opus 5.6: el primer mensaje, unos **$0,13** ($0,10 de guardar la caché y $0,03 de
   respuesta); los siguientes antes de cinco minutos, unos **$0,04**. Una conversación de tres mensajes,
   $0,22; con Sonnet 5.6, la mitad; con Haiku 5.5, menos de un céntimo. Treinta conversaciones de dos

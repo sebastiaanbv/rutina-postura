@@ -27,6 +27,18 @@
   /* ---- HU04-12: un dato que no se puede leer ---- */
   const TROCEADO=()=>{const D=F.dueno(),t=JSON.stringify(D.rp_logs);delete D.rp_logs;
     D.__crudo={rp_logs:t.slice(0,-40)};return D;};
+  /* v59: dos ramas estrenaron a la vez una vezDe(); git las une sin decir nada y la segunda pisa a la
+     primera. Y entCarga() era en la app «trae el entrenador» y dentro de el «carga la zona que duele» */
+  escenario("Un nombre, una sola función",F.vacio,()=>{
+    test("ningún nombre de primer nivel se repite en la app, el entrenador y la biblioteca",async app=>{
+      const base=app.w.location.href,cod=[...app.w.document.scripts].map(x=>x.src).find(x=>/\/app-v\d+\.js/.test(x)),n={};
+      for(const u of [cod,new URL("entrenador.js",base).href,new URL("biblioteca.js",base).href]){const t=await(await fetch(u)).text();
+        expect(t.length).toBeGreaterThan(20000);
+        t.split("\n").forEach(l=>{const m=/^(?:async )?function ?([\w$]+)|^(?:const|let|var) ([\w$]+)/.exec(l);if(m){const k=m[1]||m[2];(n[k]=n[k]||[]).push(u.split("/").pop());}});}
+      expect(Object.keys(n).length).toBeGreaterThan(1500);
+      expect(Object.keys(n).filter(k=>n[k].length>1)).toEqual([]);});
+  });
+
   escenario("Robustez · un dato que no se puede leer",F.dueno,()=>{
     test("un rp_logs cortado se aparta entero, se avisa una vez y lo que se registre después no lo pisa",async app=>{
       const roto=TROCEADO().__crudo.rp_logs;await app.arrancar(TROCEADO);

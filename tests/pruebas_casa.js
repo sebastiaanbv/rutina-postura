@@ -431,7 +431,7 @@
       if(w!=null)app.ev("curW="+w);
       await registra(app,r);o.hoy=app.texto("#sl_"+id+"_0 .v");
       app.w.openFinish();
-      o.fin=app.$$("#finov .setline.fin").filter(f=>txt(f.querySelector(".n"))===app.w.shortName(id)).map(f=>txt(f.querySelector(".v")));
+      o.fin=app.$$("#finov .setline.fin").filter(f=>txt(f.querySelector(".n"))===app.ev("sinParentesis")(id)).map(f=>txt(f.querySelector(".v")));
       app.$("#finov").classList.remove("show");app.w.finish();o.done=app.$$("#guided .doneprs .r b").map(txt);
       tab(app,"history");const d=app.leer("rp_history")[0].date.split("/");app.w.calPick(d[2]+"-"+d[1]+"-"+d[0]);
       app.$$("#histBody .dayblock .hitem").forEach(h=>h.click());o.dia=app.texto("#histBody");

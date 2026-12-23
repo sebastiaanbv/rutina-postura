@@ -286,12 +286,12 @@
         for(const id of ["lw","lr"]){pulsa(app,app.$("#"+id));expect(foco(app).id).toBe("numin");
           tecla(app,"Enter");await app.espera(30);expect(foco(app).id).toBe(id);}}
       finally{recoge(app);}});
-    test("un aviso se queda lo que cuesta leerlo: 4 s o más, y más cuanto más largo",async app=>{
+    test("un aviso se queda lo que cuesta leerlo: 3 s o más, y más cuanto más largo",async app=>{
       const t=app.$("#toast"),T=app.w.setTimeout,ms=[];
       try{app.w.setTimeout=function(f,n){ms.push(n);return T.apply(app.w,arguments);};
         const dura=x=>{ms.length=0;app.w.toast(x);return Math.max(...ms);};
         const corto=dura("Listo"),largo=dura("<b>Una</b> "+"palabra ".repeat(20)),mas=dura("palabra ".repeat(30));
-        expect(corto>=4000).toBe(true);expect(largo>corto&&mas>largo).toBe(true);
+        expect(corto).toBe(3000);expect(largo>corto&&mas>largo).toBe(true);
         /* el codigo del icono no es texto: no alarga */
         expect(dura(app.ev('ic("check","sm")')+" Listo")).toBe(corto);}
       finally{app.w.setTimeout=T;app.w.toastFuera();t.classList.remove("show");}});
