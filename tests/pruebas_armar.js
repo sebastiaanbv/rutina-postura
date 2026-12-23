@@ -79,6 +79,17 @@
       const q=rp();delete q.ia_cambios;expect(q).toEqual(antes);
       await abre(app,masa({ia_ajustes:{sinBoton:true}}));arma(app);toca(app,"Aplicar");expect(llano(hoja(app).textContent)).not.toContain("Entrenador");});
 
+    test("con esta semana en descanso, la semana nueva empieza después: lo dice antes de aplicar, también en otra propuesta, y al deshacer vuelve todo (HU-115)",async app=>{
+      const hoy=(new Date().getDay()+6)%7,plan=Array(7).fill(null);[hoy,(hoy+2)%7].forEach(i=>{plan[i]="gym_empuje";});const F0=n=>F.fecha(-n),LEMA="Esta semana sigue de descanso.";
+      await abre(app,masa({rp_plan:plan}));pide(app,"4","45");arma(app);expect(dice(app)).not.toContain(LEMA);
+      await app.arrancar(masa({rp_plan:plan}));app.w.ponSemana(Object.fromEntries([0,1,2,3,4,5,6].filter(i=>i>=hoy).map(i=>[F0(i-hoy),"rest"])));app.w.renderHome();expect(app.w.semDescanso(F0(0))).toBe(true);
+      await abre(app);const antes=rp();pide(app,"6","45");arma(app);expect(dice(app)).toContain(LEMA);toca(app,"Otra propuesta");expect(dice(app)).toContain(LEMA);expect(rp()).toEqual(antes);
+      toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(app.w.semDescanso(F0(0))).toBe(true);
+      /* de hoy al domingo, nada de fuerza; desde el lunes, los seis dias nuevos */
+      const n=nuevas(app),dias=[];for(let i=0;i<14-hoy;i++){const v=app.w.planDe(F0(i));dias.push(i<7-hoy?n.indexOf(v)<0:v);}
+      expect(dias.slice(0,7-hoy)).toEqual(Array(7-hoy).fill(true));expect(dias.slice(7-hoy).filter(v=>n.indexOf(v)>=0).length).toBe(6);
+      toca(app,"Deshacer");const q=rp();delete q.ia_cambios;expect(q).toEqual(antes);expect(app.w.semDescanso(F0(0))).toBe(true);});
+
     test("si no se pudo bajar lo que hace falta, lo dice y deja reintentar",async app=>{
       await app.arrancar(masa());const c0=app.w.entCarga;app.w.entCarga=()=>Promise.reject(new Error("sin red"));
       try{suelta(app);app.$("#routines .nuevar").click();toca(app,"Que la app la arme");await app.hasta(()=>app.$("#planBody [role=alert]"),3000,"el aviso");expect(llano(hoja(app).textContent)).toContain("No se pudo abrir");}finally{app.w.entCarga=c0;}

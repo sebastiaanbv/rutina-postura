@@ -1663,6 +1663,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     font-family:inherit;font-size:var(--t-md);font-weight:var(--w-bold);cursor:pointer}
   .semdias button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
   @media (max-width:350px){.semdias{grid-template-columns:repeat(4,1fr);gap:var(--s2)}}
+  /* y a 360 si la barra de desplazamiento quita sitio: los siete de 44 piden 326 */
+  .semcaja{container-type:inline-size} @container (max-width:325.9px){.semdias{grid-template-columns:repeat(4,1fr);gap:var(--s2)}}
   .semque{margin:0 2px var(--s3);font-size:var(--t-base);line-height:1.45} .semque p{margin:0 0 var(--s1)} #semRueda{margin:0 auto var(--s3)}
   #planBody .hint+.vertodas,#planBody .vertodas+.vertodas{margin:0 auto var(--s3)}
   .themeseg{display:inline-flex;flex:0 0 auto;margin-left:auto;background:var(--sunk);
@@ -1956,7 +1958,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entest .minibtn{margin:0 0 0 auto;min-height:44px;white-space:nowrap}
   /* HU-117: lo que se pregunta antes de armarla */
   .arq{margin:0 2px var(--s2)} .arq[hidden]{display:none} .arqt{font-size:var(--t-base);font-weight:var(--w-bold);margin-bottom:6px}
-  .arq .cuando{gap:6px} .arq .mchip{min-width:44px;justify-content:center;font-size:var(--t-sm)} #planBody>.planopt+.cxf{margin-top:var(--s3)} #arCard+.bwrow .minibtn{white-space:normal;max-width:100%}
+  .arq .cuando{gap:6px} .arq .mchip{min-width:44px;justify-content:center;font-size:var(--t-sm)} #planBody>.planopt+.cxf{margin-top:var(--s3)} #arCard+.bwrow .minibtn,#planBody>.vertodas{white-space:normal;max-width:100%}
   #entPie{display:flex;align-items:flex-end;gap:var(--s2);padding:var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
   #entPie[hidden],#entMas[hidden],#entMic[hidden]{display:none}
   #entTxt{flex:1;min-width:0;box-sizing:border-box;min-height:46px;resize:none;background:var(--sunk);color:var(--tx);border:1px solid var(--ctl-line);border-radius:var(--r-lg);

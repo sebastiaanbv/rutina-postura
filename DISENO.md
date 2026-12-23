@@ -439,7 +439,9 @@ en la misma hoja.
 - **«Otra propuesta»** gira los ejercicios de cada gesto y, donde hay dos repartos buenos, los alterna. Al acabarse las
   distintas vuelve a la primera y lo dice. **«Cámbialo hablando»** sale solo con el entrenador activo: la misma tarjeta pasa a la
   conversación y el modelo recibe lo que lleva cada rutina.
-- **No borra nada.** Las rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba.
+- **No borra nada.** Las rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba, ahí
+  mismo o más tarde en Entrenador, «Cambios», que también sale sin clave. Si esta semana es de descanso (HU-115), lo sigue siendo y la
+  tarjeta lo dice.
 - **Las alternativas que pone la app respetan las molestias**, también en lo que crea el entrenador: se colaba como
   segunda opción lo que cargaba lo anotado.
 - **En el riel, con letra grande, «Empuje 2» se abrevia «Em2»**: se leía solo «2».
