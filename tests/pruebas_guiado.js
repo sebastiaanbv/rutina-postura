@@ -1083,4 +1083,48 @@
       expect(aprox(app,P,"no_existe",40)).toEqual([]);
       app.ev("curRoutine=null");app.reiniciarMemoria();app.sembrar(F.vacio());app.w.mergeCustom();});
   });
+
+  /* ==== HU-132: entre dos ejercicios, «Continuar» sigue en el que tocaba ==== */
+  const PI="gym_pierna",SQ="hack_squat",PR="prensa_inclinada",GL="maquina_gluteo";
+  const sinHoy=()=>{const D=F.dueno();delete D.rp_session;delete D.rp_checks;return D;};
+  const hazlo=async(app,k,id)=>{for(let i=app.w.doseHoy(k,id).sets;i>0;i--)await registra(app,60,8);};
+  const sale=async app=>{app.calma();app.$("#guided .gtop .gsalir").click();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");};
+  const continua=app=>{app.$$("#routCta button").find(b=>/Continuar|Seguir/.test(b.textContent)).click();return paso(app);};
+  /* la app recargada, sin nada en memoria: desde Inicio con «Continuar», y con el guiado abierto */
+  const recarga=app=>{const s=app.leer("rp_session"),va=()=>[app.ev("curRoutine"),...paso(app)];app.reiniciarMemoria();app.w.renderState({v:"home"});app.$("#todayCard .today-go").click();const a=va();
+    app.w.jset("rp_session",s);app.reiniciarMemoria();app.w.renderState({v:"guided",k:s.key});return [a,va()];};
+  const siguiente=app=>app.$("#routine .ex.next").dataset.ex;
+  escenario("Guiado · se sigue donde ibas, también entre dos ejercicios (HU-132)",F.dueno,()=>{
+    test("empezando por la sentadilla sin apuntar el calentamiento, salir o recargar ya en la prensa vuelve a la prensa",async app=>{
+      abre(app,sinHoy,PI,SQ);await hazlo(app,PI,SQ);expect(paso(app)).toEqual([PR,1]);
+      await sale(app);expect(siguiente(app)).toBe(PR);expect(continua(app)).toEqual([PR,1]);
+      expect(recarga(app)).toEqual([[PI,PR,1],[PI,PR,1]]);
+      /* lo de atras no se olvida: lo dice el final */
+      expect(app.w.pendientes(PI).slice(0,6)).toEqual(ids(app,PI).slice(0,6));app.w.alFinal();
+      expect(app.texto("#guided h2")).toMatch(/^Te faltan \d+ ejercicios$/);app.reiniciarMemoria();});
+    test("el que tocaba, visto desde la lista: se sigue por el de detrás, y no por el calentamiento",async app=>{
+      abre(app,sinHoy,PI,SQ);await hazlo(app,PI,SQ);await sale(app);
+      app.$('#routine .ex[data-ex="'+PR+'"] .exck').click();expect(siguiente(app)).toBe(GL);expect(continua(app)).toEqual([GL,1]);
+      /* y con todo lo de detras visto, lo que falte, desde el principio */
+      await sale(app);const l=ids(app,PI);l.slice(l.indexOf(GL)).forEach(id=>app.w.markCheck(PI,id,true));app.w.openRoutine(PI);
+      expect(continua(app)).toEqual([l[0],1]);app.reiniciarMemoria();});
+    test("abrir otro solo para mirarlo y salir no mueve el sitio; en cuanto se registra algo, sí",async app=>{
+      abre(app,sinHoy,PI,SQ);await hazlo(app,PI,SQ);await sale(app);const u=ids(app,PI).slice(-1)[0];
+      app.w.startRoutine(u);expect(paso(app)).toEqual([u,1]);await sale(app);expect(siguiente(app)).toBe(PR);
+      app.w.startRoutine(SQ);await sale(app);expect(continua(app)).toEqual([PR,1]);await sale(app);
+      app.w.startRoutine(u);await registra(app,5,15);await sale(app);expect(continua(app)).toEqual([u,2]);app.reiniciarMemoria();});
+    test("sin nada de fuerza hecho se empieza por el calentamiento, y lo saltado a propósito no se vuelve a pedir",async app=>{
+      const l=(abre(app,sinHoy,PI,"balanceo_pierna_frontal"),ids(app,PI));
+      /* un calentamiento suelto no es haber empezado: quedan los de delante */
+      app.$("#guided .gbtn.go").click();await sale(app);expect(continua(app)).toEqual([l[0],1]);
+      /* el primero hecho y los demas saltados: se iba por la sentadilla */
+      abre(app,sinHoy,PI,l[1]);await registra(app,0,15);while(paso(app)[0]!==SQ)app.w.guidedSkipExercise();app.w.markCheck(PI,l[0],true);
+      await sale(app);expect(continua(app)).toEqual([SQ,1]);expect(recarga(app)).toEqual([[PI,SQ,1],[PI,SQ,1]]);app.reiniciarMemoria();});
+    test("el que quedó atrás con series de menos va antes que empezar otro; el que se dejó para luego, después",async app=>{
+      abre(app,sinHoy,PI,SQ);await registra(app,60,8);await sale(app);app.w.startRoutine(PR);await hazlo(app,PI,PR);expect(paso(app)).toEqual([GL,1]);
+      await sale(app);expect(continua(app)).toEqual([SQ,2]);
+      /* desde «Lo que queda» se elige la prensa con la sentadilla a medias: esa espera detras */
+      abre(app,sinHoy,PI,SQ);await registra(app,60,8);app.w.quedaIr(PR,true);expect(paso(app)).toEqual([PR,1]);
+      await sale(app);expect(continua(app)).toEqual([PR,1]);app.reiniciarMemoria();});
+  });
 })();

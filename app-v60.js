@@ -3993,10 +3993,12 @@ function hechosVista(k){const s=guardadoHoy(k),h=hechosHoy(k);return effList(k).
 function guardadoHoy(k){const s={};(histIndex()[today()]||[]).filter(x=>x.key===k).forEach(x=>idsConOriginal(x).forEach(id=>s[id]=1));return s;}
 /* el primero sin hacer en el orden que se ve (routineBuckets: calentamiento,
    entrenamiento y secundario, sin los opcionales sin agregar) */
-function firstPending(k){const h=hechosHoy(k),p=pendientes(k);return effList(k).filter(id=>h.indexOf(id)<0||p.indexOf(id)>=0)[0]||null;}
+const sinHacer=k=>{const h=hechosHoy(k),p=pendientes(k);return effList(k).filter(id=>h.indexOf(id)<0||p.indexOf(id)>=0);};
+function firstPending(k){return sinHacer(k)[0]||null;}
 /* el paso por el que sigue "Continuar": el guardado si esta a mitad de un
    ejercicio sin terminar (sin visto, y con alguna serie o pasada su primera
-   serie); si no, la primera serie del primero sin hacer. -1 si no falta nada */
+   serie); si no, donde se iba (dondeIbas); y si no, la primera serie del primero
+   sin hacer. -1 si no falta nada */
 /* el paso guardado es el ejercicio, su serie y su lado: el numero cambia en cuanto
    entra, se mueve o sale uno de delante, y solo vale en las sesiones de antes, que
    no traen otra cosa: ahi, si cae a mitad de uno del que no hay rastro y otro
@@ -4016,9 +4018,18 @@ function pasoContinuar(k,st){const s=sessActive(k)?loadSess():null,ck=checksFor(
       /* recien cambiado por otro a mitad (HU-19): se sigue en el nuevo */
       medio=()=>{const o=origenDe(k,p.id);return o!=null&&filasDe(k).some(x=>x.hecho&&huecoDe(x)===o);};
     if(!ck[p.id]&&(!p.first||(log[p.id]&&log[p.id].length)||medio())){const j=primeraQueFalta(si,st,log);if(j<st.length&&st[j].id===p.id)return j;}}
-  /* antes que empezar otro, el que quedo con series de menos */
-  const m=aMediasEj(k,st);if(m>=0)return m;
+  /* antes que empezar otro, el que quedo atras con series de menos */
+  const m=aMediasEj(k,st),v=s&&s.paso&&st[si]?dondeIbas(k,st,s,st[si].id):-1;if(v>=0&&(m<0||v<m))return v;
+  if(m>=0)return m;
   const id=firstPending(k);return id?pasoLibre(st.findIndex(x=>x.id===id),st,log):-1;}
+/* HU-132: entre dos ejercicios. Quien empezo por la sentadilla y ya iba por la prensa sigue en ella, y no
+   en la caminadora que no hizo: lo que quedo atras lo dice el aviso del final (alFinal). Es el ejercicio
+   del paso que guardo el guiado o, si ya se le puso el visto, el que venia detras. Un visto no mueve ese paso (HU-62):
+   sin el, o con solo algo de calentar hecho y mas por hacer delante, -1: por el principio, que es calentar.
+   Repasando lo pendiente, solo entre lo que se repasa */
+function dondeIbas(k,st,s,id){const F=filasDe(k),i=F.findIndex(x=>x.id===id),h=hechosHoy(k),salt=sessionLogKey===k?sessSaltados:idsDe(s.saltados),r=repasoDe(k),q=sinHacer(k).filter(x=>salt.indexOf(x)<0&&(!r||r.indexOf(x)>=0)),
+    va=x=>q.indexOf(x.id)>=0,x=F.slice(Math.max(0,i)).find(va);
+  return i<0||!x||F.slice(0,i).some(va)&&!F.some(y=>h.indexOf(y.id)>=0&&!esCalor(k,y))?-1:pasoLibre(st.findIndex(y=>y.id===x.id),st,sessLog(k));}
 /* el paso de la primera serie que falta en un ejercicio empezado hoy, sin
    visto y sin saltar a proposito; -1 si no hay. id: solo ese. Lo que se dejo
    para despues (HU-22) espera a los que tiene delante: lo da firstPending, en su orden */
@@ -5755,8 +5766,8 @@ function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())
     if(i>=0){const j=pasoLibre(i,steps,sessionLog);stepi=(j<steps.length&&steps[j].id===from)?j:i;}
     /* empezar por otro que no falta deja el repaso de pendientes: vuelve el orden de siempre */
     if(sessRepaso&&sessRepaso.indexOf(from)<0)sessRepaso=null;}
-  /* HU-62: "Continuar" va al primero sin hacer, salvo que la sesion este a
-     mitad de un ejercicio; sin nada que falte, donde se quedo. El paso
+  /* HU-62, HU-132: "Continuar" va a donde se iba (pasoContinuar) y, si no se iba
+     por ninguno, al primero sin hacer; sin nada que falte, donde se quedo. El paso
      elegido se guarda: recargar vuelve a el */
   else{const i=pasoContinuar(curRoutine,steps);
     const sg=pasoGuardado(s,steps);if(i>=0)stepi=i;else if(s&&sg>0&&sg<steps.length)stepi=sg;
@@ -5764,6 +5775,7 @@ function enterGuided(from){prime();const s0=loadSess();if(s0&&s0.date!==today())
   /* repasando: si lo de stepi ya no falta (visto desde la lista), al
      siguiente que falte. Fuera de la rama de s.stepi: puede ser el paso 0 */
   if(!from&&sessRepaso&&steps[stepi]&&pendientes(curRoutine).indexOf(steps[stepi].id)<0&&aMediasEj(curRoutine,steps,steps[stepi].id)<0){const j=sigPendiente();if(j<steps.length)stepi=j;}
+  mirado=from?steps[stepi].id:null;
   /* con todas sus series anotadas, se abre para corregir y no para añadir */
   llega=serieDe(stepi);
   /* y el segundo toque de un toque doble no cae en la serie recien pintada */
@@ -5805,7 +5817,10 @@ function conflictSave(){const c=conflicto;if(!c)return;
   enterGuided(c.act.from);}
 /* salir ya no destruye nada: la sesion vive en localStorage y se cierra
    desde el boton "Finalizar rutina" de la pantalla de la rutina */
-function guidedExit(){const st=pasoTrasSerie();clearTimer();clearRestNotif();releaseWake();touchSess(st);trasSalir=true;history.back();}
+function guidedExit(){const st=pasoTrasSerie(),p=steps[st];clearTimer();clearRestNotif();releaseWake();touchSess(p&&p.first&&p.id===mirado?null:st);trasSalir=true;history.back();}
+/* HU-132: el ejercicio que se abrio desde la lista, mientras no se registre nada. Abrir otro para ver como
+   se hace y salir no cambia por donde se iba */
+let mirado=null;
 /* HU-66: «se guarda solo» estaba en un title, que en el telefono no se ve.
    Sale con la rutina ya pintada (el atras llega despues), para colocarse
    sobre su barra. Solo si hay algo guardado: mirar y salir no deja sesion; y
@@ -5820,7 +5835,7 @@ function avisoGuardado(){if(soloEnMemoria(curRoutine)){avisoLleno();return;}
    quita pintar otro */
 let serieRecien=false;
 /* HU-66: la pista de primera vez se va con el primer registro, para siempre */
-function yaRegistro(){serieRecien=true;aplazados.l=[];if(pistaGuiado())prefSet("pistaGuiado",true);}
+function yaRegistro(){serieRecien=true;mirado=null;aplazados.l=[];if(pistaGuiado())prefSet("pistaGuiado",true);}
 function pistaGuiado(){return !prefGet("pistaGuiado",false)&&!loadHist().length;}
 function pasoTrasSerie(){return sigDesc?Math.min(sigDesc.i,steps.length-1):(serieRecien||(corrige&&corrige.stepi===stepi))&&stepi+1<steps.length?stepi+1:stepi;}
 /* en el paso 0 sale sin parar antes el reloj: guidedExit mira serieTO para
