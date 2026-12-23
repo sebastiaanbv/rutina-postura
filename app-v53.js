@@ -1933,7 +1933,7 @@ function openAddEx(k){addMus=null;abreAgregar(k);}
 function abreAgregar(k){addSolo=true;addEq=null;pushHist({ov:"swap"});pintaAgregar(k);abreHoja("swapov");}
 function pintaAgregar(k){$("swapTitle").textContent=addMus?"Completar "+zonaLabel(addMus.m).toLowerCase():"Agregar ejercicio";bibTodos=false;bibCarga().then(()=>{if($("addBib"))addExList(k);});
   $("swapBody").innerHTML=(addMus?`<div class="finhead">Se agrega a ${esc(planShort(k))}, que ahora dura unos ${minutosCon(k,null,true)} min. Tu plan da ${fmtC(Math.round(plannedSets(addMus.m)*10)/10)} ${muscGoal()[addMus.m]?"de "+muscGoal()[addMus.m]+" ":""}series por semana.</div>`:"")
-    +`<input id="addq" class="addsearch" type="search" placeholder="Nombre o músculo" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
+    +`<input id="addq" class="addsearch" type="search" maxlength="80" placeholder="Nombre o músculo" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
     <div id="addFil"></div><div id="addEq"></div>
     <div class="planopt addnew" id="addNueva" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
       <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Con su nombre basta: lo demás viene puesto</div></div></div>
@@ -3373,7 +3373,7 @@ let altId=null;
 function openAlt(id){altId=id;pushHist({ov:"swap"});$("swapTitle").textContent="Alternativas";
   const k=curRoutine,o=puestoDe(k,id),de=altDe(k,id).filter(x=>misAlt(k,o).indexOf(x)<0),l=(o!==id?[o]:[]).concat(de).map(x=>nombreEj(x));
   $("swapBody").innerHTML=`<div class="hint">En lugar de ${esc(sinParentesis(id))}, con la máquina ocupada o por variar. Salen al tocar «Cambiar ejercicio».${l.length?" La app ya trae "+esc(l.join(", "))+".":""}</div>
-    <input id="altq" class="addsearch" type="search" placeholder="Buscar otro…" aria-label="Buscar otro ejercicio" oninput="pintaAlt()"><div id="altList" class="planbody" style="padding:0"></div>`;
+    <input id="altq" class="addsearch" type="search" maxlength="80" placeholder="Buscar otro…" aria-label="Buscar otro ejercicio" oninput="pintaAlt()"><div id="altList" class="planbody" style="padding:0"></div>`;
   pintaAlt();if(!window.BIB)bibCarga().then(()=>{if(altId===id&&$("altList"))pintaAlt();});alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");}
 function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=$("altq").value.trim(),H=q?hallaEj(q):null,se=sePropone(k,o),sinApt=sinAparatos(k),
     ya=altDe(k,id).concat(o,id),ord=x=>(otraEstacion(x,id)?2:0)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
@@ -7231,7 +7231,9 @@ function iaRevDatos(LOGS){const todos=LOGS||loadLogs(),logs=sinDiasDescarga(todo
     filas.push({k:k,id:id,sets:sets,veces:Math.max(1,prox.filter(v=>v===k).length),n:del,
       marca:ps.length<2?"sin datos":ps[ps.length-1]>ps[0]*1.005?"sube":ps[ps.length-1]<ps[0]*0.995?"baja":"igual",
       est:est.indexOf(id)>=0,dolor:!sinDolor(id),rir:rir.length?rir.reduce((a,v)=>a+v,0)/rir.length:null});});});
-  return {dias:dias,meta:meta,ult:ult,media:m=>(tot[m]||0)*7/utiles,filas:filas,descarga:enDl(7)?2:enDl(dias)?1:0};}
+  /* en salud, la semana a medias no resta, como en Progreso: si no, uno daba la meta por cumplida y el otro pedia sumar */
+  const sal=goalPref()==="salud"?musculosEn(0,logs):null;
+  return {dias:dias,meta:meta,ult:ult,media:m=>Math.max((tot[m]||0)*7/utiles,sal?sal(m).avg:0),filas:filas,descarga:enDl(7)?2:enDl(dias)?1:0};}
 function iaTextoRev(D){const una=x=>fmtC(Math.round(x*10)/10),w=weekStats(),lun=wkMonday(new Date()),ms={};lun.setDate(lun.getDate()-7);
   D.filas.forEach(f=>Object.keys(MUSC[f.id]).forEach(m=>{ms[m]=1;}));
   return iaObjetivo()+"\nSesiones de fuerza: "+w.hechas+" esta semana, "+(gymSessionsByWeek()[ds(lun)]||0)+" la semana pasada; meta "+w.goal+"."

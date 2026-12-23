@@ -468,6 +468,14 @@
       semana(app,DCASA(),[1,2]);ve(app);expect(cortas(app)).toHaveLength(3);expect(txt(fila(app,"pecho").querySelector(".mplan"))).toBe("Con tu plan completo llegas");
       expect(txt(app.$("#musBloque"))).not.toContain("punto débil");});
 
+    test("la revisión de la semana mide igual que Progreso: donde da la meta por cumplida, no deja sumar",app=>{
+      const W=app.w,vale=()=>{const D=W.iaRevDatos();return {D:D,l:D.filas.filter(y=>W.iaRevVale({k:y.k,id:y.id,de:y.sets,a:y.sets+1},D)).map(y=>y.id)};};
+      /* la semana de hoy sin empezar o a medias, tras cuatro enteras */
+      [[1,2,3,4],[0,1,2,3,4]].forEach(ns=>{semana(app,DCASA(),ns);const r=vale();expect(r.D.filas.length).toBeGreaterThan(5);
+        GRANDES.forEach(m=>expect([m,r.D.media(m)>=4]).toEqual([m,true]));expect(r.l).toEqual([]);});
+      /* y donde de verdad falta, si */
+      semana(app,DFLOJA(),[1,2,3,4]);expect(vale().l.length).toBeGreaterThan(0);});
+
     test("si el plan da menos, lo dice la fila una vez y ofrece completarlo; ni párrafo debajo ni «no llega»",app=>{
       semana(app,DFLOJA(),[1,2,3,4]);ve(app);const r=fila(app,"espalda");
       expect([txt(r.querySelector(".mv")),txt(r.querySelector(".mplan")),r.getAttribute("role")]).toEqual(["2 de 4","Tu plan da 2 · Completar","button"]);

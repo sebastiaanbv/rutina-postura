@@ -199,7 +199,8 @@
       "dominadas asistidas":"assisted-pull-up","vuelos laterales":"elevaciones_laterales","press militar":["overhead-press","press_hombro_db"],"hombro con mancuernas":"press_hombro_db","tríceps en polea":"extension_triceps_polea",
       "triceps con lazo":"rope-tricep-pushdown","copa de triceps":"extension_triceps_db","rompecraneo":"press_frances","biceps martillo":"curl_martillo_cruzado","banco scott":"curl_predicador","lagartijas":"flexiones","plancha":"plank",
       "peso muerto con mancuernas":["dumbbell-sumo-deadlift","peso_muerto_rumano_db"],"papada":"mandibula_platisma",
-      "empujar la pared":"flexiones_pared","caminar en el puesto":"marcha_sitio","pararse en puntas":"elevacion_talones_pie","abrir los brazos con banda":"banda_pull_apart","meter la barbilla":"chin_tuck","jalar la banda":"banded-lat-pulldown"};
+      "empujar la pared":"flexiones_pared","caminar en el puesto":"marcha_sitio","pararse en puntas":"elevacion_talones_pie","abrir los brazos con banda":"banda_pull_apart","meter la barbilla":"chin_tuck","jalar la banda":"banded-lat-pulldown",
+      "cinta":"caminadora","correr en la cinta":"running","puntillas":"elevacion_talones_pie","pararse de puntillas":"elevacion_talones_pie","agacharse":"sentadilla_aire","leg press":"prensa_inclinada"};
     test("sesenta búsquedas de verdad: cada una da primero el que se buscaba",async app=>{
       limpio(app,masa());await abre(app,"cuello_rostro");const mal=[];expect(Object.keys(REAL).length).toBeGreaterThan(60);
       for(const t in REAL){busca(app,t);const l=salen(app),x=[].concat(REAL[t]);if(l.slice(0,x.length).sort().join()!==x.slice().sort().join()||/¿Es este|Nada con/.test(app.texto("#addList")))mal.push([t,l.slice(0,3)]);}
@@ -209,6 +210,10 @@
       busca(app,"plancha");expect(salen(app).slice(0,2)).toEqual(["plank","side-plank"]);busca(app,"sentadilla");expect(salen(app).slice(0,2)).toEqual(["sentadilla_aire","squat"]);
       /* un musculo solo: los que lo trabajan de lleno, y los de estirar no van delante */
       busca(app,"pecho");const l=salen(app);expect(l.slice(0,3).sort()).toEqual(["flexiones","pec_deck","press_banca_db"]);
+      /* «leg press» es la prensa, y no cuenta como «press»: antes salia sola en «press inclinado maquina» */
+      busca(app,"press inclinado maquina");expect(app.texto("#addList")).toContain("¿Es este?");const pi=salen(app);expect(pi.length).toBeGreaterThan(2);expect(pi.slice(0,3)).not.toContain("prensa_inclinada");
+      /* lo que se pega entero no cuelga el telefono */
+      expect(app.$("#addq").maxLength).toBe(80);
       /* una palabra que existe no se corrige: «prensa» no es «press» */
       busca(app,"prensa horizontal");expect(app.texto("#addList")).toContain("¿Es este?");expect(salen(app)[0]).toBe("prensa_inclinada");});
     test("si ninguno lo tiene todo, enseña los más parecidos bajo «¿Es este?»; solo sin nada parecido dice «Nada con»",async app=>{

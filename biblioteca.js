@@ -614,15 +614,15 @@ return B;
    sin plural. BIB_IGUAL junta las palabras que nombran lo mismo; las que lleva
    delante son frases, que se cambian antes de partir en palabras. */
 const BIB_IGUAL=(function(){
-  const fr=[["maquina de remo|rowing","remoergometro"],["(barra|bar) t|t bar","t"],["(de abajo )?hacia arriba","asciende"],["(de arriba )?hacia abajo","desciende"],["peso muerto|deadlift","pesomuerto"],["hip thrust|(empuje|elevacion) de cadera","hipthrust"],
+  const fr=[["maquina de remo|rowing","remoergometro"],["(en |de )?puntillas","talon"],["(barra|bar) t|t bar","t"],["(de abajo )?hacia arriba","asciende"],["(de arriba )?hacia abajo","desciende"],["peso muerto|deadlift","pesomuerto"],["hip thrust|(empuje|elevacion) de cadera","hipthrust"],
       ["push ?ups?","flexion"],["pull ?ups?","dominada"],["chin ?ups?","dominada supina"],["maquina de escribir","typewriter"],["sit ?ups?","abdominal"],["sin (equipo|aparatos?|maquinas?|nada)|peso corporal","sinequipo"],["pesas? rusas?|kettlebells?","pesarusa"],
       ["press militar|press de hombros?","press hombro"],["(a )?un(a)? (sola )?(mano|brazo)|unilateral|single arm|one arm","unamano"],["(a )?una (sola )?pierna|single leg","unapierna"]]
     .map(x=>[new RegExp("\\b(?:"+x[0]+")\\b","g"),x[1]]),
     pal={};
   ["mancuerna pesa dumbbell","barra barbell","maquina machine aparato","polea cable","banda liga caucho elastico band banded","flexion lagartija pushup","dominada pullup chinup","zancada estocada desplante lunge",
-   "sentadilla squat cuclilla","jalon pulldown jalar halar","remo row","isquio femoral isquiotibial hamstring","gemelo pantorrilla calf","gluteo cola nalga glute","abdominal abdomen abs crunch core","biceps bicep","triceps tricep",
-   "pecho pectoral chest","espalda dorsal lat back","hombro deltoide shoulder delt","trapecio trap","cuadriceps quad cuadricep","caminadora trotadora treadmill","elevacion raise vuelo elevar levantar subir","movilidad mover","respiracion respirar","marcha marchar","apertura fly","estiramiento stretch estirar",
-   "lastre lastrado weighted peso","disco plate","asistido assisted ayuda","inclinado incline","declinado decline","sentado seated","acostado lying tumbado","inverso reverse invertido","copa overhead","patada kickback kick","plancha plank","puente bridge","lateral side lado","frontal front","lazo cuerda rope soga"]
+   "sentadilla squat cuclilla agacharse agachar","jalon pulldown jalar halar","remo row","isquio femoral isquiotibial hamstring","gemelo pantorrilla calf","gluteo cola nalga glute","abdominal abdomen abs crunch core","biceps bicep","triceps tricep",
+   "pecho pectoral chest","espalda dorsal lat back","hombro deltoide shoulder delt","trapecio trap","cuadriceps quad cuadricep","caminadora trotadora treadmill cinta","elevacion raise vuelo elevar levantar subir","movilidad mover","respiracion respirar","marcha marchar","apertura fly","estiramiento stretch estirar",
+   "lastre lastrado weighted peso","disco plate","asistido assisted ayuda","inclinado incline","declinado decline","sentado seated","acostado lying tumbado","inverso reverse invertido","copa overhead","patada kickback kick","plancha plank","prensa legpress","puente bridge","lateral side lado","frontal front","lazo cuerda rope soga"]
     .forEach(l=>{const w=l.split(" ");w.forEach(x=>{pal[bibRaiz(x)]=bibRaiz(w[0]);});});
   return {fr:fr,pal:pal};})();
 function bibLlano(t){return String(t==null?"":t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
@@ -630,7 +630,7 @@ function bibLlano(t){return String(t==null?"":t).toLowerCase().normalize("NFD").
 function bibRaiz(w){if(w.length>3)w=w.replace(/([nrldz])es$|s$/,"$1");return w.length>4?w.replace(/[ao]$/,""):w;}
 const BIB_NADA=/^(de|del|con|en|el|la|los|las|un|una|al|a|y|o|para|por|the|of|to|on|with|hacia|hacer|mi|se|lo|ejercicio|ejercicios)$/;
 /* las palabras de un texto; crudo: como se escribieron, sin juntar las que son lo mismo */
-function bibPal(t,crudo){let x=bibLlano(t);if(!crudo)BIB_IGUAL.fr.forEach(f=>{x=x.replace(f[0]," "+f[1]+" ");});
+function bibPal(t,crudo){let x=bibLlano(t).replace(/\bleg[ -]press\b/g,"legpress");if(!crudo)BIB_IGUAL.fr.forEach(f=>{x=x.replace(f[0]," "+f[1]+" ");});
   return x.split(/[^a-z0-9]+/).filter(w=>w&&!BIB_NADA.test(w)).map(w=>{const r=bibRaiz(w);return crudo?r:BIB_IGUAL.pal[r]||r;});}
 /* su slug nombra otro ejercicio que el del dibujo: buscar por el engañaria */
 const BIB_MIENTE="reverse-pec-deck lying-hamstring-walkout towel-hamstring-curl stability-ball-hamstring-curl banded-frog-pump seal-jack torso-twist-stretch swimming hiking seated-knee-tuck".split(" ");
