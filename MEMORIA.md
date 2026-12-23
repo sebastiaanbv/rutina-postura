@@ -17,7 +17,7 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v54 · con criterio (HU-101, 102 y 103) | `main` 5b79d62, PR 158 y 159, Pages verde | **PUBLICADA** el 22-dic a las 23:52; avisado; 148, 149, 150 e hito 23 cerrados | nada; lo que dejó su revisión ya está en `sprint/v55` |
 | v55 · pulido (HU-104 a 108) | `main` a613436, PR 162 y 163, Pages verde | **PUBLICADA** el 23-dic a la 1:53; avisado; 153 a 157 e hito 24 cerrados | nada; lo que dejó su revisión ya está en `sprint/v56` |
 | v56 · a prueba de todo (hito 25, tareas 160 y 161) | `sprint/v56` 27a02d1, completa (HU-109, HU-110 y arreglos de la revisión de la v55) | suite en `suite56b.txt`; revisión independiente en marcha (`wt/rev56`) | arreglar lo que bloquee; `textos56.py publicada`; `pr_v56.md`; PR; `lanza.sh` a `lanza56.txt`; cerrar 160, 161 e hito 25; aviso |
-| v57 · por decidir | crítico contra los 12 puntos (agente a7f22200c55d1aac9, `wt/crit56`, `crit56/`) | en marcha | elegir de su lista lo de más impacto |
+| v57 · con cabeza (hito 26, tareas 164 a 168) | desde 27a02d1, cinco agentes: `hu/111-conoce` (entrenador), `hu/112-reps` (repeticiones y primer peso), `hu/113-estancado`, `hu/114-treinta` (30 min), `hu/115-vacaciones`; carpetas `wt/h111`…`wt/h115`, reglas `BRIEF57.md` | en desarrollo desde las 2:15 de Colombia | unir en `sprint/v57` según lleguen (112 y 113 son las delicadas), nombre, suite, revisión, publicar antes de las 14:00 |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
