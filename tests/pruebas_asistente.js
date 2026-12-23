@@ -1400,6 +1400,17 @@
       expect(app.$("#iaRevCaja .chartcard").firstElementChild.textContent.trim()).toBe(app.ev("IA_CONSULTA"));expect(filasRev(app)).toHaveLength(1);
       await revisa(app,conIA(DR),[prop(K,PB,4,5)]);expect(app.texto("#iaRevCaja")).not.toContain(app.ev("IA_CONSULTA"));});
 
+    /* HU-103: la de arriba sale por lo que dice el motivo. Esta, solo por la molestia anotada: ni el motivo
+       ni el resumen hablan de dolor, y sin anotarla la linea no esta */
+    test("basta la molestia anotada: la línea de consulta va primero aunque el entrenador no la nombre",async app=>{
+      const M="Con menos series llegas más fresco a lo demás.",R="Vas bien de volumen esta semana.",C=app.ev("IA_CONSULTA"),primera=()=>app.$("#iaRevCaja .chartcard").firstElementChild.textContent.trim();
+      const con=pain=>conIA(()=>Object.assign(F.dueno(),{rp_pain:pain}));
+      expect([M,R].map(t=>app.w.detectarDolor(t))).toEqual([false,false]);
+      await revisa(app,con({[PH]:[F.fecha(2)]}),[prop(K,PH,3,2,M)],R);
+      expect(filasRev(app)).toHaveLength(1);expect(primera()).toBe(C);
+      await revisa(app,con({}),[prop(K,PH,3,2,M)],R);
+      expect(filasRev(app)).toHaveLength(1);expect(app.texto("#iaRevCaja")).not.toContain(C);});
+
     test("con objetivo salud viene apagada; encendida, solo suma donde un grupo grande no llega a su mínimo, y sin jerga",async app=>{
       const D=()=>{const d=conIA(F.madre);return d;},A="salud_fuerza_a",SS="sentadilla_silla",FP="flexiones_pared";
       await verRev(app,D());expect(cajaRev(app).innerHTML).toBe("");
