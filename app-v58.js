@@ -2881,9 +2881,10 @@ function deOtroHueco(k,o){const m={};
   filasDe(k,undefined,undefined,null).concat(filasDe(k,SIEMPRE)).forEach(x=>{if(huecoDe(x)!==o)m[x.id]=1;});
   ((ROUTINES[k]||{}).list||[]).concat(extrasOn(k)).forEach(h=>{if(h!==o)m[delPrograma(k,h)]=1;});
   return m;}
-/* si id se puede proponer en el hueco o de k: el filtro de todo lo que se ofrece */
-function sePropone(k,o){const no=noHaces(),otros=deOtroHueco(k,o);
-  return id=>!!EX[id]&&!EX[id].del&&!otros[id]&&!no[id]&&molestiasDe(id)<2&&!vetoGym(k,id);}
+/* si id se puede proponer en el hueco o de k: el filtro de todo lo que se ofrece. pide(id): si la persona lo nombro
+   (HU-119), y entonces el veto de gimnasio, que es de lo que la app propone, no cuenta */
+function sePropone(k,o,pide){const no=noHaces(),otros=deOtroHueco(k,o);
+  return id=>!!EX[id]&&!EX[id].del&&!otros[id]&&!no[id]&&molestiasDe(id)<2&&(!vetoGym(k,id)||!!pide&&pide(id));}
 /* los aparatos que en esa rutina no hay */
 function sinAparatos(k){return (ROUTINES[k]||{}).group==="Gimnasio"?["banda","silla","wall"]:["maquina","polea","barra","pullbar","banco"];}
 /* HU-87: delante, el que hace el mismo movimiento y, de esos, el que se hace en otra estacion:
@@ -7929,13 +7930,14 @@ const IA_SIS_AD=IA_SIS_COMUN+"\n"+["Tu tarea: ajustar la sesión de hoy a un imp
 /* lo que queda por hacer hoy (filas) y todo lo de la sesion (todas), con lo que
    hace falta para comprobar una propuesta. sirve(id): si puede ocupar su sitio:
    un cambio declarado o, como en la hoja «Cambiar», el mismo musculo principal
-   hecho igual (con peso o sin el) y con un aparato que alli haya y que se tenga */
-function iaAdDatos(k){const b=routineBuckets(k),log=sessLog(k),ck=checksFor(k),ya=guardadoHoy(k),sw=(ROUTINES[k]||{}).swaps||{},apt=sinAparatos(k),
-    perm=permitidos(),sanos=perm.filter(id=>!molestiasDe(id)),en=listaEntera(k),cal=id=>EX[id].tag==="calent",p=id=>(ZONAS[id]||{}).p||[],
+   hecho igual (con peso o sin el) y con un aparato que alli haya y que se tenga. pide: el de sePropone */
+function iaAdDatos(k,pide){const b=routineBuckets(k),log=sessLog(k),ck=checksFor(k),ya=guardadoHoy(k),sw=(ROUTINES[k]||{}).swaps||{},apt=sinAparatos(k),
+    /* lo vetado que nombro puede no estar en ninguna rutina del telefono */
+    base=permitidos(),perm=base.concat(pide?Object.keys(EX).filter(id=>vetoGym(k,id)&&!EX[id].del&&base.indexOf(id)<0&&!noHaces()[id]&&pide(id)):[]),sanos=perm.filter(id=>!molestiasDe(id)),en=listaEntera(k),cal=id=>EX[id].tag==="calent",p=id=>(ZONAS[id]||{}).p||[],
     todas=[].concat(...[["calentamiento","cal"],["entrenamiento","ent"],["secundario","se"],["para el final","fin"]].map(c=>b[c[1]].map(x=>{
       const id=x.id,o=huecoDe(x),dec=(sw[o]||[]).concat(o);let se=null;
       return {x:x,id:id,o:o,bloque:c[0],cal:c[1]==="cal"||!!x.calienta,n:(log[id]||[]).length,sets:doseHoy(k,id).sets,dec:dec,
-        sirve:q=>sanos.indexOf(q)>=0&&en.indexOf(q)<0&&cal(q)===cal(id)&&(se=se||sePropone(k,o))(q)
+        sirve:q=>sanos.indexOf(q)>=0&&en.indexOf(q)<0&&cal(q)===cal(id)&&(se=se||sePropone(k,o,pide))(q)
           &&(dec.indexOf(q)>=0||(!!EX[q].load===!!EX[id].load&&p(q).some(z=>p(id).indexOf(z)>=0)&&(EX[q].custom||apt.indexOf((ZONAS[q]||{}).eq)<0)&&aptoEquipo(q)))};}))),
     filas=todas.filter(f=>!f.x.hecho&&!ck[f.id]&&!ya[f.id]&&f.n<f.sets);
   return {k:k,todas:todas,filas:filas,perm:perm,empezada:filas.length<todas.length||filas.some(f=>f.n>0)};}

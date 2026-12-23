@@ -736,6 +736,7 @@ Si cambia uno, se repasa el otro.
   - **Lo que la app no pone sola en gimnasio, si lo pide por su nombre, va** (HU-111), con una línea: «Peso muerto rumano:
     en gimnasio la app no lo propone, porque hay máquinas y poleas para ese músculo. Va porque lo pediste.» El veto
     (`VETO_GYM`) es de lo que la app propone; a mano ya se podía agregar. El modelo no se lo salta por su cuenta.
+    Para solo hoy vale igual (HU-119): entraba para siempre y no por un día, que es donde menos cuesta.
   - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
     la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
     semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso
