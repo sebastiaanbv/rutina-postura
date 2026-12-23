@@ -335,7 +335,7 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
 
-**La hoja «Agregar ejercicio»** abre con lo que puedes hacer con tu material (HU-37), y «Ver todos» enseña el resto esa vez, sin guardar nada. Buscar uno que pide otro aparato dice dónde está, en vez de «Nada con …», que invitaba a crearlo otra vez. Uno que ya está en la rutina sale el primero, con «Ya está en esta rutina», y tocarlo cierra la hoja y baja hasta su fila (`veFila`, HU-95); si lo escrito es ya casi su nombre, no se ofrece crear uno propio, que sería repetirlo. El aparato elegido también manda sobre él: si lo deja fuera, no sale y cuenta en «Hay uno más con otro aparato». Sin material puesto, los dos botones no salen.
+**La hoja «Agregar ejercicio»** abre con lo que puedes hacer con tu material (HU-37), y «Ver todos» enseña el resto esa vez, sin guardar nada. Buscar uno que pide otro aparato dice dónde está, en vez de «Nada con …», que invitaba a crearlo otra vez. Uno que ya está en la rutina sale en su sitio de la búsqueda, con «Ya está en esta rutina», y tocarlo cierra la hoja y baja hasta su fila (`veFila`, HU-95); si lo escrito es ya casi su nombre, no se ofrece crear uno propio, que sería repetirlo. El aparato elegido también manda sobre él: si lo deja fuera, no sale y cuenta en «Hay uno más con otro aparato», igual que los de la biblioteca (HU-99). Sin material puesto, los dos botones no salen.
 
 Debajo, un botón por aparato y «Sin material» (HU-38): uno a la vez, se suma a la búsqueda, y tocar el mismo otra vez lo quita. Con «Solo mi material» solo salen los que tienes. Si lo que buscas queda fuera por el aparato elegido, la hoja dice cuál quitar. Tocar la fila agrega, como siempre; **«Ver» enseña antes la ficha** (la de Progreso, encima de la lista): figura y mapa, consejo, pasos, vídeo y en qué rutinas está; luego «Agregar a esta rutina» y «No volver a proponer», y, si ya lo has hecho, lo que llevas. Cerrarla deja la lista como estaba: búsqueda, aparato, posición y foco en su «Ver».
 
@@ -346,9 +346,22 @@ Abajo, barra fija con dos acciones: continuar y finalizar.
 Dos toques: abrir la hoja y tocar el ejercicio. Entra completo (series, músculos, pasos y dibujo) y en su
 sitio, que se explica bajo su fila.
 
-- **Tres listas, en este orden:** tus ejercicios, los de la app y los de la biblioteca. La biblioteca no se vuelca: sin
+- **Sin buscar, tres listas, en este orden:** tus ejercicios, los de la app y los de la biblioteca. La biblioteca no se vuelca: sin
   buscar ni filtrar solo dice cuántos hay más; buscando enseña 30 y un «Ver los N». Lo que la app ya trae y lo que ya
   creaste no se repite en ella. Con «Solo mi material», tampoco sale lo que pide otro aparato u otro material (`mat`).
+- **Buscando, una sola lista** (HU-99): los de la app, los tuyos y los de la biblioteca, con lo que más casa delante. Con
+  tres listas, lo buscado podía quedar detrás de quince de la app que solo compartían una palabra.
+- **Se busca palabra por palabra** (`buscaTodo`), sin tildes, sin las que no dicen nada (con, de, a, una…), con los otros
+  nombres de cada uno y corrigiendo una letra solo en palabras que no existen: «prensa» no es «press». La primera palabra
+  pesa el doble; el aparato, menos de la mitad. Los sinónimos son pocos y salen de lo que la gente escribe: hay sesenta
+  búsquedas de verdad en la prueba, y ahí se añade la que falle. Lo mismo en «Alternativas».
+- **Si ninguno lo tiene todo, «¿Es este?»** con los seis más parecidos, en vez de un vacío. «Nada con…» queda para cuando de
+  verdad no hay nada: coincidir solo en el aparato no es parecerse.
+- **Sin un resultado claro, «Pedírselo al entrenador»**, con la frase puesta y sin enviar (`entFrase`, la misma de «Añadir
+  las series»: no pisa lo que estuviera a medias). Solo si el asistente puede responder (`iaDisponible`).
+- **Crear uno que ya existe parte el historial en dos.** Si el nombre es claramente el de uno que ya tienes, dicho de otra
+  forma (`mismoEj`), el formulario lo pone delante, bajo «¿Es este?», y tocarlo agrega ese. Un nombre que puede ser
+  cualquiera («remo») no pregunta. No impide crear el propio.
 - **Buscando manda lo encontrado:** los aparatos van en una fila que se desliza y «Crear ejercicio propio» baja al final.
 - **Cada fila enseña su dibujo**, que se pide al acercarse. Mientras llega se ve el icono del aparato, no el mapa: cien
   mapas pesan más que la lista entera.
@@ -423,7 +436,7 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **Compartir la sesión** (HU-32). En la pantalla de fin, bajo las cifras, un botón secundario: el grande sigue siendo «Volver al inicio». Pasa al menú del teléfono un texto plano, sin archivo ni enlace: «Casa — Fuerza A · 28 min · 6 ejercicios · 14 series» y una línea por ejercicio con sus series («hecho» si solo se marcó, «· récord» si lo hubo). Lo que no se sabe no sale, tampoco los minutos de una sesión que no los tiene. Sin menú, el texto se copia y se avisa («Copiado: pégalo donde quieras»); sin portapapeles, sale seleccionado en una hoja. Cerrar el menú sin elegir no dice nada. Compartir solo lee: no guarda ni cambia ningún dato. **Lo lee otra gente: nunca lleva notas ni peso corporal.**
 
-**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de lo que se anota en la serie, junto a «Más»; solo sale si hay por qué cambiarlo. La hoja da los de ese puesto (el original, las alternativas que elegiste y las que trae la rutina), cada uno con su figura, su aparato y «Última vez 45 kg × 10» o «Nuevo para ti». En «Otros parecidos», plegado, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), delante los que hacen lo mismo con otro aparato. Si en el gimnasio lo que queda a la vista es solo del suelo, la biblioteca va delante (HU-95, «Relevos de la biblioteca»). No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Vale **solo hoy** si no se dice otra cosa: es una máquina ocupada. A la tercera vez seguida con el mismo, el aviso ofrece «Dejarlo fijo». Cada uno conserva su historial y su peso, y turnarse no cuenta como parón (`seTurna`).
+**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de lo que se anota en la serie, junto a «Más»; solo sale si hay por qué cambiarlo. La hoja da los de ese puesto (el original, las alternativas que elegiste y las que trae la rutina), cada uno con su figura, su aparato y «Última vez 45 kg × 10» o «Nuevo para ti». En «Otros parecidos», plegado, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), delante los que hacen lo mismo en otra estación. Si en el gimnasio a la vista no queda ninguno así, la biblioteca va delante (HU-95 y HU-99, «Relevos de la biblioteca»). No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Vale **solo hoy** si no se dice otra cosa: es una máquina ocupada. A la tercera vez seguida con el mismo, el aviso ofrece «Dejarlo fijo». Cada uno conserva su historial y su peso, y turnarse no cuenta como parón (`seTurna`).
 
 Lo ya registrado no se mueve: las series del original se quedan en el original, la hoja lo dice antes de elegir, y el guiado sigue en la serie 1 del nuevo. La flecha vuelve a esas series solo para corregirlas. «Solo hoy» vive en la sesión y caduca con ella o al cambiar de día. «Siempre» con el ejercicio ya terminado vale desde la próxima vez: hoy no se pide otra vez. Todo o nada: si no cabe en el teléfono, no cambia nada y se avisa.
 
@@ -847,7 +860,7 @@ ya salen desde ellos y no deja recargar en el sitio.
 
 Al unir HU-85 y HU-87 se vio que casi todos los puestos del gimnasio tenían cero o un relevo, y en el press de hombro o el
 curl femoral ni salía «Cambiar ejercicio». `parecidosBib(k,id)` completa las dos hojas («Cambiar ejercicio» y
-«Alternativas») con hasta seis de la biblioteca: mismo patrón y un músculo principal en común, delante los de otro aparato,
+«Alternativas») con hasta seis de la biblioteca: mismo patrón y un músculo principal en común, delante los de otra estación,
 dos por aparato como mucho y los difíciles al final. No propone saltos ni balanceos, nada por un calentamiento, y en
 movilidad y abdomen calla, porque ahí el patrón no basta. En Casa, solo `dif:1` y sin material raro. Tocar uno lo crea
 entero (`creaEjercicio`); la siguiente vez ya sale entre los propios, con su historial.
@@ -857,6 +870,19 @@ press con mancuernas enseñaba solo flexiones, y el press en máquina quedaba do
 del banco. Quien busca relevo ahí busca otra máquina. Cuando ninguno de los que quedan a la vista usa máquina, polea, barra
 o mancuernas, y la biblioteca sí tiene alguno, ella sale abierta y delante; por encima solo quedan el principal, el de ahora
 y los que eligió la persona. En `parecidosBib`, los del suelo van detrás de los demás.
+
+**«Máquina» no es una máquina: es un tipo** (HU-99). `eq` lo comparten la prensa y la hack, o el jalón y la dominada
+asistida, y por eso el entrenador decía que turnarlas «no resuelve». `ESTACION` dice qué ejercicios se hacen en el mismo
+sitio; el que no sale tiene el suyo. Van juntas las poleas (es la misma torre, menos la del remo sentado), el banco con
+mancuernas, la barra fija, las paralelas, el rack, la Smith y las demás de la tabla.
+
+- **Solo se afirma lo que se sabe.** «Pide el mismo aparato» sale si los dos son de la misma estación. De uno propio sin
+  dibujo, o con uno que no cuadra con su aparato, no se sabe: no avisa, y al ordenar va detrás de los de otra.
+- **Con el jalón ocupado, primero la dominada asistida**, y luego las negativas; el remo, que es otro ejercicio, al final. La
+  biblioteca pasa delante cuando a la vista no queda ninguno que haga lo mismo en otra estación, aunque haya otra máquina.
+- **Uno propio que hace lo mismo sale aunque uno lleve peso y el otro no.** La asistida salía para el jalón solo hasta usarla
+  una vez. En Casa sigue sin ofrecerse uno con peso por otro que no lo lleva.
+- **Descartado** contar cuántas máquinas hay de cada una: pedirlo cuesta más de lo que resuelve.
 
 ### Publicar v52
 
@@ -4169,5 +4195,6 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 
 - **Nombres y pasos se escribieron mirando cada figura**, no traduciendo. Si se añade uno, igual.
 - **`yaEs`** marca los que la app ya trae; su texto sale de `EX`, que manda. `mat` es lo que hace
   falta y no está en `EQ` (pesa rusa, lazo, rueda): «sin equipo» excluye los que lo llevan.
-- **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras. **`figuraPara({nombre,p,eq,pat})`**
+- **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras; `buscaTodo(texto)` hace lo mismo con los de la app
+  y los tuyos dentro y, si ninguno las tiene todas, da los más parecidos (`.casi`). **`figuraPara({nombre,p,eq,pat})`**
   da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba.

@@ -170,7 +170,7 @@
         [b.antes,b.n].forEach(t=>expect(app.ev("nombresEj")("u_a")).toContain(t));}
       app.sembrar({});w.mergeCustom();app.reiniciarMemoria();});
     test("el que ya se agregó de la biblioteca con su nombre de antes no se vuelve a ofrecer con el nuevo",async app=>{
-      const w=app.w;await w.bibCarga();const ofrece=()=>{w.openAddEx("cuello_rostro");w.addVer("cuello_rostro",false);app.$("#addq").value="dead bug con banda";w.addExList("cuello_rostro");return !!app.$('#addBib [data-bib="banded-dead-bug"]');};
+      const w=app.w;await w.bibCarga();const ofrece=()=>{w.openAddEx("cuello_rostro");w.addVer("cuello_rostro",false);app.$("#addq").value="dead bug con banda";w.addExList("cuello_rostro");return !!app.$('#addList [data-bib="banded-dead-bug"]');};
       app.sembrar({});w.openRoutine("cuello_rostro");expect(ofrece()).toBe(true);
       app.sembrar({rp_custom:{u_a:{name:"Dead bug con banda",type:"reps",sets:3,reps:10,rest:60,zona:"core",fig:"banded-dead-bug"}}});w.mergeCustom();expect(ofrece()).toBe(false);
       app.reiniciarMemoria();});

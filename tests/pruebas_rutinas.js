@@ -503,6 +503,32 @@
         if(!todas.some(x=>APT.test(eqDe(app,x))))continue;con++;
         if(!todas.filter(x=>x.checkVisibility()).slice(0,1).some(x=>APT.test(eqDe(app,x))))mal.push(k+" · "+o+": "+todas.filter(x=>x.checkVisibility()).map(claveDe).join(", "));}
       expect(mal).toEqual([]);expect(con>=20).toBe(true);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    /* HU-99: «maquina» no es una maquina. Con el jalon ocupado salia antes el remo, que es otro ejercicio,
+       y las negativas, que pocos pueden, porque la asistida «pide el mismo aparato» */
+    test("con el jalón ocupado, lo primero es lo que hace lo mismo en otra máquina: la dominada asistida, antes que un remo o las negativas",async app=>{
+      siembra(app,{});await app.w.bibCarga();const J="jalon_pecho",ve=()=>{app.ev("hojaT=-Infinity");app.w.openRoutine(T);app.w.openSwap(T,J);return aLaVista(app).map(claveDe);};
+      let l=ve();expect(l.slice(0,3)).toEqual([J,"assisted-pull-up","assisted-chin-up"]);expect([l.indexOf("negative-pull-up")>2,l.indexOf("remo_polea")>2]).toEqual([true,true]);
+      /* otro agarre del jalon es la misma maquina: no va antes que ninguno de los que la dejan libre */
+      const en=x=>l.indexOf(x)<0?99:l.indexOf(x);expect(en("close-grip-lat-pulldown")>en("negative-pull-up")).toBe(true);
+      /* y la segunda vez, ya creada, sigue la primera; no llevar peso no la saca */
+      toca(app,app.$('#swapBody [data-bib="assisted-pull-up"]'));await sinHojas(app);await app.espera(60);const [id]=Object.keys(app.leer("rp_custom"));expect(app.w.ocupa(T,J)).toBe(id);
+      app.w.jset("rp_session",null);app.w.mergeCustom();l=ve();expect(l[0]).toBe(J);expect(l.indexOf(id)>0&&l.indexOf(id)<l.indexOf("remo_polea")).toBe(true);app.w.closeSwap();await sinHojas(app);
+      /* en «Alternativas», lo mismo */
+      app.w.openEditor(T,J);app.w.openAlt(J);const a=app.$$("#altList .planopt").map(claveDe);expect(a[0]).toBe(id);expect(a.indexOf("assisted-chin-up")<a.indexOf("negative-pull-up")).toBe(true);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    test("en ningún puesto del gimnasio va la misma estación por delante de otra que hace lo mismo",async app=>{
+      siembra(app,{});await app.w.bibCarga();const R=app.ev("ROUTINES"),mal=[];let con=0;
+      for(const k of [E,T,P])for(const o of R[k].list){const l=app.w.parecidosBib(k,o).filter(b=>b.eq&&!b.mat&&b.dif<3&&b.p[0]===app.w.musculoDe(o)),e=l.map(b=>app.w.mismaEstacion(b,o));if(e.includes(true)&&e.includes(false)){con++;if(e.lastIndexOf(false)>e.indexOf(true))mal.push(k+" · "+o+": "+l.map(b=>b.s).join(", "));}}
+      expect(mal).toEqual([]);expect(con).toBeGreaterThan(2);});
+    test("la estación de cada uno: la tabla solo nombra ejercicios que existen, con su aparato, y uno propio sin dibujo no se adivina",async app=>{
+      siembra(app,{rp_custom:{u_a:{name:"Máquina rara",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"maquina"},u_b:{name:"Jalón mío",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"maquina",fig:"lat-pulldown"},
+        u_c:{name:"Jalón en casa",type:"reps",sets:3,reps:10,rest:60,load:false,zona:"espalda",eq:"banda",fig:"lat-pulldown"}}});await app.w.bibCarga();
+      const w=app.w,EX=app.ev("EX"),Z=app.ev("ZONAS"),FS=app.ev("FIGSLUG"),B=w.BIB,mal=[],S=app.ev("ESTACION");
+      for(const x in S){const b=B.find(y=>y.s===x),id=b?b.yaEs:Object.keys(FS).find(i=>FS[i]===x)||(EX[x]&&x),q=id?Z[id].eq:b&&b.eq;if(!q||w.estacionDe(id||b)!==S[x].n)mal.push([x,q||"no existe"]);}
+      expect(mal).toEqual([]);
+      const m=(a,b)=>[w.mismaEstacion(a,b),w.otraEstacion(a,b)];
+      expect(m("u_a","jalon_pecho")).toEqual([false,false]);expect(m("u_a","remo_polea")).toEqual([false,true]);expect(m("u_b","jalon_pecho")).toEqual([true,false]);expect(m("u_c","jalon_pecho")).toEqual([false,true]);
+      /* lo que se hace sin nada, o con mancuernas y de pie, no ocupa sitio */
+      expect([w.estacionDe("flexiones"),w.estacionDe("elevaciones_laterales"),w.estacionDe("remo_banda")]).toEqual(["","",""]);app.reiniciarMemoria();});
     test("si la biblioteca llega con la hoja ya abierta y se pone delante, el toque que iba a otra fila no la elige",async app=>{
       siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);const B=app.w.BIB,carga=app.w.bibCarga;let llega;
       try{app.w.BIB=undefined;app.w.bibCarga=()=>new Promise(r=>{llega=()=>{app.w.BIB=B;r();};});app.w.openSwap(E,"press_banca_db");expect(aLaVista(app).map(claveDe)).toEqual(["press_banca_db","flexiones"]);

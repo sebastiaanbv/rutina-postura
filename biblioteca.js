@@ -32,9 +32,9 @@ function ya(s,id,al,pat,dif){const e=EX[id],z=ZONAS[id];if(!e||!z)return;
 /* ---- pecho ---- */
 b("bench-press","Press de banca con barra","press plano con barra|pecho plano|press banca","pecho>triceps,delt_anterior","barra","empuje_h",
   ["Acuéstate con los ojos debajo de la barra, los pies firmes en el piso y los omóplatos juntos.","Toma la barra un poco más abierta que los hombros y bájala con control hasta la mitad del pecho.","Empuja hasta estirar los brazos sin despegar la cadera del banco. Si vas pesado, que alguien te cuide o usa los seguros."],{sets:4,reps:8,dif:2});
-b("incline-bench-press","Press inclinado con barra","pecho superior con barra|banco inclinado","pecho>delt_anterior,triceps","barra","empuje_h",
+b("incline-bench-press","Press inclinado con barra","pecho inclinado con barra|pecho superior con barra|banco inclinado","pecho>delt_anterior,triceps","barra","empuje_h",
   ["Pon el banco entre 30 y 45 grados y apoya bien la espalda, con los pies firmes en el piso.","Baja la barra con control hasta la parte alta del pecho, con los codos algo por debajo de los hombros.","Empuja hacia arriba hasta estirar los brazos, sin encoger los hombros."],{sets:4,reps:8,dif:2});
-b("incline-dumbbell-press","Press inclinado con mancuernas","pecho superior con mancuernas|banco inclinado","pecho>delt_anterior,triceps","mancuerna","empuje_h",
+b("incline-dumbbell-press","Press inclinado con mancuernas","pecho inclinado con mancuernas|pecho superior con mancuernas|banco inclinado","pecho>delt_anterior,triceps","mancuerna","empuje_h",
   ["Pon el banco entre 30 y 45 grados y sube las mancuernas a los lados del pecho.","Empuja hacia arriba hasta estirar los brazos, con las manos por encima de los hombros.","Baja en dos o tres segundos hasta sentir el estiramiento en el pecho."],{dif:2});
 ya("dumbbell-bench-press","press_banca_db","press plano con mancuernas|press de banca con mancuernas","empuje_h",2);
 b("decline-bench-press","Press declinado con barra","pecho inferior con barra|banco declinado","pecho>triceps,delt_anterior","barra","empuje_h",
@@ -51,7 +51,7 @@ b("weighted-push-up","Flexiones con disco en la espalda","flexiones con peso|lag
 /* ---- hombro ---- */
 b("overhead-press","Press militar con barra de pie","press militar|press de hombro con barra|press por encima de la cabeza","delt_anterior>delt_lateral,triceps,core","barra","empuje_v",
   ["De pie, con la barra apoyada sobre la parte alta del pecho y las manos apenas más abiertas que los hombros.","Aprieta abdomen y glúteos y empuja la barra recto hacia arriba, metiendo la cabeza al pasar.","Baja con control hasta la clavícula, sin arquear la espalda baja."],{sets:4,reps:8,dif:2});
-ya("seated-dumbbell-press","press_hombro_db","press militar con mancuernas|press de hombro sentado","empuje_v");
+ya("seated-dumbbell-press","press_hombro_db","press militar con mancuernas|press de hombro sentado|hombro con mancuernas","empuje_v");
 b("arnold-press","Press Arnold","press de hombro con giro","delt_anterior>delt_lateral,triceps","mancuerna","empuje_v",
   ["Empieza con las mancuernas frente a los hombros y las palmas mirando hacia ti.","Mientras subes, abre los codos y gira las palmas hasta que miren al frente con los brazos estirados.","Baja por el mismo camino, girando otra vez hasta el inicio."],{dif:2});
 ya("lateral-raise","elevaciones_laterales","vuelos laterales|laterales con mancuernas|side raise","aisla_hombro");
@@ -106,7 +106,7 @@ ya("hack-squat","hack_squat","jaca|sentadilla hack|hack","rodilla");
 ya("leg-press","prensa_inclinada","prensa de pierna|prensa 45","rodilla");
 ya("bulgarian-split-squat","sentadilla_bulgara","búlgara|zancada con pie elevado","zancada",2);
 ya("walking-lunge","zancadas_db","estocadas|desplantes|lunges|zancadas caminando","zancada");
-b("step-up","Subida al banco con mancuernas","subida al cajón|step up|escalón","cuadriceps,gluteo>isquios,gemelo","mancuerna","zancada",
+b("step-up","Subida al banco con mancuernas","subida al cajón|step up|escalón|subir y bajar escalón","cuadriceps,gluteo>isquios,gemelo","mancuerna","zancada",
   ["De pie frente a un banco firme, con una mancuerna en cada mano, apoya un pie entero encima.","Sube empujando con ese pie, sin impulsarte con el de abajo.","Baja despacio con la misma pierna. Termina un lado y cambia."],{t:"reps_side",mat:"Banco o cajón"});
 ya("leg-extension","extension_cuadriceps","extensión de pierna|sillón de cuádriceps","aisla_cuadriceps");
 ya("leg-curl","curl_femoral","curl femoral|camilla femoral|femoral acostado|curl de pierna","aisla_isquios");
@@ -160,7 +160,7 @@ b("cycling","Bicicleta estática","bicicleta|spinning|bici|ciclismo","cuadriceps
   ["Ajusta el sillín a la altura de la cadera: abajo, la rodilla queda apenas flexionada.","Pedalea a un ritmo parejo, con los hombros sueltos y sin rebotar en el sillín.","Sube la resistencia antes que la velocidad."],{holdSec:900});
 b("rowing","Máquina de remo","remoergómetro|remo cardio|ergómetro","espalda,cuadriceps>isquios,gluteo,biceps,core","maquina","cardio",
   ["Empuja primero con las piernas, luego lleva el torso atrás y al final tira de los brazos hasta las costillas.","Vuelve al revés: brazos, torso y piernas.","Tirón fuerte y vuelta lenta, sin redondear la espalda."],{dif:2});
-b("stair-climber","Escaladora","escalera|máquina de escaleras|stairmaster","cuadriceps,gluteo>gemelo,isquios","maquina","cardio",
+b("stair-climber","Escaladora","escalera|subir escaleras|máquina de escaleras|stairmaster","cuadriceps,gluteo>gemelo,isquios","maquina","cardio",
   ["Párate derecho y apoya el pie entero en cada escalón.","Sube a un ritmo que puedas mantener, con las manos apenas rozando las barras.","No te cuelgues de las barras ni te encorves: baja la velocidad."],{dif:2});
 
 /* ---- mas pecho y hombro ---- */
@@ -318,7 +318,7 @@ b("tricep-kickback","Patada de tríceps con mancuerna","patada de tríceps|kickb
   ["Apoya una mano en el banco, inclina el torso con la espalda recta y pega el codo al costado, doblado a 90 grados.","Estira el brazo hacia atrás hasta dejarlo recto y aprieta un segundo.","Vuelve despacio sin bajar el codo. Termina un lado y cambia."],{t:"reps_side",mat:"Banco"});
 b("wrist-extension","Extensión de muñeca con mancuernas","antebrazo con mancuernas|muñeca hacia arriba","antebrazo>","mancuerna","antebrazo",
   ["De pie, algo inclinado, con los codos doblados y una mancuerna en cada mano, palmas hacia abajo.","Sin mover los antebrazos, sube el dorso de las manos.","Baja despacio. Usa poco peso."]);
-ya("farmer-carry","caminata_granjero","paseo del granjero|farmer walk|farmer carry","antebrazo");
+ya("farmer-carry","caminata_granjero","paseo del granjero|caminar con mancuernas|farmer walk|farmer carry","antebrazo");
 
 /* ---- mas abdomen ---- */
 b("crunch","Abdominales con las piernas en el banco","crunch|encogimientos abdominales|abdominal corto","core>","","core",
@@ -620,58 +620,99 @@ const BIB_IGUAL=(function(){
     .map(x=>[new RegExp("\\b(?:"+x[0]+")\\b","g"),x[1]]),
     pal={};
   ["mancuerna pesa dumbbell","barra barbell","maquina machine aparato","polea cable","banda liga caucho elastico band banded","flexion lagartija pushup","dominada pullup chinup","zancada estocada desplante lunge",
-   "sentadilla squat cuclilla","jalon pulldown","remo row","isquio femoral isquiotibial hamstring","gemelo pantorrilla calf","gluteo cola nalga glute","abdominal abdomen abs crunch core","biceps bicep","triceps tricep",
-   "pecho pectoral chest","espalda dorsal lat back","hombro deltoide shoulder delt","trapecio trap","cuadriceps quad cuadricep","caminadora trotadora treadmill","elevacion raise vuelo","apertura fly","estiramiento stretch estirar",
-   "lastre lastrado weighted peso","disco plate","asistido assisted ayuda","inclinado incline","declinado decline","sentado seated","acostado lying tumbado","inverso reverse invertido","copa overhead","patada kickback kick","plancha plank","puente bridge","lateral side","frontal front","lazo cuerda rope soga"]
+   "sentadilla squat cuclilla","jalon pulldown jalar halar","remo row","isquio femoral isquiotibial hamstring","gemelo pantorrilla calf","gluteo cola nalga glute","abdominal abdomen abs crunch core","biceps bicep","triceps tricep",
+   "pecho pectoral chest","espalda dorsal lat back","hombro deltoide shoulder delt","trapecio trap","cuadriceps quad cuadricep","caminadora trotadora treadmill","elevacion raise vuelo elevar levantar subir","movilidad mover","respiracion respirar","marcha marchar","apertura fly","estiramiento stretch estirar",
+   "lastre lastrado weighted peso","disco plate","asistido assisted ayuda","inclinado incline","declinado decline","sentado seated","acostado lying tumbado","inverso reverse invertido","copa overhead","patada kickback kick","plancha plank","puente bridge","lateral side lado","frontal front","lazo cuerda rope soga"]
     .forEach(l=>{const w=l.split(" ");w.forEach(x=>{pal[bibRaiz(x)]=bibRaiz(w[0]);});});
   return {fr:fr,pal:pal};})();
 function bibLlano(t){return String(t==null?"":t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
 /* sin plural ni genero: inclinadas, inclinado */
 function bibRaiz(w){if(w.length>3)w=w.replace(/([nrldz])es$|s$/,"$1");return w.length>4?w.replace(/[ao]$/,""):w;}
-const BIB_NADA=/^(de|del|con|en|el|la|los|las|un|una|al|a|y|o|para|por|the|of|to|on|with|hacia|ejercicio|ejercicios)$/;
+const BIB_NADA=/^(de|del|con|en|el|la|los|las|un|una|al|a|y|o|para|por|the|of|to|on|with|hacia|hacer|mi|se|lo|ejercicio|ejercicios)$/;
 /* las palabras de un texto; crudo: como se escribieron, sin juntar las que son lo mismo */
 function bibPal(t,crudo){let x=bibLlano(t);if(!crudo)BIB_IGUAL.fr.forEach(f=>{x=x.replace(f[0]," "+f[1]+" ");});
   return x.split(/[^a-z0-9]+/).filter(w=>w&&!BIB_NADA.test(w)).map(w=>{const r=bibRaiz(w);return crudo?r:BIB_IGUAL.pal[r]||r;});}
-/* lo que se compara de cada uno, una vez */
-let bibFicha=null;
 /* su slug nombra otro ejercicio que el del dibujo: buscar por el engañaria */
 const BIB_MIENTE="reverse-pec-deck lying-hamstring-walkout towel-hamstring-curl stability-ball-hamstring-curl banded-frog-pump seal-jack torso-twist-stretch swimming hiking seated-knee-tuck".split(" ");
-function bibFichas(){
-  if(bibFicha)return bibFicha;
+/* lo que se compara de cada uno: sus nombres y, de mas a menos peso, sus campos.
+   z: {p,s,eq,mat,pat}; q: de quien es, {b} o {id} */
+function bibFicha(n,al,en,z,q){
   const mus={cuadriceps:"pierna muslo",isquios:"pierna muslo",gluteo:"pierna cadera",aductores:"pierna ingle",gemelo:"pierna",biceps:"brazo",triceps:"brazo",antebrazo:"brazo",core:"oblicuo cintura",lumbar:"espalda baja",
       delt_anterior:"hombro",delt_lateral:"hombro",delt_posterior:"hombro",trapecio_cuello:"cuello"},
-    pat={cardio:"cardio aerobico",movilidad:"movilidad calentamiento",estiramiento:"estiramiento",postura:"postura",equilibrio:"equilibrio"};
-  return bibFicha=BIB.map((b,i)=>{const en=BIB_MIENTE.indexOf(b.s)<0?b.s.replace(/-/g," "):"",nom=[b.n].concat(b.al,en||[]),u=l=>[...new Set(l)],
-    zon=l=>l.map(m=>(ZNAME[m]||m)+" "+(mus[m]||"")).join(" "),apa=(EQ[b.eq]?EQ[b.eq][1]:b.mat?"":"sin equipo")+" "+(b.mat||"");
-    return {b:b,i:i,nom:nom.map(x=>bibPal(x)),llano:nom.map(x=>bibPal(x,true).join(" ")),
-      campos:[[u(bibPal(b.n).concat(bibPal(b.n,true))),4],[u([].concat(...b.al.map(x=>bibPal(x).concat(bibPal(x,true))))),3],[u(bibPal(en).concat(bibPal(en,true))),2.5],
-        [bibPal(zon(b.p)),2.5],[bibPal(apa).concat(bibPal(apa,true)),2],[bibPal(pat[b.pat]||""),2],[bibPal(zon(b.s2)),.8]]};});}
+    pat={cardio:"cardio aerobico",movilidad:"movilidad calentamiento",estiramiento:"estiramiento",postura:"postura",equilibrio:"equilibrio"},
+    nom=[n].concat(al,en||[]),u=l=>[...new Set(l)],dos=t=>u(bibPal(t).concat(bibPal(t,true))),
+    zon=l=>l.map(m=>(ZNAME[m]||m)+" "+(mus[m]||"")).join(" "),apa=(EQ[z.eq]?EQ[z.eq][1]:z.mat?"":"sin equipo")+" "+(z.mat||"");
+  return Object.assign({n:n,nom:nom.map(x=>bibPal(x)),llano:nom.map(x=>bibPal(x,true).join(" ")),
+    campos:[[dos(n),4],[u([].concat(...al.map(dos))),3],[dos(en),2.5],[bibPal(zon(z.p)+" "+(z.zona||"")),2.5],[dos(apa),2],[bibPal(pat[z.pat]||""),2],[bibPal(zon(z.s)),.8]]},q);}
+/* los de la biblioteca, una vez */
+let bibLas=null;
+function bibFichas(){return bibLas||(bibLas=BIB.map((b,i)=>bibFicha(b.n,b.al,BIB_MIENTE.indexOf(b.s)<0?b.s.replace(/-/g," "):"",{p:b.p,s:b.s2,eq:b.eq,mat:b.mat,pat:b.pat},{b:b,i:i})));}
 /* a una letra de distancia: cambiada, de mas, de menos o dos cruzadas */
 function bibCasi(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;
   const x=a.slice(i),y=b.slice(i);return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)||(x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2));}
 const BIB_MUS=new Set("pecho espalda hombro bicep tricep antebrazo cuadricep isquio gluteo gemelo aductor abdominal lumbar trapecio cuello pierna brazo".split(" ").map(bibRaiz));
-/* buscaBib(texto,{eq,p,pat}): los de la biblioteca que casan con TODAS las palabras,
-   de mejor a peor; sin texto, todos los que pasan el filtro. eq, p (musculo
-   principal) y pat aceptan uno o varios; eq:"" es sin equipo de ninguna clase. De los
-   que la app ya trae (yaEs) sale uno solo aunque tengan dos dibujos. Los
-   musculos que solo ayudan cuentan si no hay otra cosa, y al final se prueba con una
-   letra mal escrita */
-function buscaBib(texto,f){f=f||{};
-  const q=bibPal(texto),crudo=bibPal(texto,true),todo=crudo.join(" "),tal=bibLlano(texto).trim(),visto={},
-    sirve=b=>(f.eq==null||[].concat(f.eq).some(e=>e===""?!b.eq&&!b.mat:b.eq===e))&&(!f.p||b.p.some(m=>[].concat(f.p).indexOf(m)>=0))&&(!f.pat||[].concat(f.pat).indexOf(b.pat)>=0),
-    halla=(casi,ayudan)=>bibFichas().filter(x=>sirve(x.b)).map(x=>{let v=0;
+/* las fichas de F que casan con TODAS las palabras, de mejor a peor. Los musculos que
+   solo ayudan cuentan si no hay otra cosa, y al final se prueba con una letra mal
+   escrita. parte: y si no hay ninguna, las que mas se parecen, con l.casi=true */
+function bibHalla(F,texto,parte){
+  const lim=bibPal(texto),crudo=bibPal(texto,true),q=lim.length?lim:bibLlano(texto).split(/[^a-z0-9]+/).filter(Boolean),todo=crudo.join(" "),tal=bibLlano(texto).trim(),junto=q.join(" "),solo=q.length===1&&BIB_MUS.has(q[0]),
+    /* en lo que solo se parece manda la primera palabra, que es el gesto; el aparato o
+       «sentado» no dicen que ejercicio es */
+    peso=(w,i)=>BIB_APARATO[w]?.4:BIB_CAMBIA.test(w)?.6:i?1:2,suma=q.reduce((n,w,i)=>n+peso(w,i),0),
+    /* una palabra que existe no esta mal escrita: «prensa» no es «press» */
+    rara=w=>w.length>4&&!F.some(x=>x.campos.some(c=>c[0].some(y=>y.indexOf(w)===0))),
+    halla=(casi,ayudan,parte)=>{const mal=q.map(w=>casi&&rara(w));return F.map(x=>{let v=0,hay=0;
         for(let i=0;i<q.length;i++){const w=q[i];let m=0;
           x.campos.forEach(([l,k],n)=>{if(n===6&&!ayudan)return;
             /* «pecho» busca los de pecho antes que el jalon al pecho */
-            if(BIB_MUS.has(w)&&q.length<2)k=n===3?6:k/2;
-            l.forEach(y=>{const c=y===w?1:y.indexOf(w)===0?.7:casi&&w.length>4&&bibCasi(w,y)?.5:0;if(c*k>m)m=c*k;});});
-          if(!m)return null;v+=m;}
-        if(q.length){v/=q.length;let g=0;x.llano.forEach((n,i)=>{const e=n===todo?3:n.indexOf(todo)===0?1:0;g=Math.max(g,e*(i?.6:1));});if(bibLlano(x.b.n)===tal)g++;
+            if(solo)k=n===3?6:k/2;
+            /* y entre sus musculos, el primero es el suyo */
+            l.forEach((y,j)=>{const c=(y===w?1:y.indexOf(w)===0?.7:mal[i]&&bibCasi(w,y)?.5:0)*k-(n===3?j*.1:0);if(c>m)m=c;});});
+          if(!m&&!parte)return null;if(m)hay=Math.max(hay,peso(w,i));v+=parte?(m&&m+4)*peso(w,i)/suma:m/q.length;}
+        if(parte&&hay<1)return null;
+        if(q.length){let g=0;x.llano.forEach((n,i)=>{const s=x.nom[i].join(" "),e=n===todo?3:s===junto?2:(!solo||!i)&&(n.indexOf(todo)===0||s.indexOf(junto)===0)?1:0;g=Math.max(g,e*(i?.6:1));});if(bibLlano(x.n)===tal)g++;if(solo)g+=(x.nom[0].indexOf(junto)>=0?.5:0)+(x.campos[5][0].length?0:.3);   /* de fuerza antes que de estirar */
           /* entre dos que casan igual, el de nombre mas corto es el mas corriente */
           v+=g-x.nom[0].length*.05;}
-        return {b:x.b,i:x.i,v:v};}).filter(Boolean);
+        if(x.id)v+=.3;   /* y a igual parecido, el que ya esta en la app */
+        return {x:x,v:v};}).filter(Boolean);};
   let l=halla();if(!l.length)l=halla(false,true);if(!l.length)l=halla(true,true);
-  return l.sort((a,b)=>b.v-a.v||a.i-b.i).map(x=>x.b).filter(b=>!b.yaEs||!visto[b.yaEs]&&(visto[b.yaEs]=true));}
+  const casi=!l.length&&!!parte;if(casi){l=halla(true,false,true);const m=Math.max(0,...l.map(y=>y.v));l=l.filter(y=>y.v>=m*.6);}
+  l=l.sort((a,b)=>b.v-a.v||a.x.i-b.x.i).map(y=>y.x);l.casi=casi;return l;}
+/* buscaBib(texto,{eq,p,pat}): los de la biblioteca que casan; sin texto, todos los que
+   pasan el filtro. eq, p (musculo principal) y pat aceptan uno o varios; eq:"" es sin
+   equipo de ninguna clase. De los que la app ya trae (yaEs) sale uno solo aunque
+   tengan dos dibujos */
+function buscaBib(texto,f){f=f||{};
+  const visto={},sirve=b=>(f.eq==null||[].concat(f.eq).some(e=>e===""?!b.eq&&!b.mat:b.eq===e))&&(!f.p||b.p.some(m=>[].concat(f.p).indexOf(m)>=0))&&(!f.pat||[].concat(f.pat).indexOf(b.pat)>=0);
+  return bibHalla(bibFichas().filter(x=>sirve(x.b)),texto).map(x=>x.b).filter(b=>!b.yaEs||!visto[b.yaEs]&&(visto[b.yaEs]=true));}
+
+/* ---- buscar en todo (HU-99) ----
+   Los de la app se encontraban solo escribiendo su nombre tal cual. Como los llama la
+   gente a los que no tienen dibujo aqui, o a los que sus otros nombres no alcanzan */
+const BIB_APP={sentadilla_silla:"sentarse y pararse|sentarse y pararse de la silla|sentadilla con silla|sentadilla en silla",equilibrio_unipodal:"pararse en un pie|sostenerse en un pie",
+  marcha_sitio:"marchar en el puesto|caminar en el puesto",flexiones_pared:"empujar la pared",elevacion_talones_pie:"pararse en puntas",banda_pull_apart:"abrir los brazos con banda",
+  chin_tuck:"meter la barbilla",mandibula_platisma:"papada",movilidad_cervical:"mover el cuello",circulos_brazos:"mover los hombros"};
+/* la ficha de uno de la app o tuyo: con los otros nombres del suyo en la biblioteca */
+const bibEj={};
+function bibFichaEj(id,i){const e=EX[id],z=ZONAS[id]||{},c=[e.name,e.fig,z.p,z.s,z.eq].join("|"),v=bibEj[id];if(v&&v.c===c){v.x.i=i;return v.x;}
+  const suyos=BIB.filter(b=>b.yaEs===id||e.custom&&b.s===e.fig&&[b.n].concat(b.antes||[]).some(n=>mismoNombre(n,e.name))),
+    al=[otroNombre(id)].concat(...suyos.map(b=>[b.n].concat(b.al)),(BIB_APP[id]||"").split("|")).filter((n,j,l)=>n&&n!==e.name&&l.indexOf(n)===j),
+    x=bibFicha(e.name,al,suyos.map(b=>b.s.replace(/-/g," ")).join(" "),{p:z.p||[],s:z.s||[],eq:z.eq,pat:patronDe(id),zona:zonaTexto(id)},{id:id,i:i});
+  bibEj[id]={c:c,x:x};return x;}
+/* buscaTodo(texto): [{id} o {b}], lo de la app, lo tuyo y lo de la biblioteca, de mejor a
+   peor. Con .casi, ninguno lo tiene todo: son los que mas se parecen. nom: si lo escrito
+   esta en uno de sus nombres, y no solo en su musculo o su aparato */
+const bibTodas=()=>Object.keys(EX).filter(esEj).sort((a,b)=>!!EX[b].custom-!!EX[a].custom).map(bibFichaEj).concat(bibFichas().filter(x=>!x.b.yaEs));
+function buscaTodo(texto){
+  const q=bibPal(texto),l=bibHalla(bibTodas(),texto,true),r=l.map(x=>({id:x.id,b:x.b,nom:x.nom.some(n=>q.every(w=>n.some(y=>y.indexOf(w)===0)))}));
+  r.casi=l.casi;return r;}
+/* mismoEj(nombre): el id del que ya tienes y es claramente ese aunque se escriba distinto, o
+   "": el unico que se llama asi con las palabras en otro orden, o el de su dibujo (figuraPara).
+   Y tiene que ser lo primero que da el buscador: «remo» solo no dice cual de todos */
+function mismoEj(n){const junta=l=>[...new Set(l)].sort().join(" "),q=junta(bibPal(n)),l=q?bibTodas().filter(x=>x.nom.some(m=>junta(m)===q)):[],
+    sl=q&&l.length!==1&&figuraPara({nombre:n}),b=sl&&BIB.find(y=>y.s===sl),
+    id=l.length===1?l[0].id:b&&(b.yaEs||Object.keys(EX).find(i=>esEj(i)&&EX[i].custom&&EX[i].fig===sl));
+  return id&&(buscaTodo(n)[0]||{}).id===id?id:"";}
 
 /* figuraPara({nombre,p,eq,pat}): el slug del dibujo que de verdad es ese ejercicio, o
    null. Prefiere callar: una animacion equivocada enseña mal. Exige que casi todo lo
