@@ -706,7 +706,7 @@ const ENT_TIPOS={
     v(c){const id=c.ejercicio_id,s=loadSess(),k=inGuided()?curRoutine:s&&s.date===today()?s.key:"";
       if(!entHayR(k))return entE("no hay un entreno de hoy abierto: el orden se cambia con él en marcha");
       const p=pendientes(k,true),x=trasDejar(k,id);
-      return p.indexOf(id)<0?entE(String(id)+" no queda por hacer hoy en "+k+" (quedan "+entLista(p)+")"):!x?entE("es el último que queda: no hay otro para hacer antes. Con adaptar_hoy se cambia por otro o se quita")
+      return p.indexOf(id)<0?entE(String(id)+" no queda por hacer hoy en "+k+" (quedan "+entLista(p)+")"):!x?entE("es el último de la lista: detrás no hay otro para hacer antes. Con adaptar_hoy se cambia por otro o se quita")
         :{t:"Solo hoy, "+entRut(k),l:[[entNom(id),null,"vuelve después de "+entNom(x)]],n:["Lo que ya hiciste de él se conserva."].filter(()=>(sessLog(k)[id]||[]).length)};},
     h(c){const s=loadSess();return !!dejaDespues(inGuided()?curRoutine:s&&s.key,c.ejercicio_id);}},
   hoy_toca:{d:"Qué rutina le toca hoy, sin cambiar su semana. null vuelve a su plan.",p:{rutina:ENT_J.nul(ENT_RUT)},
@@ -976,7 +976,9 @@ const entCambios=()=>jget("ia_cambios",[]).filter(c=>c&&Array.isArray(c.d)&&type
 function entApunta(c){let l=[c].concat(entCambios()).slice(0,ENT_CAMBIOS_MAX);while(l.length>1&&JSON.stringify(l).length>300000)l.pop();return jset("ia_cambios",l);}
 /* la memoria de la sesion se relee del telefono. sessCommitted recuerda la ultima
    guardada para no repetirla: deshecha, tiene que poder guardarse otra vez */
-function entMemoria(s){s=s||loadSess();sessionLog={};sessionLogKey=null;sessSaltados=[];sessRepaso=null;prSinGuardar={};sesSuelta=null;if(s)joinSessionLog(s.key,s);}
+function entMemoria(s){s=s||loadSess();sessionLog={};sessionLogKey=null;sessSaltados=[];sessRepaso=null;prSinGuardar={};sesSuelta=null;if(s)joinSessionLog(s.key,s);
+  /* la que se corrige es la misma, recien leida: si no, «Registrar serie» anotaba otra. Con otras cifras, de eso se ocupa guiadoAlDia */
+  const p=corrige&&steps[corrige.stepi],x=p&&(sessionLog[p.id]||[])[corrige.i];if(x&&JSON.stringify(x)===JSON.stringify(corrige.rec))corrige.rec=x;}
 /* hay series que no cupieron y solo estan en pantalla: releer la sesion las perderia. Se prueba a
    guardarlas y, si siguen sin caber, no se toca nada. Solo si de verdad fallo al guardar
    (sesSuelta): que el telefono tenga otra cosa puede ser que otra pestaña siguio la sesion */

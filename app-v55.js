@@ -3288,7 +3288,7 @@ function pintaMas(){const s=steps[stepi];if(!s||!mas||masEscribe())return;
 function masHTML(s){const k=curRoutine,sig=s.hecho?null:trasDejar(k,s.id),h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
     b=(f,i,t)=>`<button type="button" class="minibtn" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${t}</button>`;
   return h("Este ejercicio",s.hecho?"":`<div class="gacc">${sig?b("guidedDejar()","clock","Dejar para después"):""}${b("guidedSkipExercise()","skip","Saltar ejercicio")}</div>`
-      +(sig?`<div class="fh vuelve">Si lo dejas, vuelve después de ${esc(sinParentesis(sig))}.</div>`:pendientes(k,true).indexOf(s.id)>=0?'<div class="fh vuelve">Es el último que queda: no hay otro para hacer antes.</div>':"")
+      +(sig?`<div class="fh vuelve">Si lo dejas, vuelve después de ${esc(sinParentesis(sig))}.</div>`:pendientes(k,true).indexOf(s.id)>=0?`<div class="fh vuelve">${pendientes(k,true).length>1?"Es el último de la lista: detrás":"Es el último que queda:"} no hay otro para hacer antes.</div>`:"")
       +seriesBox(s)+(s.load===true||conAyuda(s.id)?incChipHTML(s.id)+incPickHTML(s.id):""))
     +h("El porqué y la última vez",serieMas(s))
     +h("Notas y molestias",exNoteHTML(s.id)+notaHoyHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id))
@@ -4438,6 +4438,8 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
     const j=corrige?stepi:pasoLibre(stepi,steps,sessionLog);if(j<steps.length&&steps[j].id===s.id)stepi=j;
     /* con todas otra vez, el paso es el de una ya hecha: se corrige, no se anota otra */
     if(!corrige)llega=serieDe(stepi);renderStep();}
+  /* descansando, lo que viene se vuelve a mirar: la devuelta puede ser la que faltaba */
+  else if(ids.length&&enDescanso())guiadoAlDia();
   if(foco){const l=$("sl_"+u0.id+"_"+u0.si),v=l&&l.querySelector(".v");if(v)v.focus();else enfocarGuiado();}}
 /* ==== fin [S2] ============================================================ */
 function persistSession(k,dateOverride,startedAt,dur){
@@ -8482,12 +8484,12 @@ function todayTarget(k,id,LOGS,normal){const t=metaDe(k,id,LOGS,normal);return t
 function sinSubir(id,t,LOGS){const u=(lastLogs(id,1,LOGS||loadLogs())[0]||{}).sets,f=u&&u[0];if(!f||t.nuevo)return t;
   /* en una asistida subir es quitar ayuda (HU-104) */
   if(t.a!=null)return sinQuitarAyuda(id,t,u);
-  const w1=Number(f.w)||0,r1=repsDe(f),sube=t.w>w1+1e-9,w=sube?w1:t.w,r=r1&&(sube||Math.abs(t.w-w1)<1e-9)?Math.min(r1,sube?r1:t.reps):t.reps,
+  const w1=Number(f.w)||0,r1=repsDe(f),sube=t.w>w1+1e-9,w=sube?w1:t.w,r=r1?sube?r1:Math.min(r1,t.reps):t.reps,
     n={w:w,reps:r,hoyDuele:true},suave=t.dolor||t.vuelta||t.descarga||t.fallos;
   ["dolor","vuelta","descarga","fallos"].forEach(x=>{if(t[x])n[x]=true;});
   n.why=suave&&w===t.w&&r===t.reps?t.why:dueleAqui(id)+(w>0?fmtW(w)+" kg × "+r:r+" "+plural(r,"repetición","repeticiones"))+", sin subir";
   return n;}
-function sinQuitarAyuda(id,t,u){const f=u.find(s=>ayudaDe(s)!=null)||{},a0=ayudaDe(f),r1=repsDe(f),quita=a0!=null&&t.a<a0,a=quita?a0:t.a,r=r1&&a===a0?(quita?r1:Math.min(r1,t.reps)):t.reps,
+function sinQuitarAyuda(id,t,u){const f=u.find(s=>ayudaDe(s)!=null)||{},a0=ayudaDe(f),r1=repsDe(f),quita=a0!=null&&t.a<a0,a=quita?a0:t.a,r=r1?quita?r1:Math.min(r1,t.reps):t.reps,
     n=Object.assign({},t,{a:a,reps:r,hoyDuele:true});["subeCarga","masDificil","mantiene"].forEach(x=>{delete n[x];});
   if(a!==t.a||r!==t.reps||!(t.dolor||t.vuelta||t.descarga||t.fallos))n.why=dueleAqui(id)+fmtSet({w:0,a:a,reps:r},id)+", sin subir";
   return n;}

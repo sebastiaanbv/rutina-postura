@@ -403,7 +403,10 @@
     test("la postura a medias tampoco se da por completa, y de la semana no se habla, que cuenta la fuerza; en dos ratos, completa",app=>{
       pon(app,planTodo(M));const l=base(app,M);termina(app,M,l.slice(0,1));expect(lee(app.$("#guided .done"))).not.toContain("no suma");inicio(app);
       expect(lee(app.$("#todayCard .kick"))).toBe("Guardado a medias");expect(lee(app.$("#todayCard .mt"))).toMatch(/^Hiciste 1 de \d+ ejercicios\.$/);expect(hoy(app)).not.toContain("Completaste");
-      termina(app,M,l.slice(1));inicio(app);expect(lee(app.$("#todayCard .mt"))).toBe("Completaste Postura — Movilidad");app.reiniciarMemoria();});
+      termina(app,M,l.slice(1));inicio(app);expect(lee(app.$("#todayCard .mt"))).toBe("Completaste Postura — Movilidad");
+      /* dos mitades, ninguna entera por si sola: juntas, si */
+      pon(app,planTodo(M));const h=Math.ceil(l.length/2);termina(app,M,l.slice(0,h));inicio(app);expect(lee(app.$("#todayCard .kick"))).toBe("Guardado a medias");
+      termina(app,M,l.slice(h));expect(app.w.histRows().map(r=>!!r.media)).toEqual([true,true]);inicio(app);expect(lee(app.$("#todayCard .mt"))).toBe("Completaste Postura — Movilidad");app.reiniciarMemoria();});
 
     test("lo añadido a mano cuenta entero, como siempre; con cero semanas cumplidas no se dice, y con alguna sí",async app=>{
       const mano=(k,n)=>{const d=F.momento(n,12,0),q=F.ds(d).split("-");return {key:k,name:k,iso:d.toISOString(),date:q[2]+"/"+q[1]+"/"+q[0],time:"",manual:true,mid:n+1};};
