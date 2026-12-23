@@ -363,7 +363,7 @@ function entHistEj(id,n,de,a){const s=loadSess(),l=(loadLogs()[id]||[]).filter(r
   return "Historial de "+entNom(id)+":\n"+(l.join("\n")||"sin registros");}
 function entDiaTxt(f,x){const st=x.iso?Date.parse(x.iso):0,rows=dayRows(f,x.key,st);
   return f+" "+entDow(f)+" · "+entRut(x.key)+" ("+x.key+")"+(x.time?" a las "+x.time:"")+(x.dur>0?", "+x.dur+" min":"")+(x.manual?", marcada a mano sin series":"")+(quedaMedia(x)?", a medias":"")+":"
-    +(x.manual||!rows.length?" sin detalle":"\n"+rows.map(r=>"  - "+r.id+": "+entSeries(r.id,r.sets)+(r.nota?" · nota "+entCita(r.nota):"")).join("\n"));}
+    +(x.manual||!rows.length?" sin detalle":(rows.filter(r=>r.sets.some(s=>s.t)).length>1?" (en el orden en que lo hizo)":"")+"\n"+rows.map(r=>"  - "+r.id+": "+entSeries(r.id,r.sets)+(r.nota?" · nota "+entCita(r.nota):"")).join("\n"));}
 function entVerHistorial(o){const de=o.desde==null?null:fechaDe(o.desde),a=o.hasta==null?null:fechaDe(o.hasta);
   if(de===""||a==="")return {e:"las fechas van como AAAA-MM-DD"};
   if(o.ejercicio_id!=null){if(!entHay(o.ejercicio_id)&&!(loadLogs()[o.ejercicio_id]||[]).length)return {e:entFalta(o.ejercicio_id)};return entTope(entHistEj(o.ejercicio_id,de?40:12,de,a));}
@@ -440,7 +440,7 @@ function entEjs(a){const out=[];
    Con el de ayer aun abierto pasada la medianoche (HU-136), «hoy» es ayer y la
    hora de ahora ya no es suya: va al final de ese dia, detras del abierto */
 const entEsYa=D=>D===ds(new Date());
-function entSello(D,hora){let t=hora?new Date(D+"T"+hora+":00").getTime():entEsYa(D)?Date.now():dlocal(D).getTime()+(D===today()?86340000:43200000);
+function entSello(D,hora){let t=hora?new Date(D+"T"+hora+":00").getTime():entEsYa(D)?Date.now():new Date(D+(D===today()?"T23:59:00":"T12:00:00")).getTime();
   const ya={[sessCommitted]:1},L=loadLogs();loadHist().forEach(x=>{ya[histStamp(x)]=1;});
   Object.keys(L).forEach(id=>L[id].forEach(r=>{if(r.date===D)ya[r.t]=1;}));
   while(ya[t])t++;return t;}
@@ -500,12 +500,12 @@ function entCorrige(c){let q=entQue(c);if(q.e)return false;const id=c.ejercicio_
       sessionLog[id]=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||Date.now()+i}));touchSess(null);prRecalc(id);
       const v=hecho||l.length>=(doseHoy(k,id).sets||1);if(v!==isChecked(k,id)&&(v||!l.length))markCheck(k,id,v);
       return !soloEnMemoria(k);}finally{curRoutine=cu;}}
-  const L=jget("rp_logs",{}),a=L[id]||(L[id]=[]),ss=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||q.t+i}));
+  let sin=false;const L=jget("rp_logs",{}),a=L[id]||(L[id]=[]),ss=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||q.t+i}));
   if(q.ri<0){const r=conReps(k,id,{date:q.D,sets:ss,k:k,t:q.t});if(!ss.length)r.checked=true;entPonRegistro(a,r);}
-  else if(!ss.length&&!hecho)a.splice(q.ri,1);
+  else if(!ss.length&&!hecho){a.splice(q.ri,1);sin=true;}
   else{a[q.ri].sets=ss;if(ss.length)delete a[q.ri].checked;}
   if(!a.length)delete L[id];
-  return jset("rp_logs",L)&&entRehaz(q.x,q.D,k,id);}
+  return jset("rp_logs",L)&&entRehaz(q.x,q.D,k,id)&&(!sin||quitaVistos(q.D,k,null,id));}
 /* quitar una sesion entera, o llevarla a otro dia (a) con su hora: la entrada y
    sus series, que se casan por el sello como en calSessDel */
 function entLleva(c,a){const D=fechaDe(c.dia),k=c.rutina,x=entUna(D,k,c.hora).x,t=Date.parse(x.iso),L=jget("rp_logs",{}),h=jget("rp_history",[]),

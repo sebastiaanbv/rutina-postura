@@ -448,6 +448,11 @@ Las rutinas de la app duran entre 71 y 77 minutos con todo, y había que recorta
 dando ayer, solo entre las 0:00 y las 6:00, y también en su pantalla de fin (`finDe`, que `show` quita al salir). Antes el día cambiaba a las 00:00 en
 mitad de una serie: el entreno quedaba en dos mitades «a medias», ninguna contaba y la racha volvía a cero. Lo que cuente días va con `today()` o
 `diaHoy()`, nunca con `new Date()`. Dejado más de tres horas, se cierra con su fecha, como siempre.
+Volver a abrir lo que ese día ya se guardó, sin nada nuevo, no sujeta el día (`soloRepaso`, HU-138).
+
+**El orden en que se hizo (HU-139).** `dayRows` pone los ejercicios con series por la hora de la primera, no por el puesto de la rutina: así se leen en
+el Calendario, al compartir y para el entrenador, que lo sabe («en el orden en que lo hizo»). Los de solo visto no guardan hora y siguen donde los pone
+la rutina. Y uno grande nuevo (`sitioDe`) va antes del que cansa a los que lo ayudan aunque la rutina tenga otro parecido agregado al final.
 
 **Borrar del calendario tiene vuelta (HU-135).** «Borrar entreno» y «Quitar» preguntan igual que antes y después dejan «Deshacer»: `calBorra`
 guarda `rp_logs`, `rp_history` y `rp_streak`, y si algo no cabe lo deja todo como estaba. Un entreno borrado, aquí o por el
@@ -1382,6 +1387,10 @@ perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro
   también es `#guided`, y con el teléfono en el banco no se apagaba nunca. El ajuste dice «Solo mientras haces una rutina».
 - **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
   horas y la descarga (al volver a abrir, dos archivos).
+
+### Publicar v63
+
+`VERSION` pasa a «v63 · en su sitio», el código a `app-v63.js` y **`CACHE` sube a `mi-rutina-v51`**. Sin claves nuevas.
 
 ### Publicar v62
 
@@ -4804,6 +4813,12 @@ liberó 300, pero las ilustraciones cuestan 651. No hay forma honesta de contarl
   falten de tres en tres. No van en `install`: ni lo frenan ni lo tumban si una falla.
 - **Tienen su propia caja** (`figuras-mi-rutina-1`), que no depende de `CACHE`: actualizar la app no
   las vuelve a bajar. Si algún día se rehacen, sube ese número en `sw.js`.
+- **Si se rehace una sola, va en otro archivo** (HU-140, `FIGNUEVA`): los teléfonos ya guardaron el de antes y no lo vuelven
+  a pedir. El slug no cambia, que es lo que llevan la biblioteca y los ejercicios propios. El de antes se queda para quien
+  siga en una versión vieja. La primera es el hack squat (`figs/hack-squat-2.js`): dos de sus tres cuadros traían el disco y
+  el respaldo cortados, y cada uno la máquina en otra postura. Los tres salen ahora del cuadro del medio, el único entero:
+  la plataforma, el riel y la base no se mueven; el carro, con la persona y el disco, sube y baja por el riel, y las piernas
+  doblan por la rodilla con los pies quietos.
 
 Las coordenadas van redondeadas a entero: con `viewBox` de 512 pintado a 150 px, una unidad es
 0,3 px. Ahorra el 44 % y no se distingue del original.

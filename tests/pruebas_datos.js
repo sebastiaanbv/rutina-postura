@@ -539,6 +539,17 @@
       await en(app,"23:50",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,3));app.w.exitToHome();app.ev("calSel=calDia=calY=calM=null");app.w.irA("history");expect(ve()[0]).toBe(L);});
       await en(app,"00:10",()=>{app.w.miraDia();expect(ve()[0]).toBe(L);expect(ve()[1]).toContain("Domingo 20");app.w.openRoutine(K);app.w.enterGuided();app.w.finish();app.w.exitToHome();app.w.irA("history");expect(ve()[0]).toBe("2026-12-21");expect(ve()[1]).toContain("Lunes 21");},"2026-12-21");
       app.reiniciarMemoria();app.sembrar({});});
+    test("repasar de noche lo que ya estaba guardado no sujeta el día; en cuanto hay una serie nueva, sí",async app=>{
+      const D=sin(F.dueno()),dia=()=>en(app,"00:30",()=>app.w.today(),"2026-12-21");app.reiniciarMemoria();
+      await en(app,"21:00",()=>{app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app));app.w.finish();app.w.exitToHome();expect(app.leer("rp_session")).toBe(null);});
+      await en(app,"23:50",()=>{app.w.openRoutine(K);app.w.enterGuided();app.w.ensureSess(K,"guided");app.w.markCheck(K,ids(app)[0],true);expect([app.leer("rp_session").date,app.w.today()]).toEqual([L,L]);});
+      expect(await dia()).toBe("2026-12-21");
+      await en(app,"23:55",()=>{app.w.apuntaSerie(app.w.effList(K).find(i=>app.ev("EX")[i].load===true),40,10,null,null);});
+      expect(await dia()).toBe(L);app.reiniciarMemoria();app.sembrar({});});
+    test("la noche en que el reloj se adelanta, lo de «hoy» pasada la medianoche también queda en su día",async app=>{
+      const D=sin(F.dueno()),S="2026-03-29";app.reiniciarMemoria();await app.w.entCarga();
+      await app.enZona("Europe/Madrid",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,2));},S+"T23:20:00+02:00");
+      await app.enZona("Europe/Madrid",()=>{expect(app.w.today()).toBe(S);expect(app.w.ds(new app.w.Date(app.w.entSello(S)))).toBe(S);},"2026-03-30T00:20:00+02:00");app.reiniciarMemoria();app.sembrar({});});
     test("dejado sin cerrar más de tres horas, o visto por la mañana, ya es el día nuevo; y sin entreno abierto, siempre",async app=>{
       const D=sin(F.dueno()),dia=(h,d)=>en(app,h,()=>app.w.today(),d||"2026-12-21");app.reiniciarMemoria();
       await en(app,"23:50",()=>{app.sembrar(D);app.w.openRoutine(K);app.w.enterGuided();marca(app,ids(app).slice(0,3));});
@@ -1717,6 +1728,10 @@
        puesto «Serie recuperada» (sin boton) y toastToca lo cerraba en ese
        mismo click. Con el dedo, con .click() y con Enter, que es un click.
        Ahora se queda a la vista su tiempo, como cualquier aviso */
+    /* HU-138: de otro dia, al borrar se cierra sola, y el aviso se iba callado con la serie perdida */
+    test("si el entreno se cerró entre borrar y «Deshacer», lo dice en vez de callar",app=>{
+      abrir(app);borrar(app,1);app.ev("sessionLogKey=null");deshacer(app);
+      expect(app.texto("#toast")).toContain("Ese entreno ya se cerró: la serie no volvió. Puedes ponerla desde el Calendario.");app.reiniciarMemoria();});
     test("tocar Deshacer deja «Serie recuperada» a la vista su tiempo",async app=>{
       abrir(app);
       borrar(app,1);

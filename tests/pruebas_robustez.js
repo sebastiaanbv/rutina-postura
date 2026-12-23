@@ -62,6 +62,29 @@
     test("«Deshacer» lo devuelve todo idéntico, también los vistos y lo ya guardado",async app=>{
       limpia(app);haz(app,EQ);const antes=foto(app);borra(app,de(app,EQ)[0]);expect(foto(app)===antes).toBe(false);app.calma();app.$("#toast .tact").click();
       expect(foto(app)).toBe(antes);expect(app.w.hechosVista(EQ)).toHaveLength(app.w.effList(EQ).length);app.reiniciarMemoria();});
+    test("borrar el registro de un solo ejercicio de hoy, a mano o con el entrenador, lo deja sin hacer, y repetido solo con el visto se guarda; «Deshacer» lo devuelve",async app=>{
+      for(const como of ["mano","entrenador"]){limpia(app);await app.w.entCarga();const h=F.fecha(0),id=app.w.effList(T).find(i=>app.ev("EX")[i].load===true),L=()=>(app.leer("rp_logs")[id]||[]).filter(r=>r.date===h);
+        app.w.openRoutine(T);app.w.enterGuided();app.w.apuntaSerie(id,20,10,null,null);app.w.markCheck(T,id,true);const n=haz(app,T).exDone;app.w.show("history");app.ev("calSel='"+h+"'");app.w.renderHistory();const antes=foto(app);
+        if(como==="mano"){app.w.openSetEdit(id,app.leer("rp_logs")[id].findIndex(r=>r.date===h));app.w.__respuestaConfirm=true;try{app.w.saveSetEdit(id,app.leer("rp_logs")[id].findIndex(r=>r.date===h),true);}finally{app.w.__respuestaConfirm=false;}}
+        else expect(app.ev("entAplica")([{tipo:"corregir_series",dia:h,rutina:T,ejercicio_id:id,series:[],hora:null}],["x"]).e).toBe(undefined);
+        expect([como,L().length,app.w.hechosVista(T).indexOf(id),app.w.hechosVista(T).length]).toEqual([como,0,-1,n-1]);
+        if(como==="mano"){app.calma();app.$("#toast .tact").click();expect(foto(app)).toBe(antes);app.w.saveSetEdit(id,app.leer("rp_logs")[id].findIndex(r=>r.date===h),(app.w.__respuestaConfirm=true));app.w.__respuestaConfirm=false;}
+        expect([como,(haz(app,T,[id])||{}).ids,L().length]).toEqual([como,[id],1]);}
+      app.reiniciarMemoria();});
+    /* HU-139: el puesto en que se hizo estaba guardado, y el dia se leia siempre en el orden de la rutina */
+    test("el día se lee en el orden en que se hizo: en el Calendario, al compartir y para el entrenador; lo hecho sin series sigue en su sitio",async app=>{
+      limpia(app);await app.w.entCarga();const h=F.fecha(0),E=app.ev("EX"),l=app.w.effList(T).filter(i=>E[i].load===true).slice(0,3),al=l.slice().reverse(),cal=app.w.effList(T)[0],ROT=x=>x.map(id=>app.w.nombreEj(id));
+      app.w.openRoutine(T);app.w.enterGuided();app.w.markCheck(T,cal,true);const R=app.w.Date.now;let t=R.call(app.w.Date)-3e6;
+      try{app.w.Date.now=()=>(t+=60000);al.concat(al[0]).forEach(id=>app.w.apuntaSerie(id,20,10,null,null));}finally{app.w.Date.now=R;}
+      app.w.finishSession(T,"check");const x=de(app,T)[0],filas=app.w.dayRows(h,T,Date.parse(x.iso)).map(r=>r.id);expect(filas).toEqual([cal].concat(al));
+      const en=t=>ROT(al).map(n=>t.indexOf(n)),sube=v=>v.every((n,i)=>n>=0&&(!i||n>v[i-1]));app.w.show("history");app.ev("calSel='"+h+"'");app.w.renderHistory();
+      expect([sube(en(app.texto("#calDay"))),sube(en(app.w.sessionShareText(app.w.loadHist().find(y=>y.iso===x.iso))))]).toEqual([true,true]);
+      const c=app.w.entDiaTxt(h,x);expect(sube(al.map(id=>c.indexOf("- "+id+":")))).toBe(true);expect(c).toContain("en el orden en que lo hizo");
+      /* contado al entrenador, el orden en que se conto; sin horas guardadas, el de la rutina */
+      limpia(app);expect(app.ev("entAplica")([{tipo:"registrar_sesion",dia:F.fecha(1),rutina:T,ejercicios:al.map(id=>({ejercicio_id:id,series:[{peso_kg:20,reps:10,rir:null}]})),hora:null,minutos:null,otra_vez:true,completa:null}],["x"]).e).toBe(undefined);
+      const y=(app.w.histIndex()[F.fecha(1)]||[]).filter(z=>z.key===T)[0],st=Date.parse(y.iso);expect(app.w.dayRows(F.fecha(1),T,st).map(r=>r.id)).toEqual(al);
+      const L=app.leer("rp_logs");al.forEach(id=>L[id].forEach(r=>{if(r.date===F.fecha(1))r.sets.forEach(s=>{delete s.t;});}));app.w.jset("rp_logs",L);expect(app.w.dayRows(F.fecha(1),T,st).map(r=>r.id)).toEqual(l);
+      app.reiniciarMemoria();});
     test("lo de otra rutina ese día, lo del otro rato de la misma y lo de otro día no se toca",async app=>{
       limpia(app);const l=app.w.effList(EQ),m=marcas;haz(app,MV);haz(app,EQ,l.slice(0,2));haz(app,EQ,l.slice(2));const mv=m(app,MV),[b,a]=de(app,EQ);expect([a.ids.length,b.ids.length]).toEqual([2,l.length-2]);
       borra(app,a);const q=l.slice(2).sort();expect(m(app,EQ)).toEqual([q,q]);expect(m(app,MV)).toEqual(mv);
@@ -445,6 +468,12 @@
       await app.espera(app.ev("FIG_MS")+50);
       expect(ficha().className).toBe("gdiag solomapa");expect([paso(),ficha()].map(g=>!!g.querySelector("svg.mapa"))).toEqual([true,true]);
       m.guiones.slice().forEach(m.llega);expect([paso(),ficha()].map(g=>!!g.querySelector(".figmov"))).toEqual([true,true]);app.w.cierraHoja("masov");}));
+    test("el dibujo rehecho del hack squat se pide por su archivo nuevo y llega con el nombre de siempre (HU-140)",async app=>{
+      const w=app.w,s="hack-squat",antes=w.FIGS&&w.FIGS[s];if(antes)delete w.FIGS[s];
+      expect(await w.figuraLista(s)).toBe(true);expect(pedidas(app)).toContain("hack-squat-2");expect(pedidas(app)).not.toContain(s);
+      /* tres cuadros enteros: la plataforma empieza en el mismo sitio y el riel llega a la derecha en los tres */
+      const c=app.doc.createElement("div");app.doc.body.appendChild(c);try{c.innerHTML=w.figuraSVG(s,true);const l=[...c.querySelectorAll("path")].map(p=>p.getBBox());expect(l).toHaveLength(3);
+        l.forEach(b=>{expect(Math.abs(b.x-l[0].x)<1).toBe(true);expect(b.width>440).toBe(true);});}finally{c.remove();}});
     test("al service worker se le piden las de las rutinas de fábrica y las de los ejercicios propios",async app=>{
       const w=app.w,D=F.dueno(),msj=[];D.rp_custom={u_a:{name:"El mío",type:"reps",fig:"goblet-squat"},u_b:{name:"Borrado",del:true,fig:"kettlebell-swing"},
         u_c:{name:"Otro",fig:"landmine-press"},u_d:{name:"Raro",fig:"../sw"}};
@@ -453,8 +482,10 @@
       Object.defineProperty(w.navigator,"serviceWorker",{configurable:true,value:{ready:Promise.resolve({active:{postMessage:m=>msj.push(m)}})}});
       try{w.figurasSinRed();await app.espera(20);}finally{delete w.navigator.serviceWorker;}
       expect(msj).toHaveLength(1);expect(msj[0].tipo).toBe("figuras");const l=msj[0].lista;
-      const R=app.ev("ROUTINES"),FS=app.ev("FIGSLUG");
-      Object.keys(R).forEach(k=>R[k].list.concat(R[k].extras||[],...Object.values(R[k].swaps||{})).forEach(id=>{if(FS[id])expect([id,l.indexOf(FS[id])>=0]).toEqual([id,true]);}));
+      const R=app.ev("ROUTINES"),FS=app.ev("FIGSLUG"),A=app.ev("figArchivo");
+      Object.keys(R).forEach(k=>R[k].list.concat(R[k].extras||[],...Object.values(R[k].swaps||{})).forEach(id=>{if(FS[id])expect([id,l.indexOf(A(FS[id]))>=0]).toEqual([id,true]);}));
+      /* el rehecho (HU-140), por su archivo de ahora y no por el de antes */
+      expect([l.indexOf("hack-squat-2")>=0,l.indexOf("hack-squat")]).toEqual([true,-1]);
       expect(l).toContain("goblet-squat");expect(l).toContain("landmine-press");expect(l.indexOf("kettlebell-swing")).toBe(-1);
       expect(l.every(s=>/^[a-z][a-z0-9-]*$/.test(s))).toBe(true);expect(new Set(l).size).toBe(l.length);
       app.ev("['u_a','u_b','u_c','u_d'].forEach(id=>{delete EX[id];delete ZONAS[id];})");app.sembrar(F.dueno);});
