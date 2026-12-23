@@ -307,4 +307,44 @@ Estiramiento de glúteo sentado|-; Rotación de cadera de pie|-; Pararse en punt
       await aplica(app);expect(suyo(app,"Press inclinado en Smith").par).toEqual(PAR);
       await di(app,"agrega remo hammer",uno("Remo en máquina Hammer","espalda","maquina","traccion_h",{dib:{s:"leg-press",n:"x"}}));expect(dib(app)).toBe("Parecida a: Remo sentado en máquina");app.w.history.back();await cierra(app,"entov");});
   });
+
+  escenario("Animación · a los que ya tenía se les ofrece (HU-124)",F.vacio,()=>{
+    /* «Remo en T», creado hace tiempo, salia con el mapa teniendo figura */
+    const V=(...l)=>{const D=F.vacio();D.rp_custom={};l.forEach(([id,o])=>{D.rp_custom[id]=U(o);});D.rp_extras={[K]:l.map(x=>x[0])};return D;},T={name:"Remo en T",zona:"espalda",eq:"barra"},
+      siembra=(app,D)=>{app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();oye(app);},of=app=>app.$$("#routine .exfig"),dicho=app=>of(app).map(e=>[e.closest(".ex").dataset.ex,txt(e.querySelector("p")),[...e.querySelectorAll("button")].map(txt)]),
+      pulsa=(app,e,t)=>{oye(app);app.calma();[...e.querySelectorAll("button")].find(b=>txt(b)===t).click();},mio=(app,id)=>app.leer("rp_custom")[id];
+    test("a la vista en su rutina y sin cambiar nada; «Ponerla» la pone en un toque, y se deshace",async app=>{
+      const w=app.w;await w.bibCarga();siembra(app,V(["u_t",T]));const antes=app.leer("rp_custom");w.openRoutine(K);
+      expect(dicho(app)).toEqual([["u_t","Hay una animación para este ejercicio.",["Ponerla","No, gracias"]]]);expect(!!of(app)[0].querySelector(".figmov,.fighueco")).toBe(true);expect([app.leer("rp_custom"),w.figuraDe("u_t")]).toEqual([antes,null]);
+      pulsa(app,of(app)[0],"Ponerla");expect(mio(app,"u_t")).toEqual(Object.assign({},antes.u_t,{fig:"t-bar-row"}));expect(of(app)).toHaveLength(0);expect(w.figuraDe("u_t")).toBe("t-bar-row");expect(!!app.$('#routine .ex[data-ex="u_t"] .diag').querySelector(".figmov,.fighueco")).toBe(true);
+      expect(app.texto("#toast")).toContain("Animación puesta");oye(app);w.deshaceLista();expect(app.leer("rp_custom")).toEqual(antes);expect(of(app)).toHaveLength(1);vacia(app);});
+    test("si es de otro del mismo gesto lo dice, y se guarda como prestada",async app=>{
+      const w=app.w;await w.bibCarga();siembra(app,V(["u_p",{}]));w.openRoutine(K);expect(dicho(app)[0].slice(0,2)).toEqual(["u_p","Hay una animación parecida: Press inclinado con barra."]);
+      pulsa(app,of(app)[0],"Ponerla");expect([mio(app,"u_p").par,"fig" in mio(app,"u_p")]).toEqual([PAR,false]);vacia(app);});
+    test("«No, gracias» no vuelve a preguntar; ni a quien puso su video, eligió ninguna o ya tiene, ni si no hay",async app=>{
+      const w=app.w;await w.bibCarga();siembra(app,V(["u_t",T]));w.openRoutine(K);pulsa(app,of(app)[0],"No, gracias");expect(mio(app,"u_t").sinFig).toBe(true);oye(app);w.deshaceLista();expect(["sinFig" in mio(app,"u_t"),of(app).length]).toEqual([false,1]);
+      pulsa(app,of(app)[0],"No, gracias");expect(w.figuraDe("u_t")).toBe(null);w.openRoutine("gym_pierna");w.openRoutine(K);expect(of(app)).toHaveLength(0);
+      siembra(app,V(["u_a",Object.assign({video:"aqz-KE_bpKQ"},T)],["u_b",Object.assign({sinFig:true},T)],["u_c",Object.assign({fig:"seated-row"},T)],["u_d",{par:PAR}],["u_e",{name:"Sentadilla péndulo",zona:"cuadriceps"}]));w.openRoutine(K);expect(dicho(app)).toEqual([]);vacia(app);});
+    test("de a una: contestada la primera, sale la siguiente",async app=>{
+      const w=app.w;await w.bibCarga();siembra(app,V(["u_t",T],["u_p",{}]));w.openRoutine(K);const a=dicho(app);expect(a).toHaveLength(1);pulsa(app,of(app)[0],"No, gracias");const b=dicho(app);expect(b).toHaveLength(1);expect([a[0][0],b[0][0]].sort()).toEqual(["u_p","u_t"]);vacia(app);});
+    test("la biblioteca solo se pide si hay a quién ofrecerle; si tarda, no mueve la pantalla y sale la próxima vez",async app=>{
+      await app.arrancar(V(["u_t",T]));const w=app.w;expect(w.BIB).toBe(undefined);w.openRoutine("gym_pierna");await app.espera(200);expect(w.BIB).toBe(undefined);
+      const real=w.bibCarga;let da;w.bibCarga=()=>new Promise(ok=>{da=()=>real().then(ok);});
+      try{w.openRoutine(K);await app.espera(900);da();await real();await app.espera(30);expect(of(app)).toHaveLength(0);}finally{w.bibCarga=real;}
+      w.openRoutine(K);expect(of(app)).toHaveLength(1);
+      await app.arrancar(V(["u_t",T]));app.w.openRoutine(K);await app.hasta(()=>of(app).length,3000,"la oferta, a tiempo");
+      /* sin nada que ofrecer, tampoco se pide */
+      await app.arrancar(V(["u_c",Object.assign({fig:"t-bar-row"},T)]));app.w.openRoutine(K);await app.espera(300);expect(app.w.BIB).toBe(undefined);});
+    test("también en «Cómo se hace» mientras se entrena: se pone ahí y la serie sigue como estaba",async app=>{
+      const w=app.w;await w.bibCarga();siembra(app,V(["u_p",{}]));guiado(app);app.ev("curReps=7");w.openMas("como");const e=app.$("#masBody .exfig");expect(txt(e.querySelector("p"))).toBe("Hay una animación parecida: Press inclinado con barra.");
+      const paso=app.ev("stepi");pulsa(app,e,"Ponerla");await w.figuraLista(PAR.s);expect(app.$$("#masBody .exfig")).toHaveLength(0);expect(app.texto("#masBody .gparl")).toBe("Parecida a: "+PAR.n);await app.cierraMas();
+      expect([app.texto("#guided .gpar"),app.ev("stepi"),app.ev("curReps"),app.$$("#guided .gpb").length]).toEqual(["Parecida a: "+PAR.n,paso,7,0]);
+      /* deshacer es solo de la figura: lo marcado en la serie no se pierde */
+      oye(app);w.deshaceLista();expect([app.$$("#guided .gpar").length,app.ev("stepi"),app.ev("curReps"),"par" in mio(app,"u_p")]).toEqual([0,paso,7,false]);w.openMas("como");expect(app.$$("#masBody .exfig")).toHaveLength(1);await app.cierraMas();vacia(app);});
+    test("cabe y se toca bien a 320 px con la letra al 200 %, y de ahí al escritorio",async app=>{
+      const w=app.w,fr=app.frame,an=fr.style.width,R=app.doc.documentElement,mal=[];await w.bibCarga();
+      try{siembra(app,V(["u_p",{}]));for(const [a,z] of [[320,"200%"],[320,""],[360,"130%"],[390,""],[1440,""]]){fr.style.width=a+"px";R.style.fontSize=z;w.openRoutine(K);const e=of(app)[0],c=e.getBoundingClientRect();
+          e.querySelectorAll("p,button,.diag").forEach(x=>{const r=x.getBoundingClientRect();if(!r.width)return;if(r.left<c.left-.5||r.right>c.right+.5)mal.push([a,z,x.tagName,"se sale"]);if(x.tagName==="BUTTON"&&(r.height<43.5||r.width<43.5))mal.push([a,z,txt(x),r.height]);});if(R.scrollWidth>a)mal.push([a,z,"desborda"]);}}
+      finally{fr.style.width=an;R.style.fontSize="";vacia(app);}expect(mal).toEqual([]);});
+  });
 })();

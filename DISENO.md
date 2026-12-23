@@ -4580,6 +4580,11 @@ biblioteca. `sinFig:true` es que la persona no la quiso: no se le vuelve a ofrec
   filas (46 y 76 px) no: el nombre de al lado ya dice cuál es, y otro nombre debajo se leería como otro ejercicio.
 - El rótulo sale **con** la figura: sobre el mapa sería mentira. En «Cómo se hace» su renglón se guarda desde el principio.
 - La máquina que quita peso (`CON_AYUDA`) también se sabe por la prestada: la dominada asistida con pausa usa la misma.
+- **A los que ya estaban se les ofrece, no se les pone.** «Remo en T», creado antes de que hubiera figuras, seguía con el mapa.
+  Bajo su fila, en la rutina, y en «Cómo se hace»: la figura, si es la suya o de cuál, «Ponerla» y «No, gracias», con «Deshacer».
+  De a uno por rutina, para que abrirla no sea contestar una lista. Quien dijo que no, eligió ninguna o puso su video no lo ve.
+  La biblioteca se pide solo si en esa rutina hay alguno sin figura; si tarda más de 700 ms, la oferta espera a la próxima vez en
+  vez de correr las filas bajo el dedo.
 
 ### La biblioteca (HU-85)
 

@@ -1947,6 +1947,7 @@ function mergeCustom(){const all=loadCustom();fundidos.forEach(id=>{if(!all[id])
   /* HU-124: par {s: dibujo, n: de cual es}, el de otro del mismo gesto. Va aparte porque fig dice
      tambien que ejercicio es (no repetirlo, su maquina, su nombre de antes), y este no lo dice */
   else if(esObj(c.par)&&archivo(c.par.s))EX[id].par={s:c.par.s,n:String(c.par.n||"")};
+  if(c.sinFig===true)EX[id].sinFig=true;
   if(typeof c.pat==="string"&&PATRON[c.pat]!=null&&!(c.pat in {}))EX[id].pat=c.pat;
   if(c.load&&c.bw===true)EX[id].bw=true;
   if(!c.load&&CON_AYUDA.indexOf(EX[id].fig||(EX[id].par||{}).s)>=0)EX[id].ayuda=true;
@@ -3255,9 +3256,9 @@ function respondeVetos(si){const raw=fotoClaves(["rp_excluidos"]),l=ofertaVetos(
    se va a id o, si no esta, a lo primero que falte; sin nada que falte se vuelve
    a la rutina, que es donde se finaliza: excluir no cierra una sesion */
 let alVolver=null,listaAtras=null;
-function avisaLista(t,atras,vuelve){if(!atras){toast(ic("check","sm")+" "+t);return;}
+function avisaLista(t,atras,vuelve,pinta){if(!atras){toast(ic("check","sm")+" "+t);return;}
   toast(ic("checkc","sm")+`<span class="tmsg">${t}</span><button type="button" class="tact" onclick="deshaceLista()">Deshacer</button>`,DESHACER_MS,()=>{listaAtras=null;});
-  listaAtras={fn:atras,id:vuelve};}
+  listaAtras={fn:atras,id:vuelve,pinta:pinta};}
 function pintaLista(id,t,atras,vuelve){const k=curRoutine,foco=document.activeElement,suelto=!foco||foco===document.body||$("toast").contains(foco),en=v=>$(v).classList.contains("active");sordo();
   const aviso=()=>avisaLista(t,atras,vuelve);
   if((enDescanso()||inGuided()&&tickFn)&&pasoContinuar(k,buildSteps(k))>=0&&guiadoAlDia(id)){aviso();return;}
@@ -3272,6 +3273,7 @@ function pintaLista(id,t,atras,vuelve){const k=curRoutine,foco=document.activeEl
   aviso();}
 function deshaceLista(){const a=listaAtras;if(!a)return;toastFuera();
   if(!conLista(a.fn)){toast(NO_CUPO_LISTA,7000);return;}
+  if(a.pinta){a.pinta();avisaLista("Como estaba");return;}
   pintaLista(a.id,"Como estaba");}
 /* el paso de id por el que se sigue: la primera serie sin hacer, o la ultima */
 function pasoDe(st,id,k){const n=(sessLog(k||curRoutine)[id]||[]).length,i=st.findIndex(x=>x.id===id&&(x.setNo||1)>n);
@@ -3326,7 +3328,7 @@ function accionesEj(s){const k=curRoutine;
 let mas=null,masPend=false;
 function masAbierta(){return $("masov").classList.contains("show");}
 function openMas(que){const s=steps[stepi];if(!s||masAbierta())return;bajoElDedo();restaura("manual");pushHist({ov:"mas"});
-  mas={id:s.id,como:que==="como"};pintaMas();abreHoja("masov");$("masov").querySelector(".ovcard").scrollTop=0;}
+  mas={id:s.id,como:que==="como"};pintaMas();pideOferta([s.id],()=>{if(mas&&mas.id===s.id&&masAbierta())pintaMas();});abreHoja("masov");$("masov").querySelector(".ovcard").scrollTop=0;}
 function closeMas(){history.back();}
 /* lo que se hace desde ella y sigue en la serie: la hoja se va ya, y el atras que
    gasta su entrada del historial no hace nada mas (popstate) */
@@ -3500,7 +3502,7 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!isExtra&&esAgrega
         <div class="ext" onclick="startRoutine('${id}')">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm" role="button" tabindex="0">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom&&!ROUTINES[k].propia?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.fin&&!done&&ctx.fin.indexOf(x)<0?' <span class="chip tiny">aplazado hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":x.origin||x.ext?"cambiado hoy":"solo hoy"}</span>`:''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
         ${isExtra?`<div class="exadd" onclick="event.stopPropagation();agregaYPinta('${k}','${id}',true)" role="button" tabindex="0" aria-label="Agregar ${esc(e.name)}">${ic("plus")}</div>`
                  :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por ${esc(e.name)}">${ic("right","sm")}</div>`}
-      </div>${isExtra?"":sitioHTML(k,id)}</div>`;}
+      </div>${isExtra?"":sitioHTML(k,id)+(id===ctx.fig?ofertaHTMLfig(id):"")}</div>`;}
 function routineList(k,r,ctx){const b=routineBuckets(k),cal=b.cal,ent=b.ent,fin=b.fin,cierra=x=>(r.cierra||[]).indexOf(huecoDe(x))>=0,
     /* desde el primero de cerrar: uno aplazado entre dos de esos sale entre los dos */
     c0=b.se.findIndex(cierra),se=c0<0?b.se:b.se.slice(0,c0),al=c0<0?[]:b.se.slice(c0),orden=ordenPendiente(k);
@@ -3542,9 +3544,11 @@ function ocultosHTML(k,ocu,abre){if(!ocu.length)return "";const n=ocu.length,v=s
 function openRoutine(k,noPush){curRoutine=k;if(!noPush){pushHist({v:"routine",k:k});recien=null;}
   const r=ROUTINES[k];
   if(sessActive(k))joinSessionLog(k,loadSess());
-  const ctx={chk:checksFor(k),swaps:r.swaps||{},extras:r.extras||[],on:extrasOn(k).concat(r.list||[]),hoy:campoSess(sesionDe(k),"swapHoy"),no:noHaces(),LOGS:loadLogs(),i:0};
+  const ctx={chk:checksFor(k),swaps:r.swaps||{},extras:r.extras||[],on:extrasOn(k).concat(r.list||[]),hoy:campoSess(sesionDe(k),"swapHoy"),no:noHaces(),LOGS:loadLogs(),i:0},ids=filasDe(k).map(x=>x.id);
+  ctx.fig=ids.find(figuraOferta);
   $("routine").innerHTML=routineHead(k,r)+routineList(k,r,ctx)+`</div>`+routineCTA(k);
   show("routine");
+  pideOferta(ids,()=>{const id=ids.find(figuraOferta),e=id&&!hojaArriba()&&curRoutine===k&&$("routine").classList.contains("active")&&document.querySelector(`#routine .ex[data-ex="${id}"]`);if(e&&!e.querySelector(".exfig"))e.insertAdjacentHTML("beforeend",ofertaHTMLfig(id));});
 }
 /* ==== HU-86: AGREGAR, ORDENAR Y EDITAR, EN PANTALLA =======================
    Todo escribe por las de «TUS RUTINAS»; aqui solo se pinta y se avisa */
@@ -3556,6 +3560,24 @@ let recien=null;
 function sitioHTML(k,id){const r=recien;if(!r||r.k!==k||r.id!==id)return "";
   return `<div class="exsitio"><p>${esc(r.porque)}</p><div class="exacts">${$("editor").classList.contains("active")?"":`<button type="button" class="exact" onclick="bajoElDedo();openEditor('${k}','${id}')">${ic("grip","xs")} Mover</button>`}${
     r.con?`<button type="button" class="exact" onclick="bajoElDedo();turnaCon()">${ic("swap","xs")} Turnarlo con ${esc(shortName(r.con))}</button>`:""}</div></div>`;}
+/* ---- HU-124: la animacion de los que ya tenia ----
+   «Remo en T», creado antes de que hubiera figuras, seguia con el mapa. No se le pone sola: se le
+   ofrece bajo su fila, de a uno por rutina, y en «Cómo se hace». A quien dijo que no, o puso su
+   video, nunca. La biblioteca se pide solo si hay a quien ofrecerle; si no llega mientras entra la
+   pantalla, no se mueve lo que ya se esta leyendo: sale la proxima vez */
+const sinFigura=id=>{const e=EX[id]||{};return !!e.custom&&!e.del&&!e.fig&&!e.par&&!e.sinFig&&!e.video;};
+function figuraOferta(id){if(!sinFigura(id)||typeof figuraSuya!=="function")return null;const e=EX[id],z=ZONAS[id]||{},f=figuraSuya({nombre:e.name,p:z.p,eq:z.eq,pat:e.pat});
+  return f?f.igual?{s:f.s}:parDe(f.s):null;}
+function ofertaHTMLfig(id){const d=figuraOferta(id),b=(t,si)=>`<button type="button" class="exact" onclick="ponFigura('${id}',${si})">${t}</button>`;
+  return d?`<div class="exsitio exfig"><div class="diag">${figuraMini(d.s,id)}</div><div><p>${d.n?`Hay una animación parecida: <b>${esc(d.n)}</b>.`:"Hay una animación para este ejercicio."}</p><div class="exacts">${b("Ponerla",true)+b("No, gracias",false)}</div></div></div>`:"";}
+function pideOferta(ids,fn){if(window.BIB||!ids.some(sinFigura))return;const t=performance.now();bibCarga().then(()=>{if(performance.now()-t<700)fn();});}
+function ponFigura(id,si){const d=si?figuraOferta(id):null;if(!sinFigura(id)||si&&!d)return;
+  const pon=f=>{const o=loadCustom(),c=o[id];if(!c)return true;["fig","par","sinFig"].forEach(q=>{delete c[q];});f(c);if(!jset("rp_custom",o))return false;mergeCustom();return true;};
+  bajoElDedo();sordo();if(!pon(c=>{if(!d)c.sinFig=true;else if(d.n)c.par=d;else c.fig=d.s;})){toast(NO_CUPO_LISTA,7000);return;}
+  /* entrenando solo cambia la figura: ni la serie ni lo que ya marco en ella */
+  const pinta=()=>{if(inGuided()){const s=steps.find(x=>x.id===id);document.querySelectorAll("#guided .gver").forEach(g=>{if(s&&g.dataset.ex===id)g.outerHTML=gverHTML(s,!g.hasAttribute("onclick"));});ponPasos();if(masAbierta())pintaMas();}
+    else if($("routine").classList.contains("active"))pintaRutina(curRoutine);};
+  pinta();avisaLista(si?"Animación puesta":"Se queda sin animación",()=>pon(()=>{}),id,pinta);}
 /* tras cambiar la rutina k: donde se este, lo que se movio se desliza hasta su sitio.
    t: el aviso, que se deshace volviendo a foto. id: la fila que tiene que verse */
 function pintaRutina(k,t,foto,id){const v=$("editor").classList.contains("active")?"editor":"routine";curRoutine=k;
@@ -5766,7 +5788,7 @@ function fichaCuerpo(s){
     <div id="gvid" class="videobox${vid.vert?" vert":""}"></div>
     <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(vid)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:``}`;
   /* HU-98: sin dibujo, lo que dice como se hace son los pasos y el video: van primero */
-  return `${sinDibujo(s.id)?pasos+que:que+pasos}
+  return `${ofertaHTMLfig(s.id)}${sinDibujo(s.id)?pasos+que:que+pasos}
     <div id="iaPregBox" data-ex="${s.id}">${iaBotonPreg(s.id)}</div>
     ${noHaces()[s.id]?"":`<button type="button" class="minibtn nopro" onclick="bajoElDedo();openExcluir('${s.id}')">${ic("close","xs")} No volver a proponer</button>`}`;}
 /* ---- lo unico ajustable a mano: cuantas series haces ----
