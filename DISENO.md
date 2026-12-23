@@ -4732,6 +4732,12 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 
   Quita del nombre lo que no cambia ni el gesto ni la postura (`BIB_MATIZ`: Hammer, Smith, pausa, pies altos, a una mano,
   agarres…), de menos a más, y vuelve a preguntar a `figuraPara`; lo que nadie previó la hace callar. Si el nombre dice sentado,
   de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 508
-  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. **`deduceEj(nombre,{zona,eq,casa,salud})`** da
+  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. Desde HU-130 hay otra de 529:
+  cómo se piden en el gimnasio, en español y en inglés, y también en mayúsculas y sin tildes. Faltaban sobre todo nombres en
+  inglés («Military press», «Dumbbell curl», «Step ups»), que se arreglan con otro nombre en su ficha o una palabra en `BIB_IGUAL`,
+  no aflojando la nota. Dos salían con otra y ahora no: «Sit ups» (el dibujo del piso es el abdominal corto) y «Press francés». «Landmine
+  press arrodillado» usa la de pie, con su «Parecida a»: el tronco y el brazo van igual. Los que siguen sin figura, de los
+  de siempre, son los 24 que se miraron en HU-95: se volvieron a comparar y ninguna enseña ese movimiento.
+  **`deduceEj(nombre,{zona,eq,casa,salud})`** da
   sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser. Las series, las
   repeticiones y el descanso los pone **`dosisDe(pat,{casa,salud,load,hold})`** (HU-123), la misma que usa `crNuevo` del entrenador.
