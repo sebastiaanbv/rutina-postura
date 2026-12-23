@@ -41,7 +41,7 @@ const ENT_QUIEN=`Eres el entrenador de la app Mi Rutina: alguien con mucha exper
 - Cambia solo lo que pidió. Si ves algo más que convendría, dilo en una frase y espera.
 - Si proponer devuelve un error, corrige lo que dice y vuelve a llamar con la lista entera. Si no tiene arreglo, explica en una frase qué lo impide.
 - Lo que no esté entre los cambios de proponer no lo puedes hacer. Dilo en una frase y, si lo sabes, di dónde lo hace ella en la app: volver atrás lo aplicado, con «Deshacer» en su tarjeta; la nota de un día, en el Calendario, con «Corregir»; el músculo, el aparato o el video de un ejercicio suyo, en su rutina, con «Editar».
-- Distingue hoy, esta vez y siempre. «Hoy tengo 30 minutos» es adaptar_hoy; «la hack está ocupada», dejar_despues; no tocan la rutina. «Hoy no puedo, pásalo a mañana» es dias_sueltos; no toca su semana.
+- Distingue hoy, esta vez y siempre. «Hoy tengo 30 minutos» es adaptar_hoy; «la hack está ocupada», dejar_despues; no tocan la rutina. «Hoy no puedo, pásalo a mañana» es dias_sueltos; no toca su semana. «Me voy de viaje» también: los días de fuerza de esas fechas, en descanso. Una semana entera así no corta su racha.
 
 # Cuando cuenta lo que hizo
 - «Press 4 de 10 con 30» son 4 series de 10 repeticiones con 30 kg. Una entrada por cada serie, en el orden en que lo contó.
@@ -323,9 +323,10 @@ function entVerRutina(o){const k=o.rutina;if(!entHayR(k))return {e:entSinR};
     b.ocu.length?"Fuera, porque no los hace: "+b.ocu.map(x=>x.id).join(", ")+".":"",ex.length?"Opcionales sin agregar: "+ex.join(", ")+".":"",
     Object.keys(sw).length?"Cambios previstos: "+Object.keys(sw).map(x=>x+" por "+sw[x].join(" o ")).join("; ")+".":"",
     Object.keys(sw).some(o=>misAlt(k,o).length)?"De esos, los puso ella: "+Object.keys(sw).filter(o=>misAlt(k,o).length).map(o=>o+" por "+misAlt(k,o).join(" o ")).join("; ")+".":"").filter(Boolean).join("\n"),9000);}
-function entVerSemana(){const w=weekStats(),a=adherence(),d=descargaViva(),t=todayDow(),fs=[0,1,2,3,4,5,6].map(i=>dOffset(t-i)),p=planDias(fs),pl=fs.map(f=>planCrudo(f)),so=loadSemana(),idx=histIndex();
+function entVerSemana(){const w=weekStats(),a=adherence(),d=descargaViva(),t=todayDow(),fs=[0,1,2,3,4,5,6].map(i=>dOffset(t-i)),p=planDias(fs),pl=fs.map(f=>planCrudo(f)),so=loadSemana(),idx=histIndex(),lej=Object.keys(so).filter(f=>f>fs[6]).sort();
   return ["Esta semana (día: plan; hecho):",fs.map((f,i)=>DOWLONG[i]+" "+f+": "+(esNext(pl[i])?entPlanId(pl[i])+(ROUTINES[p[i]]?" ("+p[i]+")":""):entPlanId(pl[i]))+(f in so?", solo esta vez":"")+"; "+((idx[f]||[]).map(x=>x.key+(aMedias(x)?" a medias":"")).join(", ")||(f>today()?"por venir":f<planDesde()?"aún sin plan":"nada"))).join("\n"),
-    "Días de fuerza: "+w.hechas+" de "+w.goal+". Semanas seguidas cumplidas: "+w.racha+" (la mejor racha, "+w.mejor+").",
+    lej.length?"Más adelante, solo esas fechas: "+lej.map(f=>f+" "+entPlanId(so[f])).join("; ")+".":"",
+    (w.goal?"Días de fuerza: "+w.hechas+" de "+w.goal:"Semana de descanso: ni suma ni corta la racha")+". Semanas seguidas cumplidas: "+w.racha+" (la mejor racha, "+w.mejor+").",
     a.planned?"En 4 semanas cumplió "+a.done+" de "+a.planned+" sesiones de fuerza previstas.":"",
     rutinaHoy()?"Para hoy eligió "+rutinaHoy()+".":"",d?"Semana de descarga del "+d.from+" al "+d.to+".":"No está en semana de descarga."].filter(Boolean).join("\n");}
 function entHistEj(id,n,de,a){const s=loadSess(),l=(loadLogs()[id]||[]).filter(r=>(!de||r.date>=de)&&(!a||r.date<=a)).slice(-n).reverse()
@@ -715,16 +716,20 @@ const ENT_TIPOS={
       return {t:"Solo hoy",l:[["Hoy toca",a?entRut(a):"Descanso",k?entRut(k):entPlanTxt(planDe(today()))]],n:["Tu semana se queda como está."]};},
     h(c){if(c.rutina==null){localStorage.removeItem("rp_hoy");return true;}return jset("rp_hoy",{date:today(),key:c.rutina});}},
   dias_sueltos:{d:"Lo que toca en unas fechas, solo esa vez. Para pasar un entreno van los dos días: el que deja, en descanso, y el que lo recibe.",
-    p:{dias:ENT_J.l(ENT_J.o({dia:ENT_DIA,toca:ENT_J.s("Como en plan_semana, o como_siempre.")}),"De hoy a 13 días.")},
+    p:{dias:ENT_J.l(ENT_J.o({dia:ENT_DIA,toca:ENT_J.s("Como en plan_semana, o como_siempre.")}),"De hoy a 27 días.")},
     v(c){const l=entSueltos(c);if(l.e)return l;const fs=Object.keys(l.d).sort(),di=v=>v==="rest"?"Descanso":ROUTINES[v]?entRut(v):"Sin asignar",
         ve=()=>fs.map((f,i)=>di(i===0&&f===today()&&rutinaHoy()||planDe(f))),
         /* los de fuerza de esta semana, con los que faltan */
         n=()=>weekStats().hechas+[0,1,2,3,4,5,6].map(i=>dOffset(todayDow()-i)).filter(f=>(f>today()||f===today()&&!hoyHecho())&&esFuerza(tocaEn(f))).length,
         /* con «Siguiente de…», mover uno corre los demas: se dice */
         ot=()=>losQueVienen().map(f=>!(f in l.d)&&esNext(tocaEn(f))?paraDia(f)+", "+di(planDe(f)):""),O=ot(),
-        A=ve(),a=n(),r=crEnsaya(()=>ponSemana(l.d)?{B:ve(),b:n(),o:ot()}:null),g=metaViva();
-      if(!r)return entE(NO_CUPO_LISTA);const B=r.B,b=r.b,co=r.o.filter((x,i)=>x!==O[i]),f=fs.map((f,i)=>[mayus(paraDia(f)),A[i],B[i]]).filter(x=>x[1]!==x[2]);
-      return f.length?{t:"Solo esta vez",l:f,n:["Tu semana de siempre no cambia.",co.length?"Las demás siguen su orden: "+co.slice(0,3).join("; ")+(co.length>3?"; y así las que siguen":"")+".":"",b<a&&b<g?"Esta semana quedaría en "+b+" de "+g+" días de fuerza.":""].filter(Boolean)}:entE("ya está así");},
+        /* HU-115: la meta de cada semana que toca, antes y despues; la de descanso (0) se dice con su nombre */
+        ls=fs.map(lunDe).filter(sinRepetir),mt=()=>ls.map(f=>metaViva(f)),M=mt(),esta=lunDe(today()),cual=f=>f===esta?"esta semana":"la del "+diaLargo(f).replace(/^\S+ /,""),
+        A=ve(),a=n(),r=crEnsaya(()=>ponSemana(l.d)?{B:ve(),b:n(),o:ot(),m:mt(),g:metaViva()}:null);
+      if(!r)return entE(NO_CUPO_LISTA);const B=r.B,g=r.g,corta=r.b<a&&r.b<g,de=ls.filter((f,i)=>M[i]&&!r.m[i]),b=r.b,co=r.o.filter((x,i)=>x!==O[i]),f=fs.map((f,i)=>[mayus(paraDia(f)),A[i],B[i]]).filter(x=>x[1]!==x[2]);
+      return f.length?{t:"Solo esta vez",l:f,n:["Tu semana de siempre no cambia.",co.length?"Las demás siguen su orden: "+co.slice(0,3).join("; ")+(co.length>3?"; y así las que siguen":"")+".":"",corta?"Esta semana quedaría en "+b+" de "+g+" "+plural(g,"día","días")+" de fuerza.":"",
+        de.length?"De descanso: "+enLista(de.map(cual))+". No "+plural(de.length,"suma ni corta","suman ni cortan")+" tu racha.":""]
+        .concat(ls.map((f,i)=>r.m[i]&&r.m[i]!==M[i]&&!(corta&&f===esta)?mayus(cual(f))+" pasa de "+M[i]+" a "+r.m[i]+" "+plural(r.m[i],"día","días")+" de fuerza.":"")).filter(Boolean)}:entE("ya está así");},
     h:c=>ponSemana(entSueltos(c).d)},
   cambiar_ejercicio:{d:"Para siempre: en esa rutina, otro ejercicio ocupa el puesto de uno. por_id puede ser el original, para volver.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,por_id:ENT_ID,series:ENT_NSER},
     v(c){const k=c.rutina,id=c.ejercicio_id,por=c.por_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id))return entE(entFalta(id));if(!entHay(por))return entE(entFalta(por));
@@ -878,7 +883,7 @@ function entPlanDe(c){const p=loadPlan().map(v=>v||null),l=c.dias;while(p.length
 function entSueltos(c){const l=c.dias,d={};if(!Array.isArray(l)||!l.length)return entE("faltan los días");
   for(const x of l){const f=fechaDe(x&&x.dia),t=x&&x.toca,fijo=typeof t==="string"&&Object.prototype.hasOwnProperty.call(ENT_PLAN,t);
     if(!f||f in d)return entE(f?"el "+f+" está dos veces":"la fecha va como AAAA-MM-DD y tiene que existir");
-    if(f<today()||f>masDias(today(),13))return entE(f<today()?"el "+f+" ya pasó":"solo de hoy a 13 días. Para todas las semanas, plan_semana");
+    if(f<today()||f>masDias(today(),SUELTOS))return entE(f<today()?"el "+f+" ya pasó":"solo de hoy a "+SUELTOS+" días. Para todas las semanas, plan_semana");
     if(!fijo&&t!=="como_siempre"&&!entHayR(t))return entE("«"+String(t).slice(0,40)+"» no es una rutina ni "+Object.keys(ENT_PLAN).join(", ")+", como_siempre");
     d[f]=t==="como_siempre"?undefined:fijo?ENT_PLAN[t]:t;const v=d[f]===undefined?loadPlan()[dowDe(f)]:d[f];
     if(f===today()&&hoyHecho(v))return entE("hoy ya entrenó o tiene una sesión a medias: lo de hoy no se mueve");
@@ -1015,7 +1020,7 @@ function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return
 /* la pantalla de debajo, al dia y donde estaba. En el guiado, sin parar el descanso ni la
    cuenta y sin borrar lo que se estaba poniendo (guiadoAlDia, HU-107) */
 function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y=window.scrollY,toca=re=>c.d.some(o=>re.test(o.k));
-  scheduleRem();if(toca(/^rp_theme$/))applyTheme(loadTheme());
+  weekStats();scheduleRem();if(toca(/^rp_theme$/))applyTheme(loadTheme());
   if(typeof mergeCustom==="function"&&toca(/^rp_(custom|rutinas)$/))mergeCustom();
   if(v==="home")renderHome();else if(v==="history"){const s=c.dia;if(s){calSel=s;calY=+s.slice(0,4);calM=+s.slice(5,7)-1;}renderHistory();}
   else if(v==="progress")renderProgress();else if(v==="settings")renderSettings();
@@ -1171,7 +1176,7 @@ function entSemana(cs,vs){vs.forEach(v=>{delete v.el;});if(!cs.some(c=>ENT_CUENT
 const entSaldo=x=>{x.cu=entCuentas(x.c);x.sem=entSemana(x.c,x.v);return x;};
 /* como se dice. La semana se nombra al pintar: la conversacion se guarda, y el lunes «tu semana» es otra */
 function entSemT(x){const s=x.sem,n=wkKey(new Date());if(!s||x.e!=="pend"&&x.e!=="hecho")return [];
-  return s.no.concat(s.w.map(([k,a,b,m])=>(k===n?"Tu semana":k===wkKey(dlocal(masDias(n,-7)))?"La semana pasada":"La semana del "+diaLargo(k).replace(/^\S+ /,""))+(x.e==="hecho"?" quedó en ":a===b?" sigue en ":" quedará en ")+b+" de "+m+"."));}
+  return s.no.concat(s.w.map(([k,a,b,m])=>(k===n?"Tu semana":k===wkKey(dlocal(masDias(n,-7)))?"La semana pasada":"La semana del "+diaLargo(k).replace(/^\S+ /,""))+(x.e==="hecho"?" quedó en ":a===b?" sigue en ":" quedará en ")+b+(m?" de "+m:plural(b," entreno"," entrenos")+", de descanso")+"."));}
 /* lo que dice el modelo, como texto llano: sin marcas, con las lineas que traiga */
 const entTexto=t=>typeof t==="string"?t.split(/\n+/).map(x=>iaLimpia(x.replace(/^\s*(#+|>)\s*/,"").replace(/^\s*[*•–]\s+/,"- "))).filter(Boolean).join("\n").slice(0,4000):"";
 

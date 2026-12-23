@@ -1051,13 +1051,22 @@
       await listo(app,limpio("next:gym"));const k=app.w.planDe(f(0));
       await vuelta(app,suelta1([f(0),"descanso"],[f(1),"siguiente_gimnasio"]),t=>{expect(app.w.planDe(f(1))).toBe(k);expect(t).toContain(app.ev("ROUTINES")[k].name);});
       await vuelta(app,suelta1([f(0),"gym_pierna"],[f(2),K]),()=>{expect([app.w.planDe(f(0)),app.w.planDe(f(2))]).toEqual(["gym_pierna",K]);});
-      app.w.ponSemana({[f(0)]:"rest"});await vuelta(app,suelta1([f(0),"como_siempre"]),()=>{expect(app.leer("rp_semana")).toBe(null);});
+      app.w.ponSemana({[f(0)]:"rest"});app.w.renderHome();await vuelta(app,suelta1([f(0),"como_siempre"]),()=>{expect(app.leer("rp_semana")).toBe(null);});
       expect(localStorage.getItem("rp_semana")).toBe(JSON.stringify({[f(0)]:"rest"}));app.w.localStorage.removeItem("rp_semana");
-      const D=limpio()();D.rp_history=[];D.rp_logs={};await listo(app,()=>D);expect((await vuelta(app,suelta1([f(0),"descanso"]),()=>{}))).toContain("Esta semana quedaría en ");});
+      const D=limpio()();D.rp_history=[];D.rp_logs={};await listo(app,()=>D);/* HU-115: si el otro dia aun esta por venir, la meta baja; si ya paso, ese falta */
+      expect((await vuelta(app,suelta1([f(0),"descanso"]),()=>{}))).toContain(app.w.todayDow()<5?"Esta semana pasa de 2 a 1 día de fuerza.":"Esta semana quedaría en 0 de 1 día de fuerza.");});
+
+    test("«me voy dos semanas» (HU-115): la tarjeta dice que son de descanso y que la racha no se corta; ver_semana lo cuenta y se deshace",async app=>{
+      const fl=await listo(app,limpio()),l=7-app.w.todayDow(),ds=Array.from({length:14},(x,i)=>f(l+i)).filter(d=>app.ev("esFuerza")(app.w.planDe(d)));expect(ds).toHaveLength(4);
+      const sem=d=>app.w.diaLargo(app.ev("lunDe")(d)).replace(/^\S+ /,""),t=await vuelta(app,suelta1(...ds.map(d=>[d,"descanso"])),()=>{
+        expect(app.w.ponSemana({})).toBe(true);expect([f(l),f(l+7)].map(d=>app.w.semDescanso(d))).toEqual([true,true]);expect(app.w.semDescanso(f(0))).toBe(false);});
+      expect(t).toContain("De descanso: la del "+sem(f(l))+" y la del "+sem(f(l+7))+". No suman ni cortan tu racha.");expect(t).not.toContain("pasa de");
+      const uno=await vuelta(app,suelta1([ds[0],"descanso"]),()=>{});expect(uno).toContain("La del "+sem(f(l))+" pasa de 2 a 1 día de fuerza.");
+      app.w.ponSemana(Object.fromEntries(ds.map(d=>[d,"rest"])));await di(app,"¿qué tengo puesto?",usa(["ver_semana",{}]),dice("Descanso."));expect(res(fl,fl.ll.length-1)).toContain("Más adelante, solo esas fechas: "+ds.map(d=>d+" descanso").join("; ")+".");app.w.localStorage.removeItem("rp_semana");});
 
     test("lo que no se puede mover vuelve al modelo con el motivo, y con dolor no entra lo que carga esa zona",async app=>{
       await listo(app,limpio());
-      expect(mal(app,suelta1([F.fecha(1),K]))).toContain("ya pasó");expect(mal(app,suelta1([f(14),K]))).toContain("plan_semana");expect(mal(app,suelta1([f(1),"no_existe"]))).toContain("no es una rutina");
+      expect(mal(app,suelta1([F.fecha(1),K]))).toContain("ya pasó");expect(mal(app,suelta1([f(28),K]))).toContain("plan_semana");expect(mal(app,suelta1([f(1),"no_existe"]))).toContain("no es una rutina");
       expect(mal(app,suelta1([f(1),K],[f(1),"nada"]))).toContain("dos veces");expect(mal(app,suelta1(["mañana",K]))).toContain("AAAA-MM-DD");expect(mal(app,{tipo:"dias_sueltos",dias:[]})).toContain("faltan");expect(mal(app,suelta1([f(1),"descanso"]))).toBe("ya está así");
       const H=()=>{const D=F.conHoy(F.dueno(),{plan:K,hecha:[K,"Empuje"]});return D;};await listo(app,H);expect(mal(app,suelta1([f(0),"descanso"],[f(1),K]))).toContain("hoy ya entrenó");
       const g=await listo(app,limpio());await di(app,"me duele el hombro",dice("Consulta."));await di(app,"pasa Empuje a mañana",propon([suelta1([f(0),"descanso"],[f(1),K])]),dice("Mejor no."));expect(res(g,g.ll.length-1)).toContain("carga la zona");expect(ultima(app)).toBe(undefined);});

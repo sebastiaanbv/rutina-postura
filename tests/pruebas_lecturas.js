@@ -233,6 +233,13 @@
       limpio(app,()=>Object.assign(espalda(TIR,null,TIR),{rp_deload:pasada}));app.w.renderProgress();
       expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de entrenos no hechos o de la semana de descarga."]);});
 
+    test("una semana de descanso (HU-115) entre las cuatro no es un entreno sin hacer: se dice con su nombre",app=>{
+      const W=app.w,sem=n=>W.weekStart(n),con=g=>{limpio(app,()=>Object.assign(espalda(TIR,null,TIR),{rp_weekgoal:g}));const h=[];
+        [1,2,3,4].filter(n=>n!==2).forEach(n=>app.ev("DIAS7").slice(0,W.weekGoal()).forEach(i=>{const f=W.masDias(sem(n),i);h.push({key:TIR,name:"Tirón",iso:W.dlocal(f).toISOString(),day:"",date:f.split("-").reverse().join("/"),time:"18:00",sets:10,vol:0,exDone:10,exTotal:10,dur:40,ids:[]});}));
+        app.w.localStorage.setItem("rp_history",JSON.stringify(h));return W.faltaPorque({key:"espalda",goal:99},app.leer("rp_logs"));};
+      expect(con({})).toContain("de entrenos no hechos");expect(con({})).not.toContain("de una semana de descanso");
+      expect(con({[sem(2)]:0})).toEqual(["de una semana de descanso"]);});
+
     test("no suma al que está probando una salida de «Estancado»: su serie temporal no se vuelve fija",app=>{
       const con=(id,n)=>()=>Object.assign(espalda(TIR),{rp_reset:{[id]:{accion:"serie",date:F.fecha(n)}}});
       limpio(app,con("jalon_pecho",3));expect(app.w.queSumar("espalda").id).toBe("remo_maquina");

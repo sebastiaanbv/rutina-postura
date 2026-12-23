@@ -480,6 +480,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .streak.sube .n{animation:stageIn var(--dur-pop) var(--ease-enter)}
   @keyframes latido{50%{transform:scale(1.25)}}
   .streak .wkring{display:inline-flex}
+  .streak .wkmoon{display:inline-flex;color:var(--mut)}   /* la semana de descanso (HU-115), en el sitio del anillo */
   /* barra de sobrecarga: la franja marca lo esperable, no el 100% */
   .ovbar{position:relative;height:8px;border-radius:var(--r-pill);background:var(--sunk);
     margin-top:9px;overflow:hidden}
@@ -1482,6 +1483,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hsem{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(8em,34%),1fr));gap:0 var(--s4);margin:4px 0 var(--s2);color:var(--hero-tx);font-size:var(--t-base)}
   .hsem>div{grid-column:1/-1;font-weight:var(--w-semi)}
   .hsem b{display:block;font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.5px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hsem .hdes{margin-bottom:10px}
   .hsem .ovbar{display:block;margin:6px 0 4px;background:rgba(255,255,255,.14)} .hsem .ovbar i{background:var(--hero-accent)}
   /* HU-39: el indice por zonas; las que no caben bajan de linea */
   .fzonas{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2em,1fr));gap:var(--s2);margin:var(--s2) 0;font-size:var(--t-sm)}
