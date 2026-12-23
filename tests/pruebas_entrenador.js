@@ -880,6 +880,27 @@
       await di(app,"hoy 30 minutos",propon([{tipo:"adaptar_hoy",rutina:"gym_empuje",ajustes:[{ejercicio_id:"press_hombro_db",accion:"quitar",series:null,por_id:null},{ejercicio_id:o,accion:"series",series:2,por_id:null}]}]));
       expect(app.$$("#entLog .entcard").pop().textContent).toMatch(/min/);await aplica(app);expect(app.w.campoSess(app.w.adaptDe("gym_empuje"),"quitar").press_hombro_db).toBeTruthy();toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
 
+    test("«la hack está ocupada, déjala para después»: solo con el entreno abierto, vuelve tras el siguiente, y se deshace (HU-107)",async app=>{
+      const K="gym_pierna",H="hack_squat",c={tipo:"dejar_despues",ejercicio_id:H},f=await listo(app),l=app.w.effList(K),sig=l[l.indexOf(H)+1],o=l.slice();o.splice(o.indexOf(H),2,sig,H);
+      const v=x=>app.ev("ENT_TIPOS").dejar_despues.v(x),nom=id=>app.ev("EX")[id].name;
+      /* sin nada abierto no hay orden que cambiar */
+      await di(app,"la hack está ocupada",propon([c]),dice("Abre la rutina y lo hacemos."));expect(!!ultima(app)).toBe(false);expect(res(f,1)).toContain("no hay un entreno de hoy abierto");
+      app.w.openRoutine(K);app.w.startRoutine(H);const paso=()=>app.ev("[steps[stepi].id,steps[stepi].setNo]");
+      /* recien abierto, sin series; y con una hecha */
+      for(const n of [0,1]){if(n){app.w.startRoutine(H);app.ev("curW=50;curReps=9;curRir=null");app.w.logSet(app.w.doseHoy(K,H).rest);app.w.clearTimer();app.w.advance();}
+        const antes=rp(),P=paso();expect(P).toEqual([H,n+1]);await di(app,"la hack está ocupada, déjala para después",propon([c]));expect(cambio(antes)).toEqual([]);
+        const t=app.$$("#entLog .entcard").pop().textContent;expect(t).toContain(nom(H));expect(t).toContain("vuelve después de "+nom(sig));expect(t.indexOf("se conserva")>=0).toBe(!!n);
+        await aplica(app);expect([n,ultima(app).e,app.w.effList(K),paso()]).toEqual([n,"hecho",o,[sig,1]]);expect(app.leer("rp_session").order).toEqual(o);expect(app.w.effList(K,app.ev("SIEMPRE"))).toEqual(l);
+        expect((app.w.sessLog(K)[H]||[]).length).toBe(n);
+        /* lo que ve despues: el orden de hoy */
+        expect(app.w.entVerRutina({rutina:K})).toContain("aplazado hoy");
+        toca(app,"Deshacer");expect([n,app.w.effList(K),paso()]).toEqual([n,l,[H,n+1]]);
+        expect(cambio(antes).filter(x=>x[0]!=="rp_session")).toEqual([]);expect((app.leer("rp_session")||{}).order).toBe(undefined);}
+      /* el último, uno ya hecho o uno de otra rutina no; el error dice qué queda */
+      expect(v({ejercicio_id:l[l.length-1]}).e).toContain("es el último");expect(v({ejercicio_id:"press_banca_db"}).e).toContain("no queda por hacer");expect(v({ejercicio_id:"no_existe"}).e).toContain("no queda por hacer");
+      /* y desde fuera del guiado, con la sesión a medias, igual */
+      app.w.history.back();await app.hasta(()=>!app.$("#entov.show"),3000,"que cierre");app.w.guidedExit();await app.hasta(()=>app.activa()!=="guided",3000,"que salga");expect(v({ejercicio_id:H}).l[0][2]).toBe("vuelve después de "+nom(sig));app.reiniciarMemoria();});
+
     test("recordatorios: sin permiso de avisos no se encienden y lo dice; con permiso, sí",async app=>{
       await listo(app);const N=app.w.Notification,pon=p=>{const C=function(){};C.permission=p;C.requestPermission=async()=>p;app.w.Notification=C;},c={tipo:"recordatorios",encendidos:true,horas:["06:30"],dias:"entreno"},antes=rp();
       try{pon("denied");await di(app,"avísame a las 6:30",propon([c]));await aplica(app);expect(cambio(antes)).toEqual([]);expect(app.texto("#entLog .entcard [role=alert]")).toContain("no dio permiso");
@@ -905,6 +926,95 @@
     test("con objetivo de salud: no ofrece descarga y el texto que ve no trae jerga suya",async app=>{
       const f=await listo(app,F.madre);await di(app,"x",propon([{tipo:"descarga",accion:"empezar"}]),dice("No hace falta."));expect(res(f,1)).toContain("salud");
       expect(charla(app)).not.toMatch(/\b(rir|hipertrofia|volumen|al fallo)\b/i);});
+  });
+
+  /* la hoja del entrenador se abre encima del guiado: lo que aplica no puede cortar lo que corre debajo */
+  escenario("Entrenador · un cambio en plena rutina no toca el reloj (HU-107)",F.dueno,()=>{
+    const K="gym_pierna",PI="prensa_inclinada",HK="hack_squat",nom=(app,id)=>app.ev("EX")[id].name,paso=app=>app.ev("[steps[stepi].id,steps[stepi].setNo]");
+    const serie=async(app,w,r)=>{await app.espera(320);app.calma();app.ev("curW="+w+";curReps="+r+";curRir=null");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");};
+    /* descansando tras n series de id */
+    const descansa=async(app,id,n)=>{app.w.openRoutine(K);app.w.startRoutine(id);for(let i=0;i<n;i++){if(i)app.w.skipRest();await serie(app,50,10);}};
+    const reloj=app=>[app.ev("restEnds"),app.ev("tId"),app.$("#guided .ring.rest")],mismo=(app,a)=>reloj(app).map((x,i)=>x===a[i]),sigue=app=>app.texto("#guided .gsig .nextup").replace(/\s+/g," ");
+    /* la segunda persona, sin nada a medias */
+    const libreM=()=>{const D=F.madre();delete D.rp_session;return D;};
+    const hoyAd=(id,accion,o)=>({tipo:"adaptar_hoy",rutina:K,ajustes:[Object.assign({ejercicio_id:id,accion:accion,series:null,por_id:null},o||{})]}),
+      suplente=(app,id)=>{const D=app.w.iaAdDatos(K),f=D.filas.find(y=>y.id===id);return D.perm.find(y=>f.sirve(y));};
+    /* [que, series hechas, el cambio, lo que se anuncia, el paso que abre al acabar] */
+    const L=[
+      ["agrega uno a otra rutina",1,a=>{const c=id=>({tipo:"poner_ejercicio",rutina:"gym_tiron",ejercicio_id:id,detras_de:null,series:null});return c(Object.keys(a.ev("EX")).find(id=>!a.ev("ENT_TIPOS").poner_ejercicio.v(c(id)).e));},a=>/^Sigue: Serie 2 de 3/,a=>[PI,2]],
+      ["las series de otro, para siempre",1,a=>({tipo:"dosis",rutina:K,ejercicio_id:"extension_cuadriceps",series:2,descanso_s:null}),a=>/^Sigue: Serie 2 de 3/,a=>[PI,2]],
+      ["una serie menos de este",1,a=>hoyAd(PI,"series",{series:2}),a=>/^Sigue: Serie 2 de 2/,a=>[PI,2]],
+      ["este se queda en las que ya van",2,a=>hoyAd(PI,"series",{series:2}),(a,x)=>new RegExp("^Después: Serie 1 de \\d · "+nom(a,x.det).replace(/[()]/g,"\\$&")),(a,x)=>[x.det,1]],
+      ["este se hace con otro",1,(a,x)=>hoyAd(PI,"cambiar",{por_id:x.por}),(a,x)=>new RegExp("^Después: Serie 1 de \\d · "+nom(a,x.por).replace(/[()]/g,"\\$&")),(a,x)=>[x.por,1]],
+      ["este se deja para después",1,a=>({tipo:"dejar_despues",ejercicio_id:PI}),(a,x)=>new RegExp("^Después: Serie 1 de \\d · "+nom(a,x.det).replace(/[()]/g,"\\$&")),(a,x)=>[x.det,1]]];
+    L.forEach(([que,n,cambioDe,anuncia,abre])=>test("descansando, "+que+": el reloj y su aviso siguen, y se anuncia lo que viene de verdad; también al deshacer",async app=>{
+      await listo(app);const W=app.w,not=[],or={c:W.clearRestNotif,s:W.scheduleRestNotif,b:W.beep};
+      try{await descansa(app,PI,n);const l=W.effList(K),x={det:l[l.indexOf(PI)+1],por:suplente(app,PI)},a=reloj(app),t0=sigue(app),antes=rp();expect(t0).toMatch(/^Sigue: Serie /);
+        W.clearRestNotif=()=>not.push("quita");W.scheduleRestNotif=()=>not.push("pone");
+        await di(app,"cambia",propon([cambioDe(app,x)]));await aplica(app);expect([que,ultima(app).e]).toEqual([que,"hecho"]);
+        expect([que,mismo(app,a),not]).toEqual([que,[true,true,true],[]]);expect(sigue(app)).toMatch(anuncia(app,x));
+        /* cerrada la app aqui, se retoma en lo que se anuncia */
+        const ss=app.leer("rp_session").paso;expect([ss.id,ss.setNo]).toEqual(abre(app,x));
+        toca(app,"Deshacer");expect([que,mismo(app,a),not,sigue(app)]).toEqual([que,[true,true,true],[],t0]);
+        expect(cambio(antes).filter(z=>z[0]!=="rp_session")).toEqual([]);expect(app.leer("rp_session").paso.id).toBe(PI);
+        /* y otra vez, hasta el final del descanso: suena, avisa y abre esa serie */
+        await di(app,"otra vez",propon([cambioDe(app,x)]));await aplica(app);W.beep=()=>not.push("suena");
+        app.ev("restEnds=Date.now()-1;tickFn()");expect([que,not,paso(app)]).toEqual([que,["suena","quita"],abre(app,x)]);
+        /* el que se acabo queda hecho; el que se dejo a medias, no */
+        expect([que,W.isChecked(K,PI)]).toEqual([que,n===2]);expect(W.sessLog(K)[PI]).toHaveLength(n);
+      }finally{W.clearRestNotif=or.c;W.scheduleRestNotif=or.s;W.beep=or.b;}app.reiniciarMemoria();}));
+
+    test("descansando, si quita justo el que venía, el descanso sigue y anuncia el siguiente",async app=>{
+      await listo(app);await descansa(app,PI,3-1);const l=app.w.effList(K),d1=l[l.indexOf(PI)+1],d2=l[l.indexOf(PI)+2];
+      await di(app,"dos series",propon([hoyAd(PI,"series",{series:2})]));await aplica(app);const a=reloj(app);expect(sigue(app)).toContain(nom(app,d1));
+      await di(app,"y quita ese",propon([hoyAd(d1,"quitar")]));await aplica(app);expect(mismo(app,a)).toEqual([true,true,true]);expect(sigue(app)).toContain(nom(app,d2));
+      app.w.skipRest();expect(paso(app)).toEqual([d2,1]);expect(app.w.isChecked(K,PI)).toBe(true);app.reiniciarMemoria();});
+
+    test("en la serie, un cambio en otra parte no borra lo puesto ni «Corrigiendo la serie»; tampoco al deshacer",async app=>{
+      await listo(app);await descansa(app,PI,1);app.w.skipRest();const c={tipo:"dosis",rutina:K,ejercicio_id:"extension_cuadriceps",series:2,descanso_s:null},ve=()=>[app.texto("#lw"),app.texto("#lr"),app.ev("curRir"),app.texto("#guided .corrige")];
+      app.ev("curW=62.5;curReps=7");app.w.renderStep(true);app.w.setRir(1);let v=ve();expect(v).toEqual(["62,5","7",1,""]);
+      await di(app,"x",propon([c]));await aplica(app);expect([paso(app),ve()]).toEqual([[PI,2],v]);toca(app,"Deshacer");expect([paso(app),ve()]).toEqual([[PI,2],v]);
+      app.w.guidedBack();app.ev("curReps=9");app.w.renderStep(true);v=ve();expect(v[3]).toContain("Corrigiendo la serie 1");
+      await di(app,"x",propon([c]));await aplica(app);expect([paso(app),ve()]).toEqual([[PI,1],v]);toca(app,"Deshacer");expect([paso(app),ve()]).toEqual([[PI,1],v]);
+      /* y sigue siendo una correccion: no se anota otra */
+      await app.espera(320);app.calma();app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");expect(app.w.sessLog(K)[PI].map(x=>[x.w,x.reps])).toEqual([[50,9]]);
+      app.reiniciarMemoria();});
+
+    test("con la cuenta de un sostén en marcha, tampoco se para ni se pierde",async app=>{
+      await listo(app);const E="salud_equilibrio",G="caminata_granjero";app.w.openRoutine(E);app.w.startRoutine(G);app.$("#startT").click();const a=()=>[app.ev("tEnds"),app.ev("tId"),app.$("#guided .ring"),app.$("#pareT")],x=a();
+      await di(app,"x",propon([{tipo:"dosis",rutina:K,ejercicio_id:"extension_cuadriceps",series:2,descanso_s:null}]));await aplica(app);expect(a().map((y,i)=>y===x[i])).toEqual([true,true,true,true]);
+      toca(app,"Deshacer");expect(a().map((y,i)=>y===x[i])).toEqual([true,true,true,true]);
+      app.ev("tEnds=Date.now()-1;tickFn()");expect(app.w.holdsDe(G).slice(-1)[0].ok).toBe(true);app.w.clearTimer();app.reiniciarMemoria();});
+
+    test("en casa, con sostenes y con lados: si ya van las que quedan, viene el siguiente y el de ahora queda hecho; si no, su serie",async app=>{
+      await listo(app,libreM);const E="salud_equilibrio",W=app.w;W.openRoutine(E);const l=W.effList(E);
+      for(const G of ["caminata_granjero","equilibrio_unipodal"]){const n=W.doseHoy(E,G).sets,det=l[l.indexOf(G)+1];expect(n>1).toBe(true);
+        W.startRoutine(G);const acaba=()=>{app.calma();app.$("#startT")&&app.$("#startT").click();app.ev("tEnds=Date.now()-1;tickFn()");};acaba();if(!app.$("#guided .ring.rest"))acaba();expect([G,!!app.$("#guided .ring.rest")]).toEqual([G,true]);
+        const a=reloj(app),t0=sigue(app);expect(t0).toContain("2");await di(app,"solo una",propon([{tipo:"dosis",rutina:E,ejercicio_id:G,series:1,descanso_s:null}]));await aplica(app);
+        expect([G,mismo(app,a),sigue(app).indexOf(nom(app,det))>=0]).toEqual([G,[true,true,true],true]);toca(app,"Deshacer");expect([G,mismo(app,a),sigue(app)]).toEqual([G,[true,true,true],t0]);
+        await di(app,"solo una",propon([{tipo:"dosis",rutina:E,ejercicio_id:G,series:1,descanso_s:null}]));await aplica(app);W.skipRest();expect([G,paso(app)[0],W.isChecked(E,G)]).toEqual([G,det,true]);}
+      app.reiniciarMemoria();});
+
+    test("aplazar por el entrenador el sostén que está contando lo para y pasa al siguiente",async app=>{
+      await listo(app,libreM);const E="salud_equilibrio",G="caminata_granjero",W=app.w;W.openRoutine(E);const l=W.effList(E),det=l[l.indexOf(G)+1];W.startRoutine(G);app.$("#startT").click();
+      await di(app,"después",propon([{tipo:"dejar_despues",ejercicio_id:G}]));await aplica(app);expect([paso(app)[0],app.ev("tId")]).toEqual([det,null]);
+      toca(app,"Deshacer");expect(paso(app)[0]).toBe(G);app.reiniciarMemoria();});
+
+    test("en el repaso de lo que faltó, el descanso anuncia el que sigue en el repaso",async app=>{
+      await listo(app);const W=app.w,l=W.effList(K);await descansa(app,l[l.length-1],1);W.skipRest();const r=[HK,"maquina_gluteo"];app.ev("sessRepaso="+JSON.stringify(r));W.startRoutine(HK);await serie(app,50,10);const a=reloj(app);
+      await di(app,"cámbiala",propon([hoyAd(HK,"cambiar",{por_id:suplente(app,HK)})]));await aplica(app);const por=W.effList(K).find(x=>l.indexOf(x)<0);expect([mismo(app,a),sigue(app).indexOf(nom(app,por))>=0]).toEqual([[true,true,true],true]);
+      await di(app,"y quítala",propon([hoyAd(por,"quitar")]));await aplica(app);expect([mismo(app,a),sigue(app).indexOf(nom(app,"maquina_gluteo"))>=0]).toEqual([[true,true,true],true]);app.reiniciarMemoria();});
+
+    test("«me molesta»: anotada por el entrenador quita la subida de hoy en la serie y sin parar el descanso, y al deshacer vuelve",async app=>{
+      await listo(app);app.w.openRoutine(K);app.w.startRoutine(PI);const v=()=>[app.texto("#lw"),app.texto("#lr"),app.texto("#guided .duele span")],a=v(),u=app.w.lastLog(PI).sets[0],HOY=F.fecha(0),M={tipo:"molestia",dia:HOY,ejercicio_id:PI,molesto:true};
+      await di(app,"me molesta en la prensa",propon([M]));await aplica(app);
+      expect([app.leer("rp_pain")[PI].slice(-1)[0],v()]).toEqual([HOY,[app.w.fmtC(u.w),String(u.reps),"Si te duele, para aquí"]]);toca(app,"Deshacer");expect(v()).toEqual(a);
+      await serie(app,50,10);const r=reloj(app);await di(app,"me molesta en la prensa",propon([M]));await aplica(app);expect(mismo(app,r)).toEqual([true,true,true]);app.w.skipRest();expect(v()).toEqual(["50","10","Si te duele, para aquí"]);app.reiniciarMemoria();});
+
+    test("si lo que se aplica cierra o descarta el entreno, ya no hay descanso que conservar",async app=>{
+      await listo(app);await descansa(app,PI,1);const q=app.w.clearRestNotif;let n=0;app.w.clearRestNotif=()=>{n++;q();};
+      try{await di(app,"descártalo",propon([{tipo:"descartar_hoy"}]));await aplica(app);}finally{app.w.clearRestNotif=q;}
+      expect([app.leer("rp_session"),app.$("#guided .ring.rest"),app.ev("tId"),n>0]).toEqual([null,null,null,true]);app.reiniciarMemoria();});
   });
 
   /* lo que se podia a mano y no por aqui */

@@ -523,8 +523,34 @@
       app.reiniciarMemoria();});
   });
 
-  /* ==== HU-22: dejar un ejercicio para el final ==== */
-  escenario("Guiado · dejar un ejercicio para el final (HU-22)",F.dueno,()=>{
+  /* ==== HU-107: lo que cambia la rutina en pleno descanso no para el reloj ==== */
+  escenario("Guiado · nada de lo que cambia descansando borra el reloj (HU-107)",F.dueno,()=>{
+    const descansa=async(app,w,r)=>{await app.espera(320);app.calma();app.ev("curW="+w+";curReps="+r+";curRir=null");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.calma();};
+    const reloj=app=>[app.ev("restEnds"),app.ev("tId"),app.$("#guided .ring.rest")],mismo=(app,a)=>reloj(app).map((x,i)=>x===a[i]),T=[true,true,true],sigue=app=>app.texto("#guided .gsig .nextup").replace(/\s+/g," ");
+    test("«Cambiar ejercicio» y «Deshacer» del aviso: el descanso sigue y anuncia el nuevo, y el de antes al deshacer",async app=>{
+      abre(app);const D=app.w.doseHoy(K,PB).sets;await descansa(app,30,8);let a=reloj(app);
+      app.w.openSwap(K,PB);await elige(app,PD,SOLO);expect(mismo(app,a)).toEqual(T);expect(sigue(app)).toMatch(/^Después: Serie 1 de \d · /);expect(sigue(app)).toContain(app.ev("EX")[PD].name);
+      app.w.skipRest();expect(paso(app)).toEqual([PD,1]);expect([app.w.isChecked(K,PB),reps(app,PB)]).toEqual([false,["30x8"]]);
+      /* no volver a proponer uno, registrar la primera del que entra y arrepentirse a tiempo */
+      abre(app);const o=ids(app,K);app.w.openExcluir(PB);await app.espera(320);boton(app,"No volver a proponer","#swapBody").click();await sinHoja(app);const en=paso(app)[0];expect(en).not.toBe(PB);
+      await descansa(app,20,9);a=reloj(app);const t=app.$("#toast .tact");expect(t.textContent).toBe("Deshacer");t.click();
+      expect(mismo(app,a)).toEqual(T);expect(sigue(app)).toMatch(new RegExp("^Después: Serie 1 de "+D));app.w.skipRest();expect(paso(app)).toEqual([PB,1]);expect(reps(app,en).map(x=>x.split("x")[1])).toEqual(["9"]);app.reiniciarMemoria();});
+    test("con «Más» abierta escribiendo la nota: series, salto y molestia no paran el descanso ni la cierran",async app=>{
+      abre(app);const D=app.w.doseHoy(K,PB).sets;app.abreMas();const n=app.$("#masBody #notaHoy");n.focus();n.value="codo a 45";n.dispatchEvent(new app.w.Event("input",{bubbles:true}));
+      app.ev("curW=30;curReps=8");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");n.blur();app.calma();const a=reloj(app),Q=q=>app.$("#masBody "+q);
+      expect(!!app.$("#masov.show")).toBe(true);Q('[aria-label="Una serie menos"]').click();expect(mismo(app,a)).toEqual(T);expect(sigue(app)).toContain("Serie 2 de "+(D-1));expect(Q(".stepper b").textContent).toBe(String(D-1));
+      app.calma();Q('[onclick*="togglePain"]').click();expect(mismo(app,a)).toEqual(T);expect(Q('[onclick*="togglePain"]').getAttribute("aria-pressed")).toBe("true");
+      app.calma();app.w.setInc(5);expect(mismo(app,a)).toEqual(T);expect(app.leer("rp_inc")[PB]).toBe(5);
+      expect(!!app.$("#masov.show")).toBe(true);await app.cierraMas();expect(mismo(app,a)).toEqual(T);app.w.skipRest();expect(paso(app)).toEqual([PB,2]);app.reiniciarMemoria();});
+    test("lo que se guarda para la notificación con la app fuera dice lo que viene ahora",async app=>{
+      abre(app);await descansa(app,30,8);app.w.openSwap(K,PB);await elige(app,PD,SOLO);expect(!!app.$("#guided .ring.rest")).toBe(true);const t=app.w.sigueTexto();
+      expect(t).toContain(app.w.shortName(PD));const sg=app.w.suggestLoad(PD);expect(t).toContain(app.w.fmtSet({w:sg.w,reps:sg.reps},PD));
+      /* salir en ese descanso guarda ese paso */
+      app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");app.w.startRoutine();expect(paso(app)).toEqual([PD,1]);app.reiniciarMemoria();});
+  });
+
+  /* ==== HU-22 y HU-107: dejar un ejercicio para despues del siguiente ==== */
+  escenario("Guiado · dejar un ejercicio para después del siguiente (HU-22, HU-107)",F.dueno,()=>{
     const DEJAR="Dejar para después",SEIS="prueba_seis",
       L=[PB,"fondos_paralelas","press_hombro_db","elevaciones_laterales","extension_triceps_polea","elevacion_pantorrilla"];
     /* una rutina de 6 ejercicios con carga, solo mientras dura la prueba */
@@ -533,82 +559,103 @@
     const deja=async app=>{await app.espera(320);const b=enMas(app,DEJAR);if(!b)throw new Error("no está «"+DEJAR+"»");b.click();await app.espera(320);};
     const todas=async(app,w,r)=>{const id=paso(app)[0];while(app.ev("stepi<steps.length&&!!steps[stepi]&&steps[stepi].id")===id&&app.$("#guided .gbtn.go")&&!app.$("#guided .done"))await registra(app,w,r);};
     const orden=app=>app.ev("steps.map(s=>s.id).filter((x,i,a)=>a.indexOf(x)===i)");
-    const mueve=(l,id)=>l.filter(x=>x!==id).concat(id);
+    /* l con id justo detras de tras */
+    const mueve=(l,id,tras)=>{const q=l.filter(x=>x!==id);q.splice(q.indexOf(tras)+1,0,id);return q;};
+    const nom=(app,id)=>app.ev("sinParentesis("+JSON.stringify(id)+")"),vuelve=(app,tras)=>"Vuelve después de "+nom(app,tras);
 
-    test("en una rutina de 6, dejar el 2.º lo manda entero al final: se sigue con el 3.º y la sesión guarda el orden",app=>conSeis(app,async()=>{
+    test("un nombre largo se lee entero, sin puntos suspensivos, antes y después de dejarlo",async app=>{
+      const A="salud_fuerza_a",Z="Zancada estática con apoyo";abre(app,F.vacio,A,"sentadilla_silla");expect(app.masTexto(".vuelve")).toBe("Si lo dejas, vuelve después de "+Z+".");
+      await deja(app);expect(app.texto("#toast")).toContain("Vuelve después de "+Z);app.reiniciarMemoria();});
+    test("en una rutina de 6, dejar el 2.º lo pone entero detrás del 3.º, lo dice, y vuelve solo al acabarlo; la sesión guarda el orden",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[0]);await todas(app,30,8);expect(paso(app)).toEqual([L[1],1]);
-      const n=app.ev("steps.length"),sw=app.leer("rp_swaps"),R=JSON.stringify(app.ev("ROUTINES."+SEIS));
+      const n=app.ev("steps.length"),sw=app.leer("rp_swaps"),R=JSON.stringify(app.ev("ROUTINES."+SEIS)),o=mueve(L,L[1],L[2]);
+      expect(app.masTexto(".vuelve")).toBe("Si lo dejas, vuelve después de "+nom(app,L[2])+".");
       await deja(app);
-      expect(paso(app)).toEqual([L[2],1]);
-      expect(app.leer("rp_session").order).toEqual(mueve(L,L[1]));
-      expect(orden(app)).toEqual(mueve(L,L[1]));expect(ids(app,SEIS)).toEqual(mueve(L,L[1]));
+      expect(paso(app)).toEqual([L[2],1]);expect(app.texto("#toast")).toContain(vuelve(app,L[2]));
+      expect(app.leer("rp_session").order).toEqual(o);
+      expect(orden(app)).toEqual(o);expect(ids(app,SEIS)).toEqual(o);
       const d=app.w.dose(SEIS,L[1]).sets;expect(app.ev("steps.length")).toBe(n);
-      expect(app.ev("steps.slice(-"+d+").map(s=>s.id+s.setNo)")).toEqual(Array.from({length:d},(x,i)=>L[1]+(i+1)));
+      expect(app.ev("steps.filter(s=>s.id==="+JSON.stringify(L[1])+").map(s=>s.exI+'.'+s.setNo)")).toEqual(Array.from({length:d},(x,i)=>"3."+(i+1)));
       /* el contador va con el orden de hoy, y nada mas cambia */
       expect(app.ev("[steps[stepi].exI,steps[steps.length-1].exI]")).toEqual([2,6]);
-      expect(app.leer("rp_swaps")).toEqual(sw);expect(JSON.stringify(app.ev("ROUTINES."+SEIS))).toBe(R);}));
-    test("con series ya hechas, se conservan y al final solo salen las que faltan, una vez cada una",app=>conSeis(app,async()=>{
+      expect(app.leer("rp_swaps")).toEqual(sw);expect(JSON.stringify(app.ev("ROUTINES."+SEIS))).toBe(R);
+      await todas(app,20,10);expect(paso(app)).toEqual([L[1],1]);await todas(app,20,10);expect(paso(app)).toEqual([L[3],1]);}));
+    test("otro toque lo aplaza uno más, y sigue sin irse al final",app=>conSeis(app,async()=>{
+      abre(app,F.dueno,SEIS,L[0]);await deja(app);await todas(app,20,10);expect(paso(app)).toEqual([L[0],1]);
+      await deja(app);expect(paso(app)).toEqual([L[2],1]);expect(ids(app,SEIS)).toEqual([L[1],L[2],L[0],L[3],L[4],L[5]]);
+      expect(app.texto("#toast")).toContain(vuelve(app,L[2]));}));
+    test("con series ya hechas, se conservan y al volver solo salen las que faltan, una vez cada una",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await registra(app,30,7);await deja(app);
       expect(paso(app)).toEqual([L[1],1]);expect(reps(app,L[0])).toEqual(["30x8","30x7"]);
-      for(let i=1;i<6;i++){expect(paso(app)[0]).toBe(L[i]);await todas(app,20,10);}
-      expect(paso(app)).toEqual([L[0],3]);
-      await todas(app,30,6);expect(!!app.$("#guided .done")).toBe(true);
+      await todas(app,20,10);expect(paso(app)).toEqual([L[0],3]);await todas(app,30,6);
+      for(let i=2;i<6;i++){expect(paso(app)[0]).toBe(L[i]);await todas(app,20,10);}
+      expect(!!app.$("#guided .done")).toBe(true);
       const n=app.w.dose(SEIS,L[0]).sets,u=app.leer("rp_logs")[L[0]].filter(r=>r.date===HOY);
       expect(u.map(r=>r.sets.map(x=>x.w+"x"+x.reps))).toEqual([["30x8","30x7"].concat(Array.from({length:n-2},()=>"30x6"))]);
       expect(app.leer("rp_history")[0].exDone).toBe(6);expect(app.leer("rp_session")).toBe(null);}));
     test("salir y volver, cambiar las series o recargar deja en el mismo paso y con el mismo orden",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await deja(app);await registra(app,20,9);
-      const o=mueve(L,L[0]),mismo=()=>expect([paso(app),orden(app)]).toEqual([[L[1],2],o]);mismo();
+      const o=mueve(L,L[0],L[1]),mismo=()=>expect([paso(app),orden(app)]).toEqual([[L[1],2],o]);mismo();
       app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");app.w.resumeGuided(SEIS);mismo();
       await app.espera(320);app.w.gAdjSets(1);mismo();app.w.gAdjSets(-1);mismo();
       app.reiniciarMemoria();app.w.resumeGuided(SEIS);mismo();
       app.reiniciarMemoria();app.w.openRoutine(SEIS);app.$("#routCta .btn").click();mismo();}));
-    test("«Continuar» no devuelve al que se acaba de posponer con series a medias: antes lo demás, y al final sus series que faltan",app=>conSeis(app,async()=>{
+    test("«Continuar» no devuelve al que se acaba de posponer con series a medias: antes el que lo separa, y después sus series que faltan",app=>conSeis(app,async()=>{
       /* salir guarda el paso; aqui sin el atras del historial, que se repite */
       const continua=()=>{app.w.touchSess(app.ev("stepi"));app.reiniciarMemoria();app.w.openRoutine(SEIS);app.$("#routCta .btn").click();return paso(app);};
       abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await registra(app,30,7);await deja(app);
-      expect(continua()).toEqual([L[1],1]);await todas(app,20,10);expect(continua()).toEqual([L[2],1]);
+      expect(continua()).toEqual([L[1],1]);
       /* otro a medias que no se pospuso si va delante */
-      await registra(app,10,10);app.w.startRoutine(L[3]);expect(continua()).toEqual([L[2],2]);
-      [2,3,4,5].forEach(i=>app.w.markCheck(SEIS,L[i],true));expect(continua()).toEqual([L[0],3]);
+      await registra(app,10,10);app.w.startRoutine(L[3]);expect(continua()).toEqual([L[1],2]);
+      await todas(app,20,10);expect(continua()).toEqual([L[0],3]);
       expect(reps(app,L[0])).toEqual(["30x8","30x7"]);}));
-    test("la lista de la rutina lo enseña al final, en su propio bloque, y Finalizar también",async app=>{
-      abre(app);await registra(app,30,8);await deja(app);app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
-      const filas=app.$$("#routine .ex[data-ex]").map(x=>x.dataset.ex).slice(0,ids(app,K).length);
-      expect(filas).toEqual(ids(app,K));expect(filas[filas.length-1]).toBe(PB);
-      expect(app.$('#routine .ex[data-ex="'+PB+'"]').closest(".exgroup").querySelector(".btit").textContent).toContain("Para el final");
+    test("la lista de la rutina lo enseña en su sitio de hoy, y lo dice; si queda el último, en su propio bloque; y Finalizar también",async app=>{
+      const filas=()=>app.$$("#routine .ex[data-ex]").map(x=>x.dataset.ex).slice(0,ids(app,K).length),fila=id=>app.$('#routine .ex[data-ex="'+id+'"]'),
+        titulo=id=>fila(id).closest(".exgroup").querySelector(".btit").textContent.trim();
+      abre(app);const l0=ids(app,K),sig=l0[l0.indexOf(PB)+1];await registra(app,30,8);await deja(app);app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
+      expect(filas()).toEqual(ids(app,K));expect(ids(app,K)).toEqual(mueve(l0,PB,sig));
+      expect([titulo(PB),fila(PB).textContent.indexOf("aplazado hoy")>=0,fila(sig).textContent.indexOf("aplazado hoy")>=0]).toEqual(["Entrenamiento",true,false]);
       /* tocarlo alli lleva a la serie que falta */
       app.w.startRoutine(PB);expect(paso(app)).toEqual([PB,2]);
       app.w.openFinish();expect(app.texto("#finBody")).toContain(app.w.shortName(PB));app.$("#finov").classList.remove("show");
       expect(app.w.cuentaBase(K,[PB]).exBaseDone).toBe(1);
+      const [a,b]=l0.slice(-2);app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);app.w.startRoutine(a);await deja(app);expect(paso(app)[0]).toBe(b);
+      app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");expect(filas()).toEqual(mueve(l0,a,b));expect(titulo(a)).toContain("Para el final");
       app.reiniciarMemoria();});
-    test("dos pospuestos salen en el orden en que se dejaron, y agregar o quitar uno no los mueve",app=>conSeis(app,async()=>{
+    test("dos ocupados seguidos: no se vuelve al que se acaba de dejar, y cada uno sale después del que se dijo; agregar o quitar uno no los mueve",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[1]);await deja(app);expect(paso(app)).toEqual([L[2],1]);await deja(app);
-      expect(paso(app)).toEqual([L[3],1]);expect(ids(app,SEIS)).toEqual([L[0],L[3],L[4],L[5],L[1],L[2]]);
+      expect(paso(app)).toEqual([L[3],1]);expect(app.texto("#toast")).toContain(vuelve(app,L[3]));
+      expect(ids(app,SEIS)).toEqual([L[0],L[3],L[2],L[1],L[4],L[5]]);
       app.w.jset("rp_extras",{[SEIS]:["pec_deck"]});
-      expect(ids(app,SEIS)).toEqual([L[0],L[3],L[4],L[5],"pec_deck",L[1],L[2]]);
+      expect(ids(app,SEIS)).toEqual([L[0],L[3],L[2],L[1],L[4],L[5],"pec_deck"]);
       app.w.jset("rp_extras",{[SEIS]:[]});
-      /* y dejar tambien los demas da la vuelta, sin perder ninguno */
-      await deja(app);await deja(app);await deja(app);
-      expect(paso(app)).toEqual([L[1],1]);expect(ids(app,SEIS)).toEqual(L);}));
+      /* y dejar todos da la vuelta, sin perder ninguno ni rebotar entre dos */
+      const v=[];for(let i=0;i<8;i++){await deja(app);v.push(paso(app)[0]);}
+      expect([...new Set(v)].sort()).toEqual(L.slice(1).sort());expect(ids(app,SEIS).slice().sort()).toEqual(L.slice().sort());
+      /* con algo hecho por medio ya no son «recien dejados»: el siguiente es el que va detras */
+      abre(app,F.dueno,SEIS,L[0]);await deja(app);await registra(app,20,10);await deja(app);expect(paso(app)).toEqual([L[0],1]);
+      expect(ids(app,SEIS)).toEqual(L);}));
     test("no sale en el último que queda por hacer, ni en uno ya terminado",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[5]);expect(hay(app,DEJAR)).toBe(false);expect(hay(app,"Saltar ejercicio")).toBe(true);
+      /* y dice por que no esta */
+      expect(app.masTexto(".vuelve")).toBe("Es el último que queda: no hay otro para hacer antes.");
       app.w.markCheck(SEIS,L[5],true);app.w.startRoutine(L[4]);expect(hay(app,DEJAR)).toBe(false);
       app.w.startRoutine(L[3]);expect(hay(app,DEJAR)).toBe(true);
       const n=app.w.dose(SEIS,L[3]).sets;for(let i=0;i<n;i++)await registra(app,10,12);
-      expect(paso(app)[0]).toBe(L[4]);app.w.guidedBack();expect(paso(app)[0]).toBe(L[3]);expect(hay(app,DEJAR)).toBe(false);}));
+      expect(paso(app)[0]).toBe(L[4]);app.w.guidedBack();expect(paso(app)[0]).toBe(L[3]);expect([hay(app,DEJAR),app.masTexto(".vuelve")]).toEqual([false,""]);}));
     test("otra sesión empieza con el orden del programa: otro día, otra rutina o tras cerrar",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await deja(app);
       const s=app.leer("rp_session"),gt=ids(app,"gym_tiron");
       app.w.jset("rp_session",Object.assign({},s,{date:AYER}));app.reiniciarMemoria();
-      expect(ids(app,SEIS)).toEqual(L);expect(ids(app,SEIS,AYER)).toEqual(mueve(L,L[0]));
-      app.w.jset("rp_session",s);expect(ids(app,"gym_tiron")).toEqual(gt);expect(ids(app,SEIS)).toEqual(mueve(L,L[0]));
+      expect(ids(app,SEIS)).toEqual(L);expect(ids(app,SEIS,AYER)).toEqual(mueve(L,L[0],L[1]));
+      app.w.jset("rp_session",s);expect(ids(app,"gym_tiron")).toEqual(gt);expect(ids(app,SEIS)).toEqual(mueve(L,L[0],L[1]));
       app.w.finishSession(SEIS,"sheet");expect(ids(app,SEIS)).toEqual(L);}));
-    test("en el repaso de lo que faltó también se puede dejar para el final, y vuelve a salir",app=>conSeis(app,async()=>{
+    test("en el repaso de lo que faltó también se puede dejar para después, y vuelve a salir",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[3]);for(let i=3;i<6;i++)await todas(app,20,10);
       expect(app.texto("#guided")).toContain("Te faltan 3 ejercicios");await app.espera(320);app.calma();boton(app,"Hacerlos ahora").click();
       expect(paso(app)).toEqual([L[0],1]);await registra(app,30,8);await deja(app);
-      expect(paso(app)).toEqual([L[1],1]);await todas(app,20,10);expect(paso(app)).toEqual([L[2],1]);await todas(app,20,10);
+      expect(paso(app)).toEqual([L[1],1]);await todas(app,20,10);expect(paso(app)).toEqual([L[0],2]);await deja(app);
+      expect(paso(app)).toEqual([L[2],1]);await todas(app,20,10);
       expect(paso(app)).toEqual([L[0],2]);expect(hay(app,DEJAR)).toBe(false);await todas(app,30,8);
       expect(!!app.$("#guided .done")).toBe(true);expect(app.leer("rp_history")[0].exDone).toBe(6);}));
     test("lo pospuesto a medias cuenta como pendiente, y «Terminar así» guarda lo hecho en el suyo",app=>conSeis(app,async()=>{
@@ -616,18 +663,46 @@
       expect(app.w.pendientes(SEIS)).toEqual([L[0],L[1],L[2],L[3],L[5],L[4]]);
       app.w.finish();const u=app.leer("rp_logs")[L[4]].slice(-1)[0];
       expect([u.date,u.sets.map(x=>x.w+"x"+x.reps)]).toEqual([HOY,["20x10"]]);}));
-    test("pospuesto y cambiado: el nuevo ocupa su sitio al final y cada serie sigue en su ejercicio",async app=>{
-      abre(app);await registra(app,30,8);await deja(app);
+    test("pospuesto y cambiado: el nuevo ocupa su sitio de hoy y cada serie sigue en su ejercicio",async app=>{
+      abre(app);const l0=ids(app,K),sig=l0[l0.indexOf(PB)+1],tras=l=>l[l.indexOf(sig)+1];await registra(app,30,8);await deja(app);
       app.w.startRoutine(PB);await cambia(app,PD,SOLO);
-      let l=ids(app,K);expect(paso(app)).toEqual([PD,1]);expect(l[l.length-1]).toBe(PD);expect(l.filter(x=>x===PB)).toEqual([PB]);
+      let l=ids(app,K);expect(paso(app)).toEqual([PD,1]);expect(tras(l)).toBe(PD);expect(l.filter(x=>x===PB)).toEqual([PB]);
       expect(app.leer("rp_session").order.indexOf(PB)).toBe(-1);
       expect([reps(app,PB),reps(app,PD)]).toEqual([["30x8"],[]]);
       /* y al reves: cambiado y despues pospuesto */
       abre(app);await registra(app,30,8);await cambia(app,PD,SOLO);await registra(app,40,12);await deja(app);
-      l=ids(app,K);expect(l[l.length-1]).toBe(PD);expect(l.indexOf(PB)<l.length-1&&l.indexOf(PB)>=0).toBe(true);
+      l=ids(app,K);expect(tras(l)).toBe(PD);expect(l.indexOf(PB)>=0&&l.indexOf(PB)<l.indexOf(sig)).toBe(true);
       expect([reps(app,PB),reps(app,PD)]).toEqual([["30x8"],["40x12"]]);
       app.w.startRoutine(PD);expect(paso(app)).toEqual([PD,2]);
       app.reiniciarMemoria();});
+    test("en cada rutina, dejar uno cualquiera: lo que se ve y lo que se hace van en el mismo orden, y la semana cuenta lo mismo",app=>{
+      const R=app.ev("Object.keys(ROUTINES)");let n=0;
+      R.forEach(k=>{app.reiniciarMemoria();app.sembrar(F.vacio);const l=ids(app,k),base=app.w.cuentaBase(k,[]).exBase;
+        l.slice(0,-1).forEach((id,i)=>{app.reiniciarMemoria();app.sembrar(F.vacio);app.w.openRoutine(k);app.w.startRoutine(id);app.w.guidedDejar();n++;
+          const q=mueve(l,id,l[i+1]);expect([k,id,ids(app,k)]).toEqual([k,id,q]);expect([k,id,orden(app)]).toEqual([k,id,q]);
+          app.w.openRoutine(k,true);expect([k,id,app.$$("#routine .ex[data-ex]").map(x=>x.dataset.ex).slice(0,q.length)]).toEqual([k,id,q]);
+          expect([k,id,app.w.cuentaBase(k,[]).exBase]).toEqual([k,id,base]);});});
+      expect(n).toBeGreaterThan(60);app.reiniciarMemoria();app.sembrar(F.dueno);});
+    test("saltar desde «Lo que queda» a uno de más adelante: el que se deja vuelve justo después, y lo dice; hacia atrás no mueve nada",app=>conSeis(app,async()=>{
+      const va=async id=>{await app.espera(320);app.$("#guided .gcount").click();app.calma();app.$('#planBody .planopt[onclick*="'+id+'"]').click();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre «Lo que queda»");await app.espera(320);};
+      abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await va(L[3]);
+      const o=[L[3],L[0],L[1],L[2],L[4],L[5]];expect(paso(app)).toEqual([L[3],1]);expect(ids(app,SEIS)).toEqual(o);
+      expect(app.texto("#toast")).toContain("El que dejas vuelve después de "+nom(app,L[3]));
+      /* cerrada a la fuerza, sigue igual */
+      app.reiniciarMemoria();app.w.resumeGuided(SEIS);expect([paso(app),orden(app)]).toEqual([[L[3],1],o]);
+      await todas(app,20,10);expect(paso(app)).toEqual([L[0],2]);await todas(app,30,8);expect(paso(app)).toEqual([L[1],1]);
+      /* desde L4 hacia atras: lo de en medio sigue saliendo solo */
+      app.w.startRoutine(L[4]);await va(L[2]);expect([paso(app),ids(app,SEIS)]).toEqual([[L[2],1],o]);await todas(app,20,10);expect(paso(app)).toEqual([L[4],1]);}));
+    test("saltar del calentamiento a un ejercicio no deja el calentamiento para después de la carga",async app=>{
+      app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine(K);const l=ids(app,K);app.w.startRoutine(l[0]);
+      app.w.quedaIr(PB,true);expect(paso(app)).toEqual([PB,1]);expect(ids(app,K)).toEqual(l);
+      app.w.startRoutine(l[0]);const w=l[l.indexOf(PB)+2];app.w.quedaIr(w,true);
+      expect(ids(app,K)).toEqual(mueve(l,w,l[l.indexOf(PB)-1]));app.reiniciarMemoria();});
+    test("aplazar y «Terminar y guardar»: guarda lo hecho, y la próxima empieza con el orden de siempre",app=>conSeis(app,async()=>{
+      abre(app,F.dueno,SEIS,L[0]);await registra(app,30,8);await deja(app);await registra(app,20,10);
+      app.w.openQueda();app.w.quedaTerminar();expect(!!app.$("#guided .done")).toBe(true);
+      const h=app.leer("rp_history")[0];expect([h.exDone,h.exTotal,app.leer("rp_session")]).toEqual([2,6,null]);
+      expect(app.leer("rp_logs")[L[0]].slice(-1)[0].sets.map(x=>x.w+"x"+x.reps)).toEqual(["30x8"]);expect(ids(app,SEIS)).toEqual(L);}));
     test("lo dictado de un pospuesto se apunta en él, sin agregarlo ni moverlo",async app=>{
       const D=F.dueno();D.__crudo={ia_clave:"prueba-0000-no-es-una-clave-abcd"};D.ia_ajustes={consentimiento:{v:3,fecha:"2026-12-01"}};
       abre(app,D);await deja(app);app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
@@ -644,7 +719,7 @@
       const b=enMas(app,DEJAR);app.quieto();const c=b.getBoundingClientRect(),toca=()=>app.doc.elementFromPoint(c.left+c.width/2,c.top+c.height/2).click();
       toca();expect(app.$("#masov.show")).toBe(null);const reps=app.ev("curReps"),rir=app.ev("curRir");toca();
       expect([app.ev("curReps"),app.ev("curRir"),!!app.$(".overlay.show")]).toEqual([reps,rir,false]);
-      expect(paso(app)).toEqual([L[1],1]);expect(ids(app,SEIS)).toEqual(mueve(L,L[0]));
+      expect(paso(app)).toEqual([L[1],1]);expect(ids(app,SEIS)).toEqual(mueve(L,L[0],L[1]));
       const S=app.w.Storage.prototype,orig=S.setItem,antes=app.foto();
       S.setItem=function(){throw new app.w.DOMException("sin espacio","QuotaExceededError");};
       try{await deja(app);expect(app.texto("#toast")).toContain("No cupo");}finally{S.setItem=orig;}
@@ -660,6 +735,86 @@
         [null,"x",{},[],[null,3,"no_existe"]].forEach(o=>{app.w.jset("rp_session",Object.assign({},s,{order:o}));
           expect([ids(app,s.key),ids(app,s.key,s.date),st()]).toEqual([l,l,l]);});});
       app.reiniciarMemoria();});
+  });
+
+  /* ==== HU-107: una molestia manda ya hoy ==== */
+  escenario("Guiado · una molestia quita la subida de hoy (HU-107)",F.dueno,()=>{
+    const G="gym_pierna",PI="prensa_inclinada",HK="hack_squat",EC="extension_cuadriceps",CF="curl_femoral",EL="elevaciones_laterales",E="salud_equilibrio",UN="equilibrio_unipodal",A="salud_fuerza_a",FP="flexiones_pared";
+    const reg=(k,dias,n,w,r)=>({date:F.fecha(dias),k:k,t:F.momento(dias,9,0).getTime(),sets:Array.from({length:n},()=>({w:w,reps:r}))});
+    /* logs {id:[[dias,series,peso,reps]…]}, pain {id:[dias…]} */
+    const con=(k,logs,pain,extra)=>()=>{const D=F.vacio();D.rp_logs={};D.rp_pain={};Object.keys(logs).forEach(id=>D.rp_logs[id]=logs[id].map(x=>reg(k,...x)));
+        Object.keys(pain||{}).forEach(id=>D.rp_pain[id]=pain[id].map(d=>F.fecha(d)));return Object.assign(D,extra||{});};
+    const anota=async app=>{await app.espera(320);const b=()=>app.$('#masBody [onclick*="togglePain"]');app.abreMas();b().click();const t=b().textContent.replace(/\s+/g," ").trim();await app.cierraMas();return t;},
+      pide=app=>[app.texto("#lw"),app.texto("#lr")],aviso=app=>app.texto("#guided .duele span"),salta=app=>app.$("#guided .duele button"),sigue=app=>app.texto("#guided .gsig .nextup").replace(/\s+/g," ");
+    test("al anotarla se quita la repetición de más, se lee «Si te duele, para aquí» y se puede saltar; al quitarla, vuelve lo de antes",async app=>{
+      for(const [k,id,w,r] of [[G,PI,40,8],[A,FP,0,9]]){
+        abre(app,con(k,{[id]:[[7,3,w,r]]}),k,id);const antes=[pide(app),app.texto("#guided .gayuda")],sube=app.w.todayTarget(k,id);expect([id,sube.w>w||sube.reps>r]).toEqual([id,true]);expect(aviso(app)).toBe("");
+        expect(await anota(app)).toMatch(/^Molestia anotada hoy: hoy sin subir; la próxima vez, (una serie menos y )?sin subir · quitar$/);
+        expect([id,app.texto("#lr"),aviso(app)]).toEqual([id,String(r),"Si te duele, para aquí"]);if(w)expect(app.texto("#lw")).toBe(String(w));
+        const b=salta(app);expect(b.textContent.trim()).toBe("Saltar por hoy");expect(b.getBoundingClientRect().height>=44).toBe(true);expect(app.texto("#guided .gayuda")).toBe("");
+        const t=app.w.todayTarget(k,id);expect([t.w,t.reps,!!t.dolor]).toEqual([w,r,false]);expect(t.why).toContain("Molestia anotada hoy");expect(t.why).not.toMatch(/hoy \d+$/);
+        await anota(app);expect([pide(app),app.texto("#guided .gayuda")]).toEqual(antes);expect(aviso(app)).toBe("");
+        /* y saltar pasa al siguiente sin pedirlo al final */
+        await anota(app);await app.espera(320);salta(app).click();expect(paso(app)[0]).not.toBe(id);expect(app.w.pendientes(k,true)).not.toContain(id);expect(app.ev("sessSaltados")).toEqual([id]);}
+      app.reiniciarMemoria();});
+    test("lo que se había puesto a mano se queda, y con series hechas también se puede parar",async app=>{
+      abre(app,con(G,{[PI]:[[7,3,40,8]]}),G,PI);app.w.adjR(1);const v=pide(app);await anota(app);expect(pide(app)).toEqual(v);await anota(app);expect(pide(app)).toEqual(v);
+      await registra(app,40,8);await anota(app);expect([pide(app),aviso(app)]).toEqual([["40","8"],"Si te duele, para aquí"]);await app.espera(320);salta(app).click();
+      expect(paso(app)[0]).not.toBe(PI);expect(reps(app,PI)).toEqual(["40x8"]);expect(app.w.pendientes(G,true)).not.toContain(PI);
+      /* corrigiendo una serie manda la correccion */
+      abre(app,con(G,{[PI]:[[7,3,40,8]]}),G,PI);await registra(app,40,8);await anota(app);app.w.guidedBack();expect(app.texto("#guided .corrige")).toContain("Corrigiendo la serie 1");expect(aviso(app)).toBe("");app.reiniciarMemoria();});
+    test("también en los que cargan esa zona, con la regla de siempre, y en los demás no",async app=>{
+      const L={};[PI,HK,EC,CF,EL].forEach(id=>L[id]=[[7,3,20,8]]);abre(app,con(G,L),G,PI);const sin=id=>app.ev("sinDolor("+JSON.stringify(id)+")"),l=[HK,EC,CF,EL],t0=l.map(id=>app.w.todayTarget(G,id));
+      await anota(app);l.forEach((id,i)=>{const t=app.w.todayTarget(G,id),toca=!sin(id);if(!toca){expect([id,t]).toEqual([id,t0[i]]);return;}
+        expect([id,t.w<=20,t.reps<=8,t.why.indexOf("Molestia anotada hoy")]).toEqual([id,true,true,0]);});
+      expect([HK,EC,EL].map(sin)).toEqual([false,false,true]);
+      app.w.startRoutine(HK);expect(aviso(app)).toBe("Si te duele, para aquí");app.w.startRoutine(EL);expect(aviso(app)).toBe("");
+      /* la de otro dia no manda hoy en los demas */
+      app.sembrar(con(G,L,{[PI]:[3]})());expect(app.w.todayTarget(G,HK)).toEqual(t0[0]);app.reiniciarMemoria();});
+    test("con molestia hoy nunca se pide más que la última vez, en ningún ejercicio ni objetivo, y lo que ya bajaba sigue bajando",app=>{
+      const EX=app.ev("EX");let n=0,b=0;
+      [K,"gym_tiron",G,A,"salud_fuerza_b"].forEach(k=>ids(app,k).filter(id=>EX[id].load===true||EX[id].load===false).forEach(id=>["masa","salud"].forEach(g=>[[7,4],[7,8],[7,12],[7,20],[40,12]].forEach(([d,r])=>{
+        const w=EX[id].load?20:0,D=con(k,{[id]:[[d+7,5,w,r],[d,5,w,r]]},{},{rp_prefs:{goal:g}})();app.sembrar(D);const a=app.w.todayTarget(k,id);D.rp_pain={[id]:[HOY]};app.sembrar(D);const t=app.w.todayTarget(k,id);n++;
+        expect([id,g,d,r,t.w<=w,t.w<w||t.reps<=r,!!(t.subeCarga||t.extiende||t.serie||t.alt||t.banda||t.masDificil)]).toEqual([id,g,d,r,true,true,false]);
+        if(a.w<w){b++;expect([id,t.w,t.reps]).toEqual([id,a.w,a.reps]);}}))));
+      expect(n).toBeGreaterThan(100);expect(b).toBeGreaterThan(5);app.reiniciarMemoria();});
+    test("la primera vez y la semana de descarga dicen lo mismo de siempre, sin inventar cifras",app=>{
+      app.sembrar(con(G,{},{[PI]:[0]})());expect(app.w.todayTarget(G,PI).nuevo).toBe(true);abre(app,con(G,{},{[PI]:[0]}),G,PI);expect(aviso(app)).toBe("Si te duele, para aquí");app.reiniciarMemoria();});
+    test("parar o saltar por molestia no es fallar: ni estancado, ni dos fallos, ni progreso perdido",async app=>{
+      const n=[[40,3,40,10],[33,3,40,10],[26,3,40,12],[20,3,40,10],[13,3,40,10],[6,1,40,8]];
+      /* sin molestia, tres sin superar la marca es estancarse; si la ultima fue con molestia (en la zona), son dos */
+      const D={[EC]:n};app.sembrar(con(G,D,{},{rp_prefs:{goal:"masa"}})());expect(app.w.stalled().map(x=>x.id)).toEqual([EC]);expect(app.w.overloadIndex(9).total).toBe(1);
+      app.sembrar(con(G,D,{[PI]:[6]},{rp_prefs:{goal:"masa"}})());expect(app.w.stalled()).toEqual([]);expect(app.w.overloadIndex(9).total).toBe(0);
+      /* y si aun asi se supero, se cuenta */
+      app.sembrar(con(G,{[EC]:[[13,3,40,10],[6,3,40,12]]},{[PI]:[6]},{rp_prefs:{goal:"masa"}})());expect([app.w.overloadIndex(9).prog,app.w.overloadIndex(9).total]).toEqual([1,1]);
+      const m=app.w.repRange(EC)[0],F2={[EC]:[[20,3,40,m+1],[13,3,40,m-2],[6,1,40,m-2]]};
+      app.sembrar(con(G,F2)());expect(app.w.todayTarget(G,EC).fallos).toBe(true);
+      app.sembrar(con(G,F2,{[PI]:[6]})());const t=app.w.todayTarget(G,EC);expect([!!t.fallos,t.w]).toEqual([false,40]);
+      /* la propia, como siempre: mismo peso y sin forzar */
+      app.sembrar(con(G,F2,{[EC]:[13]})());expect(app.w.todayTarget(G,EC).dolor).toBe(true);
+      /* saltado sin series: no queda registro ni se cuenta como pendiente */
+      abre(app,con(G,{[PI]:[[7,3,40,8]]}),G,PI);await anota(app);await app.espera(320);salta(app).click();await registra(app,20,9);app.w.finish();expect(app.leer("rp_logs")[PI]).toHaveLength(1);
+      app.reiniciarMemoria();});
+    test("en los de tiempo y en los que solo se marcan también se lee y se salta; el equilibrio no estrena los segundos de más",async app=>{
+      const H=(d,s)=>["izq","der","izq","der"].map(side=>({date:F.fecha(d),sec:s,ok:true,side:side})),D=(pain)=>con(E,{},pain,{rp_holds:{[UN]:H(9,20).concat(H(4,20))},rp_doses:{[E]:{[UN]:{holdSec:25}}}});
+      abre(app,D({}),E,UN);const seg=()=>app.ev("steps[stepi].seconds");expect([seg(),aviso(app)]).toEqual([25,""]);expect(app.texto("#guided .gayuda")).toContain("ahora 25 s");
+      const otro=Object.keys(app.ev("EX")).find(id=>/^reps/.test(app.ev("EX")[id].type)&&(app.ev("ZONAS")[id]||{p:[]}).p[0]==="core");
+      abre(app,D({[otro]:[0]}),E,UN);expect([seg(),aviso(app)]).toEqual([20,"Si te duele, para aquí"]);expect(app.leer("rp_doses")[E][UN].holdSec).toBe(25);
+      await app.espera(320);app.$("#startT").click();app.calma();salta(app).click();expect([paso(app)[0]===UN,app.ev("tId")]).toEqual([false,null]);
+      const wu=app.w.buildSteps(E).find(x=>x.kind==="count"&&x.load==null);app.w.jset("rp_pain",{[wu.id]:[HOY]});app.w.startRoutine(wu.id);expect(aviso(app)).toBe("Si te duele, para aquí");
+      app.reiniciarMemoria();});
+    test("anotada descansando, el reloj sigue y la serie que viene no sube; retomada la app, igual",async app=>{
+      abre(app,con(G,{[PI]:[[7,3,40,8]],[HK]:[[7,3,20,8]]}),G,PI);
+      app.abreMas();const n=app.$("#masBody #notaHoy");n.focus();app.ev("curW=40;curReps=8");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");n.blur();const a=app.ev("restEnds");app.calma();
+      app.$('#masBody [onclick*="togglePain"]').click();expect([app.ev("restEnds"),!!app.$("#guided .ring.rest"),sigue(app)]).toEqual([a,true,"Sigue: Serie 2 de 3 · 40 kg × 8"]);await app.cierraMas();
+      app.w.startRoutine(HK);expect([pide(app),aviso(app)]).toEqual([["20","8"],"Si te duele, para aquí"]);await registra(app,20,8);
+      app.reiniciarMemoria();app.w.resumeGuided(G);expect([paso(app)[0],pide(app),aviso(app)]).toEqual([HK,["20","8"],"Si te duele, para aquí"]);app.reiniciarMemoria();});
+    test("cabe a 360×740 con la letra al 130 %, con el botón de 44 px y sin partirse, para la segunda persona",async app=>{
+      const pantalla=async(w,h,pct)=>{app.frame.style.width=w+"px";app.frame.style.height=h+"px";app.doc.documentElement.style.fontSize=pct?pct+"%":"";await app.espera(60);};
+      try{await pantalla(360,740,130);for(const [k,id] of [[A,FP],[A,"sentadilla_silla"],[E,UN]]){const D=F.madre();delete D.rp_session;D.rp_pain={[id]:[HOY]};abre(app,D,k,id);app.quieto();
+          const d=app.$("#guided .duele"),r=d.getBoundingClientRect(),b=salta(app).getBoundingClientRect(),go=app.$("#guided .gbtn.go").getBoundingClientRect();
+          expect([id,r.left>=0,r.right<=360,b.height>=44,b.right<=360,b.bottom<=go.top+.5,d.scrollWidth<=d.clientWidth+1]).toEqual([id,true,true,true,true,true,true]);}
+      }finally{app.frame.style.width=app.frame.style.height="";app.doc.documentElement.style.fontSize="";}app.reiniciarMemoria();});
   });
 
   /* ==== HU-20: molestias en cualquier ejercicio de repeticiones ==== */

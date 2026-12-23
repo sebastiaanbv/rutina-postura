@@ -435,6 +435,8 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 
 **Una molestia se anota en cualquier ejercicio de repeticiones, y sirve de algo** (HU-20). Sale con carga y sin ella, no en los de tiempo. La sesión siguiente de ese ejercicio pide **una serie menos** (nunca menos de una) y no sube ni peso ni repeticiones; la otra, si no se vuelve a anotar, es la de siempre. La dosis no se toca: debajo del ajuste de series dice «Hoy, una serie menos por la molestia de la última vez», y con − y + se cambia solo por hoy. La lista de la rutina dice las mismas series. Con dos molestias en 28 días, debajo de la nota aparece «Cambiar por …» con la alternativa que la rutina declara, y abre la hoja de cambio ya en ella; si la rutina no declara ninguna, no sale. El texto dice lo que hará la app, nunca qué le pasa a nadie.
 
+**Y manda desde ese momento** (HU-107). Antes la pantalla seguía en «La vez pasada 10: hoy 11» con la molestia recién anotada. Ahora ese ejercicio, y los de hoy que cargan la misma zona (la misma regla de «Con molestia: no sumes aún», `sinDolor`), no piden más que la última vez: ni peso, ni repeticiones, ni una variante más difícil, ni los segundos de más del equilibrio. Lo que ya pedía menos se queda, y lo que se había puesto a mano también. En el sitio de la línea de ayuda se lee **«Si te duele, para aquí»** con **«Saltar por hoy»**, también con series hechas y en los de tiempo; corrigiendo una serie, no. Al quitar la molestia vuelve lo de antes. **Parar no es fallar**: ese día no cuenta como estancado, ni como serie que no llegó al mínimo, ni baja la sobrecarga de Progreso; si aun así se superó la marca, esa sí cuenta.
+
 **La nota de hoy** (HU-33). Bajo el ajuste de series, un campo de texto de hasta 120 caracteres para lo de ese día: «molestaba el hombro», «asiento en 4». No es la nota fija de la máquina, que sigue más arriba con su «Editar». Se guarda mientras se escribe, en `rp_session.notes`, y una línea dice en cada momento qué pasará con ella: «Guardada: la verás la próxima vez»; «Aún sin series ni visto: si finalizas así, esta nota no se guarda»; o que no cupo en el teléfono. Al finalizar va en el registro (`rp_logs[id][n].note`) y la próxima vez sale, entre comillas, junto a «La última vez»; la de un ejercicio que solo se marcó como hecho, en su propia línea y con su fecha. No viaja a la IA ni cambia ninguna propuesta: es para quien la escribió.
 
 **El tiempo no se edita.** Descansos y sostenes los fija el programa: el criterio para ponerlos ya está tomado y ofrecer un stepper solo invita a deshacerlo sin datos. Cambiar las series, en cambio, responde a algo que solo sabes tú — cómo te sientes hoy y cuánto tiempo tienes. **La excepción la mueve la app, no un control** (HU-41): el equilibrio a una pierna, el único con `progTime` en `EX`, sube solo cuando ya se domina. Los estiramientos, la respiración, las piernas en la pared, el cuello y el cardio no se alargan: más tiempo ahí no es más progreso.
@@ -453,6 +455,8 @@ Cada serie anotada queda en una línea bajo los controles: tocar la cifra la cor
 
 El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejercicio, y ya no lleva ±30 s — por lo mismo que el resto del tiempo no se edita; para adelantarlo está saltar.
 
+**Nada de lo que cambia la rutina para el reloj** (HU-107). Con 1:52 de descanso por delante, aplicar «cámbiala por la Smith» saltaba a la serie siguiente y se llevaba el aviso del final. Ahora el descanso sigue con lo que le quedaba, su anillo, su sonido y su notificación, y solo cambia la línea de lo que viene: «Después: Serie 1 de 2 · Sentadilla en barra guiada (Smith)». Vale para lo que aplica el entrenador, para «Cambiar ejercicio», «No volver a proponer», series, salto y molestia desde «Más», y para cada «Deshacer». El ejercicio que se dejó a medias no queda marcado como hecho; el que se quedó con las series que ya llevaba, sí. En la serie, lo que se había puesto y «Corrigiendo la serie» se quedan como estaban, y la cuenta de un sostén sigue.
+
 **Entrar no crea la sesión.** `rp_session` nace con lo primero que se registra —una serie, un visto o un temporizador—, así que abrir un ejercicio para mirarlo y salir no deja rastro ni pone la tarjeta de hoy «En curso».
 
 **La duración acaba en lo último que se hizo, no en «Finalizar»** (HU-34, `durReal`): la última serie, o el visto o la cuenta terminada que vinieron después (`lastAt`; mirar, moverse por el guiado, corregir o quitar un visto no cuentan). Se suman 2 minutos para recoger; si se cierra a los 30 minutos o menos, acaba ahora. Un visto a más de hora y media de la última serie es marcar por la noche lo que faltaba: manda la serie. Hecha en dos ratos, el parón de más de hora y media no cuenta (`rp_session.pausas`, opcional: se apunta al hacer lo siguiente). Nunca es negativa ni pasa de 240 minutos, vaya como vaya el reloj del teléfono. La misma cifra sale en la hoja de finalizar, en la pantalla de fin, en el historial y en los minutos de la semana, y una sesión de otro día guarda la suya. Lo dictado al asistente todo de una vez y lo anotado en el calendario no dicen cuánto se entrenó: siguen sin duración.
@@ -467,7 +471,7 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 Lo ya registrado no se mueve: las series del original se quedan en el original, la hoja lo dice antes de elegir, y el guiado sigue en la serie 1 del nuevo. La flecha vuelve a esas series solo para corregirlas. «Solo hoy» vive en la sesión y caduca con ella o al cambiar de día. «Siempre» con el ejercicio ya terminado vale desde la próxima vez: hoy no se pide otra vez. Todo o nada: si no cabe en el teléfono, no cambia nada y se avisa.
 
-**Dejar para después: la máquina está ocupada** (HU-22). En «Más», junto a «Saltar ejercicio», y no es lo mismo: el ejercicio pasa al final de hoy y vuelve a salir solo. Se sigue con el siguiente que tenga algo por hacer y un aviso lo dice («… queda para el final»). Si ya tenía series, se quedan, y al volver se abre en la primera que falta; en uno de tiempo, que no guarda series, se empieza otra vez. En la lista sale en su propio bloque, «Para el final», para que lo que se ve y lo que se ejecuta sigan siendo el mismo orden. No aparece en el último que queda por hacer ni en uno ya terminado. Vale solo para esta sesión: la siguiente empieza con el orden del programa.
+**Dejar para después: la máquina está ocupada** (HU-22, HU-107). En «Más», junto a «Saltar ejercicio», y no es lo mismo: el ejercicio vuelve solo, **justo después del siguiente que tenga algo por hacer**. Hasta la v54 se iba al último lugar, y aplazar la prensa cinco minutos la dejaba detrás de gemelos y elevaciones, cansado y sin ganas de lo que más importaba ese día. Bajo los botones se lee tras quién vuelve («Si lo dejas, vuelve después de Prensa inclinada») y el aviso lo repite («Vuelve después de Prensa inclinada»); otro toque, cuando vuelve a tocar, lo aplaza uno más. Con dos máquinas ocupadas seguidas no se rebota entre las dos: mientras no se registre nada, el siguiente toque busca uno que no se acabe de dejar, y los dejados esperan juntos detrás de él. En el último que queda no hay botón, y dice por qué: «Es el último que queda: no hay otro para hacer antes». Si ya tenía series, se quedan, y al volver se abre en la primera que falta; en uno de tiempo, que no guarda series, se empieza otra vez. En la lista sale en su sitio de hoy con «aplazado hoy»; si le toca el último, en su propio bloque, «Para el final». Así lo que se ve y lo que se ejecuta siguen siendo el mismo orden, que es lo que protegía mandarlo al final. Irse a otro de más adelante desde «Lo que queda» es lo mismo dicho de otra forma: el elegido pasa delante y el que se deja vuelve en cuanto se acaba. Lo de calentar es la excepción: saltar a la carga no lo pone detrás de ella, porque ahí ya no calienta. Vale solo para esta sesión: la siguiente empieza con el orden del programa.
 
 **Saltar ejercicio es «hoy no lo hago».** El saltado no sale como pendiente en el aviso, pero tampoco cuenta como hecho en el «X de Y». Si ya tenía series, esas series se guardan y sí cuenta. El final lo dice sin reproche: «Completada en 25 min · 2 ejercicios saltados». Saltarlos todos no guarda nada, y el final lo dice («Nada nuevo que guardar»), no «Completada».
 
@@ -617,6 +621,9 @@ Si cambia uno, se repasa el otro.
     orden, el original y el borrado de una rutina, con quién se turna un puesto, el nombre, los pasos y el
     dibujo de un ejercicio propio o borrarlo, y descartar la sesión a medias. Lo que no puede está en
     `docs/ia-claude.md` §9.5.
+  - **«La hack está ocupada, déjala para después»** (HU-107) es lo mismo que «Dejar para después» del guiado, y
+    solo con el entreno de hoy abierto: la tarjeta dice detrás de cuál vuelve. Aplicar o deshacer en pleno
+    descanso no para el reloj (§9).
   - **«Cambios»** guarda los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
     tocado, y borrar la conversación.
   - Con dolor, la línea de consulta va antes que la respuesta. Una señal de alarma la contesta la app sola.
@@ -1360,6 +1367,16 @@ kg pasaba a medir 5: la app no veía la mayor parte de la carga.
     se estrena la báscula.
   - **La casilla solo sale con «Lleva peso».** Sin kg que anotar, la medida son las repeticiones.
 
+**El guiado, al día sin parar lo que corre** (HU-107). `guiadoAlDia(a,quieto)` es el único camino cuando algo
+cambia la rutina o la sesión con el guiado abierto; antes cada uno repintaba la serie, y `renderStep` empieza por `clearTimer`.
+  - **Descansando** no toca `restEnds`, `tickFn`, `tId` ni la notificación de fin. Rehace los pasos y deja en `sigDesc` el
+    que viene, el que se acaba de hacer y si ese quedó entero: el paso que viene ya no es siempre `stepi+1`, así
+    que quien lo necesite usa `sigPaso()`. `advance` marca el ejercicio solo si quedó entero.
+  - **Con un sostén contando o la serie confirmándose**, solo los pasos y el contador.
+  - **En la serie**, `prop` guarda lo que propuso la app: lo que nadie tocó se rehace con las cifras nuevas y lo puesto se queda.
+  - **Si el paso ya no existe**: el de la sesión, quien ocupa su puesto (`huecoDe`) o el que iba detrás.
+  - Lo de «¿Menos tiempo?» y los opcionales solo se toca en la rutina, con el guiado cerrado.
+
 **El descanso, en una notificación** (HU-49). La regla está en §9; aquí, lo que no se ve.
   - **Una función decide si va o no va** (`avisoVivo`), según cómo esté todo al llamarla: al irse y volver, si
     el descanso empieza ya fuera (un sostén que acaba solo) y en `clearRestNotif`, por donde pasa todo final de
@@ -1998,13 +2015,18 @@ Finalizar, historial y el asistente ven lo mismo.
   - El radar de Progreso remitía a una opción «desde su ficha» que no existía: ahora dice «Cambiar
     ejercicio», en su serie. La lista de excluidos (`rp_excluidos`, HU-18) ya se respeta si está.
 
-**Dejar un ejercicio para el final** (HU-22). `rp_session.order` (`[exId]`, opcional) guarda el orden
-de hoy, y `routineBuckets` lo aplica: lo pospuesto es su cola, desde el primero que retrocede respecto
-al programa (`dejaAlFinal`). Lo que no esté en ese orden —un agregado, lo recién cambiado— va en su
-sitio, y un cambio de HU-19 ocupa el sitio del que sustituye. Un pospuesto a medias cuenta como
-pendiente en «Lo que queda», en el aviso final y en «Continuar».
+**Dejar un ejercicio para después** (HU-22, HU-107). `rp_session.order` (`[exId]`, opcional) guarda el orden
+de hoy, y `routineBuckets` lo aplica (`ordenaHoy`). Se queda fijo el tramo más largo que ya va en el orden
+del programa; lo demás es lo que hoy se movió: lo aplazado (`fin`) va en el bloque del que tiene delante, lo
+adelantado (`antes`) en el del que tiene detrás, y lo aplazado tras el último, en el suyo (`b.fin`). Un orden
+guardado por una versión anterior, con lo pospuesto en la cola, da lo mismo que daba. Lo que no esté en ese
+orden —un agregado, lo recién cambiado— va en su sitio, y un cambio de HU-19 ocupa el sitio del que
+sustituye. Uno de calentar que sale tras la carga lleva `calienta` y sigue sin contar como principal. Un
+pospuesto a medias cuenta como pendiente en «Lo que queda», en el aviso final y en «Continuar».
+  - `dejaDespues` es el único camino: lo usan el botón y el entrenador, y mueve también el paso guardado.
+    Los recién dejados viven en memoria (`aplazados`): al recargar se olvida la vuelta, no el orden.
   - Al volver a él se abre la primera serie que falta (`pasoLibre`), y `aMediasEj` lo deja fuera:
-    «Continuar» no devuelve al que se acaba de posponer hasta que solo queda ese.
+    «Continuar» no devuelve al que se acaba de posponer hasta que se haga el que tiene delante.
   - Con la fila de acciones en dos líneas, el aviso «Deshacer» se quedaba sin hueco a 375×667: la fila
     va sin margen arriba ni abajo. Y las cajas que mide para colocarse se redondean a 1/64 px
     (`cajasQuietas`): con la entrada del paso en marcha, el ruido lo movía 1 px.
@@ -2018,6 +2040,11 @@ pendiente en «Lo que queda», en el aviso final y en «Continuar».
     (`sePropone`), que ahora también respeta lo guardado en «No proponer» (`rp_prefs.evitar`).
   - Los de tiempo con carga dejan de enseñar el botón de molestia: el criterio lo pide solo en
     repeticiones.
+  - **Hoy** (HU-107): `lejosDe(id, lista)` es la regla de `sinDolor` con la lista que se le dé, y `dueleEl(id, fecha)` la usa
+    con lo anotado ese día (`dueleHoy`). `todayTarget` pasa por `sinSubir`, que recorta a la última vez; con `normal`
+    (el radar, `appMantiene`), no. `stalled`, los dos fallos y `overloadIndex` miran el día de cada registro: no hay dato nuevo.
+  - La referencia de Progreso de v35 se compara con la molestia de sus datos anotada al día siguiente, porque
+    entonces esos dos ejercicios sí salían estancados.
 
 **Series de aproximación por músculo** (HU-23). `warmupHTML` mira `yaTrabajado(k, id)`: lo hecho con
 carga en esta sesión o, sin nada hecho, lo que va delante en el orden de hoy, con los músculos de

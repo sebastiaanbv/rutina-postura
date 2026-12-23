@@ -396,9 +396,12 @@
     const L=app.leer("rp_logs"),d30=new Date(Date.parse(r.hoy)-30*864e5).toISOString().slice(0,10),cal=app.w.warmIds();
     expect(v.records).toBe(listaRecords(r.calculos,r.hoy,Object.keys(L).filter(id=>app.ev("EX")[id]&&!cal[id]&&L[id].some(x=>x.date>=d30&&(x.sets||[]).length)).length));}
   escenario("Progreso · igual que v35 (referencia guardada)",F.vacio,()=>{
+    /* HU-107: lo hecho el mismo dia que dolia esa zona ya no cuenta como estancado, y v35 lo contaba. Aqui la
+       molestia de los datos se anota al dia siguiente, que en lo demas es lo mismo: la referencia sigue entera */
+    const alOtroDia=j=>()=>{const D=j(),p=D.rp_pain||{};Object.keys(p).forEach(id=>p[id]=p[id].map(f=>new Date(Date.parse(f)+864e5).toISOString().slice(0,10)));return D;};
     JUEGOS.forEach(([nombre,juego])=>{
       test("las cifras de Progreso coinciden con las de v35 midiendo como v35, en e1RM ("+nombre+")",async app=>{
-        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await midiendoComoV35(app,()=>foto(app,juego));
+        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await midiendoComoV35(app,()=>foto(app,alOtroDia(juego)));
         expect(r.hoy).toBe("2026-10-14");
         /* que la comparacion no sea entre vacios */
         expect(r.visible.musculos).toContain("Series por músculo");
@@ -415,7 +418,7 @@
         expect(Object.keys(r.calculos).sort()).toEqual(Object.keys(ref.calculos).sort());
         app.sembrar(F.vacio);});
       test("con las reps de lo que va sin peso, solo cambian sobrecarga y estancado ("+nombre+")",async app=>{
-        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await foto(app,juego),c=r.calculos,R=ref.calculos,logs=app.leer("rp_logs");
+        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await foto(app,alOtroDia(juego)),c=r.calculos,R=ref.calculos,logs=app.leer("rp_logs");
         expect(r.hoy).toBe("2026-10-14");
         /* el resto de la pantalla y de los calculos, como en v35. HU-17 cambia
            la tarjeta de la sobrecarga y, entero, el estancado (en casa aparece) */
@@ -434,6 +437,11 @@
         /* en salud (madre) las dos de banda se quedan en su tope: sostienen (M5) */
         expect(c.ov.sostiene).toBe(nombre==="madre"?2:0);
         expect(r.visible.sobrecarga).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+" %");
+        /* HU-107: con la molestia el mismo dia, solo se van los que cargan esa zona, y en la sobrecarga
+           solo lo que no supero la vez anterior */
+        {const d=await foto(app,juego),duele=x=>app.ev("dueleEl")(x.id,logs[x.id].filter(y=>(y.sets||[]).length).slice(-1)[0].date);
+          expect(d.calculos.st).toEqual(c.st.filter(x=>!duele(x)));expect(d.calculos.ov.detalle).toEqual(c.ov.detalle.filter(x=>x.ok||!duele(x)));
+          expect(c.st.length-d.calculos.st.length).toBe(nombre==="dueno"?2:0);}
         /* estancado: lo de v35 sigue igual; lo nuevo, en reps y sin peso */
         const stE1=c.st.filter(x=>x.m==="e1"),stReps=c.st.filter(x=>x.m==="reps");
         expect(stE1.map(x=>quita(x,"m","mejor"))).toEqual(R.st);
