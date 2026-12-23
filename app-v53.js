@@ -184,13 +184,14 @@ const EQ={mancuerna:["dumbbell","Mancuerna"],barra:["barbell","Barra"],
    catalogo, y ahi el panel cae al mapa corporal. Tampoco cruce_poleas, porque el
    unico dibujo va de arriba abajo, ni pec_deck_inverso, porque el suyo tiene la
    espalda en el respaldo y es el de pecho, ni balanceo_pierna_lateral, porque el
-   que hay va adelante y atras: enseñarian otra cosa.
+   que hay va adelante y atras, ni bisagra_cadera_pie, que va sin peso y el que hay
+   lleva una barra cargada a la espalda: enseñarian otra cosa.
    Dos comparten dibujo a proposito, y es honesto: sentadilla_silla es una
    sentadilla al aire, y remo_banda se hace sentado, como el de polea. */
 const FIGSLUG={abduccion_banda:"banded-standing-hip-abduction",abductores_maquina:"hip-abduction-machine",
 aductores_maquina:"hip-adduction-machine",aperturas_db:"dumbbell-fly",
 balanceo_pierna_frontal:"leg-swings-stretch",
-banda_pull_apart:"band-pull-apart",bird_dog:"bird-dog",bisagra_cadera_pie:"good-morning",
+banda_pull_apart:"band-pull-apart",bird_dog:"bird-dog",
 caminadora:"walking",caminata_granjero:"farmer-carry",
 circulos_brazos:"arm-circles",colgado_escapular:"scapular-pull-up",
 curl_barra:"ez-bar-curl",curl_biceps_db:"incline-dumbbell-curl",

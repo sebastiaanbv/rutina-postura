@@ -41,9 +41,10 @@
       ya.forEach(b=>{const e=EX[b.yaEs];expect([b.s,!!e]).toEqual([b.s,true]);
         expect([b.s,b.n,b.t,b.load,b.p,b.pasos]).toEqual([b.s,e.name,e.type,!!e.load,Z[b.yaEs].p,e.steps]);
         expect([b.s,ya.some(x=>x.yaEs===b.yaEs&&x.s===FS[b.yaEs])]).toEqual([b.s,true]);});
-      /* y al reves: toda figura de EX esta marcada, menos la de los buenos dias, que con
-         barra es otro ejercicio que la bisagra sin peso */
-      const marca=ya.map(b=>b.s);expect([...new Set(Object.values(FS))].filter(s=>marca.indexOf(s)<0)).toEqual(["good-morning"]);
+      /* y al reves: toda figura de EX esta marcada. La bisagra sin peso va sin figura: la de los buenos dias
+         lleva una barra cargada a la espalda, y es otro ejercicio */
+      expect(FS.bisagra_cadera_pie).toBe(undefined);
+      const marca=ya.map(b=>b.s);expect([...new Set(Object.values(FS))].filter(s=>marca.indexOf(s)<0)).toEqual([]);
       const nom={};Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{nom[EX[id].name.toLowerCase()]=id;});expect(B.filter(b=>!b.yaEs&&nom[b.n.toLowerCase()]).map(b=>b.s)).toEqual([]);});
     test("cada uno tiene su figura, y todas se pintan dentro de su recuadro",async app=>{
       const B=await app.w.bibCarga(),w=app.w,l=B.map(b=>b.s),mal=[],caja=app.doc.createElement("div");
