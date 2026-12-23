@@ -162,7 +162,7 @@
   const opciones=app=>app.$$("#incpick .mchip");
   /* el chip vive en «Más» (HU-83); el paso se repinta detras de la hoja */
   const elige=(app,txt)=>{app.abreMas();app.$("#incchip").click();opciones(app).find(b=>b.textContent===txt).click();};
-  escenario("Pantallas · chip «Salto» del peso, en «Más»",lleno40,()=>{
+  escenario("Pantallas · chip «Salto» del peso, en «Más»",Fixtures.largo(lleno40),()=>{
     test("en una máquina sale en «Más», se despliega y elegir 5 rehace la propuesta",app=>{
       guiado(app,"gym_tiron","jalon_pecho");
       expect(app.texto("#lw")).toBe("42,5");
@@ -551,7 +551,7 @@
       app.reiniciarMemoria();});
   });
 
-  escenario("Pantallas · pendientes tras rescatar la sesión de v35 del juego sinCerrar",F.sinCerrar,()=>{
+  escenario("Pantallas · pendientes tras rescatar la sesión de v35 del juego sinCerrar",Fixtures.largo(F.sinCerrar),()=>{
     test("la de ayer se rescata con la hoja y el guiado de hoy avisa y guarda a medias",async app=>{
       expect(app.texto("#finTitle")).toBe("Entreno sin cerrar");
       const s=app.leer("rp_session");expect([s.saltados,s.repaso]).toEqual([undefined,undefined]);
@@ -1207,7 +1207,7 @@
   });
 
   /* ==== HU-62: «Continuar» va al siguiente sin hacer y la lista dice lo mismo ==== */
-  escenario("Pantallas · «Continuar» va al siguiente sin hacer (HU-62)",F.dueno,()=>{
+  escenario("Pantallas · «Continuar» va al siguiente sin hacer (HU-62)",Fixtures.largo(F.dueno),()=>{
     const K="gym_empuje";
     const fila=(app,id)=>app.$('#routine .exgroup .ex[data-ex="'+id+'"]');
     /* la cifra del anillo y la del boton; el boton solo la dice con algo hecho */
@@ -1369,7 +1369,7 @@
   });
 
   /* ==== HU-65: terminar desde el guiado, con un solo final ==== */
-  escenario("Pantallas · terminar desde el guiado, con un solo final (HU-65)",F.dueno,()=>{
+  escenario("Pantallas · terminar desde el guiado, con un solo final (HU-65)",Fixtures.largo(F.dueno),()=>{
     const K="gym_empuje";
     const fila=(app,id)=>app.$('#routine .exgroup .ex[data-ex="'+id+'"]');
     const boton=(app,sel,txt)=>app.$$(sel).find(b=>b.textContent.indexOf(txt)>=0);
@@ -1507,7 +1507,7 @@
   });
 
   /* ==== HU-66: la flecha, salir y los numeros del guiado sin sorpresas ==== */
-  escenario("Pantallas · flecha, salir y números del guiado sin sorpresas (HU-66)",F.dueno,()=>{
+  escenario("Pantallas · flecha, salir y números del guiado sin sorpresas (HU-66)",Fixtures.largo(F.dueno),()=>{
     const K="gym_empuje",PB="press_banca_db";
     const abre=(app,semilla)=>{app.reiniciarMemoria();app.sembrar(semilla||F.dueno);app.w.openRoutine(K);app.w.startRoutine(PB);};
     /* la serie de ahora con w kg y r reps, y al descanso */

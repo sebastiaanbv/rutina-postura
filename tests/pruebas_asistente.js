@@ -1258,7 +1258,7 @@
      tambien cada vez mejor: asi hace entero lo que su plan pone de pecho, 13 de 14, y sumar le toca (HU-105) */
   const PG="elevacion_pantorrilla",DR=()=>{const D=F.dueno();D.rp_pain={[PG]:Object.values(D.rp_pain)[0]};
     D.rp_logs.aperturas_db=D.rp_logs[PB].map((r,i)=>({date:r.date,k:r.k,t:r.t,sets:Array(3).fill({w:10,reps:8+i,t:r.t})}));return D;};
-  escenario("Asistente · revisión de la semana (HU-06d)",F.dueno,()=>{
+  escenario("Asistente · revisión de la semana (HU-06d)",Fixtures.largo(F.dueno),()=>{
     test("sale en Progreso con dos semanas de registros; sin clave, permiso, tope, red o registros no hay nada",async app=>{
       const hay=async(D,si)=>{await verRev(app,D);expect(!!boton(app,"Revisar mis series","#iaRevCaja")).toBe(si);if(!si)expect(cajaRev(app).innerHTML).toBe("");};
       await hay(DR(),false);
@@ -1512,7 +1512,7 @@
     MITAD="En las últimas semanas hiciste el 50 % de las series de tu plan: complétalo antes de sumar.",TRAE=m=>"Tu plan ya trae series de "+m+" que aún no haces: complétalo antes de sumar.",LUNES=" La próxima revisión, desde el lunes.",
     sinMas=app=>app.texto("#iaRevCaja .expl"),sube=(app,k,id)=>prop(k,id,app.w.dose(k,id,true).sets,app.w.dose(k,id,true).sets+1,"Va por debajo de su meta.");
 
-  escenario("Asistente · la revisión sabe si completas tu plan (HU-105)",F.vacio,()=>{
+  escenario("Asistente · la revisión sabe si completas tu plan (HU-105)",Fixtures.largo(F.vacio),()=>{
     test("a quien hace la mitad de su plan no le suma aunque el entrenador lo proponga: dice cuánto hace y que lo complete, con una sola llamada",async app=>{
       const D=hizo(app,[1,3]);await verRev(app,D);const f=falsa(app,rev([sube(app,K,PB),sube(app,GP,HS),sube(app,GT,CB)],"Sube el volumen."));boton(app,"Revisar mis series","#iaRevCaja").click();
       await app.hasta(()=>app.ev("iaR.fase")!=="pensando",3000,"la revisión");suelta(app);
@@ -1630,7 +1630,7 @@
   const ser=n=>Array.from({length:n},(_,i)=>({w:20,reps:10-i,t:Date.now()-5e5+i*1e4}));
   const intactos=app=>JSON.stringify(["rp_swaps","rp_doses","rp_logs","rp_extras","rp_rutinas","rp_excluidos","rp_order"].map(k=>app.leer(k)));
 
-  escenario("Asistente · adaptar el entreno de hoy (HU-06e)",F.dueno,()=>{
+  escenario("Asistente · adaptar el entreno de hoy (HU-06e)",Fixtures.largo(F.dueno),()=>{
     /* HU-105: una sola palabra tambien aqui. Lo que se envia es lo mismo: quien ya dio su permiso no lo da otra vez */
     test("«Adaptar el entreno de hoy» se llama igual en todas partes, sin «sesión» en ninguna, y el permiso que ya se dio sigue valiendo",async app=>{
       const mal=[],mira=(donde,el)=>{const m=[el.textContent].concat([...el.querySelectorAll("[aria-label],[placeholder],[title]")].map(x=>["aria-label","placeholder","title"].map(a=>x.getAttribute(a)||"").join(" "))).join(" ").replace(/\s+/g," ").match(/.{0,30}sesi[oó]n.{0,20}/i);if(m)mal.push(donde+": "+m[0]);};
@@ -1914,7 +1914,7 @@
   /* lo que solo se ve con las dos cosas a la vez: HU-06c, 06d y 06e con la
      semana de descarga (HU-44), las salidas de «Estancado» (HU-45), «Tu
      material» (HU-37) y la version corta (HU-47) */
-  escenario("Asistente · con descarga, versión corta y tu material",F.dueno,()=>{
+  escenario("Asistente · con descarga, versión corta y tu material",Fixtures.largo(F.dueno),()=>{
     const f=F.fecha,deload=(de,a,hist)=>({rp_deload:{from:f(de),to:f(a),hist:hist||[]}}),pasada=(de,a)=>({rp_deload:{hist:[{from:f(de),to:f(a)}]}}),
       dosis=(app,id,k)=>app.w.doseHoy(k||K,id);
     const texRev=async(app,D)=>{const l=(await revisa(app,D,[])).llamadas[0].b.messages[0].content[0].text.split("\n");

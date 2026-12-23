@@ -26,7 +26,7 @@
   const sinSitio=async(app,fn)=>{const S=app.w.Storage.prototype,orig=S.setItem;
     S.setItem=function(){throw new app.w.DOMException("sin espacio","QuotaExceededError");};try{await fn();}finally{S.setItem=orig;}};
 
-  escenario("Casa · qué sigue cuando ya no se puede subir más (HU-40)",F.vacio,()=>{
+  escenario("Casa · qué sigue cuando ya no se puede subir más (HU-40)",Fixtures.largo(F.vacio),()=>{
     const CAMBIA="Cambiar a Flexiones de pecho",BANDA="Cambié de banda",SERIE="Una serie más, si quieres";
     test("dos sesiones de 12 flexiones en la pared: el porqué nombra la variante y el botón la deja en la rutina; Deshacer la devuelve",async app=>{
       await abre(app,llenas(A,FP,2,12),A,FP);
@@ -499,6 +499,7 @@
     test("lo de la biblioteca que se hace con una sola mancuerna, disco o pesa rusa no dice «por mancuerna»; lo de dos, sí",async app=>{
       app.reiniciarMemoria();app.sembrar(F.vacio);await app.w.bibCarga();
       const UNA=("dumbbell-glute-bridge dumbbell-side-bend dumbbell-skull-crusher dumbbell-sumo-squat heel-elevated-goblet-squat kettlebell-romanian-deadlift kettlebell-swing plate-front-raise single-arm-dumbbell-tricep-extension "
+        +"one-arm-dumbbell-bench-press one-arm-dumbbell-preacher-curl one-arm-dumbbell-shoulder-press dumbbell-pullover seated-one-leg-calf-raise "
         +"single-dumbbell-skullcrusher torso-twist-stretch tricep-kickback weighted-crunch weighted-push-up weighted-russian-twist").split(" "),
         L=app.w.BIB.filter(b=>b.eq==="mancuerna"&&!b.yaEs),una=[];expect(L.length).toBeGreaterThan(30);
       L.forEach(b=>{const x=app.w.creaEjercicio({fig:b.s,de:"gym_empuje"}),id=typeof x==="string"?x:x.id;if(!app.w.porMancuerna(id))una.push(b.s);

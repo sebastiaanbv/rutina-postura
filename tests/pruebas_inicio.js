@@ -203,7 +203,7 @@
     });
   });
 
-  escenario("Inicio · tarjeta en curso y sesión de otro día",F.aMedias,()=>{
+  escenario("Inicio · tarjeta en curso y sesión de otro día",Fixtures.largo(F.aMedias),()=>{
     test("en curso: «3 de 14 hechos · sin cerrar», «Continuar» y «Ver ejercicios», sin «Otra rutina hoy»",app=>{
       const t=app.texto("#todayCard");
       expect(t).toContain("3 de 14 hechos · sin cerrar");

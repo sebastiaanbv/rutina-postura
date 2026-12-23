@@ -384,14 +384,14 @@
       termina=(app,k,ids)=>{app.w.openRoutine(k);ids.forEach(id=>app.w.markCheck(k,id,true));app.w.show("guided");app.w.finish();},
       inicio=app=>{app.w.show("home");app.w.renderHome();},
       planTodo=k=>({rp_prefs:{goal:k===A?"salud":"masa",material:k===A?"casa":"gimnasio"},rp_plan:Array(7).fill(k)});
-    /* m: los que faltan. En casa, con cinco de sus seis ya van diez de dieciseis series, y cuenta (HU-121) */
-    [[T,"el gimnasio",1],[A,"casa",2]].forEach(([k,d,m])=>test("en "+d+", terminar a medias no dice «Completaste»: dice que no suma, cuánto falta y sigue por lo pendiente; al completarlo, sí suma",app=>{
+    /* m: los que deja sin hacer; f: los que le faltan para contar. Con uno solo ya van, en Tiron, dieciseis de veinticinco series, y en casa diez de dieciseis, y cuenta (HU-121) */
+    [[T,"el gimnasio",2,1],[A,"casa",2,2]].forEach(([k,d,m,f])=>test("en "+d+", terminar a medias no dice «Completaste»: dice que no suma, cuánto falta y sigue por lo pendiente; al completarlo, sí suma",app=>{
       pon(app,planTodo(k));const l=base(app,k),min=app.w.minimoSemana(l.length),n=app.ev("ROUTINES")[k].name,tot=app.w.effList(k).length;
       termina(app,k,l.slice(0,min-m));
       /* la pantalla de fin lo dice al lado de la cifra que no subio */
       expect(app.texto("#guided .donest")).toMatch(/^Esta semana: 0 de \d$/);expect(lee(app.$("#guided .done"))).toContain("A medias: no suma en la semana.");
       inicio(app);const antes=app.foto();app.w.renderHome();
-      expect(hoy(app)).toContain("Hiciste "+(min-m)+" de "+tot+" ejercicios: no suma en la semana. Para que cuente, registra al menos "+m+" más.");
+      expect(hoy(app)).toContain("Hiciste "+(min-m)+" de "+tot+" ejercicios: no suma en la semana. Para que cuente, registra al menos "+f+" más.");
       expect([lee(app.$("#todayCard .kick")),lee(app.$("#todayCard .tt"))]).toEqual(["Guardado a medias",n]);
       expect(hoy(app)).not.toMatch(/Completaste|Listo por hoy|semanas? cumplida/);expect(app.w.weekStats().hechas).toBe(0);expect(app.foto()).toEqual(antes);
       /* el boton sigue por el primero que falta, no empieza de cero */
@@ -496,7 +496,7 @@
       finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");app.reiniciarMemoria();}
       expect(mal).toEqual([]);});
   });
-  escenario("La app no se contradice · un entreno también cuenta por el trabajo hecho (HU-121)",F.vacio,()=>{
+  escenario("La app no se contradice · un entreno también cuenta por el trabajo hecho (HU-121)",Fixtures.largo(F.vacio),()=>{
     const A="salud_fuerza_a",ENT=[E,T,P,A,"salud_fuerza_b","salud_equilibrio"],boton=app=>app.$("#todayCard .today-go"),hoy=app=>limpio(app.$("#todayCard").textContent),
       filas=(app,k)=>{const b=app.w.routineBuckets(k);return b.ent.concat(b.se,b.fin).filter(x=>!x.calienta).map(x=>x.id);},
       suma=(app,l)=>l.reduce((n,id)=>n+app.w.doseHoy(app.ev("curRoutine"),id).sets,0),
@@ -608,7 +608,7 @@
       expect(iguales).toBe(100);expect(suben).toBeGreaterThan(20);app.reiniciarMemoria();});
   });
   /* apuntado a mano, un entreno se quedaba en «Sin series anotadas ese día»: con clave se le contaba al entrenador, y sin ella no habia salida */
-  escenario("Calendario · añadir las series a mano (HU-121)",F.dueno,()=>{
+  escenario("Calendario · añadir las series a mano (HU-121)",Fixtures.largo(F.dueno),()=>{
     const N=3,D=F.fecha(N),K="gym_pierna",A="salud_fuerza_a",CLAVES=["rp_history","rp_logs","rp_streak","rp_checks","rp_logged","rp_session","rp_weekgoal"],
       foto=app=>CLAVES.map(k=>localStorage.getItem(k)),txt=e=>limpio(e?e.textContent:""),
       boton=app=>app.$$("#histBody button").find(b=>txt(b)==="Añadir series"),

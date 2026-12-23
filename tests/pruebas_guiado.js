@@ -208,7 +208,7 @@
   });
 
   /* ==== HU-19: cambiar el ejercicio desde la serie ==== */
-  escenario("Guiado · cambiar el ejercicio, solo hoy o para siempre (HU-19)",F.dueno,()=>{
+  escenario("Guiado · cambiar el ejercicio, solo hoy o para siempre (HU-19)",Fixtures.largo(F.dueno),()=>{
     const VETOS=["remo_db","remo_inclinado","peso_muerto_rumano_db","encogimientos_db"];
     const GYM=["gym_empuje","gym_tiron","gym_pierna"];
     test("«Solo hoy» vive en la sesión de hoy: la lista da el sustituto solo con ella viva, y rp_swaps no cambia",async app=>{
@@ -768,7 +768,7 @@
       app.reiniciarMemoria();});
   });
 
-  escenario("Guiado · recuperar una serie borrada en pleno descanso",F.dueno,()=>{
+  escenario("Guiado · recuperar una serie borrada en pleno descanso",Fixtures.largo(F.dueno),()=>{
     test("lo que se anuncia es lo que viene, y el reloj sigue",async app=>{
       const E="extension_triceps_polea";abre(app,F.dueno,"gym_empuje",E);const n=app.w.doseHoy("gym_empuje",E).sets,serie=async()=>{await app.espera(320);app.calma();app.ev("curW=20;curReps=10;curRir=null");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.calma();};
       for(let i=0;i<n-1;i++){await serie();app.w.skipRest();}
@@ -779,7 +779,7 @@
   });
 
   /* ==== HU-107: una molestia manda ya hoy ==== */
-  escenario("Guiado · una molestia quita la subida de hoy (HU-107)",F.dueno,()=>{
+  escenario("Guiado · una molestia quita la subida de hoy (HU-107)",Fixtures.largo(F.dueno),()=>{
     const G="gym_pierna",PI="prensa_inclinada",HK="hack_squat",EC="extension_cuadriceps",CF="curl_femoral",EL="elevaciones_laterales",E="salud_equilibrio",UN="equilibrio_unipodal",A="salud_fuerza_a",FP="flexiones_pared";
     const reg=(k,dias,n,w,r)=>({date:F.fecha(dias),k:k,t:F.momento(dias,9,0).getTime(),sets:Array.from({length:n},()=>({w:w,reps:r}))});
     /* logs {id:[[dias,series,peso,reps]…]}, pain {id:[dias…]} */
@@ -1015,7 +1015,7 @@
   });
 
   /* ==== HU-23: aproximacion cuando entra un musculo nuevo ==== */
-  escenario("Guiado · series de aproximación por músculo (HU-23)",F.vacio,()=>{
+  escenario("Guiado · series de aproximación por músculo (HU-23)",Fixtures.largo(F.vacio),()=>{
     const P="gym_pierna",HS="hack_squat",GL="maquina_gluteo",EL="elevaciones_laterales",CF="curl_femoral";
     /* lo que dice la aproximacion del ejercicio id con w kg: ["10x20","5x27.5"] */
     const aprox=(app,k,id,w)=>{app.ev("curRoutine="+JSON.stringify(k));const t=app.w.warmupHTML(id,w).replace(/<[^>]*>/g," ").replace(/,/g,".");
@@ -1141,7 +1141,7 @@
   });
 
   /* ==== HU-132: el descanso entre un ejercicio y el siguiente ==== */
-  escenario("Guiado · un descanso entre un ejercicio y el siguiente (HU-132)",F.dueno,()=>{
+  escenario("Guiado · un descanso entre un ejercicio y el siguiente (HU-132)",Fixtures.largo(F.dueno),()=>{
     const CUERPO="elevacion_pantorrilla",anillo=app=>!!app.$("#guided .ring.rest"),dura=app=>anillo(app)?app.ev("restSec"):0,sig=app=>app.texto("#guided .gsig .nextup").replace(/\s+/g," ");
     const junto=s=>s.replace(/\u00a0/g," "),toca=(app,id)=>{const g=app.w.suggestLoad(id);return junto(app.w.fmtSet({w:g.w,reps:g.reps},id));};
     /* registra la serie de ahora y se queda en lo que salga: el descanso o el paso siguiente */

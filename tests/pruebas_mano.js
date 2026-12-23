@@ -123,7 +123,7 @@
   });
 
   /* ---------- 3. los textos, enteros y sin encimarse ---------- */
-  escenario("A mano (HU-125) · los textos enteros",F.dueno,()=>{
+  escenario("A mano (HU-125) · los textos enteros",F.sinDibujo(F.dueno),()=>{
     const RM="remo_sentado_maquina",entero=(app,id)=>app.w.sinParentesis?app.w.sinParentesis(id):app.ev("sinParentesis('"+id+"')");
     /* lo que sale en mas de una linea de entre lo que casa con re, a la vista */
     const partidos=(app,raiz,re)=>{const out=[],g=app.doc.createRange();app.$$(raiz).forEach(z=>{const w=app.doc.createTreeWalker(z,4);let n;
@@ -240,7 +240,7 @@
   });
 
   /* ---------- 6. dicho como lo diria una persona ---------- */
-  escenario("A mano (HU-125) · las palabras",F.dueno,()=>{
+  escenario("A mano (HU-125) · las palabras",Fixtures.largo(F.dueno),()=>{
     const pon=(app,D)=>{app.reiniciarMemoria();app.sembrar(D);},lee=e=>txt(e).replace(/\u00a0/g," ");
     test("ni «1RM» ni «Sobrecarga»: «Más fuerza», «Fuerza estimada» y «Subidas de la semana»; lo guardado no cambia",app=>{
       pon(app,F.dueno());const dice=app.ev("prDice");expect([dice("Mejor 1RM est."),dice("Peso máximo"),dice("Más reps con 22.5 kg")]).toEqual(["Más fuerza","Peso máximo","Más reps con 22,5 kg"]);
