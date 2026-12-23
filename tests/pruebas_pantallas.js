@@ -2172,12 +2172,12 @@
           fijo(app).click();await app.espera(ms);fijo(app).click();
           if(app.ev("stepi")!==i||!app.$("#guided .ring.rest"))mal.push(ms+" ms: salta el descanso");
           app.w.clearTimer();await app.espera(720);const t=app.ev("steps").find(x=>x.kind==="timer");app.w.startRoutine(t.id);const j=app.ev("stepi"),pain=JSON.stringify(app.leer("rp_pain"));
-          /* la pagina, donde «Más» queda justo detras del boton: al irse la barra, es lo que hay bajo el dedo */
+          /* la pagina, con «Más» justo detras del boton. La barra ya no se va (HU-95): bajo el dedo queda «Paré antes», que no debe oir el segundo toque */
           const r=caja(fijo(app)),y=r.top+r.height/2,sk=app.$("#masBtn"),alto=()=>{const c=caja(sk);return c.top+c.height/2;};
           app.w.scrollBy(0,alto()-y);expect(Math.abs(alto()-y)).toBeLessThan(2);
           fijo(app).click();expect(app.ev("tId")).not.toBe(null);await app.espera(ms);
-          const c=caja(sk),e=app.doc.elementFromPoint(c.left+c.width/2,y);expect(sk.contains(e)).toBe(true);e.click();
-          if(app.ev("stepi")!==j||app.ev("tId")===null||app.$("#masov.show")||JSON.stringify(app.leer("rp_pain"))!==pain)mal.push(ms+" ms: tras «Iniciar» toca lo de debajo");}}
+          const c=caja(sk),e=app.doc.elementFromPoint(c.left+c.width/2,y);expect(e.id).toBe("pareT");e.click();
+          if(app.ev("stepi")!==j||app.ev("tId")===null||app.$("#masov.show")||JSON.stringify(app.leer("rp_pain"))!==pain)mal.push(ms+" ms: tras «Iniciar» para la cuenta o toca lo de debajo");}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
     test("el aviso de Deshacer no baja hasta el botón fijo aunque sea el único hueco",async app=>{
