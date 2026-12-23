@@ -447,6 +447,11 @@
       }finally{quita();}
       await aplica(app);expect([alerta(app),ultima(app).e]).toEqual(["","hecho"]);expect(n()).toEqual([4,4]);});
 
+    test("otra pestaña siguió la sesión o la terminó: un cambio de aquí no le borra series ni la resucita",async app=>{
+      await listo(app,F.aMedias);entra(app,K);const s=app.leer("rp_session");s.log.press_banca_db.push({w:33,reps:8,t:Date.now()});s.log.fondos_paralelas=[{w:0,reps:9,t:Date.now()}];app.w.localStorage.setItem("rp_session",JSON.stringify(s));
+      const cid=await hazlo(app,TEMA);expect(app.leer("rp_session").log).toEqual(s.log);expect(app.ev("sessionLog").press_banca_db.length).toBe(s.log.press_banca_db.length);expect(deshaz(app,cid)).toBe("");expect(app.leer("rp_session").log).toEqual(s.log);
+      app.w.localStorage.removeItem("rp_session");await hazlo(app,TEMA);expect(app.leer("rp_session")).toBe(null);});
+
     test("la sesión de ayer que sigue en pantalla está guardada: no impide cambiar nada",async app=>{
       const D=F.aMedias();D.rp_session.date=F.fecha(1);D.rp_session.startedAt-=864e5;D.rp_session.lastAt-=864e5;D.rp_checks={};
       await listo(app,()=>D);entra(app,K);await hazlo(app,TEMA);expect(app.leer("rp_session").log.press_banca_db.length).toBe(3);});

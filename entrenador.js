@@ -523,10 +523,13 @@ const ENT_MAL=new RegExp("\\bmal del? (?:(?:la|las|los|mi|mis) )?"+IA_ZONAS+"\\b
 /* s sin lo que niega re a pocas palabras y en la misma idea: «no cargues esa zona con otro
    ejercicio», «nunca he tenido una fractura»; pero no «no fui porque tuve fiebre» */
 const entSin=(s,re,n)=>s.replace(new RegExp("\\b(no|ni|sin|nunca|tampoco|ningun[ao]?) ((?!(porque|pues|que|pero|sino|si|y|aunque|mejor|miedo|temor|problema|dud\\w+|dej\\w+) )\\w+ ){0,"+n+"}?("+re+")","g"),""),
-  /* sin los sintomas que dice que no tiene. Entre el «no» y el sintoma, solo palabras de tener:
-     «no fui ayer tuve fiebre» llega sin coma, y eso es fiebre */
-  ENT_NOTIENE=/\b(no|ni|sin|nunca|tampoco|ningun[ao]?) ((tengo|tenido|tuve|he|hay|hubo|siento|sufro|estoy|presento|ni|una?|ningun[ao]?|nada|de) ){0,4}(mareos?|palpitacion|hormigue|fiebre|embaraz|cirugia|fractur|presion (muy )?alta|tobillos? hinchad|hipertens|nausea|infarto|marcapaso|osteo)\w*\b(?! (reciente|nuev|grave|fuerte|hoy|ahora))|\bno me operaron (de )?nada\b/g,
-  entTiene=s=>s.replace(ENT_NOTIENE,"");
+  /* sin los sintomas que dice que no tiene. Lista cerrada: la frase entera, entre signos, es la
+     negacion («no tengo fiebre ni mareos»), y lo demas no trae un «pero» ni un «hasta». «No tuve
+     fiebre ayer», «no fui ayer tuve fiebre» o «sin mareos no puedo» cuentan: se quitan con un toque */
+  ENT_NOTIENE=(()=>{const S="(?:mareos?|palpitacion(?:es)?|hormigueos?|fiebre|embaraz\\w+|cirugias?|fracturas?|presion alta|tobillos? hinchados?|hipertens\\w+|nauseas?|infartos?|marcapasos?|osteo\\w+)";
+    return new RegExp("^(?:(?:y|no|hoy|gracias|la verdad|tampoco) )*(?:no|ni|nunca|sin|tampoco|ningun[ao]?)(?: (?:he|me|ha))?(?: (?:tengo|tenido|tuve|hay|siento|sufro|sufrido|estoy|presento|dio|dado))?(?: (?:de|ni|una?|ningun[ao]?|nada de))* "+S+"(?: (?:ni|y|o)(?: (?:tengo|estoy|una?|ningun[ao]?|de|sufro))* "+S+")*(?: (?:gracias(?: a dios)?|por suerte|hoy))?$|^(?:no )?no me (?:han operado|operaron)(?: de)? nada$");})(),
+  ENT_CONTRA=/\b(pero|sino|hasta|solo|siempre|aunque|salvo|excepto|menos|si|ayer|antes|luego|despues|a veces)\b/,
+  entTiene=s=>{const l=s.split(/[.,;:!?¡¿…()\n]+/).map(x=>x.trim()).filter(Boolean),q=l.filter(x=>!ENT_NOTIENE.test(x)),r=q.join(" , ");return q.length===l.length||ENT_CONTRA.test(r)?s:r;};
 /* null, sin dolor; [] es «no se sabe donde» */
 function entDuele(t){const s=iaLlano(t),z={};if(ENT_CONSULTA.test(entTiene(s)))return [];if(!detectarDolor(t)&&!ENT_MAL.test(s))return null;ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return Object.keys(z);}
 /* señales de alarma (criterio, 12). Las de urgencia las contesta la app, sin esperar
@@ -534,14 +537,14 @@ function entDuele(t){const s=iaLlano(t),z={};if(ENT_CONSULTA.test(entTiene(s)))r
    proponer nada que cargue. Mejor por exceso */
 const ENT_URGE=new RegExp((()=>{const D="(duele|dolia|dolio|doliendo|dolido|aprieta|apretaba|apreto|apretando|aplasta|aplastando|oprime|oprimia|oprimiendo|oprimio)",P="(el|mi) pecho",NO="(no|sin|casi no|apenas) (puedo|podia|pude|logro|lograba|consigo|poder|alcanzo a)",
     L="((un|medio|mitad del?) (lado|cuerpo)|lado (izquierdo|derecho)|media cara|la cara)",X="(debilidad|no siento|no sentia|sin fuerza|(perdi|pierdo|perdiendo)( la)? (fuerza|sensibilidad)|adormec\\w*|dormid[oa]|(durmi|duerm)\\w*|parali[zc]\\w*)";
-    return ["(dolor(cito)?|opresion|pinchazos?|punzadas?)( \\w+){0,3} (en|de) (el |mi |medio |mitad |del |de ){0,3}pecho","presion( \\w+){0,2} en (el |mi |medio |mitad |del ){0,3}pecho","dolor toracico",D+"( \\w+){0,2} "+P,P+" (?!(y|pero|e) )(\\w+ ){0,3}(duele|dolia|dolio|doliendo|aprieta|apretaba|apretad|apretando|oprime|oprimia|oprimid|oprimiendo)","se me (cierra|cerro|cerraba) "+P,"peso en "+P,
+    return ["(dolor(cito)?|opresion|pinchazos?|punzadas?)( \\w+){0,3} (en|de) (el |mi |medio |mitad |del |de ){0,3}pecho","presion( \\w+){0,2} en (el |mi |medio |mitad |del ){0,3}pecho","dolor toracico",D+"( \\w+){0,2} "+P,P+" (?!(y|pero|e) )(\\w+ ){0,3}(duele|dolia|dolio|doliendo|aprieta|apretaba|apretad|apretando|oprime|oprimia|oprimid|oprimiendo)","se me (cierra|cerro|cerraba) "+P,"\\bun peso( \\w+)? en "+P,"(tengo|siento) (mucho )?peso en "+P,"elefante",
       "brazo izquierdo[^.]{0,20}(mandibula|cuello)|mandibula[^.]{0,20}brazo","(creo|parece|dando|sera|siento)[^.]{0,20}infarto",
-      "desmay","desvanec","(perdi|perdio|pierdo|perder) (el|la) (conocimiento|conciencia|sentido)","(vi|veia|se puso) todo (en )?negro","se me (fue el mundo|apago todo)",
-      "(me|le) falt(a|o|aba)( \\w+)?( el)? aire","falta de aire","no me entra(ba)?( el| bien el)? aire","sin (aire|aliento)[^.]{0,20}(no se me|todavia|en reposo|sentad|acostad|de repente|de la nada)","\\bahog(o|aba|ue|ando)\\b","cuesta( \\w+)? respirar",NO+"( \\w+)? (respirar|hablar(?! (ahora|en este|mucho)))","no respiro bien","(se me va|no me (alcanza|llega))( \\w+)? aire|aire( ya)? no me (alcanza|llega|entra)","no me salen? las palabras","trab[ao](ba)? la lengua","de (repente|golpe|pronto) no (puedo|podia|siento|veo)\\b",
+      "desmay","desvanec","asfixi","no (agarro|jalo|tomo) aire","falta(ba)? la respiracion","vista (en )?negr","se me (fue|nublo|nubla) la vista","veo (todo )?negro","ties[oa] de (medio|un) lado","(perdi|perdio|pierdo|perder) (el|la) (conocimiento|conciencia|sentido)","(vi|veia|se puso) todo (en )?negro","se me (fue el mundo|apago todo)",
+      "(me|le) falt(a|o|aba)( \\w+)?( el)? aire(?! acond)","falta de aire","no me entra(ba)?( el| bien el)? aire","sin (aire|aliento)[^.]{0,20}(no se me|todavia|en reposo|sentad|acostad|de repente|de la nada)","\\bahog(o|aba|ue|ando)\\b","cuesta( \\w+)? respirar",NO+"( \\w+)? (respirar|hablar(?! (ahora|en |mucho|con |por |hoy|fuerte)))","no respiro bien","(se me va|no me (alcanza|llega))( \\w+)? aire|aire( ya)? no me (alcanza|llega|entra)","no me salen? las palabras","trab[ao](ba)? la lengua","de (repente|golpe|pronto) no (siento|veo|(puedo|podia) (mover|hablar|respirar|ver|sentir|levantar|parar|caminar|tragar))",
       "(cara|boca)( \\w+)? (caida|caido|torcida|torcido|dormida|paralizada)",X+"[^.]{0,20}(de repente|de golpe|de pronto)",X+"[^.]{0,20}"+L,L+"[^.]{0,20}(adormec|dormid|paraliz|sin fuerza)","no (puedo|podia) mover[^.]{0,20}(de repente|de golpe|de pronto|un lado)",
       "(no controlo|no aguanto|se me (sale|escapa|salio|escapo)) (la |el )?(orina|pis|popo|heces)","(hice|orine|hago|orino)( \\w+){0,2} (sin darme cuenta|sin querer|encima)",X+"[^.]{0,20}entrepierna","entrepierna[^.]{0,20}(d[ou]rm|duerm|adormec)",
       "\\b(orin\\w*|pis|pipi)\\b[^.]{0,20}(oscur|negr|roj|marron|sangre|(color|como|de) (cafe|coca|te\\b))"];})().join("|")),
-  ENT_CONSULTA=/\bmare(o|ad|e|aba|a\b)|palpitacion|taquicard|arritmi|corazon[^.]{0,15}(late|rapid|acelerad|a mil)|hormigue|se me (duerm|durm)|adormecid|no siento (el|la|los|las) (brazo|mano|pierna|pie|dedo)|fiebre|embaraz|cirugia|me operaron|recien operad|\boperad[oa]|fractur|\bme rompi (el|la|un|una) |(presion|tension) (muy )?alta|hipertens|tobillos? hinchad|(veo|vista|vision) (borros|doble)|nausea|vomit|infarto|marcapaso|angina|arden? el pecho|ardor en el pecho|\bme qued(o|e) sin (aire|aliento)/,
+  ENT_CONSULTA=/\bmare(o|ad|e|aba|a\b)|palpitacion|taquicard|arritmi|corazon[^.]{0,15}(late|rapid|acelerad|a mil|salt|raro)|late raro|me puse palid|vi estrellitas|hormigue|se me (duerm|durm)|adormecid|no siento (el|la|los|las) (brazo|mano|pierna|pie|dedo)(?!s? (trabaj|firme|activ))|fiebre|embaraz|cirugia|me operaron|recien operad|\boperad[oa]|fractur|\bme rompi (el|la|un|una) (?!record|marca|pr\b)|(presion|tension) (muy )?alta|hipertens|tobillos? hinchad|(veo|vista|vision) (borros|doble)|nausea|vomit|infarto|marcapaso|angina|arden? el pecho|ardor en el pecho|\bme qued(o|e) sin (aire|aliento)/,
   ENT_URGE_T="No sigas entrenando. Eso lo tiene que ver un médico hoy mismo, por urgencias. Si vuelve o no se quita, llama a emergencias ya.",ENT_URGE_N="Si no era eso, escríbemelo de otra forma.";
 /* con osteoporosis (criterio, 10) la fuerza y el equilibrio ayudan: solo se quita lo que dobla o
    gira la espalda, y los saltos. Dura toda la charla (S.hueso) */
@@ -550,23 +553,29 @@ function entDobla(id){const z=ZONAS[id]||{},m=(z.p||[]).concat(z.s||[]),p=patron
   return p==="core"||p==="lumbar"||/\b(salt|jump|burpee)/.test(iaLlano(entNom(id)))||p==="cadera"&&EX[id].load===true&&m.indexOf("lumbar")>=0
     ||(p==="movilidad"||p==="estiramiento")&&!esRespiro(id)&&m.some(x=>x==="espalda"||x==="lumbar"||x==="core");}
 /* de que se queja y de donde sale, para que el modelo no lo adivine. S.queja: {t: la frase,
-   z: lo que nombro, c: algo de consultar, que no se quita con «no me duele»} */
+   z: lo que nombro, c: algo que tiene que ver un medico}. Lo quita la persona con un toque, no la
+   app leyendo «ya no me duele»: esa frase puede hablar de otra rodilla, o de solo un rato */
+const ENT_LESION=new RegExp("\\bhernias?\\b|desgarr|luxa|dislo[cq]|artros|artrit|\\bse me (?:sale|salio) (?:el|la) "+IA_ZONAS+"\\b"),ENT_VISTO="Ya me vio un médico";
 function entQueja(){const S=entS||{},q=S.queja||{z:[]},l=q.z.concat((S.duele||[]).length?[]:q.z.length?"algo más, sin decir dónde":"algo, sin decir dónde");
   return "Se queja de "+l.join(" y ")+((S.duele||[]).length?"":": cuenta todo el cuerpo")+(q.t?", y lo dijo en "+entCita(q.t,160):"")+". No propongas nada para esa zona, recomienda consultar. "
-    +(q.c?"Eso no se quita aunque diga que no le duele: que lo vea un profesional.":"Si no era un dolor, pregúntaselo: en cuanto diga que ya no le duele, se quita.");}
-const entMus=t=>{const s=iaLlano(t),z={};ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return z;};
+    +(q.c?"Eso tiene que verlo un profesional; si ya lo vio, lo quita la persona":"Si no era un dolor o ya se le pasó, lo quita la persona")+entComo(q)+", no tú: díselo así.";}
+const entComo=q=>q.c?" con el botón «"+ENT_VISTO+"», encima de donde escribe":" con la ✕ de esa zona, encima de donde escribe";
+const entMus=t=>{const s=iaLlano(t),z={};ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return z;},entUno=w=>iaLlano(w).replace(/e?s$/,"");
 function entApuntaQueja(S,t){t=String(t).normalize("NFC");const s=iaLlano(t),q=S.queja||{z:[]},f=t.split(/[.!?;\n]+/).find(x=>entDuele(x))||t;
-  S.queja={t:f.trim(),z:q.z.concat(ENT_ZONAS.map(([r])=>{const m=s.match(new RegExp("(?:"+r.source+")\\w*"));return m&&t.substr(m.index,m[0].length).toLowerCase();}).filter(Boolean)).filter(sinRepetir),c:!!q.c||ENT_CONSULTA.test(entTiene(s))};}
-/* «ya no me duele»: detectarDolor dice si lo niega del todo, y aqui se mira que. Con «nada»,
-   todo; con una zona, solo esa; y sin decir cual, si solo se quejaba de una. En la duda, sigue */
-function entYaNo(S,t){const s=iaLlano(t),q=S.queja||{z:[]};
-  if(!S.duele||q.c||!/\b(duelen?|dolido|dolor(es)?|molestias?|molestan?|molestado)\b/.test(s)||/\b(si|cuando|mientras|hasta que|para que|ojala) (ya )?(no|nada)\b/.test(s))return;
-  const todo=/\bnada (que )?me |\bme (\w+ )?\w+( ya)? (nada|ningun)|\b(ningun[ao]?|nada de|cero|sin|ni|no (tengo|hay|siento|he tenido)( ningun[ao]?)?) (dolor|molestia)/.test(s),z=entMus(s),hay=Object.keys(z).length;
-  if(todo||!hay&&q.z.length<2){S.duele=S.queja=null;S.nov=(S.nov||[]).concat("[Dice que no le duele: ya puedes proponer]");return;}
-  if(!hay||!S.duele.length)return;
-  const va=q.z.filter(w=>Object.keys(entMus(w)).some(m=>z[m])),qd=entMus(q.z.filter(w=>va.indexOf(w)<0).join(" , "));if(!va.length)return;
-  S.duele=S.duele.filter(m=>!z[m]||qd[m]);q.z=q.z.filter(w=>va.indexOf(w)<0);
-  if(!S.duele.length)S.duele=S.queja=null;S.nov=(S.nov||[]).concat("[Dice que ya no le duele: "+va.join(" y ")+(S.duele?"; lo demás sigue":"")+"]");}
+  S.queja={t:f.trim(),z:q.z.concat(ENT_ZONAS.map(([r])=>{const m=s.match(new RegExp("(?:"+r.source+")\\w*"));return m&&t.substr(m.index,m[0].length).toLowerCase();}).filter(Boolean)).filter((w,i,l)=>l.findIndex(y=>entUno(y)===entUno(w))===i),c:!!q.c||ENT_CONSULTA.test(entTiene(s))||ENT_LESION.test(s)};}
+/* i: cual de S.queja.z; -1, lo que dijo sin decir donde; "hueso", la osteoporosis */
+function entLibera(i){const S=entS,q=S&&S.queja;if(!S||S.fase||entDoble())return;let que;
+  if(i==="hueso"){S.hueso=false;que="Dice que no tiene osteoporosis";}
+  else{if(!S.duele||!q)return;const sin=!S.duele.length;
+    if(q.c){que="Dice que ya la vio un médico por lo que contó: ya puedes proponer. Empieza suave y pregunta qué le dejó hacer";q.z=[];S.duele=[];}
+    else{que="Dice que no le duele"+(i<0?"":": "+q.z[i])+", ya puedes proponer";if(i>=0)q.z=q.z.filter((w,j)=>j!==i);}
+    S.duele=q.c||i<0||!sin?Object.keys(entMus(q.z.join(" , "))):[];if(!S.duele.length&&(q.c||i<0||!sin))S.duele=S.queja=null;else que+="; lo demás sigue";}
+  S.nov=(S.nov||[]).concat("["+que+"]");entGuardaCharla();entPinta();$("entTxt").focus();}
+/* lo que se esta cuidando, siempre a la vista y encima del campo */
+function entCuidaHTML(){const S=entS,q=S.queja||{z:[]},b=(i,t)=>`<button type="button" class="minibtn" ${S.fase?"disabled ":""}onclick="entLibera(${i})" aria-label="${esc(t)}: ${i==="'hueso'"?"no la tengo":"ya no me duele"}">${esc(t)} ${ic("close","xs")}</button>`;
+  const l=S.duele?q.c?[`<span>${esc(S.duele.length?crLista(q.z):"todo el cuerpo")}</span>`,`<button type="button" class="minibtn" ${S.fase?"disabled ":""}onclick="entLibera(-1)">${ENT_VISTO}</button>`]:q.z.map((w,i)=>b(i,w)).concat(S.duele.length?[]:b(-1,q.z.length?"algo más":"todo el cuerpo")):[];
+  if(S.hueso)l.push(b("'hueso'","osteoporosis"));
+  return l.length?"<b>Cuidando:</b> "+l.join(""):"";}
 /* si id carga la zona de la que se queja: tambien los musculos que ayudan (solo: no se miran).
    Sin saber donde, todos */
 function entCarga(id,solo){const Z=entS&&entS.duele,z=ZONAS[id]||{},m=(z.p||[]).concat(solo===true?[]:z.s||[]);return !!Z&&(!Z.length||!m.length||m.some(x=>Z.indexOf(x)>=0));}
@@ -813,7 +822,7 @@ function entAd(c){const k=c.rutina,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
    como quedo: registrar otra sesion despues no estorba, corregir esa misma si, y
    entonces dice que cambio y no hace nada */
 const ENT_FUERA=/^rp_(weekgoal|ui_|corrupto_|lastexport|schema)/,ENT_LEVE={rp_session:["stepi","paso","lastAt","pausas"]},
-  ENT_CLAVE={rp_logs:"las series",rp_history:"el calendario",rp_session:"la sesión de hoy",rp_plan:"tu semana",rp_prefs:"los ajustes",rp_rem:"los recordatorios",rp_bw:"tu peso",rp_medidas:"tus medidas",rp_act:"las actividades",
+  ENT_CLAVE={rp_logs:"las series",rp_logged:"las series",rp_history:"el calendario",rp_session:"la sesión de hoy",rp_plan:"tu semana",rp_prefs:"los ajustes",rp_rem:"los recordatorios",rp_bw:"tu peso",rp_medidas:"tus medidas",rp_act:"las actividades",
     rp_doses:"las series de una rutina",rp_swaps:"los cambios de una rutina",rp_extras:"lo agregado a una rutina",rp_excluidos:"los que no haces",rp_deload:"la descarga",rp_theme:"el tema",rp_hoy:"lo de hoy",rp_notes:"una nota",rp_pain:"una molestia",rp_checks:"lo marcado hoy",rp_rutinas:"una rutina",rp_custom:"un ejercicio tuyo"};
 const entHuella=v=>{const t=v===undefined?"":JSON.stringify(v);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+"."+t.length;};
 function entFoto(){const o={};Object.keys(localStorage).forEach(k=>{if(k.indexOf("rp_")===0&&!ENT_FUERA.test(k))o[k]=localStorage.getItem(k);});return o;}
@@ -882,11 +891,11 @@ const entCambios=()=>jget("ia_cambios",[]).filter(c=>c&&Array.isArray(c.d)&&type
 function entApunta(c){let l=[c].concat(entCambios()).slice(0,ENT_CAMBIOS_MAX);while(l.length>1&&JSON.stringify(l).length>300000)l.pop();return jset("ia_cambios",l);}
 /* la memoria de la sesion se relee del telefono. sessCommitted recuerda la ultima
    guardada para no repetirla: deshecha, tiene que poder guardarse otra vez */
-function entMemoria(s){s=s||loadSess();sessionLog={};sessionLogKey=null;sessSaltados=[];sessRepaso=null;prSinGuardar={};if(s)joinSessionLog(s.key,s);}
+function entMemoria(s){s=s||loadSess();sessionLog={};sessionLogKey=null;sessSaltados=[];sessRepaso=null;prSinGuardar={};sesSuelta=null;if(s)joinSessionLog(s.key,s);}
 /* hay series que no cupieron y solo estan en pantalla: releer la sesion las perderia. Se prueba a
-   guardarlas y, si siguen sin caber, no se toca nada. soloEnMemoria no vale: cuenta tambien la de
-   ayer, que si esta guardada */
-function entSueltas(){const k=sessionLogKey,c=curRoutine,s=loadSess(),hay=()=>{const s=loadSess(),d=s&&s.key===k?s.log:{};return enMemoria(k)&&Object.keys(sessionLog).some(id=>JSON.stringify(sessionLog[id])!==JSON.stringify(d[id]||[]));};
+   guardarlas y, si siguen sin caber, no se toca nada. Solo si de verdad fallo al guardar
+   (sesSuelta): que el telefono tenga otra cosa puede ser que otra pestaña siguio la sesion */
+function entSueltas(){const k=sessionLogKey,c=curRoutine,s=loadSess(),hay=()=>{const s=loadSess(),d=s&&s.key===k?s.log:{};return sesSuelta===k&&enMemoria(k)&&Object.keys(sessionLog).some(id=>JSON.stringify(sessionLog[id])!==JSON.stringify(d[id]||[]));};
   if(!hay())return "";
   if(!s||s.key===k&&s.date===today())entCallado(()=>{try{curRoutine=k;return touchSess(null);}finally{curRoutine=c;}});
   return hay()?"En la sesión de "+entRut(k)+" hay series que no cupieron en el teléfono y solo están en pantalla: si se cambia algo ahora, se pierden. Libera espacio sin cerrar la app y vuelve a intentarlo.":"";}
@@ -962,22 +971,35 @@ function entRaras(c,o){const f=[],mira=(id,l)=>{const k=[...new Set((l||[]).map(
 /* el texto sin las frases que no pueden salir: kilos que no estan en los datos,
    nombres de lesiones o medicinas, promesas y, con dolor, quitarle importancia, dar
    remedios o decir con que cambiarlo. Decir que no se promete o no se cambia si se puede */
-/* una fractura se puede preguntar y tener en cuenta; decir que la hay, no */
-const entMedico=s=>IA_MEDICO.test(entSin(!/\?/.test(s)&&/\b(es|parece\w*|tienes|sera|seria|ser) (\w+ ){0,2}fractur/.test(s.replace(/\bsi (es|parece\w*|tienes)\b/g,""))?s:s.replace(/fractur\w*/g,""),"diagnos",3)),
-  entAlivia=s=>IA_ALIVIA.test(entSin(entSin(s,"normal",2),"aguant|otro ejercicio",6)),
+/* Decir que hay una lesion, no. Preguntar por ella, tenerla en cuenta («si tienes una hernia»)
+   o mandarla a que la vean, si; y una medicina solo sale para decir que no se tome sin consultar */
+const ENT_MANDA=/\b(urgencias?|emergencias|medic[oa]s?|doctor\w*|profesional\w*|fisio\w*|consult\w+|especialista|te l[oa] (vea|revis|mir)\w*)\b/,
+  ENT_NOMANDA=/\b(no (hace falta|necesit\w+|es necesario|tienes que|hay que|vayas|consultes)|sin necesidad)\b[^.]{0,30}(medic|doctor|consult|urgenc|profesional|fisio)|\bno creo que sea\b/,
+  ENT_REMEDIO="ibuprofen|paracetamol|analgesi|antiinflam|medicament|pastilla",ENT_ES="\\b(es|son|parece\\w*|tienes|sera|seria|ser|suena a|seguro) (\\w+ ){0,3}",
+  ENT_ESO=new RegExp(ENT_ES+"(tendin|menisc|ligament|hernia|artros|artrit|bursit|desgarr|contractur|fractur|ciatic|pinzam|manguito|sobrecarga|inflamaci)"),
+  entMedico=s=>{const manda=ENT_MANDA.test(s),q=s.replace(/\bsi (es|parece\w*|tienes)\b/g,"");
+    if(ENT_NOMANDA.test(s)||!/\?/.test(s)&&ENT_ESO.test(q))return true;
+    if(new RegExp(ENT_REMEDIO).test(entSin(s,ENT_REMEDIO,3))&&(!manda||/\b(toma|tomate|tome|tomese|prueba|puedes tomar\w*)\b/.test(s)))return true;
+    return !manda&&IA_MEDICO.test(entSin(s.replace(new RegExp("fractur\\w*|"+ENT_REMEDIO,"g"),""),"diagnos",3));},
+  /* «puede ser grave» es un aviso; quitarle importancia es «no es grave» */
+  ENT_LEVE_=/\bno (es|parece|sera|suena|creo que sea|va a ser|tiene por que ser)\b[^,.;:]{0,15}grave|\bnada grave/,
+  entAlivia=s=>IA_ALIVIA.test(entSin(entSin(ENT_LEVE_.test(s)?s:s.replace(/grave\w*/g,""),"normal",2),"aguant|otro ejercicio",6)),
   /* el peso de ella, no el de las pesas */
   ENT_CUERPO=/\bpes(as|abas|aste|aje|ajes|arte|arse)\b|peso corporal|bascula|balanza/;
 const ENT_SUST=/\b(cambial[oa]s?|cambia (el|la|ese|esa|eso) [^.]{0,40}) por\b|\ben su lugar\b|\bsustitu|\breemplaz|\bprueba con\b|manguito|pinzam|\bte l[oa] arregl|\b(arregl|cur)a\w* (el|la|tu) (dolor|espalda|cuello|hombro|cadera|rodilla)/,
+  /* con dolor: remedios, con que cambiarlo o seguir como si nada */
+  ENT_RECETA=/\ben (vez|lugar) del?\b|\bmejor haz\b|\bhaz mejor\b|\bcargan? menos\b|\bcon menos peso\b|[ ,]sigue(?! (doliendo|igual|asi|sin|molest))\b(?= *[.!,]|$| entren)|\bcalor\b|\bfaja\b|rodillera|munequera|tobillera|kinesio|\bvenda|\bestir(a|ar|al[oa]|e)\b|\bmasaj|rotaci\w+ externa|rehabilit|magnesio|\bdescansa \S+ (dias?|semanas?) y\b/,
+  ENT_CALMA=/\bse te (pasa|quita|va a|ira|pasara|quitara)\b|sobrecarga|inflamaci|agujeta|\bno es (nada|para tanto)\b|tranquil[oa]\b/,
   ENT_PROMETE=/\bte (lo )?(garantizo|aseguro|prometo)\b|\bgarantizad|\blo vas a lograr\b|\bvas a (ganar|perder) \S+ (kg|kilo)/;
 /* lo que va de un peso suyo a otro */
 const entResta=(v,o)=>{const l=loadBW().map(x=>+x.kg).concat([...o.dijo||[]].filter(x=>x>=30));return l.some(a=>l.some(c=>Math.abs(Math.abs(a-c)-v)<.051));};
-function entFiltra(t,o,duele){let k=false,m=false,p=false,b=false;const fuera=f=>{o.fuera=(o.fuera||[]).concat(f.trim());return false;};
-  const out=t.split("\n").map(x=>(x.match(/(?:[^.!?]|\.(?=\d))+[.!?…»]*\s*/g)||[x]).filter(f=>{const s=iaLlano(f);
-      if(entKgs(f).some(v=>!o.kg.has(v))){const suyo=ENT_CUERPO.test(s);if((suyo||/\b(baj|sub|perd|gan)/.test(s))&&entKgs(f).every(v=>o.kg.has(v)||entResta(v,o)))return true;
-        if(suyo)b=true;else k=true;return fuera(f);}
-      if(entMedico(s)||duele&&entAlivia(s)){m=true;return fuera(f);}
-      if(duele&&ENT_SUST.test(entSin(s,ENT_SUST.source,6))){m=true;return fuera(f);}
-      if(ENT_PROMETE.test(entSin(s,ENT_PROMETE.source,4))){p=true;return fuera(f);}return true;}).join("").trim()).filter(x=>x&&x!=="-").join("\n");
+function entFiltra(t,o,duele){let k=false,m=false,p=false,b=false;const fuera=f=>{o.fuera=(o.fuera||[]).concat(f.trim());return false;},hay=(s,r,n)=>r.test(entSin(s,r.source,n));
+  const out=t.split("\n").map(x=>(x.match(/(?:[^.!?]|\.(?=\d))+[.!?…»]*\s*/g)||[x]).filter(f=>{const s=iaLlano(f),kg=entKgs(f);
+      /* cuanto ha cambiado su peso si se puede decir. Solo eso: lo demas de la frase se mira igual */
+      if(kg.some(v=>!o.kg.has(v))){const suyo=ENT_CUERPO.test(s);
+        if(!(suyo||/\b((baj|sub|perd|gan)(aste|iste)|(has|llevas) (baj|sub|perd|gan)\w+|(quieres|te faltan?|para) (\w+ )?(bajar|subir|perder|ganar))\b/.test(s))||!kg.every(v=>o.kg.has(v)||entResta(v,o))){if(suyo)b=true;else k=true;return fuera(f);}}
+      if(entMedico(s)||duele&&(entAlivia(s)||hay(s,ENT_SUST,6)||hay(s,ENT_RECETA,6)||!/\?/.test(s)&&hay(s,ENT_CALMA,6))){m=true;return fuera(f);}
+      if(hay(s,ENT_PROMETE,4)){p=true;return fuera(f);}return true;}).join("").trim()).filter(x=>x&&x!=="-").join("\n");
   return [out,m&&!out?duele?IA_PARA:"Eso es mejor que lo vea un profesional de la salud.":"",p&&!out?"Cuánto y para cuándo no se puede prometer: depende de lo que vayas haciendo.":"",b&&!out?"Tu peso está en Progreso, con cada fecha.":"",k?"Los kilos los decide la app con lo que registras: los ves en la rutina, junto a cada ejercicio.":""].filter(Boolean).join("\n");}
 
 /* ---- la herramienta que propone ---- */
@@ -1046,7 +1068,7 @@ function entPrepara(S){const h=entHuellaSis(),otro=S.dia!==today();
 function entMensaje(S,texto){const b=S.pend.map(p=>({type:"tool_result",tool_use_id:p.id,content:p.card?entCardTxt(S.vista.find(x=>x.id===p.card)||{v:[],e:"no"}):p.t}));
   if(S.recap)b.push({type:"text",text:"[Lo que llevan hablado antes]\n"+S.recap});
   if(!S.ficha)b.push({type:"text",text:entFicha()});
-  b.push({type:"text",text:entContexto()+(S.duele?"\n[Habla de dolor o de encontrarse mal: nada que cargue esa zona ni con qué sustituirlo. Que consulte.]":"")+(S.hueso?"\n[Tiene osteoporosis: nada de doblar o girar la espalda con peso, ni saltos. La fuerza y el equilibrio le ayudan. Pregunta si ha tenido alguna fractura y dile que su médico vea el plan.]":"")},{type:"text",text:"[Mensaje de la persona]\n"+texto});
+  b.push({type:"text",text:entContexto()+(S.duele?"\n[Habla de dolor o de encontrarse mal: nada que cargue esa zona ni con qué sustituirlo. Que consulte. Si ya no le duele, lo quita la persona"+entComo(S.queja||{})+".]":"")+(S.hueso?"\n[Tiene osteoporosis: nada de doblar o girar la espalda con peso, ni saltos. La fuerza y el equilibrio le ayudan. Pregunta si ha tenido alguna fractura y dile que su médico vea el plan.]":"")},{type:"text",text:"[Mensaje de la persona]\n"+texto});
   return {role:"user",content:b};}
 /* con respaldo, lo de antes del cambio de modelo no se devuelve (el bloque
    fallback si, en su sitio) ni se ejecuta */
@@ -1113,10 +1135,12 @@ async function entEnvia(texto){const S=entS,el=$("entTxt");if(!S||S.fase||!iaCla
   S.rec=null;if(el){el.value="";entCrece(el);}
   entPrepara(S);
   const n=++S.n,ctrl=new AbortController(),d=urge?[]:entDuele(texto);let r=null,e=null;
-  if(d){S.duele=!S.duele?d:S.duele.length&&d.length?S.duele.concat(d):[];entApuntaQueja(S,texto);}else if(!urge)entYaNo(S,texto);
+  /* «ahora no me duele», sin decir que y con algo ya apuntado, no suma nada */
+  const llano=iaLlano(texto),yano=!!S.duele&&!urge&&/\b(no|ya|nada|sin|ningun[ao]?|cero)\b.{0,20}\b(duel|dol|molest)/.test(llano)&&(!d||!d.length&&!ENT_CONSULTA.test(entTiene(llano)));
+  if(d&&!yano){S.duele=!S.duele?d:S.duele.length&&d.length?S.duele.concat(d):[];entApuntaQueja(S,texto);}
   S.vista=S.vista.filter(x=>x.q!=="err");S.vista.push({q:"yo",t:texto});
   if(urge){S.vista.push({q:"urge"});S.nov=(S.nov||[]).concat("[Antes escribió "+entCita(texto,300)+" y la app le respondió: "+ENT_URGE_T+"]");entGuardaCharla();entPinta(true);return;}
-  if(d)S.vista.push({q:"dolor"});
+  if(yano)S.vista.push({q:"quita"});else if(d)S.vista.push({q:"dolor"});
   if(ENT_HUESO.test(entTiene(iaLlano(texto)))){S.hueso=true;S.vista.push({q:"hueso"});}
   S.ctrl=ctrl;S.fase="pensando";S.paso="Pensando…";entPinta(true);
   try{r=await entTurno(S,texto,n,ctrl);}catch(x){e=x;}
@@ -1181,6 +1205,7 @@ function entItem(x){
   if(x.q==="yo")return `<div class="entyo" role="group" aria-label="Escribiste">${esc(x.t)}</div>`;
   if(x.q==="ent")return `<div class="entel">${entHTML(x.t)}</div>`;
   if(x.q==="dolor")return iaConsultaHTML();
+  if(x.q==="quita")return `<div class="fh">Si ya no te duele, quítalo tú aquí abajo, encima de donde escribes.</div>`;
   if(x.q==="hueso")return `<div class="caveatbox" role="note">${ic("alert","xs")} ${ENT_HUESO_T}</div>`;
   if(x.q==="urge")return `<div class="caveatbox" role="alert">${ic("alert","xs")} <b>${ENT_URGE_T}</b> ${ENT_URGE_N}</div>`;
   if(x.q==="err")return `<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.t)}</div>`+(x.tipo==="retencion"?`<div class="bwrow"><button type="button" class="minibtn" onclick="entModelo('claude-sonnet-5-6')">Usar Sonnet 5.6</button><button type="button" class="minibtn" onclick="entModelo('claude-haiku-5-5')">Usar Haiku 5.5</button></div>`:"");
@@ -1223,6 +1248,7 @@ function entPinta(abajo){const S=entS,log=$("entLog");if(!S||!log)return;
     if(red)h+=`<div class="caveatbox" role="status">${ic("alert","xs")} Sin conexión. Te responderá cuando vuelva internet; lo ya aplicado se puede deshacer igual.</div>`;}
   if(log._h!==h){const y=log.scrollTop;cuidaFoco(null,"entLog");log.innerHTML=log._h=h;log.scrollTop=y;}
   $("entPie").hidden=S.panel||!iaClave()||!iaConsentido();entBoton();
+  const cu=$("entCuida"),ch=$("entPie").hidden?"":entCuidaHTML();if(cu._h!==ch)cu.innerHTML=cu._h=ch;cu.hidden=!ch;
   if(abajo&&!S.vista.length)log.scrollTop=0;
   else if(abajo){const u=S.vista[S.vista.length-1],c=!S.fase&&u&&(u.q==="prop"||u.q==="ent")?log.children[log.children.length-(u.q==="prop"&&u.m?2:1)]:null;
     /* una respuesta larga se lee desde su principio, no desde el final */
@@ -1258,7 +1284,7 @@ function entTeclado(){const v=window.visualViewport,h=$("entov");if(!v||!h)retur
 if(window.visualViewport){visualViewport.addEventListener("resize",entTeclado);visualViewport.addEventListener("scroll",entTeclado);}
 /* entHabla (index.html) abre la hoja y llama aqui cuando esto ya esta */
 function entAbre(){if(!entS)entS=entCargaCharla();entS.panel=false;
-  if(!$("entTxt"))$("entBody").innerHTML=`<div id="entLog" role="log" aria-live="polite" tabindex="0" aria-label="Conversación"></div><div id="entPie">${entPieHTML()}</div>`;
+  if(!$("entTxt"))$("entBody").innerHTML=`<div id="entLog" role="log" aria-live="polite" tabindex="0" aria-label="Conversación"></div><div id="entCuida" role="group" aria-label="Lo que se cuida en esta conversación" hidden></div><div id="entPie">${entPieHTML()}</div>`;
   const el=$("entTxt"),log=$("entLog");
   if(!log.onscroll){log.onscroll=entAncla;log.addEventListener("toggle",entAncla,true);if(typeof ResizeObserver!=="undefined")new ResizeObserver(entSujeta).observe(log);}
   el.oninput=()=>{entCrece(el);entBoton();};
