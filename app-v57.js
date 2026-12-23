@@ -5868,7 +5868,7 @@ function pistaRelevo(k,id){const o=relevaA(k,id),kg=x=>EX[x]&&EX[x].load===true&
 /* HU-83: UNA linea de ayuda en la serie, la que mas importa en ese momento; las
    demas estan en «Más». Corrigiendo, la del pie. Con una serie ya hecha, el peso de mas
    que se le ofrece (HU-112) o la misma de la ultima vez, para copiarla. Antes de la primera: que es la primera vez; lo que
-   cambia el plan de hoy (molestia, paron, descarga, dos fallos, otras repeticiones, el techo); la
+   cambia el plan de hoy (molestia, paron, descarga, dos fallos, otras repeticiones, una menos por llegar al limite, el techo); la
    aproximacion, que es lo que toca hacer ya; y si no, el porque de lo propuesto */
 function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${x}</span>${ic("right","xs")}</button>`;}
 /* HU-107: en vez de esa linea, con una molestia anotada hoy en lo que carga */
@@ -5876,7 +5876,7 @@ function dueleHTML(s){return dueleHoy(s.id)&&!s.hecho?`<div class="duele"><span>
 function ayudaHTML(s){if(corrige)return "";const x=dueleHTML(s);if(x)return x;const d=datosSerie(s),t=d.sg.target||{};
   if(d.ds.length)return ofertaHTML(s)||previoHTML(s);
   if(!d.ll)return lineaAyuda("bulb",s.load===true?pistaRelevo(curRoutine,s.id)||"Primera vez: elige un peso cómodo":conAyuda(s.id)?"Primera vez: elige la ayuda con la que salgan limpias":"Primera vez: haz las que salgan limpias","como");
-  const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio||t.alt||t.banda?[]:aproxDe(s.id,curW);
+  const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio||t.alt||t.banda||t.menos?[]:aproxDe(s.id,curW);
   if(a.length)return lineaAyuda("flame","Calienta antes: "+a.map(p=>fmtC(p[0])+"\u00a0kg\u00a0×\u00a0"+p[1]).join(" y "));
   return d.why?lineaAyuda(t.dolor?"alert":"bulb",d.why+(d.otra?"."+d.otra:"")):previoHTML(s);}
 
@@ -6605,8 +6605,9 @@ function notaVez(id,ll){const a=loadLogs()[id]||[],n=notaDe(ll),q=t=>`<span clas
    Opcional y de un toque: cuantas mas podias hacer al terminar la serie. Se
    guarda como s.rir dentro de la serie, que persistSession copia entera a
    rp_logs. Sale con carga y sin carga (HU-13), y mueve la progresion: en masa
-   el rango lleno con reserva 0 en todas sube, 3+ en la primera pide +2 reps,
-   y en salud una reserva <= 1 mantiene peso y reps (todayTarget). */
+   el rango lleno con reserva 0 en todas sube, 3+ en la primera pide +2 reps y
+   al limite no se suma ninguna (HU-116); en salud una reserva <= 1 mantiene
+   peso y reps (todayTarget). */
 let curRir=null;
 function rirHTML(){return `<div class="rirrow" role="group" aria-label="¿Cuántas más podías hacer? 0 = ninguna más"><span>¿Cuántas más podías hacer? <small>0 = ninguna más</small></span><div class="rirbs">`
   +[0,1,2,3].map(n=>`<button type="button" class="rirb${curRir===n?" on":""}" onclick="setRir(${n})" aria-pressed="${curRir===n}">${n===3?"3+":n}</button>`).join("")+`</div></div>`;}
@@ -8482,7 +8483,8 @@ const REGLAS={
   },
   masa:{
     llenasParaSalir:1,     /* sesiones seguidas con el rango lleno AL MISMO PESO antes de estirar o subir */
-    frenoRir:null,         /* freno por reserva: apagado */
+    frenoRir:null,         /* el freno de salud, apagado: aqui es por serie ... */
+    frenoSerie:true,       /* ... y solo quita la rep de mas (HU-116, alLimite) */
     sobraSube:true,        /* en los primeros entrenos, con 3+ se sube de peso y no de reps (HU-112) */
     rirAlFalloSube:true,   /* rango lleno con reserva 0 en todas las series: sube aunque el salto pase del 10 % */
     paronDias:21,paronLargo:42,
@@ -8565,6 +8567,15 @@ function rirDe(s){if(!s||s.rir==null||s.rir==="")return null;const n=Number(s.ri
 function alFallo(rec){const a=(rec&&rec.sets)||[];return a.length>0&&a.every(s=>rirDe(s)===0);}
 /* alguna serie trae reserva <= lim */
 function algunaAlLimite(rec,lim){return ((rec&&rec.sets)||[]).some(s=>{const r=rirDe(s);return r!=null&&r<=lim;});}
+/* ---- HU-116: en musculo, no pedir mas a quien llego al limite ----
+   La progresion doble suma una rep cada vez, y en su peso eso acaba en el fallo casi en cada serie. Para
+   ganar musculo se trabaja con 1 a 3 en reserva: una mas solo se pide si tras ella aun quedaria alguna.
+   Frena un 0 o un 1 en cualquier serie que no sea la ultima; en la ultima, que ya llega cansada, solo un
+   0, y en un aislamiento ni eso: alli el fallo cansa menos y algun consejo lo pide. Devuelve la menor
+   reserva que frena (0 o 1) entre las series que cumplen vale, o null */
+function esAislado(id){return /^(aisla|aductores|gemelo|antebrazo)/.test(patronDe(id));}
+function alLimite(id,rec,vale){const l=rec.sets,ult=esAislado(id)?-1:0;let m=null;
+  l.forEach((s,i)=>{const r=rirDe(s);if(r!=null&&vale(s)&&r<=(i<l.length-1?1:ult)&&(m==null||r<m))m=r;});return m;}
 /* la menor reserva anotada en la sesion, null si ninguna serie la trae */
 function rirMin(rec){let m=null;((rec&&rec.sets)||[]).forEach(s=>{const r=rirDe(s);if(r!=null&&(m==null||r<m))m=r;});return m;}
 /* ---- HU-112: los primeros entrenos ----
@@ -8640,8 +8651,26 @@ function escalon(k,id,d){const h=((ROUTINES[k]||{}).harder||{})[id],o=h?origenDe
    tope+2 y luego mas dificil; los calentamientos y lo marcado sinPasarTope,
    solo hasta el tope (HU-79) · 7 la progresion doble de siempre,
    con la reserva como modificador (HU-13: (a) al fallo sube, (b) 3+ pide +2).
+   A lo que salga de ahi, en masa y al limite, se le quita la rep de mas (HU-116, sinApretar).
    normal: lo que pediria sin la semana de descarga (el radar, appMantiene) */
-function todayTarget(k,id,LOGS,normal){const t=metaDe(k,id,LOGS,normal);return t&&!normal&&dueleHoy(id)?sinSubir(k,id,t,LOGS):t;}
+function todayTarget(k,id,LOGS,normal){const m=metaDe(k,id,LOGS,normal),t=m&&sinApretar(k,id,m,LOGS);return t&&!normal&&dueleHoy(id)?sinSubir(k,id,t,LOGS):t;}
+/* HU-116: lo que pide metaDe, sin la rep de mas si a ese peso se llego al limite (alLimite). Si fue ya la
+   primera serie y con 0, una menos: repetir lo que salio al fallo es volver al fallo. Nada de esto por debajo
+   del minimo, que tiene su regla (HU-14). Subir de peso al llenar el rango sigue: vuelve al minimo y ahi ya hay
+   reserva (HU-13 a). Con la misma reserva 1 dos veces seguidas en lo mismo se prueba con otra, como en
+   salud: sin eso, quien siempre anota 1 no avanzaria nunca */
+function sinApretar(k,id,t,LOGS){if(!reglaObjetivo().frenoSerie||t.nuevo||t.subeCarga||t.mantiene||t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio)return t;
+  const [u,p]=partida(k,id,LOGS||loadLogs(),2),vale=x=>t.a!=null?ayudaDe(x)===t.a:Math.abs((Number(x.w)||0)-t.w)<1e-9,
+    s=u&&u.sets.find(vale),m=s?alLimite(id,u,vale):null,min=rangoEn(k,id)[0],r1=repsDe(s),q=p&&p.sets.find(vale);
+  if(m==null||r1<min||r1>=t.reps||rirMin(u)>0&&q&&repsDe(q)===r1&&alLimite(id,p,vale)===m)return t;
+  const r=m===0&&rirDe(s)===0?Math.max(min,r1-1):r1,menos=r<r1,n={w:t.w,reps:r,frena:true},
+    que=t.a!=null?kgAyuda(t.a)+" × "+r:t.w>0?fmtW(t.w)+" kg × "+r:r+" "+plural(r,"repetición","repeticiones"),
+    /* en el techo, el escalon se sigue ofreciendo: «Usa una banda más dura, o …» */
+    paso=t.alt||t.banda?t.why.split(", o ")[0]+", o ":"";
+  ["a","alt","banda"].forEach(x=>{if(t[x]!=null)n[x]=t[x];});if(menos)n.menos=true;
+  n.why=paso?paso+"repite "+que+(m?"":" y deja una o dos sin hacer")
+    :m?"Solo te quedaba una más: repite "+que+" hasta que te sobren dos":"Llegaste al límite"+(menos?" con "+r1+": hoy ":": repite ")+que+" y deja una o dos sin hacer";
+  return n;}
 /* HU-112: las n ultimas sesiones de las que sale lo de hoy en k, la mas nueva delante. El historial es
    uno, pero seis repeticiones y quince no son el mismo trabajo: cuentan las hechas con el rango de
    ahora, y cada rutina sube por su lado. Si no hay ninguna, o la ultima es R.paronDias mas vieja que
@@ -9005,6 +9034,12 @@ function mejoraA(id,b,a,peso){const x=perfE(id,b,peso),y=perfE(id,a,peso),n=Math
 function avanzaE(id,l,m,peso,R){const n=Math.min(...l.map(r=>r.sets.length)),v=[],media=a=>a.reduce((x,y)=>x+y,0)/a.length;
   l.forEach((r,i)=>{const x=mediaE(id,r,n,m,peso);v.push(i&&!perfE(id,r,peso).v?Math.min(x,v[i-1]):x);});
   return l.slice(-3).some(r=>subePeso(id,r,l.slice(0,-3)))||media(v.slice(-3))>media(v.slice(0,-3))*(R.estancadoIgual?MEJORA:0.995);}
+/* HU-116: al limite la app pide repetir, o una menos, y lo que avanza es lo que sobra: 30 × 9 al fallo y luego
+   30 × 8 dejando dos es ir a mas. Las tres ultimas contra las de antes, contando lo hecho mas lo que se dijo que
+   sobraba, en las series que traen la reserva en todas las sesiones. Solo en masa: es alli donde se frena asi */
+function ganaReserva(l,id,m,R){const I=l[0].sets.map((s,i)=>i).filter(i=>l.every(r=>rirDe(r.sets[i])!=null));if(!R.frenoSerie||!I.length)return false;
+  const v=l.map(r=>I.reduce((t,i)=>{const s=r.sets[i],n=repsDe(s)+rirDe(s);return t+(m==="reps"?n:e1rm(cargaEf(id,s,r.date),n));},0)),media=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  return media(v.slice(-3))>media(v.slice(0,-3))*MEJORA;}
 /* una sesion medida en reps solo cuenta en sobrecarga y radar si el
    ejercicio es de fuerza (tag carga) y su indicacion deja subir reps (no
    sinPasarTope). La postura y el cuello tambien se registran en reps, pero
@@ -9054,8 +9089,11 @@ function overloadIndex(days,LOGS,ST){const logs=LOGS||loadLogs(),warm=warmIds(),
     if(!ok&&!R.estancadoEnTope&&enTope(id,ult)){sost++;return;}
     if(!ok&&dueleEl(id,ult.date,P))return;
     tot++;if(ok)prog++;
+    /* HU-116: no fue a mas porque la vez anterior llego al limite y tocaba repetir, y lo hizo */
+    const p=ok||est||!R.frenoSerie?null:todayTarget(ult.k,id,{[id]:logs[id].slice(0,logs[id].indexOf(ult))},true),s0=ult.sets[0],
+      repite=!!p&&!!p.frena&&repsDe(s0)>=p.reps&&(p.a!=null?ayudaDe(s0)<=p.a:(Number(s0.w)||0)>=p.w-1e-9);
     /* kg: lo que subio (en una asistida, la ayuda que quito) */
-    detalle.push(Object.assign({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m},est?{est:true}:{},subePeso(id,ult,[ant])&&pesoEnRango(id,ant)>0?{kg:pesoEnRango(id,ult)-pesoEnRango(id,ant)}:{}));});
+    detalle.push(Object.assign({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m},est?{est:true}:{},repite?{repite:true}:{},subePeso(id,ult,[ant])&&pesoEnRango(id,ant)>0?{kg:pesoEnRango(id,ult)-pesoEnRango(id,ant)}:{}));});
   return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle,sostiene:sost};}
 /* el primer registro de recs (sesiones con series, en orden) despues de la
    ultima vuelta: un hueco de mas de R.paronDias entre dos sesiones (HU-15), o
@@ -9103,7 +9141,8 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
    de peso haciendo lo mismo no es perder fuerza.
    HU-107: el dia que dolia esa zona no es una marca: parar no es estancarse.
    HU-113: ni lo es avanzar de otra manera (avanzaE): subir de peso, o mover mas
-   entre todas las series aunque la mejor siga igual */
+   entre todas las series aunque la mejor siga igual. HU-116: o que lo mismo
+   cueste menos (ganaReserva) */
 function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo(),marcas=sinDescarga(logs),P=loadPain();
   Object.keys(marcas).forEach(id=>{if(warm[id])return;
     let recs=delRango(id,marcas[id].filter(r=>r.sets&&r.sets.length&&r.date>=from&&!dueleEl(id,r.date,P)));   /* HU-112 */
@@ -9122,7 +9161,7 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
     const vals=mismas.map(p=>p.v),mejor=Math.max.apply(null,vals);
     const ult3=vals.slice(-3);
     if(ult3.length===3&&ult3.every(v=>v<mejor*(R.estancadoIgual?1.005:0.995))&&vals.indexOf(mejor)<vals.length-3
-      &&!avanzaE(id,mismas.map(p=>p.r),m,pc,R)&&!appMantiene(id,ultima,logs))
+      &&!avanzaE(id,mismas.map(p=>p.r),m,pc,R)&&!ganaReserva(mismas.map(p=>p.r),id,m,R)&&!appMantiene(id,ultima,logs))
       out.push({id:id,name:(EX[id]||{}).name||id,sesiones:mismas.length,m:m,mejor:mejor});});
   return out;}
 
@@ -9132,8 +9171,9 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
    curva, que lo pregunta en doce, no vuelve a recorrer el historial (HU-81) */
 function puntosFuerza(LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds(),out=[];
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id])return;
-    const pts=[];logs[id].forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{const c=cargaEf(id,s.w,r.date);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps);if(v>best)best=v;}});
-      if(best>0)pts.push({date:r.date,v:best,w:pesoEnRango(id,r)});});
+    const pts=[];logs[id].forEach(r=>{let best=0;const con=[];(r.sets||[]).forEach((s,i)=>{const c=cargaEf(id,s.w,r.date);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps),q=rirDe(s);if(v>best)best=v;if(q!=null)con[i]=e1rm(c,s.reps+q);}});
+      /* c: cada serie, con lo que sobraba (HU-116) */
+      if(best>0)pts.push({date:r.date,v:best,w:pesoEnRango(id,r),c:con});});
     if(pts.length>2)out.push({z:zonaFuerza(id),pts:pts});});
   return out;}
 /* HU-113: lo de ahora es la mejor de las tres ultimas sesiones, no la ultima: tras subir de peso se vuelve al
@@ -9141,11 +9181,12 @@ function puntosFuerza(LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmId
 function fuerzaDe(pts,desde){return Math.max(...pts.slice(-3).filter(p=>p.date>=desde).map(p=>p.v));}
 /* y se dice que baja si pasa en varios (dos o mas, y uno de cada tres) y en varias sesiones: las tres ultimas, todas
    de estos 28 dias, por debajo de las tres de entonces y sin haber subido de peso. La vuelta de un paron no cuenta:
-   empieza mas suave a proposito */
-function bajaEnVarios(P){const h=dOffset(28),par=reglaObjetivo().paronDias,max=(l,c)=>Math.max(...l.map(p=>p[c]));let n=0,de=0;
+   empieza mas suave a proposito. HU-116: ni levantar un poco menos dejando mas en reserva, que es lo que se le pidio */
+function bajaEnVarios(P){const h=dOffset(28),R=reglaObjetivo(),par=R.paronDias,max=(l,c)=>Math.max(...l.map(p=>p[c]));let n=0,de=0;
   P.forEach(({pts})=>{const a=pts.filter(p=>p.date<=h).slice(-3),b=pts.slice(-3);
     if(!a.length||b[0].date<=h||pts.slice(-4).some((p,i,l)=>i&&diasEntre(l[i-1].date,p.date)>par))return;
-    de++;if(max(b,"v")<max(a,"v")*0.99&&max(b,"w")<=max(a,"w"))n++;});
+    const I=R.frenoSerie?a[0].c.map((x,i)=>i).filter(i=>a.concat(b).every(p=>p.c[i])):[],con=l=>Math.max(...l.map(p=>Math.max(...I.map(i=>p.c[i]))));
+    de++;if(max(b,"v")<max(a,"v")*0.99&&max(b,"w")<=max(a,"w")&&!(I.length&&con(b)>=con(a)*0.99))n++;});
   return n>1&&n*3>=de;}
 function strengthIdx(cut,LOGS,zona,P){const vals=[],d21=dlocal(cut||today());d21.setDate(d21.getDate()-21);const desde=ds(d21);
   (P||puntosFuerza(LOGS)).forEach(x=>{if(zona&&x.z!==zona)return;
@@ -9646,19 +9687,21 @@ function zonasNota(zn,zp){const l=Object.keys(FUERZA_ZONAS);if(!l.some(z=>zn[z])
    debajo del 40 %, la frase lo dice. Solo remite a «Estancado» si tiene filas
    (revision del Sprint 2, D2) */
 function progSobrecarga(c){const ov=overloadIndex(9,c.logs,c.st),
+    /* HU-116: por debajo solo porque en varios tocaba repetir no es ir mal, y se dice */
+    rp=ov.detalle.filter(d=>d.repite).length,toco=ov.pct<40&&rp>0&&(ov.prog+rp)/ov.total>=.4,
     sostiene=ov.sostiene?'Mantienes '+ov.sostiene+' '+plural(ov.sostiene,"ejercicio","ejercicios")+' en el tope del rango':'';
   let b='<h2 class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</h2>';
   if(ov.total<2&&enDescarga(today()))return b+tarjetaVacia('En semana de descarga no se mide: vuelve al retomar tus pesos.','',explica("sobrecarga"),"pgSobrecarga");
   if(ov.total<2)return b+(sostiene?tarjetaVacia(sostiene+': mantener también cuenta.','',explica("sobrecarga"),"pgSobrecarga")
     :tarjetaVacia('Con dos entrenos del mismo ejercicio ya te digo en cuáles estás subiendo.',botonLlenar(c),explica("sobrecarga"),"pgSobrecarga"));
   b+='<div class="chartcard" id="pgSobrecarga" tabindex="-1"><div class="cthead"><div class="ct cifra">Progresaste en <b>'+ov.prog+' de '+ov.total+'</b></div>'
-    +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+' %</span></div>';
+    +'<span class="delta '+(ov.pct>=40?'up':toco?'':'down')+'">'+ov.pct+' %</span></div>';
   b+='<div class="ovbar"><i style="--p:'+Math.min(100,ov.pct)/100+'"></i>'
     +'<u style="left:40%;width:20%"></u></div>';
   b+='<div class="cs">'+(ov.pct>=40&&ov.pct<=70
     ?'Ritmo normal. La franja marcada es lo esperable en un intermedio.'
     :(ov.pct>70?'Semana muy buena. No esperes que se repita cada semana.'
-               :(c.salud?'Mantener también cuenta: repetir lo que ya haces es un logro.':'Por debajo de lo esperable.')
+               :(c.salud?'Mantener también cuenta: repetir lo que ya haces es un logro.':toco?'En '+rp+' tocaba repetir, porque ibas al límite: también cuenta.':'Por debajo de lo esperable.')
                 +(c.st.length?' Mira «Estancado», en Resumen, antes de forzar.':'')))
     +(sostiene?' '+sostiene+'.':'')+'</div>';
   /* en cuales: los que no subieron, primero */
@@ -9668,7 +9711,7 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs,c.st),
       /* mejoro sin tocar su mejor serie: son las demas */
       return d.ok&&!(x>.5)?"↑ Más repeticiones":n>.5?(x>0?"↑ +":"↓ −")+(d.m==="reps"?n+" "+plural(n,"rep","reps"):fmtC(n)+" %"):"Igual";};
   b+=plega("pgSobreMas","Ver cada ejercicio",explica("sobrecarga")
-    +ov.detalle.slice().sort((x,y)=>x.ok-y.ok).map(d=>filaEj(d.id,c.logs,'<b>'+pct(d)+'</b>',d.est?"estancado: sin pasar tu mejor marca":"")).join(""));
+    +ov.detalle.slice().sort((x,y)=>x.ok-y.ok).map(d=>filaEj(d.id,c.logs,'<b>'+pct(d)+'</b>',d.est?"estancado: sin pasar tu mejor marca":d.repite?"ibas al límite: tocaba repetir":"")).join(""));
   return b+'</div>';}
 
 /* ==== SALIR DE UN ESTANCAMIENTO (HU-45) ===================================

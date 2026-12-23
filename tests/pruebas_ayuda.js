@@ -172,6 +172,14 @@
       const x=pide(app,[igual(3,15,10)],{rp_deload:{from:f(0),to:f(-6),hist:[]}});expect(x.slice(0,2)).toEqual([20,8]);expect(x[2]).toMatch(/^Semana de descarga/);
       const m=pide(app,[igual(3,15,12)],{rp_pain:{[U]:[f(3)]}});expect(m.slice(0,2)).toEqual([15,12]);expect(!!m[3].dolor).toBe(true);
       expect(pide(app,[igual(3,15,10)],{rp_reset:{[U]:{accion:"bajar",a:25,date:f(1),t:Date.now()-864e5}}}).slice(0,2)).toEqual([25,9]);});
+    test("en músculo, al límite tampoco se pide una más con la misma ayuda; quitarla al llenar el rango, sí (HU-116)",app=>{
+      const l=(...r)=>[ses(3,...r.map(x=>[20,9,x]))],q=x=>[x[0],x[1],x[2],!!x[3].frena];
+      expect(q(pide(app,l(1,1,1)))).toEqual([20,9,"Solo te quedaba una más: repite 20 kg de ayuda × 9 hasta que te sobren dos",true]);
+      expect(q(pide(app,l(2,2,0)))).toEqual([20,9,"Llegaste al límite: repite 20 kg de ayuda × 9 y deja una o dos sin hacer",true]);
+      expect(q(pide(app,l(0,0,0)))).toEqual([20,8,"Llegaste al límite con 9: hoy 20 kg de ayuda × 8 y deja una o dos sin hacer",true]);
+      expect(pide(app,l(2,2,1)).slice(0,2)).toEqual([20,10]);
+      expect(pide(app,[igual(3,20,12,0)]).slice(0,2)).toEqual([15,8]);
+      expect(pide(app,[ses(3,[0,9,0],[0,9,0])])[2]).toBe("Llegaste al límite con 9: hoy sin ayuda × 8 y deja una o dos sin hacer");});
     test("por salud: una vez lleno se repite, dos veces baja la ayuda, y al límite no aprieta",app=>{
       const S={rp_prefs:{goal:"salud"}};expect(pide(app,[igual(3,20,12)],S).slice(0,2)).toEqual([20,12]);expect(pide(app,[igual(6,20,12),igual(3,20,12)],S).slice(0,2)).toEqual([15,8]);
       const t=pide(app,[igual(3,20,9,1)],S);expect(t.slice(0,2)).toEqual([20,9]);expect(!!t[3].mantiene).toBe(true);});
