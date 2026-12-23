@@ -122,7 +122,8 @@
           const f=caja(app.$("#guided .stage>.gver")),c=caja(app.$("#guided .gctl"));if(f.right>c.left)mal.push(que+"la figura no va al lado");if(an>1200&&f.height<al*.6)mal.push(que+"la caja de la figura mide "+f.height);
           if(q.indexOf("130")<0&&al>=800){if(!ve(l)){mal.push(que+"sin lo del lado");continue;}if(hueco(app)>40)mal.push(que+"hueco de "+hueco(app));
             const li=[...l.querySelectorAll("li")];if(li.length!==s.steps.length||!li.every(ve))mal.push(que+"faltan pasos");}
-          if(!ve(l)){if(!app.$$("#guided .gpasos li").some(ve)&&!app.w.figuraDe(s.id))mal.push(que+"sin pasos en ninguna parte");continue;}
+          /* si no caben ni solos (1024 x 768 con la letra ancha), se callan: su sitio queda, sin verse, y siguen en «Cómo se hace» */
+          if(!ve(l)||w.getComputedStyle(l).visibility==="hidden"){if(!app.$$("#guided .gpasos li").some(ve)&&!app.w.figuraDe(s.id))mal.push(que+"sin pasos en ninguna parte");continue;}
           const r=caja(l),mm=l.querySelector(".glm"),pp=caja(l.querySelector(".glp"));if(ve(mm)){const v=caja([...mm.querySelectorAll("svg")].find(ve)),x=caja(mm);if(v.left<x.left||v.right>x.right||x.right>pp.left)mal.push(que+"el cuerpo se sale de su caja");if(v.height<80)mal.push(que+"cuerpo de "+Math.round(v.height));}
           l.querySelectorAll("li,svg,.gvv").forEach(e=>{if(ve(e)&&(caja(e).bottom>r.bottom+1||caja(e).right>r.right+1))mal.push(que+"se corta "+(e.id||e.tagName));});}});
       expect(mal).toEqual([]);siembra(app,{});});
