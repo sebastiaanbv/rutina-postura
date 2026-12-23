@@ -485,6 +485,19 @@
       Object.keys(EX).filter(id=>(Z[id]||{}).eq!=="mancuerna"&&EX[id].type!=="reps_side").forEach(id=>{n++;
         [{w:22.5,reps:8},{w:0,reps:12}].forEach(x=>expect([id,app.w.fmtSet(x,id)]).toEqual([id,antes(x,EX[id])]));});
       expect(n).toBeGreaterThan(40);});
+    /* todo lo que venia de la biblioteca decia «por mancuerna», tambien la copa, la pesa rusa y el disco */
+    test("lo de la biblioteca que se hace con una sola mancuerna, disco o pesa rusa no dice «por mancuerna»; lo de dos, sí",async app=>{
+      app.reiniciarMemoria();app.sembrar(F.vacio);await app.w.bibCarga();
+      const UNA=("dumbbell-glute-bridge dumbbell-side-bend dumbbell-skull-crusher dumbbell-sumo-squat heel-elevated-goblet-squat kettlebell-romanian-deadlift kettlebell-swing plate-front-raise single-arm-dumbbell-tricep-extension "
+        +"single-dumbbell-skullcrusher torso-twist-stretch tricep-kickback weighted-crunch weighted-push-up weighted-russian-twist").split(" "),
+        L=app.w.BIB.filter(b=>b.eq==="mancuerna"&&!b.yaEs),una=[];expect(L.length).toBeGreaterThan(30);
+      L.forEach(b=>{const x=app.w.creaEjercicio({fig:b.s,de:"gym_empuje"}),id=typeof x==="string"?x:x.id;if(!app.w.porMancuerna(id))una.push(b.s);
+        expect([b.s,app.w.fmtSet({w:10,reps:8},id,true).indexOf("c/u")>=0]).toEqual([b.s,UNA.indexOf(b.s)<0]);});
+      expect(una.sort()).toEqual(UNA.slice().sort());
+      /* uno propio, por como lo llamo la persona */
+      [["Remo a una mano con mancuerna",false],["Curl con mancuernas",true],["Press con mancuerna",true],["Sentadilla con pesa rusa",false]].forEach(([n,dos])=>{
+        const x=app.w.creaEjercicio({name:n,eq:"mancuerna",de:"gym_empuje"}),id=typeof x==="string"?x:x.id;expect([n,app.w.porMancuerna(id)]).toEqual([n,dos]);});
+      app.reiniciarMemoria();});
     test("los kg movidos se cuentan igual: lo anotado por las repeticiones, sin doblar por mancuerna ni por lado",app=>{
       app.reiniciarMemoria();app.sembrar(F.dueno);const L=app.leer("rp_logs"),Z=app.ev("ZONAS"),m={};let db=0;
       Object.keys(L).forEach(id=>L[id].forEach(r=>(r.sets||[]).forEach(x=>{const v=(x.w||0)*(x.reps||0);

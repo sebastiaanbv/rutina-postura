@@ -4379,7 +4379,9 @@ function pegaPct(t){return String(t).replace(/ %/g,"\u00a0%");}
    dice aunque hoy el ejercicio vaya sin carga (Progreso y la ficha) */
 /* los que se hacen con una sola: ahi no hay «cada una» */
 const UNA_MANCUERNA=["curl_concentrado","extension_triceps_db","hip_thrust_db","remo_db","rotacion_externa_db","sentadilla_goblet"];
-function porMancuerna(id){return (ZONAS[id]||{}).eq==="mancuerna"&&UNA_MANCUERNA.indexOf(id)<0;}
+/* en los de la biblioteca y los propios lo dicen sus pasos o su nombre */
+function porMancuerna(id){if((ZONAS[id]||{}).eq!=="mancuerna"||UNA_MANCUERNA.indexOf(id)>=0)return false;const e=EX[id]||{};if(!e.custom)return true;
+  const t=(e.name+" "+(e.steps||[]).join(" ")).toLowerCase();return /mancuernas|cada mano/.test(t)||!/una mano|un brazo|goblet|\bcopa\b|\bdisco\b|pesa rusa|kettlebell|(la|una) mancuerna\b/.test(t);}
 function fmtSet(x,id,conPeso){const e=EX[id]||{},n=+x.reps||0,lado=e.type==="reps_side"?" por lado":"";
   return ((conPeso||e.load!==false)&&(+x.w||0)>0)?fmtC(x.w)+" "+(e.unit||"kg")+(porMancuerna(id)?" c/u":"")+" × "+n+lado
     :n+" "+plural(n,"rep","reps")+lado;}
