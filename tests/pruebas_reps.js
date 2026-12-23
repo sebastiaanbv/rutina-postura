@@ -145,8 +145,13 @@
       for(const goal of ["masa","salud"]){const o={goal:goal};
         expect([goal].concat(ve(app,GT,[PES(2),LIG(2)],o))).toEqual([goal,60,10]);expect(por(app,GT,RM)).toBe("La vez pasada 9: hoy 10 con el mismo peso");
         expect(ve(app,GT,[PES(2),LIG(1)],o)).toEqual([60,10]);
-        /* tambien con los mismos kilos y sin llegar al minimo: fue detras de otro ejercicio */
-        expect(ve(app,GT,[PES(2),LIG(1,60,6)],o)).toEqual([60,10]);
+        /* y sin llegar al minimo (fue detras de otro ejercicio, o probo mas peso y no salio), igual en masa; en salud,
+           quedarse corto manda en las dos */
+        const salud=goal==="salud";expect([goal].concat(ve(app,GT,[PES(2),LIG(1,60,6)],o))).toEqual([goal,60,salud?8:10]);expect([goal].concat(ve(app,GT,[PES(2),LIG(1,62.5,6)],o))).toEqual(salud?[goal,62.5,8]:[goal,60,10]);
+        /* pero si ya se parte de lo de la otra, su ultima cuenta, tambien corta: no se escoge la buena de antes */
+        expect([goal].concat(ve(app,GT,[ses(9,GT,60,8),ses(6,GE,60,10),ses(3,GE,60,6)],o))).toEqual([goal,60,8]);
+        /* y subir en Empuje y luego ir ligero no olvida la subida */
+        expect([goal].concat(ve(app,GT,[ses(9,GT,60,8),ses(6,GE,62.5,8),ses(3,GE,55,10)],o))).toEqual([goal,62.5,9]);
         /* aqui toca ligero: a las tres veces seguidas (dos en salud) lo de Empuje sale de Empuje */
         const E=n=>ve(app,GE,[PES(4),LIG(n).map(x=>Object.assign({},x,{date:f(diasA(x.date)+5)}))],o);
         expect([goal,E(1),E(2),E(3)]).toEqual([goal,[60,10],goal==="salud"?[55,11]:[60,10],[55,11]]);}
@@ -164,8 +169,12 @@
       const L=[PES(2),LIG(2)];
       /* dolio el dia ligero, u hoy: no se pide mas que ese dia (HU-112) */
       for(const goal of ["masa","salud"])for(const d of [2,1,0])expect([goal,d].concat(ve(app,GT,L,{goal:goal,x:{rp_pain:{[RM]:[f(d)]}}}))).toEqual([goal,d,55,10]);
+      /* dolio entre la ultima de aqui y una buena de la otra: tampoco se escoge la buena, manda la ultima */
+      for(const goal of ["masa","salud"])expect([goal].concat(ve(app,GT,[ses(12,GT,60,8),ses(7,GE,60,9),ses(2,GE,50,10)],{goal:goal,x:{rp_pain:{[RM]:[f(9)]}}}))).toEqual([goal,50,11]);
       /* mas de un paron sin Tiron: manda lo ultimo, y no es un paron */
       expect(ve(app,GT,[ses(30,GT,60,10),LIG(3)])).toEqual([55,11]);
+      /* tambien si Tiron era la ligera: lleva mas de un paron sin ella y Empuje siguio */
+      expect(ve(app,GT,[[44,37,30].map(d=>ses(d,GE,60,10)),[42,35,28].map(d=>ses(d,GT,50,10)),ses(10,"",50,10),ses(2,GE,60,11)])).toEqual([60,12]);
       /* «Bajar 10 %» elegido en el radar y ya gastado en Empuje: no se vuelve a los 60 */
       expect(ve(app,GT,L,{x:{rp_reset:{[RM]:{accion:"bajar",w:55,date:f(3),t:Date.parse(f(3)+"T17:00:00Z")}}}})).toEqual([55,11]);
       /* sin saber de que rutina fue, cuenta en todas, como siempre */

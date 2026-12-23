@@ -8532,6 +8532,7 @@ const REGLAS={
     sobraSube:true,        /* en los primeros entrenos, con 3+ se sube de peso y no de reps (HU-112) */
     rirAlFalloSube:true,   /* rango lleno con reserva 0 en todas las series: sube aunque el salto pase del 10 % */
     ligeraVeces:3,         /* sesiones seguidas mas ligeras que en la otra rutina para que aqui se siga con lo de aqui (HU-122) */
+    cortaFloja:true,       /* no llegar alli al minimo tampoco baja lo de aqui */
     paronDias:21,paronLargo:42,
     estancadoEnTope:true,  /* el radar cuenta tambien lo que esta en el tope */
     estancadoIgual:true    /* y lo que se queda igual (no supera el mejor) */
@@ -8542,6 +8543,7 @@ const REGLAS={
     sobraSube:false,       /* con 3 o mas en reserva ya sirve para la salud, y sus saltos son de medio peso */
     rirAlFalloSube:false,
     ligeraVeces:2,         /* aqui se deja antes de pedir lo de la otra */
+    cortaFloja:false,
     paronDias:14,paronLargo:28,
     estancadoEnTope:false, /* en salud, mantenerse en el tope no es estancarse */
     estancadoIgual:false   /* solo es estancarse si las 3 ultimas BAJAN del mejor */
@@ -8733,29 +8735,31 @@ function sinApretar(k,id,t,LOGS){if(!reglaObjetivo().frenoSerie||t.nuevo||t.sube
    paron, todas */
 const seriePri=r=>r.sets.find(x=>ayudaDe(x)!=null)||r.sets[0];
 /* ---- HU-122: un dia ligero no le baja la carga al pesado ----
-   x fue floja al lado de y, de otra rutina y con el mismo rango: con menos kilos (o mas ayuda), o sin llegar al
-   minimo, cuando y si llego. Un dia ligero, otro sitio en la rutina o un mal dia: nada de eso es perder fuerza.
+   x fue floja al lado de y, de otra rutina y con el mismo rango, que si llego al minimo: con menos kilos (o mas
+   ayuda) o, en masa, sin llegar. Un dia ligero, otro sitio en la rutina o un mal dia: nada de eso es perder
+   fuerza. En salud, quedarse corto manda en todas.
    No lo es si ese dia dolia, si la app mando bajar («Bajar 10 %», otra banda) o tras un paron */
-const kgPri=r=>{const s=seriePri(r),a=ayudaDe(s);return a!=null?-a:Number(s.w)||0;};
+const kgPri=r=>{const s=seriePri(r),a=ayudaDe(s);return a!=null?-a:Number(s.w)||0;},menosKg=(x,y)=>kgPri(x)<kgPri(y)-1e-9;
 function floja(id,x,y){if(!x||!y||!x.k||!y.k||x.k===y.k||conA(x)!==conA(y)||!mismoRango(rangoRec(id,x),rangoRec(id,y)))return false;
-  const min=rangoRec(id,y)[0],s=repsDe(seriePri(y))>=min&&(kgPri(x)<kgPri(y)-1e-9||repsDe(seriePri(x))<min)&&(salidaDe(id)||{});
-  return !!s&&!(s.accion==="bajar"&&y.date<=s.date&&x.date>=s.date)&&diasEntre(y.date,x.date)<=reglaObjetivo().paronDias&&!dueleEl(id,x.date)&&!cambioBanda(id,y,x);}
+  const R=reglaObjetivo(),min=rangoRec(id,y)[0],s=repsDe(seriePri(y))>=min&&(menosKg(x,y)||R.cortaFloja&&repsDe(seriePri(x))<min)&&(salidaDe(id)||{});
+  return !!s&&!(s.accion==="bajar"&&y.date<=s.date&&x.date>=s.date)&&diasEntre(y.date,x.date)<=R.paronDias&&!dueleEl(id,x.date)&&!cambioBanda(id,y,x);}
 /* las sesiones de l (con series, la mas vieja delante) que dicen cuanta fuerza hay: sin las flojas al lado de la
    ultima que no lo fue. Es lo que miran los records, la sobrecarga, el radar y el indice. Con una sola rutina, todas */
 function sinFlojas(id,l){const u={};return l.filter(r=>{const m=rangoRec(id,r)[0];if(floja(id,r,u[m]))return false;u[m]=r;return true;});}
 /* de l (la mas nueva delante), las que valen para la propuesta de k: sin las flojas de otras al lado de la ultima
-   de aqui. Y si aqui se fue flojo R.ligeraVeces seguidas, siempre al lado de la ultima de otra, es que aqui toca
+   de aqui (la que se quedo corta, solo si aun se parte de aqui: de la otra no se escoge la buena y se calla la mala). Y si aqui se fue flojo R.ligeraVeces seguidas, siempre al lado de la ultima de otra, es que aqui toca
    asi: solo las de aqui. Se acaba la primera vez que aqui se iguala a la otra. Lo demas se comparte, como siempre */
 function carril(k,id,l){const R=reglaObjetivo(),out=[];let mia=null,otra=null,n=0;
   l.slice().reverse().forEach(x=>{if(x.k===k){n=floja(id,x,otra)?n+1:0;mia=x;}
-    else if(x.k){otra=x;if(n>=R.ligeraVeces||floja(id,x,mia))return;}
+    else if(x.k){otra=x;if(n>=R.ligeraVeces||floja(id,x,mia)&&(menosKg(x,mia)||out[0]===mia))return;}
     out.unshift(x);});
   return out;}
 /* la primera serie de a pide mas que la de b: mas peso (menos ayuda), o mas en 1RM o en repeticiones */
 function masDura(id,a,b){const x=seriePri(a),y=seriePri(b),p=pesoEn(today()),v=cargaEf(id,x,"",p),w=cargaEf(id,y,"",p),i=repsDe(x),j=repsDe(y);
   return (ayudaDe(x)==null)!==(ayudaDe(y)==null)||v>w+1e-9||(v>0?e1rm(v,i)>e1rm(w,j)+1e-9:i>j);}
 function partida(k,id,logs,n){const l=lastLogs(id,LOGMAX,logs),u=l[0],rng=rangoEn(k,id),min=rng[0],R=reglaObjetivo(),duelen=[].concat(loadPain()[id]||[]),
-    todas=l.filter(r=>mismoRango(rangoRec(id,r),rng)),c=carril(k,id,todas),c0=c[0],suyas=c0&&diasEntre(c0.date,u.date)<=R.paronDias&&!dueleHoy(id)&&!trasMolestia(duelen,fechaCon(logs[id],c0.date))?c:todas,
+    todas=l.filter(r=>mismoRango(rangoRec(id,r),rng)),mi=todas.find(r=>r.k===k),
+    suyas=mi&&diasEntre(mi.date,u.date)<=R.paronDias&&!dueleHoy(id)&&!trasMolestia(duelen,fechaCon(logs[id],mi.date))?carril(k,id,todas):todas,
     mia=u&&suyas[0]&&diasEntre(suyas[0].date,u.date)<=R.paronDias?suyas[0]:null;
   if(!u||mia===u)return suyas.slice(0,n);
   const duele=dueleHoy(id)||trasMolestia(duelen,fechaCon(logs[id],(mia||u).date));
