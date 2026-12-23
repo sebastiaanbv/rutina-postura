@@ -93,6 +93,12 @@
       siembra(app,{rp_swaps:{[E]:{[PB]:PD}},rp_pain:{[PB]:[F.fecha(2)]}});expect(app.ev("sinDolor")(PD)).toBe(false);expect(app.w.dose(E,PD).sets).toBe(3);
       /* y si el puesto pide menos, esas */
       siembra(app,Object.assign({},D,{rp_doses:{[E]:{[PB]:{sets:2}}}}));expect(app.w.dose(E,PD).sets).toBe(2);app.reiniciarMemoria();});
+    test("cambiar a uno que duele a media rutina no le pasa las series que se subieron hoy; a uno que no, sí",app=>{
+      for(const [duele,extra,n] of [[false,{recorte:{min:45,quitar:[],series:{[PB]:3}}},6],[true,{},2]]){
+        const D=[F.fecha(2)];siembra(app,{rp_pain:duele?{[PB]:D,[PD]:D}:{},rp_session:ses(E,Object.assign({dosis:{[PB]:6}},extra))});app.w.openRoutine(E);
+        expect(app.w.doseHoy(E,PB).sets).toBe(6);expect(app.w.cambiaEj(E,PB,PD,true)).toBe(true);
+        expect([duele,app.w.doseHoy(E,PD).sets]).toEqual([duele,n]);}
+      app.reiniciarMemoria();});
     test("«Más» dice de dónde salen, y «Volver a las sugeridas» vuelve a las del puesto",async app=>{
       await abre(app,{rp_swaps:{[P]:{[PR]:GO}},rp_doses:{[P]:{[PR]:{sets:4}}}},P,GO);
       const pie=()=>app.$$("#guided .stepper").concat([app.mas(".stepper.sunk")]).map(txt).find(t=>/^Series/.test(t));

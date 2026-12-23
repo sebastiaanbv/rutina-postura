@@ -1082,6 +1082,9 @@
       expect(curvas.length).toBeGreaterThan(3);expect(curvas.some(x=>/\d,\d/.test(x))).toBe(true);
       /* la curva de la ficha del ejercicio no es de esta historia: como estaba */
       expect(app.w.chart([22.5,25],"kg")).toContain(">22.5 kg<");});
+    test("dos récords del mismo ejercicio el mismo día: cuenta el último, que es la marca de ahora",app=>{
+      const p=(id,n,date)=>({id,n,date:date||"2026-12-01"});
+      expect(app.ev("porEjercicio")([p("a",1),p("a",3),p("a",2),p("b",4)]).map(x=>[x.id,x.n])).toEqual([["a",3],["b",4]]);});
     test("plurales en singular: 1 récord, 1 punto, 1 pesaje, 1 ejercicio, 1 serie/semana, hace 1 día",app=>{
       /* tres sesiones a 40 × 8 y una mejor ayer */
       limpio(app,{rp_prefs:{goal:"masa"},rp_bw:[{date:F.fecha(1),kg:72.5}],

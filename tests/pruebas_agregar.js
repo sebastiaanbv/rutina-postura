@@ -371,6 +371,8 @@
       /* con otro aparato, los kilos van con el; el peso ya escrito no se pierde */
       await form(app,CASA);escribe(app,"cx_name","Remo raro del profe");const q=app.$("#cx_eq"),pon=t=>{q.value=t;q.dispatchEvent(new app.w.Event("change",{bubbles:true}));return app.$("#cx_load").checked;};
       expect([app.$("#cx_load").checked,pon("mancuerna"),pon("banda"),pon("mancuerna")]).toEqual([false,true,false,true]);escribe(app,"cx_kg","4");escribe(app,"cx_name","Remo raro");expect(app.$("#cx_load").checked).toBe(true);
+      /* con los kilos puestos, un nombre que no suele llevar peso no los quita */
+      await form(app,CASA);escribe(app,"cx_name","Remo con mancuerna raro del profe");expect(app.$("#cx_load").checked).toBe(true);app.$("#cx_kg").value="4";escribe(app,"cx_name","Plancha rara");expect([app.$("#cx_load").checked,app.$("#cx_kg").value]).toEqual([true,"4"]);
       app.$$("#cx_fig .minibtn")[1].click();expect([app.$("#cx_mas").open,app.doc.activeElement.id]).toEqual([true,"cx_video"]);});
     test("«¿Es este?» se anuncia una vez, al dejar de escribir, y no con cada tecla",async app=>{
       limpio(app,masa());await form(app);const el=app.$("#cx_voz"),dijo=[];expect(el.getAttribute("role")).toBe("status");

@@ -7685,7 +7685,7 @@ function iaAdAplica(i){const d=iaD;if(!d||d.fase!=="ver"||iaDoble(d))return;iaAd
 function iaAdNo(i){const d=iaD;if(!d||d.fase!=="ver"||iaDoble(d))return;if(d.p[i])d.p[i].no=true;iaPinta();}
 function iaAdTodo(){const d=iaD;if(!d||d.fase!=="ver"||iaDoble(d))return;
   if(!iaAdHaz(d,d.p)){iaPinta();return;}
-  iaCerrar();toast(ic("check","sm")+" Sesión adaptada, solo por hoy.");}
+  iaCerrar();toast(ic("check","sm")+" Entreno adaptado, solo por hoy.");}
 /* ---- HU-06f: preguntas de tecnica ----
    Desde la ficha del guiado, sobre el ejercicio que se hace y con lo que la app
    ya dice de el. Las preguntas y sus respuestas viven en memoria: ni se guardan
