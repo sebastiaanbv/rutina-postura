@@ -1,8 +1,9 @@
+"""llena52.py <linea de suite>: escribe pr_v52f.md con la verificacion final de la v52."""
 import sys
 S="/tmp/claude-0/s/413735087507/scratchpad/"
 t=open(S+"pr_v52.md",encoding="utf8").read()
-suite="Suite completa en GitHub sobre 6106878: 2162 pruebas, 2161 bien, 0 fallos y 1 omitida, en las dos pasadas."
-rev="Revisión independiente: la primera la rechazó, porque quedaban caminos que proponían sumar series a una zona con molestia. Arreglado, la segunda aprobó e8115cb. Los tres hallazgos no bloqueantes que dejó van en 6106878"
-rev+={"p":"; su confirmación está en curso.","a":", ya confirmado."}[sys.argv[1]]
+rev=("Revisión independiente: la primera la rechazó, porque quedaban caminos que proponían sumar series a una zona con molestia. "
+ "Arreglado, la segunda aprobó 6106878. Después, 640ffb0 añade una línea a `sinDolor`: la que esa misma revisión propuso y probó en una copia "
+ "(51 pares de ejercicios pasan a 0, sin cambios cuando no hay molestias). 203e492 solo cambia dos pruebas que esperaban lo de antes. Esos dos commits no pasaron por otra revisión; sí por la suite completa.")
 assert "@@SUITE@@" in t and "@@REVISION@@" in t
-open(S+"pr_v52f.md","w",encoding="utf8").write(t.replace("@@SUITE@@",suite).replace("@@REVISION@@",rev))
+open(S+"pr_v52f.md","w",encoding="utf8").write(t.replace("@@SUITE@@",sys.argv[1]).replace("@@REVISION@@",rev))
