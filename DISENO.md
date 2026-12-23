@@ -470,7 +470,13 @@ en la misma hoja.
 - **«Otra propuesta»** gira los ejercicios de cada gesto y, donde hay dos repartos buenos, los alterna. Al acabarse las
   distintas vuelve a la primera y lo dice. **«Cámbialo hablando»** sale solo con el entrenador activo: la misma tarjeta pasa a la
   conversación y el modelo recibe lo que lleva cada rutina.
-- **No borra nada.** Las rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba, ahí
+- **Armar otra vez no las acumula** (HU-120). Dos semanas seguidas dejaban diez rutinas en Gimnasio. Las que armó la app para la
+  semana, siguen en ella y nadie hizo ni cambió se van al aplicar, la tarjeta dice cuáles y «Deshacer» las devuelve. Cada una
+  nace con `arma` en su entrada de `rp_rutinas`: la huella de cómo quedó (`arComo`). Si le cambias el nombre, una serie o un
+  ejercicio ya no coincide y es tuya. Tampoco sale con una serie, un visto, el entreno abierto o puesta en una fecha suelta, ni la que se
+  pidió suelta. Se borran del todo, no en suave: no tienen historial que nombrar. Las armadas con la v58 no llevan la marca y se quedan;
+  quien las tenga las borra a mano. La copia lleva el campo y al leerla se quita si no es texto.
+- **Lo demás no se borra.** Las otras rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba, ahí
   mismo o más tarde en Entrenador, «Cambios», que también sale sin clave. Si esta semana es de descanso (HU-115), lo sigue siendo y la
   tarjeta lo dice.
 - **Las alternativas que pone la app respetan las molestias**, también en lo que crea el entrenador: se colaba como

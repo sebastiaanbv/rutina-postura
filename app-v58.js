@@ -1311,7 +1311,7 @@ const LIMPIA={
     if("steps" in c)c.steps=esTexto(c.steps)?c.steps.split("\n"):listaDe(c.steps,esTexto);});return o;},
   rp_rutinas:o=>{if(!esObj(o.r)){delete o.r;return o;}
     Object.keys(o.r).forEach(k=>{const e=o.r[k];if(!esObj(e)||!/^\w+$/.test(k)){delete o.r[k];return;}
-      sinMalos(e,["name","desc","group","de"],esTexto);sinMalos(e,["list","warm"],Array.isArray);sinMalos(e,["alt"],esObj);
+      sinMalos(e,["name","desc","group","de","arma"],esTexto);sinMalos(e,["list","warm"],Array.isArray);sinMalos(e,["alt"],esObj);
       ["list","warm"].forEach(c=>{if(e[c])e[c]=e[c].filter(esTexto);});
       if(e.alt){solo(e.alt,Array.isArray);Object.keys(e.alt).forEach(x=>{e.alt[x]=e.alt[x].filter(esTexto);});}});
     return o;},

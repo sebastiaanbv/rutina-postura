@@ -55,6 +55,36 @@
         pide(app,n,"60");arma(app);const t=dice(app);if(queda)expect([dia,n,t]).toEqual([dia,n,t.indexOf(queda)>=0?t:"… "+queda]);else expect([dia,n,/Esta semana queda/.test(t)]).toEqual([dia,n,false]);
         toca(app,"Aplicar");expect([dia,n,w()]).toEqual([dia,n,queda?"3 de 4":"3 de 3"]);
       },"2026-10-"+dia+"T15:00:00Z");app.reiniciarMemoria();});
+    /* armar dos semanas seguidas dejaba diez rutinas en Gimnasio: Empuje, Empuje 2, Torso 1… */
+    test("armar otra vez no las acumula: las que armó la app y nadie hizo ni tocó salen, la tarjeta dice cuáles y Deshacer las devuelve (HU-120)",async app=>{
+      await app.arrancar(masa());const P=["gym_empuje","gym_tiron","gym_pierna"],nom=()=>nuevas(app).map(k=>app.ev("ROUTINES")[k].name).sort(),vez=async(...l)=>{await abre(app);pide(app,...l);arma(app);const t=dice(app);return t;};
+      let t=await vez("4","60");expect(t).toContain("Las rutinas que ya tenías siguen guardadas.");expect(t).not.toContain("Salen ");toca(app,"Aplicar");expect(nom()).toEqual(["Pierna 1","Pierna 2","Torso 1","Torso 2"]);
+      const antes=rp();t=await vez("4","75");expect(rp()).toEqual(antes);
+      expect(t).toContain("Salen las que te armó la app y no llegaste a hacer ni a cambiar: Torso 1, Pierna 1, Torso 2 y Pierna 2. Las demás siguen guardadas.");
+      /* los mismos nombres, y en los dias se ve cual es cual */
+      expect(t).toContain("Torso 1 (la de antes)");toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(nom()).toEqual(["Pierna 1","Pierna 2","Torso 1","Torso 2"]);expect(app.ev("Object.keys(ROUTINES).some(k=>/la de antes/.test(ROUTINES[k].name))")).toBe(false);
+      ["rp_doses","rp_swaps","rp_extras"].forEach(q=>expect(Object.keys(app.leer(q)||{}).filter(k=>/^r_/.test(k)&&nuevas(app).indexOf(k)<0)).toEqual([]));
+      toca(app,"Deshacer");expect(dice(app)).toContain("Deshecho");const q=rp();[q,antes].forEach(o=>delete o.ia_cambios);expect(q).toEqual(antes);expect(nom()).toEqual(["Pierna 1","Pierna 2","Torso 1","Torso 2"]);
+      /* y otra vez, y otra: nunca hay mas que las de la ultima */
+      for(const [d,m] of [["3","75"],["5","60"],["2","45"]]){await vez(d,m);toca(app,"Aplicar");expect([d,nuevas(app).length,app.w.weekGoal()]).toEqual([d,+d,+d]);}
+      P.forEach(k=>expect(app.w.hayRutina(k)).toBe(true));});
+    test("solo salen esas: la hecha, la empezada, la que cambiaste en algo, la que pusiste en otro día, la suelta y las tuyas se quedan (HU-120)",async app=>{
+      const TOCA={hecha:k=>app.w.jset("rp_history",[{iso:F.fecha(1)+"T20:00:00.000Z",date:F.fecha(1),key:k,name:"x",sets:9,vol:1,exDone:4,exTotal:5,dur:30,id:F.fecha(1)+"_"+k}]),
+        "con series":k=>app.w.jset("rp_logs",{hack_squat:[{date:F.fecha(3),sets:[{w:40,reps:8}],k:k,t:1}]}),empezada:k=>app.w.jset("rp_session",{v:1,key:k,date:app.w.today(),startedAt:Date.now(),lastAt:Date.now(),log:{hack_squat:[{w:40,reps:8}]}}),
+        "con un visto":k=>app.w.jset("rp_checks",{[app.w.today()]:{[k]:{hack_squat:true}}}),"con otro nombre":k=>expect(app.w.guardaRutina({k:k,name:"La mía"})).toBe(k),
+        "con otras series":k=>{const id=app.ev("puestosFijos('"+k+"').filter(x=>!x.w)[0].id"),d=app.w.loadDoses();d[k]=d[k]||{};d[k][id]=Object.assign({},d[k][id],{sets:5});app.w.jset("rp_doses",d);},
+        "con uno menos":k=>{const l=app.ev("puestosFijos('"+k+"').map(x=>x.id)");expect(app.w.guardaRutina({k:k,list:l.slice(0,-1)})).toBe(k);},"en otra fecha":k=>app.w.jset("rp_semana",{[app.w.dOffset(-2)]:k}),"para hoy":k=>app.w.jset("rp_hoy",{date:app.w.today(),key:k})};
+      for(const q of Object.keys(TOCA)){await abre(app,masa());pide(app,"3","75");arma(app);toca(app,"Aplicar");const l=nuevas(app),k=l[0],n=app.ev("ROUTINES")[k].name;TOCA[q](k);app.w.mergeCustom();app.reiniciarMemoria();const suya=app.ev("ROUTINES")[k].name;
+        await abre(app);pide(app,"4","60");arma(app);const t=dice(app);expect([q,/Salen las que/.test(t),t.split("Salen las que")[1].split("Las demás")[0].indexOf(n)>=0]).toEqual([q,true,false]);toca(app,"Aplicar");
+        expect([q,dice(app).indexOf("Hecho")>=0,app.w.hayRutina(k)&&app.ev("ROUTINES")[k].name,l.slice(1).some(x=>app.w.hayRutina(x)),nuevas(app).length]).toEqual([q,true,suya,false,5]);}
+      /* una suelta que pidio aparte, y una suya, aunque esten en la semana */
+      await abre(app,masa());pide(app,"Una rutina","Torso");arma(app);toca(app,"Aplicar");const s=nuevas(app)[0],m=app.w.guardaRutina({name:"Mía",de:"gym_pierna"});app.w.ponPlan([s,null,m,null,null,null,null]);
+      await abre(app);pide(app,"4","60");arma(app);expect(dice(app)).not.toContain("Salen las que");expect(dice(app)).toContain("Las rutinas que ya tenías siguen guardadas.");toca(app,"Aplicar");expect([s,m].every(k=>app.w.hayRutina(k))).toBe(true);
+      app.reiniciarMemoria();});
+    test("la marca de «la armó la app» se limpia si viene mal en una copia, y una sin marca nunca sale sola (HU-120)",async app=>{
+      const L=x=>app.w.limpia("rp_rutinas",{v:1,r:{r_a:{name:"A",group:"Gimnasio",list:["hack_squat"],arma:x}}}).r.r_a.arma;expect([L("ab.3"),L(5),L({}),L(null)]).toEqual(["ab.3",undefined,undefined,undefined]);
+      await abre(app,masa());pide(app,"3","75");arma(app);toca(app,"Aplicar");const o=app.leer("rp_rutinas");Object.keys(o.r).forEach(k=>{expect(typeof o.r[k].arma).toBe("string");delete o.r[k].arma;});app.w.jset("rp_rutinas",o);app.w.mergeCustom();
+      await abre(app);pide(app,"4","60");arma(app);expect(dice(app)).not.toContain("Salen las que");});
     test("una rutina suelta: dice de qué, no toca la semana y lleva a verla",async app=>{
       await abre(app,masa());pide(app,"Una rutina");expect(elegido(app)).toEqual(["Una rutina","Cuerpo entero","60","Nada en especial"]);
       pide(app,"Torso","45","Espalda");arma(app);const t=dice(app);
