@@ -236,7 +236,10 @@
 
     test("nunca propone un ejercicio que no haces, ni uno con molestias repetidas",app=>{
       limpio(app,()=>Object.assign(espalda(TIR),{rp_excluidos:{jalon_pecho:{date:F.fecha(3),motivo:"gusto"}},rp_pain:{remo_maquina:[F.fecha(9),F.fecha(2)]}}));
-      const q=app.w.queSumar("espalda");expect(["jalon_pecho","remo_maquina"]).not.toContain(q.id);expect(app.ev("MUSC")[q.id].espalda).toBe(1);
+      expect(app.w.queSumar("espalda")).toBe(null);
+      /* y sin la molestia, uno que si haces */
+      limpio(app,()=>Object.assign(espalda(TIR),{rp_excluidos:{jalon_pecho:{date:F.fecha(3),motivo:"gusto"}}}));
+      const q=app.w.queSumar("espalda");expect(q.id).not.toBe("jalon_pecho");expect(app.ev("MUSC")[q.id].espalda).toBe(1);
       limpio(app,lateral({rp_pain:{elevaciones_laterales:[F.fecha(9),F.fecha(2)]}}));app.w.renderProgress();
       expect(boton(app)).toBe(null);expect(app.texto("#debil")).toContain("Con molestia: no sumes aún");});
 
@@ -246,6 +249,23 @@
       expect([r.classList.contains("corta"),r.getAttribute("role"),txt(r.querySelector(".mplan"))]).toEqual([true,null,"Con molestia: no sumes aún"]);expect(app.texto("#musBloque")).not.toContain("Tu punto débil");
       limpio(app,lateral({rp_pain:{press_hombro_db:[F.fecha(40)]}}));app.w.renderProgress();
       expect(!!boton(app)).toBe(true);expect(app.texto("#debil")).not.toContain("molestia");});
+
+    test("ni uno que carga de paso la zona con molestia, por ningún camino: completar, punto débil, estancado y el techo del guiado",app=>{
+      const Z=app.ev("ZONAS"),GY=["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],con=p=>limpio(app,()=>Object.assign(F.vacio(),{rp_prefs:{goal:"masa"},rp_plan:GY,rp_pain:p})),mal=[];
+      con({});expect(app.w.queSumar("cuadriceps").id).toBe("hack_squat");
+      con({maquina_gluteo:[F.fecha(0)]});const q=app.w.queSumar("cuadriceps");expect(q.id).not.toBe("hack_squat");expect(Z[q.id].p.concat(Z[q.id].s||[])).not.toContain("gluteo");
+      /* todas las molestias, una a una, con todos los musculos */
+      Object.keys(app.ev("MUSCGOAL")).forEach(m=>app.ev("GYMKEYS").forEach(k=>app.w.effList(k).forEach(d=>{con({[d]:[F.fecha(1)]});const x=app.w.queSumar(m);
+        if(x&&Z[d].p.some(z=>Z[x.id].p.concat(Z[x.id].s||[]).indexOf(z)>=0))mal.push([m,d,x.id]);})));
+      expect(mal).toEqual([]);
+      const sube=()=>[app.w.salidasHTML({id:"hack_squat",m:"e1"},{},[{k:"gym_pierna",ids:["hack_squat"]}]).indexOf("Una serie más")>=0,!!app.w.escalon("gym_pierna","hack_squat",{sets:1}).serie];
+      con({});expect(sube()).toEqual([true,true]);con({maquina_gluteo:[F.fecha(0)]});expect(sube()).toEqual([false,false]);con({hack_squat:[F.fecha(5)]});expect(sube()).toEqual([false,false]);
+      con({});});
+
+    test("una rutina llena no recibe otro: con 40 puestos no se ofrece completar en ella",app=>{
+      limpio(app,()=>Object.assign(F.vacio(),{rp_prefs:{goal:"masa"},rp_plan:["gym_pierna",null,null,null,null,null,null]}));expect(app.ev("dondeSumar")()).toEqual(["gym_pierna"]);
+      const no=app.w.puestosFijos("gym_pierna").map(x=>x.id),l=Object.keys(app.ev("EX")).filter(i=>app.ev("esEj")(i)&&no.indexOf(i)<0).slice(0,app.ev("RUTMAX")-no.length);l.forEach(i=>app.w.ponEnRutina("gym_pierna",i));
+      expect(app.w.puestosFijos("gym_pierna").length).toBe(app.ev("RUTMAX"));expect(app.ev("dondeSumar")()).toEqual([]);expect(app.w.planMus("pecho").suma).toBe(false);limpio(app,F.vacio);});
 
     test("en salud nunca se suben series: se agrega un opcional de la rutina que trabaje el músculo",app=>{
       const EX=app.ev("EX"),M=app.ev("MUSC"),R=app.ev("ROUTINES"),K="salud_fuerza_b",X="extension_triceps_db",

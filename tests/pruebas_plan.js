@@ -568,6 +568,32 @@
       pon(app,desdeHoy(app,GT));expect(hoyNo()).toBe(false);expect(app.ev("sePasa")(F.fecha(1))).toBe(false);expect(app.w.diasPara(f(2)).indexOf(f(0))).toBe(0);
       const h=F.conHoy(F.dueno(),{plan:GT,hecha:[GT,"Tirón"]});h.rp_plan[(app.w.todayDow()+2)%7]=GP;pon(app,h);expect(hoyNo()).toBe(true);expect(app.ev("sePasa")(f(2))).toBe(true);expect(app.w.diasPara(f(2)).indexOf(f(0))).toBe(-1);
       pon(app,enMarcha());expect(hoyNo()).toBe(true);app.reiniciarMemoria();});
+    test("con «Siguiente de…», el aviso dice qué sale de verdad y cuándo",async app=>{
+      await en(app,12,async()=>{pon(app,D([NG,null,NG,null,NG,null,null],[ses(GP,11)]));app.w.pideDia(dia(12));app.w.pasaA(dia(15));await cierra(app);
+        expect([12,14,15,16].map(n=>app.w.planShort(app.w.planDe(dia(n))))).toEqual(["Descanso","Empuje","Tirón","Pierna"]);
+        expect(app.texto("#toast")).toContain("Empuje queda para el miércoles 14; el jueves 15, Tirón");
+        /* si nada la adelanta, lo de siempre */
+        pon(app,D([NG,null,NG,null,NG,null,null],[ses(GP,11)]));app.w.pideDia(dia(12));app.w.pasaA(dia(13));await cierra(app);expect(app.texto("#toast")).toContain("Empuje queda para mañana");expect(app.texto("#toast")).not.toContain(";");});
+      app.reiniciarMemoria();});
+    test("con la postura de la mañana hecha, hoy aún recibe un entreno de fuerza; otra postura, no",async app=>{
+      const PO="postura_completa",da=(hoy,otro,h)=>{pon(app,D([null,null,hoy,otro,null,null,null],[ses(h,14,10,"06:00")]));return app.w.diasPara(dia(15)).indexOf(dia(14))>=0;};
+      await en(app,14,async()=>{expect([da("rest",GE,PO),da(PO,GE,PO),da("rest",PO,PO),da("rest",GE,GT),da(GT,GE,PO)]).toEqual([true,true,false,false,true]);
+        da("rest",GE,PO);app.w.pideDia(dia(15));app.w.pasaA(dia(14));await cierra(app);expect(titulo(app)).toBe(app.ev("ROUTINES")[GE].name);expect(lee(app)).toEqual({[dia(14)]:GE,[dia(15)]:"rest"});});
+      app.reiniciarMemoria();});
+    test("si pasa la medianoche con la hoja abierta, no manda el entreno a un día que ya pasó",async app=>{
+      for(const [de,a] of [[16,14],[14,17]]){let antes;
+        await en(app,14,()=>{pon(app,D([GE,null,GT,null,GP,null,null],[]));antes=app.foto();app.w.pideDia(dia(de));expect(hoja(app)).toBe(true);});
+        await en(app,15,async()=>{app.w.pasaA(dia(a));await cierra(app);expect(app.foto()).toEqual(antes);expect(app.texto("#toast")).toContain("ya no se puede");});}
+      app.reiniciarMemoria();});
+    test("desde el Calendario el foco se queda en ese día; deshacer devuelve también lo elegido solo para hoy",async app=>{
+      pon(app,desdeHoy(app,GT,{rp_hoy:{date:f(0),key:GE}}));const antes=app.foto();cal(app,f(0));
+      /* cada toque en su turno, como con el dedo: el foco se coloca al acabar el de antes */
+      await app.espera(30);pulsa(app,"#calDay button","Pasar a otro día");await app.espera(30);pulsa(app,"#planBody .planopt","Mañana");await cierra(app);
+      await app.hasta(()=>app.$("#calDay").contains(app.doc.activeElement),2000,"el foco en el día");expect(localStorage.getItem("rp_hoy")).toBe(null);
+      pulsa(app,"#toast .tact","Deshacer");expect(app.foto()).toEqual(antes);expect(app.leer("rp_hoy").key).toBe(GE);app.reiniciarMemoria();});
+    test("borrar una rutina que esa semana se había cambiado con otra no deja la otra dos veces",async app=>{
+      pon(app,desdeHoy(app,GT));const k=app.w.guardaRutina({name:"La mia",group:"Gimnasio",list:["press_banca_db"]}),p=app.leer("rp_plan");p[app.w.todayDow()]=k;app.w.jset("rp_plan",p);
+      app.w.ponSemana({[f(0)]:GP,[f(2)]:k});expect(app.w.borraRutina(k).ok).toBe(true);expect([0,1,2].map(i=>app.w.planCrudo(f(i)))).toEqual([GP,"rest","rest"]);app.reiniciarMemoria();});
     test("cambiar el plan de ese día de la semana suelta lo de esa fecha y respeta lo demás; borrar la rutina, también",async app=>{
       pon(app,desdeHoy(app,GT));const d=app.w.todayDow();app.w.ponSemana({[f(0)]:"rest",[f(1)]:GT});app.w.renderHome();
       app.w.openPlan(d);libre(app);app.$$("#planBody .planopt").find(o=>txt(o)==="Empuje").click();await cierra(app);
@@ -592,6 +618,8 @@
     test("la postura de la mañana no impide pasar la fuerza de hoy; la de fuerza ya hecha, sí",async app=>{
       const PO="postura_completa",hoy=(v,k)=>{pon(app,D([GE,null,v,null,GP,null,"rest"],[ses(k,14,10,"06:00")]));return [app.ev("sePasa")(dia(14)),cal(app,dia(14)).indexOf("Pasar a otro día")>=0];};
       await en(app,14,()=>{expect(hoy(GT,PO)).toEqual([true,true]);expect(hoy(GT,GT)).toEqual([false,false]);
+        /* e Inicio la sigue ofreciendo */
+        hoy(GT,PO);app.w.show("home");app.w.renderHome();expect(titulo(app)).toBe(app.ev("ROUTINES")[GT].name);hoy(GT,GT);app.w.show("home");app.w.renderHome();expect(titulo(app)).toBe("Listo por hoy");
         /* si lo que toca es postura, haberla hecho sí cuenta */
         expect(hoy(PO,PO)).toEqual([false,false]);});
       app.reiniciarMemoria();});
