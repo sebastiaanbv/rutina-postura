@@ -930,11 +930,30 @@ mancuernas, la barra fija, las paralelas, el rack, la Smith y las demás de la t
   cinturón, que quedaba plegada. Solo con el gesto de rodilla: el hip thrust con mancuerna la lleva en la cadera, y arriba del
   cuerpo las mancuernas pesan. Lo que eligió la persona sigue delante.
 
-**La ayuda de las dominadas asistidas no se guarda, y es a propósito por ahora** (HU-101). En ellas menos es mejor, y todo lo
-que lee un peso supone lo contrario: el récord, el 1RM, la propuesta, el estancado, la descarga, los kilos movidos, la
-gráfica, el dictado, la copia y el entrenador. Guardarla como un peso normal celebraría pasar de 20 a 40 kg de ayuda; en
-negativo, restaría kilos movidos. Lo honesto es un campo aparte en la serie y enseñárselo a todos esos sitios de una vez.
-Mientras, cuentan las repeticiones, y la nota del ejercicio sirve para apuntar la ayuda.
+**La ayuda de las dominadas asistidas se anota en su propio campo** (HU-104; hasta la v54 no se guardaba, a propósito). En ellas
+menos es mejor, y todo lo que lee un peso supone lo contrario: como peso normal, pasar de 20 a 40 kg de ayuda sería un récord;
+en negativo, restaría kilos movidos. La serie lleva `a`, los kilos de ayuda, con `w` en 0. Son las dos asistidas de la
+biblioteca (`CON_AYUDA`), también las que ya se habían creado: se reconocen por su dibujo, sin tocar sus datos ni sus claves.
+
+- **Elegirla es opcional.** Sin nada antes sale «—» y se registra igual. **0 es «sin ayuda»; sin `a`, «ayuda sin anotar».** No
+  es lo mismo, y no se supone: lo de antes se lee «8 reps», como siempre.
+- **Lo que trae la ayuda y lo que no son dos historias que no se comparan**, ni en récords, ni en estancado, ni en la gráfica, ni
+  en el cambio de ocho semanas. La primera serie anotada es el punto de partida, no un récord. Lo decide la serie, no el
+  ejercicio. La gráfica enseña la de la ayuda desde que tiene dos entrenos, y dice cuántos quedan fuera.
+- **Un solo punto lo lee al revés: `cargaEf` con la serie entera.** Con ayuda devuelve `4000 / (40 + a)`, una medida que solo
+  sirve para ordenar: más alta cuanta menos ayuda. No son kilos y no se enseña. De ahí salen el récord, la sobrecarga y el
+  estancado sin tocarlos uno a uno. No usa el peso corporal: no hace falta haberse pesado, y engordar no cambia un récord.
+- **Lo que toca hoy va aparte** (`pideAyuda`), con las reglas de `todayTarget` y en su orden: repeticiones hasta llenar el rango
+  y entonces un salto menos de ayuda. Dos veces por debajo, tras un parón, en descarga y con «Más ayuda» en Progreso, un salto
+  más. El salto es el de la máquina o, sin declararlo, 5 kg. De 5 se pasa a 0, y con el rango lleno sin ayuda la app dice que
+  ya se puede pasar a las dominadas normales, que son otro ejercicio con su propio historial.
+- **La curva sube al quitar ayuda**, y lo dice encima: que bajara al mejorar sería la única de la app que va al revés.
+- **No suma ni resta kilos movidos**, y no da 1RM ni cuenta en el índice de fuerza: no se sabe cuánto levantó.
+- **Los fondos asistidos, no**: no salen de relevo solos y nadie los ha pedido. Es añadir su dibujo a `CON_AYUDA`. A quien
+  marcó «Lleva peso» en una asistida se le respeta: sigue siendo un peso.
+- **Copia**: ninguna clave nueva. Una de antes entra igual, y una con `a` abierta en la v53 se ve como «8 reps» y conserva el
+  campo. En la hoja de cálculo, columna «Ayuda (kg)» al final, y solo si hay alguna. `rp_reset` guarda `a` en vez de `w`.
+- **Dictado y entrenador** la reciben en `peso_kg`: el esquema no cambia, y lo que es se dice en la fila de ese ejercicio.
 
 ### Publicar v54
 
