@@ -203,4 +203,18 @@
         app.reiniciarMemoria();expect(app.w.recorteDe(app.w.sesionDe(k)).min).toBe(60);expect(app.w.ponRecorte(k)).toBe(true);expect(app.w.estMinutes(k)).toBe(M);}
       expect(largas).toBe(3);siembra(app,()=>{const d=F.madre();delete d.rp_session;d.rp_checks={};return d;});expect(app.w.opcionesRecorte(A).map(x=>x.min)).toEqual([20]);app.reiniciarMemoria();app.sembrar({});});
   });
+
+  /* ---------- 6. la pregunta del musculo, sin nada encima ---------- */
+  escenario("La acción a la vista (HU-128) · crear un ejercicio sin decir el músculo",F.dueno,()=>{
+    test.pintado("al tocar «Crear», «¿Qué músculo trabaja más?» y sus opciones quedan a la vista y nada las tapa",async app=>{
+      const mal=[];await aCada(app,[[360,740,130],[320,640,200],[390,844,100],[1440,900,100]],async(q,w,pc)=>{siembra(app,F.dueno);app.w.openRoutine(E);app.w.openAddEx(E);app.w.openCustomForm(E);await app.w.bibCarga();await app.espera(90);   /* al abrir, el foco va al nombre */
+        const n=app.$("#cx_name");n.value="Press hammer";n.dispatchEvent(new app.w.Event("input",{bubbles:true}));const c=app.$("#swapov .ovcard");c.scrollTop=0;
+        toca(app,app.$$("#swapBody .btn").find(b=>/^Crear/.test(txt(b))));await app.espera(120);app.quieto();
+        const B=app.$$("#cx_pide .mchip"),pr=app.$("#cx_pideT"),k=c.getBoundingClientRect();if(B.length!==4)mal.push(q+B.length+" opciones");
+        /* al 200 % en 320 px las cuatro no caben entre la cabecera y el pie: la pregunta y la primera, si */
+        [pr,app.$("#cx_pide .optsub"),...B.slice(0,pc>150?1:4)].forEach(e=>{const r=e.getBoundingClientRect(),y=[r.top+3,(r.top+r.bottom)/2,r.bottom-3];if(r.top<k.top||r.bottom>k.bottom||y.some(v=>{const x=app.doc.elementFromPoint(r.left+Math.min(20,r.width/2),v);return !x||!app.$("#cx_pide").contains(x);}))mal.push(q+"no se ve «"+txt(e)+"»");});
+        const t=app.$("#toast");if(t.classList.contains("show"))mal.push(q+"sale el aviso «"+txt(t)+"»");
+        B[0].click();await app.hasta(()=>!app.$("#swapov").classList.contains("show"),3000,"que se cree");expect(Object.values(app.leer("rp_custom")).map(x=>[x.name,x.zona]).pop()).toEqual(["Press hammer","pecho"]);await app.espera(60);});
+      app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
+  });
 })();

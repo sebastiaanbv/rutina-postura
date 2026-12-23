@@ -2307,9 +2307,9 @@ const CX_COMUNES=["pecho","espalda","delt_lateral","biceps","triceps","cuadricep
 /* al escribir espera a que se pare: a media palabra casi nunca se sabe */
 function cxPide(ya){clearTimeout(cxT);const el=$("cx_pide");if(!el)return;if(!cxFalta()||!ya&&$("cx_name").value.trim().length<4){if(el.firstChild)el.innerHTML="";cx.pide="";return;}
   if(!ya&&!el.firstChild){cxT=setTimeout(()=>cxPide(true),700);return;}
-  const e=cx.d&&cx.d.entre||[],l=cx.mas?CXZONAS:e.length?e:CX_COMUNES,k=l.join();if(k===cx.pide)return;cx.pide=k;
+  const e=cx.d&&cx.d.entre||[],l=cx.mas?CXZONAS:e.length?e:CX_COMUNES,k=l.join()+(cx.va?"!":"");if(k===cx.pide)return;cx.pide=k;
   const b=(t,f)=>`<button type="button" class="mchip" onclick="${f}">${t}</button>`;
-  el.innerHTML=`<div role="group" aria-labelledby="cx_pideT"><div class="cxpide" id="cx_pideT">¿Qué músculo trabaja más?</div><div class="optsub">El nombre no lo dice, y con él suma a tu semana.</div>
+  el.innerHTML=`<div role="group" aria-labelledby="cx_pideT"><div class="cxpide" id="cx_pideT">¿Qué músculo trabaja más?</div><div class="optsub">${cx.va?"<b>Toca uno y queda creado.</b>":"El nombre no lo dice, y con él suma a tu semana."}</div>
     <div class="mchips">${l.map(z=>b(esc(zonaLabel(z)),"cxMus('"+z+"')")).join("")}${cx.mas?"":b("Otro","cx.mas=true;cxPide(true);$('cx_pide').querySelector('button').focus()")}${b("No lo sé","cxMus('')")}</div></div>`;}
 /* contestada, sigue lo que se habia pedido: si fue al tocar «Crear», se crea */
 function cxMus(z){const va=cx.va;if(z){$("cx_zona").value=z;cx.toco.cx_zona=1;}else cx.nose=true;cxPon("",cx.par);
@@ -2367,7 +2367,8 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
     kg=c.load?$("cx_kg").value.replace(/kg/i,"").trim().replace(",","."):"";
   if(kg&&!(/^\d+(\.\d*)?$/.test(kg)&&+kg<=CXKG)){toast("El peso para empezar va en kg, de 0 a "+CXKG+": por ejemplo, 2,5.",5000);$("cx_mas").open=true;$("cx_kg").focus();return;}
   if(enlace&&!video){toast("Ese enlace no es de un video de YouTube. Pega el que da «Compartir», o deja el campo vacío.",5000);$("cx_mas").open=true;$("cx_video").focus();return;}
-  if(!id&&cxFalta()){cxPide(true);cx.va=true;const b=$("cx_pide").querySelector("button");b.focus();b.scrollIntoView({block:"center"});toast("Toca el músculo que más trabaja y queda creado.");return;}
+  /* HU-128: que falta lo dice la propia pregunta. Con un aviso, el aviso caia encima de ella */
+  if(!id&&cxFalta()){cx.va=true;cxPide(true);const p=$("cx_pide");p.querySelector("button").focus({preventScroll:true});p.scrollIntoView({block:"start"});$("cx_voz").textContent="Toca el músculo que más trabaja y queda creado.";return;}
   if(video)c.video=video;
   if(otros.length)c.zonasS=otros;
   if(kg)c.startKg=Math.round(kg*100)/100;
