@@ -240,7 +240,9 @@
       try{fr.width="390px";fr.height="844px";await enJueves(app,()=>{const d=D("salud",[9]);d.rp_history.unshift(entreno(M,1,5,5));[31,32,33,34,35].forEach(n=>d.rp_history.push(entreno(M,n,5,5)));return d;},()=>{app.w.irA("progress");
         /* de fuerza, tres mas; en total, uno menos */
         expect(fila(app,"pgMes")).toEqual(["3 de fuerza","4 entrenos −1 que en septiembre"]);const f=app.$("#pgMes>summary"),[v,c]=[f.querySelector(".pgv b"),f.querySelector(".pgv small")].map(e=>e.getBoundingClientRect());
-        expect(c.top>=v.bottom-6&&Math.abs(c.right-f.querySelector(".pgv").getBoundingClientRect().right)<1).toBe(true);expect(f.getBoundingClientRect().height<=57).toBe(true);});
+        expect(c.top>=v.bottom-6&&Math.abs(c.right-f.querySelector(".pgv").getBoundingClientRect().right)<1).toBe(true);
+        /* con una letra mas ancha (la de la CI) «Octubre hasta hoy» no cabe en un renglon: entonces, uno mas y no dos */
+        const dos=f.querySelector(".pgn").getBoundingClientRect().height-f.querySelector(".pgn small").getBoundingClientRect().height>30;expect(f.getBoundingClientRect().height<=(dos?69:57)).toBe(true);});
       }finally{fr.width=an;fr.height=al;}app.reiniciarMemoria();});
     test("con todos enteros no se habla de medias; con uno, en singular",async app=>{
       await enJueves(app,()=>D("salud",[9]),()=>{app.w.irA("progress");expect(fila(app,"pgConstancia")).toEqual(["Últimos 28 días","9 de 12 entrenos"]);expect(app.progresoEntero().textContent).not.toMatch(/a medias|60 %/);});

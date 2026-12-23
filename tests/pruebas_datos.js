@@ -1101,7 +1101,7 @@
       const id=unico(app);expect(app.leer("rp_custom")[id].bw).toBe(true);expect(app.ev("EX")[id].bw).toBe(true);
       const kg=app.w.pesoEn(app.w.today());expect(kg).toBeGreaterThan(50);expect(app.w.cargaEf(id,5,app.w.today())).toBe(Math.round((kg+5)*100)/100);});
     test("exportar → importar conserva bw",async app=>{
-      const id=unico(app),antes=app.foto(),d=await exportar(app);expect(JSON.parse(JSON.parse(d.texto).store.rp_custom)[id].bw).toBe(true);
+      const id=unico(app),antes=comoCopia(app),d=await exportar(app);expect(JSON.parse(JSON.parse(d.texto).store.rp_custom)[id].bw).toBe(true);
       localStorage.clear();const recarga=app.cargo();importar(app,d.texto);await recarga;await app.listo();
       expect(app.foto()).toEqual(antes);expect(app.ev("EX")[id].bw).toBe(true);});
     test("al editarlo sale marcado; quitarlo, o quitar el peso, lo borra",async app=>{
