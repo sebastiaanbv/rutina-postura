@@ -1156,10 +1156,10 @@ const ENT_SITIO=/\b(?:(?:antes|despues|detras|delante|seguid[oa]|a continuacion)
 /* HU-119: dijo 18 series de espalda y quedaban 19,5. true si la frase dice, de un musculo, unas series de la semana que no son
    las de antes, las de despues, su meta ni lo que cambia. De un ejercicio (6 como mucho), de un dia, de lo ya hecho o un
    consejo general no se juzga. M: los musculos de los que venia hablando, para «Queda en 18 series» */
-const ENT_SEM=/\bseries? (?:(?!veces|dias)\w+ ){0,4}?(?:semanal|(?:a la|por|en la|cada) semana)/,ENT_OTRAS=/\b(llev\w+|hiciste|has hecho|hac(es|ias)|registr\w+|entre \d\S* y|recom\w+|crece con|como mucho|tope|maximo|bast\w+|suel\w+|pasad[oa]s|a partir de)\b/,
+const ENT_SEM=/\bseries? (?:(?!veces|dias|repes?|repeticiones)[\w.]+ ){0,8}?(?:semanal|(?:a la|por|en la|cada) semana)/,ENT_OTRAS=/\b(llev\w+|hiciste|has hecho|hac(es|ias)|registr\w+|entre \d\S* y|recom\w+|crece con|como mucho|tope|maximo|bast\w+|suel\w+|pasad[oa]s|a partir de)\b/,
   ENT_NOSER=/^ ?(?:kg|kilo|lb|libra|rep|min|seg|s\b|h\b|hora|dia|vec|vez|sesion|semanas|ejerc|rutina|mes|ano|%|x|×|rir)/;
 function entSerieMal(f,se,M){const s=entDigitos(f);if(ENT_OTRAS.test(s))return false;
-  const sem=ENT_SEM.test(s),dia=/\b(dias?|sesion(es)?|hoy|rutina|cada)\b/.test(s)||Object.keys(ROUTINES).some(k=>(" "+s+" ").indexOf(" "+iaLlano(entRut(k))+" ")>=0),sr=/\bseries?\b/.test(s)||/\bqued\w+ (en|con) /.test(s);
+  const sem=ENT_SEM.test(s),dia=/\b(dia|sesion(es)?|hoy|rutina|cada)\b/.test(s)||Object.keys(ROUTINES).some(k=>(" "+s+" ").indexOf(" "+iaLlano(entRut(k))+" ")>=0),sr=/\bseries?\b/.test(s)||/\bqued\w+ (en|con) /.test(s);
   if(!sr||!sem&&dia)return false;
   const g=M.map(z=>z.split(" ")),bien=[];if(!g.length||g.some(l=>l.some(m=>!se[m])))return false;
   g.concat(g.length>1?[[].concat(...g)]:[]).forEach(l=>l.map(m=>[m]).concat([l]).forEach(c=>{const t=i=>c.reduce((n,m)=>n+se[m][i],0);bien.push(t(0),t(1),t(2),Math.abs(t(1)-t(0)));}));
