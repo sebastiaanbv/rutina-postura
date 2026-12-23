@@ -810,6 +810,14 @@
       await en(app,14,async()=>{pon(app,{rp_prefs:GIM,rp_history:[ses(GE,14)]});app.w.ponerSemana();soloEstos(app,0,4);await acepta(app);GOAL(app,"1 de 2");
         pon(app,{rp_prefs:GIM,rp_history:[ses(GE,14)]});app.w.ponerSemana();soloEstos(app,0,2,4);await acepta(app);GOAL(app,"1 de 2");});
       app.reiniciarMemoria();});
+    test("y en Constancia: cumplirlo todo es el cien por cien, nunca «2 de 1»",async app=>{
+      await app.w.entCarga();
+      for(const ds of [[0,4],[1,3],[0,2,4]]){let P,R;await en(app,14,async()=>{pon(app,{rp_prefs:GIM,rp_history:[ses(GE,14)]});app.w.ponerSemana();soloEstos(app,...ds);await acepta(app);P=app.leer("rp_prefs");R=app.leer("rp_plan");});
+        /* el miercoles que se puso y todos los que tocaban desde entonces, cuatro semanas */
+        const van=[14].concat(...[0,1,2,3].map(s=>ds.map(d=>12+7*s+d))).filter((n,i,l)=>n>=14&&l.indexOf(n)===i&&n<=31).sort((a,b)=>a-b);
+        for(let i=1;i<=van.length;i++){const hoy=van[i-1];await en(app,hoy,()=>{pon(app,{rp_prefs:P,rp_plan:R,rp_history:van.slice(0,i).map(n=>ses(GE,n)).reverse()});
+          expect([ds,hoy,app.w.adherence()]).toEqual([ds,hoy,{planned:i,done:i,pct:100}]);expect(app.ev("entVerSemana()")).not.toContain(i+" de "+(i-1));});}}
+      app.reiniciarMemoria();});
     test("un plan de antes, sin esa fecha, se queda como estaba al cambiarlo; y una fecha rara o por venir no cuenta",async app=>{
       const P=[NG,"rest",NG,"rest",NG,"rest","rest"];
       await en(app,14,async()=>{pon(app,D(P));GOAL(app,"0 de 3");expect(app.w.adherence().planned).toBe(12);app.w.ponerSemana();soloEstos(app,0,2,4,5);await acepta(app);

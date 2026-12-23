@@ -6361,7 +6361,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
    semana, la racha y todo lo demas. Solo la fuerza, que es lo que cuenta la semana. eraParte: contado a mano, y si
    antes se habia dicho que fue solo una parte, para poder volver a eso mismo */
 function cuentaDe(x){if(!x.iso||GYMKEYS.indexOf(x.key)<0)return 0;
-  return aMedias(x)?(mediasJuntas()[x.key+"|"+x.date]?0:1):x.completa===true&&(typeof x.eraParte==="boolean"||aMedias(Object.assign({},x,{completa:null})))?2:0;}
+  return aMedias(x)?(mediasJuntas()[x.key+"|"+x.date]?0:1):x.completa===true&&(x.eraParte===true||aMedias(Object.assign({},x,{completa:null})))?2:0;}
 function calCuenta(iso,key,mid){const h=jget("rp_history",[]),x=h.find(e=>e.iso===iso&&e.key===key&&(Number(e.mid)||0)===mid);if(!x)return;
   const foto=fotoClaves(["rp_history"]),va=aMedias(x),
     pinta=()=>{renderHistory();scheduleRem();const b=document.querySelector(`#histBody .comp[data-c="${iso} ${key}"]`)||$("calRut");if(b)b.focus({preventScroll:true});};
@@ -9392,13 +9392,14 @@ function porEjercicio(prs){const m=new Map();prs.forEach(p=>{const q=m.get(p.id)
 
 /* --- constancia --- */
 /* previsto: lo que pide el plan (el de ahora o p) en esos 28 dias, desde que se puso; lo que se hizo
-   antes de ponerlo va en los dos lados (HU-110). Los descansos de solo esa vez no se prevén (HU-115) */
+   antes de ponerlo, o ese dia sin que tocara, va en los dos lados (HU-110, como en metaViva). Los
+   descansos de solo esa vez no se prevén (HU-115) */
 function adherence(p){const from=dOffset(27),plan=p||loadPlan(),de=planDesde(),rows=histRows().filter(r=>GYMKEYS.indexOf(r.key)>=0&&r.date>=from),
     suma=l=>l.reduce((n,r)=>n+r.cuenta,0),s=loadSemana(),sem={};
   Array.from({length:28},(x,i)=>dOffset(i)).filter(f=>f>=de&&esFuerza(plan[dowDe(f)])).forEach(f=>{const x=sem[lunDe(f)]=sem[lunDe(f)]||{n:0,q:0};x.n++;if(!esFuerza(planCrudo(f,s,plan)))x.q++;});
   const n=Object.keys(sem).reduce((t,l)=>t+(semDescanso(l)?0:sem[l].n-Math.min(sem[l].q,noSeDeben(l,plan,s))),0);
   /* recien puesto y sin llegar al primer dia, uno: cero seria no tener plan */
-  const planned=plan.some(esFuerza)?Math.max(1,n+suma(rows.filter(r=>r.date<de))):0,done=suma(rows);
+  const planned=plan.some(esFuerza)?Math.max(1,n+suma(rows.filter(r=>r.date<de||r.date===de&&!esFuerza(plan[dowDe(de)])))):0,done=suma(rows);
   return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}
 /* a: solo actividad fuera de la app. Si ese dia tambien hubo rutina, manda ella */
 function heatCells(act){const rows=histRows(),map={};
