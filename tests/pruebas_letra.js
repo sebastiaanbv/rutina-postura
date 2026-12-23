@@ -457,7 +457,7 @@
         ["material","asistente","recordatorios"].forEach(t=>{app.ajuste(t);mide("Ajustes");});
         tab(app,"progress");["resumen","ejercicios","cuerpo"].forEach(v=>{app.progreso(v).querySelectorAll("details").forEach(d=>{d.open=true;});mide("Progreso, "+v);});
         app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");app.w.editNum("w");mide("Guiado");app.w.renderStep();
-        app.w.logSet();await app.espera(400);app.w.skipRest();app.$("#guided .setline .v").click();mide("Serie");
+        app.w.adjW(1);app.w.logSet();await app.espera(400);app.w.skipRest();app.$("#guided .setline .v").click();mide("Serie");
         app.w.openAddEx("gym_empuje");mide("Agregar");
         app.w.openCustomForm("gym_empuje");mide("Propio");app.$("#swapov").classList.remove("show");
       }finally{deVuelta(app);app.sembrar({});app.reiniciarMemoria();tab(app,"home");}

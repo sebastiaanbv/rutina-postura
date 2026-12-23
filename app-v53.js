@@ -615,8 +615,8 @@ const PATRON={empuje_h:"flexiones flexiones_inclinadas flexiones_pared fondos_ba
    las rutinas de casa, donde EX guarda la dosis del gimnasio. dose(k,id) las
    combina, y un ajuste del usuario en rp_doses pisa a las dos.
    startKg solo fija el peso que se propone la PRIMERA vez, cuando aun no hay
-   historial: sin el, suggestLoad arranca en 10 kg, que no es un punto de
-   partida razonable con mancuernas de casa. */
+   historial: sin el, en casa decide arranquePropio y en el gimnasio lo elige la
+   persona (HU-101). */
 const SECDOSE={
 "gym_empuje": {"remo_maquina": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_tiron": {"elevaciones_laterales": {"sets": 3}, "elevacion_pantorrilla": {"sets": 2}}, "gym_pierna": {"elevaciones_laterales": {"sets": 2}, "pec_deck_inverso": {"sets": 2}},
 "salud_fuerza_a": {"gato_camello": {"reps": 8}, "circulos_brazos": {"reps": 12}, "press_hombro_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "dead_bug": {"sets": 2, "rest": 25}, "flexor_cadera": {"sets": 1}, "elevacion_pantorrilla": {"sets": 2, "rest": 30, "startKg": 2}, "pec_puerta": {"sets": 1}},
@@ -1849,8 +1849,7 @@ function dose(k,id,normal,rel){const de=rel===undefined?relevaA(k,id):rel,b=prog
   return {sets:!normal&&descargaHoy(k)?Math.ceil(n/2):n,reps:p(o.reps,b.reps,10),
     holdSec:p(o.holdSec,b.holdSec,30),rest:p(o.rest,b.rest,30),
     /* startKg no tiene capa de usuario ni default: solo lo lee suggestLoad
-       cuando no hay historial, y si nadie lo declara vuelve a sus 10 kg (o,
-       en uno propio, a arranquePropio) */
+       cuando no hay historial, y si nadie lo declara decide arranquePropio */
     startKg:b.startKg,
     /* el ultimo dia de «Una serie más» (HU-45), si la hay */
     ...(FECHA.test(v.until)&&v.sets===n?{hasta:v.until}:{}),
@@ -1895,17 +1894,18 @@ function mergeCustom(){const all=loadCustom();fundidos.forEach(id=>{if(!all[id])
   if(c.zona&&MUSCGOAL[c.zona]!=null)m[c.zona]=1;
   otros.forEach(z=>{if(MUSCGOAL[z]!=null)m[z]=.5;});
   if(Object.keys(m).length&&SIN_SERIES.indexOf(EX[id].pat)<0)MUSC[id]=m;else delete MUSC[id];});mergeRutinas();}
-/* con que peso arranca el que no lo dice. El de siempre son 10 kg, y asi siguen
-   los propios que ya existian (sin «de», la rutina desde la que se creo). Los
-   nuevos, en la mancuerna mas ligera que hay (availDB); y sin lista, los creados
-   desde una rutina de casa, en el arranque mas bajo de esa rutina o, si no
-   declara ninguno, de las de casa. Uno del catalogo que llega a una rutina de casa
-   (un cambio, un agregado), igual: con 10 kg en cada mano no se estrena nada. Y
-   con objetivo salud, en cualquiera que no sea del gimnasio */
-function arranquePropio(id,k){const e=EX[id]||{},deCasa=r=>(ROUTINES[r]||{}).group==="Casa",
-    de=e.custom?e.de:deCasa(k)||(ROUTINES[k]&&GYMKEYS.indexOf(k)<0&&goalPref()==="salud")?k:null,l=e.custom&&de?availDB(id,k):null;
+/* con que peso arranca el que no lo dice, o null si no se sabe (HU-101): en el gimnasio hay de
+   todo y cualquier cifra seria inventada (eran 10 kg: poco para una prensa y mucho para una
+   rotacion), asi que se elige. Lo que se hace con el propio peso, sin lastre. En una rutina de
+   casa, y con objetivo salud en cualquiera que no sea del gimnasio, uno propio va con la
+   mancuerna mas ligera que hay (availDB) y lo demas, o sin lista, con el arranque mas bajo de
+   esa rutina o, si no declara ninguno, de las de casa: con 10 kg en cada mano no se estrena
+   nada. Uno creado para casa sigue ligero donde vaya */
+function arranquePropio(id,k){const e=EX[id]||{},deCasa=r=>(ROUTINES[r]||{}).group==="Casa";
+  if(e.bw||(ZONAS[id]||{}).eq==="pullbar")return 0;
+  const de=e.custom&&deCasa(e.de)?e.de:deCasa(k)||(ROUTINES[k]&&GYMKEYS.indexOf(k)<0&&goalPref()==="salud")?k:null,l=e.custom&&de?availDB(id,k):null;
   if(l)return Math.min.apply(null,l);
-  if(!de||(e.custom&&!deCasa(de)))return 10;
+  if(!de)return null;
   const kgs=r=>Object.values(SECDOSE[r]||{}).map(x=>x.startKg).filter(x=>x>0),
     casa=kgs(de).length?[de]:Object.keys(ROUTINES).filter(r=>ROUTINES[r].group==="Casa");
   return Math.min.apply(null,casa.reduce((a,r)=>a.concat(kgs(r)),[10]));}
@@ -4123,9 +4123,11 @@ function suggestLoad(id,k){const e=EX[id]||{},kk=k!=null?k:curRoutine,d=dose(kk,
      arranque, y nunca menos de una placa (startKg:0 sigue siendo sin peso).
      Con la lista de mancuernas, la mas pesada que no pasa del arranque, o la
      mas ligera si ninguna cabe: nunca una que no hay. La variante mas dificil
-     (HU-40) no baja del peso que ya se movia en el que deja: seria un paso atras */
+     (HU-40) no baja del peso que ya se movia en el que deja: seria un paso atras.
+     Sin saber ninguno (HU-101), w es null: lo elige la persona */
   const har=(ROUTINES[kk]||{}).harder||{},deja=lastLog(Object.keys(har).find(x=>har[x]===id)),
-    ini=Math.max(d.startKg!=null?d.startKg:arranquePropio(id,kk),deja&&d.startKg!==0?Number((deja.sets[0]||{}).w)||0:0),lst=availDB(id,kk);
+    a=d.startKg!=null?d.startKg:arranquePropio(id,kk),dj=deja&&d.startKg!==0?Number((deja.sets[0]||{}).w)||0:0,
+    ini=a==null?dj||null:Math.max(a,dj),lst=availDB(id,kk);
   if(!ll)return {w:loaded?(ini>0?(lst?(lst.filter(v=>v<=ini+1e-9).pop()||lst[0])
       :Math.max(incFor(id,kk),roundDownTo(id,ini,kk))):ini):0,reps:tgt,why:"Objetivo del programa: "+tgt+" repeticiones"};
   /* con historial solo llega aqui un ejercicio sin tipo de carga declarado
@@ -4336,7 +4338,9 @@ function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s
      declarado, 2,5 kg como siempre. curW en numero: un peso guardado como
      texto se concatenaba */
   const c=Number(curW)||0;
-  if(l){const n=d>0?l.filter(x=>x>c+1e-9)[0]:l.filter(x=>x<c-1e-9).pop();curW=n!=null?n:c;}
+  /* por elegir (HU-101): los dos empiezan en lo mas ligero que hay, y de ahi − lo deja sin peso */
+  if(curW==null)curW=l?l.find(x=>x>0):incFor(s.id,curRoutine)||2.5;
+  else if(l){const n=d>0?l.filter(x=>x>c+1e-9)[0]:l.filter(x=>x<c-1e-9).pop();curW=n!=null?n:c;}
   else if(incFor(s.id,curRoutine))curW=nextW(s.id,c,d,curRoutine);
   else curW=Math.max(0,Math.round((c+(d>0?2.5:-2.5))*100)/100);pintaW();dice(dichoW());}
 /* el peso del guiado se ve igual al pintar la serie, al tocar −/+, al
@@ -4344,13 +4348,20 @@ function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s
    la unidad, "102.5 kg" parte la fila en dos lineas en un movil de 390 px.
    La forma de la fila no depende de la cifra (DISENO 10): cambiarla no
    mueve nada */
-function pintaW(){const el=$("lw");if(el){el.textContent=fmtC(curW);el.setAttribute("aria-label",etiqW());}}
+function pintaW(){const el=$("lw");if(el){el.textContent=cifraTxt();el.classList.toggle("pide",curW==null);el.setAttribute("aria-label",etiqW());}pintaGo(curW==null);}
+/* HU-101: sin historial el peso esta por elegir, y se dice con palabras: una cifra pareceria un
+   consejo. Mientras falta, el boton lleva a escribirlo y no registra nada */
+const faltaPeso=()=>curW==null&&(steps[stepi]||{}).load===true;
+const cifraTxt=()=>curW==null?"Elige":fmtC(curW);
+function cifraW(){return `<b id="lw"${curW==null?' class="pide"':""} onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${cifraTxt()}</b>`;}
+const goTxt=falta=>falta?ic("dumbbell","sm")+" Elige el peso":ic("check","sm")+" Registrar serie";
+function pintaGo(falta){const b=document.querySelector("#guided .gbtn.go:not(.done)"),f=String(falta);if(b&&b.dataset.falta!==f){b.dataset.falta=f;b.innerHTML=goTxt(falta);}}
 function pintaR(){const el=$("lr");if(el){el.textContent=curReps;el.setAttribute("aria-label",etiqR());}}
 /* HU-59: la etiqueta sustituye a la cifra para el lector, asi que la lleva; y
    al cambiarla con − o +, que no tienen el foco en ella, se dice */
 function dichoW(){const s=steps[stepi]||{};return fmtC(curW)+" "+(s.unit||"kg")+(porMancuerna(s.id)?" por mancuerna":"");}
 function dichoR(){return curReps+" "+plural(curReps,"repetición","repeticiones")+((steps[stepi]||{}).perSide?" por lado":"");}
-function etiqW(){return "Peso: "+dichoW()+". Escribir otro";}
+function etiqW(){return curW==null?"Peso: por elegir. Escribir el peso":"Peso: "+dichoW()+". Escribir otro";}
 function etiqR(){return "Repeticiones: "+dichoR()+". Escribir otras";}
 /* La reserva de la cifra del stepper (CSS, seccion steppers): "142.5" medido
    en #cifraRef con la letra del telefono, en em del stepper. Asi apilar o no
@@ -4437,6 +4448,7 @@ function barraSorda(ms){barraT=performance.now()+ms;}
     if(enBarra)barraT=Math.max(barraT,t+QUIETO_MS);else if(t<dolorT)dolorT=Math.max(dolorT,t+QUIETO_MS);}
   else if(enBarra)barraSorda(DOBLE_MS);},true));
 function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
+  if(faltaPeso()){editNum("w");return;}
   serieAbierta=false;serieT=performance.now();yaRegistro();
   /* antes de apuntarla: si es record, markPR vibra despues y su patron la sustituye */
   Mov.vibra("serie");
@@ -4487,14 +4499,17 @@ function apuntaSerie(id,w,reps,rir,st){useSessionLog(curRoutine);
   if(pr&&(sessionLog[id]||[])[i]===rec)markPR(id,w,reps,i);}
 function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   const val=isW?curW:curReps;
-  el.outerHTML=`<input id="numin" class="numin" aria-label="${isW?"Peso en "+esc((steps[stepi]||{}).unit||"kg"):"Repeticiones"}" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val}">`;
+  el.outerHTML=`<input id="numin" class="numin" aria-label="${isW?"Peso en "+esc((steps[stepi]||{}).unit||"kg"):"Repeticiones"}" type="number" inputmode="decimal" step="${isW?"any":"1"}" min="0" value="${val==null?"":val}">`;
   const i=$("numin");if(!i)return;i.focus();try{i.select();}catch(e){}
   let done=false;
   const commit=()=>{if(done)return;done=true;const v=parseFloat(i.value);
     if(!isNaN(v)&&v>=0){if(isW)curW=Math.round(v*100)/100;else curReps=Math.max(1,Math.round(v));}
     const s=steps[stepi];
-    i.outerHTML=isW?`<b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${fmtC(curW)}</b>`
+    if(isW)pintaGo(curW==null);
+    i.outerHTML=isW?cifraW()
                    :`<b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b>`;};
+  /* el boton dice ya lo que hara el toque que lo cierra */
+  if(isW)i.addEventListener("input",()=>pintaGo(curW==null&&!(parseFloat(i.value)>=0)));
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();$(isW?"lw":"lr").focus({preventScroll:true});}});}
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]).map(v=>borrada(v)?null:v);}
@@ -5397,12 +5412,12 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
       if(curReps==null)curReps=sg.reps;
       const prs=prsHoy(),setsTxt=ds.map((x,i)=>lineaSerie(s,x,i,prs)).join("");
       const manc=cargado&&porMancuerna(s.id);
-      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div></div>`:'';
+      const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button>${cifraW()}<button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div></div>`:'';
       const repsStep=`<div class="stepper${cargado?'':' solo'}"><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${ayudaHTML(s)}${rirHTML()}
       <div class="sets">${setsTxt}</div>`;
       pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
-      <button class="gbtn go" onclick="logSet()">${ic("check","sm")} Registrar serie</button>`;
+      <button class="gbtn go" data-falta="${faltaPeso()}" onclick="logSet()">${goTxt(faltaPeso())}</button>`;
     }else{inner=`<div class="target">Haz ${s.reps} repeticiones${s.perSide?' <small>por cada lado</small>':''}</div>`;
       pie=`<button class="gbtn go" onclick="bajoElDedo();afterAction()">${ic("check","sm")} Serie completada</button>`;}
   }
@@ -5426,6 +5441,12 @@ function datosSerie(s){const ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[
   return {ll:ll,ds:ds,sg:sg,why:sg.why?esc(pegaPct(conComa(sg.why))):"",
     otra:(de&&de.k!==ll.k)?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"",
     lastTxt:ll?"La última vez: "+ll.sets.map(f).join(", "):s.load===true?"Primera vez — registra tu peso":"Primera vez — registra tus repeticiones"};}
+/* HU-101: con que se compara un relevo sin historial: lo que se mueve en el que esta en su sitio
+   (el de siempre o el original). Tal cual: los kilos de una maquina no son los de otra, y
+   convertirlos seria inventar. Un lastre no se compara */
+function pistaRelevo(k,id){const o=relevaA(k,id),kg=x=>EX[x]&&EX[x].load===true&&!EX[x].bw&&x!==id?Math.max(0,...(ultimaDe(k,x)||{sets:[]}).sets.map(y=>+y.w||0)):0,
+    x=o&&[delPrograma(k,o),o].find(kg);
+  return x?"En "+esc(shortName(x))+" mueves "+fmtC(kg(x))+" kg"+(porMancuerna(x)?" c/u":"")+". Aquí, elige uno cómodo":"";}
 /* HU-83: UNA linea de ayuda en la serie, la que mas importa en ese momento; las
    demas estan en «Más». Corrigiendo, la del pie. Con una serie ya hecha, la misma de
    la ultima vez, para copiarla. Antes de la primera: que es la primera vez; lo que
@@ -5434,7 +5455,7 @@ function datosSerie(s){const ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[
 function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${x}</span>${ic("right","xs")}</button>`;}
 function ayudaHTML(s){if(corrige)return "";const d=datosSerie(s),t=d.sg.target||{};
   if(d.ds.length)return previoHTML(s);
-  if(!d.ll)return lineaAyuda("bulb",s.load===true?"Primera vez: elige un peso cómodo":"Primera vez: haz las que salgan limpias","como");
+  if(!d.ll)return lineaAyuda("bulb",s.load===true?pistaRelevo(curRoutine,s.id)||"Primera vez: elige un peso cómodo":"Primera vez: haz las que salgan limpias","como");
   const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.alt||t.banda?[]:aproxDe(s.id,curW);
   if(a.length)return lineaAyuda("flame","Calienta antes: "+a.map(p=>fmtC(p[0])+"\u00a0kg\u00a0×\u00a0"+p[1]).join(" y "));
   return d.why?lineaAyuda(t.dolor?"alert":"bulb",d.why+(d.otra?"."+d.otra:"")):previoHTML(s);}

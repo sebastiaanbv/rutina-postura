@@ -66,7 +66,7 @@
       expect(app.leer("rp_custom")).toEqual(c);
       expect([app.w.vidInfo("u_uno").id,app.w.vidInfo("u_uno").vert,app.w.vidInfo("u_dos")]).toEqual(["aqz-KE_bpKQ",true,null]);
       expect(app.ev("MUSC").u_uno).toEqual({espalda:1,delt_posterior:.5,biceps:.5});
-      expect([app.w.suggestLoad("u_uno","gym_empuje").w,app.w.suggestLoad("u_dos","gym_empuje").w]).toEqual([2.5,10]);
+      expect([app.w.suggestLoad("u_uno","gym_empuje").w,app.w.suggestLoad("u_dos","gym_empuje").w]).toEqual([2.5,null]);
       localStorage.removeItem("rp_custom");localStorage.removeItem("rp_extras");});
     test("la copia incluye cualquier clave rp_* nueva y nada ajeno",async app=>{
       localStorage.setItem("rp_futura",JSON.stringify({a:1}));localStorage.setItem("ajena","x");
@@ -193,18 +193,19 @@
     test("registrar una serie la guarda en la sesion y cerrar la pasa a rp_logs",async app=>{
       app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");
       expect(app.activa()).toBe("guided");
-      expect(app.texto("#lw")).toBe("10");
-      app.w.adjW(2.5);app.w.adjR(-2);app.w.setRir(2);
+      /* el primer dia el peso se elige (HU-101): desde lo mas ligero, 2,5 y 5 */
+      expect(app.texto("#lw")).toBe("Elige");
+      app.w.adjW(2.5);app.w.adjW(2.5);app.w.adjR(-2);app.w.setRir(2);
       app.w.logSet();
       await app.hasta(()=>{const s=app.leer("rp_session");return s&&s.log.press_banca_db;},3000,"la serie en rp_session");
       const s=app.leer("rp_session");
       expect([s.key,s.date,s.src]).toEqual(["gym_empuje",app.w.today(),"guided"]);
-      expect(s.log.press_banca_db.map(x=>[x.w,x.reps,x.rir])).toEqual([[12.5,6,2]]);
+      expect(s.log.press_banca_db.map(x=>[x.w,x.reps,x.rir])).toEqual([[5,6,2]]);
       const res=app.w.finishSession("gym_empuje","guided");
       expect(res.summary.sets).toBe(1);
       const l=app.leer("rp_logs").press_banca_db;
       expect(l.length).toBe(1);
-      expect([l[0].date,l[0].k,l[0].sets[0].w,l[0].sets[0].reps,l[0].sets[0].rir]).toEqual([app.w.today(),"gym_empuje",12.5,6,2]);
+      expect([l[0].date,l[0].k,l[0].sets[0].w,l[0].sets[0].reps,l[0].sets[0].rir]).toEqual([app.w.today(),"gym_empuje",5,6,2]);
       expect(app.leer("rp_history")[0].key).toBe("gym_empuje");
       expect(app.leer("rp_session")).toBe(null);
       /* cerrar dos veces la misma sesion no duplica */
@@ -462,9 +463,10 @@
       const st=app.w.buildSteps("gym_empuje"),last=st[st.length-1];
       app.w.effList("gym_empuje").forEach(id=>{if(id!==last.id)app.w.markCheck("gym_empuje",id,true);});
       app.w.startRoutine(last.id);app.ev("stepi=steps.length-1");app.w.renderStep();
+      app.ev("curW=20;curReps=10");app.w.pintaW();
       expect(app.texto("#guided .gbtn.go")).toContain("Registrar");
       const h0=(app.leer("rp_history")||[]).length;
-      app.ev("curW=20;curReps=10");app.w.logSet();app.w.guidedExit();
+      app.w.logSet();app.w.guidedExit();
       await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
       await app.espera(650);
       expect(app.activa()).toBe("routine");
@@ -1102,7 +1104,7 @@
     test("anotar una serie sin espacio avisa y la serie sigue; al haber espacio se guarda",async app=>{
       app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");sinAviso(app);
       const libera=lleno(app,{margen:0});
-      try{app.w.logSet();
+      try{app.ev("curW=10");app.w.logSet();
         expect(app.texto("#toast")).toContain("No cupo en el teléfono");
         expect(app.ev("sessionLog").press_banca_db.length).toBe(1);
         await app.espera(400);   /* deja pasar el paso al descanso */
@@ -1258,7 +1260,7 @@
       app.w.markCheck("gym_empuje","caminadora",true);
       expect(app.leer("rp_session").key).toBe("gym_empuje");
       sinAviso(app);const libera=lleno(app,{margen:0});
-      try{app.w.logSet();
+      try{app.ev("curW=10");app.w.logSet();
         expect(app.texto("#toast")).toContain("No cupo en el teléfono");
         expect(app.leer("rp_session").log).toEqual({});
         await app.espera(400);

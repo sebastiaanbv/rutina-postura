@@ -51,8 +51,8 @@
       expect(app.w.dose("gym_empuje","no_existe")).toEqual({sets:1,reps:10,holdSec:30,rest:30,custom:false});});
 
     /* ---------- suggestLoad ---------- */
-    test("suggestLoad sin historial: objetivo del programa y 10 kg por defecto",app=>{limpio(app);
-      expect(sug(app,"press_banca_db","gym_empuje")).toEqual({w:10,reps:8,why:"Objetivo del programa: 8 repeticiones"});});
+    test("suggestLoad sin historial en el gimnasio: objetivo del programa y el peso por elegir (HU-101)",app=>{limpio(app);
+      expect(sug(app,"press_banca_db","gym_empuje")).toEqual({w:null,reps:8,why:"Objetivo del programa: 8 repeticiones"});});
     test("suggestLoad sin historial en casa: arranca en startKg (2 kg, no 10)",app=>{limpio(app);
       expect(sug(app,"press_hombro_db","salud_fuerza_a")).toEqual({w:2,reps:12,why:"Objetivo del programa: 12 repeticiones"});
       expect(sug(app,"sentadilla_silla","salud_fuerza_a").w).toBe(0);});
@@ -333,14 +333,19 @@
       app.sembrar({rp_inc:{jalon_pecho:5},rp_pain:{jalon_pecho:[F.fecha(3)]},rp_logs:{jalon_pecho:[reg(3,"gym_tiron",veces(4,40,14))]}});
       const t=app.w.todayTarget("gym_tiron","jalon_pecho");
       expect([t.w,t.reps,t.dolor]).toEqual([40,14,true]);});
-    test("suggestLoad primera vez con salto: el peso de arranque baja al que existe",app=>{
-      limpio(app,{rp_inc:{jalon_pecho:4.5,pec_deck:7,sentadilla_silla:2}});
-      expect(sug(app,"jalon_pecho","gym_tiron").w).toBe(9);
-      expect(sug(app,"pec_deck","gym_tiron").w).toBe(7);
+    test("suggestLoad primera vez con salto: el peso de arranque baja al que existe, y sin él sigue por elegir",app=>{
+      const C={u_a:{name:"Jalón mío",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"maquina",startKg:10},u_b:{name:"Contractora mía",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"pecho",eq:"maquina",startKg:10}};
+      limpio(app,{rp_custom:C,rp_inc:{u_a:4.5,u_b:7,jalon_pecho:4.5,sentadilla_silla:2}});app.w.mergeCustom();
+      expect(sug(app,"u_a","gym_tiron").w).toBe(9);
+      expect(sug(app,"u_b","gym_tiron").w).toBe(7);
+      /* el salto dice que pesos hay, no con cual se empieza (HU-101) */
+      expect(sug(app,"jalon_pecho","gym_tiron").w).toBe(null);
       /* startKg:0 sigue siendo sin peso */
       expect(sug(app,"sentadilla_silla","salud_fuerza_a").w).toBe(0);
-      app.sembrar({});
-      expect(sug(app,"jalon_pecho","gym_tiron").w).toBe(10);});
+      app.sembrar({rp_custom:C});
+      expect(sug(app,"u_a","gym_tiron").w).toBe(10);
+      expect(sug(app,"jalon_pecho","gym_tiron").w).toBe(null);
+      app.sembrar({});app.w.mergeCustom();});
     /* el paso del guiado tal como lo deja startRoutine, sin pintar */
     const ajusta=(app,id,w,d)=>{app.ev("steps=[{id:'"+id+"',unit:'kg',load:true}];stepi=0;curW="+w);app.w.adjW(d);return app.ev("curW");};
     test("adjW: con salto 5, de 40 sube a 45 y baja a 35; sin salto suma 2,5; con pesosDB, la mancuerna siguiente",app=>{
@@ -1095,12 +1100,12 @@
         why:"El siguiente peso que existe (45 kg) es un salto grande: antes llega a 22 reps"});
       expect(gem("gym_empuje",veces(2,40,22))).toEqual({w:45,reps:12,subeCarga:true,
         why:"Llegaste a 22 reps: sube a 45 kg y vuelve a 12"});
-      /* primera vez: en casa el peso de arranque de la rutina (2 kg), no la placa de 5 */
+      /* primera vez: en casa el peso de arranque de la rutina (2 kg), no la placa de 5; en el gimnasio, por elegir */
       limpio(app,{rp_prefs:{pesosDB:[1,2,3]},rp_inc:{elevacion_pantorrilla:5}});
       expect(sug(app,"elevacion_pantorrilla","salud_fuerza_a").w).toBe(2);
-      expect(sug(app,"elevacion_pantorrilla","gym_empuje").w).toBe(10);
+      expect(sug(app,"elevacion_pantorrilla","gym_empuje").w).toBe(null);
       app.sembrar({rp_prefs:{pesosDB:[1,2,3]},rp_inc:{elevacion_pantorrilla:7}});
-      expect(sug(app,"elevacion_pantorrilla","gym_empuje").w).toBe(7);
+      expect(sug(app,"elevacion_pantorrilla","gym_empuje").w).toBe(null);
       expect(sug(app,"elevacion_pantorrilla","salud_fuerza_a").w).toBe(2);});
     test("con pesosDB, un salto guardado en cada ejercicio con carga no cambia nada en casa",app=>{
       const R=app.ev("ROUTINES"),EX=app.ev("EX"),distintos=[];let n=0;
