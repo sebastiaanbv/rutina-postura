@@ -6,9 +6,10 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v53 · Se ve y se encuentra | publicada | La lista y el modo guiado con letra grande · «Agregar ejercicio» · Progreso → Músculos, en salud |
 | v52 · A tu ritmo | publicada | Inicio y Calendario → «Pasar a otro día» · el entrenador · Progreso → Músculos |
 | v51 · Más rápida | publicada | Al abrir la app y al entrar en Progreso |
-| v50 · Tu entrenador | publicada | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Asistente con Claude |
+| v50 · Tu entrenador | publicada | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Entrenador con Claude |
 | v49 · Tus rutinas, a tu medida | publicada | Agregar ejercicio (busca «landmine») · Editar rutina · Nueva rutina · «Cambiar ejercicio» en la serie |
 | v48 · Más simple y más clara | publicada | Inicio · Modo guiado · Progreso (tres vistas) · Ajustes · el cuerpo con los músculos |
 | v47 · Más firme y accesible | publicada | En toda la app: letra, contraste, foco y avisos · Ajustes → copia y actualización · Equilibrio |
@@ -22,6 +23,24 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v53 en palabras simples
+
+**Qué cambia**
+
+- **Con letra grande se ven los dibujos.** Antes desaparecían de la lista justo a quien más le sirven, y en el modo guiado la figura quedaba diminuta. Ahora están, y la figura puede ser hasta el doble de alta.
+- **Los pasos, a la vista.** En un ejercicio sin dibujo se leen enteros antes de empezar, sin puntos suspensivos, y si tiene video, el botón está ahí mismo.
+- **El buscador entiende.** «Remo mancuerna», «caminar» o «sentarse y pararse de la silla» encuentran su ejercicio. Si no hay uno igual, te enseña los parecidos, y antes de crear uno repetido te pregunta si es ese. Con tu clave, también puedes pedírselo al entrenador desde ahí.
+- **«Pide el mismo aparato» solo cuando es verdad.** Dominada asistida y jalón, o prensa y hack, son máquinas distintas: si una está ocupada, la otra sale de primera.
+- **La rutina empieza por lo importante:** lo que pediste o el básico más pesado. Las rutinas de la app no cambian de orden; en una tuya puede salir la oferta «Orden recomendado», y nada se mueve solo.
+- **En salud, cumplir el plan es cumplir.** Antes, haciendo todo lo de Casa, Progreso decía «no llega al objetivo». Las metas de salud ahora son las que esas rutinas dan, y quien quiera más tiene cómo agregarlo. En «ganar músculo» las metas no cambian.
+- **Un solo nombre:** «Entrenador» en toda la app. No se quitó ninguna ayuda.
+- «Bisagra de cadera de pie», que va sin peso, ya no enseña a alguien con una barra cargada: muestra sus pasos.
+- La pantalla de fin habla más claro: «Tu mejor marca», «Aguantaste 4 veces, 3 hasta el final».
+
+**Tus datos** no cambian de forma.
+
+**Sin comprobar:** un teléfono de verdad y el entrenador con una clave de verdad. En un iPhone con iOS 15 o anterior, el modo guiado con letra grande queda como estaba.
 
 ## v52 en palabras simples
 

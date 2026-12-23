@@ -26,7 +26,7 @@
     return {l:l,fin(){w.matchMedia=mm;P.scrollIntoView=s;}};}
 
   /* ---- 1 · Ajustes ---- */
-  const SECCIONES=["Tu entrenamiento","Durante el entreno","Asistente y recordatorios","Esta app"];
+  const SECCIONES=["Tu entrenamiento","Durante el entreno","Entrenador y recordatorios","Esta app"];
   const secciones=app=>app.$$("#setBody .ajlista .grouptitle").map(txt);
   /* las filas de un grupo: su nombre */
   const filasDe=(app,g)=>[...app.$$("#setBody .ajlista section").find(s=>txt(s.querySelector(".grouptitle"))===g).querySelectorAll(".ajfila .n")].map(txt);
@@ -47,7 +47,7 @@
         app.ajuste();expect(filasDe(app,"Tu entrenamiento")).toEqual(["Objetivo","Material y pesos","Rutinas que usas","Ejercicios que no haces"]
           .concat(app.w.goalPref()==="salud"?[]:["Semana de descarga"]));
         expect(filasDe(app,"Durante el entreno")).toEqual(["Pantalla encendida","Aviso de fin de descanso","Sonido y vibración"]);
-        expect(filasDe(app,"Asistente y recordatorios")).toEqual(["Asistente con Claude","Recordatorios"]);
+        expect(filasDe(app,"Entrenador y recordatorios")).toEqual(["Entrenador con Claude","Recordatorios"]);
         expect(filasDe(app,"Esta app")).toEqual(["Tema","Cuerpo","Copia y datos","Acerca de"]);
         app.ajuste("material");expect([!!app.$("#setEquipo"),!!app.$("#pesosDB")]).toEqual([true,true]);});
       test("«Borrar todos mis datos» va solo en su zona y es el último control de la página",app=>{
@@ -94,7 +94,7 @@
       expect([app.activa(),app.w.scrollY,app.$("#setBody").contains(app.doc.activeElement)]).toEqual(["settings",0,false]);
       app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"Inicio");
       /* abierto desde otra pantalla, la lista ocupa su sitio y el atras lleva a ella */
-      app.w.irAjuste("asistente");expect([app.activa(),titular(app)]).toEqual(["settings","Asistente con Claude"]);
+      app.w.irAjuste("asistente");expect([app.activa(),titular(app)]).toEqual(["settings","Entrenador con Claude"]);
       tab(app,"settings");expect(titular(app)).toBe("Ajustes");app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"Inicio");});
     test("al recargar dentro de un tema se sigue en él, y el atrás lleva a la lista; uno que ya no existe abre la lista",async app=>{
       app.ajuste("recordatorios");await app.recargar();expect([app.activa(),titular(app),!!app.$("#remTog")]).toEqual(["settings","Recordatorios",true]);

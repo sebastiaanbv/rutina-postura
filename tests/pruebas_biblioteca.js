@@ -41,9 +41,10 @@
       ya.forEach(b=>{const e=EX[b.yaEs];expect([b.s,!!e]).toEqual([b.s,true]);
         expect([b.s,b.n,b.t,b.load,b.p,b.pasos]).toEqual([b.s,e.name,e.type,!!e.load,Z[b.yaEs].p,e.steps]);
         expect([b.s,ya.some(x=>x.yaEs===b.yaEs&&x.s===FS[b.yaEs])]).toEqual([b.s,true]);});
-      /* y al reves: toda figura de EX esta marcada, menos la de los buenos dias, que con
-         barra es otro ejercicio que la bisagra sin peso */
-      const marca=ya.map(b=>b.s);expect([...new Set(Object.values(FS))].filter(s=>marca.indexOf(s)<0)).toEqual(["good-morning"]);
+      /* y al reves: toda figura de EX esta marcada. La bisagra sin peso va sin figura: la de los buenos dias
+         lleva una barra cargada a la espalda, y es otro ejercicio */
+      expect(FS.bisagra_cadera_pie).toBe(undefined);
+      const marca=ya.map(b=>b.s);expect([...new Set(Object.values(FS))].filter(s=>marca.indexOf(s)<0)).toEqual([]);
       const nom={};Object.keys(EX).filter(id=>!EX[id].custom).forEach(id=>{nom[EX[id].name.toLowerCase()]=id;});expect(B.filter(b=>!b.yaEs&&nom[b.n.toLowerCase()]).map(b=>b.s)).toEqual([]);});
     test("cada uno tiene su figura, y todas se pintan dentro de su recuadro",async app=>{
       const B=await app.w.bibCarga(),w=app.w,l=B.map(b=>b.s),mal=[],caja=app.doc.createElement("div");
@@ -170,7 +171,7 @@
         [b.antes,b.n].forEach(t=>expect(app.ev("nombresEj")("u_a")).toContain(t));}
       app.sembrar({});w.mergeCustom();app.reiniciarMemoria();});
     test("el que ya se agregó de la biblioteca con su nombre de antes no se vuelve a ofrecer con el nuevo",async app=>{
-      const w=app.w;await w.bibCarga();const ofrece=()=>{w.openAddEx("cuello_rostro");w.addVer("cuello_rostro",false);app.$("#addq").value="dead bug con banda";w.addExList("cuello_rostro");return !!app.$('#addBib [data-bib="banded-dead-bug"]');};
+      const w=app.w;await w.bibCarga();const ofrece=()=>{w.openAddEx("cuello_rostro");w.addVer("cuello_rostro",false);app.$("#addq").value="dead bug con banda";w.addExList("cuello_rostro");return !!app.$('#addList [data-bib="banded-dead-bug"]');};
       app.sembrar({});w.openRoutine("cuello_rostro");expect(ofrece()).toBe(true);
       app.sembrar({rp_custom:{u_a:{name:"Dead bug con banda",type:"reps",sets:3,reps:10,rest:60,zona:"core",fig:"banded-dead-bug"}}});w.mergeCustom();expect(ofrece()).toBe(false);
       app.reiniciarMemoria();});

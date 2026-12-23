@@ -9,8 +9,12 @@
   const limpio=(app,D)=>{["planov","swapov"].forEach(i=>app.$("#"+i).classList.remove("show","sale"));app.sembrar(D);app.reiniciarMemoria();app.w.mergeCustom();oye(app);};
   const abre=async(app,k)=>{app.w.openRoutine(k||K);oye(app);app.w.openAddEx(k||K);oye(app);await app.w.bibCarga();await null;};
   const busca=(app,t)=>{app.$("#addq").value=t;app.$("#addq").dispatchEvent(new app.w.Event("input",{bubbles:true}));};
-  const bib=app=>app.$$("#addBib .chip").map(b=>b.dataset.bib);
-  const fila=(app,s)=>app.$$("#addBib .planopt").find(f=>f.querySelector(".chip").dataset.bib===s);
+  /* las de la biblioteca: sin buscar, en su sitio; buscando, en la lista de todos (HU-99) */
+  const filasBib=app=>app.$$("#addList .planopt,#addBib .planopt").filter(f=>f.querySelector("[data-bib]"));
+  const bib=app=>filasBib(app).map(f=>f.querySelector(".chip").dataset.bib);
+  const fila=(app,s)=>filasBib(app).find(f=>f.querySelector(".chip").dataset.bib===s);
+  /* las filas de la hoja, en orden: el id de la app, o la clave de la biblioteca */
+  const salen=app=>app.$$("#addList .planopt,#addBib .planopt").map(f=>f.dataset.ya||f.querySelector(".chip").dataset.ex||f.querySelector(".chip").dataset.bib);
   const lista=(app,k)=>app.w.puestosFijos(k||K).map(x=>x.id);
   const escribe=(app,id,v)=>{const e=app.$("#"+id);e.value=v;e.dispatchEvent(new app.w.Event("input",{bubbles:true}));};
   const v=(app,id)=>app.$("#"+id).value;
@@ -22,8 +26,9 @@
       limpio(app,masa());await abre(app);const n=app.w.BIB.filter(b=>!b.yaEs).length;
       expect(bib(app)).toEqual([]);const b=app.$("#addBib .vertodas");expect(txt(b)).toBe("Ver "+n+" ejercicios más");
       b.click();expect(bib(app)).toHaveLength(n);expect(app.doc.activeElement===app.$("#addBib .planopt")).toBe(true);
-      /* al escribir vuelve a ser corta */
-      busca(app,"con");expect(bib(app).length).toBe(30);expect(txt(app.$("#addBib .vertodas"))).toMatch(/^Ver los \d+$/);});
+      /* al escribir vuelve a ser corta, y pedir el resto lleva al primero nuevo */
+      busca(app,"pierna");const l=salen(app),v=app.$("#addList .vertodas"),t=txt(v);expect(l).toHaveLength(30);expect(bib(app).length).toBeGreaterThan(5);expect(t).toMatch(/^Ver los \d+$/);
+      v.click();const m=salen(app);expect(m).toHaveLength(+t.slice(8));expect(m.slice(0,30)).toEqual(l);expect(app.doc.activeElement===app.$$("#addList .planopt")[30]).toBe(true);});
 
     test("busca por nombre, músculo y aparato; lo que la app ya trae sale una vez, arriba",async app=>{
       limpio(app,masa());await abre(app);busca(app,"press landmine");expect(bib(app)[0]).toBe("landmine-press");
@@ -60,9 +65,9 @@
     test("con un aparato elegido, lo que ya está y no es de ese aparato no sale: se dice dónde está, sin invitar a repetirlo",async app=>{
       const ya=()=>app.$$("#addList [data-ya]").map(x=>x.dataset.ya),chip=t=>app.$$("#addEq button").find(b=>txt(b)===t).click(),crea=()=>[app.$("#addNueva").getClientRects().length>0,!!app.$("#addFin button")];
       limpio(app,masa());await abre(app,"gym_tiron");busca(app,"jalón al pecho");expect(ya()).toEqual(["jalon_pecho"]);
-      chip("Banda elástica");expect([ya(),crea()]).toEqual([[],[false,false]]);expect(app.texto("#addList")).toContain("Hay uno más con otro aparato: quita el filtro «Banda elástica» para verlo.");
+      chip("Banda elástica");expect([ya(),crea()]).toEqual([[],[false,false]]);expect(app.texto("#addList")).toContain("Hay 3 más con otro aparato: quita el filtro «Banda elástica» para verlos.");
       /* tambien cuando con ese aparato no queda nada que enseñar */
-      chip("Pared");expect([ya(),bib(app),crea()]).toEqual([[],[],[false,false]]);expect(app.texto("#addList")).toContain("Hay uno más con otro aparato");
+      chip("Pared");expect([ya(),bib(app),crea()]).toEqual([[],[],[false,false]]);expect(app.texto("#addList")).toContain("Hay 4 más con otro aparato");
       chip("Máquina");expect(ya()).toEqual(["jalon_pecho"]);chip("Máquina");expect(ya()).toEqual(["jalon_pecho"]);app.reiniciarMemoria();});
 
     test("si hoy quedó fuera, lo dice y no lleva a una fila que no está",async app=>{
@@ -71,7 +76,7 @@
       expect(txt(f)).toContain("Ya está en esta rutina; hoy queda fuera");f.click();await app.espera(60);expect(visible(app,"swapov")).toBe(true);expect(!!app.$("#addFin button")).toBe(false);app.reiniciarMemoria();});
 
     test("si solo está en la biblioteca, no invita a crearlo",async app=>{
-      limpio(app,masa());await abre(app);busca(app,"pendlay");expect(bib(app).length).toBeGreaterThan(0);expect(app.texto("#addList")).toBe("");});
+      limpio(app,masa());await abre(app);busca(app,"pendlay");expect(salen(app)).toEqual(["pendlay-row"]);expect(app.texto("#addList")).not.toContain("Nada con");expect(app.$("#addNueva").getClientRects().length).toBe(0);});
 
     test("con el material de casa no ofrece lo que pide otro aparato ni otro material; con «Ver todos», sí",async app=>{
       const CASA=["mancuerna","banda","silla","wall"];limpio(app,{rp_prefs:{goal:"salud",equipo:CASA}});await abre(app,"salud_fuerza_a");
@@ -103,7 +108,7 @@
       const n=app.w.dose(K,"press_banca_db",true).sets+1;app.w.jset("rp_doses",Object.assign({},app.leer("rp_doses"),{[K]:Object.assign({},(app.leer("rp_doses")||{})[K],{press_banca_db:{sets:n}})}));
       app.w.deshaceLista();await app.espera(30);expect(app.leer("rp_custom")||{}).toEqual({});expect(app.w.dose(K,"press_banca_db",true).sets).toBe(n);app.reiniciarMemoria();});
     test("el segundo toque de uno doble no lo crea dos veces",async app=>{
-      limpio(app,masa());await abre(app);busca(app,"pendlay");const f=app.$("#addBib .planopt");f.click();f.click();await seCierra(app,"swapov");await app.espera(60);
+      limpio(app,masa());await abre(app);busca(app,"pendlay");const f=filasBib(app)[0];f.click();f.click();await seCierra(app,"swapov");await app.espera(60);
       expect(Object.keys(app.leer("rp_custom"))).toHaveLength(1);expect(app.$("#routine").classList.contains("active")).toBe(true);});
 
     test("el que ya creaste sale arriba, y no otra vez en la biblioteca",async app=>{
@@ -115,7 +120,7 @@
     test("si no cupo, lo dice y no queda creado a medias",async app=>{
       limpio(app,masa());const antes=app.foto();await abre(app);busca(app,"pendlay");const P=app.w.Storage.prototype,o=P.setItem;
       P.setItem=function(k,x){if(k==="rp_rutinas")throw new app.w.DOMException("sin espacio","QuotaExceededError");return o.call(this,k,x);};
-      try{app.$("#addBib .planopt").click();await seCierra(app,"swapov");await app.espera(30);}finally{P.setItem=o;}
+      try{filasBib(app)[0].click();await seCierra(app,"swapov");await app.espera(30);}finally{P.setItem=o;}
       expect(txt(app.$("#toast"))).toContain("No cupo");expect(app.foto()).toEqual(antes);});
 
     test("si la biblioteca no llega, la hoja sigue como siempre",async app=>{
@@ -178,5 +183,80 @@
     test("un error en lo plegado lo abre y lleva hasta él",async app=>{
       limpio(app,masa());await form(app);escribe(app,"cx_name","Uno mío");app.$("#cx_video").value="hola";app.w.saveCustom(K);
       expect(app.$("#cx_mas").open).toBe(true);expect(app.doc.activeElement.id).toBe("cx_video");expect(visible(app,"swapov")).toBe(true);});
+  });
+
+  /* «remo mancuerna» y «caminar» daban «Nada con…», y desde ahi se creaba otra vez el que ya estaba */
+  escenario("Agregar · encontrarlo aunque se escriba distinto (HU-99)",F.vacio,()=>{
+    /* lo que se escribe en Colombia, en el gimnasio y en casa, y el que tiene que salir el primero.
+       Con dos, los dos primeros, en cualquier orden */
+    const REAL={"remo mancuerna":"remo_db","remo con mancuerna a una mano":"remo_db","hacer remo con la mancuerna":"remo_db","remo mancuena":"remo_db","caminar":"caminadora","trotadora":"caminadora","trotar":"running",
+      "caminar con mancuernas":"caminata_granjero","subir escaleras":"stair-climber","bicicleta":"cycling","saltar lazo":"jump-rope","sentarse y pararse de la silla":"sentadilla_silla","levantarse de la silla":"sentadilla_silla",
+      "sentadilla con silla":"sentadilla_silla","pararse en un pie":"equilibrio_unipodal","subir talones":"elevacion_talones_pie","marchar en el puesto":"marcha_sitio","respirar":"respiracion_diafragmatica","mover el cuello":"movilidad_cervical",
+      "estirar el pecho":"pec_puerta","sentadilla en la pared":"wall-sit","remo con caucho":"remo_banda","gato vaca":"gato_camello","prensa de pierna":"prensa_inclinada","prensa":"prensa_inclinada","jaca":"hack_squat","sentadilla hack":"hack_squat",
+      "extensión de pierna":"extension_cuadriceps","femoral acostado":"curl_femoral","abrir piernas":"abductores_maquina","maquina de abductores":"abductores_maquina","cerrar piernas":"aductores_maquina","pantorrilla":"elevacion_pantorrilla",
+      "elevacion de gemelo en la prensa":"leg-press-calf-raise","bulgaras":"sentadilla_bulgara","desplantes":"zancadas_db","sentadilla con mancuerna":"sentadilla_goblet","patada de gluteo":"cable-kickback","press banca":"bench-press",
+      "pecho inclinado":["incline-bench-press","incline-dumbbell-press"],"máquina de pecho":"machine-chest-press","mariposa":"pec_deck","polea al pecho":"jalon_pecho","REMO EN POLEA":"remo_polea","remo sentado":["remo_maquina","remo_polea"],
+      "dominadas asistidas":"assisted-pull-up","vuelos laterales":"elevaciones_laterales","press militar":["overhead-press","press_hombro_db"],"hombro con mancuernas":"press_hombro_db","tríceps en polea":"extension_triceps_polea",
+      "triceps con lazo":"rope-tricep-pushdown","copa de triceps":"extension_triceps_db","rompecraneo":"press_frances","biceps martillo":"curl_martillo_cruzado","banco scott":"curl_predicador","lagartijas":"flexiones","plancha":"plank",
+      "peso muerto con mancuernas":["dumbbell-sumo-deadlift","peso_muerto_rumano_db"],"papada":"mandibula_platisma",
+      "empujar la pared":"flexiones_pared","caminar en el puesto":"marcha_sitio","pararse en puntas":"elevacion_talones_pie","abrir los brazos con banda":"banda_pull_apart","meter la barbilla":"chin_tuck","jalar la banda":"banded-lat-pulldown"};
+    test("sesenta búsquedas de verdad: cada una da primero el que se buscaba",async app=>{
+      limpio(app,masa());await abre(app,"cuello_rostro");const mal=[];expect(Object.keys(REAL).length).toBeGreaterThan(60);
+      for(const t in REAL){busca(app,t);const l=salen(app),x=[].concat(REAL[t]);if(l.slice(0,x.length).sort().join()!==x.slice().sort().join()||/¿Es este|Nada con/.test(app.texto("#addList")))mal.push([t,l.slice(0,3)]);}
+      expect(mal).toEqual([]);});
+    test("lo que más casa va delante, sea de la app o de la biblioteca, y a igual parecido lo de la app",async app=>{
+      limpio(app,masa());await abre(app,"cuello_rostro");
+      busca(app,"plancha");expect(salen(app).slice(0,2)).toEqual(["plank","side-plank"]);busca(app,"sentadilla");expect(salen(app).slice(0,2)).toEqual(["sentadilla_aire","squat"]);
+      /* un musculo solo: los que lo trabajan de lleno, y los de estirar no van delante */
+      busca(app,"pecho");const l=salen(app);expect(l.slice(0,3).sort()).toEqual(["flexiones","pec_deck","press_banca_db"]);
+      /* una palabra que existe no se corrige: «prensa» no es «press» */
+      busca(app,"prensa horizontal");expect(app.texto("#addList")).toContain("¿Es este?");expect(salen(app)[0]).toBe("prensa_inclinada");});
+    test("si ninguno lo tiene todo, enseña los más parecidos bajo «¿Es este?»; solo sin nada parecido dice «Nada con»",async app=>{
+      limpio(app,masa());await abre(app);const tit=()=>app.$$("#addList h2").map(txt),crea=()=>[app.$("#addNueva").getClientRects().length>0,!!app.$("#addFin button")];
+      for(const [t,x] of [["sentadilla agarrada de la silla","sentadilla_silla"],["curl nordico invertido raro","nordic-hamstring-curl"],["jalón tras nuca","jalon_pecho"]]){busca(app,t);const l=salen(app);
+        expect([t,tit(),l.slice(0,2).includes(x),l.length<=6,crea()]).toEqual([t,["¿Es este?"],true,true,[false,true]]);}
+      /* el aparato solo no dice que ejercicio es */
+      for(const t of ["máquina nueva","zzzz"]){busca(app,t);expect([t,tit(),salen(app),crea()]).toEqual([t,[],[],[true,false]]);}
+      expect(app.texto("#addList")).toBe("Nada con «zzzz». Créalo con el botón de arriba.");
+      /* solo palabras vacias: lo que empieza asi */
+      busca(app,"con");expect(salen(app)).toContain("curl_concentrado");});
+    test("lo que ya está en la rutina se reconoce aunque se escriba distinto",async app=>{
+      limpio(app,masa({rp_extras:{[K]:["remo_db"]}}));await abre(app);const ya=()=>app.$$("#addList [data-ya]").map(x=>x.dataset.ya);
+      for(const [t,id] of [["caminar","caminadora"],["remo mancuerna","remo_db"],["remo con mancuerna a una mano","remo_db"],["hombro con mancuernas","press_hombro_db"]]){busca(app,t);expect([t,ya()[0],salen(app)[0]]).toEqual([t,id,id]);}});
+    test("lo que solo está en la biblioteca y pide otro material dice dónde está, en vez de «Nada con»",async app=>{
+      limpio(app,{rp_prefs:{goal:"salud",equipo:["mancuerna","banda","silla","wall"]}});await abre(app,"salud_fuerza_a");busca(app,"press landmine");
+      expect([salen(app),app.texto("#addList")]).toEqual([[],"Hay uno más que pide otro material: búscalo en «Ver todos»."]);});
+    test("uno que agregaste de la biblioteca se encuentra también por sus otros nombres",async app=>{
+      limpio(app,masa());await abre(app);busca(app,"pendlay");app.w.addBibTo(K,"pendlay-row");await seCierra(app,"swapov");await app.espera(30);
+      const id=Object.keys(app.leer("rp_custom"))[0];await abre(app,"gym_tiron");busca(app,"remo con barra desde el piso");expect(salen(app)[0]).toBe(id);app.reiniciarMemoria();});
+    test("sin la biblioteca todavía, busca igual palabra por palabra en los de la app",async app=>{
+      limpio(app,masa());await abre(app,"cuello_rostro");const B=app.w.BIB;app.w.BIB=undefined;
+      try{busca(app,"remo mancuerna");expect(salen(app)).toEqual(["remo_db","remo_inclinado"]);busca(app,"Mancuerna, remo con");expect(salen(app)).toContain("remo_db");}finally{app.w.BIB=B;}});
+    test("al crear uno propio que ya existe con otras palabras, ofrece primero ese, y tocarlo no crea nada",async app=>{
+      limpio(app,masa());await form(app);const ya=()=>app.$$("#cx_ya .planopt").map(f=>f.dataset.ya||f.querySelector(".chip").dataset.ex);
+      for(const [t,id] of [["Remo con mancuerna a una mano","remo_db"],["mancuerna remo","remo_db"],["Sentarse y pararse","sentadilla_silla"],["Prensa de pierna","prensa_inclinada"]]){escribe(app,"cx_name",t);expect([t,ya()]).toEqual([t,[id]]);}
+      expect(app.texto("#cx_ya h2")).toBe("¿Es este?");
+      /* uno que no es ninguno, que solo se parece o que puede ser cualquiera, no molesta */
+      for(const t of ["Invento de la casa","Remo raro con mancuerna y giro","Pecho","Remo","Sentadilla"]){escribe(app,"cx_name",t);expect([t,app.texto("#cx_ya")]).toEqual([t,""]);}
+      /* el que ya esta en esta rutina, y el que esta entre los que no se hacen */
+      escribe(app,"cx_name","caminar");expect(app.texto("#cx_ya")).toContain("Ya está en esta rutina");
+      app.w.jset("rp_excluidos",{hack_squat:{date:F.fecha(0),motivo:""}});escribe(app,"cx_name","jaca");expect(app.texto("#cx_ya")).toBe(app.ev("EX").hack_squat.name+" está en «Ejercicios que no haces», en Ajustes.");expect(ya()).toEqual([]);
+      escribe(app,"cx_name","remo mancuerna");app.$("#cx_ya .planopt").click();await seCierra(app,"swapov");await app.espera(30);
+      expect(lista(app)).toContain("remo_db");expect(app.leer("rp_custom")||{}).toEqual({});app.reiniciarMemoria();});
+    test("editando uno tuyo no pregunta si es otro",async app=>{
+      limpio(app,masa({rp_custom:{u_x:{name:"Remo mancuerna",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"mancuerna"}},rp_extras:{[K]:["u_x"]}}));
+      app.w.openRoutine(K);app.w.openEditCustom(K,"u_x");oye(app);await app.w.bibCarga();await null;expect(app.texto("#cx_ya")).toBe("");
+      await abre(app,"gym_tiron");busca(app,"remo mancuerna");expect(salen(app).slice(0,2).sort()).toEqual(["remo_db","u_x"]);app.reiniciarMemoria();});
+    test("en «Alternativas» también busca palabra por palabra",async app=>{
+      const H="press_hombro_db";limpio(app,masa());await app.w.bibCarga();app.w.openRoutine(K);app.w.openEditor(K,H);app.w.openAlt(H);oye(app);
+      const l=t=>{app.$("#altq").value=t;app.w.pintaAlt();return app.$$("#altList .planopt").map(f=>f.dataset.ex||f.dataset.bib);};
+      expect(l("sentadilla mancuerna")[0]).toBe("sentadilla_goblet");expect(l("press militar maquina")[0]).toBe("machine-shoulder-press");
+      expect(l("curl nordico invertido raro")[0]).toBe("curl_concentrado");expect(app.texto("#altList h2")).toBe("¿Es este?");l("zzzz");expect(app.texto("#altList")).toContain("Nada con «zzzz»");});
+    test("a 320 px, con la letra al 200 %, ni los parecidos ni la pregunta del formulario se salen",async app=>{
+      limpio(app,masa());const fr=app.frame,an=fr.style.width,raiz=app.doc.documentElement,mal=[];
+      const mira=(z,q)=>app.$$("#swapBody *").forEach(e=>{const b=e.getBoundingClientRect();if(b.width&&(b.right>321||b.left<-1)&&!e.closest(".filtros")&&!e.closest("svg"))mal.push([z,q,e.className]);});
+      try{fr.style.width="320px";for(const z of ["100%","200%"]){raiz.style.fontSize=z;await abre(app);busca(app,"curl nordico invertido raro");mira(z,"parecidos");busca(app,"remo mancuerna");mira(z,"remo");
+        app.w.openCustomForm(K);await app.w.bibCarga();await null;expect(app.$$("#cx_ya .planopt")).toHaveLength(1);mira(z,"form");app.$$("#cx_ya .planopt,#cx_ya .chip").forEach(b=>{const h=Math.max(b.getBoundingClientRect().height,parseFloat(app.w.getComputedStyle(b,":after").height)||0);if(h<44)mal.push([z,"bajo",b.className,h]);});}
+      }finally{raiz.style.fontSize="";fr.style.width=an;}expect(mal).toEqual([]);app.reiniciarMemoria();});
   });
 })();

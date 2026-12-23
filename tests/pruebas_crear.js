@@ -87,6 +87,20 @@
       await di(app,"el jalón siempre está ocupado",propon(uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron",como:"alternativa",con:"jalon_pecho"})));
       expect(tarjeta(app)).toContain("se turna con Jalón al pecho");await aplica(app);expect(lista(app,"gym_tiron").length).toBe(n);expect(app.w.altDe("gym_tiron","jalon_pecho")[0]).toBe(propios(app)[0]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
 
+    /* HU-99: decia «pide el mismo aparato: si está ocupado, no resuelve» de la dominada asistida por el jalon */
+    test("dos máquinas distintas se turnan sin aviso; dos cosas en la misma estación, avisan",async app=>{
+      await listo(app);const turna=async(n,b,con,k)=>{await di(app,"que "+con+" se turne con "+n,propon(uno(n,{biblioteca:b,rutina:k||"gym_tiron",como:"alternativa",con:con})));return /pide el mismo aparato/.test(tarjeta(app));};
+      expect(await turna("Dominadas asistidas","assisted-pull-up","jalon_pecho")).toBe(false);expect(tarjeta(app)).toContain("se turna con Jalón al pecho");
+      expect(await turna("Jalón cerrado","close-grip-lat-pulldown","jalon_pecho")).toBe(true);expect(tarjeta(app)).toContain("pide el mismo aparato que Jalón al pecho: si está ocupado, no resuelve.");
+      expect(await turna("Press inclinado con mancuernas","incline-dumbbell-press","press_banca_db","gym_empuje")).toBe(true);
+      const cr=app.ev("crMismo"),EX=app.ev("EX"),nuevo=s=>{const x=app.w.creaEjercicio({fig:s,de:"gym_empuje"});app.w.mergeCustom();return typeof x==="string"?x:x.id;},id=x=>EX[x]?x:nuevo(x),av=l=>l.map(([a,b])=>[a,b,!!cr(id(a),id(b))]).filter(x=>x[2]).map(x=>x[0]+" y "+x[1]),
+        otras=[["prensa_inclinada","hack_squat"],["remo_maquina","jalon_pecho"],["curl_femoral","curl_femoral_sentado"],["caminadora","cycling"],["remo_polea","pullover_polea"],["bench-press","squat"],["curl_barra","curl_predicador"],["fondos_paralelas","pull-up"],["press_banca_db","bench-press"],["press_banca_db","elevaciones_laterales"],
+          ["hiperextension_banco","fondos_banco"],["sentadilla_smith","squat"],["flexiones","press_banca_db"]],
+        misma=[["extension_triceps_polea","pullover_polea"],["cruce_poleas","face-pull"],["press_banca_db","aperturas_db"],["prensa_inclinada","leg-press-calf-raise"],["sentadilla_smith","smith-machine-split-squat"],["caminadora","running"],["pec_deck","pec_deck_inverso"],["pull-up","colgado_escapular"],["fondos_paralelas","chest-dip"],["squat","overhead-press"]];
+      expect(av(otras)).toEqual([]);expect(av(misma)).toHaveLength(misma.length);
+      /* las que pone sola la app al armar una rutina: otra estación, y las que no se sabe, no */
+      expect(app.ev("crOtras")("gym_tiron","jalon_pecho",()=>false)[0]).toBe(Object.keys(app.leer("rp_custom")).find(x=>EX[x].fig==="pull-up"));app.reiniciarMemoria();});
+
     /* a quien le toca el destello, y los fotogramas que tarda en llegar, con el reloj de verdad */
     const cuadros=app=>Pruebas.tiempoReal(async()=>{for(let i=0;i<4;i++)await new Promise(ok=>app.w.requestAnimationFrame(ok));});
     const destellos=(app,v)=>{const l=[];new app.w.MutationObserver(m=>m.forEach(x=>{if(x.target.classList.contains("justdone"))l.push(x.target.dataset.ex);})).observe(app.$("#"+v),{subtree:true,attributes:true,attributeFilter:["class"]});return l;};
@@ -122,7 +136,7 @@
       expect(l[0]).toBe("caminadora");expect(l.indexOf("elevaciones_laterales")>Math.max(...["hack_squat","press_banca_db","remo_maquina"].map(x=>l.indexOf(x)))).toBe(true);
       expect(app.w.estMinutes(k,null)).toBe(M);expect(filas.length).toBe(l.length);l.slice(1).forEach((id,i)=>{expect(filas[i+1]).toContain(app.ev("sinParentesis('"+id+"')"));expect(filas[i+1]).toContain(app.w.dose(k,id,true).sets+" × "+app.w.dose(k,id,true).reps);});
       expect(app.leer("rp_plan")[5]).toBe(k);expect(app.w.dose(k,"caminadora",true).holdSec).toBe(180);expect(app.w.dose("gym_empuje","caminadora",true).holdSec).toBe(300);
-      ["hack_squat","remo_maquina","curl_femoral_sentado"].forEach(id=>{const a=app.w.misAlt(k,id);expect([id,a.length<=2,a.every(x=>app.ev("ZONAS")[x].eq!=="maquina"&&app.w.mismaFuncion(id,x,true)&&!app.w.vetoGym(k,x))]).toEqual([id,true,true]);});expect(app.w.misAlt(k,"hack_squat").length>0).toBe(true);
+      ["hack_squat","remo_maquina","curl_femoral_sentado"].forEach(id=>{const a=app.w.misAlt(k,id);expect([id,a.length<=2,a.every(x=>x!==id&&!app.w.mismaEstacion(id,x)&&app.w.otraEstacion(x,id)&&app.w.mismaFuncion(id,x,true)&&!app.w.vetoGym(k,x))]).toEqual([id,true,true]);});expect(["hack_squat","remo_maquina","curl_femoral_sentado"].map(id=>app.w.misAlt(k,id))).toEqual([["prensa_inclinada","sentadilla_goblet"],["u_l8k2x1","remo_polea"],["curl_femoral"]]);
       expect(JSON.stringify(app.leer("rp_rutinas"))).not.toMatch(/kg/i);
       toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(app.ev("JSON.stringify(Object.keys(ROUTINES).map(k=>[k,ROUTINES[k].list]))")).toBe(R);});
 
@@ -144,6 +158,13 @@
       await listo(app);await di(app,"empieza por los hombros",propon(rutina("Hombros antes",CUERPO(),{primero:"elevaciones_laterales"})));await aplica(app);expect(lista(app,nueva(app)[0]).slice(0,2)).toEqual(["caminadora","elevaciones_laterales"]);
       const l=lista(app,"gym_empuje"),w=app.w.puestosFijos("gym_empuje").filter(x=>x.w).length;await di(app,"en empuje, primero el hombro",propon(rehace("gym_empuje",todos(...l),{primero:"press_hombro_db"})));await aplica(app);
       const q=lista(app,"gym_empuje");expect(q[w]).toBe("press_hombro_db");expect(q.filter(x=>x!=="press_hombro_db")).toEqual(l.filter(x=>x!=="press_hombro_db"));});
+
+    test("el motivo de la rutina va el primero, y al entrenador se le dice así",async app=>{
+      const f=await listo(app,F.madre),SS="sentadilla_silla";await di(app,"una rutina en casa, que me cuesta levantarme de la silla",
+        propon(rutina("Levantarme mejor",todos("marcha_sitio","peso_muerto_rumano_db","puente_gluteo_banda","remo_banda","flexiones_pared",SS),{grupo:"Casa",minutos:null,primero:SS,a_proposito:true})));
+      expect(tarjeta(app)).toMatch(/Marcha en el sitio.*Sentarse y levantarse.*Peso muerto/);await aplica(app);expect(lista(app,nueva(app)[0]).slice(0,3)).toEqual(["marcha_sitio",SS,"peso_muerto_rumano_db"]);
+      const b=f.ll[0],regla=b.system.map(x=>x.text).join("\n").split("\n").find(l=>l.indexOf("«primero»")>=0),d=b.tools.map(t=>JSON.stringify(t)).join("").match(/"primero":\{[^}]*"description":"([^"]*)"/)[1];
+      expect(regla).not.toMatch(/No des «primero» salvo/);[regla,d].forEach(t=>{expect(t).toMatch(/pidió/);expect(t).toMatch(/motivo/);});});
 
     test("respuestas malas: ids inventados, de más de tres horas, excluidos, repetidos y dosis imposibles vuelven con todo lo que falla, y nada se enseña",async app=>{
       await listo(app,F.dueno,d=>{d.rp_excluidos={fondos_paralelas:{date:F.fecha(3),motivo:"gusto"}};});

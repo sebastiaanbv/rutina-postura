@@ -112,6 +112,16 @@
       const m=f.ll[3].messages;expect(m.length).toBe(7);expect(m.slice(0,6)).toEqual(f.ll[2].messages.map(x=>({role:x.role,content:x.content.map(b=>{const c=Object.assign({},b);delete c.cache_control;return c;})})).concat({role:"assistant",content:dice("Vas subiendo. **Sigue** así.").content}));
       expect(JSON.stringify(m[6])).not.toContain("Ejercicios de la app");expect(cambio(antes)).toEqual([]);});
 
+    test("las metas que lee el entrenador son las de la app, y las que en salud no hay se dicen (HU-100)",async app=>{
+      const f=await listo(app,F.madre);await di(app,"¿cómo voy?",usa(["ver_progreso",{}]),dice("Bien."));
+      const G=app.ev("MUSCGOAL_SALUD"),N=app.ev("MUSCNAME"),t=res(f,1);expect(Object.keys(G).filter(m=>!G[m]).length).toBe(3);
+      Object.keys(G).forEach(m=>expect(t.split("\\n").join("\n")).toMatch(new RegExp(N[m].replace("/",".")+": [\\d,]+ \\| [\\d,]+ \\| [\\d,]+ \\| "+(G[m]||"sin meta")+"(?:\\n|$)")));
+      const l=f.ll[0].system.map(x=>x.text).join("\n").split("\n").find(x=>x.indexOf("Metas de la app.")===0),s=l.slice(l.indexOf("Salud:")+7),o={};
+      s.split(";")[0].replace(/([^\d]+) (\d)/g,(x,q,n)=>q.split(/, | y /).filter(Boolean).forEach(y=>{o[y.trim()]=Number(n);}));
+      expect(o).toEqual({pecho:G.pecho,espalda:G.espalda,"cuádriceps":G.cuadriceps,"glúteo":G.gluteo,isquios:G.isquios,hombros:G.delt_lateral,"bíceps":G.biceps,"tríceps":G.triceps});
+      expect([G.delt_posterior,G.delt_anterior]).toEqual([G.delt_lateral,G.delt_lateral]);
+      expect(s).toMatch(/gemelo, aductores y trapecio, sin meta/);});
+
     test("la petición: modelo y esfuerzo explícitos, sin thinking, caché al final del sistema y del último mensaje, y nunca la clave",async app=>{
       const f=await listo(app);await di(app,"hola",usa(["ver_semana",{}]),dice("Hola."));
       f.ll.forEach(b=>{expect(b.model).toBe("claude-opus-5-6");expect(b.output_config.effort).toBe("medium");expect("thinking" in b).toBe(false);expect("tool_choice" in b).toBe(false);
@@ -765,6 +775,23 @@
       expect(await ve(null,null,d=>{d.rp_history[0].manual=false;})).toBe(false);
       expect(await ve(null,null,d=>{d.rp_logs={hack_squat:[{date:D,k:"gym_pierna",t:Date.parse(iso),sets:[{w:80,reps:10}]}]};})).toBe(false);
       expect(app.texto("#histBody")).toContain("80");});
+
+    /* HU-99: buscar uno que no esta en ninguna lista no tenia mas salida que escribirlo entero */
+    const pide=app=>app.$$("#addFin button").find(b=>b.textContent.trim()==="Pedírselo al entrenador"),K="gym_empuje",
+      agrega=async(app,t)=>{app.w.openRoutine(K);suelta(app);app.w.openAddEx(K);suelta(app);await app.w.bibCarga();app.$("#addq").value=t;app.w.addExList(K);};
+    test("sin un resultado claro, «Agregar ejercicio» ofrece pedírselo al entrenador con lo escrito puesto",async app=>{
+      await app.arrancar(conIA(F.dueno));falsa(app);await agrega(app,"patinar en el parque");expect(!!pide(app)).toBe(true);
+      app.$("#addq").value="curl nordico invertido raro";app.w.addExList(K);expect(!!pide(app)).toBe(true);
+      app.$("#addq").value="remo mancuerna";app.w.addExList(K);expect(!!pide(app)).toBe(false);app.$("#addq").value="";app.w.addExList(K);expect(!!pide(app)).toBe(false);
+      app.$("#addq").value="patinar en el parque";app.w.addExList(K);suelta(app);pide(app).click();await app.hasta(()=>app.$("#entTxt")&&app.$("#entTxt").value,5000,"la frase");
+      const el=app.$("#entTxt"),frase="Agrega a Empuje este ejercicio: patinar en el parque. ";
+      expect([el.value,el.selectionStart,app.doc.activeElement===el,app.$("#entGo").disabled,app.$("#swapov").classList.contains("show")]).toEqual([frase,frase.length,true,false,false]);
+      /* lo que estaba a medio escribir no se pisa */
+      app.w.history.back();await app.hasta(()=>!app.$("#entov").classList.contains("show"),3000,"que cierre");await app.espera(60);
+      app.$("#entTxt").value="oye, una duda";await agrega(app,"patinar en el parque");suelta(app);pide(app).click();await app.hasta(()=>app.$("#entov").classList.contains("show"),3000,"la hoja");await app.espera(60);
+      expect(app.$("#entTxt").value).toBe("oye, una duda");});
+    test("sin clave o sin permiso no se ofrece pedírselo al entrenador",async app=>{
+      for(const d of [Object.assign(conIA(F.dueno),{__crudo:{}}),conIA(F.dueno,{consentimiento:{v:2,fecha:"2026-12-01"}})]){await app.arrancar(d);await agrega(app,"patinar en el parque");expect(app.texto("#addList")).toContain("Nada con");expect(!!pide(app)).toBe(false);}});
   });
 
   escenario("Entrenador · cambiar los ajustes (HU-92)",F.dueno,()=>{

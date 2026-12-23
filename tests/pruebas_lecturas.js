@@ -279,7 +279,7 @@
 
     test("en salud nunca se suben series: se agrega un opcional de la rutina que trabaje el músculo",app=>{
       const EX=app.ev("EX"),M=app.ev("MUSC"),R=app.ev("ROUTINES"),K="salud_fuerza_b",X="extension_triceps_db",
-        S=()=>({rp_prefs:{goal:"salud"},rp_plan:plan("salud_fuerza_a",null,K,null,"salud_equilibrio"),rp_logs:serie(8,X,K)});
+        S=()=>({rp_prefs:{goal:"salud"},rp_plan:plan(K),rp_logs:serie(8,X,K)});
       limpio(app,S);app.w.renderProgress();
       expect(txt(debil(app))).toContain("Tu punto débil Tríceps");expect(txt(boton(app))).toBe("Agregar "+EX[X].name+" a Fuerza B");
       expect(R[K].extras).toContain(X);expect(app.w.effList(K)).not.toContain(X);
@@ -326,6 +326,8 @@
       W.effList(k,app.ev("SIEMPRE")).forEach(id=>{if(EX[id].load!=null)(L[id]=L[id]||[]).push({date:f,k:k,t:F.inicio(1),sets:Array(W.dose(k,id,true).sets).fill({w:EX[id].load?2:0,reps:10})});});}));
     Object.values(L).forEach(l=>l.sort((a,b)=>a.date<b.date?-1:1));limpio(app,Object.assign({rp_logs:L},D));};
   const DCASA=x=>Object.assign({rp_prefs:{goal:"salud",material:"casa",equipo:["mancuerna","banda","silla","wall"]},rp_plan:PCASA},x),DGYM=x=>Object.assign({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:PGYM},x);
+  /* el mismo plan con menos series: ni haciendolo entero llega a pecho, espalda, biceps y hombro posterior */
+  const DFLOJA=x=>DCASA(Object.assign({rp_doses:{salud_fuerza_a:{flexiones_pared:{sets:1}},salud_equilibrio:{flexiones_pared:{sets:1}},salud_fuerza_b:{remo_banda:{sets:1},remo_db:{sets:1}}}},x));
   const ve=app=>{app.w.irA("progress");app.w.renderProgress();},cortas=app=>app.$$("#musBloque .mrow.corta"),fila=(app,m)=>cortas(app).find(r=>txt(r.querySelector(".mn"))===app.ev("MUSCNAME")[m]);
   const abreMus=async(app,m)=>{oye(app);await app.w.completaMus(m);oye(app);},deApp=app=>app.$$('#addList .planopt[onclick^="addExTo"]').map(f=>/','([^']+)'/.exec(f.getAttribute("onclick"))[1]),
     deBib=app=>app.$$("#addBib .planopt").map(f=>/','([^']+)'/.exec(f.getAttribute("onclick"))[1]);
@@ -336,7 +338,7 @@
 
   escenario("Lecturas · completar el plan que no llega (HU-97)",F.vacio,()=>{
     test("con todo el plan hecho, Casa y Gimnasio: el músculo al que el plan no llega dice lo que da y se puede tocar",app=>{
-      [[DCASA(),"salud"],[DGYM(),"masa"]].forEach(([D,g])=>{semana(app,D,[1,2,3,4]);const antes=rutinas(app);ve(app);const W=app.w,G=W.muscGoal(),N=app.ev("MUSCNAME");
+      [[DFLOJA(),"salud"],[DGYM(),"masa"]].forEach(([D,g])=>{semana(app,D,[1,2,3,4]);const antes=rutinas(app);ve(app);const W=app.w,G=W.muscGoal(),N=app.ev("MUSCNAME");
         expect(cortas(app).length).toBeGreaterThan(0);let cortosDePlan=0;
         cortas(app).forEach(r=>{const m=Object.keys(N).find(k=>N[k]===txt(r.querySelector(".mn"))),n=W.plannedSets(m),falta=n<G[m];if(falta)cortosDePlan++;
           expect([g,m,txt(r.querySelector(".mplan"))]).toEqual([g,m,falta?"Tu plan da "+W.fmtC(Math.round(n*10)/10)+" · Completar":"Con tu plan completo llegas"]);
@@ -344,7 +346,7 @@
           if(falta){expect(r.getBoundingClientRect().height).toBeGreaterThan(43.9);expect(r.getAttribute("aria-label")).toMatch(/ series\. Tu plan da .*\. Completar$/);}});
         expect([g,cortosDePlan>0]).toEqual([g,true]);
         /* la meta orienta: nadie falla por no llegar */
-        expect(txt(app.$("#musBloque"))).toContain(g==="salud"?"No hace falta llegar a todas: cada serie suma.":"La meta busca el máximo: desde unas 4 series ya se nota.");
+        expect(txt(app.$("#musBloque"))).toContain(g==="salud"?"No hace falta llegar a todas, y pasarte también suma.":"La meta busca el máximo: desde unas 4 series ya se nota.");
         /* mirar no guarda nada */
         expect(rutinas(app)).toEqual(antes);});});
 
@@ -357,11 +359,12 @@
       expect([r.querySelector(".mplan"),r.getAttribute("role"),app.$("#musTodos [data-mas]")]).toEqual([null,null,null]);});
 
     test("en el plegado, los demás a los que el plan no llega, también los que no toca; ni uno repetido ni uno que ya llegue",app=>{
-      [DCASA(),DGYM()].forEach(D=>{semana(app,D,[1,2,3,4]);ve(app);const W=app.w,G=W.muscGoal(),mus=W.musculosHoy(W.loadLogs()),llega=mus.filter(x=>x.avg>=x.goal).map(x=>x.key),
+      [DFLOJA(),DGYM()].forEach(D=>{semana(app,D,[1,2,3,4]);ve(app);const W=app.w,G=W.muscGoal(),mus=W.musculosHoy(W.loadLogs()),llega=mus.filter(x=>x.avg>=x.goal).map(x=>x.key),
           arriba=cortas(app).map(r=>r.dataset.mas).filter(Boolean),chips=app.$$("#musTodos [data-mas]").map(b=>b.dataset.mas);
-        expect(chips.concat(arriba).sort()).toEqual(Object.keys(G).filter(m=>W.plannedSets(m)<G[m]&&llega.indexOf(m)<0).sort());
+        expect(chips.concat(arriba).sort()).toEqual(Object.keys(G).filter(m=>(G[m]?W.plannedSets(m)<G[m]:!W.plannedSets(m))&&llega.indexOf(m)<0).sort());
         expect(chips).toContain("aductores");expect(W.plannedSets("aductores")).toBe(0);
-        expect(txt(app.$('#musTodos [data-mas="aductores"]'))).toBe("Aductores 0 de "+G.aductores);
+        /* en salud no tiene meta: sin cifra (HU-100) */
+        expect(txt(app.$('#musTodos [data-mas="aductores"]'))).toBe("Aductores"+(G.aductores?" 0 de "+G.aductores:""));
         /* es de lo que da el plan, no de otra semana */
         app.$("#musAntes").click();expect(app.$("#musTodos [data-mas]")).toBe(null);app.w.cambiaSemanaMus(-1);expect(app.$$("#musTodos [data-mas]").length).toBe(chips.length);});});
 
@@ -380,9 +383,9 @@
       expect(de(DGYM({rp_plan:plan("postura_completa")}),["espalda"])).toEqual([["espalda",null]]);});
 
     test("un toque abre la hoja de agregar solo con lo que lo trabaja y con su material; la de siempre sigue igual",async app=>{
-      semana(app,DCASA(),[1,2,3,4]);ve(app);const W=app.w,M=app.ev("MUSC"),Z=app.ev("ZONAS"),EX=app.ev("EX"),B=await W.bibCarga();
+      semana(app,DFLOJA(),[1,2,3,4]);ve(app);const W=app.w,M=app.ev("MUSC"),Z=app.ev("ZONAS"),EX=app.ev("EX"),B=await W.bibCarga();
       oye(app);fila(app,"espalda").click();await app.hasta(()=>app.$("#swapov").classList.contains("show"),3000,"la hoja");
-      expect(app.texto("#swapTitle")).toBe("Completar espalda");const antes=rutinas(app);expect(txt(app.$("#swapBody .finhead"))).toBe("Se agrega a Fuerza B, que ahora dura unos "+W.estMinutes("salud_fuerza_b")+" min. Tu plan da 4 de 8 series por semana.");
+      expect(app.texto("#swapTitle")).toBe("Completar espalda");const antes=rutinas(app);expect(txt(app.$("#swapBody .finhead"))).toBe("Se agrega a Fuerza B, que ahora dura unos "+W.estMinutes("salud_fuerza_b")+" min. Tu plan da 2 de 4 series por semana.");
       cierra(app);expect(rutinas(app)).toEqual(antes);let vistos=0;
       for(const [D,l] of [[DCASA(),["pecho","espalda","biceps","triceps","delt_lateral","delt_posterior","isquios","gemelo","aductores","trapecio_cuello"]],[DGYM(),["pecho","cuadriceps","delt_posterior","aductores","trapecio_cuello"]]])for(const m of l){
         limpio(app,D);ve(app);await abreMus(app,m);const k=app.ev("addMus").k,casa=app.ev("ROUTINES")[k].group==="Casa",a=deApp(app),b=deBib(app),on=W.effList(k);vistos+=a.length+b.length;
@@ -392,13 +395,17 @@
       expect(vistos).toBeGreaterThan(60);limpio(app,DCASA());agregar(app,"salud_fuerza_b");expect([app.texto("#swapTitle"),app.$("#swapBody .finhead"),app.$("#addNueva").hidden]).toEqual(["Agregar ejercicio",null,false]);expect(filas(app).length).toBeGreaterThan(30);cierra(app);});
 
     test("elegir uno de la app lo pone en esa rutina sin salir de Progreso, la fila se pone al día y «Deshacer» lo deja como estaba",async app=>{
-      semana(app,DCASA(),[1,2,3,4]);ve(app);const antes=rutinas(app),K="salud_fuerza_b",X="remo_inclinado",n=app.w.plannedSets("espalda");await abreMus(app,"espalda");
+      /* en casa y ganando músculo: con uno más sigue sin llegar */
+      semana(app,DCASA({rp_prefs:{goal:"masa",material:"casa",equipo:["mancuerna","banda","silla","wall"]}}),[1,2,3,4]);ve(app);const antes=rutinas(app),K="salud_fuerza_b",X="remo_inclinado",n=app.w.plannedSets("espalda");await abreMus(app,"espalda");
       await elige(app,app.$$('#addList .planopt').find(f=>f.getAttribute("onclick").indexOf(X)>0));
       expect(enProgreso(app)).toBe(true);expect(app.w.effList(K)).toContain(X);expect(txt(app.$("#toast .tmsg"))).toBe(app.ev("EX")[X].name+" agregado a Fuerza B");
       const da=app.w.plannedSets("espalda");expect(da).toBe(n+app.w.dose(K,X,true).sets);expect(txt(fila(app,"espalda").querySelector(".mplan"))).toBe("Tu plan da "+da+" · Completar");
       expect(app.doc.activeElement).toBe(fila(app,"espalda"));expect(app.leer("rp_doses")).toBe(null);
       app.$("#toast .tact").click();expect(app.w.effList(K)).not.toContain(X);expect(rutinas(app)).toEqual(antes);
-      expect(txt(fila(app,"espalda").querySelector(".mplan"))).toBe("Tu plan da "+n+" · Completar");});
+      expect(txt(fila(app,"espalda").querySelector(".mplan"))).toBe("Tu plan da "+n+" · Completar");
+      /* por salud, con uno ya llega: lo dice, deja de ofrecerlo y el foco no se pierde */
+      semana(app,DFLOJA(),[1,2,3,4]);ve(app);expect(app.w.plannedSets("espalda")).toBe(2);await abreMus(app,"espalda");await elige(app,app.$$('#addList .planopt').find(f=>f.getAttribute("onclick").indexOf(X)>0));
+      const r=fila(app,"espalda");expect([txt(r.querySelector(".mplan")),r.getAttribute("role")]).toEqual(["Con tu plan completo llegas",null]);expect(app.$("#progress").contains(app.doc.activeElement)).toBe(true);});
 
     test("elegir uno de la biblioteca lo crea entero y suma a ese músculo; «Deshacer» no deja ni el ejercicio",async app=>{
       semana(app,DCASA(),[1,2,3,4]);ve(app);const n=app.w.plannedSets("espalda"),K="salud_fuerza_b";await abreMus(app,"espalda");
@@ -414,14 +421,14 @@
       semana(app,DCASA(),[1,2,3,4]);ve(app);for(const m of ["triceps","espalda"]){await abreMus(app,m);expect(app.texto("#addList")).not.toContain("Sumar 1 serie");cierra(app);}});
 
     test("con una molestia anotada en ese músculo, o en descarga, dice lo que da el plan y no ofrece sumar",app=>{
-      const con=x=>{semana(app,DCASA(x),[1,2,3,4]);ve(app);const r=fila(app,"espalda");return [txt(r.querySelector(".mplan")),r.getAttribute("role"),app.$$("#musBloque [data-mas]").map(b=>b.dataset.mas)];};
+      const con=x=>{semana(app,DFLOJA(x),[1,2,3,4]);ve(app);const r=fila(app,"espalda");return [txt(r.querySelector(".mplan")),r.getAttribute("role"),app.$$("#musBloque [data-mas]").map(b=>b.dataset.mas)];};
       const sano=con({});expect(sano[1]).toBe("button");expect(sano[2]).toContain("biceps");
       const duele=con({rp_pain:{remo_db:[F.fecha(3)]}});expect(duele.slice(0,2)).toEqual(["Con molestia: no sumes aún",null]);
       /* ni los que ese ejercicio trabaja de paso; los demas, si */
       ["espalda","biceps","delt_posterior"].forEach(m=>expect(duele[2]).not.toContain(m));expect(duele[2]).toContain("pecho");
       /* pasadas cuatro semanas, otra vez */
       expect(con({rp_pain:{remo_db:[F.fecha(40)]}})[1]).toBe("button");
-      expect(con({rp_deload:{from:F.fecha(1),to:F.fecha(-5)}})).toEqual(["Tu plan da 4",null,[]]);});
+      expect(con({rp_deload:{from:F.fecha(1),to:F.fecha(-5)}})).toEqual(["Tu plan da 2",null,[]]);});
 
     test("lo que no haces y lo que carga una zona con molestia no salen entre las opciones",async app=>{
       const ver=async(x,m)=>{limpio(app,DCASA(x));ve(app);await abreMus(app,m);const l=deApp(app).concat(deBib(app));cierra(app);return l;};
@@ -440,6 +447,70 @@
       limpio(app,DCASA({rp_prefs:{goal:"salud",material:"casa",equipo:["silla"]}}));ve(app);await abreMus(app,"biceps");
       expect(deApp(app).concat(deBib(app))).toEqual([]);expect(app.texto("#addList")).toBe("Con lo que tienes no queda ninguno por agregar. Mira en «Ver todos».");
       botonDe(app,"#addFil","Ver todos").click();expect(deApp(app)).toContain("curl_biceps_db");cierra(app);});
+  });
+
+  /* ==== HU-100: en salud, las metas no suspenden el plan ==== */
+  const GRANDES=["pecho","espalda","cuadriceps","gluteo"],SINMETA=["gemelo","aductores","trapecio_cuello"];
+
+  escenario("Lecturas · en salud las metas no suspenden el plan (HU-100)",F.vacio,()=>{
+    test("quien cumple su semana de Casa cumple todas las metas, cualquier día de la semana, y nada le dice que no llega",app=>{
+      const W=app.w,G=app.ev("MUSCGOAL_SALUD");
+      [PCASA,["next:casa",null,"next:casa",null,"next:casa",null,null]].forEach(p=>{limpio(app,DCASA({rp_plan:p}));
+        expect(Object.keys(G).filter(m=>W.plannedSets(m)<G[m])).toEqual([]);});
+      /* desde unas 4 en los grandes, y ninguna en el gemelo, los aductores ni el trapecio */
+      GRANDES.forEach(m=>expect([m,G[m]]).toEqual([m,4]));SINMETA.forEach(m=>expect([m,!!G[m]]).toEqual([m,false]));
+      /* con la semana de hoy sin empezar o a medias: las cuatro de antes, enteras, valen */
+      [[1,2,3,4],[0,1,2,3,4]].forEach(ns=>{semana(app,DCASA(),ns);ve(app);
+        expect(txt(app.$("#musBloque .cifra"))).toBe("10 de 10 en su objetivo");expect(cortas(app)).toHaveLength(0);
+        expect(app.$$("#musTodos .mfill").every(x=>x.classList.contains("ok"))).toBe(true);
+        expect(txt(app.$("#progBody"))).not.toMatch(/punto débil|no llega|Bajo objetivo/i);});
+      /* lo que se deja de hacer si se nota: faltan dos de las cuatro */
+      semana(app,DCASA(),[1,2]);ve(app);expect(cortas(app)).toHaveLength(3);expect(txt(fila(app,"pecho").querySelector(".mplan"))).toBe("Con tu plan completo llegas");
+      expect(txt(app.$("#musBloque"))).not.toContain("punto débil");});
+
+    test("si el plan da menos, lo dice la fila una vez y ofrece completarlo; ni párrafo debajo ni «no llega»",app=>{
+      semana(app,DFLOJA(),[1,2,3,4]);ve(app);const r=fila(app,"espalda");
+      expect([txt(r.querySelector(".mv")),txt(r.querySelector(".mplan")),r.getAttribute("role")]).toEqual(["2 de 4","Tu plan da 2 · Completar","button"]);
+      expect(txt(app.$("#progBody"))).not.toMatch(/punto débil|no llega/i);
+      /* sin plan, tampoco */
+      const L=app.leer("rp_logs");limpio(app,DFLOJA({rp_logs:L,rp_plan:plan()}));ve(app);
+      expect(cortas(app).length).toBeGreaterThan(0);expect(txt(app.$("#progBody"))).not.toMatch(/punto débil|no llega/i);
+      /* una molestia sigue mandando */
+      semana(app,DFLOJA({rp_pain:{remo_db:[F.fecha(3)]}}),[1,2,3,4]);ve(app);expect(txt(fila(app,"espalda").querySelector(".mplan"))).toBe("Con molestia: no sumes aún");
+      expect(fila(app,"espalda").getAttribute("role")).toBe(null);});
+
+    test("con un opcional que agregar, «Qué hacer ahora» lo ofrece sin decir que no llega, y no se repite debajo",app=>{
+      const K="salud_fuerza_b",X="extension_triceps_db";limpio(app,{rp_prefs:{goal:"salud"},rp_plan:plan(K),rp_logs:serie(8,X,K)});ve(app);
+      expect(txt(boton(app))).toBe("Agregar "+app.ev("EX")[X].name+" a Fuerza B");expect(txt(app.$("#pgAhora"))).not.toContain("no llega");expect(txt(app.$("#musBloque"))).not.toContain("punto débil");
+      /* al agregarlo, el foco no se pierde */
+      oye(app);boton(app).click();expect(app.doc.activeElement===app.doc.body).toBe(false);oye(app);});
+
+    test("quien quiere más lo encuentra en el plegado: los que no tienen meta, como opcionales y sin cifra, y cualquiera, al abrirlo",async app=>{
+      semana(app,DCASA(),[1,2,3,4]);ve(app);const chips=()=>app.$$("#musTodos .filtros [data-mas]").map(b=>[b.dataset.mas,txt(b)]),det=()=>app.$("#musTodos .musdet [data-mas]");
+      expect(chips()).toEqual([["gemelo","Gemelo"],["aductores","Aductores"],["trapecio_cuello","Trapecio/cuello"]]);
+      const pie=txt(app.$("#musTodos"));expect(pie).toContain("Si quieres más, toca uno para agregarlo a tu plan:");expect(pie).not.toMatch(/tampoco llega|0 de/);
+      expect(pie).toContain("No hace falta llegar a todas, y pasarte también suma.");
+      app.$("#musTodos").open=true;app.w.abreMusculo("espalda");oye(app);expect(txt(app.$("#musTodos .musdet .cs"))).toMatch(/^Media [\d,]+ · objetivo 4$/);expect([txt(det()),det().getAttribute("aria-label"),det().dataset.mas]).toEqual(["Agregar otro ejercicio","Agregar otro ejercicio: Espalda","espalda"]);expect(det().getBoundingClientRect().height).toBeGreaterThan(43.9);
+      det().click();await app.hasta(()=>app.$("#swapov").classList.contains("show"),3000,"la hoja");expect(txt(app.$("#swapBody .finhead"))).toMatch(/Tu plan da 4 de 4 series por semana\.$/);
+      const X="remo_inclinado",K="salud_fuerza_b";await elige(app,app.$$('#addList .planopt').find(f=>f.getAttribute("onclick").indexOf(X)>0));expect(app.w.effList(K)).toContain(X);expect(app.doc.activeElement).toBe(det());
+      app.$("#toast .tact").click();expect(app.w.effList(K)).not.toContain(X);
+      await abreMus(app,"gemelo");expect(txt(app.$("#swapBody .finhead"))).toMatch(/Tu plan da 0 series por semana\.$/);cierra(app);
+      /* donde duele no se ofrece nada, ni en la semana de descarga */
+      semana(app,DCASA({rp_pain:{remo_db:[F.fecha(3)],elevacion_pantorrilla:[F.fecha(3)]}}),[1,2,3,4]);ve(app);expect(det()).toBe(null);expect(chips().map(x=>x[0])).toEqual(["aductores","trapecio_cuello"]);
+      semana(app,DCASA({rp_deload:{from:F.fecha(1),to:F.fecha(-5)}}),[1,2,3,4]);ve(app);expect(app.$("#musTodos [data-mas]")).toBe(null);app.w.abreMusculo("espalda");oye(app);});
+
+    test("lo que hace de un músculo sin meta se ve, con sus 12 semanas y sin marca ni objetivo",app=>{
+      const P="elevacion_pantorrilla",L={[P]:[4,3,2,1].map(n=>({date:app.w.masDias(app.w.weekStart(n),1),k:"salud_fuerza_a",t:F.inicio(9),sets:Array(3).fill({w:2,reps:12})}))};
+      limpio(app,DCASA({rp_logs:L}));ve(app);const r=app.$('#musTodos .mrow[data-mus="gemelo"]');
+      expect([!!r.querySelector(".mgoal"),r.querySelector(".mfill").classList.contains("ok"),/objetivo/.test(r.getAttribute("aria-label"))]).toEqual([false,true,false]);
+      /* solo eso: ninguna cuenta de objetivos que no hay */
+      expect(app.$("#musBloque .cifra")).toBe(null);
+      expect(cortas(app)).toHaveLength(0);app.w.abreMusculo("gemelo");oye(app);const d=app.$("#musTodos .musdet");expect(txt(d)).toMatch(/Media 1 serie por semana/);expect(d.innerHTML).not.toMatch(/objetivo|Infinity|NaN|undefined/);app.w.abreMusculo("gemelo");oye(app);});
+
+    test("ganando músculo todo sigue como estaba: las metas, la media con la semana a medias y lo que ofrece",app=>{
+      expect(app.ev("MUSCGOAL")).toEqual({pecho:14,espalda:16,cuadriceps:12,delt_lateral:12,delt_posterior:10,delt_anterior:4,biceps:12,triceps:12,gluteo:8,isquios:8,gemelo:6,aductores:3,trapecio_cuello:6});
+      semana(app,DGYM(),[1,2,3,4]);const W=app.w,L=W.loadLogs();expect(W.musculosHoy(L).find(x=>x.key==="pecho").avg).toBe([0,1,2,3].reduce((s,n)=>s+(W.seriesSemana(n,L).pecho||0),0)/4);
+      ve(app);expect(txt(app.$("#musTodos"))).toContain("Tu plan tampoco llega en estos. Toca uno para completarlo:");});
   });
 
   /* ==== HU-37: tu material ==== */
