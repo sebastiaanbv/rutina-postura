@@ -798,6 +798,26 @@
           pon(app,{rp_prefs:P,rp_plan:R,rp_history:[ses(GE,hoy)].concat(antes)});expect([v(app),app.texto("#stWeek")]).toEqual([[1,1,2,true],"1 de 1 esta semana"]);});
         await en(app,19,()=>{pon(app,{rp_prefs:P,rp_plan:R,rp_history:antes,rp_weekgoal:{[dia(12)]:0}});expect(v(app)).toEqual([0,ds.length,1,false]);GOAL(app,"0 de "+ds.length);});}
       app.reiniciarMemoria();});
+    /* HU-121: puesto el sabado y entrenado el domingo seguia «Empiezas el lunes», y el lunes «Semana pasada: descanso, con 1 entreno» */
+    test("puesto el sábado sin días por delante y entrenado el domingo: «1 de 1» y suma; quien no entrena, o lo deja a medias, no debe nada (HU-121)",async app=>{
+      const v=app=>{const w=app.w.weekStats();return [w.hechas,w.goal,w.racha,w.semanaOK];},antes=[ses(GP,7),ses(GT,6),ses(GE,5)],L=dia(12),media=Object.assign(ses(GE,18),{exDone:2,exTotal:12,exBase:12,exBaseDone:2,sets:6,ids:[]});
+      for(const g of ["masa","salud"]){let P,R;const q={goal:g,material:"gimnasio"},base=(h,m)=>pon(app,Object.assign({rp_prefs:P,rp_plan:R,rp_history:h.concat(antes)},m!=null?{rp_weekgoal:{[L]:m}}:{}));
+        await en(app,17,async()=>{pon(app,{rp_prefs:q,rp_history:antes});app.w.ponerSemana();soloEstos(app,0,2,4);await acepta(app);expect([app.texto("#stWeek"),v(app)]).toEqual(["Empiezas el lunes",[0,0,1,false]]);P=app.leer("rp_prefs");R=app.leer("rp_plan");});
+        await en(app,18,()=>{base([]);expect([app.texto("#stWeek"),v(app)]).toEqual(["Empiezas el lunes",[0,0,1,false]]);
+          base([media]);expect([app.texto("#stWeek"),v(app)]).toEqual(["Empiezas el lunes",[0,0,1,false]]);
+          base([ses(GE,18)]);expect([app.texto("#stWeek"),v(app)]).toEqual(["1 de 1 esta semana",[1,1,2,true]]);
+          /* si se borra, vuelve a no deberse */
+          app.w.jset("rp_history",antes);pinta(app);expect([app.texto("#stWeek"),v(app)]).toEqual(["Empiezas el lunes",[0,0,1,false]]);});
+        await app.w.entCarga();await en(app,19,()=>{for(const m of [0,1]){base([ses(GE,18)],m);expect([m,v(app)]).toEqual([m,[0,3,2,false]]);expect(app.texto("#recapCard summary")).toContain("Semana pasada: 1 de 1 entreno");expect(app.texto("#recapCard")).toContain("Meta cumplida");}
+          /* apuntado el lunes, o guardado con la v58, la foto de esa semana dice 0: se lee al vuelo y no se reescribe */
+          base([ses(GE,18)],0);app.w.weekStats();expect(app.leer("rp_weekgoal")[L]).toBe(0);
+          base([],0);expect(v(app)).toEqual([0,3,1,false]);GOAL(app,"0 de 3");
+          /* contado al entrenador ese lunes: la tarjeta dice lo mismo que luego se lee */
+          const T=app.ev("ENT_TIPOS").registrar_sesion,c={tipo:"registrar_sesion",rutina:GE,dia:dia(18),ejercicios:[],duracion_min:null,completa:true,otra_vez:false},t=T.v(c);expect(t.e).toBe(undefined);
+          expect(app.w.entSemana([c],[t]).w).toEqual([[L,0,1,1]]);expect(app.leer("rp_history")).toHaveLength(3);
+          /* una semana de descanso no es esto: entrenar en ella ni suma ni corta (HU-115) */
+          pon(app,{rp_prefs:q,rp_plan:R,rp_history:[ses(GE,18)].concat(antes),rp_weekgoal:{[L]:0}});expect(v(app)).toEqual([0,3,1,false]);expect(app.texto("#recapCard summary")).toContain("descanso, con 1 entreno");});}
+      app.reiniciarMemoria();});
     test("lo hecho antes de poner el plan cuenta, y la meta nunca pasa de la de siempre",async app=>{
       for(const [hoy,ds,h,n] of [[14,[0,2,4],[ses(GE,12)],"1 de 3"],[14,[1,3,5],[ses(GE,12)],"1 de 3"],[16,[0,2,4],[ses(GT,14),ses(GE,13),ses(GP,12)],"3 de 3"],[12,[0,2,4],[],"0 de 3"],[16,[4],[],"0 de 1"]])
         await en(app,hoy,async()=>{pon(app,{rp_prefs:GIM,rp_history:h});app.w.ponerSemana();soloEstos(app,...ds);await acepta(app);expect([hoy,ds,app.texto("#stWeek")]).toEqual([hoy,ds,n+" esta semana"]);});
@@ -960,6 +980,21 @@
       await en(app,22,()=>{abre(app);expect(app.w.weekGoal()).toBe(2);expect(toca(0,GE)).toEqual([0,2]);});
       /* el que nunca estuvo, si es nuevo, tambien despues de quitar otro; y uno hecho sin tocarle no se debe aparte: ya cuenta */
       await en(app,15,()=>{base([12]);expect(toca(1,GT)).toEqual([1,3]);expect(toca(1,"rest")).toEqual([1,3]);expect(toca(1,GT)).toEqual([1,3]);});
+      app.reiniciarMemoria();});
+    /* HU-121: los dos eran null en rp_semana, y al pasar el dia el riel enseñaba la rutina que se habia quitado */
+    test("un día que el entrenador deja en «nada» solo esa vez sigue vacío cuando pasa; no es el que se puso cuando ya había pasado",async app=>{
+      const lun=dia(12),VIE=dia(16),dice=i=>app.$$(".week .day")[i].getAttribute("aria-label"),linea=t=>app.w.entVerSemana().split("\n").find(l=>l.indexOf(t+" ")===0);let S,H;
+      await en(app,15,async()=>{pon(app,D(P,junta(antes(lun,1),[12,14].map((n,i)=>ses(GYM[i],n)))));await app.w.entCarga();const c={tipo:"dias_sueltos",dias:[{dia:VIE,toca:"nada"}]};
+        expect(app.ev("ENT_TIPOS").dias_sueltos.v(c).l).toEqual([["Mañana",app.ev("ROUTINES")[GP].name,"Sin asignar"]]);expect(app.ev("ENT_TIPOS").dias_sueltos.h(c)).toBe(true);
+        abre(app);expect([dice(4),linea("viernes"),w(app).slice(0,2)]).toEqual(["Viernes: sin asignar. Cambiar","viernes "+VIE+": nada, solo esta vez; por venir",[2,2]]);
+        expect(app.ev("ENT_TIPOS").dias_sueltos.v(c).e).toBe("ya está así");S=app.leer("rp_semana");H=app.leer("rp_history");});
+      await en(app,17,async()=>{pon(app,D(P,H,{rp_semana:S}));await app.w.entCarga();abre(app);
+        expect([dice(4),linea("viernes"),w(app).slice(0,2)]).toEqual(["Viernes: sin asignar. Cambiar","viernes "+VIE+": nada, solo esta vez; nada",[2,2]]);
+        /* a la vez, el que se pone hoy para el martes, que ya paso, se ve y no se debe */
+        app.w.openPlan(1);app.w.setPlan(GT);abre(app);expect([dice(1),dice(4),w(app).slice(0,2)]).toEqual(["Martes: "+app.w.planShort(GT)+". Cambiar","Viernes: sin asignar. Cambiar",[2,2]]);
+        expect(linea("martes")).toBe("martes "+dia(13)+": "+GT+", nuevo, esta semana no se debe; nada");
+        /* una copia de la v58 trae null en los dos: entra entera y se lee como entonces */
+        pon(app,D(P,H,{rp_semana:{[VIE]:null}}));expect(app.leer("rp_semana")).toEqual({[VIE]:null});abre(app);expect([dice(4),w(app).slice(0,2)]).toEqual(["Viernes: "+app.w.planShort(GP)+". Cambiar",[2,2]]);});
       app.reiniciarMemoria();});
     test("marcarlo después de fallar no la salva: un día que ya pasó no se toca ni a mano ni con el entrenador",async app=>{
       await app.w.entCarga();const suelta=l=>app.ev("ENT_TIPOS").dias_sueltos.v({tipo:"dias_sueltos",dias:l.map(n=>({dia:dia(n),toca:"descanso"}))});

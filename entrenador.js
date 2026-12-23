@@ -324,7 +324,7 @@ function entVerRutina(o){const k=o.rutina;if(!entHayR(k))return {e:entSinR};
     Object.keys(sw).length?"Cambios previstos: "+Object.keys(sw).map(x=>x+" por "+sw[x].join(" o ")).join("; ")+".":"",
     Object.keys(sw).some(o=>misAlt(k,o).length)?"De esos, los puso ella: "+Object.keys(sw).filter(o=>misAlt(k,o).length).map(o=>o+" por "+misAlt(k,o).join(" o ")).join("; ")+".":"").filter(Boolean).join("\n"),9000);}
 function entVerSemana(){const w=weekStats(),a=adherence(),d=descargaViva(),t=todayDow(),fs=[0,1,2,3,4,5,6].map(i=>dOffset(t-i)),p=planVe(fs),so=loadSemana(),nue=f=>f<today()&&so[f]===null,pl=fs.map(f=>nue(f)?loadPlan()[dowDe(f)]:planCrudo(f)),idx=histIndex(),lej=Object.keys(so).filter(f=>f>fs[6]).sort();
-  return ["Esta semana (día: plan; hecho):",fs.map((f,i)=>DOWLONG[i]+" "+f+": "+(esNext(pl[i])?entPlanId(pl[i])+(ROUTINES[p[i]]?" ("+p[i]+")":""):entPlanId(pl[i]))+(nue(f)?", nuevo, esta semana no se debe":f in so?", solo esta vez":"")+"; "+((idx[f]||[]).map(x=>x.key+(aMedias(x)?" a medias":"")).join(", ")||(f>today()?"por venir":f<planDesde()?"aún sin plan":"nada"))).join("\n"),
+  return ["Esta semana (día: plan; hecho):",fs.map((f,i)=>DOWLONG[i]+" "+f+": "+(esNext(pl[i])?entPlanId(pl[i])+(ROUTINES[p[i]]?" ("+p[i]+")":""):entPlanId(pl[i]))+(nue(f)?", nuevo, esta semana no se debe":f in so?", solo esta vez":"")+"; "+((idx[f]||[]).map(x=>x.key+(quedaMedia(x)?" a medias":"")).join(", ")||(f>today()?"por venir":f<planDesde()?"aún sin plan":"nada"))).join("\n"),
     lej.length?"Más adelante, solo esas fechas: "+lej.map(f=>f+" "+entPlanId(so[f])).join("; ")+".":"",
     (w.goal?"Días de fuerza: "+w.hechas+" de "+w.goal:empiezas()?"Días de fuerza: aún no le toca ninguno, el plan empieza el "+empiezas().split(" ").pop()+": esta semana ni suma ni corta la racha":"Semana de descanso: ni suma ni corta la racha")+". Semanas seguidas cumplidas: "+w.racha+" (la mejor racha, "+w.mejor+").",
     a.planned?"En 4 semanas cumplió "+a.done+" de "+a.planned+" sesiones de fuerza previstas.":"",
@@ -334,7 +334,7 @@ function entHistEj(id,n,de,a){const s=loadSess(),l=(loadLogs()[id]||[]).filter(r
   if(s&&(sessLog(s.key)[id]||[]).length&&(!a||s.date<=a))l.unshift("- "+s.date+" ("+s.key+", sesión abierta): "+entSeries(id,sessLog(s.key)[id]));
   return "Historial de "+entNom(id)+":\n"+(l.join("\n")||"sin registros");}
 function entDiaTxt(f,x){const st=x.iso?Date.parse(x.iso):0,rows=dayRows(f,x.key,st);
-  return f+" "+entDow(f)+" · "+entRut(x.key)+" ("+x.key+")"+(x.time?" a las "+x.time:"")+(x.dur>0?", "+x.dur+" min":"")+(x.manual?", marcada a mano sin series":"")+(aMedias(x)?", a medias":"")+":"
+  return f+" "+entDow(f)+" · "+entRut(x.key)+" ("+x.key+")"+(x.time?" a las "+x.time:"")+(x.dur>0?", "+x.dur+" min":"")+(x.manual?", marcada a mano sin series":"")+(quedaMedia(x)?", a medias":"")+":"
     +(x.manual||!rows.length?" sin detalle":"\n"+rows.map(r=>"  - "+r.id+": "+entSeries(r.id,r.sets)+(r.nota?" · nota "+entCita(r.nota):"")).join("\n"));}
 function entVerHistorial(o){const de=o.desde==null?null:fechaDe(o.desde),a=o.hasta==null?null:fechaDe(o.hasta);
   if(de===""||a==="")return {e:"las fechas van como AAAA-MM-DD"};
@@ -455,7 +455,8 @@ function entRehaz(x,D,k,id){const h=jget("rp_history",[]),e=h.find(y=>y.iso===x.
   if(e.completa===false&&ids.length>idsDe(e.ids).length)delete e.completa;
   e.ids=ids;e.exDone=ids.length;e.sets=ids.reduce((n,q)=>n+log[q].length,0);
   e.vol=Math.round(ids.reduce((n,q)=>n+log[q].reduce((m,s)=>m+(s.w||0)*(s.reps||0),0),0));
-  if(e.exBase!=null)Object.assign(e,cuentaBase(k,ids,D));
+  /* las que tocaban aquel dia no cambian por corregir lo hecho */
+  if(e.exBase!=null){const n=e.serBase;Object.assign(e,cuentaBase(k,ids,D,n!=null&&log));if(n!=null)e.serBase=n;}
   const pr=entRecords(k,D,t,log,(e.pr||[]).filter(p=>p.id!==id),[id]);if(pr.length)e.pr=pr;else delete e.pr;
   return jset("rp_history",h);}
 /* la que quedo abierta otro dia: al empezar la de hoy se cierra con su fecha, y hay que decirlo.
@@ -619,7 +620,7 @@ const entLista=(l,f)=>l.length?l.map(f||(x=>x)).join(", "):"ninguno";
 const ENT_TIPOS={
   registrar_sesion:{d:"Guarda una sesión que ya terminó, de hoy o de otro día. Con ejercicios vacíos solo marca el día.",
     p:{dia:ENT_DIA,rutina:ENT_RUT,ejercicios:ENT_EJS,hora:ENT_HORA,minutos:ENT_J.nul(ENT_J.i("Lo que duró, solo si lo dijo.")),otra_vez:ENT_J.b("true solo si hizo esa rutina dos veces ese día."),
-      /* HU-106: lo que dijo la persona manda sobre la regla del 60 % (aMedias) */
+      /* HU-106: lo que dijo la persona manda sobre la regla (aMedias, HU-121) */
       completa:ENT_J.nul(ENT_J.b("true si la da por hecha («hice tirón», «terminé»), aunque detalle pocos ejercicios. false si dice que hizo solo una parte. null si no se sabe."))},
     v(c){const m=entOtroDia(c);if(m)return entE(m);
       const D=fechaDe(c.dia),k=c.rutina,x=entEjs(c.ejercicios),ya=entSesiones(D,k),real=ya.filter(y=>!y.manual),s=loadSess();if(x.e)return x;
@@ -632,7 +633,8 @@ const ENT_TIPOS={
       const aj=x.l.filter(y=>lista.indexOf(y.id)<0).map(y=>entNom(y.id));
       return {t:"Registrar "+entRut(k)+", "+entCual(D)+(c.hora?" a las "+c.hora:""),l:x.l.length?x.l.map(y=>[entNom(y.id),null,entSerT(y.id,y.l)]):[["Solo el día",null,"sin series"]],
         n:[c.minutos?"Duró "+c.minutos+" min.":"",ya.some(y=>y.manual)?"Sustituye a la que marcaste a mano ese día.":"",aj.length?aj.join(" y ")+" no "+plural(aj.length,"es","son")+" de esa rutina: "+plural(aj.length,"queda","quedan")+" solo en ese día.":"",x.l.length?"":"Sin cifras cuenta para el calendario, no para tu progreso."].filter(Boolean)};},
-    h(c){const D=fechaDe(c.dia),k=c.rutina,l=entEjs(c.ejercicios).l,h=jget("rp_history",[]),sin=h.filter(y=>!(y.manual&&y.key===k&&(histIndex()[D]||[]).some(z=>z.mid===y.mid&&z.manual))),
+    /* mid: cual de las marcadas a mano se sustituye, si viene del Calendario (manoGuarda); el modelo no lo manda */
+    h(c){const D=fechaDe(c.dia),k=c.rutina,l=entEjs(c.ejercicios).l,h=jget("rp_history",[]),sin=h.filter(y=>!(y.manual&&y.key===k&&(c.mid==null||y.mid===c.mid)&&(histIndex()[D]||[]).some(z=>z.mid===y.mid&&z.manual))),
         /* la que marco a mano ya contaba: ponerle las series no se la quita */
         toda=typeof c.completa==="boolean"?c.completa:h.some(y=>sin.indexOf(y)<0&&!aMedias(y))||null;
       if(l.length)return (sin.length===h.length||jset("rp_history",sin))&&entGuarda(k,D,l,c.hora,c.minutos,toda);
@@ -1273,11 +1275,11 @@ function entSemana(cs,vs){vs.forEach(v=>{delete v.el;});if(!cs.some(c=>ENT_CUENT
         const h=jget("rp_history",[]),e=h.find(r=>ya.indexOf(q(r))<0&&r.key===k);if(!e)return;
         if(c.tipo==="series_hoy"&&typeof c.completa==="boolean")e.completa=c.completa;
         const de=e.completa,suma=v=>{if(v===undefined)delete e.completa;else e.completa=v;jset("rp_history",h);return JSON.stringify(gymSessionsByWeek());};
-        if(suma(true)!==suma(false)){vs[i].el=de===undefined?!aMedias(Object.assign({},e,{completa:undefined})):de;}
+        if(suma(true)!==suma(false)){vs[i].el=de===undefined?suma(undefined)===suma(true):de;}
         suma(de);});return true;});
       cs.forEach((c,i)=>{if(vs[i].el===false){const D=c.dia?fechaDe(c.dia):today();if(quedoAMedias(c.rutina,D))no.push(entRut(c.rutina)+", a medias: "+NO_SUMA+".");}});
       const B=gymSessionsByWeek(),g=jget("rp_weekgoal",{}),n=wkKey(new Date());Object.keys(Object.assign({},A,B)).forEach(k=>{if((A[k]||0)!==(B[k]||0))w[k]=1;});
-      const W=Object.keys(w).sort().reverse().map(k=>[k,A[k]||0,B[k]||0,k===n?metaViva():g[k]!=null?g[k]:weekGoal()]);
+      const W=Object.keys(w).sort().reverse().map(k=>[k,A[k]||0,B[k]||0,k===n?metaViva():(z=>z!=null?z:weekGoal())(metaSem(k,g,B))]);
       return W.length?{no:no.filter((t,i)=>no.indexOf(t)===i),w:W}:null;});}
   catch(e){vs.forEach(v=>{delete v.el;});return null;}
   finally{[sessionLog,sessionLogKey,sessSaltados,sessRepaso,prSinGuardar,sesSuelta,sessCommitted]=mem;}}

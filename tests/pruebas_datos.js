@@ -568,6 +568,8 @@
       w=>w.loadHist().map(x=>[x.time,x.ids||null]),[["07:10",null],[h1.time,h1.ids]]],
     ["una media sesión con ids que no es lista",{rp_history:[hist({iso:new Date(F.inicio(5)).toISOString(),date:dma(h),exBase:5,exBaseDone:2,ids:{},swapHoy:"x",pr:{}}),h1]},
       w=>w.loadHist().map(x=>[x.exBase||0,x.ids||null]),[[5,null],[0,h1.ids]]],
+    ["las series que tocaban en una sesión, si no son números (HU-121)",{rp_history:[hist({iso:new Date(F.inicio(5)).toISOString(),date:dma(h),exBase:5,exBaseDone:2,serBase:"x",serBaseDone:{}}),Object.assign({},h1,{serBase:20,serBaseDone:13})]},
+      w=>w.loadHist().map(x=>["serBase" in x,"serBaseDone" in x,x.serBase||0,w.trabajo([x])]),[[false,false,0,22-(+hist({}).sets||0)],[true,true,20,-1]]],
     ["pesajes que no lo son o con fecha numérica",{rp_bw:[5,null,{date:"ayer",kg:70},{date:a,kg:"x"},{date:ms,kg:71},{date:h,kg:72}]},w=>w.loadBW(),[{date:a,kg:71},{date:h,kg:72}]],
     ["medidas con fecha numérica",{rp_medidas:[5,{date:ms,brazo:36},{brazo:37}]},w=>w.loadMed(),[{date:a,brazo:36}]],
     ["segundos de los sostenes",{rp_holds:{equilibrio_unipodal:[null,5,{date:ms,sec:20,ok:true},{sec:9}],plancha:{a:1}}},w=>[w.holdsDe("equilibrio_unipodal"),w.holdsDe("plancha")],[[{date:a,sec:20,ok:true}],[]]],
