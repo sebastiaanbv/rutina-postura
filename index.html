@@ -2054,6 +2054,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcard .acc.ordpie{margin:0 -14px -14px;padding:var(--s2) 14px calc(14px + env(safe-area-inset-bottom));background:var(--card2);border-radius:0 0 var(--r-lg) var(--r-lg)} .entcard .acc.ordpie .btn{flex:1 1 auto;flex:1 1 min-content}
   .entest{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;font-weight:var(--w-bold);color:var(--tx2)}
   .entest .minibtn{margin:0 0 0 auto;min-height:44px;white-space:nowrap}
+  /* en el sitio de «Aplicar» y no mas estrecho, que «Deshacer» no quede bajo el mismo dedo */
+  .ordpie>.entest{flex:1 1 auto;flex:1 1 min-content;min-height:54px;font-size:var(--t-lg)} .entcard .ordpie>.entest+.btn{flex:0 1 auto;flex:0 1 min-content}
   /* HU-117: lo que se pregunta antes de armarla */
   .arq{margin:0 2px var(--s2)} .arq[hidden]{display:none} .arqt{font-size:var(--t-base);font-weight:var(--w-bold);margin-bottom:6px}
   .arq .cuando{gap:6px} .arq .mchip{min-width:44px;justify-content:center;font-size:var(--t-sm)} #planBody>.planopt+.cxf{margin-top:var(--s3)} #arCard+.bwrow .minibtn,#planBody>.vertodas{white-space:normal;max-width:100%}

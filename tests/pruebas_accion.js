@@ -5,7 +5,7 @@
   const F=Fixtures,E="gym_empuje",T="gym_tiron",P="gym_pierna",A="salud_fuerza_a",PB="press_banca_db";
   const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
   const siembra=(app,D)=>{app.reiniciarMemoria();const d=typeof D==="function"?D():D;app.sembrar(d);app.w.mergeCustom();return d;};
-  const oye=app=>app.ev("sordoT=hojaT=pintadoT=barraT=dolorT=-Infinity;typeof entToque==='undefined'||(entToque=-Infinity)");
+  const oye=app=>app.ev("sordoT=hojaT=pintadoT=barraT=dolorT=-Infinity;pieEn=null;typeof entToque==='undefined'||(entToque=-Infinity)");
   const toca=(app,el)=>{if(!el)throw new Error("no está el botón");oye(app);el.focus({preventScroll:true});el.click();};
   const aCada=async(app,tam,fn)=>{const fr=app.frame.style,w0=fr.width,h0=fr.height,R=app.doc.documentElement,z=R.style.fontSize;
     try{for(const [w,h,pc] of tam){fr.width=w+"px";fr.height=h+"px";R.style.fontSize=pc+"%";await app.espera(40);await fn(w+"x"+h+" al "+pc+" %: ",w,pc);}}
@@ -16,6 +16,8 @@
   escenario("La acción a la vista (HU-128) · el pie de las hojas",F.dueno,()=>{
     const D=F.fecha(3),dueno=()=>{const d=F.dueno();delete d.rp_session;d.rp_checks={};return d;},
       ultimo=app=>{const L=app.leer("rp_logs"),id=Object.keys(L).find(x=>app.ev("EX")[x]&&app.ev("EX")[x].load===true&&(L[x][L[x].length-1].sets||[]).length>2);return [id,L[id].length-1,L[id][L[id].length-1].date];};
+    /* lo que hay en el pie de una propuesta ya aplicada */
+    const queda=app=>[...app.$$("#arCard .ordpie>*")].map(txt).join("|");
     /* [nombre, abrirla, la hoja, el boton] */
     const HOJAS=[
       ["armar",async app=>{app.w.openNueva();await app.w.armaAbre();},"planov",/^Armar$/],
@@ -41,17 +43,40 @@
           const alto=b.closest(".ordpie")?b.closest(".ordpie").getBoundingClientRect().height:0,cab=h.querySelector(".ovhead").getBoundingClientRect().height;if(c.scrollHeight>c.clientHeight+1&&c.clientHeight-alto-cab<c.clientHeight/3)mal.push(q+n+": quedan "+Math.round(c.clientHeight-alto-cab)+" de "+c.clientHeight);
           await cierra(app,id);}});
       app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
-    test("la que solo se mira o guarda al tocar sigue con «Cerrar» abajo, y la semana ya aplicada también",async app=>{
+    test("la que solo se mira o guarda al tocar sigue con «Cerrar» abajo; la semana ya aplicada, con «Hecho» y «Deshacer»",async app=>{
       const pie=()=>{const e=app.$("#planov .ovpie");return !!e.offsetParent;};
       siembra(app,dueno());const [id]=ultimo(app),b=app.doc.createElement("div");b.dataset.ex=id;app.w.openFicha(b);expect(pie()).toBe(true);await cierra(app,"planov");
       app.w.openHoy();expect(pie()).toBe(true);await cierra(app,"planov");
       app.w.openNueva();await app.w.armaAbre();expect(pie()).toBe(false);oye(app);app.w.arHaz();expect(pie()).toBe(false);
-      toca(app,app.$("#arCard .acc .btn"));await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");expect(txt(app.$("#arCard .entest"))).toContain("Hecho");expect(pie()).toBe(true);await cierra(app,"planov");app.reiniciarMemoria();app.sembrar({});});
+      toca(app,app.$("#arCard .acc .btn"));await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");expect(queda(app)).toBe("Hecho|Deshacer");expect(pie()).toBe(false);await cierra(app,"planov");app.reiniciarMemoria();app.sembrar({});});
     test.pintado("se aplica sin bajar a leerlo todo, y lo que queda a la vista es «Hecho» con su Deshacer",async app=>{
       await aCada(app,[[360,740,130]],async()=>{siembra(app,dueno());app.w.show("home");app.w.openNueva();await app.w.armaAbre();oye(app);app.w.arHaz();await app.espera(30);app.quieto();const c=app.$("#planov .ovcard");c.scrollTop=0;expect(c.scrollHeight>c.clientHeight*1.5).toBe(true);
         toca(app,app.$("#arCard .acc .btn"));await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");await app.espera(60);
-        const r=app.$("#arCard .entest").getBoundingClientRect(),p=app.$("#planov .ovpie").getBoundingClientRect(),k=c.getBoundingClientRect();expect([r.top>=k.top,r.bottom<=p.top+1]).toEqual([true,true]);await cierra(app,"planov");});
+        const k=c.getBoundingClientRect();for(const y of [0,.5,1]){c.scrollTop=y*(c.scrollHeight-c.clientHeight);[app.$("#arCard .entest"),app.$("#arCard .ordpie .btn")].forEach(e=>{const r=e.getBoundingClientRect(),en=app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);expect([y,txt(e),r.top>=k.top&&r.bottom<=k.bottom+1,e.contains(en)]).toEqual([y,txt(e),true,true]);});}await cierra(app,"planov");});
       app.reiniciarMemoria();app.sembrar({});});
+    /* revision de la v59: el segundo toque en «Aplicar» caia en «Cerrar», y se iba sin ver «Hecho» ni «Deshacer» */
+    const guardado=()=>JSON.stringify(Object.keys(localStorage).filter(k=>/^(rp_|ia_)/.test(k)&&k!=="rp_ui_racha").sort().map(k=>[k,localStorage.getItem(k)])),
+      dedo=(app,x,y,n)=>{const el=app.doc.elementFromPoint(x,y);if(el)el.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,clientX:x,clientY:y,detail:n||1}));return el;};
+    [[360,740,130],[320,640,200],[390,844,100],[820,1180,100],[1440,900,100]].forEach(T=>test.pintado("dos toques seguidos en «Aplicar», también un segundo después: sigue abierta, con «Hecho» y «Deshacer», y el segundo no hace nada ("+T[0]+" px al "+T[2]+" %)",async app=>{
+      const mal=[];await aCada(app,[T],async q=>{
+        for(const [n,abre] of HOJAS.slice(1,3))for(const [ms,dx] of [[800,.5],[2000,.08],[2000,.92]].concat(/^390/.test(q)?[[120,.5],[800,.92]]:[])){siembra(app,dueno());app.w.show("home");oye(app);await abre(app);await app.espera(30);app.quieto();oye(app);
+          const h=app.$("#planov"),b=app.$("#arCard .acc .btn"),r=b.getBoundingClientRect(),x=r.left+r.width*dx,y=r.top+r.height/2,p=q+n+" a los "+ms+" ms, al "+dx*100+" %: ";
+          dedo(app,x,y);await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");app.quieto();const g=guardado();await app.espera(ms);const en=dedo(app,x,y,2);await app.espera(40);
+          if(!h.classList.contains("show")){mal.push(p+"se cerró");continue;}
+          if(guardado()!==g)mal.push(p+"cambió algo en "+(en&&txt(en)));if(queda(app)!=="Hecho|Deshacer")mal.push(p+"queda «"+queda(app)+"»");
+          /* y «Deshacer», tocado dos veces, deshace una y se queda a decirlo */
+          if(ms===800&&dx===.5){oye(app);const d=app.$("#arCard .ordpie .btn").getBoundingClientRect(),u=d.left+d.width/2,v=d.top+d.height/2;dedo(app,u,v);await app.espera(ms);dedo(app,u,v,2);await app.espera(40);if(!h.classList.contains("show")||queda(app)!=="Deshecho")mal.push(p+"tras deshacer, «"+queda(app)+"» "+h.className);}
+          await cierra(app,"planov");}});
+      app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);}));
+    [[360,740,130],[390,844,100],[1440,900,100]].forEach(T=>test.pintado("dos toques seguidos en «Armar» no aplican lo que sale debajo del dedo, y en «Guardar» no tocan lo que queda al cerrarse ("+T[0]+" px al "+T[2]+" %)",async app=>{
+      const mal=[];await aCada(app,[T],async q=>{
+        for(const [n,abre,id,re] of [HOJAS[0]].concat(HOJAS.slice(3,10)))for(const ms of [120,800]){siembra(app,dueno());app.w.show("home");oye(app);await abre(app);await app.espera(30);
+          if(n==="nueva rutina")app.$("#planBody input").value="Prueba";if(n==="crear un ejercicio"){app.$("#cx_name").value="Press inventado";app.ev("cx.m='pecho'");}app.quieto();oye(app);
+          const h=app.$("#"+id),b=[...h.querySelectorAll(".btn")].find(x=>re.test(txt(x))),p=q+n+" a los "+ms+" ms: ";if(!b){mal.push(p+"no está el botón");continue;}const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+          dedo(app,x,y);await app.espera(ms);app.quieto();const f=()=>guardado()+[...app.$$(".view.active,.hoja.show")].map(v=>v.id).join()+txt(app.$("#toast"))+app.$("#toast").classList.contains("show"),g=f(),en=dedo(app,x,y,2);await app.espera(5);
+          if(f()!==g)mal.push(p+"el segundo hizo algo en «"+(en&&txt(en).slice(0,40))+"»");
+          await cierra(app,id);await cierra(app,"planov");await cierra(app,"swapov");}});
+      app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);}));
     test.pintado("si no se puede, el porqué sale pegado al botón, no al final de la hoja",async app=>{
       await aCada(app,[[360,740,130]],async()=>{siembra(app,dueno());const h=app.leer("rp_history");h.unshift({key:P,name:"Pierna",iso:new Date(D+"T12:00:00").toISOString(),day:"",date:D.split("-").reverse().join("/"),time:"",manual:true,mid:5});app.w.jset("rp_history",h);
         app.w.show("history");app.w.calPick(D);await app.w.manoAbre(P,5);app.quieto();const c=app.$("#planov .ovcard");

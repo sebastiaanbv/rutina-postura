@@ -1722,7 +1722,8 @@ const entJunto=t=>esc(t).replace(/ (?=(×|kg|c\/u|reps|min|cm|s)(?![\wáéíóú
 function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),cu=(x.cu||[]).concat(p&&!hoy?[]:entSemT(x)),
     fila=l=>`<li><span class="q">${esc(l[0])}</span><span class="v">${l[1]?`<span class="a">${entJunto(l[1])}</span> <span role="img" aria-label="pasa a">${ic("right","xs")}</span> `:""}<b>${entJunto(l[2])}</b></span></li>`,
     est={hecho:ic("checkc","sm")+" Hecho",no:"No se cambió nada",atras:ic("refresh","sm")+" Deshecho"}[x.e],vivo=x.e==="hecho"&&entCambios().some(c=>c.id===x.cid),
-    /* en su hoja el boton va fijo abajo (HU-128), y lo que falle se dice con el */
+    /* en su hoja el boton va fijo abajo (HU-128), y lo que falle se dice con el. Hecho, ese sitio dice «Hecho» y no se
+       toca: con «Cerrar» ahi, el segundo de dos toques se llevaba la hoja sin que se viera ni el «Deshacer» */
     err=x.err?`<div class="caveatbox" role="alert">${ic("alert","xs")} ${esc(x.err)}</div>`:"";
   return `<div class="entcard${p?"":" cerrada"}" id="ent_${x.id}" tabindex="-1" role="group" aria-label="Cambios propuestos">
     ${x.v.map((v,i)=>`<div class="entcam${v.peligro?" peligro":""}"><div class="entcab"><b>${esc(v.t)}</b>${p&&n>1?`<button type="button" class="del" onclick="entQuita('${x.id}',${i})" aria-label="Quitar: ${esc(v.t)}">${ic("close","xs")}</button>`:""}</div>
@@ -1730,6 +1731,7 @@ function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),cu
     ${p&&hoy&&x.ar?"":err}
     ${p?(hoy?`<div class="acc${x.ar?" ordpie":""}">${x.ar?err:""}<button type="button" class="btn" onclick="entSi('${x.id}')">${ic("check","sm")} ${n>1?"Aplicar los "+n:"Aplicar"}</button>${x.corta?`<button type="button" class="btn sec" onclick="closePlan()">Dejarla así</button>`:x.ar?`<button type="button" class="btn sec hace" onclick="arHaz(true)">Otra propuesta</button>`:`<button type="button" class="btn sec" onclick="entNo('${x.id}')">Ahora no</button>`}</div>`
         :`<div class="fh">Es de otro día: si todavía lo quieres, pídelo otra vez.</div>`)
+      :x.ar?`${vivo&&crBoton(x)?`<div class="bwrow">${crBoton(x)}</div>`:""}<div class="acc ordpie"><div class="entest" role="status">${est}</div>${vivo?`<button type="button" class="btn sec" onclick="entAtras('${x.cid}','${x.id}')">Deshacer</button>`:""}</div>`
       :`<div class="entest" role="status">${est}${vivo?` <button type="button" class="minibtn" onclick="entAtras('${x.cid}','${x.id}')">Deshacer</button>`+crBoton(x):""}</div>`}</div>`;}
 
 /* ---- la hoja ---- */

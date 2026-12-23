@@ -892,7 +892,12 @@ document.getElementById("toast").addEventListener("click",toastToca);
 const SORDO_MS=600,MISMO_PX=40;let sordoT=-Infinity,sordoEn=null;
 function sordo(e){sordoT=performance.now();sordoEn=e&&e.detail?{x:e.clientX,y:e.clientY}:null;}
 document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS&&(!sordoEn||!e.detail||Math.hypot(e.clientX-sordoEn.x,e.clientY-sordoEn.y)<MISMO_PX)){e.stopPropagation();e.preventDefault();}
-  else if(e.detail)toque={t:performance.now(),e:{detail:1,clientX:e.clientX,clientY:e.clientY}};},true);
+  else if(e.detail){const p=e.target.closest&&e.target.closest(".ordpie .btn:not(.hace)"),t=performance.now();
+    if(pieEn&&t-pieEn.t<PIE_MS&&Math.hypot(e.clientX-pieEn.x,e.clientY-pieEn.y)<MISMO_PX){e.stopPropagation();e.preventDefault();return;}
+    pieEn=p?{t:t,x:e.clientX,y:e.clientY}:null;toque={t:t,e:{detail:1,clientX:e.clientX,clientY:e.clientY}};}},true);
+/* HU-128: el boton fijo de una hoja deja otro en su sitio («Armar» deja «Aplicar»; «Guardar», lo de debajo), y hay
+   quien da el segundo toque casi un segundo despues: ahi mismo, y solo ahi, no se oye otro tan pronto */
+const PIE_MS=1200;let pieEn=null;
 /* el toque que cierra una hoja: el segundo de uno doble caia en lo que quedaba debajo (v59: en «Editar rutina», en un − o un +).
    No recorta un sordo() entero que ya haya puesto quien la cierra */
 let toque=null;
