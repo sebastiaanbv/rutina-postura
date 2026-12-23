@@ -9129,9 +9129,10 @@ function porQueDebil(o,logs){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return ""
     if(descargas().some(d=>d.from<=today()&&d.to>=weekStart(3)))por.push("de la semana de descarga");
     if(!por.length)por.push("de series que quedaron sin hacer");
     const u=por.pop();return '<div class="cmas">Tu programa ya cubre '+o.name+'; lo que falta viene '+(por.length?por.join(", ")+" o ":"")+u+'.</div>';}
-  /* en descarga no se ofrece sumar: la semana es para lo contrario */
-  const q=descargaViva()?null:queSumar(o.key);
-  return '<div class="cmas">'+(n?'Tu programa pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana: no llega al objetivo.':'Tu programa no trabaja ese músculo.')+'</div>'
+  /* en descarga no se ofrece sumar: la semana es para lo contrario. Con una molestia anotada en
+     ese musculo, aunque fuera con otro ejercicio, tampoco: la misma regla que en planMus */
+  const duele=dueleEn(o.key,dolidos()),q=descargaViva()||duele?null:queSumar(o.key);
+  return '<div class="cmas">'+(n?'Tu programa pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana: no llega al objetivo.':'Tu programa no trabaja ese músculo.')+(duele?' Anotaste una molestia ahí: primero que mejore.':'')+'</div>'
     +(q?'<button class="minibtn" onclick="sumaSerie(\''+q.k+"','"+q.id+"'"+(q.extra?",true":"")+')">'+ic("plus","xs")+' '
       +(q.extra?'Agregar ':'Sumar 1 serie a ')+esc(nombreEj(q.id))+(q.extra?' a ':' en ')+esc(planShort(q.k))+'</button>':'');}
 /* el boton que queda bajo el dedo ya es el de otro ejercicio: sordo(), para que

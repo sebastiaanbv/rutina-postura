@@ -240,6 +240,12 @@
       limpio(app,lateral({rp_pain:{elevaciones_laterales:[F.fecha(9),F.fecha(2)]}}));app.w.renderProgress();
       expect(boton(app)).toBe(null);expect(mas(app)).toHaveLength(1);});
 
+    test("con una molestia anotada en otro ejercicio de ese músculo tampoco propone sumarle, y dice por qué; pasado un mes, sí",app=>{
+      limpio(app,lateral({rp_pain:{press_hombro_db:[F.fecha(2)]}}));app.w.renderProgress();
+      expect(boton(app)).toBe(null);expect(app.texto("#debil")).toContain("Anotaste una molestia ahí");
+      limpio(app,lateral({rp_pain:{press_hombro_db:[F.fecha(40)]}}));app.w.renderProgress();
+      expect(!!boton(app)).toBe(true);expect(app.texto("#debil")).not.toContain("molestia");});
+
     test("en salud nunca se suben series: se agrega un opcional de la rutina que trabaje el músculo",app=>{
       const EX=app.ev("EX"),M=app.ev("MUSC"),R=app.ev("ROUTINES"),K="salud_fuerza_b",X="extension_triceps_db",
         S=()=>({rp_prefs:{goal:"salud"},rp_plan:plan("salud_fuerza_a",null,K,null,"salud_equilibrio"),rp_logs:serie(8,X,K)});
