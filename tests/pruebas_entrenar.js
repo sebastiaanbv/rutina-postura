@@ -112,6 +112,74 @@
       finally{deVuelta(app);}});
   });
 
+  escenario("Entrenar · sin dibujo, los pasos a la vista (HU-95)",F.dueno,()=>{
+    /* todos los de fabrica que no tienen dibujo, tambien los opcionales: [rutina, id] */
+    const sinDibujo=app=>{const R=app.ev("ROUTINES"),ya={},l=[];
+      Object.keys(R).filter(k=>!R[k].custom).forEach(k=>(R[k].list||[]).concat(R[k].extras||[]).forEach(id=>{if(!ya[id]&&!app.w.figuraDe(id)){ya[id]=1;l.push([k,id]);}}));return l;};
+    const conExtras=(app,k)=>{const D=F.vacio();D.rp_extras={[k]:app.ev("ROUTINES")[k].extras||[]};return D;};
+    /* una entrada por rutina y no por ejercicio: con cientos de seguidas, el navegador deja de apuntarlas y el atrás no cierra la hoja */
+    const pon=(app,k,id)=>{app.w.clearTimer();if(!app.$("#guided.active")||app.ev("curRoutine")!==k){app.reiniciarMemoria();app.sembrar(conExtras(app,k));app.w.openRoutine(k);app.w.startRoutine(id);}
+      app.ev("stepi=steps.findIndex(s=>s.id==='"+id+"');renderStep()");app.w.clearTimer();app.w.scrollTo(0,0);app.quieto();};
+    const seVe=e=>!!e&&e.getClientRects().length>0&&caja(e).height>0;
+    /* lo que dice la caja y si algo se corta, se tapa o se sale */
+    function mira(app,que,mal){const g=app.$("#guided .gver"),c=caja(g),l=app.$$("#guided .gver ol li"),ver=l.filter(seVe),b=app.$("#guided .gvl b"),
+        cuenta=caja(app.$("#guided :is(.ring,.target,.logrow)")),boton=caja(app.$("#guided .gpie .gbtn")),H=app.w.innerHeight,di=(ok,t)=>{if(!ok)mal.push(que+": "+t);};
+      di(seVe(b)&&txt(b)==="Cómo se hace","no dice «Cómo se hace»");
+      di(ver.length>0,"ningún paso a la vista");if(!ver.length)return;
+      di(ver.every((x,i)=>x===l[i]),"los pasos no van en orden");
+      ver.forEach((x,i)=>{const r=caja(x);di(r.top>=c.top-1&&r.bottom<=c.bottom+1&&r.left>=c.left&&r.right<=c.right+1,"el paso "+(i+1)+" se corta");});
+      const falta=ver.length<l.length||ver.some(x=>x.scrollHeight>x.clientHeight+1);
+      di(seVe(app.$("#guided .gvl i"))===falta,falta?"faltan pasos y no hay «Ver todo»":"sobra «Ver todo»");
+      di(Math.min(cuenta.bottom,c.bottom)-Math.max(cuenta.top,c.top)<=.5||Math.min(cuenta.right,c.right)-Math.max(cuenta.left,c.left)<=.5,"los pasos tapan la cuenta");
+      di(cuenta.top>=0&&(cuenta.bottom<=boton.top+.5||cuenta.right<=boton.left),"el botón tapa la cuenta");di(boton.top>=0&&boton.bottom<=H,"el botón no se ve");
+      di(desborda(app)<=0,"se sale por el lado");}
+    [[360,640],[390,844],[844,390],[667,375]].forEach(([w,h])=>test("a "+w+"×"+h+", y con la letra al 130 %, los que no tienen dibujo dicen cómo se hacen sin tocar nada: pasos enteros, o los primeros y «Ver todo», sin tapar la cuenta ni el botón",async app=>{
+      const mal=[],l=sinDibujo(app);expect(l.length).toBeGreaterThan(20);
+      try{for(const pct of [100,130]){await pantalla(app,w,h,pct);for(const [k,id] of l){pon(app,k,id);expect(app.ev("steps[stepi].id")).toBe(id);mira(app,id+" al "+pct+" %",mal);}}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);}));
+
+    test("en un teléfono grande se leen todos los pasos con el mapa al lado, y tocarlos abre «Cómo se hace»",async app=>{
+      const mal=[];
+      try{await pantalla(app,390,844);for(const [k,id] of sinDibujo(app).filter(x=>!/^gym/.test(x[0]))){pon(app,k,id);
+          const l=app.$$("#guided .gver ol li");if(!l.length||!l.every(seVe)||l.length!==app.ev("EX")[id].steps.length)mal.push(id+": no están todos");if(!seVe(app.$("#guided .gvf svg.mapa")))mal.push(id+": sin mapa");}
+        expect(mal).toEqual([]);
+        pon(app,"salud_equilibrio","equilibrio_unipodal");const n=app.$$("#guided .gver ol li").length;
+        app.calma();app.$("#guided .gver ol li").click();expect(app.texto("#masTitle")).toBe("Cómo se hace");expect(app.$$("#masBody .glist li").length).toBe(n);await app.cierraMas();}
+      finally{deVuelta(app);}});
+
+    test.pintado("al girar el teléfono, los pasos se vuelven a repartir sin repintar la serie",async app=>{
+      const mal=[];
+      try{await pantalla(app,390,844);pon(app,"salud_equilibrio","equilibrio_unipodal");const g=app.$("#guided .gver"),n=app.$$("#guided .gver ol li").length;
+        await pantalla(app,667,375,130);await app.hasta(()=>seVe(app.$("#guided .gvl i")),3000,"«Ver todo» al girar");mira(app,"girado",mal);
+        await pantalla(app,390,844);await app.hasta(()=>app.$$("#guided .gver ol li").filter(seVe).length===n&&!seVe(app.$("#guided .gvl i")),3000,"todos los pasos al volver");
+        expect(mal).toEqual([]);expect(app.$("#guided .gver")===g).toBe(true);}
+      finally{deVuelta(app);}});
+
+    test("en el descanso, los pasos de lo que viene, sin nada que tocar",async app=>{
+      const mal=[];
+      try{for(const [w,h,pct] of [[360,640,100],[360,640,130],[390,844,100]]){await pantalla(app,w,h,pct);pon(app,"salud_equilibrio","equilibrio_unipodal");
+          app.w.renderRest(30);app.w.clearTimer();app.quieto();const g=app.$("#guided .gsig .gver"),l=Array.from(g.querySelectorAll("li")).filter(seVe),c=caja(g),que=w+"x"+h+" al "+pct+" %";
+          expect([g.dataset.ex,g.getAttribute("onclick"),g.querySelector("button")]).toEqual(["equilibrio_unipodal",null,null]);
+          if(!l.length||l.some(x=>caja(x).bottom>c.bottom+1))mal.push(que+": los pasos no se leen");if(c.bottom>caja(app.$("#guided .gpie")).top+.5)mal.push(que+": el botón tapa los pasos");}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
+
+    test("con dibujo no cambia nada: ni pasos ni «Ver todo», y tampoco mientras el dibujo llega",async app=>{
+      const EX=app.ev("EX");abre(app,F.vacio);
+      for(const k of ["salud_equilibrio","gym_empuje"]){app.w.openRoutine(k);for(const id of app.w.effList(k).filter(x=>app.w.figuraDe(x))){app.w.startRoutine(id);app.w.clearTimer();const g=app.$("#guided .gver");
+          expect([id,g.className,g.querySelectorAll("li").length,txt(g)]).toEqual([id,"gver",0,"Cómo se hace"]);}}
+      expect(EX.bird_dog.steps.length>0).toBe(true);app.reiniciarMemoria();});
+
+    test("los pasos de los que no tienen dibujo son de dos a cuatro frases cortas",async app=>{
+      const EX=app.ev("EX"),mal=[];
+      sinDibujo(app).forEach(([k,id])=>{const l=EX[id].steps;if(l.length<2||l.length>4)mal.push(id+": "+l.length+" pasos");
+        /* a los del gimnasio no los toca esto: los explica quien los enseña alli */
+        if(!/^gym/.test(k))l.forEach(t=>{if(t.length>125)mal.push(id+": "+t.length+" letras");if(!/[.!?]$/.test(t))mal.push(id+": sin punto");
+          if(/occipital|platisma|lumbar|cervical|flexo|semiflex|neutr[ao]|°|~|—|\bROM\b|\brack\b/i.test(t))mal.push(id+": «"+t+"»");});});
+      expect(mal).toEqual([]);});
+  });
+
   escenario("Entrenar · la hoja «Más» (HU-83)",F.dueno,()=>{
     test("tiene todo lo que salió de la serie, en orden, y en la pantalla queda «Cambiar ejercicio» y «Más»",async app=>{
       abre(app);

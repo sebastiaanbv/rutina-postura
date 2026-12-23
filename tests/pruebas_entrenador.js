@@ -286,7 +286,7 @@
         con=async(zona,otra)=>{f=await listo(app,F.dueno,{},{rp_hoy:{date:F.fecha(0),key:otra}});if(zona)await di(app,"me duele "+zona,dice("Consulta."));};
       await con("el hombro","gym_tiron");
       for(const c of [hoy("gym_empuje"),plan("gym_empuje"),plan("siguiente_gimnasio")])expect(await v(c)).toMatch(/Empuje lleva lo que carga la zona de la que se queja: [^]*Press de hombro[^]*\nSe queja de hombro/);
-      const P=/Pierna lleva .*: Elevaciones laterales y Pec deck inverso/;expect(await v(plan("gym_pierna"))).toMatch(P);expect(await v(hoy("gym_pierna"))).toMatch(P);expect(await v(plan("descanso",app.ev("DOWLONG")[app.leer("rp_plan").findIndex(app.w.esFuerza)]))).toBe("");
+      const P=/Pierna lleva .*: Elevaciones laterales y Contractora inversa/;expect(await v(plan("gym_pierna"))).toMatch(P);expect(await v(hoy("gym_pierna"))).toMatch(P);expect(await v(plan("descanso",app.ev("DOWLONG")[app.leer("rp_plan").findIndex(app.w.esFuerza)]))).toBe("");
       /* si hoy ya se quito lo que carga, si */
       expect(await v({tipo:"adaptar_hoy",rutina:"gym_pierna",ajustes:["elevaciones_laterales","pec_deck_inverso"].map(e=>({ejercicio_id:e,accion:"quitar",series:null,por_id:null}))})).toBe("");await aplica(app);
       expect(await v(hoy("gym_pierna"))).toBe("");expect(await v(plan("gym_pierna"))).toMatch(P);

@@ -294,7 +294,7 @@ function entPuntos(t,campos){const no=/^(de|del|con|en|el|la|los|las|un|una|al|a
   if(!ps.length)return 0;
   return ps.reduce((n,x)=>n+Math.max(0,...campos.map(([c,v])=>iaLlano(c).indexOf(x)>=0?v:0)),0)/ps.length;}
 function entHalla(t,ok){return Object.keys(EX).filter(id=>entHay(id)&&(!ok||ok(id))).map(id=>{const z=ZONAS[id]||{};
-    return {id:id,v:t?entPuntos(t,[[entNom(id),3],[id,2],[(z.p||[]).map(m=>ZNAME[m]||m).join(" "),1.5],[(EQ[z.eq]||["",""])[1],1]]):1};})
+    return {id:id,v:t?entPuntos(t,[[nombresEj(id),3],[id,2],[(z.p||[]).map(m=>ZNAME[m]||m).join(" "),1.5],[(EQ[z.eq]||["",""])[1],1]]):1};})
   .filter(x=>x.v>=1).sort((a,b)=>b.v-a.v).map(x=>x.id);}
 const entDonde=id=>Object.keys(ROUTINES).filter(k=>effList(k,SIEMPRE).indexOf(id)>=0);
 async function entBuscar(o){const mus=o.musculo,ap=o.aparato,Z=id=>ZONAS[id]||{},
@@ -1329,10 +1329,10 @@ function crClave(n,d,z){const q="="+n;if(q in z)return z[q];const B=window.BIB||
 function crCon(def,x){const o=Object.assign({},def);[["sets","series"],["reps","reps"],["holdSec","segundos"],["rest","descanso_s"]].forEach(([a,b])=>{if(x&&x[b]!=null)o[a]=x[b];});return o;}
 /* uno de la biblioteca: el que ya esta en la app, o lo que hay que crear */
 function crDeBib(sl,z,x){const b=!z[sl]&&(window.BIB||[]).find(y=>y.s===sl),f=z[sl]=z[sl]||{n:b.n,ya:b.yaEs||"",mat:b.mat||"",dif:b.dif||0,d:{fig:sl,bw:!!b.bw}},
-    id=[f.ya].concat(Object.keys(EX).filter(i=>EX[i].fig===sl||mismoNombre(EX[i].name,f.n))).find(esEj);
+    id=[f.ya].concat(Object.keys(EX).filter(i=>EX[i].fig===sl||seLlama(i,f.n))).find(esEj);
   return id?{id:id,ya:true}:{sl:sl,def:crCon(f.d,x)};}
 /* uno descrito: si ya existe es ese, y si no, tiene que venir entero */
-function crNuevo(d,z,x){const n=entPlano(d&&d.nombre),ya=n&&(esEj(d.nombre)?d.nombre:Object.keys(EX).find(i=>esEj(i)&&mismoNombre(EX[i].name,n))),mal=[];
+function crNuevo(d,z,x){const n=entPlano(d&&d.nombre),ya=n&&(esEj(d.nombre)?d.nombre:Object.keys(EX).find(i=>esEj(i)&&seLlama(i,n))),mal=[];
   if(!n||n.length>60)return entE("falta el nombre del ejercicio, de hasta 60 letras");
   if(ya)return {id:ya,ya:true};
   const sl=crClave(n,d,z);if(sl)return crDeBib(sl,z,x);
@@ -1350,7 +1350,7 @@ function crNuevo(d,z,x){const n=entPlano(d&&d.nombre),ya=n&&(esEj(d.nombre)?d.no
 /* lo que se nombra en una lista: el id, la clave de la biblioteca o el nombre */
 function crCual(t,N,z,x){const s=esTexto(t)?t.trim():"",n=N.find(d=>d&&s&&esTexto(d.nombre)&&mismoNombre(d.nombre,s));
   if(esEj(s))return {id:s,ya:true};if(n)return crNuevo(n,z,x);
-  const id=s&&Object.keys(EX).find(i=>esEj(i)&&mismoNombre(EX[i].name,s));if(id)return {id:id,ya:true};
+  const id=s&&Object.keys(EX).find(i=>esEj(i)&&seLlama(i,s));if(id)return {id:id,ya:true};
   const sl=s&&crClave(s,{},z);return sl?crDeBib(sl,z,x):entE(entFalta(s));}
 /* lo crea: su id, o {ok:false}. k: la rutina en la que entra, que fija con que peso arranca */
 function crCrea(y,k,z){const id=creaEjercicio(Object.assign({de:k},y.def));if(!esTexto(id))return id;

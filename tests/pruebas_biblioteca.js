@@ -113,6 +113,40 @@
       expect(mal).toEqual([]);expect(n).toBeGreaterThan(55);});
   });
 
+  escenario("Biblioteca · nombres en español (HU-95)",F.dueno,()=>{
+    /* como se llamaban: lo que alguien puede recordar, o tener apuntado */
+    const ANTES={wall_angels:"Wall angels",dead_bug:"Dead bug",bird_dog:"Bird dog",open_book:"Open book (rotación torácica)",reverse_fly:"Reverse fly con mancuernas",face_yoga:"Face yoga (facial)",tmj_mandibula:"Movilidad de mandíbula (TMJ)",
+      pec_deck_inverso:"Pec deck inverso",hip_thrust_db:"Hip thrust con mancuerna",sentadilla_goblet:"Sentadilla goblet",apertura_toracica_rack:"Apertura torácica en rack"};
+    const INGLES=/\b(wall|angels?|dead|bug|bird|dog|open|book|reverse|fly|face|hip|thrust|goblet|deck|rack|tmj|hold|raise|row|step|bridge|squat|push|pull|sprawl)\b/i;
+    test("ningún nombre se queda en inglés: como mucho, entre paréntesis",async app=>{
+      const EX=app.ev("EX"),sin=t=>t.replace(/\(.*?\)/g,""),B=await app.w.bibCarga();
+      expect(Object.keys(EX).filter(id=>!EX[id].custom&&INGLES.test(sin(EX[id].name))).map(id=>EX[id].name)).toEqual([]);
+      expect(B.filter(b=>INGLES.test(sin(b.n))).map(b=>b.n)).toEqual([]);
+      /* el corto, que va en botones y avisos, tampoco pierde letras */
+      ["wall_angels","dead_bug","bird_dog","open_book","reverse_fly","face_yoga","pec_deck_inverso","sentadilla_goblet"].forEach(id=>expect(app.w.shortName(id)).not.toContain("…"));});
+    test("por el nombre de antes se siguen encontrando: al agregar, en las alternativas, en Progreso, en la biblioteca y con el entrenador; y crear uno así no lo repite",async app=>{
+      const w=app.w,mal=[];await w.bibCarga();await w.entCarga();const halla=app.ev("entHalla"),mismo=t=>[t,t.toLowerCase(),t.replace(/\s*\(.*?\)/g,"")];
+      app.sembrar({rp_logs:Object.fromEntries(Object.keys(ANTES).map(id=>[id,[{date:F.fecha(2),sets:[{w:2,reps:8}],k:"salud_fuerza_a",t:1}]]))});
+      const logs=w.loadLogs(),L=app.ev("ejLista")(logs);
+      w.openRoutine("postura_movilidad");
+      for(const id in ANTES)for(const t of mismo(ANTES[id])){
+        w.openAddEx("cuello_rostro");w.addVer("cuello_rostro",false);app.$("#addq").value=t;w.addExList("cuello_rostro");
+        if(!w.listaEntera("cuello_rostro").includes(id)&&!app.$('#addList [data-ex="'+id+'"]'))mal.push("agregar: "+t);
+        app.w.__q=t;app.ev("ejQ=window.__q;ejZ=null");if(w.ejFilas(L,logs).indexOf('data-ex="'+id+'"')<0)mal.push("progreso: "+t);
+        if(halla(t).slice(0,3).indexOf(id)<0)mal.push("entrenador: "+t+" → "+halla(t).slice(0,3));}
+      app.ev("ejQ=''");
+      const H="press_hombro_db";w.openRoutine("gym_empuje");w.openEditor("gym_empuje",H);w.openAlt(H);
+      for(const id in ANTES)for(const t of mismo(ANTES[id])){app.$("#altq").value=t;w.pintaAlt();if(!app.$('#altList [data-ex="'+id+'"]')&&app.ev("sePropone")("gym_empuje",H)(id)&&w.altDe("gym_empuje",H).indexOf(id)<0)mal.push("alternativas: "+t);}
+      for(const id in ANTES){const r=w.creaEjercicio({name:ANTES[id],zona:"core"});if(!r||r.ok!==false||r.id!==id)mal.push("crear: "+ANTES[id]);
+        if(app.ev("FIGSLUG")[id]&&!w.buscaBib(ANTES[id].replace(/\s*\(.*?\)/g,"")).slice(0,3).some(b=>b.yaEs===id))mal.push("biblioteca: "+ANTES[id]);}
+      expect(mal).toEqual([]);app.reiniciarMemoria();});
+    test("el que ya se agregó de la biblioteca con su nombre de antes no se vuelve a ofrecer con el nuevo",async app=>{
+      const w=app.w;await w.bibCarga();const ofrece=()=>{w.openAddEx("cuello_rostro");w.addVer("cuello_rostro",false);app.$("#addq").value="dead bug con banda";w.addExList("cuello_rostro");return !!app.$('#addBib [data-bib="banded-dead-bug"]');};
+      app.sembrar({});w.openRoutine("cuello_rostro");expect(ofrece()).toBe(true);
+      app.sembrar({rp_custom:{u_a:{name:"Dead bug con banda",type:"reps",sets:3,reps:10,rest:60,zona:"core",fig:"banded-dead-bug"}}});w.mergeCustom();expect(ofrece()).toBe(false);
+      app.reiniciarMemoria();});
+  });
+
   escenario("Biblioteca · en la app",F.dueno,()=>{
     test("un ejercicio propio enseña la figura que se le puso, y editarlo no la quita",async app=>{
       const w=app.w,D=F.dueno();D.rp_custom={u_a:{name:"Mi balanceo",type:"reps",sets:3,reps:10,rest:60,zona:"gluteo",fig:"kettlebell-swing"},u_b:{name:"Raro",type:"reps",sets:3,reps:10,rest:60,fig:"../sw"}};

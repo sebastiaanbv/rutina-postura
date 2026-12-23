@@ -359,7 +359,7 @@ sitio, que se explica bajo su fila.
   ya existía no le toca sus series ni sus pasos.
 
 ### Modo guiado
-Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`) y lo cede a las series hechas; tocarla abre «Cómo se hace». En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha. Con menos de 390 px de alto, «Cambiar ejercicio» y «Más» van bajo el nombre, que sobre la acción no caben.
+Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`) y lo cede a las series hechas; tocarla abre «Cómo se hace». **Sin dibujo, ahí van los pasos** (HU-95), junto al mapa más pequeño: con la letra más grande en que quepan todos; si no caben, sin el mapa; y si ni así, los primeros enteros y «Ver todo» (`cabenPasos`). En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha. Con menos de 390 px de alto, «Cambiar ejercicio» y «Más» van bajo el nombre, que sobre la acción no caben.
 
 **Una sola línea de ayuda, la más importante** (`ayudaHTML`): lo que cambia el plan de hoy (molestia, vuelta de un parón, descarga, dos fallos, el techo); si no, «Calienta antes: …»; si no, el porqué de lo propuesto; y la primera vez, que lo es. Con una serie ya hecha, la misma de la última vez, para copiarla. Corrigiendo, ninguna: lo dice la barra.
 
@@ -683,7 +683,7 @@ apunta una serie**: lo que se registra, se registra mirando.
   - **Lo que acompaña al texto se mide en `em`**: el anillo de la cabecera, la columna de nombres
     de las series por músculo, el campo de una serie. Con la letra de serie miden los mismos px.
   - **El anillo del descanso y de los sostenes crece con la letra**, hasta el ancho de la pantalla o la
-    mitad de su alto menos la cabecera. Si aun así la cifra no cabe dentro del trazo, baja un paso de la escala.
+    mitad de su alto menos la cabecera. En una pantalla baja y sin dibujo no crece: ese alto es de los pasos (HU-95). Si aun así la cifra no cabe dentro del trazo, baja un paso de la escala.
   - **El nombre de un ejercicio no se recorta nunca**: se parte con guion (`hyphens:auto`) si una
     palabra no cabe, y también el de la rutina en el riel de la semana. «…» solo donde el diseño
     lo decide: el título de una hoja.
@@ -761,7 +761,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Sin signos de exclamación** en texto de sistema. Se reservan para el momento de terminar una rutina.
 - **Plurales siempre correctos**: "1 semana cumplida", no "1 semanas cumplidas". Hay un helper `plural()`; usarlo.
 - **El número primero, la unidad después**: "22,5 kg × 8", "3 de 10".
-- **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10" (con una sola, como la sentadilla goblet, "9 kg × 10": `UNA_MANCUERNA`); en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
+- **El peso es el de cada mancuerna; las reps, las de cada lado** (HU-42). Con mancuernas, "Peso · por mancuerna" y "9 kg c/u × 10" (con una sola, como la sentadilla copa, "9 kg × 10": `UNA_MANCUERNA`); en lo que se hace a un lado, "Reps por lado" y "10 por lado". También en un ejercicio propio, por su aparato. Todo lo escribe `fmtSet(serie, id)`: una serie no se escribe a mano. Es solo el texto: los kg movidos siguen siendo lo anotado por las repeticiones, sin doblar nada, para que se puedan comparar con los meses de antes.
 - **"1 rep"**, como cualquier otro plural.
 - **El % va separado de su cifra**: "10 %", "67 %". Donde la línea puede partirse justo ahí, con espacio duro.
 - **Un cambio lleva su signo, y el cero no**: "+0,2 kg/sem", "−0,3 kg/sem" (con «−», no con guion), "0 kg/sem". El signo sale de la cifra ya redondeada: nunca "−0" ni "+0".
@@ -769,6 +769,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Los estados vacíos invitan**, no se disculpan: "Registra tus series y aquí verás cómo evolucionas".
 - **Explicar el porqué cuando se propone algo**: "Completaste las 4 series: toca subir a 12 kg" en vez de solo el número.
 - **El porqué de un ejercicio, en una frase que se pueda comprobar** (HU-35): qué músculo trabaja y qué le falta sin él, o, en Casa, para qué sirve en el día a día («para levantarte de la silla sin ayuda»). Nunca un motivo de salud ni de quien la usa.
+- **Los ejercicios se llaman en español** (HU-95), con el inglés entre paréntesis solo si ayuda a buscarlo: «Ángeles en la pared (wall angels)». Se quedan los que aquí ya se dicen así (press, curl, pullover). Al cambiar un nombre, el de antes va a `NOMBRE_ANTES` (en la biblioteca, `antes` y un alias): por él se sigue encontrando y no se crea dos veces.
 
 ---
 
@@ -3865,9 +3866,10 @@ Son **dos sistemas, y cada uno hace el trabajo de su tamaño**:
 
 | Dónde | Qué se ve | Cómo |
 |---|---|---|
-| **46 px**, filas de la lista | La ilustración, **quieta** | El mapa solo aparece en los 21 que no tienen ilustración |
+| **46 px**, filas de la lista | La ilustración, **quieta** | El mapa solo aparece en los 24 que no tienen ilustración |
 | **76 px**, fila «siguiente» | La ilustración, **animada** | Es la única fila que destaca en toda la pantalla, y la única que se mueve |
 | **196 px**, «Cómo se hace» | La ilustración animada **y** el mapa, más pequeño, con su etiqueta de lado | Por fuera y por dentro a la vez |
+| **Guiado**, la serie y el descanso | La ilustración animada; sin ella, **los pasos escritos** y el mapa al lado (HU-95) | El mapa dice dónde se nota, no cómo se hace |
 
 En la lista la figura va **engordada 0,7 px**. A 46 px la caja útil son 36, y una figura vertical
 —extensión de tríceps en polea, encogimientos— se queda en **13 px de ancho**: no es que sea
@@ -3903,6 +3905,9 @@ los drills propios de esta rutina no existen en ningún catálogo, y ahí el pan
 **El dibujo manda sobre el nombre** (HU-85): el catálogo trae unos cuantos que no son lo que dicen.
 Por eso el cruce de poleas de abajo hacia arriba, el pec deck inverso y el balanceo lateral de
 pierna se quedan con el mapa: su dibujo iba en otro sentido, y una animación equivocada enseña mal.
+En HU-95 se miraron otra vez los 302, pintados, contra los 24 sin dibujo: ninguno enseña exactamente
+ese movimiento. En el guiado, esos 24 llevan los pasos a la vista: de dos a cuatro frases, que digan en
+qué postura, qué se mueve, hasta dónde y de qué agarrarse, para quien no lo ha hecho nunca.
 
 El mapa cubre los 91 sin excepción, porque es geometría plana: no tiene forma de quedar mal. Por
 eso es el suplente en la lista y el acompañante en la ficha, y por eso los que no tienen ilustración no
