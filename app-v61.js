@@ -6915,7 +6915,7 @@ function calSessDel(iso,key){const h=loadHist(),x=h.find(e=>e.iso===iso&&e.key==
   Object.keys(logs).forEach(id=>{logs[id]=(logs[id]||[]).filter(r=>!suya(r));if(!logs[id].length)delete logs[id];});
   calBorra("Entreno borrado","El entreno vuelve",()=>jset("rp_logs",logs)&&jset("rp_history",h.filter(e=>e!==x)));}
 /* borrar del calendario: entero o nada, y con vuelta (HU-135) */
-function calBorra(txt,vuelta,fn){const foto=fotoClaves(["rp_logs","rp_history","rp_streak"]),pinta=()=>{renderHistory();scheduleRem();};sordo();
+function calBorra(txt,vuelta,fn){const foto=fotoClaves(["rp_logs","rp_history","rp_streak"]),pinta=()=>{renderHistory();scheduleRem();};
   if(!fn()){volverA(foto);pinta();toast(NO_CUPO_LISTA,7000);return;}
   recalcStreak();pinta();avisoFoto(txt,foto,vuelta,pinta);}
 function calLogDel(mid){if(!mid)return;
