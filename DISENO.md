@@ -331,7 +331,7 @@ Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande 
 
 **«¿Menos tiempo?»** (HU-47). El chip de la cabecera ofrece 45, 30 y 20 min, solo por debajo de lo que dura la rutina y solo si caben. Al elegir, la cabecera dice los minutos que salen («~28 min · Recortado hoy»), el anillo cuenta sobre la lista corta y al pie se lee qué queda fuera hoy: recortar no es perderlo. El recorte sigue siempre el mismo orden y para en cuanto cabe: el bloque secundario; la caminadora, a 3 min; una serie menos, mínimo 2, desde el tercer ejercicio y empezando por el final; el último ejercicio de un solo músculo, y el siguiente. Los dos primeros no se van nunca, ni en Casa el equilibrio a una pierna y la caminata del granjero, ni nada que hoy ya tenga algo hecho. Vive en `rp_session.recorte`: el programa no cambia, − y + valen solo hoy, «Volver a la completa» lo trae todo sin perder series, y mañana la rutina sale entera.
 
-**«Continuar» va a lo que falta.** «Hecho» es lo mismo en todo el detalle: con visto o con alguna serie hoy (`hechosHoy`). El anillo y el botón dicen la misma cifra («Continuar · 3 de 14 hechos», 3/14), y la fila que destaca es la que abre el botón: la primera sin hacer en el orden que se ve (`firstPending`), salvo que la sesión guardada esté a mitad de un ejercicio sin visto (con alguna serie, o pasada su primera serie), que se retoma ahí (`pasoContinuar`).
+**«Continuar» va a lo que falta.** «Hecho», donde se lee, es lo que la lista enseña con visto (`vistosHoy`, HU-95): con dos vistos y el tercero por la serie 2, son dos. El anillo, el botón («Continuar · 2 de 14 hechos», 2/14), Inicio, «Lo que queda», la hoja de otra rutina a medias, la de importar y el aviso del día dicen la misma cifra; sin ninguno hecho, el botón va sin ella. Lo que se guarda y la regla del 60 % siguen contando lo que tiene alguna serie (`exDone`), y con eso habla también la hoja de fin («3/14 ejercicios»). La fila que destaca es la que abre el botón: la primera sin hacer en el orden que se ve (`firstPending`), salvo que la sesión guardada esté a mitad de un ejercicio sin visto (con alguna serie, o pasada su primera serie), que se retoma ahí (`pasoContinuar`).
 
 **Otra rutina a medias no se cierra sola.** Con una sesión de hoy a medias en otra rutina, tocar una fila, su figura, su play, su visto o «Empezar» no cambia nada: sale la hoja «Tienes Empuje a medias», con lo hecho («Empuje · 3 de 14 hechos · 3 series»), y dos botones con nombre. «Volver a Empuje» es el primario, porque lo normal es que solo se quería mirar, y abre su detalle tal cual. «Guardar Empuje y empezar Tirón» la guarda y repite el toque que abrió la hoja: dos toques en total. Ninguno borra; descartar sigue en la hoja de finalizar de esa rutina. Cerrar la hoja con ×, con atrás o recargando tampoco cambia nada.
 
@@ -2123,7 +2123,8 @@ claves de la copia con las del teléfono y registrar a mano no tenía vuelta atr
 marcados desde la lista, «Continuar» abría el guiado en la caminadora, ya hecha: `enterGuided`
 tomaba `s.stepi`, que un visto nunca mueve, y el resalte, el anillo y el botón contaban cada uno a
 su manera (el anillo solo vistos, el botón «4 de 14» con tres hechos).
-- `hechosHoy(k)` (visto o alguna serie) cuenta para el anillo, el botón y el resalte;
+- `hechosHoy(k)` (visto o alguna serie) cuenta para el resalte; el anillo y el botón, también hasta
+  HU-95, que los dejó solo con los vistos: decían «3 de 14 hechos» con dos en la lista;
   `firstPending(k)` da el primero sin hacer en el orden de `routineBuckets`, y `pasoContinuar`
   respeta el paso guardado solo si está a mitad de un ejercicio sin visto (con series o pasada su
   primera serie). El paso elegido se guarda, para que recargar vuelva a él. La sesión de v35 del
@@ -2209,8 +2210,8 @@ sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jer
 - El aviso del 60 % suma lo guardado hoy a medias en la misma rutina (`mediasHoy`), y la semana
   cuenta igual esas sesiones juntas (`gymSessionsByWeek`); las que llegan solas siguen contando
   cada una.
-- Tras cerrar con pendientes, el anillo y el botón cuentan lo hecho hoy (`hechosVista`): «Seguir ·
-  N de M hechos» empieza por lo que falta, en vez de «Empezar».
+- Tras cerrar con pendientes, el botón dice «Seguir · N de M hechos» (los vistos, HU-95) y empieza
+  por lo que falta (`hechosVista`), en vez de «Empezar».
 - Deuda: los botones de la reserva siguen en 36 px de alto y los de la barra del guiado en 44; a 48
   no caben a 320 px sin mover la fila. Volver a un ejercicio saltado no tiene camino propio más
   que «Lo que queda».

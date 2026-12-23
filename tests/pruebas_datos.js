@@ -1487,7 +1487,7 @@
         const antes=app.foto();
         app.w.openRoutine("gym_tiron");fila(app,"jalon_pecho").querySelector(".exstart").click();
         expect(hoja(app)).toBe(true);
-        expect(app.texto("#planBody")).toContain("Empuje · 4 de 14 hechos · 4 series");
+        expect(app.texto("#planBody")).toContain("Empuje · 3 de 14 hechos · 4 series");
         sinAviso(app);boton(app,"Guardar Empuje y empezar Tirón").click();
         expect(app.texto("#toast")).toContain("la sesión de Empuje sigue abierta sin guardar");
         expect(hoja(app)).toBe(true);

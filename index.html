@@ -5295,7 +5295,7 @@ function fueraHoyHTML(k){const l=recorteDe(sesionDe(k))?effList(k):null,q=l?list
 function ringGeo(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r;return {r:r,C:C,off:C*(1-Math.max(0,Math.min(1,pct)))};}
 function ringSVG(pct,size,w){const {r,C,off}=ringGeo(pct,size,w);
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" class="arc" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>`;}
-function routineAvance(k){const N=effList(k).length,n=hechosVista(k).length;return {p:N?n/N:0,t:n+"/"+N};}
+function routineAvance(k){const N=effList(k).length,n=vistosHoy(k).length;return {p:N?n/N:0,t:n+"/"+N};}
 const hechosDicho=t=>t.replace("/"," de ")+" ejercicios hechos";
 function routineProgressHTML(k){const a=routineAvance(k);return ringSVG(a.p,46)+`<b>${a.t}</b>`;}
 function routineHead(k,r){const rc=recorteDe(sesionDe(k));
@@ -5525,15 +5525,15 @@ function creaNueva(){const n=$("nrNom").value.trim().replace(/\s+/g," "),no=nomb
 /* ==== fin AGREGAR, ORDENAR Y EDITAR ======================================= */
 /* barra inferior de la rutina: empezar/continuar + finalizar (siempre visibles) */
 function routineCTA(k){const r=ROUTINES[k];if(!r)return "";
-  const st=sessStats(k),live=st.exDone>0,hv=hechosVista(k),n=hv.length,l=effList(k),falta=l.find(id=>hv.indexOf(id)<0);
+  const st=sessStats(k),live=st.exDone>0,hv=hechosVista(k),n=vistosHoy(k).length,l=effList(k),falta=l.find(id=>hv.indexOf(id)<0);
   const hoy=(histIndex()[today()]||[]).filter(x=>x.key===k),ult=hoy.length?hoy[0]:null;
   let note="";
   if(ult){note=`<div class="ctanote">${ic("check","xs")} Registrada hoy${ult.time?" a las "+ult.time:""}`
     +(ult.sets?" · "+ult.sets+" "+plural(ult.sets,"serie","series"):"")+(MINUTOS.indexOf(ult.recorte)>=0?" · versión de "+ult.recorte+" min":"")+`</div>`;}
-  /* HU-62: la misma cifra que el anillo, contada con la misma regla */
-  const sigue=!live&&n>0&&falta;
-  const prim=live?`${ic("play","sm solid")} Continuar · ${n} de ${st.exTotal} ${plural(n,"hecho","hechos")}`
-                 :sigue?`${ic("play","sm solid")} Seguir · ${n} de ${l.length} ${plural(n,"hecho","hechos")}`
+  /* HU-62: la misma cifra que el anillo, contada con la misma regla. Con solo un ejercicio
+     a medias no hay ninguno hecho que contar (HU-95) */
+  const sigue=!live&&hv.length>0&&falta,cifra=n?` · ${n} de ${l.length} ${plural(n,"hecho","hechos")}`:"";
+  const prim=live||sigue?`${ic("play","sm solid")} ${live?"Continuar":"Seguir"}${cifra}`
                  :`${ic("play","sm solid")} Empezar ${esc(planShort(k))}`;
   return `<div class="cta cta2" id="routCta">${note}
     <button class="btn" onclick="startRoutine(${sigue?`'${falta}'`:""})">${prim}</button>
@@ -5585,8 +5585,6 @@ function veFila(id){Mov.tras(()=>{const v=$("editor").classList.contains("active
   (v==="editor"?aLaVista:filaALaVista)(e,true);if(!Mov.quieto){e.style.setProperty("--tras","var(--dur-screen)");e.classList.add("justdone");}});}
 /* el destello y el filo se quitan al acabar, no con un reloj aparte */
 for(const v of ["routine","editor"])$(v).addEventListener("animationend",e=>{const c={flash:"justdone",filo:"filo"}[e.animationName];if(c)e.target.classList.remove(c);});
-function routineProgressText(k){const l=effList(k),n=hechosHoy(k).length;
-  return `${n} de ${l.length} ${plural(n,"hecho","hechos")} hoy`;}
 /* HU-72: el anillo ya pintado gira hasta su nuevo punto. Pintarlo de nuevo le
    quitaba el de partida, y saltaba */
 function updateRoutineProgress(){const el=$("routProg");if(!el)return;const a=routineAvance(curRoutine);
@@ -5604,8 +5602,10 @@ function updateNextEx(realce){if(!curRoutine)return false;const id=siguienteEj(c
     if(es)otra=true;e.classList.toggle("filo",es&&!!realce&&!Mov.quieto);
     e.classList.toggle("next",es);if(d){d.classList.toggle("big",es);d.innerHTML=figuraFila(e.dataset.ex,es);}});return otra;}
 /* ---- HU-62: que es "hecho" y por donde sigue "Continuar" ----
-   Hecho hoy = con visto o con alguna serie en la sesion. El anillo, el boton
-   y la fila siguiente cuentan con esta misma regla. */
+   «Hecho», donde se lee (anillo, boton, Inicio, «Lo que queda», avisos), es lo que la
+   lista enseña con visto: con dos vistos y uno por la serie 2, son dos (HU-95). Para
+   seguir se mira ademas lo que tiene alguna serie: ahi no se vuelve a empezar */
+function vistosHoy(k,t){const ck=checksOn(t||today(),k);return effList(k,t).filter(id=>ck[id]);}
 function hechosHoy(k){const ck=checksFor(k),log=sessLog(k);
   return effList(k).filter(id=>ck[id]||(log[id]&&log[id].length));}
 /* lo hecho hoy a la vista: lo de la sesion viva y lo de las ya cerradas hoy
@@ -6097,7 +6097,8 @@ function sessStats(k,date){const t=date||today(),s=loadSess();
     a.forEach(x=>{vol+=(x.w||0)*(x.reps||0);});}});
   list.forEach(id=>{if(ck[id]&&!done[id])ids[id]=1;});
   const mia=(s&&s.key===k)?s:null,st=mia?mia.startedAt:0;
-  return {sets:sets,vol:Math.round(vol),exDone:Object.keys(ids).length,exTotal:list.length,
+  /* exDone: con alguna serie o visto, lo que se guarda. hechos: los que se dicen (HU-95) */
+  return {sets:sets,vol:Math.round(vol),exDone:Object.keys(ids).length,exTotal:list.length,hechos:list.filter(id=>ck[id]).length,
     dur:durReal(mia,log),ids:Object.keys(ids),startedAt:st,pr:(mia&&mia.pr)?mia.pr:[]};}
 /* unico punto de escritura de una sesion terminada */
 function finishSession(k,from){
@@ -6861,7 +6862,7 @@ function openImport(fecha){pushHist({ov:"plan"});$("planTitle").textContent="Res
     ${trae<aqui?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${aqui-trae} ${plural(aqui-trae,"entreno","entrenos")} menos</div>`:""}
     ${actC<actA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${actA-actC} ${plural(actA-actC,"actividad","actividades")} menos</div>`:""}
     ${fotC<fotA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${fotA-fotC} ${plural(fotA-fotC,"foto","fotos")} menos</div>`:""}
-    ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")})</div>`:""}
+    ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")})</div>`:""}
     <div class="finempty">${sale} y ${entra}. ${actA||actC?`Actividades anotadas: ${actA||"ninguna"} aquí y ${actC||"ninguna"} en la copia. `:""}${fotA||fotC?`Fotos de progreso: ${fotA||"ninguna"} aquí y ${fotC||"ninguna"} en la copia. `:""}${fotM?(fotM===1?"Una foto de la copia no se pudo leer y no entra. ":fotM+" fotos de la copia no se pudieron leer y no entran. "):""}No se puede deshacer.<br>Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.</div>
     <button class="btn" onclick="closePlan();copiaReemplaza()">${ic("up","sm")} Reemplazar con la copia</button>
     <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;
@@ -7056,7 +7057,7 @@ let conflicto=null;
 function openConflict(o,act){const k=curRoutine,st=sessStats(o),a=esc(ROUTINES[o].name),b=esc(ROUTINES[k].name);
   conflicto={o:o,k:k,act:act};pushHist({ov:"plan"});
   $("planTitle").textContent="Tienes "+ROUTINES[o].name+" a medias";
-  $("planBody").innerHTML=`<div class="finhead">${ic(routIcon(o),"sm")} ${a} · ${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")}`
+  $("planBody").innerHTML=`<div class="finhead">${ic(routIcon(o),"sm")} ${a} · ${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")}`
     +(st.sets?` · ${st.sets} ${plural(st.sets,"serie","series")}`:"")+`</div>
     <div class="finempty">Para empezar ${b}, ${a} se guarda como terminada con lo que llevas. Si solo querías mirar, vuelve: no se pierde nada.</div>
     <button class="btn" onclick="conflictBack()">${ic("left","sm")} Volver a ${a}</button>
@@ -7211,7 +7212,7 @@ function hacerPendientes(){const p=pendientes(curRoutine),i=p.length?pasoDe(step
    pendientes son los del aviso del final (sin series, sin visto y sin
    saltar); tocar uno lleva a su primera serie. */
 function openQueda(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
-  const p=pendientes(k),st=sessStats(k),n=hechosHoy(k).length,M=effList(k).length;
+  const p=pendientes(k),st=sessStats(k),n=st.hechos,M=effList(k).length;
   pushHist({ov:"plan"});$("planTitle").textContent="Lo que queda";
   const filas=p.map(id=>`<div class="planopt" onclick="quedaIr('${id}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic("play","sm solid")}</div>
       <div style="flex:1;min-width:0"><div>${esc(EX[id].name)}</div><div class="optsub">${metaOf(EX[id],doseHoy(k,id))}</div></div></div>`).join("");
@@ -7777,7 +7778,7 @@ function renderTodayCard(w){tarjetaDia=today();tarjetaDesde=sinCerrarDesde();esp
       /* HU-34: mas de 3 h sin hacer nada es que se olvido cerrarla. Guardar pasa a
          ser lo primero y seguir queda debajo; la hoja no se abre sola */
       if(el0)el0.innerHTML=`<div class="today"><div class="kick">${h?`Sin cerrar desde la${h.getHours()===1?"":"s"} ${horaDe(h)}`:"En curso"}</div><div class="tt">${esc(ROUTINES[sv.key].name)}</div>
-        <div class="mt">${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")}${h?"":" \u00b7 sin cerrar"}${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>${descargaMt(sv.key)}
+        <div class="mt">${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")}${h?"":" \u00b7 sin cerrar"}${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>${descargaMt(sv.key)}
         ${h?`<button class="today-go" onclick="sordo();curRoutine='${sv.key}';openFinish()">Guardar</button>`+sigue(" sec","Seguir entrenando")
           :sigue("",ic("play","sm solid")+" Continuar")}${enlaces(sv.key)}</div>`;
       return;}}
@@ -8479,7 +8480,7 @@ function showNotif(title,body,opts){const o=Object.assign({body:body,icon:"icon-
 function remText(f){const hoy=f===today(),hechas=histIndex()[f]||[],plan=remModo(loadRem())==="plan",
     v=hoy&&rutinaHoy()||planDe(f,loadPlan().some(esNext)?rotaCtx(f):null),s=hoy&&loadSess(),min=k=>estMinutes(k,hoy?undefined:null)+" min";
   if(plan&&(hechas.length||!ROUTINES[v]))return null;
-  if(s&&s.date===f&&ROUTINES[s.key]){const st=sessStats(s.key),n=st.exTotal-st.exDone;
+  if(s&&s.date===f&&ROUTINES[s.key]){const st=sessStats(s.key),n=st.exTotal-st.hechos;
     if(st.exDone)return n>0?`Te ${plural(n,"queda","quedan")} ${n} ${plural(n,"ejercicio","ejercicios")} de ${planShort(s.key)}`:"Te falta finalizar "+planShort(s.key);}
   if(hechas.length)return "Hoy ya hiciste "+hechas[0].name;
   if(ROUTINES[v])return "Hoy toca "+planShort(v)+" · ~"+min(v);

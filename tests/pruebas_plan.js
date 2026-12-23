@@ -345,8 +345,8 @@
       const vistos=[],di=()=>{const x=app.w.remText(app.w.today());vistos.push(x);return x;};
       /* a medias: 3 de 14, lo mismo que dice la tarjeta de hoy */
       const E=enMarcha();Object.assign(E,rem("plan"));pon(app,E);const st=app.w.sessStats(GE);
-      expect(app.texto("#todayCard")).toContain(st.exDone+" de "+st.exTotal);
-      expect(di()).toBe("Te quedan "+(st.exTotal-st.exDone)+" ejercicios de Empuje");
+      expect(app.texto("#todayCard")).toContain(st.hechos+" de "+st.exTotal);
+      expect(di()).toBe("Te quedan "+(st.exTotal-st.hechos)+" ejercicios de Empuje");
       const l=app.w.effList(GE),marca=n=>{const ck={};l.slice(0,n).concat("press_banca_db").forEach(id=>{ck[id]=true;});app.w.jset("rp_checks",{[app.w.today()]:{[GE]:ck}});};
       marca(l.length-1);expect(di()).toBe("Te queda 1 ejercicio de Empuje");
       marca(l.length);expect(di()).toBe("Te falta finalizar Empuje");
