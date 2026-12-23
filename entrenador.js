@@ -446,9 +446,6 @@ function entPonRegistro(a,rec){let i=a.length;while(i&&(a[i-1].date>rec.date||a[
 /* los records de una sesion guardada, con las reglas de siempre (prDeHoy), que
    miran «hoy» y «lo de antes»: se les presta la fecha D y el historial anterior a t.
    Todo seguido y con vuelta en finally: nadie mas lo ve */
-/* quita los vistos y la marca de volcado de k ese dia: ya no hay sesion que los explique */
-function entSinVistos(D,k,a){return ["rp_checks","rp_logged"].every(c=>{const o=jget(c,{}),v=(o[D]||{})[k];if(!v)return true;
-  delete o[D][k];if(!Object.keys(o[D]).length)delete o[D];if(a){o[a]=o[a]||{};o[a][k]=Object.assign({},o[a][k],v);}return jset(c,o);});}
 /* una sesion entera que ya termino, de hoy o de otro dia. Es la misma que se
    guarda al finalizar: se arma como la abierta, pasa por persistSession y
    recordSession, y la de verdad, si la hay a medias, vuelve como estaba */
@@ -518,7 +515,7 @@ function entLleva(c,a){const D=fechaDe(c.dia),k=c.rutina,x=entUna(D,k,c.hora).x,
   const i=h.findIndex(y=>y.iso===x.iso&&y.key===k),e=h.splice(i,1)[0];
   if(a){const d=new Date(n);e.iso=d.toISOString();e.day=DAYS[d.getDay()];e.date=a.split("-").reverse().join("/");
     let j=0;while(j<h.length&&histStamp(h[j])>n)j++;h.splice(j,0,e);}
-  if(!jset("rp_logs",L)||!jset("rp_history",h)||!entSesiones(D,k).length&&!entSinVistos(D,k,a))return false;
+  if(!jset("rp_logs",L)||!jset("rp_history",h)||!quitaVistos(D,k,a))return false;
   recalcStreak();return true;}
 const entDet=(D,k,x)=>dayRows(D,k,Date.parse(x.iso)).map(r=>[entNom(r.id),entSerT(r.id,r.sets),"—"]);
 

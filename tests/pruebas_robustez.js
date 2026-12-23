@@ -44,6 +44,46 @@
       try{si(app,()=>app.w.calSessDel(e.iso,e.key));}finally{app.w.jset=j;}expect(foto(app)).toBe(antes);expect(app.texto("#toast")).not.toContain("Entreno borrado");app.reiniciarMemoria();});
   });
 
+  /* HU-137: borrado el entreno de hoy, sus vistos y su marca de volcado se quedaban, y al repetirlo lo hecho solo con visto no se guardaba */
+  escenario("Calendario · borrar el entreno de hoy lo deja sin hacer (HU-137)",F.dueno,()=>{
+    const EQ="salud_equilibrio",MV="postura_movilidad",T="gym_tiron",VAN=["rp_logs","rp_history","rp_streak","rp_checks","rp_logged"],foto=app=>JSON.stringify(VAN.map(k=>app.leer(k))),
+      limpia=(app,o)=>{app.reiniciarMemoria();const d=F.dueno(),h=F.fecha(0),dm=h.split("-").reverse().join("/");delete d.rp_session;d.rp_checks={};delete d.rp_logged[h];d.rp_history=d.rp_history.filter(x=>x.date!==dm);
+        Object.keys(d.rp_logs).forEach(id=>{d.rp_logs[id]=d.rp_logs[id].filter(r=>r.date!==h);});app.sembrar(Object.assign(d,o));app.w.mergeCustom();},
+      /* l: los que se marcan; sin el, todos */
+      haz=(app,k,l)=>{app.w.openRoutine(k);(l||app.w.effList(k)).forEach(id=>app.w.markCheck(k,id,true));const r=app.w.finishSession(k,"check");return r&&r.summary;},
+      de=(app,k)=>(app.w.histIndex()[F.fecha(0)]||[]).filter(x=>x.key===k),
+      borra=(app,x)=>{app.w.show("history");app.ev("calSel='"+app.w.ds(new Date(x.iso))+"'");app.w.renderHistory();app.w.__respuestaConfirm=true;try{app.w.calSessDel(x.iso,x.key);}finally{app.w.__respuestaConfirm=false;}},
+      marcas=(app,k,d)=>["rp_checks","rp_logged"].map(c=>Object.keys(((app.leer(c)||{})[d||F.fecha(0)]||{})[k]||{}).sort());
+    test("borrado queda sin ningún hecho, y al repetirlo se guarda entero: Equilibrio, Movilidad y Tirón",async app=>{
+      for(const k of [EQ,MV,T]){limpia(app);const n=app.w.effList(k).length,a=haz(app,k);expect([k,a.exDone]).toEqual([k,n]);borra(app,de(app,k)[0]);
+        expect([k,app.w.hechosVista(k),app.w.sessStats(k).exDone,marcas(app,k)]).toEqual([k,[],0,[[],[]]]);
+        const b=haz(app,k);expect([k,b&&b.exDone,b&&b.exBaseDone]).toEqual([k,n,a.exBaseDone]);expect(de(app,k)).toHaveLength(1);expect(app.w.quedaMedia(de(app,k)[0])).toBe(false);}
+      app.reiniciarMemoria();});
+    test("«Deshacer» lo devuelve todo idéntico, también los vistos y lo ya guardado",async app=>{
+      limpia(app);haz(app,EQ);const antes=foto(app);borra(app,de(app,EQ)[0]);expect(foto(app)===antes).toBe(false);app.calma();app.$("#toast .tact").click();
+      expect(foto(app)).toBe(antes);expect(app.w.hechosVista(EQ)).toHaveLength(app.w.effList(EQ).length);app.reiniciarMemoria();});
+    test("lo de otra rutina ese día, lo del otro rato de la misma y lo de otro día no se toca",async app=>{
+      limpia(app);const l=app.w.effList(EQ),m=marcas;haz(app,MV);haz(app,EQ,l.slice(0,2));haz(app,EQ,l.slice(2));const mv=m(app,MV),[b,a]=de(app,EQ);expect([a.ids.length,b.ids.length]).toEqual([2,l.length-2]);
+      borra(app,a);const q=l.slice(2).sort();expect(m(app,EQ)).toEqual([q,q]);expect(m(app,MV)).toEqual(mv);
+      expect(haz(app,EQ,l.slice(0,2)).ids).toEqual(l.slice(0,2));
+      /* el de otro dia: los de hoy, como estaban */
+      const hoy=[m(app,EQ),m(app,MV)],e=app.w.loadHist().find(x=>x.iso&&!x.manual&&app.w.ds(new Date(x.iso))<F.fecha(0)),d=app.w.ds(new Date(e.iso));expect(m(app,e.key,d)[1].length>0).toBe(true);borra(app,e);
+      expect([m(app,EQ),m(app,MV)]).toEqual(hoy);expect(m(app,e.key,d)).toEqual([[],[]]);app.reiniciarMemoria();});
+    test("con otro rato de la misma todavía abierto, lo marcado en él sigue marcado y se guarda",async app=>{
+      limpia(app);const l=app.w.effList(EQ);haz(app,EQ,l.slice(0,2));app.w.openRoutine(EQ);app.w.markCheck(EQ,l[3],true);borra(app,de(app,EQ)[0]);
+      expect(marcas(app,EQ)).toEqual([[l[3]],[]]);expect(app.w.finishSession(EQ,"check").summary.ids).toEqual([l[3]]);app.reiniciarMemoria();});
+    test("el entrenador, igual: borrar uno de dos ratos o llevar el de hoy a otro día deja repetirlo, y no toca lo abierto",async app=>{
+      await app.w.entCarga();const T0=app.ev("ENT_TIPOS"),l=(limpia(app),app.w.effList(EQ)),D=F.fecha(0),A=F.fecha(1),q=l.slice(2).sort();
+      /* dos ratos: se dice cual por su hora */
+      haz(app,EQ,l.slice(0,2));haz(app,EQ,l.slice(2));const h=app.leer("rp_history");h[0].time="11:00";h[1].time="09:00";app.w.jset("rp_history",h);
+      expect(T0.borrar_sesion.h({dia:D,rutina:EQ,hora:"09:00"})).toBe(true);expect(marcas(app,EQ)).toEqual([q,q]);
+      /* con otro rato abierto */
+      limpia(app);haz(app,EQ,l.slice(0,2));app.w.openRoutine(EQ);app.w.markCheck(EQ,l[3],true);expect(T0.borrar_sesion.h({dia:D,rutina:EQ,hora:null})).toBe(true);expect(marcas(app,EQ)).toEqual([[l[3]],[]]);
+      /* a otro dia: lo suyo se va con el y hoy se puede repetir */
+      limpia(app);haz(app,EQ);const o=l.slice().sort();expect(T0.mover_sesion.h({dia:D,rutina:EQ,a_dia:A,hora:null})).toBe(true);expect([marcas(app,EQ),marcas(app,EQ,A)]).toEqual([[[],[]],[o,o]]);
+      expect(haz(app,EQ).exDone).toBe(l.length);app.reiniciarMemoria();});
+  });
+
   escenario("Un nombre, una sola función",F.vacio,()=>{
     test("ningún nombre de primer nivel se repite en la app, el entrenador y la biblioteca",async app=>{
       const base=app.w.location.href,cod=[...app.w.document.scripts].map(x=>x.src).find(x=>/\/app-v\d+\.js/.test(x)),n={};

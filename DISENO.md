@@ -445,7 +445,8 @@ sitio, que se explica bajo su fila.
 ### Dejarla en 60 min (HU-120)
 Las rutinas de la app duran entre 71 y 77 minutos con todo, y había que recortarlas cada día con «¿Menos tiempo?». «Editar rutina» ofrece
 **Borrar del calendario tiene vuelta (HU-135).** «Borrar entreno» y «Quitar» preguntan igual que antes y después dejan «Deshacer»: `calBorra`
-guarda `rp_logs`, `rp_history` y `rp_streak`, y si algo no cabe lo deja todo como estaba.
+guarda `rp_logs`, `rp_history` y `rp_streak`, y si algo no cabe lo deja todo como estaba. Un entreno borrado, aquí o por el
+entrenador, queda sin hacer: sus vistos y su marca de volcado se van con él (`quitaVistos`, HU-137), menos lo de otro rato de la misma rutina.
 
 **El entrenador cambia las repeticiones (HU-134).** `dosis` lleva también `reps` y `segundos`, con los topes de `crRango` y lo mismo que
 escribe el editor a mano (`crDosis`). Donde hay una molestia no baja las repeticiones de lo que lleva peso (son más kilos) ni sube las de lo que no.

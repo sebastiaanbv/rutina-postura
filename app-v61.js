@@ -6913,9 +6913,19 @@ function calSessDel(iso,key){const h=loadHist(),x=h.find(e=>e.iso===iso&&e.key==
   let n=0;Object.keys(logs).forEach(id=>(logs[id]||[]).forEach(r=>{if(suya(r))n+=(r.sets||[]).length;}));
   if(!confirm("¿Borrar este entreno de "+x.name+(n?" y sus "+n+" "+plural(n,"serie","series"):"")+"?"))return;
   Object.keys(logs).forEach(id=>{logs[id]=(logs[id]||[]).filter(r=>!suya(r));if(!logs[id].length)delete logs[id];});
-  calBorra("Entreno borrado","El entreno vuelve",()=>jset("rp_logs",logs)&&jset("rp_history",h.filter(e=>e!==x)));}
-/* borrar del calendario: entero o nada, y con vuelta (HU-135) */
-function calBorra(txt,vuelta,fn){const foto=fotoClaves(["rp_logs","rp_history","rp_streak"]),pinta=()=>{renderHistory();scheduleRem();};sordo();
+  calBorra("Entreno borrado","El entreno vuelve",()=>jset("rp_logs",logs)&&jset("rp_history",h.filter(e=>e!==x))&&quitaVistos(day,key),["rp_checks","rp_logged"]);}
+/* HU-137: quitado un entreno del dia D, lo suyo vuelve a estar sin hacer: con sus vistos y su marca de volcado
+   ahi, repetirlo ese dia no guardaba lo hecho solo con visto. Se queda lo de otro rato de k que siga guardado y lo
+   marcado en el que este abierto. Va despues de quitarlo de rp_history. a: el dia al que se llevo, si no se borro */
+function quitaVistos(D,k,a){const C=loadChecks(),G=loadLogged(),c=(C[D]||{})[k]||{},g=(G[D]||{})[k]||{},abierta=sesionDe(k,D),log=abierta?sessLog(k):{},queda={};
+  (histIndex()[D]||[]).forEach(x=>{if(x.key===k)idsDe(x.ids).forEach(id=>{queda[id]=1;});});
+  const saca=(o,v,sigue)=>{const van=Object.keys(v).filter(id=>!queda[id]&&!sigue(id));if(!van.length)return false;
+    van.forEach(id=>{if(a){o[a]=o[a]||{};o[a][k]=Object.assign({},o[a][k],{[id]:v[id]});}delete v[id];});
+    if(!Object.keys(v).length)delete o[D][k];if(!Object.keys(o[D]).length)delete o[D];return true;},
+    dc=saca(C,c,id=>abierta&&(!g[id]||log[id])),dg=saca(G,g,()=>false);
+  return (!dc||jset("rp_checks",C))&&(!dg||jset("rp_logged",G));}
+/* borrar del calendario: entero o nada, y con vuelta (HU-135). mas: las otras claves que toca */
+function calBorra(txt,vuelta,fn,mas){const foto=fotoClaves(["rp_logs","rp_history","rp_streak"].concat(mas||[])),pinta=()=>{renderHistory();scheduleRem();};sordo();
   if(!fn()){volverA(foto);pinta();toast(NO_CUPO_LISTA,7000);return;}
   recalcStreak();pinta();avisoFoto(txt,foto,vuelta,pinta);}
 function calLogDel(mid){if(!mid)return;
