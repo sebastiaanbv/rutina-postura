@@ -5,7 +5,8 @@
    mat:lo que hace falta y no esta en EQ, pat:patron de movimiento, t:type de EX,
    load:lleva kilos, bw:cuenta el peso corporal, sets, reps o holdSec, rest,
    pasos:[2 a 4 frases], dif:1 facil · 2 pide tecnica · 3 avanzado,
-   yaEs:id de EX si la app ya lo trae}].
+   yaEs:id de EX si la app ya lo trae,
+   antes:como se llamaba (HU-95): quien lo agrego entonces lo tiene con ese nombre}].
    Los nombres y los pasos siguen a lo que enseña el DIBUJO, que en unos cuantos no
    es lo que dice su nombre en ingles (el slug): se escribieron mirando cada uno. */
 window.BIB=(function(){
@@ -58,7 +59,7 @@ b("cable-lateral-raise","Elevaciones laterales en polea","vuelos laterales en po
   ["Con las poleas abajo, párate en el centro y toma un agarre en cada mano, con los brazos a los lados.","Sube los brazos a los lados hasta la altura de los hombros, con los codos apenas flexionados.","Baja lento: la polea sigue tirando hasta abajo, no la sueltes. Con una sola polea, un brazo a la vez."]);
 b("front-raise","Elevaciones frontales con mancuernas","vuelos frontales|frontales con mancuernas","delt_anterior>delt_lateral,pecho","mancuerna","aisla_hombro",
   ["De pie, con una mancuerna en cada mano delante de los muslos.","Sube un brazo al frente, casi recto, hasta la altura del hombro.","Baja despacio y cambia de brazo, sin balancear el tronco."]);
-ya("rear-delt-fly","reverse_fly","pájaros con mancuernas|vuelos posteriores|hombro posterior","aisla_hombro");
+ya("rear-delt-fly","reverse_fly","reverse fly con mancuernas|vuelos posteriores|hombro posterior","aisla_hombro");
 b("reverse-pec-deck","Aperturas de pecho en máquina con agarres","fly en máquina|aperturas en máquina brazos rectos|máquina de aperturas","pecho>delt_anterior","maquina","aisla_pecho",
   ["Siéntate con la espalda contra el respaldo y toma los agarres a la altura del pecho, con los codos apenas flexionados.","Junta las manos al frente, abrazando, y aprieta el pecho un segundo.","Abre despacio hasta la línea de los hombros, sin pasarte atrás."]);
 b("face-pull","Jalón a la cara en polea (face pull)","tirón a la cara|remo a la cara|facepull","delt_posterior>espalda,trapecio_cuello","polea","aisla_hombro",
@@ -110,8 +111,8 @@ b("step-up","Subida al banco con mancuernas","subida al cajón|step up|escalón"
 ya("leg-extension","extension_cuadriceps","extensión de pierna|sillón de cuádriceps","aisla_cuadriceps");
 ya("leg-curl","curl_femoral","curl femoral|camilla femoral|femoral acostado|curl de pierna","aisla_isquios");
 ya("seated-leg-curl","curl_femoral_sentado","femoral sentado","aisla_isquios");
-b("hip-thrust","Hip thrust con barra","empuje de cadera con barra|elevación de cadera en banco|puente con barra en banco","gluteo>isquios,cuadriceps","barra","cadera",
-  ["Apoya la espalda alta en el borde del banco y la barra, con almohadilla, sobre la cadera.","Pies al ancho de la cadera, de modo que arriba las rodillas queden a 90 grados.","Empuja la cadera hasta alinear tronco y muslos y aprieta los glúteos un segundo.","Baja con control, con la barbilla metida y las costillas abajo."],{sets:4,rest:120,mat:"Banco",dif:2});
+b("hip-thrust","Empuje de cadera con barra (hip thrust)","hip thrust con barra|empuje de cadera con barra|elevación de cadera en banco|puente con barra en banco","gluteo>isquios,cuadriceps","barra","cadera",
+  ["Apoya la espalda alta en el borde del banco y la barra, con almohadilla, sobre la cadera.","Pies al ancho de la cadera, de modo que arriba las rodillas queden a 90 grados.","Empuja la cadera hasta alinear tronco y muslos y aprieta los glúteos un segundo.","Baja con control, con la barbilla metida y las costillas abajo."],{sets:4,rest:120,mat:"Banco",dif:2,antes:"Hip thrust con barra"});
 ya("glute-bridge","glute_bridge","elevación de cadera en el piso|puente","aisla_gluteo");
 b("good-morning","Buenos días con barra","good morning|bisagra con barra|inclinaciones con barra","isquios>lumbar,gluteo","barra","cadera",
   ["Apoya la barra sobre la parte alta de la espalda, no en el cuello, con los pies al ancho de la cadera.","Con las rodillas apenas flexionadas, lleva la cadera atrás y baja el pecho con la espalda recta.","Para al sentir tirantes los isquios y sube empujando la cadera al frente. Empieza con la barra sola."],{rest:120,dif:3});
@@ -135,7 +136,7 @@ ya("overhead-tricep-extension","extension_triceps_sobrecabeza_polea","copa en po
 ya("skull-crusher","press_frances","rompecráneos|extensión de tríceps acostado con barra","aisla_triceps");
 b("close-grip-bench-press","Press de banca con agarre cerrado","press cerrado|press para tríceps","triceps>pecho,delt_anterior","barra","empuje_h",
   ["Acuéstate y toma la barra al ancho de los hombros, no más junto: las muñecas sufren.","Bájala hasta la parte baja del pecho con los codos pegados al cuerpo.","Empuja hasta estirar los brazos, pensando en apretar los tríceps."],{reps:8,dif:2});
-ya("dip","fondos_paralelas","fondos|paralelas|dips","empuje_v",3);
+ya("dip","fondos_paralelas","fondos|paralelas|dips","empuje_h",3);
 b("assisted-dip","Fondos sentado en máquina","máquina de fondos|tríceps en máquina|dips en máquina","triceps>pecho,delt_anterior","maquina","aisla_triceps",
   ["Siéntate con la espalda apoyada y toma los agarres a los lados del cuerpo.","Empuja hacia abajo hasta estirar los brazos, con los hombros lejos de las orejas.","Sube despacio hasta que los codos queden a unos 90 grados."]);
 
@@ -174,7 +175,7 @@ b("landmine-press","Press con barra anclada a una mano","landmine|press landmine
   ["Con un extremo de la barra fijo en el piso, sostén el otro a la altura del hombro, con un pie adelantado.","Empuja hacia arriba y al frente hasta estirar el brazo, sin girar el tronco.","Vuelve despacio al hombro. Termina un lado y cambia."],{t:"reps_side",rest:90,mat:"Anclaje de barra",dif:2});
 b("chest-dip","Fondos para pecho","fondos inclinado al frente|paralelas para pecho","pecho>triceps,delt_anterior","pullbar","empuje_h",
   ["Súbete a las paralelas con los brazos estirados y las piernas dobladas hacia atrás.","Inclina el torso al frente y baja con los codos algo abiertos, hasta que el brazo quede paralelo al piso.","Empuja hasta estirar los brazos, sin perder la inclinación."],{reps:8,dif:3});
-b("weighted-dip","Fondos con peso","fondos lastrados|dips con lastre","triceps,pecho>delt_anterior","pullbar","empuje_v",
+b("weighted-dip","Fondos con peso","fondos lastrados|dips con lastre","triceps,pecho>delt_anterior","pullbar","empuje_h",
   ["Cuelga un disco del cinturón de lastre y súbete a las paralelas con los brazos estirados.","Baja con control hasta que el brazo quede paralelo al piso.","Empuja hasta arriba, sin que el disco se balancee."],{sets:4,reps:6,rest:150,load:true,bw:true,mat:"Cinturón de lastre",dif:3});
 b("machine-shoulder-press","Press de hombro en máquina","press militar en máquina|hombro en máquina","delt_anterior>delt_lateral,triceps","maquina","empuje_v",
   ["Ajusta el asiento para que los agarres queden a la altura de los hombros y apoya la espalda.","Empuja hacia arriba hasta casi estirar los brazos.","Baja despacio hasta los hombros, sin despegar la espalda baja."]);
@@ -214,7 +215,7 @@ ya("back-extension","hiperextension_banco","hiperextensiones|lumbares en banco|s
 ya("dumbbell-shrug","encogimientos_db","trapecios con mancuernas","aisla_hombro");
 
 /* ---- mas pierna y gluteo ---- */
-ya("goblet-squat","sentadilla_goblet","sentadilla copa|sentadilla con mancuerna","rodilla");
+ya("goblet-squat","sentadilla_goblet","sentadilla goblet|sentadilla con mancuerna","rodilla");
 ya("smith-machine-squat","sentadilla_smith","sentadilla guiada|sentadilla en multipower|sentadilla en máquina","rodilla");
 b("belt-squat","Sentadilla con cinturón","belt squat|sentadilla en máquina de cinturón","cuadriceps>gluteo,aductores","maquina","rodilla",
   ["Engancha el cinturón a la máquina, sobre la cadera, y párate en la plataforma con los pies al ancho de los hombros.","Suelta el seguro y baja la cadera entre las piernas, con el tronco derecho.","Sube empujando con todo el pie. La espalda casi no carga."],{rest:120});
@@ -239,7 +240,7 @@ b("barbell-glute-bridge","Puente de glúteo con barra","puente con barra en el p
   ["Acuéstate en el piso con las rodillas dobladas y la barra, con almohadilla, sobre la cadera.","Sujeta la barra y empuja con los talones hasta alinear tronco y muslos.","Aprieta los glúteos un segundo y baja con control."],{rest:120,reps:12});
 b("dumbbell-glute-bridge","Puente de glúteo con mancuerna","puente con peso|elevación de cadera con mancuerna","gluteo>isquios","mancuerna","aisla_gluteo",
   ["Boca arriba, rodillas dobladas, con una mancuerna apoyada sobre la cadera.","Empuja con los talones y sube la cadera hasta alinear tronco y muslos.","Aprieta los glúteos un segundo y baja despacio."],{reps:12});
-ya("dumbbell-hip-thrust","hip_thrust_db","empuje de cadera con mancuerna|elevación de cadera en banco","cadera");
+ya("dumbbell-hip-thrust","hip_thrust_db","hip thrust con mancuerna|elevación de cadera en banco","cadera");
 ya("smith-machine-hip-thrust","maquina_gluteo","hip thrust en máquina|hip thrust en smith|empuje de glúteo","cadera");
 b("smith-machine-romanian-deadlift","Peso muerto rumano en máquina Smith","rumano en smith|rumano guiado|multipower","isquios>gluteo,lumbar","maquina","cadera",
   ["Toma la barra de la Smith al ancho de los hombros, con los pies debajo y las rodillas apenas flexionadas.","Lleva la cadera atrás y baja hasta sentir tirantes los isquios.","Sube empujando la cadera al frente y apretando los glúteos."],{rest:120});
@@ -261,8 +262,8 @@ b("smith-machine-reverse-lunge","Zancada hacia atrás en máquina Smith","despla
   ["Con la barra de la Smith en la espalda alta, párate derecho debajo.","Da un paso atrás y baja hasta que la rodilla casi toque el piso.","Empuja con el pie de adelante para volver. Termina un lado y cambia."]);
 b("smith-machine-split-squat","Zancada estática en máquina Smith","sentadilla dividida en smith|estocada fija en smith","cuadriceps,gluteo>isquios","maquina","zancada",
   ["Con la barra de la Smith en la espalda alta, pon un pie adelante y el otro atrás, y no los muevas.","Baja recto hasta que la rodilla de atrás casi toque el piso.","Sube empujando con el pie de adelante. Termina un lado y cambia."]);
-b("heel-elevated-goblet-squat","Sentadilla goblet con talones elevados","sentadilla con cuña|goblet con discos en los talones","cuadriceps>gluteo","mancuerna","rodilla",
-  ["Apoya los talones en una cuña o en dos discos pequeños y sujeta la mancuerna contra el pecho.","Baja recto, dejando que las rodillas pasen la punta de los pies, hasta donde llegues con control.","Sube empujando con todo el pie."],{reps:12,rest:90,mat:"Cuña o discos"});
+b("heel-elevated-goblet-squat","Sentadilla copa con talones elevados (goblet)","sentadilla goblet con talones elevados|sentadilla con cuña|goblet con discos en los talones","cuadriceps>gluteo","mancuerna","rodilla",
+  ["Apoya los talones en una cuña o en dos discos pequeños y sujeta la mancuerna contra el pecho.","Baja recto, dejando que las rodillas pasen la punta de los pies, hasta donde llegues con control.","Sube empujando con todo el pie."],{reps:12,rest:90,mat:"Cuña o discos",antes:"Sentadilla goblet con talones elevados"});
 b("dumbbell-sumo-squat","Sentadilla sumo con mancuerna","sentadilla abierta|plié|sumo con mancuerna","gluteo,aductores>cuadriceps","mancuerna","rodilla",
   ["Pies bien abiertos y puntas hacia afuera, con una mancuerna colgando entre las piernas.","Baja la cadera recto, con las rodillas en la línea de los pies y el pecho arriba.","Sube empujando con los talones y aprieta los glúteos."],{reps:12,rest:90});
 b("dumbbell-sumo-deadlift","Peso muerto sumo con mancuernas","sumo con dos mancuernas","gluteo,aductores>isquios,lumbar","mancuerna","cadera",
@@ -330,8 +331,8 @@ b("bicycle-crunch","Abdominales bicicleta","bicicleta en el piso|crunch cruzado|
   ["Boca arriba, con las manos a los lados de la cabeza y las piernas en el aire.","Lleva un codo hacia la rodilla contraria mientras estiras la otra pierna.","Cambia de lado a ritmo lento, sin tirar del cuello."],{reps:20});
 b("mountain-climber","Escaladores","mountain climbers|escalador|rodillas al pecho en plancha","core>flexor_cadera,delt_anterior,cuadriceps","","core",
   ["En plancha alta, con las manos debajo de los hombros y el cuerpo en línea recta.","Lleva una rodilla hacia el pecho y cambia de pierna, como si corrieras.","La cadera se queda baja y quieta. Empieza lento."],{reps:20});
-ya("dead-bug","dead_bug","bicho muerto|insecto muerto","core");
-ya("bird-dog","bird_dog","pájaro perro|perro de caza|cuadrupedia alterna","lumbar");
+ya("dead-bug","dead_bug","dead bug|insecto muerto","core");
+ya("bird-dog","bird_dog","bird dog|pájaro perro|brazo y pierna contrarios|cuadrupedia alterna","lumbar");
 b("pallof-press","Press Pallof en polea","antirrotación en polea|pallof","core>delt_anterior","polea","core",
   ["Ponte de lado a la polea, a la altura del pecho, y sujeta el agarre con las dos manos contra el pecho.","Empuja las manos al frente hasta estirar los brazos, sin dejar que el cable te gire.","Aguanta dos segundos y vuelve. Termina un lado y cambia."],{t:"reps_side",reps:10});
 b("cable-woodchop","Leñador en polea de arriba hacia abajo","woodchop|leñador|giro en polea","core>espalda,delt_anterior","polea","core",
@@ -488,8 +489,8 @@ b("stability-ball-hamstring-curl","Encogimiento de rodillas con pelota","rodilla
 
 /* ---- con banda ---- */
 ya("banded-glute-bridge","puente_gluteo_banda","puente con banda|elevación de cadera con banda","aisla_gluteo");
-b("banded-hip-thrust","Hip thrust con banda","empuje de cadera con banda|elevación de cadera en banco con banda","gluteo>isquios","banda","cadera",
-  ["Apoya la espalda alta en el banco y pasa la banda sobre la cadera, bien sujeta a los lados.","Empuja con los talones hasta alinear tronco y muslos.","Aprieta los glúteos un segundo y baja con control."],{reps:15,rest:60,mat:"Banco"});
+b("banded-hip-thrust","Empuje de cadera con banda (hip thrust)","hip thrust con banda|empuje de cadera con banda|elevación de cadera en banco con banda","gluteo>isquios","banda","cadera",
+  ["Apoya la espalda alta en el banco y pasa la banda sobre la cadera, bien sujeta a los lados.","Empuja con los talones hasta alinear tronco y muslos.","Aprieta los glúteos un segundo y baja con control."],{reps:15,rest:60,mat:"Banco",antes:"Hip thrust con banda"});
 b("banded-frog-pump","Puente en mesa con banda","mesa invertida con banda|puente con manos atrás","gluteo>isquios,delt_posterior","banda","aisla_gluteo",
   ["Siéntate con las manos apoyadas atrás, los pies en el piso y la banda por encima de las rodillas.","Sube la cadera hasta que el tronco y los muslos queden en línea, empujando las rodillas hacia afuera.","Baja despacio, sin sentarte del todo."],{reps:12});
 b("banded-clamshell","Almeja con banda y pie elevado","almeja con pierna en el aire|clamshell elevado","gluteo>","banda","aisla_gluteo",
@@ -519,8 +520,8 @@ b("banded-lat-pulldown","Jalón al pecho con banda","jalón con liga|dorsales co
 ya("banded-pallof-press","pallof_banda","antirrotación con banda","core");
 b("banded-woodchop","Leñador con banda de abajo hacia arriba","woodchop con banda|giro con banda","core>delt_anterior,espalda","banda","core",
   ["Ancla la banda abajo y ponte de lado, tomándola con las dos manos junto a la cadera.","Sube las manos en diagonal hasta el hombro contrario, girando el tronco y los pies.","Vuelve despacio por la misma línea. Termina un lado y cambia."],{t:"reps_side"});
-b("banded-dead-bug","Dead bug con banda","bicho muerto con banda","core>flexor_cadera","banda","core",
-  ["Boca arriba, sujeta la banda con las manos hacia el techo y pásala por la planta de los pies, con las rodillas a 90 grados.","Pega la espalda baja al piso y estira una pierna contra la banda.","Vuelve y cambia de pierna, sin despegar la espalda baja."],{reps:16,dif:2});
+b("banded-dead-bug","Bicho muerto con banda (dead bug)","dead bug con banda|bicho muerto con banda","core>flexor_cadera","banda","core",
+  ["Boca arriba, sujeta la banda con las manos hacia el techo y pásala por la planta de los pies, con las rodillas a 90 grados.","Pega la espalda baja al piso y estira una pierna contra la banda.","Vuelve y cambia de pierna, sin despegar la espalda baja."],{reps:16,dif:2,antes:"Dead bug con banda"});
 
 /* ---- abdomen en el piso ---- */
 b("hollow-body-hold","Barquito sostenido","hollow hold|hollow body|posición hueca","core>flexor_cadera","","core",
@@ -576,8 +577,8 @@ b("lateral-shuffle","Desplazamiento lateral","lateral shuffle|pasos laterales r�
   ["Baja a media sentadilla, con el peso en la punta de los pies.","Muévete hacia un lado con pasos rápidos, sin cruzar los pies.","Frena, toca el piso si quieres, y devuélvete."],{holdSec:120});
 b("fast-feet","Pasos rápidos en escalera de agilidad","escalera de coordinación|fast feet|pies rápidos","gemelo>cuadriceps","","cardio",
   ["Pon la escalera en el piso y párate en un extremo, con las rodillas algo dobladas.","Pisa cada cuadro con los dos pies, uno detrás de otro, sobre la punta.","Primero sin pisar la cuerda, después más rápido."],{holdSec:180,mat:"Escalera de agilidad"});
-b("sprawl","Sprawl","caída de lucha|burpee con cadera abajo","core,cuadriceps>delt_anterior,pecho","","rodilla",
-  ["Desde una postura baja, apoya las manos en el piso.","Lanza las piernas atrás y deja que la cadera baje cerca del piso.","Trae los pies por fuera de las manos y vuelve a la postura baja."],{reps:10,rest:60,dif:2});
+b("sprawl","Caída a plancha (sprawl)","sprawl|caída de lucha|burpee con cadera abajo","core,cuadriceps>delt_anterior,pecho","","rodilla",
+  ["Desde una postura baja, apoya las manos en el piso.","Lanza las piernas atrás y deja que la cadera baje cerca del piso.","Trae los pies por fuera de las manos y vuelve a la postura baja."],{reps:10,rest:60,dif:2,antes:"Sprawl"});
 b("seal-jack","L en paralelas abriendo piernas","escuadra con apertura|l sit con apertura","core>flexor_cadera,aductores,triceps","pullbar","core",
   ["Sostente en las paralelas con los brazos estirados y las piernas al frente.","Abre las piernas hacia los lados sin bajarlas.","Ciérralas y repite. Si no aguantas la L, dobla las rodillas."],{reps:8,rest:60,dif:3});
 

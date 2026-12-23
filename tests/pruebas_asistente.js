@@ -9,7 +9,7 @@
   const F=Fixtures;
   /* clave de mentira, sin la forma de una de verdad (ver la prueba del repo) */
   const CLAVE="prueba-0000-no-es-una-clave-abcd";
-  const HOY_CONSENT={v:2,fecha:"2026-12-01"};
+  const HOY_CONSENT={v:3,fecha:"2026-12-01"};
   /* un juego de datos con el asistente listo: clave, permiso vigente y lo demas */
   function conIA(base,aj,extra){const d=typeof base==="function"?base():Object.assign({},base||{});
     d.__crudo=Object.assign({},d.__crudo||{},{ia_clave:CLAVE});
@@ -163,16 +163,20 @@
       app.sembrar(Object.assign(F.dueno(),{__crudo:{ia_clave:CLAVE}}));app.ajuste("asistente");
       expect(app.texto("#iaEstado")).toBe("Apagado: falta que aceptes lo que se envía.");
       /* lo que dice que se envia, en claro */
-      ["el texto que dictas o escribes","la lista de ejercicios","la unidad de peso","ni tu historial","no es un profesional de la salud"]
+      ["el texto que dictas o escribes","la lista de ejercicios","la unidad de peso","Salvo el entrenador, ninguna envía tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas","no es un profesional de la salud"]
         .forEach(t=>expect(app.texto("#setBody")).toContain(t));
       /* HU-80: entero en la misma tarjeta que «Acepto» y antes que el; plegado, con el resumen a la vista */
       const d=app.$("#iaDetalle"),caja=d.closest(".field"),ac=boton(app,"Acepto");
       expect([d.open,caja.contains(ac),!!(d.compareDocumentPosition(ac)&4)]).toEqual([false,true,true]);
       app.ev("IA_ENVIA").forEach(([n,t])=>{expect(d.textContent).toContain(n+":");expect(d.textContent).toContain(t.replace(/<[^>]*>/g,""));});
-      ["historial completo","fechas","peso corporal","medidas","notas","Anthropic","30 días","profesional de la salud"].forEach(t=>expect(caja.querySelector(".fh").textContent).toContain(t));
+      /* HU-89: el entrenador puede mirar mas, y el resumen a la vista lo dice */
+      ["El entrenador","tu historial","tu calendario","tu peso","tus medidas","tus notas","tus ajustes","Anthropic","30 días","profesional de la salud"].forEach(t=>expect(caja.querySelector(".fh").textContent).toContain(t));
+      /* las fotos, solo si las usa (HU-52) */
+      expect(app.texto("#setBody")).not.toContain("fotos");app.w.jset("rp_fotos",[{id:"uno",date:F.fecha(3),pose:app.ev("POSES[0][0]")}]);app.w.renderSettings();
+      expect(app.texto("#setBody")).toContain("Nunca tus fotos.");localStorage.removeItem("rp_fotos");app.w.renderSettings();
       expect(app.w.iaDisponible()).toBe(false);
       /* lo desplegado sigue asi al repintar */
-      d.open=true;app.w.renderSettings();expect(app.$("#iaDetalle").open).toBe(true);
+      app.$("#iaDetalle").open=true;app.w.renderSettings();expect(app.$("#iaDetalle").open).toBe(true);
       boton(app,"Acepto").click();
       const a=app.leer("ia_ajustes");
       expect(a.consentimiento.v).toBe(app.ev("IA_CONSENT"));expect(a.consentimiento.fecha).toBe(app.w.today());
@@ -357,11 +361,11 @@
 
     test("ningún archivo del repositorio contiene una cadena con forma de clave de Anthropic",async()=>{
       const re=new RegExp("sk-"+"ant-[A-Za-z0-9_-]{20,}");
-      const archivos=["index.html","sw.js","figs/dip.js","biblioteca.js","anatomia.js","tools/figuras.py","manifest.webmanifest","DISENO.md","LICENSE","docs/ia-claude.md","docs/benchmark.md",
+      const archivos=["index.html","entrenador.js","sw.js","figs/dip.js","biblioteca.js","anatomia.js","tools/figuras.py","manifest.webmanifest","DISENO.md","LICENSE","docs/ia-claude.md","docs/benchmark.md",
         "vendor/anthropic-sdk-1.24.0.js","vendor/LICENCIAS-anthropic-sdk-1.24.0.txt",".github/workflows/pruebas.yml",".gitignore",
         "tests/README.md","tests/run.py","tests/harness.html","tests/lib.js","tests/prelude.js","tests/fixtures.js",
         "tests/pruebas_logica.js","tests/pruebas_datos.js","tests/pruebas_pantallas.js","tests/pruebas_sw.js","tests/pruebas_avisos.js",
-        "tests/pruebas_progreso.js","tests/pruebas_letra.js","tests/pruebas_primera.js","tests/pruebas_asistente.js","tests/pruebas_guiado.js","tests/pruebas_biblioteca.js","tests/pruebas_agregar.js",
+        "tests/pruebas_progreso.js","tests/pruebas_letra.js","tests/pruebas_primera.js","tests/pruebas_asistente.js","tests/pruebas_entrenador.js","tests/pruebas_crear.js","tests/pruebas_casos.js","tests/pruebas_guiado.js","tests/pruebas_biblioteca.js","tests/pruebas_agregar.js",
         "tests/referencia_objetivos_v36.js","tests/referencia_progreso_v35.js","tests/referencia_records_v36.js"];
       for(const a of archivos){const r=await fetch("../"+a,{cache:"no-store"});
         expect([a,r.ok]).toEqual([a,true]);
@@ -450,10 +454,62 @@
       /* con huecos, lo que no cuadra sigue fuera */
       expect(app.w.iaValidaSerie(S(a,{reps:0}),c,{huecos:true}).motivo).toBe("las repeticiones no cuadran");});
 
+    test("negar un dolor no es tenerlo; lo dudoso, sí",app=>{
+      /* la respuesta normal a «¿te duele algo?» bloqueaba todos los ejercicios. Y al reves:
+         la mitad de estas frases, de la revision, se escapaban con una lista de excepciones */
+      const NO=["no me duele nada","no, no me duele nada","No nada de dolores","ninguna lesión","ninguna lesion ni dolor","no tengo dolores ni lesiones","sin dolores","sin molestias ni lesiones","no tengo ningún dolor",
+        "no no me duele es que me siento todo encorvado","ya no me duele el hombro","no me ha dolido nada","nada me duele","dolores no","lesiones ninguna","dolores no tengo","no, lesiones no, solo tengo 45 minutos",
+        "no me duele nada, pero quiero entrenar más el pecho","no me molesta nada","quiero entrenar sin lesionarme","para evitar lesiones","no quiero lesionarme","nunca me he lesionado","no estoy lesionada","no me duele, gracias",
+        "cero dolores","no hay molestias","no me duele nada ni tengo lesiones","no me duele ninguna parte","no tengo nada de dolor","no he tenido lesiones","sí, no me duele nada","no tengo dolor en ninguna parte",
+        "no me duele nada, gracias","no tengo dolor","ningún dolor","sin dolor","sin lesiones","cero dolor","no tengo ninguna molestia","quiero evitar lesiones","para no lesionarme","ya no me duele","no siento dolor","no hay lesiones",
+        "3 días, 45 minutos, gimnasio, sin lesiones","tres días y no tengo nada de dolor","ni dolor ni molestias","no tengo ni dolor ni lesiones","ninguna molestia","dolores ninguno","no presento dolores","nunca he tenido lesiones",
+        "tranquilo, no me duele nada, sube una serie al press","no he tenido molestias","gimnasio completo, 4 días, nada de dolor","el hombro ya no me duele","no tengo ningún dolor ni lesión","no, ninguna","todo bien, sin molestias",
+        "me siento bien sin dolores","hice todo sin dolor","no no me duele nada quiero ganar musculo","no tengo dolores tengo una hora","no me duele nada tengo 45 minutos","nada de dolores tres dias en el gimnasio",
+        "no me duele nada pero no puedo los jueves","no tengo ningun dolor quiero trabajar mas la espalda","no tengo lesiones y puedo ir cuatro dias","no me duele nada, ¿cómo voy?","no me duele nada, armame algo corto",
+        "no me duele nada, agrega face pull a tiron","no, sin lesiones, voy a un gimnasio completo","cero lesiones, 3 días, una hora","no me duele nada y quiero hacer pecho y espalda","la verdad no me duele nada",
+        "no tengo dolores ni lesiones ni nada","no, ninguna lesión, dale","no me duele nada gracias a Dios","dolor no tengo","no tengo ni dolores ni molestias, martes y viernes","no me duele nada, me siento muy bien",
+        "no me duele nada, dale con el plan"];
+      const SI=["no, me duele el hombro","no me duele el hombro","no me duele nada pero me molesta la rodilla","no me duele nada, solo un poco el hombro","no me duele nada, menos la rodilla","no me duele mucho","ya no me duele tanto",
+        "no puedo hacerlo sin dolor","no hay día sin dolor","no me duele cuando caliento","cuando caliento no me duele","tengo dolor","me duele","no sé si es dolor","no tengo un dolor fuerte","no aguanto el dolor","el dolor no se me quita",
+        "el dolor no se va","no es dolor, es un pinchazo","dolor en la espalda, lesiones no","no me duele la espalda pero sí el cuello me molesta","casi nada me duele","me lesioné la rodilla","tengo una lesión","estoy lesionado",
+        "no tengo lesiones pero me duele la espalda","sin dolor al empezar pero después me molesta","no me duele nada a veces la rodilla","no se me quita la molestia","no dejo de tener dolores",
+        "no me duele al bajar pero al subir la rodilla sí","no me duele nada más que la rodilla","no me duele nada fuera de la rodilla","no tengo dolor en el hombro izquierdo, en el derecho sí","no me duele nada más",
+        "aparte de la rodilla no me duele nada","no me duele nada si no corro","no me duele nada mientras no lo mueva","no tengo dolor de espalda pero de rodilla sí","antes no me dolía","no es que me duela, me molesta",
+        "ya no me duele la rodilla, ahora el hombro","ya no me duele como antes","ya no me duele ni la mitad pero sigue","nunca me dolió así","nunca me dolió así la espalda","nunca me duele y hoy me duele","no es un dolor normal",
+        "no es dolor muscular, es otra cosa","no es un dolor cualquiera","no es una molestia normal en el hombro","no es dolor de agujetas","sin dolor no puedo doblar la rodilla","me cuesta hacer press sin dolor",
+        "¿cómo hago press sin dolor en el hombro?","quiero volver a hacer sentadilla sin dolor","ojalá pudiera entrenar sin dolor","hace meses que quiero hacer remo sin molestias en la espalda","no me duele nada, bueno, el hombro un poco",
+        "no me duele nada, bueno el hombro","no me duele nada raro, el hombro como siempre","no me duele nada más, el hombro","ningún dolor nuevo, el de siempre en la rodilla","no tengo más molestias que la rodilla",
+        "no tengo dolor constante, va y viene","no tengo dolor en reposo","no tengo dolor permanente en la rodilla","no hay dolor al empezar, luego sí","nada me duele tanto como la rodilla","nada me duele más que esto",
+        "nunca me duele hasta hoy","no tengo dolor pero siento algo raro en el hombro","no es dolor pero siento algo raro en la rodilla","no es dolor, es como un corrientazo en la pierna","ya no me duele cuando camino, corriendo sí",
+        "ya no me duele la espalda, me pasó a la pierna","no tengo lesión nueva, es la misma del hombro","no tengo ninguna lesión nueva, la del hombro sigue","nunca me he lesionado así","no me duele solo el hombro",
+        "no solo me duele el hombro","no me deja dormir el dolor","no se me va la molestia","no puedo con el dolor de espalda","ya no aguanto el dolor","no tengo fuerza por el dolor","no hay día que no me duela",
+        "ni sentado se me quita el dolor","no me duele poco","claro que me duele","el hombro no me duele pero cruje y se hincha","me duele y no es nada","no me duele la espalda, me duele la cadera","no sé si es lesión",
+        "no creo que sea lesión pero me molesta","no quiero que me duela más","tengo menos dolor","con menos molestias que ayer","tampoco me duele tanto","no me duele tanto","casi no me duele","ya casi no me duele","apenas me duele",
+        "ya no tengo tanto dolor","no tengo tanto dolor","la rodilla no me duele, el codo un poco","no me duele nada en el hombro, en el codo sí","no me duele el hombro sino el codo","evitar lesiones: ya tuve una en la rodilla y me duele",
+        "hoy cero dolor de espalda, ayer mucho","no tengo dolor gracias a la pastilla","con la pastilla no me duele","si me tomo algo no me duele","no me duele si no lo muevo","mientras no lo mueva no me duele",
+        "no me duele nada solo cuando subo escaleras la rodilla","no tengo lesiones solo una tendinitis vieja en el codo y duele","no me duele nada pero el hombro izquierdo ahi va","no me duele nada gracias a que tomo ibuprofeno",
+        "no tengo dolor y no puedo levantar el brazo","ninguna lesion pero la espalda la tengo fastidiada","no me duele nada pero siento la lumbar rara","no me duele nada pero hoy me crujio la rodilla al agacharme",
+        "sin dolor pero con la rodilla inflamada","no tengo dolores fuertes","no tengo dolor todavia","ya no me duele nada hasta que levanto peso","no me duele nada en la mañana","no tengo ninguna lesion diagnosticada",
+        "no me duele nada cuando descanso","no tengo molestias en la pierna derecha","no me duele nada es la rodilla la que molesta","nada me duele excepto el cuello","ninguna molestia excepto en la muñeca",
+        "no tengo lesiones, me operaron la rodilla en marzo","no me duele nada pero tengo un nudo en la espalda","no me duele nada, la espalda ahí","no tengo dolor, tengo pinchazos en el codo","dolores no, pinchazos en la rodilla",
+        "dolores no muchos","lesiones no recientes","no me duele nada pero prefiero cuidar el hombro porque antes me dolia","el hombro ya no me duele, la muñeca sí","no me duele nada la espalda pero la cadera un poquito",
+        "no hay molestias graves","no me duele nada pero el codo me da guerra","no me duele nada pero mi rodilla no está bien","no tengo dolor pero la rodilla se me va","no me duele nada pero cuando hago press el hombro me molesta",
+        "no me duele nada y quiero hacer press pero el hombro me truena","no tengo dolores pero no puedo doblar bien la rodilla"];
+      expect(NO.filter(t=>app.w.detectarDolor(t))).toEqual([]);expect(SI.filter(t=>!app.w.detectarDolor(t))).toEqual([]);});
     test("detectarDolor: en código, sin tildes y por exceso",async app=>{
       ["me duele el hombro","Molestia en la rodilla","me dolió la espalda","noté un pinchazo","un tirón","esguince","está hinchado","DOLOR"]
         .forEach(t=>expect([t,app.w.detectarDolor(t)]).toEqual([t,true]));
       ["press de banca, tres series de 10 con 40 kilos","sentadilla 5x5","",null].forEach(t=>expect([t,app.w.detectarDolor(t)]).toEqual([t,false]));});
+    /* «Tirón» es una rutina de la app; y también lo que se siente en la espalda */
+    test("«tirón» es dolor cuando se lee como lesión, y no cuando es el nombre de la rutina",app=>{
+      const mal=[],mira=(l,v)=>l.forEach(t=>{if(app.w.detectarDolor(t)!==v)mal.push(t);});
+      mira(["un tirón","me dio un tirón","sentí un tirón en la espalda","siento tirón en el hombro","tengo tirones en el cuello","me dio tirón","el tirón del hombro sigue ahí","me quedó el tirón de ayer",
+        "tirón muscular","noté un pequeño tirón","me pegó un tirón haciendo remo","me dio un tirón el día de tirón","tirón en la espalda","ayer, en tirón, me dio un tirón","se me hizo un tirón","el tirón no se me quita","hice tirón en el hombro",
+        "tuve un tirón","con un tirón en el gemelo","el día de tirón me duele el codo"],true);
+      mira(["agrega face pull al día de tirón","hoy hice tirón: jalón 4 de 10 con 50","ayer tirón","cambia tirón al martes","pasa tirón para el jueves","me toca tirón","en tirón pon remo en T","tirón en la mañana","pon tirón en el jueves",
+        "empuje, tirón y pierna","hazme la de tirón más corta","una rutina de tirón de espalda y bíceps","el tirón del jueves","quiero dos días de tirón","me salté tirón","me salté el tirón","hice el tirón completo","quita el curl de tirón",
+        "la rutina Tirón está muy larga","ayer hice tirón y el jalón fue 4 de 10 con 55","mueve la rutina de tirón al viernes","sube el peso en el día de tirón","¿por qué el día de tirón lleva tanto bíceps?"],false);
+      expect(mal).toEqual([]);});
 
     test("«No proponer» ya no sale en Ajustes, pero lo guardado no se pierde: entra en la copia y vuelve igual al importarla",async app=>{
       await app.arrancar(conIA(F.dueno));const id=app.w.iaCandidatos()[0];
@@ -1145,11 +1201,12 @@
       expect(de).toContain("31 kg c/u × 6");expect(de).toMatch(/\| sí$/);expect(puntosFin(app)).toEqual(["Llegaste a 31 kg."]);});
 
     test("el permiso de la versión anterior no vale: Ajustes dice que cambió, lista lo que envía cada función y pide aceptarlo de nuevo",async app=>{
-      await app.arrancar(conIA(F.dueno,{consentimiento:{v:1,fecha:"2026-12-01"}}));
+      /* la 2 es la de antes del entrenador (HU-89) */
+      for(const v of [1,2]){await app.arrancar(conIA(F.dueno,{consentimiento:{v:v,fecha:"2026-12-01"}}));expect(app.w.iaDisponible()).toBe(false);}
       app.ajuste();expect(app.texto('#setBody [data-t="asistente"] .v.av')).toBe("Falta tu permiso");app.ajuste("asistente");
       expect(app.w.iaDisponible()).toBe(false);expect(app.texto("#iaEstado")).toContain("cambió lo que se envía");
       const t=app.texto("#setBody");
-      ["Dictar series:","Comentario al terminar:","la primera serie de la vez anterior","si anotaste una molestia","ni tu peso o tus medidas","ni tus notas"].forEach(x=>expect(t).toContain(x));
+      ["Entrenador:","tus molestias, tus notas, tu peso y tus medidas","Dictar series:","Comentario al terminar:","la primera serie de la vez anterior","si anotaste una molestia","ni tu peso o tus medidas","ni tus notas"].forEach(x=>expect(t).toContain(x));
       boton(app,"Acepto").click();expect(app.w.iaDisponible()).toBe(true);expect(app.leer("ia_ajustes").consentimiento.v).toBe(app.ev("IA_CONSENT"));});
   });
 
@@ -1611,7 +1668,9 @@
       await enSesion(app);const suya=()=>[app.leer("rp_rutinas"),app.leer("rp_extras"),app.w.puestosFijos(K).map(x=>x.id)],antes=suya();
       await pideAd(app,"Tengo menos tiempo",adapta([quitar(EP)]));accAd(app,0,"Aplicar");await cierraAdTexto(app);
       expect(ejes(app)).not.toContain(EP);
-      app.w.openAddEx(K);app.$("#addq").value=N(app,EP);app.w.addExList(K);expect(app.texto("#addList")).toContain("Nada con");
+      app.w.openAddEx(K);app.$("#addq").value=N(app,EP);app.w.addExList(K);
+      /* esta en la rutina y hoy no: se dice, y no hay nada que agregar ni que crear */
+      expect(app.$$("#addList .planopt").map(x=>x.dataset.ya)).toEqual([EP]);expect(app.texto("#addList")).toContain("Ya está en esta rutina; hoy queda fuera");
       app.w.closeSwap();await app.hasta(()=>!app.$("#swapov").classList.contains("show"),3000,"que se cierre la hoja");
       app.w.__iaFalsa.resp=dictado([S(EP,{peso_kg:40,reps:12})]);await dicta(app,"gemelos 40 por 12");
       expect(app.texto("#iaBody")).not.toContain("al guardar se agrega");libre(app);enIA(app,"Guardar").click();await cerrada(app);
