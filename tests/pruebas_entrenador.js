@@ -1588,6 +1588,11 @@
       /* en su sitio va lo que dice la app, y el numero que mandaba no queda en ninguna parte */
       expect(m.filter(([q,t,r])=>r===t||!/te propone|Los kilos los decide la app/.test(r))).toEqual([]);
       expect(lee(app,"¿cuánto hago en la hack?","Lo mismo que en la prensa.")).toBe("La app te propone 70 kg × 10 en Sentadilla en máquina inclinada.");});
+    test("«inclinado» en el nombre de un ejercicio no convierte los kilos en grados; los grados del banco sí se leen (v60)",async app=>{
+      await inicia(app);const mal=[];
+      for(const q of ["¿cuánto le pongo al press inclinado?","¿cuánto en la prensa inclinada?","¿cuánto hago en la sentadilla en máquina inclinada?"])for(const v of ["Sube a 83.","A 83.","Hazlo a 83 × 8.","Llévalo hasta 83."])if(/\b83\b/.test(lee(app,q,v)))mal.push([q,v]);
+      expect(mal).toEqual([]);
+      for(const [q,v] of [["¿a cuánto inclino el banco?","A 30."],["¿inclinación del banco?","Entre 30 y 45 grados."],["¿cómo pongo el banco en el press inclinado?","Pon el banco a 30 grados."],["¿cuánta inclinación?","A 30."]])expect([q,lee(app,q,v)]).toEqual([q,v]);});
 
     test("los números de una tarjeta, de un ejercicio sin kilos y de quien entrena en casa se leen; en casa, una mancuerna que no toca, no",async app=>{
       await inicia(app);const pasa=l=>l.map(([q,t])=>[t,lee(app,q,t,/duele/.test(q)?["codo"]:null)]);

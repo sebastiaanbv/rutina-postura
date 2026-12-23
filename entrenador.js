@@ -1284,7 +1284,7 @@ function entPesos(d,o,y,Q){const ej=o.de.concat(entDeQue(d)).filter(sinRepetir),
     if(/^ ?(?:×|x) ?\d/.test(b)&&v<=6&&(v<6||rep)||/(?:×|x) ?$/.test(a)&&v<=30||/\d(?: kg| kilos)? por $/.test(a)&&v<=30&&!lado)return 2;
     if(ENT_PUESTO.test(a)&&v<=31||/\b(?:edad|talla|estatura|mides|altura|velocidad|zona)(?: \S+)? $/.test(a)||ENT_RATO.test(a)||/^\W*$/.test(a)&&/^\)/.test(b))return 2;
     if(v<=31&&(/\bdel \d+ al $/.test(a)||/^\/(?:0?\d|1[0-2])\b/.test(b)||/\d\/$/.test(a)&&v<=12||/\b(?:el|del|desde el|hasta el) $/.test(a)&&!carga&&(ENT_YA.test(d)||Q.ya)))return 2;
-    if(/\b(?:asiento|respaldo|almohadilla|rodillo)\b/.test(y+" "+d)&&v<=12&&!carga||/\bgrados\b|\binclin|\bangulo|\brespaldo\b/.test(d+y)&&v<=90&&/\b(?:a|en|entre|hasta) (?:unos )?$/.test(a))return 2;
+    if(/\b(?:asiento|respaldo|almohadilla|rodillo)\b/.test(y+" "+d)&&v<=12&&!carga||/\bgrados\b|\binclin(?:acion|a|alo|ala|e|elo|o|ar|arlo|arla)\b|\bangulo|\brespaldo\b/.test(d+y)&&v<=90&&/\b(?:a|en|entre|hasta) (?:unos )?$/.test(a))return 2;
     if(v>=18&&/\b(?:a|de|desde|con|hasta) (?:los|tus|mis) $/.test(a)&&/\b(?:anos|edad|mis)\b/.test(y+" "+d)||v<=24&&/\blas $/.test(a)&&/\bhora\b/.test(y))return 2;
     /* contesta a «¿cuántas series?» o «¿cuánto descanso?» */
     if(Q.otra&&(/\bcuant[oa]s\b/.test(y)?!carga&&v<=30:v<=300&&!ENT_MATERIAL.test(d)))return 1;
