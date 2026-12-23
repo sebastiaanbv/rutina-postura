@@ -270,10 +270,13 @@
       +'return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}'};
   /* HU-103: el riel de ahora contra el de v41, letra a letra. Lo declarado, y nada mas: donde iba el icono
      de la rutina va su sigla (se comprueba cual y se vuelve al icono), y un dia ya hecho lleva su visto y
-     dice lo que se hizo (se cuenta y se deja aparte; esos los mira pruebas_coherencia.js) */
+     dice lo que se hizo (se cuenta y se deja aparte; esos los mira pruebas_coherencia.js). Desde HU-133, uno que ya
+     paso y quedo vacio lleva a ese dia en el Calendario: se comprueba que es de los que pasaron y se vuelve a lo de antes */
   const contraV41=(app,v41)=>{const a=app.$("#weekCard").cloneNode(true),b=app.doc.createElement("div"),p=app.w.loadPlan();let hechos=0;
     b.innerHTML=v41.renderWeek(v41.planShort);const B=[...b.querySelectorAll(".day")],A=[...a.querySelectorAll(".day")];expect([A.length,B.length]).toEqual([7,7]);
     A.forEach((d,i)=>{if(/, hecho\. Cambiar$/.test(d.getAttribute("aria-label"))){hechos++;d.replaceWith(B[i].cloneNode(true));return;}
+      const va=/^verDia\('/.test(d.getAttribute("onclick")),l=d.getAttribute("aria-label");expect([i,va]).toEqual([i,/\. Ver en el calendario$/.test(l)]);
+      if(va){expect(i<app.w.todayDow()).toBe(true);d.setAttribute("onclick","openPlan("+i+")");d.setAttribute("aria-label",l.replace("Ver en el calendario","Cambiar"));}
       const s=d.querySelector(".ab");if(!s)return;
       expect(s.textContent).toBe(app.w.planSigla(p[i]));s.outerHTML=app.w.ic(app.w.routIcon(p[i]),"xs");});
     return {igual:a.innerHTML===b.innerHTML,hechos:hechos};};
@@ -960,9 +963,9 @@
       const base=()=>pon(app,D(P,junta(antes(dia(12),1),[12,14,16].map(n=>ses(GE,n))),{rp_weekgoal:{[mas(dia(12),-7)]:3}}));
       await en(app,18,async()=>{base();app.w.openPlan(1);app.w.setPlan(GT);abre(app);expect(w(app).slice(0,3)).toEqual([3,3,2]);
         /* y se ve lo que se puso, no «Descanso»: parecia que no se habia guardado */
-        const dice=i=>app.$$(".week .day")[i].getAttribute("aria-label");expect(dice(1)).toBe("Martes: "+app.w.planShort(GT)+". Cambiar");
+        const dice=i=>app.$$(".week .day")[i].getAttribute("aria-label");expect(dice(1)).toBe("Martes: "+app.w.planShort(GT)+". Ver en el calendario");
         app.w.openPlan(3);app.w.setPlan("next:gym");abre(app);expect(dice(3)).toContain("Siguiente de Gimnasio");expect(w(app).slice(0,3)).toEqual([3,3,2]);
-        app.w.openPlan(1);app.w.setPlan("rest");abre(app);expect(dice(1)).toBe("Martes: Descanso. Cambiar");expect(w(app).slice(0,3)).toEqual([3,3,2]);
+        app.w.openPlan(1);app.w.setPlan("rest");abre(app);expect(dice(1)).toBe("Martes: Descanso. Ver en el calendario");expect(w(app).slice(0,3)).toEqual([3,3,2]);
         await app.w.entCarga();app.w.openPlan(1);app.w.setPlan(GT);expect(app.w.entVerSemana()).toContain("martes "+dia(13)+": "+GT+", nuevo, esta semana no se debe; nada");
         base();abre(app);const antesD=JSON.stringify([app.leer("rp_plan"),app.leer("rp_semana")]);app.w.ponerSemana();soloEstos(app,0,1,3,4);
         expect(app.texto("#semQue")).toContain("La meta pasa a 4 días de fuerza por semana.");expect(app.texto("#semQue")).toContain("Esta semana no se debe el que ya pasó.");
@@ -992,10 +995,10 @@
       await en(app,17,async()=>{pon(app,D(P,H,{rp_semana:S}));await app.w.entCarga();abre(app);
         expect([dice(4),linea("viernes"),w(app).slice(0,2)]).toEqual(["Viernes: sin asignar. Cambiar","viernes "+VIE+": nada, solo esta vez; nada",[2,2]]);
         /* a la vez, el que se pone hoy para el martes, que ya paso, se ve y no se debe */
-        app.w.openPlan(1);app.w.setPlan(GT);abre(app);expect([dice(1),dice(4),w(app).slice(0,2)]).toEqual(["Martes: "+app.w.planShort(GT)+". Cambiar","Viernes: sin asignar. Cambiar",[2,2]]);
+        app.w.openPlan(1);app.w.setPlan(GT);abre(app);expect([dice(1),dice(4),w(app).slice(0,2)]).toEqual(["Martes: "+app.w.planShort(GT)+". Ver en el calendario","Viernes: sin asignar. Cambiar",[2,2]]);
         expect(linea("martes")).toBe("martes "+dia(13)+": "+GT+", nuevo, esta semana no se debe; nada");
         /* una copia de la v58 trae null en los dos: entra entera y se lee como entonces */
-        pon(app,D(P,H,{rp_semana:{[VIE]:null}}));expect(app.leer("rp_semana")).toEqual({[VIE]:null});abre(app);expect([dice(4),w(app).slice(0,2)]).toEqual(["Viernes: "+app.w.planShort(GP)+". Cambiar",[2,2]]);});
+        pon(app,D(P,H,{rp_semana:{[VIE]:null}}));expect(app.leer("rp_semana")).toEqual({[VIE]:null});abre(app);expect([dice(4),w(app).slice(0,2)]).toEqual(["Viernes: "+app.w.planShort(GP)+". Ver en el calendario",[2,2]]);});
       app.reiniciarMemoria();});
     test("marcarlo después de fallar no la salva: un día que ya pasó no se toca ni a mano ni con el entrenador",async app=>{
       await app.w.entCarga();const suelta=l=>app.ev("ENT_TIPOS").dias_sueltos.v({tipo:"dias_sueltos",dias:l.map(n=>({dia:dia(n),toca:"descanso"}))});

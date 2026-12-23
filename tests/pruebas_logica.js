@@ -906,10 +906,11 @@
      Calcular el objetivo de hoy de todos los ejercicios de todas las rutinas
      no escribe nada ni crea claves, y ningun objetivo sale roto. Tiene que ser
      la primera prueba del escenario: mira los datos recien arrancados.
-     CLAVES_V35: las claves que ya usaba v35, mas rp_schema (v36). */
+     CLAVES_V35: las claves que ya usaba v35, mas las que pone el arranque: rp_schema (v36)
+     y rp_planes, desde cuando esta la semana puesta (HU-133). */
   const CLAVES_V35=["rp_bw","rp_checks","rp_custom","rp_doses","rp_extras","rp_history","rp_lastexport","rp_logged",
     "rp_logs","rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_session","rp_streak","rp_swaps",
-    "rp_theme","rp_weekgoal","rp_schema"];
+    "rp_theme","rp_weekgoal","rp_schema","rp_planes"];
   const nuevas=app=>app.claves().filter(k=>CLAVES_V35.indexOf(k)<0);
   /* con la lista declarada, en casa ninguna subida propone una mancuerna que no hay */
   function sinEscribir(app){app.reiniciarMemoria();

@@ -247,12 +247,14 @@
   escenario("Inicio · riel, márgenes y rp_hoy dañado",()=>F.conHoy(F.dueno(),{plan:"gym_tiron"}),()=>{
     test("la hoja del riel dice «Todos los <día>» y cómo cambiar solo hoy; tocar una rutina sigue cambiando ese día",async app=>{
       const dias=["lunes","martes","miércoles","jueves","viernes","sábados","domingos"];
-      for(let d=0;d<7;d++){app.$$("#weekCard .day")[d].click();
+      /* un dia que paso y quedo vacio lleva a ese dia en el Calendario (HU-133, pruebas_ayer.js): su hoja, por openPlan */
+      const hoy=app.w.todayDow(),abre=d=>{const b=app.$$("#weekCard .day")[d];if(/Ver en el calendario$/.test(b.getAttribute("aria-label"))){expect(d<hoy).toBe(true);app.w.openPlan(d);}else b.click();};
+      for(let d=0;d<7;d++){abre(d);
         expect(app.texto("#planTitle")).toBe("Todos los "+dias[d]);
         expect(app.texto("#planBody")).toContain("Para cambiar solo hoy, usa «Otra rutina hoy»");
         expect(app.$$("#planBody .planopt").length).toBe(13);   /* las 9, descanso, sin asignar y los dos «Siguiente de…» (HU-27) */
         app.w.closePlan();await cierra(app);}
-      app.$$("#weekCard .day")[2].click();opcion(app,"cuello_rostro").click();await cierra(app);
+      abre(2);opcion(app,"cuello_rostro").click();await cierra(app);
       expect(app.leer("rp_plan")[2]).toBe("cuello_rostro");
       expect(localStorage.getItem("rp_hoy")).toBe(null);});
     /* la pista vive dentro de la tarjeta de la semana (HU-84), de filo a filo */
@@ -272,7 +274,7 @@
         pon(app,Object.assign(F.conHoy(F.dueno(),{plan:"gym_tiron"}),{__crudo:{rp_hoy:v}}));
         expect({[v]:titulo(app)}).toEqual({[v]:"Tirón"});});});
     test("un toque doble al abrir el riel o «Otra rutina hoy» no elige una opción: la hoja espera al siguiente",async app=>{
-      for(const abre of [()=>app.$("#weekCard .day").click(),()=>app.w.openPlan(3),()=>app.w.openHoy()]){
+      for(const abre of [()=>app.$("#weekCard .day.on").click(),()=>app.w.openPlan(3),()=>app.w.openHoy()]){
         pon(app,F.conHoy(F.dueno(),{plan:"gym_tiron"}));const antes=app.foto();abre();
         laOpcion(app,"gym_pierna").click();
         expect(app.foto()).toEqual(antes);expect(app.$("#planov").classList.contains("show")).toBe(true);

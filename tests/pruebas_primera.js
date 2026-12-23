@@ -303,7 +303,8 @@
         expect(app.$(".app").inert).toBe(!!app.$(".hoja.show"));
         /* y lo que no se puede leer, apartado letra por letra (HU-60) */
         const mal=nombre==="claves dañadas"?["rp_corrupto_rp_prefs"]:[];
-        expect(app.claves().filter(k=>dato(k)==null&&k!=="rp_schema"&&k!=="rp_weekgoal")).toEqual(mal);
+        /* con semana puesta, desde cuando lo esta (HU-133); sin ella, ni eso */
+        expect(app.claves().filter(k=>dato(k)==null&&k!=="rp_schema"&&k!=="rp_weekgoal")).toEqual(mal.concat((v35.rp_plan||[]).some(v=>v)?"rp_planes":[]));
         mal.forEach(k=>expect(app.leer(k)).toBe(crudo.rp_prefs));
         expect(localStorage.getItem("rp_prefs")).toBe(dato("rp_prefs"));
         const p=v35.rp_prefs||{};

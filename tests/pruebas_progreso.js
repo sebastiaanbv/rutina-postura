@@ -476,11 +476,11 @@
       /* HU-17 mide en reps lo que va sin peso solo leyendo rp_logs: con los
          datos tal como los dejo v35 (sin rp_schema) no hay claves nuevas, ni
          escribe nada al pintar o al medir. Las claves de v35, mas rp_schema
-         (v36): la misma lista que CLAVES_V35 de pruebas_logica.js */
+         (v36) y rp_planes (HU-133): la misma lista que CLAVES_V35 de pruebas_logica.js */
       test("con los datos de v35, medir en reps no escribe nada ni crea claves",app=>{
         const permitidas=["rp_bw","rp_checks","rp_custom","rp_doses","rp_extras","rp_history","rp_lastexport","rp_logged",
           "rp_logs","rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_session","rp_streak","rp_swaps",
-          "rp_theme","rp_weekgoal","rp_schema"];
+          "rp_theme","rp_weekgoal","rp_schema","rp_planes"];
         expect(app.claves().filter(k=>permitidas.indexOf(k)<0)).toEqual([]);
         expect(app.leer("rp_schema")).toBe(app.ev("SCHEMA"));
         tab(app,"progress");

@@ -59,7 +59,7 @@
       const h=[5,7,9,12,14,16].map((n,i)=>{const d="2026-10-"+String(n).padStart(2,"0"),k=["gym_empuje","gym_tiron","gym_pierna"][i%3];return {iso:d+"T20:00:00.000Z",day:"",date:d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4),key:k,name:k,sets:12,vol:100,exDone:5,exTotal:5,dur:40,id:d+"_"+k};});
       await app.enZona("America/Bogota",async()=>{
         /* arrancar cambiaria de ventana, y con ella el reloj */
-        app.sembrar(masa({rp_plan:["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],rp_history:h,rp_weekgoal:{"2026-10-05":3}}));app.reiniciarMemoria();app.w.mergeCustom();app.w.renderHome();await abre(app);const w=()=>{const x=app.w.weekStats();return [x.hechas,x.goal,x.racha];},antes=w(),A=rp();expect(antes.slice(0,2)).toEqual([3,3]);
+        app.sembrar(masa({rp_plan:["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],rp_history:h,rp_weekgoal:{"2026-10-05":3}}));app.reiniciarMemoria();app.w.mergeCustom();app.w.apuntaPlan();app.w.renderHome();await abre(app);const w=()=>{const x=app.w.weekStats();return [x.hechas,x.goal,x.racha];},antes=w(),A=rp();expect(antes.slice(0,2)).toEqual([3,3]);
         pide(app,"4","60");arma(app);expect(dice(app)).toContain("La meta pasa a 4 días de fuerza por semana.Esta semana no se debe el que ya pasó.");expect(rp()).toEqual(A);
         toca(app,"Aplicar");expect(app.w.weekGoal()).toBe(4);expect(w()).toEqual(antes);
         toca(app,"Deshacer");expect(w()).toEqual(antes);const q=rp();delete q.ia_cambios;expect(q).toEqual(A);
