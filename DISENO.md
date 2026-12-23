@@ -1015,11 +1015,17 @@ siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro no
   aperturas inversas comparten músculo y no son lo mismo. Solo en el gimnasio: en casa no hay máquina que se ocupe, el remo a
   una mano va apoyado y el inclinado no, y el botón le quitaba alto a la figura con la letra grande.
 
+### Publicar v56
+
+`VERSION` pasa a «v56 · a prueba de todo», el código a `app-v56.js` y **`CACHE` sube a `mi-rutina-v44`**. Ninguna clave nueva, y un
+campo: `planDesde`, el día en que se puso el plan, en `rp_prefs` (HU-110). Sin él, como antes. Una copia de ahora abierta en la
+v55 no da error y lo conserva.
+
 ### Publicar v55
 
-`VERSION` pasa a «v55 · pulido», el código a `app-v55.js` y **`CACHE` sube a `mi-rutina-v43`**. Ninguna clave nueva, y tres
-campos: `a`, los kilos de ayuda, en las series de `rp_logs` y en `rp_reset` (HU-104); `completa`, en las entradas de
-`rp_history` (HU-106); y `planDesde`, el día en que se puso el plan, en `rp_prefs` (HU-110). Una copia de antes entra igual; una de ahora abierta en la v54 no da error y conserva los tres.
+`VERSION` pasa a «v55 · pulido», el código a `app-v55.js` y **`CACHE` sube a `mi-rutina-v43`**. Ninguna clave nueva, y dos
+campos: `a`, los kilos de ayuda, en las series de `rp_logs` y en `rp_reset` (HU-104), y `completa`, en las entradas de
+`rp_history` (HU-106). Una copia de antes entra igual; una de ahora abierta en la v54 no da error y conserva los dos.
 
 ### Publicar v54
 
