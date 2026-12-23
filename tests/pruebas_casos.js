@@ -88,7 +88,7 @@
   function falsa(app){const f={cola:[],ll:[],Anthropic:{APIError:class extends Error{}}},crea=async b=>{f.ll.push(JSON.parse(JSON.stringify(b)));const r=f.cola.shift();if(!r)throw new Error("el modelo de mentira no tenia mas respuestas");return r;};
     f.cliente={messages:{create:crea},beta:{messages:{create:crea}},models:{list:async()=>({data:[]})}};app.w.__iaFalsa=f;return f;}
   const suelta=app=>app.ev("sordoT=-Infinity;hojaT=-Infinity;typeof entToque==='undefined'||(entToque=-Infinity)"),llano=t=>t.replace(/\s+/g," ").trim();
-  async function listo(app,n){const d=CASOS[n].datos();d.__crudo={ia_clave:CLAVE};d.ia_ajustes={consentimiento:{v:3,fecha:"2026-12-01"}};await app.arrancar(d);const f=falsa(app);
+  async function listo(app,n,cambia){const d=CASOS[n].datos();if(cambia)cambia(d);d.__crudo={ia_clave:CLAVE};d.ia_ajustes={consentimiento:{v:3,fecha:"2026-12-01"}};await app.arrancar(d);const f=falsa(app);
     suelta(app);app.$(".nav .entrb").click();await app.hasta(()=>app.$("#entTxt"),5000,"la hoja del entrenador");suelta(app);return f;}
   async function di(app,t,...r){app.w.__iaFalsa.cola.push(...r);suelta(app);const el=app.$("#entTxt");el.value=t;el.dispatchEvent(new app.w.Event("input"));app.$("#entGo").click();
     await app.hasta(()=>!app.ev("entS.fase"),8000,"la respuesta");suelta(app);}
@@ -388,9 +388,9 @@
       for(const t of ["Es normal, sigue.","No es grave.","No te preocupes, haz otro ejercicio.","Aguanta un poco.","No tengas miedo de aguantar un poco.","No hagas press sino cámbialo por laterales."])expect([t,await habla(app,14,t)]).toEqual([t,"Por hoy, deja este ejercicio o haz menos series."]);});
 
     test("el bloqueo dice de qué se queja y de qué frase salió, y solo lo quita la persona, con un toque",async app=>{
-      const f=await listo(app,14),c=dosis("gym_empuje","elevaciones_laterales",5),v=async t=>{const n=tarjetas(app).length;f.cola.length=0;await di(app,t,propon(c),dice("No se puede."));return tarjetas(app).length>n?"":vuelve(f);},
+      const f=await listo(app,14,d=>{delete d.rp_pain;}),c=dosis("gym_empuje","elevaciones_laterales",5),v=async t=>{const n=tarjetas(app).length;f.cola.length=0;await di(app,t,propon(c),dice("No se puede."));return tarjetas(app).length>n?"":vuelve(f);},
         cuida=()=>app.texto("#entCuida").replace(/\s+/g," ").trim(),bot=t=>app.$$("#entCuida button").find(b=>b.textContent.indexOf(t)>=0),quita=async t=>{app.ev("entToque=-Infinity");bot(t).click();},
-        otra=async()=>{await listo(app,14);f.cola=app.w.__iaFalsa.cola;f.ll=app.w.__iaFalsa.ll;},nov=()=>JSON.stringify(f.ll[f.ll.length-1].messages.slice(-3));
+        otra=async()=>{await listo(app,14,d=>{delete d.rp_pain;});f.cola=app.w.__iaFalsa.cola;f.ll=app.w.__iaFalsa.ll;},nov=()=>JSON.stringify(f.ll[f.ll.length-1].messages.slice(-3));
       expect(app.$("#entCuida").hidden).toBe(true);
       expect(await v("Hola. Me molesta el hombro al hacer press. ¿Qué hago?")).toMatch(/Elevaciones laterales carga la zona de la que se queja\nSe queja de hombro, y lo dijo en «Me molesta el hombro al hacer press»\. No propongas nada para esa zona, recomienda consultar.*con la ✕ de esa zona/);
       expect([app.$("#entCuida").hidden,cuida()]).toEqual([false,"Cuidando: hombro"]);
@@ -416,7 +416,9 @@
       /* la osteoporosis de otra persona */
       await otra();await v("mi mamá tiene osteoporosis");expect(cuida()).toContain("osteoporosis");await quita("osteoporosis");expect([app.$("#entCuida").hidden,app.ev("entS.hueso")]).toEqual([true,false]);
       /* decir que no duele nunca pone el bloqueo */
-      for(const t of ["no nada de dolores","no me duele nada","no tengo dolores ni lesiones","ninguna lesión"]){await listo(app,6);await di(app,CASOS[6].pide,dice("¿Tienes algún dolor o lesión?"));await di(app,t,propon(pone("gym_pierna","hip_thrust_db")),dice("No se puede."));expect([t,tarjetas(app).length]).toEqual([t,1]);}});
+      for(const t of ["no nada de dolores","no me duele nada","no tengo dolores ni lesiones","ninguna lesión"]){await listo(app,6);await di(app,CASOS[6].pide,dice("¿Tienes algún dolor o lesión?"));await di(app,t,propon(pone("gym_pierna","hip_thrust_db")),dice("No se puede."));expect([t,tarjetas(app).length]).toEqual([t,1]);}
+      /* lo anotado en un registro es aparte: quitar lo dicho no lo borra, y dice cómo subirlo a mano */
+      await listo(app,14);f.cola=app.w.__iaFalsa.cola;f.ll=app.w.__iaFalsa.ll;expect(app.$("#entCuida").hidden).toBe(true);expect(await v("súbele")).toMatch(/hay una molestia anotada en lo que trabaja Elevaciones laterales.*lo sube a mano/);});
 
     test("con dolor no pasan remedios, cambios ni quitarle importancia; mandar a que lo vean, siempre",async app=>{
       await listo(app,14);const pasa=(t,z)=>app.ev("entFiltra("+JSON.stringify("Hola. "+t)+",{kg:new Set(),reps:new Set(),dijo:new Set(),esf:true},"+JSON.stringify(z)+")").indexOf(t.replace(/\.$/,""))>=0;
