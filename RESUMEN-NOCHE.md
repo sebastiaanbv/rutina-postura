@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v59 · Sin trabas | en revisión | «Que la app la arme» con una molestia anotada · «Editar rutina» (tocar un ejercicio, y «Dejarla en 60 min») · Calendario → «Añadir series» · un ejercicio tuyo sin animación |
 | v58 · A tu medida | publicada | «Nueva rutina» → «Que la app la arme» · la propuesta de una serie que hiciste al límite · la app con la letra al doble |
 | v57 · Con cabeza | publicada | Calendario → un día que viene → «Descansar toda la semana» · «¿Menos tiempo?» · la propuesta de peso · Progreso → «Estancado» |
 | v56 · A prueba de todo | publicada | Calendario → un entreno a medias · Inicio → «Tu semana» · «Agregar ejercicio» con una molestia anotada |
@@ -28,6 +29,22 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v59 en palabras simples
+
+**Qué cambia**
+
+- **Una molestia ya no te desarma la semana.** «Que la app la arme» pregunta si sigue molestando, quita solo lo que carga esa articulación y reparte de otra forma. Dice a qué metas no llega. Lo que duele no entra nunca.
+- **Cuenta lo que entrenaste.** Un entreno con la mayor parte de las series hechas suma en la semana aunque falten ejercicios. A un entreno apuntado sin series se le añaden a mano desde el Calendario, con lo de la última vez ya puesto, y corregir una serie corrige también el resumen y los récords de ese día.
+- **Un día ligero no le baja la carga al pesado.** El mismo ejercicio en dos rutinas conserva la de cada una, y la app dice de dónde sale el número.
+- **El entrenador contesta lo que se le pregunta** (cuánto pesa la barra, cómo calentar) sin inventar tu carga, y puede recordar lo que le aceptes: «Lo que sé de ti», en «Cambios», para verlo, corregirlo o borrarlo.
+- **Las variantes corrientes traen animación.** La de su gesto, y dice «Parecida a…» cuando no es la suya. También en ejercicios que ya habías creado: te la ofrece.
+- **A mano también.** Series, repeticiones y descanso se cambian en «Editar rutina», y «Dejarla en 60 min» acorta para siempre una rutina larga, viéndolo antes.
+- **Detalles:** los avisos ya no tapan los botones de la serie, los nombres largos se leen enteros, y armar otra semana reemplaza las rutinas armadas que nunca usaste.
+
+**Tus datos** entran igual. «Lo que sé de ti» se guarda solo en el teléfono: no va en la copia, y se le envía a Claude solo si usas el entrenador.
+
+**Sin comprobar:** un teléfono de verdad y el entrenador con una clave de verdad.
 
 ## v58 en palabras simples
 

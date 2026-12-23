@@ -627,7 +627,7 @@ const SECDOSE={
 };
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v58 · a tu medida";
+const VERSION="v59 · sin trabas";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -6861,10 +6861,10 @@ function setRir(n){curRir=curRir===n?null:n;
    Ajustes: ahi la lista ya dice que pesos existen. Tampoco en casa con la
    lista, en lo que alli se hace con mancuernas (availDB con la rutina). */
 function incChipHTML(id){if(availDB(id,curRoutine))return "";const v=incFor(id,curRoutine);
-  return `<button type="button" class="chip incchip${v?"":" add"}" id="incchip" onclick="toggleIncPick()" aria-expanded="false" aria-controls="incpick">${v?(conAyuda(id)?"Cambia":"Sube")+" de a "+fmtW(v)+" kg":conAyuda(id)?"¿De a cuánto cambia?":"¿De a cuánto sube?"}</button>`;}
+  return `<button type="button" class="chip incchip${v?"":" add"}" id="incchip" onclick="toggleIncPick()" aria-expanded="false" aria-controls="incpick">${v?(conAyuda(id)?"Cambia":"Sube")+" de a "+fmtC(v)+" kg":conAyuda(id)?"¿De a cuánto cambia?":"¿De a cuánto sube?"}</button>`;}
 function incPickHTML(id){if(availDB(id,curRoutine))return "";const v=incFor(id,curRoutine);
   return `<div class="incpick" id="incpick" role="group" aria-label="De a cuánto ${conAyuda(id)?"cambia la ayuda":"sube el peso"}" hidden><span>De a cuánto ${conAyuda(id)?"cambia la ayuda":"sube"}, en kg${v?" (toca el marcado para quitarlo)":""}</span><div class="mchips">`
-    +SALTOS.map(x=>`<button type="button" class="mchip${v===x?" on":""}" onclick="setInc(${x})" aria-pressed="${v===x}">${fmtW(x)}</button>`).join("")+`</div></div>`;}
+    +SALTOS.map(x=>`<button type="button" class="mchip${v===x?" on":""}" onclick="setInc(${x})" aria-pressed="${v===x}">${fmtC(x)}</button>`).join("")+`</div></div>`;}
 function toggleIncPick(){const p=$("incpick"),b=$("incchip");if(!p)return;p.hidden=!p.hidden;
   if(b)b.setAttribute("aria-expanded",String(!p.hidden));}
 /* tocar el salto marcado lo quita. La propuesta que nadie toco se rehace con
@@ -6876,7 +6876,7 @@ function setInc(v){const s=steps[stepi];if(!s)return;const all=loadInc(),sg=sugg
   repinta();
   /* el foco vuelve al chip: con teclado no se pierde al repintar */
   const c=$("incchip");if(c)try{c.focus({preventScroll:true});}catch(e){}
-  const va=conAyuda(s.id)?"cambia":"sube";toast(quita?`Vuelve a ${va==="sube"?"subir":"cambiar"} como antes`:`${ic("check","sm")} Ahora ${va} de a ${fmtW(v)} kg`);}
+  const va=conAyuda(s.id)?"cambia":"sube";toast(quita?`Vuelve a ${va==="sube"?"subir":"cambiar"} como antes`:`${ic("check","sm")} Ahora ${va} de a ${fmtC(v)} kg`);}
 /* ---- molestia articular (v35) ----
    RP Hypertrophy pregunta por dolor articular tras cada ejercicio. Aqui es un
    toque: se guarda la fecha en rp_pain, y ni hoy (dueleHoy) ni la proxima vez se

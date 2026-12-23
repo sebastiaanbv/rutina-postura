@@ -1281,6 +1281,13 @@ perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro
 - **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
   horas y la descarga (al volver a abrir, dos archivos).
 
+### Publicar v59
+
+`VERSION` pasa a «v59 · sin trabas», el código a `app-v59.js` y **`CACHE` sube a `mi-rutina-v47`**. Una clave nueva, `ia_notas`
+(«Lo que sé de ti»), que no va en la copia. Campos nuevos, todos opcionales: `arma` en las rutinas que armó la app,
+`rp_prefs.planQuita`, `serBase` y `serBaseDone` en el historial, y `par` y `sinFig` en los ejercicios propios. En `rp_semana`, `""` es
+«nada, solo esa vez» y `null` un día nuevo que ya había pasado. Una copia de ahora abierta en la v58 entra entera.
+
 ### Publicar v58
 
 `VERSION` pasa a «v58 · a tu medida», el código a `app-v58.js` y **`CACHE` sube a `mi-rutina-v46`**. Ninguna clave nueva de
