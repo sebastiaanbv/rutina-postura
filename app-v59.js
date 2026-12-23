@@ -2524,7 +2524,7 @@ const pesadoPierna=id=>(EX[id]||{}).load===true&&patronDe(id)==="rodilla"&&/^(ma
   opcionalDe=(k,id,o)=>((ROUTINES[k]||{}).extras||[]).indexOf(id)>=0&&relevable(o)&&releva(id,o);
 /* HU-127: en casa, cuanto pide cada uno: 0, con apoyo (la pared, la silla, la mano); 2, el que carga el cuerpo o la espalda sin el; los
    demas, 1. x: un id, o uno de la biblioteca (por su dibujo). De la pared al suelo no es un relevo igual: se dice, y va detras */
-const EXIGE={flexiones_pared:0,sentadilla_silla:0,zancada_estatica:0,flexiones:2,sentadilla_goblet:2,remo_inclinado:2,cuello_flexion_supina:2,cuello_extension_manual:2,"chair-dip":2,"banded-frog-pump":2},
+const EXIGE={flexiones_pared:0,sentadilla_silla:0,zancada_estatica:0,glute_bridge:0,puente_gluteo_banda:0,flexiones:2,sentadilla_goblet:2,remo_inclinado:2,cuello_flexion_supina:2,cuello_extension_manual:2,"chair-dip":2,"banded-frog-pump":2},
   exigeDe=x=>{const b=typeof x==="object",v=EXIGE[b?x.s:x in EXIGE?x:(EX[x]||{}).fig];return v!=null?v:b&&x.dif||1;},
   masExige=(k,x,o)=>(ROUTINES[k]||{}).group!=="Gimnasio"&&exigeDe(x)>exigeDe(o);
 /* si en el puesto o, con id, va en el calentamiento. En casa, un calentamiento que hace lo mismo que el del puesto ocupa el
@@ -2967,10 +2967,20 @@ function ocupa(k,o){const x=enHueco(k,o);return x?x.id:delPrograma(k,o);}
 function enHueco(k,o){return filasDe(k,undefined,undefined,null).find(f=>huecoDe(f)===o&&!f.hecho)||null;}
 /* HU-20: la alternativa que se ofrece con molestias repetidas en id, o null.
    Solo de lo que la rutina declara y con los mismos vetos que la hoja; si el que
-   molesta ya era el sustituto, primero el original */
+   molesta ya era el sustituto, primero el original. En casa, nunca uno que exija mas (HU-127) */
 function alternaDe(k,id){const o=molestiasDe(id)>=2?origenDe(k,id):null,dec=o&&(ROUTINES[k].swaps||{})[o];if(!dec||!dec.length)return null;
   const c=candidatosCambio(k,o);
-  return (id!==o&&sePropone(k,o)(o)?[o]:[]).concat(dec.filter(x=>x!==id&&c.indexOf(x)>=0))[0]||null;}
+  return (id!==o&&sePropone(k,o)(o)?[o]:[]).concat(dec.filter(x=>x!==id&&c.indexOf(x)>=0)).filter(x=>!masExige(k,x,id))[0]||null;}
+/* HU-127: con una molestia en id, de hoy o repetida, el que trabaja algo de lo mismo sin cargar igual esa articulacion, o null. Que carga
+   cada uno lo dice arSano, la regla con que la app arma (HU-120): hace falta entrenador.js. Vale el del mismo musculo principal o uno
+   grande que tambien lo trabaja: por la sentadilla, el puente; por un remo, un curl no. En casa, sin pedir peso ni exigir mas */
+const conDolor=id=>molestiasDe(id)>1||(loadPain()[id]||[]).indexOf(today())>=0;
+function sanaDe(k,id){const o=relevable(id)&&/^reps/.test(EX[id].type)&&conDolor(id)?origenDe(k,id):null;if(!o||((ROUTINES[k]||{}).warm||[]).indexOf(o)>=0||typeof arSano!=="function")return null;
+  const z=musculosDe(id),m=musculoDe(id),casa=(ROUTINES[k]||{}).group!=="Gimnasio",se=sePropone(k,o),sinApt=sinAparatos(k),L=loadLogs(),D=dolidos(),aisla=x=>/^aisla/.test(patronDe(x)),
+    v=x=>(musculoDe(x)===m?0:4)+(aisla(x)?2:0)+(L[x]&&L[x].length?0:1);
+  return Object.keys(EX).filter(x=>x!==id&&se(x)&&relevable(x)&&/^reps/.test(EX[x].type)&&(musculoDe(x)===m||!aisla(x)&&(z.indexOf(musculoDe(x))>=0||musculosDe(x).indexOf(m)>=0))
+      &&sinApt.indexOf(eqDe(x))<0&&aptoEquipo(x)&&!(casa&&(EX[x].load&&!EX[id].load||masExige(k,x,id)))&&arSano(x,D))
+    .sort((a,b)=>v(a)-v(b)||EX[a].name.localeCompare(EX[b].name,"es"))[0]||null;}
 /* el original que hoy se hace con otro y no esta en la lista: lo dictado de el
    se queda en el, sin agregarlo a la rutina */
 function origenHoy(k,id){const h=campoSess(sesionDe(k),"swapHoy");
@@ -3431,7 +3441,7 @@ function accionesEj(s){const k=curRoutine;
 let mas=null,masPend=false;
 function masAbierta(){return $("masov").classList.contains("show");}
 function openMas(que){const s=steps[stepi];if(!s||masAbierta())return;bajoElDedo();restaura("manual");pushHist({ov:"mas"});
-  mas={id:s.id,como:que==="como"};pintaMas();pideOferta([s.id],()=>{if(mas&&mas.id===s.id&&masAbierta())pintaMas();});abreHoja("masov");$("masov").querySelector(".ovcard").scrollTop=0;}
+  mas={id:s.id,como:que==="como"};pintaMas();pideOferta([s.id],()=>{if(mas&&mas.id===s.id&&masAbierta())pintaMas();});pideSana(s.id);abreHoja("masov");$("masov").querySelector(".ovcard").scrollTop=0;}
 function closeMas(){history.back();}
 /* lo que se hace desde ella y sigue en la serie: la hoja se va ya, y el atras que
    gasta su entrada del historial no hace nada mas (popstate) */
@@ -6927,8 +6937,12 @@ function setInc(v){const s=steps[stepi];if(!s)return;const all=loadInc(),sg=sugg
 function loadPain(){return jget("rp_pain",{});}
 function painHTML(id){if(!/^reps/.test((EX[id]||{}).type))return "";const on=(loadPain()[id]||[]).indexOf(today())>=0;
   return `<button type="button" class="exnote${on?" pain":" add"}" onclick="bajoElDedo();togglePain('${id}')" aria-pressed="${on}">${ic("alert","xs")} ${on?"Molestia anotada hoy: hoy sin subir; la próxima vez, "+(dose(curRoutine,id,true).sets>1?"una serie menos y ":"")+"sin subir · <u>quitar</u>":"¿Molestia en alguna articulación? Anótala"}</button>`;}
-function cambiaPorHTML(id){const k=curRoutine,a=alternaDe(k,id);if(!a)return "";
-  return `<button type="button" class="minibtn cambiapor" onclick="bajoElDedo();openSwap('${k}','${origenDe(k,id)}','${a}')">${ic("swap","xs")} Cambiar por ${esc(sinParentesis(a))}</button>`;}
+function cambiaPorHTML(id){const k=curRoutine,sana=sanaDe(k,id),a=sana||alternaDe(k,id);if(!a)return "";
+  return `<button type="button" class="minibtn cambiapor" onclick="bajoElDedo();openSwap('${k}','${origenDe(k,id)}','${a}')">${ic("swap","xs")} Cambiar por ${esc(sinParentesis(a))}</button>${sana?'<div class="fh">No le pide lo mismo a esa articulación. Si también te molesta, para.</div>':""}`;}
+/* quien sabe que carga cada ejercicio es entrenador.js: se pide al hacer falta y, si llega con la hoja abierta, lo que baja no recibe el
+   toque que iba a otra cosa */
+function pideSana(id){if(typeof arSano==="function"||!relevable(id)||!conDolor(id))return;
+  entCarga().then(()=>{if(mas&&mas.id===id&&masAbierta()&&sanaDe(curRoutine,id)){bajoElDedo();pintaMas();}}).catch(()=>{});}
 /* la molestia que manda: la del ultimo registro (u) o una posterior, que se
    anoto y no se llego a hacer. La de hoy, solo si ya hay registro de hoy: la
    serie menos es la proxima vez, no en mitad de esta */
@@ -6962,7 +6976,7 @@ function togglePain(id){dolorT=-Infinity;const all=loadPain(),a=(all[id]||[]).sl
   if(i<0)a.push(today());else a.splice(i,1);if(a.length)all[id]=a.slice(-30);else delete all[id];
   /* HU-107: hoy ya no sube; lo que se habia puesto a mano se queda. Los pasos tambien: el
      equilibrio que viene pierde los segundos de mas */
-  jset("rp_pain",all);guiadoAlDia();}
+  jset("rp_pain",all);guiadoAlDia();pideSana(id);}
 /* ---- series de aproximacion (v35; por musculo desde HU-23) ----
    En el primer ejercicio con carga, que es el pesado y el que calienta la
    articulacion, 50 % × 10 y 70 % × 5. En el primero de un musculo que hoy no ha

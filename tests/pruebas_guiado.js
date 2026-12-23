@@ -849,7 +849,7 @@
 
   /* ==== HU-20: molestias en cualquier ejercicio de repeticiones ==== */
   escenario("Guiado · molestia en cualquier ejercicio y cambiarlo (HU-20)",F.dueno,()=>{
-    const A="salud_fuerza_a",B="salud_fuerza_b",RBa="remo_banda",FP="flexiones_pared",EL="elevaciones_laterales";
+    const A="salud_fuerza_a",B="salud_fuerza_b",RBa="remo_banda",FP="flexiones_pared",EL="elevaciones_laterales",SS="sentadilla_silla",PU="puente_gluteo_banda";
     const molestia=app=>[...app.abreMas().querySelectorAll(".exnote")].find(b=>/Molestia/i.test(b.textContent)),
       cambiaPor=(app,raiz)=>[...(raiz||app.mas()).querySelectorAll("button")].find(b=>/^Cambiar por /.test(b.textContent.trim())),
       reg=(k,dias,n,w,r)=>({date:F.fecha(dias),k:k,t:F.momento(dias,9,0).getTime(),sets:Array.from({length:n},()=>({w:w,reps:r}))}),
@@ -938,9 +938,31 @@
       abre(app,con(K,{[PB]:[40,2]},{[PB]:[40,2]}));expect(cambiaPor(app)).toBeFalsy();
       expect((app.ev("ROUTINES."+K+".swaps")||{})[EL]).toBeFalsy();
       abre(app,con(K,{[EL]:[9,2]},{[EL]:[9,2]}),K,EL);expect(cambiaPor(app)).toBeFalsy();
-      /* y en casa, sin carga */
-      abre(app,con(A,{[FP]:[9,2]},{[FP]:[9,2]}),A,FP);expect(!!cambiaPor(app)).toBe(true);
+      /* en casa, sin carga: de la pared al suelo es la misma articulacion con mas peso, y no se ofrece (HU-127) */
+      abre(app,con(A,{[FP]:[9,2]},{[FP]:[9,2]}),A,FP);expect(cambiaPor(app)).toBeFalsy();await app.cierraMas();
+      abre(app,con(A,{[SS]:[9,2]},{[SS]:[9,2]}),A,SS);await app.w.entCarga();expect(cambiaPor(app).textContent.trim()).toBe("Cambiar por "+app.ev("sinParentesis")(PU));
       app.reiniciarMemoria();});
+    test("al anotar la molestia se ofrece otro que no carga esa zona, si lo hay, y se hace hoy de dos toques (HU-127)",async app=>{
+      abre(app,F.vacio,A,SS);await app.espera(320);expect(cambiaPor(app)).toBeFalsy();molestia(app).click();
+      const b=await app.hasta(()=>cambiaPor(app,app.$("#masBody")),4000,"que se ofrezca otro");expect(b.textContent.trim()).toBe("Cambiar por "+app.ev("sinParentesis")(PU));
+      expect(app.texto("#masBody")).toContain("No le pide lo mismo a esa articulación. Si también te molesta, para.");expect(b.getBoundingClientRect().height>=44).toBe(true);
+      /* quitarla lo quita */
+      await app.espera(320);molestia(app).click();expect(cambiaPor(app,app.$("#masBody"))).toBeFalsy();await app.espera(320);molestia(app).click();
+      await app.espera(620);cambiaPor(app,app.$("#masBody")).click();await app.espera(620);boton(app,SOLO,"#swapBody").click();await sinHoja(app);
+      expect(paso(app)[0]).toBe(PU);expect(ids(app,A)).not.toContain(SS);expect(app.leer("rp_swaps")).toBeFalsy();app.reiniciarMemoria();});
+    test("lo que se ofrece por una molestia no carga esa zona ni otra anotada, trabaja lo mismo, y en casa no pide más (HU-127)",async app=>{
+      await app.w.entCarga();app.reiniciarMemoria();app.sembrar(F.vacio);const R=app.ev("ROUTINES"),Z=app.ev("ZONAS"),EX=app.ev("EX"),da={},mus=id=>Z[id].p.concat(Z[id].s||[]);
+      Object.keys(R).forEach(k=>ids(app,k).forEach(id=>{app.w.jset("rp_pain",{[id]:[HOY]});const x=app.w.sanaDe(k,id);if(!x)return;da[k+" "+id]=x;
+        expect([k,id,x,app.ev("arSano")(x,[id]),ids(app,k).includes(x),mus(x).includes(Z[id].p[0])||mus(id).includes(Z[x].p[0]),EX[x].tag]).toEqual([k,id,x,true,false,true,EX[x].tag==="calent"?"trabajo":EX[x].tag]);
+        const casa=R[k].group!=="Gimnasio";expect([k,id,x,casa&&(!!EX[x].load&&!EX[id].load||app.w.sinAparatos(k).includes(Z[x].eq))]).toEqual([k,id,x,false]);
+        /* sin molestia o con una de otro dia, nada; y si el que se ofrece tambien molesta, o esta excluido, otro o ninguno */
+        app.w.jset("rp_pain",{[id]:[F.fecha(3)]});expect(app.w.sanaDe(k,id)).toBe(null);
+        app.w.jset("rp_pain",{[id]:[HOY],[x]:[HOY]});expect(app.w.sanaDe(k,id)).not.toBe(x);
+        app.w.jset("rp_pain",{[id]:[HOY]});app.w.jset("rp_excluidos",{[x]:{date:HOY,motivo:"x"}});expect(app.w.sanaDe(k,id)).not.toBe(x);app.w.jset("rp_excluidos",{});}));
+      expect([da[A+" "+SS],da[A+" zancada_estatica"],da["gym_pierna hack_squat"],da["gym_tiron jalon_pecho"],da["gym_empuje remo_maquina"]]).toEqual([PU,PU,"hip_thrust_db","remo_polea","jalon_pecho"]);
+      /* donde no hay, no se inventa: ni el curl por un remo, ni el tríceps por un press */
+      for(const q of [A+" "+FP,A+" press_hombro_db",B+" remo_db",B+" "+EL,B+" peso_muerto_rumano_db","gym_empuje "+PB,"gym_empuje caminadora","gym_empuje rotacion_externa_db"])expect([q,da[q]]).toEqual([q,undefined]);
+      app.w.jset("rp_pain",{});app.sembrar(F.dueno);});
     test("en el gimnasio la alternativa nunca es algo vetado, excluido, guardado en «No proponer» ni con molestias",app=>{
       app.reiniciarMemoria();app.sembrar(F.dueno);const R=app.ev("ROUTINES"),Z=app.ev("ZONAS"),V=["remo_db","remo_inclinado","peso_muerto_rumano_db","encogimientos_db"];let n=0;
       Object.keys(R).filter(k=>R[k].group==="Gimnasio").forEach(k=>{
