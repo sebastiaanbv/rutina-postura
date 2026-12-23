@@ -88,7 +88,7 @@ EVERKINETIC = {
     # gemelo
     "seated-barbell-calf-raise": "0272", "seated-one-leg-calf-raise": "0276", "band-calf-raise": "0274",
     # triceps
-    "lying-cable-tricep-extension": "0165", "jm-press": "0175", "reverse-grip-tricep-pushdown": "0189",
+    "lying-cable-tricep-extension": "0165", "reverse-grip-tricep-pushdown": "0189",
     "seated-barbell-tricep-extension": "0193", "smith-machine-close-grip-bench-press": "0195", "tate-press": "0203",
     "machine-tricep-extension": "0210", "incline-barbell-tricep-extension": "0174",
     # biceps

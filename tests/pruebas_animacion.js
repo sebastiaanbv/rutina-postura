@@ -51,7 +51,7 @@ Sentadilla con pausa|~squat|~bodyweight-squat; Sentadilla trasera con barra baja
 Sentadilla en Smith con pies adelantados|~smith-machine-squat; Sentadilla hack inversa|-; Sentadilla hack pies juntos|~hack-squat; Sentadilla péndulo|-
 Sentadilla búlgara con mancuernas|=bulgarian-split-squat|~bulgarian-split-squat; Sentadilla búlgara con barra|~bulgarian-split-squat
 Sentadilla goblet con pesa rusa|~goblet-squat|=goblet-squat; Sentadilla zercher|=zercher-squat; Sentadilla sumo con pesa rusa|~dumbbell-sumo-squat; Box squat con barra|=barbell-box-squat
-Sentadilla overhead|-; Zancadas caminando con barra|~walking-lunge; Zancada inversa en Smith|=smith-machine-reverse-lunge
+Sentadilla overhead|=overhead-squat; Zancadas caminando con barra|~walking-lunge; Zancada inversa en Smith|=smith-machine-reverse-lunge
 Zancadas con mancuernas alternas|~walking-lunge|=walking-lunge; Estocada hacia atrás con barra|~reverse-lunge; Step up con barra|=barbell-step-up
 Extensión de cuádriceps a una pierna|~leg-extension; Extensión de cuádriceps con pausa arriba|~leg-extension; Curl femoral sentado a una pierna|~seated-leg-curl
 Curl femoral de pie|=standing-leg-curl; Curl femoral con mancuerna|-; Curl femoral con pelota|-; Peso muerto con mancuernas|=dumbbell-deadlift; Peso muerto con pausa|~deadlift
@@ -160,7 +160,7 @@ Cruce de poleas a la altura del pecho|~cable-fly|-; Aperturas planas en polea|-;
 Press de hombros en Smith sentado|~machine-shoulder-press|-; Elevaciones laterales sentado con mancuernas|-
 Elevaciones laterales a una mano en polea por detrás|~cable-lateral-raise; Face pull arrodillado|-|~face-pull; Remo Yates con barra|~barbell-row
 Jalón al pecho con cuerda|~lat-pulldown|~close-grip-lat-pulldown|-; Dominadas con banda elástica|-|~pull-up; Peso muerto déficit|~deadlift
-Peso muerto rumano con pausa abajo|~dumbbell-romanian-deadlift|~romanian-deadlift; Sentadilla con barra baja (low bar)|~squat; Sentadilla con pausa en cajón|~barbell-box-squat
+Peso muerto rumano con pausa abajo|~dumbbell-romanian-deadlift|~romanian-deadlift; Sentadilla con barra baja (low bar)|~squat; Sentadilla con pausa en cajón|-
 Sentadilla Zercher|=zercher-squat; Prensa horizontal a una pierna|-|~leg-press; Prensa pies juntos|~leg-press; Curl femoral de pie en máquina|=standing-leg-curl
 Curl femoral tumbado con mancuerna|-|~lying-leg-curl; Hip thrust en máquina|=smith-machine-hip-thrust|~smith-machine-hip-thrust
 Búlgara con barra|~bulgarian-split-squat; Elevación de talones en Smith|~standing-calf-raise|~calf-raise; Curl de bíceps con barra Z agarre ancho|~ez-bar-curl
@@ -171,7 +171,7 @@ Sentarse y levantarse de la silla|-; Levantar talones agarrado de la silla|~calf
 Curl de bíceps con botellas de agua|~bicep-curl|-; Marcha sentado en la silla|-; Single arm cable pushdown|~tricep-pushdown; Cable row wide grip|~seated-row
 Paused back squat|~squat; Incline smith press|=smith-machine-incline-bench-press; Dumbbell seated curl|=incline-dumbbell-curl|-; Chest supported dumbbell row|-|~chest-supported-row
 Standing leg curl|=standing-leg-curl; Kneeling lat pulldown|~lat-pulldown|-; Reverse grip lat pulldown|=underhand-lat-pulldown; Deficit push up|~push-up|-
-Spanish squat|-; Tibialis raise|-; Overhead squat|-; Larsen press|-|~bench-press; Z press|-`.split(/[;\n]/).map(l=>l.trim().split("|"));
+Spanish squat|-; Tibialis raise|-; Overhead squat|=overhead-squat; Larsen press|-|~bench-press; Z press|-`.split(/[;\n]/).map(l=>l.trim().split("|"));
 
   /* HU-130: los que mas se escriben, en español de Colombia y en ingles de gimnasio. Lo que debia salir se
      escribio antes que el arreglo y mirando las figuras: 31 no encontraban la suya («Landmine press arrodillado», «Military
@@ -223,7 +223,7 @@ Incline dumbbell curl|=incline-dumbbell-curl; Concentration curl|=concentration-
 Zottman curl|=zottman-curl; Wrist curl|=wrist-curl; Reverse wrist curl|=wrist-extension; Triceps pushdown|=tricep-pushdown; Tricep pushdown|=tricep-pushdown; Rope pushdown|=rope-tricep-pushdown
 Skull crushers|=skull-crusher; Dumbbell skull crushers|=dumbbell-skull-crusher; Overhead tricep extension|=overhead-tricep-extension|=dumbbell-overhead-tricep-extension
 Dumbbell overhead tricep extension|=dumbbell-overhead-tricep-extension; Tricep dips|=dip|~dip|=bench-dip|-; Dips|=dip; Bench dips|=bench-dip; Close grip bench press|=close-grip-bench-press
-Tricep kickback|=tricep-kickback; JM press|=jm-press; Squat|=squat|=bodyweight-squat; Barbell squat|=squat; Back squat|=squat|~squat; Front squat|=front-squat; Goblet squat|=goblet-squat
+Tricep kickback|=tricep-kickback; JM press|-; Squat|=squat|=bodyweight-squat; Barbell squat|=squat; Back squat|=squat|~squat; Front squat|=front-squat; Goblet squat|=goblet-squat
 Hack squat|=hack-squat; Reverse hack squat|-; Pendulum squat|-; Smith machine squat|=smith-machine-squat; Bulgarian split squat|=bulgarian-split-squat
 Dumbbell bulgarian split squat|=bulgarian-split-squat|~bulgarian-split-squat; Split squat|=split-squat; Sissy squat|=sissy-squat; Pistol squat|=pistol-squat; Belt squat|=belt-squat
 Leg press|=leg-press; 45 degree leg press|=leg-press|~leg-press; Leg extension|=leg-extension; Leg extensions|=leg-extension; Leg curl|=leg-curl|=lying-leg-curl
