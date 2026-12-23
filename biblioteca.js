@@ -59,7 +59,7 @@ b("cable-lateral-raise","Elevaciones laterales en polea","vuelos laterales en po
   ["Con las poleas abajo, párate en el centro y toma un agarre en cada mano, con los brazos a los lados.","Sube los brazos a los lados hasta la altura de los hombros, con los codos apenas flexionados.","Baja lento: la polea sigue tirando hasta abajo, no la sueltes. Con una sola polea, un brazo a la vez."]);
 b("front-raise","Elevaciones frontales con mancuernas","vuelos frontales|frontales con mancuernas","delt_anterior>delt_lateral,pecho","mancuerna","aisla_hombro",
   ["De pie, con una mancuerna en cada mano delante de los muslos.","Sube un brazo al frente, casi recto, hasta la altura del hombro.","Baja despacio y cambia de brazo, sin balancear el tronco."]);
-ya("rear-delt-fly","reverse_fly","reverse fly con mancuernas|vuelos posteriores|hombro posterior","aisla_hombro");
+ya("rear-delt-fly","reverse_fly","pájaros|reverse fly con mancuernas|vuelos posteriores|hombro posterior","aisla_hombro");
 b("reverse-pec-deck","Aperturas de pecho en máquina con agarres","fly en máquina|aperturas en máquina brazos rectos|máquina de aperturas","pecho>delt_anterior","maquina","aisla_pecho",
   ["Siéntate con la espalda contra el respaldo y toma los agarres a la altura del pecho, con los codos apenas flexionados.","Junta las manos al frente, abrazando, y aprieta el pecho un segundo.","Abre despacio hasta la línea de los hombros, sin pasarte atrás."]);
 b("face-pull","Jalón a la cara en polea (face pull)","tirón a la cara|remo a la cara|facepull","delt_posterior>espalda,trapecio_cuello","polea","aisla_hombro",
@@ -82,10 +82,10 @@ b("chest-supported-row","Remo con el pecho apoyado","remo en T con apoyo|remo pe
   ["Apoya el pecho en la almohadilla, con los pies firmes, y toma los agarres con los brazos estirados.","Tira de los codos hacia atrás hasta juntar los omóplatos, sin despegar el pecho.","Baja despacio hasta estirar los brazos del todo."]);
 ya("seated-row","remo_polea","remo|remo bajo|remo gironda|remo sentado en polea","traccion_h");
 ya("machine-row","remo_maquina","remo|remo en máquina","traccion_h");
-ya("lat-pulldown","jalon_pecho","jalón en polea alta|dorsales en polea|polea al pecho|jalón abierto","traccion_v");
+ya("lat-pulldown","jalon_pecho","jalón|jalón en polea alta|dorsales en polea|polea al pecho|jalón abierto","traccion_v");
 b("close-grip-lat-pulldown","Jalón al pecho con agarre cerrado","jalón con triángulo|jalón agarre neutro|jalón cerrado","espalda>biceps,delt_posterior","maquina","traccion_v",
   ["Pon el agarre en triángulo, ajusta la almohadilla sobre los muslos y tómalo con los brazos estirados.","Saca el pecho y tira hacia la parte alta del pecho, con los codos bajando pegados al cuerpo.","Sube despacio hasta estirar los brazos, sin levantarte del asiento."]);
-ya("straight-arm-pulldown","pullover_polea","jalón con brazos rectos|pull over en polea|dorsal con brazos estirados","aisla_espalda");
+ya("straight-arm-pulldown","pullover_polea","pullover en polea|jalón con brazos estirados|jalón con brazos rectos|pull over en polea|dorsal con brazos estirados","aisla_espalda");
 b("pull-up","Dominadas","dominadas pronas|barra fija|pull ups","espalda>biceps,antebrazo,core","pullbar","traccion_v",
   ["Cuélgate con las palmas hacia afuera, algo más abiertas que los hombros.","Baja los hombros y tira de los codos hacia el piso hasta que la barbilla pase la barra.","Baja con control hasta estirar los brazos, sin balancearte."],{reps:6,dif:3});
 b("assisted-pull-up","Dominadas asistidas en máquina","dominadas con ayuda|gravitrón","espalda>biceps,antebrazo","maquina","traccion_v",
@@ -295,9 +295,9 @@ b("wall-sit","Sentadilla isométrica en la pared","sentadilla en la pared|silla 
 b("jump-squat","Sentadilla con salto","jump squat|salto vertical","cuadriceps,gluteo>gemelo","","rodilla",
   ["Baja a media sentadilla, con el pecho arriba.","Salta lo más alto que puedas, extendiendo cadera, rodillas y tobillos.","Cae suave con las rodillas dobladas y enlaza la siguiente. Si caes con ruido, descansa."],{rest:90,dif:2});
 /* ---- mas brazo ---- */
-ya("incline-dumbbell-curl","curl_biceps_db","curl inclinado|bíceps en banco inclinado","aisla_biceps");
+ya("incline-dumbbell-curl","curl_biceps_db","curl con mancuernas sentado|curl inclinado|bíceps en banco inclinado","aisla_biceps");
 ya("concentration-curl","curl_concentrado","concentrado|bíceps sentado a una mano","aisla_biceps");
-ya("ez-bar-curl","curl_barra","bíceps con barra|curl con barra z|curl barra ez","aisla_biceps");
+ya("ez-bar-curl","curl_barra","curl con barra|bíceps con barra|curl con barra z|curl barra ez","aisla_biceps");
 b("spider-curl","Curl araña con barra","spider curl|bíceps con el pecho apoyado|curl araña","biceps>antebrazo","barra","aisla_biceps",
   ["Apoya el pecho en la parte alta del banco Scott y deja colgar los brazos rectos por el lado vertical, con la barra en las manos.","Dobla los codos y sube la barra hacia los hombros sin adelantar los codos.","Baja despacio hasta estirar los brazos."],{mat:"Banco Scott",dif:2});
 b("rope-hammer-curl","Curl martillo en polea con cuerda","martillo en polea|martillo con cuerda|bíceps con cuerda","biceps,antebrazo>","polea","aisla_biceps",
@@ -331,7 +331,7 @@ b("bicycle-crunch","Abdominales bicicleta","bicicleta en el piso|crunch cruzado|
   ["Boca arriba, con las manos a los lados de la cabeza y las piernas en el aire.","Lleva un codo hacia la rodilla contraria mientras estiras la otra pierna.","Cambia de lado a ritmo lento, sin tirar del cuello."],{reps:20});
 b("mountain-climber","Escaladores","mountain climbers|escalador|rodillas al pecho en plancha","core>flexor_cadera,delt_anterior,cuadriceps","","core",
   ["En plancha alta, con las manos debajo de los hombros y el cuerpo en línea recta.","Lleva una rodilla hacia el pecho y cambia de pierna, como si corrieras.","La cadera se queda baja y quieta. Empieza lento."],{reps:20});
-ya("dead-bug","dead_bug","dead bug|insecto muerto","core");
+ya("dead-bug","dead_bug","bicho muerto|dead bug|insecto muerto","core");
 ya("bird-dog","bird_dog","bird dog|pájaro perro|brazo y pierna contrarios|cuadrupedia alterna","lumbar");
 b("pallof-press","Press Pallof en polea","antirrotación en polea|pallof","core>delt_anterior","polea","core",
   ["Ponte de lado a la polea, a la altura del pecho, y sujeta el agarre con las dos manos contra el pecho.","Empuja las manos al frente hasta estirar los brazos, sin dejar que el cable te gire.","Aguanta dos segundos y vuelve. Termina un lado y cambia."],{t:"reps_side",reps:10});
@@ -476,7 +476,7 @@ b("clamshell","Almeja con banda","clamshell|concha|almejas","gluteo>","banda","a
   ["De lado, apoyado en el codo, con las rodillas dobladas, los pies juntos y la banda por encima de las rodillas.","Abre la rodilla de arriba sin separar los pies ni girar la cadera.","Baja despacio. También sirve sin banda. Termina un lado y cambia."],{t:"reps_side"});
 b("hip-airplane","Avión de cadera con apoyo","hip airplane|avión|rotación de cadera a una pierna","gluteo>core,isquios","","equilibrio",
   ["De pie sobre una pierna, con una mano en un poste, inclina el torso y lleva la otra pierna atrás.","Abre la cadera girando el cuerpo hacia el lado libre y luego ciérrala hacia el piso.","Muévete lento, sin que la rodilla de apoyo se meta. Cambia de lado."],{t:"reps_side",reps:6,mat:"Apoyo firme",dif:3});
-b("side-lying-hip-abduction","Abducción de cadera apoyado en el codo","elevación lateral de pierna|abductores en el piso","gluteo>core","","aisla_gluteo",
+b("side-lying-hip-abduction","Abducción de cadera apoyado en el codo","elevación lateral de pierna|abductores en el piso|abducción de cadera acostado de lado","gluteo>core","","aisla_gluteo",
   ["De lado, apoyado en el codo, con las piernas estiradas una sobre otra.","Sube la pierna de arriba con la punta del pie mirando al frente, no al techo.","Baja despacio, sin apoyarla del todo. Termina un lado y cambia."],{t:"reps_side"});
 b("side-lying-leg-raise","Elevación de pierna acostado de lado","abductores acostado|levantar pierna de lado","gluteo>","","aisla_gluteo",
   ["Acostado de lado, con la cabeza sobre la mano y las piernas estiradas.","Sube la pierna de arriba hasta donde no se mueva la cadera.","Baja despacio. Termina un lado y cambia."],{t:"reps_side"});
@@ -616,7 +616,7 @@ B.dosis=DOSIS;return B;
    alguna; casi ninguno la trae, y mirarlas una a una en cada nombre era la mitad de lo que
    tardaba la primera letra (HU-118) */
 const BIB_IGUAL=(function(){
-  const fr=[["maquina de remo|rowing","remoergometro"],["(en |de )?puntillas","talon"],["banda (caminadora|sin fin|trotadora)","caminadora"],["escaladore?s?|mountain climbers?","trepador"],["(barra|bar) t|t bar","t"],["(de abajo )?hacia arriba","asciende"],["(de arriba )?hacia abajo","desciende"],["peso muerto|deadlift","pesomuerto"],["hip thrust|(empuje|elevacion) de cadera","hipthrust"],
+  const fr=[["maquina de remo|rowing","remoergometro"],["barra guiada","smith"],["(en |de )?puntillas","talon"],["banda (caminadora|sin fin|trotadora)","caminadora"],["escaladore?s?|mountain climbers?","trepador"],["(barra|bar) t|t bar","t"],["(de abajo )?hacia arriba","asciende"],["(de arriba )?hacia abajo","desciende"],["peso muerto|deadlift","pesomuerto"],["hip thrust|(empuje|elevacion) de cadera","hipthrust"],
       ["push ?ups?","flexion"],["pull ?ups?","dominada"],["chin ?ups?","dominada supina"],["maquina de escribir","typewriter"],["sit ?ups?","abdominal"],["sin (equipo|aparatos?|maquinas?|nada)|peso corporal","sinequipo"],["pesas? rusas?|kettlebells?","pesarusa"],
       ["press militar|press de hombros?","press hombro"],["(a )?un(a)? (sola )?(mano|brazo)|unilateral|single arm|one arm","unamano"],["(a )?una (sola )?pierna|single leg","unapierna"]]
     .map(x=>[new RegExp("\\b(?:"+x[0]+")\\b","g"),x[1]]),
@@ -635,7 +635,7 @@ const BIB_NADA=/^(de|del|con|en|el|la|los|las|un|una|al|a|y|o|para|por|the|of|to
 function bibPal(t,crudo){let x=bibLlano(t).replace(/\bleg[ -]press\b/g,"legpress");if(!crudo&&BIB_IGUAL.hay.test(x))BIB_IGUAL.fr.forEach(f=>{x=x.replace(f[0]," "+f[1]+" ");});
   return x.split(/[^a-z0-9]+/).filter(w=>w&&!BIB_NADA.test(w)).map(w=>{const r=bibRaiz(w);return crudo?r:BIB_IGUAL.pal[r]||r;});}
 /* su slug nombra otro ejercicio que el del dibujo: buscar por el engañaria */
-const BIB_MIENTE="reverse-pec-deck lying-hamstring-walkout towel-hamstring-curl stability-ball-hamstring-curl banded-frog-pump seal-jack torso-twist-stretch swimming hiking seated-knee-tuck".split(" ");
+const BIB_MIENTE="assisted-dip reverse-pec-deck lying-hamstring-walkout towel-hamstring-curl stability-ball-hamstring-curl banded-frog-pump seal-jack torso-twist-stretch swimming hiking seated-knee-tuck".split(" ");
 /* lo que se compara de cada uno: sus nombres y, de mas a menos peso, sus campos.
    z: {p,s,eq,mat,pat}; q: de quien es, {b} o {id} */
 function bibFicha(n,al,en,z,q){
@@ -722,7 +722,7 @@ function mismoEj(n){const junta=l=>[...new Set(l)].sort().join(" "),q=junta(bibP
    que dice el nombre este en el candidato y al reves; las palabras que cambian el
    gesto (BIB_CAMBIA) pesan el doble, y otro aparato, otro musculo u otro patron
    lo descartan. */
-const BIB_CAMBIA=new RegExp("^("+"inclinado declinado inverso lateral frontal sentado acostado pie cerrado abierto unamano unapierna bulgara sumo rumano asciende desciende alterno cruzado estatico asistido negativo rodilla talon supino prono neutro posterior anterior isometrico sostenido externo interno rotacion movilidad estiramiento salto arrastrado caminando giro".split(" ").map(bibRaiz).join("|")+")$");
+const BIB_CAMBIA=new RegExp("^("+"inclinado declinado inverso lateral frontal sentado acostado pie cerrado abierto unamano unapierna bulgara sumo rumano asciende desciende alterno cruzado estatico asistido negativo rodilla talon supino prono neutro posterior anterior isometrico sostenido externo interno rotacion movilidad estiramiento salto arrastrado caminando giro pistol".split(" ").map(bibRaiz).join("|")+")$");
 const BIB_APARATO={};"mancuerna barra maquina polea banda smith multipower:smith pesarusa disco lastre:disco silla pared:wall trx suspension:trx".split(" ").forEach(x=>{const l=x.split(":");BIB_APARATO[bibRaiz(l[0])]=l[1]||l[0];});
 /* patrones que se confunden al apuntarlos: no descartan */
 const BIB_FAMILIA=[["rodilla","zancada","aisla_cuadriceps"],["cadera","aisla_gluteo","aisla_isquios","lumbar"],["empuje_h","aisla_pecho","aisla_triceps"],["empuje_v","aisla_hombro","aisla_triceps"],["traccion_h","traccion_v","aisla_espalda","postura"],
@@ -732,21 +732,92 @@ function figuraPara(d){d=d||{};
   /* «Pecho» o «Glúteo en máquina» no nombran ningun ejercicio; «Aductores» si */
   /* doblar la rodilla puede ser un curl o una sentadilla; las «flexiones de rodillas» si son una */
   if(/^flexion de (la |las )?(rodilla|pierna)s?\b/.test(bibLlano(d.nombre).trim()))return null;
+  /* con la barra arriba no es la copa, aunque «overhead» sea copa en los triceps */
+  if(/(sentadilla|squat).*(overhead|sobre la cabeza|arranque)|(overhead|arranque).*squat/.test(bibLlano(d.nombre)))return null;
   if(q.every(w=>BIB_MUS.has(w)||BIB_APARATO[w])&&!q.some(w=>/^(abdominal|aductor)$/.test(w)))return null;
   const ap=q.map(w=>BIB_APARATO[w]).filter(Boolean),dice=ap.find(w=>/^(mancuerna|barra|maquina|polea|banda)$/.test(w)),e=d.eq||dice||"",p=[].concat(d.p||[]),
+    /* sin decir el musculo, el del nombre: las elevaciones laterales acostado son de hombro, no de
+       pierna. Llamandose igual, no hace falta */
+    dm=p.length?[]:bibDice(bibCon(d.nombre)),suyo=dm.length===1&&dm[0][0],deMus=(b,m)=>b.p.indexOf(m)>=0||b.s2.indexOf(m)>=0,
     peso=w=>BIB_APARATO[w]?.4:BIB_CAMBIA.test(w)?2:1,suma=l=>l.reduce((n,w)=>n+peso(w),0),tiene=(l,w)=>l.some(y=>BIB_APARATO[y]===w),
     casaEq=x=>{const b=x.b;
       if(["smith","pesarusa","disco","trx"].some(w=>ap.indexOf(w)>=0?!x.nom.some(l=>tiene(l,w)):tiene(x.nom[0],w)))return false;
-      if(!e||e===b.eq)return true;const kg=/^(mancuerna|barra|maquina|polea|banda)$/;
+      /* la Smith es de maquina y de barra a la vez: con nombrarla ya se sabe cual es */
+      if(!e||e===b.eq||ap.indexOf("smith")>=0)return true;const kg=/^(mancuerna|barra|maquina|polea|banda)$/,bm=/^(barra|maquina)$/;
+      /* el remo en T se apunta de barra o de maquina, y es el mismo: se llama igual */
+      if(!dice&&bm.test(e)&&bm.test(b.eq)&&x.nom[0].length===q.length&&q.every(w=>x.nom[0].indexOf(w)>=0))return true;
       return /^(maquina|polea)$/.test(e)&&/^(maquina|polea)$/.test(b.eq)&&(!dice||dice===b.eq)||!kg.test(e)&&!kg.test(b.eq);},
     casaPat=b=>!d.pat||d.pat===b.pat||BIB_FAMILIA.some(l=>l.indexOf(d.pat)>=0&&l.indexOf(b.pat)>=0);
   let mejor=null,nota=0;
-  bibFichas().forEach(x=>{const b=x.b;
-    if(FIGS_VACIAS.indexOf(b.s)>=0||!casaEq(x)||!casaPat(b)||(p.length&&!p.some(m=>b.p.indexOf(m)>=0||b.s2.indexOf(m)>=0)))return;
-    const todas=new Set([].concat(...x.campos.slice(0,5).map(c=>c[0]))),cub=suma(q.filter(w=>todas.has(w)))/suma(q);if(cub<.85)return;
-    x.nom.forEach((n,i)=>{const l=[...new Set(n)],hay=suma(l.filter(w=>q.indexOf(w)>=0)),pre=hay/suma(l),
+  /* «hip thrust» es con la espalda en el banco; el puente, en el piso, tambien se llama elevacion de cadera */
+  const raro=["banda","pole"].concat(d.pose&&d.pose.length?"maquin":[]).filter(w=>q.indexOf(w)<0&&d.eq!==BIB_APARATO[w]),banco=/hip ?thrust/.test(bibLlano(d.nombre));
+  bibFichas().forEach(x=>{const b=x.b;if(banco&&x.nom[0].indexOf("hipthrust")<0||d.pose&&!d.pose.every(k=>BIB_POSE[k].has(b.s)))return;
+    if(FIGS_VACIAS.indexOf(b.s)>=0||!casaEq(x)||!casaPat(b)||(p.length&&!p.some(m=>deMus(b,m))))return;
+    /* sus palabras, una vez: se le pregunta varias veces por nombre */
+    const {todas,cada}=x.fig||(x.fig={todas:new Set([].concat(...x.campos.slice(0,5).map(c=>c[0]))),cada:x.nom.map(n=>[...new Set(n)])}),cub=suma(q.filter(w=>todas.has(w)))/suma(q);ajeno=suyo&&!deMus(b,suyo);if(cub<.85)return;
+    /* con banda o en polea el montaje es otro: si nadie lo dijo, no es ese. Ni la
+       maquina, si se llego a ella por la postura */
+    cada.forEach((l,i)=>{if(raro.some(w=>l.indexOf(w)>=0)||ajeno&&!(l.length===q.length&&l.every(w=>q.indexOf(w)>=0)))return;const hay=suma(l.filter(w=>q.indexOf(w)>=0)),pre=hay/suma(l),
       v=.5*cub+.4*pre+.1*hay/suma(q)-(i?.02:0)+(d.eq===b.eq?.03:0);if(pre>=.7&&v>nota+1e-9){nota=v;mejor=b.s;}});});
   return mejor;}
+/* ---- HU-124: la misma figura, o la del mismo gesto ----
+   figuraSuya({nombre,p,eq,pat}): {s: su figura, igual: true si es esa variante}, o null. Casi
+   ninguna variante de gimnasio tiene dibujo propio («Remo en máquina Hammer», «Prensa pies
+   altos»), pero si el del mismo gesto. Del nombre se quita lo que no cambia ni el gesto ni la
+   postura, de menos a mas, y se vuelve a preguntar a figuraPara, que sigue igual de estricta: lo
+   que nadie previo la hace callar, y entonces manda el mapa. Quien pregunta por la identidad de
+   un ejercicio (mismoEj, crClave) usa figuraPara: una prestada no lo es.
+   Cada renglon: que se quita, que queda en su sitio, cuando vale, cuando no y, en las posturas,
+   cual tiene que enseñar la figura: si la enseña, o con "=", no se ha perdido nada y es la suya */
+const BIB_MATIZ=(function(){
+  const AG="(muy |mas |bien )?(anch|abiert|cerrad|estrech|neutr|supin|pron|invers|invertid|medi|mixt|alt|baj|martillo|wide|close|narrow)[a-z]*",
+    P="(y |muy |mas |bien )*(alt|baj|junt|separad|abiert|cerrad|adelant|atras|arriba|abajo|high|low|wide|narrow|close|forward)[a-z]*",PIE=P+"( "+P+")*";
+  return [
+  ["((con|y|una|la) )*(pausas?|pausad[oa]s?|paused?)( (arriba|abajo|al final|en el pecho|isometrica))?( de [0-9]+ s[a-z]*)?"],
+  ["(muy )?(lent[oa]s?|lentamente|despacio|controlad[oa]s?|slow|tempo)"],["excentric[oa]s?","",0,"dominada|pull ?up|chin ?up"],["excentric[oa]s?","negativas","dominada"],
+  ["(serie(s)? de )?(21s?|veintiunos?)","","curl"],["altern[a-z]*|intercalad[oa]s?"],["plan[oa]s?","","press|apertura",0,"="],["frontal","al pecho","jalon|pull ?down",0,"="],["cuello","menton","remo",0,"="],["(hacia |para )?(atras|adelante)","","circulo"],
+  /* quien hizo la maquina no dice que se hace en ella. El «curl hammer» es el martillo */
+  ["((en|de|la) )*(hammer( strength)?|technogym|life fitness|matrix|cybex|precor|panatta|convergente)( machine)?"," maquina ",0,"\\bcurl"],
+  ["(con |de )?(agarre|manos|grip) "+AG,"",0,"\\bcurl.*(pron|inver)|flexion|lagartija|push|plancha"],["(wide|close|narrow|neutral|reverse|underhand|overhand) grip","",0,"\\bcurl"],
+  ["(con )?(la )?(barra (v|z|w|recta|corta|larga)|v bar|triangulo|cuerda|lazo|soga|rope|maneral(es)?|estribos?|agarradera)","","polea|jalon|pull ?down|push ?down|cable|face ?pull|remo|gironda"],
+  ["(con )?(la )?(cuerda|soga|rope)","en polea","tricep|pull ?over","polea|cable"],
+  ["barra (z|w|recta|ez|libre|olimpica)|ez bar","barra",0,"polea|cable"],
+  ["(con )?(los |las )?(pies|piernas|feet|foot|stance) "+PIE,"","prensa|leg ?press|smith|hack|sentadilla|squat","una pierna"],["sumo","","prensa|leg ?press"],["(a )?45( grados)?","","prensa|leg ?press"],
+  ["(con )?(los )?pies (elevados|en alto)","","puente|fondos? en banco|bench dip"],["(en |con )?deficit","","peso muerto|deadlift"],
+  /* a una mano se dobla el tronco igual; en el piso o colgado, no: es otro ejercicio */
+  ["(a |con )?una? (sola )?(mano|brazo)|unilateral(es)?|(single|one) arm","",0,"flexion|lagartija|push ?up|dominada|pull ?up|chin ?up|planch|plank|fondo|dip|pino|colgad|remo.*barra"],
+  ["single(?= leg ?press)"],["(a |con |por )?una (sola )?pierna|unilateral(es)?|(single|one) leg","","prensa|press|cuadricep|curl|femoral|gemelo|pantorr|talon|hip ?thrust|abduct|aduct|smith|subida|step","puente|sentadilla|squat|equilibrio"],
+  /* el jalon de rodillas lleva el tronco y los brazos como el sentado, y lo que se enseña es el tiron */
+  ["arrodillad[oa]s?|de rodillas|kneeling","","jalon|pull ?down","cara|face"],
+  ["((en|la) )*(maquina )?(smith|multipower|barra guiada)( machine)?"," barra ",0,"hombro|militar|shoulder|overhead|gemelo|pantorr|talon"],["((en|la) )*(maquina )?(smith|multipower)( machine)?"," maquina ","gemelo|pantorr|talon"],
+  /* el mismo gesto con otro peso en la mano */
+  ["pesas? rusas?|kettlebells?","mancuernas",0,"swing|balanceo"],["discos?","mancuernas","lateral"],["barra","mancuernas","frontal|zancada|estocada|desplante|lunge|step ?up|subida","sentadilla"],
+  ["mancuernas?|pesas? rusas?|polea( baja)?","barra","menton|\\bcuello"],["mancuernas?|dumbbells?","barra","predicador|scott|arana|preacher|spider"],
+  ["(con )?(una )?(barra|mancuernas?|pesas? rusas?|discos?)","","bulgar|estatic|dividid|split"],
+  ["(con |mas )?(peso|lastre|chaleco|discos?|mancuernas?|pesas? rusas?|tobilleras?)","","planch|plank|dead ?bug|bicho muerto|hiper ?extension|fondos? en banco|bench dip|elevacion(es)? de (piernas|rodillas)|una pierna","arrastr|rumano|peso muerto|sentadilla|zancada"],
+  ["sin (peso|nada|disco|balon)","","\\bgiro"],
+  ["(con |en )?(bandas?|ligas?)( elasticas?)?","mancuernas","elevacion(es)? (lateral|frontal)"],["(con |en )?(bandas?|ligas?)( elasticas?)?","de pie con mancuernas","\\bcurl","femoral|pierna|invers|martillo|nordico"],
+  ["(asistid[oa]s? )?(con )?(bandas?|ligas?)( elasticas?)?","","dominada|pull ?up|nordico"],["(y|con|mas) (bandas?|ligas?)","","barra|mancuerna"],["(en|sobre) las rodillas|en los tobillos|en la puerta","","banda|liga"],
+  ["trasera|back|libre|profund[oa]|complet[oa]"," barra ","sentadilla|squat"],["barra (baja|alta)|high bar|low bar"," barra ","sentadilla|squat"],
+  ["sentad[oa]s?|seated","",0,0,"sentado"],["de pie|parad[oa]s?|standing","",0,0,"pie"],["acostad[oa]s?|tumbad[oa]s?|lying","",0,0,"acostado"]]
+    .map(m=>({q:new RegExp("(^| )("+m[0]+")(?= |$)"),por:" "+(m[1]||"")+" ",si:m[2]&&new RegExp(m[2]),no:m[3]&&new RegExp(m[3]),pose:m[4]}));})();
+/* la postura de las figuras cuyo nombre no la dice. Solo hacen falta las que la gente nombra con ella */
+const BIB_POSE={
+  pie:"arnold-press overhead-press push-press lateral-raise cable-lateral-raise front-raise cable-front-raise plate-front-raise upright-row shrug dumbbell-shrug face-pull cable-fly cable-rear-delt-fly bicep-curl hammer-curl ez-bar-curl drag-curl cable-curl rope-hammer-curl reverse-curl tricep-pushdown rope-tricep-pushdown overhead-tricep-extension single-arm-dumbbell-tricep-extension straight-arm-pulldown cable-kickback banded-kickback cable-standing-hip-abduction banded-standing-hip-abduction calf-raise standing-calf-raise single-leg-calf-raise pallof-press banded-pallof-press cable-woodchop banded-woodchop banded-row single-arm-cable-row good-morning",
+  sentado:"seated-dumbbell-press machine-shoulder-press machine-chest-press machine-row seated-row lat-pulldown close-grip-lat-pulldown wide-grip-lat-pulldown banded-lat-pulldown pec-deck machine-lateral-raise incline-dumbbell-curl concentration-curl dumbbell-overhead-tricep-extension leg-extension seated-leg-curl hip-abduction-machine hip-adduction-machine seated-calf-raise cable-crunch cycling russian-twist weighted-russian-twist",
+  acostado:"bench-press dumbbell-bench-press smith-machine-bench-press close-grip-bench-press dumbbell-fly skull-crusher dumbbell-skull-crusher single-dumbbell-skullcrusher leg-curl lying-leg-curl glute-bridge lying-leg-raise reverse-crunch"};
+Object.keys(BIB_POSE).forEach(k=>{BIB_POSE[k]=new Set(BIB_POSE[k].split(" "));});
+function figuraSuya(d){d=d||{};const s=figuraPara(d);if(s)return {s:s,igual:true};
+  let t=bibCon(d.nombre);if(!t)return null;
+  /* la banda se dijo en el aparato y no en el nombre: es lo que dice como se hace */
+  if(d.eq==="banda"&&!/banda|liga/.test(t))t+=" con banda";
+  const L=BIB_MATIZ.filter(m=>m.q.test(t)&&(!m.si||m.si.test(t))&&(!m.no||!m.no.test(t))).slice(0,6);
+  for(let n=1;n<=L.length;n++)for(let c=1;c<1<<L.length;c++){const M=L.filter((m,i)=>c>>i&1);if(M.length!==n)continue;
+    let x=t;M.forEach(m=>{x=x.replace(m.q," "+m.por);});
+    /* si lo que se quito era el aparato, manda el que queda en el nombre */
+    const r=figuraPara({nombre:x.trim(),p:d.p,pat:d.pat,pose:M.map(m=>m.pose).filter(k=>BIB_POSE[k]),eq:M.some(m=>/barra|maquina|mancuerna/.test(m.por))||d.eq==="banda"?"":d.eq});
+    if(r)return {s:r,igual:M.every(m=>!!m.pose)};}
+  return null;}
 /* ---- HU-102: uno que no esta en ninguna lista, por las palabras de su nombre ----
    El mas parecido del buscador puede ser de otro gesto («Curl en máquina» da el curl
    femoral), asi que manda lo que dice el nombre. Cada renglon: como se llama, su
@@ -802,20 +873,21 @@ const BIB_DICE=[
 /* el aparato: el que se nombra y, si no, el que va con ese gesto */
 const BIB_CON=[[/\bbanda (caminadora|sin fin|trotadora)\b/,"maquina"],[/\b(bandas?|ligas?|cauchos?|elasticos?)\b/,"banda"],[/mancuerna|\bpesas?\b|kettlebell|\bdiscos?\b/,"mancuerna"],[/\b(maquina|smith|multipower)\b/,"maquina"],[/\bpoleas?\b|\bcables?\b/,"polea"],[/\bbarra fija\b|\bparalelas\b/,"pullbar"],[/\bbarra\b/,"barra"],[/\bremo (al|hasta el) (cuello|menton)\b|\bremo vertical\b/,"barra"],
   [/\bsilla\b/,"silla"],[/\bpared\b/,"wall"],[/\b(hammer|pendulo|hack|jaca|prensa|contractora|deck)\b/,"maquina",/curl/],[/\bjalon|\bcruces?\b|pull ?down|crossover/,"polea"],[/dominada/,"pullbar"]];
+/* el nombre en minusculas, sin tildes ni signos; el renglon que le toca; y sus [musculo, patron] */
+const bibCon=n=>bibLlano(n).replace(/\+/g," y ").replace(/[^a-z0-9]+/g," ").trim(),bibCual=(L,t)=>L.find(x=>x[0].test(t)&&!(x[2]&&x[2].test(t))),
+  bibDice=t=>{const r=bibCual(BIB_DICE,t);return !r||r[1]==="?"?[]:r[1].split("|").map(x=>x.split(":"));};
 /* deduceEj(nombre,{zona,eq,casa}): lo que el nombre dice de un ejercicio, con los campos de uno
    de BIB. entre: los musculos entre los que no se aclara ([]: ninguno en particular), o null
    si no hay que preguntar. zona y eq: lo que dijo la persona, que manda. Las series y el
    descanso son los de su patron, y los otros musculos, los que comparte la mayoria de los suyos */
 function deduceEj(nombre,o){o=o||{};
-  const con=(bibLlano(nombre).replace(/\+/g," y ").replace(/[^a-z0-9]+/g," ")).trim(),di=re=>re.test(con),MUS=/pecho|espald|bicep|tricep|cuadricep|isquio|femoral|glute|pantorrill|gemelo|aductor|\bingle|cuello|antebrazo|lumbar/,
-    cual=(L,t)=>L.find(x=>x[0].test(t)&&!(x[2]&&x[2].test(t))),
-    dice=t=>{const r=cual(BIB_DICE,t);return !r||r[1]==="?"?[]:r[1].split("|").map(x=>x.split(":"));},
-    eq=o.eq||(cual(BIB_CON,con)||["",""])[1],mitad=con.split(/ (?:y|e|mas) /).map(dice).filter(m=>m.length&&m[0][0]);
-  let l=dice(con);
+  const con=bibCon(nombre),di=re=>re.test(con),MUS=/pecho|espald|bicep|tricep|cuadricep|isquio|femoral|glute|pantorrill|gemelo|aductor|\bingle|cuello|antebrazo|lumbar/,
+    eq=o.eq||(bibCual(BIB_CON,con)||["",""])[1],mitad=con.split(/ (?:y|e|mas) /).map(bibDice).filter(m=>m.length&&m[0][0]);
+  let l=bibDice(con);
   /* «Pecho y tríceps en máquina»: cada mitad dice el suyo */
   if(mitad.length>1){const m=[].concat(...mitad).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i);if(m.length>1)l=m;}
   const solo=l.length===1,quieto=solo&&!l[0][0]?l[0][1]:"";
-  if(quieto==="estiramiento"&&di(MUS)){const m=dice(con.replace(/\bestira\w*/g,"").replace(/^( de| para| el| la| los| las)+ /,"").trim());if(m.length===1)l=[[m[0][0],quieto]];}
+  if(quieto==="estiramiento"&&di(MUS)){const m=bibDice(con.replace(/\bestira\w*/g,"").replace(/^( de| para| el| la| los| las)+ /,"").trim());if(m.length===1)l=[[m[0][0],quieto]];}
   const g=o.zona?l.find(x=>x[0]===o.zona)||[o.zona,quieto]:solo?l[0]:["",""],zona=g[0],pat=g[1],
     B=window.BIB||[],D=(B.dosis||{})[pat==="cuello"?"postura":pat]||[3,10,60],seg=typeof D[1]==="string",
     suyos=B.filter(b=>b.pat===pat&&b.p[0]===zona),casi=f=>suyos.filter(f).length*2>suyos.length,

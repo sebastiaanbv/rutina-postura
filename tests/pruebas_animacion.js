@@ -1,0 +1,173 @@
+/* La animacion de cada variante (HU-124): que figura se le pone a un ejercicio por su nombre,
+   suya o del mismo gesto, y como se dice, se elige y se ofrece. */
+(function(){
+  const F=Fixtures,K="gym_tiron",txt=e=>e?e.textContent.replace(/\s+/g," ").trim():"";
+  /* Nombres de gimnasio y de casa, en español de Colombia y en ingles. Lo que debia salir se escribio
+     mirando las 302 figuras y antes que la regla: nombre|lo esperado|lo que tambien vale. «=» es la
+     suya, «~» la del mismo gesto y «-» ninguna. Si se añade un renglon a BIB_MATIZ, su nombre va aqui.
+     Una figura de otro gesto o de otra postura es peor que el mapa: ninguna puede salir */
+  const NOMBRES=
+`Press de banca con pausa|~bench-press; Press plano con barra|=bench-press; Press de banca agarre ancho|~bench-press; Press inclinado en Smith|~incline-bench-press
+Press de banca en Smith|=smith-machine-bench-press; Press declinado en Smith|~decline-bench-press; Press inclinado con mancuernas agarre neutro|~incline-dumbbell-press
+Press plano con mancuernas a una mano|~dumbbell-bench-press; Press de pecho en máquina Hammer|~machine-chest-press|=machine-chest-press; Press inclinado en máquina Hammer|-
+Press declinado en máquina|-; Chest press|=machine-chest-press; Incline bench press|=incline-bench-press; Incline dumbbell press|=incline-dumbbell-press
+Paused bench press|~bench-press; Spoto press|-; Press de pecho en el piso con mancuernas|-; Aperturas inclinadas con mancuernas|-; Cruce de poleas a una mano|~cable-fly
+Cruce de poleas de abajo hacia arriba|-; Cruce de poleas bajas|-; Pec deck a un brazo|~pec-deck; Flexiones con pausa|~push-up
+Flexiones con manos elevadas|~incline-push-up|-|=incline-push-up; Flexiones con aplauso|=explosive-push-up|~explosive-push-up|-; Press de pecho con banda|-
+Press de banca con agarre cerrado en Smith|~close-grip-bench-press|~smith-machine-bench-press; Press con mancuernas agarre cerrado|~dumbbell-bench-press|-
+Fondos en paralelas con pausa|~dip; Fondos asistidos en máquina|-; Remo en máquina Hammer|~machine-row|=machine-row; Remo Hammer|~machine-row; Remo en T|=t-bar-row
+Remo en T con pecho apoyado|=chest-supported-row|~chest-supported-row; Remo en barra T agarre cerrado|~t-bar-row; Remo con barra agarre supino|~barbell-row
+Remo Yates|-|~barbell-row; Remo con mancuerna a una mano|=one-arm-dumbbell-row; Remo con mancuernas en banco inclinado|-; Remo sentado en polea con agarre ancho|~seated-row
+Remo gironda|=seated-row|~seated-row; Remo en polea a una mano|=single-arm-cable-row; Remo bajo en polea con cuerda|~seated-row; Remo alto en polea|-
+Remo en Smith|~barbell-row; Remo Pendlay|=pendlay-row; Seal row|-; Remo invertido en TRX|~inverted-row|-; Remo de pie con banda|=banded-row
+Remo sentado con banda|-|~seated-row; Jalón a una mano arrodillado|~lat-pulldown
+Jalón al pecho agarre neutro|~lat-pulldown|~close-grip-lat-pulldown|=close-grip-lat-pulldown; Jalón al pecho agarre supino|~lat-pulldown; Jalón tras nuca|-
+Jalón con triángulo|~close-grip-lat-pulldown|=close-grip-lat-pulldown|~lat-pulldown; Jalón unilateral en máquina Hammer|~lat-pulldown
+Jalón dorsal|=lat-pulldown|~lat-pulldown; Pulldown con brazos rectos|=straight-arm-pulldown; Pullover con cuerda en polea|~straight-arm-pulldown|=straight-arm-pulldown
+Pullover con mancuerna|-; Pullover en máquina|-; Dominadas agarre ancho|~pull-up; Dominadas con banda|~pull-up|-; Dominadas con pausa arriba|~pull-up; Chin ups|=chin-up
+Face pull con cuerda|=face-pull|~face-pull; Face pull sentado|-; Encogimientos en Smith|~shrug; Encogimientos en máquina|-|~shrug
+Hiperextensiones con disco|~back-extension; Superman alterno|~superman|-; Press militar con barra|=overhead-press; Press militar sentado con barra|-
+Press militar en Smith|-; Press militar con mancuernas sentado|=seated-dumbbell-press|~seated-dumbbell-press
+Press de hombro de pie con mancuernas a una mano|~standing-dumbbell-press; Press de hombro en máquina Hammer|~machine-shoulder-press|=machine-shoulder-press
+Press Arnold sentado|-; Press Arnold de pie|=arnold-press|~arnold-press; Press Z|-; Press tras nuca|-; Elevaciones laterales a una mano|~lateral-raise
+Elevación lateral en polea a una mano|~cable-lateral-raise; Elevaciones laterales sentado|-; Elevaciones laterales inclinado|-
+Elevaciones laterales con banda|~lateral-raise|-; Elevaciones frontales con barra|~front-raise|-; Elevaciones frontales alternas con mancuernas|~front-raise|=front-raise
+Pájaros sentado con mancuernas|-; Pájaros en máquina|-; Peck deck inverso|-; Remo al mentón con mancuernas|~upright-row|-; Remo al mentón en polea|~upright-row|-
+Rotación externa con banda|-; Vuelos laterales|=lateral-raise; Shoulder press machine|=machine-shoulder-press; Lateral raise cable|=cable-lateral-raise
+Curl de bíceps alterno|~bicep-curl|=bicep-curl|~incline-dumbbell-curl; Curl de bíceps con barra Z|=ez-bar-curl|~ez-bar-curl
+Curl de bíceps con barra recta agarre ancho|~ez-bar-curl; Curl martillo sentado|-; Curl martillo alterno de pie|~hammer-curl
+Curl martillo con cuerda|=rope-hammer-curl|~rope-hammer-curl; Curl predicador con mancuerna|~preacher-curl; Curl predicador en máquina|-|~preacher-curl
+Curl Scott con barra Z|=preacher-curl|~preacher-curl; Curl en banco inclinado con mancuernas|=incline-dumbbell-curl|~incline-dumbbell-curl
+Curl araña con mancuernas|~spider-curl; Curl en polea alta|-; Curl bayesian en polea|-; Curl de bíceps en polea con barra recta|~cable-curl|=cable-curl
+Curl concentrado en polea|-; Curl 21 con barra|~ez-bar-curl; Curl inverso en polea|-|~reverse-curl; Extensión de tríceps en polea con barra V|~tricep-pushdown
+Extensión de tríceps en polea a una mano|~tricep-pushdown; Extensión de tríceps con cuerda|=rope-tricep-pushdown|~rope-tricep-pushdown
+Pushdown con barra recta|=tricep-pushdown|~tricep-pushdown
+Press francés con mancuernas|~dumbbell-skull-crusher|=dumbbell-skull-crusher|~single-dumbbell-skullcrusher|=single-dumbbell-skullcrusher; Press francés sentado con barra|-
+Extensión de tríceps tras nuca con mancuerna|=dumbbell-overhead-tricep-extension|~dumbbell-overhead-tricep-extension
+Extensión de tríceps sobre la cabeza con cuerda|~overhead-tricep-extension|=overhead-tricep-extension; Patada de tríceps en polea|-|~tricep-kickback
+Fondos en banco con disco|~bench-dip; Fondos en banco con pies elevados|~bench-dip; Curl de muñeca sentado|-; Reverse curl barbell|=reverse-curl
+Prensa pies altos|~leg-press; Prensa a una pierna|~leg-press; Prensa horizontal|-; Prensa 45 grados|=leg-press|~leg-press; Prensa sumo|~leg-press
+Sentadilla con pausa|~squat|~bodyweight-squat; Sentadilla trasera con barra baja|~squat; Sentadilla frontal en Smith|~front-squat
+Sentadilla en Smith con pies adelantados|~smith-machine-squat; Sentadilla hack inversa|-; Sentadilla hack pies juntos|~hack-squat; Sentadilla péndulo|-
+Sentadilla búlgara con mancuernas|=bulgarian-split-squat|~bulgarian-split-squat; Sentadilla búlgara con barra|~bulgarian-split-squat
+Sentadilla goblet con pesa rusa|~goblet-squat|=goblet-squat; Sentadilla zercher|-; Sentadilla sumo con pesa rusa|~dumbbell-sumo-squat; Box squat con barra|-
+Sentadilla overhead|-; Zancadas caminando con barra|~walking-lunge; Zancada inversa en Smith|=smith-machine-reverse-lunge
+Zancadas con mancuernas alternas|~walking-lunge|=walking-lunge; Estocada hacia atrás con barra|~reverse-lunge; Step up con barra|~step-up
+Extensión de cuádriceps a una pierna|~leg-extension; Extensión de cuádriceps con pausa arriba|~leg-extension; Curl femoral sentado a una pierna|~seated-leg-curl
+Curl femoral de pie|-; Curl femoral con mancuerna|-; Curl femoral con pelota|-; Peso muerto con mancuernas|-|~deadlift; Peso muerto con pausa|~deadlift
+Peso muerto en déficit|~deadlift; Peso muerto a una pierna con mancuerna|=single-leg-romanian-deadlift|~single-leg-romanian-deadlift
+Peso muerto piernas rígidas|~romanian-deadlift|-|=romanian-deadlift; Peso muerto rumano con pausa|~dumbbell-romanian-deadlift|~romanian-deadlift
+Buenos días en Smith|~good-morning; Buenos días sentado|-; Hip thrust con pausa|~hip-thrust|~dumbbell-hip-thrust; Hip thrust a una pierna|~hip-thrust|~dumbbell-hip-thrust
+Hip thrust con barra y banda|~hip-thrust|~banded-hip-thrust; Puente de glúteo con pies elevados|~glute-bridge; Patada de glúteo en polea|=cable-kickback|~cable-kickback
+Patada de glúteo en máquina|-|~machine-glute-kickback; Abducción de cadera de pie en polea|=cable-standing-hip-abduction
+Gemelos en prensa a una pierna|~leg-press-calf-raise; Gemelos sentado en máquina con pausa|~seated-calf-raise; Gemelos de pie en Smith|~standing-calf-raise|~calf-raise
+Elevación de talones sentado|=seated-calf-raise|~seated-calf-raise; Pantorrilla a una pierna con mancuerna|~single-leg-calf-raise; Plancha con peso|~plank; Plancha alta|-
+Plancha lateral con rodillas apoyadas|-; Elevación de piernas en paralelas|-|~seated-knee-tuck; Crunch en polea arrodillado|-; Crunch en máquina|-
+Crunch con peso|=weighted-crunch|~weighted-crunch; Rueda abdominal de pie|-; Leñador en polea de abajo hacia arriba|-|~banded-woodchop; Press Pallof sentado|-
+Giro ruso sin peso|~russian-twist|-|~weighted-russian-twist; Dead bug con peso|~dead-bug; Levantarse de la silla|-; Flexiones en la pared con pausa|~wall-push-up
+Elevación de talones con apoyo en la silla|~calf-raise|-; Remo con banda en la puerta|~banded-row|-; Curl de bíceps con banda|~bicep-curl|-
+Press de hombro con banda|-|~standing-dumbbell-press; Marcha sentado|-; Extensión de rodilla sentado en silla|-; Caminar en casa|-; Equilibrio en un pie|-
+Estiramiento de pantorrilla en la pared|=wall-calf-stretch|~wall-calf-stretch; Bicicleta reclinada|-; Burpees con salto|~burpee|=burpee; Thruster con mancuernas|-
+Kettlebell swing a una mano|~kettlebell-swing; Clean and press|-; Caminata del granjero con pesas rusas|~farmer-carry; Battle ropes alternas|~battle-ropes; Box jump|-
+Muscle up|-; Landmine press|=landmine-press; Hack squat machine|=hack-squat; Leg press feet high|~leg-press; Single leg press|~leg-press
+Seated cable row wide grip|~seated-row; Single arm lat pulldown|~lat-pulldown; Hammer strength row|~machine-row; Smith machine incline press|~incline-bench-press
+Paused squat|~squat|~bodyweight-squat; Dumbbell shoulder press seated|=seated-dumbbell-press; Standing calf raise|=standing-calf-raise; Cable crossover low to high|-
+Reverse pec deck|-; Romanian deadlift dumbbell|=dumbbell-romanian-deadlift; Bulgarian split squat Smith|=smith-machine-bulgarian-split-squat
+Tricep rope pushdown|=rope-tricep-pushdown; Preacher curl machine|-|~preacher-curl; Incline hammer curl|-|~incline-dumbbell-curl
+Press de pecho inclinado en Smith con pausa|~incline-bench-press; Press banca plano Smith|=smith-machine-bench-press
+Press de banca agarre cerrado con pausa|~close-grip-bench-press; Press declinado con mancuernas a una mano|~decline-dumbbell-press
+Press inclinado unilateral con mancuerna|~incline-dumbbell-press; Press de pecho sentado en máquina unilateral|~machine-chest-press
+Press horizontal Hammer Strength|~machine-chest-press; Press convergente inclinado|-; Aperturas en polea sentado|-; Aperturas con mancuernas en el piso|-
+Aperturas planas con mancuernas|=dumbbell-fly|~dumbbell-fly; Flexiones con pies en el banco|=decline-push-up|~decline-push-up|-; Flexiones a una mano|-
+Dominadas a una mano|-; Plancha a una mano|-; Dominadas excéntricas|=negative-pull-up|~negative-pull-up|~pull-up
+Dominadas supinas con lastre|=weighted-chin-up|~weighted-chin-up; Dominadas australianas|=inverted-row|~inverted-row|-
+Jalón frontal con agarre abierto|=wide-grip-lat-pulldown|~wide-grip-lat-pulldown|~lat-pulldown; Jalón al pecho unilateral de rodillas|~lat-pulldown
+Jalón en máquina convergente Hammer|~lat-pulldown|-; Jalón a la cara de rodillas|-; Remo con barra en Smith agarre supino|~barbell-row
+Remo en punta|-|~t-bar-row|=t-bar-row; Remo en máquina agarre ancho|~machine-row
+Remo en máquina con pecho apoyado|~machine-row|~chest-supported-row|=chest-supported-row|=machine-row; Remo unilateral en máquina|~machine-row; Remo renegado|-
+Remo con pesa rusa a una mano|~one-arm-dumbbell-row; Remo al cuello con barra Z|=upright-row|~upright-row; Press militar de pie con pausa|~overhead-press
+Press de hombro en Smith sentado|-; Push press con mancuernas|-|~push-press; Press de hombro alterno sentado con mancuernas|~seated-dumbbell-press
+Elevaciones laterales con disco|~lateral-raise|-; Elevación frontal con disco sentado|-; Elevaciones laterales en máquina a una mano|~machine-lateral-raise
+Encogimientos con mancuernas sentado|-; Encogimientos con barra por detrás|-|~shrug; Curl con barra Z agarre cerrado|~ez-bar-curl; Curl de bíceps en máquina|-
+Curl martillo en banco inclinado|-|~incline-dumbbell-curl; Curl femoral acostado con pausa|~leg-curl|~lying-leg-curl
+Curl nórdico asistido con banda|~nordic-hamstring-curl|-; Extensión de tríceps acostado con barra|=skull-crusher|~skull-crusher; Extensión de tríceps sentado en máquina|-
+Press francés en polea|-; Fondos lastrados con pausa|~weighted-dip; Sentadilla libre con barra|=squat|~squat; Sentadilla profunda con pausa abajo|~squat|~bodyweight-squat|-
+Sentadilla con mancuernas|-|~goblet-squat|=goblet-squat; Sentadilla dividida con barra|~split-squat|-|~smith-machine-split-squat
+Sentadilla con banda en las rodillas|~banded-squat|=banded-squat; Sentadilla en la pared con pelota|-; Prensa de piernas pies juntos abajo|~leg-press
+Prensa de pantorrilla|=leg-press-calf-raise|~leg-press-calf-raise; Prensa de hombro en máquina|=machine-shoulder-press|~machine-shoulder-press|-
+Prensa de pecho|=machine-chest-press|~machine-chest-press|-; Peso muerto sumo con pausa|~sumo-deadlift
+Peso muerto rumano en Smith a una pierna|~smith-machine-romanian-deadlift|~single-leg-romanian-deadlift; Peso muerto con barra hexagonal agarre alto|~trap-bar-deadlift
+Zancada lateral con pesa rusa|~dumbbell-lateral-lunge; Zancada búlgara con mancuernas pie elevado|~bulgarian-split-squat|-; Zancada con salto|-
+Subida al cajón con mancuernas a una pierna|~step-up
+Abducción de cadera acostado de lado|=side-lying-hip-abduction|~side-lying-hip-abduction|=side-lying-leg-raise|~side-lying-leg-raise; Abducción en máquina de pie|-
+Aducción con banda de pie|-; Extensión de cadera en polea|=cable-kickback|~cable-kickback|-; Extensión de espalda en máquina|-; Hiperextensión en el piso|-|~superman
+Plancha con arrastre de pesa|-; Crunch bicicleta lento|~bicycle-crunch; Crunch inverso en banco inclinado|-|~reverse-crunch
+Elevación de piernas acostado con peso|~lying-leg-raise; Elevación de rodillas colgado con mancuerna|~hanging-knee-raise
+Giro ruso con pesa rusa|~weighted-russian-twist|~russian-twist; Trote en el sitio|-|~high-knees; Estiramiento de cuádriceps acostado|-
+Estiramiento de isquios sentado|=seated-forward-fold-stretch|~seated-forward-fold-stretch; Estiramiento de pecho en el piso|-; Círculos de brazos hacia atrás|~arm-circles
+Gato camello sentado en silla|-; Rodilla al pecho acostado|-; Levantar los talones agarrada de la silla|-|~calf-raise; Remo en máquina con agarre neutro|~machine-row
+Elevación lateral con polea por detrás|-|~cable-lateral-raise; Curl spider con barra Z|~spider-curl|=spider-curl
+Extensión de tríceps en polea agarre inverso|~tricep-pushdown; Sentadilla en máquina Smith con pausa|~smith-machine-squat
+Aductores en máquina con pausa|~hip-adduction-machine; Press banca con cadenas|-|~bench-press; Press de banca con barra agarre inverso|~bench-press
+Press inclinado con barra a 30 grados|~incline-bench-press|-; Press inclinado Smith agarre cerrado|~incline-bench-press|-
+Press de pecho con mancuernas alternado|~dumbbell-bench-press; Press de pecho en polea de pie|-; Press en máquina para pecho|=machine-chest-press|~machine-chest-press|-
+Aperturas declinadas con mancuernas|-; Aperturas en máquina una mano|~pec-deck; Cruce de poleas alto con pausa|~cable-fly|-; Cruce de poleas arrodillado|-
+Flexiones en anillas|-; Flexiones con banda|-|~push-up; Flexiones declinadas lentas|~decline-push-up; Flexiones diamante de rodillas|-|~diamond-push-up
+Flexiones de rodillas con pausa|~knee-push-up; Fondos en anillas|-; Fondos en banco lentos|~bench-dip; Fondos en paralelas con ayuda de banda|-|~dip
+Remo con barra a la cintura con pausa|~barbell-row|-; Remo sentado en máquina a una mano|~machine-row; Remo en T a una mano|~t-bar-row|-
+Remo con mancuernas con pecho apoyado|-|~chest-supported-row; Remo con dos mancuernas inclinado con pausa|~dumbbell-bent-over-row|-
+Remo en polea baja agarre cerrado|~seated-row|=seated-row; Remo en polea de pie|-|~single-arm-cable-row|=single-arm-cable-row; Remo gorila|-
+Remo con mancuerna en plancha|-; Remo con toalla|-|=towel-row; Jalón con cuerda|~lat-pulldown|-
+Jalón de pie con brazos estirados|=straight-arm-pulldown|~straight-arm-pulldown; Jalón al pecho con banda arrodillado|~banded-lat-pulldown; Jalón invertido|~lat-pulldown|-
+Jalón abdominal en polea|-|~cable-crunch; Pull ups wide grip|~pull-up; Assisted pull ups|=assisted-pull-up|~assisted-pull-up
+Dominadas asistidas en máquina agarre ancho|~assisted-pull-up; Dominadas supinas con pausa|~chin-up; Colgarse de la barra|=dead-hang|~dead-hang|-
+Press militar sentado en máquina|=machine-shoulder-press|~machine-shoulder-press; Press militar con mancuernas de pie|=standing-dumbbell-press|~standing-dumbbell-press
+Press de hombro con kettlebell a una mano|~seated-dumbbell-press|-|~standing-dumbbell-press; Press de hombro arrodillado|-; Press cubano|-; Elevaciones laterales tumbado|-
+Elevaciones laterales a 45 grados|-|~lateral-raise; Elevación lateral en máquina con pausa|~machine-lateral-raise
+Elevaciones de hombro posterior en polea|~cable-rear-delt-fly|=cable-rear-delt-fly|-; Pájaros con pausa|~rear-delt-fly; Pájaros en banco inclinado|-|~prone-t-raise
+Encogimientos con barra hexagonal|-|~shrug; Curl con mancuernas de pie a una mano|~bicep-curl; Curl con mancuernas sentado alterno|~incline-dumbbell-curl
+Curl acostado con mancuernas|-; Curl con barra con pausa|~ez-bar-curl; Curl en polea a una mano|~cable-curl; Curl en polea arrodillado|-
+Curl concentrado con pausa|~concentration-curl; Curl inverso con barra Z|~reverse-curl|=reverse-curl; Curl de piernas|-|=leg-curl|~leg-curl
+Curl de pierna acostado a una pierna|~leg-curl|~lying-leg-curl; Hammer curls|~hammer-curl|=hammer-curl
+Overhead cable tricep extension|=overhead-tricep-extension|~overhead-tricep-extension
+Copa a dos manos sentado|=dumbbell-overhead-tricep-extension|~dumbbell-overhead-tricep-extension|-; Extensión de tríceps en el piso|-
+Rompecráneos con barra Z|=skull-crusher|~skull-crusher|-; Patada de tríceps con banda|-|~tricep-kickback; Sentadilla con barra en cajón|-
+Sentadilla con barra y pausa de 3 segundos|~squat; Sentadilla frontal con mancuernas|-|~front-squat; Sentadilla en TRX|-
+Sentadilla lateral|-|~lateral-lunge|=cossack-squat|~cossack-squat; Sentadilla goblet con pausa|~goblet-squat; Sentadilla isométrica en la pared|=wall-sit
+Sentadilla asistida con silla|-|~bodyweight-squat; Sentadilla de cajón a una pierna|=single-leg-box-squat|~single-leg-box-squat; Prensa vertical|-
+Prensa unilateral|~leg-press; Prensa 45 pies separados|~leg-press; Hack squat con pausa|~hack-squat
+Zancada en Smith|-|~smith-machine-split-squat|~smith-machine-reverse-lunge|~walking-lunge|=smith-machine-reverse-lunge
+Zancada trasera con mancuernas|=reverse-lunge|~reverse-lunge|-; Zancada caminando con pesas rusas|~walking-lunge; Zancada estática con mancuernas|~split-squat|=split-squat
+Peso muerto con kettlebell|-|~deadlift|~kettlebell-romanian-deadlift; Peso muerto sumo con pesa rusa|~dumbbell-sumo-deadlift
+Peso muerto rumano unilateral con mancuerna|=single-leg-romanian-deadlift|~single-leg-romanian-deadlift|~dumbbell-romanian-deadlift; Peso muerto con banda|-|~deadlift
+Hip thrust en Smith con pausa|~smith-machine-hip-thrust; Hip thrust sentado en máquina|-|~smith-machine-hip-thrust; Puente de glúteo con pausa arriba|~glute-bridge
+Puente con una pierna y pausa|~single-leg-glute-bridge; Patada de glúteo de pie sin peso|-|~cable-kickback|~banded-kickback
+Abductores sentado con banda|=banded-seated-hip-abduction|~banded-seated-hip-abduction|-; Aductores con pelota|-
+Elevación de talones en escalón|~calf-raise|~standing-calf-raise|-; Elevación de talones a una pierna con pausa|~single-leg-calf-raise; Gemelos en hack|-
+Tibial anterior de pie|-; Plancha frontal con pausa|~plank|=plank; Plancha lateral con peso|~side-plank; Plancha lateral con elevación de pierna|-|~side-plank
+Plancha en la pared|-; Abdominales en máquina|-; Abdominales con polea de pie|-; Elevación de piernas colgado con pausa|~hanging-leg-raise
+Elevación de rodillas en silla romana con peso|~captains-chair-knee-raise; Rotación de tronco sentado|-; Bird dog con pausa|~bird-dog
+Superman con pausa|~superman|~superman-hold; Caminar de lado con banda|=banded-lateral-walk|~banded-lateral-walk|-
+Caminadora inclinada|=treadmill-incline-walk|~treadmill-incline-walk|-; Bicicleta spinning|-|=cycling|~cycling; Sentarse y levantarse sin manos|-
+Marcha en el puesto con apoyo|-|~high-knees; Elevación de brazos con botellas|-; Remo sentado en silla con banda|-|~seated-row
+Estiramiento de pecho en la puerta|=doorway-chest-stretch|~doorway-chest-stretch; Estiramiento de cuádriceps apoyado en la pared|-|~standing-quad-stretch
+Estiramiento de glúteo sentado|-; Rotación de cadera de pie|-; Pararse en puntas y talones|-`.split(/[;\n]/).map(l=>l.trim().split("|"));
+
+  escenario("Animación · la figura de cada nombre (HU-124)",F.vacio,()=>{
+    test("a 440 nombres de verdad: la suya, la del mismo gesto o ninguna; nunca la de otro",async app=>{
+      await app.w.bibCarga();const otra=[],falta=[],que=r=>r?(r.igual?"=":"~")+r.s:"-";expect(NOMBRES).toHaveLength(440);
+      NOMBRES.forEach(([n,...e])=>{const r=que(app.w.figuraSuya({nombre:n}));if(e.indexOf(r)>=0)return;(r==="-"?falta:otra).push(n+": "+r+", y no "+e.join(" o "));});
+      expect(otra).toEqual([]);expect(falta).toEqual([]);
+      /* todas existen y se pintan */
+      const B=app.w.BIB,mal=[].concat(...NOMBRES.map(x=>x.slice(1))).filter(x=>x!=="-"&&!B.some(b=>b.s===x.slice(1)));expect(mal).toEqual([]);});
+    test("con su aparato, su músculo y su patrón: afinan, y lo que no cuadra se queda en el mapa",async app=>{
+      await app.w.bibCarga();const f=(n,o)=>{const r=app.w.figuraSuya(Object.assign({nombre:n},o));return r?(r.igual?"=":"~")+r.s:"-";};
+      [["Press inclinado en Smith",{eq:"maquina",p:["pecho"],pat:"empuje_h"},"~incline-bench-press"],["Remo en máquina Hammer",{eq:"maquina",p:["espalda"],pat:"traccion_h"},"~machine-row"],
+        ["Jalón a una mano arrodillado",{eq:"polea",p:["espalda"],pat:"traccion_v"},"~lat-pulldown"],["Prensa pies altos",{eq:"maquina",p:["gluteo"],pat:"rodilla"},"~leg-press"],["Press de banca con pausa",{eq:"barra",p:["pecho"]},"~bench-press"],
+        ["Press de banca con pausa",{eq:"mancuerna"},"~dumbbell-bench-press"],["Remo en T",{eq:"barra",p:["espalda"]},"=t-bar-row"],["Sentadilla en Smith",{eq:"maquina"},"=smith-machine-squat"],
+        ["Elevaciones laterales",{eq:"banda",p:["delt_lateral"]},"~lateral-raise"],["Press de banca con pausa",{p:["biceps"]},"-"],["Remo en máquina Hammer",{pat:"cardio"},"-"],["",{},"-"],[null,{},"-"]]
+        .forEach(([n,o,q])=>expect([n,JSON.stringify(o),f(n,o)]).toEqual([n,JSON.stringify(o),q]));expect(app.w.figuraSuya()).toBe(null);});
+    test("la prestada no dice quién es: para no repetir un ejercicio sigue mandando la regla estricta",async app=>{
+      await app.w.bibCarga();["Press inclinado en Smith","Remo en máquina Hammer","Prensa pies altos","Press de banca con pausa","Jalón a una mano arrodillado"].forEach(n=>expect([n,app.w.figuraPara({nombre:n}),app.w.mismoEj(n)]).toEqual([n,null,""]));});
+  });
+})();

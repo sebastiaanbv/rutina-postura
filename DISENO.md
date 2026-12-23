@@ -4561,7 +4561,7 @@ tokenizar de verdad, y así lo hace `tools/figuras.py`.
 ### La biblioteca (HU-85)
 
 `biblioteca.js` trae los 302 ejercicios de esos dibujos en español, para agregarlos ya hechos: nombre
-y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 KB comprimidos, va en
+y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 KB comprimidos, va en
 `ASSETS` para tenerla sin conexión y solo se carga con `bibCarga()`.
 
 - **Nombres y pasos se escribieron mirando cada figura**, no traduciendo. Si se añade uno, igual.
@@ -4569,5 +4569,10 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 
   falta y no está en `EQ` (pesa rusa, lazo, rueda): «sin equipo» excluye los que lo llevan.
 - **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras; `buscaTodo(texto)` hace lo mismo con los de la app
   y los tuyos dentro y, si ninguno las tiene todas, da los más parecidos (`.casi`). **`figuraPara({nombre,p,eq,pat})`**
-  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba. **`deduceEj(nombre,{zona,eq,casa})`** da
+  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba, y es también quien dice si dos
+  ejercicios son el mismo. **`figuraSuya(…)`** (HU-124) da `{s, igual}`: la suya o, con `igual:false`, la del **mismo gesto**.
+  Quita del nombre lo que no cambia ni el gesto ni la postura (`BIB_MATIZ`: Hammer, Smith, pausa, pies altos, a una mano,
+  agarres…), de menos a más, y vuelve a preguntar a `figuraPara`; lo que nadie previó la hace callar. Si el nombre dice sentado,
+  de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 440
+  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. **`deduceEj(nombre,{zona,eq,casa})`** da
   sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser.
