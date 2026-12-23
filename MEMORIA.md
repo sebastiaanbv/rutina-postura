@@ -23,7 +23,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v60 · a la vista (HU-126 a HU-130) | `main` 8eb0780, PR 195 y 196, Pages verde | **PUBLICADA** el 23-dic a las 10:09; avisado; 185 a 189 e hito 29 cerrados | nada; las dudas del revisor van en la v61 |
 | v61 · de corrido (HU-131 a HU-133) | `main` 1836ebb, PR 197 y 200, Pages verde | **PUBLICADA** el 23-dic a las 11:37; avisado; 192 a 194 e hito 30 cerrados | nada |
 | v62 · nada se pierde (HU-134 a HU-137) | `main` 58feaa1, PR 203 y 204, Pages verde | **PUBLICADA** el 23-dic a las 12:34; avisado; 198, 199, 201, 202 e hito 31 cerrados | nada |
-| v63 · en su sitio (hito 32, tareas 205 a 207) | `sprint/v63` (`wt/v63`), sacada de la v62: HU-138 (menores de la revisión) y HU-139 (cada ejercicio en su sitio, el día en el orden en que se hizo, nombres de la búlgara) ya ahí, con versión puesta. HU-140 (dibujo del hack squat) en `hu/140-dibujo` (`wt/h140`) | en suite y en revisión independiente | unir el dibujo solo si mejora; publicar con `lanza.sh` y `cierra63.sh`; si a las 14:15 no está sólida, no se publica |
+| v63 · en su sitio (HU-138 a HU-140) | `main` d06eaaf, PR 208, Pages verde | **PUBLICADA** el 23-dic a las 13:04; 205 a 207 e hito 32 cerrados | nada |
+| v64 · cada serie en su día (hito 33, tarea 209) | `sprint/v64` (`wt/v64`), f400ee4, PR 210: HU-141 (menores de la revisión de la v63) | en suite y en revisión independiente | publicar con `lanza.sh` y `cierra64.sh`; si a las 14:15 no está sólida, no se publica. Es la última del encargo |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
