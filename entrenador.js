@@ -1591,7 +1591,7 @@ function crDosis(k,id,x,nuevo){const d=dose(k,id,true),p=Object.assign(progDose(
 /* con la maquina ocupada: dos que hagan lo mismo en otra estacion (HU-99: «maquina» no es una maquina) */
 const CR_OCUPA=["maquina","polea","barra","banco","pullbar"],crEq=id=>(ZONAS[id]||{}).eq;
 const crMismo=(a,b)=>mismaEstacion(a,b)?entNom(b)+" pide el mismo aparato que "+entNom(a)+": si está ocupado, no resuelve":"";
-const crOtras=(k,id,ve)=>CR_OCUPA.indexOf(crEq(id))<0?[]:candidatosCambio(k,puestoDe(k,id)).filter(x=>otraEstacion(x,id)&&mismaFuncion(x,id,true)&&!ve(x)).slice(0,2);
+const crOtras=(k,id,ve)=>CR_OCUPA.indexOf(crEq(id))<0?[]:candidatosCambio(k,puestoDe(k,id)).filter(x=>otraEstacion(x,id)&&mismaFuncion(x,id,true)&&!ve(x)&&sinDolor(x)).slice(0,2);
 
 /* si lo que pide para id es mas trabajo del que ya hace en k */
 const crSube=(k,id,x)=>{const d=dose(k,id,true);return !!x&&(x.series>d.sets||x.reps>d.reps||x.segundos>d.holdSec||x.descanso_s!=null&&x.descanso_s<d.rest);};
