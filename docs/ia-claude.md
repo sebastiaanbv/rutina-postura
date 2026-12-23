@@ -779,7 +779,8 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **El veto de gimnasio** (HU-111). `entVeto` lo aplica solo a lo que propone el modelo, y lo levanta si la persona nombró
   ese ejercicio en sus tres últimos mensajes (`entNombra`: el gesto y casi todo lo demás de su nombre o de un alias de la
   biblioteca, sin nombrar otro aparato; «encogimientos» a secas basta, porque ningún otro se llama así; «no me pongas…» no
-  cuenta). Al aplicar no se vuelve a mirar. Para solo hoy (`adaptar_hoy`) sigue sin poderse, como en la hoja «Cambiar».
+  cuenta). Al aplicar no se vuelve a mirar. Para solo hoy (`adaptar_hoy`), lo mismo (HU-119): `iaAdDatos` recibe a quién nombró. En la
+  hoja «Cambiar» y en «Adaptar el entreno de hoy» sigue sin salir, porque ahí es la app quien propone.
 - **Dejar para después** (HU-107: `dejar_despues`). Lo mismo que el botón del guiado, por la misma función
   (`dejaDespues`). Solo con el entreno de hoy abierto, y no con el último que queda.
 - **Dolor.** Las señales de alarma (`ENT_URGE`) las contesta la app sin llamar a nadie. Con dolor, `entVeto`
