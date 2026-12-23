@@ -1371,6 +1371,12 @@ perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro
 - **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
   horas y la descarga (al volver a abrir, dos archivos).
 
+### Publicar v61
+
+`VERSION` pasa a «v61 · de corrido», el código a `app-v61.js` y **`CACHE` sube a `mi-rutina-v49`**. Clave nueva, opcional:
+`rp_planes` (HU-133), qué plan había cada día en las últimas cuatro semanas; va en la copia. Una copia de ahora abierta en la v60
+entra, y esa clave se queda fuera sin más.
+
 ### Publicar v60
 
 `VERSION` pasa a «v60 · a la vista», el código a `app-v60.js` y **`CACHE` sube a `mi-rutina-v48`**. Campo nuevo, opcional:
