@@ -3430,8 +3430,8 @@ function serieMas(s){if(s.kind!=="count")return holdsMas(s)+notaVez(s.id);
    rp_session.recorte {min:N, quitar:[huecos], series:{exId:n}, cardioMin:3}. Se
    calcula al elegirlo y ahi se queda: lo que se cambie despues manda, y la
    cabecera dice los minutos que salen. El programa (rp_doses, rp_swaps) no se
-   toca, y manana, sin esa sesion, la rutina vuelve entera */
-const MINUTOS=[45,30,20];
+   toca, y manana, sin esa sesion, la rutina vuelve entera. 60 (HU-128): de 83 minutos a 45 no habia nada en medio */
+const MINUTOS=[60,45,30,20];
 function recorteDe(s){const r=campoSess(s,"recorte");return MINUTOS.indexOf(r.min)>=0?r:null;}
 /* en casa, lo que no se quita nunca: equilibrio y agarre son el motivo de la rutina */
 const NO_SE_QUITAN=["equilibrio_unipodal","caminata_granjero"];

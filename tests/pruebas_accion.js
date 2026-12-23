@@ -189,4 +189,18 @@
         const t=app.$("#guided .phaselab"),g=app.doc.createRange();g.selectNodeContents(t);const L=g.getBoundingClientRect();if(L.right>r.left-4&&L.bottom>r.top&&L.top<r.bottom)mal.push(q+"pisa «Descanso»");const c=app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!b.contains(c))mal.push(q+"algo lo tapa");});
       app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
   });
+
+  /* ---------- 5. «¿Menos tiempo?» con un punto medio ---------- */
+  escenario("La acción a la vista (HU-128) · «¿Menos tiempo?» en una rutina larga",F.dueno,()=>{
+    test("una de más de una hora ofrece 60: cabe, se queda con más que la de 45 y es la misma regla; una de menos, no",async app=>{
+      const D=()=>{const d=F.dueno();delete d.rp_session;d.rp_checks={};return d;};let largas=0;
+      for(const k of [E,T,P]){siembra(app,D);const M=app.w.estMinutes(k,null),n=rc=>app.w.effList(k,undefined,undefined,rc),ser=rc=>n(rc).reduce((a,id)=>a+app.w.doseHoy(k,id,null,rc).sets,0);if(M>60)largas++;
+        app.w.openRoutine(k);oye(app);app.$("#menosT").click();await app.espera(320);const l=app.$$("#planBody .planopt").map(txt);expect([k,l.map(t=>t.split(" min")[0])]).toEqual([k,["60","45","30","20"].filter(x=>+x<M)]);
+        const a=app.w.calculaRecorte(k,60),b=app.w.calculaRecorte(k,45);expect([k,app.w.estMinutes(k,a)<=60,app.w.estMinutes(k,a)>app.w.estMinutes(k,b),ser(a)>ser(b),n(b).every(id=>n(a).indexOf(id)>=0),app.w.sinSuEjercicio(k,a)]).toEqual([k,true,true,true,true,[]]);
+        toca(app,app.$$("#planBody .planopt").find(x=>txt(x).indexOf("60 min")===0));await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"que cierre");await app.espera(40);
+        expect([app.leer("rp_session").recorte.min,app.w.estMinutes(k)<=60]).toEqual([60,true]);expect(app.texto("#routine .subttl")).toContain("Recortado hoy");
+        /* se guarda, vuelve a leerse y se deshace como las otras */
+        app.reiniciarMemoria();expect(app.w.recorteDe(app.w.sesionDe(k)).min).toBe(60);expect(app.w.ponRecorte(k)).toBe(true);expect(app.w.estMinutes(k)).toBe(M);}
+      expect(largas).toBe(3);siembra(app,()=>{const d=F.madre();delete d.rp_session;d.rp_checks={};return d;});expect(app.w.opcionesRecorte(A).map(x=>x.min)).toEqual([20]);app.reiniciarMemoria();app.sembrar({});});
+  });
 })();

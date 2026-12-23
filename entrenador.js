@@ -945,7 +945,7 @@ function entRem(c){const h=c.horas;
    el modelo calcule a mano. Se ensaya en memoria y se cuenta lo que quedo */
 function entEnMinutos(c){const k=c.rutina,n=c.minutos,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
   if(!entHayR(k))return entE(entSinR);if(o)return entE("hoy tiene "+entRut(o)+" a medias: hay que terminarla antes");
-  if(MINUTOS.indexOf(n)<0)return entE("minutos: 45, 30 o 20, el que no pase de lo que tiene; o null, con ajustes");
+  if(MINUTOS.indexOf(n)<0)return entE("minutos: 60, 45, 30 o 20, el que no pase de lo que tiene; o null, con ajustes");
   if(Array.isArray(l)&&l.length)return entE("«minutos» o «ajustes», no los dos: con minutos elige la app");
   const T=estMinutes(k,null),A=estMinutes(k),ve=()=>effList(k).map(id=>[id,doseHoy(k,id).sets]),a=ve(),act=recorteDe(sesionDe(k)),ops=opcionesRecorte(k);
   if(act&&act.min===n)return entE("ya está en la versión de "+n+" min");
