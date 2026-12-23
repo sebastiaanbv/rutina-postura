@@ -141,6 +141,13 @@ letra del teléfono y nada crecería— y el texto base se pone en `body`. Cada 
 de 16, iOS amplía la pantalla al enfocar el campo; antes lo impedía `maximum-scale=1`, que ya no
 está (§10). El campo de corregir una serie iba a 12,5 px.
 
+**`--t-barra`** es `--t-2xs` con tope: el 4,7 % del ancho de la barra de abajo (HU-119). Es la única letra
+que deja de crecer, y solo donde los cuatro nombres ya no caben junto al entrenador: a 320 px se para en 14,5 px
+(el 145 %) y a 360, en 16,4. Antes la palabra se partía («Inici/o», «Calendar/io»). Dejar solo los iconos daba más
+aire, pero una gráfica y un engranaje no los reconoce todo el mundo y la palabra sí; los iconos crecen de 23 a 28 px.
+El 4,7 sale de DejaVu Sans, la letra más ancha con la que se prueba. Sigue tocándose en 44 px, y la de ahora lleva
+su fondo y su color.
+
 **El diseño no depende de una letra concreta.** La app pinta con la letra del sistema
 (`-apple-system, …, Roboto, system-ui, sans-serif`): SF en iOS, Roboto en Android, Segoe en
 Windows, y en Linux la que diga fontconfig —Inter en el contenedor donde se escribe, DejaVu Sans
@@ -150,7 +157,7 @@ px de una letra:
 - **Lo que tiene que caber se mide con la letra que pinta**, no se escribe en em como si todas
   midieran lo mismo. La reserva de la cifra del stepper la mide `reservaCifra()` (§10).
 - **Si algo no cabe con una letra ancha, la pieza se reparte o el texto se acorta** (§10, §11):
-  nunca se recorta un texto que da información ni se encoge la letra.
+  nunca se recorta un texto que da información ni se encoge la letra. La barra de abajo es la excepción (`--t-barra`).
 - **Las pruebas comprueban invariantes**, no px ni líneas de una letra: nada se solapa ni se
   sale, la cifra va entre − y + donde «142.5» cabe con su aire, el aviso usa su 86 % antes de
   partirse y, si su texto cabe en el sitio que le deja, va en una línea. Y la CI se corre con
@@ -1992,7 +1999,7 @@ meta). Cambia lo que enseña Progreso, también de semanas pasadas, porque se ca
 recorre el programa: un ejercicio de carga nuevo que no sume, falla.
 
 **A 320 px con la letra al 200 %, la barra de abajo y el título del Calendario ensanchaban la página**, y
-el de la tarjeta de hoy se salía de ella. Las pestañas se reparten el ancho y parten la palabra si no cabe;
+el de la tarjeta de hoy se salía de ella. Las pestañas se reparten el ancho (partían la palabra si no cabía, hasta HU-119);
 los títulos bajan a `--t-xl`.
 
 Publicar v42: `VERSION` pasa a «v42 · tu semana, sola» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los

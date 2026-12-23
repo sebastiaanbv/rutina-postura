@@ -404,13 +404,14 @@
         ["font-size","font"].forEach(p=>{const v=r.style.getPropertyValue(p);if(/\d(\.\d+)?px/.test(v))malos.push(r.selectorText+" {"+p+":"+v+"}");});
         /* la escala va en rem; el unico px es el suelo de 16 de --t-campo */
         [...r.style].filter(p=>/^--t-/.test(p)).forEach(p=>{const v=r.style.getPropertyValue(p);
+          if(p==="--t-barra"){if(!/^\s*min\(var\(--t-2xs\),\s*4\.7cqw\)\s*$/.test(v))malos.push(p+": "+v);return;}   /* el unico tope, el de los nombres de la barra (HU-119) */
           if(p==="--t-campo"?!/^\s*max\(16px,\s*var\(--t-md\)\)\s*$/.test(v):/px/.test(v))malos.push(r.selectorText+" {"+p+":"+v+"}");});});
       [...app.doc.styleSheets].forEach(s=>ver(s.cssRules));
       expect(malos).toEqual([]);});
     test("todo tamaño de letra del CSS es un paso de la escala, ni px ni rem sueltos",app=>{
       /* la prueba de arriba no ve un calc(1.5rem) escrito a mano: crece con
          la letra, pero queda fuera de los once pasos de DISENO 3 */
-      const PASO=/^var\(--t-(mega|display|xl|title|lg|md|lead|base|sm|xs|2xs|campo)\)$/;
+      const PASO=/^var\(--t-(mega|display|xl|title|lg|md|lead|base|sm|xs|2xs|campo|barra)\)$/;
       const malos=[];let vistos=0;
       const ver=rs=>[...rs].forEach(r=>{if(r.cssRules)ver(r.cssRules);if(!r.style)return;
         const v=r.style.getPropertyValue("font-size").trim();if(!v)return;vistos++;
@@ -512,6 +513,22 @@
         for(const v of ["rest",null].concat(Object.keys(app.ev("ROUTINES")))){app.w.jset("rp_plan",Array(7).fill(v));app.w.renderHome();
           const t=app.$("#todayCard .tt");if(t)expect({v,sale:Math.max(0,t.scrollWidth-t.clientWidth)}).toEqual({v,sale:0});}}
       finally{app.w.jset("rp_plan",plan);deVuelta(app);app.w.renderHome();}});
+    /* HU-119: «Inici/o», «Calendar/io». El nombre crece hasta donde los cuatro caben enteros con el entrenador al lado, y ahí se queda */
+    test("a 320 y 360 px y hasta el 200 % los cuatro nombres de la barra se leen enteros, en una línea y dentro, con el entrenador puesto (HU-119)",async app=>{
+      const W=app.w,mal=[],r=app.doc.createRange(),letra={};W.localStorage.setItem("ia_clave","sk-ant-de-mentira");W.iaRefresca();
+      try{expect(app.$("#nav .entrb").hidden).toBe(false);
+        for(const an of [320,360])for(const pct of [100,130,160,200])for(const v of ["home","history","progress","settings"]){await telefono(app,an,pct);tab(app,v);const que=an+" "+pct+" "+v;
+          app.$$("#nav .tab").forEach(b=>{r.selectNodeContents(b.lastChild);const c=[...r.getClientRects()].filter(q=>q.width>.5),m=b.getBoundingClientRect(),t=b.textContent.trim();letra[an+" "+pct]=px(app,b);
+            if(c.length!==1)mal.push(que+": «"+t+"» en "+c.length+" líneas");
+            if(c[0].left<m.left-.5||c[c.length-1].right>m.right+.5)mal.push(que+": «"+t+"» se sale de su botón");
+            if(m.left<0||m.right>an+.5||m.height<44||m.width<44)mal.push(que+": «"+t+"» "+[m.left,m.right,m.width,m.height].map(Math.round));
+            if((b.dataset.v===v)!==(b.getAttribute("aria-current")==="page")||(b.dataset.v===v)===(W.getComputedStyle(b).backgroundColor==="rgba(0, 0, 0, 0)"))mal.push(que+": «"+t+"» no dice si es la de ahora");});}
+        /* en el riel de la izquierda (desde 640 px) no hay tope: van uno bajo otro */
+        for(const pct of [100,200]){await telefono(app,820,pct);expect(px(app,app.$("#nav .tab"))).toBe(pct/10);}
+        /* hasta el 130 % es la de siempre; de ahí en adelante crece y no vuelve atrás */
+        for(const an of [320,360]){expect([letra[an+" 100"],letra[an+" 130"]]).toEqual([10,13]);expect(letra[an+" 200"]>=letra[an+" 160"]&&letra[an+" 160"]>13).toBe(true);}}
+      finally{W.localStorage.removeItem("ia_clave");W.iaRefresca();deVuelta(app);tab(app,"home");}
+      expect(mal).toEqual([]);});
     /* HU-109: lo que no cabe se parte, y con la letra al doble partia palabras de todos los dias, letra a letra */
     test("a 320 y 360 px y al 200 % ninguna palabra corriente se parte: el aviso de copia, las rutinas, la serie y su contador",async app=>{
       const W=app.w,antes=app.foto(),mal=[],r=app.doc.createRange(),

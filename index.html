@@ -134,6 +134,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
        iOS amplia la pantalla al enfocarlos, y desde que el viewport deja
        ampliar ya no hay maximum-scale que lo impida. */
     --t-campo:max(16px,var(--t-md));
+    /* los nombres de la barra de abajo con la letra muy grande: hasta donde los cuatro
+       caben enteros en el ancho de la barra (HU-119) */
+    --t-barra:min(var(--t-2xs),4.7cqw);
     /* --- pesos: el texto normal deja de ir en negrita --- */
     --w-body:400; --w-med:600; --w-semi:700; --w-bold:800;
     /* --- espaciado --- */
@@ -734,15 +737,17 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .nav.hide{display:none}
   .nav .tab{flex:1;text-align:center;color:var(--mut);font-size:var(--t-2xs);
     font-weight:var(--w-semi);padding:7px 2px;border-radius:var(--r-sm);margin:0 3px}
-  /* a 320 px con la letra al 200 % las cuatro no caben con sus margenes, y la
-     barra ensanchaba la pagina: las hojas se cortaban por la derecha. El titulo
-     de la pantalla (.bar .ttl) baja un paso por lo mismo */
+  /* con la letra muy grande los cuatro nombres no caben junto al entrenador. Se
+     partian («Inici/o»); ahora crecen hasta donde caben enteros en el ancho que hay
+     (con la letra mas ancha que se conoce, DejaVu) y ahi se quedan: una palabra se
+     entiende mejor que un icono solo (HU-119) */
   .nav,.bar{container-type:inline-size}
-  @container (max-width:13em){.nav .tab{flex:1 1 auto;min-width:0;margin:0;padding-left:0;padding-right:0;letter-spacing:-.05em;overflow-wrap:anywhere}}
+  @media (max-width:639.98px){@container (max-width:16em){.nav .tab{flex:1 1 auto;padding-left:0;padding-right:0;letter-spacing:-.05em;font-size:var(--t-barra)} .nav .tab:first-child{min-width:44px}}}   /* el riel de la izquierda es estrecho y los pone uno bajo otro */
   .nav .tab.on{color:var(--primary-ink);background:var(--primary-tint)}
   .nav .tab .i{display:block;margin-bottom:2px}
   .nav .tab .i svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;
     stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
+  @media (max-width:639.98px){@container (max-width:16em){.nav .tab .i svg{width:28px;height:28px}}}
 
   /* =========================== INICIO =========================== */
   .head{padding:calc(14px + env(safe-area-inset-top)) var(--gut) 0;display:flex;align-items:center;gap:var(--s3)}
