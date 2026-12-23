@@ -903,14 +903,16 @@ function enfocaTitulo(caja){const t=caja.querySelector(".ovhead .t,h1,h2");if(!t
    la pagina. Se llama ANTES de cambiar nada y mira al acabar el turno: si quien
    pinto ya lo puso en su sitio no hace nada; si no, va al mismo control recien
    pintado o, si ya no esta, al titulo de lo que se ve. de: a donde volver.
-   A un campo de escribir no: con el dedo abriria el teclado.
+   A un campo de escribir no: con el dedo abriria el teclado. Lo que abrio una hoja
+   puede no coger el foco (los pasos a la vista, en el guiado): de es entonces la
+   pagina, y va al titulo.
    en: el bloque que se repinta. Si el control ya no esta, el foco va al que
    queda en su sitio dentro del bloque, o al bloque, sin mover la pagina */
 let focoT=0,focoDe=null,focoVista=false,focoEn=null;
 const enfocables=b=>Array.from(b.querySelectorAll('button,a[href],select,input:not([type=file]),[tabindex="0"]')).filter(x=>!x.disabled&&x.getClientRects().length);
 function cuidaFoco(de,en){const f=de||document.activeElement,b=en&&$(en);
   if(b&&f&&b.contains(f))focoEn={id:en,i:Math.max(0,enfocables(b).indexOf(f))};
-  if(f&&f!==document.body&&(de||!focoDe))focoDe=f;
+  if(de||f&&f!==document.body&&!focoDe)focoDe=f;
   if((focoDe||focoVista)&&!focoT)focoT=setTimeout(ponFoco,0);}
 function ponFoco(){const de=focoDe,otra=focoVista,en=focoEn,a=hojaArriba(),caja=a?$(a.id):document.querySelector(".view.active"),ae=document.activeElement,
     /* un control recien escondido aun tiene el foco, y lo suelta en el siguiente fotograma */
