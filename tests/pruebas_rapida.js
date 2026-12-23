@@ -45,6 +45,32 @@
       expect(app.$("#addList .planopt")===f).toBe(true);await cierra(app);});
   });
 
+  /* leer una vez no es recordar: cada pantalla y cada cuenta vuelve a leer */
+  escenario("Rápida · nada enseña un dato viejo (HU-118)",F.dosAnos,()=>{
+    const ES="fondos_paralelas",PESOS=[{date:F.fecha(700),kg:120},{date:F.fecha(0),kg:130}],DUELE={[ES]:[F.fecha(1),F.fecha(0)]};
+    /* lo que se lee una vez: {de donde sale: lo que se ve} */
+    const ve=app=>({peso:app.w.exSeries(ES,"max"),ma:app.w.ma7(app.w.loadBW(),F.fecha(0)),
+      racha:[app.w.weekStats().mejor,app.w.metaViva(),app.w.semDescanso(F.fecha(0))],puestos:app.w.effList(K).join(),duele:app.ev("sinDolor")(ES)});
+    /* escrituras seguidas, en el mismo toque y sin pintar entre medias */
+    const cambia=app=>{const w=app.w,s={};
+      w.jset("rp_bw",PESOS);
+      w.ponPlan(["gym_empuje",null,null,null,null,null,null]);w.setSwap(K,"press_banca_db","flexiones");w.jset("rp_pain",DUELE);
+      for(let i=0;i<7;i++)s[w.masDias(w.weekStart(0),i)]="rest";w.ponSemana(s);};
+    const TODO=["duele","ma","peso","puestos","racha"],distintos=(a,b)=>Object.keys(a).filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k])).sort();
+    test("un ensayo del entrenador ve lo que escribe, y al acabar queda todo como estaba",async app=>{
+      limpio(app,F.dosAnos());await app.w.entCarga();const A=ve(app),foto=JSON.stringify(app.foto());
+      let B;app.w.crEnsaya(()=>{cambia(app);B=ve(app);});
+      expect(distintos(A,B)).toEqual(TODO);
+      expect(ve(app)).toEqual(A);expect(JSON.stringify(app.foto())===foto).toBe(true);});
+    test("ni tras escribir de verdad, deshacer o escribir desde otra pestaña",app=>{
+      limpio(app,F.dosAnos());const A=ve(app),ks=["rp_bw","rp_plan","rp_prefs","rp_swaps","rp_pain","rp_semana","rp_weekgoal","rp_hoy"],foto=app.w.fotoClaves(ks);
+      cambia(app);const B=ve(app);expect(distintos(A,B)).toEqual(TODO);
+      expect(app.w.volverA(foto)).toEqual([]);expect(ve(app)).toEqual(A);
+      /* otra pestaña: el mismo almacen, sin pasar por la app */
+      localStorage.setItem("rp_bw",JSON.stringify(PESOS));localStorage.setItem("rp_pain",JSON.stringify(DUELE));
+      const C=ve(app);expect([C.peso,C.ma,C.duele]).toEqual([B.peso,B.ma,B.duele]);app.reiniciarMemoria();});
+  });
+
   /* cada fila volvia a leer lo anotado, y la lista entera otras tres veces */
   escenario("Rápida · lo que duele, en la hoja de agregar (HU-118)",()=>{const D=F.dueno();D.rp_pain={press_banca_db:[F.fecha(2),F.fecha(0)]};return D;},()=>{
     test("las molestias se leen una vez por lista y no una por fila",async app=>{
