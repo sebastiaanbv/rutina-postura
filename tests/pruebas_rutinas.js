@@ -368,6 +368,19 @@
   const enEditor=app=>app.$$("#editor .ex").map(x=>x.dataset.ex);
   const quieto=async app=>{await app.espera(60);app.quieto();};
 
+  /* las de postura no traen relevos (swaps), y «Editar rutina» las dejaba en blanco */
+  escenario("Rutinas · todas se abren, se editan y se cambian, también las que no traen relevos",F.vacio,()=>{
+    test("la pantalla, el editor, las alternativas, «Cambiar ejercicio», la copia y agregar uno: sin errores y con algo que leer",async app=>{
+      const mal=[],ve=(k,q,f,s)=>{let e="";try{f();}catch(x){e=x.message;}if(e||txt(app.$(s)).length<20)mal.push([k,q,e||"vacía"]);};
+      for(const k of Object.keys(app.ev("FABRICA"))){siembra(app,{});const id=app.w.effList(k)[0];
+        ve(k,"abrir",()=>app.w.openRoutine(k),"#routine");ve(k,"editar",()=>app.w.openEditor(k),"#editor");
+        ve(k,"alternativas",()=>app.w.openAlt(id),"#swapBody");app.w.closeSwap();await sinHojas(app);
+        ve(k,"cambiar",()=>app.w.openSwap(k,id),"#swapBody");app.w.closeSwap();await sinHojas(app);
+        ve(k,"poner",()=>{const r=app.w.ponEnRutina(k,"gato_camello");if(!r.ok&&!/ya está/.test(r.motivo))throw new Error(r.motivo);},"#editor");
+        ve(k,"copiar",()=>{const c=app.w.guardaRutina({name:"Copia",de:k});app.w.openEditor(c);},"#editor");}
+      expect(mal).toEqual([]);app.reiniciarMemoria();});
+  });
+
   escenario("Rutinas · el editor (HU-86)",F.vacio,()=>{
     const abre=async(app,k,D)=>{siembra(app,D||{});app.w.openRoutine(k);toca(app,boton(app,"Editar rutina"));await app.espera(30);expect(app.activa()).toBe("editor");};
     test("subir y bajar con botones: el foco se queda en el botón, se anuncia, y en el borde lo dice sin moverse",async app=>{
@@ -537,13 +550,77 @@
       const pat=x=>x.dataset.ex?app.w.patronDe(x.dataset.ex):app.w.BIB.find(b=>b.s===x.dataset.bib).pat,
         ve=async o=>{app.ev("hojaT=-Infinity");app.w.openSwap(P,o);const v=aLaVista(app),r={l:v.map(claveDe),q:v.slice(1).filter(x=>pat(x)===app.w.patronDe(o)&&!/Avanzado/.test(txt(x))).map(x=>({maquina:"P",barra:"P",mancuerna:"m"})[eqDe(app,x)]||"").join("")};
           app.w.closeSwap();await sinHojas(app);await app.espera(60);return r;};
-      expect((await ve("prensa_inclinada")).l.slice(0,3)).toEqual(["prensa_inclinada","sentadilla_smith","belt-squat"]);
+      /* HU-108: y tras la Smith, la búlgara y la zancada, que con una pierna las acaba la pierna y no el agarre */
+      expect((await ve("prensa_inclinada")).l.slice(0,5)).toEqual(["prensa_inclinada","sentadilla_smith","sentadilla_bulgara","zancadas_db","belt-squat"]);
       /* un hip thrust con mancuerna la lleva en la cadera, no en las manos: se queda donde estaba */
       expect((await ve("maquina_gluteo")).l).toEqual(["maquina_gluteo","hip_thrust_db"]);
       for(const o of ["prensa_inclinada","hack_squat"]){const q=(await ve(o)).q;expect([o,q,/^P/.test(q),/m.*P/.test(q)]).toEqual([o,q,true,false]);}
       /* la que eligio la persona sigue delante, aunque sea con mancuerna; y arriba del cuerpo las mancuernas pesan */
       expect(app.w.ponAlt(P,"prensa_inclinada",["sentadilla_goblet"])).toEqual({ok:true});const l=(await ve("prensa_inclinada")).l;expect(l[1]).toBe("sentadilla_goblet");expect(l).toContain("belt-squat");
       expect(app.w.parecidosBib(E,"press_banca_db").map(b=>b.eq)).toContain("mancuerna");app.reiniciarMemoria();});
+    /* HU-108: con la prensa ocupada no salian la búlgara, que es un opcional de esa rutina, ni la zancada: cuentan por lado y su gesto se llama de otra forma */
+    const PI="prensa_inclinada",HK="hack_squat",BU="sentadilla_bulgara",ZA="zancadas_db",SM="sentadilla_smith",CO="sentadilla_goblet",sub=(app,id)=>txt(app.$('#swapBody [data-ex="'+id+'"] .optsub')),
+      hoja=async(app,k,o)=>{app.ev("hojaT=-Infinity");app.w.openRoutine(k);app.w.openSwap(k,o);const r={v:aLaVista(app).map(claveDe),t:app.$$("#swapBody .planopt").map(claveDe)};return r;},cierraC=async app=>{app.w.closeSwap();await sinHojas(app);await app.espera(60);};
+    test("en la prensa y el hack squat, tras la Smith van la búlgara, que es un opcional de la rutina, y la zancada; la copa, detrás",async app=>{
+      siembra(app,{});await app.w.bibCarga();
+      let h=await hoja(app,P,PI);expect(h.v.slice(0,4)).toEqual([PI,SM,BU,ZA]);expect(h.t.indexOf(CO)>h.t.indexOf(ZA)).toBe(true);
+      expect([sub(app,BU),sub(app,ZA),sub(app,SM)].map(t=>/^Opcional de esta rutina · /.test(t))).toEqual([true,false,false]);await cierraC(app);
+      h=await hoja(app,P,HK);expect(h.v).toEqual([HK,SM,BU]);expect([ZA,CO,PI].map(x=>h.t.includes(x))).toEqual([true,true,false]);expect(h.t.indexOf(CO)>h.t.indexOf(ZA)).toBe(true);await cierraC(app);
+      /* el que ya se hizo mas veces no pasa delante de la Smith */
+      siembra(app,{rp_logs:{[BU]:[reg(4,P,[12,10])],[ZA]:[reg(4,P,[12,10])]}});h=await hoja(app,P,PI);expect(h.v.slice(0,4)).toEqual([PI,SM,BU,ZA]);await cierraC(app);
+      /* sin gesto pesado de rodilla no se cuelan: ni en la extension, ni en el gluteo, ni en la sentadilla de Casa */
+      expect([[P,"extension_cuadriceps"],[P,"maquina_gluteo"],[A,"sentadilla_silla"]].map(([k,o])=>app.w.candidatosCambio(k,o).filter(x=>x===BU||x===ZA||x==="zancada_estatica"))).toEqual([[],[],[]]);
+      /* en «Alternativas», en el mismo orden */
+      app.w.openRoutine(P);app.w.openEditor(P,PI);app.w.openAlt(PI);expect(app.$$("#altList .planopt").map(claveDe).slice(0,4)).toEqual([SM,BU,ZA,CO]);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    test("la copa con talones elevados se sujeta con las manos, como la otra: va detrás de todo lo que no limita el agarre, y ya creada también",async app=>{
+      siembra(app,{});await app.w.bibCarga();const CT="heel-elevated-goblet-squat";
+      for(const o of [PI,HK]){const l=app.w.parecidosBib(P,o);expect([o,l.map(b=>b.s).indexOf(CT),l.length]).toEqual([o,l.length-1,6]);expect(l.filter(b=>app.ev("limitaAgarre")(b,o)).map(b=>b.s)).toEqual([CT]);}
+      let h=await hoja(app,P,PI);const i=x=>h.t.indexOf(x);expect(h.t.slice(-2)).toEqual([CT,CO]);expect(["belt-squat","landmine-squat","single-leg-box-squat","squat"].filter(x=>i(x)<0||i(x)>i(CT))).toEqual([]);
+      toca(app,app.$('#swapBody [data-bib="'+CT+'"]'));await sinHojas(app);await app.espera(60);const [id]=Object.keys(app.leer("rp_custom"));app.w.jset("rp_session",null);app.w.mergeCustom();
+      const c=app.w.candidatosCambio(P,PI);expect([SM,BU,ZA].filter(x=>c.indexOf(x)<0||c.indexOf(x)>c.indexOf(id))).toEqual([]);h=await hoja(app,P,PI);expect(h.v.slice(0,4)).toEqual([PI,SM,BU,ZA]);expect(i(id)>i("belt-squat")).toBe(true);
+      await cierraC(app);app.reiniciarMemoria();});
+    test("en casa y en postura no hay máquina que se ocupe: el remo a una mano, apoyado, no cambia por el inclinado, y el guiado no pierde alto por ese botón",app=>{
+      siembra(app,{});for(const [k,o,b] of [["salud_fuerza_b","remo_db","remo_inclinado"],["postura_completa","remo_inclinado","remo_db"]])expect([k,app.w.candidatosCambio(k,o).indexOf(b),app.w.opcionesCambio(k,o)]).toEqual([k,-1,[o]]);
+      app.reiniciarMemoria();});
+    test("con molestia en lo que cargan no salen ni la búlgara ni la zancada; con una molestia de brazo, sí",async app=>{
+      for(const [duele,salen] of [[HK,false],[PI,false],["extension_cuadriceps",false],[BU,false],["maquina_gluteo",false],["curl_barra",true]])for(const o of [PI,HK]){
+        siembra(app,{rp_pain:{[duele]:[AYER]}});const c=app.w.candidatosCambio(P,o);expect([duele,o,c.includes(BU),c.includes(ZA),c.includes(SM)]).toEqual([duele,o,salen,salen,true]);}
+      app.reiniciarMemoria();});
+    test("elegir la búlgara que era opcional: una sola vez en la lista, en los opcionales y en el guiado, con las series del puesto; mañana, la prensa",async app=>{
+      siembra(app,{});await app.w.bibCarga();const veces=id=>app.$$('#routine .ex[data-ex="'+id+'"]').length,pasos=id=>{const s=app.w.buildSteps(P).filter(x=>x.id===id);return s.length;},n=app.w.progDose(P,PI).sets;
+      app.w.openRoutine(P);expect([veces(BU),veces(PI)]).toEqual([1,1]);await hoja(app,P,PI);toca(app,app.$('#swapBody [data-ex="'+BU+'"]'));await sinHojas(app);await app.espera(60);
+      expect(app.leer("rp_session").swapHoy).toEqual({[PI]:BU});expect([app.leer("rp_swaps"),app.leer("rp_extras")]).toEqual([null,null]);
+      expect([veces(BU),veces(PI),app.w.effList(P).filter(x=>x===BU).length,app.w.doseHoy(P,BU).sets]).toEqual([1,0,1,n]);
+      expect(app.$$("#routine .ex.off").map(x=>x.dataset.ex)).toEqual(["aductores_maquina","abductores_maquina"]);
+      /* por lado: la serie es de las dos piernas, y no se repite el ejercicio al final */
+      const s=app.w.buildSteps(P).map(x=>x.id),i=s.indexOf(BU);expect(s.slice(i,s.lastIndexOf(BU)+1).every(x=>x===BU)).toBe(true);expect(s).not.toContain(PI);
+      /* ocupada en la prensa, el hack no la vuelve a ofrecer, ni se puede agregar otra vez */
+      expect(app.w.candidatosCambio(P,HK)).not.toContain(BU);expect((await hoja(app,P,HK)).t).not.toContain(BU);await cierraC(app);
+      app.w.ponEnRutina(P,BU);app.w.openRoutine(P);expect([veces(BU),app.w.effList(P).filter(x=>x===BU).length,app.w.buildSteps(P).map(x=>x.id).indexOf(BU)]).toEqual([1,1,i]);
+      siembra(app,{});app.w.openRoutine(P);expect([veces(BU),veces(PI)]).toEqual([1,1]);
+      /* agregada antes a la rutina, ya tiene su puesto: la prensa no la ofrece, y la zancada si */
+      siembra(app,{rp_extras:{[P]:[BU]}});expect([BU,ZA].map(x=>app.w.candidatosCambio(P,PI).includes(x))).toEqual([false,true]);
+      /* para siempre: sale de los opcionales y de su propia lista de relevos vuelve la prensa */
+      siembra(app,{});app.w.openRoutine(P);app.w.pickSwap(P,PI,BU);await app.espera(60);expect(app.leer("rp_swaps")[P]).toEqual({[PI]:BU});app.w.openRoutine(P);expect([veces(BU),veces(PI)]).toEqual([1,0]);
+      const h=await hoja(app,P,PI);expect(h.v.slice(0,4)).toEqual([PI,BU,SM,ZA]);await cierraC(app);app.reiniciarMemoria();});
+    test("hecha hoy en el puesto de la prensa, el hack no ofrece otra vez la búlgara, tampoco si se volvió a la prensa",async app=>{
+      const S=o=>({rp_session:Object.assign({v:1,key:P,date:HOY,startedAt:Date.now()-6e5,lastAt:Date.now(),stepi:0,src:"guided",log:{[BU]:[{w:12,reps:10,t:1}]}},o)}),en=o=>[BU,ZA].map(x=>app.w.candidatosCambio(P,o).includes(x));
+      siembra(app,S({swapHoy:{[PI]:BU}}));expect([en(HK),en(PI)]).toEqual([[false,true],[true,true]]);
+      siembra(app,S({cambiados:{[BU]:PI}}));expect([en(HK),en(PI)]).toEqual([[false,true],[true,true]]);app.reiniciarMemoria();});
+    test("con la que eligió la persona o con otra puesta hoy, la Smith sigue a la vista y delante de la búlgara",async app=>{
+      siembra(app,{});await app.w.bibCarga();app.w.openRoutine(P);expect(app.w.ponAlt(P,PI,[CO])).toEqual({ok:true});let h=await hoja(app,P,PI);expect(h.v.slice(0,5)).toEqual([PI,CO,SM,BU,ZA]);await cierraC(app);
+      for(const x of [SM,BU,CO]){siembra(app,{rp_session:{v:1,key:P,date:HOY,startedAt:Date.now(),lastAt:Date.now(),stepi:0,src:"guided",log:{},swapHoy:{[PI]:x}}});h=await hoja(app,P,PI);
+        const l=h.v.filter(y=>[PI,SM,BU,ZA].includes(y)||y===x);expect([x,l]).toEqual([x,[PI,x].concat([SM,BU,ZA].filter(y=>y!==x))]);await cierraC(app);}
+      app.reiniciarMemoria();});
+    /* la misma causa en otros puestos: contar por lado los dejaba fuera */
+    test("un opcional de la rutina que hace lo mismo sale antes que lo ajeno, aunque cuente por lado: el curl concentrado en los tres curls",async app=>{
+      siembra(app,{});await app.w.bibCarga();
+      for(const o of ["curl_barra","curl_predicador","curl_martillo_cruzado"]){const c=app.w.candidatosCambio(T,o);expect([o,c.includes("curl_concentrado")]).toEqual([o,true]);const h=await hoja(app,T,o);expect([o,h.v.indexOf("curl_concentrado")>0,h.v.indexOf("curl_concentrado")<h.t.findIndex(x=>!app.ev("EX")[x])]).toEqual([o,true,true]);await cierraC(app);}
+      expect(app.w.candidatosCambio(E,"extension_triceps_polea").slice(0,2)).toEqual(["press_frances","extension_triceps_db"]);app.reiniciarMemoria();});
+    test("un remo a una mano de la biblioteca, ya usado una vez, sigue saliendo para el remo en máquina",async app=>{
+      siembra(app,{});await app.w.bibCarga();await hoja(app,T,RM);const f=app.$('#swapBody [data-bib="single-arm-cable-row"]');expect(!!f).toBe(true);toca(app,f);await sinHojas(app);await app.espera(60);
+      const [id]=Object.keys(app.leer("rp_custom"));expect([app.w.ocupa(T,RM),app.ev("EX")[id].type]).toEqual([id,"reps_side"]);
+      app.w.jset("rp_session",null);app.w.mergeCustom();const h=await hoja(app,T,RM);expect([h.t.includes(id),h.t.includes("single-arm-cable-row")]).toEqual([true,false]);await cierraC(app);app.reiniciarMemoria();});
     test("en ningún puesto del gimnasio va la misma estación por delante de otra que hace lo mismo",async app=>{
       siembra(app,{});await app.w.bibCarga();const R=app.ev("ROUTINES"),mal=[];let con=0;
       for(const k of [E,T,P])for(const o of R[k].list){const l=app.w.parecidosBib(k,o).filter(b=>b.eq&&!b.mat&&b.dif<3&&b.p[0]===app.w.musculoDe(o)),e=l.map(b=>app.w.mismaEstacion(b,o));if(e.includes(true)&&e.includes(false)){con++;if(e.lastIndexOf(false)>e.indexOf(true))mal.push(k+" · "+o+": "+l.map(b=>b.s).join(", "));}}

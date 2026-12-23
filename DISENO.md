@@ -306,9 +306,15 @@ Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cer
 
 **Cambiar hoy no es cambiar la semana.** «Otra rutina hoy» abre una hoja con tus rutinas y la elegida ocupa la tarjeta hasta medianoche, sin tocar el plan; tras entrenar, «Hacer otra rutina» abre la misma hoja, sin las que ya se hicieron. En un día de descanso con otra elegida, la hoja empieza por «Volver a mi plan». Tocar un día del riel sí cambia el plan de todas las semanas, y su hoja lo dice: «Todos los jueves», con la línea «Para cambiar solo hoy, usa «Otra rutina hoy»».
 
-**La rotación la lleva la app** (HU-27, `resolveNext`). La hoja de un día empieza por «Siguiente de Gimnasio» y «Siguiente de Casa»: ese día toca la que sigue a la última que se hizo, así que faltar uno lo aplaza y no lo pierde. El riel enseña la que tocará en cada uno de los días que faltan, y la tarjeta ofrece la de hoy por su nombre. Un día ya entrenado dice lo que se hizo; uno que pasó sin entrenar, «Siguiente». En la hoja, lo que hay puesto sale marcado.
+**La rotación la lleva la app** (HU-27, `resolveNext`). La hoja de un día empieza por la «Siguiente de…» de su sitio, «Descanso» y las rutinas de ese sitio; luego la postura y, al final, «Siguiente de…» y las rutinas del otro (HU-108: a quien entrena en casa la primera opción le decía «Siguiente de Gimnasio»). Su sitio sale del material y, sin elegirlo, del objetivo (`sitioMio`, `ruedaMia`). Con «Siguiente de…», ese día toca la que sigue a la última que se hizo, así que faltar uno lo aplaza y no lo pierde. El riel enseña la que tocará en cada uno de los días que faltan, y la tarjeta ofrece la de hoy por su nombre. Un día ya entrenado dice lo que se hizo; uno que pasó sin entrenar, «Siguiente». En la hoja, lo que hay puesto sale marcado.
 
-**Lo que falta se dice en la tarjeta de hoy, con un enlace** (HU-69, `faltaHoy`). Como mucho uno, el último de los de debajo de la acción: «Elegir casa o gimnasio» si hoy no tiene nada puesto ni elegido y no hay material, porque entonces la propuesta sale a ciegas; si no, «Poner tu semana» cuando no hay ningún día puesto. Ninguno repite a otro: «Otra rutina hoy» cambia solo la de hoy y «Poner tu semana» lleva al riel. Con una rutina en curso no sale: esa manda.
+**La semana entera se pone de una vez** (HU-108, `pideSemana`). «Poner tu semana» llevaba al riel, que en un teléfono normal ya se veía: no pasaba nada, y quedaban siete días por tocar con trece opciones cada uno. Ahora abre «¿Qué días entrenas?»: siete letras con tres ya marcadas, no seguidas y con hoy entre ellas (si no, el primer día se abriría con «Día de descanso»), y debajo, en palabras, lo que quedará: «Lunes, miércoles y viernes: la siguiente de Casa». Hasta «Listo» no se guarda nada, y se deshace.
+- Guarda en `rp_plan` lo mismo que la hoja de cada día, con `ponPlan`: ni una clave ni un valor nuevos, así que el riel, el Calendario, los recordatorios y el entrenador no se enteran. Lo cambiado solo para una fecha (HU-96) se suelta en los días que cambian y sigue en los demás.
+- Con una semana ya puesta parte de ella, desde «Cambiar mis días de entreno» en la hoja de cualquier día. Un día marcado conserva lo de fuerza que tuviera, fijo o «Siguiente de…»; uno sin marcar conserva la postura; y lo que sale se dice antes («Se quita: Empuje (lunes)»). Los que son «Siguiente de…» del otro sitio se quedan, y un botón los pasa todos al suyo: cambiar de gimnasio a casa era ir día por día.
+- La meta no se pregunta: es el número de días de fuerza del plan (`weekGoal`), y si cambia la hoja lo dice con la frase del entrenador. Con uno, dos o siete días funciona igual; con siete dice que se deje uno libre y deja aceptar. Con ninguno, «Listo» espera.
+- Los siete van en una fila de 44 px o más, y por debajo de 350 px, en dos.
+
+**Lo que falta se dice en la tarjeta de hoy, con un enlace** (HU-69, `faltaHoy`). Como mucho uno, el último de los de debajo de la acción: «Elegir casa o gimnasio» si hoy no tiene nada puesto ni elegido y no hay material, porque entonces la propuesta sale a ciegas; si no, «Poner tu semana» cuando no hay ningún día puesto. Ninguno repite a otro: «Otra rutina hoy» cambia solo la de hoy y «Poner tu semana» lleva al riel y pregunta los días. Con una rutina en curso no sale: esa manda.
 
 **Un enlace lleva hasta el bloque, no solo hasta la pestaña.** Todos usan `irA(pestaña, id)`: abre la pestaña, deja el bloque a la vista (`aLaVista`, con el margen de la barra de abajo en `scroll-margin`) y le pasa el foco. Entre pestañas el salto es seco; dentro de la misma se ve el recorrido, salvo con `prefers-reduced-motion`. El atrás vuelve a donde estabas. «Poner tu semana» de Progreso es el mismo enlace. Un ajuste se abre con `irAjuste(tema)`, que muestra ese tema y no la lista (§8).
 
@@ -325,7 +331,7 @@ La fila **no despliega nada**: tocarla entra al ejercicio. Hasta v26 abría un p
 
 Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande y animada) · hecha (encoge: se ocultan objetivo y etiquetas, el mapa se atenúa, a 71 px). **En el detalle hay un solo primario sólido, el botón fijo de abajo** (§6), que nombra la rutina en corto: «Empezar Fuerza A».
 
-**La fila se lee de un vistazo** (HU-62): el nombre entero, el objetivo de hoy y como mucho una etiqueta (Cambiar, o Quitar y Editar en lo agregado). La familia («Diario») sale una vez en la cabecera de su bloque, no en cada fila. La de fuerza decía «Carga 3–4×/sem» y se quitó (HU-95): no se entendía, y cuántos días van lo dice «Tu semana». «ajustado» es distinto de lo que trae la app, así que no sale en las rutinas propias. El músculo no se escribe: lo dicen el dibujo y el bloque, y está en «Cómo se hace» (HU-83). La etiqueta va en la línea del objetivo si cabe y, si no, debajo. La fila entera es el botón, con una flecha al final (con letra grande se va la flecha y se queda el dibujo, HU-98). Los opcionales sin agregar se distinguen por su `+` y un gris de 4,5:1, no por `opacity`.
+**La fila se lee de un vistazo** (HU-62): el nombre entero, el objetivo de hoy y como mucho una etiqueta (Cambiar, o Quitar y Editar en lo agregado). La familia sale una vez en la cabecera de su bloque, no en cada fila: «Se puede a diario», y solo si lo es todo el bloque y la rutina no es de fuerza (HU-108; hoy, Postura — Movilidad). Decía «Diario» con que hubiera un estiramiento, y en Casa se leía «haz fuerza todos los días». Una duración se lee en minutos desde 90 segundos («1:30 min», «10 min», `enMin`), sin «1 ×» si es una sola serie; por debajo, en segundos. Lo guardado, lo que se edita y lo que lee el entrenador siguen en segundos (HU-108). La de fuerza decía «Carga 3–4×/sem» y se quitó (HU-95): no se entendía, y cuántos días van lo dice «Tu semana». «ajustado» es distinto de lo que trae la app, así que no sale en las rutinas propias. El músculo no se escribe: lo dicen el dibujo y el bloque, y está en «Cómo se hace» (HU-83). La etiqueta va en la línea del objetivo si cabe y, si no, debajo. La fila entera es el botón, con una flecha al final (con letra grande se va la flecha y se queda el dibujo, HU-98). Los opcionales sin agregar se distinguen por su `+` y un gris de 4,5:1, no por `opacity`.
 
 **Editar rutina** (HU-86, `#editor`). Contesta «qué lleva y en qué orden»: los ejercicios en una columna, también en pantalla ancha. Se arrastran por el asa; al tocar uno salen Subir, Bajar, Alternativas y Quitar, así que nada depende de arrastrar. Un paso que no se puede dar lleva `aria-disabled`, y cada cambio se anuncia. Al pie, «Orden recomendado» si la lista no lo sigue, «Volver a la original» en las de la app y «Borrar esta rutina» en las tuyas; lo hecho con ella sigue en el historial con su nombre. «Nueva rutina» va al final de Inicio: vacía o copia de otra. Vacía no se guarda hasta tener un ejercicio. Todo vive en `rp_rutinas`; sin entrada, la rutina es la del código.
 
@@ -967,6 +973,29 @@ biblioteca (`CON_AYUDA`), también las que ya se habían creado: se reconocen po
 - **Copia**: ninguna clave nueva. Una de antes entra igual, y una con `a` abierta en la v53 se ve como «8 reps» y conserva el
   campo. En la hoja de cálculo, columna «Ayuda (kg)» al final, y solo si hay alguna. `rp_reset` guarda `a` en vez de `w`.
 - **Dictado y entrenador** la reciben en `peso_kg`: el esquema no cambia, y lo que es se dice en la fila de ese ejercicio.
+
+**En la prensa y el hack squat también valen la búlgara y la zancada** (HU-108, `releva`, `resuelve`). Son los relevos de
+siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro nombre en la tabla de patrones.
+
+- **El orden**: la Smith (otra estación, el mismo gesto), la búlgara, la zancada con mancuernas y la sentadilla con cinturón
+  de la biblioteca; la copa, detrás, también la de talones elevados, que salía por delante de la sentadilla con barra y de las
+  de a una pierna. A una pierna el agarre no manda: con la mitad del peso la pierna ya trabaja lo suyo. En el
+  hack squat, que trae la Smith de fábrica, la zancada queda en «Otros parecidos».
+- **Lo que ya es de la rutina va antes que lo ajeno.** Un opcional que vale por el puesto sale con los suyos y lo dice
+  («Opcional de esta rutina»): la búlgara aquí, el curl concentrado en los curls y el press francés en los tríceps. Mientras
+  ocupa un puesto no está en los opcionales ni se ofrece en otro; si ya se agregó, tiene su sitio y no se ofrece.
+- **Las molestias siguen mandando.** Con una anotada en lo que cargan (`sinDolor`), ni búlgara ni zancada: doblan más la
+  rodilla y de una en una.
+- **Contar por lado ya no deja fuera a uno propio ni, en los ejercicios grandes, a uno de la app.** Un remo a una mano de la
+  biblioteca salía para el remo en máquina solo la primera vez. En lo pequeño el patrón no basta: la rotación externa y las
+  aperturas inversas comparten músculo y no son lo mismo. Solo en el gimnasio: en casa no hay máquina que se ocupe, el remo a
+  una mano va apoyado y el inclinado no, y el botón le quitaba alto a la figura con la letra grande.
+
+**La ayuda de las dominadas asistidas no se guarda, y es a propósito por ahora** (HU-101). En ellas menos es mejor, y todo lo
+que lee un peso supone lo contrario: el récord, el 1RM, la propuesta, el estancado, la descarga, los kilos movidos, la
+gráfica, el dictado, la copia y el entrenador. Guardarla como un peso normal celebraría pasar de 20 a 40 kg de ayuda; en
+negativo, restaría kilos movidos. Lo honesto es un campo aparte en la serie y enseñárselo a todos esos sitios de una vez.
+Mientras, cuentan las repeticiones, y la nota del ejercicio sirve para apuntar la ayuda.
 
 ### Publicar v54
 
@@ -2425,7 +2454,7 @@ sostenes de un lado pedían «Iniciar» en cada lado y la reserva hablaba en jer
 borrado total junto a la copia, el detalle del día quedaba bajo la barra y la × de las hojas, lejos
 del pulgar; y había textos con «GitHub», «localStorage» y «Ultima serie».
 - Ajustes se reordena y nace «Zona de borrado» (§8). Ninguna clave ni función de guardado cambia.
-- `irA` y `aLaVista` son el único camino a un bloque; `ponerSemana` (HU-68) pasa por ahí. `block` es
+- `irA` y `aLaVista` son el único camino a un bloque; `ponerSemana` (HU-68) pasa por ahí, y encima abre «¿Qué días entrenas?» (HU-108). `block` es
   `nearest`: lo que ya se ve entero no se mueve.
 - La tarjeta de hoy añade su enlace a los de HU-64, sin tocar ninguno de sus estados.
 - La copia se llama igual en todas partes: «Hacer copia» y «Restaurar una copia», también en la hoja
