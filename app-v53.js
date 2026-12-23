@@ -1936,7 +1936,7 @@ function pintaAgregar(k){$("swapTitle").textContent=addMus?"Completar "+zonaLabe
     +`<input id="addq" class="addsearch" type="search" maxlength="80" placeholder="Nombre o músculo" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
     <div id="addFil"></div><div id="addEq"></div>
     <div class="planopt addnew" id="addNueva" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
-      <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Con su nombre basta: lo demás viene puesto</div></div></div>
+      <div style="flex:1;min-width:0"><div>Crear ejercicio propio</div><div class="optsub">Escribe su nombre: lo demás viene puesto y se puede cambiar</div></div></div>
     <div id="addList" class="planbody" style="padding:0"></div><div id="addBib" class="planbody" style="padding:0"></div><div id="addFin"></div>`;
   pintaAddFil(k);if(!addMus)pintaAddEq(k);addExList(k);}
 /* HU-99: lo que casa con lo escrito, de la app, tuyo y de la biblioteca, de mejor a peor
@@ -2007,7 +2007,7 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
         :addEq!=null&&`Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.`));
   $("addBib").innerHTML=!bib.length?"":`<h2 class="blockt">De la biblioteca</h2>`+bib.slice(0,verB).map(b=>filaAgregaBib(k,b)).join("")+boton(bib.length,verB);}
 /* HU-99: lo que no esta en ninguna lista lo sabe armar el entrenador: se le deja la frase */
-function addPide(k){const t=$("addq").value.trim();alVolver=()=>entFrase("Agrega a "+ROUTINES[k].name+" este ejercicio: "+t+". ");sordo();history.back();}
+function addPide(k,n){const t=n||$("addq").value.trim();alVolver=()=>entFrase("Agrega a "+ROUTINES[k].name+" este ejercicio: "+t+". ");sordo();history.back();}
 const zonaBib=b=>({p:b.p,s:b.s2,eq:b.eq});
 /* ---- HU-97: que sirve para completar un musculo ----
    Lo que lo trabaja de lleno y cuenta sus series (MUSC), y es de fuerza: ni estirar ni
@@ -2040,66 +2040,104 @@ function addExTo(k,id){const m=addMus;alVolver=()=>m?sumaSerie(k,id,true,m.m):ag
 function addSerieTo(k,id){const m=addMus.m;alVolver=()=>sumaSerie(k,id,false,m);sordo();history.back();}
 function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
 /* HU-88: con el nombre basta. Al escribirlo se busca su dibujo en la biblioteca y,
-   con el, viene puesto lo demas (musculo, aparato, series, pasos), que queda plegado
-   en «Más detalles». Lo que la persona toca ya no se le cambia.
-   cx: {fig: el dibujo puesto o "", mano: lo eligio la persona, toco:{campo:1}} */
+   con el, viene puesto lo demas (musculo, aparato, series, pasos). HU-102: sin dibujo
+   que sea de verdad el suyo, los datos salen de lo que dice el nombre (deduceEj), se ve el
+   mapa y, si el nombre no dice el musculo, se pregunta solo eso. Todo se lee en una linea,
+   que al tocarla se abre. Lo que la persona toca ya no se le cambia.
+   cx: {fig: el dibujo puesto o "", mano: lo eligio la persona, toco:{campo:1}, d: lo deducido
+   sin dibujo, nose: dijo «No lo sé», mas: pidio ver todos los musculos, va: toco «Crear»} */
 let cx=null;
 function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"reps",
     hold=t==="hold"||t==="hold_side",opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${esc(l)}</option>`,
     otros=id?ZONAS[id].s:[],e=(id&&EX[id])||{},vid=videoOK(e.video)?vidInfo(id):null,opc=' <span class="optsub">(opcional)</span>',
     /* lo que se buscaba y no estaba es, casi siempre, el nombre */
     nombre=id?c.name||"":(($("addq")||{}).value||"").trim();
-  cx={fig:c.fig||"",mano:!!id,toco:{},nuevo:!id,k:k,ya:""};
+  cx={fig:c.fig||"",mano:!!id,toco:{},nuevo:!id,k:k,ya:"",d:null};clearTimeout(cxT);clearTimeout(cxV);
   $("swapTitle").textContent=id?"Editar ejercicio":"Nuevo ejercicio";
   $("swapBody").innerHTML=`<div class="cxf" oninput="cxToca(event)" onchange="cxToca(event)">
     <label>Nombre<input id="cx_name" maxlength="60" value="${esc(nombre)}" placeholder="Ej. Remo en T" autocomplete="off" oninput="cxBusca()"></label>
-    <div id="cx_ya"></div><div id="cx_fig"></div>
-    <label>Músculo principal<select id="cx_zona" onchange="cxOtros()">${opt("","Sin especificar",c.zona||"")+CXZONAS.map(z=>opt(z,zonaLabel(z),c.zona||"")).join("")}</select></label>
+    <div id="cx_ya"></div><div id="cx_voz" class="soloVoz" role="status"></div><div id="cx_fig"></div><div id="cx_pide"></div>
+    <details class="cxmas" id="cx_mas"${id?" open":""}><summary><span id="cx_lin"></span><span>Cambiar</span></summary><div class="cxf">
+    <label>Músculo principal<select id="cx_zona" onchange="cxDijo(this)">${opt("","Sin especificar",c.zona||"")+CXZONAS.map(z=>opt(z,zonaLabel(z),c.zona||"")).join("")}</select></label>
     <label>Cómo se cuenta<select id="cx_type" onchange="cxType()">${opt("reps","Repeticiones",t)+opt("reps_side","Reps por lado",t)
       +opt("hold","Tiempo (segundos)",t)+opt("hold_side","Tiempo por lado",t)}</select></label>
     <div class="row3"><label>Series<input id="cx_sets" type="number" inputmode="numeric" min="1" max="10" value="${c.sets||3}"></label>
       <label id="cx_amtl"><span>${hold?"Segundos":"Repeticiones"}</span><input id="cx_amt" type="number" inputmode="numeric" min="1" value="${hold?(c.holdSec||30):(c.reps||10)}"></label>
       <label>Descanso (s)<input id="cx_rest" type="number" inputmode="numeric" min="0" step="15" value="${c.rest!=null?c.rest:60}"></label></div>
-    <details class="cxmas" id="cx_mas"${id?" open":""}><summary>Más detalles</summary><div class="cxf">
       <label class="ck" id="cx_loadl"${hold?' style="display:none"':''}><input id="cx_load" type="checkbox" onchange="cxPeso();cxCuerpo()"${(id?c.load:true)?" checked":""}> Lleva peso (registrar kg)</label>
       <label id="cx_kgl"><span>Peso para empezar${opc}</span><input id="cx_kg" inputmode="decimal" maxlength="9" autocomplete="off" value="${e.startKg!=null?fmtC(e.startKg):""}" placeholder="En kg"></label>
       <label class="ck" id="cx_bwl"><input id="cx_bw" type="checkbox"${c.bw===true?" checked":""}><span>Cuenta mi peso corporal<br><span class="optsub">Para fondos o dominadas: anotas solo el lastre, y tu fuerza se mide con tu peso más el lastre</span></span></label>
-      <label>Aparato<select id="cx_eq">${opt("","Sin aparato",c.eq||"")+Object.keys(EQ).map(q=>opt(q,EQ[q][1],c.eq||"")).join("")}</select></label>
+      <label>Aparato<select id="cx_eq" onchange="cxDijo(this)">${opt("","Sin aparato",c.eq||"")+Object.keys(EQ).map(q=>opt(q,EQ[q][1],c.eq||"")).join("")}</select></label>
       <details class="cxz"${otros.length?" open":""}><summary>Otros músculos <span class="optsub" id="cx_otros"></span></summary>
         <div class="mchips" role="group" aria-label="Otros músculos">${CXZONAS.map(z=>`<button type="button" class="mchip" data-z="${z}" aria-pressed="${otros.indexOf(z)>=0}" onclick="cx.toco.cx_otros=1;cxOtros(this)">${esc(zonaLabel(z))}</button>`).join("")}</div></details>
       <label><span>Video de YouTube${opc}</span><input id="cx_video" type="url" inputmode="url" maxlength="500" autocomplete="off" value="${vid?(vid.vert?"https://youtube.com/shorts/":"https://youtu.be/")+vid.id:""}" placeholder="Pega el enlace"></label>
       <label>Pasos o notas <span class="optsub">(uno por línea, opcional)</span><textarea id="cx_steps" rows="3" maxlength="600">${esc((c.steps||[]).join("\n"))}</textarea></label>
     </div></details>
     <button class="btn" onclick="saveCustom('${k}'${id?`,'${id}'`:""})">${ic("check","sm")} ${id?"Guardar cambios":"Crear y agregar a la rutina"}</button>
+    ${!id&&iaDisponible()?`<button type="button" class="minibtn" onclick="cxEntrena()">${ic("chat","sm")} Que lo complete el entrenador</button>`:""}
     ${id?`<button class="minibtn danger" onclick="delCustom('${k}','${id}')">Borrar este ejercicio</button>`:""}
   </div>`;
-  cxPeso();cxCuerpo();cxOtros();cxPintaFig();bibCarga().then(()=>{if($("cx_name")){cxBusca();cxPintaFig();}});
+  cxPeso();cxCuerpo();cxOtros();cxPintaFig();const yo=cx;bibCarga().then(()=>{if(cx!==yo||!$("cx_name"))return;cxBusca();cxPintaFig();
+    /* tocaron «Crear» antes de que llegara, y el nombre ya decia el musculo */
+    if(cx.va&&!cxFalta()&&$("swapov").classList.contains("show"))saveCustom(k);});
   if(!id)setTimeout(()=>{const n=$("cx_name");if(n)n.focus();},60);}
-function cxToca(e){if(cx&&e.target.id)cx.toco[e.target.id]=1;}
+function cxToca(e){if(!cx)return;if(e.target.id)cx.toco[e.target.id]=1;cx.va=false;cxLinea();}
 const bibDe=sl=>sl&&(window.BIB||[]).find(b=>b.s===sl)||null;
-/* el dibujo que casa con el nombre, si es claro; si no, ninguno: uno equivocado enseña mal */
-function cxBusca(){cxYa();if(!cx||cx.mano||typeof figuraPara!=="function")return;
-  const n=$("cx_name").value.trim(),sl=n.length>3&&figuraPara({nombre:n})||"";if(sl!==cx.fig)cxPon(sl);}
+/* el dibujo que casa con el nombre, si es claro; si no, ninguno: uno equivocado enseña mal.
+   El que eligio la persona se queda, y si lo quito, el nombre no lo vuelve a poner */
+function cxBusca(){cxYa();if(!cx||!cx.nuevo||cx.mano&&cx.fig)return;
+  const n=$("cx_name").value.trim();cxPon(!cx.mano&&n.length>3&&typeof figuraPara==="function"&&figuraPara({nombre:n})||"");}
 /* HU-99: si ese nombre es, dicho de otra forma, uno que ya existe, primero ese: con dos
    iguales el historial queda partido */
 function cxYa(){const el=$("cx_ya"),n=$("cx_name").value.trim();if(!el||!cx||!cx.nuevo)return;
   const x=n.length>3&&window.BIB&&mismoEj(n)||"";if(x===cx.ya)return;cx.ya=x;
   el.innerHTML=!x?"":noHaces()[x]?`<div class="optsub">${esc(EX[x].name)} está en «Ejercicios que no haces», en Ajustes.</div>`
-    :`<h2 class="blockt">¿Es este?</h2>`+(yaEnK(cx.k).indexOf(x)>=0?filaYa(x):filaAgrega(cx.k,x));}
-/* pone un dibujo y, en uno nuevo, lo suyo en lo que nadie ha tocado */
-function cxPon(sl){cx.fig=sl;cxPintaFig();if(!cx.nuevo)return;
-  const b=bibDe(sl)||{t:"reps",sets:3,reps:10,rest:60,load:true,p:[],s2:[],eq:"",pasos:[]},t=b.t==="cardio"?"hold":b.t,hold=/^hold/.test(t),
+    :`<h2 class="blockt">¿Es este?</h2>`+(yaEnK(cx.k).indexOf(x)>=0?filaYa(x):filaAgrega(cx.k,x));
+  /* para el lector de pantalla, una vez y al dejar de escribir: a media palabra aparece y se va */
+  clearTimeout(cxV);if(!x){$("cx_voz").textContent="";return;}
+  const t=noHaces()[x]?el.textContent:"¿Es este? "+EX[x].name+", debajo del nombre.";
+  cxV=setTimeout(()=>{if(cx&&cx.ya===x&&cx.dicho!==x&&$("cx_voz")){cx.dicho=x;$("cx_voz").textContent=t;}},900);}
+let cxT=0,cxV=0;
+const CX_NADA={t:"reps",sets:3,reps:10,rest:60,load:true,p:[],s2:[],eq:"",pat:"",pasos:[],entre:[]};
+/* pone un dibujo, o ninguno, y en uno nuevo lo suyo en lo que nadie ha tocado */
+function cxPon(sl){const n=$("cx_name").value.trim();if(sl!==cx.fig){cx.fig=sl;cx.mapa=null;}if(!cx.nuevo){cxLinea();return;}
+  cx.d=sl?null:n&&typeof deduceEj==="function"?deduceEj(n,{zona:cx.toco.cx_zona?$("cx_zona").value:"",eq:cx.toco.cx_eq?$("cx_eq").value:"",casa:(ROUTINES[cx.k]||{}).group==="Casa"}):CX_NADA;
+  const b=bibDe(sl)||cx.d||CX_NADA,t=b.t==="cardio"?"hold":b.t,hold=/^hold/.test(t),
     pon=(f,v)=>{if(!cx.toco[f])$(f).value=v;},zona=CXZONAS.indexOf(b.p[0])>=0?b.p[0]:"",mas=b.p.slice(1).concat(b.s2);
   if(!cx.toco.cx_type&&$("cx_type").value!==t){const a=$("cx_amt").value;$("cx_type").value=t;cxType();if(cx.toco.cx_amt)$("cx_amt").value=a;}
   const h2=/^hold/.test($("cx_type").value);
   pon("cx_sets",b.sets);if(h2===hold)pon("cx_amt",hold?Math.min(600,b.holdSec):b.reps);pon("cx_rest",b.rest);pon("cx_zona",zona);pon("cx_eq",b.eq);pon("cx_steps",b.pasos.join("\n"));
-  if(!cx.toco.cx_load)$("cx_load").checked=!!b.load;if(!cx.toco.cx_bw)$("cx_bw").checked=!!(b.load&&b.bw);
+  if(!cx.toco.cx_load&&!$("cx_kg").value)$("cx_load").checked=!!b.load;if(!cx.toco.cx_bw)$("cx_bw").checked=!!(b.load&&b.bw);
   if(!cx.toco.cx_otros)document.querySelectorAll("#swapBody .cxz .mchip").forEach(x=>x.setAttribute("aria-pressed",String(mas.indexOf(x.dataset.z)>=0)));
-  cxPeso();cxCuerpo();cxOtros();}
-function cxPintaFig(){const el=$("cx_fig"),b=bibDe(cx.fig),hay=!!cx.fig;if(!el)return;
-  el.innerHTML=`<div class="cxfig"><div class="diag">${hay?figuraSVG(cx.fig)||figHueco(cx.fig,"",false,ic("dumbbell")):ic("dumbbell","lg")}</div>
+  cxPeso();cxCuerpo();cxOtros();cxPide();}
+/* elegir a mano el musculo o el aparato cambia lo que depende de el, si nadie lo ha tocado */
+function cxDijo(e){cx.toco[e.id]=1;if(cx.nuevo&&!cx.fig)cxPon("");else cxOtros();}
+/* todo lo puesto, en una linea: es el titulo de lo plegado */
+function cxLinea(){const el=$("cx_lin");if(!el||!cx)return;
+  const v=f=>$(f).value,z=v("cx_zona"),q=EQ[v("cx_eq")],s=+v("cx_rest"),t=v("cx_type"),n=v("cx_amt"),on=Array.from(document.querySelectorAll('#swapBody .cxz .mchip[aria-pressed="true"]')).map(b=>zonaLabel(b.dataset.z).toLowerCase());
+  el.textContent=cx.nuevo&&!v("cx_name").trim()?"Más detalles":[z?zonaLabel(z):cx.nose?"Sin músculo: no suma a tu semana":"",on.length?"también "+on.slice(0,-1).join(", ")+(on.length>1?" y ":"")+on[on.length-1]:"",q?q[1]:"",
+    metaOf({type:t},{sets:v("cx_sets"),reps:n,holdSec:n}),s>0?"descanso "+(s<60?s+" s":Math.floor(s/60)+(s%60?":"+String(s%60).padStart(2,"0"):"")+" min"):""].filter(Boolean).join(" · ");
+  const m=[z,on,v("cx_eq")].join();if(m!==cx.mapa){cx.mapa=m;cxPintaFig();}}
+/* lo unico que se pregunta: el musculo, si el nombre no lo dice. Sin el no suma a la semana
+   ni tiene relevos. Lo que se estira o es cardio no lo necesita */
+function cxFalta(){return !!cx&&cx.nuevo&&!cx.fig&&!cx.nose&&!$("cx_zona").value&&!!(cx.d||CX_NADA).entre;}
+const CX_COMUNES=["pecho","espalda","delt_lateral","biceps","triceps","cuadriceps","isquios","gluteo","gemelo","core"];
+/* al escribir espera a que se pare: a media palabra casi nunca se sabe */
+function cxPide(ya){clearTimeout(cxT);const el=$("cx_pide");if(!el)return;if(!cxFalta()||!ya&&$("cx_name").value.trim().length<4){if(el.firstChild)el.innerHTML="";cx.pide="";return;}
+  if(!ya&&!el.firstChild){cxT=setTimeout(()=>cxPide(true),700);return;}
+  const e=cx.d&&cx.d.entre||[],l=cx.mas?CXZONAS:e.length?e:CX_COMUNES,k=l.join();if(k===cx.pide)return;cx.pide=k;
+  const b=(t,f)=>`<button type="button" class="mchip" onclick="${f}">${t}</button>`;
+  el.innerHTML=`<div role="group" aria-labelledby="cx_pideT"><div class="cxpide" id="cx_pideT">¿Qué músculo trabaja más?</div><div class="optsub">El nombre no lo dice, y con él suma a tu semana.</div>
+    <div class="mchips">${l.map(z=>b(esc(zonaLabel(z)),"cxMus('"+z+"')")).join("")}${cx.mas?"":b("Otro","cx.mas=true;cxPide(true);$('cx_pide').querySelector('button').focus()")}${b("No lo sé","cxMus('')")}</div></div>`;}
+/* contestada, sigue lo que se habia pedido: si fue al tocar «Crear», se crea */
+function cxMus(z){const va=cx.va;if(z){$("cx_zona").value=z;cx.toco.cx_zona=1;}else cx.nose=true;cxPon("");
+  if(va)saveCustom(cx.k);else $("cx_mas").querySelector("summary").focus({preventScroll:true});}
+function cxEntrena(){const n=$("cx_name").value.trim().replace(/\s+/g," ");if(!n){toast("Ponle un nombre al ejercicio.");$("cx_name").focus();return;}addPide(cx.k,n);}
+function cxPintaFig(){const el=$("cx_fig"),b=bibDe(cx.fig),hay=!!cx.fig,z=$("cx_zona").value;if(!el)return;
+  el.innerHTML=`<div class="cxfig"><div class="diag">${hay?figuraSVG(cx.fig)||figHueco(cx.fig,"",false,ic("dumbbell")):z?zonaSVG({p:[z],s:Array.from(document.querySelectorAll('#swapBody .cxz .mchip[aria-pressed="true"]')).map(b=>b.dataset.z),eq:$("cx_eq").value},"mini"):ic("dumbbell","lg")}</div>
     <div><div role="status">${hay?`Animación: <b>${esc(b?b.n:"puesta")}</b>`:"Sin animación: se verá el mapa de músculos"}</div>
-      <button type="button" class="minibtn" onclick="abreFigs(this)">${hay?"Cambiar":"Elegir animación"}</button>${hay?`<button type="button" class="minibtn" onclick="cx.mano=true;cxPon('');$('cx_fig').querySelector('button').focus()">Quitar</button>`:""}</div></div>`;
+      <button type="button" class="minibtn" onclick="abreFigs(this)">${hay?"Cambiar":"Elegir animación"}</button>${hay?`<button type="button" class="minibtn" onclick="cx.mano=true;cxPon('');$('cx_fig').querySelector('button').focus()">Quitar</button>`
+        :`<button type="button" class="minibtn" onclick="$('cx_mas').open=true;$('cx_video').focus()">Poner un video</button>`}</div></div>`;
   if(hay&&!figuraSVG(cx.fig)){const sl=cx.fig;figuraLista(sl).then(ok=>{if(ok&&cx&&cx.fig===sl)cxPintaFig();});}}
 /* elegirla a mano: la biblioteca entera, encima del formulario, que sigue como estaba */
 let figsTodas=false;
@@ -2127,12 +2165,13 @@ function cxOtros(b){if(b)b.setAttribute("aria-pressed",String(b.getAttribute("ar
   const p=$("cx_zona").value,on=[];
   document.querySelectorAll("#swapBody .cxz .mchip").forEach(x=>{const z=x.dataset.z;if(z===p)x.setAttribute("aria-pressed","false");
     const si=x.getAttribute("aria-pressed")==="true";x.style.display=z===p?"none":"";x.classList.toggle("on",si);if(si)on.push(z);});
-  $("cx_otros").textContent=on.length?"· "+on.map(zonaLabel).join(", "):"(opcional)";return on;}
+  $("cx_otros").textContent=on.length?"· "+on.map(zonaLabel).join(", "):"(opcional)";cxLinea();return on;}
 function cxType(){const t=$("cx_type").value,hold=t==="hold"||t==="hold_side",a=$("cx_amt");
   $("cx_amtl").querySelector("span").textContent=hold?"Segundos":"Repeticiones";
   $("cx_loadl").style.display=hold?"none":"";a.value=hold?30:10;cxPeso();cxCuerpo();}
 function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," ");
   if(!name){toast("Ponle un nombre al ejercicio.");$("cx_name").focus();return;}
+  if(!id)cxBusca();
   const num=(x,d,lo,hi)=>{const n=Math.round(parseFloat($(x).value));return isFinite(n)?Math.min(hi,Math.max(lo,n)):d;},
     type=$("cx_type").value,hold=type==="hold"||type==="hold_side",
     c={name:name,type:type,sets:num("cx_sets",3,1,10),rest:num("cx_rest",60,0,600),load:!hold&&$("cx_load").checked,
@@ -2144,13 +2183,14 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
     kg=c.load?$("cx_kg").value.replace(/kg/i,"").trim().replace(",","."):"";
   if(kg&&!(/^\d+(\.\d*)?$/.test(kg)&&+kg<=CXKG)){toast("El peso para empezar va en kg, de 0 a "+CXKG+": por ejemplo, 2,5.",5000);$("cx_mas").open=true;$("cx_kg").focus();return;}
   if(enlace&&!video){toast("Ese enlace no es de un video de YouTube. Pega el que da «Compartir», o deja el campo vacío.",5000);$("cx_mas").open=true;$("cx_video").focus();return;}
+  if(!id&&cxFalta()){cxPide(true);cx.va=true;const b=$("cx_pide").querySelector("button");b.focus();b.scrollIntoView({block:"center"});toast("Toca el músculo que más trabaja y queda creado.");return;}
   if(video)c.video=video;
   if(otros.length)c.zonasS=otros;
   if(kg)c.startKg=Math.round(kg*100)/100;
   const all=loadCustom(),isNew=!id,ya=all[id]||{},de=isNew?k:ya.de,foto=fotoRutinas();if(de)c.de=de;
   if(c.load&&$("cx_bw").checked)c.bw=true;
-  /* la funcion viene del dibujo si es del mismo musculo; si no, sigue la que tenia */
-  const b=bibDe(cx.fig);if(cx.fig)c.fig=cx.fig;if(b&&b.p[0]===c.zona)c.pat=b.pat;else if(ya.pat&&ya.zona===c.zona)c.pat=ya.pat;
+  /* la funcion viene del dibujo, o del nombre, si es del mismo musculo; si no, sigue la que tenia */
+  const b=bibDe(cx.fig)||cx.d;if(cx.fig)c.fig=cx.fig;if(b&&b.pat&&(b.p[0]||"")===c.zona)c.pat=b.pat;else if(ya.pat&&ya.zona===c.zona)c.pat=ya.pat;
   if(isNew)id=claveNueva("u_",x=>all[x]);
   const lleno=()=>{volverA(foto);mergeCustom();toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);};
   all[id]=c;if(!jset("rp_custom",all)){lleno();return;}
@@ -6578,6 +6618,12 @@ function iaGasto(){const g=jget("ia_gasto",null);
 function iaCostoUSD(modelo,u){const M=IA_MODELOS[modelo]||IA_MODELOS[IA_DEFECTO];u=u||{};
   return ((u.input_tokens||0)*M.in+(u.output_tokens||0)*M.out
     +(u.cache_creation_input_tokens||0)*M.escribe+(u.cache_read_input_tokens||0)*M.lee)/1e6;}
+/* HU-102: lo que cuesta una conversacion de tres mensajes seguidos, en trozos de texto: con el
+   primero se guarda en cache lo fijo del entrenador y la ficha (medido en pruebas_entrenador.js), los
+   otros dos lo releen, y cada respuesta, con lo que razona, son unos 1500. La cuenta: docs/ia-claude.md */
+const IA_CHARLA={cache_creation_input_tokens:22000,cache_read_input_tokens:44000,output_tokens:4500};
+/* de cinco en cinco: es una cuenta gruesa, y «21» prometeria mas de lo que sabe */
+function iaCharlaTxt(modelo){const c=iaCostoUSD(modelo,IA_CHARLA)*100;return c<1?"menos de 1 centavo":"unos "+Math.max(5,Math.round(c/5)*5)+" centavos";}
 /* solo importes y numero de llamadas: nada de lo que se dijo */
 function iaSumarGasto(fn,modelo,u){const g=iaGasto(),c=iaCostoUSD(modelo,u),pf=g.por_funcion||{},f=pf[fn]||{usd:0,llamadas:0};
   g.usd+=c;g.llamadas=(g.llamadas||0)+1;f.usd+=c;f.llamadas++;pf[fn]=f;g.por_funcion=pf;jset("ia_gasto",g);}
@@ -6633,6 +6679,8 @@ function iaTraduce(e,A,modelo){if(e instanceof IaError)return e;
      5.5 no lo piden), y la API, con el saldo agotado */
   if(es("BadRequestError")){const t=String(e.apiMessage||e.message||"");
     if(/credit balance/i.test(t))return new IaError("saldo");
+    /* el limite que se puso la propia persona llega asi; el de la cuenta, como un 429 */
+    if(/reached your specified .*usage limits/i.test(t))return new IaError("gastocuenta");
     if(modelo==="claude-opus-5-6"&&/retention/i.test(t))return new IaError("retencion");
     return new IaError("peticion");}
   if(es("APIError"))return new IaError(e.status===402?"saldo":"servicio");
@@ -6698,15 +6746,19 @@ const IA_ENVIA=[
    tarjeta, encima de «Acepto» */
 const IA_RASGO={"claude-opus-5-6":"El que mejor entiende","claude-sonnet-5-6":"Término medio","claude-haiku-5-5":"El más rápido y barato"};
 function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGasto(),tope=iaTope(),M=IA_MODELOS,si=iaConsentido();
-  const usd=v=>iaUSD(v).replace(",00","");
+  const usd=v=>iaUSD(v).replace(",00",""),fuera=(u,t)=>`<a class="minibtn" target="_blank" rel="noopener" href="${u}">${t} ${ic("external","xs")}</a>`;
   return `<div class="field"><div class="fh" id="iaEstado">${iaEstadoHTML()}</div>
       <div class="fh">${k&&si?"Nunca":"Un entrenador al que preguntarle, contarle lo que hiciste o pedirle un cambio. Es opcional y nunca"} guarda nada sin que lo confirmes.</div></div>
-    <div class="field"><div class="fl">Clave de la API</div>${k
+    <div class="field"><div class="fl">${k?"Clave de la API":"Actívalo en tres pasos"}</div>${k
       ?`<div class="fh">Guardada: <b>····${esc(k.slice(-4))}</b>. Solo vive en este teléfono: la copia no la lleva.</div>
       <div class="ofbtns"><button class="minibtn" onclick="iaProbarClave(this)">Probar clave</button>
         <button class="minibtn danger" onclick="iaQuitarClave()">Quitar clave</button></div>`
-      :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
-      <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
+      :`<ol class="iapasos">
+        <li class="fh">Crea una clave en la página de Anthropic, la empresa de Claude. Cópiala entera, que solo se ve una vez.<br>${fuera("https://platform.claude.com/settings/keys","Abrir la página de claves")}</li>
+        <li class="fh">Tu cuenta de Anthropic necesita saldo. Ponle también un límite de gasto al mes, para no pagar más de lo que decidas.<br>${fuera("https://platform.claude.com/spending/spend-limits","Poner el límite")}</li>
+        <li class="fh">Pégala aquí. Se guarda solo en este teléfono: ni la copia de seguridad la lleva.
+          <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div></li></ol>
+      <div class="fh">Una conversación con ${M[iaModelo()].nombre} cuesta ${iaCharlaTxt(iaModelo())} de dólar, más o menos. Se lo pagas a Anthropic, no a la app.</div>`}</div>
     <div class="field"><div class="fl">Qué se envía</div>
       <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, cuando le hablas y le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
       <details class="cxz" id="iaDetalle"><summary>Leer el detalle completo</summary>
@@ -6719,8 +6771,9 @@ function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGast
       :`<button class="minibtn" onclick="iaAceptar()">${ic("check","sm")} Acepto</button>`}</div>
     ${k&&si&&goalPref()==="salud"?`<div class="ajgrupo">${ajFilaTog("","Revisión de la semana","En Progreso, una vez por semana, puede proponerte una serie más donde un grupo grande de músculos no llega a lo recomendado. Tú decides cada cambio.",
       ajTog("iaRevTog","iaRevCambia()",iaRevActiva(),"Revisión de la semana"))}</div>`:""}
-    ${ajTitulo("Modelo")}${ajOpciones("Modelo",iaModelo(),"iaElegirModelo",Object.keys(M).map(id=>[id,"",M[id].nombre,(IA_RASGO[id]?IA_RASGO[id]+" · ":"")+'<span class="junto">'+usd(M[id].in)+" / "+usd(M[id].out)+"</span>"]))}
-    ${ajNota("El precio es por cada millón de trozos de texto: lo que se envía / lo que responde.")}
+    ${ajTitulo("Modelo")}${ajOpciones("Modelo",iaModelo(),"iaElegirModelo",Object.keys(M).map(id=>[id,"",M[id].nombre,(IA_RASGO[id]?IA_RASGO[id]+" · ":"")+iaCharlaTxt(id)]))}
+    ${ajNota("Centavos de dólar por una conversación de tres mensajes, más o menos. Lo que llevas gastado de verdad está aquí debajo.")}
+    <details class="cxz" id="iaPrecios"><summary>De dónde sale esta cuenta</summary>${ajNota("Anthropic cobra por cada millón de trozos de texto, lo que se envía y lo que responde. "+Object.keys(M).map(id=>M[id].nombre+": "+usd(M[id].in)+" y "+usd(M[id].out)).join(". ")+". La cuenta es con tres mensajes seguidos y respuestas de largo normal.")}</details>
     ${ajTitulo("Tope de gasto del mes")}<div class="field">
       <div class="fh">Este mes: ${iaUSD(g.usd)} de ${iaUSD(tope)} · ${g.llamadas||0} ${plural(g.llamadas||0,"llamada","llamadas")}. Al llegar, se apaga hasta el mes que viene. Es orientativo: la cifra que vale es la de la Consola.</div>
       <div class="bwrow"><input id="iaTopeIn" inputmode="decimal" value="${esc(String(tope).replace(".",","))}" aria-label="Tope de gasto del mes en dólares"><button class="minibtn" onclick="iaGuardarTope()">Guardar</button></div></div>`;}

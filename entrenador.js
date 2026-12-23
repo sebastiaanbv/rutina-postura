@@ -1013,11 +1013,16 @@ function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y
    tarjeta. Lo que va entre «» lo escribio alguien en una nota: no cuenta */
 const ENT_N={un:1,una:1,ciento:100};"cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve".split(" ").forEach((w,i)=>{ENT_N[w]=i;});
 "treinta cuarenta cincuenta sesenta setenta ochenta noventa cien".split(" ").forEach((w,i)=>{ENT_N[w]=30+i*10;});
-/* «treinta y dos y medio kilos» -> «32.5 kilos» */
-function entDigitos(t){const w=iaLlano(t).replace(/(\d),(?=\d)/g,"$1.").split(/\s+/),out=[],n=x=>ENT_N[String(x||"").replace(/[^a-z]+$/,"")];
-  for(let i=0;i<w.length;i++){let v=n(w[i]);if(v==null){out.push(w[i]);continue;}
-    if(v>=100&&n(w[i+1])<100)v+=n(w[++i]);if(v%100>=30&&v%10===0&&w[i+1]==="y"&&n(w[i+2])>0&&n(w[i+2])<10){v+=n(w[i+2]);i+=2;}
-    if(w[i+1]==="y"&&/^medi[oa]/.test(w[i+2]||"")){v+=.5;i+=2;}else if(/^(coma|punto)$/.test(w[i+1])&&n(w[i+2])!=null){v=+(v+"."+n(w[i+2]));i+=2;}
+/* «treinta y dos y medio kilos» -> «32.5 kilos». El dictado del telefono escribe la cifra: «57 y
+   medio», «57 kilos y medio». Lo que es medio otra cosa no se suma: «12 y media hora de bici» */
+const ENT_MEDIA=/^(hora|minuto|min|docena|vuelta|cuadra|kilometro|km|litro|botella|serie|sesion|rutina)\b/,ENT_UNIDAD=/^(kilos?|kg|kilogramos?|libras?|lbs?|cm|centimetros?)$/;
+function entDigitos(t){const w=iaLlano(t).replace(/(\d),(?=\d)/g,"$1.").split(/\s+/),out=[],n=x=>ENT_N[String(x||"").replace(/[^a-z]+$/,"")],
+    mitad=j=>w[j]==="y"&&/^medi[oa]\W*$/.test(w[j+1]||"")&&!(/[oa]$/.test(w[j+1])&&ENT_MEDIA.test(w[j+2]||""));
+  for(let i=0;i<w.length;i++){const c=/^\d+$/.test(w[i]);let v=c?+w[i]:n(w[i]);if(v==null){out.push(w[i]);continue;}
+    if(!c&&v>=100&&n(w[i+1])<100)v+=n(w[++i]);if(!c&&v%100>=30&&v%10===0&&w[i+1]==="y"&&n(w[i+2])>0&&n(w[i+2])<10){v+=n(w[i+2]);i+=2;}
+    const u=ENT_UNIDAD.test(w[i+1]||"")?1:0;
+    if(mitad(i+1+u)){out.push(v+.5+(u?" "+w[i+1]:"")+w[i+2+u].slice(5));i+=2+u;continue;}
+    if(!c&&/^(coma|punto)$/.test(w[i+1])&&n(w[i+2])!=null){v=+(v+"."+n(w[i+2]));i+=2;}
     out.push(String(v));}
   return out.join(" ");}
 const entNums=t=>(t.match(/\d+(?:\.\d+)?/g)||[]).map(Number),ENT_KG=/((?:\d+(?:\.\d+)?\s*(?:,|\/|-|–|y|o|a)\s*)*\d+(?:\.\d+)?)\s*(?:kg|kilo|lbs?\b|libra)/g,

@@ -1609,7 +1609,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ajfila .x{flex:1 0 100%;font-size:var(--t-sm);color:var(--mut)}
   .ajfila:has(.themeseg){flex-wrap:wrap} .ajfila:has(.themeseg) .ajt{flex-basis:4em}
   .ajnota{margin:var(--s3) 0;font-size:var(--t-sm);line-height:1.5;color:var(--mut)}
-  #iaEstado b{color:var(--tx);font-size:var(--t-base)} .junto{white-space:nowrap}
+  #iaEstado b{color:var(--tx);font-size:var(--t-base)}
+  .iapasos{margin:var(--s2) 0 0;padding-left:1.4em} .ajtema .iapasos .fh+.fh,.ajtema .iapasos+.fh{margin-top:var(--s4)} .iapasos li::marker{color:var(--tx);font-weight:var(--w-bold)}
+  .iapasos .minibtn{min-height:44px;display:inline-flex;align-items:center;gap:6px;text-decoration:none} .ajtema #iaPrecios{margin-bottom:var(--s3)}
   .ajtema .bvopts{margin-inline:0} .ajtema .optsub{font-size:var(--t-sm)}
   .ajtema>.ajgrupo{margin-bottom:var(--s3)}
   .ajtema .field>.timelist:first-child{margin-top:0} .ajtema .field>.timelist:empty+.addrow{margin-top:0}
@@ -1744,6 +1746,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxmas>summary:after{content:"";width:7px;height:7px;margin:0 4px 3px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
   .cxmas[open]>summary:after{margin-bottom:-3px;transform:rotate(-135deg)}
   .cxmas>.cxf{padding-top:var(--s2)}
+  /* HU-102: el titulo de lo plegado es lo que lleva puesto, y se lee como texto */
+  .cxmas>summary>span:first-child{flex:1 1 0;min-width:0;color:var(--tx);font-weight:var(--w-med);line-height:1.4} .cxmas>summary{gap:var(--s2)}
+  #cx_ya:empty,#cx_pide:empty{display:none} .cxpide{font-size:var(--t-base);font-weight:var(--w-bold)} #cx_pide .mchips{margin:var(--s2) 0 0;gap:6px} #cx_pide .mchip{min-height:44px;font-family:inherit;font-size:var(--t-sm)}
   /* HU-87: elegir entre los de un puesto, viendo su figura */
   .filaopc .diag{flex:0 0 46px;width:46px;height:46px}
   .filaopc .fdat{flex:1;min-width:0} .filaopc .optck{flex:0 0 20px}
@@ -1802,7 +1807,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .cxz>summary{min-height:44px;box-sizing:border-box;cursor:pointer;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);padding:12px 0;overflow-wrap:anywhere}
   .cxz .mchips{gap:6px;margin:0}
   .cxz .mchip{min-height:44px;font-family:inherit}
-  .cxf .minibtn{margin-top:0}
+  .cxf .minibtn{margin-top:0} .cxf .cxfig .minibtn{margin-top:var(--s1)}
   /* la hoja de registrar actividad (HU-26): opciones en rejilla, de 44 px */
   .actq{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--mut);margin-bottom:5px}
   .actq+.optsub{margin:0 0 6px}

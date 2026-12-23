@@ -556,7 +556,7 @@
     test("el formulario guarda los tres, y la ficha abre el reproductor de youtube-nocookie",async app=>{
       app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,A);
       expect(app.texto("#cx_otros")).toBe("(opcional)");expect(app.$("#swapBody .cxz").open).toBe(false);
-      pon1(app,"cx_name","Remo mío");pon1(app,"cx_eq","mancuerna");
+      pon1(app,"cx_name","Uno mío");pon1(app,"cx_eq","mancuerna");
       app.$("#swapBody .cxz").open=true;pastilla(app,"Espalda").click();pastilla(app,"Bíceps").click();pastilla(app,"Tríceps").click();pastilla(app,"Tríceps").click();
       expect(marcadas(app)).toEqual(["Espalda","Bíceps"]);expect(app.texto("#cx_otros")).toBe("· Espalda, Bíceps");
       /* lo que pasa a ser el principal sale de los otros: no cuenta dos veces */
@@ -589,7 +589,7 @@
         "https://www.youtube.com/watch?v=corto","https://www.youtube.com/watch?v="+ID+"X","https://www.youtube.com/watch?xv="+ID,"https://youtube.com.malo.example/watch?v="+ID,"https://malo.example/?u=https://youtu.be/"+ID,
         "https://noyoutube.com/watch?v="+ID,"https://youtube.com@malo.example/watch?v="+ID,"javascript:alert(1)//youtu.be/"+ID,"https://youtu.be/\"><img src=x>"].forEach(t=>expect([t,f(t)]).toEqual([t,""]));});
     test("un enlace que no es de YouTube, o un peso que no se entiende, avisa y no guarda nada; corregido, sí",async app=>{
-      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");pon1(app,"cx_zona","pecho");
       const foto=app.foto();
       for(const t of ["https://vimeo.com/12345678901","abdominales"]){pon1(app,"cx_video",t);await guarda(app);
         expect(app.texto("#toast")).toContain("no es de un video de YouTube");expect(app.foto()).toEqual(foto);
@@ -601,12 +601,12 @@
       const c=Object.values(propios(app));expect(c.map(x=>[x.startKg,x.video])).toEqual([[4,ID+"|v"]]);
       await limpia(app);});
     test("sin nada opcional, el registro no lleva los campos; un toque doble no crea dos ni se sale de la rutina",async app=>{
-      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");pon1(app,"cx_zona","pecho");
       const b=app.$("#swapBody .cxf .btn");b.click();await app.espera(90);b.click();await app.espera(700);
       const c=Object.values(propios(app));expect(c).toHaveLength(1);expect(app.w.puestosFijos(GE).filter(x=>/^u_/.test(x.id))).toHaveLength(1);expect(app.activa()).toBe("routine");
       expect(Object.keys(c[0]).filter(x=>["zonasS","video","startKg"].indexOf(x)>=0)).toEqual([]);await limpia(app);});
     test("si no cabe en la rutina no se crea a medias: lo dice, la hoja sigue y al hacer sitio entra una vez",async app=>{
-      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");const antes=app.foto();
+      app.reiniciarMemoria();app.sembrar(F.vacio());await nuevo(app,GE);pon1(app,"cx_name","Uno mío");pon1(app,"cx_zona","pecho");const antes=app.foto();
       const P=app.w.Storage.prototype,orig=P.setItem;P.setItem=function(k,v){if(k==="rp_rutinas")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
       try{await guarda(app);}finally{P.setItem=orig;}
       expect(app.texto("#toast")).toBe("No cupo en el teléfono: libera espacio y vuelve a intentarlo.");expect(app.foto()).toEqual(antes);
@@ -618,7 +618,7 @@
       expect(ve()).toBe(true);v(app,"cx_load").click();expect(ve()).toBe(false);v(app,"cx_load").click();expect(ve()).toBe(true);
       pon1(app,"cx_type","hold");expect(ve()).toBe(false);pon1(app,"cx_type","reps_side");expect(ve()).toBe(true);
       /* lo escrito y luego escondido no se guarda, ni estorba si esta mal */
-      pon1(app,"cx_name","Uno mío");pon1(app,"cx_kg","dos");pon1(app,"cx_type","hold");await guarda(app);
+      pon1(app,"cx_name","Uno mío");pon1(app,"cx_kg","dos");pon1(app,"cx_zona","pecho");pon1(app,"cx_type","hold");await guarda(app);
       const c=Object.values(propios(app));expect(c.map(x=>[x.type,"startKg" in x])).toEqual([["hold",false]]);await limpia(app);});
     test("editar enseña lo guardado, lo conserva y lo puede quitar; a uno de antes no le cambia la primera propuesta",async app=>{
       pon(app,A,{u_a:propio({zonasS:["biceps"],video:ID+"|v",startKg:2.5,de:A}),u_v:propio({name:"De antes"})});
@@ -643,7 +643,7 @@
       expect(va(A,{load:false},{pesosDB:PESOS})).toBe(0);
       /* y ya creado desde el formulario, en una rutina de casa con mancuernas desde 1 kg */
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.localStorage.setItem("rp_prefs",JSON.stringify({pesosDB:[1,2,3]}));
-      await nuevo(app,B);pon1(app,"cx_name","Uno mío");pon1(app,"cx_eq","mancuerna");await guarda(app);
+      await nuevo(app,B);pon1(app,"cx_name","Uno mío");pon1(app,"cx_zona","pecho");pon1(app,"cx_eq","mancuerna");await guarda(app);
       const id=Object.keys(propios(app))[0];app.w.startRoutine(id);await app.espera(320);expect(app.ev("curW")).toBe(1);await limpia(app);});
     test("una copia con basura en esos campos no pinta el enlace crudo ni rompe la ficha",async app=>{
       const malos=["https://malo.example/x","https://youtu.be/"+ID,ID+"|v|5",ID+"\" onload=\"x",ID+"\n",[ID],{id:ID},7,true,null,"javascript:1"],c={};

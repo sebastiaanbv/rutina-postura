@@ -366,8 +366,21 @@ sitio, que se explica bajo su fila.
 - **Cada fila enseña su dibujo**, que se pide al acercarse. Mientras llega se ve el icono del aparato, no el mapa: cien
   mapas pesan más que la lista entera.
 - **El formulario propio cabe en una pantalla.** Al escribir el nombre busca su dibujo (`figuraPara`) y, con él, viene
-  puesto lo demás. Lo que la persona ya tocó no se le cambia; un nombre que no es de ninguno deja los valores de
-  partida. Aparato, otros músculos, video y pasos van en «Más detalles», que se abre solo si hay un error dentro.
+  puesto lo demás. Lo que la persona ya tocó no se le cambia. Todo se lee en **una línea** («Cuádriceps · también glúteo ·
+  Máquina · 3 × 10 · descanso 2:30 min») que es el título de lo plegado: «Cambiar» la abre. Se abre sola si hay un error dentro.
+- **Los datos no dependen del dibujo** (HU-102). Casi ningún nombre de gimnasio tiene uno que sea de verdad el suyo, y sin él
+  quedaba sin músculo: no sumaba a la semana ni tenía relevos. Sin dibujo, `deduceEj` saca de las palabras el músculo, el
+  aparato y el patrón, y del patrón, las series, el descanso y los otros músculos (los que comparte la mayoría de los suyos en la
+  biblioteca). **Manda lo que dice el nombre, no el más parecido del buscador**: a «Curl en máquina» le sale el curl femoral.
+  Un dibujo ajeno no se pone nunca: se ve el mapa, con «Elegir animación» y «Poner un video».
+- **Si el nombre no dice el músculo, no se adivina: se pregunta solo eso**, con un toque, entre los que pueden ser («Press
+  hammer»: pecho u hombro) o entre los más corrientes, con «Otro» y «No lo sé». Sale al dejar de escribir; al tocar «Crear» sin
+  contestar se crea en cuanto se contesta. Cardio, movilidad, estirar y equilibrio no preguntan: no suman series.
+- **Las palabras viven en `BIB_DICE`**, de lo concreto a lo general, y gana la primera. Hay 62 nombres de verdad en la prueba, con
+  los que no se deben deducir, y toda la biblioteca de control: si se añade una regla, no puede dar a ninguno un músculo ajeno.
+- **«Que lo complete el entrenador»** va al pie del formulario, solo si puede responder, con la misma frase que en el buscador.
+- **«¿Es este?» se anuncia una vez**, casi un segundo después de dejar de escribir, en una región aparte (`#cx_voz`): a media
+  palabra aparece y se va, y la fila entera con sus botones es larga de oír.
 - **La animación se puede elegir a mano, cambiar o quitar.** Elegida a mano, el nombre ya no la cambia. A un ejercicio que
   ya existía no le toca sus series ni sus pasos.
 
@@ -539,8 +552,11 @@ charla, lo que se dicta, los comentarios y las revisiones son del mismo. «Asist
 del tema en Ajustes, los comentarios del código y las historias de abajo. Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
 ni huecos. Se activa en su tema de Ajustes, «Entrenador con Claude»: el estado y dónde
 está cada ayuda, en pocas líneas, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
-que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
-mes con lo gastado. «Qué se envía» es un resumen (HU-80: cuándo, qué, qué nunca, quién lo recibe) y,
+que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con lo que cuesta y el tope del
+mes con lo gastado. Sin clave, activarlo son **tres pasos numerados** (HU-102): crearla, poner saldo y un límite de gasto, y
+pegarla, con los enlaces a esas dos páginas de Anthropic (se abren fuera, `rel="noopener"`). **El costo se dice en centavos por
+conversación** de tres mensajes, no por millón: sale de `IA_CHARLA` con los precios de cada modelo, redondeado de cinco en
+cinco, y una prueba ata `IA_CHARLA` a lo que de verdad se manda. Los precios de Anthropic quedan plegados en «De dónde sale esta cuenta». «Qué se envía» es un resumen (HU-80: cuándo, qué, qué nunca, quién lo recibe) y,
 plegado en la misma tarjeta y encima de «Acepto», el detalle entero función por función (`IA_ENVIA`).
 Si cambia uno, se repasa el otro.
 
@@ -2008,7 +2024,7 @@ pedir y validar. Cómo se ve, en §8 «Entrenador».
   cobra el `usage` aunque la respuesta se descarte. Los errores del SDK pasan, de la clase más
   concreta a la más general, a un mensaje fijo sin su contenido. Nada se escribe en la consola.
 - **Decisión de producto:** Opus 5.6 por defecto, con Sonnet 5.6 y Haiku 5.5 en el selector y su
-  precio a la vista (los 5.6 cuestan lo mismo que los 5.5; la tabla del estudio está al día), y un
+  costo a la vista (por conversación desde la HU-102; los 5.6 cuestan lo mismo que los 5.5; la tabla del estudio está al día), y un
   tope de $10 al mes. El permiso solo vale en la versión vigente (`IA_CONSENT`): si cambia lo que se
   envía, se vuelve a pedir. No hay interruptor aparte: se apaga retirando el permiso o quitando la
   clave. Una clave se acepta con 20 caracteres o más y sin espacios, sin exigir su prefijo, para que
@@ -4207,4 +4223,5 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 
   falta y no está en `EQ` (pesa rusa, lazo, rueda): «sin equipo» excluye los que lo llevan.
 - **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras; `buscaTodo(texto)` hace lo mismo con los de la app
   y los tuyos dentro y, si ninguno las tiene todas, da los más parecidos (`.casi`). **`figuraPara({nombre,p,eq,pat})`**
-  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba.
+  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba. **`deduceEj(nombre,{zona,eq,casa})`** da
+  sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser.
