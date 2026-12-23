@@ -710,7 +710,7 @@ funciones que cambian algo muestran cada cambio con "Aplicar" y "Ahora no".
   modelo lo marca.
 - **Escribe datos:** no.
 
-### 9.5 El entrenador (HU-89 a HU-92)
+### 9.5 El entrenador (HU-89 a HU-96)
 
 Todo está en `entrenador.js`; en `index.html` solo quedan el botón, la hoja y la descarga.
 
@@ -724,8 +724,10 @@ Todo está en `entrenador.js`; en `index.html` solo quedan el botón, la hoja y 
 - **Aplicar** es todo o nada: si algo falla o no cabe, vuelve la foto de antes. **Deshacer** guarda solo
   los trozos que cambiaron y su huella: registrar otra sesión después no estorba, y si se tocó eso mismo
   no lo pisa y dice qué cambió.
-- **Lo que no puede:** la clave, el permiso, el tope, la copia y borrar todo no existen como herramienta ni
-  como ajuste. Los pesos los decide la app: no hay cambio para ponerlos, y una frase con kilos que no están
+- **Lo que no puede:** la clave, el permiso, el gasto, el tope, el modelo, la copia y borrar todo no existen
+  como herramienta ni como ajuste. Tampoco la nota de un día ya registrado ni el músculo, el aparato o el video de
+  un ejercicio propio (dice dónde se hace); la banda y el nivel de equilibrio, que se eligen en el guiado; ni
+  las fotos. Los pesos los decide la app: no hay cambio para ponerlos, y una frase con kilos que no están
   en los datos ni los dijo la persona no se enseña. Una serie con una cifra que nadie dijo sale señalada.
 - **Crear** (HU-90: `crear_ejercicio`, `crear_rutina`, `crear_semana`, `rehacer_rutina`). El modelo elige
   ejercicios, series, repeticiones y descansos; el orden, los pesos y las alternativas que falten los pone la
@@ -735,12 +737,15 @@ Todo está en `entrenador.js`; en `index.html` solo quedan el botón, la hoja y 
   siempre) o deja más de 25 series semanales de un músculo. Lo dudoso vuelve como «ojo» y solo pasa si
   la persona lo quiere así, dicho en la tarjeta. Un ejercicio que ya está en la app o en la biblioteca
   no se duplica.
+- **Lo que ya se hacía a mano** (HU-96: `dias_sueltos`, `cambiar_rutina`, `alternativas`, `ejercicio_propio`,
+  `descartar_hoy`). `v` lo ensaya con la función de la app y la tarjeta enseña el resultado. En `dias_sueltos`
+  van los dos días, y avisa si la semana se queda por debajo de la meta.
 - **Dolor.** Las señales de alarma (`ENT_URGE`) las contesta la app sin llamar a nadie. Con dolor, `entVeto`
   rechaza lo que cargue esa zona en toda la conversación.
 - **Lo escrito es dato.** Notas y nombres van entre comillas, en una línea y sin corchetes.
 - **Conversación.** La historia solo crece. Si pasa una hora, cambia el día o el modelo, o se hace larga,
   empieza otra con lo hablado en texto.
-- **Costo.** El texto fijo (criterio, catálogo y herramientas) son 57.000 caracteres, unos 19.000 tokens, y
+- **Costo.** El texto fijo (criterio, catálogo y herramientas) son 59.500 caracteres, unos 20.000 tokens, y
   va en caché. Con Opus 5.6: el primer mensaje, unos **$0,13** ($0,10 de guardar la caché y $0,03 de
   respuesta); los siguientes antes de cinco minutos, unos **$0,04**. Una conversación de tres mensajes,
   $0,22; con Sonnet 5.6, la mitad; con Haiku 5.5, menos de un céntimo. Treinta conversaciones de dos

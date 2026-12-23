@@ -432,6 +432,7 @@ Lo ya registrado no se mueve: las series del original se quedan en el original, 
 ### Calendario
 Resumen del mes arriba, calendario, y las sesiones del día seleccionado con icono y color de familia. El detalle se despliega **dentro** de la tarjeta de su sesión. La leyenda tiene dos entradas para dos colores, «Postura y cuello · Fuerza» (§2), y «Actividad» cuando hay alguna anotada. Los meses empiezan en mayúscula.
 **Tocar un día lleva a su detalle** (HU-69): el título dice el día de la semana («Martes 28 de octubre»; de otro año, también el año) y la página baja sola hasta él, porque a 320×568 queda bajo el mes, tapado por la barra. Solo se mueve al tocar un día, no al abrir ni al cambiar de mes.
+**Hoy y los días que vienen dicen qué toca** (HU-96), hasta dentro de 13 días, con «Pasar a otro día» si es un entreno y «Volver a mi semana de siempre» si ese día se cambió. Pasarlo es un toque más: el día que lo recibe. Si ese día ya tenía uno, se cambian y la fila lo dice antes («Toca Pierna: se cambian»); si no, el de salida queda en descanso. Es solo esa vez: Inicio, el Calendario y el recordatorio dicen lo mismo, y el plan no se toca. También está en «Otra rutina hoy» («Hoy no puedo: pasarlo a otro día») y en la hoja de un día del riel. No sale si hoy ya se hizo o está a medias.
 La cabecera del día lleva **Registrar rutina**: elige el día y añade a mano una sesión que hiciste y nunca quedó anotada. Solo aparece en días pasados o en hoy. Lo añadido a mano se marca como tal y se puede quitar; la racha se recuenta desde el historial, que es la única fuente de qué días hubo. Al añadirla sale «Registrada · Deshacer» cinco segundos (HU-67). **Si es de fuerza y no tiene series, su tarjeta lleva «Añadir las series»** (HU-95): abre el entrenador con la frase empezada («Registra las series de Pierna del jueves 17 de diciembre: ») y el cursor al final; al contarlo, sustituye a la marcada a mano. Solo sale si el entrenador puede responder (`iaDisponible()`), y no pisa lo que estuviera a medio escribir.
 La nota de cada ejercicio (HU-33) sale bajo sus series, y «Corregir» la cambia o la borra. Borrar todas las series borra el registro entero con su nota: la hoja lo dice antes. Un ejercicio solo marcado como hecho no tiene «Corregir», salvo que lleve nota.
 A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: caminar, bici, natación, baile, yoga u otra, sus minutos (de 5 a 300) y si costaba hablar, que es lo que la hace intensa. Lleva su propio punto y su tarjeta, «Fuera de la app», con «Quitar», que pregunta. **Una actividad no es una sesión**: el mes la cuenta aparte y no suma a la meta de la semana, la racha, la adherencia, las series ni los récords. Sin ninguna anotada, el Calendario es el de siempre.
@@ -542,13 +543,17 @@ Si cambia uno, se repasa el otro.
     se quedan abajo. Vacía, tres sugerencias según la pantalla de la que se viene. Lo que dice la persona va
     en globo a la derecha; lo que responde, en texto suelto, sin globo ni avatar.
   - **La tarjeta de cambios** es lo único con borde: por cada cambio, qué es y «antes › después», con × para
-    quitar uno. Un botón principal, «Aplicar», y «Ahora no». Aplicada, queda «Hecho» con «Deshacer». Borrar
-    algo va en rojo. Las que no se decidieron se cierran al llegar otra.
+    quitar uno. Un botón principal, «Aplicar», y «Ahora no». Aplicada, queda «Hecho» con «Deshacer». Lo que
+    borra lo dice su título («Borrar …»), con lo que se pierde debajo. Las que no se decidieron se cierran al llegar otra.
   - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
     la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
     semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso
     así empieza por «Ojo:». Hecho, «Ver la rutina» junto a «Deshacer»; si fue un ejercicio, baja hasta su
     fila y la resalta con el destello de la recién marcada (`veFila`, HU-95).
+  - **Lo que se hace a mano, también aquí** (HU-96): pasar un entreno a otro día solo esa vez, el nombre, el
+    orden, el original y el borrado de una rutina, con quién se turna un puesto, el nombre, los pasos y el
+    dibujo de un ejercicio propio o borrarlo, y descartar la sesión a medias. Lo que no puede está en
+    `docs/ia-claude.md` §9.5.
   - **«Cambios»** guarda los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
     tocado, y borrar la conversación.
   - Con dolor, la línea de consulta va antes que la respuesta. Una señal de alarma la contesta la app sola.
@@ -2096,6 +2101,11 @@ mano era el riel, que cambia el plan de todas las semanas.
   de hoy y la rutina existe; `rp_plan` no se escribe. Va en la copia como cualquier `rp_*`. Si la app
   se queda abierta de un día para otro, Inicio se repinta al volver a ella y, si está a la vista, al
   pasar la medianoche (`miraDia`, `esperaDia`).
+- **`rp_semana`** `{"AAAA-MM-DD": lo que iría en rp_plan}` (HU-96): lo que toca en esa fecha, solo esa
+  vez. Lo lee `planCrudo`, por donde pasan el riel, la tarjeta, el Calendario y el recordatorio, y lo
+  escribe `ponSemana`, que quita lo de semanas pasadas. `rp_hoy` manda sobre él. Cambiar el plan de un
+  día de la semana (`ponPlan`) suelta lo de esa fecha: si no, lo nuevo no se vería. La meta, la racha y
+  la constancia salen del plan y del historial, así que mover un día no las cambia.
 - La hoja trae las rutinas de fuerza de tu material (sin elegirlo, las de tu objetivo), lo que haya
   en tu semana y las de postura y cuello; marca la de la tarjeta y no ofrece las hechas hoy. Las de
   otro material siguen en la lista de Inicio.
