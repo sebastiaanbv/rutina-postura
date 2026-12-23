@@ -203,6 +203,27 @@
       pon(app,{[RM]:[ses(9,GE,60,8),ses(4,GT,60,10)],[U]:[ses(2,GT,0,9,{n:3,a:20})]});expect(por(app,GE,RM)).toBe("En Tirón, 60 kg × 10: hoy 11 con el mismo peso");
       expect(por(app,OTRA,U)).toBe("En Tirón, 20 kg de ayuda × 9: hoy 10 con la misma ayuda");
       app.reiniciarMemoria();app.sembrar({});});
+    test("un día ligero no es récord, ni bajar, ni estancarse; y lo de verdad se sigue viendo",app=>{
+      /* Tiron sube despacio (57,5 → 60 kg, y una repeticion mas cada vez) y Empuje va siempre con 55 × 10 */
+      const T=[ses(26,GT,57.5,12),ses(19,GT,60,8),ses(12,GT,60,9),ses(5,GT,60,10)],E=[23,16,9,2].map(d=>ses(d,GE,55,10)),pone=(l,o)=>{pon(app,{[RM]:junta(...l)},o);app.w.mergeCustom();},pr=(k,w,r)=>{app.ev('curRoutine="'+k+'"');return app.w.isPR(RM,w,r,0);};
+      for(const goal of ["masa","salud"]){const o={goal:goal};
+        /* records: ni «más reps con 55 kg» el dia ligero; con mas peso, o con una marca de verdad, si */
+        pone([T,E],o);expect([goal,pr(GE,55,13),pr(GE,62.5,8),pr(GE,62.5,5),pr(GE,55,18),pr(GT,60,11)]).toEqual([goal,false,true,true,true,true]);
+        /* la sobrecarga, el radar y el indice dicen lo mismo que sin los dias ligeros */
+        const mira=()=>JSON.stringify([app.w.overloadIndex(9),app.w.stalled(),app.w.strengthIdx(),app.w.strengthSpark(),app.w.bajaEnVarios(app.w.puntosFuerza())]),con=mira();expect(app.w.overloadIndex(9).detalle.map(x=>[x.id,x.ok])).toEqual([[RM,true]]);
+        pone([T],o);expect(con).toBe(mira());}
+      /* la lista de Progreso y la curva: el cambio es el de Tiron, y la marca de hoy se explica */
+      const fila=()=>{app.w.show("progress");app.ev('progV="ejercicios"');app.w.renderProgress();return [...app.w.document.querySelectorAll("#ejFilas .ejd")].map(txt)[0];},curva=()=>{const c=app.w.document.createElement("div");c.innerHTML=app.w.exChart(RM);return txt(c.querySelector(".delta"))+(/El cambio no cuenta los días ligeros\./.test(txt(c))?" sin ligeros":"");};
+      pone([T,E]);expect(fila()).toMatch(/^55 kg × 10 ?día ligero · \+2,5 kg en 8 semanas/);expect(curva()).toBe("↑ +2,5 sin ligeros");
+      pone([T]);expect(fila()).toMatch(/^60 kg × 10 ?\+2,5 kg en 8 semanas/);expect(curva()).toBe("↑ +2,5");
+      /* con otra dosis: 4 × 12 con menos kilos tampoco es bajar */
+      pone([T,E.map(x=>ses(diasA(x.date),GE,50,12,{r:12}))],{reps:{[GE]:{[RM]:{reps:12}}}});expect(fila()).toMatch(/^50 kg × 12 ?igual en 8 semanas/);
+      /* y lo de verdad: Tiron parado se ve aunque el ligero suba, y bajar en las dos es bajar */
+      pone([[33,26,19,12,5].map((d,i)=>ses(d,GT,60,i?9:10)),[30,23,16,9,2].map((d,i)=>ses(d,GE,50,8+i))]);expect(app.w.stalled().map(x=>[x.id,x.sesiones])).toEqual([[RM,5]]);
+      pone([[26,19,12,5].map((d,i)=>ses(d,GT,[60,57.5,55,52.5][i],9)),[23,16,9,2].map((d,i)=>ses(d,GE,[55,52.5,50,47.5][i],9))]);expect(app.w.overloadIndex(9).detalle.map(x=>x.ok)).toEqual([false]);expect(fila()).toContain("−7,5 kg en 8 semanas");
+      /* «Bajar 10 %» del radar es de lo que se estanco, no del dia ligero que vino despues */
+      pone([[33,26,19,12,5].map((d,i)=>ses(d,GT,60,i?9:10)),[30,23,16,9,2].map(d=>ses(d,GE,50,10))]);app.w.eligeSalida(RM,"bajar");expect(app.leer("rp_reset")[RM].w).toBe(app.w.pesoBajado(RM,60,GT));
+      app.reiniciarMemoria();app.sembrar({});});
     /* al azar: con una rutina, o con molestia, sale lo de siempre (todo compartido); y con la regla nunca se pide mas que lo mayor hecho */
     test("con el ejercicio en una sola rutina no cambia nada, y con molestia nunca se pide más que lo último",app=>{
       let a=122;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},n=(x,y)=>x+Math.floor(rnd()*(y-x+1)),mal=[];let dif=0;

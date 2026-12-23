@@ -3484,7 +3484,12 @@
   escenario("Lógica · récords iguales que en v36 (referencia guardada)",F.vacio,()=>{
     JUEGOS_R.forEach(([nombre,juego,sesion])=>{
       test("isPR, prLevel y prKind devuelven lo mismo que en v36 ("+nombre+")",async app=>{
-        const ref=REFERENCIA_RECORDS_V36[nombre],r=await fotoRecords(app,juego,sesion);
+        /* HU-122: la referencia, entera, sin la regla del dia ligero. Con ella, lo unico que cambia es lo que deja de
+           celebrarse: «mas reps» (nivel 1) con menos kilos que en la otra rutina */
+        const ref=REFERENCIA_RECORDS_V36[nombre],w=app.w,nota=await fotoRecords(app,juego,sesion),orig=w.floja;let r;
+        w.floja=()=>false;try{r=await fotoRecords(app,juego,sesion);}finally{w.floja=orig;}
+        ["sin"].concat(sesion?["con"]:[]).forEach(c=>Object.keys(ref[c]).filter(x=>JSON.stringify(nota[c][x])!==JSON.stringify(ref[c][x])).forEach(x=>{
+          expect({[x]:nota[c][x]}).toEqual({[x]:[false].concat(ref[c][x].slice(1))});expect([x,ref[c][x][1],/^Más reps( con|$)/.test(ref[c][x][2])]).toEqual([x,1,true]);}));
         expect(r.hoy).toBe("2026-10-14");
         ["sin"].concat(sesion?["con"]:[]).forEach(c=>{const k=Object.keys(ref[c]);
           /* que la comparacion no sea entre vacios: hay records y no records, y de los dos niveles */

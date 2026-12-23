@@ -967,7 +967,10 @@ function isPR(id,w,reps,i,a){w=w||0;reps=reps||0;if(!reps||warmIds()[id])return 
   const h=fueraDescarga(loadLogs()[id]||[]),st=[].concat(...h.map(r=>r.sets||[]));if(!h.length||descargaHoy(curRoutine))return false;
   if((a!=null||st.length)&&!st.some(x=>(ayudaDe(x)==null)===(a==null)))return false;
   const e=cargaEf(id,a!=null?{a:a}:w,today()),p=a!=null?-a:w;
-  return !previas(id,i,a).some(x=>x.reps>=reps&&(x.w>=p||x.e>=e));}
+  if(previas(id,i,a).some(x=>x.reps>=reps&&(x.w>=p||x.e>=e)))return false;
+  /* HU-122: «mas reps con 55 kg» el dia ligero, con 60 en la otra rutina, no es un record; un maximo de verdad, si */
+  const x=conReps(curRoutine,id,{date:today(),k:curRoutine,sets:[Object.assign({w:w,reps:reps},a!=null?{a:a}:{})]}),y=fuerte(id,h.concat(x),x);
+  return !(y&&menosKg(x,y)&&floja(id,x,y)&&prLevel(id,w,reps,i,a)<2);}
 /* las series anteriores a la i de hoy, con su carga efectiva (e). Con ayuda (a), solo las que la
    traen, y su w es la ayuda en negativo: menos es mas; sin ella, solo las que no */
 function previas(id,i,a){const hoy=sessLog(curRoutine)[id]||[],out=[],P=pesosDe(id),
@@ -3831,7 +3834,7 @@ function tramoAyuda(id,recs){const con=recs.filter(conA);
   return (EX[id]||{}).load!==true&&(con.length>1||con.length===recs.length)?con:recs.filter(r=>!conA(r));}
 const METRICS_AY=[{k:"w",n:"Ayuda"},{k:"reps",n:"Reps"}];
 function exSeries(id,metric,LOGS){const e=EX[id]||{},u=e.unit||"kg";
-  const recs=tramoAyuda(id,marcasDe((LOGS||loadLogs())[id])),P=pesosDe(id);
+  const recs=tramoAyuda(id,marcasDe((LOGS||loadLogs())[id])),P=pesosDe(id),si=sinFlojas(id,recs);   /* f: un dia ligero (HU-122) */
   let unit=u;const out=[];
   recs.forEach(r=>{let v=0;
     if(metric==="vol"){r.sets.forEach(s=>{v+=(s.w||0)*(s.reps||0);});unit="kg";}
@@ -3841,7 +3844,7 @@ function exSeries(id,metric,LOGS){const e=EX[id]||{},u=e.unit||"kg";
     else if(metric==="reps"){r.sets.forEach(s=>{if((s.reps||0)>v)v=s.reps;});unit="reps";}
     /* la ayuda, en negativo: que la curva suba es mejorar. Se pinta sin signo (exChart) */
     else{const b=bestSet(r.sets),a=ayudaDe(b);v=a!=null?-a:b?cargaEf(id,b.w,r.date,P):0;unit=a!=null?"kg de ayuda":u;}
-    out.push({date:r.date,v:v});});
+    out.push(Object.assign({date:r.date,v:v},si.indexOf(r)<0?{f:true}:{}));});
   return {data:out,unit:unit};}
 /* HU-48: el periodo de las curvas, el mismo en la ficha, el guiado y el peso
    (rp_prefs.chartRange). Lo de fuera no se borra: solo no se pinta */
@@ -3872,13 +3875,13 @@ function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
   const l=tramoAyuda(id,recs),ayu=l.some(conA),loaded=ayu||recs.some(r=>r.sets.some(x=>(x.w||0)>0)),metric=exMetric(id,LOGS),ay=ayu&&metric==="w";
   const s=exSeries(id,metric,LOGS),vals=s.data.map(d=>d.v);
   /* el cambio es el de lo que se ve; el record, el de siempre */
-  const best=Math.max.apply(null,vals),vis=enRango(s.data).map(d=>d.v),last=vis[vis.length-1],first=vis[0];
+  const best=Math.max.apply(null,vals),vis=enRango(s.data).filter(d=>!d.f).map(d=>d.v),last=vis[vis.length-1],first=vis[0];
   const delta=Math.round((last-first)*10)/10;
   const bs=bestSet((l[l.length-1]||recs[recs.length-1]).sets),sinDato=recs.length-vals.length;
   const chips=loaded?`<div class="mchips">`+(ayu?METRICS_AY:METRICS).map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
   return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vis.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${ay?kgTotal(Math.abs(delta))+" kg "+(delta>0?"menos":"más"):(delta>0?"↑ +":"↓ ")+kgTotal(Math.abs(delta))}</span>`:""}</div>
     <div class="cs">${vals.length?`Récord ${ay?kgAyuda(-best):kgTotal(best)+" "+(s.unit==="reps"?plural(best,"rep","reps"):s.unit)}`+((metric==="w"||metric==="e1rm")&&cuentaCuerpo(id)?" con tu peso corporal":""):"Sin estimar"}${(bs&&loaded)?" · última "+(bs.w>0||ayu?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"entreno","entrenos")}</div>
-    ${chips}
+    ${vis.length>1&&delta!==0&&enRango(s.data).some(d=>d.f)?'<div class="cs">El cambio no cuenta los días ligeros.</div>':""}${chips}
     ${vals.length>1?(ay?'<div class="cs">La curva sube cuando usas menos ayuda.</div>':"")+curvaRango(s.data,s.unit,"un entreno",ay):vals.length?'<div class="exempty">Registra otro entreno y aparecerá la curva.</div>':""}
     ${sinDato&&(ayu||recs.some(conA))?`<div class="exempty">${sinDato} ${plural(sinDato,"entreno no sale","entrenos no salen")} aquí: ${ayu?"no "+plural(sinDato,"tiene","tienen")+" la ayuda anotada":"con la ayuda anotada, la curva empieza en el segundo"}.</div>`
       :sinDato?`<div class="exempty">${vals.length?sinDato+" "+plural(sinDato,"entreno no sale","entrenos no salen"):"Ningún entreno sale"} aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.</div>`:""}</div>`;}
@@ -3895,7 +3898,7 @@ function pintaCurvas(chip){
   const p=$("bwcurva");if(p){p.innerHTML=curvaPeso(loadBW());if(p===f)foco(p);}}
 /* mini curva para el flujo guiado y la lista de Progreso. LOGS: rp_logs ya
    leido, como en exChart */
-function spark(id,LOGS){const m=exMetric(id,LOGS),de=m=>exSeries(id,m,LOGS).data.slice(-8).map(d=>d.v);let v=de(m);
+function spark(id,LOGS){const m=exMetric(id,LOGS),de=m=>exSeries(id,m,LOGS).data.filter(d=>!d.f).slice(-8).map(d=>d.v);let v=de(m);
   /* sin dos sesiones que estimar, la del peso: no lleva cifras ni nombre */
   if(v.length<2&&m==="e1rm")v=de("w");
   if(v.length<2)return "";
@@ -7794,7 +7797,7 @@ function iaRevDatos(LOGS){const todos=LOGS||loadLogs(),logs=sinDiasDescarga(todo
     if(x.hecho||x.calienta||!MUSC[id]||enPrueba(id)||perm.indexOf(id)<0||!iaEnRango(sets,1,20,true))return;
     const hechas=y=>(logs[y]||[]).filter(r=>r&&r.date>=d28&&r.date<=hoy&&(r.sets||[]).length),rs=hechas(id),
       /* las veces que se hizo el puesto, tambien con el otro con el que se turna */
-      del=[].concat(rs,...seTurna(id).map(hechas)).map(r=>r.date).filter(sinRepetir).length,ps=delRango(id,rs).filter((r,i,a)=>perfE(id,r).m===perfE(id,a[a.length-1]).m),p0=ps[0],p1=ps[ps.length-1],parado=est.indexOf(id)>=0,
+      del=[].concat(rs,...seTurna(id).map(hechas)).map(r=>r.date).filter(sinRepetir).length,ps=delRango(id,(logs[id]||[]).filter(r=>r&&r.date<=hoy&&(r.sets||[]).length)).filter(r=>r.date>=d28).filter((r,i,a)=>perfE(id,r).m===perfE(id,a[a.length-1]).m),p0=ps[0],p1=ps[ps.length-1],parado=est.indexOf(id)>=0,
       rir=[].concat(...rs.map(r=>r.sets.map(rirDe))).filter(v=>v!=null);
     filas.push({k:k,id:id,sets:sets,veces:Math.max(1,prox.filter(v=>v===k).length),n:del,
       /* HU-113: la misma regla que Progreso (mejoraA), y lo estancado nunca «sube» */
@@ -8435,8 +8438,10 @@ function rangoEn(k,id){return repRange(id,repsPuestas(k,id));}
 function rangoRec(id,rec){return repRange(id,rec&&rec.reps);}
 const conReps=(k,id,rec)=>{const n=repsPuestas(k,id);if(n)rec.reps=n;return rec;},
   mismoRango=(a,b)=>a[0]===b[0]&&a[1]===b[1],
-  /* de unas sesiones, las que se comparan con la ultima: las de su mismo rango */
-  delRango=(id,l)=>l.filter(r=>mismoRango(rangoRec(id,r),rangoRec(id,l[l.length-1])));
+  /* de unas sesiones, las que se comparan con la ultima: las de su mismo rango, sin los dias ligeros (HU-122) */
+  delRango=(id,l)=>sinFlojas(id,l.filter(r=>mismoRango(rangoRec(id,r),rangoRec(id,l[l.length-1])))),
+  /* y la ultima de ellas: la que dice cuanta fuerza hay ahora. menos: sin contar esa */
+  fuerte=(id,l,menos)=>delRango(id,l.filter(r=>r&&r.sets&&r.sets.length)).filter(r=>r!==menos).pop();
 /* Salto de carga de la progresion doble: la tabla de progStep, sin corte.
    Hasta v35 devolvia 0 si el salto pasaba del 10% del peso de trabajo (el
    limite alto de la NSCA, 2,5-10%), y por debajo de 25 kg eso no dejaba subir
@@ -9248,7 +9253,7 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
    curva, que lo pregunta en doce, no vuelve a recorrer el historial (HU-81) */
 function puntosFuerza(LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds(),out=[];
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id])return;
-    const pts=[],P=pesosDe(id);logs[id].forEach(r=>{let best=0;const con=[];(r.sets||[]).forEach((s,i)=>{const c=cargaEf(id,s.w,r.date,P);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps),q=rirDe(s);if(v>best)best=v;if(q!=null)con[i]=e1rm(c,s.reps+q);}});
+    const pts=[],P=pesosDe(id);sinFlojas(id,conSeries(logs[id])).forEach(r=>{let best=0;const con=[];(r.sets||[]).forEach((s,i)=>{const c=cargaEf(id,s.w,r.date,P);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps),q=rirDe(s);if(v>best)best=v;if(q!=null)con[i]=e1rm(c,s.reps+q);}});
       /* c: cada serie, con lo que sobraba (HU-116) */
       if(best>0)pts.push({date:r.date,v:best,w:pesoEnRango(id,r),c:con});});
     if(pts.length>2)out.push({z:zonaFuerza(id),pts:pts});});
@@ -9817,9 +9822,10 @@ function bajadaPendiente(id,ll,k){const r=salidaDe(id),b=r&&r.accion==="bajar",w
     ||!mismoRango(rangoRec(id,ll),rangoRec(id,lastLogs(id,LOGMAX).find(x=>x.date<=r.date)||ll)))return null;
   return a!=null?a:bajarA(id,w,w,k);}
 /* donde se cambia: la rutina de la ultima vez o la primera que lo lleva */
-function rutinaSalida(id,ks,LOGS){const u=lastLogs(id,1,LOGS)[0]||{};return ks.indexOf(u.k)>=0?u.k:ks[0];}
+const parada=(id,LOGS)=>fuerte(id,marcasDe((LOGS||loadLogs())[id]));   /* la sesion de la que habla el radar: la ultima que no fue un dia ligero (HU-122) */
+function rutinaSalida(id,ks,LOGS){const u=parada(id,LOGS)||{};return ks.indexOf(u.k)>=0?u.k:ks[0];}
 function opcionesRadar(k,o,id,LOGS){return opcionesCambio(k,o,LOGS).filter(x=>x!==id&&!vetoGym(k,x));}
-function salidasHTML(x,LOGS,rut){const id=x.id,s=salidaDe(id),n=s?diasDesde(s.date):0,u=lastLogs(id,1,LOGS)[0];let h="";
+function salidasHTML(x,LOGS,rut){const id=x.id,s=salidaDe(id),n=s?diasDesde(s.date):0,u=parada(id,LOGS);let h="";
   if(s){const w=u&&bajadaPendiente(id,u,u.k),d=dmLabel(s.date);
     h='<div class="cs salida">'+(s.accion==="bajar"?(ayudaDe(s)!=null?"Más ayuda desde el ":"Bajaste el ")+d:s.accion==="serie"?"Una serie más desde el "+d:"Lo cambiaste el "+d)
       +(n>=SALIDA_AVISO?" y sigue estancado: prueba otra salida":w!=null&&(w||ayudaDe(s)!=null)?(descargaViva()&&GYMKEYS.indexOf(u.k)>=0?": al acabar la descarga, ":": la próxima vez, ")+(ayudaDe(s)!=null?kgAyuda(w):fmtC(w)+" kg"):"")+'.</div>';
@@ -9834,9 +9840,9 @@ function eligeSalida(id,accion){const ks=Object.keys(ROUTINES).filter(k=>effList
   if(ya&&diasDesde(ya.date)<SALIDA_AVISO)return;   /* ya hay una en marcha */
   if(accion==="cambiar"){const k=rutinaSalida(id,ks),o=k&&origenDe(k,id,SIEMPRE);if(o)openSwap(k,o,null,id);return;}
   sordo();
-  if(accion==="bajar"&&conA(lastLog(id))){const u=lastLog(id),a=saltoAyuda(id,u.k,ayudaDe(u.sets.find(x=>ayudaDe(x)!=null)),1);
+  if(accion==="bajar"&&conA(parada(id))){const u=parada(id),a=saltoAyuda(id,u.k,ayudaDe(u.sets.find(x=>ayudaDe(x)!=null)),1);
     ok=guardaSalida(id,{accion:accion,a:a,date:h,t:Date.now()});t=esc(shortName(id))+": la próxima vez, "+kgAyuda(a);}
-  else if(accion==="bajar"){const u=lastLog(id),w=u&&pesoBajado(id,Number(u.sets[0].w)||0,u.k);if(!w)return;
+  else if(accion==="bajar"){const u=parada(id),w=u&&pesoBajado(id,Number(u.sets[0].w)||0,u.k);if(!w)return;
     ok=guardaSalida(id,{accion:accion,w:w,date:h,t:Date.now()});t=esc(shortName(id))+": la próxima vez, "+fmtC(w)+" kg";}
   else{const hasta=masDias(h,SALIDA_DIAS);t=esc(shortName(id))+": una serie más hasta el "+dmLabel(hasta);
     /* con una todavia en marcha solo se alarga: no se suman dos */
@@ -9954,7 +9960,8 @@ function ejFilas(l,logs,st){const q=iaLlano(ejQ.trim()),fil=q||ejZ!=null,
   if(!v.length)return '<div class="exempty">Ninguno'+(q?' con «'+esc(ejQ.trim())+'»':'')+(ejZ!=null?' en '+zonaNom(ejZ):'')+'.</div>';
   /* HU-113: «+2,5 kg en 8 semanas» y estancado caben a la vez: subio entonces y desde entonces no. Se dice */
   const est=(st||stalled(logs)).filter(x=>!enPrueba(x.id)).map(x=>x.id);
-  return v.slice(0,fil||ejTodos?v.length:EJ_CORTA).map(x=>{const s=marcasDe(x.l),d=cambio8(s);
+  return v.slice(0,fil||ejTodos?v.length:EJ_CORTA).map(x=>{const s=marcasDe(x.l),u=s[s.length-1],z=s.length&&fuerte(x.id,s),
+        d=[z&&z!==u&&menosKg(u,z)?"día ligero":"",cambio8(s,x.id)].filter(Boolean).join(" · ");
       return filaEj(x.id,logs,'<b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets),x.id,true):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
         +(d?'<span>'+d+(est.indexOf(x.id)>=0?' · estancado':'')+'</span>':''),haceDias(x.u.date));}).join("")
     +(!fil&&l.length>EJ_CORTA?'<button type="button" class="vertodas" aria-expanded="'+ejTodos+'" onclick="verEjercicios()">'
@@ -9970,8 +9977,11 @@ function pintaEjFilas(){const el=$("ejFilas"),logs=loadLogs();if(el)el.innerHTML
 function ejZona(z){ejZ=ejZ===z?null:z;pintaEjercicios();const b=document.querySelector('#ejHechos [data-z="'+z+'"]');if(b)b.focus({preventScroll:true});}
 /* de la mejor serie de la primera sesion de las ultimas 8 semanas (la ventana
    del radar) a la de la ultima: en peso o, con el mismo, en repeticiones. HU-104: solo entre las que
-   traen ayuda o entre las que no, segun la ultima; y la ayuda se dice con su signo, «−10 kg de ayuda» */
-function cambio8(recs){const ay=conA(recs[recs.length-1]),l=recs.filter(r=>r.date>=dOffset(56)&&conA(r)===ay);if(l.length<2)return "";
+   traen ayuda o entre las que no, segun la ultima; y la ayuda se dice con su signo, «−10 kg de ayuda».
+   HU-122: sin los dias ligeros de otra rutina, ni lo hecho en otra con otras repeticiones */
+function cambio8(recs,id){const u=recs[recs.length-1];
+  if(id)recs=sinFlojas(id,recs.filter(r=>!r.k||!u.k||r.k===u.k||mismoRango(rangoRec(id,r),rangoRec(id,u))));
+  const ay=conA(recs[recs.length-1]),l=recs.filter(r=>r.date>=dOffset(56)&&conA(r)===ay);if(l.length<2)return "";
   const a=bestSet(l[0].sets),b=bestSet(l[l.length-1].sets),w=pesaSerie(b)-pesaSerie(a),r=(b.reps||0)-(a.reps||0),d=w||r,n=Math.abs(d);
   return (d?((ay&&w?d<0:d>0)?"+":"−")+(w?fmtC(n)+" kg"+(ay?" de ayuda":""):n+" "+plural(n,"rep","reps")):"igual")+" en 8 semanas";}
 /* solo la tarjeta: el resto de Progreso no cambia */
