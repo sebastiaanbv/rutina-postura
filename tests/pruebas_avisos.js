@@ -405,8 +405,8 @@
       await app.arrancar(F.dueno);
       expect(app.activa()).toBe("home");
       expect(app.foto()).toEqual(con);
-      /* la unica clave que aparece es la del esquema, que pone el arranque de v36 */
+      /* solo aparecen la del esquema, que pone el arranque de v36, y desde cuando esta la semana puesta (HU-133) */
       const v35=Object.keys(F.dueno());
-      expect(Object.keys(con).filter(k=>v35.indexOf(k)<0)).toEqual(["rp_schema"]);});
+      expect(Object.keys(con).filter(k=>v35.indexOf(k)<0).sort()).toEqual(["rp_planes","rp_schema"]);});
   });
 })();

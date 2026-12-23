@@ -376,7 +376,8 @@
     test("tras el doble toque no hay claves nuevas y la copia va y vuelve idéntica",async app=>{
       await aLaSerie(app,{reducido:false});
       app.w.logSet();app.w.logSet();await descanso(app);
-      const base=Object.keys(F.dueno()).concat("rp_schema").sort();
+      /* rp_planes, desde cuando esta la semana puesta, la pone el arranque (HU-133) */
+      const base=Object.keys(F.dueno()).concat("rp_schema","rp_planes").sort();
       expect(app.claves()).toEqual(base.concat("rp_session").sort());
       const idaYVuelta=async()=>{const antes=app.foto(),d=await exportar(app);
         expect(JSON.parse(d.texto).store).toEqual(antes);
@@ -509,7 +510,7 @@
 
   /* almacenamiento dañado: la app tiene que seguir abriendo */
   const CLAVES=["rp_bw","rp_checks","rp_custom","rp_deload","rp_doses","rp_extras","rp_history","rp_hoy","rp_inc","rp_lastexport","rp_logged","rp_logs",
-    "rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_reset","rp_rutinas","rp_semana","rp_session","rp_streak","rp_swaps","rp_theme","rp_weekgoal"];
+    "rp_medidas","rp_notes","rp_pain","rp_plan","rp_planes","rp_prefs","rp_rem","rp_reset","rp_rutinas","rp_semana","rp_session","rp_streak","rp_swaps","rp_theme","rp_weekgoal"];
   async function recorrer(app){["history","progress","settings","home"].forEach(v=>{
       app.$('.nav .tab[data-v="'+v+'"]').click();expect(app.activa()).toBe(v);});
     app.w.openRoutine("gym_empuje");app.w.startRoutine("press_banca_db");expect(app.activa()).toBe("guided");}
@@ -525,7 +526,7 @@
       await app.arrancar(F.dueno);const antes=app.foto(),n=app.w.__dialogos.length;
       /* de una en una: FileReader va a su ritmo y el aviso dice que esa ya se leyo */
       for(const t of ['{"store":{"rp_history":"{}"}}','{"store":{"rp_plan":{},"rp_bw":[]}}','{"store":{"rp_logs":[]}}',
-        '{"store":{"rp_rem":[1]}}','{"store":{"rp_deload":[1]}}','{"store":{"rp_reset":[1]}}','{"store":{"rp_rutinas":[1]}}','{"store":{"rp_hoy":[]}}','{"store":{"rp_semana":[]}}','{"store":{"rp_theme":5}}','{"store":{"rp_schema":"\\"1\\""}}',
+        '{"store":{"rp_rem":[1]}}','{"store":{"rp_deload":[1]}}','{"store":{"rp_reset":[1]}}','{"store":{"rp_rutinas":[1]}}','{"store":{"rp_hoy":[]}}','{"store":{"rp_semana":[]}}','{"store":{"rp_planes":{}}}','{"store":{"rp_theme":5}}','{"store":{"rp_schema":"\\"1\\""}}',
         '{"store":{"rp_schema":-1}}']){sinAviso(app);importar(app,t);
         await app.hasta(()=>app.texto("#toast").indexOf("no es una copia válida")>=0,3000,"el rechazo de "+t);
         expect(app.foto()).toEqual(antes);}
@@ -1967,7 +1968,8 @@
 
   escenario("Fotos de progreso · la copia y el borrado (HU-52)",F.dueno,()=>{
     real("exportar → importar en un teléfono nuevo devuelve el índice rp_fotos y cada foto",async app=>{
-      const puse=await conFotos(app,F.dueno,TRES(),810,1080),antes=app.foto(),n=app.w.__descargas.length;
+      const puse=await conFotos(app,F.dueno,TRES(),810,1080);app.w.apuntaPlan();   /* como al abrir la app (HU-133) */
+      const antes=app.foto(),n=app.w.__descargas.length;
       app.w.exportData();
       expect(aviso(app)).toBe("Preparando la copia con tus 3 fotos…");
       await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,9000,"el archivo");

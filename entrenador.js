@@ -1016,8 +1016,9 @@ function entDonde1(o,v){if(v===undefined)v=[];if(!Array.isArray(v))return -1;
   return -1;}
 const entIgual=(o,v)=>o.m?entIgual(o.m[1],v)&&entIgual(o.m[0],entPuesto(o.m[1],v)):"i" in o?entDonde1(o,v)>=0:entHuella(v)===o.h;
 function entPuesto(o,v){if(o.m)return entPuesto(o.m[0],entPuesto(o.m[1],v));if(!("i" in o))return o.a;const i=entDonde1(o,v);return (v||[]).slice(0,i).concat(o.q,(v||[]).slice(i+o.n));}
+/* rp_planes no va por trozos: al deshacer se pone al dia con el plan que vuelve (apuntaPlan, HU-133) */
 function entDif(F,G){const out=[];
-  Object.keys(Object.assign({},F,G)).forEach(k=>{if(F[k]===G[k])return;const a=entLee(F[k]),b=entLee(G[k]),o={k:k};if(a===undefined)o.nueva=1;else if(a===F[k])o.crudo=1;
+  Object.keys(Object.assign({},F,G)).forEach(k=>{if(k==="rp_planes"||F[k]===G[k])return;const a=entLee(F[k]),b=entLee(G[k]),o={k:k};if(a===undefined)o.nueva=1;else if(a===F[k])o.crudo=1;
     if(!esObj(b)||a!==undefined&&!esObj(a))o.t=entTrozo(a,b);
     else{const lv=ENT_LEVE[k]||[];o.s={};Object.keys(Object.assign({},a,b)).forEach(c=>{if(lv.indexOf(c)<0&&JSON.stringify((a||{})[c])!==JSON.stringify(b[c]))o.s[c]=entTrozo((a||{})[c],b[c]);});
       if(a&&Object.keys(a).some((c,i)=>Object.keys(b)[i]!==c))o.orden=Object.keys(a);
@@ -1088,7 +1089,7 @@ function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return
   const F=entFoto(),ses=loadSess(),queda=crGuarda(c);let ok=false;try{ok=entRepone(c)&&entHoraAntes(c.u,l)&&queda();}catch(e){}
   if(ok){if(c.d.some(o=>o.k==="rp_history")&&entHuella(F.rp_history)!==c.h)recalcStreak();ok=jset("ia_cambios",l.filter(x=>x!==c));}
   if(!ok)return {e:entVuelve(F,ses)||"No cupo en el teléfono: no se deshizo nada."};
-  sessCommitted=0;entMemoria();entRepinta(c);crFuera();return {};}
+  if(c.d.some(o=>o.k==="rp_plan"))apuntaPlan(null,true);sessCommitted=0;entMemoria();entRepinta(c);crFuera();return {};}
 /* la pantalla de debajo, al dia y donde estaba. En el guiado, sin parar el descanso ni la
    cuenta y sin borrar lo que se estaba poniendo (guiadoAlDia, HU-107) */
 function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y=window.scrollY,toca=re=>c.d.some(o=>re.test(o.k));

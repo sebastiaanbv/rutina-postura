@@ -253,7 +253,7 @@
       fila=app=>app.$("#ajCambios"),hoja=(app,id)=>app.$("#"+id).classList.contains("show"),
       aplica=async app=>{app.w.openNueva();await app.w.armaAbre();oye(app);app.w.arHaz();toca(app,app.$("#arCard .acc .btn"));await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");};
     test("con el botón del entrenador oculto, cerrada la hoja sigue habiendo salida: Ajustes, «Últimos cambios», y queda todo como estaba",async app=>{
-      siembra(app,D({ia_ajustes:{sinBoton:true}}));app.w.entBotones();app.ajuste();expect(fila(app)).toBe(null);app.w.show("home");app.w.weekStats();   /* la meta de esta semana se apunta al mirarla */
+      siembra(app,D({ia_ajustes:{sinBoton:true}}));app.w.entBotones();app.ajuste();expect(fila(app)).toBe(null);app.w.show("home");app.w.weekStats();app.w.apuntaPlan();   /* la meta de esta semana se apunta al mirarla, y el plan, al abrir la app */
       const antes=rp();await aplica(app);
       expect(txt(app.$("#planBody .hint"))).toBe("Para deshacerlo más tarde: Ajustes, «Últimos cambios».");await cierra(app,"planov");expect(rp()).not.toEqual(antes);
       expect(app.$$(".entrb,.entr").filter(b=>b.offsetParent).length).toBe(0);app.ajuste();expect(txt(fila(app))).toBe("Últimos cambios 1 aplicado");
