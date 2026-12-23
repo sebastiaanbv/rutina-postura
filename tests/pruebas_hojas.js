@@ -118,7 +118,7 @@
         oye(app);app.$("#iaov .ovhead .x").click();await app.hasta(()=>!abierta(app,"iaov"),3000,"que se cierre con la X");
       }finally{app.ev("iaD=null");limpia(app);app.w.exitToHome();await app.espera(60);}});
     test("nadie cierra una hoja por su cuenta: todo el código pasa por cierraHoja",async()=>{
-      const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"");
+      const s=(await Pruebas.fuente()).replace(/\/\*[\s\S]*?\*\//g,"");
       expect(s.match(/\$\(["'](?:planov|swapov|finov|iaov|masov)["']\)\.classList\.(?:add|remove|toggle)/g)).toBe(null);
       expect((s.match(/cierraHoja\("/g)||[]).length).toBeGreaterThan(7);});
     test("el aviso flotante sale bajando, igual que entró y más rápido",app=>{

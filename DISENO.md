@@ -841,6 +841,19 @@ del banco. Quien busca relevo ahí busca otra máquina. Cuando ninguno de los qu
 o mancuernas, y la biblioteca sí tiene alguno, ella sale abierta y delante; por encima solo quedan el principal, el de ahora
 y los que eligió la persona. En `parecidosBib`, los del suelo van detrás de los demás.
 
+### Publicar v51
+
+`VERSION` pasa a «v51 · más rápida» y **`CACHE` sube a `mi-rutina-v39`**. El código sale de `index.html` a
+`app-<versión>.js` (HU-94) sin cambiar una línea: el navegador guarda compilado un archivo aparte, y el de dentro de la
+página lo vuelve a leer en cada apertura. Con dos años de datos y en un computador frenado a propósito, abrir pasa de 0,86 a 0,60 segundos (un tercio menos), y entrar en Progreso, de 0,29 a 0,23.
+
+- **El nombre lleva la versión** y la página pide el suyo: nunca se mezclan una página y un código de versiones distintas.
+  `sw.js` guarda los dos juntos o ninguno (v49). Al publicar otra versión se renombra y se cambia en la página y en `ASSETS`.
+- **Si el código no llega,** `faltaCodigo()`, que sí va dentro de la página, lo dice y deja reintentar.
+- **Lo que se queda dentro:** el estilo, el tema antes de pintar y ese aviso.
+- **Descartado:** un solo comparador de nombres en vez de `localeCompare` en cada orden. En Progreso, con dos años de datos,
+  la mejora no se distinguió del ruido.
+
 ### Publicar v50
 
 `VERSION` pasa a «v50 · tu entrenador» y **`CACHE` sube a `mi-rutina-v38`**: entra `entrenador.js`, que se guarda al
@@ -863,8 +876,8 @@ versión 3 y se pide otra vez, porque el entrenador envía más que las funcione
 - **«Deshacer» repone solo lo que ese cambio tocó,** y un ejercicio creado que ya tiene series se borra en suave: su
   historial no se queda sin nombre.
 - **Los relevos avanzados de la biblioteca lo dicen,** y fuera del gimnasio no se ofrece uno con peso por uno que no lo lleva.
-- **El código sigue dentro de `index.html`.** Separarlo (HU-94) va en su propia versión: es el cambio con más riesgo de
-  dejar la app sin abrir, y así se puede volver atrás sin perder el entrenador.
+- **El código seguía dentro de `index.html`.** Separarlo (HU-94) fue en la v51, sola: es el cambio con más riesgo de dejar
+  la app sin abrir, y así se puede volver atrás sin perder el entrenador.
 
 ### Publicar v49
 

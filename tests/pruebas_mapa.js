@@ -337,7 +337,7 @@
        direcciones de los creditos: lo que queda es lo que se pinta o se dice */
     test("en el código, ningún texto dice «GitHub», «localStorage» ni «Ultima» sin tilde, ni los músculos y aparatos sin la suya",async()=>{
       for(const a of ["index.html","sw.js","manifest.webmanifest"]){
-        const s=(await fetch("../"+a,{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"")
+        const s=(await (a==="index.html"?Pruebas.fuente():fetch("../"+a,{cache:"no-store"}).then(r=>r.text()))).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"")
           .replace(/Object\.keys\(localStorage\)|\blocalStorage\./g,"").replace(/https:\/\/[^"'\s]+/g,"");
         const m=s.match(VETADO);expect(m?a+": …"+s.slice(Math.max(0,m.index-60),m.index+40)+"…":"").toBe("");}});
     test("en pantalla, tampoco, en ninguna pestaña, rutina, guiado ni hoja",app=>{
@@ -355,7 +355,7 @@
       app.w.__respuestaConfirm=false;const n=app.w.__dialogos.length;app.w.wipe();
       expect(JSON.stringify(app.w.__dialogos.slice(n))).not.toMatch(/dispositivo|[Ee]xporta/);});
     test("ningún nombre global se declara dos veces: la segunda función pisaría a la primera sin avisar",async()=>{
-      const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"");
+      const s=(await Pruebas.fuente()).replace(/\/\*[\s\S]*?\*\//g,"");
       const n=[...s.matchAll(/^(?:async )?(?:function\*?|const|let|var|class) +([\w$]+)/gm)].map(m=>m[1]);
       expect(n.length).toBeGreaterThan(500);expect(n.filter((x,i)=>n.indexOf(x)!==i)).toEqual([]);});
     test("en Ajustes, elegir una opción no pierde el foco, y el aviso del descanso no promete vibrar",app=>{
@@ -366,7 +366,7 @@
       app.ajuste();expect(txt(app.$("#restTog").parentNode)).not.toMatch(/vibra/);
       app.doc.activeElement.blur();tab(app,"home");});
     test("la copia se llama igual en toda la app: «Hacer copia» y «Restaurar una copia»",async app=>{
-      const s=(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text())).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"");
+      const s=(await Pruebas.fuente()).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"");
       expect(s.match(/\b(?:[Ii]mporta(?:r|rl[ao]|d[ao]s?)|[Ee]xporta(?:r|d[ao]s?)?|[Ii]mportó|[Ee]xportó)\b/g)||[]).toEqual([]);
       const botones=sel=>app.$$(sel+" button").map(txt).filter(t=>/copia/i.test(t));
       app.ajuste("datos");expect(botones("#setBody")).toEqual(["Hacer copia","Restaurar una copia"]);
@@ -399,7 +399,7 @@
       doc=await lee("DISENO.md");const l=[];for(let n=1;n<=9;n++)parte(n).split("\n").forEach(x=>{if(/\bverdes?\b/i.test(x))l.push("§"+n+": "+x.slice(0,90));});
       expect(l).toEqual([]);expect(sub(2,"Regla de los dos tonos")).toContain("cobalto");});
     test("§10 da el número de confirm() que hay en el código",async()=>{
-      doc=await lee("DISENO.md");const s=(await lee("index.html")).replace(/\/\*[\s\S]*?\*\//g,""),n=(s.match(/\bconfirm\(/g)||[]).length;
+      doc=await lee("DISENO.md");const s=(await Pruebas.fuente()).replace(/\/\*[\s\S]*?\*\//g,""),n=(s.match(/\bconfirm\(/g)||[]).length;
       expect(parte(10)).toContain("**"+n+"** `confirm()`");});
     test("§2 cuenta las dos familias visuales y el caso de Equilibrio",async()=>{
       doc=await lee("DISENO.md");const t=sub(2,"Familias de rutina");
