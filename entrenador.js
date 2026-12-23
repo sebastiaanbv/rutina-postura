@@ -1791,12 +1791,12 @@ Object.assign(ENT_TIPOS,{
     c=>{const m=crNo(c,[c]),p0=loadPlan(),pr=loadPrefs(),s0=crSemana0(),q={g:crGrupo(c),ap:c.aparatos},D=Array.isArray(c.dias)?c.dias.map(d=>DOWLONG.indexOf(d)):[];
       if(D.indexOf(-1)>=0)m.push("dias: "+DOWLONG.join(", "));if(m.length)return {e:m};
       const a=crArma(c,Array.isArray(c.nuevos)?c.nuevos:[],c.z,null,q);if(a.e)return a;
-      if(D.length){const p=p0.slice();while(p.length<7)p.push(null);D.forEach(i=>{p[i]=a.k;});if(!ponPlan(p))return {e:[NO_CUPO_LISTA]};}
+      if(D.length){const p=p0.slice();while(p.length<7)p.push(null);D.forEach(i=>{p[i]=a.k;});a.deja=yaNoSeDeben(p).length;if(!ponPlan(p))return {e:[NO_CUPO_LISTA]};}
       if(c.hoy===true&&!jset("rp_hoy",{date:today(),key:a.k}))return {e:[NO_CUPO_LISTA]};
       return Object.assign(a,{p0:p0,pr:pr,s0:s0,q:q});},
     (c,a)=>{const k=a.k,r=crMira(k,c,a.q,c.z),p=loadPlan(),d=crDias(a.p0,p);
       return {e:r.e.concat(crSemana(a.s0,true)),ojo:r.ojo.concat(a.oc,crSemana(a.s0),crFlojo(a.p0,p)||[],goalPref()==="salud"&&a.g==="Casa"&&!crEquil([k].concat(rutinasDelPlan()))?"ni esta rutina ni su semana traen equilibrio":[]),co:r.co,t:"Rutina nueva: "+entRut(k)+", "+r.M+" min",ej:crFilas(k),l:d,
-        n:[c.minutos&&r.M>c.minutos*.95?(crPasa(r.M,c.minutos)||"Va justo de tiempo")+": esperar máquina no entra en la cuenta.":"",c.hoy===true?"Queda como la de hoy.":d.length?"":entOye?"No va en tu semana. Si la quieres ahí, dime qué días.":"No va en tu semana. Para ponerla, toca un día en «Tu semana», en Inicio."].filter(Boolean).concat(metaPasa(a.p0,p),crVio(a.pr,a.g)),
+        n:[c.minutos&&r.M>c.minutos*.95?(crPasa(r.M,c.minutos)||"Va justo de tiempo")+": esperar máquina no entra en la cuenta.":"",c.hoy===true?"Queda como la de hoy.":d.length?"":entOye?"No va en tu semana. Si la quieres ahí, dime qué días.":"No va en tu semana. Para ponerla, toca un día en «Tu semana», en Inicio."].filter(Boolean).concat(metaPasa(a.p0,p,a.deja||0),crVio(a.pr,a.g)),
         det:[crMas(k)]};}),
   crear_semana:crTipo("Arma varias rutinas de una vez y las reparte en los días. Las que ya tiene se quedan guardadas, y los días que no estén en el reparto, igual.",{
       rutinas:ENT_J.l(ENT_J.o({nombre:ENT_J.s("Corto, distinto en cada una."),minutos:CR_MINUTOS,lista:CR_LISTA,primero:CR_PRIMERO}),"De 1 a 6."),grupo:ENT_J.nul(ENT_J.e(GROUPS.map(grupoDe),"Con cuáles salen.")),aparatos:CR_APARATOS,nuevos:CR_NUEVOS,
@@ -1807,13 +1807,13 @@ Object.assign(ENT_TIPOS,{
       if(m.length)return {e:m};
       const nom=t=>ks.find(k=>esTexto(t)&&mismoNombre(ROUTINES[k].name,t))||t,l=(Array.isArray(c.reparto)?c.reparto:[]).filter(esObj).map(x=>({dia:x.dia,toca:nom(x.toca)})),p=entPlanDe({dias:l}),sin=ks.filter(k=>!l.some(x=>x.toca===k));
       if(p.e)return {e:["reparto: "+p.e]};if(sin.length)return {e:["sin día en el reparto: "+sin.map(entRut).join(", ")]};
-      return ponPlan(p.p)?{ks:ks,oc:oc,p0:p0,pr:pr,s0:s0,q:q,g:q.g}:{e:[NO_CUPO_LISTA]};},
+      const deja=yaNoSeDeben(p.p).length;return ponPlan(p.p)?{deja:deja,ks:ks,oc:oc,p0:p0,pr:pr,s0:s0,q:q,g:q.g}:{e:[NO_CUPO_LISTA]};},
     (c,a)=>{const M=a.ks.map((k,i)=>crMira(k,c.rutinas[i],a.q,c.z)),p=loadPlan(),e=[].concat(...M.map(x=>x.e),crSemana(a.s0,true)),ojo=[].concat(...M.map((x,i)=>x.ojo.map(t=>entRut(a.ks[i])+": "+t)),crSemana(a.s0),a.oc,crFlojo(a.p0,p)||[]),
         fu=p.filter(esFuerza),falta=esDeFuerza(a.g)&&fu.length&&fu.every(v=>a.ks.indexOf(v)>=0)?[["pecho"],["espalda"],["cuadriceps"],["isquios","gluteo"]].filter(l=>!l.some(m=>plannedSets(m)>=2)):[];
       if(falta.length)ojo.push("la semana no trabaja "+crLista(falta.map(l=>elMusculo(l[0]))));
       if(goalPref()==="salud"&&a.g==="Casa"&&!crEquil(a.ks))ojo.push("la semana no trae equilibrio");
       return {e:e,ojo:ojo,co:[].concat(...M.map(x=>x.co)),t:"Tu semana, con "+a.ks.length+" "+plural(a.ks.length,"rutina nueva","rutinas nuevas"),l:crDias(a.p0,p),
-        n:a.ks.map((k,i)=>crPasa(M[i].M,c.rutinas[i].minutos,entRut(k))).filter(Boolean).map(t=>t+".").concat(metaPasa(a.p0,p),"Las rutinas que ya tenías siguen guardadas.",crVio(a.pr,a.g)),
+        n:a.ks.map((k,i)=>crPasa(M[i].M,c.rutinas[i].minutos,entRut(k))).filter(Boolean).map(t=>t+".").concat(metaPasa(a.p0,p,a.deja),"Las rutinas que ya tenías siguen guardadas.",crVio(a.pr,a.g)),
         det:a.ks.map((k,i)=>({t:entRut(k)+" · "+puestosFijos(k).filter(x=>!x.w).length+" ejercicios, "+M[i].M+" min",l:crFilas(k)}))};}),
   rehacer_rutina:crTipo("Cambia de una vez una rutina que ya tiene: más corta, sin un aparato, con otro enfoque. Conserva lo que sirva.",{rutina:ENT_RUT,minutos:CR_MINUTOS,aparatos:CR_APARATOS,lista:CR_LISTA,nuevos:CR_NUEVOS,primero:CR_PRIMERO,a_proposito:CR_ADREDE},
     c=>{const k=c.rutina,m=crNo(c,[c]),s=loadSess();if(!entHayR(k))return {e:[entSinR]};

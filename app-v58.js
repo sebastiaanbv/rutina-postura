@@ -4979,8 +4979,8 @@ function semPasa(b){semD.pasa=!semD.pasa;b.setAttribute("aria-pressed",semD.pasa
 function semPlan(){const p=loadPlan(),n="next:"+ruedaMia();
   return DIAS7.map(i=>semD.m[i]?esFuerza(p[i])&&!(semD.pasa&&esNext(p[i]))?p[i]:n:ROUTINES[p[i]]&&!esFuerza(p[i])?p[i]:"rest");}
 const enLista=l=>l.slice(0,-1).join(", ")+(l.length>1?" y ":"")+l[l.length-1];
-/* lo que cambia la meta al pasar del plan p a q; tambien en las tarjetas del entrenador */
-function metaPasa(p,q){const n=x=>x.filter(esFuerza).length,ya=n(q)?yaNoSeDeben(q).length:0;
+/* lo que cambia la meta al pasar del plan p a q; tambien en las tarjetas del entrenador. ya: los que no se deben, si q ya esta puesto */
+function metaPasa(p,q,ya){const n=x=>x.filter(esFuerza).length;if(ya==null)ya=n(q)?yaNoSeDeben(q).length:0;
   return (n(q)&&n(q)!==(n(p)||3)?[`La meta pasa a ${n(q)} ${plural(n(q),"día","días")} de fuerza por semana.`]:[]).concat(ya?`Esta semana no se ${plural(ya,"debe el que ya pasó","deben los que ya pasaron")}.`:[]);}
 function pintaSem(){const p=loadPlan(),q=semPlan(),n=q.filter(esFuerza).length,l=[],
     /* pasar un «Siguiente de…» al del otro sitio no es quitarlo */

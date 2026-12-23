@@ -37,6 +37,16 @@
         toca(app,"Deshacer");expect(dice(app)).toContain("Deshecho");const q=rp();delete q.ia_cambios;expect(q).toEqual(antes);
       }finally{app.w.fetch=f0;}});
 
+    /* v58: con los tres del plan hechos, armar cuatro un domingo dejaba «3 de 4», y el lunes la racha en cero */
+    test("un domingo, con la semana cumplida: los días nuevos que ya pasaron no se deben, la tarjeta lo dice y deshacer lo deja igual",async app=>{
+      const h=[5,7,9,12,14,16].map((n,i)=>{const d="2026-10-"+String(n).padStart(2,"0"),k=["gym_empuje","gym_tiron","gym_pierna"][i%3];return {iso:d+"T20:00:00.000Z",day:"",date:d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4),key:k,name:k,sets:12,vol:100,exDone:5,exTotal:5,dur:40,id:d+"_"+k};});
+      await app.enZona("America/Bogota",async()=>{
+        /* arrancar cambiaria de ventana, y con ella el reloj */
+        app.sembrar(masa({rp_plan:["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null],rp_history:h,rp_weekgoal:{"2026-10-05":3}}));app.reiniciarMemoria();app.w.mergeCustom();app.w.renderHome();await abre(app);const w=()=>{const x=app.w.weekStats();return [x.hechas,x.goal,x.racha];},antes=w(),A=rp();expect(antes.slice(0,2)).toEqual([3,3]);
+        pide(app,"4","60");arma(app);expect(dice(app)).toContain("La meta pasa a 4 días de fuerza por semana.Esta semana no se debe el que ya pasó.");expect(rp()).toEqual(A);
+        toca(app,"Aplicar");expect(app.w.weekGoal()).toBe(4);expect(w()).toEqual(antes);
+        toca(app,"Deshacer");expect(w()).toEqual(antes);const q=rp();delete q.ia_cambios;expect(q).toEqual(A);
+      },"2026-10-18T15:00:00Z");app.reiniciarMemoria();});
     test("una rutina suelta: dice de qué, no toca la semana y lleva a verla",async app=>{
       await abre(app,masa());pide(app,"Una rutina");expect(elegido(app)).toEqual(["Una rutina","Cuerpo entero","60","Nada en especial"]);
       pide(app,"Torso","45","Espalda");arma(app);const t=dice(app);
