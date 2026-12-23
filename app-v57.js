@@ -8624,13 +8624,21 @@ function todayTarget(k,id,LOGS,normal){const t=metaDe(k,id,LOGS,normal);return t
    la ultima de cualquiera, se parte de esa: tal cual si sus reps ya caben en el rango y, si no, con el
    peso que da el mismo 1RM estimado a las del minimo, en uno que exista; lo que de verdad se hizo
    queda en desde. Hacia arriba, no mas de un 20 % (la formula se va con muchas reps), y nada en salud
-   ni con molestia, que tampoco pide mas reps de las que salieron. Sin repeticiones puestas en
-   ninguna, son las n ultimas, como siempre */
-function partida(k,id,logs,n){const l=lastLogs(id,LOGMAX,logs),u=l[0],rng=rangoEn(k,id),min=rng[0],suyas=l.filter(r=>mismoRango(rangoRec(id,r),rng)),R=reglaObjetivo();
-  if(!u||suyas[0]&&diasEntre(suyas[0].date,u.date)<=R.paronDias)return suyas.slice(0,n);
-  const s=u.sets.find(x=>ayudaDe(x)!=null)||u.sets[0],a=ayudaDe(s),r=repsDe(s),w=Number(s.w)||0,f=(30+r)/(30+min);
+   ni con molestia, que tampoco pide mas reps de las que salieron. El cuerpo es uno: si dolio desde la
+   ultima de aqui, y aqui se iba con mas que en la ultima de cualquiera, tambien se parte de esa. Sin
+   repeticiones puestas en ninguna, son las n ultimas, como siempre */
+const seriePri=r=>r.sets.find(x=>ayudaDe(x)!=null)||r.sets[0];
+/* la primera serie de a pide mas que la de b: mas peso (menos ayuda), o mas en 1RM o en repeticiones */
+function masDura(id,a,b){const x=seriePri(a),y=seriePri(b),p=pesoEn(today()),v=cargaEf(id,x,"",p),w=cargaEf(id,y,"",p),i=repsDe(x),j=repsDe(y);
+  return (ayudaDe(x)==null)!==(ayudaDe(y)==null)||v>w+1e-9||(v>0?e1rm(v,i)>e1rm(w,j)+1e-9:i>j);}
+function partida(k,id,logs,n){const l=lastLogs(id,LOGMAX,logs),u=l[0],rng=rangoEn(k,id),min=rng[0],suyas=l.filter(r=>mismoRango(rangoRec(id,r),rng)),R=reglaObjetivo(),
+    mia=u&&suyas[0]&&diasEntre(suyas[0].date,u.date)<=R.paronDias?suyas[0]:null;
+  if(!u||mia===u)return suyas.slice(0,n);
+  const duele=dueleHoy(id)||trasMolestia([].concat(loadPain()[id]||[]),fechaCon(logs[id],(mia||u).date));
+  if(mia&&!(duele&&masDura(id,mia,u)))return suyas.slice(0,n);
+  const s=seriePri(u),a=ayudaDe(s),r=repsDe(s),w=Number(s.w)||0,f=(30+r)/(30+min);
   if(!r||r>=min&&r<=rng[1])return [u];
-  const duele=dueleHoy(id)||trasMolestia([].concat(loadPain()[id]||[]),fechaCon(logs[id],u.date)),sube=r>min&&!duele&&R.objetivo!=="salud",x={w:w,reps:min};
+  const sube=r>min&&!duele&&R.objetivo!=="salud",x={w:w,reps:min};
   if(a!=null){const meta=(40+a)/Math.min(f,1.2)-40;let y;x.a=a;
     if(r<min)while(x.a<meta-1e-9)x.a=saltoAyuda(id,k,x.a,1);
     else while(sube&&x.a>0&&(y=saltoAyuda(id,k,x.a,-1))>=meta-1e-9)x.a=y;}
@@ -8658,6 +8666,7 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
         /* HU-40: con una banda nueva solo cuentan las sesiones desde ese dia */
         banda=bandaDesde(id),
         ult=partida(k,id,logs,Math.max(2,R.llenasParaSalir,R.fallosSesiones)).filter(r=>!banda||conBanda(banda,r)),ll=ult[0],
+        u0=lastLogs(id,1,logs)[0],otra=!!ll&&(ll!==u0||!mismoRango(rangoRec(id,ll),rng)),   /* no sale de la ultima vez, o fue con otras repeticiones: se dice cuanto es */
         /* las reps del porque, con plural(): la vuelta y el freno pueden pedir una */
         rs=n=>n+" "+plural(n,"rep","reps"),rt=n=>n+" "+plural(n,"repetición","repeticiones");
   /* HU-45: la serie de mas es desde que se eligio; cada sesion de antes estaba
@@ -8688,9 +8697,9 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
      sobre una articulacion que avisa es justo lo que no hay que hacer. Tras un
      paron (2'), el peso y las reps de la vuelta: lo de antes seria la
      propuesta mas agresiva de las dos */
-  const pain=[].concat(loadPain()[id]||[]),duele=trasMolestia(pain,fechaCon(logs[id],(lastLogs(id,1,logs)[0]||ll).date));
+  const pain=[].concat(loadPain()[id]||[]),duele=trasMolestia(pain,fechaCon(logs[id],(u0||ll).date));
   /* HU-104: con la ayuda anotada la ultima vez, lo de hoy lo dice pideAyuda */
-  if(conA(ll))return pideAyuda(k,id,{R:R,rng:rng,d:d,ult:ult,ll:ll,vuelta:vuelta,largo:hueco>R.paronLargo,pain:pain,duele:duele,normal:normal,pedia:pedia,logs:logs});
+  if(conA(ll))return pideAyuda(k,id,{R:R,rng:rng,d:d,ult:ult,ll:ll,otra:otra,vuelta:vuelta,largo:hueco>R.paronLargo,pain:pain,duele:duele,normal:normal,pedia:pedia,logs:logs});
   /* 3' · semana de descarga (HU-44): el peso de antes x0,9 bajado a un peso real
      y el minimo del rango. Con la misma holgura que el paron: si el redondeo
      quitaria mucho mas (2 kg → 1), se mantiene y solo bajan las reps. Lo que
@@ -8715,7 +8724,7 @@ function metaDe(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.load!==
           :pre+(vuelta.bajo?"vuelve con ":"sigue con ")+fmtW(vuelta.w)+" kg y "+rs(r)};}
     return {w:Number(f0.w)||0,reps:repsDe(f0)||rng[0],dolor:true,
       why:rep?"Molestia repetida en este ejercicio: no subas y plantéate cambiarlo por otro"
-             :"La vez pasada anotaste molestia: "+(ll.desde&&!sinPeso?fmtW(w1)+" kg × "+repsDe(f0):e.load===false?"mismas repeticiones":"mismo peso")+" y sin forzar"};}
+             :"La vez pasada anotaste molestia: "+(otra?sinPeso?rt(repsDe(f0)):fmtW(w1)+" kg × "+repsDe(f0):e.load===false?"mismas repeticiones":"mismo peso")+" y sin forzar"};}
   /* 3 · paron, sin molestia: el peso y las reps de la vuelta */
   if(vuelta){const pre="Llevas "+vuelta.sem+" sin hacerlo: ",r=vuelta.reps;
     return {w:vuelta.w,reps:r,vuelta:true,
@@ -8910,7 +8919,7 @@ function pideAyuda(k,id,x){const R=x.R,ll=x.ll,ult=x.ult,min=x.rng[0],tope=x.rng
     return o(a,min,"Semana de descarga"+(x.duele?" y molestia la última vez":"")+": "+kgAyuda(a)+" y "+rs(min)+", sin forzar",{descarga:true,dolor:x.duele});}
   const elegida=x.normal?null:bajadaPendiente(id,ll,k);
   if(elegida!=null)return o(elegida,min+1,"Elegiste más ayuda: "+kgAyuda(elegida)+" y busca "+(min+1)+(x.duele?", sin forzar":""),{fallos:true,dolor:x.duele});
-  if(x.duele)return o(a0,r1||min,rep?"Molestia repetida en este ejercicio: no quites ayuda y plantéate cambiarlo por otro":"La vez pasada anotaste molestia: "+(ll.desde?conLaAyuda(a0)+" × "+r1:"misma ayuda")+" y sin forzar",{dolor:true});
+  if(x.duele)return o(a0,r1||min,rep?"Molestia repetida en este ejercicio: no quites ayuda y plantéate cambiarlo por otro":"La vez pasada anotaste molestia: "+(x.otra?conLaAyuda(a0)+" × "+r1:"misma ayuda")+" y sin forzar",{dolor:true});
   if(ll.desde)return o(a0,r1,"Aquí son "+min+" "+plural(min,"repetición","repeticiones")+" y venías de "+fmtSet(ll.desde,id)+": "+(a0===ayudaDe(ll.desde)?"misma ayuda":"hoy "+(a0>0?fmtW(a0)+" kg":"sin ayuda")),{cambio:true});
   const fallos=ult.slice(0,R.fallosSesiones),dos=fallos.length>=R.fallosSesiones&&fallos.every(r=>ayudaDe(pri(r))===a0&&repsDe(pri(r))<min),
     sobra=rirDe(f0)!=null&&rirDe(f0)>=R.rirSobra,m=rirMin(ll),pen=ult[1];
