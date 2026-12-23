@@ -21,6 +21,7 @@ import warnings
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import publicado  # noqa: E402
 import run  # noqa: E402
 
 
@@ -294,6 +295,37 @@ class Pasadas(unittest.TestCase):
             self.corre("--json", str(Path(d) / "salida.json"))
             leidos = {p.name: json.loads(p.read_text(encoding="utf-8"))["pruebas"][0]["nombre"] for p in Path(d).iterdir()}
         self.assertEqual(leidos, {"salida.json": "normal", "salida.reducido.json": "reducida"})
+
+
+class Publicado(unittest.TestCase):
+    """tests/publicado.py: lo que un telefono ya guardo cambia de nombre o de caja."""
+
+    def sw(self, cache="c-1", app="app-v1.js", figuras="f-1"):
+        return 'const CACHE = "%s";\nconst FIGURAS = "%s";\nconst ASSETS = ["./", "index.html", "%s",\n  "anatomia.js", "entrenador.js", "m.webmanifest"];' % (cache, figuras, app)
+
+    def test_el_codigo_ya_publicado_no_cambia_con_el_mismo_nombre_ni_subiendo_la_caja(self):
+        for c in ("c-1", "c-2"):
+            l = publicado.problemas(self.sw(), self.sw(cache=c), ["app-v1.js", "index.html"])
+            self.assertEqual(len(l), 1)
+            self.assertIn("app-v1.js cambió", l[0])
+
+    def test_una_version_nueva_lleva_otro_nombre_y_otra_caja(self):
+        self.assertEqual(publicado.problemas(self.sw(), self.sw("c-2", "app-v2.js"), ["index.html", "sw.js", "anatomia.js"]), [])
+        l = publicado.problemas(self.sw(), self.sw("c-1", "app-v2.js"), ["index.html", "sw.js"])
+        self.assertEqual(len(l), 1)
+        self.assertIn("CACHE sigue en c-1", l[0])
+
+    def test_lo_que_va_primero_por_la_copia_pide_caja_nueva_y_lo_que_va_por_red_no(self):
+        self.assertEqual(publicado.problemas(self.sw(), self.sw(), ["index.html", "entrenador.js", "m.webmanifest", "DISENO.md"]), [])
+        for a in ("anatomia.js", "vendor/sdk.js"):
+            self.assertIn(a, publicado.problemas(self.sw(), self.sw(), [a])[0])
+        self.assertIn("FIGURAS", publicado.problemas(self.sw(), self.sw("c-2", "app-v2.js"), ["figs/remo.js"])[0])
+        self.assertEqual(publicado.problemas(self.sw(), self.sw("c-2", "app-v2.js", "f-2"), ["figs/remo.js"]), [])
+
+    def test_lee_el_sw_de_verdad(self):
+        sw = (Path(__file__).resolve().parent.parent / "sw.js").read_text(encoding="utf-8")
+        self.assertTrue(publicado.caja(sw, "CACHE") and publicado.caja(sw, "FIGURAS"))
+        self.assertEqual(len([a for a in publicado.guardados(sw) if publicado.CODIGO.match(a)]), 1)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-const CACHE = "mi-rutina-v39";
+const CACHE = "mi-rutina-v40";
 /* Las figuras de los ejercicios (figs/, HU-85) son datos que no cambian: una por
    archivo, primero la copia, y en una caja suya que no depende de la version. Asi
    una actualizacion no las vuelve a bajar, y jubila no la borra. Si algun dia se
@@ -7,7 +7,7 @@ const FIGURAS = "figuras-mi-rutina-1";
 /* index.html es codigo y va red primero. anatomia.js (el cuerpo) y biblioteca.js (los
    ejercicios para agregar, HU-85) se guardan al instalar y cambian con la version.
    entrenador.js (HU-89) se carga al usarlo, pero es codigo: red primero, como index.html */
-const ASSETS = ["./", "index.html", "app-v51.js", "anatomia.js", "biblioteca.js", "entrenador.js",
+const ASSETS = ["./", "index.html", "app-v52.js", "anatomia.js", "biblioteca.js", "entrenador.js",
   "manifest.webmanifest", "icon-192-v25.png", "icon-512-v25.png",
   "icon-maskable-512-v25.png", "icon-mono-512-v25.png",
   "apple-touch-icon-v25.png", "favicon.ico"];
@@ -48,7 +48,7 @@ function completa(req) {
   })).then(() => jubila(c))).catch(() => {});
 }
 /* Las figuras que harian falta sin conexion las pide la app, ya en marcha
-   (figurasSinRed en index.html), y no install: son medio mega, y ni frenan la
+   (figurasSinRed, en app-<version>.js), y no install: son medio mega, y ni frenan la
    instalacion ni la tumban si una falla. Baja las que falten, de tres en tres para
    dejar sitio a lo que se este usando; la que no llegue se intenta en la
    siguiente apertura. Un pedido espera al anterior: no baja nada dos veces */
@@ -74,8 +74,9 @@ self.addEventListener("activate", e => {
    copia (la primera visita, o si el navegador la desalojo) no hay nada mejor
    que ofrecer y se espera a la red, como antes. Con la red caida del todo no se espera: la copia sale en el acto. */
 const ESPERA_RED = 3000;
-/* HU-94: el codigo de la app va a pasar a su archivo, app-<version>.js, y una pagina sin
-   el suyo no abre. La de una version nueva lo pide con un nombre que aqui no esta: por eso
+/* HU-94: el codigo de la app va en su archivo, app-<version>.js, y una pagina sin el suyo
+   no abre. Ese archivo sale siempre de la copia: el que ya se publico no cambia nunca con el
+   mismo nombre (tests/publicado.py). La de una version nueva lo pide con un nombre que aqui no esta: por eso
    una pagina cuenta como llegada solo cuando tambien llego su codigo; si no llega, sigue
    la copia de antes, entera. Dice si se puede guardar: cuando el codigo no cabe (telefono
    lleno), la pagina se entrega igual, pero no se queda guardada sin el */
@@ -92,8 +93,8 @@ async function conCodigo(r) {
 }
 function redPrimero(e, req) {
   /* cuenta como llegada cuando llega ENTERA, no al llegar las cabeceras: con
-     senal mala tambien se atasca el cuerpo, y la app es un solo archivo que
-     no pinta nada util hasta tenerlo completo. La navegacion se pide por su
+     senal mala tambien se atasca el cuerpo, y la pagina no pinta nada util
+     hasta tenerlo completo. La navegacion se pide por su
      URL: la peticion del navegador va atada a la pagina y, servida la copia,
      puede soltarla y cortar la descarga, y la version nueva no llegaba a la
      cache. no-cache: que la cache HTTP (10 min en GitHub Pages) no devuelva

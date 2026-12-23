@@ -295,8 +295,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      ("Empezar Casa — Fuerza A") pasa a dos lineas dentro del boton en vez
      de salirse por abajo. Con la letra de serie miden lo mismo que antes. */
   /* la pagina sin su codigo (faltaCodigo, al final): tapa la app, que no responderia */
-  .sincod{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;justify-content:center;gap:var(--s4);padding:var(--s4);background:var(--bg);color:var(--tx);font-size:var(--t-md);text-align:center}
-  .sincod p{max-width:34ch;margin:0 auto} .sincod .btn{width:auto;margin:0 auto}
+  .sincod{position:fixed;top:0;right:0;bottom:0;left:0;z-index:999;overflow:auto;display:flex;flex-direction:column;padding:var(--s4);background:var(--bg);color:var(--tx);font-size:var(--t-md);text-align:center}
+  .sincod p{max-width:34ch;margin:auto auto 0} .sincod .btn{flex:none;width:auto;margin:var(--s4) auto auto}
   .btn{min-height:54px;padding:var(--s2) var(--s3);font-size:var(--t-md)}
   .gbtn{min-height:52px;padding:var(--s2) var(--s3);font-size:var(--t-md);margin-top:var(--s3)}
   .today-go{min-height:50px;padding:var(--s2) var(--s3);font-size:var(--t-md);margin-top:var(--s4)}
@@ -1358,6 +1358,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hitem .dot.n{background:var(--accent-tint);color:var(--accent-ink)}
   .hitem .dot.g{background:var(--load-tint);color:var(--load-ink)}
   .hitem .dot.a{background:var(--move-tint);color:var(--move-ink)}
+  .hitem .dot.rest{background:var(--sunk);color:var(--mut)}
   .hitem .dot{width:38px;height:38px;border-radius:var(--r-sm);background:var(--primary-tint);
     color:var(--primary-ink);display:flex;align-items:center;justify-content:center;
     font-size:var(--t-lg);flex:0 0 auto}
@@ -1382,6 +1383,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     gap:var(--s2);padding:0 14px 11px}
   /* en el alto del renglon, sin perder los 44 px de toque; con la letra grande baja de linea */
   .dayblock .mrow{flex-wrap:wrap} .dayblock .mrow .exact{margin:calc((1.4em - 44px)/2) 0;padding:0;white-space:nowrap}
+  .dayblock .mrow.dos{gap:0 var(--s4);padding-bottom:0} .dayblock .mrow.dos .exact{margin:0;white-space:normal;text-align:left}
   .dayblock .mtag{font-size:var(--t-2xs);font-weight:var(--w-bold);letter-spacing:.04em;
     text-transform:uppercase;color:var(--mut)}
   .dayblock .mdel{border:none;background:none;color:var(--mut);font-family:inherit;
@@ -1394,8 +1396,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     box-shadow:var(--sh-card);overflow:hidden}
   .dayblock .hitem{margin:0;border:none;border-radius:0;box-shadow:none;background:none}
   /* la actividad no se despliega: sin mano ni mayuscula en «min» */
-  .actblock .hitem{cursor:default}
-  .actblock .hitem .dt{text-transform:none}
+  .actblock .hitem,.tocablock .hitem{cursor:default}
+  .actblock .hitem .dt,.tocablock .hitem .dt{text-transform:none}
   .daydet{display:none;margin:0;border-radius:0;background:var(--sunk);
     box-shadow:none;padding:2px 14px 8px;border:none;border-top:1px solid var(--line)}
   .daydet.open{display:block}
@@ -1531,10 +1533,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .musnav h3{flex:1;min-width:0;align-self:center;margin:0;font-size:var(--t-sm);font-weight:var(--w-bold);overflow-wrap:anywhere}
   /* los que van cortos: el final de la pista es su objetivo. El nombre y la
      cifra encima, para caber al lado del cuerpo */
-  .mrow.corta{flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px var(--s2);padding:6px 0}
+  .mrow.corta{flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px var(--s2);padding:3px 0}
   .mrow.corta .mn{flex:0 1 auto;font-size:var(--t-sm)} .mrow.corta .mv{flex:0 0 auto;font-size:var(--t-sm);font-weight:var(--w-semi);color:var(--mut)}
   .mrow.corta .mtrack{order:1;flex:1 0 100%;height:8px}
   .mrow.corta .mfill{background:var(--primary)}
+  /* HU-97: lo que da el plan, bajo la barra; en color de accion si se puede completar */
+  .mrow.corta .mplan{order:2;flex:1 0 100%;font-size:var(--t-xs);color:var(--mut)}
+  /* abierto puede no caber entero: que su titulo no quede a ras del borde de arriba */
+  #musTodos{scroll-margin-top:calc(var(--s2) + env(safe-area-inset-top))}
+  #musTodos .filtros .minibtn{min-height:44px;display:inline-flex;align-items:center;gap:4px}
+  .mrow.corta[role="button"] .mplan{display:flex;align-items:center;gap:4px;color:var(--primary-ink);font-weight:var(--w-semi)}
   /* el cuerpo coloreado, si lo hay, y a su lado los cortos */
   .mcuerpo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);margin:var(--s2) 0}
   .mcuerpo .mbars{flex:1 1 9.5em;min-width:0}
@@ -1605,6 +1613,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .toggle.on i{transform:translateX(20px);background:var(--on-primary)}
   /* «Ver todas las rutinas»: al final de una lista recortada */
   .vertodas{display:block;min-height:44px;margin:var(--s3) auto 0}
+  #planBody .hint+.vertodas,#planBody .vertodas+.vertodas{margin:0 auto var(--s3)}
   .themeseg{display:inline-flex;flex:0 0 auto;margin-left:auto;background:var(--sunk);
     border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;gap:2px}
   .themeseg button{border:none;background:transparent;color:var(--mut);border-radius:var(--r-pill);
@@ -2253,11 +2262,16 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   </div>
 </div>
 
-<script>/* sin su codigo la pagina no hace nada: se dice, y se deja reintentar. Pasa solo si
-   la descarga se corto a la mitad de una actualizacion; los datos no se tocan */
-function faltaCodigo(){var d=document.createElement("div");d.className="sincod";d.setAttribute("role","alert");
-  d.innerHTML='<p><b>La app no terminó de descargarse.</b> Revisa la conexión y vuelve a intentarlo. Tus datos siguen guardados.</p><button type="button" class="btn">Reintentar</button>';
-  d.lastChild.onclick=function(){location.reload();};document.body.appendChild(d);}</script>
-<script src="app-v51.js" onerror="faltaCodigo()"></script>
+<script>/* sin su codigo la pagina no hace nada: se dice, y se deja reintentar. Pasa si la descarga se
+   corto a la mitad de una actualizacion, o si no termina; los datos no se tocan. Reintentar pide antes
+   el archivo sin la cache del navegador: si guardo un error, recargar solo lo repetia */
+var sinCod=null,esperaCod=setTimeout(function(){faltaCodigo(true);},15000);
+function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod=document.createElement("div");d.className="sincod";d.setAttribute("role","alert");
+    d.innerHTML='<p></p><button type="button" class="btn">Reintentar</button>';
+    d.lastChild.onclick=function(){var r=function(){location.reload();};setTimeout(r,8000);fetch(document.querySelector('script[src^="app-"]').src,{cache:"reload"}).then(r,r);};
+    document.body.appendChild(d);}
+  d.firstChild.innerHTML=(tarda?'<b>La app está tardando en descargarse.</b> Si la conexión es lenta, espera un poco. Si no, vuelve a intentarlo.':'<b>La app no terminó de descargarse.</b> Revisa la conexión y vuelve a intentarlo.')+' Tus datos siguen guardados.';}
+function hayCodigo(){clearTimeout(esperaCod);if(sinCod)document.body.removeChild(sinCod);sinCod=null;}</script>
+<script src="app-v52.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
 </body>
 </html>
