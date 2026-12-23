@@ -716,7 +716,13 @@ apunta una serie**: lo que se registra, se registra mirando.
   es `inert`, Escape cierra la de encima y al cerrarla vuelve a donde estaba. Al cambiar de pantalla va
   al encabezado. Todo lo que se repinta con `innerHTML` llama antes a `cuidaFoco()`: el foco vuelve al
   mismo control o, si ya no está, al que queda en su sitio, sin mover la página. A un campo de escribir
-  no vuelve solo, porque abriría el teclado.
+  no vuelve solo, porque abriría el teclado. Una hoja abierta desde algo que no coge el foco (los pasos
+  del guiado) también lo deja en el encabezado al cerrarse con el atrás, y el botón de enviar al
+  entrenador se apaga con `aria-disabled`, no con `disabled`, que lo soltaba (HU-109).
+- **Lo que escribe la persona se parte si no cabe** (HU-109). `overflow-wrap:break-word` va en la raíz:
+  un enlace pegado en «Nota fija» o un nombre de una sola palabra ensanchaba la página entera. Donde el
+  texto comparte fila (`.planopt`, el botón «Empezar …») hace falta `anywhere`, o un `min-width:0` en su
+  caja. La cifra de los pesos no se parte (`.stepper .row b`): se desplaza dentro de su campo.
 - **Encabezados y título**: cada pantalla y cada hoja tiene su `h1` o `h2`, las secciones también, y
   `document.title` dice la pantalla. Cómo se ven lo dice la clase, no la etiqueta.
 - **Lector de pantalla**: el visto es `role="checkbox"` con `aria-checked`; los tres interruptores
