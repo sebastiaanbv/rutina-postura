@@ -2060,7 +2060,7 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
   /* completando un musculo, delante los que esa rutina ya tiene de repuesto y, en el gimnasio, los de peso */
   suyo=id=>!addMus?0:(ROUTINES[k].extras||[]).indexOf(id)>=0?0:ROUTINES[k].group==="Casa"||EX[id].load===true?1:2,mas=addMus&&!q&&goalPref()==="masa"?queSumar(addMus.m):null,
   cat=q?[]:detrasSi(A.map(x=>x.id).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||byName(a,b)),mal),
-  bib=q?[]:detrasSi(B.filter(b=>mioB(b)&&esEqB(b)),dueleBib),verB=addEq!=null||addMus||bibTodos?bibTodos?bib.length:Math.min(bib.length,BIB_CORTA):0,
+  bib=q?[]:detrasSi(B.filter(b=>mioB(b)&&esEqB(b)),b=>dueleBib(b,D)),verB=addEq!=null||addMus||bibTodos?bibTodos?bib.length:Math.min(bib.length,BIB_CORTA):0,
   boton=(n,v)=>v<n?`<button type="button" class="minibtn vertodas" onclick="verBib('${k}')">${v?"Ver los "+n:"Ver "+n+" ejercicios más"}</button>`:"";
   /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
   $("addNueva").hidden=hay||igual||!!addMus;
@@ -5933,6 +5933,11 @@ function fmtDur(sec,total){return (total!=null?total:sec)>=120
 /* lado: viene del otro lado del mismo sosten, y el anillo lo dice los primeros
    LADO_S segundos (HU-31) */
 const LADO_S=5;
+/* el anillo de una cuenta de sec segundos avanza a saltos de medio punto: se ve igual que seguido. Seguido,
+   el navegador lo pinta 60 veces por segundo todo el descanso, y con la app quieta no habia otro gasto (HU-118) */
+function saltosAnillo(arc,sec){if(arc)arc.style.transitionTimingFunction="steps("+Math.ceil(2*Math.PI*90*.25/.5/Math.max(1,sec))+")";}
+/* escribir lo que ya dice obliga a recolocar: los segundos cambian una de cada cuatro veces que se miran */
+function ponCifra(el,t){if(el&&el.textContent!==t)el.textContent=t;}
 function startTimer(lado){ensureSess(curRoutine,"guided");
   const an=document.querySelector("#guided .espera");if(an){an.classList.remove("espera");ponPasos();}
   const s=steps[stepi],C=2*Math.PI*90,btn=$("startT"),tu=$("tu"),unidad=tu?tu.textContent:"",foco=btn&&document.activeElement===btn;ticR=4;diezV=false;
@@ -5942,9 +5947,9 @@ function startTimer(lado){ensureSess(curRoutine,"guided");
   if(btn)btn.parentNode.innerHTML=`<button class="gbtn sec" id="pareT" onclick="bajoElDedo();pareAntes()">Paré antes</button>`;
   if(foco&&$("pareT"))$("pareT").focus({preventScroll:true});
   if(!lado)dice("Cuenta en marcha: "+durHablada(s.seconds));
-  tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
+  tEnds=Date.now()+s.seconds*1000;const arc=$("arc");saltosAnillo(arc,s.seconds);
   const upd=()=>{const ms=tEnds-Date.now(),r=Math.max(0,Math.ceil(ms/1000)),tv=$("tv");
-    if(tv)tv.textContent=fmtDur(r,s.seconds);
+    ponCifra(tv,fmtDur(r,s.seconds));
     if(tu&&lado){const di=r>s.seconds-LADO_S,tx=di?"Cambia de lado":unidad;
       if(tu.textContent!==tx){tu.textContent=tx;dice(di?tx:"");}tu.parentNode.classList.toggle("lado",di);}
     cuenta321(ms);quedan10(ms,s.seconds);
@@ -6080,9 +6085,9 @@ function renderRest(sec,t){cuidaFoco();clearTimer();sigDesc=null;ticR=4;diezV=fa
     ${holdRecien()}`,{rest:true,sigue:sigueHTML(),
     pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
   ponPasos();dice("Descanso de "+durHablada(sec)+". "+hablado(nextStepLabel()));
-  const arc=$("rarc"),CC=2*Math.PI*90;
+  const arc=$("rarc"),CC=2*Math.PI*90;saltosAnillo(arc,sec);
   const upd=()=>{const ms=restEnds-Date.now();restR=Math.max(0,Math.ceil(ms/1000));const el=$("rv");
-    if(el)el.textContent=fmtDur(restR,sec);
+    ponCifra(el,fmtDur(restR,sec));
     /* se vacia, no se llena: lo que queda es lo que importa */
     if(arc)arc.style.strokeDashoffset=(CC*(1-Math.max(0,restEnds-Date.now())/1000/Math.max(1,sec))).toFixed(1);
     const rg=document.querySelector(".ring.rest");
@@ -8336,14 +8341,14 @@ function e1rm(w,r){return w*(1+r/30);}
 let pesosCrudo=null,pesosBW=[];
 function pesajes(){let s=null;try{s=localStorage.getItem("rp_bw");}catch(e){}
   if(s!==pesosCrudo){pesosCrudo=s;pesosBW=jget("rp_bw",[]).filter(x=>x&&FECHA.test(x.date)&&+x.kg>0).sort((a,b)=>a.date<b.date?-1:1);}
-  /* el ultimo hasta ese dia; en las sesiones de antes de pesarse, el primero:
-     sin el, unas llevarian el cuerpo y otras no, y no se podrian comparar */
-  for(let i=pesosBW.length-1;i>=0;i--)if(pesosBW[i].date<=day)return +pesosBW[i].kg;
-  return pesosBW.length?+pesosBW[0].kg:0;}
-function cuentaCuerpo(id){return (EX[id]||{}).bw===true&&pesoEn(today())>0;}
   return pesosBW;}
 const pesosDe=id=>(EX[id]||{}).bw===true?pesajes():[];
 function pesoEn(day,l){l=l||pesajes();
+  /* el ultimo hasta ese dia; en las sesiones de antes de pesarse, el primero:
+     sin el, unas llevarian el cuerpo y otras no, y no se podrian comparar */
+  let a=0,b=l.length;while(a<b){const m=(a+b)>>1;if(l[m].date<=day)a=m+1;else b=m;}
+  return l.length?+l[Math.max(0,a-1)].kg:0;}
+function cuentaCuerpo(id){return (EX[id]||{}).bw===true&&pesoEn(today())>0;}
 /* peso: el corporal que cuenta, en vez del de ese dia, o los pesajes (pesosDe) donde buscarlo. w puede ser la serie entera: con ayuda anotada
    (HU-104) sale una medida que solo ordena, mas alta cuanta menos ayuda. No son kilos y no se enseña:
    el 40 hace que 5 kg de ayuda pesen lo que unas tres repeticiones, como en un cuerpo de 60 a 80 kg, sin

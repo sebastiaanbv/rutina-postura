@@ -54,6 +54,20 @@
       app.w.history.back();await app.hasta(()=>!app.$("#swapov.show"),3000,"que se cierre");});
   });
 
+  /* con la app quieta es lo unico que gastaba: el anillo se pintaba 60 veces por segundo todo el descanso */
+  escenario("Rápida · la batería en el descanso (HU-118)",F.dueno,()=>{
+    test("el anillo avanza a saltos de medio punto, no en cada fotograma, y los segundos solo se escriben al cambiar",app=>{
+      app.reiniciarMemoria();app.w.openRoutine(K);app.w.startRoutine("press_banca_db");
+      [30,90,180].forEach(s=>{app.w.renderRest(s,Date.now());const n=+(/^steps\((\d+)/.exec(app.w.getComputedStyle(app.$("#rarc")).transitionTimingFunction)||[])[1];
+        /* lo que recorre cada 250 ms, en puntos del dibujo */
+        const va=2*Math.PI*90*.25/s;expect([s,va/n<=.5,va/(n-1)>.5]).toEqual([s,true,true]);});
+      app.w.renderRest(90,Date.now());app.ev("restEnds=Date.now()+60900;tickFn()");
+      const o=new app.w.MutationObserver(()=>{});o.observe(app.$("#rv"),{childList:true,characterData:true,subtree:true});
+      app.ev("tickFn();tickFn();tickFn()");expect(o.takeRecords().length).toBe(0);
+      app.ev("restEnds-=1000;tickFn()");expect(o.takeRecords().length).toBeGreaterThan(0);o.disconnect();
+      expect(app.texto("#rv")).toBe("60");app.reiniciarMemoria();app.w.show("home");});
+  });
+
   /* de cero: el buscador se prepara con la primera letra */
   escenario("Rápida · la primera letra del buscador (HU-118)",F.dueno,()=>{
     test("se prepara sin repasar todas las frases en cada nombre",async app=>{
