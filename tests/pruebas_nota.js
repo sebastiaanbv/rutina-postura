@@ -23,7 +23,7 @@
   /* el dia y la fila de un ejercicio en el Calendario, con su detalle abierto */
   const enCalendario=(app,dia,id)=>{app.$('.nav .tab[data-v="history"]').click();const [a,m]=dia.split("-").map(Number);
     app.ev("calY="+a+";calM="+(m-1));app.w.calPick(dia);app.$$("#histBody .daydet").forEach(d=>d.classList.add("open"));
-    return app.$$("#histBody .ddrow").find(f=>f.querySelector(".dn").textContent===app.w.shortName(id));};
+    return app.$$("#histBody .ddrow").find(f=>f.querySelector(".dn").textContent===app.ev("sinParentesis")(id));};
   const notaFila=f=>f.nextElementSibling&&f.nextElementSibling.classList.contains("ddnota")?f.nextElementSibling:null;
 
   /* ==== escribirla ==== */

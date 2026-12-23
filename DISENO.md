@@ -926,6 +926,13 @@ apunta una serie**: lo que se registra, se registra mirando.
       el nombre va bajo el dibujo y sus botones; en Progreso, el valor va bajo su nombre; en Ajustes se van los dibujos
       (dicen lo mismo que el nombre) y en el editor, la flecha (la fila entera abre); y el botón de un aviso baja a su
       fila si a su lado no cabe la palabra más larga. Al 100 % no se mueve nada. Lo mira una prueba en cada pantalla, con la letra de la CI también.
+    - **Los nombres, enteros, y «60 kg × 10» de una pieza** (HU-125). `shortName` corta a 22 letras, y en el resumen, en el
+      Calendario y en los botones con sitio («Cambiar por…») salía «Remo sentado en máqui…»: ahí va el nombre
+      sin el paréntesis (`sinParentesis`), en dos líneas si hace falta. El corto queda para los avisos y la notificación.
+      Lo que se lee en pantalla pasa por `junta`, que une la cifra, su unidad y las reps; `fmtSet` no cambia,
+      que es lo que se comparte y lo que lee el entrenador. En «Cómo se hace», el rótulo ya no se monta en el
+      primer paso con la letra grande, y si los dos no caben en una línea queda «Ver todo» con su bombillo. El campo
+      del peso dice «Último 72,5» o «Hoy 72,5», que caben a 320 px con cualquier letra.
     - **Stepper del guiado**: la cifra va entre − y + si cabe con 4 px de aire a cada lado
       **la más larga que puede tener**, «142.5» (las reps de tres cifras ocupan menos); si no,
       sube a su propia línea y los botones quedan debajo, en los extremos. Lo que mide «142.5»

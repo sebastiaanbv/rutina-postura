@@ -1035,7 +1035,7 @@ function markPR(id,w,reps,i,a){const sv=sessActive(curRoutine)?loadSess():null;
   sv.pr=(sv.pr||[]).filter(q=>!(q.id===id&&q.i===i));sv.pr.push(p);
   /* si no cabe, el aviso de "No cupo" no lo tapa el de record */
   if(!jset("rp_session",sv)){prSinGuardar[id]=1;avisoLleno();return;}
-  const marca=fmtSet(p,id,true);
+  const marca=junta(fmtSet(p,id,true));
   /* la marca ya esta guardada: lo que sigue es solo para verla y sentirla.
      Nivel 1 no lanza aviso flotante ni vibra distinto: se ve en la propia serie y ya. Con
      un aviso con boton a la vista (Deshacer, HU-54) tampoco el de nivel 2:
@@ -2966,7 +2966,7 @@ function tocaCambioBib(k,o,sl,hoy){if(performance.now()-hojaT<SERIE_MS)return;co
   tocaCambio(k,o,id,hoy);if(ocupa(k,o)!==id){volverA(foto);mergeCustom();}}
 function filaOpc(k,id,on,attrs,mas){const q=(ZONAS[id]||{}).eq;
   return `<div class="planopt filaopc${on?" sel":""}" data-ex="${id}" ${attrs} tabindex="0"><div class="diag">${figuraFila(id)}</div>
-    <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${avisoMol(!sinDolor(id))}${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(ultimaVezTxt(k,id))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
+    <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${avisoMol(!sinDolor(id))}${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(junta(ultimaVezTxt(k,id)))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
 function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delPrograma(k,o)||!!(enHueco(k,o)||{}).por,otra=sessConflict(k),n=(sessLog(k)[cur]||[]).length,
     siempre=!!otra||cambioSiempre,l=cambioRadar?opcionesRadar(k,o,cambioRadar):opcionesCambio(k,o),
     fila=id=>filaOpc(k,id,id===cur,`role="button" onclick="${id===cur&&(igual||!siempre)?"closeSwap()":cambioRadar?`bajoElDedo();pideCambio('${k}','${o}','${id}')`:`tocaCambio('${k}','${o}','${id}',${!siempre})`}"`,id===o?"Ejercicio principal · ":op(id)?"Opcional de esta rutina · ":""),
@@ -2992,7 +2992,7 @@ function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delProgr
     +(cambioRadar?"":'<div id="cambioBib"></div>')
     /* HU-18: el original excluido no se ofrece, pero se puede traer de vuelta */
     +(cambioRadar?"":no[o]?`<div class="last">${esc(EX[o].name)} está entre los que no haces. <button class="exact" onclick="bajoElDedo();vuelveAIncluir('${o}')">Volver a incluir</button></div>`:"")
-    +(!cambioRadar&&EX[cur]&&!no[cur]?`<button class="minibtn nopro" onclick="bajoElDedo();pideExcluir('${cur}','${k}','${o}')">${ic("close","xs")} No volver a proponer ${esc(shortName(cur))}</button>`:"");
+    +(!cambioRadar&&EX[cur]&&!no[cur]?`<button class="minibtn nopro" onclick="bajoElDedo();pideExcluir('${cur}','${k}','${o}')">${ic("close","xs")} No volver a proponer ${esc(sinParentesis(cur))}</button>`:"");
   pintaCambioBib(k,o,cur,!siempre,l.length<2?"solo":l.filter(id=>!op(id)).length<3);}
 function pideCambio(k,o,id){const act=ocupa(k,o),n=(sessLog(k)[act]||[]).length,otra=sessConflict(k);
   $("swapBody").innerHTML=`<div class="finhead">${esc((EX[act]||{}).name||act)} ${ic("right","xs")} ${esc(EX[id].name)}</div>`
@@ -3308,7 +3308,7 @@ function accionesEj(s){const k=curRoutine;
   if(s.hecho){const f=filasDe(k),x=f.find(y=>y.id===s.id),o=x?huecoDe(x):campoSess(sesionDe(k),"cambiados")[s.id]||huecoDe(f.find(y=>y.por===s.id)||{}),a=o?ocupa(k,o):null;
     return `<div class="hechonota">${noHaces()[s.id]?"Está entre los que no haces":a===s.id?"Hoy lo hiciste aparte de la rutina":"Hoy lo cambiaste por otro"}: estas series se quedan aquí.</div>`
       /* si la version corta dejo fuera al nuevo, no hay adonde ir */
-      +`<div class="gacc">${a&&a!==s.id&&pasoDe(steps,a)>=0?`<button class="minibtn exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(shortName(a))}</button>`:""}${MASBTN()}</div>`;}
+      +`<div class="gacc">${a&&a!==s.id&&pasoDe(steps,a)>=0?`<button class="minibtn exact" onclick="bajoElDedo();quedaIr('${a}',true)">${ic("play","xs")} Seguir con ${esc(sinParentesis(a))}</button>`:""}${MASBTN()}</div>`;}
   const o=origenDe(k,s.id);
   return `<div class="gacc">${o&&(opcionesCambio(k,o).length>1||(ROUTINES[k]||{}).group==="Gimnasio"&&relevable(o))?`<button type="button" class="minibtn" onclick="bajoElDedo();openSwap('${k}','${o}')">${ic("swap","sm")} Cambiar ejercicio</button>`:""}${MASBTN()}</div>`;}
 /* ==== [HU-83] «Más»: la hoja de la serie ====================================
@@ -3549,7 +3549,7 @@ function esAgregado(k,x){const f=FABRICA[k];return !!x.added||!!f&&!!ROUTINES[k]
 let recien=null;
 function sitioHTML(k,id){const r=recien;if(!r||r.k!==k||r.id!==id)return "";
   return `<div class="exsitio"><p>${esc(r.porque)}</p><div class="exacts">${$("editor").classList.contains("active")?"":`<button type="button" class="exact" onclick="bajoElDedo();openEditor('${k}','${id}')">${ic("grip","xs")} Mover</button>`}${
-    r.con?`<button type="button" class="exact" onclick="bajoElDedo();turnaCon()">${ic("swap","xs")} Turnarlo con ${esc(shortName(r.con))}</button>`:""}</div></div>`;}
+    r.con?`<button type="button" class="exact" onclick="bajoElDedo();turnaCon()">${ic("swap","xs")} Turnarlo con ${esc(sinParentesis(r.con))}</button>`:""}</div></div>`;}
 /* tras cambiar la rutina k: donde se este, lo que se movio se desliza hasta su sitio.
    t: el aviso, que se deshace volviendo a foto. id: la fila que tiene que verse */
 function pintaRutina(k,t,foto,id){const v=$("editor").classList.contains("active")?"editor":"routine";curRoutine=k;
@@ -3928,7 +3928,7 @@ function exChart(id,LOGS){const e=EX[id]||{},all=(((LOGS||loadLogs())[id])||[]);
   const bs=bestSet((l[l.length-1]||recs[recs.length-1]).sets),sinDato=recs.length-vals.length;
   const chips=loaded?`<div class="mchips">`+(ayu?METRICS_AY:METRICS).map(m=>`<span class="mchip ${m.k===metric?"on":""}" onclick="setMetric(this.closest('.exprog').id.slice(7),'${m.k}')" aria-pressed="${m.k===metric}" role="button" tabindex="0">${m.n}</span>`).join("")+`</div>`:"";
   return `<div class="exprog" id="exprog_${esc(id)}">${head}${(vis.length>1&&delta!==0)?`<span class="delta ${delta>0?"up":"down"}">${ay?kgTotal(Math.abs(delta))+" kg "+(delta>0?"menos":"más"):(delta>0?"↑ +":"↓ ")+kgTotal(Math.abs(delta))}</span>`:""}</div>
-    <div class="cs">${vals.length?`Récord ${ay?kgAyuda(-best):kgTotal(best)+" "+(s.unit==="reps"?plural(best,"rep","reps"):s.unit)}`+((metric==="w"||metric==="e1rm")&&cuentaCuerpo(id)?" con tu peso corporal":""):"Sin estimar"}${(bs&&loaded)?" · última "+(bs.w>0||ayu?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"entreno","entrenos")}</div>
+    <div class="cs">${vals.length?`Récord ${ay?kgAyuda(-best):kgTotal(best)+" "+(s.unit==="reps"?plural(best,"rep","reps"):s.unit)}`+((metric==="w"||metric==="e1rm")&&cuentaCuerpo(id)?" con tu peso corporal":""):"Sin estimar"}${(bs&&loaded)?" · última "+junta(bs.w>0||ayu?fmtSet(bs,id,true):"0 "+(e.unit||"kg")+" × "+bs.reps):""} · ${recs.length} ${plural(recs.length,"entreno","entrenos")}</div>
     ${chips}
     ${vals.length>1?(ay?'<div class="cs">La curva sube cuando usas menos ayuda.</div>':"")+curvaRango(s.data,s.unit,"un entreno",ay):vals.length?'<div class="exempty">Registra otro entreno y aparecerá la curva.</div>':""}
     ${sinDato&&(ayu||recs.some(conA))?`<div class="exempty">${sinDato} ${plural(sinDato,"entreno no sale","entrenos no salen")} aquí: ${ayu?"no "+plural(sinDato,"tiene","tienen")+" la ayuda anotada":"con la ayuda anotada, la curva empieza en el segundo"}.</div>`
@@ -4654,6 +4654,9 @@ function fmtSet(x,id,conPeso){const e=EX[id]||{},n=+x.reps||0,lado=e.type==="rep
   if(a!=null)return kgAyuda(a)+" × "+n+lado;
   return ((conPeso||e.load!==false)&&(+x.w||0)>0)?fmtC(x.w)+" "+(e.unit||"kg")+(porMancuerna(id)?" c/u":"")+" × "+n+lado
     :n+" "+plural(n,"rep","reps")+lado;}
+/* HU-125: «60 kg ×» en una linea y «10» en la otra no se lee. En pantalla la cifra, su unidad y las
+   reps van de una pieza; fmtSet sigue con espacios normales, que es lo que se comparte y lo que lee el entrenador */
+const junta=t=>String(t).replace(/ (?=(?:kg|reps?|c\/u|×)(?![a-záéíóúñ]))/g,"\u00a0").replace(/× /g,"×\u00a0");
 function plural(n,sing,pl){return (Math.abs(n)===1)?sing:pl;}
 function adjW(d){const s=steps[stepi],ld=availDB(s.id,curRoutine),l=ld&&(ZONAS[s.id]||{}).eq!=="mancuerna"?[0].concat(ld):ld;
   /* d solo dice hacia donde. Con mancuernas declaradas, los botones saltan a
@@ -4712,11 +4715,11 @@ function previoDe(s){const r=ultimaDe(curRoutine,s.id),x=r&&r.sets[(s.setNo||1)-
   return x&&repsDe(x)&&!((s.load===true||ayudaDe(x)!=null)&&descargaHoy(curRoutine))?x:null;}
 function previoHTML(s,enMas){const x=previoDe(s);if(!x)return "";
   const k=ultimaDe(curRoutine,s.id).k,en=(k!==curRoutine&&ROUTINES[k])?" (en "+esc(ROUTINES[k].name)+")":"";
-  return `<button type="button" class="previo" onclick="${enMas?"cierraMas();":""}usaPrevio()"><span>Serie ${s.setNo||1} la última vez: <b>${esc(fmtSet(x,s.id))}</b>${en} · <u>usar</u></span></button>`;}
+  return `<button type="button" class="previo" onclick="${enMas?"cierraMas();":""}usaPrevio()"><span>Serie ${s.setNo||1} la última vez: <b>${esc(junta(fmtSet(x,s.id)))}</b>${en} · <u>usar</u></span></button>`;}
 /* HU-112: en los primeros entrenos, si a la serie le sobraron 3 o mas, la siguiente con mas peso. Se ofrece en
    el descanso, que es cuando se carga la barra, y en la serie; no se impone, y puesto ya no se repite */
 function ofertaHTML(s){const o=oferta(s);if(!o||(o.a!=null?curW!=null&&curW<=o.a:curW>=o.w))return "";
-  return `<button type="button" class="previo oferta" onclick="usaOferta()"><span>Te sobraron 3 o más: prueba con <b>${esc(fmtSet(o,s.id))}</b> · <u>usar</u></span></button>`;}
+  return `<button type="button" class="previo oferta" onclick="usaOferta()"><span>Te sobraron 3 o más: prueba con <b>${esc(junta(fmtSet(o,s.id)))}</b> · <u>usar</u></span></button>`;}
 function usaOferta(){const des=enDescanso(),s=steps[des?sigPaso():stepi],o=s&&oferta(s);if(!o)return;
   curW=o.a!=null?o.a:o.w;curReps=o.reps;const b=des&&document.querySelector("#guided .nextup b");
   if(b)b.textContent=sigueCarga(s);else{pintaW();pintaR();}
@@ -4821,7 +4824,7 @@ function entraSerie(s,i){const x=(sessionLog[s.id]||[])[i],caja=document.querySe
    apunta markPR (prsHoy). nueva: la que se acaba de registrar */
 function prsHoy(){const sv=sessActive(curRoutine)?loadSess():null;return (sv&&sv.pr)||[];}
 function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),
-    valor=esc(fmtSet(x,s.id)).replace(" c/u",' <small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
+    valor=esc(junta(fmtSet(x,s.id))).replace("\u00a0c/u",'\u00a0<small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
   return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(prDice(pr.kind||"Récord"))}</span>`:""}</div>`;}
 /* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
    dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
@@ -5427,8 +5430,8 @@ function renderFinish(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
   effList(k,fecha).forEach(id=>{const a=log[id]||[],e=EX[id];if(!e)return;
     const marcado=ck[id]&&!done[id];
     if(!a.length&&!marcado)return;
-    const v=a.length?a.map(x=>fmtSet(x,id)).join("  ·  "):`${ic("check","xs")} hecho`;
-    rows+=`<div class="setline fin"><span class="n">${esc(shortName(id))}</span><span class="v">${v}</span></div>`;});
+    const v=a.length?a.map(x=>junta(fmtSet(x,id))).join("  ·  "):`${ic("check","xs")} hecho`;
+    rows+=`<div class="setline fin"><span class="n">${esc(sinParentesis(id))}</span><span class="v">${v}</span></div>`;});
   if(rows)h+=`<div class="finlist">${rows}</div>`;
   h+=`<button class="btn" onclick="confirmFinish()">${ic("flag","sm")} Finalizar y guardar</button>
     <button class="btn sec" onclick="closeFinish()">${finRescue||enInicio()?"Ahora no":"Seguir entrenando"}</button>
@@ -5869,7 +5872,7 @@ function gnotaTxt(id){const n=loadNotes()[id]||notaDe(ultimaDe(curRoutine,id));r
    de mas, en «Volver a las sugeridas» */
 function techoHTML(id,t){if(!t||!(t.alt||t.banda||t.serie))return "";
   const b=(f,i,x)=>`<button type="button" class="minibtn exact" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${x}</button>`;
-  return `<div class="gacc techo">${t.banda?b(`cambieDeBanda('${id}')`,"check","Cambié de banda"):""}${t.alt?b(`subeVariante('${id}','${t.alt}')`,"swap","Cambiar a "+esc(shortName(t.alt))):""}${t.serie?b("serieExtra()","plus","Una serie más, si quieres"):""}</div>`;}
+  return `<div class="gacc techo">${t.banda?b(`cambieDeBanda('${id}')`,"check","Cambié de banda"):""}${t.alt?b(`subeVariante('${id}','${t.alt}')`,"swap","Cambiar a "+esc(sinParentesis(t.alt))):""}${t.serie?b("serieExtra()","plus","Una serie más, si quieres"):""}</div>`;}
 function subeVariante(id,alt){const k=curRoutine,o=origenDe(k,id),antes=swapOf(k,o);
   if(!o||!cambiaEj(k,o,alt)){toast(NO_CUPO_LISTA,7000);return;}
   pintaLista(alt,esc(shortName(alt))+" se queda en esta rutina",()=>setSwap(k,o,antes),id);}
@@ -5932,9 +5935,9 @@ function renderStep(keep){cuidaFoco();clearTimer();sigDesc=null;serieAbierta=tru
    ultima vez en esta rutina (ll). Lo propuesto sale de lo ultimo que se hizo, en
    la rutina que fuera: si no es ll, se dice cual manda (otra) */
 function datosSerie(s){const ll=ultimaDe(curRoutine,s.id),ds=sessionLog[s.id]||[],sg=suggestLoad(s.id),de=(ds.length||!ll)?null:partida(curRoutine,s.id,loadLogs(),1)[0],
-    f=(x,i)=>i===s.setNo-1?"<b>"+esc(fmtSet(x,s.id))+"</b>":esc(fmtSet(x,s.id));
-  return {ll:ll,ds:ds,sg:sg,why:sg.why?esc(pegaPct(conComa(sg.why))):"",
-    otra:(de&&de.k!==ll.k&&!de.desde)?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(fmtSet(de.sets[0],s.id))}.`:"",
+    f=(x,i)=>{const t=esc(junta(fmtSet(x,s.id)));return i===s.setNo-1?"<b>"+t+"</b>":t;};
+  return {ll:ll,ds:ds,sg:sg,why:sg.why?junta(esc(pegaPct(conComa(sg.why)))):"",
+    otra:(de&&de.k!==ll.k&&!de.desde)?` Lo último fue ${ROUTINES[de.k]?"en "+esc(planShort(de.k)):"otro día"}: ${esc(junta(fmtSet(de.sets[0],s.id)))}.`:"",
     lastTxt:ll?"La última vez: "+ll.sets.map(f).join(", "):s.load===true?"Primera vez — registra tu peso":"Primera vez — registra tus repeticiones"};}
 /* HU-101: con que se compara un relevo sin historial: lo que se mueve en el que esta en su sitio
    (el de siempre o el original). Tal cual: los kilos de una maquina no son los de otra, y
@@ -5947,14 +5950,14 @@ function pistaRelevo(k,id){const o=relevaA(k,id),kg=x=>EX[x]&&EX[x].load===true&
    que se le ofrece (HU-112) o la misma de la ultima vez, para copiarla. Antes de la primera: que es la primera vez; lo que
    cambia el plan de hoy (molestia, paron, descarga, dos fallos, otras repeticiones, una menos por llegar al limite, el techo); la
    aproximacion, que es lo que toca hacer ya; y si no, el porque de lo propuesto */
-function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${x}</span>${ic("right","xs")}</button>`;}
+function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${junta(x)}</span>${ic("right","xs")}</button>`;}
 /* HU-107: en vez de esa linea, con una molestia anotada hoy en lo que carga */
 function dueleHTML(s){return dueleHoy(s.id)&&!s.hecho?`<div class="duele"><span>${ic("alert","sm")} Si te duele, para aquí</span><button type="button" class="minibtn" onclick="bajoElDedo();sordo();guidedSkipExercise()">Saltar por hoy</button></div>`:"";}
 function ayudaHTML(s){if(corrige)return "";const x=dueleHTML(s);if(x)return x;const d=datosSerie(s),t=d.sg.target||{};
   if(d.ds.length)return ofertaHTML(s)||previoHTML(s);
   if(!d.ll)return lineaAyuda("bulb",s.load===true?pistaRelevo(curRoutine,s.id)||"Primera vez: elige un peso cómodo":conAyuda(s.id)?"Primera vez: elige la ayuda con la que salgan limpias":"Primera vez: haz las que salgan limpias","como");
   const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio||t.alt||t.banda||t.menos?[]:aproxDe(s.id,curW);
-  if(a.length)return lineaAyuda("flame","Calienta antes: "+a.map(p=>fmtC(p[0])+"\u00a0kg\u00a0×\u00a0"+p[1]).join(" y "));
+  if(a.length)return lineaAyuda("flame","Calienta antes: "+a.map(p=>fmtC(p[0])+" kg × "+p[1]).join(" y "));
   return d.why?lineaAyuda(t.dolor?"alert":"bulb",d.why+(d.otra?"."+d.otra:"")):previoHTML(s);}
 
 /* ==== [S4] PANTALLA DESPIERTA Y AVISO DE DESCANSO =========================
@@ -6257,7 +6260,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];iaFinNuevo(k,sum);
   const prHTML=prs.length?`<div class="doneprs finin" style="--i:3"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
-    +prs.map(p=>`<div class="r"><span>${esc(nombreEj(p.id))}${p.kind?`<small class="k">${esc(prDice(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
+    +prs.map(p=>`<div class="r"><span>${esc(nombreEj(p.id))}${p.kind?`<small class="k">${esc(prDice(p.kind))}</small>`:""}</span><b>${junta(fmtSet(p,p.id))}</b></div>`).join("")+`</div>`:"";
   /* los sostenes (HU-41), a la vez que los records: van justo encima */
   const ho=finHolds(res),hoHTML=ho?`<div class="finin" style="--i:3">${ho}</div>`:"";
   $("guided").innerHTML=`<div class="done">${doneHero(pend?sum.exDone/sum.exTotal:1)}
@@ -6449,7 +6452,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       <div style="flex:1;min-width:0"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
-      <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow${r.sets.length?" series":""}"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
+      <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow${r.sets.length?" series":""}"><span class="dn">${esc(sinParentesis(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(sinParentesis(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
       ${x.manual?`${tag}${!rows.length&&esDeFuerza((ROUTINES[x.key]||{}).group)&&iaDisponible()?`<button type="button" class="exact" onclick="calSeries('${x.key}')">Añadir las series</button>`:""}<button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
         :(x.iso?`${tag}<button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar entreno</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
@@ -6625,7 +6628,7 @@ function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),
       else{if(r.k){if(r.k!==routineKey)return;}else if(order.indexOf(id)<0)return;}
       const sets=r.sets||[];
       out.push({id:id,ri:ri,sets:sets,nota:notaDe(r),pos:order.indexOf(id),
-        txt:sets.length?sets.map(s=>fmtSet(s,id)).join("  ·  "):`${ic("check","xs")} hecho`});});});
+        txt:sets.length?sets.map(s=>junta(fmtSet(s,id))).join("  ·  "):`${ic("check","xs")} hecho`});});});
     return out;};
   let rows=stamp?pick(true):[];
   if(!rows.length)rows=pick(false);
@@ -6729,7 +6732,7 @@ function loadPain(){return jget("rp_pain",{});}
 function painHTML(id){if(!/^reps/.test((EX[id]||{}).type))return "";const on=(loadPain()[id]||[]).indexOf(today())>=0;
   return `<button type="button" class="exnote${on?" pain":" add"}" onclick="bajoElDedo();togglePain('${id}')" aria-pressed="${on}">${ic("alert","xs")} ${on?"Molestia anotada hoy: hoy sin subir; la próxima vez, "+(dose(curRoutine,id,true).sets>1?"una serie menos y ":"")+"sin subir · <u>quitar</u>":"¿Molestia en alguna articulación? Anótala"}</button>`;}
 function cambiaPorHTML(id){const k=curRoutine,a=alternaDe(k,id);if(!a)return "";
-  return `<button type="button" class="minibtn cambiapor" onclick="bajoElDedo();openSwap('${k}','${origenDe(k,id)}','${a}')">${ic("swap","xs")} Cambiar por ${esc(shortName(a))}</button>`;}
+  return `<button type="button" class="minibtn cambiapor" onclick="bajoElDedo();openSwap('${k}','${origenDe(k,id)}','${a}')">${ic("swap","xs")} Cambiar por ${esc(sinParentesis(a))}</button>`;}
 /* la molestia que manda: la del ultimo registro (u) o una posterior, que se
    anoto y no se llego a hacer. La de hoy, solo si ya hay registro de hoy: la
    serie menos es la proxima vez, no en mitad de esta */
@@ -6818,7 +6821,7 @@ function guardaNota(id,borrar){const all=loadNotes(),t=borrar?"":(($("notaTxt")|
    corrige el registro en su sitio; todo lo derivado se recalcula solo. */
 function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
   pushHist({ov:"plan"});const e=EX[id]||{},p=r.date.split("-"),ay=conAyuda(id)||conA(r),conPeso=ay||e.load||(r.sets||[]).some(s=>(s.w||0)>0);
-  $("planTitle").textContent=shortName(id)+" · "+p[2]+"/"+p[1];
+  $("planTitle").textContent=sinParentesis(id)+" · "+p[2]+"/"+p[1];
   $("planBody").innerHTML=`<div class="cxf" id="sefix" data-w="${ay?"a":conPeso?1:0}">
     ${(r.sets||[]).map((s,i)=>`<div class="sefrow"><b>${i+1}</b>
       ${conPeso?`<label>${ay?"ayuda":"kg"}<input type="text" inputmode="decimal" maxlength="7" autocomplete="off"${ay?' aria-label="Kilos de ayuda"':""} value="${!ay?fmtC(s.w||0):ayudaDe(s)==null?"":fmtC(ayudaDe(s))}"></label>`:""}
@@ -9937,7 +9940,7 @@ function filaEj(id,LOGS,marca,cuando){return '<div class="prrow"'+abreFicha(id)+
   +'<span class="ejd">'+marca+(cuando?'<span class="prd">'+cuando+'</span>':'')+'</span>'+ic("right","xs ir")+'</div>';}
 /* records: solo los de nivel 2 (prReales), y cuantos ejercicios mejoraron de los hechos, no cuantas veces */
 const REC_CORTA=3;
-function progRecords(c){const prs=porEjercicio(prReales(30,c.logs)),d30=dOffset(30),w=warmIds(),n=Object.keys(c.logs).filter(id=>EX[id]&&!w[id]&&conSeries(porFecha(c.logs[id])).some(r=>r.date>=d30)).length,fila=p=>filaEj(p.id,c.logs,'<b class="prv">'+p.txt+'</b>',haceDias(p.date));
+function progRecords(c){const prs=porEjercicio(prReales(30,c.logs)),d30=dOffset(30),w=warmIds(),n=Object.keys(c.logs).filter(id=>EX[id]&&!w[id]&&conSeries(porFecha(c.logs[id])).some(r=>r.date>=d30)).length,fila=p=>filaEj(p.id,c.logs,'<b class="prv">'+junta(p.txt)+'</b>',haceDias(p.date));
   const b='<h2 class="grouptitle">'+ic("trophy","xs")+' Récords recientes</h2>';
   if(!prs.length)return b+tarjetaVacia('Cuando superes tu mejor marca aparecerá aquí.',botonLlenar(c),'',"pgRecords");
   return b+'<div class="chartcard" id="pgRecords" tabindex="-1"><div class="ct cifra"><b>'+prs.length+' de '+n+'</b> '+plural(n,"ejercicio","ejercicios")+' con récord en 30 días</div>'
@@ -9970,7 +9973,7 @@ function ejFilas(l,logs,st){const q=iaLlano(ejQ.trim()),fil=q||ejZ!=null,
   /* HU-113: «+2,5 kg en 8 semanas» y estancado caben a la vez: subio entonces y desde entonces no. Se dice */
   const est=(st||stalled(logs)).filter(x=>!enPrueba(x.id)).map(x=>x.id);
   return v.slice(0,fil||ejTodos?v.length:EJ_CORTA).map(x=>{const s=marcasDe(x.l),d=cambio8(s);
-      return filaEj(x.id,logs,'<b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets),x.id,true):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
+      return filaEj(x.id,logs,'<b>'+(s.length?junta(fmtSet(bestSet(s[s.length-1].sets),x.id,true)):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
         +(d?'<span>'+d+(est.indexOf(x.id)>=0?' · estancado':'')+'</span>':''),haceDias(x.u.date));}).join("")
     +(!fil&&l.length>EJ_CORTA?'<button type="button" class="vertodas" aria-expanded="'+ejTodos+'" onclick="verEjercicios()">'
       +(ejTodos?'Ver solo los '+EJ_CORTA+' últimos':'Ver los '+l.length)+'</button>':'');}
@@ -10077,7 +10080,7 @@ function fichaHTML(id,LOGS){const salud=goalPref()==="salud",todas=porFecha(LOGS
   if(uno&&salud)hoja.push('<div class="hint">1RM estimado: '+uno+'. E'+que+'</div>');
   const ses=todas.slice(-10).reverse();
   if(ses.length)hoja.push(titulo(ses.length<n?'Últimos '+ses.length+' entrenos':'Tus entrenos')+'<ul class="fses">'+ses.map(r=>'<li><span>'+diaFicha(r.date)+'</span> <b>'
-    +((r.sets||[]).length?r.sets.map(s=>fmtSet(s,id,true).replace(/ (?!por lado)/g,"\u00a0")).join(", "):'hecho, sin series')+'</b></li>').join("")+'</ul>');
+    +((r.sets||[]).length?r.sets.map(s=>junta(fmtSet(s,id,true))).join(", "):'hecho, sin series')+'</b></li>').join("")+'</ul>');
   hoja.push(dondeEsta(id));
   const nota=loadNotes()[id],mol=molestiasDe(id);
   if(nota)hoja.push(titulo('Tu nota fija')+'<div class="last">'+esc(nota)+'</div>');
@@ -10094,7 +10097,7 @@ function progPeso(c){const bw=c.bw,rate=c.rate,una=x=>fmtC(Math.round(x*10)/10),
   const u=bw[bw.length-1],hoy=!!u&&u.date===today();
   let b='<h2 class="grouptitle">Peso corporal</h2><div class="chartcard" id="pgPeso" tabindex="-1">'
     +'<div class="bwrow"><input id="bwin" aria-label="Peso de hoy en kg" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="'
-    +(hoy?'Hoy: '+fmtC(u.kg)+' kg':u?'Hoy (último, '+fmtC(u.kg)+')':'Peso hoy (kg)')+'"><button class="minibtn" onclick="addBW()">'+(hoy?'Corregir':'Guardar')+'</button></div>';
+    +(hoy?'Hoy '+fmtC(u.kg):u?'Último '+fmtC(u.kg):'Peso (kg)')+'"><button class="minibtn" onclick="addBW()">'+(hoy?'Corregir':'Guardar')+'</button></div>';
   if(rate){
     /* con objetivo de salud el peso estable es el exito, no "vas lento para ganar masa" */
     const est=Math.abs(rate.pct)<=0.25,ideal=rate.pct>=0.25&&rate.pct<=0.5,

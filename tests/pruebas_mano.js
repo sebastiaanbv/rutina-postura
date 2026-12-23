@@ -121,4 +121,53 @@
       finally{t.style.minHeight=t.style.width="";calla(app);app.reiniciarMemoria();}});
     test("saltar desde «Lo que queda» lo dice corto",app=>{serie(app);app.w.avisaVuelve("extension_triceps_sobrecabeza_polea",true);expect(app.texto("#toast")).toBe("Luego, el que dejaste");calla(app);app.reiniciarMemoria();});
   });
+
+  /* ---------- 3. los textos, enteros y sin encimarse ---------- */
+  escenario("A mano (HU-125) · los textos enteros",F.dueno,()=>{
+    const RM="remo_sentado_maquina",entero=(app,id)=>app.w.sinParentesis?app.w.sinParentesis(id):app.ev("sinParentesis('"+id+"')");
+    /* lo que sale en mas de una linea de entre lo que casa con re, a la vista */
+    const partidos=(app,raiz,re)=>{const out=[],g=app.doc.createRange();app.$$(raiz).forEach(z=>{const w=app.doc.createTreeWalker(z,4);let n;
+        while((n=w.nextNode())){if(!n.parentElement.getClientRects().length)continue;let m;re.lastIndex=0;while((m=re.exec(n.data))){g.setStart(n,m.index);g.setEnd(n,m.index+m[0].length);const c=[...g.getClientRects()].filter(r=>r.width);
+          if(c.length>1&&c[c.length-1].top>c[0].top+3)out.push(m[0]);}}});return out;};
+    const KG=/\d[\d,]*\s(?:kg|reps?)(?![a-z])(?:\sc\/u)?(?:\s×\s\d+)?/g,PAL=/[\p{L}\d][\p{L}\d,.]+/gu;
+    const larga=app=>app.w.effList(T).concat(app.w.effList(E)).filter(id=>entero(app,id).length>22);
+    const hechas=(app,k)=>{app.reiniciarMemoria();const D=F.dueno();D.rp_logs={};const h=F.fecha(0),t=Date.now();app.sembrar(D);
+      const ids=app.w.effList(k).filter(id=>app.ev("EX")[id].load===true);ids.forEach(id=>D.rp_logs[id]=[{date:h,k:k,t:t,sets:[{w:62.5,reps:10},{w:62.5,reps:10},{w:62.5,reps:9},{w:60,reps:10}]}]);
+      D.rp_history=[{iso:new Date(t).toISOString(),date:h,key:k,name:"Tirón",group:"gym",day:"",time:"10:00",sets:4}];app.reiniciarMemoria();app.sembrar(D);return ids;};
+    test("al cerrar el entreno y en el Calendario, el nombre va entero, y «kg × reps» no se parte",async app=>{
+      const mal=[];await aCada(app,[[320,640],[360,740],[390,844]],[100,130],async q=>{
+        const ids=hechas(app,T);expect(ids.some(id=>entero(app,id).length>22)).toBe(true);
+        app.w.show("history");app.ev("calSel=today()");app.w.renderHistory();app.$("#histBody .hitem").click();
+        const dn=app.$$("#histBody .ddrow .dn").map(txt);ids.forEach(id=>{if(dn.indexOf(entero(app,id))<0)mal.push(q+"calendario: falta «"+entero(app,id)+"»");});
+        partidos(app,"#histBody .daydet",KG).forEach(x=>mal.push(q+"calendario: "+x));
+        app.w.openRoutine(T);app.w.startRoutine(ids[0]);app.ev("sessionLog={};"+JSON.stringify(ids)+".forEach(id=>sessionLog[id]=[{w:62.5,reps:10,t:1},{w:62.5,reps:10,t:2},{w:62.5,reps:9,t:3},{w:60,reps:10,t:4}])");
+        app.w.openFinish();const f=app.$$("#finov .setline.fin .n").map(txt);ids.forEach(id=>{if(f.indexOf(entero(app,id))<0)mal.push(q+"al cerrar: falta «"+entero(app,id)+"»");});
+        partidos(app,"#finov",KG).forEach(x=>mal.push(q+"al cerrar: "+x));app.$("#finov").classList.remove("show");app.ev("sessionLog={}");});
+      app.reiniciarMemoria();expect(mal).toEqual([]);});
+    test("en la serie, ni la pista ni lo hecho parten «kg × reps»",async app=>{
+      const mal=[];await aCada(app,[[320,640],[340,700],[360,740],[375,740],[390,844]],[100,115,130,200],async q=>{app.reiniciarMemoria();app.sembrar(F.dueno());app.w.openRoutine(E);app.w.startRoutine(PB);
+        for(const n of [0,1,3]){app.ev('sessionLog.'+PB+'=Array.from({length:'+n+'},(_,i)=>({w:32.5,reps:10,t:i+1}));stepi=steps.findIndex(s=>s.id==="'+PB+'"&&s.setNo==='+(n+1)+');renderStep()');
+          partidos(app,"#guided",KG).forEach(x=>mal.push(q+n+" hechas: "+x));}
+        app.ev('sessionLog={}');
+        ["Llegaste a 62,5 kg × 10 con reserva 3+: hoy 11 con ese peso","Aquí son 12 repeticiones y venías de 62,5 kg × 10: hoy 60 kg"].forEach(t=>{const g=app.$("#guided .gayuda,#guided .previo");if(!g)return;g.outerHTML=app.ev("lineaAyuda('bulb',"+JSON.stringify(t)+")");partidos(app,"#guided .gayuda",KG).forEach(x=>mal.push(q+"pista: "+x));});});
+      app.reiniciarMemoria();expect(mal).toEqual([]);});
+    test("«Cómo se hace» y «Ver todo» van en una línea y no se montan sobre el primer paso",async app=>{
+      const mal=[];await aCada(app,[[320,640],[360,740],[390,844]],[100,130,160,200],async q=>{
+        for(const [k,id] of [["cuello_rostro","cuello_flexion_supina"],["cuello_rostro","cuello_extension_manual"],["postura_completa","chin_tuck"]]){app.reiniciarMemoria();const D=F.madre();delete D.rp_session;app.sembrar(D);app.w.openRoutine(k);app.w.startRoutine(id);await app.espera(60);
+          const g=app.$("#guided .gpasos");if(!g){mal.push(q+id+": sin pasos");continue;}
+          const li=[...g.querySelectorAll("li")].find(x=>x.getClientRects().length),r=app.doc.createRange();r.selectNodeContents(li);const y=Math.min(...[...r.getClientRects()].map(c=>c.top));
+          g.querySelectorAll(".gvl b,.gvl i").forEach(x=>{if(!x.getClientRects().length)return;r.selectNodeContents(x);const c=[...r.getClientRects()];
+            if(c[c.length-1].top>c[0].top+3)mal.push(q+id+": «"+txt(x)+"» en dos líneas");if(Math.max(...c.map(z=>z.bottom))>y+.5)mal.push(q+id+": «"+txt(x)+"» pisa el primer paso "+Math.round(Math.max(...c.map(z=>z.bottom))-y));});}});
+      app.reiniciarMemoria();expect(mal).toEqual([]);});
+    test("en Progreso ninguna palabra se parte; el campo del peso y el de una serie dicen lo suyo entero",async app=>{
+      const mide=(app,el,t)=>{const s=app.w.getComputedStyle(el),c=app.doc.createElement("canvas").getContext("2d");c.font=s.fontWeight+" "+s.fontSize+" "+s.fontFamily;return c.measureText(t).width;},
+        util=(app,el)=>{const s=app.w.getComputedStyle(el);return el.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);};
+      const mal=[];await aCada(app,[[320,640],[360,740],[390,844]],[100,115,130,200],async (q,w,pc)=>{for(const D of ["madre","dueno"]){
+          app.reiniciarMemoria();const d=F[D]();app.sembrar(d);app.w.show("progress");app.progreso("resumen");if(pc<200)partidos(app,"#progBody .pgn",PAL).forEach(x=>mal.push(q+D+": «"+x+"»"));
+          for(const bw of [[],[{date:F.fecha(3),kg:102.4}],[{date:F.fecha(0),kg:102.4}]]){app.reiniciarMemoria();app.sembrar(Object.assign({},d,{rp_bw:bw}));app.progreso("cuerpo");const i=app.$("#bwin"),s=app.w.getComputedStyle(i,"::placeholder"),k=parseFloat(s.fontSize)/parseFloat(app.w.getComputedStyle(i).fontSize);
+            if(mide(app,i,i.placeholder)*k>util(app,i)+.5)mal.push(q+D+": campo «"+i.placeholder+"» "+Math.round(mide(app,i,i.placeholder)*k)+" en "+Math.round(util(app,i)));}}
+        app.reiniciarMemoria();app.sembrar(F.dueno());app.w.openRoutine(P);app.w.startRoutine("prensa_inclinada");app.ev('sessionLog.prensa_inclinada=[{w:142.5,reps:12,t:1}];stepi=steps.findIndex(s=>s.id==="prensa_inclinada"&&s.setNo===2);renderStep();editSet("prensa_inclinada","s",-1,0,-1,0)');
+        const e=app.$("#se_w");if(mide(app,e,"142,5")>util(app,e)+.5)mal.push(q+"al corregir una serie «142,5» "+Math.round(mide(app,e,"142,5"))+" en "+Math.round(util(app,e)));app.ev("sessionLog={}");});
+      app.reiniciarMemoria();expect(mal).toEqual([]);});
+  });
 })();

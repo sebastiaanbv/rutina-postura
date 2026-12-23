@@ -1602,8 +1602,8 @@
       await registra(app,22.5,8);app.w.skipRest();
       expect(app.texto("#sl_"+PB+"_0 .v")).toBe("22,5 kg c/u × 8");
       app.w.openFinish();
-      const fila=app.$$("#finov .setline.fin").find(f=>f.querySelector(".n").textContent===app.w.shortName(PB));
-      expect(fila.querySelector(".v").textContent).toBe("22,5 kg c/u × 8");
+      const fila=app.$$("#finov .setline.fin").find(f=>f.querySelector(".n").textContent===app.ev("sinParentesis")(PB));
+      expect(fila.querySelector(".v").textContent.replace(/\s/g," ")).toBe("22,5 kg c/u × 8");
       expect(conPunto(app.texto("#finov .ovcard"))).toBe(false);
       app.$("#finov").classList.remove("show");
       app.w.finish();
