@@ -3,7 +3,7 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 19:10 (Colombia)
+## En marcha: 22-dic-2026, 19:55 (Colombia)
 
 Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
@@ -11,9 +11,9 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 |---|---|---|---|
 | v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | **publicada** a las 17:46 (PR 132 y 133, `main` 5d3956d); issues e hito cerrados | nada |
 | v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | **publicada** a las 18:03 (PR 134 y 135, `main` e5c4cad); issues e hito cerrados | nada |
-| v50 · tu entrenador (hito 20) | `sprint/v50` 62146b1, con `hu/95-uso` y `hu/95-sindibujo` ya unidas | tercera vuelta de revisión arreglada (d80f647 VERDE, 2081); el revisor mira ahora lo de HU-95; suite de 62146b1 en marcha | veredicto; llenar `pr_sprint50.md` y `pr_rel50.md`; publicar con `trabajo/lanza.sh`; cerrar 125 a 129 y 136; aviso al teléfono |
-| v52 · lo que faltaba (hito 21) | `hu/96-mando` (sale de v50) | un agente: pasar un entreno a otro día solo esta semana, y que el entrenador borre, nombre y ordene rutinas, alternativas y ejercicios propios | revisar, unir a v50 y separar el código otra vez (ver v51); publicar tras la v51 |
-| v51 · más rápida (HU-94, issue 130) | ensayo en `hu/94-codigo` edf22b9; la definitiva irá en `sprint/v51` | un solo guion la rehace: `trabajo/monta51.sh "<medidas>" [rama]` (con `cod_pruebas.py`, `cod_extra.py`, `textos51.py`, `codigo51.py`) | rehacerla sobre la v50 final, medir, revisar, publicar |
+| v50 · tu entrenador (hito 20) | **PUBLICADA** 22-dic 19:48 (main e088904) | 2108 bien, 0 fallos; revisión: 3 rechazos y aprobada | nada; si falla con la clave real, va primero |
+| v52 · lo que faltaba (hito 21) | `hu/96-mando` (sale de 54f2d09) y `hu/97-metas` (de 62146b1) | HU-96: pasar un entreno de día y que el entrenador arregle rutinas. HU-97: Progreso no pide lo que la rutina no da; duración honesta | revisar los diffs; unir sobre v50 y separar el código otra vez con `monta51.sh`; de paso, `creaEjercicio` debe mirar `b.antes` (crea un repetido) |
+| v51 · más rápida (HU-94, issue 130, hito 20) | `sprint/v51`, sale de `desarrollo` con la v50 | ensayo 8175296 VERDE (2110); revisión independiente y suite de la rama en marcha | veredicto; llenar `pr_v51.md`; publicar con `trabajo/lanza.sh`; cerrar 130 y el hito 20 |
 
 **Decisiones de esta ola**
 - **Separar el código de `index.html` (v51) sale solo,** después de la v50: es el cambio con más riesgo de dejar la app sin abrir. La v49 lleva antes el `sw.js` que guarda juntos la página y su código. Si falta el archivo, la página lo dice y deja reintentar.
