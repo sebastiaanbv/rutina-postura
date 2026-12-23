@@ -992,7 +992,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* sin sitio, manda el texto: el mapa esta en «Cómo se hace». Y en una pantalla baja el
      anillo no crece con la letra a costa de los pasos */
   .gpb.solo .gvf{display:none}
-  @container (max-height:112px){.gpb .gvf{display:none}}
+  @container (max-height:112px){.gpb .gvf{display:none} .gpt{padding:var(--s1) 0}}
   .stage:has(.gpasos) .ring{width:max(200px,min(12.5rem*var(--fk),100%,50dvh - 120px))}
   .gctl,.gacts{display:flex;flex-direction:column;gap:var(--s2)}
   /* la linea de ayuda: texto y nada mas; lo que hay detras, en «Más» */

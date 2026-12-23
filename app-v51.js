@@ -3715,7 +3715,15 @@ function cabenPasos(){const b=document.querySelector("#guided .gpb");if(!b)retur
   if(!cabe()){l[0].className="corta";
     l[0].style.webkitLineClamp=Math.max(1,Math.floor((t.clientHeight-l[0].offsetTop-4)/parseFloat(getComputedStyle(l[0]).lineHeight)));}}
 const pasosOjo=typeof ResizeObserver==="undefined"?null:new ResizeObserver(cabenPasos);
-function ponPasos(){cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
+/* un nombre largo empuja la cuenta bajo el boton: lo que falte lo cede esta caja y, si ni
+   con una linea basta, el anillo. Fuera del ojo: cambiarla mientras el la mide seria otro aviso */
+function cedenPasos(){const g=document.querySelector("#guided .stage>.gpasos"),c=document.querySelector("#guided :is(.ring,.target,.logrow)");if(!g||!c)return;
+  const falta=()=>Math.ceil(c.getBoundingClientRect().bottom+scrollY-innerHeight+document.querySelector("#guided .gpie").offsetHeight);
+  g.style.minHeight=c.style.width="";if(falta()<=0||g.getBoundingClientRect().right<=c.getBoundingClientRect().left)return;
+  g.style.minHeight=Math.max(60,g.offsetHeight-falta())+"px";
+  if(falta()>0&&c.matches(".ring"))c.style.width=Math.max(160,c.offsetWidth-falta())+"px";}
+addEventListener("resize",cedenPasos);
+function ponPasos(){cedenPasos();cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
 
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
@@ -4676,7 +4684,7 @@ function openImport(fecha){pushHist({ov:"plan"});$("planTitle").textContent="Res
     ${trae<aqui?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${aqui-trae} ${plural(aqui-trae,"entreno","entrenos")} menos</div>`:""}
     ${actC<actA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${actA-actC} ${plural(actA-actC,"actividad","actividades")} menos</div>`:""}
     ${fotC<fotA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${fotA-fotC} ${plural(fotA-fotC,"foto","fotos")} menos</div>`:""}
-    ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")})</div>`:""}
+    ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.sets?st.sets+" "+plural(st.sets,"serie apuntada","series apuntadas"):st.hechos+" de "+st.exTotal+" "+plural(st.hechos,"hecho","hechos")})</div>`:""}
     <div class="finempty">${sale} y ${entra}. ${actA||actC?`Actividades anotadas: ${actA||"ninguna"} aquí y ${actC||"ninguna"} en la copia. `:""}${fotA||fotC?`Fotos de progreso: ${fotA||"ninguna"} aquí y ${fotC||"ninguna"} en la copia. `:""}${fotM?(fotM===1?"Una foto de la copia no se pudo leer y no entra. ":fotM+" fotos de la copia no se pudieron leer y no entran. "):""}No se puede deshacer.<br>Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.</div>
     <button class="btn" onclick="closePlan();copiaReemplaza()">${ic("up","sm")} Reemplazar con la copia</button>
     <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;

@@ -445,8 +445,7 @@
         app.w.importData({files:[new app.w.File([JSON.stringify(data)],"c.json")],value:"c.json"});
         await app.hasta(()=>hoja(app)&&app.texto("#planTitle")==="Restaurar una copia",3000,"la hoja de importar");
         const m=app.$("#planBody .copiamedias");return m?m.textContent.trim():"";};
-      const n=app.w.effList("salud_fuerza_a").length;
-      expect(await abreCopia()).toBe("También se pierde "+app.ev("ROUTINES").salud_fuerza_a.name+", que tienes a medias (1 de "+n+" hecho)");
+      expect(await abreCopia()).toBe("También se pierde "+app.ev("ROUTINES").salud_fuerza_a.name+", que tienes a medias (2 series apuntadas)");
       await cierraCopia(app);
       expect(app.leer("rp_session").log[id]).toHaveLength(2);
       /* sin nada a medias no se dice */
