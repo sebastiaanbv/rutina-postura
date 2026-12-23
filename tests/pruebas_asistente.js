@@ -1254,8 +1254,10 @@
   const unaSerie=n=>({date:F.fecha(n),k:K,sets:[{w:20,reps:10}]});
 
   /* los datos del dueño con la molestia en el gemelo, que no la trabaja ningun otro: la del hombro
-     tambien frena el press de pecho, y casi todo aqui es sobre subirlo */
-  const PG="elevacion_pantorrilla",DR=()=>{const D=F.dueno();D.rp_pain={[PG]:Object.values(D.rp_pain)[0]};return D;};
+     tambien frena el press de pecho, y casi todo aqui es sobre subirlo. Y con las aperturas de su Empuje hechas,
+     tambien cada vez mejor: asi hace entero lo que su plan pone de pecho, 13 de 14, y sumar le toca (HU-105) */
+  const PG="elevacion_pantorrilla",DR=()=>{const D=F.dueno();D.rp_pain={[PG]:Object.values(D.rp_pain)[0]};
+    D.rp_logs.aperturas_db=D.rp_logs[PB].map((r,i)=>({date:r.date,k:r.k,t:r.t,sets:Array(3).fill({w:10,reps:8+i,t:r.t})}));return D;};
   escenario("Asistente · revisión de la semana (HU-06d)",F.dueno,()=>{
     test("sale en Progreso con dos semanas de registros; sin clave, permiso, tope, red o registros no hay nada",async app=>{
       const hay=async(D,si)=>{await verRev(app,D);expect(!!boton(app,"Revisar mis series","#iaRevCaja")).toBe(si);if(!si)expect(cajaRev(app).innerHTML).toBe("");};
@@ -1291,8 +1293,8 @@
       /* pasa la semana */
       const a=app.leer("ia_ajustes");a.revision.semana=app.w.wkKey(new app.w.Date(F.fecha(7)+"T12:00:00"));localStorage.setItem("ia_ajustes",JSON.stringify(a));
       tab(app,"progress");expect(filasRev(app)).toHaveLength(0);expect(!!boton(app,"Revisar mis series","#iaRevCaja")).toBe(true);
-      /* sin propuestas, se dice y al volver a abrir ya no ocupa sitio */
-      await revisa(app,null,[]);expect(app.texto("#iaRevCaja")).toContain("Tus series se quedan como están. La próxima revisión, desde el lunes.");
+      /* sin propuestas, se dice por que (no hace todo su plan, HU-105) y al volver a abrir ya no ocupa sitio */
+      await revisa(app,null,[]);expect(app.texto("#iaRevCaja .expl")).toMatch(/^En las últimas semanas hiciste el \d\d % de tu plan: complétalo antes de sumar\. La próxima revisión, desde el lunes\.$/);
       await app.recargar();tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");});
 
     test("envía el resumen que hace la app y nada más: ni peso corporal, ni medidas, ni notas, ni fechas",async app=>{
@@ -1302,7 +1304,7 @@
       expect(b.system).toEqual([{type:"text",text:app.ev("IA_SIS_REV")}]);
       expect(l[0]).toBe("Objetivo: ganar músculo.");
       const una=x=>app.w.fmtC(Math.round(x*10)/10),m7=app.w.muscleSets(app.w.dOffset(6),app.w.today()),m28=app.w.muscleSets(app.w.dOffset(27),app.w.today());
-      expect(l).toContain(["Pecho",una(m7.pecho||0),una(m28.pecho/4),app.ev("MUSCGOAL.pecho")].join(" | "));
+      expect(l).toContain(["Pecho",una(m7.pecho||0),una(m28.pecho/4),app.ev("MUSCGOAL.pecho"),una(app.w.plannedSets("pecho")),"100 %","sí"].join(" | "));
       expect(fila(K,PB).slice(3)).toEqual(["Pecho 1, Tríceps 0,5, Hombro frontal 0,5","4","1","4","sube","no","no","2"]);
       expect(fila(K,FP)[8]).toBe("sí");expect([fila(GP,PG)[9],fila(K,PH)[9]]).toEqual(["sí","no"]);
       /* ni calentamiento ni postura: no cuentan series por musculo */
@@ -1356,7 +1358,8 @@
       expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([FP,PB,"aperturas_db","pec_deck"].map(id=>app.ev("EX")[id].name));
       app.ev("EX.zz_prueba={name:'Prueba',type:'reps',sets:3,reps:10,rest:60,load:true}");
       try{const d=app.w.iaRevDatos(),f=(id,m)=>{app.ev("MUSC")[id]=m;return {k:K,id:id,sets:3,veces:1,n:4,est:false,dolor:false};};
-        const DD=Object.assign({},d,{filas:[f("aperturas_db",{pecho:1}),f("cruce_poleas",{pecho:1}),f("pec_deck",{pecho:1}),f(CB,{biceps:1})]}),
+        /* al biceps, como si su plan no llegara: aqui se mira el tope, no a quien le toca (HU-105) */
+        const DD=Object.assign({},d,{plan:Object.assign({},d.plan,{biceps:{pide:true}}),filas:[f("aperturas_db",{pecho:1}),f("cruce_poleas",{pecho:1}),f("pec_deck",{pecho:1}),f(CB,{biceps:1})]}),
           v=l=>app.w.iaValidaRev({resumen:"",propuestas:l},DD,"").p.map(x=>x.id),P=id=>prop(K,id,3,4,"Va por debajo de su meta.");
         expect(v([P("aperturas_db"),P("cruce_poleas"),P("pec_deck"),P(CB)])).toEqual(["aperturas_db","cruce_poleas",CB]);
         /* una rutina que toca dos veces por semana suma el doble */
@@ -1431,7 +1434,9 @@
       expect(filasRev(app)).toHaveLength(1);expect(app.texto("#iaRevCaja")).not.toContain(C);});
 
     test("con objetivo salud viene apagada; encendida, solo suma donde un grupo grande no llega a su mínimo, y sin jerga",async app=>{
-      const D=()=>{const d=conIA(F.madre);return d;},A="salud_fuerza_a",SS="sentadilla_silla",FP="flexiones_pared";
+      const A="salud_fuerza_a",SS="sentadilla_silla",FP="flexiones_pared",
+        /* su plan, con una serie de pecho cada dia, da 2 de 4, y las hace: ahi si le toca sumar (HU-105) */
+        D=()=>conIA(F.madre,null,{rp_doses:{[A]:{[FP]:{sets:1}},salud_equilibrio:{[FP]:{sets:1}}}});
       await verRev(app,D());expect(cajaRev(app).innerHTML).toBe("");
       app.ajuste("asistente");expect(app.texto("#iaEstado")).not.toContain("Revisión de la semana");
       expect(app.$("#iaRevTog").getAttribute("aria-checked")).toBe("false");app.$("#iaRevTog").click();
@@ -1439,11 +1444,14 @@
       tab(app,"progress");const d=app.w.iaRevDatos();
       /* pecho, por debajo de su meta de 4; el cuadriceps ya la cumple (HU-100), y el hombro no es un grupo grande */
       expect([d.media("pecho")<4,d.meta.pecho,d.media("cuadriceps")>=4,d.meta.cuadriceps]).toEqual([true,4,true,4]);
-      const f=await revisa(app,null,[prop(A,FP,2,3,"Así tu pecho llega a lo recomendado."),prop(A,SS,2,3,"Así tus piernas llegan a lo recomendado."),prop(A,"press_hombro_db",2,3,"Así llegas a lo recomendado."),
+      /* ni aunque le tocara */
+      const toca=m=>Object.assign({},d,{plan:Object.assign({},d.plan,{[m]:Object.assign({},d.plan[m],{pide:true})})}),mas=(id,m)=>app.w.iaRevVale({k:A,id:id,de:app.w.dose(A,id,true).sets,a:app.w.dose(A,id,true).sets+1},toca(m));
+      expect([mas("press_hombro_db","delt_anterior"),mas("press_hombro_db","delt_lateral"),mas(SS,"cuadriceps")]).toEqual([false,false,true]);
+      const f=await revisa(app,null,[prop(A,FP,1,2,"Así tu pecho llega a lo recomendado."),prop(A,SS,2,3,"Así tus piernas llegan a lo recomendado."),prop(A,"press_hombro_db",2,3,"Así llegas a lo recomendado."),
         prop("salud_fuerza_b","peso_muerto_rumano_db",2,1,"Con menos basta."),prop("salud_fuerza_b","remo_banda",2,3,"Más volumen para la espalda.")]);
       const dado=f.llamadas[0].b.messages[0].content[0].text;expect(dado).toContain("Objetivo: salud y mantenimiento.");
       /* lo que no tiene meta se dice, no va como un 0 */
-      expect(dado).toMatch(/^Pecho \| .* \| 4$/m);expect(dado).not.toMatch(/^[^|\n]+(?: \| [\d,]+){2} \| 0$/m);
+      expect(dado).toMatch(/^Pecho \| [\d,]+ \| 2 \| 4 \| 2 \| 100 % \| sí$/m);expect(dado).not.toMatch(/^[^|\n]+(?: \| [\d,]+){2} \| 0(?: \||$)/m);
       expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX")[FP].name]);
       app.ajuste("asistente");app.$("#iaRevTog").click();tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");
       /* el dueño no tiene interruptor: la suya esta siempre */
@@ -1481,6 +1489,110 @@
       await revisa(app,conIA(DR),[prop(K,PB,4,5,"motivo-de-prueba")]);
       expect((await exportar(app)).texto).not.toContain("motivo-de-prueba");
       app.w.confirm=()=>true;app.w.wipe();expect(localStorage.getItem("ia_ajustes")).toBe(null);tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");});
+  });
+
+  /* ---- HU-105: la revision sabe si la persona completa su plan ----
+     hizo: los datos de quien hizo todo lo de su plan en las semanas ns (1, la pasada), con un registro de hace nueve
+     para que las cuatro de antes esten enteras. pecho: en vez de lo suyo, esas series de press en cada una de las
+     cuatro. Las repeticiones suben cada semana: nada esta estancado */
+  const PMASA=[K,null,GT,null,GP,null,null],PSALUD=["salud_fuerza_a",null,"salud_fuerza_b",null,"salud_equilibrio",null,null];
+  function hizo(app,ns,o){o=o||{};const salud=o.goal==="salud",W=app.w,L={},pon=(id,n,i,k,sets)=>(L[id]=L[id]||[]).push({date:W.masDias(W.weekStart(n),i),k:k,sets:Array(sets).fill({w:app.ev("EX")[id].load?10:0,reps:20-n})}),
+      D=Object.assign({rp_prefs:{goal:o.goal||"masa",material:salud?"casa":"gimnasio"},rp_plan:salud?PSALUD:PMASA},typeof o.mas==="function"?o.mas(W):o.mas);
+    app.reiniciarMemoria();app.sembrar(D);W.mergeCustom();
+    [9].concat(ns).forEach(n=>D.rp_plan.forEach((k,i)=>{if(k)W.effList(k,app.ev("SIEMPRE")).forEach(id=>{if(app.ev("EX")[id].load!=null&&!(o.pecho&&n<9&&(app.ev("MUSC")[id]||{}).pecho))pon(id,n,i,k,W.dose(k,id,true).sets);});}));
+    (o.pecho||[]).forEach((x,i)=>pon(PB,i+1,0,K,x));
+    Object.values(L).forEach(l=>l.sort((a,b)=>a.date<b.date?-1:1));return conIA(Object.assign({rp_logs:L},D),{revision_salud:true});}
+  const DOCE={rp_doses:{[K]:{cruce_poleas:{sets:2}}}},A79=[9,9,10,10],A81=[9,10,10,10],
+    /* lo que Progreso ofrece sumar o completar, musculo a musculo, y a lo que la revision deja sumar */
+    ofrece=app=>app.$$("#progress [data-mas]").map(b=>b.dataset.mas),
+    deja=(app,D)=>(D=D||app.w.iaRevDatos()).filas.filter(y=>app.w.iaRevVale({k:y.k,id:y.id,de:y.sets,a:y.sets+1},D)).map(y=>y.id),
+    filaRev=(f,m)=>(f.llamadas[0].b.messages[0].content[0].text.split("\n").find(x=>x.indexOf(m+" | ")===0)||"").split(" | "),
+    MITAD="En las últimas semanas hiciste el 50 % de tu plan: complétalo antes de sumar.",TRAE=m=>"Tu plan ya trae series de "+m+" que aún no haces: complétalo antes de sumar.",LUNES=" La próxima revisión, desde el lunes.",
+    sinMas=app=>app.texto("#iaRevCaja .expl"),sube=(app,k,id)=>prop(k,id,app.w.dose(k,id,true).sets,app.w.dose(k,id,true).sets+1,"Va por debajo de su meta.");
+
+  escenario("Asistente · la revisión sabe si completas tu plan (HU-105)",F.vacio,()=>{
+    test("a quien hace la mitad de su plan no le suma aunque el entrenador lo proponga: dice cuánto hace y que lo complete, con una sola llamada",async app=>{
+      const D=hizo(app,[1,3]);await verRev(app,D);const f=falsa(app,rev([sube(app,K,PB),sube(app,GP,HS),sube(app,GT,CB)],"Sube el volumen."));boton(app,"Revisar mis series","#iaRevCaja").click();
+      await app.hasta(()=>app.ev("iaR.fase")!=="pensando",3000,"la revisión");suelta(app);
+      expect(filasRev(app)).toHaveLength(0);expect(sinMas(app)).toBe(MITAD+LUNES);
+      /* nada de lo descartado, ni como si lo dijera el entrenador */
+      expect(app.texto("#iaRevCaja")).not.toMatch(/Sube el volumen|Sugerencia del entrenador/);expect(deja(app)).toEqual([]);
+      /* lo mismo que se lee al lado, y sin gastar otra vez */
+      expect(app.texto("#debil .cmas")).toContain("Completarlo es lo que más te acerca; sumar viene después.");
+      expect(!!boton(app,"Revisar","#iaRevCaja")).toBe(false);app.w.iaRevisar();await app.espera(30);expect([f.llamadas.length,app.leer("ia_gasto").llamadas]).toEqual([1,1]);
+      /* quitar una sigue valiendo, y entonces no hace falta decir nada mas */
+      await revisa(app,D,[sube(app,K,PB),prop(K,PB,4,3,"Con menos recuperas mejor.")]);expect(filasRev(app)).toHaveLength(1);expect(app.texto("#iaRevCaja")).not.toContain("hiciste el");});
+
+    test("lo que recibe: por músculo, lo que da el plan completo, cuánto de él hace y si toca sumar; y la instrucción de completarlo donde no",async app=>{
+      let f=await revisa(app,hizo(app,[1,3]),[]);const t=f.llamadas[0].b.messages[0].content[0].text,W=app.w,una=x=>W.fmtC(Math.round(x*10)/10),N=app.ev("MUSCNAME"),G=W.muscGoal();
+      expect(t).toMatch(/\(músculo \| últimos 7 días \| media de las últimas 4 semanas \| meta \| lo que da su plan completo \| cuánto de ese plan hace, en semanas enteras \| sumar\):/);
+      const hay=Object.keys(G).filter(m=>filaRev(f,N[m]).length>1);expect(hay.length).toBeGreaterThan(9);
+      hay.forEach(m=>expect(filaRev(f,N[m]).slice(3)).toEqual([String(G[m]),una(W.plannedSets(m)),"50 %","no"]));
+      const s=f.llamadas[0].b.system[0].text;["columna «sumar»","el plan completo ya llega a la meta","menos del 80 %","completar el plan"].forEach(x=>expect(s).toContain(x));
+      /* y a quien lo hace entero: suma solo a los que su plan no llega */
+      f=await revisa(app,hizo(app,[1,2,3,4]),[]);
+      hay.forEach(m=>expect([m].concat(filaRev(f,N[m]).slice(5))).toEqual([m,"100 %",app.w.plannedSets(m)<G[m]?"sí":"no"]));
+      expect(sinMas(app)).toBe("Tus series se quedan como están."+LUNES);});
+
+    test("el corte es el de Progreso: con el 79 % de lo que el plan pone de pecho no suma, con el 81 % sí",async app=>{
+      for(const [pecho,dice,si] of [[A79,"79 %",false],[A81,"81 %",true]]){const D=hizo(app,[1,2,3,4],{mas:DOCE,pecho:pecho});await verRev(app,D);
+        expect([app.w.plannedSets("pecho"),app.w.sinCompletar(app.w.loadLogs())("pecho",12)]).toEqual([12,!si]);
+        const f=await revisa(app,null,[sube(app,K,PB)]);expect(filaRev(f,"Pecho").slice(3)).toEqual(["14","12",dice,si?"sí":"no"]);
+        expect([dice,filasRev(app).length,ofrece(app).indexOf("pecho")>=0]).toEqual([dice,si?1:0,si]);
+        if(!si)expect(sinMas(app)).toBe(TRAE("pecho")+LUNES);
+        else{accion(app,0,"Aplicar").click();expect(app.w.dose(K,PB,true).sets).toBe(5);}}});
+
+    test("donde el plan completo ya llega a la meta no se suma, tampoco a quien hace más del 80 %: lo que falta es hacerlo",async app=>{
+      const D=hizo(app,[1,2,3,4],{mas:{rp_doses:{[K]:{[PB]:{sets:5}}}},pecho:[12,12,13,13]});
+      const f=await revisa(app,D,[sube(app,K,PB)]);expect(filaRev(f,"Pecho").slice(3)).toEqual(["14","14","89 %","no"]);
+      expect(filasRev(app)).toHaveLength(0);expect(sinMas(app)).toBe(TRAE("pecho")+LUNES);
+      expect(ofrece(app).length).toBeGreaterThan(0);expect(ofrece(app)).not.toContain("pecho");
+      /* el modelo hace caso y no propone nada: su resumen va, y la app dice lo mismo */
+      await revisa(app,D,[],"El pecho va por debajo de su meta.");expect(app.texto("#iaRevCaja .qwhy")).toContain("El pecho va por debajo de su meta.");expect(sinMas(app)).toBe(TRAE("pecho")+LUNES);
+      /* «Ahora no» a lo unico que habia no es eso */
+      await revisa(app,D,[prop(K,PB,5,4,"Con menos recuperas mejor.")]);accion(app,0,"Ahora no").click();expect(sinMas(app)).toBe("Tus series se quedan como están."+LUNES);});
+
+    test("ganando músculo o por salud, y con molestia, descarga o plan de menos: solo deja sumar a lo que Progreso ofrece",async app=>{
+      const l=n=>app.w.weekStart(n),poco={rp_doses:{salud_fuerza_a:{flexiones_pared:{sets:1}},salud_equilibrio:{flexiones_pared:{sets:1}},salud_fuerza_b:{remo_banda:{sets:1},remo_db:{sets:1}}}};
+      const casos=[["masa, la mitad",[1,3],{},false],["masa, entero",[1,2,3,4],{},true],["masa, tres de cuatro",[1,2,3],{},false],["masa, pecho al 81 %",[1,2,3,4],{mas:DOCE,pecho:A81},true],
+        ["salud, la mitad",[1,3],{goal:"salud"},false],["salud, entero",[1,2,3,4],{goal:"salud"},false],["salud, plan de menos a medias",[1,3],{goal:"salud",mas:poco},false],["salud, plan de menos entero",[1,2,3,4],{goal:"salud",mas:poco},true],
+        ["molestia",[1,2,3,4],{mas:{rp_pain:{[HS]:[F.fecha(3)]}}},true],["una semana de descarga pasada",[1,3,4],{mas:W=>({rp_deload:{hist:[{from:W.weekStart(2),to:W.masDias(W.weekStart(2),6)}]}})},true],
+        ["descarga desde mañana",[1,2,3,4],{mas:W=>({rp_deload:{from:W.dOffset(-1),to:W.dOffset(-7)}})},false]];
+      for(const [n,ns,o,hay] of casos){await verRev(app,hizo(app,ns,o));app.progresoEntero();const M=app.ev("MUSC"),of=ofrece(app),v=deja(app);expect([n,v.length>0]).toEqual([n,hay]);
+        v.forEach(id=>{const top=Math.max(...Object.values(M[id]));expect([n,id,Object.keys(M[id]).some(m=>M[id][m]===top&&of.indexOf(m)>=0)]).toEqual([n,id,true]);});
+        /* y en los textos de Progreso, lo mismo */
+        app.$$("#musBloque .mrow.corta").filter(r=>/^Con (tu plan completo|molestia)/.test(r.querySelector(".mplan").textContent.trim())).forEach(r=>{const m=Object.keys(app.ev("MUSCNAME")).find(x=>app.ev("MUSCNAME")[x]===r.querySelector(".mn").textContent.trim());
+          expect([n,m,v.filter(id=>M[id][m]===1&&Object.values(M[id]).filter(y=>y===1).length===1)]).toEqual([n,m,[]]);});}
+      app.reiniciarMemoria();});
+
+    test("por salud, si a nada se le puede sumar, lo dice sin preguntar al entrenador ni gastar; si el plan da de menos y lo hace, sí pregunta",async app=>{
+      const A="salud_fuerza_a",FL="flexiones_pared",ve=async(ns,o)=>{await verRev(app,hizo(app,ns,Object.assign({goal:"salud"},o)));const f=falsa(app,rev([sube(app,A,FL)]));boton(app,"Revisar mis series","#iaRevCaja").click();
+        await app.hasta(()=>app.ev("iaR.fase")!=="pensando",3000,"la revisión");suelta(app);return f;};
+      let f=await ve([1,3]);expect(f.llamadas).toHaveLength(0);expect(app.leer("ia_gasto")).toBe(null);expect(sinMas(app)).toBe(MITAD+LUNES);expect(app.texto("#iaRevCaja")).not.toContain("Sugerencia del entrenador");
+      expect(app.w.document.activeElement===app.doc.body||cajaRev(app).contains(app.doc.activeElement)).toBe(true);
+      f=await ve([1,2,3,4]);expect(f.llamadas).toHaveLength(0);expect(sinMas(app)).toBe("Tus series se quedan como están."+LUNES);
+      const una={mas:{rp_doses:{[A]:{[FL]:{sets:1}},salud_equilibrio:{[FL]:{sets:1}}}}};
+      f=await ve([1,3],una);expect(f.llamadas).toHaveLength(0);
+      f=await ve([1,2,3,4],una);expect(f.llamadas).toHaveLength(1);expect(filaRev(f,"Pecho").slice(2)).toEqual(["2","4","2","100 %","sí"]);
+      expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX")[FL].name]);});
+
+    test("con menos de dos semanas no hay revisión, y con menos de dos enteras no se juzga: suma donde el plan no llega",async app=>{
+      const D=n=>conIA({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:PMASA,rp_logs:{[PB]:[unaSerie(n),unaSerie(0)]}});
+      await verRev(app,D(12));expect(cajaRev(app).innerHTML).toBe("");
+      const f=await revisa(app,D(13),[sube(app,K,PB)]);expect(filaRev(f,"Pecho").slice(3)).toEqual(["14","13","aún no se sabe","sí"]);expect(filasRev(app)).toHaveLength(1);
+      await revisa(app,D(13),[sube(app,GT,"jalon_pecho")]);expect(sinMas(app)).toBe(TRAE("espalda")+LUNES);});
+
+    test("en uno que trabaja dos músculos igual, basta con que le toque a uno, si el otro no pasa mucho de su meta",async app=>{
+      await verRev(app,hizo(app,[1,2,3,4]));const D=app.w.iaRevDatos();expect([D.plan.pecho.pide,D.plan.triceps.pide]).toEqual([true,false]);expect(deja(app,D)).toContain(FP);
+      const de=x=>Object.assign({},D,{media:m=>m==="triceps"?x*D.meta.triceps:D.media(m)});expect([deja(app,de(1.25)).indexOf(FP)>=0,deja(app,de(1.3)).indexOf(FP)>=0,deja(app,de(1.3)).indexOf(PB)>=0]).toEqual([true,false,true]);});
+
+    test("lo guardado antes de saberlo se vuelve a comprobar: una propuesta de sumar que ya no toca no se pinta ni se aplica",async app=>{
+      const D=hizo(app,[1,3]);D.ia_ajustes.revision={semana:app.w.wkKey(new app.w.Date()),obj:"masa",resumen:"",p:[{k:K,id:PB,de:4,a:5,motivo:"Va por debajo de su meta."}]};
+      await verRev(app,D);expect(cajaRev(app).innerHTML).toBe("");suelta(app);app.w.iaRevAplica(0);expect(app.w.dose(K,PB,true).sets).toBe(4);});
+
+    test("«Qué se envía» lo dice, y es una cuenta con lo que ya se enviaba: el permiso dado sigue valiendo",app=>{
+      const x=app.ev("IA_ENVIA").find(y=>y[0]==="Revisión de la semana")[1];["lo que da tu plan completo","cuánto de él haces"].forEach(t=>expect(x).toContain(t));
+      expect(app.ev("IA_CONSENT")).toBe(3);});
   });
 
   /* ---- HU-06e: adaptar el entreno de hoy ----
