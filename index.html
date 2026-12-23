@@ -679,7 +679,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      ordenador con barra de 15 px el aviso no llega al borde */
   .toast.conboton{max-width:calc(100% - 2*var(--s2))}
   /* si al lado del boton no cabe la palabra mas larga (al 200 % a 320 px, «descan/so»), el boton baja a su fila (HU-119) */
-  .toast.conboton{flex-wrap:wrap;justify-content:flex-end} .toast.conboton .tmsg{flex:1 1 0;min-width:min-content;max-width:calc(100% - 26px)}
+  .toast.conboton{flex-wrap:wrap;justify-content:flex-end} .toast.conboton .tmsg{flex:1 1 0;min-width:min-content;max-width:calc(100% - 26px);hyphens:manual}
 
   /* pantalla de fin */
   .done .hero{margin:0 auto var(--s4);width:104px;height:104px;display:block}
@@ -839,7 +839,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .bar .ttl{font-size:var(--t-display);font-weight:var(--w-bold);letter-spacing:-1px;flex:1;min-width:0;line-height:1.1;text-wrap:balance}
   @container (max-width:13em){.bar .ttl{font-size:var(--t-xl);overflow-wrap:anywhere}}
   @container (max-width:16em){#setBar .icbtn+.ttl{font-size:var(--t-xl);overflow-wrap:anywhere;hyphens:auto}}   /* comparte la fila con «Volver» */
-  @container (max-width:11em){#setBar .icbtn+.ttl{font-size:var(--t-title)}}
+  @container (max-width:11em){#setBar .icbtn+.ttl,#history .ttl{font-size:var(--t-title)}}   /* «Calendario» entero con la letra mas ancha (HU-119) */
   .routprog{margin:0 var(--gut) 6px;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--primary-ink)}
   .exwrap{margin:6px var(--gut)}
   .ex{margin-bottom:var(--s2);overflow:hidden;border-radius:var(--r-lg)}

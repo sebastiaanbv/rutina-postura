@@ -546,11 +546,11 @@
 W.openEditor(k,null,true);ve(q+"editor "+k);}DIAS(q);}
         for(const [an,pct] of [[320,160],[320,200],[360,160],[360,200]]){const q=an+"/"+pct+" ";await telefono(app,an,pct);W.show("home");W.renderHome();ve(q+"inicio");
           for(const k of ["gym_empuje","gym_pierna","postura_movilidad","salud_fuerza_a","salud_equilibrio","cuello_rostro"]){W.show("home");W.openRoutine(k,true);ve(q+k);W.openEditor(k,null,true);ve(q+"editor "+k);}
-          DIAS(q);W.show("settings");W.verAjuste(null);ve(q+"ajustes",app.$("#setBody"));for(const t of app.$$("#setBody .ajfila[data-t]").map(f=>f.dataset.t)){W.verAjuste(t);ve(q+"ajuste "+t,app.$("#setBody"));}W.verAjuste(null);
-          tab(app,"progress");for(const v of ["resumen","ejercicios","cuerpo"]){app.progreso(v);app.$$("#progBody details").forEach(d=>{d.open=true;});await app.espera(20);ve(q+"progreso "+v,app.$("#progBody"));}
+          DIAS(q);ve(q+"calendario",app.$("#history .bar"));W.show("settings");W.verAjuste(null);ve(q+"ajustes",app.$("#setBody"));for(const t of app.$$("#setBody .ajfila[data-t]").map(f=>f.dataset.t)){W.verAjuste(t);ve(q+"ajuste "+t,app.$("#setBody"));}W.verAjuste(null);
+          tab(app,"progress");for(const v of ["resumen","ejercicios","cuerpo"]){app.progreso(v);app.$$("#progBody details").forEach(d=>{d.open=true;});await app.espera(20);ve(q+"progreso "+v);}
           if(!app.$("#swapov.show")){W.show("home");W.openRoutine("gym_empuje",true);suelta();W.openAddEx("gym_empuje");}   /* una vez: cerrarla en cada medida gasta el historial, y Chrome lo frena */
-          for(const b of ["press","elevaciones","desplazamiento","contractora"]){app.$("#addq").value=b;W.addExList("gym_empuje");ve(q+"agregar "+b,app.$("#swapBody"));}
-          for(const t of ["Semana de descanso puesta","Serie borrada","Elevaciones laterales fuera de la rutina"]){
+          ve(q+"agregar",app.$("#swapBody"));for(const b of ["press","elevaciones","desplazamiento","contractora","encogimientos","hiperextension","diafragmatica"]){app.$("#addq").value=b;W.addExList("gym_empuje");ve(q+"agregar "+b,app.$("#swapBody"));}
+          for(const t of ["Semana de descanso puesta","Serie borrada","Elevaciones laterales fuera de la rutina","Hiperextensión en banco romano fuera de la rutina"]){
             W.toast(W.ic("checkc","sm")+'<span class="tmsg">'+t+'</span><button type="button" class="tact">Deshacer</button>',9000,()=>{});ve(q+"aviso",app.$("#toast"));
             const a=app.$("#toast").getBoundingClientRect(),b=app.$("#toast .tact").getBoundingClientRect();if(b.right>a.right-8||b.bottom>a.bottom-8||a.right>an)mal.push(q+"«Deshacer» se sale del aviso");}
           W.toastFuera();}}
