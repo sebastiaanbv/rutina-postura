@@ -494,7 +494,8 @@ en la misma hoja.
 - **Dice a qué no llega.** Con 45 minutos dos días no se cumplen las metas, y la tarjeta lo pone («No llegan a su meta de la
   semana: gemelo (0 de 6)…»). También si algo se quedó sin series por una molestia o por falta de aparato, y si una dura menos
   de lo pedido, con la razón comprobada: la semana ya llega a sus metas, lo de ese día ya tiene sus series, ya lleva los ejercicios que rinden
-  en un día o no queda otro distinto que sume (HU-126). Decía siempre
+  en un día, lo que queda carga de más otro músculo que ya está en su máximo, no cabe en el rato, o no queda otro distinto que sume (HU-126).
+  Cada razón sale solo si le pasa a algún día: la prueba lo cuenta aparte. Decía siempre
   «más series ese día ya no suman», también con el tríceps en 2 de 12 (HU-120).
 - **Con una molestia anotada, lo pregunta ahí mismo** (HU-120): «Press de hombro, hace 2 días: ¿sigue molestando?», ya contestado
   «Sigue», que es lo prudente. Solo las de los últimos 28 días que cambian lo que se arma. La molestia pasa y la rutina se queda:

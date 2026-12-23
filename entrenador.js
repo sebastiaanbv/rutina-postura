@@ -2341,9 +2341,11 @@ function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,una=o.que==="r
   let tarde={},mas_=0,sin=false,va0=null;const CHICOS="delt_lateral delt_posterior biceps triceps gemelo".split(" "),
     toca=(s,m)=>s.m.indexOf(m)>=0||!una&&!salud&&(mas_>0&&CHICOS.indexOf(m)>=0||mas_>1&&AR_PESO[m]>=.9);
   for(let i=0;i<300;i++){const n=va();let mejor=null;tarde={};
-    S.forEach(s=>{if(!s.m.length)return;const M=s.T[""]=s.T[""]||mide(s.l),hoy=arSuma(s.l),F=s.l.filter(x=>!x.w),cabe=(f,k)=>Object.keys(f).every(m=>(hoy[m]||0)+f[m]*k<=(salud?6:mas_>1&&AR_PESO[m]>=.9&&pega(s.toca[0],m)?3:AR_DIAMAX)&&(n[m]||0)+f[m]*k*s.toca.length<=CR_SEMANA[0]),
-        mira=(x,k,nuevo)=>{const f=MUSC[x.id]||{},l=nuevo?s.l.concat(x):s.l.map(y=>y===x?Object.assign({},y,{s:y.s+k}):y),q=x.id+(nuevo?"+":""),T=cabe(f,k)?s.T[q]=s.T[q]||mide(l):Infinity;
-          if(T>tope){if(T<Infinity)Object.keys(f).forEach(m=>{tarde[m]=1;});return;}const c=Math.max(1,T-M)+.5,p=gana(n,f,k,s.toca.length)/c*(nuevo&&enSem[x.id]?.85:1)*(!nuevo&&x.s>2&&!gym?.8:1);
+    S.forEach(s=>{s.no={};if(!s.m.length)return;const M=s.T[""]=s.T[""]||mide(s.l),hoy=arSuma(s.l),F=s.l.filter(x=>!x.w),pasa=(f,k)=>Object.keys(f).find(m=>!((hoy[m]||0)+f[m]*k<=(salud?6:mas_>1&&AR_PESO[m]>=.9&&pega(s.toca[0],m)?3:AR_DIAMAX)&&(n[m]||0)+f[m]*k*s.toca.length<=CR_SEMANA[0])),
+        /* que frena a lo que falta: otro musculo que ya esta en su maximo, o el rato (""). Lo dice la tarjeta */
+        frena=(f,z)=>Object.keys(f).forEach(m=>{if(f[m]===1&&!s.no[m])s.no[m]=[z];}),
+        mira=(x,k,nuevo)=>{const f=MUSC[x.id]||{},l=nuevo?s.l.concat(x):s.l.map(y=>y===x?Object.assign({},y,{s:y.s+k}):y),q=x.id+(nuevo?"+":""),z=pasa(f,k);if(z){frena(f,z);return;}
+          const T=s.T[q]=s.T[q]||mide(l);if(T>tope){frena(f,"");Object.keys(f).forEach(m=>{tarde[m]=1;});return;}const c=Math.max(1,T-M)+.5,p=gana(n,f,k,s.toca.length)/c*(nuevo&&enSem[x.id]?.85:1)*(!nuevo&&x.s>2&&!gym?.8:1);
           if(p>.004&&(!mejor||p>mejor.p+1e-9))mejor={p:p,s:s,x:x,k:k,nuevo:nuevo};};
       F.forEach(x=>{if(MUSC[x.id]&&x.s<(salud?3:4))mira(x,1);});
       if(F.length<nMax)llenan.forEach(p=>{const id=toma(s,p);if(!id||F.some(y=>arIgual(y.id,id)||s.t==="todo"&&y.g===p))return;const f=MUSC[id]||{},z=Object.keys(f).sort((a,b)=>f[b]-f[a])[0];
@@ -2474,11 +2476,14 @@ function arNotas(o,c,S,Q,sin,baja){const G=muscGoal(),out=[],D=Q.D,Q0=D.length?a
   else if(o.mas){const f=AR_MAS[o.mas][1].split(" ").filter(m=>S.some(s=>AR_DIA[s.c][2].split(" ").indexOf(m)>=0&&!s.l.some(x=>directo(x.id,m)))),no=f.filter(m=>!arCon(Q,m)),si=f.filter(m=>no.indexOf(m)<0);
     if(si.length)out.push("En "+o.min+" min no cupo uno propio para "+nom(si)+".");if(no.length)out.push("No queda con qué hacer uno propio para "+nom(no)+".");}
   /* por que dura menos de lo que pidio. HU-126: si ya no falta nada en la semana, eso, que es lo que quiere saber */
-  if(cortas.length){const una=o.que==="rutina",f=[].concat(...cortas.map(s=>s.falta)),lleno=cortas.filter(s=>s.falta.length&&s.lleno),veda=!una&&!Q.casa&&[].concat(...cortas.map(s=>s.veda)).filter(sinRepetir),
+  if(cortas.length){const una=o.que==="rutina",f=[].concat(...cortas.map(s=>s.falta)),lleno=cortas.filter(s=>s.falta.length&&s.lleno),veda=una||Q.casa?[]:[].concat(...cortas.map(s=>s.veda)).filter(sinRepetir).filter(m=>arCon(Q,m)),
+      /* de lo que falta en los que no van llenos: que lo frena */
+      N=[].concat(...cortas.filter(s=>!s.lleno).map(s=>s.falta.map(m=>[m].concat((s.no||{})[m]||[null])))),topan=N.filter(x=>x[1]&&x[1]!==x[0]),
       trae=Q.salud?[["equilibrio",y=>y.g==="equilibrio"],["marcha",y=>EX[y.id].type==="cardio"],["movilidad",y=>y.w&&AR_MOVIL.split(" ").indexOf(y.id)>=0]].filter(x=>cortas.every(s=>s.l.some(x[1]))).map(x=>x[0]):[],
       por=!una&&!Q.salud&&bien?["con esto tu semana ya llega a sus metas, y más series casi no suman"]:[cortas.some(s=>!s.falta.length)?trae.length>1?(bien&&!una?"la fuerza de la semana ya está, y cada día ":"ya ")+"trae "+crLista(trae):"lo de ese día ya tiene sus series"+(veda.length?" y lo que falta ("+nom(veda)+") toca la víspera o al otro día, y necesita descanso":""):"",
-        lleno.length?"ya lleva "+lleno[0].l.filter(x=>!x.w).length+" ejercicios, y más en un día rinden poco":"",f.length&&lleno.length<cortas.filter(s=>s.falta.length).length?"no queda otro ejercicio distinto que sume"+(f.some(m=>D.length&&arMenos(m,Q,Q0))?" sin cargar lo que te molesta":""):""].filter(Boolean);
-    out.push((una?"Dura":"Si alguna dura")+" menos de "+o.min+" min"+(una?" porque ":", es porque ")+por.join(" o porque ")+".");}
+        lleno.length?"ya lleva "+lleno[0].l.filter(x=>!x.w).length+" ejercicios, y más en un día rinden poco":"",topan.length?"lo que queda para "+nom(topan.map(x=>x[0]).filter(sinRepetir))+" también carga "+nom(topan.map(x=>x[1]).filter(sinRepetir))+", que ya está en su máximo":"",
+        N.some(x=>x[1]==="")?"en lo que queda no cabe otro ejercicio":"",N.some(x=>x[1]===null||x[1]===x[0])?"no queda otro ejercicio distinto que sume"+(f.some(m=>D.length&&arMenos(m,Q,Q0))?" sin cargar lo que te molesta":""):""].filter(Boolean);
+    out.push((una?"Dura":"Si alguna dura")+" menos de "+o.min+" min"+(una?" porque ":", es porque ")+por.join(", o porque ")+".");}
   if(D.length){const l=[].concat(...S.map(s=>s.l.map(x=>x.id))).filter(sinRepetir).filter(id=>!sinDolor(id,D));
     out.push("No lleva lo que te molesta ni lo que carga igual esa zona: "+crLista(D.slice(0,3).map(sinParentesis))+". Cuando se te pase, ármala otra vez; si sigue, consúltalo.");
     if(l.length)out.push(crLista(l.slice(0,4).map(sinParentesis).concat(l.length>4?l.length-4+" más":[]))+plural(l.length,": trabaja cerca, con otro gesto. Si te molesta, para.",": trabajan cerca, con otro gesto. Si alguno te molesta, para."));}
