@@ -1324,7 +1324,7 @@ const LIMPIA={
   rp_deload:d=>{const ok=x=>esObj(x)&&!!(x.from=fechaDe(x.from))&&!!(x.to=fechaDe(x.to));
     if(("from" in d||"to" in d)&&!ok(d)){delete d.from;delete d.to;}
     if("hist" in d)d.hist=listaDe(d.hist,ok);return d;},
-  rp_prefs:p=>{sinMalos(p,["banda"],esObj);sinMalos(p,["planDesde","planHasta"],fechaDe);if(p.banda)solo(p.banda,esTexto);
+  rp_prefs:p=>{sinMalos(p,["banda"],esObj);sinMalos(p,["planDesde","planHasta"],fechaDe);if("planQuita" in p)p.planQuita=listaDe(p.planQuita,fechaDe);if(p.banda)solo(p.banda,esTexto);
     /* una lista en la que no queda nada legible no es «ninguno»: es como no haber elegido */
     ["equipo","grupos","pesosDB"].forEach(c=>{if(!(c in p))return;const l=listaDe(p[c],c==="pesosDB"?x=>esNum(x)&&x>0:esTexto);
       if(l.length||(Array.isArray(p[c])&&!p[c].length))p[c]=l;else delete p[c];});return p;}};
@@ -4836,16 +4836,24 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
    como "rest": en el riel se lee lo que se puso (planVe); «Descanso» parecia que no se habia guardado. Con el plan vaciado
    esta semana ya no se sabe cual era: se deben todos (HU-110) */
 function vaciado(l){const h=prefGet("planHasta","");return FECHA.test(h)&&lunDe(h)===l;}
-function yaNoSeDeben(p){const a=loadPlan(),s=loadSemana(),n=today(),l=lunDe(n),va=(q,f)=>esFuerza(planCrudo(f,s,q)),de=planDesde(),
+/* HU-120: los dias pasados que se quitaron esta misma semana (prefs.planQuita). Volver a ponerlos no es poner uno nuevo: quitar el lunes, ya
+   hecho, y reponerlo dejaba la semana en dos, y al acabar «3 de 2» */
+const quitados=l=>[].concat(prefGet("planQuita",[])).filter(f=>FECHA.test(f)&&lunDe(f)===l);
+/* que dias pasados de esta semana pone y quita el plan p */
+function pasadosDe(p){const a=loadPlan(),s=loadSemana(),n=today(),l=lunDe(n),va=(q,f)=>esFuerza(planCrudo(f,s,q)),de=planDesde(),
     ido=a.some(esFuerza)&&!semDescanso(l)&&!vaciado(l)?DIAS7.map(i=>masDias(l,i)).filter(f=>f<n&&f>=de):[];
-  return ido.filter(f=>va(p,f)&&!va(a,f)).slice(ido.filter(f=>va(a,f)&&!va(p,f)).length);}
+  return {pone:ido.filter(f=>va(p,f)&&!va(a,f)&&quitados(l).indexOf(f)<0),quita:ido.filter(f=>va(a,f)&&!va(p,f))};}
+function yaNoSeDeben(p){const x=pasadosDe(p);return x.pone.slice(x.quita.length);}
 function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),crudo=JSON.stringify(s),n=today(),l0=lunDe(n),
     sem=Object.keys(s).filter(f=>f>=n).map(lunDe).filter(sinRepetir).filter(l=>DIAS7.every(i=>(s[masDias(l,i)]||"rest")==="rest")),
-    libres=sem.filter(semDescanso),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0,nuevos=yaNoSeDeben(p);
+    libres=sem.filter(semDescanso),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0,nuevos=yaNoSeDeben(p),
+    /* el que se pasa a otro dia que tambien paso no se queda apuntado: el otro ocupa su sitio */
+    x=pasadosDe(p),q0=quitados(l0),q=q0.filter(f=>!esFuerza(p[dowDe(f)])).concat(x.quita.slice(x.pone.length)).filter(sinRepetir);
   /* HU-110: el primero que se pone lleva su fecha (metaViva). Vaciarlo y volver a ponerlo la misma semana
      no es poner uno: se deben los mismos dias */
   const habia=a.some(esFuerza);
   if(habia!==p.some(esFuerza)&&(habia||!vaciado(l0))&&!prefSet(habia?"planHasta":"planDesde",today()))return false;
+  if(q.join()!==q0.join()&&!prefSet("planQuita",q))return false;
   Object.keys(s).forEach(f=>{const i=dowDe(f);if(toca(f)||f>=n&&quedan.indexOf(lunDe(f))<0&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
   nuevos.forEach(f=>{s[f]=null;});
   libres.forEach(l=>DIAS7.forEach(i=>{const f=masDias(l,i);if(esFuerza(p[i])&&!toca(f))s[f]="rest";}));
