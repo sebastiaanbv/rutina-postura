@@ -1099,7 +1099,7 @@ function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return
 function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y=window.scrollY,toca=re=>c.d.some(o=>re.test(o.k));
   weekStats();scheduleRem();if(toca(/^rp_theme$/))applyTheme(loadTheme());
   if(typeof mergeCustom==="function"&&toca(/^rp_(custom|rutinas)$/))mergeCustom();
-  if(v==="home")renderHome();else if(v==="history"){const s=c.dia;if(s){calSel=s;calY=+s.slice(0,4);calM=+s.slice(5,7)-1;}renderHistory();}
+  if(v==="home")renderHome();else if(v==="history"){if(c.dia)calVe(c.dia);renderHistory();}
   else if(v==="progress")renderProgress();else if(v==="settings")renderSettings();
   else if(v==="routine"&&ROUTINES[curRoutine])openRoutine(curRoutine,true);
   else if(v==="editor"&&hayRutina(curRoutine))pintaEditor();

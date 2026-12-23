@@ -2777,7 +2777,8 @@ mano era el riel, que cambia el plan de todas las semanas.
 - **`rp_hoy`** `{date, key}`: la elegida para hoy. Se lee antes que el plan y solo si la fecha es la
   de hoy y la rutina existe; `rp_plan` no se escribe. Va en la copia como cualquier `rp_*`. Si la app
   se queda abierta de un día para otro, Inicio se repinta al volver a ella y, si está a la vista, al
-  pasar la medianoche (`miraDia`, `esperaDia`).
+  pasar la medianoche (`miraDia`, `esperaDia`). El Calendario y Progreso, igual (`alDia`, HU-137), menos con una hoja encima o
+  algo a medio escribir. Si el día elegido era hoy, pasa al nuevo hoy; otro elegido a propósito se queda.
 - **`rp_planes`** `[["AAAA-MM-DD", los siete días de rp_plan], …]` (HU-133): qué plan había cada día. Cada entrada vale
   desde su fecha hasta la de la siguiente; `null` en vez de los siete días es «no se sabe». Lo escribe `apuntaPlan`, desde
   `ponPlan`, al abrir la app y al deshacer en el entrenador. Si al abrir el plan no es el último apuntado (una copia de otra

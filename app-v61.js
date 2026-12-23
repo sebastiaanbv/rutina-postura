@@ -968,6 +968,7 @@ document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.repeat||e.isCompo
 function cierraHoja(id){const h=$(id),c=h.classList;if(!c.contains("show"))return;
   const a=hojasAb.find(x=>x.id===id);cuidaFoco(a&&a.de);
   c.replace("show","sale");hojasAb=hojasAb.filter(x=>x.id!==id);fondoHojas();recolocaAviso();sordoCierre();
+  setTimeout(alDia,0);   /* lo que cambio de dia con ella abierta (HU-137) */
   Promise.all(h.querySelector(".ovcard").getAnimations().map(a=>a.finished)).then(()=>c.remove("sale"),()=>{});}
 /* tocar el velo es la X. No en una hoja donde se escribe (se toca fuera para
    bajar el teclado, y se perderia lo escrito; la nota de hoy no cuenta, que se
@@ -1083,6 +1084,7 @@ function show(v){if(!$(v).classList.contains("active")){focoVista=true;cuidaFoco
   document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$(v).classList.add("active");
   /* la pantalla de primera vez solo tapa Inicio */
   if(v!=="home")verBienvenida(false);
+  if(v==="history")calHoy();   /* HU-137: se dejo en «hoy» otro dia */
   if(v!=="routine"&&v!=="editor")recien=null;if(v!=="editor")cierraBorrador();
   if(v==="guided")requestWake();else{releaseWake();clearRestNotif();toastFuera();iaFinFuera();}
   document.querySelectorAll(".nav .tab").forEach(t=>{const on=t.dataset.v===v;if(on)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");});
@@ -5250,7 +5252,7 @@ function renderWeek(){const fs=[0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)),p=p
   if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu constancia.</div>`;
   const el=$("weekCard");if(el)el.innerHTML=h;}
 /* del riel al dia f del Calendario; y de ahi a la hoja que abria el riel, que cambia ese dia de todas las semanas */
-function verDia(f){calSel=f;calY=+f.slice(0,4);calM=+f.slice(5,7)-1;irA("history","calDay",tocaba(f)?".tocablock .exact":"#calRut");sordo();}
+function verDia(f){calVe(f);irA("history","calDay",tocaba(f)?".tocablock .exact":"#calRut");sordo();}
 const losDias=d=>"los "+DOWLONG[d]+(/s$/.test(DOWLONG[d])?"":"s");
 function cambiaDia(d){irA("home","weekCard");openPlan(d);}
 /* la fila de una rutina en las hojas de elegir: la del riel, la de solo hoy y
@@ -6664,8 +6666,14 @@ function semArmada(){const R=rutinasGuardadas(),l=loadPlan().filter(esFuerza);re
    la de ayer (y lo elegido solo para ayer) ya no vale. Se mira al volver a la
    app y, con Inicio a la vista, al pasar la medianoche (1 s de margen) */
 let tarjetaDia=null,tarjetaDesde=0,diaT=null;
-function miraDia(){if($("home").classList.contains("active")&&(tarjetaDia!==today()||tarjetaDesde!==sinCerrarDesde()))renderHome();else esperaDia();}
+function miraDia(){if($("home").classList.contains("active")&&(tarjetaDia!==today()||tarjetaDesde!==sinCerrarDesde()))renderHome();else{esperaDia();alDia();}}
 function esperaDia(){clearTimeout(diaT);const a=new Date(),m=new Date(a);m.setHours(24,0,1,0);diaT=setTimeout(miraDia,m-a);}
+/* HU-137: Calendario y Progreso tambien se quedaban en ayer. diaVisto: el dia que pintaron. Con una hoja encima o algo a medio
+   escribir no se toca nada; al cerrar la hoja se vuelve a mirar (cierraHoja) */
+let diaVisto=null;
+function alDia(){const v=["history","progress"].find(x=>$(x).classList.contains("active"));if(!v||diaVisto===today()||hojaArriba())return;
+  if([...$(v).querySelectorAll("input,textarea")].some(e=>e===document.activeElement||e.value!==e.defaultValue))return;
+  if(v==="history"){calHoy();renderHistory();}else renderProgress();}
 /* ---------- EL ANCHO QUE SOBRABA (HU-130) ----------
    Desde 1000 px sale al lado lo que en el telefono esta a un toque: en Inicio, lo de hoy; en el Calendario,
    los nombres y la semana; en la guia, los musculos y los pasos. Por debajo no se pinta: ni cuesta ni lo
@@ -6748,7 +6756,12 @@ function mayus(t){return t.charAt(0).toUpperCase()+t.slice(1);}
 /* "2026-10-27" -> "martes 27 de octubre"; de otro año, con el año */
 function diaLargo(k){const d=dlocal(k),y=d.getFullYear();
   return DAYS[d.getDay()]+" "+d.getDate()+" de "+MONTHS[d.getMonth()]+(y===new Date().getFullYear()?"":" de "+y);}
-let calY=null,calM=null,calSel=null;
+let calY=null,calM=null,calSel=null,calDia=null;
+/* calDia: que dia era al elegir calSel. Si se eligio «hoy» y ya es otro dia, el elegido pasa a ser el nuevo hoy, y el mes con el
+   si era el que se miraba; otro elegido a proposito se queda (HU-137) */
+function calHoy(){const h=today();if(calSel!=null&&calSel===calDia&&calDia!==h){if(calSel.slice(0,7)===calY+"-"+String(calM+1).padStart(2,"0"))calVe(h);else calSel=h;}calDia=h;}
+/* el dia f, y su mes */
+function calVe(f){calSel=f;calDia=today();calY=+f.slice(0,4);calM=+f.slice(5,7)-1;}
 /* HU-94: una pantalla lo pide hasta diez veces. loadHist da la misma lista mientras no
    se guarde otra, asi que el indice se recuerda con ella. Va congelado: quien quiera
    anadirle algo, sobre una copia */
@@ -6762,10 +6775,10 @@ function routColor(key){const r=ROUTINES[key];if(!r)return "g";return r.cls==="n
 function calShift(d){calM+=d;if(calM<0){calM=11;calY--;}if(calM>11){calM=0;calY++;}renderHistory();}
 /* HU-69: el detalle del dia sale debajo del mes y en un telefono pequeno no se
    veia: al tocar un dia, la pagina baja sola hasta el */
-function calPick(k){calSel=k;renderHistory();aLaVista($("calDay"));}
-function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
+function calPick(k){calVe(k);renderHistory();aLaVista($("calDay"));}
+function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();diaVisto=today();
   if(calY==null){calY=now.getFullYear();calM=now.getMonth();}
-  if(calSel==null)calSel=today();
+  if(calSel==null)calSel=calDia=today();
   const mesIdx=Object.keys(idx).filter(d=>d.slice(0,7)===calY+"-"+String(calM+1).padStart(2,"0"));
   let ses=0,gym=0;mesIdx.forEach(d=>{idx[d].forEach(x=>{ses++;if(routColor(x.key)==="g")gym++;});});
   /* HU-26: las actividades se cuentan aparte. Sin ninguna, nada cambia aqui */
@@ -6825,7 +6838,7 @@ function semanaCal(dice){const l=lunDe(calSel),fs=[0,1,2,3,4,5,6].map(i=>masDias
   return `<div id="calSem"><h2 class="grouptitle">${esta?"Esta semana":"Esa semana"}<span>${n?n+" "+plural(n,"día","días")+" con algo hecho":""}</span></h2><div class="csl">${fs.map(f=>{const t=dice.todo(f),d=dlocal(f);
     return `<button type="button" data-d="${f}" aria-label="${mayus(diaLargo(f))}: ${t.length?t.map(([c,x])=>(/^toca/.test(c)?"toca ":"")+esc(x)).join(", "):des(f)?"descanso":"nada"}" aria-pressed="${f===calSel}"${f===today()?' aria-current="date"':""} onclick="calDeSemana('${f}')"><span class="d">${DOW[dowDe(f)]} ${d.getDate()}</span><span class="q">${t.length?t.map(([c,x])=>`<span class="cn ${c}">${esc(x)}</span>`).join(""):`<i>${des(f)?"Descanso":"—"}</i>`}</span></button>`;}).join("")}</div></div>`;}
 /* el mes sigue al dia, y el foco se queda en la semana */
-function calDeSemana(f){calSel=f;calY=+f.slice(0,4);calM=+f.slice(5,7)-1;renderHistory();const b=document.querySelector(`#calSem [data-d="${f}"]`);if(b)b.focus({preventScroll:true});}
+function calDeSemana(f){calVe(f);renderHistory();const b=document.querySelector(`#calSem [data-d="${f}"]`);if(b)b.focus({preventScroll:true});}
 
 /* HU-110: lo que falta por apuntar no siempre falta por hacer. 1: quedo a medias y no suma; 2: se conto como
    completo sin llegar, aqui o con el entrenador. Es el mismo dato (completa, HU-106), asi que lo leen igual la
@@ -10957,7 +10970,7 @@ function progHistorial(c){const sem=c.sem,total=Math.max(loadStreak().total||0,c
     +'<br>'+nser+' '+plural(nser,"serie registrada","series registradas")+'</div>';}
 
 /* quieto: se repinta porque se acaba de tocar algo de «Qué hacer ahora» */
-function renderProgress(quieto){
+function renderProgress(quieto){diaVisto=today();
   /* rp_logs se lee y se parsea una sola vez por pintado: cada analisis recibe
      este logs (LOGS, como exChart) y solo lo lee. Hasta v35 cada uno lo volvia
      a leer, 25 veces por pintado. Un bloque nuevo usa c.logs, no loadLogs().

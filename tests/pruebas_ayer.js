@@ -229,4 +229,48 @@
         expect(ve(app,12)).toContain("Tocaba Empuje");ve(app,5);expect(txt(app.$("#calDay"))).toContain("Tocaba Empuje");expect(boton(app,"#calDay","Cambiar los lunes")).toBe(undefined);});
       app.reiniciarMemoria();});
   });
+  /* ---------- HU-137: la app abierta de un dia para otro ---------- */
+  escenario("Ayer y hoy (HU-137) · Calendario y Progreso pasan de día con la app abierta",F.dueno,()=>{
+    const Zn="UTC",M=(n,h)=>F.fecha(n)+"T"+h+":00Z",vuelve=app=>app.doc.dispatchEvent(new app.w.Event("visibilitychange")),
+      /* anoche con esa pantalla a la vista; y dentro(fn), ya hoy */
+      noche=(app,v,fn)=>app.enZona(Zn,()=>{siembra(app,F.dueno());app.w.show("home");app.w.renderHome();app.w.irA(v);if(fn)fn();},M(1,"20:00")),
+      hoy=(app,fn,n)=>app.enZona(Zn,fn,M(n||0,"08:00")),
+      cal=app=>[app.ev("calSel"),app.$("#histBody [aria-current=date]").getAttribute("aria-label").split(/,|, toca/)[0].toLowerCase(),txt(app.$("#calDay .cdt")).toLowerCase()],
+      es=(app,n,m)=>[F.fecha(n),app.w.diaLargo(F.fecha(m==null?n:m)),app.w.diaLargo(F.fecha(n))];
+    test("el Calendario, al volver a la app: el elegido era hoy y pasa al nuevo hoy, con lo suyo; el elegido a propósito se queda",async app=>{
+      await noche(app,"history",()=>expect(cal(app)).toEqual(es(app,1)));
+      await hoy(app,()=>{vuelve(app);expect(cal(app)).toEqual(es(app,0));});
+      /* otro dia, y el propio «ayer» elegido ya hoy */
+      await noche(app,"history",()=>app.w.calPick(F.fecha(5)));await hoy(app,()=>{vuelve(app);expect(cal(app)).toEqual(es(app,5,0));
+        app.w.calPick(F.fecha(1));vuelve(app);app.w.renderHistory();expect(cal(app)).toEqual(es(app,1,0));});app.reiniciarMemoria();});
+    test("también con la pantalla a la vista al dar las doce, y al entrar otra vez; el mes que se mira va con el día",async app=>{
+      const w=app.w,orig=w.setTimeout,puestos=[];w.setTimeout=(f,ms)=>{puestos.push({f:f,ms:ms});return 0;};let m=null;
+      try{await app.enZona(Zn,()=>{siembra(app,F.dueno());w.show("home");w.renderHome();w.irA("history");m=puestos.filter(t=>t.ms>=10000&&t.ms<=15000).pop();expect(!!m).toBe(true);},F.fecha(1)+"T23:59:50Z");
+        await hoy(app,()=>{m.f();expect(cal(app)).toEqual(es(app,0));
+          const sig=puestos[puestos.length-1].ms;expect(sig>3600e3&&sig<=25*3600e3).toBe(true);});}finally{w.setTimeout=orig;}
+      await noche(app,"history");await app.enZona(Zn,()=>w.irA("home"),M(1,"20:01"));await hoy(app,()=>{w.irA("history");expect(cal(app)).toEqual(es(app,0));});
+      /* del 30 de noviembre al 1 de diciembre; y mirando otro mes, no se mueve */
+      for(const [mira,mes] of [[0,"Diciembre 2026"],[-1,"Octubre 2026"]]){await app.enZona(Zn,()=>{siembra(app,F.dueno());w.show("home");w.irA("history");if(mira)w.calShift(mira);},"2026-11-30T20:00:00Z");
+        await app.enZona(Zn,()=>{vuelve(app);expect([app.ev("calSel"),txt(app.$("#histBody .calhead .m"))]).toEqual(["2026-12-01",mes]);},"2026-12-01T08:00:00Z");}
+      app.reiniciarMemoria();});
+    test("desde el riel de Inicio, un día de ayer abre ese día aunque el Calendario se dejara en él ayer",async app=>{
+      await noche(app,"history");await hoy(app,()=>{app.w.irA("home");app.w.verDia(F.fecha(1));expect(app.ev("calSel")).toBe(F.fecha(1));});app.reiniciarMemoria();});
+    test("Progreso se rehace con el día nuevo, con sus plegados abiertos como estaban",async app=>{
+      const mes=()=>txt(app.$("#pgMes>summary"));let a="";
+      await app.enZona(Zn,()=>{siembra(app,Pruebas.conReloj(Zn,"2026-11-30T20:00:00Z",F.dueno));app.w.show("home");app.w.irA("progress");a=mes();app.$("#pgMes").open=true;expect(a).toContain("Noviembre hasta hoy");},"2026-11-30T20:00:00Z");
+      await app.enZona(Zn,()=>{vuelve(app);expect(mes()===a).toBe(false);expect(app.$("#pgMes")?app.$("#pgMes").open:true).toBe(true);expect(txt(app.$("#progBody"))).not.toContain("Noviembre hasta hoy");},"2026-12-01T08:00:00Z");
+      app.reiniciarMemoria();});
+    test("con una hoja abierta o algo a medio escribir no se toca nada; al cerrar la hoja, ya sí",async app=>{
+      let n=0;const w=app.w,cuenta=(f)=>{const h=w.renderHistory,p=w.renderProgress;n=0;w.renderHistory=function(){n++;return h.apply(this,arguments);};w.renderProgress=function(){n++;return p.apply(this,arguments);};try{return f();}finally{w.renderHistory=h;w.renderProgress=p;}};
+      await noche(app,"history",()=>{oye(app);w.openActLog();app.$("#actMin").value="35";});
+      await hoy(app,()=>{cuenta(()=>vuelve(app));expect([n,app.$("#actMin").value,app.ev("calSel")]).toEqual([0,"35",F.fecha(1)]);});
+      /* se guarda en el dia para el que se abrio, y ese queda a la vista */
+      await hoy(app,()=>{w.actGuarda();expect(app.leer("rp_act")[0].date).toBe(F.fecha(1));expect(app.ev("calSel")).toBe(F.fecha(1));});await seVa(app);
+      /* cerrada sin guardar, el dia nuevo */
+      await noche(app,"history",()=>{oye(app);w.openActLog();});await hoy(app,()=>vuelve(app));
+      await cierra(app);expect(cal(app)).toEqual(es(app,0));
+      /* el peso a medio escribir */
+      await noche(app,"progress",()=>{app.progreso("cuerpo");app.$("#bwin").value="71,4";});await hoy(app,()=>{cuenta(()=>vuelve(app));expect([n,app.$("#bwin").value]).toEqual([0,"71,4"]);app.$("#bwin").value="";cuenta(()=>vuelve(app));expect(n).toBe(1);cuenta(()=>vuelve(app));expect(n).toBe(0);});
+      app.reiniciarMemoria();});
+  });
 })();
