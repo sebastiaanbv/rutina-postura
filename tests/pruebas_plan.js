@@ -112,7 +112,7 @@
           const q=an+"/"+pct,ds=app.$$("#weekCard .day");expect(ds).toHaveLength(7);
           /* «Siguiente» (el miercoles que no se fue) no pide mas sitio que «Descanso», y con letra grande hay icono */
           const ve=(d,q)=>ds[d].querySelector(q).getClientRects().length>0;
-          expect([q,ve(2,".tx"),ve(2,".ic")]).toEqual([q,pct===100,pct>100]);
+          expect([q,ve(2,".tx"),ve(2,".ic")]).toEqual([q,pct<200,pct===200]);
           if(ds[2].querySelector(".tag").scrollWidth>ds[6].querySelector(".tag").scrollWidth+2)mal.push(q+" Siguiente");
           if(h.scrollWidth>h.clientWidth)mal.push(q+" inicio "+h.scrollWidth);
           app.w.openPlan(0);

@@ -522,23 +522,38 @@
       a.f.forEach((f,i)=>expect(b.f[i]).toBeCloseTo(f*1.3,1));
       /* la curva gana el alto de las etiquetas mas grandes, no lo pierde */
       expect(b.h).toBeGreaterThan(a.h);});
-    test("el riel de la semana: nombres con la letra de serie; cuando ya no caben ni cuatro letras, la sigla de cada rutina, y un icono en el descanso y sin asignar",async app=>{
+    test("el riel de la semana: nombres con la letra de serie; cuando ya no caben ni cuatro letras, la sigla de cada rutina, y un icono en el descanso y sin asignar; en dos filas caben más tiempo",async app=>{
       const ve=(t,c)=>{const x=t.querySelector("."+c);return !!x&&x.getClientRects().length>0;},
         riel=()=>app.$$("#weekCard .day .tag").map(t=>(ve(t,"tx")?"texto":"")+(ve(t,"ab")?"sigla":"")+(ve(t,"ic")?"icono":""));
       try{await telefono(app,375,100);expect(riel()).toEqual(Array(7).fill("texto"));
         await telefono(app,320,100);expect(riel()).toEqual(Array(7).fill("texto"));
-        await telefono(app,320,130);expect(riel()).toEqual(["sigla","sigla","sigla","icono","sigla","icono","icono"]);
+        const SG=["sigla","sigla","sigla","icono","sigla","icono","icono"];
+        await telefono(app,360,130);expect(riel()).toEqual(SG);
+        /* a 320 px van en dos filas (HU-110): con la columna de 71 px el nombre cabe al 130 %, y al 200 % ya no */
+        await telefono(app,320,130);expect(riel()).toEqual(Array(7).fill("texto"));
+        await telefono(app,320,200);expect(riel()).toEqual(SG);
         await telefono(app,430,130);expect(riel()).toEqual(Array(7).fill("texto"));}
       finally{deVuelta(app);}
       /* el nombre sigue ahi para quien lo necesite: la hoja del plan lo dice entero */
       expect(app.texto("#weekCard .day .tag .tx")).toBe("Empuje");});
     test("el nombre de cada día se lee entero en el riel (también «Descanso»), siempre que el riel lleve texto",async app=>{
       const mal=[];
-      try{for(const [w,pct] of [[320,100],[360,100],[375,100],[390,100],[430,130]]){await telefono(app,w,pct);
+      try{for(const [w,pct] of [[320,100],[320,130],[360,100],[375,100],[390,100],[430,130]]){await telefono(app,w,pct);
           const ks=Object.keys(app.ev("ROUTINES")).concat("rest","next:gym");
           for(let i=0;i<ks.length;i+=7){app.w.jset("rp_plan",[0,1,2,3,4,5,6].map(j=>ks[i+j]||null));app.w.renderWeek();
             app.$$("#weekCard .day .tag").forEach(x=>{const tx=x.querySelector(".tx");expect(tx.getClientRects().length).toBeGreaterThan(0);
               if(x.scrollWidth>x.clientWidth||x.scrollHeight>x.clientHeight+1)mal.push(w+" px al "+pct+" %: "+tx.textContent+" "+x.scrollWidth+" en "+x.clientWidth);});}}}
+      finally{app.sembrar(F.dueno);deVuelta(app);}
+      expect(mal).toEqual([]);});
+    test("cada día de «Tu semana» y de «¿Qué días entrenas?» mide 44 px o más, sin que nada se salga (HU-110)",async app=>{
+      const mal=[],d=app.doc.documentElement,mide=(q,s)=>{const l=app.$$(s),filas=[...new Set(l.map(b=>Math.round(b.getBoundingClientRect().top)))];expect([q,l.length]).toEqual([q,7]);
+        l.forEach((b,i)=>{const r=b.getBoundingClientRect();if(r.width<44||r.height<44||r.left<0||r.right>d.clientWidth)mal.push([q,s,i,r.left,r.width,r.height].join(" "));});
+        if(d.scrollWidth>d.clientWidth)mal.push(q+" se sale "+d.scrollWidth);return filas.map(y=>l.filter(b=>Math.round(b.getBoundingClientRect().top)===y).length);};
+      try{for(const D of [F.dueno,F.madre]){app.sembrar(D);
+          for(const w of [320,341,342,360,390,430,820,1180])for(const pct of [100,130,200]){await telefono(app,w,pct);tab(app,"home");app.w.renderHome();const q=w+"/"+pct,f=mide(q,"#weekCard .day");
+            /* cuatro y tres, no seis y uno; y en una sola fila en cuanto caben */
+            if(w<342)expect([q,f]).toEqual([q,[4,3]]);else if(w<=430)expect([q,f]).toEqual([q,[7]]);else expect(["4,3","7"]).toContain(f.join());
+            app.w.pideSemana();mide(q,".semdias button");app.calma();app.w.history.back();await app.hasta(()=>!app.$(".ov.show"),1000,"la hoja cerrada");}}}
       finally{app.sembrar(F.dueno);deVuelta(app);}
       expect(mal).toEqual([]);});
     test("en la curva, el mínimo del eje y la última fecha no se pisan",async app=>{

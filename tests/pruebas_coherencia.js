@@ -346,7 +346,9 @@
       const ve=()=>app.$$("#weekCard .day").map(d=>[...d.querySelectorAll(".tag>*")].filter(x=>x.getClientRects().length).map(x=>x.classList.contains("ab")?x.innerText.trim():x.tagName.toLowerCase()).join("+"));
       pon(app,{rp_plan:["salud_fuerza_a",null,"salud_fuerza_b",E,"salud_equilibrio",P,"rest"],rp_history:[]});
       try{ancho(360,130);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Emp","Equ","Pie","svg"]);
-        ancho(320,200);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Em","Eq","Pi","svg"]);
+        ancho(360,200);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Em","Eq","Pi","svg"]);
+        /* a 320 px van en dos filas (HU-110) y la sigla cabe entera */
+        ancho(320,200);app.w.renderHome();expect(ve()).toEqual(["A","svg","B","Emp","Equ","Pie","svg"]);
         ancho(390,100);app.w.renderHome();expect(app.$$("#weekCard .ab").filter(x=>x.getClientRects().length)).toEqual([]);
         const ks=Object.keys(app.ev("ROUTINES")),S=ks.map(k=>app.w.planSigla(k));expect(new Set(S).size).toBe(ks.length);
         /* todos con su visto, que tambien tiene que caber al lado de la letra del dia */

@@ -778,6 +778,9 @@ apunta una serie**: lo que se registra, se registra mirando.
       de «Em…»: «A», «B», «Equ», o las iniciales si son varias palabras (`planSigla`). Hasta la v53 era
       un icono, y no decía cuál de las tres era (HU-103). Por debajo de 15 em, dos letras; de 13, el visto
       del día cumplido baja al pie, porque no cabe junto a la letra. Con la letra de serie no salta.
+      Con menos de 308 px, que son siete días de 44 (un teléfono de 320 px, o la media pantalla con la
+      letra al doble), va en dos filas de cuatro y tres (HU-110), como «¿Qué días entrenas?»: medía
+      40 px por día. La columna es allí casi el doble, y el nombre aguanta hasta 11 em.
     - **Lista de ejercicios**: la figura grande de la fila «siguiente» vuelve a 46 px cuando no
       deja los 7 em de «Calentamiento» (a 320 px ya pasaba de su columna). Por debajo de 20 em
       (320 a 390 px al 130 %) el sitio sale de la flecha y los márgenes, **no del dibujo**
