@@ -238,11 +238,12 @@
       limpio(app,()=>Object.assign(espalda(TIR),{rp_excluidos:{jalon_pecho:{date:F.fecha(3),motivo:"gusto"}},rp_pain:{remo_maquina:[F.fecha(9),F.fecha(2)]}}));
       const q=app.w.queSumar("espalda");expect(["jalon_pecho","remo_maquina"]).not.toContain(q.id);expect(app.ev("MUSC")[q.id].espalda).toBe(1);
       limpio(app,lateral({rp_pain:{elevaciones_laterales:[F.fecha(9),F.fecha(2)]}}));app.w.renderProgress();
-      expect(boton(app)).toBe(null);expect(mas(app)).toHaveLength(1);});
+      expect(boton(app)).toBe(null);expect(app.texto("#debil")).toContain("Con molestia: no sumes aún");});
 
     test("con una molestia anotada en otro ejercicio de ese músculo tampoco propone sumarle, y dice por qué; pasado un mes, sí",app=>{
       limpio(app,lateral({rp_pain:{press_hombro_db:[F.fecha(2)]}}));app.w.renderProgress();
-      expect(boton(app)).toBe(null);expect(app.texto("#debil")).toContain("Anotaste una molestia ahí");
+      expect(boton(app)).toBe(null);const r=app.$("#debil");
+      expect([r.classList.contains("corta"),r.getAttribute("role"),txt(r.querySelector(".mplan"))]).toEqual([true,null,"Con molestia: no sumes aún"]);expect(app.texto("#musBloque")).not.toContain("Tu punto débil");
       limpio(app,lateral({rp_pain:{press_hombro_db:[F.fecha(40)]}}));app.w.renderProgress();
       expect(!!boton(app)).toBe(true);expect(app.texto("#debil")).not.toContain("molestia");});
 
@@ -385,7 +386,7 @@
     test("con una molestia anotada en ese músculo, o en descarga, dice lo que da el plan y no ofrece sumar",app=>{
       const con=x=>{semana(app,DCASA(x),[1,2,3,4]);ve(app);const r=fila(app,"espalda");return [txt(r.querySelector(".mplan")),r.getAttribute("role"),app.$$("#musBloque [data-mas]").map(b=>b.dataset.mas)];};
       const sano=con({});expect(sano[1]).toBe("button");expect(sano[2]).toContain("biceps");
-      const duele=con({rp_pain:{remo_db:[F.fecha(3)]}});expect(duele.slice(0,2)).toEqual(["Tu plan da 4",null]);
+      const duele=con({rp_pain:{remo_db:[F.fecha(3)]}});expect(duele.slice(0,2)).toEqual(["Con molestia: no sumes aún",null]);
       /* ni los que ese ejercicio trabaja de paso; los demas, si */
       ["espalda","biceps","delt_posterior"].forEach(m=>expect(duele[2]).not.toContain(m));expect(duele[2]).toContain("pecho");
       /* pasadas cuatro semanas, otra vez */
