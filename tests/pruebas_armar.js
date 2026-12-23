@@ -225,6 +225,10 @@
       const l=["hack_squat","prensa_inclinada","press_banca_db","fondos_paralelas","jalon_pecho","remo_maquina","press_hombro_db","elevaciones_laterales","curl_barra","curl_predicador","extension_triceps_polea","curl_femoral_sentado","elevacion_pantorrilla"];
       app.sembrar(masa());app.reiniciarMemoria();app.w.mergeCustom();const m=app.w.guardaRutina({name:"Todo",group:"Gimnasio",list:l,ordena:true});await edita(app,m,masa({rp_rutinas:app.leer("rp_rutinas")}));expect(min(app,m)>75).toBe(true);await corta(app);expect(dice(app)).toContain("Más corta: Todo");toca(app,"Aplicar");
       expect(min(app,m)<=60).toBe(true);expect(app.ev("puestosFijos('"+m+"')").length>=6).toBe(true);app.reiniciarMemoria();});
+    test("si otra pestaña cambió la rutina con la propuesta a la vista, no la pisa: lo dice, y al volver a pedirla sale con lo nuevo",async app=>{
+      const k="gym_empuje";await edita(app,k);await corta(app);const id=app.ev("puestosFijos('gym_empuje').filter(x=>!x.w)[0].id");localStorage.setItem("rp_doses",JSON.stringify({[k]:{[id]:{sets:5}}}));const a=rp();
+      for(let i=0;i<2;i++){toca(app,"Aplicar");await app.espera(40);expect(dice(app)).toContain("Ya no se puede: la rutina cambió desde esta propuesta. Cierra y vuelve a abrirla.");expect(rp()).toEqual(a);}
+      toca(app,"45");toca(app,"60");toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(min(app,k)<=60).toBe(true);app.reiniciarMemoria();});
     test("a 320 px con la letra al 200 % nada se sale y todo se toca",async app=>{const w0=app.frame.style.width,r=app.doc.documentElement;
       try{app.frame.style.width="320px";await edita(app,"gym_pierna");r.style.fontSize="200%";await corta(app);const b=hoja(app);app.$$("#planBody details").forEach(d=>{d.open=true;});expect(b.scrollWidth<=b.clientWidth+1).toBe(true);
         app.$$("#planBody button,#planBody summary").concat(app.$$("#editor .edpie button")).filter(x=>x.offsetParent).forEach(x=>{const q=x.getBoundingClientRect();expect([llano(x.textContent),q.height>=43.5&&q.width>=43.5,q.right<=321]).toEqual([llano(x.textContent),true,true]);});}
@@ -243,12 +247,16 @@
   /* HU-120: lo que un entrenador quitaria con cada cosa que duele (no) y lo que, compartiendo musculo, si dejaria (si). Escrito
      aqui a mano, sin mirar la tabla de la app: fuera de esas dos listas manda la regla de siempre */
   const DUELE={press_hombro_db:{si:"extension_triceps_polea",no:"press_hombro_db press_banca_db fondos_paralelas flexiones flexiones_inclinadas aperturas_db cruce_poleas elevaciones_laterales extension_triceps_sobrecabeza_polea extension_triceps_db press_frances pullover_polea colgado_escapular circulos_brazos"},
-    press_banca_db:{si:"extension_triceps_polea",no:"press_banca_db fondos_paralelas flexiones flexiones_pared flexiones_inclinadas aperturas_db cruce_poleas pec_deck press_hombro_db press_frances extension_triceps_sobrecabeza_polea"},
-    jalon_pecho:{si:"remo_maquina remo_polea pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado",no:"jalon_pecho pullover_polea colgado_escapular press_hombro_db remo_invertido extension_triceps_sobrecabeza_polea"},
+    press_banca_db:{si:"extension_triceps_polea",no:"press_banca_db fondos_paralelas flexiones flexiones_pared flexiones_inclinadas aperturas_db cruce_poleas pec_deck press_hombro_db press_frances extension_triceps_sobrecabeza_polea pullover_polea colgado_escapular"},
+    /* el hombro, y no solo el musculo que lo mueve: apoyarse en el, llevarlo arriba o estirarlo con peso */
+    elevaciones_laterales:{si:"",no:"elevaciones_laterales press_hombro_db fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pullover_polea aperturas_db colgado_escapular wall_angels circulos_brazos"},
+    rotacion_externa_db:{si:"jalon_pecho remo_maquina remo_polea remo_db remo_banda",no:"rotacion_externa_db elevaciones_laterales press_hombro_db fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pullover_polea aperturas_db colgado_escapular wall_angels"},
+    pec_deck:{si:"extension_triceps_polea",no:"pec_deck cruce_poleas aperturas_db press_banca_db fondos_paralelas flexiones press_hombro_db press_frances extension_triceps_sobrecabeza_polea colgado_escapular"},
+    jalon_pecho:{si:"remo_maquina remo_polea remo_db pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado",no:"jalon_pecho pullover_polea colgado_escapular press_hombro_db remo_invertido extension_triceps_sobrecabeza_polea press_frances fondos_paralelas fondos_banco"},
     hack_squat:{si:"maquina_gluteo hip_thrust_db abductores_maquina",no:"hack_squat prensa_inclinada sentadilla_smith sentadilla_goblet sentadilla_bulgara zancadas_db zancada_estatica extension_cuadriceps sentadilla_aire"},
-    curl_barra:{si:"remo_maquina remo_polea",no:"curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado jalon_pecho remo_invertido"},
-    peso_muerto_rumano_db:{si:"curl_femoral curl_femoral_sentado maquina_gluteo abductores_maquina abduccion_banda",no:"peso_muerto_rumano_db hiperextension_banco hip_thrust_db puente_gluteo_banda remo_inclinado bisagra_cadera_pie"},
-    maquina_gluteo:{si:"curl_femoral curl_femoral_sentado",no:"maquina_gluteo hip_thrust_db hack_squat prensa_inclinada sentadilla_bulgara zancadas_db peso_muerto_rumano_db"},
+    curl_barra:{si:"remo_maquina remo_polea",no:"curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado jalon_pecho remo_invertido colgado_escapular caminata_granjero"},
+    peso_muerto_rumano_db:{si:"curl_femoral curl_femoral_sentado maquina_gluteo abductores_maquina abduccion_banda",no:"peso_muerto_rumano_db hiperextension_banco hip_thrust_db puente_gluteo_banda remo_inclinado remo_polea sentadilla_smith bisagra_cadera_pie"},
+    maquina_gluteo:{si:"curl_femoral curl_femoral_sentado",no:"maquina_gluteo hip_thrust_db hack_squat prensa_inclinada sentadilla_bulgara zancadas_db peso_muerto_rumano_db aductores_maquina"},
     extension_triceps_polea:{si:"",no:"extension_triceps_polea extension_triceps_sobrecabeza_polea press_frances fondos_paralelas press_banca_db press_hombro_db flexiones"}};
   const duele=(app,id,l)=>(l||app.ev("dolidos()")).find(d=>{const D=DUELE[d],en=q=>!!D&&D[q].split(" ").indexOf(id)>=0;return en("no")||!en("si")&&!app.ev("sinDolor('"+id+"',['"+d+"'])");});
   /* lo que tiene que cumplir cualquiera de ellas. Devuelve lo que falla */
@@ -306,6 +314,22 @@
       /* en casa, sin pierna que entrenar, un dia de pierna no es un entreno: van menos dias y lo dice */
       pon(app,masa({rp_prefs:{goal:"masa",material:"casa",visto:true},rp_pain:{sentadilla_goblet:[hace[0]]}}));const y=mira(app,sem(4,45));expect(y.n).toContain("Van 3 días y no 4");expect(y.d.filter(k=>/^r_/.test(k||"")).length).toBe(3);});
 
+    test("la tabla de lo que carga cada zona, por cualquiera de los que pueden doler: el hombro no lleva fondos ni nada por encima de la cabeza, ni la espalda baja una barra encima (HU-120)",async app=>{
+      await carga(app);pon(app,masa());const sano=(id,d)=>app.ev("arSano('"+id+"',['"+d+"'])"),mal=[],l=t=>t.split(" ");
+      const HOMBRO=l("press_hombro_db elevaciones_laterales rotacion_externa_db pec_deck_inverso vuelos_posteriores_ligeros reverse_fly banda_pull_apart circulos_brazos wall_angels"),ARRIBA=l("press_hombro_db press_frances extension_triceps_sobrecabeza_polea extension_triceps_db colgado_escapular pullover_polea"),APOYO=l("fondos_paralelas fondos_banco");
+      const NO=[[HOMBRO,ARRIBA.concat(APOYO,"aperturas_db")],[l("jalon_pecho colgado_escapular"),ARRIBA.concat(APOYO)],[["pullover_polea"],ARRIBA.concat(APOYO,"jalon_pecho")],[l("pec_deck cruce_poleas aperturas_db press_banca_db fondos_paralelas fondos_banco flexiones flexiones_pared"),ARRIBA.concat(APOYO,"flexiones")],
+        [l("peso_muerto_rumano_db hiperextension_banco bisagra_cadera_pie gato_camello_pie gato_camello bird_dog"),l("peso_muerto_rumano_db hiperextension_banco remo_inclinado remo_polea sentadilla_smith")],[["remo_inclinado"],l("peso_muerto_rumano_db hiperextension_banco")],
+        [l("maquina_gluteo hip_thrust_db puente_gluteo_banda abductores_maquina abduccion_banda"),["aductores_maquina"]],[["aductores_maquina"],l("abductores_maquina zancadas_db zancada_estatica sentadilla_bulgara")],
+        [l("curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado"),l("jalon_pecho remo_invertido colgado_escapular caminata_granjero")],[l("extension_triceps_polea press_frances extension_triceps_db extension_triceps_sobrecabeza_polea"),APOYO.concat(l("press_banca_db press_hombro_db colgado_escapular"))]];
+      NO.forEach(([D,L])=>D.forEach(d=>L.forEach(id=>{if(sano(id,d))mal.push(d+" deja "+id);})));
+      /* y no se pasa: con cada zona queda con que entrenar lo demas */
+      const SI=[[l("press_hombro_db elevaciones_laterales rotacion_externa_db pec_deck_inverso"),l("jalon_pecho remo_maquina remo_polea extension_triceps_polea pec_deck curl_barra")],[["jalon_pecho"],l("press_banca_db remo_maquina extension_triceps_polea elevaciones_laterales")],[["peso_muerto_rumano_db"],l("prensa_inclinada hack_squat curl_femoral_sentado maquina_gluteo remo_maquina jalon_pecho")],
+        [["elevaciones_laterales"],["press_banca_db"]],[l("jalon_pecho pullover_polea rotacion_externa_db pec_deck_inverso press_hombro_db"),["remo_db"]],[["maquina_gluteo"],l("curl_femoral_sentado extension_cuadriceps")],[["hack_squat"],l("maquina_gluteo curl_femoral_sentado aductores_maquina")]];
+      SI.forEach(([D,L])=>D.forEach(d=>L.forEach(id=>{if(!sano(id,d))mal.push(d+" quita "+id);})));
+      /* uno suyo, por su gesto: su press por encima de la cabeza no vale con el hombro mal */
+      pon(app,masa({rp_custom:{u_mio:{name:"Press militar de pie",type:"reps",sets:3,reps:10,rest:90,load:true,zona:"delt_anterior",eq:"barra",steps:["Uno"]}}}));if(app.ev("patronDe('u_mio')")!=="empuje_v")mal.push("el suyo no se leyó: "+app.ev("patronDe('u_mio')"));if(sano("u_mio","elevaciones_laterales"))mal.push("deja uno suyo de hombro");
+      expect(mal).toEqual([]);});
+
     const duelen=(l,n)=>({rp_pain:Object.fromEntries(l.map(id=>[id,[F.fecha(n||2)]]))}),DE_CASA=["flexiones_pared","sentadilla_silla","remo_banda","puente_gluteo_banda","abduccion_banda"];
     /* lo que duele o no se firmaria. Devuelve lo que falla */
     const mala=(app,l,x)=>{const mal=[];x.R.forEach(r=>r.T.concat(r.W,r.al).forEach(id=>{const d=duele(app,id,l);if(d)mal.push(d+": "+r.n+" lleva "+id);}));
@@ -317,9 +341,22 @@
       await carga(app);const mal=[],K=Object.keys(DUELE),casos=K.map(d=>[d]).concat([["press_hombro_db","hack_squat"],["jalon_pecho","peso_muerto_rumano_db"],["press_banca_db","curl_barra"],["maquina_gluteo","press_hombro_db"]]);
       for(const l of casos)for(const [d,m] of [[2,60],[3,60],[3,75],[4,60],[5,60],[6,45]]){pon(app,masa(duelen(l)));const o=sem(d,m),x=mira(app,o),q=l.join("+")+" "+d+"/"+m+": ";if(x.e){mal.push(q+x.e);continue;}
         mal.push(...mala(app,l,x).map(t=>q+t));
-        /* corto solo vale si lo que se trabaja ese dia ya cumple su semana */
-        x.R.forEach(r=>{const falta=Object.keys(r.su).some(z=>r.su[z]>=2&&x.g[z][0]<x.g[z][1]-1.5);if(r.M>m)mal.push(q+r.n+" dura "+r.M);if(r.T.length<4||r.M<Math.min(m*(falta?.6:.5),40))mal.push(q+r.n+" se queda en "+r.T.length+" ejercicios y "+r.M+" min");});}
+        /* corto solo vale si lo que se trabaja ese dia ya cumple su semana, o si asi salen los dias que pidio */
+        x.R.forEach(r=>{const falta=Object.keys(r.su).some(z=>r.su[z]>=2&&x.g[z][0]<x.g[z][1]-1.5);if(r.M>m)mal.push(q+r.n+" dura "+r.M);if(r.T.length<4||r.M<Math.min(m*(falta&&x.R.length<d?.6:.5),40))mal.push(q+r.n+" se queda en "+r.T.length+" ejercicios y "+r.M+" min");});}
       expect(mal).toEqual([]);});
+    /* con la rodilla mal decia «Van 3 días y no 4: un día de pierna se queda casi vacío», y enseñaba un «Pierna 2» lleno de brazo y hombro */
+    test("lo que se enseña y la razón del reparto dicen lo mismo, y no se quita un día si repartiendo de otra forma salen los que pidió (HU-120)",async app=>{
+      await carga(app);const mal=[],N={empuje:"Empuje",tirón:"Tirón",pierna:"Pierna",torso:"Torso","cuerpo entero":"Cuerpo entero"},CUANTOS={"un día":1,"dos días":2,"tres días":3},menos={};
+      for(const l of Object.keys(DUELE).map(d=>[d]).concat([["press_hombro_db","hack_squat"],["jalon_pecho","peso_muerto_rumano_db"]]))for(const [d,m,v,casa] of [[3,60,0],[4,60,0],[4,60,1],[5,60,0],[5,60,1],[6,60,0],[3,60,0,1]]){pon(app,masa(Object.assign(duelen(l),casa?{rp_prefs:{goal:"masa",material:"casa",visto:true}}:{})));const x=mira(app,sem(d,m),v),q=l.join("+")+" "+d+"/"+m+" v"+v+(casa?" casa":"")+": ";if(x.e){mal.push(q+x.e);continue;}
+        const hay=t=>x.nom.filter(n=>n.replace(/ \d+$/,"")===N[t]).length,a=/Van (\d) días y no (\d)/.exec(x.n),b=/un día de (cuerpo entero|\S+) se queda/.exec(x.n),c=/lo que queda de (cuerpo entero|\S+) no da para (un día|dos días|tres días)/.exec(x.n);
+        if(a?+a[1]!==x.R.length||+a[2]!==d:x.R.length!==d)mal.push(q+"salen "+x.R.length+" y dice: "+x.n.slice(0,120));if(a)menos[l.join("+")]=1;
+        if(b&&hay(b[1]))mal.push(q+"«"+b[0]+"», y enseña "+x.nom);if(c&&!(hay(c[1])>0&&hay(c[1])<CUANTOS[c[2]]))mal.push(q+"«"+c[0]+"», y enseña "+x.nom);
+        const e=/Van de ([^:]+): [^.]*repartido en (.+?), un día/.exec(x.n);if(e&&e[1]===e[2])mal.push(q+e[0]);
+        if((a||/Van de /.test(x.n))&&!/se queda |no da para|así se cubre más/.test(x.n))mal.push(q+"no dice por qué: "+x.n.slice(0,160));}
+      expect(mal).toEqual([]);
+      pon(app,masa(duelen(["hack_squat"])));const x=mira(app,sem(4,60)),p=x.R.filter(r=>/^Pierna/.test(r.n));expect(x.R.length).toBe(4);expect(p.length).toBe(1);
+      /* y ese dia de pierna es de pierna */
+      expect(Object.keys(p[0].su).filter(z=>["cuadriceps","isquios","gluteo","gemelo","aductores"].indexOf(z)<0)).toEqual([]);expect(x.n).toContain("Van de empuje, tirón, pierna y torso: con lo que te molesta, lo que queda de pierna no da para dos días.");});
     test("una molestia quita lo que la carga y no el músculo entero: con el press de hombro queda tríceps, y con el jalón, espalda y bíceps (HU-120)",async app=>{
       await carga(app);const g=(l,d,m)=>{pon(app,masa(duelen(l)));return mira(app,sem(d,m));};
       const a=g(["press_hombro_db"],3,75);expect(a.nom.some(n=>/^Empuje/.test(n))).toBe(false);expect(a.g.triceps[0]>=6).toBe(true);expect(a.g.pecho[0]>=9).toBe(true);expect(a.g.espalda[0]>=12).toBe(true);
