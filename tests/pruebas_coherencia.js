@@ -141,6 +141,13 @@
       app.reiniciarMemoria();app.sembrar(F[j]);abre(app,"progress");
       const t=app.progresoEntero().textContent.replace(/\s+/g," ");if(j!=="madre")expect(t).toMatch(/\d %/);
       expect((t.match(PEGADO)||[""])[0]).toBe("");}));
+    /* HU-100: era «Asistente» en unos sitios y «Entrenador» en otros. Lo que no lee nadie (los comentarios, lo que
+       se le dice al modelo y la clave de su tema en Ajustes) se queda */
+    test("un solo nombre para la ayuda con IA: nada de lo que se lee dice «asistente»",async()=>{
+      const lee=u=>fetch("../"+u,{cache:"no-store"}).then(r=>r.text()),s=[await fuente(),await lee("entrenador.js")].join("\n").replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"")
+        .replace(/^const IA_SIS_\w+=.*$/gm,"").replace(/"asistente"|\basistente:\{/g,"");
+      expect(s.length).toBeGreaterThan(200000);expect(s.split("\n").filter(l=>/asistente/i.test(l)).map(l=>/.{0,40}asistente.{0,30}/i.exec(l)[0])).toEqual([]);});
+
     test("los textos escritos en el código, también (los porqués de la propuesta, Estancado)",async()=>{
       const s=(await fuente()).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<style>[\s\S]*?<\/style>/,"");
       expect(s.match(/[^\n]{0,20}[a-záéíóúñ] \d+%[^\n]{0,15}/g)||[]).toEqual([]);});
