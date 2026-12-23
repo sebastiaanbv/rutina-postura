@@ -8638,7 +8638,7 @@ function todayTarget(k,id,LOGS,normal){const m=metaDe(k,id,LOGS,normal),t=m&&sin
 function sinApretar(k,id,t,LOGS){if(!reglaObjetivo().frenoSerie||t.nuevo||t.subeCarga||t.mantiene||t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio)return t;
   const [u,p]=partida(k,id,LOGS||loadLogs(),2),vale=x=>t.a!=null?ayudaDe(x)===t.a:Math.abs((Number(x.w)||0)-t.w)<1e-9,
     s=u&&u.sets.find(vale),m=s?alLimite(id,u,vale):null,min=rangoEn(k,id)[0],r1=repsDe(s),q=p&&p.sets.find(vale);
-  if(m==null||Math.max(min,r1)>=t.reps||m>0&&q&&repsDe(q)===r1&&alLimite(id,p,vale)===m)return t;
+  if(m==null||Math.max(min,r1)>=t.reps||rirMin(u)>0&&q&&repsDe(q)===r1&&alLimite(id,p,vale)===m)return t;
   const r=m===0&&rirDe(s)===0?Math.max(min,r1-1):r1,menos=r<r1,n={w:t.w,reps:r,frena:true},
     que=t.a!=null?kgAyuda(t.a)+" × "+r:t.w>0?fmtW(t.w)+" kg × "+r:r+" "+plural(r,"repetición","repeticiones"),
     /* en el techo, el escalon se sigue ofreciendo: «Usa una banda más dura, o …» */
@@ -9001,6 +9001,12 @@ function mejoraA(id,b,a,peso){const x=perfE(id,b,peso),y=perfE(id,a,peso),n=Math
 function avanzaE(id,l,m,peso,R){const n=Math.min(...l.map(r=>r.sets.length)),v=[],media=a=>a.reduce((x,y)=>x+y,0)/a.length;
   l.forEach((r,i)=>{const x=mediaE(id,r,n,m,peso);v.push(i&&!perfE(id,r,peso).v?Math.min(x,v[i-1]):x);});
   return l.slice(-3).some(r=>subePeso(id,r,l.slice(0,-3)))||media(v.slice(-3))>media(v.slice(0,-3))*(R.estancadoIgual?MEJORA:0.995);}
+/* HU-116: al limite la app pide repetir, o una menos, y lo que avanza es lo que sobra: 30 × 9 al fallo y luego
+   30 × 8 dejando dos es ir a mas. Las tres ultimas contra las de antes, contando lo hecho mas lo que se dijo que
+   sobraba, en las series que traen la reserva en todas las sesiones. Solo en masa: es alli donde se frena asi */
+function ganaReserva(l,id,m,R){const I=l[0].sets.map((s,i)=>i).filter(i=>l.every(r=>rirDe(r.sets[i])!=null));if(!R.frenoSerie||!I.length)return false;
+  const v=l.map(r=>I.reduce((t,i)=>{const s=r.sets[i],n=repsDe(s)+rirDe(s);return t+(m==="reps"?n:e1rm(cargaEf(id,s,r.date),n));},0)),media=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  return media(v.slice(-3))>media(v.slice(0,-3))*MEJORA;}
 /* una sesion medida en reps solo cuenta en sobrecarga y radar si el
    ejercicio es de fuerza (tag carga) y su indicacion deja subir reps (no
    sinPasarTope). La postura y el cuello tambien se registran en reps, pero
@@ -9099,7 +9105,8 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
    de peso haciendo lo mismo no es perder fuerza.
    HU-107: el dia que dolia esa zona no es una marca: parar no es estancarse.
    HU-113: ni lo es avanzar de otra manera (avanzaE): subir de peso, o mover mas
-   entre todas las series aunque la mejor siga igual */
+   entre todas las series aunque la mejor siga igual. HU-116: o que lo mismo
+   cueste menos (ganaReserva) */
 function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo(),marcas=sinDescarga(logs),P=loadPain();
   Object.keys(marcas).forEach(id=>{if(warm[id])return;
     let recs=delRango(id,marcas[id].filter(r=>r.sets&&r.sets.length&&r.date>=from&&!dueleEl(id,r.date,P)));   /* HU-112 */
@@ -9118,7 +9125,7 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
     const vals=mismas.map(p=>p.v),mejor=Math.max.apply(null,vals);
     const ult3=vals.slice(-3);
     if(ult3.length===3&&ult3.every(v=>v<mejor*(R.estancadoIgual?1.005:0.995))&&vals.indexOf(mejor)<vals.length-3
-      &&!avanzaE(id,mismas.map(p=>p.r),m,pc,R)&&!appMantiene(id,ultima,logs))
+      &&!avanzaE(id,mismas.map(p=>p.r),m,pc,R)&&!ganaReserva(mismas.map(p=>p.r),id,m,R)&&!appMantiene(id,ultima,logs))
       out.push({id:id,name:(EX[id]||{}).name||id,sesiones:mismas.length,m:m,mejor:mejor});});
   return out;}
 
@@ -9128,8 +9135,9 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
    curva, que lo pregunta en doce, no vuelve a recorrer el historial (HU-81) */
 function puntosFuerza(LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds(),out=[];
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id])return;
-    const pts=[];logs[id].forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{const c=cargaEf(id,s.w,r.date);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps);if(v>best)best=v;}});
-      if(best>0)pts.push({date:r.date,v:best,w:pesoEnRango(id,r)});});
+    const pts=[];logs[id].forEach(r=>{let best=0;const con=[];(r.sets||[]).forEach((s,i)=>{const c=cargaEf(id,s.w,r.date);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps),q=rirDe(s);if(v>best)best=v;if(q!=null)con[i]=e1rm(c,s.reps+q);}});
+      /* c: cada serie, con lo que sobraba (HU-116) */
+      if(best>0)pts.push({date:r.date,v:best,w:pesoEnRango(id,r),c:con});});
     if(pts.length>2)out.push({z:zonaFuerza(id),pts:pts});});
   return out;}
 /* HU-113: lo de ahora es la mejor de las tres ultimas sesiones, no la ultima: tras subir de peso se vuelve al
@@ -9137,11 +9145,12 @@ function puntosFuerza(LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmId
 function fuerzaDe(pts,desde){return Math.max(...pts.slice(-3).filter(p=>p.date>=desde).map(p=>p.v));}
 /* y se dice que baja si pasa en varios (dos o mas, y uno de cada tres) y en varias sesiones: las tres ultimas, todas
    de estos 28 dias, por debajo de las tres de entonces y sin haber subido de peso. La vuelta de un paron no cuenta:
-   empieza mas suave a proposito */
-function bajaEnVarios(P){const h=dOffset(28),par=reglaObjetivo().paronDias,max=(l,c)=>Math.max(...l.map(p=>p[c]));let n=0,de=0;
+   empieza mas suave a proposito. HU-116: ni levantar un poco menos dejando mas en reserva, que es lo que se le pidio */
+function bajaEnVarios(P){const h=dOffset(28),R=reglaObjetivo(),par=R.paronDias,max=(l,c)=>Math.max(...l.map(p=>p[c]));let n=0,de=0;
   P.forEach(({pts})=>{const a=pts.filter(p=>p.date<=h).slice(-3),b=pts.slice(-3);
     if(!a.length||b[0].date<=h||pts.slice(-4).some((p,i,l)=>i&&diasEntre(l[i-1].date,p.date)>par))return;
-    de++;if(max(b,"v")<max(a,"v")*0.99&&max(b,"w")<=max(a,"w"))n++;});
+    const I=R.frenoSerie?a[0].c.map((x,i)=>i).filter(i=>a.concat(b).every(p=>p.c[i])):[],con=l=>Math.max(...l.map(p=>Math.max(...I.map(i=>p.c[i]))));
+    de++;if(max(b,"v")<max(a,"v")*0.99&&max(b,"w")<=max(a,"w")&&!(I.length&&con(b)>=con(a)*0.99))n++;});
   return n>1&&n*3>=de;}
 function strengthIdx(cut,LOGS,zona,P){const vals=[],d21=dlocal(cut||today());d21.setDate(d21.getDate()-21);const desde=ds(d21);
   (P||puntosFuerza(LOGS)).forEach(x=>{if(zona&&x.z!==zona)return;

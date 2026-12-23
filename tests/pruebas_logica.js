@@ -2290,6 +2290,8 @@
       expect(va(app,PB,GE,[ses(5,GE,30,8,cero),ses(2,GE,30,8,uno)]).frena).toBe(true);
       expect(va(app,PB,GE,[ses(5,GE,30,7,uno),ses(2,GE,30,8,uno)]).frena).toBe(true);
       expect(va(app,PB,GE,[ses(5,GE,27.5,8,uno),ses(2,GE,30,8,uno)]).frena).toBe(true);
+      /* ni si alguna llego a 0, aunque ese no frene: la ultima de un aislamiento */
+      expect(va(app,EC,GP,[ses(5,GP,35,9,[1,1,0]),ses(2,GP,35,9,[1,1,0])]).frena).toBe(true);expect(kr(va(app,EC,GP,[ses(5,GP,35,9,[1,1,1]),ses(2,GP,35,9,[1,1,1])]))).toEqual([35,10]);
       /* siguiendola, avanza: 6, 6, 7, 7, 8, 8 */
       const L=[],hizo=[];let r=6;for(let i=0;i<6;i++){L.forEach(x=>{const d=F.fecha(3*(6-L.indexOf(x)));x.date=d;x.t=Date.parse(d+"T18:00:00");});L.push(ses(0,GE,30,r,uno));hizo.push(r);r=va(app,PB,GE,L).reps;}
       expect(hizo).toEqual([6,6,7,7,8,8]);});

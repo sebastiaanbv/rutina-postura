@@ -212,7 +212,8 @@
   /* HU-113 cambia a proposito que es mejorar (la mejor serie, subir de peso o las demas series), que el indice
      sea la mejor de tres sesiones y que lo estancado no cuente como progreso. Puesto como estaba, todo lo demas
      tiene que dar la referencia; lo nuevo se prueba en pruebas_estancamiento.js */
-  async function sinHU113(app,fn){const w=app.w,ov=w.overloadIndex,P={avanzaE:()=>false,subePeso:()=>false,variosFrenados:()=>null,
+  /* y HU-116, que lo mismo con mas de sobra es avanzar */
+  async function sinHU113(app,fn){const w=app.w,ov=w.overloadIndex,P={avanzaE:()=>false,ganaReserva:()=>false,subePeso:()=>false,variosFrenados:()=>null,
       mejoraA:(id,b,a,pc)=>w.perfE(id,b,pc).v>w.perfE(id,a,pc).v*1.005,fuerzaDe:l=>l[l.length-1].v,overloadIndex:(d,L)=>ov(d,L,[])},o={};
     Object.keys(P).forEach(k=>{o[k]=w[k];expect(typeof o[k]).toBe("function");w[k]=P[k];});
     try{return await fn();}finally{Object.assign(w,o);}}

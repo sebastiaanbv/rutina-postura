@@ -614,6 +614,29 @@
       [7,3.5].forEach(c=>{expect(["1 %",c,uno[c]<4]).toEqual(["1 %",c,true]);expect(["0,5 %",c,medio[c]<15]).toEqual(["0,5 %",c,true]);expect(["0,25 %",c,cuarto[c]<35]).toEqual(["0,25 %",c,true]);});
       app.reiniciarMemoria();});
 
+    /* HU-116: al limite la app pide repetir, o una menos, y la mejor serie se queda quieta o baja un punto. Lo que
+       avanza es lo que sobra: 30 × 9 al fallo y luego 30 × 8 dejando dos es ir a mas. l: [dias, reps, reserva] */
+    test("repetir porque lo pide la app, cada vez con más de sobra, ni es estancarse ni es perder fuerza",app=>{
+      const s=(k,w)=>([n,r,q])=>({date:F.fecha(n),k:k,t:F.momento(n,18,0).getTime(),sets:Array.from({length:3},()=>Object.assign({w:w,reps:r},q==null?{}:{rir:q}))}),
+        pon=(l,goal)=>{const D={};[[K,PB,30],["gym_tiron","jalon_pecho",50],["gym_pierna","prensa_inclinada",120]].forEach(([k,id,w])=>{D[id]=l.map(s(k,w));});
+          app.sembrar(gym({rp_logs:D,rp_prefs:{goal:goal||"masa",material:"gimnasio"}}));app.reiniciarMemoria();return app.w.stalled().length;},
+        M=[[29,9,0],[22,8,1],[15,8,1],[8,8,2],[1,8,2]],sin=M.map(x=>x.slice(0,2)),igual=M.map(([d,r])=>[d,r,r===9?0:1]);
+      expect(pon(M)).toBe(0);
+      /* sin anotarla no se sabe; con la misma de sobra, no va a mas; y si alguna sesion no la trae, no se comparan */
+      expect(pon(sin)).toBe(3);expect(pon(igual)).toBe(3);expect(pon(M.map((x,i)=>i===2?x.slice(0,2):x))).toBe(3);
+      /* quien solo la dice en la ultima serie: cuenta esa */
+      const ult=M.map(s(K,30));ult.forEach(r=>{delete r.sets[0].rir;delete r.sets[1].rir;});app.sembrar(gym({rp_logs:{[PB]:ult}}));app.reiniciarMemoria();expect(app.w.stalled().length).toBe(0);
+      /* la fuerza, contra hace un mes */
+      const B=q=>[[42,9,0],[35,9,0],[29,9,0],[14,8,q],[7,8,q],[1,8,q]],baja=(l,g)=>{pon(l,g);return app.w.bajaEnVarios(app.w.puntosFuerza());};
+      expect([baja(B(1)),baja(B(2)),baja(B(0)),baja(B(1).map(x=>x.slice(0,2)))]).toEqual([false,false,true,true]);
+      expect(txt((pon(B(1)),app.progreso("resumen")).querySelector(".hverd"))).not.toMatch(/En varios/);
+      /* tambien si solo la dice en la ultima serie; y si un dia no la dijo, no se compara */
+      const sola=(l,q)=>{pon(l);const D=app.leer("rp_logs");Object.keys(D).forEach(id=>D[id].forEach((r,i)=>r.sets.forEach((x,j)=>{if(j<2||i===q)delete x.rir;})));app.sembrar(gym({rp_logs:D}));app.reiniciarMemoria();return app.w.bajaEnVarios(app.w.puntosFuerza());};
+      expect([sola(B(1)),sola(B(0)),sola(B(1),4)]).toEqual([false,true,true]);
+      /* en salud, como estaba */
+      const S=B(1).map(([d,...x],i)=>[[42,35,28,15,8,1][i],...x]);expect([baja(S),baja(S,"salud")]).toEqual([false,true]);
+      app.reiniciarMemoria();});
+
     test("a quien deja de mejorar, o va a peor, lo caza",app=>{
       app.sembrar(gym(salto));app.reiniciarMemoria();
       /* mejora 16 semanas y luego se frena o baja: semanas hasta la primera vez que sale */
