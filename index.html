@@ -1355,6 +1355,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hitem .dot.n{background:var(--accent-tint);color:var(--accent-ink)}
   .hitem .dot.g{background:var(--load-tint);color:var(--load-ink)}
   .hitem .dot.a{background:var(--move-tint);color:var(--move-ink)}
+  .hitem .dot.rest{background:var(--rest-tint);color:var(--rest-ink)}
   .hitem .dot{width:38px;height:38px;border-radius:var(--r-sm);background:var(--primary-tint);
     color:var(--primary-ink);display:flex;align-items:center;justify-content:center;
     font-size:var(--t-lg);flex:0 0 auto}
@@ -1379,6 +1380,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     gap:var(--s2);padding:0 14px 11px}
   /* en el alto del renglon, sin perder los 44 px de toque; con la letra grande baja de linea */
   .dayblock .mrow{flex-wrap:wrap} .dayblock .mrow .exact{margin:calc((1.4em - 44px)/2) 0;padding:0;white-space:nowrap}
+  .dayblock .mrow.dos{gap:0 var(--s4);padding-bottom:0} .dayblock .mrow.dos .exact{margin:0;white-space:normal;text-align:left}
   .dayblock .mtag{font-size:var(--t-2xs);font-weight:var(--w-bold);letter-spacing:.04em;
     text-transform:uppercase;color:var(--mut)}
   .dayblock .mdel{border:none;background:none;color:var(--mut);font-family:inherit;
@@ -1391,8 +1393,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     box-shadow:var(--sh-card);overflow:hidden}
   .dayblock .hitem{margin:0;border:none;border-radius:0;box-shadow:none;background:none}
   /* la actividad no se despliega: sin mano ni mayuscula en «min» */
-  .actblock .hitem{cursor:default}
-  .actblock .hitem .dt{text-transform:none}
+  .actblock .hitem,.tocablock .hitem{cursor:default}
+  .actblock .hitem .dt,.tocablock .hitem .dt{text-transform:none}
   .daydet{display:none;margin:0;border-radius:0;background:var(--sunk);
     box-shadow:none;padding:2px 14px 8px;border:none;border-top:1px solid var(--line)}
   .daydet.open{display:block}
@@ -1602,6 +1604,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .toggle.on i{transform:translateX(20px);background:var(--on-primary)}
   /* «Ver todas las rutinas»: al final de una lista recortada */
   .vertodas{display:block;min-height:44px;margin:var(--s3) auto 0}
+  #planBody .hint+.vertodas,#planBody .vertodas+.vertodas{margin:0 auto var(--s3)}
   .themeseg{display:inline-flex;flex:0 0 auto;margin-left:auto;background:var(--sunk);
     border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;gap:2px}
   .themeseg button{border:none;background:transparent;color:var(--mut);border-radius:var(--r-pill);
@@ -3482,7 +3485,7 @@ function avisoLleno(){toast("No cupo en el teléfono: lo de esta sesión sigue e
 /* forma de cada clave conocida, para validar una copia antes de importarla */
 const FORMAS={rp_history:"lista",rp_plan:"lista",rp_bw:"lista",rp_medidas:"lista",rp_act:"lista",rp_fotos:"lista",
   rp_logs:"obj",rp_custom:"obj",rp_extras:"obj",rp_swaps:"obj",rp_doses:"obj",rp_checks:"obj",rp_logged:"obj",
-  rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",rp_hoy:"obj",rp_excluidos:"obj",rp_deload:"obj",rp_reset:"obj",rp_holds:"obj",rp_session_huerfana:"lista",
+  rp_pain:"obj",rp_notes:"obj",rp_inc:"obj",rp_prefs:"obj",rp_streak:"obj",rp_weekgoal:"obj",rp_rem:"obj",rp_session:"obj",rp_hoy:"obj",rp_semana:"obj",rp_excluidos:"obj",rp_deload:"obj",rp_reset:"obj",rp_holds:"obj",rp_session_huerfana:"lista",
   rp_rutinas:"obj",rp_theme:"texto",rp_lastexport:"texto",rp_schema:"num"};
 const legible=(k,t)=>{try{return formaOK(k,JSON.parse(t));}catch(e){return false;}};
 function formaOK(k,v){const f=FORMAS[k];if(!f||v==null)return true;
@@ -3540,6 +3543,7 @@ const LIMPIA={
   rp_pain:o=>solo(o,Array.isArray),rp_extras:o=>solo(o,Array.isArray),
   rp_holds:o=>{Object.keys(o).forEach(id=>{o[id]=listaDe(o[id],conFecha);});return o;},
   rp_reset:o=>solo(o,conFecha),
+  rp_semana:o=>{Object.keys(o).forEach(f=>{if(!fechaDe(f)||!(o[f]===null||esTexto(o[f])))delete o[f];});return o;},
   rp_deload:d=>{const ok=x=>esObj(x)&&!!(x.from=fechaDe(x.from))&&!!(x.to=fechaDe(x.to));
     if(("from" in d||"to" in d)&&!ok(d)){delete d.from;delete d.to;}
     if("hist" in d)d.hist=listaDe(d.hist,ok);return d;},
@@ -4533,9 +4537,9 @@ function puestosFijos(k){const r=ROUTINES[k],l=filasDe(k,SIEMPRE,{},null);
     return Object.assign({o:otro?x.id:h,id:x.id,w:!x.added&&((r.warm||[]).indexOf(h)>=0||(!r.hecha&&EX[x.id].tag==="calent"))},otro?{pasa:h}:{});});}
 /* el puesto de id en k (o si ya es un puesto, o lo ocupa solo hoy), o null */
 function puestoDe(k,id){const l=puestosFijos(k),h=campoSess(sesionDe(k),"swapHoy"),x=l.find(x=>x.id===id)||l.find(x=>x.o===id)||l.find(x=>h[x.o]===id);return x?x.o:null;}
-const C_RUTINAS={R:"rp_rutinas",ex:"rp_extras",sw:"rp_swaps",ds:"rp_doses",plan:"rp_plan",hoy:"rp_hoy",cu:"rp_custom"};
+const C_RUTINAS={R:"rp_rutinas",ex:"rp_extras",sw:"rp_swaps",ds:"rp_doses",plan:"rp_plan",hoy:"rp_hoy",sem:"rp_semana",cu:"rp_custom"};
 /* el unico sitio que escribe rutinas. f recibe lo guardado (c: R son las entradas;
-   ex, sw, ds, plan, hoy y cu, las otras claves) y lo cambia; un texto que devuelva es
+   ex, sw, ds, plan, hoy, sem y cu, las otras claves) y lo cambia; un texto que devuelva es
    el motivo por el que no se puede. Todo o nada, con la sesion de hoy al dia, y las
    semanas que ya contaban siguen contando */
 function cambiaRutinas(f){let motivo="";
@@ -4690,7 +4694,7 @@ function guardaRutina(def){def=esObj(def)?def:{};const nueva=def.k==null,k=nueva
 function borraRutina(k){if(!hayRutina(k))return noHay;const s=loadSess();
   if(FABRICA[k])return {ok:false,motivo:"Las rutinas de la app no se borran. Puedes ocultar su grupo en Ajustes."};
   if(s&&s.key===k&&sessStats(k,s.date).exDone)return {ok:false,motivo:"Tienes "+ROUTINES[k].name+" a medias: finalízala o descártala antes de borrarla."};
-  return cambiaRutinas(c=>{c.R[k].del=true;if(Array.isArray(c.plan))c.plan=c.plan.map(v=>v===k?null:v);if(c.hoy.key===k)c.hoy={};});}
+  return cambiaRutinas(c=>{c.R[k].del=true;if(Array.isArray(c.plan))c.plan=c.plan.map(v=>v===k?null:v);if(c.hoy.key===k)c.hoy={};solo(c.sem,v=>v!==k);});}
 /* la de la app, como venia: sin lo que se agrego, quito, movio o cambio en ella. Los
    ajustes de series se quedan */
 function rutinaOriginal(k){if(!FABRICA[k])return noHay;return cambiaRutinas(c=>{delete c.R[k];delete c.ex[k];delete c.sw[k];});}
@@ -6614,6 +6618,31 @@ function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr");if(!el)return;
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();$(isW?"lw":"lr").focus({preventScroll:true});}});}
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]).map(v=>borrada(v)?null:v);}
+/* ---- HU-96: un dia distinto, solo esta vez ----
+   rp_semana: {"AAAA-MM-DD": lo que iria en rp_plan ese dia}. Manda sobre el plan en su
+   fecha y caduca sola, porque la lleva. La meta, la racha y la constancia siguen saliendo
+   de la semana de siempre: pasar un entreno a otro dia no baja la meta.
+   planCrudo: lo puesto en la fecha f, con «Siguiente de…» sin resolver (s y p, ya leidos) */
+const dowDe=f=>(dlocal(f).getDay()+6)%7;
+function loadSemana(){return solo(jget("rp_semana",{}),v=>!borrada(v));}
+function planCrudo(f,s,p){s=s||loadSemana();return f in s?s[f]:(p||loadPlan())[dowDe(f)];}
+const hayNext=()=>loadPlan().concat(Object.values(loadSemana())).some(esNext);
+/* lo de antes de esta semana se va al guardar */
+function guardaSemana(s){const l=dOffset(todayDow());Object.keys(s).forEach(f=>{if(f<l)delete s[f];});
+  if(Object.keys(s).length)return jset("rp_semana",s);
+  localStorage.removeItem("rp_semana");return true;}
+/* d: {fecha: lo que toca; undefined, lo de siempre}. Lo elegido solo para hoy deja de mandar
+   si se cambia el dia de hoy */
+function ponSemana(d){const s=loadSemana(),p=loadPlan();
+  Object.keys(d).forEach(f=>{if(d[f]===undefined||(d[f]||null)===(p[dowDe(f)]||null))delete s[f];else s[f]=d[f];});
+  if(!guardaSemana(s))return false;
+  if(today() in d)localStorage.removeItem("rp_hoy");
+  return true;}
+/* la semana de siempre. El dia que cambia (y dia, aunque se elija lo que ya tenia) suelta lo
+   que hubiera solo para esa fecha: si no, el riel seguiria enseñando lo otro */
+function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),n=Object.keys(s).length;
+  Object.keys(s).forEach(f=>{const i=dowDe(f);if(f>=today()&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
+  return jset("rp_plan",p)&&(Object.keys(s).length===n||guardaSemana(s));}
 /* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----
    "next:gym" o "next:casa" en rp_plan: ese dia toca la que sigue, en el orden de
    su grupo, a la ultima que se hizo. Un dia perdido se aplaza, no se salta.
@@ -6646,20 +6675,20 @@ function rotaCtx(hoy){hoy=hoy||today();const idx=Object.assign({},histIndex()),j
    hoy no propone la siguiente. De hoy en adelante se encadena como si se
    siguiera el plan, dias fijos incluidos */
 function resolveNext(g,f,c){c=c||rotaCtx();f=f||c.hoy;
-  const ks=rotaKeys(g),sig=k=>ks[(ks.indexOf(k)+1)%ks.length],p=loadPlan(),
+  const ks=rotaKeys(g),sig=k=>ks[(ks.indexOf(k)+1)%ks.length],p=loadPlan(),s=loadSemana(),
     hechas=t=>(c.idx[t]||[]).filter(x=>ROUTINES[x.key]&&(GYMKEYS.indexOf(x.key)>=0||t<c.hoy)),
     l=hechas(f),h=l.find(x=>x.abierta)||l.find(x=>ks.indexOf(x.key)>=0)||l.find(x=>esFuerza(x.key))||l[0];
   if(h)return h.key;
   if(f<c.hoy)return null;
   let k=(c.ult[g]||{}).k;const d=dlocal(c.hoy);
   if(hechas(c.hoy).length)d.setDate(d.getDate()+1);
-  for(;ds(d)<f;d.setDate(d.getDate()+1)){const v=p[(d.getDay()+6)%7];
+  for(;ds(d)<f;d.setDate(d.getDate()+1)){const v=planCrudo(ds(d),s,p);
     if(esNext(v)===g)k=sig(k);else if(ks.indexOf(v)>=0)k=v;}
   return sig(k);}
 /* lo que dice el plan para la fecha f, con «Siguiente de…» ya resuelto (y tal
    cual si es un dia pasado sin entrenar); planDias, para varias fechas */
-function planDe(f,c){const v=loadPlan()[(dlocal(f).getDay()+6)%7],g=esNext(v);return g&&resolveNext(g,f,c)||v;}
-function planDias(fs){const c=loadPlan().some(esNext)?rotaCtx():null;return fs.map(f=>planDe(f,c));}
+function planDe(f,c){const v=planCrudo(f),g=esNext(v);return g&&resolveNext(g,f,c)||v;}
+function planDias(fs){const c=hayNext()?rotaCtx():null;return fs.map(f=>planDe(f,c));}
 function planShort(v){if(v==="rest")return "Descanso";if(esNext(v))return "Siguiente";if(v&&ROUTINES[v]){let n=ROUTINES[v].name;if(n.indexOf("—")>=0)n=n.split("—")[1].trim();return n.replace(/^Tren\s+/i,"");}return "+";}
 function renderWeek(){const p=planDias([0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)));let h=`<div class="week">`;
   for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v]||esNext(v))cls.push("d-"+routColor(v));
@@ -6688,6 +6717,7 @@ function pintaPlan(todas){const l=todas?GROUPS:gruposVisibles(),sel=loadPlan()[p
     rotan=Object.keys(ROTA).filter(g=>l.some(x=>grupoDe(x)===ROTA[g])),
     fila=(v,em,icn,t)=>`<div class="planopt${v===sel?" sel":""}" onclick="setPlan(${v?`'${v}'`:v})" role="button" tabindex="0"><div class="em ${em}">${ic(icn)}</div>${t}${v===sel?`<div class="optck">${ic("check","sm")}</div>`:""}</div>`;
   let h=`<div class="hint">Para cambiar solo hoy, usa «Otra rutina hoy».${rotan.length?" «Siguiente de…» pone la que va después de la última que hiciste: si un día no vas, no se salta.":""}</div>`
+    +filasPasar(dOffset(todayDow()-planDay))
     +rotan.map(g=>fila("next:"+g,"g","refresh","Siguiente de "+ROTA[g])).join("")+fila("rest","rest","moon","Descanso");
   l.forEach(g=>g.keys.forEach(k=>{h+=filaRutina(k,"setPlan",k===sel);}));
   h+=fila(null,"none","close","Sin asignar");
@@ -6695,7 +6725,7 @@ function pintaPlan(todas){const l=todas?GROUPS:gruposVisibles(),sel=loadPlan()[p
 /* la ficha (HU-30) se cierra una vez por toque: el segundo de uno doble daria
    otro atras, o caeria en la fila o la pestaña que queda debajo */
 function closePlan(){if(ficha){if(ficha.fin)return;ficha.fin=true;sordo();}history.back();}
-function setPlan(v){const p=loadPlan();p[planDay]=v;jset("rp_plan",p);closePlan();renderWeek();renderTodayCard();scheduleRem();}
+function setPlan(v){const p=loadPlan();p[planDay]=v;ponPlan(p,planDay);closePlan();renderWeek();renderTodayCard();scheduleRem();}
 /* ---- HU-64: otra rutina solo hoy ----
    La elegida ocupa la tarjeta de hoy hasta medianoche y rp_plan no se toca:
    caduca sola porque lleva su fecha. */
@@ -6714,14 +6744,52 @@ function openHoy(){pushHist({ov:"plan"});$("planTitle").textContent="Otra rutina
 function pintaHoy(todas){
   const act=rutinaTarjeta();
   $("planBody").innerHTML=`<div class="hint">Cambia solo la de hoy. Tu semana se queda como está.</div>`
+    +filasPasar(today())
     /* el descanso no es una rutina de la lista: sin esta fila, elegida otra,
        no habia forma de volver a el */
-    +(rutinaHoy()&&loadPlan()[todayDow()]==="rest"?`<div class="planopt" onclick="setHoy(null)" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Volver a mi plan</div>`:"")
+    +(rutinaHoy()&&planCrudo(today())==="rest"?`<div class="planopt" onclick="setHoy(null)" role="button" tabindex="0"><div class="em rest">${ic("moon")}</div>Volver a mi plan</div>`:"")
     +rutinasParaHoy(todas).map(k=>filaRutina(k,"setHoy",k===act)).join("")
     +(todas?"":enlaceTodas("pintaHoy(true);focoHoja()"));}
 function setHoy(k){if(!k)localStorage.removeItem("rp_hoy");
   else if(!jset("rp_hoy",{date:today(),key:k}))toast("No cupo en el teléfono: libera espacio y vuelve a intentarlo.",7000);
   closePlan();renderTodayCard();}
+/* ---- HU-96: pasar el entreno de un dia a otro ----
+   Si el otro dia ya tenia uno, se cambian; si no, el de salida queda en descanso. Desde la
+   hoja del riel, «Otra rutina hoy» y el Calendario */
+const tocaEn=f=>f===today()&&rutinaHoy()||planCrudo(f),esEntreno=v=>!!ROUTINES[v]||!!esNext(v);
+function hoyHecho(){const s=loadSess();return !!histIndex()[today()]||!!(s&&s.date===today()&&ROUTINES[s.key]&&sessStats(s.key).exDone);}
+const sePasa=f=>(f>today()||f===today()&&!hoyHecho())&&esEntreno(tocaEn(f));
+const nomEn=f=>planShort(f===today()&&rutinaHoy()||planDe(f));
+/* siete dias desde hoy, o desde el lunes de esa semana (o tres dias antes, para adelantar el
+   del lunes). Uno con lo mismo no vale: cambiarlos no cambiaria nada */
+function diasPara(f){const h=today(),l=masDias(f,-Math.max(3,dowDe(f))),v=tocaEn(f);
+  return [0,1,2,3,4,5,6].map(i=>masDias(l>h?l:h,i)).filter(g=>g!==f&&(g!==h||!hoyHecho())&&tocaEn(g)!==v);}
+const filaDia=(fn,cls,icn,t,sub)=>`<div class="planopt filaopc" onclick="${fn}" role="button" tabindex="0"><div class="em ${cls}">${ic(icn)}</div><div class="fdat">${t}<div class="optsub">${sub}</div></div></div>`;
+/* los botones del dia f. No son opciones de la lista que va debajo: esas son para siempre */
+function filasPasar(f){const b=(fn,t)=>`<button type="button" class="minibtn vertodas" onclick="${fn}">${t}</button>`;
+  return (sePasa(f)?b(`pideDia('${f}')`,(f===today()?"Hoy":"Este "+DOWLONG[dowDe(f)])+" no puedo: pasarlo a otro día"):"")
+    +(f>=today()&&f in loadSemana()?b("semanaSiempre()","Volver a mi semana de siempre"):"");}
+const paraDia=g=>g===today()?"hoy":g===masDias(today(),1)?"mañana":"el "+DOWLONG[dowDe(g)]+" "+(+g.slice(8));
+let pasaDe=null;
+function pideDia(f){if(!sePasa(f))return;pasaDe=f;const n=esc(nomEn(f)),lun=g=>masDias(g,-dowDe(g));
+  if(!$("planov").classList.contains("show")){pushHist({ov:"plan"});abreHoja("planov");}
+  sordo();$("planTitle").textContent="Pasar "+nomEn(f);
+  $("planBody").innerHTML=`<div class="hint">¿Para qué día? Solo esta vez: las demás semanas siguen igual.</div>`
+    +diasPara(f).map(g=>{const v=tocaEn(g),hay=esEntreno(v),q=paraDia(g),d=DOWLONG[dowDe(g)]+" "+(+g.slice(8));
+      return filaDia(`pasaA('${g}')`,hay?(ROUTINES[v]||{cls:"g"}).cls:v==="rest"?"rest":"none",hay?ROUTINES[v]?routIcon(v):"refresh":v==="rest"?"moon":"plus",
+        /^el /.test(q)?mayus(d):mayus(q)+", "+d,(hay?"Toca "+esc(nomEn(g))+": se cambian":v==="rest"?"Descanso":"Libre")+(lun(g)===lun(f)?"":" · cuenta para la otra semana"));}).join("")
+    +filaDia("pasaA(null)","rest","moon","No pasarlo",mayus(paraDia(f))+" descansas y "+n+(esNext(tocaEn(f))?" queda para la próxima vez":" no se hace esta vez"));
+  enfocaTitulo($("planov"));}
+/* donde se vea: Inicio o el Calendario, con el foco en el dia */
+function pintaSemana(){if($("history").classList.contains("active"))renderHistory();else{renderWeek();renderTodayCard();}scheduleRem();}
+function guardaDias(d,t){const foto=fotoClaves(["rp_semana","rp_hoy"]),ok=ponSemana(d);if($("planov").classList.contains("show"))closePlan();sordo();
+  if(!ok){toast(NO_CUPO_LISTA,7000);return;}
+  pintaSemana();avisoFoto(t,foto,"Como estaba",pintaSemana);}
+function pasaA(g){const f=pasaDe;if(!f)return;pasaDe=null;
+  const n=esc(nomEn(f)),w=g?tocaEn(g):null,hay=esEntreno(w),d={[f]:hay?w:"rest"},t=g?n+" queda para "+paraDia(g)+(hay?" y "+esc(nomEn(g))+" para "+paraDia(f):""):mayus(paraDia(f))+": descanso";
+  if(g)d[g]=tocaEn(f);
+  guardaDias(d,t);}
+function semanaSiempre(){const d={};Object.keys(loadSemana()).forEach(f=>{if(f>=today())d[f]=undefined;});guardaDias(d,"Tu semana de siempre");}
 /* de la tarjeta al ejercicio en un toque. Pasa por el detalle para que el
    atras del telefono vaya del guiado a la lista y de la lista a Inicio. La
    sesion que quedo abierta otro dia se cierra antes, con su fecha: sus series
@@ -7869,7 +7937,7 @@ function renderTodayCard(w){tarjetaDia=today();tarjetaDesde=sinCerrarDesde();esp
    dia puesto hoy ni otra elegida, lo que propone sale del material; sin ningun
    dia puesto, falta la semana */
 function faltaHoy(){const p=loadPlan(),b=(fn,t)=>`<button type="button" class="tlink falta" onclick="${fn}">${t}</button>`;
-  if(!rutinaHoy()&&!p[todayDow()]&&!loadPrefs().material)return b("irAjuste('material')","Elegir casa o gimnasio");
+  if(!rutinaHoy()&&!planCrudo(today())&&!loadPrefs().material)return b("irAjuste('material')","Elegir casa o gimnasio");
   return p.some(v=>v)?"":b("ponerSemana()","Poner tu semana");}
 
 /* ---------- CALENDARIO ---------- */
@@ -7922,7 +7990,8 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
   b+=`<div id="calDay"><div class="caldayhead"><div class="cdt">${mayus(diaLargo(calSel))}</div>
     ${futuro?"":`<div class="caladds"><button type="button" class="calladd" id="calRut" onclick="openCalLog()">${ic("plus")} Registrar rutina</button>
       <button type="button" class="calladd" id="calAct" onclick="openActLog()">${ic("plus")} Registrar actividad</button></div>`}</div>`;
-  if(!sel.length&&!selA.length)b+=`<div class="empty" style="padding:16px 10px">Sin actividad este día.<br>${futuro?"Todavía no ha llegado.":"Si hiciste una rutina y no quedó anotada, añádela con «Registrar rutina». Un paseo o la bici, con «Registrar actividad»."}</div>`;
+  const toca=tocaCal(calSel);b+=toca;
+  if(!sel.length&&!selA.length&&!(toca&&futuro))b+=`<div class="empty" style="padding:16px 10px">Sin actividad este día.<br>${futuro?"Todavía no ha llegado.":"Si hiciste una rutina y no quedó anotada, añádela con «Registrar rutina». Un paseo o la bici, con «Registrar actividad»."}</div>`;
   else b+=sel.map((x,i)=>{const rows=dayRows(calSel,x.key,x.iso?Date.parse(x.iso):0),tot=dayTotals(x,rows);
     const meta=[x.day||"",x.manual?"":(x.time||"")].filter(Boolean).join(" · ");
     return `<div class="dayblock"><div class="hitem" onclick="toggleDay(${i})" role="button" tabindex="0" aria-expanded="false">
@@ -7939,6 +8008,13 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       <div class="mrow"><span class="mtag">Fuera de la app</span><button type="button" class="mdel" onclick="calActDel('${x.date}',${Number(x.t)||0})" aria-label="Quitar ${n}, ${m}">Quitar</button></div></div>`;}).join("");
   $("histBody").innerHTML=b+"</div>";recolocaAviso(true);}
 
+/* HU-96: lo que toca ese dia, lo mismo que en el riel de Inicio, de hoy (si no se entreno) a
+   dentro de dos semanas; y pasarlo a otro */
+function tocaCal(f){const h=today(),v=f<h||f>masDias(h,13)||f===h&&hoyHecho()?null:f===h&&rutinaHoy()||planDe(f),una=f===h&&!!rutinaHoy()||f in loadSemana();
+  if(v!=="rest"&&!ROUTINES[v])return "";
+  const bt=(fn,t)=>`<button type="button" class="exact" onclick="${fn}">${t}</button>`,b=(sePasa(f)?bt(`pideDia('${f}')`,"Pasar a otro día"):"")+(f in loadSemana()?bt("semanaSiempre()","Volver a mi semana de siempre"):"");
+  return `<div class="dayblock tocablock"><div class="hitem"><div class="dot ${v==="rest"?"rest":routColor(v)}">${ic(v==="rest"?"moon":routIcon(v),"sm")}</div>
+      <div style="flex:1"><div class="nm">${v==="rest"?"Descanso":esc(ROUTINES[v].name)}</div><div class="dt">${f===h?"Toca hoy":"Toca este día"}${una?" · solo esta vez":""}</div></div></div>${b?`<div class="mrow dos">${b}</div>`:""}</div>`;}
 /* HU-95: el dia apuntado a mano se quedaba en «Sin series anotadas». El entrenador ya
    sabe guardarlas ahi: se le deja la frase empezada, salvo que haya otra a medias */
 async function calSeries(k){const D=calSel;await entHabla();const el=$("entTxt");if(!el||el.value.trim()||!$("entov").classList.contains("show"))return;
@@ -8545,7 +8621,7 @@ function showNotif(title,body,opts){const o=Object.assign({body:body,icon:"icon-
    entrenados. De un dia que no es hoy se mira que tocara si hasta entonces no se
    entrena: el aviso queda escrito al programarlo, y al entrenar se reprograma */
 function remText(f){const hoy=f===today(),hechas=histIndex()[f]||[],plan=remModo(loadRem())==="plan",
-    v=hoy&&rutinaHoy()||planDe(f,loadPlan().some(esNext)?rotaCtx(f):null),s=hoy&&loadSess(),min=k=>estMinutes(k,hoy?undefined:null)+" min";
+    v=hoy&&rutinaHoy()||planDe(f,hayNext()?rotaCtx(f):null),s=hoy&&loadSess(),min=k=>estMinutes(k,hoy?undefined:null)+" min";
   if(plan&&(hechas.length||!ROUTINES[v]))return null;
   if(s&&s.date===f&&ROUTINES[s.key]){const st=sessStats(s.key),n=st.exTotal-st.hechos;
     if(st.exDone)return n>0?`Te ${plural(n,"queda","quedan")} ${n} ${plural(n,"ejercicio","ejercicios")} de ${planShort(s.key)}`:"Te falta finalizar "+planShort(s.key);}

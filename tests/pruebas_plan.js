@@ -503,4 +503,100 @@
       app.w.importData({files:[new app.w.File([t],"copia.json")],value:"copia.json"});await r;await app.listo();
       expect(app.leer("rp_rem")).toEqual({enabled:true,times:["07:00","18:00"],mode:"plan"});});
   });
+
+  /* rp_semana: un dia distinto, solo en su fecha. Lo mismo a mano y con el entrenador */
+  escenario("Pasar un entreno a otro día, solo esta vez (HU-96)",F.vacio,()=>{
+    const FIJO=[GE,null,GT,null,GP,null,"rest"],lee=app=>app.leer("rp_semana")||null;
+    /* con la fecha de verdad: hoy v, mañana descanso, pasado Pierna, y lo demás libre */
+    const desdeHoy=(app,v,o)=>{const d=app.w.todayDow(),P=Array(7).fill(null);P[d]=v;P[(d+1)%7]="rest";P[(d+2)%7]=GP;return D(P,[],o);};
+    const f=n=>F.fecha(-n),libre=app=>app.ev("sordoT=-Infinity");
+    const pulsa=(app,sel,t)=>{libre(app);const x=app.$$(sel).filter(b=>txt(b).indexOf(t)===0).pop();if(!x)throw new Error("no hay «"+t+"» en "+app.$$(sel).map(txt).join(" | "));x.click();};
+    const cal=(app,dia)=>{app.w.show("history");app.w.calPick(dia);return app.texto("#calDay").replace(/\s+/g," ");};
+    test("Inicio, el Calendario y el recordatorio dicen lo mismo; el plan, la meta y la constancia no se mueven, y a la semana siguiente ya no está",async app=>{
+      await en(app,14,()=>{
+        pon(app,D(FIJO,[ses(GE,12)],rem("plan")));const plan=localStorage.getItem("rp_plan"),w=app.w.weekStats(),a=JSON.stringify(app.w.adherence());
+        expect(titulo(app)).toBe(app.ev("ROUTINES")[GT].name);
+        expect(app.w.ponSemana({[dia(14)]:"rest",[dia(15)]:GT})).toBe(true);app.w.renderHome();
+        expect(riel(app)).toEqual(["Empuje","+","Descanso","Tirón","Pierna","+","Descanso"]);expect(titulo(app)).toBe("Día de descanso");
+        expect([14,15,16].map(n=>app.w.remText(dia(n)))).toEqual([null,toca(app,GT),toca(app,GP)]);
+        const y=app.w.calY,c=cal(app,dia(15));expect(c).toContain("Tirón");expect(c).toContain("solo esta vez");expect(cal(app,dia(14))).toContain("DescansoToca hoy · solo esta vez");
+        expect(cal(app,dia(16))).toContain("PiernaToca este díaPasar");expect(cal(app,dia(22))).not.toContain("Tirón");
+        expect(localStorage.getItem("rp_plan")).toBe(plan);const z=app.w.weekStats();expect([z.goal,z.hechas,z.racha]).toEqual([w.goal,w.hechas,w.racha]);expect(JSON.stringify(app.w.adherence())).toBe(a);});
+      /* siete dias despues, el riel es el de siempre; lo viejo se va al guardar otra */
+      await en(app,21,()=>{app.w.show("home");app.w.renderHome();expect(riel(app)).toEqual(["Empuje","+","Tirón","+","Pierna","+","Descanso"]);expect(titulo(app)).toBe(app.ev("ROUTINES")[GT].name);
+        expect(app.w.ponSemana({[dia(22)]:GT})).toBe(true);expect(lee(app)).toEqual({[dia(22)]:GT});
+        /* volver al de siempre no deja rastro */
+        expect(app.w.ponSemana({[dia(22)]:null})).toBe(true);expect(localStorage.getItem("rp_semana")).toBe(null);});
+      app.reiniciarMemoria();});
+    test("con «Siguiente de…» se pasa la que toca, y las de detrás corren un puesto sin saltarse ninguna",async app=>{
+      await en(app,14,()=>{pon(app,D([NG,null,NG,null,NG,null,null],[ses(GE,12)]));expect(riel(app)).toEqual(["Empuje","+","Tirón","+","Pierna","+","+"]);
+        app.w.ponSemana({[dia(14)]:"rest",[dia(15)]:NG});app.w.renderHome();expect(riel(app)).toEqual(["Empuje","+","Descanso","Tirón","Pierna","+","+"]);
+        /* y un «Siguiente» solo en esa fecha, sin ninguno en el plan, tambien se resuelve */
+        pon(app,D([GE,null,null,null,null,null,null],[ses(GE,12)],{rp_semana:{[dia(16)]:NG}}));expect(riel(app)[4]).toBe("Tirón");expect(app.w.remText(dia(16))).toBe(toca(app,GT));});
+      app.reiniciarMemoria();});
+    test("a mano desde «Otra rutina hoy»: «Hoy no puedo», mañana, y Deshacer lo deja byte a byte como estaba",async app=>{
+      pon(app,desdeHoy(app,GT));const antes=app.foto(),d=app.w.todayDow();
+      pulsa(app,"#todayCard .tlink","Otra rutina hoy");pulsa(app,"#planBody button","Hoy no puedo");
+      expect(app.texto("#planTitle")).toBe("Pasar Tirón");const filas=app.$$("#planBody .planopt").map(txt);
+      expect(filas.length).toBe(7);expect(filas[0]).toMatch(/^Mañana, .*Descanso/);expect(filas[1]).toContain("Toca Pierna: se cambian");expect(filas[2]).toContain("Libre");expect(filas[6]).toMatch(/^No pasarlo/);
+      pulsa(app,"#planBody .planopt","Mañana");await cierra(app);
+      expect(lee(app)).toEqual({[f(0)]:"rest",[f(1)]:GT});expect(titulo(app)).toBe("Día de descanso");expect(riel(app)[d]).toBe("Descanso");
+      if(d<6)expect(riel(app)[d+1]).toBe("Tirón");
+      expect(app.texto("#toast")).toContain("Tirón queda para mañana");
+      pulsa(app,"#toast .tact","Deshacer");expect(app.foto()).toEqual(antes);expect(titulo(app)).toBe(app.ev("ROUTINES")[GT].name);
+      app.reiniciarMemoria();});
+    test("a un día que ya tiene entreno, se cambian; se mueve lo elegido solo para hoy, y «No pasarlo» deja descanso",async app=>{
+      pon(app,desdeHoy(app,GT,{rp_hoy:{date:f(0),key:GE}}));app.w.pideDia(f(0));expect(app.texto("#planTitle")).toBe("Pasar Empuje");
+      app.w.pasaA(f(2));await cierra(app);expect(lee(app)).toEqual({[f(0)]:GP,[f(2)]:GE});expect(localStorage.getItem("rp_hoy")).toBe(null);
+      expect(titulo(app)).toBe(app.ev("ROUTINES")[GP].name);expect(app.texto("#toast")).toContain("Empuje queda para el "+app.w.diaLargo(f(2)).split(" de ")[0]+" y Pierna para hoy");
+      app.w.semanaSiempre();expect(lee(app)).toBe(null);
+      app.w.pideDia(f(2));app.w.pasaA(null);await cierra(app);expect(lee(app)).toEqual({[f(2)]:"rest"});
+      app.reiniciarMemoria();});
+    test("desde el Calendario y desde el riel, y «Volver a mi semana de siempre» lo quita",async app=>{
+      pon(app,desdeHoy(app,GT));const plan=localStorage.getItem("rp_plan");
+      expect(cal(app,f(2))).toContain("PiernaToca este día");pulsa(app,"#calDay button","Pasar a otro día");expect(hoja(app)).toBe(true);
+      const l=app.$$("#planBody .planopt");libre(app);l.find(x=>/Descanso|Libre/.test(txt(x))).click();await cierra(app);
+      expect(app.activa()).toBe("history");expect(lee(app)[f(2)]).toBe("rest");expect(app.texto("#calDay")).toContain("Descanso");
+      pulsa(app,"#calDay button","Volver a mi semana");expect(lee(app)).toBe(null);expect(app.texto("#calDay")).toContain("Pierna");
+      app.w.show("home");app.w.renderHome();const d=app.w.todayDow();libre(app);app.$$("#weekCard .day")[d].click();
+      pulsa(app,"#planBody button","Hoy no puedo");pulsa(app,"#planBody .planopt","Mañana");await cierra(app);expect(lee(app)[f(1)]).toBe(GT);
+      libre(app);app.$$("#weekCard .day")[d].click();pulsa(app,"#planBody button","Volver a mi semana");await cierra(app);
+      expect(lee(app)).toBe(null);expect(localStorage.getItem("rp_plan")).toBe(plan);app.reiniciarMemoria();});
+    test("no se ofrece en descanso, en un día que ya pasó ni si hoy ya se entrenó o está a medias; y hoy hecho no recibe otro",async app=>{
+      const hoyNo=()=>app.w.filasPasar(f(0)).indexOf("no puedo")<0;
+      pon(app,desdeHoy(app,"rest"));expect(hoyNo()).toBe(true);pon(app,desdeHoy(app,null));expect(hoyNo()).toBe(true);
+      pon(app,desdeHoy(app,GT));expect(hoyNo()).toBe(false);expect(app.ev("sePasa")(F.fecha(1))).toBe(false);expect(app.w.diasPara(f(2)).indexOf(f(0))).toBe(0);
+      const h=F.conHoy(F.dueno(),{plan:GT,hecha:[GT,"Tirón"]});h.rp_plan[(app.w.todayDow()+2)%7]=GP;pon(app,h);expect(hoyNo()).toBe(true);expect(app.ev("sePasa")(f(2))).toBe(true);expect(app.w.diasPara(f(2)).indexOf(f(0))).toBe(-1);
+      pon(app,enMarcha());expect(hoyNo()).toBe(true);app.reiniciarMemoria();});
+    test("cambiar el plan de ese día de la semana suelta lo de esa fecha y respeta lo demás; borrar la rutina, también",async app=>{
+      pon(app,desdeHoy(app,GT));const d=app.w.todayDow();app.w.ponSemana({[f(0)]:"rest",[f(1)]:GT});app.w.renderHome();
+      app.w.openPlan(d);libre(app);app.$$("#planBody .planopt").find(o=>txt(o)==="Empuje").click();await cierra(app);
+      expect(titulo(app)).toBe(app.ev("ROUTINES")[GE].name);expect(lee(app)).toEqual({[f(1)]:GT});
+      /* y tocar lo que ya tenia puesto tambien */
+      app.w.ponSemana({[f(0)]:"rest"});app.w.openPlan(d);libre(app);app.$$("#planBody .planopt").find(o=>txt(o)==="Empuje").click();await cierra(app);expect(titulo(app)).toBe(app.ev("ROUTINES")[GE].name);
+      const k=app.w.guardaRutina({name:"La mia",group:"Gimnasio",list:["press_banca_db"]});expect(typeof k).toBe("string");app.w.ponSemana({[f(1)]:k,[f(2)]:"rest"});
+      expect(app.w.borraRutina(k).ok).toBe(true);expect(lee(app)).toEqual({[f(2)]:"rest"});app.reiniciarMemoria();});
+    test("va en la copia y vuelve; al entrar se quita lo que no es una fecha o un texto, y una copia de antes no la inventa",async app=>{
+      const E=Object.assign(F.dueno(),{rp_semana:{[f(0)]:"rest",[f(1)]:GT,[f(2)]:null}});pon(app,E);
+      const importa=async t=>{app.sembrar({});const r=app.cargo();app.w.importData({files:[new app.w.File([t],"copia.json")],value:"copia.json"});await r;await app.listo();};
+      const n=app.w.__descargas.length;app.w.exportData();await app.hasta(()=>app.w.__descargas.length>n&&app.w.__descargas[n].texto!=null,5000,"el archivo de la copia");
+      const t=app.w.__descargas[n].texto;await importa(t);expect(app.leer("rp_semana")).toEqual(E.rp_semana);
+      const mala=JSON.parse(t),vieja=JSON.parse(t);mala.store.rp_semana=JSON.stringify({ayer:GT,"2026-13-40":GT,[f(1)]:5,[f(2)]:GP});await importa(JSON.stringify(mala));
+      expect(app.w.loadSemana()).toEqual({[f(2)]:GP});
+      delete vieja.store.rp_semana;await importa(JSON.stringify(vieja));expect(localStorage.getItem("rp_semana")).toBe(null);});
+    test("con el teléfono lleno avisa y no cambia nada",async app=>{
+      pon(app,desdeHoy(app,GT));const antes=app.foto(),S=app.w.Storage.prototype,orig=S.setItem;
+      S.setItem=function(k,v){if(k==="rp_semana")throw new app.w.DOMException("sin espacio","QuotaExceededError");return orig.call(this,k,v);};
+      try{app.w.pideDia(f(0));app.w.pasaA(f(1));await cierra(app);}finally{S.setItem=orig;}
+      expect(app.foto()).toEqual(antes);expect(app.texto("#toast")).toContain("No cupo en el teléfono");app.reiniciarMemoria();});
+    test("las hojas y el Calendario, de 320 px con la letra al 200 % a apaisado: nada se sale y los botones se tocan en 44 px",async app=>{
+      const h=app.doc.documentElement,mal=[];
+      try{for(const [an,pct] of [[320,100],[320,130],[320,200],[390,100],[844,100]]){app.frame.style.width=an+"px";h.style.fontSize=pct===100?"":pct+"%";pon(app,desdeHoy(app,GT));app.w.ponSemana({[f(2)]:GE});
+        const mira=(q,l)=>l.forEach(b=>{const r=b.getBoundingClientRect();if(r.width<43.5||r.height<43.5||r.left<-.5||r.right>an+.5||b.scrollWidth>b.clientWidth+1)mal.push([an,pct,q,txt(b).slice(0,20),Math.round(r.width),Math.round(r.height)]);});
+        app.w.openHoy();app.quieto();mira("hoy",app.$$("#planBody button"));app.w.pideDia(f(0));mira("dias",app.$$("#planBody .planopt"));app.w.closePlan();await cierra(app);
+        cal(app,f(2));const bs=app.$$("#calDay .mrow.dos button");expect(bs.length).toBe(2);mira("cal",bs);const [x,y]=bs.map(b=>b.getBoundingClientRect());
+        if(x.right>y.left+.5&&x.bottom>y.top+.5)mal.push([an,pct,"se pisan",x.bottom-y.top]);if(h.scrollWidth>h.clientWidth)mal.push([an,pct,"ancho"]);}}
+      finally{app.frame.style.width="400px";h.style.fontSize="";}
+      expect(mal).toEqual([]);app.reiniciarMemoria();});
+  });
 })();
