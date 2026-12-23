@@ -680,24 +680,27 @@
       expect(app.w.buildSteps("salud_equilibrio").filter(s=>s.id==="caminata_granjero").map(s=>s.restAfter)).toEqual([45,0]);});
     test("estMinutes: minutos estimados de cada rutina (linea base)",app=>{limpio(app);
       const m={};Object.keys(app.ev("ROUTINES")).forEach(k=>m[k]=app.w.estMinutes(k));
-      expect(m).toEqual({cuello_rostro:19,gym_empuje:70,gym_pierna:76,gym_tiron:73,postura_completa:21,postura_movilidad:14,
-        salud_equilibrio:25,salud_fuerza_a:26,salud_fuerza_b:26});
+      expect(m).toEqual({cuello_rostro:19,gym_empuje:71,gym_pierna:77,gym_tiron:75,postura_completa:21,postura_movilidad:14,
+        salud_equilibrio:26,salud_fuerza_a:28,salud_fuerza_b:28});
       expect(app.w.estMinutes("no_existe")).toBe(0);});
     test("estMinutes: sube si el usuario anade series",app=>{
       limpio(app,{rp_doses:{gym_empuje:{press_banca_db:{sets:6}}}});
-      expect(app.w.estMinutes("gym_empuje")).toBeGreaterThan(70);});
-    /* HU-97: lo que en el gimnasio pasa siempre y antes no contaba */
-    test("estMinutes: en el gimnasio cuenta el cambio de aparato y las series de aproximación que la guía enseña; en casa, no",app=>{limpio(app);
-      const R=app.ev("ROUTINES"),EX=app.ev("EX"),T=app.ev("TIEMPO"),mas={};
+      expect(app.w.estMinutes("gym_empuje")).toBeGreaterThan(71);});
+    /* HU-97: lo que en el gimnasio pasa siempre y antes no contaba. HU-132: y el descanso entre dos de fuerza, tambien en casa;
+       que sea el mismo que hace la guia lo miran las pruebas del guiado */
+    test("estMinutes: cuenta el descanso entre un ejercicio de fuerza y el siguiente y, en el gimnasio, llegar al primero y las series de aproximación que la guía enseña",app=>{limpio(app);
+      const R=app.ev("ROUTINES"),EX=app.ev("EX"),T=app.ev("TIEMPO"),ENTRE={gym_empuje:[90,60,45,45,45,60,45,45],gym_tiron:[90,60,45,45,60,60,45,45,45],gym_pierna:[90,45,45,45,45,45,45,45,45],
+          salud_equilibrio:[45,45,30],salud_fuerza_a:[45,45,45,30],salud_fuerza_b:[45,40,45,40],postura_completa:[45],cuello_rostro:[45]},
+        mas=Object.fromEntries(Object.keys(ENTRE).map(k=>[k,ENTRE[k].reduce((a,s)=>a+s-T.paso,0)]));
       /* lo que enseña la guia con kilos de sobra, por ejercicio, y lo que tarda */
       ["gym_empuje","gym_tiron","gym_pierna"].forEach(k=>{limpio(app);app.w.openRoutine(k);const l=app.w.effList(k).filter(id=>EX[id].load===true&&R[k].warm.indexOf(id)<0),
           a=l.map(id=>app.w.aproxDe(id,100)),s=a.reduce((t,x)=>t+x.reduce((u,p)=>u+p[1]*3.5+30,0),0);
         /* la primera lleva dos y alguna mas lleva una: si no, no se esta mirando nada */
-        expect([k,a[0].length,a.slice(1).some(x=>x.length===1),a.slice(1).some(x=>!x.length)]).toEqual([k,2,true,true]);mas[k]=s+l.length*30;});
+        expect([k,a[0].length,a.slice(1).some(x=>x.length===1),a.slice(1).some(x=>!x.length)]).toEqual([k,2,true,true]);mas[k]+=s+30;});
       const con=Object.fromEntries(Object.keys(R).map(k=>[k,app.w.estMinutes(k)])),v=Object.assign({},T);let sin;
-      try{T.pasoGym=T.paso;T.aprox=0;app.w.eval("__a=APROX[1];__b=APROX[2];APROX[1]=[];APROX[2]=[]");sin=Object.fromEntries(Object.keys(R).map(k=>[k,app.w.estMinutes(k)]));}
+      try{T.pasoGym=T.paso;T.aprox=T.otro=T.mismo=0;app.w.eval("__a=APROX[1];__b=APROX[2];APROX[1]=[];APROX[2]=[]");sin=Object.fromEntries(Object.keys(R).map(k=>[k,app.w.estMinutes(k)]));}
       finally{Object.assign(T,v);app.w.eval("APROX[1]=__a;APROX[2]=__b");}
-      Object.keys(R).forEach(k=>expect([k,Math.abs(con[k]-sin[k]-(mas[k]||0)/60)<1,mas[k]?con[k]-sin[k]>6:con[k]===sin[k]]).toEqual([k,true,true]));});
+      Object.keys(R).forEach(k=>expect([k,Math.abs(con[k]-sin[k]-(mas[k]||0)/60)<1,R[k].group==="Gimnasio"?con[k]-sin[k]>6:!!mas[k]||con[k]===sin[k]]).toEqual([k,true,true]));});
     test("estMinutes: la cifra no salta con los kilos, y es la misma hoy y siempre",app=>{
       ["gym_empuje","gym_pierna","salud_fuerza_a"].forEach(k=>{limpio(app);const M=app.w.estMinutes(k);
         limpio(app,{rp_logs:Object.fromEntries(app.w.effList(k).filter(id=>app.ev("EX")[id].load===true).map(id=>[id,[{date:F.fecha(7),sets:[{w:40,reps:10},{w:40,reps:10},{w:40,reps:10}]}]]))});
@@ -707,11 +710,11 @@
     test("estMinutes: un descanso de 0 s ajustado se respeta (series)",app=>{
       /* press de banca: 4 series y 120 s, 3 huecos = 6 min exactos */
       limpio(app,{rp_doses:{gym_empuje:{press_banca_db:{rest:0}}}});
-      expect(app.w.estMinutes("gym_empuje")).toBe(70-6);});
+      expect(app.w.estMinutes("gym_empuje")).toBe(71-6);});
     test("estMinutes: un descanso de 0 s ajustado se respeta (aguantes)",app=>{
       const m=d=>{limpio(app,{rp_doses:{salud_equilibrio:d}});return app.w.estMinutes("salud_equilibrio");};
-      /* granjero a 5 series: 4 huecos de 45 s = 3 min exactos */
-      expect(m({caminata_granjero:{sets:5}})-m({caminata_granjero:{sets:5,rest:0}})).toBe(3);
+      /* granjero a 3 series: 2 huecos de 45 s y 30 s menos al llegar (con 0 tampoco se descansa antes, HU-132) = 2 min exactos */
+      expect(m({caminata_granjero:{sets:3}})-m({caminata_granjero:{sets:3,rest:0}})).toBe(2);
       /* unipodal por lado a 4 series: 3 huecos de 20 s = 1 min exacto */
       expect(m({equilibrio_unipodal:{sets:4}})-m({equilibrio_unipodal:{sets:4,rest:0}})).toBe(1);});
 
@@ -766,7 +769,7 @@
       /* la caminadora y lo que no prepara el press ni los fondos, del ultimo al primero, antes de tocar una serie */
       const c=pasos(55);expect([c.quitar.sort(),c.series,c.cardioMin]).toEqual([SEC.concat("rotacion_externa_db").sort(),{},3]);
       /* los circulos se quedan: sin ellos serian menos de 5 minutos. Las flexiones inclinadas preparan el press */
-      const d=pasos(48);expect([d.quitar.sort(),d.cardioMin]).toEqual([SEC.concat("rotacion_externa_db","wall_angels").sort(),3]);
+      const d=pasos(49);expect([d.quitar.sort(),d.cardioMin]).toEqual([SEC.concat("rotacion_externa_db","wall_angels").sort(),3]);
       /* cabe antes de llegar al tercero: los del final van con una menos y los de delante, enteros */
       const orden=["cruce_poleas","press_hombro_db","elevaciones_laterales","extension_triceps_sobrecabeza_polea","extension_triceps_polea"],con=orden.filter(id=>d.series[id]);
       expect(con.length>0&&con.length<orden.length).toBe(true);expect(con).toEqual(orden.slice(-con.length));con.forEach(id=>expect(d.series[id]).toBe(app.w.dose(K,id).sets-1));
@@ -906,10 +909,11 @@
      Calcular el objetivo de hoy de todos los ejercicios de todas las rutinas
      no escribe nada ni crea claves, y ningun objetivo sale roto. Tiene que ser
      la primera prueba del escenario: mira los datos recien arrancados.
-     CLAVES_V35: las claves que ya usaba v35, mas rp_schema (v36). */
+     CLAVES_V35: las claves que ya usaba v35, mas las que pone el arranque: rp_schema (v36)
+     y rp_planes, desde cuando esta la semana puesta (HU-133). */
   const CLAVES_V35=["rp_bw","rp_checks","rp_custom","rp_doses","rp_extras","rp_history","rp_lastexport","rp_logged",
     "rp_logs","rp_medidas","rp_notes","rp_pain","rp_plan","rp_prefs","rp_rem","rp_session","rp_streak","rp_swaps",
-    "rp_theme","rp_weekgoal","rp_schema"];
+    "rp_theme","rp_weekgoal","rp_schema","rp_planes"];
   const nuevas=app=>app.claves().filter(k=>CLAVES_V35.indexOf(k)<0);
   /* con la lista declarada, en casa ninguna subida propone una mancuerna que no hay */
   function sinEscribir(app){app.reiniciarMemoria();
@@ -3158,6 +3162,17 @@
       app.w.delSet(PECHO,"s",-1,0,-1);
       expect(prs(app)).toEqual([[37.5,8,0,"Peso máximo"]]);
       expect(lineas(app)).toEqual([["0",true,"Peso máximo"]]);
+      app.reiniciarMemoria();});
+    test("corregida la última serie, la siguiente parte de lo corregido; lo que ya se había cambiado a mano se respeta (HU-131)",async app=>{
+      const pon=(i,w,r)=>{app.w.editSet(PECHO,"s",-1,i,-1,i);app.$("#se_w").value=String(w);app.$("#se_r").value=String(r);app.$("#sl_"+PECHO+"_"+i+" .setok").click();},va=()=>[app.ev("curW"),app.ev("curReps")];
+      limpio(app,base());await anotar(app,[[90,1]]);expect(va()).toEqual([90,1]);
+      pon(0,30,10);expect(va()).toEqual([30,10]);expect(app.$("#lw").textContent).toBe("30");
+      /* solo lo que seguia igual que la errata: el peso puesto para la siguiente no se pisa */
+      app.ev("curW=32.5;pintaW()");pon(0,27.5,9);expect(va()).toEqual([32.5,9]);
+      /* corregir una de antes no dice nada de la que viene */
+      limpio(app,base());await anotar(app,[[30,8],[35,8]]);pon(0,25,12);expect(va()).toEqual([35,8]);
+      /* y si la corrige el entrenador con la guia abierta, igual */
+      limpio(app,base());await anotar(app,[[90,8]]);app.ev("sessionLog["+JSON.stringify(PECHO)+"][0].w=30;touchSess();renderStep(true)");expect(va()).toEqual([30,8]);
       app.reiniciarMemoria();});
     test("un record de nivel 1 no lanza aviso flotante; el de nivel 2 sí",async app=>{limpio(app,base());
       app.w.openRoutine("gym_empuje");app.w.startRoutine(PECHO);

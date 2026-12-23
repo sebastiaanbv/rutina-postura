@@ -293,8 +293,8 @@
       expect(app.$$("#guided .gacc button").map(txt)).toEqual(["Cambiar ejercicio","Más"]);
       expect(app.$$("#guided .stepper .lab").map(txt)).toEqual(["Peso · por mancuerna","Reps"]);
       const b=app.abreMas();expect(app.texto("#masTitle")).toBe(app.ev("EX")[PB].name);
-      expect(Array.from(b.querySelectorAll(".massec>h3")).map(txt)).toEqual(["Este ejercicio","El porqué y la última vez","Notas y molestias"]);
-      const orden=['[onclick*="guidedDejar"]','[onclick*="guidedSkipExercise"]','[aria-label="Una serie menos"]',"#incchip",".qwhy",".last.tap",'[onclick^="editExNote"]',"#notaHoy",'[onclick*="togglePain"]',"details.exinfo"].map(q=>[q,b.querySelector(q)]);
+      expect(Array.from(b.querySelectorAll(".massec>h3")).map(txt)).toEqual(["Este ejercicio","El porqué y la última vez","Notas"]);
+      const orden=['[onclick*="guidedDejar"]','[onclick*="guidedSkipExercise"]','[onclick*="togglePain"]','[aria-label="Una serie menos"]',"#incchip",".qwhy",".last.tap",'[onclick^="editExNote"]',"#notaHoy","details.exinfo"].map(q=>[q,b.querySelector(q)]);
       orden.forEach(([q,e],i)=>{expect([q,!!e]).toEqual([q,true]);if(i)expect([q,!!(orden[i-1][1].compareDocumentPosition(e)&4)]).toEqual([q,true]);});
       await app.cierraMas();expect(app.activa()).toBe("guided");app.reiniciarMemoria();});
 
@@ -350,9 +350,9 @@
       app.w.clearTimer();app.reiniciarMemoria();});
 
     test("si el paso pasa a otro ejercicio se cierra sola, y su atrás no saca del guiado; si es el mismo, sigue abierta y al día",async app=>{
-      /* la ultima serie de un sosten no tiene descanso detras: la cuenta acaba y entra otro ejercicio */
-      abre(app,F.dueno,"salud_equilibrio","caminata_granjero");app.ev("while(steps[stepi+1].id===steps[stepi].id)stepi++;renderStep()");
-      const id=app.ev("steps[stepi].id");expect([id,app.ev("steps[stepi].restAfter")]).toEqual(["caminata_granjero",0]);
+      /* tras la ultima serie de un estiramiento no hay descanso: la cuenta acaba y entra otro ejercicio */
+      abre(app,F.dueno,"salud_equilibrio","piernas_pared");app.ev("while(steps[stepi+1].id===steps[stepi].id)stepi++;renderStep()");
+      const id=app.ev("steps[stepi].id");expect([id,app.ev("steps[stepi].restAfter")]).toEqual(["piernas_pared",0]);
       app.$("#startT").click();app.abreMas();await app.espera(30);app.ev("tEnds=Date.now()-1");
       await app.hasta(()=>app.ev("steps[stepi].id")!==id,3000,"el ejercicio siguiente");expect(hoja(app)).toBe(false);
       await app.hasta(()=>!app.ev("masPend"),3000,"que se gaste su atrás");await app.espera(30);expect([app.activa(),donde(app)]).toEqual(["guided","guided"]);

@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v61 · De corrido | publicada | Acabar un ejercicio y pasar al siguiente · salir y «Continuar» · corregir una serie · «Más» → «Me molesta» · un día pasado vacío en el Calendario |
 | v60 · A la vista | publicada | La app en un computador · en casa, «Cambiar ejercicio» · Progreso, «Qué hacer ahora» · el final de un entreno · armar una semana de 45 o 60 min |
 | v59 · Sin trabas | publicada | «Que la app la arme» con una molestia anotada · «Editar rutina» (tocar un ejercicio, y «Dejarla en 60 min») · Calendario → «Añadir series» · un ejercicio tuyo sin animación |
 | v58 · A tu medida | publicada | «Nueva rutina» → «Que la app la arme» · la propuesta de una serie que hiciste al límite · la app con la letra al doble |
@@ -30,6 +31,21 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v61 en palabras simples
+
+**Qué cambia**
+
+- **Entrenar va seguido.** Entre un ejercicio de fuerza y el siguiente ahora hay un descanso, que dice qué viene y se puede saltar. Los minutos de cada rutina cuentan ese mismo descanso.
+- **«Continuar» sigue donde ibas.** Si sales o el teléfono recarga la app entre dos ejercicios, ya no vuelve a la caminadora que te saltaste.
+- **Una serie corregida no arrastra el error.** Si pusiste 90 kg en vez de 60 y lo corriges, la siguiente sale con 60.
+- **Los días libres son libres.** Con una semana armada por la app, Inicio ya no propone otra rutina en los días que quedaron de descanso. Y hecho el entreno de hoy, Progreso no invita a empezar otro.
+- **La molestia, a la vista.** Está arriba al abrir «Más», también con la letra grande.
+- **El día que se quedó sin apuntar.** En el Calendario dice qué tocaba y, con «Lo hice», abre sus series para anotarlas. En Inicio, tocar un día pasado vacío lleva ahí. Solo desde que instales esta versión: de los días de antes no se guardó qué tocaba.
+
+**Tus datos** entran igual.
+
+**Sin comprobar:** un teléfono de verdad, un iPad y el entrenador con una clave de verdad.
 
 ## v60 en palabras simples
 

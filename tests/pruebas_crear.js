@@ -46,11 +46,11 @@
       const f=await listo(app),antes=rp(),n=lista(app,"gym_tiron").length,M=app.w.estMinutes("gym_tiron",null);
       await di(app,"agrega face pull a la rutina de espalda",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"})));
       expect(f.ll.length).toBe(1);const t=tarjeta(app);expect(cambio(antes)).toEqual([]);expect(enMemoria(app)).toBe(0);
-      expect(t).toContain("después de Contractora inversa");expect(t).toContain("Va junto a Contractora inversa");expect(t).toContain("Hombro posterior");expect(t).toMatch(new RegExp(M+" min .*"+(M+5)+" min"));expect(t).toContain("Pon la cuerda en la polea");
+      expect(t).toContain("después de Contractora inversa");expect(t).toContain("Va junto a Contractora inversa");expect(t).toContain("Hombro posterior");expect(t).toMatch(new RegExp(M+" min .*"+(M+4)+" min"));expect(t).toContain("Pon la cuerda en la polea");
       expect(!!app.$("#entLog .crfig svg, #entLog .crfig .fighueco")).toBe(true);
       await aplica(app);const id=propios(app)[0],c=app.leer("rp_custom")[id],l=lista(app,"gym_tiron");
       expect([propios(app).length,c.fig,c.zona,c.eq,c.pat,c.steps.length,c.de,c.load]).toEqual([1,"face-pull","delt_posterior","polea","aisla_hombro",3,"gym_tiron",true]);
-      expect(l.length).toBe(n+1);expect(l[l.indexOf(id)-1]).toBe("pec_deck_inverso");expect(app.w.estMinutes("gym_tiron",null)).toBe(M+5);
+      expect(l.length).toBe(n+1);expect(l[l.indexOf(id)-1]).toBe("pec_deck_inverso");expect(app.w.estMinutes("gym_tiron",null)).toBe(M+4);
       toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(app.ev("!!EX['"+id+"']")).toBe(false);});
 
     test("lo que ya está en la app o en la biblioteca no se duplica, aunque lo describa como nuevo",async app=>{

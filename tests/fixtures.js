@@ -58,6 +58,8 @@
                guardar. Los juegos de datos no traen ni una cosa ni la otra
    rp_hoy      {date,key} (Sprint 3) la rutina elegida solo para ese dia. Los juegos
                de datos no lo traen, como un telefono de antes.
+   rp_planes   [["AAAA-MM-DD",los siete dias de rp_plan|null],...] (HU-133) que plan habia desde
+               cada fecha; null, no se sabe. Lo pone el arranque y cada cambio de rp_plan
    rp_semana   {"AAAA-MM-DD":lo que iria en rp_plan} (HU-96) lo que toca en esa fecha,
                solo esa vez. Los juegos de datos no lo traen
    rp_schema   n (v36). Los juegos de datos no lo traen, como un telefono de

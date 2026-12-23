@@ -546,7 +546,7 @@
 
     test("la medida es la de ese día: la versión corta y lo adaptado, con sus series; el calentamiento no suma",app=>{
       pon(app,gim());const W=app.w,corta=(n,mas)=>{pon(app,gim());W.openRoutine(T);if(n)W.ponRecorte(T,n);if(mas)mas();return filas(app,T);};
-      let l=corta(45);const tot=suma(app,l),h=suma(app,l.slice(0,4));expect([l.length,W.minimoSemana(l.length),h>=W.minimoSemana(tot),h<20]).toEqual([7,5,true,true]);
+      let l=corta(45);const tot=suma(app,l),h=suma(app,l.slice(0,4));expect([l.length,W.minimoSemana(l.length),h>=W.minimoSemana(tot),h<20]).toEqual([6,4,true,true]);
       const cierra=ids=>{ids.forEach(id=>{const s=W.doseHoy(T,id).sets;for(let j=0;j<s;j++)W.apuntaSerie(id,20,10,null,null,null);});W.show("guided");W.finish();return W.weekStats().hechas;};
       expect(cierra(l.slice(0,4))).toBe(1);
       /* las mismas, sin haberla recortado, no llegan */

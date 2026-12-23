@@ -1016,8 +1016,9 @@ function entDonde1(o,v){if(v===undefined)v=[];if(!Array.isArray(v))return -1;
   return -1;}
 const entIgual=(o,v)=>o.m?entIgual(o.m[1],v)&&entIgual(o.m[0],entPuesto(o.m[1],v)):"i" in o?entDonde1(o,v)>=0:entHuella(v)===o.h;
 function entPuesto(o,v){if(o.m)return entPuesto(o.m[0],entPuesto(o.m[1],v));if(!("i" in o))return o.a;const i=entDonde1(o,v);return (v||[]).slice(0,i).concat(o.q,(v||[]).slice(i+o.n));}
+/* rp_planes no va por trozos: al deshacer se pone al dia con el plan que vuelve (apuntaPlan, HU-133) */
 function entDif(F,G){const out=[];
-  Object.keys(Object.assign({},F,G)).forEach(k=>{if(F[k]===G[k])return;const a=entLee(F[k]),b=entLee(G[k]),o={k:k};if(a===undefined)o.nueva=1;else if(a===F[k])o.crudo=1;
+  Object.keys(Object.assign({},F,G)).forEach(k=>{if(k==="rp_planes"||F[k]===G[k])return;const a=entLee(F[k]),b=entLee(G[k]),o={k:k};if(a===undefined)o.nueva=1;else if(a===F[k])o.crudo=1;
     if(!esObj(b)||a!==undefined&&!esObj(a))o.t=entTrozo(a,b);
     else{const lv=ENT_LEVE[k]||[];o.s={};Object.keys(Object.assign({},a,b)).forEach(c=>{if(lv.indexOf(c)<0&&JSON.stringify((a||{})[c])!==JSON.stringify(b[c]))o.s[c]=entTrozo((a||{})[c],b[c]);});
       if(a&&Object.keys(a).some((c,i)=>Object.keys(b)[i]!==c))o.orden=Object.keys(a);
@@ -1088,7 +1089,7 @@ function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return
   const F=entFoto(),ses=loadSess(),queda=crGuarda(c);let ok=false;try{ok=entRepone(c)&&entHoraAntes(c.u,l)&&queda();}catch(e){}
   if(ok){if(c.d.some(o=>o.k==="rp_history")&&entHuella(F.rp_history)!==c.h)recalcStreak();ok=jset("ia_cambios",l.filter(x=>x!==c));}
   if(!ok)return {e:entVuelve(F,ses)||"No cupo en el teléfono: no se deshizo nada."};
-  sessCommitted=0;entMemoria();entRepinta(c);crFuera();return {};}
+  if(c.d.some(o=>o.k==="rp_plan"))apuntaPlan(null,true);sessCommitted=0;entMemoria();entRepinta(c);crFuera();return {};}
 /* la pantalla de debajo, al dia y donde estaba. En el guiado, sin parar el descanso ni la
    cuenta y sin borrar lo que se estaba poniendo (guiadoAlDia, HU-107) */
 function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y=window.scrollY,toca=re=>c.d.some(o=>re.test(o.k));
@@ -2287,7 +2288,7 @@ const AR_TIT="Que la app la arme",AR_MIN=[20,30,45,60,75],AR_DIAMAX=10,   /* ser
     aisla_pecho:"extension_triceps_polea / empuje_v press_frances extension_triceps_sobrecabeza_polea extension_triceps_db wall_angels pec_puerta colgado_escapular pullover_polea",
     traccion_v:"remo_maquina remo_polea remo_db pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pec_puerta",
     traccion_h:"jalon_pecho pullover_polea pec_deck_inverso curl_barra curl_predicador curl_martillo_cruzado curl_biceps_db curl_concentrado",
-    aisla_espalda:"remo_maquina remo_polea remo_db pec_deck_inverso extension_triceps_polea / empuje_v",
+    aisla_espalda:"remo_maquina remo_polea remo_db pec_deck_inverso extension_triceps_polea / empuje_v pec_puerta wall_angels colgado_escapular",
     aisla_hombro:"jalon_pecho remo_maquina remo_polea remo_db remo_banda / empuje_v fondos_paralelas fondos_banco press_frances extension_triceps_sobrecabeza_polea extension_triceps_db pullover_polea aperturas_db elevaciones_laterales colgado_escapular wall_angels pec_puerta",
     aisla_biceps:"remo_maquina remo_polea remo_db / colgado_escapular caminata_granjero",aisla_triceps:"pullover_polea / colgado_escapular",
     rodilla:"maquina_gluteo hip_thrust_db puente_gluteo_banda abductores_maquina abduccion_banda / gato_camello bird_dog",cadera:"curl_femoral_sentado curl_femoral / aductores_maquina",
@@ -2392,7 +2393,9 @@ function arElige(o,v,Q,cods,D7,pide){const {salud,ej}=Q,min=o.min,una=o.que==="r
          basico van al final segun llegan: esos, del derecho (con el hombro mal, el pecho se quedaba el ultimo) */
       z=x=>{const f=MUSC[x.id]||{},m=Object.keys(f).sort((a,b)=>f[b]-f[a])[0],n=Object.keys(AR_PESO).indexOf(m)+(suyos(s.c).indexOf(m)>=0?0:20);
         return x.w||!m||esGrande(x.id)?-1:l.some(y=>!y.w&&esGrande(y.id)&&zonasEj(y.id).indexOf(musculoDe(x.id))>=0)?n:100-n;},
-      q=l.map((x,i)=>[z(x),i,x]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);return {falta:falta,l:q,M:mide(q)};};
+      q=l.map((x,i)=>[z(x),i,x]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);
+      /* lo que dura, en el orden en que la app los va a poner: el descanso entre dos depende de cual va al lado (HU-132) */
+      return {falta:falta,l:q,M:mide(ordenRecomendado(null,q.map(x=>x.id),Q.g).list.map(id=>q.find(x=>x.id===id)))};};
   let tarde={},mas_=0,sin=false,va0=null;const CHICOS="delt_lateral delt_posterior biceps triceps gemelo".split(" "),
     toca=(s,m)=>s.m.indexOf(m)>=0||!una&&!salud&&(mas_>0&&CHICOS.indexOf(m)>=0||mas_>1&&AR_PESO[m]>=.9);
   for(let i=0;i<300;i++){const n=va();let mejor=null;tarde={};
@@ -2510,8 +2513,8 @@ function arArma0(o,v,ya,sin,baja){if(!entS)entS=entCargaCharla();mergeCustom();
     R=S.map(s=>({nombre:s.n,minutos:s.M<o.min*.88?null:o.min,lista:lista(s),primero:uno(s)})),p=loadPlan(),
     c=una?Object.assign({tipo:"crear_rutina",grupo:Q.g,aparatos:null,nuevos:[],dias:null,hoy:false,a_proposito:true},R[0])
       :{tipo:"crear_semana",rutinas:R,grupo:Q.g,aparatos:null,nuevos:[],a_proposito:true,
-        /* los dias que quedan: el de fuerza de antes, a descanso; la postura y lo demas, como estan */
-        reparto:DIAS7.map(i=>{const s=S.find(s=>s.toca.some(j=>r.D[j]===i));return s?{dia:DOWLONG[i],toca:s.n}:esFuerza(p[i])?{dia:DOWLONG[i],toca:"descanso"}:null;}).filter(Boolean)};
+        /* los dias que quedan: el de fuerza de antes y el que no tenia nada, a descanso (HU-131); la postura, como esta */
+        reparto:DIAS7.map(i=>{const s=S.find(s=>s.toca.some(j=>r.D[j]===i));return s?{dia:DOWLONG[i],toca:s.n}:!p[i]||esFuerza(p[i])?{dia:DOWLONG[i],toca:"descanso"}:null;}).filter(Boolean)};
   const x=entMira({mensaje:"",cambios:[c]},{ar:{sin:sin}});if(x.e)return {e:AR_NADA};   /* lo de x.e es para el modelo */
   x.card.v[0].n=[menos].concat(x.card.v[0].n.filter(t=>!/la semana no trabaja/.test(t)),arNotas(o,x.card.c[0],S,Q,sin,baja)).filter(Boolean);x.card.ar=true;x.card.h=h;
   x.card.r=S.map(s=>s.n+": "+s.l.map(y=>y.id+(y.w?"":" "+y.s+" series")).join(", ")).join(". ");return x;}
@@ -2586,7 +2589,7 @@ function arRecorta(k,n){let hondo=0;const r=ROUTINES[k],b=routineBuckets(k,SIEMP
   /* de todas las formas de que quepa, la que menos cuesta. Va de la que no toca nada a la que mas, y deja lo que ya cuesta mas que otra */
   const base=dura(C.concat(T))-T.reduce((a,x)=>a+x.t[0],0),resto=T.map((x,i)=>T.slice(i).reduce((a,y)=>a+Math.min(...y.t),0)).concat(0),
     vale=N=>T.every((x,i)=>!x.g||N[i]===x.s||T.every((y,j)=>y.g||y.m!==x.m||(N[i]?N[j]<=y.min:!N[j]||y.fijo))),
-    busca=(cal,gana)=>{let mejor=null,vueltas=0;const sigue=(i,N,f,t,e)=>{const c=pesa(f)+e;if(++vueltas>6e4||mejor&&c>=mejor.c||base-gana+t+resto[i]>n+1.5)return;
+    busca=(cal,gana)=>{let mejor=null,vueltas=0;const sigue=(i,N,f,t,e)=>{const c=pesa(f)+e;if(++vueltas>6e4||mejor&&c>=mejor.c||base-gana+t+resto[i]>n+4)return;   /* cuatro minutos de margen: lo que ahorra quitar uno depende del que queda al lado (HU-132) */
         if(i<T.length)T[i].op.forEach((s,j)=>sigue(i+1,N.concat(s),M.map((m,z)=>f[z]+(T[i].f[m]||0)*(T[i].s-s)),t+T[i].t[j],e+T[i].e*(T[i].s-s)));
         else if(vale(N)&&dura(cal.concat(T.map((x,j)=>con(x,N[j])).filter((x,j)=>N[j])))<=n)mejor={c:c,N:N,cal:cal,f:f};};
       sigue(0,[],M.map(()=>0),0,0);return mejor;};

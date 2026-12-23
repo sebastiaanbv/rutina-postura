@@ -159,6 +159,11 @@
       expect(app.$("#planov").classList.contains("show")).toBe(true);expect(txt(app.$("#manoErr"))).toContain("No cupo en el teléfono");expect(foto()).toBe(antes);await cierra(app,"planov");
       const H=F.fecha(0);siembra(app,limpia(F.dueno,H.split("-").reverse().join("/")));app.w.eval("sessCommitted=0");expect(app.ev("ENT_TIPOS").registrar_sesion.h({tipo:"registrar_sesion",dia:H,rutina:P,ejercicios:[{ejercicio_id:a,series:ser(app,a,[[80,10]])}],hora:null,minutos:null,otra_vez:false,completa:null})).toBe(true);
       app.w.show("history");app.w.calPick(H);expect(app.w.histIndex()[H].some(x=>x.key===P)).toBe(true);expect(boton(app)).toBe(undefined);app.reiniciarMemoria();});
+    test("un ejercicio que quedó solo con el visto, al añadirle sus series deja de ser un visto (HU-131)",async app=>{
+      siembra(app,limpia(F.dueno));await app.w.entCarga();const [a,b]=pesos(app,P).filter(id=>app.w.iaMedida(id)==="peso");
+      anota(app,P,[[a,[[80,10]]],[b,[]]]);const r=()=>app.leer("rp_logs")[b].filter(x=>x.date===D);expect(r().map(x=>[(x.sets||[]).length,!!x.checked])).toEqual([[0,true]]);
+      await abre(app);const e=await abierto(app,b),i=e.querySelectorAll("input");pone(app,i[0],"40");pone(app,i[1],"12");await guarda(app);
+      expect(r().map(x=>[x.sets[0].w,x.sets[0].reps,"checked" in x])).toEqual([[40,12,false]]);});
     test("«Dejarlo como estaba» y la × de una serie quitan solo lo añadido",async app=>{
       siembra(app,limpia(F.dueno));await app.w.entCarga();const [a,b]=pesos(app,P).filter(id=>app.w.iaMedida(id)==="peso");anota(app,P,[[a,[[80,10],[80,10]]]]);await abre(app);const esta=dice(app,a);
       const e=await mas(app,a);await mas(app,a);expect([...e.querySelectorAll(".sefrow b")].map(txt)).toEqual(["3","4"]);toca(app,e.querySelector(".sefrow .minibtn"));expect([...e.querySelectorAll(".sefrow b")].map(txt)).toEqual(["3"]);
@@ -253,7 +258,7 @@
       fila=app=>app.$("#ajCambios"),hoja=(app,id)=>app.$("#"+id).classList.contains("show"),
       aplica=async app=>{app.w.openNueva();await app.w.armaAbre();oye(app);app.w.arHaz();toca(app,app.$("#arCard .acc .btn"));await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");};
     test("con el botón del entrenador oculto, cerrada la hoja sigue habiendo salida: Ajustes, «Últimos cambios», y queda todo como estaba",async app=>{
-      siembra(app,D({ia_ajustes:{sinBoton:true}}));app.w.entBotones();app.ajuste();expect(fila(app)).toBe(null);app.w.show("home");app.w.weekStats();   /* la meta de esta semana se apunta al mirarla */
+      siembra(app,D({ia_ajustes:{sinBoton:true}}));app.w.entBotones();app.ajuste();expect(fila(app)).toBe(null);app.w.show("home");app.w.weekStats();app.w.apuntaPlan();   /* la meta de esta semana se apunta al mirarla, y el plan, al abrir la app */
       const antes=rp();await aplica(app);
       expect(txt(app.$("#planBody .hint"))).toBe("Para deshacerlo más tarde: Ajustes, «Últimos cambios».");await cierra(app,"planov");expect(rp()).not.toEqual(antes);
       expect(app.$$(".entrb,.entr").filter(b=>b.offsetParent).length).toBe(0);app.ajuste();expect(txt(fila(app))).toBe("Últimos cambios 1 aplicado");
