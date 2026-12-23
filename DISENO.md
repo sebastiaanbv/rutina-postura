@@ -625,8 +625,9 @@ Si cambia uno, se repasa el otro.
   rutina con las series de antes y de después, el motivo, la duración calculada por la app y dos botones
   del mismo tamaño, «Aplicar» y «Ahora no». Aplicada, dice «Hecho» y deja «Volver a las sugeridas».
   Sin propuestas (HU-105), una línea de la app, sin el rótulo de la sugerencia si el entrenador no dijo nada:
-  «En las últimas semanas hiciste el 50 % de tu plan: complétalo antes de sumar», «Tu plan ya trae series de
-  pecho que aún no haces: complétalo antes de sumar» o, si no hay nada que completar, «Tus series se quedan como están».
+  «En las últimas semanas hiciste el 50 % de las series de tu plan: complétalo antes de sumar» («series», porque
+  Constancia dice «33 % de tu plan» y son entrenos), «Tu plan ya trae series de pecho que aún no haces: complétalo
+  antes de sumar» o, si no hay nada que completar, «Tus series se quedan como están».
 
 
 ---

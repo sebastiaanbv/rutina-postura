@@ -1294,7 +1294,9 @@
       const a=app.leer("ia_ajustes");a.revision.semana=app.w.wkKey(new app.w.Date(F.fecha(7)+"T12:00:00"));localStorage.setItem("ia_ajustes",JSON.stringify(a));
       tab(app,"progress");expect(filasRev(app)).toHaveLength(0);expect(!!boton(app,"Revisar mis series","#iaRevCaja")).toBe(true);
       /* sin propuestas, se dice por que (no hace todo su plan, HU-105) y al volver a abrir ya no ocupa sitio */
-      await revisa(app,null,[]);expect(app.texto("#iaRevCaja .expl")).toMatch(/^En las últimas semanas hiciste el \d\d % de tu plan: complétalo antes de sumar\. La próxima revisión, desde el lunes\.$/);
+      await revisa(app,null,[]);expect(app.texto("#iaRevCaja .expl")).toMatch(/^En las últimas semanas hiciste el \d\d % de las series de tu plan: complétalo antes de sumar\. La próxima revisión, desde el lunes\.$/);
+      /* Constancia cuenta entrenos completos y dice «N % de tu plan»: aqui son series, otra cifra, y se llaman asi */
+      expect(app.texto("#progress").match(/\d+ % de tu plan/g)||[]).toHaveLength(1);
       await app.recargar();tab(app,"progress");expect(cajaRev(app).innerHTML).toBe("");});
 
     test("envía el resumen que hace la app y nada más: ni peso corporal, ni medidas, ni notas, ni fechas",async app=>{
@@ -1507,7 +1509,7 @@
     ofrece=app=>app.$$("#progress [data-mas]").map(b=>b.dataset.mas),
     deja=(app,D)=>(D=D||app.w.iaRevDatos()).filas.filter(y=>app.w.iaRevVale({k:y.k,id:y.id,de:y.sets,a:y.sets+1},D)).map(y=>y.id),
     filaRev=(f,m)=>(f.llamadas[0].b.messages[0].content[0].text.split("\n").find(x=>x.indexOf(m+" | ")===0)||"").split(" | "),
-    MITAD="En las últimas semanas hiciste el 50 % de tu plan: complétalo antes de sumar.",TRAE=m=>"Tu plan ya trae series de "+m+" que aún no haces: complétalo antes de sumar.",LUNES=" La próxima revisión, desde el lunes.",
+    MITAD="En las últimas semanas hiciste el 50 % de las series de tu plan: complétalo antes de sumar.",TRAE=m=>"Tu plan ya trae series de "+m+" que aún no haces: complétalo antes de sumar.",LUNES=" La próxima revisión, desde el lunes.",
     sinMas=app=>app.texto("#iaRevCaja .expl"),sube=(app,k,id)=>prop(k,id,app.w.dose(k,id,true).sets,app.w.dose(k,id,true).sets+1,"Va por debajo de su meta.");
 
   escenario("Asistente · la revisión sabe si completas tu plan (HU-105)",F.vacio,()=>{

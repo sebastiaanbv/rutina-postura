@@ -7407,7 +7407,7 @@ function iaRevVale(p,D){const f=p&&D.filas.find(x=>x.k===p.k&&x.id===p.id),salud
    en uno no tapa el que falta. Si no, el musculo al que mas le falta */
 function iaRevSinNada(D){const P=D.plan,l=Object.keys(P).filter(m=>P[m].hacer).sort((a,b)=>D.meta[b]-D.media(b)-D.meta[a]+D.media(a)),
     en=Object.keys(P).filter(m=>P[m].n&&P[m].hace!=null),pone=en.reduce((s,m)=>s+P[m].n,0),hace=en.reduce((s,m)=>s+Math.min(P[m].n,P[m].hace),0);
-  return !l.length?"Tus series se quedan como están.":en.length&&vaCorto(hace,pone)?"En las últimas semanas hiciste el "+Math.floor(100*hace/pone+1e-6)+" % de tu plan: complétalo antes de sumar."
+  return !l.length?"Tus series se quedan como están.":en.length&&vaCorto(hace,pone)?"En las últimas semanas hiciste el "+Math.floor(100*hace/pone+1e-6)+" % de las series de tu plan: complétalo antes de sumar."
     :"Tu plan ya trae series de "+(MUSCNAME[l[0]]||l[0]).toLowerCase()+" que aún no haces: complétalo antes de sumar.";}
 /* el tope de 2 series por musculo cuenta solo lo que sube: cada propuesta se
    aplica por separado, y la que baja puede quedarse sin aplicar. Si algo se
