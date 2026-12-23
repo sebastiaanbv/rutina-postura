@@ -862,8 +862,9 @@ function toastCierra(){const f=toastFin;toastFin=null;if(f)f();}
    para no perder el Deshacer por rozar su texto. El click de su boton
    tambien sube hasta aqui, y para entonces deshacerSerie() ya ha puesto
    «Serie recuperada», sin boton: no es un toque en ESE aviso y no lo cierra.
-   Ese aviso es mas corto: el segundo toque de uno doble caia en lo de debajo */
-function toastToca(e){const el=e.currentTarget;if(e.target.closest&&e.target.closest(".tact"))sordo();
+   Ese aviso es mas corto: el segundo toque de uno doble caia en lo de debajo.
+   Solo ahi (HU-119): lo que se toca en otra parte, como «Registrar serie», es otro toque y cuenta */
+function toastToca(e){const el=e.currentTarget;if(e.target.closest&&e.target.closest(".tact"))sordo(e);
   if(toastFin||!el.classList.contains("show"))return;
   if(e.target.closest&&e.target.closest(".tact"))return;
   clearTimeout(toastT);el.classList.remove("show");}
@@ -871,10 +872,12 @@ document.getElementById("toast").addEventListener("click",toastToca);
 /* guardar desde una hoja la cierra y deja bajo el mismo dedo el Deshacer del
    aviso o un «Quitar» de la pagina: el segundo toque de un toque doble borraba
    lo recien guardado. Durante SORDO_MS la app no recibe toques; en captura,
-   antes de que llegue a nadie */
-const SORDO_MS=600;let sordoT=-Infinity;
-function sordo(){sordoT=performance.now();}
-document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS){e.stopPropagation();e.preventDefault();}},true);
+   antes de que llegue a nadie. Con el toque dado (e), solo no oye donde cayo: a
+   menos de 40 px, que es lo que se corre un dedo. Con el teclado (detail 0) no hay
+   sitio: el foco ya se movio, y un Intro repetido caeria en otro control */
+const SORDO_MS=600,MISMO_PX=40;let sordoT=-Infinity,sordoEn=null;
+function sordo(e){sordoT=performance.now();sordoEn=e&&e.detail?{x:e.clientX,y:e.clientY}:null;}
+document.addEventListener("click",e=>{if(performance.now()-sordoT<SORDO_MS&&(!sordoEn||!e.detail||Math.hypot(e.clientX-sordoEn.x,e.clientY-sordoEn.y)<MISMO_PX)){e.stopPropagation();e.preventDefault();}},true);
 /* el aviso con boton es de su pantalla: al salir de ella se retira ya */
 function toastFuera(){if(!toastFin)return;clearTimeout(toastT);toastCierra();
   const el=$("toast");if(el)el.classList.remove("show");}
