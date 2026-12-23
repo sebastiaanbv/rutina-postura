@@ -208,6 +208,38 @@
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
 
+    test("a 360×740 con la letra al 130 %, la figura de cada serie sigue siendo grande y el botón, la reserva y «Más» se ven sin desplazar",async app=>{
+      const mal=[];let n=0;
+      try{await pantalla(app,360,740,130);
+        for(const k of CASA){abre(app,F.madre,k,app.w.effList(k)[0]);await dibujos(app,k);const N=app.ev("steps.length");
+          for(let i=0;i<N;i++){const s=paso(app,i),que=k+", "+s.id+" "+s.label,pie=caja(app.$("#guided .gpie"));
+            if(sobra(app)>0)mal.push(que+": se desplaza "+sobra(app)+" px");
+            if(caja(app.$("#guided .gpie .gbtn")).bottom>app.w.innerHeight)mal.push(que+": el botón no se ve");
+            app.$$("#guided .rirb,#guided .sq,#masBtn").forEach(b=>{const r=caja(b);if(!r.width||r.bottom>pie.top+.5)mal.push(que+": «"+txt(b)+"» no se ve");});
+            if(!app.w.figuraDe(s.id))continue;n++;
+            const f=caja(app.$("#guided .gvf svg")).height;if(f<120)mal.push(que+": la figura mide "+Math.round(f)+" px de alto");}}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);expect(n).toBeGreaterThan(20);});
+
+    test("para hacerle sitio, − y + van a los lados de la cifra, los cuatro de «¿Cuántas más podías hacer?» al lado de la pregunta y «Más», si va solo, arriba; todo se toca en 44 px",async app=>{
+      const mal=[];
+      try{for(const w of [360,375,390,412])for(const [juego,k,id,solo] of [[F.madre,"salud_fuerza_b","peso_muerto_rumano_db",true],[F.dueno,K,PB,false]]){await pantalla(app,w,740,130);abre(app,juego,k,id);app.quieto();
+          const que=w+" px, "+id+": ",di=(ok,t)=>{if(!ok)mal.push(que+t);};
+          app.$$("#guided .stepper").forEach(st=>{const [a,b]=Array.from(st.querySelectorAll(".sq")).map(caja),n=st.querySelector(".row>b"),r=app.doc.createRange();r.selectNodeContents(n);const c=r.getBoundingClientRect();
+            di(alMismoAlto(a,c)&&alMismoAlto(b,c)&&a.right+3.9<=c.left&&c.right+3.9<=b.left,"la cifra no va entre − y +");di(a.width===48&&a.height===48&&b.width===48,"los botones no miden 48");});
+          const p=caja(app.$("#guided .rirrow span")),r=app.$$("#guided .rirb").map(caja);
+          di(r.every(x=>Math.abs(x.top-r[0].top)<1&&x.left>=p.right-.5&&x.width>=44),"la reserva no va al lado de su pregunta");di(app.texto("#guided .rirrow span")==="¿Cuántas más podías hacer? 0 = ninguna más"&&caja(app.$("#guided .rirrow small")).height>10,"falta qué es el 0");
+          const m=app.$("#masBtn"),q=caja(m),fig=caja(app.$("#guided .gver"));
+          di(solo?q.bottom<=fig.top+.5:q.top>=fig.bottom,"«Más» en "+Math.round(q.top)+" y la figura en "+Math.round(fig.top)+"-"+Math.round(fig.bottom));
+          di(q.width>=44&&q.height>=44,"«Más» mide "+q.width+"x"+q.height);di((m.getAttribute("aria-label")||txt(m))==="Más","«Más» no se dice");
+          [[.5,.5],[.1,.5],[.9,.5],[.5,.1],[.5,.9]].forEach(([x,y])=>{const e=app.doc.elementFromPoint(q.left+q.width*x,q.top+q.height*y);di(!!e&&m.contains(e),"«Más» tapado en "+x+","+y);});
+          const g=caja(app.$("#guided .gserie .setlab"));di(g.right<=q.left||g.bottom<=q.top||g.top>=q.bottom,"«Más» pisa la serie");
+          app.calma();m.click();di(hoja(app),"«Más» no abre");await app.cierraMas();}
+        /* con la letra de serie, donde estaba */
+        await pantalla(app,390,844,100);abre(app,F.madre,"salud_fuerza_b","peso_muerto_rumano_db");app.quieto();expect(caja(app.$("#masBtn")).top>caja(app.$("#guided .gver")).bottom).toBe(true);expect(seVe(app.$("#masBtn span"))).toBe(true);}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
+
   });
 
   escenario("Entrenar · la hoja «Más» (HU-83)",F.dueno,()=>{

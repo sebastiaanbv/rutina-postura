@@ -2051,6 +2051,29 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .week .day:focus-visible,.rlist :is(.rcard,summary):focus-visible,.recap summary:focus-visible,.gvl:focus-visible,.ajfila:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
   /* lo que enfoca la app para que el lector empiece ahi no es un control */
   [tabindex="-1"]:not([role="tab"]):focus-visible{outline:none}
+  /* ================ LA SERIE CON LETRA GRANDE (HU-98) ================
+     En un telefono con la letra al 130 % los controles crecian y la figura pagaba:
+     40x75 px. Con poco ancho para la letra que hay, los controles se compactan y la
+     letra no: cada cifra en su fila, entre su − y su +, con lo que es a la izquierda
+     (dos filas de 60 y no una de 150); la reserva, en la fila de su pregunta; y «Más»,
+     si va solo, es su icono arriba. Con la letra de serie no salta desde 320 px, y
+     al 130 % hasta los 430. El ancho de la fila es el de «142.5», que lo escribe
+     reservaCifra(): tampoco aqui depende de la cifra de ahora */
+  .stage{position:relative;container:paso/inline-size}
+  .stepper.solo{max-width:260px;margin:0 auto}
+  @container paso (max-width:calc(31em - 165px)){
+    #guided .logrow{flex-direction:column;gap:6px}
+    #guided .stepper{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);flex:none;width:auto;max-width:none;margin:0;padding:5px 6px 5px var(--s3)}
+    #guided .stepper .lab{flex:1 1 5em;min-width:min-content;min-height:0;margin:0;text-align:left}
+    #guided .stepper .row{flex:0 0 calc(104px + var(--cifra,5.6em));min-width:0;max-width:100%;margin:0 0 0 auto}
+    .rirrow{line-height:1.25} .rirrow span{flex-basis:7.6em} .rirrow,.rirbs{gap:4px}
+    .rirrow small{display:block}
+    .gacts:has(>.gacc>#masBtn:only-child){display:contents}
+    .gacc:has(>#masBtn:only-child){position:absolute;top:0;right:var(--gut)}
+    .gacc>#masBtn:only-child{width:44px;height:44px;padding:0}
+    .gacc>#masBtn:only-child span{display:none}
+    .stage:has(.gacc>#masBtn:only-child) .gserie{min-height:40px;padding-right:52px}
+  }
   /* ==================== PANTALLA ANCHA (HU-84) ====================
      Tableta, ordenador y telefono tumbado. La barra de abajo pasa a riel a la
      izquierda; Inicio, la rutina y el guiado usan el ancho en dos columnas, y lo que

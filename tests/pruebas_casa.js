@@ -495,9 +495,11 @@
             const r=e.getBoundingClientRect(),c=(e.closest(".stepper,.setline,.previo")||e).getBoundingClientRect();
             return r.left<c.left-.5||r.right>c.right+.5||r.right>320.5||(e.clientWidth>0&&e.scrollWidth>e.clientWidth+1);}).map(e=>z+" "+e.className+" «"+txt(e)+"»");
           expect(mal).toEqual([]);
-          /* y las dos cifras, a la misma altura aunque una etiqueta parta */
-          const y=app.$$("#guided .stepper:not(.sunk) .row").map(e=>e.getBoundingClientRect().top);expect(y).toHaveLength(2);
-          if(z!=="200%")expect(Math.abs(y[0]-y[1])).toBeLessThan(2);await app.cierraMas();}
+          /* y las dos cifras, a la misma altura aunque una etiqueta parta; con la letra grande, una
+             bajo la otra (HU-98) */
+          const y=app.$$("#guided .stepper:not(.sunk) .row").map(e=>e.getBoundingClientRect());expect(y).toHaveLength(2);
+          if(!z)expect(Math.abs(y[0].top-y[1].top)).toBeLessThan(2);
+          else expect([Math.abs(y[0].left-y[1].left)<1,Math.abs(y[0].width-y[1].width)<1,y[1].top>=y[0].bottom]).toEqual([true,true,true]);await app.cierraMas();}
       }finally{app.doc.documentElement.style.fontSize="";fr.style.width=w;app.reiniciarMemoria();}});
   });
 

@@ -751,7 +751,7 @@
         await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");
         const s=app.ev("sessionLog").prensa_inclinada;expect(s[s.length-1].w).toBe(100);}
       finally{await app.espera(350);deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}});
-    test("un peso de cinco caracteres (142.5 desde 140 con +) va encima de − y +, y el + no se mueve de un toque al siguiente",async app=>{
+    test("un peso de cinco caracteres (142.5 desde 140 con +) va encima de − y + o, con la letra grande, entre los dos, y el + no se mueve de un toque al siguiente",async app=>{
       /* el caso de la revision: con 2,5 de salto la cifra alterna "140",
          "142.5" y "145". Si la forma dependiera de la cifra de cada momento,
          el + subiria y bajaria bajo el dedo en cada toque */
@@ -759,10 +759,11 @@
       const mas=()=>{const r=app.$("#lw").parentElement.querySelectorAll(".sq")[1].getBoundingClientRect();
         return [Math.round(r.left),Math.round(r.top)];};
       try{expect(app.texto("#lw")).toBe("140");
-        for(const [ancho,pct] of [[375,100],[412,115],[430,130]]){
+        /* desde HU-98, donde la letra es grande para el ancho, cada cifra tiene su fila y cabe */
+        for(const [ancho,pct,encima] of [[375,100,true],[412,115,true],[430,130,false],[360,130,false],[320,130,false]]){
           await telefono(app,ancho,pct);const que=ancho+" px al "+pct+" %",antes=mas();
           app.w.adjW(2.5);expect(app.texto("#lw")).toBe("142,5");
-          const r=steppers(app,que);expect(r.out).toEqual([]);expect(r.encima).toBe(true);
+          const r=steppers(app,que);expect(r.out).toEqual([]);expect([que,r.encima]).toEqual([que,encima]);
           expect(mas()).toEqual(antes);
           app.w.adjW(2.5);expect(app.texto("#lw")).toBe("145");expect(mas()).toEqual(antes);
           app.w.adjW(-2.5);app.w.adjW(-2.5);expect(app.texto("#lw")).toBe("140");expect(mas()).toEqual(antes);}}

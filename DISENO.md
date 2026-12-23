@@ -728,7 +728,9 @@ apunta una serie**: lo que se registra, se registra mirando.
       de 1 a 100 reps, al tocar + y − y al escribir. Los dos steppers de la fila miden lo mismo y
       cambian juntos. Con la letra de serie la cifra va entre − y + desde unos 409 px con
       Inter, 425 con DejaVu Sans y 395 con Roboto (a 320 no cabe con ninguna, a 430 con todas);
-      con la letra grande, desde más ancho. Apilar a 375-393 px también
+      con la letra grande, desde más ancho, hasta que el ancho útil baja de `31em − 165px` (al
+      130 %, un teléfono de 430 px o menos): ahí cada stepper tiene su fila y la cifra vuelve a
+      ir entre − y +, con la fila de botones tan ancha como pide «142.5» (`--cifra`, HU-98). Apilar a 375-393 px también
       con «20» cuesta una línea, pero es lo que garantiza que nada se mueva bajo el dedo. La
       cifra va **sin unidad**, como ya la pintaba el paso al abrirse: «Peso» lo dice encima.
     - **Al escribir la cifra nada se mueve bajo el dedo.** El campo (peso o reps) ocupa el sitio
