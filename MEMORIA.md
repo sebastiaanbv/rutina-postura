@@ -3,12 +3,14 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## Terminado: 23-dic-2026, 13:30 (Colombia)
+## Terminado: 23-dic-2026, 15:51 (Colombia)
 
-El encargo de 12 puntos está entregado con la v64 en `main`. No queda nada en marcha y la tarea programada de control se borró. Límites conocidos:
-24 ejercicios sin animación (se miraron en HU-95 y ninguno de los 302 dibujos los enseña bien; el hack squat probó que se puede rehacer uno a mano,
-unos 15 minutos cada uno); hombro y equilibrio en casa sin cambio de ejercicio; nada probado en un teléfono de verdad ni con una clave real.
-Esperan al dueño: HU-06g (#32) y HU-06h (#62, opcional). El repositorio `oficina-agentes` no se toca.
+El encargo de 12 puntos quedó con la v64, y lo pedido después (todos los dibujos, más biblioteca, rutinas de una hora), con la v65 en `main`.
+No queda nada en marcha. Límites conocidos: sin dibujo en la biblioteca, `reverse-hyperextension` y `commando-pull-up`; hombro y equilibrio en casa
+sin cambio de ejercicio; con tres días de una hora varios músculos quedan por debajo de su meta en Progreso; nada probado en un teléfono de verdad
+ni con una clave real. Esperan al dueño: HU-06g (#32) y HU-06h (#62, opcional). El repositorio `oficina-agentes` no se toca.
+Pendiente, solo pruebas: unos 60 escenarios corren enteros con `Fixtures.largo` cuando en muchos solo 1 o 2 pruebas lo necesitan; conviene ponerlo
+prueba a prueba, para que lo demás mire las rutinas que se publican.
 
 | Versión | Rama | Estado | Qué falta |
 |---|---|---|---|
@@ -28,6 +30,7 @@ Esperan al dueño: HU-06g (#32) y HU-06h (#62, opcional). El repositorio `oficin
 | v62 · nada se pierde (HU-134 a HU-137) | `main` 58feaa1, PR 203 y 204, Pages verde | **PUBLICADA** el 23-dic a las 12:34; avisado; 198, 199, 201, 202 e hito 31 cerrados | nada |
 | v63 · en su sitio (HU-138 a HU-140) | `main` d06eaaf, PR 208, Pages verde | **PUBLICADA** el 23-dic a las 13:04; 205 a 207 e hito 32 cerrados | nada |
 | v64 · cada serie en su día (HU-141) | `main` b5c7282, PR 210, Pages verde | **PUBLICADA** el 23-dic a las 13:24; avisado; 209 e hito 33 cerrados. Última del encargo | opcional, solo pruebas: que `reiniciarMemoria` (`tests/lib.js`) ponga también `nocheTxt` y `nocheS` a null; con el filtro «repas» una prueba falla por lo que deja la anterior |
+| v65 · todo se mueve, y en una hora (HU-142 a HU-144) | `main` 86bc32e, PR 216 y 217, Pages verde | **PUBLICADA** el 23-dic a las 15:51; avisado; 213 a 215 e hito 34 cerrados | nada; ver «Pendiente, solo pruebas» arriba |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
@@ -40,7 +43,8 @@ Esperan al dueño: HU-06g (#32) y HU-06h (#62, opcional). El repositorio `oficin
 - **Una prueba vigila los nombres que ya no existen:** quitar una función de `index.html` rompió en silencio la que `entrenador.js` aún llamaba, y 2.000 pruebas no lo vieron.
 - **Negar un dolor no es tenerlo** (`iaSinNegar`): lista cerrada de formas de negarlo del todo; ante la duda, dolor. La revisión tumbó la primera versión (lista de excepciones): se le escapaban 38 de 78 frases. Las frases viven en `tests/pruebas_dolor.js` (600): la que falle en el uso se añade ahí.
 - **El cuidado por dolor lo quita la persona con un toque** («Cuidando: hombro ✕», `entLibera`), no la app leyendo «ya no me duele»: esa lectura falló en dos revisiones. Por eso una falsa alarma cuesta un toque, y ante la duda se cuida.
-- **Un ejercicio sin dibujo enseña sus pasos escritos.** No se dibuja a mano: se intentó tres veces y enseñaba mal.
+- **Un ejercicio sin dibujo enseña sus pasos escritos.** Desde cero no se dibuja: se intentó tres veces y enseñaba mal. Lo que sí sirve es armarlo con piezas de
+  dibujos que ya hay, y mirarlo ampliado contra sus pasos (HU-142, 25 así).
 - **`entSueltas` solo rescata series si falló un guardado** (`sesSuelta`): que el teléfono tenga otra cosa puede ser otra pestaña.
 - **Una prueba que espera un fotograma va con `test.pintado`**: con el reloj virtual a veces se cuelga 20 s en GitHub y en local pasa siempre.
 - **Una prueba no puede suponer que un día está libre** (`dOffset(40)`): falló sola al pasar la medianoche.
