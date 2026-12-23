@@ -221,6 +221,20 @@ sentadilla_goblet:"goblet-squat",sentadilla_silla:"bodyweight-squat",
 sentadilla_smith:"smith-machine-squat",
 vuelos_posteriores_ligeros:"bent-over-rear-delt-raise",zancada_estatica:"split-squat",
 zancadas_db:"walking-lunge"};
+/* HU-99: donde se hace cada uno. «eq» solo dice «maquina» o «polea», y la prensa y la hack son
+   dos: con una ocupada, la otra resuelve. Aqui, por su dibujo, solo los que comparten sitio; el
+   que no sale tiene el suyo. Las poleas son la misma torre, menos la del remo sentado */
+const ESTACION={};
+[["jalon","maquina","lat-pulldown close-grip-lat-pulldown wide-grip-lat-pulldown"],["asistidas","maquina","assisted-pull-up assisted-chin-up"],
+ ["prensa","maquina","leg-press leg-press-calf-raise"],["contractora","maquina","pec-deck reverse-pec-deck pec_deck_inverso"],["caminadora","maquina","walking running treadmill-incline-walk"],
+ ["smith","maquina barra","smith-machine-squat smith-machine-bench-press smith-machine-romanian-deadlift smith-machine-bulgarian-split-squat smith-machine-reverse-lunge smith-machine-split-squat"],
+ ["remo bajo","polea","seated-row"],["rack","barra","squat front-squat good-morning rack-pull overhead-press push-press"],["banca","barra","bench-press close-grip-bench-press"],["scott","barra","preacher-curl spider-curl"],
+ ["barra anclada","barra","landmine-press landmine-squat landmine-romanian-deadlift meadows-row"],
+ ["barra suelta","barra","deadlift sumo-deadlift romanian-deadlift barbell-row pendlay-row shrug upright-row barbell-glute-bridge hip-thrust ez-bar-curl drag-curl reverse-curl wrist-curl skull-crusher"],
+ ["barra fija","pullbar","pull-up weighted-pull-up chin-up weighted-chin-up neutral-grip-pull-up commando-pull-up l-sit-pull-up negative-pull-up towel-pull-up scapular-pull-up dead-hang active-hang hanging-leg-raise hanging-knee-raise"],
+ ["paralelas","pullbar","dip chest-dip weighted-dip l-sit-hold seated-knee-tuck seal-jack"],["romano","banco","back-extension glute-focused-back-extension"],["declinado","banco barra mancuerna","decline-sit-up decline-bench-press decline-dumbbell-press"],
+ ["banco","banco mancuerna","dumbbell-bench-press incline-dumbbell-press dumbbell-fly incline-dumbbell-curl dumbbell-skull-crusher single-dumbbell-skullcrusher tricep-kickback prone-t-raise dumbbell-hip-thrust bench-dip bulgarian-split-squat copenhagen-plank"]
+].forEach(([n,q,l])=>l.split(" ").forEach(x=>{ESTACION[x]={n:n,q:q.split(" ")};}));
 
 /* sinPasarTope (HU-79): un ejercicio sin carga cuya indicacion pide no subir
    repeticiones; como los calentamientos, su propuesta no pasa del tope del
@@ -2247,6 +2261,15 @@ const loSuyo=id=>Object.keys(MUSC[id]||{}).filter(z=>MUSC[id][z]>=1).concat(musc
 function mismaFuncion(a,b,casi){const f=x=>casi&&patronDe(x)==="zancada"?"rodilla":patronDe(x);
   return !!f(a)&&f(a)===f(b)&&loSuyo(a).some(z=>loSuyo(b).indexOf(z)>=0);}
 
+/* la estacion de x (un id, o uno de la biblioteca): "" si no ocupa ninguna y null si no se
+   sabe, que es la de uno propio sin dibujo o con uno que no cuadra con su aparato */
+const eqDe=x=>(typeof x==="object"?x.eq:(ZONAS[x]||{}).eq)||"";
+function estacionDe(x){const q=eqDe(x),e=typeof x==="object"?{custom:1,fig:x.s}:EX[x]||{},s=e.custom?e.fig:FIGSLUG[x]||x,g=ESTACION[s];
+  return !/^(maquina|polea|barra|banco|pullbar|mancuerna)$/.test(q)?"":!s?null:g?g.q.indexOf(q)>=0?g.n:null:q==="polea"?"torre":q==="mancuerna"?"":s+" "+q;}
+/* las dos piden la misma, que es lo unico que se afirma; y otra: si no se sabe, otro aparato */
+function mismaEstacion(a,b){const x=estacionDe(a);return !!x&&x===estacionDe(b);}
+function otraEstacion(a,b){const x=estacionDe(a),y=estacionDe(b);return x===null||y===null||!x&&!y?eqDe(a)!==eqDe(b):x!==y;}
+
 /* ---- donde va ----
    Criterio de entrenador. Se calienta primero (moverse, y luego movilidad); lo que
    mueve mas musculos y mas peso, con la fuerza entera; lo que trabaja un solo
@@ -2693,14 +2716,15 @@ function sePropone(k,o){const no=noHaces(),otros=deOtroHueco(k,o);
   return id=>!!EX[id]&&!EX[id].del&&!otros[id]&&!no[id]&&molestiasDe(id)<2&&!vetoGym(k,id);}
 /* los aparatos que en esa rutina no hay */
 function sinAparatos(k){return (ROUTINES[k]||{}).group==="Gimnasio"?["banda","silla","wall"]:["maquina","polea","barra","pullbar","banco"];}
-/* HU-87: delante, el que hace el mismo movimiento y, de esos, el que usa otro aparato:
-   el del original es el que suele estar ocupado */
+/* HU-87: delante, el que hace el mismo movimiento y, de esos, el que se hace en otra estacion:
+   la del original es la que suele estar ocupada. Uno propio que hace lo mismo vale aunque uno
+   lleve peso y el otro no (HU-99): la dominada asistida salia para el jalon solo la primera vez */
 function candidatosCambio(k,o,LOGS){const r=ROUTINES[k]||{},e=EX[o],zona=musculoDe,L=LOGS||loadLogs(),cal=id=>EX[id].tag==="calent",
-    igual=id=>mismaFuncion(id,o)?(ZONAS[id]||{}).eq!==(ZONAS[o]||{}).eq?2:1:0,
+    igual=id=>mismaFuncion(id,o)?otraEstacion(id,o)?2:1:0,suya=id=>EX[id].custom&&relevable(o)&&mismaFuncion(id,o)&&(r.group==="Gimnasio"||!EX[id].load),
     sinApt=sinAparatos(k),
     se=sePropone(k,o),vale=id=>id!==o&&se(id),dec=((r.swaps||{})[o]||[]).filter(vale);
   if(!e||!zona(o))return dec;
-  return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&EX[id].type===e.type&&EX[id].load===e.load
+  return dec.concat(Object.keys(EX).filter(id=>dec.indexOf(id)<0&&vale(id)&&zona(id)===zona(o)&&EX[id].type===e.type&&(EX[id].load===e.load||suya(id))
       &&cal(id)===cal(o)&&(EX[id].custom||sinApt.indexOf((ZONAS[id]||{}).eq)<0)&&aptoEquipo(id))
     .sort((a,b)=>igual(b)-igual(a)||(L[b]&&L[b].length?1:0)-(L[a]&&L[a].length?1:0)||EX[a].name.localeCompare(EX[b].name,"es")).slice(0,5));}
 /* original (salvo que hoy o en el programa este en otro hueco), el de ahora si
@@ -2726,7 +2750,7 @@ let cambioSiempre=false;
    movio con el. mas: antes de eso; attrs: que hace la fila */
 /* de la biblioteca, los que hacen lo mismo que id y se pueden hacer ahi: el programa trae
    uno o dos por puesto, y con la maquina ocupada no da para elegir. Delante, los del mismo
-   musculo principal con otro aparato (en el gimnasio, los que lo llevan antes que los del
+   musculo principal en otra estacion (en el gimnasio, los que lo llevan antes que los del
    suelo), y al final los dificiles; de cada aparato, dos como mucho. Un salto no releva a una prensa, ni una barra a un calentamiento; y en movilidad
    o abdomen el patron no basta para decir que hacen lo mismo. En Casa, solo lo facil y sin
    nada raro. Vacio hasta que llegue biblioteca.js */
@@ -2735,8 +2759,8 @@ const esTuyo=(t,b)=>[b.n].concat(b.antes||[]).some(n=>t[iaLlano(n).trim()]);   /
 function tuyosLlano(){const t={};Object.keys(EX).forEach(id=>{if(esEj(id))t[iaLlano(EX[id].name).trim()]=1;});return t;}
 /* si a ese puesto se le puede buscar relevo */
 const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"||patronDe(id)==="cardio");
-function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),eq=(ZONAS[id]||{}).eq||"",sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
-    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+((b.eq||"")===eq?2:0)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(b.dif>2?6:0)+(b.dif||1)/4;
+function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(b.dif>2?6:0)+(b.dif||1)/4;
   return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!esTuyo(ya,b)
       &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
@@ -2746,7 +2770,7 @@ function filaBib(b,attrs){return `<div class="planopt filaopc" data-bib="${b.s}"
    #cambioAntes (HU-95) y algun aparato que ofrecer, ese sitio es delante de lo del suelo; si
    llega tarde baja las filas que ya se veian, y el toque que iba a una no elige otra */
 function pintaCambioBib(k,o,cur,hoy,abre){const el=$("cambioBib"),pinta=tarde=>{const l=el.isConnected?parecidosBib(k,EX[o]?o:cur):[],antes=$("cambioAntes");
-    if(antes&&l.some(b=>APARATO.test(b.eq))){antes.replaceWith(el);abre=true;if(tarde)hojaT=performance.now();}
+    if(antes&&l.some(b=>APARATO.test(b.eq)&&otraEstacion(b,cur))){antes.replaceWith(el);abre=true;if(tarde)hojaT=performance.now();}
     if(!l.length&&abre==="solo")el.innerHTML='<div class="optsub">No hay otro que haga lo mismo. En «Editar rutina» → «Alternativas» puedes poner el que quieras.</div>';
     if(l.length)el.innerHTML=`<details class="cxz parecidos"${abre?" open":""}><summary>De la biblioteca</summary>${l.map(b=>filaBib(b,`role="button" onclick="tocaCambioBib('${k}','${o}','${b.s}',${hoy})"`)).join("")}</details>`;};
   if(!el)return;if(window.BIB)pinta();else bibCarga().then(()=>pinta(true));}
@@ -2762,9 +2786,9 @@ function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delProgr
     /* los del puesto, y aparte los que solo se le parecen */
     suyos=l.filter(id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0),otros=l.filter(id=>suyos.indexOf(id)<0),
     /* HU-95: en el gimnasio, con la maquina ocupada se busca otra. Si a la vista no queda
-       ninguna, la biblioteca va delante de lo del suelo, detras de lo que eligio la persona */
+       ninguna que haga lo mismo (HU-99), la biblioteca va delante, detras de lo que eligio la persona */
     mios=cambioRadar?suyos:suyos.filter(id=>id===o||id===cur||misAlt(k,o).indexOf(id)>=0),
-    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&!suyos.concat(suyos.length<2?otros:[]).some(id=>id!==cur&&APARATO.test((ZONAS[id]||{}).eq));
+    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&!suyos.concat(suyos.length<2?otros:[]).some(id=>id!==cur&&APARATO.test(eqDe(id))&&mismaFuncion(id,cur)&&otraEstacion(id,cur));
   $("swapTitle").textContent="Cambiar ejercicio";
   $("swapBody").innerHTML=(cambioRadar?`<div class="finhead">${esc(EX[cambioRadar].name)}</div>`
       :(otra?`<div class="last">Tienes ${esc(ROUTINES[otra].name)} a medias: el cambio de solo hoy se elige con esta rutina en marcha.</div>`
@@ -3343,9 +3367,9 @@ function openAlt(id){altId=id;pushHist({ov:"swap"});$("swapTitle").textContent="
     <input id="altq" class="addsearch" type="search" placeholder="Buscar otro…" aria-label="Buscar otro ejercicio" oninput="pintaAlt()"><div id="altList" class="planbody" style="padding:0"></div>`;
   pintaAlt();if(!window.BIB)bibCarga().then(()=>{if(altId===id&&$("altList"))pintaAlt();});alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");}
 function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=$("altq").value.trim(),H=q?hallaEj(q):null,se=sePropone(k,o),sinApt=sinAparatos(k),
-    ya=altDe(k,id).concat(o,id),eq=x=>(ZONAS[x]||{}).eq,ord=x=>(eq(x)!==eq(id)?2:0)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
+    ya=altDe(k,id).concat(o,id),ord=x=>(otraEstacion(x,id)?2:0)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
     mas=H?H.filter(x=>x.id&&ya.indexOf(x.id)<0&&se(x.id)).map(x=>x.id).slice(0,H.casi?PARECIDOS:20):Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)
-      &&mismaFuncion(x,id)&&(EX[x].custom||sinApt.indexOf(eq(x))<0)&&aptoEquipo(x)).sort((a,b)=>ord(b)-ord(a)||nom(a,b)).slice(0,8),
+      &&mismaFuncion(x,id)&&(EX[x].custom||sinApt.indexOf(eqDe(x))<0)&&aptoEquipo(x)).sort((a,b)=>ord(b)-ord(a)||nom(a,b)).slice(0,8),
     fila=on=>x=>filaOpc(k,x,on,`role="checkbox" aria-checked="${on}" onclick="marcaAlt('${x}')"`),tuyos=tuyosLlano(),
     bib=!window.BIB?[]:H?H.filter(x=>x.b&&!esTuyo(tuyos,x.b)).map(x=>x.b).slice(0,H.casi?PARECIDOS-Math.min(mas.length,3):10):parecidosBib(k,id);
   $("altList").innerHTML=mias.filter(esEj).map(fila(true)).join("")+(H&&H.casi&&mas.length+bib.length?`<h2 class="blockt">¿Es este?</h2>`:"")+mas.map(fila(false)).join("")

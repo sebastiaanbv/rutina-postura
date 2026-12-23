@@ -1436,10 +1436,10 @@ const crVale=(a,b)=>mismaFuncion(a,b,true)||!esGrande(b)&&!!musculoDe(a)&&muscul
 function crDosis(k,id,x){const d=dose(k,id,true),p=progDose(k,id),o={},t=crPorTiempo(id),pon=(c,v)=>{if(v!=null&&v!==d[c])o[c]=v===p[c]?null:v;};
   pon("sets",x.series);pon("rest",x.descanso_s);if(!t)pon("reps",x.reps);else if(!EX[id].progTime)pon("holdSec",x.segundos);
   return !Object.keys(o).length||setDose(k,id,o);}
-/* con la maquina ocupada: dos que hagan lo mismo con otro aparato */
+/* con la maquina ocupada: dos que hagan lo mismo en otra estacion (HU-99: «maquina» no es una maquina) */
 const CR_OCUPA=["maquina","polea","barra","banco","pullbar"],crEq=id=>(ZONAS[id]||{}).eq;
-const crMismo=(a,b)=>CR_OCUPA.indexOf(crEq(a))>=0&&crEq(a)===crEq(b)?entNom(b)+" pide el mismo aparato que "+entNom(a)+": si está ocupado, no resuelve":"";
-const crOtras=(k,id,ve)=>CR_OCUPA.indexOf(crEq(id))<0?[]:candidatosCambio(k,puestoDe(k,id)).filter(x=>crEq(x)!==crEq(id)&&mismaFuncion(x,id,true)&&!ve(x)).slice(0,2);
+const crMismo=(a,b)=>mismaEstacion(a,b)?entNom(b)+" pide el mismo aparato que "+entNom(a)+": si está ocupado, no resuelve":"";
+const crOtras=(k,id,ve)=>CR_OCUPA.indexOf(crEq(id))<0?[]:candidatosCambio(k,puestoDe(k,id)).filter(x=>otraEstacion(x,id)&&mismaFuncion(x,id,true)&&!ve(x)).slice(0,2);
 
 /* si lo que pide para id es mas trabajo del que ya hace en k */
 const crSube=(k,id,x)=>{const d=dose(k,id,true);return !!x&&(x.series>d.sets||x.reps>d.reps||x.segundos>d.holdSec||x.descanso_s!=null&&x.descanso_s<d.rest);};
