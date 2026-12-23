@@ -483,13 +483,17 @@ en la misma hoja.
 - **«Sigue» quita lo que carga esa articulación, no el músculo entero** (`AR_DUELE`, a mano, por gesto). La regla general
   (`sinDolor`) quita todo lo que comparte músculo: con el press de hombro, también la polea de tríceps; con el jalón, todos los
   remos y el bíceps. Aquí se parte de ella y se escribe qué se salva porque le pide otra cosa a la articulación, y qué cae aunque el
-  músculo sea otro (con el hombro mal, colgarse o el pullover). Ante la duda, fuera. Lo que trabaja cerca se nombra en la
-  tarjeta: «Si te molesta, para».
+  músculo sea otro: con el hombro mal, los fondos, estirarlo con peso y todo lo que lleva los brazos arriba, también si lo que duele
+  es una elevación lateral; con la espalda baja, la barra encima y el remo sin apoyo. La pregunta para cada fila es qué otro
+  ejercicio carga igual esa articulación, no qué otro trabaja ese músculo. Ante la duda, fuera. Lo que trabaja cerca se nombra en
+  la tarjeta: «Si te molesta, para».
 - **Si la semana ya estaba cumplida y el plan nuevo la deja pendiente, lo dice** (HU-120): «Esta semana queda en 3 de 4: falta el
   sábado». Se puede cumplir, y por eso se debe; pero la racha queda en el aire y nadie lo había pedido.
 - **Si un día se queda hueco, se reparte de otra forma**: hueco es sin su gesto (un empuje sin empujes), con menos de cuatro
-  ejercicios o con menos de la mitad del rato. Se prueban los otros repartos de esos días y queda el que más cubre de la
-  semana; si ninguno vale, un día menos, hasta tres de cuerpo entero. La tarjeta dice por qué. Antes se rellenaba: un «Empuje» con
+  ejercicios o con menos de la mitad del rato. Se prueban los otros repartos de esos días, también con un solo
+  día de pierna, y queda el que más cubre de la semana. Un día algo corto con todo lo suyo vale más que un día menos; si aun así queda uno
+  hueco, un día menos, hasta tres de cuerpo entero. La tarjeta dice por qué, y dice lo que se ve: «un día de empuje se queda
+  sin empujes» solo si ya no hay ninguno de empuje; si queda uno, «lo que queda de pierna no da para dos días» (`arPorque`). Antes se rellenaba: un «Empuje» con
   extensión de cuádriceps y flexiones en la pared en un gimnasio. Lo de casa (`AR_CASERO`) ya no sale en el gimnasio para ganar
   músculo, salvo que ya lo haga.
 - **«Otra propuesta»** gira los ejercicios de cada gesto y, donde hay dos repartos buenos, los alterna. Al acabarse las
@@ -501,6 +505,9 @@ en la misma hoja.
   ejercicio ya no coincide y es tuya. Tampoco sale con una serie, un visto, el entreno abierto o puesta en una fecha suelta, ni la que se
   pidió suelta. Se borran del todo, no en suave: no tienen historial que nombrar. Las armadas con la v58 no llevan la marca y se quedan;
   quien las tenga las borra a mano. La copia lleva el campo y al leerla se quita si no es texto.
+- **Una propuesta de antes no pisa lo de ahora** (`arFoto`). Pasada a la charla con «Cámbialo hablando», o abierta en otra pestaña, puede
+  aplicarse cuando la semana ya es otra: borraba las rutinas que se acababan de armar y dejaba días sin rutina. La orden guarda la
+  huella de la semana y de las que nombra; si ya no coincide, lo dice y no toca nada. Igual con «Dejarla en 60 min».
 - **Lo demás no se borra.** Las otras rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba, ahí
   mismo o más tarde en Entrenador, «Cambios», que también sale sin clave. Si esta semana es de descanso (HU-115), lo sigue siendo y la
   tarjeta lo dice.
