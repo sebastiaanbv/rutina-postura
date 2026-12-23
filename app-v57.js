@@ -9022,7 +9022,7 @@ function overloadIndex(days,LOGS,ST){const logs=LOGS||loadLogs(),warm=warmIds(),
     if(!ok&&dueleEl(id,ult.date,P))return;
     tot++;if(ok)prog++;
     /* kg: lo que subio (en una asistida, la ayuda que quito) */
-    detalle.push(Object.assign({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m},est?{est:true}:{},subePeso(id,ult,[ant])?{kg:pesoEnRango(id,ult)-pesoEnRango(id,ant)}:{}));});
+    detalle.push(Object.assign({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m},est?{est:true}:{},subePeso(id,ult,[ant])&&pesoEnRango(id,ant)>0?{kg:pesoEnRango(id,ult)-pesoEnRango(id,ant)}:{}));});
   return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle,sostiene:sost};}
 /* el primer registro de recs (sesiones con series, en orden) despues de la
    ultima vuelta: un hueco de mas de R.paronDias entre dos sesiones (HU-15), o
@@ -9628,7 +9628,8 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs,c.st),
                 +(c.st.length?' Mira «Estancado», en Resumen, antes de forzar.':'')))
     +(sostiene?' '+sostiene+'.':'')+'</div>';
   /* en cuales: los que no subieron, primero */
-  const pct=d=>{if(d.kg)return d.m==="ay"?"↑ −"+fmtC(d.kg)+" kg de ayuda":"↑ +"+fmtC(d.kg)+" kg";
+  const pct=d=>{if(!(d.hoy>0&&d.antes>0))return d.hoy>0?"↑ Llegaste al mínimo":"↓ Sin llegar al mínimo";   /* sin una serie en el rango no hay cifra que comparar */
+    if(d.kg)return d.m==="ay"?"↑ −"+fmtC(d.kg)+" kg de ayuda":"↑ +"+fmtC(d.kg)+" kg";
       const x=d.m==="reps"?d.hoy-d.antes:Math.round(1000*(d.hoy/d.antes-1))/10,n=Math.abs(x);
       /* mejoro sin tocar su mejor serie: son las demas */
       return d.ok&&!(x>.5)?"↑ Más repeticiones":n>.5?(x>0?"↑ +":"↓ −")+(d.m==="reps"?n+" "+plural(n,"rep","reps"):fmtC(n)+" %"):"Igual";};
