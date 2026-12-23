@@ -4348,12 +4348,18 @@ function saveCustom(k,id){const name=$("cx_name").value.trim().replace(/\s+/g," 
   if(r&&!r.ok){if(r.motivo===NO_CUPO_LISTA){lleno();return;}volverA(foto);mergeCustom();toast(esc(r.motivo),7000);return;}
   /* el segundo toque de un toque doble creaba otro igual */
   alVolver=()=>{if(r)pintaAgregado(k,id,r,foto,"creado y agregado");else pintaRutina(k,`${esc(name)} actualizado`);};sordo();history.back();}
-function delCustom(k,id){const all=loadCustom(),solo=all[id]&&Object.keys(ROUTINES).find(r=>{const p=puestosFijos(r).filter(x=>!x.w);return p.length&&p.every(x=>x.id===id&&x.o===id);});if(!all[id])return;
-  if(solo){toast(esc("Es el último ejercicio de "+ROUTINES[solo].name+": agrega otro antes de borrarlo."),7000);return;}
-  if(!confirm("¿Borrar «"+all[id].name+"»? Sale de todas las rutinas; las series que ya registraste se conservan."))return;
-  all[id].del=true;jset("rp_custom",all);
-  const ex=loadExtras();Object.keys(ex).forEach(r=>{ex[r]=(ex[r]||[]).filter(x=>x!==id);});jset("rp_extras",ex);
-  mergeCustom();alVolver=()=>pintaRutina(k,"Ejercicio borrado");history.back();}
+/* por que no se puede borrar uno tuyo, o "" */
+function noSeBorra(id){const r=Object.keys(ROUTINES).find(r=>{const p=puestosFijos(r).filter(x=>!x.w);return p.length&&p.every(x=>x.id===id&&x.o===id);});
+  return r?"Es el último ejercicio de "+ROUTINES[r].name+": agrega otro antes de borrarlo.":"";}
+/* en suave (del): sale de todas las rutinas y lo registrado conserva su nombre */
+function borraEjercicio(id){const all=loadCustom(),no=noSeBorra(id),foto=fotoClaves(["rp_custom","rp_extras"]);if(!all[id])return {ok:false,motivo:"Ese ejercicio no es tuyo."};if(no)return {ok:false,motivo:no};
+  const ex=loadExtras();all[id].del=true;Object.keys(ex).forEach(r=>{ex[r]=(ex[r]||[]).filter(x=>x!==id);});
+  const ok=jset("rp_custom",all)&&jset("rp_extras",ex);if(!ok)volverA(foto);mergeCustom();return ok?{ok:true}:{ok:false,motivo:NO_CUPO_LISTA};}
+function delCustom(k,id){const c=loadCustom()[id],no=c&&noSeBorra(id);if(!c)return;
+  if(no){toast(esc(no),7000);return;}
+  if(!confirm("¿Borrar «"+c.name+"»? Sale de todas las rutinas; las series que ya registraste se conservan."))return;
+  const r=borraEjercicio(id);if(!r.ok){toast(r.motivo,7000);return;}
+  alVolver=()=>pintaRutina(k,"Ejercicio borrado");history.back();}
 /* ==== HU-86: TUS RUTINAS ==================================================
    rp_rutinas={v:1,r:{clave:{name,desc,group,list,warm,alt,de,propia,del}}}: solo lo
    que la persona cambio. Sin entrada, la rutina es la de la app, el mismo objeto.
@@ -7101,17 +7107,19 @@ function confirmFinish(){const k=curRoutine,o=cierraSesion(k,"sheet",!!finRescue
     else cierraHojaFin();
     doneScreen(o,k);show("guided");return;}
   cierraHoja("finov");history.back();}
-function discardSession(){
+function discardSession(){const k=curRoutine;tiraSesion(k);
+  finRescue=null;cierraHoja("finov");history.back();
+  if($("routine").classList.contains("active"))openRoutine(k,true);else if(enInicio())renderHome();}
+/* la de k, sin pantalla */
+function tiraSesion(k){iaAdAntes=null;
   /* la sesion se lee ANTES de borrarla: si no, un rescate de ayer limpiaba los vistos de hoy */
-  const k=curRoutine,s=loadSess();
+  const s=loadSess();
   /* solo lo de esta rutina: la sesion abierta de otra (la que no cupo al
      empezar esta) no se toca */
   if(sessionLogKey===k){sessionLog={};sessionLogKey=null;}
   if(s&&s.key===k){quitaHolds(s);clearSess();}
   const all=loadChecks(),t=s&&s.key===k?s.date:today();
-  if(all[t]&&all[t][k]){delete all[t][k];jset("rp_checks",all);}
-  finRescue=null;iaAdAntes=null;cierraHoja("finov");history.back();
-  if($("routine").classList.contains("active"))openRoutine(k,true);else if(enInicio())renderHome();}
+  if(all[t]&&all[t][k]){delete all[t][k];jset("rp_checks",all);}}
 function resumeSessionCheck(){try{const s=loadSess();if(!s||s.date===today())return;
   if(!sessStats(s.key,s.date).exDone){clearSess();return;}
   openFinish(s.key);}

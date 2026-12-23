@@ -844,6 +844,51 @@
       await listo(app,limpio());app.w.ponSemana({[f(0)]:"rest",[f(1)]:K});const d=app.w.todayDow();
       await vuelta(app,{tipo:"plan_semana",dias:[{dia:app.ev("DOWLONG")[d],toca:"gym_tiron"}]},()=>{expect(app.leer("rp_semana")).toEqual({[f(1)]:K});expect(app.w.planDe(f(0))).toBe("gym_tiron");});});
 
+    test("una rutina entera: nombre, orden, original y borrar, cada una con su antes y su después",async app=>{
+      await listo(app,limpio());const R=(accion,rutina,nombre)=>({tipo:"cambiar_rutina",rutina:rutina,accion:accion,nombre:nombre==null?null:nombre});
+      expect(await vuelta(app,R("nombre",K,"Pecho y hombro"),()=>{expect(app.ev("ROUTINES")[K].name).toBe("Pecho y hombro");})).toMatch(/Empuje .*Pecho y hombro/);
+      expect(mal(app,R("nombre",K,"Pierna"))).toContain("Ya tienes una rutina");expect(mal(app,R("nombre",K,"Empuje"))).toContain("ya se llama");expect(mal(app,R("nombre",K,""))).toContain("falta el nombre");expect(mal(app,R("nombre",K,"Empuje con 40 kg"))).toContain("sin kilos");
+      expect(mal(app,R("original",K))).toContain("ya está como venía");expect(mal(app,R("borrar",K))).toContain("no se borran");expect(mal(app,R("quemar",K))).toContain("accion");expect(mal(app,R("nombre","no_existe","A"))).toContain("no existe");
+      /* desordenada y con uno de mas: ordenar dice de donde a donde, y original lo que se pierde */
+      const l=app.w.effList(K),orden=JSON.stringify(l);app.w.mueveEnRutina(K,l[l.length-1],0);app.w.ponEnRutina(K,"pec_deck");
+      const t=await vuelta(app,R("ordenar",K),()=>{expect(app.w.propuestaOrden(K)).toBe(null);});expect(t).toMatch(/puesto \d+.*puesto \d+/);
+      const o=await vuelta(app,R("original",K),()=>{expect(JSON.stringify(app.w.effList(K))).toBe(orden);});expect(o).toContain("como venía en la app");expect(o).toContain("Sale");expect(!!app.$$("#entLog .entcard .entcam.peligro").pop()).toBe(true);
+      /* una suya, puesta en la semana y en un dia suelto */
+      const k=app.w.guardaRutina({name:"La mía",group:"Gimnasio",list:["press_banca_db","fondos_paralelas"]});const p=app.leer("rp_plan");p[(app.w.todayDow()+3)%7]=k;app.w.jset("rp_plan",p);app.w.ponSemana({[f(1)]:k});app.w.weekStats();
+      expect(mal(app,R("original",k))).toContain("la creó ella");
+      const b=await vuelta(app,R("borrar",k),()=>{expect(app.w.hayRutina(k)).toBe(false);expect(app.leer("rp_plan").indexOf(k)).toBe(-1);expect(app.leer("rp_semana")).toBe(null);});
+      expect(b).toContain("2 ejercicios");expect(b).toContain("Sin asignar");expect(b).toContain("sigue en el calendario");expect(app.w.hayRutina(k)).toBe(true);});
+
+    test("borrar la rutina que se está viendo: al cerrar la hoja se va a Inicio, no a una rutina que ya no está",async app=>{
+      await listo(app,limpio());const k=app.w.guardaRutina({name:"La mía",group:"Gimnasio",list:["press_banca_db"]});app.w.cierraHoja("entov");app.w.openRoutine(k);await abre(app);
+      await di(app,"bórrala",propon([{tipo:"cambiar_rutina",rutina:k,accion:"borrar",nombre:null}]));await aplica(app);expect(ultima(app).e).toBe("hecho");
+      suelta(app);app.w.history.back();await app.hasta(()=>app.activa()==="home",3000,"Inicio");});
+
+    test("alternativas de un puesto: la lista entera de las suyas; las de la app se quedan y lo que no vale lo dice",async app=>{
+      await listo(app,limpio());const id="press_banca_db",A=(...con)=>({tipo:"alternativas",rutina:K,ejercicio_id:id,con:con}),o=app.w.puestoDe(K,id),app0=app.w.altDe(K,id);
+      const x=Object.keys(app.ev("EX")).find(i=>app.ev("esEj")(i)&&i!==id&&app0.indexOf(i)<0&&app.w.effList(K).indexOf(i)<0&&app.w.mismaFuncion(id,i,true)&&!app.w.entVeto(i,K));expect(typeof x).toBe("string");
+      const t=await vuelta(app,A(x),()=>{expect(app.w.misAlt(K,o)).toEqual([x]);app0.forEach(y=>expect(app.w.altDe(K,id)).toContain(y));});expect(t).toContain("Se turna con");
+      app.w.ponAlt(K,id,[x]);expect(mal(app,A(x))).toContain("ya está así");expect(app.w.entVerRutina({rutina:K})).toContain("De esos, los puso ella: "+o+" por "+x);
+      await vuelta(app,A(),()=>{expect(app.w.misAlt(K,o)).toEqual([]);});
+      expect(mal(app,A("hack_squat"))).toContain("no hace lo mismo");expect(mal(app,A("no_existe"))).toContain("no existe");expect(mal(app,Object.assign(A(x),{ejercicio_id:"hack_squat"}))).toContain("no está en esa rutina");if(app0[0])expect(mal(app,A(x,app0[0]))).toContain("viene con la app");});
+
+    test("un ejercicio suyo: nombre, pasos y dibujo de la biblioteca, y borrarlo; los de la app no se tocan",async app=>{
+      const D=limpio()();D.rp_custom={u_mio:{name:"Remo raro",type:"reps",sets:3,reps:10,rest:60,load:true,zona:"espalda",eq:"polea",steps:["Tira."]}};D.rp_extras={[K]:["u_mio"]};await listo(app,()=>D);
+      const E=(o)=>Object.assign({tipo:"ejercicio_propio",ejercicio_id:"u_mio",nombre:null,dibujo:null,pasos:null,borrar:false},o),B=await app.w.bibCarga(),b=B.find(x=>x.p[0]==="espalda"&&app.ev("FIGS_VACIAS").indexOf(x.s)<0);
+      const t=await vuelta(app,E({nombre:"Remo a una mano",pasos:["Agarra la polea.","Lleva el codo atrás."],dibujo:b.s}),()=>{const e=app.ev("EX").u_mio,c=app.leer("rp_custom").u_mio;
+        expect([e.name,e.steps.length,app.w.figuraDe("u_mio")]).toEqual(["Remo a una mano",2,b.s]);expect(c.pat).toBe(b.pat);expect([c.sets,c.eq,c.zona,c.load]).toEqual([3,"polea","espalda",true]);});
+      expect(t).toMatch(/NombreRemo raro .*Remo a una mano/);expect(t).toContain("sin dibujo");expect(t).toContain("1 paso");expect(t).toContain("Los pasos nuevos");expect(app.ev("EX").u_mio.name).toBe("Remo raro");
+      expect(mal(app,E({nombre:app.ev("EX").press_banca_db.name}))).toContain("ya hay uno");expect(mal(app,E({nombre:"Remo de 20 kg"}))).toContain("sin kilos");expect(mal(app,E({dibujo:"no-existe"}))).toContain("biblioteca");expect(mal(app,E({pasos:[]}))).toContain("pasos");expect(mal(app,E({}))).toBe("ya está así");
+      expect(mal(app,E({ejercicio_id:"press_banca_db",nombre:"Otro"}))).toContain("es de la app");
+      const q=await vuelta(app,E({borrar:true}),()=>{expect(app.ev("esEj")("u_mio")).toBe(false);expect(app.w.effList(K).indexOf("u_mio")).toBe(-1);});expect(q).toContain("en Empuje");expect(!!app.$$("#entLog .entcard .entcam.peligro").pop()).toBe(true);expect(app.w.effList(K).indexOf("u_mio")>=0).toBe(true);
+      /* si una rutina se queda vacia, no */
+      app.w.guardaRutina({name:"Solo ese",group:"Gimnasio",list:["u_mio"]});expect(mal(app,E({borrar:true}))).toContain("último ejercicio de Solo ese");});
+
+    test("descartar la sesión a medias, con lo que se pierde a la vista; sin ninguna, lo dice",async app=>{
+      await listo(app,limpio());expect(mal(app,{tipo:"descartar_hoy"})).toContain("no hay ninguna");
+      await listo(app,F.aMedias);const t=await vuelta(app,{tipo:"descartar_hoy"},()=>{expect(app.leer("rp_session")).toBe(null);expect(app.w.sessStats(K).exDone).toBe(0);});
+      expect(t).toMatch(/Descartar Empuje, hoy/);expect(t).toContain("Press de pecho");expect(!!app.$$("#entLog .entcard .entcam.peligro").pop()).toBe(true);expect(app.w.sessStats(K).exDone>0).toBe(true);});
+
     test("la clave, el gasto, el tope, el permiso y los datos enteros siguen fuera de su alcance",async app=>{
       const g=await listo(app);await di(app,"hola",dice("Hola."));const T=JSON.stringify(g.ll[0].tools);
       expect(T).not.toMatch(/ia_clave|consentimiento|tope_usd|restaurar|importar|borrar_todo/);

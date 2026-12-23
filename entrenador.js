@@ -793,7 +793,49 @@ const ENT_TIPOS={
       /* delante del primero va el calentamiento: solo moviendolo se sabe si cambia algo */
       const p=()=>JSON.stringify(puestosDe(k)),A=p(),r=crEnsaya(()=>ENT_TIPOS.mover_ejercicio.h(c)?p():"");
       return r===A?entE("ya está ahí"):!r?entE(entPorque||"no se puede mover ahí"):{t:"Orden de "+entRut(k),l:[[entNom(id),a?"después de "+entNom(a):"el primero",c.detras_de?"después de "+entNom(c.detras_de):"el primero"]],n:[]};},
-    h(c){const o=effList(c.rutina,SIEMPRE).filter(x=>x!==c.ejercicio_id);return entOk(mueveEnRutina(c.rutina,c.ejercicio_id,c.detras_de?o.indexOf(c.detras_de)+1:0));}}};
+    h(c){const o=effList(c.rutina,SIEMPRE).filter(x=>x!==c.ejercicio_id);return entOk(mueveEnRutina(c.rutina,c.ejercicio_id,c.detras_de?o.indexOf(c.detras_de)+1:0));}},
+  /* HU-96: lo que ya se hacia a mano y el entrenador no podia */
+  alternativas:{d:"Con cuáles se turna un ejercicio en una rutina. Los que trae la app no se quitan.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,con:ENT_J.l(ENT_J.s(""),"Ids: todos los que pone ella. Vacía, ninguno.")},
+    v(c){const k=c.rutina,id=c.ejercicio_id,o=entHayR(k)&&entHay(id)?puestoDe(k,id):null;if(!entHayR(k))return entE(entSinR);if(!o)return entE("no está en esa rutina");if(!Array.isArray(c.con))return entE("falta «con»");
+      const a=misAlt(k,o),app=altDe(k,id).filter(x=>a.indexOf(x)<0),l=entAlt(c),nv=l.filter(x=>a.indexOf(x)<0),n=x=>x.map(entNom).join(", "),mal=l.find(x=>!entHay(x));if(mal!=null)return entE(entFalta(mal));
+      const no=nv.map(x=>entVeto(x,k)||(crVale(id,x)?"":entNom(x)+" no hace lo mismo que "+entNom(id))).find(Boolean),r=no?null:crEnsaya(()=>ponAlt(k,id,l));if(no||!r.ok)return entE(no||r.motivo);
+      return nv.length||l.length!==a.length?{t:entNom(id)+", en "+entRut(k),l:[["Se turna con",n(a)||null,n(l)||"—"]],n:[app.length?"Además, con lo que trae la app: "+n(app)+".":""].concat(nv.map(x=>crMismo(id,x)).filter(Boolean).map(t=>t+".")).filter(Boolean)}
+        :entE("ya está así"+(app.length?": "+n(app)+" viene con la app":""));},
+    h:c=>entOk(ponAlt(c.rutina,c.ejercicio_id,entAlt(c)))},
+  cambiar_rutina:{d:"Una rutina entera. ordenar: como recomienda la app. original: una de la app, como venía. borrar: una que creó ella.",p:{rutina:ENT_RUT,accion:ENT_J.e(["nombre","ordenar","original","borrar"],"Qué."),nombre:ENT_J.nul(ENT_J.s("El nuevo, hasta 40 letras."))},
+    v(c){const k=c.rutina,q=c.accion,R=entRut(k),nom=x=>x.map(entNom).join(", ");if(!entHayR(k))return entE(entSinR);if(!Object.prototype.hasOwnProperty.call(ENT_RUTINA,q))return entE("accion: "+Object.keys(ENT_RUTINA).join(", "));
+      if(q==="nombre"){const n=entPlano(c.nombre),t=!n||n.length>RUTMAX?"falta el nombre, de hasta "+RUTMAX+" letras":n===R?"ya se llama así":crMalTexto([n]);if(t)return entE(t);}
+      if(q==="original"&&(!FABRICA[k]||!cambioDeOrigen(k)))return entE(FABRICA[k]?"ya está como venía":"la creó ella: no hay una original");
+      const p=q==="ordenar"&&propuestaOrden(k);if(q==="ordenar"&&!p)return entE("ya está en el orden recomendado");
+      const ve=()=>puestosFijos(k),A=ve(),al=A.some(x=>misAlt(k,x.o).length),r=crEnsaya(()=>{const z=ENT_RUTINA[q](c);return z&&z.ok===false?z:{B:hayRutina(k)?ve():[],n:entRut(k)};});if(r.ok===false)return entE(r.motivo);
+      const ia=A.map(x=>x.id),ib=r.B.map(x=>x.id),en=ib.filter(x=>ia.indexOf(x)<0),sa=ia.filter(x=>ib.indexOf(x)<0),D=loadPlan().map((v,i)=>v===k?DOWLONG[i]:"").filter(Boolean),
+        en_=(l,o)=>{const i=l.findIndex(x=>x.o===o);return "puesto "+(i+1)+(l[i].w?", calentando":"");},f={nombre:()=>[["Nombre",R,r.n]],ordenar:()=>p.movidos.map(o=>[entNom(A.find(x=>x.o===o).id),en_(A,o),en_(r.B,o)]),
+          original:()=>[r.n!==R?["Nombre",R,r.n]:0,sa.length?["Sale",nom(sa),"—"]:0,en.length?["Entra",null,nom(en)]:0,ia.filter(x=>ib.indexOf(x)>=0).join()!==ib.filter(x=>ia.indexOf(x)>=0).join()?["Orden","el tuyo","el de la app"]:0,al?["Para turnarse","lo que pusiste","lo de la app"]:0].filter(Boolean),
+          borrar:()=>[[R,A.length+" "+plural(A.length,"ejercicio","ejercicios"),"—"]].concat(D.length?[[mayus(D.join(", ")),R,"Sin asignar"]]:[])}[q]();
+      return {t:({nombre:"Nombre de la rutina",ordenar:"Ordenar "+R,original:R+", como venía en la app",borrar:"Borrar "+R})[q],l:f.length?f:[["Cambios","los tuyos","—"]],n:q==="borrar"?["Lo que ya hiciste con ella sigue en el calendario."]:q==="original"?["Los ajustes de series se quedan."]:[],peligro:q==="borrar"||q==="original"};},
+    h:c=>entOk(ENT_RUTINA[c.accion](c))},
+  ejercicio_propio:{d:"Uno que creó ella: cambia lo que no sea null, o lo borra de todas sus rutinas.",p:{ejercicio_id:ENT_ID,nombre:ENT_J.nul(ENT_J.s("")),dibujo:ENT_J.nul(ENT_J.s("Clave de la biblioteca.")),pasos:ENT_J.nul(ENT_J.l(ENT_J.s(""),"De 1 a 8, todos.")),borrar:ENT_J.b("")},
+    v(c){const id=c.ejercicio_id,E=entHay(id)&&EX[id].custom&&loadCustom()[id];if(!E)return entE(entHay(id)?id+" es de la app: solo se cambian los que creó ella. Para que no salga, no_hacer":entFalta(id));
+      if(c.borrar===true){const r=crEnsaya(()=>borraEjercicio(id)),en=entDonde(id).map(entRut);return r.ok?{t:"Borrar "+entNom(id),l:[["Ejercicio",en.length?"en "+en.join(", "):"sin rutina","—"]],n:["Las series que ya registraste se conservan."],peligro:true}:entE(r.motivo);}
+      const n=c.nombre==null?null:entPlano(c.nombre),P=entPasos(c),ya=n&&Object.keys(EX).find(i=>i!==id&&esEj(i)&&seLlama(i,n)),l=[],det=[];
+      if(n!=null&&(!n||n.length>60))return entE("el nombre va de 1 a 60 letras");if(ya)return entE("ya hay uno que se llama así: "+ya);if(P&&(!P.length||P.length>8||P.some(t=>t.length>200)))return entE("los pasos van de 1 a 8, de hasta 200 letras");
+      const t=crMalTexto([n||""].concat(P||[]));if(t)return entE(t);
+      if(c.dibujo!=null&&!(c.z&&c.z.s===c.dibujo)){const b=bibDe(c.dibujo);if(!b||FIGS_VACIAS.indexOf(b.s)>=0)return entE("ese dibujo no está en la biblioteca: usa una clave de buscar_ejercicio");c.z={s:b.s,n:b.n,pat:b.p[0]===E.zona?b.pat:""};}
+      if(n&&n!==entNom(id))l.push(["Nombre",entNom(id),n]);if(c.dibujo!=null&&c.dibujo!==E.fig)l.push(["Dibujo",E.fig?"el de antes":"sin dibujo",c.z.n]);
+      if(P&&JSON.stringify(P)!==JSON.stringify(E.steps||[])){const m=(E.steps||[]).length;l.push(["Pasos",m?m+" "+plural(m,"paso","pasos"):null,P.length+" "+plural(P.length,"paso","pasos")]);if(m)det.push({t:"Los pasos de ahora",p:E.steps.slice()});det.push({t:"Los pasos nuevos",p:P});}
+      const z=ZONAS[id]||{};return l.length?{t:"Tu ejercicio "+entNom(id),l:l,n:[],det:det,fig:c.dibujo!=null&&c.dibujo!==E.fig?{s:c.z.s,z:{p:z.p||[],s:z.s||[],v:z.v,eq:z.eq||""}}:undefined}:entE("ya está así");},
+    h(c){const id=c.ejercicio_id,o=loadCustom(),E=o[id],P=entPasos(c);if(c.borrar===true)return entOk(borraEjercicio(id));
+      if(c.nombre!=null)E.name=entPlano(c.nombre);if(P)E.steps=P;if(c.dibujo!=null){E.fig=c.z.s;if(c.z.pat)E.pat=c.z.pat;}
+      if(!jset("rp_custom",o))return false;mergeCustom();return true;}},
+  descartar_hoy:{d:"Tira la sesión a medias, sin guardarla.",p:{},
+    v(){const s=loadSess(),l=s&&ROUTINES[s.key]?sessLog(s.key):{},n=s&&ROUTINES[s.key]?sessStats(s.key,s.date).exDone:0;if(!n)return entE("no hay ninguna a medias");
+      const f=Object.keys(l).filter(id=>(l[id]||[]).length).map(id=>[entNom(id),entSerT(id,l[id]),"—"]);
+      return {t:"Descartar "+entRut(s.key)+", "+entCual(s.date),l:f.length?f:[["Marcados",n+" "+plural(n,"ejercicio","ejercicios"),"—"]],n:["No queda en el calendario ni en tu progreso."],peligro:true};},
+    h(){tiraSesion(loadSess().key);return true;}}};
+const ENT_RUTINA={nombre:c=>guardaRutina({k:c.rutina,name:entPlano(c.nombre)}),ordenar:c=>ordenaRutina(c.rutina),original:c=>rutinaOriginal(c.rutina),borrar:c=>borraRutina(c.rutina)},
+  /* los que trae la app ya estan: no cuentan como puestos por ella */
+  entAlt=c=>{const k=c.rutina,o=puestoDe(k,c.ejercicio_id),a=misAlt(k,o),app=altDe(k,c.ejercicio_id).filter(x=>a.indexOf(x)<0);return c.con.filter((x,i,l)=>x!==o&&app.indexOf(x)<0&&l.indexOf(x)===i);},
+  entPasos=c=>Array.isArray(c.pasos)?c.pasos.filter(esTexto).map(entPlano).filter(Boolean):null;
 let entPorque="";
 /* con cuantas series entra un ejercicio */
 const entSerOk=c=>c.series==null||iaEnRango(c.series,1,6,true),entPonSer=(k,id,n)=>n==null||n===dose(k,id,true).sets||setDose(k,id,{sets:n});
@@ -811,6 +853,15 @@ function entPlanDe(c){const p=loadPlan().map(v=>v||null),l=c.dias;while(p.length
     if(i<0||!fijo&&!entHayR(t))return entE(i<0?"dia es uno de "+DOWLONG.join(", "):"«"+String(t).slice(0,40)+"» no es una rutina ni "+Object.keys(ENT_PLAN).join(", "));
     const q=fijo?ENT_PLAN[t]:t,m=p[i]!==q&&entCargaR(q);if(m)return entE(m);p[i]=q;}
   return {p:p};}
+/* {d: {fecha: lo que iria en el plan; undefined, lo de siempre}} o el motivo */
+function entSueltos(c){const l=c.dias,d={};if(!Array.isArray(l)||!l.length)return entE("faltan los días");
+  for(const x of l){const f=fechaDe(x&&x.dia),t=x&&x.toca,fijo=typeof t==="string"&&Object.prototype.hasOwnProperty.call(ENT_PLAN,t);
+    if(!f||f in d)return entE(f?"el "+f+" está dos veces":"la fecha va como AAAA-MM-DD y tiene que existir");
+    if(f<today()||f>masDias(today(),13))return entE(f<today()?"el "+f+" ya pasó":"solo de hoy a 13 días. Para todas las semanas, plan_semana");
+    if(f===today()&&hoyHecho())return entE("hoy ya entrenó o tiene una sesión a medias: lo de hoy no se mueve");
+    if(!fijo&&t!=="como_siempre"&&!entHayR(t))return entE("«"+String(t).slice(0,40)+"» no es una rutina ni "+Object.keys(ENT_PLAN).join(", ")+", como_siempre");
+    d[f]=t==="como_siempre"?undefined:fijo?ENT_PLAN[t]:t;const v=d[f]===undefined?loadPlan()[dowDe(f)]:d[f],m=tocaEn(f)!==v&&entCargaR(v,f===today());if(m)return entE(m);}
+  return {d:d};}
 function entRem(c){const h=c.horas;
   if(h!=null&&(!Array.isArray(h)||h.length>6||h.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))))return entE("las horas van como HH:MM, seis como mucho");
   if(c.dias!=null&&["todos","entreno"].indexOf(c.dias)<0)return entE("dias: todos o entreno");
@@ -853,15 +904,6 @@ function entTrozo(a,b){if(a===undefined&&Array.isArray(b))a=[];
   if(d.length<a.length&&d.length<b.length&&b.concat(a).every(esObj)&&(d.length>i+j||!a.slice(i,a.length-j).some(x=>p.some(y=>x.date===y.date))))return {m:[entTrozo(a,d),entTrozo(d,b)]};
   o.i=i;o.q=a.slice(i,a.length-j);o.n=b.length-i-j;o.h=entHuella(b.slice(i,i+o.n));
   if(!b.concat(a).every(esObj))o.fijo=b.length;else{if(i)o.pre=entHuella(b[i-1]);if(j)o.sig=entHuella(b[i+o.n]);}
-/* {d: {fecha: lo que iria en el plan; undefined, lo de siempre}} o el motivo */
-function entSueltos(c){const l=c.dias,d={};if(!Array.isArray(l)||!l.length)return entE("faltan los días");
-  for(const x of l){const f=fechaDe(x&&x.dia),t=x&&x.toca,fijo=typeof t==="string"&&Object.prototype.hasOwnProperty.call(ENT_PLAN,t);
-    if(!f||f in d)return entE(f?"el "+f+" está dos veces":"la fecha va como AAAA-MM-DD y tiene que existir");
-    if(f<today()||f>masDias(today(),13))return entE(f<today()?"el "+f+" ya pasó":"solo de hoy a 13 días. Para todas las semanas, plan_semana");
-    if(f===today()&&hoyHecho())return entE("hoy ya entrenó o tiene una sesión a medias: lo de hoy no se mueve");
-    if(!fijo&&t!=="como_siempre"&&!entHayR(t))return entE("«"+String(t).slice(0,40)+"» no es una rutina ni "+Object.keys(ENT_PLAN).join(", ")+", como_siempre");
-    d[f]=t==="como_siempre"?undefined:fijo?ENT_PLAN[t]:t;const v=d[f]===undefined?loadPlan()[dowDe(f)]:d[f],m=tocaEn(f)!==v&&entCargaR(v,f===today());if(m)return entE(m);}
-  return {d:d};}
   return o;}
 /* dos que no pueden estar a la vez (el peso de un dia, una sesion con su hora), y cual va
    antes en su lista: el calendario y las actividades empiezan por lo mas nuevo */
@@ -937,7 +979,7 @@ function entAplica(cs,txt){const no=entSueltas();if(no)return {e:no};
   if(ok&&!entApunta(c)){ok=false;falla="";}
   /* un motivo puede traer ya su punto y ser el de «No cupo» */
   if(!ok){const m=entVuelve(F,ses);applyTheme(loadTheme());sessCommitted=com;return {e:m||falla.replace(/^Ya no se puede: (?=No cupo)/,"").replace(/\.\.$/,".")||"No cupo en el teléfono: no se cambió nada. Libera espacio y vuelve a intentarlo."};}
-  entMemoria();entRepinta(c);return {id:c.id};}
+  entMemoria();entRepinta(c);crFuera();return {id:c.id};}
 function entDeshace(id){const l=entCambios(),c=l.find(x=>x.id===id);if(!c)return {e:"Ese cambio ya no está en la lista."};
   const no=entSueltas(),p=entPisado(c);if(no||p)return {e:no||"Después cambió "+p+": no se puede deshacer sin perderlo. Dime qué quieres corregir."};
   const F=entFoto(),ses=loadSess(),queda=crGuarda(c);let ok=false;try{ok=entRepone(c)&&entHoraAntes(c.u,l)&&queda();}catch(e){}
@@ -1337,7 +1379,7 @@ function crEnsaya(fn){const P=Storage.prototype,g=P.getItem,s=P.setItem,q=P.remo
   P.getItem=function(k){return M.has(k)?M.get(k):g.call(this,k);};P.setItem=(k,v)=>{M.set(k,String(v));};P.removeItem=k=>{M.set(k,null);};pasosAlDia=()=>{};
   try{return fn();}finally{P.getItem=g;P.setItem=s;P.removeItem=q;pasosAlDia=pasos;mergeCustom();}}
 /* la biblioteca se pide antes de comprobar, que es de un tiron */
-const crPide=async o=>{if(o&&Array.isArray(o.cambios)&&o.cambios.some(c=>c&&/^(crear|rehacer)_/.test(c.tipo)))await bibCarga();};
+const crPide=async o=>{if(o&&Array.isArray(o.cambios)&&o.cambios.some(c=>c&&(/^(crear|rehacer)_/.test(c.tipo)||c.dibujo)))await bibCarga();};
 
 /* ---- que ejercicio es ----
    z viaja con la propuesta: lo que salio de la biblioteca, para no necesitarla al
