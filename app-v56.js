@@ -1321,7 +1321,7 @@ const LIMPIA={
   rp_deload:d=>{const ok=x=>esObj(x)&&!!(x.from=fechaDe(x.from))&&!!(x.to=fechaDe(x.to));
     if(("from" in d||"to" in d)&&!ok(d)){delete d.from;delete d.to;}
     if("hist" in d)d.hist=listaDe(d.hist,ok);return d;},
-  rp_prefs:p=>{sinMalos(p,["banda"],esObj);sinMalos(p,["planDesde"],fechaDe);if(p.banda)solo(p.banda,esTexto);
+  rp_prefs:p=>{sinMalos(p,["banda"],esObj);sinMalos(p,["planDesde","planHasta"],fechaDe);if(p.banda)solo(p.banda,esTexto);
     /* una lista en la que no queda nada legible no es «ninguno»: es como no haber elegido */
     ["equipo","grupos","pesosDB"].forEach(c=>{if(!(c in p))return;const l=listaDe(p[c],c==="pesosDB"?x=>esNum(x)&&x>0:esTexto);
       if(l.length||(Array.isArray(p[c])&&!p[c].length))p[c]=l;else delete p[c];});return p;}};
@@ -1426,9 +1426,9 @@ function weekGoal(){const p=loadPlan();
 /* HU-110: el dia en que se puso el plan (lo apunta ponPlan). Los de antes no lo traen: "" */
 function planDesde(){const d=prefGet("planDesde","");return FECHA.test(d)&&d<=today()?d:"";}
 /* la meta de la semana en curso. En la que se puso el plan, lo de antes de ese dia no se debe:
-   cuentan los que quedaban y lo que ya se hubiera hecho, sin pasar de la de siempre */
+   cuentan los que quedaban y lo que ya se hubiera hecho, tambien ese dia, sin pasar de la de siempre */
 function metaViva(){const n=weekGoal(),d=planDesde(),l=wkKey(new Date()),p=loadPlan();if(d<=l||!p.some(esFuerza))return n;
-  const ya=histRows().reduce((s,r)=>s+(GYMKEYS.indexOf(r.key)>=0&&r.date>=l&&r.date<d?r.cuenta:0),0);
+  const ya=histRows().reduce((s,r)=>s+(GYMKEYS.indexOf(r.key)>=0&&r.date>=l&&(r.date<d||r.date===d&&!esFuerza(p[dowDe(d)]))?r.cuenta:0),0);
   return Math.max(1,Math.min(n,ya+p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length));}
 /* La meta de cada semana se congela en rp_weekgoal mientras la semana esta
    viva. Antes todas las semanas se median con el plan de HOY: pasar de 3 a 4
@@ -4744,8 +4744,10 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
 /* la semana de siempre. El dia que cambia (y dia, aunque se elija lo que ya tenia) suelta lo
    que hubiera solo para esa fecha: si no, el riel seguiria enseñando lo otro */
 function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),n=Object.keys(s).length;
-  /* HU-110: el primero que se pone lleva su fecha (metaViva) */
-  if(!a.some(esFuerza)&&p.some(esFuerza)&&!prefSet("planDesde",today()))return false;
+  /* HU-110: el primero que se pone lleva su fecha (metaViva). Vaciarlo y volver a ponerlo la misma semana
+     no es poner uno: se deben los mismos dias */
+  const habia=a.some(esFuerza),hasta=prefGet("planHasta","");
+  if(habia!==p.some(esFuerza)&&(habia||!FECHA.test(hasta)||wkKey(dlocal(hasta))!==wkKey(new Date()))&&!prefSet(habia?"planHasta":"planDesde",today()))return false;
   Object.keys(s).forEach(f=>{const i=dowDe(f);if(f>=today()&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
   return jset("rp_plan",p)&&(Object.keys(s).length===n||guardaSemana(s));}
 /* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----
@@ -5090,7 +5092,9 @@ function entregaCopia(data,fotos,l,otra){try{const ids=l?l.filter(x=>fotos[x.id]
    cancelo, no(false) devuelve true y se descargan por enlace: hecho(true) */
 function saca(l,titulo,hecho,no){
   let files=null;try{files=l.map(([b,n])=>new File([b],n,{type:b.type}));}catch(e){}
-  const baja=falla=>{l.forEach(([b,n])=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;
+  /* el toque en el boton del aviso deja sordo un rato, y se comia tambien el del enlace: decia que la copia
+     estaba en las descargas y no estaba */
+  const baja=falla=>{sordoT=-Infinity;l.forEach(([b,n])=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);});
   hecho(falla);};
   if(files&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:files})){
@@ -6280,13 +6284,14 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
 
 /* HU-110: lo que falta por apuntar no siempre falta por hacer. 1: quedo a medias y no suma; 2: se conto como
    completo sin llegar, aqui o con el entrenador. Es el mismo dato (completa, HU-106), asi que lo leen igual la
-   semana, la racha y todo lo demas. Solo la fuerza, que es lo que cuenta la semana */
+   semana, la racha y todo lo demas. Solo la fuerza, que es lo que cuenta la semana. eraParte: contado a mano, y si
+   antes se habia dicho que fue solo una parte, para poder volver a eso mismo */
 function cuentaDe(x){if(!x.iso||GYMKEYS.indexOf(x.key)<0)return 0;
-  return aMedias(x)?(mediasJuntas()[x.key+"|"+x.date]?0:1):x.completa===true&&aMedias(Object.assign({},x,{completa:null}))?2:0;}
+  return aMedias(x)?(mediasJuntas()[x.key+"|"+x.date]?0:1):x.completa===true&&(typeof x.eraParte==="boolean"||aMedias(Object.assign({},x,{completa:null})))?2:0;}
 function calCuenta(iso,key,mid){const h=jget("rp_history",[]),x=h.find(e=>e.iso===iso&&e.key===key&&(Number(e.mid)||0)===mid);if(!x)return;
   const foto=fotoClaves(["rp_history"]),va=aMedias(x),
     pinta=()=>{renderHistory();scheduleRem();const b=document.querySelector(`#histBody .comp[data-c="${iso} ${key}"]`)||$("calRut");if(b)b.focus({preventScroll:true});};
-  if(va)x.completa=true;else delete x.completa;sordo();
+  if(va){x.eraParte=x.completa===false;x.completa=true;}else{if(x.eraParte===true)x.completa=false;else delete x.completa;delete x.eraParte;}sordo();
   if(!jset("rp_history",h)){toast(NO_CUPO_AJ,7000);return;}
   pinta();avisoFoto(va?"Cuenta como completo":"Vuelve a estar a medias",foto,"Como estaba",pinta);}
 /* HU-96: lo que toca ese dia, lo mismo que en el riel de Inicio, de hoy (si no se entreno) a

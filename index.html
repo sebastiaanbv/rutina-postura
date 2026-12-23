@@ -517,6 +517,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rlist .rcard{margin:0;border-radius:0;box-shadow:none;background:none;
     border:none;border-top:1px solid var(--line)}
   .rlist .rcard:first-child{border-top:none}
+  .rlist{container-type:inline-size}
+  @container (max-width:10.6em){.rlist .rcard>:is(.em,.go){display:none}}   /* a 320 px y al 200 % partian «Movilida-d» */
   .rlist>*+*{border-top:1px solid var(--line)}
   .rgrupo>summary,.rlist .rcard{padding:9px 14px;gap:var(--s3)}
   .rgrupo>summary .t{flex:1;min-width:0}
@@ -969,7 +971,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      siempre a la vista, en la pagina podia quedar sin verse */
   .last.corrige{color:var(--primary-ink);background:none;border:none;padding:0;margin:0 0 var(--s2);text-align:center;text-wrap:balance}
   .gcount{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-bold);font-family:inherit;
-    background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;
+    background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;white-space:nowrap;flex:0 0 auto;
     border-radius:var(--r-sm);text-decoration:underline dotted;text-underline-offset:3px}
   /* HU-83: la serie entera en una pantalla de telefono, sin desplazar. La figura
      se queda con el alto que sobra (nunca menos de 100 px, o 60 con letra grande):
@@ -1214,6 +1216,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ytlink{display:inline-block;color:var(--accent-ink);font-size:var(--t-sm);
     margin:var(--s2) 2px 0;text-decoration:none;font-weight:var(--w-med)}
   .target{text-align:center;font-size:var(--t-xl);font-weight:var(--w-bold);margin:var(--s3) 0}
+  @container paso (max-width:11em){.target{font-size:var(--t-lg)} .exname{font-size:var(--t-md);letter-spacing:-.3px}}   /* «repeticiones» e «Hiperextensión» enteras a 320 px y al 200 % */
   .target small{display:block;color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-med);margin-top:var(--s1)}
 
   /* steppers: el ancla visual de la pantalla */
@@ -1959,9 +1962,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .enthist{list-style:none;margin:0;padding:0}
   .enthist li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) 0;border-bottom:1px solid var(--line);font-size:var(--t-base);line-height:1.4}
   .enthist li>div{flex:1 1 12em;min-width:0} .enthist .minibtn{margin:0;min-height:44px}
-  .bknag{display:flex;align-items:center;gap:var(--s2) 10px;margin:var(--s3) var(--gut) 0;padding:var(--s2) var(--s2) var(--s2) 14px;
+  .bknag{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) 10px;margin:var(--s3) var(--gut) 0;padding:var(--s2) var(--s2) var(--s2) 14px;
     border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:var(--t-sm);line-height:1.45}
-  .bknag>div{flex:1 1 0;min-width:0} .bknag .minibtn{margin-top:0;flex:0 0 auto}
+  .bknag>div{flex:1 1 7em;min-width:0} .bknag .minibtn{margin-top:0;flex:0 0 auto}
   .minibtn.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
   .exnote{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 0;padding:9px 12px;
     border-radius:var(--r-sm);background:var(--sunk);color:var(--tx);font:inherit;font-size:var(--t-sm);

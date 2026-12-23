@@ -32,8 +32,8 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 **Qué cambia**
 
 - **Una semana que empieza un miércoles no te pide el lunes que ya pasó.** Cuentan los días que quedaban y lo que ya hubieras hecho.
-- **Un entreno a medias se puede contar como completo:** en el Calendario, tocando ese día. Se deshace igual.
-- **Con una molestia anotada, lo que carga esa zona lo dice** en «Agregar» y en «Cambiar ejercicio», y en «Agregar» va detrás de lo demás.
+- **Un entreno a medias se puede contar como completo:** en el Calendario, tocando ese día. «Volver a medias» lo deja como estaba.
+- **Con una molestia anotada, lo que carga esa zona lo dice** en «Agregar» y en «Cambiar ejercicio», y en la lista de «Agregar» va detrás de lo demás. Al buscar por nombre sale en su orden, con el aviso.
 - **El visto de cada día es el de la fuerza que suma,** también si ese día hiciste postura.
 - **En un teléfono pequeño, los días de «Tu semana» van en dos filas** y se tocan sin apuntar.
 - **Tocar dos veces «Elige el peso»** ya no cierra el campo recién abierto.

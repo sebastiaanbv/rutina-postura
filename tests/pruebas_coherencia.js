@@ -443,7 +443,7 @@
         expect(app.doc.activeElement===boton(app)).toBe(true);
         cal(app,8);boton(app).click();expect(mira(app)).toBe(bien);
         /* lo hecho no se toca: solo se apunta lo que dijo */
-        expect(app.leer("rp_history")).toEqual(antes.map(x=>x.key===T?Object.assign({},x,{completa:true}):x));});
+        expect(app.leer("rp_history")).toEqual(antes.map(x=>x.key===T?Object.assign({},x,{completa:true,eraParte:false}):x));});
       app.reiniciarMemoria();});
     test("se deshace en el aviso y también después, y un toque doble no lo pone y lo quita",async app=>{
       await enJueves(app,()=>dos(17,17),()=>{const antes=crudo(app);cal(app,1);boton(app).click();boton(app).click();expect([app.leer("rp_history")[0].completa,app.w.weekStats().hechas]).toEqual([true,2]);
@@ -453,8 +453,13 @@
       /* lo que se dijo al entrenador, igual: «hice Tiron» con pocos ejercicios, o «solo una parte» sin detallar */
       await enJueves(app,()=>base([entreno(T,1,3,17,{completa:true}),{key:P,name:P,iso:F.momento(2,12,0).toISOString(),date:F.ds(F.momento(2,12,0)).split("-").reverse().join("/"),time:"",manual:true,mid:7,completa:false}]),()=>{
         cal(app,1);expect(fila(app)).toEqual(["Contado como completoVolver a mediasBorrar entreno"]);boton(app).click();expect(app.w.weekStats().hechas).toBe(0);
-        cal(app,2);const antes=crudo(app);expect(limpio(app.$("#calDay .mtag").textContent)).toBe("Añadida a mano · A medias: no suma en la semana");boton(app).click();expect([app.w.weekStats().hechas,boton(app)]).toEqual([1,null]);
-        app.calma();app.$("#toast .tact").click();expect(crudo(app)).toBe(antes);});
+        cal(app,2);const antes=crudo(app);expect(limpio(app.$("#calDay .mtag").textContent)).toBe("Añadida a mano · A medias: no suma en la semana");boton(app).click();expect([app.w.weekStats().hechas,limpio(boton(app).textContent)]).toEqual([1,"Volver a medias"]);
+        app.calma();app.$("#toast .tact").click();expect(crudo(app)).toBe(antes);
+        /* y pasado el aviso, con «Volver a medias»: queda como lo dijo, letra por letra */
+        app.calma();boton(app).click();app.w.show("home");cal(app,2);app.calma();boton(app).click();expect([crudo(app),app.w.weekStats().hechas]).toEqual([antes,0]);});
+      /* «solo una parte», pero con casi todo detallado: contarlo y volver es ida y vuelta */
+      await enJueves(app,()=>base([entreno(T,1,15,17,{completa:false})]),()=>{cal(app,1);const antes=crudo(app);boton(app).click();app.calma();expect([app.w.weekStats().hechas,limpio(boton(app).textContent)]).toEqual([1,"Volver a medias"]);
+        boton(app).click();expect([crudo(app),app.w.weekStats().hechas]).toEqual([antes,0]);});
       app.reiniciarMemoria();});
     test("solo sale donde cambia algo: ni en lo completo, ni en la postura, ni en dos ratos que juntos ya suman; mirar no escribe",async app=>{
       const l=app.w.effList(T),q=(a,b)=>({exTotal:l.length,ids:l.slice(a,b)}),mano=(k,n)=>({key:k,name:k,iso:F.momento(n,12,0).toISOString(),date:F.ds(F.momento(n,12,0)).split("-").reverse().join("/"),time:"",manual:true,mid:n+1});

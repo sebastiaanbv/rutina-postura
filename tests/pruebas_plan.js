@@ -794,6 +794,19 @@
       await en(app,15,async()=>{pon(app,D(["rest","rest",NG,"rest",NG,"rest","rest"],[],{rp_prefs:Object.assign({planDesde:dia(14)},GIM)}));
         app.w.ponerSemana();soloEstos(app,0,1,2,4);await acepta(app);expect(app.leer("rp_prefs").planDesde).toBe(dia(14));GOAL(app,"0 de 2");});
       app.reiniciarMemoria();});
+    test("vaciar el plan y volver a ponerlo la misma semana no rebaja lo que se debe; a la siguiente, sí es ponerlo",async app=>{
+      const P=[NG,"rest",NG,"rest",NG,"rest","rest"],vacia=async()=>{for(const d of [0,2,4]){app.w.openPlan(d);app.w.setPlan("rest");await cierra(app);}},
+        llena=async()=>{for(const d of [0,2,4]){app.w.openPlan(d);app.w.setPlan(GE);await cierra(app);}};
+      for(const prefs of [GIM,Object.assign({planDesde:dia(5)},GIM)]){let G;
+        await en(app,18,async()=>{pon(app,D(P,[ses(GE,12)],{rp_prefs:prefs}));GOAL(app,"1 de 3");await vacia();await llena();GOAL(app,"1 de 3");G=app.leer("rp_prefs");expect(G.planDesde).toBe(prefs.planDesde);});
+        /* vaciado una semana y puesto en la otra, es un plan nuevo */
+        await en(app,18,async()=>{pon(app,D(P,[],{rp_prefs:prefs}));await vacia();G=app.leer("rp_prefs");});
+        await en(app,21,async()=>{pon(app,D(["rest","rest","rest","rest","rest","rest","rest"],[],{rp_prefs:G}));await llena();GOAL(app,"0 de 2");});}
+      app.reiniciarMemoria();});
+    test("lo hecho hoy, en un día que no se pone, también cuenta en la meta de esta semana",async app=>{
+      await en(app,14,async()=>{pon(app,{rp_prefs:GIM,rp_history:[ses(GE,14)]});app.w.ponerSemana();soloEstos(app,0,4);await acepta(app);GOAL(app,"1 de 2");
+        pon(app,{rp_prefs:GIM,rp_history:[ses(GE,14)]});app.w.ponerSemana();soloEstos(app,0,2,4);await acepta(app);GOAL(app,"1 de 2");});
+      app.reiniciarMemoria();});
     test("un plan de antes, sin esa fecha, se queda como estaba al cambiarlo; y una fecha rara o por venir no cuenta",async app=>{
       const P=[NG,"rest",NG,"rest",NG,"rest","rest"];
       await en(app,14,async()=>{pon(app,D(P));GOAL(app,"0 de 3");expect(app.w.adherence().planned).toBe(12);app.w.ponerSemana();soloEstos(app,0,2,4,5);await acepta(app);
