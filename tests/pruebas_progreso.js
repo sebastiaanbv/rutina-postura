@@ -208,7 +208,14 @@
      solo por los ejercicios que van sin peso. */
   async function midiendoComoV35(app,fn){const w=app.w,orig=w.perfE;
     w.perfE=(id,rec)=>({m:"e1",v:w.bestE1(id,rec)});
-    try{return await fn();}finally{w.perfE=orig;}}
+    try{return await sinHU113(app,fn);}finally{w.perfE=orig;}}
+  /* HU-113 cambia a proposito que es mejorar (la mejor serie, subir de peso o las demas series), que el indice
+     sea la mejor de tres sesiones y que lo estancado no cuente como progreso. Puesto como estaba, todo lo demas
+     tiene que dar la referencia; lo nuevo se prueba en pruebas_estancamiento.js */
+  async function sinHU113(app,fn){const w=app.w,ov=w.overloadIndex,P={avanzaE:()=>false,subePeso:()=>false,variosFrenados:()=>null,
+      mejoraA:(id,b,a,pc)=>w.perfE(id,b,pc).v>w.perfE(id,a,pc).v*1.005,fuerzaDe:l=>l[l.length-1].v,overloadIndex:(d,L)=>ov(d,L,[])},o={};
+    Object.keys(P).forEach(k=>{o[k]=w[k];expect(typeof o[k]).toBe("function");w[k]=P[k];});
+    try{return await fn();}finally{Object.assign(w,o);}}
   const quita=(o,...c)=>{const x=Object.assign({},o);c.forEach(k=>delete x[k]);return x;};
   /* y sostiene, que la revision del Sprint 2 (M5) anade a overloadIndex: lo
      que en salud se mantiene en el tope. Midiendo como v35 vale 0 */
@@ -418,7 +425,7 @@
         expect(Object.keys(r.calculos).sort()).toEqual(Object.keys(ref.calculos).sort());
         app.sembrar(F.vacio);});
       test("con las reps de lo que va sin peso, solo cambian sobrecarga y estancado ("+nombre+")",async app=>{
-        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await foto(app,alOtroDia(juego)),c=r.calculos,R=ref.calculos,logs=app.leer("rp_logs");
+        const ref=REFERENCIA_PROGRESO_V35[nombre],r=await sinHU113(app,()=>foto(app,alOtroDia(juego))),c=r.calculos,R=ref.calculos,logs=app.leer("rp_logs");
         expect(r.hoy).toBe("2026-10-14");
         /* el resto de la pantalla y de los calculos, como en v35. HU-17 cambia
            la tarjeta de la sobrecarga y, entero, el estancado (en casa aparece) */
@@ -439,7 +446,7 @@
         expect(r.visible.sobrecarga).toContain("Progresaste en "+c.ov.prog+" de "+c.ov.total+" "+c.ov.pct+" %");
         /* HU-107: con la molestia el mismo dia, solo se van los que cargan esa zona, y en la sobrecarga
            solo lo que no supero la vez anterior */
-        {const d=await foto(app,juego),duele=x=>app.ev("dueleEl")(x.id,logs[x.id].filter(y=>(y.sets||[]).length).slice(-1)[0].date);
+        {const d=await sinHU113(app,()=>foto(app,juego)),duele=x=>app.ev("dueleEl")(x.id,logs[x.id].filter(y=>(y.sets||[]).length).slice(-1)[0].date);
           expect(d.calculos.st).toEqual(c.st.filter(x=>!duele(x)));expect(d.calculos.ov.detalle).toEqual(c.ov.detalle.filter(x=>x.ok||!duele(x)));
           expect(c.st.length-d.calculos.st.length).toBe(nombre==="dueno"?2:0);}
         /* estancado: lo de v35 sigue igual; lo nuevo, en reps y sin peso */
@@ -564,7 +571,7 @@
         S=(id,k,w,a)=>({[id]:a.map(([n,r])=>reg(n,k,veces(2,w,r)))}),
         tramo=id=>app.w.inicioTramo(id,app.w.loadLogs()[id],app.w.reglaObjetivo()),
         /* una sesion buena, dos por debajo del minimo y tres que siguen la propuesta */
-        seis=[[36,10],[29,6],[22,6],[15,8],[8,8],[1,8]],dos=[[5,6],[2,6]],
+        seis=[[36,12],[29,6],[22,6],[15,8],[8,8],[1,8]],dos=[[5,6],[2,6]],
         why=(id,k)=>app.w.todayTarget(k,id).why;
       expect(app.w.repRange(PH)).toEqual([8,12]);
       /* 1 kg es la mas ligera de 1-2-3; con 2 kg, bajar a 1 es demasiado; sin carga, variante mas facil */
@@ -643,9 +650,10 @@
       expect(frase()).toBe("Ritmo normal. La franja marcada es lo esperable en un intermedio.");});
 
     test("el veredicto del índice de fuerza tiene su rama de descenso (D3)",app=>{limpio(app);
-      const V=(n,p,kgw,o)=>app.w.veredictoFuerza({idx:n},p==null?null:{idx:p},kgw==null?null:{kgw:kgw},o),
-        BM="Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.",
-        BS="Tu fuerza baja: descansa bien y sigue con constancia, sin forzar.";
+      const V=(n,p,kgw,o,varios)=>app.w.veredictoFuerza({idx:n},p==null?null:{idx:p},kgw==null?null:{kgw:kgw},o,varios),
+        BM="En varios ejercicios haces algo menos que hace un mes: cuida el sueño, la comida y el descanso.",
+        BS="En varios ejercicios haces algo menos que hace un mes: descansa bien y sigue, sin forzar.",
+        POCO="Algo menos que hace un mes, pero aún no es una tendencia: sigue con tu plan.";
       [0,0.2,null].forEach(k=>expect(V(90,100,k,"masa")).toBe(BM));
       /* perdiendo peso en masa manda ese aviso, como antes: es la causa probable */
       expect(V(90,100,-0.2,"masa")).toBe("Estás perdiendo peso: en fase de masa eso frena la ganancia.");
@@ -656,15 +664,24 @@
       expect(V(98.9,100,0,"masa")).toBe(BM);
       expect(V(99,100,0,"salud")).toBe("Fuerza estable: lo importante es la constancia.");
       expect(V(98.9,100,0,"salud")).toBe(BS);
-      /* en Progreso, con un indice que baja de verdad: 45 kg hace un mes, 38 ahora */
-      limpio(app,con("masa",{[PB]:[60,50,40].map(n=>reg(n,GE,veces(4,40,8))).concat([reg(30,GE,veces(4,45,8)),reg(2,GE,veces(4,38,8))])}));
-      const now=app.w.strengthIdx(null),prev=app.w.strengthIdx(app.w.dOffset(28));
-      expect(!!prev&&now.idx<prev.idx-1).toBe(true);
-      app.w.renderProgress();
-      expect(app.texto("#progBody .hverd")).toBe(BM);
-      expect(app.texto("#progBody .heroP .delta")).toMatch(/^↓/);
-      app.sembrar(con("salud",app.leer("rp_logs")));app.w.renderProgress();
-      expect(app.texto("#progBody .hverd")).toBe(BS);});
+      /* en Progreso, con un indice que baja de verdad: 45 kg hace un mes, 38 ahora. HU-113: hace falta que
+         pase en varios ejercicios y en varias sesiones; antes bastaba uno, un dia */
+      const baja=(id,...ns)=>({[id]:[60,50,40].map(n=>reg(n,GE,veces(4,40,8))).concat([reg(30,GE,veces(4,45,8))],ns.map(n=>reg(n,GE,veces(4,38,8))))}),
+        sigue=id=>({[id]:[60,50,40,30,16,9,2].map(n=>reg(n,GE,veces(4,40,8)))}),
+        ve=(L,g)=>{limpio(app,con(g||"masa",L));const now=app.w.strengthIdx(null),prev=app.w.strengthIdx(app.w.dOffset(28));app.w.renderProgress();
+          return [!!prev&&now.idx<prev.idx-1,app.texto("#progBody .hverd"),/^↓/.test(app.texto("#progBody .heroP .delta"))];},
+        dos=(...n)=>Object.assign(baja(PB,...n),baja("press_hombro_db",...n));
+      expect(ve(dos(16,9,2))).toEqual([true,BM,true]);
+      limpio(app,con("salud",dos(16,9,2)));app.w.renderProgress();expect(app.texto("#progBody .hverd")).toBe(BS);
+      /* uno solo, o dos de siete, no es que baje su fuerza */
+      expect(ve(baja(PB,16,9,2))).toEqual([true,POCO,true]);
+      expect(ve(Object.assign(dos(16,9,2),...["jalon_pecho","remo_maquina","curl_barra","hack_squat","prensa_inclinada"].map(sigue)))[1]).not.toBe(BM);
+      /* una sesion floja en los dos: ni el indice se mueve */
+      const una=(id)=>({[id]:[60,50,40,30,16,9].map(n=>reg(n,GE,veces(4,45,8))).concat([reg(2,GE,veces(4,38,8))])});
+      expect(ve(Object.assign(una(PB),una("press_hombro_db"))).slice(0,2)).toEqual([false,"Fuerza estable. Para que suba, busca una repetición más por serie."]);
+      /* de vuelta de un paron se empieza mas suave a proposito: 24 dias sin ir */
+      expect(ve(dos(6,4,2))[1]).toBe(POCO);
+      ["masa","salud"].forEach(g=>expect(V(90,100,0,g,false)).toBe(POCO));});
 
     test("el consejo del radar: variante más fácil en las filas de reps, y «(en los de peso)» si hay de las dos (D7)",app=>{
       const n=[40,30,20,10],

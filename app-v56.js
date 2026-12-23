@@ -7657,11 +7657,12 @@ function iaRevDatos(LOGS){const todos=LOGS||loadLogs(),logs=sinDiasDescarga(todo
     if(x.hecho||x.calienta||!MUSC[id]||enPrueba(id)||perm.indexOf(id)<0||!iaEnRango(sets,1,20,true))return;
     const hechas=y=>(logs[y]||[]).filter(r=>r&&r.date>=d28&&r.date<=hoy&&(r.sets||[]).length),rs=hechas(id),
       /* las veces que se hizo el puesto, tambien con el otro con el que se turna */
-      del=[].concat(rs,...seTurna(id).map(hechas)).map(r=>r.date).filter(sinRepetir).length,ps=rs.map(r=>perfE(id,r)).filter((p,i,a)=>p.m===a[a.length-1].m).map(p=>p.v),
+      del=[].concat(rs,...seTurna(id).map(hechas)).map(r=>r.date).filter(sinRepetir).length,ps=rs.filter((r,i,a)=>perfE(id,r).m===perfE(id,a[a.length-1]).m),p0=ps[0],p1=ps[ps.length-1],parado=est.indexOf(id)>=0,
       rir=[].concat(...rs.map(r=>r.sets.map(rirDe))).filter(v=>v!=null);
     filas.push({k:k,id:id,sets:sets,veces:Math.max(1,prox.filter(v=>v===k).length),n:del,
-      marca:ps.length<2?"sin datos":ps[ps.length-1]>ps[0]*1.005?"sube":ps[ps.length-1]<ps[0]*0.995?"baja":"igual",
-      est:est.indexOf(id)>=0,dolor:!sinDolor(id),rir:rir.length?rir.reduce((a,v)=>a+v,0)/rir.length:null});});});
+      /* HU-113: la misma regla que Progreso (mejoraA), y lo estancado nunca «sube» */
+      marca:ps.length<2?"sin datos":mejoraA(id,p1,p0)?parado?"igual":"sube":mejoraA(id,p0,p1)?"baja":"igual",
+      est:parado,dolor:!sinDolor(id),rir:rir.length?rir.reduce((a,v)=>a+v,0)/rir.length:null});});});
   /* en salud, la semana a medias no resta, como en Progreso: si no, uno daba la meta por cumplida y el otro pedia sumar */
   const sal=goalPref()==="salud"?musculosEn(0,logs):null,media=m=>Math.max((tot[m]||0)*7/utiles,sal?sal(m).avg:0),de=planPara(todos),plan={};
   Object.keys(meta).forEach(m=>{plan[m]=de(m,media(m));});
@@ -7699,9 +7700,10 @@ function iaRevVale(p,D){const f=p&&D.filas.find(x=>x.k===p.k&&x.id===p.id),salud
 /* sin propuestas: si lo que va corto ya esta en su plan y no lo hizo entero, eso, que lo sabe la app sin preguntar otra vez.
    Primero, cuanto hace de todo el plan, si es bastante menos: de cada musculo cuenta hasta lo que el plan pone, que pasarse
    en uno no tapa el que falta. Si no, el musculo al que mas le falta */
-function iaRevSinNada(D){const P=D.plan,l=Object.keys(P).filter(m=>P[m].hacer).sort((a,b)=>D.meta[b]-D.media(b)-D.meta[a]+D.media(a)),
-    en=Object.keys(P).filter(m=>P[m].n&&P[m].hace!=null),pone=en.reduce((s,m)=>s+P[m].n,0),hace=en.reduce((s,m)=>s+Math.min(P[m].n,P[m].hace),0);
-  return !l.length?"Tus series se quedan como están.":en.length&&vaCorto(hace,pone)?"En las últimas semanas hiciste el "+Math.floor(100*hace/pone+1e-6)+" % de las series de tu plan: complétalo antes de sumar."
+function planCorto(P){const en=Object.keys(P).filter(m=>P[m].n&&P[m].hace!=null),pone=en.reduce((s,m)=>s+P[m].n,0),hace=en.reduce((s,m)=>s+Math.min(P[m].n,P[m].hace),0);
+  return en.length&&vaCorto(hace,pone)?"En las últimas semanas hiciste el "+Math.floor(100*hace/pone+1e-6)+" % de las series de tu plan: complétalo antes de ":"";}
+function iaRevSinNada(D){const P=D.plan,l=Object.keys(P).filter(m=>P[m].hacer).sort((a,b)=>D.meta[b]-D.media(b)-D.meta[a]+D.media(a)),corto=planCorto(P);
+  return !l.length?"Tus series se quedan como están.":corto?corto+"sumar."
     :"Tu plan ya trae series de "+(MUSCNAME[l[0]]||l[0]).toLowerCase()+" que aún no haces: complétalo antes de sumar.";}
 /* el tope de 2 series por musculo cuenta solo lo que sube: cada propuesta se
    aplica por separado, y la que baja puede quedarse sin aplicar. Si algo se
@@ -8787,6 +8789,26 @@ function perfE(id,rec,peso){const sets=(rec&&rec.sets)||[];
   const min=repRange(id)[0];let b=0;
   sets.forEach(s=>{if((s.reps||0)>=min)b=Math.max(b,s.reps);});
   return {m:"reps",v:b};}
+/* ---- HU-113: que es mejorar, en un solo sitio ----
+   Seguir la progresion doble no es ir a peor. Al llenar el rango la app manda
+   subir de peso y volver al minimo (24 × 12 → 26,5 × 6), y el 1RM estimado baja
+   un poco justo entonces; y mientras se llenan las demas series, la mejor pasa
+   semanas igual. Una sesion mejora a otra si supera su mejor serie, si sube de
+   peso sin salirse del rango o si mueve mas entre todas las series que tienen
+   las dos (n: una serie mas o menos no es mejorar ni empeorar). */
+const MEJORA=1.0025;   /* una rep mas en una serie de cinco ya pasa de aqui */
+/* el peso mas alto con las reps del minimo o mas, sin el del cuerpo; en una asistida, menos ayuda es mas */
+function pesoEnRango(id,r){const min=repRange(id)[0];return Math.max(0,...r.sets.filter(s=>repsDe(s)>=min).map(s=>Number(pesaSerie(s))||0));}
+function subePeso(id,r,antes){const w=pesoEnRango(id,r);return w>0&&antes.every(a=>w>pesoEnRango(id,a)+1e-9);}
+/* la media de las n primeras series, en 1RM estimado o en reps (m, la medida de perfE) */
+function mediaE(id,r,n,m,peso){return r.sets.slice(0,n).reduce((t,s)=>t+(m==="reps"?repsDe(s):e1rm(cargaEf(id,s,r.date,peso),repsDe(s))),0)/n;}
+function mejoraA(id,b,a,peso){const x=perfE(id,b,peso),y=perfE(id,a,peso),n=Math.min(a.sets.length,b.sets.length);
+  return x.v>0&&(x.v>y.v*1.005||subePeso(id,b,[a])||mediaE(id,b,n,x.m,peso)>mediaE(id,a,n,x.m,peso)*MEJORA);}
+/* las tres ultimas de l contra todas las de antes, en la misma medida: alguna subio de peso o, de media, mueven mas.
+   En salud mantenerse basta: es seguir igual mientras la media no baje. Un dia entero por debajo del minimo no sube la media */
+function avanzaE(id,l,m,peso,R){const n=Math.min(...l.map(r=>r.sets.length)),v=[],media=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  l.forEach((r,i)=>{const x=mediaE(id,r,n,m,peso);v.push(i&&!perfE(id,r,peso).v?Math.min(x,v[i-1]):x);});
+  return l.slice(-3).some(r=>subePeso(id,r,l.slice(0,-3)))||media(v.slice(-3))>media(v.slice(0,-3))*(R.estancadoIgual?MEJORA:0.995);}
 /* una sesion medida en reps solo cuenta en sobrecarga y radar si el
    ejercicio es de fuerza (tag carga) y su indicacion deja subir reps (no
    sinPasarTope). La postura y el cuello tambien se registran en reps, pero
@@ -8816,8 +8838,11 @@ function appMantiene(id,rec,LOGS){const t=todayTarget(rec.k,id,LOGS,true);
    tope o por encima sin superar la anterior es sostener: ni progreso ni en
    el total, y se cuenta aparte (sostiene). El peso corporal, el mismo en las
    dos (HU-51): amanecer con medio kilo mas no es progresar. No superar la anterior el dia
-   que dolia esa zona (HU-107) no cuenta: parar no es fallar */
-function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(days||7),R=reglaObjetivo();
+   que dolia esa zona (HU-107) no cuenta: parar no es fallar. HU-113: mejorar
+   es mejoraA, y lo estancado no cuenta como progreso aunque hoy supere un mal
+   dia (est; ST, la lista de stalled ya hecha). El que prueba una salida del
+   radar parte de menos a proposito: ese si */
+function overloadIndex(days,LOGS,ST){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(days||7),R=reglaObjetivo(),frenados=(ST||stalled(logs)).map(x=>x.id);
   let prog=0,tot=0,sost=0;const detalle=[],marcas=sinDescarga(logs),P=loadPain();
   Object.keys(marcas).forEach(id=>{if(warm[id])return;
     const recs=marcas[id].filter(r=>r.sets&&r.sets.length);
@@ -8829,11 +8854,12 @@ function overloadIndex(days,LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),fro
     if(sinTurnos(id,desde,ult.date,diasEntre(desde,ult.date),logs)>R.paronDias)return;
     /* HU-40: con otra banda, las reps de antes no son la marca que superar */
     if(cambioBanda(id,ant,ult))return;
-    const ok=hoy.v>antes.v*1.005;
+    const est=frenados.indexOf(id)>=0&&!enPrueba(id),ok=!est&&mejoraA(id,ult,ant,pc);
     if(!ok&&!R.estancadoEnTope&&enTope(id,ult)){sost++;return;}
     if(!ok&&dueleEl(id,ult.date,P))return;
     tot++;if(ok)prog++;
-    detalle.push({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m});});
+    /* kg: lo que subio (en una asistida, la ayuda que quito) */
+    detalle.push(Object.assign({id:id,ok:ok,hoy:hoy.v,antes:antes.v,m:hoy.m},est?{est:true}:{},subePeso(id,ult,[ant])?{kg:pesoEnRango(id,ult)-pesoEnRango(id,ant)}:{}));});
   return {prog:prog,total:tot,pct:tot?Math.round(prog/tot*100):0,detalle:detalle,sostiene:sost};}
 /* el primer registro de recs (sesiones con series, en orden) despues de la
    ultima vuelta: un hueco de mas de R.paronDias entre dos sesiones (HU-15), o
@@ -8879,15 +8905,20 @@ function noPudoBajar(id,w,fallos,k,R){const e=EX[id]||{},pain=loadPain()[id]||[]
    appMantiene).
    HU-51: en salud, el peso corporal es el de la ultima sesion en todas: bajar
    de peso haciendo lo mismo no es perder fuerza.
-   HU-107: el dia que dolia esa zona no es una marca: parar no es estancarse */
+   HU-107: el dia que dolia esa zona no es una marca: parar no es estancarse.
+   HU-113: ni lo es avanzar de otra manera (avanzaE): subir de peso, o mover mas
+   entre todas las series aunque la mejor siga igual */
 function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(56),out=[],R=reglaObjetivo(),marcas=sinDescarga(logs),P=loadPain();
   Object.keys(marcas).forEach(id=>{if(warm[id])return;
     let recs=marcas[id].filter(r=>r.sets&&r.sets.length&&r.date>=from&&!dueleEl(id,r.date,P));
     recs=recs.slice(inicioTramo(id,recs,R,logs[id],logs));
+    /* HU-113: el que bajo un 10 % porque la app se lo ofrecio se compara con lo de despues, en cuanto hay con que:
+       si vuelve a subir, no «sigue estancado» por no llegar aun a lo de antes */
+    const s=salidaDe(id),tras=s&&s.accion==="bajar"&&!enPrueba(id)?recs.filter(r=>r.date>s.date):[];if(tras.length>3)recs=tras;
     if(!recs.length)return;
     const ultima=recs[recs.length-1];
     if(enTechoSinCarga(id,ultima))return;
-    const enReps=cuentaEnReps(id),pc=R.estancadoIgual?null:pesoEn(ultima.date),todas=recs.map(r=>perfE(id,r,pc)).filter(p=>enReps||p.m!=="reps");
+    const enReps=cuentaEnReps(id),pc=R.estancadoIgual?null:pesoEn(ultima.date),todas=recs.map(r=>Object.assign({r:r},perfE(id,r,pc))).filter(p=>enReps||p.m!=="reps");
     if(!todas.length)return;
     const m=todas[todas.length-1].m,mismas=todas.filter(p=>p.m===m);
     if(mismas.length<4)return;
@@ -8895,7 +8926,7 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
     const vals=mismas.map(p=>p.v),mejor=Math.max.apply(null,vals);
     const ult3=vals.slice(-3);
     if(ult3.length===3&&ult3.every(v=>v<mejor*(R.estancadoIgual?1.005:0.995))&&vals.indexOf(mejor)<vals.length-3
-      &&!appMantiene(id,ultima,logs))
+      &&!avanzaE(id,mismas.map(p=>p.r),m,pc,R)&&!appMantiene(id,ultima,logs))
       out.push({id:id,name:(EX[id]||{}).name||id,sesiones:mismas.length,m:m,mejor:mejor});});
   return out;}
 
@@ -8906,14 +8937,25 @@ function stalled(LOGS){const logs=LOGS||loadLogs(),warm=warmIds(),from=dOffset(5
 function puntosFuerza(LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds(),out=[];
   Object.keys(logs).forEach(id=>{const e=EX[id];if(!e||e.load!==true||warm[id])return;
     const pts=[];logs[id].forEach(r=>{let best=0;(r.sets||[]).forEach(s=>{const c=cargaEf(id,s.w,r.date);if(c>0&&s.reps<=12){const v=e1rm(c,s.reps);if(v>best)best=v;}});
-      if(best>0)pts.push({date:r.date,v:best});});
+      if(best>0)pts.push({date:r.date,v:best,w:pesoEnRango(id,r)});});
     if(pts.length>2)out.push({z:zonaFuerza(id),pts:pts});});
   return out;}
+/* HU-113: lo de ahora es la mejor de las tres ultimas sesiones, no la ultima: tras subir de peso se vuelve al
+   minimo del rango, y el indice caia por hacer lo que toca. Si de verdad baja, bajan las tres */
+function fuerzaDe(pts,desde){return Math.max(...pts.slice(-3).filter(p=>p.date>=desde).map(p=>p.v));}
+/* y se dice que baja si pasa en varios (dos o mas, y uno de cada tres) y en varias sesiones: las tres ultimas, todas
+   de estos 28 dias, por debajo de las tres de entonces y sin haber subido de peso. La vuelta de un paron no cuenta:
+   empieza mas suave a proposito */
+function bajaEnVarios(P){const h=dOffset(28),par=reglaObjetivo().paronDias,max=(l,c)=>Math.max(...l.map(p=>p[c]));let n=0,de=0;
+  P.forEach(({pts})=>{const a=pts.filter(p=>p.date<=h).slice(-3),b=pts.slice(-3);
+    if(!a.length||b[0].date<=h||pts.slice(-4).some((p,i,l)=>i&&diasEntre(l[i-1].date,p.date)>par))return;
+    de++;if(max(b,"v")<max(a,"v")*0.99&&max(b,"w")<=max(a,"w"))n++;});
+  return n>1&&n*3>=de;}
 function strengthIdx(cut,LOGS,zona,P){const vals=[],d21=dlocal(cut||today());d21.setDate(d21.getDate()-21);const desde=ds(d21);
   (P||puntosFuerza(LOGS)).forEach(x=>{if(zona&&x.z!==zona)return;
     const pts=cut?x.pts.filter(p=>p.date<=cut):x.pts;if(pts.length<3)return;
     const base=median(pts.slice(0,3).map(p=>p.v)),last=pts[pts.length-1];
-    if(base&&last.date>=desde)vals.push(100*last.v/base);});
+    if(base&&last.date>=desde)vals.push(100*fuerzaDe(pts,desde)/base);});
   return vals.length?{idx:vals.reduce((a,b)=>a+b,0)/vals.length,n:vals.length}:null;}
 /* HU-39: el mismo indice por zonas. Manda el musculo principal; el que no esta
    en ninguna (antebrazo, core, lumbar) solo cuenta en la media */
@@ -9246,19 +9288,21 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
    por defecto el elegido. La bajada (mas de un punto, como la subida) tiene
    su frase: hasta la revision del Sprint 2 (D3) decia «Fuerza estable».
    Ninguna remite a algo que no se ve (HU-68): la estable mandaba a mirar «que
-   musculo lleva mas semanas sin record», y eso no sale en ningun bloque */
-function veredictoFuerza(now,prev,rate,obj){const sube=!!prev&&now.idx>prev.idx+1,baja=!!prev&&now.idx<prev.idx-1;
+   musculo lleva mas semanas sin record», y eso no sale en ningun bloque.
+   varios (bajaEnVarios, HU-113): sin el, que el indice baje no es una alarma */
+function veredictoFuerza(now,prev,rate,obj,varios){const sube=!!prev&&now.idx>prev.idx+1,baja=!!prev&&now.idx<prev.idx-1;
   if(!prev)return "Aún faltan datos para comparar. Sigue registrando.";
+  const POCO="Algo menos que hace un mes, pero aún no es una tendencia: sigue con tu plan.";
   if((obj||goalPref())==="salud"){
     if(sube&&rate&&Math.abs(rate.kgw)<=0.05)return "Tu fuerza sube con el peso estable: justo lo que buscas.";
     if(sube)return "Tu fuerza sube: vas por buen camino.";
-    if(baja)return "Tu fuerza baja: descansa bien y sigue con constancia, sin forzar.";
+    if(baja)return varios===false?POCO:"En varios ejercicios haces algo menos que hace un mes: descansa bien y sigue, sin forzar.";
     return "Fuerza estable: lo importante es la constancia.";}
   if(sube&&rate&&rate.kgw>0.05)return "Fuerza y peso suben a la vez: estás ganando masa.";
   if(sube&&rate&&Math.abs(rate.kgw)<=0.05)return "Levantas más pero no pesas más: sube un poco la comida.";
   if(sube)return "Tu fuerza sube. Registra tu peso para saber si es masa.";
   if(rate&&rate.kgw<-0.05)return "Estás perdiendo peso: en fase de masa eso frena la ganancia.";
-  if(baja)return "Tu fuerza baja: revisa sueño, comida y descanso antes de subir peso.";
+  if(baja)return varios===false?POCO:"En varios ejercicios haces algo menos que hace un mes: cuida el sueño, la comida y el descanso.";
   return "Fuerza estable. Para que suba, busca una repetición más por serie.";}
 /* ==== LAS VISTAS Y LOS BLOQUES DE PROGRESO (HU-68, HU-81) =================
    Tres vistas, cada una con una pregunta: Resumen, si voy bien y que hago
@@ -9306,8 +9350,8 @@ function enFilas(h){return h?'<div class="chartcard pgfilas">'+h+'</div>':'';}
 /* que significa cada termino tecnico, en 12 palabras o menos */
 const PROG_EXPLICA={
   fuerza:"100 = tus primeros entrenos; más alto, más fuerte.",
-  sobrecarga:"En cuántos ejercicios superaste tu entreno anterior.",
-  estancado:"Tres entrenos sin superar tu mejor marca de ocho semanas."};
+  sobrecarga:"En cuántos ejercicios superaste tu entreno anterior: más peso o repeticiones.",
+  estancado:"Tres entrenos seguidos sin mejorar lo de tus últimas ocho semanas."};
 /* minutos de actividad por semana que recomienda la OMS a un adulto */
 const MIN_SEMANA=150;
 
@@ -9365,7 +9409,9 @@ function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.dat
 
 /* indice de fuerza: el hero en masa, una fila en salud. Primero la cifra y lo
    que quiere decir; de donde sale, plegado */
-function progFuerza(c){const P=puntosFuerza(c.logs),h28=dOffset(28),now=strengthIdx(null,c.logs,null,P),prev=strengthIdx(h28,c.logs,null,P),
+function progFuerza(c){const P=puntosFuerza(c.logs),
+    /* si esta semana casi todos fueron a mas, «Ejercicios» lo celebra: aqui no se alarma */
+    varios=bajaEnVarios(P)&&overloadIndex(9,c.logs,c.st).pct<=70,h28=dOffset(28),now=strengthIdx(null,c.logs,null,P),prev=strengthIdx(h28,c.logs,null,P),
     zn=fuerzaPorZona(null,c.logs,P),zp=fuerzaPorZona(h28,c.logs,P),dlt=now&&prev?Math.round(now.idx-prev.idx):0,n=Math.abs(dlt),
     cambio=dlt?(dlt>0?'↑ +':'↓ ')+n+' '+plural(n,"punto","puntos")+' en 4 semanas':'';
   let b;
@@ -9374,7 +9420,7 @@ function progFuerza(c){const P=puntosFuerza(c.logs),h28=dOffset(28),now=strength
     b=(c.salud?'<div class="hsub">'+PROG_EXPLICA.fuerza+'</div>'
         :'<div class="hcab"><div class="hbig">'+Math.round(now.idx)+'</div><div>'+(cambio?'<span class="delta '+(dlt>0?'up':'down')+'">'+cambio+'</span>':'')
           +'<div class="hsub">'+PROG_EXPLICA.fuerza+'</div></div></div>')
-      +'<div class="hverd">'+veredictoFuerza(now,prev,c.rate)+(z?' '+FUERZA_ZONAS[z][1]+' va por detrás de la media, hoy y hace 4 semanas.':'')+'</div>'
+      +'<div class="hverd">'+veredictoFuerza(now,prev,c.rate,null,varios)+(z?' '+FUERZA_ZONAS[z][1]+' va por detrás de la media, hoy y hace 4 semanas.':'')+'</div>'
       /* con una decima, como antes: fmtW ya pinta centesimas (HU-57) */
       +(spark.length>2?chart(spark.map(v=>Math.round(v*10)/10),"pts",{fmt:fmtC,h:88}):'')
       +zonasHTML(zn,zp)+(c.salud?de:plega("pgFuerzaMas","Cómo se calcula",de,"hmas"));
@@ -9400,7 +9446,7 @@ function zonasNota(zn,zp){const l=Object.keys(FUERZA_ZONAS);if(!l.some(z=>zn[z])
    es un logro (HU-16): lo que se sostiene en el tope va aparte y, por
    debajo del 40 %, la frase lo dice. Solo remite a «Estancado» si tiene filas
    (revision del Sprint 2, D2) */
-function progSobrecarga(c){const ov=overloadIndex(9,c.logs),
+function progSobrecarga(c){const ov=overloadIndex(9,c.logs,c.st),
     sostiene=ov.sostiene?'Mantienes '+ov.sostiene+' '+plural(ov.sostiene,"ejercicio","ejercicios")+' en el tope del rango':'';
   let b='<h2 class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</h2>';
   if(ov.total<2&&enDescarga(today()))return b+tarjetaVacia('En semana de descarga no se mide: vuelve al retomar tus pesos.','',explica("sobrecarga"),"pgSobrecarga");
@@ -9417,10 +9463,12 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs),
                 +(c.st.length?' Mira «Estancado», en Resumen, antes de forzar.':'')))
     +(sostiene?' '+sostiene+'.':'')+'</div>';
   /* en cuales: los que no subieron, primero */
-  const pct=d=>{const x=d.m==="reps"?d.hoy-d.antes:Math.round(1000*(d.hoy/d.antes-1))/10,n=Math.abs(x);
-      return (d.ok||n>.5?(x>0?"↑ +":"↓ −")+(d.m==="reps"?n+" "+plural(n,"rep","reps"):fmtC(n)+" %"):"Igual");};
+  const pct=d=>{if(d.kg)return d.m==="ay"?"↑ −"+fmtC(d.kg)+" kg de ayuda":"↑ +"+fmtC(d.kg)+" kg";
+      const x=d.m==="reps"?d.hoy-d.antes:Math.round(1000*(d.hoy/d.antes-1))/10,n=Math.abs(x);
+      /* mejoro sin tocar su mejor serie: son las demas */
+      return d.ok&&!(x>.5)?"↑ Más repeticiones":n>.5?(x>0?"↑ +":"↓ −")+(d.m==="reps"?n+" "+plural(n,"rep","reps"):fmtC(n)+" %"):"Igual";};
   b+=plega("pgSobreMas","Ver cada ejercicio",explica("sobrecarga")
-    +ov.detalle.slice().sort((x,y)=>x.ok-y.ok).map(d=>filaEj(d.id,c.logs,'<b>'+pct(d)+'</b>','')).join(""));
+    +ov.detalle.slice().sort((x,y)=>x.ok-y.ok).map(d=>filaEj(d.id,c.logs,'<b>'+pct(d)+'</b>',d.est?"estancado: sin pasar tu mejor marca":"")).join(""));
   return b+'</div>';}
 
 /* ==== SALIR DE UN ESTANCAMIENTO (HU-45) ===================================
@@ -9495,7 +9543,19 @@ function filasEstancado(c){const rut=Object.keys(ROUTINES).map(k=>({k:k,ids:effL
   return c.st.map((x,i)=>'<div class="prrow"'+abreFicha(x.id)+'><span class="prn">'+esc(nombreEj(x.id))+'</span>'
     +'<span class="prd">'+(x.m==="reps"?x.mejor+' '+plural(x.mejor,"rep","reps")+' · ':'')+x.sesiones+' '+plural(x.sesiones,"entreno","entrenos")+'</span>'+ic("right","xs ir")+'</div>'
     +(i?'':explica("estancado"))+salidasHTML(x,c.logs,rut));}
-function consejoEstancado(c){const enReps=c.st.some(x=>x.m==="reps"),conPeso=c.st.some(x=>x.m==="e1"),conAy=c.st.some(x=>x.m==="ay"),u=descargaUI("Semana de descarga");
+/* HU-113: con EST_VARIOS o mas frenados a la vez casi nunca es cada ejercicio: es que falta hacer el plan, descanso o
+   comida, y tres botones por fila mandan a lo que menos ayuda. Se dice una sola cosa, la mas util, y la lista queda
+   plegada. Lo dicen igual Progreso y el entrenador. null si son menos: ahi si es el ejercicio.
+   Los que ya prueban una salida no cuentan; fijo: ya se decia, y bajo el dedo nada cambia de sitio */
+const EST_VARIOS=4;
+function variosFrenados(st,logs,fijo){if(!fijo&&st.filter(x=>!enPrueba(x.id)).length<EST_VARIOS)return null;
+  const de=planPara(logs),P={},masa=goalPref()!=="salud",u=masa||descargaViva()?descargaUI("Semana de descarga"):null;Object.keys(muscGoal()).forEach(m=>{P[m]=de(m,0);});
+  if(descargaViva())return u;
+  const corto=planCorto(P);if(corto)return {t:corto+"cambiar ejercicios.",b:""};
+  /* la descarga acabada hace poco ya hizo lo suyo: ofrecer otra seria entrenar siempre a medias */
+  if(masa&&!descargas().some(x=>x.to>=dOffset(SALIDA_AVISO)))return {t:"Lo más útil, una semana de descarga. "+u.t,b:u.b};
+  return {t:masa?"Cuida el sueño y la comida, y prueba una salida en uno o dos, no en todos.":"Descansa y come bien unos días, y sigue sin forzar.",b:""};}
+function consejoEstancado(c,sinDl){const enReps=c.st.some(x=>x.m==="reps"),conPeso=c.st.some(x=>x.m==="e1"),conAy=c.st.some(x=>x.m==="ay"),u=sinDl?null:descargaUI("Semana de descarga");
   return '<div class="acc"><div class="cs">En los estancados, elige tú:</div>'
     +'<div class="callout">Añadir una serie unas semanas · '
     +(conPeso?'bajar el peso un 10\u00a0% y reconstruir'+(enReps||conAy?' (en los de peso)':'')+' · ':'')
@@ -9511,12 +9571,16 @@ function consejoEstancado(c){const enReps=c.st.some(x=>x.m==="reps"),conPeso=c.s
      3 el punto debil, si hay algo que sumar (si no, va en Series por musculo)
      4 la revision, si solo se ofrece   5 los demas estancados
      6 los que ya tienen salida: solo dicen cual
+   Con EST_VARIOS estancados o mas van juntos en el 2, con una sola cosa que hacer y la lista plegada (HU-113)
    c.quieto: se repinta porque se acaba de tocar uno, y cada cual sigue en su
    sitio, para que nada cambie bajo el dedo */
 let ahoraOrden=[];
 function progAhora(c){const rev=iaRevHTML(c.logs),l=[],d=c.debil,caja=(h,cls)=>'<div id="iaRevCaja"'+(cls?' class="'+cls+'"':'')+' aria-live="polite">'+h+'</div>';let uno=0;
   if(rev)l.push({k:"rev",p:iaR.fase==="pensando"||iaR.error||rev.indexOf("iaRevAplica(")>=0?1:iaRevGuardada()?6:4,h:caja(rev,"acc")});
-  filasEstancado(c).forEach((h,i)=>{const id=c.st[i].id;l.push({k:"st "+id,p:enPrueba(id)?6:uno++?5:2,t:"Estancado",h:h});});
+  const v=variosFrenados(c.st,c.logs,c.quieto&&ahoraOrden.indexOf("varios")>=0);
+  if(v)l.push({k:"varios",p:2,t:"Estancado",h:'<div class="accn"><b>'+c.st.length+' ejercicios a la vez</b></div><div class="cs">No suele ser cosa del ejercicio. '+v.t+'</div>'+v.b
+    +plega("estMas","Ver los "+c.st.length,filasEstancado(c).map(h=>'<div class="acc">'+h+'</div>').join("")+consejoEstancado(c,!!v.b))});
+  else filasEstancado(c).forEach((h,i)=>{const id=c.st[i].id;l.push({k:"st "+id,p:enPrueba(id)?6:uno++?5:2,t:"Estancado",h:h});});
   if(d&&(d.accion||c.quieto&&ahoraOrden.indexOf("debil")>=0)){d.arriba=true;
     l.push({k:"debil",p:3,t:"Tu punto débil",h:'<div class="accn"><b>'+d.name+'</b> <span>'+deSeries(d)+'</span></div>'+d.por});}
   const sitio=x=>{const i=ahoraOrden.indexOf(x.k);return i<0?99:i;};
@@ -9525,7 +9589,7 @@ function progAhora(c){const rev=iaRevHTML(c.logs),l=[],d=c.debil,caja=(h,cls)=>'
   if(!l.length||l.length===1&&rev)return caja(rev);
   /* el rotulo no se repite si el de encima es el mismo */
   const pon=(x,i)=>!x.t?x.h:'<div class="acc"'+(x.k==="debil"?' id="debil" tabindex="-1"':'')+'>'+(i&&i!==2&&l[i-1].t===x.t?'':'<h3 class="grouptitle">'+x.t+'</h3> ')+x.h+'</div>',
-    h=l.map(pon),n=l.length-2,resto=h.slice(2).join("")+(c.st.length?consejoEstancado(c):'');
+    h=l.map(pon),n=l.length-2,resto=h.slice(2).join("")+(c.st.length&&!v?consejoEstancado(c):'');
   return '<h2 class="grouptitle">Qué hacer ahora</h2><div class="chartcard" id="pgAhora" tabindex="-1">'+(rev?'':caja('',"acc"))
     +h.slice(0,2).join("")+(resto?plega("ahoraMas",n>0?'Ver más ('+n+')':'Más opciones',resto):'')+'</div>';}
 const deSeries=x=>fmtC(Math.round(x.avg*10)/10)+' de '+x.goal+' series/semana';
@@ -9562,12 +9626,14 @@ function ejLista(logs){const l=Object.keys(logs).map(id=>({id:id,l:porFecha(logs
   return l.sort((a,b)=>a.u.date<b.u.date?1:a.u.date>b.u.date?-1:(b.u.t||0)-(a.u.t||0)||a.n.localeCompare(b.n,"es"));}
 const zonaNom=z=>z?FUERZA_ZONAS[z][0]:"Otros";
 /* las filas, con el filtro puesto. Buscando o por zona salen todas las que hay */
-function ejFilas(l,logs){const q=iaLlano(ejQ.trim()),fil=q||ejZ!=null,
+function ejFilas(l,logs,st){const q=iaLlano(ejQ.trim()),fil=q||ejZ!=null,
     v=fil?l.filter(x=>(ejZ==null||x.z===ejZ)&&iaLlano(EX[x.id]?nombresEj(x.id):x.n).indexOf(q)>=0):l;
   if(!v.length)return '<div class="exempty">Ninguno'+(q?' con «'+esc(ejQ.trim())+'»':'')+(ejZ!=null?' en '+zonaNom(ejZ):'')+'.</div>';
+  /* HU-113: «+2,5 kg en 8 semanas» y estancado caben a la vez: subio entonces y desde entonces no. Se dice */
+  const est=(st||stalled(logs)).filter(x=>!enPrueba(x.id)).map(x=>x.id);
   return v.slice(0,fil||ejTodos?v.length:EJ_CORTA).map(x=>{const s=marcasDe(x.l),d=cambio8(s);
       return filaEj(x.id,logs,'<b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets),x.id,true):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'
-        +(d?'<span>'+d+'</span>':''),haceDias(x.u.date));}).join("")
+        +(d?'<span>'+d+(est.indexOf(x.id)>=0?' · estancado':'')+'</span>':''),haceDias(x.u.date));}).join("")
     +(!fil&&l.length>EJ_CORTA?'<button type="button" class="vertodas" aria-expanded="'+ejTodos+'" onclick="verEjercicios()">'
       +(ejTodos?'Ver solo los '+EJ_CORTA+' últimos':'Ver los '+l.length)+'</button>':'');}
 function progEjercicios(c){const l=ejLista(c.logs);if(!l.length)return "";
@@ -9575,7 +9641,7 @@ function progEjercicios(c){const l=ejLista(c.logs);if(!l.length)return "";
   return '<h2 class="grouptitle">Tus ejercicios hechos</h2><div class="chartcard" id="ejHechos" tabindex="-1">'
     +(l.length>EJ_CORTA?'<input id="ejq" class="addsearch" type="search" placeholder="Buscar ejercicio…" aria-label="Buscar entre tus ejercicios" value="'+esc(ejQ)+'" oninput="ejQ=this.value;pintaEjFilas()">'
       +(zs.length>1?'<div class="filtros" role="group" aria-label="Filtrar por zona">'+zs.map(z=>'<button type="button" class="minibtn'+(ejZ===z?' on':'')+'" data-z="'+z+'" aria-pressed="'+(ejZ===z)+'" onclick="ejZona(\''+z+'\')">'+zonaNom(z)+'</button>').join("")+'</div>':''):'')
-    +'<div id="ejFilas">'+ejFilas(l,c.logs)+'</div></div>';}
+    +'<div id="ejFilas">'+ejFilas(l,c.logs,c.st)+'</div></div>';}
 function pintaEjFilas(){const el=$("ejFilas"),logs=loadLogs();if(el)el.innerHTML=ejFilas(ejLista(logs),logs);}
 /* la misma otra vez la quita, como en «Agregar ejercicio» */
 function ejZona(z){ejZ=ejZ===z?null:z;pintaEjercicios();const b=document.querySelector('#ejHechos [data-z="'+z+'"]');if(b)b.focus({preventScroll:true});}
