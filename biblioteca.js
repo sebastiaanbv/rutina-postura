@@ -802,10 +802,21 @@ const BIB_DICE=[
 /* el aparato: el que se nombra y, si no, el que va con ese gesto */
 const BIB_CON=[[/\bbanda (caminadora|sin fin|trotadora)\b/,"maquina"],[/\b(bandas?|ligas?|cauchos?|elasticos?)\b/,"banda"],[/mancuerna|\bpesas?\b|kettlebell|\bdiscos?\b/,"mancuerna"],[/\b(maquina|smith|multipower)\b/,"maquina"],[/\bpoleas?\b|\bcables?\b/,"polea"],[/\bbarra fija\b|\bparalelas\b/,"pullbar"],[/\bbarra\b/,"barra"],[/\bremo (al|hasta el) (cuello|menton)\b|\bremo vertical\b/,"barra"],
   [/\bsilla\b/,"silla"],[/\bpared\b/,"wall"],[/\b(hammer|pendulo|hack|jaca|prensa|contractora|deck)\b/,"maquina",/curl/],[/\bjalon|\bcruces?\b|pull ?down|crossover/,"polea"],[/dominada/,"pullbar"]];
-/* deduceEj(nombre,{zona,eq,casa}): lo que el nombre dice de un ejercicio, con los campos de uno
+/* HU-123: la dosis con la que nace un ejercicio que nadie conoce, a mano o por el entrenador. Sale de lo
+   que hace (pat) y cambia con donde se hace y para que, como en las rutinas de la app: en casa pesa menos
+   y se hacen mas repeticiones; con objetivo de salud, dos series y menos descanso.
+   o: {casa, salud, load: lleva kilos, hold: se aguanta} */
+function dosisDe(pat,o){o=o||{};const D=((window.BIB||[]).dosis||{})[pat==="cuello"?"postura":pat]||[3,10,60],seg=typeof D[1]==="string",hold=seg||!!o.hold,
+    fuerza=!/^(cardio|movilidad|estiramiento|postura|cuello|equilibrio)$/.test(pat);
+  /* sin kilos se recupera antes, como en b() */
+  let sets=D[0],reps=D[1],rest=D[2]>90&&!o.load?90:D[2];
+  if(fuerza){if((o.casa||o.salud)&&reps===10&&pat!=="zancada")reps=12;if(o.casa)rest=Math.min(rest,90);
+    if(o.salud){sets=Math.min(sets,2);rest=Math.min(rest,o.casa?45:75);}}
+  return {sets:sets,reps:hold?undefined:reps,holdSec:seg?parseInt(D[1]):hold?30:undefined,rest:rest};}
+/* deduceEj(nombre,{zona,eq,casa,salud}): lo que el nombre dice de un ejercicio, con los campos de uno
    de BIB. entre: los musculos entre los que no se aclara ([]: ninguno en particular), o null
    si no hay que preguntar. zona y eq: lo que dijo la persona, que manda. Las series y el
-   descanso son los de su patron, y los otros musculos, los que comparte la mayoria de los suyos */
+   descanso los da dosisDe, y los otros musculos son los que comparte la mayoria de los suyos */
 function deduceEj(nombre,o){o=o||{};
   const con=(bibLlano(nombre).replace(/\+/g," y ").replace(/[^a-z0-9]+/g," ")).trim(),di=re=>re.test(con),MUS=/pecho|espald|bicep|tricep|cuadricep|isquio|femoral|glute|pantorrill|gemelo|aductor|\bingle|cuello|antebrazo|lumbar/,
     cual=(L,t)=>L.find(x=>x[0].test(t)&&!(x[2]&&x[2].test(t))),
@@ -817,15 +828,13 @@ function deduceEj(nombre,o){o=o||{};
   const solo=l.length===1,quieto=solo&&!l[0][0]?l[0][1]:"";
   if(quieto==="estiramiento"&&di(MUS)){const m=dice(con.replace(/\bestira\w*/g,"").replace(/^( de| para| el| la| los| las)+ /,"").trim());if(m.length===1)l=[[m[0][0],quieto]];}
   const g=o.zona?l.find(x=>x[0]===o.zona)||[o.zona,quieto]:solo?l[0]:["",""],zona=g[0],pat=g[1],
-    B=window.BIB||[],D=(B.dosis||{})[pat==="cuello"?"postura":pat]||[3,10,60],seg=typeof D[1]==="string",
+    B=window.BIB||[],seg=dosisDe(pat).holdSec>0,
     suyos=B.filter(b=>b.pat===pat&&b.p[0]===zona),casi=f=>suyos.filter(f).length*2>suyos.length,
     pesa=di(/garrafa|botella|mochila|maleta|costal|\bbolsas?\b|lastr|\bcon peso\b|\bkilos?\b|balon medicinal/),lado=di(/\buna? (sola )?(mano|pierna|brazo)\b|unilateral|por lado|pallof|lenador/),
     hold=seg||di(/\bplancha|isometric|sostenid|\baguant|sentadill.* pared/)&&!di(/toque|\bgiro|eleva|salto|bajada|dinamic|\bremo|\bpress/),
     load=!hold&&!quieto&&!di(/sin (peso|equipo|aparato|nada)|peso corporal/)&&(/^(mancuerna|barra|maquina|polea)$/.test(eq)||pesa
       ||!eq&&!o.casa&&!di(/flexion|lagartija|push|plancha|puente|\bsalt|escalon|silla|sofa/)&&(!/^(core|lumbar|aisla_gluteo)$/.test(pat)||casi(b=>b.load)));
   return {p:zona?[zona]:[],s2:zona&&pat&&suyos.length?Object.keys(ZNAME).filter(z=>z!==zona&&z!=="core"&&z!=="flexor_cadera"&&casi(b=>b.s2.concat(b.p).indexOf(z)>=0)):[],
-    eq:eq,pat:pat,t:(hold?"hold":"reps")+(lado||hold&&di(/plancha.*lateral/)?"_side":""),sets:D[0],reps:hold?undefined:D[1],holdSec:seg?parseInt(D[1]):hold?30:undefined,
-    /* sin kilos se recupera antes, como en b() */
-    rest:D[2]>90&&!load?90:D[2],load:load,bw:load&&pesa&&di(/dominada|fondo/),pasos:[],entre:zona||solo?null:l.map(x=>x[0])};}
+    eq:eq,pat:pat,t:(hold?"hold":"reps")+(lado||hold&&di(/plancha.*lateral/)?"_side":""),...dosisDe(pat,{casa:o.casa,salud:o.salud,load:load,hold:hold}),load:load,bw:load&&pesa&&di(/dominada|fondo/),pasos:[],entre:zona||solo?null:l.map(x=>x[0])};}
 /* las que vienen sin dibujo: el original traia el de otro ejercicio (tools/figuras.py) */
 const FIGS_VACIAS=["cable-standing-hip-adduction","reverse-hyperextension","commando-pull-up"];

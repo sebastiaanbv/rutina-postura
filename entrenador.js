@@ -1693,8 +1693,8 @@ function crCon(def,x){const o=Object.assign({},def);[["sets","series"],["reps","
 function crDeBib(sl,z,x){const b=!z[sl]&&(window.BIB||[]).find(y=>y.s===sl),f=z[sl]=z[sl]||{n:b.n,ya:b.yaEs||"",mat:b.mat||"",dif:b.dif||0,d:{fig:sl,bw:!!b.bw}},
     id=[f.ya].concat(Object.keys(EX).filter(i=>EX[i].fig===sl||seLlama(i,f.n))).find(esEj);
   return id?{id:id,ya:true}:{sl:sl,def:crCon(f.d,x)};}
-/* uno descrito: si ya existe es ese, y si no, tiene que venir entero */
-function crNuevo(d,z,x){const n=entPlano(d&&d.nombre),ya=n&&(esEj(d.nombre)?d.nombre:Object.keys(EX).find(i=>esEj(i)&&seLlama(i,n))),mal=[];
+/* uno descrito: si ya existe es ese, y si no, tiene que venir entero. casa: donde se va a hacer */
+function crNuevo(d,z,x,casa){const n=entPlano(d&&d.nombre),ya=n&&(esEj(d.nombre)?d.nombre:Object.keys(EX).find(i=>esEj(i)&&seLlama(i,n))),mal=[];
   if(!n||n.length>60)return entE("falta el nombre del ejercicio, de hasta 60 letras");
   if(ya)return {id:ya,ya:true};
   const sl=crClave(n,d,z);if(sl)return crDeBib(sl,z,x);
@@ -1705,13 +1705,15 @@ function crNuevo(d,z,x){const n=entPlano(d&&d.nombre),ya=n&&(esEj(d.nombre)?d.no
   if(mal.length)return entE("«"+n+"» no está en la app ni en la biblioteca, y para crearlo falta "+mal.join(", ")+", con los valores de crear_ejercicio");
   if(t)return entE(t);
   if(c&&c.split(" ").indexOf(m)<0)return entE("«"+n+"»: con la función "+p+" el músculo principal es "+c.split(" ").join(" o "));
-  /* lo que no diga de la dosis, como uno parecido de la app */
-  const w=CR_MIDE[d.medida],pe=i=>(!!EX[i].load===!!d.lleva_peso?1000:0)+(crEq(i)===(d.aparato||"")?500:0)+(EX[i].rest||0),
-    e=EX[Object.keys(EX).filter(i=>!EX[i].custom&&patronDe(i)===p&&EX[i].type===w&&EX[i].tag!=="calent").sort((a,b)=>pe(b)-pe(a))[0]]||{};
+  /* lo que no diga de la dosis, lo mismo que al crearlo a mano (HU-123). Salia de copiar uno parecido de la app, y a un remo
+     de gimnasio le tocaban las dos series de casa */
+  const w=CR_MIDE[d.medida],q="×"+n,
+    /* con la tarjeta: al aplicarla sin internet, o cambiado el objetivo, entra con la que se leyo */
+    e=z[q]||(typeof dosisDe==="function"?z[q]=dosisDe(p,{casa:casa,salud:goalPref()==="salud",load:!!d.lleva_peso,hold:/^hold/.test(w)}):{});
   return {def:crCon({name:n,type:w,zona:m,zonasS:(Array.isArray(d.ayudan)?d.ayudan:[]).filter(y=>CXZONAS.indexOf(y)>=0&&y!==m).slice(0,4),eq:d.aparato||"",pat:p,load:!!d.lleva_peso,steps:P,sets:e.sets,reps:e.reps,holdSec:e.holdSec,rest:e.rest},x)};}
 /* lo que se nombra en una lista: el id, la clave de la biblioteca o el nombre */
-function crCual(t,N,z,x){const s=esTexto(t)?t.trim():"",n=N.find(d=>d&&s&&esTexto(d.nombre)&&mismoNombre(d.nombre,s));
-  if(esEj(s))return {id:s,ya:true};if(n)return crNuevo(n,z,x);
+function crCual(t,N,z,x,casa){const s=esTexto(t)?t.trim():"",n=N.find(d=>d&&s&&esTexto(d.nombre)&&mismoNombre(d.nombre,s));
+  if(esEj(s))return {id:s,ya:true};if(n)return crNuevo(n,z,x,casa);
   const id=s&&Object.keys(EX).find(i=>esEj(i)&&seLlama(i,s));if(id)return {id:id,ya:true};
   const sl=s&&crClave(s,{},z);return sl?crDeBib(sl,z,x):entE(entFalta(s));}
 /* lo crea: su id, o {ok:false}. k: la rutina en la que entra, que fija con que peso arranca */
@@ -1744,7 +1746,7 @@ const crSube=(k,id,x)=>{const d=dose(k,id,true);return !!x&&(x.series>d.sets||x.
    La rutina r, nueva o (k) la que se rehace: queda guardada. {k, g} o {e: [todo lo que
    falla]}. N: los ejercicios que trae descritos; q: {g: su grupo, ap: los aparatos} */
 function crArma(r,N,z,k,q){const mal=[],cr=[],oc=[],g=k?ROUTINES[k].group:q.g,kg=g==="Gimnasio"?"gym_empuje":null,ap=crTiene(q.ap,g),P=k?puestosDe(k):[],era=id=>P.some(x=>x.id===id),
-    da=(t,x)=>{const y=crCual(t,N,z,x),id=y.e?mal.push(y.e)&&null:y.id||crCrea(y,k,z);if(id&&!esTexto(id)){mal.push(id.motivo);return null;}if(id&&!y.id)cr.push(id);return id;},
+    da=(t,x)=>{const y=crCual(t,N,z,x,g==="Casa"),id=y.e?mal.push(y.e)&&null:y.id||crCrea(y,k,z);if(id&&!esTexto(id)){mal.push(id.motivo);return null;}if(id&&!y.id)cr.push(id);return id;},
     /* los que ya estaban se quedan aunque hoy no se propusieran, si no suben */
     ve=(id,x)=>k&&era(id)?Array.isArray(q.ap)&&!ap(id)?entNom(id)+" pide un aparato que no quiere":crSube(k,id,x)&&entCarga(id)||x&&x.series>dose(k,id,true).sets?entVeto(id,null,()=>true):null:entVeto(id,kg,ap),
     L=(Array.isArray(r.lista)?r.lista:[]).filter(esObj).map(x=>({x:x,id:da(x.ejercicio,x)})).filter(y=>y.id),ids=L.map(y=>y.id),p1=r.primero!=null?da(r.primero):null;
@@ -1867,7 +1869,7 @@ const crS=(t,n)=>ENT_J.nul(ENT_J.s(t)),crI=t=>ENT_J.nul(ENT_J.i(t)),
 Object.assign(ENT_TIPOS,{
   crear_ejercicio:crTipo("Crea un ejercicio que no está en la app, o trae uno de la biblioteca, y lo pone en una rutina. De la biblioteca basta el nombre y la clave. También sirve para que uno que ya está en la app sea alternativa o reemplazo de otro: nombre es su id, y lo demás null.",
     Object.assign({},CR_DEF,CR_DOSIS,{rutina:ENT_J.nul(ENT_RUT),como:ENT_J.nul(ENT_J.e(["sumar","alternativa","reemplazo"],"sumar: en el sitio que toque. alternativa: se turna con otro. reemplazo: ocupa su puesto.")),con:crS("Para alternativa o reemplazo: id del otro.")}),
-    c=>{const z=c.z,k=c.rutina,x=crNuevo(c,z,c),q=c.como||"sumar",mal=t=>({e:[t]});
+    c=>{const z=c.z,k=c.rutina,x=crNuevo(c,z,c,(k!=null&&ROUTINES[k]?ROUTINES[k].group:sitioMio())==="Casa"),q=c.como||"sumar",mal=t=>({e:[t]});
       if(x.e)return mal(x.e);if(k!=null&&!entHayR(k))return mal(entSinR);
       if(k==null&&(x.id||q!=="sumar"))return mal(x.id?entNom(x.id)+" ("+x.id+") ya está en la app: no hace falta crearlo. Si lo quiere en una rutina, di en cuál":"di en qué rutina");
       const o=q==="sumar"||k==null?null:puestoDe(k,c.con),a={k:k,o:o,con:c.con,ya:!!x.id,swap:o&&EX[c.con]?c.con:null,d0:o?dose(k,c.con,true).sets:0};

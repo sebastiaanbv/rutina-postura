@@ -407,6 +407,12 @@ sitio, que se explica bajo su fila.
   aparato y el patrón, y del patrón, las series, el descanso y los otros músculos (los que comparte la mayoría de los suyos en la
   biblioteca). **Manda lo que dice el nombre, no el más parecido del buscador**: a «Curl en máquina» le sale el curl femoral.
   Un dibujo ajeno no se pone nunca: se ve el mapa, con «Elegir animación» y «Poner un video».
+- **La dosis no cambia según la puerta** (HU-123, `dosisDe`). «Remo Kroc» a mano salía con 3 × 10 y 2 min, y pedido al
+  entrenador, con 2 × 12 y 40 s: copiaba la del ejercicio más parecido, que era de Casa. Ahora las dos puertas usan la misma función
+  cuando nadie dice series, repeticiones ni descanso. Parte del patrón (un remo, 3 × 10 y 2 min) y cambia con el sitio y el objetivo,
+  como en las rutinas de la app: en Casa, 12 repeticiones en vez de 10 y minuto y medio como mucho; con objetivo de salud, dos
+  series y hasta 75 s, o 45 s en Casa. El sitio es el de la rutina en la que entra. Lo que se dice manda, los de la biblioteca traen
+  la suya y los ya creados no cambian. La tarjeta guarda la dosis que enseñó: si se aplica más tarde, entra esa.
 - **Si el nombre no dice el músculo, no se adivina: se pregunta solo eso**, con un toque, entre los que pueden ser («Press
   hammer»: pecho u hombro) o entre los más corrientes, con «Otro» y «No lo sé». Sale al dejar de escribir; al tocar «Crear» sin
   contestar se crea en cuanto se contesta. Cardio, movilidad, estirar y equilibrio no preguntan: no suman series.
@@ -4574,5 +4580,6 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 
   falta y no está en `EQ` (pesa rusa, lazo, rueda): «sin equipo» excluye los que lo llevan.
 - **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras; `buscaTodo(texto)` hace lo mismo con los de la app
   y los tuyos dentro y, si ninguno las tiene todas, da los más parecidos (`.casi`). **`figuraPara({nombre,p,eq,pat})`**
-  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba. **`deduceEj(nombre,{zona,eq,casa})`** da
-  sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser.
+  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba. **`deduceEj(nombre,{zona,eq,casa,salud})`** da
+  sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser. Las series, las
+  repeticiones y el descanso los pone **`dosisDe(pat,{casa,salud,load,hold})`** (HU-123), la misma que usa `crNuevo` del entrenador.

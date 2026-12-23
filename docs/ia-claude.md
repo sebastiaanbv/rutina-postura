@@ -769,7 +769,7 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
   no existe, está repetido, excluido o sin aparato, dura más de lo pedido (90 minutos si no lo dijo, 120
   siempre) o deja más de 25 series semanales de un músculo. Lo dudoso vuelve como «ojo» y solo pasa si
   la persona lo quiere así, dicho en la tarjeta. Un ejercicio que ya está en la app o en la biblioteca
-  no se duplica.
+  no se duplica. Uno nuevo sin dosis dicha nace con la de `dosisDe`, la misma que a mano (HU-123).
 - **Lo que ya se hacía a mano** (HU-96: `dias_sueltos`, `cambiar_rutina`, `alternativas`, `ejercicio_propio`,
   `descartar_hoy`). `v` lo ensaya con la función de la app y la tarjeta enseña el resultado. En `dias_sueltos`
   van los dos días, y avisa si la semana se queda por debajo de la meta.

@@ -2190,7 +2190,7 @@ let cxT=0,cxV=0;
 const CX_NADA={t:"reps",sets:3,reps:10,rest:60,load:true,p:[],s2:[],eq:"",pat:"",pasos:[],entre:[]};
 /* pone un dibujo, o ninguno, y en uno nuevo lo suyo en lo que nadie ha tocado */
 function cxPon(sl){const n=$("cx_name").value.trim();if(sl!==cx.fig){cx.fig=sl;cx.mapa=null;}if(!cx.nuevo){cxLinea();return;}
-  cx.d=sl?null:n&&typeof deduceEj==="function"?deduceEj(n,{zona:cx.toco.cx_zona?$("cx_zona").value:"",eq:cx.toco.cx_eq?$("cx_eq").value:"",casa:(ROUTINES[cx.k]||{}).group==="Casa"}):CX_NADA;
+  cx.d=sl?null:n&&typeof deduceEj==="function"?deduceEj(n,{zona:cx.toco.cx_zona?$("cx_zona").value:"",eq:cx.toco.cx_eq?$("cx_eq").value:"",casa:(ROUTINES[cx.k]||{}).group==="Casa",salud:goalPref()==="salud"}):CX_NADA;
   const b=bibDe(sl)||cx.d||CX_NADA,t=b.t==="cardio"?"hold":b.t,hold=/^hold/.test(t),
     pon=(f,v)=>{if(!cx.toco[f])$(f).value=v;},zona=CXZONAS.indexOf(b.p[0])>=0?b.p[0]:"",mas=b.p.slice(1).concat(b.s2);
   if(!cx.toco.cx_type&&$("cx_type").value!==t){const a=$("cx_amt").value;$("cx_type").value=t;cxType();if(cx.toco.cx_amt)$("cx_amt").value=a;}
