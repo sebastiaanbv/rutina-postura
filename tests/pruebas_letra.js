@@ -162,9 +162,11 @@
     const caja=app.$(hoja),log=app.$("#entLog");caja.style.cssText="height:auto;max-height:none";log.style.overflow="visible";
     await mira("Entrenador, vacío",hoja);
     const largo=app.w.effList(o.rutina).filter(app.w.iaRegistrable).sort((a,b)=>EX[b].name.length-EX[a].name.length).slice(0,2),ses=x=>({ejercicio_id:x,series:[12,12,10].map(r=>({peso_kg:app.w.iaMedida(x)==="peso"?142.5:null,reps:r,podia_mas:2}))});
+    /* un dia sin sesion de esa rutina: «hace 40 dias» la tiene o no segun el dia en que se corre */
+    let n=40;while((app.w.histIndex()[app.w.dOffset(n)]||[]).some(h=>h.key===o.rutina))n++;const libre=app.w.dOffset(n);
     const c=[{tipo:"plan_semana",dias:[{dia:"miércoles",toca:"postura_movilidad"},{dia:"jueves",toca:"gym_empuje"}]},{tipo:"ajuste",cual:"pantalla_encendida",valor:app.w.keepAwakeOn()?"no":"si"}];
-    if(largo.length)c.unshift({tipo:"registrar_sesion",dia:app.w.dOffset(40),rutina:o.rutina,ejercicios:largo.map(ses),hora:null,minutos:75,otra_vez:false});
-    const card=app.ev("entPropone")({mensaje:"Te dejo lista la sesión de ese día y el cambio de semana, para que los descansos queden repartidos.",cambios:c},{kg:new Set(),reps:new Set()}).card;expect(card.c.length).toBe(c.length);
+    if(largo.length)c.unshift({tipo:"registrar_sesion",dia:libre,rutina:o.rutina,ejercicios:largo.map(ses),hora:null,minutos:75,otra_vez:false});
+    const pr=app.ev("entPropone")({mensaje:"Te dejo lista la sesión de ese día y el cambio de semana, para que los descansos queden repartidos.",cambios:c},{kg:new Set(),reps:new Set()});if(pr.e)throw new Error(pr.e);const card=pr.card;expect(card.c.length).toBe(c.length);
     app.w.__card=card;app.ev("entS.vista=[{q:'yo',t:'el otro día hice esto con 142,5 y quiero cambiar mi semana'},{q:'dolor'},{q:'ent',t:'Mira lo que hay:\\n- Hiciste 3 de 12 con 142,5 kg.\\n- Te falta espalda esta semana.'},{q:'urge'},__card];entPinta(true)");
     await mira("Entrenador, con una propuesta",hoja);
     app.ev("entToque=-Infinity");await app.w.entSi(card.id);expect(app.ev("entS.vista.slice(-1)[0].e")).toBe("hecho");await mira("Entrenador, aplicada",hoja);
@@ -544,6 +546,22 @@
           t.filter(x=>x!==min&&pisa(x.c,min.c)).forEach(x=>mal.push(pct+" %: "+min.x+" con "+x.x));d.remove();}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
+    /* en el indice de fuerza, el ultimo punto, que era el mas alto, caia encima de «114,7 pts» */
+    test("en la curva, el punto final y el del récord no pisan las cifras; si no estorban, la cifra sigue en su esquina",async app=>{
+      const mal=[],curvas={"acaba en lo más alto":[100,104,109,114.7],"acaba en lo más bajo":[30,28,26,22.5],"dos iguales arriba":[20,30,28,30],"casi arriba":[20,30,29.6,29.8],"el récord, penúltimo":[20,24,30,26],"dos puntos":[80,92.5]};
+      try{for(const pct of [100,130,200]){await telefono(app,375,pct);
+          for(const [que,l] of Object.entries(curvas))for(const datos of [l,l.map((v,i)=>({date:F.fecha(40-i*9),v:v}))]){
+            const d=app.doc.createElement("div");d.innerHTML=app.w.chart(datos,"pts",{fmt:app.w.fmtC});app.$("#home").appendChild(d);const W=300;
+            const t=Array.from(d.querySelectorAll("svg text")).filter(x=>/pts$/.test(x.textContent)),c=Array.from(d.querySelectorAll("circle")).filter(x=>+x.getAttribute("r")>=4);
+            expect(t).toHaveLength(2);
+            t.forEach(x=>{const b=x.getBBox();if(b.x<0||b.x+b.width>W)mal.push(pct+" %, "+que+": «"+x.textContent+"» se sale");
+              c.forEach(o=>{const r=+o.getAttribute("r")+(o.getAttribute("stroke-width")||0)/2,cx=+o.getAttribute("cx"),cy=+o.getAttribute("cy");
+                if(cx+r>b.x&&cx-r<b.x+b.width&&cy+r>b.y&&cy-r<b.y+b.height)mal.push(pct+" %, "+que+": el punto pisa «"+x.textContent+"»");});});
+            d.remove();}}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);
+      const x=(l,i)=>+[...app.w.chart(l,"kg").matchAll(/<text x="([\d.]+)"[^>]*text-anchor="end"/g)][i][1];
+      expect([x([30,20,25],0),x([30,20,25],1),x([20,30,25],0)]).toEqual([294,294,294]);expect(x([20,25,30],0)<290).toBe(true);});
     /* El stepper del guiado, la pieza que se toca en cada serie. En cada
        fila de steppers: los botones miden 48 px y van en la misma linea, y la
        cifra o esta encima de los dos o entre ellos con 4 px de aire a cada

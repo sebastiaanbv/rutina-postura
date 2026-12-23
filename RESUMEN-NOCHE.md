@@ -7,7 +7,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
 | v51 · Más rápida | en revisión | Al abrir la app y al entrar en Progreso |
-| v50 · Tu entrenador | en revisión | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Asistente con Claude |
+| v50 · Tu entrenador | publicada | El botón del entrenador, en la barra de abajo · también arriba en cada rutina · Ajustes → Asistente con Claude |
 | v49 · Tus rutinas, a tu medida | publicada | Agregar ejercicio (busca «landmine») · Editar rutina · Nueva rutina · «Cambiar ejercicio» en la serie |
 | v48 · Más simple y más clara | publicada | Inicio · Modo guiado · Progreso (tres vistas) · Ajustes · el cuerpo con los músculos |
 | v47 · Más firme y accesible | publicada | En toda la app: letra, contraste, foco y avisos · Ajustes → copia y actualización · Equilibrio |
@@ -24,7 +24,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 ## v51 en palabras simples
 
-**Qué cambia:** se ve igual y hace lo mismo, pero abre antes. Medidas al publicar.
+**Qué cambia:** se ve igual y hace lo mismo, pero abre antes. medidas de ensayo
 
 - El código va en su propio archivo, y el teléfono lo guarda ya preparado en vez de leerlo entero cada vez.
 - Si algún día ese archivo no llega (por ejemplo, la conexión se corta justo al actualizar), la app lo dice y deja reintentar, en vez de quedarse en blanco.
@@ -42,7 +42,9 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **Pídele ejercicios, rutinas o la semana entera:** «agrega face pull al día de tirón», «ármame una de torso de una hora», «organízame la semana en dos días». La app mide cada propuesta (tiempo, aparatos, lo que no haces, series por músculo) antes de enseñártela.
 - **Cambia lo demás:** calendario, peso y medidas, metas, material, avisos, plan de la semana y apariencia.
 - **Nada cambia sin que lo veas.** Sale una tarjeta con el antes y el después; se aplica con un toque y se deshace con otro. No puede tocar tu clave, tu gasto ni tu permiso, ni borrar tus datos de golpe.
-- **Con dolor no receta.** Deja de proponer lo que cargue esa zona y recomienda consultar. Ante una señal de alarma contesta la app al instante y manda a urgencias.
+- **Con dolor no receta.** Deja de proponer lo que cargue esa zona y recomienda consultar. Arriba de donde escribes dice qué está cuidando: cuando se te pase, o si no era eso, lo quitas con la ✕. Ante una señal de alarma contesta la app al instante y manda a urgencias.
+- **Más fácil al entrenar.** La caminadora se puede parar antes; con una máquina ocupada, «Cambiar ejercicio» enseña primero otras máquinas; y los ejercicios que no tienen dibujo enseñan sus pasos escritos.
+- **Los nombres van en español.** Si buscas uno por el nombre de antes, también sale.
 - «Dictar series» y «Adaptar la sesión de hoy» pasan al final de cada rutina: gastan menos que una charla.
 
 **Lo que cuesta** (calculado, no medido, con Opus 5.6): el primer mensaje de una charla, unos 0,13 dólares; los siguientes, unos 0,04. Ajustes enseña lo gastado y deja poner un tope al mes.

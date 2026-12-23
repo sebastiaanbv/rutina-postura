@@ -232,17 +232,17 @@ abductores_maquina:{name:"Abductores en máquina",tag:"carga",type:"reps",sets:3
   steps:["Siéntate con la espalda recta y posiciona las almohadillas externas contra los muslos con las piernas juntas.","Abre las piernas empujando hacia los lados contra las almohadillas con control total.","Cierra las piernas lentamente volviendo a la posición inicial, mantén la tensión todo el movimiento."]},
 aductores_maquina:{name:"Aductores en máquina",tag:"carga",type:"reps",sets:3,reps:15,rest:45,load:true,unit:"kg",coach:"Cierra con control y abre despacio hasta sentir el estiramiento.",
   steps:["Siéntate en la máquina y posiciona las almohadillas por dentro de los muslos, cerca de las rodillas, con las piernas abiertas.","Presiona las almohadillas juntas usando los músculos internos del muslo, mantén 1 segundo en la contracción máxima.","Abre lentamente las piernas para regresar al inicio, manteniendo tensión constante."]},
-apertura_toracica_rack:{name:"Apertura torácica en rack",tag:"calent",type:"reps",sets:1,reps:8,rest:15,coach:"Aguanta unos cinco segundos en cada repetición.",
-  steps:["Manos en la barra del rack, a la altura de la cadera.","Camina atrás hasta estirar los brazos por completo.","Hunde el pecho hacia el suelo sin arquear la lumbar."]},
+apertura_toracica_rack:{name:"Apertura torácica en barra (rack)",tag:"calent",type:"reps",sets:1,reps:8,rest:15,coach:"Aguanta unos cinco segundos en cada repetición.",
+  steps:["Ponte frente a una barra a la altura de la cadera y agárrala con las manos separadas como los hombros.","Camina hacia atrás doblando la cadera, hasta que los brazos queden estirados y el pecho mire al suelo.","Hunde el pecho hacia el suelo, sin arquear la cintura, y vuelve."]},
 aperturas_db:{name:"Aperturas con mancuernas",tag:"carga",type:"reps",sets:4,reps:12,rest:90,load:true,unit:"kg",coach:"Aislamiento de pecho. Carga ligera, estiramiento controlado, tensión constante para estrés metabólico.",
   steps:["Acuéstate en el banco con brazos extendidos arriba del pecho","Baja las mancuernas en un arco amplio manteniendo los brazos semiflexionados","Siente el estiramiento en el pecho y regresa al punto de inicio"]},
 balanceo_pierna_frontal:{name:"Balanceo de pierna al frente",tag:"calent",type:"reps_side",sets:1,reps:12,rest:10,coach:"Sustituye al estiramiento de psoas del suelo, y de pie.",
   steps:["Sujétate del rack con una mano, apoyo en una pierna.","Balancea la otra pierna adelante y atrás, relajada.","Aumenta el rango poco a poco; el tronco quieto."]},
 balanceo_pierna_lateral:{name:"Balanceo de pierna lateral",tag:"calent",type:"reps_side",sets:1,reps:12,rest:10,coach:"Abre la cadera en el plano que la sentadilla va a usar.",
-  steps:["Sujétate del rack de frente, peso sobre una pierna.","Cruza la otra pierna por delante y ábrela al lado.","Cadera mirando al frente; no gires el tronco."]},
+  steps:["Ponte de frente a una pared, una silla firme o un poste, agárrate con las dos manos y apóyate en una pierna.","Balancea la otra pierna estirada: crúzala por delante y ábrela hacia el lado, sin tirones.","El pecho y la cadera miran siempre al frente."]},
 banda_pull_apart:{name:"Aperturas con banda",tag:"calent",type:"reps",sets:1,reps:15,rest:15,coach:"Abre hasta juntar los omóplatos, sin encoger los hombros.",
   steps:["Sujeta la banda con los brazos estirados al frente, a la altura del pecho.","Sepáralos abriendo la banda hasta llevar las manos a los lados.","Cierra despacio en tres segundos, controlando la vuelta."]},
-bird_dog:{name:"Bird dog",tag:"diario",type:"reps_side",sets:2,reps:8,rest:25,
+bird_dog:{name:"Perro de caza (bird dog)",tag:"diario",type:"reps_side",sets:2,reps:8,rest:25,
   steps:["En cuatro apoyos, columna neutra y abdomen activo.","Extiende a la vez brazo y pierna opuestos hasta alinearlos con el torso.","Aguanta 1–2 s sin que la cadera rote; regresa y cambia de lado."]},
 bisagra_cadera_pie:{name:"Bisagra de cadera de pie",tag:"calent",type:"reps",sets:1,reps:12,rest:15,coach:"Sustituye al puente de glúteo del suelo. Sin peso.",
   steps:["De pie, pies al ancho de cadera, rodillas blandas.","Lleva la cadera atrás bajando el pecho, espalda recta.","Aprieta los glúteos para volver a la vertical."]},
@@ -251,7 +251,7 @@ caminadora:{name:"Caminadora",tag:"calent",type:"cardio",sets:1,holdSec:300,rest
 caminata_granjero:{name:"Caminata del granjero",tag:"carga",type:"hold",sets:2,holdSec:30,rest:45,coach:"El peso no debe balancearse: es el core el que trabaja.",
   steps:["Una mancuerna en cada mano, brazos relajados a los lados.","Camina en línea recta con el pecho alto y los hombros atrás.","Pasos cortos y firmes durante el tiempo marcado, sin encoger el cuello."]},
 chin_tuck:{name:"Retracción cervical",tag:"diario",type:"reps",sets:2,reps:10,rest:20,
-  steps:["Mirada al frente, hombros relajados.","Lleva la barbilla hacia atrás (sale doble papada), sin bajar la cabeza.","Aguanta 3–5 s y suelta despacio. Repite."]},
+  steps:["Siéntate o ponte de pie, derecho, mirando al frente y con los hombros sueltos.","Lleva la cabeza hacia atrás, sin subir ni bajar la barbilla, como si sacaras papada.","Aguanta de 3 a 5 segundos, suelta despacio y repite."]},
 circulos_brazos:{name:"Círculos de brazos",tag:"calent",type:"reps",sets:1,reps:15,rest:15,coach:"Quince hacia delante y quince hacia atrás, sin prisa.",
   steps:["De pie, brazos extendidos en cruz, palmas abajo.","Haz círculos pequeños que van creciendo hasta amplios.","Mantén los hombros lejos de las orejas."]},
 colgado_escapular:{name:"Colgado con retracción escapular",tag:"carga",type:"reps",sets:2,reps:8,rest:45,load:false,unit:"kg",coach:"Calentamiento: sin doblar codos, hunde los hombros y aguanta 2 s.",
@@ -259,11 +259,11 @@ colgado_escapular:{name:"Colgado con retracción escapular",tag:"carga",type:"re
 cruce_poleas:{name:"Cruce de poleas de abajo hacia arriba",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"Sube las manos hasta la altura de los ojos y júntalas como si abrazaras a alguien, con los hombros abajo. Si no hay dos poleas libres, hazlo a un brazo por vez en una sola: mismo vector y más rango.",
   steps:["Pon las dos poleas en la posición más baja, toma un agarre en cada mano y da un paso al frente con el torso algo inclinado y los codos apenas flexionados.","Lleva las manos hacia arriba y hacia el centro en diagonal, hasta juntarlas frente al rostro, y aprieta el pecho un segundo.","Regresa controlado por la misma diagonal hasta sentir el estiramiento, sin dejar que los hombros roten hacia adelante."]},
 cuello_extension_manual:{name:"Extensión cervical con resistencia manual",tag:"diario",type:"reps",sets:2,reps:10,rest:30,load:false,unit:"kg",sinPasarTope:true,coach:"Extensores y esplenio: es lo que da grosor a la parte de atrás del cuello. Sube la presión de las manos, no las repeticiones.",
-  steps:["Sentado erguido, entrelaza las manos detrás de la cabeza (sobre el hueso occipital), codos abiertos.","Empuja la cabeza hacia atrás contra las manos y deja que ellas cedan lento hasta mirar ligeramente arriba.","Vuelve al inicio resistiendo con las manos durante 3 s. Fuerza media, respira, nunca hasta el dolor."]},
+  steps:["Siéntate derecho y entrelaza las manos detrás de la cabeza, con los codos abiertos.","Empuja la cabeza hacia atrás contra las manos, que ceden despacio, hasta mirar un poco hacia arriba.","Vuelve al frente en 3 segundos, sin dejar de empujar. Fuerza media, respirando y nunca hasta el dolor."]},
 cuello_flexion_supina:{name:"Flexión cervical tumbado",tag:"diario",type:"reps",sets:2,reps:12,rest:40,load:false,unit:"kg",coach:"Flexores profundos + esternocleidomastoideo (el músculo que marca el frente del cuello). Semana 1–2 empieza con 8 reps si aparece temblor.",
-  steps:["Boca arriba en la esterilla, rodillas flexionadas, hombros y lumbar pegados al suelo.","Primero mete la barbilla (doble papada) y solo entonces despega la cabeza 3–4 cm, sin sacar el mentón al frente.","Aguanta 1–2 s arriba y baja en 3 s sin llegar a apoyar del todo. Si la mandíbula se aprieta o tiembla, corta la serie."]},
+  steps:["Acuéstate boca arriba, con las rodillas dobladas y la espalda apoyada en el suelo.","Mete la barbilla, como si sacaras papada, y solo entonces levanta la cabeza 3 o 4 centímetros.","Aguanta 1 o 2 segundos y baja en 3, sin apoyar la cabeza del todo y sin adelantar la barbilla.","Si aprietas la mandíbula o la cabeza tiembla, termina ahí la serie."]},
 cuello_lateral_manual:{name:"Inclinación lateral de cuello con resistencia",tag:"diario",type:"reps_side",sets:2,reps:8,rest:15,load:false,unit:"kg",coach:"8 por lado. Da anchura al cuello visto de frente. Descanso corto porque cada lado descansa mientras trabaja el otro.",
-  steps:["Sentado erguido, apoya la palma sobre la sien y la oreja del lado que vas a trabajar.","Lleva la oreja hacia el hombro empujando contra la mano, que cede despacio (3 s de bajada).","Regresa al centro resistiendo otros 3 s. Hombro abajo y cara al frente, sin girar. Cambia de lado."]},
+  steps:["Siéntate derecho y pon la palma de la mano en un lado de la cabeza, sobre la oreja.","Empuja la cabeza contra la mano, que cede despacio, y acerca la oreja al hombro en 3 segundos.","Vuelve al centro en otros 3, sin dejar de empujar. La cara mira al frente y el hombro no sube. Luego, el otro lado."]},
 curl_barra:{name:"Curl con barra de pie",tag:"carga",type:"reps",sets:3,reps:10,rest:60,load:true,unit:"kg",coach:"Codos quietos al costado, baja en 3 s y sin balanceo.",
   steps:["De pie con pies al ancho de hombros, toma la barra con las palmas hacia adelante","Flexiona codos hacia el pecho manteniendo espalda recta","Baja controlado hasta extensión completa con tensión"]},
 curl_biceps_db:{name:"Curl de bíceps con mancuernas",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"En banco inclinado para estirar el bíceps abajo; gira un poco la muñeca al subir.",
@@ -281,7 +281,7 @@ curl_martillo_cruzado:{name:"Curl martillo cruzado",tag:"carga",type:"reps",sets
   steps:["De pie con mancuernas en agarre neutro a los costados","Sube la derecha cruzando hacia el hombro izquierdo","Alterna lados con movimiento controlado y pausa en contracción"]},
 curl_predicador:{name:"Curl predicador con barra",tag:"carga",type:"reps",sets:3,reps:10,rest:60,load:true,unit:"kg",coach:"Estira casi del todo abajo y controla 2 s la bajada.",
   steps:["Siéntate en banco predicador con antebrazos apoyados en el pad","Flexiona codos llevando barra hacia barbilla","Baja con control manteniendo contacto constante con el pad"]},
-dead_bug:{name:"Dead bug",tag:"diario",type:"reps",sets:1,reps:10,rest:20,
+dead_bug:{name:"Bicho muerto (dead bug)",tag:"diario",type:"reps",sets:1,reps:10,rest:20,
   steps:["Boca arriba, brazos al techo y rodillas a 90°.","Pega la lumbar al piso y baja brazo y pierna opuestos sin tocar el suelo.","Regresa y alterna. La lumbar nunca se despega."]},
 elevacion_pantorrilla:{name:"Elevación de gemelos",tag:"carga",type:"reps",sets:4,reps:15,rest:45,load:true,unit:"kg",coach:"Pausa arriba en punta de pie y estiramiento completo abajo.",
   steps:["De pie, pies al ancho de hombros, mancuernas a los lados o manos en un apoyo.","Sube sobre las puntas de los pies elevando los talones lo máximo posible.","Baja lentamente sin relajar; repite con rango completo."]},
@@ -290,17 +290,17 @@ elevacion_talones_pie:{name:"Elevación de talones de pie",tag:"calent",type:"re
 elevaciones_laterales:{name:"Elevaciones laterales",tag:"carga",type:"reps",sets:4,reps:15,rest:60,load:true,unit:"kg",coach:"Poco peso y cero impulso; sube hasta la altura del hombro.",
   steps:["De pie, brazos a los lados con mancuernas, codos ligeramente flexionados.","Sube los brazos lateralmente hasta la altura de los hombros formando una «T».","Baja controlado. Evita usar momentum; movimiento limpio y controlado."]},
 elevador_escapula:{name:"Estiramiento elevador de la escápula",tag:"diario",type:"hold_side",sets:1,reps:30,holdSec:30,rest:0,
-  steps:["Baja el hombro del lado a estirar (sujeta la silla).","Gira la cabeza ~45° al lado contrario (mira a la axila) y baja la barbilla.","Con la otra mano guía suave hacia abajo. Mantén sin rebotes."]},
+  steps:["Siéntate en una silla y agárrate del asiento con la mano del lado que vas a estirar.","Gira la cabeza a medias hacia el otro lado y baja la barbilla, como si miraras la axila.","Con la otra mano acompaña la cabeza hacia abajo, muy suave. Quieto y sin rebotes."]},
 encogimientos_db:{name:"Encogimientos de hombros con mancuernas",tag:"diario",type:"reps",sets:4,reps:12,rest:60,load:true,unit:"kg",coach:"Las mancuernas más pesadas que tengas. Es el ejercicio que más cambia la silueta hombro-cuello. Sube peso cuando llegues a 15 reps limpias.",
   steps:["De pie, una mancuerna pesada en cada mano a los costados, brazos rectos y barbilla metida.","Sube los hombros recto hacia las orejas lo más alto que puedas, sin rotarlos ni tirar del cuello.","Aprieta arriba 2 s y baja en 3 s hasta el estiramiento completo del trapecio."]},
 equilibrio_unipodal:{name:"Equilibrio a una pierna",tag:"diario",type:"hold_side",sets:2,holdSec:20,rest:20,coach:"Con dos sesiones aguantando todo, el tiempo sube 5 s. Después de los 45 s, repites con los ojos cerrados; si no te sientes firme, vuelve a abrirlos.",
   /* HU-41: el unico al que la app le alarga el tiempo (subeTiempos) */
   progTime:{desde:20,paso:5,hasta:45,niveles:["","ojos cerrados"],baja:"Volver a ojos abiertos",sube:"Probar con ojos cerrados"},
-  steps:["De pie junto a una pared, con la mano cerca por si acaso.","Levanta un pie hasta la altura del tobillo contrario y mira un punto fijo.","Aguanta el tiempo marcado respirando normal. Cambia de lado."]},
+  steps:["Ponte de pie junto a una pared o una silla firme, con la mano cerca para agarrarte.","Levanta un pie hasta el tobillo del otro y mira un punto fijo.","Aguanta derecho, respirando normal. Luego, con el otro pie."]},
 extension_cuadriceps:{name:"Extensión de cuádriceps",tag:"carga",type:"reps",sets:3,reps:12,rest:75,load:true,unit:"kg",coach:"Pausa 1 s arriba; la última serie al fallo técnico.",
   steps:["Siéntate con la espalda contra el respaldo y los muslos apoyados","Levanta la plataforma extendiendo las rodillas de forma controlada","Baja la plataforma hasta la posición inicial sin bloquear los muslos"]},
 extension_toracica:{name:"Extensión torácica sobre bloque",tag:"diario",type:"reps",sets:2,reps:10,rest:20,coach:"Calentamiento: abre la espalda alta sin forzar la lumbar.",
-  steps:["Coloca un bloque de yoga (o una toalla enrollada) cruzado bajo la espalda media, rodillas flexionadas.","Entrelaza las manos tras la cabeza para sostenerla.","Arquéate hacia atrás sobre el bloque abriendo el pecho; vuelve. Mueve la zona media, no la lumbar."]},
+  steps:["Pon en el suelo una toalla enrollada o un bloque de yoga, atravesado, y acuéstate con la espalda alta encima.","Dobla las rodillas y sujétate la cabeza con las manos.","Deja caer la espalda alta hacia atrás, despacio, abriendo el pecho, y vuelve. La cintura no se arquea."]},
 extension_triceps_db:{name:"Extensión de tríceps sobre la cabeza",tag:"carga",type:"reps",sets:3,reps:12,rest:65,load:true,unit:"kg",coach:"Sobre la cabeza: estira bien abajo, ahí crece la porción larga.",
   steps:["Sujeta la mancuerna con ambas manos sobre la cabeza.","Baja tras la nuca doblando solo los codos.","Extiende los brazos sin abrir los codos."]},
 extension_triceps_polea:{name:"Extensión de tríceps en polea",tag:"carga",type:"reps",sets:3,reps:15,rest:60,load:true,unit:"kg",coach:"Pega los codos a las costillas y no los muevas: solo debe abrirse el antebrazo.",
@@ -310,8 +310,8 @@ extension_triceps_polea:{name:"Extensión de tríceps en polea",tag:"carga",type
    jalon en polea, no despues. */
 extension_triceps_sobrecabeza_polea:{name:"Extensión de tríceps sobre la cabeza en polea",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:true,unit:"kg",coach:"Deja que los codos se vayan bien atrás de la cabeza al bajar: ese estiramiento es todo el punto del ejercicio.",
   steps:["Pon la polea a la altura baja, toma la cuerda, gírate de espaldas a la máquina y da un paso al frente con los brazos flexionados detrás de la nuca.","Estira los codos hacia adelante y arriba hasta bloquear los brazos, separando las manos al final.","Regresa lento hasta que las manos queden detrás de la cabeza, sin abrir los codos hacia los lados."]},
-face_yoga:{name:"Face yoga (facial)",tag:"opcional",type:"reps",sets:1,reps:10,rest:0,
-  steps:["Sonríe con labios cerrados y sube las mejillas.","Coloca los dedos suave sobre las mejillas como resistencia.","Mantén 5 s y relaja. Movimientos suaves."]},
+face_yoga:{name:"Yoga facial (face yoga)",tag:"opcional",type:"reps",sets:1,reps:10,rest:0,
+  steps:["Sonríe con los labios cerrados y sube las mejillas todo lo que puedas.","Pon las yemas de los dedos sobre las mejillas, suave, para que tengan que hacer fuerza.","Aguanta 5 segundos, relaja la cara y repite."]},
 flexiones:{name:"Flexiones de pecho",tag:"carga",type:"reps",sets:2,reps:12,rest:40,load:false,unit:"kg",coach:"Calentamiento suave, sin llegar al fallo. Si sustituye al press: 4 series duras con pies elevados.",
   coachCasa:"Es el paso que sigue a la pared. Si no salen limpias, vuelve a ella.",
   steps:["Apoya las manos bajo los hombros","Baja el pecho con los codos cerca","Empuja hasta extender sin arquear"]},
@@ -333,38 +333,38 @@ glute_bridge:{name:"Puente de glúteo",tag:"diario",type:"reps",sets:2,reps:12,r
   steps:["Boca arriba, rodillas flexionadas, pies plantados al ancho de cadera.","Empuja con los talones y sube la cadera hasta alinear rodilla-cadera-hombro.","Aprieta glúteos 2 s arriba y baja. No arquees la lumbar. (Puedes cargar una mancuerna.)"]},
 hack_squat:{name:"Sentadilla en máquina inclinada (hack squat)",tag:"carga",type:"reps",sets:4,reps:8,rest:180,load:true,unit:"kg",coach:"Tu sentadilla principal: baja controlado pasando la paralela y empuja con todo el pie. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
   steps:["Apoya espalda y hombros en la máquina, pies al ancho de hombros en el centro de la plataforma.","Baja controlado en 2-3 segundos hasta pasar la paralela, con las rodillas siguiendo la punta del pie.","Empuja con todo el pie hasta arriba sin bloquear las rodillas ni despegar la cadera del respaldo."]},
-hip_thrust_db:{name:"Hip thrust con mancuerna",tag:"carga",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Alternativa: espalda alta en el banco, barbilla al pecho y aprieta el glúteo 1 s arriba.",
+hip_thrust_db:{name:"Empuje de cadera con mancuerna (hip thrust)",tag:"carga",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Alternativa: espalda alta en el banco, barbilla al pecho y aprieta el glúteo 1 s arriba.",
   steps:["Apoya la espalda alta en el banco","Coloca la mancuerna sobre la cadera y sujétala","Empuja la cadera arriba apretando los glúteos"]},
 hiperextension_banco:{name:"Hiperextensión en banco romano",tag:"carga",type:"reps",sets:3,reps:12,rest:60,load:false,unit:"kg",coach:"Termina apretando el glúteo, no arqueando la espalda baja.",
   steps:["Colócate en el banco con las caderas justo por delante del apoyo y los tobillos asegurados.","Baja el torso doblando la cadera hasta sentir el estiramiento en isquios y glúteo.","Sube hasta alinear el torso con las piernas, sin pasarte de la línea recta."]},
 isometricos_cervicales:{name:"Isométricos cervicales",tag:"diario",type:"hold",sets:3,reps:8,holdSec:8,rest:15,
-  steps:["Palma en la frente: empuja la cabeza contra la mano sin que se mueva.","Repite con la mano en cada lado de la cabeza.","Termina con la mano en la nuca. Fuerza suave-media, respira."]},
+  steps:["Siéntate derecho y pon la palma de la mano en la frente.","Empuja la cabeza contra la mano y la mano contra la cabeza: haces fuerza, pero nada se mueve.","Repite con la mano en cada lado de la cabeza y termina con la mano en la nuca. Poca fuerza y sin aguantar el aire."]},
 jalon_pecho:{name:"Jalón al pecho",tag:"carga",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Primer pesado: baja los omóplatos y lleva la barra al pecho alto, subida controlada. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
   steps:["Siéntate con la espalda recta en la máquina, agarra la barra con los brazos extendidos.","Jala la barra hacia tu pecho, contrayendo los músculos de la espalda.","Deja subir la barra despacio hasta estirar los brazos, sin levantarte del asiento."]},
 mandibula_platisma:{name:"Tensión de platisma y mandíbula",tag:"diario",type:"reps",sets:2,reps:8,rest:15,load:false,unit:"kg",coach:"8 contracciones de 5–8 s. Cierra la rutina. Efecto estético modesto (ver notas).",
-  steps:["Sentado erguido, mirada al frente, hombros bajos y relajados.","Baja las comisuras de los labios enseñando los dientes de abajo hasta marcar los cordones del cuello (platisma).","Sostén la tensión 5–8 s y relaja del todo. No subas los hombros ni eches la cabeza hacia atrás."]},
+  steps:["Siéntate derecho, mirando al frente y con los hombros sueltos.","Baja las comisuras de la boca y enseña los dientes de abajo, hasta que se marquen los cordones del cuello.","Aguanta de 5 a 8 segundos y relaja del todo, sin subir los hombros ni echar la cabeza atrás."]},
 maquina_gluteo:{name:"Empuje de cadera en máquina",tag:"carga",type:"reps",sets:3,reps:10,rest:90,load:true,unit:"kg",coach:"Empuja con el talón y bloquea la cadera 1 s arriba sin arquear la lumbar.",
   steps:["Apoya la espalda alta en el respaldo y pon la barra o la almohadilla de la máquina sobre la cadera, con los pies al ancho de la cadera.","Empuja con los talones y sube la cadera hasta alinear tronco y muslos.","Baja despacio, sin relajar del todo los glúteos."]},
 marcha_sitio:{name:"Marcha en el sitio",tag:"calent",type:"cardio",sets:1,holdSec:120,rest:0,coach:"Ritmo fácil: tienes que poder hablar sin cortar frases.",
   steps:["De pie, marcha levantando las rodillas a media altura.","Acompaña el movimiento con los brazos, hombros sueltos.","Dos minutos suaves: buscas entrar en calor, no cansarte."]},
 mewing_lengua:{name:"Postura de lengua (mewing)",tag:"diario",type:"hold",sets:1,holdSec:45,rest:0,load:false,unit:"kg",coach:"45 s de mantenimiento. Su valor real está en repetirlo durante el día, no en esta serie.",
-  steps:["Labios cerrados y dientes juntos sin apretar; cabeza neutra con la barbilla ligeramente metida.","Apoya TODA la lengua contra el paladar (punta, centro y base) y traga una vez para fijar la posición.","Mantén respirando solo por la nariz. Esto es un hábito de todo el día, la serie solo te enseña la posición."]},
+  steps:["Cierra los labios y junta los dientes sin apretar, con la cabeza derecha y la barbilla un poco metida.","Pega toda la lengua al paladar: la punta, el centro y la base. Traga una vez para que quede en su sitio.","Quédate así, respirando solo por la nariz."]},
 movilidad_cervical:{name:"Movilidad cervical",tag:"diario",type:"reps",sets:1,reps:8,rest:0,coach:"Calentamiento obligatorio antes de cargar el cuello: 8 repeticiones por dirección, rango cómodo.",
-  steps:["Sentado erguido, hombros relajados.","Haz «sí» (flexo-extensión), luego «no» (rotaciones), luego oreja-hombro.","Rango cómodo sin dolor; ~8 por dirección."]},
-open_book:{name:"Open book (rotación torácica)",tag:"diario",type:"reps_side",sets:1,reps:8,rest:30,
-  steps:["De lado, caderas y rodillas a 90°, brazos juntos al frente.","Abre el brazo de arriba hacia el otro lado siguiéndolo con la mirada.","Lleva el omóplato al piso y regresa. Rodillas quietas."]},
+  steps:["Siéntate derecho, con los hombros sueltos. Son tres movimientos: haz todas las repeticiones de cada uno.","Baja y sube la cabeza, como diciendo que sí; después gírala a los lados, como diciendo que no.","Al final, acerca una oreja a su hombro y luego la otra, sin subir los hombros.","Despacio y solo hasta donde sea cómodo."]},
+open_book:{name:"Libro abierto (open book)",tag:"diario",type:"reps_side",sets:1,reps:8,rest:30,
+  steps:["Acuéstate de lado, con la cabeza en una almohada, las rodillas dobladas y los brazos estirados al frente, palma con palma.","Levanta el brazo de arriba y llévalo al otro lado, como quien abre un libro, siguiéndolo con la mirada.","Llega hasta donde puedas sin mover las rodillas y regresa despacio."]},
 pallof_banda:{name:"Press Pallof con banda",tag:"carga",type:"reps_side",sets:2,reps:10,rest:30,load:false,unit:"kg",coach:"La banda quiere girarte: tu trabajo es que no lo consiga.",
   steps:["Ancla la banda a la altura del pecho y ponte de lado, pies al ancho de cadera.","Sujétala con las dos manos en el pecho y estira los brazos al frente.","Aguanta 2 s sin dejar que el tronco gire y regresa. Cambia de lado."]},
 pec_deck:{name:"Contractora de pecho (pec deck / mariposa)",tag:"carga",type:"reps",sets:3,reps:12,rest:75,load:true,unit:"kg",coach:"Aprieta 1 s al juntar y abre lento; no lleves los codos más atrás del hombro.",
   steps:["Ajusta el asiento para que las manijas queden a la altura del pecho y apoya bien la espalda en el respaldo.","Junta los brazos al frente con los codos ligeramente flexionados y aprieta el pecho 1 segundo.","Abre lento hasta sentir el estiramiento, sin llevar los codos más atrás de la línea de los hombros."]},
-pec_deck_inverso:{name:"Pec deck inverso",tag:"carga",type:"reps",sets:3,reps:15,rest:60,load:true,unit:"kg",coach:"También lo llaman pájaros en máquina o contractora inversa. Deltoides posterior, no dorsal.",
+pec_deck_inverso:{name:"Contractora inversa (pec deck inverso)",tag:"carga",type:"reps",sets:3,reps:15,rest:60,load:true,unit:"kg",coach:"También lo llaman pájaros en máquina o contractora inversa. Deltoides posterior, no dorsal.",
   steps:["Pecho contra la almohadilla, brazos casi extendidos.","Abre hacia atrás en línea con los hombros.","Regresa lento; no encojas el trapecio ni golpees las placas."]},
 pec_puerta:{name:"Estiramiento de pectoral en la puerta",tag:"diario",type:"hold_side",sets:2,holdSec:30,rest:0,
   steps:["Antebrazo en el marco de la puerta, codo a la altura del hombro.","Da un paso adelante y rota el torso al lado contrario.","Siente el pecho; mantén y cambia de brazo."]},
 peso_muerto_rumano_db:{name:"Peso muerto rumano",tag:"carga",type:"reps",sets:3,reps:12,rest:90,load:true,unit:"kg",coach:"Cadera atrás, espalda recta, baja hasta sentir el isquio. No busques el suelo.",
   steps:["Sujeta las mancuernas frente a los muslos","Lleva la cadera atrás con la espalda recta","Sube apretando los glúteos sin arquear la espalda"]},
 piernas_pared:{name:"Piernas en la pared",tag:"diario",type:"hold",sets:1,holdSec:120,rest:0,coach:"Cierre del día: baja pulsaciones y descarga las piernas.",
-  steps:["Túmbate en el tapete con la cadera cerca de la pared.","Sube las piernas apoyadas en la pared, rodillas algo blandas.","Dos minutos respirando lento por la nariz, brazos abiertos."]},
+  steps:["Siéntate en el suelo de lado, con la cadera pegada a la pared.","Acuéstate boca arriba y sube las piernas a la pared, con las rodillas algo dobladas.","Abre los brazos y respira lento por la nariz. Para salir, dobla las rodillas y rueda a un lado."]},
 prensa_inclinada:{name:"Prensa inclinada",tag:"carga",type:"reps",sets:3,reps:11,rest:120,load:true,unit:"kg",coach:"Rango completo sin despegar la lumbar; no bloquees la rodilla arriba.",
   steps:["Ajusta el asiento y apoya la espalda contra el respaldo","Baja las plataformas flexionando rodillas hasta formar ángulo de 90 grados","Empuja hacia arriba extendiendo piernas sin bloquear las rodillas"]},
 press_banca_db:{name:"Press de pecho con mancuernas",tag:"carga",type:"reps",sets:4,reps:8,rest:120,load:true,unit:"kg",coach:"Lo más pesado del día: baja en 2-3 s y deja 1-2 repeticiones en reserva. Antes de la primera serie, dos de aproximación que no cuentan: 1×10 con la mitad del peso y 1×5 con el 70 %.",
@@ -397,8 +397,8 @@ remo_maquina:{name:"Remo sentado en máquina",tag:"carga",type:"reps",sets:5,rep
 remo_polea:{name:"Remo en polea baja",tag:"opcional",type:"reps",sets:4,reps:10,rest:120,load:true,unit:"kg",coach:"Torso firme, no tires con la lumbar ni te eches atrás.",
   steps:["Siéntate con los pies en la plataforma y las rodillas algo dobladas, y toma el asa con los brazos rectos.","Jala el asa hacia tu pecho, llevando los codos lo más atrás posible.","Controla la extensión y regresa al punto de partida manteniendo la tensión."]},
 respiracion_diafragmatica:{name:"Respiración diafragmática",tag:"diario",type:"hold",sets:1,holdSec:120,rest:0,coach:"Cierra siempre así: entrenar deja el cuerpo acelerado y esto lo baja.",
-  steps:["Túmbate en el tapete con las rodillas dobladas y una mano en la barriga.","Inhala por la nariz 4 s notando cómo sube la mano, no el pecho.","Exhala por la boca 6 s. Dos minutos sin forzar."]},
-reverse_fly:{name:"Reverse fly con mancuernas",tag:"carga",type:"reps",sets:2,reps:12,rest:75,coach:"Deltoides posterior: hombros más redondos y menos caídos hacia delante. Peso ligero, 1 s de apriete escapular.",
+  steps:["Acuéstate boca arriba, con las rodillas dobladas y una mano en la barriga.","Toma aire por la nariz en 4 segundos: sube la mano, no el pecho.","Suéltalo por la boca en 6 segundos, sin forzar, y sigue así."]},
+reverse_fly:{name:"Pájaros con mancuernas (reverse fly)",tag:"carga",type:"reps",sets:2,reps:12,rest:75,coach:"Deltoides posterior: hombros más redondos y menos caídos hacia delante. Peso ligero, 1 s de apriete escapular.",
   steps:["Bisagra de cadera ~45° con espalda plana (o boca abajo), mancuernas colgando.","Sube los brazos a los lados formando una «T», codos casi rectos.","Aprieta los omóplatos 1 s y baja lento. Poco peso."]},
 rotacion_externa_db:{name:"Rotación externa de hombro con mancuerna",tag:"carga",type:"reps_side",sets:2,reps:12,rest:30,load:true,unit:"kg",coach:"Calentamiento: peso mínimo, codo pegado al costado. Solo activar el hombro.",
   steps:["De pie, codo pegado al costado y flexionado a 90° con una mancuerna muy ligera.","Gira el antebrazo hacia afuera sin separar el codo del cuerpo.","Vuelve lento al centro; es activación del manguito rotador, no busques peso."]},
@@ -406,26 +406,33 @@ sentadilla_aire:{name:"Sentadilla al aire",tag:"calent",type:"reps",sets:1,reps:
   steps:["Pies al ancho de hombros, puntas algo hacia afuera.","Baja lento hasta que los muslos pasen la paralela.","Rodillas siguen la línea de los pies, talones clavados."]},
 sentadilla_bulgara:{name:"Sentadilla búlgara",tag:"opcional",type:"reps_side",sets:3,reps:10,rest:90,load:true,unit:"kg",coach:"Extra: 10 por pierna, torso algo inclinado para cargar el glúteo.",
   steps:["Coloca el pie trasero sobre un banco o paso detrás de ti; el delantero a distancia de brazo.","Baja flexionando la rodilla delantera hasta que el muslo esté paralelo al suelo.","Empuja con el talón delantero y sube; completa todas las reps antes de cambiar de pierna."]},
-sentadilla_goblet:{name:"Sentadilla goblet",tag:"carga",type:"reps",sets:2,reps:10,rest:45,load:true,unit:"kg",coach:"Calentamiento con peso ligero, solo para entrar en rango antes de la hack.",
+sentadilla_goblet:{name:"Sentadilla copa (goblet)",tag:"carga",type:"reps",sets:2,reps:10,rest:45,load:true,unit:"kg",coach:"Calentamiento con peso ligero, solo para entrar en rango antes de la hack.",
   coachCasa:"Como sentarte en la silla, con la mancuerna pegada al pecho. Empieza con poco peso.",
   steps:["Sujeta la mancuerna vertical contra el pecho","Baja la cadera manteniendo el pecho erguido","Empuja con los talones para volver arriba"]},
 sentadilla_silla:{name:"Sentarse y levantarse",tag:"carga",type:"reps",sets:2,reps:12,rest:45,load:true,unit:"kg",startKg:0,coach:"Sin peso hasta que las 12 salgan cómodas; luego una mancuerna al pecho.",
   steps:["De pie frente a una silla, pies al ancho de cadera y punteras algo abiertas.","Baja la cadera atrás en tres segundos hasta tocar el asiento sin sentarte del todo.","Empuja con los talones para subir, exhalando, y aprieta los glúteos arriba."]},
 sentadilla_smith:{name:"Sentadilla en barra guiada (Smith)",tag:"carga",type:"reps",sets:4,reps:8,rest:180,load:true,unit:"kg",coach:"Alternativa guiada: pies un paso adelante, baja a la paralela con el pecho alto.",
   steps:["Coloca la barra guiada sobre los trapecios y adelanta los pies un paso respecto a la cadera.","Baja controlado hasta que el muslo quede paralelo al suelo, con el pecho alto y el abdomen firme.","Empuja con el medio del pie para subir, sin bloquear del todo las rodillas."]},
-tmj_mandibula:{name:"Movilidad de mandíbula (TMJ)",tag:"diario",type:"reps",sets:1,reps:8,rest:0,
-  steps:["Punta de la lengua en el paladar, tras los dientes.","Abre y cierra la boca despacio manteniendo la lengua arriba.","Luego mueve la mandíbula suave a los lados. Sin forzar chasquidos."]},
+tmj_mandibula:{name:"Movilidad de mandíbula",tag:"diario",type:"reps",sets:1,reps:8,rest:0,
+  steps:["Pon la punta de la lengua en el paladar, detrás de los dientes de arriba.","Abre y cierra la boca despacio, sin despegar la lengua.","Después mueve la mandíbula un poco a cada lado, suave. Si suena, abre menos."]},
 trapecio_superior:{name:"Estiramiento del trapecio superior",tag:"diario",type:"hold_side",sets:2,holdSec:30,rest:0,
-  steps:["Siéntate erguido; ancla una mano para bajar ese hombro.","Inclina la cabeza llevando la oreja al hombro contrario.","Con la mano libre guía suave sobre la cabeza. No gires el cuello."]},
+  steps:["Siéntate derecho y agárrate del asiento con una mano, para que ese hombro no suba.","Inclina la cabeza hacia el otro lado, acercando la oreja al hombro, sin girarla.","Pon la mano libre sobre la cabeza y deja solo su peso, sin tirar."]},
 vuelos_posteriores_ligeros:{name:"Vuelos posteriores ligeros",tag:"calent",type:"reps",sets:1,reps:15,rest:15,load:true,unit:"kg",coach:"Peso mínimo: esto despierta el hombro, no lo entrena.",
   steps:["De pie, bisagra de cadera suave, espalda plana.","Sube los brazos a los lados hasta la altura del hombro.","Baja controlado; no encojas los hombros."]},
-wall_angels:{name:"Wall angels",tag:"diario",type:"reps",sets:2,reps:10,rest:30,coach:"Calentamiento: espalda y brazos pegados a la pared, sube y baja sin despegar.",
-  steps:["Espalda a la pared: cabeza, espalda alta y glúteos en contacto; pies algo adelante.","Pega brazos y dorso de las manos a la pared en forma de «W».","Sube a «Y» sin despegar y baja. Si despegas la lumbar, reduce el rango."]},
+wall_angels:{name:"Ángeles en la pared (wall angels)",tag:"diario",type:"reps",sets:2,reps:10,rest:30,coach:"Calentamiento: espalda y brazos pegados a la pared, sube y baja sin despegar.",
+  steps:["Apoya la espalda en una pared: la cabeza, la espalda alta y los glúteos la tocan. Los pies, un paso adelante.","Abre los brazos con los codos doblados, como una «W», y pega el dorso de las manos a la pared.","Súbelos despacio hasta formar una «Y» y vuelve a bajar. Si algo se despega de la pared, sube menos."]},
 zancada_estatica:{name:"Zancada estática con apoyo",tag:"carga",type:"reps_side",sets:2,reps:10,rest:45,load:true,unit:"kg",startKg:0,coach:"La rodilla de delante no pasa de la punta del pie.",
   steps:["Un pie delante y otro detrás, una mano en la pared o en el respaldo de una silla.","Baja recto hasta que la rodilla de atrás quede cerca del suelo.","Empuja con la pierna de delante para subir. Termina las 10 y cambia de lado."]},
 zancadas_db:{name:"Zancadas con mancuernas",tag:"carga",type:"reps_side",sets:3,reps:10,rest:90,load:true,unit:"kg",coach:"Extra: 10 por pierna, paso largo y bajada controlada.",
   steps:["Da un paso largo al frente","Baja hasta que la rodilla trasera casi toque","Empuja con el talón delantero para volver"]}
 };
+/* HU-95: los que tenian el nombre en ingles, como se llamaban: con el se siguen
+   encontrando (nombresEj) y no se crean dos veces (seLlama) */
+const NOMBRE_ANTES={wall_angels:"Wall angels",dead_bug:"Dead bug",bird_dog:"Bird dog",open_book:"Open book (rotación torácica)",
+  reverse_fly:"Reverse fly con mancuernas",face_yoga:"Face yoga (facial)",tmj_mandibula:"Movilidad de mandíbula (TMJ)",pec_deck_inverso:"Pec deck inverso",
+  hip_thrust_db:"Hip thrust con mancuerna",sentadilla_goblet:"Sentadilla goblet",apertura_toracica_rack:"Apertura torácica en rack"};
+const nombresEj=id=>(EX[id]||{}).name+(NOMBRE_ANTES[id]?" "+NOMBRE_ANTES[id]:""),
+  seLlama=(id,n)=>mismoNombre(EX[id].name,n)||!!NOMBRE_ANTES[id]&&mismoNombre(NOMBRE_ANTES[id],n);
 /* why (HU-35): por que esta cada ejercicio en esa rutina, en una frase corta que se
    puede comprobar con el catalogo y la propia rutina; en Casa, para que sirve en el
    dia a dia. Todos menos los de calentamiento. Va a la pantalla: nunca un motivo
@@ -598,7 +605,7 @@ const SECDOSE={
 "salud_fuerza_b": {"gato_camello": {"reps": 8}, "extension_toracica": {"sets": 1}, "peso_muerto_rumano_db": {"sets": 2, "rest": 45, "startKg": 3}, "remo_db": {"sets": 2, "reps": 12, "rest": 45, "startKg": 2}, "remo_inclinado": {"startKg": 2}, "elevaciones_laterales": {"sets": 2, "rest": 40, "startKg": 1}, "trapecio_superior": {"sets": 1}, "extension_triceps_db": {"sets": 2, "rest": 40, "startKg": 1}},
 "salud_equilibrio": {"wall_angels": {"sets": 1}, "dead_bug": {"sets": 2, "rest": 25}}
 };
-const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],carga:["Carga 3–4×/sem","b-carga"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
+const TAG={calent:["Calentamiento","b-calent"],diario:["Diario","b-diario"],opcional:["Opcional","b-opcional"],propio:["Tuyo","b-opcional"]};
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
 const VERSION="v51 · más rápida";
@@ -1211,8 +1218,11 @@ function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}ca
 /* foto cruda de unas claves y vuelta atras, para escrituras que van juntas:
    o entran todas o el almacenamiento queda como estaba */
 function fotoClaves(ks){const o={};ks.forEach(k=>{try{o[k]=localStorage.getItem(k);}catch(e){o[k]=null;}});return o;}
-function volverA(foto){Object.keys(foto).forEach(k=>{try{if(localStorage.getItem(k)===foto[k])return;
-  if(foto[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,foto[k]);}catch(e){}});}
+/* en dos pasadas: con el telefono casi lleno, lo que tiene que crecer no cabe hasta que lo
+   demas encoge, y en una sola se perdia. Devuelve las claves que no volvieron */
+function volverA(foto){const mal=()=>Object.keys(foto).filter(k=>{try{return localStorage.getItem(k)!==foto[k];}catch(e){return false;}});
+  for(let i=0;i<2;i++)mal().forEach(k=>{try{if(foto[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,foto[k]);}catch(e){}});
+  return mal();}
 /* jset ya devolvia false con el telefono lleno, pero nadie lo miraba: la
    serie se veia anotada y al cerrar la app desaparecia */
 function avisoLleno(){toast("No cupo en el teléfono: lo de esta sesión sigue en pantalla, pero no quedó guardado. Libera espacio antes de cerrar la app.",7000);}
@@ -1902,15 +1912,20 @@ function pintaAgregar(k){$("swapTitle").textContent="Agregar ejercicio";bibTodos
   pintaAddFil(k);pintaAddEq(k);addExList(k);}
 function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adaptDe(k),"quitar"))),no=noHaces(),q=(($("addq")||{}).value||"").trim().toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g,""),
-  casa=id=>{const e=EX[id];return !!e&&!e.del&&(!q||(e.name+" "+zonaTexto(id)).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").indexOf(q)>=0);},
+  casa=id=>{const e=EX[id];return !!e&&!e.del&&(!q||(nombresEj(id)+" "+zonaTexto(id)).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").indexOf(q)>=0);},
   cabe=id=>casa(id)&&on.indexOf(id)<0&&!no[id],mio=id=>cabe(id)&&(!addSolo||aptoEquipo(id)),
-  fit=id=>mio(id)&&(addEq==null||((ZONAS[id]||{}).eq||"")===addEq),
+  esEq=id=>addEq==null||((ZONAS[id]||{}).eq||"")===addEq,fit=id=>mio(id)&&esEq(id),
   /* buscando uno que pide otro material se dice donde esta, para no crearlo otra vez */
   otros=q&&addSolo?Object.keys(EX).filter(id=>cabe(id)&&!aptoEquipo(id)).length:0,
-  /* y lo mismo con el que queda fuera del aparato elegido */
-  masEq=q&&addEq!=null?Object.keys(EX).filter(id=>mio(id)&&!fit(id)).length:0,
   /* HU-18: buscando uno excluido, se dice donde esta en vez de «Nada con» */
   fuera=q?Object.keys(no).filter(casa).length:0,
+  /* HU-95: y el que ya esta en la rutina, con todas las palabras en su nombre. Si lo escrito
+     es ya casi el nombre, crear otro seria repetirlo, aunque el aparato elegido lo deje fuera */
+  pal=t=>iaLlano(t).split(/[^a-z0-9]+/).filter(w=>w.length>3),
+  puestos=q?on.filter((id,i)=>EX[id]&&on.indexOf(id)===i&&q.split(/\s+/).every(w=>iaLlano(EX[id].name).indexOf(w)>=0)):[],ya=puestos.filter(esEq),
+  casi=puestos.some(id=>pal(q).length*2>pal(EX[id].name).length),
+  /* y lo mismo con el que queda fuera del aparato elegido */
+  masEq=q&&addEq!=null?Object.keys(EX).filter(id=>mio(id)&&!fit(id)).length+puestos.length-ya.length:0,
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
   mine=Object.keys(loadCustom()).filter(fit).sort(byName),
   cat=Object.keys(EX).filter(id=>!EX[id].custom&&fit(id)).sort(byName),
@@ -1920,22 +1935,25 @@ function addExList(k){const on=listaEntera(k).concat(Object.keys(campoSess(adapt
       <div class="optsub">${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
       <div class="fbot"><button type="button" class="chip" data-ex="${esc(id)}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(e.name)}">Ver</button>
       ${e.custom?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;};
-  const deBib=pintaAddBib(k,q),hay=!!q&&mine.length+cat.length+deBib>0;
+  const filaYa=id=>{const v=$("editor").classList.contains("active")?"editor":"routine",se=!!document.querySelector(`#${v} .ex[data-ex="${id}"]`);
+    return `<div class="planopt" data-ya="${id}"${se?` onclick="addVerYa('${id}')" role="button" tabindex="0"`:""}><div class="diag">${figuraFila(id)}</div>
+      <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">Ya está en esta rutina${se?"":"; hoy queda fuera"}</div></div>${se?`<div class="optck">${ic("right","sm")}</div>`:""}</div>`;},
+    deBib=pintaAddBib(k,q),hay=!!q&&mine.length+cat.length+deBib+ya.length>0;
   /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
-  $("addNueva").hidden=hay;$("addFin").innerHTML=hay?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
-  $("addList").innerHTML=(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(row).join(""):"")
+  $("addNueva").hidden=hay||casi;$("addFin").innerHTML=hay&&!casi?`<button type="button" class="minibtn vertodas" onclick="openCustomForm('${k}')">¿Ninguno es? Crear uno propio</button>`:"";
+  $("addList").innerHTML=ya.map(filaYa).join("")+(mine.length?`<h2 class="blockt">Tus ejercicios</h2>`+mine.map(row).join(""):"")
     +(fuera?`<div class="optsub" style="padding:8px 4px">${fuera===1?"Hay uno más que está":"Hay "+fuera+" más que están"} en «Ejercicios que no haces», en Ajustes.</div>`:"")
     +(otros?`<div class="optsub" style="padding:8px 4px">${otros===1?"Hay uno más que pide":"Hay "+otros+" más que piden"} otro material: búscalo en «Ver todos».</div>`:"")
     +(masEq?`<div class="optsub" style="padding:8px 4px">${masEq===1?"Hay uno más":"Hay "+masEq+" más"} con otro aparato: quita el filtro «${nomEq(addEq)}» para ${masEq===1?"verlo":"verlos"}.</div>`:"")
     +(cat.length?`<h2 class="blockt">Del catálogo</h2>`+cat.map(row).join("")
-      :(q&&!fuera&&!otros&&!masEq&&!deBib?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:"")
+      :(q&&!fuera&&!otros&&!masEq&&!deBib&&!ya.length?`<div class="optsub" style="padding:8px 4px">Nada con «${esc(q)}». Créalo con el botón de arriba.</div>`:"")
       +(!q&&addEq!=null&&!mine.length&&!deBib?`<div class="optsub" style="padding:8px 4px">Con «${nomEq(addEq)}» no queda ninguno por agregar. Prueba con otro aparato.</div>`:""));}
 /* ---- HU-88: la biblioteca, debajo de lo que ya trae la app ----
    Solo los que faltan: los de la app (yaEs) y los que ya creaste salen arriba. Sin
    buscar ni filtrar son doscientos: se ofrecen, no se vuelcan. Devuelve cuantos hay */
 const BIB_CORTA=30;let bibTodos=false;
 function pintaAddBib(k,q){const el=$("addBib"),tuyos=tuyosLlano();if(!window.BIB){el.innerHTML="";return 0;}
-  const mio=equipo(),l=buscaBib(q,addEq==null?{}:{eq:addEq}).filter(b=>!b.yaEs&&!tuyos[iaLlano(b.n).trim()]&&(!addSolo||!mio||!b.mat&&(!b.eq||mio.indexOf(b.eq)>=0))),
+  const mio=equipo(),l=buscaBib(q,addEq==null?{}:{eq:addEq}).filter(b=>!b.yaEs&&!esTuyo(tuyos,b)&&(!addSolo||!mio||!b.mat&&(!b.eq||mio.indexOf(b.eq)>=0))),
     n=l.length,ver=q||addEq!=null||bibTodos?bibTodos?n:Math.min(n,BIB_CORTA):0;
   el.innerHTML=!n?"":`<h2 class="blockt">De la biblioteca</h2>`+l.slice(0,ver).map(b=>`<div class="planopt" onclick="addBibTo('${k}','${b.s}')" role="button" tabindex="0">
       <div class="diag">${figuraMini(b.s,zonaBib(b))}</div><div class="fdat"><div>${esc(b.n)}</div>
@@ -1951,6 +1969,7 @@ function verBib(k){const n=document.querySelectorAll("#addBib .planopt").length;
    queda nada. Si ya habia uno con ese nombre, es ese */
 function addBibTo(k,sl){alVolver=()=>{const foto=fotoRutinas(),x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id;
     const r=id?ponEnRutina(k,id):x;if(r.ok)pintaAgregado(k,id,r,foto);else{volverA(foto);mergeCustom();noSePudo(r);}};sordo();history.back();}
+function addVerYa(id){alVolver=()=>veFila(id);sordo();history.back();}
 /* sordo(): el segundo toque de uno doble caeria en la rutina, sobre otro */
 function addExTo(k,id){alVolver=()=>agregaYPinta(k,id);sordo();history.back();}
 function openEditCustom(k,id){pushHist({ov:"swap"});openCustomForm(k,id);abreHoja("swapov");}
@@ -2433,7 +2452,7 @@ function creaEjercicio(def,op){def=esObj(def)?def:{};const b=(window.BIB||[]).fi
     aZona=z=>CXZONAS.indexOf(z)>=0?z:/^cervical/.test(z)?"cuello":/^(trapecio|elevador)/.test(z)?"trapecio_cuello":"",bp=[].concat(b.p||[]).map(aZona).filter(Boolean),
     zona=v(def.zona,bp[0])||"",otros=[].concat(v(def.zonasS,bp.slice(1).concat([].concat(b.s2||[]).map(aZona)))||[]),eq=v(def.eq,[].concat(b.eq||[])[0])||"",pat=v(def.pat,b.pat)||"",
     kg=v(def.startKg,null),vid=def.video?idVideo(def.video)||(videoOK(def.video)?def.video:""):"",
-    ya=Object.keys(EX).find(id=>esEj(id)&&mismoNombre(EX[id].name,name));
+    ya=Object.keys(EX).find(id=>esEj(id)&&seLlama(id,name));
   if(!name)return mal("Ponle un nombre al ejercicio.");
   if(ya&&!(op||{}).igual)return mal("Ya hay un ejercicio que se llama "+EX[ya].name+".",ya);
   if(["reps","reps_side","hold","hold_side"].indexOf(type)<0)return mal("No conozco esa forma de contar: va por repeticiones o por tiempo.");
@@ -2644,26 +2663,30 @@ let cambioSiempre=false;
    movio con el. mas: antes de eso; attrs: que hace la fila */
 /* de la biblioteca, los que hacen lo mismo que id y se pueden hacer ahi: el programa trae
    uno o dos por puesto, y con la maquina ocupada no da para elegir. Delante, los del mismo
-   musculo principal con otro aparato, y al final los dificiles; de cada aparato, dos como
-   mucho. Un salto no releva a una prensa, ni una barra a un calentamiento; y en movilidad
+   musculo principal con otro aparato (en el gimnasio, los que lo llevan antes que los del
+   suelo), y al final los dificiles; de cada aparato, dos como mucho. Un salto no releva a una prensa, ni una barra a un calentamiento; y en movilidad
    o abdomen el patron no basta para decir que hacen lo mismo. En Casa, solo lo facil y sin
    nada raro. Vacio hasta que llegue biblioteca.js */
-const RELEVA=/^(empuje|traccion|aisla|rodilla|cadera|zancada|aductores|gemelo|cardio)/,EXPLOSIVO=/burpee|salto|impulso|balanceo/;
+const APARATO=/^(maquina|polea|barra|mancuerna)$/,RELEVA=/^(empuje|traccion|aisla|rodilla|cadera|zancada|aductores|gemelo|cardio)/,EXPLOSIVO=/burpee|salto|impulso|balanceo/;
+const esTuyo=(t,b)=>[b.n].concat(b.antes||[]).some(n=>t[iaLlano(n).trim()]);   /* tambien con el nombre que tenia */
 function tuyosLlano(){const t={};Object.keys(EX).forEach(id=>{if(esEj(id))t[iaLlano(EX[id].name).trim()]=1;});return t;}
 /* si a ese puesto se le puede buscar relevo */
 const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"||patronDe(id)==="cardio");
 function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),eq=(ZONAS[id]||{}).eq||"",sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
-    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+((b.eq||"")===eq?2:0)+(b.mat?1:0)+(b.dif>2?6:0)+(b.dif||1)/4;
-  return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!ya[iaLlano(b.n).trim()]
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+((b.eq||"")===eq?2:0)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(b.dif>2?6:0)+(b.dif||1)/4;
+  return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!esTuyo(ya,b)
       &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
 function filaBib(b,attrs){return `<div class="planopt filaopc" data-bib="${b.s}" ${attrs} tabindex="0"><div class="diag">${figuraMini(b.s,zonaBib(b))}</div>
     <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${b.dif>2?"Avanzado · ":""}${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
-/* los pinta en su sitio de la hoja cuando la biblioteca llega, si la hoja sigue ahi */
-function pintaCambioBib(k,o,cur,hoy,abre){const el=$("cambioBib"),pinta=()=>{const l=el.isConnected?parecidosBib(k,EX[o]?o:cur):[];
+/* los pinta en su sitio de la hoja cuando la biblioteca llega, si la hoja sigue ahi. Con
+   #cambioAntes (HU-95) y algun aparato que ofrecer, ese sitio es delante de lo del suelo; si
+   llega tarde baja las filas que ya se veian, y el toque que iba a una no elige otra */
+function pintaCambioBib(k,o,cur,hoy,abre){const el=$("cambioBib"),pinta=tarde=>{const l=el.isConnected?parecidosBib(k,EX[o]?o:cur):[],antes=$("cambioAntes");
+    if(antes&&l.some(b=>APARATO.test(b.eq))){antes.replaceWith(el);abre=true;if(tarde)hojaT=performance.now();}
     if(!l.length&&abre==="solo")el.innerHTML='<div class="optsub">No hay otro que haga lo mismo. En «Editar rutina» → «Alternativas» puedes poner el que quieras.</div>';
     if(l.length)el.innerHTML=`<details class="cxz parecidos"${abre?" open":""}><summary>De la biblioteca</summary>${l.map(b=>filaBib(b,`role="button" onclick="tocaCambioBib('${k}','${o}','${b.s}',${hoy})"`)).join("")}</details>`;};
-  if(!el)return;if(window.BIB)pinta();else bibCarga().then(pinta);}
+  if(!el)return;if(window.BIB)pinta();else bibCarga().then(()=>pinta(true));}
 function tocaCambioBib(k,o,sl,hoy){if(performance.now()-hojaT<SERIE_MS)return;const foto=fotoRutinas(),x=creaEjercicio({fig:sl,de:k}),id=typeof x==="string"?x:x.id;
   if(!id){noSePudo(x);return;}
   tocaCambio(k,o,id,hoy);if(ocupa(k,o)!==id){volverA(foto);mergeCustom();}}
@@ -2674,13 +2697,17 @@ function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delProgr
     siempre=!!otra||cambioSiempre,l=cambioRadar?opcionesRadar(k,o,cambioRadar):opcionesCambio(k,o),
     fila=id=>filaOpc(k,id,id===cur,`role="button" onclick="${id===cur&&(igual||!siempre)?"closeSwap()":cambioRadar?`bajoElDedo();pideCambio('${k}','${o}','${id}')`:`tocaCambio('${k}','${o}','${id}',${!siempre})`}"`,id===o?"Ejercicio principal · ":""),
     /* los del puesto, y aparte los que solo se le parecen */
-    suyos=l.filter(id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0),otros=l.filter(id=>suyos.indexOf(id)<0);
+    suyos=l.filter(id=>cambioRadar||id===o||id===cur||((ROUTINES[k].swaps||{})[o]||[]).indexOf(id)>=0),otros=l.filter(id=>suyos.indexOf(id)<0),
+    /* HU-95: en el gimnasio, con la maquina ocupada se busca otra. Si a la vista no queda
+       ninguna, la biblioteca va delante de lo del suelo, detras de lo que eligio la persona */
+    mios=cambioRadar?suyos:suyos.filter(id=>id===o||id===cur||misAlt(k,o).indexOf(id)>=0),
+    delante=!cambioRadar&&(ROUTINES[k]||{}).group==="Gimnasio"&&!suyos.concat(suyos.length<2?otros:[]).some(id=>id!==cur&&APARATO.test((ZONAS[id]||{}).eq));
   $("swapTitle").textContent="Cambiar ejercicio";
   $("swapBody").innerHTML=(cambioRadar?`<div class="finhead">${esc(EX[cambioRadar].name)}</div>`
       :(otra?`<div class="last">Tienes ${esc(ROUTINES[otra].name)} a medias: el cambio de solo hoy se elige con esta rutina en marcha.</div>`
         :`<div class="mchips cuando" role="group" aria-label="Hasta cuándo vale el cambio">${[[false,"Solo hoy"],[true,"Siempre en esta rutina"]].map(([v,t])=>`<button type="button" class="mchip${v===siempre?" on":""}" aria-pressed="${v===siempre}" onclick="cambioSiempre=${v};pintaCambio('${k}','${o}');document.querySelector('#swapBody .mchip.on').focus()">${t}</button>`).join("")}</div>`)
         +(n?`<div class="last">${n===1?"La serie ya hecha se queda":`Las ${n} series ya hechas se quedan`} en ${esc(EX[cur].name)}.</div>`:""))
-    +suyos.map(fila).join("")
+    +mios.map(fila).join("")+(delante?'<div id="cambioAntes"></div>':"")+suyos.filter(id=>mios.indexOf(id)<0).map(fila).join("")
     +(otros.length?`<details class="cxz parecidos"${suyos.length<2?" open":""}><summary>Otros parecidos</summary>${otros.map(fila).join("")}</details>`:"")
     +(cambioRadar?"":'<div id="cambioBib"></div>')
     /* HU-18: el original excluido no se ofrece, pero se puede traer de vuelta */
@@ -3055,7 +3082,7 @@ function fueraHoyHTML(k){const l=recorteDe(sesionDe(k))?effList(k):null,q=l?list
 function ringGeo(pct,size,w){const r=(size-(w||4)-2)/2,C=2*Math.PI*r;return {r:r,C:C,off:C*(1-Math.max(0,Math.min(1,pct)))};}
 function ringSVG(pct,size,w){const {r,C,off}=ringGeo(pct,size,w);
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--line)" stroke-width="${w||4}"/><circle cx="${size/2}" cy="${size/2}" r="${r.toFixed(1)}" fill="none" stroke="var(--primary)" stroke-width="${w||4}" stroke-linecap="round" class="arc" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>`;}
-function routineAvance(k){const N=effList(k).length,n=hechosVista(k).length;return {p:N?n/N:0,t:n+"/"+N};}
+function routineAvance(k){const N=effList(k).length,n=vistosHoy(k).length;return {p:N?n/N:0,t:n+"/"+N};}
 const hechosDicho=t=>t.replace("/"," de ")+" ejercicios hechos";
 function routineProgressHTML(k){const a=routineAvance(k);return ringSVG(a.p,46)+`<b>${a.t}</b>`;}
 function routineHead(k,r){const rc=recorteDe(sesionDe(k));
@@ -3074,6 +3101,8 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!isExtra&&esAgrega
     const origin=isExtra?null:x.origin||x.ext,swapped=!!origin&&origin!==id&&!x.hecho,
       alts=origin&&!x.hecho?(swapped?[origin]:ctx.swaps[origin]||[]):null,
       soloHoy=swapped&&ctx.hoy[origin]===id&&delPrograma(k,origin)!==id;
+    /* «ajustado»: distinto de lo que trae la app. En una rutina propia no hay con que
+       compararlo, y recien creada salia en todas las filas (HU-95) */
     /* HU-62: la familia va una vez en la cabecera del bloque. En la fila solo
        quedan sus acciones: Cambiar, o Quitar (y Editar en el que creaste tu,
        que ya dice que es tuyo) en un opcional agregado */
@@ -3085,7 +3114,7 @@ function routineExCard(k,ctx,x,isExtra){const id=x.id,isAdded=!isExtra&&esAgrega
         <div class="exck" onclick="event.stopPropagation();toggleCheck('${id}',${n})" role="checkbox" tabindex="0" aria-checked="${done?'true':'false'}" aria-label="Hecho: ${esc(e.name)}">${ic("check")}</div>
         <div class="diag${(id===ctx.next)?' big':''}" onclick="startRoutine('${id}')">${
           figuraFila(id,id===ctx.next)}</div>
-        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm" role="button" tabindex="0">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":x.origin||x.ext?"cambiado hoy":"solo hoy"}</span>`:''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
+        <div style="flex:1;min-width:0" onclick="startRoutine('${id}')">${x.por?`<div class="expor">Excluido: ${esc(EX[x.por].name)} · ahora:</div>`:""}<div class="nm" role="button" tabindex="0">${esc(e.name)}</div><div class="exl"><span class="meta">${metaOf(e,ctx.d=doseHoy(k,id,ctx.LOGS))}${ctx.d.custom&&!ROUTINES[k].propia?' <span class="chip tiny">ajustado</span>':''}${soloHoy||ctx.d.adapt?' <span class="chip tiny">solo hoy</span>':''}${x.hecho?` <span class="chip tiny">${ctx.no[id]?"excluido":x.origin||x.ext?"cambiado hoy":"solo hoy"}</span>`:''}</span>${chips?`<span class="badges">${chips}</span>`:''}</div></div>
         ${isExtra?`<div class="exadd" onclick="event.stopPropagation();agregaYPinta('${k}','${id}',true)" role="button" tabindex="0" aria-label="Agregar ${esc(e.name)}">${ic("plus")}</div>`
                  :`<div class="exstart" onclick="event.stopPropagation();startRoutine('${id}')" role="button" tabindex="0" aria-label="Empezar por ${esc(e.name)}">${ic("right","sm")}</div>`}
       </div>${isExtra?"":sitioHTML(k,id)}</div>`;}
@@ -3252,10 +3281,10 @@ function openAlt(id){altId=id;pushHist({ov:"swap"});$("swapTitle").textContent="
   pintaAlt();if(!window.BIB)bibCarga().then(()=>{if(altId===id&&$("altList"))pintaAlt();});alVolver=()=>{altId=null;pintaRutina(k);edFoco(".edt");};abreHoja("swapov");}
 function pintaAlt(){const k=curRoutine,id=altId,o=puestoDe(k,id),mias=misAlt(k,o),L=loadLogs(),q=iaLlano($("altq").value).trim(),se=sePropone(k,o),sinApt=sinAparatos(k),
     ya=altDe(k,id).concat(o,id),eq=x=>(ZONAS[x]||{}).eq,ord=x=>(eq(x)!==eq(id)?2:0)+((L[x]||[]).length?1:0),nom=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
-    mas=Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)&&(q?iaLlano(EX[x].name+" "+zonaTexto(x)).indexOf(q)>=0
+    mas=Object.keys(EX).filter(x=>ya.indexOf(x)<0&&se(x)&&(q?iaLlano(nombresEj(x)+" "+zonaTexto(x)).indexOf(q)>=0
       :mismaFuncion(x,id)&&(EX[x].custom||sinApt.indexOf(eq(x))<0)&&aptoEquipo(x))).sort((a,b)=>(q?0:ord(b)-ord(a))||nom(a,b)).slice(0,q?20:8),
     fila=on=>x=>filaOpc(k,x,on,`role="checkbox" aria-checked="${on}" onclick="marcaAlt('${x}')"`),tuyos=tuyosLlano(),
-    bib=!window.BIB?[]:q?buscaBib(q).filter(b=>!b.yaEs&&!tuyos[iaLlano(b.n).trim()]).slice(0,10):parecidosBib(k,id);
+    bib=!window.BIB?[]:q?buscaBib(q).filter(b=>!b.yaEs&&!esTuyo(tuyos,b)).slice(0,10):parecidosBib(k,id);
   $("altList").innerHTML=mias.filter(esEj).map(fila(true)).join("")+mas.map(fila(false)).join("")
     +(bib.length?`<h2 class="blockt">De la biblioteca</h2>`+bib.map(b=>filaBib(b,`role="checkbox" aria-checked="false" onclick="marcaAltBib('${b.s}')"`)).join(""):"")
     +(mas.length||bib.length?"":`<div class="optsub" style="padding:8px 4px">${q?"Nada con «"+esc($("altq").value.trim())+"». Si no está en la lista, créalo desde «Agregar ejercicio».":"No hay otro que haga lo mismo. Busca el que quieras."}</div>`);}
@@ -3283,15 +3312,15 @@ function creaNueva(){const n=$("nrNom").value.trim().replace(/\s+/g," "),no=nomb
 /* ==== fin AGREGAR, ORDENAR Y EDITAR ======================================= */
 /* barra inferior de la rutina: empezar/continuar + finalizar (siempre visibles) */
 function routineCTA(k){const r=ROUTINES[k];if(!r)return "";
-  const st=sessStats(k),live=st.exDone>0,hv=hechosVista(k),n=hv.length,l=effList(k),falta=l.find(id=>hv.indexOf(id)<0);
+  const st=sessStats(k),live=st.exDone>0,hv=hechosVista(k),n=vistosHoy(k).length,l=effList(k),falta=l.find(id=>hv.indexOf(id)<0);
   const hoy=(histIndex()[today()]||[]).filter(x=>x.key===k),ult=hoy.length?hoy[0]:null;
   let note="";
   if(ult){note=`<div class="ctanote">${ic("check","xs")} Registrada hoy${ult.time?" a las "+ult.time:""}`
     +(ult.sets?" · "+ult.sets+" "+plural(ult.sets,"serie","series"):"")+(MINUTOS.indexOf(ult.recorte)>=0?" · versión de "+ult.recorte+" min":"")+`</div>`;}
-  /* HU-62: la misma cifra que el anillo, contada con la misma regla */
-  const sigue=!live&&n>0&&falta;
-  const prim=live?`${ic("play","sm solid")} Continuar · ${n} de ${st.exTotal} ${plural(n,"hecho","hechos")}`
-                 :sigue?`${ic("play","sm solid")} Seguir · ${n} de ${l.length} ${plural(n,"hecho","hechos")}`
+  /* HU-62: la misma cifra que el anillo, contada con la misma regla. Con solo un ejercicio
+     a medias no hay ninguno hecho que contar (HU-95) */
+  const sigue=!live&&hv.length>0&&falta,cifra=n?` · ${n} de ${l.length} ${plural(n,"hecho","hechos")}`:"";
+  const prim=live||sigue?`${ic("play","sm solid")} ${live?"Continuar":"Seguir"}${cifra}`
                  :`${ic("play","sm solid")} Empezar ${esc(planShort(k))}`;
   return `<div class="cta cta2" id="routCta">${note}
     <button class="btn" onclick="startRoutine(${sigue?`'${falta}'`:""})">${prim}</button>
@@ -3336,10 +3365,13 @@ function siguienteALaVista(seco){filaALaVista(document.querySelector("#routine .
 function filaALaVista(e,seco){const c=$("routCta");if(!e||!c)return;
   const alto=c.offsetHeight,q=e.getBoundingClientRect();if(q.top>=0&&q.bottom<=innerHeight-alto)return;
   $("routine").style.setProperty("--pie",alto+"px");aLaVista(e,seco);}
+/* HU-95: se llega a la rutina a por un ejercicio: su fila a la vista y con el destello de la
+   recien marcada, que espera a que entre la pantalla. Despues de que el navegador reponga
+   su desplazamiento */
+function veFila(id){Mov.tras(()=>{const v=$("editor").classList.contains("active")?"editor":"routine",e=document.querySelector(`#${v} .ex[data-ex="${id}"]`);if(!e)return;
+  (v==="editor"?aLaVista:filaALaVista)(e,true);if(!Mov.quieto){e.style.setProperty("--tras","var(--dur-screen)");e.classList.add("justdone");}});}
 /* el destello y el filo se quitan al acabar, no con un reloj aparte */
-$("routine").addEventListener("animationend",e=>{const c={flash:"justdone",filo:"filo"}[e.animationName];if(c)e.target.classList.remove(c);});
-function routineProgressText(k){const l=effList(k),n=hechosHoy(k).length;
-  return `${n} de ${l.length} ${plural(n,"hecho","hechos")} hoy`;}
+for(const v of ["routine","editor"])$(v).addEventListener("animationend",e=>{const c={flash:"justdone",filo:"filo"}[e.animationName];if(c)e.target.classList.remove(c);});
 /* HU-72: el anillo ya pintado gira hasta su nuevo punto. Pintarlo de nuevo le
    quitaba el de partida, y saltaba */
 function updateRoutineProgress(){const el=$("routProg");if(!el)return;const a=routineAvance(curRoutine);
@@ -3357,8 +3389,10 @@ function updateNextEx(realce){if(!curRoutine)return false;const id=siguienteEj(c
     if(es)otra=true;e.classList.toggle("filo",es&&!!realce&&!Mov.quieto);
     e.classList.toggle("next",es);if(d){d.classList.toggle("big",es);d.innerHTML=figuraFila(e.dataset.ex,es);}});return otra;}
 /* ---- HU-62: que es "hecho" y por donde sigue "Continuar" ----
-   Hecho hoy = con visto o con alguna serie en la sesion. El anillo, el boton
-   y la fila siguiente cuentan con esta misma regla. */
+   «Hecho», donde se lee (anillo, boton, Inicio, «Lo que queda», avisos), es lo que la
+   lista enseña con visto: con dos vistos y uno por la serie 2, son dos (HU-95). Para
+   seguir se mira ademas lo que tiene alguna serie: ahi no se vuelve a empezar */
+function vistosHoy(k,t){const ck=checksOn(t||today(),k);return effList(k,t).filter(id=>ck[id]);}
 function hechosHoy(k){const ck=checksFor(k),log=sessLog(k);
   return effList(k).filter(id=>ck[id]||(log[id]&&log[id].length));}
 /* lo hecho hoy a la vista: lo de la sesion viva y lo de las ya cerradas hoy
@@ -3657,9 +3691,31 @@ function figurasSinRed(){
    el descanso es la de lo que viene, sin nada que tocar */
 function figuraGuiado(id){const fig=figuraAnim(id);if(fig)return fig;
   const sl=figuraDe(id),viene=figuraViene(sl),mapa=viene?"":zonaSVG(id,"guiado");return viene||figTarde[sl]?figHueco(sl,id,"g",mapa):mapa;}
-function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
+function gverHTML(s,quieta){const sl=figuraDe(s.id),f=figuraGuiado(s.id);if(!f)return "";
+  /* HU-95: el mapa dice donde se nota y no como se hace. Sin dibujo, los pasos se leen ahi */
+  if((!sl||(window.FIGS||{})[sl]&&!FIGS[sl].d.length)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
+    return `<div class="gver gpasos" data-ex="${esc(s.id)}"${quieta?"":` onclick="openMas('como')"`}><div class="gpb"><span class="gvf">${zonaSVG(s.id,"apoyo")}</span><div class="gpt">${quieta?`<div class="gvl">${r}</div>`
+      :`<button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}. Ver todo">${r}<i>Ver todo</i></button>`}<ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div></div></div>`;}
   return quieta?`<div class="gver" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
     :`<div class="gver" data-ex="${esc(s.id)}" onclick="openMas('como')"><span class="gvf">${f}</span><button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}">${ic("bulb","sm")}<b>Cómo se hace</b></button></div>`;}
+
+/* con la letra mas grande en que caben todos los pasos junto al mapa; si no, solos; y si
+   ni asi, los primeros enteros y «Ver todo». Tambien al girar o si el hueco cambia */
+function cabenPasos(){const b=document.querySelector("#guided .gpb");if(!b)return;
+  const t=b.lastElementChild,l=[...t.querySelectorAll("li")],cabe=()=>t.scrollHeight<=t.clientHeight+1,
+    pon=(g,solo)=>{t.className="gpt"+g;b.classList.toggle("solo",solo);return cabe();};
+  l.forEach(x=>{x.hidden=false;x.className="";x.style.webkitLineClamp="";});
+  if(pon(" g2",false)||pon(" g1",false)||pon("",false)||pon("",true))return;
+  /* cuantos primeros entran enteros; sin el mapa, solo si asi son mas */
+  const entran=solo=>{pon(" mas",solo);let n=l.length;
+    do{n=Math.max(1,n-1);l.forEach((x,i)=>{x.hidden=i>=n;x.className=i===n-1?"sigue":"";});}while(n>1&&!cabe());
+    return cabe()?n:0;};
+  const sin=entran(true)||1;if(entran(false)<sin)entran(true);
+  /* ni el primero: las lineas que quepan */
+  if(!cabe()){l[0].className="corta";
+    l[0].style.webkitLineClamp=Math.max(1,Math.floor((t.clientHeight-l[0].offsetTop-4)/parseFloat(getComputedStyle(l[0]).lineHeight)));}}
+const pasosOjo=typeof ResizeObserver==="undefined"?null:new ResizeObserver(cabenPasos);
+function ponPasos(){cabenPasos();if(pasosOjo){pasosOjo.disconnect();const b=document.querySelector("#guided .gpb");if(b)pasosOjo.observe(b);}}
 
 /* Por que lado se esta mirando el cuerpo en el mapa de apoyo. Es lo UNICO que
    ese mapa no puede decir solo, porque enseña una silueta y no dos -- y es lo
@@ -3752,7 +3808,8 @@ function loadSess(){try{const s=jget("rp_session",null);
   return s;}catch(e){return null;}}
 /* si no cabe, la serie sigue en memoria (sessionLog) y en pantalla: se avisa
    para que no cierre la app creyendo que quedo guardada */
-function saveSess(s){if(!s)return null;if(!jset("rp_session",s))avisoLleno();return s;}
+let sesSuelta=null;   /* la rutina cuyas series no cupieron y siguen solo en memoria */
+function saveSess(s){if(!s)return null;sesSuelta=null;if(!jset("rp_session",s)){sesSuelta=s.key;avisoLleno();}return s;}
 function clearSess(){try{localStorage.removeItem("rp_session");}catch(e){}}
 function sessActive(k){const s=loadSess();return !!(s&&s.key===k&&s.date===today());}
 /* hay series de k en memoria; con el telefono lleno pueden no estar en disco */
@@ -3805,7 +3862,7 @@ function ensureSess(key,src){const s=loadSess();
 function touchSess(st,t){if(!curRoutine||!ROUTINES[curRoutine])return null;
   const s=enMemoria(curRoutine)?ensureSess(curRoutine,st==null?"check":"guided")
          :(sessActive(curRoutine)?loadSess():null);
-  if(!s)return null;
+  if(!s){if(enMemoria(curRoutine))sesSuelta=curRoutine;return null;}
   if(sessionLogKey===curRoutine){s.log=logSinVacios();
     /* sin saltados ni repaso la sesion queda igual que en v35 */
     if(sessSaltados.length)s.saltados=sessSaltados;else delete s.saltados;
@@ -3850,7 +3907,8 @@ function sessStats(k,date){const t=date||today(),s=loadSess();
     a.forEach(x=>{vol+=(x.w||0)*(x.reps||0);});}});
   list.forEach(id=>{if(ck[id]&&!done[id])ids[id]=1;});
   const mia=(s&&s.key===k)?s:null,st=mia?mia.startedAt:0;
-  return {sets:sets,vol:Math.round(vol),exDone:Object.keys(ids).length,exTotal:list.length,
+  /* exDone: con alguna serie o visto, lo que se guarda. hechos: los que se dicen (HU-95) */
+  return {sets:sets,vol:Math.round(vol),exDone:Object.keys(ids).length,exTotal:list.length,hechos:list.filter(id=>ck[id]).length,
     dur:durReal(mia,log),ids:Object.keys(ids),startedAt:st,pr:(mia&&mia.pr)?mia.pr:[]};}
 /* unico punto de escritura de una sesion terminada */
 function finishSession(k,from){
@@ -4359,7 +4417,7 @@ function renderWeek(){const p=planDias([0,1,2,3,4,5,6].map(d=>dOffset(todayDow()
   /* DISENO 9: un estado vacio explica que hacer. Sin plan, el riel eran siete
      "+" sin decir para que servian, y de el dependen la meta semanal, la racha
      y la adherencia. La frase solo sale mientras no haya ni un dia puesto. */
-  if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;
+  if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu constancia.</div>`;
   const el=$("weekCard");if(el)el.innerHTML=h;}
 /* la fila de una rutina en las hojas de elegir: la del riel, la de solo hoy y
    la de registrar en el calendario. fn: la funcion que recibe la elegida */
@@ -4457,7 +4515,11 @@ function chart(data,unit,opt){opt=opt||{};   /* opt.goal: linea de objetivo (HU-
   const dots=vals.map((v,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i===n-1?4:2.6}" fill="var(--primary)"/>`).join("");
   const rec=(n>1&&max>min)?`<circle cx="${X(iMax).toFixed(1)}" cy="${Y(max).toFixed(1)}" r="6" fill="none" stroke="var(--primary)" stroke-width="1.5" opacity=".5"/>`:"";
   const f1=(10*k).toFixed(1),f2=(9.5*k).toFixed(1),yd=(h-5*k).toFixed(1);
-  const lab=(v,y)=>`<text x="${w-padR}" y="${y.toFixed(1)}" text-anchor="end" font-size="${f1}" font-weight="700" fill="var(--mut)">${(opt.fmt||fmtW)(v)} ${unit==="reps"?plural(v,"rep","reps"):unit}</text>`;
+  /* HU-95: la cifra va en su esquina, y se aparta a la izquierda del punto final o del aro
+     del maximo si le caen encima. El ancho del texto se calcula por lo alto */
+  const gordos=[[n-1,4]].concat(rec?[[iMax,6.75]]:[]),lab=(v,y)=>{const t=(opt.fmt||fmtW)(v)+" "+(unit==="reps"?plural(v,"rep","reps"):unit),a=t.length*6.3*k;let x=w-padR;
+    gordos.forEach(([i,r])=>{const cx=X(i),cy=Y(vals[i]);if(cx+r>x-a&&cx-r<x&&cy+r>y-9.7*k&&cy-r<y+2.5*k)x=Math.max(padL+a,cx-r-2);});
+    return `<text x="${+x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="end" font-size="${f1}" font-weight="700" fill="var(--mut)">${t}</text>`;};
   let dl="";
   if(dated&&n>1)dl=`<text x="${padL}" y="${yd}" font-size="${f2}" font-weight="700" fill="var(--mut)">${diaFicha(String(data[0].date))}</text>`
     +`<text x="${w-padR}" y="${yd}" text-anchor="end" font-size="${f2}" font-weight="700" fill="var(--mut)">${diaFicha(String(data[n-1].date))}</text>`;
@@ -4614,7 +4676,7 @@ function openImport(fecha){pushHist({ov:"plan"});$("planTitle").textContent="Res
     ${trae<aqui?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${aqui-trae} ${plural(aqui-trae,"entreno","entrenos")} menos</div>`:""}
     ${actC<actA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${actA-actC} ${plural(actA-actC,"actividad","actividades")} menos</div>`:""}
     ${fotC<fotA?`<div class="copiamenos">${ic("alert","sm")} La copia trae ${fotA-fotC} ${plural(fotA-fotC,"foto","fotos")} menos</div>`:""}
-    ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")})</div>`:""}
+    ${st&&st.exDone?`<div class="copiamenos copiamedias">${ic("alert","sm")} También se pierde ${esc(ROUTINES[ab.key].name)}, que tienes a medias (${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")})</div>`:""}
     <div class="finempty">${sale} y ${entra}. ${actA||actC?`Actividades anotadas: ${actA||"ninguna"} aquí y ${actC||"ninguna"} en la copia. `:""}${fotA||fotC?`Fotos de progreso: ${fotA||"ninguna"} aquí y ${fotC||"ninguna"} en la copia. `:""}${fotM?(fotM===1?"Una foto de la copia no se pudo leer y no entra. ":fotM+" fotos de la copia no se pudieron leer y no entran. "):""}No se puede deshacer.<br>Solo cambian los datos de Mi Rutina; el resto de tu teléfono no se toca.</div>
     <button class="btn" onclick="closePlan();copiaReemplaza()">${ic("up","sm")} Reemplazar con la copia</button>
     <button class="btn sec" onclick="copiaConserva()">Conservar lo de este teléfono</button>`;
@@ -4809,7 +4871,7 @@ let conflicto=null;
 function openConflict(o,act){const k=curRoutine,st=sessStats(o),a=esc(ROUTINES[o].name),b=esc(ROUTINES[k].name);
   conflicto={o:o,k:k,act:act};pushHist({ov:"plan"});
   $("planTitle").textContent="Tienes "+ROUTINES[o].name+" a medias";
-  $("planBody").innerHTML=`<div class="finhead">${ic(routIcon(o),"sm")} ${a} · ${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")}`
+  $("planBody").innerHTML=`<div class="finhead">${ic(routIcon(o),"sm")} ${a} · ${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")}`
     +(st.sets?` · ${st.sets} ${plural(st.sets,"serie","series")}`:"")+`</div>
     <div class="finempty">Para empezar ${b}, ${a} se guarda como terminada con lo que llevas. Si solo querías mirar, vuelve: no se pierde nada.</div>
     <button class="btn" onclick="conflictBack()">${ic("left","sm")} Volver a ${a}</button>
@@ -4964,7 +5026,7 @@ function hacerPendientes(){const p=pendientes(curRoutine),i=p.length?pasoDe(step
    pendientes son los del aviso del final (sin series, sin visto y sin
    saltar); tocar uno lleva a su primera serie. */
 function openQueda(){const k=curRoutine,r=ROUTINES[k];if(!r)return;
-  const p=pendientes(k),st=sessStats(k),n=hechosHoy(k).length,M=effList(k).length;
+  const p=pendientes(k),st=sessStats(k),n=st.hechos,M=effList(k).length;
   pushHist({ov:"plan"});$("planTitle").textContent="Lo que queda";
   const filas=p.map(id=>`<div class="planopt" onclick="quedaIr('${id}')" role="button" tabindex="0"><div class="em ${r.cls}">${ic("play","sm solid")}</div>
       <div style="flex:1;min-width:0"><div>${esc(EX[id].name)}</div><div class="optsub">${metaOf(EX[id],doseHoy(k,id))}</div></div></div>`).join("");
@@ -5135,7 +5197,7 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
       <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
       <div class="val n${fmtDur(s.seconds).length}"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
-  $("guided").innerHTML=frame(inner,{pie:pie});abreHueco();
+  $("guided").innerHTML=frame(inner,{pie:pie});ponPasos();abreHueco();
   if(masAbierta()){if(mas.id!==s.id)cierraMas();else pintaMas();}}
 /* lo que se dice de la serie de ahora: la propuesta (sg), su porque y lo de la
    ultima vez en esta rutina (ll). Lo propuesto sale de lo ultimo que se hizo, en
@@ -5232,10 +5294,10 @@ function fmtDur(sec,total){return (total!=null?total:sec)>=120
 const LADO_S=5;
 function startTimer(lado){ensureSess(curRoutine,"guided");
   const s=steps[stepi],C=2*Math.PI*90,btn=$("startT"),tu=$("tu"),unidad=tu?tu.textContent:"",foco=btn&&document.activeElement===btn;ticR=4;diezV=false;
-  /* con la cuenta en marcha no hay nada que tocar: se va la barra entera. En un
-     sosten queda «Paré antes» (HU-41), en el sitio de «Iniciar» y con su guarda */
-  if(btn&&esHold(s.id))btn.parentNode.innerHTML=`<button class="gbtn sec" id="pareT" onclick="bajoElDedo();pareAntes()">Paré antes</button>`;
-  else if(btn)btn.style.display=btn.parentNode.style.display="none";
+  /* con la cuenta en marcha queda «Paré antes» (HU-41), en el sitio de «Iniciar» y con su
+     guarda. Tambien en el cardio (HU-95): sin el, cinco minutos de caminadora no se podian
+     dar por hechos a los tres */
+  if(btn)btn.parentNode.innerHTML=`<button class="gbtn sec" id="pareT" onclick="bajoElDedo();pareAntes()">Paré antes</button>`;
   if(foco&&$("pareT"))$("pareT").focus({preventScroll:true});
   if(!lado)dice("Cuenta en marcha: "+durHablada(s.seconds));
   tEnds=Date.now()+s.seconds*1000;const arc=$("arc");
@@ -5374,7 +5436,7 @@ function renderRest(sec,t){cuidaFoco();clearTimer();ticR=4;diezV=false;restR=sec
       <div class="val n${fmtDur(sec).length}"><b id="rv">${fmtDur(restR,sec)}</b><span>${sec>=120?"minutos":"segundos"}</span></div></div>
     ${holdRecien()}`,{rest:true,sigue:sigueHTML(),
     pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
-  dice("Descanso de "+durHablada(sec)+". "+hablado(nextStepLabel()));
+  ponPasos();dice("Descanso de "+durHablada(sec)+". "+hablado(nextStepLabel()));
   const arc=$("rarc"),CC=2*Math.PI*90;
   const upd=()=>{const ms=restEnds-Date.now();restR=Math.max(0,Math.ceil(ms/1000));const el=$("rv");
     if(el)el.textContent=fmtDur(restR,sec);
@@ -5530,7 +5592,7 @@ function renderTodayCard(w){tarjetaDia=today();tarjetaDesde=sinCerrarDesde();esp
       /* HU-34: mas de 3 h sin hacer nada es que se olvido cerrarla. Guardar pasa a
          ser lo primero y seguir queda debajo; la hoja no se abre sola */
       if(el0)el0.innerHTML=`<div class="today"><div class="kick">${h?`Sin cerrar desde la${h.getHours()===1?"":"s"} ${horaDe(h)}`:"En curso"}</div><div class="tt">${esc(ROUTINES[sv.key].name)}</div>
-        <div class="mt">${st.exDone} de ${st.exTotal} ${plural(st.exDone,"hecho","hechos")}${h?"":" \u00b7 sin cerrar"}${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>${descargaMt(sv.key)}
+        <div class="mt">${st.hechos} de ${st.exTotal} ${plural(st.hechos,"hecho","hechos")}${h?"":" \u00b7 sin cerrar"}${st.sets?" \u00b7 "+st.sets+" "+plural(st.sets,"serie","series"):""}</div>${descargaMt(sv.key)}
         ${h?`<button class="today-go" onclick="sordo();curRoutine='${sv.key}';openFinish()">Guardar</button>`+sigue(" sec","Seguir entrenando")
           :sigue("",ic("play","sm solid")+" Continuar")}${enlaces(sv.key)}</div>`;
       return;}}
@@ -5616,7 +5678,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
       <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow${r.sets.length?" series":""}"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
-      ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span><button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
+      ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span>${!rows.length&&esDeFuerza((ROUTINES[x.key]||{}).group)&&iaDisponible()?`<button type="button" class="exact" onclick="calSeries('${x.key}')">Añadir las series</button>`:""}<button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
         :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar sesión</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
     return `<div class="dayblock actblock"><div class="hitem"><div class="dot a">${ic("walk","sm")}</div>
@@ -5624,6 +5686,11 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
       <div class="mrow"><span class="mtag">Fuera de la app</span><button type="button" class="mdel" onclick="calActDel('${x.date}',${Number(x.t)||0})" aria-label="Quitar ${n}, ${m}">Quitar</button></div></div>`;}).join("");
   $("histBody").innerHTML=b+"</div>";recolocaAviso(true);}
 
+/* HU-95: el dia apuntado a mano se quedaba en «Sin series anotadas». El entrenador ya
+   sabe guardarlas ahi: se le deja la frase empezada, salvo que haya otra a medias */
+async function calSeries(k){const D=calSel;await entHabla();const el=$("entTxt");if(!el||el.value.trim()||!$("entov").classList.contains("show"))return;
+  el.value="Registra las series de "+ROUTINES[k].name+(D===today()?" de hoy: ":" del "+diaLargo(D)+": ");
+  el.focus();el.oninput();el.setSelectionRange(el.value.length,el.value.length);}
 /* ---- registrar a mano una rutina que no se anoto ese dia ---- */
 /* el historial se guarda de mas nuevo a mas viejo y se recorta a 200: por eso
    una sesion retroactiva se inserta en su sitio y no al principio */
@@ -6227,7 +6294,7 @@ function showNotif(title,body,opts){const o=Object.assign({body:body,icon:"icon-
 function remText(f){const hoy=f===today(),hechas=histIndex()[f]||[],plan=remModo(loadRem())==="plan",
     v=hoy&&rutinaHoy()||planDe(f,loadPlan().some(esNext)?rotaCtx(f):null),s=hoy&&loadSess(),min=k=>estMinutes(k,hoy?undefined:null)+" min";
   if(plan&&(hechas.length||!ROUTINES[v]))return null;
-  if(s&&s.date===f&&ROUTINES[s.key]){const st=sessStats(s.key),n=st.exTotal-st.exDone;
+  if(s&&s.date===f&&ROUTINES[s.key]){const st=sessStats(s.key),n=st.exTotal-st.hechos;
     if(st.exDone)return n>0?`Te ${plural(n,"queda","quedan")} ${n} ${plural(n,"ejercicio","ejercicios")} de ${planShort(s.key)}`:"Te falta finalizar "+planShort(s.key);}
   if(hechas.length)return "Hoy ya hiciste "+hechas[0].name;
   if(ROUTINES[v])return "Hoy toca "+planShort(v)+" · ~"+min(v);
@@ -6575,12 +6642,15 @@ function iaSinNegar(s){let q=s.replace(/[.,;:!?¡¿…()\n]+/g," , ").replace(/\
 /* lo que se dice de una lesion sin nombrar el dolor: «me torci el tobillo», «se me trabo la
    espalda», «la rodilla no me aguanta». Las palabras que solas dicen otra cosa (malo, jodido,
    abierta) piden una zona del cuerpo al lado */
-const IA_DANO=new RegExp("\\blastim|\\bh(?:ice|izo|ago) dano\\b|\\btorc(?:i|io|id[oa])\\b|\\bdesgarr|contractur|\\bse me trabo (?!la (?:polea|maquina|barra|app))|\\btrabad[oa] del?\\b|calambre|tendinit|tendinos|bursit|\\bhernias?\\b|\\barden?\\b|\\bardor|ciatic|lumbago|punzad|\\bme incomod|corrientaz|pinzad|resint|condromal|artros|artrit|\\bme tira\\b|\\bse me bloque|\\bnervio|\\bnudo en (?:el|la) "+IA_ZONAS+"|\\bme cai\\b|\\bqued\\w+ con (?:el|la) "+IA_ZONAS+"\\b|\\bme (?:romp|dobl|jal|pellizqu|resent|golpe|quem|esguinc)(?:i|e) (?:el|la|mi|un|algo)\\b"
+const IA_DANO=new RegExp("\\blastim|\\bh(?:ice|izo|ago) dano\\b|\\btorc(?:i|io|id[oa])\\b|\\bdesgarr|contractur|\\bse me trabo (?!la (?:polea|maquina|barra|app))|\\btrabad[oa] del?\\b|calambre|tendinit|tendinos|bursit|\\bhernias?\\b|\\barden?\\b|\\bardor|ciatic|lumbago|punzad|\\bme incomod|corrientaz|pinzad|resint|condromal|artros|artrit|\\bme tira\\b|\\bse me bloque\\w* (?!(?:el|la|mi) (?:cel|tel|app|pant|comp|cuent|tarj))|\\bnervio\\b|\\bnudo en (?:el|la) "+IA_ZONAS+"|\\bme cai\\b|\\bqued\\w+ con (?:el|la) "+IA_ZONAS+"\\b|\\bme (?:romp|dobl|jal|pellizqu|resent|golpe|quem|esguinc)(?:i|e) (?:el|la|mi|un|algo)\\b(?! (?:record|marca|pr\\b|pant|cami|zapat|tenis))"
+  +"|\\bno me puedo enderezar|\\bse me dobla (?:el|la) "+IA_ZONAS+"|\\bse me fue la fuerza|\\bme quede (?:doblad|ties)|\\bno puedo ni (?:caminar|agachar|mover|parar)|\\bno me sostiene|\\b"+IA_ZONAS+" se me (?:va|dobla|fue|sale|salio)\\b|\\b(?:un|el) (?:crack|crac|pop|tronido|chasquido)\\b|\\bando coj|\\bcoje(?:o|ando)\\b|\\bsangr(?:o|ando)\\b|\\bno muevo (?:el|la) "+IA_ZONAS+"|\\barrastro (?:el|la) p|\\bun bulto\\b|\\bme pegue (?:en|con)\\b|\\bse me cayo (?:el|la|un|una) \\w+ encima|\\bme (?:aplast|chingu|cargu)e (?:el|la|mi) "+IA_ZONAS+"|\\bmierda (?:el|la) "+IA_ZONAS+"|\\b(?:espalda|lumbar|cuello|hombro|rodilla|cadera|codo|muneca|tobillo)s? (?:baja )?(?:molid|fregad|reventad|ya no da)"
   +"|\\b(?:mat(?:a|o|ando)|jod\\w+|revienta|fastidi\\w+|friega|frieg\\w+|incomoda|resentid[oa]|ties[oa]|mal[oa]|fatal|hech[oa]s? polvo|dando lata|dando guerra|bloquead[oa]) (?:en |de |del )?(?:(?:el|la|los|las|mi) )?"+IA_ZONAS+"\\b"
-  +"|\\b"+IA_ZONAS+" (?:(?:me|se me|esta|la tengo|lo tengo|no me|que tengo|muy|ya|izquierd[oa]|derech[oa]) ){0,3}(?:mat(?:a|o|ando)|jod\\w+|revienta|fastidi\\w+|friega|incomoda|resentid[oa]|ties[oa]|fatal|hech[oa]s? polvo|dando lata|dando guerra|bloquead[oa]|trabad[oa]|mal[oa]|abiert[oa]|aguantan?|me tienen? mal|salen?|salio|truenan?)\\b"
+  +"|\\b"+IA_ZONAS+" (?:(?:me|se me|esta|la tengo|lo tengo|no me|que tengo|muy|ya|izquierd[oa]|derech[oa]) ){0,3}(?:mat(?:a|o|ando)|jod\\w+|revienta|fastidi\\w+|friega|incomoda|resentid[oa]|ties[oa]|fatal|hech[oa]s? polvo|dando lata|dando guerra|bloquead[oa]|trabad[oa]|mal[oa]|abiert[oa]|aguantan?|me tienen? mal|salen?|salio|truenan?)\\b(?! (?:muy |super )?(?:bien|buen|genial|perfect|brutal|mas ancho))"
   +"|\\b"+IA_ZONAS+"\\b[^.]{0,20}me fallan?\\b|\\bse me (?:sale|salio|va|fue) (?!la mano|el pie)(?:el|la) "+IA_ZONAS+"\\b|\\bno puedo (?:mover|levantar|doblar|estirar|girar|apoyar)(?: bien)? (?:el|la|los|las|mi) "+IA_ZONAS+"\\b");
+/* «hoy tirón, espalda y bíceps» es la rutina de ese dia */
+const IA_TIRON_Y=new RegExp("\\btiron, ?"+IA_ZONAS+"(?:,| y) \\w+","g");
 function detectarDolor(t){const s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  const q=iaSinNegar(s);return IA_DOLOR.some(r=>q.indexOf(r)>=0)||IA_DANO.test(q)||IA_TIRON.test(s.replace(IA_TIRON_ES,"$1$2$3$4$5"));}
+  const q=iaSinNegar(s.replace(/\bsin dolor no hay (?:ganancia|gloria|gan)\w*|\bno pain no gain/g," ")).replace(/\b(?:rutina|dia|sesion|clase|entreno|entrenamiento) de \w+/g,"rutina").replace(/\b(?:manos?|caderas?|pies?|piernas?) abiert\w+/g," ");return IA_DOLOR.some(r=>q.indexOf(r)>=0)||IA_DANO.test(q)||IA_TIRON.test(s.replace(IA_TIRON_ES,"$1$2$3$4$5").replace(IA_TIRON_Y," "));}
 /* ---- HU-06i: registrar series dictandolas ----
    Para cuando no se puede registrar a mano. Se dicta (Web Speech API) o se
    escribe (el microfono del teclado sirve igual) y se envia SOLO: el texto,
@@ -6830,9 +6900,9 @@ function iaPesosOk(t,pesos){let ok=true;if(/\blibras?\b|\blbs?\b/i.test(t))retur
 /* nombra un ejercicio del catalogo que no es de los dados (de dos palabras o
    mas: «caminadora» puede ser otra cosa; y «puente de gluteo» es el con banda
    si es el que se hizo) */
-function iaCitaAjeno(t,ids){const llano=x=>" "+iaLlano(x).replace(/\(.*?\)/g," ").replace(/[^a-z0-9ñ]+/g," ").trim()+" ",nom=id=>llano(EX[id].name);
-  const suyos=ids.filter(id=>EX[id]).map(nom).sort((a,b)=>b.length-a.length);let s=llano(t);suyos.forEach(n=>{s=s.split(n).join(" | ");});
-  return Object.keys(EX).some(id=>{const n=nom(id);return ids.indexOf(id)<0&&/\S \S/.test(n)&&s.indexOf(n)>=0&&!suyos.some(m=>m.indexOf(n)>=0);});}
+function iaCitaAjeno(t,ids){const llano=x=>" "+iaLlano(x).replace(/\(.*?\)/g," ").replace(/[^a-z0-9ñ]+/g," ").trim()+" ",nom=id=>[EX[id].name].concat(NOMBRE_ANTES[id]||[]).map(llano);
+  const suyos=[].concat(...ids.filter(id=>EX[id]).map(nom)).sort((a,b)=>b.length-a.length);let s=llano(t);suyos.forEach(n=>{s=s.split(n).join(" | ");});
+  return Object.keys(EX).some(id=>ids.indexOf(id)<0&&nom(id).some(n=>/\S \S/.test(n)&&s.indexOf(n)>=0&&!suyos.some(m=>m.indexOf(n)>=0)));}
 const IA_JERGA=/\b(rir|rpe|e?1rm|hipertrofia|volumen|reservas?|sobrecarga|tonelaje|al fallo)\b/i;
 const iaHabla=t=>!(goalPref()==="salud"&&IA_JERGA.test(t));
 const iaPensandoHTML=cancela=>`<div class="qwhy" role="status">${ic("bulb","xs")} Pensando…</div><button class="btn sec" onclick="${cancela}">Cancelar</button>`;
@@ -7868,7 +7938,7 @@ function todayTarget(k,id,LOGS,normal){const e=EX[id]||{};if(e.load!==true&&e.lo
         sinMas=e.load===false?!(warmIds()[id]||e.sinPasarTope):!!mancs&&!mancs.some(x=>x>w0+1e-9),
         pasos=sinMas&&completo&&tope&&!!ult[1]&&rangoLleno(e,rng,{sets:pedia(ult[1])},ult[1],w0)&&ult[1].sets.every(x=>repsDe(x)>=rng[1])?escalon(k,id,d):null,
         conSerie=x=>pasos&&pasos.serie?Object.assign(x,{serie:true}):x,
-        que=!pasos?"":pasos.banda?"Usa una banda más dura":pasos.alt?"Ya dominas este: prueba "+EX[pasos.alt].name:"";
+        que=!pasos?"":pasos.banda?"Usa una banda más dura":pasos.alt?"Ya dominas este: prueba "+sinParentesis(pasos.alt):"";
   if(pasos&&R.objetivo==="salud")return Object.assign({w:w0,reps:r1,mantiene:true,masDificil:true},pasos,{
     why:que?que+", o repítelo: mantenerlo es un logro":"Estás en tu techo con este material: mantenerlo ya es el objetivo"});
   if(que){const t=rng[1]+2,r=r1>=t?r1:e.load===true?t:r1+1;
@@ -8731,7 +8801,7 @@ function ejLista(logs){const l=Object.keys(logs).map(id=>({id:id,l:porFecha(logs
 const zonaNom=z=>z?FUERZA_ZONAS[z][0]:"Otros";
 /* las filas, con el filtro puesto. Buscando o por zona salen todas las que hay */
 function ejFilas(l,logs){const q=iaLlano(ejQ.trim()),fil=q||ejZ!=null,
-    v=fil?l.filter(x=>(ejZ==null||x.z===ejZ)&&iaLlano(x.n).indexOf(q)>=0):l;
+    v=fil?l.filter(x=>(ejZ==null||x.z===ejZ)&&iaLlano(EX[x.id]?nombresEj(x.id):x.n).indexOf(q)>=0):l;
   if(!v.length)return '<div class="exempty">Ninguno'+(q?' con «'+esc(ejQ.trim())+'»':'')+(ejZ!=null?' en '+zonaNom(ejZ):'')+'.</div>';
   return v.slice(0,fil||ejTodos?v.length:EJ_CORTA).map(x=>{const s=marcasDe(x.l),d=cambio8(s);
       return filaEj(x.id,logs,'<b>'+(s.length?fmtSet(bestSet(s[s.length-1].sets),x.id,true):x.l.length+' '+plural(x.l.length,"vez","veces"))+'</b>'

@@ -44,7 +44,7 @@
       const f=await listo(app),antes=rp(),n=lista(app,"gym_tiron").length,M=app.w.estMinutes("gym_tiron",null);
       await di(app,"agrega face pull a la rutina de espalda",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"})));
       expect(f.ll.length).toBe(1);const t=tarjeta(app);expect(cambio(antes)).toEqual([]);expect(enMemoria(app)).toBe(0);
-      expect(t).toContain("después de Pec deck inverso");expect(t).toContain("Va junto a Pec deck inverso");expect(t).toContain("Hombro posterior");expect(t).toMatch(new RegExp(M+" min .*"+(M+5)+" min"));expect(t).toContain("Pon la cuerda en la polea");
+      expect(t).toContain("después de Contractora inversa");expect(t).toContain("Va junto a Contractora inversa");expect(t).toContain("Hombro posterior");expect(t).toMatch(new RegExp(M+" min .*"+(M+5)+" min"));expect(t).toContain("Pon la cuerda en la polea");
       expect(!!app.$("#entLog .crfig svg, #entLog .crfig .fighueco")).toBe(true);
       await aplica(app);const id=propios(app)[0],c=app.leer("rp_custom")[id],l=lista(app,"gym_tiron");
       expect([propios(app).length,c.fig,c.zona,c.eq,c.pat,c.steps.length,c.de,c.load]).toEqual([1,"face-pull","delt_posterior","polea","aisla_hombro",3,"gym_tiron",true]);
@@ -87,6 +87,21 @@
       await di(app,"el jalón siempre está ocupado",propon(uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron",como:"alternativa",con:"jalon_pecho"})));
       expect(tarjeta(app)).toContain("se turna con Jalón al pecho");await aplica(app);expect(lista(app,"gym_tiron").length).toBe(n);expect(app.w.altDe("gym_tiron","jalon_pecho")[0]).toBe(propios(app)[0]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
 
+    /* a quien le toca el destello, y los fotogramas que tarda en llegar, con el reloj de verdad */
+    const cuadros=app=>Pruebas.tiempoReal(async()=>{for(let i=0;i<4;i++)await new Promise(ok=>app.w.requestAnimationFrame(ok));});
+    const destellos=(app,v)=>{const l=[];new app.w.MutationObserver(m=>m.forEach(x=>{if(x.target.classList.contains("justdone"))l.push(x.target.dataset.ex);})).observe(app.$("#"+v),{subtree:true,attributes:true,attributeFilter:["class"]});return l;};
+    /* «Ver la rutina» dejaba arriba del todo, y el recien agregado cuatro pantallas mas abajo */
+    test("«Ver la rutina» baja hasta el ejercicio que se agregó, por encima del botón, y lo resalta; el que ya existía y la alternativa, igual",async app=>{
+      const ve=async(k,id)=>{const l=destellos(app,"routine");toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");const f=()=>app.$('#routine .ex[data-ex="'+id+'"]');
+        await cuadros(app);const q=f().getBoundingClientRect(),c=app.$("#routCta").getBoundingClientRect();
+        expect([app.ev("curRoutine"),q.top>=0&&q.bottom<=c.top+1,[...new Set(l)]]).toEqual([k,true,Pruebas.reducido?[]:[id]]);};
+      await listo(app);await di(app,"agrega face pull a la de espalda",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"})));await aplica(app);await ve("gym_tiron",propios(app)[0]);
+      await listo(app);await di(app,"agrega pec deck a empuje",propon(uno("Pec deck",{rutina:"gym_empuje"})));await aplica(app);expect(propios(app)).toEqual([]);await ve("gym_empuje","pec_deck");
+      await listo(app);await di(app,"que el jalón se turne",propon(uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron",como:"alternativa",con:"jalon_pecho"})));await aplica(app);await ve("gym_tiron","jalon_pecho");
+      /* una rutina entera se ve desde arriba, como siempre */
+      await listo(app);await di(app,"rutina",propon(rutina("Completa",CUERPO())));await aplica(app);const l=destellos(app,"routine");toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");await cuadros(app);
+      expect([app.w.scrollY,l]).toEqual([0,[]]);});
+
     test("dos a la vez en la misma rutina, y quitar uno de la tarjeta deja el otro",async app=>{
       await listo(app);await di(app,"agrega face pull y dominadas",propon(uno("Face pull",{biblioteca:"face-pull",rutina:"gym_tiron"}),uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron"})));
       expect(ultima(app).c.length).toBe(2);suelta(app);app.$("#entLog .entcam .del").click();await aplica(app);expect(propios(app).map(i=>app.leer("rp_custom")[i].fig)).toEqual(["pull-up"]);});
@@ -110,6 +125,13 @@
       ["hack_squat","remo_maquina","curl_femoral_sentado"].forEach(id=>{const a=app.w.misAlt(k,id);expect([id,a.length<=2,a.every(x=>app.ev("ZONAS")[x].eq!=="maquina"&&app.w.mismaFuncion(id,x,true)&&!app.w.vetoGym(k,x))]).toEqual([id,true,true]);});expect(app.w.misAlt(k,"hack_squat").length>0).toBe(true);
       expect(JSON.stringify(app.leer("rp_rutinas"))).not.toMatch(/kg/i);
       toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(app.ev("JSON.stringify(Object.keys(ROUTINES).map(k=>[k,ROUTINES[k].list]))")).toBe(R);});
+
+    test("lo que trae una rutina recién creada no sale como «ajustado»; en una de la app que cambió la persona, sí",async app=>{
+      await listo(app);await di(app,"ármame un cuerpo completo",propon(rutina("Cuerpo completo",CUERPO())));await aplica(app);const [k]=nueva(app);
+      expect(Object.keys(app.leer("rp_doses")[k]).length).toBeGreaterThan(1);toca(app,"Ver la rutina");await app.hasta(()=>app.activa()==="routine",3000,"la rutina");
+      expect(app.$$("#routine .ex .chip.tiny").map(x=>llano(x.textContent))).toEqual([]);
+      app.w.jset("rp_doses",Object.assign(app.leer("rp_doses"),{gym_empuje:{press_banca_db:{sets:5}}}));app.w.openRoutine("gym_empuje");
+      expect(app.$$("#routine .ex .chip.tiny").map(x=>[x.closest(".ex").dataset.ex,llano(x.textContent)])).toEqual([["press_banca_db","ajustado"]]);});
 
     test("con ejercicios de la biblioteca, uno descrito y otro de la app; los que crea arrancan en esa rutina, y la tarjeta ofrece verla",async app=>{
       await listo(app);await di(app,"torso",propon(rutina("Torso raro",todos("caminadora","press_banca_db",ej("pull-up",{series:4,reps:6}),ej("Empuje de foca",{series:2,reps:14}),"elevaciones_laterales"),
@@ -160,7 +182,7 @@
 
     test("el material: solo con lo que tiene, o con lo que dice que hay para esta; y con lo de hoy, queda como la de hoy",async app=>{
       await listo(app,F.dueno,d=>{d.rp_prefs=Object.assign({},d.rp_prefs,{equipo:["banda","silla","wall"],material:"casa"});});
-      expect(await prueba(app,rutina("Casa",todos("marcha_sitio","sentadilla_goblet","remo_banda"),{grupo:"Casa",minutos:null}))).toContain("no tiene el aparato que pide Sentadilla goblet");
+      expect(await prueba(app,rutina("Casa",todos("marcha_sitio","sentadilla_goblet","remo_banda"),{grupo:"Casa",minutos:null}))).toContain("no tiene el aparato que pide Sentadilla copa (goblet)");
       const H=todos("sentadilla_aire","sentadilla_goblet","press_banca_db","remo_db","peso_muerto_rumano_db","elevaciones_laterales"),o={grupo:null,minutos:30,aparatos:["mancuerna"],hoy:true};
       /* con menos de los que hacen falta, no; con mancuernas y banco, si */
       expect(await prueba(app,rutina("Hotel",H.concat(ej("prensa_inclinada")),o))).toContain("Prensa inclinada");
@@ -209,7 +231,8 @@
       REP=[["lunes","Completo A"],["martes","descanso"],["miércoles","descanso"],["jueves","Completo B"],["viernes","descanso"]];
     test("varias rutinas y su reparto en un solo toque; las que tenía se quedan y los días no citados también; se deshace entera",async app=>{
       await listo(app);const antes=rp(),p0=app.leer("rp_plan"),n=app.ev("Object.keys(ROUTINES).length");
-      await di(app,"organízame la semana en dos días",propon(semana([A,B],REP)));const t=tarjeta(app);expect(t).toContain("con 2 rutinas nuevas");expect(t).toMatch(/Completo A · 6 ejercicios, \d+ min/);expect(t).toContain("siguen guardadas");expect(t).toContain("La meta pasa a 2 días");expect(app.$$("#entLog .entcard details[open]").length).toBe(0);
+      /* les sobra tiempo: la app lo devuelve una vez, y si insiste, sale */
+      await di(app,"organízame la semana en dos días",propon(semana([A,B],REP)),propon(semana([A,B],REP)));expect(vuelve(app.w.__iaFalsa)).toMatch(/^No se enseñó nada\. Falla:\n- 1 \(crear_semana\): Completo B dura \d+ min de los 60 que tiene.*sobra tiempo/);const t=tarjeta(app);expect(t).toContain("con 2 rutinas nuevas");expect(t).toMatch(/Completo A · 6 ejercicios, \d+ min/);expect(t).toContain("siguen guardadas");expect(t).toContain("La meta pasa a 2 días");expect(app.$$("#entLog .entcard details[open]").length).toBe(0);
       await aplica(app);const ks=nueva(app),p=app.leer("rp_plan");expect(ks.length).toBe(2);expect(app.ev("Object.keys(ROUTINES).length")).toBe(n+2);expect([p[0],p[3],p[1],p[2],p[4],p[5],p[6]]).toEqual([ks[0],ks[1],"rest","rest","rest",p0[5],p0[6]]);
       ks.forEach((k,i)=>expect(t).toContain("Completo "+"AB"[i]+" · "+app.w.puestosFijos(k).filter(x=>!x.w).length+" ejercicios, "+app.w.estMinutes(k,null)+" min"));
       toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);});
@@ -225,9 +248,21 @@
 
   escenario("Crear · rehacer una que ya tiene (HU-90)",F.dueno,()=>{
     const CORTA=()=>todos(ej("caminadora",{segundos:180}),"elevaciones_laterales","press_hombro_db","press_banca_db",ej("fondos_paralelas",{series:2}),"extension_triceps_db");
+    test("los descansos que cambian se ven con el de antes, también si es lo único; y calentar dice cuánto",async app=>{
+      await listo(app);const l=lista(app,"gym_empuje"),d=id=>app.w.dose("gym_empuje",id,true).rest,con=o=>l.map(x=>ej(x,o[x]?{descanso_s:o[x]}:{})),antes=rp();
+      expect([d("press_banca_db"),d("elevaciones_laterales")]).toEqual([120,60]);
+      expect(await prueba(app,rehace("gym_empuje",con({press_banca_db:180,elevaciones_laterales:45})))).toBe("");
+      /* a la vista, no en un pliegue */
+      const t=app.$$("#entLog .entcard").pop().querySelector(".crej").textContent.replace(/\s+/g," ");
+      expect(t).toMatch(/Press de pecho con mancuernas, descanso ?2 min 3 min/);expect(t).toMatch(/Elevaciones laterales, descanso ?1 min 45 s/);expect(t).toMatch(/Dura ?\d+ min \d+ min/);
+      await aplica(app);expect([d("press_banca_db"),d("elevaciones_laterales")]).toEqual([180,45]);toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);
+      expect(await prueba(app,rehace("gym_empuje",con({press_banca_db:120})))).toContain("queda igual que ahora: ni ejercicios, ni series, ni descansos");
+      expect(await prueba(app,rutina("Completa",CUERPO(),{a_proposito:true}))).toBe("");expect(tarjeta(app)).toContain("Calentar: Caminadora (3 min)");});
+
     test("«hazla de 40 minutos»: dice cuánto dura antes y después, qué sale y qué entra, conserva su orden y las demás no cambian",async app=>{
       await listo(app);const antes=rp(),M0=app.w.estMinutes("gym_empuje",null),l0=lista(app,"gym_empuje"),otra=JSON.stringify(lista(app,"gym_tiron"));
-      await di(app,"hazme empuje de 40 minutos",propon(rehace("gym_empuje",CORTA(),{minutos:40})));const t=tarjeta(app),m=/Dura.*?(\d+) min.*?(\d+) min/.exec(t);expect(+m[1]).toBe(M0);expect(+m[2]<=40).toBe(true);
+      /* recorta de mas y deja musculos por debajo de su meta: vuelve una vez */
+      await di(app,"hazme empuje de 40 minutos",propon(rehace("gym_empuje",CORTA(),{minutos:40})),propon(rehace("gym_empuje",CORTA(),{minutos:40})));expect(vuelve(app.w.__iaFalsa)).toMatch(/Empuje dura \d+ min de los 40 que tiene: sobra tiempo/);const t=tarjeta(app),m=/Dura.*?(\d+) min.*?(\d+) min/.exec(t);expect(+m[1]).toBe(M0);expect(+m[2]<=40).toBe(true);
       expect(t).toContain("Entra: Extensión de tríceps sobre la cabeza");expect(t).toMatch(/Sale: .*Remo sentado en máquina/);expect(t).toMatch(/Fondos en paralelas ?3 × 9 2 × 9/);
       await aplica(app);const l=lista(app,"gym_empuje");expect(app.w.estMinutes("gym_empuje",null)).toBe(+m[2]);expect(l.slice().sort()).toEqual(CORTA().map(x=>x.ejercicio).sort());
       const v=l.filter(x=>l0.indexOf(x)>=0);expect(v).toEqual(l0.filter(x=>l.indexOf(x)>=0));expect(l[0]).toBe("caminadora");expect(JSON.stringify(lista(app,"gym_tiron"))).toBe(otra);expect(app.w.dose("gym_empuje","press_banca_db",true)).toEqual(app.w.dose("gym_empuje","press_banca_db",true));

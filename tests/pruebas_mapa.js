@@ -337,7 +337,7 @@
        direcciones de los creditos: lo que queda es lo que se pinta o se dice */
     test("en el código, ningún texto dice «GitHub», «localStorage» ni «Ultima» sin tilde, ni los músculos y aparatos sin la suya",async()=>{
       for(const a of ["index.html","sw.js","manifest.webmanifest"]){
-        const s=(await (a==="index.html"?Pruebas.fuente():lee(a))).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"")
+        const s=(await (a==="index.html"?Pruebas.fuente():fetch("../"+a,{cache:"no-store"}).then(r=>r.text()))).replace(/\/\*[\s\S]*?\*\//g,"").replace(/<!--[\s\S]*?-->/g,"")
           .replace(/Object\.keys\(localStorage\)|\blocalStorage\./g,"").replace(/https:\/\/[^"'\s]+/g,"");
         const m=s.match(VETADO);expect(m?a+": …"+s.slice(Math.max(0,m.index-60),m.index+40)+"…":"").toBe("");}});
     test("en pantalla, tampoco, en ninguna pestaña, rutina, guiado ni hoja",app=>{

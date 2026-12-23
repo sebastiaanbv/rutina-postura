@@ -2581,7 +2581,7 @@
         expect({[g]:paso(ver(app,g,SS,FA,dos(FA,[14,14],[14,14],3)))}).toEqual({[g]:nada});
         const t=ver(app,g,SS,FA,dos(FA,[12,12],[12,12],3),L);
         expect({[g]:paso(t)}).toEqual({[g]:A});expect(t.w).toBe(3);
-        expect(t.why).toBe(g==="masa"?"Ya dominas este: prueba Sentadilla goblet, o estira a 14":"Ya dominas este: prueba Sentadilla goblet, o repítelo: mantenerlo es un logro");
+        expect(t.why).toBe(g==="masa"?"Ya dominas este: prueba Sentadilla copa, o estira a 14":"Ya dominas este: prueba Sentadilla copa, o repítelo: mantenerlo es un logro");
         /* la sesion anterior con otro peso no dice nada de este */
         const l=dos(FA,[12,12],[12,12],3);l[0].sets.forEach(s=>{s.w=2;});
         expect({[g]:paso(ver(app,g,SS,FA,l,L))}).toEqual({[g]:nada});});});

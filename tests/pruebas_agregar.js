@@ -38,6 +38,38 @@
       expect([arriba(),!!fin()]).toEqual([true,false]);busca(app,"remo");expect([arriba(),!!fin()]).toEqual([false,true]);
       busca(app,"zzzz");expect([arriba(),!!fin()]).toEqual([true,false]);busca(app,"pendlay");fin().click();expect(app.texto("#swapTitle")).toBe("Nuevo ejercicio");expect(v(app,"cx_name")).toBe("pendlay");});
 
+    /* a quien le toca el destello, y los fotogramas que tarda en llegar, con el reloj de verdad */
+    const cuadros=app=>Pruebas.tiempoReal(async()=>{for(let i=0;i<4;i++)await new Promise(ok=>app.w.requestAnimationFrame(ok));});
+    const destellos=(app,v)=>{const l=[];new app.w.MutationObserver(m=>m.forEach(x=>{if(x.target.classList.contains("justdone"))l.push(x.target.dataset.ex);})).observe(app.$("#"+v),{subtree:true,attributes:true,attributeFilter:["class"]});return l;};
+    /* buscar «jalón al pecho» en Tirón enseñaba solo los parecidos y ofrecia crear otro igual */
+    test("lo que ya está en la rutina se dice arriba y lleva hasta él, sin invitar a crear un repetido",async app=>{
+      const T="gym_tiron",J="jalon_pecho",filas=()=>app.$$("#addList [data-ya]"),crea=()=>[app.$("#addNueva").getClientRects().length>0,!!app.$("#addFin button")];
+      limpio(app,masa());const antes=app.foto();await abre(app,T);expect(filas()).toHaveLength(0);
+      for(const t of ["jalón al pecho","Jalon pecho"]){busca(app,t);expect([t,filas().map(x=>x.dataset.ya),crea()]).toEqual([t,[J],[false,false]]);}
+      expect(txt(filas()[0])).toContain("Ya está en esta rutina");expect(app.$("#addList .planopt")===filas()[0]).toBe(true);expect(bib(app).length).toBeGreaterThan(0);
+      /* una palabra suelta puede ser otro: se dice igual, y crear uno queda al final */
+      busca(app,"remo");expect([filas().length>0,crea()]).toEqual([true,[false,true]]);
+      /* lo que no esta, como siempre */
+      busca(app,"press landmine");expect([filas().length,crea()]).toEqual([0,[false,true]]);busca(app,"zzzz");expect([filas().length,crea()]).toEqual([0,[true,false]]);
+      /* un toque cierra la hoja y baja hasta su fila, sin escribir nada; tambien desde el editor */
+      const v=()=>app.activa(),llega=async()=>{const l=destellos(app,v());busca(app,"jalón al pecho");filas()[0].click();await seCierra(app,"swapov");const f=()=>app.$("#"+v()+' .ex[data-ex="'+J+'"]');
+        await cuadros(app);const q=f().getBoundingClientRect(),c=v()==="routine"?app.$("#routCta").getBoundingClientRect().top:app.w.innerHeight;
+        expect([v(),q.top>=0&&q.bottom<=c+1,[...new Set(l)]]).toEqual([v(),true,Pruebas.reducido?[]:[J]]);};
+      await llega();expect(v()).toBe("routine");app.w.openEditor(T);oye(app);app.w.openAddEx(T);oye(app);await llega();expect(v()).toBe("editor");expect(app.foto()).toEqual(antes);});
+
+    test("con un aparato elegido, lo que ya está y no es de ese aparato no sale: se dice dónde está, sin invitar a repetirlo",async app=>{
+      const ya=()=>app.$$("#addList [data-ya]").map(x=>x.dataset.ya),chip=t=>app.$$("#addEq button").find(b=>txt(b)===t).click(),crea=()=>[app.$("#addNueva").getClientRects().length>0,!!app.$("#addFin button")];
+      limpio(app,masa());await abre(app,"gym_tiron");busca(app,"jalón al pecho");expect(ya()).toEqual(["jalon_pecho"]);
+      chip("Banda elástica");expect([ya(),crea()]).toEqual([[],[false,false]]);expect(app.texto("#addList")).toContain("Hay uno más con otro aparato: quita el filtro «Banda elástica» para verlo.");
+      /* tambien cuando con ese aparato no queda nada que enseñar */
+      chip("Pared");expect([ya(),bib(app),crea()]).toEqual([[],[],[false,false]]);expect(app.texto("#addList")).toContain("Hay uno más con otro aparato");
+      chip("Máquina");expect(ya()).toEqual(["jalon_pecho"]);chip("Máquina");expect(ya()).toEqual(["jalon_pecho"]);app.reiniciarMemoria();});
+
+    test("si hoy quedó fuera, lo dice y no lleva a una fila que no está",async app=>{
+      limpio(app,Object.assign(masa(),{rp_session:{v:1,key:K,date:F.fecha(0),startedAt:Date.now(),lastAt:Date.now(),log:{},recorte:{min:30,quitar:["elevaciones_laterales"],series:{}}}}));await abre(app);
+      expect(!!app.$('#routine .ex[data-ex="elevaciones_laterales"]')).toBe(false);busca(app,"elevaciones laterales");const f=app.$('#addList [data-ya="elevaciones_laterales"]');
+      expect(txt(f)).toContain("Ya está en esta rutina; hoy queda fuera");f.click();await app.espera(60);expect(visible(app,"swapov")).toBe(true);expect(!!app.$("#addFin button")).toBe(false);app.reiniciarMemoria();});
+
     test("si solo está en la biblioteca, no invita a crearlo",async app=>{
       limpio(app,masa());await abre(app);busca(app,"pendlay");expect(bib(app).length).toBeGreaterThan(0);expect(app.texto("#addList")).toBe("");});
 

@@ -256,7 +256,7 @@
       +'for(let d=0;d<7;d++){const v=p[d],cls=["day"];if(d===todayDow())cls.push("on");if(v==="rest")cls.push("rest");else if(v&&ROUTINES[v])cls.push("d-"+routColor(v));'
       +'const icn=v==="rest"?"moon":(v&&ROUTINES[v])?routIcon(v):"plus";'
       +'h+=`<div class="${cls.join(" ")}" onclick="openPlan(${d})" role="button" tabindex="0"${d===todayDow()?\' aria-current="date"\':""} aria-label="${mayus(DOWLONG[d])}: ${planShort(v)==="+"?"sin asignar":esc(planShort(v))}. Cambiar"><div class="d">${DOW[d]}</div><div class="tag"><span class="tx">${esc(planShort(v))}</span>${ic(icn,"xs")}</div></div>`;}'
-      +'h+=`</div>`;if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu adherencia.</div>`;'
+      +'h+=`</div>`;if(!p.some(v=>v)) h+=`<div class="hint">Toca un día para asignarle una rutina o marcarlo como descanso. De aquí salen tu racha y tu constancia.</div>`;'
       +'const el=document.createElement("div");el.innerHTML=h;return el.innerHTML;}',
     weekGoal:'function(){const p=loadPlan();const n=p.filter(v=>v&&GYMKEYS.indexOf(v)>=0).length;return n||3;}',
     adherence:'function(){const rows=histRows(),from=dOffset(27),plan=loadPlan();const planned=plan.filter(v=>GYMKEYS.indexOf(v)>=0).length*4;'
@@ -345,8 +345,8 @@
       const vistos=[],di=()=>{const x=app.w.remText(app.w.today());vistos.push(x);return x;};
       /* a medias: 3 de 14, lo mismo que dice la tarjeta de hoy */
       const E=enMarcha();Object.assign(E,rem("plan"));pon(app,E);const st=app.w.sessStats(GE);
-      expect(app.texto("#todayCard")).toContain(st.exDone+" de "+st.exTotal);
-      expect(di()).toBe("Te quedan "+(st.exTotal-st.exDone)+" ejercicios de Empuje");
+      expect(app.texto("#todayCard")).toContain(st.hechos+" de "+st.exTotal);
+      expect(di()).toBe("Te quedan "+(st.exTotal-st.hechos)+" ejercicios de Empuje");
       const l=app.w.effList(GE),marca=n=>{const ck={};l.slice(0,n).concat("press_banca_db").forEach(id=>{ck[id]=true;});app.w.jset("rp_checks",{[app.w.today()]:{[GE]:ck}});};
       marca(l.length-1);expect(di()).toBe("Te queda 1 ejercicio de Empuje");
       marca(l.length);expect(di()).toBe("Te falta finalizar Empuje");

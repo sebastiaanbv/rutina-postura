@@ -358,7 +358,6 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .delta{padding:3px 9px;font-size:var(--t-xs);flex:0 0 auto;background:var(--line);color:var(--tx2)}
   .delta.up{background:var(--primary-tint);color:var(--primary-ink)}
   .b-diario{background:var(--accent-tint);color:var(--accent-ink)}
-  .b-carga{background:var(--load-tint);color:var(--load-ink)}
   .b-calent,.b-opcional{background:var(--sunk);color:var(--mut)}
   .zonatag{color:var(--accent-ink);border-radius:0;font-size:var(--t-xs);margin:0 0 var(--s2)}
   /* área de toque cómoda sin agrandar el control */
@@ -588,7 +587,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      ser la siguiente se ve el doble de ancho un momento */
   .ex.justdone{isolation:isolate}
   .ex.justdone::after,.ex.filo::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:var(--primary)}
-  .ex.justdone::after{z-index:-1;border-radius:inherit;animation:flash var(--dur-ring) linear}
+  .ex.justdone::after{z-index:-1;border-radius:inherit;animation:flash var(--dur-ring) linear var(--tras,0s)}
   .ex.filo::before{right:auto;width:6px;animation:filo var(--dur-ring) linear}
   /* mientras la lista se recoloca (Mov.flip) cada fila lleva su fondo y el
      bloque no la recorta: el bloque ya mide lo de despues y ella aun va de camino */
@@ -973,6 +972,28 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .gvl{position:absolute;right:0;bottom:0;display:inline-flex;align-items:flex-end;justify-content:flex-end;gap:4px;min-width:44px;min-height:44px;
     padding:0 10px 7px;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-xs);cursor:pointer}
   .gvl b{font-weight:var(--w-semi)}
+  /* HU-95: sin dibujo, los pasos a la vista junto al mapa, que va mas pequeño. La letra
+     y cuantos se ven los decide cabenPasos() */
+  .gpasos{min-height:max(100px,calc(228px - 8rem))}
+  .gpb{position:absolute;inset:0;display:flex;align-items:center;gap:var(--s3);padding:0 var(--s3)}
+  .gpb .gvf{position:static;flex:0 0 clamp(52px,24%,140px);height:calc(100% - 2*var(--s2));max-height:320px}
+  .gpt{position:relative;flex:1;min-width:0;max-height:100%;overflow:hidden;padding:10px 0 var(--s2)}
+  /* 44 px para el dedo y uno de texto para la vista */
+  .gpb .gvl{position:static;display:flex;align-items:center;justify-content:flex-start;width:100%;margin:-10px 0 -11px;padding:0;color:var(--mut);font-size:var(--t-sm)}
+  .gpb .gvl b{display:inline} .gpb div.gvl{min-height:0;margin:0 0 var(--s1)}
+  .gvl i{display:none;margin-left:auto;font-style:normal;font-weight:var(--w-bold);color:var(--primary-ink);text-decoration:underline;text-underline-offset:3px}
+  .gpt.mas .gvl i{display:inline}
+  .gpt ol{list-style:none;margin:0;padding:0;counter-reset:p;color:var(--tx);font-size:var(--t-base);line-height:1.35}
+  .gpt.g1 ol{font-size:var(--t-md)} .gpt.g2 ol{font-size:var(--t-lg)}
+  .gpt li{position:relative;padding-left:1.35em;overflow-wrap:anywhere} .gpt li+li{margin-top:.35em}
+  .gpt li[hidden]{display:none} .gpt li.sigue:after{content:" …"}
+  .gpt li:before{counter-increment:p;content:counter(p);position:absolute;left:0;top:0;font-weight:var(--w-bold);color:var(--primary-ink)}
+  .gpt li.corta{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+  /* sin sitio, manda el texto: el mapa esta en «Cómo se hace». Y en una pantalla baja el
+     anillo no crece con la letra a costa de los pasos */
+  .gpb.solo .gvf{display:none}
+  @container (max-height:112px){.gpb .gvf{display:none}}
+  .stage:has(.gpasos) .ring{width:max(200px,min(12.5rem*var(--fk),100%,50dvh - 120px))}
   .gctl,.gacts{display:flex;flex-direction:column;gap:var(--s2)}
   /* la linea de ayuda: texto y nada mas; lo que hay detras, en «Más» */
   .gayuda,#guided .previo{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:44px;margin:0;padding:3px 2px;
@@ -1176,10 +1197,11 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .stepper.sunk{background:var(--sunk);border:1px solid var(--line);box-shadow:none}
   .stepper .lab{text-align:center}
   /* HU-42: «Peso · por mancuerna» es una frase y en versales y negrita no cabe
-     en media pantalla de 320 px: la fila entera va en minusculas y mas fina.
-     Con la letra grande parte por el punto; desde ahi las dos etiquetas guardan
+     en media pantalla de 320 px: va en minusculas y mas fina, y asi todas las de
+     la serie, para que no cambien de voz de un ejercicio a otro (HU-95).
+     Con la letra grande la frase parte por el punto; desde ahi las dos etiquetas guardan
      dos lineas, parta o no, y las dos cifras quedan a la misma altura */
-  .logrow.frase .lab{text-transform:none;letter-spacing:0;font-weight:var(--w-body)}
+  .logrow .lab{text-transform:none;letter-spacing:0;font-weight:var(--w-body)}
   .logrow.frase .lab span{display:inline-block;max-width:100%}
   @container (max-width:7.2em){.logrow.frase .lab{min-height:2.9em;align-content:end}}
   .stepper .row{display:flex;align-items:center;justify-content:space-between;gap:var(--s2) var(--s1);margin-top:6px}
@@ -1358,6 +1380,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .calladd .ic{width:16px;height:16px}
   .dayblock .mrow{display:flex;align-items:center;justify-content:space-between;
     gap:var(--s2);padding:0 14px 11px}
+  /* en el alto del renglon, sin perder los 44 px de toque; con la letra grande baja de linea */
+  .dayblock .mrow{flex-wrap:wrap} .dayblock .mrow .exact{margin:calc((1.4em - 44px)/2) 0;padding:0;white-space:nowrap}
   .dayblock .mtag{font-size:var(--t-2xs);font-weight:var(--w-bold);letter-spacing:.04em;
     text-transform:uppercase;color:var(--mut)}
   .dayblock .mdel{border:none;background:none;color:var(--mut);font-family:inherit;
@@ -1836,6 +1860,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #entLog .caveatbox{margin:0}
   .entyo{align-self:flex-end;max-width:86%;background:var(--primary-tint);color:var(--primary-ink);border-radius:var(--r-lg);padding:10px 14px;white-space:pre-wrap}
   .entpiensa{color:var(--mut)}
+  #entCuida{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);padding:var(--s2) var(--gut);font-size:var(--t-base);color:var(--tx2)} #entCuida[hidden]{display:none}
+  @media (max-height:500px){#entCuida{flex:none;flex-wrap:nowrap;overflow-x:auto;padding-bottom:0} #entCuida>*{flex:none} #entLog{padding-block:var(--s2)}}
+  #entCuida .minibtn{margin:0;min-height:44px;display:inline-flex;align-items:center;gap:4px}
   .entpiensa::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:var(--s2)}
   .entno{margin:auto 0;display:flex;flex-direction:column;gap:var(--s3)}
   .entno .fh,.entcard .fh,.entpanel .fh{margin:0}
@@ -1851,7 +1878,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcam li .q{flex:1 1 7em;min-width:0;color:var(--tx2)}
   .entcam li .v{flex:1.2 1 9em;min-width:0}
   .entcam li .a{color:var(--mut)} .entcam li .ic{margin:0 4px;color:var(--mut)}
-  .entcam .fh{margin-top:6px}
+  .entcam .fh,.entcu .fh+.fh{margin-top:6px}
   /* HU-90: los ejercicios de una rutina, con sus series alineadas a la derecha; el resto, plegado */
   #entLog .crej{gap:0} .crej li{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:var(--s3);align-items:baseline;padding:6px 0}
   .crej li+li{border-top:1px solid var(--line)}
@@ -2084,6 +2111,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .gctl{grid-area:3/2/6/3}
     #guided .gacts{grid-area:4/1;padding:var(--s2) 0 0}
     #guided .stage>.gver{grid-area:5/1/7/2;min-height:max(60px,calc(228px - 8rem));max-height:calc(100dvh - 14rem)}
+    #guided .stage>.gpasos{min-height:100px}
+    /* con el nombre largo la columna crece: la cuenta, arriba, que el boton no la tape */
+    #guided .stage:has(.gpasos) .gctl{align-self:start}
   }
   @media (min-width:640px){#guided>:is(.done,.donepie){width:100%;max-width:600px;margin-inline:auto}}
   /* con alto de sobra, nombre y serie tambien a la derecha, y la figura se queda con
