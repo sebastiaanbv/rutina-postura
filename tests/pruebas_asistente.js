@@ -1576,6 +1576,10 @@
       f=await ve([1,2,3,4],una);expect(f.llamadas).toHaveLength(1);expect(filaRev(f,"Pecho").slice(2)).toEqual(["2","4","2","100 %","sí"]);
       expect(filasRev(app).map(x=>x.querySelector("b").textContent)).toEqual([app.ev("EX")[FL].name]);});
 
+    test("a quien anotó una molestia no se le pide completar lo de ese músculo",async app=>{
+      const pide=async(o)=>{await revisa(app,hizo(app,[1,2,3,4],o),[]);return sinMas(app);},cinco={rp_doses:{[K]:{[PB]:{sets:5}}}},mas=x=>({mas:Object.assign({},cinco,x),pecho:[12,12,13,13]});
+      expect(await pide(mas())).toBe(TRAE("pecho")+LUNES);expect(await pide(mas({rp_pain:{[PB]:[F.fecha(3)]}}))).toBe("Tus series se quedan como están."+LUNES);});
+
     test("con menos de dos semanas no hay revisión, y con menos de dos enteras no se juzga: suma donde el plan no llega",async app=>{
       const D=n=>conIA({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:PMASA,rp_logs:{[PB]:[unaSerie(n),unaSerie(0)]}});
       await verRev(app,D(12));expect(cajaRev(app).innerHTML).toBe("");

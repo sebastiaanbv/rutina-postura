@@ -7405,7 +7405,7 @@ function iaRevVale(p,D){const f=p&&D.filas.find(x=>x.k===p.k&&x.id===p.id),salud
 /* sin propuestas: si lo que va corto ya esta en su plan y no lo hizo entero, eso, que lo sabe la app sin preguntar otra vez.
    Primero, cuanto hace de todo el plan, si es bastante menos: de cada musculo cuenta hasta lo que el plan pone, que pasarse
    en uno no tapa el que falta. Si no, el musculo al que mas le falta */
-function iaRevSinNada(D){const P=D.plan,l=Object.keys(P).filter(m=>P[m].n&&D.media(m)<D.meta[m]&&(!P[m].falta||P[m].poco)&&!(P[m].parte>.999)).sort((a,b)=>D.meta[b]-D.media(b)-D.meta[a]+D.media(a)),
+function iaRevSinNada(D){const P=D.plan,l=Object.keys(P).filter(m=>P[m].hacer).sort((a,b)=>D.meta[b]-D.media(b)-D.meta[a]+D.media(a)),
     en=Object.keys(P).filter(m=>P[m].n&&P[m].hace!=null),pone=en.reduce((s,m)=>s+P[m].n,0),hace=en.reduce((s,m)=>s+Math.min(P[m].n,P[m].hace),0);
   return !l.length?"Tus series se quedan como están.":en.length&&vaCorto(hace,pone)?"En las últimas semanas hiciste el "+Math.floor(100*hace/pone+1e-6)+" % de tu plan: complétalo antes de sumar."
     :"Tu plan ya trae series de "+(MUSCNAME[l[0]]||l[0]).toLowerCase()+" que aún no haces: complétalo antes de sumar.";}
@@ -9429,11 +9429,12 @@ function planMus(m,sin){if(!rutinasDelPlan().some(hayRutina))return null;const n
   return {n:n,falta:falta,duele:falta&&duele,poco:poco,toca:toca,suma:toca&&mas,mas:mas};}
 /* lo mismo para quien no ve la pantalla, la revision con IA y el entrenador. va: la media de series que lleva. Suma
    parte: cuanto de lo que da el plan hace, en las semanas enteras (null, no se sabe); pide: va por debajo de su meta y
-   le toca sumar, que es a quien Progreso se lo ofrece; txt: las tres columnas que lee el modelo. El tanto por ciento,
-   hacia abajo: un 79,6 no puede leerse como el 80 del corte */
+   le toca sumar, que es a quien Progreso se lo ofrece; hacer: va por debajo y lo que le falta ya esta en su plan, sin
+   molestia ahi; txt: las tres columnas que lee el modelo. El tanto por ciento, hacia abajo: un 79,6 no puede leerse
+   como el 80 del corte */
 function planPara(logs){const h=planHecho(logs),sin=(m,pone)=>vaCorto(h(m),pone);
-  return (m,va)=>{const p=planMus(m,sin)||{n:0},x=h(m),parte=x==null||!p.n?null:x/p.n,pide=!!p.toca&&va<muscGoal()[m];
-    return Object.assign({},p,{hace:x,parte:parte,pide:pide,txt:[fmtC(Math.round(p.n*10)/10),!p.n?"no lo trabaja":parte==null?"aún no se sabe":Math.floor(parte*100+1e-6)+" %",pide?"sí":"no"].join(" | ")});};}
+  return (m,va)=>{const p=planMus(m,sin)||{n:0},x=h(m),parte=x==null||!p.n?null:x/p.n,va0=va<muscGoal()[m],pide=!!p.toca&&va0,hacer=va0&&p.n>0&&(!p.falta||p.poco)&&!(parte>.999)&&!dueleEn(m,dolidos());
+    return Object.assign({},p,{hace:x,parte:parte,pide:pide,hacer:hacer,txt:[fmtC(Math.round(p.n*10)/10),!p.n?"no lo trabaja":parte==null?"aún no se sabe":Math.floor(parte*100+1e-6)+" %",pide?"sí":"no"].join(" | ")});};}
 /* donde encaja otro de ese musculo, entre las de fuerza del plan. Primero, que quede alguno
    que esa rutina no lleve ya (con la biblioteca cargada). Luego la que mas lo trabaja, si ese
    dia aun le caben series (pasadas unas 11 ya casi no suman, y uno nuevo trae 3); si no, la
