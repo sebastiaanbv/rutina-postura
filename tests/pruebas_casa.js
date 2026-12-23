@@ -247,7 +247,9 @@
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.openRoutine(Q);app.w.toggleCheck(FP,0);app.w.openFinish();app.w.confirmFinish();
       expect(app.texto("#guided .done")).not.toContain("Aguantaste");app.reiniciarMemoria();});
     test("«sostén» y «sostenes», que aquí son ropa interior, no salen en ningún texto de la app (HU-98)",async()=>{
-      for(const f of ["index.html","app-v52.js","biblioteca.js","anatomia.js","entrenador.js","sw.js","manifest.webmanifest"]){const t=await fetch("../"+f,{cache:"no-store"}).then(r=>r.text());expect([f,t.length>500]).toEqual([f,true]);
+      /* el del codigo cambia de nombre en cada version: lo dice la pagina */
+      const cod=/<script src="(app-[\w.-]+\.js)"/.exec(await fetch("../index.html",{cache:"no-store"}).then(r=>r.text()))[1];
+      for(const f of ["index.html",cod,"biblioteca.js","anatomia.js","entrenador.js","sw.js","manifest.webmanifest"]){const t=await fetch("../"+f,{cache:"no-store"}).then(r=>r.text());expect([f,t.length>500]).toEqual([f,true]);
         /* los comentarios del codigo no los lee nadie en la app */
         expect([f,t.replace(/\/\*[^]*?\*\//g,"").replace(/<!--[^]*?-->/g,"").match(/.{0,40}\bsost[eé]n(es)?(?![a-zá-ú]).{0,40}/gi)]).toEqual([f,null]);}});
     test("el temporizador dice «La última vez» si la hay, solo la última sesión, y nada si no",async app=>{
