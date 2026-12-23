@@ -1286,7 +1286,7 @@ function entPesos(d,o,y,Q){const ej=o.de.concat(entDeQue(d)).filter(sinRepetir),
     /* contesta a «¿cuántas series?» o «¿cuánto descanso?» */
     if(Q.otra&&(/\bcuant[oa]s\b/.test(y)?!carga&&v<=30:v<=300&&!ENT_MATERIAL.test(d)))return 1;
     if(v<=6&&tempo.test(a)||v<=5&&v%1===0&&!carga&&/\b(?:dej|qued|sobr|falt|reserv|guard)\w*(?: (?:que|te|se|solo|unas|unos|las|otras|menos|de|queden|falten|sobren|faltan?))* $/.test(a)&&!ENT_MATERIAL.test(b))return 1;
-    if(v<=6&&v<w*.3&&/\bseries?\b/.test(d)&&!/\b(?:mas|otr[oa]s) $/.test(a)&&!/^ mas\b/.test(b)&&!lado||/\bmeta (?:es |son |de )*$/.test(a)&&/\b(?:series|dias|entrenos)\b/.test(d)||v<=4&&/\b(?:los|las|estas|estos|ultimas|primeras|primeros) $/.test(a)&&!carga)return 1;
+    if(v<=6&&v<w*.3&&/\bseries?\b/.test(d)&&!/\b(?:mas|otr[oa]s) $/.test(a)&&!/^ mas\b/.test(b)&&!lado||(/\bmeta (?:es |son |de )*$/.test(a)||new RegExp("^ (?:de|para) (?:el |la |los )?(?:"+ENT_MUS.map(m=>m[1]).join("|")+")\\b").test(b))&&/\b(?:series?|dias|entrenos)\b/.test(d)||v<=4&&/\b(?:los|las|estas|estos|ultimas|primeras|primeros) $/.test(a)&&!carga)return 1;
     if(v<=15&&(!w&&/\b(?:lleg\w* a|qued\w* en|pide) $/.test(a)||/^ con \d+(?:\.\d+)? ?k/.test(b)&&!carga))return 1;
     if(!rep)return 0;
     if(!carga&&(ENT_VAREPS.test(a)||/\b(?:las|solo) $/.test(a)||/^ en (?:las?|cada|1)\b/.test(b)||/^ de (?:las )?\d+\b(?! ?k)/.test(b)||/\d de (?:las )?$/.test(a)||/\b(?:series?|\d) (?:\w+ )?de (?:entre )?$/.test(a)))return 1;
