@@ -80,7 +80,7 @@
       expect(app.w.ponRecorte(E)).toBe(true);expect(app.w.ocupa(E,PB)).toBe(PD);expect(app.leer("rp_session").swapHoy).toEqual({[PB]:PD});
       /* recortada, cambiar uno con una serie menos: el nuevo va con las mismas */
       siembra(app,()=>sinHoy(F.dueno()));app.ev("curRoutine='"+E+"'");expect(app.w.ponRecorte(E,45)).toBe(true);
-      const o=EL,n=rec(app).series[o],c=app.w.candidatosCambio(E,o)[0];expect(n).toBeGreaterThan(1);
+      const o=ids(app,E).filter(id=>rec(app).series[id]&&app.w.candidatosCambio(E,id).length).pop(),n=rec(app).series[o],c=app.w.candidatosCambio(E,o)[0];expect(n).toBeGreaterThan(1);
       expect(app.w.cambiaEj(E,o,c,true)).toBe(true);expect(app.w.doseHoy(E,c).sets).toBe(Math.min(n,app.w.dose(E,c).sets));
       app.reiniciarMemoria();});
     test("con uno saltado y con la molestia de la última vez: lo saltado sigue saltado y las series son las que menos",app=>{
@@ -129,6 +129,69 @@
       const f=app.w.listaEntera(E).filter(id=>ids(app,E).indexOf(id)<0);expect(f.length).toBeGreaterThan(0);
       app.w.openAddEx(E);f.forEach(id=>expect(app.$$("#addList .planopt").some(x=>(x.getAttribute("onclick")||"").indexOf("'"+id+"'")>=0)).toBe(false));
       app.w.closeSwap();app.reiniciarMemoria();});
+  });
+
+  /* HU-114. Una propia inventada, de cuerpo completo: mas musculos de los que caben en media hora */
+  const P="gym_pierna",C="r_cuerpo",CUERPO={v:1,r:{[C]:{name:"Cuerpo completo",group:"Gimnasio",propia:true,warm:["caminadora","sentadilla_aire","circulos_brazos"],
+    list:["caminadora","sentadilla_aire","circulos_brazos","hack_squat","press_banca_db","remo_maquina","curl_femoral_sentado","press_hombro_db","jalon_pecho","curl_barra","extension_triceps_polea","elevacion_pantorrilla"]}}};
+  const conMeta=(goal,o)=>Object.assign({rp_prefs:{goal:goal}},o||{});
+  /* los musculos que hoy tienen su ejercicio, y las series de fuerza, sin el calentamiento */
+  const hoyHay=(app,k)=>{const M=app.ev("MUSC"),b=app.w.routineBuckets(k),l=b.ent.concat(b.se,b.fin).map(x=>x.id),m={};let n=0;
+    l.forEach(id=>{const s=app.w.doseHoy(k,id).sets;n+=s;Object.keys(M[id]||{}).forEach(z=>{if(M[id][z]>=1)m[z]=(m[z]||0)+s;});});return {l:l,n:n,m:m,cal:b.cal.map(x=>x.id)};};
+  escenario("¿Menos tiempo? · con 30 minutos queda un entreno (HU-114)",F.vacio,()=>{
+    test("Pierna, Empuje y Tirón a 30 min: de 4 a 5 ejercicios, de 10 a 12 series y todos sus músculos principales",app=>{
+      const M={[P]:["cuadriceps","gluteo","isquios","gemelo"],[E]:["pecho","triceps","delt_anterior","delt_lateral"],[T]:["espalda","delt_posterior","biceps"]};
+      Object.keys(M).forEach(k=>{siembra(app,()=>conMeta("masa"));expect(app.w.ponRecorte(k,30)).toBe(true);const h=hoyHay(app,k);
+        expect([k,app.w.estMinutes(k)<=30,h.l.length>=4&&h.l.length<=5,h.n>=10&&h.n<=12]).toEqual([k,true,true,true]);
+        M[k].forEach(z=>expect([k,z,h.m[z]>=2]).toEqual([k,z,true]));
+        /* se calienta con lo que prepara el primero */
+        expect([k,h.cal.indexOf("caminadora"),h.cal.indexOf({[P]:"sentadilla_aire",[E]:"flexiones_inclinadas",[T]:"colgado_escapular"}[k])>0]).toEqual([k,0,true]);});
+      app.reiniciarMemoria();});
+    test("por salud, el calentamiento se toca solo para no perder un músculo y no baja de 5 minutos; en Casa, nunca",app=>{
+      const cal=k=>app.w.routineBuckets(k).cal,min=k=>app.w.minutosDe(cal(k).map(x=>({id:x.id,o:x.origin,d:app.w.doseHoy(k,x.id)})),k);
+      /* Empuje y Tiron caben con el calentamiento entero; en Pierna sale un solo movimiento, y a cambio estan los cuatro musculos */
+      [[E,45,0],[E,30,0],[T,30,0],[P,45,0],[P,30,1]].forEach(x=>{const k=x[0];siembra(app,()=>conMeta("salud"));const n=cal(k).length;expect(app.w.ponRecorte(k,x[1])).toBe(true);
+        expect([k,x[1],n-cal(k).length,app.w.sinSuEjercicio(k,rec(app)),min(k)>=5]).toEqual([k,x[1],x[2],[],true]);});
+      ["masa","salud"].forEach(g=>["salud_fuerza_a",B,Q].forEach(k=>{siembra(app,()=>conMeta(g));const c=cal(k).map(x=>x.id),m=min(k);expect(app.w.ponRecorte(k,20)).toBe(true);expect([k,cal(k).map(x=>x.id),min(k)]).toEqual([k,c,m]);}));
+      /* una propia que solo calienta con la caminadora y un movimiento: a quien entrena por salud le quedan 5, no 4 */
+      const corta={v:1,r:{r_dos:{name:"Dos",group:"Gimnasio",propia:true,warm:["caminadora","bisagra_cadera_pie"],list:["caminadora","bisagra_cadera_pie","hack_squat","prensa_inclinada","curl_femoral","elevacion_pantorrilla"]}}};
+      [["masa",180,4],["salud",240,5]].forEach(x=>{siembra(app,()=>conMeta(x[0],{rp_rutinas:corta}));expect(app.w.ponRecorte("r_dos",30)).toBe(true);expect([x[0],app.w.doseHoy("r_dos","caminadora").holdSec,min("r_dos")]).toEqual(x);});
+      app.reiniciarMemoria();app.sembrar({});app.w.mergeCustom();});
+    test("en Casa, lo que cabe vuelve: a 20 min Fuerza A no deja 3 minutos libres con ejercicios fuera",app=>{
+      siembra(app,()=>conMeta("salud"));const k="salud_fuerza_a";expect(app.w.ponRecorte(k,20)).toBe(true);const m=app.w.estMinutes(k);expect(m<=20).toBe(true);
+      rec(app).quitar.forEach(id=>{const rc=Object.assign({},rec(app),{quitar:rec(app).quitar.filter(x=>x!==id)});expect([id,app.w.estMinutes(k,rc)>20]).toEqual([id,true]);});
+      app.reiniciarMemoria();});
+    test("si no caben todos, sale antes el músculo que otro ejercicio ya ayuda a trabajar, y la pantalla dice cuáles",async app=>{
+      siembra(app,()=>conMeta("masa",{rp_rutinas:CUERPO}));app.w.openRoutine(C);const linea=()=>app.$("#routine #sinMus");
+      app.$("#menosT").click();await app.espera(320);const f=fila(app,"30 min"),t45=txt(fila(app,"45 min"));
+      /* se sabe antes de elegir, y con 45 caben todos */
+      expect(txt(f)).toContain("No caben los ejercicios de hombro frontal, bíceps y tríceps");expect(t45).not.toContain("No caben");
+      f.click();await sinHoja(app);await app.espera(620);app.calma();
+      const h=hoyHay(app,C);["cuadriceps","pecho","espalda","isquios","gemelo"].forEach(z=>expect([z,h.m[z]>=2]).toEqual([z,true]));expect(h.n>=10).toBe(true);
+      expect(txt(linea())).toBe("En 30 min no caben los ejercicios de hombro frontal, bíceps y tríceps.");
+      /* se ve arriba, antes de la lista */
+      expect(!!(linea().compareDocumentPosition(app.$("#routine .ex"))&4)).toBe(true);
+      /* hecho uno de los que quedaron fuera, ya no falta */
+      app.w.markCheck(C,"curl_barra",true);app.w.openRoutine(C,true);expect(txt(linea())).toBe("En 30 min no caben los ejercicios de hombro frontal y tríceps.");app.w.markCheck(C,"curl_barra",false);
+      /* con uno solo, o entera, no hace falta: lo dice el pie */
+      app.w.ponRecorte(C);app.w.openRoutine(C,true);expect(!!linea()).toBe(false);
+      app.w.ponRecorte(C,45);app.w.openRoutine(C,true);expect(!!linea()).toBe(false);
+      siembra(app,()=>conMeta("masa"));app.w.ponRecorte(E,20);app.w.openRoutine(E,true);expect(!!linea()).toBe(false);
+      app.reiniciarMemoria();app.sembrar({});app.w.mergeCustom();});
+    test("al pie, lo que queda fuera del entreno va primero y lo del calentamiento, aparte",app=>{
+      siembra(app,()=>conMeta("masa"));app.w.ponRecorte(P,30);app.w.openRoutine(P);
+      const l=txt(app.$("#fueraHoy")).split(" Del calentamiento: ");expect(l.length).toBe(2);
+      app.w.listaEntera(P).filter(id=>ids(app,P).indexOf(id)<0).forEach(id=>expect([id,l[(app.ev("ROUTINES")[P].warm.indexOf(id)>=0)|0].indexOf(app.w.shortName(id))>=0]).toEqual([id,true]));
+      app.reiniciarMemoria();});
+    test("hecha entera, la de 30 min cuenta en la semana; con lo de antes adelantado, lo importante no se toma por calentamiento",app=>{
+      siembra(app,()=>conMeta("masa"));app.w.openRoutine(P);app.w.ponRecorte(P,30);const l=ids(app,P);l.forEach(id=>app.w.markCheck(P,id,true));app.w.finish();
+      const h=app.leer("rp_history")[0];expect([h.recorte,h.exTotal,h.exBase,h.exBaseDone,app.w.aMedias(h)]).toEqual([30,l.length,5,5,false]);
+      expect(app.w.gymSessionsByWeek()[app.w.wkKey(new app.w.Date())]).toBe(1);
+      /* el press, adelantado tras la caminadora: hoy sale en el bloque de calentar, y sigue siendo de los que no se van */
+      siembra(app,()=>conMeta("masa"));app.w.ensureSess(E,"check");const s=app.leer("rp_session"),o=ids(app,E).filter(id=>id!==PB);o.splice(1,0,PB);s.order=o;localStorage.setItem("rp_session",JSON.stringify(s));
+      expect(app.w.routineBuckets(E).cal.some(x=>x.id===PB)).toBe(true);expect(app.w.ponRecorte(E,30)).toBe(true);
+      const q=ids(app,E);[PB,FP].forEach(id=>expect([id,q.indexOf(id)>=0]).toEqual([id,true]));expect(app.w.estMinutes(E)<=30).toBe(true);
+      app.reiniciarMemoria();});
   });
 
   escenario("¿Menos tiempo? · a mitad de la sesión y al cerrarla (HU-47)",F.dueno,()=>{
