@@ -8085,8 +8085,10 @@ async function forceUpdate(b){const antes=b&&b.innerHTML;if(b&&b.textContent!=nu
 /* ---------- NAV / PWA ---------- */
 /* ===== boton atras del dispositivo: navegar dentro de la app ===== */
 /* una hoja que se abre desde «Más» la sustituye, y su sitio en el historial: al
-   cerrarla se vuelve a la serie */
-function pushHist(st){const m=!!st.ov&&masAbierta();if(m){cierraHoja("masov");masFuera();}
+   cerrarla se vuelve a la serie. HU-115: la entrada de una hoja lleva la pantalla que tiene
+   debajo (bajo) y cuantas hojas van sobre ella (h), para que recargar vuelva ahi */
+function pushHist(st){const m=!!st.ov&&masAbierta(),s=history.state||{};if(m){cierraHoja("masov");masFuera();}
+  if(st.ov)st=Object.assign({bajo:s.bajo||s,h:(s.h||0)+(m?0:1)},st);
   try{history[m?"replaceState":"pushState"](st,"");}catch(e){}}
 function renderState(s){if(serieTO)touchSess(pasoTrasSerie());clearTimer();s=s||{v:"home"};
   if(s.k&&!hayRutina(s.k))s={v:"home"};   /* se borro, o se deshizo crearla */
@@ -9976,13 +9978,16 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 mergeCustom();applyTheme(loadTheme());renderHome();
 /* aparte y pedido aqui: Inicio pinta sin el, y no compite por la red con la propia pagina */
 (function(){const s=document.createElement("script");s.src="anatomia.js";document.body.appendChild(s);})();
-(function(){var st=history.state;
-  if(st&&st.k&&!hayRutina(st.k))st={v:"home"};
+/* recargada con una hoja abierta: la pantalla de debajo, y al acabar de cargar se gasta la entrada de
+   la hoja, para que el primer atras no parezca que no hace nada (masPend: no repinta) */
+(function(){var st=history.state,h=st&&st.ov&&st.bajo?st.h:0;
+  if(h){st=st.bajo;addEventListener("load",()=>setTimeout(()=>{const x=history.state;if(x&&x.ov&&x.h===h&&!hojaArriba()){masPend=true;history.go(-h);}},0));}
+  if(st&&st.k&&!hayRutina(st.k)){st={v:"home"};h=0;}
   if(st&&st.v==="routine"&&st.k){openRoutine(st.k,true);}
   else if(st&&st.v==="editor"&&st.k)openEditor(st.k,null,true);
   else if(st&&st.v==="guided"&&st.k&&ROUTINES[st.k]){resumeGuided(st.k);}
   else if(st&&(st.v==="history"||st.v==="progress"||st.v==="settings")){show(st.v);if(st.v==="history")renderHistory();if(st.v==="progress")renderProgress();if(st.v==="settings")verAjuste(st.t);}
-  else if(!retomarDesdeAviso()){try{history.replaceState({v:"home"},"");}catch(e){}}
+  else if(!retomarDesdeAviso()&&!h){try{history.replaceState({v:"home"},"");}catch(e){}}
 })();
 resumeSessionCheck();
 scheduleRem();
