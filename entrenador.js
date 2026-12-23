@@ -1152,6 +1152,19 @@ function entFiltra(t,o,duele){let k=false,m=false,p=false,b=false;const fuera=f=
    mantienen». El sitio, no si lo pidio ella (detras_de) */
 const ENT_SITIO=/\b(?:(?:antes|despues|detras|delante|seguid[oa]|a continuacion) (?:del|de(?! \w+[aei]r(?:l[oa]s?|te|se|me)?\b))|entre(?! (?:las |cada )?series?\b)) ((?:\S+ ?){1,5})/,ENT_ORILLA=/\b(al final|al principio|(?:de|vaya|van?) primer[oa]s?|(?:de|vaya|van?) ultim[oa]s?)\b(?! del? (la semana|mes|dia))/,
   ENT_IGUAL="(?:(?:se |los |las )?(?:mantien|conserv)\\w+|(?:quedan?|siguen?) igual\\w*|no (?:bajan?|pierden?|cambian?))",ENT_ENTRE="(?:(?!\\b(?:baj|sub|pierd|pas)\\w*)[^.;:!?]){0,30}?";
+/* HU-119: dijo 18 series de espalda y quedaban 19,5. true si la frase dice, de un musculo, unas series de la semana que no son
+   las de antes, las de despues, su meta ni lo que cambia. De un ejercicio (6 como mucho), de un dia, de lo ya hecho o un
+   consejo general no se juzga. M: los musculos de los que venia hablando, para «Queda en 18 series» */
+const ENT_SEM=/\bseries? (?:(?!veces|dias)\w+ ){0,4}?(?:semanal|(?:a la|por|en la|cada) semana)/,ENT_OTRAS=/\b(llev\w+|hiciste|has hecho|hac(es|ias)|registr\w+|entre \d\S* y|recom\w+|crece con|como mucho|tope|maximo|bast\w+|suel\w+|pasad[oa]s|a partir de)\b/,
+  ENT_NOSER=/^ ?(?:kg|kilo|lb|libra|rep|min|seg|s\b|h\b|hora|dia|vec|vez|sesion|semanas|ejerc|rutina|mes|ano|%|x|×|rir)/;
+function entSerieMal(f,se,M){const s=entDigitos(f);if(ENT_OTRAS.test(s))return false;
+  const sem=ENT_SEM.test(s),dia=/\b(dias?|sesion(es)?|hoy|rutina|cada)\b/.test(s)||Object.keys(ROUTINES).some(k=>(" "+s+" ").indexOf(" "+iaLlano(entRut(k))+" ")>=0),sr=/\bseries?\b/.test(s)||/\bqued\w+ (en|con) /.test(s);
+  if(!sr||!sem&&dia)return false;
+  const g=M.map(z=>z.split(" ")),bien=[];if(!g.length||g.some(l=>l.some(m=>!se[m])))return false;
+  g.concat(g.length>1?[[].concat(...g)]:[]).forEach(l=>l.map(m=>[m]).concat([l]).forEach(c=>{const t=i=>c.reduce((n,m)=>n+se[m][i],0);bien.push(t(0),t(1),t(2),Math.abs(t(1)-t(0)));}));
+  /* la unidad de «de 16 a 18 series» es la del ultimo */
+  return [...s.matchAll(/\d+(?:\.\d+)?/g)].some(m=>{const v=+m[0],r=s.slice(m.index+m[0].length).replace(/^(?: ?(?:a|y|o|-|–) ?\d+(?:\.\d+)?)+/,"");
+    return !ENT_NOSER.test(r)&&(v>6||sem&&/\b(qued|baj|lleg)\w*/.test(s))&&!bien.some(x=>v===x||v===Math.round(x));});}
 /* t sin los trozos que cumplen mal. fin: donde acaba un trozo; la coma de «13,5» no lo es */
 const entCorta=(t,fin,mal,o)=>t.split("\n").map(l=>{let y="",q=false;(l.match(new RegExp("(?:[^"+fin+"]|[.,:](?=\\d))+["+fin+"]*\\s*","g"))||[l]).forEach(f=>{const nueva=!y||/[.!?…]\s*$/.test(y);
       if(q=mal(f,q,nueva)){o.fuera=(o.fuera||[]).concat(f.trim());if(!nueva)y=y.replace(/[,;:]?\s*$/,"")+/[^\s\wáéíóúñü)]*\s*$/i.exec(f)[0];}else y+=nueva?mayus(f.trim())+/\s*$/.exec(f)[0]:f;});return y.trim();}).filter(Boolean).join("\n");
@@ -1163,6 +1176,10 @@ function entCuadra(t,x,o){const ks=x.c.filter(c=>c.tipo==="poner_ejercicio"&&c.d
   if(B.length){const M="\\b(?:"+ENT_MUS.filter(z=>z[0].split(" ").some(m=>B.indexOf(m)>=0)).map(z=>z[1]).join("|")+")\\b",de=m=>new RegExp(m+ENT_ENTRE+"\\b"+ENT_IGUAL+"|\\b"+ENT_IGUAL+ENT_ENTRE+m),r=de(M),g=de("\\b(?:todo(?! lo demas)|nada|volumen|series|musculos)\\b");
     /* «mantienes el volumen» es de todos; «la espalda se mantiene en 16 series», solo de ella */
     t=entCorta(t,";:.!?",f=>{const s=iaLlano(f).replace(/\bno (se |los |las )?(mantien|conserv)\w+/g,"");return r.test(s)||!R.test(s)&&g.test(s);},o);}
+  if(x.se){let M=[];const de=f=>{const s=iaLlano(f),l=ENT_MUS.filter(z=>new RegExp("\\b(?:"+z[1]+")\\b").test(s)).map(z=>z[0]);return l.length?M=l:M;};
+    /* primero lo que cuelga, para que «Agrego un remo, así la espalda queda en 18 series» no se lleve la frase entera */
+    t=entCorta(t,",;:.!?",(f,q,nueva)=>{const l=de(f);return !nueva&&/^(y|asi|con (eso|esto|lo)|por lo|lo que|de modo|que asi)\b/.test(iaLlano(f).trim())&&entSerieMal(f,x.se,l);},o);M=[];
+    t=entCorta(t,";:.!?",f=>entSerieMal(f,x.se,de(f)),o);}
   return t;}
 
 /* ---- la herramienta que propone ---- */
@@ -1209,11 +1226,12 @@ function entMira(o,oidas){const l=o&&o.cambios;if(!Array.isArray(l)||!l.length||
 let entCuenta=0;
 /* lo que hacen juntos los cambios que tocan una rutina o la semana: cuanto dura ahora cada una, que musculos se
    quedan sin sus series y si alguno se pasa. Se ensaya entero, y otra vez si la persona quita uno. {cu: las frases;
-   mu: las filas del pliegue, si no caben todos los que bajan; ba: lo mismo, entero, para el modelo, si es mucho; bm: cuales} */
+   mu: las filas del pliegue, si no caben todos los que bajan; ba: lo mismo, entero, para el modelo, si es mucho; bm: cuales; se: {musculo:
+   [series de la semana antes, despues, meta]}} */
 const ENT_SUMA=/^(dosis|(poner|quitar|cambiar|crear)_ejercicio|plan_semana)$/,ENT_ARMA_=/^((crear|rehacer)_(rutina|semana)|plan_semana)$/,ENT_PESA=/^(cambiar_rutina|alternativas|no_hacer)$/;
 /* los que la app no pone sola en gimnasio, y estan: [rutina+id, id] */
 const entFueraGym=()=>[].concat(...Object.keys(ROUTINES).filter(k=>!ROUTINES[k].del&&ROUTINES[k].group==="Gimnasio").map(k=>[].concat(...puestosFijos(k).map(x=>[x.id].concat(misAlt(k,x.o)))).filter(noGym).map(id=>[k+" "+id,id])));
-function entCuentas(x){const cs=x.c,l=cs.filter(c=>ENT_SUMA.test(c.tipo)),t=cs.filter(c=>[ENT_SUMA,ENT_ARMA_,ENT_PESA].some(r=>r.test(c.tipo))||entSuelta(c)&&cs.some(y=>ENT_PLAN_.test(y.tipo))),no={cu:[],mu:null,ba:"",bm:[]};if(!t.length)return no;
+function entCuentas(x){const cs=x.c,l=cs.filter(c=>ENT_SUMA.test(c.tipo)),t=cs.filter(c=>[ENT_SUMA,ENT_ARMA_,ENT_PESA].some(r=>r.test(c.tipo))||entSuelta(c)&&cs.some(y=>ENT_PLAN_.test(y.tipo))),no={cu:[],mu:null,ba:"",bm:[],se:null};if(!t.length)return no;
   try{return crEnsaya(()=>{const ks=l.map(c=>c.rutina).filter(entHayR).filter(sinRepetir),M=ks.map(crMin),s0=crSemana0(),p0=loadPlan(),P=crPlan(),d0=semDescanso(today()),g0=entFueraGym().map(y=>y[0]);
     /* excluir a mano pone al dia la sesion abierta: aqui basta con apuntarlo */
     t.forEach(c=>c.tipo==="no_hacer"?jset("rp_excluidos",Object.assign({},excluidosGuardados(),{[c.ejercicio_id]:{date:today(),motivo:c.motivo}})):entTipo(c).h(c));
@@ -1221,7 +1239,7 @@ function entCuentas(x){const cs=x.c,l=cs.filter(c=>ENT_SUMA.test(c.tipo)),t=cs.f
     /* HU-115: el plan nuevo no toca una semana que ya era de descanso (ponPlan) */
     const sigue=d0&&semDescanso(today())&&JSON.stringify(p0)!==JSON.stringify(loadPlan());
     return {cu:(sigue?["Esta semana sigue de descanso."]:[]).concat(ks.map((k,i)=>[k,M[i],crMin(k)]).filter(y=>y[1]!==y[2]).map(y=>entRut(y[0])+" pasa de "+y[1]+" min a "+y[2]+" min."))
-      .concat(g.length?crLista(g)+": en gimnasio la app no "+plural(g.length,"lo","los")+" propone, porque hay máquinas y poleas para "+plural(g.length,"ese músculo. Va porque lo","esos músculos. Van porque los")+" pediste.":[],b.t,(l.length?crSemana(s0):[]).concat(f||[],h||[]).map(y=>"Ojo: "+y+".")),mu:b.l,ba:b.mucho?b.todo:"",bm:b.m};});}catch(e){return no;}}
+      .concat(g.length?crLista(g)+": en gimnasio la app no "+plural(g.length,"lo","los")+" propone, porque hay máquinas y poleas para "+plural(g.length,"ese músculo. Va porque lo","esos músculos. Van porque los")+" pediste.":[],b.t,(l.length?crSemana(s0):[]).concat(f||[],h||[]).map(y=>"Ojo: "+y+".")),mu:b.l,ba:b.mucho?b.todo:"",bm:b.m,se:Object.fromEntries(Object.keys(s0).map(m=>[m,[s0[m],plannedSets(m),muscGoal()[m]||0]]))};});}catch(e){return no;}}
 /* ---- HU-106: si lo que se cuenta suma en la semana, y en cuanto queda ----
    Se ensaya la tarjeta entera en la memoria (crEnsaya) y se cuenta con la regla de siempre
    (gymSessionsByWeek, quedoAMedias). x.sem={no: por que no suma, w: [[lunes, antes, despues, meta]]};
@@ -1680,9 +1698,12 @@ const crBajan=s0=>{const G=muscGoal();return Object.keys(G).map(m=>[m,s0[m],plan
 function crBaja(s0,mas){const G=muscGoal(),de=([m,a,b,g])=>crMus(m)+(a===b?" en "+fmtC(a):" de "+fmtC(a)+" a "+fmtC(b))+(g?" (meta "+g+")":""),suma=(l,i)=>l.reduce((n,x)=>n+x[i],0),
     toca=Object.keys(G).some(m=>plannedSets(m)!==s0[m]),q=(toca?mas||[]:[]).map(z=>z.split(" ").map(m=>[m,s0[m],plannedSets(m),G[m]])).filter(l=>suma(l,2)<suma(l,1)+1),suyos=[].concat(...q).filter((x,i,l)=>l.findIndex(y=>y[0]===x[0])===i),
     l=crBajan(s0).filter(x=>!suyos.some(y=>y[0]===x[0])),pocos=l.length<=CR_BAJAN,v=pocos?l:l.slice().sort((x,y)=>x[2]/x[1]-y[2]/y[1]).slice(0,CR_BAJAN-1),
+    sube=[].concat(...(toca?mas||[]:[]).map(z=>z.split(" ").map(m=>[m,s0[m],plannedSets(m)])).filter(l=>suma(l,2)>=suma(l,1)+1)).filter((x,i,l)=>x[2]>x[1]&&l.findIndex(y=>y[0]===x[0])===i),
+    /* HU-119: lo que pidio subir y sube, con su cuenta: es la respuesta a lo que pidio, y el mensaje la puede traer mal */
+    si=sube.length?plural(sube.length,"Sube","Suben")+": "+crLista(sube.map(de))+", en series por semana.":"",
     p=suyos.length?"Pediste más y no "+plural(suyos.length,"sube","suben")+": "+crLista(suyos.map(de))+", en series por semana.":"",
     f=w=>plural(l.length,"Baja sus series de la semana y no llega","Bajan sus series de la semana y no llegan")+" a su meta: "+crLista(w.map(de).concat(w.length<l.length?l.length-w.length+" más":[]))+".";
-  return {mucho:!!p||l.some(x=>x[2]<=x[1]*.75),m:l.concat(suyos.filter(x=>x[2]<x[1])).map(x=>x[0]),t:[p,l.length?f(v):""].filter(Boolean),l:pocos?null:l.map(([m,a,b])=>[zonaLabel(m),fmtC(a),fmtC(b)]),
+  return {mucho:!!p||l.some(x=>x[2]<=x[1]*.75),m:l.concat(suyos.filter(x=>x[2]<x[1])).map(x=>x[0]),t:[si,p,l.length?f(v):""].filter(Boolean),l:pocos?null:l.map(([m,a,b])=>[zonaLabel(m),fmtC(a),fmtC(b)]),
     todo:p||l.length?[p,l.length?f(l):"","La tarjeta se lo dice. Arréglalo si cabe; si no, mándalo igual y dilo en el mensaje: no digas que se mantiene."].filter(Boolean).join(" "):""};}
 /* lo que dice Progreso de cada musculo. Y los que suben sin hacer lo que su plan ya pone, o "": se avisa y decide la
    persona, que es quien lo pide (HU-105). P, de antes del cambio */
