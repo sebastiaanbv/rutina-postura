@@ -35,7 +35,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 - **La app te arma la rutina o la semana, sin asistente y sin clave.** «Nueva rutina» → «Que la app la arme»: dices los días, los minutos y si quieres más de algo. Enseña la propuesta antes de aplicar, con lo que recorta y a qué metas no llega. No borra tus rutinas y se puede deshacer.
 - **Ya no te lleva siempre al límite.** Si vas a ganar músculo y anotas que no te sobraba ninguna repetición, la app pide repetir, o una menos, en vez de una más. Quien no anota lo que le sobra no nota nada, y en salud tampoco cambia.
-- **Sigue rápida con años de datos.** Abre antes el buscador de ejercicios y las gráficas, gasta menos batería durante los descansos y deja que la pantalla se apague al salir el resumen del final.
+- **Sigue rápida con años de datos.** Ya iba bien; lo que mejora es el buscador de ejercicios (un tercio menos de espera en la primera letra) y Progreso → Cuerpo (una cuarta parte menos). Los descansos gastan menos batería, y la pantalla se puede apagar al salir el resumen del final.
 - **Con la letra grande no se parten las palabras.** Tampoco en la barra de abajo, con la letra al doble en un teléfono pequeño.
 - **Detalles:** poner tu semana un domingo ya no la deja en «0 de 1»; el descanso anuncia el ejercicio al que va de verdad; y tras «Deshacer», «Registrar serie» cuenta desde el primer toque.
 
