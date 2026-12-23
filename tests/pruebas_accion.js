@@ -63,4 +63,84 @@
         const m=app.$("#planBody .caveatbox"),q=m.getBoundingClientRect(),k=c.getBoundingClientRect();expect([txt(m),q.top>=k.top,q.bottom<=k.bottom]).toEqual(["Con lo que no haces no queda con qué armarla.",true,true]);await cierra(app,"planov");});
       app.reiniciarMemoria();app.sembrar({});});
   });
+
+  /* ---------- 2. un dia que ya tiene series se completa ---------- */
+  escenario("La acción a la vista (HU-128) · completar un día que ya tiene series",F.dueno,()=>{
+    const N=4,D=F.fecha(N),dm=D.split("-").reverse().join("/"),CL=["rp_history","rp_logs","rp_streak","rp_checks","rp_logged","rp_session","rp_weekgoal","rp_prefs"],
+      foto=()=>JSON.stringify(CL.map(k=>localStorage.getItem(k))),
+      limpia=(de,D1)=>{const d=de();delete d.rp_session;d.rp_checks={};d.rp_history=(d.rp_history||[]).filter(x=>x.date!==(D1||dm));Object.keys(d.rp_logs||{}).forEach(id=>{d.rp_logs[id]=d.rp_logs[id].filter(r=>r.date!==(D1?D1.split("/").reverse().join("-"):D));});return d;},
+      ser=(app,id,l)=>l.map(([w,r])=>({peso_kg:app.w.iaMedida(id)==="reps"?null:w,reps:r,podia_mas:null})),
+      anota=(app,k,l,mas)=>{app.w.eval("sessCommitted=0");expect(app.ev("ENT_TIPOS").registrar_sesion.h(Object.assign({tipo:"registrar_sesion",dia:D,rutina:k,ejercicios:l.map(([id,s])=>({ejercicio_id:id,series:ser(app,id,s)})),hora:null,minutos:null,otra_vez:false,completa:null},mas))).toBe(true);},
+      pesos=(app,k)=>{const b=app.w.routineBuckets(k,D),l=b.ent.concat(b.se,b.fin).filter(x=>!x.calienta).map(x=>x.id);return app.w.effList(k,D).filter(id=>l.indexOf(id)>=0&&app.w.iaRegistrable(id));},
+      dia=app=>{app.w.show("history");app.w.calPick(D);},boton=app=>app.$$("#histBody button").find(b=>txt(b)==="Añadir series"),
+      abre=async app=>{dia(app);const b=boton(app);expect(!!b).toBe(true);toca(app,b);await app.hasta(()=>app.$("#manoGo"),5000,"la hoja");},
+      de=(app,id)=>app.$('#manoL .mano[data-id="'+id+'"]'),dice=(app,id)=>txt(de(app,id).querySelector(".optsub")),
+      abierto=async(app,id)=>{const e=de(app,id);if(!e.open){e.querySelector("summary").click();await app.hasta(()=>e.open,2000,"que se abra "+id);await app.espera(0);}return e;},
+      mas=async(app,id)=>{const e=await abierto(app,id);toca(app,[...e.querySelectorAll("button")].find(b=>txt(b)==="Añadir serie"));return e;},
+      pone=(app,i,v)=>{i.value=v;i.dispatchEvent(new app.w.Event("input",{bubbles:true}));},
+      guarda=async app=>{toca(app,app.$("#manoGo"));await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"que cierre");await app.espera(30);},
+      ent=(app,k)=>app.w.histIndex()[D].find(x=>x.key===k);
+    test("la 4.ª serie y un ejercicio olvidado: lo que ya estaba sale escrito y no cambia, se suma en la misma sesión, y Deshacer lo quita",async app=>{
+      siembra(app,limpia(F.dueno));await app.w.entCarga();const l=pesos(app,P),[a,b,c]=l.filter(id=>app.w.iaMedida(id)==="peso");
+      anota(app,P,[[a,[[80,10],[80,10],[80,9]]],[b,[[40,12],[40,12]]]]);const L0=app.leer("rp_logs"),ra=L0[a].find(r=>r.date===D);Object.assign(ra.sets[2],{rir:1});ra.note="asiento en 4";app.w.jset("rp_logs",L0);
+      const antes=foto(),r0=JSON.stringify(ra),h0=ent(app,P);await abre(app);
+      expect(txt(app.$("#planTitle"))).toBe("Pierna · "+D.slice(8)+"/"+D.slice(5,7));expect([...app.$$("#manoL .mano")].filter(e=>e.dataset.on==="1").length).toBe(0);
+      expect(dice(app,a)).toBe("Ya tiene 3 series: 2 series de 80 kg × 10, 80 kg × 9 (podía 1 más)");expect(dice(app,c)).toBe("Sin apuntar. Toca para añadirlo");
+      /* nada escrito, nada que guardar: lo dice y sigue ahi */
+      toca(app,app.$("#manoGo"));expect(txt(app.$("#manoErr"))).toBe("Todavía no has añadido nada: toca un ejercicio.");
+      const e=await abierto(app,a);expect([e.querySelectorAll(".serya").length,e.querySelectorAll("input").length,e.dataset.on]).toEqual([3,0,"0"]);
+      await mas(app,a);expect([...e.querySelectorAll(".sefrow")].map(f=>[txt(f.querySelector("b")),...[...f.querySelectorAll("input")].map(i=>i.value)])).toEqual([["4","80","9"]]);
+      pone(app,e.querySelectorAll(".sefrow input")[1],"8");expect(dice(app,a)).toBe("Tenía 3, y añades 80 kg × 8");
+      const z=await abierto(app,c);expect(z.dataset.on).toBe("1");const n=z.querySelectorAll(".sefrow").length;[...z.querySelectorAll(".sefrow")].forEach(f=>{const i=f.querySelectorAll("input");pone(app,i[0],"30");pone(app,i[1],"12");});
+      expect(foto()).toBe(antes);await guarda(app);
+      const L=app.leer("rp_logs"),r=L[a].find(x=>x.date===D),q=L[c].find(x=>x.date===D),h=ent(app,P);
+      expect(JSON.stringify(Object.assign({},r,{sets:r.sets.slice(0,3)}))).toBe(r0);expect(r.sets.map(s=>[s.w,s.reps])).toEqual([[80,10],[80,10],[80,9],[80,8]]);expect(new Set(r.sets.map(s=>s.t)).size).toBe(4);
+      expect([q.sets.length,q.k,q.t]).toEqual([n,P,r.t]);expect(L[b]).toEqual(L0[b]);
+      expect([app.w.histIndex()[D].filter(x=>x.key===P).length,h.iso,h.exDone,h.sets,h.vol]).toEqual([1,h0.iso,3,6+n,h0.vol+640+n*360]);
+      expect(txt(app.$("#toast"))).toContain("Series guardadas");expect(L[a].map(x=>x.date)).toEqual(L[a].map(x=>x.date).sort());
+      app.$$("#toast button").find(x=>txt(x)==="Deshacer").click();await app.espera(30);expect(foto()).toBe(antes);expect(!!boton(app)).toBe(true);app.reiniciarMemoria();});
+    test("completarla la hace contar en la semana y en la racha de semanas, y con una serie de más en cada uno los ejercicios siguen siendo los mismos",async app=>{
+      siembra(app,limpia(F.dueno));await app.w.entCarga();const l=pesos(app,E),ss=[[20,10],[20,10],[20,10]],sem=()=>{const m=app.w.gymSessionsByWeek();return m[app.w.wkKey(new Date(D+"T12:00:00"))]||0;},s0=sem();
+      anota(app,E,l.slice(0,3).map(id=>[id,ss]));expect([app.w.quedaMedia(ent(app,E)),sem()]).toEqual([true,s0]);const x0=ent(app,E);
+      await abre(app);for(const id of l.slice(0,3))await mas(app,id);await guarda(app);let x=ent(app,E);
+      expect([x.exBase,x.exBaseDone,x.serBase,x.serBaseDone,x.sets,app.w.quedaMedia(x),sem()]).toEqual([x0.exBase,x0.exBaseDone,x0.serBase,x0.serBaseDone+3,x0.sets+3,true,s0]);
+      await abre(app);for(const id of l.slice(3)){const e=await abierto(app,id);[...e.querySelectorAll(".sefrow")].forEach(f=>{const i=f.querySelectorAll("input");if(i.length>1)pone(app,i[0],"20");pone(app,i[i.length-1],"10");});}await guarda(app);x=ent(app,E);
+      expect([x.exBase,x.exBaseDone>x0.exBaseDone+3,app.w.quedaMedia(x),sem()]).toEqual([x0.exBase,true,false,s0+1]);app.reiniciarMemoria();});
+    test("con historiales al azar, completarla en dos veces deja lo mismo que haberla apuntado entera: entrada, récords, semana y lo que se propone después",async app=>{
+      let z=7;const az=n=>{z=(z*1103515245+12345)%2147483648;return Math.floor(z/65536)%n;},mal=[];let cambian=0;
+      for(let i=0;i<48;i++){const [k,de0]=[[P,F.dueno],[E,F.dueno],[T,F.dueno],[A,F.madre],[E,F.vacio],[P,F.dosAnos]][i%6],base=limpia(de0);siembra(app,base);if(!i)await app.w.entCarga();
+        const l=pesos(app,k),toda=l.filter(()=>az(4)>0).map(id=>[id,Array.from({length:1+az(5)},()=>[10+az(30)*2.5,5+az(12)])]);if(toda.length<2)continue;
+        const parte=toda.map(([id,s])=>[id,s.slice(0,az(s.length+1))]).filter(x=>x[1].length);if(!parte.length)parte.push([toda[0][0],toda[0][1].slice(0,1)]);
+        const falta=toda.map(([id,s])=>{const p=parte.find(x=>x[0]===id);return [id,s.slice(p?p[1].length:0)];}).filter(x=>x[1].length);
+        const ve=()=>{const x=Object.assign({},ent(app,k)),L=app.leer("rp_logs");x.ids=x.ids.slice().sort();x.pr=(x.pr||[]).slice().sort((a,b)=>a.id<b.id?-1:1);delete x.iso;
+          return JSON.stringify([Object.keys(x).sort().map(c=>[c,x[c]]),Object.keys(L).sort().map(id=>[id,L[id].map(r=>[r.date,r.k,r.reps,(r.sets||[]).map(s=>[s.w,s.reps,s.a])])]),app.w.gymSessionsByWeek(),app.leer("rp_streak"),app.w.cuentaDe(ent(app,k)),toda.map(([id])=>app.w.todayTarget(k,id))]);};
+        anota(app,k,parte);const a=ve(),x=ent(app,k),ejs=app.w.entEjs(falta.map(([id,s])=>({ejercicio_id:id,series:ser(app,id,s)}))).l;
+        if(falta.length)expect(app.w.entCallado(()=>app.w.manoSuma({D:D,k:k,iso:x.iso},ejs))).toBe(true);const dos=ve();if(a!==dos)cambian++;
+        siembra(app,limpia(de0));anota(app,k,toda);if(ve()!==dos)mal.push([i,k,dos,ve()].join("\n").slice(0,900));}
+      app.reiniciarMemoria();expect(mal).toEqual([]);expect(cambian).toBeGreaterThan(30);});
+    test("dos sesiones de la misma rutina el mismo día: se completa la que se toca, y la otra no se entera",async app=>{
+      siembra(app,limpia(F.dueno));await app.w.entCarga();const [a,b]=pesos(app,P).filter(id=>app.w.iaMedida(id)==="peso");anota(app,P,[[a,[[80,10]]]]);anota(app,P,[[b,[[40,10]]]],{otra_vez:true,hora:"18:00"});
+      dia(app);const bt=app.$$("#histBody button").filter(x=>txt(x)==="Añadir series");expect(bt.length).toBe(2);const x=app.w.histIndex()[D].find(e=>e.time==="18:00"),otra=JSON.stringify(app.w.histIndex()[D].find(e=>e.iso!==x.iso));
+      toca(app,bt.find(e=>e.getAttribute("onclick").indexOf(x.iso)>0));await app.hasta(()=>app.$("#manoGo"),5000,"la hoja");expect([dice(app,b).indexOf("Ya tiene 1 serie"),de(app,a).dataset.ya]).toEqual([0,undefined]);await mas(app,b);await guarda(app);
+      expect(app.w.histIndex()[D].map(e=>[e.iso===x.iso,e.sets]).sort()).toEqual([[false,1],[true,2]]);expect(JSON.stringify(app.w.histIndex()[D].find(e=>e.iso!==x.iso))).toBe(otra);app.reiniciarMemoria();});
+    test("no sale hoy, ni en postura, ni en lo de antes de los sellos, y si no cabe lo dice y no se pierde nada",async app=>{
+      siembra(app,limpia(F.dueno));await app.w.entCarga();const [a]=pesos(app,P).filter(id=>app.w.iaMedida(id)==="peso");anota(app,P,[[a,[[80,10]]]]);
+      dia(app);expect(!!boton(app)).toBe(true);const L=app.leer("rp_logs"),r=L[a].find(x=>x.date===D);delete r.t;app.w.jset("rp_logs",L);app.w.renderHistory();expect(boton(app)).toBe(undefined);
+      siembra(app,limpia(F.dueno));anota(app,P,[[a,[[80,10]]]]);const antes=foto(),S=app.w.Storage.prototype.setItem;await abre(app);await mas(app,a);
+      try{app.w.Storage.prototype.setItem=function(k,v){if(k==="rp_history")throw new app.w.DOMException("x","QuotaExceededError");return S.call(this,k,v);};toca(app,app.$("#manoGo"));}finally{app.w.Storage.prototype.setItem=S;}
+      expect(app.$("#planov").classList.contains("show")).toBe(true);expect(txt(app.$("#manoErr"))).toContain("No cupo en el teléfono");expect(foto()).toBe(antes);await cierra(app,"planov");
+      const H=F.fecha(0);siembra(app,limpia(F.dueno,H.split("-").reverse().join("/")));app.w.eval("sessCommitted=0");expect(app.ev("ENT_TIPOS").registrar_sesion.h({tipo:"registrar_sesion",dia:H,rutina:P,ejercicios:[{ejercicio_id:a,series:ser(app,a,[[80,10]])}],hora:null,minutos:null,otra_vez:false,completa:null})).toBe(true);
+      app.w.show("history");app.w.calPick(H);expect(app.w.histIndex()[H].some(x=>x.key===P)).toBe(true);expect(boton(app)).toBe(undefined);app.reiniciarMemoria();});
+    test("«Dejarlo como estaba» y la × de una serie quitan solo lo añadido",async app=>{
+      siembra(app,limpia(F.dueno));await app.w.entCarga();const [a,b]=pesos(app,P).filter(id=>app.w.iaMedida(id)==="peso");anota(app,P,[[a,[[80,10],[80,10]]]]);await abre(app);const esta=dice(app,a);
+      const e=await mas(app,a);await mas(app,a);expect([...e.querySelectorAll(".sefrow b")].map(txt)).toEqual(["3","4"]);toca(app,e.querySelector(".sefrow .minibtn"));expect([...e.querySelectorAll(".sefrow b")].map(txt)).toEqual(["3"]);
+      toca(app,[...e.querySelectorAll("button")].find(x=>txt(x)==="Dejarlo como estaba"));expect([e.dataset.on,e.open,e.querySelectorAll(".sefrow").length,e.querySelectorAll(".serya").length,dice(app,a)]).toEqual(["0",false,0,2,esta]);
+      await mas(app,a);toca(app,e.querySelector(".sefrow .minibtn"));expect([e.dataset.on,e.querySelectorAll(".serya").length]).toEqual(["0",2]);
+      const f=await abierto(app,b);toca(app,[...f.querySelectorAll("button")].find(x=>txt(x)==="Dejarlo como estaba"));expect([f.dataset.on,dice(app,b)]).toEqual(["0","Sin apuntar. Toca para añadirlo"]);await cierra(app,"planov");app.reiniciarMemoria();});
+    test.pintado("a 320 px y con la letra al 200 % la hoja con lo que ya estaba no se sale, y todo se toca con 44 px",async app=>{
+      const mal=[];await aCada(app,[[320,640,100],[320,640,200],[390,844,130]],async q=>{siembra(app,limpia(F.dueno));await app.w.entCarga();const [a]=pesos(app,P).filter(id=>app.w.iaMedida(id)==="peso");anota(app,P,[[a,[[80,10],[80,10],[82.5,10]]]]);await abre(app);await mas(app,a);app.quieto();
+        const c=app.$("#planBody");if(c.scrollWidth>c.clientWidth+1)mal.push(q+"desborda "+c.scrollWidth+"/"+c.clientWidth+" "+[...c.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>c.getBoundingClientRect().right+1).map(e=>e.tagName+"."+e.className+":"+txt(e).slice(0,20)).slice(0,6));
+        app.$$("#planBody summary,#planBody button,#planBody .mano[open] input").forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&(r.height<43.5||r.width<(e.matches("input")?40:43.5)))mal.push(q+txt(e)+" "+Math.round(r.width)+"x"+Math.round(r.height));});await cierra(app,"planov");});
+      app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
+  });
 })();

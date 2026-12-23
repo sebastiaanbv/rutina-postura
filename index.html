@@ -1981,8 +1981,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .mano>summary>span{flex:1;min-width:0} .mano>summary b{font-weight:var(--w-semi)} .mano .optsub{display:block;font-variant-numeric:tabular-nums}
   .mano>summary:after{content:"";flex:0 0 auto;margin:0 4px 0 0;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-2px,-2px)}
   .mano[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}
-  .mano[data-on="0"]>:is(summary,span){color:var(--mut)}
-  .mano>.cxf{padding:4px 0 12px} .mano .bwrow{margin:0} .mano .bwrow .minibtn{min-height:44px}
+  .mano[data-on="0"]:not([data-ya])>:is(summary,span){color:var(--mut)}
+  /* HU-128: la que ya estaba, escrita y sin campos */
+  .serya{display:flex;gap:var(--s2);font-variant-numeric:tabular-nums;color:var(--tx2);font-size:var(--t-base)} .serya b{flex:0 0 22px;color:var(--mut)}
+  .mano>.cxf{padding:4px 0 12px} .mano .bwrow{margin:0} .mano .bwrow .minibtn{min-height:44px;height:auto;white-space:normal;max-width:100%}
   /* entrenador (HU-89): su boton, en la barra y arriba en rutina y guiado, y su
      hoja: casi toda la pantalla, con la conversacion que se desplaza y el pie
      quieto. Lo demas esta en entrenador.js, que se baja al usarlo */
