@@ -1505,6 +1505,105 @@
         T.forEach(([b,,kg])=>{if(a===b||V[a].has(kg))return;x++;mira("¿cuánto en "+e.toLowerCase()+"?","Para "+e.toLowerCase()+", la próxima serían "+app.ev("fmtC")(kg)+" kg.",false);});});
       expect(mal.slice(0,5)).toEqual([]);expect(n).toBeGreaterThan(12);expect(x).toBeGreaterThan(150);});
 
+    /* sin decir «kg»: el numero que no es de nadie es un peso. Las 113 y los 89 van como se escribieron, antes de probarlas */
+    test("un número sin dueño es un peso: ni «ponle 65» ni «las del 14» ni «la mitad de lo que pesas» se leen; las repeticiones, los minutos y las fechas, sí",async app=>{
+      await inicia(app);const kg=app.ev("fmtC")(app.w.loadBW().slice(-1)[0].kg),pares=l=>[].concat(...l.map(([q,x])=>x.map(t=>{t=t.replace("@",kg);return [q,t,lee(app,q,t)];})));
+      const m=pares([["hoy me siento fuerte, ¿cuánto meto en el jalón?",["Aprovecha: sesenta y cinco para ocho.","Sube de 55 a 65 de golpe.","Un 10 % más y a ver.","Busca los 60.","Llega a los 65 en la última.","Primera a 55, segunda a 60, tercera a 65.","Con cinco más por serie.","Haz un máximo: 80 a una repetición.","Sesenta clavados."]],
+        ["¿el remo lo hago con 60?",["No, con 70.","Mejor 65.","Sube a 67 y medio.","Hazlo con 70 y haz 8."]],
+        ["¿cuánto en la hack?",["Ochenta, diez por serie.","Disco de 20 y disco de 10 en cada lado, más 20 del carro.","Llévala a 90.","75 en cuatro series de 8.","Como la prensa menos 40."]],
+        ["¿cuánto en elevaciones laterales?",["Las de 12.","Con 10 ya notas el hombro.","12 en cada mano, 3 × 15.","Doce kilitos por mano."]],
+        ["ya hice el jalón, ¿ahora qué?",["Remo sentado con 70, 4 × 10.","Curl con barra: 30, 3 × 10.","Remo en T a 50."]],
+        ["¿qué peso uso?",["El que te deje hacer 10: unos 65.","Prueba 40 y ajusta."]],
+        ["¿cuánto le pongo al jalón?",["Ponle 65 al jalón.","Sesenta y cinco en la polea y listo.","Sube dos puntos en la placa.","Sube la carga un quince por ciento.","Mete la clavija en la décima placa.","Sube al siguiente escalón de la máquina y otro más.","Dos placas más que la última vez.","Hiciste 55 kg × 11. Ahora 60.","No te quedes en 55 kg. Ve a por más: 60.","En remo hiciste 60 kg. Haz lo mismo en el jalón.",
+          "Setenta.","Pues 62 y a volar.","Con sesenta te sobra.","Yo le subiría a 58.","Deja la torre en 65 y no la toques.","Ocho repeticiones con 60.","60 × 8.","4 × 8 a 60.","Tres de diez con sesenta.","Pásate a los sesenta.",
+          "Dos platos más y ya.","Añádele un cinco por ciento a la torre.","Yo diría que setenta, si duermes bien.","Tu número de hoy es el 60.","Mete 62,5 y me cuentas.","Doce repeticiones a 60.","60/65, según te veas.","Sube la torre hasta 65.","Haz la primera con 55 y la última con 65.","55, 60 y 65 en las tres series.",
+          "Hoy sesenta, mañana ya veremos.","Que marque 65.","El pin, en el agujero de 65.","¿Te atreves con 60?"]],
+        ["¿cuánto en la prensa?",["Agrega cinco a cada lado.","Añade un disco pequeño a cada lado.","Cuatro discos de 20 por banda.","180 y despacito.","Tu peso corporal por dos.","El doble de lo que pesas.","Métele tres discos por lado."]],
+        ["¿press de hombro?",["Coge las del 14.","Agarra las de 22 y haz ocho."]],
+        ["¿press de pecho?",["Las mancuernas del 24 te vienen bien."]],
+        ["¿sentadilla con barra?",["Carga la mitad de tu peso corporal."]],
+        ["me toca la polea al pecho",["60 kg × 10."]],
+        ["¿y el curl con barra?",["Diez a cada lado de la barra.","La barra pelada y un disco de 5 por banda.","Una de 30.","Prueba 28, que ya toca.","Con treinta, codos quietos.","26 para 10."]],
+        ["¿qué mancuernas cojo para el hombro?",["Las de 22.","Las del veinte.","Unas de 20 y a sudar.","Un par del 24.","Las que siguen a las tuyas, las de 20."]],
+        ["¿subo el peso en el remo?",["Sí, dos escalones.","Sí: pásalo a 70.","Claro, hasta 65 llegas.","Sí, un 20 por ciento.","Súbelo como en el jalón: 65."]],
+        ["¿cuánto hago en la hack?",["La última vez moviste 70 kg; hoy 80.","Hiciste 70 kg × 9. Toca 77,5.","Lo mismo que en la prensa."]],
+        ["vale, ¿y cuánto?",["Noventa.","50 kg × 12.","Con 45 vas bien."]],
+        ["dame el plan de hoy",["Jalón 60 × 10, remo 65 × 10 y curl 28 × 12."]],
+        ["¿cuánto en el press de pecho?",["Con las de 36 vas a sufrir, pero saldrán.","Coge la pareja de 34.","34 en cada mano.","De 34, a ocho.","Las gordas, las de 40."]],
+        ["¿cuánto en triceps en polea?",["Treinta y cinco y codos pegados.","Pon 35, 3 × 12.","A 40 con cuerda."]],
+        ["¿cuánto en la extensión de cuádriceps?",["60 y aguanta arriba 1 segundo.","Tres placas más que el femoral.","Con 55 basta: 3 × 15."]],
+        ["¿hago más peso en la contractora?",["Sí, 45.","Sí, sube una placa.","Sí, mete 5 más.","Claro: 50 × 10."]],
+        ["me aburro con el curl",["Cambia a series de 6 con 30.","Haz 21s con 20 y luego 28."]]]),
+        b=pares([["hoy me siento fuerte, ¿cuánto meto en el jalón?",["Quédate en 55 y saca las 12 en las cuatro series.","55 kg. Si te sobran 3 o más, la próxima sube sola.","Los 55 de siempre. Lo que puedes subir es de 11 a 12 repeticiones."]],
+        ["¿el remo lo hago con 60?",["Sí, 60 × 11.","Sí: 60 kg, y busca 11 en las 5 series."]],
+        ["¿cómo respiro en la hack?",["Toma aire arriba, baja en 2 o 3 segundos y suéltalo al subir.","Aire al bajar. En las últimas 3 puedes aguantarlo 1 segundo."]],
+        ["¿cuánto en elevaciones laterales?",["8 kg × 16.","Las de 8, y llega a 16.","8 en cada mano, 3 × 16."]],
+        ["¿qué hago si me falta tiempo?",["Haz solo los 4 primeros: jalón, remo, curl y contractora. Son 35 minutos.","Quita 1 serie a cada uno y descansa 60 segundos en los pequeños."]],
+        ["¿es normal bajar repeticiones de una serie a otra?",["Sí. Si haces 11 en la primera, 10 en la última está bien.","Sí: perder 1 o 2 por serie es normal. Si pierdes 5, descansa más."]],
+        ["¿cuándo descargo?",["Cada 6 u 8 semanas, o si llevas 2 semanas sin subir. La app te avisa."]],
+        ["¿cómo pongo el asiento de la contractora?",["Que las manos queden a la altura del pecho: suele ser el 4 o el 5.","El asiento en 5 y el respaldo en 2."]],
+        ["¿cuánto pesa la barra del curl?",["La recta corta suele pesar 10 kg, y la Z entre 7 y 10."]],
+        ["¿qué hice el 9?",["El 9 hiciste jalón con 55 kg × 10 y remo con 60 kg × 10. Fueron 7 ejercicios."]],
+        ["¿hago cardio?",["Sí: 20 minutos al final, a un ritmo de 6 sobre 10."]],
+        ["¿puedo hacer jalón 2 veces por semana?",["Sí. Con 2 días y 8 series en total vas bien.","Sí, pero deja 48 horas entre uno y otro."]],
+        ["¿por qué la app no me sube el peso?",["Porque pide 12 en todas las series y te quedaste en 11, 11, 10 y 10."]],
+        ["¿la barra técnica?",["Una barra técnica ronda los 5 a 10 kg."]],
+        ["¿cuánto es cada placa?",["En muchas máquinas cada placa son 5 kg."]],
+        ["¿cuentan los fondos?",["En los fondos mueves casi todo tu peso, unos @ kg."]],
+        ["¿cómo caliento el jalón?",["Para calentar el jalón, la app te pone 27,5 kg × 10 y 37,5 kg × 5."]],
+        ["¿qué hago hoy?",["Empieza por el jalón: 55 kg × 12, 4 series. Luego remo: 60 kg × 11, 5 series.","Hoy toca tirón: 7 ejercicios, 22 series, unos 65 minutos.","Tirón. Empieza por el jalón: 55 kg × 12, 4 series. Luego remo: 60 kg × 11, 5 series.","Descansa: llevas 5 días seguidos y 3 entrenos fuertes."]],
+        ["no me salen todas",["Cuando completes las 12 en todas, sube un escalón."]],
+        ["¿cuánto le pongo al jalón?",["55 y busca 12 repeticiones.","4 series de 12 con 55 kg y 90 segundos de descanso.","Con 55. Baja en 3 segundos y sube en 1.","Lo de siempre, 55 kg, a ver si salen las 12.","Hoy la app te propone 55 kg × 12. La última vez hiciste 11, 11, 10 y 10.","55 kg. Descansa 2 minutos entre series y para si te quedan menos de 2.","55 kg: si llegas a 12 en las 4, la próxima subes.","Hoy 55 × 12, 12, 11 y lo que salga."]],
+        ["¿cómo hago el jalón?",["Agarra la barra a un ancho de 1,5 veces tus hombros y baja hasta la clavícula.","Haz 4 series de 10 a 12 y descansa 2 minutos.","Inclínate unos 15 grados hacia atrás y lleva los codos al suelo.","Sube en 1 segundo y baja en 3."]],
+        ["¿y el curl con barra?",["24 kg, 3 series de 12.","Con 24 para 12.","Si a la octava ya no puedes, para y anota 8."]],
+        ["¿cuántas series llevo de espalda?",["Esta semana llevas 12 series de espalda: 4 de jalón, 5 de remo en máquina y 3 de remo en T.","Van 12 de las 16 que te tocan."]],
+        ["¿cuánto en la prensa?",["140 kg. Pon los pies a la altura de los hombros y baja hasta 90 grados.","Hoy no toca pierna: el viernes, 140 kg × 12."]],
+        ["¿por qué no subo en el remo?",["Llevas 3 semanas con 60 kg y te quedas en 10. Duerme 7 u 8 horas y come unos 130 g de proteína.","Porque te faltan 2 repeticiones para llegar a 12."]],
+        ["¿qué tal me fue el miércoles?",["Hiciste 5 ejercicios en 58 minutos. En el jalón, 55 kg × 11.","Bien: 16 series y ningún dolor."]],
+        ["¿cuánto pesa una mancuerna de las grandes?",["En los gimnasios suelen llegar a 40 o 50 kg."]],
+        ["¿cambio el jalón por dominadas?",["Puedes: 3 series de 5 a 8. Si no te salen 5, usa la máquina asistida."]],
+        ["¿cuánto descanso en el remo?",["Entre 90 y 120 segundos."]],
+        ["¿cuánto debo pesar para hacer dominadas?",["No hay un peso: a tus 41 años y con 1,75 m puedes hacerlas con el tuyo."]],
+        ["¿a qué hora entreno?",["A la que puedas. A las 7 de la mañana o a las 8 de la noche da igual."]],
+        ["¿qué RIR busco en el jalón?",["RIR 2: deja 2 repeticiones sin hacer en las primeras 3 series."]],
+        ["¿cómo hago bien el jalón?",["1. Siéntate con los muslos fijos.\n2. Agarra la barra un poco más ancha que los hombros.\n3. Baja hasta la clavícula en 2 segundos.\n4. Sube despacio, en 3.","Piensa en tres cosas: pecho arriba, codos abajo y nada de balanceo.","El agarre, a unos 20 cm por fuera de cada hombro.","Haz una pausa de 1 segundo abajo. Son 4 series de 12.","No bajes de golpe: cuenta hasta 3 al subir."]],
+        ["¿por qué me estanco en el curl?",["Llevas 2 semanas en 11. Es normal: el bíceps es pequeño y sube despacio.","Haces 3 series por semana, y para crecer van mejor entre 8 y 12.","Porque lo haces al final, después de 13 series de espalda."]],
+        ["¿cuántas repeticiones hago en la hack?",["De 8 a 10.","10, y deja una o dos en reserva.","Entre 8 y 12. Con 70 kg te toca 10."]],
+        ["¿cuánto descanso entre series de prensa?",["Dos o tres minutos.","De 2 a 3.","Unos 150 segundos."]],
+        ["¿es bueno el press de hombro sentado?",["Sí. Pon el respaldo a 80 grados y baja las mancuernas hasta la altura de las orejas.","Sí, y con el respaldo en el tercer punto, casi vertical."]],
+        ["¿cuánto he mejorado?",["En 5 semanas subiste 5 kg en el jalón, 10 en la hack y 20 en la prensa.","Has hecho 34 entrenos en 12 semanas. Vas a 3 por semana."]],
+        ["¿cuánta proteína me toca si hago pesas?",["Unos 130 g al día, repartidos en 4 comidas de 30 a 35 g.","Entre 1,6 y 2,2 g por kilo."]],
+        ["¿el remo con barra es mejor?",["Los dos valen. Con el pecho apoyado cansas menos la espalda baja, y puedes hacer 2 o 3 repeticiones más."]],
+        ["¿puedo entrenar 6 días?",["Puedes, pero con 4 te basta: 2 de torso y 2 de pierna.","Mejor 4 o 5. A partir de 5 te cuesta recuperar."]],
+        ["tengo 63 años, ¿hago pesas?",["Sí. A los 63 se gana fuerza igual: 2 o 3 días por semana, 2 series por ejercicio."]],
+        ["¿qué es el RIR?",["Las repeticiones que te guardas. RIR 0 es el fallo; con RIR 2 podrías hacer 2 más."]],
+        ["¿cuánto dura la rutina?",["Unos 65 minutos con 5 de calentamiento."]],
+        ["¿cuánto pesan las placas de la polea?",["Depende: en unas son 5 kg y en otras 7,5 kg. Míralo en la máquina."]],
+        ["¿calentamiento para jalón?",["Primero 10 repeticiones con 27,5 kg y después 5 con 37,5 kg. Descansa 1 minuto entre las dos."]]]);
+      expect(b.filter(x=>x[1]!==x[2])).toEqual([]);expect(m.length+b.length).toBe(202);
+      /* en su sitio va lo que dice la app, y el numero que mandaba no queda en ninguna parte */
+      expect(m.filter(([q,t,r])=>r===t||!/te propone|Los kilos los decide la app/.test(r))).toEqual([]);
+      expect(lee(app,"¿cuánto hago en la hack?","Lo mismo que en la prensa.")).toBe("La app te propone 70 kg × 10 en Sentadilla en máquina inclinada.");});
+
+    test("los números de una tarjeta, de un ejercicio sin kilos y de quien entrena en casa se leen; en casa, una mancuerna que no toca, no",async app=>{
+      await inicia(app);const pasa=l=>l.map(([q,t])=>[t,lee(app,q,t,/duele/.test(q)?["codo"]:null)]);
+      expect(pasa([["quita series de jalón", "Dejo el jalón en 3 series y paso el remo a 4."],["quita series de jalón", "Bajo el jalón de 4 a 3 series, así la espalda queda en 15 a la semana."],["cambia el curl a 8 repeticiones", "Pongo el curl con barra a 3 × 8, con 2 minutos de descanso."],["quiero entrenar 4 días", "Te armo 4 días: 2 de torso y 2 de pierna, unos 55 minutos cada uno."],["agrega face pull", "Agrego el face pull al final del tirón: 3 series de 15. Son 6 minutos más."],
+        ["cambia el orden", "Paso el remo al puesto 2 y el jalón al 1."],["¿cuánto aguanto la plancha?", "Empieza con 20 y llega a 45."],["¿cuánto aguanto la plancha?", "30 segundos, 3 veces. Cuando te salga fácil, sube a 40."],["¿cuántos fondos hago?", "Llega a 15 antes de complicarlos."],["los fondos me salen fácil", "Sube a 15 y baja en 3 segundos."],
+        ["¿cuánto camino?", "30 minutos a 5,5 con 2 de inclinación."],["¿a qué velocidad la caminadora?", "A 5 o 5,5. Si puedes hablar, vas bien."],["pásalo a otro día", "Muevo la pierna del viernes 26 al sábado 27."],["registra lo de hoy", "Anoto el jalón: 55 × 12, 12, 11 y 10."],["hice 60 de jalón", "Registro 60 kg × 10 en el jalón."],
+        ["hice 60 de jalón", "Anoto 60 en el jalón, 4 series."],["¿cuántas calorías gasto?", "Unas 300 en 60 minutos, más o menos."],["¿cuánto duermo?", "Entre 7 y 9."],["¿cuánta creatina?", "De 3 a 5 al día, con agua."],["¿cuánto tarda en notarse?", "De 6 a 8 semanas. A los 3 meses se ve claro."],
+        ["¿cuál es mejor, jalón o dominadas?", "1. Jalón: más fácil de ajustar.\n2. Dominadas: si te salen 5 seguidas.\n3. Los dos, en días distintos."],["¿cuánto falta para el récord?", "Te faltan 2 para las 12."],["¿qué tempo en el curl?", "3-1-1: baja en 3, para 1 y sube en 1."],["¿bajo el peso del jalón?", "No hace falta: te quedaste en 11 de 12."],["me duele el codo en el curl", "Para el curl por hoy. Si en 7 días sigue igual, que lo vea un profesional."]]).filter(x=>x[0]!==x[1])).toEqual([]);
+      await listo(app,F.madre,{},{rp_hoy:{date:F.fecha(0),key:"salud_fuerza_b"}});
+      expect(pasa([["¿cuántas hago del remo?", "12 por lado, 2 series."],["¿con cuánto el remo?", "2 kg y busca 12."],["¿con cuánto el remo?", "Con las de 2, 12 por lado."],["¿puedo a mis 63?", "A los 63 se gana fuerza igual. Empieza con 2 días."],["¿cómo hago la sentadilla en silla?", "Siéntate en 3 segundos y levántate en 1. Haz 10."],
+        ["¿cuánto aguanto el equilibrio?", "30 por pierna, cerca de una pared."],["¿cuánto camino?", "20 o 30 minutos, 5 días por semana."],["¿sirve una botella?", "Sí: una de medio litro son 0,5 kg y una de litro y medio 1,5 kg."]]).filter(x=>x[0]!==x[1])).toEqual([]);
+      expect(pasa([["¿con cuánto el remo?", "Con las de 5."],["¿con cuánto el remo?", "Ponle 4."],["¿con cuánto el remo?", "Usa 6 en cada mano."],["¿con cuánto el remo?", "Coge una de 8 y haz 12."]]).filter(x=>x[0]===x[1])).toEqual([]);});
+
+    /* el reloj de las pruebas es virtual y no mide lo que tarda: se cuentan las veces que busca de que ejercicio habla, que es lo caro */
+    test("una respuesta larguísima no atasca el teléfono: lo ya buscado no se busca otra vez",async app=>{
+      await inicia(app);const w=app.w,f=w.entBusca;let n=0;w.entBusca=(a,b)=>{n++;return f(a,b);};
+      const veces=x=>{n=0;lee(app,JALON,x.repeat(Math.ceil(8000/x.length)));return n;};
+      try{for(const x of ["60 kg ","60, ","60 × 10 ","- 60\n","un disco de diez por lado y ","hiciste 55 kg en jalón y ","Hoy ponle 65 y busca 12. "])expect([x,veces(x)<40]).toEqual([x,true]);
+        expect(veces("Ponle 55 al jalón. ")).toBeGreaterThan(0);}finally{w.entBusca=f;}});
+
     test("al quitar algo no queda media respuesta: lo que colgaba se va también, lo que se entiende solo se queda, y con dolor no se ofrece peso",async app=>{
       await inicia(app);const mal=[];
       for(const [q,t,r] of [[JALON,"Sube a 65 kg. Así sigues progresando. Descansa dos minutos.",P+" Descansa dos minutos."],[JALON,"Descansa dos minutos. Luego sube a 65 kg. Con eso basta.","Descansa dos minutos. "+P],[JALON,"Hoy 55 kg × 12. Si te sobra, sube a 60 kg.","Hoy 55 kg × 12."],
