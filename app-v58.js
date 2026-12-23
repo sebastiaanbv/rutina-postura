@@ -6951,7 +6951,7 @@ let aMano=null;
 function puedeMano(x,D){const s=loadSess();
   return esDeFuerza((ROUTINES[x.key]||{}).group)&&!(s&&s.key===x.key&&s.date===D&&sessStats(x.key,D).exDone);}
 /* la ultima vez antes de ese dia, mejor en esa rutina (como ultimaDe); si no la hay, la primera de despues */
-function vezDe(k,id,D){const l=marcasDe(loadLogs()[id]),a=l.filter(r=>r.date<=D),b=a.length?a:l.slice(0,1);
+function vezHasta(k,id,D){const l=marcasDe(loadLogs()[id]),a=l.filter(r=>r.date<=D),b=a.length?a:l.slice(0,1);
   return b.filter(r=>r.k===k).pop()||b.pop()||null;}
 async function manoAbre(k,mid){const D=calSel,x=(histIndex()[D]||[]).find(e=>e.manual&&e.key===k&&(Number(e.mid)||0)===mid),b=$("planBody");if(!x)return;
   pushHist({ov:"plan"});$("planTitle").textContent=ROUTINES[k].name+" · "+dmLabel(D);b.innerHTML=`<div class="hint" role="status">Abriendo…</div>`;abreHoja("planov");
@@ -6960,7 +6960,7 @@ async function manoAbre(k,mid){const D=calSel,x=(histIndex()[D]||[]).find(e=>e.m
     if(typeof entGuarda!=="function"){b.innerHTML=`<div class="caveatbox" role="alert">${ic("alert","xs")} No se pudo abrir. ${navigator.onLine===false?"La primera vez necesita internet.":"Cierra y vuelve a intentarlo."}</div>`;return;}}
   const g=routineBuckets(k,D),pr=g.ent.concat(g.se,g.fin).filter(f=>!f.calienta).map(f=>f.id),L=loadLogs(),filas=effList(k,D).filter(id=>pr.indexOf(id)>=0).map(id=>{
     if(!iaRegistrable(id)){const si=(L[id]||[]).length>0;return `<label class="ck mano" data-id="${id}" data-on="${si?1:0}"><input type="checkbox"${si?" checked":""} onchange="this.parentNode.dataset.on=this.checked?1:0;manoPinta()"><span>${esc(EX[id].name)}</span></label>`;}
-    const m=iaMedida(id),r=vezDe(k,id,D),d=dose(k,id),col=m==="peso"?"kg":m==="ayuda"?"ayuda":"",
+    const m=iaMedida(id),r=vezHasta(k,id,D),d=dose(k,id),col=m==="peso"?"kg":m==="ayuda"?"ayuda":"",
       ss=r?r.sets.slice(0,20):Array.from({length:d.sets},()=>({w:null,reps:parseInt(d.reps,10)||""}));
     return `<details class="mano" data-id="${id}" data-on="${r?1:0}" data-r="${r?1:0}" ontoggle="manoToca(this)"><summary><span><b>${esc(EX[id].name)}</b><span class="optsub"></span></span></summary>
       <div class="cxf" role="group" aria-label="${esc(EX[id].name)}" data-w="${col?1:0}">${ss.map((s,i)=>filaSerie(i+1,col,m==="ayuda"?ayudaDe(s):s.w,"reps",s.reps,"manoQuita(this)")).join("")}

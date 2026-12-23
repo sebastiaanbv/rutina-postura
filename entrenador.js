@@ -593,18 +593,18 @@ function entCuidaHTML(){const S=entS,q=S.queja||{z:[]},b=(i,t)=>`<button type="b
   return l.length?"<b>Cuidando:</b> "+l.join(""):"";}
 /* si id carga la zona de la que se queja: tambien los musculos que ayudan (solo: no se miran).
    Sin saber donde, todos */
-function entCarga(id,solo){const Z=entS&&entS.duele,z=ZONAS[id]||{},m=(z.p||[]).concat(solo===true?[]:z.s||[]);return !!Z&&(!Z.length||!m.length||m.some(x=>Z.indexOf(x)>=0));}
+function entCargaZona(id,solo){const Z=entS&&entS.duele,z=ZONAS[id]||{},m=(z.p||[]).concat(solo===true?[]:z.s||[]);return !!Z&&(!Z.length||!m.length||m.some(x=>Z.indexOf(x)>=0));}
 /* lo mismo con una rutina entera, o con las de «la siguiente»: hoy: como queda la de hoy. Aqui
    cuenta lo que cada ejercicio trabaja de frente, y no el calentamiento: contando lo que ayuda,
    un hombro molesto dejaba sin dia de pierna */
 function entCargaR(v,hoy){if(!entS||!entS.duele||!v)return "";
-  for(const k of esNext(v)?rotaKeys(esNext(v)):[v]){const l=hayRutina(k)?effList(k,hoy?undefined:SIEMPRE).filter(id=>EX[id].tag!=="calent"&&entCarga(id,true)):[];
+  for(const k of esNext(v)?rotaKeys(esNext(v)):[v]){const l=hayRutina(k)?effList(k,hoy?undefined:SIEMPRE).filter(id=>EX[id].tag!=="calent"&&entCargaZona(id,true)):[];
     if(l.length)return entRut(k)+" lleva lo que carga la zona de la que se queja: "+crLista(l.slice(0,15).map(entNom).concat(l.length>15?l.length-15+" más":[]));}
   return "";}
 /* por que un ejercicio no se puede proponer ahora, o null. tiene: si hay con que hacerlo. Lo que la app no
    pone sola en gimnasio, el modelo tampoco: solo si ella lo nombro (entOye). Al aplicar ya no se mira, que lo decide ella */
 function entVeto(id,k,tiene){
-  return entCarga(id)?entNom(id)+" carga la zona de la que se queja"
+  return entCargaZona(id)?entNom(id)+" carga la zona de la que se queja"
     :entS&&entS.hueso&&entDobla(id)?entNom(id)+" dobla o gira la espalda, o salta: con osteoporosis no lo propongas"
     :noHaces()[id]?entNom(id)+" está entre los que no hace":molestiasDe(id)>=2?entNom(id)+" le ha molestado varias veces en 4 semanas"
     :!(tiene||aptoEquipo)(id)?"no tiene el aparato que pide "+entNom(id):k&&vetoGym(k,id)&&entOye&&!(entOye.nombra&&entOye.nombra(id))?"la app no pone "+entNom(id)+" en rutinas de gimnasio, donde hay máquinas y poleas para eso, salvo que ella lo pida por su nombre. Usa "+entLista(entEnGym(id))+"; y si entrena sin ellas, que la rutina vaya en el grupo Casa":null;}
@@ -772,7 +772,7 @@ const ENT_TIPOS={
       if(s!=null&&!iaEnRango(s,1,6,true)||r!=null&&!iaEnRango(r,0,300,true))return entE("las series van de 1 a 6 y el descanso de 0 a 300 segundos");
       if(s>d.sets&&entVeto(id))return entE(entVeto(id));
       if(s>d.sets&&!sinDolor(id))return entE("hay una molestia anotada en lo que trabaja "+entNom(id)+": no se le suma hasta que mejore. Si ya pasó, lo sube a mano en la rutina");
-      if(r!=null&&r<d.rest&&entCarga(id))return entE("descansar menos carga más, y "+entNom(id)+" carga la zona de la que se queja");
+      if(r!=null&&r<d.rest&&entCargaZona(id))return entE("descansar menos carga más, y "+entNom(id)+" carga la zona de la que se queja");
       if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(r!=null&&r!==d.rest)l.push(["Descanso",crSeg(d.rest),crSeg(r)]);
       return l.length?{t:entNom(id)+", en "+entRut(k),l:l,n:["Para siempre."]}:entE("ya está así");},
     h(c){const p={};if(c.series!=null)p.sets=c.series;if(c.descanso_s!=null)p.rest=c.descanso_s;return setDose(c.rutina,c.ejercicio_id,p);}},
@@ -858,7 +858,7 @@ const ENT_TIPOS={
       if(q==="original"&&(!FABRICA[k]||!cambioDeOrigen(k)))return entE(FABRICA[k]?"ya está como venía":"la creó ella: no hay una original");
       const p=q==="ordenar"&&propuestaOrden(k);if(q==="ordenar"&&!p)return entE("ya está en el orden recomendado");
       const ve=()=>puestosFijos(k),A=ve(),al=A.some(x=>misAlt(k,x.o).length),r=crEnsaya(()=>{const z=ENT_RUTINA[q](c);return z&&z.ok===false?z:{B:hayRutina(k)?ve():[],n:entRut(k)};});if(r.ok===false)return entE(r.motivo);
-      const ia=A.map(x=>x.id),ib=r.B.map(x=>x.id),en=ib.filter(x=>ia.indexOf(x)<0),dl=q==="original"?en.filter(x=>EX[x].tag!=="calent"&&entCarga(x,true)):[],sa=ia.filter(x=>ib.indexOf(x)<0),D=loadPlan().map((v,i)=>v===k?DOWLONG[i]:"").filter(Boolean),
+      const ia=A.map(x=>x.id),ib=r.B.map(x=>x.id),en=ib.filter(x=>ia.indexOf(x)<0),dl=q==="original"?en.filter(x=>EX[x].tag!=="calent"&&entCargaZona(x,true)):[],sa=ia.filter(x=>ib.indexOf(x)<0),D=loadPlan().map((v,i)=>v===k?DOWLONG[i]:"").filter(Boolean),
         en_=(l,o)=>{const i=l.findIndex(x=>x.o===o);return "puesto "+(i+1)+(l[i].w?", calentando":"");},f={nombre:()=>[["Nombre",R,r.n]],ordenar:()=>p.movidos.map(o=>[entNom(A.find(x=>x.o===o).id),en_(A,o),en_(r.B,o)]),
           original:()=>[r.n!==R?["Nombre",R,r.n]:0,sa.length?["Sale",nom(sa),"—"]:0,en.length?["Entra",null,nom(en)]:0,ia.filter(x=>ib.indexOf(x)>=0).join()!==ib.filter(x=>ia.indexOf(x)>=0).join()?["Orden","el tuyo","el de la app"]:0,al?["Para turnarse","lo que pusiste","lo de la app"]:0].filter(Boolean),
           borrar:()=>[[R,A.length+" "+plural(A.length,"ejercicio","ejercicios"),"—"]].concat(D.length?[[mayus(D.join(", ")),R,"Sin asignar"]]:[])}[q]();
@@ -1264,7 +1264,7 @@ function entFiltra(t,o,duele){let m=false,p=false,b=false,kq="",kf="",cuelga=fal
       if(!ENT_YA.test(s))ya.push(...entKgs(f));return f;}).join("").trim()).filter(x=>x&&x!=="-").join("\n");
   /* en el sitio de lo que se quito va lo que dice la app de ese ejercicio: el de la frase, el del resto, el que pregunto o el que tiene delante */
   if(kq){const yo=entYo()[0]||"",T=entTema(),ids=[entDeQue(kf,T),entDeQue(out,T),T].find(l=>l.length)||[],V=entValen(o);let d="";
-    if(duele&&ids.some(id=>entCarga(id)))m=true;
+    if(duele&&ids.some(id=>entCargaZona(id)))m=true;
     /* si lo que queda ya dice lo que propone, no se repite. «Llevas 6 entrenos en 40 kg» no lo es */
     else if(!ids.length||!ids.every(id=>V[id]&&ya.some(v=>V[id].has(v)))){const cal=/\b(calent|calient|aproxim)/.test(iaLlano(kf+" "+yo)),k=entDelante();
       /* «¿cómo caliento?», sin decir en cual: el primero de hoy que lo lleva */
@@ -1804,7 +1804,7 @@ const crSube=(k,id,x)=>{const d=dose(k,id,true);return !!x&&(x.series>d.sets||x.
 function crArma(r,N,z,k,q){const mal=[],cr=[],oc=[],g=k?ROUTINES[k].group:q.g,kg=g==="Gimnasio"?"gym_empuje":null,ap=crTiene(q.ap,g),P=k?puestosDe(k):[],era=id=>P.some(x=>x.id===id),
     da=(t,x)=>{const y=crCual(t,N,z,x,g==="Casa"),id=y.e?mal.push(y.e)&&null:y.id||crCrea(y,k,z);if(id&&!esTexto(id)){mal.push(id.motivo);return null;}if(id&&!y.id)cr.push(id);return id;},
     /* los que ya estaban se quedan aunque hoy no se propusieran, si no suben */
-    ve=(id,x)=>k&&era(id)?Array.isArray(q.ap)&&!ap(id)?entNom(id)+" pide un aparato que no quiere":crSube(k,id,x)&&entCarga(id)||x&&x.series>dose(k,id,true).sets?entVeto(id,null,()=>true):null:entVeto(id,kg,ap),
+    ve=(id,x)=>k&&era(id)?Array.isArray(q.ap)&&!ap(id)?entNom(id)+" pide un aparato que no quiere":crSube(k,id,x)&&entCargaZona(id)||x&&x.series>dose(k,id,true).sets?entVeto(id,null,()=>true):null:entVeto(id,kg,ap),
     L=(Array.isArray(r.lista)?r.lista:[]).filter(esObj).map(x=>({x:x,id:da(x.ejercicio,x)})).filter(y=>y.id),ids=L.map(y=>y.id),p1=r.primero!=null?da(r.primero):null;
   if(!L.length&&!mal.length)mal.push("falta la lista de ejercicios");
   L.forEach((y,i)=>{const m=ids.indexOf(y.id)<i?entNom(y.id)+" está dos veces":ve(y.id,y.x)||crRango(y.x,y.id);if(m)mal.push(m);});
