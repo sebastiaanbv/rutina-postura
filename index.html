@@ -194,7 +194,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   html,body{margin:0;padding:0;color:var(--tx);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
     font-weight:var(--w-body);line-height:1.45;letter-spacing:-.01em;
-    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+    overflow-wrap:break-word}   /* un enlace pegado en una nota, o un nombre sin espacios, se parte: no ensancha la pagina */
   /* la raiz NO lleva tamaño: si lo fijara, 1rem dejaria de ser la letra del
      telefono y la escala no creceria nunca. El tamaño base va en body. */
   body{max-width:600px;margin:0 auto;min-height:100vh;min-height:100dvh;overflow-x:hidden;
@@ -915,7 +916,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exprog{padding:11px 12px 6px;margin:2px 0 var(--s3)}
   .exprog .ct{font-size:var(--t-sm);font-weight:var(--w-bold)}
   .exprog .cs,.chartcard .cs{font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-med);margin:2px 0 var(--s2)}
-  .exempty{font-size:var(--t-sm);color:var(--mut);font-weight:var(--w-med);line-height:1.5;overflow-wrap:anywhere}
+  .exempty{font-size:var(--t-sm);color:var(--mut);font-weight:var(--w-med);line-height:1.5}
   .cthead{display:flex;align-items:center;gap:var(--s2)}
   .cthead .ct{flex:1;min-width:0}
   .mchips{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 var(--s2)}
@@ -929,7 +930,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:linear-gradient(0deg,var(--bg) 62%,transparent)}
   /* en una fila mientras quepan: la segunda no roba 60 px a la lista */
   .cta2{display:flex;flex-wrap:wrap;gap:var(--s2)}
-  .cta2 .btn{width:auto;flex:3 1 auto} .cta2 .btn.sec{flex:1 1 auto}
+  .cta2 .btn{width:auto;flex:3 1 auto;overflow-wrap:anywhere} .cta2 .btn.sec{flex:1 1 auto}
   .ctanote{flex:1 0 100%;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--primary-ink);text-align:center}
 
   /* ========================= MODO GUIADO ========================= */
@@ -1235,7 +1236,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* -1 px con la letra de serie; en em para que la cifra crezca entera con la
      letra y la consulta de abajo la mida igual a cualquier tamaño */
   .stepper .row b.pide{color:var(--primary-ink)}
-  .stepper .row b{flex:1 1 0;min-width:0;font-size:var(--t-xl);font-weight:var(--w-bold);letter-spacing:calc(-1em/26);cursor:pointer;text-align:center}
+  .stepper .row b{flex:1 1 0;min-width:0;overflow-wrap:normal;font-size:var(--t-xl);font-weight:var(--w-bold);letter-spacing:calc(-1em/26);cursor:pointer;text-align:center}
   /* Entre los dos botones de 48 px quedan 34 px a 320 de ancho: un "57.5" no
      cabia ya con la letra de serie y, pegado a los botones, empujaba el
      stepper de las reps fuera del margen; al 130 % pasaba hasta con un "12".
@@ -1708,7 +1709,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   /* la hoja de conflicto nombra dos rutinas en un boton: puede ir a dos lineas */
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
-  .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;
+  .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;overflow-wrap:anywhere;
     font-weight:var(--w-med);font-size:var(--t-base);color:var(--tx);background:var(--card2)}
   .planopt .em{width:34px;height:34px;border-radius:var(--r-sm);display:flex;align-items:center;
     justify-content:center;background:var(--primary-tint);color:var(--primary-ink);flex:0 0 auto}
