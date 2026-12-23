@@ -1390,6 +1390,10 @@ perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro
 - **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
   horas y la descarga (al volver a abrir, dos archivos).
 
+### Publicar v64
+
+`VERSION` pasa a «v64 · cada serie en su día», el código a `app-v64.js` y **`CACHE` sube a `mi-rutina-v52`**. Sin claves nuevas.
+
 ### Publicar v63
 
 `VERSION` pasa a «v63 · en su sitio», el código a `app-v63.js` y **`CACHE` sube a `mi-rutina-v51`**. Sin claves nuevas.

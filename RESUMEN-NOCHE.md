@@ -6,7 +6,8 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v63 · En su sitio | en revisión | Agregar un remo a Tirón · un día en el Calendario, en el orden en que lo hiciste · Pierna, el hack squat |
+| v64 · Cada serie en su día | en revisión | Calendario → un día pasado → «Añadir series»: lo añadido queda al final |
+| v63 · En su sitio | publicada | Agregar un remo a Tirón · un día en el Calendario, en el orden en que lo hiciste · Pierna, el hack squat |
 | v62 · Nada se pierde | publicada | Acabar un entreno pasada la medianoche · borrar un entreno y «Deshacer» · borrar el de hoy y repetirlo · «pon el press a 12 repeticiones» al entrenador |
 | v61 · De corrido | publicada | Acabar un ejercicio y pasar al siguiente · salir y «Continuar» · corregir una serie · «Más» → «Me molesta» · un día pasado vacío en el Calendario |
 | v60 · A la vista | publicada | La app en un computador · en casa, «Cambiar ejercicio» · Progreso, «Qué hacer ahora» · el final de un entreno · armar una semana de 45 o 60 min |
@@ -33,6 +34,18 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v64 en palabras simples
+
+**Qué cambia:** casos raros que encontró la revisión de la v63.
+
+- **Lo que añades después va detrás.** Si completabas un entreno de otro día, el ejercicio añadido salía el primero, como si hubieras empezado por él.
+- **Una serie de anoche no se cuela en el entreno de hoy** al tocar «Deshacer». Si ese entreno ya se cerró, la app lo dice.
+- **Pasada la medianoche,** quitar y volver a poner lo único nuevo ya no cambia el entreno de día. Un sostén con un solo lado hecho también cuenta como empezado.
+
+**Tus datos** entran igual. Lo que añadiste con la v63 o antes no se reordena.
+
+**Sin comprobar:** un teléfono de verdad y el entrenador con una clave de verdad.
 
 ## v63 en palabras simples
 
