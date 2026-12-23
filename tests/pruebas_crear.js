@@ -64,6 +64,10 @@
       /* la segunda vez ya es suya */
       expect(await prueba(app,uno("Dominadas",{biblioteca:"pull-up",rutina:"gym_tiron"}))).toContain("ya está en Tirón");expect(await prueba(app,uno("Dominadas"))).toContain("no hace falta crearlo");});
 
+    test("los otros nombres de la búlgara son la búlgara, con su animación, y no uno nuevo sin dibujo (HU-139)",async app=>{
+      await listo(app);for(const n of ["Zancada búlgara","Desplante búlgaro","Sentadilla dividida búlgara"]){
+        await di(app,"crea "+n,propon(uno(n,{rutina:"gym_pierna",musculo:"cuadriceps",ayudan:["gluteo"],funcion:"zancada",aparato:"mancuerna",medida:"reps",lleva_peso:true,pasos:["Un pie atrás, en el banco.","Baja y sube."]})));
+        expect([n,tarjeta(app).indexOf("Agregar Sentadilla búlgara")>=0,/Sin dibujo/.test(tarjeta(app))]).toEqual([n,true,false]);}});
     test("uno que no existe de verdad: entra con todo, sin dibujo y sin kilos; la app decide con qué peso empieza",async app=>{
       await listo(app,F.dueno,d=>{delete d.rp_prefs;});const gym=()=>uno(RARO.nombre,Object.assign({},RARO,{rutina:"gym_pierna",series:3,reps:9,descanso_s:100}));
       await di(app,"créame algo para la espalda",propon(gym()),dice("x"));expect(tarjeta(app)).toBe("");   /* espalda con mancuernas en el gimnasio: la app no la pone sola */
