@@ -962,6 +962,9 @@ function prKind(id,w,reps,i){w=w||0;reps=reps||0;
   if(w>0&&prev.every(x=>x.w<w))return "Peso máximo";
   if(w>0&&reps>=repRange(id)[0]&&e1rm(cargaEf(id,w,today()),reps)>e1Previo(prev)*1.005)return "Mejor 1RM est.";
   return w>0?"Más reps con "+fmtW(w)+" "+((EX[id]||{}).unit||"kg"):"Más reps";}
+/* como se dice en pantalla. Lo guardado (rp_session, rp_history) no cambia: a quien
+   entrena por salud, un «1RM» de 1 kg no le dice nada (HU-98) */
+const prDice=t=>/1RM/.test(t)&&goalPref()==="salud"?"Tu mejor marca":conComa(t);
 /* Tres niveles, porque celebrar todo igual devalua la senal: un logro trivial
    no construye nada. El de rango es el fuerte, porque es el que dispara la
    subida de carga de la sesion siguiente. Contra las mismas series
@@ -3006,7 +3009,7 @@ function dejaHecho(k,id){const o=origenHoy(k,id),s=sesionDe(k);if(!o||!s)return 
    gimnasio sale aunque el programa no traiga otro, que para eso esta la biblioteca)
    y «Más»; lo demas del ejercicio, en esa hoja (HU-83). En lo que ya se cambio hoy
    solo se corrige: se vuelve al nuevo */
-const MASBTN=()=>`<button type="button" class="minibtn" id="masBtn" onclick="openMas()">${ic("more","sm")} Más</button>`;
+const MASBTN=()=>`<button type="button" class="minibtn" id="masBtn" aria-label="Más" onclick="openMas()">${ic("more","sm")} <span>Más</span></button>`;
 function accionesEj(s){const k=curRoutine;
   /* borradas sus series, su fila ya no esta, pero su hueco sigue apuntado */
   if(s.hecho){const f=filasDe(k),x=f.find(y=>y.id===s.id),o=x?huecoDe(x):campoSess(sesionDe(k),"cambiados")[s.id]||huecoDe(f.find(y=>y.por===s.id)||{}),a=o?ocupa(k,o):null;
@@ -3736,21 +3739,25 @@ function figurasSinRed(){
    el descanso es la de lo que viene, sin nada que tocar */
 function figuraGuiado(id){const fig=figuraAnim(id);if(fig)return fig;
   const sl=figuraDe(id),viene=figuraViene(sl),mapa=viene?"":zonaSVG(id,"guiado");return viene||figTarde[sl]?figHueco(sl,id,"g",mapa):mapa;}
-function gverHTML(s,quieta){const sl=figuraDe(s.id),f=figuraGuiado(s.id);if(!f)return "";
-  /* HU-95: el mapa dice donde se nota y no como se hace. Sin dibujo, los pasos se leen ahi */
-  if((!sl||(window.FIGS||{})[sl]&&!FIGS[sl].d.length)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
+const sinDibujo=id=>{const sl=figuraDe(id);return !sl||!!(window.FIGS||{})[sl]&&!FIGS[sl].d.length;};
+function gverHTML(s,quieta){const f=figuraGuiado(s.id);if(!f)return "";
+  /* HU-95: el mapa dice donde se nota y no como se hace. Sin dibujo, los pasos se leen ahi,
+     y si caben enteros, debajo se ofrece el video (HU-98) */
+  if(sinDibujo(s.id)&&(s.steps||[]).length){const r=ic("bulb","sm")+"<b>Cómo se hace</b>";
     return `<div class="gver gpasos" data-ex="${esc(s.id)}"${quieta?"":` onclick="openMas('como')"`}><div class="gpb"><span class="gvf">${zonaSVG(s.id,"apoyo")}</span><div class="gpt">${quieta?`<div class="gvl">${r}</div>`
-      :`<button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}. Ver todo">${r}<i>Ver todo</i></button>`}<ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div></div></div>`;}
+      :`<button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}. Ver todo">${r}<i>Ver todo</i></button>`}<ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>${quieta||!vidInfo(s.id)?"":`<button type="button" class="gvv" onclick="event.stopPropagation();verVideo()">${ic("play","sm solid")} Ver video</button>`}</div></div></div>`;}
   return quieta?`<div class="gver" data-ex="${esc(s.id)}"><span class="gvf">${f}</span></div>`
     :`<div class="gver" data-ex="${esc(s.id)}" onclick="openMas('como')"><span class="gvf">${f}</span><button type="button" class="gvl" aria-label="Cómo se hace: ${esc(s.name)}">${ic("bulb","sm")}<b>Cómo se hace</b></button></div>`;}
 
 /* con la letra mas grande en que caben todos los pasos junto al mapa; si no, solos; y si
    ni asi, los primeros enteros y «Ver todo». Tambien al girar o si el hueco cambia */
 function cabenPasos(){const b=document.querySelector("#guided .gpb");if(!b)return;
-  const t=b.lastElementChild,l=[...t.querySelectorAll("li")],cabe=()=>t.scrollHeight<=t.clientHeight+1,
+  const t=b.lastElementChild,l=[...t.querySelectorAll("li")],v=t.querySelector(".gvv"),an=document.querySelector("#guided .stage .ring:not(.espera)"),cabe=()=>t.scrollHeight<=t.clientHeight+1,
     pon=(g,solo)=>{t.className="gpt"+g;b.classList.toggle("solo",solo);return cabe();};
   l.forEach(x=>{x.hidden=false;x.className="";x.style.webkitLineClamp="";});
-  if(pon(" g2",false)||pon(" g1",false)||pon("",false)||pon("",true))return;
+  /* con la cuenta en marcha no se ofrece el video; antes, solo si no le quita sitio a los pasos */
+  for(const con of v&&!an?[true,false]:[false]){if(v)v.hidden=!con;
+    if(pon(" g2",false)||pon(" g1",false)||pon("",false)||pon("",true))return;}
   /* cuantos primeros entran enteros; sin el mapa, solo si asi son mas */
   const entran=solo=>{pon(" mas",solo);let n=l.length;
     do{n=Math.max(1,n-1);l.forEach((x,i)=>{x.hidden=i>=n;x.className=i===n-1?"sigue":"";});}while(n>1&&!cabe());
@@ -4279,8 +4286,8 @@ function etiqR(){return "Repeticiones: "+dichoR()+". Escribir otras";}
 function reservaCifra(){const ref=$("cifraRef"),st=$("cifraReserva");if(!ref||!st)return;
   const w=ref.querySelector("b").getBoundingClientRect().width,em=parseFloat(getComputedStyle(ref).fontSize);
   if(!(w>0&&em>0))return;
-  const css="@container (max-width:calc(104px + "+((w+1)/em).toFixed(3)+"em)){.stepper .row{flex-wrap:wrap} "
-    +".stepper .row>b,.stepper .row>.numin{order:-1;flex:1 0 100%}}";
+  const x=((w+1)/em).toFixed(3)+"em",css="@container (max-width:calc(104px + "+x+")){.stepper .row{flex-wrap:wrap} "
+    +".stepper .row>b,.stepper .row>.numin{order:-1;flex:1 0 100%}} .stepper{--cifra:"+x+"}";
   if(st.textContent!==css)st.textContent=css;}
 reservaCifra();
 /* otra letra o el tamaño de letra del sistema cambian el ancho de "142.5" */
@@ -4389,7 +4396,7 @@ function entraSerie(s,i){const x=(sessionLog[s.id]||[])[i],caja=document.querySe
 function prsHoy(){const sv=sessActive(curRoutine)?loadSess():null;return (sv&&sv.pr)||[];}
 function lineaSerie(s,x,i,prs,nueva){const pr=prs.find(p=>p.id===s.id&&p.i===i),
     valor=esc(fmtSet(x,s.id)).replace(" c/u",' <small class="cu">c/u</small>')+(x.rir!=null?' <small>· reserva '+(x.rir>=3?'3+':x.rir)+'</small>':'');
-  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(conComa(pr.kind||"Récord"))}</span>`:""}</div>`;}
+  return `<div class="setline${pr?" pr":""}${nueva?" pop":""}" id="sl_${s.id}_${i}"><span class="n"><span class="np">Serie </span>${i+1}</span><span class="v" onclick="editSet('${s.id}','s',-1,${i},-1,${i})" role="button" tabindex="0" aria-label="Serie ${i+1}: ${esc(fmtSet(x,s.id).replace(" c/u"," por mancuerna"))}${x.rir!=null?", reserva "+(x.rir>=3?"3 o más":x.rir):""}. Editar">${valor}</span><span class="del" onclick="delSet('${s.id}','s',-1,${i},-1)" role="button" tabindex="0" aria-label="Borrar serie ${i+1}">${ic("close","xs")}</span>${pr?`<span class="prtag">${ic("trophy","xs")} ${esc(prDice(pr.kind||"Récord"))}</span>`:""}</div>`;}
 /* una serie de hoy, por el mismo camino desde el guiado (logSet) y desde el
    dictado (HU-06i): memoria de la sesion, rp_session y records. st: el paso
    del guiado, o null fuera de el */
@@ -5194,14 +5201,16 @@ function fichaCuerpo(s){
      de serlo: sin aviso */
   const opt=(ROUTINES[curRoutine]&&(ROUTINES[curRoutine].warm||[]).indexOf(s.id)>=0)
         ?'<div class="optbox warm">'+ic("flame","xs")+' Calentamiento — peso ligero, sin llegar al fallo.</div>':'';
-  return `${panelZona(s.id)}
+  const que=`${panelZona(s.id)}
     ${consejo(curRoutine,s.id)}
     ${porQue(curRoutine,s.id)}
-    ${caveat}${opt}
-    <ul class="glist">${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+    ${caveat}${opt}`,
+    pasos=`<ul class="glist">${s.steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
     ${vid?`<div class="vbtn" onclick="toggleGVid()" role="button" tabindex="0">${ic("play","sm solid")} Ver video</div>
     <div id="gvid" class="videobox${vid.vert?" vert":""}"></div>
-    <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(vid)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:``}
+    <div><a class="ytlink" target="_blank" rel="noopener" href="${watch(vid)}">Abrir en YouTube ${ic("external","xs")}</a></div>`:``}`;
+  /* HU-98: sin dibujo, lo que dice como se hace son los pasos y el video: van primero */
+  return `${sinDibujo(s.id)?pasos+que:que+pasos}
     <div id="iaPregBox" data-ex="${s.id}">${iaBotonPreg(s.id)}</div>
     ${noHaces()[s.id]?"":`<button type="button" class="minibtn nopro" onclick="bajoElDedo();openExcluir('${s.id}')">${ic("close","xs")} No volver a proponer</button>`}`;}
 /* ---- lo unico ajustable a mano: cuantas series haces ----
@@ -5312,7 +5321,7 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
       const prs=prsHoy(),setsTxt=ds.map((x,i)=>lineaSerie(s,x,i,prs)).join("");
       const manc=cargado&&porMancuerna(s.id);
       const pesoStep=cargado?`<div class="stepper"><div class="lab">${manc?`Peso · <span>por mancuerna</span>`:`Peso (${esc(s.unit)})`}</div><div class="row"><button class="sq rep" onclick="adjW(-1)" aria-label="Bajar peso">−</button><b id="lw" onclick="editNum('w')" role="button" tabindex="0" aria-label="${esc(etiqW())}" title="Toca para escribir el peso exacto">${fmtC(curW)}</b><button class="sq rep" onclick="adjW(1)" aria-label="Subir peso">+</button></div></div>`:'';
-      const repsStep=`<div class="stepper"${cargado?'':' style="max-width:260px;margin:0 auto"'}><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
+      const repsStep=`<div class="stepper${cargado?'':' solo'}"><div class="lab">${s.perSide?'Reps por lado':cargado?'Reps':'Repeticiones'}</div><div class="row"><button class="sq rep" onclick="adjR(-1)" aria-label="Menos reps">−</button><b id="lr" onclick="editNum('r')" role="button" tabindex="0" aria-label="${etiqR()}" title="Toca para escribir las repeticiones">${curReps}</b><button class="sq rep" onclick="adjR(1)" aria-label="Más reps">+</button></div></div>`;
       inner=`<div class="logrow${cargado&&(manc||s.perSide)?" frase":""}">${pesoStep}${repsStep}</div>${ayudaHTML(s)}${rirHTML()}
       <div class="sets">${setsTxt}</div>`;
       pie=`${(corrige&&ds[corrige.i])?`<div class="last corrige">${ic("left","xs")} Corrigiendo la serie ${corrige.i+1}: «Registrar serie» la sustituye</div>`:''}
@@ -5326,7 +5335,11 @@ function renderStep(keep){cuidaFoco();clearTimer();serieAbierta=true;serieRecien
       <circle id="arc" cx="100" cy="100" r="90" stroke="var(--primary)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
       <div class="val n${fmtDur(s.seconds).length}"><b id="tv">${fmtDur(s.seconds)}</b><span id="tu">${s.seconds>=120?"minutos":"segundos"}</span></div></div>`+holdsHTML(s);
     pie=`<button class="gbtn go" id="startT" onclick="bajoElDedo(DOBLE_MS);startTimer()">${ic("play","sm solid")} Iniciar (${s.seconds>=120?Math.round(s.seconds/60)+" min":s.seconds+"s"})</button>`;}
-  $("guided").innerHTML=frame(inner,{pie:pie});ponPasos();abreHueco();
+  $("guided").innerHTML=frame(inner,{pie:pie});
+  /* HU-98: antes de «Iniciar» el anillo solo repite los segundos del boton; si no hay
+     dibujo, en el telefono su sitio es para leer los pasos. Sale con la cuenta (startTimer) */
+  {const an=document.querySelector("#guided .gpasos~.gctl .ring");if(an)an.classList.add("espera");}
+  ponPasos();abreHueco();
   if(masAbierta()){if(mas.id!==s.id)cierraMas();else pintaMas();}}
 /* lo que se dice de la serie de ahora: la propuesta (sg), su porque y lo de la
    ultima vez en esta rutina (ll). Lo propuesto sale de lo ultimo que se hizo, en
@@ -5408,6 +5421,8 @@ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",
 
 let gVidOn=false;
 function toggleGVid(){if(!$("gvid"))return;gVidOn=!gVidOn;marcoVideo("gvid",gVidOn&&steps[stepi].id);}
+/* desde la serie, sin dibujo: la hoja, ya en el video */
+function verVideo(){openMas("como");if(!gVidOn)toggleGVid();const v=$("gvid");if(v)v.scrollIntoView({block:"nearest"});}
 /* el video de id dentro de la caja; sin id, fuera. El marco se pone y se quita entero:
    vaciar su src deja una entrada en el historial, y cada video visto costaba un toque
    mas en «Salir» y en el atras */
@@ -5422,6 +5437,7 @@ function fmtDur(sec,total){return (total!=null?total:sec)>=120
    LADO_S segundos (HU-31) */
 const LADO_S=5;
 function startTimer(lado){ensureSess(curRoutine,"guided");
+  const an=document.querySelector("#guided .espera");if(an){an.classList.remove("espera");ponPasos();}
   const s=steps[stepi],C=2*Math.PI*90,btn=$("startT"),tu=$("tu"),unidad=tu?tu.textContent:"",foco=btn&&document.activeElement===btn;ticR=4;diezV=false;
   /* con la cuenta en marcha queda «Paré antes» (HU-41), en el sitio de «Iniciar» y con su
      guarda. Tambien en el cardio (HU-95): sin el, cinco minutos de caminadora no se podian
@@ -5636,7 +5652,7 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
      el total de sesiones */
   const prs=(sum&&sum.pr)||[];iaFinNuevo(k,sum);
   const prHTML=prs.length?`<div class="doneprs finin" style="--i:3"><div class="h">${ic("trophy","xs")} ${prs.length===1?"Récord personal":prs.length+" récords personales"}</div>`
-    +prs.map(p=>`<div class="r"><span>${esc(nombreEj(p.id))}${p.kind?`<small class="k">${esc(conComa(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
+    +prs.map(p=>`<div class="r"><span>${esc(nombreEj(p.id))}${p.kind?`<small class="k">${esc(prDice(p.kind))}</small>`:""}</span><b>${fmtSet(p,p.id)}</b></div>`).join("")+`</div>`:"";
   /* los sostenes (HU-41), a la vez que los records: van justo encima */
   const ho=finHolds(res),hoHTML=ho?`<div class="finin" style="--i:3">${ho}</div>`:"";
   $("guided").innerHTML=`<div class="done">${doneHero(pend?sum.exDone/sum.exTotal:1)}
@@ -5654,9 +5670,11 @@ function doneScreen(o,k){const res=o.res,ya=o.ya,
     <p class="donesub">${w.mejor?`Mejor racha: ${w.mejor} ${plural(w.mejor,"semana","semanas")} · `:""}${s.total} ${plural(s.total,"sesión","sesiones")} en total</p>
     <div id="iaFinBox" aria-live="polite">${iaFinHTML()}</div></div>
     <button class="gbtn fin" onclick="comparteTexto(sessionShareText(loadHist()[0]))">${ic("external","sm")} Compartir</button></div>`+pie;beep("fin");}
-/* HU-41: los sostenes, aparte de las series, y el que se alarga */
-function finHolds(res){const h=res.holds||[],c=h.filter(x=>x.ok===true).length;
-  return (h.length?`<p class="donesub">${h.length} ${plural(h.length,"sostén","sostenes")} · ${c} ${plural(c,"completo","completos")}</p>`:"")
+/* HU-41: los sostenes, aparte de las series, y el que se alarga. En pantalla no se
+   llaman asi, que aqui es ropa interior; y si ninguno llego al final se dice el tiempo,
+   no «0 completos»: parar antes tambien cuenta (HU-98) */
+function finHolds(res){const h=res.holds||[],n=h.length,c=h.filter(x=>x.ok===true).length;
+  return (n?`<p class="donesub">Aguantaste ${n} ${plural(n,"vez","veces")}, ${c?(c<n?c+" ":n>1?"todas ":"")+"hasta el final":durHablada(h.reduce((t,x)=>t+x.sec,0))+(n>1?" en total":"")}</p>`:"")
     +(res.tiempos||[]).map(t=>`<div class="doneok">${ic("clock","xs")} ${esc(EX[t.id].name)}: la próxima, ${t.sec} s${esc(conNivel(EX[t.id],t.nivel))}</div>`).join("");}
 /* HU-65: «Volver al inicio» lleva a Inicio de verdad. Del guiado la pila es
    Inicio > rutina > guiado, y de la hoja de la rutina, Inicio > rutina (la

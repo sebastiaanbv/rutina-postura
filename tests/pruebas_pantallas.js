@@ -628,10 +628,13 @@
      pinta la barra de desplazamiento clasica, de 15 px, y un iframe de 320
      dejaba la pagina en 305: mas estrecha que cualquier telefono, donde la
      barra flota sin ocupar sitio (con Playwright tampoco ocupa). El iframe se
-     ensancha lo que mida la barra, y se comprueba que la pagina mide px */
-  function anchoUtil(app,px){app.frame.style.width=px+"px";
+     ensancha lo que mida la barra, y se comprueba que la pagina mide px. Si con
+     ese ancho ya cabe y la barra se va, se quita la barra (HU-98) */
+  function anchoUtil(app,px){let st=app.doc.getElementById("sinbarras");if(st)st.remove();app.frame.style.width=px+"px";
     const barra=app.w.innerWidth-app.doc.documentElement.clientWidth;
     if(barra>0)app.frame.style.width=(px+barra)+"px";
+    if(app.doc.documentElement.clientWidth!==px){st=app.doc.createElement("style");st.id="sinbarras";st.textContent="*{scrollbar-width:none}";
+      app.doc.head.appendChild(st);app.frame.style.width=px+"px";}
     expect(app.doc.documentElement.clientWidth).toBe(px);}
   /* los controles del guiado que tapa el aviso ENTERO, no solo su boton:
      desde HU-54 el aviso a la vista se queda los toques, y lo que tapa no se

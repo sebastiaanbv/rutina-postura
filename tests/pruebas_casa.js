@@ -231,17 +231,25 @@
       app.reiniciarMemoria();app.sembrar(F.vacio());await hazEq(app,[null,12,null,null]);
       const mes=()=>app.w.monthSummary(app.w.histRows(),app.w.loadLogs());
       app.w.finish();const t=app.texto("#guided .done"),h=app.leer("rp_history")[0];
-      expect(t).toContain("4 sostenes · 3 completos");expect(t).toContain("0series");expect(h.sets).toBe(0);expect(JSON.stringify(h)).not.toContain("hold");
+      expect(t).toContain("Aguantaste 4 veces, 3 hasta el final");expect(t).toContain("0series");expect(h.sets).toBe(0);expect(JSON.stringify(h)).not.toContain("hold");
       /* y llegan en orden con lo demas (HU-76): tras las cifras y antes de la semana */
-      const fin=app.$$("#guided .done .finin"),n=fin.map(e=>+e.style.getPropertyValue("--i")),q=fin.findIndex(e=>txt(e).indexOf("4 sostenes")===0);
+      const fin=app.$$("#guided .done .finin"),n=fin.map(e=>+e.style.getPropertyValue("--i")),q=fin.findIndex(e=>txt(e).indexOf("Aguantaste 4 veces")===0);
       expect(q).toBe(3);expect(n).toEqual(n.slice().sort());expect(n[q+1]).toBeGreaterThan(n[q]);
       expect((app.leer("rp_logs")||{})[EQ]||[]).toEqual(((app.leer("rp_logs")||{})[EQ]||[]).filter(r=>!r.sets||!r.sets.length));
       const m=mes();expect(JSON.stringify(m)).toBe((()=>{const g=app.leer("rp_holds");app.w.localStorage.removeItem("rp_holds");const s=JSON.stringify(mes());app.w.localStorage.setItem("rp_holds",JSON.stringify(g));return s;})());
       /* uno solo, en singular; y sin sostenes, nada */
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.openRoutine(Q);app.w.startRoutine("piernas_pared");inicia(app);await acaba(app);app.w.finish();
-      expect(app.texto("#guided .done")).toContain("1 sostén · 1 completo");
+      expect(app.texto("#guided .done")).toContain("Aguantaste 1 vez, hasta el final");
+      /* HU-98: todos, se dice que fue hasta el final; ninguno, el tiempo, que «0 completos» sonaba a fracaso */
+      const cierre=async l=>{app.reiniciarMemoria();app.sembrar(F.vacio());await hazEq(app,l);app.w.finish();return app.$$("#guided .done .donesub").map(txt)[0];};
+      expect(await cierre([null,null,null,null])).toBe("Aguantaste 4 veces, todas hasta el final");expect(await cierre([12,15,10,8])).toBe("Aguantaste 4 veces, 45 segundos en total");
+      app.reiniciarMemoria();app.sembrar(F.vacio());app.w.openRoutine(Q);app.w.startRoutine("piernas_pared");inicia(app);await para(app,12);app.w.finish();expect(app.texto("#guided .done .donesub")).toBe("Aguantaste 1 vez, 12 segundos");
       app.reiniciarMemoria();app.sembrar(F.vacio());app.w.openRoutine(Q);app.w.toggleCheck(FP,0);app.w.openFinish();app.w.confirmFinish();
-      expect(app.texto("#guided .done")).not.toContain("sost");app.reiniciarMemoria();});
+      expect(app.texto("#guided .done")).not.toContain("Aguantaste");app.reiniciarMemoria();});
+    test("«sostén» y «sostenes», que aquí son ropa interior, no salen en ningún texto de la app (HU-98)",async()=>{
+      for(const f of ["index.html","app-v52.js","biblioteca.js","anatomia.js","entrenador.js","sw.js","manifest.webmanifest"]){const t=await fetch("../"+f,{cache:"no-store"}).then(r=>r.text());expect([f,t.length>500]).toEqual([f,true]);
+        /* los comentarios del codigo no los lee nadie en la app */
+        expect([f,t.replace(/\/\*[^]*?\*\//g,"").replace(/<!--[^]*?-->/g,"").match(/.{0,40}\bsost[eé]n(es)?(?![a-zá-ú]).{0,40}/gi)]).toEqual([f,null]);}});
     test("el temporizador dice «La última vez» si la hay, solo la última sesión, y nada si no",async app=>{
       await abre(app,F.vacio,Q,EQ);expect(app.masTexto()).not.toContain("La última vez");expect(app.texto("#guided .stage")).not.toContain("Hoy:");
       await abre(app,conHolds({caminata_granjero:[{date:F.fecha(9),sec:11,ok:false},{date:F.fecha(2),sec:30,ok:true},{date:F.fecha(2),sec:30,ok:true},{date:F.fecha(2),sec:22,ok:false}]}),Q,"caminata_granjero");
@@ -495,9 +503,11 @@
             const r=e.getBoundingClientRect(),c=(e.closest(".stepper,.setline,.previo")||e).getBoundingClientRect();
             return r.left<c.left-.5||r.right>c.right+.5||r.right>320.5||(e.clientWidth>0&&e.scrollWidth>e.clientWidth+1);}).map(e=>z+" "+e.className+" «"+txt(e)+"»");
           expect(mal).toEqual([]);
-          /* y las dos cifras, a la misma altura aunque una etiqueta parta */
-          const y=app.$$("#guided .stepper:not(.sunk) .row").map(e=>e.getBoundingClientRect().top);expect(y).toHaveLength(2);
-          if(z!=="200%")expect(Math.abs(y[0]-y[1])).toBeLessThan(2);await app.cierraMas();}
+          /* y las dos cifras, a la misma altura aunque una etiqueta parta; con la letra grande, una
+             bajo la otra (HU-98) */
+          const y=app.$$("#guided .stepper:not(.sunk) .row").map(e=>e.getBoundingClientRect());expect(y).toHaveLength(2);
+          if(!z)expect(Math.abs(y[0].top-y[1].top)).toBeLessThan(2);
+          else expect([Math.abs(y[0].left-y[1].left)<1,Math.abs(y[0].width-y[1].width)<1,y[1].top>=y[0].bottom]).toEqual([true,true,true]);await app.cierraMas();}
       }finally{app.doc.documentElement.style.fontSize="";fr.style.width=w;app.reiniciarMemoria();}});
   });
 
